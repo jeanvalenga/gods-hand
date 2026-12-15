@@ -23,7 +23,8 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Clicar e segurar em aldeão, árvore ou pedra: pega. Soltar parado: coloca no chão. Soltar com a mão em movimento: arremessa.
 - Arrastar no chão, WASD ou setas: move a câmera. Roda do mouse: zoom. Botão direito (ou do meio) ou Q/E: gira a câmera.
 - Clicar no Tutu: abre o menu (carinho, tapa).
-- Barra de baixo: construir casa, santuário, totem; milagres de Chuva e Fogo.
+- Barra de baixo: construir casa, santuário, totem e estrada; milagres de Chuva e Fogo.
+- Estrada: clique em **Estrada**, segure numa rua e arraste até onde ela deve ir. Solte para construir. Esc (ou o botão de novo) sai do modo.
 
 ## O que conferir na 1.1 (pré-cidade organizada)
 - Uma rua principal de pedra cruzando a praça, duas ruas transversais de terra batida e uma travessa de terra saindo da praça; trilhas de terra levam para fora da vila.
@@ -31,14 +32,24 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Templo e depósito na praça calçada (com o poço), sem nada sobreposto.
 - Lotes vazios ao longo das ruas: uma casa nova construída ali também fica de frente pra rua. O jogo não deixa construir em cima da rua nem dentro da praça.
 
+## O que conferir na 1.2 (estrada como construção)
+- **Estrada** aparece na barra de construir, custando 1 madeira a cada 5 m (o custo do trecho é cobrado ao soltar).
+- Segurar e arrastar mostra a prévia do trecho: verde quando dá, vermelha quando não dá. A argola no cursor fica verde quando está em cima de uma rua.
+- A estrada nova precisa começar ou terminar numa rua, trilha, estrada já feita ou na praça. A ponta gruda no meio da rua existente, então os trechos se emendam sem buraco. Dá para continuar a partir da ponta de uma estrada que você mesmo fez.
+- Não deixa passar por cima de casa, templo, depósito, poço, plantação, pedra solta, água ou morro muito íngreme, nem repetir uma rua que já existe. Trechos de 3 a 45 m; para mais, faça em partes.
+- Árvores e matinhos no caminho somem quando a estrada é feita.
+- Aldeões andam 1,6 vez mais rápido em cima de qualquer rua ou estrada.
+- Não dá para construir casa em cima da estrada nova, e casas novas perto dela ficam de frente para ela.
+
 ## Testes automáticos (opcional)
-Em `../tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais) e `harness.js` (o teste geral das rodadas anteriores). Rodam no Node 18+ sem navegador, com uma cena 3D falsa:
+Em `../tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2) e `harness.js` (o teste geral das rodadas anteriores). Rodam no Node 18+ sem navegador, com uma cena 3D falsa:
 
 ```
 cd ../tests
 npm install jsdom three@0.149.0
 python3 -c "import re;s=open('../src/index.html').read();open('game.js','w').write(re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)[-1])"
 node town_test.js ../src/index.html game.js
+node road_test.js ../src/index.html game.js
 node harness.js ../src/index.html game.js
 ```
-O `town_test.js` termina com "TUDO OK" quando tudo passa. Esses testes não substituem jogar de verdade: eles não desenham a imagem.
+O `town_test.js` e o `road_test.js` terminam com "TUDO OK" quando tudo passa. Esses testes não substituem jogar de verdade: eles não desenham a imagem.
