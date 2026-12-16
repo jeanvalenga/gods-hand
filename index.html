@@ -119,6 +119,8 @@ body{background:#cfe8f0;color:var(--ink);font:15px/1.45 Nunito,system-ui,sans-se
 }
 @media(prefers-reduced-motion:reduce){.face,.face.talk,#res .bump b{animation:none}}
 .credit{margin:10px 0 0;font-size:11px;opacity:.6;text-align:center}
+.go2{display:block;margin:10px auto 0;min-height:40px;padding:6px 18px;border:1px solid rgba(255,227,138,.55);border-radius:10px;background:none;color:#ffe9b0;font:700 14px Cinzel,serif;cursor:pointer}.go2:hover{background:rgba(255,227,138,.12)}
+.saveInfo{margin:4px 0 10px;text-align:center;font-size:13px;opacity:.85}.nogl{margin:4px 0 10px;text-align:center;font-size:14px;line-height:1.4;color:#ffd9a8}
 </style>
 </head>
 <body>
@@ -221,7 +223,9 @@ body{background:#cfe8f0;color:var(--ink);font:15px/1.45 Nunito,system-ui,sans-se
    <li><b>Tutu aprende</b><span>ele faz coisas sozinho; carinho logo depois ensina a repetir, tapa ensina a parar</span></li>
    <li class="goal"><b>Objetivo</b><span>transformar Ávora numa Cidade de 40 aldeões, do jeito bondoso ou cruel</span></li>
   </ul>
+  <p id="saveInfo" class="saveInfo" hidden>Seu jogo salvo foi carregado: tudo está como você deixou.</p>
   <button id="go" class="go" disabled>Carregando o mundo…</button>
+  <button id="reset" class="go2" hidden>Começar do zero</button>
   <p class="credit">Aldeões: modelo 3D de Quaternius, em domínio público (CC0)</p>
  </div>
 </div>
@@ -309,7 +313,7 @@ function sfx(n){try{SFX[n]&&SFX[n]()}catch(e){}}
 
 // ---------- renderer / scene ----------
 const cv=$('c');
-const ren=new T.WebGLRenderer({canvas:cv,antialias:!TOUCH});
+let ren;try{ren=new T.WebGLRenderer({canvas:cv,antialias:!TOUCH})}catch(e){const go=$('go');go.disabled=true;go.textContent='Sem 3D neste navegador';const p=document.createElement('p');p.className='nogl';p.textContent='Este navegador ou computador não conseguiu ligar o 3D (WebGL), então o jogo não abre aqui. Tente o Chrome, o Edge ou o Firefox atualizados e veja se a aceleração de hardware está ligada nas configurações do navegador.';go.before(p);throw e}
 ren.setPixelRatio(Math.min(devicePixelRatio,TOUCH?1.5:2));ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
 const scene=new T.Scene();scene.fog=new T.Fog(0xcfe8f0,230,560);
 const cam=new T.PerspectiveCamera(45,1,.5,1600);
@@ -1010,14 +1014,14 @@ $('bCall').onclick=()=>{tutu.follow=18;react('follow')};
 $('bRotL').onclick=()=>{if(!rotBuild(ROT_STEP*3))camS.dYaw+=.6};$('bRotR').onclick=()=>{if(!rotBuild(-ROT_STEP*3))camS.dYaw-=.6};
 $('bQ').onclick=()=>$('tl').classList.toggle('qs');
 $('bSnd').onclick=()=>{audioInit();muted=!muted;$('sndW').style.display=muted?'none':'';$('sndX').style.display=muted?'':'none'};
-$('bHelp').onclick=()=>{$('intro').classList.remove('off');$('go').textContent='Voltar ao jogo'};
+$('bHelp').onclick=()=>{$('intro').classList.remove('off');$('go').textContent='Voltar ao jogo';$('reset').hidden=false};
 // ---------- loop ----------
 function resize(){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<innerHeight?60:45;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 let last=performance.now(),time=0;
 function frame(nowT){const dt=Math.min(.05,(nowT-last)/1000);last=nowT;time+=dt;
  camInput(dt);placeCam(dt);updHand(dt,time);updHold();updGhost();updItems(dt,time);updVillAnim(dt);updTutu(dt,time);updBlds(dt);updRain(dt);updParts(dt);waves(time);
- if(started)updVillage(dt);
+ if(started){updVillage(dt);if((saveT-=dt)<=0){saveT=15;saveGame()}}
  for(const c of clouds){c.position.x+=c.userData.v*dt;if(c.position.x>280)c.position.x=-280}
  crystal.rotation.y+=dt*.8;crystal.position.y=TH+4.6+Math.sin(time*1.5)*.35;tlight.intensity=1.1+Math.sin(time*2)*.25+Math.min(S.prayers,8)*.08;
  skyA=lerp(skyA,S.align/100,1-Math.exp(-dt*1.5));setSky(skyA);
@@ -1026,8 +1030,46 @@ function frame(nowT){const dt=Math.min(.05,(nowT-last)/1000);last=nowT;time+=dt;
  if(started&&now()-lastTalk>28){const w=hintI%2?'d':'a';say(w,HINTS[w][Math.floor(hintI/2)%HINTS[w].length]);hintI++}
  ren.render(scene,cam);requestAnimationFrame(frame)}
 setAlign(0);setSky(0);ui();renderQ();updTutuTag();requestAnimationFrame(frame);window.__g={S,items,tutu,STORE,toScreen,qs,hand,blds,camS,cam,getH,get hover(){return hover},ROADS,LOTS,PLAZA,TEM,VIL,WELL,tl,tw,roadEdge,inPlaza,townD,canBuild,face,addRoad,VH,planRoad,snapEnd,makeRoad,get roadA(){return roadA},get roadPrev(){return roadPrev},DECO,ROADFAST,setBuild,get build(){return build},get bRot(){return bRot},get ghost(){return ghost},get mode(){return mode},ptr,resetPtrs,buildWhy,obb,fpOf,inField,get roadPress(){return roadPress},grabMold,recruit,findHover,tutuObs,obsDist,TUTU_R,setTray,gripOf,fitGrip,FB,FL,FR,HS,finishSites(){for(const b of blds)if(b.site){b.work=b.need}for(const r of ROADS)if(r.site)r.work=r.need;updSites(0)}};
-const go=$('go');go.disabled=false;go.textContent='Começar';
-go.onclick=()=>{audioInit();$('intro').classList.add('off');cv.focus();if(started)return;started=true;S.t0=now();
+// ---------- salvar o jogo (1.7) ----------
+let saveT=15;const SAVE_K='godshand-save-v1',B0=blds.length,R0=ROADS.length,SAVE={loaded:false,el:0};let noSave=false;
+{const h0=house;house=(x,z,ry,v)=>{const g=h0(x,z,ry,v);g.userData.v=v;return g}}
+const r2=v=>Math.round(v*100)/100;
+function snapGame(){const it=[];
+ for(const i of items){if(!['tree','rock','vill'].includes(i.k)||i.st==='sink'||i.st==='drown'||i.burn)continue;const o=i.o,p=o.position,air=['held','fly','tutu'].includes(i.st);
+  if(i.k==='vill'){it.push({k:'v',x:r2(p.x),z:r2(p.z),hx:r2(i.home.x),hz:r2(i.home.z)});continue}
+  const d={k:i.k==='tree'?'t':'r',x:r2(p.x),z:r2(p.z),r:[air?0:r2(o.rotation.x),r2(o.rotation.y),air?0:r2(o.rotation.z)]};if(!air)d.y=r2(p.y);
+  if(i.k==='tree'){d.sp=i.sp;const b=i.base||o.scale;d.s=[r2(b.x),r2(b.y),r2(b.z)];if(i.st==='fallen'&&!air)d.f=1;if(i.grow!==undefined&&i.grow<1)d.g=r2(i.grow)}else d.s0=r2(i.s);
+  it.push(d)}
+ const bl=blds.slice(B0).map((b,n)=>{const j=blds.findIndex(c=>c.o.geometry===b.o.geometry),d={k:b.k,x:r2(b.x),z:r2(b.z),ry:r2(b.ry)};if(j<B0+n)d.g=j;else if(b.o.geometry.userData.v!==undefined)d.v=b.o.geometry.userData.v;if(b.site){d.site=1;d.w=r2(b.work);d.n=r2(b.need)}return d});
+ const rd=ROADS.slice(R0).map(r=>{const d={a:[r2(r.a.x),r2(r.a.z)],b:[r2(r.b.x),r2(r.b.z)],w:r.w,k:r.kk||r.k};if(r.site){d.site=1;d.wk=r2(r.work);d.n=r2(r.need)}return d});
+ const SS={...S};delete SS.t0;
+ return{v:1,at:Date.now(),el:started?r2(now()-S.t0):0,S:SS,lvl,qa:[qs.a.i,qs.a.n],qd:[qs.d.i,qs.d.n],tu:{x:r2(tutu.p.x),z:r2(tutu.p.z),yaw:r2(tutu.yaw),kind:r2(tutu.kind),mood:tutu.mood},cam:{x:r2(camS.t.x),z:r2(camS.t.z),d:r2(camS.dDist),yaw:r2(camS.dYaw),p:r2(camS.dPitch)},tips:{road:roadTip,mold:moldTip},it,bl,rd}}
+function restoreRoad(d){const A={x:d.a[0],z:d.a[1]},B={x:d.b[0],z:d.b[1]},hw=d.w/2;
+ if(DECO.mesh){const pa=DECO.mesh.geometry.attributes.position;let ch=false;for(const q of DECO)if(!q.gone&&segDist(q.x,q.z,A,B)<hw+.6){q.gone=true;ch=true;for(let i=q.s;i<q.s+q.n;i++)pa.setY(i,-200)}if(ch)pa.needsUpdate=true}
+ const r=roadSeg(A,B,d.w,d.k);Object.assign(r,{isRoad:true,cap:true,lift:roadLift(A,B),built:true,site:!!d.site,work:d.wk||0,need:d.n||3,kk:d.k});buildRoad(r);
+ if(d.site){const rm=roadMat(d.k);r.mat=new T.MeshLambertMaterial({map:rm.map,color:rm.color,transparent:true,opacity:.3+.6*clamp(r.work/r.need,0,1),depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});r.o.material=r.mat;r.o.children.forEach(c=>c.material=r.mat)}}
+function loadGame(d){for(const i of[...items])removeItem(i);tutu.act=null;tutu.carry=null;tutu.path=null;tutu.avo=null;
+ for(const x of d.it){if(x.k==='v'){const v=addVill(x.x,x.z);v.home={x:x.hx,z:x.hz};continue}
+  const i=x.k==='t'?addTree(x.x,x.z,x.sp):addRock(x.x,x.z,x.s0),o=i.o;o.rotation.set(x.r[0],x.r[1],x.r[2]);
+  if(x.k==='t'){o.scale.set(x.s[0],x.s[1],x.s[2]);i.base=o.scale.clone();if(x.g!==undefined){i.grow=x.g;const e=1-Math.pow(1-x.g,3);o.scale.copy(i.base).multiplyScalar(Math.max(.01,e))}if(x.f)i.st='fallen'}
+  o.position.y=x.y??(getH(x.x,x.z)+(x.k==='r'?.3*x.s0:0))}
+ for(const b of d.bl){const geo=b.g!==undefined&&blds[b.g]?blds[b.g].o.geometry:b.k==='house'?house(0,0,0,b.v??0):BGEO[b.k]();
+  const nb=place(geo,b.x,b.z,b.ry,b.k,b.site?{rise:0,site:true,work:b.w,need:b.n}:{rise:1,site:false});
+  if(b.site){nb.plan=new T.Mesh(geo,siteM);nb.plan.position.copy(nb.o.position);nb.plan.rotation.y=b.ry;scene.add(nb.plan);const f=clamp(b.w/b.n,0,1),e=f-1;nb.rise=f;nb.o.scale.y=Math.max(.01,1+2.70158*e*e*e+1.70158*e*e)}}
+ for(const r of d.rd)restoreRoad(r);
+ Object.assign(S,d.S);lvl=d.lvl||0;[qs.a.i,qs.a.n]=d.qa;[qs.d.i,qs.d.n]=d.qd;
+ const t=d.tu;tutu.p.set(t.x,0,t.z);tutu.yaw=t.yaw;tutu.kind=t.kind;tutu.mood=t.mood;tutu.tgt.set(t.x,0,t.z);tutu.wait=2;
+ const c=d.cam;camS.t.set(c.x,0,c.z);camS.dist=camS.dDist=c.d;camS.yaw=camS.dYaw=c.yaw;camS.pitch=camS.dPitch=c.p;
+ roadTip=!!d.tips.road;moldTip=!!d.tips.mold;setAlign(0);ui();renderQ();updTutuTag();SAVE.loaded=true;SAVE.el=d.el||0}
+function saveGame(){if(noSave||!started)return false;try{localStorage.setItem(SAVE_K,JSON.stringify(snapGame()));return true}catch(e){console.warn('Não deu para salvar o jogo',e);return false}}
+{let raw=null;try{raw=localStorage.getItem(SAVE_K)}catch(e){}
+ if(raw){try{const d=JSON.parse(raw);if(d&&d.v===1)loadGame(d)}catch(e){console.warn('Jogo salvo inválido, começando do zero',e);try{localStorage.removeItem(SAVE_K)}catch(_){}noSave=true;location.reload()}}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});addEventListener('pagehide',saveGame);
+$('reset').onclick=()=>{const b=$('reset');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Apagar todo o progresso? Clique de novo';setTimeout(()=>{delete b.dataset.sure;b.textContent='Começar do zero'},4000);return}
+ noSave=true;try{localStorage.removeItem(SAVE_K)}catch(e){}location.reload()};
+Object.assign(window.__g,{saveGame,snapGame,loadGame,SAVE,SAVE_K,get lvl(){return lvl}});
+const go=$('go');go.disabled=false;go.textContent=SAVE.loaded?'Continuar':'Começar';$('reset').hidden=$('saveInfo').hidden=!SAVE.loaded;
+go.onclick=()=>{audioInit();$('intro').classList.add('off');$('saveInfo').hidden=true;cv.focus();if(started)return;started=true;S.t0=now()-SAVE.el;if(SAVE.loaded){saveGame();return}
  setTimeout(()=>say('a','Olá! Eu sou Lume, sua consciência boazinha. Esta é Ávora, e agora você é o deus dela!',6),500);
  setTimeout(()=>say('d','E eu sou Brasa, a consciência divertida. Não escuta ela, não.',6),3200);
  setTimeout(()=>say('a',QA[0].i,8),8000);setTimeout(()=>say('d',QD[0].i,8),11500)};

@@ -70,8 +70,14 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Clicar num item pega o molde e fecha a barra. Esc ou o X também fecham; clicar no mapa fecha sem pegar nada.
 - Tutu não atravessa mais templo, depósito, poço, casas nem obras: contorna seguindo a mão (Chamar Tutu) e quando leva coisa ao depósito. Se não avança (por exemplo, no canto entre duas casas), calcula um caminho em volta e segue por ele, sem ficar tremendo parado. A velocidade dele não mudou.
 
+## O que conferir na 1.7 (salvar o jogo + aviso sem 3D)
+- O jogo salva sozinho no navegador a cada uns 15 s, ao trocar de aba ou minimizar, e ao fechar a aba. Só salva depois de clicar em Começar.
+- Construa algo (uma casa pronta e uma obra pela metade), mexa em árvores e pedras, feche a aba e abra de novo: a tela inicial mostra "Seu jogo salvo foi carregado", o botão vira "Continuar" e tudo está como estava (construções, obras no mesmo ponto, estradas, árvores, pedras, aldeões, madeira, pedra, fé, missões, Tutu e câmera).
+- "Começar do zero" aparece na tela inicial quando há jogo salvo, e no botão de ajuda durante o jogo. O primeiro clique pede confirmação; o segundo apaga o jogo salvo e recomeça.
+- Sem WebGL (por exemplo, com a aceleração de hardware desligada), a tela inicial mostra "Sem 3D neste navegador" e explica o que tentar, em vez de ficar parada em "Carregando… 100%".
+
 ## Testes automáticos (opcional)
-Em `../tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3), `drag_test.js` (critérios da 1.4), `grip_test.js` (critérios da 1.5), `tray_test.js` (critérios da 1.6) e `harness.js` (o teste geral das rodadas anteriores). Rodam no Node 18+ sem navegador, com uma cena 3D falsa:
+Em `../tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3), `drag_test.js` (critérios da 1.4), `grip_test.js` (critérios da 1.5), `tray_test.js` (critérios da 1.6), `save_test.js` (critérios da 1.7) e `harness.js` (o teste geral das rodadas anteriores). Rodam no Node 18+ sem navegador, com uma cena 3D falsa:
 
 ```
 cd ../tests
@@ -83,6 +89,7 @@ node rot_test.js ../src/index.html game.js
 node drag_test.js ../src/index.html game.js
 node grip_test.js ../src/index.html game.js
 node tray_test.js ../src/index.html game.js
+node save_test.js ../src/index.html game.js
 node harness.js ../src/index.html game.js
 ```
-O `town_test.js`, o `road_test.js`, o `rot_test.js` o `drag_test.js`, o `grip_test.js` e o `tray_test.js` terminam com "TUDO OK" quando tudo passa. Esses testes não substituem jogar de verdade: eles não desenham a imagem.
+O `town_test.js`, o `road_test.js`, o `rot_test.js` o `drag_test.js`, o `grip_test.js`, o `tray_test.js` e o `save_test.js` terminam com "TUDO OK" quando tudo passa. Esses testes não substituem jogar de verdade: eles não desenham a imagem.
