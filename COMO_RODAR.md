@@ -65,8 +65,13 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Pedra e bola de fogo: mão fechada por baixo, como segurando uma bola.
 - Ao pegar, o objeto sobe até a mão em cerca de 0,3 s enquanto os dedos fecham; ao soltar, os dedos abrem aos poucos e o objeto cai de onde estava. Nada deve flutuar longe da mão, atravessar os dedos, tremer ou pular. Arremessar continua igual.
 
+## O que conferir na 1.6 (barra de construções + Tutu desviando)
+- O botão "Construções" abre uma barra que rola de lado (setas, roda do mouse ou arrastando). Cada item mostra a imagem da construção em cima e o nome embaixo (Casa, Santuário, Totem, Estrada). A plantação não fica nessa barra.
+- Clicar num item pega o molde e fecha a barra. Esc ou o X também fecham; clicar no mapa fecha sem pegar nada.
+- Tutu não atravessa mais templo, depósito, poço, casas nem obras: contorna seguindo a mão (Chamar Tutu) e quando leva coisa ao depósito. Se ficar preso entre duas construções, troca de lado sozinho.
+
 ## Testes automáticos (opcional)
-Em `../tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3), `drag_test.js` (critérios da 1.4), `grip_test.js` (critérios da 1.5) e `harness.js` (o teste geral das rodadas anteriores). Rodam no Node 18+ sem navegador, com uma cena 3D falsa:
+Em `../tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3), `drag_test.js` (critérios da 1.4), `grip_test.js` (critérios da 1.5), `tray_test.js` (critérios da 1.6) e `harness.js` (o teste geral das rodadas anteriores). Rodam no Node 18+ sem navegador, com uma cena 3D falsa:
 
 ```
 cd ../tests
@@ -77,6 +82,7 @@ node road_test.js ../src/index.html game.js
 node rot_test.js ../src/index.html game.js
 node drag_test.js ../src/index.html game.js
 node grip_test.js ../src/index.html game.js
+node tray_test.js ../src/index.html game.js
 node harness.js ../src/index.html game.js
 ```
-O `town_test.js`, o `road_test.js`, o `rot_test.js` o `drag_test.js` e o `grip_test.js` terminam com "TUDO OK" quando tudo passa. Esses testes não substituem jogar de verdade: eles não desenham a imagem.
+O `town_test.js`, o `road_test.js`, o `rot_test.js` o `drag_test.js`, o `grip_test.js` e o `tray_test.js` terminam com "TUDO OK" quando tudo passa. Esses testes não substituem jogar de verdade: eles não desenham a imagem.

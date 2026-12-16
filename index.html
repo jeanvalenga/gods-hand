@@ -69,6 +69,21 @@ body{background:#cfe8f0;color:var(--ink);font:15px/1.45 Nunito,system-ui,sans-se
 #bar2 button.off{opacity:.45}
 #bar2 .sep{width:1px;background:var(--line);margin:4px 2px;flex:none}
 #bar2 svg{width:22px;height:22px}
+#tray{left:0;right:0;margin:0 auto;bottom:84px;width:min(640px,calc(100vw - 16px));padding:8px 8px 10px;pointer-events:auto;z-index:6}
+#tray[hidden]{display:none}
+#tray .tHead{display:flex;align-items:center;gap:10px;margin:0 4px 6px;font:800 14px Nunito;color:var(--ink)}
+#tray .tTabs{display:flex;gap:6px;flex:1}#tray .tTab{font:700 12px Nunito;padding:2px 10px;border-radius:9px;border:1px solid var(--line);color:#d8c8a4}#tray .tTab.on{border-color:var(--gold);color:var(--gold)}
+#tray #tX{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:none;color:var(--ink);font:800 18px Nunito;cursor:pointer}
+#tray .tRow{display:flex;align-items:stretch;gap:6px}
+#tList{flex:1;display:flex;gap:8px;overflow-x:auto;scroll-behavior:smooth;scroll-snap-type:x proximity;scrollbar-width:none;touch-action:pan-x;cursor:grab;padding:2px}
+#tList::-webkit-scrollbar{display:none}
+#tList.drag{cursor:grabbing;scroll-behavior:auto;scroll-snap-type:none}
+.tItem{flex:none;width:118px;scroll-snap-align:start;display:grid;justify-items:center;gap:2px;padding:6px 6px 8px;border:1px solid var(--line);border-radius:12px;background:rgba(255,240,210,.07);color:var(--ink);font:800 14px/1.1 Nunito;cursor:pointer;transition:opacity .2s,background .2s}
+.tItem:hover{background:rgba(255,240,210,.16)}.tItem.on{background:rgba(255,217,90,.25);border-color:var(--gold)}.tItem.off{opacity:.45}
+.tItem:focus-visible,.tArr:focus-visible,#tX:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tItem small{font:700 11px Nunito;color:#d8c8a4}
+.tImg{width:104px;height:78px;border-radius:9px;background:radial-gradient(circle at 50% 40%,rgba(255,240,210,.18),rgba(0,0,0,.15));display:block;overflow:hidden}.tImg img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.tArr{flex:none;width:34px;border-radius:10px;border:1px solid var(--line);background:rgba(255,240,210,.07);color:var(--ink);font:800 22px Nunito;cursor:pointer}.tArr:disabled{opacity:.3;cursor:default}
 #pop{position:fixed;z-index:4;display:none;gap:6px;padding:6px;transform:translate(-50%,-115%);align-items:center}
 #pop.on{display:flex}
 #pop span{font:800 13px Nunito;color:#ffe7a8;padding:0 6px;white-space:nowrap}
@@ -100,6 +115,7 @@ body{background:#cfe8f0;color:var(--ink);font:15px/1.45 Nunito,system-ui,sans-se
  #quests{display:none}#tl.qs #quests{display:grid}
  .card li{grid-template-columns:1fr;gap:0}
  #pop{flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 20px)}
+ #tray{bottom:80px}.tItem{width:100px}.tImg{width:88px;height:66px}.tArr{display:none}
 }
 @media(prefers-reduced-motion:reduce){.face,.face.talk,#res .bump b{animation:none}}
 .credit{margin:10px 0 0;font-size:11px;opacity:.6;text-align:center}
@@ -159,11 +175,19 @@ body{background:#cfe8f0;color:var(--ink);font:15px/1.45 Nunito,system-ui,sans-se
  <div class="bub panel" id="bD"><b>Brasa</b><span></span></div>
 </div>
 
+<div class="hud panel" id="tray" role="region" aria-label="Construções" hidden>
+ <div class="tHead"><b>Construções</b><span class="tTabs"><span class="tTab on">Vila</span></span><button id="tX" aria-label="Fechar">×</button></div>
+ <div class="tRow"><button class="tArr" id="tL" aria-label="Rolar para a esquerda">‹</button>
+ <div id="tList">
+  <button class="tItem" id="bHouse" data-b="house"><span class="tImg"></span><b>Casa</b><small>6 madeira</small></button>
+  <button class="tItem" id="bShrine" data-b="shrine"><span class="tImg"></span><b>Santuário</b><small>8 mad · 4 pedra</small></button>
+  <button class="tItem" id="bTotem" data-b="totem"><span class="tImg"></span><b>Totem</b><small>6 mad · 6 pedra</small></button>
+  <button class="tItem" id="bRoad" data-b="road"><span class="tImg"></span><b>Estrada</b><small>1 mad a cada 5 m</small></button>
+ </div>
+ <button class="tArr" id="tR" aria-label="Rolar para a direita">›</button></div>
+</div>
 <div class="hud panel" id="bar2" role="toolbar" aria-label="Ações">
- <button id="bHouse" data-b="house">Casa<small>6 madeira</small></button>
- <button id="bShrine" data-b="shrine">Santuário<small>8 mad · 4 pedra</small></button>
- <button id="bTotem" data-b="totem">Totem<small>6 mad · 6 pedra</small></button>
- <button id="bRoad" data-b="road">Estrada<small>1 mad a cada 5 m</small></button>
+ <button id="bBuild" aria-expanded="false" aria-controls="tray">Construções<small>casa, estrada…</small></button>
  <span class="sep"></span>
  <button class="mir" data-m="rain">Chuva<small>40 fé</small></button>
  <button class="mir" data-m="fire">Fogo<small>40 fé</small></button>
@@ -598,7 +622,7 @@ cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endP
 cv.addEventListener('lostpointercapture',e=>{if(ptr.has(e.pointerId))endPtr({pointerId:e.pointerId,type:'pointercancel'})});
 function resetPtrs(){if(hand.held)release(false);roadCancel();dragMold=false;panRoad=null;pendMold=null;ptr.clear();pinch=null;mode=null;down=null}
 cv.addEventListener('wheel',e=>{e.preventDefault();if(canRot()){const dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);if(Math.abs(dy)>=50){rotBuild(dy<0?ROT_STEP:-ROT_STEP);wAcc=0}else{wAcc+=dy;if(Math.abs(wAcc)>=100){rotBuild(wAcc<0?ROT_STEP:-ROT_STEP);wAcc=0}}return}camS.dDist=clamp(camS.dDist*Math.exp(e.deltaY*.0012),22,175)},{passive:false});
-addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const kk=e.key.toLowerCase();if((kk==='q'||kk==='e')&&canRot()){rotBuild(kk==='q'?ROT_STEP:-ROT_STEP);return}keys.add(kk);if(e.key==='Escape'){setBuild(null);setSpell(null);hidePop()}});
+addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const kk=e.key.toLowerCase();if((kk==='q'||kk==='e')&&canRot()){rotBuild(kk==='q'?ROT_STEP:-ROT_STEP);return}keys.add(kk);if(e.key==='Escape'){setBuild(null);setSpell(null);hidePop();if(!tray.hidden)setTray(false)}});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();resetPtrs()});
 function panBy(fx,fz,dt){const s=camS.dist*.9*dt,y=camS.yaw;camS.t.x+=(-Math.sin(y)*fz+Math.cos(y)*fx)*s;camS.t.z+=(-Math.cos(y)*fz-Math.sin(y)*fx)*s}
 function camInput(dt){let fx=0,fz=0;if(keys.has('w')||keys.has('arrowup'))fz++;if(keys.has('s')||keys.has('arrowdown'))fz--;if(keys.has('a')||keys.has('arrowleft'))fx--;if(keys.has('d')||keys.has('arrowright'))fx++;
@@ -730,16 +754,30 @@ function tutuDrop(){const c=tutu.carry;if(!c)return;tutu.carry=null;c.vel=new V3
 function tutuPickAct(){const help=R()<clamp(.5+tutu.kind*.6,.05,.95),ok=help?['idle','fallen']:['idle','walk','pray'];let best=null,bd=45;
  for(const it of items){if(it.k!==(help?'tree':'vill')||!ok.includes(it.st)||it.burn||(it.grow??1)<1)continue;const d=Math.hypot(it.o.position.x-tutu.p.x,it.o.position.z-tutu.p.z);if(d<bd){bd=d;best=it}}
  if(best)tutu.act={type:help?'carry':'throw',it:best,ph:'go'}}
+// 1.6: Tutu walks around buildings (temple, store, houses, sites, shrines, totems, well)
+const TUTU_R=1.5;
+function tutuObs(){const L=[{x:TEM.x,z:TEM.z,r:7.2},{x:WELL.x,z:WELL.z,r:1.4}];for(const b of blds)if(b.fp){const O=obb(b.x,b.z,b.ry,b.fp);O.r=Math.hypot(O.hx,O.hz);O.b=b;L.push(O)}return L}
+function obsDist(O,x,z,m){if(!O.ax)return Math.hypot(x-O.x,z-O.z)-O.r-m;const dx=x-O.x,dz=z-O.z,u=dx*O.ax[0]+dz*O.ax[1],v=dx*O.az[0]+dz*O.az[1],qu=Math.abs(u)-O.hx,qv=Math.abs(v)-O.hz;return Math.hypot(Math.max(qu,0),Math.max(qv,0))+Math.min(Math.max(qu,qv),0)-m}
+function obsPush(O,p,m){const d=obsDist(O,p.x,p.z,m);if(d>=0)return false;if(!O.ax){const dx=p.x-O.x,dz=p.z-O.z,l=Math.hypot(dx,dz)||1;p.x+=dx/l*-d;p.z+=dz/l*-d;return true}
+ const dx=p.x-O.x,dz=p.z-O.z;let u=dx*O.ax[0]+dz*O.ax[1],v=dx*O.az[0]+dz*O.az[1];const eu=O.hx+m,ev=O.hz+m;
+ if(Math.abs(u)<=O.hx||Math.abs(v)<=O.hz){if(eu-Math.abs(u)<ev-Math.abs(v))u=Math.sign(u||1)*eu;else v=Math.sign(v||1)*ev}else{const cu=Math.sign(u)*O.hx,cv2=Math.sign(v)*O.hz,ru=u-cu,rv=v-cv2,l=Math.hypot(ru,rv)||1;u=cu+ru/l*m;v=cv2+rv/l*m}
+ p.x=O.x+u*O.ax[0]+v*O.az[0];p.z=O.z+u*O.ax[1]+v*O.az[1];return true}
+function tutuFree(x,z){return tutuObs().every(O=>obsDist(O,x,z,TUTU_R+.5)>0)}
+function tutuSteer(t,ux,uz,d){const O=tutuObs();let best=null,bt=1e9;const look=Math.min(d,14);
+ for(const o of O){const rc=o.r+TUTU_R+.6,cx=o.x-t.p.x,cz=o.z-t.p.z,pr=cx*ux+cz*uz;if(pr<-rc*.3||pr>look+rc)continue;if(obsDist(o,t.tgt.x,t.tgt.z,TUTU_R)<0)continue;const lat=Math.abs(cx*uz-cz*ux);if(lat<rc&&pr<bt){bt=pr;best=o}}
+ if(!best){t.avo=null;return[ux,uz]}
+ const cx=best.x-t.p.x,cz=best.z-t.p.z,cl=Math.hypot(cx,cz)||1;const side=t.avo?t.avo.s:((cx*uz-cz*ux)>0?1:-1);t.avo={s:side};
+ const tx=-cz/cl*side,tz=cx/cl*side,rc=best.r+TUTU_R+.6,w=clamp((rc+2-cl)/3,0,1)*.6+.4;let nx=ux*(1-w)+tx*w,nz=uz*(1-w)+tz*w;const nl=Math.hypot(nx,nz)||1;return[nx/nl,nz/nl]}
 function updTutu(dt,time){const t=tutu;
  if(t.follow>0){t.follow-=dt;if(t.act){tutuDrop();t.act=null}if(hand.ok&&getH(hand.gp.x,hand.gp.z)>1)t.tgt.set(hand.gp.x,0,hand.gp.z);if(t.follow<=0)t.wait=3}
  else if(t.act){const a=t.act,it=a.it;
   if(a.ph==='go'){if(!items.includes(it)||BUSY.includes(it.st)||it.burn){t.act=null}else{t.tgt.set(it.o.position.x,0,it.o.position.z);if(Math.hypot(it.o.position.x-t.p.x,it.o.position.z-t.p.z)<3.5){it.st='tutu';it.goPray=false;it.route=[];t.carry=it;a.ph=a.type==='carry'?'bring':'hold';a.t=1.3;sfx('grab')}}}
   else if(a.ph==='bring'){t.tgt.set(STORE.x,0,STORE.z);if(Math.hypot(STORE.x-t.p.x,STORE.z-t.p.z)<8){const tr=t.carry;t.carry=null;removeItem(tr);S.wood+=4;sfx('coin');const sp=new V3(STORE.x,getH(STORE.x,STORE.z)+3,STORE.z);burst('star',sp,10,{size:.7});floatTxt('+4 madeira',sp.clone().setY(sp.y+2));prog('wood');ui();t.lastAct={type:'carry',t:now()};t.act=null;t.hop=1;react('tutuCarry')}}
   else if(a.ph==='hold'){t.tgt.copy(t.p);a.t-=dt;if(a.t<=0){const v=t.carry;t.carry=null;const fx=Math.sin(t.yaw),fz=Math.cos(t.yaw),side=rand(-.5,.5);v.vel=new V3(fx*13+fz*side*8,9,fz*13-fx*side*8);v.thrown=true;v.byTutu=true;v.spin=new V3(rand(-5,5),rand(-5,5),rand(-5,5));v.st='fly';sfx('whoosh');t.lastAct={type:'throw',t:now()};t.act=null;react('tutuThrow')}}}
- else{const d=Math.hypot(t.tgt.x-t.p.x,t.tgt.z-t.p.z);if(d<4){t.wait-=dt;if(t.wait<=0){for(let k=0;k<10;k++){const a=rand(0,6.3),r=rand(16,34),x=VIL.x+Math.cos(a)*r,z=VIL.z+Math.sin(a)*r;if(getH(x,z)>1.5&&slope(x,z)<1.2){t.tgt.set(x,0,z);break}}t.wait=rand(3,8)}}
+ else{const d=Math.hypot(t.tgt.x-t.p.x,t.tgt.z-t.p.z);if(d<4){t.wait-=dt;if(t.wait<=0){for(let k=0;k<10;k++){const a=rand(0,6.3),r=rand(16,34),x=VIL.x+Math.cos(a)*r,z=VIL.z+Math.sin(a)*r;if(getH(x,z)>1.5&&slope(x,z)<1.2&&tutuFree(x,z)){t.tgt.set(x,0,z);break}}t.wait=rand(3,8)}}
   if(started&&t.hop<=0&&t.sq<.2){t.actT-=dt;if(t.actT<=0){t.actT=rand(16,26);tutuPickAct()}}}
  const dx=t.tgt.x-t.p.x,dz=t.tgt.z-t.p.z,d=Math.hypot(dx,dz);
- if(d>3.2&&t.sq<.3){const sp=t.follow>0?7.5:t.act?4.8:3.2;t.p.x+=dx/d*sp*dt;t.p.z+=dz/d*sp*dt;let ty=Math.atan2(dx,dz),dy=ty-t.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));t.yaw+=dy*Math.min(1,dt*4);t.ph+=dt*sp*1.2}
+ if(d>3.2&&t.sq<.3){const sp=t.follow>0?7.5:t.act?4.8:3.2,[mx,mz]=tutuSteer(t,dx/d,dz/d,d),ox=t.p.x,oz=t.p.z;t.p.x+=mx*sp*dt;t.p.z+=mz*sp*dt;let hit=false;for(const O of tutuObs())hit=obsPush(O,t.p,TUTU_R)||hit;const mvd=Math.hypot(t.p.x-ox,t.p.z-oz);t.stuck=mvd<sp*dt*.25?(t.stuck||0)+dt:0;if(t.stuck>1.2&&t.avo&&!t.avo.f){t.avo.s*=-1;t.avo.f=1;t.stuck=0}if(t.stuck>2.5){t.stuck=0;if(t.act){if(t.carry)tutuDrop();t.act=null}else if(t.follow<=0){t.tgt.copy(t.p);t.wait=0}}let ty=Math.atan2(mx,mz),dy=ty-t.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));t.yaw+=dy*Math.min(1,dt*4);t.ph+=dt*sp*1.2}
  else t.ph=lerp(t.ph,Math.round(t.ph/Math.PI)*Math.PI,dt*5);
  t.hop=Math.max(0,t.hop-dt);t.hopY=t.hop>0?Math.abs(Math.sin(t.hop*8))*1.8:0;t.sq=Math.max(0,t.sq-dt*.7);
  t.g.position.set(t.p.x,ground(t.p.x,t.p.z)-.1+t.hopY,t.p.z);t.g.rotation.y=t.yaw;
@@ -770,7 +808,7 @@ function canRot(){return!!(build&&build!=='road'&&ghost)}
 function rotBuild(d){if(!canRot())return false;const{x,z}=hand.gp;const a=(ghostRot(x,z)+d)%(Math.PI*2);bRot=a<0?a+Math.PI*2:a;sfx('tick');updGhost();return true}
 function rotUI(){const on=canRot();for(const[id,t]of[['bRotL','esquerda'],['bRotR','direita']]){const b=$(id);b.classList.toggle('on',on);b.setAttribute('aria-label',on?`Girar a construção para a ${t}`:`Girar para a ${t}`);b.title=on?'Gira a construção':''}}
 let dragMold=false,panRoad=null,pendMold=null,moldTip=false;
-function setBuild(k,opt={}){roadCancel();bRot=opt.ry??null;wAcc=0;roadPress=false;if(!k)dragMold=false;if(ghost){scene.remove(ghost);ghost=null}build=k;document.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',b.dataset.b===k));if(k){if(spell)setSpell(null);ghost=new T.Mesh(opt.geo||BGEO[k](),ghostM);ghost.userData.fp=fpOf(ghost.geometry);scene.add(ghost)}rotUI()}
+function setBuild(k,opt={}){roadCancel();bRot=opt.ry??null;wAcc=0;roadPress=false;if(!k)dragMold=false;if(ghost){scene.remove(ghost);ghost=null}build=k;document.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',b.dataset.b===k));{const bb=document.getElementById('bBuild');if(bb)bb.classList.toggle('on',!!k||!document.getElementById('tray').hidden)}if(k){if(spell)setSpell(null);ghost=new T.Mesh(opt.geo||BGEO[k](),ghostM);ghost.userData.fp=fpOf(ghost.geometry);scene.add(ghost)}rotUI()}
 function holdK(){return panRoad&&mode==='pan'&&down&&!down.moved?clamp((now()-panRoad.t)/HOLD_T,0,1):0}
 const HOLD_T=.3;
 function roadAt(x,z){let best=null,bd=0;for(const r of ROADS){if(r.site)continue;const d=segDist(x,z,r.a,r.b)-r.w/2;if(d<bd){bd=d;best=r}}return best}
@@ -925,7 +963,31 @@ $('pPet').onclick=()=>{hidePop();tutu.hop=1.5;tutu.mood=3;setAlign(3);sfx('pet')
 $('pSlap').onclick=()=>{hidePop();tutu.sq=1;tutu.mood=0;setAlign(-3);sfx('slap');camS.shake=.6;burst('star',tutu.g.position.clone().setY(tutu.g.position.y+6),8,{size:.8,g:0,vy0:-1,vy:1});teach(false);react('slap');prog('slap')};
 $('pFollow').onclick=()=>{hidePop();tutu.follow=18;react('follow')};
 // ---------- toolbar ----------
-document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{audioInit();const k=b.dataset.b,c=COST[k];if(build===k){setBuild(null);return}if(S.wood<c.w||S.stone<c.s){react('poor');lastEv.poor=0;return}setBuild(k);say('a',k==='road'?'Segure numa rua e arraste até onde a estrada deve ir. Cada 5 m custam 1 madeira.':`Escolha um terreno plano para o ${c.n.toLowerCase()} e clique. `+(TOUCH?'Os botões de girar viram a construção.':'Roda do mouse ou Q/E giram.'),k==='road'?5:4.5)});
+// 1.6: Construções tray
+const tray=$('tray'),tList=$('tList');let thumbsDone=false,tDrag=null,tSup=false;
+function thumbGeo(k){if(k==='road'){const g=new T.BoxGeometry(9,.12,3.2),m=new T.MeshStandardMaterial({color:0xb79a6a,roughness:.9});g.userData.m=m;return g}return BGEO[k]()}
+function makeThumbs(){if(thumbsDone)return;thumbsDone=true;let r=null;
+ try{r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(208,156);
+  const sc=new T.Scene();sc.add(new T.HemisphereLight(0xfff4dd,0x5a4a3a,1.1));const dl=new T.DirectionalLight(0xffffff,1.2);dl.position.set(4,8,6);sc.add(dl);const cm=new T.PerspectiveCamera(30,4/3,.1,200);
+  for(const el of tList.querySelectorAll('.tItem')){const k=el.dataset.b,g=thumbGeo(k),o=new T.Mesh(g,g.userData.m||MAT);if(k==='road')o.rotation.y=-.5;sc.add(o);
+   const bb=new T.Box3().setFromObject(o),c=bb.getCenter(new V3()),rad=bb.getSize(new V3()).length()/2;cm.position.set(c.x+rad*1.7,c.y+rad*1.25,c.z+rad*2.3);cm.lookAt(c);
+   r.render(sc,cm);let url=null;try{url=r.domElement.toDataURL('image/png')}catch(e){}sc.remove(o);
+   if(url&&url.startsWith('data:image')){const im=document.createElement('img');im.alt='';im.src=url;el.querySelector('.tImg').appendChild(im)}}
+ }catch(e){console.warn(e)}if(r){r.dispose&&r.dispose();r.forceContextLoss&&r.forceContextLoss()}}
+function tArrows(){const m=tList.scrollWidth-tList.clientWidth;$('tL').disabled=tList.scrollLeft<=2;$('tR').disabled=tList.scrollLeft>=m-2}
+function setTray(on){tray.hidden=!on;$('bBuild').setAttribute('aria-expanded',on);$('bBuild').classList.toggle('on',on||!!build);if(on){makeThumbs();tArrows()}}
+$('bBuild').onclick=()=>{audioInit();setTray(tray.hidden);if(!tray.hidden)(tList.querySelector('.tItem:not(.off)')||tList.querySelector('.tItem')).focus()};
+$('tX').onclick=()=>{setTray(false);$('bBuild').focus()};
+$('tL').onclick=()=>{tList.scrollBy({left:-tList.clientWidth*.8})};$('tR').onclick=()=>{tList.scrollBy({left:tList.clientWidth*.8})};
+tList.addEventListener('scroll',tArrows);
+tList.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();tList.scrollLeft+=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY*(e.deltaMode===1?33:1)},{passive:false});
+tList.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0)return;tDrag={x:e.clientX,s:tList.scrollLeft,m:false,id:e.pointerId}});
+tList.addEventListener('pointermove',e=>{if(!tDrag||e.pointerId!==tDrag.id)return;const dx=e.clientX-tDrag.x;if(!tDrag.m&&Math.abs(dx)>6){tDrag.m=true;tList.classList.add('drag');try{tList.setPointerCapture(e.pointerId)}catch(_){}}if(tDrag.m)tList.scrollLeft=tDrag.s-dx});
+const tEnd=e=>{if(!tDrag||e.pointerId!==tDrag.id)return;tSup=tDrag.m;tDrag=null;tList.classList.remove('drag')};tList.addEventListener('pointerup',tEnd);tList.addEventListener('pointercancel',tEnd);
+tList.addEventListener('click',e=>{if(tSup){e.stopPropagation();e.preventDefault();tSup=false}},true);
+tray.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){setTray(false);$('bBuild').focus();return}if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();const it=[...tList.querySelectorAll('.tItem')],i=it.indexOf(document.activeElement),n=it[Math.max(0,Math.min(it.length-1,(i<0?0:i)+(e.key==='ArrowRight'?1:-1)))];n.focus();n.scrollIntoView({block:'nearest',inline:'nearest'});tArrows()});
+cv.addEventListener('pointerdown',()=>{if(!tray.hidden)setTray(false)},true);
+document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{audioInit();const k=b.dataset.b,c=COST[k];if(build===k){setBuild(null);setTray(false);return}if(S.wood<c.w||S.stone<c.s){react('poor');lastEv.poor=0;return}setBuild(k);setTray(false);say('a',k==='road'?'Segure numa rua e arraste até onde a estrada deve ir. Cada 5 m custam 1 madeira.':`Escolha um terreno plano para o ${c.n.toLowerCase()} e clique. `+(TOUCH?'Os botões de girar viram a construção.':'Roda do mouse ou Q/E giram.'),k==='road'?5:4.5)});
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{audioInit();const k=b.dataset.m;if(spell===k){setSpell(null);return}if(S.faith<MIR[k].c){react('noFaith');lastEv.noFaith=0;return}setSpell(k);
  if(k==='rain')say('a','Clique onde a chuva deve cair. Árvores novas vão brotar.',4);else say('d','Segura na ilha pra criar a bola de fogo e arremessa!',4)});
 $('bCall').onclick=()=>{tutu.follow=18;react('follow')};
@@ -947,7 +1009,7 @@ function frame(nowT){const dt=Math.min(.05,(nowT-last)/1000);last=nowT;time+=dt;
  updTags(dt);posPop();
  if(started&&now()-lastTalk>28){const w=hintI%2?'d':'a';say(w,HINTS[w][Math.floor(hintI/2)%HINTS[w].length]);hintI++}
  ren.render(scene,cam);requestAnimationFrame(frame)}
-setAlign(0);setSky(0);ui();renderQ();updTutuTag();requestAnimationFrame(frame);window.__g={S,items,tutu,STORE,toScreen,qs,hand,blds,camS,cam,getH,get hover(){return hover},ROADS,LOTS,PLAZA,TEM,VIL,WELL,tl,tw,roadEdge,inPlaza,townD,canBuild,face,addRoad,VH,planRoad,snapEnd,makeRoad,get roadA(){return roadA},get roadPrev(){return roadPrev},DECO,ROADFAST,setBuild,get build(){return build},get bRot(){return bRot},get ghost(){return ghost},get mode(){return mode},ptr,resetPtrs,buildWhy,obb,fpOf,inField,get roadPress(){return roadPress},grabMold,recruit,findHover,gripOf,fitGrip,FB,FL,FR,HS,finishSites(){for(const b of blds)if(b.site){b.work=b.need}for(const r of ROADS)if(r.site)r.work=r.need;updSites(0)}};
+setAlign(0);setSky(0);ui();renderQ();updTutuTag();requestAnimationFrame(frame);window.__g={S,items,tutu,STORE,toScreen,qs,hand,blds,camS,cam,getH,get hover(){return hover},ROADS,LOTS,PLAZA,TEM,VIL,WELL,tl,tw,roadEdge,inPlaza,townD,canBuild,face,addRoad,VH,planRoad,snapEnd,makeRoad,get roadA(){return roadA},get roadPrev(){return roadPrev},DECO,ROADFAST,setBuild,get build(){return build},get bRot(){return bRot},get ghost(){return ghost},get mode(){return mode},ptr,resetPtrs,buildWhy,obb,fpOf,inField,get roadPress(){return roadPress},grabMold,recruit,findHover,tutuObs,obsDist,TUTU_R,setTray,gripOf,fitGrip,FB,FL,FR,HS,finishSites(){for(const b of blds)if(b.site){b.work=b.need}for(const r of ROADS)if(r.site)r.work=r.need;updSites(0)}};
 const go=$('go');go.disabled=false;go.textContent='Começar';
 go.onclick=()=>{audioInit();$('intro').classList.add('off');cv.focus();if(started)return;started=true;S.t0=now();
  setTimeout(()=>say('a','Olá! Eu sou Lume, sua consciência boazinha. Esta é Ávora, e agora você é o deus dela!',6),500);

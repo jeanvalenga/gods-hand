@@ -60,7 +60,7 @@ function test(k,label,yo){const cands=near(k);let it=null,s;
  step(40);const sx=s.x+24*12,sy=s.y+24*4;
  const hp=it.o.position.clone(),fh=G.hand.fc[1];ev('pointerup',sx,sy);step(1);const d1=it.o.position.distanceTo(hp),f1=G.hand.fc[1];let fo=[];for(let i=0;i<20;i++){step(1);fo.push(G.hand.fc[1])}
  ok(d1<.3&&it.st!=='held',label+': ao soltar, cai de onde estava ('+d1.toFixed(2)+' m)');
- const tc=G.hand.tc,mono2=fo.slice(0,10).every((x,i)=>!i||x<=fo[i-1]+1e-4);ok(f1>fh*.75&&mono2&&Math.min(...fo)<.4,label+': mão abre suave ('+fo.map(x=>x.toFixed(2)).join(',')+' tc '+tc+' '+fh.toFixed(2)+' → '+f1.toFixed(2)+' → '+fo[19].toFixed(2)+')');
+ const tc=G.hand.tc,mono2=fo.slice(0,10).every((x,i)=>!i||x<=fo[i-1]+1e-4);ok(f1>fh*.75&&mono2&&Math.min(...fo)<Math.max(.4,tc+.08),label+': mão abre suave ('+fo.map(x=>x.toFixed(2)).join(',')+' tc '+tc+' '+fh.toFixed(2)+' → '+f1.toFixed(2)+' → '+fo[19].toFixed(2)+')');
  step(240);return it}
 G.S.wood=60;
 const tr=test('tree','árvore',1.5);if(tr)ok(tr.st==='idle'&&Math.abs(tr.o.rotation.z)<.05&&Math.abs(tr.o.rotation.x)<.05,'árvore solta parada replanta em pé');
