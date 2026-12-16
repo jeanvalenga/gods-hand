@@ -649,7 +649,7 @@ function updHand(dt,time){if(mode!=='pinch'&&(ptr.size||matchMedia('(hover:hover
   _gw.copy(gc.A).applyMatrix4(hand.g.matrixWorld);_gv.set(0,gc.gy,0).applyQuaternion(_gq);_gw.sub(_gv);
   if(e<1){o.position.lerpVectors(it.p0,_gw,e);o.quaternion.slerpQuaternions(it.q0,_gq,e)}else{o.position.copy(_gw);o.quaternion.copy(_gq)}
   glow.position.copy(o.position).y+=it.k==='tree'?4:.9;glow.scale.setScalar(it.k==='tree'?9:4);
-  if(it.k==='fire'){o.scale.setScalar((1-.4*e)*(1+Math.sin(time*12)*.04));if(R()<.5)burst('dot',o.position,1,{color:0xff7a2a,size:1.4,vx:.4,vy0:1,vy:3,g:0,life:.5,spread:.6,add:true})}}
+  if(it.k==='fire'){it.fs=1-.4*e;o.scale.setScalar(it.fs*(1+Math.sin(time*12)*.04));if(R()<.5)burst('dot',o.position,1,{color:0xff7a2a,size:1.4,vx:.4,vy0:1,vy:3,g:0,life:.5,spread:.6,add:true})}}
  glow.visible=!!it&&it.k!=='fire';
  orb.visible=!!spell;if(spell){orb.position.set(hand.p.x,hand.p.y-.6,hand.p.z);orb.scale.setScalar(3+Math.sin(time*6)*.5);orb.material.color.set(spell==='fire'?0xff7a2a:0x8fd0ff)}
  aoe.visible=spell==='rain'&&hand.ok;if(aoe.visible){aoe.position.set(hand.gp.x,ground(hand.gp.x,hand.gp.z)+.3,hand.gp.z);aoe.material.opacity=.45+Math.sin(time*4)*.15}
@@ -676,6 +676,7 @@ function goPray(it){const p=it.o.position,s=worshipSite(p),a=rand(0,6.28),x=s.x+
 function goHome(it){const p=it.o.position;walkTo(it,it.home.x+rand(-2,2),it.home.z+rand(-2,2),Math.hypot(p.x-TEM.x,p.z-TEM.z)<16&&Math.hypot(it.home.x-TEM.x,it.home.z-TEM.z)>32)}
 function updItems(dt,time){let nV=0,nP=0,fe=0;for(let i=items.length-1;i>=0;i--){const it=items[i],o=it.o,p=o.position;
  if(it.st==='fly'){it.vel.y-=30*dt;p.addScaledVector(it.vel,dt);o.rotation.x+=it.spin.x*dt;o.rotation.z+=it.spin.z*dt;if(it.k==='tree'&&!it.thrown){o.rotation.x*=.9;o.rotation.z*=.9}
+  if(it.k==='fire'){it.fs=lerp(it.fs??1,1,1-Math.exp(-dt*12));o.scale.setScalar(it.fs*(1+Math.sin(time*12)*.08))}
   if(it.k==='fire'&&R()<.8)burst('dot',p,1,{color:0xff7a2a,size:1.6,vx:.3,vy0:0,vy:1,g:0,life:.55,spread:.4,add:true});
   if(p.y<=ground(p.x,p.z)+(it.k==='rock'?.3*it.s:0)||p.y<-20)land(it);continue}
  if(it.st==='sink'||it.st==='drown'){it.t+=dt;p.y-=dt*(it.k==='vill'?.7:1.4);o.rotation.z+=dt*.8;if(it.st==='drown'&&R()<.1)burst('dot',p.clone().setY(.1),1,{color:0xd8f4ff,size:.5,vy0:1,vy:2,life:.6});if(it.t>3){removeItem(it);ui()}continue}

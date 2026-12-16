@@ -75,7 +75,14 @@ test('rock','pedra',.3);
  ok(gc.zc>-1.7,'bola de fogo: encaixe perto da palma, não no limite da busca');
  ok(Math.abs(c.palm)<.15&&c.tipErr.every(x=>Math.abs(x)<.35),'bola de fogo: palma e pontas encostam (não presa só pelas pontas)');
  ok(Math.abs(rv-gc.r)<.08,'bola de fogo: tamanho na mão bate com a pegada ('+rv.toFixed(2)+' m)')}
- ev('pointermove',s.x+200,s.y);step(2);ev('pointerup',s.x+200,s.y);step(200)}
+ const flight=(lab,mv)=>{const f=G.hand.held;const sc=[];if(mv){for(let i=1;i<=6;i++){ev('pointermove',s.x+i*60,s.y);step(1)}ev('pointerup',s.x+360,s.y)}else ev('pointerup',s.x,s.y);
+  for(let i=0;i<120&&G.items.includes(f);i++){step(1);if(G.items.includes(f))sc.push(f.o.scale.x)}
+  const late=sc.slice(15),jmp=Math.max(0,...sc.slice(1).map((x,i)=>Math.abs(x-sc[i])));console.log('  fogo '+lab+': quadros no voo',sc.length,'escala',sc.slice(0,16).map(x=>x.toFixed(2)).join(' '));
+  ok(sc.length>15&&late.length&&Math.min(...late)>.9,'bola de fogo '+lab+': no voo volta ao tamanho normal em ~0,25 s');
+  if(mv)ok(late.length>30&&Math.max(...late)-Math.min(...late)>.05,'bola de fogo '+lab+': pulsação volta no voo');
+  ok(jmp<.12,'bola de fogo '+lab+': cresce sem salto ('+jmp.toFixed(3)+')')};
+ flight('jogada',true);step(200);
+ G.S.faith=200;b.onclick();ev('pointermove',s.x,s.y);step(5);ev('pointerdown',s.x,s.y);step(60);ok(G.hand.held&&G.hand.held.k==='fire'&&Math.abs(G.hand.held.o.scale.x-.6)<.04,'bola de fogo de novo na mão, pequena');flight('largada',false);step(200)}
 // after release everything back to normal hand: tip at hand.p
 step(60);G.hand.g.updateMatrixWorld(true);ok(G.hand.hb===0&&G.hand.gc===null,'depois de soltar, a mão volta ao normal');
 ok(errs.length===0,'nenhum erro no console ('+errs.length+')');
