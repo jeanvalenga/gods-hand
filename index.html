@@ -274,7 +274,7 @@ let AC=null,master=null,muted=false,NB=null;
 function audioInit(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.5;master.connect(AC.destination)}AC.resume()}catch(e){AC=null}}
 function tone(f,d,{type='sine',v=.2,f2=null,delay=0}={}){if(!AC||muted)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05)}
 function noise(d,{f=800,q=1,type='lowpass',v=.3,f2=null,delay=0}={}){if(!AC||muted)return;if(!NB){NB=AC.createBuffer(1,AC.sampleRate*3,AC.sampleRate);const a=NB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const t=AC.currentTime+delay,s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;fl.type=type;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);fl.Q.value=q;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(master);s.start(t,Math.random()*.4);s.stop(t+d+.05)}
-const SFX={grab:()=>tone(320,.14,{f2:620,v:.12}),drop:()=>noise(.18,{f:260,v:.35}),thud:()=>{noise(.3,{f:180,v:.6});tone(70,.25,{f2:40,v:.3})},
+const SFX={tick:()=>tone(880,.05,{f2:1100,v:.05}),grab:()=>tone(320,.14,{f2:620,v:.12}),drop:()=>noise(.18,{f:260,v:.35}),thud:()=>{noise(.3,{f:180,v:.6});tone(70,.25,{f2:40,v:.3})},
  splash:()=>noise(.6,{f:1800,f2:400,type:'bandpass',q:.8,v:.55}),coin:()=>{tone(880,.12,{type:'triangle',v:.15});tone(1320,.22,{type:'triangle',v:.15,delay:.08})},
  build:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.25,{type:'triangle',v:.12,delay:i*.08})),pet:()=>{tone(700,.18,{f2:900,v:.1});tone(900,.2,{f2:1100,v:.08,delay:.12})},
  slap:()=>{noise(.08,{f:2500,type:'highpass',v:.7});tone(160,.1,{type:'square',v:.08})},whoosh:()=>noise(.35,{f:400,f2:1600,type:'bandpass',q:1.2,v:.3}),
@@ -548,7 +548,7 @@ function findHover(){if(!hand.ok)return null;const pxU=innerHeight/(2*Math.tan(c
  for(const it of items){if(!it.r||BUSY.includes(it.st)||it.burn||(it.grow??1)<1)continue;const p=it.o.position;_hw.set(p.x,p.y+(it.k==='tree'?(it.st==='fallen'?.5:2.3*it.o.scale.y):it.k==='vill'?1:.35),p.z);test(it.k==='tree'?1.9:it.k==='vill'?1.2:1.3,it,it.k==='tree'?1.15:1)}
  _hw.set(tutu.g.position.x,tutu.g.position.y+2.8,tutu.g.position.z);test(2.9,tutu);return best}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('pointerdown',e=>{if(!started)return;audioInit();cv.focus();cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});setMouse(e.clientX,e.clientY);
+cv.addEventListener('pointerdown',e=>{if(!started)return;audioInit();cv.focus();if(e.isPrimary!==false&&ptr.size)resetPtrs();cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});setMouse(e.clientX,e.clientY);
  if(ptr.size===2){if(hand.held)release(false);roadCancel();const[a,b]=[...ptr.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),dist:camS.dDist,x:(a.x+b.x)/2,yaw:camS.dYaw};mode='pinch';return}
  if(ptr.size>2)return;down={x:e.clientX,y:e.clientY,moved:false};hidePop();
  if(e.button===2||e.button===1){mode='rot';return}
@@ -566,12 +566,14 @@ cv.addEventListener('pointermove',e=>{const pp=ptr.get(e.pointerId);let dx=0,dy=
  if(mode==='creature'&&down.moved){groundAtMouse();startPan()}});
 function endPtr(e){ptr.delete(e.pointerId);if(mode==='pinch'){if(ptr.size===0)mode=null;return}
  const up=e.type==='pointerup'&&down&&!down.moved;
- if(mode==='hold')release(true);else if(mode==='creature'&&up)openPop();else if(mode==='build'&&build==='road')roadUp(e);else if(mode==='build'&&up)tryBuild();else if(mode==='rain'&&up)castRain();
+ if(mode==='hold')release(true);else if(mode==='creature'&&up)openPop();else if(mode==='build'&&build==='road'){if(e.type==='pointerup')roadUp(e);else roadCancel()}else if(mode==='build'&&up)tryBuild();else if(mode==='rain'&&up)castRain();
  mode=null;down=null}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
-cv.addEventListener('wheel',e=>{e.preventDefault();camS.dDist=clamp(camS.dDist*Math.exp(e.deltaY*.0012),22,175)},{passive:false});
-addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;keys.add(e.key.toLowerCase());if(e.key==='Escape'){setBuild(null);setSpell(null);hidePop()}});
-addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
+cv.addEventListener('lostpointercapture',e=>{if(ptr.has(e.pointerId))endPtr({pointerId:e.pointerId,type:'pointercancel'})});
+function resetPtrs(){if(hand.held)release(false);roadCancel();ptr.clear();pinch=null;mode=null;down=null}
+cv.addEventListener('wheel',e=>{e.preventDefault();if(canRot()){const dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);if(Math.abs(dy)>=50){rotBuild(dy<0?ROT_STEP:-ROT_STEP);wAcc=0}else{wAcc+=dy;if(Math.abs(wAcc)>=100){rotBuild(wAcc<0?ROT_STEP:-ROT_STEP);wAcc=0}}return}camS.dDist=clamp(camS.dDist*Math.exp(e.deltaY*.0012),22,175)},{passive:false});
+addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const kk=e.key.toLowerCase();if((kk==='q'||kk==='e')&&canRot()){rotBuild(kk==='q'?ROT_STEP:-ROT_STEP);return}keys.add(kk);if(e.key==='Escape'){setBuild(null);setSpell(null);hidePop()}});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();resetPtrs()});
 function panBy(fx,fz,dt){const s=camS.dist*.9*dt,y=camS.yaw;camS.t.x+=(-Math.sin(y)*fz+Math.cos(y)*fx)*s;camS.t.z+=(-Math.cos(y)*fz-Math.sin(y)*fx)*s}
 function camInput(dt){let fx=0,fz=0;if(keys.has('w')||keys.has('arrowup'))fz++;if(keys.has('s')||keys.has('arrowdown'))fz--;if(keys.has('a')||keys.has('arrowleft'))fx--;if(keys.has('d')||keys.has('arrowright'))fx++;
  if(keys.has('q'))camS.dYaw+=dt*1.6;if(keys.has('e'))camS.dYaw-=dt*1.6;
@@ -723,7 +725,12 @@ const BGEO={house:()=>house(0,0,0,Math.floor(R()*3)),road:()=>new T.RingGeometry
  shrine:()=>merge([[G.cyl(1.6,1.8,.5,20),0xe8e2d4,M(0,.25,0)],[G.box(.45,2.8,.45),0xf4eee0,M(-1,1.8,0)],[G.box(.45,2.8,.45),0xf4eee0,M(1,1.8,0)],[G.box(2.8,.45,.7),0xe0b84a,M(0,3.35,0)],[G.ico(.5,1),0xfff0a8,M(0,1.9,0)],...[0,1,2,3,4,5].map(i=>[G.ico(.2),pick([0xf2e46b,0xffffff,0xe98fc0]),M(Math.cos(i)*1.4,.6,Math.sin(i)*1.4)])]),
  totem:()=>merge([[G.cyl(.38,.5,4.6,10),0x3a2418,M(0,2.3,0)],[G.box(1.4,1.2,1),0x2a1a12,M(0,3.9,0)],[G.box(.3,.2,.1),0xff3a1a,M(-.32,4.05,.51)],[G.box(.3,.2,.1),0xff3a1a,M(.32,4.05,.51)],[G.box(.8,.25,.1),0xe8dcc0,M(0,3.55,.51)],[G.cone(.22,1.1,5),0xd9cdb0,M(-.85,4.6,0,0,0,.7)],[G.cone(.22,1.1,5),0xd9cdb0,M(.85,4.6,0,0,0,-.7)],...[0,1,2,3].map(i=>[G.cone(.15,.9,4),0x5a1a12,M(Math.cos(i*1.57)*.45,2.4,Math.sin(i*1.57)*.45,Math.sin(i*1.57)*1.3,0,-Math.cos(i*1.57)*1.3)]),[G.cyl(1.3,1.5,.3,16),0x4a3a30,M(0,.15,0)]])};
 const ghostM=new T.MeshBasicMaterial({color:0x9dff7a,transparent:true,opacity:.45,depthWrite:false});
-function setBuild(k){roadCancel();if(ghost){scene.remove(ghost);ghost=null}build=k;document.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',b.dataset.b===k));if(k){if(spell)setSpell(null);ghost=new T.Mesh(BGEO[k](),ghostM);scene.add(ghost)}}
+const ROT_STEP=Math.PI/12;let bRot=null,wAcc=0; // bRot null = automatic (faces the street)
+function ghostRot(x,z){return bRot??face(x,z)}
+function canRot(){return!!(build&&build!=='road'&&ghost)}
+function rotBuild(d){if(!canRot())return false;const{x,z}=hand.gp;const a=(ghostRot(x,z)+d)%(Math.PI*2);bRot=a<0?a+Math.PI*2:a;sfx('tick');updGhost();return true}
+function rotUI(){const on=canRot();for(const[id,t]of[['bRotL','esquerda'],['bRotR','direita']]){const b=$(id);b.classList.toggle('on',on);b.setAttribute('aria-label',on?`Girar a construção para a ${t}`:`Girar para a ${t}`);b.title=on?'Gira a construção':''}}
+function setBuild(k){roadCancel();bRot=null;wAcc=0;if(ghost){scene.remove(ghost);ghost=null}build=k;document.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',b.dataset.b===k));if(k){if(spell)setSpell(null);ghost=new T.Mesh(BGEO[k](),ghostM);scene.add(ghost)}rotUI()}
 function canBuild(x,z){const h=getH(x,z);if(h<1.3||h>40||slope(x,z)>.75)return false;if(Math.hypot(x-TEM.x,z-TEM.z)<10||pathD(x,z)<1.2||inPlaza(x,z,1))return false;return!blds.some(b=>Math.hypot(b.x-x,b.z-z)<(b.k==='store'?6:4.6))}
 // ---------- roads the player draws ----------
 const RW=3,ROAD_MIN=3,ROAD_MAX=45,ROAD_M=5;let roadA=null,roadPrev=null,roadPrevKey='',roadTip=false;
@@ -766,12 +773,12 @@ function updRoadGhost(){const e=snapEnd(hand.gp);ghost.position.set(e.x,getH(e.x
  const key=[roadA.x,roadA.z,e.x,e.z].map(v=>v.toFixed(1)).join();if(key===roadPrevKey)return;roadPrevKey=key;
  if(roadPrev){scene.remove(roadPrev);roadPrev.geometry.dispose();roadPrev=null}if(P.L<.5)return;
  roadPrev=new T.Mesh(stripGeo(roadA,e,RW,.2,3.2,2),roadGhostM);scene.add(roadPrev)}
-function updGhost(){if(!ghost)return;if(build==='road'){updRoadGhost();return}const{x,z}=hand.gp;ghost.position.set(x,getH(x,z),z);ghost.rotation.y=face(x,z);ghostM.color.set(canBuild(x,z)?0x9dff7a:0xff5a4a)}
-function tryBuild(){const k=build,c=COST[k],{x,z}=hand.gp;if(!canBuild(x,z)){say('a','Aí não dá: procure um terreno plano, fora das ruas e longe das outras construções.',4);return}
+function updGhost(){if(!ghost)return;if(build==='road'){updRoadGhost();return}const{x,z}=hand.gp;ghost.position.set(x,getH(x,z),z);ghost.rotation.y=ghostRot(x,z);ghostM.color.set(canBuild(x,z)?0x9dff7a:0xff5a4a)}
+function tryBuild(){const k=build,c=COST[k],{x,z}=hand.gp,ry=ghostRot(x,z);if(!canBuild(x,z)){say('a','Aí não dá: procure um terreno plano, fora das ruas e longe das outras construções.',4);return}
  if(S.wood<c.w||S.stone<c.s){react('poor');return}
  for(const it of items)if(it.k==='tree'&&(it.st==='idle'||it.st==='fallen')&&Math.hypot(it.o.position.x-x,it.o.position.z-z)<2.6){it.st='sink';it.t=1.5}
- S.wood-=c.w;S.stone-=c.s;place(ghost.geometry,x,z,face(x,z),k,{rise:0}).o.scale.y=.01;setBuild(null);sfx('build');burst('dot',new V3(x,getH(x,z)+.5,z),16,{color:0xc9b080,size:1.3,vx:4,vy:3,life:1.2});ui();
- if(k==='house'){setAlign(3);react('house');prog('house');setTimeout(()=>{const v=addVill(x+Math.sin(face(x,z))*2.4,z+Math.cos(face(x,z))*2.4);v.home={x,z};burst('heart',v.o.position.clone().setY(v.o.position.y+2),3,{size:.5});ui()},1400)}
+ S.wood-=c.w;S.stone-=c.s;place(ghost.geometry,x,z,ry,k,{rise:0}).o.scale.y=.01;setBuild(null);sfx('build');burst('dot',new V3(x,getH(x,z)+.5,z),16,{color:0xc9b080,size:1.3,vx:4,vy:3,life:1.2});ui();
+ if(k==='house'){setAlign(3);react('house');prog('house');setTimeout(()=>{const v=addVill(x+Math.sin(ry)*2.4,z+Math.cos(ry)*2.4);v.home={x,z};burst('heart',v.o.position.clone().setY(v.o.position.y+2),3,{size:.5});ui()},1400)}
  if(k==='shrine'){setAlign(14);react('shrine');prog('shrine');burst('star',new V3(x,getH(x,z)+4,z),14)}
  if(k==='totem'){setAlign(-14);react('totem');prog('totem')}}
 function updBlds(dt){for(const b of blds)if(b.rise!==undefined&&b.rise<1){b.rise=Math.min(1,b.rise+dt*1.1);const e=b.rise-1;b.o.scale.y=Math.max(.01,1+2.70158*e*e*e+1.70158*e*e);if(R()<.3)burst('dot',new V3(b.x+rand(-2,2),getH(b.x,b.z)+.3,b.z+rand(-2,2)),1,{color:0xc9b080,size:1.2,vx:1.5,vy:2,life:.8,spread:.5})}}
@@ -835,11 +842,11 @@ $('pPet').onclick=()=>{hidePop();tutu.hop=1.5;tutu.mood=3;setAlign(3);sfx('pet')
 $('pSlap').onclick=()=>{hidePop();tutu.sq=1;tutu.mood=0;setAlign(-3);sfx('slap');camS.shake=.6;burst('star',tutu.g.position.clone().setY(tutu.g.position.y+6),8,{size:.8,g:0,vy0:-1,vy:1});teach(false);react('slap');prog('slap')};
 $('pFollow').onclick=()=>{hidePop();tutu.follow=18;react('follow')};
 // ---------- toolbar ----------
-document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{audioInit();const k=b.dataset.b,c=COST[k];if(build===k){setBuild(null);return}if(S.wood<c.w||S.stone<c.s){react('poor');lastEv.poor=0;return}setBuild(k);say('a',k==='road'?'Segure numa rua e arraste até onde a estrada deve ir. Cada 5 m custam 1 madeira.':`Escolha um terreno plano para o ${c.n.toLowerCase()} e clique.`,k==='road'?5:3.5)});
+document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{audioInit();const k=b.dataset.b,c=COST[k];if(build===k){setBuild(null);return}if(S.wood<c.w||S.stone<c.s){react('poor');lastEv.poor=0;return}setBuild(k);say('a',k==='road'?'Segure numa rua e arraste até onde a estrada deve ir. Cada 5 m custam 1 madeira.':`Escolha um terreno plano para o ${c.n.toLowerCase()} e clique. `+(TOUCH?'Os botões de girar viram a construção.':'Roda do mouse ou Q/E giram.'),k==='road'?5:4.5)});
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{audioInit();const k=b.dataset.m;if(spell===k){setSpell(null);return}if(S.faith<MIR[k].c){react('noFaith');lastEv.noFaith=0;return}setSpell(k);
  if(k==='rain')say('a','Clique onde a chuva deve cair. Árvores novas vão brotar.',4);else say('d','Segura na ilha pra criar a bola de fogo e arremessa!',4)});
 $('bCall').onclick=()=>{tutu.follow=18;react('follow')};
-$('bRotL').onclick=()=>camS.dYaw+=.6;$('bRotR').onclick=()=>camS.dYaw-=.6;
+$('bRotL').onclick=()=>{if(!rotBuild(ROT_STEP*3))camS.dYaw+=.6};$('bRotR').onclick=()=>{if(!rotBuild(-ROT_STEP*3))camS.dYaw-=.6};
 $('bQ').onclick=()=>$('tl').classList.toggle('qs');
 $('bSnd').onclick=()=>{audioInit();muted=!muted;$('sndW').style.display=muted?'none':'';$('sndX').style.display=muted?'':'none'};
 $('bHelp').onclick=()=>{$('intro').classList.remove('off');$('go').textContent='Voltar ao jogo'};
@@ -857,7 +864,7 @@ function frame(nowT){const dt=Math.min(.05,(nowT-last)/1000);last=nowT;time+=dt;
  updTags(dt);posPop();
  if(started&&now()-lastTalk>28){const w=hintI%2?'d':'a';say(w,HINTS[w][Math.floor(hintI/2)%HINTS[w].length]);hintI++}
  ren.render(scene,cam);requestAnimationFrame(frame)}
-setAlign(0);setSky(0);ui();renderQ();updTutuTag();requestAnimationFrame(frame);window.__g={S,items,tutu,STORE,toScreen,qs,hand,blds,camS,cam,getH,get hover(){return hover},ROADS,LOTS,PLAZA,TEM,VIL,WELL,tl,tw,roadEdge,inPlaza,townD,canBuild,face,addRoad,VH,planRoad,snapEnd,makeRoad,get roadA(){return roadA},get roadPrev(){return roadPrev},DECO,ROADFAST,setBuild,get build(){return build}};
+setAlign(0);setSky(0);ui();renderQ();updTutuTag();requestAnimationFrame(frame);window.__g={S,items,tutu,STORE,toScreen,qs,hand,blds,camS,cam,getH,get hover(){return hover},ROADS,LOTS,PLAZA,TEM,VIL,WELL,tl,tw,roadEdge,inPlaza,townD,canBuild,face,addRoad,VH,planRoad,snapEnd,makeRoad,get roadA(){return roadA},get roadPrev(){return roadPrev},DECO,ROADFAST,setBuild,get build(){return build},get bRot(){return bRot},get ghost(){return ghost},get mode(){return mode},ptr,resetPtrs};
 const go=$('go');go.disabled=false;go.textContent='Começar';
 go.onclick=()=>{audioInit();$('intro').classList.add('off');cv.focus();if(started)return;started=true;S.t0=now();
  setTimeout(()=>say('a','Olá! Eu sou Lume, sua consciência boazinha. Esta é Ávora, e agora você é o deus dela!',6),500);

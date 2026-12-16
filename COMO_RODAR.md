@@ -24,6 +24,7 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Arrastar no chão, WASD ou setas: move a câmera. Roda do mouse: zoom. Botão direito (ou do meio) ou Q/E: gira a câmera.
 - Clicar no Tutu: abre o menu (carinho, tapa).
 - Barra de baixo: construir casa, santuário, totem e estrada; milagres de Chuva e Fogo.
+- Com o molde de casa, santuário ou totem na mão: roda do mouse ou Q/E giram a construção (15° por passo). No celular, os botões de girar da barra giram a construção (45°) enquanto o molde está na mão; sem molde, eles giram a câmera como antes.
 - Estrada: clique em **Estrada**, segure numa rua e arraste até onde ela deve ir. Solte para construir. Esc (ou o botão de novo) sai do modo.
 
 ## O que conferir na 1.1 (pré-cidade organizada)
@@ -41,8 +42,16 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Aldeões andam 1,6 vez mais rápido em cima de qualquer rua ou estrada.
 - Não dá para construir casa em cima da estrada nova, e casas novas perto dela ficam de frente para ela.
 
+## O que conferir na 1.3 (girar antes de colocar)
+- Escolha Casa (ou Santuário, Totem). O molde começa sozinho de frente pra rua mais próxima.
+- Roda do mouse gira o molde 15° por passo e, nesse modo, não dá zoom. Q e E giram pros dois lados e, nesse modo, não giram a câmera.
+- Os botões de girar (setas na barra) giram o molde 45° quando ele está na mão (é o jeito de girar no celular). Fora do modo construir, voltam a girar a câmera.
+- Mover o molde pela ilha mantém a rotação escolhida. A casa sai construída exatamente nessa rotação, e o aldeão novo nasce na porta dela.
+- No modo Estrada, a roda continua dando zoom.
+- Correção: se a janela perder o foco ou o navegador soltar o toque (por exemplo ao redimensionar), a lista de toques é limpa e a mão volta a responder.
+
 ## Testes automáticos (opcional)
-Em `../tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2) e `harness.js` (o teste geral das rodadas anteriores). Rodam no Node 18+ sem navegador, com uma cena 3D falsa:
+Em `../tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3) e `harness.js` (o teste geral das rodadas anteriores). Rodam no Node 18+ sem navegador, com uma cena 3D falsa:
 
 ```
 cd ../tests
@@ -50,6 +59,7 @@ npm install jsdom three@0.149.0
 python3 -c "import re;s=open('../src/index.html').read();open('game.js','w').write(re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)[-1])"
 node town_test.js ../src/index.html game.js
 node road_test.js ../src/index.html game.js
+node rot_test.js ../src/index.html game.js
 node harness.js ../src/index.html game.js
 ```
-O `town_test.js` e o `road_test.js` terminam com "TUDO OK" quando tudo passa. Esses testes não substituem jogar de verdade: eles não desenham a imagem.
+O `town_test.js`, o `road_test.js` e o `rot_test.js` terminam com "TUDO OK" quando tudo passa. Esses testes não substituem jogar de verdade: eles não desenham a imagem.
