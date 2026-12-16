@@ -768,6 +768,17 @@ function tutuSteer(t,ux,uz,d){const O=tutuObs();let best=null,bt=1e9;const look=
  if(!best){t.avo=null;return[ux,uz]}
  const cx=best.x-t.p.x,cz=best.z-t.p.z,cl=Math.hypot(cx,cz)||1;const side=t.avo?t.avo.s:((cx*uz-cz*ux)>0?1:-1);t.avo={s:side};
  const tx=-cz/cl*side,tz=cx/cl*side,rc=best.r+TUTU_R+.6,w=clamp((rc+2-cl)/3,0,1)*.6+.4;let nx=ux*(1-w)+tx*w,nz=uz*(1-w)+tz*w;const nl=Math.hypot(nx,nz)||1;return[nx/nl,nz/nl]}
+function tutuPath(p,g){const O=tutuObs().filter(o=>obsDist(o,g.x,g.z,TUTU_R)>=0),c=1.5,M=24;
+ const x0=Math.min(p.x,g.x)-M,z0=Math.min(p.z,g.z)-M,nx=Math.min(140,Math.ceil((Math.max(p.x,g.x)+M-x0)/c)),nz=Math.min(140,Math.ceil((Math.max(p.z,g.z)+M-z0)/c));
+ const cell=(x,z)=>[Math.round((x-x0)/c),Math.round((z-z0)/c)],si=cell(p.x,p.z),gi=cell(g.x,g.z),K=(i,j)=>i*nz+j,fc=new Map();
+ const okXZ=(x,z,m=TUTU_R+.15)=>getH(x,z)>1&&O.every(o=>obsDist(o,x,z,m)>=0),near=(x,z)=>Math.hypot(x-p.x,z-p.z)<3||Math.hypot(x-g.x,z-g.z)<3;
+ const free=(i,j)=>{if(i<0||j<0||i>=nx||j>=nz)return false;if((i===si[0]&&j===si[1])||(i===gi[0]&&j===gi[1]))return true;const k=K(i,j);let v=fc.get(k);if(v===undefined){const x=x0+i*c,z=z0+j*c;v=okXZ(x,z,near(x,z)?.25:TUTU_R+.15);fc.set(k,v)}return v};
+ const h=(i,j)=>Math.hypot(i-gi[0],j-gi[1]),gs=new Map([[K(si[0],si[1]),0]]),from=new Map(),open=[[h(si[0],si[1]),si[0],si[1]]],done=new Set();let n=0,found=false;
+ while(open.length&&n++<9000){let bi=0;for(let q=1;q<open.length;q++)if(open[q][0]<open[bi][0])bi=q;const [,i,j]=open[bi];open[bi]=open[open.length-1];open.pop();const k=K(i,j);if(done.has(k))continue;done.add(k);if(i===gi[0]&&j===gi[1]){found=true;break}
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const ii=i+a,jj=j+b;if(!free(ii,jj))continue;if(a&&b&&(!free(i+a,j)||!free(i,j+b)))continue;const kk=K(ii,jj),gg=gs.get(k)+(a&&b?1.414:1);if(gg<(gs.get(kk)??1e9)){gs.set(kk,gg);from.set(kk,k);open.push([gg+h(ii,jj),ii,jj])}}}
+ if(!found)return null;const pts=[];let k=K(gi[0],gi[1]);while(k!==undefined){pts.unshift({x:x0+Math.floor(k/nz)*c,z:z0+(k%nz)*c});k=from.get(k)}pts[pts.length-1]={x:g.x,z:g.z};
+ const see=(a,b)=>{const L=Math.hypot(b.x-a.x,b.z-a.z),n2=Math.ceil(L/.5);for(let q=1;q<n2;q++){const f=q/n2;if(!okXZ(a.x+(b.x-a.x)*f,a.z+(b.z-a.z)*f))return false}return true};
+ const out=[];let cur={x:p.x,z:p.z},q=0;while(q<pts.length-1){let far=q+1;for(let r=pts.length-1;r>q+1;r--)if(see(cur,pts[r])){far=r;break}out.push(pts[far]);cur=pts[far];q=far}if(!out.length)out.push({x:g.x,z:g.z});return out}
 function updTutu(dt,time){const t=tutu;
  if(t.follow>0){t.follow-=dt;if(t.act){tutuDrop();t.act=null}if(hand.ok&&getH(hand.gp.x,hand.gp.z)>1)t.tgt.set(hand.gp.x,0,hand.gp.z);if(t.follow<=0)t.wait=3}
  else if(t.act){const a=t.act,it=a.it;
@@ -776,8 +787,13 @@ function updTutu(dt,time){const t=tutu;
   else if(a.ph==='hold'){t.tgt.copy(t.p);a.t-=dt;if(a.t<=0){const v=t.carry;t.carry=null;const fx=Math.sin(t.yaw),fz=Math.cos(t.yaw),side=rand(-.5,.5);v.vel=new V3(fx*13+fz*side*8,9,fz*13-fx*side*8);v.thrown=true;v.byTutu=true;v.spin=new V3(rand(-5,5),rand(-5,5),rand(-5,5));v.st='fly';sfx('whoosh');t.lastAct={type:'throw',t:now()};t.act=null;react('tutuThrow')}}}
  else{const d=Math.hypot(t.tgt.x-t.p.x,t.tgt.z-t.p.z);if(d<4){t.wait-=dt;if(t.wait<=0){for(let k=0;k<10;k++){const a=rand(0,6.3),r=rand(16,34),x=VIL.x+Math.cos(a)*r,z=VIL.z+Math.sin(a)*r;if(getH(x,z)>1.5&&slope(x,z)<1.2&&tutuFree(x,z)){t.tgt.set(x,0,z);break}}t.wait=rand(3,8)}}
   if(started&&t.hop<=0&&t.sq<.2){t.actT-=dt;if(t.actT<=0){t.actT=rand(16,26);tutuPickAct()}}}
- const dx=t.tgt.x-t.p.x,dz=t.tgt.z-t.p.z,d=Math.hypot(dx,dz);
- if(d>3.2&&t.sq<.3){const sp=t.follow>0?7.5:t.act?4.8:3.2,[mx,mz]=tutuSteer(t,dx/d,dz/d,d),ox=t.p.x,oz=t.p.z;t.p.x+=mx*sp*dt;t.p.z+=mz*sp*dt;let hit=false;for(const O of tutuObs())hit=obsPush(O,t.p,TUTU_R)||hit;const mvd=Math.hypot(t.p.x-ox,t.p.z-oz);t.stuck=mvd<sp*dt*.25?(t.stuck||0)+dt:0;if(t.stuck>1.2&&t.avo&&!t.avo.f){t.avo.s*=-1;t.avo.f=1;t.stuck=0}if(t.stuck>2.5){t.stuck=0;if(t.act){if(t.carry)tutuDrop();t.act=null}else if(t.follow<=0){t.tgt.copy(t.p);t.wait=0}}let ty=Math.atan2(mx,mz),dy=ty-t.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));t.yaw+=dy*Math.min(1,dt*4);t.ph+=dt*sp*1.2}
+ if(t.path&&(!t.pg||Math.hypot(t.tgt.x-t.pg.x,t.tgt.z-t.pg.z)>4))t.path=null;
+ while(t.path&&t.path.length>1&&Math.hypot(t.path[0].x-t.p.x,t.path[0].z-t.p.z)<1.6)t.path.shift();
+ const d=Math.hypot(t.tgt.x-t.p.x,t.tgt.z-t.p.z),wp=t.path?t.path[0]:t.tgt,dx=wp.x-t.p.x,dz=wp.z-t.p.z,dw=Math.hypot(dx,dz)||1e-6;
+ let rem=dw;if(t.path)for(let q=1;q<t.path.length;q++)rem+=Math.hypot(t.path[q].x-t.path[q-1].x,t.path[q].z-t.path[q-1].z);
+ if(d>3.2&&t.sq<.3){if(!t.pgo||Math.hypot(t.tgt.x-t.pgo.x,t.tgt.z-t.pgo.z)>2){t.pgo={x:t.tgt.x,z:t.tgt.z};t.bd=rem;t.pt=0;t.rp=0}if(rem<t.bd-1){t.bd=rem;t.pt=0}else t.pt+=dt;
+  if(t.pt>1.5){t.pt=0;const P=t.rp<2?tutuPath(t.p,t.tgt):null;t.rp++;if(P){t.path=P;t.pg={x:t.tgt.x,z:t.tgt.z};t.avo=null;t.bd=1e9}else{t.rp=0;t.path=null;if(t.act){if(t.carry)tutuDrop();t.act=null}else if(t.follow<=0){t.tgt.copy(t.p);t.wait=0}}}
+  const sp=t.follow>0?7.5:t.act?4.8:3.2,[mx,mz]=t.path?[dx/dw,dz/dw]:tutuSteer(t,dx/dw,dz/dw,dw),ox=t.p.x,oz=t.p.z;t.p.x+=mx*sp*dt;t.p.z+=mz*sp*dt;let hit=false;for(const O of tutuObs())hit=obsPush(O,t.p,TUTU_R)||hit;const mvd=Math.hypot(t.p.x-ox,t.p.z-oz);t.stuck=mvd<sp*dt*.25?(t.stuck||0)+dt:0;if(t.stuck>1.2&&t.avo&&!t.avo.f){t.avo.s*=-1;t.avo.f=1;t.stuck=0}if(t.stuck>2.5){t.stuck=0;if(t.act){if(t.carry)tutuDrop();t.act=null}else if(t.follow<=0){t.tgt.copy(t.p);t.wait=0}}let ty=Math.atan2(mx,mz),dy=ty-t.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));t.yaw+=dy*Math.min(1,dt*4);t.ph+=dt*sp*1.2}
  else t.ph=lerp(t.ph,Math.round(t.ph/Math.PI)*Math.PI,dt*5);
  t.hop=Math.max(0,t.hop-dt);t.hopY=t.hop>0?Math.abs(Math.sin(t.hop*8))*1.8:0;t.sq=Math.max(0,t.sq-dt*.7);
  t.g.position.set(t.p.x,ground(t.p.x,t.p.z)-.1+t.hopY,t.p.z);t.g.rotation.y=t.yaw;

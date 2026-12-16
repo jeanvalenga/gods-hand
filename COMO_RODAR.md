@@ -68,7 +68,7 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 ## O que conferir na 1.6 (barra de construções + Tutu desviando)
 - O botão "Construções" abre uma barra que rola de lado (setas, roda do mouse ou arrastando). Cada item mostra a imagem da construção em cima e o nome embaixo (Casa, Santuário, Totem, Estrada). A plantação não fica nessa barra.
 - Clicar num item pega o molde e fecha a barra. Esc ou o X também fecham; clicar no mapa fecha sem pegar nada.
-- Tutu não atravessa mais templo, depósito, poço, casas nem obras: contorna seguindo a mão (Chamar Tutu) e quando leva coisa ao depósito. Se ficar preso entre duas construções, troca de lado sozinho.
+- Tutu não atravessa mais templo, depósito, poço, casas nem obras: contorna seguindo a mão (Chamar Tutu) e quando leva coisa ao depósito. Se não avança (por exemplo, no canto entre duas casas), calcula um caminho em volta e segue por ele, sem ficar tremendo parado. A velocidade dele não mudou.
 
 ## Testes automáticos (opcional)
 Em `../tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3), `drag_test.js` (critérios da 1.4), `grip_test.js` (critérios da 1.5), `tray_test.js` (critérios da 1.6) e `harness.js` (o teste geral das rodadas anteriores). Rodam no Node 18+ sem navegador, com uma cena 3D falsa:
