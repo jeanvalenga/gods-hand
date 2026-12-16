@@ -30,7 +30,8 @@ const HFP={cx:0,cz:0,hx:1.88,hz:1.88};
 G.S.wood=60;G.S.stone=30;
 const H=G.blds.find(b=>b.k==='house');G.camS.t.set(H.x,0,H.z);G.camS.dDist=70;step(120);
 let s=scr(H.x,H.z,1.7);ev('pointermove',s.x,s.y);step(20);ok(G.hover===H,'mão passa por cima da casa pronta e ela acende');
-const w0=G.S.wood;ev('pointerdown',s.x,s.y);step(2);
+const w0=G.S.wood;{const nb=G.blds.length;ev('pointerdown',s.x,s.y);step(2);ev('pointerup',s.x,s.y);step(5);ok(G.build===null&&!G.ghost&&G.blds.length===nb&&G.S.wood===w0,'clique simples na casa (sem arrastar) não pega molde nem constrói');step(10);}
+ev('pointermove',s.x,s.y);step(5);ev('pointerdown',s.x,s.y);step(2);ok(G.build===null,'só apertar ainda não pega o molde');ev('pointermove',s.x+12,s.y);step(2);
 ok(G.build==='house'&&G.ghost&&G.ghost.geometry===H.o.geometry,'pegar a casa pronta gera molde igual a ela (mesmo modelo)');
 ok(adiff(G.ghost.rotation.y,H.ry)<.01,'molde começa na mesma rotação da casa');
 ok(G.blds.includes(H)&&H.o.parent,'a casa original continua no lugar');
@@ -49,7 +50,7 @@ const cap0=G.S&&w.document.getElementById('rP').textContent;
  ok(!G.items.some(i=>i.job===B),'aldeões liberados');step(60);
  const nv=G.items.filter(i=>i.k==='vill'&&i.home&&Math.hypot(i.home.x-B.x,i.home.z-B.z)<.1);ok(nv.length>=1,'casa pronta ganha morador')}
 // ---- 2 invalid spot turns red and does not build
-{ s=scr(H.x,H.z,1.7);G.camS.t.set(H.x,0,H.z);step(60);s=scr(H.x,H.z,1.7);ev('pointermove',s.x,s.y);step(20);ev('pointerdown',s.x,s.y);step(2);ok(G.build==='house','pega a casa de novo');
+{ s=scr(H.x,H.z,1.7);G.camS.t.set(H.x,0,H.z);step(60);s=scr(H.x,H.z,1.7);ev('pointermove',s.x,s.y);step(20);ev('pointerdown',s.x,s.y);step(2);ev('pointermove',s.x+9,s.y);step(2);ok(G.build==='house','pega a casa de novo');
  step(3);ok(col()===RED,'molde em cima da casa original fica vermelho');
  const n1=G.blds.length;ev('pointerup',s.x,s.y);step(3);ok(G.blds.length===n1&&G.build==='house','soltar em lugar inválido não constrói e o molde fica na mão');esc();ok(G.build===null,'Esc solta o molde')}
 // field
@@ -67,7 +68,7 @@ const cap0=G.S&&w.document.getElementById('rP').textContent;
 {let wp=null;for(let a=0;a<6.28&&!wp;a+=.05){let prev=null;for(let d=60;d<220;d+=.5){const x=Math.cos(a)*d,z=Math.sin(a)*d;if(G.getH(x,z)<1.3){wp={x:x-Math.cos(a)*1.2,z:z-Math.sin(a)*1.2};break}}}
  ok(G.getH(wp.x,wp.z)>=1.3&&/água|íngreme/.test(G.buildWhy(wp.x,wp.z,0,HFP)),'casa com o centro em terra e a borda na água é recusada: '+G.buildWhy(wp.x,wp.z,0,HFP))}
 // not enough wood
-{G.S.wood=2;G.camS.t.set(H.x,0,H.z);step(60);const s=scr(H.x,H.z,1.7);ev('pointermove',s.x,s.y);step(20);ev('pointerdown',s.x,s.y);step(2);ok(G.build===null,'sem madeira, pegar a casa não gera molde');ev('pointerup',s.x,s.y);step(2);G.S.wood=60}
+{G.S.wood=2;G.camS.t.set(H.x,0,H.z);step(60);const s=scr(H.x,H.z,1.7);ev('pointermove',s.x,s.y);step(20);ev('pointerdown',s.x,s.y);step(2);ev('pointermove',s.x+12,s.y);step(2);ok(G.build===null,'sem madeira, pegar a casa não gera molde');ev('pointerup',s.x,s.y);step(2);G.S.wood=60}
 // ---- 3 road: hold on a finished road and drag sideways -> new road from that point
 {const R=G.ROADS.find(r=>r.k==='terra'&&!r.built&&!r.site);const P={x:(R.a.x+R.b.x)/2,z:(R.a.z+R.b.z)/2};const dx=R.b.x-R.a.x,dz=R.b.z-R.a.z,L=Math.hypot(dx,dz),nx=-dz/L,nz=dx/L;
  // pick a side that is free

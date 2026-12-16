@@ -53,14 +53,20 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Correção: se a janela perder o foco ou o navegador soltar o toque (por exemplo ao redimensionar), a lista de toques é limpa e a mão volta a responder.
 
 ## O que conferir na 1.4 (construir arrastando)
-- Passe a mão por cima de uma casa pronta: ela acende. Clique e segure: vira um molde igual (mesmo modelo e mesma rotação), e a casa original fica onde está. Arraste e solte num lugar livre. Custa o mesmo que uma casa nova (6 madeira); sem madeira, não pega.
+- Passe a mão por cima de uma casa pronta: ela acende. Clique, segure e arraste um pouco: vira um molde igual (desde a 1.5, um clique simples sem arrastar não pega o molde) (mesmo modelo e mesma rotação), e a casa original fica onde está. Arraste e solte num lugar livre. Custa o mesmo que uma casa nova (6 madeira); sem madeira, não pega.
 - Estrada: clique numa estrada pronta, segure cerca de 0,3 s parado (o anel cresce) e arraste pro lado. Sai uma estrada nova daquele ponto, com as mesmas regras e o mesmo custo da 1.2. Ao soltar, volta ao modo normal. Arrastar rápido sem segurar move a câmera como antes.
 - Toda construção agora vira obra: aparece um contorno claro do prédio e ele sobe aos poucos enquanto 1 a 3 aldeões (estrada: 2) vão até lá e trabalham. Quando termina, os aldeões voltam à vida normal e a casa ganha um morador. Vale também pra casa, santuário, totem e estrada escolhidos no menu. Se ninguém estiver livre, o conselheiro avisa e alguém vai assim que puder.
 - Lugar inválido fica vermelho, e soltar ali não constrói (o molde fica na mão, Esc solta).
 - A checagem agora olha o contorno inteiro da construção na rotação escolhida: não deixa encostar na rua, na praça, na plantação, na água, no templo, no poço nem em outra construção. Exemplo: uma casa que cabe reta no lote é recusada se for girada 45° e a quina entrar na rua.
 
+## O que conferir na 1.5 (pegada real)
+- Árvore: a mão gira de lado e segura o tronco como um copo, dedos em volta, polegar por cima, árvore em pé com a copa acima da mão.
+- Aldeão: preso pela cintura como um bonequinho, virado pra câmera, cabeça acima e pernas abaixo dos dedos.
+- Pedra e bola de fogo: mão fechada por baixo, como segurando uma bola.
+- Ao pegar, o objeto sobe até a mão em cerca de 0,3 s enquanto os dedos fecham; ao soltar, os dedos abrem aos poucos e o objeto cai de onde estava. Nada deve flutuar longe da mão, atravessar os dedos, tremer ou pular. Arremessar continua igual.
+
 ## Testes automáticos (opcional)
-Em `../tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3), `drag_test.js` (critérios da 1.4) e `harness.js` (o teste geral das rodadas anteriores). Rodam no Node 18+ sem navegador, com uma cena 3D falsa:
+Em `../tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3), `drag_test.js` (critérios da 1.4), `grip_test.js` (critérios da 1.5) e `harness.js` (o teste geral das rodadas anteriores). Rodam no Node 18+ sem navegador, com uma cena 3D falsa:
 
 ```
 cd ../tests
@@ -70,6 +76,7 @@ node town_test.js ../src/index.html game.js
 node road_test.js ../src/index.html game.js
 node rot_test.js ../src/index.html game.js
 node drag_test.js ../src/index.html game.js
+node grip_test.js ../src/index.html game.js
 node harness.js ../src/index.html game.js
 ```
-O `town_test.js`, o `road_test.js`, o `rot_test.js` e o `drag_test.js` terminam com "TUDO OK" quando tudo passa. Esses testes não substituem jogar de verdade: eles não desenham a imagem.
+O `town_test.js`, o `road_test.js`, o `rot_test.js` o `drag_test.js` e o `grip_test.js` terminam com "TUDO OK" quando tudo passa. Esses testes não substituem jogar de verdade: eles não desenham a imagem.

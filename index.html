@@ -499,7 +499,7 @@ if(window.ASSETS&&window.ASSETS.tutu){try{const A=window.ASSETS,m=A.clone(A.tutu
  const mx=new T.AnimationMixer(m),acts={};for(const c of A.tutu.animations)acts[c.name]=mx.clipAction(c);
  tutu.body.clear();tutu.body.add(m);if(fur)tutu.fur=fur;tutu.mx=mx;tutu.acts=acts;tutu.cur=null;tutuPlay('Idle',0)}catch(e){console.warn('Tutu 3D falhou',e)}}
 // ---------- the hand ----------
-const hand={g:new T.Group(),p:new V3(),gp:new V3(),curl:.2,tc:.2,held:null,hist:[],ok:false};
+const hand={g:new T.Group(),p:new V3(),gp:new V3(),curl:.2,tc:.2,held:null,hist:[],ok:false,fc:[.2,.2,.2,.2],hb:0,gc:null,tx:0,ty:.75};
 const skinM=new T.MeshStandardMaterial({color:0xf3dcc0,roughness:.6,emissive:0x3a2a10,emissiveIntensity:.35}),cuffM=new T.MeshStandardMaterial({color:0xd9b45a,roughness:.3,metalness:.6});
 const HS=1.25,TIP=new V3(0,-.35,-2.55).multiplyScalar(HS),_tq=new V3();
 {const g=hand.g,sc=new T.Group();g.add(sc);const sw=TOUCH?14:20;
@@ -510,6 +510,25 @@ const HS=1.25,TIP=new V3(0,-.35,-2.55).multiplyScalar(HS),_tq=new V3();
  hand.f=[-.6,-.2,.2,.6].map((x,i)=>{const p=new T.Group();p.position.set(x,0,-.82);const L=[.95,1.1,1.05,.8][i],r=[.17,.18,.175,.15][i];const a=mesh(cap(r,L-r*1.6),skinM);a.position.z=-L/2;p.add(a);const q=new T.Group();q.position.z=-L;p.add(q);const b=mesh(cap(r*.92,L*.7-r*1.4),skinM);b.position.z=-L*.35;q.add(b);p.userData.q=q;sc.add(p);return p});
  const th=new T.Group();th.position.set(-.82,-.06,.15);const tb=mesh(cap(.2,.6),skinM);tb.position.z=-.42;th.add(tb);const t2=mesh(cap(.18,.35),skinM);t2.position.set(-.05,0,-.95);th.add(t2);th.rotation.y=.75;sc.add(th);hand.th=th;
  sc.scale.setScalar(HS);scene.add(g)}
+// 1.5: grip shapes. Grip center is in the hand's own frame (before HS): palm faces -y, fingers along -z and curl down.
+const FB=[-.6,-.2,.2,.6],FL=[.95,1.1,1.05,.8],FR=[.17,.18,.175,.15];
+function fingerPts(i,c){const L=FL[i],a1=c*.85,a2=a1+c*1.05,s1=Math.sin(a1),c1=Math.cos(a1),s2=Math.sin(a2),c2=Math.cos(a2),jy=-L*s1,jz=-.82-L*c1;return[[-L*.5*s1,-.82-L*.5*c1],[jy,jz],[jy-L*.36*s2,jz-L*.36*c2],[jy-L*.72*s2,jz-L*.72*c2]]}
+function thumbPts(tx,ty){const P=[[0,0,-.42],[-.05,0,-.95],[-.05,0,-1.25]],cy=Math.cos(ty),sy=Math.sin(ty),cx=Math.cos(tx),sx=Math.sin(tx);
+ return P.map(([x,y,z])=>{const x1=x*cy+z*sy,z1=-x*sy+z*cy;const y2=y*cx-z1*sx,z2=y*sx+z1*cx;return[x1-.82,y2-.06,z2+.15]})}
+function curlFit(i,yc,zc,Rc){let bc=0,be=1e9;for(let c=0;c<=1.75;c+=.02){const P=fingerPts(i,c);let e=0;for(let j=0;j<4;j++){const d=Math.hypot(P[j][0]-yc,P[j][1]-zc),w=j?1:.3;e+=w*(d-Rc)**2+(d<Rc*.95?8*(Rc*.95-d)**2:0)}if(e<be){be=e;bc=c}}return bc}
+function fitGrip(rw,cyl,sq){const rl=rw/HS,yc=-.4-rl,R=i=>{const a=rl+FR[i];return cyl?a:Math.sqrt(Math.max(a*a-(FB[i]*sq)**2,.03))};
+ let bz=-1,be=1e9;for(let zc=-1.8;zc<=-.2;zc+=.05){const c=curlFit(1,yc,zc,R(1)),P=fingerPts(1,c);let e=0;for(let j=1;j<4;j++){const d=Math.hypot(P[j][0]-yc,P[j][1]-zc);e+=(d-R(1))**2}if(e<be){be=e;bz=zc}}
+ const zc=bz,c=FB.map((_,i)=>curlFit(i,yc,zc,R(i)));
+ let tb=[-.5*1.15,.75],te=1e9;const Rt=rl+.18;for(let tx=-1.9;tx<=.4;tx+=.04)for(let ty=-.3;ty<=1.3;ty+=.05){const P=thumbPts(tx,ty);let e=0;for(let j=1;j<3;j++){const q=P[j],d=cyl?Math.hypot(q[1]-yc,q[2]-zc):Math.hypot(q[0],q[1]-yc,q[2]-zc);e+=(d-Rt)**2+(d<Rt*.95?8*(Rt*.95-d)**2:0)}if(e<te){te=e;tb=[tx,ty]}}
+ return{yc,zc,c,th:tb,rl}}
+const _gcache={};
+function gripOf(it){const o=it.o,k=it.k;let g;
+ if(k==='tree')g={cyl:1,roll:-Math.PI/2,r:.27*o.scale.x,gy:[.62,.75,.85,.62][it.sp??0]*o.scale.y,sq:.65,clear:.8};
+ else if(k==='vill')g={cyl:1,roll:-Math.PI/2,r:.26,gy:.98,sq:.5,clear:1.1};
+ else if(k==='rock')g={cyl:0,roll:0,r:.82*(it.s||1),gy:0,sq:.95,clear:.9+.8*(it.s||1)};
+ else g={cyl:0,roll:0,r:1.1,gy:0,sq:1,clear:2};
+ const key=g.cyl+':'+g.r.toFixed(2)+':'+g.sq;Object.assign(g,_gcache[key]??=fitGrip(g.r,g.cyl,g.sq));g.lift=g.clear+g.gy;g.A=new V3(0,g.yc,g.zc).multiplyScalar(HS);return g}
+const _gq=new T.Quaternion(),_ge=new T.Euler(0,0,0,'YXZ'),_gv=new V3(),_gw=new V3();
 const hglow=new T.Sprite(new T.SpriteMaterial({map:TX.dot,color:0xfff0b0,transparent:true,opacity:.5,depthWrite:false,blending:T.AdditiveBlending}));hglow.visible=false;scene.add(hglow);
 const glow=new T.Sprite(new T.SpriteMaterial({map:TX.dot,color:0xffe9a0,transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending}));scene.add(glow);
 const orb=new T.Sprite(new T.SpriteMaterial({map:TX.dot,color:0x8fd0ff,transparent:true,opacity:.9,depthWrite:false,blending:T.AdditiveBlending}));orb.visible=false;scene.add(orb);
@@ -559,7 +578,7 @@ cv.addEventListener('pointerdown',e=>{if(!started)return;audioInit();cv.focus();
  groundAtMouse();if(build){mode='build';if(build==='road')roadDown();return}
  if(spell==='rain'){mode='rain';return}
  if(spell==='fire'){if(S.faith>=MIR.fire.c){S.faith-=MIR.fire.c;setSpell(null);sfx('magic');grab(makeFire());mode='hold'}else{setSpell(null);react('noFaith');lastEv.noFaith=0}return}
- hover=findHover();if(hover&&hover.isB){if(grabMold(hover))mode='build';return}
+ hover=findHover();if(hover&&hover.isB){pendMold=hover;mode='moldPend';return}
  if(hover&&hover!==tutu){grab(hover);mode='hold';return}
  if(hover===tutu){mode='creature';return}
  startPan()});
@@ -568,14 +587,16 @@ cv.addEventListener('pointermove',e=>{const pp=ptr.get(e.pointerId);let dx=0,dy=
  if(mode==='pinch'){if(ptr.size===2){const[a,b]=[...ptr.values()];camS.dDist=clamp(pinch.d/Math.max(20,Math.hypot(a.x-b.x,a.y-b.y))*pinch.dist,22,175);camS.dYaw=pinch.yaw-((a.x+b.x)/2-pinch.x)*.006}return}
  setMouse(e.clientX,e.clientY);if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>7)down.moved=true;
  if(mode==='rot'&&pp){camS.dYaw-=dx*.008;camS.dPitch=clamp(camS.dPitch+dy*.005,.42,1.4)}
- if(mode==='creature'&&down.moved){groundAtMouse();startPan()}});
+ if(mode==='creature'&&down.moved){groundAtMouse();startPan()}
+ if(mode==='moldPend'&&down.moved){groundAtMouse();const b=pendMold;pendMold=null;if(grabMold(b)){mode='build';updGhost()}else startPan()}});
 function endPtr(e){ptr.delete(e.pointerId);if(mode==='pinch'){if(ptr.size===0)mode=null;return}
  const up=e.type==='pointerup'&&down&&!down.moved;
  if(mode==='hold')release(true);else if(mode==='creature'&&up)openPop();else if(mode==='build'&&build==='road'){if(e.type==='pointerup')roadUp(e);else roadCancel();if(roadPress)setBuild(null)}else if(mode==='build'&&e.type==='pointerup'&&(up||dragMold)){dragMold=false;tryBuild()}else if(mode==='build')dragMold=false;else if(mode==='rain'&&up)castRain();
- mode=null;down=null;panRoad=null}
+ if(mode==='moldPend'&&up&&!moldTip){moldTip=true;say('a','Para copiar essa casa, segure e arraste.',3)}
+ mode=null;down=null;panRoad=null;pendMold=null}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('lostpointercapture',e=>{if(ptr.has(e.pointerId))endPtr({pointerId:e.pointerId,type:'pointercancel'})});
-function resetPtrs(){if(hand.held)release(false);roadCancel();dragMold=false;panRoad=null;ptr.clear();pinch=null;mode=null;down=null}
+function resetPtrs(){if(hand.held)release(false);roadCancel();dragMold=false;panRoad=null;pendMold=null;ptr.clear();pinch=null;mode=null;down=null}
 cv.addEventListener('wheel',e=>{e.preventDefault();if(canRot()){const dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);if(Math.abs(dy)>=50){rotBuild(dy<0?ROT_STEP:-ROT_STEP);wAcc=0}else{wAcc+=dy;if(Math.abs(wAcc)>=100){rotBuild(wAcc<0?ROT_STEP:-ROT_STEP);wAcc=0}}return}camS.dDist=clamp(camS.dDist*Math.exp(e.deltaY*.0012),22,175)},{passive:false});
 addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const kk=e.key.toLowerCase();if((kk==='q'||kk==='e')&&canRot()){rotBuild(kk==='q'?ROT_STEP:-ROT_STEP);return}keys.add(kk);if(e.key==='Escape'){setBuild(null);setSpell(null);hidePop()}});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();resetPtrs()});
@@ -606,22 +627,30 @@ function checkLvl(p){if(lvl>=2||p<LV[lvl].g)return;lvl++;toast(`Ávora agora é 
 function showWin(){const m=Math.max(1,Math.round((now()-S.t0)/60));$('winT').innerHTML=[['Tipo de deus',alignTxt()],['Aldeões',popN()],['Tutu',tutuMood()],['Tempo',m+(m>1?' minutos':' minuto')]].map(([a,b])=>`<span><b>${a}:</b> ${b}</span>`).join('');$('win').classList.remove('off')}
 $('winGo').onclick=()=>{$('win').classList.add('off');cv.focus()};
 // ---------- hand ----------
-function grab(it){hand.held=it;it.st='held';it.goPray=false;it.route=[];hand.hist=[];sfx('grab');if(it.k==='tree')react('pickTree',.35);if(it.k==='vill')react('pickVill',.6);if(it.k==='rock')react('pickRock',.25);if(it.k==='fire')react('pickFire',.9)}
+function grab(it){hand.held=it;it.st='held';it.goPray=false;it.route=[];hand.hist=[];sfx('grab');const gc=hand.gc=gripOf(it);it.gb=0;it.p0=it.o.position.clone();it.q0=it.o.quaternion.clone();_ge.set(0,camS.yaw,0);it.qr=it.k==='vill'?new T.Quaternion():it.k==='tree'?new T.Quaternion().setFromEuler(new T.Euler(0,it.o.rotation.y-camS.yaw,0)):_gq.setFromEuler(_ge).invert().multiply(it.o.quaternion).clone();it.spinY=0;it.fc0=hand.fc.slice();it.tx0=hand.tx;it.ty0=hand.ty;if(it.k==='tree')react('pickTree',.35);if(it.k==='vill')react('pickVill',.6);if(it.k==='rock')react('pickRock',.25);if(it.k==='fire')react('pickFire',.9)}
 function handVel(){const h=hand.hist;if(h.length<2)return new V3();const a=h[0],b=h[h.length-1],dt=Math.max(.016,b.t-a.t);return new V3((b.x-a.x)/dt,0,(b.z-a.z)/dt)}
 function release(thr){const it=hand.held;hand.held=null;if(!it)return;const v=handVel(),sp=Math.hypot(v.x,v.z);it.vel=new V3();it.thrown=false;
  if(thr&&sp>13){const s=Math.min(sp,75)/sp;it.vel.set(v.x*s*1.1,7+Math.min(sp,75)*.22,v.z*s*1.1);it.thrown=true;sfx('whoosh')}
  it.spin=new V3(rand(-5,5),rand(-5,5),rand(-5,5)).multiplyScalar(it.thrown?1:0);it.st='fly'}
 function updHand(dt,time){if(mode!=='pinch'&&(ptr.size||matchMedia('(hover:hover)').matches))groundAtMouse();
  hover=(mode||hand.held||build||spell)?null:findHover();
- const hk=hand.held&&hand.held.k,lift=hk?(hk==='tree'?8.6:hk==='rock'?4.2:hk==='fire'?4:4.8):hover?1:mode==='pan'?1.2:1.7;
+ const hk=hand.held&&hand.held.k,lift=hk?hand.gc.lift:hover?1:mode==='pan'?1.2:1.7;
  const tp=hand.gp.clone();tp.y+=lift+Math.sin(time*2.2)*.15;hand.p.lerp(tp,1-Math.exp(-dt*20));
- const v=handVel();hand.g.rotation.order='YXZ';hand.g.rotation.set(-.12-hand.curl*.1+clamp(v.length()*.003,0,.2),camS.yaw,clamp(-v.x*.004,-.3,.3));hand.g.updateMatrix();_tq.copy(TIP).applyEuler(hand.g.rotation);hand.g.position.copy(hand.p).sub(_tq);
+ const v=handVel();hand.hb=lerp(hand.hb,hand.held?1:0,1-Math.exp(-dt*(hand.held?11:9)));if(!hand.held&&hand.hb<.002){hand.hb=0;hand.gc=null}const gc=hand.gc,hb=gc?sm(hand.hb):0;
+ const pit=(-.12-hand.curl*.1)*(1-hb)+clamp(v.length()*.003,0,.2),sway=clamp(-v.x*.004,-.3,.3);hand.g.rotation.order='YXZ';hand.g.rotation.set(pit,camS.yaw,sway+(gc?gc.roll*hb:0));hand.g.updateMatrix();
+ _tq.copy(TIP);if(gc)_tq.lerp(gc.A,hb);_tq.applyEuler(hand.g.rotation);hand.g.position.copy(hand.p).sub(_tq);hand.g.updateMatrixWorld();
  hand.hist.push({t:time,x:hand.p.x,z:hand.p.z});while(hand.hist.length&&time-hand.hist[0].t>.12)hand.hist.shift();
  hand.tc=hand.held?1.15:mode==='pan'?.95:hover?.55:spell?-.05:.12;hand.curl=lerp(hand.curl,hand.tc,1-Math.exp(-dt*14));
- hand.f.forEach((f,i)=>{const c=build&&i===0?0:build?1.2:hand.curl;f.rotation.x=-c*.85;f.userData.q.rotation.x=-c*1.05;f.rotation.y=(i-1.5)*.06*(1-c)});hand.th.rotation.x=-hand.curl*.5;
- const it=hand.held;if(it){const o=it.o;const off=it.k==='tree'?7.9:it.k==='rock'?3.1:it.k==='fire'?2.2:3.3;o.position.set(hand.p.x,hand.p.y-off,hand.p.z);glow.position.copy(o.position).y+=it.k==='tree'?4:.9;glow.scale.setScalar(it.k==='tree'?9:4);
-  if(it.k==='fire'){o.rotation.y+=dt*3;o.scale.setScalar(1+Math.sin(time*12)*.08);if(R()<.5)burst('dot',o.position,1,{color:0xff7a2a,size:1.4,vx:.4,vy0:1,vy:3,g:0,life:.5,spread:.6,add:true})}}
- glow.visible=!!it&&it.k!=='fire';if(it&&it.k!=='fire'){const o=it.o;o.rotation.x=clamp(v.z*.012,-.5,.5);o.rotation.z=clamp(-v.x*.012,-.5,.5)+(it.k==='vill'?Math.sin(time*9)*.15:0)}
+ const it=hand.held,gk=it&&it.gb!=null?sm(Math.min(1,it.gb)):0;
+ hand.f.forEach((f,i)=>{const tc=it?lerp(it.fc0[i],gc.c[i],gk):build?(i===0?0:1.2):hand.tc,c=hand.fc[i]=lerp(hand.fc[i],tc,1-Math.exp(-dt*(it?14:10)));f.rotation.x=-c*.85;f.userData.q.rotation.x=-c*1.05;f.rotation.y=(i-1.5)*.06*(1-Math.min(c,1))*(1-hb);f.position.x=FB[i]*(gc?lerp(1,gc.sq,hb):1)});
+ const ttx=it?lerp(it.tx0,gc.th[0],gk):-hand.curl*.5,tty=it?lerp(it.ty0,gc.th[1],gk):.75;hand.tx=lerp(hand.tx,ttx,1-Math.exp(-dt*(it?14:10)));hand.ty=lerp(hand.ty,tty,1-Math.exp(-dt*(it?14:10)));hand.th.rotation.set(hand.tx,hand.ty,0);
+ if(it){const o=it.o;it.gb=Math.min(1,(it.gb??1)+dt/.28);const e=sm(it.gb);
+  _ge.set(pit,camS.yaw,sway);_gq.setFromEuler(_ge).multiply(it.qr);if(it.k==='fire'){it.spinY+=dt*3;_gq.multiply(new T.Quaternion().setFromAxisAngle(new V3(0,1,0),it.spinY))}
+  _gw.copy(gc.A).applyMatrix4(hand.g.matrixWorld);_gv.set(0,gc.gy,0).applyQuaternion(_gq);_gw.sub(_gv);
+  if(e<1){o.position.lerpVectors(it.p0,_gw,e);o.quaternion.slerpQuaternions(it.q0,_gq,e)}else{o.position.copy(_gw);o.quaternion.copy(_gq)}
+  glow.position.copy(o.position).y+=it.k==='tree'?4:.9;glow.scale.setScalar(it.k==='tree'?9:4);
+  if(it.k==='fire'){o.scale.setScalar(1+Math.sin(time*12)*.08);if(R()<.5)burst('dot',o.position,1,{color:0xff7a2a,size:1.4,vx:.4,vy0:1,vy:3,g:0,life:.5,spread:.6,add:true})}}
+ glow.visible=!!it&&it.k!=='fire';
  orb.visible=!!spell;if(spell){orb.position.set(hand.p.x,hand.p.y-.6,hand.p.z);orb.scale.setScalar(3+Math.sin(time*6)*.5);orb.material.color.set(spell==='fire'?0xff7a2a:0x8fd0ff)}
  aoe.visible=spell==='rain'&&hand.ok;if(aoe.visible){aoe.position.set(hand.gp.x,ground(hand.gp.x,hand.gp.z)+.3,hand.gp.z);aoe.material.opacity=.45+Math.sin(time*4)*.15}
  const nearStore=it&&it.k!=='fire'&&Math.hypot(hand.gp.x-STORE.x,hand.gp.z-STORE.z)<5.5;
@@ -739,7 +768,7 @@ function ghostRot(x,z){return bRot??face(x,z)}
 function canRot(){return!!(build&&build!=='road'&&ghost)}
 function rotBuild(d){if(!canRot())return false;const{x,z}=hand.gp;const a=(ghostRot(x,z)+d)%(Math.PI*2);bRot=a<0?a+Math.PI*2:a;sfx('tick');updGhost();return true}
 function rotUI(){const on=canRot();for(const[id,t]of[['bRotL','esquerda'],['bRotR','direita']]){const b=$(id);b.classList.toggle('on',on);b.setAttribute('aria-label',on?`Girar a construção para a ${t}`:`Girar para a ${t}`);b.title=on?'Gira a construção':''}}
-let dragMold=false,panRoad=null;
+let dragMold=false,panRoad=null,pendMold=null,moldTip=false;
 function setBuild(k,opt={}){roadCancel();bRot=opt.ry??null;wAcc=0;roadPress=false;if(!k)dragMold=false;if(ghost){scene.remove(ghost);ghost=null}build=k;document.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',b.dataset.b===k));if(k){if(spell)setSpell(null);ghost=new T.Mesh(opt.geo||BGEO[k](),ghostM);ghost.userData.fp=fpOf(ghost.geometry);scene.add(ghost)}rotUI()}
 function holdK(){return panRoad&&mode==='pan'&&down&&!down.moved?clamp((now()-panRoad.t)/HOLD_T,0,1):0}
 const HOLD_T=.3;
@@ -917,7 +946,7 @@ function frame(nowT){const dt=Math.min(.05,(nowT-last)/1000);last=nowT;time+=dt;
  updTags(dt);posPop();
  if(started&&now()-lastTalk>28){const w=hintI%2?'d':'a';say(w,HINTS[w][Math.floor(hintI/2)%HINTS[w].length]);hintI++}
  ren.render(scene,cam);requestAnimationFrame(frame)}
-setAlign(0);setSky(0);ui();renderQ();updTutuTag();requestAnimationFrame(frame);window.__g={S,items,tutu,STORE,toScreen,qs,hand,blds,camS,cam,getH,get hover(){return hover},ROADS,LOTS,PLAZA,TEM,VIL,WELL,tl,tw,roadEdge,inPlaza,townD,canBuild,face,addRoad,VH,planRoad,snapEnd,makeRoad,get roadA(){return roadA},get roadPrev(){return roadPrev},DECO,ROADFAST,setBuild,get build(){return build},get bRot(){return bRot},get ghost(){return ghost},get mode(){return mode},ptr,resetPtrs,buildWhy,obb,fpOf,inField,get roadPress(){return roadPress},grabMold,recruit,findHover,finishSites(){for(const b of blds)if(b.site){b.work=b.need}for(const r of ROADS)if(r.site)r.work=r.need;updSites(0)}};
+setAlign(0);setSky(0);ui();renderQ();updTutuTag();requestAnimationFrame(frame);window.__g={S,items,tutu,STORE,toScreen,qs,hand,blds,camS,cam,getH,get hover(){return hover},ROADS,LOTS,PLAZA,TEM,VIL,WELL,tl,tw,roadEdge,inPlaza,townD,canBuild,face,addRoad,VH,planRoad,snapEnd,makeRoad,get roadA(){return roadA},get roadPrev(){return roadPrev},DECO,ROADFAST,setBuild,get build(){return build},get bRot(){return bRot},get ghost(){return ghost},get mode(){return mode},ptr,resetPtrs,buildWhy,obb,fpOf,inField,get roadPress(){return roadPress},grabMold,recruit,findHover,gripOf,fitGrip,FB,FL,FR,HS,finishSites(){for(const b of blds)if(b.site){b.work=b.need}for(const r of ROADS)if(r.site)r.work=r.need;updSites(0)}};
 const go=$('go');go.disabled=false;go.textContent='Começar';
 go.onclick=()=>{audioInit();$('intro').classList.add('off');cv.focus();if(started)return;started=true;S.t0=now();
  setTimeout(()=>say('a','Olá! Eu sou Lume, sua consciência boazinha. Esta é Ávora, e agora você é o deus dela!',6),500);
