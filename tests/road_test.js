@@ -43,6 +43,8 @@ const r=G.ROADS[nr-1];
 if(r){const L=Math.hypot(r.b.x-r.a.x,r.b.z-r.a.z);ok(L>15&&L<30,'comprimento do trecho '+L.toFixed(1));
  ok(G.S.wood===w0-Math.ceil(L/5),'custo cobrado '+(w0-G.S.wood)+' madeira');
  ok(r.o&&r.o.parent&&r.o.children.length===2,'malha da estrada na cena, com pontas arredondadas');
+ ok(r.site&&G.items.some(i=>i.job===r),'estrada vira obra e aldeões são chamados: '+G.items.filter(i=>i.job===r).length);
+ {let k=0;while(r.site&&k<4000){step(5);k++}ok(!r.site,'aldeões terminaram a estrada em '+(k*5*16/1000).toFixed(0)+' s de jogo');ok(!G.items.some(i=>i.job===r),'aldeões liberados depois da obra')}
  // 3 connection: start point on centerline of an existing road
  const others=G.ROADS.slice(0,n0);const dmin=Math.min(...others.map(o=>{const dx=o.b.x-o.a.x,dz=o.b.z-o.a.z,t=Math.max(0,Math.min(1,((r.a.x-o.a.x)*dx+(r.a.z-o.a.z)*dz)/(dx*dx+dz*dz)));return Math.hypot(r.a.x-o.a.x-dx*t,r.a.z-o.a.z-dz*t)}));
  ok(dmin<.05,'ponta da estrada nova fica no eixo da rua existente ('+dmin.toFixed(3)+')');
@@ -65,6 +67,7 @@ const h=G.blds.find(b=>b.k==='house');const pq=G.planRoad(G.snapEnd(G.tw(19,0)),
  const dl=Math.hypot(wp.x,wp.z),ux=wp.x/dl,uz=wp.z/dl;let land=null;for(let d=dl;d>0;d-=1){if(G.getH(ux*d,uz*d)>3){land={x:ux*d,z:uz*d};break}}
  const a={x:land.x-ux*6,z:land.z-uz*6,j:'praca'},b={x:wp.x+ux*4,z:wp.z+uz*4,j:null};const q=G.planRoad(a,b);ok(!q.ok&&/água|íngreme/.test(q.why),'estrada até dentro do mar é recusada: '+q.why)}
 // 4 speed on road vs off road
+G.finishSites();step(2);
 {const vs=G.items.filter(i=>i.k==='vill'&&i.st!=='pray');const v=vs[0];const R=G.ROADS[0];
  const test=(x,z,tx,tz)=>{v.st='walk';v.goPray=false;v.route=[];v.o.position.set(x,G.getH(x,z),z);v.tgt.set(tx,0,tz);G.tutu.p.set(x+60,0,z+60);G.tutu.g.position.set(x+60,0,z+60);step(1);const p0=v.o.position.clone();step(30);return{d:v.o.position.distanceTo(p0)*0+Math.hypot(v.o.position.x-p0.x,v.o.position.z-p0.z),spd:v.spd,onRoad:v.onRoad}};
  const r=G.ROADS[G.ROADS.length-2];const ra=r.a,rb=r.b;const on=test(ra.x+(rb.x-ra.x)*.2,ra.z+(rb.z-ra.z)*.2,rb.x,rb.z);

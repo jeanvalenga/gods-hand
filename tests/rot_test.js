@@ -26,7 +26,7 @@ const V=THREE.Vector3,cv=$('c');const ev=(t,x,y,id=1,extra={})=>{const e=new w.M
 const scr=(x,z)=>G.toScreen(new V(x,G.getH(x,z),z));const D=a=>a*180/Math.PI;const nrm=a=>((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);const adiff=(a,b)=>Math.abs(((a-b)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);
 const wheel=(dy,mode=0)=>{const e=new w.WheelEvent('wheel',{deltaY:dy,deltaMode:mode,cancelable:true});cv.dispatchEvent(e)};
 const key=k=>w.dispatchEvent(new w.KeyboardEvent('keydown',{key:k}));
-const lot=G.LOTS.find(l=>!l.used&&G.canBuild(l.x,l.z));G.S.wood=60;G.camS.t.set(lot.x,0,lot.z);step(90);
+let lot=null;for(const l of G.LOTS.filter(l=>!l.used)){const bx=l.x-Math.sin(l.ry)*1.6,bz=l.z-Math.cos(l.ry)*1.6,f=G.face(bx,bz);if([0,1,-1,-2,-3,3].every(k=>G.canBuild(bx,bz,f+k*Math.PI/12,{cx:0,cz:0,hx:1.88,hz:1.88})&&G.canBuild(bx,bz,f+k*Math.PI/4,{cx:0,cz:0,hx:1.88,hz:1.88}))){lot={x:bx,z:bz,ry:f};break}}console.log('lot',!!lot);G.S.wood=60;G.camS.t.set(lot.x,0,lot.z);step(90);
 $('bHouse').onclick();step(2);const sc=scr(lot.x,lot.z);ev('pointermove',sc.x,sc.y);step(3);
 const auto=G.ghost.rotation.y;ok(adiff(auto,lot.ry)<.02&&G.bRot===null,'sem girar, o molde fica automático de frente pra rua ('+D(auto).toFixed(0)+'°)');
 const d0=G.camS.dDist;wheel(-100);step(2);const r1=G.ghost.rotation.y;ok(adiff(r1,auto+Math.PI/12)<.01&&G.camS.dDist===d0,'roda do mouse gira o molde 15° e não dá zoom: '+D(r1-auto).toFixed(1));
@@ -43,7 +43,7 @@ $('bRotL').onclick();step(2);ok(adiff(G.ghost.rotation.y,auto)<.01&&G.camS.dYaw=
 ok($('bRotL').getAttribute('aria-label').includes('construção'),'botão avisa que gira a construção');
 $('bRotR').onclick();step(2);const want=G.ghost.rotation.y;
 // build
-const nb=G.blds.length;ev('pointerdown',sc.x,sc.y);ev('pointerup',sc.x,sc.y);step(3);const b=G.blds[G.blds.length-1];
+console.log('why',JSON.stringify(G.buildWhy(lot.x,lot.z,want,G.ghost.userData.fp)),JSON.stringify(G.ghost.userData.fp));const nb=G.blds.length;ev('pointerdown',sc.x,sc.y);ev('pointerup',sc.x,sc.y);step(3);const b=G.blds[G.blds.length-1];
 ok(G.blds.length===nb+1&&adiff(b.ry,want)<.01&&adiff(b.o.rotation.y,want)<.01,'casa construída na rotação escolhida: '+D(nrm(b.ry)).toFixed(0)+'° (automático seria '+D(nrm(auto)).toFixed(0)+'°)');
 ok(adiff(b.ry,auto)>.5,'não ficou virada pro automático');
 const BH=b,WANT=want;

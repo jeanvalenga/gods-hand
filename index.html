@@ -319,7 +319,7 @@ roadSeg(tw(-46,0),tw(46,0),5,'rua');
 roadSeg(tw(-30,-28),tw(-30,31),3.6,'terra');roadSeg(tw(30,-28),tw(30,31),3.6,'terra');
 roadSeg(tw(0,PLAZA.v1),tw(0,31),3.2,'terra');
 roadSeg(tw(46,0),tw(74,-14),2.4,'trilha');roadSeg(tw(-46,0),tw(-76,10),2.4,'trilha');roadSeg(tw(0,31),tw(-4,62),2.4,'trilha');
-function roadEdge(x,z,skipTrail){let d=1e9;for(const r of ROADS){if(skipTrail&&r.k==='trilha')continue;d=Math.min(d,segDist(x,z,r.a,r.b)-r.w/2)}return d} // <0: on a road
+function roadEdge(x,z,skipTrail,skipSite){let d=1e9;for(const r of ROADS){if(skipTrail&&r.k==='trilha')continue;if(skipSite&&r.site)continue;d=Math.min(d,segDist(x,z,r.a,r.b)-r.w/2)}return d} // <0: on a road
 function inPlaza(x,z,m=0){const p=tl(x,z);return p.u>PLAZA.u0-m&&p.u<PLAZA.u1+m&&p.v>PLAZA.v0-m&&p.v<PLAZA.v1+m}
 const FIELDS=[[-44,-17,0x9bbf55],[44,17,0xe8c45a],[-15,25,0xe8c45a]];
 const LOTS=[];function addLot(u,v,fu,fv){const p=tw(u,v),L={u,v,x:p.x,z:p.z,ry:rotUV(fu,fv),used:false};LOTS.push(L);return L}
@@ -423,7 +423,10 @@ function house(x,z,ry,v){const wall=[0xf4ead2,0xefdcb8,0xe6d6b4][v%3],roof=[0xc4
   ...[1,-1].map(a=>[G.box(.64,.58,.08),wd,M(a*.95,1.5,1.31),3,.5,.5]),...[1,-1].map(a=>[G.box(.5,.44,.1),0x5f8bb0,M(a*.95,1.5,1.32)]),...[1,-1].map(a=>[G.box(.66,.12,.2),0x7a5634,M(a*.95,1.17,1.38),3,.5,.2]),
   ...[1,-1].flatMap(a=>[0,1,2].map(i=>[G.sph(.08,6,4),pick([0xe94f6a,0xf2e46b,0xffffff,0xb48ef0]),M(a*.95+(i-1)*.2,1.27,1.42)])),
   [G.box(.42,1.4,.42),0x8a8278,M(.85,3.55,-.5),4,.6,1.2],[G.box(.52,.1,.52),0x6f6960,M(.85,4.27,-.5),4,.5,.2]])}
-function place(geo,x,z,ry,k,extra={}){const o=mesh(geo,geo.userData.m||MAT);o.position.set(x,getH(x,z),z);o.rotation.y=ry;scene.add(o);const b={k,o,x,z,ry,...extra};blds.push(b);return b}
+function fpOf(geo){if(!geo.boundingBox)geo.computeBoundingBox();const bb=geo.boundingBox;return{cx:(bb.min.x+bb.max.x)/2,cz:(bb.min.z+bb.max.z)/2,hx:(bb.max.x-bb.min.x)/2,hz:(bb.max.z-bb.min.z)/2}}
+function obb(x,z,ry,fp,m=0){const c=Math.cos(ry),s=Math.sin(ry);return{x:x+fp.cx*c+fp.cz*s,z:z-fp.cx*s+fp.cz*c,ax:[c,-s],az:[s,c],hx:fp.hx+m,hz:fp.hz+m}}
+function obbHit(A,B){for(const ax of[A.ax,A.az,B.ax,B.az]){const pr=O=>Math.abs(O.ax[0]*ax[0]+O.ax[1]*ax[1])*O.hx+Math.abs(O.az[0]*ax[0]+O.az[1]*ax[1])*O.hz,d=Math.abs((B.x-A.x)*ax[0]+(B.z-A.z)*ax[1]);if(d>pr(A)+pr(B))return false}return true}
+function place(geo,x,z,ry,k,extra={}){const o=mesh(geo,geo.userData.m||MAT);o.position.set(x,getH(x,z),z);o.rotation.y=ry;scene.add(o);const b={k,o,x,z,ry,fp:fpOf(geo),isB:true,...extra};blds.push(b);return b}
 function face(x,z){let bx=0,bz=0,bd=1e9;for(const r of ROADS){if(r.k==='trilha')continue;const dx=r.b.x-r.a.x,dz=r.b.z-r.a.z,t=clamp(((x-r.a.x)*dx+(z-r.a.z)*dz)/(dx*dx+dz*dz),0,1),px=r.a.x+dx*t,pz=r.a.z+dz*t,d=Math.hypot(x-px,z-pz)-r.w/2;if(d<bd){bd=d;bx=px;bz=pz}}
  return bd<16&&Math.hypot(bx-x,bz-z)>.01?rotTo(bx-x,bz-z):rotTo(VIL.x-x,VIL.z-z)} // front door looks at the nearest street
 const START_LOTS=[[-19,-5.2],[19,-5.2],[-25,5.2],[19,5.2],[25,-5.2],[24.8,-12],[-35.2,12]];
@@ -463,7 +466,7 @@ function addVill(x,z){const sk=pick(SKIN),cl=pick(CLOTH),hr=pick(HAIR);let o=nul
  const it={k:'vill',o,r:1.4,home:{x,z},tgt:new V3(x,0,z),wait:rand(0,3),ph:rand(0,6),st:'idle',route:[]};if(mx){it.mx=mx;it.cur=null;vplay(it,'Man_Idle');mx.update(rand(0,2))}items.push(it);return it}
 const _vfr=new T.Frustum(),_vpm=new T.Matrix4(),_vs=new T.Sphere(new V3(),2.2);
 function updVillAnim(dt){const cx=camS.t.x,cz=camS.t.z,far=camS.dist*1.3+50;cam.updateMatrixWorld();_vfr.setFromProjectionMatrix(_vpm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));for(const it of items){if(!it.mx)continue;const st=it.st;_vs.center.copy(it.o.position);_vs.center.y+=1;it.o.visible=_vfr.intersectsSphere(_vs);
- const n=st==='walk'?((it.spd||1.7)>3?'Man_Run':'Man_Walk'):st==='flee'?'Man_Run':st==='pray'?'Man_Clapping':(st==='held'||st==='fly'||st==='tutu')?'Man_Jump':(st==='drown'||st==='sink')?'Man_Death':'Man_Idle';
+ const n=st==='walk'?((it.spd||1.7)>3?'Man_Run':'Man_Walk'):st==='flee'?'Man_Run':(st==='pray'||st==='work')?'Man_Clapping':(st==='held'||st==='fly'||st==='tutu')?'Man_Jump':(st==='drown'||st==='sink')?'Man_Death':'Man_Idle';
  vplay(it,n);const p=it.o.position;if(Math.abs(p.x-cx)+Math.abs(p.z-cz)<far)it.mx.update(dt*(n==='Man_Walk'?clamp((it.spd||1.7)/1.7,.8,1.5):1))}}
 {const hs=blds.filter(b=>b.k==='house');for(let i=0;i<16;i++){const b=hs[i%hs.length],r=rand(2.8,4.4),sd=rand(-2.4,2.4),fx=Math.sin(b.ry),fz=Math.cos(b.ry),v=addVill(b.x+fx*r+fz*sd,b.z+fz*r-fx*sd);v.home={x:b.x,z:b.z}}}
 // ---------- creature: Tutu ----------
@@ -546,6 +549,7 @@ const _hv=new V3(),_hw=new V3();
 function findHover(){if(!hand.ok)return null;const pxU=innerHeight/(2*Math.tan(cam.fov*Math.PI/360)),base=TOUCH?34:22;let best=null,bs=1e9;
  const test=(r,o,pri=1)=>{const d=cam.position.distanceTo(_hw);if(d<1)return;_hv.copy(_hw).project(cam);if(_hv.z>1)return;const sx=(_hv.x+1)/2*innerWidth,sy=(1-_hv.y)/2*innerHeight,th=Math.max(base,r*pxU/d),dd=Math.hypot(sx-mouse.x,sy-mouse.y)/th*pri;if(dd<1*pri&&dd<bs){bs=dd;best=o}};
  for(const it of items){if(!it.r||BUSY.includes(it.st)||it.burn||(it.grow??1)<1)continue;const p=it.o.position;_hw.set(p.x,p.y+(it.k==='tree'?(it.st==='fallen'?.5:2.3*it.o.scale.y):it.k==='vill'?1:.35),p.z);test(it.k==='tree'?1.9:it.k==='vill'?1.2:1.3,it,it.k==='tree'?1.15:1)}
+ for(const b of blds){if(b.k!=='house'||b.site)continue;_hw.set(b.x,b.o.position.y+1.7,b.z);test(2.4,b,1.35)}
  _hw.set(tutu.g.position.x,tutu.g.position.y+2.8,tutu.g.position.z);test(2.9,tutu);return best}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{if(!started)return;audioInit();cv.focus();if(e.isPrimary!==false&&ptr.size)resetPtrs();cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});setMouse(e.clientX,e.clientY);
@@ -555,10 +559,11 @@ cv.addEventListener('pointerdown',e=>{if(!started)return;audioInit();cv.focus();
  groundAtMouse();if(build){mode='build';if(build==='road')roadDown();return}
  if(spell==='rain'){mode='rain';return}
  if(spell==='fire'){if(S.faith>=MIR.fire.c){S.faith-=MIR.fire.c;setSpell(null);sfx('magic');grab(makeFire());mode='hold'}else{setSpell(null);react('noFaith');lastEv.noFaith=0}return}
- hover=findHover();if(hover&&hover!==tutu){grab(hover);mode='hold';return}
+ hover=findHover();if(hover&&hover.isB){if(grabMold(hover))mode='build';return}
+ if(hover&&hover!==tutu){grab(hover);mode='hold';return}
  if(hover===tutu){mode='creature';return}
  startPan()});
-function startPan(){if(!hand.ok)return;grabP.copy(hand.gp);mode='pan'}
+function startPan(){if(!hand.ok)return;grabP.copy(hand.gp);mode='pan';const r=roadAt(hand.gp.x,hand.gp.z);panRoad=r&&!build&&!spell?{r,t:now(),x:hand.gp.x,z:hand.gp.z}:null}
 cv.addEventListener('pointermove',e=>{const pp=ptr.get(e.pointerId);let dx=0,dy=0;if(pp){dx=e.clientX-pp.x;dy=e.clientY-pp.y;pp.x=e.clientX;pp.y=e.clientY}
  if(mode==='pinch'){if(ptr.size===2){const[a,b]=[...ptr.values()];camS.dDist=clamp(pinch.d/Math.max(20,Math.hypot(a.x-b.x,a.y-b.y))*pinch.dist,22,175);camS.dYaw=pinch.yaw-((a.x+b.x)/2-pinch.x)*.006}return}
  setMouse(e.clientX,e.clientY);if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>7)down.moved=true;
@@ -566,11 +571,11 @@ cv.addEventListener('pointermove',e=>{const pp=ptr.get(e.pointerId);let dx=0,dy=
  if(mode==='creature'&&down.moved){groundAtMouse();startPan()}});
 function endPtr(e){ptr.delete(e.pointerId);if(mode==='pinch'){if(ptr.size===0)mode=null;return}
  const up=e.type==='pointerup'&&down&&!down.moved;
- if(mode==='hold')release(true);else if(mode==='creature'&&up)openPop();else if(mode==='build'&&build==='road'){if(e.type==='pointerup')roadUp(e);else roadCancel()}else if(mode==='build'&&up)tryBuild();else if(mode==='rain'&&up)castRain();
- mode=null;down=null}
+ if(mode==='hold')release(true);else if(mode==='creature'&&up)openPop();else if(mode==='build'&&build==='road'){if(e.type==='pointerup')roadUp(e);else roadCancel();if(roadPress)setBuild(null)}else if(mode==='build'&&e.type==='pointerup'&&(up||dragMold)){dragMold=false;tryBuild()}else if(mode==='build')dragMold=false;else if(mode==='rain'&&up)castRain();
+ mode=null;down=null;panRoad=null}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('lostpointercapture',e=>{if(ptr.has(e.pointerId))endPtr({pointerId:e.pointerId,type:'pointercancel'})});
-function resetPtrs(){if(hand.held)release(false);roadCancel();ptr.clear();pinch=null;mode=null;down=null}
+function resetPtrs(){if(hand.held)release(false);roadCancel();dragMold=false;panRoad=null;ptr.clear();pinch=null;mode=null;down=null}
 cv.addEventListener('wheel',e=>{e.preventDefault();if(canRot()){const dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);if(Math.abs(dy)>=50){rotBuild(dy<0?ROT_STEP:-ROT_STEP);wAcc=0}else{wAcc+=dy;if(Math.abs(wAcc)>=100){rotBuild(wAcc<0?ROT_STEP:-ROT_STEP);wAcc=0}}return}camS.dDist=clamp(camS.dDist*Math.exp(e.deltaY*.0012),22,175)},{passive:false});
 addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const kk=e.key.toLowerCase();if((kk==='q'||kk==='e')&&canRot()){rotBuild(kk==='q'?ROT_STEP:-ROT_STEP);return}keys.add(kk);if(e.key==='Escape'){setBuild(null);setSpell(null);hidePop()}});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();resetPtrs()});
@@ -590,7 +595,7 @@ function setAlign(d){S.align=clamp(S.align+d,-100,100);const a=S.align/100;$('ma
  $('alT').textContent=alignTxt()}
 function alignTxt(){const a=S.align/100;return a>.4?'Os aldeões te veem como um deus bondoso':a>.1?'Um deus gentil, ao que parece':a<-.4?'Os aldeões tremem quando sua mão aparece':a<-.1?'Um deus temperamental…':'Os aldeões ainda não sabem que tipo de deus você é'}
 const LV=[{n:'Aldeia',g:25},{n:'Vila',g:40},{n:'Cidade',g:Infinity}];let lvl=0;
-const popN=()=>items.filter(i=>i.k==='vill'&&i.st!=='drown').length,capN=()=>blds.filter(b=>b.k==='house').length*3;
+const popN=()=>items.filter(i=>i.k==='vill'&&i.st!=='drown').length,capN=()=>blds.filter(b=>b.k==='house'&&!b.site).length*3;
 function ui(){const p=popN(),c=capN();$('rW').textContent=S.wood;$('rS').textContent=S.stone;$('rP').innerHTML=p+'<small>/'+c+'</small>';
  for(const b of document.querySelectorAll('[data-b]')){const k=COST[b.dataset.b];b.classList.toggle('off',S.wood<k.w||S.stone<k.s)}
  mirUI();checkLvl(p);
@@ -621,7 +626,7 @@ function updHand(dt,time){if(mode!=='pinch'&&(ptr.size||matchMedia('(hover:hover
  aoe.visible=spell==='rain'&&hand.ok;if(aoe.visible){aoe.position.set(hand.gp.x,ground(hand.gp.x,hand.gp.z)+.3,hand.gp.z);aoe.material.opacity=.45+Math.sin(time*4)*.15}
  const nearStore=it&&it.k!=='fire'&&Math.hypot(hand.gp.x-STORE.x,hand.gp.z-STORE.z)<5.5;
  const rp=hover&&hover!==tutu?hover.o.position:hover===tutu?tutu.p:hand.gp;ring.position.set(rp.x,ground(rp.x,rp.z)+.15,rp.z);
- ring.scale.setScalar(hover===tutu?2.3:nearStore?3.4:hover?1.1:.6);hglow.visible=!!hover;if(hover){const hp=hover===tutu?tutu.g.position:hover.o.position,hy=hover===tutu?2.8:hover.k==='tree'?(hover.st==='fallen'?.6:2.3):hover.k==='vill'?1:.4;hglow.position.set(hp.x,hp.y+hy,hp.z);hglow.scale.setScalar((hover===tutu?7:hover.k==='tree'?6:3.4)*(1+Math.sin(time*6)*.08))}ring.material.color.set(nearStore?0x9dff7a:hover?0xffd95a:0xffffff);ring.material.opacity=hover||nearStore?.85:.45;ring.visible=hand.ok&&!build&&spell!=='rain'}
+ ring.scale.setScalar(hover===tutu?2.3:hover&&hover.isB?2.6:nearStore?3.4:hover?1.1:.6*(1+holdK()*2.5));hglow.visible=!!hover;if(hover){const hp=hover===tutu?tutu.g.position:hover.o.position,hy=hover===tutu?2.8:hover.isB?1.8:hover.k==='tree'?(hover.st==='fallen'?.6:2.3):hover.k==='vill'?1:.4;hglow.position.set(hp.x,hp.y+hy,hp.z);hglow.scale.setScalar((hover===tutu?7:hover.isB?7.5:hover.k==='tree'?6:3.4)*(1+Math.sin(time*6)*.08))}ring.material.color.set(nearStore?0x9dff7a:hover||holdK()>0?0xffd95a:0xffffff);ring.material.opacity=hover||nearStore||holdK()>0?.85:.45;ring.visible=hand.ok&&!build&&spell!=='rain'}
 // ---------- items ----------
 function removeItem(it){scene.remove(it.o);const i=items.indexOf(it);if(i>=0)items.splice(i,1)}
 function land(it){const o=it.o,p=o.position,h=getH(p.x,p.z),imp=it.vel.length();it.vel.set(0,0,0);
@@ -658,10 +663,14 @@ function updItems(dt,time){let nV=0,nP=0,fe=0;for(let i=items.length-1;i>=0;i--)
   if(it.t<=0){it.goPray=false;o.rotation.x=0;goHome(it)}continue}
  const td=Math.hypot(p.x-tutu.p.x,p.z-tutu.p.z);
  if(td<3.6){const a=Math.atan2(p.x-tutu.p.x,p.z-tutu.p.z);if(getH(p.x+Math.sin(a)*6,p.z+Math.cos(a)*6)>.8){it.tgt.set(p.x+Math.sin(a)*6,0,p.z+Math.cos(a)*6);it.st='walk';it.goPray=false;it.route=[]}}
+ if(it.job&&!it.job.site){it.job=null;if(it.st==='work'){it.st='idle';it.wait=rand(.5,2)}}
+ if(it.st==='work'){if(!it.job){it.st='idle';it.wait=1}else{const c=siteC(it.job);o.rotation.y=Math.atan2(c.x-p.x,c.z-p.z);it.job.work+=dt;it.ph+=dt*9;p.y=ground(p.x,p.z)+(it.mx?0:Math.abs(Math.sin(it.ph))*.12);o.rotation.x=it.mx?0:Math.sin(it.ph)*.18;
+  if(R()<dt*1.6)burst('dot',new V3(p.x+(c.x-p.x)*.35,p.y+.6,p.z+(c.z-p.z)*.35),2,{color:0xc9b080,size:.9,vx:1.2,vy:1.6,life:.7,spread:.3});if(R()<dt*.8&&Math.hypot(p.x-camS.t.x,p.z-camS.t.z)<60)sfx('tick')}continue}
+ if(it.st==='idle'&&it.job){it.route=[];walkTo(it,it.spot.x,it.spot.z)}
  if(it.st==='idle'){it.wait-=dt;if(it.wait<=0){if(R()<.22&&S.prayers<S.vills*.28)goPray(it);else for(let k=0;k<8;k++){const c=R()<.6?it.home:VIL,a=rand(0,6.3),r=rand(1,R()<.2?22:9),x=c.x+Math.cos(a)*r,z=c.z+Math.sin(a)*r;if(getH(x,z)>1&&slope(x,z)<1){it.tgt.set(x,0,z);it.st='walk';break}}if(it.st==='idle')it.wait=rand(1,3)}}
  if(it.st==='walk'){const dx=it.tgt.x-p.x,dz=it.tgt.z-p.z,d=Math.hypot(dx,dz);
-  if(d<.4){if(it.route&&it.route.length){const n=it.route.shift();it.tgt.set(n.x,0,n.z)}else if(it.goPray){it.st='pray';it.t=rand(9,16)}else{it.st='idle';it.wait=rand(1,5)}}
-  else{it.onRoad=roadEdge(p.x,p.z)<.15;const sp=td<6?4:(it.goPray?2.4:1.7)*(it.onRoad?ROADFAST:1);it.spd=sp;p.x+=dx/d*sp*dt;p.z+=dz/d*sp*dt;o.rotation.y=Math.atan2(dx,dz);it.ph+=dt*sp*5}}
+  if(d<.4){if(it.route&&it.route.length){const n=it.route.shift();it.tgt.set(n.x,0,n.z)}else if(it.job&&Math.hypot(p.x-it.spot.x,p.z-it.spot.z)<1){it.st='work'}else if(it.goPray){it.st='pray';it.t=rand(9,16)}else{it.st='idle';it.wait=rand(1,5)}}
+  else{it.onRoad=roadEdge(p.x,p.z,false,true)<.15;const sp=td<6?4:(it.goPray?2.4:1.7)*(it.onRoad?ROADFAST:1);it.spd=sp;p.x+=dx/d*sp*dt;p.z+=dz/d*sp*dt;o.rotation.y=Math.atan2(dx,dz);it.ph+=dt*sp*5}}
  const wb=it.st==='walk'&&!it.mx;p.y=ground(p.x,p.z)+(wb?Math.abs(Math.sin(it.ph))*.15:0);o.rotation.x=0;o.rotation.z=wb?Math.sin(it.ph)*.08:0}
  S.vills=nV;S.prayers=nP;S.faith+=dt*(nV*.015+fe)}
 // ---------- miracles ----------
@@ -730,25 +739,48 @@ function ghostRot(x,z){return bRot??face(x,z)}
 function canRot(){return!!(build&&build!=='road'&&ghost)}
 function rotBuild(d){if(!canRot())return false;const{x,z}=hand.gp;const a=(ghostRot(x,z)+d)%(Math.PI*2);bRot=a<0?a+Math.PI*2:a;sfx('tick');updGhost();return true}
 function rotUI(){const on=canRot();for(const[id,t]of[['bRotL','esquerda'],['bRotR','direita']]){const b=$(id);b.classList.toggle('on',on);b.setAttribute('aria-label',on?`Girar a construção para a ${t}`:`Girar para a ${t}`);b.title=on?'Gira a construção':''}}
-function setBuild(k){roadCancel();bRot=null;wAcc=0;if(ghost){scene.remove(ghost);ghost=null}build=k;document.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',b.dataset.b===k));if(k){if(spell)setSpell(null);ghost=new T.Mesh(BGEO[k](),ghostM);scene.add(ghost)}rotUI()}
-function canBuild(x,z){const h=getH(x,z);if(h<1.3||h>40||slope(x,z)>.75)return false;if(Math.hypot(x-TEM.x,z-TEM.z)<10||pathD(x,z)<1.2||inPlaza(x,z,1))return false;return!blds.some(b=>Math.hypot(b.x-x,b.z-z)<(b.k==='store'?6:4.6))}
+let dragMold=false,panRoad=null;
+function setBuild(k,opt={}){roadCancel();bRot=opt.ry??null;wAcc=0;roadPress=false;if(!k)dragMold=false;if(ghost){scene.remove(ghost);ghost=null}build=k;document.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',b.dataset.b===k));if(k){if(spell)setSpell(null);ghost=new T.Mesh(opt.geo||BGEO[k](),ghostM);ghost.userData.fp=fpOf(ghost.geometry);scene.add(ghost)}rotUI()}
+function holdK(){return panRoad&&mode==='pan'&&down&&!down.moved?clamp((now()-panRoad.t)/HOLD_T,0,1):0}
+const HOLD_T=.3;
+function roadAt(x,z){let best=null,bd=0;for(const r of ROADS){if(r.site)continue;const d=segDist(x,z,r.a,r.b)-r.w/2;if(d<bd){bd=d;best=r}}return best}
+function grabMold(b){const c=COST[b.k];if(S.wood<c.w||S.stone<c.s){react('poor');lastEv.poor=0;say('a',`Para copiar essa ${c.n.toLowerCase()} faltam recursos: custa ${c.w} madeira${c.s?' e '+c.s+' pedra':''}.`,4);return false}
+ setBuild(b.k,{geo:b.o.geometry,ry:b.ry});dragMold=true;sfx('grab');say('a','Arraste o molde até um lugar livre e solte. Os aldeões vão lá construir.',4);return true}
+function updHold(){if(holdK()>=1)roadFromRoad()}
+let roadPress=false;
+function roadFromRoad(){const{x,z}=panRoad;panRoad=null;if(S.wood<COST.road.w){react('poor');lastEv.poor=0;say('a','Sem madeira para estrada: cada 5 m custam 1.',3.5);return}
+ setBuild('road');roadPress=true;roadA=snapEnd({x,z});mode='build';sfx('grab');if(!roadTip)say('a','Agora arraste para o lado: a estrada nova sai daqui.',3.5)}
+const HOUSE_FP={cx:0,cz:0,hx:1.85,hz:1.85};
+function inField(x,z,m=0){const q=tl(x,z);for(const[fu,fv]of FIELDS)if(Math.abs(q.u-fu)<4.8+m&&Math.abs(q.v-fv)<4.5+m)return true;return false}
+function buildWhy(x,z,ry,fp){fp=fp||HOUSE_FP;if(ry===undefined)ry=face(x,z);const O=obb(x,z,ry,fp),nx=Math.max(2,Math.ceil(fp.hx*2/.7)),nz=Math.max(2,Math.ceil(fp.hz*2/.7));let lo=1e9,hi=-1e9;
+ if(slope(O.x,O.z)>.75)return'Muito íngreme aqui.';
+ for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){const lx=(i/nx*2-1)*fp.hx,lz=(j/nz*2-1)*fp.hz,px=O.x+O.ax[0]*lx+O.az[0]*lz,pz=O.z+O.ax[1]*lx+O.az[1]*lz,h=getH(px,pz);
+  if(h<1.3)return'Aí tem água.';if(h>40)return'Alto demais.';lo=Math.min(lo,h);hi=Math.max(hi,h);
+  if(roadEdge(px,pz)<.25)return'Fica em cima da rua: afaste um pouco.';
+  if(inPlaza(px,pz,.4))return'Dentro da praça não dá.';
+  if(inField(px,pz))return'Fica em cima da plantação.';
+  if(Math.hypot(px-TEM.x,pz-TEM.z)<9.2||Math.hypot(px-WELL.x,pz-WELL.z)<1.5)return'Encosta em outra construção.'}
+ if(hi-lo>1.6)return'Muito íngreme aqui.';
+ const A=obb(x,z,ry,fp,.4);for(const b of blds)if(b.fp&&obbHit(A,obb(b.x,b.z,b.ry,b.fp)))return'Encosta em outra construção.';
+ return''}
+function canBuild(x,z,ry,fp){return!buildWhy(x,z,ry,fp)}
 // ---------- roads the player draws ----------
 const RW=3,ROAD_MIN=3,ROAD_MAX=45,ROAD_M=5;let roadA=null,roadPrev=null,roadPrevKey='',roadTip=false;
 const roadGhostM=new T.MeshBasicMaterial({color:0x9dff7a,transparent:true,opacity:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
 function snapEnd(p){let best=null,bd=1e9;for(const r of ROADS){const dx=r.b.x-r.a.x,dz=r.b.z-r.a.z,t=clamp(((p.x-r.a.x)*dx+(p.z-r.a.z)*dz)/(dx*dx+dz*dz),0,1),px=r.a.x+dx*t,pz=r.a.z+dz*t,d=Math.hypot(p.x-px,p.z-pz)-r.w/2;if(d<bd){bd=d;best={x:px,z:pz,j:r}}}
  if(best&&bd<2.2)return best;if(inPlaza(p.x,p.z,.5))return{x:p.x,z:p.z,j:'praca'};return{x:p.x,z:p.z,j:null}}
-function planRoad(a,b){const L=Math.hypot(b.x-a.x,b.z-a.z),cost=Math.max(1,Math.ceil(L/ROAD_M)),P={a,b,L,cost,ok:false,why:''};
+function planRoad(a,b,w=RW){const L=Math.hypot(b.x-a.x,b.z-a.z),cost=Math.max(1,Math.ceil(L/ROAD_M)),P={a,b,L,cost,ok:false,why:''};
  if(L<ROAD_MIN){P.why='Arraste um pouco mais para desenhar a estrada.';return P}
  if(L>ROAD_MAX){P.why=`Trecho muito longo: faça em partes de até ${ROAD_MAX} m.`;return P}
  if(!a.j&&!b.j){P.why='A estrada nova precisa começar ou terminar em outra estrada.';return P}
  if(a.j&&a.j===b.j&&a.j!=='praca'){P.why='Já tem estrada aí.';return P}
- const n=Math.ceil(L),hw=RW/2;let onOld=0;
+ const n=Math.ceil(L),hw=w/2;let onOld=0;
  for(let i=0;i<=n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
   if(roadEdge(x,z)<0||inPlaza(x,z)){onOld++;continue}
   const h=getH(x,z);if(h<1.4){P.why='Não dá para fazer estrada dentro da água.';return P}
   if(slope(x,z)>1){P.why='Muito íngreme para uma estrada.';return P}
   if(Math.hypot(x-TEM.x,z-TEM.z)<8.6+hw||Math.hypot(x-WELL.x,z-WELL.z)<1.6+hw){P.why='A estrada não pode passar por cima de construções.';return P}
-  for(const bd of blds){const r=bd.k==='store'?4.4:bd.k==='temple'?8.6:2.2;if(Math.hypot(bd.x-x,bd.z-z)<r+hw){P.why='A estrada não pode passar por cima de construções.';return P}}
+  for(const bd of blds){if(bd.fp){const O=obb(bd.x,bd.z,bd.ry,bd.fp,hw+.2),dx=x-O.x,dz=z-O.z;if(Math.abs(dx*O.ax[0]+dz*O.ax[1])<O.hx&&Math.abs(dx*O.az[0]+dz*O.az[1])<O.hz){P.why='A estrada não pode passar por cima de construções.';return P}}}
   const q=tl(x,z);for(const[fu,fv]of FIELDS)if(Math.abs(q.u-fu)<5+hw&&Math.abs(q.v-fv)<4.4+hw){P.why='A estrada não pode passar por cima da plantação.';return P}
   for(const it of items)if(it.k==='rock'&&it.st==='idle'&&Math.hypot(it.o.position.x-x,it.o.position.z-z)<hw+.9){P.why='Tem pedra no caminho: tire com a mão primeiro.';return P}}
  if(onOld>(n+1)*.6){P.why='Já tem estrada aí.';return P}
@@ -756,32 +788,53 @@ function planRoad(a,b){const L=Math.hypot(b.x-a.x,b.z-a.z),cost=Math.max(1,Math.
 function roadCancel(){roadA=null;if(roadPrev){scene.remove(roadPrev);roadPrev.geometry.dispose();roadPrev=null;roadPrevKey=''}}
 function roadDown(){roadA=snapEnd(hand.gp)}
 function roadLift(a,b){const used=new Set();for(const e of[a,b])if(e.j&&e.j!=='praca'&&e.j.lift!==undefined)used.add(e.j.lift);for(const r of ROADS)if(r.lift!==undefined&&(segDist(a.x,a.z,r.a,r.b)<r.w||segDist(b.x,b.z,r.a,r.b)<r.w))used.add(r.lift);return[.012,.024,.036].find(l=>!used.has(l))??.012}
-function makeRoad(a,b){const P=planRoad(a,b);if(!P.ok)return{ok:false,why:P.why};if(S.wood<P.cost)return{ok:false,why:`Faltou madeira: esse trecho custa ${P.cost}.`,poor:true};
- const A={x:a.x,z:a.z},B={x:b.x,z:b.z},hw=RW/2;
+function makeRoad(a,b,w=RW,k='terra'){const P=planRoad(a,b,w);if(!P.ok)return{ok:false,why:P.why};if(S.wood<P.cost)return{ok:false,why:`Faltou madeira: esse trecho custa ${P.cost}.`,poor:true};
+ const A={x:a.x,z:a.z},B={x:b.x,z:b.z},hw=w/2;
  for(const it of items)if(it.k==='tree'&&it.st!=='held'&&it.st!=='sink'&&segDist(it.o.position.x,it.o.position.z,A,B)<hw+1.2){it.st='sink';it.t=1.5}
  if(DECO.mesh){const pa=DECO.mesh.geometry.attributes.position;let ch=false;for(const d of DECO)if(!d.gone&&segDist(d.x,d.z,A,B)<hw+.6){d.gone=true;ch=true;for(let i=d.s;i<d.s+d.n;i++)pa.setY(i,-200)}if(ch)pa.needsUpdate=true}
- const r=addRoad(A,B,RW,'terra',{cap:true,lift:roadLift(a,b),built:true});S.wood-=P.cost;ui();return{ok:true,road:r,cost:P.cost}}
+ const L=Math.hypot(B.x-A.x,B.z-A.z),r=roadSeg(A,B,w,k);Object.assign(r,{isRoad:true,cap:true,lift:roadLift(a,b),built:true,site:true,work:0,need:Math.max(3,L*.3),kk:k});
+ const rm=roadMat(k);r.mat=new T.MeshLambertMaterial({map:rm.map,color:rm.color,transparent:true,opacity:.3,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ buildRoad(r);r.o.material=r.mat;r.o.children.forEach(c=>c.material=r.mat);S.wood-=P.cost;ui();recruit(r);return{ok:true,road:r,cost:P.cost}}
 function roadUp(e){if(!roadA)return;if(e)setMouse(e.clientX,e.clientY);groundAtMouse();const a=roadA,b=snapEnd(hand.gp);roadCancel();
  if(Math.hypot(b.x-a.x,b.z-a.z)<1.5){say('a','Segure e arraste a partir de uma rua para desenhar o trecho da estrada.',4);return}
- const res=makeRoad(a,b);if(!res.ok){if(res.poor){react('poor');lastEv.poor=0}say('a',res.why,4);return}
+ const res=makeRoad(a,b);if(!res.ok){if(res.poor){react('poor');lastEv.poor=0}say('a',res.why,4);return}if(!items.some(i=>i.job===res.road))say('a','Ninguém livre para construir agora. Quando um aldeão ficar livre, ele vai lá.',4);
  sfx('build');const n=Math.max(2,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/3));for(let i=0;i<=n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;burst('dot',new V3(x,getH(x,z)+.3,z),3,{color:0xc9b080,size:1.1,vx:2,vy:2,life:1})}
- if(!roadTip){roadTip=true;say('a','Estrada pronta! Em cima dela os aldeões andam bem mais rápido.',4.5)}
  if(S.wood<COST.road.w)setBuild(null)}
-function updRoadGhost(){const e=snapEnd(hand.gp);ghost.position.set(e.x,getH(e.x,e.z)+.18,e.z);
+function updRoadGhost(){
+ const e=snapEnd(hand.gp);ghost.position.set(e.x,getH(e.x,e.z)+.18,e.z);
  if(!roadA){ghostM.color.set(e.j?0x9dff7a:0xf4ecdc);return}
  const P=planRoad(roadA,e);ghostM.color.set(P.ok&&S.wood>=P.cost?0x9dff7a:0xff5a4a);roadGhostM.color.copy(ghostM.color);
  const key=[roadA.x,roadA.z,e.x,e.z].map(v=>v.toFixed(1)).join();if(key===roadPrevKey)return;roadPrevKey=key;
  if(roadPrev){scene.remove(roadPrev);roadPrev.geometry.dispose();roadPrev=null}if(P.L<.5)return;
  roadPrev=new T.Mesh(stripGeo(roadA,e,RW,.2,3.2,2),roadGhostM);scene.add(roadPrev)}
-function updGhost(){if(!ghost)return;if(build==='road'){updRoadGhost();return}const{x,z}=hand.gp;ghost.position.set(x,getH(x,z),z);ghost.rotation.y=ghostRot(x,z);ghostM.color.set(canBuild(x,z)?0x9dff7a:0xff5a4a)}
-function tryBuild(){const k=build,c=COST[k],{x,z}=hand.gp,ry=ghostRot(x,z);if(!canBuild(x,z)){say('a','Aí não dá: procure um terreno plano, fora das ruas e longe das outras construções.',4);return}
+function updGhost(){if(!ghost)return;if(build==='road'){updRoadGhost();return}const{x,z}=hand.gp;ghost.position.set(x,getH(x,z),z);const ry=ghostRot(x,z);ghost.rotation.y=ry;ghostM.color.set(canBuild(x,z,ry,ghost.userData.fp)&&affordable()?0x9dff7a:0xff5a4a)}
+function affordable(){const c=COST[build];return!c||(S.wood>=c.w&&S.stone>=c.s)}
+function tryBuild(){const k=build,c=COST[k],{x,z}=hand.gp,ry=ghostRot(x,z),why=buildWhy(x,z,ry,ghost.userData.fp);if(why){say('a',why,4);sfx('drop');return}
  if(S.wood<c.w||S.stone<c.s){react('poor');return}
- for(const it of items)if(it.k==='tree'&&(it.st==='idle'||it.st==='fallen')&&Math.hypot(it.o.position.x-x,it.o.position.z-z)<2.6){it.st='sink';it.t=1.5}
- S.wood-=c.w;S.stone-=c.s;place(ghost.geometry,x,z,ry,k,{rise:0}).o.scale.y=.01;setBuild(null);sfx('build');burst('dot',new V3(x,getH(x,z)+.5,z),16,{color:0xc9b080,size:1.3,vx:4,vy:3,life:1.2});ui();
- if(k==='house'){setAlign(3);react('house');prog('house');setTimeout(()=>{const v=addVill(x+Math.sin(ry)*2.4,z+Math.cos(ry)*2.4);v.home={x,z};burst('heart',v.o.position.clone().setY(v.o.position.y+2),3,{size:.5});ui()},1400)}
+ {const A=obb(x,z,ry,ghost.userData.fp,.8);for(const it of items)if(it.k==='tree'&&(it.st==='idle'||it.st==='fallen')){const p=it.o.position,dx=p.x-A.x,dz=p.z-A.z;if(Math.abs(dx*A.ax[0]+dz*A.ax[1])<A.hx&&Math.abs(dx*A.az[0]+dz*A.az[1])<A.hz){it.st='sink';it.t=1.5}}}
+ S.wood-=c.w;S.stone-=c.s;const b=place(ghost.geometry,x,z,ry,k,{rise:0,site:true,work:0,need:WORK[k]||8});b.o.scale.y=.01;
+ b.plan=new T.Mesh(ghost.geometry,siteM);b.plan.position.copy(b.o.position);b.plan.rotation.y=ry;scene.add(b.plan);
+ setBuild(null);sfx('build');burst('dot',new V3(x,getH(x,z)+.5,z),16,{color:0xc9b080,size:1.3,vx:4,vy:3,life:1.2});ui();recruit(b);
+ if(!items.some(i=>i.job===b))say('a','Ninguém livre para construir agora. Quando um aldeão ficar livre, ele vai lá.',4)}
+// ---------- construction by villagers ----------
+const WORK={house:9,shrine:10,totem:8},siteM=new T.MeshBasicMaterial({color:0xfff4d8,transparent:true,opacity:.22,depthWrite:false});
+function siteC(b){return b.isRoad?{x:(b.a.x+b.b.x)/2,z:(b.a.z+b.b.z)/2}:{x:b.x,z:b.z}}
+function siteSpot(b,i,n){if(b.isRoad){const t=(i+1)/(n+1),dx=b.b.x-b.a.x,dz=b.b.z-b.a.z,L=Math.hypot(dx,dz),sd=(i%2?1:-1)*(b.w/2+.9);return{x:b.a.x+dx*t-dz/L*sd,z:b.a.z+dz*t+dx/L*sd}}
+ const r=Math.hypot(b.fp.hx,b.fp.hz)+.9,a=b.ry+Math.PI*2*i/n+.4;return{x:b.x+Math.sin(a)*r,z:b.z+Math.cos(a)*r}}
+function freeVill(it){return it.k==='vill'&&!it.job&&!it.goPray&&(it.st==='idle'||it.st==='walk')&&!(it.grow<1)&&!(it.born<1)}
+function recruit(b){const want=b.isRoad?2:3,have=items.filter(i=>i.job===b).length;if(have>=want)return;const c=siteC(b);
+ const cand=items.filter(freeVill).map(i=>({i,d:Math.hypot(i.o.position.x-c.x,i.o.position.z-c.z)})).filter(o=>o.d<140).sort((a,b)=>a.d-b.d).slice(0,want-have);
+ cand.forEach((o,n)=>{const it=o.i;it.job=b;it.spot=siteSpot(b,have+n,want);it.route=[];walkTo(it,it.spot.x,it.spot.z)})}
+function siteDone(b){b.site=false;items.forEach(i=>{if(i.job===b){i.job=null;if(i.st==='work'){i.st='idle';i.wait=rand(.5,2)}}});sfx('build');
+ if(b.isRoad){b.o.material=roadMat(b.kk);b.o.children.forEach(c=>c.material=roadMat(b.kk));if(!roadTip){roadTip=true;say('a','Estrada pronta! Em cima dela os aldeões andam bem mais rápido.',4.5)}return}
+ b.rise=1;b.o.scale.y=1;if(b.plan){scene.remove(b.plan);b.plan=null}const{x,z,ry,k}=b;burst('star',new V3(x,getH(x,z)+3,z),8,{size:.5});ui();
+ if(k==='house'){setAlign(3);react('house');prog('house');const v=addVill(x+Math.sin(ry)*2.4,z+Math.cos(ry)*2.4);v.home={x,z};burst('heart',v.o.position.clone().setY(v.o.position.y+2),3,{size:.5});ui()}
  if(k==='shrine'){setAlign(14);react('shrine');prog('shrine');burst('star',new V3(x,getH(x,z)+4,z),14)}
  if(k==='totem'){setAlign(-14);react('totem');prog('totem')}}
-function updBlds(dt){for(const b of blds)if(b.rise!==undefined&&b.rise<1){b.rise=Math.min(1,b.rise+dt*1.1);const e=b.rise-1;b.o.scale.y=Math.max(.01,1+2.70158*e*e*e+1.70158*e*e);if(R()<.3)burst('dot',new V3(b.x+rand(-2,2),getH(b.x,b.z)+.3,b.z+rand(-2,2)),1,{color:0xc9b080,size:1.2,vx:1.5,vy:2,life:.8,spread:.5})}}
+let recT=0;function updSites(dt){recT-=dt;const sites=[...blds.filter(b=>b.site),...ROADS.filter(r=>r.site)];if(recT<=0){recT=1.2;sites.forEach(recruit)}
+ for(const b of sites){const f=clamp(b.work/b.need,0,1);if(b.isRoad){b.mat.opacity=.3+.6*f;if(f>=1)siteDone(b);continue}
+  b.rise=f;const e=f-1;b.o.scale.y=Math.max(.01,1+2.70158*e*e*e+1.70158*e*e);if(f>=1)siteDone(b)}}
+function updBlds(dt){updSites(dt);for(const b of blds)if(b.rise!==undefined&&b.rise<1&&!b.site){b.rise=Math.min(1,b.rise+dt*1.1);const e=b.rise-1;b.o.scale.y=Math.max(.01,1+2.70158*e*e*e+1.70158*e*e);if(R()<.3)burst('dot',new V3(b.x+rand(-2,2),getH(b.x,b.z)+.3,b.z+rand(-2,2)),1,{color:0xc9b080,size:1.2,vx:1.5,vy:2,life:.8,spread:.5})}}
 // village life: births and chimney smoke
 function updVillage(dt){S.birthT-=dt;if(S.birthT<=0){S.birthT=rand(8,13);const p=popN(),c=capN();
   if(p>=2&&p<c){const hs=blds.filter(b=>b.k==='house'&&(b.rise??1)>=1),b=pick(hs),x=b.x+Math.sin(b.ry)*2.4,z=b.z+Math.cos(b.ry)*2.4,v=addVill(x,z);v.home={x:b.x,z:b.z};v.o.scale.setScalar(.01);v.born=0;
@@ -855,7 +908,7 @@ function resize(){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidt
 addEventListener('resize',resize);resize();
 let last=performance.now(),time=0;
 function frame(nowT){const dt=Math.min(.05,(nowT-last)/1000);last=nowT;time+=dt;
- camInput(dt);placeCam(dt);updHand(dt,time);updGhost();updItems(dt,time);updVillAnim(dt);updTutu(dt,time);updBlds(dt);updRain(dt);updParts(dt);waves(time);
+ camInput(dt);placeCam(dt);updHand(dt,time);updHold();updGhost();updItems(dt,time);updVillAnim(dt);updTutu(dt,time);updBlds(dt);updRain(dt);updParts(dt);waves(time);
  if(started)updVillage(dt);
  for(const c of clouds){c.position.x+=c.userData.v*dt;if(c.position.x>280)c.position.x=-280}
  crystal.rotation.y+=dt*.8;crystal.position.y=TH+4.6+Math.sin(time*1.5)*.35;tlight.intensity=1.1+Math.sin(time*2)*.25+Math.min(S.prayers,8)*.08;
@@ -864,7 +917,7 @@ function frame(nowT){const dt=Math.min(.05,(nowT-last)/1000);last=nowT;time+=dt;
  updTags(dt);posPop();
  if(started&&now()-lastTalk>28){const w=hintI%2?'d':'a';say(w,HINTS[w][Math.floor(hintI/2)%HINTS[w].length]);hintI++}
  ren.render(scene,cam);requestAnimationFrame(frame)}
-setAlign(0);setSky(0);ui();renderQ();updTutuTag();requestAnimationFrame(frame);window.__g={S,items,tutu,STORE,toScreen,qs,hand,blds,camS,cam,getH,get hover(){return hover},ROADS,LOTS,PLAZA,TEM,VIL,WELL,tl,tw,roadEdge,inPlaza,townD,canBuild,face,addRoad,VH,planRoad,snapEnd,makeRoad,get roadA(){return roadA},get roadPrev(){return roadPrev},DECO,ROADFAST,setBuild,get build(){return build},get bRot(){return bRot},get ghost(){return ghost},get mode(){return mode},ptr,resetPtrs};
+setAlign(0);setSky(0);ui();renderQ();updTutuTag();requestAnimationFrame(frame);window.__g={S,items,tutu,STORE,toScreen,qs,hand,blds,camS,cam,getH,get hover(){return hover},ROADS,LOTS,PLAZA,TEM,VIL,WELL,tl,tw,roadEdge,inPlaza,townD,canBuild,face,addRoad,VH,planRoad,snapEnd,makeRoad,get roadA(){return roadA},get roadPrev(){return roadPrev},DECO,ROADFAST,setBuild,get build(){return build},get bRot(){return bRot},get ghost(){return ghost},get mode(){return mode},ptr,resetPtrs,buildWhy,obb,fpOf,inField,get roadPress(){return roadPress},grabMold,recruit,findHover,finishSites(){for(const b of blds)if(b.site){b.work=b.need}for(const r of ROADS)if(r.site)r.work=r.need;updSites(0)}};
 const go=$('go');go.disabled=false;go.textContent='Começar';
 go.onclick=()=>{audioInit();$('intro').classList.add('off');cv.focus();if(started)return;started=true;S.t0=now();
  setTimeout(()=>say('a','Olá! Eu sou Lume, sua consciência boazinha. Esta é Ávora, e agora você é o deus dela!',6),500);

@@ -1,0 +1,93 @@
+const fs=require('fs'),{JSDOM}=require('jsdom');
+const html=fs.readFileSync(process.argv[2],'utf8').replace(/<script[\s\S]*?<\/script>/g,'');
+const dom=new JSDOM(html,{pretendToBeVisual:true});const w=dom.window;
+const THREE=require('three');
+class FakeRen{constructor(){this.shadowMap={};this.domElement=w.document.createElement('canvas')}setPixelRatio(){}setSize(){}render(s,c){s.updateMatrixWorld();}}
+const T=Object.assign({},THREE,{WebGLRenderer:FakeRen});
+w.HTMLCanvasElement.prototype.getContext=function(){return new Proxy({},{get:(t,k)=>(k==='createRadialGradient'||k==='createLinearGradient')?()=>({addColorStop(){}}):(typeof k==='string'&&/^(fill|begin|move|bezier|line|close|arc|stroke|quadratic|save|restore|translate|rotate|scale|ellipse)/.test(k)?()=>{}:t[k]),set:(t,k,v)=>(t[k]=v,true)})};
+w.HTMLCanvasElement.prototype.setPointerCapture=()=>{};
+w.matchMedia=q=>({matches:/hover:hover/.test(q)});
+let rafs=[];w.requestAnimationFrame=f=>rafs.push(f);
+let NOW=0;const perf={now:()=>NOW};
+const g=globalThis;
+Object.assign(g,{window:w,document:w.document,innerWidth:1280,innerHeight:800,devicePixelRatio:1,matchMedia:w.matchMedia,requestAnimationFrame:w.requestAnimationFrame,addEventListener:w.addEventListener.bind(w),getComputedStyle:w.getComputedStyle});
+Object.defineProperty(g,'performance',{value:perf,configurable:true,writable:true});
+w.THREE=T;g.THREE=T;
+const js=fs.readFileSync(process.argv[3],'utf8');
+const errs=[];w.console.error=(...a)=>errs.push(a.join(' '));
+new Function(js)();
+const step=(n,dt=16)=>{for(let i=0;i<n;i++){NOW+=dt;const fs=rafs;rafs=[];fs.forEach(f=>f(NOW))}};
+const $=id=>w.document.getElementById(id);
+const G=w.__g;let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
+// villagers at t=0
+const v0=G.items.filter(i=>i.k==='vill').map(i=>({x:i.o.position.x,z:i.o.position.z}));
+step(5);$('go').onclick();step(300);
+const V=THREE.Vector3,cv=$('c');const ev=(t,x,y,id=1)=>{const e=new w.MouseEvent(t,{clientX:x,clientY:y,button:0});e.pointerId=id;cv.dispatchEvent(e)};
+const scr=(x,z,dy=0)=>G.toScreen(new V(x,G.getH(x,z)+dy,z));const adiff=(a,b)=>Math.abs(((a-b)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);
+const RED=0xff5a4a,GREEN=0x9dff7a,col=()=>G.ghost.material.color.getHex();const esc=()=>{w.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}));step(2)};
+const HFP={cx:0,cz:0,hx:1.88,hz:1.88};
+// ---- 1 grab a finished house -> mold equal to it
+G.S.wood=60;G.S.stone=30;
+const H=G.blds.find(b=>b.k==='house');G.camS.t.set(H.x,0,H.z);G.camS.dDist=70;step(120);
+let s=scr(H.x,H.z,1.7);ev('pointermove',s.x,s.y);step(20);ok(G.hover===H,'mão passa por cima da casa pronta e ela acende');
+const w0=G.S.wood;ev('pointerdown',s.x,s.y);step(2);
+ok(G.build==='house'&&G.ghost&&G.ghost.geometry===H.o.geometry,'pegar a casa pronta gera molde igual a ela (mesmo modelo)');
+ok(adiff(G.ghost.rotation.y,H.ry)<.01,'molde começa na mesma rotação da casa');
+ok(G.blds.includes(H)&&H.o.parent,'a casa original continua no lugar');
+// find a free spot near, with H's rotation
+let F=null;for(let r=8;r<40&&!F;r+=2)for(let a=0;a<6.28;a+=.3){const x=H.x+Math.cos(a)*r,z=H.z+Math.sin(a)*r;if(G.canBuild(x,z,H.ry,H.fp)){F={x,z};break}}
+const fq=scr(F.x,F.z);for(let i=1;i<=8;i++){ev("pointermove",s.x+(fq.x-s.x)*i/8,s.y+(fq.y-s.y)*i/8);step(2)}
+ok(col()===GREEN,'molde verde em lugar livre');
+const nb=G.blds.length;ev("pointerup",fq.x,fq.y);step(3);const B=G.blds[G.blds.length-1];
+ok(G.blds.length===nb+1&&B.k==='house'&&B.site,'soltar em lugar livre cria a obra');
+ok(Math.hypot(B.x-F.x,B.z-F.z)<.6&&adiff(B.ry,H.ry)<.01,'obra no lugar e na rotação do molde');
+ok(G.S.wood===w0-6,'cobra o preço da casa: '+(w0-G.S.wood));ok(G.build===null,'molde sai da mão depois de soltar');
+const wk=G.items.filter(i=>i.job===B);ok(wk.length>=1&&wk.length<=3,'aldeões chamados pra construir: '+wk.length);
+const cap0=G.S&&w.document.getElementById('rP').textContent;
+{let k=0,sawWork=false;while(B.site&&k<3000){step(5);k++;if(G.items.some(i=>i.job===B&&i.st==='work'))sawWork=true;if(k===40)ok(B.rise<1,'casa ainda não está pronta logo depois de soltar')}
+ ok(sawWork,'aldeões chegam e trabalham na obra');ok(!B.site&&B.rise===1&&B.o.scale.y===1,'aldeões terminam a casa em '+(k*5*16/1000).toFixed(0)+' s de jogo');
+ ok(!G.items.some(i=>i.job===B),'aldeões liberados');step(60);
+ const nv=G.items.filter(i=>i.k==='vill'&&i.home&&Math.hypot(i.home.x-B.x,i.home.z-B.z)<.1);ok(nv.length>=1,'casa pronta ganha morador')}
+// ---- 2 invalid spot turns red and does not build
+{ s=scr(H.x,H.z,1.7);G.camS.t.set(H.x,0,H.z);step(60);s=scr(H.x,H.z,1.7);ev('pointermove',s.x,s.y);step(20);ev('pointerdown',s.x,s.y);step(2);ok(G.build==='house','pega a casa de novo');
+ step(3);ok(col()===RED,'molde em cima da casa original fica vermelho');
+ const n1=G.blds.length;ev('pointerup',s.x,s.y);step(3);ok(G.blds.length===n1&&G.build==='house','soltar em lugar inválido não constrói e o molde fica na mão');esc();ok(G.build===null,'Esc solta o molde')}
+// field
+{const f=G.tw(-15,25);G.camS.t.set(f.x,0,f.z);step(90);G.S.stone=30;$('bTotem').onclick();step(2);const fs=scr(f.x,f.z);ev('pointermove',fs.x,fs.y);step(3);
+ ok(col()===RED&&/planta/.test(G.buildWhy(f.x,f.z,G.ghost.rotation.y,G.ghost.userData.fp)),'totem em cima da plantação fica vermelho');
+ const g=G.tw(-15,25+4.5+1.2);ok(/planta/.test(G.buildWhy(g.x,g.z,0,G.ghost.userData.fp)),'totem com só a borda na plantação também é recusado');esc()}
+// outline vs road: shrine whose center is 1.3 m from the road edge (old check passed) is refused
+{const R=G.ROADS[0],dx=R.b.x-R.a.x,dz=R.b.z-R.a.z,L=Math.hypot(dx,dz),nx=-dz/L,nz=dx/L;G.S.stone=30;$("bShrine").onclick();step(2);const fp=G.ghost.userData.fp;let tried=0,refused=0;
+ for(let t=.2;t<.8;t+=.03){const cx=R.a.x+dx*t+nx*(R.w/2+1.3),cz=R.a.z+dz*t+nz*(R.w/2+1.3);if(G.roadEdge(cx,cz)<1.25||G.inPlaza(cx,cz,2))continue;tried++;const why=G.buildWhy(cx,cz,0,fp);if(/rua/.test(why))refused++}
+ ok(tried>3&&refused===tried,'santuário com o centro a 1,3 m da beira da rua é recusado pelo contorno ('+refused+'/'+tried+')');esc()}
+// rotated house corner into road
+{let pos=null;for(const L of G.LOTS.filter(l=>!l.used)){if(G.canBuild(L.x,L.z,L.ry,HFP)&&!G.canBuild(L.x,L.z,L.ry+Math.PI/4,HFP)){pos=L;break}}
+ ok(!!pos&&/rua/.test(G.buildWhy(pos.x,pos.z,pos.ry+Math.PI/4,HFP)),'casa reta cabe no lote, girada 45° a quina entra na rua e é recusada')}
+// water
+{let wp=null;for(let a=0;a<6.28&&!wp;a+=.05){let prev=null;for(let d=60;d<220;d+=.5){const x=Math.cos(a)*d,z=Math.sin(a)*d;if(G.getH(x,z)<1.3){wp={x:x-Math.cos(a)*1.2,z:z-Math.sin(a)*1.2};break}}}
+ ok(G.getH(wp.x,wp.z)>=1.3&&/água|íngreme/.test(G.buildWhy(wp.x,wp.z,0,HFP)),'casa com o centro em terra e a borda na água é recusada: '+G.buildWhy(wp.x,wp.z,0,HFP))}
+// not enough wood
+{G.S.wood=2;G.camS.t.set(H.x,0,H.z);step(60);const s=scr(H.x,H.z,1.7);ev('pointermove',s.x,s.y);step(20);ev('pointerdown',s.x,s.y);step(2);ok(G.build===null,'sem madeira, pegar a casa não gera molde');ev('pointerup',s.x,s.y);step(2);G.S.wood=60}
+// ---- 3 road: hold on a finished road and drag sideways -> new road from that point
+{const R=G.ROADS.find(r=>r.k==='terra'&&!r.built&&!r.site);const P={x:(R.a.x+R.b.x)/2,z:(R.a.z+R.b.z)/2};const dx=R.b.x-R.a.x,dz=R.b.z-R.a.z,L=Math.hypot(dx,dz),nx=-dz/L,nz=dx/L;
+ // pick a side that is free
+ let side=0;for(const sg of[1,-1]){const q=G.planRoad(G.snapEnd(P),{x:P.x+nx*sg*16,z:P.z+nz*sg*16,j:null});if(q.ok){side=sg;break}}
+ let Pt=P;if(!side){for(let t=.1;t<.9&&!side;t+=.05){const p={x:R.a.x+dx*t,z:R.a.z+dz*t};for(const sg of[1,-1]){const q=G.planRoad(G.snapEnd(p),{x:p.x+nx*sg*16,z:p.z+nz*sg*16,j:null});if(q.ok){side=sg;Pt=p;break}}}}
+ ok(!!side,'achou um lado livre pra estrada nova');
+ const E={x:Pt.x+nx*side*16,z:Pt.z+nz*side*16};G.camS.t.set((Pt.x+E.x)/2,0,(Pt.z+E.z)/2);G.camS.dDist=80;step(120);
+ // quick drag pans and builds nothing
+ const n0=G.ROADS.length,sp=scr(Pt.x,Pt.z),se=scr(E.x,E.z),t0=G.camS.t.clone();ev('pointermove',sp.x,sp.y);step(3);ev('pointerdown',sp.x,sp.y);step(1);
+ for(let i=1;i<=6;i++){ev('pointermove',sp.x+(se.x-sp.x)*i/6,sp.y+(se.y-sp.y)*i/6);step(1)}ev('pointerup',se.x,se.y);step(3);
+ ok(G.ROADS.length===n0&&G.camS.t.distanceTo(t0)>1,'arrastar rápido em cima da estrada só move a câmera');
+ G.camS.t.copy(t0);step(60);const sp2=scr(Pt.x,Pt.z),se2=scr(E.x,E.z);
+ ev('pointermove',sp2.x,sp2.y);step(3);ev('pointerdown',sp2.x,sp2.y);step(30);
+ ok(G.build==='road'&&G.roadA&&G.roadA.j===R&&G.roadPress,'segurar em cima da estrada pronta começa estrada nova daquele ponto');
+ for(let i=1;i<=8;i++){ev('pointermove',sp2.x+(se2.x-sp2.x)*i/8,sp2.y+(se2.y-sp2.y)*i/8);step(2)}ok(!!G.roadPrev,'prévia aparece ao arrastar pro lado');
+ const wb=G.S.wood;ev('pointerup',se2.x,se2.y);step(3);const NR=G.ROADS[G.ROADS.length-1];
+ ok(G.ROADS.length===n0+1&&NR.site,'soltar cria a estrada nova como obra');
+ const dd=(()=>{const t=Math.max(0,Math.min(1,((NR.a.x-R.a.x)*dx+(NR.a.z-R.a.z)*dz)/(L*L)));return Math.hypot(NR.a.x-R.a.x-dx*t,NR.a.z-R.a.z-dz*t)})();
+ ok(dd<.05,'estrada nova sai do eixo da estrada pronta ('+dd.toFixed(3)+')');ok(G.S.wood<wb,'cobrou madeira: '+(wb-G.S.wood));
+ ok(G.build===null,'depois de soltar volta ao modo normal (não fica no modo estrada)');
+ ok(G.items.some(i=>i.job===NR),'aldeões chamados pra fazer a estrada');}
+step(200);ok(errs.length===0,'sem erros no console '+errs.slice(0,3).join(' | '));
+console.log(fails?`${fails} FALHA(S)`:'TUDO OK');process.exit(0);

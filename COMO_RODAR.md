@@ -25,6 +25,8 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Clicar no Tutu: abre o menu (carinho, tapa).
 - Barra de baixo: construir casa, santuário, totem e estrada; milagres de Chuva e Fogo.
 - Com o molde de casa, santuário ou totem na mão: roda do mouse ou Q/E giram a construção (15° por passo). No celular, os botões de girar da barra giram a construção (45°) enquanto o molde está na mão; sem molde, eles giram a câmera como antes.
+- Pegar uma casa pronta com a mão (clicar e segurar em cima dela) gera um molde igual; arraste até um lugar livre e solte. Os aldeões vão até lá e constroem.
+- Clicar numa estrada pronta, segurar um instante (o anel da mão cresce e fica dourado) e arrastar pro lado começa uma estrada nova saindo dali. Arrastar sem segurar continua movendo a câmera.
 - Estrada: clique em **Estrada**, segure numa rua e arraste até onde ela deve ir. Solte para construir. Esc (ou o botão de novo) sai do modo.
 
 ## O que conferir na 1.1 (pré-cidade organizada)
@@ -50,8 +52,15 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - No modo Estrada, a roda continua dando zoom.
 - Correção: se a janela perder o foco ou o navegador soltar o toque (por exemplo ao redimensionar), a lista de toques é limpa e a mão volta a responder.
 
+## O que conferir na 1.4 (construir arrastando)
+- Passe a mão por cima de uma casa pronta: ela acende. Clique e segure: vira um molde igual (mesmo modelo e mesma rotação), e a casa original fica onde está. Arraste e solte num lugar livre. Custa o mesmo que uma casa nova (6 madeira); sem madeira, não pega.
+- Estrada: clique numa estrada pronta, segure cerca de 0,3 s parado (o anel cresce) e arraste pro lado. Sai uma estrada nova daquele ponto, com as mesmas regras e o mesmo custo da 1.2. Ao soltar, volta ao modo normal. Arrastar rápido sem segurar move a câmera como antes.
+- Toda construção agora vira obra: aparece um contorno claro do prédio e ele sobe aos poucos enquanto 1 a 3 aldeões (estrada: 2) vão até lá e trabalham. Quando termina, os aldeões voltam à vida normal e a casa ganha um morador. Vale também pra casa, santuário, totem e estrada escolhidos no menu. Se ninguém estiver livre, o conselheiro avisa e alguém vai assim que puder.
+- Lugar inválido fica vermelho, e soltar ali não constrói (o molde fica na mão, Esc solta).
+- A checagem agora olha o contorno inteiro da construção na rotação escolhida: não deixa encostar na rua, na praça, na plantação, na água, no templo, no poço nem em outra construção. Exemplo: uma casa que cabe reta no lote é recusada se for girada 45° e a quina entrar na rua.
+
 ## Testes automáticos (opcional)
-Em `../tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3) e `harness.js` (o teste geral das rodadas anteriores). Rodam no Node 18+ sem navegador, com uma cena 3D falsa:
+Em `../tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3), `drag_test.js` (critérios da 1.4) e `harness.js` (o teste geral das rodadas anteriores). Rodam no Node 18+ sem navegador, com uma cena 3D falsa:
 
 ```
 cd ../tests
@@ -60,6 +69,7 @@ python3 -c "import re;s=open('../src/index.html').read();open('game.js','w').wri
 node town_test.js ../src/index.html game.js
 node road_test.js ../src/index.html game.js
 node rot_test.js ../src/index.html game.js
+node drag_test.js ../src/index.html game.js
 node harness.js ../src/index.html game.js
 ```
-O `town_test.js`, o `road_test.js` e o `rot_test.js` terminam com "TUDO OK" quando tudo passa. Esses testes não substituem jogar de verdade: eles não desenham a imagem.
+O `town_test.js`, o `road_test.js`, o `rot_test.js` e o `drag_test.js` terminam com "TUDO OK" quando tudo passa. Esses testes não substituem jogar de verdade: eles não desenham a imagem.
