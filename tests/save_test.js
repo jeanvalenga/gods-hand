@@ -41,7 +41,7 @@ const facts=()=>{const its=G.items.filter(i=>['tree','rock','vill'].includes(i.k
   S:{wood:G.S.wood,stone:G.S.stone,faith:r2(G.S.faith),align:r2(G.S.align)},q:[G.qs.a.i,G.qs.a.n,G.qs.d.i,G.qs.d.n],lvl:G.lvl,
   tu:[r2(G.tutu.p.x),r2(G.tutu.p.z),r2(G.tutu.kind)],cam:[r2(G.camS.t.x),r2(G.camS.t.z),r2(G.camS.dDist),r2(G.camS.dYaw)]}};
 if(PH==='a'){
- step(5);ok(!store.has(K),'antes de começar não salva nada');ok($('go').textContent==='Começar'&&$('reset').hidden&&$('saveInfo').hidden,'sem jogo salvo: tela inicial normal, sem "Começar do zero"');
+ step(5);ok(!store.has(K),'antes de começar não salva nada');ok($('go').textContent==='Começar'&&$('reset').hidden&&$('saveInfo').hidden,'sem jogo salvo: tela inicial normal, sem "Começar do zero"');ok(w.getComputedStyle($('reset')).display==='none'&&w.getComputedStyle($('saveInfo')).display==='none','"Começar do zero" e o aviso ficam realmente escondidos (o estilo não fura o hidden)');
  $('go').onclick();step(300);
  store.clear();w.dispatchEvent(new w.Event('pagehide'));ok(store.has(K),'salva ao fechar a aba (pagehide)');
  store.clear();Object.defineProperty(w.document,'hidden',{value:true,configurable:true});w.document.dispatchEvent(new w.Event('visibilitychange'));ok(store.has(K),'salva ao trocar de aba ou minimizar');Object.defineProperty(w.document,'hidden',{value:false,configurable:true});
@@ -67,7 +67,7 @@ if(PH==='a'){
  let child=0;for(const ph of['b','bad','nogl']){try{cp.execFileSync(process.execPath,[__filename,process.argv[2],process.argv[3],ph],{stdio:'inherit'})}catch(e){child++}}
  console.log(fails||child?`FALHOU ${fails+child}`:'TUDO OK');process.exit(fails||child?1:0)}
 if(PH==='b'){const E=JSON.parse(fs.readFileSync(EXPF,'utf8'));const F=facts();step(5);
- ok($('go').textContent==='Continuar'&&!$('reset').hidden&&!$('saveInfo').hidden,'com jogo salvo: botão "Continuar", aviso de jogo carregado e "Começar do zero"');
+ ok(w.getComputedStyle($('reset')).display!=='none','com jogo salvo, "Começar do zero" aparece de verdade');ok($('go').textContent==='Continuar'&&!$('reset').hidden&&!$('saveInfo').hidden,'com jogo salvo: botão "Continuar", aviso de jogo carregado e "Começar do zero"');
 
  ok(F.nT===E.nT&&F.nF===E.nF&&F.nR===E.nR&&F.nV===E.nV,`mesmas quantidades: árvores ${F.nT}/${E.nT}, deitadas ${F.nF}/${E.nF}, pedras ${F.nR}/${E.nR}, aldeões ${F.nV}/${E.nV}`);
  ok(JSON.stringify(F.tp)===JSON.stringify(E.tp),'árvores no mesmo lugar, mesma altura, giro e tamanho');
