@@ -12,7 +12,7 @@ Jogo publicado: https://jeanvalenga.github.io/gods-hand/ (GitHub Pages, branch m
 ## Arquivos
 - `index.html`: o jogo inteiro numa página só (HTML, CSS e JS). O código do jogo fica dentro de `<script type="text/plain" id="game">` e é executado depois que o three.js carrega.
 - `aldeao.json`: modelo 3D animado dos aldeões (Quaternius, CC0) em base64 dentro de um JSON.
-- `tests/`: testes automáticos em Node, sem navegador, com uma cena 3D falsa (jsdom). Um arquivo por tarefa (`town_test`, `road_test`, `rot_test`, `drag_test`, `grip_test`, `tray_test`, `save_test`) e o `harness.js` geral.
+- `tests/`: testes automáticos em Node, sem navegador, com uma cena 3D falsa (jsdom). Um arquivo por tarefa (`town_test`, `road_test`, `rot_test`, `drag_test`, `grip_test`, `tray_test`, `save_test`, `vill_test`) e o `harness.js` geral.
 - `backlog.md`: fases, tarefas, critérios de pronto, lista de regressão e ajustes pendentes.
 - `COMO_RODAR.md`: controles e como abrir o jogo.
 
@@ -29,15 +29,14 @@ Node 18+:
 cd tests
 npm install jsdom three@0.149.0
 python3 -c "import re;s=open('../index.html').read();open('game.js','w').write(re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)[-1])"
-for t in town_test road_test rot_test drag_test grip_test tray_test save_test harness; do node $t.js ../index.html game.js; done
+for t in town_test road_test rot_test drag_test grip_test tray_test save_test vill_test harness; do node $t.js ../index.html game.js; done
 ```
 Cada teste termina com "TUDO OK" quando passa. Não suba `game.js` nem `node_modules`.
 
 ## Onde paramos
 - Fase 1 (base da cidade) está feita: 1.1 a 1.7 no backlog.
 - Em andamento, antes da Fase 2:
-  - molde aparecer bem mais rápido ao segurar uma casa ou estrada pronta (hoje demora, e se arrastar antes move o mapa);
-  - aldeões desviando de construções em vez de atravessar.
+  - Ajustes pós-Fase 1, já no código e aguardando revisão jogando: molde mais rápido (arrastar a partir de qualquer parte da casa ou de uma estrada pronta já pega o molde sem mover o mapa; segurar ~0,3 s também pega; clique simples não pega) e aldeões desviando de construções (testes `drag_test`, `rot_test`, `vill_test`).
 - Depois: Fase 2 (comida e profissões), Fase 3 (construções novas), Fase 4 (ilhas e conquista). Detalhes e critérios no `backlog.md`.
 
 ## Regras de trabalho

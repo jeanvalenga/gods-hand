@@ -592,11 +592,11 @@ function rayGround(r){const o=r.origin,d=r.direction;for(let t=1;t<900;t+=.8){co
 function setMouse(x,y){mouse.x=x;mouse.y=y;ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1)}
 function groundAtMouse(){ray.setFromCamera(ndc,cam);const g=rayGround(ray.ray);if(g){hand.gp.copy(g);hand.ok=true}return g}
 const BUSY=['held','fly','drown','sink','tutu'];
-const _hv=new V3(),_hw=new V3();
+const _hv=new V3(),_hw=new V3(),_hh=[];
 function findHover(){if(!hand.ok)return null;const pxU=innerHeight/(2*Math.tan(cam.fov*Math.PI/360)),base=TOUCH?34:22;let best=null,bs=1e9;
  const test=(r,o,pri=1)=>{const d=cam.position.distanceTo(_hw);if(d<1)return;_hv.copy(_hw).project(cam);if(_hv.z>1)return;const sx=(_hv.x+1)/2*innerWidth,sy=(1-_hv.y)/2*innerHeight,th=Math.max(base,r*pxU/d),dd=Math.hypot(sx-mouse.x,sy-mouse.y)/th*pri;if(dd<1*pri&&dd<bs){bs=dd;best=o}};
  for(const it of items){if(!it.r||BUSY.includes(it.st)||it.burn||(it.grow??1)<1)continue;const p=it.o.position;_hw.set(p.x,p.y+(it.k==='tree'?(it.st==='fallen'?.5:2.3*it.o.scale.y):it.k==='vill'?1:.35),p.z);test(it.k==='tree'?1.9:it.k==='vill'?1.2:1.3,it,it.k==='tree'?1.15:1)}
- for(const b of blds){if(b.k!=='house'||b.site)continue;_hw.set(b.x,b.o.position.y+1.7,b.z);test(2.4,b,1.35)}
+ ray.setFromCamera(ndc,cam);for(const b of blds){if(b.k!=='house'||b.site)continue;_hw.set(b.x,b.o.position.y+1.7,b.z);test(2.4,b,1.35);if(bs>.5&&b.o.visible!==false){_hh.length=0;b.o.raycast(ray,_hh);if(_hh.length){bs=.5;best=b}}}
  _hw.set(tutu.g.position.x,tutu.g.position.y+2.8,tutu.g.position.z);test(2.9,tutu);return best}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{if(!started)return;audioInit();cv.focus();if(e.isPrimary!==false&&ptr.size)resetPtrs();cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});setMouse(e.clientX,e.clientY);
@@ -606,21 +606,22 @@ cv.addEventListener('pointerdown',e=>{if(!started)return;audioInit();cv.focus();
  groundAtMouse();if(build){mode='build';if(build==='road')roadDown();return}
  if(spell==='rain'){mode='rain';return}
  if(spell==='fire'){if(S.faith>=MIR.fire.c){S.faith-=MIR.fire.c;setSpell(null);sfx('magic');grab(makeFire());mode='hold'}else{setSpell(null);react('noFaith');lastEv.noFaith=0}return}
- hover=findHover();if(hover&&hover.isB){pendMold=hover;mode='moldPend';return}
+ hover=findHover();if(hover&&hover.isB){pendMold=hover;pendT=now();mode='moldPend';return}
  if(hover&&hover!==tutu){grab(hover);mode='hold';return}
  if(hover===tutu){mode='creature';return}
  startPan()});
-function startPan(){if(!hand.ok)return;grabP.copy(hand.gp);mode='pan';const r=roadAt(hand.gp.x,hand.gp.z);panRoad=r&&!build&&!spell?{r,t:now(),x:hand.gp.x,z:hand.gp.z}:null}
+function startPan(){if(!hand.ok)return;grabP.copy(hand.gp);mode='pan';const r=roadAt(hand.gp.x,hand.gp.z);panRoad=r&&!build&&!spell?{r,t:now(),x:hand.gp.x,z:hand.gp.z,c:camS.t.clone()}:null}
 cv.addEventListener('pointermove',e=>{const pp=ptr.get(e.pointerId);let dx=0,dy=0;if(pp){dx=e.clientX-pp.x;dy=e.clientY-pp.y;pp.x=e.clientX;pp.y=e.clientY}
  if(mode==='pinch'){if(ptr.size===2){const[a,b]=[...ptr.values()];camS.dDist=clamp(pinch.d/Math.max(20,Math.hypot(a.x-b.x,a.y-b.y))*pinch.dist,22,175);camS.dYaw=pinch.yaw-((a.x+b.x)/2-pinch.x)*.006}return}
  setMouse(e.clientX,e.clientY);if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>7)down.moved=true;
  if(mode==='rot'&&pp){camS.dYaw-=dx*.008;camS.dPitch=clamp(camS.dPitch+dy*.005,.42,1.4)}
  if(mode==='creature'&&down.moved){groundAtMouse();startPan()}
- if(mode==='moldPend'&&down.moved){groundAtMouse();const b=pendMold;pendMold=null;if(grabMold(b)){mode='build';updGhost()}else startPan()}});
+ if(mode==='moldPend'&&down.moved){groundAtMouse();takeMold()}
+ if(mode==='pan'&&panRoad&&down.moved&&S.wood>=COST.road.w){camS.t.copy(panRoad.c);roadFromRoad();groundAtMouse()}});
 function endPtr(e){ptr.delete(e.pointerId);if(mode==='pinch'){if(ptr.size===0)mode=null;return}
  const up=e.type==='pointerup'&&down&&!down.moved;
  if(mode==='hold')release(true);else if(mode==='creature'&&up)openPop();else if(mode==='build'&&build==='road'){if(e.type==='pointerup')roadUp(e);else roadCancel();if(roadPress)setBuild(null)}else if(mode==='build'&&e.type==='pointerup'&&(up||dragMold)){dragMold=false;tryBuild()}else if(mode==='build')dragMold=false;else if(mode==='rain'&&up)castRain();
- if(mode==='moldPend'&&up&&!moldTip){moldTip=true;say('a','Para copiar essa casa, segure e arraste.',3)}
+ if(mode==='moldPend'&&up&&!moldTip){moldTip=true;say('a','Para copiar essa casa, arraste ou segure em cima dela.',3)}
  mode=null;down=null;panRoad=null;pendMold=null}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('lostpointercapture',e=>{if(ptr.has(e.pointerId))endPtr({pointerId:e.pointerId,type:'pointercancel'})});
@@ -702,7 +703,7 @@ function worshipSite(p){const sites=[{x:TEM.x,z:TEM.z,r:8.6,k:'temple'},...blds.
 function walkTo(it,x,z,viaWP){it.route=[];if(viaWP){it.tgt.set(WP.x,0,WP.z);it.route.push({x,z})}else it.tgt.set(x,0,z);it.st='walk'}
 function goPray(it){const p=it.o.position,s=worshipSite(p),a=rand(0,6.28),x=s.x+Math.cos(a)*s.r,z=s.z+Math.sin(a)*s.r;it.site=s;it.goPray=true;walkTo(it,x,z,s.k==='temple'&&Math.hypot(p.x-TEM.x,p.z-TEM.z)>32)}
 function goHome(it){const p=it.o.position;walkTo(it,it.home.x+rand(-2,2),it.home.z+rand(-2,2),Math.hypot(p.x-TEM.x,p.z-TEM.z)<16&&Math.hypot(it.home.x-TEM.x,it.home.z-TEM.z)>32)}
-function updItems(dt,time){let nV=0,nP=0,fe=0;for(let i=items.length-1;i>=0;i--){const it=items[i],o=it.o,p=o.position;
+function updItems(dt,time){let nV=0,nP=0,fe=0;VOB=null;vPathN=0;for(let i=items.length-1;i>=0;i--){const it=items[i],o=it.o,p=o.position;
  if(it.st==='fly'){it.vel.y-=30*dt;p.addScaledVector(it.vel,dt);o.rotation.x+=it.spin.x*dt;o.rotation.z+=it.spin.z*dt;if(it.k==='tree'&&!it.thrown){o.rotation.x*=.9;o.rotation.z*=.9}
   if(it.k==='fire'){it.fs=lerp(it.fs??1,1,1-Math.exp(-dt*12));o.scale.setScalar(it.fs*(1+Math.sin(time*12)*.08))}
   if(it.k==='fire'&&R()<.8)burst('dot',p,1,{color:0xff7a2a,size:1.6,vx:.3,vy0:0,vy:1,g:0,life:.55,spread:.4,add:true});
@@ -715,7 +716,7 @@ function updItems(dt,time){let nV=0,nP=0,fe=0;for(let i=items.length-1;i>=0;i--)
  nV++;if(it.goPray||it.st==='pray')nP++;
  if(it.st==='held'||it.st==='tutu')continue;
  if(it.st==='dizzy'){it.t-=dt;o.rotation.y+=dt*6;if(R()<.05)burst('star',p.clone().setY(p.y+2.1),1,{size:.4,g:0,vy0:0,vy:.4,life:.7});if(it.t<=0){it.st='idle';it.wait=1}continue}
- if(it.st==='flee'){it.t-=dt;const nx=p.x+it.dir.x*5*dt,nz=p.z+it.dir.z*5*dt;if(getH(nx,nz)>.8){p.x=nx;p.z=nz}o.rotation.y=Math.atan2(it.dir.x,it.dir.z);it.ph+=dt*25;p.y=ground(p.x,p.z)+(it.mx?0:Math.abs(Math.sin(it.ph))*.3);o.rotation.z=it.mx?0:Math.sin(it.ph)*.25;if(it.t<=0){it.st='idle';it.wait=1;o.rotation.z=0}continue}
+ if(it.st==='flee'){it.t-=dt;const nx=p.x+it.dir.x*5*dt,nz=p.z+it.dir.z*5*dt;if(getH(nx,nz)>.8){p.x=nx;p.z=nz}o.rotation.y=Math.atan2(it.dir.x,it.dir.z);it.ph+=dt*25;p.y=ground(p.x,p.z)+(it.mx?0:Math.abs(Math.sin(it.ph))*.3);o.rotation.z=it.mx?0:Math.sin(it.ph)*.25;vKeep(it,p);if(it.t<=0){it.st='idle';it.wait=1;o.rotation.z=0}continue}
  if(it.st==='pray'){it.t-=dt;fe+=it.site.k==='temple'?.18:.3;o.rotation.y=Math.atan2(it.site.x-p.x,it.site.z-p.z);o.rotation.x=it.mx?0:.28+Math.sin(time*2.6+it.ph)*.22;o.rotation.z=0;p.y=ground(p.x,p.z);
   if(R()<dt*.9)burst('dot',p.clone().setY(p.y+2.2),1,{color:0xffe39a,size:.8,vx:.2,vy0:1.5,vy:2.5,g:.5,life:1.8,spread:.2,add:true});
   if(it.t<=0){it.goPray=false;o.rotation.x=0;goHome(it)}continue}
@@ -726,9 +727,11 @@ function updItems(dt,time){let nV=0,nP=0,fe=0;for(let i=items.length-1;i>=0;i--)
   if(R()<dt*1.6)burst('dot',new V3(p.x+(c.x-p.x)*.35,p.y+.6,p.z+(c.z-p.z)*.35),2,{color:0xc9b080,size:.9,vx:1.2,vy:1.6,life:.7,spread:.3});if(R()<dt*.8&&Math.hypot(p.x-camS.t.x,p.z-camS.t.z)<60)sfx('tick')}continue}
  if(it.st==='idle'&&it.job){it.route=[];walkTo(it,it.spot.x,it.spot.z)}
  if(it.st==='idle'){it.wait-=dt;if(it.wait<=0){if(R()<.22&&S.prayers<S.vills*.28)goPray(it);else for(let k=0;k<8;k++){const c=R()<.6?it.home:VIL,a=rand(0,6.3),r=rand(1,R()<.2?22:9),x=c.x+Math.cos(a)*r,z=c.z+Math.sin(a)*r;if(getH(x,z)>1&&slope(x,z)<1){it.tgt.set(x,0,z);it.st='walk';break}}if(it.st==='idle')it.wait=rand(1,3)}}
+ if(it.st==='walk')vNav(it,p,dt);
  if(it.st==='walk'){const dx=it.tgt.x-p.x,dz=it.tgt.z-p.z,d=Math.hypot(dx,dz);
   if(d<.4){if(it.route&&it.route.length){const n=it.route.shift();it.tgt.set(n.x,0,n.z)}else if(it.job&&Math.hypot(p.x-it.spot.x,p.z-it.spot.z)<1){it.st='work'}else if(it.goPray){it.st='pray';it.t=rand(9,16)}else{it.st='idle';it.wait=rand(1,5)}}
   else{it.onRoad=roadEdge(p.x,p.z,false,true)<.15;const sp=td<6?4:(it.goPray?2.4:1.7)*(it.onRoad?ROADFAST:1);it.spd=sp;p.x+=dx/d*sp*dt;p.z+=dz/d*sp*dt;o.rotation.y=Math.atan2(dx,dz);it.ph+=dt*sp*5}}
+ if(it.st==='walk'||it.st==='idle')vKeep(it,p);
  const wb=it.st==='walk'&&!it.mx;p.y=ground(p.x,p.z)+(wb?Math.abs(Math.sin(it.ph))*.15:0);o.rotation.x=0;o.rotation.z=wb?Math.sin(it.ph)*.08:0}
  S.vills=nV;S.prayers=nP;S.faith+=dt*(nV*.015+fe)}
 // ---------- miracles ----------
@@ -772,17 +775,30 @@ function tutuSteer(t,ux,uz,d){const O=tutuObs();let best=null,bt=1e9;const look=
  if(!best){t.avo=null;return[ux,uz]}
  const cx=best.x-t.p.x,cz=best.z-t.p.z,cl=Math.hypot(cx,cz)||1;const side=t.avo?t.avo.s:((cx*uz-cz*ux)>0?1:-1);t.avo={s:side};
  const tx=-cz/cl*side,tz=cx/cl*side,rc=best.r+TUTU_R+.6,w=clamp((rc+2-cl)/3,0,1)*.6+.4;let nx=ux*(1-w)+tx*w,nz=uz*(1-w)+tz*w;const nl=Math.hypot(nx,nz)||1;return[nx/nl,nz/nl]}
-function tutuPath(p,g){const O=tutuObs().filter(o=>obsDist(o,g.x,g.z,TUTU_R)>=0),c=1.5,M=24;
+function tutuPath(p,g,rad=TUTU_R,OL=null){const O=(OL||tutuObs()).filter(o=>obsDist(o,g.x,g.z,rad)>=0),c=1.5,M=24;
  const x0=Math.min(p.x,g.x)-M,z0=Math.min(p.z,g.z)-M,nx=Math.min(140,Math.ceil((Math.max(p.x,g.x)+M-x0)/c)),nz=Math.min(140,Math.ceil((Math.max(p.z,g.z)+M-z0)/c));
  const cell=(x,z)=>[Math.round((x-x0)/c),Math.round((z-z0)/c)],si=cell(p.x,p.z),gi=cell(g.x,g.z),K=(i,j)=>i*nz+j,fc=new Map();
- const okXZ=(x,z,m=TUTU_R+.15)=>getH(x,z)>1&&O.every(o=>obsDist(o,x,z,m)>=0),near=(x,z)=>Math.hypot(x-p.x,z-p.z)<3||Math.hypot(x-g.x,z-g.z)<3;
- const free=(i,j)=>{if(i<0||j<0||i>=nx||j>=nz)return false;if((i===si[0]&&j===si[1])||(i===gi[0]&&j===gi[1]))return true;const k=K(i,j);let v=fc.get(k);if(v===undefined){const x=x0+i*c,z=z0+j*c;v=okXZ(x,z,near(x,z)?.25:TUTU_R+.15);fc.set(k,v)}return v};
+ const okXZ=(x,z,m=rad+.15)=>getH(x,z)>1&&O.every(o=>obsDist(o,x,z,m)>=0),near=(x,z)=>Math.hypot(x-p.x,z-p.z)<3||Math.hypot(x-g.x,z-g.z)<3;
+ const free=(i,j)=>{if(i<0||j<0||i>=nx||j>=nz)return false;if((i===si[0]&&j===si[1])||(i===gi[0]&&j===gi[1]))return true;const k=K(i,j);let v=fc.get(k);if(v===undefined){const x=x0+i*c,z=z0+j*c;v=okXZ(x,z,near(x,z)?.25:rad+.15);fc.set(k,v)}return v};
  const h=(i,j)=>Math.hypot(i-gi[0],j-gi[1]),gs=new Map([[K(si[0],si[1]),0]]),from=new Map(),open=[[h(si[0],si[1]),si[0],si[1]]],done=new Set();let n=0,found=false;
  while(open.length&&n++<9000){let bi=0;for(let q=1;q<open.length;q++)if(open[q][0]<open[bi][0])bi=q;const [,i,j]=open[bi];open[bi]=open[open.length-1];open.pop();const k=K(i,j);if(done.has(k))continue;done.add(k);if(i===gi[0]&&j===gi[1]){found=true;break}
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const ii=i+a,jj=j+b;if(!free(ii,jj))continue;if(a&&b&&(!free(i+a,j)||!free(i,j+b)))continue;const kk=K(ii,jj),gg=gs.get(k)+(a&&b?1.414:1);if(gg<(gs.get(kk)??1e9)){gs.set(kk,gg);from.set(kk,k);open.push([gg+h(ii,jj),ii,jj])}}}
  if(!found)return null;const pts=[];let k=K(gi[0],gi[1]);while(k!==undefined){pts.unshift({x:x0+Math.floor(k/nz)*c,z:z0+(k%nz)*c});k=from.get(k)}pts[pts.length-1]={x:g.x,z:g.z};
  const see=(a,b)=>{const L=Math.hypot(b.x-a.x,b.z-a.z),n2=Math.ceil(L/.5);for(let q=1;q<n2;q++){const f=q/n2;if(!okXZ(a.x+(b.x-a.x)*f,a.z+(b.z-a.z)*f))return false}return true};
  const out=[];let cur={x:p.x,z:p.z},q=0;while(q<pts.length-1){let far=q+1;for(let r=pts.length-1;r>q+1;r--)if(see(cur,pts[r])){far=r;break}out.push(pts[far]);cur=pts[far];q=far}if(!out.length)out.push({x:g.x,z:g.z});return out}
+const VR=.5;let VOB=null,vPathN=0;
+function vObs(){return VOB||(VOB=tutuObs())}
+function vKey(v){return Math.round(v.x*10)+','+Math.round(v.z*10)}
+function vSee(a,b,O){const dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1e-6;for(const o of O){const t=clamp(((o.x-a.x)*dx+(o.z-a.z)*dz)/(L*L),0,1);if(Math.hypot(a.x+dx*t-o.x,a.z+dz*t-o.z)>o.r+VR)continue;if(obsDist(o,b.x,b.z,VR)<0)continue;const n=Math.ceil(L/.4);for(let q=0;q<=n;q++){const f=q/n;if(obsDist(o,a.x+dx*f,a.z+dz*f,VR)<0)return false}}return true}
+function vOwn(it,o){return o.b&&o.b.k==='house'&&it.home&&Math.hypot(o.b.x-it.home.x,o.b.z-it.home.z)<.6}
+function vNav(it,p,dt){const k=vKey(it.tgt);
+ if(it.nk!==k){const O=vObs();it.nk=k;it.prg={d:1e9,t:0};
+  if(!it.route.length)for(const o of O){if(obsDist(o,it.tgt.x,it.tgt.z,VR)>=0)continue;
+   if(vOwn(it,o)){const b=o.b,dd=Math.max(o.hx,o.hz)+VR+.5,door={x:b.x+Math.sin(b.ry)*dd,z:b.z+Math.cos(b.ry)*dd};if(Math.hypot(p.x-door.x,p.z-door.z)>1.6&&obsDist(o,p.x,p.z,VR)>=0){it.route=[{x:it.tgt.x,z:it.tgt.z}];it.tgt.set(door.x,0,door.z);it.nk=vKey(it.tgt)}}
+   else{const q={x:it.tgt.x,z:it.tgt.z},sp=it.spot&&Math.hypot(it.spot.x-q.x,it.spot.z-q.z)<.5;obsPush(o,q,VR+.25);it.tgt.set(q.x,0,q.z);if(sp)it.spot={x:q.x,z:q.z};it.nk=vKey(it.tgt)}}
+  if(!vSee(p,it.tgt,O)&&vPathN<3&&now()-(it.pathT||-9)>.6){vPathN++;it.pathT=now();const P=tutuPath(p,{x:it.tgt.x,z:it.tgt.z},VR,O);if(P&&P.length>1){it.route=[...P.slice(1),...it.route];it.tgt.set(P[0].x,0,P[0].z);it.nk=vKey(it.tgt)}}}
+ const d=Math.hypot(it.tgt.x-p.x,it.tgt.z-p.z);if(d<it.prg.d-.8){it.prg.d=d;it.prg.t=0;it.rp=0}else if((it.prg.t+=dt)>2.5){if((it.rp=(it.rp||0)+1)<=2){it.nk=null;it.pathT=-9}else{it.rp=0;it.route=[];it.st='idle';it.wait=rand(1,3)}}}
+function vKeep(it,p){for(const o of vObs()){if(Math.abs(o.x-p.x)>o.r+1||Math.abs(o.z-p.z)>o.r+1)continue;if(obsDist(o,it.tgt.x,it.tgt.z,VR)<0&&vOwn(it,o))continue;if(obsDist(o,it.tgt.x,it.tgt.z,VR)<0&&!it.route.length&&it.st==='idle')continue;obsPush(o,p,VR)}}
 function updTutu(dt,time){const t=tutu;
  if(t.follow>0){t.follow-=dt;if(t.act){tutuDrop();t.act=null}if(hand.ok&&getH(hand.gp.x,hand.gp.z)>1)t.tgt.set(hand.gp.x,0,hand.gp.z);if(t.follow<=0)t.wait=3}
  else if(t.act){const a=t.act,it=a.it;
@@ -827,17 +843,18 @@ function ghostRot(x,z){return bRot??face(x,z)}
 function canRot(){return!!(build&&build!=='road'&&ghost)}
 function rotBuild(d){if(!canRot())return false;const{x,z}=hand.gp;const a=(ghostRot(x,z)+d)%(Math.PI*2);bRot=a<0?a+Math.PI*2:a;sfx('tick');updGhost();return true}
 function rotUI(){const on=canRot();for(const[id,t]of[['bRotL','esquerda'],['bRotR','direita']]){const b=$(id);b.classList.toggle('on',on);b.setAttribute('aria-label',on?`Girar a construção para a ${t}`:`Girar para a ${t}`);b.title=on?'Gira a construção':''}}
-let dragMold=false,panRoad=null,pendMold=null,moldTip=false;
+let dragMold=false,panRoad=null,pendMold=null,pendT=0,moldTip=false;
 function setBuild(k,opt={}){roadCancel();bRot=opt.ry??null;wAcc=0;roadPress=false;if(!k)dragMold=false;if(ghost){scene.remove(ghost);ghost=null}build=k;document.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',b.dataset.b===k));{const bb=document.getElementById('bBuild');if(bb)bb.classList.toggle('on',!!k||!document.getElementById('tray').hidden)}if(k){if(spell)setSpell(null);ghost=new T.Mesh(opt.geo||BGEO[k](),ghostM);ghost.userData.fp=fpOf(ghost.geometry);scene.add(ghost)}rotUI()}
-function holdK(){return panRoad&&mode==='pan'&&down&&!down.moved?clamp((now()-panRoad.t)/HOLD_T,0,1):0}
+function holdK(){return!down||down.moved?0:panRoad&&mode==='pan'?clamp((now()-panRoad.t)/HOLD_T,0,1):pendMold&&mode==='moldPend'?clamp((now()-pendT)/HOLD_T,0,1):0}
 const HOLD_T=.3;
 function roadAt(x,z){let best=null,bd=0;for(const r of ROADS){if(r.site)continue;const d=segDist(x,z,r.a,r.b)-r.w/2;if(d<bd){bd=d;best=r}}return best}
 function grabMold(b){const c=COST[b.k];if(S.wood<c.w||S.stone<c.s){react('poor');lastEv.poor=0;say('a',`Para copiar essa ${c.n.toLowerCase()} faltam recursos: custa ${c.w} madeira${c.s?' e '+c.s+' pedra':''}.`,4);return false}
  setBuild(b.k,{geo:b.o.geometry,ry:b.ry});dragMold=true;sfx('grab');say('a','Arraste o molde até um lugar livre e solte. Os aldeões vão lá construir.',4);return true}
-function updHold(){if(holdK()>=1)roadFromRoad()}
+function updHold(){if(holdK()<1)return;if(mode==='moldPend')takeMold();else roadFromRoad()}
+function takeMold(){const b=pendMold;pendMold=null;if(grabMold(b)){mode='build';updGhost()}else startPan()}
 let roadPress=false;
 function roadFromRoad(){const{x,z}=panRoad;panRoad=null;if(S.wood<COST.road.w){react('poor');lastEv.poor=0;say('a','Sem madeira para estrada: cada 5 m custam 1.',3.5);return}
- setBuild('road');roadPress=true;roadA=snapEnd({x,z});mode='build';sfx('grab');if(!roadTip)say('a','Agora arraste para o lado: a estrada nova sai daqui.',3.5)}
+ setBuild('road');roadPress=true;roadA=snapEnd({x,z});mode='build';sfx('grab');if(!roadTip&&!down?.moved)say('a','Agora arraste para o lado: a estrada nova sai daqui.',3.5)}
 const HOUSE_FP={cx:0,cz:0,hx:1.85,hz:1.85};
 function inField(x,z,m=0){const q=tl(x,z);for(const[fu,fv]of FIELDS)if(Math.abs(q.u-fu)<4.8+m&&Math.abs(q.v-fv)<4.5+m)return true;return false}
 function buildWhy(x,z,ry,fp){fp=fp||HOUSE_FP;if(ry===undefined)ry=face(x,z);const O=obb(x,z,ry,fp),nx=Math.max(2,Math.ceil(fp.hx*2/.7)),nz=Math.max(2,Math.ceil(fp.hz*2/.7));let lo=1e9,hi=-1e9;
@@ -1029,7 +1046,7 @@ function frame(nowT){const dt=Math.min(.05,(nowT-last)/1000);last=nowT;time+=dt;
  updTags(dt);posPop();
  if(started&&now()-lastTalk>28){const w=hintI%2?'d':'a';say(w,HINTS[w][Math.floor(hintI/2)%HINTS[w].length]);hintI++}
  ren.render(scene,cam);requestAnimationFrame(frame)}
-setAlign(0);setSky(0);ui();renderQ();updTutuTag();requestAnimationFrame(frame);window.__g={S,items,tutu,STORE,toScreen,qs,hand,blds,camS,cam,getH,get hover(){return hover},ROADS,LOTS,PLAZA,TEM,VIL,WELL,tl,tw,roadEdge,inPlaza,townD,canBuild,face,addRoad,VH,planRoad,snapEnd,makeRoad,get roadA(){return roadA},get roadPrev(){return roadPrev},DECO,ROADFAST,setBuild,get build(){return build},get bRot(){return bRot},get ghost(){return ghost},get mode(){return mode},ptr,resetPtrs,buildWhy,obb,fpOf,inField,get roadPress(){return roadPress},grabMold,recruit,findHover,tutuObs,obsDist,TUTU_R,setTray,gripOf,fitGrip,FB,FL,FR,HS,finishSites(){for(const b of blds)if(b.site){b.work=b.need}for(const r of ROADS)if(r.site)r.work=r.need;updSites(0)}};
+setAlign(0);setSky(0);ui();renderQ();updTutuTag();requestAnimationFrame(frame);window.__g={VR,walkTo,S,items,tutu,STORE,toScreen,qs,hand,blds,camS,cam,getH,get hover(){return hover},ROADS,LOTS,PLAZA,TEM,VIL,WELL,tl,tw,roadEdge,inPlaza,townD,canBuild,face,addRoad,VH,planRoad,snapEnd,makeRoad,get roadA(){return roadA},get roadPrev(){return roadPrev},DECO,ROADFAST,setBuild,get build(){return build},get bRot(){return bRot},get ghost(){return ghost},get mode(){return mode},ptr,resetPtrs,buildWhy,obb,fpOf,inField,get roadPress(){return roadPress},grabMold,recruit,findHover,tutuObs,obsDist,TUTU_R,setTray,gripOf,fitGrip,FB,FL,FR,HS,finishSites(){for(const b of blds)if(b.site){b.work=b.need}for(const r of ROADS)if(r.site)r.work=r.need;updSites(0)}};
 // ---------- salvar o jogo (1.7) ----------
 let saveT=15;const SAVE_K='godshand-save-v1',B0=blds.length,R0=ROADS.length,SAVE={loaded:false,el:0};let noSave=false;
 {const h0=house;house=(x,z,ry,v)=>{const g=h0(x,z,ry,v);g.userData.v=v;return g}}

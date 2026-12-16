@@ -76,8 +76,13 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - "Começar do zero" aparece na tela inicial quando há jogo salvo, e no botão de ajuda durante o jogo. O primeiro clique pede confirmação; o segundo apaga o jogo salvo e recomeça.
 - Sem WebGL (por exemplo, com a aceleração de hardware desligada), a tela inicial mostra "Sem 3D neste navegador" e explica o que tentar, em vez de ficar parada em "Carregando… 100%".
 
+## Ajustes depois da Fase 1 (molde rápido e aldeões desviando)
+- Copiar casa: arrastar começando em qualquer parte da casa (borda ou parede, não só o meio) já pega o molde, sem mover o mapa. Segurar parado uns 0,3 s em cima da casa também pega. Clique simples continua sem pegar.
+- Copiar estrada: arrastar começando numa estrada pronta já puxa a estrada nova na hora, sem mover o mapa (antes era preciso segurar). Segurar parado continua funcionando. Sem madeira, o arrasto na estrada só move o mapa. Arrastar no chão vazio continua movendo o mapa.
+- Aldeões não atravessam mais templo, depósito, poço, casas e obras: contornam pelo mesmo cálculo de caminho do Tutu e, se forem jogados dentro de uma construção, saem pra fora. Na própria casa entram pela frente.
+
 ## Testes automáticos (opcional)
-Em `../tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3), `drag_test.js` (critérios da 1.4), `grip_test.js` (critérios da 1.5), `tray_test.js` (critérios da 1.6), `save_test.js` (critérios da 1.7) e `harness.js` (o teste geral das rodadas anteriores). Rodam no Node 18+ sem navegador, com uma cena 3D falsa:
+Em `../tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3), `drag_test.js` (critérios da 1.4), `grip_test.js` (critérios da 1.5), `tray_test.js` (critérios da 1.6), `save_test.js` (critérios da 1.7), `vill_test.js` (aldeões desviando) e `harness.js` (o teste geral das rodadas anteriores). Rodam no Node 18+ sem navegador, com uma cena 3D falsa:
 
 ```
 cd ../tests
@@ -90,6 +95,7 @@ node drag_test.js ../src/index.html game.js
 node grip_test.js ../src/index.html game.js
 node tray_test.js ../src/index.html game.js
 node save_test.js ../src/index.html game.js
+node vill_test.js ../src/index.html game.js
 node harness.js ../src/index.html game.js
 ```
-O `town_test.js`, o `road_test.js`, o `rot_test.js` o `drag_test.js`, o `grip_test.js`, o `tray_test.js` e o `save_test.js` terminam com "TUDO OK" quando tudo passa. Esses testes não substituem jogar de verdade: eles não desenham a imagem.
+O `town_test.js`, o `road_test.js`, o `rot_test.js` o `drag_test.js`, o `grip_test.js`, o `tray_test.js`, o `save_test.js` e o `vill_test.js` terminam com "TUDO OK" quando tudo passa. Esses testes não substituem jogar de verdade: eles não desenham a imagem.

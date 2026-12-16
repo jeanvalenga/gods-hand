@@ -67,4 +67,5 @@ $('bRoad').onclick();step(2);const d1=G.camS.dDist;wheel(100);step(2);ok(G.camS.
  ev('pointermove',s.x,s.y,10);step(20);ev('pointerdown',s.x,s.y,10);step(5);ok(G.hand.held===tr,'depois disso a mão pega de novo');ev('pointerup',s.x,s.y,10);step(30);
  ev('pointerdown',600,420,11);w.dispatchEvent(new w.Event('blur'));step(2);ok(!G.hand.held&&G.ptr.size===0,'blur segurando: solta e limpa');}
 step(200);ok(errs.length===0,'sem erros no console '+errs.slice(0,3).join(' | '));
+{let n=0;for(;n<3000&&BH.site;n++)step(1);ok(!BH.site,'obra da casa girada ficou pronta ('+n+' quadros a mais)')}
 setTimeout(()=>{const nv=G.items.filter(i=>i.k==='vill'&&i.home&&Math.hypot(i.home.x-BH.x,i.home.z-BH.z)<.1);const v=nv[0];const fx=BH.x+Math.sin(WANT)*2.4,fz=BH.z+Math.cos(WANT)*2.4;ok(v&&Math.hypot(v.o.position.x-fx,v.o.position.z-fz)<1.5,'aldeão novo nasceu na porta da casa girada');console.log(fails?`${fails} FALHA(S)`:'TUDO OK');process.exit(0)},1700);
