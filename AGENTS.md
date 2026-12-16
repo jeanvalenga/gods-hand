@@ -1,0 +1,50 @@
+# AGENTS.md — God's Hand
+
+Guia rápido pra qualquer IA ou pessoa que for continuar este projeto.
+
+## O que é
+God's Hand é um god game 3D original que roda no navegador (three.js r149). Você é uma mão divina sobre a Ilha de Ávora: pega e arremessa árvores, pedras e aldeões, constrói casas e estradas, ganha fé com as rezas e usa milagres (Chuva e Fogo). Tem o Tutu, um gatinho que aprende com carinho e tapa, e uma barra de alinhamento entre Cruel e Bondoso. O objetivo é fazer a vila virar Cidade.
+
+A ideia é chegar perto do estilo dos god games clássicos do gênero (cidade organizada, construções, quests, várias ilhas, conquista por admiração ou força), **sem copiar nomes, textos, personagens ou arte de jogos existentes**.
+
+Jogo publicado: https://jeanvalenga.github.io/gods-hand/ (GitHub Pages, branch main, raiz).
+
+## Arquivos
+- `index.html`: o jogo inteiro numa página só (HTML, CSS e JS). O código do jogo fica dentro de `<script type="text/plain" id="game">` e é executado depois que o three.js carrega.
+- `aldeao.json`: modelo 3D animado dos aldeões (Quaternius, CC0) em base64 dentro de um JSON.
+- `tests/`: testes automáticos em Node, sem navegador, com uma cena 3D falsa (jsdom). Um arquivo por tarefa (`town_test`, `road_test`, `rot_test`, `drag_test`, `grip_test`, `tray_test`, `save_test`) e o `harness.js` geral.
+- `backlog.md`: fases, tarefas, critérios de pronto, lista de regressão e ajustes pendentes.
+- `COMO_RODAR.md`: controles e como abrir o jogo.
+
+## Rodar o jogo
+Precisa de servidor web (abrir com `file://` não carrega o `aldeao.json`) e de um navegador com WebGL:
+```
+python3 -m http.server 8000
+```
+Abra http://localhost:8000 e clique em **Começar**. O jogo salva sozinho no navegador (localStorage).
+
+## Rodar os testes
+Node 18+:
+```
+cd tests
+npm install jsdom three@0.149.0
+python3 -c "import re;s=open('../index.html').read();open('game.js','w').write(re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)[-1])"
+for t in town_test road_test rot_test drag_test grip_test tray_test save_test harness; do node $t.js ../index.html game.js; done
+```
+Cada teste termina com "TUDO OK" quando passa. Não suba `game.js` nem `node_modules`.
+
+## Onde paramos
+- Fase 1 (base da cidade) está feita: 1.1 a 1.7 no backlog.
+- Em andamento, antes da Fase 2:
+  - molde aparecer bem mais rápido ao segurar uma casa ou estrada pronta (hoje demora, e se arrastar antes move o mapa);
+  - aldeões desviando de construções em vez de atravessar.
+- Depois: Fase 2 (comida e profissões), Fase 3 (construções novas), Fase 4 (ilhas e conquista). Detalhes e critérios no `backlog.md`.
+
+## Regras de trabalho
+- Uma tarefa por vez, na ordem do backlog.
+- Testar antes de subir: rodar todos os testes e jogar de verdade. Não quebrar nada da lista de regressão do backlog.
+- Escrever ou ajustar o teste da tarefa em `tests/`.
+- Ao terminar, atualizar o `backlog.md` (marcar feito, anotar o que ficou pendente).
+- Commit direto na `main`, com mensagem clara dizendo a tarefa (ex.: `2.1: campos de trigo`).
+- Nada de chaves, senhas ou dados pessoais no repositório.
+- Manter o crédito do modelo dos aldeões (Quaternius, CC0) na tela de início.

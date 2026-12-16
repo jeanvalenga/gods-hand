@@ -1,0 +1,104 @@
+# Backlog — Mão Divina (Ilha de Ávora)
+
+Jogo: https://jeanvalenga.github.io/gods-hand/
+Código-fonte: este repositório (index.html, aldeao.json, tests/).
+
+## Fluxo de cada rodada (regra do Jean, 15 dez 2026)
+- (Jean 16 dez, MUITO IMPORTANTE) Sugerir melhorias por conta própria: melhoria que mude o jogo vai pro Jean aprovar; melhoria óbvia (bug, detalhe visual, ajuste de usabilidade claro) pode ser feita sem aprovação, e é contada no resumo. Ele quer o jogo cada vez melhor.
+1. Uma sessão implementa a tarefa.
+2. Outra sessão, separada, revisa antes de mostrar ao Jean:
+   - abre o jogo e joga alguns minutos de verdade
+   - checa erros no console
+   - tira prints de perto dos aldeões, do Tutu e das construções procurando coisa quebrada (ex.: personagem sem cabeça)
+   - confere cada item do critério de pronto da tarefa
+   - confere se nada que já funcionava parou de funcionar (lista de regressão abaixo)
+3. Reprovou: volta pra correção. Máximo 2 voltas. Se ainda falhar, para e chama o Jean explicando o problema.
+4. Só mostra ao Jean quando a revisão aprovar: resumo curto do que mudou, o que foi conferido e os prints.
+Uma tarefa por vez.
+
+## Lista de regressão (o que já funciona e não pode quebrar)
+- Mão pequena, seleção pela ponta dos dedos, brilho no que está apontado
+- Pegar e soltar aldeão, pedra e árvore; arremessar
+- Árvore arremessada cai deitada; replanta só se soltar com a mão parada; Tutu recolhe árvores deitadas
+- Clique no Tutu abre o menu; carinho/tapa ensinam o Tutu
+- Construir casa, santuário, totem (sobem do chão)
+- Casas abrem vagas; aldeões nascem; Aldeia→Vila (25)→Cidade (40) com tela de vitória
+- Aldeões rezam no Templo e geram fé; milagres Chuva e Fogo
+- Céu muda com o alinhamento; sons e botão de mudo
+- Vila num platô acima do terreno; ilha grande (~480 árvores, ~70 pedras)
+- Aldeões com cabeça e chapéu; Tutu gatinho laranja
+- Crédito dos modelos Quaternius (CC0) na tela de início
+
+## Feito
+- [x] R1 (15 dez): construções subindo do chão, objetivo de crescimento, fé e milagres, Tutu que aprende, céu e som
+- [x] R2 (15 dez): mão menor e mira pela ponta dos dedos, Tutu menor e fofo, visual arredondado
+- [x] R3 (15 dez): ilha maior, árvore arremessada solta no chão, modelos CC0 animados, texturas
+- [x] R4 (15 dez): Tutu gatinho, aldeões sem cabeça corrigidos, vila num platô
+
+## A fazer (backlog aprovado por fases)
+Status: APROVADO pelo Jean em 15 dez 2026 (com ajustes na 2.3 e Fase 3). No fim de cada fase, parar e esperar ele jogar e aprovar.
+
+### Fase 1: Base da cidade
+- [x] 1.1 (APROVADA na revisão 15 dez, prints em reviews/1.1/) Pré-cidade organizada: rua principal + transversais; casas alinhadas de frente pra rua; nada sobreposto; templo e depósito numa praça.
+- [x] 1.2 (APROVADA 16 dez, reviews/1.2/) Estrada como construção: no menu; arrastar desenha; liga às existentes; aldeões mais rápidos nela.
+- [x] 1.3 (APROVADA 16 dez, reviews/1.3/) Girar antes de colocar: roda do mouse e Q/E giram o molde; fica na rotação escolhida.
+- [x] 1.4 (APROVADA na revisão 16 dez, commit 983a040, reviews/1.4/REVISAO.md) Construir arrastando: pegar casa/estrada pronta gera molde igual; soltar em lugar livre manda construir; inválido fica vermelho.
+  - Retomada 16 dez 17h28, implementada e aprovada 16 dez.
+  - Já escrito, ainda NÃO testado: pegar casa pronta vira molde (estrada: segurar parado ~0,5 s); soltar cria obra que 1 a 3 aldeões vão construir; molde vermelho no inválido; checagem do contorno inteiro na rotação (rua, praça, plantação, água, casas).
+  - (Jean 16 dez) Ajuste no critério: clicar numa estrada pronta, segurar o botão e arrastar pro lado já começa uma estrada NOVA saindo daquele ponto, sem precisar clicar no botão Estrada (não é copiar a estrada). Casa: segurar e arrastar uma casa pronta já vira molde de casa nova (isso já estava escrito). Rever o "segurar parado ~0,5 s" da estrada pra bater com isso.
+  - Falta: rodar e corrigir rot_test, road_test, town_test, harness; escrever teste da 1.4; conferir town_test com casas feitas por aldeões; copiar pra src/; relatório ao coordenador.
+- [x] 1.5 (APROVADA 16 dez, commit b919f56, reviews/1.5-v2/. Iniciada 16 dez 17h50, junto com o ponto 1 da revisão 1.4: clique simples sem arrastar numa casa não pega molde) Animação de agarrar (pedido do Jean 15 dez: 'ta horrivel'): pegada certa pra cada coisa (Jean: 'se agarrar uma arvore, a mão segura ela como se fosse um copo. Se agarrar um aldeão, agarra como se tivesse pegando um bonequinho'): árvore pelo tronco, em pé, dedos em volta como copo; aldeão pela cintura entre polegar e dedos, como bonequinho; pedra na mão fechada como bola; dedos fecham suave; aldeão/árvore/pedra presos na palma, sem flutuar nem atravessar; abre suave ao soltar/arremessar; nada treme ou pula.
+- [x] 1.6 (APROVADA 16 dez na correção 1, commit f492fc8, reviews/1.6-v1/; inclui Tutu não atravessa construções; tests/tray_test.js) (Jean 16 dez) Barra de construções no estilo do Black & White 2 (pode ter outras abas depois, tipo Vegetação; definir com o Jean): botão "Construções" abre uma barra rolável pros lados com todas as construções possíveis; cada item com uma imagem da própria construção em cima (render do modelo do jogo) e o nome embaixo; clicar pega o molde. Pronto quando: a barra abre e fecha, rola pros lados (roda/arrastar/setas, e no celular arrastando), mostra imagem + nome de cada construção, e escolher uma pega o molde como hoje; o resto do HUD reorganizado sem cobrir a ilha.
+- [x] 1.7 (APROVADA 16 dez na correção 1, commit 5717e95, reviews/1.7-v1/; inclui o aviso sem WebGL; tests/save_test.js) (sugestão minha, APROVADA pelo Jean 16 dez) Salvar o jogo: salva sozinho no navegador (localStorage) de tempos em tempos e ao fechar; ao abrir de novo continua de onde parou; botão de começar do zero. Pronto quando: construir, fechar a aba, abrir de novo e estar tudo lá.
+### Fase 2: Comida e profissões
+- [ ] 2.1 Campos (Jean 16 dez: campo de trigo é construído, segue a obra da 2.4, mas NÃO fica na aba Construções; vai numa outra aba, tipo Vegetação, a definir depois): construir; cresce em estágios visíveis; colheita vai pro depósito.
+- [ ] 2.2 Comida: contador na tela; cada aldeão come por dia; falta = ícone de fome, rezam menos, param de nascer, depois vão embora.
+- [ ] 2.3 (Jean 16 dez: começo com profissões) O jogo já começa com alguns aldeões em cada profissão básica: lenhador, coletor de pedra (pedreiro), agricultor (trigo), construtor e reprodutor. Só reprodutores geram aldeões novos. Profissões: soltar aldeão no campo/floresta/obra vira agricultor/lenhador/construtor; perto das pedras vira pedreiro e junta pedra sozinho; visível pela roupa/ícone; trabalha sozinho; troca soltando em outro lugar. (Jean 16 dez) Coleta com estoque e carga: cada árvore/pedra tem uma quantidade de recurso (sugestão: árvore 12 madeira, pedra grande 20 pedra); o coletor fica um tempo trabalhando nela (~2 s por unidade), sai com no máximo o que carrega (sugestão: 4 madeira ou 3 pedra), leva ao depósito e volta pro restante; o recurso some da árvore/pedra conforme é tirado; árvore com estágios de crescimento (Jean 16 dez; valores sugeridos): muda (0 madeira, não dá pra cortar) → jovem (6) → adulta (12) → velha (16), uns 3 min de jogo por estágio; árvore esgotada: 30% de chance de virar toco que rebrota como muda depois de um tempo, 70% some; de tempos em tempos brota uma muda em grama livre aleatória (chance baixa, ~1 a cada 2 min no mapa, nunca em rua/plantação/construção, com teto de árvores no mapa pra não virar floresta). Pronto quando: dá pra ver o coletor indo e voltando com carga, a árvore/pedra mostrando quanto resta e acabando; estágios visíveis; toco em ~30% das árvores esgotadas; mudas novas aparecendo raramente sem passar do teto.
+- [ ] 2.4 (Jean 16 dez) Obra de verdade: ao construir aparece só a fundação; os construtores andam até lá, vão gastando os recursos aos poucos (não tudo de uma vez) e a construção sobe em etapas visíveis; o tempo depende do tamanho e da quantidade de recurso (segundos a minutos); só no fim vira a construção pronta. Pronto quando: nenhuma construção (casa, santuário, totem, e as da Fase 3) aparece pronta na hora; sem construtor a obra fica parada na fundação; os recursos baixam conforme a obra avança; dá pra ver a obra subindo. (Jean 16 dez) Material buscado no depósito: o construtor vai ao depósito, pega madeira/pedra até o limite de carga (mesmo da coleta), leva até a obra e faz quantas viagens precisar; a obra só avança com o material que chegou. (Jean 16 dez) Visual por etapa, em vez de a casa subir do chão: 0–30% só a fundação; 30–70% paredes até a metade; 70–100% paredes completas sem telhado; 100% construção completa. Vale pra todas as construções. Pronto quando: obra grande exige várias viagens visíveis e para se o depósito ficar sem material.
+- [ ] 2.5 (Jean 16 dez) Lago de peixes, na aba Vegetação: construir um lago; aldeão solto perto vira pescador e pesca sozinho; o peixe conta como comida. Guardar no depósito/celeiro junto com o resto da comida (APROVADO pelo Jean 16 dez). Regras (aprovadas pelo Jean 16 dez): trigo rende mais mas é por safra (planta, cresce, colhe tudo de uma vez; precisa terreno plano e construtor); peixe rende pouco mas entra todo dia; o lago tem estoque de peixe que baixa com pesca demais e se repõe devagar; aldeão que come trigo e peixe fica mais feliz e reza mais (bônus de variedade, mostrado na tela). Pronto quando: lago construível, pescador visível trabalhando, contador de comida sobe com o peixe, estoque do lago visível e caindo com muitos pescadores e voltando devagar, bônus de variedade aparece quando há os dois tipos de comida.
+- [ ] 2.6 (Jean 16 dez) Aldeões preferem a rua: indo a um lugar (coletar, construir, depósito), andam pelas ruas/estradas até o ponto mais perto do destino e só então saem pela grama. Pronto quando: com rua ligando os dois pontos, o aldeão não corta pela grama; sem rua até o destino, ele usa a rua até onde dá.
+### Fase 3: Construções novas (cada uma construível, funcionando, com efeito sentido)
+- [ ] 3.1 Celeiro: construir; limite de comida na tela aumenta; agricultores levam a colheita pra ele.
+- [ ] 3.2 Oficina: construir; aldeão nela transforma madeira em tábuas (contador na tela); casas, celeiro e muralha gastam tábuas além de madeira; com tábua no estoque obras sobem mais rápido.
+- [ ] 3.3 Muralha e portão: desenhar arrastando como estrada, gastando pedra; aldeões só atravessam pelo portão; perde pedaços com pedra jogada ou milagre de fogo; valor de defesa na tela aumenta.
+- [ ] 3.4 Praça ou taverna: construir; aldeões sem trabalho vão descansar lá; felicidade e admiração na tela aumentam enquanto funciona.
+### Fase 4: Ilhas e conquista
+- [ ] 4.1 Mapa com 3 ilhas, só a 1ª liberada, progresso salvo.
+- [ ] 4.2 Cada ilha: cidade inimiga maior (cresce sozinha, tem admiração) + cidades pequenas conquistáveis.
+- [ ] 4.3 Conquista por admiração (bondoso) ou força (cruel); conquistar libera a próxima ilha.
+- [ ] 4.4/4.5/4.6 Ilhas 1–3: história de abertura, objetivos próprios, ≥3 quests completáveis.
+### Fora das fases
+- Dia e noite; casas/telhados/paredes mais caprichados.
+- [ ] Publicar na Steam (pedido do Jean, 16 dez; depois das fases): empacotar como instalável (Electron ou Tauri), three.js e arquivos dentro do pacote pra rodar offline, conferir licença de tudo (inclusive o modelo do aldeão), Steamworks (conquistas, save na nuvem) e página da loja. A conta de desenvolvedor e a taxa são do Jean.
+
+## Ajustes pequenos achados nas revisões (fazer no fim da fase ou quando couber)
+- [ ] PRÓXIMO (Jean jogou a Fase 1, 16 dez 20:08): segurar casa/estrada pra replicar está lento e, se arrastar antes, move o mapa. Quer que o molde apareça bem mais rápido, principalmente em cima das casas. Pausado por crédito antes de enviar à implementadora.
+- Tutu atravessa construções (entra nas colunas do templo, fica dentro do depósito) — revisão 1.1. Jean pediu de novo em 16 dez: fazer junto com a 1.6 (Tutu desvia de templo, depósito, casas, obras e outras construções em vez de atravessar). Pronto quando: andando atrás da mão e indo ao depósito, o Tutu nunca fica dentro de construção.
+- Templo a ~0,5 m da borda da rua principal — revisão 1.1.
+- 3 árvores frutíferas dentro da praça (estética) — revisão 1.1.
+- Mostrar mensagem clara quando o navegador não tem WebGL, em vez de travar em 100%. (feito junto com a 1.7)
+
+## Hospedagem e revisão
+- Jogo: God's Hand. Repo jeanvalenga/gods-hand, Pages https://jeanvalenga.github.io/gods-hand/.
+- Fluxo: implementadora altera src/ → sessão de hospedagem envia pro repo → revisora joga no Chrome do Jean (cloud browser não tem WebGL; Chrome não abre claude.ai) → só então mostra pro Jean.
+- Mão parou de responder uma vez após redimensionar a janela (revisão 1.2); limpar lista de toques (ptr) no blur e no lostpointercapture — corrigido na 1.3.
+- Mancha escura comprida ao lado do laguinho a oeste da vila — revisão 1.2.
+- Vinco diagonal na textura da curva entre trechos de estrada; prévia com ponta reta vs estrada com ponta redonda — revisão 1.2.
+- Checagem de terreno olha só o centro do molde: totem fica verde sobre plantação, santuário saiu com borda na estrada (revisão 1.3) — incluído na 1.4 (checar contorno na rotação, recusar plantação).
+- Um evento grande de roda (rolagem rápida) gira só 15° (revisão 1.3).
+- Q segurado ao entrar no modo construir continua girando a câmera até soltar (revisão 1.3).
+
+## Anotações do Jean (16 dez, durante a pausa)
+Pedidos que o Jean for falando enquanto o trabalho está pausado. Cada pedido vai direto pra etapa certa do backlog (item existente ou novo item na fase que combina), marcado "(Jean 16 dez)"; aqui fica só a lista do que entrou e onde. Não fazer nada ainda.
+- 1.4: estrada nova saindo do ponto onde se arrasta uma estrada pronta; casa arrastada vira molde (já estava).
+- 1.6 nova: barra rolável de construções com imagem e nome.
+- 2.3: começar com aldeões já em cada profissão; reprodutor é profissão e só ele gera aldeões.
+- 2.4 nova: obra com fundação, construtores, gasto de recurso aos poucos e tempo.
+- (Doc do backlog ainda sem essas mudanças; sincronizar quando retomar.)
+- 2.1: campo de trigo é construído (obra da 2.4), mas fica em outra aba da barra (tipo Vegetação), não em Construções. Abas a definir depois.
+- 2.5 nova: lago de peixes na aba Vegetação, com pescador.
+- Regra nova no fluxo: sugerir melhorias; óbvias fazer direto.
+- Peixe junto com a outra comida: aprovado. 1.7 nova: salvar o jogo (aprovado).
+- 2.5: regras trigo x peixe aprovadas (safra x diário, estoque do lago, bônus de variedade).
+- Fase 1 (junto com a 1.6): Tutu para de atravessar construções (Jean 16 dez).
+- 2.3: coleta com estoque na árvore/pedra e limite de carga (Jean 16 dez). 2.4: construtor busca material no depósito em viagens. 2.6 nova: aldeões preferem andar na rua.
