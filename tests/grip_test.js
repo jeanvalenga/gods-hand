@@ -69,7 +69,12 @@ test('rock','pedra',.3);
 // tree held: roll means trunk vertical; rock: palm down
 // fire ball
 {G.S.faith=200;$('go');const b=w.document.querySelector('[data-m=fire]');b.onclick();const s=G.toScreen(G.camS.t.clone().setY(G.getH(G.camS.t.x,G.camS.t.z)));ev('pointermove',s.x,s.y);step(5);ev('pointerdown',s.x,s.y);step(60);const f=G.hand.held;
- ok(f&&f.k==='fire'&&objGrip(f).distanceTo(gripW())<.03,'bola de fogo segura na mão fechada');const c=f&&contact(f);if(c){console.log('  fogo contato',c.min.toFixed(2),c.palm.toFixed(2));ok(c.pen===0,'nenhum dedo atravessa a bola de fogo')}
+ ok(f&&f.k==='fire'&&objGrip(f).distanceTo(gripW())<.03,'bola de fogo segura na mão fechada');const c=f&&contact(f);if(c){const gc=G.hand.gc,fc=G.hand.fc,rv=f.o.scale.x*1.1;console.log('  fogo contato',c.min.toFixed(2),'pontas',c.tipErr.map(x=>x.toFixed(2)).join(' '),'palma',c.palm.toFixed(2),'curl',fc.map(x=>x.toFixed(2)).join(' '),'zc',gc.zc.toFixed(2),'raio visto',rv.toFixed(2));
+ ok(c.pen===0,'nenhum dedo atravessa a bola de fogo');
+ ok(Math.min(...fc)>.9,'bola de fogo: dedos bem dobrados, mão fechada como na pedra');
+ ok(gc.zc>-1.7,'bola de fogo: encaixe perto da palma, não no limite da busca');
+ ok(Math.abs(c.palm)<.15&&c.tipErr.every(x=>Math.abs(x)<.35),'bola de fogo: palma e pontas encostam (não presa só pelas pontas)');
+ ok(Math.abs(rv-gc.r)<.08,'bola de fogo: tamanho na mão bate com a pegada ('+rv.toFixed(2)+' m)')}
  ev('pointermove',s.x+200,s.y);step(2);ev('pointerup',s.x+200,s.y);step(200)}
 // after release everything back to normal hand: tip at hand.p
 step(60);G.hand.g.updateMatrixWorld(true);ok(G.hand.hb===0&&G.hand.gc===null,'depois de soltar, a mão volta ao normal');

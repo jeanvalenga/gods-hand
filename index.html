@@ -526,7 +526,7 @@ function gripOf(it){const o=it.o,k=it.k;let g;
  if(k==='tree')g={cyl:1,roll:-Math.PI/2,r:.27*o.scale.x,gy:[.62,.75,.85,.62][it.sp??0]*o.scale.y,sq:.65,clear:.8};
  else if(k==='vill')g={cyl:1,roll:-Math.PI/2,r:.26,gy:.98,sq:.5,clear:1.1};
  else if(k==='rock')g={cyl:0,roll:0,r:.82*(it.s||1),gy:0,sq:.95,clear:.9+.8*(it.s||1)};
- else g={cyl:0,roll:0,r:1.1,gy:0,sq:1,clear:2};
+ else g={cyl:0,roll:0,r:.66,gy:0,sq:1,clear:1.6};
  const key=g.cyl+':'+g.r.toFixed(2)+':'+g.sq;Object.assign(g,_gcache[key]??=fitGrip(g.r,g.cyl,g.sq));g.lift=g.clear+g.gy;g.A=new V3(0,g.yc,g.zc).multiplyScalar(HS);return g}
 const _gq=new T.Quaternion(),_ge=new T.Euler(0,0,0,'YXZ'),_gv=new V3(),_gw=new V3();
 const hglow=new T.Sprite(new T.SpriteMaterial({map:TX.dot,color:0xfff0b0,transparent:true,opacity:.5,depthWrite:false,blending:T.AdditiveBlending}));hglow.visible=false;scene.add(hglow);
@@ -649,7 +649,7 @@ function updHand(dt,time){if(mode!=='pinch'&&(ptr.size||matchMedia('(hover:hover
   _gw.copy(gc.A).applyMatrix4(hand.g.matrixWorld);_gv.set(0,gc.gy,0).applyQuaternion(_gq);_gw.sub(_gv);
   if(e<1){o.position.lerpVectors(it.p0,_gw,e);o.quaternion.slerpQuaternions(it.q0,_gq,e)}else{o.position.copy(_gw);o.quaternion.copy(_gq)}
   glow.position.copy(o.position).y+=it.k==='tree'?4:.9;glow.scale.setScalar(it.k==='tree'?9:4);
-  if(it.k==='fire'){o.scale.setScalar(1+Math.sin(time*12)*.08);if(R()<.5)burst('dot',o.position,1,{color:0xff7a2a,size:1.4,vx:.4,vy0:1,vy:3,g:0,life:.5,spread:.6,add:true})}}
+  if(it.k==='fire'){o.scale.setScalar((1-.4*e)*(1+Math.sin(time*12)*.04));if(R()<.5)burst('dot',o.position,1,{color:0xff7a2a,size:1.4,vx:.4,vy0:1,vy:3,g:0,life:.5,spread:.6,add:true})}}
  glow.visible=!!it&&it.k!=='fire';
  orb.visible=!!spell;if(spell){orb.position.set(hand.p.x,hand.p.y-.6,hand.p.z);orb.scale.setScalar(3+Math.sin(time*6)*.5);orb.material.color.set(spell==='fire'?0xff7a2a:0x8fd0ff)}
  aoe.visible=spell==='rain'&&hand.ok;if(aoe.visible){aoe.position.set(hand.gp.x,ground(hand.gp.x,hand.gp.z)+.3,hand.gp.z);aoe.material.opacity=.45+Math.sin(time*4)*.15}
