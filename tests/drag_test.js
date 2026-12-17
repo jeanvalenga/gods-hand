@@ -22,7 +22,19 @@ const G=w.__g;let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if
 // villagers at t=0
 const v0=G.items.filter(i=>i.k==='vill').map(i=>({x:i.o.position.x,z:i.o.position.z}));
 step(5);$('go').onclick();step(300);
-const V=THREE.Vector3,cv=$('c');const ev=(t,x,y,id=1)=>{const e=new w.MouseEvent(t,{clientX:x,clientY:y,button:0});e.pointerId=id;cv.dispatchEvent(e)};
+const V=THREE.Vector3,cv=$('c');// Os gestos de cópia usam a rodinha por padrão. O toque não tem botão central.
+const ev=(t,x,y,button=1,pointerType='mouse')=>{
+ const e=new w.MouseEvent(t,{clientX:x,clientY:y,button,cancelable:true});
+ e.pointerId=1;e.pointerType=pointerType;cv.dispatchEvent(e);return e
+};
+const touch=(t,x,y)=>ev(t,x,y,0,'touch');
+function checkLeftPan(q,label){
+ const center=G.camS.t.clone();
+ ev('pointerdown',q.x,q.y,0);step(25);
+ ev('pointermove',q.x+55,q.y,0);step(4);
+ ok(!G.build&&!G.ghost&&G.camS.t.distanceTo(center)>1,'esquerdo sobre '+label+' move o mapa sem copiar, mesmo após segurar');
+ ev('pointerup',q.x+55,q.y,0);G.camS.t.copy(center);step(60)
+}
 const scr=(x,z,dy=0)=>G.toScreen(new V(x,G.getH(x,z)+dy,z));const adiff=(a,b)=>Math.abs(((a-b)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);
 const RED=0xff5a4a,GREEN=0x9dff7a,col=()=>G.ghost.material.color.getHex();const esc=()=>{w.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}));step(2)};
 const HFP={cx:0,cz:0,hx:1.88,hz:1.88};
@@ -31,6 +43,11 @@ G.S.wood=60;G.S.stone=30;
 const H=G.blds.find(b=>b.k==='house');G.camS.t.set(H.x,0,H.z);G.camS.dDist=70;step(120);
 let s=scr(H.x,H.z,1.7);ev('pointermove',s.x,s.y);step(20);ok(G.hover===H,'mão passa por cima da casa pronta e ela acende');
 const w0=G.S.wood;{const nb=G.blds.length;ev('pointerdown',s.x,s.y);step(2);ev('pointerup',s.x,s.y);step(5);ok(G.build===null&&!G.ghost&&G.blds.length===nb&&G.S.wood===w0,'clique simples na casa (sem arrastar) não pega molde nem constrói');step(10);}
+checkLeftPan(s,'a casa');
+ok(ev('pointerdown',s.x,s.y).defaultPrevented,'rodinha bloqueia a rolagem automática do navegador');
+step(30);ev('pointerup',s.x,s.y);step(2);
+ok(!G.build&&!G.ghost,'segurar a rodinha sem arrastar não copia');
+ok(ev('auxclick',s.x,s.y).defaultPrevented,'clique auxiliar não ativa o navegador');
 // Com zoom, a ponta da mão cobre a parede de trás mesmo com o cursor no chão.
 {
  const yaw=G.camS.dYaw;G.camS.dYaw=H.ry+Math.PI;G.camS.dDist=35;step(90);
@@ -56,9 +73,9 @@ ev('pointerup',s.x,s.y);
  const q=(()=>{const x=H.x+1.5*ca+1.3*sa,z=H.z-1.5*sa+1.3*ca;return scr(x,z,1)})();ev('pointermove',q.x,q.y);step(3);const c0=G.camS.t.clone();
  ev('pointerdown',q.x,q.y);step(1);ev('pointermove',q.x+9,q.y);step(1);ok(G.build==='house'&&G.ghost&&G.ghost.geometry===H.o.geometry,'arrastar começando na borda da casa pega o molde na hora');
  for(let i=1;i<=5;i++){ev('pointermove',q.x+9+i*15,q.y+i*6);step(1)}ok(G.camS.t.distanceTo(c0)<.05,'arrastar a partir da casa não move o mapa ('+G.camS.t.distanceTo(c0).toFixed(3)+')');esc();ev('pointerup',q.x+80,q.y+30);step(3)
- ev('pointermove',s.x,s.y);step(5);const c1=G.camS.t.clone();ev('pointerdown',s.x,s.y);step(10);ok(G.build===null,'apertar rápido ainda não pega o molde');step(12);
- ok(G.build==='house'&&G.ghost&&G.ghost.geometry===H.o.geometry,'segurar parado ~0,35 s na casa pega o molde');ok(G.camS.t.distanceTo(c1)<.05,'segurar na casa não move o mapa');const beforeCancel=G.blds.length;
- esc();ev('pointerup',s.x,s.y);step(3);
+ ev('pointermove',s.x,s.y);step(5);const c1=G.camS.t.clone();touch('pointerdown',s.x,s.y);step(10);ok(G.build===null,'apertar rápido ainda não pega o molde');step(12);
+ ok(G.build==='house'&&G.ghost&&G.ghost.geometry===H.o.geometry,'no celular segurar parado ~0,35 s na casa pega o molde');ok(G.camS.t.distanceTo(c1)<.05,'segurar na casa não move o mapa');const beforeCancel=G.blds.length;
+ esc();touch('pointerup',s.x,s.y);step(3);
  ok(G.build===null&&!G.ghost&&G.blds.length===beforeCancel&&G.S.wood===w0,'Esc ao segurar a casa e soltar sem mover cancela sem obra nem gasto')}
 ev('pointermove',s.x,s.y);step(5);ev('pointerdown',s.x,s.y);step(2);ok(G.build===null,'só apertar ainda não pega o molde');ev('pointermove',s.x+12,s.y);step(2);
 ok(G.build==='house'&&G.ghost&&G.ghost.geometry===H.o.geometry,'pegar a casa pronta gera molde igual a ela (mesmo modelo)');
@@ -112,16 +129,21 @@ const cap0=G.S&&w.document.getElementById('rP').textContent;
  ok(!!side,'achou um lado livre pra estrada nova');
  const E={x:Pt.x+nx*side*16,z:Pt.z+nz*side*16};G.camS.t.set((Pt.x+E.x)/2,0,(Pt.z+E.z)/2);G.camS.dDist=80;step(120);
  // Arrasto rápido inicia a estrada, Esc cancela.
- const n0=G.ROADS.length,sp=scr(Pt.x,Pt.z),se=scr(E.x,E.z),t0=G.camS.t.clone();ev('pointermove',sp.x,sp.y);step(3);ev('pointerdown',sp.x,sp.y);ev('pointermove',sp.x+2,sp.y);step(2);
+ const n0=G.ROADS.length,sp=scr(Pt.x,Pt.z),se=scr(E.x,E.z),t0=G.camS.t.clone();checkLeftPan(sp,'a estrada');ev('pointermove',sp.x,sp.y);step(3);ev('pointerdown',sp.x,sp.y);ev('pointermove',sp.x+2,sp.y);step(2);
  ok(G.camS.t.distanceTo(t0)<.01,'mapa fica parado antes de puxar a estrada');
  ev('pointermove',sp.x+9,sp.y);step(1);ok(G.build==='road'&&G.roadA&&G.roadA.j===R,'arrastar rápido começando na estrada pronta já puxa estrada nova (1.8)');
  for(let i=1;i<=6;i++){ev('pointermove',sp.x+(se.x-sp.x)*i/6,sp.y+(se.y-sp.y)*i/6);step(1)}ok(!!G.roadPrev,'prévia da estrada aparece no arrasto rápido');ok(G.camS.t.distanceTo(t0)<.05,'arrastar a partir da estrada não move o mapa ('+G.camS.t.distanceTo(t0).toFixed(3)+')');
  esc();ev('pointerup',se.x,se.y);step(3);ok(G.ROADS.length===n0,'Esc cancela a estrada nova');
- {const far=scr(Pt.x+nx*side*-30,Pt.z+nz*side*-30);const g=far;ev('pointermove',g.x,g.y);step(3);const ct=G.camS.t.clone();ev('pointerdown',g.x,g.y);step(1);for(let i=1;i<=6;i++){ev('pointermove',g.x+i*20,g.y+i*8);step(1)}ev('pointerup',g.x+120,g.y+48);step(3);
+ {const far=scr(Pt.x+nx*side*-30,Pt.z+nz*side*-30);const g=far;ev('pointermove',g.x,g.y,0);step(3);const ct=G.camS.t.clone();ev('pointerdown',g.x,g.y,0);step(1);for(let i=1;i<=6;i++){ev('pointermove',g.x+i*20,g.y+i*8,0);step(1)}ev('pointerup',g.x+120,g.y+48,0);step(3);
   ok(G.build===null&&G.camS.t.distanceTo(ct)>1,'arrastar no chão vazio continua movendo o mapa')}
  G.camS.t.copy(t0);step(60);const sp2=scr(Pt.x,Pt.z),se2=scr(E.x,E.z);
- ev('pointermove',sp2.x,sp2.y);step(3);ev('pointerdown',sp2.x,sp2.y);step(30);
- ok(G.build==='road'&&G.roadA&&G.roadA.j===R&&G.roadPress,'segurar em cima da estrada pronta começa estrada nova daquele ponto');
+ ev('pointermove',sp2.x,sp2.y);step(3);touch('pointerdown',sp2.x,sp2.y);step(30);
+ ok(G.build==='road'&&G.roadA,'toque longo ainda começa estrada no celular');
+ esc();touch('pointerup',sp2.x,sp2.y);step(2);
+ ev('pointerdown',sp2.x,sp2.y);step(30);
+ ok(!G.build,'pressionar a rodinha sem arrastar não inicia estrada');
+ ev('pointermove',sp2.x+8,sp2.y);step(1);
+ ok(G.build==='road'&&G.roadA&&G.roadA.j===R&&G.roadPress,'arrastar com a rodinha sobre a estrada pronta começa estrada nova daquele ponto');
  for(let i=1;i<=8;i++){ev('pointermove',sp2.x+(se2.x-sp2.x)*i/8,sp2.y+(se2.y-sp2.y)*i/8);step(2)}ok(!!G.roadPrev,'prévia aparece ao arrastar pro lado');
  const wb=G.S.wood;ev('pointerup',se2.x,se2.y);step(3);const NR=G.ROADS[G.ROADS.length-1];
  ok(G.ROADS.length===n0+1&&NR.site,'soltar cria a estrada nova como obra');
@@ -129,5 +151,20 @@ const cap0=G.S&&w.document.getElementById('rP').textContent;
  ok(dd<.05,'estrada nova sai do eixo da estrada pronta ('+dd.toFixed(3)+')');ok(G.S.wood<wb,'cobrou madeira: '+(wb-G.S.wood));
  ok(G.build===null,'depois de soltar volta ao modo normal (não fica no modo estrada)');
  ok(G.items.some(i=>i.job===NR),'aldeões chamados pra fazer a estrada');}
+// O botão esquerdo ainda coloca moldes escolhidos na barra.
+for(const k of ['shrine','totem']){
+ const lot=G.LOTS.find(l=>G.canBuild(l.x,l.z,l.ry,HFP));
+ G.camS.t.set(lot.x,0,lot.z);step(80);
+ const pt=scr(lot.x,lot.z);
+ G.setBuild(k,{ry:lot.ry});
+ ev('pointerdown',pt.x,pt.y,0);ev('pointerup',pt.x,pt.y,0);
+ const b=G.blds.at(-1);
+ ok(b.k===k&&b.site,'esquerdo coloca molde do menu: '+k);
+ G.finishSites();step(30);
+ const target=scr(b.x,b.z,1.9);
+ ev('pointerdown',target.x,target.y);ev('pointermove',target.x+20,target.y);step(2);
+ ok(G.build===k&&G.ghost.geometry===b.o.geometry,'rodinha copia a construção pronta: '+k);
+ esc();ev('pointerup',target.x+20,target.y)
+}
 step(200);ok(errs.length===0,'sem erros no console '+errs.slice(0,3).join(' | '));
 console.log(fails?`${fails} FALHA(S)`:'TUDO OK');process.exit(fails?1:0);
