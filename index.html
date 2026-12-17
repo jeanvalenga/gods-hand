@@ -844,7 +844,10 @@ function canRot(){return!!(build&&build!=='road'&&ghost)}
 function rotBuild(d){if(!canRot())return false;const{x,z}=hand.gp;const a=(ghostRot(x,z)+d)%(Math.PI*2);bRot=a<0?a+Math.PI*2:a;sfx('tick');updGhost();return true}
 function rotUI(){const on=canRot();for(const[id,t]of[['bRotL','esquerda'],['bRotR','direita']]){const b=$(id);b.classList.toggle('on',on);b.setAttribute('aria-label',on?`Girar a construção para a ${t}`:`Girar para a ${t}`);b.title=on?'Gira a construção':''}}
 let dragMold=false,panRoad=null,pendMold=null,pendT=0,moldTip=false;
-function setBuild(k,opt={}){roadCancel();bRot=opt.ry??null;wAcc=0;roadPress=false;if(!k)dragMold=false;if(ghost){scene.remove(ghost);ghost=null}build=k;document.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',b.dataset.b===k));{const bb=document.getElementById('bBuild');if(bb)bb.classList.toggle('on',!!k||!document.getElementById('tray').hidden)}if(k){if(spell)setSpell(null);ghost=new T.Mesh(opt.geo||BGEO[k](),ghostM);ghost.userData.fp=fpOf(ghost.geometry);scene.add(ghost)}rotUI()}
+function setBuild(k,opt={}){roadCancel();bRot=opt.ry??null;wAcc=0;roadPress=false;if(!k){
+ // Esc pode cancelar o molde antes do pointerup.
+ dragMold=false;if(mode==='build')mode=null
+}if(ghost){scene.remove(ghost);ghost=null}build=k;document.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',b.dataset.b===k));{const bb=document.getElementById('bBuild');if(bb)bb.classList.toggle('on',!!k||!document.getElementById('tray').hidden)}if(k){if(spell)setSpell(null);ghost=new T.Mesh(opt.geo||BGEO[k](),ghostM);ghost.userData.fp=fpOf(ghost.geometry);scene.add(ghost)}rotUI()}
 function holdK(){return!down||down.moved?0:panRoad&&mode==='pan'?clamp((now()-panRoad.t)/HOLD_T,0,1):pendMold&&mode==='moldPend'?clamp((now()-pendT)/HOLD_T,0,1):0}
 const HOLD_T=.3;
 function roadAt(x,z){let best=null,bd=0;for(const r of ROADS){if(r.site)continue;const d=segDist(x,z,r.a,r.b)-r.w/2;if(d<bd){bd=d;best=r}}return best}

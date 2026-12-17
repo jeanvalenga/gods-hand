@@ -1,6 +1,6 @@
-const fs=require('fs'),{JSDOM}=require('jsdom');
+const fs=require('fs');
 const html=fs.readFileSync(process.argv[2],'utf8').replace(/<script[\s\S]*?<\/script>/g,'');
-const dom=new JSDOM(html,{pretendToBeVisual:true});const w=dom.window;
+const w=require('./test_window')(html);
 const THREE=require('three');
 class FakeRen{constructor(){this.shadowMap={};this.domElement=w.document.createElement('canvas')}setPixelRatio(){}setSize(){}render(s,c){s.updateMatrixWorld();}}
 const T=Object.assign({},THREE,{WebGLRenderer:FakeRen});
@@ -38,7 +38,9 @@ const w0=G.S.wood;{const nb=G.blds.length;ev('pointerdown',s.x,s.y);step(2);ev('
  ev('pointerdown',q.x,q.y);step(1);ev('pointermove',q.x+9,q.y);step(1);ok(G.build==='house'&&G.ghost&&G.ghost.geometry===H.o.geometry,'arrastar começando na borda da casa pega o molde na hora');
  for(let i=1;i<=5;i++){ev('pointermove',q.x+9+i*15,q.y+i*6);step(1)}ok(G.camS.t.distanceTo(c0)<.05,'arrastar a partir da casa não move o mapa ('+G.camS.t.distanceTo(c0).toFixed(3)+')');esc();ev('pointerup',q.x+80,q.y+30);step(3)
  ev('pointermove',s.x,s.y);step(5);const c1=G.camS.t.clone();ev('pointerdown',s.x,s.y);step(10);ok(G.build===null,'apertar rápido ainda não pega o molde');step(12);
- ok(G.build==='house'&&G.ghost&&G.ghost.geometry===H.o.geometry,'segurar parado ~0,35 s na casa pega o molde');ok(G.camS.t.distanceTo(c1)<.05,'segurar na casa não move o mapa');esc();ev('pointerup',s.x,s.y);step(3);G.S.wood=w0}
+ ok(G.build==='house'&&G.ghost&&G.ghost.geometry===H.o.geometry,'segurar parado ~0,35 s na casa pega o molde');ok(G.camS.t.distanceTo(c1)<.05,'segurar na casa não move o mapa');const beforeCancel=G.blds.length;
+ esc();ev('pointerup',s.x,s.y);step(3);
+ ok(G.build===null&&!G.ghost&&G.blds.length===beforeCancel&&G.S.wood===w0,'Esc ao segurar a casa e soltar sem mover cancela sem obra nem gasto')}
 ev('pointermove',s.x,s.y);step(5);ev('pointerdown',s.x,s.y);step(2);ok(G.build===null,'só apertar ainda não pega o molde');ev('pointermove',s.x+12,s.y);step(2);
 ok(G.build==='house'&&G.ghost&&G.ghost.geometry===H.o.geometry,'pegar a casa pronta gera molde igual a ela (mesmo modelo)');
 ok(adiff(G.ghost.rotation.y,H.ry)<.01,'molde começa na mesma rotação da casa');
@@ -84,7 +86,7 @@ const cap0=G.S&&w.document.getElementById('rP').textContent;
  let Pt=P;if(!side){for(let t=.1;t<.9&&!side;t+=.05){const p={x:R.a.x+dx*t,z:R.a.z+dz*t};for(const sg of[1,-1]){const q=G.planRoad(G.snapEnd(p),{x:p.x+nx*sg*16,z:p.z+nz*sg*16,j:null});if(q.ok){side=sg;Pt=p;break}}}}
  ok(!!side,'achou um lado livre pra estrada nova');
  const E={x:Pt.x+nx*side*16,z:Pt.z+nz*side*16};G.camS.t.set((Pt.x+E.x)/2,0,(Pt.z+E.z)/2);G.camS.dDist=80;step(120);
- // quick drag pans and builds nothing
+ // Arrasto rápido inicia a estrada, Esc cancela.
  const n0=G.ROADS.length,sp=scr(Pt.x,Pt.z),se=scr(E.x,E.z),t0=G.camS.t.clone();ev('pointermove',sp.x,sp.y);step(3);ev('pointerdown',sp.x,sp.y);step(1);
  ev('pointermove',sp.x+9,sp.y);step(1);ok(G.build==='road'&&G.roadA&&G.roadA.j===R,'arrastar rápido começando na estrada pronta já puxa estrada nova (1.8)');
  for(let i=1;i<=6;i++){ev('pointermove',sp.x+(se.x-sp.x)*i/6,sp.y+(se.y-sp.y)*i/6);step(1)}ok(!!G.roadPrev,'prévia da estrada aparece no arrasto rápido');ok(G.camS.t.distanceTo(t0)<.05,'arrastar a partir da estrada não move o mapa ('+G.camS.t.distanceTo(t0).toFixed(3)+')');
@@ -102,4 +104,4 @@ const cap0=G.S&&w.document.getElementById('rP').textContent;
  ok(G.build===null,'depois de soltar volta ao modo normal (não fica no modo estrada)');
  ok(G.items.some(i=>i.job===NR),'aldeões chamados pra fazer a estrada');}
 step(200);ok(errs.length===0,'sem erros no console '+errs.slice(0,3).join(' | '));
-console.log(fails?`${fails} FALHA(S)`:'TUDO OK');process.exit(0);
+console.log(fails?`${fails} FALHA(S)`:'TUDO OK');process.exit(fails?1:0);
