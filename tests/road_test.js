@@ -1,6 +1,6 @@
-const fs=require('fs'),{JSDOM}=require('jsdom');
+const fs=require('fs');
 const html=fs.readFileSync(process.argv[2],'utf8').replace(/<script[\s\S]*?<\/script>/g,'');
-const dom=new JSDOM(html,{pretendToBeVisual:true});const w=dom.window;
+const w=require('./test_window')(html);
 const THREE=require('three');
 class FakeRen{constructor(){this.shadowMap={};this.domElement=w.document.createElement('canvas')}setPixelRatio(){}setSize(){}render(s,c){s.updateMatrixWorld();}}
 const T=Object.assign({},THREE,{WebGLRenderer:FakeRen});
@@ -78,4 +78,4 @@ G.finishSites();step(2);
 // esc cancels mid drag
 {G.S.wood=40;$('bRoad').onclick();step(2);const s=scr(G.tw(-30,20).x,G.tw(-30,20).z);ev('pointermove',s.x,s.y);ev('pointerdown',s.x,s.y);step(2);ev('pointermove',s.x+80,s.y);step(2);w.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}));step(2);ok(!G.roadA&&!G.roadPrev&&G.build===null,'Esc cancela o arraste e sai do modo');ev('pointerup',s.x+80,s.y);step(2)}
 step(200);ok(errs.length===0,'sem erros no console '+errs.slice(0,3).join(' | '));
-console.log(fails?`${fails} FALHA(S)`:'TUDO OK');process.exit(0);
+console.log(fails?`${fails} FALHA(S)`:'TUDO OK');process.exit(fails?1:0);

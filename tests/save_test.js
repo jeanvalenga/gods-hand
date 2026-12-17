@@ -1,8 +1,8 @@
-// 1.7: salvar o jogo + aviso sem WebGL. Uso: node save_test.js ../src/index.html game.js
-const fs=require('fs'),os=require('os'),path=require('path'),{JSDOM}=require('jsdom'),cp=require('child_process');
+// 1.7: salvar o jogo + aviso sem WebGL. Uso: node save_test.js ../index.html game.js
+const fs=require('fs'),os=require('os'),path=require('path'),cp=require('child_process');
 const PH=process.argv[4]||'a',SAVEF=path.join(os.tmpdir(),'gh_save_test.json'),EXPF=path.join(os.tmpdir(),'gh_save_expect.json');
 const html=fs.readFileSync(process.argv[2],'utf8').replace(/<script[\s\S]*?<\/script>/g,'');
-const dom=new JSDOM(html,{pretendToBeVisual:true});const w=dom.window;
+const w=require('./test_window')(html);
 const THREE=require('three');
 class FakeRen{constructor(){if(PH==='nogl')throw new Error('Error creating WebGL context.');this.shadowMap={};this.domElement=w.document.createElement('canvas')}setPixelRatio(){}setSize(){}render(s,c){s.updateMatrixWorld()}}
 const T=Object.assign({},THREE,{WebGLRenderer:FakeRen});

@@ -24,14 +24,18 @@ python3 -m http.server 8000
 Abra http://localhost:8000 e clique em **Começar**. O jogo salva sozinho no navegador (localStorage).
 
 ## Rodar os testes
-Node 18+:
+Na raiz do repositório, com Node 18+ e Python 3:
 ```
 cd tests
-npm install jsdom three@0.149.0
+npm install --no-save --package-lock=false jsdom@26.1.0 three@0.149.0
 python3 -c "import re;s=open('../index.html').read();open('game.js','w').write(re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)[-1])"
-for t in town_test road_test rot_test drag_test grip_test tray_test save_test vill_test harness; do node $t.js ../index.html game.js; done
+falhas=0
+for t in town_test road_test rot_test drag_test grip_test tray_test save_test vill_test harness; do
+  node "$t.js" ../index.html game.js || falhas=1
+done
+test "$falhas" -eq 0
 ```
-Cada teste termina com "TUDO OK" quando passa. Não suba `game.js` nem `node_modules`.
+Quando passam, os oito arquivos `*_test.js` terminam com "TUDO OK" e `harness.js` termina com "OK no exceptions". Não suba `game.js` nem `node_modules`.
 
 ## Onde paramos
 - Fase 1 (base da cidade) está feita: 1.1 a 1.7 no backlog.
@@ -41,9 +45,10 @@ Cada teste termina com "TUDO OK" quando passa. Não suba `game.js` nem `node_mod
 
 ## Regras de trabalho
 - Uma tarefa por vez, na ordem do backlog.
-- Testar antes de subir: rodar todos os testes e jogar de verdade. Não quebrar nada da lista de regressão do backlog.
+- Sugerir melhorias e esperar o Jean aprovar antes de mudar o jogo. Bugs e ajustes óbvios podem ser corrigidos direto e devem entrar no resumo.
+- Rodar todos os testes e conferir os critérios de pronto e a lista de regressão do backlog. Enviar um resumo e uma lista curta para o Jean jogar e conferir a imagem. Esperar a aprovação dele antes de iniciar a fase seguinte.
 - Escrever ou ajustar o teste da tarefa em `tests/`.
 - Ao terminar, atualizar o `backlog.md` (marcar feito, anotar o que ficou pendente).
-- Commit direto na `main`, com mensagem clara dizendo a tarefa (ex.: `2.1: campos de trigo`).
+- Fazer o commit em uma branch da tarefa, com mensagem clara, e abrir pull request para `main`. O Jean faz o merge e o GitHub Pages publica.
 - Nada de chaves, senhas ou dados pessoais no repositório.
 - Manter o crédito do modelo dos aldeões (Quaternius, CC0) na tela de início.

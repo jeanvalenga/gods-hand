@@ -1,6 +1,6 @@
-const fs=require('fs'),{JSDOM}=require('jsdom');
+const fs=require('fs');
 const html=fs.readFileSync(process.argv[2],'utf8').replace(/<script[\s\S]*?<\/script>/g,'');
-const dom=new JSDOM(html,{pretendToBeVisual:true});const w=dom.window;
+const w=require('./test_window')(html);
 const THREE=require('three');
 class FakeRen{constructor(){this.shadowMap={};this.domElement=w.document.createElement('canvas')}setPixelRatio(){}setSize(){}render(s,c){s.updateMatrixWorld();}}
 const T=Object.assign({},THREE,{WebGLRenderer:FakeRen});
@@ -87,3 +87,4 @@ test('rock','pedra',.3);
 step(60);G.hand.g.updateMatrixWorld(true);ok(G.hand.hb===0&&G.hand.gc===null,'depois de soltar, a mão volta ao normal');
 ok(errs.length===0,'nenhum erro no console ('+errs.length+')');
 console.log(fails?'FALHOU '+fails:'TUDO OK');
+if(fails)process.exitCode=1;

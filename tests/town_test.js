@@ -1,6 +1,6 @@
-const fs=require('fs'),{JSDOM}=require('jsdom');
+const fs=require('fs');
 const html=fs.readFileSync(process.argv[2],'utf8').replace(/<script[\s\S]*?<\/script>/g,'');
-const dom=new JSDOM(html,{pretendToBeVisual:true});const w=dom.window;
+const w=require('./test_window')(html);
 const THREE=require('three');
 class FakeRen{constructor(){this.shadowMap={};this.domElement=w.document.createElement('canvas')}setPixelRatio(){}setSize(){}render(s,c){s.updateMatrixWorld();}}
 const T=Object.assign({},THREE,{WebGLRenderer:FakeRen});
@@ -86,4 +86,4 @@ step(300);
  console.log('níveis',lv.join(' -> '));ok(/Cidade/.test($('lvT').textContent),'chegou na Cidade (aldeões '+G.S.vills+')')}
 step(60*30);
 ok(errs.length===0,'sem erros no console '+errs.slice(0,3).join(' | '));
-setTimeout(()=>{ok(!$('win').classList.contains('off'),'tela de vitória aparece: '+$('winT').textContent);console.log(fails?`${fails} FALHA(S)`:'TUDO OK');process.exit(0)},3200);
+setTimeout(()=>{ok(!$('win').classList.contains('off'),'tela de vitória aparece: '+$('winT').textContent);console.log(fails?`${fails} FALHA(S)`:'TUDO OK');process.exit(fails?1:0)},3200);
