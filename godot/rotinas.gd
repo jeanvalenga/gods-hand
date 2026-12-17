@@ -1,5 +1,7 @@
 extends RefCounted
 
+const HUD = preload("res://hud.gd")
+
 class Morador:
 	var corpo: Node3D
 	var casa: Node3D
@@ -44,9 +46,9 @@ var painel := Label.new()
 
 func _init(cena: Node3D) -> void:
 	vila = cena
-	painel.position = Vector2(10, 30)
-	painel.add_theme_constant_override("outline_size", 5)
-	painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	HUD.legenda(painel, "ffdf93", 18)
+	painel.grow_horizontal = Control.GROW_DIRECTION_END
+	painel.position = Vector2(18, 16)
 	vila.add_child(painel)
 	for objeto: Node3D in vila.caixas:
 		if objeto.scene_file_path != vila.ALDEAO.resource_path:
@@ -392,7 +394,7 @@ func atualizar(dt: float) -> void:
 	atualizar_painel()
 
 func atualizar_painel() -> void:
-	painel.text = "Madeira %d    Pedra %d    Fé %d    Em oração %d    Alinhamento %+d    População %d/%d" % [
+	painel.text = "Madeira  %d    Pedra  %d    ✦ Fé  %d    Em oração  %d    Alinhamento  %+d    População  %d/%d" % [
 		estoque.madeira, estoque.pedra, floori(fe),
 		moradores.filter(func(m): return m.estado == "rezar").size(), vila.milagres.alinhamento,
 		moradores.size(), vila.construcao.prontos.values().count("Casa") * 3]

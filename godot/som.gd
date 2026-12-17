@@ -14,7 +14,10 @@ func _ready() -> void:
 	text = "Silenciar"
 	focus_mode = Control.FOCUS_NONE
 	toggle_mode = true
-	set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	var hud = preload("res://hud.gd")
+	hud.botao(self, "a9e9df")
+	custom_minimum_size.x = 130
+	hud.canto(self, Control.PRESET_TOP_RIGHT, Vector2(-18, 16))
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	toggled.connect(silenciar)
 

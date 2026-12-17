@@ -863,6 +863,36 @@ func testar_revisao() -> bool:
 	print("Depósito, mar, missões, impacto, arremesso do Tutu e recarga ",ok)
 	return ok
 
+func testar_hud(jogo) -> bool:
+	var v = jogo.vila
+	var c = v.construcao
+	var original := root.size
+	var ok: bool = jogo.meta.visible and not jogo.erro.visible
+	c.selecionar("Casa")
+	for tamanho in [Vector2i(960, 540), Vector2i(1280, 960)]:
+		root.size = tamanho
+		v.som.button_pressed = tamanho.x == 960
+		await physics_frame
+		await process_frame
+		await process_frame
+		var tela := root.get_visible_rect()
+		var areas: Array[Rect2] = []
+		for elemento in [v.rotinas.painel, v.get_node("Atalhos"), v.som, jogo.meta,
+				v.tutu.estado.get_parent().get_parent(), c.aviso, c.barra, v.get_node("Controles")]:
+			var area: Rect2 = elemento.get_global_rect()
+			ok = ok and elemento.is_visible_in_tree() and tela.encloses(area) and area.has_area()
+			for outra in areas:
+				ok = ok and not area.intersects(outra)
+			areas.append(area)
+		print("HUD ", tamanho, " ", ok)
+		for b in c.barra.get_children():
+			ok = ok and b.text.contains("\n") and b.button_pressed == (b.name == "Casa")
+			ok = ok and b.size.y >= 60 and b.mouse_filter == Control.MOUSE_FILTER_IGNORE
+	c.cancelar()
+	root.size = original
+	await physics_frame
+	return ok and not c.barra.get_node("Casa").button_pressed
+
 func testar_partida() -> bool:
 	var caminho := "user://teste-%d.save" % Time.get_ticks_usec()
 	var teste = await abrir_partida(caminho,true)
@@ -894,6 +924,7 @@ func testar_partida() -> bool:
 	v.rotinas.preparar_mapa()
 	ok = ok and v.rotinas.moradores.size() == 16 and v.rotinas.estoque == {"madeira":4,"pedra":2}
 	print("Início com 16 aldeões e estoque web ",ok)
+	ok = await testar_hud(jogo) and ok
 	ok = testar_obras(v) and ok
 	if v.construcao.obras.is_empty():
 		return false

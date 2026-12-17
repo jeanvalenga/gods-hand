@@ -1,5 +1,7 @@
 extends RefCounted
 
+const HUD = preload("res://hud.gd")
+
 const CUSTOS = {"Casa": Vector2i(6,0), "Santuário": Vector2i(8,4), "Totem": Vector2i(6,6), "Estrada": Vector2i(1,0)}
 const TRABALHO = {"Casa": 9, "Santuário": 10, "Totem": 8}
 const RAIO = {"Casa": 1.875, "Santuário": 1.8, "Totem": 1.1}
@@ -44,26 +46,32 @@ func _init(cena: Node3D) -> void:
 	tinta.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	tinta.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	vila.add_child(barra)
-	barra.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	barra.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	HUD.canto(barra, Control.PRESET_BOTTOM_LEFT, Vector2(18, -18))
+	barra.add_theme_constant_override("separation", 10)
 	barra.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for nome in CUSTOS:
 		var b := Button.new()
 		b.name = nome
+		HUD.botao(b)
+		b.toggle_mode = true
+		b.custom_minimum_size = Vector2(205, 66)
 		b.text = nome + "\n" + ("1 madeira / 5 m" if nome == "Estrada" else "%d madeira • %d pedra" % [CUSTOS[nome].x,CUSTOS[nome].y])
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.focus_mode = Control.FOCUS_NONE
 		barra.add_child(b)
-	aviso.position = Vector2(10,158)
-	aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	aviso.add_theme_constant_override("outline_size",6)
 	vila.add_child(aviso)
+	HUD.legenda(aviso, "fff1c8", 20)
+	HUD.canto(aviso, Control.PRESET_CENTER_BOTTOM, Vector2(0, -100))
+	aviso.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	aviso.hide()
 
 func cancelar() -> void:
 	if molde:
 		molde.queue_free()
 		molde = null
+	if tipo != "":
+		barra.get_node(tipo).button_pressed = false
 	tipo = ""
 	inicio = null
 	ultimo_trecho = null
@@ -78,6 +86,7 @@ func selecionar(nome: String) -> void:
 	vila.milagres.cancelar()
 	cancelar()
 	tipo = nome
+	barra.get_node(nome).button_pressed = true
 	molde = preload("res://casa.tscn").instantiate() if nome == "Casa" else Node3D.new()
 	vila.add_child(molde)
 	if nome == "Casa":
@@ -343,7 +352,12 @@ func atualizar(p: Variant) -> void:
 		tinta.albedo_color = Color("69ff8180")
 	var dica := "Arraste a partir de uma rua" if tipo == "Estrada" else "Q/E ou roda para girar"
 	if falta != Vector2i.ZERO:
-		dica = "Faltam %d madeira e %d pedra" % [falta.x,falta.y]
+		var itens := PackedStringArray()
+		if falta.x > 0:
+			itens.append("Madeira −%d" % falta.x)
+		if falta.y > 0:
+			itens.append("Pedra −%d" % falta.y)
+		dica = "Em falta  •  " + "  •  ".join(itens)
 	elif not ok and (tipo != "Estrada" or inicio != null):
 		dica = "Local inválido"
 	elif valido:

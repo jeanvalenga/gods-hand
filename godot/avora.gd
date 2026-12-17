@@ -1,5 +1,7 @@
 extends Node3D
 
+const HUD = preload("res://hud.gd")
+
 const CASA_A = preload("res://modelos/casa.glb")
 const CASA_B = preload("res://modelos/casa_b.glb")
 @onready var camera: Camera3D = $Camera
@@ -83,10 +85,12 @@ func _ready() -> void:
 	ambiente.fog_light_color = Color("9fbedb")
 	camera.environment = ambiente
 	var legenda := Label.new()
-	legenda.text = "  ÁVORA    •    1 Vila     2 Casa     3 Tutu     4 Templo     V Trocar casa"
-	legenda.add_theme_constant_override("outline_size", 6)
-	legenda.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	legenda.name = "Atalhos"
+	legenda.text = "1 Vila   2 Casa   3 Tutu   4 Templo   V Trocar casa"
+	HUD.legenda(legenda, "b9e9e5", 17)
 	add_child(legenda)
+	HUD.canto(legenda, Control.PRESET_TOP_RIGHT, Vector2(-160, 16))
+	legenda.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	add_child(som)
 	brilho.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	brilho.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -99,13 +103,17 @@ func _ready() -> void:
 	mao = preload("res://mao.gd").new($Mao)
 	var controles := HBoxContainer.new()
 	add_child(controles)
-	controles.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	controles.name = "Controles"
+	controles.add_theme_constant_override("separation", 8)
+	HUD.canto(controles, Control.PRESET_BOTTOM_RIGHT, Vector2(-18, -18))
 	controles.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	controles.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	for sentido in [-1,0,1]:
 		var b := Button.new()
 		b.text = ["↶","Cancelar","↷"][sentido+1]
-		b.custom_minimum_size = Vector2(52,48)
+		HUD.botao(b, "a9e9df")
+		b.tooltip_text = ["Girar à esquerda", "Cancelar (Esc)", "Girar à direita"][sentido+1]
+		b.custom_minimum_size = Vector2(58, 66)
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(controle.bind(sentido))
 		controles.add_child(b)
@@ -359,6 +367,7 @@ func _physics_process(dt: float) -> void:
 	camera.environment.background_color = Color("93cbed").lerp(cor,absf(milagres.alinhamento)/100)
 	camera.environment.fog_light_color = camera.environment.background_color
 	construcao.atualizar(chao)
+	construcao.aviso.visible = not construcao.aviso.text.is_empty()
 	milagres.mirar(chao)
 	if chao != null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "":
 		destacar(escolher(chao))

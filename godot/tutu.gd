@@ -1,5 +1,7 @@
 extends RefCounted
 
+const HUD = preload("res://hud.gd")
+
 const RAIO := 1.5
 
 var vila: Node3D
@@ -28,16 +30,21 @@ func _init(cena: Node3D) -> void:
 	corpo = vila.get_node("Tutu")
 	animacao = preload("res://animacao_tutu.gd").new(corpo)
 	var painel := VBoxContainer.new()
-	painel.position = Vector2(10, 58)
+	var cartao := PanelContainer.new()
+	cartao.position = Vector2(18, 74)
+	cartao.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cartao.add_theme_stylebox_override("panel", HUD.caixa("082032ed", "497382"))
+	vila.add_child(cartao)
 	painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vila.add_child(painel)
+	cartao.add_child(painel)
 	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 10)
 	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	painel.add_child(linha)
 	for texto in ["Cruel", "Bondoso"]:
 		var nome := Label.new()
 		nome.text = texto
-		nome.add_theme_constant_override("outline_size", 5)
+		nome.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		linha.add_child(nome)
 		if texto == "Cruel":
 			barra.min_value = -100
@@ -56,14 +63,17 @@ func _init(cena: Node3D) -> void:
 			barra.draw.connect(desenhar_marca)
 			linha.add_child(barra)
 	var chamar := Button.new()
+	HUD.botao(chamar)
 	chamar.text = "Chamar Tutu"
 	chamar.pressed.connect(chamar_tutu)
 	linha.add_child(chamar)
-	estado.add_theme_constant_override("outline_size", 5)
+	estado.add_theme_font_size_override("font_size", 18)
 	painel.add_child(estado)
 	vila.add_child(menu)
+	menu.add_theme_constant_override("separation", 8)
 	for texto in ["Carinho", "Tapa", "Seguir"]:
 		var botao := Button.new()
+		HUD.botao(botao, "ffbca5" if texto == "Tapa" else "ffda87")
 		botao.text = texto
 		menu.add_child(botao)
 		if texto == "Seguir":

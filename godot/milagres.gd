@@ -1,5 +1,7 @@
 extends RefCounted
 
+const HUD = preload("res://hud.gd")
+
 const CUSTO = 40
 const ARVORE = preload("res://modelos/arvore.glb")
 var vila: Node3D
@@ -19,7 +21,8 @@ func _init(cena: Node3D) -> void:
 		b.toggle_mode = true
 		b.name = nome
 		b.text = nome + "\n40 fé"
-		b.custom_minimum_size.x = 90
+		HUD.botao(b, "99efea")
+		b.custom_minimum_size = Vector2(126, 66)
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.focus_mode = Control.FOCUS_NONE
 		vila.construcao.barra.add_child(b)
@@ -53,7 +56,7 @@ func mirar(p: Variant) -> void:
 		mira.position = p + Vector3.UP * 0.3
 	for nome in ["Chuva", "Fogo"]:
 		var b: Button = vila.construcao.barra.get_node(nome)
-		b.modulate = Color("888888") if vila.rotinas.fe < CUSTO else Color.WHITE
+		b.modulate = Color("bcbcbc") if vila.rotinas.fe < CUSTO else Color.WHITE
 		b.button_pressed = escolha == nome
 
 func mouse(e: InputEventMouseButton, p: Variant) -> bool:

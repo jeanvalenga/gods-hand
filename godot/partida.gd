@@ -1,5 +1,7 @@
 extends Node
 
+const HUD = preload("res://hud.gd")
+
 const Arquivo = preload("res://arquivo.gd")
 var teste_madeira := OS.is_debug_build() and OS.get_cmdline_user_args().has("--madeira-999")
 var caminho := "user://avora.save"
@@ -28,12 +30,14 @@ func _ready() -> void:
 	var camada := CanvasLayer.new()
 	add_child(camada)
 	camada.add_child(meta)
-	meta.position = Vector2(430, 60)
-	meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	meta.add_theme_constant_override("outline_size", 5)
+	HUD.legenda(meta)
+	HUD.canto(meta, Control.PRESET_TOP_RIGHT, Vector2(-18, 74))
+	meta.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	camada.add_child(erro)
-	erro.position = Vector2(430, 140)
-	erro.add_theme_constant_override("outline_size", 5)
+	HUD.legenda(erro, "ffbfaa")
+	HUD.canto(erro, Control.PRESET_CENTER_TOP, Vector2(0, 198))
+	erro.hide()
 	camada.add_child(tela)
 	tela.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	montar_abertura()
@@ -112,7 +116,7 @@ func pausar(sim: bool) -> void:
 		if n is Control:
 			n.modulate.a = 0.0 if sim else 1.0
 	meta.visible = not sim
-	erro.visible = not sim
+	erro.visible = not sim and not erro.text.is_empty()
 	tela.visible = sim
 	vila.get_node("Mao").visible = not sim
 	if sim:
@@ -166,6 +170,7 @@ func salvar() -> void:
 	d.nascimento = nascimento
 	erro.text = "" if Arquivo.gravar(caminho,d) else "Não foi possível salvar a partida."
 	erro.visible = not erro.text.is_empty()
+	erro.visible = not erro.text.is_empty()
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED]:
@@ -215,5 +220,5 @@ func atualizar_hud() -> void:
 			jogar.grab_focus()
 			salvar()
 	meta.text = ["Aldeia  •  %d de 25 para virar Vila","Vila  •  %d de 40 para virar Cidade","Cidade de Ávora  •  %d aldeões"][nivel] % p
-	meta.text += "\n" + vila.objetivos()
+	meta.text = "✦  " + meta.text + "\n" + vila.objetivos()
 	r.atualizar_painel()
