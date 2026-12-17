@@ -37,7 +37,7 @@ Quando passam, os oito arquivos `*_test.js` terminam com "TUDO OK" e `harness.js
 - Fase 1 (base da cidade) está completa e aprovada (1.1 a 1.7).
 - Manutenção concluída. Esc cancela a construção antes de soltar o ponteiro e a suíte detecta exceções nos eventos.
 - A tarefa 2.1 só começa quando o Jean jogar e aprovar os dois ajustes abaixo:
-  - Ajustes pós-Fase 1, já no código e aguardando revisão jogando: molde revisado (mira pela ponta da mão com zoom, arrasto de 4 px no mouse, arrastar a partir de qualquer parte da casa ou de uma estrada pronta já pega o molde sem mover o mapa; segurar ~0,3 s também pega; clique simples não pega) e aldeões desviando de construções (testes `drag_test`, `rot_test`, `vill_test`).
+  - Cópia revisada. No mouse, pressionar a rodinha e arrastar uma casa, santuário ou totem pronto gera um molde. Na estrada, inicia outro trecho. O esquerdo move o mapa e continua colocando moldes do menu. No celular, o gesto de toque continua valendo. Falta o Jean conferir esse controle e o desvio de construções pelos aldeões (`drag_test`, `rot_test`, `vill_test`).
 - Depois: Fase 2 (comida e profissões), Fase 3 (construções novas), Fase 4 (ilhas e conquista). Detalhes e critérios no `backlog.md`.
 
 ## Regras de trabalho

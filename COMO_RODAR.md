@@ -21,12 +21,12 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 ## Controles
 - Mover o mouse: a mão segue, e brilha no que está na ponta dos dedos.
 - Clicar e segurar em aldeão, árvore ou pedra: pega. Soltar parado: coloca no chão. Soltar com a mão em movimento: arremessa.
-- Arrastar no chão, WASD ou setas: move a câmera. Roda do mouse: zoom. Botão direito (ou do meio) ou Q/E: gira a câmera.
+- Arrastar com o botão esquerdo no chão, em casas ou em estradas move o mapa. WASD e setas também movem. Rolar a roda dá zoom. Botão direito ou Q/E giram a câmera.
 - Clicar no Tutu: abre o menu (carinho, tapa).
 - Barra de baixo: construir casa, santuário, totem e estrada; milagres de Chuva e Fogo.
 - Com o molde de casa, santuário ou totem na mão: roda do mouse ou Q/E giram a construção (15° por passo). No celular, os botões de girar da barra giram a construção (45°) enquanto o molde está na mão; sem molde, eles giram a câmera como antes.
-- Pegar uma casa pronta com a mão (clicar e segurar em cima dela) gera um molde igual; arraste até um lugar livre e solte. Os aldeões vão até lá e constroem.
-- Com madeira, arrastar a partir de uma estrada pronta começa uma estrada nova na hora. Para mover a câmera, arraste no chão vazio.
+- Para copiar uma casa, um santuário ou um totem pronto, pressione a rodinha do mouse, arraste e solte onde o molde ficar verde. A obra tem o custo normal. Esc cancela.
+- Para puxar uma estrada nova, pressione a rodinha sobre uma estrada pronta e arraste. No celular, arraste com o dedo ou segure por cerca de 0,3 s sobre a casa ou estrada.
 - Estrada: clique em **Estrada**, segure numa rua e arraste até onde ela deve ir. Solte para construir. Esc (ou o botão de novo) sai do modo.
 
 ## O que conferir na 1.1 (pré-cidade organizada)
@@ -53,8 +53,8 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Correção: se a janela perder o foco ou o navegador soltar o toque (por exemplo ao redimensionar), a lista de toques é limpa e a mão volta a responder.
 
 ## O que conferir na 1.4 (construir arrastando)
-- Passe a mão por cima de uma casa pronta: ela acende. Clique, segure e arraste um pouco: vira um molde igual (desde a 1.5, um clique simples sem arrastar não pega o molde) (mesmo modelo e mesma rotação), e a casa original fica onde está. Arraste e solte num lugar livre. Custa o mesmo que uma casa nova (6 madeira); sem madeira, não pega.
-- Estrada: clique numa estrada pronta, segure cerca de 0,3 s parado (o anel cresce) e arraste pro lado. Sai uma estrada nova daquele ponto, com as mesmas regras e o mesmo custo da 1.2. Ao soltar, volta ao modo normal. Com madeira, o arrasto rápido também inicia a estrada sem mover a câmera.
+- Passe a mão sobre uma casa pronta e arraste com a rodinha pressionada. O molde deve manter o modelo e a rotação. A original fica no lugar. Soltar em lugar livre custa 6 de madeira.
+- Estrada: arraste com a rodinha pressionada sobre uma estrada pronta. O novo trecho parte dali e segue as regras da 1.2. Ao soltar, volta ao modo normal.
 - Toda construção agora vira obra: aparece um contorno claro do prédio e ele sobe aos poucos enquanto 1 a 3 aldeões (estrada: 2) vão até lá e trabalham. Quando termina, os aldeões voltam à vida normal e a casa ganha um morador. Vale também pra casa, santuário, totem e estrada escolhidos no menu. Se ninguém estiver livre, o conselheiro avisa e alguém vai assim que puder.
 - Lugar inválido fica vermelho, e soltar ali não constrói (o molde fica na mão, Esc solta).
 - A checagem agora olha o contorno inteiro da construção na rotação escolhida: não deixa encostar na rua, na praça, na plantação, na água, no templo, no poço nem em outra construção. Exemplo: uma casa que cabe reta no lote é recusada se for girada 45° e a quina entrar na rua.
@@ -77,8 +77,8 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Sem WebGL (por exemplo, com a aceleração de hardware desligada), a tela inicial mostra "Sem 3D neste navegador" e explica o que tentar, em vez de ficar parada em "Carregando… 100%".
 
 ## Ajustes depois da Fase 1 (molde rápido e aldeões desviando)
-- Copiar casa: arrastar começando em qualquer parte da casa (borda ou parede, não só o meio) já pega o molde, sem mover o mapa. Segurar parado uns 0,3 s em cima da casa também pega. Clique simples continua sem pegar. Com zoom, mire a ponta da mão na parede. A casa deve continuar acesa ao apertar. No mouse, arrastar 4 pixels já pega o molde. Se faltar madeira, aparece um aviso e o mapa fica parado. Esc cancela inclusive antes de aparecer o molde.
-- Copiar estrada: arrastar começando numa estrada pronta já puxa a estrada nova na hora, sem mover o mapa (antes era preciso segurar). Segurar parado continua funcionando. Sem madeira, o arrasto na estrada só move o mapa. Arrastar no chão vazio continua movendo o mapa.
+- Com zoom, pressione a rodinha na parede ou no telhado e arraste. A câmera deve ficar parada. Só segurar a rodinha sem arrastar não pega o molde.
+- Arraste com o botão esquerdo sobre a casa e a estrada. O mapa deve se mover sem criar molde, mesmo depois de segurar. O esquerdo continua colocando o molde escolhido na barra.
 - Aldeões não atravessam mais templo, depósito, poço, casas e obras: contornam pelo mesmo cálculo de caminho do Tutu e, se forem jogados dentro de uma construção, saem pra fora. Na própria casa entram pela frente.
 
 ## Testes automáticos (opcional)
