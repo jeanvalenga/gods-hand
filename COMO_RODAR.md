@@ -11,7 +11,7 @@ O jogo precisa ser aberto por um servidor web simples. Abrir o `index.html` com 
 
 1. Abra um terminal na raiz, onde ficam `index.html` e `aldeao.json`.
 2. Rode um destes comandos:
-   - Python: `python3 -m http.server 8000`
+   - Python: `python -m http.server 8000` (no Linux/macOS, `python3`)
    - Node: `npx serve . -l 8000`
 3. No Chrome, Edge ou Firefox, abra `http://localhost:8000`.
 4. Clique em **Começar**.
@@ -91,11 +91,11 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 ## Testes automáticos (opcional)
 Em `tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3), `drag_test.js` (critérios da 1.4), `grip_test.js` (critérios da 1.5), `tray_test.js` (critérios da 1.6), `save_test.js` (critérios da 1.7), `vill_test.js` (aldeões desviando), `assets_test.js` (malhas, materiais, lotes e articulações) e `harness.js` (o teste geral das rodadas anteriores). Os testes simulam a cena 3D sem desenhar a imagem. A conferência visual fica com o Jean.
 
-Na raiz do repositório, com Node 18+ e Python 3:
+Na raiz do repositório, com Node 18+ e Python 3 (no Linux/macOS, troque `python` por `python3`):
 ```
 cd tests
 npm install --no-save --package-lock=false jsdom@26.1.0 three@0.149.0
-python3 -c "import re;s=open('../index.html').read();open('game.js','w').write(re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)[-1])"
+python -X utf8 -c "import re;s=open('../index.html').read();open('game.js','w').write(re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)[-1])"
 falhas=0
 for t in town_test road_test rot_test drag_test grip_test tray_test save_test vill_test assets_test harness; do
   node "$t.js" ../index.html game.js || falhas=1

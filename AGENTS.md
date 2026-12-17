@@ -19,8 +19,9 @@ Jogo publicado: https://jeanvalenga.github.io/gods-hand/ (GitHub Pages, branch m
 ## Rodar o jogo
 Precisa de servidor web (abrir com `file://` não carrega o `aldeao.json`) e de um navegador com WebGL:
 ```
-python3 -m http.server 8000
+python -m http.server 8000
 ```
+No Linux/macOS, troque `python` por `python3` (aqui e nos testes).
 Abra http://localhost:8000 e clique em **Começar**. O jogo salva sozinho no navegador (localStorage).
 
 ## Rodar os testes
@@ -28,7 +29,7 @@ Node 18+:
 ```
 cd tests
 npm install --no-save --package-lock=false jsdom@26.1.0 three@0.149.0
-python3 -c "import re;s=open('../index.html').read();open('game.js','w').write(re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)[-1])"
+python -X utf8 -c "import re;s=open('../index.html').read();open('game.js','w').write(re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)[-1])"
 for t in town_test road_test rot_test drag_test grip_test tray_test save_test vill_test assets_test harness; do node $t.js ../index.html game.js; done
 ```
 Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js` termina com "OK no exceptions". Não suba `game.js` nem `node_modules`.
