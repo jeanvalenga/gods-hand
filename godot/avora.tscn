@@ -1,0 +1,214 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://avora.gd" id="main"]
+[ext_resource type="PackedScene" path="res://casa.tscn" id="lote"]
+[ext_resource type="PackedScene" path="res://modelos/arvore.glb" id="arvore"]
+[ext_resource type="PackedScene" path="res://modelos/arvore_b.glb" id="arvore_b"]
+[ext_resource type="PackedScene" path="res://modelos/campo.glb" id="campo"]
+[ext_resource type="PackedScene" path="res://modelos/deposito.glb" id="deposito"]
+[ext_resource type="PackedScene" path="res://modelos/frutifera.glb" id="frutifera"]
+[ext_resource type="PackedScene" path="res://modelos/ilha.glb" id="ilha"]
+[ext_resource type="PackedScene" path="res://modelos/mao.glb" id="mao"]
+[ext_resource type="PackedScene" path="res://modelos/mato.glb" id="mato"]
+[ext_resource type="PackedScene" path="res://modelos/pedra.glb" id="pedra"]
+[ext_resource type="PackedScene" path="res://modelos/pinheiro.glb" id="pinheiro"]
+[ext_resource type="PackedScene" path="res://modelos/poco.glb" id="poco"]
+[ext_resource type="PackedScene" path="res://modelos/templo.glb" id="templo"]
+[ext_resource type="PackedScene" path="res://modelos/tutu.glb" id="tutu"]
+[ext_resource type="PackedScene" path="res://modelos/vias.glb" id="vias"]
+
+[node name="Avora" type="Node3D"]
+script = ExtResource("main")
+
+[node name="Ilha" parent="." instance=ExtResource("ilha")]
+
+[node name="Vias" parent="." instance=ExtResource("vias")]
+
+[node name="Campo" parent="." instance=ExtResource("campo")]
+
+[node name="Mato" parent="." instance=ExtResource("mato")]
+
+[node name="Pinheiro12" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(-1.09233, 0, -0.4360305, 0, 1.15542, 0, 0.4360305, 0, -1.09233, -22.64457, 15.09208, 4.528457)
+
+[node name="Pinheiro13" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(0.3170417, 0, 1.139331, 0, 1.261977, 0, -1.139331, 0, 0.3170417, 20.86733, 13.82099, -29.20038)
+
+[node name="Arvore14" parent="." instance=ExtResource("arvore")]
+transform = Transform3D(0.5566662, 0, -0.7217317, 0, 0.9036179, 0, 0.7217317, 0, 0.5566662, 40.26827, 10.90894, 75.46273)
+
+[node name="Pinheiro15" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(0.05272965, 0, -1.281767, 0, 1.455851, 0, 1.281767, 0, 0.05272965, 54.45855, 12.45585, 0.4204951)
+
+[node name="Pinheiro16" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(-1.028197, 0, 0.4069308, 0, 1.197377, 0, -0.4069308, 0, -1.028197, 6.691019, 10.93859, 86.93056)
+
+[node name="Pinheiro17" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(-1.15214, 0, -0.1052042, 0, 1.212051, 0, 0.1052042, 0, -1.15214, 3.788377, 15.30978, -32.69745)
+
+[node name="Pinheiro18" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(1.202307, 0, 0.01881853, 0, 1.184973, 0, -0.01881853, 0, 1.202307, 1.936933, 16.17099, -35.26295)
+
+[node name="Arvore19" parent="." instance=ExtResource("arvore")]
+transform = Transform3D(0.2758368, 0, 0.8912263, 0, 0.9623513, 0, -0.8912263, 0, 0.2758368, 57.90165, 10.16858, -0.9526392)
+
+[node name="Pinheiro20" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(1.091538, 0, -0.2251827, 0, 1.021669, 0, 0.2251827, 0, 1.091538, 12.14876, 14.44238, 65.32544)
+
+[node name="Pinheiro21" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(1.198153, 0, -0.4918872, 0, 1.399408, 0, 0.4918872, 0, 1.198153, -29.28087, 13.30261, 76.80792)
+
+[node name="Arvore_B22" parent="." instance=ExtResource("arvore_b")]
+transform = Transform3D(-0.8547537, 0, 0.9111332, 0, 1.434888, 0, -0.9111332, 0, -0.8547537, 7.487196, 14.50968, -33.36796)
+
+[node name="Arvore_B23" parent="." instance=ExtResource("arvore_b")]
+transform = Transform3D(0.9650376, 0, -0.6702135, 0, 1.314533, 0, 0.6702135, 0, 0.9650376, 38.14002, 10.92591, 74.05621)
+
+[node name="Pinheiro24" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(-0.1113273, 0, -0.9560428, 0, 0.9740436, 0, 0.9560428, 0, -0.1113273, -41.00828, 14.15517, 51.5079)
+
+[node name="Pinheiro25" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(0.6208636, 0, -1.010793, 0, 1.096461, 0, 1.010793, 0, 0.6208636, 4.639382, 14.8899, -27.23855)
+
+[node name="Pinheiro26" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(-0.1452118, 0, 0.9022305, 0, 0.9549871, 0, -0.9022305, 0, -0.1452118, -1.102813, 15.68601, -31.86835)
+
+[node name="Pinheiro27" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(-0.1047135, 0, -1.213897, 0, 1.212005, 0, 1.213897, 0, -0.1047135, 5.526731, 15.69814, -37.56588)
+
+[node name="Pinheiro28" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(-0.3796963, 0, -0.8301106, 0, 0.8677324, 0, 0.8301106, 0, -0.3796963, 39.80523, 10.55674, 71.86129)
+
+[node name="Pinheiro29" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(1.039023, 0, -0.7439021, 0, 1.294308, 0, 0.7439021, 0, 1.039023, -56.19135, 10.54429, 22.92689)
+
+[node name="Pinheiro30" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(-0.887448, 0, -0.3559385, 0, 0.9928799, 0, 0.3559385, 0, -0.887448, 66.55755, 11.92277, 16.88559)
+
+[node name="Arvore31" parent="." instance=ExtResource("arvore")]
+transform = Transform3D(0.6817536, 0, -0.7592611, 0, 1.112663, 0, 0.7592611, 0, 0.6817536, -49.61674, 14.01703, 16.23177)
+
+[node name="Pinheiro32" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(-1.229694, 0, -0.2234898, 0, 1.227813, 0, 0.2234898, 0, -1.229694, 51.39275, 13.91146, 40.90389)
+
+[node name="Arvore33" parent="." instance=ExtResource("arvore")]
+transform = Transform3D(0.6684342, 0, -1.02604, 0, 1.236949, 0, 1.02604, 0, 0.6684342, 9.024921, 11.34818, 83.64683)
+
+[node name="Arvore_B34" parent="." instance=ExtResource("arvore_b")]
+transform = Transform3D(0.9212276, 0, 0.4071672, 0, 0.9613058, 0, -0.4071672, 0, 0.9212276, 16.76279, 11.65884, 78.67943)
+
+[node name="Arvore35" parent="." instance=ExtResource("arvore")]
+transform = Transform3D(-0.9174402, 0, -0.548296, 0, 1.014944, 0, 0.548296, 0, -0.9174402, -52.60825, 12.38562, 20.46102)
+
+[node name="Pinheiro36" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(0.839106, 0, 0.3526979, 0, 0.9858352, 0, -0.3526979, 0, 0.839106, 65.88691, 10.84752, 37.56811)
+
+[node name="Arvore37" parent="." instance=ExtResource("arvore")]
+transform = Transform3D(1.151505, 0, -0.1096604, 0, 1.088351, 0, 0.1096604, 0, 1.151505, 14.96423, 13.58494, -29.30886)
+
+[node name="Pinheiro38" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(-0.998853, 0, -0.5665891, 0, 1.035438, 0, 0.5665891, 0, -0.998853, 34.29075, 11.73306, 69.21828)
+
+[node name="Pinheiro39" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(0.2624312, 0, 1.093475, 0, 1.057257, 0, -1.093475, 0, 0.2624312, 65.60356, 10.53916, 47.64259)
+
+[node name="Pinheiro40" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(1.163412, 0, -0.5612102, 0, 1.178968, 0, 0.5612102, 0, 1.163412, 56.61369, 9.971062, -6.27508)
+
+[node name="Pinheiro41" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(0.5134197, 0, -0.856514, 0, 1.006779, 0, 0.856514, 0, 0.5134197, -52.43257, 12.72773, 19.56478)
+
+[node name="Pinheiro42" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(-0.7657685, 0, -0.8354201, 0, 1.117588, 0, 0.8354201, 0, -0.7657685, 14.04523, 13.47937, -33.77849)
+
+[node name="Pinheiro43" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(0.5416989, 0, 1.129603, 0, 1.203312, 0, -1.129603, 0, 0.5416989, -9.35807, 16.72711, -31.91913)
+
+[node name="Pinheiro44" parent="." instance=ExtResource("pinheiro")]
+transform = Transform3D(-0.8027343, 0, 0.4732792, 0, 0.8403228, 0, -0.4732792, 0, -0.8027343, 7.334331, 11.90738, 78.31409)
+
+[node name="Arvore45" parent="." instance=ExtResource("arvore")]
+transform = Transform3D(-1.101359, 0, -0.2158169, 0, 1.093574, 0, 0.2158169, 0, -1.101359, 61.5737, 8.426135, -4.655706)
+
+[node name="Arvore46" parent="." instance=ExtResource("arvore")]
+transform = Transform3D(0.2419137, 0, 1.04456, 0, 1.130067, 0, -1.04456, 0, 0.2419137, 43.12964, 10.25124, 72.71808)
+
+[node name="Frutifera47" parent="." instance=ExtResource("frutifera")]
+transform = Transform3D(-0.9213387, 0, -0.6181528, 0, 1.14315, 0, 0.6181528, 0, -0.9213387, -12.0706, 14.4643, 17.48438)
+
+[node name="Frutifera48" parent="." instance=ExtResource("frutifera")]
+transform = Transform3D(0.5308245, 0, 0.9568664, 0, 1.208158, 0, -0.9568664, 0, 0.5308245, 8.389986, 14.4643, 4.939885)
+
+[node name="Frutifera49" parent="." instance=ExtResource("frutifera")]
+transform = Transform3D(0.6188141, 0, -0.7498455, 0, 0.9788306, 0, 0.7498455, 0, 0.6188141, 21.45717, 14.4643, 26.253)
+
+[node name="Frutifera50" parent="." instance=ExtResource("frutifera")]
+transform = Transform3D(-0.002231217, 0, -1.087235, 0, 1.096822, 0, 1.087235, 0, -0.002231217, -4.062707, 14.46433, 47.7643)
+
+[node name="Frutifera51" parent="." instance=ExtResource("frutifera")]
+transform = Transform3D(1.208043, 0, -0.2241822, 0, 1.203341, 0, 0.2241822, 0, 1.208043, 16.25556, 14.47301, 2.463437)
+
+[node name="Pedra52" parent="." instance=ExtResource("pedra")]
+transform = Transform3D(0.3415776, -1.051641e-17, 0.6764366, 0.1219646, 0.7453679, -0.061588, -0.6653504, 0.1366325, 0.3359794, -16.78477, 15.60649, 5.056358)
+
+[node name="Pedra53" parent="." instance=ExtResource("pedra")]
+transform = Transform3D(-0.1124572, 0, 0.9241198, 0.9215081, -0.0699405, 0.1121393, 0.06942832, 0.9283062, 0.008448808, -42.84159, 14.74011, 10.48248)
+
+[node name="Pedra54" parent="." instance=ExtResource("pedra")]
+transform = Transform3D(-0.9877653, 0, 0.134018, 0.06673524, 0.86444, 0.4918649, -0.1162206, 0.4963715, -0.8565917, -0.8689924, 12.20461, 80.68964)
+
+[node name="Pedra55" parent="." instance=ExtResource("pedra")]
+transform = Transform3D(0.01703201, -4.110114e-17, -0.7402163, -0.6488632, -0.3563199, -0.01493002, -0.3562257, 0.649035, -0.008196575, -22.04093, 14.66473, 68.91732)
+
+[node name="Pedra56" parent="." instance=ExtResource("pedra")]
+transform = Transform3D(-0.6900444, 9.980599e-18, -0.2026221, -0.1755565, 0.3590929, 0.5978705, 0.1011713, 0.6231125, -0.3445462, 55.19687, 13.73723, 3.906688)
+
+[node name="Pedra57" parent="." instance=ExtResource("pedra")]
+transform = Transform3D(0.5993671, 4.202834e-18, 0.08730428, 0.04910218, 0.5008152, -0.3370995, -0.07218735, 0.3406569, 0.4955854, -23.94924, 14.94214, 7.184514)
+
+[node name="Casa1" parent="." instance=ExtResource("lote")]
+transform = Transform3D(0.8525245, 0, 0.5226872, 0, 1, 0, -0.5226872, 0, 0.8525245, -12.91594, 14.4643, 29.49793)
+
+[node name="Casa2" parent="." instance=ExtResource("lote")]
+transform = Transform3D(0.8525245, 0, 0.5226872, 0, 1, 0, -0.5226872, 0, 0.8525245, 19.47999, 14.4643, 9.635815)
+
+[node name="Casa3" parent="." instance=ExtResource("lote")]
+transform = Transform3D(-0.8525245, 0, -0.5226872, 0, 1, 0, 0.5226872, 0, -0.8525245, -12.59514, 14.4643, 41.50031)
+
+[node name="Casa4" parent="." instance=ExtResource("lote")]
+transform = Transform3D(-0.8525245, 0, -0.5226872, 0, 1, 0, 0.5226872, 0, -0.8525245, 24.91594, 14.4643, 18.50207)
+
+[node name="Casa5" parent="." instance=ExtResource("lote")]
+transform = Transform3D(0.8525245, 0, 0.5226872, 0, 1, 0, -0.5226872, 0, 0.8525245, 24.59514, 14.4643, 6.499692)
+
+[node name="Casa6" parent="." instance=ExtResource("lote")]
+transform = Transform3D(-0.5226872, 0, 0.8525245, 0, 1, 0, -0.8525245, 0, -0.5226872, 20.87036, 14.4643, 0.8070625)
+
+[node name="Casa7" parent="." instance=ExtResource("lote")]
+transform = Transform3D(-0.5226872, 0, 0.8525245, 0, 1, 0, -0.8525245, 0, -0.5226872, -17.73662, 14.4643, 52.62888)
+
+[node name="Deposito" parent="." instance=ExtResource("deposito")]
+transform = Transform3D(-0.8525245, 0, -0.5226872, 0, 1, 0, 0.5226872, 0, -0.8525245, 3.952483, 14.4643, 34.05274)
+
+[node name="Poco" parent="." instance=ExtResource("poco")]
+transform = Transform3D(0.8525245, 0, 0.5226872, 0, 1, 0, -0.5226872, 0, 0.8525245, 14.84245, 14.4643, 25.03007)
+
+[node name="Templo" parent="." instance=ExtResource("templo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7731277, 14.4643, 15.47475)
+
+[node name="Tutu" parent="." instance=ExtResource("tutu")]
+position = Vector3(12.85, 14.36, 15.94)
+rotation = Vector3(0, 0.45, 0)
+
+[node name="Mao" parent="." instance=ExtResource("mao")]
+position = Vector3(17.4, 15.51, 17.34)
+rotation = Vector3(1.08, 0.5, -0.26)
+
+[node name="Camera" type="Camera3D" parent="."]
+fov = 40.0
+
+[node name="Sol" type="DirectionalLight3D" parent="."]
+shadow_enabled = true
+light_color = Color(1, 0.882, 0.714, 1)
+light_energy = 0.84
+directional_shadow_max_distance = 110.0
