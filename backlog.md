@@ -3,18 +3,11 @@
 Jogo: https://jeanvalenga.github.io/gods-hand/
 Código-fonte: este repositório (index.html, aldeao.json, tests/).
 
-## Fluxo de cada rodada (regra do Jean, 15 dez 2026)
-- (Jean 16 dez, MUITO IMPORTANTE) Sugerir melhorias por conta própria: melhoria que mude o jogo vai pro Jean aprovar; melhoria óbvia (bug, detalhe visual, ajuste de usabilidade claro) pode ser feita sem aprovação, e é contada no resumo. Ele quer o jogo cada vez melhor.
-1. Uma sessão implementa a tarefa.
-2. Outra sessão, separada, revisa antes de mostrar ao Jean:
-   - abre o jogo e joga alguns minutos de verdade
-   - checa erros no console
-   - tira prints de perto dos aldeões, do Tutu e das construções procurando coisa quebrada (ex.: personagem sem cabeça)
-   - confere cada item do critério de pronto da tarefa
-   - confere se nada que já funcionava parou de funcionar (lista de regressão abaixo)
-3. Reprovou: volta pra correção. Máximo 2 voltas. Se ainda falhar, para e chama o Jean explicando o problema.
-4. Só mostra ao Jean quando a revisão aprovar: resumo curto do que mudou, o que foi conferido e os prints.
-Uma tarefa por vez.
+## Fluxo de cada rodada
+1. Seguir a ordem do backlog, uma tarefa por vez. Ao terminar cada fase, esperar o Jean jogar e aprovar antes de começar a próxima.
+2. Sugerir melhorias por iniciativa própria (pedido do Jean, 16 dez). Se mudarem o jogo, esperar aprovação antes de implementar. Corrigir bugs, detalhes visuais e ajustes óbvios de usabilidade direto e contar no resumo.
+3. Escrever ou ajustar o teste da tarefa em `tests/`, rodar todos os testes e conferir os critérios de pronto e a lista de regressão abaixo. Atualizar o `backlog.md` e a seção “Onde paramos” do `AGENTS.md` com o que foi feito e o que ficou pendente.
+4. Subir direto na `main` em commits pequenos, com mensagens claras. Entregar ao Jean um resumo curto das mudanças, dos resultados e do que ele precisa conferir jogando. Se a revisão apontar falha, corrigir e testar de novo. Depois de duas tentativas sem resolver, parar e explicar o problema ao Jean.
 
 ## Lista de regressão (o que já funciona e não pode quebrar)
 - Mão pequena, seleção pela ponta dos dedos, brilho no que está apontado
@@ -30,6 +23,7 @@ Uma tarefa por vez.
 - Crédito dos modelos Quaternius (CC0) na tela de início
 
 ## Feito
+- [x] Manutenção pós-Fase 1 — cancelamento por Esc antes de soltar o ponteiro, detecção de exceções em eventos nos testes e atualização dos guias. Os nove testes passaram.
 - [x] R1 (15 dez): construções subindo do chão, objetivo de crescimento, fé e milagres, Tutu que aprende, céu e som
 - [x] R2 (15 dez): mão menor e mira pela ponta dos dedos, Tutu menor e fofo, visual arredondado
 - [x] R3 (15 dez): ilha maior, árvore arremessada solta no chão, modelos CC0 animados, texturas
@@ -39,6 +33,8 @@ Uma tarefa por vez.
 Status: APROVADO pelo Jean em 15 dez 2026 (com ajustes na 2.3 e Fase 3). No fim de cada fase, parar e esperar ele jogar e aprovar.
 
 ### Fase 1: Base da cidade
+Fase concluída e aprovada. A 2.1 só começa depois que o Jean jogar e aprovar os dois ajustes pós-Fase 1 do commit `8978d4a` (molde rápido e desvio dos aldeões).
+
 - [x] 1.1 (APROVADA na revisão 15 dez, prints em reviews/1.1/) Pré-cidade organizada: rua principal + transversais; casas alinhadas de frente pra rua; nada sobreposto; templo e depósito numa praça.
 - [x] 1.2 (APROVADA 16 dez, reviews/1.2/) Estrada como construção: no menu; arrastar desenha; liga às existentes; aldeões mais rápidos nela.
 - [x] 1.3 (APROVADA 16 dez, reviews/1.3/) Girar antes de colocar: roda do mouse e Q/E giram o molde; fica na rotação escolhida.
@@ -80,7 +76,13 @@ Status: APROVADO pelo Jean em 15 dez 2026 (com ajustes na 2.3 e Fase 3). No fim 
 
 ## Hospedagem e revisão
 - Jogo: God's Hand. Repo jeanvalenga/gods-hand, Pages https://jeanvalenga.github.io/gods-hand/.
-- Fluxo: implementadora altera src/ → sessão de hospedagem envia pro repo → revisora joga no Chrome do Jean (cloud browser não tem WebGL; Chrome não abre claude.ai) → só então mostra pro Jean.
+- Antes de retomar, conferir a versão mais recente da `main` para preservar o trabalho da outra IA. O GitHub Pages publica a raiz da `main` (`index.html` e `aldeao.json`).
+- O Jean joga, verifica o console e confere a imagem, inclusive aldeões, Tutu e construções de perto. Os testes em Node não renderizam a cena.
+- Manter o crédito Quaternius (CC0) na tela de início. Não subir chaves, senhas, dados pessoais, `game.js` ou `node_modules`.
+
+### Histórico das revisões
+As referências antigas a pastas de revisão e de código registram o fluxo da época. Essas pastas não fazem parte do repositório atual.
+
 - Mão parou de responder uma vez após redimensionar a janela (revisão 1.2); limpar lista de toques (ptr) no blur e no lostpointercapture — corrigido na 1.3.
 - Mancha escura comprida ao lado do laguinho a oeste da vila — revisão 1.2.
 - Vinco diagonal na textura da curva entre trechos de estrada; prévia com ponta reta vs estrada com ponta redonda — revisão 1.2.
@@ -94,7 +96,6 @@ Pedidos que o Jean for falando enquanto o trabalho está pausado. Cada pedido va
 - 1.6 nova: barra rolável de construções com imagem e nome.
 - 2.3: começar com aldeões já em cada profissão; reprodutor é profissão e só ele gera aldeões.
 - 2.4 nova: obra com fundação, construtores, gasto de recurso aos poucos e tempo.
-- (Doc do backlog ainda sem essas mudanças; sincronizar quando retomar.)
 - 2.1: campo de trigo é construído (obra da 2.4), mas fica em outra aba da barra (tipo Vegetação), não em Construções. Abas a definir depois.
 - 2.5 nova: lago de peixes na aba Vegetação, com pescador.
 - Regra nova no fluxo: sugerir melhorias; óbvias fazer direto.

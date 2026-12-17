@@ -31,11 +31,12 @@ npm install jsdom three@0.149.0
 python3 -c "import re;s=open('../index.html').read();open('game.js','w').write(re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)[-1])"
 for t in town_test road_test rot_test drag_test grip_test tray_test save_test vill_test harness; do node $t.js ../index.html game.js; done
 ```
-Cada teste termina com "TUDO OK" quando passa. Não suba `game.js` nem `node_modules`.
+Quando passam, os oito arquivos `*_test.js` terminam com "TUDO OK" e `harness.js` termina com "OK no exceptions". Não suba `game.js` nem `node_modules`.
 
 ## Onde paramos
-- Fase 1 (base da cidade) está feita: 1.1 a 1.7 no backlog.
-- Em andamento, antes da Fase 2:
+- Fase 1 (base da cidade) está completa e aprovada (1.1 a 1.7).
+- Manutenção concluída. Esc cancela a construção antes de soltar o ponteiro e a suíte detecta exceções nos eventos.
+- A tarefa 2.1 só começa quando o Jean jogar e aprovar os dois ajustes abaixo:
   - Ajustes pós-Fase 1, já no código e aguardando revisão jogando: molde mais rápido (arrastar a partir de qualquer parte da casa ou de uma estrada pronta já pega o molde sem mover o mapa; segurar ~0,3 s também pega; clique simples não pega) e aldeões desviando de construções (testes `drag_test`, `rot_test`, `vill_test`).
 - Depois: Fase 2 (comida e profissões), Fase 3 (construções novas), Fase 4 (ilhas e conquista). Detalhes e critérios no `backlog.md`.
 
