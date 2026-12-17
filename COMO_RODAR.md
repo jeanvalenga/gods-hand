@@ -77,7 +77,7 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Sem WebGL (por exemplo, com a aceleração de hardware desligada), a tela inicial mostra "Sem 3D neste navegador" e explica o que tentar, em vez de ficar parada em "Carregando… 100%".
 
 ## Ajustes depois da Fase 1 (molde rápido e aldeões desviando)
-- Copiar casa: arrastar começando em qualquer parte da casa (borda ou parede, não só o meio) já pega o molde, sem mover o mapa. Segurar parado uns 0,3 s em cima da casa também pega. Clique simples continua sem pegar.
+- Copiar casa: arrastar começando em qualquer parte da casa (borda ou parede, não só o meio) já pega o molde, sem mover o mapa. Segurar parado uns 0,3 s em cima da casa também pega. Clique simples continua sem pegar. Com zoom, mire a ponta da mão na parede. A casa deve continuar acesa ao apertar. No mouse, arrastar 4 pixels já pega o molde. Se faltar madeira, aparece um aviso e o mapa fica parado. Esc cancela inclusive antes de aparecer o molde.
 - Copiar estrada: arrastar começando numa estrada pronta já puxa a estrada nova na hora, sem mover o mapa (antes era preciso segurar). Segurar parado continua funcionando. Sem madeira, o arrasto na estrada só move o mapa. Arrastar no chão vazio continua movendo o mapa.
 - Aldeões não atravessam mais templo, depósito, poço, casas e obras: contornam pelo mesmo cálculo de caminho do Tutu e, se forem jogados dentro de uma construção, saem pra fora. Na própria casa entram pela frente.
 

@@ -69,6 +69,7 @@ Fase concluída e aprovada. A 2.1 só começa depois que o Jean jogar e aprovar 
 
 ## Ajustes pequenos achados nas revisões (fazer no fim da fase ou quando couber)
 - [~] Ajustes pós-Fase 1 (pedidos do Jean 16 dez 20:08 e 20:18), implementados 16 dez, aguardando revisão: (a) molde mais rápido: arrastar a partir de qualquer parte da casa ou de uma estrada pronta já pega o molde/estrada sem mover o mapa; segurar ~0,3 s também pega; clique simples na casa não pega. (b) Aldeões não atravessam construções (templo, depósito, poço, casas, obras), mesmo desvio/caminho do Tutu; na própria casa entram pela frente. Pronto quando: nenhum aldeão dentro de construção em 3 min de jogo e eles ainda chegam no trabalho, na obra e em casa. Testes: tests/drag_test.js, rot_test.js, vill_test.js.
+  - Revisão do gesto de cópia após novo teste do Jean. A ponta da mão também seleciona a parede com zoom. A casa fica acesa durante a pressão. No mouse, 4 px de arrasto já iniciam a cópia. Na estrada com madeira, a câmera fica parada desde o início. Conferir jogando antes da 2.1.
 - Tutu atravessa construções (entra nas colunas do templo, fica dentro do depósito) — revisão 1.1. Jean pediu de novo em 16 dez: fazer junto com a 1.6 (Tutu desvia de templo, depósito, casas, obras e outras construções em vez de atravessar). Pronto quando: andando atrás da mão e indo ao depósito, o Tutu nunca fica dentro de construção.
 - Templo a ~0,5 m da borda da rua principal — revisão 1.1.
 - 3 árvores frutíferas dentro da praça (estética) — revisão 1.1.
