@@ -217,7 +217,7 @@ body{background:#cfe8f0;color:var(--ink);font:15px/1.45 Nunito,system-ui,sans-se
    <li><b>Mover a mão</b><span>mova o mouse (ou o dedo) sobre a ilha</span></li>
    <li><b>Andar pelo mapa</b><span>segure no chão e arraste, como se puxasse a terra · WASD</span></li>
    <li><b>Pegar e jogar</b><span>segure sobre uma árvore, pedra ou aldeão; solte parado para largar (a árvore volta a ser plantada), ou com a mão em movimento para arremessar (a árvore cai deitada)</span></li>
-   <li><b>Copiar</b><span>pressione a rodinha e arraste uma construção pronta ou puxe uma estrada. No celular, arraste com o dedo.</span></li>
+   <li><b>Copiar</b><span>arraste com a rodinha sobre uma construção ou estrada pronta. A rodinha pressionada não gira a câmera. No celular, use o dedo.</span></li>
    <li><b>Girar e zoom</b><span>botão direito arrastando ou Q/E · roda do mouse ou pinça</span></li>
    <li><b>Crescer</b><span>leve árvores e pedras ao Depósito e construa casas: cada casa dá espaço para novos aldeões nascerem</span></li>
    <li><b>Fé e milagres</b><span>aldeões rezam no Templo e geram fé; gaste em Chuva (faz árvores brotarem) ou Fogo (segure e arremesse)</span></li>
@@ -633,7 +633,8 @@ cv.addEventListener('pointerdown',e=>{if(!started)return;audioInit();cv.focus();
    if(target){beginCopy(target);return}
    if(roadAt(hand.gp.x,hand.gp.z)){startPan(true);return}
   }
-  mode='rot';return
+  // A rodinha é exclusiva da cópia. Errar o alvo não inicia outro gesto.
+  mode=null;return
  }
  groundAtMouse();if(build){mode='build';if(build==='road')roadDown();return}
  if(spell==='rain'){mode='rain';return}

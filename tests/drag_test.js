@@ -134,7 +134,21 @@ const cap0=G.S&&w.document.getElementById('rP').textContent;
  ev('pointermove',sp.x+9,sp.y);step(1);ok(G.build==='road'&&G.roadA&&G.roadA.j===R,'arrastar rápido começando na estrada pronta já puxa estrada nova (1.8)');
  for(let i=1;i<=6;i++){ev('pointermove',sp.x+(se.x-sp.x)*i/6,sp.y+(se.y-sp.y)*i/6);step(1)}ok(!!G.roadPrev,'prévia da estrada aparece no arrasto rápido');ok(G.camS.t.distanceTo(t0)<.05,'arrastar a partir da estrada não move o mapa ('+G.camS.t.distanceTo(t0).toFixed(3)+')');
  esc();ev('pointerup',se.x,se.y);step(3);ok(G.ROADS.length===n0,'Esc cancela a estrada nova');
- {const far=scr(Pt.x+nx*side*-30,Pt.z+nz*side*-30);const g=far;ev('pointermove',g.x,g.y,0);step(3);const ct=G.camS.t.clone();ev('pointerdown',g.x,g.y,0);step(1);for(let i=1;i<=6;i++){ev('pointermove',g.x+i*20,g.y+i*8,0);step(1)}ev('pointerup',g.x+120,g.y+48,0);step(3);
+ {const far=scr(Pt.x+nx*side*-30,Pt.z+nz*side*-30);const g=far;ev('pointermove',g.x,g.y,0);step(3);const ct=G.camS.t.clone();
+  const yaw=G.camS.dYaw,pitch=G.camS.dPitch;
+  function wheelDrag(){
+   ev('pointerdown',g.x,g.y);ev('pointermove',g.x+110,g.y+40);step(2);
+   ev('pointerup',g.x+110,g.y+40);step(2)
+  }
+  wheelDrag();
+  ok(G.camS.dYaw===yaw&&G.camS.dPitch===pitch&&!G.build,'rodinha no chão vazio nunca gira a câmera');
+  G.setBuild('house');wheelDrag();
+  ok(G.camS.dYaw===yaw&&G.camS.dPitch===pitch&&G.build==='house','rodinha com molde ativo não gira a câmera nem perde o molde');
+  esc();
+  ev('pointerdown',g.x,g.y,2);ev('pointermove',g.x+50,g.y,2);ev('pointerup',g.x+50,g.y,2);
+  ok(G.camS.dYaw!==yaw,'botão direito ainda gira a câmera');
+  G.camS.dYaw=yaw;G.camS.dPitch=pitch;step(70);
+  ev('pointerdown',g.x,g.y,0);step(1);for(let i=1;i<=6;i++){ev('pointermove',g.x+i*20,g.y+i*8,0);step(1)}ev('pointerup',g.x+120,g.y+48,0);step(3);
   ok(G.build===null&&G.camS.t.distanceTo(ct)>1,'arrastar no chão vazio continua movendo o mapa')}
  G.camS.t.copy(t0);step(60);const sp2=scr(Pt.x,Pt.z),se2=scr(E.x,E.z);
  ev('pointermove',sp2.x,sp2.y);step(3);touch('pointerdown',sp2.x,sp2.y);step(30);
