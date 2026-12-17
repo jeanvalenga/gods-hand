@@ -11,6 +11,9 @@ var fixos: Array[Rect2] = []
 var historico: Array[Vector3] = [] # X e Z do cursor no terreno, tempo em Y
 var construcao: RefCounted
 var rotinas: RefCounted
+var tutu: RefCounted
+var indice_tutu: int
+var limites_tutu: AABB
 var milagres: RefCounted
 var tempo := 0.0
 var dedos: Array[Node3D] = []
@@ -51,6 +54,7 @@ func _ready() -> void:
 	rotinas = preload("res://rotinas.gd").new(self)
 	construcao = preload("res://construcao.gd").new(self)
 	milagres = preload("res://milagres.gd").new(self)
+	tutu = preload("res://tutu.gd").new(self)
 	preparar_mao()
 	cursor = get_viewport().get_mouse_position()
 	get_window().focus_exited.connect(cancelar)
@@ -123,6 +127,9 @@ func preparar_ilha() -> void:
 		var limites := AABB(objeto.position, Vector3.ZERO)
 		for parte: MeshInstance3D in objeto.find_children("*", "MeshInstance3D"):
 			limites = limites.merge(parte.global_transform * parte.get_aabb())
+		if objeto == $Tutu:
+			indice_tutu = fixos.size()
+			limites_tutu = caixa_local(objeto)
 		fixos.append(projecao(limites))
 	for objeto: Node in get_children():
 		if objeto.has_node("Lote"):
@@ -140,13 +147,19 @@ func preparar_ilha() -> void:
 		caixas[pessoa] = AABB(Vector3(-1.3, 0, -1.3), Vector3(2.6, 5.5, 2.6))
 
 func registrar(objeto: Node3D) -> void:
+	caixas[objeto] = caixa_local(objeto)
+
+func caixa_local(objeto: Node3D) -> AABB:
 	var caixa := AABB()
 	for parte: MeshInstance3D in objeto.find_children("*", "MeshInstance3D"):
 		var local: Transform3D = objeto.global_transform.affine_inverse() * parte.global_transform
 		caixa = caixa.merge(local * parte.get_aabb())
-	caixas[objeto as Node3D] = caixa
+	return caixa
 
 func remover_arvore(arvore: Node3D) -> void:
+	if tutu.arvore == arvore:
+		tutu.arvore = null
+		tutu.parar()
 	for m in rotinas.moradores:
 		if m.fonte == arvore:
 			m.esperar()
@@ -157,6 +170,7 @@ func remover_arvore(arvore: Node3D) -> void:
 	arvore.queue_free()
 
 func cancelar() -> void:
+	tutu.menu.hide()
 	milagres.cancelar()
 	construcao.cancelar()
 	eventos.clear()
@@ -177,7 +191,7 @@ func escolher(chao: Vector3) -> Node3D:
 	var perto := inicio.distance_squared_to(chao)
 	var escolhido: Node3D
 	for objeto in caixas:
-		if objeto in voos or objeto in milagres.incendios or objeto in milagres.brotos:
+		if objeto == tutu.carga or objeto in voos or objeto in milagres.incendios or objeto in milagres.brotos:
 			continue
 		var local := objeto.global_transform.affine_inverse()
 		var ponto = caixas[objeto].intersects_segment(local * inicio, local * chao)
@@ -192,6 +206,8 @@ func mouse(event: InputEventMouse) -> void:
 	cursor = event.position
 	if event is InputEventMouseButton and not segurado and ancora == null:
 		var solo = terreno()
+		if event.pressed:
+			tutu.menu.hide()
 		if milagres.mouse(event, solo) or construcao.mouse(event, solo):
 			return
 	if event is InputEventMouseMotion:
@@ -207,6 +223,9 @@ func mouse(event: InputEventMouse) -> void:
 		var chao = terreno()
 		if event.pressed and chao != null:
 			segurado = escolher(chao)
+			if tutu.clicar(chao, segurado):
+				segurado = null
+				return
 			if segurado:
 				origem = segurado.position
 				clique = cursor
@@ -254,6 +273,7 @@ func _physics_process(dt: float) -> void:
 		mover_camera(movimento.rotated(Vector3.UP, giro) * distancia * dt * 0.9)
 		atualizar_camera()
 	var chao = terreno()
+	tutu.atualizar(dt, chao)
 	construcao.atualizar(chao)
 	milagres.mirar(chao)
 	animar_mao(dt)

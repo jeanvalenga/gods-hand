@@ -82,7 +82,11 @@ Fase concluída e aprovada. A 2.1 só começa depois que o Jean jogar e aprovar 
 - [x] Etapa 4 de 7 no Godot 4.8. A vila começa com 20 de fé. Cada aldeão em terra gera 0,015 por segundo e a oração soma 0,18 no templo ou 0,30 no santuário ou totem pronto. O painel mostra a fé, quantos rezam e o alinhamento. Cada milagre custa 40 de fé.
 - [x] Chuva dura 9 s, apaga incêndios próximos e faz brotar até 7 árvores coletáveis (+4 de alinhamento). Fogo cria uma bola na mão. O impacto em terra incendeia árvores, atordoa ou afugenta aldeões e reduz o alinhamento em 8. No mar só levanta vapor. Testes em `godot/tests/avora_test.gd` cobrem as taxas, os controles, os custos, o arremesso e a interação entre os milagres.
 - [ ] Jean conferir em jogo o tempo até o primeiro milagre com três aldeões, a mira da chuva em encostas e a visibilidade da bola na mão. Efeitos provisórios. Faltam sons, tremor da câmera, reação do Tutu e integração com missões. A seleção de terreno para as mudas aproxima as regras da web com a malha do Godot.
-- [ ] Próximas etapas da migração incluem toque, Tutu, interface, progressão e saves. Manter o site funcionando e respeitar a aprovação pendente antes da tarefa 2.1.
+- [x] Etapa 5 de 7 no Godot 4.8. Tutu passeia, segue a mão por 18 s e contorna os prédios e as obras em uma grade própria. Clique nele para abrir Carinho, Tapa e Seguir. Chamar Tutu interrompe a coleta e solta a árvore. O depósito recebe 4 madeiras por entrega.
+- [x] Carinho e tapa mudam a disposição de ajudar em ±0,06 ou ±0,30 no primeiro gesto até 14 s após entregar. O painel mostra a chance de ajudar e a barra Cruel/Bondoso de −100 a +100. Gestos valem ±3. Casa, santuário e totem prontos valem +3, +14 e −14. Chuva e Fogo mantêm +4 e −8.
+- [x] Testes em `godot/tests/avora_test.gd` cobrem menu, aprendizado, prazo, alinhamento, desvio de obra nova, disputa de árvore com a mão, interrupção, entrega e 180 s de simulação com aldeões.
+- [ ] Conferir em jogo a frequência de entregas, a posição da árvore e o desvio em ruas estreitas. Reações visuais provisórias. Faltam animações de caminhada e carga, sons, arremesso de aldeões pelo Tutu e aprendizado dessa ação. Quando não ajuda, por enquanto ele passeia.
+- [ ] Próximas etapas da migração incluem toque, interface, progressão e saves. Manter o site funcionando e respeitar a aprovação pendente antes da tarefa 2.1.
 - Arte provisória em GLB. Adiar ferramentas pagas como Higgsfield. Manter os modelos substituíveis e conferir as animações ao trocar personagens.
 
 ## Revisão visual de Ávora

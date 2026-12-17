@@ -117,6 +117,10 @@ Aguarde os aldeões entregarem madeira e pedra. Clique em um molde na barra ou a
 
 Para fazer uma estrada, escolha **Estrada**, pressione o esquerdo em uma rua e arraste de 3 a 45 m. Solte para confirmar. Para copiar um prédio pronto ou continuar uma via, pressione a rodinha sobre ele e arraste. Cada obra mostra a porcentagem concluída.
 
+Clique em **Chamar Tutu** ou pressione **3**, clique no gato e escolha **Seguir**. Ele segue a mão por 18 s. Se estiver carregando uma árvore, ele a solta. Deixe o Tutu passear para que procure árvores e leve cada uma ao depósito por 4 madeiras.
+
+Clique no Tutu e escolha **Carinho** para aumentar a chance de ajudar ou **Tapa** para reduzi-la. O primeiro gesto nos 14 s após uma entrega tem efeito cinco vezes maior. A porcentagem ao lado do nome do Tutu mostra a chance de ajudar. A barra **Cruel / Bondoso** mostra o alinhamento do jogador.
+
 A vila começa com 20 de fé. Pressione **4** para ver o templo. O brilho dourado indica uma oração. Com 40 de fé, escolha um milagre na barra. Esc cancela a seleção.
 
 - **Chuva** custa 40 de fé ao soltar o clique no terreno. Mire o círculo sobre árvores em chamas ou em terreno livre para fazer brotar novas árvores.

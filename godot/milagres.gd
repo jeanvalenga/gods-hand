@@ -188,7 +188,7 @@ func explodir(p: Vector3) -> void:
 	var centro := Vector2(p.x,p.z)
 	r.assustar(centro)
 	for n: Node3D in r.reservas.keys() + brotos.keys():
-		if n == vila.segurado or n in vila.voos or n in incendios or n.scene_file_path.ends_with("/pedra.glb"):
+		if n == vila.tutu.carga or n == vila.segurado or n in vila.voos or n in incendios or n.scene_file_path.ends_with("/pedra.glb"):
 			continue
 		if centro.distance_to(r.plano(n.position)) < 7:
 			for m in r.moradores:

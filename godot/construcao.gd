@@ -227,7 +227,7 @@ func validar_predio(p: Vector3) -> bool:
 		if lote.grow(0.5).intersects(fixo):
 			return false
 	for n in vila.caixas:
-		if n not in vila.voos and lote.grow(0.8).has_point(Vector2(n.position.x,n.position.z)):
+		if n != vila.tutu.carga and n not in vila.voos and lote.grow(0.8).has_point(Vector2(n.position.x,n.position.z)):
 			if n.scene_file_path == vila.ALDEAO.resource_path or n.scene_file_path.ends_with("/pedra.glb"):
 				return false
 			limpar.append(n)
@@ -261,7 +261,7 @@ func validar_estrada(p: Vector3) -> bool:
 		ultimo_trecho = null
 		return false
 	for n in vila.caixas:
-		if n in vila.voos or n.scene_file_path == vila.ALDEAO.resource_path:
+		if n == vila.tutu.carga or n in vila.voos or n.scene_file_path == vila.ALDEAO.resource_path:
 			continue
 		var pos := Vector2(n.position.x,n.position.z)
 		if pos.distance_to(Geometry2D.get_closest_point_to_segment(pos,a,fim)) < 2.7:
@@ -389,5 +389,6 @@ func trabalhar(obra: Dictionary, dt: float) -> void:
 			if obra.tipo == "Casa":
 				n.get_node("Lote").disabled = false
 			prontos[n] = obra.tipo
+			vila.tutu.alinhar({"Casa":3, "Santuário":14, "Totem":-14}[obra.tipo])
 		obra.placa.queue_free()
 		obras.erase(obra)

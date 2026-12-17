@@ -37,6 +37,7 @@ var estoque := {"madeira": 0, "pedra": 0}
 var reservas: Dictionary[Node3D, int] = {}
 var fe := 20.0
 var mapa := AStarGrid2D.new()
+var temporarios: Array[Vector2i] = []
 var painel := Label.new()
 
 func _init(cena: Node3D) -> void:
@@ -106,18 +107,40 @@ func preparar_mapa() -> void:
 	mapa.region = Rect2i(-150, -150, 301, 301)
 	mapa.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	mapa.update()
+	var gato: AStarGrid2D = vila.tutu.mapa
+	gato.region = mapa.region
+	gato.diagonal_mode = mapa.diagonal_mode
+	gato.update()
 	for x in range(-150, 151):
 		for z in range(-150, 151):
 			var solo = vila.solo_em(Vector3(x, 0, z))
 			if solo == null or solo.y < 0.8:
 				mapa.set_point_solid(Vector2i(x,z))
-	for lote: Rect2 in vila.fixos:
-		marcar(lote)
+				gato.set_point_solid(Vector2i(x,z))
+	for i in vila.fixos.size():
+		if i != vila.indice_tutu:
+			marcar(vila.fixos[i])
+	mover_tutu(vila.fixos[vila.indice_tutu])
 
-func marcar(lote: Rect2) -> void:
+# Desmarcar somente as células que o gato ocupou sobre terreno livre.
+func mover_tutu(lote: Rect2) -> void:
+	for p in temporarios:
+		mapa.set_point_solid(p, false)
+	temporarios.clear()
 	var margem := lote.grow(0.65)
 	for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
 		for z in range(ceili(margem.position.y), floori(margem.end.y)+1):
+			var p := Vector2i(x,z)
+			if mapa.is_in_boundsv(p) and not mapa.is_point_solid(p):
+				temporarios.append(p)
+				mapa.set_point_solid(p)
+
+func marcar(lote: Rect2) -> void:
+	vila.tutu.bloquear(lote)
+	var margem := lote.grow(0.65)
+	for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
+		for z in range(ceili(margem.position.y), floori(margem.end.y)+1):
+			temporarios.erase(Vector2i(x,z))
 			mapa.set_point_solid(Vector2i(x,z))
 
 func bloquear(lote: Rect2) -> void:
@@ -139,11 +162,11 @@ func plano(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z)
 
 # Procurar um ponto acessível na borda do destino, nunca no interior do lote.
-func perto(p: Vector2, minimo := 0.0) -> Vector2i:
+func perto(p: Vector2, minimo := 0.0, grade: AStarGrid2D = mapa) -> Vector2i:
 	for raio in range(16):
 		for i in maxi(1, raio * 8):
 			var q := Vector2i((p + Vector2.RIGHT.rotated(TAU*i/maxi(1, raio*8))*raio).round())
-			if mapa.is_in_boundsv(q) and not mapa.is_point_solid(q) and p.distance_to(q) >= minimo:
+			if grade.is_in_boundsv(q) and not grade.is_point_solid(q) and p.distance_to(q) >= minimo:
 				return q
 	return Vector2i(999,999)
 
@@ -209,7 +232,7 @@ func decidir(m: Morador) -> void:
 			return
 	var candidatas: Array[Node3D] = []
 	for fonte in reservas:
-		if fonte in vila.milagres.incendios or reservas[fonte] <= 0 or fonte == vila.segurado or fonte in vila.voos:
+		if fonte == vila.tutu.carga or fonte in vila.milagres.incendios or reservas[fonte] <= 0 or fonte == vila.segurado or fonte in vila.voos:
 			continue
 		if fonte.scene_file_path.ends_with("/pedra.glb") != (m.tipo == "pedra"):
 			continue
@@ -285,7 +308,7 @@ func atualizar(dt: float) -> void:
 		if m.estado == "suspenso":
 			m.esperar()
 		fe += dt * 0.015
-		if m.fonte and (m.fonte == vila.segurado or m.fonte in vila.voos or m.fonte.position != m.alvo):
+		if m.fonte and (m.fonte == vila.tutu.carga or m.fonte == vila.segurado or m.fonte in vila.voos or m.fonte.position != m.alvo):
 			m.esperar()
 		if m.estado in ["fugir", "atordoado"]:
 			m.tempo -= dt

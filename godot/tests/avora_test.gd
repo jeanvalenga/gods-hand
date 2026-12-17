@@ -131,6 +131,12 @@ func testar() -> void:
 	await physics_frame
 	await physics_frame
 	ok = testar_milagres(vila) and ok
+	vila.free()
+	vila = preload("res://avora.tscn").instantiate()
+	root.add_child(vila)
+	await physics_frame
+	await physics_frame
+	ok = testar_tutu(vila) and ok
 	if ok:
 		print("TUDO OK")
 	else:
@@ -335,6 +341,8 @@ func testar_obras(vila) -> bool:
 		if c.obras.is_empty():
 			break
 	print("Obras restantes ",c.obras.size())
+	if vila.milagres.alinhamento != 3 or vila.tutu.barra.value != 3:
+		return false
 	if not interrompeu or c.prontos.size() != antes+3 or not c.vias.back().pronta:
 		return false
 	# Copiar uma casa pronta com o botão central mantém a câmera parada.
@@ -444,4 +452,104 @@ func testar_milagres(vila) -> bool:
 		vila.atualizar_voos(0.02)
 	ok = ok and vila.voos.is_empty()
 	print("Fé, templo, Chuva e Fogo ",ok)
+	return ok
+
+func fora_dos_lotes(vila) -> bool:
+	var p = vila.rotinas.plano(vila.tutu.corpo.position)
+	for i in vila.fixos.size():
+		if i != vila.indice_tutu and vila.fixos[i].grow(1.0).has_point(p):
+			push_error("Tutu entrou no lote %s em %s" % [vila.fixos[i], p])
+			return false
+	return true
+
+func testar_tutu(vila) -> bool:
+	var t = vila.tutu
+	var r = vila.rotinas
+	vila.vista(3)
+	clicar(vila, vila.camera.unproject_position(t.corpo.position + Vector3.UP*2))
+	var ok: bool = t.menu.visible and vila.segurado == null and vila.ancora == null
+	t.menu.get_child(0).pressed.emit()
+	ok = ok and not t.menu.visible and is_equal_approx(t.bondade,0.06) and t.barra.value == 3
+	t.menu.get_child(1).pressed.emit()
+	ok = ok and is_zero_approx(t.bondade) and t.barra.value == 0
+	print("Menu e ensino ",ok)
+	t.corpo.position = vila.solo_em(Vector3(-9,0,15))
+	t.menu.get_child(2).pressed.emit()
+	var alvo = vila.solo_em(Vector3(9,0,20))
+	for i in 181:
+		t.atualizar(0.1, alvo)
+		if not fora_dos_lotes(vila):
+			return false
+	ok = ok and t.seguir == 0 and t.corpo.position.distance_to(alvo) < 4
+	print("Seguir e desviar ",ok," ",t.corpo.position)
+	t.buscar()
+	if not t.arvore:
+		return false
+	var fonte = t.arvore
+	var inicial = r.estoque.madeira
+	var levou := false
+	for i in 500:
+		t.atualizar(0.1,null)
+		if not fora_dos_lotes(vila):
+			return false
+		if t.carga:
+			levou = true
+			ok = ok and r.estoque.madeira == inicial and t.carga == fonte
+		if t.recente > 0:
+			break
+	ok = ok and levou and t.recente == 14 and fonte not in vila.caixas and fonte not in r.reservas
+	ok = ok and r.estoque.madeira == inicial + 4
+	print("Entrega ",ok," ",t.corpo.position)
+	t.ensinar(true)
+	ok = ok and is_equal_approx(t.bondade,0.3) and is_equal_approx(t.chance(),0.68)
+	t.ensinar(false)
+	ok = ok and is_equal_approx(t.bondade,0.24)
+	t.recente = 14
+	t.ensinar(false)
+	ok = ok and is_equal_approx(t.bondade,-0.06)
+	t.recente = 1
+	t.atualizar(1.1,null)
+	t.ensinar(true)
+	ok = ok and is_zero_approx(t.bondade)
+	t.buscar()
+	if not t.arvore:
+		return false
+	var segunda = t.arvore
+	vila.segurado = segunda
+	t.atualizar(0.1,null)
+	ok = ok and t.arvore == null and t.carga == null
+	vila.segurado = null
+	t.arvore = segunda
+	segunda.position = t.corpo.position
+	t.atualizar(0.1,null)
+	t.chamar_tutu()
+	ok = ok and segunda in vila.voos and t.carga == null and r.estoque.madeira == inicial + 4
+	t.alinhar(105)
+	ok = ok and t.barra.value == 100 and vila.milagres.alinhamento == 100
+	t.alinhar(-205)
+	ok = ok and t.barra.value == -100 and vila.milagres.alinhamento == -100
+	print("Aprendizado, interrupção e alinhamento ",ok)
+	t.corpo.position = vila.solo_em(Vector3(-9,0,15))
+	t.chamar_tutu()
+	t.atualizar(0.05, alvo)
+	var obra := Rect2(t.caminho[5]-Vector2.ONE, Vector2(2,2))
+	vila.fixos.append(obra)
+	r.bloquear(obra)
+	ok = ok and t.caminho.is_empty()
+	for i in 180:
+		t.atualizar(0.1, alvo + Vector3.RIGHT * sin(i*0.2)*2)
+		if not fora_dos_lotes(vila):
+			return false
+	ok = ok and t.corpo.position.distance_to(alvo) < 5.5
+	print("Obra nova e mão em movimento ",ok)
+	var entregou := false
+	for i in 1800:
+		t.atualizar(0.1,null)
+		r.atualizar(0.1)
+		entregou = entregou or t.recente > 0
+		vila.atualizar_voos(0.1)
+		if not fora_dos_lotes(vila):
+			return false
+	ok = ok and entregou
+	print("180 s de passeio e coleta com aldeões ",ok)
 	return ok
