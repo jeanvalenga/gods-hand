@@ -67,6 +67,12 @@ Fase concluída e aprovada. A 2.1 só começa depois que o Jean jogar e aprovar 
 - Dia e noite; casas/telhados/paredes mais caprichados.
 - [ ] Publicar na Steam (pedido do Jean, 16 dez; depois das fases): empacotar como instalável (Electron ou Tauri), three.js e arquivos dentro do pacote pra rodar offline, conferir licença de tudo (inclusive o modelo do aldeão), Steamworks (conquistas, save na nuvem) e página da loja. A conta de desenvolvedor e a taxa são do Jean.
 
+## Migração gradual para Godot
+
+- [x] Base visual independente em `godot/`. A vila, o templo, a casa e o Tutu com a mão têm vistas próprias. A tecla V alterna dois modelos preservando a entrada e a colisão da casa. Teste em `godot/tests/avora_test.gd`.
+- [ ] Jean conferir a cena no Windows seguindo o `COMO_RODAR.md`. As poses são estáticas. Controles do jogo, simulação e saves continuam no navegador e ainda precisam ser portados. Manter o site funcionando durante a migração e respeitar a aprovação pendente antes da tarefa 2.1.
+- Arte provisória em GLB. Adiar ferramentas pagas como Higgsfield. Manter os modelos substituíveis e conferir as animações ao trocar personagens.
+
 ## Revisão visual de Ávora
 - [~] Pedido do Jean após a Fase 1. Modelos originais com mais detalhes nas construções, na vegetação, na mão e no Tutu. Implementados em Three.js, com texturas geradas localmente. Aguardando avaliação visual e de desempenho pelo Jean.
 - Casas com telhados de duas águas e arcos de pedra, depósito, poço, templo com cúpula, santuário e totem. Árvores com ramos e folhas, vegetação rasteira, rochas, campos decorativos e materiais de terreno. Mão articulada e Tutu laranja com pelagem listrada. Os campos continuam decorativos até a tarefa 2.1.

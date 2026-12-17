@@ -34,6 +34,8 @@ for t in town_test road_test rot_test drag_test grip_test tray_test save_test vi
 Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js` termina com "OK no exceptions". Não suba `game.js` nem `node_modules`.
 
 ## Onde paramos
+- Jean escolheu migrar gradualmente para Godot, com arte provisória substituível. A primeira entrega é uma prévia independente em `godot/project.godot` (Godot 4.7.2). A versão jogável continua no navegador. Não substituir o site durante a migração.
+- Ver controles e comandos em `COMO_RODAR.md`. Rodar também `godot/tests/avora_test.gd` após importar. Versionar .import e .uid, ignorar o cache .godot. Manter lógica, entrada e colisão fora da arte. Higgsfield fica para o futuro e não é dependência do projeto.
 - Fase 1 (base da cidade) está completa e aprovada (1.1 a 1.7).
 - Manutenção concluída. Esc cancela a construção antes de soltar o ponteiro e a suíte detecta exceções nos eventos.
 - Revisão visual de Ávora implementada, aguardando o Jean conferir. As malhas e texturas novas são geradas no `index.html`. A mão usa ossos nos quatro dedos e polegar articulado. As árvores compartilham um atlas de folhagem e os tufos são agrupados por setor. Manter o contorno dos lotes nos novos modelos e testar com `assets_test.js`.

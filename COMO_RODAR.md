@@ -103,3 +103,27 @@ done
 test "$falhas" -eq 0
 ```
 Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js` termina com "OK no exceptions". Não suba `game.js` nem `node_modules`.
+
+## Abrir a prévia de Ávora no Godot
+
+1. Baixe o ZIP da branch `main` e extraia a pasta ou atualize sua cópia do repositório.
+2. No gerenciador do Godot 4, escolha **Importar** e selecione `godot/project.godot`. Aguarde a importação dos modelos. A versão testada foi a 4.7.2.
+3. Aperte **F5**. Use **1** para a vila, **2** para a casa, **3** para o Tutu e a mão e **4** para o templo. Arraste com o botão direito para girar e use a rodinha para aproximar.
+4. Aperte **V** duas vezes. Confira a janela no telhado e as floreiras. A casa deve mudar de aparência e voltar sem sair do lote.
+
+Essa cena serve para avaliar a arte. A mão e o Tutu estão em poses fixas. O jogo completo e os saves continuam no navegador. A prévia funciona offline sem serviços pagos.
+
+### Trocar a arte de uma casa
+
+A cena `godot/casa.tscn` mantém a colisão e a entrada. O nó Visual instancia a cena escolhida em `modelo`. Use um GLB ou uma cena 3D sem colisores próprios, com a base no centro do lote, Y para cima e a porta voltada para +Z. Ajuste a escala dentro do modelo para caber no lote quadrado de 3,748 unidades. Para testar uma arte nova com V, altere a referência CASA_B em `godot/avora.gd`.
+
+Os GLBs provisórios em `godot/modelos/` vieram das malhas de Ávora no jogo web. O script de importação `materiais.gd` interpreta as cores de vértice desses modelos em sRGB. Para uma arte nova, confira o espaço de cores antes de usar esse script. No caso de personagens animados, confira também o esqueleto, as animações e os pontos de contato.
+
+Para testar na raiz do repositório com o executável do Godot no PATH, rode os dois comandos em ordem.
+
+```
+godot --headless --path godot --import
+godot --headless --path godot --script res://tests/avora_test.gd
+```
+
+O segundo comando deve imprimir TUDO OK e sair com código zero.
