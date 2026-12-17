@@ -117,10 +117,21 @@ const cap0=G.S&&w.document.getElementById('rP').textContent;
 // water
 {let wp=null;for(let a=0;a<6.28&&!wp;a+=.05){let prev=null;for(let d=60;d<220;d+=.5){const x=Math.cos(a)*d,z=Math.sin(a)*d;if(G.getH(x,z)<1.3){wp={x:x-Math.cos(a)*1.2,z:z-Math.sin(a)*1.2};break}}}
  ok(G.getH(wp.x,wp.z)>=1.3&&/água|íngreme/.test(G.buildWhy(wp.x,wp.z,0,HFP)),'casa com o centro em terra e a borda na água é recusada: '+G.buildWhy(wp.x,wp.z,0,HFP))}
-// not enough wood
-{G.S.wood=2;G.camS.t.set(H.x,0,H.z);step(60);const s=scr(H.x,H.z,1.7);ev('pointermove',s.x,s.y);step(20);ev('pointerdown',s.x,s.y);step(2);ev('pointermove',s.x+12,s.y);step(2);ok(G.build===null,'sem madeira, pegar a casa não gera molde');
- const fixed=G.camS.t.clone();ev('pointermove',s.x+70,s.y);step(3);
- ok(G.camS.t.distanceTo(fixed)<.01,'sem madeira o arrasto da casa não vira movimento do mapa');ev('pointerup',s.x,s.y);step(2);G.S.wood=60}
+// O local é válido. Só a falta de material deve impedir a obra.
+{
+ G.S.wood=2;G.camS.t.set(H.x,0,H.z);step(60);
+ const start=scr(H.x,H.z,1.7),fixed=G.camS.t.clone(),count=G.blds.length;
+ const lot=G.LOTS.find(l=>G.canBuild(l.x,l.z,H.ry,H.fp)),end=scr(lot.x,lot.z);
+ ev('pointerdown',start.x,start.y);ev('pointermove',end.x,end.y);step(3);
+ ok(G.build==='house'&&G.ghost.geometry===H.o.geometry&&col()===RED,'com 2 de madeira a cópia da casa fica vermelha em lote livre');
+ ok(G.camS.t.distanceTo(fixed)<.01,'sem madeira o arrasto da casa não vira movimento do mapa');
+ ev('pointerup',end.x,end.y);step(2);
+ ok(G.S.wood===2&&G.blds.length===count&&G.build==='house','soltar sem recursos mantém o molde sem cobrar nem iniciar obra');
+ ok($('bA').textContent.includes('4 de madeira'),'aviso mostra quanto falta para a casa');
+ G.S.wood=6;step(2);
+ ok(G.ghost&&col()===GREEN,'o mesmo molde fica verde quando há material suficiente');
+ esc();G.S.wood=60
+}
 // ---- 3 road: hold on a finished road and drag sideways -> new road from that point
 {const R=G.ROADS.find(r=>r.k==='terra'&&!r.built&&!r.site);const P={x:(R.a.x+R.b.x)/2,z:(R.a.z+R.b.z)/2};const dx=R.b.x-R.a.x,dz=R.b.z-R.a.z,L=Math.hypot(dx,dz),nx=-dz/L,nz=dx/L;
  // pick a side that is free
@@ -134,6 +145,13 @@ const cap0=G.S&&w.document.getElementById('rP').textContent;
  ev('pointermove',sp.x+9,sp.y);step(1);ok(G.build==='road'&&G.roadA&&G.roadA.j===R,'arrastar rápido começando na estrada pronta já puxa estrada nova (1.8)');
  for(let i=1;i<=6;i++){ev('pointermove',sp.x+(se.x-sp.x)*i/6,sp.y+(se.y-sp.y)*i/6);step(1)}ok(!!G.roadPrev,'prévia da estrada aparece no arrasto rápido');ok(G.camS.t.distanceTo(t0)<.05,'arrastar a partir da estrada não move o mapa ('+G.camS.t.distanceTo(t0).toFixed(3)+')');
  esc();ev('pointerup',se.x,se.y);step(3);ok(G.ROADS.length===n0,'Esc cancela a estrada nova');
+ G.S.wood=0;
+ ev('pointerdown',sp.x,sp.y);ev('pointermove',se.x,se.y);step(3);
+ ok(G.roadPrev&&G.roadPrev.material.color.getHex()===RED&&col()===RED,'estrada sem madeira mostra o trecho em vermelho');
+ ok(G.camS.t.distanceTo(t0)<.05,'puxar estrada sem madeira não move o mapa');
+ ev('pointerup',se.x,se.y);step(2);
+ ok(G.ROADS.length===n0&&G.S.wood===0,'estrada sem madeira não inicia obra nem gera dívida');
+ G.S.wood=60;
  {const far=scr(Pt.x+nx*side*-30,Pt.z+nz*side*-30);const g=far;ev('pointermove',g.x,g.y,0);step(3);const ct=G.camS.t.clone();
   const yaw=G.camS.dYaw,pitch=G.camS.dPitch;
   function wheelDrag(){
@@ -175,10 +193,15 @@ for(const k of ['shrine','totem']){
  const b=G.blds.at(-1);
  ok(b.k===k&&b.site,'esquerdo coloca molde do menu: '+k);
  G.finishSites();step(30);
- const target=scr(b.x,b.z,1.9);
+ const target=scr(b.x,b.z,1.9),stone=G.S.stone;G.S.stone=0;
  ev('pointerdown',target.x,target.y);ev('pointermove',target.x+20,target.y);step(2);
  ok(G.build===k&&G.ghost.geometry===b.o.geometry,'rodinha copia a construção pronta: '+k);
- esc();ev('pointerup',target.x+20,target.y)
+ const free=G.LOTS.find(l=>G.canBuild(l.x,l.z,b.ry,b.fp)),end=scr(free.x,free.z);
+ ev('pointermove',end.x,end.y);step(2);
+ ok(G.ghost&&col()===RED&&$('bA').textContent.includes('de pedra'),'sem pedra o molde fica vermelho e avisa: '+k);
+ G.S.stone=stone;step(2);
+ ok(G.ghost&&col()===GREEN,'repor pedra libera o molde: '+k);
+ esc();ev('pointerup',end.x,end.y)
 }
 step(200);ok(errs.length===0,'sem erros no console '+errs.slice(0,3).join(' | '));
 console.log(fails?`${fails} FALHA(S)`:'TUDO OK');process.exit(fails?1:0);

@@ -648,13 +648,13 @@ function startPan(allowRoad=false){if(!hand.ok)return;grabP.copy(hand.gp);mode='
 cv.addEventListener('pointermove',e=>{const pp=ptr.get(e.pointerId);let dx=0,dy=0;if(pp){dx=e.clientX-pp.x;dy=e.clientY-pp.y;pp.x=e.clientX;pp.y=e.clientY}
  if(mode==='pinch'){if(ptr.size===2){const[a,b]=[...ptr.values()];camS.dDist=clamp(pinch.d/Math.max(20,Math.hypot(a.x-b.x,a.y-b.y))*pinch.dist,22,175);camS.dYaw=pinch.yaw-((a.x+b.x)/2-pinch.x)*.006}return}
  setMouse(e.clientX,e.clientY);if(down){
-  const copying=mode==='moldPend'||(mode==='pan'&&panRoad&&S.wood>=COST.road.w);
+  const copying=mode==='moldPend'||(mode==='pan'&&panRoad);
   if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>(copying&&e.pointerType!=='touch'?3:7))down.moved=true
  }
  if(mode==='rot'&&pp){camS.dYaw-=dx*.008;camS.dPitch=clamp(camS.dPitch+dy*.005,.42,1.4)}
  if(mode==='creature'&&down.moved){groundAtMouse();startPan()}
  if(mode==='moldPend'&&down.moved){groundAtMouse();takeMold()}
- if(mode==='pan'&&panRoad&&down.moved&&S.wood>=COST.road.w){camS.t.copy(panRoad.c);roadFromRoad();groundAtMouse()}});
+ if(mode==='pan'&&panRoad&&down.moved){camS.t.copy(panRoad.c);roadFromRoad();groundAtMouse()}});
 function endPtr(e){ptr.delete(e.pointerId);if(mode==='pinch'){if(ptr.size===0)mode=null;return}
  const up=e.type==='pointerup'&&down&&!down.moved;
  if(mode==='hold')release(true);else if(mode==='creature'&&up)openPop();else if(mode==='build'&&build==='road'){if(e.type==='pointerup')roadUp(e);else roadCancel();if(roadPress)setBuild(null)}else if(mode==='build'&&e.type==='pointerup'&&(up||dragMold)){dragMold=false;setMouse(e.clientX,e.clientY);if(groundAtMouse())tryBuild()}else if(mode==='build')dragMold=false;else if(mode==='rain'&&up)castRain();
@@ -671,7 +671,7 @@ function camInput(dt){let fx=0,fz=0;if(keys.has('w')||keys.has('arrowup'))fz++;i
  if(keys.has('q'))camS.dYaw+=dt*1.6;if(keys.has('e'))camS.dYaw-=dt*1.6;
  if((mode==='hold'||build||spell)&&ptr.size){const m=60;if(mouse.x<m)fx-=1;if(mouse.x>innerWidth-m)fx+=1;if(mouse.y<m)fz+=1;if(mouse.y>innerHeight-m)fz-=1}
  if(fx||fz)panBy(fx,fz,dt);
- if(mode==='pan'&&!(panRoad&&!down.moved&&S.wood>=COST.road.w)){ray.setFromCamera(ndc,cam);const o=ray.ray.origin,d=ray.ray.direction;if(d.y<-.02){const t=(grabP.y-o.y)/d.y;camS.t.x+=grabP.x-(o.x+d.x*t);camS.t.z+=grabP.z-(o.z+d.z*t)}}}
+ if(mode==='pan'&&!panRoad){ray.setFromCamera(ndc,cam);const o=ray.ray.origin,d=ray.ray.direction;if(d.y<-.02){const t=(grabP.y-o.y)/d.y;camS.t.x+=grabP.x-(o.x+d.x*t);camS.t.z+=grabP.z-(o.z+d.z*t)}}}
 // ---------- game state ----------
 const S={wood:4,stone:2,align:0,faith:20,birthT:12,smokeT:0,prayers:0,vills:16,t0:0};let skyA=0,lastF=-1;
 const cGood=new T.Color(0xf6e4c8),cMid=new T.Color(0xe2b994),cBad=new T.Color(0x8a3326),fGood=new T.Color(0xffc27a),fBad=new T.Color(0x7a3a2a),fMid=new T.Color(0xf2a14e);
@@ -888,13 +888,23 @@ function setBuild(k,opt={}){roadCancel();bRot=opt.ry??null;wAcc=0;roadPress=fals
 function holdK(){return!down?.touch||down.moved?0:panRoad&&mode==='pan'?clamp((now()-panRoad.t)/HOLD_T,0,1):pendMold&&mode==='moldPend'?clamp((now()-pendT)/HOLD_T,0,1):0}
 const HOLD_T=.3;
 function roadAt(x,z){let best=null,bd=0;for(const r of ROADS){if(r.site)continue;const d=segDist(x,z,r.a,r.b)-r.w/2;if(d<bd){bd=d;best=r}}return best}
-function grabMold(b){const c=COST[b.k];if(S.wood<c.w||S.stone<c.s){react('poor');lastEv.poor=0;say('a',`Faltam recursos para copiar ${c.n}: custa ${c.w} madeira${c.s?' e '+c.s+' pedra':''}.`,4);return false}
- setBuild(b.k,{geo:b.o.geometry,ry:b.ry});dragMold=true;sfx('grab');say('a','Arraste o molde até um lugar livre e solte. Os aldeões vão lá construir.',4);return true}
+function missingMaterials(c){
+ const missing=[];
+ if(S.wood<c.w)missing.push((c.w-S.wood)+' de madeira');
+ if(S.stone<c.s)missing.push((c.s-S.stone)+' de pedra');
+ say('a','Para construir, junte mais '+missing.join(' e ')+'.',4)
+}
+function grabMold(b){
+ setBuild(b.k,{geo:b.o.geometry,ry:b.ry});dragMold=true;sfx('grab');
+ if(!affordable())missingMaterials(COST[b.k]);
+ else say('a','Arraste o molde até um lugar livre e solte. Os aldeões vão lá construir.',4);
+ return true
+}
 function updHold(){if(holdK()<1)return;if(mode==='moldPend')takeMold();else roadFromRoad()}
-function takeMold(){const b=pendMold;pendMold=null;if(grabMold(b)){mode='build';updGhost()}else mode=null}
+function takeMold(){const b=pendMold;pendMold=null;grabMold(b);mode='build';updGhost()}
 let roadPress=false;
-function roadFromRoad(){const{x,z}=panRoad;panRoad=null;if(S.wood<COST.road.w){react('poor');lastEv.poor=0;say('a','Sem madeira para estrada: cada 5 m custam 1.',3.5);return}
- setBuild('road');roadPress=true;roadA=snapEnd({x,z});mode='build';sfx('grab');if(!roadTip&&!down?.moved)say('a','Agora arraste para o lado: a estrada nova sai daqui.',3.5)}
+function roadFromRoad(){const{x,z}=panRoad;panRoad=null;
+ setBuild('road');roadPress=true;roadA=snapEnd({x,z});mode='build';sfx('grab');if(!affordable())say('a','Para construir a estrada, junte 1 de madeira a cada 5 m.',4);else if(!roadTip&&!down?.moved)say('a','Agora arraste para o lado: a estrada nova sai daqui.',3.5)}
 const HOUSE_FP={cx:0,cz:0,hx:1.85,hz:1.85};
 function inField(x,z,m=0){const q=tl(x,z);for(const[fu,fv]of FIELDS)if(Math.abs(q.u-fu)<4.8+m&&Math.abs(q.v-fv)<4.5+m)return true;return false}
 function buildWhy(x,z,ry,fp){fp=fp||HOUSE_FP;if(ry===undefined)ry=face(x,z);const O=obb(x,z,ry,fp),nx=Math.max(2,Math.ceil(fp.hx*2/.7)),nz=Math.max(2,Math.ceil(fp.hz*2/.7));let lo=1e9,hi=-1e9;
@@ -955,7 +965,7 @@ function updRoadGhost(){
 function updGhost(){if(!ghost)return;if(build==='road'){updRoadGhost();return}const{x,z}=hand.gp;ghost.position.set(x,getH(x,z),z);const ry=ghostRot(x,z);ghost.rotation.y=ry;ghostM.color.set(canBuild(x,z,ry,ghost.userData.fp)&&affordable()?0x9dff7a:0xff5a4a)}
 function affordable(){const c=COST[build];return!c||(S.wood>=c.w&&S.stone>=c.s)}
 function tryBuild(){const k=build,c=COST[k],{x,z}=hand.gp,ry=ghostRot(x,z),why=buildWhy(x,z,ry,ghost.userData.fp);if(why){say('a',why,4);sfx('drop');return}
- if(S.wood<c.w||S.stone<c.s){react('poor');return}
+ if(!affordable()){missingMaterials(c);return}
  {const A=obb(x,z,ry,ghost.userData.fp,.8);for(const it of items)if(it.k==='tree'&&(it.st==='idle'||it.st==='fallen')){const p=it.o.position,dx=p.x-A.x,dz=p.z-A.z;if(Math.abs(dx*A.ax[0]+dz*A.ax[1])<A.hx&&Math.abs(dx*A.az[0]+dz*A.az[1])<A.hz){it.st='sink';it.t=1.5}}}
  S.wood-=c.w;S.stone-=c.s;const b=place(ghost.geometry,x,z,ry,k,{rise:0,site:true,work:0,need:WORK[k]||8});b.o.scale.y=.01;
  b.plan=new T.Mesh(ghost.geometry,siteM);b.plan.position.copy(b.o.position);b.plan.rotation.y=ry;scene.add(b.plan);
