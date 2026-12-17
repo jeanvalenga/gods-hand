@@ -9,6 +9,7 @@ var segurado: Node3D
 var voos: Dictionary[Node3D, Vector3] = {}
 var fixos: Array[Rect2] = []
 var historico: Array[Vector3] = [] # X e Z do cursor no terreno, tempo em Y
+var rotinas: RefCounted
 var tempo := 0.0
 var dedos: Array[Node3D] = []
 var polegar: Node3D
@@ -45,6 +46,7 @@ func _ready() -> void:
 	legenda.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(legenda)
 	preparar_ilha()
+	rotinas = preload("res://rotinas.gd").new(self)
 	preparar_mao()
 	cursor = get_viewport().get_mouse_position()
 	get_window().focus_exited.connect(cancelar)
@@ -214,6 +216,7 @@ func _physics_process(dt: float) -> void:
 	for evento in eventos:
 		mouse(evento)
 	eventos.clear()
+	rotinas.atualizar(dt)
 	if ancora == null:
 		giro += (int(Input.is_key_pressed(KEY_Q)) - int(Input.is_key_pressed(KEY_E))) * dt * 1.6
 		var movimento := Vector3(

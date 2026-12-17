@@ -71,10 +71,13 @@ Fase concluída e aprovada. A 2.1 só começa depois que o Jean jogar e aprovar 
 
 - [x] Base visual independente em `godot/`. A vila, o templo, a casa e o Tutu com a mão têm vistas próprias. A tecla V alterna dois modelos preservando a entrada e a colisão da casa. Teste em `godot/tests/avora_test.gd`.
 - [x] Etapa 1 de controles no Godot 4.8. Arrastar o chão com o esquerdo move o mapa. Direito gira e inclina, rodinha aproxima e afasta, WASD/setas movem e Q/E giram. A mão acompanha o mouse. Segure o esquerdo para levantar árvores, pedras e aldeões e solte para colocar no terreno. A cena usa três aldeões do modelo Quaternius (CC0) do navegador, convertido para GLB sem quantização. Testes em `godot/tests/avora_test.gd`.
-- [ ] Jean conferir a sensibilidade da câmera e a seleção de perto e de longe. A seleção usa caixas aproximadas. Ainda falta evitar sobreposição ao soltar sobre construções ou outros objetos.
+- [ ] Jean conferir a sensibilidade da câmera e a seleção de perto e de longe. A seleção usa caixas aproximadas.
 - [x] Etapa 1 de 7 no Godot 4.8. A mão fecha ao pegar e abre ao soltar. Soltar após uma pausa coloca o objeto no chão. Arrastar acima de 13 unidades/s nos últimos 120 ms arremessa com velocidade limitada a 75 antes do impulso, como na web. Árvores, pedras e aldeões pousam em espaço livre próximo, respeitando outros objetos, casas, templo, depósito, poço e Tutu. Na borda, ficam em terra. Testes em `godot/tests/avora_test.gd`.
 - [ ] Conferir jogando o gesto e o encaixe dos dedos. Ainda faltam árvores caídas de lado, efeitos de impacto e comportamento no mar. A plantação decorativa ainda não tem limites individuais.
-- [ ] Próximas etapas da migração incluem toque, rotinas dos aldeões, Tutu, construções e estradas, milagres, interface, progressão e saves. Manter o site funcionando e respeitar a aprovação pendente antes da tarefa 2.1.
+- [x] Etapa 2 de 7 no Godot 4.8. Três aldeões caminham pelo relevo, contornam lotes, templo, poço, depósito e Tutu, rezam por 9 a 16 s e retornam à frente de casa. A mão interrompe a rota e preserva a carga. A prévia mostra os materiais entregues e a fé.
+- [x] Coleta provisória no Godot com os valores sugeridos na 2.3. Dois aldeões buscam madeira e um busca pedra. Cada árvore fornece 12 unidades e cada pedra 20. A cada 2 s, uma unidade passa para a carga visível (até 4 toras ou 3 pedras). Só a entrega aumenta o estoque. Testes em `godot/tests/avora_test.gd` simulam 180 s e forçam um desvio ao redor do templo.
+- [ ] Conferir em jogo o ritmo e as animações. Fontes esgotadas permanecem no cenário. Faltam crescimento e reposição, troca de profissão, trabalho em obras e atualização das rotas quando surgirem construções novas. O mapa atual considera os obstáculos fixos da cena inicial.
+- [ ] Próximas etapas da migração incluem toque, Tutu, construções e estradas, milagres, interface, progressão e saves. Manter o site funcionando e respeitar a aprovação pendente antes da tarefa 2.1.
 - Arte provisória em GLB. Adiar ferramentas pagas como Higgsfield. Manter os modelos substituíveis e conferir as animações ao trocar personagens.
 
 ## Revisão visual de Ávora

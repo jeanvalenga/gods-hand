@@ -1,0 +1,234 @@
+extends RefCounted
+
+class Morador:
+	var corpo: Node3D
+	var casa: Node3D
+	var tipo: String
+	var fonte: Node3D
+	var alvo: Vector3
+	var caminho := PackedVector2Array()
+	var estado := "espera"
+	var tempo := 0.0
+	var carga := 0
+	var pacote := Node3D.new()
+	var viagens := 0
+	var ja_rezou := false
+
+	func animar(nome: String) -> void:
+		var player: AnimationPlayer = corpo.get_node("AnimationPlayer")
+		if player.current_animation != nome and player.has_animation(nome):
+			player.get_animation(nome).loop_mode = Animation.LOOP_LINEAR
+			player.play(nome, 0.15)
+
+	func esperar() -> void:
+		estado = "espera"
+		tempo = randf_range(1, 5)
+		caminho.clear()
+		fonte = null
+		animar("Man_Idle")
+
+var vila: Node3D
+var moradores: Array[Morador] = []
+var estoque := {"madeira": 0, "pedra": 0}
+var reservas: Dictionary[Node3D, int] = {}
+var fe := 0.0
+var mapa := AStarGrid2D.new()
+var painel := Label.new()
+
+func _init(cena: Node3D) -> void:
+	vila = cena
+	painel.position = Vector2(10, 30)
+	painel.add_theme_constant_override("outline_size", 5)
+	painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vila.add_child(painel)
+	for objeto: Node3D in vila.caixas:
+		if objeto.scene_file_path != vila.ALDEAO.resource_path:
+			reservas[objeto] = 20 if objeto.scene_file_path.ends_with("/pedra.glb") else 12
+			continue
+		var m := Morador.new()
+		m.corpo = objeto
+		m.casa = vila.get_node("Casa%d/Entrada" % (moradores.size() + 1))
+		m.tipo = "pedra" if moradores.size() == 1 else "madeira"
+		m.tempo = moradores.size() * 0.5 + 0.3
+		preparar_carga(m)
+		moradores.append(m)
+
+func preparar_carga(m: Morador) -> void:
+	m.pacote.position = Vector3(0, 3, -1)
+	m.pacote.hide()
+	m.corpo.add_child(m.pacote)
+	for i in (3 if m.tipo == "pedra" else 4):
+		var item := MeshInstance3D.new()
+		var material := StandardMaterial3D.new()
+		if m.tipo == "pedra":
+			var pedra := SphereMesh.new()
+			pedra.radial_segments = 6
+			pedra.rings = 3
+			item.mesh = pedra
+			item.scale = Vector3(1, 0.45, 0.9)
+			item.position = Vector3([-0.45, 0.45, 0][i], 0.65 if i == 2 else 0.0, 0)
+			material.albedo_color = Color("87909e")
+		else:
+			var tora := CylinderMesh.new()
+			tora.radial_segments = 8
+			item.mesh = tora
+			item.rotation.z = PI / 2
+			item.scale = Vector3(0.56, 1.25, 0.56)
+			item.position = Vector3(0, floori(i / 2.0) * 0.56, -(i % 2) * 0.56)
+			material.albedo_color = Color("95532c")
+		item.material_override = material
+		item.hide()
+		m.pacote.add_child(item)
+
+func preparar_mapa() -> void:
+	mapa.region = Rect2i(-150, -150, 301, 301)
+	mapa.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	mapa.update()
+	for x in range(-150, 151):
+		for z in range(-150, 151):
+			var solo = vila.solo_em(Vector3(x, 0, z))
+			if solo == null or solo.y < 0.8:
+				mapa.set_point_solid(Vector2i(x,z))
+	for lote: Rect2 in vila.fixos:
+		var margem := lote.grow(0.65)
+		for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
+			for z in range(ceili(margem.position.y), floori(margem.end.y)+1):
+				mapa.set_point_solid(Vector2i(x,z))
+
+func plano(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z)
+
+# Procurar um ponto acessível na borda do destino, nunca no interior do lote.
+func perto(p: Vector2, minimo := 0.0) -> Vector2i:
+	for raio in range(16):
+		for i in maxi(1, raio * 8):
+			var q := Vector2i((p + Vector2.RIGHT.rotated(TAU*i/maxi(1, raio*8))*raio).round())
+			if mapa.is_in_boundsv(q) and not mapa.is_point_solid(q) and p.distance_to(q) >= minimo:
+				return q
+	return Vector2i(999,999)
+
+func ir(m: Morador, local: Vector3, estado: String, minimo := 0.0) -> bool:
+	var a := perto(plano(m.corpo.position))
+	var b := perto(plano(local), minimo)
+	if estado == "buscar" and Vector2(b).distance_to(plano(local)) > 2.5:
+		return false
+	if not mapa.is_in_boundsv(a) or not mapa.is_in_boundsv(b):
+		return false
+	m.caminho = mapa.get_point_path(a, b)
+	if m.caminho.is_empty():
+		return false
+	m.estado = estado
+	m.alvo = local
+	m.animar("Man_Walk")
+	return true
+
+func decidir(m: Morador) -> void:
+	if m.carga > 0:
+		ir(m, vila.get_node("Deposito").position, "entregar")
+		return
+	var rezando := moradores.any(func(outro): return outro.estado in ["templo", "rezar"])
+	var primeira_reza := m == moradores[2] and not m.ja_rezou
+	if not rezando and (primeira_reza or randf() < 0.22 or m.viagens >= 2):
+		if ir(m, vila.get_node("Templo").position, "templo"):
+			m.ja_rezou = true
+			m.viagens = 0
+			return
+	var candidatas: Array[Node3D] = []
+	for fonte in reservas:
+		if reservas[fonte] <= 0 or fonte == vila.segurado or fonte in vila.voos:
+			continue
+		if fonte.scene_file_path.ends_with("/pedra.glb") != (m.tipo == "pedra"):
+			continue
+		if not moradores.any(func(outro): return outro.fonte == fonte):
+			candidatas.append(fonte)
+	var p := m.corpo.position
+	candidatas.sort_custom(func(a,b): return p.distance_squared_to(a.position) < p.distance_squared_to(b.position))
+	for fonte in candidatas:
+		if ir(m, fonte.position, "buscar", 1.0):
+			m.fonte = fonte
+			return
+	ir(m, m.casa.global_position, "voltar")
+
+func andar(m: Morador, dt: float) -> void:
+	var p := plano(m.corpo.position)
+	var velocidade := 2.4 if m.estado == "templo" else 1.7
+	var q := p.move_toward(m.caminho[0], velocidade * dt)
+	var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+	if solo == null:
+		m.esperar()
+		return
+	m.corpo.position = solo
+	if p != q:
+		m.corpo.rotation.y = atan2(q.x-p.x, q.y-p.y)
+	if not q.is_equal_approx(m.caminho[0]):
+		return
+	m.caminho.remove_at(0)
+	if not m.caminho.is_empty():
+		return
+	var frente := plano(m.alvo) - q
+	m.corpo.rotation.y = atan2(frente.x, frente.y)
+	match m.estado:
+		"buscar":
+			m.estado = "trabalhar"
+			m.tempo = 2
+			m.animar("Man_Clapping")
+		"entregar":
+			estoque[m.tipo] += m.carga
+			m.carga = 0
+			m.pacote.hide()
+			m.viagens += 1
+			m.esperar()
+		"templo":
+			m.estado = "rezar"
+			m.tempo = randf_range(9,16)
+			m.animar("Man_Clapping")
+		"voltar":
+			m.esperar()
+
+func atualizar(dt: float) -> void:
+	if dt <= 0:
+		return
+	if mapa.region.size == Vector2i.ZERO:
+		# A colisão da ilha pode entrar no mundo físico só no segundo quadro.
+		if vila.solo_em(vila.get_node("Templo").position) == null:
+			return
+		preparar_mapa()
+	for m in moradores:
+		if m.corpo == vila.segurado or m.corpo in vila.voos:
+			if m.estado != "suspenso":
+				m.esperar()
+				m.estado = "suspenso"
+				m.animar("Man_Jump")
+			continue
+		if m.estado == "suspenso":
+			m.esperar()
+		fe += dt * 0.015
+		if m.fonte and (m.fonte == vila.segurado or m.fonte in vila.voos or m.fonte.position != m.alvo):
+			m.esperar()
+		if not m.caminho.is_empty():
+			andar(m, dt)
+			continue
+		if m.estado == "rezar":
+			fe += minf(dt, m.tempo) * 0.18
+		m.tempo -= dt
+		if m.tempo > 0:
+			continue
+		match m.estado:
+			"espera":
+				m.tempo = 2
+				decidir(m)
+			"trabalhar":
+				reservas[m.fonte] -= 1
+				m.carga += 1
+				m.pacote.show()
+				for item in m.pacote.get_children():
+					item.visible = item.get_index() < m.carga
+				m.tempo = 2
+				if reservas[m.fonte] == 0 or m.carga >= (3 if m.tipo == "pedra" else 4):
+					m.fonte = null
+					m.esperar()
+					decidir(m)
+			"rezar":
+				m.esperar()
+				ir(m, m.casa.global_position, "voltar")
+	painel.text = "Madeira %d    Pedra %d    Fé %.1f" % [estoque.madeira, estoque.pedra, fe]

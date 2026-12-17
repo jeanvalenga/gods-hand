@@ -4,6 +4,7 @@ func _initialize() -> void:
 	testar.call_deferred()
 
 func testar() -> void:
+	seed(42)
 	var vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
 	var casa = vila.get_node("Casa1")
@@ -114,11 +115,83 @@ func testar() -> void:
 		vila.tempo += 0.1
 		vila.amostrar(Vector3(par[0], 5, 0))
 		ok = ok and vila.impulso_do_arrasto().is_equal_approx(par[1])
+	vila.free()
+	seed(42)
+	vila = preload("res://avora.tscn").instantiate()
+	root.add_child(vila)
+	await physics_frame
+	await physics_frame
+	ok = testar_rotinas(vila) and ok
 	if ok:
 		print("TUDO OK")
 	else:
-		push_error("Falha na câmera, na mão ou na troca de casa")
+		push_error("Falha nas rotinas, na câmera, na mão ou na troca de casa")
 	quit(0 if ok else 1)
+
+func testar_rotinas(vila) -> bool:
+	var r = vila.rotinas
+	var estados := {}
+	var interrompeu := false
+	var fonte_interrompida := false
+	var total := 0
+	for n in r.reservas.values():
+		total += n
+	for passo in 1800:
+		var retirado: Node3D
+		var restante := 0
+		if not fonte_interrompida:
+			for coletor in r.moradores:
+				if coletor.estado == "trabalhar" and coletor.carga == 0:
+					retirado = coletor.fonte
+					restante = r.reservas[retirado]
+					vila.segurado = retirado
+					break
+		r.atualizar(0.1)
+		if retirado:
+			vila.segurado = null
+			if r.reservas[retirado] != restante or r.moradores.any(func(m): return m.fonte == retirado):
+				return false
+			fonte_interrompida = true
+		var saldo: int = r.estoque.madeira + r.estoque.pedra
+		for n in r.reservas.values():
+			saldo += n
+		for m in r.moradores:
+			estados[m.estado] = true
+			saldo += m.carga
+			var p: Vector3 = m.corpo.position
+			for lote in vila.fixos:
+				if lote.has_point(Vector2(p.x, p.z)):
+					push_error("Dentro do lote %s em %s" % [lote, p])
+					return false
+			if m.carga > (3 if m.tipo == "pedra" else 4) or m.pacote.visible != (m.carga > 0):
+				return false
+			if not interrompeu and m.estado == "entregar":
+				vila.segurado = m.corpo
+				r.atualizar(0.1)
+				vila.segurado = null
+				if m.corpo.position != p or m.carga == 0 or not m.caminho.is_empty():
+					return false
+				interrompeu = true
+		if saldo != total:
+			return false
+	print("180 s de rotina ", estados.keys(), " ", r.estoque, " fé ", r.fe)
+	var pessoa = r.moradores[0]
+	pessoa.esperar()
+	pessoa.corpo.position = vila.solo_em(Vector3(-9, 0, 15))
+	if not r.ir(pessoa, Vector3(9, 0, 20), "voltar"):
+		return false
+	for passo in 300:
+		if pessoa.caminho.is_empty():
+			break
+		r.andar(pessoa, 0.1)
+		var atual: Vector2 = r.plano(pessoa.corpo.position)
+		for lote in vila.fixos:
+			if lote.grow(0.3).has_point(atual):
+				return false
+	if r.plano(pessoa.corpo.position).distance_to(Vector2(9, 20)) > 0.1:
+		return false
+	return (interrompeu and fonte_interrompida and estados.has_all(["trabalhar", "rezar", "voltar"])
+		and r.fe > 10 and r.estoque.madeira > 0 and r.estoque.pedra > 0)
 
 func botao(vila, ponto: Vector2, indice: MouseButton, pressionado: bool) -> void:
 	var evento := InputEventMouseButton.new()
