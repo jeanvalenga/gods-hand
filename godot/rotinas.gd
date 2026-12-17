@@ -12,6 +12,7 @@ class Morador:
 	var carga := 0
 	var pacote := Node3D.new()
 	var viagens := 0
+	var obra: Dictionary = {}
 	var ja_rezou := false
 
 	func animar(nome: String) -> void:
@@ -25,6 +26,7 @@ class Morador:
 		tempo = randf_range(1, 5)
 		caminho.clear()
 		fonte = null
+		obra = {}
 		animar("Man_Idle")
 
 var vila: Node3D
@@ -90,10 +92,28 @@ func preparar_mapa() -> void:
 			if solo == null or solo.y < 0.8:
 				mapa.set_point_solid(Vector2i(x,z))
 	for lote: Rect2 in vila.fixos:
-		var margem := lote.grow(0.65)
-		for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
-			for z in range(ceili(margem.position.y), floori(margem.end.y)+1):
-				mapa.set_point_solid(Vector2i(x,z))
+		marcar(lote)
+
+func marcar(lote: Rect2) -> void:
+	var margem := lote.grow(0.65)
+	for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
+		for z in range(ceili(margem.position.y), floori(margem.end.y)+1):
+			mapa.set_point_solid(Vector2i(x,z))
+
+func bloquear(lote: Rect2) -> void:
+	if mapa.region.size == Vector2i.ZERO:
+		return
+	marcar(lote)
+	for m in moradores:
+		if Array(m.caminho).any(func(p): return lote.grow(0.8).has_point(p)):
+			m.esperar()
+
+func recrutar() -> void:
+	for m in moradores:
+		if m.estado in ["buscar","trabalhar","espera"] and m.carga == 0 and m.corpo != vila.segurado and m.corpo not in vila.voos:
+			m.esperar()
+			m.tempo = 0
+			return
 
 func plano(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z)
@@ -126,6 +146,11 @@ func decidir(m: Morador) -> void:
 	if m.carga > 0:
 		ir(m, vila.get_node("Deposito").position, "entregar")
 		return
+	for obra in vila.construcao.obras:
+		if not moradores.any(func(outro): return outro.obra == obra):
+			if ir(m, obra.alvo, "canteiro"):
+				m.obra = obra
+				return
 	var rezando := moradores.any(func(outro): return outro.estado in ["templo", "rezar"])
 	var primeira_reza := m == moradores[2] and not m.ja_rezou
 	if not rezando and (primeira_reza or randf() < 0.22 or m.viagens >= 2):
@@ -152,6 +177,8 @@ func decidir(m: Morador) -> void:
 func andar(m: Morador, dt: float) -> void:
 	var p := plano(m.corpo.position)
 	var velocidade := 2.4 if m.estado == "templo" else 1.7
+	if vila.construcao.ligado(p):
+		velocidade *= 1.6
 	var q := p.move_toward(m.caminho[0], velocidade * dt)
 	var solo = vila.solo_em(Vector3(q.x, 0, q.y))
 	if solo == null:
@@ -168,6 +195,9 @@ func andar(m: Morador, dt: float) -> void:
 	var frente := plano(m.alvo) - q
 	m.corpo.rotation.y = atan2(frente.x, frente.y)
 	match m.estado:
+		"canteiro":
+			m.estado = "construir"
+			m.animar("Man_Clapping")
 		"buscar":
 			m.estado = "trabalhar"
 			m.tempo = 2
@@ -207,6 +237,11 @@ func atualizar(dt: float) -> void:
 			m.esperar()
 		if not m.caminho.is_empty():
 			andar(m, dt)
+			continue
+		if m.estado == "construir":
+			vila.construcao.trabalhar(m.obra,dt)
+			if m.obra.feito >= m.obra.total:
+				m.esperar()
 			continue
 		if m.estado == "rezar":
 			fe += minf(dt, m.tempo) * 0.18

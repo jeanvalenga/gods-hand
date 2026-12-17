@@ -111,7 +111,11 @@ Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js
 3. Aperte **F5**. Use **1** para a vila, **2** para a casa, **3** para o Tutu e **4** para o templo. Arraste com o botão direito para girar e use a rodinha para aproximar.
 4. Aperte **V** duas vezes. Confira a janela no telhado e as floreiras. A casa deve mudar de aparência e voltar sem sair do lote.
 
-Arraste o chão com o esquerdo para mover a câmera. WASD e setas também movem, e Q/E giram. A mão segue o mouse sobre a ilha. Segure o esquerdo sobre uma árvore, pedra ou aldeão, arraste e solte no terreno. Ainda não há arremesso. O jogo completo e os saves continuam no navegador. A prévia funciona offline sem serviços pagos.
+Arraste o chão com o esquerdo para mover a câmera. WASD e setas também movem, e Q/E giram. A mão segue o mouse sobre a ilha. Segure o esquerdo sobre uma árvore, pedra ou aldeão, arraste e solte no terreno. Solte em movimento para arremessar. O jogo completo e os saves continuam no navegador. A prévia funciona offline sem serviços pagos.
+
+Aguarde os aldeões entregarem madeira e pedra. Clique em um molde na barra ou arraste o botão até o terreno. Roda ou Q/E giram o prédio em passos de 15°. Solte no verde para iniciar a obra. O vermelho indica falta de recursos ou local inválido. Esc cancela.
+
+Para fazer uma estrada, escolha **Estrada**, pressione o esquerdo em uma rua e arraste de 3 a 45 m. Solte para confirmar. Para copiar um prédio pronto ou continuar uma via, pressione a rodinha sobre ele e arraste. Cada obra mostra a porcentagem concluída.
 
 ### Trocar a arte de uma casa
 

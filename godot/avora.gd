@@ -9,6 +9,7 @@ var segurado: Node3D
 var voos: Dictionary[Node3D, Vector3] = {}
 var fixos: Array[Rect2] = []
 var historico: Array[Vector3] = [] # X e Z do cursor no terreno, tempo em Y
+var construcao: RefCounted
 var rotinas: RefCounted
 var tempo := 0.0
 var dedos: Array[Node3D] = []
@@ -47,6 +48,7 @@ func _ready() -> void:
 	add_child(legenda)
 	preparar_ilha()
 	rotinas = preload("res://rotinas.gd").new(self)
+	construcao = preload("res://construcao.gd").new(self)
 	preparar_mao()
 	cursor = get_viewport().get_mouse_position()
 	get_window().focus_exited.connect(cancelar)
@@ -91,7 +93,11 @@ func atualizar_camera() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode >= KEY_1 and event.keycode <= KEY_4:
+		if event.keycode == KEY_ESCAPE:
+			cancelar()
+		elif event.keycode in [KEY_Q, KEY_E] and construcao.tipo not in ["", "Estrada"]:
+			construcao.girar(1 if event.keycode == KEY_Q else -1)
+		elif event.keycode >= KEY_1 and event.keycode <= KEY_4:
 			vista(event.keycode - KEY_0)
 		elif event.keycode == KEY_V:
 			vista(2)
@@ -136,6 +142,7 @@ func preparar_ilha() -> void:
 		caixas[pessoa] = AABB(Vector3(-1.3, 0, -1.3), Vector3(2.6, 5.5, 2.6))
 
 func cancelar() -> void:
+	construcao.cancelar()
 	eventos.clear()
 	ancora = null
 	if segurado:
@@ -167,6 +174,9 @@ func escolher(chao: Vector3) -> Node3D:
 
 func mouse(event: InputEventMouse) -> void:
 	cursor = event.position
+	if event is InputEventMouseButton and not segurado and ancora == null:
+		if construcao.mouse(event, terreno()):
+			return
 	if event is InputEventMouseMotion:
 		if ancora != null:
 			var plano := Plane(Vector3.UP, ancora.y)
@@ -218,13 +228,15 @@ func _physics_process(dt: float) -> void:
 	eventos.clear()
 	rotinas.atualizar(dt)
 	if ancora == null:
-		giro += (int(Input.is_key_pressed(KEY_Q)) - int(Input.is_key_pressed(KEY_E))) * dt * 1.6
+		if construcao.tipo in ["", "Estrada"]:
+			giro += (int(Input.is_key_pressed(KEY_Q)) - int(Input.is_key_pressed(KEY_E))) * dt * 1.6
 		var movimento := Vector3(
 			eixo(KEY_D, KEY_A, KEY_RIGHT, KEY_LEFT), 0,
 			eixo(KEY_S, KEY_W, KEY_DOWN, KEY_UP))
 		mover_camera(movimento.rotated(Vector3.UP, giro) * distancia * dt * 0.9)
 		atualizar_camera()
 	var chao = terreno()
+	construcao.atualizar(chao)
 	animar_mao(dt)
 	$Mao.visible = chao != null
 	if chao == null:

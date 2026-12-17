@@ -4,6 +4,7 @@ func _initialize() -> void:
 	testar.call_deferred()
 
 func testar() -> void:
+	root.size = Vector2i(1440,810)
 	seed(42)
 	var vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
@@ -122,6 +123,7 @@ func testar() -> void:
 	await physics_frame
 	await physics_frame
 	ok = testar_rotinas(vila) and ok
+	ok = testar_obras(vila) and ok
 	if ok:
 		print("TUDO OK")
 	else:
@@ -218,3 +220,125 @@ func livre(vila, objeto) -> bool:
 		if limite.intersects(fixo):
 			return false
 	return true
+
+func testar_obras(vila) -> bool:
+	vila.vista(1)
+	var c = vila.construcao
+	var r = vila.rotinas
+	var camera = vila.camera
+	var casa = vila.get_node("Casa1")
+	var alvo = camera.unproject_position(casa.position + Vector3.UP)
+	var giro = vila.giro
+	botao(vila,alvo,MOUSE_BUTTON_MIDDLE,true)
+	if c.tipo != "Casa" or vila.giro != giro:
+		return false
+	var esc := InputEventKey.new()
+	esc.pressed = true
+	esc.keycode = KEY_ESCAPE
+	vila._unhandled_input(esc)
+	botao(vila,alvo,MOUSE_BUTTON_MIDDLE,false)
+	if c.tipo != "" or not c.obras.is_empty():
+		return false
+	r.estoque = {"madeira":0,"pedra":0}
+	for nome in ["Casa","Santuário","Totem"]:
+		var menu = c.barra.get_node(nome).get_global_rect().get_center()
+		botao(vila,menu,MOUSE_BUTTON_LEFT,true)
+		if c.tipo != nome:
+			return false
+		var ponto: Vector2
+		var achou := false
+		for u in range(17,28,3):
+			for v in range(6,22,4):
+				var q = c.cidade(u,v)
+				ponto = camera.unproject_position(vila.solo_em(Vector3(q.x,0,q.y)))
+				mover(vila,ponto)
+				if c.molde.visible and c.validar_predio(vila.terreno()):
+					achou = true
+					break
+			if achou:
+				break
+		if not achou:
+			push_error("Sem lote para "+nome)
+			return false
+		if nome == "Casa":
+			if c.valido or c.tinta.albedo_color.g > 0.5:
+				return false
+			botao(vila,ponto,MOUSE_BUTTON_LEFT,false)
+			if not c.obras.is_empty() or r.estoque.madeira != 0:
+				return false
+			r.estoque = {"madeira":30,"pedra":10}
+			mover(vila,alvo)
+			if c.valido:
+				return false
+			botao(vila,ponto,MOUSE_BUTTON_LEFT,true)
+		var distancia = vila.distancia
+		var angulo = c.molde.rotation.y
+		botao(vila,ponto,MOUSE_BUTTON_WHEEL_UP,true)
+		if not is_equal_approx(c.molde.rotation.y,wrapf(angulo+PI/12,-PI,PI)) or vila.distancia != distancia:
+			return false
+		botao(vila,ponto,MOUSE_BUTTON_WHEEL_DOWN,true)
+		if not c.valido or c.tinta.albedo_color.g < 0.9:
+			return false
+		botao(vila,ponto,MOUSE_BUTTON_LEFT,false)
+		print(nome," ",r.estoque)
+		if not r.mapa.is_point_solid(Vector2i(c.lote.get_center().round())):
+			return false
+	if c.obras.size() != 3 or r.estoque != {"madeira":10,"pedra":0}:
+		return false
+	var rua = c.cidade(0,30)
+	var ponta = camera.unproject_position(vila.solo_em(Vector3(rua.x,0,rua.y)))
+	botao(vila,ponta,MOUSE_BUTTON_MIDDLE,true)
+	if c.tipo != "Estrada":
+		return false
+	for u in [10,-10,14,-14]:
+		var q = c.cidade(u,32)
+		ponta = camera.unproject_position(vila.solo_em(Vector3(q.x,0,q.y)))
+		mover(vila,ponta,MOUSE_BUTTON_MASK_MIDDLE)
+		if c.valido:
+			break
+	if not c.valido:
+		push_error("Trecho inválido")
+		return false
+	var custo = c.custo.x
+	r.estoque.madeira = 0
+	mover(vila,ponta,MOUSE_BUTTON_MASK_MIDDLE)
+	if c.valido or c.tinta.albedo_color.g > 0.5:
+		return false
+	r.estoque.madeira = 10
+	botao(vila,ponta,MOUSE_BUTTON_MIDDLE,false)
+	if c.obras.size() != 4 or r.estoque.madeira != 10-custo or c.vias.back().pronta:
+		return false
+	c.cancelar()
+	var antes = c.prontos.size()
+	var interrompeu := false
+	for i in 1800:
+		r.atualizar(0.1)
+		if not interrompeu:
+			for m in r.moradores:
+				if m.estado == "construir":
+					var obra = m.obra
+					var feito = obra.feito
+					vila.segurado = m.corpo
+					r.atualizar(0.1)
+					vila.segurado = null
+					if obra.feito != feito or not m.obra.is_empty():
+						return false
+					interrompeu = true
+					break
+		if c.obras.is_empty():
+			break
+	print("Obras restantes ",c.obras.size())
+	if not interrompeu or c.prontos.size() != antes+3 or not c.vias.back().pronta:
+		return false
+	# Copiar uma casa pronta com o botão central mantém a câmera parada.
+	r.estoque.madeira = 6
+	botao(vila,alvo,MOUSE_BUTTON_MIDDLE,true)
+	for u in range(-26,-15,3):
+		for v in range(7,23,4):
+			var q = c.cidade(u,v)
+			var destino = camera.unproject_position(vila.solo_em(Vector3(q.x,0,q.y)))
+			mover(vila,destino,MOUSE_BUTTON_MASK_MIDDLE)
+			if c.valido:
+				botao(vila,destino,MOUSE_BUTTON_MIDDLE,false)
+				return c.obras.size() == 1 and r.estoque.madeira == 0 and vila.giro == giro
+	return false
