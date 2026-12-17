@@ -217,7 +217,7 @@ body{background:#cfe8f0;color:var(--ink);font:15px/1.45 Nunito,system-ui,sans-se
    <li><b>Mover a mão</b><span>mova o mouse (ou o dedo) sobre a ilha</span></li>
    <li><b>Andar pelo mapa</b><span>segure no chão e arraste, como se puxasse a terra · WASD</span></li>
    <li><b>Pegar e jogar</b><span>segure sobre uma árvore, pedra ou aldeão; solte parado para largar (a árvore volta a ser plantada), ou com a mão em movimento para arremessar (a árvore cai deitada)</span></li>
-   <li><b>Copiar</b><span>arraste com a rodinha sobre uma construção ou estrada pronta. A rodinha pressionada não gira a câmera. No celular, use o dedo.</span></li>
+   <li><b>Copiar</b><span>arraste com o botão esquerdo ou segure por 0,3 s sobre uma construção ou estrada pronta. No celular, use o dedo.</span></li>
    <li><b>Girar e zoom</b><span>botão direito arrastando ou Q/E · roda do mouse ou pinça</span></li>
    <li><b>Crescer</b><span>leve árvores e pedras ao Depósito e construa casas: cada casa dá espaço para novos aldeões nascerem</span></li>
    <li><b>Fé e milagres</b><span>aldeões rezam no Templo e geram fé; gaste em Chuva (faz árvores brotarem) ou Fogo (segure e arremesse)</span></li>
@@ -1265,10 +1265,10 @@ function setMouse(x,y){mouse.x=x;mouse.y=y;ndc.set(x/innerWidth*2-1,-(y/innerHei
 function groundAtMouse(){ray.setFromCamera(ndc,cam);const g=rayGround(ray.ray);if(g){hand.gp.copy(g);hand.ok=true}return g}
 const BUSY=['held','fly','drown','sink','tutu'];
 const _hv=new V3(),_hw=new V3(),_hh=[];
-function findHover(copyOnly=false){if(!hand.ok)return null;const pxU=innerHeight/(2*Math.tan(cam.fov*Math.PI/360)),base=TOUCH?34:22;let best=null,bs=1e9;
+function findHover(){if(!hand.ok)return null;const pxU=innerHeight/(2*Math.tan(cam.fov*Math.PI/360)),base=TOUCH?34:22;let best=null,bs=1e9;
  const test=(r,o,pri=1)=>{const d=cam.position.distanceTo(_hw);if(d<1)return;_hv.copy(_hw).project(cam);if(_hv.z>1)return;const sx=(_hv.x+1)/2*innerWidth,sy=(1-_hv.y)/2*innerHeight,th=Math.max(base,r*pxU/d),dd=Math.hypot(sx-mouse.x,sy-mouse.y)/th*pri;if(dd<1*pri&&dd<bs){bs=dd;best=o}};
- if(!copyOnly)for(const it of items){if(!it.r||BUSY.includes(it.st)||it.burn||(it.grow??1)<1)continue;const p=it.o.position;_hw.set(p.x,p.y+(it.k==='tree'?(it.st==='fallen'?.5:2.3*it.o.scale.y):it.k==='vill'?1:.35),p.z);test(it.k==='tree'?1.9:it.k==='vill'?1.2:1.3,it,it.k==='tree'?1.15:1)}
- if(!copyOnly){_hw.set(tutu.g.position.x,tutu.g.position.y+2.8,tutu.g.position.z);test(2.9,tutu)}
+ for(const it of items){if(!it.r||BUSY.includes(it.st)||it.burn||(it.grow??1)<1)continue;const p=it.o.position;_hw.set(p.x,p.y+(it.k==='tree'?(it.st==='fallen'?.5:2.3*it.o.scale.y):it.k==='vill'?1:.35),p.z);test(it.k==='tree'?1.9:it.k==='vill'?1.2:1.3,it,it.k==='tree'?1.15:1)}
+ {_hw.set(tutu.g.position.x,tutu.g.position.y+2.8,tutu.g.position.z);test(2.9,tutu)}
  const hit=buildingUnder(ndc);
  // Não confundir o raio de tolerância de uma casa com a rua ao lado.
  if(!hit&&roadAt(hand.gp.x,hand.gp.z))return best;
@@ -1295,27 +1295,21 @@ cv.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault()});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{if(!started)return;audioInit();cv.focus();if(e.isPrimary!==false&&ptr.size)resetPtrs();cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});setMouse(e.clientX,e.clientY);
  if(ptr.size===2){if(hand.held)release(false);roadCancel();const[a,b]=[...ptr.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),dist:camS.dDist,x:(a.x+b.x)/2,yaw:camS.dYaw};mode='pinch';return}
- if(ptr.size>2)return;down={x:e.clientX,y:e.clientY,moved:false,touch:e.pointerType==='touch'};hidePop();
+ if(ptr.size>2)return;down={x:e.clientX,y:e.clientY,moved:false};hidePop();
  if(e.button===2){mode='rot';return}
  if(e.button===1){
   e.preventDefault();
-  if(!build&&!spell&&groundAtMouse()){
-   const target=findHover(true);
-   if(target){beginCopy(target);return}
-   if(roadAt(hand.gp.x,hand.gp.z)){startPan(true);return}
-  }
-  // A rodinha é exclusiva da cópia. Errar o alvo não inicia outro gesto.
   mode=null;return
  }
  groundAtMouse();if(build){mode='build';if(build==='road')roadDown();return}
  if(spell==='rain'){mode='rain';return}
  if(spell==='fire'){if(S.faith>=MIR.fire.c){S.faith-=MIR.fire.c;setSpell(null);sfx('magic');grab(makeFire());mode='hold'}else{setSpell(null);react('noFaith');lastEv.noFaith=0}return}
- hover=findHover();if(hover&&hover.isB){if(down.touch)beginCopy(hover);else startPan();return}
+ hover=findHover();if(hover&&hover.isB){beginCopy(hover);return}
  if(hover&&hover!==tutu){grab(hover);mode='hold';return}
  if(hover===tutu){mode='creature';return}
- startPan(down.touch)});
+ startPan()});
 function beginCopy(b){pendMold=b;pendT=now();mode='moldPend'}
-function startPan(allowRoad=false){if(!hand.ok)return;grabP.copy(hand.gp);mode='pan';const r=allowRoad&&roadAt(hand.gp.x,hand.gp.z);panRoad=r&&!build&&!spell?{r,t:now(),x:hand.gp.x,z:hand.gp.z,c:camS.t.clone()}:null}
+function startPan(){if(!hand.ok)return;grabP.copy(hand.gp);mode='pan';const r=roadAt(hand.gp.x,hand.gp.z);panRoad=r&&!build&&!spell?{r,t:now(),x:hand.gp.x,z:hand.gp.z,c:camS.t.clone()}:null}
 cv.addEventListener('pointermove',e=>{const pp=ptr.get(e.pointerId);let dx=0,dy=0;if(pp){dx=e.clientX-pp.x;dy=e.clientY-pp.y;pp.x=e.clientX;pp.y=e.clientY}
  if(mode==='pinch'){if(ptr.size===2){const[a,b]=[...ptr.values()];camS.dDist=clamp(pinch.d/Math.max(20,Math.hypot(a.x-b.x,a.y-b.y))*pinch.dist,22,175);camS.dYaw=pinch.yaw-((a.x+b.x)/2-pinch.x)*.006}return}
  setMouse(e.clientX,e.clientY);if(down){
@@ -1329,7 +1323,7 @@ cv.addEventListener('pointermove',e=>{const pp=ptr.get(e.pointerId);let dx=0,dy=
 function endPtr(e){ptr.delete(e.pointerId);if(mode==='pinch'){if(ptr.size===0)mode=null;return}
  const up=e.type==='pointerup'&&down&&!down.moved;
  if(mode==='hold')release(true);else if(mode==='creature'&&up)openPop();else if(mode==='build'&&build==='road'){if(e.type==='pointerup')roadUp(e);else roadCancel();if(roadPress)setBuild(null)}else if(mode==='build'&&e.type==='pointerup'&&(up||dragMold)){dragMold=false;setMouse(e.clientX,e.clientY);if(groundAtMouse())tryBuild()}else if(mode==='build')dragMold=false;else if(mode==='rain'&&up)castRain();
- if(mode==='moldPend'&&up&&!moldTip){moldTip=true;say('a',down.touch?'Para copiar, arraste ou segure sobre a construção.':'Para copiar, mantenha a rodinha pressionada e arraste.',3)}
+ if(mode==='moldPend'&&up&&!moldTip){moldTip=true;say('a','Para copiar, arraste ou segure sobre a construção.',3)}
  mode=null;down=null;panRoad=null;pendMold=null}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('lostpointercapture',e=>{if(ptr.has(e.pointerId))endPtr({pointerId:e.pointerId,type:'pointercancel'})});
@@ -1599,7 +1593,7 @@ function setBuild(k,opt={}){roadCancel();bRot=opt.ry??null;wAcc=0;roadPress=fals
  // Esc pode cancelar o molde antes do pointerup.
  dragMold=false;if(mode==='build')mode=null
 }if(ghost){scene.remove(ghost);ghost=null}build=k;document.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',b.dataset.b===k));{const bb=document.getElementById('bBuild');if(bb)bb.classList.toggle('on',!!k||!document.getElementById('tray').hidden)}if(k){if(spell)setSpell(null);ghost=new T.Mesh(opt.geo||BGEO[k](),ghostM);ghost.userData.fp=fpOf(ghost.geometry);scene.add(ghost)}rotUI()}
-function holdK(){return!down?.touch||down.moved?0:panRoad&&mode==='pan'?clamp((now()-panRoad.t)/HOLD_T,0,1):pendMold&&mode==='moldPend'?clamp((now()-pendT)/HOLD_T,0,1):0}
+function holdK(){return!down||down.moved?0:panRoad&&mode==='pan'?clamp((now()-panRoad.t)/HOLD_T,0,1):pendMold&&mode==='moldPend'?clamp((now()-pendT)/HOLD_T,0,1):0}
 const HOLD_T=.3;
 function roadAt(x,z){let best=null,bd=0;for(const r of ROADS){if(r.site)continue;const d=segDist(x,z,r.a,r.b)-r.w/2;if(d<bd){bd=d;best=r}}return best}
 function missingMaterials(c){

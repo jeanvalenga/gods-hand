@@ -15,7 +15,7 @@ var inicio: Variant
 var botao := 0
 var pressao: Vector2
 var pendente := false
-var toque := false
+var copiando := false
 var comeco := 0.0
 var limpar: Array[Node3D] = []
 var angulo: Variant
@@ -70,7 +70,7 @@ func cancelar() -> void:
 	angulo = null
 	botao = 0
 	pendente = false
-	toque = false
+	copiando = false
 	valido = false
 	aviso.text = ""
 
@@ -130,7 +130,7 @@ func ligado(p: Vector2) -> bool:
 			return true
 	return false
 
-func copiar(p: Vector3) -> void:
+func copiar(p: Vector3) -> bool:
 	var perto := INF
 	var alvo: Node3D
 	for n: Node3D in prontos:
@@ -149,18 +149,18 @@ func copiar(p: Vector3) -> void:
 		selecionar("Estrada")
 		inicio = encaixe(q)
 	else:
-		return
+		return false
 	pressao = vila.cursor
-	botao = MOUSE_BUTTON_MIDDLE
+	botao = MOUSE_BUTTON_LEFT
+	copiando = true
 	pendente = true
 	comeco = vila.tempo
 	molde.hide()
+	return true
 
 func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 	var i := e.button_index
-	if i == MOUSE_BUTTON_MIDDLE and e.pressed:
-		if tipo == "" and solo != null:
-			copiar(solo)
+	if i == MOUSE_BUTTON_MIDDLE:
 		return true
 	if i == MOUSE_BUTTON_LEFT and e.pressed:
 		for b in barra.get_children():
@@ -173,12 +173,6 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 						botao = i
 				return true
 	if tipo == "":
-		if i == MOUSE_BUTTON_LEFT and e.pressed and e.device == -1 and solo != null and vila.escolher(solo) == null:
-			copiar(solo)
-			if pendente:
-				toque = true
-				botao = i
-				return true
 		return false
 	if i in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and tipo != "Estrada":
 		if e.pressed:
@@ -192,9 +186,9 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 		if pendente and pressao.distance_to(e.position) < 4:
 			cancelar()
 			return true
-		var copia := toque or i == MOUSE_BUTTON_MIDDLE
+		var copia := copiando
 		pendente = false
-		toque = false
+		copiando = false
 		botao = 0
 		atualizar(solo)
 		if valido:
@@ -202,7 +196,7 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 		if copia and tipo == "Estrada":
 			cancelar()
 		inicio = null
-	return i in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_MIDDLE]
+	return i == MOUSE_BUTTON_LEFT
 
 func girar(sentido: int) -> void:
 	vila.som.tocar("girar")
@@ -331,7 +325,7 @@ func atualizar(p: Variant) -> void:
 		return
 	valido = false
 	if pendente:
-		if pressao.distance_to(vila.cursor) < 4 and not (toque and vila.tempo-comeco >= 0.3):
+		if pressao.distance_to(vila.cursor) < 4 and vila.tempo-comeco < 0.3:
 			return
 		pendente = false
 	molde.visible = p != null and not barra.get_global_rect().has_point(vila.cursor)

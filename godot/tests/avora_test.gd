@@ -350,9 +350,21 @@ func testar_obras(vila) -> bool:
 	var alvo = camera.unproject_position(casa.position + Vector3.UP)
 	var giro = vila.giro
 	botao(vila,alvo,MOUSE_BUTTON_MIDDLE,true)
-	if c.tipo != "Casa" or c.molde.visible or vila.giro != giro:
+	vila.tempo += 0.31
+	mover(vila,alvo+Vector2(15,0),MOUSE_BUTTON_MASK_MIDDLE)
+	if c.tipo != "" or vila.giro != giro:
 		return false
 	botao(vila,alvo,MOUSE_BUTTON_MIDDLE,false)
+	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
+	vila.tempo += 0.31
+	c.atualizar(vila.terreno())
+	if c.tipo != "Casa" or c.pendente:
+		return false
+	vila.cancelar()
+	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
+	if c.tipo != "Casa" or c.molde.visible or vila.giro != giro:
+		return false
+	botao(vila,alvo,MOUSE_BUTTON_LEFT,false)
 	if c.tipo != "":
 		return false
 	var toque := InputEventMouseButton.new()
@@ -370,14 +382,14 @@ func testar_obras(vila) -> bool:
 	if not is_equal_approx(c.angulo-inicial_toque,PI/4):
 		return false
 	vila.cancelar()
-	botao(vila,alvo,MOUSE_BUTTON_MIDDLE,true)
+	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
 	if c.tipo != "Casa" or vila.giro != giro:
 		return false
 	var esc := InputEventKey.new()
 	esc.pressed = true
 	esc.keycode = KEY_ESCAPE
 	vila._unhandled_input(esc)
-	botao(vila,alvo,MOUSE_BUTTON_MIDDLE,false)
+	botao(vila,alvo,MOUSE_BUTTON_LEFT,false)
 	if c.tipo != "" or not c.obras.is_empty():
 		return false
 	r.estoque = {"madeira":0,"pedra":0}
@@ -432,12 +444,24 @@ func testar_obras(vila) -> bool:
 	var rua = c.cidade(0,30)
 	var ponta = camera.unproject_position(vila.solo_em(Vector3(rua.x,0,rua.y)))
 	botao(vila,ponta,MOUSE_BUTTON_MIDDLE,true)
+	vila.tempo += 0.31
+	mover(vila,ponta+Vector2(15,0),MOUSE_BUTTON_MASK_MIDDLE)
+	if c.tipo != "" or vila.giro != giro:
+		return false
+	botao(vila,ponta,MOUSE_BUTTON_MIDDLE,false)
+	botao(vila,ponta,MOUSE_BUTTON_LEFT,true)
+	vila.tempo += 0.31
+	c.atualizar(vila.terreno())
+	if c.tipo != "Estrada" or c.pendente:
+		return false
+	vila.cancelar()
+	botao(vila,ponta,MOUSE_BUTTON_LEFT,true)
 	if c.tipo != "Estrada":
 		return false
 	for u in [10,-10,14,-14]:
 		var q = c.cidade(u,32)
 		ponta = camera.unproject_position(vila.solo_em(Vector3(q.x,0,q.y)))
-		mover(vila,ponta,MOUSE_BUTTON_MASK_MIDDLE)
+		mover(vila,ponta,MOUSE_BUTTON_MASK_LEFT)
 		if c.valido:
 			break
 	if not conferir_molde(c,true):
@@ -445,11 +469,11 @@ func testar_obras(vila) -> bool:
 		return false
 	var custo = c.custo.x
 	r.estoque.madeira = 0
-	mover(vila,ponta,MOUSE_BUTTON_MASK_MIDDLE)
+	mover(vila,ponta,MOUSE_BUTTON_MASK_LEFT)
 	if not conferir_molde(c,false):
 		return false
 	r.estoque.madeira = 10
-	botao(vila,ponta,MOUSE_BUTTON_MIDDLE,false)
+	botao(vila,ponta,MOUSE_BUTTON_LEFT,false)
 	if c.obras.size() != 4 or r.estoque.madeira != 10-custo or c.vias.back().pronta:
 		return false
 	c.cancelar()
@@ -486,18 +510,18 @@ func testar_obras(vila) -> bool:
 		return false
 	if r.moradores.size() != populacao+1 or not interrompeu or c.prontos.size() != antes+3 or not c.vias.back().pronta:
 		return false
-	# Copiar uma casa pronta com o botão central mantém a câmera parada.
+	# Copiar uma casa pronta com o botão esquerdo mantém a câmera parada.
 	r.estoque.madeira = 6
-	botao(vila,alvo,MOUSE_BUTTON_MIDDLE,true)
+	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
 	for u in range(-26,-15,3):
 		for v in range(7,23,4):
 			var q = c.cidade(u,v)
 			var destino = camera.unproject_position(vila.solo_em(Vector3(q.x,0,q.y)))
-			mover(vila,destino,MOUSE_BUTTON_MASK_MIDDLE)
+			mover(vila,destino,MOUSE_BUTTON_MASK_LEFT)
 			if c.valido:
 				if not conferir_molde(c,true) or not c.obras.is_empty():
 					return false
-				botao(vila,destino,MOUSE_BUTTON_MIDDLE,false)
+				botao(vila,destino,MOUSE_BUTTON_LEFT,false)
 				return c.obras.size() == 1 and r.estoque.madeira == 0 and vila.giro == giro
 	return false
 

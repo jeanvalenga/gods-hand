@@ -312,7 +312,7 @@ func mouse(event: InputEventMouse) -> void:
 				clique = cursor
 				historico.clear()
 				amostrar(chao)
-			else:
+			elif not construcao.copiar(chao):
 				ancora = chao
 		elif not event.pressed:
 			if segurado:
