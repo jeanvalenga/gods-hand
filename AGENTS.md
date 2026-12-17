@@ -59,3 +59,4 @@ Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js
 - Commit direto na `main`, com mensagem clara dizendo a tarefa (ex.: `2.1: campos de trigo`).
 - Nada de chaves, senhas ou dados pessoais no repositório.
 - Manter o crédito do modelo dos aldeões (Quaternius, CC0) na tela de início.
+- Sugestões de melhoria: quando perceber algo que melhoraria a qualidade de vida do jogo, visual ou não, não implemente por conta própria. Anote no `backlog.md`, na seção "Sugestões aguardando aprovação do Jean", dizendo o que é e por que melhora. Cite essas sugestões no fim da sua resposta. Só implemente depois que o Jean aprovar.
