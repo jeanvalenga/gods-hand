@@ -878,7 +878,16 @@ func testar_partida() -> bool:
 	print("Madeira de teste e recarga separada ",isolado)
 	var jogo = await abrir_partida(caminho)
 	var v = jogo.vila
-	var ok: bool = isolado and jogo.tela.visible and jogo.resumo.text.contains("Quaternius (CC0)")
+	var ok: bool = isolado and jogo.tela.visible and jogo.credito.text.contains("Quaternius (CC0)")
+	await process_frame
+	await process_frame
+	ok = ok and jogo.titulo.text == "God’s Hand" and jogo.resumo.text.contains("40 aldeões")
+	ok = ok and jogo.jogar.text == "Começar" and not jogo.zerar.visible
+	ok = ok and jogo.jogar.has_focus() and jogo.credito.is_visible_in_tree()
+	ok = ok and jogo.titulo.get_theme_font_size("font_size") > jogo.resumo.get_theme_font_size("font_size")
+	ok = ok and jogo.resumo.get_global_rect().end.y < jogo.jogar.global_position.y
+	ok = ok and jogo.jogar.get_global_rect().end.y < jogo.credito.global_position.y
+	print("Abertura, foco e crédito ", ok)
 	jogo.salvar()
 	ok = ok and not FileAccess.file_exists(caminho) and v.tempo == 0
 	jogo.jogar.pressed.emit()
@@ -915,7 +924,12 @@ func testar_partida() -> bool:
 	ok = ok and c.obras.size() == 1 and c.obras[0].feito == 4.5 and c.vias.back().pronta
 	ok = ok and c.prontos.size() == 10 and c.historico.all(func(o): return o.modelo.is_visible_in_tree())
 	print("Partida restaurada ",ok)
+	await process_frame
+	await process_frame
+	ok = ok and jogo.zerar.is_visible_in_tree() and jogo.jogar.size.y > jogo.zerar.size.y
+	ok = ok and jogo.jogar.get_global_rect().end.y < jogo.zerar.global_position.y
 	jogo.zerar.pressed.emit()
+	ok = ok and jogo.zerar.text == "Confirmar e apagar partida"
 	ok = ok and FileAccess.file_exists(caminho)
 	jogo.jogar.pressed.emit()
 	for i in 20:

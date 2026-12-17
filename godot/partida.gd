@@ -12,6 +12,7 @@ var intervalo := 0.0
 var tela := ColorRect.new()
 var titulo := Label.new()
 var resumo := Label.new()
+var credito := Label.new()
 var jogar := Button.new()
 var zerar := Button.new()
 var meta := Label.new()
@@ -35,29 +36,74 @@ func _ready() -> void:
 	erro.add_theme_constant_override("outline_size", 5)
 	camada.add_child(tela)
 	tela.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tela.color = Color("081e30c9")
+	montar_abertura()
+
+func moldura(fundo: String, borda: String, raio: int) -> StyleBoxFlat:
+	var caixa := StyleBoxFlat.new()
+	caixa.bg_color = Color(fundo)
+	caixa.border_color = Color(borda)
+	caixa.set_border_width_all(2)
+	caixa.set_corner_radius_all(raio)
+	return caixa
+
+func montar_abertura() -> void:
+	tela.color = Color("03172580")
 	var centro := CenterContainer.new()
 	tela.add_child(centro)
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var painel := PanelContainer.new()
+	centro.add_child(painel)
+	var fundo := moldura("092638f7", "c59b55", 26)
+	fundo.shadow_size = 22
+	fundo.shadow_color = Color("00121c80")
+	fundo.set_content_margin_all(38)
+	painel.add_theme_stylebox_override("panel", fundo)
 	var coluna := VBoxContainer.new()
-	centro.add_child(coluna)
-	coluna.add_theme_constant_override("separation", 18)
-	for item in [titulo,resumo,jogar,zerar]:
+	painel.add_child(coluna)
+	coluna.custom_minimum_size.x = 470
+	coluna.add_theme_constant_override("separation", 20)
+	var ilha := Label.new()
+	ilha.text = "✦   I L H A   D E   Á V O R A   ✦"
+	ilha.modulate = Color("8fe2cf")
+	var acoes := VBoxContainer.new()
+	acoes.add_theme_constant_override("separation", 10)
+	acoes.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	acoes.custom_minimum_size.x = 340
+	for item in [ilha, titulo, resumo, acoes, credito]:
 		coluna.add_child(item)
-	for texto in [titulo,resumo]:
+	for texto in [ilha, titulo, resumo, credito]:
 		texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titulo.text = "God’s Hand  •  Ilha de Ávora"
-	titulo.add_theme_font_size_override("font_size", 38)
-	titulo.modulate = Color("ffdf95")
+	titulo.text = "God’s Hand"
+	titulo.add_theme_font_size_override("font_size", 64)
+	titulo.modulate = Color("ffe1a0")
+	var fonte := SystemFont.new()
+	fonte.font_names = PackedStringArray(["Georgia", "Liberation Serif", "DejaVu Serif"])
+	fonte.font_weight = 700
+	titulo.add_theme_font_override("font", fonte)
 	resumo.text = "Carregando a ilha…"
+	resumo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	resumo.add_theme_font_size_override("font_size", 19)
-	jogar.hide()
-	zerar.hide()
+	resumo.add_theme_constant_override("line_spacing", 5)
+	credito.text = "Modelo dos aldeões por Quaternius (CC0)"
+	credito.modulate = Color("b2cbd1")
+	credito.add_theme_font_size_override("font_size", 15)
+	for b in [jogar, zerar]:
+		acoes.add_child(b)
+		b.hide()
+		var principal: bool = b == jogar
+		b.custom_minimum_size.y = 58 if principal else 46
+		b.add_theme_font_size_override("font_size", 23 if principal else 17)
+		var tinta := Color("102739") if principal else Color("efffff")
+		for estado in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			b.add_theme_color_override(estado, tinta)
+		b.add_theme_stylebox_override("normal", moldura("f5bc58", "ffdf93", 12) if principal else moldura("103549", "497382", 12))
+		b.add_theme_stylebox_override("hover", moldura("ffdc85", "fff2be", 12) if principal else moldura("215367", "90cfc9", 12))
+		b.add_theme_stylebox_override("pressed", moldura("dfa043", "ffd783", 12) if principal else moldura("082032", "90cfc9", 12))
+		var foco := moldura("00000000", "fff4ce", 15)
+		foco.set_expand_margin_all(4)
+		b.add_theme_stylebox_override("focus", foco)
 	jogar.pressed.connect(comecar)
 	zerar.pressed.connect(reiniciar)
-	for b in [jogar,zerar]:
-		b.custom_minimum_size.y = 46
-		b.add_theme_font_size_override("font_size", 20)
 
 func pausar(sim: bool) -> void:
 	vila.set_physics_process(not sim)
@@ -89,7 +135,7 @@ func abrir() -> void:
 			vila.acomodar(m.corpo,m.corpo.position)
 	if d.is_empty() and FileAccess.file_exists(caminho):
 		aviso = "Arquivo inválido. Uma nova partida substituirá o save.\n\n"
-	resumo.text = aviso + "Construa casas e reúna 40 aldeões para transformar Ávora em Cidade.\nCada casa pronta abriga três moradores.\n\nModelo dos aldeões por Quaternius (CC0)"
+	resumo.text = aviso + "Construa casas e reúna 40 aldeões para transformar Ávora em Cidade.\nCada casa pronta abriga três moradores."
 	jogar.text = "Começar" if d.is_empty() else "Continuar"
 	jogar.show()
 	jogar.grab_focus()
@@ -159,6 +205,8 @@ func atualizar_hud() -> void:
 			vila.missao("Vila")
 		if nivel == 2:
 			pausar(true)
+			credito.hide()
+			titulo.add_theme_font_size_override("font_size", 42)
 			titulo.text = "Ávora virou Cidade!"
 			resumo.text = "%d aldeões   •   Alinhamento %+d   •   Tutu ajuda %d%%\nTempo de jogo em minutos: %d" % [
 				p,vila.milagres.alinhamento,roundi(vila.tutu.chance()*100),maxi(1,roundi(vila.tempo/60))]
