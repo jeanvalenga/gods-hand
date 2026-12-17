@@ -84,7 +84,6 @@ func selecionar(nome: String) -> void:
 		molde.get_node("Lote").disabled = true
 	if nome == "Estrada":
 		var faixa := MeshInstance3D.new()
-		faixa.material_override = tinta
 		molde.add_child(faixa)
 	elif nome != "Casa":
 		var santuario := nome == "Santuário"
@@ -99,9 +98,9 @@ func selecionar(nome: String) -> void:
 			bloco(Vector3(1,3.5,1),2,"834930")
 			bloco(Vector3(2.2,0.45,0.6),2.8,"319c94")
 		bloco(Vector3.ONE*0.85,4.15,"ffc34a").rotation.z = PI/4
-	for parte in molde.find_children("*","MeshInstance3D"):
-		if nome != "Estrada":
-			parte.material_overlay = tinta
+	for parte in molde.find_children("*","MeshInstance3D",true,false):
+		parte.material_override = tinta
+		parte.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	molde.hide()
 
 func bloco(tamanho: Vector3, y: float, cor: String) -> MeshInstance3D:
@@ -345,9 +344,9 @@ func atualizar(p: Variant) -> void:
 	var estoque: Dictionary = vila.rotinas.estoque
 	var falta := (custo-Vector2i(estoque.madeira,estoque.pedra)).max(Vector2i.ZERO)
 	valido = ok and falta == Vector2i.ZERO
-	tinta.albedo_color = Color("69ff81bb") if valido else Color("ff3027cc")
+	tinta.albedo_color = Color("69ff8180") if valido else Color("ff302780")
 	if tipo == "Estrada" and inicio == null and ligado(fim) and falta == Vector2i.ZERO:
-		tinta.albedo_color = Color("69ff81bb")
+		tinta.albedo_color = Color("69ff8180")
 	var dica := "Arraste a partir de uma rua" if tipo == "Estrada" else "Q/E ou roda para girar"
 	if falta != Vector2i.ZERO:
 		dica = "Faltam %d madeira e %d pedra" % [falta.x,falta.y]
@@ -358,6 +357,8 @@ func atualizar(p: Variant) -> void:
 	aviso.text = tipo + "   •   " + dica + "   •   Esc cancela"
 
 func confirmar() -> void:
+	if not valido:
+		return
 	var r = vila.rotinas
 	for arvore in limpar:
 		vila.remover_arvore(arvore)
@@ -370,8 +371,9 @@ func instalar() -> void:
 	molde.show()
 	var r = vila.rotinas
 	var obra := {lote=lote, tipo=tipo, modelo=molde, alvo=molde.position, feito=0.0}
-	for parte in molde.find_children("*","MeshInstance3D"):
-		parte.material_overlay = null
+	for parte in molde.find_children("*","MeshInstance3D",true,false):
+		parte.material_override = null
+		parte.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if tipo == "Estrada":
 		var meio: Vector2 = (inicio+fim)/2
 		obra.alvo = Vector3(meio.x,0,meio.y)

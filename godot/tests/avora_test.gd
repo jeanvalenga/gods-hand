@@ -270,6 +270,20 @@ func livre(vila, objeto) -> bool:
 			return false
 	return true
 
+func conferir_molde(c, verde: bool) -> bool:
+	if not c.molde.is_visible_in_tree() or c.valido != verde:
+		return false
+	var partes = c.molde.find_children("*","MeshInstance3D",true,false)
+	for parte in partes:
+		if not parte.mesh or parte.material_override != c.tinta:
+			return false
+		var cor: Color = parte.material_override.albedo_color
+		if c.tinta.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or cor.a <= 0 or cor.a >= 1:
+			return false
+		if (cor.g <= cor.r if verde else cor.r <= cor.g):
+			return false
+	return not partes.is_empty()
+
 func testar_obras(vila) -> bool:
 	vila.vista(1)
 	var c = vila.construcao
@@ -331,14 +345,14 @@ func testar_obras(vila) -> bool:
 			push_error("Sem lote para "+nome)
 			return false
 		if nome == "Casa":
-			if c.valido or c.tinta.albedo_color.g > 0.5:
+			if not conferir_molde(c,false):
 				return false
 			botao(vila,ponto,MOUSE_BUTTON_LEFT,false)
 			if not c.obras.is_empty() or r.estoque.madeira != 0:
 				return false
 			r.estoque = {"madeira":30,"pedra":10}
 			mover(vila,alvo)
-			if c.valido:
+			if not conferir_molde(c,false):
 				return false
 			botao(vila,ponto,MOUSE_BUTTON_LEFT,true)
 		var distancia = vila.distancia
@@ -347,9 +361,12 @@ func testar_obras(vila) -> bool:
 		if not is_equal_approx(c.molde.rotation.y,wrapf(angulo+PI/12,-PI,PI)) or vila.distancia != distancia:
 			return false
 		botao(vila,ponto,MOUSE_BUTTON_WHEEL_DOWN,true)
-		if not c.valido or c.tinta.albedo_color.g < 0.9:
+		if not conferir_molde(c,true):
 			return false
 		botao(vila,ponto,MOUSE_BUTTON_LEFT,false)
+		for parte in c.obras.back().modelo.find_children("*","MeshInstance3D",true,false):
+			if parte.material_override != null:
+				return false
 		print(nome," ",r.estoque)
 		if not r.mapa.is_point_solid(Vector2i(c.lote.get_center().round())):
 			return false
@@ -366,13 +383,13 @@ func testar_obras(vila) -> bool:
 		mover(vila,ponta,MOUSE_BUTTON_MASK_MIDDLE)
 		if c.valido:
 			break
-	if not c.valido:
+	if not conferir_molde(c,true):
 		push_error("Trecho inválido")
 		return false
 	var custo = c.custo.x
 	r.estoque.madeira = 0
 	mover(vila,ponta,MOUSE_BUTTON_MASK_MIDDLE)
-	if c.valido or c.tinta.albedo_color.g > 0.5:
+	if not conferir_molde(c,false):
 		return false
 	r.estoque.madeira = 10
 	botao(vila,ponta,MOUSE_BUTTON_MIDDLE,false)
@@ -421,6 +438,8 @@ func testar_obras(vila) -> bool:
 			var destino = camera.unproject_position(vila.solo_em(Vector3(q.x,0,q.y)))
 			mover(vila,destino,MOUSE_BUTTON_MASK_MIDDLE)
 			if c.valido:
+				if not conferir_molde(c,true) or not c.obras.is_empty():
+					return false
 				botao(vila,destino,MOUSE_BUTTON_MIDDLE,false)
 				return c.obras.size() == 1 and r.estoque.madeira == 0 and vila.giro == giro
 	return false
