@@ -162,7 +162,7 @@ func ir(p: Vector2) -> bool:
 	if destino.distance_to(p) < 1:
 		return true
 	var r = vila.rotinas
-	# Terminar o passo atual quando o cursor muda, sem voltar Ã  cÃ©lula anterior.
+	# Terminar o passo atual quando o cursor muda, sem voltar à célula anterior.
 	var inicio: Vector2 = r.plano(corpo.position) if caminho.is_empty() else caminho[0]
 	var a: Vector2i = r.perto(inicio, 0, mapa)
 	var b: Vector2i = r.perto(p, 0, mapa)
@@ -306,9 +306,9 @@ func atualizar_painel() -> void:
 	barra.value = vila.milagres.alinhamento
 	var acao := ""
 	if seguir > 0:
-		acao = "Seguindo a mÃ£o â€¢ %d s" % ceili(seguir)
+		acao = "Seguindo a mão • %d s" % ceili(seguir)
 	elif carga:
-		acao = "Levando madeira" if carga in vila.rotinas.reservas else "Segurando aldeÃ£o"
+		acao = "Levando madeira" if carga in vila.rotinas.reservas else "Segurando aldeão"
 	elif recente > 0:
-		acao = "Arremessou â€¢ Ensine agora!" if arremessou else "+4 madeira â€¢ Ensine agora!"
-	estado.text = "Tutu â€¢ Ajuda %d%%   %s" % [roundi(chance()*100), acao]
+		acao = "Arremessou • Ensine agora!" if arremessou else "+4 madeira • Ensine agora!"
+	estado.text = "Tutu • Ajuda %d%%   %s" % [roundi(chance()*100), acao]
