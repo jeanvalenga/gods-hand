@@ -43,6 +43,12 @@ Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js
   - Cópia revisada. No mouse, pressionar a rodinha e arrastar uma casa, santuário ou totem pronto gera um molde. Na estrada, inicia outro trecho. Mesmo sem materiais dá para puxar a cópia ou a estrada. A prévia fica vermelha e a obra só começa com recursos suficientes em local válido. A rodinha nunca ativa o giro da câmera, mesmo sem alvo ou com um molde ativo. O esquerdo move o mapa e continua colocando moldes do menu. No celular, o gesto de toque continua valendo. Falta o Jean conferir esse controle e o desvio de construções pelos aldeões (`drag_test`, `rot_test`, `vill_test`).
 - Depois: Fase 2 (comida e profissões), Fase 3 (construções novas), Fase 4 (ilhas e conquista). Detalhes e critérios no `backlog.md`.
 
+## Ambiente local (Claude e Codex)
+- Pasta local única para todos os agentes (Claude e Codex): `C:\Projetos\gods-hand`. Não criar outros clones.
+- Godot 4.8 em `C:\Users\Jean Valenga\Desktop\Godot` (`Godot_v4.8-stable_win64.exe` e `Godot_v4.8-stable_win64_console.exe`).
+- Só um agente trabalha por vez.
+- Sempre `git pull` na `main` antes de começar e, ao terminar, commit + push na `main`.
+
 ## Regras de trabalho
 - Uma tarefa por vez, na ordem do backlog.
 - Testar antes de subir: rodar todos os testes e jogar de verdade. Não quebrar nada da lista de regressão do backlog.
