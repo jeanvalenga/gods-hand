@@ -107,11 +107,11 @@ Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js
 ## Abrir a prévia de Ávora no Godot
 
 1. Baixe o ZIP da branch `main` e extraia a pasta ou atualize sua cópia do repositório.
-2. No gerenciador do Godot 4, escolha **Importar** e selecione `godot/project.godot`. Aguarde a importação dos modelos. A versão testada foi a 4.7.2.
-3. Aperte **F5**. Use **1** para a vila, **2** para a casa, **3** para o Tutu e a mão e **4** para o templo. Arraste com o botão direito para girar e use a rodinha para aproximar.
+2. No gerenciador do Godot 4, escolha **Importar** e selecione `godot/project.godot`. Aguarde a importação dos modelos. A versão testada foi a 4.8.
+3. Aperte **F5**. Use **1** para a vila, **2** para a casa, **3** para o Tutu e **4** para o templo. Arraste com o botão direito para girar e use a rodinha para aproximar.
 4. Aperte **V** duas vezes. Confira a janela no telhado e as floreiras. A casa deve mudar de aparência e voltar sem sair do lote.
 
-Essa cena serve para avaliar a arte. A mão e o Tutu estão em poses fixas. O jogo completo e os saves continuam no navegador. A prévia funciona offline sem serviços pagos.
+Arraste o chão com o esquerdo para mover a câmera. WASD e setas também movem, e Q/E giram. A mão segue o mouse sobre a ilha. Segure o esquerdo sobre uma árvore, pedra ou aldeão, arraste e solte no terreno. Ainda não há arremesso. O jogo completo e os saves continuam no navegador. A prévia funciona offline sem serviços pagos.
 
 ### Trocar a arte de uma casa
 

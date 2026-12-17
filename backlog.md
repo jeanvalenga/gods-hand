@@ -70,7 +70,9 @@ Fase concluída e aprovada. A 2.1 só começa depois que o Jean jogar e aprovar 
 ## Migração gradual para Godot
 
 - [x] Base visual independente em `godot/`. A vila, o templo, a casa e o Tutu com a mão têm vistas próprias. A tecla V alterna dois modelos preservando a entrada e a colisão da casa. Teste em `godot/tests/avora_test.gd`.
-- [ ] Jean conferir a cena no Windows seguindo o `COMO_RODAR.md`. As poses são estáticas. Controles do jogo, simulação e saves continuam no navegador e ainda precisam ser portados. Manter o site funcionando durante a migração e respeitar a aprovação pendente antes da tarefa 2.1.
+- [x] Etapa 1 de controles no Godot 4.8. Arrastar o chão com o esquerdo move o mapa. Direito gira e inclina, rodinha aproxima e afasta, WASD/setas movem e Q/E giram. A mão acompanha o mouse. Segure o esquerdo para levantar árvores, pedras e aldeões e solte para colocar no terreno. A cena usa três aldeões do modelo Quaternius (CC0) do navegador, convertido para GLB sem quantização. Testes em `godot/tests/avora_test.gd`.
+- [ ] Jean conferir a sensibilidade da câmera e a seleção de perto e de longe. A seleção usa caixas aproximadas. Ainda falta evitar sobreposição ao soltar sobre construções ou outros objetos.
+- [ ] Próximas etapas da migração incluem arremesso, animações da mão, toque, rotinas dos aldeões, Tutu, construções e estradas, milagres, interface, progressão e saves. Manter o site funcionando e respeitar a aprovação pendente antes da tarefa 2.1.
 - Arte provisória em GLB. Adiar ferramentas pagas como Higgsfield. Manter os modelos substituíveis e conferir as animações ao trocar personagens.
 
 ## Revisão visual de Ávora
