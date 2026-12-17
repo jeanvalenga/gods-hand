@@ -1,6 +1,6 @@
-# Como rodar o God's Hand (pasta src/)
+# Como rodar o God's Hand
 
-Esta pasta é o código oficial do jogo a partir da tarefa 1.1.
+Os arquivos do jogo ficam na raiz do repositório.
 
 ## Arquivos
 - `index.html`: o jogo inteiro (HTML, CSS e JavaScript numa página só).
@@ -9,10 +9,10 @@ Esta pasta é o código oficial do jogo a partir da tarefa 1.1.
 ## Abrir no computador
 O jogo precisa ser aberto por um servidor web simples. Abrir o `index.html` com dois cliques (endereço `file://`) não funciona, porque o navegador bloqueia o carregamento do `aldeao.json`.
 
-1. Abra um terminal nesta pasta (`src/`).
+1. Abra um terminal na raiz, onde ficam `index.html` e `aldeao.json`.
 2. Rode um destes comandos:
    - Python: `python3 -m http.server 8000`
-   - Node: `npx serve -l 8000`
+   - Node: `npx serve . -l 8000`
 3. No Chrome, Edge ou Firefox, abra `http://localhost:8000`.
 4. Clique em **Começar**.
 
@@ -26,7 +26,7 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Barra de baixo: construir casa, santuário, totem e estrada; milagres de Chuva e Fogo.
 - Com o molde de casa, santuário ou totem na mão: roda do mouse ou Q/E giram a construção (15° por passo). No celular, os botões de girar da barra giram a construção (45°) enquanto o molde está na mão; sem molde, eles giram a câmera como antes.
 - Pegar uma casa pronta com a mão (clicar e segurar em cima dela) gera um molde igual; arraste até um lugar livre e solte. Os aldeões vão até lá e constroem.
-- Clicar numa estrada pronta, segurar um instante (o anel da mão cresce e fica dourado) e arrastar pro lado começa uma estrada nova saindo dali. Arrastar sem segurar continua movendo a câmera.
+- Com madeira, arrastar a partir de uma estrada pronta começa uma estrada nova na hora. Para mover a câmera, arraste no chão vazio.
 - Estrada: clique em **Estrada**, segure numa rua e arraste até onde ela deve ir. Solte para construir. Esc (ou o botão de novo) sai do modo.
 
 ## O que conferir na 1.1 (pré-cidade organizada)
@@ -54,7 +54,7 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 
 ## O que conferir na 1.4 (construir arrastando)
 - Passe a mão por cima de uma casa pronta: ela acende. Clique, segure e arraste um pouco: vira um molde igual (desde a 1.5, um clique simples sem arrastar não pega o molde) (mesmo modelo e mesma rotação), e a casa original fica onde está. Arraste e solte num lugar livre. Custa o mesmo que uma casa nova (6 madeira); sem madeira, não pega.
-- Estrada: clique numa estrada pronta, segure cerca de 0,3 s parado (o anel cresce) e arraste pro lado. Sai uma estrada nova daquele ponto, com as mesmas regras e o mesmo custo da 1.2. Ao soltar, volta ao modo normal. Arrastar rápido sem segurar move a câmera como antes.
+- Estrada: clique numa estrada pronta, segure cerca de 0,3 s parado (o anel cresce) e arraste pro lado. Sai uma estrada nova daquele ponto, com as mesmas regras e o mesmo custo da 1.2. Ao soltar, volta ao modo normal. Com madeira, o arrasto rápido também inicia a estrada sem mover a câmera.
 - Toda construção agora vira obra: aparece um contorno claro do prédio e ele sobe aos poucos enquanto 1 a 3 aldeões (estrada: 2) vão até lá e trabalham. Quando termina, os aldeões voltam à vida normal e a casa ganha um morador. Vale também pra casa, santuário, totem e estrada escolhidos no menu. Se ninguém estiver livre, o conselheiro avisa e alguém vai assim que puder.
 - Lugar inválido fica vermelho, e soltar ali não constrói (o molde fica na mão, Esc solta).
 - A checagem agora olha o contorno inteiro da construção na rotação escolhida: não deixa encostar na rua, na praça, na plantação, na água, no templo, no poço nem em outra construção. Exemplo: uma casa que cabe reta no lote é recusada se for girada 45° e a quina entrar na rua.
@@ -82,20 +82,17 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Aldeões não atravessam mais templo, depósito, poço, casas e obras: contornam pelo mesmo cálculo de caminho do Tutu e, se forem jogados dentro de uma construção, saem pra fora. Na própria casa entram pela frente.
 
 ## Testes automáticos (opcional)
-Em `../tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3), `drag_test.js` (critérios da 1.4), `grip_test.js` (critérios da 1.5), `tray_test.js` (critérios da 1.6), `save_test.js` (critérios da 1.7), `vill_test.js` (aldeões desviando) e `harness.js` (o teste geral das rodadas anteriores). Rodam no Node 18+ sem navegador, com uma cena 3D falsa:
+Em `tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3), `drag_test.js` (critérios da 1.4), `grip_test.js` (critérios da 1.5), `tray_test.js` (critérios da 1.6), `save_test.js` (critérios da 1.7), `vill_test.js` (aldeões desviando) e `harness.js` (o teste geral das rodadas anteriores). Os testes simulam a cena 3D sem desenhar a imagem. A conferência visual fica com o Jean.
 
+Na raiz do repositório, com Node 18+ e Python 3:
 ```
-cd ../tests
-npm install jsdom three@0.149.0
-python3 -c "import re;s=open('../src/index.html').read();open('game.js','w').write(re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)[-1])"
-node town_test.js ../src/index.html game.js
-node road_test.js ../src/index.html game.js
-node rot_test.js ../src/index.html game.js
-node drag_test.js ../src/index.html game.js
-node grip_test.js ../src/index.html game.js
-node tray_test.js ../src/index.html game.js
-node save_test.js ../src/index.html game.js
-node vill_test.js ../src/index.html game.js
-node harness.js ../src/index.html game.js
+cd tests
+npm install --no-save --package-lock=false jsdom@26.1.0 three@0.149.0
+python3 -c "import re;s=open('../index.html').read();open('game.js','w').write(re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)[-1])"
+falhas=0
+for t in town_test road_test rot_test drag_test grip_test tray_test save_test vill_test harness; do
+  node "$t.js" ../index.html game.js || falhas=1
+done
+test "$falhas" -eq 0
 ```
-O `town_test.js`, o `road_test.js`, o `rot_test.js` o `drag_test.js`, o `grip_test.js`, o `tray_test.js`, o `save_test.js` e o `vill_test.js` terminam com "TUDO OK" quando tudo passa. Esses testes não substituem jogar de verdade: eles não desenham a imagem.
+Quando passam, os oito arquivos `*_test.js` terminam com "TUDO OK" e `harness.js` termina com "OK no exceptions". Não suba `game.js` nem `node_modules`.
