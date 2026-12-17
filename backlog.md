@@ -67,6 +67,11 @@ Fase concluída e aprovada. A 2.1 só começa depois que o Jean jogar e aprovar 
 - Dia e noite; casas/telhados/paredes mais caprichados.
 - [ ] Publicar na Steam (pedido do Jean, 16 dez; depois das fases): empacotar como instalável (Electron ou Tauri), three.js e arquivos dentro do pacote pra rodar offline, conferir licença de tudo (inclusive o modelo do aldeão), Steamworks (conquistas, save na nuvem) e página da loja. A conta de desenvolvedor e a taxa são do Jean.
 
+## Revisão visual de Ávora
+- [~] Pedido do Jean após a Fase 1. Modelos originais com mais detalhes nas construções, na vegetação, na mão e no Tutu. Implementados em Three.js, com texturas geradas localmente. Aguardando avaliação visual e de desempenho pelo Jean.
+- Casas com telhados de duas águas e arcos de pedra, depósito, poço, templo com cúpula, santuário e totem. Árvores com ramos e folhas, vegetação rasteira, rochas, campos decorativos e materiais de terreno. Mão articulada e Tutu laranja com pelagem listrada. Os campos continuam decorativos até a tarefa 2.1.
+- Conferir com `tests/assets_test.js`, a suíte completa e a lista visual do `COMO_RODAR.md`. Manter os controles, o salvamento e o crédito Quaternius (CC0).
+
 ## Ajustes pequenos achados nas revisões (fazer no fim da fase ou quando couber)
 - [~] Ajustes pós-Fase 1 (pedidos do Jean 16 dez 20:08 e 20:18), implementados 16 dez, aguardando revisão: (a) molde mais rápido (gesto original, substituído abaixo): arrastar a partir de qualquer parte da casa ou de uma estrada pronta já pega o molde/estrada sem mover o mapa; segurar ~0,3 s também pega; clique simples na casa não pega. (b) Aldeões não atravessam construções (templo, depósito, poço, casas, obras), mesmo desvio/caminho do Tutu; na própria casa entram pela frente. Pronto quando: nenhum aldeão dentro de construção em 3 min de jogo e eles ainda chegam no trabalho, na obra e em casa. Testes: tests/drag_test.js, rot_test.js, vill_test.js.
   - **Controle atual (Jean)**. No mouse, só pressionar a rodinha e arrastar copia uma casa, santuário ou totem pronto ou inicia um trecho de estrada. Arrastar com o esquerdo move o mapa. No celular, manter o toque anterior. Aguardando conferência junto com o desvio dos aldeões.

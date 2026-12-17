@@ -82,8 +82,14 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Arraste com o botão esquerdo sobre a casa e a estrada. O mapa deve se mover sem criar molde, mesmo depois de segurar. O esquerdo continua colocando o molde escolhido na barra.
 - Aldeões não atravessam mais templo, depósito, poço, casas e obras: contornam pelo mesmo cálculo de caminho do Tutu e, se forem jogados dentro de uma construção, saem pra fora. Na própria casa entram pela frente.
 
+## O que conferir na revisão visual de Ávora
+- Aproxime a câmera e gire em torno das casas, do templo e do depósito. Confira telhas, chaminés, janelas e colunas. Veja também o santuário e o totem na barra e depois de construir.
+- Observe as copas e os tufos na borda da floresta. Puxe uma estrada em terreno com mato e recarregue o jogo para conferir se o caminho continua limpo.
+- Pegue e solte uma árvore, uma pedra e um aldeão. Veja se os dedos se fecham em volta de cada um. Chame o Tutu e confira pelagem, olhos, patas e cauda em movimento.
+- Compare a fluidez na vista geral e perto da floresta, especialmente no celular.
+
 ## Testes automáticos (opcional)
-Em `tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3), `drag_test.js` (critérios da 1.4), `grip_test.js` (critérios da 1.5), `tray_test.js` (critérios da 1.6), `save_test.js` (critérios da 1.7), `vill_test.js` (aldeões desviando) e `harness.js` (o teste geral das rodadas anteriores). Os testes simulam a cena 3D sem desenhar a imagem. A conferência visual fica com o Jean.
+Em `tests/` ficam `town_test.js` (critérios da 1.1 e regressões principais), `road_test.js` (critérios da 1.2), `rot_test.js` (critérios da 1.3), `drag_test.js` (critérios da 1.4), `grip_test.js` (critérios da 1.5), `tray_test.js` (critérios da 1.6), `save_test.js` (critérios da 1.7), `vill_test.js` (aldeões desviando), `assets_test.js` (malhas, materiais, lotes e articulações) e `harness.js` (o teste geral das rodadas anteriores). Os testes simulam a cena 3D sem desenhar a imagem. A conferência visual fica com o Jean.
 
 Na raiz do repositório, com Node 18+ e Python 3:
 ```
@@ -91,9 +97,9 @@ cd tests
 npm install --no-save --package-lock=false jsdom@26.1.0 three@0.149.0
 python3 -c "import re;s=open('../index.html').read();open('game.js','w').write(re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)[-1])"
 falhas=0
-for t in town_test road_test rot_test drag_test grip_test tray_test save_test vill_test harness; do
+for t in town_test road_test rot_test drag_test grip_test tray_test save_test vill_test assets_test harness; do
   node "$t.js" ../index.html game.js || falhas=1
 done
 test "$falhas" -eq 0
 ```
-Quando passam, os oito arquivos `*_test.js` terminam com "TUDO OK" e `harness.js` termina com "OK no exceptions". Não suba `game.js` nem `node_modules`.
+Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js` termina com "OK no exceptions". Não suba `game.js` nem `node_modules`.

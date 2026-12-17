@@ -12,7 +12,7 @@ Jogo publicado: https://jeanvalenga.github.io/gods-hand/ (GitHub Pages, branch m
 ## Arquivos
 - `index.html`: o jogo inteiro numa página só (HTML, CSS e JS). O código do jogo fica dentro de `<script type="text/plain" id="game">` e é executado depois que o three.js carrega.
 - `aldeao.json`: modelo 3D animado dos aldeões (Quaternius, CC0) em base64 dentro de um JSON.
-- `tests/`: testes automáticos em Node, sem navegador, com uma cena 3D falsa (jsdom). Um arquivo por tarefa (`town_test`, `road_test`, `rot_test`, `drag_test`, `grip_test`, `tray_test`, `save_test`, `vill_test`) e o `harness.js` geral.
+- `tests/`: testes automáticos em Node, sem navegador, com uma cena 3D falsa (jsdom). Um arquivo por tarefa (`town_test`, `road_test`, `rot_test`, `drag_test`, `grip_test`, `tray_test`, `save_test`, `vill_test`, `assets_test`) e o `harness.js` geral.
 - `backlog.md`: fases, tarefas, critérios de pronto, lista de regressão e ajustes pendentes.
 - `COMO_RODAR.md`: controles e como abrir o jogo.
 
@@ -27,15 +27,16 @@ Abra http://localhost:8000 e clique em **Começar**. O jogo salva sozinho no nav
 Node 18+:
 ```
 cd tests
-npm install jsdom three@0.149.0
+npm install --no-save --package-lock=false jsdom@26.1.0 three@0.149.0
 python3 -c "import re;s=open('../index.html').read();open('game.js','w').write(re.findall(r'<script[^>]*>([\s\S]*?)</script>',s)[-1])"
-for t in town_test road_test rot_test drag_test grip_test tray_test save_test vill_test harness; do node $t.js ../index.html game.js; done
+for t in town_test road_test rot_test drag_test grip_test tray_test save_test vill_test assets_test harness; do node $t.js ../index.html game.js; done
 ```
-Quando passam, os oito arquivos `*_test.js` terminam com "TUDO OK" e `harness.js` termina com "OK no exceptions". Não suba `game.js` nem `node_modules`.
+Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js` termina com "OK no exceptions". Não suba `game.js` nem `node_modules`.
 
 ## Onde paramos
 - Fase 1 (base da cidade) está completa e aprovada (1.1 a 1.7).
 - Manutenção concluída. Esc cancela a construção antes de soltar o ponteiro e a suíte detecta exceções nos eventos.
+- Revisão visual de Ávora implementada, aguardando o Jean conferir. As malhas e texturas novas são geradas no `index.html`. A mão usa ossos nos quatro dedos e polegar articulado. As árvores compartilham um atlas de folhagem e os tufos são agrupados por setor. Manter o contorno dos lotes nos novos modelos e testar com `assets_test.js`.
 - A tarefa 2.1 só começa quando o Jean jogar e aprovar os dois ajustes abaixo:
   - Cópia revisada. No mouse, pressionar a rodinha e arrastar uma casa, santuário ou totem pronto gera um molde. Na estrada, inicia outro trecho. Mesmo sem materiais dá para puxar a cópia ou a estrada. A prévia fica vermelha e a obra só começa com recursos suficientes em local válido. A rodinha nunca ativa o giro da câmera, mesmo sem alvo ou com um molde ativo. O esquerdo move o mapa e continua colocando moldes do menu. No celular, o gesto de toque continua valendo. Falta o Jean conferir esse controle e o desvio de construções pelos aldeões (`drag_test`, `rot_test`, `vill_test`).
 - Depois: Fase 2 (comida e profissões), Fase 3 (construções novas), Fase 4 (ilhas e conquista). Detalhes e critérios no `backlog.md`.
