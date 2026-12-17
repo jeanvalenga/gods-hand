@@ -596,8 +596,28 @@ const _hv=new V3(),_hw=new V3(),_hh=[];
 function findHover(){if(!hand.ok)return null;const pxU=innerHeight/(2*Math.tan(cam.fov*Math.PI/360)),base=TOUCH?34:22;let best=null,bs=1e9;
  const test=(r,o,pri=1)=>{const d=cam.position.distanceTo(_hw);if(d<1)return;_hv.copy(_hw).project(cam);if(_hv.z>1)return;const sx=(_hv.x+1)/2*innerWidth,sy=(1-_hv.y)/2*innerHeight,th=Math.max(base,r*pxU/d),dd=Math.hypot(sx-mouse.x,sy-mouse.y)/th*pri;if(dd<1*pri&&dd<bs){bs=dd;best=o}};
  for(const it of items){if(!it.r||BUSY.includes(it.st)||it.burn||(it.grow??1)<1)continue;const p=it.o.position;_hw.set(p.x,p.y+(it.k==='tree'?(it.st==='fallen'?.5:2.3*it.o.scale.y):it.k==='vill'?1:.35),p.z);test(it.k==='tree'?1.9:it.k==='vill'?1.2:1.3,it,it.k==='tree'?1.15:1)}
- ray.setFromCamera(ndc,cam);for(const b of blds){if(b.k!=='house'||b.site)continue;_hw.set(b.x,b.o.position.y+1.7,b.z);test(2.4,b,1.35);if(bs>.5&&b.o.visible!==false){_hh.length=0;b.o.raycast(ray,_hh);if(_hh.length){bs=.5;best=b}}}
- _hw.set(tutu.g.position.x,tutu.g.position.y+2.8,tutu.g.position.z);test(2.9,tutu);return best}
+ _hw.set(tutu.g.position.x,tutu.g.position.y+2.8,tutu.g.position.z);test(2.9,tutu);
+ const hit=houseUnder(ndc);
+ // Não confundir o raio de tolerância de uma casa com a rua ao lado.
+ if(!hit&&roadAt(hand.gp.x,hand.gp.z))return best;
+ for(const b of blds)if(b.k==='house'&&!b.site&&b.o.visible){
+  _hw.set(b.x,b.o.position.y+1.7,b.z);test(2.4,b,1.35)
+ }
+ if(hit&&(!best||best.isB||bs>.5))return hit;
+ if(best)return best;
+ // A ponta da mão fica acima do chão. Projete a posição de repouso
+ // para não selecionar a casa anterior durante um movimento rápido.
+ _hv.copy(hand.gp);_hv.y+=1.7;_hv.project(cam);
+ return houseUnder(_hv)}
+function houseUnder(point){
+ ray.setFromCamera(point,cam);
+ let hit=null,dist=Infinity;
+ for(const b of blds){
+  if(b.k!=='house'||b.site||!b.o.visible)continue;
+  _hh.length=0;b.o.raycast(ray,_hh);
+  for(const h of _hh)if(h.distance<dist){hit=b;dist=h.distance}
+ }
+ return hit}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{if(!started)return;audioInit();cv.focus();if(e.isPrimary!==false&&ptr.size)resetPtrs();cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});setMouse(e.clientX,e.clientY);
  if(ptr.size===2){if(hand.held)release(false);roadCancel();const[a,b]=[...ptr.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),dist:camS.dDist,x:(a.x+b.x)/2,yaw:camS.dYaw};mode='pinch';return}
@@ -613,28 +633,31 @@ cv.addEventListener('pointerdown',e=>{if(!started)return;audioInit();cv.focus();
 function startPan(){if(!hand.ok)return;grabP.copy(hand.gp);mode='pan';const r=roadAt(hand.gp.x,hand.gp.z);panRoad=r&&!build&&!spell?{r,t:now(),x:hand.gp.x,z:hand.gp.z,c:camS.t.clone()}:null}
 cv.addEventListener('pointermove',e=>{const pp=ptr.get(e.pointerId);let dx=0,dy=0;if(pp){dx=e.clientX-pp.x;dy=e.clientY-pp.y;pp.x=e.clientX;pp.y=e.clientY}
  if(mode==='pinch'){if(ptr.size===2){const[a,b]=[...ptr.values()];camS.dDist=clamp(pinch.d/Math.max(20,Math.hypot(a.x-b.x,a.y-b.y))*pinch.dist,22,175);camS.dYaw=pinch.yaw-((a.x+b.x)/2-pinch.x)*.006}return}
- setMouse(e.clientX,e.clientY);if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>7)down.moved=true;
+ setMouse(e.clientX,e.clientY);if(down){
+  const copying=mode==='moldPend'||(mode==='pan'&&panRoad&&S.wood>=COST.road.w);
+  if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>(copying&&e.pointerType!=='touch'?3:7))down.moved=true
+ }
  if(mode==='rot'&&pp){camS.dYaw-=dx*.008;camS.dPitch=clamp(camS.dPitch+dy*.005,.42,1.4)}
  if(mode==='creature'&&down.moved){groundAtMouse();startPan()}
  if(mode==='moldPend'&&down.moved){groundAtMouse();takeMold()}
  if(mode==='pan'&&panRoad&&down.moved&&S.wood>=COST.road.w){camS.t.copy(panRoad.c);roadFromRoad();groundAtMouse()}});
 function endPtr(e){ptr.delete(e.pointerId);if(mode==='pinch'){if(ptr.size===0)mode=null;return}
  const up=e.type==='pointerup'&&down&&!down.moved;
- if(mode==='hold')release(true);else if(mode==='creature'&&up)openPop();else if(mode==='build'&&build==='road'){if(e.type==='pointerup')roadUp(e);else roadCancel();if(roadPress)setBuild(null)}else if(mode==='build'&&e.type==='pointerup'&&(up||dragMold)){dragMold=false;tryBuild()}else if(mode==='build')dragMold=false;else if(mode==='rain'&&up)castRain();
+ if(mode==='hold')release(true);else if(mode==='creature'&&up)openPop();else if(mode==='build'&&build==='road'){if(e.type==='pointerup')roadUp(e);else roadCancel();if(roadPress)setBuild(null)}else if(mode==='build'&&e.type==='pointerup'&&(up||dragMold)){dragMold=false;setMouse(e.clientX,e.clientY);if(groundAtMouse())tryBuild()}else if(mode==='build')dragMold=false;else if(mode==='rain'&&up)castRain();
  if(mode==='moldPend'&&up&&!moldTip){moldTip=true;say('a','Para copiar essa casa, arraste ou segure em cima dela.',3)}
  mode=null;down=null;panRoad=null;pendMold=null}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('lostpointercapture',e=>{if(ptr.has(e.pointerId))endPtr({pointerId:e.pointerId,type:'pointercancel'})});
 function resetPtrs(){if(hand.held)release(false);roadCancel();dragMold=false;panRoad=null;pendMold=null;ptr.clear();pinch=null;mode=null;down=null}
 cv.addEventListener('wheel',e=>{e.preventDefault();if(canRot()){const dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);if(Math.abs(dy)>=50){rotBuild(dy<0?ROT_STEP:-ROT_STEP);wAcc=0}else{wAcc+=dy;if(Math.abs(wAcc)>=100){rotBuild(wAcc<0?ROT_STEP:-ROT_STEP);wAcc=0}}return}camS.dDist=clamp(camS.dDist*Math.exp(e.deltaY*.0012),22,175)},{passive:false});
-addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const kk=e.key.toLowerCase();if((kk==='q'||kk==='e')&&canRot()){rotBuild(kk==='q'?ROT_STEP:-ROT_STEP);return}keys.add(kk);if(e.key==='Escape'){setBuild(null);setSpell(null);hidePop();if(!tray.hidden)setTray(false)}});
+addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const kk=e.key.toLowerCase();if((kk==='q'||kk==='e')&&canRot()){rotBuild(kk==='q'?ROT_STEP:-ROT_STEP);return}keys.add(kk);if(e.key==='Escape'){if(mode==='moldPend'||panRoad){mode=null;pendMold=null;panRoad=null}setBuild(null);setSpell(null);hidePop();if(!tray.hidden)setTray(false)}});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();resetPtrs()});
 function panBy(fx,fz,dt){const s=camS.dist*.9*dt,y=camS.yaw;camS.t.x+=(-Math.sin(y)*fz+Math.cos(y)*fx)*s;camS.t.z+=(-Math.cos(y)*fz-Math.sin(y)*fx)*s}
 function camInput(dt){let fx=0,fz=0;if(keys.has('w')||keys.has('arrowup'))fz++;if(keys.has('s')||keys.has('arrowdown'))fz--;if(keys.has('a')||keys.has('arrowleft'))fx--;if(keys.has('d')||keys.has('arrowright'))fx++;
  if(keys.has('q'))camS.dYaw+=dt*1.6;if(keys.has('e'))camS.dYaw-=dt*1.6;
  if((mode==='hold'||build||spell)&&ptr.size){const m=60;if(mouse.x<m)fx-=1;if(mouse.x>innerWidth-m)fx+=1;if(mouse.y<m)fz+=1;if(mouse.y>innerHeight-m)fz-=1}
  if(fx||fz)panBy(fx,fz,dt);
- if(mode==='pan'){ray.setFromCamera(ndc,cam);const o=ray.ray.origin,d=ray.ray.direction;if(d.y<-.02){const t=(grabP.y-o.y)/d.y;camS.t.x+=grabP.x-(o.x+d.x*t);camS.t.z+=grabP.z-(o.z+d.z*t)}}}
+ if(mode==='pan'&&!(panRoad&&!down.moved&&S.wood>=COST.road.w)){ray.setFromCamera(ndc,cam);const o=ray.ray.origin,d=ray.ray.direction;if(d.y<-.02){const t=(grabP.y-o.y)/d.y;camS.t.x+=grabP.x-(o.x+d.x*t);camS.t.z+=grabP.z-(o.z+d.z*t)}}}
 // ---------- game state ----------
 const S={wood:4,stone:2,align:0,faith:20,birthT:12,smokeT:0,prayers:0,vills:16,t0:0};let skyA=0,lastF=-1;
 const cGood=new T.Color(0xf6e4c8),cMid=new T.Color(0xe2b994),cBad=new T.Color(0x8a3326),fGood=new T.Color(0xffc27a),fBad=new T.Color(0x7a3a2a),fMid=new T.Color(0xf2a14e);
@@ -662,8 +685,8 @@ function release(thr){const it=hand.held;hand.held=null;if(!it)return;const v=ha
  if(thr&&sp>13){const s=Math.min(sp,75)/sp;it.vel.set(v.x*s*1.1,7+Math.min(sp,75)*.22,v.z*s*1.1);it.thrown=true;sfx('whoosh')}
  it.spin=new V3(rand(-5,5),rand(-5,5),rand(-5,5)).multiplyScalar(it.thrown?1:0);it.st='fly'}
 function updHand(dt,time){if(mode!=='pinch'&&(ptr.size||matchMedia('(hover:hover)').matches))groundAtMouse();
- hover=(mode||hand.held||build||spell)?null:findHover();
- const hk=hand.held&&hand.held.k,lift=hk?hand.gc.lift:hover?1:mode==='pan'?1.2:1.7;
+ hover=mode==='moldPend'?pendMold:(mode||hand.held||build||spell)?null:findHover();
+ const hk=hand.held&&hand.held.k,lift=hk?hand.gc.lift:hover&&!hover.isB?1:mode==='pan'?1.2:1.7;
  const tp=hand.gp.clone();tp.y+=lift+Math.sin(time*2.2)*.15;hand.p.lerp(tp,1-Math.exp(-dt*20));
  const v=handVel();hand.hb=lerp(hand.hb,hand.held?1:0,1-Math.exp(-dt*(hand.held?11:9)));if(!hand.held&&hand.hb<.002){hand.hb=0;hand.gc=null}const gc=hand.gc,hb=gc?sm(hand.hb):0;
  const pit=(-.12-hand.curl*.1)*(1-hb)+clamp(v.length()*.003,0,.2),sway=clamp(-v.x*.004,-.3,.3);hand.g.rotation.order='YXZ';hand.g.rotation.set(pit,camS.yaw,sway+(gc?gc.roll*hb:0));hand.g.updateMatrix();
@@ -854,7 +877,7 @@ function roadAt(x,z){let best=null,bd=0;for(const r of ROADS){if(r.site)continue
 function grabMold(b){const c=COST[b.k];if(S.wood<c.w||S.stone<c.s){react('poor');lastEv.poor=0;say('a',`Para copiar essa ${c.n.toLowerCase()} faltam recursos: custa ${c.w} madeira${c.s?' e '+c.s+' pedra':''}.`,4);return false}
  setBuild(b.k,{geo:b.o.geometry,ry:b.ry});dragMold=true;sfx('grab');say('a','Arraste o molde até um lugar livre e solte. Os aldeões vão lá construir.',4);return true}
 function updHold(){if(holdK()<1)return;if(mode==='moldPend')takeMold();else roadFromRoad()}
-function takeMold(){const b=pendMold;pendMold=null;if(grabMold(b)){mode='build';updGhost()}else startPan()}
+function takeMold(){const b=pendMold;pendMold=null;if(grabMold(b)){mode='build';updGhost()}else mode=null}
 let roadPress=false;
 function roadFromRoad(){const{x,z}=panRoad;panRoad=null;if(S.wood<COST.road.w){react('poor');lastEv.poor=0;say('a','Sem madeira para estrada: cada 5 m custam 1.',3.5);return}
  setBuild('road');roadPress=true;roadA=snapEnd({x,z});mode='build';sfx('grab');if(!roadTip&&!down?.moved)say('a','Agora arraste para o lado: a estrada nova sai daqui.',3.5)}

@@ -31,6 +31,25 @@ G.S.wood=60;G.S.stone=30;
 const H=G.blds.find(b=>b.k==='house');G.camS.t.set(H.x,0,H.z);G.camS.dDist=70;step(120);
 let s=scr(H.x,H.z,1.7);ev('pointermove',s.x,s.y);step(20);ok(G.hover===H,'mão passa por cima da casa pronta e ela acende');
 const w0=G.S.wood;{const nb=G.blds.length;ev('pointerdown',s.x,s.y);step(2);ev('pointerup',s.x,s.y);step(5);ok(G.build===null&&!G.ghost&&G.blds.length===nb&&G.S.wood===w0,'clique simples na casa (sem arrastar) não pega molde nem constrói');step(10);}
+// Com zoom, a ponta da mão cobre a parede de trás mesmo com o cursor no chão.
+{
+ const yaw=G.camS.dYaw;G.camS.dYaw=H.ry+Math.PI;G.camS.dDist=35;step(90);
+ const q=scr(H.x-Math.sin(H.ry)*2.45,H.z-Math.cos(H.ry)*2.45);
+ ev('pointermove',q.x,q.y);step(15);
+ ok(G.hover===H,'ponta da mão sobre a parede seleciona a casa com zoom');
+ const center=G.camS.t.clone();
+ ev('pointerdown',q.x,q.y);ev('pointermove',q.x+2,q.y);step(2);
+ ok(G.hover===H&&!G.build,'pequena tremida mantém a casa acesa sem duplicar');
+ ev('pointermove',q.x+4,q.y);step(1);
+ ok(G.build==='house'&&G.ghost.geometry===H.o.geometry,'arrasto curto de 4 px pega o molde da casa iluminada');
+ ev('pointermove',q.x+65,q.y);step(4);
+ ok(G.camS.t.distanceTo(center)<.01,'arrastar pela parede com zoom não desloca o mapa');
+ esc();ev('pointerup',q.x+65,q.y);
+ G.camS.t.set(H.x,0,H.z);G.camS.dYaw=yaw;G.camS.dDist=70;step(100);s=scr(H.x,H.z,1.7);
+}
+ev('pointerdown',s.x,s.y);esc();step(25);
+ok(!G.build&&!G.ghost,'Esc antes de completar a pressão cancela o gesto');
+ev('pointerup',s.x,s.y);
 // 1.8: borda da casa, segurar, câmera parada
 {const ca=Math.cos(H.ry),sa=Math.sin(H.ry);let hit=0,tot=0;for(const[a,b,h]of[[1.5,1.3,1],[-1.5,1.3,1],[1.4,-1.4,.8],[-1.3,-1.5,1.6],[0,1.6,.5],[1.6,0,2.2]]){const x=H.x+a*ca+b*sa,z=H.z-a*sa+b*ca,q=scr(x,z,h);ev('pointermove',q.x,q.y);step(3);tot++;if(G.hover===H)hit++}
  ok(hit===tot,'mão na borda/parede da casa também acende a casa ('+hit+'/'+tot+')');
@@ -49,6 +68,10 @@ ok(G.blds.includes(H)&&H.o.parent,'a casa original continua no lugar');
 let F=null;for(let r=8;r<40&&!F;r+=2)for(let a=0;a<6.28;a+=.3){const x=H.x+Math.cos(a)*r,z=H.z+Math.sin(a)*r;if(G.canBuild(x,z,H.ry,H.fp)){F={x,z};break}}
 const fq=scr(F.x,F.z);for(let i=1;i<=8;i++){ev("pointermove",s.x+(fq.x-s.x)*i/8,s.y+(fq.y-s.y)*i/8);step(2)}
 ok(col()===GREEN,'molde verde em lugar livre');
+// O último movimento pode chegar entre dois quadros.
+ev('pointermove',s.x,s.y);step(1);
+ok(col()===RED,'último quadro ainda mostra o molde em cima da original');
+ev('pointermove',fq.x,fq.y);
 const nb=G.blds.length;ev("pointerup",fq.x,fq.y);step(3);const B=G.blds[G.blds.length-1];
 ok(G.blds.length===nb+1&&B.k==='house'&&B.site,'soltar em lugar livre cria a obra');
 ok(Math.hypot(B.x-F.x,B.z-F.z)<.6&&adiff(B.ry,H.ry)<.01,'obra no lugar e na rotação do molde');
@@ -78,7 +101,9 @@ const cap0=G.S&&w.document.getElementById('rP').textContent;
 {let wp=null;for(let a=0;a<6.28&&!wp;a+=.05){let prev=null;for(let d=60;d<220;d+=.5){const x=Math.cos(a)*d,z=Math.sin(a)*d;if(G.getH(x,z)<1.3){wp={x:x-Math.cos(a)*1.2,z:z-Math.sin(a)*1.2};break}}}
  ok(G.getH(wp.x,wp.z)>=1.3&&/água|íngreme/.test(G.buildWhy(wp.x,wp.z,0,HFP)),'casa com o centro em terra e a borda na água é recusada: '+G.buildWhy(wp.x,wp.z,0,HFP))}
 // not enough wood
-{G.S.wood=2;G.camS.t.set(H.x,0,H.z);step(60);const s=scr(H.x,H.z,1.7);ev('pointermove',s.x,s.y);step(20);ev('pointerdown',s.x,s.y);step(2);ev('pointermove',s.x+12,s.y);step(2);ok(G.build===null,'sem madeira, pegar a casa não gera molde');ev('pointerup',s.x,s.y);step(2);G.S.wood=60}
+{G.S.wood=2;G.camS.t.set(H.x,0,H.z);step(60);const s=scr(H.x,H.z,1.7);ev('pointermove',s.x,s.y);step(20);ev('pointerdown',s.x,s.y);step(2);ev('pointermove',s.x+12,s.y);step(2);ok(G.build===null,'sem madeira, pegar a casa não gera molde');
+ const fixed=G.camS.t.clone();ev('pointermove',s.x+70,s.y);step(3);
+ ok(G.camS.t.distanceTo(fixed)<.01,'sem madeira o arrasto da casa não vira movimento do mapa');ev('pointerup',s.x,s.y);step(2);G.S.wood=60}
 // ---- 3 road: hold on a finished road and drag sideways -> new road from that point
 {const R=G.ROADS.find(r=>r.k==='terra'&&!r.built&&!r.site);const P={x:(R.a.x+R.b.x)/2,z:(R.a.z+R.b.z)/2};const dx=R.b.x-R.a.x,dz=R.b.z-R.a.z,L=Math.hypot(dx,dz),nx=-dz/L,nz=dx/L;
  // pick a side that is free
@@ -87,7 +112,8 @@ const cap0=G.S&&w.document.getElementById('rP').textContent;
  ok(!!side,'achou um lado livre pra estrada nova');
  const E={x:Pt.x+nx*side*16,z:Pt.z+nz*side*16};G.camS.t.set((Pt.x+E.x)/2,0,(Pt.z+E.z)/2);G.camS.dDist=80;step(120);
  // Arrasto rápido inicia a estrada, Esc cancela.
- const n0=G.ROADS.length,sp=scr(Pt.x,Pt.z),se=scr(E.x,E.z),t0=G.camS.t.clone();ev('pointermove',sp.x,sp.y);step(3);ev('pointerdown',sp.x,sp.y);step(1);
+ const n0=G.ROADS.length,sp=scr(Pt.x,Pt.z),se=scr(E.x,E.z),t0=G.camS.t.clone();ev('pointermove',sp.x,sp.y);step(3);ev('pointerdown',sp.x,sp.y);ev('pointermove',sp.x+2,sp.y);step(2);
+ ok(G.camS.t.distanceTo(t0)<.01,'mapa fica parado antes de puxar a estrada');
  ev('pointermove',sp.x+9,sp.y);step(1);ok(G.build==='road'&&G.roadA&&G.roadA.j===R,'arrastar rápido começando na estrada pronta já puxa estrada nova (1.8)');
  for(let i=1;i<=6;i++){ev('pointermove',sp.x+(se.x-sp.x)*i/6,sp.y+(se.y-sp.y)*i/6);step(1)}ok(!!G.roadPrev,'prévia da estrada aparece no arrasto rápido');ok(G.camS.t.distanceTo(t0)<.05,'arrastar a partir da estrada não move o mapa ('+G.camS.t.distanceTo(t0).toFixed(3)+')');
  esc();ev('pointerup',se.x,se.y);step(3);ok(G.ROADS.length===n0,'Esc cancela a estrada nova');
