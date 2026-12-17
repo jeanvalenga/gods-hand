@@ -89,8 +89,7 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 			return true
 		vila.rotinas.fe -= CUSTO
 		if criar_bola:
-			bola = esfera(p,Vector3.ONE * 0.66,"ff9526")
-			bola.add_child(particulas("ff6418",0.3,3))
+			bola = bola_de_fogo(p)
 			vila.segurado = bola
 			vila.origem = p
 			vila.clique = e.position
@@ -101,6 +100,11 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 	if not e.pressed:
 		pressionou = false
 	return true
+
+func bola_de_fogo(p: Vector3) -> Node3D:
+	var fogo := esfera(p,Vector3.ONE * 0.66,"ff9526")
+	fogo.add_child(particulas("ff6418",0.3,3))
+	return fogo
 
 func esfera(p: Vector3, tamanho: Vector3, cor: String) -> MeshInstance3D:
 	var n := MeshInstance3D.new()
@@ -194,9 +198,12 @@ func explodir(p: Vector3) -> void:
 			for m in r.moradores:
 				if m.fonte == n:
 					m.esperar()
-			var chamas := particulas("ff6718",0.9,6)
-			n.add_child(chamas)
-			incendios[n] = {tempo=randf_range(3,4.5), chamas=chamas}
+			incendiar(n,randf_range(3,4.5))
+
+func incendiar(n: Node3D, tempo: float) -> void:
+	var chamas := particulas("ff6718",0.9,6)
+	n.add_child(chamas)
+	incendios[n] = {tempo=tempo, chamas=chamas}
 
 func apagar(n: Node3D) -> void:
 	if n in incendios:

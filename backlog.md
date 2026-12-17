@@ -86,7 +86,11 @@ Fase concluída e aprovada. A 2.1 só começa depois que o Jean jogar e aprovar 
 - [x] Carinho e tapa mudam a disposição de ajudar em ±0,06 ou ±0,30 no primeiro gesto até 14 s após entregar. O painel mostra a chance de ajudar e a barra Cruel/Bondoso de −100 a +100. Gestos valem ±3. Casa, santuário e totem prontos valem +3, +14 e −14. Chuva e Fogo mantêm +4 e −8.
 - [x] Testes em `godot/tests/avora_test.gd` cobrem menu, aprendizado, prazo, alinhamento, desvio de obra nova, disputa de árvore com a mão, interrupção, entrega e 180 s de simulação com aldeões.
 - [ ] Conferir em jogo a frequência de entregas, a posição da árvore e o desvio em ruas estreitas. Reações visuais provisórias. Faltam animações de caminhada e carga, sons, arremesso de aldeões pelo Tutu e aprendizado dessa ação. Quando não ajuda, por enquanto ele passeia.
-- [ ] Próximas etapas da migração incluem toque, interface, progressão e saves. Manter o site funcionando e respeitar a aprovação pendente antes da tarefa 2.1.
+- [x] Etapa 6 de 7 no Godot 4.8. F5 abre a tela de início com crédito Quaternius (CC0). Começar ou Continuar libera a simulação. Começar do zero pede um segundo clique antes de apagar. A prévia mantém os três aldeões iniciais e o estoque da etapa anterior.
+- [x] Salvamento independente em `user://avora.save` a cada 15 s, ao perder o foco, pausar o aplicativo, fechar a janela e chegar a Cidade. Guarda câmera, tempo, fé, alinhamento, estoque, moradores e cargas, Tutu, fontes, brotos, obras, prédios, vias e efeitos de chuva e fogo. Arquivo temporário e verificação de integridade. Ao carregar, moradores recalculam as rotas e objetos na mão voltam à origem.
+- [x] HUD com população, capacidade e próxima meta. Cada casa pronta gera um aldeão e oferece três vagas. Primeiro nascimento aos 12 s, depois a cada 8–13 s se houver vagas. Vila com 25 e Cidade com 40, com 30 de fé por avanço. A vitória mostra um resumo e permite continuar.
+- [x] `godot/tests/avora_test.gd` cobre início, salvamento em arquivo isolado, arquivo truncado, restauração com obra pela metade, estrada e milagres, lotação, vitória com 14 casas e recarga sem repetir bônus.
+- [ ] Conferir o ritmo de crescimento e o desempenho com 40 aldeões numa partida completa. Revisar HUD em janelas pequenas e controles de toque na etapa 7. Manter o site funcionando e respeitar a aprovação pendente antes da tarefa 2.1.
 - Arte provisória em GLB. Adiar ferramentas pagas como Higgsfield. Manter os modelos substituíveis e conferir as animações ao trocar personagens.
 
 ## Revisão visual de Ávora

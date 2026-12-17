@@ -8,6 +8,7 @@ const CENTRO = Vector2(6,24)
 var vila: Node3D
 var vias: Array[Dictionary] = []
 var prontos := {}
+var historico: Array[Dictionary] = []
 var obras: Array[Dictionary] = []
 var tipo := ""
 var inicio: Variant
@@ -51,7 +52,7 @@ func _init(cena: Node3D) -> void:
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.focus_mode = Control.FOCUS_NONE
 		barra.add_child(b)
-	aviso.position = Vector2(10,58)
+	aviso.position = Vector2(10,158)
 	aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	aviso.add_theme_constant_override("outline_size",6)
 	vila.add_child(aviso)
@@ -339,7 +340,12 @@ func confirmar() -> void:
 	limpar.clear()
 	r.estoque.madeira -= custo.x
 	r.estoque.pedra -= custo.y
-	var obra := {tipo=tipo, modelo=molde, alvo=molde.position, feito=0.0}
+	instalar()
+
+func instalar() -> void:
+	molde.show()
+	var r = vila.rotinas
+	var obra := {lote=lote, tipo=tipo, modelo=molde, alvo=molde.position, feito=0.0}
 	for parte in molde.find_children("*","MeshInstance3D"):
 		parte.material_overlay = null
 	if tipo == "Estrada":
@@ -365,6 +371,7 @@ func confirmar() -> void:
 	progresso.pixel_size = 0.018
 	vila.add_child(progresso)
 	obra.placa = progresso
+	historico.append(obra)
 	obras.append(obra)
 	r.recrutar()
 	molde = null
@@ -373,7 +380,7 @@ func confirmar() -> void:
 	if continuar:
 		selecionar("Estrada")
 
-func trabalhar(obra: Dictionary, dt: float) -> void:
+func trabalhar(obra: Dictionary, dt: float, restaurando := false) -> void:
 	obra.feito += dt
 	var progresso := clampf(obra.feito/obra.total,0,1)
 	obra.placa.text = "%s • %d%%" % [obra.tipo, int(progresso*100)]
@@ -389,6 +396,21 @@ func trabalhar(obra: Dictionary, dt: float) -> void:
 			if obra.tipo == "Casa":
 				n.get_node("Lote").disabled = false
 			prontos[n] = obra.tipo
-			vila.tutu.alinhar({"Casa":3, "Santuário":14, "Totem":-14}[obra.tipo])
+			if not restaurando:
+				if obra.tipo == "Casa":
+					vila.rotinas.nascer(n)
+				vila.tutu.alinhar({"Casa":3, "Santuário":14, "Totem":-14}[obra.tipo])
 		obra.placa.queue_free()
 		obras.erase(obra)
+
+func restaurar(d: Dictionary) -> void:
+	selecionar(d.tipo)
+	molde.transform = d.transform
+	lote = d.lote
+	if tipo == "Estrada":
+		inicio = d.a
+		fim = d.b
+		desenhar_faixa(inicio, inicio.distance_to(fim))
+	instalar()
+	cancelar()
+	trabalhar(historico.back(), d.feito, true)

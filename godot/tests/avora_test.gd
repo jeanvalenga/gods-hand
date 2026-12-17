@@ -137,10 +137,12 @@ func testar() -> void:
 	await physics_frame
 	await physics_frame
 	ok = testar_tutu(vila) and ok
+	vila.free()
+	ok = (await testar_partida()) and ok
 	if ok:
 		print("TUDO OK")
 	else:
-		push_error("Falha nas rotinas, na câmera, na mão ou na troca de casa")
+		push_error("Falha na suíte de Ávora. Confira os resultados acima.")
 	quit(0 if ok else 1)
 
 func testar_rotinas(vila) -> bool:
@@ -343,7 +345,7 @@ func testar_obras(vila) -> bool:
 	print("Obras restantes ",c.obras.size())
 	if vila.milagres.alinhamento != 3 or vila.tutu.barra.value != 3:
 		return false
-	if not interrompeu or c.prontos.size() != antes+3 or not c.vias.back().pronta:
+	if r.moradores.size() != 4 or not interrompeu or c.prontos.size() != antes+3 or not c.vias.back().pronta:
 		return false
 	# Copiar uma casa pronta com o botão central mantém a câmera parada.
 	r.estoque.madeira = 6
@@ -378,7 +380,7 @@ func testar_locais(vila) -> bool:
 			return false
 		var antes: float = r.fe
 		r.atualizar(0.1)
-		if not is_equal_approx(r.fe-antes,0.0345):
+		if not is_equal_approx(r.fe-antes,0.1 * (0.30 + 0.015 * r.moradores.size())):
 			return false
 		locais += 1
 	return locais == 2
@@ -552,4 +554,102 @@ func testar_tutu(vila) -> bool:
 			return false
 	ok = ok and entregou
 	print("180 s de passeio e coleta com aldeões ",ok)
+	return ok
+
+func abrir_partida(caminho: String):
+	var jogo = preload("res://partida.tscn").instantiate()
+	jogo.caminho = caminho
+	root.add_child(jogo)
+	for i in 10:
+		await physics_frame
+		if jogo.carregado:
+			break
+	return jogo
+
+func testar_partida() -> bool:
+	var caminho := "user://teste-%d.save" % Time.get_ticks_usec()
+	var jogo = await abrir_partida(caminho)
+	var v = jogo.vila
+	var ok: bool = jogo.tela.visible and jogo.resumo.text.contains("Quaternius (CC0)")
+	jogo.salvar()
+	ok = ok and not FileAccess.file_exists(caminho) and v.tempo == 0
+	jogo.jogar.pressed.emit()
+	v.rotinas.preparar_mapa()
+	ok = testar_obras(v) and ok
+	if v.construcao.obras.is_empty():
+		return false
+	v.construcao.trabalhar(v.construcao.obras[0], 4.5)
+	v.rotinas.estoque.madeira = 42
+	v.rotinas.moradores[0].carga = 2
+	v.tutu.bondade = 0.35
+	v.giro = 1.23
+	v.rotinas.fe = 77.5
+	var fonte = v.rotinas.reservas.keys()[0]
+	fonte.position.x += 2
+	var ponto = fonte.position
+	v.rotinas.reservas[fonte] = 7
+	v.milagres.chover(ponto)
+	v.milagres.incendiar(fonte,2.5)
+	jogo._physics_process(15)
+	ok = ok and FileAccess.file_exists(caminho) and v.rotinas.moradores.size() == 5
+	jogo.free()
+	jogo = await abrir_partida(caminho)
+	v = jogo.vila
+	var r = v.rotinas
+	var c = v.construcao
+	ok = ok and jogo.jogar.text == "Continuar" and r.estoque.madeira == 42 and r.fe == 77.5
+	ok = ok and v.giro == 1.23 and v.tutu.bondade == 0.35 and v.milagres.alinhamento == 7
+	ok = ok and v.milagres.chuvas.size() == 1 and v.milagres.incendios.size() == 1
+	ok = ok and r.moradores.size() == 5 and r.moradores[0].carga == 2 and r.painel.text.contains("5/24")
+	ok = ok and r.reservas.keys().any(func(n): return n.position == ponto and r.reservas[n] == 7)
+	ok = ok and c.obras.size() == 1 and c.obras[0].feito == 4.5 and c.vias.back().pronta
+	ok = ok and c.prontos.size() == 10 and c.historico.all(func(o): return o.modelo.is_visible_in_tree())
+	print("Partida restaurada ",ok)
+	jogo.zerar.pressed.emit()
+	ok = ok and FileAccess.file_exists(caminho)
+	jogo.jogar.pressed.emit()
+	for i in 20:
+		jogo.nascimento = 0
+		jogo._physics_process(0.1)
+	ok = ok and r.moradores.size() == 24 and jogo.nivel == 0
+	c.trabalhar(c.obras[0],5)
+	jogo.atualizar_hud()
+	ok = ok and jogo.nivel == 1 and r.fe == 107.5
+	# Completar 14 casas por meio dos lotes válidos da ilha.
+	r.estoque.madeira = 30
+	for u in range(-42,43,7):
+		for z in range(-28,30,7):
+			if r.estoque.madeira == 0:
+				break
+			var q = c.cidade(u,z)
+			var solo = v.solo_em(Vector3(q.x,0,q.y))
+			c.selecionar("Casa")
+			c.atualizar(solo)
+			if c.valido:
+				c.confirmar()
+				c.trabalhar(c.obras.back(),9)
+			else:
+				c.cancelar()
+	ok = ok and r.estoque.madeira == 0 and r.moradores.size() == 30
+	for i in 10:
+		jogo.nascimento = 0
+		jogo._physics_process(0.1)
+	ok = ok and r.painel.text.contains("40/42")
+	ok = ok and jogo.nivel == 2 and jogo.tela.visible and jogo.titulo.text.contains("Cidade")
+	jogo.jogar.pressed.emit()
+	jogo.atualizar_hud()
+	ok = ok and not jogo.tela.visible and r.fe == 137.5 and jogo.erro.text == ""
+	jogo.free()
+	jogo = await abrir_partida(caminho)
+	ok = ok and jogo.nivel == 2 and jogo.vila.rotinas.fe == 137.5 and jogo.vila.rotinas.painel.text.contains("40/42")
+	ok = ok and jogo.jogar.text == "Continuar"
+	jogo.free()
+	var truncado := FileAccess.open(caminho, FileAccess.WRITE)
+	truncado.store_string("incompleto")
+	truncado.close()
+	jogo = await abrir_partida(caminho)
+	ok = ok and jogo.jogar.text == "Começar" and not jogo.zerar.visible
+	jogo.free()
+	DirAccess.remove_absolute(caminho)
+	print("População, Vila, Cidade e bônus único ",ok)
 	return ok

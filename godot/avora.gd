@@ -46,7 +46,7 @@ func _ready() -> void:
 	ambiente.fog_light_color = Color("9fbedb")
 	camera.environment = ambiente
 	var legenda := Label.new()
-	legenda.text = "  ÁVORA    •    1 Vila     2 Casa     3 Tutu     4 Templo     V Trocar casa     |     Aldeão Quaternius (CC0)"
+	legenda.text = "  ÁVORA    •    1 Vila     2 Casa     3 Tutu     4 Templo     V Trocar casa"
 	legenda.add_theme_constant_override("outline_size", 6)
 	legenda.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(legenda)
@@ -139,12 +139,16 @@ func preparar_ilha() -> void:
 		if objeto is Node3D and objeto.scene_file_path.get_file().get_basename() in ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]:
 			registrar(objeto)
 	for ponto in [Vector3(6, 14.46, 24), Vector3(9, 14.46, 22), Vector3(3, 14.46, 26)]:
-		var pessoa := ALDEAO.instantiate() as Node3D
-		add_child(pessoa)
-		pessoa.position = ponto
-		pessoa.scale = Vector3.ONE * 0.332
-		pessoa.get_node("AnimationPlayer").play("Man_Idle")
-		caixas[pessoa] = AABB(Vector3(-1.3, 0, -1.3), Vector3(2.6, 5.5, 2.6))
+		criar_aldeao(ponto)
+
+func criar_aldeao(ponto: Vector3) -> Node3D:
+	var pessoa := ALDEAO.instantiate() as Node3D
+	add_child(pessoa)
+	pessoa.position = ponto
+	pessoa.scale = Vector3.ONE * 0.332
+	pessoa.get_node("AnimationPlayer").play("Man_Idle")
+	caixas[pessoa] = AABB(Vector3(-1.3, 0, -1.3), Vector3(2.6, 5.5, 2.6))
+	return pessoa
 
 func registrar(objeto: Node3D) -> void:
 	caixas[objeto] = caixa_local(objeto)

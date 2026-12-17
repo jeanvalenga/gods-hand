@@ -50,31 +50,40 @@ func _init(cena: Node3D) -> void:
 		if objeto.scene_file_path != vila.ALDEAO.resource_path:
 			reservas[objeto] = 20 if objeto.scene_file_path.ends_with("/pedra.glb") else 12
 			continue
-		var m := Morador.new()
-		m.corpo = objeto
-		m.brilho = CPUParticles3D.new()
-		m.brilho.emitting = false
-		m.brilho.position = Vector3.UP * 6
-		m.brilho.amount = 5
-		m.brilho.lifetime = 1.8
-		m.brilho.direction = Vector3.UP
-		m.brilho.gravity = Vector3.ZERO
-		m.brilho.initial_velocity_min = 1.5
-		m.brilho.initial_velocity_max = 2
-		var luz := SphereMesh.new()
-		var ouro := StandardMaterial3D.new()
-		ouro.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		ouro.albedo_color = Color("ffe39a")
-		luz.material = ouro
-		m.brilho.mesh = luz
-		m.brilho.scale_amount_min = 0.09
-		m.brilho.scale_amount_max = 0.16
-		m.corpo.add_child(m.brilho)
-		m.casa = vila.get_node("Casa%d/Entrada" % (moradores.size() + 1))
-		m.tipo = "pedra" if moradores.size() == 1 else "madeira"
-		m.tempo = moradores.size() * 0.5 + 0.3
-		preparar_carga(m)
-		moradores.append(m)
+		registrar(objeto, vila.get_node("Casa%d/Entrada" % (moradores.size() + 1)))
+
+func nascer(casa: Node3D) -> Morador:
+	var entrada := casa.get_node("Entrada") as Node3D
+	var ponto = vila.solo_em(entrada.global_position)
+	return registrar(vila.criar_aldeao(ponto if ponto != null else entrada.global_position), entrada)
+
+func registrar(objeto: Node3D, entrada: Node3D) -> Morador:
+	var m := Morador.new()
+	m.corpo = objeto
+	m.brilho = CPUParticles3D.new()
+	m.brilho.emitting = false
+	m.brilho.position = Vector3.UP * 6
+	m.brilho.amount = 5
+	m.brilho.lifetime = 1.8
+	m.brilho.direction = Vector3.UP
+	m.brilho.gravity = Vector3.ZERO
+	m.brilho.initial_velocity_min = 1.5
+	m.brilho.initial_velocity_max = 2
+	var luz := SphereMesh.new()
+	var ouro := StandardMaterial3D.new()
+	ouro.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ouro.albedo_color = Color("ffe39a")
+	luz.material = ouro
+	m.brilho.mesh = luz
+	m.brilho.scale_amount_min = 0.09
+	m.brilho.scale_amount_max = 0.16
+	m.corpo.add_child(m.brilho)
+	m.casa = entrada
+	m.tipo = "pedra" if moradores.size() % 3 == 1 else "madeira"
+	m.tempo = (moradores.size() % 3) * 0.5 + 0.3
+	preparar_carga(m)
+	moradores.append(m)
+	return m
 
 func preparar_carga(m: Morador) -> void:
 	m.pacote.position = Vector3(0, 3, -1)
@@ -351,6 +360,10 @@ func atualizar(dt: float) -> void:
 			"rezar":
 				m.esperar()
 				ir(m, m.casa.global_position, "voltar")
-	painel.text = "Madeira %d    Pedra %d    Fé %d    Em oração %d    Alinhamento %+d" % [
+	atualizar_painel()
+
+func atualizar_painel() -> void:
+	painel.text = "Madeira %d    Pedra %d    Fé %d    Em oração %d    Alinhamento %+d    População %d/%d" % [
 		estoque.madeira, estoque.pedra, floori(fe),
-		moradores.filter(func(m): return m.estado == "rezar").size(), vila.milagres.alinhamento]
+		moradores.filter(func(m): return m.estado == "rezar").size(), vila.milagres.alinhamento,
+		moradores.size(), vila.construcao.prontos.values().count("Casa") * 3]
