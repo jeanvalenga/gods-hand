@@ -93,6 +93,7 @@ func alinhar(valor: int) -> void:
 	barra.value = magia.alinhamento
 
 func ensinar(carinho: bool) -> void:
+	vila.mao.ensinar(carinho)
 	menu.hide()
 	var sinal := 1 if carinho else -1
 	alinhar(3 * sinal)

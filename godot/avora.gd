@@ -16,10 +16,7 @@ var indice_tutu: int
 var limites_tutu: AABB
 var milagres: RefCounted
 var tempo := 0.0
-var dedos: Array[Node3D] = []
-var polegar: Node3D
-var base_polegar: Basis
-var fechamento := 0.0
+var mao: RefCounted
 var origem: Vector3
 var clique: Vector2
 var ancora: Variant
@@ -99,7 +96,7 @@ func _ready() -> void:
 	construcao = preload("res://construcao.gd").new(self)
 	milagres = preload("res://milagres.gd").new(self)
 	tutu = preload("res://tutu.gd").new(self)
-	preparar_mao()
+	mao = preload("res://mao.gd").new($Mao)
 	var controles := HBoxContainer.new()
 	add_child(controles)
 	controles.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -366,41 +363,10 @@ func _physics_process(dt: float) -> void:
 		destacar(escolher(chao))
 	else:
 		destacar(null)
-	animar_mao(dt)
-	$Mao.visible = chao != null
-	if chao == null:
-		return
-	var altura := minf(1.7, distancia * 0.08)
-	if segurado:
+	if segurado and chao != null:
 		amostrar(chao)
 		chao = destino(chao)
-		segurado.position = chao + Vector3.UP * 1.2
-		altura = 1.9 if segurado == milagres.bola else 1.2 + caixas[segurado].end.y * segurado.scale.y
-	$Mao.scale = Vector3.ONE * minf(1.0, distancia / 20.0)
-	$Mao.rotation = Vector3(-0.9, giro, -0.26)
-	$Mao.position = chao + Vector3.UP * altura - $Mao.basis * Vector3(0, 0, -2.2)
-
-func preparar_mao() -> void:
-	# O GLB provisório tem uma malha por dedo, sem esqueleto.
-	var partes := $Mao.find_children("*", "MeshInstance3D")
-	if partes.size() < 7:
-		return
-	polegar = partes[5].get_parent()
-	base_polegar = polegar.basis
-	for i in range(1, 5):
-		var dedo := Node3D.new()
-		partes[i].get_parent().add_child(dedo)
-		dedo.position.z = -0.82
-		partes[i].reparent(dedo)
-		dedos.append(dedo)
-
-func animar_mao(dt: float) -> void:
-	fechamento = move_toward(fechamento, 1.0 if segurado else 0.0, dt * 6)
-	var curva := smoothstep(0, 1, fechamento)
-	for dedo in dedos:
-		dedo.rotation.x = -1.35 * curva
-	if polegar:
-		polegar.basis = Basis(Vector3.UP, -1.15 * curva) * Basis(Vector3.RIGHT, -0.7 * curva) * base_polegar
+	mao.atualizar(self,chao,dt)
 
 func amostrar(ponto: Vector3) -> void:
 	while not historico.is_empty() and tempo - historico[0].y > 0.12:

@@ -166,3 +166,7 @@ Pedidos que o Jean for falando enquanto o trabalho está pausado. Cada pedido va
 - 2.5: regras trigo x peixe aprovadas (safra x diário, estoque do lago, bônus de variedade).
 - Fase 1 (junto com a 1.6): Tutu para de atravessar construções (Jean 16 dez).
 - 2.3: coleta com estoque na árvore/pedra e limite de carga (Jean 16 dez). 2.4: construtor busca material no depósito em viagens. 2.6 nova: aldeões preferem andar na rua.
+
+## Godot 4.8 — correções do teste de 17 dez
+- [x] 1 de 4. Mão divina com dois ossos por dedo e polegar articulado. Repouso, apontar com molde, pegada em copo no tronco e no aldeão, pegada arredondada para pedra e fogo, abertura ao soltar e gestos no Tutu. A mão acompanha o relevo e ajusta a escala durante a pegada. Importação, execução curta e avora_test.gd passaram em modo headless.
+- [ ] Conferir visualmente com F5 o contato dos dedos em diferentes níveis de zoom e os gestos de carinho e tapa no Tutu.

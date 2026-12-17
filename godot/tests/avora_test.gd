@@ -8,6 +8,23 @@ func testar() -> void:
 	seed(42)
 	var vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
+	var rig = vila.mao
+	var malhas = rig.mao.find_children("*","MeshInstance3D",true,false)
+	var articulada = rig.ossos.get_bone_count() == 8
+	for i in range(1,5):
+		var parte = malhas[i]
+		articulada = articulada and parte.get_node(parte.skeleton) == rig.ossos
+		articulada = articulada and parte.skin.get_bind_count() == 8
+		articulada = articulada and parte.mesh.surface_get_arrays(0)[Mesh.ARRAY_WEIGHTS] != null
+	rig.atualizar(vila,Vector3.ZERO,0.5)
+	var nivel = rig.ossos.to_global(rig.PONTA)
+	articulada = articulada and is_equal_approx(rig.curvas.x,0.12)
+	vila.construcao.tipo = "Casa"
+	rig.atualizar(vila,Vector3(3,6,0),0.5)
+	vila.construcao.tipo = ""
+	articulada = articulada and rig.curvas.x < 0.01 and rig.curvas.y > 1
+	articulada = articulada and (rig.ossos.to_global(rig.PONTA)-nivel).distance_to(Vector3(3,6,0)) < 0.01
+	print("Esqueleto, repouso, apontar e desnível ",articulada)
 	var casa = vila.get_node("Casa1")
 	var lote = casa.get_node("Lote")
 	var entrada = casa.get_node("Entrada")
@@ -18,7 +35,7 @@ func testar() -> void:
 	var tecla := InputEventKey.new()
 	tecla.pressed = true
 	tecla.keycode = KEY_V
-	var ok = posicao.z > casa.position.z and posicao.x > casa.position.x
+	var ok = articulada and posicao.z > casa.position.z and posicao.x > casa.position.x
 	print("Entrada ", posicao - casa.position)
 	ok = ok and is_equal_approx(forma.size.x, 5.3 / sqrt(2.0))
 	for i in range(1, 5):
@@ -75,7 +92,16 @@ func testar() -> void:
 			mover(vila, fim)
 			for quadro in 12:
 				vila._physics_process(1.0 / 60)
-			var fechado = vila.dedos[0].rotation.x < -1 and vila.polegar.basis != vila.base_polegar
+			var m = vila.mao
+			var fechado = m.fechamento > 0 and m.fechamento < 1
+			for quadro in 18:
+				vila._physics_process(1.0 / 60)
+			for i in 8:
+				fechado = fechado and m.ossos.get_bone_pose_rotation(i).get_angle() > 0.55
+			fechado = fechado and m.angulo.x < -0.25
+			fechado = fechado and (absf(mao.rotation.z) > 1.5) == (tipo != "pedra")
+			var centro_mao = m.ossos.to_global(m.contato)
+			fechado = fechado and centro_mao.distance_to(objeto.position + Vector3.UP*m.altura) < 0.001
 			var solo = vila.terreno()
 			var suspenso = solo != null and objeto.position.y > solo.y
 			botao(vila, fim, MOUSE_BUTTON_LEFT, false)
@@ -88,7 +114,7 @@ func testar() -> void:
 				vila.acomodar(objeto, Vector3(9, 14.46, 22))
 				passou = passou and livre(vila, objeto)
 			vila._physics_process(0.2)
-			passou = passou and fechado and is_zero_approx(vila.dedos[0].rotation.x)
+			passou = passou and fechado and is_zero_approx(m.fechamento) and m.curvas.x < 0.8
 			objeto.position = inicio
 			botao(vila, centro, MOUSE_BUTTON_LEFT, true)
 			vila._physics_process(0.05)
@@ -542,8 +568,13 @@ func testar_tutu(vila) -> bool:
 	ok = ok and r.estoque.madeira == inicial + 4
 	print("Entrega ",ok," ",t.corpo.position)
 	t.ensinar(true)
+	var mao = vila.mao
+	mao.atualizar(vila,null,0.15)
+	ok = ok and mao.carinho and mao.gesto > 0 and mao.mao.visible
 	ok = ok and is_equal_approx(t.bondade,0.3) and is_equal_approx(t.chance(),0.68)
 	t.ensinar(false)
+	mao.atualizar(vila,null,0.5)
+	ok = ok and not mao.carinho and mao.gesto == 0
 	ok = ok and is_equal_approx(t.bondade,0.24)
 	t.recente = 14
 	t.ensinar(false)
