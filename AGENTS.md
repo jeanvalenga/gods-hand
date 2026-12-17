@@ -35,6 +35,7 @@ for t in town_test road_test rot_test drag_test grip_test tray_test save_test vi
 Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js` termina com "OK no exceptions". Não suba `game.js` nem `node_modules`.
 
 ## Onde paramos
+- Godot 4.8, etapa 1 de 7 concluída. A mão abre e fecha, arremessa pelo arrasto e procura espaço livre ao pousar. Ver pendências no backlog.
 - Jean escolheu migrar gradualmente para Godot, com arte provisória substituível. A primeira entrega é uma prévia independente em `godot/project.godot` (Godot 4.7.2). A versão jogável continua no navegador. Não substituir o site durante a migração.
 - Ver controles e comandos em `COMO_RODAR.md`. Rodar também `godot/tests/avora_test.gd` após importar. Versionar .import e .uid, ignorar o cache .godot. Manter lógica, entrada e colisão fora da arte. Higgsfield fica para o futuro e não é dependência do projeto.
 - Fase 1 (base da cidade) está completa e aprovada (1.1 a 1.7).

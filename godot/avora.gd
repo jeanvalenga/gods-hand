@@ -6,6 +6,14 @@ const CASA_B = preload("res://modelos/casa_b.glb")
 const ALDEAO = preload("res://modelos/aldeao.glb")
 var caixas: Dictionary[Node3D, AABB] = {}
 var segurado: Node3D
+var voos: Dictionary[Node3D, Vector3] = {}
+var fixos: Array[Rect2] = []
+var historico: Array[Vector3] = [] # X e Z do cursor no terreno, tempo em Y
+var tempo := 0.0
+var dedos: Array[Node3D] = []
+var polegar: Node3D
+var base_polegar: Basis
+var fechamento := 0.0
 var origem: Vector3
 var clique: Vector2
 var ancora: Variant
@@ -37,6 +45,7 @@ func _ready() -> void:
 	legenda.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(legenda)
 	preparar_ilha()
+	preparar_mao()
 	cursor = get_viewport().get_mouse_position()
 	get_window().focus_exited.connect(cancelar)
 	vista(1)
@@ -70,10 +79,8 @@ func mover_camera(deslocamento: Vector3) -> void:
 	alvo.x = clampf(alvo.x, -150, 150)
 	alvo.z = clampf(alvo.z, -150, 150)
 	# Manter o enquadramento da vista ao atravessar desníveis.
-	var raio := PhysicsRayQueryParameters3D.create(
-		Vector3(alvo.x, 60, alvo.z), Vector3(alvo.x, -10, alvo.z), 2)
-	var hit := get_world_3d().direct_space_state.intersect_ray(raio)
-	alvo.y = maxf(0, hit.get("position", Vector3.ZERO).y) + altura_vista
+	var solo = solo_em(alvo)
+	alvo.y = (solo.y if solo != null else 0.0) + altura_vista
 
 func atualizar_camera() -> void:
 	var direcao := Vector3(0, sin(inclinacao), cos(inclinacao))
@@ -102,7 +109,16 @@ func preparar_ilha() -> void:
 		var forma := CollisionShape3D.new()
 		forma.shape = malha.mesh.create_trimesh_shape()
 		corpo.add_child(forma)
+	for objeto in [$Deposito, $Poco, $Templo, $Tutu]:
+		var limites := AABB(objeto.position, Vector3.ZERO)
+		for parte: MeshInstance3D in objeto.find_children("*", "MeshInstance3D"):
+			limites = limites.merge(parte.global_transform * parte.get_aabb())
+		fixos.append(projecao(limites))
 	for objeto: Node in get_children():
+		if objeto.has_node("Lote"):
+			var lote := objeto.get_node("Lote") as CollisionShape3D
+			var tamanho := (lote.shape as BoxShape3D).size
+			fixos.append(projecao(lote.global_transform * AABB(-tamanho / 2, tamanho)))
 		if objeto is Node3D and objeto.scene_file_path.get_file().get_basename() in ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]:
 			var caixa := AABB()
 			for parte: MeshInstance3D in objeto.find_children("*", "MeshInstance3D"):
@@ -136,6 +152,8 @@ func escolher(chao: Vector3) -> Node3D:
 	var perto := inicio.distance_squared_to(chao)
 	var escolhido: Node3D
 	for objeto in caixas:
+		if objeto in voos:
+			continue
 		var local := objeto.global_transform.affine_inverse()
 		var ponto = caixas[objeto].intersects_segment(local * inicio, local * chao)
 		if ponto != null:
@@ -163,11 +181,13 @@ func mouse(event: InputEventMouse) -> void:
 			if segurado:
 				origem = segurado.position
 				clique = cursor
+				historico.clear()
+				amostrar(chao)
 			else:
 				ancora = chao
 		elif not event.pressed:
 			if segurado:
-				segurado.position = destino(chao)
+				soltar(chao)
 				segurado = null
 			ancora = null
 	elif event.pressed:
@@ -189,6 +209,8 @@ func eixo(positivo: Key, negativo: Key, seta_pos: Key, seta_neg: Key) -> int:
 	return int(frente) - int(tras)
 
 func _physics_process(dt: float) -> void:
+	tempo += dt
+	atualizar_voos(dt)
 	for evento in eventos:
 		mouse(evento)
 	eventos.clear()
@@ -200,14 +222,106 @@ func _physics_process(dt: float) -> void:
 		mover_camera(movimento.rotated(Vector3.UP, giro) * distancia * dt * 0.9)
 		atualizar_camera()
 	var chao = terreno()
+	animar_mao(dt)
 	$Mao.visible = chao != null
 	if chao == null:
 		return
 	var altura := minf(1.7, distancia * 0.08)
 	if segurado:
+		amostrar(chao)
 		chao = destino(chao)
 		segurado.position = chao + Vector3.UP * 1.2
 		altura = 1.2 + caixas[segurado].end.y * segurado.scale.y
 	$Mao.scale = Vector3.ONE * minf(1.0, distancia / 20.0)
 	$Mao.rotation = Vector3(-0.9, giro, -0.26)
 	$Mao.position = chao + Vector3.UP * altura - $Mao.basis * Vector3(0, 0, -2.2)
+
+func preparar_mao() -> void:
+	# O GLB provisório tem uma malha por dedo, sem esqueleto.
+	var partes := $Mao.find_children("*", "MeshInstance3D")
+	if partes.size() < 7:
+		return
+	polegar = partes[5].get_parent()
+	base_polegar = polegar.basis
+	for i in range(1, 5):
+		var dedo := Node3D.new()
+		partes[i].get_parent().add_child(dedo)
+		dedo.position.z = -0.82
+		partes[i].reparent(dedo)
+		dedos.append(dedo)
+
+func animar_mao(dt: float) -> void:
+	fechamento = move_toward(fechamento, 1.0 if segurado else 0.0, dt * 6)
+	var curva := smoothstep(0, 1, fechamento)
+	for dedo in dedos:
+		dedo.rotation.x = -1.35 * curva
+	if polegar:
+		polegar.basis = Basis(Vector3.UP, -1.15 * curva) * Basis(Vector3.RIGHT, -0.7 * curva) * base_polegar
+
+func amostrar(ponto: Vector3) -> void:
+	while not historico.is_empty() and tempo - historico[0].y > 0.12:
+		historico.pop_front()
+	historico.append(Vector3(ponto.x, tempo, ponto.z))
+
+func soltar(chao: Variant) -> void:
+	var ponto := destino(chao)
+	if ponto == origem:
+		segurado.position = origem
+		return
+	amostrar(ponto)
+	var impulso := impulso_do_arrasto()
+	if impulso.is_zero_approx():
+		acomodar(segurado, ponto)
+	else:
+		segurado.position = ponto + Vector3.UP * 1.2
+		voos[segurado] = impulso
+
+func impulso_do_arrasto() -> Vector3:
+	var delta := historico[-1] - historico[0]
+	var velocidade := Vector3(delta.x, 0, delta.z) / maxf(0.016, delta.y)
+	if velocidade.length() <= 13:
+		return Vector3.ZERO
+	velocidade = velocidade.limit_length(75)
+	return velocidade * 1.1 + Vector3.UP * (7 + velocidade.length() * 0.22)
+
+func solo_em(ponto: Vector3) -> Variant:
+	var topo := Vector3(ponto.x, 60, ponto.z)
+	var raio := PhysicsRayQueryParameters3D.create(topo, Vector3(ponto.x, 0, ponto.z), 2)
+	return get_world_3d().direct_space_state.intersect_ray(raio).get("position")
+
+func atualizar_voos(dt: float) -> void:
+	for objeto: Node3D in voos.keys():
+		voos[objeto].y -= 30 * dt
+		var proximo := objeto.position + voos[objeto] * dt
+		var solo = solo_em(proximo)
+		if solo == null:
+			solo = solo_em(objeto.position)
+		elif proximo.y > solo.y:
+			objeto.position = proximo
+			continue
+		voos.erase(objeto)
+		acomodar(objeto, solo)
+
+func projecao(caixa: AABB) -> Rect2:
+	return Rect2(caixa.position.x, caixa.position.z, caixa.size.x, caixa.size.z)
+
+func area(objeto: Node3D, ponto: Vector3) -> Rect2:
+	return projecao(Transform3D(objeto.basis, ponto) * caixas[objeto])
+
+func acomodar(objeto: Node3D, ponto: Vector3) -> void:
+	var ocupados := fixos.duplicate()
+	for outro in caixas:
+		if outro != objeto and outro not in voos:
+			ocupados.append(area(outro, origem if outro == segurado else outro.position))
+	# Procurar primeiro perto do impacto, projetando cada alternativa no relevo.
+	for anel in range(81):
+		var passos := maxi(1, anel * 6)
+		for i in passos:
+			var candidato := ponto + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / passos) * anel * 0.75
+			var limite := area(objeto, candidato).grow(0.05)
+			if ocupados.any(func(r: Rect2): return r.intersects(limite)):
+				continue
+			var solo = solo_em(candidato)
+			if solo != null:
+				objeto.position = solo
+				return

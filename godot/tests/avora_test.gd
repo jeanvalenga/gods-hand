@@ -71,15 +71,49 @@ func testar() -> void:
 			var mao = vila.get_node("Mao")
 			var antes = mao.position
 			mover(vila, fim)
+			for quadro in 12:
+				vila._physics_process(1.0 / 60)
+			var fechado = vila.dedos[0].rotation.x < -1 and vila.polegar.basis != vila.base_polegar
 			var solo = vila.terreno()
 			var suspenso = solo != null and objeto.position.y > solo.y
 			botao(vila, fim, MOUSE_BUTTON_LEFT, false)
 			passou = suspenso and mao.visible and mao.position != antes and vila.segurado == null
-			passou = passou and objeto.position.is_equal_approx(solo) and objeto.position != inicio
+			passou = passou and livre(vila, objeto) and objeto.position != inicio and vila.voos.is_empty()
+			if tipo == "aldeao":
+				var livre_no_chao = vila.solo_em(Vector3(10, 0, 27))
+				vila.acomodar(objeto, livre_no_chao)
+				passou = passou and objeto.position.is_equal_approx(livre_no_chao)
+				vila.acomodar(objeto, Vector3(9, 14.46, 22))
+				passou = passou and livre(vila, objeto)
+			vila._physics_process(0.2)
+			passou = passou and fechado and is_zero_approx(vila.dedos[0].rotation.x)
+			objeto.position = inicio
+			botao(vila, centro, MOUSE_BUTTON_LEFT, true)
+			vila._physics_process(0.05)
+			mover(vila, fim)
+			botao(vila, fim, MOUSE_BUTTON_LEFT, false)
+			var impulso: Vector3 = vila.voos.get(objeto, Vector3.ZERO)
+			passou = passou and impulso.y > 7 and impulso.y <= 23.51
+			var partida = objeto.position
+			vila._physics_process(0.016)
+			passou = passou and objeto.position.y > partida.y
+			for quadro in 180:
+				vila._physics_process(1.0 / 60)
+			passou = passou and vila.voos.is_empty() and objeto.position != partida
+			passou = passou and objeto.position.is_equal_approx(vila.solo_em(objeto.position))
+			passou = passou and livre(vila, objeto)
+			vila.acomodar(objeto, casa.position)
+			passou = passou and livre(vila, objeto)
 			objeto.position = inicio
 			break
-		print(tipo, " pegou e soltou: ", passou)
+		print(tipo, " pegou, soltou e arremessou: ", passou)
 		ok = ok and passou
+	for par in [[1.2, Vector3.ZERO], [2.0, Vector3(22, 11.4, 0)], [10.0, Vector3(82.5, 23.5, 0)]]:
+		vila.historico.clear()
+		vila.amostrar(Vector3.ZERO)
+		vila.tempo += 0.1
+		vila.amostrar(Vector3(par[0], 5, 0))
+		ok = ok and vila.impulso_do_arrasto().is_equal_approx(par[1])
 	if ok:
 		print("TUDO OK")
 	else:
@@ -101,3 +135,13 @@ func mover(vila, ponto: Vector2, mascara := MOUSE_BUTTON_MASK_LEFT) -> void:
 	evento.button_mask = mascara
 	vila._unhandled_input(evento)
 	vila._physics_process(0)
+
+func livre(vila, objeto) -> bool:
+	var limite: Rect2 = vila.area(objeto, objeto.position)
+	for outro in vila.caixas:
+		if outro != objeto and limite.intersects(vila.area(outro, outro.position)):
+			return false
+	for fixo in vila.fixos:
+		if limite.intersects(fixo):
+			return false
+	return true
