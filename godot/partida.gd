@@ -1,6 +1,7 @@
 extends Node
 
 const Arquivo = preload("res://arquivo.gd")
+var teste_madeira := OS.is_debug_build() and OS.get_cmdline_user_args().has("--madeira-999")
 var caminho := "user://avora.save"
 var vila: Node3D
 var iniciado := false
@@ -17,6 +18,8 @@ var meta := Label.new()
 var erro := Label.new()
 
 func _ready() -> void:
+	if teste_madeira:
+		caminho += ".teste"
 	vila = preload("res://avora.tscn").instantiate()
 	add_child(vila)
 	pausar(true)
@@ -78,6 +81,8 @@ func abrir() -> void:
 		nascimento = d.nascimento
 		aviso = "Seu jogo salvo foi carregado.\n\n"
 	else:
+		if teste_madeira:
+			vila.rotinas.estoque.madeira = 999
 		var casas := Arquivo.casas_em_ordem(vila)
 		for i in range(vila.rotinas.moradores.size(),16):
 			var m = vila.rotinas.nascer(casas[i % casas.size()])

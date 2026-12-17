@@ -731,8 +731,9 @@ func testar_tutu(vila) -> bool:
 	print("Animações do Tutu ", anima)
 	return ok and anima
 
-func abrir_partida(caminho: String):
+func abrir_partida(caminho: String, teste_madeira := false):
 	var jogo = preload("res://partida.tscn").instantiate()
+	jogo.teste_madeira = teste_madeira
 	jogo.caminho = caminho
 	root.add_child(jogo)
 	for i in 10:
@@ -820,9 +821,20 @@ func testar_revisao() -> bool:
 
 func testar_partida() -> bool:
 	var caminho := "user://teste-%d.save" % Time.get_ticks_usec()
+	var teste = await abrir_partida(caminho,true)
+	teste.jogar.pressed.emit()
+	var isolado: bool = teste.caminho != caminho and teste.vila.rotinas.estoque == {"madeira":999,"pedra":2}
+	teste.vila.rotinas.estoque.madeira -= 10
+	teste.salvar()
+	teste.free()
+	teste = await abrir_partida(caminho,true)
+	isolado = isolado and teste.jogar.text == "Continuar" and teste.vila.rotinas.estoque.madeira == 989
+	DirAccess.remove_absolute(teste.caminho)
+	teste.free()
+	print("Madeira de teste e recarga separada ",isolado)
 	var jogo = await abrir_partida(caminho)
 	var v = jogo.vila
-	var ok: bool = jogo.tela.visible and jogo.resumo.text.contains("Quaternius (CC0)")
+	var ok: bool = isolado and jogo.tela.visible and jogo.resumo.text.contains("Quaternius (CC0)")
 	jogo.salvar()
 	ok = ok and not FileAccess.file_exists(caminho) and v.tempo == 0
 	jogo.jogar.pressed.emit()
