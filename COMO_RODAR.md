@@ -77,7 +77,7 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Sem WebGL (por exemplo, com a aceleração de hardware desligada), a tela inicial mostra "Sem 3D neste navegador" e explica o que tentar, em vez de ficar parada em "Carregando… 100%".
 
 ## Ajustes depois da Fase 1 (molde rápido e aldeões desviando)
-- Com zoom, pressione a rodinha na parede ou no telhado e arraste. A câmera deve ficar parada. Só segurar a rodinha sem arrastar não pega o molde.
+- Com zoom, pressione a rodinha na parede ou no telhado e arraste. A câmera deve ficar parada. Só segurar a rodinha sem arrastar não pega o molde. Arrastar com a rodinha no chão vazio ou com um molde na mão nunca gira a câmera. Confira também o giro com o botão direito.
 - Arraste com o botão esquerdo sobre a casa e a estrada. O mapa deve se mover sem criar molde, mesmo depois de segurar. O esquerdo continua colocando o molde escolhido na barra.
 - Aldeões não atravessam mais templo, depósito, poço, casas e obras: contornam pelo mesmo cálculo de caminho do Tutu e, se forem jogados dentro de uma construção, saem pra fora. Na própria casa entram pela frente.
 
