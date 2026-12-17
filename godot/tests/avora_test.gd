@@ -644,6 +644,26 @@ func testar_tutu(vila) -> bool:
 	vila.vista(3)
 	clicar(vila, vila.camera.unproject_position(t.corpo.position + Vector3.UP*2))
 	var ok: bool = t.menu.visible and vila.segurado == null and vila.ancora == null
+	var menu_inicial: Rect2 = t.menu.get_global_rect()
+	var centro: Vector3 = t.corpo.to_global(vila.limites_tutu.get_center())
+	var tela: Rect2 = t.menu.get_viewport_rect()
+	var camera: Camera3D = vila.camera
+	var ponto := camera.unproject_position(centro)
+	ok = ok and absf(menu_inicial.get_center().x - ponto.x) <= 1 and menu_inicial.end.y < ponto.y
+	var origem: Vector3 = t.corpo.position
+	t.corpo.position += camera.global_basis.x * 2
+	t.atualizar(0.01, null)
+	ok = ok and t.menu.visible and t.menu.position.x > menu_inicial.position.x
+	t.corpo.position = origem
+	var anterior := camera.position
+	var borda := Vector2(tela.end.x - 2, 2)
+	camera.position += centro - camera.project_position(borda, -camera.to_local(centro).z)
+	t.atualizar(0.01, null)
+	var canto: Rect2 = t.menu.get_global_rect()
+	ok = ok and t.menu.visible and tela.encloses(canto) and canto.position.y > borda.y
+	ok = ok and absf(canto.end.x - tela.end.x + 8) <= 1
+	camera.position = anterior
+	t.atualizar(0.01, null)
 	t.menu.get_child(0).pressed.emit()
 	a.atualizar(0.45, 0, false)
 	anima = anima and a.tronco.position.y > 0.4 and a.boca.scale.y > 1

@@ -61,7 +61,7 @@ func _init(cena: Node3D) -> void:
 	linha.add_child(chamar)
 	estado.add_theme_constant_override("outline_size", 5)
 	painel.add_child(estado)
-	painel.add_child(menu)
+	vila.add_child(menu)
 	for texto in ["Carinho", "Tapa", "Seguir"]:
 		var botao := Button.new()
 		botao.text = texto
@@ -87,7 +87,31 @@ func clicar(chao: Vector3, objeto: Node3D) -> bool:
 		if olho.distance_to(objeto.to_global(outro)) < olho.distance_to(corpo.to_global(ponto)):
 			return false
 	menu.show()
+	menu.reset_size()
+	posicionar_menu()
 	return true
+
+func posicionar_menu() -> void:
+	if not menu.visible:
+		return
+	var camera: Camera3D = vila.camera
+	var caixa: AABB = vila.limites_tutu
+	var centro := corpo.to_global(caixa.get_center())
+	var tela := menu.get_viewport_rect()
+	if camera.is_position_behind(centro):
+		menu.hide()
+		return
+	var ponto := camera.unproject_position(centro)
+	if not tela.has_point(ponto):
+		menu.hide()
+		return
+	var altura := Vector3.UP * caixa.size.y * 0.5
+	var topo := camera.unproject_position(corpo.to_global(caixa.get_center() + altura))
+	var destino := Vector2(ponto.x - menu.size.x / 2, topo.y - menu.size.y - 8)
+	if destino.y < 8:
+		destino.y = camera.unproject_position(corpo.to_global(caixa.get_center() - altura)).y + 8
+	var margem := Vector2(8, 8)
+	menu.position = destino.clamp(margem, tela.size - menu.size - margem).round()
 
 func alinhar(valor: int) -> void:
 	var magia = vila.milagres
@@ -138,7 +162,7 @@ func ir(p: Vector2) -> bool:
 	if destino.distance_to(p) < 1:
 		return true
 	var r = vila.rotinas
-	# Terminar o passo atual quando o cursor muda, sem voltar à célula anterior.
+	# Terminar o passo atual quando o cursor muda, sem voltar Ã  cÃ©lula anterior.
 	var inicio: Vector2 = r.plano(corpo.position) if caminho.is_empty() else caminho[0]
 	var a: Vector2i = r.perto(inicio, 0, mapa)
 	var b: Vector2i = r.perto(p, 0, mapa)
@@ -261,6 +285,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 	animacao.atualizar(dt, velocidade if moveu else 0.0, carga != null)
 	if carga:
 		carga.position = corpo.to_global(animacao.apoio())
+	posicionar_menu()
 	atualizar_painel()
 
 func andar(p: Vector2, passo: float) -> void:
@@ -281,9 +306,9 @@ func atualizar_painel() -> void:
 	barra.value = vila.milagres.alinhamento
 	var acao := ""
 	if seguir > 0:
-		acao = "Seguindo a mão • %d s" % ceili(seguir)
+		acao = "Seguindo a mÃ£o â€¢ %d s" % ceili(seguir)
 	elif carga:
-		acao = "Levando madeira" if carga in vila.rotinas.reservas else "Segurando aldeão"
+		acao = "Levando madeira" if carga in vila.rotinas.reservas else "Segurando aldeÃ£o"
 	elif recente > 0:
-		acao = "Arremessou • Ensine agora!" if arremessou else "+4 madeira • Ensine agora!"
-	estado.text = "Tutu • Ajuda %d%%   %s" % [roundi(chance()*100), acao]
+		acao = "Arremessou â€¢ Ensine agora!" if arremessou else "+4 madeira â€¢ Ensine agora!"
+	estado.text = "Tutu â€¢ Ajuda %d%%   %s" % [roundi(chance()*100), acao]

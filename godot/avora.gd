@@ -286,7 +286,7 @@ func mouse(event: InputEventMouse) -> void:
 	cursor = event.position
 	if event is InputEventMouseButton and not segurado and ancora == null:
 		var solo = terreno()
-		if event.pressed:
+		if event.pressed and event.button_index not in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			tutu.menu.hide()
 		if milagres.mouse(event, solo) or construcao.mouse(event, solo):
 			return
