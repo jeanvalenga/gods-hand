@@ -1,6 +1,6 @@
-const fs=require('fs'),{JSDOM}=require('jsdom');
+const fs=require('fs');
 const html=fs.readFileSync(process.argv[2],'utf8').replace(/<script[\s\S]*?<\/script>/g,'');
-const dom=new JSDOM(html,{pretendToBeVisual:true});const w=dom.window;
+const w=require('./test_window')(html);
 const THREE=require('three');
 class FakeRen{constructor(){this.shadowMap={};this.domElement=w.document.createElement('canvas')}setPixelRatio(){}setSize(){}render(s,c){s.updateMatrixWorld();}}
 const T=Object.assign({},THREE,{WebGLRenderer:FakeRen});
@@ -103,3 +103,4 @@ ok(r.worst>-.05&&r.d<6,'atravessando casas, contorna e chega ('+r.worst.toFixed(
 {t.follow=0;t.act=null;r=run('passeio',180);console.log('  passeio 3 min: pior folga',r.worst.toFixed(2),r.who,'perto de',[...r.kinds].join(','));ok(r.worst>-.05,'passeando 3 min pela vila, nunca entra numa construção ('+r.worst.toFixed(2)+')')}
 ok(errs.length===0,'nenhum erro no console ('+errs.length+')');
 console.log(fails?'FALHOU '+fails:'TUDO OK');
+if(fails)process.exitCode=1;

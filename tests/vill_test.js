@@ -1,6 +1,6 @@
-const fs=require('fs'),{JSDOM}=require('jsdom');
+const fs=require('fs');
 const html=fs.readFileSync(process.argv[2],'utf8').replace(/<script[\s\S]*?<\/script>/g,'');
-const dom=new JSDOM(html,{pretendToBeVisual:true});const w=dom.window;
+const w=require('./test_window')(html);
 const THREE=require('three');
 class FakeRen{constructor(){this.shadowMap={};this.domElement=w.document.createElement('canvas')}setPixelRatio(){}setSize(){}render(s,c){s.updateMatrixWorld();}}
 const T=Object.assign({},THREE,{WebGLRenderer:FakeRen});
@@ -57,4 +57,4 @@ trip(OB.find(o=>o.b&&o.b.k==='house'&&!o.b.site),'casa');{const[s3]=buildAt('hou
  for(let i=0;i<1500;i++){parkTutu(v);step(1);const p=v.o.position;if(G.obsDist(ho,p.x,p.z,0)<-.05&&((p.x-H.x)*fx+(p.z-H.z)*fz)<-.3)back++;if(v.st!=='walk')break}
  if(process.env.DBG)console.log('   dbg home',v.st,v.o.position.x.toFixed(1),v.o.position.z.toFixed(1),'H',H.x.toFixed(1),H.z.toFixed(1),'tgt',v.tgt.x.toFixed(1),v.tgt.z.toFixed(1),JSON.stringify(v.route));ok(Math.hypot(v.o.position.x-H.x,v.o.position.z-H.z)<1&&back===0,'indo pra casa por trás, dá a volta e entra pela frente (chegou, '+back+' quadros pela parede de trás)')}
 step(100);ok(errs.length===0,'sem erros no console '+errs.slice(0,3).join(' | '));
-console.log(fails?`${fails} FALHA(S)`:'TUDO OK');process.exit(0);
+console.log(fails?`${fails} FALHA(S)`:'TUDO OK');process.exit(fails?1:0);
