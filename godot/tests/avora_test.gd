@@ -532,19 +532,34 @@ func fora_dos_lotes(vila) -> bool:
 func testar_tutu(vila) -> bool:
 	var t = vila.tutu
 	var r = vila.rotinas
+	var a = t.animacao
+	var cauda: float = a.cauda.rotation.z
+	t.atualizar(0.1, null)
+	var anima: bool = a.cauda.rotation.z != cauda and absf(a.bracos[0].rotation.z) < 0.4
+	a.atualizar(0.2, 3.2, false)
+	anima = anima and absf(a.pernas[0].rotation.x) > 0.3
+	anima = anima and a.pernas[0].rotation.x * a.pernas[1].rotation.x < 0
+	anima = anima and a.bracos[0].rotation.x * a.pernas[0].rotation.x < 0
+	a.atualizar(0.2, 0, false)
 	vila.vista(3)
 	clicar(vila, vila.camera.unproject_position(t.corpo.position + Vector3.UP*2))
 	var ok: bool = t.menu.visible and vila.segurado == null and vila.ancora == null
 	t.menu.get_child(0).pressed.emit()
+	a.atualizar(0.45, 0, false)
+	anima = anima and a.tronco.position.y > 0.4 and a.boca.scale.y > 1
 	ok = ok and not t.menu.visible and is_equal_approx(t.bondade,0.06) and t.barra.value == 3
 	t.menu.get_child(1).pressed.emit()
+	a.atualizar(0.45, 0, false)
+	anima = anima and a.tronco.scale.y < 0.9 and a.cabeca.rotation.x > 0.2
 	ok = ok and is_zero_approx(t.bondade) and t.barra.value == 0
 	print("Menu e ensino ",ok)
 	t.corpo.position = vila.solo_em(Vector3(-9,0,15))
 	t.menu.get_child(2).pressed.emit()
 	var alvo = vila.solo_em(Vector3(9,0,20))
+	var correu := false
 	for i in 181:
 		t.atualizar(0.1, alvo)
+		correu = correu or absf(a.pernas[0].rotation.x) > 0.55
 		if not fora_dos_lotes(vila):
 			return false
 	ok = ok and t.seguir == 0 and t.corpo.position.distance_to(alvo) < 4
@@ -554,6 +569,7 @@ func testar_tutu(vila) -> bool:
 		return false
 	var fonte = t.arvore
 	var inicial = r.estoque.madeira
+	var ergueu := false
 	var levou := false
 	for i in 500:
 		t.atualizar(0.1,null)
@@ -561,6 +577,7 @@ func testar_tutu(vila) -> bool:
 			return false
 		if t.carga:
 			levou = true
+			ergueu = ergueu or (a.bracos[0].rotation.x < -2 and a.bracos[1].rotation.x < -2)
 			ok = ok and r.estoque.madeira == inicial and t.carga == fonte
 		if t.recente > 0:
 			break
@@ -624,7 +641,19 @@ func testar_tutu(vila) -> bool:
 			return false
 	ok = ok and entregou
 	print("180 s de passeio e coleta com aldeões ",ok)
-	return ok
+	t.chamar_tutu()
+	t.corpo.position = vila.solo_em(Vector3(-9,0,15))
+	for n in r.reservas:
+		if t.disponivel(n):
+			vila.pousar(n, t.corpo.position, Vector3.ZERO)
+			break
+	t.atualizar(0.35, null)
+	anima = anima and correu and ergueu and a.gesto == "comer"
+	anima = anima and a.tronco.position.y > 0.8 and a.boca.scale.y > 1.5
+	t.atualizar(1.5, null)
+	anima = anima and a.gesto == "" and is_zero_approx(a.pernas[0].rotation.x)
+	print("Animações do Tutu ", anima)
+	return ok and anima
 
 func abrir_partida(caminho: String):
 	var jogo = preload("res://partida.tscn").instantiate()

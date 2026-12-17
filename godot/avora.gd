@@ -452,6 +452,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3) -> void:
 	var lancado := not Vector2(impacto.x,impacto.z).is_zero_approx()
 	if fonte and not pedra:
 		if p.distance_to(rotinas.plano(tutu.corpo.position)) < 3.8:
+			tutu.animacao.reagir("comer")
 			remover_arvore(objeto)
 			return
 		objeto.rotation.z = PI/2 if lancado else 0.0

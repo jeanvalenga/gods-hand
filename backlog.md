@@ -170,3 +170,6 @@ Pedidos que o Jean for falando enquanto o trabalho está pausado. Cada pedido va
 ## Godot 4.8 — correções do teste de 17 dez
 - [x] 1 de 4. Mão divina com dois ossos por dedo e polegar articulado. Repouso, apontar com molde, pegada em copo no tronco e no aldeão, pegada arredondada para pedra e fogo, abertura ao soltar e gestos no Tutu. A mão acompanha o relevo e ajusta a escala durante a pegada. Importação, execução curta e avora_test.gd passaram em modo headless.
 - [ ] Conferir visualmente com F5 o contato dos dedos em diferentes níveis de zoom e os gestos de carinho e tapa no Tutu.
+
+- [x] 2 de 4. Tutu animado pelos pivôs do GLB, seguindo a versão web. Repouso, caminhada, corrida, carga, carinho, tapa e salto com mastigação ao receber uma árvore. Importação, execução curta e avora_test.gd ampliado passaram no Godot 4.8 headless.
+- [ ] Conferir com F5 a passada e o encaixe da carga nas patas do Tutu.

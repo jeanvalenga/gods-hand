@@ -4,6 +4,7 @@ const RAIO := 1.5
 
 var vila: Node3D
 var corpo: Node3D
+var animacao: RefCounted
 var mapa := AStarGrid2D.new()
 var caminho := PackedVector2Array()
 var destino := Vector2.INF
@@ -25,6 +26,7 @@ var barra := ProgressBar.new()
 func _init(cena: Node3D) -> void:
 	vila = cena
 	corpo = vila.get_node("Tutu")
+	animacao = preload("res://animacao_tutu.gd").new(corpo)
 	var painel := VBoxContainer.new()
 	painel.position = Vector2(10, 58)
 	painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -109,9 +111,7 @@ func ensinar(carinho: bool) -> void:
 	reagir(carinho)
 
 func reagir(carinho: bool) -> void:
-	var efeito := corpo.create_tween()
-	efeito.tween_property(corpo, "scale:y", 1.15 if carinho else 0.72, 0.12)
-	efeito.tween_property(corpo, "scale:y", 1.0, 0.3)
+	animacao.reagir("carinho" if carinho else "tapa")
 
 func chamar_tutu() -> void:
 	menu.hide()
@@ -257,8 +257,10 @@ func atualizar(dt: float, chao: Variant) -> void:
 				passeio = randf_range(3,8)
 				ir(Vector2(6,24) + Vector2.RIGHT.rotated(randf()*TAU)*randf_range(16,34))
 	andar(p, velocidade * dt)
+	var moveu := not p.is_equal_approx(r.plano(corpo.position))
+	animacao.atualizar(dt, velocidade if moveu else 0.0, carga != null)
 	if carga:
-		carga.position = corpo.position + Vector3.UP * 3.5
+		carga.position = corpo.to_global(animacao.apoio())
 	atualizar_painel()
 
 func andar(p: Vector2, passo: float) -> void:
