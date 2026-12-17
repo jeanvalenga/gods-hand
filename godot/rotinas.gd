@@ -17,11 +17,12 @@ class Morador:
 	var ja_rezou := false
 	var brilho: CPUParticles3D
 
-	func animar(nome: String) -> void:
+	func animar(nome: String, ritmo := 1.0) -> void:
 		var player: AnimationPlayer = corpo.get_node("AnimationPlayer")
+		player.speed_scale = ritmo
 		if player.current_animation != nome and player.has_animation(nome):
-			player.get_animation(nome).loop_mode = Animation.LOOP_LINEAR
-			player.play(nome, 0.15)
+			player.get_animation(nome).loop_mode = Animation.LOOP_NONE if nome == "Man_Death" else Animation.LOOP_LINEAR
+			player.play(nome, 0.2)
 
 	func esperar() -> void:
 		estado = "espera"
@@ -194,7 +195,7 @@ func ir(m: Morador, local: Vector3, estado: String, minimo := 0.0) -> bool:
 		return false
 	m.estado = estado
 	m.alvo = local
-	m.animar("Man_Walk")
+	m.animar("Man_Run" if estado == "fugir" else "Man_Walk")
 	return true
 
 func rezar_perto(m: Morador) -> bool:
@@ -282,6 +283,10 @@ func andar(m: Morador, dt: float) -> void:
 		velocidade = 5
 	elif vila.construcao.ligado(p):
 		velocidade *= 1.6
+	if velocidade > 3:
+		m.animar("Man_Run")
+	else:
+		m.animar("Man_Walk", clampf(velocidade / 1.7, 0.8, 1.5))
 	var q := p.move_toward(m.caminho[0], velocidade * dt)
 	var solo = vila.solo_em(Vector3(q.x, 0, q.y))
 	if solo == null:

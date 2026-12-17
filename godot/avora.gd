@@ -203,12 +203,13 @@ func preparar_ilha() -> void:
 	for ponto in [Vector3(6, 14.46, 24), Vector3(9, 14.46, 22), Vector3(3, 14.46, 26)]:
 		criar_aldeao(ponto)
 
-func criar_aldeao(ponto: Vector3) -> Node3D:
+const Aparencia = preload("res://aparencia.gd")
+
+func criar_aldeao(ponto: Vector3, variante: int = randi()) -> Node3D:
 	var pessoa := ALDEAO.instantiate() as Node3D
 	add_child(pessoa)
 	pessoa.position = ponto
-	pessoa.scale = Vector3.ONE * 0.332
-	pessoa.get_node("AnimationPlayer").play("Man_Idle")
+	Aparencia.aplicar(pessoa, variante)
 	caixas[pessoa] = AABB(Vector3(-1.3, 0, -1.3), Vector3(2.6, 5.5, 2.6))
 	return pessoa
 
@@ -431,10 +432,12 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3) -> void:
 		else:
 			for m in rotinas.moradores:
 				if m.corpo == objeto:
+					m.animar("Man_Death")
 					rotinas.moradores.erase(m)
 					break
 			caixas.erase(objeto)
-			objeto.queue_free()
+			var player: AnimationPlayer = objeto.get_node("AnimationPlayer")
+			player.animation_finished.connect(func(_nome): objeto.queue_free(), CONNECT_ONE_SHOT)
 			tutu.alinhar(-9)
 			missao("Mar")
 		return

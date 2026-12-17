@@ -179,7 +179,59 @@ func testar() -> void:
 		push_error("Falha na suíte de Ávora. Confira os resultados acima.")
 	quit(0 if ok else 1)
 
+func testar_aparencia(vila) -> bool:
+	var cores := {}
+	var alturas := {}
+	var estilos := {}
+	for variante in 32:
+		var corpo: Node3D = vila.criar_aldeao(Vector3.ZERO, variante)
+		var player: AnimationPlayer = corpo.get_node("AnimationPlayer")
+		if player.current_animation != "Man_Idle" or not player.is_playing():
+			return false
+		if variante == 0:
+			var esqueleto: Skeleton3D = corpo.find_children("*", "Skeleton3D")[0]
+			for nome in ["Man_Walk", "Man_Run", "Man_Clapping", "Man_Jump"]:
+				player.play(nome)
+				player.advance(0)
+				var poses := []
+				for i in esqueleto.get_bone_count():
+					poses.append(esqueleto.get_bone_pose(i))
+				player.advance(0.17)
+				var moveu := false
+				for i in esqueleto.get_bone_count():
+					if not esqueleto.get_bone_pose(i).is_equal_approx(poses[i]):
+						moveu = true
+				if not moveu:
+					return false
+		alturas[corpo.scale.x] = true
+		var anexos := corpo.find_children("*", "BoneAttachment3D", true, false)
+		if anexos.is_empty():
+			estilos["sem"] = true
+		else:
+			var anexo: BoneAttachment3D = anexos[0]
+			if anexo.bone_name != "Head":
+				return false
+			var topo := anexo.get_child(0)
+			estilos["palha" if topo.get_child_count() == 3 else topo.get_child(1).mesh.get_class()] = true
+		for parte: MeshInstance3D in corpo.find_children("*", "MeshInstance3D"):
+			for i in parte.mesh.get_surface_count():
+				var base := parte.mesh.surface_get_material(i)
+				var nome := base.resource_name
+				if nome in vila.Aparencia.CORES:
+					var material := parte.get_active_material(i) as StandardMaterial3D
+					if material.albedo_color.to_html(false) not in vila.Aparencia.CORES[nome]:
+						return false
+					if not cores.has(nome):
+						cores[nome] = {}
+					cores[nome][material.albedo_color] = true
+		vila.caixas.erase(corpo)
+		corpo.free()
+	print("Aparência dos aldeões ", cores.keys(), " ", estilos.keys())
+	return alturas.size() > 1 and estilos.size() == 4 and cores.size() == 4 and cores.values().all(func(c): return c.size() > 1)
+
 func testar_rotinas(vila) -> bool:
+	if not testar_aparencia(vila):
+		return false
 	var r = vila.rotinas
 	var estados := {}
 	var interrompeu := false
@@ -207,6 +259,11 @@ func testar_rotinas(vila) -> bool:
 		for n in r.reservas.values():
 			saldo += n
 		for m in r.moradores:
+			var player: AnimationPlayer = m.corpo.get_node("AnimationPlayer")
+			if m.estado in ["trabalhar", "rezar", "construir"] and player.current_animation != "Man_Clapping":
+				return false
+			if m.estado == "entregar" and player.current_animation != "Man_Walk":
+				return false
 			estados[m.estado] = true
 			saldo += m.carga
 			var p: Vector3 = m.corpo.position
@@ -220,7 +277,7 @@ func testar_rotinas(vila) -> bool:
 				vila.segurado = m.corpo
 				r.atualizar(0.1)
 				vila.segurado = null
-				if m.corpo.position != p or m.carga == 0 or not m.caminho.is_empty():
+				if player.current_animation != "Man_Jump" or m.corpo.position != p or m.carga == 0 or not m.caminho.is_empty():
 					return false
 				interrompeu = true
 		if saldo != total:
@@ -719,6 +776,7 @@ func testar_revisao() -> bool:
 	pessoa.position = Vector3(800,1,800)
 	v.voos[pessoa] = Vector3(20,-15,0)
 	v.atualizar_voos(0.1)
+	ok = ok and pessoa.get_node("AnimationPlayer").current_animation == "Man_Death"
 	ok = ok and r.moradores.size() == 15 and v.brasa == 1 and r.fe == 40 and v.milagres.alinhamento == -9
 	v.tutu.ensinar(false)
 	var m = r.moradores[0]
@@ -732,10 +790,12 @@ func testar_revisao() -> bool:
 	ok = ok and m.corpo in v.voos and v.tutu.arremessou
 	v.tutu.ensinar(true)
 	ok = ok and is_equal_approx(v.tutu.bondade,-0.36)
+	var variante: int = m.corpo.get_meta("variante")
 	jogo.salvar()
 	jogo.free()
 	jogo = await abrir_partida(caminho)
 	v = jogo.vila
+	ok = ok and v.rotinas.moradores[0].corpo.get_meta("variante") == variante
 	ok = ok and v.rotinas.moradores.size() == 15 and v.rotinas.moradores[0].tipo == "pedra"
 	ok = ok and v.lume == 1 and v.brasa == 3 and v.rotinas.fe == 60
 	for evento in ["Casa","Carinho","Chuva","Ajudar","Santuário","Vila","Fogo","Totem","Arremessar"]:

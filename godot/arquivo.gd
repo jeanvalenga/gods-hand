@@ -33,7 +33,7 @@ static func capturar(v) -> Dictionary:
 	var casas := casas_em_ordem(v)
 	for m in r.moradores:
 		dados.pessoas.append({casa=casas.find(m.casa.get_parent()), corpo=corpo(v,m.corpo),
-			tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, viagens=m.viagens, rezou=m.ja_rezou})
+			variante=m.corpo.get_meta("variante"), tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, viagens=m.viagens, rezou=m.ja_rezou})
 	for n in r.reservas.keys() + v.milagres.brotos.keys():
 		dados.fontes.append({modelo=n.scene_file_path.get_file().get_basename(),
 			corpo=corpo(v,n), reserva=r.reservas.get(n,0),
@@ -66,11 +66,13 @@ static func restaurar(v, d: Dictionary) -> void:
 	r.moradores.clear()
 	for i in d.pessoas.size():
 		var p = d.pessoas[i]
-		var m = r.registrar(v.criar_aldeao(p.corpo.pose.origin),casas[p.casa].get_node("Entrada"),p.get("tipo",""))
+		var m = r.registrar(v.criar_aldeao(p.corpo.pose.origin, p.get("variante", i)),casas[p.casa].get_node("Entrada"),p.get("tipo",""))
 		if p.get("segurando",false):
 			t.carga = m.corpo
 			t.segurar = 1.3
+		var escala: Vector3 = m.corpo.scale
 		posicionar(v,m.corpo,p.corpo)
+		m.corpo.scale = escala
 		m.carga = p.carga
 		m.viagens = p.viagens
 		m.ja_rezou = p.rezou
