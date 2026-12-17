@@ -97,6 +97,7 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 			vila.amostrar(p)
 		else:
 			chover(p)
+			vila.som.tocar("chuva")
 	if not e.pressed:
 		pressionou = false
 	return true
@@ -135,6 +136,7 @@ func particulas(cor: String, raio: float, velocidade: float) -> CPUParticles3D:
 
 func chover(p: Vector3) -> void:
 	alinhamento = mini(100, alinhamento + 4)
+	vila.missao("Chuva")
 	var nuvem := Node3D.new()
 	vila.add_child(nuvem)
 	nuvem.position = p + Vector3.UP * 24
@@ -177,6 +179,7 @@ func brotar(centro: Vector3) -> bool:
 	return false
 
 func explodir(p: Vector3) -> void:
+	vila.som.tocar("fogo")
 	var mar := p.y <= 0
 	var efeito := particulas("eeeeee" if mar else "ff7b24",2,9)
 	efeito.one_shot = true
@@ -186,10 +189,14 @@ func explodir(p: Vector3) -> void:
 	vila.add_child(efeito)
 	efeito.finished.connect(efeito.queue_free)
 	if mar:
+		vila.missao("Fogo")
 		return
 	alinhamento = maxi(-100, alinhamento - 8)
 	var r = vila.rotinas
 	var centro := Vector2(p.x,p.z)
+	vila.missao("Fogo")
+	if centro.distance_to(r.plano(vila.tutu.corpo.position)) < 9:
+		vila.tutu.reagir(false)
 	r.assustar(centro)
 	for n: Node3D in r.reservas.keys() + brotos.keys():
 		if n == vila.tutu.carga or n == vila.segurado or n in vila.voos or n in incendios or n.scene_file_path.ends_with("/pedra.glb"):

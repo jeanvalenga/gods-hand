@@ -69,6 +69,32 @@ Fase concluída e aprovada. A 2.1 só começa depois que o Jean jogar e aprovar 
 
 ## Migração gradual para Godot
 
+- [x] Etapa 7 de 7, revisão de comportamento com o index.html em 17/12/2026. O projeto Godot 4.8 continua independente do site. A revisão encerra as sete etapas com diferenças registradas abaixo. A tarefa 2.1 continua aguardando aprovação.
+
+### Comparação por sistema
+
+| Sistema | Conferido ou corrigido no Godot | Ainda diferente ou faltando |
+| --- | --- | --- |
+| Início e crescimento | Nova partida com 7 casas, 16/21 moradores, 4 madeiras, 2 pedras e 20 de fé. Mantidos nascimentos, bônus de 30 de fé e metas de 25 e 40. | Posições iniciais aproximadas. Vitória imediata com pausa e resumo próprio. A web espera 2,6 s. |
+| Câmera, mouse e toque | Arrasto, zoom, Q/E, giro de 15° e cópia após 4 px. Toque emulado com espera de 0,3 s ou arrasto. Setas giram o molde 45°. HUD escalável e botão Cancelar. | Vistas 1–4 e troca com V são da prévia. Faltam gestos com vários dedos e validação em aparelho físico. |
+| Mão e impactos | Destaque do alvo, limiar de lançamento, árvores deitadas e replantio, atordoamento por pedra ou queda forte. No mar os objetos somem e perder um morador custa 9 de alinhamento. | Seleção por caixas, mão e pegadas provisórias. Sem animação de afundar. O mar depende do fim da malha de colisão e exige arremesso. Em terra ainda se procura espaço livre para pousar. |
+| Estoque e aldeões | Entregas manuais a menos de 5,5 m do depósito dão 4 madeiras ou 3 pedras. Orações simultâneas usam o limite de 28% arredondado para cima. Mantidos bônus de via e taxas de fé. | Preservada a coleta automática da etapa 2, ausente na web. Altera o ritmo econômico e de oração. Fontes esgotadas continuam no mapa. Rotas e desvio usam grade. |
+| Construções e estradas | Conferidos custos, duração, conexão, rotação e prévia sem material. Até três postos por prédio e dois por via. Cópia de estrada termina ao soltar, inclusive sem recursos. | Barra fixa sem bandeja rolável e miniaturas. Recrutamento depende das rotinas. Lotes girados conservadores, limites aproximados de campos, relevo, vegetação e junções de vias. |
+| Milagres e alinhamento | Chuva e Fogo custam 40. Mantidos brotos, incêndios, fuga e vapor. Tutu reage ao fogo próximo. Céu e neblina variam com o alinhamento. | Efeitos e cores simplificados, sem tremor de câmera. Posição dos brotos depende da malha. |
+| Tutu | Além de seguir e entregar árvores, pode pegar um aldeão por 1,3 s e arremessá-lo. Carinho e tapa por 14 s após o gesto ensinam em sentidos opostos para entrega e arremesso. | Caminhada, carga, alimentação e reações visuais provisórias. A escolha de alvo considera também os estados de coleta do Godot. |
+| Missões e áudio | Lume e Brasa têm 7 e 6 objetivos em sequência, com +10 de fé e ±6 de alinhamento. Sons sintetizados e botão Silenciar. | Faltam falas dos conselheiros, avisos animados, ajuda dentro da partida e parte dos efeitos sonoros. |
+| Salvamento | Guarda missões, população após perdas, tipo de carga e ensino do Tutu. Saves da etapa 6 mantêm sua população e começam sem progresso de missões. | Arquivo próprio, sem conversão do localStorage. Rotas são recalculadas e o tempo de segurar um aldeão reinicia ao carregar. |
+
+### Verificação da etapa 7
+
+- [x] Godot 4.8 no Windows, importação headless, partida curta de 30 quadros e suíte avora_test.gd com TUDO OK. Testes incluem entregas, mar, replantio, impacto, equipes, toque simulado, destaque, mudo, Tutu, missões, recarga, formato antigo e vitória. Os nove testes web e o harness passaram com script temporário fora do repositório.
+- [x] Cena renderizada em 900 × 506 com save temporário, inspeção do HUD e comandos automatizados de Casa e Chamar Tutu.
+- [ ] Jean conferir uma partida completa até Cidade, desempenho com 40 moradores, ritmo da fé e das entregas, pegada, volume dos sons e gestos em tela de toque real.
+
+### Histórico das etapas 1 a 6
+
+As pendências abaixo registram o estado de cada entrega. A revisão da etapa 7 acima prevalece.
+
 - [x] Base visual independente em `godot/`. A vila, o templo, a casa e o Tutu com a mão têm vistas próprias. A tecla V alterna dois modelos preservando a entrada e a colisão da casa. Teste em `godot/tests/avora_test.gd`.
 - [x] Etapa 1 de controles no Godot 4.8. Arrastar o chão com o esquerdo move o mapa. Direito gira e inclina, rodinha aproxima e afasta, WASD/setas movem e Q/E giram. A mão acompanha o mouse. Segure o esquerdo para levantar árvores, pedras e aldeões e solte para colocar no terreno. A cena usa três aldeões do modelo Quaternius (CC0) do navegador, convertido para GLB sem quantização. Testes em `godot/tests/avora_test.gd`.
 - [ ] Jean conferir a sensibilidade da câmera e a seleção de perto e de longe. A seleção usa caixas aproximadas.

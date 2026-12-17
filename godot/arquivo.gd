@@ -14,7 +14,7 @@ static func capturar(v) -> Dictionary:
 	var r = v.rotinas
 	var t = v.tutu
 	var dados := {
-		versao=1, estoque=r.estoque, fe=r.fe, alinhamento=v.milagres.alinhamento,
+		versao=1, missoes=[v.lume,v.brasa,v.entregas], arremessou=t.arremessou, estoque=r.estoque, fe=r.fe, alinhamento=v.milagres.alinhamento,
 		camera=[v.alvo,v.altura_vista,v.distancia,v.giro,v.inclinacao],
 		tutu=[t.corpo.transform,t.bondade,t.recente,t.seguir,t.espera],
 		tempo=v.tempo, obras=[], fontes=[], pessoas=[], chuvas=[], bolas=[]
@@ -33,7 +33,7 @@ static func capturar(v) -> Dictionary:
 	var casas := casas_em_ordem(v)
 	for m in r.moradores:
 		dados.pessoas.append({casa=casas.find(m.casa.get_parent()), corpo=corpo(v,m.corpo),
-			carga=m.carga, viagens=m.viagens, rezou=m.ja_rezou})
+			tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, viagens=m.viagens, rezou=m.ja_rezou})
 	for n in r.reservas.keys() + v.milagres.brotos.keys():
 		dados.fontes.append({modelo=n.scene_file_path.get_file().get_basename(),
 			corpo=corpo(v,n), reserva=r.reservas.get(n,0),
@@ -60,9 +60,16 @@ static func restaurar(v, d: Dictionary) -> void:
 	for o in d.obras:
 		v.construcao.restaurar(o)
 	var casas := casas_em_ordem(v)
+	for antigo in r.moradores:
+		v.caixas.erase(antigo.corpo)
+		antigo.corpo.queue_free()
+	r.moradores.clear()
 	for i in d.pessoas.size():
 		var p = d.pessoas[i]
-		var m = r.moradores[i] if i < r.moradores.size() else r.nascer(casas[p.casa])
+		var m = r.registrar(v.criar_aldeao(p.corpo.pose.origin),casas[p.casa].get_node("Entrada"),p.get("tipo",""))
+		if p.get("segurando",false):
+			t.carga = m.corpo
+			t.segurar = 1.3
 		posicionar(v,m.corpo,p.corpo)
 		m.carga = p.carga
 		m.viagens = p.viagens
@@ -88,6 +95,11 @@ static func restaurar(v, d: Dictionary) -> void:
 		v.milagres.chuvas.back().merge(chuva,true)
 	for bola in d.bolas:
 		posicionar(v,v.milagres.bola_de_fogo(bola.pose.origin),bola)
+	var progresso = d.get("missoes",[0,0,0])
+	v.lume = progresso[0]
+	v.brasa = progresso[1]
+	v.entregas = progresso[2]
+	t.arremessou = d.get("arremessou",false)
 	r.estoque = d.estoque
 	r.fe = d.fe
 	v.milagres.alinhamento = d.alinhamento

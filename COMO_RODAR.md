@@ -108,18 +108,20 @@ Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js
 
 1. Baixe o ZIP da branch `main` e extraia a pasta ou atualize sua cópia do repositório.
 2. No gerenciador do Godot 4, escolha **Importar** e selecione `godot/project.godot`. Aguarde a importação dos modelos. A versão testada foi a 4.8.
-3. Aperte **F5**. Use **1** para a vila, **2** para a casa, **3** para o Tutu e **4** para o templo. Arraste com o botão direito para girar e use a rodinha para aproximar.
+3. Aperte **F5** e escolha **Começar** ou **Continuar**. Use **1** para a vila, **2** para a casa, **3** para o Tutu e **4** para o templo. Arraste com o botão direito para girar e use a rodinha para aproximar.
 4. Aperte **V** duas vezes. Confira a janela no telhado e as floreiras. A casa deve mudar de aparência e voltar sem sair do lote.
 
-Arraste o chão com o esquerdo para mover a câmera. WASD e setas também movem, e Q/E giram. A mão segue o mouse sobre a ilha. Segure o esquerdo sobre uma árvore, pedra ou aldeão, arraste e solte no terreno. Solte em movimento para arremessar. O jogo completo e os saves continuam no navegador. A prévia funciona offline sem serviços pagos.
+Arraste o chão com o esquerdo para mover a câmera. WASD e setas também movem, e Q/E giram. A mão segue o mouse sobre a ilha. Segure o esquerdo sobre uma árvore, pedra ou aldeão, arraste e solte no terreno. Solte em movimento para arremessar. O Godot funciona offline e salva em user://avora.save, separado da partida do navegador.
 
-Aguarde os aldeões entregarem madeira e pedra. Clique em um molde na barra ou arraste o botão até o terreno. Roda ou Q/E giram o prédio em passos de 15°. Solte no verde para iniciar a obra. O vermelho indica falta de recursos ou local inválido. Esc cancela.
+Uma nova partida começa com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Solte árvores ou pedras sobre o depósito para ganhar 4 madeiras ou 3 pedras. Acompanhe as missões de Lume e Brasa no alto da tela. Use Silenciar para desligar os sons.
+
+Os aldeões também entregam madeira e pedra. Clique em um molde na barra ou arraste o botão até o terreno. Roda ou Q/E giram o prédio em passos de 15°. No toque, segure uma construção pronta por 0,3 s ou arraste para copiar. As setas giram o molde 45°. Solte no verde para iniciar a obra. O vermelho indica falta de recursos ou local inválido. Esc cancela.
 
 Para fazer uma estrada, escolha **Estrada**, pressione o esquerdo em uma rua e arraste de 3 a 45 m. Solte para confirmar. Para copiar um prédio pronto ou continuar uma via, pressione a rodinha sobre ele e arraste. Cada obra mostra a porcentagem concluída.
 
 Clique em **Chamar Tutu** ou pressione **3**, clique no gato e escolha **Seguir**. Ele segue a mão por 18 s. Se estiver carregando uma árvore, ele a solta. Deixe o Tutu passear para que procure árvores e leve cada uma ao depósito por 4 madeiras.
 
-Clique no Tutu e escolha **Carinho** para aumentar a chance de ajudar ou **Tapa** para reduzi-la. O primeiro gesto nos 14 s após uma entrega tem efeito cinco vezes maior. A porcentagem ao lado do nome do Tutu mostra a chance de ajudar. A barra **Cruel / Bondoso** mostra o alinhamento do jogador.
+Clique no Tutu e escolha **Carinho** para aumentar a chance de ajudar ou **Tapa** para reduzi-la. O primeiro gesto nos 14 s após uma entrega ou arremesso tem efeito cinco vezes maior. Se o Tutu arremessar um aldeão, o carinho reforça o arremesso e o tapa o desencoraja. A porcentagem ao lado do nome do Tutu mostra a chance de ajudar. A barra **Cruel / Bondoso** mostra o alinhamento do jogador.
 
 A vila começa com 20 de fé. Pressione **4** para ver o templo. O brilho dourado indica uma oração. Com 40 de fé, escolha um milagre na barra. Esc cancela a seleção.
 

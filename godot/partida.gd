@@ -28,7 +28,7 @@ func _ready() -> void:
 	meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	meta.add_theme_constant_override("outline_size", 5)
 	camada.add_child(erro)
-	erro.position = Vector2(430, 90)
+	erro.position = Vector2(430, 140)
 	erro.add_theme_constant_override("outline_size", 5)
 	camada.add_child(tela)
 	tela.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -77,7 +77,12 @@ func abrir() -> void:
 		nivel = d.nivel
 		nascimento = d.nascimento
 		aviso = "Seu jogo salvo foi carregado.\n\n"
-	elif FileAccess.file_exists(caminho):
+	else:
+		var casas := Arquivo.casas_em_ordem(vila)
+		for i in range(vila.rotinas.moradores.size(),16):
+			var m = vila.rotinas.nascer(casas[i % casas.size()])
+			vila.acomodar(m.corpo,m.corpo.position)
+	if d.is_empty() and FileAccess.file_exists(caminho):
 		aviso = "Arquivo inválido. Uma nova partida substituirá o save.\n\n"
 	resumo.text = aviso + "Construa casas e reúna 40 aldeões para transformar Ávora em Cidade.\nCada casa pronta abriga três moradores.\n\nModelo dos aldeões por Quaternius (CC0)"
 	jogar.text = "Começar" if d.is_empty() else "Continuar"
@@ -143,7 +148,10 @@ func atualizar_hud() -> void:
 	var p: int = r.moradores.size()
 	while nivel < 2 and p >= [25,40][nivel]:
 		nivel += 1
+		vila.som.tocar("vitoria")
 		r.fe += 30
+		if nivel == 1:
+			vila.missao("Vila")
 		if nivel == 2:
 			pausar(true)
 			titulo.text = "Ávora virou Cidade!"
@@ -154,4 +162,5 @@ func atualizar_hud() -> void:
 			jogar.grab_focus()
 			salvar()
 	meta.text = ["Aldeia  •  %d de 25 para virar Vila","Vila  •  %d de 40 para virar Cidade","Cidade de Ávora  •  %d aldeões"][nivel] % p
+	meta.text += "\n" + vila.objetivos()
 	r.atualizar_painel()

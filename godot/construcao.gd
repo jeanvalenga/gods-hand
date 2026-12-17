@@ -14,6 +14,9 @@ var tipo := ""
 var inicio: Variant
 var botao := 0
 var pressao: Vector2
+var pendente := false
+var toque := false
+var comeco := 0.0
 var limpar: Array[Node3D] = []
 var angulo: Variant
 var molde: Node3D
@@ -66,6 +69,8 @@ func cancelar() -> void:
 	ultimo_trecho = null
 	angulo = null
 	botao = 0
+	pendente = false
+	toque = false
 	valido = false
 	aviso.text = ""
 
@@ -141,13 +146,16 @@ func copiar(p: Vector3) -> void:
 	if alvo:
 		selecionar(prontos[alvo])
 		angulo = alvo.rotation.y
-	elif ligado(q):
+	elif vias.any(func(r): return r.pronta and q.distance_to(Geometry2D.get_closest_point_to_segment(q,r.a,r.b)) <= r.raio):
 		selecionar("Estrada")
 		inicio = encaixe(q)
 	else:
 		return
 	pressao = vila.cursor
 	botao = MOUSE_BUTTON_MIDDLE
+	pendente = true
+	comeco = vila.tempo
+	molde.hide()
 
 func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 	var i := e.button_index
@@ -166,6 +174,12 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 						botao = i
 				return true
 	if tipo == "":
+		if i == MOUSE_BUTTON_LEFT and e.pressed and e.device == -1 and solo != null and vila.escolher(solo) == null:
+			copiar(solo)
+			if pendente:
+				toque = true
+				botao = i
+				return true
 		return false
 	if i in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and tipo != "Estrada":
 		if e.pressed:
@@ -176,17 +190,23 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 		if tipo == "Estrada" and solo != null:
 			inicio = encaixe(Vector2(solo.x,solo.z))
 	elif not e.pressed and i == botao:
-		if i == MOUSE_BUTTON_MIDDLE and pressao.distance_to(e.position) < 4:
+		if pendente and pressao.distance_to(e.position) < 4:
 			cancelar()
 			return true
+		var copia := toque or i == MOUSE_BUTTON_MIDDLE
+		pendente = false
+		toque = false
 		botao = 0
 		atualizar(solo)
 		if valido:
 			confirmar()
+		if copia and tipo == "Estrada":
+			cancelar()
 		inicio = null
 	return i in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_MIDDLE]
 
 func girar(sentido: int) -> void:
+	vila.som.tocar("girar")
 	angulo = (molde.rotation.y if angulo == null else angulo) + sentido * PI/12
 
 
@@ -311,6 +331,10 @@ func atualizar(p: Variant) -> void:
 	if tipo == "":
 		return
 	valido = false
+	if pendente:
+		if pressao.distance_to(vila.cursor) < 4 and not (toque and vila.tempo-comeco >= 0.3):
+			return
+		pendente = false
 	molde.visible = p != null and not barra.get_global_rect().has_point(vila.cursor)
 	if not molde.visible:
 		aviso.text = tipo + "   •   Esc cancela"
@@ -390,6 +414,8 @@ func trabalhar(obra: Dictionary, dt: float, restaurando := false) -> void:
 	else:
 		n.scale.y = lerpf(0.08,1,progresso)
 	if progresso >= 1:
+		if not restaurando:
+			vila.som.tocar("obra")
 		if obra.tipo == "Estrada":
 			obra.via.pronta = true
 		else:
@@ -400,6 +426,7 @@ func trabalhar(obra: Dictionary, dt: float, restaurando := false) -> void:
 				if obra.tipo == "Casa":
 					vila.rotinas.nascer(n)
 				vila.tutu.alinhar({"Casa":3, "Santuário":14, "Totem":-14}[obra.tipo])
+				vila.missao(obra.tipo)
 		obra.placa.queue_free()
 		obras.erase(obra)
 

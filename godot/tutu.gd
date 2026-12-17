@@ -13,6 +13,9 @@ var espera := 24.0
 var passeio := 3.0
 var bondade := 0.0
 var recente := 0.0
+var arremessou := false
+var vitima: Node3D
+var segurar := 0.0
 var arvore: Node3D
 var carga: Node3D
 var menu := HBoxContainer.new()
@@ -93,8 +96,18 @@ func ensinar(carinho: bool) -> void:
 	menu.hide()
 	var sinal := 1 if carinho else -1
 	alinhar(3 * sinal)
-	bondade = clampf(bondade + sinal * (0.3 if recente > 0 else 0.06), -1, 1)
+	var aprendizado := 0.06
+	if recente > 0:
+		aprendizado = -0.3 if arremessou else 0.3
+		if carinho:
+			vila.missao("Arremessar" if arremessou else "Ajudar")
+	bondade = clampf(bondade + sinal * aprendizado, -1, 1)
+	vila.missao("Carinho" if carinho else "Tapa")
 	recente = 0
+	vila.som.tocar("carinho" if carinho else "tapa")
+	reagir(carinho)
+
+func reagir(carinho: bool) -> void:
 	var efeito := corpo.create_tween()
 	efeito.tween_property(corpo, "scale:y", 1.15 if carinho else 0.72, 0.12)
 	efeito.tween_property(corpo, "scale:y", 1.0, 0.3)
@@ -105,6 +118,7 @@ func chamar_tutu() -> void:
 		vila.voos[carga] = Vector3.ZERO
 	carga = null
 	arvore = null
+	vitima = null
 	seguir = 18
 	parar()
 
@@ -174,6 +188,27 @@ func atualizar(dt: float, chao: Variant) -> void:
 		elif chao != null and chao.y > 1 and replanejar <= 0:
 			replanejar = 0.15
 			ir(r.plano(chao))
+	elif carga and carga not in r.reservas:
+		segurar -= dt
+		if segurar <= 0:
+			vila.voos[carga] = Vector3(randf_range(-4,4),9,13).rotated(Vector3.UP,corpo.rotation.y)
+			carga = null
+			recente = 14
+			arremessou = true
+	elif is_instance_valid(vitima):
+		var q: Vector2 = r.plano(vitima.position)
+		if vitima == vila.segurado or vitima in vila.voos:
+			vitima = null
+			parar()
+		elif p.distance_to(q) < 3.5:
+			carga = vitima
+			vitima = null
+			segurar = 1.3
+			parar()
+		elif replanejar <= 0:
+			replanejar = 0.2
+			if not ir(q):
+				vitima = null
 	elif carga:
 		velocidade = 4.8
 		var deposito: Vector2 = r.plano(vila.get_node("Deposito").position)
@@ -181,6 +216,9 @@ func atualizar(dt: float, chao: Variant) -> void:
 			vila.remover_arvore(carga)
 			carga = null
 			r.estoque.madeira += 4
+			vila.som.tocar("entrega")
+			vila.missao("Madeira")
+			arremessou = false
 			recente = 14
 			parar()
 		elif not ir(deposito) or caminho.is_empty():
@@ -203,6 +241,15 @@ func atualizar(dt: float, chao: Variant) -> void:
 			espera = randf_range(16,26)
 			if randf() < chance():
 				buscar()
+			else:
+				var distancia := 45.0
+				for m in r.moradores:
+					if m.corpo == vila.segurado or m.corpo in vila.voos or m.estado not in ["espera","buscar","voltar","rezar","templo"]:
+						continue
+					var d := corpo.position.distance_to(m.corpo.position)
+					if d < distancia:
+						distancia = d
+						vitima = m.corpo
 		if caminho.is_empty():
 			passeio -= dt
 			if passeio <= 0:
@@ -233,7 +280,7 @@ func atualizar_painel() -> void:
 	if seguir > 0:
 		acao = "Seguindo a mão • %d s" % ceili(seguir)
 	elif carga:
-		acao = "Levando madeira"
+		acao = "Levando madeira" if carga in vila.rotinas.reservas else "Segurando aldeão"
 	elif recente > 0:
-		acao = "+4 madeira • Ensine agora!"
+		acao = "Arremessou • Ensine agora!" if arremessou else "+4 madeira • Ensine agora!"
 	estado.text = "Tutu • Ajuda %d%%   %s" % [roundi(chance()*100), acao]

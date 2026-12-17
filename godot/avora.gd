@@ -31,6 +31,46 @@ var distancia: float
 var giro: float
 var inclinacao: float
 
+const LUME = ["Madeira","Casa","Carinho","Chuva","Ajudar","Santuário","Vila"]
+const BRASA = ["Mar","Tapa","Pedra","Fogo","Totem","Arremessar"]
+const OBJETIVOS = {
+	"Madeira":"Leve 5 árvores ao depósito", "Casa":"Construa uma casa", "Carinho":"Faça carinho no Tutu",
+	"Chuva":"Faça chover", "Ajudar":"Faça carinho após Tutu entregar madeira",
+	"Santuário":"Construa um santuário", "Vila":"Chegue a 25 aldeões",
+	"Mar":"Jogue um aldeão no mar", "Tapa":"Dê um tapa no Tutu", "Pedra":"Acerte um aldeão com uma pedra",
+	"Fogo":"Arremesse uma bola de fogo", "Totem":"Construa um totem",
+	"Arremessar":"Faça carinho após Tutu arremessar um aldeão"
+}
+var som := preload("res://som.gd").new()
+var iluminado: Node3D
+var brilho := StandardMaterial3D.new()
+var lume := 0
+var brasa := 0
+var entregas := 0
+
+func objetivos() -> String:
+	var bom: String = OBJETIVOS[LUME[lume]] if lume < LUME.size() else "Concluído"
+	if lume == 0:
+		bom += "  %d/5" % entregas
+	var mau: String = OBJETIVOS[BRASA[brasa]] if brasa < BRASA.size() else "Concluído"
+	return "Lume • " + bom + "\nBrasa • " + mau
+
+func missao(acao: String) -> void:
+	if lume < LUME.size() and LUME[lume] == acao:
+		if acao == "Madeira":
+			entregas += 1
+			if entregas < 5:
+				return
+		lume += 1
+		tutu.alinhar(6)
+	elif brasa < BRASA.size() and BRASA[brasa] == acao:
+		brasa += 1
+		tutu.alinhar(-6)
+	else:
+		return
+	rotinas.fe += 10
+	som.tocar("vitoria")
+
 func _ready() -> void:
 	$Sol.look_at(Vector3(0.9, -0.78, -0.48))
 	var ambiente := Environment.new()
@@ -50,15 +90,40 @@ func _ready() -> void:
 	legenda.add_theme_constant_override("outline_size", 6)
 	legenda.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(legenda)
+	add_child(som)
+	brilho.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	brilho.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	brilho.albedo_color = Color(1,0.9,0.45,0.34)
 	preparar_ilha()
 	rotinas = preload("res://rotinas.gd").new(self)
 	construcao = preload("res://construcao.gd").new(self)
 	milagres = preload("res://milagres.gd").new(self)
 	tutu = preload("res://tutu.gd").new(self)
 	preparar_mao()
+	var controles := HBoxContainer.new()
+	add_child(controles)
+	controles.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	controles.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	controles.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	for sentido in [-1,0,1]:
+		var b := Button.new()
+		b.text = ["↶","Cancelar","↷"][sentido+1]
+		b.custom_minimum_size = Vector2(52,48)
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(controle.bind(sentido))
+		controles.add_child(b)
 	cursor = get_viewport().get_mouse_position()
 	get_window().focus_exited.connect(cancelar)
 	vista(1)
+
+func controle(sentido: int) -> void:
+	if sentido == 0:
+		cancelar()
+	elif construcao.tipo in ["","Estrada"]:
+		giro += sentido * PI/4
+		atualizar_camera()
+	else:
+		construcao.girar(sentido*3)
 
 func vista(numero: int) -> void:
 	cancelar()
@@ -206,6 +271,19 @@ func escolher(chao: Vector3) -> Node3D:
 				escolhido = objeto
 	return escolhido
 
+func destacar(novo: Node3D) -> void:
+	if is_instance_valid(iluminado):
+		if iluminado == novo:
+			return
+		for parte in iluminado.find_children("*","MeshInstance3D"):
+			if parte.material_overlay == brilho:
+				parte.material_overlay = null
+	iluminado = novo
+	if novo:
+		for parte in novo.find_children("*","MeshInstance3D"):
+			if not parte.material_overlay:
+				parte.material_overlay = brilho
+
 func mouse(event: InputEventMouse) -> void:
 	cursor = event.position
 	if event is InputEventMouseButton and not segurado and ancora == null:
@@ -231,6 +309,7 @@ func mouse(event: InputEventMouse) -> void:
 				segurado = null
 				return
 			if segurado:
+				som.tocar("pegar")
 				origem = segurado.position
 				clique = cursor
 				historico.clear()
@@ -278,8 +357,15 @@ func _physics_process(dt: float) -> void:
 		atualizar_camera()
 	var chao = terreno()
 	tutu.atualizar(dt, chao)
+	var cor := Color("65c9ff") if milagres.alinhamento >= 0 else Color("b84c36")
+	camera.environment.background_color = Color("93cbed").lerp(cor,absf(milagres.alinhamento)/100)
+	camera.environment.fog_light_color = camera.environment.background_color
 	construcao.atualizar(chao)
 	milagres.mirar(chao)
+	if chao != null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "":
+		destacar(escolher(chao))
+	else:
+		destacar(null)
 	animar_mao(dt)
 	$Mao.visible = chao != null
 	if chao == null:
@@ -336,7 +422,7 @@ func soltar(chao: Variant) -> void:
 	amostrar(ponto)
 	var impulso := impulso_do_arrasto()
 	if impulso.is_zero_approx():
-		acomodar(segurado, ponto)
+		pousar(segurado, ponto, Vector3.ZERO)
 	else:
 		segurado.position = ponto + Vector3.UP * 1.2
 		voos[segurado] = impulso
@@ -359,21 +445,66 @@ func atualizar_voos(dt: float) -> void:
 		voos[objeto].y -= 30 * dt
 		var proximo := objeto.position + voos[objeto] * dt
 		var solo = solo_em(proximo)
-		if objeto not in caixas:
-			if proximo.y > (solo.y if solo != null else 0.0):
-				objeto.position = proximo
-				continue
-			voos.erase(objeto)
-			objeto.queue_free()
-			milagres.explodir(solo if solo != null else Vector3(proximo.x,0,proximo.z))
-			continue
-		if solo == null:
-			solo = solo_em(objeto.position)
-		elif proximo.y > solo.y:
+		if proximo.y > (solo.y if solo != null else 0.0):
 			objeto.position = proximo
 			continue
+		var impacto: Vector3 = voos[objeto]
 		voos.erase(objeto)
-		acomodar(objeto, solo)
+		if objeto not in caixas:
+			objeto.queue_free()
+			milagres.explodir(solo if solo != null else Vector3(proximo.x,0,proximo.z))
+		else:
+			pousar(objeto, solo, impacto)
+
+func pousar(objeto: Node3D, solo: Variant, impacto: Vector3) -> void:
+	som.tocar("soltar")
+	var fonte: bool = objeto in rotinas.reservas
+	if solo == null:
+		if fonte:
+			remover_arvore(objeto)
+		else:
+			for m in rotinas.moradores:
+				if m.corpo == objeto:
+					rotinas.moradores.erase(m)
+					break
+			caixas.erase(objeto)
+			objeto.queue_free()
+			tutu.alinhar(-9)
+			missao("Mar")
+		return
+	var pedra := objeto.scene_file_path.ends_with("/pedra.glb")
+	var p := Vector2(solo.x,solo.z)
+	if fonte and p.distance_to(rotinas.plano($Deposito.position)) < 5.5:
+		som.tocar("entrega")
+		if pedra:
+			rotinas.estoque.pedra += 3
+		else:
+			rotinas.estoque.madeira += 4
+			missao("Madeira")
+		remover_arvore(objeto)
+		return
+	var lancado := not Vector2(impacto.x,impacto.z).is_zero_approx()
+	if fonte and not pedra:
+		if p.distance_to(rotinas.plano(tutu.corpo.position)) < 3.8:
+			remover_arvore(objeto)
+			return
+		objeto.rotation.z = PI/2 if lancado else 0.0
+	if lancado:
+		for m in rotinas.moradores:
+			if m.corpo in voos or m.corpo == tutu.carga or m.corpo == segurado:
+				continue
+			if pedra and m.corpo.position.distance_to(solo) < 2.6:
+				tutu.alinhar(-5)
+				missao("Pedra")
+			elif m.corpo == objeto and -impacto.y > 14:
+				tutu.alinhar(-3)
+			else:
+				continue
+			m.esperar()
+			m.estado = "atordoado"
+			m.tempo = 3
+			break
+	acomodar(objeto, solo)
 
 func projecao(caixa: AABB) -> Rect2:
 	return Rect2(caixa.position.x, caixa.position.z, caixa.size.x, caixa.size.z)
@@ -397,4 +528,6 @@ func acomodar(objeto: Node3D, ponto: Vector3) -> void:
 			var solo = solo_em(candidato)
 			if solo != null:
 				objeto.position = solo
+				if objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb") and absf(objeto.rotation.z) > 1:
+					objeto.position.y += 0.85 * objeto.scale.x
 				return

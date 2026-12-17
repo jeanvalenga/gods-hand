@@ -102,7 +102,14 @@ func testar() -> void:
 			for quadro in 180:
 				vila._physics_process(1.0 / 60)
 			passou = passou and vila.voos.is_empty() and objeto.position != partida
-			passou = passou and objeto.position.is_equal_approx(vila.solo_em(objeto.position))
+			if objeto.is_queued_for_deletion():
+				passou = passou and objeto not in vila.caixas and objeto not in vila.rotinas.reservas
+				break
+			var base = vila.solo_em(objeto.position)
+			if tipo not in ["aldeao","pedra"]:
+				passou = passou and absf(objeto.rotation.z) > 1
+				base.y += 0.85 * objeto.scale.x
+			passou = passou and objeto.position.is_equal_approx(base)
 			passou = passou and livre(vila, objeto)
 			vila.acomodar(objeto, casa.position)
 			passou = passou and livre(vila, objeto)
@@ -138,6 +145,7 @@ func testar() -> void:
 	await physics_frame
 	ok = testar_tutu(vila) and ok
 	vila.free()
+	ok = (await testar_revisao()) and ok
 	ok = (await testar_partida()) and ok
 	if ok:
 		print("TUDO OK")
@@ -150,7 +158,7 @@ func testar_rotinas(vila) -> bool:
 	var estados := {}
 	var interrompeu := false
 	var fonte_interrompida := false
-	var total := 0
+	var total: int = r.estoque.madeira + r.estoque.pedra
 	for n in r.reservas.values():
 		total += n
 	for passo in 1800:
@@ -208,7 +216,7 @@ func testar_rotinas(vila) -> bool:
 	if r.plano(pessoa.corpo.position).distance_to(Vector2(9, 20)) > 0.1:
 		return false
 	return (interrompeu and fonte_interrompida and estados.has_all(["trabalhar", "rezar", "voltar"])
-		and r.fe > 30 and r.estoque.madeira > 0 and r.estoque.pedra > 0)
+		and r.fe > 30 and r.estoque.madeira > 4 and r.estoque.pedra > 2)
 
 func botao(vila, ponto: Vector2, indice: MouseButton, pressionado: bool) -> void:
 	var evento := InputEventMouseButton.new()
@@ -244,6 +252,27 @@ func testar_obras(vila) -> bool:
 	var casa = vila.get_node("Casa1")
 	var alvo = camera.unproject_position(casa.position + Vector3.UP)
 	var giro = vila.giro
+	botao(vila,alvo,MOUSE_BUTTON_MIDDLE,true)
+	if c.tipo != "Casa" or c.molde.visible or vila.giro != giro:
+		return false
+	botao(vila,alvo,MOUSE_BUTTON_MIDDLE,false)
+	if c.tipo != "":
+		return false
+	var toque := InputEventMouseButton.new()
+	toque.device = -1
+	toque.position = alvo
+	toque.button_index = MOUSE_BUTTON_LEFT
+	toque.pressed = true
+	vila.mouse(toque)
+	vila.tempo += 0.31
+	c.atualizar(vila.terreno())
+	if c.tipo != "Casa" or not c.molde.visible:
+		return false
+	var inicial_toque = c.angulo
+	vila.controle(1)
+	if not is_equal_approx(c.angulo-inicial_toque,PI/4):
+		return false
+	vila.cancelar()
 	botao(vila,alvo,MOUSE_BUTTON_MIDDLE,true)
 	if c.tipo != "Casa" or vila.giro != giro:
 		return false
@@ -325,27 +354,37 @@ func testar_obras(vila) -> bool:
 		return false
 	c.cancelar()
 	var antes = c.prontos.size()
+	var populacao = r.moradores.size()
+	var equipe := 0
 	var interrompeu := false
 	for i in 1800:
 		r.atualizar(0.1)
+		for o in c.obras:
+			var pessoas = r.moradores.filter(func(m): return m.obra == o).size()
+			if pessoas > (2 if o.tipo == "Estrada" else 3):
+				return false
+			equipe = maxi(equipe,pessoas)
 		if not interrompeu:
 			for m in r.moradores:
 				if m.estado == "construir":
 					var obra = m.obra
 					var feito = obra.feito
+					var colegas = r.moradores.filter(func(outro): return outro != m and outro.obra == obra and outro.estado == "construir").size()
 					vila.segurado = m.corpo
 					r.atualizar(0.1)
 					vila.segurado = null
-					if obra.feito != feito or not m.obra.is_empty():
+					if not is_equal_approx(obra.feito,feito+0.1*colegas) or not m.obra.is_empty():
 						return false
 					interrompeu = true
 					break
 		if c.obras.is_empty():
 			break
-	print("Obras restantes ",c.obras.size())
+	print("Obras restantes ",c.obras.size()," • maior equipe ",equipe)
+	if populacao >= 16 and equipe != 3:
+		return false
 	if vila.milagres.alinhamento != 3 or vila.tutu.barra.value != 3:
 		return false
-	if r.moradores.size() != 4 or not interrompeu or c.prontos.size() != antes+3 or not c.vias.back().pronta:
+	if r.moradores.size() != populacao+1 or not interrompeu or c.prontos.size() != antes+3 or not c.vias.back().pronta:
 		return false
 	# Copiar uma casa pronta com o botão central mantém a câmera parada.
 	r.estoque.madeira = 6
@@ -566,6 +605,80 @@ func abrir_partida(caminho: String):
 			break
 	return jogo
 
+func testar_revisao() -> bool:
+	var caminho := "user://revisao-%d.save" % Time.get_ticks_usec()
+	var jogo = await abrir_partida(caminho)
+	jogo.comecar()
+	var v = jogo.vila
+	var r = v.rotinas
+	r.preparar_mapa()
+	v.som.button_pressed = true
+	v.som.tocar("girar")
+	var mudo: bool = v.som.sons.is_empty()
+	v.som.button_pressed = false
+	v.som.tocar("girar")
+	var deposito = v.get_node("Deposito").position
+	var arvores = r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("pedra.glb"))
+	var pedras = r.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("pedra.glb"))
+	v.destacar(arvores[0])
+	var parte = arvores[0].find_children("*","MeshInstance3D")[0]
+	var aceso: bool = parte.material_overlay == v.brilho
+	v.destacar(null)
+	v.pousar(pedras[0],deposito,Vector3.ZERO)
+	for i in 4:
+		v.pousar(arvores[i],deposito,Vector3.ZERO)
+	var ok: bool = mudo and v.som.sons.has("girar") and aceso and parte.material_overlay == null
+	ok = ok and r.estoque == {"madeira":20,"pedra":5} and r.fe == 20 and v.objetivos().contains("4/5")
+	v.pousar(arvores[4],deposito,Vector3.ZERO)
+	ok = ok and r.fe == 30 and v.lume == 1 and v.milagres.alinhamento == 6
+	var terra = v.solo_em(Vector3(40,0,75))
+	v.pousar(arvores[5],terra,Vector3(20,-16,0))
+	ok = ok and absf(arvores[5].rotation.z) > 1
+	v.pousar(arvores[5],terra,Vector3.ZERO)
+	ok = ok and is_zero_approx(arvores[5].rotation.z)
+	var pessoa = r.moradores[0].corpo
+	pessoa.position = Vector3(800,1,800)
+	v.voos[pessoa] = Vector3(20,-15,0)
+	v.atualizar_voos(0.1)
+	ok = ok and r.moradores.size() == 15 and v.brasa == 1 and r.fe == 40 and v.milagres.alinhamento == -9
+	v.tutu.ensinar(false)
+	var m = r.moradores[0]
+	v.pousar(pedras[1],m.corpo.position,Vector3(15,-20,0))
+	ok = ok and m.estado == "atordoado" and m.tempo == 3 and v.brasa == 3 and r.fe == 60
+	v.tutu.vitima = m.corpo
+	m.corpo.position = v.tutu.corpo.position
+	v.tutu.atualizar(0.1,null)
+	ok = ok and v.tutu.carga == m.corpo
+	v.tutu.atualizar(1.31,null)
+	ok = ok and m.corpo in v.voos and v.tutu.arremessou
+	v.tutu.ensinar(true)
+	ok = ok and is_equal_approx(v.tutu.bondade,-0.36)
+	jogo.salvar()
+	jogo.free()
+	jogo = await abrir_partida(caminho)
+	v = jogo.vila
+	ok = ok and v.rotinas.moradores.size() == 15 and v.rotinas.moradores[0].tipo == "pedra"
+	ok = ok and v.lume == 1 and v.brasa == 3 and v.rotinas.fe == 60
+	for evento in ["Casa","Carinho","Chuva","Ajudar","Santuário","Vila","Fogo","Totem","Arremessar"]:
+		v.missao(evento)
+	v.missao("Vila")
+	ok = ok and v.lume == 7 and v.brasa == 6 and v.rotinas.fe == 150
+	var antigo = jogo.Arquivo.ler(caminho)
+	antigo.erase("missoes")
+	antigo.erase("arremessou")
+	antigo.pessoas.resize(3)
+	for morador in antigo.pessoas:
+		morador.erase("tipo")
+		morador.erase("segurando")
+	ok = ok and jogo.Arquivo.gravar(caminho,antigo)
+	jogo.free()
+	jogo = await abrir_partida(caminho)
+	ok = ok and jogo.vila.rotinas.moradores.size() == 3 and jogo.vila.lume == 0 and jogo.vila.brasa == 0
+	jogo.free()
+	DirAccess.remove_absolute(caminho)
+	print("Depósito, mar, missões, impacto, arremesso do Tutu e recarga ",ok)
+	return ok
+
 func testar_partida() -> bool:
 	var caminho := "user://teste-%d.save" % Time.get_ticks_usec()
 	var jogo = await abrir_partida(caminho)
@@ -575,6 +688,8 @@ func testar_partida() -> bool:
 	ok = ok and not FileAccess.file_exists(caminho) and v.tempo == 0
 	jogo.jogar.pressed.emit()
 	v.rotinas.preparar_mapa()
+	ok = ok and v.rotinas.moradores.size() == 16 and v.rotinas.estoque == {"madeira":4,"pedra":2}
+	print("Início com 16 aldeões e estoque web ",ok)
 	ok = testar_obras(v) and ok
 	if v.construcao.obras.is_empty():
 		return false
@@ -591,7 +706,7 @@ func testar_partida() -> bool:
 	v.milagres.chover(ponto)
 	v.milagres.incendiar(fonte,2.5)
 	jogo._physics_process(15)
-	ok = ok and FileAccess.file_exists(caminho) and v.rotinas.moradores.size() == 5
+	ok = ok and FileAccess.file_exists(caminho) and v.rotinas.moradores.size() == 18
 	jogo.free()
 	jogo = await abrir_partida(caminho)
 	v = jogo.vila
@@ -600,7 +715,7 @@ func testar_partida() -> bool:
 	ok = ok and jogo.jogar.text == "Continuar" and r.estoque.madeira == 42 and r.fe == 77.5
 	ok = ok and v.giro == 1.23 and v.tutu.bondade == 0.35 and v.milagres.alinhamento == 7
 	ok = ok and v.milagres.chuvas.size() == 1 and v.milagres.incendios.size() == 1
-	ok = ok and r.moradores.size() == 5 and r.moradores[0].carga == 2 and r.painel.text.contains("5/24")
+	ok = ok and r.moradores.size() == 18 and r.moradores[0].carga == 2 and r.painel.text.contains("18/24")
 	ok = ok and r.reservas.keys().any(func(n): return n.position == ponto and r.reservas[n] == 7)
 	ok = ok and c.obras.size() == 1 and c.obras[0].feito == 4.5 and c.vias.back().pronta
 	ok = ok and c.prontos.size() == 10 and c.historico.all(func(o): return o.modelo.is_visible_in_tree())

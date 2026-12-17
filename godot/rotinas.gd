@@ -13,6 +13,7 @@ class Morador:
 	var pacote := Node3D.new()
 	var viagens := 0
 	var obra: Dictionary = {}
+	var posto := 0
 	var ja_rezou := false
 	var brilho: CPUParticles3D
 
@@ -33,7 +34,7 @@ class Morador:
 
 var vila: Node3D
 var moradores: Array[Morador] = []
-var estoque := {"madeira": 0, "pedra": 0}
+var estoque := {"madeira": 4, "pedra": 2}
 var reservas: Dictionary[Node3D, int] = {}
 var fe := 20.0
 var mapa := AStarGrid2D.new()
@@ -57,7 +58,7 @@ func nascer(casa: Node3D) -> Morador:
 	var ponto = vila.solo_em(entrada.global_position)
 	return registrar(vila.criar_aldeao(ponto if ponto != null else entrada.global_position), entrada)
 
-func registrar(objeto: Node3D, entrada: Node3D) -> Morador:
+func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	var m := Morador.new()
 	m.corpo = objeto
 	m.brilho = CPUParticles3D.new()
@@ -80,6 +81,8 @@ func registrar(objeto: Node3D, entrada: Node3D) -> Morador:
 	m.corpo.add_child(m.brilho)
 	m.casa = entrada
 	m.tipo = "pedra" if moradores.size() % 3 == 1 else "madeira"
+	if not tipo.is_empty():
+		m.tipo = tipo
 	m.tempo = (moradores.size() % 3) * 0.5 + 0.3
 	preparar_carga(m)
 	moradores.append(m)
@@ -211,7 +214,7 @@ func assustar(centro: Vector2) -> void:
 	for m in moradores:
 		var p := plano(m.corpo.position)
 		var d := centro.distance_to(p)
-		if d >= 11 or m.corpo == vila.segurado or m.corpo in vila.voos:
+		if d >= 11 or m.corpo == vila.tutu.carga or m.corpo == vila.segurado or m.corpo in vila.voos:
 			continue
 		m.esperar()
 		if d < 3:
@@ -223,17 +226,34 @@ func assustar(centro: Vector2) -> void:
 			if ir(m, Vector3(fuga.x,0,fuga.y), "fugir"):
 				m.tempo = duracao
 
+func posto_de_obra(obra: Dictionary, i: int) -> Vector3:
+	if obra.tipo == "Estrada":
+		var a: Vector2 = obra.via.a
+		var b: Vector2 = obra.via.b
+		var lado := a.direction_to(b).orthogonal() * (2.4 if i == 0 else -2.4)
+		var p := a.lerp(b,(i+1)/3.0) + lado
+		return Vector3(p.x,0,p.y)
+	var raio: float = vila.construcao.RAIO[obra.tipo] * sqrt(2.0) + 0.9
+	var angulo: float = obra.modelo.rotation.y + TAU*i/3 + 0.4
+	return obra.alvo + Vector3(sin(angulo),0,cos(angulo))*raio
+
 func decidir(m: Morador) -> void:
 	if m.carga > 0:
 		ir(m, vila.get_node("Deposito").position, "entregar")
 		return
 	for obra in vila.construcao.obras:
-		if not moradores.any(func(outro): return outro.obra == obra):
-			if ir(m, obra.alvo, "canteiro"):
+		var limite := 2 if obra.tipo == "Estrada" else 3
+		if plano(m.corpo.position).distance_to(plano(obra.alvo)) >= 140:
+			continue
+		for i in limite:
+			if moradores.any(func(outro): return outro.obra == obra and outro.posto == i):
+				continue
+			if ir(m, posto_de_obra(obra,i), "canteiro"):
 				m.obra = obra
+				m.posto = i
 				return
-	var rezando := moradores.any(func(outro): return outro.estado in ["templo", "rezar"])
-	var primeira_reza := m == moradores[2] and not m.ja_rezou
+	var rezando := moradores.filter(func(outro): return outro.estado in ["templo", "rezar"]).size() >= ceili(moradores.size()*0.28)
+	var primeira_reza := moradores.find(m) == 2 and not m.ja_rezou
 	if not rezando and (primeira_reza or randf() < 0.22 or m.viagens >= 2):
 		if rezar_perto(m):
 			m.ja_rezou = true
@@ -279,6 +299,8 @@ func andar(m: Morador, dt: float) -> void:
 	m.corpo.rotation.y = atan2(frente.x, frente.y)
 	match m.estado:
 		"canteiro":
+			frente = plano(m.obra.alvo) - q
+			m.corpo.rotation.y = atan2(frente.x,frente.y)
 			m.estado = "construir"
 			m.animar("Man_Clapping")
 		"buscar":
@@ -308,7 +330,7 @@ func atualizar(dt: float) -> void:
 			return
 		preparar_mapa()
 	for m in moradores:
-		if m.corpo == vila.segurado or m.corpo in vila.voos:
+		if m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos:
 			if m.estado != "suspenso":
 				m.esperar()
 				m.estado = "suspenso"
@@ -328,6 +350,8 @@ func atualizar(dt: float) -> void:
 			else:
 				m.corpo.rotation.y += dt * 6
 			continue
+		if not m.obra.is_empty() and m.obra not in vila.construcao.obras:
+			m.esperar()
 		if not m.caminho.is_empty():
 			andar(m, dt)
 			continue

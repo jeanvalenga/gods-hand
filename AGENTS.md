@@ -35,7 +35,7 @@ for t in town_test road_test rot_test drag_test grip_test tray_test save_test vi
 Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js` termina com "OK no exceptions". Não suba `game.js` nem `node_modules`.
 
 ## Onde paramos
-- Godot 4.8, etapa 5 de 7 concluída. Clique no Tutu para ensinar ou use Chamar Tutu. Ele contorna obras, segue a mão por 18 s e pode entregar árvores por 4 madeiras. Conferir o ritmo e as animações provisórias. A vila começa com 20 de fé. Aldeões rezam no templo, santuário e totem. Chuva e Fogo custam 40 de fé cada. Conferir o ritmo e os efeitos em jogo. A mão pega e arremessa. Aldeões coletam, rezam e constroem. A barra oferece casa, santuário, totem e estrada. Pressionar a rodinha e arrastar copia uma construção pronta ou inicia uma estrada. Ver pendências no backlog.
+- Godot 4.8, revisão da etapa 7 de 7 concluída. Abrir godot/project.godot e usar F5. Nova partida com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Entregas pela mão, missões de Lume e Brasa, equipes de obra, Tutu ajudando ou arremessando e salvamento em user://avora.save. Conferir uma partida até Cidade e as diferenças por sistema no backlog.md.
 - Jean escolheu migrar gradualmente para Godot, com arte provisória substituível. A primeira entrega é uma prévia independente em `godot/project.godot` (Godot 4.8). A versão jogável continua no navegador. Não substituir o site durante a migração.
 - Ver controles e comandos em `COMO_RODAR.md`. Rodar também `godot/tests/avora_test.gd` após importar. Versionar .import e .uid, ignorar o cache .godot. Manter lógica, entrada e colisão fora da arte. Higgsfield fica para o futuro e não é dependência do projeto.
 - Fase 1 (base da cidade) está completa e aprovada (1.1 a 1.7).
