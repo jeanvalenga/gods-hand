@@ -14,6 +14,7 @@ class Morador:
 	var viagens := 0
 	var obra: Dictionary = {}
 	var ja_rezou := false
+	var brilho: CPUParticles3D
 
 	func animar(nome: String) -> void:
 		var player: AnimationPlayer = corpo.get_node("AnimationPlayer")
@@ -23,6 +24,7 @@ class Morador:
 
 	func esperar() -> void:
 		estado = "espera"
+		brilho.emitting = false
 		tempo = randf_range(1, 5)
 		caminho.clear()
 		fonte = null
@@ -33,7 +35,7 @@ var vila: Node3D
 var moradores: Array[Morador] = []
 var estoque := {"madeira": 0, "pedra": 0}
 var reservas: Dictionary[Node3D, int] = {}
-var fe := 0.0
+var fe := 20.0
 var mapa := AStarGrid2D.new()
 var painel := Label.new()
 
@@ -49,6 +51,24 @@ func _init(cena: Node3D) -> void:
 			continue
 		var m := Morador.new()
 		m.corpo = objeto
+		m.brilho = CPUParticles3D.new()
+		m.brilho.emitting = false
+		m.brilho.position = Vector3.UP * 6
+		m.brilho.amount = 5
+		m.brilho.lifetime = 1.8
+		m.brilho.direction = Vector3.UP
+		m.brilho.gravity = Vector3.ZERO
+		m.brilho.initial_velocity_min = 1.5
+		m.brilho.initial_velocity_max = 2
+		var luz := SphereMesh.new()
+		var ouro := StandardMaterial3D.new()
+		ouro.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ouro.albedo_color = Color("ffe39a")
+		luz.material = ouro
+		m.brilho.mesh = luz
+		m.brilho.scale_amount_min = 0.09
+		m.brilho.scale_amount_max = 0.16
+		m.corpo.add_child(m.brilho)
 		m.casa = vila.get_node("Casa%d/Entrada" % (moradores.size() + 1))
 		m.tipo = "pedra" if moradores.size() == 1 else "madeira"
 		m.tempo = moradores.size() * 0.5 + 0.3
@@ -142,6 +162,35 @@ func ir(m: Morador, local: Vector3, estado: String, minimo := 0.0) -> bool:
 	m.animar("Man_Walk")
 	return true
 
+func rezar_perto(m: Morador) -> bool:
+	var templo: Node3D = vila.get_node("Templo")
+	var local := templo
+	var p := plano(m.corpo.position)
+	var melhor := p.distance_to(plano(templo.position)) * 1.5
+	for n: Node3D in vila.construcao.prontos:
+		if vila.construcao.prontos[n] in ["Santuário", "Totem"]:
+			var d := p.distance_to(plano(n.position))
+			if d < melhor:
+				local = n
+				melhor = d
+	return ir(m, local.position, "templo", 8.6 if local == templo else 2.9)
+
+func assustar(centro: Vector2) -> void:
+	for m in moradores:
+		var p := plano(m.corpo.position)
+		var d := centro.distance_to(p)
+		if d >= 11 or m.corpo == vila.segurado or m.corpo in vila.voos:
+			continue
+		m.esperar()
+		if d < 3:
+			m.estado = "atordoado"
+			m.tempo = 4
+		else:
+			var duracao := randf_range(3,5)
+			var fuga := p + centro.direction_to(p) * 5 * duracao
+			if ir(m, Vector3(fuga.x,0,fuga.y), "fugir"):
+				m.tempo = duracao
+
 func decidir(m: Morador) -> void:
 	if m.carga > 0:
 		ir(m, vila.get_node("Deposito").position, "entregar")
@@ -154,13 +203,13 @@ func decidir(m: Morador) -> void:
 	var rezando := moradores.any(func(outro): return outro.estado in ["templo", "rezar"])
 	var primeira_reza := m == moradores[2] and not m.ja_rezou
 	if not rezando and (primeira_reza or randf() < 0.22 or m.viagens >= 2):
-		if ir(m, vila.get_node("Templo").position, "templo"):
+		if rezar_perto(m):
 			m.ja_rezou = true
 			m.viagens = 0
 			return
 	var candidatas: Array[Node3D] = []
 	for fonte in reservas:
-		if reservas[fonte] <= 0 or fonte == vila.segurado or fonte in vila.voos:
+		if fonte in vila.milagres.incendios or reservas[fonte] <= 0 or fonte == vila.segurado or fonte in vila.voos:
 			continue
 		if fonte.scene_file_path.ends_with("/pedra.glb") != (m.tipo == "pedra"):
 			continue
@@ -177,7 +226,9 @@ func decidir(m: Morador) -> void:
 func andar(m: Morador, dt: float) -> void:
 	var p := plano(m.corpo.position)
 	var velocidade := 2.4 if m.estado == "templo" else 1.7
-	if vila.construcao.ligado(p):
+	if m.estado == "fugir":
+		velocidade = 5
+	elif vila.construcao.ligado(p):
 		velocidade *= 1.6
 	var q := p.move_toward(m.caminho[0], velocidade * dt)
 	var solo = vila.solo_em(Vector3(q.x, 0, q.y))
@@ -210,9 +261,10 @@ func andar(m: Morador, dt: float) -> void:
 			m.esperar()
 		"templo":
 			m.estado = "rezar"
+			m.brilho.emitting = true
 			m.tempo = randf_range(9,16)
 			m.animar("Man_Clapping")
-		"voltar":
+		"voltar", "fugir":
 			m.esperar()
 
 func atualizar(dt: float) -> void:
@@ -235,6 +287,15 @@ func atualizar(dt: float) -> void:
 		fe += dt * 0.015
 		if m.fonte and (m.fonte == vila.segurado or m.fonte in vila.voos or m.fonte.position != m.alvo):
 			m.esperar()
+		if m.estado in ["fugir", "atordoado"]:
+			m.tempo -= dt
+			if m.tempo <= 0:
+				m.esperar()
+			elif m.estado == "fugir":
+				andar(m,dt)
+			else:
+				m.corpo.rotation.y += dt * 6
+			continue
 		if not m.caminho.is_empty():
 			andar(m, dt)
 			continue
@@ -244,7 +305,8 @@ func atualizar(dt: float) -> void:
 				m.esperar()
 			continue
 		if m.estado == "rezar":
-			fe += minf(dt, m.tempo) * 0.18
+			var templo: bool = m.alvo == vila.get_node("Templo").position
+			fe += minf(dt, m.tempo) * (0.18 if templo else 0.30)
 		m.tempo -= dt
 		if m.tempo > 0:
 			continue
@@ -266,4 +328,6 @@ func atualizar(dt: float) -> void:
 			"rezar":
 				m.esperar()
 				ir(m, m.casa.global_position, "voltar")
-	painel.text = "Madeira %d    Pedra %d    Fé %.1f" % [estoque.madeira, estoque.pedra, fe]
+	painel.text = "Madeira %d    Pedra %d    Fé %d    Em oração %d    Alinhamento %+d" % [
+		estoque.madeira, estoque.pedra, floori(fe),
+		moradores.filter(func(m): return m.estado == "rezar").size(), vila.milagres.alinhamento]

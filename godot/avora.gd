@@ -11,6 +11,7 @@ var fixos: Array[Rect2] = []
 var historico: Array[Vector3] = [] # X e Z do cursor no terreno, tempo em Y
 var construcao: RefCounted
 var rotinas: RefCounted
+var milagres: RefCounted
 var tempo := 0.0
 var dedos: Array[Node3D] = []
 var polegar: Node3D
@@ -49,6 +50,7 @@ func _ready() -> void:
 	preparar_ilha()
 	rotinas = preload("res://rotinas.gd").new(self)
 	construcao = preload("res://construcao.gd").new(self)
+	milagres = preload("res://milagres.gd").new(self)
 	preparar_mao()
 	cursor = get_viewport().get_mouse_position()
 	get_window().focus_exited.connect(cancelar)
@@ -128,11 +130,7 @@ func preparar_ilha() -> void:
 			var tamanho := (lote.shape as BoxShape3D).size
 			fixos.append(projecao(lote.global_transform * AABB(-tamanho / 2, tamanho)))
 		if objeto is Node3D and objeto.scene_file_path.get_file().get_basename() in ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]:
-			var caixa := AABB()
-			for parte: MeshInstance3D in objeto.find_children("*", "MeshInstance3D"):
-				var local: Transform3D = objeto.global_transform.affine_inverse() * parte.global_transform
-				caixa = caixa.merge(local * parte.get_aabb())
-			caixas[objeto as Node3D] = caixa
+			registrar(objeto)
 	for ponto in [Vector3(6, 14.46, 24), Vector3(9, 14.46, 22), Vector3(3, 14.46, 26)]:
 		var pessoa := ALDEAO.instantiate() as Node3D
 		add_child(pessoa)
@@ -141,7 +139,25 @@ func preparar_ilha() -> void:
 		pessoa.get_node("AnimationPlayer").play("Man_Idle")
 		caixas[pessoa] = AABB(Vector3(-1.3, 0, -1.3), Vector3(2.6, 5.5, 2.6))
 
+func registrar(objeto: Node3D) -> void:
+	var caixa := AABB()
+	for parte: MeshInstance3D in objeto.find_children("*", "MeshInstance3D"):
+		var local: Transform3D = objeto.global_transform.affine_inverse() * parte.global_transform
+		caixa = caixa.merge(local * parte.get_aabb())
+	caixas[objeto as Node3D] = caixa
+
+func remover_arvore(arvore: Node3D) -> void:
+	for m in rotinas.moradores:
+		if m.fonte == arvore:
+			m.esperar()
+	milagres.apagar(arvore)
+	milagres.brotos.erase(arvore)
+	rotinas.reservas.erase(arvore)
+	caixas.erase(arvore)
+	arvore.queue_free()
+
 func cancelar() -> void:
+	milagres.cancelar()
 	construcao.cancelar()
 	eventos.clear()
 	ancora = null
@@ -161,7 +177,7 @@ func escolher(chao: Vector3) -> Node3D:
 	var perto := inicio.distance_squared_to(chao)
 	var escolhido: Node3D
 	for objeto in caixas:
-		if objeto in voos:
+		if objeto in voos or objeto in milagres.incendios or objeto in milagres.brotos:
 			continue
 		var local := objeto.global_transform.affine_inverse()
 		var ponto = caixas[objeto].intersects_segment(local * inicio, local * chao)
@@ -175,7 +191,8 @@ func escolher(chao: Vector3) -> Node3D:
 func mouse(event: InputEventMouse) -> void:
 	cursor = event.position
 	if event is InputEventMouseButton and not segurado and ancora == null:
-		if construcao.mouse(event, terreno()):
+		var solo = terreno()
+		if milagres.mouse(event, solo) or construcao.mouse(event, solo):
 			return
 	if event is InputEventMouseMotion:
 		if ancora != null:
@@ -226,6 +243,7 @@ func _physics_process(dt: float) -> void:
 	for evento in eventos:
 		mouse(evento)
 	eventos.clear()
+	milagres.atualizar(dt)
 	rotinas.atualizar(dt)
 	if ancora == null:
 		if construcao.tipo in ["", "Estrada"]:
@@ -237,6 +255,7 @@ func _physics_process(dt: float) -> void:
 		atualizar_camera()
 	var chao = terreno()
 	construcao.atualizar(chao)
+	milagres.mirar(chao)
 	animar_mao(dt)
 	$Mao.visible = chao != null
 	if chao == null:
@@ -246,7 +265,7 @@ func _physics_process(dt: float) -> void:
 		amostrar(chao)
 		chao = destino(chao)
 		segurado.position = chao + Vector3.UP * 1.2
-		altura = 1.2 + caixas[segurado].end.y * segurado.scale.y
+		altura = 1.9 if segurado == milagres.bola else 1.2 + caixas[segurado].end.y * segurado.scale.y
 	$Mao.scale = Vector3.ONE * minf(1.0, distancia / 20.0)
 	$Mao.rotation = Vector3(-0.9, giro, -0.26)
 	$Mao.position = chao + Vector3.UP * altura - $Mao.basis * Vector3(0, 0, -2.2)
@@ -280,6 +299,13 @@ func amostrar(ponto: Vector3) -> void:
 
 func soltar(chao: Variant) -> void:
 	var ponto := destino(chao)
+	if segurado == milagres.bola:
+		amostrar(ponto)
+		segurado.position = ponto + Vector3.UP * 1.2
+		voos[segurado] = impulso_do_arrasto()
+		segurado.create_tween().tween_property(segurado, "scale", Vector3.ONE * 2.2, 0.2)
+		milagres.bola = null
+		return
 	if ponto == origem:
 		segurado.position = origem
 		return
@@ -309,6 +335,14 @@ func atualizar_voos(dt: float) -> void:
 		voos[objeto].y -= 30 * dt
 		var proximo := objeto.position + voos[objeto] * dt
 		var solo = solo_em(proximo)
+		if objeto not in caixas:
+			if proximo.y > (solo.y if solo != null else 0.0):
+				objeto.position = proximo
+				continue
+			voos.erase(objeto)
+			objeto.queue_free()
+			milagres.explodir(solo if solo != null else Vector3(proximo.x,0,proximo.z))
+			continue
 		if solo == null:
 			solo = solo_em(objeto.position)
 		elif proximo.y > solo.y:

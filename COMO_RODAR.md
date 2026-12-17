@@ -117,6 +117,11 @@ Aguarde os aldeões entregarem madeira e pedra. Clique em um molde na barra ou a
 
 Para fazer uma estrada, escolha **Estrada**, pressione o esquerdo em uma rua e arraste de 3 a 45 m. Solte para confirmar. Para copiar um prédio pronto ou continuar uma via, pressione a rodinha sobre ele e arraste. Cada obra mostra a porcentagem concluída.
 
+A vila começa com 20 de fé. Pressione **4** para ver o templo. O brilho dourado indica uma oração. Com 40 de fé, escolha um milagre na barra. Esc cancela a seleção.
+
+- **Chuva** custa 40 de fé ao soltar o clique no terreno. Mire o círculo sobre árvores em chamas ou em terreno livre para fazer brotar novas árvores.
+- **Fogo** custa 40 de fé ao pressionar o esquerdo no terreno. Segure para mirar e solte em movimento para arremessar. Solte parado para atingir o chão logo abaixo.
+
 ### Trocar a arte de uma casa
 
 A cena `godot/casa.tscn` mantém a colisão e a entrada. O nó Visual instancia a cena escolhida em `modelo`. Use um GLB ou uma cena 3D sem colisores próprios, com a base no centro do lote, Y para cima e a porta voltada para +Z. Ajuste a escala dentro do modelo para caber no lote quadrado de 3,748 unidades. Para testar uma arte nova com V, altere a referência CASA_B em `godot/avora.gd`.

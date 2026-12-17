@@ -69,6 +69,7 @@ func cancelar() -> void:
 	aviso.text = ""
 
 func selecionar(nome: String) -> void:
+	vila.milagres.cancelar()
 	cancelar()
 	tipo = nome
 	molde = preload("res://casa.tscn").instantiate() if nome == "Casa" else Node3D.new()
@@ -334,12 +335,7 @@ func atualizar(p: Variant) -> void:
 func confirmar() -> void:
 	var r = vila.rotinas
 	for arvore in limpar:
-		for m in r.moradores:
-			if m.fonte == arvore:
-				m.esperar()
-		r.reservas.erase(arvore)
-		vila.caixas.erase(arvore)
-		arvore.queue_free()
+		vila.remover_arvore(arvore)
 	limpar.clear()
 	r.estoque.madeira -= custo.x
 	r.estoque.pedra -= custo.y

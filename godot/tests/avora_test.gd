@@ -124,6 +124,13 @@ func testar() -> void:
 	await physics_frame
 	ok = testar_rotinas(vila) and ok
 	ok = testar_obras(vila) and ok
+	ok = testar_locais(vila) and ok
+	vila.free()
+	vila = preload("res://avora.tscn").instantiate()
+	root.add_child(vila)
+	await physics_frame
+	await physics_frame
+	ok = testar_milagres(vila) and ok
 	if ok:
 		print("TUDO OK")
 	else:
@@ -193,7 +200,7 @@ func testar_rotinas(vila) -> bool:
 	if r.plano(pessoa.corpo.position).distance_to(Vector2(9, 20)) > 0.1:
 		return false
 	return (interrompeu and fonte_interrompida and estados.has_all(["trabalhar", "rezar", "voltar"])
-		and r.fe > 10 and r.estoque.madeira > 0 and r.estoque.pedra > 0)
+		and r.fe > 30 and r.estoque.madeira > 0 and r.estoque.pedra > 0)
 
 func botao(vila, ponto: Vector2, indice: MouseButton, pressionado: bool) -> void:
 	var evento := InputEventMouseButton.new()
@@ -342,3 +349,99 @@ func testar_obras(vila) -> bool:
 				botao(vila,destino,MOUSE_BUTTON_MIDDLE,false)
 				return c.obras.size() == 1 and r.estoque.madeira == 0 and vila.giro == giro
 	return false
+
+func testar_locais(vila) -> bool:
+	var r = vila.rotinas
+	var m = r.moradores[0]
+	var locais := 0
+	for n in vila.construcao.prontos:
+		if vila.construcao.prontos[n] not in ["Santuário","Totem"]:
+			continue
+		for pessoa in r.moradores:
+			pessoa.esperar()
+		m.corpo.position = n.position
+		if not r.rezar_perto(m) or m.alvo != n.position:
+			return false
+		for i in 200:
+			r.andar(m,0.1)
+			if m.estado == "rezar":
+				break
+		if m.estado != "rezar" or not m.brilho.emitting:
+			return false
+		var antes: float = r.fe
+		r.atualizar(0.1)
+		if not is_equal_approx(r.fe-antes,0.0345):
+			return false
+		locais += 1
+	return locais == 2
+
+func clicar(vila, ponto: Vector2) -> void:
+	botao(vila,ponto,MOUSE_BUTTON_LEFT,true)
+	botao(vila,ponto,MOUSE_BUTTON_LEFT,false)
+
+func testar_milagres(vila) -> bool:
+	var r = vila.rotinas
+	var magia = vila.milagres
+	var barra = vila.construcao.barra
+	var fogo = barra.get_node("Fogo").get_global_rect().get_center()
+	var chuva = barra.get_node("Chuva").get_global_rect().get_center()
+	var ok: bool = floori(r.fe) == 20
+	clicar(vila,fogo)
+	ok = ok and magia.escolha == "" and vila.construcao.aviso.text.contains("Falta")
+	var m = r.moradores[0]
+	m.esperar()
+	m.alvo = vila.get_node("Templo").position
+	m.estado = "rezar"
+	m.tempo = 10
+	r.fe = 0
+	r.atualizar(1)
+	ok = ok and is_equal_approx(r.fe,0.225)
+	r.fe = 80
+	clicar(vila,chuva)
+	vila.cancelar()
+	ok = ok and magia.escolha == "" and r.fe == 80
+	var alvo := Vector2(720,405)
+	mover(vila,alvo)
+	var solo = vila.terreno()
+	var arvore = vila.get_node("Arvore14")
+	arvore.position = solo
+	clicar(vila,fogo)
+	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
+	ok = ok and magia.bola != null and vila.segurado == magia.bola and r.fe == 40
+	botao(vila,alvo,MOUSE_BUTTON_LEFT,false)
+	for i in 25:
+		vila.atualizar_voos(0.02)
+	ok = ok and vila.voos.is_empty() and arvore in magia.incendios and magia.alinhamento == -8
+	ok = ok and m.estado in ["atordoado","fugir"]
+	clicar(vila,chuva)
+	ok = ok and r.fe == 40 and magia.escolha == "Chuva"
+	clicar(vila,alvo)
+	ok = ok and r.fe == 0 and magia.chuvas.size() == 1 and magia.alinhamento == -4
+	for i in 10:
+		magia.atualizar(0.1)
+	ok = ok and arvore not in magia.incendios and arvore in r.reservas
+	var campo = vila.solo_em(Vector3(40,0,75))
+	magia.chover(campo)
+	var antes = r.reservas.size()
+	for i in 120:
+		magia.atualizar(0.1)
+	ok = ok and magia.chuvas.is_empty() and r.reservas.size() > antes and r.reservas.size() <= antes+7
+	magia.explodir(solo)
+	for i in 50:
+		magia.atualizar(0.1)
+	ok = ok and arvore not in vila.caixas and arvore not in r.reservas
+	var saldo = magia.alinhamento
+	magia.explodir(Vector3.ZERO)
+	ok = ok and magia.alinhamento == saldo
+	r.fe = 40
+	clicar(vila,fogo)
+	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
+	var bola = magia.bola
+	vila.tempo += 0.08
+	botao(vila,alvo + Vector2(100,0),MOUSE_BUTTON_LEFT,false)
+	ok = ok and bola in vila.voos and vila.voos[bola].y > 7 and r.fe == 0
+	for i in 240:
+		vila.atualizar_voos(0.02)
+	ok = ok and vila.voos.is_empty()
+	print("Fé, templo, Chuva e Fogo ",ok)
+	return ok

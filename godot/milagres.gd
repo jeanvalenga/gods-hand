@@ -1,0 +1,234 @@
+extends RefCounted
+
+const CUSTO = 40
+const ARVORE = preload("res://modelos/arvore.glb")
+var vila: Node3D
+var escolha := ""
+var pressionou := false
+var bola: Node3D
+var alinhamento := 0
+var chuvas: Array[Dictionary] = []
+var incendios := {}
+var brotos: Dictionary[Node3D, float] = {}
+var mira := MeshInstance3D.new()
+
+func _init(cena: Node3D) -> void:
+	vila = cena
+	for nome in ["Chuva", "Fogo"]:
+		var b := Button.new()
+		b.toggle_mode = true
+		b.name = nome
+		b.text = nome + "\n40 fé"
+		b.custom_minimum_size.x = 90
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.focus_mode = Control.FOCUS_NONE
+		vila.construcao.barra.add_child(b)
+	var anel := TorusMesh.new()
+	anel.outer_radius = 10
+	anel.inner_radius = 9.75
+	mira.mesh = anel
+	mira.material_override = tinta("69ccff")
+	mira.hide()
+	vila.add_child(mira)
+
+func tinta(cor: String) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(cor)
+	return mat
+
+func cancelar() -> void:
+	escolha = ""
+	pressionou = false
+	mira.hide()
+	vila.construcao.aviso.text = ""
+	if bola:
+		bola.queue_free()
+		vila.segurado = null
+		bola = null
+
+func mirar(p: Variant) -> void:
+	mira.visible = escolha == "Chuva" and p != null
+	if mira.visible:
+		mira.position = p + Vector3.UP * 0.3
+	for nome in ["Chuva", "Fogo"]:
+		var b: Button = vila.construcao.barra.get_node(nome)
+		b.modulate = Color("888888") if vila.rotinas.fe < CUSTO else Color.WHITE
+		b.button_pressed = escolha == nome
+
+func mouse(e: InputEventMouseButton, p: Variant) -> bool:
+	if e.button_index == MOUSE_BUTTON_MIDDLE:
+		return escolha != ""
+	if e.button_index != MOUSE_BUTTON_LEFT:
+		return false
+	var c = vila.construcao
+	if e.pressed:
+		for nome in ["Chuva", "Fogo"]:
+			if c.barra.get_node(nome).get_global_rect().has_point(e.position):
+				var repetir: bool = escolha == nome
+				c.cancelar()
+				cancelar()
+				if vila.rotinas.fe < CUSTO:
+					c.aviso.text = "Falta fé. Os aldeões geram fé rezando no templo."
+				elif not repetir:
+					escolha = nome
+					c.aviso.text = ("Clique onde deve chover" if nome == "Chuva" else "Segure e arremesse a bola de fogo") + "   •   Esc cancela"
+				return true
+		if c.barra.get_global_rect().has_point(e.position):
+			return false
+	if escolha == "":
+		return false
+	var valido: bool = p != null and not c.barra.get_global_rect().has_point(e.position)
+	if e.pressed:
+		pressionou = valido
+	var criar_bola := escolha == "Fogo" and e.pressed
+	var iniciar_chuva := escolha == "Chuva" and not e.pressed
+	if pressionou and valido and (criar_bola or iniciar_chuva):
+		cancelar()
+		if vila.rotinas.fe < CUSTO:
+			return true
+		vila.rotinas.fe -= CUSTO
+		if criar_bola:
+			bola = esfera(p,Vector3.ONE * 0.66,"ff9526")
+			bola.add_child(particulas("ff6418",0.3,3))
+			vila.segurado = bola
+			vila.origem = p
+			vila.clique = e.position
+			vila.historico.clear()
+			vila.amostrar(p)
+		else:
+			chover(p)
+	if not e.pressed:
+		pressionou = false
+	return true
+
+func esfera(p: Vector3, tamanho: Vector3, cor: String) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	n.mesh = SphereMesh.new()
+	n.scale = tamanho * 2
+	n.position = p
+	n.material_override = tinta(cor)
+	vila.add_child(n)
+	return n
+
+func particulas(cor: String, raio: float, velocidade: float) -> CPUParticles3D:
+	var gotas := CPUParticles3D.new()
+	var chuva := velocidade < 0
+	gotas.amount = 220 if chuva else 36
+	gotas.lifetime = 0.75
+	gotas.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	gotas.emission_box_extents = Vector3(raio,0.1,raio)
+	gotas.direction = Vector3.UP * signf(velocidade)
+	gotas.spread = 0 if chuva else 20
+	gotas.initial_velocity_min = absf(velocidade)
+	gotas.initial_velocity_max = absf(velocidade) * 1.2
+	gotas.gravity = Vector3.ZERO
+	var gota := BoxMesh.new()
+	gota.size = Vector3(0.06,0.9,0.06) if chuva else Vector3(0.3,0.5,0.3)
+	gota.material = tinta(cor)
+	gotas.mesh = gota
+	return gotas
+
+func chover(p: Vector3) -> void:
+	alinhamento = mini(100, alinhamento + 4)
+	var nuvem := Node3D.new()
+	vila.add_child(nuvem)
+	nuvem.position = p + Vector3.UP * 24
+	for i in range(-1,2):
+		var parte := esfera(nuvem.position + Vector3(i*5,1-absi(i),0),Vector3(5,2,7),"8294ad")
+		parte.reparent(nuvem)
+	var gotas := particulas("85d5ff",8,-30)
+	nuvem.add_child(gotas)
+	gotas.emitting = false
+	chuvas.append({centro=p, nuvem=nuvem, gotas=gotas, tempo=9.0, espera=0.6, total=0})
+
+func brotar(centro: Vector3) -> bool:
+	for tentativa in 8:
+		var p := centro + Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*randf_range(1,9)
+		var q := Vector2(p.x,p.z)
+		var solo = vila.solo_em(p)
+		if solo == null or solo.y <= 1.9 or solo.y >= 21 or not vila.construcao.livre(q,1.2,false):
+			continue
+		var inclinado := false
+		for lado in [Vector3.RIGHT,Vector3.FORWARD]:
+			var vizinho = vila.solo_em(p + lado)
+			if vizinho == null or absf(vizinho.y - solo.y) >= 1.1:
+				inclinado = true
+				break
+		if inclinado:
+			continue
+		if q.distance_to(vila.rotinas.plano(vila.get_node("Templo").position)) < 9:
+			continue
+		if vila.fixos.any(func(r): return r.grow(2).has_point(q)):
+			continue
+		if vila.caixas.keys().any(func(n): return vila.area(n,n.position).grow(1).has_point(q)):
+			continue
+		var arvore := ARVORE.instantiate() as Node3D
+		vila.add_child(arvore)
+		arvore.position = solo
+		vila.registrar(arvore)
+		arvore.scale = Vector3.ONE * 0.01
+		brotos[arvore] = 0.0
+		return true
+	return false
+
+func explodir(p: Vector3) -> void:
+	var mar := p.y <= 0
+	var efeito := particulas("eeeeee" if mar else "ff7b24",2,9)
+	efeito.one_shot = true
+	efeito.explosiveness = 1
+	efeito.spread = 90
+	efeito.position = p
+	vila.add_child(efeito)
+	efeito.finished.connect(efeito.queue_free)
+	if mar:
+		return
+	alinhamento = maxi(-100, alinhamento - 8)
+	var r = vila.rotinas
+	var centro := Vector2(p.x,p.z)
+	r.assustar(centro)
+	for n: Node3D in r.reservas.keys() + brotos.keys():
+		if n == vila.segurado or n in vila.voos or n in incendios or n.scene_file_path.ends_with("/pedra.glb"):
+			continue
+		if centro.distance_to(r.plano(n.position)) < 7:
+			for m in r.moradores:
+				if m.fonte == n:
+					m.esperar()
+			var chamas := particulas("ff6718",0.9,6)
+			n.add_child(chamas)
+			incendios[n] = {tempo=randf_range(3,4.5), chamas=chamas}
+
+func apagar(n: Node3D) -> void:
+	if n in incendios:
+		incendios[n].chamas.queue_free()
+		incendios.erase(n)
+
+func atualizar(dt: float) -> void:
+	for n in brotos.keys():
+		brotos[n] = minf(1, brotos[n] + dt * 0.35)
+		n.scale = Vector3.ONE * maxf(0.01, 1 - pow(1 - brotos[n],3))
+		if brotos[n] >= 1:
+			brotos.erase(n)
+			vila.rotinas.reservas[n] = 12
+	for i in range(chuvas.size()-1,-1,-1):
+		var r := chuvas[i]
+		r.tempo -= dt
+		if r.tempo <= 0:
+			r.nuvem.queue_free()
+			chuvas.remove_at(i)
+			continue
+		r.gotas.emitting = r.tempo < 8.5 and r.tempo > 0.8
+		if not r.gotas.emitting:
+			continue
+		r.espera -= dt
+		if r.espera <= 0 and r.total < 7:
+			r.espera = 0.85
+			if brotar(r.centro):
+				r.total += 1
+		for n in incendios.keys():
+			if vila.rotinas.plano(n.position).distance_to(vila.rotinas.plano(r.centro)) < 10:
+				apagar(n)
+	for n in incendios.keys():
+		incendios[n].tempo -= dt
+		if incendios[n].tempo <= 0:
+			vila.remover_arvore(n)
