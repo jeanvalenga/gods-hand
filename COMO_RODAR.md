@@ -26,6 +26,7 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Barra de baixo: construir casa, santuário, totem e estrada; milagres de Chuva e Fogo.
 - Com o molde de casa, santuário ou totem na mão: roda do mouse ou Q/E giram a construção (15° por passo). No celular, os botões de girar da barra giram a construção (45°) enquanto o molde está na mão; sem molde, eles giram a câmera como antes.
 - Para copiar uma casa, um santuário ou um totem pronto, pressione a rodinha do mouse, arraste e solte onde o molde ficar verde. A obra tem o custo normal. Esc cancela.
+- Sem material suficiente, a cópia aparece em vermelho mesmo em terreno livre. O aviso indica quanto falta. Soltar não cria obra nem consome recursos. Para voltar a pegar materiais, cancele o molde com Esc. Se o estoque aumentar enquanto você segura o molde em lugar válido, ele fica verde.
 - Para puxar uma estrada nova, pressione a rodinha sobre uma estrada pronta e arraste. No celular, arraste com o dedo ou segure por cerca de 0,3 s sobre a casa ou estrada.
 - Estrada: clique em **Estrada**, segure numa rua e arraste até onde ela deve ir. Solte para construir. Esc (ou o botão de novo) sai do modo.
 
@@ -54,7 +55,7 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 
 ## O que conferir na 1.4 (construir arrastando)
 - Passe a mão sobre uma casa pronta e arraste com a rodinha pressionada. O molde deve manter o modelo e a rotação. A original fica no lugar. Soltar em lugar livre custa 6 de madeira.
-- Estrada: arraste com a rodinha pressionada sobre uma estrada pronta. O novo trecho parte dali e segue as regras da 1.2. Ao soltar, volta ao modo normal.
+- Estrada: arraste com a rodinha pressionada sobre uma estrada pronta. O novo trecho parte dali e segue as regras da 1.2. Mesmo com zero madeira dá para ver o trecho em vermelho. Soltar encerra a prévia sem construir. Ao soltar, volta ao modo normal.
 - Toda construção agora vira obra: aparece um contorno claro do prédio e ele sobe aos poucos enquanto 1 a 3 aldeões (estrada: 2) vão até lá e trabalham. Quando termina, os aldeões voltam à vida normal e a casa ganha um morador. Vale também pra casa, santuário, totem e estrada escolhidos no menu. Se ninguém estiver livre, o conselheiro avisa e alguém vai assim que puder.
 - Lugar inválido fica vermelho, e soltar ali não constrói (o molde fica na mão, Esc solta).
 - A checagem agora olha o contorno inteiro da construção na rotação escolhida: não deixa encostar na rua, na praça, na plantação, na água, no templo, no poço nem em outra construção. Exemplo: uma casa que cabe reta no lote é recusada se for girada 45° e a quina entrar na rua.
