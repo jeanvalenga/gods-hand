@@ -1116,16 +1116,100 @@ if(window.ASSETS&&window.ASSETS.tutu){try{const A=window.ASSETS,m=A.clone(A.tutu
  tutu.body.clear();tutu.body.add(m);if(fur)tutu.fur=fur;tutu.mx=mx;tutu.acts=acts;tutu.cur=null;tutuPlay('Idle',0)}catch(e){console.warn('Tutu 3D falhou',e)}}
 // ---------- the hand ----------
 const hand={g:new T.Group(),p:new V3(),gp:new V3(),curl:.2,tc:.2,held:null,hist:[],ok:false,fc:[.2,.2,.2,.2],hb:0,gc:null,tx:0,ty:.75};
-const skinM=new T.MeshStandardMaterial({color:0xf3dcc0,roughness:.6,emissive:0x3a2a10,emissiveIntensity:.35}),cuffM=new T.MeshStandardMaterial({color:0xd9b45a,roughness:.3,metalness:.6});
+// A palma, o punho e os dedos usam o mesmo relevo de pele e a mesma cor de alinhamento.
+const pores=cvT(256,(x,S)=>{
+ const r=rng(1707);
+ x.fillStyle='#eadbd1';x.fillRect(0,0,S,S);
+ for(let i=0;i<3800;i++){
+  const u=r()*S,v=r()*S;
+  x.fillStyle=r()<.5?'rgba(126,73,61,.09)':'rgba(255,237,202,.2)';
+  x.beginPath();x.ellipse(u,v,.6+r()*1.8,.6+r()*3,r(),0,7);x.fill()
+ }
+ grain(x,S,47,.34)
+});
+const skinM=new T.MeshStandardMaterial({vertexColors:true,map:pores,bumpMap:pores,bumpScale:.004,color:0xd4aa92,roughness:.72,emissive:0x3a2a10,emissiveIntensity:.25});
+const cuffM=new T.MeshStandardMaterial({color:0xd9b45a,roughness:.42,metalness:.45});
 const HS=1.25,TIP=new V3(0,-.35,-2.55).multiplyScalar(HS),_tq=new V3();
-{const g=hand.g,sc=new T.Group();g.add(sc);const sw=TOUCH?14:20;
- const pm=mesh(new T.SphereGeometry(1,sw+4,sw),skinM);pm.scale.set(.98,.4,1.08);sc.add(pm);
- const wr=mesh(new T.CylinderGeometry(.52,.6,1.5,sw),skinM);wr.rotation.x=Math.PI/2;wr.position.set(0,.06,1.35);sc.add(wr);
- const cuff=mesh(new T.TorusGeometry(.6,.16,10,28),cuffM);cuff.position.set(0,.06,1.95);sc.add(cuff);
- const cap=(r,l)=>{const c=new T.CapsuleGeometry(r,l,5,sw);c.rotateX(Math.PI/2);return c};
- hand.f=[-.6,-.2,.2,.6].map((x,i)=>{const p=new T.Group();p.position.set(x,0,-.82);const L=[.95,1.1,1.05,.8][i],r=[.17,.18,.175,.15][i];const a=mesh(cap(r,L-r*1.6),skinM);a.position.z=-L/2;p.add(a);const q=new T.Group();q.position.z=-L;p.add(q);const b=mesh(cap(r*.92,L*.7-r*1.4),skinM);b.position.z=-L*.35;q.add(b);p.userData.q=q;sc.add(p);return p});
- const th=new T.Group();th.position.set(-.82,-.06,.15);const tb=mesh(cap(.2,.6),skinM);tb.position.z=-.42;th.add(tb);const t2=mesh(cap(.18,.35),skinM);t2.position.set(-.05,0,-.95);th.add(t2);th.rotation.y=.75;sc.add(th);hand.th=th;
- sc.scale.setScalar(HS);scene.add(g)}
+{
+ const sc=new T.Group();hand.g.add(sc);
+ const nail=new T.MeshStandardMaterial({color:0xd19b86,roughness:.38}),crease=new T.MeshPhongMaterial({color:0x885249,shininess:2});
+ const mount=(par,geo,mat,x=0,y=0,z=0)=>{
+  const o=mesh(geo,mat);o.position.set(x,y,z);par.add(o);return o
+ };
+ const palm=loft([
+  [-1.96,.525,.34,0,0,.65],[-1.82,.53,.355,0,0,.76],[-1.39,.535,.35,0,0,.87],
+  [-1.12,.51,.314,.012,0,.94],[-.85,.535,.325,.022,0,.9],[-.69,.58,.34,.015,-.01],
+  [-.51,.665,.36,-.018,-.015],[-.28,.785,.375,-.045,-.02],[0,.895,.39,-.059,-.01],
+  [.26,.918,.36,-.035,.001],[.53,.896,.309,-.014,.007],[.7,.86,.265,0,.006],
+  [.81,.829,.225],[.875,.761,.179,0,0,.96],[.91,.64,.101,0,0,.91],[.94,.52,.04,0,0,.89],[.95,.001,.001]
+ ],48,.78,(s,c,h,x,y)=>{
+  const tendon=.5+.5*Math.cos(15.7*(x+.04)*(.84+.17*y));
+  const tone=1-.135*tendon*Math.max(0,c)*Math.max(0,y+.33);
+  return new T.Color(tone,tone-.06*h,tone-.07*h)
+ });
+ const pos=palm.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+  if(z>0)pos.setZ(i,z-.028*Math.cos(15.7*x*(.83+.17*y))*sm(clamp((y+.6)/1.28,0,1))*z/.32)
+ }
+ palm.rotateX(-Math.PI/2);mount(sc,palm,skinM);
+ // Osso da primeira falange e dobra distal. Os pesos arredondam a junta ao fechar.
+ function digit(p,q,L,r){
+  const rows=[[-.22,.21,.94],[-.145,.96,.97],[0,1.28,.99],[.11,1.19,1],[.26,1.06,1],
+   [.54,.94,.99],[.76,.97,.93],[.88,1.055,.98],[.95,1.06,.93],[.978,1,.8],[1,1.04,1],
+   [1.04,1.012,.89],[1.1,.97,.95],[1.24,.87,1],[1.34,.875,.84],[1.38,.91,.94],
+   [1.53,.86,1],[1.61,.78,1],[1.674,.52,.98],[1.7,.14,.98],[1.705,.001,.94]];
+  const geo=loft(rows.map(([d,k,t])=>[d*L,r*k,r*k*(d>1.38?.89:1),0,d>1.4?-.014:0,t]),16,.86,
+   (x,z,h)=>new T.Color(1,.97-.14*h,.94-.12*h)).rotateX(-Math.PI/2);
+  const indices=[],weights=[];
+  for(let i=0;i<geo.attributes.position.count;i++){
+   const w=sm(clamp((-.01-geo.attributes.position.getZ(i)/L-.78)/.44,0,1));
+   indices.push(0,1,0,0);weights.push(1-w,w,0,0)
+  }
+  geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+  geo.translate(p.position.x,0,p.position.z);
+  const finger=new T.SkinnedMesh(geo,skinM);finger.castShadow=true;finger.receiveShadow=true;finger.frustumCulled=false;
+  sc.add(finger);sc.updateMatrixWorld(true);finger.bind(new T.Skeleton([p,q]));
+  const plate=mount(q,G.sph(1,14,8),nail,0,r*.72-.012,-L*.525);
+  plate.scale.set(r*.67,r*.14,L*.124);plate.rotation.x=-.12;
+  for(const k of [.89,1.32]){
+   const par=k<1?p:q,y=k<1?r*1.03:r*.872,z=-(k%1)*L;
+   mount(par,cord([[-r*.62,y*.78,z],[0,y,z+.023],[r*.56,y*.815,z+.005]],.0065,6,4),crease)
+  }
+ }
+ hand.f=[-.6,-.2,.2,.6].map((x,i)=>{
+  const p=new T.Bone(),q=new T.Bone(),L=[.95,1.1,1.05,.8][i],r=[.17,.18,.175,.15][i];
+  p.position.set(x,0,-.82);q.position.z=-L;p.add(q);p.userData.q=q;sc.add(p);digit(p,q,L,r);return p
+ });
+ const th=new T.Group();th.position.set(-.82,-.06,.15);sc.add(th);hand.th=th;
+ const thumb=loft([[-.37,.002,.002,0,-.08],[-.26,.24,.23,.06,-.03],[-.06,.3,.285,.09,-.01],
+  [.17,.285,.268,.045],[.41,.225,.215],[.64,.197,.198,-.025],[.71,.21,.214,-.03],
+  [.77,.192,.19,-.04,0,.85],[.88,.184,.188,-.045],[1.07,.185,.172,-.05],[1.2,.14,.12,-.05],[1.27,.003,.003,-.05]],18,.91);
+ mount(th,thumb.rotateX(-Math.PI/2),skinM);
+ const tn=mount(th,G.sph(1,14,8),nail,-.11,.148,-1.04);tn.scale.set(.128,.032,.144);tn.rotation.z=.42;th.rotation.y=.75;
+ // Bronze gravado com um núcleo de luz no punho.
+ const rim=new T.MeshStandardMaterial({color:0x654023,metalness:.35,roughness:.5});
+ const shine=new T.MeshBasicMaterial({color:0xffdd83});
+ for(const [z,r,mat]of [[1.46,.047,cuffM],[1.56,.081,rim],[1.7,.12,cuffM],[1.85,.1,rim],[1.96,.066,cuffM]]){
+  const o=mount(sc,new T.TorusGeometry(.602,r,8,32),mat,0,0,z);o.scale.y=.74
+ }
+ const jewels=[];
+ for(let i=0;i<16;i++){
+  const a=i*Math.PI/8;
+  jewels.push([G.ico(.084,0),i%4?0x8b531d:0x146e68,M(.71*Math.cos(a),.526*Math.sin(a),1.7,0,0,a,.67,1.25,1.34)])
+ }
+ mount(sc,merge(jewels),MAT);
+ const end=mount(sc,G.sph(.61),shine,0,0,1.99);end.scale.set(1,.74,.43);
+ const halo=new T.Sprite(new T.SpriteMaterial({map:TX.dot,color:0xffb149,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+ halo.position.set(0,.16,2.26);halo.scale.setScalar(2.6);sc.add(halo);
+ const sparks=[];
+ for(let i=0;i<24;i++){
+  const a=i*2.4,r=.25+.6*hash(i,2);
+  sparks.push([G.ico(.01+.022*hash(i,47),0),0xffffff,M(Math.cos(a)*r,Math.sin(a)*r*.8,2.08+hash(i,1)*.93)])
+ }
+ mount(sc,merge(sparks),shine);
+ sc.scale.setScalar(HS);scene.add(hand.g)
+}
 // 1.5: grip shapes. Grip center is in the hand's own frame (before HS): palm faces -y, fingers along -z and curl down.
 const FB=[-.6,-.2,.2,.6],FL=[.95,1.1,1.05,.8],FR=[.17,.18,.175,.15];
 function fingerPts(i,c){const L=FL[i],a1=c*.85,a2=a1+c*1.05,s1=Math.sin(a1),c1=Math.cos(a1),s2=Math.sin(a2),c2=Math.cos(a2),jy=-L*s1,jz=-.82-L*c1;return[[-L*.5*s1,-.82-L*.5*c1],[jy,jz],[jy-L*.36*s2,jz-L*.36*c2],[jy-L*.72*s2,jz-L*.72*c2]]}
