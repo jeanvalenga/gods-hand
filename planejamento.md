@@ -41,6 +41,76 @@ Decisões de 18 dez, a partir da [comparação](historico.md#18-dez--comparaçã
 - O notebook (Ryzen 5 7520U, Radeon 610M) é equipamento adicional de testes, abaixo do mínimo.
 - Continuar investigando o custo da simulação dos aldeões. Com 300 moradores, o limite é a CPU (`andar`) e os renderizadores empatam.
 
+## Progressão e economia
+
+Decisões aprovadas pelo Jean em 18 dez, discutidas entre ele, o GPT e o Claude. Princípio: **planejar grande, implementar pequeno.**
+
+### Ordem geral
+
+| Etapa | Objetivo |
+|---|---|
+| Alpha 0.1 | Uma ilha divertida e funcional |
+| Pós-Alpha | Essência Divina e Livro da Criação |
+| Campanha | Várias ilhas e adversários simples |
+| Evolução | Criaturas rivais e novas estratégias |
+| Acesso Antecipado | Venda na Steam, se estiver pronto |
+| Pós-lançamento | Modo Conquista completo, possivelmente como grande atualização gratuita |
+
+### Progressão entre ilhas
+
+O jogador leva para a ilha seguinte os conhecimentos e a Essência, mas precisa reconstruir a infraestrutura local para usá-los. Exemplo: já conhece a Escavadora, mas precisa construir uma oficina e produzir ferramentas antes de usá-la. Assim cada ilha recomeça desafiadora.
+
+### Livro da Criação
+
+O catálogo vira uma árvore de conhecimentos divinos com ramos interligados:
+
+- Prosperidade e agricultura.
+- Engenharia e indústria.
+- Cultura e admiração.
+- Guerra e dominação.
+- Natureza e milagres.
+- Evolução da criatura.
+
+Começar pequena, com 2 ou 3 itens por ramo. O ramo de Guerra só entra quando existir combate. Cada jogador desenvolve a civilização de um jeito diferente.
+
+### Essência Divina
+
+| Origem | Participação estimada |
+|---|---|
+| Missões e objetivos principais | 40% |
+| Missões secundárias | 20% |
+| Descobertas e conquistas | 15% |
+| Desenvolvimento da civilização | 25% |
+
+A parte de desenvolvimento depende do alinhamento:
+
+- **Bondoso:** felicidade, prosperidade, admiração e bem-estar.
+- **Tirano:** disciplina, produtividade, medo e expansão territorial.
+- **Ambos:** crescimento populacional, crença e desenvolvimento tecnológico.
+
+Regras:
+
+- Mesma quantidade total de Essência por ilha nos dois alinhamentos, para nenhum caminho virar o "jeito certo".
+- Recompensas únicas por marco ou recorde. Exemplo: chegar a 80% de felicidade pela primeira vez dá Essência; cair e voltar a 80% não dá de novo.
+- Nada de geração contínua por tempo.
+- No início, só objetivos e marcos comuns (os de "ambos"). Os marcos de cada alinhamento chegam junto com os sistemas de medo, disciplina e território.
+- Alternar entre bondade e tirania não paga duas vezes recompensas equivalentes.
+
+### Deus e cidades
+
+Preparar desde já os sistemas para várias cidades, implementando só o necessário para os sistemas atuais.
+
+| Pertence ao deus | Pertence a cada cidade |
+|---|---|
+| Essência Divina | Identificador e dono |
+| Conhecimentos desbloqueados | População e moradias |
+| Alinhamento moral | Estoques e produção |
+| Milagres aprendidos | Felicidade e medo |
+| Evolução e aprendizado do Tutu | Território e infraestrutura |
+| | Necessidades individuais dos moradores |
+
+O Modo Conquista ([Fase 9](#fase-9--conquista-guerras-e-ilhas)) usa essa estrutura. A primeira etapa está no [backlog](backlog.md#alpha-01).
+
 ## Equivalência com a numeração antiga
 
 | Fase | Entrega | Correspondência com o plano de 15 dez |

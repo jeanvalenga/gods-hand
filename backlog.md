@@ -61,6 +61,10 @@ O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo
   - **Sair:** pede confirmação de sair sem salvar quando houver progresso desde o último salvamento.
   Pronto quando: Esc com a mão vazia abre e fecha o menu com o jogo pausado; Esc com algo na mão só cancela; salvar num espaço, sair e carregar devolve a partida igual; o save antigo abre; mudar volume, tela cheia ou inversão vale na hora e continua depois de fechar o jogo; nenhum texto da interface fica escrito direto no código, fora do arquivo de tradução.
 
+**Técnico**
+
+- [ ] **T1 · Estrutura de cidade.** Fazer depois de B1–B6, M1–M7 e M8, antes da 2.2 e dos sistemas de população e fome. Ver [deus e cidades](planejamento.md#deus-e-cidades). Transformar o que hoje é global (estoques, população, moradias e construções) numa cidade com identificador e dono. Essência (quando existir), conhecimentos, alinhamento, milagres e o Tutu ficam no deus. Só o necessário para os sistemas atuais: uma cidade do jogador em Ávora, sem IA de adversário. Pronto quando: o jogo se comporta igual a antes; os testes passam; saves antigos (v1 e o atual) abrem e são convertidos para a cidade do jogador sem perder nada; os sistemas novos (fome, moradia, autonomia) já leem e gravam na cidade.
+
 **Para depois, sem prioridade agora:** refazer a praça inteira no visual; aba de compras no HUD, prevista para chegar com o Livro da Criação; música de fundo; fogo queimando coisas de verdade; aldeão pegando fogo ou morrendo com o milagre do fogo, junto do sistema de morte. Ver [planejamento](planejamento.md#fora-das-fases).
 
 
