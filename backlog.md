@@ -65,6 +65,8 @@ Fase concluída e aprovada. A 2.1 só começa depois que o Jean jogar e aprovar 
 - [ ] 4.4/4.5/4.6 Ilhas 1–3: história de abertura, objetivos próprios, ≥3 quests completáveis.
 ### Fora das fases
 - Dia e noite; casas/telhados/paredes mais caprichados.
+- [ ] Ideia do Jean (17 dez): dois tipos de rua. Estrada de terra, que custa madeira, e calçada de pedra, que custa pedra. Na calçada os aldeões andam mais rápido.
+- [ ] Sugestão: o mato da ilha aparece por cima das ruas novas. Tirar o mato onde uma rua é construída.
 - [ ] Publicar na Steam (pedido do Jean, 16 dez; depois das fases): empacotar como instalável (Electron ou Tauri), three.js e arquivos dentro do pacote pra rodar offline, conferir licença de tudo (inclusive o modelo do aldeão), Steamworks (conquistas, save na nuvem) e página da loja. A conta de desenvolvedor e a taxa são do Jean.
 
 ## Migração gradual para Godot
@@ -186,8 +188,10 @@ Aprovadas pelo Jean. Uma etapa por commit.
 - [x] 2. Estrada não entra mais na praça principal. Pode encostar na borda (até 1 m) para ligar nela. O molde fica vermelho e o aviso diz "Não dá para fazer estrada na praça". Por cima de casas, obras, depósito, poço e templo já era bloqueado e agora tem teste. Teste `testar_estrada_proibida` no avora_test.gd.
 - [x] 3. Árvores no meio do chão. As 3 frutíferas que estavam dentro da praça foram para a grama ao lado. Árvores e pedras agora só ficam na grama: fora da praça, a 1,5 m das ruas e a 2 m das construções. Ao abrir um jogo novo ou salvo, o que estiver fora disso vai para a grama mais perto. O milagre que faz árvore nascer usa a mesma regra. Teste `testar_arvores` no avora_test.gd.
 - [x] 4+5. Girar e molde na mão. A roda do mouse e a tecla R giram o prédio de 45° em 45° (Q/E e as setas da tela também, no mesmo passo). Escolher um prédio na barra ou arrastar uma casa pronta para copiar deixa o molde preso na mão. Soltar o botão não constrói mais. O prédio só é construído no próximo clique no chão. Esc cancela. O botão direito continua girando a câmera e não cancela. A estrada continua sendo puxada com arrasto. Testes em `testar_obras` no avora_test.gd.
+- [x] 6. Rua construída com o mesmo ladrilho da praça e das ruas que já existem, na mesma escala. Enquanto está em obra a rua fica mais escura e clareia até ficar pronta. Teste em `testar_obras` no avora_test.gd.
 
 ### Pendente de conferir jogando
+- Etapa 6: construir uma rua ligada à praça e ver se, pronta, ela fica igual ao ladrilho da praça (cor, tamanho das pedras e direção).
 - Etapas 4+5: escolher Casa na barra, girar com a roda e com R, clicar no chão para construir. Arrastar uma casa pronta, soltar, ver o molde seguir o mouse, girar a câmera com o botão direito e construir com outro clique. Esc deve cancelar.
 - Etapa 3: começar jogo novo e ver se a praça e as ruas estão sem árvores, e se as 3 frutíferas ficaram bonitas na grama ao lado.
 - Etapa 2: tentar puxar estrada para dentro da praça (fica vermelha) e ligar uma estrada nova na borda da praça (fica verde).

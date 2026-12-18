@@ -8,6 +8,9 @@ const RAIO = {"Casa": 1.875, "Santuário": 1.8, "Totem": 1.1}
 const PRACA = Rect2(-15,-18,30,30)
 const CENTRO = Vector2(6,24)
 const FOLGA_PRACA = 1.0
+const LADRILHO = 0.25
+const OBRA_ESTRADA = Color("8f7f6c")
+var calcamento: StandardMaterial3D
 var vila: Node3D
 var vias: Array[Dictionary] = []
 var prontos := {}
@@ -342,6 +345,9 @@ func desenhar_faixa(a: Vector2, comprimento: float) -> bool:
 			if k == 0:
 				anterior = s.y
 			else:
+				# Mesma escala de ladrilho da praça (4 m por repetição da textura), alinhada com a rua.
+				faixa.set_normal(Vector3.UP)
+				faixa.set_uv(Vector2(comprimento*i/passos, 1.5*k) * LADRILHO)
 				faixa.add_vertex(s + Vector3.UP*0.13)
 		if i:
 			for j in [-2,-1,0,0,-1,1]:
@@ -408,11 +414,10 @@ func instalar() -> void:
 		obra.total = maxf(3,inicio.distance_to(fim)*0.3)
 		obra.via = {a=inicio,b=fim,raio=1.5,pronta=false}
 		vias.append(obra.via)
-		var terra := StandardMaterial3D.new()
-		terra.cull_mode = BaseMaterial3D.CULL_DISABLED
-		terra.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		terra.albedo_color = Color("876a52")
-		molde.get_child(0).material_override = terra
+		# A rua nova usa o mesmo ladrilho da praça. Escura enquanto está em obra, clareia até ficar pronta.
+		var piso := ladrilho_da_praca().duplicate() as StandardMaterial3D
+		piso.albedo_color = OBRA_ESTRADA
+		molde.get_child(0).material_override = piso
 	else:
 		obra.total = TRABALHO[tipo]
 		vila.fixos.append(lote)
@@ -434,13 +439,20 @@ func instalar() -> void:
 	if continuar:
 		selecionar("Estrada")
 
+func ladrilho_da_praca() -> StandardMaterial3D:
+	if calcamento == null:
+		var praca := vila.get_node("Vias").find_child("Mesh", true, false) as MeshInstance3D
+		calcamento = praca.mesh.surface_get_material(0).duplicate()
+		calcamento.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return calcamento
+
 func trabalhar(obra: Dictionary, dt: float, restaurando := false) -> void:
 	obra.feito += dt
 	var progresso := clampf(obra.feito/obra.total,0,1)
 	obra.placa.text = "%s • %d%%" % [obra.tipo, int(progresso*100)]
 	var n: Node3D = obra.modelo
 	if obra.tipo == "Estrada":
-		n.get_child(0).material_override.albedo_color = Color("876a52").lerp(Color("d7b67e"),progresso)
+		n.get_child(0).material_override.albedo_color = OBRA_ESTRADA.lerp(Color.WHITE,progresso)
 	else:
 		n.scale.y = lerpf(0.08,1,progresso)
 	if progresso >= 1:

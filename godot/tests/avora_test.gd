@@ -532,6 +532,14 @@ func testar_obras(vila) -> bool:
 		return false
 	if r.moradores.size() != populacao+1 or not interrompeu or c.prontos.size() != antes+3 or not c.vias.back().pronta:
 		return false
+	# Rua pronta com o mesmo ladrilho da praça.
+	var rua_pronta: MeshInstance3D = c.historico.filter(func(o): return o.tipo == "Estrada").back().modelo.get_child(0)
+	var praca_malha := vila.get_node("Vias").find_child("Mesh", true, false) as MeshInstance3D
+	var piso: StandardMaterial3D = rua_pronta.material_override
+	var uv = rua_pronta.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	if piso.albedo_texture != praca_malha.mesh.surface_get_material(0).albedo_texture or piso.albedo_color != Color.WHITE or uv == null or uv.is_empty():
+		print("Rua sem o ladrilho da praça")
+		return false
 	# Copiar uma casa pronta com o botão esquerdo mantém a câmera parada.
 	r.estoque.madeira = 6
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
