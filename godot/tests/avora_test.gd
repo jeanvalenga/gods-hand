@@ -163,6 +163,12 @@ func testar() -> void:
 	root.add_child(vila)
 	await physics_frame
 	await physics_frame
+	ok = testar_estrada_proibida(vila) and ok
+	vila.free()
+	vila = preload("res://avora.tscn").instantiate()
+	root.add_child(vila)
+	await physics_frame
+	await physics_frame
 	ok = testar_milagres(vila) and ok
 	vila.free()
 	vila = preload("res://avora.tscn").instantiate()
@@ -1053,4 +1059,47 @@ func testar_telhados() -> bool:
 	ok = ok and material.texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	vila.free()
 	print("Telhados sem faces coladas e texturas com mipmaps ", ok)
+	return ok
+
+func trecho(c, a: Vector2, b: Vector2) -> bool:
+	c.selecionar("Estrada")
+	c.inicio = a
+	c.atualizar(c.vila.solo_em(Vector3(b.x, 0, b.y)))
+	var ok: bool = c.valido
+	c.cancelar()
+	return ok
+
+# Estrada não entra na praça nem passa por cima de construções.
+func testar_estrada_proibida(vila) -> bool:
+	var c = vila.construcao
+	vila.rotinas.estoque.madeira = 20
+	var rua: Vector2 = c.cidade(0, 16)
+	var fora := trecho(c, rua, c.cidade(9, 16))
+	c.selecionar("Estrada")
+	c.inicio = c.cidade(-30, -26)
+	var meio: Vector2 = c.cidade(-12, -11)
+	c.atualizar(vila.solo_em(Vector3(meio.x, 0, meio.y)))
+	var praca: bool = not c.valido and c.aviso.text.contains("praça") and c.tinta.albedo_color.r > c.tinta.albedo_color.g
+	c.cancelar()
+	var borda := trecho(c, c.cidade(-30, -26), c.cidade(-14.5, -12))
+	c.selecionar("Estrada")
+	c.atualizar(vila.solo_em(Vector3(meio.x, 0, meio.y)))
+	praca = praca and c.tinta.albedo_color.r > c.tinta.albedo_color.g
+	c.cancelar()
+	var casas := 0
+	for nome in ["Casa1", "Casa2", "Casa3"]:
+		var casa: Node3D = vila.get_node(nome)
+		var centro := Vector2(casa.position.x, casa.position.z)
+		var a: Vector2 = c.encaixe(centro)
+		for r in c.vias:
+			var q := Geometry2D.get_closest_point_to_segment(centro, r.a, r.b)
+			if centro.distance_to(q) < centro.distance_to(a):
+				a = q
+		if not trecho(c, a, a + a.direction_to(centro) * (a.distance_to(centro) + 5)):
+			casas += 1
+	var deposito: Node3D = vila.get_node("Deposito")
+	var alvo := Vector2(deposito.position.x, deposito.position.z)
+	var sobre_deposito := trecho(c, c.cidade(0, 16), alvo + (alvo - c.cidade(0,16)).normalized() * 4)
+	var ok: bool = fora and praca and borda and casas == 3 and not sobre_deposito
+	print("Estrada fora, praça, borda, construções ", [fora, praca, borda, casas, sobre_deposito], " ", ok)
 	return ok

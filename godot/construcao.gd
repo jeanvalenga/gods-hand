@@ -7,6 +7,7 @@ const TRABALHO = {"Casa": 9, "Santuário": 10, "Totem": 8}
 const RAIO = {"Casa": 1.875, "Santuário": 1.8, "Totem": 1.1}
 const PRACA = Rect2(-15,-18,30,30)
 const CENTRO = Vector2(6,24)
+const FOLGA_PRACA = 1.0
 var vila: Node3D
 var vias: Array[Dictionary] = []
 var prontos := {}
@@ -30,6 +31,7 @@ var lote: Rect2
 var fim: Vector2
 var ultimo_trecho: Variant
 var relevo_ok := false
+var motivo := ""
 var valido := false
 
 func cidade(u: float, v: float) -> Vector2:
@@ -212,9 +214,13 @@ func girar(sentido: int) -> void:
 	angulo = (molde.rotation.y if angulo == null else angulo) + sentido * PI/12
 
 
+func na_praca(p: Vector2, folga := 0.0) -> bool:
+	return PRACA.grow(-folga).has_point((p-CENTRO).rotated(0.55))
+
 func livre(p: Vector2, margem: float, estrada: bool) -> bool:
 	var uv := (p-CENTRO).rotated(0.55)
-	if not estrada and PRACA.has_point(uv):
+	# A estrada pode encostar na borda da praça para ligar nela, mas não entrar.
+	if na_praca(p, FOLGA_PRACA if estrada else 0.0):
 		return false
 	for campo in [Vector2(-44,-17),Vector2(44,17),Vector2(-15,25)]:
 		var d: Vector2 = (uv-campo).abs()
@@ -300,6 +306,7 @@ func validar_estrada(p: Vector3) -> bool:
 	return ok and relevo_ok
 
 func desenhar_faixa(a: Vector2, comprimento: float) -> bool:
+	motivo = ""
 	var ok := comprimento >= 3 and comprimento <= 45
 	var lado := a.direction_to(fim).orthogonal()
 	# A malha acompanha a altura do chão nas duas bordas do trecho.
@@ -311,6 +318,8 @@ func desenhar_faixa(a: Vector2, comprimento: float) -> bool:
 		var centro := a.lerp(fim,float(i)/passos)
 		if ok and not livre(centro,1.5,true):
 			ok = false
+			if na_praca(centro, FOLGA_PRACA):
+				motivo = "Não dá para fazer estrada na praça"
 		for k in [0,-1,1]:
 			var q: Vector2 = centro + lado*1.5*k
 			var s = vila.solo_em(Vector3(q.x,0,q.y))
@@ -348,7 +357,7 @@ func atualizar(p: Variant) -> void:
 	var falta := (custo-Vector2i(estoque.madeira,estoque.pedra)).max(Vector2i.ZERO)
 	valido = ok and falta == Vector2i.ZERO
 	tinta.albedo_color = Color("69ff8180") if valido else Color("ff302780")
-	if tipo == "Estrada" and inicio == null and ligado(fim) and falta == Vector2i.ZERO:
+	if tipo == "Estrada" and inicio == null and ligado(fim) and not na_praca(fim, FOLGA_PRACA) and falta == Vector2i.ZERO:
 		tinta.albedo_color = Color("69ff8180")
 	var dica := "Arraste a partir de uma rua" if tipo == "Estrada" else "Q/E ou roda para girar"
 	if falta != Vector2i.ZERO:
@@ -359,7 +368,7 @@ func atualizar(p: Variant) -> void:
 			itens.append("Pedra −%d" % falta.y)
 		dica = "Em falta  •  " + "  •  ".join(itens)
 	elif not ok and (tipo != "Estrada" or inicio != null):
-		dica = "Local inválido"
+		dica = motivo if tipo == "Estrada" and motivo != "" else "Local inválido"
 	elif valido:
 		dica = "%d madeira • %d pedra" % [custo.x,custo.y]
 	aviso.text = tipo + "   •   " + dica + "   •   Esc cancela"

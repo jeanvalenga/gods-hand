@@ -183,6 +183,8 @@ Pedidos que o Jean for falando enquanto o trabalho está pausado. Cada pedido va
 ## Godot 4.8 — correções pedidas pelo Jean (17 dez, noite)
 Aprovadas pelo Jean. Uma etapa por commit.
 - [x] 1. Telhado do armazém piscando ao girar a câmera. Causa: a camada de telhas ficava no mesmo plano da tábua do telhado (0,2 mm), então as duas brigavam pelo pixel (z-fighting). Telhas levantadas 3 cm nos GLB do depósito, das casas e do poço. Também geradas mipmaps com filtro anisotrópico para as texturas embutidas, que vinham sem e tremiam de longe. Teste `testar_telhados` no avora_test.gd.
+- [x] 2. Estrada não entra mais na praça principal. Pode encostar na borda (até 1 m) para ligar nela. O molde fica vermelho e o aviso diz "Não dá para fazer estrada na praça". Por cima de casas, obras, depósito, poço e templo já era bloqueado e agora tem teste. Teste `testar_estrada_proibida` no avora_test.gd.
 
 ### Pendente de conferir jogando
+- Etapa 2: tentar puxar estrada para dentro da praça (fica vermelha) e ligar uma estrada nova na borda da praça (fica verde).
 - Etapa 1: girar a câmera em volta do depósito, das casas e do poço, de perto e de longe, e ver se o telhado fica estável.
