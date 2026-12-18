@@ -48,7 +48,7 @@ for t in town_test road_test rot_test drag_test grip_test tray_test save_test vi
 Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js` termina com "OK no exceptions". Não suba `game.js` nem `node_modules`.
 
 ## Onde paramos
-- 18 dez · Somente planejamento. Ver [Planejamento de Ávora](backlog.md#planejamento-de-ávora) para as decisões por fase, 43 referências e pontos em aberto. A Fase 5 é proposta. A progressão futura até Império e os novos sistemas ainda não estão implementados. A próxima tarefa continua sendo a 2.1 após validação do Jean.
+- 18 dez · Somente planejamento. Ver [Planejamento de Ávora](backlog.md#planejamento-de-ávora) para as decisões por fase, 43 referências e pontos em aberto. A Fase 5 é proposta. A progressão planejada vai de 16 moradores a Império com 1.500 por cidade, com crescimento possível além desse marco. Essa escala ainda não foi implementada. A próxima tarefa continua sendo a 2.1 após validação do Jean.
 - A prévia visual evoluiu para uma partida jogável no Godot 4.8. As sete etapas da migração foram implementadas. Há diferenças em relação à web documentadas no backlog. O save local `user://avora.save` é independente do navegador.
 - **Renovação visual geral só depois que o Jean tiver acesso ao Higgsfield.** Já podemos criar modelos 3D e texturas para as novas construções conforme cada uma entrar em desenvolvimento. Seguir a direção artística de Ávora e manter os modelos substituíveis.
 - Nova partida com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Mão articulada, aldeões animados, coleta e entregas, equipes de obra, Tutu, milagres, alinhamento, missões de Lume e Brasa, áudio, crescimento até Cidade, abertura e HUD revisados.

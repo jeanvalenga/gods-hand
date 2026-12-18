@@ -97,19 +97,19 @@ Consultar também o [planejamento de Ávora](#planejamento-de-ávora) para as am
 
 ### Fase 3 — crescimento e moradia
 
-Usar população e infraestrutura para evoluir. Os requisitos exatos de infraestrutura por nível continuam em aberto. Felicidade e medo ficam fora dos requisitos por enquanto. A meta de 10 mil habitantes depende de testes de desempenho e de espaço na ilha. Os números abaixo substituem os marcos atuais apenas quando a progressão for implementada.
+Usar população e infraestrutura para evoluir. Os requisitos exatos de infraestrutura por nível continuam em aberto. Felicidade e medo ficam fora dos requisitos por enquanto. Os marcos contam os moradores de cada cidade. Ao atingir Império com 1.500 habitantes, a cidade pode continuar crescendo conforme o espaço e o desempenho permitirem. Os números abaixo substituem os marcos atuais apenas quando a progressão for implementada.
 
 | Nível | Habitantes | Nova moradia liberada | Vagas | Terreno |
 |---|---:|---|---:|---|
 | Acampamento | 16 | Cabana | 3 | 4 × 4 m |
-| Povoado | 50 | Casa simples | 6 | 5 × 5 m |
-| Aldeia | 150 | Casa melhorada | 10 | 6 × 6 m |
-| Vila | 300 | Sobrado | 16 | 6 × 6 m |
-| Cidade | 600 | Residência | 24 | 8 × 8 m |
-| Cidade Grande | 1.200 | Residência coletiva | 36 | 10 × 10 m |
-| Metrópole | 2.500 | Edifício residencial | 50 | 10 × 10 m |
-| Capital | 5.000 | — | — | — |
-| Império | 10.000 | — | — | — |
+| Povoado | 40 | Casa simples | 6 | 5 × 5 m |
+| Aldeia | 80 | Casa melhorada | 10 | 6 × 6 m |
+| Vila | 150 | Sobrado | 16 | 6 × 6 m |
+| Cidade | 300 | Residência | 24 | 8 × 8 m |
+| Cidade Grande | 500 | Residência coletiva | 36 | 10 × 10 m |
+| Metrópole | 750 | Edifício residencial | 50 | 10 × 10 m |
+| Capital | 1.000 | — | — | — |
+| Império | 1.500 | — | — | — |
 
 - [ ] **Reforma ou obra nova.** Construir diretamente qualquer modelo liberado, manter bairros antigos ou reformar com construtores e economia de materiais. Permitir visualizar o espaço de futuras ampliações ao posicionar. Mostrar em vermelho o lote inválido e destacar os obstáculos. Testar a ampliação vertical de casa melhorada para sobrado entre vizinhos colados.
 - [ ] **Demolição.** Martelo para construções do jogador e trechos individuais de estrada. Destacar em vermelho, mostrar materiais recuperáveis e pedir confirmação. Exibir desmoronamento, poeira e entulho. Recuperar 100% do reservado em projeto sem início, 75% do aplicado em obra parcial e 50% em obra pronta ou estrada. Evitar crédito em dobro de material ainda no depósito.
