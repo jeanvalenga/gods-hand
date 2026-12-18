@@ -133,7 +133,7 @@ Valores para simular e revisar antes de adotar. Não são critérios de pronto.
 
 ### Direção visual e catálogo de 43 referências
 
-**A renovação visual só começa depois que o Jean tiver acesso ao Higgsfield.** Até lá, usar a arte provisória nas mecânicas atuais e novas. A direção abaixo e as 43 referências orientam a futura troca de modelos e texturas das construções, da vegetação, da mão, do Tutu e dos demais personagens.
+**A renovação visual geral só começa depois que o Jean tiver acesso ao Higgsfield.** Já podemos criar modelos 3D e texturas para as novas construções conforme cada uma entrar em desenvolvimento. Seguir a direção artística de Ávora e manter os modelos substituíveis. A direção abaixo e as 43 referências orientam a futura troca de modelos e texturas das construções, da vegetação, da mão, do Tutu e dos demais personagens.
 
 Arquitetura mediterrânea antiga com fantasia. Usar telhas de barro individuais, pedra clara irregular, madeira trabalhada, cobre envelhecido, jardins e pequenos sinais de uso. Distinguir riqueza e função pela silhueta, acabamento e animações de trabalho, como rodas, fumaça e bandeiras. Evoluir gradualmente a aparência da cidade, da mão, do Tutu e do ambiente com o alinhamento. Manter modelos substituíveis e colisões independentes.
 
