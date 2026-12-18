@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## B1 · Morador entra e sai pela porta
+
+Ao concluir uma casa e ao voltar da rotina, o aldeão caminha até a entrada, some durante o descanso e sai pela mesma porta. O save v1 ganhou um campo opcional para retomar a visita. Corrigido também o aviso de variável local em `simplificar` nas estradas. Teste de casa girada, recarga e retorno em `avora_test.gd`, com conferência visual em Ávora no Godot 4.8 Linux.
+
 ## 18 dez · Comparação Compatibility × Forward+
 
 Feita no notebook, no branch `teste/forward-plus`, sem mexer na `main`. Detalhes, prints e tabela de FPS em `godot/comparacao/LEIA-ME.md` nesse branch.

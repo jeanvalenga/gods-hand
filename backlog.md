@@ -20,8 +20,6 @@ Ordem de 18 dez, revista pelo Jean depois da comparação de renderizadores. Os 
 
 Visual: o terreno é o que mais precisa melhorar, depois a vegetação e a integração das construções. A remodelagem detalhada fica para depois, com modelos fáceis de trocar e esqueleto humanoide padrão para os NPCs futuros. Aguardam os modelos definitivos: dedos por objeto, animações felinas e emoções do Tutu, posturas de carregar. PC alvo provisório: mínimo GTX 1650, Ryzen 5 2600 e 8 GB; recomendado RTX 3060 e 16 GB. O notebook fica como teste extra. Continuar investigando o custo da simulação dos aldeões. Ver [direção visual](planejamento.md#direção-visual) e [desempenho](planejamento.md#desempenho).
 
-**Pendência técnica.** `godot/construcao.gd:827`: a variável local `comeco` sombreia a variável da classe declarada na linha 25 (aviso do GDScript). Corrigir com aprovação junto da próxima mudança nesse arquivo.
-
 ### Alpha 0.1
 
 - [x] Separar a documentação e definir a Alpha 0.1.
@@ -32,11 +30,11 @@ Visual: o terreno é o que mais precisa melhorar, depois a vegetação e a integ
 
 ### Correções da checklist de 18 dez
 
-O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo abaixo para implementar. **Próximo trabalho, feito pelo GPT,** antes da 2.2. Uma tarefa por vez, com teste em `godot/tests/` quando der e a [lista de regressão](#lista-de-regressão-o-que-já-funciona-e-não-pode-quebrar) conferida.
+O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo abaixo para implementar. **Próxima tarefa do GPT · B2.** Concluir a lista antes da 2.2. Uma tarefa por vez, com teste em `godot/tests/` quando der e a [lista de regressão](#lista-de-regressão-o-que-já-funciona-e-não-pode-quebrar) conferida.
 
 **Bugs**
 
-- [ ] **B1 · Morador não entra na casa (2.1).** Ao concluir a casa, o morador anda até a porta e fica parado na frente, como estátua. Pronto quando: o morador entra, some dentro da casa e volta a sair na rotina normal; vale também depois de reabrir o save.
+- [x] **B1 · Entrada do morador corrigida (2.1).** Relato original — Ao concluir a casa, o morador anda até a porta e fica parado na frente, como estátua. Pronto quando: o morador entra, some dentro da casa e volta a sair na rotina normal; vale também depois de reabrir o save.
 - [ ] **B2 · Arrastar no meio da praça vira estrada.** Arrastar com o esquerdo no meio da praça começa uma estrada. Pronto quando: a estrada só começa pela ponta de uma rua ou pela borda da praça; arrastar no resto da praça não desenha estrada e não copia nada.
 - [ ] **B3 · Estrada em montanha.** Dá para construir estrada subindo a montanha. Pronto quando: existe um limite de inclinação, o trecho acima dele fica com o molde vermelho e não é construído, e o jogo diz o motivo como nas outras recusas.
 - [ ] **B4 · Árvore plantada sobre estrada.** Soltar uma árvore em cima de estrada (ou rua da praça) planta a árvore ali. Pronto quando: sobre estrada a árvore nunca planta, fica deitada solta no chão e o Tutu consegue recolher, como a árvore arremessada.
@@ -98,7 +96,7 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 18 dez · Godot 4.8 no Windows, F5. Conferir o save existente antes de iniciar outra partida. Respostas do Jean em 18 dez anotadas em cada item; as correções estão em [correções da checklist](#correções-da-checklist-de-18-dez).
 
 - [ ] Desempenho · Fechar o jogo e abrir [Testar-desempenho.cmd](COMO_RODAR.md#teste-de-desempenho) no notebook. Deixar a janela ativa até terminar os oito cenários. Compartilhar o texto de desempenho.txt.
-- [ ] 2.1 · **Jean 18 dez: cópia e giro da casa, molde e quantidade de casas certos; falta o morador entrar ([B1](#correções-da-checklist-de-18-dez)).** Abrir uma partida anterior e conferir população e vagas. Copiar uma casa pelo esquerdo e girar. Sem madeira, o molde deve ficar vermelho. Com 6 madeiras, construir em terreno livre, sair no meio e continuar. Ao concluir, conferir mais 3 vagas e a entrada do morador. Reabrir e conferir se a casa e as vagas continuam lá.
+- [ ] 2.1 · **Jean 18 dez: cópia e giro da casa, molde e quantidade de casas certos; falta conferir a correção da entrada ([B1](#correções-da-checklist-de-18-dez)).** Abrir uma partida anterior e conferir população e vagas. Copiar uma casa pelo esquerdo e girar. Sem madeira, o molde deve ficar vermelho. Com 6 madeiras, construir em terreno livre, sair no meio e continuar. Ao concluir, conferir mais 3 vagas e observar o morador sumir na porta. Fechar enquanto estiver dentro e continuar. Ele deve sair pela mesma porta e retomar a rotina, sem duplicar população ou vagas.
 - [x] **Aprovado pelo Jean em 18 dez.** Arrastar com o botão central e com o direito sobre chão, casa e estrada. Ambos devem girar e inclinar sem copiar. Rolar a roda sem molde de prédio deve dar zoom.
 - [x] **Aprovado pelo Jean em 18 dez; pediu também cancelar chacoalhando ([M3](#correções-da-checklist-de-18-dez)).** Copiar pelo esquerdo, soltar, girar a câmera com o central e girar o prédio com a roda. Confirmar que o molde fica na mão até clicar ou cancelar com Esc. Conferir o alinhamento automático antes de girar o prédio.
 - [ ] **Jean 18 dez: mato some na construção; pediu sumir já no molde (M2), conexões limpas (M1), estrada em montanha (B3) e praça virando estrada (B2).** Desenhar sobre mato e cancelar. A vegetação deve continuar intacta. Construir uma curva e um cruzamento com pouco estoque. O piso de cada trecho iniciado deve ficar limpo, com mato nas laterais e nos trechos ainda sem trabalho.
