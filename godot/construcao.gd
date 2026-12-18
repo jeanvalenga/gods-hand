@@ -179,9 +179,8 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 				if tipo == str(b.name):
 					cancelar()
 				else:
+					# O prédio fica na mão até o próximo clique no chão.
 					selecionar(str(b.name))
-					if tipo != "Estrada":
-						botao = i
 				return true
 	if tipo == "":
 		return false
@@ -202,6 +201,9 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 		copiando = false
 		botao = 0
 		atualizar(solo)
+		# Ao copiar um prédio, soltar o botão deixa o molde na mão. Ele só é construído no próximo clique.
+		if copia and tipo != "Estrada":
+			return true
 		if valido:
 			confirmar()
 		if copia and tipo == "Estrada":
@@ -211,7 +213,7 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 
 func girar(sentido: int) -> void:
 	vila.som.tocar("girar")
-	angulo = (molde.rotation.y if angulo == null else angulo) + sentido * PI/12
+	angulo = (molde.rotation.y if angulo == null else angulo) + sentido * PI/4
 
 
 func na_praca(p: Vector2, folga := 0.0) -> bool:
@@ -368,7 +370,7 @@ func atualizar(p: Variant) -> void:
 	tinta.albedo_color = Color("69ff8180") if valido else Color("ff302780")
 	if tipo == "Estrada" and inicio == null and ligado(fim) and not na_praca(fim, FOLGA_PRACA) and falta == Vector2i.ZERO:
 		tinta.albedo_color = Color("69ff8180")
-	var dica := "Arraste a partir de uma rua" if tipo == "Estrada" else "Q/E ou roda para girar"
+	var dica := "Arraste a partir de uma rua" if tipo == "Estrada" else "Roda ou R gira • clique para construir"
 	if falta != Vector2i.ZERO:
 		var itens := PackedStringArray()
 		if falta.x > 0:

@@ -155,7 +155,7 @@ func controle(sentido: int) -> void:
 		giro += sentido * PI/4
 		atualizar_camera()
 	else:
-		construcao.girar(sentido*3)
+		construcao.girar(sentido)
 
 func vista(numero: int) -> void:
 	cancelar()
@@ -198,7 +198,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			cancelar()
-		elif event.keycode in [KEY_Q, KEY_E] and construcao.tipo not in ["", "Estrada"]:
+		elif event.keycode in [KEY_Q, KEY_E, KEY_R] and construcao.tipo not in ["", "Estrada"]:
 			construcao.girar(1 if event.keycode == KEY_Q else -1)
 		elif event.keycode >= KEY_1 and event.keycode <= KEY_4:
 			vista(event.keycode - KEY_0)

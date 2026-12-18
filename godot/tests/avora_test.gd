@@ -403,8 +403,11 @@ func testar_obras(vila) -> bool:
 	r.estoque = {"madeira":0,"pedra":0}
 	for nome in ["Casa","Santuário","Totem"]:
 		var menu = c.barra.get_node(nome).get_global_rect().get_center()
+		var feitas: int = c.obras.size()
 		botao(vila,menu,MOUSE_BUTTON_LEFT,true)
-		if c.tipo != nome:
+		botao(vila,menu,MOUSE_BUTTON_LEFT,false)
+		# Escolher na barra deixa o molde na mão, sem construir ao soltar.
+		if c.tipo != nome or c.obras.size() != feitas:
 			return false
 		var ponto: Vector2
 		var achou := false
@@ -424,22 +427,33 @@ func testar_obras(vila) -> bool:
 		if nome == "Casa":
 			if not conferir_molde(c,false):
 				return false
+			botao(vila,ponto,MOUSE_BUTTON_LEFT,true)
 			botao(vila,ponto,MOUSE_BUTTON_LEFT,false)
-			if not c.obras.is_empty() or r.estoque.madeira != 0:
+			if not c.obras.is_empty() or r.estoque.madeira != 0 or c.tipo != nome:
 				return false
 			r.estoque = {"madeira":30,"pedra":10}
 			mover(vila,alvo)
 			if not conferir_molde(c,false):
 				return false
-			botao(vila,ponto,MOUSE_BUTTON_LEFT,true)
+			mover(vila,ponto)
 		var distancia = vila.distancia
 		var angulo = c.molde.rotation.y
+		# Roda e R giram 45°. A roda não mexe no zoom com prédio na mão.
 		botao(vila,ponto,MOUSE_BUTTON_WHEEL_UP,true)
-		if not is_equal_approx(c.molde.rotation.y,wrapf(angulo+PI/12,-PI,PI)) or vila.distancia != distancia:
+		if not is_equal_approx(c.molde.rotation.y,wrapf(angulo+PI/4,-PI,PI)) or vila.distancia != distancia:
 			return false
+		var tecla_r := InputEventKey.new()
+		tecla_r.pressed = true
+		tecla_r.keycode = KEY_R
+		vila._unhandled_input(tecla_r)
+		vila._physics_process(0)
+		if not is_equal_approx(c.molde.rotation.y,wrapf(angulo,-PI,PI)):
+			return false
+		botao(vila,ponto,MOUSE_BUTTON_WHEEL_UP,true)
 		botao(vila,ponto,MOUSE_BUTTON_WHEEL_DOWN,true)
-		if not conferir_molde(c,true):
+		if not conferir_molde(c,true) or c.obras.size() != feitas:
 			return false
+		botao(vila,ponto,MOUSE_BUTTON_LEFT,true)
 		botao(vila,ponto,MOUSE_BUTTON_LEFT,false)
 		for parte in c.obras.back().modelo.find_children("*","MeshInstance3D",true,false):
 			if parte.material_override != null:
@@ -529,6 +543,22 @@ func testar_obras(vila) -> bool:
 			if c.valido:
 				if not conferir_molde(c,true) or not c.obras.is_empty():
 					return false
+				# Soltar o botão deixa a cópia na mão. O botão direito gira a câmera e não cancela.
+				botao(vila,destino,MOUSE_BUTTON_LEFT,false)
+				if not c.obras.is_empty() or c.tipo != "Casa" or not conferir_molde(c,true):
+					return false
+				botao(vila,destino,MOUSE_BUTTON_RIGHT,true)
+				mover(vila,destino,MOUSE_BUTTON_MASK_RIGHT)
+				botao(vila,destino,MOUSE_BUTTON_RIGHT,false)
+				if c.tipo != "Casa" or vila.giro == giro:
+					return false
+				giro = vila.giro
+				# A câmera girou, então o mesmo lugar do chão aparece em outro ponto da tela.
+				destino = camera.unproject_position(vila.solo_em(Vector3(q.x,0,q.y)))
+				mover(vila,destino,0)
+				if not conferir_molde(c,true):
+					return false
+				botao(vila,destino,MOUSE_BUTTON_LEFT,true)
 				botao(vila,destino,MOUSE_BUTTON_LEFT,false)
 				return c.obras.size() == 1 and r.estoque.madeira == 0 and vila.giro == giro
 	return false
