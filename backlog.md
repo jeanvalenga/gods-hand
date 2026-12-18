@@ -53,6 +53,14 @@ O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo
 - [ ] **M6 · Fogo visível e lançamento melhor.** Hoje a mão fica vazia com o milagre do fogo ativo e não dá para saber se está pronto. Pronto quando: uma chama aparece na mão enquanto o milagre está ativo e o lançamento tem um efeito mais bonito. Espalhar fogo de verdade fica para depois.
 - [ ] **M7 · Chuva brota flores e mato.** Pronto quando: além de árvores, a chuva faz brotar flores e mato na grama livre, nunca em estrada, praça, plantação ou construção.
 
+- [ ] **M8 · Menu de pausa no Esc.** Fazer depois de B1–B6 e M1–M7, antes da 2.2. Com molde, árvore ou pedra na mão, o Esc continua cancelando (M3, M4, M5). Com a mão vazia, o Esc abre o menu e pausa o jogo. Itens:
+  - **Continuar.**
+  - **Salvar e Carregar:** 3 espaços manuais mais o salvamento automático. O save atual (`user://avora.save`, incluindo saves v1) continua abrindo, como salvamento automático.
+  - **Opções:** som (geral, efeitos e música); vídeo (tela cheia, resolução, limite de FPS e sincronia vertical; a qualidade gráfica entra depois); idioma; jogo (velocidade e inversão da câmera). As opções ficam salvas entre sessões, separadas da partida.
+  - **Idioma:** textos da interface preparados para tradução com o sistema de tradução do Godot. Só português por enquanto; inglês depois, para a Steam.
+  - **Sair:** pede confirmação de sair sem salvar quando houver progresso desde o último salvamento.
+  Pronto quando: Esc com a mão vazia abre e fecha o menu com o jogo pausado; Esc com algo na mão só cancela; salvar num espaço, sair e carregar devolve a partida igual; o save antigo abre; mudar volume, tela cheia ou inversão vale na hora e continua depois de fechar o jogo; nenhum texto da interface fica escrito direto no código, fora do arquivo de tradução.
+
 **Para depois, sem prioridade agora:** refazer a praça inteira no visual; aba de compras no HUD, prevista para chegar com o Livro da Criação; música de fundo; fogo queimando coisas de verdade; aldeão pegando fogo ou morrendo com o milagre do fogo, junto do sistema de morte. Ver [planejamento](planejamento.md#fora-das-fases).
 
 
@@ -90,9 +98,9 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 - [x] **Aprovado pelo Jean em 18 dez.** Arrastar com o botão central e com o direito sobre chão, casa e estrada. Ambos devem girar e inclinar sem copiar. Rolar a roda sem molde de prédio deve dar zoom.
 - [x] **Aprovado pelo Jean em 18 dez; pediu também cancelar chacoalhando ([M3](#correções-da-checklist-de-18-dez)).** Copiar pelo esquerdo, soltar, girar a câmera com o central e girar o prédio com a roda. Confirmar que o molde fica na mão até clicar ou cancelar com Esc. Conferir o alinhamento automático antes de girar o prédio.
 - [ ] **Jean 18 dez: mato some na construção; pediu sumir já no molde (M2), conexões limpas (M1), estrada em montanha (B3) e praça virando estrada (B2).** Desenhar sobre mato e cancelar. A vegetação deve continuar intacta. Construir uma curva e um cruzamento com pouco estoque. O piso de cada trecho iniciado deve ficar limpo, com mato nas laterais e nos trechos ainda sem trabalho.
-- [ ] **Ainda não testado.** Em palavras simples: começar uma estrada com pouca madeira, para ela parar no meio; fechar o jogo; reabrir; repor madeira e ver se a obra termina sozinha, sem travar quando começa um trecho novo. Sair e continuar com obra parcial. Verificar a limpeza, repor madeira, acompanhar os trabalhadores até 100% e reabrir a partida. Observar se há travamentos quando um trecho começa.
+- [x] **Aprovado pelo Jean em 18 dez.** Em palavras simples: começar uma estrada com pouca madeira, para ela parar no meio; fechar o jogo; reabrir; repor madeira e ver se a obra termina sozinha, sem travar quando começa um trecho novo. Sair e continuar com obra parcial. Verificar a limpeza, repor madeira, acompanhar os trabalhadores até 100% e reabrir a partida. Observar se há travamentos quando um trecho começa.
 - [ ] **Jean 18 dez: árvore plantando na estrada (B4), árvore e pedra devem ficar na mão (M4, M5), aldeão girando (B5); praça feia fica para depois.** Girar em volta dos telhados, conferir a praça, árvores e desempenho. Testar pegadas, Tutu, cargas, menu e aldeões contornando os prédios por três minutos.
-- [ ] **Jean 18 dez: fogo sem chama na mão (M6), chuva pode brotar flores e mato (M7), esconder a % (B6); som aprovado; música, aba de compras e fogo queimando ficam para depois.** Conferir abertura com save, leitura do HUD, som, milagres, missões, crescimento até Cidade e fluidez com 40 moradores.
+- [ ] **Jean 18 dez: fogo sem chama na mão (M6), chuva pode brotar flores e mato (M7), esconder a % (B6); som e crescimento até Cidade com 40 moradores aprovados; música, aba de compras e fogo queimando ficam para depois.** Conferir abertura com save, leitura do HUD, som, milagres, missões, crescimento até Cidade e fluidez com 40 moradores.
 
 ### Detalhes dos testes de estrada, câmera e cenário
 
