@@ -19,9 +19,9 @@ class RotinasMedidas extends "res://rotinas.gd":
 		super.andar(m, dt)
 		passos_us += Time.get_ticks_usec() - t - (rotas_us - antes)
 
-	func ir(m: Morador, local: Vector3, estado: String, minimo := 0.0) -> bool:
+	func calcular_rota(origem: Vector3, local: Vector3, estado: String, minimo: float) -> PackedVector2Array:
 		var t := Time.get_ticks_usec()
-		var ok := super.ir(m, local, estado, minimo)
+		var ok := super.calcular_rota(origem, local, estado, minimo)
 		rotas_us += Time.get_ticks_usec() - t
 		rotas += 1
 		return ok

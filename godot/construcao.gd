@@ -814,7 +814,6 @@ func instalar() -> void:
 	obra.placa = progresso
 	historico.append(obra)
 	obras.append(obra)
-	r.recrutar()
 	molde = null
 	var continuar := tipo == "Estrada"
 	cancelar()

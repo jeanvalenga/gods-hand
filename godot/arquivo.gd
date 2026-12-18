@@ -27,7 +27,7 @@ static func capturar(v) -> Dictionary:
 		dados.pessoas.append({casa=casas.find(m.casa.get_parent()), corpo=corpo(v,m.corpo),
 			variante=m.corpo.get_meta("variante"), tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, madeira=m.madeira, viagens=m.viagens, rezou=m.ja_rezou})
 		if m.estado in ["voltar", "entrar", "em_casa", "sair"] and m.corpo != v.segurado and m.corpo != t.carga and m.corpo not in v.voos:
-			dados.pessoas.back().visita = {estado=m.estado, tempo=m.tempo, caminho=m.caminho.duplicate(), alvo=m.alvo}
+			dados.pessoas.back().visita = {estado=m.estado, sem_tarefa=m.sem_tarefa, tempo=m.tempo, caminho=m.caminho.duplicate(), alvo=m.alvo}
 	for n in r.reservas.keys() + v.milagres.brotos.keys():
 		dados.fontes.append({modelo=n.scene_file_path.get_file().get_basename(),
 			corpo=corpo(v,n), reserva=r.reservas.get(n,0),
@@ -75,6 +75,7 @@ static func restaurar(v, d: Dictionary) -> void:
 		r.mostrar_pacote(m)
 		if p.has("visita"):
 			m.estado = p.visita.estado
+			m.sem_tarefa = p.visita.get("sem_tarefa",false)
 			m.tempo = p.visita.tempo
 			m.caminho = p.visita.caminho
 			m.alvo = p.visita.alvo

@@ -19,6 +19,11 @@ class Morador:
 	var trecho := -1
 	var madeira := 0
 	var ja_rezou := false
+	var sem_tarefa := false
+	var disponivel_em := 0.0
+	var sem_progresso := 0.0
+	var pontos_restantes := 0
+	var distancia_restante := INF
 	var brilho: CPUParticles3D
 
 	func animar(nome: String, ritmo := 1.0) -> void:
@@ -30,6 +35,8 @@ class Morador:
 
 	func esperar() -> void:
 		estado = "espera"
+		sem_tarefa = false
+		corpo.show()
 		brilho.emitting = false
 		tempo = randf_range(1, 5)
 		caminho.clear()
@@ -197,12 +204,172 @@ func bloquear(lote: Rect2) -> void:
 		if Array(m.caminho).any(func(p): return lote.grow(0.8).has_point(p)):
 			m.esperar()
 
-func recrutar() -> void:
+# Uma tentativa por tarefa a cada rodada. Após três trios sem rota,
+# preservar a fila e dar tempo para o mapa mudar antes de tentar de novo.
+const INTERVALO := 0.25
+const PAUSA := 5.0
+const MAX_TRIOS := 3
+var relogio := 0.0
+var proxima_rodada := 0.0
+var tentativas := {}
+var orcamento := 0
+var primeiro_tipo := "madeira"
+
+func reservar(livres: Array[Morador], tarefa: Node3D, alvo: Vector3, estado: String) -> Morador:
+	var chave := tarefa.get_instance_id()
+	var fila: Dictionary = tentativas.get(chave, {depois=0.0, falharam=[], rodadas=0})
+	if fila.depois > relogio or orcamento <= 0:
+		return null
+	var candidatos: Array[Morador] = []
+	var distancias := {}
+	for m in livres:
+		if m in fila.falharam:
+			continue
+		var d := plano(m.corpo.position).distance_squared_to(plano(alvo))
+		if estado != "buscar" and d >= 140*140:
+			continue
+		distancias[m] = d
+		candidatos.append(m)
+	candidatos.sort_custom(func(a,b): return distancias[a] < distancias[b])
+	var escolhido: Morador
+	var melhor := INF
+	var caminho := PackedVector2Array()
+	var saida := Vector3.ZERO
+	for i in mini(3, candidatos.size()):
+		var m := candidatos[i]
+		var origem := frente_da_casa(m) if m.estado == "em_casa" else m.corpo.position
+		var rota := calcular_rota(origem, alvo, estado, 1.0 if estado == "buscar" else 0.0)
+		if rota.is_empty():
+			fila.falharam.append(m)
+			continue
+		var comprimento := plano(origem).distance_to(rota[0])
+		for j in range(1, rota.size()):
+			comprimento += rota[j-1].distance_to(rota[j])
+		if comprimento < melhor:
+			melhor = comprimento
+			escolhido = m
+			caminho = rota
+			saida = origem
+	orcamento -= 1
+	if escolhido:
+		escolhido.sem_tarefa = false
+		tentativas.erase(chave)
+		livres.erase(escolhido)
+		if escolhido.estado == "em_casa":
+			caminho.insert(0, plano(saida))
+			escolhido.corpo.show()
+		iniciar_rota(escolhido, caminho, alvo, estado)
+		return escolhido
+	fila.rodadas += 1
+	fila.depois = relogio + INTERVALO
+	if candidatos.size() <= 3 or fila.rodadas >= MAX_TRIOS:
+		fila.depois = relogio + PAUSA
+		fila.rodadas = 0
+		if candidatos.size() <= 3:
+			fila.falharam.clear()
+	tentativas[chave] = fila
+	return null
+
+func convocar_obras(livres: Array[Morador]) -> void:
+	var c = vila.construcao
+	var madeira_livre: int = estoque.madeira
 	for m in moradores:
-		if m.estado in ["buscar","trabalhar","espera"] and m.carga == 0 and m.corpo != vila.segurado and m.corpo not in vila.voos:
-			m.esperar()
-			m.tempo = 0
-			return
+		if m.estado == "madeira_obra":
+			madeira_livre -= 1
+	for obra in c.obras:
+		var estrada: bool = obra.tipo == "Estrada"
+		var equipe := moradores.filter(func(m): return m.obra == obra)
+		while equipe.size() < EQUIPE_ESTRADA and not livres.is_empty() and orcamento > 0:
+			var vaga := 0
+			var destino: Vector3
+			var estado := "canteiro"
+			if estrada:
+				vaga = c.trecho_livre(obra, equipe.map(func(m): return m.trecho))
+				if vaga < 0:
+					break
+				destino = posto_de_trecho(obra, vaga)
+				if c.trecho_precisa_madeira(obra, vaga):
+					if madeira_livre < 1:
+						if equipe.is_empty() and not obra.parada:
+							obra.parada = true
+							c.conferir(obra)
+						break
+					destino = vila.get_node("Deposito").position
+					estado = "madeira_obra"
+			else:
+				while equipe.any(func(m): return m.posto == vaga):
+					vaga += 1
+				destino = posto_de_obra(obra, vaga)
+			var escolhido := reservar(livres, obra.modelo, destino, estado)
+			if not escolhido:
+				break
+			escolhido.obra = obra
+			equipe.append(escolhido)
+			if estrada:
+				escolhido.trecho = vaga
+				if estado == "madeira_obra":
+					madeira_livre -= 1
+			else:
+				escolhido.posto = vaga
+
+func distribuir() -> void:
+	proxima_rodada = relogio + INTERVALO
+	orcamento = 4
+	var livres: Array[Morador] = []
+	var ocupadas := {}
+	for m in moradores:
+		if m.fonte:
+			ocupadas[m.fonte] = true
+		elif m.disponivel_em <= relogio and (m.estado == "livre" or (m.estado == "em_casa" and m.sem_tarefa)):
+			livres.append(m)
+	for chave in tentativas.keys():
+		if not is_instance_id_valid(chave) or relogio > tentativas[chave].depois + 30:
+			tentativas.erase(chave)
+	if livres.is_empty():
+		return
+	convocar_obras(livres)
+	if livres.is_empty():
+		return
+	var fontes := {"madeira": [], "pedra": []}
+	for n in reservas:
+		if n in ocupadas or reservas[n] <= 0 or n == vila.segurado or n == vila.tutu.carga or n in vila.voos or n in vila.milagres.incendios:
+			continue
+		if tentativas.has(n.get_instance_id()) and tentativas[n.get_instance_id()].depois > relogio:
+			continue
+		fontes["pedra" if n.scene_file_path.ends_with("/pedra.glb") else "madeira"].append(n)
+	# Alternar para que a fila de madeira nunca monopolize as buscas.
+	var tipos := ["madeira", "pedra"]
+	if primeiro_tipo == "pedra":
+		tipos.reverse()
+	primeiro_tipo = tipos[1]
+	var voltas := 6
+	for tipo in tipos:
+		var aptos := livres.filter(func(m): return m.tipo == tipo)
+		var aguardando := false
+		while not aptos.is_empty() and not fontes[tipo].is_empty() and orcamento > 0:
+			# Prioriza uma fonte próxima, depois compara as rotas do trio.
+			var p := plano(aptos[0].corpo.position)
+			var alvo: Node3D
+			var menor := INF
+			for n in fontes[tipo]:
+				var d := p.distance_squared_to(plano(n.position))
+				if d < menor:
+					menor = d
+					alvo = n
+			fontes[tipo].erase(alvo)
+			var escolhido := reservar(aptos, alvo, alvo.position, "buscar")
+			if escolhido:
+				escolhido.fonte = alvo
+			elif tentativas[alvo.get_instance_id()].rodadas > 0:
+				aguardando = true
+		if fontes[tipo].is_empty() and not aguardando:
+			for m in aptos:
+				if m.estado == "livre" and voltas > 0:
+					voltas -= 1
+					m.sem_tarefa = true
+					if not ir(m, frente_da_casa(m), "voltar"):
+						m.esperar()
+						m.tempo = PAUSA
 
 func plano(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z)
@@ -217,19 +384,29 @@ func perto(p: Vector2, minimo := 0.0, grade: AStarGrid2D = mapa) -> Vector2i:
 	return Vector2i(999,999)
 
 func ir(m: Morador, local: Vector3, estado: String, minimo := 0.0) -> bool:
-	var a := perto(plano(m.corpo.position))
+	var caminho := calcular_rota(m.corpo.position, local, estado, minimo)
+	if caminho.is_empty():
+		return false
+	iniciar_rota(m, caminho, local, estado)
+	return true
+
+func calcular_rota(origem: Vector3, local: Vector3, estado: String, minimo: float) -> PackedVector2Array:
+	var a := perto(plano(origem))
 	var b := perto(plano(local), minimo)
 	if estado == "buscar" and Vector2(b).distance_to(plano(local)) > 2.5:
-		return false
+		return PackedVector2Array()
 	if not mapa.is_in_boundsv(a) or not mapa.is_in_boundsv(b):
-		return false
-	m.caminho = mapa.get_point_path(a, b)
-	if m.caminho.is_empty():
-		return false
+		return PackedVector2Array()
+	return mapa.get_point_path(a, b)
+
+func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estado: String) -> void:
+	m.caminho = caminho
 	m.estado = estado
 	m.alvo = local
+	m.sem_progresso = 0
+	m.pontos_restantes = caminho.size()
+	m.distancia_restante = INF
 	m.animar("Man_Run" if estado == "fugir" else "Man_Walk")
-	return true
 
 func rezar_perto(m: Morador) -> bool:
 	var templo: Node3D = vila.get_node("Templo")
@@ -346,20 +523,6 @@ func decidir(m: Morador) -> void:
 	if m.carga > 0:
 		ir(m, vila.get_node("Deposito").position, "entregar")
 		return
-	for obra in vila.construcao.obras:
-		if obra.tipo == "Estrada":
-			if pegar_trecho(m, obra):
-				return
-			continue
-		if plano(m.corpo.position).distance_to(plano(obra.alvo)) >= 140:
-			continue
-		for i in 3:
-			if moradores.any(func(outro): return outro.obra == obra and outro.posto == i):
-				continue
-			if ir(m, posto_de_obra(obra,i), "canteiro"):
-				m.obra = obra
-				m.posto = i
-				return
 	if m.madeira > 0:
 		# Sobrou madeira da estrada: devolve no armazém.
 		ir(m, vila.get_node("Deposito").position, "entregar")
@@ -371,21 +534,23 @@ func decidir(m: Morador) -> void:
 			m.ja_rezou = true
 			m.viagens = 0
 			return
-	var candidatas: Array[Node3D] = []
-	for fonte in reservas:
-		if fonte == vila.tutu.carga or fonte in vila.milagres.incendios or reservas[fonte] <= 0 or fonte == vila.segurado or fonte in vila.voos:
-			continue
-		if fonte.scene_file_path.ends_with("/pedra.glb") != (m.tipo == "pedra"):
-			continue
-		if not moradores.any(func(outro): return outro.fonte == fonte):
-			candidatas.append(fonte)
-	var p := m.corpo.position
-	candidatas.sort_custom(func(a,b): return p.distance_squared_to(a.position) < p.distance_squared_to(b.position))
-	for fonte in candidatas:
-		if ir(m, fonte.position, "buscar", 1.0):
-			m.fonte = fonte
-			return
-	ir(m, frente_da_casa(m), "voltar")
+	m.estado = "livre"
+
+# Cada ponto vencido renova o prazo. Uma viagem longa pode levar quanto
+# precisar, mas quem não avança perde a vaga para outro morador.
+func expirou(m: Morador, dt: float) -> bool:
+	var distancia := INF if m.caminho.is_empty() else plano(m.corpo.position).distance_to(m.caminho[0])
+	if m.caminho.size() < m.pontos_restantes or distancia < m.distancia_restante - 0.05:
+		m.pontos_restantes = m.caminho.size()
+		m.distancia_restante = distancia
+		m.sem_progresso = 0
+	else:
+		m.sem_progresso += dt
+	if m.sem_progresso < PAUSA:
+		return false
+	m.esperar()
+	m.disponivel_em = relogio + PAUSA
+	return true
 
 func andar(m: Morador, dt: float) -> void:
 	var p := plano(m.corpo.position)
@@ -433,7 +598,13 @@ func andar(m: Morador, dt: float) -> void:
 			for outro in moradores:
 				if outro != m and outro.obra == m.obra:
 					falta -= outro.madeira
-			var lote := mini(mini(LOTE_ESTRADA, estoque.madeira), maxi(falta, 1))
+			# Guardar ao menos uma unidade para cada colega já a caminho do depósito.
+			var a_caminho := 0
+			for outro in moradores:
+				if outro != m and outro.estado == "madeira_obra":
+					a_caminho += 1
+			var disponivel := maxi(1, estoque.madeira - a_caminho) if estoque.madeira > 0 else 0
+			var lote := mini(mini(LOTE_ESTRADA, disponivel), maxi(falta, 1))
 			if lote < 1 and m.madeira < 1:
 				if not moradores.any(func(outro): return outro != m and outro.obra == m.obra):
 					m.obra.parada = true
@@ -472,7 +643,11 @@ func andar(m: Morador, dt: float) -> void:
 			else:
 				m.esperar()
 		"entrar":
+			var ocioso := m.sem_tarefa
 			m.esperar()
+			m.sem_tarefa = ocioso
+			if ocioso:
+				m.tempo = randf_range(10, 20)
 			m.estado = "em_casa"
 			m.corpo.hide()
 		"sair":
@@ -489,6 +664,7 @@ func atualizar(dt: float) -> void:
 		if vila.solo_em(vila.get_node("Templo").position) == null:
 			return
 		preparar_mapa()
+	relogio += dt
 	for m in moradores:
 		if m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos:
 			if m.estado != "suspenso":
@@ -512,6 +688,8 @@ func atualizar(dt: float) -> void:
 			continue
 		if not m.obra.is_empty() and m.obra not in vila.construcao.obras:
 			m.esperar()
+		if m.estado in ["buscar","canteiro","madeira_obra"] and expirou(m, dt):
+			continue
 		if not m.caminho.is_empty():
 			andar(m, dt)
 			continue
@@ -549,6 +727,8 @@ func atualizar(dt: float) -> void:
 			"rezar":
 				m.esperar()
 				ir(m, frente_da_casa(m), "voltar")
+	if relogio >= proxima_rodada:
+		distribuir()
 	atualizar_painel()
 
 func atualizar_painel() -> void:
