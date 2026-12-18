@@ -179,3 +179,10 @@ Pedidos que o Jean for falando enquanto o trabalho está pausado. Cada pedido va
 - [x] 3 de 4. Casa, santuário, totem e estrada usam molde translúcido ao selecionar ou copiar. Verde com local válido e recursos, vermelho se faltar material ou o local for inválido. Só a confirmação válida inicia a obra e cobra o custo. Importação, execução curta e avora_test.gd passaram em modo headless. Falta conferir a aparência em tela.
 - [x] 4 de 4. Aldeões com paletas da web, três chapéus ou cabeça descoberta e aparência salva. Variação de ±6% sobre a escala fixa da web. Animações Quaternius com ritmo de caminhada, corrida, trabalho e oração (Man_Clapping), entrega com pacote, salto e morte no mar. Importação, 30 quadros e avora_test.gd passaram no Godot 4.8 headless.
 - [ ] Conferir com F5 o encaixe dos chapéus e da carga em movimento.
+
+## Godot 4.8 — correções pedidas pelo Jean (17 dez, noite)
+Aprovadas pelo Jean. Uma etapa por commit.
+- [x] 1. Telhado do armazém piscando ao girar a câmera. Causa: a camada de telhas ficava no mesmo plano da tábua do telhado (0,2 mm), então as duas brigavam pelo pixel (z-fighting). Telhas levantadas 3 cm nos GLB do depósito, das casas e do poço. Também geradas mipmaps com filtro anisotrópico para as texturas embutidas, que vinham sem e tremiam de longe. Teste `testar_telhados` no avora_test.gd.
+
+### Pendente de conferir jogando
+- Etapa 1: girar a câmera em volta do depósito, das casas e do poço, de perto e de longe, e ver se o telhado fica estável.

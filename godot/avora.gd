@@ -95,6 +95,8 @@ func _ready() -> void:
 	brilho.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	brilho.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	brilho.albedo_color = Color(1,0.9,0.45,0.34)
+	nitidez(self)
+	get_tree().node_added.connect(nitidez)
 	preparar_ilha()
 	rotinas = preload("res://rotinas.gd").new(self)
 	construcao = preload("res://construcao.gd").new(self)
@@ -120,6 +122,31 @@ func _ready() -> void:
 	cursor = get_viewport().get_mouse_position()
 	get_window().focus_exited.connect(cancelar)
 	vista(1)
+
+# As texturas embutidas nos .glb vêm sem mipmaps. Sem eles, telhados e
+# calçadas tremem e formam faixas (moiré) quando a câmera gira ou se afasta.
+var texturas_nitidas := {}
+
+func nitidez(no: Node) -> void:
+	for parte in [no] + no.find_children("*", "MeshInstance3D", true, false):
+		if not parte is MeshInstance3D or parte.mesh == null:
+			continue
+		for i in parte.mesh.get_surface_count():
+			var material := parte.mesh.surface_get_material(i) as BaseMaterial3D
+			if material == null or material.albedo_texture == null:
+				continue
+			var textura: Texture2D = material.albedo_texture
+			if not texturas_nitidas.has(textura):
+				var imagem := textura.get_image()
+				if imagem == null or imagem.has_mipmaps() or imagem.is_compressed():
+					texturas_nitidas[textura] = textura
+				else:
+					imagem.generate_mipmaps()
+					var nova := ImageTexture.create_from_image(imagem)
+					texturas_nitidas[textura] = nova
+					texturas_nitidas[nova] = nova
+			material.albedo_texture = texturas_nitidas[textura]
+			material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 func controle(sentido: int) -> void:
 	if sentido == 0:

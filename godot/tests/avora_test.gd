@@ -173,6 +173,7 @@ func testar() -> void:
 	vila.free()
 	ok = (await testar_revisao()) and ok
 	ok = (await testar_partida()) and ok
+	ok = testar_telhados() and ok
 	if ok:
 		print("TUDO OK")
 	else:
@@ -1007,4 +1008,49 @@ func testar_partida() -> bool:
 	jogo.free()
 	DirAccess.remove_absolute(caminho)
 	print("População, Vila, Cidade e bônus único ",ok)
+	return ok
+
+
+func triangulos(malha: Mesh, superficie: int) -> Array:
+	var dados := malha.surface_get_arrays(superficie)
+	var v: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = dados[Mesh.ARRAY_INDEX]
+	var lista := []
+	for t in range(0, indices.size(), 3):
+		var a := v[indices[t]]
+		var b := v[indices[t+1]]
+		var c := v[indices[t+2]]
+		var n := (c-a).cross(b-a)
+		if n.length() > 1e-6:
+			lista.append([a, b, c, n.normalized(), (a+b+c)/3])
+	return lista
+
+# Telhas (superfície 1) e madeira (3) no mesmo plano piscavam ao girar a câmera.
+func testar_telhados() -> bool:
+	var ok := true
+	for nome in ["deposito", "casa", "casa_b", "poco"]:
+		var cena: Node3D = load("res://modelos/%s.glb" % nome).instantiate()
+		var malha: Mesh = (cena.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+		var telhas := triangulos(malha, 1)
+		var madeira := triangulos(malha, 3)
+		var colados := 0
+		for t in telhas:
+			for m in madeira:
+				if t[3].dot(m[3]) < 0.995 or t[4].distance_to(m[4]) > 3:
+					continue
+				var d: float = (m[4]-t[0]).dot(t[3])
+				var p: Vector3 = m[4] - t[3]*d
+				var u = Geometry3D.ray_intersects_triangle(p + t[3], -t[3], t[0], t[1], t[2])
+				if absf(d) < 0.012 and u != null:
+					colados += 1
+		ok = ok and colados == 0
+		cena.free()
+	var vila = preload("res://avora.tscn").instantiate()
+	root.add_child(vila)
+	var deposito: MeshInstance3D = vila.get_node("Deposito").find_children("*", "MeshInstance3D", true, false)[0]
+	var material := deposito.mesh.surface_get_material(1) as BaseMaterial3D
+	ok = ok and material.albedo_texture.get_image().has_mipmaps()
+	ok = ok and material.texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	vila.free()
+	print("Telhados sem faces coladas e texturas com mipmaps ", ok)
 	return ok
