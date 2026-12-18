@@ -28,7 +28,33 @@ Visual: o terreno é o que mais precisa melhorar, depois a vegetação e a integ
 - [x] [Simulações de famílias](planejamento.md#famílias-e-autonomia) concluídas. As decisões estão no plano, sem implementação no Godot.
 - [x] Preparar o atalho de desempenho isolado do save. Medição no notebook pendente na checklist. Ver [estudos e métricas](planejamento.md#estudos-antes-de-fechar-o-balanceamento).
 - [ ] **Em paralelo**, o Jean pode [testar a versão atual](#checklist-das-17h) sem esperar pelos estudos.
-- [ ] Analisar e corrigir com aprovação os problemas encontrados. **Iniciar a 2.2 somente depois da checklist e do aval do Jean.**
+- [ ] Corrigir os problemas da checklist, já aprovados pelo Jean em 18 dez: ver [correções da checklist](#correções-da-checklist-de-18-dez). **Iniciar a 2.2 somente depois delas e do aval do Jean.**
+
+### Correções da checklist de 18 dez
+
+O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo abaixo para implementar. **Próximo trabalho, feito pelo GPT,** antes da 2.2. Uma tarefa por vez, com teste em `godot/tests/` quando der e a [lista de regressão](#lista-de-regressão-o-que-já-funciona-e-não-pode-quebrar) conferida.
+
+**Bugs**
+
+- [ ] **B1 · Morador não entra na casa (2.1).** Ao concluir a casa, o morador anda até a porta e fica parado na frente, como estátua. Pronto quando: o morador entra, some dentro da casa e volta a sair na rotina normal; vale também depois de reabrir o save.
+- [ ] **B2 · Arrastar no meio da praça vira estrada.** Arrastar com o esquerdo no meio da praça começa uma estrada. Pronto quando: a estrada só começa pela ponta de uma rua ou pela borda da praça; arrastar no resto da praça não desenha estrada e não copia nada.
+- [ ] **B3 · Estrada em montanha.** Dá para construir estrada subindo a montanha. Pronto quando: existe um limite de inclinação, o trecho acima dele fica com o molde vermelho e não é construído, e o jogo diz o motivo como nas outras recusas.
+- [ ] **B4 · Árvore plantada sobre estrada.** Soltar uma árvore em cima de estrada (ou rua da praça) planta a árvore ali. Pronto quando: sobre estrada a árvore nunca planta, fica deitada solta no chão e o Tutu consegue recolher, como a árvore arremessada.
+- [ ] **B5 · Aldeão girando igual barata.** Ao ser arremessado pela mão ou levar tapa do Tutu, o aldeão fica girando sem parar. Pronto quando: ele cai, rola um pouco conforme a força, para, levanta e volta ao que fazia. **Fogo fica pendente:** atingido pelo milagre do fogo, o certo é pegar fogo ou morrer, o que depende do sistema de morte; até lá, não precisa mexer no caso do fogo.
+- [ ] **B6 · Esconder a %.** A porcentagem que aparece na tela polui a vista. Pronto quando: a % não aparece mais; se for o andamento da obra, fica só a barrinha.
+
+**Mecânicas aprovadas**
+
+- [ ] **M1 · Conexão de estradas limpa.** Hoje várias ligações viram um emaranhado com círculo e peças sobrepostas (print do Jean). Pronto quando: a estrada nova gruda na existente e vira um cruzamento em T ou em X limpo, sem círculo, sem sobreposição e sem ladrilho piscando; testar com várias ligações seguidas na mesma rua.
+- [ ] **M2 · Mato some já no molde da estrada.** Hoje o mato só some quando o trecho é construído. Pronto quando: o mato some enquanto o molde da estrada passa por cima e volta se o molde for cancelado (o cancelamento continua deixando a vegetação intacta).
+- [ ] **M3 · Chacoalhar a mão cancela o molde.** Vale para qualquer construção (casa, santuário, totem, estrada), sem precisar do Esc. Pronto quando: mexer a mão rápido de um lado pro outro algumas vezes cancela o molde com um som curto de cancelar; o limite de força é alto, para não disparar ao girar a câmera nem ao mover o mouse normalmente.
+- [ ] **M4 · Árvore fica na mão.** Pronto quando: a árvore arrancada fica na mão sem segurar o botão; segurar o clique de novo planta no ponto (respeitando B4); Esc ou chacoalhar (M3) solta a árvore, que cai deitada. Substitui a regra antiga de replantar só soltando com a mão parada; atualizar a lista de regressão ao entregar.
+- [ ] **M5 · Pedra fica na mão.** Hoje a pedra se comporta como a árvore e é plantada ao soltar o botão, o que impede a missão de acertar um aldeão. Pronto quando: a pedra fica na mão depois de pegar; o clique solta e ela sai com a velocidade da mão naquele momento (parada cai, em movimento é arremessada); chacoalhar só cancela se não houver clique; a missão de acertar um aldeão com pedra fica possível.
+- [ ] **M6 · Fogo visível e lançamento melhor.** Hoje a mão fica vazia com o milagre do fogo ativo e não dá para saber se está pronto. Pronto quando: uma chama aparece na mão enquanto o milagre está ativo e o lançamento tem um efeito mais bonito. Espalhar fogo de verdade fica para depois.
+- [ ] **M7 · Chuva brota flores e mato.** Pronto quando: além de árvores, a chuva faz brotar flores e mato na grama livre, nunca em estrada, praça, plantação ou construção.
+
+**Para depois, sem prioridade agora:** refazer a praça inteira no visual; aba de compras no HUD, prevista para chegar com o Livro da Criação; música de fundo; fogo queimando coisas de verdade; aldeão pegando fogo ou morrendo com o milagre do fogo, junto do sistema de morte. Ver [planejamento](planejamento.md#fora-das-fases).
+
 
 ## Partida da Alpha
 
@@ -57,16 +83,16 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 
 ## Checklist das 17h
 
-18 dez · Godot 4.8 no Windows, F5. Conferir o save existente antes de iniciar outra partida. Todos os itens ainda aguardam o Jean.
+18 dez · Godot 4.8 no Windows, F5. Conferir o save existente antes de iniciar outra partida. Respostas do Jean em 18 dez anotadas em cada item; as correções estão em [correções da checklist](#correções-da-checklist-de-18-dez).
 
 - [ ] Desempenho · Fechar o jogo e abrir [Testar-desempenho.cmd](COMO_RODAR.md#teste-de-desempenho) no notebook. Deixar a janela ativa até terminar os oito cenários. Compartilhar o texto de desempenho.txt.
-- [ ] 2.1 · Abrir uma partida anterior e conferir população e vagas. Copiar uma casa pelo esquerdo e girar. Sem madeira, o molde deve ficar vermelho. Com 6 madeiras, construir em terreno livre, sair no meio e continuar. Ao concluir, conferir mais 3 vagas e a entrada do morador. Reabrir e conferir se a casa e as vagas continuam lá.
-- [ ] Arrastar com o botão central e com o direito sobre chão, casa e estrada. Ambos devem girar e inclinar sem copiar. Rolar a roda sem molde de prédio deve dar zoom.
-- [ ] Copiar pelo esquerdo, soltar, girar a câmera com o central e girar o prédio com a roda. Confirmar que o molde fica na mão até clicar ou cancelar com Esc. Conferir o alinhamento automático antes de girar o prédio.
-- [ ] Desenhar sobre mato e cancelar. A vegetação deve continuar intacta. Construir uma curva e um cruzamento com pouco estoque. O piso de cada trecho iniciado deve ficar limpo, com mato nas laterais e nos trechos ainda sem trabalho.
-- [ ] Sair e continuar com obra parcial. Verificar a limpeza, repor madeira, acompanhar os trabalhadores até 100% e reabrir a partida. Observar se há travamentos quando um trecho começa.
-- [ ] Girar em volta dos telhados, conferir a praça, árvores e desempenho. Testar pegadas, Tutu, cargas, menu e aldeões contornando os prédios por três minutos.
-- [ ] Conferir abertura com save, leitura do HUD, som, milagres, missões, crescimento até Cidade e fluidez com 40 moradores.
+- [ ] 2.1 · **Jean 18 dez: cópia e giro da casa, molde e quantidade de casas certos; falta o morador entrar ([B1](#correções-da-checklist-de-18-dez)).** Abrir uma partida anterior e conferir população e vagas. Copiar uma casa pelo esquerdo e girar. Sem madeira, o molde deve ficar vermelho. Com 6 madeiras, construir em terreno livre, sair no meio e continuar. Ao concluir, conferir mais 3 vagas e a entrada do morador. Reabrir e conferir se a casa e as vagas continuam lá.
+- [x] **Aprovado pelo Jean em 18 dez.** Arrastar com o botão central e com o direito sobre chão, casa e estrada. Ambos devem girar e inclinar sem copiar. Rolar a roda sem molde de prédio deve dar zoom.
+- [x] **Aprovado pelo Jean em 18 dez; pediu também cancelar chacoalhando ([M3](#correções-da-checklist-de-18-dez)).** Copiar pelo esquerdo, soltar, girar a câmera com o central e girar o prédio com a roda. Confirmar que o molde fica na mão até clicar ou cancelar com Esc. Conferir o alinhamento automático antes de girar o prédio.
+- [ ] **Jean 18 dez: mato some na construção; pediu sumir já no molde (M2), conexões limpas (M1), estrada em montanha (B3) e praça virando estrada (B2).** Desenhar sobre mato e cancelar. A vegetação deve continuar intacta. Construir uma curva e um cruzamento com pouco estoque. O piso de cada trecho iniciado deve ficar limpo, com mato nas laterais e nos trechos ainda sem trabalho.
+- [ ] **Ainda não testado.** Em palavras simples: começar uma estrada com pouca madeira, para ela parar no meio; fechar o jogo; reabrir; repor madeira e ver se a obra termina sozinha, sem travar quando começa um trecho novo. Sair e continuar com obra parcial. Verificar a limpeza, repor madeira, acompanhar os trabalhadores até 100% e reabrir a partida. Observar se há travamentos quando um trecho começa.
+- [ ] **Jean 18 dez: árvore plantando na estrada (B4), árvore e pedra devem ficar na mão (M4, M5), aldeão girando (B5); praça feia fica para depois.** Girar em volta dos telhados, conferir a praça, árvores e desempenho. Testar pegadas, Tutu, cargas, menu e aldeões contornando os prédios por três minutos.
+- [ ] **Jean 18 dez: fogo sem chama na mão (M6), chuva pode brotar flores e mato (M7), esconder a % (B6); som aprovado; música, aba de compras e fogo queimando ficam para depois.** Conferir abertura com save, leitura do HUD, som, milagres, missões, crescimento até Cidade e fluidez com 40 moradores.
 
 ### Detalhes dos testes de estrada, câmera e cenário
 

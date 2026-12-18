@@ -148,6 +148,7 @@ Ao ativar a economia, testar a primeira oficina sem exigir tábuas que só ela p
 ## Fora das fases
 - Dia e noite; casas/telhados/paredes mais caprichados.
 - A ideia das duas ruas de 17 dez entrou no planejamento da 2.3.
+- Pedidos do Jean na checklist de 18 dez, sem prioridade agora: refazer a praça inteira no visual; aba de compras no HUD, prevista para chegar com o Livro da Criação; música de fundo; fogo queimando coisas de verdade (árvores, casas, mato); aldeão atingido pelo milagre do fogo pega fogo ou morre, quando existir o sistema de morte.
 
 - [ ] Feature futura (pedido do Jean, 17 dez): ilha inicial com layout aleatório, com posição das casas e direção das estradas sorteadas. Regras: a praça sempre no centro, as estradas sempre ligadas a ela, as casas viradas para a rua. Usar uma semente (código) para dar para repetir uma ilha de que o jogador gostou.
 - [ ] Publicar na Steam (pedido do Jean, 16 dez; depois das fases): empacotar como instalável (Electron ou Tauri), three.js e arquivos dentro do pacote pra rodar offline, conferir licença de tudo (inclusive o modelo do aldeão), Steamworks (conquistas, save na nuvem) e página da loja. A conta de desenvolvedor e a taxa são do Jean.
