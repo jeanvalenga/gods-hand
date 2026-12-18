@@ -21,6 +21,10 @@ Comece por este guia. Consulte só a seção relevante dos arquivos abaixo. Em c
 | Criar modelos ou estudar construções | [referencias.md](referencias.md) · direção visual e catálogo |
 | Investigar uma regressão antiga, migração ou mudança de controles | [historico.md](historico.md) · procurar a data ou o sistema |
 
+## Regra de design
+
+O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de sofrer consequências graves. Mostrar avisos progressivos, explicar o risco e preservar a escolha de velocidade após o primeiro alerta vermelho. Ver [crises da Alpha](planejamento.md#crises-da-alpha).
+
 ## Onde paramos
 
 - **Godot 4.8 · Alpha 0.1 em planejamento.** Fase 1 aprovada. A 2.1 está implementada. As fichas em `godot/catalogo.gd` usam chaves de tipo e ordem das casas compatíveis com os saves v1. O save local `user://avora.save` é independente da web.

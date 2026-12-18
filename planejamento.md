@@ -63,7 +63,7 @@ Usar população e infraestrutura para evoluir. Os requisitos exatos de infraest
 - [ ] 4.1 **Velocidade.** Pausa, 1×, 2× e 3×. Acelerar a simulação mantendo mão, câmera e interface em tempo real. Comparar produção, obras e nascimentos depois do mesmo tempo simulado. Cada ilha deve render horas em 1×. Medir a curva de população antes de fechar durações por ilha.
 - [ ] 4.2 (Jean 16 dez: começo com profissões) O jogo já começa com alguns aldeões em cada profissão básica: lenhador, agricultor (trigo) e construtor. Reservar também moradores livres. Ver [famílias e autonomia](#famílias-e-autonomia) para a Alpha. Profissões: soltar aldeão no campo/floresta/obra vira agricultor/lenhador/construtor; perto das pedras faz coleta básica automática até a futura especialização; visível pela roupa/ícone; trabalha sozinho; troca soltando em outro lugar. (Jean 16 dez) Coleta com estoque e carga: cada árvore/pedra tem uma quantidade de recurso (sugestão: árvore 12 madeira, pedra grande 20 pedra); o coletor fica um tempo trabalhando nela (~2 s por unidade), sai com no máximo o que carrega (sugestão: 4 madeira ou 3 pedra), leva ao depósito e volta pro restante; o recurso some da árvore/pedra conforme é tirado; árvore com estágios de crescimento (Jean 16 dez; valores sugeridos): muda (0 madeira, não dá pra cortar) → jovem (6) → adulta (12) → velha (16), uns 3 min de jogo por estágio; árvore esgotada: 30% de chance de virar toco que rebrota como muda depois de um tempo, 70% some; de tempos em tempos brota uma muda em grama livre aleatória (chance baixa, ~1 a cada 2 min no mapa, nunca em rua/plantação/construção, com teto de árvores no mapa pra não virar floresta). Pronto quando: dá pra ver o coletor indo e voltando com carga, a árvore/pedra mostrando quanto resta e acabando; estágios visíveis; toco em ~30% das árvores esgotadas; mudas novas aparecendo raramente sem passar do teto.
 - [ ] 4.3 Campos (Jean 16 dez: campo de trigo é construído, segue a obra da 2.2, mas NÃO fica na aba Construções; vai na aba Vegetação): construir; cresce em estágios visíveis; colheita vai pro depósito.
-- [ ] 4.4 Comida: contador na tela; cada aldeão come por dia; falta = ícone de fome, rezam menos, param de nascer, depois vão embora.
+- [ ] 4.4 **Comida e moradia.** Exibir estoque e minutos de consumo. Implementar os [avisos e a recuperação no Normal](#crises-da-alpha).
 - [ ] 4.5 Celeiro: construir; limite de comida na tela aumenta; agricultores levam a colheita pra ele.
 - [ ] 4.6 (Jean 16 dez) Lago de peixes, na aba Vegetação: construir um lago; aldeão solto perto vira pescador e pesca sozinho; o peixe conta como comida. Guardar no depósito/celeiro junto com o resto da comida (APROVADO pelo Jean 16 dez). Regras (aprovadas pelo Jean 16 dez): trigo rende mais mas é por safra (planta, cresce, colhe tudo de uma vez; precisa terreno plano e construtor); peixe rende pouco mas entra todo dia; o lago tem estoque de peixe que baixa com pesca demais e se repõe devagar; aldeão que come trigo e peixe fica mais feliz e reza mais (bônus de variedade, mostrado na tela). Pronto quando: lago construível, pescador visível trabalhando, contador de comida sobe com o peixe, estoque do lago visível e caindo com muitos pescadores e voltando devagar, bônus de variedade aparece quando há os dois tipos de comida.
 - [ ] 4.7 Oficina: construir; aldeão nela transforma madeira em tábuas (contador na tela); casas, celeiro e muralha gastam tábuas além de madeira; com tábua no estoque obras sobem mais rápido.
@@ -130,6 +130,33 @@ Valores para simular e revisar antes de adotar. Não são critérios de pronto.
 - **Desempenho.** Começar com 40, 150 e 300 moradores. Considerar 75, 500, 1.000 e 1.500 conforme a margem observada. Comparar a mesma câmera, resolução, velocidade e carga de trabalho. Medir FPS, tempo por quadro, memória e custo de movimentação e caminhos no notebook. 30, 45 e 60 FPS são referências a discutir. Só avaliar simulação simplificada a distância se a medição indicar necessidade.
 - **Mato nas estradas.** Comparar o tempo dos quadros comuns com o dos quadros em que começa um trecho de 5 m. Se houver picos, investigar processamento por setor ou em lotes e reconferir a limpeza e a recarga.
 - **Escala.** Os 1.500 moradores de Império são uma meta de design. A viabilidade e o ritmo até lá dependem desses estudos.
+
+### Crises da Alpha
+
+**Design aprovado, implementação pendente.** Na dificuldade Normal, uma crise pode custar moradores e paralisar a economia. A ilha, as construções e os desbloqueios são preservados. Os aldeões livres ajudam com os recursos e locais disponíveis. Cabe ao jogador ampliar fazendas, moradias e infraestrutura.
+
+**Avisos.** A praça detalha comida e moradia. Ao apontar para o símbolo, mostrar estoque, produção, consumo e trabalhadores ou vagas e desabrigados, conforme o caso. A partir do laranja, exibir um ícone no canto da tela que leva a câmera à praça. Explicar a consequência seguinte e como evitá-la, mesmo longe do centro.
+
+**Comida.** Até definir o ciclo diário, usar minutos de jogo em 1×. Calcular a cobertura dividindo o estoque pelo consumo da população por minuto, sem contar colheitas futuras. Se o consumo for zero, indicar “sem consumo”. Definir os dois limites de reserva em testes de balanceamento. Os tempos de fome e as quantidades abaixo são provisórios.
+
+| Alerta | Condição | Efeito |
+|---|---|---|
+| Verde | Reserva suficiente | Rotina normal |
+| Amarelo | Poucos minutos de reserva | Aviso preventivo na praça |
+| Laranja | Reserva crítica | Ícone no HUD e prioridade para ajuda na colheita |
+| Vermelho | Estoque esgotado com demanda | Queda de produtividade e fé. Mostrar o tempo até as primeiras mortes |
+
+Contar apenas tempo de fome efetiva, sem avançar em pausa. Após 5 min, suspender nascimentos. Após 10 min, permitir as primeiras mortes por fome, começando pelos mais velhos e deixando as crianças por último. Após 15 min, a mortalidade aumenta. Proteger os 6 últimos sobreviventes contra a fome. A ordem por idade depende dos dados etários previstos na Fase 5. Definir a representação mínima na Alpha antes de implementar. Se o estoque cair de repente, avisar imediatamente e manter o prazo de reação.
+
+**Velocidade.** Se a partida estiver acelerada ao entrar no vermelho, voltar a 1× uma única vez por crise. O jogador pode acelerar de novo. Preservar a pausa e, ao salvar e continuar, o tempo de fome e o estado do alerta. Só rearmar o retorno automático após a resolução da crise.
+
+**Moradia.** Desabrigados procuram vagas, descansam pior e trabalham menos. Sem vaga para o bebê, não iniciar nova gestação. Exibir a falta de vagas e os moradores sem teto. Calibrar os níveis de alerta de moradia separadamente dos de comida.
+
+**Recuperação.** Quando a cidade não conseguir se recuperar demograficamente, como quando restarem apenas idosos ou adultos de um único sexo sem reposição, permitir refugiados sem recursos, com pelo menos 30 min entre grupos. O jogador continua responsável por recuperar o abastecimento. Conferir que recarregar o save não antecipa outro grupo.
+
+**Critérios de teste.** Provocar escassez gradual e súbita, conferir os avisos e reabastecer antes das mortes. Entrar no vermelho em 3×, voltar manualmente a 3× e continuar após recarregar. A velocidade deve permanecer em 3× até outra crise. Em escassez prolongada, verificar a ordem etária, o mínimo de sobreviventes e a recuperação com e sem refugiados.
+
+Felicidade, fugas, avisos do Tutu e acampamentos improvisados ficam para depois. Medo e revoltas ficam na Fase 8. Avaliar Pacífico e Desafiador futuramente, com derrota por extinção apenas no Desafiador.
 
 ### Famílias e autonomia
 
