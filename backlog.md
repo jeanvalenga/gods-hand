@@ -4,6 +4,24 @@
 
 ## Prioridades
 
+Nova ordem de 18 dez. Os detalhes de cada etapa estão no [planejamento](planejamento.md#antes-de-retomar-a-alpha).
+
+1. [x] **Godot AI** instalado e testado, desativado por padrão. Ver [uso](COMO_RODAR.md#godot-ai-mcp) e [resultados](historico.md#18-dez--integração-do-godot-ai-462).
+2. [ ] **Compatibility × Forward+** num branch separado. Definir a iluminação básica.
+3. [ ] **Fluidez, independente do modelo.**
+   - Mão: suavização só visual, sem atraso na seleção. Inércia, transições aberta/fechada/apontando e peso ao levantar e arremessar.
+   - Aldeões: aceleração, giro gradual, passo sincronizado, mistura de animações e dessincronia entre eles.
+   - Tutu: olhar para a mão antes de seguir, aceleração e giro, mantendo a cauda e as orelhas atuais.
+   - Animação simplificada longe da câmera.
+4. [ ] **Retomar a Alpha 0.1** pelos itens abaixo.
+5. [ ] **Arte com o Higgsfield,** no futuro.
+
+Aguardam os modelos definitivos: dedos por objeto, animações felinas e emoções do Tutu, posturas de carregar. PC alvo: mínimo GTX 1650, Ryzen 5 2600 e 8 GB; recomendado RTX 3060 e 16 GB. O notebook fica como teste extra.
+
+**Pendência técnica.** `godot/construcao.gd:827`: a variável local `comeco` sombreia a variável da classe declarada na linha 25 (aviso do GDScript). Corrigir com aprovação junto da próxima mudança nesse arquivo.
+
+### Alpha 0.1
+
 - [x] Separar a documentação e definir a Alpha 0.1.
 - [x] [Simulações de famílias](planejamento.md#famílias-e-autonomia) concluídas. As decisões estão no plano, sem implementação no Godot.
 - [x] Preparar o atalho de desempenho isolado do save. Medição no notebook pendente na checklist. Ver [estudos e métricas](planejamento.md#estudos-antes-de-fechar-o-balanceamento).
