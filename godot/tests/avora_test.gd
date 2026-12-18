@@ -57,6 +57,7 @@ func testar() -> void:
 	vila.vista(1)
 	await physics_frame
 	var centro := root.get_visible_rect().size / 2
+	ok = testar_arrasto_praca(vila) and ok
 	var alvo = vila.alvo
 	botao(vila, centro, MOUSE_BUTTON_LEFT, true)
 	var fim := centro + Vector2(centro.x * 0.25, 0)
@@ -1551,6 +1552,9 @@ func testar_tracado(vila) -> bool:
 	r.construir_estrada(a2, 2.0)
 	r.decidir(a1)
 	equipe = equipe and obra not in c.obras and not obra.parada and a2.madeira == 0 and a1.estado == "entregar"
+	# Uma emenda interna da obra pronta não é uma ponta para o atalho.
+	por_trecho = por_trecho and c.origem_do_arrasto(obra.vias[0].back().b) == null
+	por_trecho = por_trecho and c.origem_do_arrasto(obra.vias.back().back().b) != null
 	print("Estrada com aldeões • equipe ", equipe, " • só perto ", so_perto)
 	por_trecho = por_trecho and equipe and so_perto
 	for m in [a1, a2]:
@@ -1649,4 +1653,27 @@ func testar_catalogo(v) -> bool:
 	ok = ok and is_equal_approx(c.angulo, angulo)
 	c.cancelar()
 	print("Segunda ficha, obra, entrada, vagas, save e cópia ", ok)
+	return ok
+
+func testar_arrasto_praca(vila) -> bool:
+	var c = vila.construcao
+	var anterior = vila.alvo
+	var ok := true
+	# A rua principal passa sob a praça. Arrastar sobre ela deve mover a câmera.
+	var q = c.cidade(8, 0)
+	var tela = vila.camera.unproject_position(vila.solo_em(Vector3(q.x, 0, q.y)))
+	botao(vila, tela, MOUSE_BUTTON_LEFT, true)
+	mover(vila, tela + Vector2(18, 0))
+	ok = c.tipo == "" and vila.alvo != anterior
+	botao(vila, tela + Vector2(18, 0), MOUSE_BUTTON_LEFT, false)
+	vila.cancelar()
+	vila.alvo = anterior
+	vila.atualizar_camera()
+	for uv in [Vector2(-9,0), Vector2(0,0), Vector2(30,15), Vector2(8,11.5), Vector2(0,30)]:
+		q = c.cidade(uv.x, uv.y)
+		var esperado = uv.y == 11.5 or uv.y == 30
+		var copiou = c.copiar(vila.solo_em(Vector3(q.x,0,q.y)))
+		ok = ok and copiou == esperado and (not copiou or c.tipo == "Estrada")
+		vila.cancelar()
+	print("Arrasto na praça, borda e pontas de rua ", ok)
 	return ok

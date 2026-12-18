@@ -181,6 +181,20 @@ func ligado(p: Vector2) -> bool:
 			return true
 	return false
 
+# O atalho de arrastar usa só a borda da praça ou as pontas da via inteira.
+# O botão Estrada continua permitindo ramificações pelo meio de uma via.
+func origem_do_arrasto(q: Vector2) -> Variant:
+	if na_praca(q, -0.01):
+		return null if na_praca(q, FOLGA_PRACA) else q
+	for via in vias:
+		if not via.pronta:
+			continue
+		if via.get("primeira", true) and q.distance_to(via.a) <= via.raio:
+			return via.a
+		if via.get("ultima", true) and q.distance_to(via.b) <= via.raio:
+			return via.b
+	return null
+
 func copiar(p: Vector3) -> bool:
 	var perto := INF
 	var alvo: Node3D
@@ -196,12 +210,13 @@ func copiar(p: Vector3) -> bool:
 	if alvo:
 		selecionar(prontos[alvo])
 		angulo = alvo.rotation.y
-	elif vias.any(func(r): return r.pronta and q.distance_to(Geometry2D.get_closest_point_to_segment(q,r.a,r.b)) <= r.raio):
-		selecionar("Estrada")
-		inicio = encaixe(q)
-		estrada_copiada = true
 	else:
-		return false
+		var origem = origem_do_arrasto(q)
+		if origem == null:
+			return false
+		selecionar("Estrada")
+		inicio = origem
+		estrada_copiada = true
 	pressao = vila.cursor
 	botao = MOUSE_BUTTON_LEFT
 	copiando = true
@@ -786,10 +801,13 @@ func instalar() -> void:
 		for k in obra.trechos:
 			var vias_do_trecho := []
 			for pedaco in simplificar(parte_da_trilha(trilha, k*TRECHO, minf((k+1)*TRECHO, comprimento))):
-				var via := {a=pedaco[0],b=pedaco[1],raio=1.5,pronta=false,nivel=nivel_novo}
+				var via := {a=pedaco[0],b=pedaco[1],raio=1.5,pronta=false,nivel=nivel_novo,primeira=false,ultima=false}
 				vias_do_trecho.append(via)
 				vias.append(via)
 			obra.vias.append(vias_do_trecho)
+		# As emendas entre trechos de 5 m ficam no meio da mesma rua.
+		obra.vias.front().front().primeira = true
+		obra.vias.back().back().ultima = true
 		ruim.mesh = null
 		# A rua nova usa o mesmo ladrilho da praça. Escura enquanto está em obra, cada trecho clareia até ficar pronto.
 		obra.pisos = []
