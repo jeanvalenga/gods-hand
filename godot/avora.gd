@@ -12,6 +12,7 @@ var voos: Dictionary[Node3D, Vector3] = {}
 var fixos: Array[Rect2] = []
 var historico: Array[Vector3] = [] # X e Z do cursor no terreno, tempo em Y
 var construcao: RefCounted
+var script_rotinas: Script = preload("res://rotinas.gd")
 var rotinas: RefCounted
 var tutu: RefCounted
 var indice_tutu: int
@@ -99,7 +100,7 @@ func _ready() -> void:
 	get_tree().node_added.connect(nitidez)
 	preparar_ilha()
 	construcao = preload("res://construcao.gd").new(self)
-	rotinas = preload("res://rotinas.gd").new(self)
+	rotinas = script_rotinas.new(self)
 	milagres = preload("res://milagres.gd").new(self)
 	tutu = preload("res://tutu.gd").new(self)
 	mao = preload("res://mao.gd").new($Mao)
