@@ -112,6 +112,7 @@ static func restaurar(v, d: Dictionary) -> void:
 	t.seguir = d.tutu[3]
 	t.espera = d.tutu[4]
 	v.fixos[v.indice_tutu] = Rect2(r.plano(t.corpo.position),Vector2.ZERO).grow(t.RAIO)
+	v.realocar_fontes()
 	for i in 5:
 		v.set(["alvo","altura_vista","distancia","giro","inclinacao"][i], d.camera[i])
 	v.atualizar_camera()

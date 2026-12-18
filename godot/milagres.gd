@@ -155,26 +155,13 @@ func brotar(centro: Vector3) -> bool:
 	for tentativa in 8:
 		var p := centro + Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*randf_range(1,9)
 		var q := Vector2(p.x,p.z)
-		var solo = vila.solo_em(p)
-		if solo == null or solo.y <= 1.9 or solo.y >= 21 or not vila.construcao.livre(q,1.2,false):
-			continue
-		var inclinado := false
-		for lado in [Vector3.RIGHT,Vector3.FORWARD]:
-			var vizinho = vila.solo_em(p + lado)
-			if vizinho == null or absf(vizinho.y - solo.y) >= 1.1:
-				inclinado = true
-				break
-		if inclinado:
+		if not vila.chao_de_arvore(p):
 			continue
 		if q.distance_to(vila.rotinas.plano(vila.get_node("Templo").position)) < 9:
 			continue
-		if vila.fixos.any(func(r): return r.grow(2).has_point(q)):
-			continue
-		if vila.caixas.keys().any(func(n): return vila.area(n,n.position).grow(1).has_point(q)):
-			continue
 		var arvore := ARVORE.instantiate() as Node3D
 		vila.add_child(arvore)
-		arvore.position = solo
+		arvore.position = vila.solo_em(p)
 		vila.registrar(arvore)
 		arvore.scale = Vector3.ONE * 0.01
 		brotos[arvore] = 0.0

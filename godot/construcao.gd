@@ -217,6 +217,15 @@ func girar(sentido: int) -> void:
 func na_praca(p: Vector2, folga := 0.0) -> bool:
 	return PRACA.grow(-folga).has_point((p-CENTRO).rotated(0.55))
 
+# Árvores e pedras ficam na grama: fora da praça, longe das ruas e das construções.
+func lugar_de_arvore(q: Vector2) -> bool:
+	if na_praca(q, -1.5) or not livre(q, 1.2, false):
+		return false
+	for r in vias:
+		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, r.a, r.b)) < r.raio + 1.5:
+			return false
+	return not vila.fixos.any(func(f: Rect2): return f.grow(2).has_point(q))
+
 func livre(p: Vector2, margem: float, estrada: bool) -> bool:
 	var uv := (p-CENTRO).rotated(0.55)
 	# A estrada pode encostar na borda da praça para ligar nela, mas não entrar.

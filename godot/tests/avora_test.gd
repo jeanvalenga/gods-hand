@@ -164,6 +164,7 @@ func testar() -> void:
 	await physics_frame
 	await physics_frame
 	ok = testar_estrada_proibida(vila) and ok
+	ok = testar_arvores(vila) and ok
 	vila.free()
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
@@ -1102,4 +1103,35 @@ func testar_estrada_proibida(vila) -> bool:
 	var sobre_deposito := trecho(c, c.cidade(0, 16), alvo + (alvo - c.cidade(0,16)).normalized() * 4)
 	var ok: bool = fora and praca and borda and casas == 3 and not sobre_deposito
 	print("Estrada fora, praça, borda, construções ", [fora, praca, borda, casas, sobre_deposito], " ", ok)
+	return ok
+
+# Árvores e pedras só na grama: fora da praça, das ruas e das construções.
+func fontes_no_lugar(vila) -> int:
+	var erradas := 0
+	for objeto in vila.caixas.keys():
+		if objeto.scene_file_path.get_file().get_basename() in vila.FONTES:
+			if not vila.construcao.lugar_de_arvore(Vector2(objeto.position.x, objeto.position.z)):
+				erradas += 1
+	return erradas
+
+func testar_arvores(vila) -> bool:
+	var c = vila.construcao
+	var na_cena := fontes_no_lugar(vila)
+	var intrusa: Node3D = vila.get_node("Frutifera50")
+	var original := intrusa.position
+	intrusa.position = vila.solo_em(Vector3(c.CENTRO.x, 0, c.CENTRO.y))
+	vila.realocar_fontes()
+	var movida: bool = c.lugar_de_arvore(Vector2(intrusa.position.x, intrusa.position.z)) and intrusa.position.distance_to(original) > 0.1
+	var brotos := 0
+	var errados := 0
+	for i in 30:
+		var antes: int = vila.milagres.brotos.size()
+		var centro: Vector3 = vila.solo_em(Vector3(c.CENTRO.x, 0, c.CENTRO.y)) if i % 2 == 0 else original
+		if vila.milagres.brotar(centro):
+			brotos += 1
+			var nova: Node3D = vila.milagres.brotos.keys().back()
+			if vila.milagres.brotos.size() == antes or not c.lugar_de_arvore(Vector2(nova.position.x, nova.position.z)):
+				errados += 1
+	var ok: bool = na_cena == 0 and movida and brotos > 0 and errados == 0
+	print("Árvores fora da praça e das ruas ", [na_cena, movida, brotos, errados], " ", ok)
 	return ok

@@ -248,6 +248,43 @@ func criar_aldeao(ponto: Vector3, variante: int = randi()) -> Node3D:
 	caixas[pessoa] = AABB(Vector3(-1.3, 0, -1.3), Vector3(2.6, 5.5, 2.6))
 	return pessoa
 
+# Chão bom para árvore ou pedra: grama plana, fora da praça, das ruas e das construções.
+func chao_de_arvore(ponto: Vector3, ignorar: Node3D = null) -> bool:
+	var q := Vector2(ponto.x, ponto.z)
+	var solo = solo_em(ponto)
+	if solo == null or solo.y <= 1.9 or solo.y >= 21 or not construcao.lugar_de_arvore(q):
+		return false
+	for lado in [Vector3.RIGHT, Vector3.FORWARD]:
+		var vizinho = solo_em(ponto + lado)
+		if vizinho == null or absf(vizinho.y - solo.y) >= 1.1:
+			return false
+	for n in caixas:
+		if n != ignorar and area(n, n.position).grow(1).has_point(q):
+			return false
+	return true
+
+const FONTES = ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]
+
+# Árvores e pedras que começam na praça, numa rua ou colada numa construção
+# vão para a grama livre mais próxima.
+func realocar_fontes() -> void:
+	for objeto: Node3D in caixas.keys():
+		if objeto.scene_file_path.get_file().get_basename() not in FONTES or objeto == tutu.carga:
+			continue
+		var q := Vector2(objeto.position.x, objeto.position.z)
+		if construcao.lugar_de_arvore(q):
+			continue
+		var achou := false
+		for anel in range(1, 40):
+			for i in anel * 6:
+				var candidato := objeto.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / (anel * 6)) * anel
+				if chao_de_arvore(candidato, objeto):
+					objeto.position = solo_em(candidato)
+					achou = true
+					break
+			if achou:
+				break
+
 func registrar(objeto: Node3D) -> void:
 	caixas[objeto] = caixa_local(objeto)
 

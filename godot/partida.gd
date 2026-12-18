@@ -131,6 +131,7 @@ func abrir() -> void:
 		nascimento = d.nascimento
 		aviso = "Seu jogo salvo foi carregado.\n\n"
 	else:
+		vila.realocar_fontes()
 		if teste_madeira:
 			vila.rotinas.estoque.madeira = 999
 		var casas := Arquivo.casas_em_ordem(vila)
