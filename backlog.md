@@ -1,22 +1,24 @@
 # God's Hand · Alpha 0.1
 
-**Godot 4.8 · Ilha de Ávora.** Fase 1 aprovada e 2.1 implementada. O objetivo da Alpha é jogar uma ilha do início à vitória e descobrir se vale começar outra partida. Este arquivo define o recorte da versão. Os números das tarefas remetem ao [plano completo](planejamento.md).
+**Godot 4.8 · Ilha de Ávora.** Fase 1 aprovada e 2.1 implementada. Antes de retomar, seguir as [prioridades](#prioridades). O objetivo da Alpha é jogar uma ilha do início à vitória e descobrir se vale começar outra partida. Este arquivo define o recorte da versão. Os números das tarefas remetem ao [plano completo](planejamento.md).
 
 ## Prioridades
 
-Nova ordem de 18 dez. Os detalhes de cada etapa estão no [planejamento](planejamento.md#antes-de-retomar-a-alpha).
+Ordem de 18 dez, revista pelo Jean depois da comparação de renderizadores. Os detalhes de cada etapa estão no [planejamento](planejamento.md#antes-de-retomar-a-alpha). **Nenhuma funcionalidade nova começa sem aprovação do Jean.**
 
-1. [x] **Godot AI** instalado e testado, desativado por padrão. Ver [uso](COMO_RODAR.md#godot-ai-mcp) e [resultados](historico.md#18-dez--integração-do-godot-ai-462).
-2. [ ] **Compatibility × Forward+** num branch separado. Definir a iluminação básica.
-3. [ ] **Fluidez, independente do modelo.**
-   - Mão: suavização só visual, sem atraso na seleção. Inércia, transições aberta/fechada/apontando e peso ao levantar e arremessar.
-   - Aldeões: aceleração, giro gradual, passo sincronizado, mistura de animações e dessincronia entre eles.
-   - Tutu: olhar para a mão antes de seguir, aceleração e giro, mantendo a cauda e as orelhas atuais.
-   - Animação simplificada longe da câmera.
+1. [x] **Godot AI** integrado (4.6.2) e testado, desativado por padrão. Ver [uso](COMO_RODAR.md#godot-ai-mcp) e [resultados](historico.md#18-dez--integração-do-godot-ai-462).
+2. [ ] **Forward+.** [Comparação](historico.md#18-dez--comparação-compatibility--forward) feita no branch `teste/forward-plus`, sem merge. Falta validar na GTX 1050 Ti e concluir a migração com aprovação. Ver a [decisão](planejamento.md#renderização).
+   - Forward+ com DirectX 12 no Windows. SSAO configurável. Experimentar um pequeno aumento da luz ambiente.
+   - Problema do Vulkan anotado para investigar depois. Qualidades Baixo, Médio, Alto e Ultra no futuro.
+3. [ ] **Movimentação, etapa curta,** priorizando o que for reaproveitável com os modelos futuros.
+   - Mão: suavização, inércia visual, transições entre pegadas e sensação de peso, preservando a precisão.
+   - Aldeões: aceleração, frenagem, giro gradual, sincronização dos passos e variações individuais.
+   - Tutu: olhar procedural, aceleração, giro e transições mais naturais, mantendo a cauda e as orelhas atuais.
+   - Animações simplificadas longe da câmera, conforme a necessidade de desempenho.
 4. [ ] **Retomar a Alpha 0.1** pelos itens abaixo.
-5. [ ] **Arte com o Higgsfield,** no futuro.
+5. [ ] **Renovação visual geral com o Higgsfield,** no futuro.
 
-Aguardam os modelos definitivos: dedos por objeto, animações felinas e emoções do Tutu, posturas de carregar. PC alvo: mínimo GTX 1650, Ryzen 5 2600 e 8 GB; recomendado RTX 3060 e 16 GB. O notebook fica como teste extra.
+Visual: o terreno é o que mais precisa melhorar, depois a vegetação e a integração das construções. A remodelagem detalhada fica para depois, com modelos fáceis de trocar e esqueleto humanoide padrão para os NPCs futuros. Aguardam os modelos definitivos: dedos por objeto, animações felinas e emoções do Tutu, posturas de carregar. PC alvo provisório: mínimo GTX 1650, Ryzen 5 2600 e 8 GB; recomendado RTX 3060 e 16 GB. O notebook fica como teste extra. Continuar investigando o custo da simulação dos aldeões. Ver [direção visual](planejamento.md#direção-visual) e [desempenho](planejamento.md#desempenho).
 
 **Pendência técnica.** `godot/construcao.gd:827`: a variável local `comeco` sombreia a variável da classe declarada na linha 25 (aviso do GDScript). Corrigir com aprovação junto da próxima mudança nesse arquivo.
 
