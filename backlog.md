@@ -33,7 +33,7 @@ Código-fonte: Godot 4.8 em `godot/` e versão web em `index.html`, `aldeao.json
 A Fase 1 está aprovada. Em 18 dez o Jean reorganizou as oito fases seguintes. A numeração antiga fica nas anotações históricas.
 
 ### Fase 1: Base da cidade
-Fase concluída e aprovada. A nova 2.1 (sistema modular de construções) só começa depois que o Jean jogar e aprovar os dois ajustes pós-Fase 1 do commit `8978d4a` (molde rápido e desvio dos aldeões).
+Fase concluída e aprovada. O Jean autorizou a 2.1 antes da conferência manual dos ajustes pós-Fase 1 (`8978d4a`). Cópia e desvio continuam na lista das 17h.
 
 - [x] 1.1 (APROVADA na revisão 15 dez, prints em reviews/1.1/) Pré-cidade organizada: rua principal + transversais; casas alinhadas de frente pra rua; nada sobreposto; templo e depósito numa praça.
 - [x] 1.2 (APROVADA 16 dez, reviews/1.2/) Estrada como construção: no menu; arrastar desenha; liga às existentes; aldeões mais rápidos nela.
@@ -49,7 +49,7 @@ Fase concluída e aprovada. A nova 2.1 (sistema modular de construções) só co
 
 ## Planejamento de Ávora
 
-**Próximo passo após a validação do Jean — 2.1, sistema modular de construções no Godot 4.8.** Esta revisão organiza o trabalho futuro. Confirmar cada implementação com o Jean antes de começar. Manter a regressão atual até substituir o respectivo sistema.
+**2.1 implementada no Godot 4.8, validação manual pendente. Próxima proposta — 2.2, obras por etapas.** Confirmar cada implementação com o Jean antes de começar. Manter a regressão atual até substituir o respectivo sistema.
 
 | Fase | Entrega | Correspondência com o plano de 15 dez |
 |---|---|---|
@@ -64,7 +64,8 @@ Fase concluída e aprovada. A nova 2.1 (sistema modular de construções) só co
 
 ### Fase 2 — Sistema modular de construções
 
-- [ ] **2.1 · Usar a casa existente como primeiro caso.** Identificar o que o Godot já compartilha entre construções. Separar os dados de cada tipo (modelo substituível, lote, custo, etapas, entrada, capacidade e pontos de uso) das regras comuns de posicionamento, obra e salvamento. Pronto quando a casa continua permitindo girar, copiar, validar o terreno, construir, ocupar e recarregar partidas existentes. Conferir que uma segunda configuração de teste reutiliza as mesmas regras sem duplicar a lógica.
+- [x] **2.1 · Usar a casa existente como primeiro caso.** Identificar o que o Godot já compartilha entre construções. Separar os dados de cada tipo (modelo substituível, lote, custo, etapas, entrada, capacidade e pontos de uso) das regras comuns de posicionamento, obra e salvamento. Pronto quando a casa continua permitindo girar, copiar, validar o terreno, construir, ocupar e recarregar partidas existentes. Conferir que uma segunda configuração de teste reutiliza as mesmas regras sem duplicar a lógica.
+  - 18 dez · Casa, santuário e totem usam fichas em `godot/catalogo.gd`. Estradas mantêm o traçado e o custo por trecho. Preservada a escala vertical da obra atual. A segunda moradia existe só no teste de integração. Conferida a leitura de dados v1 anteriores à mudança com uma casa pronta e outra em andamento.
 - [ ] 2.2 (Jean 16 dez) Obra de verdade: ao construir aparece só a fundação; os construtores andam até lá, vão gastando os recursos aos poucos (não tudo de uma vez) e a construção sobe em etapas visíveis; o tempo depende do tamanho e da quantidade de recurso (segundos a minutos); só no fim vira a construção pronta. Pronto quando: nenhuma construção (casa, santuário, totem, e as da Fase 3) aparece pronta na hora; sem construtor a obra fica parada na fundação; os recursos baixam conforme a obra avança; dá pra ver a obra subindo. (Jean 16 dez) Material buscado no depósito: o construtor vai ao depósito, pega madeira/pedra até o limite de carga (mesmo da coleta), leva até a obra e faz quantas viagens precisar; a obra só avança com o material que chegou. (Jean 16 dez) Visual por etapa, em vez de a casa subir do chão: 0–30% só a fundação; 30–70% paredes até a metade; 70–100% paredes completas sem telhado; 100% construção completa. Vale pra todas as construções. Pronto quando: obra grande exige várias viagens visíveis e para se o depósito ficar sem material.
 - [ ] 2.3 **Estradas disponíveis desde o início.** Cada 5 m de terra custa 1 madeira e dá +20% de velocidade. Cada 5 m de calçada custa 1 pedra e dá +50%. Permitir pavimentar a terra preservando traçado, curvas e junções. Conferir custo e velocidade após salvar e carregar.
 - [ ] 2.4 Reduzir a caminhada de 1,70 para 1,45 m/s na grama. Esperado 1,74 m/s na terra e cerca de 2,18 m/s na pedra. Ajustar a ida à oração na mesma proporção, sincronizar a passada e manter a fuga a 5 m/s.
@@ -375,6 +376,7 @@ Aprovadas pelo Jean. Uma etapa por commit.
 
 Godot 4.8, F5. Conferir também as etapas 1 a 11 acima. A validação manual continua pendente.
 
+- [ ] 2.1 · Abrir uma partida anterior e conferir população e vagas. Copiar uma casa pelo esquerdo e girar. Sem madeira, o molde deve ficar vermelho. Com 6 madeiras, construir em terreno livre, sair no meio e continuar. Ao concluir, conferir mais 3 vagas e a entrada do morador. Reabrir e conferir se a casa e as vagas continuam lá.
 - [ ] Arrastar com o botão central e com o direito sobre chão, casa e estrada. Ambos devem girar e inclinar sem copiar. Rolar a roda sem molde de prédio deve dar zoom.
 - [ ] Copiar pelo esquerdo, soltar, girar a câmera com o central e girar o prédio com a roda. Confirmar que o molde fica na mão até clicar ou cancelar com Esc. Conferir o alinhamento automático antes de girar o prédio.
 - [ ] Desenhar sobre mato e cancelar. A vegetação deve continuar intacta. Construir uma curva e um cruzamento com pouco estoque. O piso de cada trecho iniciado deve ficar limpo, com mato nas laterais e nos trechos ainda sem trabalho.
