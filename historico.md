@@ -2,6 +2,41 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## 18 dez · Integração do Godot AI 4.6.2
+
+Aprovada pelo Jean como ferramenta local, fora do Git. Plugin 4.6.2 (release de 15 dez, zip conferido pelo SHA-256), uv 0.13.17 e Godot 4.8. Clientes: Claude Code (escopo local do projeto) e Codex CLI 0.177.4 (global). Nenhuma mudança no jogo. Instruções em [COMO_RODAR.md](COMO_RODAR.md#godot-ai-mcp).
+
+- **Segurança.** Telemetria desligada antes do primeiro uso, sem arquivos criados. Vision Routing desligado e sem chaves. Servidor só em 127.0.0.1 com credenciais por sessão. 22 grupos excluídos, ficando 23 ferramentas (cerca de 14 a 15 mil tokens). A execução de código (`game_eval`) não pode ser desligada sem perder prints e logs.
+- **Efeito no projeto.** Ativo, o plugin grava `[editor_plugins]` e o autoload `_mcp_game_helper` em `project.godot`. O autoload também carrega no jogo fora do editor, nos testes headless e no teste de desempenho. Por isso o plugin fica desativado por padrão.
+- **Teste prático,** com o jogo em segundo plano e outra janela em foco:
+  - Partida aberta e botão Começar clicado. Casas localizadas pela árvore de nós e projetadas na tela.
+  - Cópia da casa pelo arrasto de 4 px e por 0,3 s parado. O molde segue o ponteiro e fica na mão ao soltar.
+  - Molde vermelho por local inválido e por falta de madeira ("Em falta • Madeira −4"). R e Q giram 45°. Esc cancela.
+  - Nenhuma obra criada: 0 obras e 7 casas do início ao fim.
+  - Prints do jogo com o quadro atual. Print de modelo no editor com `view_target`.
+  - Erros lidos: nenhum no jogo. No editor, 6 avisos de GDScript já existentes.
+  - O gesto começa e termina sem foco. O cursor real não se move e o input real não chega ao jogo.
+  - Não testado: perda de foco no meio do gesto. O `avora.gd` cancela nesse caso.
+- **Outras verificações.** Árvore de nós, inspeção da Casa1, `visible` alterado e restaurado com desfazer, validação de GDScript (script quebrado acusou erro de parse). Suítes Godot, web (9 + harness) e Node (15) passaram com o plugin instalado. A partida rodou com o MCP desligado.
+- **Limites.** `input_mouse` usa coordenadas da janela do jogo. As casas de `avora.tscn` só têm visual em execução. Abrir `.glb` direto deixa um diálogo modal no editor. Durante a partida de teste o alinhamento caiu de 0 para −12 sem causa confirmada.
+
+Desempenho no notebook (Ryzen 5 7520U, Radeon 610M, 15 GB), `Testar-desempenho.cmd`, FPS por cenário:
+
+| Moradores · vista | Antes | Depois (plugin instalado) | Editor + MCP abertos |
+|---|---|---|---|
+| 40 · perto | 14,3* | 21,0 | 20,7 |
+| 40 · longe | 24,3 | 21,0 | 19,9 |
+| 75 · perto | 20,2 | 19,2 | 18,7 |
+| 75 · longe | 19,9 | 16,3 | 17,3 |
+| 150 · perto | 14,3 | 12,2 | 13,1 |
+| 150 · longe | 12,6 | 13,3 | 10,5 |
+| 300 · perto | 6,9 | 6,8 | 7,0 |
+| 300 · longe | 5,6 | 6,8 | 6,5 |
+
+\* Primeira etapa da primeira rodada, provavelmente com aquecimento.
+
+As diferenças ficam dentro da variação entre rodadas. A CPU do jogo fica entre 4 e 15% nas três medições, então a placa de vídeo é o limite. Memória estática do Godot +1 MiB (139,8 MiB com 40 moradores). Memória do processo entre 610 e 1.090 MB. Editor parado: cerca de 600 MB e 0,5% de CPU. Servidor MCP parado: cerca de 110 MB e 0,1% de CPU.
+
 ## Teste de desempenho de Ávora
 
 - Entrada separada da partida com 40, 75, 150 e 300 moradores, duas distâncias de câmera e amostragem do início dos trechos de estrada. Aguardar medições no notebook antes de concluir sobre a escala.
