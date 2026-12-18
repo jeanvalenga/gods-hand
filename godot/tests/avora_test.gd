@@ -962,6 +962,13 @@ func testar_hud(jogo) -> bool:
 	await physics_frame
 	return ok and not c.barra.get_node("Casa").button_pressed
 
+func indices_mato(vila) -> int:
+	var total := 0
+	for setor in vila.get_node("Mato").find_children("*", "MeshInstance3D", true, false):
+		if setor.visible:
+			total += setor.mesh.surface_get_array_index_len(0)
+	return total
+
 func testar_partida() -> bool:
 	var caminho := "user://teste-%d.save" % Time.get_ticks_usec()
 	var teste = await abrir_partida(caminho,true)
@@ -994,7 +1001,11 @@ func testar_partida() -> bool:
 	ok = ok and v.rotinas.moradores.size() == 16 and v.rotinas.estoque == {"madeira":4,"pedra":2}
 	print("Início com 16 aldeões e estoque web ",ok)
 	ok = await testar_hud(jogo) and ok
+	var mato_inicial := indices_mato(v)
 	ok = testar_obras(v) and ok
+	var mato_final := indices_mato(v)
+	print("Mato antes e depois da estrada ", mato_inicial, " ", mato_final)
+	ok = ok and mato_final < mato_inicial
 	if v.construcao.obras.is_empty():
 		return false
 	v.construcao.trabalhar(v.construcao.obras[0], 4.5)
@@ -1023,7 +1034,8 @@ func testar_partida() -> bool:
 	ok = ok and r.reservas.keys().any(func(n): return n.position == ponto and r.reservas[n] == 7)
 	ok = ok and c.obras.size() == 1 and c.obras[0].feito == 4.5 and c.vias.back().pronta
 	ok = ok and c.prontos.size() == 10 and c.historico.all(func(o): return o.modelo.is_visible_in_tree())
-	print("Partida restaurada ",ok)
+	ok = ok and indices_mato(v) == mato_final
+	print("Partida restaurada com mato recortado ",ok)
 	await process_frame
 	await process_frame
 	ok = ok and jogo.zerar.is_visible_in_tree() and jogo.jogar.size.y > jogo.zerar.size.y
@@ -1325,6 +1337,20 @@ func vertices(c) -> Array:
 
 # Estrada nova: curva com limite, voltar apaga pela ponta, fecha círculo grudando, cruzamento com peça própria,
 # ponta cortada rente na rua de terra, obra por trechos e obra chegando a 100%.
+func criar_tufos(origem: Vector2, frente: Vector2) -> MeshInstance3D:
+	# Dois tufos em trechos distintos e um na lateral da primeira faixa.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ponto: Vector2 in [origem + frente*3.5, origem + frente*8, origem + frente*3.5 + frente.orthogonal()*1.9]:
+		var base := Vector3(ponto.x, 14.5, ponto.y)
+		st.add_vertex(base)
+		st.add_vertex(base + Vector3(0.03, 0.5, 0))
+		st.add_vertex(base + Vector3(0.06, 0, 0))
+	st.index()
+	var tufos := MeshInstance3D.new()
+	tufos.mesh = st.commit()
+	return tufos
+
 func testar_tracado(vila) -> bool:
 	var c = vila.construcao
 	var r = vila.rotinas
@@ -1390,13 +1416,21 @@ func testar_tracado(vila) -> bool:
 	# Obra por trechos: começa pela ponta ligada, cobra 1 madeira por trecho quando começa, para sem madeira.
 	r.estoque.madeira = 1
 	tracar(c, s + n*14, reta(s + n*14, s))
+	var tufos := criar_tufos(s, n)
+	vila.get_node("Mato").add_child(tufos)
+	var original := tufos.mesh
 	var por_trecho: bool = c.valido and c.custo.x == 3
 	# Saindo da rua de terra, o ladrilho começa rente à beira dela, sem passar por cima.
 	var rente: bool = vertices(c).all(func(v): return v.distance_to(Geometry2D.get_closest_point_to_segment(v, terra.a, terra.b)) > terra.raio - 0.05)
 	c.confirmar()
 	var obra = c.obras.back()
+	por_trecho = por_trecho and tufos.mesh == original
 	por_trecho = por_trecho and obra.tipo == "Estrada" and obra.trilha[0].distance_to(s) < 1.5 and r.estoque.madeira == 1
 	c.trabalhar(obra, 1.0)
+	var restantes = tufos.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+	print("Mato no trecho parado e na lateral ", restantes)
+	por_trecho = por_trecho and restantes == PackedInt32Array([3,4,5,6,7,8]) and original.surface_get_array_index_len(0) == 9
+	tufos.free()
 	por_trecho = por_trecho and r.estoque.madeira == 0 and not obra.vias[0][0].pronta
 	c.trabalhar(obra, 1.0)
 	por_trecho = por_trecho and obra.parada and is_equal_approx(obra.feito, 1.5) and obra.vias[0].all(func(v): return v.pronta)

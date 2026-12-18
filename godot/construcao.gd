@@ -1,6 +1,7 @@
 extends RefCounted
 
 const HUD = preload("res://hud.gd")
+const Vegetacao = preload("res://vegetacao.gd")
 
 const CUSTOS = {"Casa": Vector2i(6,0), "Santuário": Vector2i(8,4), "Totem": Vector2i(6,6), "Estrada": Vector2i(1,0)}
 const TRABALHO = {"Casa": 9, "Santuário": 10, "Totem": 8}
@@ -961,6 +962,8 @@ func avancar_trecho(obra: Dictionary, k: int, dt: float, restaurando: bool) -> f
 	var avanco := minf(dt, TRABALHO_TRECHO - obra.feitos[k])
 	if avanco <= 0.0:
 		return 0.0
+	if obra.feitos[k] == 0.0:
+		Vegetacao.limpar(vila.get_node("Mato"), obra.modelo.get_child(0), obra.superficies[k])
 	obra.feitos[k] += avanco
 	obra.pisos[k].albedo_color = OBRA_ESTRADA.lerp(Color.WHITE, clampf(obra.feitos[k] / TRABALHO_TRECHO, 0, 1))
 	# Fecha o trecho sem deixar sobra de arredondamento: com dt pequeno a soma parava em 99,99%.
