@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Teste de desempenho de Ávora
+
+- Entrada separada da partida com 40, 75, 150 e 300 moradores, duas distâncias de câmera e amostragem do início dos trechos de estrada. Aguardar medições no notebook antes de concluir sobre a escala.
+
 ## 18 dez · Preparação da Alpha 0.1
 
 - Segundo estudo com 16 cenários de 30 horas, incentivo por casa e ajuda dos livres. [Regras e resultados](planejamento.md#famílias-e-autonomia).

@@ -6,7 +6,7 @@
 
 - [x] Separar a documentação e definir a Alpha 0.1.
 - [x] [Simulações de famílias](planejamento.md#famílias-e-autonomia) concluídas. As decisões estão no plano, sem implementação no Godot.
-- [ ] Preparar, após aprovação, um atalho de teste isolado do save normal. Medir no notebook com 40, 150 e 300 moradores, incluindo picos ao limpar o mato das estradas. Ver [estudos e métricas](planejamento.md#estudos-antes-de-fechar-o-balanceamento).
+- [x] Preparar o atalho de desempenho isolado do save. Medição no notebook pendente na checklist. Ver [estudos e métricas](planejamento.md#estudos-antes-de-fechar-o-balanceamento).
 - [ ] **Em paralelo**, o Jean pode [testar a versão atual](#checklist-das-17h) sem esperar pelos estudos.
 - [ ] Analisar e corrigir com aprovação os problemas encontrados. **Iniciar a 2.2 somente depois da checklist e do aval do Jean.**
 
@@ -16,7 +16,7 @@
 |---|---|
 | Início | Começar em Ávora com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Conhecer a mão, o Tutu e as missões de Lume e Brasa. |
 | Expansão | Distribuir trabalho, coletar madeira e pedra, plantar trigo, alimentar a população, abrir ruas e construir moradias. Usar milagres e recuperar a vila de uma falta de materiais ou comida. |
-| Vitória | Usar provisoriamente os marcos atuais de Vila com 25 e Cidade com 40 habitantes. Exibir vitória, permitir continuar e preservar o progresso ao reabrir. |
+| Progressão e vitória | Vila com 25 e Cidade com 40 são marcos provisórios. Definir objetivos maiores para vencer a ilha. Permitir continuar depois de vencer e preservar o progresso ao reabrir. A versão atual ainda mostra a vitória aos 40. |
 
 **Critério de entrega.** Completar uma partida com estoque normal, sem comandos de teste. Salvar durante uma obra e uma safra, continuar sem perda ou duplicação e chegar à vitória sem repetir o bônus. Registrar duração em 1×, períodos de espera, clareza dos objetivos e fluidez no notebook. O Jean joga e decide os ajustes antes de ampliar o escopo.
 
@@ -39,6 +39,7 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 
 18 dez · Godot 4.8 no Windows, F5. Conferir o save existente antes de iniciar outra partida. Todos os itens ainda aguardam o Jean.
 
+- [ ] Desempenho · Fechar o jogo e abrir [Testar-desempenho.cmd](COMO_RODAR.md#teste-de-desempenho) no notebook. Deixar a janela ativa até terminar os oito cenários. Compartilhar o texto de desempenho.txt.
 - [ ] 2.1 · Abrir uma partida anterior e conferir população e vagas. Copiar uma casa pelo esquerdo e girar. Sem madeira, o molde deve ficar vermelho. Com 6 madeiras, construir em terreno livre, sair no meio e continuar. Ao concluir, conferir mais 3 vagas e a entrada do morador. Reabrir e conferir se a casa e as vagas continuam lá.
 - [ ] Arrastar com o botão central e com o direito sobre chão, casa e estrada. Ambos devem girar e inclinar sem copiar. Rolar a roda sem molde de prédio deve dar zoom.
 - [ ] Copiar pelo esquerdo, soltar, girar a câmera com o central e girar o prédio com a roda. Confirmar que o molde fica na mão até clicar ou cancelar com Esc. Conferir o alinhamento automático antes de girar o prédio.

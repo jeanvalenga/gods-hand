@@ -127,7 +127,7 @@ Valores para simular e revisar antes de adotar. Não são critérios de pronto.
 ## Estudos antes de fechar o balanceamento
 
 - **População.** Usar os tempos da Fase 5 como hipóteses. Simular coortes de ambos os sexos, novos adultos que também formam casais, recuperação, envelhecimento e mortes. Comparar disponibilidade de reprodutores, comida e vagas. Registrar população ao longo do tempo e tempo até 50, 100, 150 e 300 habitantes, inclusive quando um marco não for alcançado. Separar os resultados do crescimento simplificado da Alpha.
-- **Desempenho.** Começar com 40, 150 e 300 moradores. Considerar 75, 500, 1.000 e 1.500 conforme a margem observada. Comparar a mesma câmera, resolução, velocidade e carga de trabalho. Medir FPS, tempo por quadro, memória e custo de movimentação e caminhos no notebook. 30, 45 e 60 FPS são referências a discutir. Só avaliar simulação simplificada a distância se a medição indicar necessidade.
+- **Desempenho.** Usar [o atalho](COMO_RODAR.md#teste-de-desempenho) com 40, 75, 150 e 300 moradores. Considerar 500, 1.000 e 1.500 conforme a margem observada. Comparar a mesma câmera, resolução, velocidade e carga de trabalho. Medir FPS, tempo por quadro, memória e custo de movimentação e caminhos no notebook. 30, 45 e 60 FPS são referências a discutir. Só avaliar simulação simplificada a distância se a medição indicar necessidade.
 - **Mato nas estradas.** Comparar o tempo dos quadros comuns com o dos quadros em que começa um trecho de 5 m. Se houver picos, investigar processamento por setor ou em lotes e reconferir a limpeza e a recarga.
 - **Escala.** Os 1.500 moradores de Império são uma meta de design. A viabilidade e o ritmo até lá dependem desses estudos.
 
@@ -166,7 +166,7 @@ Aldeões livres ajudam em tarefas urgentes. Soltar um aldeão no ponto marcado d
 
 #### Como ler o estudo
 
-Rodar `node ferramentas/familias.js` e `node --test tests/familias.test.cjs`. Foram 100 sementes por cenário (10001–10100), começando com 16 adultos em 1×. Estudo da futura dinâmica familiar, sem alteração no jogo. As colunas de população são medianas inferiores. Nos marcos, tempo mediano entre os que chegaram **em até 30h**. Percentual entre parênteses indica a fração de êxito quando inferior a 100%. Traço indica que nenhum atingiu. A coluna “40 até 2h” mede a vitória no intervalo prioritário.
+Rodar `node ferramentas/familias.js` e `node --test tests/familias.test.cjs`. Foram 100 sementes por cenário (10001–10100), começando com 16 adultos em 1×. Estudo da futura dinâmica familiar, sem alteração no jogo. As colunas de população são medianas inferiores. Nos marcos, tempo mediano entre os que chegaram **em até 30h**. Percentual entre parênteses indica a fração de êxito quando inferior a 100%. Traço indica que nenhum atingiu. A coluna “40 até 2h” mede o marco de população no intervalo prioritário.
 
 **Calibração.** Para um casal elegível durante 120 min completos, calcular a expectativa de nascimentos variando a chance de iniciar o ciclo por minuto livre. O ciclo ocupa ambos por 17 min para reprodução, com 2 de formação, 10 de gestação e 5 de recuperação. Ambos podem trabalhar. Os valores são hipóteses a testar, sem garantir o mesmo resultado em uma cidade com idades variadas.
 

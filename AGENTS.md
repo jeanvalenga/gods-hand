@@ -28,7 +28,7 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 ## Onde paramos
 
 - **Godot 4.8 · Alpha 0.1 em planejamento.** Fase 1 aprovada. A 2.1 está implementada. As fichas em `godot/catalogo.gd` usam chaves de tipo e ordem das casas compatíveis com os saves v1. O save local `user://avora.save` é independente da web.
-- [Simulação independente](planejamento.md#famílias-e-autonomia) concluída. Rodar com `node ferramentas/familias.js` e verificar com `node --test tests/familias.test.cjs tests/populacao.test.cjs`. Próxima proposta para aprovação do Jean — teste de desempenho no notebook. A conferência das 17h pode ocorrer em paralelo. **Aguardar a checklist, resolver os problemas apontados e obter aprovação antes da 2.2.**
+- [Simulação independente](planejamento.md#famílias-e-autonomia) concluída. Rodar com `node ferramentas/familias.js` e verificar com `node --test tests/familias.test.cjs tests/populacao.test.cjs`. Atalho de desempenho pronto. Aguardar o relatório do notebook e a conferência das 17h. Na progressão planejada, 40 moradores é um marco. A tela de vitória atual ainda existe até definirmos os objetivos da ilha. **Aguardar a checklist, resolver os problemas apontados e obter aprovação antes da 2.2.**
 - **Renovação visual geral só depois que o Jean tiver acesso ao Higgsfield.** Já podemos criar modelos 3D e texturas para as novas construções conforme cada uma entrar em desenvolvimento. Seguir a direção artística de Ávora e manter os modelos substituíveis.
 - Nova partida com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Mão articulada, aldeões animados, coleta e entregas, equipes de obra, Tutu, milagres, alinhamento, missões de Lume e Brasa, áudio, crescimento até Cidade, abertura e HUD revisados.
 
@@ -62,6 +62,7 @@ A partir da raiz, com Godot 4.8 no PATH, execute em ordem:
 ```
 godot --headless --path godot --import
 godot --headless --path godot --script res://tests/avora_test.gd
+godot --headless --path godot --script res://tests/desempenho_test.gd
 ```
 
 Confira o código de saída, eventuais erros no console e a linha final TUDO OK. O modo headless não verifica a imagem. Versionar .import e .uid e ignorar o cache .godot. Para controles e modo de teste com 999 madeiras, ver `COMO_RODAR.md`.
