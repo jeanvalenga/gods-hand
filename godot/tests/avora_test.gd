@@ -165,6 +165,7 @@ func testar() -> void:
 	await physics_frame
 	ok = testar_estrada_proibida(vila) and ok
 	ok = testar_arvores(vila) and ok
+	ok = testar_frente_para_rua(vila) and ok
 	vila.free()
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
@@ -385,7 +386,7 @@ func testar_obras(vila) -> bool:
 	c.atualizar(vila.terreno())
 	if c.tipo != "Casa" or not c.molde.visible:
 		return false
-	var inicial_toque = c.angulo
+	var inicial_toque = c.molde.rotation.y
 	vila.controle(1)
 	if not is_equal_approx(c.angulo-inicial_toque,PI/4):
 		return false
@@ -1174,4 +1175,66 @@ func testar_arvores(vila) -> bool:
 				errados += 1
 	var ok: bool = na_cena == 0 and movida and brotos > 0 and errados == 0 and arvores == 60
 	print("Árvores fora da praça e das ruas ", [na_cena, movida, brotos, errados, arvores], " ", ok)
+	return ok
+
+# Perto da rua ou da praça a casa vira a porta para ela. Girar na mão desliga isso até o próximo molde.
+func porta(c) -> Vector2:
+	var z: Vector3 = c.molde.global_transform.basis.z.normalized()
+	return Vector2(z.x, z.z)
+
+func testar_frente_para_rua(vila) -> bool:
+	var c = vila.construcao
+	vila.rotinas.estoque = {"madeira": 30, "pedra": 10}
+	var h: float = c.RAIO["Casa"]
+	var resultados := []
+	# Rua: a porta fica de frente e no esquadro com a rua.
+	var via: Dictionary = c.vias.filter(func(r): return r.a.distance_to(r.b) > 12)[0]
+	var eixo: Vector2 = (via.b - via.a).normalized()
+	var meio: Vector2 = (via.a + via.b) / 2
+	var na_rua := false
+	for lado in [eixo.orthogonal(), -eixo.orthogonal()]:
+		var p: Vector2 = meio + lado * (h + via.raio + 1.5) + eixo * 1.3
+		c.selecionar("Casa")
+		c.atualizar(vila.solo_em(Vector3(p.x, 0, p.y)))
+		na_rua = na_rua or porta(c).dot(-lado) > 0.999
+		c.cancelar()
+	resultados.append(na_rua)
+	# Girar na mão vence e o giro automático fica desligado até pegar outro molde.
+	var perto: Vector2 = meio + eixo.orthogonal() * (h + via.raio + 1.5)
+	var solo = vila.solo_em(Vector3(perto.x, 0, perto.y))
+	c.selecionar("Casa")
+	c.atualizar(solo)
+	var automatico := porta(c)
+	c.girar(1)
+	c.atualizar(solo)
+	resultados.append(absf(porta(c).angle_to(automatico)) > PI/4 - 0.01)
+	c.cancelar()
+	c.selecionar("Casa")
+	c.atualizar(solo)
+	resultados.append(porta(c).dot(automatico) > 0.999)
+	c.cancelar()
+	# Praça: a porta fica virada para a borda mais perto, no esquadro da praça.
+	var borda: Vector2 = c.cidade(c.PRACA.end.x + h + 2, 0)
+	c.selecionar("Casa")
+	c.atualizar(vila.solo_em(Vector3(borda.x, 0, borda.y)))
+	resultados.append(porta(c).dot(Vector2(-1, 0).rotated(-0.55)) > 0.999)
+	c.cancelar()
+	# Longe de rua e praça, segue como antes: virada para o ponto de rua mais perto.
+	var longe: Vector2 = c.cidade(60, 40)
+	var segue := false
+	if c.frente_para_rua(longe, h) == null:
+		var rua: Vector2 = c.CENTRO
+		var menor := INF
+		for r in c.vias:
+			var q: Vector2 = Geometry2D.get_closest_point_to_segment(longe, r.a, r.b)
+			if longe.distance_to(q) < menor:
+				menor = longe.distance_to(q)
+				rua = q
+		c.selecionar("Casa")
+		c.atualizar(vila.solo_em(Vector3(longe.x, 0, longe.y)))
+		segue = porta(c).dot((rua - longe).normalized()) > 0.999
+		c.cancelar()
+	resultados.append(segue)
+	var ok: bool = resultados.all(func(x): return x)
+	print("Casa de frente para a rua e giro na mão ", resultados, " ", ok)
 	return ok

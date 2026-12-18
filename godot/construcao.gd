@@ -35,6 +35,8 @@ var fim: Vector2
 var ultimo_trecho: Variant
 var relevo_ok := false
 var motivo := ""
+# Depois que o jogador gira na mão, o prédio para de virar sozinho para a rua até pegar outro molde.
+var giro_manual := false
 var valido := false
 
 func cidade(u: float, v: float) -> Vector2:
@@ -81,6 +83,7 @@ func cancelar() -> void:
 	inicio = null
 	ultimo_trecho = null
 	angulo = null
+	giro_manual = false
 	botao = 0
 	pendente = false
 	copiando = false
@@ -216,7 +219,8 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 
 func girar(sentido: int) -> void:
 	vila.som.tocar("girar")
-	angulo = (molde.rotation.y if angulo == null else angulo) + sentido * PI/4
+	angulo = molde.rotation.y + sentido * PI/4
+	giro_manual = true
 
 
 func na_praca(p: Vector2, folga := 0.0) -> bool:
@@ -263,8 +267,12 @@ func validar_predio(p: Vector3) -> bool:
 			rua = q
 			menor = centro.distance_to(q)
 	molde.position = p
-	molde.rotation.y = atan2(rua.x-p.x,rua.y-p.z) if angulo == null else angulo
 	var h: float = RAIO[tipo]
+	var frente = null if giro_manual else frente_para_rua(centro, h)
+	if frente != null:
+		molde.rotation.y = atan2(frente.x, frente.y)
+	else:
+		molde.rotation.y = atan2(rua.x-p.x,rua.y-p.z) if angulo == null else angulo
 	lote = vila.projecao(molde.transform * AABB(Vector3(-h,0,-h),Vector3(2*h,4,2*h)))
 	for fixo in vila.fixos:
 		if lote.grow(0.5).intersects(fixo):
@@ -281,6 +289,29 @@ func validar_predio(p: Vector3) -> bool:
 			if s == null or s.y < 1.3 or s.y > 40 or absf(s.y-p.y)>0.65 or not livre(q,0,false):
 				return false
 	return true
+
+# Perto de uma rua ou da praça, a porta fica virada para ela e o prédio alinhado com ela.
+# Devolve a direção da porta, ou null se não há rua perto.
+func frente_para_rua(centro: Vector2, h: float) -> Variant:
+	var melhor = null
+	var perto := INF
+	for r in vias:
+		var q := Geometry2D.get_closest_point_to_segment(centro,r.a,r.b)
+		var d := centro.distance_to(q)
+		if d > h + r.raio + 4.5 or d >= perto or d < 0.01:
+			continue
+		var eixo: Vector2 = (r.b - r.a).normalized()
+		var lado: Vector2 = (q - centro) - eixo * eixo.dot(q - centro)
+		# Na ponta da rua, alinhado com ela, vira para a ponta.
+		melhor = (lado if lado.length() > 0.5 else q - centro).normalized()
+		perto = d
+	var uv := (centro - CENTRO).rotated(0.55)
+	var borda := uv.clamp(PRACA.position, PRACA.end) - uv
+	var ate_praca := borda.length()
+	if ate_praca > 0.01 and ate_praca <= h + 4.5 and ate_praca < perto:
+		borda = Vector2(signf(borda.x), 0) if absf(borda.x) >= absf(borda.y) else Vector2(0, signf(borda.y))
+		melhor = borda.rotated(-0.55)
+	return melhor
 
 func validar_estrada(p: Vector3) -> bool:
 	fim = encaixe(Vector2(p.x,p.z))
