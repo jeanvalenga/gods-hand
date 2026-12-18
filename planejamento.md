@@ -6,23 +6,40 @@ O [backlog](backlog.md) define a entrega da Alpha 0.1 e acompanha o andamento. A
 
 ## Antes de retomar a Alpha
 
-Ordem definida pelo Jean em 18 dez. Cada etapa precisa de proposta e aprovação antes de implementar, como as demais.
+Ordem definida pelo Jean em 18 dez e revista no mesmo dia, depois de ele analisar os prints da comparação. Cada etapa precisa de proposta e aprovação antes de implementar, como as demais. **Nenhuma funcionalidade nova começa sem aprovação do Jean.**
 
-1. **Godot AI.** Concluído em 18 dez. Ver o [histórico](historico.md#18-dez--integração-do-godot-ai-462).
-2. **Renderizador e iluminação.** Comparar Compatibility (atual) e Forward+ num branch separado, sem mexer na `main` até a decisão. Medir com o [teste de desempenho](COMO_RODAR.md#teste-de-desempenho) e comparar prints das mesmas vistas. Definir uma iluminação básica: sol, céu, ambiente, sombras e névoa. A simulação não muda.
-3. **Fluidez, independente do modelo.** Etapa curta. Usar os modelos atuais e deixar tudo pronto para trocá-los.
-   - **Mão.** Suavização só no visual, sem atraso na seleção, que continua na posição real do ponteiro. Inércia leve. Transições entre aberta, fechada e apontando. Peso ao levantar e ao arremessar, conforme o objeto.
-   - **Aldeões.** Aceleração e frenagem, giro gradual, passo sincronizado com a velocidade, mistura entre animações e pequena dessincronia entre eles para não andarem em uníssono.
-   - **Tutu.** Olhar para a mão antes de seguir, aceleração e giro gradual. Manter a cauda e as orelhas atuais.
-   - **Distância.** Animação simplificada longe da câmera, conferida no teste de desempenho.
+1. **Godot AI.** Integração concluída em 18 dez (4.6.2). Ver o [histórico](historico.md#18-dez--integração-do-godot-ai-462).
+2. **Migração para Forward+.** Validar e concluir. Ver a [decisão de renderização](#renderização) e o [histórico da comparação](historico.md#18-dez--comparação-compatibility--forward).
+3. **Movimentação, etapa curta.** Usar os modelos atuais e priorizar o que for reaproveitável com os modelos futuros.
+   - **Mão.** Suavização e inércia só no visual, preservando a precisão: a seleção continua na posição real do ponteiro, sem atraso. Transições entre as pegadas (aberta, fechada e apontando). Sensação de peso ao levantar e ao arremessar, conforme o objeto.
+   - **Aldeões.** Aceleração e frenagem, giro gradual, passo sincronizado com a velocidade e variações individuais, para não andarem em uníssono. Mistura entre animações.
+   - **Tutu.** Olhar procedural (para a mão antes de seguir), aceleração, giro e transições mais naturais. Manter a cauda e as orelhas atuais.
+   - **Distância.** Simplificar as animações longe da câmera conforme a necessidade de desempenho, conferindo no teste de desempenho.
 4. **Retomar a Alpha 0.1** pelo [backlog](backlog.md), a partir da checklist e da 2.2.
-5. **Arte com o Higgsfield,** no futuro, quando o Jean tiver acesso.
+5. **Renovação visual geral com o Higgsfield,** no futuro, quando o Jean tiver acesso.
 
-**Aguardam os modelos definitivos.** Dedos ajustados a cada objeto pego. Animações felinas e emoções do Tutu. Posturas de carregar madeira, pedra e aldeões. NPCs futuros com esqueleto humanoide padrão, para reaproveitar animações.
+### Renderização
 
-**PC alvo.** Mínimo: GTX 1650, Ryzen 5 2600 e 8 GB de RAM. Recomendado: RTX 3060 e 16 GB. O notebook (Ryzen 5 7520U, Radeon 610M) serve só como teste extra. A qualidade gráfica fica configurável depois, sem mudar a simulação.
+Decisões de 18 dez, a partir da [comparação](historico.md#18-dez--comparação-compatibility--forward) no branch `teste/forward-plus` (`godot/comparacao/LEIA-ME.md`). O branch não é mesclado direto: a migração é feita com aprovação, depois da validação.
 
-**Em segundo plano.** Blender, modelos CC0 e modelagem detalhada seguem paralelos, sem bloquear as etapas acima.
+- **Forward+ com DirectX 12 no Windows,** depois de validar na GTX 1050 Ti do desktop. Até lá, a `main` continua em Compatibility.
+- **SSAO configurável.** Custa de 5 a 6 FPS no notebook com 40 a 75 moradores.
+- **Luz ambiente.** Experimentar um pequeno aumento.
+- **Problema do Vulkan, para investigar depois.** No Forward+ com Vulkan (Radeon 610M, driver AMD 25.10), casas, templo, poço, depósito, Tutu e pedras saem na cor do céu. A causa está ligada à conversão sRGB das cores de vértice da malha junto com o material (`vertex_color_is_srgb`). No D3D12 e no renderizador Mobile tudo aparece certo. Falta conferir o Vulkan numa GTX 1650.
+- **Qualidade gráfica.** Considerar no futuro as opções Baixo, Médio, Alto e Ultra. A simulação dos aldeões não muda com a qualidade.
+
+### Direção visual
+
+- O **terreno** é hoje o que mais precisa melhorar. Depois vêm a **vegetação** e a **integração das construções** com o ambiente.
+- A remodelagem detalhada fica para depois. Blender, modelos CC0 e modelagem seguem em segundo plano, sem bloquear as etapas acima.
+- Manter os modelos fáceis de trocar. Considerar um esqueleto humanoide padrão para os NPCs futuros, para reaproveitar animações.
+- **Aguardam os modelos definitivos.** Dedos ajustados a cada objeto pego. Animações felinas e emoções do Tutu. Posturas de carregar madeira, pedra e aldeões.
+
+### Desempenho
+
+- **PC alvo provisório.** Mínimo: GTX 1650, Ryzen 5 2600 e 8 GB de RAM. Recomendado: RTX 3060 e 16 GB.
+- O notebook (Ryzen 5 7520U, Radeon 610M) é equipamento adicional de testes, abaixo do mínimo.
+- Continuar investigando o custo da simulação dos aldeões. Com 300 moradores, o limite é a CPU (`andar`) e os renderizadores empatam.
 
 ## Equivalência com a numeração antiga
 

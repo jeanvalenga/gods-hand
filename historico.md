@@ -2,6 +2,15 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## 18 dez · Comparação Compatibility × Forward+
+
+Feita no notebook, no branch `teste/forward-plus`, sem mexer na `main`. Detalhes, prints e tabela de FPS em `godot/comparacao/LEIA-ME.md` nesse branch.
+
+- **Branch.** Forward+ com driver D3D12 no Windows, SSAO baixo, sol mais quente, ambiente frio, Filmic e a mesma névoa. Simulação, controles, saves e HUD sem mudança.
+- **Vulkan.** Casas, templo, poço, depósito, Tutu e pedras saem na cor do céu na Radeon 610M. Ligado às cores de vértice da malha com o material (`vertex_color_is_srgb`). Converter as cores na importação não resolveu e foi revertido. D3D12 e Mobile ficam certos.
+- **Desempenho no notebook.** O Forward+ em D3D12 fica perto do Compatibility com 40 a 75 moradores e melhor com 150. O SSAO custa de 5 a 6 FPS. Com 300 moradores, o limite é a CPU.
+- **Decisão do Jean.** Adotar Forward+ com D3D12 depois de validar na GTX 1050 Ti. Ver [renderização no planejamento](planejamento.md#renderização).
+
 ## 18 dez · Integração do Godot AI 4.6.2
 
 Aprovada pelo Jean como ferramenta local, fora do Git. Plugin 4.6.2 (release de 15 dez, zip conferido pelo SHA-256), uv 0.13.17 e Godot 4.8. Clientes: Claude Code (escopo local do projeto) e Codex CLI 0.177.4 (global). Nenhuma mudança no jogo. Instruções em [COMO_RODAR.md](COMO_RODAR.md#godot-ai-mcp).
