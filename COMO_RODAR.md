@@ -1,6 +1,6 @@
 # Como rodar o God's Hand
 
-Os arquivos do jogo ficam na raiz do repositório.
+Para jogar no **Godot 4.8**, vá direto à [seção do Godot](#godot-48). As instruções abaixo até essa seção são da versão web.
 
 ## Arquivos
 - `index.html`: o jogo inteiro (HTML, CSS e JavaScript numa página só).
@@ -104,22 +104,35 @@ test "$falhas" -eq 0
 ```
 Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js` termina com "OK no exceptions". Não suba `game.js` nem `node_modules`.
 
-## Abrir a prévia de Ávora no Godot
+## Godot 4.8
 
-1. Baixe o ZIP da branch `main` e extraia a pasta ou atualize sua cópia do repositório.
+1. No PC de desenvolvimento, use a cópia existente em `C:\Projetos\gods-hand`. Com a outra IA parada e as mudanças dela já enviadas, rode `git pull --ff-only origin main` na branch `main` antes de abrir.
 2. No gerenciador do Godot 4, escolha **Importar** e selecione `godot/project.godot`. Aguarde a importação dos modelos. A versão testada foi a 4.8.
-3. Aperte **F5** e escolha **Começar** ou **Continuar**. Use **1** para a vila, **2** para a casa, **3** para o Tutu e **4** para o templo. Arraste com o botão direito para girar e use a rodinha para aproximar.
+3. Aperte **F5** e escolha **Começar** ou **Continuar**. Use **1** para a vila, **2** para a casa, **3** para o Tutu e **4** para o templo. Arraste com o botão direito ou com o botão central (rodinha pressionada) para girar e inclinar a câmera, inclusive com um molde na mão. Rolar a roda dá zoom quando não há molde de prédio.
 4. Aperte **V** duas vezes. Confira a janela no telhado e as floreiras. A casa deve mudar de aparência e voltar sem sair do lote.
 
 Arraste o chão com o esquerdo para mover a câmera. WASD e setas também movem, e Q/E giram. A mão segue o mouse sobre a ilha. Segure o esquerdo sobre uma árvore, pedra ou aldeão, arraste e solte no terreno. Solte em movimento para arremessar. O Godot funciona offline e salva em user://avora.save, separado da partida do navegador.
 
 Uma nova partida começa com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Solte árvores ou pedras sobre o depósito para ganhar 4 madeiras ou 3 pedras. Acompanhe as missões de Lume e Brasa no alto da tela. Use Silenciar para desligar os sons.
 
-Os aldeões também entregam madeira e pedra. Clique em um molde na barra ou arraste o botão até o terreno. Roda ou Q/E giram o prédio em passos de 15°. No toque, segure uma construção pronta por 0,3 s ou arraste para copiar. As setas giram o molde 45°. Solte no verde para iniciar a obra. O vermelho indica falta de recursos ou local inválido. Esc cancela.
+### Construir e copiar no Godot
 
-Para fazer uma estrada, escolha **Estrada**, pressione o esquerdo em uma rua e arraste de 3 a 45 m. Solte para confirmar. Para copiar um prédio pronto ou continuar uma via, arraste com o esquerdo a partir dele ou segure por 0,3 s. Cada obra mostra a porcentagem concluída.
+- Selecione **Casa**, **Santuário** ou **Totem** na barra. Para copiar um prédio pronto, arraste com o esquerdo ou segure por cerca de 0,3 s. Clique curto não copia. Ao soltar, o molde segue a mão. Clique de novo no terreno para confirmar ou aperte **Esc** para cancelar.
+- Perto de uma via ou da praça, a porta se alinha à rua ou à borda da praça. Rolar a roda, pressionar **R**, **Q/E** ou usar as setas da interface gira em passos de 45° e desliga o alinhamento automático até pegar o próximo molde.
+- Verde indica posição válida e recursos disponíveis. Mesmo sem material dá para copiar. O molde fica vermelho e a obra só começa com confirmação válida.
 
-Clique em **Chamar Tutu** ou pressione **3**, clique no gato e escolha **Seguir**. Ele segue a mão por 18 s. Se estiver carregando uma árvore, ele a solta. Deixe o Tutu passear para que procure árvores e leve cada uma ao depósito por 4 madeiras.
+### Estradas no Godot
+
+1. Escolha **Estrada** e clique numa rua ou na borda da praça. Também dá para arrastar com o esquerdo ou segurar por 0,3 s numa via pronta e soltar para continuar desenhando.
+2. Mova o mouse sem segurar o botão. Volte pela ponta para apagar parte do traçado. Cada estrada pode ter de 3 a 60 m. A ponta encaixa perto de outra via, da própria curva ou da borda da praça. É possível cruzar vias, mas entrar na praça é inválido.
+3. Confira a metragem e a madeira na tela. Clique novamente para confirmar ou use **Esc** para sair. Basta ter madeira para o primeiro trecho cobrado. Até três aldeões buscam material no depósito e avançam em trechos de 5 m. Cada trecho novo custa uma madeira ao iniciar. A obra para se faltar material e recomeça quando houver estoque.
+4. O mato sai do piso quando começa o trabalho em cada trecho, inclusive em curvas e junções. A prévia não corta mato. Ao continuar um jogo salvo, os trechos iniciados voltam limpos.
+
+Na depuração, rode `godot --path godot -- --madeira-999` na raiz para começar com 999 madeiras. O modo usa `user://avora.save.teste` e preserva o estoque ao continuar.
+
+### Tutu e milagres no Godot
+
+Clique em **Chamar Tutu** ou clique no gato e escolha **Seguir**. A tecla **3** só muda o enquadramento. Ele segue a mão por 18 s. Se estiver carregando uma árvore, ele a solta. Deixe o Tutu passear para que procure árvores e leve cada uma ao depósito por 4 madeiras.
 
 Clique no Tutu e escolha **Carinho** para aumentar a chance de ajudar ou **Tapa** para reduzi-la. O primeiro gesto nos 14 s após uma entrega ou arremesso tem efeito cinco vezes maior. Se o Tutu arremessar um aldeão, o carinho reforça o arremesso e o tapa o desencoraja. A porcentagem ao lado do nome do Tutu mostra a chance de ajudar. A barra **Cruel / Bondoso** mostra o alinhamento do jogador.
 
