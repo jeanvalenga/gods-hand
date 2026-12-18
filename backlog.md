@@ -191,8 +191,10 @@ Aprovadas pelo Jean. Uma etapa por commit.
 - [x] 4+5. Girar e molde na mão. A roda do mouse e a tecla R giram o prédio de 45° em 45° (Q/E e as setas da tela também, no mesmo passo). Escolher um prédio na barra ou arrastar uma casa pronta para copiar deixa o molde preso na mão. Soltar o botão não constrói mais. O prédio só é construído no próximo clique no chão. Esc cancela. O botão direito continua girando a câmera e não cancela. A estrada continua sendo puxada com arrasto. Testes em `testar_obras` no avora_test.gd.
 - [x] 6. Rua construída com o mesmo ladrilho da praça, na mesma escala. As ruas antigas da vila continuam de terra. Enquanto está em obra a rua fica mais escura e clareia até ficar pronta. Teste em `testar_obras` no avora_test.gd.
 - [x] 7. Mais árvores. A ilha começa com 60 árvores, eram 40. As 20 novas ficam na grama, de 36 a 80 m do centro da vila, com pelo menos 5,5 m entre uma e outra, e seguem a regra da etapa 3. Posições fixas na cena, sem custo extra ao abrir o jogo. Teste em `testar_arvores` no avora_test.gd.
+- [x] 8. Com o molde na mão perto de uma rua (até uns 4,5 m da beira) ou da praça, o prédio vira sozinho com a porta para ela, no esquadro. Longe de rua segue como antes. Se o jogador girar com a roda, o R, Q/E ou as setas da tela, o giro dele vence e o automático desliga até pegar outro molde. Vale para Casa, Santuário e Totem. Teste `testar_frente_para_rua` no avora_test.gd.
 
 ### Pendente de conferir jogando
+- Etapa 8: passar o molde da casa ao longo de uma rua e da praça e ver a porta virar para elas. Girar com a roda e ver que ela não volta sozinha.
 - Etapa 7: ver se a ilha ficou com mais mato sem pesar no notebook (FPS parecido com antes).
 - Etapa 6: construir uma rua ligada à praça e ver se, pronta, ela fica igual ao ladrilho da praça (cor, tamanho das pedras e direção).
 - Etapas 4+5: escolher Casa na barra, girar com a roda e com R, clicar no chão para construir. Arrastar uma casa pronta, soltar, ver o molde seguir o mouse, girar a câmera com o botão direito e construir com outro clique. Esc deve cancelar.
