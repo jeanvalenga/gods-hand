@@ -165,3 +165,49 @@ godot --headless --path godot --script res://tests/avora_test.gd
 ```
 
 O segundo comando deve imprimir TUDO OK e sair com código zero.
+
+## Godot AI (MCP)
+
+Ferramenta opcional para a IA abrir o jogo, ler a árvore de nós, simular mouse e teclado, tirar prints e ler erros. Versão 4.6.2 ([hi-godot/godot-ai](https://github.com/hi-godot/godot-ai), MIT). Fica só no PC de desenvolvimento, fora do Git, e o jogo não depende dela. Precisa do Godot 4.7 ou mais novo e do uv 0.9.25 ou mais novo.
+
+### Instalação
+
+1. Defina as variáveis de usuário `GODOT_AI_DISABLE_TELEMETRY=true` e `DISABLE_TELEMETRY=true` **antes** de abrir o editor com o plugin. Elas desligam a telemetria.
+2. Instale o uv com `winget install --id astral-sh.uv -e`. Feche e reabra o terminal ou o Godot para o PATH valer.
+3. Baixe `godot-ai-v4-plugin.zip` da release v4.6.2. Confira o SHA-256 com o publicado na release. Extraia a pasta `addons/godot_ai` dentro de `godot/`.
+4. Inclua `/godot/addons/godot_ai/` e `/godot-ai-local/` em `.git/info/exclude`. Assim o plugin e os scripts locais nunca entram num commit.
+5. Em `%APPDATA%\Godot\editor_settings-4.8.tres`, com o Godot fechado, logo abaixo de `[resource]`:
+
+```
+godot_ai/telemetry_enabled = false
+vision_routing/enabled = false
+godot_ai/excluded_domains = "animation,api,audio,autoload,batch,camera,client,csg,custom,filesystem,gridmap,input_map,material,navigation,particle,resource,signal,testing,theme,tilemap,tileset,ui"
+godot_ai/auto_reconfigure_clients = false
+godot_ai/allow_remote_hosts = ""
+```
+
+O Vision Routing envia prints a serviços externos e fica desligado. Sem `allow_remote_hosts`, o servidor escuta só em 127.0.0.1 (HTTP 8642 e WebSocket 9500) e gera credenciais novas a cada início em `%LOCALAPPDATA%\godot-ai\`. Os grupos excluídos deixam 23 ferramentas: núcleo, editor, game, node, project, scene e script. A lista ocupa cerca de 14 a 15 mil tokens por sessão.
+
+### Conexão
+
+O comando do servidor é o mesmo para os dois clientes. Troque `UVX` pelo caminho completo de `uvx.exe`. No Windows, o winget instala o uv em `%LOCALAPPDATA%\Microsoft\WinGet\Packages\astral-sh.uv_*\`.
+
+```
+UVX --isolated --no-config --no-env-file --no-sources --no-build --index-strategy first-index --keyring-provider disabled --exclude-newer 2026-12-15T14:25:37Z --exclude-newer-package godot-ai=false --python ">=3.11,<3.15" --index https://pypi.org/simple --default-index https://pypi.org/simple --find-links https://pypi.org/simple/godot-ai/ --link-mode copy --from godot-ai==4.6.2 godot-ai attach --port 8642 --ws-port 9500 --exclude-domains "<a mesma lista do passo 5>" --disable-telemetry
+```
+
+- **Claude Code.** Na raiz do projeto: `claude mcp add -s local godot-ai -e GODOT_AI_DISABLE_TELEMETRY=true -e DISABLE_TELEMETRY=true -- <comando acima>`. O escopo local vale só para esta pasta e fica em `~\.claude.json`. Não use `-s project`, porque ele criaria um `.mcp.json` no repositório. Confira com `claude mcp get godot-ai` e reinicie o Claude Code para carregar as ferramentas.
+- **Codex CLI.** `codex mcp add godot-ai --env GODOT_AI_DISABLE_TELEMETRY=true --env DISABLE_TELEMETRY=true -- <comando acima>`. O Codex grava em `~\.codex\config.toml` e vale para todos os projetos. Para pausar sem remover, inclua `enabled = false` em `[mcp_servers.godot-ai]`.
+
+### Uso
+
+1. Feche o Godot e rode `godot-ai-local\ativar.ps1`. Abra o editor. O painel do Godot AI deve mostrar o servidor autenticado.
+2. Antes de abrir uma partida pelo MCP, copie `%APPDATA%\Godot\app_userdata\Ávora\avora.save`. O jogo salva a cada 15 s. Restaure a cópia ao terminar.
+3. `project_run` abre a partida. `game_manage get_ui_elements` mostra botões e textos. `editor_screenshot` com `source: "game"` tira o print do jogo. `logs_read` com `source: "game"` ou `"editor"` traz erros e avisos.
+4. Mouse e teclado entram direto no jogo, mesmo em segundo plano, sem mover o cursor real. `input_mouse` usa coordenadas da janela do jogo, não do viewport 1440 × 810. Exemplo: o botão em (720, 508) no viewport fica em (494, 348) numa janela de 988 px.
+5. Para print de um modelo, use `editor_screenshot` com `view_target` num nó instanciado, como `/Avora/Templo`. As casas de `avora.tscn` só ganham o visual durante a execução. Abrir um `.glb` direto deixa um diálogo de confirmação aberto no editor.
+
+### Desativar e remover
+
+- **Desativar.** Feche o Godot e rode `godot-ai-local\desativar.ps1`. O script tira `[editor_plugins]` e o autoload `_mcp_game_helper` do `project.godot` e volta o arquivo ao estado do Git quando só sobrou a reformatação do editor. Sem o script, apague essas duas seções e confira com `git diff godot/project.godot`. Ao salvar, o editor omite `directional_shadow/size=4096`, que é o valor padrão. Restaure a linha para não deixar diferença.
+- **Remover.** Rode `godot-ai-local\remover.ps1`. Ele desativa o plugin, apaga `godot/addons/godot_ai`, remove as entradas do Claude Code e do Codex, as linhas `godot_ai/*` e `vision_routing/*` das configurações do editor e as duas variáveis de telemetria. O uv continua instalado (`winget uninstall astral-sh.uv`). O cache do servidor sai com `uv cache clean godot-ai`.
