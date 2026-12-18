@@ -1,7 +1,7 @@
 # Backlog — Mão Divina (Ilha de Ávora)
 
 Jogo: https://jeanvalenga.github.io/gods-hand/
-Código-fonte: este repositório (index.html, aldeao.json, tests/).
+Código-fonte: Godot 4.8 em `godot/` e versão web em `index.html`, `aldeao.json` e `tests/`.
 
 ## Fluxo de cada rodada
 1. Seguir a ordem do backlog, uma tarefa por vez. Ao terminar cada fase, esperar o Jean jogar e aprovar antes de começar a próxima.
@@ -66,8 +66,8 @@ Fase concluída e aprovada. A 2.1 só começa depois que o Jean jogar e aprovar 
 ### Fora das fases
 - Dia e noite; casas/telhados/paredes mais caprichados.
 - [ ] Ideia do Jean (17 dez): dois tipos de rua. Estrada de terra, que custa madeira, e calçada de pedra, que custa pedra. Na calçada os aldeões andam mais rápido.
-- [ ] Sugestão: o mato da ilha aparece por cima das ruas novas. Tirar o mato onde uma rua é construída.
-- [ ] Pedido do Jean (18 dez, deixar pra depois): voltar a girar o mapa segurando o clique da rodinha (botão do meio) e arrastando. O botão direito continua girando também. Hoje o botão do meio é engolido pela construção (construcao.mouse) e não gira a câmera.
+- [x] Godot, 18 dez. Tirar o mato das ruas novas à medida que cada trecho começa. Usar o piso real e recompor a limpeza na recarga, sem mudar o formato do save.
+- [x] Godot, 18 dez. Giro pelo botão central restaurado a pedido do Jean. Mantido o botão direito, inclusive com molde ativo. A versão web conserva o comportamento anterior.
 - [ ] Feature futura (pedido do Jean, 17 dez): ilha inicial com layout aleatório, com posição das casas e direção das estradas sorteadas. Regras: a praça sempre no centro, as estradas sempre ligadas a ela, as casas viradas para a rua. Usar uma semente (código) para dar para repetir uma ilha de que o jogador gostou.
 - [ ] Publicar na Steam (pedido do Jean, 16 dez; depois das fases): empacotar como instalável (Electron ou Tauri), three.js e arquivos dentro do pacote pra rodar offline, conferir licença de tudo (inclusive o modelo do aldeão), Steamworks (conquistas, save na nuvem) e página da loja. A conta de desenvolvedor e a taxa são do Jean.
 
@@ -75,7 +75,9 @@ Fase concluída e aprovada. A 2.1 só começa depois que o Jean jogar e aprovar 
 
 - [x] Etapa 7 de 7, revisão de comportamento com o index.html em 17/12/2026. O projeto Godot 4.8 continua independente do site. A revisão encerra as sete etapas com diferenças registradas abaixo. A tarefa 2.1 continua aguardando aprovação.
 
-### Comparação por sistema
+### Comparação por sistema ao fim da etapa 7
+
+Registro histórico. Para os controles atuais e as alterações posteriores de estradas, prevalecem o guia COMO_RODAR.md e as correções de 17 e 18 dez.
 
 | Sistema | Conferido ou corrigido no Godot | Ainda diferente ou faltando |
 | --- | --- | --- |
@@ -210,3 +212,15 @@ Aprovadas pelo Jean. Uma etapa por commit.
 - Etapa 3: começar jogo novo e ver se a praça e as ruas estão sem árvores, e se as 3 frutíferas ficaram bonitas na grama ao lado.
 - Etapa 2: tentar puxar estrada para dentro da praça (fica vermelha) e ligar uma estrada nova na borda da praça (fica verde).
 - Etapa 1: girar a câmera em volta do depósito, das casas e do poço, de perto e de longe, e ver se o telhado fica estável.
+
+
+## Checklist acumulada para o Jean · 18 dez após as 17h
+
+Godot 4.8, F5. Conferir também as etapas 1 a 11 acima. A validação manual continua pendente.
+
+- [ ] Arrastar com o botão central e com o direito sobre chão, casa e estrada. Ambos devem girar e inclinar sem copiar. Rolar a roda sem molde de prédio deve dar zoom.
+- [ ] Copiar pelo esquerdo, soltar, girar a câmera com o central e girar o prédio com a roda. Confirmar que o molde fica na mão até clicar ou cancelar com Esc. Conferir o alinhamento automático antes de girar o prédio.
+- [ ] Desenhar sobre mato e cancelar. A vegetação deve continuar intacta. Construir uma curva e um cruzamento com pouco estoque. O piso de cada trecho iniciado deve ficar limpo, com mato nas laterais e nos trechos ainda sem trabalho.
+- [ ] Sair e continuar com obra parcial. Verificar a limpeza, repor madeira, acompanhar os trabalhadores até 100% e reabrir a partida. Observar se há travamentos quando um trecho começa.
+- [ ] Girar em volta dos telhados, conferir a praça, árvores e desempenho. Testar pegadas, Tutu, cargas, menu e aldeões contornando os prédios por três minutos.
+- [ ] Conferir abertura com save, leitura do HUD, som, milagres, missões, crescimento até Cidade e fluidez com 40 moradores.
