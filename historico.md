@@ -2,6 +2,14 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## B1.1 · Descanso e reserva de trabalho
+
+Sem tarefa, o morador fica de 10 a 20 s em casa. O descanso normal dura de 1 a 5 s. O save v1 guarda o motivo em campo opcional. Só quem recebe uma reserva interrompe o descanso sem tarefa. A seleção atende coleta, construção e estrada e substitui o chamado antigo das obras.
+
+A cada 0,25 s de jogo, até quatro buscas comparam trajetos dos três candidatos livres mais próximos em linha reta. Se o grupo falha, a busca passa ao próximo trio. Após três rodadas sem sucesso ou ao esgotar os candidatos, a tarefa espera 5 s. Após 5 s sem avanço, o morador libera a reserva e fica 5 s fora da seleção.
+
+Godot 4.8 Linux · Passaram as suítes de Ávora, reservas (40 moradores) e desempenho sem janela (até 300), além dos testes Node e web. Conferência visual com três moradores e uma árvore disponível. FPS do notebook pendente.
+
 ## B1 · Morador entra e sai pela porta
 
 Ao concluir uma casa e ao voltar da rotina, o aldeão caminha até a entrada, some durante o descanso e sai pela mesma porta. O save v1 ganhou um campo opcional para retomar a visita. Corrigido também o aviso de variável local em `simplificar` nas estradas. Teste de casa girada, recarga e retorno em `avora_test.gd`, com conferência visual em Ávora no Godot 4.8 Linux.
