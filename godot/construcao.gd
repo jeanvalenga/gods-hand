@@ -771,7 +771,11 @@ func instalar() -> void:
 		obra.cobra = cobra.duplicate()
 		obra.superficies = superficies.duplicate()
 		obra.total = obra.trechos * TRABALHO_TRECHO
-		obra.pago = 0
+		obra.pagos = []
+		obra.feitos = []
+		for k in obra.trechos:
+			obra.pagos.append(false)
+			obra.feitos.append(0.0)
 		obra.parada = false
 		obra.alvo = alvo_do_trecho(obra, 0)
 		# Cada trecho de 5 m vira vias (pedaços retos) que valem como rua assim que ele fica pronto.
@@ -899,6 +903,13 @@ func trabalhar(obra: Dictionary, dt: float, restaurando := false) -> void:
 	else:
 		obra.feito += dt
 		n.scale.y = lerpf(0.08,1,clampf(obra.feito/obra.total,0,1))
+	conferir(obra, restaurando)
+
+# Atualiza a placa e fecha a obra quando chega em 100%.
+func conferir(obra: Dictionary, restaurando := false) -> void:
+	if obra not in obras:
+		return
+	var n: Node3D = obra.modelo
 	var progresso := clampf(obra.feito/obra.total,0,1)
 	obra.placa.text = "%s • %d%%" % [obra.tipo, int(progresso*100)]
 	if obra.get("parada", false):
@@ -918,36 +929,76 @@ func trabalhar(obra: Dictionary, dt: float, restaurando := false) -> void:
 		obra.placa.queue_free()
 		obras.erase(obra)
 
-# Estrada: um trecho de cada vez, da ponta ligada à vila em diante. Cada trecho cobra quando começa.
-# Sem madeira, a obra para e continua sozinha quando a madeira chegar.
+const PERTO_DO_TRECHO = 4.5
+
+# Primeiro trecho por terminar que nenhum aldeão pegou (-1 se não sobrou nenhum).
+func trecho_livre(obra: Dictionary, ocupados: Array) -> int:
+	for k in obra.trechos:
+		if obra.feitos[k] < TRABALHO_TRECHO - 0.0001 and k not in ocupados:
+			return k
+	return -1
+
+func trecho_precisa_madeira(obra: Dictionary, k: int) -> bool:
+	return obra.cobra[k] and not obra.pagos[k]
+
+# A madeira do trecho já foi entregue: ele pode começar.
+func pagar_trecho(obra: Dictionary, k: int) -> void:
+	obra.pagos[k] = true
+	obra.parada = false
+	obra.alvo = alvo_do_trecho(obra, k)
+	obra.placa.position = lugar_da_placa(obra)
+
+# O aldeão só faz o trecho onde está: longe dele, ou sem a madeira paga, não avança nada.
+func trabalhar_trecho(obra: Dictionary, k: int, dt: float, onde: Vector3) -> float:
+	if obra not in obras or not obra.pagos[k]:
+		return 0.0
+	var meio := alvo_do_trecho(obra, k)
+	if Vector2(onde.x, onde.z).distance_to(Vector2(meio.x, meio.z)) > PERTO_DO_TRECHO:
+		return 0.0
+	var avanco := avancar_trecho(obra, k, dt, false)
+	conferir(obra)
+	return avanco
+
+func avancar_trecho(obra: Dictionary, k: int, dt: float, restaurando: bool) -> float:
+	var avanco := minf(dt, TRABALHO_TRECHO - obra.feitos[k])
+	if avanco <= 0.0:
+		return 0.0
+	obra.feitos[k] += avanco
+	obra.pisos[k].albedo_color = OBRA_ESTRADA.lerp(Color.WHITE, clampf(obra.feitos[k] / TRABALHO_TRECHO, 0, 1))
+	# Fecha o trecho sem deixar sobra de arredondamento: com dt pequeno a soma parava em 99,99%.
+	if TRABALHO_TRECHO - obra.feitos[k] < 0.001:
+		obra.feitos[k] = TRABALHO_TRECHO
+		obra.pisos[k].albedo_color = Color.WHITE
+		for via in obra.vias[k]:
+			via.pronta = true
+		var falta := trecho_livre(obra, [])
+		if falta >= 0:
+			obra.alvo = alvo_do_trecho(obra, falta)
+			if not restaurando:
+				vila.som.tocar("obra")
+	var soma := 0.0
+	for f in obra.feitos:
+		soma += f
+	obra.feito = soma
+	return avanco
+
+# Estrada sem aldeão (carregar o jogo e testes): os trechos em ordem, da ponta ligada à vila em diante.
+# Cada trecho cobra do armazém quando começa; sem madeira, a obra para.
 func trabalhar_estrada(obra: Dictionary, dt: float, restaurando: bool) -> void:
 	var estoque: Dictionary = vila.rotinas.estoque
-	while dt > 0.0001 and obra.feito < obra.total - 0.0001:
-		var k := mini(int((obra.feito + 0.0001) / TRABALHO_TRECHO), obra.trechos - 1)
-		if k >= obra.pago:
+	while dt > 0.0001:
+		var k := trecho_livre(obra, [])
+		if k < 0:
+			return
+		if not obra.pagos[k]:
 			var preco := 1 if obra.cobra[k] else 0
 			if not restaurando:
 				if estoque.madeira < preco:
 					obra.parada = true
 					return
 				estoque.madeira -= preco
-			obra.pago = k + 1
-			obra.parada = false
-			obra.alvo = alvo_do_trecho(obra, k)
-			obra.placa.position = lugar_da_placa(obra)
-		var avanco := minf(dt, (k+1)*TRABALHO_TRECHO - obra.feito)
-		obra.feito += avanco
-		dt -= avanco
-		var dentro := clampf((obra.feito - k*TRABALHO_TRECHO) / TRABALHO_TRECHO, 0, 1)
-		obra.pisos[k].albedo_color = OBRA_ESTRADA.lerp(Color.WHITE, dentro)
-		# Fecha o trecho sem deixar sobra de arredondamento: com dt pequeno a soma parava em 99,99%.
-		if (k+1)*TRABALHO_TRECHO - obra.feito < 0.001:
-			obra.feito = (k+1)*TRABALHO_TRECHO
-			obra.pisos[k].albedo_color = Color.WHITE
-			for via in obra.vias[k]:
-				via.pronta = true
-			if not restaurando and k < obra.trechos - 1:
-				vila.som.tocar("obra")
+			pagar_trecho(obra, k)
+		dt -= avancar_trecho(obra, k, dt, restaurando)
 
 func restaurar(d: Dictionary) -> void:
 	selecionar(d.tipo)
@@ -960,4 +1011,13 @@ func restaurar(d: Dictionary) -> void:
 		desenhar_faixa()
 	instalar()
 	cancelar()
-	trabalhar(historico.back(), d.feito, true)
+	var obra: Dictionary = historico.back()
+	if d.has("feitos") and obra.tipo == "Estrada" and d.feitos.size() == obra.trechos:
+		# Trechos feitos fora de ordem (vários aldeões) voltam cada um no seu lugar.
+		for k in obra.trechos:
+			if d.feitos[k] > 0:
+				pagar_trecho(obra, k)
+				avancar_trecho(obra, k, d.feitos[k], true)
+		conferir(obra, true)
+	else:
+		trabalhar(obra, d.feito, true)

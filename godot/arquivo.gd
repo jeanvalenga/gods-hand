@@ -28,11 +28,12 @@ static func capturar(v) -> Dictionary:
 		var d := {tipo=o.tipo, transform=o.modelo.transform, lote=o.lote, feito=o.feito}
 		if o.has("trilha"):
 			d.pontos = o.trilha
+			d.feitos = o.feitos.duplicate()
 		dados.obras.append(d)
 	var casas := casas_em_ordem(v)
 	for m in r.moradores:
 		dados.pessoas.append({casa=casas.find(m.casa.get_parent()), corpo=corpo(v,m.corpo),
-			variante=m.corpo.get_meta("variante"), tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, viagens=m.viagens, rezou=m.ja_rezou})
+			variante=m.corpo.get_meta("variante"), tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, madeira=m.madeira, viagens=m.viagens, rezou=m.ja_rezou})
 	for n in r.reservas.keys() + v.milagres.brotos.keys():
 		dados.fontes.append({modelo=n.scene_file_path.get_file().get_basename(),
 			corpo=corpo(v,n), reserva=r.reservas.get(n,0),
@@ -73,11 +74,10 @@ static func restaurar(v, d: Dictionary) -> void:
 		posicionar(v,m.corpo,p.corpo)
 		m.corpo.scale = escala
 		m.carga = p.carga
+		m.madeira = p.get("madeira", 0)
 		m.viagens = p.viagens
 		m.ja_rezou = p.rezou
-		m.pacote.visible = m.carga > 0
-		for item in m.pacote.get_children():
-			item.visible = item.get_index() < m.carga
+		r.mostrar_pacote(m)
 	for f in d.fontes:
 		var n = load("res://modelos/%s.glb" % f.modelo).instantiate()
 		v.add_child(n)

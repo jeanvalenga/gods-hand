@@ -16,6 +16,8 @@ class Morador:
 	var viagens := 0
 	var obra: Dictionary = {}
 	var posto := 0
+	var trecho := -1
+	var madeira := 0
 	var ja_rezou := false
 	var brilho: CPUParticles3D
 
@@ -33,6 +35,7 @@ class Morador:
 		caminho.clear()
 		fonte = null
 		obra = {}
+		trecho = -1
 		animar("Man_Idle")
 
 var vila: Node3D
@@ -230,37 +233,109 @@ func assustar(centro: Vector2) -> void:
 				m.tempo = duracao
 
 func posto_de_obra(obra: Dictionary, i: int) -> Vector3:
-	if obra.tipo == "Estrada":
-		# Trabalham no trecho da vez, um de cada lado.
-		var c = vila.construcao
-		var comprimento: float = c.comprimento_da_trilha(obra.trilha)
-		var k := mini(int(obra.feito / c.TRABALHO_TRECHO), obra.trechos - 1)
-		var ponto: Array = c.ponto_da_trilha(obra.trilha, minf((k+0.5)*c.TRECHO, comprimento)/maxf(comprimento,0.001))
-		var lado: Vector2 = ponto[1].orthogonal() * (2.4 if i == 0 else -2.4)
-		var p: Vector2 = ponto[0] + lado
-		return Vector3(p.x,0,p.y)
 	var raio: float = vila.construcao.RAIO[obra.tipo] * sqrt(2.0) + 0.9
 	var angulo: float = obra.modelo.rotation.y + TAU*i/3 + 0.4
 	return obra.alvo + Vector3(sin(angulo),0,cos(angulo))*raio
+
+# Estrada: cada aldeão fica ao lado do seu trecho, alternando o lado da rua.
+func posto_de_trecho(obra: Dictionary, k: int) -> Vector3:
+	var c = vila.construcao
+	var comprimento: float = c.comprimento_da_trilha(obra.trilha)
+	var ponto: Array = c.ponto_da_trilha(obra.trilha, minf((k+0.5)*c.TRECHO, comprimento)/maxf(comprimento,0.001))
+	var p: Vector2 = ponto[0] + ponto[1].orthogonal() * (1.8 if k % 2 == 0 else -1.8)
+	return Vector3(p.x,0,p.y)
+
+const EQUIPE_ESTRADA = 3
+const LOTE_ESTRADA = 4
+
+# Pega o primeiro trecho livre da estrada. Se ele precisa de madeira e o aldeão não tem, passa no armazém antes.
+func pegar_trecho(m: Morador, obra: Dictionary) -> bool:
+	var c = vila.construcao
+	if plano(m.corpo.position).distance_to(plano(obra.alvo)) >= 140:
+		return false
+	var equipe := moradores.filter(func(outro): return outro != m and outro.obra == obra)
+	if equipe.size() >= EQUIPE_ESTRADA:
+		return false
+	var k: int = c.trecho_livre(obra, equipe.map(func(outro): return outro.trecho))
+	if k < 0:
+		return false
+	if c.trecho_precisa_madeira(obra, k) and m.madeira < 1:
+		if estoque.madeira < 1:
+			# Sem madeira no armazém: a obra para até chegar mais.
+			if equipe.is_empty():
+				obra.parada = true
+				c.conferir(obra)
+			return false
+		if not ir(m, vila.get_node("Deposito").position, "madeira_obra"):
+			return false
+	elif not ir(m, posto_de_trecho(obra, k), "canteiro"):
+		return false
+	m.obra = obra
+	m.trecho = k
+	return true
+
+func mostrar_pacote(m: Morador) -> void:
+	var itens := m.carga if m.carga > 0 or m.tipo != "madeira" else m.madeira
+	m.pacote.visible = itens > 0
+	for item in m.pacote.get_children():
+		item.visible = item.get_index() < itens
+
+# Trabalho na estrada: só no trecho dele. Terminou, segue pro próximo livre.
+func construir_estrada(m: Morador, dt: float) -> void:
+	var c = vila.construcao
+	var obra := m.obra
+	var k := m.trecho
+	if not obra.pagos[k]:
+		if obra.cobra[k]:
+			if m.madeira < 1:
+				# Acabou a madeira que trouxe: volta no armazém buscar mais.
+				var outros := moradores.any(func(outro): return outro != m and outro.obra == obra)
+				if estoque.madeira >= 1 and ir(m, vila.get_node("Deposito").position, "madeira_obra"):
+					return
+				if not outros:
+					obra.parada = true
+					c.conferir(obra)
+				m.esperar()
+				return
+			m.madeira -= 1
+			mostrar_pacote(m)
+		c.pagar_trecho(obra, k)
+	if c.trabalhar_trecho(obra, k, dt, m.corpo.position) <= 0.0 and obra.feitos[k] < c.TRABALHO_TRECHO:
+		# Ficou longe do trecho (desvio no caminho): chega mais perto.
+		if not ir(m, c.alvo_do_trecho(obra, k), "canteiro") or m.caminho.size() <= 1:
+			m.esperar()
+		return
+	if obra.feitos[k] < c.TRABALHO_TRECHO:
+		return
+	if obra not in c.obras:
+		m.esperar()
+		return
+	m.trecho = -1
+	if not pegar_trecho(m, obra):
+		m.esperar()
 
 func decidir(m: Morador) -> void:
 	if m.carga > 0:
 		ir(m, vila.get_node("Deposito").position, "entregar")
 		return
 	for obra in vila.construcao.obras:
-		# Estrada parada por falta de madeira: só volta a ter gente quando a madeira chegar.
-		if obra.get("parada", false) and estoque.madeira < 1:
+		if obra.tipo == "Estrada":
+			if pegar_trecho(m, obra):
+				return
 			continue
-		var limite := 2 if obra.tipo == "Estrada" else 3
 		if plano(m.corpo.position).distance_to(plano(obra.alvo)) >= 140:
 			continue
-		for i in limite:
+		for i in 3:
 			if moradores.any(func(outro): return outro.obra == obra and outro.posto == i):
 				continue
 			if ir(m, posto_de_obra(obra,i), "canteiro"):
 				m.obra = obra
 				m.posto = i
 				return
+	if m.madeira > 0:
+		# Sobrou madeira da estrada: devolve no armazém.
+		ir(m, vila.get_node("Deposito").position, "entregar")
+		return
 	var rezando := moradores.filter(func(outro): return outro.estado in ["templo", "rezar"]).size() >= ceili(moradores.size()*0.28)
 	var primeira_reza := moradores.find(m) == 2 and not m.ja_rezou
 	if not rezando and (primeira_reza or randf() < 0.22 or m.viagens >= 2):
@@ -312,7 +387,7 @@ func andar(m: Morador, dt: float) -> void:
 	m.corpo.rotation.y = atan2(frente.x, frente.y)
 	match m.estado:
 		"canteiro":
-			frente = plano(m.obra.alvo) - q
+			frente = plano(m.obra.alvo if m.trecho < 0 else vila.construcao.alvo_do_trecho(m.obra, m.trecho)) - q
 			m.corpo.rotation.y = atan2(frente.x,frente.y)
 			m.estado = "construir"
 			m.animar("Man_Clapping")
@@ -320,9 +395,37 @@ func andar(m: Morador, dt: float) -> void:
 			m.estado = "trabalhar"
 			m.tempo = 2
 			m.animar("Man_Clapping")
+		"madeira_obra":
+			# Leva um lote pra não ficar indo e voltando: até 4, nunca mais do que falta pagar na estrada.
+			var c = vila.construcao
+			var falta := 0
+			for k in m.obra.trechos:
+				if c.trecho_precisa_madeira(m.obra, k):
+					falta += 1
+			for outro in moradores:
+				if outro != m and outro.obra == m.obra:
+					falta -= outro.madeira
+			var lote := mini(mini(LOTE_ESTRADA, estoque.madeira), maxi(falta, 1))
+			if lote < 1 and m.madeira < 1:
+				if not moradores.any(func(outro): return outro != m and outro.obra == m.obra):
+					m.obra.parada = true
+					c.conferir(m.obra)
+				m.esperar()
+				return
+			lote = maxi(lote, 0)
+			estoque.madeira -= lote
+			m.madeira += lote
+			mostrar_pacote(m)
+			if m.obra.parada:
+				m.obra.parada = false
+				c.conferir(m.obra)
+			if not ir(m, posto_de_trecho(m.obra, m.trecho), "canteiro"):
+				m.esperar()
 		"entregar":
 			estoque[m.tipo] += m.carga
+			estoque.madeira += m.madeira
 			m.carga = 0
+			m.madeira = 0
 			m.pacote.hide()
 			m.viagens += 1
 			m.esperar()
@@ -367,6 +470,9 @@ func atualizar(dt: float) -> void:
 			m.esperar()
 		if not m.caminho.is_empty():
 			andar(m, dt)
+			continue
+		if m.estado == "construir" and m.obra.tipo == "Estrada":
+			construir_estrada(m, dt)
 			continue
 		if m.estado == "construir":
 			vila.construcao.trabalhar(m.obra,dt)

@@ -515,12 +515,12 @@ func testar_obras(vila) -> bool:
 		r.atualizar(0.1)
 		for o in c.obras:
 			var pessoas = r.moradores.filter(func(m): return m.obra == o).size()
-			if pessoas > (2 if o.tipo == "Estrada" else 3):
+			if pessoas > 3:
 				return false
 			equipe = maxi(equipe,pessoas)
 		if not interrompeu:
 			for m in r.moradores:
-				if m.estado == "construir":
+				if m.estado == "construir" and m.obra.tipo != "Estrada":
 					var obra = m.obra
 					var feito = obra.feito
 					var colegas = r.moradores.filter(func(outro): return outro != m and outro.obra == obra and outro.estado == "construir").size()
@@ -1393,9 +1393,43 @@ func testar_tracado(vila) -> bool:
 	r.decidir(aldeao)
 	por_trecho = por_trecho and aldeao.obra != obra
 	aldeao.esperar()
+	# Com aldeões: cada um pega um trecho livre diferente, busca um lote de madeira no armazém
+	# e o trecho só avança com o aldeão perto dele.
 	r.estoque.madeira = 5
-	c.trabalhar(obra, 10)
-	por_trecho = por_trecho and obra not in c.obras and r.estoque.madeira == 3 and not obra.parada
+	var a1 = r.moradores[0]
+	var a2 = r.moradores[1]
+	for m in [a1, a2]:
+		m.esperar()
+		m.carga = 0
+		m.madeira = 0
+	var equipe: bool = r.pegar_trecho(a1, obra) and r.pegar_trecho(a2, obra)
+	equipe = equipe and a1.trecho == 1 and a2.trecho == 2 and a1.estado == "madeira_obra" and a2.estado == "madeira_obra"
+	for m in [a1, a2]:
+		m.caminho = PackedVector2Array([r.plano(m.corpo.position)])
+		r.andar(m, 0.016)
+	equipe = equipe and a1.madeira == 2 and a2.madeira == 1 and r.estoque.madeira == 2 and a1.estado == "canteiro" and a2.estado == "canteiro"
+	var longe: Vector3 = vila.get_node("Deposito").position
+	a1.corpo.position = vila.solo_em(longe + Vector3(6, 0, 0))
+	a1.caminho.clear()
+	a1.estado = "construir"
+	r.construir_estrada(a1, 0.5)
+	var so_perto: bool = obra.pagos[1] and a1.madeira == 1 and obra.feitos[1] == 0.0
+	for m in [a1, a2]:
+		m.corpo.position = vila.solo_em(c.alvo_do_trecho(obra, m.trecho))
+		m.caminho.clear()
+		m.estado = "construir"
+	r.construir_estrada(a1, 0.5)
+	so_perto = so_perto and is_equal_approx(obra.feitos[1], 0.5) and obra.feitos[2] == 0.0
+	r.construir_estrada(a1, 2.0)
+	so_perto = so_perto and obra.vias[1][0].pronta and not obra.vias[2][0].pronta and a1.obra.is_empty() and obra in c.obras
+	r.construir_estrada(a2, 2.0)
+	r.decidir(a1)
+	equipe = equipe and obra not in c.obras and not obra.parada and a2.madeira == 0 and a1.estado == "entregar"
+	print("Estrada com aldeões • equipe ", equipe, " • só perto ", so_perto)
+	por_trecho = por_trecho and equipe and so_perto
+	for m in [a1, a2]:
+		m.esperar()
+		m.madeira = 0
 	# Cruzamento: uma peça de cruzamento no encontro, e a faixa nova cortada na beira da pronta, sem ficar por cima dela.
 	r.estoque.madeira = 20
 	tracar(c, s + d*12, caminho_cruz(s, d, n))
