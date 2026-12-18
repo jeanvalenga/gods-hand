@@ -331,7 +331,7 @@ func escolher(chao: Vector3) -> Node3D:
 	var perto := inicio.distance_squared_to(chao)
 	var escolhido: Node3D
 	for objeto in caixas:
-		if objeto == tutu.carga or objeto in voos or objeto in milagres.incendios or objeto in milagres.brotos:
+		if not objeto.visible or objeto == tutu.carga or objeto in voos or objeto in milagres.incendios or objeto in milagres.brotos:
 			continue
 		var local := objeto.global_transform.affine_inverse()
 		var ponto = caixas[objeto].intersects_segment(local * inicio, local * chao)
@@ -535,7 +535,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3) -> void:
 		objeto.rotation.z = PI/2 if lancado else 0.0
 	if lancado:
 		for m in rotinas.moradores:
-			if m.corpo in voos or m.corpo == tutu.carga or m.corpo == segurado:
+			if not m.corpo.visible or m.corpo in voos or m.corpo == tutu.carga or m.corpo == segurado:
 				continue
 			if pedra and m.corpo.position.distance_to(solo) < 2.6:
 				tutu.alinhar(-5)

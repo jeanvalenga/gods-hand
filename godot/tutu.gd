@@ -232,7 +232,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 			arremessou = true
 	elif is_instance_valid(vitima):
 		var q: Vector2 = r.plano(vitima.position)
-		if vitima == vila.segurado or vitima in vila.voos:
+		if not vitima.visible or vitima == vila.segurado or vitima in vila.voos:
 			vitima = null
 			parar()
 		elif p.distance_to(q) < 3.5:

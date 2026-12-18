@@ -824,20 +824,20 @@ func instalar() -> void:
 # Junta passos quase retos do traçado em trechos maiores (tolerância de 15 cm).
 static func simplificar(pontos: PackedVector2Array) -> Array:
 	var trechos := []
-	var comeco := 0
+	var primeiro_ponto := 0
 	var i := 2
 	while i <= pontos.size():
 		var reto := true
 		if i < pontos.size():
-			for j in range(comeco+1, i):
-				var q := Geometry2D.get_closest_point_to_segment(pontos[j], pontos[comeco], pontos[i])
+			for j in range(primeiro_ponto+1, i):
+				var q := Geometry2D.get_closest_point_to_segment(pontos[j], pontos[primeiro_ponto], pontos[i])
 				if pontos[j].distance_to(q) > 0.15:
 					reto = false
 					break
 		if not reto or i == pontos.size():
 			var ate := i-1
-			trechos.append([pontos[comeco], pontos[ate]])
-			comeco = ate
+			trechos.append([pontos[primeiro_ponto], pontos[ate]])
+			primeiro_ponto = ate
 		i += 1
 	return trechos
 
@@ -925,7 +925,7 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 			prontos[n] = obra.tipo
 			if not restaurando:
 				if ficha_de(n).vagas > 0:
-					vila.rotinas.nascer(n)
+					vila.rotinas.ocupar_casa(n)
 				vila.tutu.alinhar(ficha_de(n).alinhamento)
 				vila.missao(obra.tipo)
 		obra.placa.queue_free()

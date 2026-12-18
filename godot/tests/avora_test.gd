@@ -182,6 +182,7 @@ func testar() -> void:
 	vila.free()
 	ok = (await testar_revisao()) and ok
 	ok = (await testar_partida()) and ok
+	ok = (await testar_porta()) and ok
 	ok = testar_telhados() and ok
 	seed(45)
 	vila = preload("res://avora.tscn").instantiate()
@@ -285,6 +286,11 @@ func testar_rotinas(vila) -> bool:
 			saldo += m.carga
 			var p: Vector3 = m.corpo.position
 			for lote in vila.fixos:
+				if m.estado in ["entrar","em_casa","sair"] and lote.has_point(r.plano(m.casa.get_parent().position)):
+					var local: Vector3 = m.casa.get_parent().to_local(p)
+					if local.z < m.casa.position.z - 0.01:
+						return false
+					continue
 				if lote.has_point(Vector2(p.x, p.z)):
 					push_error("Dentro do lote %s em %s" % [lote, p])
 					return false
@@ -975,6 +981,70 @@ func indices_mato(vila) -> int:
 		if setor.visible:
 			total += setor.mesh.surface_get_array_index_len(0)
 	return total
+
+func testar_porta() -> bool:
+	var caminho := "user://porta-%d.save" % Time.get_ticks_usec()
+	var jogo = await abrir_partida(caminho)
+	jogo.comecar()
+	var v = jogo.vila
+	var r = v.rotinas
+	var c = v.construcao
+	r.preparar_mapa()
+	r.estoque.madeira = 6
+	c.selecionar("Casa")
+	c.girar(1)
+	for u in range(-42,43,7):
+		for z in range(-28,30,7):
+			var q = c.cidade(u,z)
+			c.atualizar(v.solo_em(Vector3(q.x,0,q.y)))
+			if c.valido:
+				break
+		if c.valido:
+			break
+	if not c.valido:
+		jogo.free()
+		return false
+	c.confirmar()
+	c.trabalhar(c.obras.back(),9)
+	var m = r.moradores.back()
+	var ok: bool = m.estado == "entrar" and m.corpo.visible and m.casa.get_parent() == c.historico.back().modelo
+	var porta: Vector2 = r.plano(m.casa.global_position)
+	var distancia: float = r.plano(m.corpo.position).distance_to(porta)
+	r.atualizar(0.1)
+	ok = ok and r.plano(m.corpo.position).distance_to(porta) < distancia
+	for i in 30:
+		if not m.corpo.visible:
+			break
+		r.atualizar(0.1)
+	ok = ok and m.estado == "em_casa" and not m.corpo.visible and r.plano(m.corpo.position).distance_to(porta) < 0.01
+	var tempo: float = m.tempo
+	jogo.salvar()
+	jogo.free()
+	jogo = await abrir_partida(caminho)
+	jogo.comecar()
+	v = jogo.vila
+	r = v.rotinas
+	m = r.moradores.back()
+	ok = ok and r.moradores.size() == 17 and not m.corpo.visible and is_equal_approx(m.tempo,tempo)
+	r.assustar(porta)
+	ok = ok and m.estado == "em_casa"
+	var saiu := false
+	for i in 90:
+		r.atualizar(0.1)
+		if m.estado == "sair" and m.corpo.visible:
+			saiu = true
+	ok = ok and saiu and m.corpo.visible and m.estado not in ["sair","em_casa","entrar","espera"]
+	m.esperar()
+	ok = ok and r.ir(m,r.frente_da_casa(m),"voltar")
+	for i in 300:
+		r.atualizar(0.1)
+		if not m.corpo.visible:
+			break
+	ok = ok and m.estado == "em_casa" and not m.corpo.visible
+	jogo.free()
+	DirAccess.remove_absolute(caminho)
+	print("Entrada, save, saída e retorno pela porta de casa ", ok)
+	return ok
 
 func testar_partida() -> bool:
 	var caminho := "user://teste-%d.save" % Time.get_ticks_usec()

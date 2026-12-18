@@ -65,6 +65,33 @@ func nascer(casa: Node3D) -> Morador:
 	var ponto = vila.solo_em(entrada.global_position)
 	return registrar(vila.criar_aldeao(ponto if ponto != null else entrada.global_position), entrada)
 
+# A grade desvia do retângulo que envolve a casa. Em casas giradas a
+# porta fica dentro desse retângulo. Só o morador faz o trecho final.
+func frente_da_casa(m: Morador) -> Vector3:
+	var porta := m.casa.global_position
+	var centro: Vector3 = m.casa.get_parent().global_position
+	var frente := (porta - centro).slide(Vector3.UP).normalized()
+	for distancia in [1.7, 1.2, 0.7]:
+		var ponto := porta + frente * float(distancia)
+		if vila.fixos.any(func(lote): return lote.has_point(plano(ponto))):
+			continue
+		var solo = vila.solo_em(ponto)
+		if solo != null:
+			return solo
+	return porta
+
+func atravessar_porta(m: Morador, entrando: bool) -> void:
+	m.estado = "entrar" if entrando else "sair"
+	m.alvo = m.casa.global_position if entrando else frente_da_casa(m)
+	m.caminho = PackedVector2Array([plano(m.alvo)])
+	m.corpo.show()
+	m.animar("Man_Walk")
+
+func ocupar_casa(casa: Node3D) -> void:
+	var m := nascer(casa)
+	m.corpo.position = frente_da_casa(m)
+	atravessar_porta(m, true)
+
 func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	var m := Morador.new()
 	m.corpo = objeto
@@ -221,7 +248,7 @@ func assustar(centro: Vector2) -> void:
 	for m in moradores:
 		var p := plano(m.corpo.position)
 		var d := centro.distance_to(p)
-		if d >= 11 or m.corpo == vila.tutu.carga or m.corpo == vila.segurado or m.corpo in vila.voos:
+		if not m.corpo.visible or d >= 11 or m.corpo == vila.tutu.carga or m.corpo == vila.segurado or m.corpo in vila.voos:
 			continue
 		m.esperar()
 		if d < 3:
@@ -358,7 +385,7 @@ func decidir(m: Morador) -> void:
 		if ir(m, fonte.position, "buscar", 1.0):
 			m.fonte = fonte
 			return
-	ir(m, m.casa.global_position, "voltar")
+	ir(m, frente_da_casa(m), "voltar")
 
 func andar(m: Morador, dt: float) -> void:
 	var p := plano(m.corpo.position)
@@ -435,7 +462,23 @@ func andar(m: Morador, dt: float) -> void:
 			m.brilho.emitting = true
 			m.tempo = randf_range(9,16)
 			m.animar("Man_Clapping")
-		"voltar", "fugir":
+		"voltar":
+			# A grade pode terminar longe da porta quando há um obstáculo.
+			# Nunca cortar caminho pela parede ou atravessar um lote vizinho.
+			var porta := plano(m.casa.global_position)
+			var normal_porta := porta - plano(m.casa.get_parent().global_position)
+			if q.distance_to(porta) <= 2.5 and (q - porta).dot(normal_porta) >= 0:
+				atravessar_porta(m, true)
+			else:
+				m.esperar()
+		"entrar":
+			m.esperar()
+			m.estado = "em_casa"
+			m.corpo.hide()
+		"sair":
+			m.esperar()
+			m.tempo = 0
+		"fugir":
 			m.esperar()
 
 func atualizar(dt: float) -> void:
@@ -487,6 +530,8 @@ func atualizar(dt: float) -> void:
 		if m.tempo > 0:
 			continue
 		match m.estado:
+			"em_casa":
+				atravessar_porta(m, false)
 			"espera":
 				m.tempo = 2
 				decidir(m)
@@ -503,7 +548,7 @@ func atualizar(dt: float) -> void:
 					decidir(m)
 			"rezar":
 				m.esperar()
-				ir(m, m.casa.global_position, "voltar")
+				ir(m, frente_da_casa(m), "voltar")
 	atualizar_painel()
 
 func atualizar_painel() -> void:

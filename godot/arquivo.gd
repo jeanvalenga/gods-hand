@@ -26,6 +26,8 @@ static func capturar(v) -> Dictionary:
 	for m in r.moradores:
 		dados.pessoas.append({casa=casas.find(m.casa.get_parent()), corpo=corpo(v,m.corpo),
 			variante=m.corpo.get_meta("variante"), tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, madeira=m.madeira, viagens=m.viagens, rezou=m.ja_rezou})
+		if m.estado in ["voltar", "entrar", "em_casa", "sair"] and m.corpo != v.segurado and m.corpo != t.carga and m.corpo not in v.voos:
+			dados.pessoas.back().visita = {estado=m.estado, tempo=m.tempo, caminho=m.caminho.duplicate(), alvo=m.alvo}
 	for n in r.reservas.keys() + v.milagres.brotos.keys():
 		dados.fontes.append({modelo=n.scene_file_path.get_file().get_basename(),
 			corpo=corpo(v,n), reserva=r.reservas.get(n,0),
@@ -71,6 +73,13 @@ static func restaurar(v, d: Dictionary) -> void:
 		m.viagens = p.viagens
 		m.ja_rezou = p.rezou
 		r.mostrar_pacote(m)
+		if p.has("visita"):
+			m.estado = p.visita.estado
+			m.tempo = p.visita.tempo
+			m.caminho = p.visita.caminho
+			m.alvo = p.visita.alvo
+			m.corpo.visible = m.estado != "em_casa"
+			m.animar("Man_Walk" if m.corpo.visible else "Man_Idle")
 	for f in d.fontes:
 		var n = load("res://modelos/%s.glb" % f.modelo).instantiate()
 		v.add_child(n)
