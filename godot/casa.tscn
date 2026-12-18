@@ -7,6 +7,7 @@
 size = Vector3(3.747666, 3, 3.747666)
 
 [node name="Casa" type="StaticBody3D"]
+metadata/tipo_predio = "Casa"
 
 [node name="Lote" type="CollisionShape3D" parent="."]
 position = Vector3(0, 1.5, 0)

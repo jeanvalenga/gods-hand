@@ -2,14 +2,6 @@ extends RefCounted
 
 const MODELOS = ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]
 
-# Obras podem terminar em ordem diferente da colocação.
-static func casas_em_ordem(v) -> Array:
-	var casas := []
-	for n in v.get_children():
-		if n.has_node("Lote") and n in v.construcao.prontos:
-			casas.append(n)
-	return casas
-
 static func capturar(v) -> Dictionary:
 	var r = v.rotinas
 	var t = v.tutu
@@ -30,7 +22,7 @@ static func capturar(v) -> Dictionary:
 			d.pontos = o.trilha
 			d.feitos = o.feitos.duplicate()
 		dados.obras.append(d)
-	var casas := casas_em_ordem(v)
+	var casas: Array = v.construcao.casas_em_ordem()
 	for m in r.moradores:
 		dados.pessoas.append({casa=casas.find(m.casa.get_parent()), corpo=corpo(v,m.corpo),
 			variante=m.corpo.get_meta("variante"), tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, madeira=m.madeira, viagens=m.viagens, rezou=m.ja_rezou})
@@ -59,14 +51,15 @@ static func restaurar(v, d: Dictionary) -> void:
 		v.remover_arvore(n)
 	for o in d.obras:
 		v.construcao.restaurar(o)
-	var casas := casas_em_ordem(v)
+	var casas: Array = v.construcao.casas_em_ordem()
 	for antigo in r.moradores:
 		v.caixas.erase(antigo.corpo)
 		antigo.corpo.queue_free()
 	r.moradores.clear()
 	for i in d.pessoas.size():
 		var p = d.pessoas[i]
-		var m = r.registrar(v.criar_aldeao(p.corpo.pose.origin, p.get("variante", i)),casas[p.casa].get_node("Entrada"),p.get("tipo",""))
+		var entrada = v.construcao.ponto_de_uso(casas[p.casa], "entrada")
+		var m = r.registrar(v.criar_aldeao(p.corpo.pose.origin, p.get("variante", i)), entrada, p.get("tipo",""))
 		if p.get("segurando",false):
 			t.carga = m.corpo
 			t.segurar = 1.3

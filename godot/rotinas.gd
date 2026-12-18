@@ -53,14 +53,15 @@ func _init(cena: Node3D) -> void:
 	painel.grow_horizontal = Control.GROW_DIRECTION_END
 	painel.position = Vector2(18, 16)
 	vila.add_child(painel)
+	var casas: Array = vila.construcao.casas_em_ordem()
 	for objeto: Node3D in vila.caixas:
 		if objeto.scene_file_path != vila.ALDEAO.resource_path:
 			reservas[objeto] = 20 if objeto.scene_file_path.ends_with("/pedra.glb") else 12
 			continue
-		registrar(objeto, vila.get_node("Casa%d/Entrada" % (moradores.size() + 1)))
+		registrar(objeto, vila.construcao.ponto_de_uso(casas[moradores.size()], "entrada"))
 
 func nascer(casa: Node3D) -> Morador:
-	var entrada := casa.get_node("Entrada") as Node3D
+	var entrada := vila.construcao.ponto_de_uso(casa, "entrada") as Node3D
 	var ponto = vila.solo_em(entrada.global_position)
 	return registrar(vila.criar_aldeao(ponto if ponto != null else entrada.global_position), entrada)
 
@@ -209,7 +210,7 @@ func rezar_perto(m: Morador) -> bool:
 	var p := plano(m.corpo.position)
 	var melhor := p.distance_to(plano(templo.position)) * 1.5
 	for n: Node3D in vila.construcao.prontos:
-		if vila.construcao.prontos[n] in ["Santuário", "Totem"]:
+		if vila.construcao.ficha_de(n).permite_oracao:
 			var d := p.distance_to(plano(n.position))
 			if d < melhor:
 				local = n
@@ -233,7 +234,7 @@ func assustar(centro: Vector2) -> void:
 				m.tempo = duracao
 
 func posto_de_obra(obra: Dictionary, i: int) -> Vector3:
-	var raio: float = vila.construcao.RAIO[obra.tipo] * sqrt(2.0) + 0.9
+	var raio: float = vila.construcao.fichas[obra.tipo].raio * sqrt(2.0) + 0.9
 	var angulo: float = obra.modelo.rotation.y + TAU*i/3 + 0.4
 	return obra.alvo + Vector3(sin(angulo),0,cos(angulo))*raio
 
@@ -509,4 +510,4 @@ func atualizar_painel() -> void:
 	painel.text = "Madeira  %d    Pedra  %d    ✦ Fé  %d    Em oração  %d    Alinhamento  %+d    População  %d/%d" % [
 		estoque.madeira, estoque.pedra, floori(fe),
 		moradores.filter(func(m): return m.estado == "rezar").size(), vila.milagres.alinhamento,
-		moradores.size(), vila.construcao.prontos.values().count("Casa") * 3]
+		moradores.size(), vila.construcao.capacidade()]

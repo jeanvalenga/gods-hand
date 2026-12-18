@@ -3,9 +3,8 @@ extends RefCounted
 const HUD = preload("res://hud.gd")
 const Vegetacao = preload("res://vegetacao.gd")
 
-const CUSTOS = {"Casa": Vector2i(6,0), "Santuário": Vector2i(8,4), "Totem": Vector2i(6,6), "Estrada": Vector2i(1,0)}
-const TRABALHO = {"Casa": 9, "Santuário": 10, "Totem": 8}
-const RAIO = {"Casa": 1.875, "Santuário": 1.8, "Totem": 1.1}
+const Catalogo = preload("res://catalogo.gd")
+var fichas := Catalogo.predios()
 const PRACA = Rect2(-15,-18,30,30)
 const CENTRO = Vector2(6,24)
 const FOLGA_PRACA = 1.0
@@ -65,9 +64,9 @@ func _init(cena: Node3D) -> void:
 	vila = cena
 	for r in [[-46,0,46,0,5],[-30,-28,-30,31,3.6],[30,-28,30,31,3.6],[0,12,0,31,3.2],[46,0,74,-14,2.4],[-46,0,-76,10,2.4],[0,31,-4,62,2.4]]:
 		vias.append({a=cidade(r[0],r[1]), b=cidade(r[2],r[3]), raio=r[4]*0.5, pronta=true, terra=true})
-	for casa in vila.get_children():
-		if casa.has_node("Lote"):
-			prontos[casa] = "Casa"
+	for predio in vila.get_children():
+		if predio.has_meta("tipo_predio"):
+			prontos[predio] = predio.get_meta("tipo_predio")
 	tinta.cull_mode = BaseMaterial3D.CULL_DISABLED
 	tinta.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	tinta.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -84,21 +83,49 @@ func _init(cena: Node3D) -> void:
 	barra.add_theme_constant_override("separation", 10)
 	barra.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for nome in CUSTOS:
-		var b := Button.new()
-		b.name = nome
-		HUD.botao(b)
-		b.toggle_mode = true
-		b.custom_minimum_size = Vector2(205, 66)
-		b.text = nome + "\n" + ("1 madeira / 5 m" if nome == "Estrada" else "%d madeira • %d pedra" % [CUSTOS[nome].x,CUSTOS[nome].y])
-		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.focus_mode = Control.FOCUS_NONE
-		barra.add_child(b)
+	for nome in fichas:
+		adicionar_botao(nome)
+	adicionar_botao("Estrada")
 	vila.add_child(aviso)
 	HUD.legenda(aviso, "fff1c8", 20)
 	HUD.canto(aviso, Control.PRESET_CENTER_BOTTOM, Vector2(0, -100))
 	aviso.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	aviso.hide()
+
+func adicionar_botao(nome: String) -> void:
+	var preco := preco_base(nome)
+	var b := Button.new()
+	b.name = nome
+	HUD.botao(b)
+	b.toggle_mode = true
+	b.custom_minimum_size = Vector2(205, 66)
+	b.text = nome + "\n" + ("1 madeira / 5 m" if nome == "Estrada" else "%d madeira • %d pedra" % [preco.x,preco.y])
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.focus_mode = Control.FOCUS_NONE
+	barra.add_child(b)
+
+func preco_base(nome: String) -> Vector2i:
+	return Vector2i(1, 0) if nome == "Estrada" else fichas[nome].custo
+
+func ficha_de(predio: Node3D) -> Catalogo.Ficha:
+	return fichas[prontos[predio]]
+
+func ponto_de_uso(predio: Node3D, uso: String) -> Node3D:
+	return predio.get_node(ficha_de(predio).pontos[uso]) as Node3D
+
+# O save v1 usa a ordem na cena, mesmo quando as obras terminam fora de ordem.
+func casas_em_ordem() -> Array[Node3D]:
+	var casas: Array[Node3D] = []
+	for n in vila.get_children():
+		if n in prontos and ficha_de(n).vagas > 0:
+			casas.append(n)
+	return casas
+
+func capacidade() -> int:
+	var total := 0
+	for predio in prontos:
+		total += ficha_de(predio).vagas
+	return total
 
 func cancelar() -> void:
 	if molde:
@@ -126,42 +153,18 @@ func selecionar(nome: String) -> void:
 	cancelar()
 	tipo = nome
 	barra.get_node(nome).button_pressed = true
-	molde = preload("res://casa.tscn").instantiate() if nome == "Casa" else Node3D.new()
-	vila.add_child(molde)
-	if nome == "Casa":
-		molde.get_node("Lote").disabled = true
 	if nome == "Estrada":
-		var faixa := MeshInstance3D.new()
-		molde.add_child(faixa)
-	elif nome != "Casa":
-		var santuario := nome == "Santuário"
-		bloco(Vector3(2,0.4,2) * RAIO[nome], 0.2, "917765")
-		if santuario:
-			for x in [-1.2,1.2]:
-				for z in [-1.2,1.2]:
-					bloco(Vector3(0.38,2.5,0.38),1.55,"ffe2ab").position += Vector3(x,0,z)
-			bloco(Vector3(3.6,0.45,3.6),2.95,"26858a")
-			bloco(Vector3(2.5,0.45,2.5),3.4,"40aba0")
-		else:
-			bloco(Vector3(1,3.5,1),2,"834930")
-			bloco(Vector3(2.2,0.45,0.6),2.8,"319c94")
-		bloco(Vector3.ONE*0.85,4.15,"ffc34a").rotation.z = PI/4
+		molde = Node3D.new()
+		molde.add_child(MeshInstance3D.new())
+	else:
+		molde = fichas[nome].criar_modelo.call()
+		if molde.has_node("Lote"):
+			molde.get_node("Lote").disabled = true
+	vila.add_child(molde)
 	for parte in molde.find_children("*","MeshInstance3D",true,false):
 		parte.material_override = tinta
 		parte.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	molde.hide()
-
-func bloco(tamanho: Vector3, y: float, cor: String) -> MeshInstance3D:
-	var parte := MeshInstance3D.new()
-	var caixa := BoxMesh.new()
-	caixa.size = tamanho
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(cor)
-	caixa.material = material
-	parte.mesh = caixa
-	parte.position.y = y
-	molde.add_child(parte)
-	return parte
 
 func encaixe(p: Vector2) -> Vector2:
 	for r in vias:
@@ -182,7 +185,7 @@ func copiar(p: Vector3) -> bool:
 	var perto := INF
 	var alvo: Node3D
 	for n: Node3D in prontos:
-		var h: float = RAIO[prontos[n]]
+		var h: float = ficha_de(n).raio
 		var hit = AABB(Vector3(-h,0,-h),Vector3(2*h,4.6,2*h)).intersects_segment(n.to_local(vila.camera.position),n.to_local(p))
 		if hit != null:
 			var d := n.to_global(hit).distance_to(vila.camera.position)
@@ -303,7 +306,7 @@ func validar_predio(p: Vector3) -> bool:
 			rua = q
 			menor = centro.distance_to(q)
 	molde.position = p
-	var h: float = RAIO[tipo]
+	var h: float = fichas[tipo].raio
 	var frente = null if giro_manual else frente_para_rua(centro, h)
 	if frente != null:
 		molde.rotation.y = atan2(frente.x, frente.y)
@@ -710,7 +713,7 @@ func atualizar(p: Variant) -> void:
 		aviso.text = tipo + "   •   Esc cancela"
 		return
 	limpar.clear()
-	custo = CUSTOS[tipo]
+	custo = preco_base(tipo)
 	var ok := validar_estrada(p) if tipo == "Estrada" else validar_predio(p)
 	var estoque: Dictionary = vila.rotinas.estoque
 	# A estrada cobra por trecho, quando ele começa. Para começar basta ter madeira para o primeiro.
@@ -798,10 +801,10 @@ func instalar() -> void:
 			if obra.superficies[k] >= 0:
 				faixa.set_surface_override_material(obra.superficies[k], piso)
 	else:
-		obra.total = TRABALHO[tipo]
+		obra.total = fichas[tipo].trabalho
 		vila.fixos.append(lote)
 		r.bloquear(lote)
-		molde.scale.y = 0.08
+		molde.scale.y = fichas[tipo].escala(0)
 	var progresso := Label3D.new()
 	progresso.text = tipo + " • 0%"
 	progresso.position = vila.solo_em(obra.alvo) + Vector3.UP * 2
@@ -901,7 +904,7 @@ func trabalhar(obra: Dictionary, dt: float, restaurando := false) -> void:
 		trabalhar_estrada(obra, dt, restaurando)
 	else:
 		obra.feito += dt
-		n.scale.y = lerpf(0.08,1,clampf(obra.feito/obra.total,0,1))
+		n.scale.y = fichas[obra.tipo].escala(obra.feito / obra.total)
 	conferir(obra, restaurando)
 
 # Atualiza a placa e fecha a obra quando chega em 100%.
@@ -917,13 +920,13 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 		if not restaurando:
 			vila.som.tocar("obra")
 		if obra.tipo != "Estrada":
-			if obra.tipo == "Casa":
+			if n.has_node("Lote"):
 				n.get_node("Lote").disabled = false
 			prontos[n] = obra.tipo
 			if not restaurando:
-				if obra.tipo == "Casa":
+				if ficha_de(n).vagas > 0:
 					vila.rotinas.nascer(n)
-				vila.tutu.alinhar({"Casa":3, "Santuário":14, "Totem":-14}[obra.tipo])
+				vila.tutu.alinhar(ficha_de(n).alinhamento)
 				vila.missao(obra.tipo)
 		obra.placa.queue_free()
 		obras.erase(obra)

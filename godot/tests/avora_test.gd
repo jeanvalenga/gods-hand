@@ -183,6 +183,13 @@ func testar() -> void:
 	ok = (await testar_revisao()) and ok
 	ok = (await testar_partida()) and ok
 	ok = testar_telhados() and ok
+	seed(45)
+	vila = preload("res://avora.tscn").instantiate()
+	root.add_child(vila)
+	await physics_frame
+	await physics_frame
+	ok = testar_catalogo(vila) and ok
+	vila.free()
 	if ok:
 		print("TUDO OK")
 	else:
@@ -1220,7 +1227,7 @@ func porta(c) -> Vector2:
 func testar_frente_para_rua(vila) -> bool:
 	var c = vila.construcao
 	vila.rotinas.estoque = {"madeira": 30, "pedra": 10}
-	var h: float = c.RAIO["Casa"]
+	var h: float = c.fichas["Casa"].raio
 	var resultados := []
 	# Rua: a porta fica de frente e no esquadro com a rua.
 	var via: Dictionary = c.vias.filter(func(r): return r.a.distance_to(r.b) > 12)[0]
@@ -1519,4 +1526,57 @@ func testar_tracado(vila) -> bool:
 	fechou = fechou and longa.pisos.all(func(m): return m.albedo_color == Color.WHITE) and (not is_instance_valid(longa.placa) or longa.placa.is_queued_for_deletion())
 	var ok := circulo and voltou and cresceu and por_trecho and rente and cruzou and repetida and ligou and fechou
 	print("Traçado da estrada ", [circulo, voltou, cresceu, por_trecho, rente, cruzou, repetida, ligou, fechou], " ", ok)
+	return ok
+
+# Segunda ficha só desta partida. Usa a cena da casa com uma porta diferente.
+func modelo_de_teste() -> Node3D:
+	var n := preload("res://casa.tscn").instantiate() as Node3D
+	n.get_node("Entrada").name = "Porta"
+	return n
+
+func testar_catalogo(v) -> bool:
+	# Esta cena é liberada no mesmo quadro da conclusão da obra.
+	v.som.button_pressed = true
+	var c = v.construcao
+	var r = v.rotinas
+	var ficha = preload("res://catalogo.gd").Ficha.new(Vector2i(2, 1), 2.0, 12, 0, modelo_de_teste)
+	ficha.vagas = 5
+	ficha.pontos["entrada"] = ^"Porta"
+	ficha.etapas = PackedVector2Array([Vector2(0, 0.08), Vector2(0.5, 0.35), Vector2(1, 1)])
+	c.fichas["Teste"] = ficha
+	c.adicionar_botao("Teste")
+	r.preparar_mapa()
+	r.estoque = {"madeira": 2, "pedra": 1}
+	var ok: bool = c.capacidade() == 21 and c.barra.get_node("Teste").text.contains("2 madeira • 1 pedra")
+	c.selecionar("Teste")
+	c.girar(1)
+	c.atualizar(v.get_node("Casa1").position)
+	ok = ok and not c.valido
+	for u in range(-42,43,7):
+		for z in range(-28,30,7):
+			var q = c.cidade(u,z)
+			c.atualizar(v.solo_em(Vector3(q.x,0,q.y)))
+			if c.valido:
+				break
+		if c.valido:
+			break
+	if not c.valido:
+		return false
+	var angulo: float = c.molde.rotation.y
+	c.confirmar()
+	var obra: Dictionary = c.obras.back()
+	var n: Node3D = obra.modelo
+	ok = ok and r.estoque == {"madeira": 0, "pedra": 0} and obra.total == 12
+	c.trabalhar(obra, 6)
+	ok = ok and is_equal_approx(n.scale.y, 0.35) and c.capacidade() == 21
+	ok = ok and n.get_node("Lote").disabled
+	c.trabalhar(obra, 6)
+	ok = ok and not n.get_node("Lote").disabled and c.capacidade() == 26
+	ok = ok and r.moradores.back().casa == n.get_node("Porta")
+	var dados := preload("res://arquivo.gd").capturar(v)
+	ok = ok and dados.obras.back().tipo == "Teste" and dados.pessoas.back().casa == 7
+	ok = ok and c.copiar(n.global_position + Vector3.UP) and c.tipo == "Teste"
+	ok = ok and is_equal_approx(c.angulo, angulo)
+	c.cancelar()
+	print("Segunda ficha, obra, entrada, vagas, save e cópia ", ok)
 	return ok
