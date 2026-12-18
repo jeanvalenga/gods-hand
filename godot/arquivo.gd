@@ -26,9 +26,8 @@ static func capturar(v) -> Dictionary:
 			dados.bolas.append(corpo(v,n))
 	for o in v.construcao.historico:
 		var d := {tipo=o.tipo, transform=o.modelo.transform, lote=o.lote, feito=o.feito}
-		if o.has("via"):
-			d.a = o.via.a
-			d.b = o.via.b
+		if o.has("trilha"):
+			d.pontos = o.trilha
 		dados.obras.append(d)
 	var casas := casas_em_ordem(v)
 	for m in r.moradores:

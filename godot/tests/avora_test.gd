@@ -166,6 +166,7 @@ func testar() -> void:
 	ok = testar_estrada_proibida(vila) and ok
 	ok = testar_arvores(vila) and ok
 	ok = testar_frente_para_rua(vila) and ok
+	ok = testar_tracado(vila) and ok
 	vila.free()
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
@@ -496,8 +497,14 @@ func testar_obras(vila) -> bool:
 	if not conferir_molde(c,false):
 		return false
 	r.estoque.madeira = 10
+	# Soltar o botão não constrói: o traçado continua na mão até outro clique.
 	botao(vila,ponta,MOUSE_BUTTON_LEFT,false)
-	if c.obras.size() != 4 or r.estoque.madeira != 10-custo or c.vias.back().pronta:
+	if c.obras.size() != 3 or c.tipo != "Estrada" or c.inicio == null:
+		return false
+	botao(vila,ponta,MOUSE_BUTTON_LEFT,true)
+	botao(vila,ponta,MOUSE_BUTTON_LEFT,false)
+	# A estrada não cobra tudo na hora: cada trecho cobra quando os aldeões começam.
+	if c.obras.size() != 4 or r.estoque.madeira != 10 or custo < 1 or c.vias.back().pronta or c.tipo != "":
 		return false
 	c.cancelar()
 	var antes = c.prontos.size()
@@ -536,7 +543,7 @@ func testar_obras(vila) -> bool:
 	# Rua pronta com o mesmo ladrilho da praça.
 	var rua_pronta: MeshInstance3D = c.historico.filter(func(o): return o.tipo == "Estrada").back().modelo.get_child(0)
 	var praca_malha := vila.get_node("Vias").find_child("Mesh", true, false) as MeshInstance3D
-	var piso: StandardMaterial3D = rua_pronta.material_override
+	var piso: StandardMaterial3D = rua_pronta.get_surface_override_material(0)
 	var uv = rua_pronta.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
 	if piso.albedo_texture != praca_malha.mesh.surface_get_material(0).albedo_texture or piso.albedo_color != Color.WHITE or uv == null or uv.is_empty():
 		print("Rua sem o ladrilho da praça")
@@ -1237,4 +1244,139 @@ func testar_frente_para_rua(vila) -> bool:
 	resultados.append(segue)
 	var ok: bool = resultados.all(func(x): return x)
 	print("Casa de frente para a rua e giro na mão ", resultados, " ", ok)
+	return ok
+
+# Desenha o traçado passando o mouse pelos pontos, como o jogador faz depois do primeiro clique.
+func tracar(c, inicio: Vector2, pontos: Array) -> void:
+	c.selecionar("Estrada")
+	c.inicio = inicio
+	c.trilha = PackedVector2Array([inicio])
+	for p in pontos:
+		c.atualizar(c.vila.solo_em(Vector3(p.x, 0, p.y)))
+
+func reta(a: Vector2, b: Vector2) -> Array:
+	var lista := []
+	for i in range(1, int(a.distance_to(b)/0.5) + 1):
+		lista.append(a.move_toward(b, i*0.5))
+	return lista
+
+# Pirulito: sai da rua, anda reto e dá uma volta inteira, fechando no próprio traçado.
+func pirulito(s: Vector2, n: Vector2, lado: float) -> Array:
+	var p := s + n*10
+	var centro := p + n.orthogonal()*7*lado
+	var lista := reta(s, p)
+	var a0 := (p - centro).angle()
+	for i in range(1, 92):
+		lista.append(centro + Vector2.from_angle(a0 - lado*TAU*i/88.0) * 7)
+	return lista
+
+# Curvas de no máximo 15° por metro até o ponto em que o traçado gruda (lá a junção pode quebrar).
+func giros_ok(trilha: PackedVector2Array, ate: int) -> bool:
+	for i in range(2, ate):
+		var a := trilha[i-2].direction_to(trilha[i-1])
+		var b := trilha[i-1].direction_to(trilha[i])
+		if trilha[i-1].distance_to(trilha[i]) > 0.2 and trilha[i-2].distance_to(trilha[i-1]) > 0.2 and absf(a.angle_to(b)) > PI/12 + 0.02:
+			return false
+	return true
+
+# Estrada nova: curva com limite, voltar apaga pela ponta, fecha círculo grudando, cruzamento sem sobrepor e obra por trechos.
+func testar_tracado(vila) -> bool:
+	var c = vila.construcao
+	var r = vila.rotinas
+	r.estoque.madeira = 50
+	# Lugar livre ao lado de uma rua de fora da vila.
+	var achou := false
+	var s: Vector2
+	var n: Vector2
+	var d: Vector2
+	for via in c.vias.slice(3):
+		for t in [0.3, 0.5, 0.7]:
+			for lado in [1.0, -1.0]:
+				s = via.a.lerp(via.b, t)
+				d = via.a.direction_to(via.b)
+				n = d.orthogonal() * lado
+				tracar(c, s, pirulito(s, n, 1.0))
+				if c.valido and c.ligado(s + n*28) == false:
+					tracar(c, s + d*12, reta(s + d*12, s + d*12 + n*16))
+					var livre_l: bool = c.valido
+					if livre_l:
+						achou = true
+						break
+			if achou:
+				break
+		if achou:
+			break
+	if not achou:
+		print("Traçado: sem lugar livre")
+		return false
+	# Círculo fecha grudado no próprio traçado, sem cobrar a parte repetida.
+	tracar(c, s, pirulito(s, n, 1.0))
+	var trilha: PackedVector2Array = c.trilha.duplicate()
+	var ponta: Vector2 = trilha[trilha.size()-1]
+	var grudou := false
+	var colagem := trilha.size()
+	for i in trilha.size() - 8:
+		if Geometry2D.get_closest_point_to_segment(ponta, trilha[i], trilha[i+1]).distance_to(ponta) < 0.01:
+			grudou = true
+	# Onde o traçado encostou nele mesmo pela primeira vez.
+	for i in range(12, trilha.size()):
+		for j in i - 6:
+			if colagem == trilha.size() and trilha[i].distance_to(trilha[j]) < 1.5:
+				colagem = i
+	var volta: float = c.comprimento_da_trilha(trilha)
+	var circulo: bool = c.valido and grudou and giros_ok(trilha, colagem) and volta > 45 and c.custo.x <= ceili((volta - 1.0)/5.0)
+	# Voltar o mouse por cima da ponta apaga até ali; cruzar a parte antiga não apaga.
+	var antes := trilha.size()
+	c.atualizar(vila.solo_em(Vector3(trilha[antes-5].x, 0, trilha[antes-5].y)))
+	var voltou: bool = c.trilha.size() < antes - 2 and c.trilha.size() > antes - 8
+	var tamanho: int = c.trilha.size()
+	var meio: Vector2 = trilha[antes/2]
+	var fora := meio + (meio - (s + n*10 + n.orthogonal()*7)).normalized() * 3
+	c.atualizar(vila.solo_em(Vector3(fora.x, 0, fora.y)))
+	var cresceu: bool = c.trilha.size() > tamanho
+	c.cancelar()
+	# Obra por trechos: começa pela ponta ligada, cobra 1 madeira por trecho quando começa, para sem madeira.
+	r.estoque.madeira = 1
+	tracar(c, s + n*14, reta(s + n*14, s))
+	var por_trecho: bool = c.valido and c.custo.x == 3
+	c.confirmar()
+	var obra = c.obras.back()
+	por_trecho = por_trecho and obra.tipo == "Estrada" and obra.trilha[0].distance_to(s) < 1.5 and r.estoque.madeira == 1
+	c.trabalhar(obra, 1.0)
+	por_trecho = por_trecho and r.estoque.madeira == 0 and not obra.vias[0][0].pronta
+	c.trabalhar(obra, 1.0)
+	por_trecho = por_trecho and obra.parada and is_equal_approx(obra.feito, 1.5) and obra.vias[0].all(func(v): return v.pronta)
+	por_trecho = por_trecho and not obra.vias[1][0].pronta and obra.pisos[0].albedo_color == Color.WHITE and c.ligado(s + n*4)
+	# Parada sem madeira, ninguém fica preso na obra.
+	var aldeao = r.moradores[0]
+	aldeao.esperar()
+	aldeao.carga = 0
+	r.decidir(aldeao)
+	por_trecho = por_trecho and aldeao.obra != obra
+	aldeao.esperar()
+	r.estoque.madeira = 5
+	c.trabalhar(obra, 10)
+	por_trecho = por_trecho and obra not in c.obras and r.estoque.madeira == 3 and not obra.parada
+	# Cruzamento: a nova passa por cima da pronta sem desenhar ladrilho em cima dela e sem cobrar o pedaço repetido.
+	var s2 := s + d*12
+	var caminho := reta(s2, s2 + n*6)
+	var centro := s2 + n*6 - d*4
+	for i in range(1, 13):
+		caminho.append(centro + (s2 + n*6 - centro).rotated(-signf(d.cross(n)) * PI/2 * i/12.0))
+	caminho.append_array(reta(s2 + n*10 - d*4, s + n*10 - d*8))
+	tracar(c, s2, caminho)
+	var cruzou: bool = c.valido and c.nivel_novo == 1
+	var perto := INF
+	var malha: ArrayMesh = c.molde.get_child(0).mesh
+	for k in malha.get_surface_count():
+		for v in malha.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]:
+			perto = minf(perto, Vector2(v.x, v.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(v.x, v.z), s, s + n*14)))
+	cruzou = cruzou and perto > 1.3
+	c.cancelar()
+	# Por cima de uma rua pronta inteira: nada novo para fazer.
+	tracar(c, s, reta(s, s + n*12))
+	var repetida: bool = not c.valido and c.custo.x == 0 and c.aviso.text.contains("Já tem estrada")
+	c.cancelar()
+	var ok := circulo and voltou and cresceu and por_trecho and cruzou and repetida
+	print("Traçado da estrada ", [circulo, voltou, cresceu, por_trecho, cruzou, repetida], " ", ok)
 	return ok

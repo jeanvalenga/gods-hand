@@ -231,10 +231,13 @@ func assustar(centro: Vector2) -> void:
 
 func posto_de_obra(obra: Dictionary, i: int) -> Vector3:
 	if obra.tipo == "Estrada":
-		var a: Vector2 = obra.via.a
-		var b: Vector2 = obra.via.b
-		var lado := a.direction_to(b).orthogonal() * (2.4 if i == 0 else -2.4)
-		var p := a.lerp(b,(i+1)/3.0) + lado
+		# Trabalham no trecho da vez, um de cada lado.
+		var c = vila.construcao
+		var comprimento: float = c.comprimento_da_trilha(obra.trilha)
+		var k := mini(int(obra.feito / c.TRABALHO_TRECHO), obra.trechos - 1)
+		var ponto: Array = c.ponto_da_trilha(obra.trilha, minf((k+0.5)*c.TRECHO, comprimento)/maxf(comprimento,0.001))
+		var lado: Vector2 = ponto[1].orthogonal() * (2.4 if i == 0 else -2.4)
+		var p: Vector2 = ponto[0] + lado
 		return Vector3(p.x,0,p.y)
 	var raio: float = vila.construcao.RAIO[obra.tipo] * sqrt(2.0) + 0.9
 	var angulo: float = obra.modelo.rotation.y + TAU*i/3 + 0.4
@@ -245,6 +248,9 @@ func decidir(m: Morador) -> void:
 		ir(m, vila.get_node("Deposito").position, "entregar")
 		return
 	for obra in vila.construcao.obras:
+		# Estrada parada por falta de madeira: só volta a ter gente quando a madeira chegar.
+		if obra.get("parada", false) and estoque.madeira < 1:
+			continue
 		var limite := 2 if obra.tipo == "Estrada" else 3
 		if plano(m.corpo.position).distance_to(plano(obra.alvo)) >= 140:
 			continue
@@ -364,7 +370,7 @@ func atualizar(dt: float) -> void:
 			continue
 		if m.estado == "construir":
 			vila.construcao.trabalhar(m.obra,dt)
-			if m.obra.feito >= m.obra.total:
+			if m.obra.feito >= m.obra.total or m.obra.get("parada", false):
 				m.esperar()
 			continue
 		if m.estado == "rezar":
