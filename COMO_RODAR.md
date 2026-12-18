@@ -133,7 +133,7 @@ Cada vista aquece por 2 s e mede por 8 s. Compare FPS, tempo dos quadros em ms, 
 
 ### Estradas no Godot
 
-1. Escolha **Estrada** e clique numa rua ou na borda da praça. Também dá para arrastar com o esquerdo ou segurar por 0,3 s numa via pronta e soltar para continuar desenhando.
+1. Escolha **Estrada** e clique numa rua ou na borda da praça. Para usar o atalho, arraste com o esquerdo ou segure por 0,3 s na ponta de uma via pronta ou na borda da praça. Solte para continuar desenhando. Arrastar no piso livre do interior da praça move a câmera.
 2. Mova o mouse sem segurar o botão. Volte pela ponta para apagar parte do traçado. Cada estrada pode ter de 3 a 60 m. A ponta encaixa perto de outra via, da própria curva ou da borda da praça. É possível cruzar vias, mas entrar na praça é inválido.
 3. Confira a metragem e a madeira na tela. Clique novamente para confirmar ou use **Esc** para sair. Basta ter madeira para o primeiro trecho cobrado. Até três aldeões buscam material no depósito e avançam em trechos de 5 m. Cada trecho novo custa uma madeira ao iniciar. A obra para se faltar material e recomeça quando houver estoque.
 4. O mato sai do piso quando começa o trabalho em cada trecho, inclusive em curvas e junções. A prévia não corta mato. Ao continuar um jogo salvo, os trechos iniciados voltam limpos.

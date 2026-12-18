@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## B2 · Arrasto na praça
+
+A rua principal sob a praça capturava o arrasto da câmera. O atalho agora aceita a faixa de 1 m junto à borda da praça e as pontas das vias prontas. Emendas internas de 5 m ficam fora do atalho. O botão Estrada continua permitindo ramificações. O teste de Ávora cobre a câmera, a borda, as pontas e uma emenda depois de concluir a obra.
+
 ## B1.1 · Descanso e reserva de trabalho
 
 Sem tarefa, o morador fica de 10 a 20 s em casa. O descanso normal dura de 1 a 5 s. O save v1 guarda o motivo em campo opcional. Só quem recebe uma reserva interrompe o descanso sem tarefa. A seleção atende coleta, construção e estrada e substitui o chamado antigo das obras.
