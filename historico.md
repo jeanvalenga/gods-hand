@@ -4,7 +4,9 @@ Registros das entregas e revisões nas respectivas datas. Os números antigos e 
 
 ## 18 dez · Preparação da Alpha 0.1
 
-- Estudo independente de população em 1× com 1.600 simulações e sete testes. [Resultados e hipóteses](planejamento.md#simulação-da-população). Nenhuma mudança na partida.
+- Segundo estudo com 16 cenários de 30 horas, incentivo por casa e ajuda dos livres. [Regras e resultados](planejamento.md#famílias-e-autonomia).
+
+- Estudo independente de população em 1× com 1.600 simulações e sete testes. [Resultados e hipóteses](#simulação-da-população). Nenhuma mudança na partida.
 
 - Godot 4.8 · 2.1 entregue em `9df7979` e documentada em `29b2775`. O Jean autorizou adiantar a implementação e manteve a conferência manual para as 17h.
 - [x] **2.1 · Usar a casa existente como primeiro caso.** Identificar o que o Godot já compartilha entre construções. Separar os dados de cada tipo (modelo substituível, lote, custo, etapas, entrada, capacidade e pontos de uso) das regras comuns de posicionamento, obra e salvamento. Pronto quando a casa continua permitindo girar, copiar, validar o terreno, construir, ocupar e recarregar partidas existentes. Conferir que uma segunda configuração de teste reutiliza as mesmas regras sem duplicar a lógica.
@@ -169,3 +171,36 @@ Aprovadas pelo Jean. Uma etapa por commit.
 
 - [x] 10. Correção da estrada nova (pedido das 01:31 e 01:33). Obra parava em 99%: com o passo pequeno do jogo, a soma do trabalho ficava uma fração abaixo do fim do último trecho e a obra nunca fechava; agora cada trecho fecha certinho e a estrada vira pronta. Rótulos de % não ficam mais um em cima do outro. A ponta gruda bem antes: chegando a uns 2 m de uma rua, de uma rua de terra ou da borda da praça, ou do próprio traçado, ela liga sozinha. Junção: onde estradas de ladrilho se encontram (T, cruz ou círculo fechando), entra uma peça própria com ladrilho no padrão da praça, e a faixa que chega é cortada na beira da outra, sem ficar por cima. Na rua de terra e na praça o ladrilho para rente à beira, sem passar por cima. Antes a grudada podia puxar a ponta para trás numa rua comprida; corrigido. Testes em `testar_tracado` (obra chegando a 100% com passo de 1/60 s, círculo fechando com peça de junção, cruzamento cortado, ponta rente à rua de terra e à praça).
 - [x] 11. Aldeões constroem a estrada acompanhando ela (pedido das 01:50). Cada aldeão só trabalha no trecho de 5 m onde está; terminou, anda até o próximo trecho livre e continua. Até 3 aldeões por estrada, cada um num trecho diferente. A madeira sai do armazém: o aldeão passa lá e leva um lote (até 4, nunca mais do que falta na estrada) e paga 1 por trecho quando começa; sobrou, devolve no armazém. Sem madeira no armazém a obra para com "falta madeira" e volta quando chegar. Save guarda o progresso de cada trecho e a madeira na mão. Teste em `testar_tracado`: dois aldeões pegam trechos diferentes, levam o lote certo, longe do trecho não avança, perto avança.
+
+## Simulação da população
+
+Executar `node ferramentas/populacao.js` e testar com `node --test tests/populacao.test.cjs`. Estudo separado do jogo. Foram 100 sementes por cenário (10001 a 10100), cinco horas em 1×, com observações a cada minuto. As colunas 1h a 5h mostram a população mediana. As cinco últimas mostram **minutos até o primeiro alcance** entre as partidas que chegaram lá. Sem percentual, todas chegaram. Travessão indica zero de 100. Usamos a mediana inferior.
+
+| Cenário | 1h | 2h | 3h | 4h | 5h | 40 | 50 | 100 | 150 | 300 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Godot atual | 79 | 139 | 199 | 259 | 319 | 21 | 31 | 81 | 130 | 280 |
+| Sem obras | 21 | 18 | 19 | 21 | 19 | — | — | — | — | — |
+| Uma casa / 10 min | 33 | 48 | 67 | 83 | 98 | 82 | 120 | 296 (51%) | — | — |
+| Uma casa / 3 min | 44 | 96 | 145 | 169 | 170 | 52 | 65 | 125 | 187 | — |
+| Comida para 80 | 44 | 77 | 78 | 69 | 77 | 52 | 65 | — | — | — |
+| Um casal por vez | 40 | 63 | 83 | 85 | 85 | 59 | 80 | — | — | — |
+| Quatro reprodutores | 44 | 123 | 186 | 237 | 269 | 48 | 63 | 105 | 145 | — |
+| Pausa igual | 43 | 93 | 142 | 168 | 170 | 52 | 67 | 128 | 192 | — |
+| Pausa igual · 4 | 43 | 116 | 186 | 238 | 271 | 48 | 63 | 112 | 146 | — |
+| Quatro · vagas livres | 44 | 123 | 231 | 311 | 340 | 48 | 63 | 103 | 136 | 230 |
+| Dupla fixa · mista | 42 | 69 | 92 | 98 | 100 | 56 | 74 | 226 (90%) | — | — |
+| Dupla fixa · mulheres | 22 | 24 | 23 | 24 | 25 | — | — | — | — | — |
+| Dupla fixa · homens | 44 | 97 | 147 | 174 | 179 | 52 | 65 | 124 | 184 | — |
+| Dupla mista · pausa igual | 22 | 23 | 21 | 22 | 22 | — | — | — | — | — |
+| Dois homens · pausa igual | 22 | 24 | 23 | 25 | 25 | — | — | — | — | — |
+| Seis fixos · pausa igual | 33 | 50 | 58 | 61 | 62 | 80 | 114 | — | — | — |
+
+**Hipóteses, ainda sem efeito no jogo**
+
+- Base da Fase 5 com dois reprodutores em rodízio, 21 vagas iniciais e uma nova casa de três vagas a cada 3 min, inclusive após a vitória. Comida suficiente, salvo indicação. Cada formação ocupa um reprodutor por 2 min. A profissão pode passar para outro adulto disponível. A mãe volta a formar casal após 17 min. O pai pode voltar em 2 min ou, nos cenários de pausa igual, em 17 min. O intervalo restringe a reprodução, não o trabalho.
+- Nos grupos fixos, os primeiros adultos elegíveis de cada sexo mantêm a profissão durante a gestação e a recuperação até envelhecerem. Substitutos assumem por ordem de entrada na população. Cada par inclui pelo menos um titular. O cenário de duas mulheres fixas já inclui a recuperação das duas mães.
+- Os 16 fundadores começam com 0 a 60 minutos de vida adulta. Sexo sorteado com 50% de chance por nascimento. Aos 20 min os filhos entram no grupo adulto. Vida adulta de 108 a 132 min e velhice de 25 a 35 min. O modelo combina adultos disponíveis sem simular parentesco, deslocamento, fidelidade ou tempo ocioso do jogador.
+- Cada formação reserva uma vaga e alimentação até o parto. Comida para 80 representa capacidade de sustento, sem estoque, produtividade, emigração ou morte por fome. A cadência de obras é imposta. Não inclui custo de madeira, terrenos, equipes ou reformas.
+- O cenário Godot atual usa a lógica anterior à alimentação, com um morador ao concluir cada casa, primeiro nascimento automático em 12 s e tentativas a cada 8–13 s enquanto houver espaço. Sem envelhecimento. A Alpha futura ainda precisa de balanceamento próprio.
+
+**Leitura para discutir.** Dois postos em rodízio com pausa igual permitem aproximadamente um nascimento por minuto, sustentando perto de 170 pessoas com vida média de 170 min. A mediana atingiu 150 em 192 min. Quatro postos com a regra original chegaram a 300 apenas quando retiramos a restrição de moradia. No cenário de uma casa a cada 10 min, só 51 das 100 partidas chegaram a 100 pessoas. Testar o rodízio com pausa igual antes de alterar gestação ou infância. A meta provisória de 40 habitantes do Godot atual chegou em 21 min com construção regular. Ela não garante uma ilha de 3–5 h. Avaliar objetivos de abastecimento e expansão em partida real antes de ajustar a vitória.

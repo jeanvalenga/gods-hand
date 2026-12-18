@@ -5,7 +5,7 @@
 ## Prioridades
 
 - [x] Separar a documentação e definir a Alpha 0.1.
-- [x] [Simulação de população](planejamento.md#simulação-da-população) concluída com 16 cenários. Rodízio e pausa igual continuam em avaliação. Nenhuma regra do jogo mudou.
+- [x] [Simulações de famílias](planejamento.md#famílias-e-autonomia) concluídas. As decisões estão no plano, sem implementação no Godot.
 - [ ] Preparar, após aprovação, um atalho de teste isolado do save normal. Medir no notebook com 40, 150 e 300 moradores, incluindo picos ao limpar o mato das estradas. Ver [estudos e métricas](planejamento.md#estudos-antes-de-fechar-o-balanceamento).
 - [ ] **Em paralelo**, o Jean pode [testar a versão atual](#checklist-das-17h) sem esperar pelos estudos.
 - [ ] Analisar e corrigir com aprovação os problemas encontrados. **Iniciar a 2.2 somente depois da checklist e do aval do Jean.**
@@ -29,7 +29,7 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 - [ ] **2.3 a 2.5** · Construir ruas de terra e pedra, pavimentar mantendo curvas e junções, conferir custos, preferência de trajeto e velocidades.
 - [ ] **2.6 a 2.8** · Testar uma reforma com dois modelos compatíveis e demolição com aviso, devolução de materiais e redistribuição dos moradores. Efeitos familiares e de felicidade ficam para depois.
 - [ ] **3.1 e 3.2** · Priorizar moradias, depósito, campo de trigo delimitado pelas ruas e celeiro. Conferir acesso, lote, capacidade e salvamento.
-- [ ] **4.1 a 4.5** · Pausa e velocidades, profissões básicas, coleta de superfície com carga limitada, plantio, colheita, estoque, consumo e fome. Usar crescimento simplificado com vagas e comida. Conferir que a vila consegue voltar a crescer após uma escassez.
+- [ ] **4.1 a 4.5** · Pausa e velocidades, profissões básicas, coleta de superfície com carga limitada, plantio, colheita, estoque, consumo e fome. Incluir aldeão livre que ajuda na escassez e ponto marcado na praça para retirar profissão. Usar reprodução natural com comida e vaga, incentivo por casal na casa e compensação de 35–65%. O ciclo de vida completo continua na Fase 5. Conferir que a vila consegue voltar a crescer após uma escassez.
 - [ ] **Partida completa** · Validar os três momentos acima com Tutu, fé, Chuva, Fogo, missões e salvamento.
 
 **Depois da Alpha.** Ficam no [planejamento](planejamento.md) o restante do catálogo, pesca, oficina, mineração avançada, escavadora, famílias, memórias, cultura, guerras e outras ilhas. A escala até Império depende das medições. A renovação visual geral aguarda o Higgsfield. Novas construções podem receber modelos próprios desde já.

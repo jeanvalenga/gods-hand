@@ -61,7 +61,7 @@ Usar população e infraestrutura para evoluir. Os requisitos exatos de infraest
 ## Fase 4 — Agricultura, mineração, economia e profissões
 
 - [ ] 4.1 **Velocidade.** Pausa, 1×, 2× e 3×. Acelerar a simulação mantendo mão, câmera e interface em tempo real. Comparar produção, obras e nascimentos depois do mesmo tempo simulado. Cada ilha deve render horas em 1×. Medir a curva de população antes de fechar durações por ilha.
-- [ ] 4.2 (Jean 16 dez: começo com profissões) O jogo já começa com alguns aldeões em cada profissão básica: lenhador, agricultor (trigo), construtor e reprodutor. A reprodução em casal entra na Fase 5. Profissões: soltar aldeão no campo/floresta/obra vira agricultor/lenhador/construtor; perto das pedras faz coleta básica automática até a futura especialização; visível pela roupa/ícone; trabalha sozinho; troca soltando em outro lugar. (Jean 16 dez) Coleta com estoque e carga: cada árvore/pedra tem uma quantidade de recurso (sugestão: árvore 12 madeira, pedra grande 20 pedra); o coletor fica um tempo trabalhando nela (~2 s por unidade), sai com no máximo o que carrega (sugestão: 4 madeira ou 3 pedra), leva ao depósito e volta pro restante; o recurso some da árvore/pedra conforme é tirado; árvore com estágios de crescimento (Jean 16 dez; valores sugeridos): muda (0 madeira, não dá pra cortar) → jovem (6) → adulta (12) → velha (16), uns 3 min de jogo por estágio; árvore esgotada: 30% de chance de virar toco que rebrota como muda depois de um tempo, 70% some; de tempos em tempos brota uma muda em grama livre aleatória (chance baixa, ~1 a cada 2 min no mapa, nunca em rua/plantação/construção, com teto de árvores no mapa pra não virar floresta). Pronto quando: dá pra ver o coletor indo e voltando com carga, a árvore/pedra mostrando quanto resta e acabando; estágios visíveis; toco em ~30% das árvores esgotadas; mudas novas aparecendo raramente sem passar do teto.
+- [ ] 4.2 (Jean 16 dez: começo com profissões) O jogo já começa com alguns aldeões em cada profissão básica: lenhador, agricultor (trigo) e construtor. Reservar também moradores livres. Ver [famílias e autonomia](#famílias-e-autonomia) para a Alpha. Profissões: soltar aldeão no campo/floresta/obra vira agricultor/lenhador/construtor; perto das pedras faz coleta básica automática até a futura especialização; visível pela roupa/ícone; trabalha sozinho; troca soltando em outro lugar. (Jean 16 dez) Coleta com estoque e carga: cada árvore/pedra tem uma quantidade de recurso (sugestão: árvore 12 madeira, pedra grande 20 pedra); o coletor fica um tempo trabalhando nela (~2 s por unidade), sai com no máximo o que carrega (sugestão: 4 madeira ou 3 pedra), leva ao depósito e volta pro restante; o recurso some da árvore/pedra conforme é tirado; árvore com estágios de crescimento (Jean 16 dez; valores sugeridos): muda (0 madeira, não dá pra cortar) → jovem (6) → adulta (12) → velha (16), uns 3 min de jogo por estágio; árvore esgotada: 30% de chance de virar toco que rebrota como muda depois de um tempo, 70% some; de tempos em tempos brota uma muda em grama livre aleatória (chance baixa, ~1 a cada 2 min no mapa, nunca em rua/plantação/construção, com teto de árvores no mapa pra não virar floresta). Pronto quando: dá pra ver o coletor indo e voltando com carga, a árvore/pedra mostrando quanto resta e acabando; estágios visíveis; toco em ~30% das árvores esgotadas; mudas novas aparecendo raramente sem passar do teto.
 - [ ] 4.3 Campos (Jean 16 dez: campo de trigo é construído, segue a obra da 2.2, mas NÃO fica na aba Construções; vai na aba Vegetação): construir; cresce em estágios visíveis; colheita vai pro depósito.
 - [ ] 4.4 Comida: contador na tela; cada aldeão come por dia; falta = ícone de fome, rezam menos, param de nascer, depois vão embora.
 - [ ] 4.5 Celeiro: construir; limite de comida na tela aumenta; agricultores levam a colheita pra ele.
@@ -76,7 +76,7 @@ Ao ativar a economia, testar a primeira oficina sem exigir tábuas que só ela p
 
 ## Fase 5 — Reprodução, envelhecimento e famílias
 
-- [ ] 5.1 **Famílias.** Começar com 16 adultos de idades variadas, oito homens e oito mulheres. Qualquer profissão serve para ambos. Para formar um casal, exigir dois adultos de sexos diferentes, pelo menos um reprodutor, comida e vaga reservada para a criança. O parceiro volta ao trabalho. Sortear o sexo dos bebês com distribuição equilibrada.
+- [ ] 5.1 **Famílias.** Começar com 16 adultos de idades variadas, oito homens e oito mulheres. Qualquer profissão serve para ambos. Para formar um casal, exigir dois adultos de sexos diferentes, comida e vaga reservada para a criança. O parceiro volta ao trabalho. Aplicar a compensação aprovada e salvar o incentivo por casa, o casal e a vaga reservada.
 - [ ] 5.2 **Gestação e idade.** A mulher pode engravidar em qualquer profissão. Mostrar três estágios de barriga no modelo, reduzir a produtividade no fim e voltar para casa para o parto. Salvar casal, vaga, gestação, idade e recuperação. Conferir que retomar uma partida não duplica nascimentos. Variar idades e longevidade para evitar mortes em bloco.
 - [ ] 5.3 **Tempo de simulação.** Em 1×, contar 2 min para formar o casal, 10 min de gestação e 5 min de recuperação da mãe após o parto. A criança passa 5 min como bebê e 15 min na infância. A vida adulta dura em média 120 min e a velhice 30 min. Total aproximado desde o nascimento de 2h50.
 - [ ] **5.4 · Integração.** Acompanhar uma família da gestação à velhice, incluindo troca de moradia, demolição e recarga. Conferir que a mesma vaga não recebe duas crianças.
@@ -131,38 +131,89 @@ Valores para simular e revisar antes de adotar. Não são critérios de pronto.
 - **Mato nas estradas.** Comparar o tempo dos quadros comuns com o dos quadros em que começa um trecho de 5 m. Se houver picos, investigar processamento por setor ou em lotes e reconferir a limpeza e a recarga.
 - **Escala.** Os 1.500 moradores de Império são uma meta de design. A viabilidade e o ritmo até lá dependem desses estudos.
 
-### Simulação da população
+### Famílias e autonomia
 
-Executar `node ferramentas/populacao.js` e testar com `node --test tests/populacao.test.cjs`. Estudo separado do jogo. Foram 100 sementes por cenário (10001 a 10100), cinco horas em 1×, com observações a cada minuto. As colunas 1h a 5h mostram a população mediana. As cinco últimas mostram **minutos até o primeiro alcance** entre as partidas que chegaram lá. Sem percentual, todas chegaram. Travessão indica zero de 100. Usamos a mediana inferior.
+**Decisão aprovada para a Alpha, ainda sem implementação no Godot.** Qualquer casal adulto elegível pode ter filhos espontaneamente. Ativar ou desativar o incentivo em uma casa prioriza um casal daquela residência, sinalizado por um coração. Ambos mantêm as profissões. Exigir comida e reservar uma vaga para o bebê. Desativar o incentivo preserva uma gestação em curso. Não rastrear linhagem. A chance de nascer menino é a proporção feminina entre jovens e adultos, limitada a 35–65%. Em equilíbrio, usar 50%.
 
-| Cenário | 1h | 2h | 3h | 4h | 5h | 40 | 50 | 100 | 150 | 300 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Godot atual | 79 | 139 | 199 | 259 | 319 | 21 | 31 | 81 | 130 | 280 |
-| Sem obras | 21 | 18 | 19 | 21 | 19 | — | — | — | — | — |
-| Uma casa / 10 min | 33 | 48 | 67 | 83 | 98 | 82 | 120 | 296 (51%) | — | — |
-| Uma casa / 3 min | 44 | 96 | 145 | 169 | 170 | 52 | 65 | 125 | 187 | — |
-| Comida para 80 | 44 | 77 | 78 | 69 | 77 | 52 | 65 | — | — | — |
-| Um casal por vez | 40 | 63 | 83 | 85 | 85 | 59 | 80 | — | — | — |
-| Quatro reprodutores | 44 | 123 | 186 | 237 | 269 | 48 | 63 | 105 | 145 | — |
-| Pausa igual | 43 | 93 | 142 | 168 | 170 | 52 | 67 | 128 | 192 | — |
-| Pausa igual · 4 | 43 | 116 | 186 | 238 | 271 | 48 | 63 | 112 | 146 | — |
-| Quatro · vagas livres | 44 | 123 | 231 | 311 | 340 | 48 | 63 | 103 | 136 | 230 |
-| Dupla fixa · mista | 42 | 69 | 92 | 98 | 100 | 56 | 74 | 226 (90%) | — | — |
-| Dupla fixa · mulheres | 22 | 24 | 23 | 24 | 25 | — | — | — | — | — |
-| Dupla fixa · homens | 44 | 97 | 147 | 174 | 179 | 52 | 65 | 124 | 184 | — |
-| Dupla mista · pausa igual | 22 | 23 | 21 | 22 | 22 | — | — | — | — | — |
-| Dois homens · pausa igual | 22 | 24 | 23 | 25 | 25 | — | — | — | — | — |
-| Seis fixos · pausa igual | 33 | 50 | 58 | 61 | 62 | 80 | 114 | — | — | — |
+Aldeões livres ajudam em tarefas urgentes. Soltar um aldeão no ponto marcado da praça retira a profissão com prévia e confirmação visual. Soltar fora dele mantém a função. Na Alpha, testar a ajuda em uma falta de comida e a retomada das atividades após reabastecer. Para a Fase 6, pesar fome, cansaço, fé, sociabilidade e carências da cidade conforme a profissão. Distribuir decisões a cada 3–8 s e reservar tarefas para evitar disputa. Medir o tempo gasto em cada atividade sem impor cotas.
 
-**Hipóteses, ainda sem efeito no jogo**
+#### Como ler o estudo
 
-- Base da Fase 5 com dois reprodutores em rodízio, 21 vagas iniciais e uma nova casa de três vagas a cada 3 min, inclusive após a vitória. Comida suficiente, salvo indicação. Cada formação ocupa um reprodutor por 2 min. A profissão pode passar para outro adulto disponível. A mãe volta a formar casal após 17 min. O pai pode voltar em 2 min ou, nos cenários de pausa igual, em 17 min. O intervalo restringe a reprodução, não o trabalho.
-- Nos grupos fixos, os primeiros adultos elegíveis de cada sexo mantêm a profissão durante a gestação e a recuperação até envelhecerem. Substitutos assumem por ordem de entrada na população. Cada par inclui pelo menos um titular. O cenário de duas mulheres fixas já inclui a recuperação das duas mães.
-- Os 16 fundadores começam com 0 a 60 minutos de vida adulta. Sexo sorteado com 50% de chance por nascimento. Aos 20 min os filhos entram no grupo adulto. Vida adulta de 108 a 132 min e velhice de 25 a 35 min. O modelo combina adultos disponíveis sem simular parentesco, deslocamento, fidelidade ou tempo ocioso do jogador.
-- Cada formação reserva uma vaga e alimentação até o parto. Comida para 80 representa capacidade de sustento, sem estoque, produtividade, emigração ou morte por fome. A cadência de obras é imposta. Não inclui custo de madeira, terrenos, equipes ou reformas.
-- O cenário Godot atual usa a lógica anterior à alimentação, com um morador ao concluir cada casa, primeiro nascimento automático em 12 s e tentativas a cada 8–13 s enquanto houver espaço. Sem envelhecimento. A Alpha futura ainda precisa de balanceamento próprio.
+Rodar `node ferramentas/familias.js` e `node --test tests/familias.test.cjs`. Foram 100 sementes por cenário (10001–10100), começando com 16 adultos em 1×. Estudo da futura dinâmica familiar, sem alteração no jogo. As colunas de população são medianas inferiores. Nos marcos, tempo mediano entre os que chegaram **em até 30h**. Percentual entre parênteses indica a fração de êxito quando inferior a 100%. Traço indica que nenhum atingiu. A coluna “40 até 2h” mede a vitória no intervalo prioritário.
 
-**Leitura para discutir.** Dois postos em rodízio com pausa igual permitem aproximadamente um nascimento por minuto, sustentando perto de 170 pessoas com vida média de 170 min. A mediana atingiu 150 em 192 min. Quatro postos com a regra original chegaram a 300 apenas quando retiramos a restrição de moradia. No cenário de uma casa a cada 10 min, só 51 das 100 partidas chegaram a 100 pessoas. Testar o rodízio com pausa igual antes de alterar gestação ou infância. A meta provisória de 40 habitantes do Godot atual chegou em 21 min com construção regular. Ela não garante uma ilha de 3–5 h. Avaliar objetivos de abastecimento e expansão em partida real antes de ajustar a vitória.
+**Calibração.** Para um casal elegível durante 120 min completos, calcular a expectativa de nascimentos variando a chance de iniciar o ciclo por minuto livre. O ciclo ocupa ambos por 17 min para reprodução, com 2 de formação, 10 de gestação e 5 de recuperação. Ambos podem trabalhar. Os valores são hipóteses a testar, sem garantir o mesmo resultado em uma cidade com idades variadas.
+
+| Condição | Meta de filhos | Chance por minuto livre | Expectativa |
+|---|---:|---:|---:|
+| Ruim | 0–1 | 1/203 | 0,50 |
+| Normal | 2–3 | 1/35 | 2,19 |
+| Excelente | 3–4 | 1/16 | 3,54 |
+| Incentivo | 4–6 | 1/7 | 5,00 |
+
+#### Primeiras duas horas
+
+| Cenário | Pop. 1h | Pop. 2h | 40 até 2h | Até 20 | Até 40 | Até 80 | Sem tarefa | 1ª falta em 2h |
+|---|---:|---:|---:|---|---|---|---:|---|
+| Natural | 24 | 27 | 1% | 0h33 | 6h49 (65%) | 17h41 (42%) | 27,8% | — |
+| Natural · meta 2,5 | 25 | 31 | 4% | 0h29 | 3h52 | 8h53 (98%) | 27,2% | — |
+| Natural · meta 3 | 28 | 36 | 34% | 0h25 | 2h40 | 5h06 | 26,6% | — |
+| 1 casa | 26 | 31 | 6% | 0h29 | 3h44 | 10h24 | 27,2% | — |
+| 2 casas | 27 | 34 | 21% | 0h24 | 2h50 | 6h59 | 26,9% | — |
+| 4 casas | 30 | 42 | 82% | 0h20 | 1h33 | 4h21 | 25,8% | — |
+| 8 casas | 36 | 58 | 100% | 0h16 | 1h10 | 2h49 | 24,7% | — |
+| 4 · sem compensação | 30 | 42 | 83% | 0h20 | 1h34 | 4h49 | 25,9% | — |
+| 4 · sem obras | 21 | 17 | 0% | 0h20 | — | — | 30,0% | — |
+| 4 · obras lentas | 30 | 42 | 80% | 0h20 | 1h35 | 4h29 | 26,0% | — |
+| 4 · poucos agricultores | 30 | 42 | 82% | 0h20 | 1h33 | 4h21 | 10,8% | — |
+| 4 · sem ajuda | 21 | 14 | 0% | 0h19 (93%) | — | — | 30,0% | 0h19 |
+| 4 · safra ruim | 30 | 27 | 1% | 0h20 | 1h55 (1%) | — | 0,4% | 1h06 |
+| 4 · condição ruim | 26 | 32 | 1% | 0h22 | 4h34 | — | 27,2% | — |
+| 4 · excelente | 33 | 54 | 100% | 0h18 | 1h16 | 2h48 | 24,8% | — |
+| 4 · migração | 34 | 54 | 99% | 0h20 | 1h15 | 3h06 | 26,2% | — |
+
+**Sem tarefa** é a mediana da fração de minutos adultos sem trabalho econômico, incluindo lazer, descanso e oração. A falta marca o primeiro minuto em que as rações não cobrem o consumo. Com poucos agricultores, a ajuda dos livres evitou a escassez nas 100 sementes. Sem a ajuda, a primeira falta veio aos 19 min.
+
+**Comparação adicional em 2h.** Alterando apenas a meta natural para 2,5 filhos, com as mesmas 100 sementes, a probabilidade observada de chegar a 40 varia bastante com o incentivo. Nenhum dos cinco grupos ficou sem alimento em duas horas.
+
+| Casas incentivadas | População mediana às 2h | Chegaram a 40 até 2h |
+|---|---:|---:|
+| 0 | 31 | 4% |
+| 1 | 34 | 18% |
+| 2 | 37 | 47% |
+| 4 | 45 | 95% |
+| 8 | 59 | 100% |
+
+#### Horizonte de 30 horas
+
+| Cenário | Pop. 5h | Pop. 30h | Até 150 | Até 300 | Até 500 | Até 750 | Até 1.000 | Até 1.500 | Extintas |
+|---|---:|---:|---|---|---|---|---|---:|
+| Natural | 27 | 54 | 24h22 (26%) | 27h37 (9%) | 27h36 (3%) | — | — | — | 31% |
+| Natural · meta 2,5 | 44 | 1690 | 13h01 (97%) | 17h01 (95%) | 19h46 (94%) | 21h58 (91%) | 23h28 (89%) | 26h32 (81%) | 0% |
+| Natural · meta 3 | 77 | 1696 | 7h19 | 9h42 | 11h21 | 13h12 | 17h34 | 26h27 | 0% |
+| 1 casa | 45 | 557 | 16h11 (98%) | 22h37 (85%) | 26h27 (59%) | 28h17 (23%) | 29h32 (7%) | 28h45 (1%) | 0% |
+| 2 casas | 60 | 1098 | 11h39 | 17h33 | 22h24 (97%) | 25h34 (88%) | 27h27 (62%) | 29h33 (13%) | 0% |
+| 4 casas | 89 | 1687 | 7h55 | 12h35 | 16h31 | 19h56 | 22h33 | 26h39 (98%) | 0% |
+| 8 casas | 144 | 1691 | 5h05 | 8h32 | 11h47 | 14h45 | 17h39 | 26h30 | 0% |
+| 4 · sem compensação | 82 | 1673 | 8h43 | 13h58 | 18h25 | 22h03 | 24h55 | 27h53 (75%) | 0% |
+| 4 · sem obras | 19 | 19 | — | — | — | — | — | — | 1% |
+| 4 · obras lentas | 86 | 517 | 8h15 | 16h53 | 28h39 | — | — | — | 0% |
+| 4 · poucos agricultores | 89 | 1687 | 7h55 | 12h35 | 16h31 | 19h56 | 22h33 | 26h39 (98%) | 0% |
+| 4 · sem ajuda | 0 | 0 | — | — | — | — | — | — | 100% |
+| 4 · safra ruim | 1 | 0 | — | — | — | — | — | — | 100% |
+| 4 · condição ruim | 38 | 39 | — | — | — | — | — | — | 0% |
+| 4 · excelente | 218 | 1692 | 4h10 | 5h43 | 8h45 | 13h03 | 17h36 | 26h29 | 0% |
+| 4 · migração | 131 | 1693 | 5h35 | 9h21 | 12h48 | 15h54 | 18h16 | 26h30 | 0% |
+
+**Limites e interpretação**
+
+- “Casas” indica quantas residências recebem incentivo. Cada par fica junto até um dos adultos envelhecer. O modelo mantém os primeiros pares incentivados, com redistribuição automática. As vagas são contadas na cidade, sem deslocamentos ou endereços físicos. Começa com 7 casas de 3 vagas e ganha uma a cada 3 min, salvo sem obras ou obras lentas (10 min). Chegar a 1.500 requer ao menos 500 casas nesse modelo, logo o próprio espaço exige 24h39. A ilha real pode nem comportá-las. Não estimar desempenho ou duração da campanha por esta tabela.
+- Fundadores com 0–60 min de vida adulta. Filhos se tornam adultos aos 20 min. Vida adulta de 108–132 min e velhice de 25–35 min. A migração experimental traz dois adultos a cada 30 min se houver vagas. A comparação sem compensação usa 50/50. Extinta significa zero moradores ao final.
+- Economia abstrata por minuto. Estoque inicial para 10 min, consumo de uma ração por pessoa/min, produtividade 5 rações por trabalhador/min (safra ruim 2). Destinar até 25% da força adulta ao campo (10% nos cenários de poucos agricultores e sem ajuda), até 30% à ajuda livre e o restante a outras tarefas. São capacidades agregadas de teste. A falta de comida bloqueia novos ciclos. Não foram simulados transporte, perdas de safra, mortes por fome, rotinas individuais ou custos de construção.
+- A referência de 2,2 filhos por casal não impediu extinção em 31 das 100 partidas naturais. Com meta de 2,5 (1/29), foram zero nessas sementes. A proposta para validação é testar 1/29 sem incentivo. Reavaliar o crescimento tardio, já que 81% dessas partidas atingiram 1.500 em 30h com construção contínua.
+
+#### Estudo anterior com profissão individual
+
+O [estudo original](historico.md#simulação-da-população) fica arquivado para comparação. O incentivo pela casa substitui a profissão individual no plano atual.
 
 ## Sugestões aguardando aprovação do Jean
 
