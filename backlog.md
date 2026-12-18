@@ -47,9 +47,12 @@ Fase concluída e aprovada. A 2.1 só começa depois que o Jean jogar e aprovar 
 - [x] 1.6 (APROVADA 16 dez na correção 1, commit f492fc8, reviews/1.6-v1/; inclui Tutu não atravessa construções; tests/tray_test.js) (Jean 16 dez) Barra de construções no estilo do Black & White 2 (pode ter outras abas depois, tipo Vegetação; definir com o Jean): botão "Construções" abre uma barra rolável pros lados com todas as construções possíveis; cada item com uma imagem da própria construção em cima (render do modelo do jogo) e o nome embaixo; clicar pega o molde. Pronto quando: a barra abre e fecha, rola pros lados (roda/arrastar/setas, e no celular arrastando), mostra imagem + nome de cada construção, e escolher uma pega o molde como hoje; o resto do HUD reorganizado sem cobrir a ilha.
 - [x] 1.7 (APROVADA 16 dez na correção 1, commit 5717e95, reviews/1.7-v1/; inclui o aviso sem WebGL; tests/save_test.js) (sugestão minha, APROVADA pelo Jean 16 dez) Salvar o jogo: salva sozinho no navegador (localStorage) de tempos em tempos e ao fechar; ao abrir de novo continua de onde parou; botão de começar do zero. Pronto quando: construir, fechar a aba, abrir de novo e estar tudo lá.
 ### Fase 2: Comida e profissões
-- [ ] 2.1 Campos (Jean 16 dez: campo de trigo é construído, segue a obra da 2.4, mas NÃO fica na aba Construções; vai numa outra aba, tipo Vegetação, a definir depois): construir; cresce em estágios visíveis; colheita vai pro depósito.
+
+Consultar também o [planejamento de Ávora](#planejamento-de-ávora) para as ampliações das fases 2 a 4, a proposta de Fase 5 e as referências visuais.
+
+- [ ] 2.1 Campos (Jean 16 dez: campo de trigo é construído, segue a obra da 2.4, mas NÃO fica na aba Construções; vai na aba Vegetação): construir; cresce em estágios visíveis; colheita vai pro depósito.
 - [ ] 2.2 Comida: contador na tela; cada aldeão come por dia; falta = ícone de fome, rezam menos, param de nascer, depois vão embora.
-- [ ] 2.3 (Jean 16 dez: começo com profissões) O jogo já começa com alguns aldeões em cada profissão básica: lenhador, coletor de pedra (pedreiro), agricultor (trigo), construtor e reprodutor. Só reprodutores geram aldeões novos. Profissões: soltar aldeão no campo/floresta/obra vira agricultor/lenhador/construtor; perto das pedras vira pedreiro e junta pedra sozinho; visível pela roupa/ícone; trabalha sozinho; troca soltando em outro lugar. (Jean 16 dez) Coleta com estoque e carga: cada árvore/pedra tem uma quantidade de recurso (sugestão: árvore 12 madeira, pedra grande 20 pedra); o coletor fica um tempo trabalhando nela (~2 s por unidade), sai com no máximo o que carrega (sugestão: 4 madeira ou 3 pedra), leva ao depósito e volta pro restante; o recurso some da árvore/pedra conforme é tirado; árvore com estágios de crescimento (Jean 16 dez; valores sugeridos): muda (0 madeira, não dá pra cortar) → jovem (6) → adulta (12) → velha (16), uns 3 min de jogo por estágio; árvore esgotada: 30% de chance de virar toco que rebrota como muda depois de um tempo, 70% some; de tempos em tempos brota uma muda em grama livre aleatória (chance baixa, ~1 a cada 2 min no mapa, nunca em rua/plantação/construção, com teto de árvores no mapa pra não virar floresta). Pronto quando: dá pra ver o coletor indo e voltando com carga, a árvore/pedra mostrando quanto resta e acabando; estágios visíveis; toco em ~30% das árvores esgotadas; mudas novas aparecendo raramente sem passar do teto.
+- [ ] 2.3 (Jean 16 dez: começo com profissões) O jogo já começa com alguns aldeões em cada profissão básica: lenhador, agricultor (trigo), construtor e reprodutor. Um dos dois adultos do casal precisa ser reprodutor. Profissões: soltar aldeão no campo/floresta/obra vira agricultor/lenhador/construtor; perto das pedras faz coleta básica automática até a futura especialização; visível pela roupa/ícone; trabalha sozinho; troca soltando em outro lugar. (Jean 16 dez) Coleta com estoque e carga: cada árvore/pedra tem uma quantidade de recurso (sugestão: árvore 12 madeira, pedra grande 20 pedra); o coletor fica um tempo trabalhando nela (~2 s por unidade), sai com no máximo o que carrega (sugestão: 4 madeira ou 3 pedra), leva ao depósito e volta pro restante; o recurso some da árvore/pedra conforme é tirado; árvore com estágios de crescimento (Jean 16 dez; valores sugeridos): muda (0 madeira, não dá pra cortar) → jovem (6) → adulta (12) → velha (16), uns 3 min de jogo por estágio; árvore esgotada: 30% de chance de virar toco que rebrota como muda depois de um tempo, 70% some; de tempos em tempos brota uma muda em grama livre aleatória (chance baixa, ~1 a cada 2 min no mapa, nunca em rua/plantação/construção, com teto de árvores no mapa pra não virar floresta). Pronto quando: dá pra ver o coletor indo e voltando com carga, a árvore/pedra mostrando quanto resta e acabando; estágios visíveis; toco em ~30% das árvores esgotadas; mudas novas aparecendo raramente sem passar do teto.
 - [ ] 2.4 (Jean 16 dez) Obra de verdade: ao construir aparece só a fundação; os construtores andam até lá, vão gastando os recursos aos poucos (não tudo de uma vez) e a construção sobe em etapas visíveis; o tempo depende do tamanho e da quantidade de recurso (segundos a minutos); só no fim vira a construção pronta. Pronto quando: nenhuma construção (casa, santuário, totem, e as da Fase 3) aparece pronta na hora; sem construtor a obra fica parada na fundação; os recursos baixam conforme a obra avança; dá pra ver a obra subindo. (Jean 16 dez) Material buscado no depósito: o construtor vai ao depósito, pega madeira/pedra até o limite de carga (mesmo da coleta), leva até a obra e faz quantas viagens precisar; a obra só avança com o material que chegou. (Jean 16 dez) Visual por etapa, em vez de a casa subir do chão: 0–30% só a fundação; 30–70% paredes até a metade; 70–100% paredes completas sem telhado; 100% construção completa. Vale pra todas as construções. Pronto quando: obra grande exige várias viagens visíveis e para se o depósito ficar sem material.
 - [ ] 2.5 (Jean 16 dez) Lago de peixes, na aba Vegetação: construir um lago; aldeão solto perto vira pescador e pesca sozinho; o peixe conta como comida. Guardar no depósito/celeiro junto com o resto da comida (APROVADO pelo Jean 16 dez). Regras (aprovadas pelo Jean 16 dez): trigo rende mais mas é por safra (planta, cresce, colhe tudo de uma vez; precisa terreno plano e construtor); peixe rende pouco mas entra todo dia; o lago tem estoque de peixe que baixa com pesca demais e se repõe devagar; aldeão que come trigo e peixe fica mais feliz e reza mais (bônus de variedade, mostrado na tela). Pronto quando: lago construível, pescador visível trabalhando, contador de comida sobe com o peixe, estoque do lago visível e caindo com muitos pescadores e voltando devagar, bônus de variedade aparece quando há os dois tipos de comida.
 - [ ] 2.6 (Jean 16 dez) Aldeões preferem a rua: indo a um lugar (coletar, construir, depósito), andam pelas ruas/estradas até o ponto mais perto do destino e só então saem pela grama. Pronto quando: com rua ligando os dois pontos, o aldeão não corta pela grama; sem rua até o destino, ele usa a rua até onde dá.
@@ -65,11 +68,122 @@ Fase concluída e aprovada. A 2.1 só começa depois que o Jean jogar e aprovar 
 - [ ] 4.4/4.5/4.6 Ilhas 1–3: história de abertura, objetivos próprios, ≥3 quests completáveis.
 ### Fora das fases
 - Dia e noite; casas/telhados/paredes mais caprichados.
-- [ ] Ideia do Jean (17 dez): dois tipos de rua. Estrada de terra, que custa madeira, e calçada de pedra, que custa pedra. Na calçada os aldeões andam mais rápido.
+- A ideia das duas ruas de 17 dez entrou no planejamento da 2.6.
 - [x] Godot, 18 dez. Tirar o mato das ruas novas à medida que cada trecho começa. Usar o piso real e recompor a limpeza na recarga, sem mudar o formato do save.
 - [x] Godot, 18 dez. Giro pelo botão central restaurado a pedido do Jean. Mantido o botão direito, inclusive com molde ativo. A versão web conserva o comportamento anterior.
 - [ ] Feature futura (pedido do Jean, 17 dez): ilha inicial com layout aleatório, com posição das casas e direção das estradas sorteadas. Regras: a praça sempre no centro, as estradas sempre ligadas a ela, as casas viradas para a rua. Usar uma semente (código) para dar para repetir uma ilha de que o jogador gostou.
 - [ ] Publicar na Steam (pedido do Jean, 16 dez; depois das fases): empacotar como instalável (Electron ou Tauri), three.js e arquivos dentro do pacote pra rodar offline, conferir licença de tudo (inclusive o modelo do aldeão), Steamworks (conquistas, save na nuvem) e página da loja. A conta de desenvolvedor e a taxa são do Jean.
+
+## Planejamento de Ávora
+
+**18 dez · Godot 4.8 · decisões de design, sem implementação nesta rodada.** A ordem das tarefas existentes continua valendo. A distribuição das novas ideias por fase orienta o planejamento. Confirmar cada implementação com o Jean antes de começar. Os critérios abaixo valem para as versões futuras. Manter a regressão da versão atual até a troca de cada sistema.
+
+### Fase 2 — ritmo, famílias e circulação
+
+- [ ] **2.1 · Campos delimitados por estradas.** Ao arrastar o trigo na aba Vegetação, as fileiras acompanham as curvas até a borda da via. Testar um campo entre duas ruas, sem invadir o piso nem atravessar construções. Preservar o contorno ao recarregar.
+- [ ] **2.3 · Famílias.** Começar com 16 adultos de idades variadas, oito homens e oito mulheres. Qualquer profissão serve para ambos. Para formar um casal, exigir dois adultos de sexos diferentes, pelo menos um reprodutor, comida e vaga reservada para a criança. O parceiro volta ao trabalho. Sortear o sexo dos bebês com distribuição equilibrada.
+- [ ] **Gestação e idade.** A mulher pode engravidar em qualquer profissão. Mostrar três estágios de barriga no modelo, reduzir a produtividade no fim e voltar para casa para o parto. Salvar casal, vaga, gestação, idade e recuperação. Conferir que retomar uma partida não duplica nascimentos. Variar idades e longevidade para evitar mortes em bloco.
+- [ ] **Tempo de simulação.** Em 1×, contar 2 min para formar o casal, 10 min de gestação e 5 min de recuperação da mãe após o parto. A criança passa 5 min como bebê e 15 min na infância. A vida adulta dura em média 120 min e a velhice 30 min. Total aproximado desde o nascimento de 2h50.
+- [ ] **Velocidade.** Pausa, 1×, 2× e 3×. Acelerar a simulação mantendo mão, câmera e interface em tempo real. Comparar produção, obras e nascimentos depois do mesmo tempo simulado. Cada ilha deve render horas em 1×. Medir a curva de população antes de fechar durações por ilha.
+- [ ] **2.6 · Estradas disponíveis desde o início.** Cada 5 m de terra custa 1 madeira e dá +20% de velocidade. Cada 5 m de calçada custa 1 pedra e dá +50%. Permitir pavimentar a terra preservando traçado, curvas e junções. Conferir custo e velocidade após salvar e carregar.
+- [ ] Reduzir a caminhada de 1,70 para 1,45 m/s na grama. Esperado 1,74 m/s na terra e cerca de 2,18 m/s na pedra. Ajustar a ida à oração na mesma proporção, sincronizar a passada e manter a fuga a 5 m/s.
+
+### Fases 2 e 3 — minerais e extração
+
+- [ ] **Fase 2 · Recursos finitos.** Manter a coleta simples de superfície. Planejar pedra, ferro e ouro em fontes esgotáveis, com jazidas expostas junto às montanhas e veios subterrâneos com pistas visuais. Sortear por partida, garantir recursos iniciais acessíveis e conservar reservas e descobertas no save. Quantidades a definir.
+- [ ] **Fase 3 · Especialização posterior.** Introduzir pedreiro, mineiro e prospector. Soltar um aldeão no Posto de Prospecção o torna prospector. Ele explora áreas inéditas e prioriza a região onde o jogador o soltar. Marcar achados com bandeira, tipo e quantidade estimada. O jogador escolhe se abre a mina.
+- [ ] **Mina desde Vila.** Instalar sobre jazida, empregar 1 a 5 trabalhadores, produzir bastante sem manutenção e parar ao esgotar a reserva. Conferir que a mesma jazida não se renova ao demolir ou recarregar.
+- [ ] **Escavadora desde Cidade Grande.** Máquina medieval de madeira com engrenagens animadas e 1 a 8 trabalhadores. Consome madeira e entrega um fluxo pequeno e contínuo de pedra e ferro, raramente ouro. Produz mais em solo rico. Deve funcionar em terreno livre adequado mesmo sem reservas naturais. Verificar que a construção e o caminho até o desbloqueio não dependem de minério já esgotado. Mostrar cratera 3D progressiva. Testar deformação real do terreno em protótipo separado antes de decidir.
+
+### Fase 3 — crescimento e moradia
+
+Usar população e infraestrutura para evoluir. Os requisitos exatos de infraestrutura por nível continuam em aberto. Felicidade e medo ficam fora dos requisitos por enquanto. A meta de 10 mil habitantes depende de testes de desempenho e de espaço na ilha. Os números abaixo substituem os marcos atuais apenas quando a progressão for implementada.
+
+| Nível | Habitantes | Nova moradia liberada | Vagas | Terreno |
+|---|---:|---|---:|---|
+| Acampamento | 16 | Cabana | 3 | 4 × 4 m |
+| Povoado | 50 | Casa simples | 6 | 5 × 5 m |
+| Aldeia | 150 | Casa melhorada | 10 | 6 × 6 m |
+| Vila | 300 | Sobrado | 16 | 6 × 6 m |
+| Cidade | 600 | Residência | 24 | 8 × 8 m |
+| Cidade Grande | 1.200 | Residência coletiva | 36 | 10 × 10 m |
+| Metrópole | 2.500 | Edifício residencial | 50 | 10 × 10 m |
+| Capital | 5.000 | — | — | — |
+| Império | 10.000 | — | — | — |
+
+- [ ] **Reforma ou obra nova.** Construir diretamente qualquer modelo liberado, manter bairros antigos ou reformar com construtores e economia de materiais. Permitir visualizar o espaço de futuras ampliações ao posicionar. Mostrar em vermelho o lote inválido e destacar os obstáculos. Testar a ampliação vertical de casa melhorada para sobrado entre vizinhos colados.
+- [ ] **Demolição.** Martelo para construções do jogador e trechos individuais de estrada. Destacar em vermelho, mostrar materiais recuperáveis e pedir confirmação. Exibir desmoronamento, poeira e entulho. Recuperar 100% do reservado em projeto sem início, 75% do aplicado em obra parcial e 50% em obra pronta ou estrada. Evitar crédito em dobro de material ainda no depósito.
+- [ ] **Moradores.** Avisar quantos ficarão sem vaga antes de demolir. Redistribuir conforme vagas livres e aplicar perda de felicidade a quem permanecer sem teto até encontrar casa. Testar seis moradores com apenas duas vagas disponíveis e conferir as reservas de gestação.
+- [ ] **Praça com pedidos.** Mostrar as necessidades por maquetes na praça. Ao apontar a mão, detalhar a demanda, como o número de famílias sem casa. Atualizar o pedido ao resolver a falta.
+- [ ] **Densidade.** Casas próximas favorecem o crescimento populacional e reduzem a felicidade. Comparar dois bairros com os mesmos serviços e lotes mais ou menos espaçados. Definir raio e intensidade depois de testar, respeitando comida e vagas.
+
+### Fases 3 a 5 — felicidade, medo e alinhamento
+
+- [ ] **Fase 3, depois da base econômica.** Felicidade e medo são independentes, de 0 a 100%, com efeitos graduais. Uma cidade pode ser rica e temer o deus. Medo aumenta o esforço e reduz a felicidade, com risco de queda na reprodução. Bem-estar favorece crescimento e trabalho sustentado. Começar por produtividade e reprodução. Testar extremos e governo misto. Percentuais de bônus e penalidades continuam em aberto.
+- [ ] **Fase 4.** Explorar imigração, fugas, influência entre cidades, obediência e mobilização militar. Relacionar com conquista por admiração ou força.
+- [ ] **Fase 5 proposta · Sociedade e política.** Avaliar revoltas, sabotagem, doenças, exaustão, consumo, longevidade e pressão para manter o medo. No caminho da prosperidade, explorar exigências de lazer e serviços, pressão sobre comida e resistência à guerra. Validar a fase e seus efeitos com o Jean antes de detalhar tarefas.
+
+### Hipóteses para balancear com o Jean
+
+Valores para simular e revisar antes de adotar. Não são critérios de pronto.
+
+- **Duração em 1×.** Experimentar 3–5 h, 5–8 h e 8–12 h nas ilhas 1, 2 e 3. Medir se o jogador continua tomando decisões entre safras, obras e nascimentos. Comparar com a aceleração em 3×.
+- **Infraestrutura.** Avaliar comida para Povoado, celeiro e templo para Aldeia, oficina e estradas para Vila, mercado e praça para Cidade, monumentos e comércio nos níveis avançados e várias cidades para Império. Evitar exigir algo que só o próprio nível libera. Avaliar preservar desbloqueios após queda populacional.
+- **Governo.** Como ponto de partida, comparar felicidade alta (+10% de produtividade e +20% de reprodução) com medo alto (+30% e −20%, respectivamente). Medir o efeito combinado antes de definir a fórmula. Observar se os dois caminhos permitem prosperar.
+
+### Direção visual e catálogo de 43 referências
+
+Arquitetura mediterrânea antiga com fantasia. Usar telhas de barro individuais, pedra clara irregular, madeira trabalhada, cobre envelhecido, jardins e pequenos sinais de uso. Distinguir riqueza e função pela silhueta, acabamento e animações de trabalho, como rodas, fumaça e bandeiras. Evoluir gradualmente a aparência da cidade, da mão, do Tutu e do ambiente com o alinhamento. Manter modelos substituíveis e colisões independentes. Higgsfield é opcional no futuro.
+
+A tabela distribui **31 construções e variantes, 4 maravilhas e 8 ornamentos**. As referências orientam soluções originais. Algumas aproveitam tarefas existentes ou viram variantes do mesmo prédio. As seis referências residenciais inspiram os sete modelos da tabela de moradias. Os efeitos individuais são propostas de design.
+
+| Nº | Fase | Referência | Adaptação para Ávora |
+|---:|---:|---|---|
+| 1 | 2 | Depósito | Pilhas e cestos mostram o estoque a distância. |
+| 2 | 2 | Campo | 2.1 · Ajustar o plantio às curvas da estrada. |
+| 3 | 3 | Cabana | Reservar um quintal com horta para ampliações. |
+| 4 | 3 | Casa | O alpendre vira um cômodo na reforma. |
+| 5 | 3 | Casa com pátio | Usar o pátio para mostrar a família reunida. |
+| 6 | 3 | Mansão | Acrescentar um piso em lotes apertados. |
+| 7 | 3 | Solar | Varandas e jardim dão identidade aos bairros antigos. |
+| 8 | 3 | Edifício alto | Galerias de pedra e andares recuados preservam a vista da rua. |
+| 9 | 3 | Celeiro | 3.1 · Mostrar a colheita acumulada no celeiro elevado. |
+| 10 | 3 | Serraria | 3.2 · Dar à oficina de tábuas uma roda que gira enquanto produz. |
+| 11 | 3 | Fundição | Distinguir minério bruto e metal pronto pela cor da fornalha e pelos lingotes. |
+| 12 | 3 | Altar | Cada fiel acende uma luz ao redor do altar. |
+| 13 | 3 | Templo | Usar dois arcos de bronze com um sol entre eles como marco da ilha. |
+| 14 | 3 | Recinto da criatura | Dar ao Tutu um cantinho com cama, arranhador e lembranças das ilhas. |
+| 15 | 3 | Creche | Pátio protegido onde as crianças brincam enquanto os adultos trabalham. |
+| 16 | 3 | Lar de idosos | Varanda com bancos e uma horta comunitária. |
+| 17 | 3 | Cemitério | Registrar os primeiros moradores em pedras com nomes. |
+| 18 | 3 | Taverna | 3.4 · Acender lanternas quando os moradores se reunirem para descansar. |
+| 19 | 3 | Termas | Vapor visível e água correndo entre piscinas. |
+| 20 | 3 | Anfiteatro | Festas com plateia e apresentações do Tutu. |
+| 21 | 3 | Universidade | Formar especialistas quando entrarem as profissões avançadas. |
+| 22 | 3 | Mercado de vasos | Mostrar a produção de artesãos locais. |
+| 23 | 3 | Mercado de estátuas | Exibir esculturas da própria ilha. |
+| 24 | 3 | Mercado de plantas | Integrar as três bancas a uma feira modular, com mudas e flores. |
+| 25 | 3 | Muralha básica | 3.3 · Erguer torres ao longo da muralha desenhada por arraste. |
+| 26 | 3 | Muralha reforçada | Reforçar trechos mantendo o traçado. |
+| 27 | 3 | Portão fortificado | Sugerir portão onde uma estrada cruza a muralha. |
+| 28 | 3 | Estátua da fertilidade | Árvore esculpida que ganha folhas a cada nascimento. |
+| 29 | 3 | Fonte | Usar como ponto de encontro. |
+| 30 | 3 | Luminária | Acender uma sequência de lampiões no fim da tarde. |
+| 31 | 3 | Coluna | Gravar marcos da história da vila. |
+| 32 | 3 | Jardim | Preencher cantos livres entre casas. |
+| 33 | 3 | Poço | Ponto de encontro nos bairros pequenos. |
+| 34 | 4 | Arsenal de infantaria | Escudos no pátio indicam as vagas preenchidas. |
+| 35 | 4 | Arsenal de arqueiros | Alvos de palha deixam a função clara de longe. |
+| 36 | 4 | Oficina militar | Construir máquinas de cerco separadamente da oficina civil. |
+| 37 | 4 | Furacão | Uma torre com velas tensionadas avisa da tempestade. |
+| 38 | 4 | Terremoto | Pilares de pedra ressoam em sequência. |
+| 39 | 4 | Vulcão | Canais de lava iluminam um templo de basalto. |
+| 40 | 4 | Sereia | Um coro de sinos chama soldados para abandonar a luta. |
+| 41 | 5 | Prisão | Avaliar só quando o sistema de medo estiver definido. |
+| 42 | 5 | Poço de tortura | Substituir por um sino de toque de recolher. |
+| 43 | 5 | Cabeça em estaca | Usar estandartes rasgados para sinalizar domínio militar. |
+
+Fontes da pesquisa sobre Black & White 2, campanha base de 2005 — [projetos e ornamentos](https://github.com/openblack/bw2-modding/blob/314b8b8e6df58bbcf80b8214ef639af52aaec616/lhvm/scripts/SetupBuildings.txt#L303-L386), [nomes e variantes](https://github.com/openblack/bw2-modding/blob/314b8b8e6df58bbcf80b8214ef639af52aaec616/lhvm/scripts/Land6JapaneseCapitalScript.txt#L3180-L3406) e [dicas sobre densidade, campos e pedidos](https://github.com/openblack/bw2-modding/blob/314b8b8e6df58bbcf80b8214ef639af52aaec616/lhvm/scripts/Land3DYK.txt#L64-L80). Os custos e tempos exatos do original não foram confirmados. Os valores de Ávora são decisões próprias.
 
 ## Migração gradual para Godot
 
