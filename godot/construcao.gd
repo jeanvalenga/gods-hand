@@ -52,6 +52,7 @@ var cobra: Array = []
 var superficies: Array = []
 var nivel_novo := 0
 var custo_trilha := 0
+var juncoes: Array = []
 var grude_alvo = null
 var grude_arco := 0.0
 var valido := false
@@ -430,32 +431,52 @@ func seguir_mouse(c: Vector2) -> void:
 				# Curva fechada demais para alcançar o mouse: espera o mouse abrir mais a curva.
 				if (ponta + direcao * PASSO).distance_to(c) >= falta:
 					return
-		trilha.append(grudar(ponta + direcao * PASSO, total + PASSO))
+		var novo := grudar(ponta + direcao * PASSO, total + PASSO)
+		# Grudar nunca puxa a ponta para trás.
+		if (novo - ponta).dot(direcao) < 0.3:
+			novo = ponta + direcao * PASSO
+		# Grudou na borda da praça: para ali, não entra nela.
+		if na_praca(novo, FOLGA_PRACA):
+			return
+		trilha.append(novo)
 		total += PASSO
 
-# Encostou numa rua ou no próprio traçado (longe da ponta): gruda no meio dela para ligar certinho.
+# Chegou perto de uma rua, da praça ou do próprio traçado (longe da ponta): gruda para ligar certinho.
+# Rua de ladrilho e o próprio traçado: no meio (a parte em cima vira junção e não é desenhada).
+# Rua de terra: um pouco para dentro da beira. Praça: meio metro para dentro da borda.
 func grudar(p: Vector2, total: float) -> Vector2:
 	if total < 5.0:
 		return p
 	var melhor := p
-	var perto := 1.0
+	var folga := INF
 	var alvo = null
 	var repetido := total - grude_arco < 3.0
 	for r in vias:
+		if repetido and is_same(r, grude_alvo):
+			continue
 		var q := Geometry2D.get_closest_point_to_segment(p, r.a, r.b)
-		if p.distance_to(q) < perto and not (repetido and is_same(r, grude_alvo)):
-			melhor = q
-			perto = p.distance_to(q)
+		var d := p.distance_to(q)
+		if d < r.raio + 2.0 and d - r.raio < folga:
+			folga = d - r.raio
 			alvo = r
+			melhor = q
+			if r.get("terra", false) and d > 0.001:
+				melhor = q + q.direction_to(p) * minf(d, r.raio - 0.4)
+	var uv := (p-CENTRO).rotated(0.55)
+	var borda := Vector2(clampf(uv.x, PRACA.position.x, PRACA.end.x), clampf(uv.y, PRACA.position.y, PRACA.end.y))
+	if not (repetido and is_same("praca", grude_alvo)) and uv != borda and uv.distance_to(borda) < 2.5 and uv.distance_to(borda) < folga:
+		folga = uv.distance_to(borda)
+		alvo = "praca"
+		melhor = CENTRO + (borda + uv.direction_to(borda) * 0.5).rotated(-0.55)
 	var arco := 0.0
 	for i in range(1, trilha.size()):
 		var pedaco := trilha[i-1].distance_to(trilha[i])
-		if arco + pedaco < total - 5.0:
+		if arco + pedaco < total - 5.0 and not (repetido and is_same("propria", grude_alvo)):
 			var q := Geometry2D.get_closest_point_to_segment(p, trilha[i-1], trilha[i])
-			if p.distance_to(q) < perto and not (repetido and is_same("propria", grude_alvo)):
-				melhor = q
-				perto = p.distance_to(q)
+			if p.distance_to(q) < 2.5 and p.distance_to(q) - 1.5 < folga:
+				folga = p.distance_to(q) - 1.5
 				alvo = "propria"
+				melhor = q
 		arco += pedaco
 	if alvo != null:
 		grude_alvo = alvo
@@ -513,30 +534,42 @@ func desenhar_faixa(pedras := []) -> bool:
 	nivel_novo = 0
 	var cobre := []
 	var margens := []
+	var causas := []
 	var ergue := []
 	var bons := []
 	var anterior := INF
 	for i in n:
 		var centro: Vector2 = lista[i][0]
 		direcao_atual = lista[i][1]
-		# Margem até a borda da rua mais próxima embaixo (negativa: está em cima dela).
+		# Margem até a borda do que está embaixo (negativa: está em cima): rua, rua de terra, praça ou o próprio traçado.
 		var margem := INF
+		var causa = null
 		for r in vias:
-			if not r.get("terra", false):
-				var m: float = centro.distance_to(Geometry2D.get_closest_point_to_segment(centro, r.a, r.b)) - r.raio
-				if m < 0:
-					nivel_novo = maxi(nivel_novo, r.get("nivel", 0) + 1)
-				margem = minf(margem, m)
+			var m: float = centro.distance_to(Geometry2D.get_closest_point_to_segment(centro, r.a, r.b)) - r.raio
+			if m < 0 and not r.get("terra", false):
+				nivel_novo = maxi(nivel_novo, r.get("nivel", 0) + 1)
+			if m < margem:
+				margem = m
+				causa = r
+		var uv := (centro-CENTRO).rotated(0.55)
+		var dentro := PRACA.has_point(uv)
+		var borda := Vector2(clampf(uv.x, PRACA.position.x, PRACA.end.x), clampf(uv.y, PRACA.position.y, PRACA.end.y))
+		var m_praca := -minf(minf(uv.x-PRACA.position.x, PRACA.end.x-uv.x), minf(uv.y-PRACA.position.y, PRACA.end.y-uv.y)) if dentro else uv.distance_to(borda)
+		if m_praca < margem:
+			margem = m_praca
+			causa = "praca"
 		var perto_de_si := false
 		for j in i:
 			if (i-j)*passo > 4.0:
 				var d: float = centro.distance_to(lista[j][0])
-				if not cobre[j]:
-					margem = minf(margem, d - 1.5)
+				if not cobre[j] and d - 1.5 < margem:
+					margem = d - 1.5
+					causa = j
 				if d < 2.2:
 					perto_de_si = true
 		cobre.append(margem < 0)
 		margens.append(margem)
+		causas.append(causa)
 		ergue.append(0.05 if perto_de_si else 0.0)
 		var bom := livre(centro,1.5,true)
 		if not bom and na_praca(centro, FOLGA_PRACA):
@@ -563,13 +596,24 @@ func desenhar_faixa(pedras := []) -> bool:
 			# A divisa fica onde a borda da rua de baixo corta o traçado.
 			var t := clampf(margens[i-1] / (margens[i-1] - margens[i]), 0, 1) if is_finite(margens[i-1]) and is_finite(margens[i]) else 0.5
 			pontos.append({c=lista[i-1][0].lerp(lista[i][0], t), dir=(lista[i-1][1]+lista[i][1]).normalized(), arco=(i-1+t)*passo,
-				desenha=true, bom=bons[i] and bons[i-1], extra=maxf(ergue[i],ergue[i-1])})
+				desenha=true, bom=bons[i] and bons[i-1], extra=maxf(ergue[i],ergue[i-1]), causa=causas[i] if cobre[i] else causas[i-1]})
 		pontos.append({c=lista[i][0], dir=lista[i][1], arco=i*passo, desenha=not cobre[i], bom=bons[i], extra=ergue[i]})
+	juncoes = []
 	for ponto in pontos:
 		var lado: Vector2 = ponto.dir.orthogonal()
 		ponto.bordas = []
+		ponto.desvio = []
+		var corte = linha_de_corte(ponto) if ponto.has("causa") else null
 		for k in [-1,1]:
 			var q: Vector2 = ponto.c + lado*1.5*k
+			# Na divisa, a ponta é cortada rente à beira da rua ou da praça, sem sobra nem buraco.
+			var desvio := 0.0
+			if corte != null:
+				var cruz: float = ponto.dir.cross(corte[1])
+				if absf(cruz) > 0.3:
+					desvio = clampf((corte[0]-q).cross(corte[1]) / cruz, -2.5, 2.5)
+					q += ponto.dir * desvio
+			ponto.desvio.append(desvio)
 			var s = vila.solo_em(Vector3(q.x,0,q.y))
 			if s == null or s.y < 0.8:
 				ok = false
@@ -579,6 +623,21 @@ func desenhar_faixa(pedras := []) -> bool:
 	var total_trechos := maxi(1, ceili(comprimento/TRECHO - 0.001))
 	var faixas := []
 	var novo := []
+	# Cruzamento com rua de ladrilho ou com o próprio traçado: uma peça própria, ladrilho de pracinha por cima das duas.
+	for ponto in pontos:
+		if ponto.has("causa") and (ponto.causa is Dictionary or ponto.causa is int):
+			var centro: Vector2
+			var direcao: Vector2
+			if ponto.causa is Dictionary:
+				centro = Geometry2D.get_closest_point_to_segment(ponto.c, ponto.causa.a, ponto.causa.b)
+				direcao = ponto.causa.a.direction_to(ponto.causa.b)
+				if ponto.causa.get("terra", false):
+					continue
+			else:
+				centro = lista[ponto.causa][0]
+				direcao = lista[ponto.causa][1]
+			if not juncoes.any(func(j): return j.c.distance_to(centro) < 1.5):
+				juncoes.append({c=centro, dir=direcao, arco=ponto.arco})
 	for k in total_trechos:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -600,12 +659,29 @@ func desenhar_faixa(pedras := []) -> bool:
 			vazias[k] = false
 			for v in quadro:
 				faixas[k].set_normal(Vector3.UP)
-				faixas[k].set_uv(Vector2(v[0].arco, 1.5*(v[1]*2-1)) * LADRILHO)
+				faixas[k].set_uv(Vector2(v[0].arco + v[0].desvio[v[1]], 1.5*(v[1]*2-1)) * LADRILHO)
 				faixas[k].add_vertex(v[0].bordas[v[1]])
 		if not a.bom or not b.bom:
 			tem_vermelho = true
 			for v in quadro:
 				vermelho.add_vertex(v[0].bordas[v[1]] + Vector3.UP*0.03)
+	for j in juncoes:
+		var k := mini(int(j.arco/TRECHO), total_trechos-1)
+		vazias[k] = false
+		var altura := 0.17 + 0.05*nivel_novo
+		var meio = vila.solo_em(Vector3(j.c.x,0,j.c.y))
+		if meio == null:
+			continue
+		var anel := []
+		for i in 8:
+			var q: Vector2 = j.c + j.dir.rotated((i+0.5)*TAU/8) * 2.4
+			var h = vila.solo_em(Vector3(q.x,0,q.y))
+			anel.append(Vector3(q.x, (h.y if h != null else meio.y), q.y) + Vector3.UP*altura)
+		for i in 8:
+			for v in [meio + Vector3.UP*altura, anel[i], anel[(i+1)%8]]:
+				faixas[k].set_normal(Vector3.UP)
+				faixas[k].set_uv((Vector2(v.x,v.z)-CENTRO).rotated(0.55) * LADRILHO)
+				faixas[k].add_vertex(v)
 	var malha := ArrayMesh.new()
 	superficies = []
 	cobra = []
@@ -766,6 +842,22 @@ func ladrilho_da_praca() -> StandardMaterial3D:
 		calcamento.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return calcamento
 
+# Linha (ponto, direção) da beira onde a faixa é cortada numa divisa: beira da rua de baixo ou da praça.
+func linha_de_corte(ponto: Dictionary):
+	if ponto.causa is Dictionary:
+		var r: Dictionary = ponto.causa
+		var q := Geometry2D.get_closest_point_to_segment(ponto.c, r.a, r.b)
+		if q.distance_to(ponto.c) < 0.01:
+			return null
+		return [q + q.direction_to(ponto.c) * r.raio, r.a.direction_to(r.b)]
+	if ponto.causa is String:
+		var uv: Vector2 = (ponto.c-CENTRO).rotated(0.55)
+		var dx := minf(absf(uv.x-PRACA.position.x), absf(uv.x-PRACA.end.x))
+		var dy := minf(absf(uv.y-PRACA.position.y), absf(uv.y-PRACA.end.y))
+		var lado := Vector2.DOWN if dx < dy else Vector2.RIGHT
+		return [ponto.c, lado.rotated(-0.55)]
+	return null
+
 # Pedaço do traçado entre dois comprimentos.
 static func parte_da_trilha(pontos: PackedVector2Array, de: float, ate: float) -> PackedVector2Array:
 	var parte := PackedVector2Array()
@@ -785,6 +877,15 @@ static func parte_da_trilha(pontos: PackedVector2Array, de: float, ate: float) -
 	if parte.size() < 2:
 		parte.append(parte[0] if parte.size() else pontos[0])
 	return parte
+
+# Placa sobre o trecho da vez, subindo se já tem outra placa ali perto.
+func lugar_da_placa(obra: Dictionary) -> Vector3:
+	var p: Vector3 = vila.solo_em(obra.alvo) + Vector3.UP * 2
+	for i in obras.size():
+		for outra in obras:
+			if outra != obra and is_instance_valid(outra.placa) and Vector2(p.x-outra.placa.position.x, p.z-outra.placa.position.z).length() < 4 and absf(p.y-outra.placa.position.y) < 0.7:
+				p.y = outra.placa.position.y + 0.8
+	return p
 
 func alvo_do_trecho(obra: Dictionary, k: int) -> Vector3:
 	var comprimento := comprimento_da_trilha(obra.trilha)
@@ -833,13 +934,15 @@ func trabalhar_estrada(obra: Dictionary, dt: float, restaurando: bool) -> void:
 			obra.pago = k + 1
 			obra.parada = false
 			obra.alvo = alvo_do_trecho(obra, k)
-			obra.placa.position = vila.solo_em(obra.alvo) + Vector3.UP * 2
+			obra.placa.position = lugar_da_placa(obra)
 		var avanco := minf(dt, (k+1)*TRABALHO_TRECHO - obra.feito)
 		obra.feito += avanco
 		dt -= avanco
 		var dentro := clampf((obra.feito - k*TRABALHO_TRECHO) / TRABALHO_TRECHO, 0, 1)
 		obra.pisos[k].albedo_color = OBRA_ESTRADA.lerp(Color.WHITE, dentro)
-		if dentro >= 0.9999:
+		# Fecha o trecho sem deixar sobra de arredondamento: com dt pequeno a soma parava em 99,99%.
+		if (k+1)*TRABALHO_TRECHO - obra.feito < 0.001:
+			obra.feito = (k+1)*TRABALHO_TRECHO
 			obra.pisos[k].albedo_color = Color.WHITE
 			for via in obra.vias[k]:
 				via.pronta = true
