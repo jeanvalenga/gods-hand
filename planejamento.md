@@ -4,6 +4,26 @@ O [backlog](backlog.md) define a entrega da Alpha 0.1 e acompanha o andamento. A
 
 **Depois da Alpha.** Rever os resultados de uma partida completa antes de ampliar as fases 2 a 4 ou abrir as fases 5 a 9. Usar modelos substituíveis. Ver [direção visual e referências](referencias.md).
 
+## Antes de retomar a Alpha
+
+Ordem definida pelo Jean em 18 dez. Cada etapa precisa de proposta e aprovação antes de implementar, como as demais.
+
+1. **Godot AI.** Concluído em 18 dez. Ver o [histórico](historico.md#18-dez--integração-do-godot-ai-462).
+2. **Renderizador e iluminação.** Comparar Compatibility (atual) e Forward+ num branch separado, sem mexer na `main` até a decisão. Medir com o [teste de desempenho](COMO_RODAR.md#teste-de-desempenho) e comparar prints das mesmas vistas. Definir uma iluminação básica: sol, céu, ambiente, sombras e névoa. A simulação não muda.
+3. **Fluidez, independente do modelo.** Etapa curta. Usar os modelos atuais e deixar tudo pronto para trocá-los.
+   - **Mão.** Suavização só no visual, sem atraso na seleção, que continua na posição real do ponteiro. Inércia leve. Transições entre aberta, fechada e apontando. Peso ao levantar e ao arremessar, conforme o objeto.
+   - **Aldeões.** Aceleração e frenagem, giro gradual, passo sincronizado com a velocidade, mistura entre animações e pequena dessincronia entre eles para não andarem em uníssono.
+   - **Tutu.** Olhar para a mão antes de seguir, aceleração e giro gradual. Manter a cauda e as orelhas atuais.
+   - **Distância.** Animação simplificada longe da câmera, conferida no teste de desempenho.
+4. **Retomar a Alpha 0.1** pelo [backlog](backlog.md), a partir da checklist e da 2.2.
+5. **Arte com o Higgsfield,** no futuro, quando o Jean tiver acesso.
+
+**Aguardam os modelos definitivos.** Dedos ajustados a cada objeto pego. Animações felinas e emoções do Tutu. Posturas de carregar madeira, pedra e aldeões. NPCs futuros com esqueleto humanoide padrão, para reaproveitar animações.
+
+**PC alvo.** Mínimo: GTX 1650, Ryzen 5 2600 e 8 GB de RAM. Recomendado: RTX 3060 e 16 GB. O notebook (Ryzen 5 7520U, Radeon 610M) serve só como teste extra. A qualidade gráfica fica configurável depois, sem mudar a simulação.
+
+**Em segundo plano.** Blender, modelos CC0 e modelagem detalhada seguem paralelos, sem bloquear as etapas acima.
+
 ## Equivalência com a numeração antiga
 
 | Fase | Entrega | Correspondência com o plano de 15 dez |
