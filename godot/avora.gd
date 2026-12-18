@@ -73,18 +73,7 @@ func missao(acao: String) -> void:
 
 func _ready() -> void:
 	$Sol.look_at(Vector3(0.9, -0.78, -0.48))
-	var ambiente := Environment.new()
-	ambiente.background_mode = Environment.BG_COLOR
-	ambiente.background_color = Color("93cbed")
-	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	ambiente.ambient_light_color = Color("cedeff")
-	ambiente.ambient_light_energy = 0.5
-	ambiente.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	ambiente.tonemap_exposure = 0.76
-	ambiente.fog_enabled = true
-	ambiente.fog_density = 0.0012
-	ambiente.fog_light_color = Color("9fbedb")
-	camera.environment = ambiente
+	camera.environment = iluminacao()
 	var legenda := Label.new()
 	legenda.name = "Atalhos"
 	legenda.text = "1 Vila   2 Casa   3 Tutu   4 Templo   V Trocar casa"
@@ -123,6 +112,39 @@ func _ready() -> void:
 	cursor = get_viewport().get_mouse_position()
 	get_window().focus_exited.connect(cancelar)
 	vista(1)
+
+# Iluminação básica do Forward+. Estilizada: sol quente, ambiente frio,
+# sombras suaves e um pouco de oclusão nos cantos. Sem GI, SSIL, SSR,
+# glow ou névoa volumétrica. No Compatibility o SSAO é ignorado.
+func iluminacao() -> Environment:
+	var sol: DirectionalLight3D = $Sol
+	sol.light_color = Color("ffe2b8")
+	sol.light_energy = 1.15
+	sol.shadow_blur = 1.5
+	sol.directional_shadow_blend_splits = true
+	var ambiente := Environment.new()
+	ambiente.background_mode = Environment.BG_COLOR
+	ambiente.background_color = Color("93cbed")
+	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	ambiente.ambient_light_color = Color("c4d8ff")
+	ambiente.ambient_light_energy = 0.45
+	ambiente.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	ambiente.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	ambiente.tonemap_exposure = 0.82
+	ambiente.tonemap_white = 1.2
+	ambiente.ssao_enabled = true
+	ambiente.ssao_radius = 1.2
+	ambiente.ssao_intensity = 1.6
+	ambiente.ssao_power = 1.4
+	ambiente.ssao_detail = 0.4
+	ambiente.ssao_light_affect = 0.1
+	ambiente.fog_enabled = true
+	ambiente.fog_density = 0.0012
+	ambiente.fog_light_color = Color("9fbedb")
+	ambiente.fog_sky_affect = 0.0
+	ambiente.adjustment_enabled = true
+	ambiente.adjustment_saturation = 1.08
+	return ambiente
 
 # As texturas embutidas nos .glb vêm sem mipmaps. Sem eles, telhados e
 # calçadas tremem e formam faixas (moiré) quando a câmera gira ou se afasta.
