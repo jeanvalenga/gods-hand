@@ -359,12 +359,16 @@ func testar_obras(vila) -> bool:
 	var casa = vila.get_node("Casa1")
 	var alvo = camera.unproject_position(casa.position + Vector3.UP)
 	var giro = vila.giro
+	var angulo_inicial = vila.inclinacao
 	botao(vila,alvo,MOUSE_BUTTON_MIDDLE,true)
 	vila.tempo += 0.31
 	mover(vila,alvo+Vector2(15,0),MOUSE_BUTTON_MASK_MIDDLE)
-	if c.tipo != "" or vila.giro != giro:
+	if c.tipo != "" or vila.giro >= giro or vila.inclinacao <= angulo_inicial:
 		return false
 	botao(vila,alvo,MOUSE_BUTTON_MIDDLE,false)
+	vila.giro = giro
+	vila.inclinacao = angulo_inicial
+	vila.atualizar_camera()
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
 	vila.tempo += 0.31
 	c.atualizar(vila.terreno())
@@ -467,12 +471,16 @@ func testar_obras(vila) -> bool:
 		return false
 	var rua = c.cidade(0,30)
 	var ponta = camera.unproject_position(vila.solo_em(Vector3(rua.x,0,rua.y)))
+	angulo_inicial = vila.inclinacao
 	botao(vila,ponta,MOUSE_BUTTON_MIDDLE,true)
 	vila.tempo += 0.31
 	mover(vila,ponta+Vector2(15,0),MOUSE_BUTTON_MASK_MIDDLE)
-	if c.tipo != "" or vila.giro != giro:
+	if c.tipo != "" or vila.giro >= giro or vila.inclinacao <= angulo_inicial:
 		return false
 	botao(vila,ponta,MOUSE_BUTTON_MIDDLE,false)
+	vila.giro = giro
+	vila.inclinacao = angulo_inicial
+	vila.atualizar_camera()
 	botao(vila,ponta,MOUSE_BUTTON_LEFT,true)
 	vila.tempo += 0.31
 	c.atualizar(vila.terreno())
@@ -563,6 +571,13 @@ func testar_obras(vila) -> bool:
 				botao(vila,destino,MOUSE_BUTTON_LEFT,false)
 				if not c.obras.is_empty() or c.tipo != "Casa" or not conferir_molde(c,true):
 					return false
+				var rotacao = c.angulo
+				botao(vila,destino,MOUSE_BUTTON_MIDDLE,true)
+				mover(vila,destino,MOUSE_BUTTON_MASK_MIDDLE)
+				botao(vila,destino,MOUSE_BUTTON_MIDDLE,false)
+				if c.tipo != "Casa" or vila.giro == giro or c.angulo != rotacao or not c.obras.is_empty():
+					return false
+				giro = vila.giro
 				botao(vila,destino,MOUSE_BUTTON_RIGHT,true)
 				mover(vila,destino,MOUSE_BUTTON_MASK_RIGHT)
 				botao(vila,destino,MOUSE_BUTTON_RIGHT,false)

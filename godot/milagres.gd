@@ -60,8 +60,6 @@ func mirar(p: Variant) -> void:
 		b.button_pressed = escolha == nome
 
 func mouse(e: InputEventMouseButton, p: Variant) -> bool:
-	if e.button_index == MOUSE_BUTTON_MIDDLE:
-		return escolha != ""
 	if e.button_index != MOUSE_BUTTON_LEFT:
 		return false
 	var c = vila.construcao

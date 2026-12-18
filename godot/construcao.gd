@@ -208,8 +208,6 @@ func copiar(p: Vector3) -> bool:
 
 func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 	var i := e.button_index
-	if i == MOUSE_BUTTON_MIDDLE:
-		return true
 	if i == MOUSE_BUTTON_LEFT and e.pressed:
 		for b in barra.get_children():
 			if b.get_global_rect().has_point(e.position):

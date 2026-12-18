@@ -368,7 +368,7 @@ func mouse(event: InputEventMouse) -> void:
 			var ponto = plano.intersects_ray(camera.position, camera.project_ray_normal(cursor))
 			if ponto != null:
 				mover_camera(ancora - ponto)
-		elif event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
+		elif event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
 			giro -= event.relative.x * 0.008
 			inclinacao = clampf(inclinacao + event.relative.y * 0.005, 0.12, 1.4)
 	elif event.button_index == MOUSE_BUTTON_LEFT:
