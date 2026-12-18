@@ -1155,6 +1155,8 @@ func fontes_no_lugar(vila) -> int:
 func testar_arvores(vila) -> bool:
 	var c = vila.construcao
 	var na_cena := fontes_no_lugar(vila)
+	# A ilha começa com 60 árvores (eram 40), todas na grama.
+	var arvores: int = vila.caixas.keys().filter(func(o): return o.scene_file_path.get_file().get_basename() in ["arvore", "arvore_b", "pinheiro", "frutifera"]).size()
 	var intrusa: Node3D = vila.get_node("Frutifera50")
 	var original := intrusa.position
 	intrusa.position = vila.solo_em(Vector3(c.CENTRO.x, 0, c.CENTRO.y))
@@ -1170,6 +1172,6 @@ func testar_arvores(vila) -> bool:
 			var nova: Node3D = vila.milagres.brotos.keys().back()
 			if vila.milagres.brotos.size() == antes or not c.lugar_de_arvore(Vector2(nova.position.x, nova.position.z)):
 				errados += 1
-	var ok: bool = na_cena == 0 and movida and brotos > 0 and errados == 0
-	print("Árvores fora da praça e das ruas ", [na_cena, movida, brotos, errados], " ", ok)
+	var ok: bool = na_cena == 0 and movida and brotos > 0 and errados == 0 and arvores == 60
+	print("Árvores fora da praça e das ruas ", [na_cena, movida, brotos, errados, arvores], " ", ok)
 	return ok
