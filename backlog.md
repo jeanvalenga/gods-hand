@@ -133,7 +133,9 @@ Valores para simular e revisar antes de adotar. Não são critérios de pronto.
 
 ### Direção visual e catálogo de 43 referências
 
-Arquitetura mediterrânea antiga com fantasia. Usar telhas de barro individuais, pedra clara irregular, madeira trabalhada, cobre envelhecido, jardins e pequenos sinais de uso. Distinguir riqueza e função pela silhueta, acabamento e animações de trabalho, como rodas, fumaça e bandeiras. Evoluir gradualmente a aparência da cidade, da mão, do Tutu e do ambiente com o alinhamento. Manter modelos substituíveis e colisões independentes. Higgsfield é opcional no futuro.
+**A renovação visual só começa depois que o Jean tiver acesso ao Higgsfield.** Até lá, usar a arte provisória nas mecânicas atuais e novas. A direção abaixo e as 43 referências orientam a futura troca de modelos e texturas das construções, da vegetação, da mão, do Tutu e dos demais personagens.
+
+Arquitetura mediterrânea antiga com fantasia. Usar telhas de barro individuais, pedra clara irregular, madeira trabalhada, cobre envelhecido, jardins e pequenos sinais de uso. Distinguir riqueza e função pela silhueta, acabamento e animações de trabalho, como rodas, fumaça e bandeiras. Evoluir gradualmente a aparência da cidade, da mão, do Tutu e do ambiente com o alinhamento. Manter modelos substituíveis e colisões independentes.
 
 A tabela distribui **31 construções e variantes, 4 maravilhas e 8 ornamentos**. As referências orientam soluções originais. Algumas aproveitam tarefas existentes ou viram variantes do mesmo prédio. As seis referências residenciais inspiram os sete modelos da tabela de moradias. Os efeitos individuais são propostas de design.
 
