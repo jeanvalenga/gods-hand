@@ -67,6 +67,7 @@ Fase concluída e aprovada. A 2.1 só começa depois que o Jean jogar e aprovar 
 - Dia e noite; casas/telhados/paredes mais caprichados.
 - [ ] Ideia do Jean (17 dez): dois tipos de rua. Estrada de terra, que custa madeira, e calçada de pedra, que custa pedra. Na calçada os aldeões andam mais rápido.
 - [ ] Sugestão: o mato da ilha aparece por cima das ruas novas. Tirar o mato onde uma rua é construída.
+- [ ] Pedido do Jean (18 dez, deixar pra depois): voltar a girar o mapa segurando o clique da rodinha (botão do meio) e arrastando. O botão direito continua girando também. Hoje o botão do meio é engolido pela construção (construcao.mouse) e não gira a câmera.
 - [ ] Feature futura (pedido do Jean, 17 dez): ilha inicial com layout aleatório, com posição das casas e direção das estradas sorteadas. Regras: a praça sempre no centro, as estradas sempre ligadas a ela, as casas viradas para a rua. Usar uma semente (código) para dar para repetir uma ilha de que o jogador gostou.
 - [ ] Publicar na Steam (pedido do Jean, 16 dez; depois das fases): empacotar como instalável (Electron ou Tauri), three.js e arquivos dentro do pacote pra rodar offline, conferir licença de tudo (inclusive o modelo do aldeão), Steamworks (conquistas, save na nuvem) e página da loja. A conta de desenvolvedor e a taxa são do Jean.
 
