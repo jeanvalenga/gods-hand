@@ -28,7 +28,7 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 ## Onde paramos
 
 - **Godot 4.8 · Alpha 0.1 em planejamento.** Fase 1 aprovada. A 2.1 está implementada. As fichas em `godot/catalogo.gd` usam chaves de tipo e ordem das casas compatíveis com os saves v1. O save local `user://avora.save` é independente da web.
-- **Nova ordem (18 dez):** (1) Godot AI concluído; (2) comparar Compatibility e Forward+ em branch separado e definir a iluminação básica; (3) etapa curta de fluidez da mão, dos aldeões e do Tutu; (4) retomar a Alpha 0.1; (5) arte com Higgsfield no futuro. Ver [prioridades no backlog](backlog.md#prioridades).
+- **Nova ordem (18 dez, revista):** (1) Godot AI concluído (4.6.2); (2) validar na GTX 1050 Ti e concluir a migração para Forward+ com DirectX 12 no Windows (comparação no branch `teste/forward-plus`, sem merge); (3) etapa curta de movimentação da mão, dos aldeões e do Tutu; (4) retomar a Alpha 0.1; (5) renovação visual com Higgsfield no futuro. **Nenhuma funcionalidade nova começa sem aprovação do Jean.** Ver [prioridades no backlog](backlog.md#prioridades) e as decisões de [renderização](planejamento.md#renderização), [direção visual](planejamento.md#direção-visual) e [desempenho](planejamento.md#desempenho).
 - [Simulação independente](planejamento.md#famílias-e-autonomia) concluída. Rodar com `node ferramentas/familias.js` e verificar com `node --test tests/familias.test.cjs tests/populacao.test.cjs`. Atalho de desempenho pronto. Aguardar o relatório do notebook e a conferência das 17h. Na progressão planejada, 40 moradores é um marco. A tela de vitória atual ainda existe até definirmos os objetivos da ilha. **Aguardar a checklist, resolver os problemas apontados e obter aprovação antes da 2.2.**
 - **Renovação visual geral só depois que o Jean tiver acesso ao Higgsfield.** Já podemos criar modelos 3D e texturas para as novas construções conforme cada uma entrar em desenvolvimento. Seguir a direção artística de Ávora e manter os modelos substituíveis.
 - Nova partida com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Mão articulada, aldeões animados, coleta e entregas, equipes de obra, Tutu, milagres, alinhamento, missões de Lume e Brasa, áudio, crescimento até Cidade, abertura e HUD revisados.
@@ -50,9 +50,17 @@ Integração aprovada em 18 dez: Godot AI 4.6.2 só nesta máquina, fora do Git.
 - O jogo salva sozinho a cada 15 s. Antes de testar pelo MCP, copiar `user://avora.save` e restaurá-lo ao terminar.
 - Um agente por vez também no MCP. Não abrir o editor nem o servidor enquanto outro agente estiver trabalhando.
 
+## Onde rodar cada trabalho (custo)
+
+Pedido do Jean em 18 dez, para gastar primeiro o crédito do Claude Duet.
+
+- **Tarefa na nuvem (crédito do Claude Duet):** código, lógica, testes headless e automáticos, simulações, revisão de código e documentação.
+- **Claude Code no notebook (limite do plano do Jean):** só o que precisa da tela ou da placa de vídeo, como prints, comparação visual, FPS e testes pelo Godot AI. Sessões curtas, uma por tarefa, com poucos prints.
+- Quando o crédito do dia acabar, parar onde estiver, salvar o progresso no backlog e avisar o Jean. Ele decide se continua no Claude Code.
+
 ## Regras de trabalho
 
-- Uma tarefa por vez. Analisar e apresentar a proposta antes de implementar qualquer funcionalidade ou correção. Aguardar aprovação do Jean. Ao terminar cada fase, esperar ele jogar e aprovar a próxima.
+- Uma tarefa por vez. Analisar e apresentar a proposta antes de implementar qualquer funcionalidade ou correção. Aguardar aprovação do Jean. Nenhuma funcionalidade nova começa sem esse aval. Ao terminar cada fase, esperar ele jogar e aprovar a próxima.
 - Para mudanças no jogo, escrever ou ajustar o teste em `godot/tests/` ou `tests/`. Rodar as suítes antes de subir, conferir os critérios e a regressão do backlog e testar em jogo. Distinguir resultados automáticos, inspeção visual e validação pendente do Jean.
 - Atualizar o estado aqui e no backlog. Registrar entregas concluídas no histórico e ideias futuras no planejamento. Seguir o [fluxo de entrega](backlog.md#fluxo-de-cada-rodada).
 - Commits pequenos e claros direto na `main`. Preservar o trabalho do outro agente.
