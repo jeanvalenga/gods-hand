@@ -4,6 +4,8 @@ Registros das entregas e revisões nas respectivas datas. Os números antigos e 
 
 ## 18 dez · Preparação da Alpha 0.1
 
+- Estudo independente de população em 1× com 1.600 simulações e sete testes. [Resultados e hipóteses](planejamento.md#simulação-da-população). Nenhuma mudança na partida.
+
 - Godot 4.8 · 2.1 entregue em `9df7979` e documentada em `29b2775`. O Jean autorizou adiantar a implementação e manteve a conferência manual para as 17h.
 - [x] **2.1 · Usar a casa existente como primeiro caso.** Identificar o que o Godot já compartilha entre construções. Separar os dados de cada tipo (modelo substituível, lote, custo, etapas, entrada, capacidade e pontos de uso) das regras comuns de posicionamento, obra e salvamento. Pronto quando a casa continua permitindo girar, copiar, validar o terreno, construir, ocupar e recarregar partidas existentes. Conferir que uma segunda configuração de teste reutiliza as mesmas regras sem duplicar a lógica.
   - 18 dez · Casa, santuário e totem usam fichas em `godot/catalogo.gd`. Estradas mantêm o traçado e o custo por trecho. Preservada a escala vertical da obra atual. A segunda moradia existe só no teste de integração. Conferida a leitura de dados v1 anteriores à mudança com uma casa pronta e outra em andamento.

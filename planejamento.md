@@ -131,6 +131,39 @@ Valores para simular e revisar antes de adotar. Não são critérios de pronto.
 - **Mato nas estradas.** Comparar o tempo dos quadros comuns com o dos quadros em que começa um trecho de 5 m. Se houver picos, investigar processamento por setor ou em lotes e reconferir a limpeza e a recarga.
 - **Escala.** Os 1.500 moradores de Império são uma meta de design. A viabilidade e o ritmo até lá dependem desses estudos.
 
+### Simulação da população
+
+Executar `node ferramentas/populacao.js` e testar com `node --test tests/populacao.test.cjs`. Estudo separado do jogo. Foram 100 sementes por cenário (10001 a 10100), cinco horas em 1×, com observações a cada minuto. As colunas 1h a 5h mostram a população mediana. As cinco últimas mostram **minutos até o primeiro alcance** entre as partidas que chegaram lá. Sem percentual, todas chegaram. Travessão indica zero de 100. Usamos a mediana inferior.
+
+| Cenário | 1h | 2h | 3h | 4h | 5h | 40 | 50 | 100 | 150 | 300 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Godot atual | 79 | 139 | 199 | 259 | 319 | 21 | 31 | 81 | 130 | 280 |
+| Sem obras | 21 | 18 | 19 | 21 | 19 | — | — | — | — | — |
+| Uma casa / 10 min | 33 | 48 | 67 | 83 | 98 | 82 | 120 | 296 (51%) | — | — |
+| Uma casa / 3 min | 44 | 96 | 145 | 169 | 170 | 52 | 65 | 125 | 187 | — |
+| Comida para 80 | 44 | 77 | 78 | 69 | 77 | 52 | 65 | — | — | — |
+| Um casal por vez | 40 | 63 | 83 | 85 | 85 | 59 | 80 | — | — | — |
+| Quatro reprodutores | 44 | 123 | 186 | 237 | 269 | 48 | 63 | 105 | 145 | — |
+| Pausa igual | 43 | 93 | 142 | 168 | 170 | 52 | 67 | 128 | 192 | — |
+| Pausa igual · 4 | 43 | 116 | 186 | 238 | 271 | 48 | 63 | 112 | 146 | — |
+| Quatro · vagas livres | 44 | 123 | 231 | 311 | 340 | 48 | 63 | 103 | 136 | 230 |
+| Dupla fixa · mista | 42 | 69 | 92 | 98 | 100 | 56 | 74 | 226 (90%) | — | — |
+| Dupla fixa · mulheres | 22 | 24 | 23 | 24 | 25 | — | — | — | — | — |
+| Dupla fixa · homens | 44 | 97 | 147 | 174 | 179 | 52 | 65 | 124 | 184 | — |
+| Dupla mista · pausa igual | 22 | 23 | 21 | 22 | 22 | — | — | — | — | — |
+| Dois homens · pausa igual | 22 | 24 | 23 | 25 | 25 | — | — | — | — | — |
+| Seis fixos · pausa igual | 33 | 50 | 58 | 61 | 62 | 80 | 114 | — | — | — |
+
+**Hipóteses, ainda sem efeito no jogo**
+
+- Base da Fase 5 com dois reprodutores em rodízio, 21 vagas iniciais e uma nova casa de três vagas a cada 3 min, inclusive após a vitória. Comida suficiente, salvo indicação. Cada formação ocupa um reprodutor por 2 min. A profissão pode passar para outro adulto disponível. A mãe volta a formar casal após 17 min. O pai pode voltar em 2 min ou, nos cenários de pausa igual, em 17 min. O intervalo restringe a reprodução, não o trabalho.
+- Nos grupos fixos, os primeiros adultos elegíveis de cada sexo mantêm a profissão durante a gestação e a recuperação até envelhecerem. Substitutos assumem por ordem de entrada na população. Cada par inclui pelo menos um titular. O cenário de duas mulheres fixas já inclui a recuperação das duas mães.
+- Os 16 fundadores começam com 0 a 60 minutos de vida adulta. Sexo sorteado com 50% de chance por nascimento. Aos 20 min os filhos entram no grupo adulto. Vida adulta de 108 a 132 min e velhice de 25 a 35 min. O modelo combina adultos disponíveis sem simular parentesco, deslocamento, fidelidade ou tempo ocioso do jogador.
+- Cada formação reserva uma vaga e alimentação até o parto. Comida para 80 representa capacidade de sustento, sem estoque, produtividade, emigração ou morte por fome. A cadência de obras é imposta. Não inclui custo de madeira, terrenos, equipes ou reformas.
+- O cenário Godot atual usa a lógica anterior à alimentação, com um morador ao concluir cada casa, primeiro nascimento automático em 12 s e tentativas a cada 8–13 s enquanto houver espaço. Sem envelhecimento. A Alpha futura ainda precisa de balanceamento próprio.
+
+**Leitura para discutir.** Dois postos em rodízio com pausa igual permitem aproximadamente um nascimento por minuto, sustentando perto de 170 pessoas com vida média de 170 min. A mediana atingiu 150 em 192 min. Quatro postos com a regra original chegaram a 300 apenas quando retiramos a restrição de moradia. No cenário de uma casa a cada 10 min, só 51 das 100 partidas chegaram a 100 pessoas. Testar o rodízio com pausa igual antes de alterar gestação ou infância. A meta provisória de 40 habitantes do Godot atual chegou em 21 min com construção regular. Ela não garante uma ilha de 3–5 h. Avaliar objetivos de abastecimento e expansão em partida real antes de ajustar a vitória.
+
 ## Sugestões aguardando aprovação do Jean
 
 - Explorar pedidos individuais e lembranças entre gerações, hábitos e vínculos do Tutu, efeitos ecológicos, rotinas espontâneas e culturas que mudam com as escolhas do jogador. Prototipar cada proposta separadamente para avaliar se produz histórias perceptíveis.

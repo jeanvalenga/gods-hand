@@ -5,7 +5,7 @@
 ## Prioridades
 
 - [x] Separar a documentação e definir a Alpha 0.1.
-- [ ] Propor ao Jean uma simulação independente do crescimento populacional. Comparar cenários por geração, alimento e moradia antes de fixar tempos.
+- [x] [Simulação de população](planejamento.md#simulação-da-população) concluída com 16 cenários. Rodízio e pausa igual continuam em avaliação. Nenhuma regra do jogo mudou.
 - [ ] Preparar, após aprovação, um atalho de teste isolado do save normal. Medir no notebook com 40, 150 e 300 moradores, incluindo picos ao limpar o mato das estradas. Ver [estudos e métricas](planejamento.md#estudos-antes-de-fechar-o-balanceamento).
 - [ ] **Em paralelo**, o Jean pode [testar a versão atual](#checklist-das-17h) sem esperar pelos estudos.
 - [ ] Analisar e corrigir com aprovação os problemas encontrados. **Iniciar a 2.2 somente depois da checklist e do aval do Jean.**
