@@ -231,6 +231,7 @@ func testar() -> void:
 	await physics_frame
 	ok = testar_pouso(vila) and ok
 	ok = testar_ritmo_longe(vila) and ok
+	ok = testar_curvas(vila) and ok
 	vila.free()
 	seed(42)
 	vila = preload("res://avora.tscn").instantiate()
@@ -1200,7 +1201,8 @@ func testar_tutu(vila) -> bool:
 	t.corpo.position = vila.solo_em(Vector3(-9,0,15))
 	t.chamar_tutu()
 	t.atualizar(0.05, alvo)
-	var obra := Rect2(t.caminho[5]-Vector2.ONE, Vector2(2,2))
+	# A rota é suavizada (R6): o obstáculo vai 5 m adiante nela, não no 6º ponto da grade.
+	var obra := Rect2(r.ponto_adiante(t.caminho, r.plano(t.corpo.position), 5.0)-Vector2.ONE, Vector2(2,2))
 	vila.fixos.append(obra)
 	r.bloquear(obra)
 	ok = ok and t.caminho.is_empty()
@@ -3196,15 +3198,22 @@ func testar_tempo_livre() -> bool:
 	resultados.mais_na_rua = na_rua > em_casa
 	# Válvula de segurança: quadro pesado por alguns segundos manda parte dos passeantes para casa,
 	# primeiro os mais longe da câmera; ninguém com tarefa é tocado; com o quadro bom, o limite volta.
+	# Todos os ociosos saem para passear (fora de casa também), para a válvula ter o que cortar.
 	for m in r.moradores:
-		if m.estado == "em_casa":
-			r.iniciar_passeio(m)
+		if m.estado in ["em_casa", "voltar", "entrar", "livre", "espera", "passeio_pausa"]:
+			if m.estado == "em_casa":
+				r.iniciar_passeio(m)
+			else:
+				m.esperar()
+				r.iniciar_passeio(m)
 	for i in 30:
 		r.atualizar(0.1)
 	var antes: int = r.passeando
 	var ocupado = r.moradores[2]
 	ocupado.esperar()
 	ocupado.carga = 2
+	# Longe do depósito, para ainda estar entregando quando a válvula agir.
+	ocupado.corpo.position = v.solo_em(Vector3(40, 0, 75))
 	r.ir(ocupado, v.get_node("Deposito").position, "entregar")
 	r.quadro_forcado = 40.0
 	for i in 45:
@@ -3262,7 +3271,7 @@ func testar_tempo_livre() -> bool:
 	var rua = v.solo_em(Vector3(6, 0, 24))
 	perdido.corpo.position = rua
 	r.iniciar_rota(perdido, PackedVector2Array([r.plano(rua) + Vector2(0.3, 0)]), rua, "voltar")
-	for i in 5:
+	for i in 30:
 		r.atualizar(0.1)
 		if perdido.estado != "voltar":
 			break
@@ -3309,4 +3318,66 @@ func testar_ritmo_longe(vila) -> bool:
 	var ok: bool = resultados.longe[0] >= 38 and resultados.perto[0] == 0 and resultados.longe[2] and not resultados.perto[2] and resultados.casa
 	ok = ok and absf(resultados.longe[1] - resultados.perto[1]) < 0.25 * resultados.perto[1]
 	print("Ritmo dos aldeões longe da câmera ", resultados, " ", ok)
+	return ok
+
+# R6 · Movimento natural: rota da grade sem zigue-zague, curva em arco (o rumo muda aos poucos),
+# freio antes da curva fechada, arranque progressivo e meia-volta com passinhos no lugar.
+func testar_curvas(vila) -> bool:
+	var r = vila.rotinas
+	r.atualizar(0.01)
+	var m = r.moradores[3]
+	m.esperar()
+	var inicio = vila.solo_em(Vector3(40, 0, 75))
+	m.corpo.position = inicio
+	m.corpo.rotation.y = 0.0
+	var a := Vector2i(r.plano(inicio).round())
+	var grade: PackedVector2Array = r.mapa.get_point_path(a, a + Vector2i(9, 4))
+	var resultados := {}
+	var suave: PackedVector2Array = r.suavizar(grade, r.plano(inicio))
+	resultados.menos_pontos = suave.size() < grade.size() and suave[suave.size() - 1] == grade[grade.size() - 1]
+	# Uma esquina de 90°: anda 6 m em +x e depois 6 m em +z.
+	var p0: Vector2 = r.plano(inicio)
+	var esquina := PackedVector2Array([p0 + Vector2(6, 0), p0 + Vector2(6, 6)])
+	m.corpo.rotation.y = PI / 2
+	r.iniciar_rota(m, esquina, Vector3(p0.x + 6, 0, p0.y + 6), "buscar")
+	var maior_virada := 0.0
+	var antes: Vector2 = p0
+	var rumo := INF
+	var mais_lento_na_curva := INF
+	var velocidades: Array[float] = []
+	for i in 900:
+		r.andar(m, 1.0 / 60)
+		var agora: Vector2 = r.plano(m.corpo.position)
+		if agora.distance_to(antes) > 0.001:
+			var novo := (agora - antes).angle()
+			if is_finite(rumo):
+				maior_virada = maxf(maior_virada, absf(angle_difference(rumo, novo)))
+			rumo = novo
+		velocidades.append(m.velocidade)
+		if agora.distance_to(p0 + Vector2(6, 0)) < 1.2:
+			mais_lento_na_curva = minf(mais_lento_na_curva, m.velocidade)
+		antes = agora
+		if m.caminho.is_empty():
+			break
+	resultados.chegou = m.caminho.is_empty() and r.plano(m.corpo.position).distance_to(p0 + Vector2(6, 6)) < 0.05
+	resultados.arco = maior_virada < 0.2
+	var cruzeiro: float = velocidades.max()
+	resultados.freia_na_curva = mais_lento_na_curva < cruzeiro * 0.85
+	resultados.arranque = velocidades.size() > 10 and velocidades[5] < cruzeiro * 0.4
+	# Meia-volta: de costas para o destino, primeiro gira no lugar, depois anda.
+	m.esperar()
+	m.corpo.position = inicio
+	m.corpo.rotation.y = PI / 2
+	r.iniciar_rota(m, PackedVector2Array([p0 + Vector2(-5, 0)]), Vector3(p0.x - 5, 0, p0.y), "buscar")
+	var girou_parado := true
+	for i in 12:
+		r.andar(m, 1.0 / 60)
+		girou_parado = girou_parado and r.plano(m.corpo.position) == p0
+	resultados.meia_volta = girou_parado and not is_equal_approx(m.corpo.rotation.y, PI / 2)
+	for i in 120:
+		r.andar(m, 1.0 / 60)
+	resultados.depois_anda = r.plano(m.corpo.position).distance_to(p0) > 0.5
+	m.esperar()
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Curvas e meia-volta ", resultados, " virada ", snappedf(maior_virada, 0.001), " ", ok)
 	return ok

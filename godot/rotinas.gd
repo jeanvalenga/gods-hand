@@ -48,6 +48,12 @@ class Morador:
 	# Desempenho 3: animação longe da câmera avança em ritmo próprio; escondido em casa, parada.
 	var player: AnimationPlayer
 	var anim_pendente := 0.0
+	# R6 · Movimento natural: quanto a curva à frente pede de giro (a cabeça e o tronco antecipam),
+	# e se precisa girar no lugar antes de sair (meia-volta com passinhos).
+	var antecipa := 0.0
+	var girar_antes := false
+	# Começo do trecho atual da rota (o ponto já passado), para seguir a linha e não cortar demais.
+	var ultimo_ponto := Vector2.INF
 	# Pegando fogo (B5.1): chamas no corpo e se corre para a água.
 	var chamas: Node3D
 	var para_agua := false
@@ -81,6 +87,9 @@ class Morador:
 		direcao_final = INF
 		depois_de_sair = {}
 		passeio.clear()
+		girar_antes = false
+		antecipa = 0.0
+		ultimo_ponto = Vector2.INF
 		estado = "espera"
 		sem_tarefa = false
 		corpo.show()
@@ -164,6 +173,7 @@ func atravessar_porta(m: Morador, entrando: bool) -> void:
 	m.estado = "entrar" if entrando else "sair"
 	m.alvo = m.casa.global_position if entrando else frente_da_casa(m)
 	m.caminho = PackedVector2Array([plano(m.alvo)])
+	m.ultimo_ponto = plano(m.corpo.position)
 	m.corpo.show()
 	m.animar("Man_Walk")
 
@@ -207,6 +217,10 @@ var quadro_forcado := -1.0
 
 func tempo_de_quadro_ms() -> float:
 	return quadro_forcado if quadro_forcado >= 0 else 1000.0 / maxf(1.0, Engine.get_frames_per_second())
+
+# Passeando, ou saindo de casa para passear (conta para a válvula desde a porta).
+func em_passeio(m: Morador) -> bool:
+	return m.estado in ["passear", "passeio_pausa"] or (m.estado == "sair" and m.depois_de_sair.get("estado", "") == "passear")
 
 func tempo_livre_permitido() -> bool:
 	return not noite and passeando < limite_passeio
@@ -626,8 +640,56 @@ func calcular_rota(origem: Vector3, local: Vector3, estado: String, minimo: floa
 		return PackedVector2Array()
 	return mapa.get_point_path(a, b)
 
+# R6: a grade dá rotas em 8 direções, em zigue-zague. Ao começar uma rota, os pontos intermediários
+# que se enxergam em linha reta saem (uma vez por rota, não a cada quadro). A linha só vale se
+# passar longe de células bloqueadas e dos lotes, então desvios e portas continuam iguais.
+const OLHAR_ADIANTE := 12
+
+func suavizar(caminho: PackedVector2Array, origem: Vector2, grade: AStarGrid2D = mapa) -> PackedVector2Array:
+	if caminho.size() < 3:
+		return caminho
+	var saida := PackedVector2Array()
+	var de := origem
+	var i := 0
+	while i < caminho.size():
+		# Do mais longe para o mais perto: em campo aberto, um teste só por trecho.
+		var melhor := i
+		for j in range(mini(caminho.size() - 1, i + OLHAR_ADIANTE), i, -1):
+			if linha_livre(de, caminho[j], grade):
+				melhor = j
+				break
+		saida.append(caminho[melhor])
+		de = caminho[melhor]
+		i = melhor + 1
+	return saida
+
+# A grade já tem os lotes com 0,65 m de margem. Exigir os quatro cantos livres em volta de cada
+# amostra mantém a linha longe deles, sem consultar os lotes um por um.
+func linha_livre(a: Vector2, b: Vector2, grade: AStarGrid2D = mapa) -> bool:
+	var passos := ceili(a.distance_to(b) / 0.4)
+	for k in range(1, passos):
+		var s := a.lerp(b, float(k) / passos)
+		var x := floori(s.x)
+		var z := floori(s.y)
+		if not grade.is_in_bounds(x, z) or not grade.is_in_bounds(x + 1, z + 1):
+			return false
+		if grade.is_point_solid(Vector2i(x, z)) or grade.is_point_solid(Vector2i(x + 1, z)) \
+				or grade.is_point_solid(Vector2i(x, z + 1)) or grade.is_point_solid(Vector2i(x + 1, z + 1)):
+			return false
+	return true
+
 func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estado: String) -> void:
+	var p := plano(m.corpo.position)
+	# Em cidade grande, só quem está à vista da câmera ganha a rota suavizada (custo de CPU).
+	var visivel := moradores.size() <= MINIMO_PARA_ESPACAR or m.corpo.position.distance_squared_to(vila.camera.position) < 60.0 * 60.0
+	if estado not in ["em_chamas"] and visivel:
+		caminho = suavizar(caminho, p)
+	# Meia-volta: se a rota começa para trás, gira no lugar com passinhos antes de andar.
+	if not caminho.is_empty() and p.distance_to(caminho[0]) > 0.3 and estado not in ["fugir", "em_chamas"]:
+		var rumo := p.direction_to(caminho[0])
+		m.girar_antes = absf(angle_difference(m.corpo.rotation.y, atan2(rumo.x, rumo.y))) > 2.0
 	m.caminho = caminho
+	m.ultimo_ponto = p
 	m.estado = estado
 	m.alvo = local
 	m.sem_progresso = 0
@@ -831,6 +893,25 @@ func atualizar_queda(m: Morador, dt: float) -> void:
 	# Girar em torno do meio do corpo, não dos pés, para não afundar no chão.
 	c.position = m.chao_queda + Vector3.UP * (PIVO_QUEDA * c.scale.y + m.altura_repique) - c.basis * (Vector3.UP * PIVO_QUEDA)
 
+# Projeta o aldeão no trecho atual e avança `alcance` ao longo da rota a partir dali: o alvo
+# desliza sem saltos, e o arco da esquina fica perto da linha da rota.
+func alvo_na_rota(m: Morador, p: Vector2, alcance: float) -> Vector2:
+	var base := p
+	if is_finite(m.ultimo_ponto.x) and not m.caminho.is_empty():
+		base = Geometry2D.get_closest_point_to_segment(p, m.ultimo_ponto, m.caminho[0])
+	return ponto_adiante(m.caminho, base, alcance)
+
+# Ponto à distância `alcance` ao longo da rota, a partir de p. Se a rota acaba antes, o fim dela.
+func ponto_adiante(caminho: PackedVector2Array, p: Vector2, alcance: float) -> Vector2:
+	var de := p
+	for ponto in caminho:
+		var trecho := de.distance_to(ponto)
+		if trecho >= alcance:
+			return de.move_toward(ponto, alcance)
+		alcance -= trecho
+		de = ponto
+	return de
+
 func posto_de_obra(obra: Dictionary, i: int) -> Vector3:
 	var raio: float = vila.construcao.fichas[obra.tipo].raio * sqrt(2.0) + 0.9
 	var angulo: float = obra.modelo.rotation.y + TAU*i/3 + 0.4
@@ -967,25 +1048,53 @@ func andar(m: Morador, dt: float) -> void:
 	if m.estado == "passear":
 		velocidade *= 0.8
 	var correr := velocidade > 3
-	var proximo := m.caminho[0]
-	var distancia := p.distance_to(proximo)
-	# Frear só no destino, sem parar a cada célula da rota.
-	var aceleracao := 18.0 if correr else 7.0
+	# Em cidade grande, quem está longe da câmera segue a rota ponto a ponto (mais barato e não se vê).
+	var distancia_olho := m.corpo.position.distance_squared_to(vila.camera.position)
+	var detalhe := moradores.size() <= MINIMO_PARA_ESPACAR or distancia_olho < DISTANCIA_LONGE * DISTANCIA_LONGE
+	var exato := m.estado == "em_chamas" or not detalhe
+	# R6 · Meia-volta: gira no lugar com passinhos, sem andar, até estar de frente para a rota.
+	if m.girar_antes and not exato:
+		var rumo := p.direction_to(m.caminho[0])
+		var angulo := atan2(rumo.x, rumo.y)
+		m.corpo.rotation.y = rotate_toward(m.corpo.rotation.y, angulo, 4.5 * dt)
+		m.animar("Man_Walk", 0.45)
+		m.velocidade = 0.0
+		if absf(angle_difference(m.corpo.rotation.y, angulo)) < 0.35:
+			m.girar_antes = false
+		return
+	# R6 · Curvas: o aldeão mira um ponto um pouco adiante na rota (sem recalculá-la), então
+	# contorna as esquinas em arco. Os pontos já passados saem quando ele chega perto deles.
+	var adiante := clampf(0.6 + m.velocidade * 0.35, 0.6, 1.5)
+	if not is_finite(m.ultimo_ponto.x):
+		m.ultimo_ponto = p
+	# Passou do ponto quando a projeção no trecho atual chega ao fim dele.
+	while not exato and m.caminho.size() > 1:
+		var trecho: Vector2 = m.caminho[0] - m.ultimo_ponto
+		if trecho.length_squared() > 0.0001 and (p - m.ultimo_ponto).dot(trecho) < trecho.length_squared():
+			break
+		m.ultimo_ponto = m.caminho[0]
+		m.caminho.remove_at(0)
+	var proximo := m.caminho[0] if exato else alvo_na_rota(m, p, adiante)
+	# Frear só no destino e antes de curva fechada; arrancar devagar e ganhar ritmo.
+	var aceleracao := 18.0 if correr else lerpf(3.5, 7.0, clampf(m.velocidade / velocidade, 0, 1))
 	if m.caminho.size() == 1:
-		velocidade = minf(velocidade, sqrt(2.0 * aceleracao * distancia))
-	m.velocidade = move_toward(m.velocidade, velocidade, aceleracao * dt)
+		velocidade = minf(velocidade, sqrt(2.0 * maxf(aceleracao, 7.0) * p.distance_to(m.caminho[0])))
+	elif not exato:
+		var curva := absf(p.direction_to(m.caminho[0]).angle_to(m.caminho[0].direction_to(m.caminho[1])))
+		var perto_da_curva := clampf(1.0 - p.distance_to(m.caminho[0]) / 2.5, 0, 1)
+		velocidade *= lerpf(1.0, 0.55, clampf(curva / 2.2, 0, 1) * perto_da_curva)
+	m.velocidade = move_toward(m.velocidade, velocidade, (aceleracao if m.velocidade < velocidade else 9.0) * dt)
 	velocidade = m.velocidade
-	# Arredonda a esquina apenas junto ao centro da célula livre.
-	# A margem dos prédios é 0,65 m. Portas e trajetos de pânico ficam exatos.
-	if m.caminho.size() > 1 and distancia < 0.45 and m.estado != "em_chamas":
-		var saida := proximo.direction_to(m.caminho[1])
-		if p.direction_to(proximo).dot(saida) >= -0.5:
-			if distancia < 0.23:
-				m.caminho.remove_at(0)
-				proximo = m.caminho[0]
-			else:
-				proximo = proximo.move_toward(m.caminho[1], 0.45 - distancia)
+	# Cabeça e tronco antecipam a curva: olham para um ponto 2,5 m adiante na rota.
+	# Só perto da câmera, onde a camada procedural do corpo está ativa (32 m).
+	m.antecipa = 0.0
+	if distancia_olho < 32.0 * 32.0:
+		var longe_adiante := alvo_na_rota(m, p, 2.5)
+		if not longe_adiante.is_equal_approx(p):
+			m.antecipa = angle_difference(m.corpo.rotation.y, atan2(longe_adiante.x - p.x, longe_adiante.y - p.y))
 	var q := p.move_toward(proximo, velocidade * dt)
+	if m.caminho.size() == 1 and p.distance_to(m.caminho[0]) <= velocidade * dt:
+		q = m.caminho[0]
 	if m.estado == "em_chamas" and p.distance_to(m.caminho[0]) > velocidade * dt:
 		# Zigue-zague de pânico em volta da rota, sem sair dela.
 		var fase := relogio * 9.0 + float(m.corpo.get_instance_id() % 7)
@@ -1002,6 +1111,7 @@ func andar(m: Morador, dt: float) -> void:
 		m.animar("Man_Run" if correr else "Man_Walk", ritmo / (4.5 if correr else 1.7))
 	if not q.is_equal_approx(m.caminho[0]):
 		return
+	m.ultimo_ponto = m.caminho[0]
 	m.caminho.remove_at(0)
 	if not m.caminho.is_empty():
 		return
@@ -1124,17 +1234,20 @@ func atualizar(dt: float) -> void:
 		# Desempenho: longe da câmera, cada aldeão é atualizado a cada RITMO_LONGE passos com o tempo
 		# acumulado, em turmas alternadas. Perto, em perigo ou na mão, todo passo.
 		m.dt_pendente += dt
-		if m.estado in ["passear", "passeio_pausa"]:
-			contagem += 1
 		detalhar_animacao(m, dt, olho, espacar, (i + passo) % RITMO_LONGE == 0)
 		# A fé de cada morador conta todo passo, mesmo quando ele é simulado mais devagar.
 		if not (m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos):
 			fe += dt * 0.015
 		if espacar and (i + passo) % RITMO_LONGE != 0 and longe_do_olhar(m, olho):
+			if em_passeio(m):
+				contagem += 1
 			continue
 		var dt_m := m.dt_pendente
 		m.dt_pendente = 0.0
 		atualizar_morador(m, dt_m)
+		# Contar depois de atualizar: quem começou um passeio agora já entra na conta da válvula.
+		if em_passeio(m):
+			contagem += 1
 	passeando = contagem
 	atualizar_valvula(dt)
 	if relogio >= proxima_rodada:

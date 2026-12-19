@@ -64,12 +64,14 @@ func executar() -> void:
 	var linhas := PackedStringArray(["População | vista | simulação ms/passo p25 | mediana | processo do Godot ms/quadro (animações e scripts) p25 | mediana"])
 	var casos := []
 	var so_extra := "--so-extra" in OS.get_cmdline_user_args()
-	for n in ([] if so_extra else POPULACOES):
-		for vista in 2:
+	var rapido := "--rapido" in OS.get_cmdline_user_args()
+	for n in ([] if so_extra else ([40, 300] if rapido else POPULACOES)):
+		for vista in (1 if rapido else 2):
 			casos.append([n, vista, ""])
 	# Separar a animação: os mesmos 300 com os AnimationPlayer parados, e sem a camada procedural.
-	casos.append([300, 0, "sem_player"])
-	casos.append([300, 0, "sem_camada"])
+	if not rapido:
+		casos.append([300, 0, "sem_player"])
+		casos.append([300, 0, "sem_camada"])
 	if so_extra:
 		casos.append([300, 0, ""])
 		casos.append([300, 0, "sem_esqueleto"])
