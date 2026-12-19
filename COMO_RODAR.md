@@ -131,6 +131,8 @@ Cada vista aquece por 2 s e mede por 8 s. Compare FPS, tempo dos quadros em ms, 
 - Perto de uma via ou da praça, a porta se alinha à rua ou à borda da praça. Rolar a roda, pressionar **R**, **Q/E** ou usar as setas da interface gira em passos de 45° e desliga o alinhamento automático até pegar o próximo molde.
 - Verde indica posição válida e recursos disponíveis. Mesmo sem material dá para copiar. O molde fica vermelho e a obra só começa com confirmação válida.
 
+Uma barra dourada mostra o andamento de cada obra e desaparece na conclusão. Se a estrada parar por falta de material, a barra mostra o aviso “Falta madeira”.
+
 ### Estradas no Godot
 
 1. Escolha **Estrada** e clique numa rua ou na borda da praça. Para usar o atalho, arraste com o esquerdo ou segure por 0,3 s na ponta de uma via pronta ou na borda da praça. Solte para continuar desenhando. Arrastar no piso livre do interior da praça move a câmera.

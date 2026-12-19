@@ -157,7 +157,7 @@ O cartão do Tutu aparece perto dele, com detalhe na cor Pelo e a barra de apren
 
 - Uma mensagem por vez no mesmo lugar. A nova substitui a antiga.
 - Frases curtas, sem ponto final, dizendo o motivo e não só "não pode".
-- Obra em andamento: placa com o nome e uma barrinha (trilho Mar fundo, parte cheia Ouro), sem %.
+- Obra em andamento usa só uma barrinha com trilho Mar fundo e parte cheia Ouro. O aviso de falta de madeira aparece quando a estrada para.
 
 ## Escala e legibilidade
 
@@ -187,7 +187,7 @@ O cartão do Tutu aparece perto dele, com detalhe na cor Pelo e a barra de apren
 - **Dois jeitos de fazer botão:** o da tela inicial tem cantos, cores de hover e foco diferentes dos botões do HUD (`partida.gd` tem a própria `moldura()`). No HUD, o texto fica branco puro ao passar o mouse e não existe estilo de foco nem de desativado. Os milagres sem fé só ficam acinzentados por cima.
 - **Fonte do título** vem do sistema (Georgia), então muda de PC para PC. O resto usa a fonte padrão do Godot.
 - A barra do Tutu desenha as próprias cores, fora de qualquer padrão.
-- A placa da obra mostra "Casa • 42%" (vira barrinha, junto com o B6).
+- A B6 já usa a barrinha em `ui/barra_obra.tscn`. Na U1, levar os estilos para o tema compartilhado.
 
 ## Ordem sugerida
 

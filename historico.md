@@ -2,6 +2,12 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## B6 · Progresso das obras e revisão do teste da B4
+
+As obras usam barras de progresso sem porcentagem. As estradas mantêm o aviso de falta de madeira. O painel do Tutu mostra a ação atual e a tela de vitória mantém população, alinhamento e tempo de jogo. A chance de ajuda continua a mesma.
+
+O teste da B4 valida a rua no ponto de soltura. Se houver um obstáculo, o tronco pode cair ao lado. A recarga continua exigindo que ele esteja deitado na posição final e disponível para o Tutu. Nenhuma regra de plantio mudou nesta revisão. A suíte de Ávora passou em sete rodadas seguidas.
+
 ## B4 · Árvores sobre vias
 
 Soltar uma árvore na praça ou em via de terra, construída ou em obra deixa o tronco deitado e disponível para o Tutu. A busca por espaço livre também evita plantar em vias quando o ponto escolhido na grama está ocupado. Ao recarregar, o tronco permanece no lugar e disponível para coleta. A entrega no depósito e a alimentação direta do Tutu continuam com prioridade.
