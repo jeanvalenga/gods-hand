@@ -30,7 +30,7 @@ Visual: o terreno é o que mais precisa melhorar, depois a vegetação e a integ
 
 ### Correções da checklist de 18 dez
 
-O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo abaixo para implementar. **Jean liberou em 19 dez seguir direto até a M8, na ordem: M2, M3, M4, M5, M6, M7, U1, M8. B5 e M1 aprovadas na revisão. M2, M4, M6, M7, U1 e M8 aprovadas. B5.1, M3, M5, U2 e T1 implementadas pelo Claude, aguardando revisão. Jean liberou a T1 em 19 dez. A 2.2 só depois do OK do Jean. Decisão do Jean em 19 dez: ao perder o foco da janela, o que está na mão volta ao lugar de origem; na M8, perder o foco também pausa.** Concluir a lista antes da 2.2. Uma tarefa por vez, com teste em `godot/tests/` quando der e a [lista de regressão](#lista-de-regressão-o-que-já-funciona-e-não-pode-quebrar) conferida.
+O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo abaixo para implementar. **Jean liberou em 19 dez seguir direto até a M8, na ordem: M2, M3, M4, M5, M6, M7, U1, M8. B5 e M1 aprovadas na revisão. B5.1, M1 a M8, U1, U2 e T1 aprovadas na revisão do Claude; segunda revisão do GPT em 20 dez. Jean liberou a T1 em 19 dez. A 2.2 só depois do OK do Jean. Decisão do Jean em 19 dez: ao perder o foco da janela, o que está na mão volta ao lugar de origem; na M8, perder o foco também pausa.** Concluir a lista antes da 2.2. Uma tarefa por vez, com teste em `godot/tests/` quando der e a [lista de regressão](#lista-de-regressão-o-que-já-funciona-e-não-pode-quebrar) conferida.
 
 **Bugs**
 
