@@ -2,6 +2,25 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Desempenho · tabela antes e depois (19 dez à noite)
+
+Medido sem tela na nuvem com `desempenho_cpu.gd`, a mesma vila e a mesma semente, antes (7176d2c) e depois (089ecaa), duas rodadas de cada, alternadas. Valores em ms, média das medianas das duas rodadas. A nuvem oscila uns 20%; o render só aparece no `Testar-desempenho.cmd` no PC do Jean, agora com a linha de custos separados.
+
+| População | Vista | Simulação por passo antes → depois | Processo por quadro (animações e scripts) antes → depois |
+|---:|---|---:|---:|
+| 40 | perto | 0,9 → 0,85 | 4,6 → 4,2 |
+| 75 | perto | 2,0 → 1,5 | 9,6 → 5,5 |
+| 75 | longe | 1,3 → 1,3 | 8,1 → 4,3 |
+| 150 | perto | 3,2 → 2,9 | 13,5 → 11,9 |
+| 150 | longe | 1,9 → 2,5 | 10,4 → 8,0 |
+| 300 | perto | 3,4 → 4,9 | 16,3 → 15,8 |
+| 300 | longe | 3,4 → 4,6 | 16,9 → 10,0 |
+
+- **Estrada de 41 m sobre mato:** confirmar 30 a 45 ms → ~2 ms; trecho que começa 5 a 6 ms → 0,02 ms; a limpeza agora vai em fila, com pior quadro de 8 a 10 ms.
+- **Simulação por passo com 300 subiu** porque o tempo livre põe muito mais aldeões andando (andar é o estado mais caro) e porque o avanço manual das animações distantes passou a contar dentro do passo. Em compensação, os passos por quadro agora param em 3: num quadro lento, antes eram até 6 × 3,4 ≈ 20 ms de simulação, agora no máximo 3 × 4,9 ≈ 15 ms.
+- **Estimativa de CPU num quadro lento com 300** (passos máximos + processo): perto ≈ 37 → 31 ms, longe ≈ 37 → 24 ms. A válvula do tempo livre ainda pode cortar passeantes se o quadro passar de 33 ms.
+- **Animação:** com 300 perto, parar os AnimationPlayer tira ~4 a 6 ms do processo, e tirar a camada procedural ~2 ms; o resto do processo é dos esqueletos e scripts e merece a próxima investigação.
+
 ## Tempo livre de dia e válvula de segurança
 
 19 dez à noite, pelo Claude, com as decisões do Jean. De dia, o aldeão sem tarefa passa a maior parte do tempo na rua: ao acordar em casa sai para passear com 80% de chance (antes 35%), passeios de 3 a 5 pontos a até 40 m (antes 2 ou 3 a até 28 m), em ruas, na praça e perto do templo, pausas de 2 a 5 s, e descanso em casa de 4 a 8 s (antes 10 a 20). No teste de 5 min sem tarefas, com 70 moradores, a contagem foi de 182 mil amostras na rua contra 14 mil em casa. `rotinas.noite` já está pronto para o ciclo de dia e noite: ligado, ninguém começa passeio e quem passeia volta para casa. Válvula de segurança: com mais de 60 moradores e quadro acima de 33 ms por 3 s seguidos, o limite de passeantes cai para 75% (mínimo 10) e os excedentes voltam para casa, primeiro os mais longe da câmera; abaixo de 25 ms o limite sobe 10% a cada 5 s até liberar. Só mexe em quem está passeando. Constantes `VALVULA_*` em `rotinas.gd`; regra registrada no planejamento. `testar_tempo_livre` confere a proporção, a válvula descendo e voltando, a entrega intacta e a noite.
