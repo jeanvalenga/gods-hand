@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## M4 · Árvore fica na mão
+
+19 dez, pelo Claude. Um clique numa árvore arranca e ela fica na mão sem segurar o botão (`na_mao` em `avora.gd`). Segurar o clique de novo por 0,3 s planta no ponto, com as regras de antes: só fora da praça e das vias, e na via ela fica deitada (B4). Um clique curto solta com a velocidade da mão, como vai ser a pedra na M5: parada cai deitada, em movimento é arremessada. O backlog não dizia o que fazer com o clique curto, e essa escolha mantém o arremesso da árvore. Esc e chacoalhar sem clique soltam a árvore deitada onde a mão está. Aldeão e pedra continuam como antes. Junto: com algo na mão, mexer a câmera sem mexer o mouse agora também tira a mão do ponto de origem (antes, a árvore voltava ao lugar de origem). Teste novo `testar_arvore_na_mao` e o teste geral de pegar e arremessar ajustado.
+
 ## M3 · Chacoalhar cancela o molde
 
 19 dez, pelo Claude. Com qualquer molde na mão (casa, santuário, totem ou estrada), chacoalhar o mouse cancela como o Esc, com o som curto `cancelar`. O detector fica em `godot/chacoalho.gd`, para ser reaproveitado na M4: conta viradas de sentido no movimento horizontal da tela, e cada golpe precisa cobrir 9% da largura da janela em até 0,3 s; três viradas em menos de 1 s disparam. Tremidas de até 12 px no sentido contrário não contam como virada. Girar a câmera com o direito ou o central e arrastar o mapa zeram a contagem. Teste novo `testar_chacoalho` em `godot/tests/avora_test.gd`.
