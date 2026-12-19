@@ -159,6 +159,7 @@ func testar() -> void:
 	ok = testar_rotinas(vila) and ok
 	ok = testar_obras(vila) and ok
 	ok = testar_locais(vila) and ok
+	ok = testar_arvore_na_via(vila) and ok
 	vila.free()
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
@@ -609,6 +610,20 @@ func testar_obras(vila) -> bool:
 				return c.obras.size() == 1 and r.estoque.madeira == 0 and vila.giro == giro
 	return false
 
+func testar_arvore_na_via(vila) -> bool:
+	var c = vila.construcao
+	var r = vila.rotinas
+	# A via concluída pelo jogador também impede replantio.
+	var via = c.vias.back()
+	var meio_via: Vector2 = via.a.lerp(via.b, 0.5)
+	var arvore_via = r.reservas.keys().filter(func(n): return vila.tutu.disponivel(n))[0]
+	vila.pousar(arvore_via, vila.solo_em(Vector3(meio_via.x,0,meio_via.y)), Vector3.ZERO)
+	if not vila.tutu.disponivel(arvore_via) or absf(arvore_via.rotation.z) < 1:
+		print("Falhou ao deitar árvore na via construída")
+		return false
+	print("Árvore deitada na via construída ", via.pronta)
+	return via.pronta
+
 func testar_locais(vila) -> bool:
 	var r = vila.rotinas
 	var m = r.moradores[0]
@@ -773,6 +788,14 @@ func testar_tutu(vila) -> bool:
 		return false
 	var fonte = t.arvore
 	var inicial = r.estoque.madeira
+	# Soltura parada em rua de terra e no piso da praça, fora do depósito.
+	var reserva = r.reservas[fonte]
+	for q in [vila.construcao.cidade(0,21), vila.construcao.cidade(9,6)]:
+		vila.pousar(fonte, vila.solo_em(Vector3(q.x,0,q.y)), Vector3.ZERO)
+		ok = ok and t.disponivel(fonte) and absf(fonte.rotation.z) > 1 and r.reservas[fonte] == reserva
+	t.buscar()
+	ok = ok and t.arvore == fonte and r.estoque.madeira == inicial
+	print("Árvore deitada na rua e na praça, escolhida pelo Tutu ", ok)
 	var ergueu := false
 	var levou := false
 	for i in 500:
@@ -1096,6 +1119,11 @@ func testar_partida() -> bool:
 	v.giro = 1.23
 	v.rotinas.fe = 77.5
 	var fonte = v.rotinas.reservas.keys()[0]
+	var tronco = v.rotinas.reservas.keys().filter(func(n): return n != fonte and v.tutu.disponivel(n))[0]
+	var rua = v.construcao.cidade(0,21)
+	v.pousar(tronco, v.solo_em(Vector3(rua.x,0,rua.y)), Vector3.ZERO)
+	var queda: Vector3 = tronco.position
+	ok = ok and v.arvore_deitada(tronco) and v.construcao.ligado(v.rotinas.plano(queda))
 	fonte.position.x += 2
 	var ponto = fonte.position
 	v.rotinas.reservas[fonte] = 7
@@ -1113,6 +1141,9 @@ func testar_partida() -> bool:
 	ok = ok and v.milagres.chuvas.size() == 1 and v.milagres.incendios.size() == 1
 	ok = ok and r.moradores.size() == 18 and r.moradores[0].carga == 2 and r.painel.text.contains("18/24")
 	ok = ok and r.reservas.keys().any(func(n): return n.position == ponto and r.reservas[n] == 7)
+	var preservada: bool = r.reservas.keys().any(func(n): return n.position == queda and absf(n.rotation.z) > 1 and v.tutu.disponivel(n))
+	print("Árvore deitada na mesma posição após recarga ", preservada)
+	ok = ok and preservada
 	ok = ok and c.obras.size() == 1 and c.obras[0].feito == 4.5 and c.vias.back().pronta
 	ok = ok and c.prontos.size() == 10 and c.historico.all(func(o): return o.modelo.is_visible_in_tree())
 	ok = ok and indices_mato(v) == mato_final

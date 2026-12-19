@@ -273,7 +273,8 @@ func realocar_fontes() -> void:
 		if objeto.scene_file_path.get_file().get_basename() not in FONTES or objeto == tutu.carga:
 			continue
 		var q := Vector2(objeto.position.x, objeto.position.z)
-		if construcao.lugar_de_arvore(q):
+		# Ao continuar a partida, preservar o tronco solto que aguarda o Tutu.
+		if arvore_deitada(objeto) or construcao.lugar_de_arvore(q):
 			continue
 		var achou := false
 		for anel in range(1, 40):
@@ -532,7 +533,8 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3) -> void:
 			tutu.animacao.reagir("comer")
 			remover_arvore(objeto)
 			return
-		objeto.rotation.z = PI/2 if lancado else 0.0
+		# A árvore ocupa espaço diferente deitada. Definir a posição do tronco antes de acomodar.
+		objeto.rotation.z = PI/2 if lancado or construcao.ligado(p, true) else 0.0
 	if lancado:
 		for m in rotinas.moradores:
 			if not m.corpo.visible or m.corpo in voos or m.corpo == tutu.carga or m.corpo == segurado:
@@ -556,7 +558,12 @@ func projecao(caixa: AABB) -> Rect2:
 func area(objeto: Node3D, ponto: Vector3) -> Rect2:
 	return projecao(Transform3D(objeto.basis, ponto) * caixas[objeto])
 
+func arvore_deitada(objeto: Node3D) -> bool:
+	return objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb") and absf(objeto.rotation.z) > 1
+
 func acomodar(objeto: Node3D, ponto: Vector3) -> void:
+	var arvore: bool = objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb")
+	var deitada := arvore_deitada(objeto)
 	var ocupados := fixos.duplicate()
 	for outro in caixas:
 		if outro != objeto and outro not in voos:
@@ -569,9 +576,12 @@ func acomodar(objeto: Node3D, ponto: Vector3) -> void:
 			var limite := area(objeto, candidato).grow(0.05)
 			if ocupados.any(func(r: Rect2): return r.intersects(limite)):
 				continue
+			# Se a grama estiver ocupada, não desviar o plantio para a rua.
+			if arvore and not deitada and construcao.ligado(Vector2(candidato.x, candidato.z), true):
+				continue
 			var solo = solo_em(candidato)
 			if solo != null:
 				objeto.position = solo
-				if objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb") and absf(objeto.rotation.z) > 1:
+				if deitada:
 					objeto.position.y += 0.85 * objeto.scale.x
 				return

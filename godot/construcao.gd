@@ -185,11 +185,11 @@ func encaixe(p: Vector2) -> Vector2:
 			return q
 	return p
 
-func ligado(p: Vector2) -> bool:
-	if PRACA.has_point((p-CENTRO).rotated(0.55)):
+func ligado(p: Vector2, incluir_obras := false) -> bool:
+	if na_praca(p):
 		return true
 	for r in vias:
-		if r.pronta and p.distance_to(Geometry2D.get_closest_point_to_segment(p,r.a,r.b)) <= r.raio:
+		if (r.pronta or incluir_obras) and p.distance_to(Geometry2D.get_closest_point_to_segment(p,r.a,r.b)) <= r.raio:
 			return true
 	return false
 
