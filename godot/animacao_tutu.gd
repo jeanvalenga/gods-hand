@@ -67,10 +67,14 @@ func _init(corpo: Node3D) -> void:
 					for k in pontos.size():
 						var raiz := 1.0 - smoothstep(-0.12, 0.45, pontos[k].y)
 						pontos[k].x -= signf(no.position.x) * 0.13 * raiz
-						pontos[k].y -= 0.15 * raiz
+						pontos[k].y -= 0.21 * raiz
+						if parte.get_index() >= 2:
+							# Recuar o forro na base para a pelagem cobrir a junção.
+							pontos[k].z -= 0.17 * raiz
 						pontos[k].z *= 1.0 + 0.21 * raiz
 					dados[Mesh.ARRAY_VERTEX] = pontos
 					orelha.vincular(parte, dados)
+			orelha.pelagem(no.get_child(0), true)
 	coluna = Cadeia.new(tronco, [Vector3.UP * 1.25, Vector3.UP * 2.17, Vector3.UP * 2.9])
 	for parte in tronco.get_children():
 		if parte is MeshInstance3D:
@@ -89,6 +93,7 @@ func _init(corpo: Node3D) -> void:
 		correcoes.append(Quaternion(eixo, plano))
 	correcoes.append(correcoes.back())
 	rabo.vincular(cauda.get_child(0))
+	Cadeia.texturizar(ponta, cauda.get_child(0).mesh.surface_get_material(0).albedo_texture)
 	atraso.resize(rabo.curva.size())
 	atualizar(0, 0, false)
 

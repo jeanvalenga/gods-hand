@@ -440,6 +440,8 @@ func testar_fluidez(vila) -> bool:
 		var ponto: Vector3 = junta.ossos.get_bone_global_pose(2).origin
 		membros = membros and junta.pata.position.is_equal_approx(ponto)
 		membros = membros and junta.ossos.get_parent().get_child(0).skin == junta.pele
+		membros = membros and junta.ossos.get_parent().get_node("Pelagem").skin == junta.pele
+		membros = membros and junta.pata.get_child(0).material_override.albedo_texture != null
 	resultado.membros = membros and a.cotovelos.size() == 2 and a.joelhos.size() == 2
 	a.tempo = 0
 	a.impulso = 0
