@@ -10,12 +10,12 @@ Ordem definida pelo Jean em 18 dez e revista no mesmo dia, depois de ele analisa
 
 1. **Godot AI.** Integração concluída em 18 dez (4.6.2). Ver o [histórico](historico.md#18-dez--integração-do-godot-ai-462).
 2. **Compatibility e Forward+.** Comparação e ajuste da luz básica no branch separado `teste/forward-plus`. Validar na GTX 1050 Ti antes de migrar. Ver a [decisão de renderização](#renderização) e o [histórico da comparação](historico.md#18-dez--comparação-compatibility--forward).
-3. **Fluidez, etapa curta.** Comparar o branch `fluidez` com a `main` em Compatibility enquanto a validação gráfica está pendente. Aguardar o teste do Jean antes de integrar.
+3. **Fluidez, etapa curta.** Jean aprovou a etapa integrada na `main` em Compatibility. Forward+ continua separado.
    - Suavizar apenas a apresentação da mão. Preservar a resposta imediata da seleção e dos gestos.
    - Acelerar e frear os aldeões, suavizar as curvas e transições, sincronizar os passos com o deslocamento e variar a fase da caminhada.
-   - Fazer o Tutu olhar para a mão ou um alvo próximo. Preservar as animações da cauda e das orelhas.
-   - No branch `fluidez`, testar repouso com dedos independentes, pulso inclinado e preparação da pegada. Para pedras, estimar o peso pelo volume da caixa local multiplicado pelo fator de escala de volume. Limite experimental de 12 m³ de caixa. Acima disso, avisar e impedir a pegada. A coleta dos aldeões continua igual.
-   - Deixar outras pegadas, mudanças na locomoção do Tutu e simplificação de animações distantes para avaliação posterior.
+   - Fazer o Tutu olhar para a mão ou um alvo próximo. Manter a cauda articulada e a base das orelhas presa à cabeça.
+   - Manter repouso com dedos independentes, pulso inclinado e preparação da pegada. Para pedras, estimar o peso pelo volume da caixa local multiplicado pelo fator de escala de volume. Limite experimental de 12 m³ de caixa. Acima disso, avisar e impedir a pegada. A coleta dos aldeões continua igual.
+   - Conferir as pegadas do terreno e da bola de fogo e a flexão dos membros do Tutu no jogo.
 4. **Retomar a Alpha 0.1** pelo [backlog](backlog.md), a partir da checklist e da 2.2.
 5. **Renovação visual geral com o Higgsfield,** no futuro, quando o Jean tiver acesso.
 

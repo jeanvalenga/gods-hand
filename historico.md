@@ -2,6 +2,12 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Integração da fluidez e revisão dos controles
+
+Jean aprovou a movimentação do branch `fluidez`, integrado até 729d89e. O jogo continua em Compatibility. A abertura mostra pedestres na praça sem avançar o save. Alt+Tab preserva a pegada. A mão agarra o chão ao arrastar a câmera e sustenta o fogo na palma. Tutu ganhou articulação nos membros e na base das orelhas.
+
+A velocidade ao soltar decide entre queda e arremesso. Só árvores plantam. Pedras rolam e atingem aldeões. A chuva cria menos árvores e as chamas têm bordas suaves. O relatório de desempenho inclui a configuração usada. A [checklist](backlog.md#checklist-das-17h) reúne a conferência pendente no Windows.
+
 ## Movimento do Tutu e dos aldeões · somente no branch `fluidez`
 
 - Tutu recebeu uma coluna de três ossos, respiração na barriga, rotação de ombros e quadril, orelhas independentes e cauda com nove ossos. O giro do corpo se propaga até a ponta branca. Preservadas as poses de interação e a locomoção bípede.
