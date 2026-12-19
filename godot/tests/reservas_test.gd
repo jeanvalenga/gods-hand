@@ -53,8 +53,9 @@ func testar() -> void:
 		outro.alvo = v.get_node("Templo").position
 	for i in 220:
 		r.atualizar(0.1)
-		ok = ok and m.estado == "em_casa" and not m.corpo.visible
-	print("Sem tarefa ou vaga de oração, continua em casa ", ok)
+		# R4: pode sair para o tempo livre (passeio), nunca para ficar livre ou esperando à toa.
+		ok = ok and (m.estado == "em_casa" and not m.corpo.visible or m.estado in ["sair", "passear", "passeio_pausa", "voltar", "entrar"])
+	print("Sem tarefa ou vaga de oração, continua em casa ou passeia ", ok)
 	for outro in r.moradores:
 		outro.corpo.position = outro.casa.global_position
 		outro.tipo = "madeira"

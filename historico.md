@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## R4 · Tempo livre
+
+19 dez à noite, pelo Claude, com a decisão do Jean. Quando acorda em casa sem tarefa e sem oração, o aldeão tem 35% de chance de sair para um passeio: 2 ou 3 pontos em ruas prontas a até 28 m da casa (e às vezes a praça), andando 20% mais devagar, com pausas de 2 a 4 s em cada ponto, e depois volta para casa. Só sai se a primeira rota existir. Quem está passeando entra na distribuição como livre, então uma árvore, pedra ou obra o chama no meio do passeio. As rotas são curtas e decididas só quando ele acorda (a cada 10 a 20 s), para não pesar com muitos aldeões. A coleta por conta própria, com chance baixa e maior quando a profissão combina, ficou registrada no planejamento para a 2.2. Teste novo `testar_tempo_livre`; o teste de reservas aceita o passeio como alternativa a ficar em casa.
+
 ## R3 · Casas afastadas sem entra e sai
 
 19 dez à noite, pelo Claude. Reproduzido primeiro em teste: uma casa a 88 m do depósito, sem árvores nem pedras livres. Depois de voltar da oração, o aldeão entrava com `sem_tarefa` desligado; em 1 a 5 s saía (`sair` → `espera` → `livre`) e a distribuição o mandava de volta para casa, repetindo o ciclo. Agora quem está em casa só sai com destino: entrega, oração ou uma tarefa da distribuição. Sem isso continua descansando e fica disponível para ser chamado. A tarefa escolhida com ele em casa passa pela porta (`sair_para`) e segue dali, mantendo a reserva; se travar na saída, o prazo libera a reserva como na rua. Se a rota de volta não chega à frente da porta, ele fica livre fora de casa por 60 s em vez de insistir a cada 2 s. `frente_da_casa` tenta a diagonal e os lados antes de cair na própria porta. Teste novo `testar_casa_afastada` (com e sem árvores livres e com a frente da casa bloqueada); o de porta passou a sair com carga para entregar. A coleta continua sem limite de distância na escolha do morador: uma busca longa é uma tarefa de verdade, não um loop.

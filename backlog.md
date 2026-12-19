@@ -102,7 +102,7 @@ Lista do GPT depois do teste do Jean, sobre 54740c6. O Claude faz os itens 1 a 3
 - [x] **R1 · Árvore e pedra param onde a física deixou.** Sem pulo nem som de cancelar no fim. Só são acomodadas se pararem dentro de um lote, do Tutu ou de outra pedra. Baque de impacto por material (pedra, madeira, aldeão).
 - [x] **R2 · Queda dupla do aldeão.** Arremesso, impacto, rola ou desliza, repouso e levanta uma vez só. O repique acontece já caído.
 - [x] **R3 · Loop das casas afastadas.** Teste com casas afastadas; o aldeão só sai com destino válido (tarefa, oração ou entrega).
-- [ ] **R4 · Tempo livre.** Aldeão sem tarefa passeia pela cidade e volta para casa.
+- [x] **R4 · Tempo livre.** Aldeão sem tarefa passeia pela cidade e volta para casa (decisão do Jean em 19 dez). A coleta por conta própria, com chance baixa e maior com profissão, ficou no [planejamento](planejamento.md#população-fome-e-autonomia-antes-da-22) para a 2.2.
 - [ ] R5 · Desempenho (referência antes das animações novas). R6 · Curvas e movimento natural. R7 · Nuvem da chuva.
 
 ## Checklist das 17h
@@ -120,6 +120,7 @@ Lista do GPT depois do teste do Jean, sobre 54740c6. O Claude faz os itens 1 a 3
 - [ ] R1 · Jogar pedras e árvores em vários lugares, perto de árvores, casas e no morro. Elas devem parar onde caíram, sem pular no fim, e soar como um baque de pedra ou de madeira, não como cancelar. Jogar uma pedra num lote ainda a tira de cima da casa.
 - [ ] R2 · Arremessar aldeões com a mão (forte e fraco), deixar o Tutu jogar um e acertar um com pedra. Cada um deve cair uma vez (com um pulinho já deitado), rolar ou deslizar, ficar no chão e levantar uma vez só.
 - [ ] R3 · Construir uma casa bem longe do depósito e observar o morador dela por uns minutos, com e sem árvores livres. Ele só sai para buscar algo, rezar ou entregar; ninguém sai e volta logo em seguida.
+- [ ] R4 · Com poucas árvores livres, observar os aldeões que ficam sem tarefa: de vez em quando um sai de casa, anda devagar por ruas e pela praça perto de casa, para um pouco, segue e volta. Soltar uma árvore perto de quem está passeando: ele deve ir buscá-la.
 
 **Conferências anteriores**
 

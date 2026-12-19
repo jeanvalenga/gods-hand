@@ -249,6 +249,7 @@ func testar() -> void:
 	ok = (await testar_partida()) and ok
 	ok = (await testar_porta()) and ok
 	ok = (await testar_casa_afastada()) and ok
+	ok = (await testar_tempo_livre()) and ok
 	ok = (await testar_menu()) and ok
 	ok = (await testar_cidade()) and ok
 	DirAccess.remove_absolute(opcoes_do_teste)
@@ -3119,7 +3120,7 @@ func testar_casa_afastada() -> bool:
 			if m.estado != anterior:
 				# Saindo de casa, o primeiro estado depois da porta tem de ser um destino de verdade.
 				if anterior in ["em_casa", "sair"] and m.estado not in ["sair", "em_casa"]:
-					if m.estado in ["templo", "buscar", "canteiro", "madeira_obra", "entregar", "fugir"] or (m.estado == "espera" and m.carga > 0):
+					if m.estado in ["templo", "buscar", "canteiro", "madeira_obra", "entregar", "fugir", "passear"] or (m.estado == "espera" and m.carga > 0):
 						saidas_validas += 1
 					else:
 						a_toa += 1
@@ -3138,4 +3139,64 @@ func testar_casa_afastada() -> bool:
 		DirAccess.remove_absolute(caminho)
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Casa afastada ", resultados, " ", ok)
+	return ok
+
+# R4 · Tempo livre: sem tarefa, o aldeão sai para umas voltas em ruas e na praça perto de casa, com
+# pausas, e volta. Uma árvore livre por perto o chama no meio do passeio.
+func testar_tempo_livre() -> bool:
+	var caminho := "user://tempo-livre-%d.save" % Time.get_ticks_usec()
+	var jogo = await abrir_partida(caminho)
+	jogo.comecar()
+	var v = jogo.vila
+	var r = v.rotinas
+	r.preparar_mapa()
+	var arvore: Node3D
+	for n in r.reservas:
+		if arvore == null and not n.scene_file_path.ends_with("/pedra.glb"):
+			arvore = n
+		r.reservas[n] = 0
+	var resultados := {}
+	# Todo mundo sem tarefa: em 5 minutos alguém passeia, pausa e volta, e ninguém fica "livre" à toa.
+	var passearam := {}
+	var pausaram := {}
+	var voltaram := {}
+	var longe := 0.0
+	for i in 3000:
+		r.atualizar(0.1)
+		for m in r.moradores:
+			if m.estado == "passear":
+				passearam[m] = true
+				longe = maxf(longe, r.plano(m.alvo).distance_to(r.plano(m.casa.global_position)))
+			elif m.estado == "passeio_pausa":
+				pausaram[m] = true
+			elif m.estado == "em_casa" and passearam.has(m):
+				voltaram[m] = true
+	resultados.passeiam = passearam.size() >= 3 and pausaram.size() >= 3 and voltaram.size() >= 2
+	resultados.perto = longe > 0 and longe <= r.PASSEIO_RAIO * 1.5 + 3
+	# No meio do passeio, uma árvore livre ao lado chama o aldeão.
+	var m = r.moradores[0]
+	m.esperar()
+	m.estado = "em_casa"
+	m.corpo.hide()
+	m.corpo.position = m.casa.global_position
+	var saiu: bool = r.iniciar_passeio(m)
+	for i in 200:
+		r.atualizar(0.1)
+		if m.estado == "passear":
+			break
+	resultados.saiu = saiu and m.estado == "passear" and m.corpo.visible
+	var ponto = v.solo_em(m.corpo.position + Vector3(3, 0, 0))
+	arvore.position = ponto
+	r.reservas[arvore] = 12
+	r.tentativas.clear()
+	for i in 40:
+		r.atualizar(0.25)
+		if arvore in r.moradores.map(func(x): return x.fonte):
+			break
+	var chamado = r.moradores.filter(func(x): return x.fonte == arvore)
+	resultados.interrompe = chamado.size() == 1 and chamado[0].passeio.is_empty() and chamado[0].estado in ["buscar", "trabalhar"]
+	jogo.free()
+	DirAccess.remove_absolute(caminho)
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Tempo livre ", resultados, " longe ", snappedf(longe, 0.1), " ", ok)
 	return ok

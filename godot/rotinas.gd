@@ -41,6 +41,8 @@ class Morador:
 	var casa_falhou_em := -INF
 	# Rota que começa depois de sair pela porta (tarefa ou oração escolhida com ele dentro de casa).
 	var depois_de_sair := {}
+	# R4 · Tempo livre: pontos do passeio que faltam (ruas e praça perto de casa).
+	var passeio: Array[Vector3] = []
 	# Pegando fogo (B5.1): chamas no corpo e se corre para a água.
 	var chamas: Node3D
 	var para_agua := false
@@ -73,6 +75,7 @@ class Morador:
 		velocidade = 0.0
 		direcao_final = INF
 		depois_de_sair = {}
+		passeio.clear()
 		estado = "espera"
 		sem_tarefa = false
 		corpo.show()
@@ -164,6 +167,65 @@ func sair_para(m: Morador, caminho: PackedVector2Array, local: Vector3, estado: 
 	m.sem_tarefa = false
 	atravessar_porta(m, false)
 	m.depois_de_sair = {caminho=caminho, alvo=local, estado=estado}
+
+# R4 · Tempo livre. Sem tarefa, de vez em quando o aldeão sai de casa para dar umas voltas em ruas e
+# na praça perto dela, com pausas, e volta. Rotas curtas e decididas só quando ele acorda em casa,
+# para não pesar com muitos aldeões. Uma tarefa ou obra o chama no meio do passeio.
+const PASSEIO_RAIO := 28.0
+const CHANCE_PASSEIO := 0.35
+
+func pontos_de_passeio(origem: Vector2) -> Array[Vector2]:
+	var c = vila.construcao
+	var lista: Array[Vector2] = []
+	var setor := Vector2i((origem / c.SETOR_VIA).floor())
+	var alcance := ceili(PASSEIO_RAIO / c.SETOR_VIA)
+	for dx in range(-alcance, alcance + 1):
+		for dz in range(-alcance, alcance + 1):
+			for r in c.setores_vias.get(setor + Vector2i(dx, dz), []):
+				if not r.pronta:
+					continue
+				var q: Vector2 = r.a.lerp(r.b, randf())
+				if q.distance_to(origem) <= PASSEIO_RAIO and q not in lista:
+					lista.append(q)
+	var praca: Vector2 = c.CENTRO + Vector2(randf_range(-12, 12), randf_range(-15, 9)).rotated(-0.55)
+	if praca.distance_to(origem) <= PASSEIO_RAIO * 1.5:
+		lista.append(praca)
+	lista.shuffle()
+	return lista
+
+func iniciar_passeio(m: Morador) -> bool:
+	var em_casa := m.estado == "em_casa"
+	var inicio := frente_da_casa(m) if em_casa else m.corpo.position
+	var pontos := pontos_de_passeio(plano(inicio))
+	var destinos: Array[Vector3] = []
+	for q in pontos.slice(0, randi_range(2, 3)):
+		var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+		if solo != null:
+			destinos.append(solo)
+	if destinos.is_empty():
+		return false
+	var primeiro: Vector3 = destinos.pop_front()
+	var rota := calcular_rota(inicio, primeiro, "passear", 0.0)
+	if rota.is_empty():
+		return false
+	if em_casa:
+		sair_para(m, rota, primeiro, "passear")
+	else:
+		iniciar_rota(m, rota, primeiro, "passear")
+	m.sem_tarefa = true
+	m.passeio = destinos
+	return true
+
+func continuar_passeio(m: Morador) -> void:
+	while not m.passeio.is_empty():
+		var proximo: Vector3 = m.passeio.pop_front()
+		if ir(m, proximo, "passear"):
+			return
+	var ocioso := m.sem_tarefa
+	if not ir(m, frente_da_casa(m), "voltar"):
+		m.esperar()
+		m.casa_falhou_em = relogio
+	m.sem_tarefa = ocioso
 
 func ocupar_casa(casa: Node3D) -> void:
 	var m := nascer(casa)
@@ -325,6 +387,7 @@ func reservar(livres: Array[Morador], tarefa: Node3D, alvo: Vector3, estado: Str
 	orcamento -= 1
 	if escolhido:
 		escolhido.sem_tarefa = false
+		escolhido.passeio.clear()
 		tentativas.erase(chave)
 		livres.erase(escolhido)
 		if escolhido.estado == "em_casa":
@@ -391,7 +454,7 @@ func distribuir() -> void:
 	for m in moradores:
 		if m.fonte:
 			ocupadas[m.fonte] = true
-		elif m.disponivel_em <= relogio and (m.estado == "livre" or (m.estado == "em_casa" and m.sem_tarefa)):
+		elif m.disponivel_em <= relogio and (m.estado in ["livre", "passear", "passeio_pausa"] or (m.estado == "em_casa" and m.sem_tarefa)):
 			livres.append(m)
 	for chave in tentativas.keys():
 		if not is_instance_id_valid(chave) or relogio > tentativas[chave].depois + 30:
@@ -808,6 +871,8 @@ func andar(m: Morador, dt: float) -> void:
 		velocidade = 5.5
 	elif vila.construcao.ligado(p):
 		velocidade *= 1.6
+	if m.estado == "passear":
+		velocidade *= 0.8
 	var correr := velocidade > 3
 	var proximo := m.caminho[0]
 	var distancia := p.distance_to(proximo)
@@ -901,6 +966,10 @@ func andar(m: Morador, dt: float) -> void:
 			m.pacote.hide()
 			m.viagens += 1
 			m.esperar()
+		"passear":
+			m.estado = "passeio_pausa"
+			m.tempo = randf_range(2, 4)
+			m.animar("Man_Idle")
 		"templo":
 			m.estado = "rezar"
 			m.brilho.emitting = true
@@ -1008,9 +1077,13 @@ func atualizar(dt: float) -> void:
 				elif randf() < 0.22 and not oracao_cheia() and rezar_perto(m):
 					m.ja_rezou = true
 					m.viagens = 0
+				elif randf() < CHANCE_PASSEIO and iniciar_passeio(m):
+					pass
 				else:
 					m.sem_tarefa = true
 					m.tempo = randf_range(10, 20)
+			"passeio_pausa":
+				continuar_passeio(m)
 			"espera":
 				m.tempo = 2
 				decidir(m)
