@@ -13,6 +13,8 @@ var chuvas: Array[Dictionary] = []
 var incendios := {}
 var brotos: Dictionary[Node3D, float] = {}
 var mira := MeshInstance3D.new()
+# M6: chama acesa na mão enquanto o milagre do fogo está escolhido e ainda não virou bola.
+var chama_na_mao := Node3D.new()
 
 func _init(cena: Node3D) -> void:
 	vila = cena
@@ -33,6 +35,21 @@ func _init(cena: Node3D) -> void:
 	mira.material_override = tinta("69ccff")
 	mira.hide()
 	vila.add_child(mira)
+	var nucleo := MeshInstance3D.new()
+	var esfera_chama := SphereMesh.new()
+	esfera_chama.radius = 0.22
+	esfera_chama.height = 0.44
+	nucleo.mesh = esfera_chama
+	nucleo.material_override = tinta("ffb347")
+	nucleo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	chama_na_mao.add_child(nucleo)
+	var labaredas := particulas("ff6418", 0.18, 2.2)
+	labaredas.amount = 20
+	labaredas.lifetime = 0.4
+	(labaredas.mesh as BoxMesh).size = Vector3(0.14, 0.26, 0.14)
+	chama_na_mao.add_child(labaredas)
+	chama_na_mao.hide()
+	vila.add_child(chama_na_mao)
 
 func tinta(cor: String) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -54,6 +71,15 @@ func mirar(p: Variant) -> void:
 	mira.visible = escolha == "Chuva" and p != null
 	if mira.visible:
 		mira.position = p + Vector3.UP * 0.3
+	chama_na_mao.visible = escolha == "Fogo" and bola == null and p != null
+
+# Chamado depois da mão se mover no quadro, para a chama não ficar um quadro atrás.
+func seguir_mao() -> void:
+	var ponta: Vector3 = vila.mao.ponto
+	if not ponta.is_finite():
+		chama_na_mao.hide()
+	elif chama_na_mao.visible:
+		chama_na_mao.position = ponta + Vector3.DOWN * 0.15
 	for nome in ["Chuva", "Fogo"]:
 		var b: Button = vila.construcao.barra.get_node(nome)
 		b.modulate = Color("bcbcbc") if vila.rotinas.fe < CUSTO else Color.WHITE
@@ -103,6 +129,31 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 	if not e.pressed:
 		pressionou = false
 	return true
+
+# Lançamento: clarão na mão e um rastro de fogo e fumaça que fica para trás no ar.
+func lancar(fogo: Node3D) -> void:
+	var rastro := particulas("ff7a1c", 0.12, 0.6)
+	rastro.name = "Rastro"
+	rastro.local_coords = false
+	rastro.amount = 40
+	rastro.lifetime = 0.5
+	rastro.direction = Vector3.UP
+	rastro.spread = 180
+	rastro.scale_amount_min = 0.5
+	rastro.scale_amount_max = 1.0
+	(rastro.mesh as BoxMesh).size = Vector3(0.12, 0.12, 0.12)
+	fogo.add_child(rastro)
+	clarao(fogo.position, 0.9, "ffd27a", 0.25)
+
+func clarao(p: Vector3, tamanho: float, cor: String, duracao: float) -> void:
+	var luz := esfera(p, Vector3.ONE * tamanho * 0.3, cor)
+	var mat := luz.material_override as StandardMaterial3D
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	luz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var giro := luz.create_tween().set_parallel()
+	giro.tween_property(luz, "scale", Vector3.ONE * tamanho * 2, duracao)
+	giro.tween_property(mat, "albedo_color:a", 0.0, duracao)
+	giro.chain().tween_callback(luz.queue_free)
 
 func bola_de_fogo(p: Vector3) -> Node3D:
 	var fogo := esfera(p,Vector3.ONE * 0.66,"ff9526")
@@ -177,6 +228,17 @@ func explodir(p: Vector3) -> void:
 	efeito.position = p
 	vila.add_child(efeito)
 	efeito.finished.connect(efeito.queue_free)
+	# M6: clarão e fumaça subindo deixam a explosão mais bonita.
+	clarao(p + Vector3.UP * 0.6, 3.2, "eef6ff" if mar else "ffcf6a", 0.35)
+	var fumaca := particulas("bdbdbd" if mar else "5d5753", 1.6, 2.2)
+	fumaca.one_shot = true
+	fumaca.explosiveness = 0.7
+	fumaca.amount = 18
+	fumaca.lifetime = 1.6
+	(fumaca.mesh as BoxMesh).size = Vector3(0.5, 0.5, 0.5)
+	fumaca.position = p + Vector3.UP * 0.5
+	vila.add_child(fumaca)
+	fumaca.finished.connect(fumaca.queue_free)
 	if mar:
 		vila.missao("Fogo")
 		return

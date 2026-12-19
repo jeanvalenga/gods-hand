@@ -720,11 +720,25 @@ func testar_milagres(vila) -> bool:
 	var arvore = vila.get_node("Arvore14")
 	arvore.position = solo
 	clicar(vila,fogo)
+	# M6: com o fogo escolhido, a chama aparece na mão; vira bola ao apertar.
+	for i in 3:
+		vila._physics_process(1.0 / 60)
+	r.fe = 80
+	var chama: bool = magia.chama_na_mao.visible and magia.chama_na_mao.position.distance_to(vila.mao.ponto) < 0.5
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
 	ok = ok and magia.bola != null and vila.segurado == magia.bola and r.fe == 40
+	vila._physics_process(1.0 / 60)
+	r.fe = 40
+	chama = chama and not magia.chama_na_mao.visible
+	var bola_lancada = magia.bola
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,false)
+	chama = chama and bola_lancada in vila.voos and bola_lancada.has_node("Rastro")
+	var filhos: int = vila.get_child_count()
 	for i in 25:
 		vila.atualizar_voos(0.02)
+	chama = chama and vila.get_child_count() >= filhos + 2
+	print("Chama na mão, rastro e explosão ", chama)
+	ok = ok and chama
 	ok = ok and vila.voos.is_empty() and arvore in magia.incendios and magia.alinhamento == -8
 	ok = ok and m.estado in ["em_chamas","olhar"]
 	clicar(vila,chuva)

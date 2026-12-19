@@ -534,6 +534,7 @@ func _physics_process(dt: float) -> void:
 		amostrar(chao)
 		chao = destino(chao)
 	mao.atualizar(self,chao,dt)
+	milagres.seguir_mao()
 
 func amostrar(ponto: Vector3) -> void:
 	while not historico.is_empty() and tempo - historico[0].y > 0.12:
@@ -546,6 +547,7 @@ func soltar(chao: Variant) -> void:
 		amostrar(ponto)
 		segurado.position = ponto + Vector3.UP * 1.2
 		voos[segurado] = impulso_do_arrasto()
+		milagres.lancar(segurado)
 		segurado.create_tween().tween_property(segurado, "scale", Vector3.ONE * 2.2, 0.2)
 		milagres.bola = null
 		return
