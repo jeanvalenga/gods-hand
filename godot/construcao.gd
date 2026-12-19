@@ -59,6 +59,9 @@ var juncoes: Array = []
 var grude_alvo = null
 var grude_arco := 0.0
 var valido := false
+# M2: mato escondido pelo molde da estrada (setor -> malha e visibilidade de antes).
+var mato_do_molde := {}
+var grades_do_mato := {}
 
 func cidade(u: float, v: float) -> Vector2:
 	return CENTRO + Vector2(u,v).rotated(-0.55)
@@ -141,6 +144,7 @@ func capacidade() -> int:
 	return total
 
 func cancelar() -> void:
+	devolver_mato()
 	if molde:
 		molde.queue_free()
 		molde = null
@@ -178,6 +182,21 @@ func selecionar(nome: String) -> void:
 		parte.material_override = tinta
 		parte.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	molde.hide()
+
+# Molde da estrada: devolve o mato da prévia anterior e esconde o que fica sob a faixa atual.
+func esconder_mato() -> void:
+	devolver_mato()
+	var faixa: MeshInstance3D = molde.get_child(0)
+	if faixa.mesh == null:
+		return
+	Vegetacao.limpar_faixas(vila.get_node("Mato"), faixa, range(faixa.mesh.get_surface_count()), mato_do_molde, grades_do_mato)
+
+func devolver_mato() -> void:
+	for setor in mato_do_molde:
+		if is_instance_valid(setor):
+			setor.mesh = mato_do_molde[setor][0]
+			setor.visible = mato_do_molde[setor][1]
+	mato_do_molde.clear()
 
 func encaixe(p: Vector2) -> Vector2:
 	for r in vias:
@@ -391,6 +410,7 @@ func validar_estrada(p: Vector3) -> bool:
 			visual.mesh = anel
 		visual.position = Vector3(fim.x,p.y+0.2,fim.y)
 		ultimo_trecho = null
+		devolver_mato()
 		return false
 	visual.position = Vector3.ZERO
 	if trilha.is_empty() or trilha[0] != inicio:
@@ -399,6 +419,7 @@ func validar_estrada(p: Vector3) -> bool:
 	fim = trilha[trilha.size()-1]
 	var comprimento := comprimento_da_trilha(trilha)
 	if comprimento < 0.1:
+		devolver_mato()
 		visual.mesh = null
 		ruim.mesh = null
 		ultimo_trecho = null
@@ -408,6 +429,7 @@ func validar_estrada(p: Vector3) -> bool:
 	if typeof(ultimo_trecho) != TYPE_PACKED_VECTOR2_ARRAY or ultimo_trecho != trilha:
 		ultimo_trecho = trilha.duplicate()
 		relevo_ok = desenhar_faixa()
+		esconder_mato()
 	custo.x = custo_trilha
 	var ok := relevo_ok
 	var pedras := []
@@ -907,6 +929,9 @@ func instalar() -> void:
 		obra.vias.front().front().primeira = true
 		obra.vias.back().back().ultima = true
 		ruim.mesh = null
+		# O mato some do traçado inteiro ao confirmar e não volta: a obra ocupa a faixa.
+		mato_do_molde.clear()
+		Vegetacao.limpar_faixas(vila.get_node("Mato"), molde.get_child(0), obra.superficies, null, grades_do_mato)
 		# A rua nova usa o mesmo ladrilho da praça. Escura enquanto está em obra, cada trecho clareia até ficar pronto.
 		obra.pisos = []
 		var faixa: MeshInstance3D = molde.get_child(0)

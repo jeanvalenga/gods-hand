@@ -1457,6 +1457,10 @@ func tracar(c, inicio: Vector2, pontos: Array) -> void:
 	for p in pontos:
 		c.atualizar(c.vila.solo_em(Vector3(p.x, 0, p.y)))
 
+func tracar_mais(c, pontos: Array) -> void:
+	for p in pontos:
+		c.atualizar(c.vila.solo_em(Vector3(p.x, 0, p.y)))
+
 func reta(a: Vector2, b: Vector2) -> Array:
 	var lista := []
 	for i in range(1, int(a.distance_to(b)/0.5) + 1):
@@ -1588,6 +1592,23 @@ func testar_tracado(vila) -> bool:
 	c.atualizar(vila.solo_em(Vector3(fora.x, 0, fora.y)))
 	var cresceu: bool = c.trilha.size() > tamanho
 	c.cancelar()
+	# M2: o mato some sob o molde enquanto ele passa, volta quando o molde recua e volta todo ao cancelar.
+	var tufos_molde := criar_tufos(s, n)
+	vila.get_node("Mato").add_child(tufos_molde)
+	var malha_antes := tufos_molde.mesh
+	var meio_caminho := reta(s + n*14, s + n*6)
+	tracar(c, s + n*14, meio_caminho)
+	var com_um = tufos_molde.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] if tufos_molde.visible else PackedInt32Array()
+	tracar_mais(c, reta(s + n*6, s))
+	var com_dois = tufos_molde.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] if tufos_molde.visible else PackedInt32Array()
+	# Voltar o mouse apaga a ponta do traçado e o tufo dali reaparece.
+	c.atualizar(vila.solo_em(Vector3((s + n*6).x, 0, (s + n*6).y)))
+	var recuou = tufos_molde.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+	c.cancelar()
+	var mato_molde: bool = com_um == PackedInt32Array([0,1,2,6,7,8]) and com_dois == PackedInt32Array([6,7,8])
+	mato_molde = mato_molde and recuou == PackedInt32Array([0,1,2,6,7,8]) and tufos_molde.mesh == malha_antes and tufos_molde.visible
+	print("Mato sob o molde ", [com_um, com_dois, recuou], " ", mato_molde)
+	tufos_molde.free()
 	# Obra por trechos: começa pela ponta ligada, cobra 1 madeira por trecho quando começa, para sem madeira.
 	r.estoque.madeira = 1
 	tracar(c, s + n*14, reta(s + n*14, s))
@@ -1599,12 +1620,14 @@ func testar_tracado(vila) -> bool:
 	var rente: bool = vertices(c).all(func(v): return v.distance_to(Geometry2D.get_closest_point_to_segment(v, terra.a, terra.b)) > terra.raio - 0.05)
 	c.confirmar()
 	var obra = c.obras.back()
-	por_trecho = por_trecho and tufos.mesh == original
+	# M2: ao confirmar, o mato sai da faixa inteira; o tufo da lateral fica.
+	var confirmado = tufos.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+	por_trecho = por_trecho and confirmado == PackedInt32Array([6,7,8])
 	por_trecho = por_trecho and obra.tipo == "Estrada" and obra.trilha[0].distance_to(s) < 1.5 and r.estoque.madeira == 1
 	c.trabalhar(obra, 1.0)
 	var restantes = tufos.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
 	print("Mato no trecho parado e na lateral ", restantes)
-	por_trecho = por_trecho and restantes == PackedInt32Array([3,4,5,6,7,8]) and original.surface_get_array_index_len(0) == 9
+	por_trecho = por_trecho and restantes == PackedInt32Array([6,7,8]) and original.surface_get_array_index_len(0) == 9
 	tufos.free()
 	por_trecho = por_trecho and r.estoque.madeira == 0 and not obra.vias[0][0].pronta
 	c.trabalhar(obra, 1.0)
@@ -1699,8 +1722,8 @@ func testar_tracado(vila) -> bool:
 			c.trabalhar(longa, 1.0/60)
 	fechou = fechou and longa not in c.obras and longa.feito == longa.total and longa.vias.all(func(t): return t.all(func(v): return v.pronta))
 	fechou = fechou and longa.pisos.all(func(m): return m.albedo_color == Color.WHITE) and (not is_instance_valid(longa.placa) or longa.placa.is_queued_for_deletion())
-	var ok := circulo and voltou and cresceu and por_trecho and rente and cruzou and repetida and ligou and fechou
-	print("Traçado da estrada ", [circulo, voltou, cresceu, por_trecho, rente, cruzou, repetida, ligou, fechou], " ", ok)
+	var ok := circulo and voltou and cresceu and por_trecho and rente and cruzou and repetida and ligou and fechou and mato_molde
+	print("Traçado da estrada ", [circulo, voltou, cresceu, por_trecho, rente, cruzou, repetida, ligou, fechou, mato_molde], " ", ok)
 	return ok
 
 # Segunda ficha só desta partida. Usa a cena da casa com uma porta diferente.

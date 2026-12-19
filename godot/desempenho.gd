@@ -120,9 +120,10 @@ func rodada(n: int) -> bool:
 	if v.rotinas.mapa.region.size == Vector2i.ZERO:
 		v.rotinas.preparar_mapa()
 	popular(v, n)
+	# Desde a M2 o mato sai da faixa inteira ao confirmar a estrada.
+	var antes := indices_mato(v)
 	var obra := preparar_estrada(v.construcao)
 	var ok: bool = not obra.is_empty() and v.rotinas.moradores.size() == n
-	var antes := indices_mato(v)
 	for vista in 2:
 		if ok:
 			ok = await medir(v, obra, vista)
