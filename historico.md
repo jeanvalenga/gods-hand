@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Desempenho 4 · Custos separados no relatório
+
+19 dez à noite, pelo Claude. O `desempenho.txt` ganhou, em cada vista, a linha “Custo por quadro em ms”: processo (scripts e animações), física (simulação), render CPU e render GPU, estes medidos pelo próprio servidor de render. A ferramenta sem tela `desempenho_cpu.gd` também compara a vila de 300 sem AnimationPlayer e sem a camada procedural, para isolar a animação. O teste do relatório confere a linha nova.
+
 ## Desempenho 3 · Animação por distância
 
 19 dez à noite, pelo Claude. A camada procedural dos aldeões (inclinação, fôlego, olhar, pés no chão) vale até 32 m da câmera, sumindo dos 24 aos 32 m (antes até 48 m, sumindo dos 32 aos 48); nessa distância o aldeão tem poucos pixels e a diferença não aparece. Em cidades com mais de 60 moradores, o AnimationPlayer de quem está a mais de 40 m passa para o modo manual e avança a cada 3 passos com o tempo acumulado (20 vezes por segundo), e o de quem está escondido em casa fica parado. Perto da câmera nada muda. `testar_ritmo_longe` confere os três casos. Números na tabela desta rodada.

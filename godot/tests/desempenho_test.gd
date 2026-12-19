@@ -13,7 +13,7 @@ func executar() -> void:
 			quit(1)
 			return
 	var caminho := "user://teste-desempenho-%d.txt" % Time.get_ticks_usec()
-	if linhas.size() != 16 or not gravar(caminho):
+	if linhas.size() != 24 or not gravar(caminho):
 		quit(1)
 		return
 	var texto := FileAccess.get_file_as_string(caminho)
@@ -23,7 +23,7 @@ func executar() -> void:
 			push_error("Configuração ausente: " + campo)
 			quit(1)
 			return
-	if texto.count("µs/passo") != 8 or texto.count(" FPS") != 8 or texto.count("trecho com limpeza") != 8 or texto.contains("nan"):
+	if texto.count("µs/passo") != 8 or texto.count(" FPS") != 8 or texto.count("trecho com limpeza") != 8 or texto.count("render GPU") != 8 or texto.contains("nan"):
 		quit(1)
 		return
 	print("TUDO OK")

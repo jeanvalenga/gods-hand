@@ -130,6 +130,8 @@ O teste carrega as opções do jogo, registra no cabeçalho a configuração em 
 
 Cada vista aquece por 2 s e mede por 8 s. Compare FPS, tempo dos quadros em ms, memória estática do Godot, movimento e pedidos de rota. Em cada vista o teste inicia quatro trechos de estrada diretamente, sem esperar a equipe. Compare os quadros comuns com os que iniciam trechos. O tempo do trecho inclui a chamada de limpeza e a atualização do piso. O custo de renderização pode aparecer em quadros seguintes.
 
+Desde 19 dez cada vista tem também a linha **Custo por quadro**, que separa o processo (scripts e animações), a física (simulação dos aldeões e demais passos) e o render na CPU e na GPU. Sem tela (nuvem ou servidor), `godot --headless --path godot --script res://desempenho_cpu.gd` mede só a CPU: simulação por passo, processo do Godot por quadro, a mesma vila sem AnimationPlayer e sem a camada procedural, e os picos da estrada. Na nuvem os valores oscilam bastante; compare antes e depois na mesma máquina e em sequência.
+
 ### Construir e copiar no Godot
 
 - Selecione **Casa**, **Santuário** ou **Totem** na barra. Para copiar um prédio pronto, arraste com o esquerdo ou segure por cerca de 0,3 s. Clique curto não copia. Ao soltar, o molde segue a mão. Clique de novo no terreno para confirmar ou aperte **Esc** para cancelar. Chacoalhar a mão rápido de um lado para o outro também cancela qualquer molde, inclusive o da estrada, com um som curto e poeira.

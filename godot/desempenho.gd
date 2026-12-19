@@ -97,6 +97,11 @@ func medir(v, obra: Dictionary, vista: int) -> bool:
 	await process_frame
 	var comuns: Array[float] = []
 	var cortes: Array[float] = []
+	# Desempenho 5: custo separado por quadro. Processo = scripts e animações; física = simulação dos
+	# aldeões e demais passos; render = CPU e GPU medidos pelo servidor de render.
+	var viewport := root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(viewport, true)
+	var custo := {processo=0.0, fisica=0.0, render_cpu=0.0, render_gpu=0.0}
 	var trechos: Array[float] = []
 	r.passos_us = 0
 	r.passos = 0
@@ -115,6 +120,10 @@ func medir(v, obra: Dictionary, vista: int) -> bool:
 			trechos.append((Time.get_ticks_usec()-t)/1000.0)
 		await process_frame
 		agora = Time.get_ticks_usec()
+		custo.processo += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		custo.fisica += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		custo.render_cpu += RenderingServer.viewport_get_measured_render_time_cpu(viewport) + RenderingServer.get_frame_setup_time_cpu()
+		custo.render_gpu += RenderingServer.viewport_get_measured_render_time_gpu(viewport)
 		var ms := (agora-anterior)/1000.0
 		if cortar:
 			cortes.append(ms)
@@ -130,6 +139,9 @@ func medir(v, obra: Dictionary, vista: int) -> bool:
 		r.passos_us/1000.0/quadros, r.rotas_us/1000.0/quadros, r.rotas, comuns.reduce(somar)/comuns.size(),
 		cortes.reduce(somar)/4, cortes.max(), trechos.reduce(somar)/4, trechos.max(),
 		float(Engine.get_physics_frames() - fisica) / quadros, float(r.passos_us) / maxi(1,r.passos), r.passos])
+	linhas.append("  Custo por quadro em ms | processo (animações e scripts) %.2f | física (simulação) %.2f | render CPU %.2f | render GPU %.2f" % [
+		custo.processo/quadros, custo.fisica/quadros, custo.render_cpu/quadros, custo.render_gpu/quadros])
+	RenderingServer.viewport_set_measure_render_time(viewport, false)
 	return n == r.moradores.size() and r.passos_us > 0
 
 func somar(a: float, b: float) -> float:
