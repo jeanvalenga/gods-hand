@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## B5.1 · Aldeão pegando fogo
+
+19 dez, pelo Claude, aprovado pelo Jean. A bola de fogo não deixa mais o aldeão girando. Quem é atingido em cheio (menos de 3 m) fica no estado `em_chamas`: corre a 5,5 m/s em zigue-zague em volta da rota, com chaminhas e fumaça pequenas presas ao corpo, por 4 a 6 s. Ao pegar fogo, procura uma vez o poço ou a água a até 14 m e corre para lá, apagando ao chegar. A chuva apaga quem estiver a até 10 m do centro dela. Senão, apaga sozinho no fim e sobra uma fumacinha. Sem morte nem dano. Pegar com a mão também apaga. Quem está a até 11 m fica no estado `olhar` por 2 a 3,5 s, virado para quem pegou fogo, e não foge mais. Ajustes da revisão da B5: o deslize da queda para no lago, e o susto ignora quem está caído ou em chamas. Teste novo `testar_fogo` em `godot/tests/avora_test.gd`.
+
 ## M1 · Encontro de estradas recortado
 
 19 dez, pelo Claude. O encontro de uma estrada nova com outra rua não ganha mais a peça redonda de ladrilho por cima. A faixa nova é recortada rente à beira do que já está calçado: rua de ladrilho, rua de terra, praça e o próprio traçado mais de 4 m para trás. Cada triângulo da faixa é recortado e a altura e o ladrilho dos pontos novos vêm do próprio triângulo, então não há mais pontas esticadas nem peças sobrepostas. Nas emendas entre pedaços de uma rua, um disco cobre a quina da curva. As estradas de saves antigos são redesenhadas assim ao abrir. Teste novo `testar_cruzamentos` em `godot/tests/avora_test.gd`, com dois T e um X na mesma rua.
