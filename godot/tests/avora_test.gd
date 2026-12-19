@@ -408,6 +408,53 @@ func testar_fluidez(vila) -> bool:
 	resultado.curva = giro and curva
 	resultado.passos = ritmo and pico >= 1.69
 	resultado.chegada = freou and m.velocidade == 0 and m.estado == "trabalhar" and player.current_animation == "Man_Clapping"
+	# A cauda curva ao longo da malha, inclusive com o corpo parado.
+	var ponta: Vector3 = a.ponta.position
+	var inicio_orelha: Basis = a.orelhas[0].basis
+	var inicial: Basis = a.orelhas[1].basis
+	var ligado := true
+	var flexivel := false
+	var orelhas := false
+	var peito: Vector3 = a.cabeca.position
+	a.tempo = 0
+	a.impulso = 0
+	a.atraso.fill(0)
+	a.rumo = t.corpo.rotation.y
+	t.corpo.rotation.y -= 0.9
+	for i in 90:
+		a.atualizar(dt, 0, false)
+		if i == 0:
+			ligado = a.impulso > 0.85
+		var ponta_real: Vector3 = a.rabo.ossos.get_bone_global_pose(8).origin
+		ligado = ligado and ponta_real.distance_to(a.ponta.position) < 0.15
+		flexivel = flexivel or absf(a.atraso[0] - a.atraso[8]) > 0.35
+		orelhas = orelhas or absf(inicio_orelha.x.distance_to(a.orelhas[0].basis.x) - inicial.x.distance_to(a.orelhas[1].basis.x)) > 0.06
+	resultado.cauda = ligado and flexivel and ponta.distance_to(a.ponta.position) > 0.05
+	resultado.orelhas = orelhas
+	resultado.coluna = peito.distance_to(a.cabeca.position) > 0.001
+	var postura = m.postura
+	var posicao: Vector3 = m.corpo.position
+	vila.camera.position = posicao + Vector3.UP * 10
+	mao.mao.show()
+	mao.ponto = m.corpo.to_global(Vector3(4,6,5))
+	m.velocidade = 0.0
+	postura.atualizar(vila, m, dt, 0)
+	m.velocidade = 1.7
+	m.corpo.rotation.y += 0.12
+	postura.atualizar(vila, m, dt, 0.1)
+	resultado.postura = postura.active and postura.inclinacao.x > 0 and postura.inclinacao.y < 0 and postura.olhar.y > 0
+	var esqueleto: Skeleton3D = postura.ossos
+	var pe: int = postura.pes[0]
+	var antes_pe := esqueleto.get_bone_global_pose(pe)
+	var antes_cabeca := esqueleto.get_bone_global_pose(postura.cabeca)
+	postura.normal = Vector3(0.2,1,0).normalized()
+	postura._process_modification_with_delta(dt)
+	var depois_pe := esqueleto.get_bone_global_pose(pe)
+	resultado.declive = not antes_pe.basis.is_equal_approx(depois_pe.basis) and antes_pe.origin.is_equal_approx(depois_pe.origin)
+	resultado.cabeca = not antes_cabeca.basis.is_equal_approx(esqueleto.get_bone_global_pose(postura.cabeca).basis)
+	vila.camera.position = posicao + Vector3.UP * 60
+	postura.atualizar(vila, m, dt, 0.2)
+	resultado.distancia = not postura.active and m.corpo.position == posicao
 	print("Fluidez ", resultado)
 	return resultado.values().all(func(x): return x)
 

@@ -12,8 +12,8 @@ Ordem de 18 dez, revista pelo Jean depois da comparação de renderizadores. Os 
    - Problema do Vulkan anotado para investigar depois. Qualidades Baixo, Médio, Alto e Ultra no futuro.
 3. [ ] **Fluidez, etapa curta.** Implementada neste branch, com [teste das 17h](AGENTS.md#teste-das-17h-no-branch-fluidez) pendente. Comparar o branch `fluidez` com a `main` em Compatibility enquanto a validação gráfica está pendente. Aguardar o teste do Jean antes de integrar.
    - Suavizar apenas a apresentação da mão. Preservar a resposta imediata da seleção e dos gestos.
-   - Acelerar e frear os aldeões, suavizar as curvas e transições, sincronizar os passos com o deslocamento e variar a fase da caminhada.
-   - Fazer o Tutu olhar para a mão ou um alvo próximo. Preservar as animações da cauda e das orelhas.
+   - Acelerar e frear os aldeões, suavizar as curvas e transições, sincronizar os passos com o deslocamento e variar a fase da caminhada. Perto da câmera, conferir olhar, respiração, postura, inclinação nas curvas e pés orientados pelo terreno.
+   - Fazer o Tutu olhar para a mão ou um alvo próximo. Por pedido posterior do Jean, articular também cauda, orelhas e tronco. Validar o atraso da ponta nas curvas, mantendo a postura bípede e as reações.
    - No branch `fluidez`, testar a mão com 15 ossos, palma arqueada e movimentos independentes dos dedos. Conferir o pulso inclinado e a transição do repouso para a pegada. Para pedras, estimar o peso pelo volume da caixa local multiplicado pelo fator de escala de volume. Limite experimental de 12 m³ de caixa. Acima disso, avisar e impedir a pegada. A coleta dos aldeões continua igual.
    - Deixar outras pegadas, mudanças na locomoção do Tutu e simplificação de animações distantes para avaliação posterior.
 4. [ ] **Retomar a Alpha 0.1** pelos itens abaixo.
