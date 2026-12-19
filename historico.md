@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## B3 · Inclinação das estradas
+
+O molde mede a inclinação entre amostras consecutivas no eixo da estrada. Acima de 25° em qualquer sentido, destaca o intervalo em vermelho e avisa “Terreno muito inclinado”. O jogador precisa corrigir o traçado antes de iniciar a obra. O teste de Ávora cobre o limite, a subida e a descida numa encosta real, a marcação parcial e a recusa sem cobrança.
+
 ## B2 · Arrasto na praça
 
 A rua principal sob a praça capturava o arrasto da câmera. O atalho agora aceita a faixa de 1 m junto à borda da praça e as pontas das vias prontas. Emendas internas de 5 m ficam fora do atalho. O botão Estrada continua permitindo ramificações. O teste de Ávora cobre a câmera, a borda, as pontas e uma emenda depois de concluir a obra.

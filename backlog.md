@@ -30,14 +30,14 @@ Visual: o terreno é o que mais precisa melhorar, depois a vegetação e a integ
 
 ### Correções da checklist de 18 dez
 
-O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo abaixo para implementar. **Próxima tarefa do GPT · B3.** Concluir a lista antes da 2.2. Uma tarefa por vez, com teste em `godot/tests/` quando der e a [lista de regressão](#lista-de-regressão-o-que-já-funciona-e-não-pode-quebrar) conferida.
+O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo abaixo para implementar. **Próxima tarefa do GPT · B4.** Concluir a lista antes da 2.2. Uma tarefa por vez, com teste em `godot/tests/` quando der e a [lista de regressão](#lista-de-regressão-o-que-já-funciona-e-não-pode-quebrar) conferida.
 
 **Bugs**
 
 - [x] **B1 · Entrada do morador corrigida (2.1).** Relato original — Ao concluir a casa, o morador anda até a porta e fica parado na frente, como estátua. Pronto quando: o morador entra, some dentro da casa e volta a sair na rotina normal; vale também depois de reabrir o save.
 - [x] **B1.1 · Descanso e reserva de trabalho.** Sem recurso livre, descansar em casa por 10 a 20 s. Só sai antes quem recebeu uma tarefa. Coleta e obras usam a mesma seleção por proximidade, com prazo para liberar reservas e pausa quando o destino está inacessível.
 - [x] **B2 · Arrastar no meio da praça vira estrada.** Arrastar com o esquerdo no meio da praça começa uma estrada. Pronto quando: a estrada só começa pela ponta de uma rua ou pela borda da praça; arrastar no resto da praça não desenha estrada e não copia nada.
-- [ ] **B3 · Estrada em montanha.** Dá para construir estrada subindo a montanha. Pronto quando: existe um limite de inclinação, o trecho acima dele fica com o molde vermelho e não é construído, e o jogo diz o motivo como nas outras recusas.
+- [x] **B3 · Estrada em montanha.** Dá para construir estrada subindo a montanha. Pronto quando: existe um limite de inclinação, o trecho acima dele fica com o molde vermelho e não é construído, e o jogo diz o motivo como nas outras recusas.
 - [ ] **B4 · Árvore plantada sobre estrada.** Soltar uma árvore em cima de estrada (ou rua da praça) planta a árvore ali. Pronto quando: sobre estrada a árvore nunca planta, fica deitada solta no chão e o Tutu consegue recolher, como a árvore arremessada.
 - [ ] **B5 · Aldeão girando igual barata.** Ao ser arremessado pela mão ou levar tapa do Tutu, o aldeão fica girando sem parar. Pronto quando: ele cai, rola um pouco conforme a força, para, levanta e volta ao que fazia. **Fogo fica pendente:** atingido pelo milagre do fogo, o certo é pegar fogo ou morrer, o que depende do sistema de morte; até lá, não precisa mexer no caso do fogo.
 - [ ] **B6 · Esconder a %.** A porcentagem que aparece na tela polui a vista. Pronto quando: a % não aparece mais; se for o andamento da obra, fica só a barrinha.
@@ -98,6 +98,7 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 18 dez · Godot 4.8 no Windows, F5. Conferir o save existente antes de iniciar outra partida. Respostas do Jean em 18 dez anotadas em cada item; as correções estão em [correções da checklist](#correções-da-checklist-de-18-dez).
 
 - [ ] Desempenho · Fechar o jogo e abrir [Testar-desempenho.cmd](COMO_RODAR.md#teste-de-desempenho) no notebook. Deixar a janela ativa até terminar os oito cenários. Compartilhar o texto de desempenho.txt.
+- [ ] B3 · Com madeira disponível, puxar uma estrada do plano até uma encosta acima de 25°. Conferir o trecho íngreme vermelho e o aviso “Terreno muito inclinado”. Clicar e verificar que nenhuma obra começa. Recuar até o trecho suave e confirmar a construção.
 - [ ] B2 · Arrastar com o esquerdo no piso livre no meio da praça deve mover o mapa. Puxar uma estrada pela borda e pela ponta de uma rua pronta. Conferir se o botão Estrada ainda permite ramificar no meio da rua.
 - [ ] B1.1 · Sem recursos livres, observar o descanso de 10 a 20 s (normal de 1 a 5 s). Liberar uma árvore e conferir que só um coletor sai. Iniciar casa e estrada, conferir até três trabalhadores por obra e pegar um deles com a mão. Ver se o trabalho continua com outro livre.
 - [ ] 2.1 · **Jean 18 dez: cópia e giro da casa, molde e quantidade de casas certos; falta conferir a correção da entrada ([B1](#correções-da-checklist-de-18-dez)).** Abrir uma partida anterior e conferir população e vagas. Copiar uma casa pelo esquerdo e girar. Sem madeira, o molde deve ficar vermelho. Com 6 madeiras, construir em terreno livre, sair no meio e continuar. Ao concluir, conferir mais 3 vagas e observar o morador sumir na porta. Fechar enquanto estiver dentro e continuar. Ele deve sair pela mesma porta e retomar a rotina, sem duplicar população ou vagas.
