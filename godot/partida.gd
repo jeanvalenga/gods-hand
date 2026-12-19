@@ -44,7 +44,6 @@ func _ready() -> void:
 		caminho += ".teste"
 	Opcoes.carregar()
 	montar_vila()
-	get_window().focus_exited.connect(perdeu_foco)
 	var camada := CanvasLayer.new()
 	add_child(camada)
 	# U2: missões e atalhos no alto à direita, abaixo do som e do menu.
@@ -80,11 +79,6 @@ func montar_vila() -> void:
 	move_child(vila, 0)
 	vila.pedir_menu.connect(abrir_menu)
 	pausar(true)
-
-# Trocar de janela salva e pausa com o menu aberto.
-func perdeu_foco() -> void:
-	salvar()
-	abrir_menu()
 
 func abrir_menu() -> void:
 	if not iniciado or tela.visible or menu.visible:

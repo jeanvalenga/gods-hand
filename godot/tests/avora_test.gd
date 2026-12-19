@@ -2458,13 +2458,18 @@ func testar_arvore_na_mao(vila) -> bool:
 	levar_a(vila, grama + Vector3(2, 0, 0))
 	vila.cancelar()
 	resultados.esc = vila.segurado == null and not vila.na_mao and absf(arvore.rotation.z) > 1
-	# Trocar de janela (Alt+Tab) devolve a árvore ao lugar de origem, em pé.
+	# Alt+Tab preserva a pegada mesmo se o botão for solto fora da janela.
 	arvore.rotation.z = 0
 	arvore.position = grama
 	pegar_arvore(vila, arvore)
 	levar_a(vila, grama + Vector3(3, 0, 0))
 	vila.get_window().focus_exited.emit()
-	resultados.foco = vila.segurado == null and not vila.na_mao and arvore.position == grama and is_zero_approx(arvore.rotation.z)
+	vila.get_window().focus_entered.emit()
+	var fora := InputEventMouseButton.new()
+	fora.button_index = MOUSE_BUTTON_LEFT
+	vila.mouse(fora)
+	resultados.foco = vila.segurado == arvore and vila.na_mao
+	vila.cancelar(true)
 	# Chacoalhar sem clique solta deitada.
 	arvore.rotation.z = 0
 	arvore.position = grama
@@ -2640,7 +2645,7 @@ func testar_tema() -> bool:
 	return ok
 
 # M8 · Menu de pausa: Esc com a mão vazia abre e fecha com o jogo pausado; com algo na mão só cancela;
-# espaço salvo volta igual; opções valem na hora e ficam salvas; sair confirma; perder o foco pausa;
+# espaço salvo volta igual; opções valem na hora e ficam salvas; sair confirma; perder o foco mantém o jogo ativo;
 # nenhum texto de interface escrito no código.
 func tecla(no: Node, codigo: Key) -> void:
 	var evento := InputEventKey.new()
@@ -2737,7 +2742,7 @@ func testar_menu() -> bool:
 	resultados.confirma_saida = jogo.menu.pagina == "sair" and jogo.progresso_sem_salvar()
 	tecla(jogo, KEY_ESCAPE)
 	tecla(jogo, KEY_ESCAPE)
-	# Alt+Tab cancela o fogo sem gastar fé, inclusive no salvamento automático.
+	# Alt+Tab preserva a chama e não dispara o milagre.
 	v.rotinas.fe = 100
 	v.milagres.escolha = "Fogo"
 	var clique := InputEventMouseButton.new()
@@ -2747,10 +2752,14 @@ func testar_menu() -> bool:
 	v.milagres.mouse(clique, v.solo_em(Vector3(42, 0, 75)))
 	var segurava: bool = v.milagres.bola != null and v.segurado == v.milagres.bola
 	jogo.get_window().focus_exited.emit()
-	var salvo := preload("res://arquivo.gd").ler(caminho)
-	resultados.fogo_cancelado = segurava and v.segurado == null and v.rotinas.fe == 100 and salvo.deus.fe == 100 and salvo.bolas.is_empty()
-	resultados.foco = jogo.menu.visible and not v.is_physics_processing() and not jogo.progresso_sem_salvar()
-	jogo.menu.fechar()
+	var tempo_antes: float = v.tempo
+	v._physics_process(0.02)
+	jogo.get_window().focus_entered.emit()
+	clique.pressed = false
+	v.mouse(clique)
+	resultados.fogo_mantido = segurava and v.segurado == v.milagres.bola and v.segurado != null and v.rotinas.fe >= 100
+	resultados.foco = not jogo.menu.visible and v.is_physics_processing() and v.tempo > tempo_antes
+	v.cancelar()
 	resultados.textos = textos_sem_traducao().is_empty()
 	jogo.free()
 	for arquivo in [caminho, jogo_espaco(caminho, 1)]:

@@ -150,8 +150,9 @@ func _ready() -> void:
 		b.pressed.connect(controle.bind(sentido))
 		controles.add_child(b)
 	cursor = get_viewport().get_mouse_position()
-	# Trocar de janela não é uma ação no jogo: o que está na mão volta para o lugar de origem.
-	get_window().focus_exited.connect(cancelar.bind(true))
+	get_window().focus_exited.connect(foco.bind(false))
+	get_window().focus_entered.connect(foco.bind(true))
+	get_window().mouse_exited.connect(interromper_gesto)
 	vista(1)
 
 # As texturas embutidas nos .glb vêm sem mipmaps. Sem eles, telhados e
@@ -225,7 +226,35 @@ func atualizar_camera() -> void:
 	camera.position = alvo + direcao.rotated(Vector3.UP, giro) * distancia
 	camera.look_at(alvo)
 
+var com_foco := true
+var aguardar_pressao := false
+
+func foco(ativo: bool) -> void:
+	com_foco = ativo
+	if not ativo:
+		interromper_gesto()
+
+# A simulação e a pegada continuam. Descartar apenas o gesto incompleto.
+func interromper_gesto() -> void:
+	eventos.clear()
+	historico.clear()
+	chacoalho.zerar()
+	ancora = null
+	apertou_em = -1
+	aguardar_pressao = true
+	construcao.botao = 0
+	construcao.pendente = false
+	construcao.copiando = false
+	milagres.pressionou = false
+
+func _input(event: InputEvent) -> void:
+	if is_processing_unhandled_input() and event is InputEventMouse and not get_viewport().get_visible_rect().has_point(event.position):
+		interromper_gesto()
+		get_viewport().set_input_as_handled()
+
 func _unhandled_input(event: InputEvent) -> void:
+	if not com_foco:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			if mao_vazia() and pedir_menu.get_connections().size() > 0:
@@ -402,8 +431,15 @@ func destacar(novo: Node3D) -> void:
 				parte.material_overlay = brilho
 
 func mouse(event: InputEventMouse) -> void:
+	if not com_foco:
+		return
+	if aguardar_pressao and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if not event.pressed:
+			return
+		aguardar_pressao = false
+		historico.clear()
 	cursor = event.position
-	if event is InputEventMouseMotion and chacoalhou(event):
+	if not aguardar_pressao and event is InputEventMouseMotion and chacoalhou(event):
 		return
 	if event is InputEventMouseButton and not segurado and ancora == null:
 		var solo = terreno()
@@ -547,7 +583,7 @@ func _physics_process(dt: float) -> void:
 	plantar_se_segurou()
 	milagres.atualizar(dt)
 	rotinas.atualizar(dt)
-	if ancora == null:
+	if com_foco and ancora == null:
 		if construcao.tipo in ["", "Estrada"]:
 			giro += (int(Input.is_key_pressed(KEY_Q)) - int(Input.is_key_pressed(KEY_E))) * dt * 1.6 * Opcoes.valor("velocidade_camera")
 		var movimento := Vector3(
