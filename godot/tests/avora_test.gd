@@ -704,6 +704,14 @@ func testar_milagres(vila) -> bool:
 	var ok: bool = floori(r.fe) == 20
 	clicar(vila,fogo)
 	ok = ok and magia.escolha == "" and vila.construcao.aviso.text.contains("Falta")
+	# U1: sem fé, o botão fica desativado e a dica aparece com o cursor em cima dele.
+	vila.construcao.aviso.text = ""
+	mover(vila, fogo, 0)
+	var dica: bool = barra.get_node("Fogo").disabled and vila.construcao.aviso.text.contains("Falta fé: 20")
+	mover(vila, Vector2(720, 405), 0)
+	dica = dica and vila.construcao.aviso.text == ""
+	print("Dica de falta de fé ", dica)
+	ok = ok and dica
 	var m = r.moradores[0]
 	m.esperar()
 	m.alvo = vila.get_node("Templo").position
@@ -1248,6 +1256,9 @@ func testar_partida() -> bool:
 		jogo._physics_process(0.1)
 	ok = ok and r.painel.text.contains("40/42")
 	ok = ok and jogo.nivel == 2 and jogo.tela.visible and jogo.titulo.text.contains("Cidade") and not jogo.resumo.text.contains("%")
+	# U1: o título da vitória cabe numa linha no painel.
+	await process_frame
+	ok = ok and jogo.titulo.get_line_count() == 1 and jogo.titulo.get_minimum_size().x <= jogo.titulo.size.x + 0.5
 	jogo.jogar.pressed.emit()
 	jogo.atualizar_hud()
 	ok = ok and not jogo.tela.visible and r.fe == 137.5 and jogo.erro.text == ""
@@ -2355,6 +2366,10 @@ func testar_flores(vila) -> bool:
 	return ok
 
 # U1 · Tema único: o projeto usa ui/tema.tres e nenhum script de interface escreve cor, fonte ou caixa.
+# Nos scripts de interface não pode haver cor escrita (texto ou números). Em nenhum script ou cena
+# pode haver troca de cor, fonte ou caixa por cima do tema.
+const SCRIPTS_DE_INTERFACE = ["hud.gd", "partida.gd", "tutu.gd", "som.gd", "milagres.gd"]
+
 func testar_tema() -> bool:
 	var tema := ThemeDB.get_project_theme()
 	var ok: bool = tema != null and tema.resource_path == "res://ui/tema.tres"
@@ -2365,19 +2380,20 @@ func testar_tema() -> bool:
 		ok = ok and tema.default_font != null and tema.default_font.resource_path.ends_with("AlegreyaSans-Regular.ttf")
 		ok = ok and tema.has_color("Brasa", "Paleta")
 	var soltas := []
-	var proibido := RegEx.create_from_string("add_theme_(color|stylebox|font|font_size|icon)_override|modulate\\s*=\\s*Color")
-	var cor_escrita := RegEx.create_from_string("Color\\(\"")
-	for arquivo in DirAccess.get_files_at("res://"):
-		if not arquivo.ends_with(".gd"):
-			continue
-		var linhas := FileAccess.get_file_as_string("res://" + arquivo).split("\n")
+	var sobre_o_tema := RegEx.create_from_string("add_theme_(color|stylebox|font|font_size|icon)_override|theme_override|modulate\\s*=\\s*Color")
+	var cor_escrita := RegEx.create_from_string("Color\\(\\s*(\"|[0-9.])|Color\\.[A-Z]")
+	var arquivos := []
+	for pasta in ["res://", "res://ui/"]:
+		for arquivo in DirAccess.get_files_at(pasta):
+			if (arquivo.ends_with(".gd") and arquivo != "gerar_tema.gd") or arquivo.ends_with(".tscn"):
+				arquivos.append(pasta + arquivo)
+	for caminho in arquivos:
+		var nome: String = caminho.get_file()
+		var interface: bool = nome in SCRIPTS_DE_INTERFACE or caminho.begins_with("res://ui/")
+		var linhas := FileAccess.get_file_as_string(caminho).split("\n")
 		for i in linhas.size():
-			var linha := linhas[i]
-			if proibido.search(linha) or (arquivo in ["hud.gd", "partida.gd", "tutu.gd", "som.gd"] and cor_escrita.search(linha)):
-				soltas.append("%s:%d" % [arquivo, i + 1])
-	for cena in ["res://ui/barra_obra.tscn"]:
-		if FileAccess.get_file_as_string(cena).contains("theme_override"):
-			soltas.append(cena)
+			if sobre_o_tema.search(linhas[i]) or (interface and cor_escrita.search(linhas[i])):
+				soltas.append("%s:%d" % [nome, i + 1])
 	ok = ok and soltas.is_empty()
 	print("Tema único sem cor solta ", soltas, " ", ok)
 	return ok

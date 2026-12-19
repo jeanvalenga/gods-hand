@@ -76,8 +76,26 @@ func mirar(p: Variant) -> void:
 		var b: Button = vila.construcao.barra.get_node(nome)
 		# Sem fé o botão fica desativado de verdade (U1); o clique ainda explica o motivo.
 		b.disabled = vila.rotinas.fe < CUSTO
-		b.tooltip_text = "Falta fé: %d" % ceili(CUSTO - vila.rotinas.fe) if b.disabled else ""
 		b.button_pressed = escolha == nome
+	avisar_falta_de_fe()
+
+# Os botões de milagre ignoram o mouse (o clique é tratado em mouse()), então a dica de falta
+# de fé aparece no lugar das mensagens, enquanto o cursor está sobre um botão desativado.
+var avisando_fe := false
+
+func avisar_falta_de_fe() -> void:
+	var c = vila.construcao
+	var sobre := false
+	for nome in ["Chuva", "Fogo"]:
+		var b: Button = c.barra.get_node(nome)
+		sobre = sobre or (b.disabled and b.get_global_rect().has_point(vila.cursor))
+	if sobre and c.tipo == "" and escolha == "":
+		c.aviso.text = "Falta fé: %d   •   os aldeões geram fé rezando no templo" % ceili(CUSTO - vila.rotinas.fe)
+		avisando_fe = true
+	elif avisando_fe:
+		avisando_fe = false
+		if c.tipo == "" and escolha == "":
+			c.aviso.text = ""
 
 # Chamado depois da mão se mover no quadro, para a chama não ficar um quadro atrás.
 func seguir_mao() -> void:
@@ -348,6 +366,7 @@ const MAX_FLORES_POR_REGIAO := 260
 const REGIAO := 24.0
 const ESPACO_FLOR := 0.5
 const CORES_FLOR := ["ffd54a", "f4f1e8", "f48fb1", "b39ddb", "e57373"]
+const VERDES_FLOR := ["6aa84f", "8bc34a"]
 var canteiros := {}
 # Onde já há tufo, em células de 0,5 m, valendo para todos os canteiros (a vizinhança cruza regiões).
 var ocupado_flores := {}
@@ -439,7 +458,7 @@ func desenhar_canteiro(canteiro: MeshInstance3D) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for t in canteiro.get_meta("tufos"):
 		var base: Vector3 = canteiro.to_local(t.p)
-		var verde := Color("6aa84f").lerp(Color("8bc34a"), fposmod(t.giro, 1.0))
+		var verde := Color(VERDES_FLOR[0]).lerp(Color(VERDES_FLOR[1]), fposmod(t.giro, 1.0))
 		# Folhas: três lâminas finas em volta do centro.
 		for i in 3:
 			var lado := Vector3.RIGHT.rotated(Vector3.UP, t.giro + i * TAU / 3) * 0.07

@@ -185,6 +185,9 @@ func atualizar_hud() -> void:
 			pausar(true)
 			credito.hide()
 
+			# Na vitória o título usa o tamanho de título de janela, para caber numa linha só.
+			titulo.theme_type_variation = "Titulo"
+			titulo.autowrap_mode = TextServer.AUTOWRAP_OFF
 			titulo.text = "Ávora virou Cidade!"
 			resumo.text = "%d aldeões   •   Alinhamento %+d\nTempo de jogo em minutos: %d" % [
 				p,vila.milagres.alinhamento,maxi(1,roundi(vila.tempo/60))]

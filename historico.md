@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## U1 · Ajustes da revisão
+
+19 dez, pelo Claude. O teste do tema passou a cobrir `milagres.gd` e a pasta `ui/`, cores escritas com números e `theme_override` em scripts e cenas. As cores das flores de `milagres.gd` viraram constantes de texto, como as outras cores do mundo. O título da vitória usa o tamanho de título de janela (28) sem quebra, e o teste confere que cabe numa linha. Os botões de milagre ignoram o mouse, então a dica “Falta fé: N” aparece no lugar das mensagens enquanto o cursor está sobre o botão desativado.
+
 ## M7 · Limite das flores (revisão)
 
 19 dez, pelo Claude. Chover muitas vezes no mesmo lugar gerava centenas de tufos sobrepostos, uma malha por chuva. Agora nenhum tufo nasce a menos de 0,5 m de outro (a vizinhança vale entre regiões), os tufos ficam num canteiro por região de 24 m (até 260 por região) e os que ficaram sob estrada ou construção saem da lista ao redesenhar e ao salvar. O save guarda 7 números por tufo num `PackedFloat32Array` e ainda abre a lista de tufos do formato anterior. No teste, 31 chuvas no mesmo ponto deixaram 521 tufos espaçados em até 4 malhas.
