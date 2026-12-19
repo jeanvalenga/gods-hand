@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## B4 · Árvores sobre vias
+
+Soltar uma árvore na praça ou em via de terra, construída ou em obra deixa o tronco deitado e disponível para o Tutu. A busca por espaço livre também evita plantar em vias quando o ponto escolhido na grama está ocupado. Ao recarregar, o tronco permanece no lugar e disponível para coleta. A entrega no depósito e a alimentação direta do Tutu continuam com prioridade.
+
 ## Revisão de B1.1, B2 e B3
 
 O Tutu volta a considerar moradores livres. Ao entrar na pausa de 5 s, a tarefa limpa a lista de candidatos que não encontraram caminho, inclusive depois de três trios. As dobras das trilhas de terra a leste, oeste e sul deixam de iniciar estradas. O limite de 25° também vale entre as bordas, usando as alturas já consultadas pelo molde. A convocação em casas com a obra parada ficou anotada no backlog.

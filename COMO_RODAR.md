@@ -111,7 +111,7 @@ Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js
 3. Aperte **F5** e escolha **Começar** ou **Continuar**. Use **1** para a vila, **2** para a casa, **3** para o Tutu e **4** para o templo. Arraste com o botão direito ou com o botão central (rodinha pressionada) para girar e inclinar a câmera, inclusive com um molde na mão. Rolar a roda dá zoom quando não há molde de prédio.
 4. Aperte **V** duas vezes. Confira a janela no telhado e as floreiras. A casa deve mudar de aparência e voltar sem sair do lote.
 
-Arraste o chão com o esquerdo para mover a câmera. WASD e setas também movem, e Q/E giram. A mão segue o mouse sobre a ilha. Segure o esquerdo sobre uma árvore, pedra ou aldeão, arraste e solte no terreno. Solte em movimento para arremessar. O Godot funciona offline e salva em user://avora.save, separado da partida do navegador.
+Arraste o chão com o esquerdo para mover a câmera. WASD e setas também movem, e Q/E giram. A mão segue o mouse sobre a ilha. Segure o esquerdo sobre uma árvore, pedra ou aldeão, arraste e solte no terreno. Solte em movimento para arremessar. Com a mão parada, a árvore replanta na grama. Na praça e nas vias, inclusive em obra, fica deitada e o Tutu pode recolhê-la. O Godot funciona offline e salva em user://avora.save, separado da partida do navegador.
 
 Uma nova partida começa com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Solte árvores ou pedras sobre o depósito para ganhar 4 madeiras ou 3 pedras. Acompanhe as missões de Lume e Brasa no alto da tela. Use Silenciar para desligar os sons.
 
