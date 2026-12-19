@@ -55,11 +55,9 @@ var chacoalho := preload("res://chacoalho.gd").new()
 const SEGURAR_PARA_PLANTAR := 0.3
 var na_mao := false
 var pos_pressao := Vector2.ZERO
-var pegou_em := 0.0
 var pose_original: Transform3D
 var pedras := preload("res://pedra_fisica.gd").new()
 var quedas := {}
-var fantasmas := []
 var vista_no_clique := Transform3D()
 var apertou_em := -1.0
 var iluminado: Node3D
@@ -386,8 +384,6 @@ func mao_vazia() -> bool:
 func cancelar(restaurar := false) -> void:
 	tutu.menu.hide()
 	milagres.cancelar()
-	if not restaurar:
-		soltar_molde()
 	construcao.cancelar()
 	eventos.clear()
 	ancora = null
@@ -446,7 +442,6 @@ func mouse(event: InputEventMouse) -> void:
 			return
 		aguardar_pressao = false
 		historico.clear()
-		pegou_em = tempo - 1.0
 	cursor = event.position
 	if not aguardar_pressao and event is InputEventMouseMotion and chacoalhou(event):
 		return
@@ -480,7 +475,7 @@ func mouse(event: InputEventMouse) -> void:
 				amostrar(solo)
 		elif apertou_em >= 0 or not na_mao:
 			apertou_em = -1
-			if tempo - pegou_em < 0.15 or terreno() == null:
+			if not na_mao or terreno() == null:
 				na_mao = true
 				chacoalho.zerar()
 			else:
@@ -500,7 +495,8 @@ func mouse(event: InputEventMouse) -> void:
 				som.tocar("pegar")
 				origem = segurado.position
 				pose_original = segurado.transform
-				pegou_em = tempo
+				na_mao = false
+				apertou_em = -1
 				if arvore_deitada(segurado):
 					segurado.rotation.z = 0
 				clique = cursor
@@ -536,41 +532,20 @@ func chacoalhou(event: InputEventMouseMotion) -> bool:
 		construcao.cancelar()
 	return true
 
-# Uma cópia visual curta cai e quica, sem criar obra ou gastar recursos.
+# Só poeira no ponto de cancelamento.
 func soltar_molde() -> void:
 	var modelo: Node3D = construcao.molde
-	if modelo == null or not modelo.visible:
+	if not modelo or not modelo.visible:
 		return
-	var visual := Node3D.new()
-	add_child(visual)
-	visual.position = modelo.position
-	for original in modelo.find_children("*", "MeshInstance3D", true, false):
-		if original.mesh:
-			var parte := MeshInstance3D.new()
-			parte.mesh = original.mesh
-			parte.material_override = original.material_override.duplicate() if original.material_override else null
-			parte.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			visual.add_child(parte)
-			parte.global_transform = original.global_transform
-	if construcao.tipo != "Estrada" and mao.ponto.is_finite():
-		visual.position = mao.ponto
-	else:
-		visual.position.y += 1.2
-	fantasmas.append({no=visual, piso=modelo.position.y, v=0.0, estrada=construcao.tipo == "Estrada"})
-
-func atualizar_moldes(dt: float) -> void:
-	for i in range(fantasmas.size()-1, -1, -1):
-		var f: Dictionary = fantasmas[i]
-		f.v -= 30 * dt
-		f.no.position.y += f.v * dt
-		if not f.estrada:
-			f.no.rotate_z(0.75 * dt)
-		if f.no.position.y <= f.piso:
-			f.no.position.y = f.piso
-			f.v *= -0.28
-			if f.v < 1.1:
-				f.no.queue_free()
-				fantasmas.remove_at(i)
+	var poeira := preload("res://particulas.gd").new().particulas("ccab81", 0.7, 1.6)
+	poeira.amount = 12
+	poeira.one_shot = true
+	poeira.explosiveness = 1
+	poeira.lifetime = 0.34
+	poeira.spread = 55
+	poeira.position = modelo.position + Vector3.UP * 0.18
+	poeira.finished.connect(poeira.queue_free)
+	add_child(poeira)
 
 func largar(chao: Vector3) -> void:
 	amostrar(chao)
@@ -689,14 +664,28 @@ func solo_em(ponto: Vector3) -> Variant:
 func atualizar_voos(dt: float) -> void:
 	if dt <= 0:
 		return
-	atualizar_moldes(dt)
 	for objeto: Node3D in voos.keys():
 		if objeto.scene_file_path.ends_with("/pedra.glb"):
 			pedras.avancar(self, objeto, dt)
 			continue
 		var tronco: bool = objeto in rotinas.reservas
-		if tronco:
-			objeto.rotation.z = move_toward(objeto.rotation.z, PI/2, dt * 5.5)
+		if tronco and objeto in quedas:
+			# Primeiro contato na base. O tronco acelera ao tombar e rebate no chão.
+			var t: float = quedas[objeto].tempo + dt
+			quedas[objeto].tempo = t
+			var giro := minf(1.0, t / 0.54)
+			var angulo := PI * 0.5 * giro * giro
+			if t > 0.54:
+				angulo -= 0.085 * sin(PI * minf(1, (t - 0.54) / 0.16))
+			objeto.rotation.z = angulo
+			objeto.position.y = quedas[objeto].base.y + 0.85 * objeto.scale.x * sin(angulo)
+			if t >= 0.70:
+				var base: Vector3 = quedas[objeto].base
+				var impacto_final: Vector3 = voos[objeto]
+				voos.erase(objeto)
+				quedas.erase(objeto)
+				pousar(objeto, base, impacto_final, true)
+			continue
 
 		voos[objeto].y -= 30 * dt
 		var proximo := objeto.position + voos[objeto] * dt
@@ -715,10 +704,9 @@ func atualizar_voos(dt: float) -> void:
 			continue
 		if pessoa and objeto in quedas:
 			impacto = quedas[objeto]
-		if tronco and solo != null and impacto.y < -3.0 and not quedas.has(objeto):
-			quedas[objeto] = true
-			objeto.position = solo + Vector3.UP * altura
-			voos[objeto] = Vector3(impacto.x * 0.18, -impacto.y * 0.28, impacto.z * 0.18)
+		if tronco and solo != null:
+			quedas[objeto] = {tempo=0.0, base=solo}
+			objeto.position = solo
 			continue
 		quedas.erase(objeto)
 		voos.erase(objeto)

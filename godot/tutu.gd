@@ -212,6 +212,12 @@ func escolher_vitima() -> void:
 func atualizar(dt: float, chao: Variant) -> void:
 	if dt <= 0 or mapa.region.size == Vector2i.ZERO:
 		return
+	if menu.visible:
+		animacao.olhar_para(vila.mao.ponto, dt)
+		animacao.atualizar(dt, 0, carga != null)
+		if carga:
+			carga.position = corpo.to_global(animacao.apoio())
+		return
 	var r = vila.rotinas
 	var p: Vector2 = r.plano(corpo.position)
 	var velocidade := 3.2
@@ -292,7 +298,6 @@ func atualizar(dt: float, chao: Variant) -> void:
 	animacao.atualizar(dt, velocidade if moveu else 0.0, carga != null)
 	if carga:
 		carga.position = corpo.to_global(animacao.apoio())
-	posicionar_menu()
 	atualizar_painel()
 
 func alvo_do_olhar() -> Vector3:

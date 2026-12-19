@@ -91,7 +91,8 @@ func testar() -> void:
 			if vila.segurado != objeto:
 				vila.cancelar()
 				continue
-			# Uma soltura antes de 150 ms preserva qualquer objeto.
+			# Mesmo um primeiro clique demorado mantém a pegada.
+			vila.tempo += 0.6
 			botao(vila, centro, MOUSE_BUTTON_LEFT, false)
 			ok = ok and objeto.position == inicio and vila.na_mao and vila.segurado == objeto
 			var mao = vila.get_node("Mao")
@@ -133,8 +134,12 @@ func testar() -> void:
 			objeto.position = inicio
 			objeto.rotation.z = 0
 			botao(vila, centro, MOUSE_BUTTON_LEFT, true)
-			# Segurar desde a captura e arremessar no movimento final.
-			for quadro in 20:
+			# O segundo gesto determina o arremesso.
+			for quadro in 10:
+				vila._physics_process(1.0/60)
+			botao(vila, centro, MOUSE_BUTTON_LEFT, false)
+			botao(vila, centro, MOUSE_BUTTON_LEFT, true)
+			for quadro in 10:
 				vila._physics_process(1.0/60)
 			mover(vila, fim)
 			botao(vila, fim, MOUSE_BUTTON_LEFT, false)
@@ -1059,14 +1064,17 @@ func testar_tutu(vila) -> bool:
 	var ponto := camera.unproject_position(centro)
 	ok = ok and absf(menu_inicial.get_center().x - ponto.x) <= 1 and menu_inicial.end.y < ponto.y
 	var origem: Vector3 = t.corpo.position
-	t.corpo.position += camera.global_basis.x * 2
-	t.atualizar(0.01, null)
-	ok = ok and t.menu.visible and t.menu.position.x > menu_inicial.position.x
-	t.corpo.position = origem
+	var seguir: float = t.seguir
+	t.seguir = 8
+	t.atualizar(0.4, origem + Vector3.RIGHT * 10)
+	ok = ok and t.corpo.position == origem and t.seguir == 8
+	t.seguir = seguir
 	var anterior := camera.position
 	var borda := Vector2(tela.end.x - 2, 2)
 	camera.position += centro - camera.project_position(borda, -camera.to_local(centro).z)
 	t.atualizar(0.01, null)
+	ok = ok and t.menu.get_global_rect() == menu_inicial
+	t.posicionar_menu()
 	var canto: Rect2 = t.menu.get_global_rect()
 	ok = ok and t.menu.visible and tela.encloses(canto) and canto.position.y > borda.y
 	ok = ok and absf(canto.end.x - tela.end.x + 8) <= 1
@@ -2411,11 +2419,7 @@ func testar_chacoalho(vila) -> bool:
 		c.selecionar(tipo)
 		c.atualizar(vila.solo_em(Vector3(10,0,25)))
 		agitar(vila, vai_e_volta, 0.12)
-		if tipo == "Casa":
-			resultados.molde_cai = not vila.fantasmas.is_empty()
-			for i in 160:
-				vila.atualizar_moldes(0.016)
-			resultados.molde_cai = resultados.molde_cai and vila.fantasmas.is_empty()
+		resultados["sumiu_" + tipo] = c.molde == null or not c.molde.visible or c.molde.is_queued_for_deletion()
 		resultados[tipo] = c.tipo == "" and vila.som.sons.has("cancelar")
 	c.selecionar("Casa")
 	agitar(vila, vai_e_volta, 0.5)
@@ -2498,7 +2502,16 @@ func testar_arvore_na_mao(vila) -> bool:
 	pegar_arvore(vila, arvore)
 	levar_a(vila, grama + Vector3(2, 0, 0))
 	vila.cancelar()
-	resultados.queda = arvore in vila.voos
+	var y_inicial: float = arvore.position.y
+	vila.atualizar_voos(0.03)
+	resultados.queda = arvore in vila.voos and arvore.position.y < y_inicial and is_zero_approx(arvore.rotation.z)
+	for i in 90:
+		if arvore in vila.quedas:
+			break
+		vila.atualizar_voos(0.016)
+	resultados.vertical = arvore in vila.quedas and is_zero_approx(arvore.rotation.z)
+	vila.atualizar_voos(0.3)
+	resultados.tombando = arvore.rotation.z > 0.1 and arvore.rotation.z < 1.5
 	assentar(vila, arvore)
 	resultados.esc = vila.segurado == null and not vila.na_mao and absf(arvore.rotation.z) > 1
 	# Alt+Tab preserva a pegada mesmo se o botão for solto fora da janela.
@@ -2729,6 +2742,12 @@ func testar_menu() -> bool:
 	v.construcao.selecionar("Casa")
 	tecla(v, KEY_ESCAPE)
 	resultados.so_cancela = not jogo.menu.visible and v.construcao.tipo == ""
+	var pedra: Node3D = v.rotinas.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb"))[0]
+	v.segurado = pedra
+	v.na_mao = true
+	tecla(v, KEY_ESCAPE)
+	resultados.so_solta = not jogo.menu.visible and v.segurado == null and pedra in v.voos
+	assentar(v, pedra)
 	# Salvar num espaço, mudar a partida e carregar o espaço: volta igual.
 	r.estoque.madeira = 37
 	var gente: int = r.moradores.size()
