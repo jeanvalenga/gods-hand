@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## M2 · Mato some no molde da estrada
+
+19 dez, pelo Claude. Enquanto o molde da estrada passa, o mato sob a faixa some. A malha anterior de cada setor tocado fica guardada e volta quando o traçado muda, recua ou é cancelado. Ao confirmar, o mato sai da faixa inteira de uma vez e não volta, também nos saves, porque a obra é refeita ao abrir. Para o molde não pesar, cada setor de mato ganha uma grade de 2 m com os vértices (feita uma vez) e todas as faixas são recortadas numa passada só: de 3 a 11 ms a cada metro de traçado no teste headless. O teste de desempenho passou a contar o mato antes de confirmar a estrada. Teste novo dentro de `testar_tracado`.
+
 ## B5.1 · Aldeão pegando fogo
 
 19 dez, pelo Claude, aprovado pelo Jean. A bola de fogo não deixa mais o aldeão girando. Quem é atingido em cheio (menos de 3 m) fica no estado `em_chamas`: corre a 5,5 m/s em zigue-zague em volta da rota, com chaminhas e fumaça pequenas presas ao corpo, por 4 a 6 s. Ao pegar fogo, procura uma vez o poço ou a água a até 14 m e corre para lá, apagando ao chegar. A chuva apaga quem estiver a até 10 m do centro dela. Senão, apaga sozinho no fim e sobra uma fumacinha. Sem morte nem dano. Pegar com a mão também apaga. Quem está a até 11 m fica no estado `olhar` por 2 a 3,5 s, virado para quem pegou fogo, e não foge mais. Ajustes da revisão da B5: o deslize da queda para no lago, e o susto ignora quem está caído ou em chamas. Teste novo `testar_fogo` em `godot/tests/avora_test.gd`.
