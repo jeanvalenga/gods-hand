@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## M6 · Chama na mão e lançamento do fogo
+
+19 dez, pelo Claude. Com o milagre do fogo escolhido e antes de virar bola, uma chama pequena (núcleo e labaredas) fica na ponta da mão e a acompanha depois do movimento do quadro. Ao arremessar, há um clarão na mão e a bola deixa um rastro de fogo e fumaça no mundo. A explosão ganhou um clarão grande que some sozinho e fumaça subindo, branca no mar. Tudo com partículas curtas que se apagam sozinhas. O teste de milagres passou a conferir a chama, o rastro e os efeitos da explosão.
+
 ## M5 · Pedra fica na mão
 
 19 dez, pelo Claude. A pedra também fica na mão depois do clique. O próximo clique solta na hora em que o botão desce, com a velocidade da mão naquele momento: parada cai, em movimento é arremessada. Esc e chacoalhar sem clique soltam a pedra ali. A pedrada num aldeão agora usa a queda da B5, na direção da pedra, e a missão de acertar um aldeão passou a ser possível. O giro de atordoado saiu do jogo, porque mais nada o usava. Decisão do Jean: ao perder o foco da janela (Alt+Tab), o que está na mão volta para o lugar de origem em pé, em vez de cair deitado. Teste novo `testar_pedra_na_mao`, e o de árvore na mão passou a conferir o Alt+Tab.
