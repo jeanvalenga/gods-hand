@@ -177,6 +177,13 @@ func testar() -> void:
 	await physics_frame
 	ok = testar_milagres(vila) and ok
 	vila.free()
+	seed(42)
+	vila = preload("res://avora.tscn").instantiate()
+	root.add_child(vila)
+	await physics_frame
+	await physics_frame
+	ok = testar_queda(vila) and ok
+	vila.free()
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
 	await physics_frame
@@ -1761,4 +1768,83 @@ func testar_arrasto_praca(vila) -> bool:
 	for ponta in [Vector2(74,-14), Vector2(-76,10), Vector2(-4,62)]:
 		ok = ok and c.origem_do_arrasto(c.cidade(ponta.x, ponta.y)) != null
 	print("Arrasto na praça, borda e pontas de rua ", ok)
+	return ok
+
+# B5 · Arremessado cai, rola conforme a força, para, levanta e volta à rotina, sem girar no lugar.
+func acompanhar_queda(vila, m, segundos: float) -> Dictionary:
+	var r = vila.rotinas
+	var player: AnimationPlayer = m.corpo.get_node("AnimationPlayer")
+	var giro_y: float = m.corpo.rotation.y
+	var visto := {inclinou=false, morte=false, levantou=false, girou=false, afundou=false, tempo=-1.0}
+	var t := 0.0
+	while t < segundos:
+		var chao: Vector3 = m.chao_queda
+		r.atualizar(0.05)
+		t += 0.05
+		if m.estado != "caido":
+			visto.tempo = t
+			break
+		visto.inclinou = visto.inclinou or absf(m.corpo.rotation.x) > 1
+		visto.morte = visto.morte or player.current_animation == "Man_Death"
+		visto.levantou = visto.levantou or player.current_animation == "Man_Standing"
+		visto.girou = visto.girou or not is_equal_approx(m.corpo.rotation.y, giro_y)
+		visto.afundou = visto.afundou or m.corpo.position.y < m.chao_queda.y - 0.01
+	return visto
+
+func testar_queda(vila) -> bool:
+	var r = vila.rotinas
+	r.atualizar(0.01)
+	var m = r.moradores[0]
+	var campo = vila.solo_em(Vector3(40,0,75))
+	m.corpo.position = campo
+	# Arremesso forte pela mão: uma cambalhota, deslize curto na direção do arremesso.
+	vila.pousar(m.corpo, campo, Vector3(20,-15,0))
+	var inicio: Vector3 = m.chao_queda
+	var ok: bool = m.estado == "caido" and m.etapa == "rolar" and m.deslize.x > 0
+	ok = ok and is_equal_approx(m.corpo.rotation.y, PI/2)
+	# Salvar no meio da cambalhota grava o aldeão em pé, sem inclinação.
+	r.atualizar(0.1)
+	var salvo = preload("res://arquivo.gd").capturar(vila).pessoas[0].corpo.pose
+	ok = ok and absf(m.corpo.rotation.x) > 0.3 and salvo.basis.get_euler().x == 0 and salvo.origin == m.chao_queda
+	var visto := acompanhar_queda(vila, m, 6)
+	var andou: float = Vector2(m.corpo.position.x - inicio.x, m.corpo.position.z - inicio.z).length()
+	ok = ok and visto.inclinou and visto.morte and visto.levantou and not visto.girou and not visto.afundou
+	ok = ok and visto.tempo > 1.5 and visto.tempo < 4.5 and m.corpo.rotation.x == 0 and andou > 0.3 and andou < 3
+	ok = ok and m.estado != "atordoado" and m.corpo.visible
+	print("Queda da mão ", visto, " deslize ", snappedf(andou, 0.01), " ", ok)
+	# Pousar com a mão parada não derruba.
+	vila.pousar(m.corpo, campo, Vector3.ZERO)
+	ok = ok and m.estado != "caido"
+	# Queda de cima sem empurrão: cai no lugar, sem rolar.
+	m.corpo.position = campo
+	vila.pousar(m.corpo, campo, Vector3(0,-20,0))
+	ok = ok and m.estado == "caido" and m.etapa == "cair" and m.deslize == Vector2.ZERO
+	# Pegar com a mão no meio da queda solta o corpo reto.
+	vila.segurado = m.corpo
+	r.atualizar(0.05)
+	ok = ok and m.estado == "suspenso" and m.corpo.rotation.x == 0
+	vila.segurado = null
+	r.atualizar(0.05)
+	# Tapa do Tutu: arremesso pelo voo, do mesmo jeito que ele joga o aldeão.
+	m.corpo.position = campo + Vector3.UP * 2
+	vila.voos[m.corpo] = Vector3(4,9,13)
+	for i in 100:
+		if m.corpo not in vila.voos:
+			break
+		vila.atualizar_voos(0.02)
+	ok = ok and m.corpo not in vila.voos and m.estado == "caido"
+	visto = acompanhar_queda(vila, m, 6)
+	ok = ok and visto.tempo > 0 and not visto.girou and not visto.afundou and m.corpo.rotation.x == 0
+	# O deslize para antes de entrar num lote.
+	var lote: Rect2 = vila.fixos[0]
+	var borda := Vector2(lote.position.x - 0.6, lote.get_center().y)
+	var solo_borda = vila.solo_em(Vector3(borda.x, 0, borda.y))
+	ok = ok and solo_borda != null
+	if solo_borda != null:
+		m.esperar()
+		m.corpo.position = solo_borda
+		r.derrubar(m, Vector3(60,-10,0))
+		acompanhar_queda(vila, m, 6)
+		ok = ok and not lote.has_point(Vector2(m.corpo.position.x, m.corpo.position.z))
+	print("Queda sem giro, Tutu, save e lote ", ok)
 	return ok

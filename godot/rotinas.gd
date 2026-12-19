@@ -25,6 +25,11 @@ class Morador:
 	var pontos_restantes := 0
 	var distancia_restante := INF
 	var brilho: CPUParticles3D
+	# Queda depois de arremessado (B5): chão sob os pés, deslize, giro que falta e etapa.
+	var chao_queda := Vector3.ZERO
+	var deslize := Vector2.ZERO
+	var giro := 0.0
+	var etapa := ""
 
 	func animar(nome: String, ritmo := 1.0) -> void:
 		var player: AnimationPlayer = corpo.get_node("AnimationPlayer")
@@ -34,6 +39,9 @@ class Morador:
 			player.play(nome, 0.2)
 
 	func esperar() -> void:
+		if estado == "caido" and corpo.rotation.x != 0:
+			corpo.rotation.x = 0
+			corpo.position = chao_queda
 		estado = "espera"
 		sem_tarefa = false
 		corpo.show()
@@ -436,6 +444,76 @@ func assustar(centro: Vector2) -> void:
 			if ir(m, Vector3(fuga.x,0,fuga.y), "fugir"):
 				m.tempo = duracao
 
+# B5 · Arremessado pela mão ou pelo Tutu: cai, rola conforme a força, para e levanta.
+# Só os aldeões caídos gastam um raio por quadro, e só enquanto deslizam.
+const QUEDA_MINIMA := 9.0
+const PIVO_QUEDA := 2.1
+const ATRITO_QUEDA := 5.0
+const GIRO_POR_SEGUNDO := TAU / 0.5
+
+func derrubar(m: Morador, impacto: Vector3) -> bool:
+	var h := Vector2(impacto.x, impacto.z)
+	var forca := maxf(h.length(), -impacto.y)
+	if forca < QUEDA_MINIMA:
+		return false
+	m.esperar()
+	m.estado = "caido"
+	m.chao_queda = m.corpo.position
+	var frente := h.normalized() if h.length() > 0.5 else Vector2(sin(m.corpo.rotation.y), cos(m.corpo.rotation.y))
+	m.corpo.rotation = Vector3(0, atan2(frente.x, frente.y), 0)
+	m.deslize = frente * minf(h.length() * 0.22, 4.0)
+	m.giro = TAU * clampi(floori(h.length() / 12.0), 0, 2)
+	m.etapa = ""
+	if m.giro > 0:
+		m.etapa = "rolar"
+		m.animar("Man_Jump", 1.4)
+	else:
+		cair(m, forca)
+	m.tempo = forca
+	return true
+
+func cair(m: Morador, forca: float) -> void:
+	m.etapa = "cair"
+	m.corpo.rotation.x = 0
+	m.animar("Man_Death", 1.2)
+	var player: AnimationPlayer = m.corpo.get_node("AnimationPlayer")
+	player.seek(1.15, true)
+	# Meio segundo até deitar e um descanso no chão que cresce com o tranco.
+	m.giro = 0.45 + clampf(0.5 + forca * 0.012, 0.5, 1.3)
+
+func atualizar_queda(m: Morador, dt: float) -> void:
+	if m.deslize != Vector2.ZERO:
+		var alvo := plano(m.chao_queda) + m.deslize * dt
+		var solo = vila.solo_em(Vector3(alvo.x, 0, alvo.y))
+		if solo == null or solo.y - m.chao_queda.y > 0.5 or vila.fixos.any(func(f: Rect2): return f.has_point(alvo)):
+			m.deslize = Vector2.ZERO
+		else:
+			m.chao_queda = solo
+			m.deslize = m.deslize.move_toward(Vector2.ZERO, ATRITO_QUEDA * dt)
+	var c := m.corpo
+	match m.etapa:
+		"rolar":
+			m.giro -= GIRO_POR_SEGUNDO * dt
+			if m.giro <= 0:
+				cair(m, m.tempo)
+			else:
+				c.rotation.x = fposmod(-m.giro, TAU)
+		"cair":
+			m.giro -= dt
+			if m.giro <= 0:
+				m.etapa = "levantar"
+				m.giro = 0.8
+				var player: AnimationPlayer = c.get_node("AnimationPlayer")
+				player.speed_scale = 1
+				player.play("Man_Standing", 0.45)
+		"levantar":
+			m.giro -= dt
+			if m.giro <= 0:
+				m.esperar()
+				return
+	# Girar em torno do meio do corpo, não dos pés, para não afundar no chão.
+	c.position = m.chao_queda + Vector3.UP * PIVO_QUEDA * c.scale.y - c.basis * (Vector3.UP * PIVO_QUEDA)
+
 func posto_de_obra(obra: Dictionary, i: int) -> Vector3:
 	var raio: float = vila.construcao.fichas[obra.tipo].raio * sqrt(2.0) + 0.9
 	var angulo: float = obra.modelo.rotation.y + TAU*i/3 + 0.4
@@ -676,6 +754,9 @@ func atualizar(dt: float) -> void:
 		fe += dt * 0.015
 		if m.fonte and (m.fonte == vila.tutu.carga or m.fonte == vila.segurado or m.fonte in vila.voos or m.fonte.position != m.alvo):
 			m.esperar()
+		if m.estado == "caido":
+			atualizar_queda(m, dt)
+			continue
 		if m.estado in ["fugir", "atordoado"]:
 			m.tempo -= dt
 			if m.tempo <= 0:

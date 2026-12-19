@@ -24,7 +24,11 @@ static func capturar(v) -> Dictionary:
 		dados.obras.append(d)
 	var casas: Array = v.construcao.casas_em_ordem()
 	for m in r.moradores:
-		dados.pessoas.append({casa=casas.find(m.casa.get_parent()), corpo=corpo(v,m.corpo),
+		var dados_corpo := corpo(v, m.corpo)
+		if m.estado == "caido":
+			# Salvar caído como em pé, para não voltar inclinado nem flutuando.
+			dados_corpo.pose = Transform3D(Basis.from_euler(Vector3(0, m.corpo.rotation.y, 0)).scaled(m.corpo.scale), m.chao_queda)
+		dados.pessoas.append({casa=casas.find(m.casa.get_parent()), corpo=dados_corpo,
 			variante=m.corpo.get_meta("variante"), tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, madeira=m.madeira, viagens=m.viagens, rezou=m.ja_rezou})
 		if m.estado in ["voltar", "entrar", "em_casa", "sair"] and m.corpo != v.segurado and m.corpo != t.carga and m.corpo not in v.voos:
 			dados.pessoas.back().visita = {estado=m.estado, sem_tarefa=m.sem_tarefa, tempo=m.tempo, caminho=m.caminho.duplicate(), alvo=m.alvo}

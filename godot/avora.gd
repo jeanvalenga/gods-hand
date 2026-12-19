@@ -545,6 +545,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3) -> void:
 				missao("Pedra")
 			elif m.corpo == objeto and -impacto.y > 14:
 				tutu.alinhar(-3)
+				break
 			else:
 				continue
 			m.esperar()
@@ -552,6 +553,11 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3) -> void:
 			m.tempo = 3
 			break
 	acomodar(objeto, solo)
+	# B5: o aldeão arremessado cai, rola e levanta em vez de ficar girando.
+	for m in rotinas.moradores:
+		if m.corpo == objeto:
+			rotinas.derrubar(m, impacto)
+			break
 
 func projecao(caixa: AABB) -> Rect2:
 	return Rect2(caixa.position.x, caixa.position.z, caixa.size.x, caixa.size.z)
