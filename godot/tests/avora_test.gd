@@ -2054,7 +2054,19 @@ func testar_tracado(vila) -> bool:
 			c.trabalhar(longa, 1.0/60)
 	fechou = fechou and longa not in c.obras and longa.feito == longa.total and longa.vias.all(func(t): return t.all(func(v): return v.pronta))
 	fechou = fechou and longa.pisos.all(func(m): return m.albedo_color == Color.WHITE) and (not is_instance_valid(longa.placa) or longa.placa.is_queued_for_deletion())
-	var ok := circulo and voltou and cresceu and por_trecho and rente and cruzou and repetida and ligou and fechou and mato_molde
+	var indice := true
+	for x in range(-80, 81, 3):
+		for z in range(-60, 91, 3):
+			var ponto := Vector2(x, z)
+			for obras in [true, false]:
+				var esperado: bool = c.na_praca(ponto)
+				for via in c.vias:
+					if (obras or via.pronta) and ponto.distance_to(Geometry2D.get_closest_point_to_segment(ponto,via.a,via.b)) <= via.raio:
+						esperado = true
+						break
+				indice = indice and c.ligado(ponto, obras) == esperado
+	print("Índice das vias confere com a busca completa ", indice)
+	var ok := indice and circulo and voltou and cresceu and por_trecho and rente and cruzou and repetida and ligou and fechou and mato_molde
 	print("Traçado da estrada ", [circulo, voltou, cresceu, por_trecho, rente, cruzou, repetida, ligou, fechou, mato_molde], " ", ok)
 	return ok
 

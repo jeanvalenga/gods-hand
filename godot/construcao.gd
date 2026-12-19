@@ -103,7 +103,7 @@ func _init(cena: Node3D) -> void:
 		[-46,0,-76,10,2.4,false,true],
 		[0,31,-4,62,2.4,false,true],
 	]:
-		vias.append({a=cidade(r[0],r[1]), b=cidade(r[2],r[3]), raio=r[4]*0.5,
+		registrar_via({a=cidade(r[0],r[1]), b=cidade(r[2],r[3]), raio=r[4]*0.5,
 			pronta=true, terra=true, primeira=r[5], ultima=r[6]})
 	for predio in vila.get_children():
 		if predio.has_meta("tipo_predio"):
@@ -279,10 +279,32 @@ func encaixe(p: Vector2) -> Vector2:
 			return q
 	return p
 
+# Cada setor aponta para as próprias vias da cidade. A conclusão de uma
+# obra altera "pronta" no mesmo dicionário, sem reconstruir o índice.
+const SETOR_VIA := 8.0
+var setores_vias := {}
+
+func registrar_via(via: Dictionary) -> void:
+	vias.append(via)
+	var a: Vector2 = via.a
+	var b: Vector2 = via.b
+	var margem: Vector2 = Vector2.ONE * via.raio
+	var inicio := Vector2i(((a.min(b) - margem) / SETOR_VIA).floor())
+	var fim := Vector2i(((a.max(b) + margem) / SETOR_VIA).floor())
+	for x in range(inicio.x, fim.x + 1):
+		for y in range(inicio.y, fim.y + 1):
+			var setor := Vector2i(x, y)
+			if not setores_vias.has(setor):
+				setores_vias[setor] = []
+			setores_vias[setor].append(via)
+
 func ligado(p: Vector2, incluir_obras := false) -> bool:
 	if na_praca(p):
 		return true
-	for r in vias:
+	var setor := Vector2i((p / SETOR_VIA).floor())
+	if not setores_vias.has(setor):
+		return false
+	for r in setores_vias[setor]:
 		if (r.pronta or incluir_obras) and p.distance_to(Geometry2D.get_closest_point_to_segment(p,r.a,r.b)) <= r.raio:
 			return true
 	return false
@@ -1001,7 +1023,7 @@ func instalar() -> void:
 			for pedaco in simplificar(parte_da_trilha(trilha, k*TRECHO, minf((k+1)*TRECHO, comprimento))):
 				var via := {a=pedaco[0],b=pedaco[1],raio=1.5,pronta=false,nivel=nivel_novo,primeira=false,ultima=false}
 				vias_do_trecho.append(via)
-				vias.append(via)
+				registrar_via(via)
 			obra.vias.append(vias_do_trecho)
 		# As emendas entre trechos de 5 m ficam no meio da mesma rua.
 		obra.vias.front().front().primeira = true
