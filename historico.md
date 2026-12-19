@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## R1 · Árvore e pedra param onde a física deixou
+
+19 dez à noite, pelo Claude. No fim do voo, `pousar()` recebia o objeto da física e chamava `acomodar()`, que recolocava pelo pivô e procurava anéis de 0,75 m livres das copas: a pedra pulava a diferença entre o pivô e o centro e qualquer coisa perto de uma árvore andava até sair da copa. Agora `pousar(..., assentado)` mantém o objeto onde a física parou; só acomoda se ele terminou dentro de um lote, do Tutu ou de outra pedra (`sobreposto_na_fisica`). Copas podem se cruzar, como as árvores da ilha. Plantar, soltar parado, depósito, coleta e save não mudaram. O som `soltar` (duas notas descendentes, parecido com cancelar) virou um baque curto por material (`baque_pedra`, `baque_madeira`, `baque_aldeao`). Teste novo `testar_pouso`; o teste de pegar e arremessar passou a conferir a pedra pela base sob o centro.
+
 ## Revisão após o teste do Jean
 
 - Primeiro clique persistente para objetos, queda vertical da árvore antes de tombar, cancelamento de molde com poeira, painel fixo do Tutu e regressão de Esc em duas etapas.

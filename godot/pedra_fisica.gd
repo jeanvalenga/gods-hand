@@ -39,8 +39,10 @@ func avancar(v, pedra: Node3D, dt: float) -> void:
 					ponto.z = pe.z
 			if ponto.y <= altura + 0.002 and vel.length() < 0.12:
 				v.voos.erase(pedra)
-				v.pousar(pedra, solo.position, Vector3.ZERO)
-				if pedra in v.caixas:
+				var parada := pedra.position
+				v.pousar(pedra, solo.position, Vector3.ZERO, false, true)
+				# Só ajusta a altura se precisou ser acomodada longe de onde parou.
+				if pedra in v.caixas and pedra.position != parada:
 					pedra.position.y += raio - (pedra.basis * centro).y
 				return
 		var eixo := Vector3.UP.cross(vel)

@@ -95,6 +95,16 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 
 **Depois da Alpha.** Ficam no [planejamento](planejamento.md) o restante do catálogo, pesca, oficina, mineração avançada, escavadora, famílias, memórias, cultura, guerras e outras ilhas. A escala até Império depende das medições. A renovação visual geral aguarda o Higgsfield. Novas construções podem receber modelos próprios desde já.
 
+### Rodada de 19 dez à noite
+
+Lista do GPT depois do teste do Jean, sobre 54740c6. O Claude faz os itens 1 a 3 e o tempo livre; desempenho, curvas e nuvem ficam para depois.
+
+- [x] **R1 · Árvore e pedra param onde a física deixou.** Sem pulo nem som de cancelar no fim. Só são acomodadas se pararem dentro de um lote, do Tutu ou de outra pedra. Baque de impacto por material (pedra, madeira, aldeão).
+- [ ] **R2 · Queda dupla do aldeão.** Arremesso, impacto, rola ou desliza, repouso e levanta uma vez só.
+- [ ] **R3 · Loop das casas afastadas.** Teste com casas afastadas; o aldeão só sai com destino válido.
+- [ ] **R4 · Tempo livre.** Aldeão sem tarefa passeia pela cidade e volta para casa.
+- [ ] R5 · Desempenho (referência antes das animações novas). R6 · Curvas e movimento natural. R7 · Nuvem da chuva.
+
 ## Checklist das 17h
 
 **Revisão após o teste do Jean** · Fogo e física da pedra aprovados. Conferir primeiro os ajustes novos.
@@ -104,6 +114,10 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 - [ ] Clicar no Tutu em movimento, escolher carinho, tapa e seguir sem perseguir o menu. Clicar fora libera o Tutu. Ver cauda dos dois lados, ombros, patas e orelhas de perto.
 - [ ] Conferir o passo 15% mais lento e observar uma casa sem recursos livres por um minuto. Ninguém deve sair sem destino. Liberar uma árvore e observar a reserva individual.
 - [ ] Usar chuva em terreno inclinado e examinar gotas e respingos. Repetir o teste de desempenho na opção 2 e enviar o cabeçalho e as oito vistas.
+
+**Rodada de 19 dez à noite**
+
+- [ ] R1 · Jogar pedras e árvores em vários lugares, perto de árvores, casas e no morro. Elas devem parar onde caíram, sem pular no fim, e soar como um baque de pedra ou de madeira, não como cancelar. Jogar uma pedra num lote ainda a tira de cima da casa.
 
 **Conferências anteriores**
 

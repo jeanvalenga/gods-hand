@@ -693,7 +693,7 @@ func atualizar_voos(dt: float) -> void:
 				var impacto_final: Vector3 = voos[objeto]
 				voos.erase(objeto)
 				quedas.erase(objeto)
-				pousar(objeto, base, impacto_final, true)
+				pousar(objeto, base, impacto_final, true, true)
 			continue
 
 		voos[objeto].y -= 30 * dt
@@ -723,11 +723,14 @@ func atualizar_voos(dt: float) -> void:
 			objeto.queue_free()
 			milagres.explodir(solo if solo != null else Vector3(proximo.x,0,proximo.z))
 		else:
-			pousar(objeto, solo, impacto, tronco)
+			pousar(objeto, solo, impacto, tronco, true)
 
-func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false) -> void:
-	som.tocar("soltar")
+# assentado: a física já deixou o objeto em repouso (pedra rolando, árvore tombando, corpo arremessado).
+# Ele fica onde parou; só é acomodado se tiver terminado em cima de outra coisa.
+func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, assentado := false) -> void:
 	var fonte: bool = objeto in rotinas.reservas
+	if solo != null:
+		som.tocar(baque_de(objeto))
 	if solo == null:
 		if fonte:
 			remover_arvore(objeto)
@@ -772,7 +775,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false) ->
 			elif m.corpo == objeto and -impacto.y > 14:
 				tutu.alinhar(-3)
 				break
-	acomodar(objeto, solo)
+	acomodar(objeto, solo, assentado)
 	# B5: o aldeão arremessado cai, rola e levanta em vez de ficar girando.
 	for m in rotinas.moradores:
 		if m.corpo == objeto:
@@ -793,13 +796,37 @@ func area(objeto: Node3D, ponto: Vector3) -> Rect2:
 func arvore_deitada(objeto: Node3D) -> bool:
 	return objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb") and absf(objeto.rotation.z) > 1
 
-func acomodar(objeto: Node3D, ponto: Vector3) -> void:
+func baque_de(objeto: Node3D) -> String:
+	if objeto.scene_file_path.ends_with("/pedra.glb"):
+		return "baque_pedra"
+	return "baque_madeira" if objeto in rotinas.reservas else "baque_aldeao"
+
+func sobreposto_na_fisica(objeto: Node3D) -> bool:
+	var aqui := area(objeto, objeto.position)
+	if fixos.any(func(r: Rect2): return r.intersects(aqui)):
+		return true
+	for outro in caixas:
+		if outro != objeto and outro not in voos and outro.scene_file_path.ends_with("/pedra.glb"):
+			var dela := area(outro, outro.position)
+			if dela.grow(-0.3 * minf(dela.size.x, dela.size.y)).intersects(aqui):
+				return true
+	return false
+
+func acomodar(objeto: Node3D, ponto: Vector3, manter := false) -> void:
 	var arvore: bool = objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb")
 	var deitada := arvore_deitada(objeto)
 	var ocupados := fixos.duplicate()
 	for outro in caixas:
 		if outro != objeto and outro not in voos:
 			ocupados.append(area(outro, origem if outro == segurado else outro.position))
+	# Onde a física deixou fica, sem teleporte no fim. A física já rebate nos lotes e nos troncos;
+	# aqui só se acomoda o que terminou dentro de um lote, do Tutu ou de outra pedra.
+	if manter and not sobreposto_na_fisica(objeto):
+		if not objeto.scene_file_path.ends_with("/pedra.glb"):
+			var chao = solo_em(objeto.position)
+			if chao != null:
+				objeto.position.y = chao.y + (0.85 * objeto.scale.x if deitada else 0.0)
+		return
 	# Procurar primeiro perto do impacto, projetando cada alternativa no relevo.
 	for anel in range(81):
 		var passos := maxi(1, anel * 6)

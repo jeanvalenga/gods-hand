@@ -122,7 +122,8 @@ func testar() -> void:
 			if tipo not in ["pedra","aldeao"]:
 				suspenso = suspenso and absf(objeto.rotation.z) > 1
 			passou = suspenso and mao.visible and mao.position != antes and vila.segurado == null
-			passou = passou and livre(vila, objeto) and objeto.position != inicio and vila.voos.is_empty()
+			# Depois de um voo, fica onde a física deixou: fora de lotes e de outras pedras (copas podem se cruzar).
+			passou = passou and not vila.sobreposto_na_fisica(objeto) and objeto.position != inicio and vila.voos.is_empty()
 			if tipo == "aldeao":
 				var livre_no_chao = vila.solo_em(Vector3(10, 0, 27))
 				vila.acomodar(objeto, livre_no_chao)
@@ -158,10 +159,15 @@ func testar() -> void:
 				passou = passou and absf(objeto.rotation.z) > 1
 				base.y += 0.85 * objeto.scale.x
 			if tipo == "pedra":
+				# A pedra fica onde a física parou: a base da esfera encosta no chão embaixo do centro.
 				var caixa: AABB = vila.caixas[objeto]
-				base.y += maxf(0.3, caixa.size.y * objeto.scale.y * 0.5) - (objeto.basis * caixa.get_center()).y
-			passou = passou and objeto.position.is_equal_approx(base)
-			passou = passou and livre(vila, objeto)
+				var meio: Vector3 = objeto.to_global(caixa.get_center())
+				var meio_raio := maxf(0.3, caixa.size.y * objeto.scale.y * 0.5)
+				var embaixo = vila.solo_em(meio)
+				passou = passou and embaixo != null and absf(meio.y - meio_raio - embaixo.y) < 0.01
+			else:
+				passou = passou and objeto.position.is_equal_approx(base)
+			passou = passou and not vila.sobreposto_na_fisica(objeto)
 			vila.acomodar(objeto, casa.position)
 			passou = passou and livre(vila, objeto)
 			objeto.position = inicio
@@ -216,6 +222,14 @@ func testar() -> void:
 	await physics_frame
 	await physics_frame
 	ok = testar_queda(vila) and ok
+	vila.free()
+	seed(42)
+	vila = preload("res://avora.tscn").instantiate()
+	root.add_child(vila)
+	vila.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	ok = testar_pouso(vila) and ok
 	vila.free()
 	seed(42)
 	vila = preload("res://avora.tscn").instantiate()
@@ -2976,3 +2990,48 @@ func para_v1(d: Dictionary) -> Dictionary:
 		v1.erase(chave)
 	v1.versao = 1
 	return v1
+
+# Pedra e árvore param onde a física deixou, sem pulinho no fim, e o som é um baque do material.
+func soltar_em_voo(vila, objeto: Node3D, inicio: Vector3, velocidade: Vector3) -> Dictionary:
+	objeto.position = inicio
+	objeto.rotation = Vector3.ZERO
+	vila.voos[objeto] = velocidade
+	var antes := objeto.position
+	var passos := 0
+	for i in 900:
+		if objeto not in vila.voos:
+			break
+		antes = objeto.position
+		vila.atualizar_voos(1.0 / 60)
+		passos += 1
+	return {antes=antes, depois=objeto.position, passos=passos, parou=objeto not in vila.voos}
+
+func testar_pouso(vila) -> bool:
+	vila.som.button_pressed = false
+	var resultados := {}
+	var pedra: Node3D
+	var arvore: Node3D
+	for n in vila.rotinas.reservas:
+		if n.scene_file_path.ends_with("/pedra.glb"):
+			pedra = n if pedra == null else pedra
+		elif arvore == null:
+			arvore = n
+	var campo = vila.solo_em(Vector3(40, 0, 75))
+	# Pedra jogada rola até parar e fica exatamente ali.
+	var p := soltar_em_voo(vila, pedra, campo + Vector3(0, 2.5, 0), Vector3(5, 3, 1))
+	var salto := Vector2(p.depois.x - p.antes.x, p.depois.z - p.antes.z).length()
+	resultados.pedra = p.parou and p.passos > 20 and salto < 0.01 and absf(p.depois.y - p.antes.y) < 0.01
+	# Árvore arremessada tomba e fica deitada onde caiu.
+	var a := soltar_em_voo(vila, arvore, vila.solo_em(Vector3(40, 0, 82)) + Vector3(0, 2, 0), Vector3(4, 1, 0))
+	salto = Vector2(a.depois.x - a.antes.x, a.depois.z - a.antes.z).length()
+	resultados.arvore = a.parou and salto < 0.01 and absf(arvore.rotation.z - PI / 2) < 0.01 and vila.arvore_deitada(arvore)
+	var chao = vila.solo_em(arvore.position)
+	resultados.deitada_no_chao = chao != null and absf(arvore.position.y - (chao.y + 0.85 * arvore.scale.x)) < 0.02
+	# Caindo em cima de outra coisa, ainda é acomodada fora dela.
+	var outra := soltar_em_voo(vila, pedra, arvore.position + Vector3(0, 3, 0), Vector3(0.3, 0, 0))
+	var livre: Rect2 = vila.area(pedra, pedra.position)
+	resultados.sem_sobrepor = outra.parou and not vila.area(arvore, arvore.position).intersects(livre)
+	resultados.som = vila.som.sons.has("baque_pedra") and vila.som.sons.has("baque_madeira") and not vila.som.sons.has("soltar")
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Pouso sem teleporte ", resultados, " ", ok)
+	return ok
