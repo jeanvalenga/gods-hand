@@ -20,7 +20,7 @@ Visual: o terreno é o que mais precisa melhorar, depois a vegetação e a integ
 
 - [x] Separar a documentação e definir a Alpha 0.1.
 - [x] [Simulações de famílias](planejamento.md#famílias-e-autonomia) concluídas. Ver [decisões e critérios de pronto](planejamento.md#população-fome-e-autonomia-antes-da-22), ainda sem implementação no Godot.
-- [x] Preparar o atalho de desempenho isolado do save. Medição no notebook pendente na checklist. Ver [estudos e métricas](planejamento.md#estudos-antes-de-fechar-o-balanceamento).
+- [x] Preparar o atalho de desempenho isolado do save. Medição normal recebida. Repetir em modo diagnóstico. Ver [estudos e métricas](planejamento.md#estudos-antes-de-fechar-o-balanceamento).
 - [ ] **Em paralelo**, o Jean pode [testar a versão atual](#checklist-das-17h) sem esperar pelos estudos.
 - [ ] Corrigir os problemas da checklist, já aprovados pelo Jean em 18 dez: ver [correções da checklist](#correções-da-checklist-de-18-dez). **Iniciar a 2.2 somente depois delas e do aval do Jean.**
 
@@ -97,6 +97,16 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 
 ## Checklist das 17h
 
+**Revisão após o teste do Jean** · Fogo e física da pedra aprovados. Conferir primeiro os ajustes novos.
+
+- [ ] Pegar árvore, pedra e aldeão sem segurar. Usar o segundo gesto para soltar ou lançar. Esc solta, outro Esc pausa. Testar também Alt+Tab. Chacoalhar um projeto deve deixar só poeira, sem consumir material.
+- [ ] Soltar uma árvore e ver a base tocar o solo antes de tombar. Segurar o segundo clique por 0,3 s planta na grama. Na via, cai.
+- [ ] Clicar no Tutu em movimento, escolher carinho, tapa e seguir sem perseguir o menu. Clicar fora libera o Tutu. Ver cauda dos dois lados, ombros, patas e orelhas de perto.
+- [ ] Conferir o passo 15% mais lento e observar uma casa sem recursos livres por um minuto. Ninguém deve sair sem destino. Liberar uma árvore e observar a reserva individual.
+- [ ] Usar chuva em terreno inclinado e examinar gotas e respingos. Repetir o teste de desempenho na opção 2 e enviar o cabeçalho e as oito vistas.
+
+**Conferências anteriores**
+
 - [ ] Arraste o chão com o esquerdo para frente, para trás e de lado. Confira os dedos firmes na terra, o esforço do pulso e a mão relaxando ao soltar, inclusive com a câmera girada.
 
 - [ ] Testar-desempenho.cmd usa as opções salvas e registra renderizador, driver, resolução, qualidade e sombras. Rodar no Windows, comparar o cabeçalho com o jogo e repetir as oito medições.
@@ -107,7 +117,7 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 
 - [ ] Orelhas do Tutu encaixadas na cabeça, com base fixa e ponta flexível. Observar pelo, forro e contorno durante o olhar, o carinho e o susto.
 
-- [ ] Mão unificada. Testar clique curto de 0,15 s, segurar e soltar rápido ou devagar com aldeão, pedra e árvore, chacoalhar um molde, reerguer tronco e plantar apenas árvore. Conferir quique, ladeira, colisão e missão da pedrada. Próximo passo pendente — definir dano e reparo de construções.
+- [ ] Mão unificada. Testar primeiro clique curto e demorado, depois pressionar de novo e soltar rápido ou devagar com aldeão, pedra e árvore, chacoalhar um molde, reerguer tronco e plantar apenas árvore. Conferir quique, ladeira, colisão e missão da pedrada. Próximo passo pendente — definir dano e reparo de construções.
 
 - [ ] Tutu ganhou ombros e coxas mais cheios, cotovelos e joelhos flexíveis e patas presas aos ossos. Ver de perto ao andar, correr, receber carinho e erguer tronco.
 
@@ -125,9 +135,9 @@ Itens anteriores de 18 dez · Godot 4.8 no Windows, F5. Conferir o save existent
 - [ ] U1 · Abrir o jogo e conferir a tela inicial (título em Cinzel, texto em Alegreya Sans, Jogar em ouro, Zerar com borda vermelha clara), o HUD, a barra de construções, os milagres (cinza e desativados sem fé), o cartão e o menu do Tutu (Tapa em vermelho), o aviso, a barra das obras e o “Falta madeira”. Nada pode cortar nem se sobrepor, em janela pequena e em tela cheia. Dizer se o texto ficou legível e se o tom combina.
 - [ ] M7 · Fazer chover na grama, perto de uma estrada e da praça. Além das árvores, devem brotar aos poucos tufos de mato e flores coloridas (amarelas, brancas, rosas, lilases e vermelhas), nunca na estrada, na praça, na plantação ou perto das construções. Puxar uma estrada por cima: as flores somem como o mato. Salvar e continuar: as flores continuam lá. Ver se o tamanho e as cores combinam com a ilha.
 - [ ] M6 · Escolher Fogo com fé suficiente: a bola deve acompanhar a palma aberta. Arremessar: deve aparecer um clarão na mão, um rastro de fogo e fumaça no ar, e na explosão um clarão maior e fumaça subindo. Esc apaga a chama da mão. Jogar no mar também. Ver se pesa.
-- [ ] M5 · Clique curto abaixo de 0,15 s mantém a pedra na mão. Pressionar de novo e soltar com a mão parada (cai ali) e mexendo rápido (arremessa na direção do movimento). Acertar um aldeão: ele deve cair, rolar e levantar como na B5, e a missão de acertar um aldeão deve contar. Chacoalhar sem clicar solta a pedra.
-- [ ] M4 · Clique curto abaixo de 0,15 s mantém a árvore na mão. Andar com ela, girar e aproximar a câmera. Segurar o clique na grama para plantar, numa estrada para ver que fica deitada e perto do Tutu ou do depósito. Clique curto parado (cai deitada) e em movimento (arremessa). Esc e chacoalhar soltam deitada. Dizer se 0,3 s para plantar está bom.
-- [ ] M3 · Com o molde de casa, santuário, totem e estrada na mão, chacoalhar o mouse rápido de um lado para o outro umas três vezes. O molde deve sumir com um som curto. Mover o mouse normal, girar a câmera com o direito ou o central, arrastar o mapa e mexer devagar não podem cancelar. Dizer se o chacoalhão está fácil ou difícil demais.
+- [ ] M5 · O primeiro clique, mesmo demorado, mantém a pedra na mão. Pressionar de novo e soltar com a mão parada (cai ali) e mexendo rápido (arremessa na direção do movimento). Acertar um aldeão: ele deve cair, rolar e levantar como na B5, e a missão de acertar um aldeão deve contar. Chacoalhar sem clicar solta a pedra.
+- [ ] M4 · O primeiro clique, mesmo demorado, mantém a árvore na mão. Andar com ela, girar e aproximar a câmera. Segurar o clique na grama para plantar, numa estrada para ver que fica deitada e perto do Tutu ou do depósito. Clique curto parado (cai deitada) e em movimento (arremessa). Esc e chacoalhar soltam deitada. Dizer se 0,3 s para plantar está bom.
+- [ ] M3 · Com o molde de casa, santuário, totem e estrada na mão, chacoalhar o mouse rápido de um lado para o outro umas três vezes. O molde deve sumir com um som curto e poeira. Mover o mouse normal, girar a câmera com o direito ou o central, arrastar o mapa e mexer devagar não podem cancelar. Dizer se o chacoalhão está fácil ou difícil demais.
 - [ ] M2 · Passar o molde da estrada por cima de mato alto. O mato deve sumir conforme a faixa avança, voltar quando o mouse recua a ponta e voltar todo com Esc. Ao confirmar, o mato da faixa inteira some e não volta, nem ao salvar e continuar. Ver se desenhar uma estrada longa sobre muito mato dá engasgo.
 - [ ] B5.1 · Jogar a bola de fogo em cima de um aldeão longe da água. Ele deve correr em zigue-zague com chaminhas e fumaça por uns 4 a 6 s, apagar sozinho deixando uma fumacinha e voltar ao trabalho. Repetir perto do poço e perto do lago: ele corre para lá e apaga ao chegar. Repetir e chover em cima: apaga na hora. Os aldeões perto devem parar e olhar, sem fugir. Ver se as chamas ficam no tamanho certo no corpo e se pesa com vários pegando fogo.
 - [ ] M1 · Puxar várias estradas da mesma rua de ladrilho, dos dois lados, e uma atravessando a rua. Cada encontro deve virar um T ou um X reto, rente à beira, sem peça redonda, sem pontas esticadas e sem ladrilho piscando ao girar a câmera. Fechar um círculo no próprio traçado e encostar na praça e numa rua de terra. Abrir um save com estradas antigas emaranhadas: elas devem aparecer recortadas, sem as peças redondas. Ver se o degrau de 5 cm da estrada nova sobre a antiga incomoda.
@@ -172,7 +182,7 @@ Complementar com o encaixe dos dedos, chapéus e cargas em movimento, carinho e 
 - Mão pequena, seleção pela ponta dos dedos, brilho no que está apontado
 - Pegar e soltar aldeão, pedra e árvore; arremessar; pedra e árvore ficam na mão depois do clique (M4, M5); Alt+Tab mantém a pegada e a simulação.
 - Árvore fica na mão depois do clique (M4); segurar o clique de novo planta, só fora da praça e das vias, inclusive as em obra (na via fica deitada); clique curto solta (parada cai deitada, em movimento é arremessada); Esc ou chacoalhar soltam deitada; árvore arremessada cai deitada; Tutu recolhe árvores deitadas
-- Clique no Tutu abre o menu; carinho/tapa ensinam o Tutu
+- Clique no Tutu para o gato e abre o menu fixo; carinho/tapa ensinam o Tutu
 - Construir casa, santuário, totem (sobem do chão)
 - Casas abrem vagas; aldeões nascem; Aldeia→Vila (25)→Cidade (40) com tela de vitória
 - Aldeões rezam no Templo e geram fé; milagres Chuva e Fogo
@@ -188,7 +198,13 @@ Complementar com o encaixe dos dedos, chapéus e cargas em movimento, carinho e 
 - O Jean joga, verifica o console e confere a imagem, inclusive aldeões, Tutu e construções de perto. Os testes em Node não renderizam a cena.
 - Manter o crédito Quaternius (CC0) na tela de início. Não subir chaves, senhas, dados pessoais, `game.js` ou `node_modules`.
 
+### Tutu · animação futura
+
+- [ ] Corrida em quatro patas nos deslocamentos rápidos e em combate. Manter o andar bípede comum. Conferir transição de postura sem saltos nem patas deslizando quando houver um esqueleto adequado.
+
 ### Desempenho · hipóteses para testar, sem mudança gráfica aplicada
+
+O teste normal do Jean em 1440 × 810, VSync ligado e MSAA 4×, deu 24,4 / 20,7 / 14,1 / 7,2 FPS de perto e 24,9 / 21,3 / 14,7 / 7,1 de longe (40 / 75 / 150 / 300 moradores). Não comparar diretamente com o teste antigo. O diagnóstico usa 1280 × 720 sem VSync e sem limite de FPS. Registrar uma nova referência com a mesma configuração. Cada quadro pode acumular várias atualizações de física. Comparar também µs por passo. A busca das vias agora consulta setores de 8 m.
 
 Radeon 610M a 1280 × 720 no teste antigo. Com 40, 75, 150 e 300 moradores, o Jean mediu 27, 23, 16 e 9 FPS. Os 36 ms de quadro comum incluem espera, lógica e desenho. Os contadores de caminhada e rotas não medem toda a CPU. Repetir na mesma resolução, registrar VSync e limite e comparar tempo de GPU, CPU e chamadas de desenho.
 

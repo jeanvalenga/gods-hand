@@ -30,7 +30,7 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 Jean aprovou a fluidez em jogo. Integrada na main, em Compatibility. Próximas verificações na [checklist](backlog.md#checklist-das-17h).
 
-A abertura com a ilha, Alt+Tab, articulações do Tutu, gestos da mão, física de soltura, milagres e relatório de desempenho aguardam a conferência do Jean no Windows. A 2.2 aguarda o OK dele. Dano estrutural por pedra ainda está em aberto.
+Jean aprovou o fogo e a física das pedras. Na revisão seguinte, o primeiro clique mantém árvore, pedra ou aldeão na mão até o segundo gesto. Esc solta ou cancela sem pausar. Com a mão vazia, Esc abre a pausa. Conferir [a rodada no Windows](backlog.md#checklist-das-17h), inclusive o diagnóstico de desempenho (opção 2). A 2.2 aguarda o OK do Jean. Dano estrutural por pedra e corrida em quatro patas ficam para depois.
 
 ### Estado da Alpha
 

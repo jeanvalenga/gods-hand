@@ -20,8 +20,8 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 
 ## Controles
 - Mover o mouse: a mão segue, e brilha no que está na ponta dos dedos.
-- Godot · Árvore, pedra e aldeão têm o mesmo gesto. Clique rápido (menos de 0,15 s) mantém o objeto na mão. Segure desde a captura ou aperte de novo e solte. Movimento rápido ao soltar arremessa, lento deixa cair. Esc ou chacoalhar sem clicar também soltam.
-- Só árvore planta. Após um clique rápido, segure novamente por 0,3 s sem mover o mouse. Na rua ou na praça o tronco fica deitado. Ao pegar um tronco deitado ele volta à vertical.
+- Godot · Árvore, pedra e aldeão têm o mesmo gesto. O primeiro clique mantém o objeto na mão, mesmo se demorar para soltar o botão. Pressione de novo e solte. Movimento rápido ao soltar arremessa, lento deixa cair. Esc ou chacoalhar sem clicar também soltam.
+- Só árvore planta. Após pegar a árvore, segure novamente por 0,3 s sem mover o mouse. Na rua ou na praça o tronco fica deitado. Ao pegar um tronco deitado ele volta à vertical.
 - Pedras rolam nas encostas e podem derrubar aldeões. Pedras pesadas têm alcance menor e as grandes demais ficam no chão.
 - Alt+Tab mantém a simulação e o objeto na mão. Volte e pressione de novo para retomar o gesto.
 - Arrastar com o botão esquerdo no chão livre move o mapa. WASD e setas também movem. Rolar a roda dá zoom. Botão direito ou Q/E giram a câmera.
@@ -114,7 +114,7 @@ Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js
 3. Aperte **F5** e escolha **Começar** ou **Continuar**. Use **1** para a vila, **2** para a casa, **3** para o Tutu e **4** para o templo. Arraste com o botão direito ou com o botão central (rodinha pressionada) para girar e inclinar a câmera, inclusive com um molde na mão. Rolar a roda dá zoom quando não há molde de prédio.
 4. Aperte **V** duas vezes. Confira a janela no telhado e as floreiras. A casa deve mudar de aparência e voltar sem sair do lote.
 
-Arraste o chão com o esquerdo para mover a câmera. Os dedos agarram o terreno e o pulso inclina ao puxar ou empurrar. WASD e setas também movem, e Q/E giram. A mão segue o mouse sobre a ilha. Segure o esquerdo sobre uma árvore, pedra ou aldeão, arraste e solte no terreno. Solte em movimento para arremessar. Para plantar uma árvore na grama, pegue com um clique de menos de 0,15 s e pressione de novo por 0,3 s sem mover. Na praça e nas vias, inclusive em obra, fica deitada e o Tutu pode recolhê-la. O Godot funciona offline e salva em user://avora.save, separado da partida do navegador.
+Arraste o chão com o esquerdo para mover a câmera. Os dedos agarram o terreno e o pulso inclina ao puxar ou empurrar. WASD e setas também movem, e Q/E giram. A mão segue o mouse sobre a ilha. Clique com o esquerdo para pegar uma árvore, pedra ou aldeão. No segundo clique, solte devagar para deixar cair ou em movimento rápido para arremessar. Para plantar uma árvore na grama, mantenha o segundo clique parado por 0,3 s. Na praça e nas vias, inclusive em obra, fica deitada e o Tutu pode recolhê-la. O Godot funciona offline e salva em user://avora.save, separado da partida do navegador.
 
 Com a mão vazia, **Esc** pausa e abre o menu: Continuar, Salvar (três espaços), Carregar (os três e o salvamento automático), Opções (som, vídeo, idioma e câmera, que valem na hora e ficam salvas) e Sair. Com algo na mão, o Esc só cancela. Trocar de janela mantém a partida rodando e preserva a pegada.
 
@@ -132,7 +132,7 @@ Cada vista aquece por 2 s e mede por 8 s. Compare FPS, tempo dos quadros em ms, 
 
 ### Construir e copiar no Godot
 
-- Selecione **Casa**, **Santuário** ou **Totem** na barra. Para copiar um prédio pronto, arraste com o esquerdo ou segure por cerca de 0,3 s. Clique curto não copia. Ao soltar, o molde segue a mão. Clique de novo no terreno para confirmar ou aperte **Esc** para cancelar. Chacoalhar a mão rápido de um lado para o outro também cancela qualquer molde, inclusive o da estrada, com um som curto.
+- Selecione **Casa**, **Santuário** ou **Totem** na barra. Para copiar um prédio pronto, arraste com o esquerdo ou segure por cerca de 0,3 s. Clique curto não copia. Ao soltar, o molde segue a mão. Clique de novo no terreno para confirmar ou aperte **Esc** para cancelar. Chacoalhar a mão rápido de um lado para o outro também cancela qualquer molde, inclusive o da estrada, com um som curto e poeira.
 - Perto de uma via ou da praça, a porta se alinha à rua ou à borda da praça. Rolar a roda, pressionar **R**, **Q/E** ou usar as setas da interface gira em passos de 45° e desliga o alinhamento automático até pegar o próximo molde.
 - Verde indica posição válida e recursos disponíveis. Mesmo sem material dá para copiar. O molde fica vermelho e a obra só começa com confirmação válida.
 
@@ -151,7 +151,7 @@ Na depuração, rode `godot --path godot -- --madeira-999` na raiz para começar
 
 Clique em **Chamar Tutu** ou clique no gato e escolha **Seguir**. A tecla **3** só muda o enquadramento. Ele segue a mão por 18 s. Se estiver carregando uma árvore, ele a solta. Deixe o Tutu passear para que procure árvores e leve cada uma ao depósito por 4 madeiras.
 
-Clique no Tutu e escolha **Carinho** para aumentar a chance de ajudar ou **Tapa** para reduzi-la. O primeiro gesto nos 14 s após uma entrega ou arremesso tem efeito cinco vezes maior. Se o Tutu arremessar um aldeão, o carinho reforça o arremesso e o tapa o desencoraja. A porcentagem ao lado do nome do Tutu mostra a chance de ajudar. A barra **Cruel / Bondoso** mostra o alinhamento do jogador.
+Ao clicar no Tutu, ele para e o painel fica fixo até você escolher uma ação ou clicar fora. Escolha **Carinho** para aumentar a chance de ajudar ou **Tapa** para reduzi-la. O primeiro gesto nos 14 s após uma entrega ou arremesso tem efeito cinco vezes maior. Se o Tutu arremessar um aldeão, o carinho reforça o arremesso e o tapa o desencoraja. A porcentagem ao lado do nome do Tutu mostra a chance de ajudar. A barra **Cruel / Bondoso** mostra o alinhamento do jogador.
 
 A vila começa com 20 de fé. Pressione **4** para ver o templo. O brilho dourado indica uma oração. Com 40 de fé, escolha um milagre na barra. Esc cancela a seleção.
 

@@ -2,6 +2,13 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Revisão após o teste do Jean
+
+- Primeiro clique persistente para objetos, queda vertical da árvore antes de tombar, cancelamento de molde com poeira, painel fixo do Tutu e regressão de Esc em duas etapas.
+- Descanso renovado sem destino, reserva individual e caminhada comum 15% mais lenta. Fuga e pânico preservados. Índice de vias por setor validado contra busca completa.
+- Diagnóstico opcional em 720p sem VSync, contagem de atualizações e custo por passo. Chuva em disco com respingos. Cauda recentralizada, tufos nas juntas e material de pelo nas patas.
+- Pendências manuais e corrida quadrúpede futura no [backlog](backlog.md#checklist-das-17h).
+
 ## Integração da fluidez e revisão dos controles
 
 Jean aprovou a movimentação do branch `fluidez`, integrado até 729d89e. O jogo continua em Compatibility. A abertura mostra pedestres na praça sem avançar o save. Alt+Tab preserva a pegada. A mão agarra o chão ao arrastar a câmera e sustenta o fogo na palma. Tutu ganhou articulação nos membros e na base das orelhas.
