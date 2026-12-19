@@ -12,12 +12,17 @@ var alinhamento := 0
 var chuvas: Array[Dictionary] = []
 var incendios := {}
 var brotos: Dictionary[Node3D, float] = {}
+# U2: os milagres têm barra própria, embaixo à direita, junto dos controles da câmera.
+var barra := HBoxContainer.new()
 var mira := MeshInstance3D.new()
 # M6: chama acesa na mão enquanto o milagre do fogo está escolhido e ainda não virou bola.
 var chama_na_mao := Node3D.new()
 
 func _init(cena: Node3D) -> void:
 	vila = cena
+	barra.name = "Milagres"
+	barra.add_theme_constant_override("separation", 8)
+	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for nome in ["Chuva", "Fogo"]:
 		var b := Button.new()
 		b.toggle_mode = true
@@ -27,7 +32,7 @@ func _init(cena: Node3D) -> void:
 		b.custom_minimum_size = Vector2(126, 66)
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.focus_mode = Control.FOCUS_NONE
-		vila.construcao.barra.add_child(b)
+		barra.add_child(b)
 	var anel := TorusMesh.new()
 	anel.outer_radius = 10
 	anel.inner_radius = 9.75
@@ -73,7 +78,7 @@ func mirar(p: Variant) -> void:
 		mira.position = p + Vector3.UP * 0.3
 	chama_na_mao.visible = escolha == "Fogo" and bola == null and p != null
 	for nome in ["Chuva", "Fogo"]:
-		var b: Button = vila.construcao.barra.get_node(nome)
+		var b: Button = barra.get_node(nome)
 		# Sem fé o botão fica desativado de verdade (U1); o clique ainda explica o motivo.
 		b.disabled = vila.rotinas.fe < CUSTO
 		b.button_pressed = escolha == nome
@@ -87,7 +92,7 @@ func avisar_falta_de_fe() -> void:
 	var c = vila.construcao
 	var sobre := false
 	for nome in ["Chuva", "Fogo"]:
-		var b: Button = c.barra.get_node(nome)
+		var b: Button = barra.get_node(nome)
 		sobre = sobre or (b.disabled and b.get_global_rect().has_point(vila.cursor))
 	if sobre and c.tipo == "" and escolha == "":
 		c.aviso.text = tr("DICA_FALTA_FE") % ceili(CUSTO - vila.rotinas.fe)
@@ -111,7 +116,7 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 	var c = vila.construcao
 	if e.pressed:
 		for nome in ["Chuva", "Fogo"]:
-			if c.barra.get_node(nome).get_global_rect().has_point(e.position):
+			if barra.get_node(nome).get_global_rect().has_point(e.position):
 				var repetir: bool = escolha == nome
 				c.cancelar()
 				cancelar()
@@ -123,9 +128,11 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 				return true
 		if c.barra.get_global_rect().has_point(e.position):
 			return false
+		if barra.get_global_rect().has_point(e.position):
+			return true
 	if escolha == "":
 		return false
-	var valido: bool = p != null and not c.barra.get_global_rect().has_point(e.position)
+	var valido: bool = p != null and not c.barra.get_global_rect().has_point(e.position) and not barra.get_global_rect().has_point(e.position)
 	if e.pressed:
 		pressionou = valido
 	var criar_bola := escolha == "Fogo" and e.pressed

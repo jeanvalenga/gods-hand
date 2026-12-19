@@ -20,6 +20,8 @@ var credito := Label.new()
 var jogar := Button.new()
 var zerar := Button.new()
 var meta := Label.new()
+var atalhos := Label.new()
+var direita := VBoxContainer.new()
 var erro := Label.new()
 var menu: Control
 # M8: de onde a próxima abertura lê a partida (o salvamento automático ou um espaço manual)
@@ -37,11 +39,22 @@ func _ready() -> void:
 	get_window().focus_exited.connect(perdeu_foco)
 	var camada := CanvasLayer.new()
 	add_child(camada)
-	camada.add_child(meta)
+	# U2: missões e atalhos no alto à direita, abaixo do som e do menu.
+	direita.name = "Direita"
+	direita.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	direita.add_theme_constant_override("separation", 8)
+	camada.add_child(direita)
+	HUD.canto(direita, Control.PRESET_TOP_RIGHT, Vector2(-18, 72))
+	direita.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	direita.add_child(meta)
 	HUD.legenda(meta)
-	HUD.canto(meta, Control.PRESET_TOP_RIGHT, Vector2(-18, 74))
-	meta.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	meta.size_flags_horizontal = Control.SIZE_SHRINK_END
+	direita.add_child(atalhos)
+	atalhos.name = "Atalhos"
+	atalhos.text = tr("ATALHOS")
+	HUD.legenda(atalhos, "CaixaHUDBruma")
+	atalhos.size_flags_horizontal = Control.SIZE_SHRINK_END
 	camada.add_child(erro)
 	HUD.legenda(erro, "CaixaRecusa")
 	HUD.canto(erro, Control.PRESET_CENTER_TOP, Vector2(0, 198))
@@ -159,7 +172,7 @@ func pausar(sim: bool) -> void:
 	for n in vila.get_children():
 		if n is Control:
 			n.modulate.a = 0.0 if sim else 1.0
-	meta.visible = not sim
+	direita.visible = not sim
 	erro.visible = not sim and not erro.text.is_empty()
 	tela.visible = sim
 	vila.get_node("Mao").visible = not sim
@@ -271,6 +284,6 @@ func atualizar_hud() -> void:
 			jogar.text = tr("CONTINUAR_JOGANDO")
 			jogar.grab_focus()
 			salvar()
-	meta.text = tr(["META_ALDEIA","META_VILA","META_CIDADE"][nivel]) % p
-	meta.text = "✦  " + meta.text + "\n" + vila.objetivos()
+	r.porte = tr(["META_ALDEIA","META_VILA","META_CIDADE"][nivel]) % p
+	meta.text = vila.objetivos()
 	r.atualizar_painel()

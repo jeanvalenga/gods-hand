@@ -88,7 +88,10 @@ META_CIDADE,Cidade de Ávora  •  %d aldeões
 NIVEL_ALDEIA,Aldeia
 NIVEL_VILA,Vila
 NIVEL_CIDADE,Cidade
-PAINEL,Madeira  %d    Pedra  %d    ✦ Fé  %d    Em oração  %d    Alinhamento  %+d    População  %d/%d
+PAINEL_CIDADE,Madeira  %d    Pedra  %d    População  %d/%d
+PAINEL_DEUS,✦ Fé  %d    Em oração  %d    Alinhamento  %+d
+BOTAO_MENU,Menu
+DICA_MENU,Pausa e abre o menu (Esc)
 SILENCIAR,Silenciar
 ATIVAR_SOM,Ativar som
 PAUSA,Pausa

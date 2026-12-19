@@ -703,7 +703,7 @@ func clicar(vila, ponto: Vector2) -> void:
 func testar_milagres(vila) -> bool:
 	var r = vila.rotinas
 	var magia = vila.milagres
-	var barra = vila.construcao.barra
+	var barra = vila.milagres.barra
 	var fogo = barra.get_node("Fogo").get_global_rect().get_center()
 	var chuva = barra.get_node("Chuva").get_global_rect().get_center()
 	var ok: bool = floori(r.fe) == 20
@@ -1050,7 +1050,13 @@ func testar_hud(jogo) -> bool:
 	var original := root.size
 	var ok: bool = jogo.meta.visible and not jogo.erro.visible
 	c.selecionar("Casa")
-	for tamanho in [Vector2i(960, 540), Vector2i(1280, 960)]:
+	# U2: pior caso de cada caixa (números grandes, Tutu dizendo o que faz, aviso longo).
+	v.rotinas.estoque = {"madeira": 999, "pedra": 999}
+	v.rotinas.fe = 999
+	v.milagres.alinhamento = -100
+	v.rotinas.atualizar_painel()
+	v.tutu.seguir = 18.0
+	for tamanho in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(1280, 960)]:
 		root.size = tamanho
 		v.som.button_pressed = tamanho.x == 960
 		await physics_frame
@@ -1058,21 +1064,31 @@ func testar_hud(jogo) -> bool:
 		await process_frame
 		var tela := root.get_visible_rect()
 		var areas: Array[Rect2] = []
-		for elemento in [v.rotinas.painel, v.get_node("Atalhos"), v.som, jogo.meta,
-				v.tutu.estado.get_parent().get_parent(), c.aviso, c.barra, v.get_node("Controles")]:
+		for elemento in [v.rotinas.painel, v.rotinas.deus, v.get_node("Topo"), jogo.meta, jogo.atalhos,
+				v.tutu.cartao, c.aviso, c.barra, v.milagres.barra, v.find_child("Controles", true, false)]:
 			var area: Rect2 = elemento.get_global_rect()
+			ok = ok and (elemento != v.tutu.cartao or v.tutu.estado.visible)
 			ok = ok and elemento.is_visible_in_tree() and tela.encloses(area) and area.has_area()
 			for outra in areas:
 				ok = ok and not area.intersects(outra)
 			areas.append(area)
+		c.aviso.text = tr("AVISO_FOGO") + "   •   " + tr("ESC_CANCELA")
 		print("HUD ", tamanho, " ", ok)
 		for b in c.barra.get_children():
 			ok = ok and b.text.contains("\n") and b.button_pressed == (b.name == "Casa")
 			ok = ok and b.size.y >= 60 and b.mouse_filter == Control.MOUSE_FILTER_IGNORE
 	c.cancelar()
+	v.tutu.seguir = 0.0
+	v.rotinas.estoque = {"madeira": 4, "pedra": 2}
+	v.rotinas.fe = 20
+	v.milagres.alinhamento = 0
 	root.size = original
 	await physics_frame
-	return ok and not c.barra.get_node("Casa").button_pressed
+	# O botão Menu abre o menu de pausa.
+	v.get_node("Topo/Menu").pressed.emit()
+	var menu_abriu: bool = jogo.menu.visible
+	jogo.menu.fechar()
+	return ok and menu_abriu and not c.barra.get_node("Casa").button_pressed
 
 func indices_mato(vila) -> int:
 	var total := 0

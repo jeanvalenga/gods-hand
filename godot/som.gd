@@ -14,11 +14,8 @@ func _ready() -> void:
 	text = tr("SILENCIAR")
 	focus_mode = Control.FOCUS_NONE
 	toggle_mode = true
-	var hud = preload("res://hud.gd")
 	theme_type_variation = "BotaoFrio"
 	custom_minimum_size.x = 130
-	hud.canto(self, Control.PRESET_TOP_RIGHT, Vector2(-18, 16))
-	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	toggled.connect(silenciar)
 
 func silenciar(mudo: bool) -> void:

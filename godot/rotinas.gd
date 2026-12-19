@@ -66,14 +66,22 @@ var reservas: Dictionary[Node3D, int] = {}
 var fe := 20.0
 var mapa := AStarGrid2D.new()
 var temporarios: Array[Vector2i] = []
+# U2: o que é da cidade fica no alto à esquerda; o que é do deus, no alto ao centro.
 var painel := Label.new()
+var porte := ""
+var deus := PanelContainer.new()
+var fe_texto := Label.new()
+var barra_alinhamento := ProgressBar.new()
 
 func _init(cena: Node3D) -> void:
 	vila = cena
 	HUD.legenda(painel, "CaixaHUDOuro")
+	painel.name = "Cidade"
 	painel.grow_horizontal = Control.GROW_DIRECTION_END
+	painel.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	painel.position = Vector2(18, 16)
 	vila.add_child(painel)
+	montar_deus()
 	var casas: Array = vila.construcao.casas_em_ordem()
 	for objeto: Node3D in vila.caixas:
 		if objeto.scene_file_path != vila.ALDEAO.resource_path:
@@ -910,8 +918,49 @@ func atualizar(dt: float) -> void:
 		distribuir()
 	atualizar_painel()
 
+func montar_deus() -> void:
+	deus.name = "Deus"
+	deus.theme_type_variation = "CaixaHUD"
+	deus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vila.add_child(deus)
+	HUD.canto(deus, Control.PRESET_CENTER_TOP, Vector2(0, 16))
+	deus.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	var coluna := VBoxContainer.new()
+	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	deus.add_child(coluna)
+	fe_texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	coluna.add_child(fe_texto)
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 10)
+	linha.alignment = BoxContainer.ALIGNMENT_CENTER
+	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coluna.add_child(linha)
+	for texto in ["CRUEL", "BONDOSO"]:
+		var nome := Label.new()
+		nome.text = tr(texto)
+		nome.theme_type_variation = "TextoPequeno"
+		nome.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		linha.add_child(nome)
+		if texto == "CRUEL":
+			barra_alinhamento.min_value = -100
+			barra_alinhamento.max_value = 100
+			barra_alinhamento.show_percentage = false
+			barra_alinhamento.custom_minimum_size = Vector2(180, 12)
+			barra_alinhamento.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			barra_alinhamento.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			barra_alinhamento.theme_type_variation = "BarraAlinhamento"
+			barra_alinhamento.draw.connect(desenhar_marca)
+			linha.add_child(barra_alinhamento)
+
+func desenhar_marca() -> void:
+	var b := barra_alinhamento
+	var x := b.size.x * b.ratio
+	b.draw_rect(Rect2(x-4,-4,8,b.size.y+8), HUD.cor("Sepia"))
+	b.draw_rect(Rect2(x-2,-2,4,b.size.y+4), HUD.cor("OuroClaro"))
+
 func atualizar_painel() -> void:
-	painel.text = tr("PAINEL") % [
-		estoque.madeira, estoque.pedra, floori(fe),
-		moradores.filter(func(m): return m.estado == "rezar").size(), vila.milagres.alinhamento,
-		moradores.size(), vila.construcao.capacidade()]
+	var cidade: String = tr("PAINEL_CIDADE") % [estoque.madeira, estoque.pedra, moradores.size(), vila.construcao.capacidade()]
+	painel.text = cidade if porte.is_empty() else porte + "\n" + cidade
+	fe_texto.text = tr("PAINEL_DEUS") % [floori(fe),
+		moradores.filter(func(m): return m.estado == "rezar").size(), vila.milagres.alinhamento]
+	barra_alinhamento.value = vila.milagres.alinhamento

@@ -95,14 +95,22 @@ func _ready() -> void:
 	ambiente.fog_density = 0.0012
 	ambiente.fog_light_color = Color("9fbedb")
 	camera.environment = ambiente
-	var legenda := Label.new()
-	legenda.name = "Atalhos"
-	legenda.text = tr("ATALHOS")
-	HUD.legenda(legenda, "CaixaHUDBruma")
-	add_child(legenda)
-	HUD.canto(legenda, Control.PRESET_TOP_RIGHT, Vector2(-160, 16))
-	legenda.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	add_child(som)
+	# U2: no alto à direita, o som e o botão do menu.
+	var topo := HBoxContainer.new()
+	topo.name = "Topo"
+	topo.add_theme_constant_override("separation", 8)
+	add_child(topo)
+	HUD.canto(topo, Control.PRESET_TOP_RIGHT, Vector2(-18, 16))
+	topo.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	topo.add_child(som)
+	var abrir_menu := Button.new()
+	abrir_menu.name = "Menu"
+	abrir_menu.text = tr("BOTAO_MENU")
+	abrir_menu.tooltip_text = tr("DICA_MENU")
+	abrir_menu.theme_type_variation = "BotaoFrio"
+	abrir_menu.focus_mode = Control.FOCUS_NONE
+	abrir_menu.pressed.connect(func(): if pedir_menu.get_connections().size() > 0: pedir_menu.emit())
+	topo.add_child(abrir_menu)
 	brilho.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	brilho.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	brilho.albedo_color = Color(1,0.9,0.45,0.34)
@@ -114,13 +122,20 @@ func _ready() -> void:
 	milagres = preload("res://milagres.gd").new(self)
 	tutu = preload("res://tutu.gd").new(self)
 	mao = preload("res://mao.gd").new($Mao)
+	# U2: embaixo à direita, os milagres e os controles da câmera, lado a lado.
+	var acoes := HBoxContainer.new()
+	acoes.name = "AcoesDoDeus"
+	acoes.add_theme_constant_override("separation", 18)
+	acoes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(acoes)
+	HUD.canto(acoes, Control.PRESET_BOTTOM_RIGHT, Vector2(-18, -18))
+	acoes.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	acoes.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	acoes.add_child(milagres.barra)
 	var controles := HBoxContainer.new()
-	add_child(controles)
+	acoes.add_child(controles)
 	controles.name = "Controles"
 	controles.add_theme_constant_override("separation", 8)
-	HUD.canto(controles, Control.PRESET_BOTTOM_RIGHT, Vector2(-18, -18))
-	controles.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	controles.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	for sentido in [-1,0,1]:
 		var b := Button.new()
 		b.text = ["↶",tr("CONTROLE_CANCELAR"),"↷"][sentido+1]

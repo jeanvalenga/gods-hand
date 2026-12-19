@@ -23,46 +23,36 @@ var arvore: Node3D
 var carga: Node3D
 var menu := HBoxContainer.new()
 var estado := Label.new()
-var barra := ProgressBar.new()
+var barra: ProgressBar
+var cartao := PanelContainer.new()
 
 func _init(cena: Node3D) -> void:
 	vila = cena
 	corpo = vila.get_node("Tutu")
 	animacao = preload("res://animacao_tutu.gd").new(corpo)
+	# U2: a barra do alinhamento é do deus (alto ao centro). O cartão do Tutu fica embaixo à direita,
+	# acima dos milagres, e cresce para cima quando mostra o que o Tutu está fazendo.
+	barra = vila.rotinas.barra_alinhamento
 	var painel := VBoxContainer.new()
-	var cartao := PanelContainer.new()
-	cartao.position = Vector2(18, 74)
-	cartao.minimum_size_changed.connect(cartao.reset_size)
+	cartao.name = "CartaoTutu"
 	cartao.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cartao.theme_type_variation = "CaixaHUD"
 	vila.add_child(cartao)
 	painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cartao.add_child(painel)
-	var linha := HBoxContainer.new()
-	linha.add_theme_constant_override("separation", 10)
-	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	painel.add_child(linha)
-	for texto in ["CRUEL", "BONDOSO"]:
-		var nome := Label.new()
-		nome.text = tr(texto)
-		nome.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		linha.add_child(nome)
-		if texto == "CRUEL":
-			barra.min_value = -100
-			barra.max_value = 100
-			barra.show_percentage = false
-			barra.custom_minimum_size = Vector2(180, 12)
-			barra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			barra.theme_type_variation = "BarraAlinhamento"
-			barra.draw.connect(desenhar_marca)
-			linha.add_child(barra)
+	estado.hide()
+	estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	painel.add_child(estado)
 	var chamar := Button.new()
 	chamar.text = tr("CHAMAR_TUTU")
+	chamar.size_flags_horizontal = Control.SIZE_SHRINK_END
+	chamar.focus_mode = Control.FOCUS_NONE
 	chamar.pressed.connect(chamar_tutu)
-	linha.add_child(chamar)
-	estado.hide()
-	painel.add_child(estado)
+	painel.add_child(chamar)
+	HUD.canto(cartao, Control.PRESET_BOTTOM_RIGHT, Vector2(-18, -96))
+	cartao.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	cartao.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	cartao.minimum_size_changed.connect(encolher_cartao)
 	vila.add_child(menu)
 	menu.add_theme_constant_override("separation", 8)
 	for texto in ["TUTU_CARINHO", "TUTU_TAPA", "TUTU_SEGUIR"]:
@@ -78,10 +68,11 @@ func _init(cena: Node3D) -> void:
 			botao.pressed.connect(ensinar.bind(texto == "TUTU_CARINHO"))
 	menu.hide()
 
-func desenhar_marca() -> void:
-	var x := barra.size.x * barra.ratio
-	barra.draw_rect(Rect2(x-4,-4,8,barra.size.y+8), HUD.cor("Sepia"))
-	barra.draw_rect(Rect2(x-2,-2,4,barra.size.y+4), HUD.cor("OuroClaro"))
+# Encolhe de volta ao tamanho mínimo sem sair do canto de baixo à direita.
+func encolher_cartao() -> void:
+	var minimo := cartao.get_combined_minimum_size()
+	cartao.offset_left = cartao.offset_right - minimo.x
+	cartao.offset_top = cartao.offset_bottom - minimo.y
 
 func clicar(chao: Vector3, objeto: Node3D) -> bool:
 	var olho: Vector3 = vila.camera.position
