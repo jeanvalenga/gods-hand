@@ -97,6 +97,8 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 
 ## Checklist das 17h
 
+- [ ] Arraste o chão com o esquerdo para frente, para trás e de lado. Confira os dedos firmes na terra, o esforço do pulso e a mão relaxando ao soltar, inclusive com a câmera girada.
+
 - [ ] Testar-desempenho.cmd usa as opções salvas e registra renderizador, driver, resolução, qualidade e sombras. Rodar no Windows, comparar o cabeçalho com o jogo e repetir as oito medições.
 
 - [ ] Fogo na palma aberta com núcleo animado. Conferir de perto chamas arredondadas, fumaça, rastro, aldeões e cancelamento sem custo de fé.

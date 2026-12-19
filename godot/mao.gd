@@ -23,6 +23,9 @@ var gesto := 0.0
 var carinho := false
 var ponto := Vector3.INF
 var inclinacao := Vector2.ZERO
+var apoio := 0.0
+var esforco := Vector2.ZERO
+var alvo_anterior := Vector3.ZERO
 var relaxamento := 0.0
 var peso := 0.0
 
@@ -189,9 +192,20 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	var tempo: float = vila.tempo
 	var repouso := 0.12
 	var elevacao := minf(1.7,vila.distancia * 0.08)
-	if vila.ancora != null:
-		repouso = 0.95
-		elevacao = 1.2
+	# Medir o deslocamento real do mapa no referencial da câmera, sem
+	# modificar a âncora, as coordenadas do mouse ou o deslocamento.
+	var puxando: bool = vila.ancora != null
+	var carga := Vector2.ZERO
+	if puxando and apoio > 0 and dt > 0:
+		var delta: Vector3 = (alvo_anterior - vila.alvo).rotated(Vector3.UP, -vila.giro)
+		carga = (Vector2(delta.x,delta.z) / (dt * maxf(6, vila.distancia * 0.45))).limit_length()
+	alvo_anterior = vila.alvo
+	esforco = esforco.lerp(carga, 1.0-exp(-13*dt))
+	apoio = move_toward(apoio, 1.0 if puxando else 0.0, dt * 7)
+	if puxando:
+		solo = vila.ancora
+		repouso = 0.79
+		elevacao = 1.0
 	elif preparar:
 		repouso = 0.32
 		elevacao = 1
@@ -200,6 +214,8 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	var destino := Vector4(0,1.2,1.2,1.2) if apontar else Vector4.ONE * repouso
 	if livre:
 		destino = Vector4(0.07, 0.15, 0.22, 0.32) if preparar else dedos_em_repouso(tempo)
+	if puxando:
+		destino = Vector4(0.75,0.77,0.84,0.94) + Vector4.ONE * (0.18 * esforco.length() + 0.09 * esforco.y)
 	var alvo := Vector3.ZERO
 	var giro_gesto := 0.0
 	mao.visible = solo != null or gesto > 0
@@ -241,6 +257,7 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	pulso *= relaxamento * (1.0 - f)
 	mao.rotation = Vector3((-0.12-repouso*0.1)*(1-f)+inclinacao.x,
 		vila.giro, lerpf(inclinacao.y+giro_gesto,rolamento,f)) + pulso
+	mao.rotation += apoio * Vector3(0.34 + esforco.y * 0.24, 0.53 - esforco.x * 0.35, 0.10 + esforco.x * 0.17)
 	contato = PONTA.lerp(CENTROS[forma],f)
 	mao.position = ponto - ossos.global_basis * contato
 	if objeto:
@@ -250,6 +267,7 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	curvas = curvas.lerp(destino.lerp(CURVAS[forma],apertar),passo)
 	var polegar_livre := Vector2(-0.5 * repouso, 0.75)
 	polegar_livre += Vector2(-0.15 + 0.045 * sin(tempo * 1.33), -0.19) * relaxamento
+	polegar_livre = polegar_livre.lerp(Vector2(-0.81,0.92), apoio)
 	angulo = angulo.lerp(polegar_livre.lerp(POLEGARES[forma],apertar),passo)
 	var solta := relaxamento * (1.0 - f)
 	var oposicao := Basis(Vector3.RIGHT, angulo.x) * Basis(Vector3.UP, angulo.y)
@@ -267,3 +285,15 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 		ossos.set_bone_pose_rotation(3*i, Quaternion.from_euler(Vector3(-0.72*c + ajuste, abrir, 0)))
 		ossos.set_bone_pose_rotation(3*i+1, Quaternion(Vector3.RIGHT, -0.88*c - ajuste))
 		ossos.set_bone_pose_rotation(3*i+2, Quaternion(Vector3.RIGHT, -0.47*c - 0.035*solta))
+
+	# Apoiar a ponta mais baixa na terra ao inclinar o pulso.
+	if apoio > 0 and not objeto and solo != null:
+		var menor := INF
+		var centro := Vector3.ZERO
+		for i in 4:
+			var ponta: Vector3 = ossos.get_bone_global_pose(i*3+2) * (Vector3.FORWARD * L[i] * 0.32)
+			var deslocamento := ossos.global_basis * ponta
+			menor = minf(menor, deslocamento.y)
+			centro += deslocamento * 0.25
+		centro.y = menor - 0.085 * escala
+		mao.position = mao.position.lerp(solo - centro, smoothstep(0,1,apoio))

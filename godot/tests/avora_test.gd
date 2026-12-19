@@ -354,6 +354,24 @@ func testar_fluidez(vila) -> bool:
 		mao.atualizar(vila, alvo, dt)
 	resultado.repouso = mao.inclinacao.length() < pulso * 0.1
 
+	var vista: Vector3 = vila.alvo
+	vila.ancora = alvo
+	for i in 15:
+		mao.atualizar(vila, alvo, dt)
+	var apoio: Vector3 = mao.mao.position
+	var frente := Vector3.BACK.rotated(Vector3.UP,vila.giro)
+	for i in 15:
+		vila.alvo += frente
+		mao.atualizar(vila, alvo, dt)
+	var empurra: float = mao.mao.rotation.x
+	for i in 20:
+		vila.alvo -= frente
+		mao.atualizar(vila, alvo, dt)
+	resultado.terra = mao.apoio == 1 and mao.mao.rotation.x > empurra + 0.3 and mao.mao.position != apoio and vila.ancora == alvo
+	vila.ancora = null
+	vila.alvo = vista
+	mao.atualizar(vila, alvo, 0.4)
+	resultado.terra = resultado.terra and mao.apoio == 0
 	var t = vila.tutu
 	var a = t.animacao
 	mao.ponto = a.tronco.to_global(a.cabeca.position + Vector3(4, -2, 3))
