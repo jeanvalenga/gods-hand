@@ -175,6 +175,12 @@ func testar() -> void:
 	root.add_child(vila)
 	await physics_frame
 	await physics_frame
+	ok = testar_cruzamentos(vila) and ok
+	vila.free()
+	vila = preload("res://avora.tscn").instantiate()
+	root.add_child(vila)
+	await physics_frame
+	await physics_frame
 	ok = testar_milagres(vila) and ok
 	vila.free()
 	seed(42)
@@ -1497,7 +1503,7 @@ func vertices(c) -> Array:
 			lista.append(Vector2(v.x, v.z))
 	return lista
 
-# Estrada nova: curva com limite, voltar apaga pela ponta, fecha círculo grudando, cruzamento com peça própria,
+# Estrada nova: curva com limite, voltar apaga pela ponta, fecha círculo grudando, cruzamento recortado na beira,
 # ponta cortada rente na rua de terra, obra por trechos e obra chegando a 100%.
 func criar_tufos(origem: Vector2, frente: Vector2) -> MeshInstance3D:
 	# Dois tufos em trechos distintos e um na lateral da primeira faixa.
@@ -1554,7 +1560,7 @@ func testar_tracado(vila) -> bool:
 	if not achou:
 		print("Traçado: sem lugar livre")
 		return false
-	# Círculo fecha grudado no próprio traçado, com uma peça de cruzamento na junção e sem cobrar a parte repetida.
+	# Círculo fecha grudado no próprio traçado, com o encontro registrado e sem cobrar a parte repetida.
 	tracar(c, s, pirulito(s, n, 1.0))
 	var trilha: PackedVector2Array = c.trilha.duplicate()
 	var colagem := trilha.size()
@@ -1648,7 +1654,7 @@ func testar_tracado(vila) -> bool:
 	for m in [a1, a2]:
 		m.esperar()
 		m.madeira = 0
-	# Cruzamento: uma peça de cruzamento no encontro, e a faixa nova cortada na beira da pronta, sem ficar por cima dela.
+	# Cruzamento: o encontro fica registrado e a faixa nova é cortada na beira da pronta, sem ficar por cima dela.
 	r.estoque.madeira = 20
 	tracar(c, s + d*12, caminho_cruz(s, d, n))
 	var cruzou: bool = c.valido and c.nivel_novo == 1 and c.juncoes.size() == 1 and c.juncoes[0].c.distance_to(s + n*10) < 1.5
@@ -1847,4 +1853,99 @@ func testar_queda(vila) -> bool:
 		acompanhar_queda(vila, m, 6)
 		ok = ok and not lote.has_point(Vector2(m.corpo.position.x, m.corpo.position.z))
 	print("Queda sem giro, Tutu, save e lote ", ok)
+	return ok
+
+# M1 · Várias ligações seguidas na mesma rua: T e X recortados rente à beira, sem peça redonda,
+# sem ladrilho por cima da rua pronta e sem buraco entre as duas.
+func triangulos_do_molde(c) -> Array:
+	var lista := []
+	var malha: ArrayMesh = c.molde.get_child(0).mesh
+	for k in malha.get_surface_count():
+		var v: PackedVector3Array = malha.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]
+		for i in range(0, v.size(), 3):
+			lista.append([Vector2(v[i].x, v[i].z), Vector2(v[i+1].x, v[i+1].z), Vector2(v[i+2].x, v[i+2].z)])
+	return lista
+
+func faixa_limpa(c, base: Dictionary) -> Dictionary:
+	var dentro := 0
+	var fora_da_faixa := 0
+	var na_beira := [0, 0]
+	for tri in triangulos_do_molde(c):
+		var meio: Vector2 = (tri[0] + tri[1] + tri[2]) / 3.0
+		for r in c.vias:
+			# Dentro do retângulo da rua (a ponta solta de uma rua não é arredondada).
+			var ao_longo: float = (meio - r.a).dot(r.a.direction_to(r.b))
+			if ao_longo > 0 and ao_longo < r.a.distance_to(r.b) and meio.distance_to(Geometry2D.get_closest_point_to_segment(meio, r.a, r.b)) < r.raio - 0.05:
+				dentro += 1
+		for v in tri:
+			if c.distancia_da_trilha(v, c.trilha) > 1.55:
+				fora_da_faixa += 1
+			var q := Geometry2D.get_closest_point_to_segment(v, base.a, base.b)
+			if absf(v.distance_to(q) - base.raio) < 0.06:
+				na_beira[0 if (base.b - base.a).cross(v - base.a) > 0 else 1] += 1
+	return {dentro=dentro, fora=fora_da_faixa, beira=na_beira}
+
+func concluir_estrada(c) -> bool:
+	if not c.valido:
+		return false
+	c.confirmar()
+	var obra = c.obras.back()
+	for i in 400:
+		if obra not in c.obras:
+			break
+		c.trabalhar(obra, 1.0)
+	c.cancelar()
+	return obra not in c.obras
+
+func testar_cruzamentos(vila) -> bool:
+	var c = vila.construcao
+	var r = vila.rotinas
+	r.estoque.madeira = 200
+	var s: Vector2
+	var n: Vector2
+	var d: Vector2
+	var achou := false
+	for via in c.vias.slice(3):
+		for t in [0.3, 0.5, 0.7]:
+			for lado in [1.0, -1.0]:
+				s = via.a.lerp(via.b, t)
+				d = via.a.direction_to(via.b)
+				n = d.orthogonal() * lado
+				var tudo := true
+				for caminho in [[s, reta(s, s + n*22)], [s - d*8, reta(s - d*8, s + d*8 + n*28)]]:
+					tracar(c, caminho[0], caminho[1])
+					tudo = tudo and c.valido
+					c.cancelar()
+				if tudo:
+					achou = true
+					break
+			if achou:
+				break
+		if achou:
+			break
+	if not achou:
+		print("Cruzamentos: sem lugar livre")
+		return false
+	tracar(c, s, reta(s, s + n*22))
+	var ok: bool = concluir_estrada(c)
+	var base := {a=s, b=s + n*22, raio=1.5}
+	var resultados := []
+	# T: duas saídas da mesma rua, uma de cada lado, e um X atravessando a mesma rua no meio.
+	var tracados := [
+		["T", s + n*7, reta(s + n*7, s + n*7 + d*10)],
+		["X", s - d*8, reta(s - d*8, s + d*8 + n*28)],
+		["T2", s + n*19, reta(s + n*19, s + n*19 - d*9)],
+	]
+	for item in tracados:
+		tracar(c, item[1], item[2])
+		var limpo := faixa_limpa(c, base)
+		var certo: bool = c.valido and limpo.dentro == 0 and limpo.fora == 0
+		if item[0] == "X":
+			certo = certo and limpo.beira[0] > 0 and limpo.beira[1] > 0
+		else:
+			certo = certo and (limpo.beira[0] > 0 or limpo.beira[1] > 0)
+		print("Ligação ", item[0], " ", limpo, " ", certo, " ", c.valido, " ", c.motivo, " ", c.trilha.size(), " ", (c.trilha[c.trilha.size()-1]-s).dot(n), " ", (c.trilha[c.trilha.size()-1]-s).dot(d))
+		resultados.append(certo and concluir_estrada(c))
+	ok = ok and resultados.all(func(x): return x)
+	print("Cruzamentos em T e X sem peça redonda nem sobreposição ", resultados, " ", ok)
 	return ok

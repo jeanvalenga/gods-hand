@@ -554,7 +554,7 @@ static func inclinado(desnivel: float, distancia: float) -> bool:
 	return absf(desnivel) > distancia * tan(deg_to_rad(INCLINACAO_MAXIMA)) + 0.00001
 
 # Desenha a faixa do traçado. Devolve se o relevo e as construções deixam fazer, e pinta de vermelho o que não deixa.
-# Onde passa por cima de outra rua de ladrilho ou do próprio traçado, não desenha de novo nem cobra: vira cruzamento.
+# Onde passa por cima de outra rua ou do próprio traçado, não desenha de novo nem cobra: a faixa é recortada na beira.
 func desenhar_faixa(pedras := []) -> bool:
 	motivo = ""
 	var comprimento := comprimento_da_trilha(trilha)
@@ -631,38 +631,36 @@ func desenhar_faixa(pedras := []) -> bool:
 			motivo = "Chão ruim para estrada"
 		ok = ok and bom
 		bons.append(bom)
-	# Pontos da faixa, com um ponto na divisa de cada cruzamento para a junção ficar justa.
+	# Pontos da faixa. O encontro com outra rua não ganha peça própria: a faixa nova é recortada
+	# rente à beira do que já existe (rua, rua de terra, praça ou o próprio traçado), em T ou em X.
 	var pontos := []
 	for i in n:
-		if i > 0 and cobre[i] != cobre[i-1]:
-			# A divisa fica onde a borda da rua de baixo corta o traçado.
-			var t := clampf(margens[i-1] / (margens[i-1] - margens[i]), 0, 1) if is_finite(margens[i-1]) and is_finite(margens[i]) else 0.5
-			pontos.append({c=lista[i-1][0].lerp(lista[i][0], t), dir=(lista[i-1][1]+lista[i][1]).normalized(), arco=(i-1+t)*passo,
-				altura=lerpf(alturas[i-1], alturas[i], t), desenha=true, rampa=rampas[i], bom=bons[i] and bons[i-1], extra=maxf(ergue[i],ergue[i-1]), causa=causas[i] if cobre[i] else causas[i-1]})
-		pontos.append({c=lista[i][0], dir=lista[i][1], arco=i*passo, altura=alturas[i], desenha=not cobre[i], rampa=rampas[i], bom=bons[i], extra=ergue[i]})
+		pontos.append({c=lista[i][0], dir=lista[i][1], arco=i*passo, altura=alturas[i], desenha=not cobre[i], rampa=rampas[i], bom=bons[i], extra=ergue[i], cobre=cobre[i]})
 	juncoes = []
+	for i in range(1, n):
+		if cobre[i] == cobre[i-1]:
+			continue
+		var causa = causas[i] if cobre[i] else causas[i-1]
+		var centro: Vector2
+		if causa is Dictionary and not causa.get("terra", false):
+			centro = Geometry2D.get_closest_point_to_segment(lista[i][0], causa.a, causa.b)
+		elif causa is int:
+			centro = lista[causa][0]
+		else:
+			continue
+		if not juncoes.any(func(j): return j.c.distance_to(centro) < 1.5):
+			juncoes.append({c=centro, arco=i*passo})
 	for ponto in pontos:
 		var lado: Vector2 = ponto.dir.orthogonal()
 		ponto.bordas = []
-		ponto.desvio = []
-		var corte = linha_de_corte(ponto) if ponto.has("causa") else null
 		for k in [-1,1]:
 			var q: Vector2 = ponto.c + lado*1.5*k
-			# Na divisa, a ponta é cortada rente à beira da rua ou da praça, sem sobra nem buraco.
-			var desvio := 0.0
-			if corte != null:
-				var cruz: float = ponto.dir.cross(corte[1])
-				if absf(cruz) > 0.3:
-					desvio = clampf((corte[0]-q).cross(corte[1]) / cruz, -2.5, 2.5)
-					q += ponto.dir * desvio
-			ponto.desvio.append(desvio)
 			var s = vila.solo_em(Vector3(q.x,0,q.y))
 			if s == null or s.y < 0.8:
 				ok = false
 				ponto.bom = false
 				s = Vector3(q.x,0,q.y)
 			ponto.bordas.append(s + Vector3.UP*(0.13 + 0.05*nivel_novo + ponto.extra))
-		# Na junção, o corte pode deslocar uma borda ao longo da via.
 		var entre: Vector3 = ponto.bordas[1] - ponto.bordas[0]
 		if ponto.bom and inclinado(entre.y, Vector2(entre.x, entre.z).length()):
 			ponto.bom = false
@@ -672,21 +670,6 @@ func desenhar_faixa(pedras := []) -> bool:
 	var total_trechos := maxi(1, ceili(comprimento/TRECHO - 0.001))
 	var faixas := []
 	var novo := []
-	# Cruzamento com rua de ladrilho ou com o próprio traçado: uma peça própria, ladrilho de pracinha por cima das duas.
-	for ponto in pontos:
-		if ponto.has("causa") and (ponto.causa is Dictionary or ponto.causa is int):
-			var centro: Vector2
-			var direcao: Vector2
-			if ponto.causa is Dictionary:
-				centro = Geometry2D.get_closest_point_to_segment(ponto.c, ponto.causa.a, ponto.causa.b)
-				direcao = ponto.causa.a.direction_to(ponto.causa.b)
-				if ponto.causa.get("terra", false):
-					continue
-			else:
-				centro = lista[ponto.causa][0]
-				direcao = lista[ponto.causa][1]
-			if not juncoes.any(func(j): return j.c.distance_to(centro) < 1.5):
-				juncoes.append({c=centro, dir=direcao, arco=ponto.arco})
 	for k in total_trechos:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -698,18 +681,20 @@ func desenhar_faixa(pedras := []) -> bool:
 	var vermelho := SurfaceTool.new()
 	vermelho.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tem_vermelho := false
+	var obstaculos := obstaculos_da_faixa(pontos)
 	for i in range(1, pontos.size()):
 		var a: Dictionary = pontos[i-1]
 		var b: Dictionary = pontos[i]
 		var quadro := [[a,0],[a,1],[b,0],[b,0],[a,1],[b,1]]
+		var k := mini(int((a.arco+b.arco)/2/TRECHO), total_trechos-1)
 		if a.desenha and b.desenha:
-			var k := mini(int((a.arco+b.arco)/2/TRECHO), total_trechos-1)
 			novo[k] += b.arco - a.arco
-			vazias[k] = false
-			for v in quadro:
-				faixas[k].set_normal(Vector3.UP)
-				faixas[k].set_uv(Vector2(v[0].arco + v[0].desvio[v[1]], 1.5*(v[1]*2-1)) * LADRILHO)
-				faixas[k].add_vertex(v[0].bordas[v[1]])
+		for t in 2:
+			var tri := []
+			for v in quadro.slice(t*3, t*3+3):
+				tri.append({p=v[0].bordas[v[1]], uv=Vector2(v[0].arco, 1.5*(v[1]*2-1)) * LADRILHO})
+			if recortar_triangulo(faixas[k], tri, obstaculos, a.arco):
+				vazias[k] = false
 		if b.rampa or not a.bom or not b.bom:
 			tem_vermelho = true
 			# Na crista, a terra entre as bordas pode encobrir o aviso vermelho.
@@ -721,23 +706,6 @@ func desenhar_faixa(pedras := []) -> bool:
 			for lado in [[0,2], [2,1]]:
 				for v in quadro:
 					vermelho.add_vertex(v[0].bordas[lado[v[1]]] + Vector3.UP*0.03)
-	for j in juncoes:
-		var k := mini(int(j.arco/TRECHO), total_trechos-1)
-		vazias[k] = false
-		var altura := 0.17 + 0.05*nivel_novo
-		var meio = vila.solo_em(Vector3(j.c.x,0,j.c.y))
-		if meio == null:
-			continue
-		var anel := []
-		for i in 8:
-			var q: Vector2 = j.c + j.dir.rotated((i+0.5)*TAU/8) * 2.4
-			var h = vila.solo_em(Vector3(q.x,0,q.y))
-			anel.append(Vector3(q.x, (h.y if h != null else meio.y), q.y) + Vector3.UP*altura)
-		for i in 8:
-			for v in [meio + Vector3.UP*altura, anel[i], anel[(i+1)%8]]:
-				faixas[k].set_normal(Vector3.UP)
-				faixas[k].set_uv((Vector2(v.x,v.z)-CENTRO).rotated(0.55) * LADRILHO)
-				faixas[k].add_vertex(v)
 	var malha := ArrayMesh.new()
 	superficies = []
 	cobra = []
@@ -753,6 +721,96 @@ func desenhar_faixa(pedras := []) -> bool:
 	molde.get_child(0).mesh = malha
 	ruim.mesh = vermelho.commit() if tem_vermelho else null
 	return ok
+
+# Áreas já calçadas perto do traçado: ruas (retângulo por pedaço e disco nas emendas), praça
+# e o próprio traçado mais de 4 m para trás. A faixa nova é recortada fora delas.
+func obstaculos_da_faixa(pontos: Array) -> Array:
+	var lista := []
+	if pontos.is_empty():
+		return lista
+	var area := Rect2(pontos[0].c, Vector2.ZERO)
+	for ponto in pontos:
+		area = area.expand(ponto.c)
+	area = area.grow(4.0)
+	var pontas := {}
+	for r in vias:
+		for q in [r.a, r.b]:
+			var chave := Vector2i((q * 20).round())
+			pontas[chave] = pontas.get(chave, 0) + 1
+	for r in vias:
+		var caixa := Rect2(r.a, Vector2.ZERO).expand(r.b).grow(r.raio)
+		if not caixa.intersects(area):
+			continue
+		var lado: Vector2 = r.a.direction_to(r.b).orthogonal() * r.raio
+		lista.append({forma=PackedVector2Array([r.a+lado, r.b+lado, r.b-lado, r.a-lado]), caixa=caixa, arco=-INF})
+		# Emenda entre dois pedaços: um disco cobre a quina da curva.
+		for q in [r.a, r.b]:
+			if pontas[Vector2i((q * 20).round())] > 1:
+				var disco := PackedVector2Array()
+				for i in 12:
+					disco.append(q + Vector2.RIGHT.rotated(TAU*i/12) * r.raio / cos(PI/12))
+				lista.append({forma=disco, caixa=Rect2(q, Vector2.ZERO).grow(r.raio * 1.04), arco=-INF})
+	var praca := PackedVector2Array()
+	for canto in [PRACA.position, Vector2(PRACA.end.x, PRACA.position.y), PRACA.end, Vector2(PRACA.position.x, PRACA.end.y)]:
+		praca.append(cidade(canto.x, canto.y))
+	var caixa_praca := Rect2(praca[0], Vector2.ZERO)
+	for q in praca:
+		caixa_praca = caixa_praca.expand(q)
+	if caixa_praca.intersects(area):
+		lista.append({forma=praca, caixa=caixa_praca, arco=-INF})
+	# O próprio traçado: só o que foi desenhado vale como calçado.
+	for j in range(1, pontos.size()):
+		var a: Dictionary = pontos[j-1]
+		var b: Dictionary = pontos[j]
+		if a.cobre or b.cobre:
+			continue
+		var forma := Geometry2D.convex_hull(PackedVector2Array([plano3(a.bordas[0]), plano3(a.bordas[1]), plano3(b.bordas[1]), plano3(b.bordas[0])]))
+		var caixa := Rect2(forma[0], Vector2.ZERO)
+		for q in forma:
+			caixa = caixa.expand(q)
+		lista.append({forma=forma, caixa=caixa, arco=b.arco})
+	return lista
+
+static func plano3(v: Vector3) -> Vector2:
+	return Vector2(v.x, v.z)
+
+# Desenha um triângulo da faixa já sem as partes que caem sobre o que está calçado.
+# Altura e ladrilho de cada ponto novo vêm do próprio triângulo, então a faixa não dobra nem estica.
+func recortar_triangulo(st: SurfaceTool, tri: Array, obstaculos: Array, arco: float) -> bool:
+	var forma := PackedVector2Array([plano3(tri[0].p), plano3(tri[1].p), plano3(tri[2].p)])
+	var caixa := Rect2(forma[0], Vector2.ZERO).expand(forma[1]).expand(forma[2])
+	var partes: Array[PackedVector2Array] = [forma]
+	for o in obstaculos:
+		if o.arco > arco - 4.0 or not o.caixa.intersects(caixa):
+			continue
+		var restos: Array[PackedVector2Array] = []
+		for parte in partes:
+			var corte := Geometry2D.clip_polygons(parte, o.forma)
+			# Um buraco no meio do triângulo não acontece com estas larguras. Se acontecer, mantém a parte inteira.
+			if corte.size() > 1 and corte.any(func(c): return Geometry2D.is_polygon_clockwise(c) != Geometry2D.is_polygon_clockwise(parte)):
+				restos.append(parte)
+				continue
+			for c in corte:
+				restos.append(c)
+		partes = restos
+		if partes.is_empty():
+			return false
+	var area_total := (forma[1]-forma[0]).cross(forma[2]-forma[0])
+	if absf(area_total) < 0.000001:
+		return false
+	var desenhou := false
+	for parte in partes:
+		var indices := Geometry2D.triangulate_polygon(parte)
+		for idx in indices:
+			var q: Vector2 = parte[idx]
+			var w1 := (q-forma[0]).cross(forma[2]-forma[0]) / ((forma[1]-forma[0]).cross(forma[2]-forma[0]))
+			var w2 := (forma[1]-forma[0]).cross(q-forma[0]) / area_total
+			var w0 := 1.0 - w1 - w2
+			st.set_normal(Vector3.UP)
+			st.set_uv(tri[0].uv*w0 + tri[1].uv*w1 + tri[2].uv*w2)
+			st.add_vertex(tri[0].p*w0 + tri[1].p*w1 + tri[2].p*w2)
+			desenhou = true
+	return desenhou
 
 func atualizar(p: Variant) -> void:
 	if tipo == "":
@@ -901,22 +959,6 @@ func ladrilho_da_praca() -> StandardMaterial3D:
 		calcamento = praca.mesh.surface_get_material(0).duplicate()
 		calcamento.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return calcamento
-
-# Linha (ponto, direção) da beira onde a faixa é cortada numa divisa: beira da rua de baixo ou da praça.
-func linha_de_corte(ponto: Dictionary):
-	if ponto.causa is Dictionary:
-		var r: Dictionary = ponto.causa
-		var q := Geometry2D.get_closest_point_to_segment(ponto.c, r.a, r.b)
-		if q.distance_to(ponto.c) < 0.01:
-			return null
-		return [q + q.direction_to(ponto.c) * r.raio, r.a.direction_to(r.b)]
-	if ponto.causa is String:
-		var uv: Vector2 = (ponto.c-CENTRO).rotated(0.55)
-		var dx := minf(absf(uv.x-PRACA.position.x), absf(uv.x-PRACA.end.x))
-		var dy := minf(absf(uv.y-PRACA.position.y), absf(uv.y-PRACA.end.y))
-		var lado := Vector2.DOWN if dx < dy else Vector2.RIGHT
-		return [ponto.c, lado.rotated(-0.55)]
-	return null
 
 # Pedaço do traçado entre dois comprimentos.
 static func parte_da_trilha(pontos: PackedVector2Array, de: float, ate: float) -> PackedVector2Array:
