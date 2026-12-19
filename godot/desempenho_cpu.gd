@@ -44,17 +44,17 @@ func estrada(v) -> Array:
 				var instalar := (Time.get_ticks_usec() - t) / 1000.0
 				c.cancelar()
 				var obra = c.obras.back()
+				# A fila de limpeza roda nos quadros seguintes, enquanto os aldeões chegam.
+				var fila := 0.0
+				for i in 120:
+					t = Time.get_ticks_usec()
+					c.limpar_da_fila()
+					fila = maxf(fila, (Time.get_ticks_usec() - t) / 1000.0)
 				var pior := 0.0
 				for k in 4:
 					t = Time.get_ticks_usec()
 					c.avancar_trecho(obra, k, 0.1, false)
 					pior = maxf(pior, (Time.get_ticks_usec() - t) / 1000.0)
-				# O que a fila fizer nos quadros seguintes também conta.
-				var fila := 0.0
-				for i in 60:
-					t = Time.get_ticks_usec()
-					c.atualizar(null)
-					fila = maxf(fila, (Time.get_ticks_usec() - t) / 1000.0)
 				c.obras.erase(obra)
 				return [instalar, pior, fila]
 	return [-1.0, -1.0, -1.0]

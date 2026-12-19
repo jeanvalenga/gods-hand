@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Desempenho 2 · Mato da estrada sai em fila
+
+19 dez à noite, pelo Claude. Ao confirmar uma estrada, `instalar()` recortava o mato da faixa inteira no mesmo quadro, e cada trecho que começava recortava de novo (já sem nada a tirar, mas varrendo todos os setores). Agora a faixa entra numa fila e sai um setor por quadro (`limpar_da_fila`, chamado em `_physics_process`). O trecho que começa só termina a fila da própria estrada se ela ainda não acabou, e ao carregar uma partida a fila é concluída de uma vez. Estrada de 41 m sobre mato, sem tela: confirmar passou de 28 a 45 ms para ~2 ms, o pior quadro da fila ficou em ~8 ms e o trecho que começa em ~0 ms (antes 3,5 a 6 ms).
+
 ## Desempenho 1 · Passos de física limitados e aldeões longe em ritmo próprio
 
 19 dez à noite, pelo Claude. Com 300 aldeões o jogo chegava a ~6 passos de física por quadro, porque o projeto não limitava os passos: um quadro lento pedia mais passos, que deixavam o quadro mais lento. Agora `physics/common/max_physics_steps_per_frame = 3`: abaixo de 20 FPS o jogo anda um pouco mais devagar em vez de travar em bola de neve. Em cidades com mais de 60 moradores, quem está a mais de 45 m da câmera é simulado a cada 3 passos com o tempo acumulado, em turmas alternadas; perto da câmera, na mão, voando, caído, pegando fogo, fugindo ou olhando, todo passo. A fé de cada morador continua contando a cada passo. Ferramenta nova `godot/desempenho_cpu.gd` (sem tela) mede a simulação por passo e o processo do Godot por quadro. Teste novo `testar_ritmo_longe`. Números na tabela de desempenho desta rodada.

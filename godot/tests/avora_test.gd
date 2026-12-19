@@ -1987,6 +1987,12 @@ func testar_tracado(vila) -> bool:
 	c.confirmar()
 	var obra = c.obras.back()
 	# M2: ao confirmar, o mato sai da faixa inteira; o tufo da lateral fica.
+	# Desempenho 2: em fila, um setor por quadro.
+	por_trecho = por_trecho and not c.fila_de_limpeza.is_empty()
+	for i in 200:
+		if c.fila_de_limpeza.is_empty():
+			break
+		c.limpar_da_fila()
 	var confirmado = tufos.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
 	por_trecho = por_trecho and confirmado == PackedInt32Array([6,7,8])
 	por_trecho = por_trecho and obra.tipo == "Estrada" and obra.trilha[0].distance_to(s) < 1.5 and r.estoque.madeira == 1

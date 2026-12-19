@@ -86,6 +86,9 @@ var ultimo_mato := -INF
 var mato_pendente := false
 # Um setor de mato por quadro, para um recorte nunca pesar mais que um setor.
 var fila_do_mato: Array = []
+# Desempenho 2: ao confirmar uma estrada, o mato da faixa inteira sai em fila, um setor por quadro,
+# em vez de tudo no mesmo quadro (picos de 30 a 55 ms). Itens: [faixa, superfície, setor].
+var fila_de_limpeza: Array = []
 var grades_do_mato := {}
 
 func cidade(u: float, v: float) -> Vector2:
@@ -257,6 +260,23 @@ func concluir_mato() -> void:
 		esconder_mato()
 	while not fila_do_mato.is_empty():
 		recortar_mato_da_fila()
+
+func limpar_da_fila() -> void:
+	while not fila_de_limpeza.is_empty():
+		var item: Array = fila_de_limpeza.pop_front()
+		if is_instance_valid(item[0]) and is_instance_valid(item[2]):
+			Vegetacao.limpar_faixas(vila.get_node("Mato"), item[0], [item[1]], null, grades_do_mato, item[2])
+			return
+
+# Termina a fila de uma faixa (ou de todas) no mesmo quadro.
+func concluir_limpeza(faixa: MeshInstance3D = null) -> void:
+	var resto := []
+	for item in fila_de_limpeza:
+		if faixa != null and item[0] != faixa:
+			resto.append(item)
+		elif is_instance_valid(item[0]) and is_instance_valid(item[2]):
+			Vegetacao.limpar_faixas(vila.get_node("Mato"), item[0], [item[1]], null, grades_do_mato, item[2])
+	fila_de_limpeza = resto
 
 func desfazer_etapa(etapa: Dictionary) -> void:
 	fila_do_mato = fila_do_mato.filter(func(item): return not is_same(item[0], etapa))
@@ -1033,7 +1053,12 @@ func instalar() -> void:
 		etapas_do_mato.clear()
 		fila_do_mato.clear()
 		trilha_do_mato = PackedVector2Array()
-		Vegetacao.limpar_faixas(vila.get_node("Mato"), molde.get_child(0), obra.superficies, null, grades_do_mato)
+		var faixa_da_obra: MeshInstance3D = molde.get_child(0)
+		for k in obra.superficies:
+			if k < 0:
+				continue
+			for setor in Vegetacao.setores_em(vila.get_node("Mato"), Vegetacao.limites_da_superficie(faixa_da_obra, k)):
+				fila_de_limpeza.append([faixa_da_obra, k, setor])
 		# A rua nova usa o mesmo ladrilho da praça. Escura enquanto está em obra, cada trecho clareia até ficar pronto.
 		obra.pisos = []
 		var faixa: MeshInstance3D = molde.get_child(0)
@@ -1205,7 +1230,8 @@ func avancar_trecho(obra: Dictionary, k: int, dt: float, restaurando: bool) -> f
 	if avanco <= 0.0:
 		return 0.0
 	if obra.feitos[k] == 0.0:
-		Vegetacao.limpar(vila.get_node("Mato"), obra.modelo.get_child(0), obra.superficies[k])
+		# O mato já saiu ao confirmar (fila de limpeza). Se a fila ainda não chegou aqui, termina agora.
+		concluir_limpeza(obra.modelo.get_child(0))
 	obra.feitos[k] += avanco
 	obra.pisos[k].albedo_color = OBRA_ESTRADA.lerp(Color.WHITE, clampf(obra.feitos[k] / TRABALHO_TRECHO, 0, 1))
 	# Fecha o trecho sem deixar sobra de arredondamento: com dt pequeno a soma parava em 99,99%.
@@ -1254,6 +1280,8 @@ func restaurar(d: Dictionary) -> void:
 		desenhar_faixa()
 	instalar()
 	cancelar()
+	# Ao carregar, a ilha já abre com o mato limpo.
+	concluir_limpeza()
 	var obra: Dictionary = historico.back()
 	if d.has("feitos") and obra.tipo == "Estrada" and d.feitos.size() == obra.trechos:
 		# Trechos feitos fora de ordem (vários aldeões) voltam cada um no seu lugar.
