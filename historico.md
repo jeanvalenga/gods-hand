@@ -8,7 +8,7 @@ Registros das entregas e revisões nas respectivas datas. Os números antigos e 
 
 ## M2 · Mato some no molde da estrada
 
-19 dez, pelo Claude. Enquanto o molde da estrada passa, o mato sob a faixa some. A malha anterior de cada setor tocado fica guardada e volta quando o traçado muda, recua ou é cancelado. Ao confirmar, o mato sai da faixa inteira de uma vez e não volta, também nos saves, porque a obra é refeita ao abrir. Para o molde não pesar, cada setor de mato ganha uma grade de 2 m com os vértices (feita uma vez) e todas as faixas são recortadas numa passada só: de 3 a 11 ms a cada metro de traçado no teste headless. O teste de desempenho passou a contar o mato antes de confirmar a estrada. Teste novo dentro de `testar_tracado`.
+19 dez, pelo Claude. Enquanto o molde da estrada passa, o mato sob a faixa some. A malha anterior de cada setor tocado fica guardada e volta quando o traçado muda, recua ou é cancelado. Ao confirmar, o mato sai da faixa inteira de uma vez e não volta, também nos saves, porque a obra é refeita ao abrir. Para o molde não pesar, cada setor de mato ganha uma grade de 2 m com os vértices (feita uma vez). Depois da revisão, o molde guarda o recorte por trecho de 5 m e refaz só da ponta que mudou, no máximo 10 vezes por segundo e um setor de mato por quadro. Arrastando rápido uma estrada de 40 m no teste headless, o quadro ficou em 2,0 ms em média e 6 ms no pior caso, contra 1,6 ms e 4 ms sem o recorte (8 ms na primeira passada, quando a grade é montada). O teste de desempenho passou a contar o mato antes de confirmar a estrada. Teste novo dentro de `testar_tracado`.
 
 ## B5.1 · Aldeão pegando fogo
 
