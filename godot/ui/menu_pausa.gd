@@ -46,7 +46,7 @@ func _init(dono: Node) -> void:
 	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	coluna.add_child(aviso)
-	for nome in ["principal", "salvar", "carregar", "opcoes", "sair"]:
+	for nome in ["principal", "salvar", "carregar", "opcoes", "sair", "sobrescrever"]:
 		var lista := VBoxContainer.new()
 		lista.add_theme_constant_override("separation", 10)
 		lista.hide()
@@ -55,6 +55,7 @@ func _init(dono: Node) -> void:
 	montar_principal()
 	montar_opcoes()
 	montar_sair()
+	montar_sobrescrever()
 	hide()
 
 # Sol entre dois arcos, o símbolo do templo, em Ouro.
@@ -210,6 +211,30 @@ func montar_sair() -> void:
 	# Na confirmação, o foco começa no Cancelar.
 	primeiro_botao.sair = lado.get_child(0)
 
+# Salvar num espaço que já tem partida pede confirmação, com o foco no Cancelar.
+var espaco_a_sobrescrever := 0
+var texto_sobrescrever := Label.new()
+
+func montar_sobrescrever() -> void:
+	var lista: VBoxContainer = paginas.sobrescrever
+	texto_sobrescrever.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texto_sobrescrever.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lista.add_child(texto_sobrescrever)
+	var lado := HBoxContainer.new()
+	lado.add_theme_constant_override("separation", 10)
+	lista.add_child(lado)
+	for par in [["CANCELAR", mostrar.bind("salvar"), ""], ["SOBRESCREVER_CONFIRMA", func(): gravar(espaco_a_sobrescrever), "BotaoPerigo"]]:
+		var b := Button.new()
+		b.name = par[0]
+		b.text = tr(par[0])
+		b.custom_minimum_size.y = 46
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if par[2] != "":
+			b.theme_type_variation = par[2]
+		b.pressed.connect(par[1])
+		lado.add_child(b)
+	primeiro_botao.sobrescrever = lado.get_child(0)
+
 func abrir() -> void:
 	show()
 	mostrar("principal")
@@ -220,7 +245,7 @@ func mostrar(nome: String) -> void:
 	for chave in paginas:
 		paginas[chave].visible = chave == nome
 	pagina = nome
-	titulo.text = tr({"principal": "PAUSA", "salvar": "SALVAR", "carregar": "CARREGAR", "opcoes": "OPCOES", "sair": "SAIR_SEM_SALVAR"}[nome])
+	titulo.text = tr({"principal": "PAUSA", "salvar": "SALVAR", "carregar": "CARREGAR", "opcoes": "OPCOES", "sair": "SAIR_SEM_SALVAR", "sobrescrever": "SOBRESCREVER"}[nome])
 	aviso.text = ""
 	if primeiro_botao.has(nome) and is_instance_valid(primeiro_botao[nome]):
 		primeiro_botao[nome].grab_focus.call_deferred()
@@ -229,6 +254,8 @@ func mostrar(nome: String) -> void:
 func voltar() -> void:
 	if pagina == "principal":
 		fechar()
+	elif pagina == "sobrescrever":
+		mostrar("salvar")
 	else:
 		mostrar("principal")
 
@@ -237,6 +264,15 @@ func fechar() -> void:
 	partida.fechar_menu()
 
 func salvar(espaco: int) -> void:
+	var caminho: String = partida.caminho_do_espaco(espaco)
+	if not Arquivo.ler(caminho).is_empty():
+		espaco_a_sobrescrever = espaco
+		texto_sobrescrever.text = tr("SOBRESCREVER_TEXTO") % [espaco, resumo_do_save(caminho)]
+		mostrar("sobrescrever")
+		return
+	gravar(espaco)
+
+func gravar(espaco: int) -> void:
 	var ok: bool = partida.salvar_espaco(espaco)
 	mostrar("salvar")
 	aviso.text = tr("SALVO_NO_ESPACO") % espaco if ok else tr("FALHA_SALVAR")

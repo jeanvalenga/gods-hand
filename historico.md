@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## M8 · Ajustes depois da aprovação
+
+19 dez, pelo Claude. Salvar num espaço que já tem partida pede confirmação (“Substituir a partida?”), com o foco no Cancelar e o resumo do save que seria apagado. Com o menu aberto, o jogo usa a pausa do Godot: a vila é pausável, então animações, partículas e sons param junto; a partida, a tela inicial e o menu seguem ativos. Carregar um espaço tira a pausa. `testar_menu` passou a conferir as duas coisas.
+
 ## U2 · HUD reorganizado pelo guia
 
 19 dez, pelo Claude, com liberdade do Jean para refazer o layout. Cada canto agora tem um dono, como no guia. Alto à esquerda, a cidade: porte (“Aldeia • 12 de 25 para virar Vila”), madeira, pedra e população. Alto ao centro, o deus: fé, em oração, alinhamento e a barra Cruel/Bondoso, que saiu do cartão do Tutu. Alto à direita: Silenciar e um botão Menu novo (abre a pausa, como o Esc), com as missões de Lume e Brasa e os atalhos das câmeras embaixo. Embaixo à esquerda ficaram só as construções; Chuva e Fogo ganharam barra própria embaixo à direita, ao lado dos controles da câmera, e o cartão do Tutu (Chamar Tutu e o que ele está fazendo) fica logo acima, crescendo para cima. O aviso continua embaixo no centro. `testar_hud` confere, com números grandes, o Tutu ocupado e o aviso aceso, que nada sai da tela nem se sobrepõe em 960×540, 1280×720, 1366×768, 1920×1080, 2560×1440 e 1280×960.

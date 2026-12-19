@@ -2441,9 +2441,9 @@ func testar_menu() -> bool:
 	var tempo: float = v.tempo
 	for i in 5:
 		await physics_frame
-	resultados.pausado = v.tempo == tempo
+	resultados.pausado = v.tempo == tempo and paused and not v.can_process() and jogo.menu.can_process()
 	tecla(jogo, KEY_ESCAPE)
-	resultados.fecha = not jogo.menu.visible and v.is_physics_processing()
+	resultados.fecha = not jogo.menu.visible and v.is_physics_processing() and not paused
 	v.construcao.selecionar("Casa")
 	tecla(v, KEY_ESCAPE)
 	resultados.so_cancela = not jogo.menu.visible and v.construcao.tipo == ""
@@ -2465,6 +2465,16 @@ func testar_menu() -> bool:
 	jogo.menu.mostrar("carregar")
 	var lista: VBoxContainer = jogo.menu.paginas.carregar
 	resultados.lista = not lista.get_node("Espaco1").disabled and lista.get_node("Espaco2").disabled and lista.get_node("Espaco1").text.contains("aldeões")
+	# Salvar num espaço ocupado pede confirmação; Cancelar não grava, Salvar por cima grava.
+	jogo.menu.mostrar("salvar")
+	v.rotinas.estoque.madeira = 55
+	jogo.menu.paginas.salvar.get_node("Espaco1").pressed.emit()
+	var pediu: bool = jogo.menu.pagina == "sobrescrever"
+	jogo.menu.paginas.sobrescrever.find_child("CANCELAR", true, false).pressed.emit()
+	var manteve: bool = jogo.menu.pagina == "salvar" and preload("res://arquivo.gd").ler(jogo.caminho_do_espaco(1)).estoque.madeira == 37
+	jogo.menu.paginas.salvar.get_node("Espaco1").pressed.emit()
+	jogo.menu.paginas.sobrescrever.find_child("SOBRESCREVER_CONFIRMA", true, false).pressed.emit()
+	resultados.sobrescrever = pediu and manteve and preload("res://arquivo.gd").ler(jogo.caminho_do_espaco(1)).estoque.madeira == 55
 	# Opções: valem na hora e ficam salvas.
 	jogo.menu.mostrar("opcoes")
 	var efeitos: HSlider = jogo.menu.find_child("som_efeitos", true, false)

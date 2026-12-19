@@ -31,6 +31,8 @@ var continuar_ao_abrir := false
 var tempo_salvo := 0.0
 
 func _ready() -> void:
+	# M8: o menu e a tela inicial seguem com o jogo pausado; a vila é pausável.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	if teste_madeira:
 		caminho += ".teste"
 	Opcoes.carregar()
@@ -67,6 +69,7 @@ func _ready() -> void:
 
 func montar_vila() -> void:
 	vila = preload("res://avora.tscn").instantiate()
+	vila.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(vila)
 	move_child(vila, 0)
 	vila.pedir_menu.connect(abrir_menu)
@@ -83,9 +86,11 @@ func abrir_menu() -> void:
 	vila.cancelar(true)
 	vila.set_physics_process(false)
 	vila.set_process_unhandled_input(false)
+	get_tree().paused = true
 	menu.abrir()
 
 func fechar_menu() -> void:
+	get_tree().paused = false
 	if not tela.visible:
 		vila.set_physics_process(true)
 		vila.set_process_unhandled_input(true)
@@ -125,6 +130,7 @@ func carregar(arquivo: String) -> void:
 	origem = arquivo
 	continuar_ao_abrir = true
 	resumo.text = tr("CARREGANDO")
+	get_tree().paused = false
 	montar_vila()
 
 func montar_abertura() -> void:

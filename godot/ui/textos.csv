@@ -109,6 +109,9 @@ SAIR_SEM_SALVAR,Sair sem salvar?
 SAIR_TEXTO,O que você fez desde o último salvamento vai se perder.
 CANCELAR,Cancelar
 SAIR_CONFIRMA,Sair sem salvar
+SOBRESCREVER,Substituir a partida?
+SOBRESCREVER_TEXTO,O espaço %d já tem uma partida (%s). Salvar por cima apaga essa partida.
+SOBRESCREVER_CONFIRMA,Salvar por cima
 ABA_SOM,Som
 ABA_VIDEO,Vídeo
 ABA_IDIOMA,Idioma
