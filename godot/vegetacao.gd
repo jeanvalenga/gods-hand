@@ -90,7 +90,7 @@ static func grade(setor: MeshInstance3D, grades: Dictionary) -> Dictionary:
 	grades[setor] = {total=vertices.size(), transformacao=transformacao, mapa=mapa, mundo=mundo}
 	return grades[setor]
 
-static func limpar_faixas(mato: Node3D, piso: MeshInstance3D, superficies: Array, guardar: Variant, grades: Dictionary) -> void:
+static func limpar_faixas(mato: Node3D, piso: MeshInstance3D, superficies: Array, guardar: Variant, grades: Dictionary, apenas: MeshInstance3D = null) -> void:
 	var grupos := []
 	var uniao := Rect2()
 	for k in superficies:
@@ -110,13 +110,11 @@ static func limpar_faixas(mato: Node3D, piso: MeshInstance3D, superficies: Array
 		grupos.append({limites=limites, pontos=pontos})
 	if grupos.is_empty():
 		return
-	for setor: MeshInstance3D in mato.find_children("*", "MeshInstance3D", true, false):
+	for setor: MeshInstance3D in setores_em(mato, uniao) if apenas == null else [apenas]:
 		if not setor.visible:
 			continue
 		var caixa: AABB = setor.global_transform * setor.get_aabb()
 		var area := Rect2(caixa.position.x, caixa.position.z, caixa.size.x, caixa.size.z)
-		if not area.intersects(uniao):
-			continue
 		var g := grade(setor, grades)
 		var dentro := PackedByteArray()
 		dentro.resize(g.total)
@@ -164,3 +162,19 @@ static func limpar_faixas(mato: Node3D, piso: MeshInstance3D, superficies: Array
 		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados)
 		nova.surface_set_material(0, setor.mesh.surface_get_material(0))
 		setor.mesh = nova
+
+static func setores_em(mato: Node3D, limites: Rect2) -> Array:
+	var lista := []
+	for setor: MeshInstance3D in mato.find_children("*", "MeshInstance3D", true, false):
+		var caixa: AABB = setor.global_transform * setor.get_aabb()
+		if setor.visible and Rect2(caixa.position.x, caixa.position.z, caixa.size.x, caixa.size.z).intersects(limites):
+			lista.append(setor)
+	return lista
+
+static func limites_da_superficie(piso: MeshInstance3D, k: int) -> Rect2:
+	var vertices: PackedVector3Array = piso.mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]
+	var limites := Rect2()
+	for i in vertices.size():
+		var p: Vector3 = piso.global_transform * vertices[i]
+		limites = Rect2(p.x, p.z, 0, 0) if i == 0 else limites.expand(Vector2(p.x, p.z))
+	return limites.grow(0.001)

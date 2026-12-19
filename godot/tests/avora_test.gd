@@ -1458,6 +1458,10 @@ func tracar(c, inicio: Vector2, pontos: Array) -> void:
 	for p in pontos:
 		c.atualizar(c.vila.solo_em(Vector3(p.x, 0, p.y)))
 
+# O recorte do mato sob o molde roda no máximo 10 vezes por segundo e um setor por quadro: termina de uma vez.
+func assentar_mato(c) -> void:
+	c.concluir_mato()
+
 func tracar_mais(c, pontos: Array) -> void:
 	for p in pontos:
 		c.atualizar(c.vila.solo_em(Vector3(p.x, 0, p.y)))
@@ -1599,11 +1603,14 @@ func testar_tracado(vila) -> bool:
 	var malha_antes := tufos_molde.mesh
 	var meio_caminho := reta(s + n*14, s + n*6)
 	tracar(c, s + n*14, meio_caminho)
+	assentar_mato(c)
 	var com_um = tufos_molde.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] if tufos_molde.visible else PackedInt32Array()
 	tracar_mais(c, reta(s + n*6, s))
+	assentar_mato(c)
 	var com_dois = tufos_molde.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] if tufos_molde.visible else PackedInt32Array()
 	# Voltar o mouse apaga a ponta do traçado e o tufo dali reaparece.
 	c.atualizar(vila.solo_em(Vector3((s + n*6).x, 0, (s + n*6).y)))
+	assentar_mato(c)
 	var recuou = tufos_molde.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
 	c.cancelar()
 	var mato_molde: bool = com_um == PackedInt32Array([0,1,2,6,7,8]) and com_dois == PackedInt32Array([6,7,8])
@@ -1957,6 +1964,9 @@ func testar_cruzamentos(vila) -> bool:
 	if not achou:
 		print("Cruzamentos: sem lugar livre")
 		return false
+	c.selecionar("Estrada")
+	c.inicio = s
+	c.trilha = PackedVector2Array([s])
 	tracar(c, s, reta(s, s + n*22))
 	var ok: bool = concluir_estrada(c)
 	var base := {a=s, b=s + n*22, raio=1.5}

@@ -59,8 +59,16 @@ var juncoes: Array = []
 var grude_alvo = null
 var grude_arco := 0.0
 var valido := false
-# M2: mato escondido pelo molde da estrada (setor -> malha e visibilidade de antes).
-var mato_do_molde := {}
+# M2: mato escondido pelo molde da estrada, em etapas por trecho de 5 m. Cada etapa guarda
+# a malha e a visibilidade de antes dos setores que tocou, para desfazer só da ponta para trás.
+var etapas_do_mato: Array[Dictionary] = []
+var trilha_do_mato := PackedVector2Array()
+# No máximo 10 recortes por segundo enquanto arrasta; o último fica pendente até a vez dele.
+const INTERVALO_MATO := 0.1
+var ultimo_mato := -INF
+var mato_pendente := false
+# Um setor de mato por quadro, para um recorte nunca pesar mais que um setor.
+var fila_do_mato: Array = []
 var grades_do_mato := {}
 
 func cidade(u: float, v: float) -> Vector2:
@@ -183,20 +191,70 @@ func selecionar(nome: String) -> void:
 		parte.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	molde.hide()
 
-# Molde da estrada: devolve o mato da prévia anterior e esconde o que fica sob a faixa atual.
+# Molde da estrada: o traçado só cresce ou recua pela ponta, então os trechos de antes do
+# primeiro ponto que mudou continuam iguais. Desfaz e refaz só dali em diante.
 func esconder_mato() -> void:
-	devolver_mato()
 	var faixa: MeshInstance3D = molde.get_child(0)
 	if faixa.mesh == null:
+		devolver_mato()
 		return
-	Vegetacao.limpar_faixas(vila.get_node("Mato"), faixa, range(faixa.mesh.get_surface_count()), mato_do_molde, grades_do_mato)
+	if trilha == trilha_do_mato and not etapas_do_mato.is_empty():
+		mato_pendente = false
+		recortar_mato_da_fila()
+		return
+	if vila.tempo - ultimo_mato < INTERVALO_MATO:
+		mato_pendente = true
+		return
+	mato_pendente = false
+	ultimo_mato = vila.tempo
+	var iguais := 0
+	while iguais < mini(trilha.size(), trilha_do_mato.size()) and trilha[iguais] == trilha_do_mato[iguais]:
+		iguais += 1
+	var desde := 0
+	if iguais >= 2:
+		desde = floori(comprimento_da_trilha(trilha.slice(0, iguais)) / TRECHO)
+	while not etapas_do_mato.is_empty() and etapas_do_mato.back().k >= desde:
+		desfazer_etapa(etapas_do_mato.pop_back())
+	for k in range(desde, superficies.size()):
+		if superficies[k] < 0:
+			continue
+		var etapa := {k=k, guardado={}}
+		etapas_do_mato.append(etapa)
+		for setor in Vegetacao.setores_em(vila.get_node("Mato"), Vegetacao.limites_da_superficie(faixa, superficies[k])):
+			fila_do_mato.append([etapa, setor])
+	trilha_do_mato = trilha.duplicate()
+	recortar_mato_da_fila()
+
+func recortar_mato_da_fila() -> void:
+	if fila_do_mato.is_empty() or molde == null:
+		return
+	var item: Array = fila_do_mato.pop_front()
+	var faixa: MeshInstance3D = molde.get_child(0)
+	var k: int = item[0].k
+	if is_instance_valid(item[1]) and k < superficies.size() and superficies[k] >= 0:
+		Vegetacao.limpar_faixas(vila.get_node("Mato"), faixa, [superficies[k]], item[0].guardado, grades_do_mato, item[1])
+
+# Só para os testes: termina a fila de uma vez.
+func concluir_mato() -> void:
+	if mato_pendente:
+		ultimo_mato = -INF
+		esconder_mato()
+	while not fila_do_mato.is_empty():
+		recortar_mato_da_fila()
+
+func desfazer_etapa(etapa: Dictionary) -> void:
+	fila_do_mato = fila_do_mato.filter(func(item): return not is_same(item[0], etapa))
+	for setor in etapa.guardado:
+		if is_instance_valid(setor):
+			setor.mesh = etapa.guardado[setor][0]
+			setor.visible = etapa.guardado[setor][1]
 
 func devolver_mato() -> void:
-	for setor in mato_do_molde:
-		if is_instance_valid(setor):
-			setor.mesh = mato_do_molde[setor][0]
-			setor.visible = mato_do_molde[setor][1]
-	mato_do_molde.clear()
+	while not etapas_do_mato.is_empty():
+		desfazer_etapa(etapas_do_mato.pop_back())
+	trilha_do_mato = PackedVector2Array()
+	mato_pendente = false
+	fila_do_mato.clear()
 
 func encaixe(p: Vector2) -> Vector2:
 	for r in vias:
@@ -430,6 +488,10 @@ func validar_estrada(p: Vector3) -> bool:
 		ultimo_trecho = trilha.duplicate()
 		relevo_ok = desenhar_faixa()
 		esconder_mato()
+	elif mato_pendente:
+		esconder_mato()
+	else:
+		recortar_mato_da_fila()
 	custo.x = custo_trilha
 	var ok := relevo_ok
 	var pedras := []
@@ -930,7 +992,9 @@ func instalar() -> void:
 		obra.vias.back().back().ultima = true
 		ruim.mesh = null
 		# O mato some do traçado inteiro ao confirmar e não volta: a obra ocupa a faixa.
-		mato_do_molde.clear()
+		etapas_do_mato.clear()
+		fila_do_mato.clear()
+		trilha_do_mato = PackedVector2Array()
 		Vegetacao.limpar_faixas(vila.get_node("Mato"), molde.get_child(0), obra.superficies, null, grades_do_mato)
 		# A rua nova usa o mesmo ladrilho da praça. Escura enquanto está em obra, cada trecho clareia até ficar pronto.
 		obra.pisos = []
