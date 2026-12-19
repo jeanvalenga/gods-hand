@@ -14,7 +14,12 @@ var replanejar := 0.0
 var seguir := 0.0
 var espera := 24.0
 var passeio := 3.0
-var bondade := 0.0
+# T1: o que o Tutu aprendeu é do deus.
+var bondade: float:
+	get:
+		return vila.deus.bondade_tutu
+	set(valor):
+		vila.deus.bondade_tutu = valor
 var recente := 0.0
 var arremessou := false
 var vitima: Node3D

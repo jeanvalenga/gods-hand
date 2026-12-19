@@ -8,7 +8,12 @@ var vila: Node3D
 var escolha := ""
 var pressionou := false
 var bola: Node3D
-var alinhamento := 0
+# T1: o alinhamento é do deus.
+var alinhamento: int:
+	get:
+		return vila.deus.alinhamento
+	set(valor):
+		vila.deus.alinhamento = valor
 var chuvas: Array[Dictionary] = []
 var incendios := {}
 var brotos: Dictionary[Node3D, float] = {}

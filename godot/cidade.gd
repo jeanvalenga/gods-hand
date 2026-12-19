@@ -1,0 +1,45 @@
+extends RefCounted
+
+# T1 · Uma cidade, com identificador e dono. Tudo o que será de cada cidade quando houver várias
+# mora aqui: estoques, população, moradias, construções, vias e o porte. Os módulos antigos
+# (rotinas.estoque, construcao.prontos...) continuam funcionando e leem e gravam nesta cidade.
+# Sistemas novos (fome, moradia, autonomia) guardam o que é da cidade aqui e em dados()/carregar().
+
+const ID_DO_JOGADOR = "avora-1"
+const DONO_JOGADOR = "jogador"
+const NOME_PADRAO = "Ávora"
+
+var id := ID_DO_JOGADOR
+var dono := DONO_JOGADOR
+var nome := NOME_PADRAO
+var estoque := {"madeira": 4, "pedra": 2}
+# Array[Morador] de rotinas.gd; a lista tipada é criada por rotinas.gd.
+var moradores: Variant = []
+# Prédio pronto -> tipo; obras em andamento; todas as obras feitas, na ordem; vias da rede.
+var prontos := {}
+var obras: Array[Dictionary] = []
+var historico: Array[Dictionary] = []
+var vias: Array[Dictionary] = []
+# Porte (0 aldeia, 1 vila, 2 cidade) e o tempo até o próximo nascimento.
+var nivel := 0
+var nascimento := 12.0
+
+func _init(identificador := ID_DO_JOGADOR, de_quem := DONO_JOGADOR, nome_da_cidade := NOME_PADRAO) -> void:
+	id = identificador
+	dono = de_quem
+	nome = nome_da_cidade
+
+func do_jogador() -> bool:
+	return dono == DONO_JOGADOR
+
+# O que se grava da cidade sem depender dos nós da ilha. Pessoas e obras são gravadas pelo arquivo.gd.
+func dados() -> Dictionary:
+	return {id=id, dono=dono, nome=nome, estoque=estoque, nivel=nivel, nascimento=nascimento}
+
+func carregar(d: Dictionary) -> void:
+	id = d.get("id", ID_DO_JOGADOR)
+	dono = d.get("dono", DONO_JOGADOR)
+	nome = d.get("nome", NOME_PADRAO)
+	estoque = d.estoque
+	nivel = d.get("nivel", 0)
+	nascimento = d.get("nascimento", 12.0)

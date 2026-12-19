@@ -231,6 +231,7 @@ func testar() -> void:
 	ok = (await testar_partida()) and ok
 	ok = (await testar_porta()) and ok
 	ok = (await testar_menu()) and ok
+	ok = (await testar_cidade()) and ok
 	DirAccess.remove_absolute(opcoes_do_teste)
 	ok = testar_telhados() and ok
 	ok = testar_tema() and ok
@@ -1031,8 +1032,8 @@ func testar_revisao() -> bool:
 	var antigo = jogo.Arquivo.ler(caminho)
 	antigo.erase("missoes")
 	antigo.erase("arremessou")
-	antigo.pessoas.resize(3)
-	for morador in antigo.pessoas:
+	antigo.cidades[0].pessoas.resize(3)
+	for morador in antigo.cidades[0].pessoas:
 		morador.erase("tipo")
 		morador.erase("segurando")
 	ok = ok and jogo.Arquivo.gravar(caminho,antigo)
@@ -1847,7 +1848,7 @@ func testar_catalogo(v) -> bool:
 	ok = ok and not n.get_node("Lote").disabled and c.capacidade() == 26
 	ok = ok and r.moradores.back().casa == n.get_node("Porta")
 	var dados := preload("res://arquivo.gd").capturar(v)
-	ok = ok and dados.obras.back().tipo == "Teste" and dados.pessoas.back().casa == 7
+	ok = ok and dados.cidades[0].obras.back().tipo == "Teste" and dados.cidades[0].pessoas.back().casa == 7
 	ok = ok and c.copiar(n.global_position + Vector3.UP) and c.tipo == "Teste"
 	ok = ok and is_equal_approx(c.angulo, angulo)
 	c.cancelar()
@@ -1915,7 +1916,7 @@ func testar_queda(vila) -> bool:
 	ok = ok and is_equal_approx(m.corpo.rotation.y, PI/2)
 	# Salvar no meio da cambalhota grava o aldeão em pé, sem inclinação.
 	r.atualizar(0.1)
-	var salvo = preload("res://arquivo.gd").capturar(vila).pessoas[0].corpo.pose
+	var salvo = preload("res://arquivo.gd").capturar(vila).cidades[0].pessoas[0].corpo.pose
 	ok = ok and absf(m.corpo.rotation.x) > 0.3 and salvo.basis.get_euler().x == 0 and salvo.origin == m.chao_queda
 	var visto := acompanhar_queda(vila, m, 6)
 	var andou: float = Vector2(m.corpo.position.x - inicio.x, m.corpo.position.z - inicio.z).length()
@@ -2471,10 +2472,10 @@ func testar_menu() -> bool:
 	jogo.menu.paginas.salvar.get_node("Espaco1").pressed.emit()
 	var pediu: bool = jogo.menu.pagina == "sobrescrever"
 	jogo.menu.paginas.sobrescrever.find_child("CANCELAR", true, false).pressed.emit()
-	var manteve: bool = jogo.menu.pagina == "salvar" and preload("res://arquivo.gd").ler(jogo.caminho_do_espaco(1)).estoque.madeira == 37
+	var manteve: bool = jogo.menu.pagina == "salvar" and preload("res://arquivo.gd").ler(jogo.caminho_do_espaco(1)).cidades[0].estoque.madeira == 37
 	jogo.menu.paginas.salvar.get_node("Espaco1").pressed.emit()
 	jogo.menu.paginas.sobrescrever.find_child("SOBRESCREVER_CONFIRMA", true, false).pressed.emit()
-	resultados.sobrescrever = pediu and manteve and preload("res://arquivo.gd").ler(jogo.caminho_do_espaco(1)).estoque.madeira == 55
+	resultados.sobrescrever = pediu and manteve and preload("res://arquivo.gd").ler(jogo.caminho_do_espaco(1)).cidades[0].estoque.madeira == 55
 	# Opções: valem na hora e ficam salvas.
 	jogo.menu.mostrar("opcoes")
 	var efeitos: HSlider = jogo.menu.find_child("som_efeitos", true, false)
@@ -2542,3 +2543,77 @@ func textos_sem_traducao() -> Array:
 				if TranslationServer.translate(achado.get_string(1)) == achado.get_string(1):
 					faltando.append("%s:%d sem tradução %s" % [caminho.get_file(), i + 1, achado.get_string(1)])
 	return faltando
+
+# T1 · Estrutura de cidade: estoques, população, moradias e construções numa cidade com id e dono;
+# fé, alinhamento e Tutu no deus. O jogo se comporta igual e saves da versão 1 abrem convertidos.
+func testar_cidade() -> bool:
+	var Arquivo = preload("res://arquivo.gd")
+	var caminho := "user://cidade-%d.save" % Time.get_ticks_usec()
+	var jogo = await abrir_partida(caminho)
+	jogo.comecar()
+	var v = jogo.vila
+	var r = v.rotinas
+	var c = v.construcao
+	var resultados := {}
+	resultados.cidade = v.cidades == [v.cidade] and v.cidade.id == "avora-1" and v.cidade.do_jogador()
+	resultados.da_cidade = is_same(r.estoque, v.cidade.estoque) and is_same(r.moradores, v.cidade.moradores) \
+		and is_same(c.prontos, v.cidade.prontos) and is_same(c.obras, v.cidade.obras) and is_same(c.vias, v.cidade.vias) \
+		and r.moradores.size() == 16 and not c.prontos.is_empty() and c.capacidade() > 0
+	r.fe = 61.5
+	v.milagres.alinhamento = -12
+	v.tutu.bondade = 0.4
+	resultados.do_deus = v.deus.fe == 61.5 and v.deus.alinhamento == -12 and v.deus.bondade_tutu == 0.4
+	r.estoque = {"madeira": 33, "pedra": 7}
+	jogo.nivel = 1
+	jogo.nascimento = 5.5
+	resultados.porte = v.cidade.nivel == 1 and v.cidade.nascimento == 5.5 and v.cidade.estoque.madeira == 33
+	var gente: int = r.moradores.size()
+	var feitas: int = c.historico.size()
+	var d: Dictionary = jogo.dados_da_partida()
+	resultados.formato = d.versao == 2 and d.deus.fe == 61.5 and d.cidades.size() == 1 and d.cidades[0].estoque.madeira == 33 \
+		and d.cidades[0].pessoas.size() == gente and d.cidades[0].nivel == 1 and not d.has("estoque")
+	# Um save da versão 1 (tudo no topo, como até a M8) abre convertido para a cidade do jogador.
+	var v1 := para_v1(d)
+	var antigo := "user://cidade-v1-%d.save" % Time.get_ticks_usec()
+	Arquivo.gravar(antigo, v1)
+	var lido: Dictionary = Arquivo.ler(antigo)
+	resultados.converte = lido.versao == 2 and lido.cidades[0].pessoas.size() == gente and lido.deus.bondade_tutu == 0.4
+	jogo.free()
+	for lugar in [antigo, "espaco"]:
+		jogo = await abrir_partida(antigo if lugar == antigo else caminho)
+		if lugar == "espaco":
+			# Num espaço manual da M8, carregado pelo menu.
+			Arquivo.gravar(jogo.caminho_do_espaco(2), v1)
+			jogo.carregar(jogo.caminho_do_espaco(2))
+			for i in 20:
+				await physics_frame
+				if jogo.iniciado:
+					break
+		else:
+			jogo.comecar()
+		v = jogo.vila
+		resultados[lugar.get_file() if lugar == "espaco" else "v1"] = v.rotinas.estoque.madeira == 33 and v.rotinas.estoque.pedra == 7 \
+			and v.rotinas.moradores.size() == gente and v.construcao.historico.size() == feitas \
+			and v.rotinas.fe == 61.5 and v.milagres.alinhamento == -12 and v.tutu.bondade == 0.4 \
+			and jogo.nivel == 1 and jogo.nascimento == 5.5 and v.cidade.id == "avora-1"
+		var espaco: String = jogo.caminho_do_espaco(2)
+		jogo.free()
+		DirAccess.remove_absolute(espaco)
+	for arquivo in [caminho, antigo]:
+		DirAccess.remove_absolute(arquivo)
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Cidade e deus ", resultados, " ", ok)
+	return ok
+
+func para_v1(d: Dictionary) -> Dictionary:
+	var v1 := d.duplicate(true)
+	var cidade: Dictionary = v1.cidades[0]
+	for chave in ["estoque", "nivel", "nascimento", "pessoas", "obras"]:
+		v1[chave] = cidade[chave]
+	v1.fe = v1.deus.fe
+	v1.alinhamento = v1.deus.alinhamento
+	v1.tutu = [d.tutu[0], v1.deus.bondade_tutu, d.tutu[1], d.tutu[2], d.tutu[3]]
+	for chave in ["deus", "cidades", "cidade_do_jogador"]:
+		v1.erase(chave)
+	v1.versao = 1
+	return v1

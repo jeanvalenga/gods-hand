@@ -15,10 +15,27 @@ const LADRILHO = 0.25
 const OBRA_ESTRADA = Color("8f7f6c")
 var calcamento: StandardMaterial3D
 var vila: Node3D
-var vias: Array[Dictionary] = []
-var prontos := {}
-var historico: Array[Dictionary] = []
-var obras: Array[Dictionary] = []
+# T1: vias, prédios prontos e obras são da cidade do jogador.
+var vias: Array[Dictionary]:
+	get:
+		return vila.cidade.vias
+	set(valor):
+		vila.cidade.vias = valor
+var prontos: Dictionary:
+	get:
+		return vila.cidade.prontos
+	set(valor):
+		vila.cidade.prontos = valor
+var historico: Array[Dictionary]:
+	get:
+		return vila.cidade.historico
+	set(valor):
+		vila.cidade.historico = valor
+var obras: Array[Dictionary]:
+	get:
+		return vila.cidade.obras
+	set(valor):
+		vila.cidade.obras = valor
 var tipo := ""
 var inicio: Variant
 var botao := 0

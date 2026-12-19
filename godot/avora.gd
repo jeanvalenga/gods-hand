@@ -14,6 +14,10 @@ var segurado: Node3D
 var voos: Dictionary[Node3D, Vector3] = {}
 var fixos: Array[Rect2] = []
 var historico: Array[Vector3] = [] # X e Z do cursor no terreno, tempo em Y
+# T1: o deus do jogador e as cidades da ilha (por enquanto só a do jogador, sem adversário).
+var deus: RefCounted = preload("res://deus.gd").new()
+var cidade: RefCounted = preload("res://cidade.gd").new()
+var cidades: Array = [cidade]
 var construcao: RefCounted
 var script_rotinas: Script = preload("res://rotinas.gd")
 var rotinas: RefCounted

@@ -10,8 +10,17 @@ var caminho := "user://avora.save"
 var vila: Node3D
 var iniciado := false
 var carregado := false
-var nivel := 0
-var nascimento := 12.0
+# T1: o porte e o próximo nascimento são da cidade do jogador.
+var nivel: int:
+	get:
+		return vila.cidade.nivel
+	set(valor):
+		vila.cidade.nivel = valor
+var nascimento: float:
+	get:
+		return vila.cidade.nascimento
+	set(valor):
+		vila.cidade.nascimento = valor
 var intervalo := 0.0
 var tela := ColorRect.new()
 var titulo := Label.new()
@@ -104,10 +113,7 @@ func caminho_do_espaco(espaco: int) -> String:
 	return "%s-espaco-%d.save" % [caminho.trim_suffix(".save"), espaco]
 
 func dados_da_partida() -> Dictionary:
-	var d := Arquivo.capturar(vila)
-	d.nivel = nivel
-	d.nascimento = nascimento
-	return d
+	return Arquivo.capturar(vila)
 
 func salvar_espaco(espaco: int) -> bool:
 	var ok := Arquivo.gravar(caminho_do_espaco(espaco), dados_da_partida())
@@ -190,8 +196,6 @@ func abrir() -> void:
 	var aviso := ""
 	if not d.is_empty():
 		Arquivo.restaurar(vila,d)
-		nivel = d.nivel
-		nascimento = d.nascimento
 		aviso = tr("SAVE_CARREGADO") + "\n\n"
 	else:
 		vila.realocar_fontes()

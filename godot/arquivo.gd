@@ -1,15 +1,23 @@
 extends RefCounted
 
 const MODELOS = ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]
+const Cidade = preload("res://cidade.gd")
+# T1 · Versão 2: o que é do deus fica em "deus" e o que é de cada cidade em "cidades".
+# Saves da versão 1 (tudo no topo) são convertidos ao ler, para a cidade do jogador.
+const VERSAO = 2
 
 static func capturar(v) -> Dictionary:
 	var r = v.rotinas
 	var t = v.tutu
+	var cidade: Dictionary = v.cidade.dados()
+	cidade.obras = []
+	cidade.pessoas = []
 	var dados := {
-		versao=1, missoes=[v.lume,v.brasa,v.entregas], arremessou=t.arremessou, estoque=r.estoque, fe=r.fe, alinhamento=v.milagres.alinhamento,
+		versao=VERSAO, deus=v.deus.dados(), cidades=[cidade], cidade_do_jogador=v.cidade.id,
+		missoes=[v.lume,v.brasa,v.entregas], arremessou=t.arremessou,
 		camera=[v.alvo,v.altura_vista,v.distancia,v.giro,v.inclinacao],
-		tutu=[t.corpo.transform,t.bondade,t.recente,t.seguir,t.espera],
-		tempo=v.tempo, obras=[], fontes=[], pessoas=[], chuvas=[], bolas=[], flores=v.milagres.flores_salvas()
+		tutu=[t.corpo.transform,t.recente,t.seguir,t.espera],
+		tempo=v.tempo, fontes=[], chuvas=[], bolas=[], flores=v.milagres.flores_salvas()
 	}
 	for chuva in v.milagres.chuvas:
 		dados.chuvas.append({centro=chuva.centro, tempo=chuva.tempo, espera=chuva.espera, total=chuva.total})
@@ -21,17 +29,17 @@ static func capturar(v) -> Dictionary:
 		if o.has("trilha"):
 			d.pontos = o.trilha
 			d.feitos = o.feitos.duplicate()
-		dados.obras.append(d)
+		cidade.obras.append(d)
 	var casas: Array = v.construcao.casas_em_ordem()
 	for m in r.moradores:
 		var dados_corpo := corpo(v, m.corpo)
 		if m.estado == "caido":
 			# Salvar caído como em pé, para não voltar inclinado nem flutuando.
 			dados_corpo.pose = Transform3D(Basis.from_euler(Vector3(0, m.corpo.rotation.y, 0)).scaled(m.corpo.scale), m.chao_queda)
-		dados.pessoas.append({casa=casas.find(m.casa.get_parent()), corpo=dados_corpo,
+		cidade.pessoas.append({casa=casas.find(m.casa.get_parent()), corpo=dados_corpo,
 			variante=m.corpo.get_meta("variante"), tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, madeira=m.madeira, viagens=m.viagens, rezou=m.ja_rezou})
 		if m.estado in ["voltar", "entrar", "em_casa", "sair"] and m.corpo != v.segurado and m.corpo != t.carga and m.corpo not in v.voos:
-			dados.pessoas.back().visita = {estado=m.estado, sem_tarefa=m.sem_tarefa, tempo=m.tempo, caminho=m.caminho.duplicate(), alvo=m.alvo}
+			cidade.pessoas.back().visita = {estado=m.estado, sem_tarefa=m.sem_tarefa, tempo=m.tempo, caminho=m.caminho.duplicate(), alvo=m.alvo}
 	for n in r.reservas.keys() + v.milagres.brotos.keys():
 		dados.fontes.append({modelo=n.scene_file_path.get_file().get_basename(),
 			corpo=corpo(v,n), reserva=r.reservas.get(n,0),
@@ -50,22 +58,30 @@ static func posicionar(v, n: Node3D, d: Dictionary) -> void:
 	if d.voo != null:
 		v.voos[n] = d.voo
 
+# A cidade do jogador num save já lido (versão 2).
+static func cidade_do_jogador(d: Dictionary) -> Dictionary:
+	for c in d.cidades:
+		if c.id == d.get("cidade_do_jogador", Cidade.ID_DO_JOGADOR):
+			return c
+	return d.cidades[0]
+
 static func restaurar(v, d: Dictionary) -> void:
 	var r = v.rotinas
 	var t = v.tutu
+	var cidade := cidade_do_jogador(d)
 	for n in r.reservas.keys():
 		v.remover_arvore(n)
 	# As flores da chuva voltam antes das obras, para as estradas limparem as que ficaram embaixo.
 	v.milagres.restaurar_flores(d.get("flores", []))
-	for o in d.obras:
+	for o in cidade.obras:
 		v.construcao.restaurar(o)
 	var casas: Array = v.construcao.casas_em_ordem()
 	for antigo in r.moradores:
 		v.caixas.erase(antigo.corpo)
 		antigo.corpo.queue_free()
 	r.moradores.clear()
-	for i in d.pessoas.size():
-		var p = d.pessoas[i]
+	for i in cidade.pessoas.size():
+		var p = cidade.pessoas[i]
 		var entrada = v.construcao.ponto_de_uso(casas[p.casa], "entrada")
 		var m = r.registrar(v.criar_aldeao(p.corpo.pose.origin, p.get("variante", i)), entrada, p.get("tipo",""))
 		if p.get("segurando",false):
@@ -110,15 +126,14 @@ static func restaurar(v, d: Dictionary) -> void:
 	v.brasa = progresso[1]
 	v.entregas = progresso[2]
 	t.arremessou = d.get("arremessou",false)
-	r.estoque = d.estoque
-	r.fe = d.fe
-	v.milagres.alinhamento = d.alinhamento
+	# Como antes da T1: estoque, fé e alinhamento valem por último, depois de refazer as obras.
+	v.cidade.carregar(cidade)
+	v.deus.carregar(d.deus)
 	v.tempo = d.tempo
 	t.corpo.transform = d.tutu[0]
-	t.bondade = d.tutu[1]
-	t.recente = d.tutu[2]
-	t.seguir = d.tutu[3]
-	t.espera = d.tutu[4]
+	t.recente = d.tutu[1]
+	t.seguir = d.tutu[2]
+	t.espera = d.tutu[3]
 	v.fixos[v.indice_tutu] = Rect2(r.plano(t.corpo.position),Vector2.ZERO).grow(t.RAIO)
 	v.realocar_fontes()
 	for i in 5:
@@ -152,11 +167,36 @@ static func ler(caminho: String) -> Dictionary:
 	if hash.finish() != soma:
 		return {}
 	var d = bytes_to_var(bytes)
-	if not d is Dictionary or d.get("versao") != 1 or not d.has_all([
-		"estoque","fe","alinhamento","camera","tutu","tempo","obras","fontes",
-		"pessoas","nivel","nascimento","chuvas","bolas"]):
+	if not d is Dictionary:
 		return {}
+	if d.get("versao") == 1:
+		if not d.has_all(["estoque","fe","alinhamento","camera","tutu","tempo","obras","fontes",
+				"pessoas","nivel","nascimento","chuvas","bolas"]):
+			return {}
+		d = converter_v1(d)
+	if d.get("versao") != VERSAO or not d.has_all(["deus","cidades","camera","tutu","tempo","fontes","chuvas","bolas"]):
+		return {}
+	if not d.deus is Dictionary or not d.deus.has_all(["fe","alinhamento"]) or not d.cidades is Array or d.cidades.is_empty():
+		return {}
+	for c in d.cidades:
+		if not c is Dictionary or not c.has_all(["id","dono","estoque","pessoas","obras","nivel","nascimento"]):
+			return {}
 	for f in d.fontes:
 		if f.modelo not in MODELOS:
 			return {}
+	return d
+
+# Versão 1 → 2: estoques, pessoas, obras, porte e nascimento vão para a cidade do jogador;
+# fé, alinhamento e o aprendizado do Tutu vão para o deus. Nada se perde.
+static func converter_v1(antigo: Dictionary) -> Dictionary:
+	var d := antigo.duplicate()
+	var cidade := {id=Cidade.ID_DO_JOGADOR, dono=Cidade.DONO_JOGADOR, nome=Cidade.NOME_PADRAO,
+		estoque=d.estoque, nivel=d.nivel, nascimento=d.nascimento, pessoas=d.pessoas, obras=d.obras}
+	d.deus = {fe=d.fe, alinhamento=d.alinhamento, bondade_tutu=d.tutu[1]}
+	d.tutu = [d.tutu[0], d.tutu[2], d.tutu[3], d.tutu[4]]
+	for chave in ["estoque","fe","alinhamento","nivel","nascimento","pessoas","obras"]:
+		d.erase(chave)
+	d.cidades = [cidade]
+	d.cidade_do_jogador = Cidade.ID_DO_JOGADOR
+	d.versao = VERSAO
 	return d

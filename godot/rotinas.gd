@@ -60,10 +60,23 @@ class Morador:
 		animar("Man_Idle")
 
 var vila: Node3D
-var moradores: Array[Morador] = []
-var estoque := {"madeira": 4, "pedra": 2}
+# T1: moradores e estoque são da cidade; a fé é do deus.
+var moradores: Array[Morador]:
+	get:
+		return vila.cidade.moradores
+	set(valor):
+		vila.cidade.moradores = valor
+var estoque: Dictionary:
+	get:
+		return vila.cidade.estoque
+	set(valor):
+		vila.cidade.estoque = valor
 var reservas: Dictionary[Node3D, int] = {}
-var fe := 20.0
+var fe: float:
+	get:
+		return vila.deus.fe
+	set(valor):
+		vila.deus.fe = valor
 var mapa := AStarGrid2D.new()
 var temporarios: Array[Vector2i] = []
 # U2: o que é da cidade fica no alto à esquerda; o que é do deus, no alto ao centro.
@@ -75,6 +88,8 @@ var barra_alinhamento := ProgressBar.new()
 
 func _init(cena: Node3D) -> void:
 	vila = cena
+	var lista: Array[Morador] = []
+	vila.cidade.moradores = lista
 	HUD.legenda(painel, "CaixaHUDOuro")
 	painel.name = "Cidade"
 	painel.grow_horizontal = Control.GROW_DIRECTION_END

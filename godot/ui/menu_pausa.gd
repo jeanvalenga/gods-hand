@@ -118,10 +118,11 @@ func resumo_do_save(caminho: String) -> String:
 	var d := Arquivo.ler(caminho)
 	if d.is_empty():
 		return tr("VAZIO")
-	var nivel := tr(["NIVEL_ALDEIA", "NIVEL_VILA", "NIVEL_CIDADE"][clampi(d.get("nivel", 0), 0, 2)])
+	var cidade := Arquivo.cidade_do_jogador(d)
+	var nivel := tr(["NIVEL_ALDEIA", "NIVEL_VILA", "NIVEL_CIDADE"][clampi(cidade.get("nivel", 0), 0, 2)])
 	var quando := Time.get_datetime_dict_from_unix_time(FileAccess.get_modified_time(caminho) + Time.get_time_zone_from_system().bias * 60)
 	var data := "%02d/%02d %02d:%02d" % [quando.day, quando.month, quando.hour, quando.minute]
-	return tr("RESUMO_SAVE") % [nivel, d.pessoas.size(), data]
+	return tr("RESUMO_SAVE") % [nivel, cidade.pessoas.size(), data]
 
 func linha(lista: Container, chave: String, controle: Control) -> void:
 	var caixa := HBoxContainer.new()
