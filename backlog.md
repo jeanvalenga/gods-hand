@@ -14,7 +14,8 @@ Ordem de 18 dez, revista pelo Jean depois da comparação de renderizadores. Os 
    - Suavizar apenas a apresentação da mão. Preservar a resposta imediata da seleção e dos gestos.
    - Acelerar e frear os aldeões, suavizar as curvas e transições, sincronizar os passos com o deslocamento e variar a fase da caminhada.
    - Fazer o Tutu olhar para a mão ou um alvo próximo. Preservar as animações da cauda e das orelhas.
-   - Deixar peso e novas pegadas, mudanças na locomoção do Tutu e simplificação de animações distantes para avaliação posterior.
+   - No branch `fluidez`, testar repouso com dedos independentes, pulso inclinado e preparação da pegada. Para pedras, estimar o peso pelo volume da caixa local multiplicado pelo fator de escala de volume. Limite experimental de 12 m³ de caixa. Acima disso, avisar e impedir a pegada. A coleta dos aldeões continua igual.
+   - Deixar outras pegadas, mudanças na locomoção do Tutu e simplificação de animações distantes para avaliação posterior.
 4. [ ] **Retomar a Alpha 0.1** pelos itens abaixo.
 5. [ ] **Renovação visual geral com o Higgsfield,** no futuro.
 

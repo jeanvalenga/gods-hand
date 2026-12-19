@@ -32,9 +32,9 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 Apenas neste branch, em Compatibility. Aguardar o Jean comparar e aprovar antes de integrar. Fazer também a [checklist geral](backlog.md#checklist-das-17h).
 
-1. Com o jogo e o editor fechados, na pasta única do projeto, rodar `git fetch origin` e `git switch fluidez`. Conferir o branch com `git branch --show-current`. Abrir o projeto no Godot e usar F5. Evitar atalhos que troquem de branch.
+1. Com o jogo e o editor fechados, na pasta única do projeto, rodar `git fetch origin` e `git switch fluidez`, depois `git pull --ff-only origin fluidez`. Conferir o branch com `git branch --show-current`. Abrir o projeto no Godot e usar F5. Evitar atalhos que troquem de branch.
 2. Aproximar a câmera de dois aldeões. Comparar partida, curvas e frenagem no trajeto entre casas, coleta e depósito. Observar passos fora de sincronia entre aldeões, sem patinar, atravessar paredes ou travar na porta. Conferir oração e construção.
-3. Mover a mão rápido entre alvos. Conferir brilho, clique pela ponta, cópia, pegada e arremesso sem atraso. Experimentar zoom e giro.
+3. Deixar a mão parada por 5 s sobre a grama e observar a inclinação do pulso e os dedos. Aproximar de uma pedra, comparar o levantamento e o alcance de duas pedras de tamanhos diferentes com o mesmo gesto. O bloqueio de pedra gigante é testado em cena isolada. Mover a mão rápido entre alvos. Conferir brilho, clique pela ponta, cópia, pegada e arremesso sem atraso. Experimentar zoom e giro.
 4. Na vista 3, levar a mão de um lado ao outro diante do Tutu e depois afastar. Conferir olhar, retorno ao repouso, carinho, tapa, cauda e orelhas.
 5. Fechar o jogo e o editor antes de voltar com `git switch main`. Repetir os gestos com a mesma câmera e comparar. Os branches usam os mesmos saves locais.
 
