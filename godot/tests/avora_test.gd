@@ -629,7 +629,8 @@ func testar_rotinas(vila) -> bool:
 	if not r.ir(pessoa, Vector3(9, 0, 20), "voltar"):
 		return false
 	for passo in 300:
-		if pessoa.caminho.is_empty():
+		# Chegou ao fim da volta (longe da porta, ela vira passeio): para de conferir aqui.
+		if pessoa.caminho.is_empty() or pessoa.estado != "voltar":
 			break
 		r.andar(pessoa, 0.1)
 		var atual: Vector2 = r.plano(pessoa.corpo.position)
@@ -3202,6 +3203,17 @@ func testar_tempo_livre() -> bool:
 			break
 	var chamado = r.moradores.filter(func(x): return x.fonte == arvore)
 	resultados.interrompe = chamado.size() == 1 and chamado[0].passeio.is_empty() and chamado[0].estado in ["buscar", "trabalhar"]
+	# Volta para casa que não chega à porta: passeia em vez de ficar parado na rua.
+	var perdido = r.moradores[1]
+	perdido.esperar()
+	var rua = v.solo_em(Vector3(6, 0, 24))
+	perdido.corpo.position = rua
+	r.iniciar_rota(perdido, PackedVector2Array([r.plano(rua) + Vector2(0.3, 0)]), rua, "voltar")
+	for i in 5:
+		r.atualizar(0.1)
+		if perdido.estado != "voltar":
+			break
+	resultados.volta_falhou_passeia = perdido.estado == "passear" and r.relogio - perdido.casa_falhou_em < 1
 	jogo.free()
 	DirAccess.remove_absolute(caminho)
 	var ok: bool = resultados.values().all(func(x): return x)

@@ -504,7 +504,10 @@ func distribuir() -> void:
 				aguardando = true
 		if fontes[tipo].is_empty() and not aguardando:
 			for m in aptos:
-				if m.estado == "livre" and voltas > 0 and relogio - m.casa_falhou_em > 60:
+				if m.estado == "livre" and voltas > 0 and relogio - m.casa_falhou_em <= 60:
+					voltas -= 1
+					iniciar_passeio(m)
+				elif m.estado == "livre" and voltas > 0:
 					voltas -= 1
 					m.sem_tarefa = true
 					if not ir(m, frente_da_casa(m), "voltar"):
@@ -989,9 +992,11 @@ func andar(m: Morador, dt: float) -> void:
 			if q.distance_to(porta) <= 2.5 and (q - porta).dot(normal_porta) >= 0:
 				atravessar_porta(m, true)
 			else:
-				# R3: não dá para chegar à porta por aqui. Fica livre fora de casa um tempo, sem insistir.
+				# R3: não dá para chegar à porta por aqui. Não insiste por 60 s; nesse tempo passeia pela
+				# cidade em vez de ficar parado na rua.
 				m.esperar()
 				m.casa_falhou_em = relogio
+				iniciar_passeio(m)
 		"entrar":
 			var ocioso := m.sem_tarefa
 			m.esperar()

@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Volta falhada vira passeio
+
+19 dez à noite, pelo Claude. Quando a rota de volta não chega à frente da porta, o aldeão não insiste por 60 s (R3), mas ficava esse tempo parado na rua. Agora ele sai para um passeio pela cidade nesse intervalo, e a distribuição faz o mesmo com quem ainda está livre dentro desses 60 s. `testar_tempo_livre` confere o caso.
+
 ## Desempenho 4 · Custos separados no relatório
 
 19 dez à noite, pelo Claude. O `desempenho.txt` ganhou, em cada vista, a linha “Custo por quadro em ms”: processo (scripts e animações), física (simulação), render CPU e render GPU, estes medidos pelo próprio servidor de render. A ferramenta sem tela `desempenho_cpu.gd` também compara a vila de 300 sem AnimationPlayer e sem a camada procedural, para isolar a animação. O teste do relatório confere a linha nova.
