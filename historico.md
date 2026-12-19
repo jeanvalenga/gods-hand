@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## R2 · Queda única do aldeão
+
+19 dez à noite, pelo Claude. No primeiro impacto forte, `atualizar_voos` devolvia o aldeão ao voo com um repique curto; nesse voo ele ficava `suspenso` em pé (Man_Jump) e só no segundo pouso vinha a queda da B5, então parecia cair, levantar e cair de novo. Agora o primeiro impacto já chama a queda (`pousar` → `derrubar`) e o repique (até 2,8 m/s, como antes) acontece deitado, dentro de `atualizar_queda`, somado à altura do corpo enquanto ele rola ou desliza. Vale para arremesso pela mão, pelo Tutu e para a pedrada. `testar_queda` ganhou o caso “queda única”: do primeiro toque até levantar, o aldeão não volta a voar nem fica em pé suspenso, e levanta uma vez.
+
 ## R1 · Árvore e pedra param onde a física deixou
 
 19 dez à noite, pelo Claude. No fim do voo, `pousar()` recebia o objeto da física e chamava `acomodar()`, que recolocava pelo pivô e procurava anéis de 0,75 m livres das copas: a pedra pulava a diferença entre o pivô e o centro e qualquer coisa perto de uma árvore andava até sair da copa. Agora `pousar(..., assentado)` mantém o objeto onde a física parou; só acomoda se ele terminou dentro de um lote, do Tutu ou de outra pedra (`sobreposto_na_fisica`). Copas podem se cruzar, como as árvores da ilha. Plantar, soltar parado, depósito, coleta e save não mudaram. O som `soltar` (duas notas descendentes, parecido com cancelar) virou um baque curto por material (`baque_pedra`, `baque_madeira`, `baque_aldeao`). Teste novo `testar_pouso`; o teste de pegar e arremessar passou a conferir a pedra pela base sob o centro.

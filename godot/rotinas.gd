@@ -34,6 +34,9 @@ class Morador:
 	var deslize := Vector2.ZERO
 	var giro := 0.0
 	var etapa := ""
+	# Repique curto no impacto, já caído: velocidade vertical e altura sobre o chão.
+	var repique := 0.0
+	var altura_repique := 0.0
 	# Pegando fogo (B5.1): chamas no corpo e se corre para a água.
 	var chamas: Node3D
 	var para_agua := false
@@ -603,6 +606,8 @@ func derrubar(m: Morador, impacto: Vector3) -> bool:
 	var frente := h.normalized() if h.length() > 0.5 else Vector2(sin(m.corpo.rotation.y), cos(m.corpo.rotation.y))
 	m.corpo.rotation = Vector3(0, atan2(frente.x, frente.y), 0)
 	m.deslize = frente * minf(h.length() * 0.22, 4.0)
+	m.repique = minf(2.8, -impacto.y * 0.19) if impacto.y < -6 else 0.0
+	m.altura_repique = 0.0
 	m.giro = TAU * clampi(floori(h.length() / 12.0), 0, 2)
 	m.etapa = ""
 	if m.giro > 0:
@@ -652,8 +657,14 @@ func atualizar_queda(m: Morador, dt: float) -> void:
 			if m.giro <= 0:
 				m.esperar()
 				return
+	if m.repique > 0 or m.altura_repique > 0:
+		m.altura_repique += m.repique * dt
+		m.repique -= 30 * dt
+		if m.altura_repique <= 0:
+			m.altura_repique = 0.0
+			m.repique = 0.0
 	# Girar em torno do meio do corpo, não dos pés, para não afundar no chão.
-	c.position = m.chao_queda + Vector3.UP * PIVO_QUEDA * c.scale.y - c.basis * (Vector3.UP * PIVO_QUEDA)
+	c.position = m.chao_queda + Vector3.UP * (PIVO_QUEDA * c.scale.y + m.altura_repique) - c.basis * (Vector3.UP * PIVO_QUEDA)
 
 func posto_de_obra(obra: Dictionary, i: int) -> Vector3:
 	var raio: float = vila.construcao.fichas[obra.tipo].raio * sqrt(2.0) + 0.9

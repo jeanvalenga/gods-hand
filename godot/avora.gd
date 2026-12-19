@@ -704,15 +704,8 @@ func atualizar_voos(dt: float) -> void:
 			objeto.position = proximo
 			continue
 		var impacto: Vector3 = voos[objeto]
-		var pessoa := objeto.scene_file_path.ends_with("/aldeao.glb")
-		if pessoa and solo != null and impacto.y < -6 and not quedas.has(objeto):
-			# Um repique curto antes da reação B5. Conservar a força original.
-			quedas[objeto] = impacto
-			objeto.position = solo
-			voos[objeto] = Vector3(impacto.x * 0.10, minf(2.8, -impacto.y * 0.19), impacto.z * 0.10)
-			continue
-		if pessoa and objeto in quedas:
-			impacto = quedas[objeto]
+		# R2: o aldeão cai já no primeiro impacto. O repique acontece deitado, dentro da queda (rotinas.gd),
+		# em vez de um segundo voo em pé que o fazia cair duas vezes.
 		if tronco and solo != null:
 			quedas[objeto] = {tempo=0.0, base=solo}
 			objeto.position = solo

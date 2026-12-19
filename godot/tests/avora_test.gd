@@ -2242,6 +2242,43 @@ func testar_queda(vila) -> bool:
 		vila.atualizar_voos(0.02)
 	ok = ok and m.corpo not in vila.voos and m.estado == "caido"
 	visto = acompanhar_queda(vila, m, 6)
+	# R2: uma queda só, pela mão, pelo Tutu e pela pedra. Do primeiro toque no chão até levantar,
+	# o aldeão não volta a voar, não fica em pé suspenso e levanta uma vez.
+	var unicas := {}
+	for origem in ["mao", "tutu", "pedra"]:
+		m.esperar()
+		m.corpo.position = campo + Vector3.UP * (2.5 if origem != "pedra" else 0.0)
+		m.corpo.rotation = Vector3.ZERO
+		if origem == "pedra":
+			vila.pedrada(m, Vector3(8, -4, 3))
+		else:
+			vila.voos[m.corpo] = Vector3(14, 6, 0) if origem == "mao" else Vector3(4, 9, 13)
+		var tocou := false
+		var levantadas := 0
+		var etapa_antes := ""
+		var limpo := true
+		var subiu := false
+		for i in 400:
+			if m.corpo in vila.voos:
+				limpo = limpo and not tocou
+				vila.atualizar_voos(0.02)
+				# Encostou no chão e continuou voando: era o repique em pé da queda dupla.
+				var embaixo = vila.solo_em(m.corpo.position)
+				if m.corpo in vila.voos and embaixo != null and m.corpo.position.y <= embaixo.y + 0.001:
+					limpo = false
+			r.atualizar(0.02)
+			if m.estado == "caido":
+				tocou = true
+				subiu = subiu or m.altura_repique > 0.05
+				if m.etapa == "levantar" and etapa_antes != "levantar":
+					levantadas += 1
+				etapa_antes = m.etapa
+			elif tocou:
+				limpo = limpo and m.estado != "suspenso"
+				break
+		unicas[origem] = tocou and limpo and levantadas == 1 and m.estado != "caido" and (subiu or origem == "pedra")
+	print("Queda única ", unicas)
+	ok = ok and unicas.values().all(func(x): return x)
 	ok = ok and visto.tempo > 0 and not visto.girou and not visto.afundou and m.corpo.rotation.x == 0
 	# O deslize para antes de entrar num lote.
 	var lote: Rect2 = vila.fixos[0]
