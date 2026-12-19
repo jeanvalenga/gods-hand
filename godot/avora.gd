@@ -243,6 +243,8 @@ func interromper_gesto() -> void:
 	eventos.clear()
 	historico.clear()
 	chacoalho.zerar()
+	if segurado and segurado != milagres.bola:
+		na_mao = true
 	ancora = null
 	apertou_em = -1
 	aguardar_pressao = true
@@ -255,6 +257,10 @@ func _input(event: InputEvent) -> void:
 	if is_processing_unhandled_input() and event is InputEventMouse and not get_viewport().get_visible_rect().has_point(event.position):
 		interromper_gesto()
 		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and tutu and tutu.menu.visible:
+		# Inclui cliques no HUD que não chegam a _unhandled_input.
+		if not tutu.menu.get_global_rect().has_point(event.position):
+			tutu.menu.hide()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not com_foco:
@@ -377,9 +383,9 @@ func remover_arvore(arvore: Node3D) -> void:
 	caixas.erase(arvore)
 	arvore.queue_free()
 
-# Nada na mão, nenhum molde, milagre ou menu do Tutu aberto: o Esc pode abrir a pausa.
+# O menu do Tutu não ocupa a mão. A pausa fecha o painel de interação.
 func mao_vazia() -> bool:
-	return segurado == null and construcao.tipo == "" and milagres.escolha == "" and not tutu.menu.visible and ancora == null
+	return segurado == null and construcao.tipo == "" and milagres.escolha == "" and ancora == null
 
 func cancelar(restaurar := false) -> void:
 	tutu.menu.hide()
@@ -572,6 +578,9 @@ func plantar_se_segurou() -> void:
 		return
 	var chao = terreno()
 	if chao == null:
+		return
+	if construcao.ligado(rotinas.plano(chao), true):
+		largar_deitada()
 		return
 	var objeto := segurado
 	segurado = null

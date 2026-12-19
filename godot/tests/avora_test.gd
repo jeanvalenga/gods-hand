@@ -1060,9 +1060,9 @@ func testar_tutu(vila) -> bool:
 	var t = vila.tutu
 	var r = vila.rotinas
 	var a = t.animacao
-	var cauda: float = a.cauda.rotation.z
+	var cauda: Vector3 = a.ponta.position
 	t.atualizar(0.1, null)
-	var anima: bool = a.cauda.rotation.z != cauda and absf(a.bracos[0].rotation.z) < 0.4
+	var anima: bool = not a.ponta.position.is_equal_approx(cauda) and absf(a.bracos[0].rotation.z) < 0.4
 	a.atualizar(0.2, 3.2, false)
 	anima = anima and absf(a.pernas[0].rotation.x) > 0.3
 	anima = anima and a.pernas[0].rotation.x * a.pernas[1].rotation.x < 0
@@ -2521,6 +2521,8 @@ func testar_arvore_na_mao(vila) -> bool:
 	pegar_arvore(vila, arvore)
 	tela = levar_a(vila, vila.solo_em(Vector3(meio.x, 0, meio.y)))
 	segurar_clique(vila, tela, 0.4)
+	resultados.via_queda = arvore in vila.voos
+	assentar(vila, arvore)
 	resultados.via = vila.segurado == null and absf(arvore.rotation.z) > 1 and vila.tutu.disponivel(arvore)
 	# Esc solta deitada onde a mão está.
 	arvore.rotation.z = 0
@@ -2773,6 +2775,9 @@ func testar_menu() -> bool:
 	v.na_mao = true
 	tecla(v, KEY_ESCAPE)
 	resultados.so_solta = not jogo.menu.visible and v.segurado == null and pedra in v.voos
+	tecla(v, KEY_ESCAPE)
+	resultados.segundo_esc = jogo.menu.visible and paused
+	tecla(jogo, KEY_ESCAPE)
 	assentar(v, pedra)
 	# Salvar num espaço, mudar a partida e carregar o espaço: volta igual.
 	r.estoque.madeira = 37
