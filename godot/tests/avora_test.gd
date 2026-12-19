@@ -165,6 +165,7 @@ func testar() -> void:
 	await physics_frame
 	await physics_frame
 	ok = testar_estrada_proibida(vila) and ok
+	ok = testar_inclinacao(vila) and ok
 	ok = testar_arvores(vila) and ok
 	ok = testar_frente_para_rua(vila) and ok
 	ok = testar_tracado(vila) and ok
@@ -1353,6 +1354,36 @@ func testar_frente_para_rua(vila) -> bool:
 	return ok
 
 # Desenha o traçado passando o mouse pelos pontos, como o jogador faz depois do primeiro clique.
+func testar_inclinacao(vila) -> bool:
+	var c = vila.construcao
+	var limite := tan(deg_to_rad(25.0))
+	var ok: bool = not c.inclinado(limite, 1.0) and not c.inclinado(-limite, 1.0)
+	ok = ok and c.inclinado(limite + 0.001, 1.0) and c.inclinado(-limite - 0.001, 1.0)
+	# A saída leste de Ávora tem um trecho suave antes da subida.
+	var a: Vector2 = c.cidade(46, 0)
+	var b := a + Vector2.UP * 24
+	var obras = c.obras.size()
+	var madeira = vila.rotinas.estoque.madeira
+	for inicio in [a, b]:
+		var destino: Vector2 = b if inicio == a else a
+		# Use a mesma reta nos dois sentidos, sem o encaixe automático em outra rua.
+		c.selecionar("Estrada")
+		c.inicio = inicio
+		c.trilha = PackedVector2Array([inicio, destino])
+		c.atualizar(vila.solo_em(Vector3(destino.x, 0, destino.y)))
+		c.confirmar()
+		ok = ok and not c.valido and c.obras.size() == obras and vila.rotinas.estoque.madeira == madeira
+		ok = ok and c.aviso.text.contains("Terreno muito inclinado") and c.ruim.mesh != null
+		if c.ruim.mesh != null:
+			var trecho: AABB = c.ruim.mesh.get_aabb()
+			ok = ok and trecho.end.z < a.y - 10 and c.tinta.albedo_color.g > c.tinta.albedo_color.r
+		c.cancelar()
+	tracar(c, a, [a + Vector2.UP * 10])
+	ok = ok and c.valido and c.ruim.mesh == null
+	c.cancelar()
+	print("Limite de 25°, subida, descida e trecho suave ", ok)
+	return ok
+
 func tracar(c, inicio: Vector2, pontos: Array) -> void:
 	c.selecionar("Estrada")
 	c.inicio = inicio

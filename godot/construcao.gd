@@ -8,6 +8,8 @@ var fichas := Catalogo.predios()
 const PRACA = Rect2(-15,-18,30,30)
 const CENTRO = Vector2(6,24)
 const FOLGA_PRACA = 1.0
+const INCLINACAO_MAXIMA = 25.0
+const AVISO_INCLINACAO = "Terreno muito inclinado"
 const LADRILHO = 0.25
 const OBRA_ESTRADA = Color("8f7f6c")
 var calcamento: StandardMaterial3D
@@ -537,6 +539,9 @@ static func amostras(pontos: PackedVector2Array) -> Array:
 			lista[i][1] = a.direction_to(b)
 	return lista
 
+static func inclinado(desnivel: float, distancia: float) -> bool:
+	return absf(desnivel) > distancia * tan(deg_to_rad(INCLINACAO_MAXIMA)) + 0.00001
+
 # Desenha a faixa do traçado. Devolve se o relevo e as construções deixam fazer, e pinta de vermelho o que não deixa.
 # Onde passa por cima de outra rua de ladrilho ou do próprio traçado, não desenha de novo nem cobra: vira cruzamento.
 func desenhar_faixa(pedras := []) -> bool:
@@ -554,6 +559,8 @@ func desenhar_faixa(pedras := []) -> bool:
 	var causas := []
 	var ergue := []
 	var bons := []
+	var rampas := []
+	var alturas := []
 	var anterior := INF
 	for i in n:
 		var centro: Vector2 = lista[i][0]
@@ -598,10 +605,17 @@ func desenhar_faixa(pedras := []) -> bool:
 			if motivo == "":
 				motivo = "Tem pedra no caminho"
 		var s = vila.solo_em(Vector3(centro.x,0,centro.y))
-		if s == null or s.y < 0.8 or (anterior != INF and absf(s.y-anterior) > 0.8):
+		# A inclinação pertence ao intervalo que termina aqui, sem pintar o próximo.
+		var rampa: bool = s != null and is_finite(anterior) and inclinado(s.y-anterior, centro.distance_to(lista[i-1][0]))
+		rampas.append(rampa)
+		if rampa:
+			ok = false
+			if motivo == "":
+				motivo = AVISO_INCLINACAO
+		if s == null or s.y < 0.8:
 			bom = false
-		if s != null:
-			anterior = s.y
+		anterior = s.y if s != null else INF
+		alturas.append(s.y if s != null else 0.0)
 		if not bom and motivo == "":
 			motivo = "Chão ruim para estrada"
 		ok = ok and bom
@@ -613,8 +627,8 @@ func desenhar_faixa(pedras := []) -> bool:
 			# A divisa fica onde a borda da rua de baixo corta o traçado.
 			var t := clampf(margens[i-1] / (margens[i-1] - margens[i]), 0, 1) if is_finite(margens[i-1]) and is_finite(margens[i]) else 0.5
 			pontos.append({c=lista[i-1][0].lerp(lista[i][0], t), dir=(lista[i-1][1]+lista[i][1]).normalized(), arco=(i-1+t)*passo,
-				desenha=true, bom=bons[i] and bons[i-1], extra=maxf(ergue[i],ergue[i-1]), causa=causas[i] if cobre[i] else causas[i-1]})
-		pontos.append({c=lista[i][0], dir=lista[i][1], arco=i*passo, desenha=not cobre[i], bom=bons[i], extra=ergue[i]})
+				altura=lerpf(alturas[i-1], alturas[i], t), desenha=true, rampa=rampas[i], bom=bons[i] and bons[i-1], extra=maxf(ergue[i],ergue[i-1]), causa=causas[i] if cobre[i] else causas[i-1]})
+		pontos.append({c=lista[i][0], dir=lista[i][1], arco=i*passo, altura=alturas[i], desenha=not cobre[i], rampa=rampas[i], bom=bons[i], extra=ergue[i]})
 	juncoes = []
 	for ponto in pontos:
 		var lado: Vector2 = ponto.dir.orthogonal()
@@ -678,10 +692,17 @@ func desenhar_faixa(pedras := []) -> bool:
 				faixas[k].set_normal(Vector3.UP)
 				faixas[k].set_uv(Vector2(v[0].arco + v[0].desvio[v[1]], 1.5*(v[1]*2-1)) * LADRILHO)
 				faixas[k].add_vertex(v[0].bordas[v[1]])
-		if not a.bom or not b.bom:
+		if b.rampa or not a.bom or not b.bom:
 			tem_vermelho = true
-			for v in quadro:
-				vermelho.add_vertex(v[0].bordas[v[1]] + Vector3.UP*0.03)
+			# Na crista, a terra entre as bordas pode encobrir o aviso vermelho.
+			for ponto in [a, b]:
+				if ponto.bordas.size() == 2:
+					var meio: Vector3 = ponto.bordas[0].lerp(ponto.bordas[1], 0.5)
+					meio.y = maxf(meio.y, ponto.altura + 0.18)
+					ponto.bordas.append(meio)
+			for lado in [[0,2], [2,1]]:
+				for v in quadro:
+					vermelho.add_vertex(v[0].bordas[lado[v[1]]] + Vector3.UP*0.03)
 	for j in juncoes:
 		var k := mini(int(j.arco/TRECHO), total_trechos-1)
 		vazias[k] = false
@@ -735,7 +756,8 @@ func atualizar(p: Variant) -> void:
 	var preciso := Vector2i(mini(custo.x,1),0) if tipo == "Estrada" else custo
 	var falta := (preciso-Vector2i(estoque.madeira,estoque.pedra)).max(Vector2i.ZERO)
 	valido = ok and falta == Vector2i.ZERO
-	tinta.albedo_color = Color("69ff8180") if valido else Color("ff302780")
+	var rampa_marcada := tipo == "Estrada" and inicio != null and motivo == AVISO_INCLINACAO and falta == Vector2i.ZERO
+	tinta.albedo_color = Color("69ff8180") if valido or rampa_marcada else Color("ff302780")
 	if tipo == "Estrada" and inicio == null and ligado(fim) and not na_praca(fim, FOLGA_PRACA) and falta == Vector2i.ZERO:
 		tinta.albedo_color = Color("69ff8180")
 	var dica := "Clique numa rua ou na praça para começar" if tipo == "Estrada" else "Roda ou R gira • clique para construir"
