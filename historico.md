@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Desempenho 1 · Passos de física limitados e aldeões longe em ritmo próprio
+
+19 dez à noite, pelo Claude. Com 300 aldeões o jogo chegava a ~6 passos de física por quadro, porque o projeto não limitava os passos: um quadro lento pedia mais passos, que deixavam o quadro mais lento. Agora `physics/common/max_physics_steps_per_frame = 3`: abaixo de 20 FPS o jogo anda um pouco mais devagar em vez de travar em bola de neve. Em cidades com mais de 60 moradores, quem está a mais de 45 m da câmera é simulado a cada 3 passos com o tempo acumulado, em turmas alternadas; perto da câmera, na mão, voando, caído, pegando fogo, fugindo ou olhando, todo passo. A fé de cada morador continua contando a cada passo. Ferramenta nova `godot/desempenho_cpu.gd` (sem tela) mede a simulação por passo e o processo do Godot por quadro. Teste novo `testar_ritmo_longe`. Números na tabela de desempenho desta rodada.
+
 ## R4 · Tempo livre
 
 19 dez à noite, pelo Claude, com a decisão do Jean. Quando acorda em casa sem tarefa e sem oração, o aldeão tem 35% de chance de sair para um passeio: 2 ou 3 pontos em ruas prontas a até 28 m da casa (e às vezes a praça), andando 20% mais devagar, com pausas de 2 a 4 s em cada ponto, e depois volta para casa. Só sai se a primeira rota existir. Quem está passeando entra na distribuição como livre, então uma árvore, pedra ou obra o chama no meio do passeio. As rotas são curtas e decididas só quando ele acorda (a cada 10 a 20 s), para não pesar com muitos aldeões. A coleta por conta própria, com chance baixa e maior quando a profissão combina, ficou registrada no planejamento para a 2.2. Teste novo `testar_tempo_livre`; o teste de reservas aceita o passeio como alternativa a ficar em casa.

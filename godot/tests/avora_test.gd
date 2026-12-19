@@ -230,6 +230,7 @@ func testar() -> void:
 	await physics_frame
 	await physics_frame
 	ok = testar_pouso(vila) and ok
+	ok = testar_ritmo_longe(vila) and ok
 	vila.free()
 	seed(42)
 	vila = preload("res://avora.tscn").instantiate()
@@ -3199,4 +3200,33 @@ func testar_tempo_livre() -> bool:
 	DirAccess.remove_absolute(caminho)
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Tempo livre ", resultados, " longe ", snappedf(longe, 0.1), " ", ok)
+	return ok
+
+# Desempenho: numa cidade grande, quem está longe da câmera é simulado a cada 3 passos com o tempo
+# acumulado. Anda o mesmo tanto no total; perto da câmera, todo passo.
+func testar_ritmo_longe(vila) -> bool:
+	var r = vila.rotinas
+	var casas = vila.construcao.casas_em_ordem()
+	while r.moradores.size() <= r.MINIMO_PARA_ESPACAR:
+		r.nascer(casas[r.moradores.size() % casas.size()])
+	var resultados := {}
+	for caso in ["longe", "perto"]:
+		var m = r.moradores[5 if caso == "longe" else 6]
+		m.esperar()
+		var inicio = vila.solo_em(Vector3(40, 0, 75))
+		m.corpo.position = inicio
+		vila.camera.position = inicio + (Vector3(0, 80, 80) if caso == "longe" else Vector3(0, 10, 10))
+		var destino := Vector2(inicio.x + 20, inicio.z)
+		r.iniciar_rota(m, PackedVector2Array([destino]), Vector3(destino.x, 0, destino.y), "buscar")
+		var parados := 0
+		for i in 60:
+			var antes: Vector3 = m.corpo.position
+			r.atualizar(1.0 / 60)
+			if m.corpo.position == antes:
+				parados += 1
+		var andou: float = Vector2(m.corpo.position.x - inicio.x, m.corpo.position.z - inicio.z).length()
+		resultados[caso] = [parados, snappedf(andou, 0.01)]
+	var ok: bool = resultados.longe[0] >= 38 and resultados.perto[0] == 0
+	ok = ok and absf(resultados.longe[1] - resultados.perto[1]) < 0.25 * resultados.perto[1]
+	print("Ritmo dos aldeões longe da câmera ", resultados, " ", ok)
 	return ok

@@ -43,6 +43,8 @@ class Morador:
 	var depois_de_sair := {}
 	# R4 · Tempo livre: pontos do passeio que faltam (ruas e praça perto de casa).
 	var passeio: Array[Vector3] = []
+	# Tempo que falta simular quando ele é atualizado em ritmo mais lento (longe da câmera).
+	var dt_pendente := 0.0
 	# Pegando fogo (B5.1): chamas no corpo e se corre para a água.
 	var chamas: Node3D
 	var para_agua := false
@@ -1019,93 +1021,123 @@ func atualizar(dt: float) -> void:
 			return
 		preparar_mapa()
 	relogio += dt
+	passo += 1
+	var olho: Vector3 = vila.camera.position
+	var espacar := moradores.size() > MINIMO_PARA_ESPACAR
+	var i := 0
 	for m in moradores:
-		m.postura.atualizar(vila, m, dt, relogio)
-		if m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos:
-			if m.estado != "suspenso":
-				m.esperar()
-				m.estado = "suspenso"
-				m.animar("Man_Jump")
+		i += 1
+		# Desempenho: longe da câmera, cada aldeão é atualizado a cada RITMO_LONGE passos com o tempo
+		# acumulado, em turmas alternadas. Perto, em perigo ou na mão, todo passo.
+		m.dt_pendente += dt
+		# A fé de cada morador conta todo passo, mesmo quando ele é simulado mais devagar.
+		if not (m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos):
+			fe += dt * 0.015
+		if espacar and (i + passo) % RITMO_LONGE != 0 and longe_do_olhar(m, olho):
 			continue
-		if m.estado == "suspenso":
-			m.esperar()
-		fe += dt * 0.015
-		if m.fonte and (m.fonte == vila.tutu.carga or m.fonte == vila.segurado or m.fonte in vila.voos or m.fonte.position != m.depois_de_sair.get("alvo", m.alvo)):
-			m.esperar()
-		if m.estado == "caido":
-			atualizar_queda(m, dt)
-			continue
-		if m.estado == "em_chamas":
-			atualizar_chamas(m, dt)
-			continue
-		if m.estado == "fugir":
-			m.tempo -= dt
-			if m.tempo <= 0:
-				m.esperar()
-			else:
-				andar(m,dt)
-			continue
-		if not m.obra.is_empty() and m.obra not in vila.construcao.obras:
-			m.esperar()
-		if (m.estado in ["buscar","canteiro","madeira_obra"] or (m.estado == "sair" and not m.depois_de_sair.is_empty())) and expirou(m, dt):
-			continue
-		if not m.caminho.is_empty():
-			andar(m, dt)
-			continue
-		if is_finite(m.direcao_final):
-			m.virar(Vector2.ZERO, dt)
-		if m.estado == "construir" and m.obra.tipo == "Estrada":
-			construir_estrada(m, dt)
-			continue
-		if m.estado == "construir":
-			vila.construcao.trabalhar(m.obra,dt)
-			if m.obra.feito >= m.obra.total or m.obra.get("parada", false):
-				m.esperar()
-			continue
-		if m.estado == "rezar":
-			var templo: bool = m.alvo == vila.get_node("Templo").position
-			fe += minf(dt, m.tempo) * (0.18 if templo else 0.30)
-		m.tempo -= dt
-		if m.tempo > 0:
-			continue
-		match m.estado:
-			"em_casa":
-				# R3: só sai de casa com um destino. Carga para entregar, uma oração, ou uma tarefa que
-				# a distribuição der (ela já o tira pela frente da casa). Sem isso, descansa mais um pouco.
-				if m.carga > 0 or m.madeira > 0:
-					atravessar_porta(m, false)
-				elif randf() < 0.22 and not oracao_cheia() and rezar_perto(m):
-					m.ja_rezou = true
-					m.viagens = 0
-				elif randf() < CHANCE_PASSEIO and iniciar_passeio(m):
-					pass
-				else:
-					m.sem_tarefa = true
-					m.tempo = randf_range(10, 20)
-			"passeio_pausa":
-				continuar_passeio(m)
-			"espera":
-				m.tempo = 2
-				decidir(m)
-			"trabalhar":
-				reservas[m.fonte] -= 1
-				m.carga += 1
-				m.pacote.show()
-				for item in m.pacote.get_children():
-					item.visible = item.get_index() < m.carga
-				m.tempo = 2
-				if reservas[m.fonte] == 0 or m.carga >= (3 if m.tipo == "pedra" else 4):
-					m.fonte = null
-					m.esperar()
-					decidir(m)
-			"rezar":
-				m.esperar()
-				ir(m, frente_da_casa(m), "voltar")
-			"olhar":
-				m.esperar()
+		var dt_m := m.dt_pendente
+		m.dt_pendente = 0.0
+		atualizar_morador(m, dt_m)
 	if relogio >= proxima_rodada:
 		distribuir()
 	atualizar_painel()
+
+# Só vale para cidades grandes; até aqui todos são simulados a cada passo.
+const MINIMO_PARA_ESPACAR := 60
+const RITMO_LONGE := 3
+const DISTANCIA_LONGE := 45.0
+var passo := 0
+
+func longe_do_olhar(m: Morador, olho: Vector3) -> bool:
+	if m.estado in ["suspenso", "caido", "em_chamas", "fugir", "olhar"] or m.corpo in vila.voos:
+		return false
+	if m.corpo == vila.segurado or m.corpo == vila.tutu.carga:
+		return false
+	return m.corpo.position.distance_squared_to(olho) > DISTANCIA_LONGE * DISTANCIA_LONGE
+
+func atualizar_morador(m: Morador, dt: float) -> void:
+	m.postura.atualizar(vila, m, dt, relogio)
+	if m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos:
+		if m.estado != "suspenso":
+			m.esperar()
+			m.estado = "suspenso"
+			m.animar("Man_Jump")
+		return
+	if m.estado == "suspenso":
+		m.esperar()
+	if m.fonte and (m.fonte == vila.tutu.carga or m.fonte == vila.segurado or m.fonte in vila.voos or m.fonte.position != m.depois_de_sair.get("alvo", m.alvo)):
+		m.esperar()
+	if m.estado == "caido":
+		atualizar_queda(m, dt)
+		return
+	if m.estado == "em_chamas":
+		atualizar_chamas(m, dt)
+		return
+	if m.estado == "fugir":
+		m.tempo -= dt
+		if m.tempo <= 0:
+			m.esperar()
+		else:
+			andar(m,dt)
+		return
+	if not m.obra.is_empty() and m.obra not in vila.construcao.obras:
+		m.esperar()
+	if (m.estado in ["buscar","canteiro","madeira_obra"] or (m.estado == "sair" and not m.depois_de_sair.is_empty())) and expirou(m, dt):
+		return
+	if not m.caminho.is_empty():
+		andar(m, dt)
+		return
+	if is_finite(m.direcao_final):
+		m.virar(Vector2.ZERO, dt)
+	if m.estado == "construir" and m.obra.tipo == "Estrada":
+		construir_estrada(m, dt)
+		return
+	if m.estado == "construir":
+		vila.construcao.trabalhar(m.obra,dt)
+		if m.obra.feito >= m.obra.total or m.obra.get("parada", false):
+			m.esperar()
+		return
+	if m.estado == "rezar":
+		var templo: bool = m.alvo == vila.get_node("Templo").position
+		fe += minf(dt, m.tempo) * (0.18 if templo else 0.30)
+	m.tempo -= dt
+	if m.tempo > 0:
+		return
+	match m.estado:
+		"em_casa":
+			# R3: só sai de casa com um destino. Carga para entregar, uma oração, ou uma tarefa que
+			# a distribuição der (ela já o tira pela frente da casa). Sem isso, descansa mais um pouco.
+			if m.carga > 0 or m.madeira > 0:
+				atravessar_porta(m, false)
+			elif randf() < 0.22 and not oracao_cheia() and rezar_perto(m):
+				m.ja_rezou = true
+				m.viagens = 0
+			elif randf() < CHANCE_PASSEIO and iniciar_passeio(m):
+				pass
+			else:
+				m.sem_tarefa = true
+				m.tempo = randf_range(10, 20)
+		"passeio_pausa":
+			continuar_passeio(m)
+		"espera":
+			m.tempo = 2
+			decidir(m)
+		"trabalhar":
+			reservas[m.fonte] -= 1
+			m.carga += 1
+			m.pacote.show()
+			for item in m.pacote.get_children():
+				item.visible = item.get_index() < m.carga
+			m.tempo = 2
+			if reservas[m.fonte] == 0 or m.carga >= (3 if m.tipo == "pedra" else 4):
+				m.fonte = null
+				m.esperar()
+				decidir(m)
+		"rezar":
+			m.esperar()
+			ir(m, frente_da_casa(m), "voltar")
+		"olhar":
+			m.esperar()
 
 func montar_deus() -> void:
 	deus.name = "Deus"

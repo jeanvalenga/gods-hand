@@ -1,0 +1,126 @@
+extends SceneTree
+
+# Medição sem tela (nuvem ou servidor): o custo de CPU da simulação, das animações e dos picos,
+# separado do render, que só o teste com janela (desempenho.gd) mede.
+# godot --headless --path godot --script res://desempenho_cpu.gd
+const ILHA = preload("res://avora.tscn")
+const POPULACOES = [40, 75, 150, 300]
+const QUADROS := 300
+const AQUECIMENTO := 90
+
+class RotinasMedidas extends "res://rotinas.gd":
+	var us := 0
+	func atualizar(dt: float) -> void:
+		var t := Time.get_ticks_usec()
+		super.atualizar(dt)
+		us += Time.get_ticks_usec() - t
+
+func _initialize() -> void:
+	executar.call_deferred()
+
+func popular(v, total: int) -> void:
+	var r = v.rotinas
+	var casas = v.construcao.casas_em_ordem()
+	for i in range(r.moradores.size(), total):
+		var m = r.nascer(casas[i % casas.size()])
+		var p := Vector2(5,22) + Vector2.from_angle(i*2.39996)*sqrt(i)*2.1
+		var q: Vector2i = r.perto(p)
+		m.corpo.position = v.solo_em(Vector3(q.x,0,q.y))
+		m.tempo = randf_range(0.1, 4.0)
+
+# Estrada sobre o mato: tempo de confirmar (instalar) e de cada trecho que começa.
+func estrada(v) -> Array:
+	var c = v.construcao
+	c.selecionar("Estrada")
+	for u in [30, -30]:
+		for z in [25, 20, 15, -20, -15]:
+			c.inicio = c.cidade(u, z)
+			c.fim = c.cidade(u + signi(u)*41, z)
+			c.trilha = PackedVector2Array([c.inicio, c.fim])
+			if c.desenhar_faixa() and c.superficies.size() >= 8 and not c.superficies.has(-1):
+				c.concluir_mato()
+				var t := Time.get_ticks_usec()
+				c.instalar()
+				var instalar := (Time.get_ticks_usec() - t) / 1000.0
+				c.cancelar()
+				var obra = c.obras.back()
+				var pior := 0.0
+				for k in 4:
+					t = Time.get_ticks_usec()
+					c.avancar_trecho(obra, k, 0.1, false)
+					pior = maxf(pior, (Time.get_ticks_usec() - t) / 1000.0)
+				# O que a fila fizer nos quadros seguintes também conta.
+				var fila := 0.0
+				for i in 60:
+					t = Time.get_ticks_usec()
+					c.atualizar(null)
+					fila = maxf(fila, (Time.get_ticks_usec() - t) / 1000.0)
+				c.obras.erase(obra)
+				return [instalar, pior, fila]
+	return [-1.0, -1.0, -1.0]
+
+func executar() -> void:
+	var linhas := PackedStringArray(["População | vista | simulação ms/passo (aldeões) mediana | processo do Godot, mediana ms (animações e scripts) | pior passo ms"])
+	var casos := []
+	for n in POPULACOES:
+		for vista in 2:
+			casos.append([n, vista, ""])
+	# Separar a animação: os mesmos 300 com os AnimationPlayer parados, e sem a camada procedural.
+	casos.append([300, 0, "sem_player"])
+	casos.append([300, 0, "sem_camada"])
+	for caso in casos:
+		var n: int = caso[0]
+		var vista: int = caso[1]
+		if true:
+			seed(42017)
+			var v = ILHA.instantiate()
+			v.script_rotinas = RotinasMedidas
+			root.add_child(v)
+			v.set_physics_process(false)
+			v.set_process_unhandled_input(false)
+			await physics_frame
+			await physics_frame
+			if v.rotinas.mapa.region.size == Vector2i.ZERO:
+				v.rotinas.preparar_mapa()
+			popular(v, n)
+			v.vista(1)
+			v.distancia = 32 if vista == 0 else 92
+			v.atualizar_camera()
+			var r = v.rotinas
+			if caso[2] == "sem_player":
+				for m in r.moradores:
+					m.corpo.get_node("AnimationPlayer").active = false
+			elif caso[2] == "sem_camada":
+				for m in r.moradores:
+					m.postura.process_mode = Node.PROCESS_MODE_DISABLED
+					m.postura.active = false
+			var sim := 0.0
+			var aldeoes := 0.0
+			var processos: Array[float] = []
+			var passos: Array[float] = []
+			var pior := 0.0
+			for i in AQUECIMENTO + QUADROS:
+				r.us = 0
+				var t := Time.get_ticks_usec()
+				v._physics_process(1.0 / 60)
+				var ms := (Time.get_ticks_usec() - t) / 1000.0
+				var q := Time.get_ticks_usec()
+				await process_frame
+				if i >= AQUECIMENTO:
+					sim += ms
+					passos.append(ms)
+					aldeoes += r.us / 1000.0
+					pior = maxf(pior, ms)
+					processos.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+			processos.sort()
+			passos.sort()
+			# Mediana do quadro: o processo compartilhado da nuvem tem picos que não são do jogo.
+			linhas.append("%d | %s%s | %.2f (%.2f) med %.2f | %.2f | %.2f" % [n, "perto" if vista == 0 else "longe", (" " + caso[2]) if caso[2] else "",
+				sim / QUADROS, aldeoes / QUADROS, passos[passos.size() / 2], processos[processos.size() / 2], pior])
+			if n == POPULACOES[0] and vista == 0:
+				var e := estrada(v)
+				linhas.append("Estrada de 41 m: instalar %.2f ms | trecho que começa, pior %.2f ms | fila, pior quadro %.2f ms" % e)
+			v.free()
+			await process_frame
+	print("\n".join(linhas))
+	quit()
