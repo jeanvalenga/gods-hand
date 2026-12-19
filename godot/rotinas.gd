@@ -30,6 +30,9 @@ class Morador:
 	var deslize := Vector2.ZERO
 	var giro := 0.0
 	var etapa := ""
+	# Pegando fogo (B5.1): chamas no corpo e se corre para a água.
+	var chamas: Node3D
+	var para_agua := false
 
 	func animar(nome: String, ritmo := 1.0) -> void:
 		var player: AnimationPlayer = corpo.get_node("AnimationPlayer")
@@ -42,6 +45,9 @@ class Morador:
 		if estado == "caido" and corpo.rotation.x != 0:
 			corpo.rotation.x = 0
 			corpo.position = chao_queda
+		if chamas:
+			chamas.queue_free()
+			chamas = null
 		estado = "espera"
 		sem_tarefa = false
 		corpo.show()
@@ -413,7 +419,7 @@ func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estad
 	m.sem_progresso = 0
 	m.pontos_restantes = caminho.size()
 	m.distancia_restante = INF
-	m.animar("Man_Run" if estado == "fugir" else "Man_Walk")
+	m.animar("Man_Run" if estado in ["fugir", "em_chamas"] else "Man_Walk")
 
 func rezar_perto(m: Morador) -> bool:
 	var templo: Node3D = vila.get_node("Templo")
@@ -429,20 +435,101 @@ func rezar_perto(m: Morador) -> bool:
 	return ir(m, local.position, "templo", 8.6 if local == templo else 2.9)
 
 func assustar(centro: Vector2) -> void:
+	# B5.1: quem leva o fogo em cheio sai correndo pegando fogo. Quem está perto para e olha, sem fugir.
+	var olhar_para := centro
 	for m in moradores:
 		var p := plano(m.corpo.position)
 		var d := centro.distance_to(p)
 		if not m.corpo.visible or d >= 11 or m.corpo == vila.tutu.carga or m.corpo == vila.segurado or m.corpo in vila.voos:
 			continue
-		m.esperar()
+		if m.estado in ["caido", "em_chamas"]:
+			continue
 		if d < 3:
-			m.estado = "atordoado"
-			m.tempo = 4
-		else:
-			var duracao := randf_range(3,5)
-			var fuga := p + centro.direction_to(p) * 5 * duracao
-			if ir(m, Vector3(fuga.x,0,fuga.y), "fugir"):
-				m.tempo = duracao
+			pegar_fogo(m)
+			olhar_para = p
+	for m in moradores:
+		var p := plano(m.corpo.position)
+		var d := centro.distance_to(p)
+		if not m.corpo.visible or d >= 11 or m.corpo == vila.tutu.carga or m.corpo == vila.segurado or m.corpo in vila.voos:
+			continue
+		if m.estado in ["caido", "em_chamas"]:
+			continue
+		m.esperar()
+		m.estado = "olhar"
+		m.tempo = randf_range(2, 3.5)
+		var frente := olhar_para - p
+		if frente.length() > 0.1:
+			m.corpo.rotation.y = atan2(frente.x, frente.y)
+
+# Pânico de 4 a 6 s. Com poço ou água a até 14 m, corre para lá e apaga ao chegar.
+func pegar_fogo(m: Morador) -> void:
+	m.esperar()
+	m.chamas = vila.milagres.chamas_de_pessoa(m.corpo)
+	m.estado = "em_chamas"
+	m.tempo = randf_range(4, 6)
+	m.para_agua = false
+	var agua = agua_perto(m.corpo.position)
+	if agua != null and ir(m, agua, "em_chamas"):
+		m.para_agua = true
+	else:
+		correr_em_panico(m)
+
+func agua_perto(origem: Vector3) -> Variant:
+	var p := plano(origem)
+	var melhor = null
+	var menor := 14.0
+	var poco: Node3D = vila.get_node("Poco")
+	if p.distance_to(plano(poco.position)) < menor:
+		menor = p.distance_to(plano(poco.position))
+		melhor = poco.position
+	# A água mais perto, procurada uma vez só, ao pegar fogo.
+	for i in 12:
+		var direcao := Vector2.RIGHT.rotated(TAU * i / 12)
+		var seco := p
+		for passo in range(2, 15, 2):
+			var q := p + direcao * passo
+			if passo >= menor:
+				break
+			var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+			if solo == null or solo.y < 0.8:
+				menor = passo
+				var chao = vila.solo_em(Vector3(seco.x, 0, seco.y))
+				melhor = chao if chao != null else Vector3(seco.x, 0, seco.y)
+				break
+			seco = q
+	return melhor
+
+func correr_em_panico(m: Morador) -> void:
+	for tentativa in 6:
+		var destino := plano(m.corpo.position) + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(6, 10)
+		var solo = vila.solo_em(Vector3(destino.x, 0, destino.y))
+		if solo != null and solo.y >= 0.8 and ir(m, solo, "em_chamas"):
+			return
+	# Sem rota agora: corre no lugar e tenta de novo daqui a pouco, sem procurar a cada quadro.
+	m.estado = "em_chamas"
+	m.sem_progresso = 0.5
+	m.animar("Man_Run", 1.3)
+
+func apagar_fogo(m: Morador) -> void:
+	if m.estado != "em_chamas":
+		return
+	vila.milagres.fumacinha(m.corpo)
+	m.esperar()
+	m.tempo = randf_range(0.5, 1.5)
+
+func atualizar_chamas(m: Morador, dt: float) -> void:
+	m.tempo -= dt
+	if m.tempo <= 0:
+		apagar_fogo(m)
+		return
+	if not m.caminho.is_empty():
+		andar(m, dt)
+	elif m.para_agua:
+		apagar_fogo(m)
+	else:
+		m.sem_progresso -= dt
+		if m.sem_progresso <= 0:
+			correr_em_panico(m)
 
 # B5 · Arremessado pela mão ou pelo Tutu: cai, rola conforme a força, para e levanta.
 # Só os aldeões caídos gastam um raio por quadro, e só enquanto deslizam.
@@ -485,7 +572,7 @@ func atualizar_queda(m: Morador, dt: float) -> void:
 	if m.deslize != Vector2.ZERO:
 		var alvo := plano(m.chao_queda) + m.deslize * dt
 		var solo = vila.solo_em(Vector3(alvo.x, 0, alvo.y))
-		if solo == null or solo.y - m.chao_queda.y > 0.5 or vila.fixos.any(func(f: Rect2): return f.has_point(alvo)):
+		if solo == null or solo.y < 0.8 or solo.y - m.chao_queda.y > 0.5 or vila.fixos.any(func(f: Rect2): return f.has_point(alvo)):
 			m.deslize = Vector2.ZERO
 		else:
 			m.chao_queda = solo
@@ -634,13 +721,19 @@ func andar(m: Morador, dt: float) -> void:
 	var velocidade := 2.4 if m.estado == "templo" else 1.7
 	if m.estado == "fugir":
 		velocidade = 5
+	elif m.estado == "em_chamas":
+		velocidade = 5.5
 	elif vila.construcao.ligado(p):
 		velocidade *= 1.6
 	if velocidade > 3:
-		m.animar("Man_Run")
+		m.animar("Man_Run", 1.25 if m.estado == "em_chamas" else 1.0)
 	else:
 		m.animar("Man_Walk", clampf(velocidade / 1.7, 0.8, 1.5))
 	var q := p.move_toward(m.caminho[0], velocidade * dt)
+	if m.estado == "em_chamas" and p.distance_to(m.caminho[0]) > velocidade * dt:
+		# Zigue-zague de pânico em volta da rota, sem sair dela.
+		var fase := relogio * 9.0 + float(m.corpo.get_instance_id() % 7)
+		q = p + p.direction_to(m.caminho[0]).rotated(sin(fase) * 0.6) * velocidade * dt
 	var solo = vila.solo_em(Vector3(q.x, 0, q.y))
 	if solo == null:
 		m.esperar()
@@ -732,6 +825,9 @@ func andar(m: Morador, dt: float) -> void:
 			m.tempo = 0
 		"fugir":
 			m.esperar()
+		"em_chamas":
+			if m.para_agua:
+				apagar_fogo(m)
 
 func atualizar(dt: float) -> void:
 	if dt <= 0:
@@ -756,6 +852,9 @@ func atualizar(dt: float) -> void:
 			m.esperar()
 		if m.estado == "caido":
 			atualizar_queda(m, dt)
+			continue
+		if m.estado == "em_chamas":
+			atualizar_chamas(m, dt)
 			continue
 		if m.estado in ["fugir", "atordoado"]:
 			m.tempo -= dt
@@ -807,6 +906,8 @@ func atualizar(dt: float) -> void:
 			"rezar":
 				m.esperar()
 				ir(m, frente_da_casa(m), "voltar")
+			"olhar":
+				m.esperar()
 	if relogio >= proxima_rodada:
 		distribuir()
 	atualizar_painel()

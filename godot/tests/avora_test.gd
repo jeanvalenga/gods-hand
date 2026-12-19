@@ -190,6 +190,13 @@ func testar() -> void:
 	await physics_frame
 	ok = testar_queda(vila) and ok
 	vila.free()
+	seed(42)
+	vila = preload("res://avora.tscn").instantiate()
+	root.add_child(vila)
+	await physics_frame
+	await physics_frame
+	ok = testar_fogo(vila) and ok
+	vila.free()
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
 	await physics_frame
@@ -699,7 +706,7 @@ func testar_milagres(vila) -> bool:
 	for i in 25:
 		vila.atualizar_voos(0.02)
 	ok = ok and vila.voos.is_empty() and arvore in magia.incendios and magia.alinhamento == -8
-	ok = ok and m.estado in ["atordoado","fugir"]
+	ok = ok and m.estado in ["em_chamas","olhar"]
 	clicar(vila,chuva)
 	ok = ok and r.fe == 40 and magia.escolha == "Chuva"
 	clicar(vila,alvo)
@@ -1948,4 +1955,88 @@ func testar_cruzamentos(vila) -> bool:
 		resultados.append(certo and concluir_estrada(c))
 	ok = ok and resultados.all(func(x): return x)
 	print("Cruzamentos em T e X sem peça redonda nem sobreposição ", resultados, " ", ok)
+	return ok
+
+# B5.1 · Aldeão atingido pelo fogo corre em pânico com chamas e apaga sozinho, no poço, na água ou na chuva.
+# Quem está perto para e olha. Ninguém morre e ninguém fica girando.
+func suportes_de_fogo(corpo: Node3D) -> int:
+	return corpo.get_children().filter(func(n): return n.get_child_count() == 2 and n.get_child(0) is CPUParticles3D and not n.is_queued_for_deletion()).size()
+
+func acompanhar_fogo(r, m, segundos: float) -> Dictionary:
+	var inicio: Vector3 = m.corpo.position
+	var giros := {}
+	var t := 0.0
+	var longe := 0.0
+	while t < segundos and m.estado == "em_chamas":
+		r.atualizar(0.05)
+		t += 0.05
+		giros[snappedf(m.corpo.rotation.y, 0.1)] = true
+		longe = maxf(longe, inicio.distance_to(m.corpo.position))
+	return {tempo=t, rumos=giros.size(), longe=longe}
+
+func testar_fogo(vila) -> bool:
+	var r = vila.rotinas
+	r.atualizar(0.01)
+	var m = r.moradores[0]
+	var o = r.moradores[1]
+	for outro in r.moradores:
+		outro.esperar()
+	# Lugar sem poço nem água a 14 m.
+	var seco = null
+	for x in range(-60, 61, 10):
+		for z in range(-60, 61, 10):
+			var solo = vila.solo_em(Vector3(x, 0, z))
+			var vizinho = vila.solo_em(Vector3(x + 5, 0, z))
+			if seco == null and solo != null and vizinho != null and solo.y > 1 and r.agua_perto(solo) == null and not vila.construcao.ligado(Vector2(x, z)) and not vila.fixos.any(func(f): return f.grow(3).has_point(Vector2(x, z))):
+				seco = solo
+	if seco == null:
+		print("Fogo: sem lugar seco")
+		return false
+	m.corpo.position = seco
+	o.corpo.position = vila.solo_em(seco + Vector3(5, 0, 0))
+	r.assustar(r.plano(seco))
+	var frente: Vector2 = r.plano(m.corpo.position) - r.plano(o.corpo.position)
+	var ok: bool = m.estado == "em_chamas" and not m.para_agua and suportes_de_fogo(m.corpo) == 1
+	ok = ok and o.estado == "olhar" and absf(angle_difference(o.corpo.rotation.y, atan2(frente.x, frente.y))) < 0.05
+	var visto := acompanhar_fogo(r, m, 8)
+	ok = ok and visto.tempo >= 3.95 and visto.tempo <= 6.1 and visto.rumos > 4 and visto.longe > 4
+	ok = ok and m.estado != "em_chamas" and suportes_de_fogo(m.corpo) == 0 and o.estado != "olhar"
+	print("Fogo em pânico ", visto, " ", ok)
+	# Perto do poço: corre para lá e apaga antes do fim.
+	var poco: Vector3 = vila.get_node("Poco").position
+	var perto_poco = null
+	for i in 12:
+		var q: Vector3 = poco + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 12) * 8
+		var solo = vila.solo_em(q)
+		if perto_poco == null and solo != null and not vila.fixos.any(func(f): return f.grow(1).has_point(Vector2(q.x, q.z))):
+			perto_poco = solo
+	m.esperar()
+	m.corpo.position = perto_poco
+	r.pegar_fogo(m)
+	var para_poco: bool = m.para_agua
+	visto = acompanhar_fogo(r, m, 8)
+	var no_poco: bool = para_poco and visto.tempo < 3.9 and m.estado != "em_chamas" and r.plano(m.corpo.position).distance_to(r.plano(poco)) < 4.5
+	print("Fogo apagado no poço ", visto, " ", no_poco)
+	ok = ok and no_poco
+	# Chuva em cima apaga na hora.
+	m.esperar()
+	m.corpo.position = seco
+	r.pegar_fogo(m)
+	vila.milagres.chover(seco)
+	for i in 12:
+		vila.milagres.atualizar(0.1)
+		r.atualizar(0.05)
+	ok = ok and m.estado != "em_chamas" and suportes_de_fogo(m.corpo) == 0
+	# Pegar com a mão apaga e não deixa chama solta; caído não leva susto.
+	r.pegar_fogo(m)
+	vila.segurado = m.corpo
+	r.atualizar(0.05)
+	ok = ok and m.estado == "suspenso" and suportes_de_fogo(m.corpo) == 0
+	vila.segurado = null
+	r.atualizar(0.05)
+	m.corpo.position = seco
+	r.derrubar(m, Vector3(0, -20, 0))
+	r.assustar(r.plano(seco))
+	ok = ok and m.estado == "caido"
+	print("Fogo com chuva, mão e caído ", ok)
 	return ok

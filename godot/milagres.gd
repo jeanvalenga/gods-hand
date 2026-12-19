@@ -200,6 +200,37 @@ func incendiar(n: Node3D, tempo: float) -> void:
 	n.add_child(chamas)
 	incendios[n] = {tempo=tempo, chamas=chamas}
 
+# Chamas e fumaça pequenas no corpo do aldeão. O suporte desfaz a escala do modelo.
+func chamas_de_pessoa(corpo: Node3D) -> Node3D:
+	var suporte := Node3D.new()
+	suporte.scale = Vector3.ONE / corpo.scale.x
+	suporte.position = Vector3.UP * 0.9 / corpo.scale.x
+	var fogo := particulas("ff6718", 0.25, 2.5)
+	fogo.amount = 16
+	fogo.lifetime = 0.45
+	(fogo.mesh as BoxMesh).size = Vector3(0.16, 0.28, 0.16)
+	suporte.add_child(fogo)
+	var fumaca := particulas("6f6a66", 0.2, 1.6)
+	fumaca.amount = 8
+	fumaca.lifetime = 1.1
+	fumaca.position = Vector3.UP * 0.5
+	(fumaca.mesh as BoxMesh).size = Vector3(0.22, 0.22, 0.22)
+	suporte.add_child(fumaca)
+	corpo.add_child(suporte)
+	return suporte
+
+# Fogo apagado: sobra só uma fumacinha que some sozinha.
+func fumacinha(corpo: Node3D) -> void:
+	var fumaca := particulas("8a8580", 0.2, 1.2)
+	fumaca.amount = 8
+	fumaca.lifetime = 1.4
+	fumaca.one_shot = true
+	fumaca.explosiveness = 0.3
+	(fumaca.mesh as BoxMesh).size = Vector3(0.2, 0.2, 0.2)
+	fumaca.position = corpo.position + Vector3.UP * 1.2
+	vila.add_child(fumaca)
+	fumaca.finished.connect(fumaca.queue_free)
+
 func apagar(n: Node3D) -> void:
 	if n in incendios:
 		incendios[n].chamas.queue_free()
@@ -230,6 +261,9 @@ func atualizar(dt: float) -> void:
 		for n in incendios.keys():
 			if vila.rotinas.plano(n.position).distance_to(vila.rotinas.plano(r.centro)) < 10:
 				apagar(n)
+		for m in vila.rotinas.moradores:
+			if m.estado == "em_chamas" and vila.rotinas.plano(m.corpo.position).distance_to(vila.rotinas.plano(r.centro)) < 10:
+				vila.rotinas.apagar_fogo(m)
 	for n in incendios.keys():
 		incendios[n].tempo -= dt
 		if incendios[n].tempo <= 0:
