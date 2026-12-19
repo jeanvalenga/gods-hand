@@ -180,6 +180,8 @@ O cartão do Tutu aparece perto dele, com detalhe na cor Pelo e a barra de apren
 
 ## O que muda na tela atual
 
+**U1 feita em 19 dez:** o tema `godot/ui/tema.tres` é gerado por `godot/ui/gerar_tema.gd`, que guarda a paleta. As telas usam só variações de tipo. O tom do alinhamento na interface e a tradução com `tr()` ficam para depois. O levantamento abaixo é de antes da U1.
+
 - Não existe tema. Cada tela monta o estilo na mão com cores escritas no código (`hud.gd`, `partida.gd`, `tutu.gd`, `milagres.gd`, `som.gd`, `avora.gd`, `construcao.gd`, `rotinas.gd`).
 - **Muitos tons de dourado para o mesmo papel:** `ffda87`, `ffdf93`, `ffe1a0`, `fff1c8`, `ffe39a`, `fff4ce`, `ffd783`, `ffdc85`. Ficam três (Ouro, Ouro forte e Ouro claro), com hover e pressionado do Ouro forte.
 - **Três verdes-água quase iguais:** `a9e9df` (som e controles), `99efea` (milagres) e `8fe2cf` (nome da ilha). Fica um só.

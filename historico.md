@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## U1 · Tema único da interface
+
+19 dez, pelo Claude. O projeto usa `godot/ui/tema.tres` como tema padrão (`gui/theme/custom`). O tema é gerado por `godot/ui/gerar_tema.gd`, que guarda a paleta do guia (também acessível por `HUD.cor()` como tipo `Paleta`). Fontes Cinzel (títulos, peso 700) e Alegreya Sans (resto), com o `OFL.txt` de cada uma em `godot/ui/fontes/` e crédito na tela inicial. Variações: `BotaoPrincipal`, `BotaoFrio`, `BotaoPerigo`, `CaixaHUD` (texto e painel), `CaixaHUDOuro`, `CaixaHUDBruma`, `CaixaRecusa`, `Janela`, `Pagina`, `Titulo`, `TituloGrande`, `Subtitulo`, `TextoPequeno`, `TextoPagina`, `AvisoObra`, `BarraObra` e `BarraAlinhamento`. `hud.gd` ficou só com posição e a variação de cada legenda, e `partida.gd` perdeu a moldura própria. Os botões de milagre sem fé ficam desativados de verdade. Tamanhos reduzidos aos quatro do guia (56, 28, 18 e 15); o layout ficou o mesmo, com as caixas um pouco mais estreitas por causa da fonte nova. Teste novo `testar_tema`, que confere o tema e procura cor, fonte ou caixa escritas nos scripts de interface.
+
 ## M7 · Chuva brota flores e mato
 
 19 dez, pelo Claude. Durante a chuva, a cada 0,35 s brotam até 3 tufos em volta do centro (até 40 por chuva): 60% de mato (três lâminas verdes) e 40% de flores (haste e pétalas em cruz, em cinco cores). Só na grama livre, com a mesma regra de lugar das árvores (`lugar_de_arvore`): nunca em estrada, praça, plantação ou perto das construções. Cada chuva ganha um canteiro `FloresDaChuva` dentro do nó Mato, então as estradas limpam as flores como limpam o mato. O save guarda os tufos em `flores`, opcional para saves antigos, e eles voltam antes das obras, que recortam de novo os que ficaram sob as estradas. Junto: o acinzentado dos botões de Chuva e Fogo sem fé voltou para `mirar()` (ajuste da revisão da M6). Teste novo `testar_flores`.
