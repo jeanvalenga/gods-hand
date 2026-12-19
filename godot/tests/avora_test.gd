@@ -405,8 +405,8 @@ func testar_fluidez(vila) -> bool:
 	resultado.chegada = freou and m.velocidade == 0 and m.estado == "trabalhar" and player.current_animation == "Man_Clapping"
 	# A cauda curva ao longo da malha, inclusive com o corpo parado.
 	var ponta: Vector3 = a.ponta.position
-	var inicio_orelha: Basis = a.orelhas[0].basis
-	var inicial: Basis = a.orelhas[1].basis
+	var inicio_orelha: Basis = a.auriculares[0].ossos.get_bone_global_pose(2).basis
+	var inicial: Basis = a.auriculares[1].ossos.get_bone_global_pose(2).basis
 	var ligado := true
 	var flexivel := false
 	var orelhas := false
@@ -430,9 +430,14 @@ func testar_fluidez(vila) -> bool:
 		var ponta_real: Vector3 = a.rabo.ossos.get_bone_global_pose(8).origin
 		ligado = ligado and ponta_real.distance_to(a.ponta.position) < 0.15
 		flexivel = flexivel or absf(a.atraso[0] - a.atraso[8]) > 0.35
-		orelhas = orelhas or absf(inicio_orelha.x.distance_to(a.orelhas[0].basis.x) - inicial.x.distance_to(a.orelhas[1].basis.x)) > 0.06
+		orelhas = orelhas or absf(inicio_orelha.x.distance_to(a.auriculares[0].ossos.get_bone_global_pose(2).basis.x) - inicial.x.distance_to(a.auriculares[1].ossos.get_bone_global_pose(2).basis.x)) > 0.06
 	resultado.cauda = ligado and flexivel and ponta.distance_to(a.ponta.position) > 0.05
-	resultado.orelhas = orelhas
+	resultado.orelhas = orelhas and a.auriculares.size() == 2
+	for orelha in a.auriculares:
+		resultado.orelhas = resultado.orelhas and orelha.ossos.get_bone_global_pose(0).is_equal_approx(Transform3D.IDENTITY)
+		for parte in orelha.ossos.get_parent().get_children():
+			if parte is MeshInstance3D:
+				resultado.orelhas = resultado.orelhas and parte.skin == orelha.pele
 	resultado.coluna = peito.distance_to(a.cabeca.position) > 0.001
 	var postura = m.postura
 	var posicao: Vector3 = m.corpo.position

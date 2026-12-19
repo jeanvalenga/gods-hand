@@ -8,7 +8,7 @@ var rabo: Cadeia
 var ponta: Node3D
 var repouso_ponta: Transform3D
 var orelhas: Array[Node3D]
-var bases: Array[Basis]
+var auriculares: Array[Cadeia]
 var ombros: Array[Vector3]
 var pescoco: Vector3
 var quadril: Array[Vector3]
@@ -56,7 +56,20 @@ func _init(corpo: Node3D) -> void:
 	for no in cabeca.get_children():
 		if no is Node3D and not no is MeshInstance3D and no.position.y > 0.5:
 			orelhas.append(no)
-			bases.append(no.basis)
+			# Todas as camadas, inclusive o forro e os pelos, dobram juntas.
+			var orelha := Cadeia.new(no, [Vector3.ZERO, Vector3.UP * 0.32, Vector3.UP * 0.78])
+			auriculares.append(orelha)
+			for parte in no.get_children():
+				if parte is MeshInstance3D:
+					var dados: Array = parte.mesh.surface_get_arrays(0)
+					var pontos: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+					for k in pontos.size():
+						var raiz := 1.0 - smoothstep(-0.12, 0.45, pontos[k].y)
+						pontos[k].x -= signf(no.position.x) * 0.13 * raiz
+						pontos[k].y -= 0.15 * raiz
+						pontos[k].z *= 1.0 + 0.21 * raiz
+					dados[Mesh.ARRAY_VERTEX] = pontos
+					orelha.vincular(parte, dados)
 	coluna = Cadeia.new(tronco, [Vector3.UP * 1.25, Vector3.UP * 2.17, Vector3.UP * 2.9])
 	for parte in tronco.get_children():
 		if parte is MeshInstance3D:
@@ -122,7 +135,10 @@ func atualizar(dt: float, velocidade: float, carregando: bool) -> void:
 		var lado := signf(orelhas[i].position.x)
 		var pulso := pow(maxf(0.0, sin(tempo * (1.5 + lado * 0.21) + lado)), 24)
 		var escuta := maxf(0, lado * olhar.y)
-		orelhas[i].basis = bases[i] * Basis.from_euler(Vector3(-0.42 * susto + 0.12 * escuta, -lado * escuta * 0.3, -lado * (0.23 * pulso + 0.35 * susto)))
+		var dobra := Quaternion.from_euler(Vector3(-0.42 * susto + 0.12 * escuta, -lado * escuta * 0.3, -lado * (0.23 * pulso + 0.35 * susto)))
+		var rig := auriculares[i].ossos
+		rig.set_bone_pose_rotation(1, dobra)
+		rig.set_bone_pose_rotation(2, Quaternion(Vector3.FORWARD, lado * (0.15 * pulso + 0.16 * susto)))
 	cabeca.rotation.x = olhar.x + respirar * 0.05 + susto * 0.4 + mastigar * 0.3 + feliz * sin(progresso * TAU * 3) * 0.32
 	cabeca.rotation.y = olhar.y + sin(tempo * 1.6) * 0.1 + susto * sin(progresso * TAU * 3) * 0.48
 	boca.scale.y = 1.0 + feliz + mastigar * 1.5 - susto * 0.4
