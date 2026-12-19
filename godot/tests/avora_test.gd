@@ -216,6 +216,7 @@ func testar() -> void:
 	await physics_frame
 	await physics_frame
 	ok = testar_fogo(vila) and ok
+	ok = testar_flores(vila) and ok
 	vila.free()
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
@@ -2263,4 +2264,58 @@ func testar_pedra_na_mao(vila) -> bool:
 	resultados.acertou = impulso.z > 13 and m.estado == "caido" and vila.brasa == brasa + 1 and absf(m.corpo.rotation.y) < 0.2
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Pedra na mão ", resultados, " ", ok)
+	return ok
+
+# M7 · A chuva brota flores e mato só na grama livre; estrada limpa como limpa o mato; volta do save.
+func testar_flores(vila) -> bool:
+	var magia = vila.milagres
+	var c = vila.construcao
+	var centro = null
+	var melhor := 0
+	for x in range(-60, 61, 12):
+		for z in range(-60, 61, 12):
+			var conta := 0
+			for i in 12:
+				if magia.lugar_de_flor(Vector3(x, 0, z) + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 12) * 6):
+					conta += 1
+			if conta > melhor and conta < 12:
+				melhor = conta
+				centro = vila.solo_em(Vector3(x, 0, z))
+	if centro == null:
+		print("Flores: sem lugar")
+		return false
+	var canteiros_antes: Array = vila.get_node("Mato").get_children().filter(func(n): return n.has_meta("tufos"))
+	magia.chover(centro)
+	for i in 95:
+		magia.atualizar(0.1)
+	var canteiro: MeshInstance3D = vila.get_node("Mato").get_children().filter(func(n): return n.has_meta("tufos") and n not in canteiros_antes).front()
+	var tufos: Array = canteiro.get_meta("tufos")
+	var resultados := {}
+	resultados.brotou = tufos.size() >= 10 and tufos.size() <= magia.MAX_FLORES_POR_CHUVA
+	resultados.flor_e_mato = tufos.any(func(t): return t.flor) and tufos.any(func(t): return not t.flor)
+	resultados.so_grama = tufos.all(func(t):
+		var q := Vector2(t.p.x, t.p.z)
+		return not c.na_praca(q) and not c.ligado(q, true) and c.livre(q, 0.0, false) and not vila.fixos.any(func(f): return f.has_point(q)))
+	resultados.no_chao = tufos.all(func(t): return absf(t.p.y - vila.solo_em(t.p).y) < 0.01)
+	var antes: int = canteiro.mesh.surface_get_array_index_len(0)
+	# Uma faixa por cima limpa as flores como limpa o mato.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v in [Vector3(-40, 0, -40), Vector3(40, 0, -40), Vector3(0, 0, 40)]:
+		st.add_vertex(centro + v)
+	var piso := MeshInstance3D.new()
+	piso.mesh = st.commit()
+	vila.add_child(piso)
+	preload("res://vegetacao.gd").limpar(vila.get_node("Mato"), piso, 0)
+	resultados.estrada_limpa = not canteiro.visible or canteiro.mesh.surface_get_array_index_len(0) < antes
+	piso.free()
+	# O save guarda as flores e elas voltam.
+	var dados: Dictionary = preload("res://arquivo.gd").capturar(vila)
+	var total: int = magia.flores_salvas().size()
+	for n in vila.get_node("Mato").get_children().filter(func(n): return n.has_meta("tufos")):
+		n.free()
+	magia.restaurar_flores(dados.flores)
+	resultados.save = dados.flores.size() == total and total >= tufos.size() and magia.flores_salvas().size() == total
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Chuva brota flores e mato ", tufos.size(), " ", resultados, " ", ok)
 	return ok

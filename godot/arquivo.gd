@@ -9,7 +9,7 @@ static func capturar(v) -> Dictionary:
 		versao=1, missoes=[v.lume,v.brasa,v.entregas], arremessou=t.arremessou, estoque=r.estoque, fe=r.fe, alinhamento=v.milagres.alinhamento,
 		camera=[v.alvo,v.altura_vista,v.distancia,v.giro,v.inclinacao],
 		tutu=[t.corpo.transform,t.bondade,t.recente,t.seguir,t.espera],
-		tempo=v.tempo, obras=[], fontes=[], pessoas=[], chuvas=[], bolas=[]
+		tempo=v.tempo, obras=[], fontes=[], pessoas=[], chuvas=[], bolas=[], flores=v.milagres.flores_salvas()
 	}
 	for chuva in v.milagres.chuvas:
 		dados.chuvas.append({centro=chuva.centro, tempo=chuva.tempo, espera=chuva.espera, total=chuva.total})
@@ -55,6 +55,8 @@ static func restaurar(v, d: Dictionary) -> void:
 	var t = v.tutu
 	for n in r.reservas.keys():
 		v.remover_arvore(n)
+	# As flores da chuva voltam antes das obras, para as estradas limparem as que ficaram embaixo.
+	v.milagres.restaurar_flores(d.get("flores", []))
 	for o in d.obras:
 		v.construcao.restaurar(o)
 	var casas: Array = v.construcao.casas_em_ordem()

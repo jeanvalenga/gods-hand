@@ -72,6 +72,10 @@ func mirar(p: Variant) -> void:
 	if mira.visible:
 		mira.position = p + Vector3.UP * 0.3
 	chama_na_mao.visible = escolha == "Fogo" and bola == null and p != null
+	for nome in ["Chuva", "Fogo"]:
+		var b: Button = vila.construcao.barra.get_node(nome)
+		b.modulate = Color("bcbcbc") if vila.rotinas.fe < CUSTO else Color.WHITE
+		b.button_pressed = escolha == nome
 
 # Chamado depois da mão se mover no quadro, para a chama não ficar um quadro atrás.
 func seguir_mao() -> void:
@@ -80,10 +84,6 @@ func seguir_mao() -> void:
 		chama_na_mao.hide()
 	elif chama_na_mao.visible:
 		chama_na_mao.position = ponta + Vector3.DOWN * 0.15
-	for nome in ["Chuva", "Fogo"]:
-		var b: Button = vila.construcao.barra.get_node(nome)
-		b.modulate = Color("bcbcbc") if vila.rotinas.fe < CUSTO else Color.WHITE
-		b.button_pressed = escolha == nome
 
 func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 	if e.button_index != MOUSE_BUTTON_LEFT:
@@ -199,7 +199,7 @@ func chover(p: Vector3) -> void:
 	var gotas := particulas("85d5ff",8,-30)
 	nuvem.add_child(gotas)
 	gotas.emitting = false
-	chuvas.append({centro=p, nuvem=nuvem, gotas=gotas, tempo=9.0, espera=0.6, total=0})
+	chuvas.append({centro=p, nuvem=nuvem, gotas=gotas, tempo=9.0, espera=0.6, total=0, espera_flor=0.3, canteiro=null})
 
 func brotar(centro: Vector3) -> bool:
 	for tentativa in 8:
@@ -321,6 +321,11 @@ func atualizar(dt: float) -> void:
 			r.espera = 0.85
 			if brotar(r.centro):
 				r.total += 1
+		# M7: flores e mato brotam aos poucos na grama livre em volta.
+		r.espera_flor -= dt
+		if r.espera_flor <= 0:
+			r.espera_flor = 0.35
+			brotar_flores(r)
 		for n in incendios.keys():
 			if vila.rotinas.plano(n.position).distance_to(vila.rotinas.plano(r.centro)) < 10:
 				apagar(n)
@@ -331,3 +336,89 @@ func atualizar(dt: float) -> void:
 		incendios[n].tempo -= dt
 		if incendios[n].tempo <= 0:
 			vila.remover_arvore(n)
+
+# M7 · A chuva faz brotar flores e tufos de mato na grama livre. Cada chuva ganha um canteiro
+# dentro do nó Mato, então as estradas e construções limpam essas flores como limpam o mato.
+const MAX_FLORES_POR_CHUVA := 40
+const CORES_FLOR := ["ffd54a", "f4f1e8", "f48fb1", "b39ddb", "e57373"]
+
+func brotar_flores(r: Dictionary) -> void:
+	if r.canteiro == null or not is_instance_valid(r.canteiro):
+		r.canteiro = novo_canteiro()
+	var tufos: Array = r.canteiro.get_meta("tufos")
+	if tufos.size() >= MAX_FLORES_POR_CHUVA:
+		return
+	var novos := 0
+	for tentativa in 8:
+		if novos >= 3 or tufos.size() >= MAX_FLORES_POR_CHUVA:
+			break
+		var p: Vector3 = r.centro + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf_range(0.5, 9)
+		if not lugar_de_flor(p):
+			continue
+		var solo: Vector3 = vila.solo_em(p)
+		tufos.append({p=solo, flor=randf() < 0.4, cor=randi() % CORES_FLOR.size(), altura=randf_range(0.8, 1.25), giro=randf() * TAU})
+		novos += 1
+	if novos > 0:
+		desenhar_canteiro(r.canteiro)
+
+func lugar_de_flor(p: Vector3) -> bool:
+	var solo = vila.solo_em(p)
+	return solo != null and solo.y > 1.9 and vila.construcao.lugar_de_arvore(Vector2(p.x, p.z))
+
+func novo_canteiro() -> MeshInstance3D:
+	var canteiro := MeshInstance3D.new()
+	canteiro.name = "FloresDaChuva"
+	canteiro.set_meta("tufos", [])
+	canteiro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	vila.get_node("Mato").add_child(canteiro, true)
+	return canteiro
+
+func desenhar_canteiro(canteiro: MeshInstance3D) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for t in canteiro.get_meta("tufos"):
+		var base: Vector3 = canteiro.to_local(t.p)
+		var verde := Color("6aa84f").lerp(Color("8bc34a"), fposmod(t.giro, 1.0))
+		# Folhas: três lâminas finas em volta do centro.
+		for i in 3:
+			var lado := Vector3.RIGHT.rotated(Vector3.UP, t.giro + i * TAU / 3) * 0.07
+			var topo: Vector3 = base + Vector3.UP * 0.42 * t.altura + lado.rotated(Vector3.UP, PI / 2) * 1.6
+			lamina(st, base - lado, base + lado, topo, verde.darkened(0.25), verde)
+		if t.flor:
+			var cor := Color(CORES_FLOR[t.cor])
+			var centro: Vector3 = base + Vector3.UP * 0.5 * t.altura
+			lamina(st, base + Vector3(0.02, 0, 0), base - Vector3(0.02, 0, 0), centro, verde.darkened(0.2), verde)
+			for i in 2:
+				var eixo := Vector3.RIGHT.rotated(Vector3.UP, t.giro + i * PI / 2) * 0.1
+				for v in [centro - eixo, centro + Vector3.UP * 0.1, centro + eixo, centro + eixo, centro - Vector3.UP * 0.06, centro - eixo]:
+					st.set_color(cor)
+					st.set_normal(Vector3.UP)
+					st.add_vertex(v)
+	st.index()
+	var malha := st.commit()
+	var tinta_flor := StandardMaterial3D.new()
+	tinta_flor.vertex_color_use_as_albedo = true
+	tinta_flor.cull_mode = BaseMaterial3D.CULL_DISABLED
+	tinta_flor.roughness = 1.0
+	malha.surface_set_material(0, tinta_flor)
+	canteiro.mesh = malha
+
+func lamina(st: SurfaceTool, a: Vector3, b: Vector3, topo: Vector3, embaixo: Color, em_cima: Color) -> void:
+	for par in [[a, embaixo], [b, embaixo], [topo, em_cima]]:
+		st.set_color(par[1])
+		st.set_normal(Vector3.UP)
+		st.add_vertex(par[0])
+
+func flores_salvas() -> Array:
+	var lista := []
+	for canteiro in vila.get_node("Mato").get_children():
+		if canteiro.has_meta("tufos"):
+			lista.append_array(canteiro.get_meta("tufos"))
+	return lista
+
+func restaurar_flores(lista: Array) -> void:
+	if lista.is_empty():
+		return
+	var canteiro := novo_canteiro()
+	canteiro.set_meta("tufos", lista.duplicate(true))
+	desenhar_canteiro(canteiro)
