@@ -176,6 +176,7 @@ func testar() -> void:
 	await physics_frame
 	await physics_frame
 	ok = testar_cruzamentos(vila) and ok
+	ok = testar_chacoalho(vila) and ok
 	vila.free()
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
@@ -2062,4 +2063,43 @@ func testar_fogo(vila) -> bool:
 	r.assustar(r.plano(seco))
 	ok = ok and m.estado == "caido"
 	print("Fogo com chuva, mão e caído ", ok)
+	return ok
+
+# M3 · Chacoalhar a mão cancela qualquer molde; mover normal, devagar, pouco ou girando a câmera não cancela.
+func agitar(vila, golpes: Array, duracao: float, mascara := 0) -> void:
+	var centro := Vector2(720, 405)
+	for dx in golpes:
+		for parte in 4:
+			var evento := InputEventMouseMotion.new()
+			evento.position = centro
+			evento.relative = Vector2(dx / 4.0, 1)
+			evento.button_mask = mascara
+			vila.tempo += duracao / 4.0
+			vila.mouse(evento)
+
+func testar_chacoalho(vila) -> bool:
+	var c = vila.construcao
+	var resultados := {}
+	var vai_e_volta := [220, -220, 220, -220, 220]
+	for tipo in ["Casa", "Estrada"]:
+		c.selecionar(tipo)
+		agitar(vila, vai_e_volta, 0.12)
+		resultados[tipo] = c.tipo == "" and vila.som.sons.has("cancelar")
+	c.selecionar("Casa")
+	agitar(vila, vai_e_volta, 0.5)
+	resultados.devagar = c.tipo == "Casa"
+	agitar(vila, [60, -60, 60, -60, 60, -60], 0.08)
+	resultados.pouco = c.tipo == "Casa"
+	agitar(vila, vai_e_volta, 0.12, MOUSE_BUTTON_MASK_RIGHT)
+	resultados.camera = c.tipo == "Casa"
+	agitar(vila, [300, 300, 300, 300], 0.1)
+	resultados.reto = c.tipo == "Casa"
+	# Tremida pequena no meio de um golpe não atrapalha o chacoalhão.
+	agitar(vila, [110], 0.06)
+	agitar(vila, [-5], 0.02)
+	agitar(vila, [110, -220, 220, -220, 220], 0.12)
+	resultados.tremida = c.tipo == ""
+	c.cancelar()
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Chacoalhar cancela o molde ", resultados, " ", ok)
 	return ok

@@ -42,6 +42,7 @@ const OBJETIVOS = {
 	"Arremessar":"Faça carinho após Tutu arremessar um aldeão"
 }
 var som := preload("res://som.gd").new()
+var chacoalho := preload("res://chacoalho.gd").new()
 var iluminado: Node3D
 var brilho := StandardMaterial3D.new()
 var lume := 0
@@ -358,6 +359,8 @@ func destacar(novo: Node3D) -> void:
 
 func mouse(event: InputEventMouse) -> void:
 	cursor = event.position
+	if event is InputEventMouseMotion and chacoalhou(event):
+		return
 	if event is InputEventMouseButton and not segurado and ancora == null:
 		var solo = terreno()
 		if event.pressed and event.button_index not in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
@@ -399,6 +402,18 @@ func mouse(event: InputEventMouse) -> void:
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			distancia = minf(175, distancia * exp(0.12))
 	atualizar_camera()
+
+# M3: chacoalhar a mão com um molde na mão cancela, sem precisar do Esc.
+# Girar a câmera (direito ou central) e arrastar o mapa não contam.
+func chacoalhou(event: InputEventMouseMotion) -> bool:
+	if construcao.tipo == "" or ancora != null or event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
+		chacoalho.zerar()
+		return false
+	if not chacoalho.registrar(event.relative.x, get_viewport().get_visible_rect().size.x, tempo):
+		return false
+	som.tocar("cancelar")
+	construcao.cancelar()
+	return true
 
 func destino(chao: Variant) -> Vector3:
 	# Clicar na copa sem arrastar deve manter a base da árvore onde estava.
