@@ -1219,6 +1219,8 @@ func testar_partida() -> bool:
 	var ponto = fonte.position
 	v.rotinas.reservas[fonte] = 7
 	v.milagres.chover(ponto)
+	v.milagres.chuvas[0].total_flores = 27
+	v.milagres.chuvas[0].espera_flor = 0.15
 	v.milagres.incendiar(fonte,2.5)
 	jogo._physics_process(15)
 	ok = ok and FileAccess.file_exists(caminho) and v.rotinas.moradores.size() == 18
@@ -1230,6 +1232,7 @@ func testar_partida() -> bool:
 	ok = ok and jogo.jogar.text == "Continuar" and r.estoque.madeira == 42 and r.fe == 77.5
 	ok = ok and v.giro == 1.23 and v.tutu.bondade == 0.35 and v.milagres.alinhamento == 7
 	ok = ok and v.milagres.chuvas.size() == 1 and v.milagres.incendios.size() == 1
+	ok = ok and v.milagres.chuvas[0].total_flores == 27 and is_equal_approx(v.milagres.chuvas[0].espera_flor, 0.15)
 	ok = ok and r.moradores.size() == 18 and r.moradores[0].carga == 2 and r.painel.text.contains("18/24")
 	ok = ok and r.reservas.keys().any(func(n): return n.position == ponto and r.reservas[n] == 7)
 	var preservada: bool = r.reservas.keys().any(func(n): return n.position == queda and absf(n.rotation.z) > 1 and v.tutu.disponivel(n))

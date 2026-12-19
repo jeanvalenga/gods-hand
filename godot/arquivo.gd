@@ -20,7 +20,10 @@ static func capturar(v) -> Dictionary:
 		tempo=v.tempo, fontes=[], chuvas=[], bolas=[], flores=v.milagres.flores_salvas()
 	}
 	for chuva in v.milagres.chuvas:
-		dados.chuvas.append({centro=chuva.centro, tempo=chuva.tempo, espera=chuva.espera, total=chuva.total})
+		dados.chuvas.append({
+			centro=chuva.centro, tempo=chuva.tempo, espera=chuva.espera, total=chuva.total,
+			espera_flor=chuva.espera_flor, total_flores=chuva.total_flores
+		})
 	for n in v.voos:
 		if n not in v.caixas:
 			dados.bolas.append(corpo(v,n))
