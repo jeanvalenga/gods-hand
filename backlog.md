@@ -30,7 +30,7 @@ Visual: o terreno é o que mais precisa melhorar, depois a vegetação e a integ
 
 ### Correções da checklist de 18 dez
 
-O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo abaixo para implementar. **Jean liberou em 19 dez seguir direto até a M8, na ordem: M2, M3, M4, M5, M6, M7, U1, M8. B5 e M1 aprovadas na revisão. B5.1, M1 a M8, U1, U2 e T1 aprovadas na revisão do Claude; segunda revisão do GPT em 20 dez. Jean liberou a T1 em 19 dez. A 2.2 só depois do OK do Jean. Decisão do Jean em 19 dez: ao perder o foco da janela, o que está na mão volta ao lugar de origem; na M8, perder o foco também pausa.** Concluir a lista antes da 2.2. Uma tarefa por vez, com teste em `godot/tests/` quando der e a [lista de regressão](#lista-de-regressão-o-que-já-funciona-e-não-pode-quebrar) conferida.
+O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo abaixo para implementar. **Jean liberou em 19 dez seguir direto até a M8, na ordem: M2, M3, M4, M5, M6, M7, U1, M8. B5 e M1 aprovadas na revisão. B5.1, M1 a M8, U1, U2 e T1 aprovadas na revisão do Claude; segunda revisão do GPT concluída com correções em M6, M7 e M8. Jean liberou a T1 em 19 dez. A 2.2 só depois do OK do Jean. Decisão do Jean em 19 dez: ao perder o foco da janela, o que está na mão volta ao lugar de origem; na M8, perder o foco também pausa.** Concluir a lista antes da 2.2. Uma tarefa por vez, com teste em `godot/tests/` quando der e a [lista de regressão](#lista-de-regressão-o-que-já-funciona-e-não-pode-quebrar) conferida.
 
 **Bugs**
 
@@ -103,6 +103,7 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 
 18 dez · Godot 4.8 no Windows, F5. Conferir o save existente antes de iniciar outra partida. Respostas do Jean em 18 dez anotadas em cada item; as correções estão em [correções da checklist](#correções-da-checklist-de-18-dez).
 
+- [ ] Revisão M6–M8 · Com pelo menos 40 de fé, segurar a bola de fogo e usar Alt+Tab. Voltar e conferir que a fé foi preservada. Lançar uma bola e conferir o desconto único de 40. Salvar em um espaço durante a chuva e recarregar. Conferir se ela continua sem excesso de flores e se o Esc funciona. A falha de leitura de arquivo já tem teste automático com save temporário.
 - [ ] Desempenho · Fechar o jogo e abrir [Testar-desempenho.cmd](COMO_RODAR.md#teste-de-desempenho) no notebook. Deixar a janela ativa até terminar os oito cenários. Compartilhar o texto de desempenho.txt.
 - [ ] T1 · Abrir o jogo com o save que você já tem (ele é de antes da T1): tudo deve voltar igual, com estoques, aldeões, casas, obras, fé, alinhamento, Tutu e missões. Jogar uns minutos, salvar, fechar e abrir de novo. Nada muda no jogo; é só a base para as próximas fases.
 - [ ] U2 · Conferir o HUD novo em janela pequena e em tela cheia: no alto à esquerda a cidade (porte, madeira, pedra, população); no alto ao centro o deus (fé, em oração, alinhamento e a barra Cruel/Bondoso); no alto à direita Silenciar, Menu, missões e atalhos; embaixo construções à esquerda, aviso no centro e milagres e câmera à direita, com o cartão do Tutu acima. Nada pode cortar nem se sobrepor. O botão Menu abre a pausa. Dizer se a disposição ficou melhor que a antiga.

@@ -2,6 +2,13 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Segunda revisão após T1 · M6, M7 e M8
+
+- M8 valida o arquivo uma vez antes de trocar de ilha. Se ele sumir ou falhar na leitura, a lista é atualizada e o menu mostra um aviso. Esc permite retomar a vila.
+- M6 desconta 40 de fé ao lançar a bola de fogo. Cancelar ou trocar de janela com a bola na mão preserva a fé, inclusive no save automático.
+- M7 salva a quantidade de tufos e o tempo até a próxima brotação de cada chuva. Saves anteriores sem esses campos usam os valores iniciais.
+- Regressões em `godot/tests/avora_test.gd`. Ávora, reservas e desempenho passaram no Godot 4.8. Aviso de carregamento conferido em Linux com Compatibility.
+
 ## T1 · Estrutura de cidade
 
 19 dez, pelo Claude, liberada pelo Jean. `godot/cidade.gd` guarda o que é de cada cidade: id (`avora-1`), dono (`jogador`), nome, estoque, moradores, prédios prontos, obras em andamento e feitas, vias, porte e o tempo até o próximo nascimento. `godot/deus.gd` guarda fé, Essência (0, ainda sem uso), conhecimentos, alinhamento, milagres aprendidos e o aprendizado do Tutu. A ilha tem `vila.deus`, `vila.cidade` (a do jogador) e `vila.cidades`, sem adversário. Para o jogo ficar igual, `rotinas.estoque`, `rotinas.moradores`, `rotinas.fe`, `construcao.prontos/obras/historico/vias`, `milagres.alinhamento`, `tutu.bondade` e `partida.nivel/nascimento` viraram propriedades que leem e gravam na cidade ou no deus. O save passou à versão 2, com `deus` e `cidades` (pessoas e obras dentro da cidade); a versão 1 é convertida ao ler, no salvamento automático e nos espaços da M8, sem perder nada. Teste novo `testar_cidade`, que confere os donos dos dados, o formato novo e um save versão 1 aberto pelo começo e por um espaço do menu.
