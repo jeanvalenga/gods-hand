@@ -33,10 +33,8 @@ var atalhos := Label.new()
 var direita := VBoxContainer.new()
 var erro := Label.new()
 var menu: Control
-# M8: de onde a próxima abertura lê a partida (o salvamento automático ou um espaço manual)
-# e o tempo de jogo do último salvamento, para saber se há progresso sem salvar.
-var origem := ""
-var continuar_ao_abrir := false
+# O menu guarda os dados validados até a nova ilha estar pronta.
+var dados_pendentes := {}
 var tempo_salvo := 0.0
 
 func _ready() -> void:
@@ -45,7 +43,6 @@ func _ready() -> void:
 	if teste_madeira:
 		caminho += ".teste"
 	Opcoes.carregar()
-	origem = caminho
 	montar_vila()
 	get_window().focus_exited.connect(perdeu_foco)
 	var camada := CanvasLayer.new()
@@ -125,19 +122,19 @@ func progresso_sem_salvar() -> bool:
 	return iniciado and vila.tempo - tempo_salvo > 0.5
 
 # Carregar troca a ilha inteira por uma nova, lida do arquivo escolhido, e continua o jogo.
-func carregar(arquivo: String) -> void:
-	if Arquivo.ler(arquivo).is_empty():
-		return
+func carregar(arquivo: String) -> bool:
+	dados_pendentes = Arquivo.ler(arquivo)
+	if dados_pendentes.is_empty():
+		return false
 	var antiga := vila
 	remove_child(antiga)
 	antiga.queue_free()
 	iniciado = false
 	carregado = false
-	origem = arquivo
-	continuar_ao_abrir = true
 	resumo.text = tr("CARREGANDO")
 	get_tree().paused = false
 	montar_vila()
+	return true
 
 func montar_abertura() -> void:
 	tela.color = HUD.cor("Veu")
@@ -192,7 +189,7 @@ func pausar(sim: bool) -> void:
 		vila.cancelar()
 
 func abrir() -> void:
-	var d := Arquivo.ler(origem)
+	var d := Arquivo.ler(caminho) if dados_pendentes.is_empty() else dados_pendentes
 	var aviso := ""
 	if not d.is_empty():
 		Arquivo.restaurar(vila,d)
@@ -205,7 +202,7 @@ func abrir() -> void:
 		for i in range(vila.rotinas.moradores.size(),16):
 			var m = vila.rotinas.nascer(casas[i % casas.size()])
 			vila.acomodar(m.corpo,m.corpo.position)
-	if d.is_empty() and FileAccess.file_exists(origem):
+	if d.is_empty() and FileAccess.file_exists(caminho):
 		aviso = tr("SAVE_INVALIDO") + "\n\n"
 	resumo.text = aviso + tr("OBJETIVO_JOGO") + "\n" + tr("CASA_ABRIGA")
 	jogar.text = tr("COMECAR" if d.is_empty() else "CONTINUAR")
@@ -216,9 +213,8 @@ func abrir() -> void:
 	carregado = true
 	tempo_salvo = vila.tempo
 	atualizar_hud()
-	if continuar_ao_abrir:
-		continuar_ao_abrir = false
-		origem = caminho
+	if not dados_pendentes.is_empty():
+		dados_pendentes = {}
 		comecar()
 
 func comecar() -> void:

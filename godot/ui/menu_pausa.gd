@@ -97,6 +97,7 @@ func montar_espacos() -> void:
 	for nome in ["salvar", "carregar"]:
 		var lista: VBoxContainer = paginas[nome]
 		for filho in lista.get_children():
+			lista.remove_child(filho)
 			filho.queue_free()
 		if nome == "carregar":
 			var automatico := botao(lista, "SALVAMENTO_AUTOMATICO", carregar.bind(partida.caminho))
@@ -249,7 +250,11 @@ func mostrar(nome: String) -> void:
 	titulo.text = tr({"principal": "PAUSA", "salvar": "SALVAR", "carregar": "CARREGAR", "opcoes": "OPCOES", "sair": "SAIR_SEM_SALVAR", "sobrescrever": "SOBRESCREVER"}[nome])
 	aviso.text = ""
 	if primeiro_botao.has(nome) and is_instance_valid(primeiro_botao[nome]):
-		primeiro_botao[nome].grab_focus.call_deferred()
+		focar_pagina.call_deferred(nome)
+
+func focar_pagina(nome: String) -> void:
+	if visible and pagina == nome:
+		primeiro_botao[nome].grab_focus()
 
 # Esc dentro do menu: volta da página para o começo, e do começo fecha.
 func voltar() -> void:
@@ -279,8 +284,11 @@ func gravar(espaco: int) -> void:
 	aviso.text = tr("SALVO_NO_ESPACO") % espaco if ok else tr("FALHA_SALVAR")
 
 func carregar(caminho: String) -> void:
-	hide()
-	partida.carregar(caminho)
+	if partida.carregar(caminho):
+		hide()
+	else:
+		mostrar("carregar")
+		aviso.text = tr("FALHA_CARREGAR")
 
 func pedir_saida() -> void:
 	if partida.progresso_sem_salvar():

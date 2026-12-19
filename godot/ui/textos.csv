@@ -77,6 +77,7 @@ CONTINUAR,Continuar
 COMECAR_DO_ZERO,Começar do zero
 CONFIRMAR_APAGAR,Confirmar e apagar partida
 FALHA_APAGAR,Falha ao apagar. Tentar novamente
+FALHA_CARREGAR,Não foi possível carregar. Verifique o arquivo da partida.
 FALHA_SALVAR,Não foi possível salvar a partida.
 VITORIA_TITULO,Ávora virou Cidade!
 VITORIA_RESUMO,%d aldeões   •   Alinhamento %+d

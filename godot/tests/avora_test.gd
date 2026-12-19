@@ -2454,18 +2454,32 @@ func testar_menu() -> bool:
 	var ok_salvar: bool = jogo.salvar_espaco(1)
 	resultados.sem_progresso = not jogo.progresso_sem_salvar()
 	r.estoque.madeira = 999
-	jogo.carregar(jogo.caminho_do_espaco(1))
+	jogo.abrir_menu()
+	jogo.menu.mostrar("carregar")
+	jogo.menu.paginas.carregar.get_node("Espaco1").pressed.emit()
 	for i in 20:
 		await physics_frame
 		if jogo.iniciado:
 			break
-	resultados.carregou = ok_salvar and jogo.iniciado and jogo.vila != v and jogo.vila.rotinas.estoque.madeira == 37 and jogo.vila.rotinas.moradores.size() == gente
+	resultados.carregou = ok_salvar and not jogo.menu.visible and jogo.iniciado and jogo.vila != v and jogo.vila.rotinas.estoque.madeira == 37 and jogo.vila.rotinas.moradores.size() == gente
 	v = jogo.vila
 	# O menu lista os espaços e o salvamento automático.
 	tecla(v, KEY_ESCAPE)
 	jogo.menu.mostrar("carregar")
 	var lista: VBoxContainer = jogo.menu.paginas.carregar
 	resultados.lista = not lista.get_node("Espaco1").disabled and lista.get_node("Espaco2").disabled and lista.get_node("Espaco1").text.contains("aldeões")
+	# O arquivo pode desaparecer enquanto a lista está aberta.
+	jogo.salvar_espaco(2)
+	jogo.menu.mostrar("carregar")
+	var espaco := lista.get_node("Espaco2") as Button
+	var disponivel := not espaco.disabled
+	DirAccess.remove_absolute(jogo.caminho_do_espaco(2))
+	espaco.pressed.emit()
+	resultados.indisponivel = disponivel and paused and jogo.menu.visible and jogo.vila == v and lista.get_node("Espaco2").disabled and jogo.menu.aviso.text == tr("FALHA_CARREGAR")
+	tecla(jogo, KEY_ESCAPE)
+	tecla(jogo, KEY_ESCAPE)
+	resultados.retomou = not paused and v.can_process() and not jogo.menu.visible
+	jogo.abrir_menu()
 	# Salvar num espaço ocupado pede confirmação; Cancelar não grava, Salvar por cima grava.
 	jogo.menu.mostrar("salvar")
 	v.rotinas.estoque.madeira = 55
