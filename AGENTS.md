@@ -29,7 +29,9 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
-**R6 e R7**. Curvas revisadas pelo Claude e integradas na main (785adb7). Nuvem da chuva em `godot/nuvem.gd`, com retomada pelo tempo restante do milagre. Jean ainda vai conferir as duas em jogo. Ver [checklist](backlog.md#checklist-das-17h).
+**R8** · Em dobras agudas, o aldeão alcança o vértice antes de mudar de direção. Após 1,5 s sem avanço, tenta uma rota ponto a ponto até o mesmo destino, sem renovar a reserva. Conferência visual na checklist das 17h.
+
+**R6 e R7**. Curvas revisadas pelo Claude e integradas na main (785adb7). Nuvem da chuva em `godot/nuvem.gd`, com retomada pelo tempo restante do milagre. Jean aprovou a aparência da nuvem e confirmou o fim do loop das casas. Ver [checklist](backlog.md#checklist-das-17h).
 
 Jean aprovou a fluidez em jogo. Integrada na main, em Compatibility. Próximas verificações na [checklist](backlog.md#checklist-das-17h).
 

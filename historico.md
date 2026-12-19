@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## R8
+
+Em dobras agudas, o aldeão alcança o vértice antes de mudar de direção. Após 1,5 s sem avanço, tenta uma rota ponto a ponto até o mesmo destino, sem renovar a reserva.
+
 ## R7 · Nuvem da chuva
 
 Doze camadas voltadas para a câmera em alturas diferentes compartilham uma textura procedural de 128 × 128 com transparência e mipmaps. A base é mais escura e o topo recebe mais luz. O deslocamento e a opacidade usam o tempo restante dos nove segundos do milagre, inclusive na retomada de saves. Sem efeito volumétrico, luz ou sombra adicional. Os emissores de gotas e respingos permanecem independentes. Testes em `avora_test.gd` cobrem formação, movimento, dissipação, limpeza e retomada.
@@ -496,3 +500,16 @@ Executar `node ferramentas/populacao.js` e testar com `node --test tests/populac
 - O cenário Godot atual usa a lógica anterior à alimentação, com um morador ao concluir cada casa, primeiro nascimento automático em 12 s e tentativas a cada 8–13 s enquanto houver espaço. Sem envelhecimento. A Alpha futura ainda precisa de balanceamento próprio.
 
 **Leitura para discutir.** Dois postos em rodízio com pausa igual permitem aproximadamente um nascimento por minuto, sustentando perto de 170 pessoas com vida média de 170 min. A mediana atingiu 150 em 192 min. Quatro postos com a regra original chegaram a 300 apenas quando retiramos a restrição de moradia. No cenário de uma casa a cada 10 min, só 51 das 100 partidas chegaram a 100 pessoas. Testar o rodízio com pausa igual antes de alterar gestação ou infância. A meta provisória de 40 habitantes do Godot atual chegou em 21 min com construção regular. Ela não garante uma ilha de 3–5 h. Avaliar objetivos de abastecimento e expansão em partida real antes de ajustar a vitória.
+
+## Diagnóstico do Jean antes da R8
+
+Windows, AMD Radeon integrada, 1280 × 720, Compatibility, MSAA 4×, sem VSync. FPS perto e longe na opção 2.
+
+| Moradores | Perto | Longe |
+|---|---:|---:|
+| 40 | 34,5 | 32,9 |
+| 75 | 35,6 | 31,7 |
+| 150 | 27,9 | 26,1 |
+| 300 | 14,7 | 14,8 |
+
+Com 300 perto houve 3 passos de física por quadro, 22,69 ms de física e 42,59 ms de GPU. Longe, 18,59 e 61,33 ms. Os tempos podem se sobrepor. Limpeza por trecho até 0,10 ms no pior caso das oito vistas. Repetir na mesma máquina para acompanhar a queda com 40 (antes 44,2 e 41,5 FPS) e o ganho com 300 (antes 9,3 e 11,9 FPS).

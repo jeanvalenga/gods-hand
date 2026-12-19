@@ -26,6 +26,7 @@ class Morador:
 	var sem_tarefa := false
 	var disponivel_em := 0.0
 	var sem_progresso := 0.0
+	var retomando := false
 	var pontos_restantes := 0
 	var distancia_restante := INF
 	var brilho: CPUParticles3D
@@ -692,6 +693,7 @@ func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estad
 	m.estado = estado
 	m.alvo = local
 	m.sem_progresso = 0
+	m.retomando = false
 	m.pontos_restantes = caminho.size()
 	m.distancia_restante = INF
 	m.animar("Man_Run" if estado in ["fugir", "em_chamas"] else "Man_Walk")
@@ -1030,6 +1032,19 @@ func expirou(m: Morador, dt: float) -> bool:
 		m.sem_progresso = 0
 	else:
 		m.sem_progresso += dt
+	# Uma curva muito fechada pode fazer o alvo voltar ao próprio aldeão.
+	# Refazer uma vez até o destino já reservado, sem renovar o prazo.
+	if m.sem_progresso >= 1.5 and not m.retomando and not m.caminho.is_empty() and m.estado not in ["entrar", "sair"]:
+		m.retomando = true
+		var fim := Vector2i(m.caminho[-1].round())
+		var de := perto(plano(m.corpo.position))
+		if mapa.is_in_boundsv(de) and mapa.is_in_boundsv(fim):
+			var nova := mapa.get_point_path(de, fim)
+			if not nova.is_empty():
+				m.caminho = nova
+				m.pontos_restantes = nova.size()
+				m.distancia_restante = plano(m.corpo.position).distance_to(nova[0])
+				m.girar_antes = false
 	if m.sem_progresso < PAUSA:
 		return false
 	m.esperar()
@@ -1051,7 +1066,7 @@ func andar(m: Morador, dt: float) -> void:
 	# Em cidade grande, quem está longe da câmera segue a rota ponto a ponto (mais barato e não se vê).
 	var distancia_olho := m.corpo.position.distance_squared_to(vila.camera.position)
 	var detalhe := moradores.size() <= MINIMO_PARA_ESPACAR or distancia_olho < DISTANCIA_LONGE * DISTANCIA_LONGE
-	var exato := m.estado == "em_chamas" or not detalhe
+	var exato := m.estado == "em_chamas" or not detalhe or m.retomando
 	# R6 · Meia-volta: gira no lugar com passinhos, sem andar, até estar de frente para a rota.
 	if m.girar_antes and not exato:
 		var rumo := p.direction_to(m.caminho[0])
@@ -1079,6 +1094,10 @@ func andar(m: Morador, dt: float) -> void:
 	var base := p
 	if not exato or distancia_olho < 32.0 * 32.0:
 		base = Geometry2D.get_closest_point_to_segment(p, m.ultimo_ponto, fim)
+	# Em uma dobra que volta sobre si mesma, mirar além da esquina anula o passo.
+	if not exato and m.caminho.size() > 1 and base.distance_squared_to(fim) < adiante * adiante:
+		if (fim - m.ultimo_ponto).dot(m.caminho[1] - fim) < 0:
+			exato = true
 	var proximo := fim if exato else alvo_na_rota(m, base, adiante)
 	var distancia := p.distance_to(fim)
 	# Frear só no destino e antes de curva fechada; arrancar devagar e ganhar ritmo.
@@ -1327,7 +1346,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		return
 	if not m.obra.is_empty() and m.obra not in vila.construcao.obras:
 		m.esperar()
-	if (m.estado in ["buscar","canteiro","madeira_obra"] or (m.estado == "sair" and not m.depois_de_sair.is_empty())) and expirou(m, dt):
+	if not m.caminho.is_empty() and m.estado != "entrar" and expirou(m, dt):
 		return
 	if not m.caminho.is_empty():
 		andar(m, dt)

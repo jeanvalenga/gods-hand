@@ -3407,6 +3407,24 @@ func testar_curvas(vila) -> bool:
 		r.andar(m, 1.0 / 60)
 	resultados.depois_anda = r.plano(m.corpo.position).distance_to(p0) > 0.5
 	m.esperar()
+	m.corpo.position = inicio
+	r.iniciar_rota(m, PackedVector2Array([p0 + Vector2.RIGHT, p0]), inicio, "passear")
+	for i in 240:
+		if m.caminho.is_empty():
+			break
+		r.andar(m, 1.0 / 60)
+	resultados.dobra = m.estado == "passeio_pausa"
+	var alvo := p0 + Vector2(4, 0)
+	r.iniciar_rota(m, PackedVector2Array([alvo]), inicio + Vector3.RIGHT * 4, "passear")
+	for i in 18:
+		r.expirou(m, 0.1)
+	resultados.retomou = m.retomando and m.caminho[-1] == alvo
+	for i in 360:
+		if m.caminho.is_empty():
+			break
+		r.atualizar_morador(m, 1.0 / 60, 0.0)
+	resultados.desencalhou = m.estado == "passeio_pausa" and r.plano(m.corpo.position).distance_to(alvo) < 0.05
+	m.esperar()
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Curvas e meia-volta ", resultados, " virada ", snappedf(maior_virada, 0.001), " ", ok)
 	return ok
