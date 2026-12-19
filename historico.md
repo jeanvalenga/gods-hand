@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Tempo livre de dia e válvula de segurança
+
+19 dez à noite, pelo Claude, com as decisões do Jean. De dia, o aldeão sem tarefa passa a maior parte do tempo na rua: ao acordar em casa sai para passear com 80% de chance (antes 35%), passeios de 3 a 5 pontos a até 40 m (antes 2 ou 3 a até 28 m), em ruas, na praça e perto do templo, pausas de 2 a 5 s, e descanso em casa de 4 a 8 s (antes 10 a 20). No teste de 5 min sem tarefas, com 70 moradores, a contagem foi de 182 mil amostras na rua contra 14 mil em casa. `rotinas.noite` já está pronto para o ciclo de dia e noite: ligado, ninguém começa passeio e quem passeia volta para casa. Válvula de segurança: com mais de 60 moradores e quadro acima de 33 ms por 3 s seguidos, o limite de passeantes cai para 75% (mínimo 10) e os excedentes voltam para casa, primeiro os mais longe da câmera; abaixo de 25 ms o limite sobe 10% a cada 5 s até liberar. Só mexe em quem está passeando. Constantes `VALVULA_*` em `rotinas.gd`; regra registrada no planejamento. `testar_tempo_livre` confere a proporção, a válvula descendo e voltando, a entrega intacta e a noite.
+
 ## Volta falhada vira passeio
 
 19 dez à noite, pelo Claude. Quando a rota de volta não chega à frente da porta, o aldeão não insiste por 60 s (R3), mas ficava esse tempo parado na rua. Agora ele sai para um passeio pela cidade nesse intervalo, e a distribuição faz o mesmo com quem ainda está livre dentro desses 60 s. `testar_tempo_livre` confere o caso.

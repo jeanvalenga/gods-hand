@@ -46,8 +46,8 @@ func testar() -> void:
 		r.atualizar(0.1)
 		if m.estado == "em_casa":
 			break
-	var ok: bool = m.sem_tarefa and not m.corpo.visible and m.tempo >= 10 and m.tempo <= 20
-	print("Sem fonte: descanso longo ", ok)
+	var ok: bool = m.sem_tarefa and not m.corpo.visible and m.tempo >= r.DESCANSO_EM_CASA.x and m.tempo <= r.DESCANSO_EM_CASA.y
+	print("Sem fonte: descanso em casa ", ok)
 	for outro in r.moradores.slice(1, 14):
 		outro.estado = "rezar"
 		outro.alvo = v.get_node("Templo").position

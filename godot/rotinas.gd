@@ -173,11 +173,83 @@ func sair_para(m: Morador, caminho: PackedVector2Array, local: Vector3, estado: 
 	atravessar_porta(m, false)
 	m.depois_de_sair = {caminho=caminho, alvo=local, estado=estado}
 
-# R4 · Tempo livre. Sem tarefa, de vez em quando o aldeão sai de casa para dar umas voltas em ruas e
-# na praça perto dela, com pausas, e volta. Rotas curtas e decididas só quando ele acorda em casa,
-# para não pesar com muitos aldeões. Uma tarefa ou obra o chama no meio do passeio.
-const PASSEIO_RAIO := 28.0
-const CHANCE_PASSEIO := 0.35
+# R4 · Tempo livre. De dia, o aldeão sem tarefa passa a maior parte do tempo andando pela cidade
+# (ruas, praça e perto do templo), com pausas, e a casa é um descanso curto (Jean 19 dez). As rotas
+# são decididas só quando ele acorda ou termina uma pausa. Uma tarefa ou obra o chama no meio do passeio.
+# Quando houver dia e noite, basta ligar `noite`: ninguém começa passeio e quem passeia volta para casa.
+const PASSEIO_RAIO := 40.0
+const CHANCE_PASSEIO := 0.8
+const PONTOS_POR_PASSEIO := Vector2i(3, 5)
+const PAUSA_NO_PASSEIO := Vector2(2, 5)
+const DESCANSO_EM_CASA := Vector2(4, 8)
+var noite := false
+
+# Válvula de segurança (Jean 19 dez): se o jogo pesar, menos ociosos passeiam ao mesmo tempo.
+# Com mais de MINIMO_PARA_ESPACAR moradores e quadro acima de VALVULA_ALTO_MS por VALVULA_SEGUNDOS seguidos: o limite cai a VALVULA_QUEDA de quem
+# passeia, nunca abaixo de VALVULA_MINIMO, e os que sobram voltam para casa, primeiro os mais longe da
+# câmera. Abaixo de VALVULA_BOM_MS, o limite sobe VALVULA_SUBIDA a cada VALVULA_SEGUNDOS_SUBIDA.
+# Só mexe em quem está passeando: tarefa, obra, entrega e reza nunca são interrompidas.
+const SEM_LIMITE := 1000000
+const VALVULA_ALTO_MS := 33.0
+const VALVULA_BOM_MS := 25.0
+const VALVULA_SEGUNDOS := 3.0
+const VALVULA_MINIMO := 10
+const VALVULA_QUEDA := 0.75
+const VALVULA_SUBIDA := 1.1
+const VALVULA_SEGUNDOS_SUBIDA := 5.0
+var limite_passeio := SEM_LIMITE
+var passeando := 0
+var valvula_alto := 0.0
+var valvula_subida := 0.0
+var valvula_relogio := 0.0
+# Só os testes forçam o tempo de quadro.
+var quadro_forcado := -1.0
+
+func tempo_de_quadro_ms() -> float:
+	return quadro_forcado if quadro_forcado >= 0 else 1000.0 / maxf(1.0, Engine.get_frames_per_second())
+
+func tempo_livre_permitido() -> bool:
+	return not noite and passeando < limite_passeio
+
+func atualizar_valvula(dt: float) -> void:
+	valvula_relogio += dt
+	if valvula_relogio < 1.0:
+		return
+	var segundos := valvula_relogio
+	valvula_relogio = 0.0
+	if noite:
+		mandar_para_casa(passeando)
+		return
+	# Cidade pequena: os passeios não pesam; a válvula só age acima de MINIMO_PARA_ESPACAR moradores.
+	if moradores.size() <= MINIMO_PARA_ESPACAR:
+		limite_passeio = SEM_LIMITE
+		valvula_alto = 0.0
+		return
+	var ms := tempo_de_quadro_ms()
+	valvula_alto = valvula_alto + segundos if ms > VALVULA_ALTO_MS else 0.0
+	valvula_subida = valvula_subida + segundos if ms < VALVULA_BOM_MS and limite_passeio < SEM_LIMITE else 0.0
+	if valvula_alto >= VALVULA_SEGUNDOS:
+		valvula_alto = 0.0
+		limite_passeio = maxi(VALVULA_MINIMO, floori(mini(limite_passeio, passeando) * VALVULA_QUEDA))
+		mandar_para_casa(passeando - limite_passeio)
+	elif valvula_subida >= VALVULA_SEGUNDOS_SUBIDA:
+		valvula_subida = 0.0
+		limite_passeio = ceili(limite_passeio * VALVULA_SUBIDA) + 1
+		if limite_passeio > moradores.size():
+			limite_passeio = SEM_LIMITE
+
+func mandar_para_casa(quantos: int) -> void:
+	if quantos <= 0:
+		return
+	var olho: Vector3 = vila.camera.position
+	var lista := moradores.filter(func(m): return m.estado in ["passear", "passeio_pausa"])
+	lista.sort_custom(func(a, b): return a.corpo.position.distance_squared_to(olho) > b.corpo.position.distance_squared_to(olho))
+	for m in lista.slice(0, quantos):
+		m.passeio.clear()
+		if not ir(m, frente_da_casa(m), "voltar"):
+			m.esperar()
+		m.sem_tarefa = true
+		passeando -= 1
 
 func pontos_de_passeio(origem: Vector2) -> Array[Vector2]:
 	var c = vila.construcao
@@ -195,6 +267,9 @@ func pontos_de_passeio(origem: Vector2) -> Array[Vector2]:
 	var praca: Vector2 = c.CENTRO + Vector2(randf_range(-12, 12), randf_range(-15, 9)).rotated(-0.55)
 	if praca.distance_to(origem) <= PASSEIO_RAIO * 1.5:
 		lista.append(praca)
+	var templo := plano(vila.get_node("Templo").position) + Vector2.from_angle(randf() * TAU) * randf_range(10, 14)
+	if templo.distance_to(origem) <= PASSEIO_RAIO * 1.5:
+		lista.append(templo)
 	lista.shuffle()
 	return lista
 
@@ -203,7 +278,9 @@ func iniciar_passeio(m: Morador) -> bool:
 	var inicio := frente_da_casa(m) if em_casa else m.corpo.position
 	var pontos := pontos_de_passeio(plano(inicio))
 	var destinos: Array[Vector3] = []
-	for q in pontos.slice(0, randi_range(2, 3)):
+	if not tempo_livre_permitido():
+		return false
+	for q in pontos.slice(0, randi_range(PONTOS_POR_PASSEIO.x, PONTOS_POR_PASSEIO.y)):
 		var solo = vila.solo_em(Vector3(q.x, 0, q.y))
 		if solo != null:
 			destinos.append(solo)
@@ -219,9 +296,12 @@ func iniciar_passeio(m: Morador) -> bool:
 		iniciar_rota(m, rota, primeiro, "passear")
 	m.sem_tarefa = true
 	m.passeio = destinos
+	passeando += 1
 	return true
 
 func continuar_passeio(m: Morador) -> void:
+	if noite:
+		m.passeio.clear()
 	while not m.passeio.is_empty():
 		var proximo: Vector3 = m.passeio.pop_front()
 		if ir(m, proximo, "passear"):
@@ -977,7 +1057,7 @@ func andar(m: Morador, dt: float) -> void:
 			m.esperar()
 		"passear":
 			m.estado = "passeio_pausa"
-			m.tempo = randf_range(2, 4)
+			m.tempo = randf_range(PAUSA_NO_PASSEIO.x, PAUSA_NO_PASSEIO.y)
 			m.animar("Man_Idle")
 		"templo":
 			m.estado = "rezar"
@@ -1002,7 +1082,7 @@ func andar(m: Morador, dt: float) -> void:
 			m.esperar()
 			m.sem_tarefa = ocioso
 			if ocioso:
-				m.tempo = randf_range(10, 20)
+				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
 			m.estado = "em_casa"
 			m.corpo.hide()
 		"sair":
@@ -1033,12 +1113,15 @@ func atualizar(dt: float) -> void:
 	passo += 1
 	var olho: Vector3 = vila.camera.position
 	var espacar := moradores.size() > MINIMO_PARA_ESPACAR
+	var contagem := 0
 	var i := 0
 	for m in moradores:
 		i += 1
 		# Desempenho: longe da câmera, cada aldeão é atualizado a cada RITMO_LONGE passos com o tempo
 		# acumulado, em turmas alternadas. Perto, em perigo ou na mão, todo passo.
 		m.dt_pendente += dt
+		if m.estado in ["passear", "passeio_pausa"]:
+			contagem += 1
 		detalhar_animacao(m, dt, olho, espacar, (i + passo) % RITMO_LONGE == 0)
 		# A fé de cada morador conta todo passo, mesmo quando ele é simulado mais devagar.
 		if not (m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos):
@@ -1048,6 +1131,8 @@ func atualizar(dt: float) -> void:
 		var dt_m := m.dt_pendente
 		m.dt_pendente = 0.0
 		atualizar_morador(m, dt_m)
+	passeando = contagem
+	atualizar_valvula(dt)
 	if relogio >= proxima_rodada:
 		distribuir()
 	atualizar_painel()
@@ -1150,7 +1235,7 @@ func atualizar_morador(m: Morador, dt: float) -> void:
 				pass
 			else:
 				m.sem_tarefa = true
-				m.tempo = randf_range(10, 20)
+				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
 		"passeio_pausa":
 			continuar_passeio(m)
 		"espera":

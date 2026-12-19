@@ -3164,14 +3164,25 @@ func testar_tempo_livre() -> bool:
 			arvore = n
 		r.reservas[n] = 0
 	var resultados := {}
+	# Nos laços do teste não há quadros desenhados; o tempo de quadro é fixado em um valor bom.
+	r.quadro_forcado = 8.0
+	var casas = v.construcao.casas_em_ordem()
+	while r.moradores.size() <= r.MINIMO_PARA_ESPACAR + 10:
+		r.nascer(casas[r.moradores.size() % casas.size()])
 	# Todo mundo sem tarefa: em 5 minutos alguém passeia, pausa e volta, e ninguém fica "livre" à toa.
 	var passearam := {}
 	var pausaram := {}
 	var voltaram := {}
 	var longe := 0.0
+	var na_rua := 0
+	var em_casa := 0
 	for i in 3000:
 		r.atualizar(0.1)
 		for m in r.moradores:
+			if m.estado in ["passear", "passeio_pausa", "sair", "voltar", "entrar"]:
+				na_rua += 1
+			elif m.estado == "em_casa":
+				em_casa += 1
 			if m.estado == "passear":
 				passearam[m] = true
 				longe = maxf(longe, r.plano(m.alvo).distance_to(r.plano(m.casa.global_position)))
@@ -3181,6 +3192,34 @@ func testar_tempo_livre() -> bool:
 				voltaram[m] = true
 	resultados.passeiam = passearam.size() >= 3 and pausaram.size() >= 3 and voltaram.size() >= 2
 	resultados.perto = longe > 0 and longe <= r.PASSEIO_RAIO * 1.5 + 3
+	# De dia, sem tarefa, passam mais tempo andando pela cidade do que dentro de casa (Jean 19 dez).
+	resultados.mais_na_rua = na_rua > em_casa
+	# Válvula de segurança: quadro pesado por alguns segundos manda parte dos passeantes para casa,
+	# primeiro os mais longe da câmera; ninguém com tarefa é tocado; com o quadro bom, o limite volta.
+	for m in r.moradores:
+		if m.estado == "em_casa":
+			r.iniciar_passeio(m)
+	for i in 30:
+		r.atualizar(0.1)
+	var antes: int = r.passeando
+	var ocupado = r.moradores[2]
+	ocupado.esperar()
+	ocupado.carga = 2
+	r.ir(ocupado, v.get_node("Deposito").position, "entregar")
+	r.quadro_forcado = 40.0
+	for i in 45:
+		r.atualizar(0.1)
+	var limitado: int = r.limite_passeio
+	resultados.valvula_cai = antes > r.VALVULA_MINIMO and limitado < antes and r.passeando <= limitado and ocupado.estado == "entregar"
+	r.quadro_forcado = 8.0
+	for i in 400:
+		r.atualizar(0.1)
+	resultados.valvula_volta = r.limite_passeio > limitado
+	r.noite = true
+	for i in 20:
+		r.atualizar(0.1)
+	resultados.noite = r.passeando == 0 and not r.tempo_livre_permitido()
+	r.noite = false
 	# No meio do passeio, uma árvore livre ao lado chama o aldeão.
 	var m = r.moradores[0]
 	m.esperar()
@@ -3217,7 +3256,7 @@ func testar_tempo_livre() -> bool:
 	jogo.free()
 	DirAccess.remove_absolute(caminho)
 	var ok: bool = resultados.values().all(func(x): return x)
-	print("Tempo livre ", resultados, " longe ", snappedf(longe, 0.1), " ", ok)
+	print("Tempo livre ", resultados, " longe ", snappedf(longe, 0.1), " rua ", na_rua, " casa ", em_casa, " ", ok)
 	return ok
 
 # Desempenho: numa cidade grande, quem está longe da câmera é simulado a cada 3 passos com o tempo
