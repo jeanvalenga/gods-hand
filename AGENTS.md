@@ -28,6 +28,18 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+### Teste das 17h no branch `fluidez`
+
+Apenas neste branch, em Compatibility. Aguardar o Jean comparar e aprovar antes de integrar. Fazer também a [checklist geral](backlog.md#checklist-das-17h).
+
+1. Com o jogo e o editor fechados, na pasta única do projeto, rodar `git fetch origin` e `git switch fluidez`. Conferir o branch com `git branch --show-current`. Abrir o projeto no Godot e usar F5. Evitar atalhos que troquem de branch.
+2. Aproximar a câmera de dois aldeões. Comparar partida, curvas e frenagem no trajeto entre casas, coleta e depósito. Observar passos fora de sincronia entre aldeões, sem patinar, atravessar paredes ou travar na porta. Conferir oração e construção.
+3. Mover a mão rápido entre alvos. Conferir brilho, clique pela ponta, cópia, pegada e arremesso sem atraso. Experimentar zoom e giro.
+4. Na vista 3, levar a mão de um lado ao outro diante do Tutu e depois afastar. Conferir olhar, retorno ao repouso, carinho, tapa, cauda e orelhas.
+5. Fechar o jogo e o editor antes de voltar com `git switch main`. Repetir os gestos com a mesma câmera e comparar. Os branches usam os mesmos saves locais.
+
+### Estado da Alpha
+
 - **Godot 4.8 · Alpha 0.1 em planejamento.** Fase 1 aprovada. A 2.1 está implementada. As fichas em `godot/catalogo.gd` usam chaves de tipo e ordem das casas compatíveis com os saves v1. O save local `user://avora.save` é independente da web.
 - **Nova ordem (18 dez, revista):** (1) Godot AI concluído (4.6.2); (2) validar na GTX 1050 Ti e concluir a migração para Forward+ com DirectX 12 no Windows (comparação no branch `teste/forward-plus`, sem merge); (3) etapa curta de movimentação da mão, dos aldeões e do Tutu; (4) retomar a Alpha 0.1; (5) renovação visual com Higgsfield no futuro. **Nenhuma funcionalidade nova começa sem aprovação do Jean.** Ver [prioridades no backlog](backlog.md#prioridades) e as decisões de [renderização](planejamento.md#renderização), [direção visual](planejamento.md#direção-visual) e [desempenho](planejamento.md#desempenho).
 - [Simulação independente](planejamento.md#famílias-e-autonomia) concluída. Rodar com `node ferramentas/familias.js` e verificar com `node --test tests/familias.test.cjs tests/populacao.test.cjs`. Atalho de desempenho pronto. Aguardar o relatório do notebook. Na progressão planejada, 40 moradores é um marco. A tela de vitória atual ainda existe até definirmos os objetivos da ilha. **Checklist respondida pelo Jean em 18 dez:** as correções e mecânicas aprovadas estão em [correções da checklist](backlog.md#correções-da-checklist-de-18-dez) e já foram autorizadas. B1 a B3 implementadas no Godot 4.8, com revisão do Claude e ajustes em B1.1, B2 e B3. B4, B5 e B6 implementadas. B5 e M1 aprovadas na revisão.

@@ -10,7 +10,7 @@ Ordem de 18 dez, revista pelo Jean depois da comparação de renderizadores. Os 
 2. [ ] **Compatibility e Forward+ com iluminação básica.** [Comparação](historico.md#18-dez--comparação-compatibility--forward) feita no branch `teste/forward-plus`, sem merge. Falta validar na GTX 1050 Ti e concluir a migração com aprovação. Ver a [decisão](planejamento.md#renderização).
    - Forward+ com DirectX 12 no Windows. SSAO configurável. Experimentar um pequeno aumento da luz ambiente.
    - Problema do Vulkan anotado para investigar depois. Qualidades Baixo, Médio, Alto e Ultra no futuro.
-3. [ ] **Fluidez, etapa curta.** Comparar o branch `fluidez` com a `main` em Compatibility enquanto a validação gráfica está pendente. Aguardar o teste do Jean antes de integrar.
+3. [ ] **Fluidez, etapa curta.** Implementada neste branch, com [teste das 17h](AGENTS.md#teste-das-17h-no-branch-fluidez) pendente. Comparar o branch `fluidez` com a `main` em Compatibility enquanto a validação gráfica está pendente. Aguardar o teste do Jean antes de integrar.
    - Suavizar apenas a apresentação da mão. Preservar a resposta imediata da seleção e dos gestos.
    - Acelerar e frear os aldeões, suavizar as curvas e transições, sincronizar os passos com o deslocamento e variar a fase da caminhada.
    - Fazer o Tutu olhar para a mão ou um alvo próximo. Preservar as animações da cauda e das orelhas.
