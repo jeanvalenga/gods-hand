@@ -1,6 +1,10 @@
 extends "res://desempenho.gd"
 
 func executar() -> void:
+	if diagnostico and (root.size != Vector2i(1280,720) or Engine.max_fps != 0):
+		push_error("O diagnóstico precisa de 720p e FPS livre")
+		quit(1)
+		return
 	duracao = 0.2
 	aquecimento = 0.45
 	for n in POPULACOES:
@@ -14,12 +18,12 @@ func executar() -> void:
 		return
 	var texto := FileAccess.get_file_as_string(caminho)
 	DirAccess.remove_absolute(caminho)
-	for campo in ["Renderizador", "driver", "Resolução %d × %d" % [root.size.x, root.size.y], "Qualidade", "MSAA", "Sombras do sol", "VSync"]:
+	for campo in ["Modo diagnóstico" if diagnostico else "Modo normal", "Renderizador", "driver", "Resolução %d × %d" % [root.size.x, root.size.y], "Qualidade", "MSAA", "Sombras do sol", "VSync"]:
 		if not texto.get_slice("40 moradores",0).contains(campo):
 			push_error("Configuração ausente: " + campo)
 			quit(1)
 			return
-	if texto.count(" FPS") != 8 or texto.count("trecho com limpeza") != 8 or texto.contains("nan"):
+	if texto.count("µs/passo") != 8 or texto.count(" FPS") != 8 or texto.count("trecho com limpeza") != 8 or texto.contains("nan"):
 		quit(1)
 		return
 	print("TUDO OK")

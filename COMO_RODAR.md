@@ -123,7 +123,7 @@ Uma nova partida começa com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Solt
 ### Teste de desempenho
 
 1. Atualize a pasta do projeto com `git pull --ff-only` e feche o jogo. No Windows, abra `Testar-desempenho.cmd` na raiz com dois cliques. O atalho procura o Godot 4.8 na pasta Godot da área de trabalho ou no PATH.
-2. Use o notebook na tomada e mantenha a janela ativa, sem mexer na câmera. A barra de título indica a etapa. São 8 etapas de 10 segundos mais carregamentos. Esc interrompe sem atualizar o relatório.
+2. Escolha **1** para medir com as opções do jogo ou **2** para comparar versões em 1280 × 720, em janela, com VSync desligado e FPS livre. O diagnóstico não grava essas mudanças. Confira o modo e os valores no cabeçalho. Use o notebook na tomada e mantenha a janela ativa, sem mexer na câmera. A barra de título indica a etapa. São 8 etapas de 10 segundos mais carregamentos. Esc interrompe sem atualizar o relatório.
 3. Ao concluir, copie o texto que abrir. O último relatório também fica em `%APPDATA%\Godot\app_userdata\Ávora\desempenho.txt`. A partida salva fica separada.
 
 O teste carrega as opções do jogo, registra no cabeçalho a configuração em uso e recria a mesma vila para cada população. Há moradores extras compartilhando entradas de casas. A capacidade mostrada no HUD é a das casas originais. Isso mede a carga dos aldeões na vila inicial. Uma cidade com mais prédios terá outro custo.

@@ -4,6 +4,7 @@ extends SceneTree
 const ILHA = preload("res://avora.tscn")
 const POPULACOES = [40, 75, 150, 300]
 const RELATORIO = "user://desempenho.txt"
+var diagnostico := "--diagnostico" in OS.get_cmdline_user_args()
 var duracao := 8.0
 var aquecimento := 2.0
 var cabecalho := PackedStringArray()
@@ -11,12 +12,14 @@ var linhas := PackedStringArray()
 
 class RotinasMedidas extends "res://rotinas.gd":
 	var passos_us := 0
+	var passos := 0
 	var rotas_us := 0
 	var rotas := 0
 
 	func andar(m: Morador, dt: float) -> void:
 		var t := Time.get_ticks_usec()
 		var antes := rotas_us
+		passos += 1
 		super.andar(m, dt)
 		passos_us += Time.get_ticks_usec() - t - (rotas_us - antes)
 
@@ -32,6 +35,12 @@ func _initialize() -> void:
 
 func iniciar() -> void:
 	preload("res://opcoes.gd").carregar()
+	if diagnostico:
+		# Só no processo da medição. Não chamar Opcoes.definir, que grava.
+		Engine.max_fps = 0
+		root.mode = Window.MODE_WINDOWED
+		root.size = Vector2i(1280,720)
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	await process_frame
 	executar()
 
@@ -42,6 +51,7 @@ func configuracao(v: Node3D) -> PackedStringArray:
 	var vsync := ["desligado","ligado","adaptativo","mailbox"][DisplayServer.window_get_vsync_mode()] as String
 	return PackedStringArray([
 		"Ávora | Godot %s | %s | %s | 1×" % [Engine.get_version_info().string, OS.get_name(), RenderingServer.get_video_adapter_name()],
+		"Modo diagnóstico" if diagnostico else "Modo normal",
 		"Renderizador %s | driver %s" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name()],
 		"Resolução %d × %d | %s | escala 3D %.2f | VSync %s | limite %s" % [root.size.x, root.size.y, modo, root.scaling_3d_scale, vsync, str(Engine.max_fps) if Engine.max_fps else "livre"],
 		"Qualidade do projeto | MSAA 3D %s | SSAO %s | neblina %s | LOD %.2f px" % [["desligado","2×","4×","8×"][root.msaa_3d], ambiente.ssao_enabled, ambiente.fog_enabled, root.mesh_lod_threshold],
@@ -89,6 +99,8 @@ func medir(v, obra: Dictionary, vista: int) -> bool:
 	var cortes: Array[float] = []
 	var trechos: Array[float] = []
 	r.passos_us = 0
+	r.passos = 0
+	var fisica := Engine.get_physics_frames()
 	r.rotas_us = 0
 	r.rotas = 0
 	var inicio := Time.get_ticks_usec()
@@ -114,9 +126,10 @@ func medir(v, obra: Dictionary, vista: int) -> bool:
 	var p95 := todos[ceili(quadros*0.95)-1]
 	linhas.append("%s | %d quadros | %.1f FPS | p95 %.2f ms | pior %.2f ms | %.1f MiB" % [
 		nome, quadros, quadros*1000000.0/(agora-inicio), p95, todos.back(), OS.get_static_memory_usage()/1048576.0])
-	linhas.append("  Média por quadro em ms | andar %.3f | rotas %.3f (%d pedidos) | comum %.2f | com corte %.2f (pior %.2f) | trecho com limpeza %.2f (pior %.2f)" % [
+	linhas.append("  Média por quadro em ms | andar %.3f | rotas %.3f (%d pedidos) | comum %.2f | com corte %.2f (pior %.2f) | trecho com limpeza %.2f (pior %.2f) | %.2f atualizações de física/quadro | %.2f µs/passo (%d passos)" % [
 		r.passos_us/1000.0/quadros, r.rotas_us/1000.0/quadros, r.rotas, comuns.reduce(somar)/comuns.size(),
-		cortes.reduce(somar)/4, cortes.max(), trechos.reduce(somar)/4, trechos.max()])
+		cortes.reduce(somar)/4, cortes.max(), trechos.reduce(somar)/4, trechos.max(),
+		float(Engine.get_physics_frames() - fisica) / quadros, float(r.passos_us) / maxi(1,r.passos), r.passos])
 	return n == r.moradores.size() and r.passos_us > 0
 
 func somar(a: float, b: float) -> float:
