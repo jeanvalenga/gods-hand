@@ -226,8 +226,12 @@ func atualizar_valvula(dt: float) -> void:
 		valvula_alto = 0.0
 		return
 	var ms := tempo_de_quadro_ms()
-	valvula_alto = valvula_alto + segundos if ms > VALVULA_ALTO_MS else 0.0
-	valvula_subida = valvula_subida + segundos if ms < VALVULA_BOM_MS and limite_passeio < SEM_LIMITE else 0.0
+	# Com FPS travado nas opções (ex.: 30 = 33,3 ms), o quadro nunca fica abaixo do piso; mede a folga em cima dele.
+	var piso := 1000.0 / Engine.max_fps if Engine.max_fps > 0 else 0.0
+	var alto := maxf(VALVULA_ALTO_MS, piso * 1.15)
+	var bom := maxf(VALVULA_BOM_MS, piso * 1.08)
+	valvula_alto = valvula_alto + segundos if ms > alto else 0.0
+	valvula_subida = valvula_subida + segundos if ms < bom and limite_passeio < SEM_LIMITE else 0.0
 	if valvula_alto >= VALVULA_SEGUNDOS:
 		valvula_alto = 0.0
 		limite_passeio = maxi(VALVULA_MINIMO, floori(mini(limite_passeio, passeando) * VALVULA_QUEDA))

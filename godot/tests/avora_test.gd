@@ -3215,6 +3215,20 @@ func testar_tempo_livre() -> bool:
 	for i in 400:
 		r.atualizar(0.1)
 	resultados.valvula_volta = r.limite_passeio > limitado
+	# FPS travado em 30 nas opções: 33,3 ms é o ritmo normal, não sobrecarga; só um quadro bem acima do piso derruba.
+	var fps_antes := Engine.max_fps
+	Engine.max_fps = 30
+	var limite_30: int = r.limite_passeio
+	r.quadro_forcado = 33.4
+	for i in 45:
+		r.atualizar(0.1)
+	resultados.valvula_fps_travado = r.limite_passeio >= limite_30
+	r.quadro_forcado = 45.0
+	for i in 45:
+		r.atualizar(0.1)
+	resultados.valvula_fps_travado_pesado = r.limite_passeio < limite_30
+	Engine.max_fps = fps_antes
+	r.quadro_forcado = 8.0
 	r.noite = true
 	for i in 20:
 		r.atualizar(0.1)
