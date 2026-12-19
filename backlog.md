@@ -7,23 +7,23 @@
 Ordem de 18 dez, revista pelo Jean depois da comparação de renderizadores. Os detalhes de cada etapa estão no [planejamento](planejamento.md#antes-de-retomar-a-alpha). **Nenhuma funcionalidade nova começa sem aprovação do Jean.**
 
 1. [x] **Godot AI** integrado (4.6.2) e testado, desativado por padrão. Ver [uso](COMO_RODAR.md#godot-ai-mcp) e [resultados](historico.md#18-dez--integração-do-godot-ai-462).
-2. [ ] **Forward+.** [Comparação](historico.md#18-dez--comparação-compatibility--forward) feita no branch `teste/forward-plus`, sem merge. Falta validar na GTX 1050 Ti e concluir a migração com aprovação. Ver a [decisão](planejamento.md#renderização).
+2. [ ] **Compatibility e Forward+ com iluminação básica.** [Comparação](historico.md#18-dez--comparação-compatibility--forward) feita no branch `teste/forward-plus`, sem merge. Falta validar na GTX 1050 Ti e concluir a migração com aprovação. Ver a [decisão](planejamento.md#renderização).
    - Forward+ com DirectX 12 no Windows. SSAO configurável. Experimentar um pequeno aumento da luz ambiente.
    - Problema do Vulkan anotado para investigar depois. Qualidades Baixo, Médio, Alto e Ultra no futuro.
-3. [ ] **Movimentação, etapa curta,** priorizando o que for reaproveitável com os modelos futuros.
-   - Mão: suavização, inércia visual, transições entre pegadas e sensação de peso, preservando a precisão.
-   - Aldeões: aceleração, frenagem, giro gradual, sincronização dos passos e variações individuais.
-   - Tutu: olhar procedural, aceleração, giro e transições mais naturais, mantendo a cauda e as orelhas atuais.
-   - Animações simplificadas longe da câmera, conforme a necessidade de desempenho.
+3. [ ] **Fluidez, etapa curta.** Comparar o branch `fluidez` com a `main` em Compatibility enquanto a validação gráfica está pendente. Aguardar o teste do Jean antes de integrar.
+   - Suavizar apenas a apresentação da mão. Preservar a resposta imediata da seleção e dos gestos.
+   - Acelerar e frear os aldeões, suavizar as curvas e transições, sincronizar os passos com o deslocamento e variar a fase da caminhada.
+   - Fazer o Tutu olhar para a mão ou um alvo próximo. Preservar as animações da cauda e das orelhas.
+   - Deixar peso e novas pegadas, mudanças na locomoção do Tutu e simplificação de animações distantes para avaliação posterior.
 4. [ ] **Retomar a Alpha 0.1** pelos itens abaixo.
 5. [ ] **Renovação visual geral com o Higgsfield,** no futuro.
 
-Visual: o terreno é o que mais precisa melhorar, depois a vegetação e a integração das construções. A remodelagem detalhada fica para depois, com modelos fáceis de trocar e esqueleto humanoide padrão para os NPCs futuros. Aguardam os modelos definitivos: dedos por objeto, animações felinas e emoções do Tutu, posturas de carregar. PC alvo provisório: mínimo GTX 1650, Ryzen 5 2600 e 8 GB; recomendado RTX 3060 e 16 GB. O notebook fica como teste extra. Continuar investigando o custo da simulação dos aldeões. Ver [direção visual](planejamento.md#direção-visual) e [desempenho](planejamento.md#desempenho).
+Visual: o terreno é o que mais precisa melhorar, depois a vegetação e a integração das construções. Blender, novos pacotes CC0 e modelagem detalhada ficam em espera, com modelos fáceis de trocar e esqueleto humanoide padrão para os NPCs futuros. Aguardam os modelos definitivos: dedos por objeto, animações felinas e emoções do Tutu, posturas de carregar. PC alvo provisório: mínimo GTX 1650, Ryzen 5 2600 e 8 GB; recomendado RTX 3060 e 16 GB. O notebook fica como teste extra. Continuar investigando o custo da simulação dos aldeões. Ver [direção visual](planejamento.md#direção-visual) e [desempenho](planejamento.md#desempenho).
 
 ### Alpha 0.1
 
 - [x] Separar a documentação e definir a Alpha 0.1.
-- [x] [Simulações de famílias](planejamento.md#famílias-e-autonomia) concluídas. As decisões estão no plano, sem implementação no Godot.
+- [x] [Simulações de famílias](planejamento.md#famílias-e-autonomia) concluídas. Ver [decisões e critérios de pronto](planejamento.md#população-fome-e-autonomia-antes-da-22), ainda sem implementação no Godot.
 - [x] Preparar o atalho de desempenho isolado do save. Medição no notebook pendente na checklist. Ver [estudos e métricas](planejamento.md#estudos-antes-de-fechar-o-balanceamento).
 - [ ] **Em paralelo**, o Jean pode [testar a versão atual](#checklist-das-17h) sem esperar pelos estudos.
 - [ ] Corrigir os problemas da checklist, já aprovados pelo Jean em 18 dez: ver [correções da checklist](#correções-da-checklist-de-18-dez). **Iniciar a 2.2 somente depois delas e do aval do Jean.**

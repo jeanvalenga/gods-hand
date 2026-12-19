@@ -9,12 +9,12 @@ O [backlog](backlog.md) define a entrega da Alpha 0.1 e acompanha o andamento. A
 Ordem definida pelo Jean em 18 dez e revista no mesmo dia, depois de ele analisar os prints da comparação. Cada etapa precisa de proposta e aprovação antes de implementar, como as demais. **Nenhuma funcionalidade nova começa sem aprovação do Jean.**
 
 1. **Godot AI.** Integração concluída em 18 dez (4.6.2). Ver o [histórico](historico.md#18-dez--integração-do-godot-ai-462).
-2. **Migração para Forward+.** Validar e concluir. Ver a [decisão de renderização](#renderização) e o [histórico da comparação](historico.md#18-dez--comparação-compatibility--forward).
-3. **Movimentação, etapa curta.** Usar os modelos atuais e priorizar o que for reaproveitável com os modelos futuros.
-   - **Mão.** Suavização e inércia só no visual, preservando a precisão: a seleção continua na posição real do ponteiro, sem atraso. Transições entre as pegadas (aberta, fechada e apontando). Sensação de peso ao levantar e ao arremessar, conforme o objeto.
-   - **Aldeões.** Aceleração e frenagem, giro gradual, passo sincronizado com a velocidade e variações individuais, para não andarem em uníssono. Mistura entre animações.
-   - **Tutu.** Olhar procedural (para a mão antes de seguir), aceleração, giro e transições mais naturais. Manter a cauda e as orelhas atuais.
-   - **Distância.** Simplificar as animações longe da câmera conforme a necessidade de desempenho, conferindo no teste de desempenho.
+2. **Compatibility e Forward+.** Comparação e ajuste da luz básica no branch separado `teste/forward-plus`. Validar na GTX 1050 Ti antes de migrar. Ver a [decisão de renderização](#renderização) e o [histórico da comparação](historico.md#18-dez--comparação-compatibility--forward).
+3. **Fluidez, etapa curta.** Comparar o branch `fluidez` com a `main` em Compatibility enquanto a validação gráfica está pendente. Aguardar o teste do Jean antes de integrar.
+   - Suavizar apenas a apresentação da mão. Preservar a resposta imediata da seleção e dos gestos.
+   - Acelerar e frear os aldeões, suavizar as curvas e transições, sincronizar os passos com o deslocamento e variar a fase da caminhada.
+   - Fazer o Tutu olhar para a mão ou um alvo próximo. Preservar as animações da cauda e das orelhas.
+   - Deixar peso e novas pegadas, mudanças na locomoção do Tutu e simplificação de animações distantes para avaliação posterior.
 4. **Retomar a Alpha 0.1** pelo [backlog](backlog.md), a partir da checklist e da 2.2.
 5. **Renovação visual geral com o Higgsfield,** no futuro, quando o Jean tiver acesso.
 
@@ -31,8 +31,8 @@ Decisões de 18 dez, a partir da [comparação](historico.md#18-dez--comparaçã
 ### Direção visual
 
 - O **terreno** é hoje o que mais precisa melhorar. Depois vêm a **vegetação** e a **integração das construções** com o ambiente.
-- A remodelagem detalhada fica para depois. Blender, modelos CC0 e modelagem seguem em segundo plano, sem bloquear as etapas acima.
-- Manter os modelos fáceis de trocar. Considerar um esqueleto humanoide padrão para os NPCs futuros, para reaproveitar animações.
+- A remodelagem detalhada fica para depois. Blender, novos pacotes CC0 e modelagem detalhada ficam em espera.
+- Manter os modelos fáceis de trocar. Usar um esqueleto humanoide padrão para os NPCs futuros, para reaproveitar animações.
 - **Aguardam os modelos definitivos.** Dedos ajustados a cada objeto pego. Animações felinas e emoções do Tutu. Posturas de carregar madeira, pedra e aldeões.
 
 ### Desempenho
