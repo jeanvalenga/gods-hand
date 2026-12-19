@@ -24,6 +24,21 @@ var gesto := 0.0
 var carinho := false
 var ponto := Vector3.INF
 var inclinacao := Vector2.ZERO
+var relaxamento := 0.0
+var peso := 0.0
+
+# Volume da caixa local na escala do mundo. Girar a pedra não altera o peso.
+const VOLUME_MAXIMO := 12.0
+
+func peso_da_pedra(objeto: Node3D, caixa: AABB) -> float:
+	if not objeto.scene_file_path.ends_with("/pedra.glb"):
+		return 0.0
+	return caixa.get_volume() * absf(objeto.global_basis.determinant()) / VOLUME_MAXIMO
+
+func dedos_em_repouso(t: float) -> Vector4:
+	# O indicador fica mais solto. Os outros dedos flexionam em tempos diferentes.
+	return Vector4(0.16 + 0.05 * sin(t * 1.7), 0.32 + 0.065 * sin(t * 1.36 + 0.5),
+		0.44 + 0.055 * sin(t * 1.13 + 1.1), 0.57 + 0.065 * sin(t * 1.52 + 2.0))
 
 func _init(modelo: Node3D) -> void:
 	mao = modelo
@@ -60,6 +75,7 @@ func vincular(parte: MeshInstance3D, i: int, pele: Skin) -> void:
 	parte.skeleton = parte.get_path_to(ossos)
 
 func pegar(objeto: Node3D, fogo: bool, caixa: AABB) -> void:
+	peso = peso_da_pedra(objeto, caixa)
 	gesto = 0
 	fechamento = 0
 	var tipo := objeto.scene_file_path.get_file().get_basename()
@@ -87,20 +103,25 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	if objeto and objeto != anterior:
 		pegar(objeto, objeto == vila.milagres.bola, vila.caixas.get(objeto,AABB()))
 	anterior = objeto
-	fechamento = move_toward(fechamento, 1 if objeto else 0, dt / (0.3 if objeto else 0.2))
+	fechamento = move_toward(fechamento, 1 if objeto else 0, dt / (0.3 + peso * 0.14 if objeto else 0.2))
 	var f := smoothstep(0,1,fechamento)
 	var apontar: bool = vila.construcao.tipo != ""
+	var livre: bool = not objeto and not apontar and vila.ancora == null and vila.milagres.escolha == "" and gesto <= 0
+	var preparar: bool = livre and is_instance_valid(vila.iluminado) and not vila.pesada_demais(vila.iluminado)
+	var tempo: float = vila.tempo
 	var repouso := 0.12
 	var elevacao := minf(1.7,vila.distancia * 0.08)
 	if vila.ancora != null:
 		repouso = 0.95
 		elevacao = 1.2
-	elif is_instance_valid(vila.iluminado):
-		repouso = 0.55
+	elif preparar:
+		repouso = 0.32
 		elevacao = 1
 	elif vila.milagres.escolha != "":
 		repouso = -0.05
 	var destino := Vector4(0,1.2,1.2,1.2) if apontar else Vector4.ONE * repouso
+	if livre:
+		destino = Vector4(0.07, 0.15, 0.22, 0.32) if preparar else dedos_em_repouso(tempo)
 	var alvo := Vector3.ZERO
 	var giro_gesto := 0.0
 	mao.visible = solo != null or gesto > 0
@@ -116,13 +137,19 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 		destino = Vector4.ONE * (0.23 if carinho else 0.02)
 		gesto = maxf(0,gesto-dt)
 	else:
-		alvo = solo + Vector3.UP * (lerpf(elevacao,1.2+altura,f) + sin(vila.tempo*2.2)*0.15)
+		var onda := 0.10 * sin(tempo * 1.85) + 0.055 * sin(tempo * 2.73)
+		alvo = solo + Vector3.UP * (lerpf(elevacao, 1.2 + altura - 0.28 * peso, f) + onda * relaxamento)
 	if ponto == Vector3.INF:
 		ponto = alvo
 		inclinacao = Vector2.ZERO
+		relaxamento = 0.0
 	# Só o pulso recebe inércia lateral, no referencial da câmera.
 	# A ponta acompanha o cursor de perto mesmo numa mudança brusca.
 	var velocidade := (alvo - ponto).rotated(Vector3.UP, -vila.giro) * 20.0
+	# Ao parar, o punho assenta em torno do ponto de contato. O raio de seleção não muda.
+	var solto := 1.0 - smoothstep(1.0, 10.0, Vector2(velocidade.x, velocidade.z).length())
+	var repousar := (0.35 if preparar else 0.65 + 0.35 * solto) if livre else 0.0
+	relaxamento = lerpf(relaxamento, repousar, 1.0 - exp(-dt * (5.0 if livre else 18.0)))
 	var balanco := Vector2(minf(0.2, velocidade.length() * 0.003), clampf(-velocidade.x * 0.004, -0.3, 0.3))
 	inclinacao = inclinacao.lerp(balanco, 1.0 - exp(-14.0 * dt))
 	ponto = ponto.lerp(alvo, 1.0 - exp(-24.0 * dt))
@@ -131,8 +158,11 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	var escala := lerpf(minf(1,vila.distancia/20),tamanho,f)
 	mao.scale = Vector3.ONE * escala
 	var rolamento := -PI/2 if forma == 0 else 0.0
+	var pulso := Vector3(0.15 + 0.055 * sin(tempo * 1.85 + 0.5),
+		0.34 + 0.065 * sin(tempo * 1.14), 0.19 + 0.07 * sin(tempo * 1.53 + 0.9))
+	pulso *= relaxamento * (1.0 - f)
 	mao.rotation = Vector3((-0.12-repouso*0.1)*(1-f)+inclinacao.x,
-		vila.giro, lerpf(inclinacao.y+giro_gesto,rolamento,f))
+		vila.giro, lerpf(inclinacao.y+giro_gesto,rolamento,f)) + pulso
 	contato = PONTA.lerp(CENTROS[forma],f)
 	mao.position = ponto - ossos.global_basis * contato
 	if objeto:
@@ -140,7 +170,9 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	var passo := 1-exp(-dt*(14 if objeto else 10))
 	var apertar := f if objeto else 0.0
 	curvas = curvas.lerp(destino.lerp(CURVAS[forma],apertar),passo)
-	angulo = angulo.lerp(Vector2(-0.5*repouso,0.75).lerp(POLEGARES[forma],apertar),passo)
+	var polegar_livre := Vector2(-0.5 * repouso, 0.75)
+	polegar_livre += Vector2(-0.15 + 0.045 * sin(tempo * 1.33), -0.19) * relaxamento
+	angulo = angulo.lerp(polegar_livre.lerp(POLEGARES[forma],apertar),passo)
 	polegar.basis = Basis(Vector3.RIGHT,angulo.x) * Basis(Vector3.UP,angulo.y)
 	for i in 4:
 		var c := curvas[i]

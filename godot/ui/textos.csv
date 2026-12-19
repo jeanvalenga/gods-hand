@@ -92,6 +92,7 @@ NIVEL_CIDADE,Cidade
 PAINEL_CIDADE,Madeira  %d    Pedra  %d    População  %d/%d
 PAINEL_DEUS,✦ Fé  %d    Em oração  %d    Alinhamento  %+d
 BOTAO_MENU,Menu
+PEDRA_PESADA,Pedra pesada demais para levantar.
 DICA_MENU,Pausa e abre o menu (Esc)
 SILENCIAR,Silenciar
 ATIVAR_SOM,Ativar som

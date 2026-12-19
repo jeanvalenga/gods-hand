@@ -21,7 +21,7 @@ func testar() -> void:
 		articulada = articulada and parte.mesh.surface_get_arrays(0)[Mesh.ARRAY_WEIGHTS] != null
 	rig.atualizar(vila,Vector3.ZERO,0.5)
 	var nivel = rig.ossos.to_global(rig.PONTA)
-	articulada = articulada and is_equal_approx(rig.curvas.x,0.12)
+	articulada = articulada and rig.curvas.x < rig.curvas.y and rig.curvas.y < rig.curvas.z and rig.curvas.z < rig.curvas.w
 	vila.construcao.tipo = "Casa"
 	rig.atualizar(vila,Vector3(3,6,0),0.5)
 	vila.construcao.tipo = ""
@@ -243,11 +243,81 @@ func testar() -> void:
 	ok = testar_catalogo(vila) and ok
 	ok = testar_fluidez(vila) and ok
 	vila.free()
+	# Cena limpa para o teste da pedra gigante. A pedrada de M5 termina sobre um aldeão.
+	vila = preload("res://avora.tscn").instantiate()
+	root.add_child(vila)
+	vila.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	ok = testar_peso_e_repouso(vila) and ok
+	vila.free()
 	if ok:
 		print("TUDO OK")
 	else:
 		push_error("Falha na suíte de Ávora. Confira os resultados acima.")
 	quit(0 if ok else 1)
+
+func testar_peso_e_repouso(vila) -> bool:
+	vila.som.button_pressed = true  # A cena é liberada no mesmo quadro dos cliques.
+	var mao = vila.mao
+	var pos := Vector3(42, 0, 75)
+	var resultados := {}
+	vila.destacar(null)
+	for i in 90:
+		vila.tempo += 1.0 / 60
+		mao.atualizar(vila, pos, 1.0 / 60)
+	var dedos: Vector4 = mao.curvas
+	var pulso: Vector3 = mao.mao.rotation
+	var altura: float = mao.ponto.y
+	var flutuou := false
+	var girou := false
+	for i in 150:
+		vila.tempo += 1.0 / 60
+		mao.atualizar(vila, pos, 1.0 / 60)
+		flutuou = flutuou or absf(mao.ponto.y - altura) > 0.03
+		girou = girou or pulso.distance_to(mao.mao.rotation) > 0.03
+	resultados.flutua = flutuou and girou
+	resultados.dedos = dedos.distance_to(mao.curvas) > 0.01 and dedos.x < dedos.y and dedos.z < dedos.w
+	var pedra: Node3D
+	var normais := true
+	for n in vila.caixas:
+		if n.scene_file_path.ends_with("/pedra.glb"):
+			normais = normais and not vila.pesada_demais(n)
+			if not pedra:
+				pedra = n
+	if not pedra:
+		return false
+	resultados.normais = normais
+	vila.destacar(pedra)
+	mao.atualizar(vila, pos, 0.5)
+	resultados.prepara = mao.curvas.y < dedos.y and mao.curvas.w < dedos.w
+	vila.destacar(null)
+	var inicio := pedra.position
+	var escala := pedra.scale
+	pedra.scale = Vector3.ONE * 2
+	var pegou := pegar_arvore(vila, pedra)
+	resultados.bloqueio = not pegou and vila.segurado == null and not vila.na_mao and vila.ancora == null and pedra.position == inicio
+	resultados.aviso = vila.construcao.aviso.visible and vila.construcao.aviso.text == tr("PEDRA_PESADA")
+	var impulsos := []
+	var pegadas := []
+	for tamanho in [0.65, 1.0]:
+		pedra.scale = Vector3.ONE * tamanho
+		if not pegar_arvore(vila, pedra):
+			return false
+		mao.atualizar(vila, inicio, 0.2)
+		pegadas.append(mao.fechamento)
+		vila.historico.clear()
+		vila.amostrar(inicio)
+		vila.tempo += 0.1
+		vila.amostrar(inicio + Vector3.RIGHT * 3)
+		impulsos.append(vila.impulso_do_arrasto().length())
+		vila.cancelar(true)
+		mao.atualizar(vila, inicio, 0.3)
+	pedra.scale = escala
+	resultados.peso = pegadas[0] > pegadas[1] and impulsos[0] > impulsos[1] and impulsos[1] > 0
+	resultados.limpo = vila.construcao.aviso.text.is_empty() and pedra.position == inicio
+	print("Repouso e peso ", resultados)
+	return resultados.values().all(func(x): return x)
 
 func testar_fluidez(vila) -> bool:
 	var dt := 1.0 / 60.0

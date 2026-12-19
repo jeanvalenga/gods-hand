@@ -385,6 +385,9 @@ func escolher(chao: Vector3) -> Node3D:
 				escolhido = objeto
 	return escolhido
 
+func pesada_demais(objeto: Node3D) -> bool:
+	return is_instance_valid(objeto) and mao.peso_da_pedra(objeto, caixas[objeto]) > 1.0
+
 func destacar(novo: Node3D) -> void:
 	if is_instance_valid(iluminado):
 		if iluminado == novo:
@@ -433,6 +436,10 @@ func mouse(event: InputEventMouse) -> void:
 			segurado = escolher(chao)
 			if tutu.clicar(chao, segurado):
 				segurado = null
+				return
+			if pesada_demais(segurado):
+				segurado = null
+				som.tocar("cancelar")
 				return
 			if segurado:
 				som.tocar("pegar")
@@ -555,12 +562,16 @@ func _physics_process(dt: float) -> void:
 	camera.environment.fog_light_color = camera.environment.background_color
 	construcao.atualizar(chao)
 	construcao.posicionar_barras()
-	construcao.aviso.visible = not construcao.aviso.text.is_empty()
 	milagres.mirar(chao)
 	if chao != null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "":
 		destacar(escolher(chao))
 	else:
 		destacar(null)
+	if pesada_demais(iluminado):
+		construcao.aviso.text = tr("PEDRA_PESADA")
+	elif construcao.aviso.text == tr("PEDRA_PESADA"):
+		construcao.aviso.text = ""
+	construcao.aviso.visible = not construcao.aviso.text.is_empty()
 	if segurado and chao != null:
 		amostrar(chao)
 		chao = destino(chao)
@@ -599,6 +610,8 @@ func impulso_do_arrasto() -> Vector3:
 	if velocidade.length() <= 13:
 		return Vector3.ZERO
 	velocidade = velocidade.limit_length(75)
+	if segurado and segurado in caixas:
+		velocidade *= 1.0 - 0.3 * mao.peso_da_pedra(segurado, caixas[segurado])
 	return velocidade * 1.1 + Vector3.UP * (7 + velocidade.length() * 0.22)
 
 func solo_em(ponto: Vector3) -> Variant:
