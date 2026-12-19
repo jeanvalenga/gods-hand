@@ -30,7 +30,7 @@ Visual: o terreno é o que mais precisa melhorar, depois a vegetação e a integ
 
 ### Correções da checklist de 18 dez
 
-O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo abaixo para implementar. **Jean liberou em 19 dez seguir direto até a M8, na ordem: M2, M3, M4, M5, M6, M7, U1, M8. B5 e M1 aprovadas na revisão. B5.1, M2, M3 e M4 implementadas pelo Claude, aguardando revisão.** Concluir a lista antes da 2.2. Uma tarefa por vez, com teste em `godot/tests/` quando der e a [lista de regressão](#lista-de-regressão-o-que-já-funciona-e-não-pode-quebrar) conferida.
+O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo abaixo para implementar. **Jean liberou em 19 dez seguir direto até a M8, na ordem: M2, M3, M4, M5, M6, M7, U1, M8. B5 e M1 aprovadas na revisão. M2, M3 e M4 aprovadas. B5.1 e M5 implementadas pelo Claude, aguardando revisão. Decisão do Jean em 19 dez: ao perder o foco da janela, o que está na mão volta ao lugar de origem; na M8, perder o foco também pausa.** Concluir a lista antes da 2.2. Uma tarefa por vez, com teste em `godot/tests/` quando der e a [lista de regressão](#lista-de-regressão-o-que-já-funciona-e-não-pode-quebrar) conferida.
 
 **Bugs**
 
@@ -53,7 +53,7 @@ O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo
 - [x] **M2 · Mato some já no molde da estrada.** Hoje o mato só some quando o trecho é construído. Pronto quando: o mato some enquanto o molde da estrada passa por cima e volta se o molde for cancelado (o cancelamento continua deixando a vegetação intacta).
 - [x] **M3 · Chacoalhar a mão cancela o molde.** Vale para qualquer construção (casa, santuário, totem, estrada), sem precisar do Esc. Pronto quando: mexer a mão rápido de um lado pro outro algumas vezes cancela o molde com um som curto de cancelar; o limite de força é alto, para não disparar ao girar a câmera nem ao mover o mouse normalmente.
 - [x] **M4 · Árvore fica na mão.** Pronto quando: a árvore arrancada fica na mão sem segurar o botão; segurar o clique de novo planta no ponto (respeitando B4); Esc ou chacoalhar (M3) solta a árvore, que cai deitada. Substitui a regra antiga de replantar só soltando com a mão parada; atualizar a lista de regressão ao entregar.
-- [ ] **M5 · Pedra fica na mão.** Hoje a pedra se comporta como a árvore e é plantada ao soltar o botão, o que impede a missão de acertar um aldeão. Pronto quando: a pedra fica na mão depois de pegar; o clique solta e ela sai com a velocidade da mão naquele momento (parada cai, em movimento é arremessada); chacoalhar só cancela se não houver clique; a missão de acertar um aldeão com pedra fica possível.
+- [x] **M5 · Pedra fica na mão.** Hoje a pedra se comporta como a árvore e é plantada ao soltar o botão, o que impede a missão de acertar um aldeão. Pronto quando: a pedra fica na mão depois de pegar; o clique solta e ela sai com a velocidade da mão naquele momento (parada cai, em movimento é arremessada); chacoalhar só cancela se não houver clique; a missão de acertar um aldeão com pedra fica possível.
 - [ ] **M6 · Fogo visível e lançamento melhor.** Hoje a mão fica vazia com o milagre do fogo ativo e não dá para saber se está pronto. Pronto quando: uma chama aparece na mão enquanto o milagre está ativo e o lançamento tem um efeito mais bonito. Espalhar fogo de verdade fica para depois.
 - [ ] **M7 · Chuva brota flores e mato.** Pronto quando: além de árvores, a chuva faz brotar flores e mato na grama livre, nunca em estrada, praça, plantação ou construção.
 
@@ -103,6 +103,7 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 18 dez · Godot 4.8 no Windows, F5. Conferir o save existente antes de iniciar outra partida. Respostas do Jean em 18 dez anotadas em cada item; as correções estão em [correções da checklist](#correções-da-checklist-de-18-dez).
 
 - [ ] Desempenho · Fechar o jogo e abrir [Testar-desempenho.cmd](COMO_RODAR.md#teste-de-desempenho) no notebook. Deixar a janela ativa até terminar os oito cenários. Compartilhar o texto de desempenho.txt.
+- [ ] M5 · Clicar numa pedra e soltar o botão: ela fica na mão. Clicar com a mão parada (cai ali) e mexendo rápido (arremessa na direção do movimento). Acertar um aldeão: ele deve cair, rolar e levantar como na B5, e a missão de acertar um aldeão deve contar. Chacoalhar sem clicar solta a pedra. Com árvore ou pedra na mão, dar Alt+Tab: ela volta pro lugar de onde saiu.
 - [ ] M4 · Clicar numa árvore e soltar o botão: ela deve ficar na mão. Andar com ela, girar e aproximar a câmera. Segurar o clique na grama para plantar, numa estrada para ver que fica deitada e perto do Tutu ou do depósito. Clique curto parado (cai deitada) e em movimento (arremessa). Esc e chacoalhar soltam deitada. Dizer se 0,3 s para plantar está bom.
 - [ ] M3 · Com o molde de casa, santuário, totem e estrada na mão, chacoalhar o mouse rápido de um lado para o outro umas três vezes. O molde deve sumir com um som curto. Mover o mouse normal, girar a câmera com o direito ou o central, arrastar o mapa e mexer devagar não podem cancelar. Dizer se o chacoalhão está fácil ou difícil demais.
 - [ ] M2 · Passar o molde da estrada por cima de mato alto. O mato deve sumir conforme a faixa avança, voltar quando o mouse recua a ponta e voltar todo com Esc. Ao confirmar, o mato da faixa inteira some e não volta, nem ao salvar e continuar. Ver se desenhar uma estrada longa sobre muito mato dá engasgo.
@@ -147,7 +148,7 @@ Complementar com o encaixe dos dedos, chapéus e cargas em movimento, carinho e 
 
 ## Lista de regressão (o que já funciona e não pode quebrar)
 - Mão pequena, seleção pela ponta dos dedos, brilho no que está apontado
-- Pegar e soltar aldeão, pedra e árvore; arremessar
+- Pegar e soltar aldeão, pedra e árvore; arremessar; pedra e árvore ficam na mão depois do clique (M4, M5); Alt+Tab devolve o que está na mão ao lugar de origem
 - Árvore fica na mão depois do clique (M4); segurar o clique de novo planta, só fora da praça e das vias, inclusive as em obra (na via fica deitada); clique curto solta (parada cai deitada, em movimento é arremessada); Esc ou chacoalhar soltam deitada; árvore arremessada cai deitada; Tutu recolhe árvores deitadas
 - Clique no Tutu abre o menu; carinho/tapa ensinam o Tutu
 - Construir casa, santuário, totem (sobem do chão)

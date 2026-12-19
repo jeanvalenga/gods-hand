@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## M5 · Pedra fica na mão
+
+19 dez, pelo Claude. A pedra também fica na mão depois do clique. O próximo clique solta na hora em que o botão desce, com a velocidade da mão naquele momento: parada cai, em movimento é arremessada. Esc e chacoalhar sem clique soltam a pedra ali. A pedrada num aldeão agora usa a queda da B5, na direção da pedra, e a missão de acertar um aldeão passou a ser possível. O giro de atordoado saiu do jogo, porque mais nada o usava. Decisão do Jean: ao perder o foco da janela (Alt+Tab), o que está na mão volta para o lugar de origem em pé, em vez de cair deitado. Teste novo `testar_pedra_na_mao`, e o de árvore na mão passou a conferir o Alt+Tab.
+
 ## M4 · Árvore fica na mão
 
 19 dez, pelo Claude. Um clique numa árvore arranca e ela fica na mão sem segurar o botão (`na_mao` em `avora.gd`). Segurar o clique de novo por 0,3 s planta no ponto, com as regras de antes: só fora da praça e das vias, e na via ela fica deitada (B4). Um clique curto solta com a velocidade da mão, como vai ser a pedra na M5: parada cai deitada, em movimento é arremessada. O backlog não dizia o que fazer com o clique curto, e essa escolha mantém o arremesso da árvore. Esc e chacoalhar sem clique soltam a árvore deitada onde a mão está. Aldeão e pedra continuam como antes. Junto: com algo na mão, mexer a câmera sem mexer o mouse agora também tira a mão do ponto de origem (antes, a árvore voltava ao lugar de origem). Teste novo `testar_arvore_na_mao` e o teste geral de pegar e arremessar ajustado.
