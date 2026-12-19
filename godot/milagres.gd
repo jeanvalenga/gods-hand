@@ -94,6 +94,7 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 			vila.segurado = bola
 			vila.origem = p
 			vila.clique = e.position
+			vila.vista_no_clique = vila.camera.global_transform
 			vila.historico.clear()
 			vila.amostrar(p)
 		else:

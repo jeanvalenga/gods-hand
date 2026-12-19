@@ -43,6 +43,12 @@ const OBJETIVOS = {
 }
 var som := preload("res://som.gd").new()
 var chacoalho := preload("res://chacoalho.gd").new()
+# M4: a árvore arrancada fica na mão sem segurar o botão. Segurar o clique de novo planta,
+# um clique curto solta com a velocidade da mão, Esc ou chacoalhar soltam deitada.
+const SEGURAR_PARA_PLANTAR := 0.3
+var na_mao := false
+var vista_no_clique := Transform3D()
+var apertou_em := -1.0
 var iluminado: Node3D
 var brilho := StandardMaterial3D.new()
 var lume := 0
@@ -317,7 +323,9 @@ func cancelar() -> void:
 	construcao.cancelar()
 	eventos.clear()
 	ancora = null
-	if segurado:
+	if na_mao:
+		largar_deitada()
+	elif segurado:
 		segurado.position = origem
 		segurado = null
 
@@ -376,6 +384,12 @@ func mouse(event: InputEventMouse) -> void:
 		elif event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
 			giro -= event.relative.x * 0.008
 			inclinacao = clampf(inclinacao + event.relative.y * 0.005, 0.12, 1.4)
+	elif event.button_index == MOUSE_BUTTON_LEFT and na_mao:
+		if event.pressed:
+			apertou_em = tempo
+		elif apertou_em >= 0:
+			apertou_em = -1
+			largar(terreno())
 	elif event.button_index == MOUSE_BUTTON_LEFT:
 		var chao = terreno()
 		if event.pressed and chao != null:
@@ -387,12 +401,17 @@ func mouse(event: InputEventMouse) -> void:
 				som.tocar("pegar")
 				origem = segurado.position
 				clique = cursor
+				vista_no_clique = camera.global_transform
 				historico.clear()
 				amostrar(chao)
 			elif not construcao.copiar(chao):
 				ancora = chao
 		elif not event.pressed:
-			if segurado:
+			if segurado and fica_na_mao(segurado):
+				na_mao = true
+				apertou_em = -1
+				chacoalho.zerar()
+			elif segurado:
 				soltar(chao)
 				segurado = null
 			ancora = null
@@ -404,20 +423,67 @@ func mouse(event: InputEventMouse) -> void:
 	atualizar_camera()
 
 # M3: chacoalhar a mão com um molde na mão cancela, sem precisar do Esc.
+# M4: com a árvore na mão e sem clique, chacoalhar solta a árvore deitada.
 # Girar a câmera (direito ou central) e arrastar o mapa não contam.
 func chacoalhou(event: InputEventMouseMotion) -> bool:
-	if construcao.tipo == "" or ancora != null or event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
+	var arvore := na_mao and apertou_em < 0
+	if (construcao.tipo == "" and not arvore) or ancora != null or event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
 		chacoalho.zerar()
 		return false
 	if not chacoalho.registrar(event.relative.x, get_viewport().get_visible_rect().size.x, tempo):
 		return false
 	som.tocar("cancelar")
-	construcao.cancelar()
+	if arvore:
+		largar_deitada()
+	else:
+		construcao.cancelar()
 	return true
+
+func fica_na_mao(objeto: Node3D) -> bool:
+	return objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb")
+
+# Clique curto com a árvore na mão: parada cai deitada, em movimento é arremessada.
+func largar(chao: Variant) -> void:
+	if chao == null:
+		return
+	var ponto := destino(chao)
+	amostrar(ponto)
+	var impulso := impulso_do_arrasto()
+	var objeto := segurado
+	segurado = null
+	na_mao = false
+	if impulso.is_zero_approx():
+		pousar(objeto, ponto, Vector3.ZERO, true)
+	else:
+		objeto.position = ponto + Vector3.UP * 1.2
+		voos[objeto] = impulso
+
+func largar_deitada() -> void:
+	var chao = terreno()
+	var ponto := destino(chao) if chao != null else origem
+	var objeto := segurado
+	segurado = null
+	na_mao = false
+	apertou_em = -1
+	pousar(objeto, ponto, Vector3.ZERO, true)
+
+# Segurar o clique de novo com a árvore na mão planta no ponto (na via, B4 deixa deitada).
+func plantar_se_segurou() -> void:
+	if not na_mao or apertou_em < 0 or tempo - apertou_em < SEGURAR_PARA_PLANTAR:
+		return
+	var chao = terreno()
+	if chao == null:
+		return
+	var objeto := segurado
+	segurado = null
+	na_mao = false
+	apertou_em = -1
+	pousar(objeto, destino(chao), Vector3.ZERO)
 
 func destino(chao: Variant) -> Vector3:
 	# Clicar na copa sem arrastar deve manter a base da árvore onde estava.
-	if chao == null or chao.y <= 0 or cursor.distance_to(clique) < 3:
+	# Com a árvore presa na mão, mover a câmera também conta como sair do lugar.
+	if chao == null or chao.y <= 0 or (cursor.distance_to(clique) < 3 and camera.global_transform.is_equal_approx(vista_no_clique)):
 		return origem
 	return chao
 
@@ -432,6 +498,7 @@ func _physics_process(dt: float) -> void:
 	for evento in eventos:
 		mouse(evento)
 	eventos.clear()
+	plantar_se_segurou()
 	milagres.atualizar(dt)
 	rotinas.atualizar(dt)
 	if ancora == null:
@@ -514,7 +581,7 @@ func atualizar_voos(dt: float) -> void:
 		else:
 			pousar(objeto, solo, impacto)
 
-func pousar(objeto: Node3D, solo: Variant, impacto: Vector3) -> void:
+func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false) -> void:
 	som.tocar("soltar")
 	var fonte: bool = objeto in rotinas.reservas
 	if solo == null:
@@ -550,7 +617,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3) -> void:
 			remover_arvore(objeto)
 			return
 		# A árvore ocupa espaço diferente deitada. Definir a posição do tronco antes de acomodar.
-		objeto.rotation.z = PI/2 if lancado or construcao.ligado(p, true) else 0.0
+		objeto.rotation.z = PI/2 if lancado or deitar or construcao.ligado(p, true) else 0.0
 	if lancado:
 		for m in rotinas.moradores:
 			if not m.corpo.visible or m.corpo in voos or m.corpo == tutu.carga or m.corpo == segurado:
