@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## M8 · Menu de pausa
+
+19 dez, pelo Claude. Com a mão vazia, o Esc pausa a vila e abre o menu (`godot/ui/menu_pausa.gd`, janela do guia): Continuar, Salvar, Carregar, Opções e Sair. Com molde, árvore ou pedra na mão, o Esc só cancela, como antes. Salvar tem três espaços (`avora-espaco-1..3.save`) com resumo de dia, aldeões e fé; Carregar lista os três e o salvamento automático, que continua sendo o `avora.save` de sempre (saves antigos abrem por ele). Sair pede confirmação quando há progresso desde o último salvamento, com o foco em Cancelar. Perder o foco da janela salva e abre o menu (decisão do Jean). As opções (`godot/opcoes.gd`, salvas em `user://opcoes.cfg`) têm som geral, efeitos e música em barramentos próprios, tela cheia, resolução, limite de FPS, sincronia vertical, idioma (só português) e velocidade e inversão da câmera; valem na hora. Todos os textos da interface saíram do código para `godot/ui/textos.csv` com `tr()`. O tema ganhou estilos de slider, caixa de marcar, abas e lista. Teste novo `testar_menu`.
+
 ## U1 · Ajustes da revisão
 
 19 dez, pelo Claude. O teste do tema passou a cobrir `milagres.gd` e a pasta `ui/`, cores escritas com números e `theme_override` em scripts e cenas. As cores das flores de `milagres.gd` viraram constantes de texto, como as outras cores do mundo. O título da vitória usa o tamanho de título de janela (28) sem quebra, e o teste confere que cabe numa linha. Os botões de milagre ignoram o mouse, então a dica “Falta fé: N” aparece no lugar das mensagens enquanto o cursor está sobre o botão desativado.
