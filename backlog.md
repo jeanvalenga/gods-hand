@@ -108,6 +108,8 @@ Lista do GPT depois do teste do Jean, sobre 54740c6. O Claude faz os itens 1 a 3
 
 ## Checklist das 17h
 
+- [ ] **R6 no branch `curvas`** · Perfil e otimização da caminhada disponíveis para revisão do Claude. Ver [medidas antes e depois](historico.md#r6-em-curvas). Jean confere de perto as esquinas, o freio, o olhar e a meia-volta dos aldeões, a saída pela porta, o pânico e o Tutu contornando casas. Afastar e aproximar a câmera durante o movimento. Comparar o diagnóstico do Windows na mesma máquina e configuração. Aguardar revisão e autorização antes de integrar. Só depois começar a R7.
+
 **Revisão após o teste do Jean** · Fogo e física da pedra aprovados. Conferir primeiro os ajustes novos.
 
 - [ ] Pegar árvore, pedra e aldeão sem segurar. Usar o segundo gesto para soltar ou lançar. Esc solta, outro Esc pausa. Testar também Alt+Tab. Chacoalhar um projeto deve deixar só poeira, sem consumir material.
