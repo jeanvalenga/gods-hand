@@ -29,6 +29,8 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**R9** · Troncos tombam no impacto, preservam 58% do impulso horizontal e usam a física da pedra com mais atrito. Giram ao rolar transversalmente e deslizam no sentido do tronco. O save guarda a fase da queda. Conferência visual na checklist das 17h.
+
 **R8** · Em dobras agudas, o aldeão alcança o vértice antes de mudar de direção. Após 1,5 s sem avanço, tenta uma rota ponto a ponto até o mesmo destino, sem renovar a reserva. Conferência visual na checklist das 17h.
 
 **R6 e R7**. Curvas revisadas pelo Claude e integradas na main (785adb7). Nuvem da chuva em `godot/nuvem.gd`, com retomada pelo tempo restante do milagre. Jean aprovou a aparência da nuvem e confirmou o fim do loop das casas. Ver [checklist](backlog.md#checklist-das-17h).

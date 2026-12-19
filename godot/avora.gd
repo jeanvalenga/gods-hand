@@ -504,7 +504,7 @@ func mouse(event: InputEventMouse) -> void:
 				na_mao = false
 				apertou_em = -1
 				if arvore_deitada(segurado):
-					segurado.rotation.z = 0
+					segurado.rotation = Vector3.ZERO
 				clique = cursor
 				vista_no_clique = camera.global_transform
 				historico.clear()
@@ -683,6 +683,11 @@ func atualizar_voos(dt: float) -> void:
 			continue
 		var tronco: bool = objeto in rotinas.reservas
 		if tronco and objeto in quedas:
+			if quedas[objeto].tempo >= 0.70:
+				pedras.avancar(self, objeto, dt, true)
+				if objeto not in voos:
+					quedas.erase(objeto)
+				continue
 			# Primeiro contato na base. O tronco acelera ao tombar e rebate no chão.
 			var t: float = quedas[objeto].tempo + dt
 			quedas[objeto].tempo = t
@@ -693,11 +698,8 @@ func atualizar_voos(dt: float) -> void:
 			objeto.rotation.z = angulo
 			objeto.position.y = quedas[objeto].base.y + 0.85 * objeto.scale.x * sin(angulo)
 			if t >= 0.70:
-				var base: Vector3 = quedas[objeto].base
-				var impacto_final: Vector3 = voos[objeto]
-				voos.erase(objeto)
-				quedas.erase(objeto)
-				pousar(objeto, base, impacto_final, true, true)
+				# A copa absorve parte do impacto. Conservar o impulso horizontal.
+				voos[objeto] = voos[objeto].slide(Vector3.UP) * 0.58
 			continue
 
 		voos[objeto].y -= 30 * dt
@@ -761,7 +763,8 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			remover_arvore(objeto)
 			return
 		# A árvore ocupa espaço diferente deitada. Definir a posição do tronco antes de acomodar.
-		objeto.rotation.z = PI/2 if lancado or deitar or construcao.ligado(p, true) else 0.0
+		if not (assentado and arvore_deitada(objeto)):
+			objeto.rotation.z = PI/2 if lancado or deitar or construcao.ligado(p, true) else 0.0
 	if lancado:
 		for m in rotinas.moradores:
 			if not m.corpo.visible or m.corpo in voos or m.corpo == tutu.carga or m.corpo == segurado:
@@ -791,7 +794,7 @@ func area(objeto: Node3D, ponto: Vector3) -> Rect2:
 	return projecao(Transform3D(objeto.basis, ponto) * caixas[objeto])
 
 func arvore_deitada(objeto: Node3D) -> bool:
-	return objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb") and absf(objeto.rotation.z) > 1
+	return objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb") and absf(objeto.basis.y.normalized().y) < 0.54
 
 func baque_de(objeto: Node3D) -> String:
 	if objeto.scene_file_path.ends_with("/pedra.glb"):

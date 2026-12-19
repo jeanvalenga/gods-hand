@@ -6,6 +6,10 @@ Registros das entregas e revisões nas respectivas datas. Os números antigos e 
 
 Em dobras agudas, o aldeão alcança o vértice antes de mudar de direção. Após 1,5 s sem avanço, tenta uma rota ponto a ponto até o mesmo destino, sem renovar a reserva.
 
+## R9
+
+Troncos tombam no impacto, preservam 58% do impulso horizontal e usam a física da pedra com mais atrito. Giram ao rolar transversalmente e deslizam no sentido do tronco. O save guarda a fase da queda.
+
 ## R7 · Nuvem da chuva
 
 Doze camadas voltadas para a câmera em alturas diferentes compartilham uma textura procedural de 128 × 128 com transparência e mipmaps. A base é mais escura e o topo recebe mais luz. O deslocamento e a opacidade usam o tempo restante dos nove segundos do milagre, inclusive na retomada de saves. Sem efeito volumétrico, luz ou sombra adicional. Os emissores de gotas e respingos permanecem independentes. Testes em `avora_test.gd` cobrem formação, movimento, dissipação, limpeza e retomada.

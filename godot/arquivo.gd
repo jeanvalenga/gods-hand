@@ -54,12 +54,17 @@ static func corpo(v, n: Node3D) -> Dictionary:
 	var pose := n.transform
 	if n == v.segurado:
 		pose = v.pose_original
-	return {pose=pose, voo=v.voos.get(n)}
+	var dados := {pose=pose, voo=v.voos.get(n)}
+	if n in v.quedas:
+		dados.queda = v.quedas[n].duplicate()
+	return dados
 
 static func posicionar(v, n: Node3D, d: Dictionary) -> void:
 	n.transform = d.pose
 	if d.voo != null:
 		v.voos[n] = d.voo
+		if d.has("queda"):
+			v.quedas[n] = d.queda.duplicate()
 
 # A cidade do jogador num save já lido (versão 2).
 static func cidade_do_jogador(d: Dictionary) -> Dictionary:

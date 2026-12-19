@@ -109,7 +109,11 @@ Lista do GPT depois do teste do Jean, sobre 54740c6. O Claude faz os itens 1 a 3
 
 - [x] R8 · Em dobras agudas, o aldeão alcança o vértice antes de mudar de direção. Após 1,5 s sem avanço, tenta uma rota ponto a ponto até o mesmo destino, sem renovar a reserva.
 
+- [x] R9 · Troncos tombam no impacto, preservam 58% do impulso horizontal e usam a física da pedra com mais atrito. Giram ao rolar transversalmente e deslizam no sentido do tronco. O save guarda a fase da queda.
+
 ## Checklist das 17h
+
+- [ ] **R9** · Soltar na encosta, arremessar de lado, observar colisões com pedras, casas e árvores, salvar rolando e pegar de novo em pé.
 
 - [ ] **R8** · Observar cruzamentos e entregas no lugar do print. Distinguir pausas de passeio de aldeões andando sem sair do lugar.
 

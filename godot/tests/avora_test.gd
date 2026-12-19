@@ -3094,7 +3094,11 @@ func testar_pouso(vila) -> bool:
 	# Árvore arremessada tomba e fica deitada onde caiu.
 	var a := soltar_em_voo(vila, arvore, vila.solo_em(Vector3(40, 0, 82)) + Vector3(0, 2, 0), Vector3(4, 1, 0))
 	salto = Vector2(a.depois.x - a.antes.x, a.depois.z - a.antes.z).length()
-	resultados.arvore = a.parou and salto < 0.01 and absf(arvore.rotation.z - PI / 2) < 0.01 and vila.arvore_deitada(arvore)
+	resultados.arvore = a.parou and salto < 0.01 and absf(arvore.basis.y.normalized().y) < 0.01 and vila.arvore_deitada(arvore)
+	resultados.inercia = arvore.position.x > 40 + 4 * 0.42 + 0.15
+	var normal := Vector3(0, 1, 0.5).normalized()
+	var ladeira: Vector3 = vila.pedras.resposta_solo(Vector3.DOWN * 0.5, normal, 1.0/60, true)
+	resultados.encosta = ladeira.z > 0 and ladeira.y < 0 and ladeira.length() < vila.pedras.resposta_solo(Vector3.DOWN * 0.5, normal, 1.0/60).length()
 	var chao = vila.solo_em(arvore.position)
 	resultados.deitada_no_chao = chao != null and absf(arvore.position.y - (chao.y + 0.85 * arvore.scale.x)) < 0.02
 	# Caindo em cima de outra coisa, ainda é acomodada fora dela.
@@ -3102,6 +3106,21 @@ func testar_pouso(vila) -> bool:
 	var livre: Rect2 = vila.area(pedra, pedra.position)
 	resultados.sem_sobrepor = outra.parou and not vila.area(arvore, arvore.position).intersects(livre)
 	resultados.som = vila.som.sons.has("baque_pedra") and vila.som.sons.has("baque_madeira") and not vila.som.sons.has("soltar")
+	# Sem impulso, o tronco ganha velocidade ao atravessar uma encosta real.
+	var alto: Vector3 = vila.solo_em(Vector3(40, 0, 104))
+	arvore.position = alto + Vector3.UP * 2
+	arvore.rotation = Vector3.ZERO
+	vila.voos[arvore] = Vector3.ZERO
+	for i in 110:
+		vila.atualizar_voos(1.0 / 60)
+	resultados.rolou = arvore.position.z > alto.z + 0.15 and absf(arvore.basis.z.normalized().y) > 0.05
+	var arquivo = preload("res://arquivo.gd")
+	var salvo = arquivo.corpo(vila, arvore)
+	vila.quedas.erase(arvore)
+	arquivo.posicionar(vila, arvore, salvo)
+	resultados.retomada = arvore in vila.quedas and vila.quedas[arvore].tempo >= 0.7
+	assentar(vila, arvore)
+	resultados.parou = arvore not in vila.voos and arvore not in vila.quedas
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Pouso sem teleporte ", resultados, " ", ok)
 	return ok
