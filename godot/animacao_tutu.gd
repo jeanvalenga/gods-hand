@@ -13,6 +13,7 @@ var passada := 0.0
 var levantar := 0.0
 var gesto := ""
 var restante := 0.0
+var olhar := Vector2.ZERO
 
 func _init(corpo: Node3D) -> void:
 	tronco = corpo.find_child("Tronco", true, false)
@@ -29,6 +30,17 @@ func reagir(acao: String) -> void:
 
 func apoio() -> Vector3:
 	return tronco.transform * Vector3(0, 4.2, 1.55)
+
+# O focinho aponta para +Z. Medir no espaço do tronco evita realimentar o giro da cabeça.
+func olhar_para(alvo: Vector3, dt: float) -> void:
+	var destino := Vector2.ZERO
+	if alvo.is_finite() and restante <= 0:
+		var d := tronco.to_local(alvo) - cabeca.position
+		var horizontal := Vector2(d.x, d.z).length()
+		if horizontal > 0.1 and d.z > -0.25 * horizontal:
+			destino.x = clampf(-atan2(d.y, horizontal), -0.32, 0.38)
+			destino.y = clampf(atan2(d.x, d.z), -0.65, 0.65)
+	olhar = olhar.lerp(destino, 1.0 - exp(-8.0 * dt))
 
 func atualizar(dt: float, velocidade: float, carregando: bool) -> void:
 	tempo += dt
@@ -52,8 +64,8 @@ func atualizar(dt: float, velocidade: float, carregando: bool) -> void:
 	tronco.rotation.z = passo * 0.075
 	tronco.scale.y = 1.0 + respirar * 0.012 - susto * 0.23
 	cauda.rotation.z = sin(tempo * 5) * 0.25 + feliz * sin(tempo * 14) * 0.5
-	cabeca.rotation.x = respirar * 0.05 + susto * 0.4 + mastigar * 0.3 + feliz * sin(progresso * TAU * 3) * 0.32
-	cabeca.rotation.y = sin(tempo * 1.6) * 0.1 + susto * sin(progresso * TAU * 3) * 0.48
+	cabeca.rotation.x = olhar.x + respirar * 0.05 + susto * 0.4 + mastigar * 0.3 + feliz * sin(progresso * TAU * 3) * 0.32
+	cabeca.rotation.y = olhar.y + sin(tempo * 1.6) * 0.1 + susto * sin(progresso * TAU * 3) * 0.48
 	boca.scale.y = 1.0 + feliz + mastigar * 1.5 - susto * 0.4
 	for i in 2:
 		var lado := -1.0 if i == 0 else 1.0

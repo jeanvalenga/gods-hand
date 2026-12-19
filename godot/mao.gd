@@ -23,6 +23,7 @@ var tamanho := 1.0
 var gesto := 0.0
 var carinho := false
 var ponto := Vector3.INF
+var inclinacao := Vector2.ZERO
 
 func _init(modelo: Node3D) -> void:
 	mao = modelo
@@ -118,13 +119,20 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 		alvo = solo + Vector3.UP * (lerpf(elevacao,1.2+altura,f) + sin(vila.tempo*2.2)*0.15)
 	if ponto == Vector3.INF:
 		ponto = alvo
-	var velocidade := (alvo-ponto)*20
-	ponto = ponto.lerp(alvo,1-exp(-20*dt))
+		inclinacao = Vector2.ZERO
+	# Só o pulso recebe inércia lateral, no referencial da câmera.
+	# A ponta acompanha o cursor de perto mesmo numa mudança brusca.
+	var velocidade := (alvo - ponto).rotated(Vector3.UP, -vila.giro) * 20.0
+	var balanco := Vector2(minf(0.2, velocidade.length() * 0.003), clampf(-velocidade.x * 0.004, -0.3, 0.3))
+	inclinacao = inclinacao.lerp(balanco, 1.0 - exp(-14.0 * dt))
+	ponto = ponto.lerp(alvo, 1.0 - exp(-24.0 * dt))
+	if not objeto and gesto <= 0:
+		ponto = alvo + (ponto - alvo).limit_length(0.22)
 	var escala := lerpf(minf(1,vila.distancia/20),tamanho,f)
 	mao.scale = Vector3.ONE * escala
 	var rolamento := -PI/2 if forma == 0 else 0.0
-	mao.rotation = Vector3((-0.12-repouso*0.1)*(1-f)+minf(0.2,velocidade.length()*0.003),
-		vila.giro, lerpf(clampf(-velocidade.x*0.004,-0.3,0.3)+giro_gesto,rolamento,f))
+	mao.rotation = Vector3((-0.12-repouso*0.1)*(1-f)+inclinacao.x,
+		vila.giro, lerpf(inclinacao.y+giro_gesto,rolamento,f))
 	contato = PONTA.lerp(CENTROS[forma],f)
 	mao.position = ponto - ossos.global_basis * contato
 	if objeto:
