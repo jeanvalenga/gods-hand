@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## M7 · Chuva brota flores e mato
+
+19 dez, pelo Claude. Durante a chuva, a cada 0,35 s brotam até 3 tufos em volta do centro (até 40 por chuva): 60% de mato (três lâminas verdes) e 40% de flores (haste e pétalas em cruz, em cinco cores). Só na grama livre, com a mesma regra de lugar das árvores (`lugar_de_arvore`): nunca em estrada, praça, plantação ou perto das construções. Cada chuva ganha um canteiro `FloresDaChuva` dentro do nó Mato, então as estradas limpam as flores como limpam o mato. O save guarda os tufos em `flores`, opcional para saves antigos, e eles voltam antes das obras, que recortam de novo os que ficaram sob as estradas. Junto: o acinzentado dos botões de Chuva e Fogo sem fé voltou para `mirar()` (ajuste da revisão da M6). Teste novo `testar_flores`.
+
 ## M6 · Chama na mão e lançamento do fogo
 
 19 dez, pelo Claude. Com o milagre do fogo escolhido e antes de virar bola, uma chama pequena (núcleo e labaredas) fica na ponta da mão e a acompanha depois do movimento do quadro. Ao arremessar, há um clarão na mão e a bola deixa um rastro de fogo e fumaça no mundo. A explosão ganhou um clarão grande que some sozinho e fumaça subindo, branca no mar. Tudo com partículas curtas que se apagam sozinhas. O teste de milagres passou a conferir a chama, o rastro e os efeitos da explosão.
