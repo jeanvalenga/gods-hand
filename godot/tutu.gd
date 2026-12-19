@@ -206,6 +206,17 @@ func buscar() -> void:
 func chance() -> float:
 	return clampf(0.5 + bondade * 0.6, 0.05, 0.95)
 
+func escolher_vitima() -> void:
+	vitima = null
+	var distancia := 45.0
+	for m in vila.rotinas.moradores:
+		if m.corpo == vila.segurado or m.corpo in vila.voos or m.estado not in ["livre","espera","buscar","voltar","rezar","templo"]:
+			continue
+		var d := corpo.position.distance_to(m.corpo.position)
+		if d < distancia:
+			distancia = d
+			vitima = m.corpo
+
 func atualizar(dt: float, chao: Variant) -> void:
 	if dt <= 0 or mapa.region.size == Vector2i.ZERO:
 		return
@@ -277,14 +288,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 			if randf() < chance():
 				buscar()
 			else:
-				var distancia := 45.0
-				for m in r.moradores:
-					if m.corpo == vila.segurado or m.corpo in vila.voos or m.estado not in ["espera","buscar","voltar","rezar","templo"]:
-						continue
-					var d := corpo.position.distance_to(m.corpo.position)
-					if d < distancia:
-						distancia = d
-						vitima = m.corpo
+				escolher_vitima()
 		if caminho.is_empty():
 			passeio -= dt
 			if passeio <= 0:

@@ -484,7 +484,7 @@ func testar_obras(vila) -> bool:
 			return false
 	if c.obras.size() != 3 or r.estoque != {"madeira":10,"pedra":0}:
 		return false
-	var rua = c.cidade(0,30)
+	var rua = c.cidade(30,30)
 	var ponta = camera.unproject_position(vila.solo_em(Vector3(rua.x,0,rua.y)))
 	angulo_inicial = vila.inclinacao
 	botao(vila,ponta,MOUSE_BUTTON_MIDDLE,true)
@@ -506,7 +506,7 @@ func testar_obras(vila) -> bool:
 	if c.tipo != "Estrada":
 		return false
 	for u in [10,-10,14,-14]:
-		var q = c.cidade(u,32)
+		var q = c.cidade(30+u,32)
 		ponta = camera.unproject_position(vila.solo_em(Vector3(q.x,0,q.y)))
 		mover(vila,ponta,MOUSE_BUTTON_MASK_LEFT)
 		if c.valido:
@@ -911,8 +911,10 @@ func testar_revisao() -> bool:
 	var m = r.moradores[0]
 	v.pousar(pedras[1],m.corpo.position,Vector3(15,-20,0))
 	ok = ok and m.estado == "atordoado" and m.tempo == 3 and v.brasa == 3 and r.fe == 60
-	v.tutu.vitima = m.corpo
 	m.corpo.position = v.tutu.corpo.position
+	m.estado = "livre"
+	v.tutu.escolher_vitima()
+	ok = ok and v.tutu.vitima == m.corpo
 	v.tutu.atualizar(0.1,null)
 	ok = ok and v.tutu.carga == m.corpo
 	v.tutu.atualizar(1.31,null)
@@ -1381,7 +1383,12 @@ func testar_inclinacao(vila) -> bool:
 	tracar(c, a, [a + Vector2.UP * 10])
 	ok = ok and c.valido and c.ruim.mesh == null
 	c.cancelar()
-	print("Limite de 25°, subida, descida e trecho suave ", ok)
+	# Na encosta, o eixo passa, mas as bordas têm mais de 2 m de desnível.
+	var lateral := Vector2(42,-20)
+	tracar(c, lateral, [lateral + Vector2.RIGHT * 7])
+	ok = ok and not c.valido and c.motivo == "Terreno muito inclinado" and c.ruim.mesh != null
+	c.cancelar()
+	print("Limite de 25°, subida, descida, trecho suave e encosta lateral ", ok)
 	return ok
 
 func tracar(c, inicio: Vector2, pontos: Array) -> void:
@@ -1700,11 +1707,15 @@ func testar_arrasto_praca(vila) -> bool:
 	vila.cancelar()
 	vila.alvo = anterior
 	vila.atualizar_camera()
-	for uv in [Vector2(-9,0), Vector2(0,0), Vector2(30,15), Vector2(8,11.5), Vector2(0,30)]:
+	for uv in [Vector2(-9,0), Vector2(0,0), Vector2(30,15), Vector2(8,11.5), Vector2(30,30)]:
 		q = c.cidade(uv.x, uv.y)
 		var esperado = uv.y == 11.5 or uv.y == 30
 		var copiou = c.copiar(vila.solo_em(Vector3(q.x,0,q.y)))
 		ok = ok and copiou == esperado and (not copiou or c.tipo == "Estrada")
 		vila.cancelar()
+	for curva in [Vector2(46,0), Vector2(-46,0), Vector2(0,31)]:
+		ok = ok and c.origem_do_arrasto(c.cidade(curva.x, curva.y)) == null
+	for ponta in [Vector2(74,-14), Vector2(-76,10), Vector2(-4,62)]:
+		ok = ok and c.origem_do_arrasto(c.cidade(ponta.x, ponta.y)) != null
 	print("Arrasto na praça, borda e pontas de rua ", ok)
 	return ok

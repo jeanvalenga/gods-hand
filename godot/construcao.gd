@@ -64,8 +64,18 @@ func cidade(u: float, v: float) -> Vector2:
 
 func _init(cena: Node3D) -> void:
 	vila = cena
-	for r in [[-46,0,46,0,5],[-30,-28,-30,31,3.6],[30,-28,30,31,3.6],[0,12,0,31,3.2],[46,0,74,-14,2.4],[-46,0,-76,10,2.4],[0,31,-4,62,2.4]]:
-		vias.append({a=cidade(r[0],r[1]), b=cidade(r[2],r[3]), raio=r[4]*0.5, pronta=true, terra=true})
+	# As trilhas continuam a rua principal e a rua sul. A emenda não é uma ponta.
+	for r in [
+		[-46,0,46,0,5,false,false],
+		[-30,-28,-30,31,3.6,true,true],
+		[30,-28,30,31,3.6,true,true],
+		[0,12,0,31,3.2,true,false],
+		[46,0,74,-14,2.4,false,true],
+		[-46,0,-76,10,2.4,false,true],
+		[0,31,-4,62,2.4,false,true],
+	]:
+		vias.append({a=cidade(r[0],r[1]), b=cidade(r[2],r[3]), raio=r[4]*0.5,
+			pronta=true, terra=true, primeira=r[5], ultima=r[6]})
 	for predio in vila.get_children():
 		if predio.has_meta("tipo_predio"):
 			prontos[predio] = predio.get_meta("tipo_predio")
@@ -651,6 +661,13 @@ func desenhar_faixa(pedras := []) -> bool:
 				ponto.bom = false
 				s = Vector3(q.x,0,q.y)
 			ponto.bordas.append(s + Vector3.UP*(0.13 + 0.05*nivel_novo + ponto.extra))
+		# Na junção, o corte pode deslocar uma borda ao longo da via.
+		var entre: Vector3 = ponto.bordas[1] - ponto.bordas[0]
+		if ponto.bom and inclinado(entre.y, Vector2(entre.x, entre.z).length()):
+			ponto.bom = false
+			ok = false
+			if motivo == "":
+				motivo = AVISO_INCLINACAO
 	var total_trechos := maxi(1, ceili(comprimento/TRECHO - 0.001))
 	var faixas := []
 	var novo := []
