@@ -288,11 +288,22 @@ func atualizar(dt: float, chao: Variant) -> void:
 				ir(Vector2(6,24) + Vector2.RIGHT.rotated(randf()*TAU)*randf_range(16,34))
 	andar(p, velocidade * dt)
 	var moveu := not p.is_equal_approx(r.plano(corpo.position))
+	animacao.olhar_para(alvo_do_olhar(), dt)
 	animacao.atualizar(dt, velocidade if moveu else 0.0, carga != null)
 	if carga:
 		carga.position = corpo.to_global(animacao.apoio())
 	posicionar_menu()
 	atualizar_painel()
+
+func alvo_do_olhar() -> Vector3:
+	var mao: Vector3 = vila.mao.ponto
+	if seguir > 0 or corpo.position.distance_squared_to(mao) < 100.0:
+		return mao
+	# Reaproveita o alvo da tarefa, sem varrer a vila a cada quadro.
+	var alvo := vitima if is_instance_valid(vitima) else arvore
+	if is_instance_valid(alvo) and corpo.position.distance_squared_to(alvo.position) < 100.0:
+		return alvo.position + Vector3.UP
+	return Vector3.INF
 
 func andar(p: Vector2, passo: float) -> void:
 	if not caminho.is_empty():

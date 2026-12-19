@@ -1,6 +1,19 @@
 extends RefCounted
 
-# O GLB conserva os piv?s da vers?o procedural web. S? movemos a arte.
+const Cadeia = preload("res://articulacao_tutu.gd")
+var coluna: Cadeia
+var rabo: Cadeia
+var ponta: Node3D
+var repouso_ponta: Transform3D
+var orelhas: Array[Node3D]
+var bases: Array[Basis]
+var ombros: Array[Vector3]
+var pescoco: Vector3
+var quadril: Array[Vector3]
+var modelo: Node3D
+var rumo: float
+var impulso := 0.0
+var atraso := PackedFloat32Array()
 var tronco: Node3D
 var cabeca: Node3D
 var boca: Node3D
@@ -13,6 +26,7 @@ var passada := 0.0
 var levantar := 0.0
 var gesto := ""
 var restante := 0.0
+var olhar := Vector2.ZERO
 
 func _init(corpo: Node3D) -> void:
 	tronco = corpo.find_child("Tronco", true, false)
@@ -21,6 +35,28 @@ func _init(corpo: Node3D) -> void:
 	cauda = tronco.get_node("Cauda")
 	pernas = [tronco.get_node("PernaE"), tronco.get_node("PernaD")]
 	bracos = [tronco.get_node("BracoE"), tronco.get_node("BracoD")]
+	pescoco = cabeca.position
+	modelo = corpo
+	rumo = corpo.rotation.y
+	for i in 2:
+		ombros.append(bracos[i].position)
+		quadril.append(pernas[i].position)
+	for no in cabeca.get_children():
+		if no is Node3D and not no is MeshInstance3D and no.position.y > 0.5:
+			orelhas.append(no)
+			bases.append(no.basis)
+	coluna = Cadeia.new(tronco, [Vector3.UP * 1.25, Vector3.UP * 2.17, Vector3.UP * 2.9])
+	for parte in tronco.get_children():
+		if parte is MeshInstance3D:
+			coluna.vincular(parte)
+	ponta = cauda.get_child(1)
+	repouso_ponta = ponta.transform
+	rabo = Cadeia.new(cauda, [Vector3.ZERO, Vector3(-0.16,-0.21,-0.51),
+		Vector3(-0.53,-0.31,-0.95), Vector3(-0.96,-0.1,-1.29),
+		Vector3(-1.29,0.36,-1.47), Vector3(-1.53,0.84,-1.48),
+		Vector3(-1.78,1.28,-1.30), Vector3(-1.95,1.42,-1.13), Vector3(-2.06,1.48,-1.02)])
+	rabo.vincular(cauda.get_child(0))
+	atraso.resize(rabo.curva.size())
 	atualizar(0, 0, false)
 
 func reagir(acao: String) -> void:
@@ -29,6 +65,17 @@ func reagir(acao: String) -> void:
 
 func apoio() -> Vector3:
 	return tronco.transform * Vector3(0, 4.2, 1.55)
+
+# O focinho aponta para +Z. Medir no espaço do tronco evita realimentar o giro da cabeça.
+func olhar_para(alvo: Vector3, dt: float) -> void:
+	var destino := Vector2.ZERO
+	if alvo.is_finite() and restante <= 0:
+		var d := tronco.to_local(alvo) - cabeca.position
+		var horizontal := Vector2(d.x, d.z).length()
+		if horizontal > 0.1 and d.z > -0.25 * horizontal:
+			destino.x = clampf(-atan2(d.y, horizontal), -0.32, 0.38)
+			destino.y = clampf(atan2(d.x, d.z), -0.65, 0.65)
+	olhar = olhar.lerp(destino, 1.0 - exp(-8.0 * dt))
 
 func atualizar(dt: float, velocidade: float, carregando: bool) -> void:
 	tempo += dt
@@ -51,12 +98,46 @@ func atualizar(dt: float, velocidade: float, carregando: bool) -> void:
 	tronco.position.y = 0.04 + 0.21 * absf(passo) + salto
 	tronco.rotation.z = passo * 0.075
 	tronco.scale.y = 1.0 + respirar * 0.012 - susto * 0.23
-	cauda.rotation.z = sin(tempo * 5) * 0.25 + feliz * sin(tempo * 14) * 0.5
-	cabeca.rotation.x = respirar * 0.05 + susto * 0.4 + mastigar * 0.3 + feliz * sin(progresso * TAU * 3) * 0.32
-	cabeca.rotation.y = sin(tempo * 1.6) * 0.1 + susto * sin(progresso * TAU * 3) * 0.48
+	var torcao := passo * (1.0 - levantar)
+	coluna.ossos.set_bone_pose_rotation(0, Quaternion(Vector3.UP, -0.10 * torcao))
+	coluna.ossos.set_bone_pose_rotation(1, Quaternion.from_euler(Vector3(0.07 * passada + respirar * 0.02, 0.15 * torcao, 0)))
+	coluna.ossos.set_bone_pose_rotation(2, Quaternion(Vector3.UP, 0.09 * torcao))
+	coluna.ossos.set_bone_pose_scale(1, Vector3(1.0 + 0.016 * respirar, 1, 1.0 + 0.03 * respirar))
+	var peito := coluna.deformacao(2)
+	cabeca.position = peito * pescoco
+	animar_cauda(dt, feliz, susto)
+	for i in orelhas.size():
+		var lado := signf(orelhas[i].position.x)
+		var pulso := pow(maxf(0.0, sin(tempo * (1.5 + lado * 0.21) + lado)), 24)
+		var escuta := maxf(0, lado * olhar.y)
+		orelhas[i].basis = bases[i] * Basis.from_euler(Vector3(-0.42 * susto + 0.12 * escuta, -lado * escuta * 0.3, -lado * (0.23 * pulso + 0.35 * susto)))
+	cabeca.rotation.x = olhar.x + respirar * 0.05 + susto * 0.4 + mastigar * 0.3 + feliz * sin(progresso * TAU * 3) * 0.32
+	cabeca.rotation.y = olhar.y + sin(tempo * 1.6) * 0.1 + susto * sin(progresso * TAU * 3) * 0.48
 	boca.scale.y = 1.0 + feliz + mastigar * 1.5 - susto * 0.4
 	for i in 2:
 		var lado := -1.0 if i == 0 else 1.0
+		pernas[i].position = coluna.deformacao(0) * quadril[i]
+		bracos[i].position = peito * ombros[i]
 		pernas[i].rotation.x = lado * passo
 		var balanco := -lado * passo + respirar * 0.07 - salto * 2.3 - susto * 0.7
 		bracos[i].rotation = Vector3(lerpf(balanco, -2.65, levantar), 0, lado * (0.16 + feliz * 0.45))
+
+# Cada junta recebe o giro filtrado da anterior. A onda se propaga até
+# a ponta mesmo quando o corpo já parou de virar.
+func animar_cauda(dt: float, feliz: float, susto: float) -> void:
+	var atual: float = modelo.rotation.y
+	var giro := angle_difference(rumo, atual)
+	rumo = atual
+	impulso = clampf(impulso * exp(-5 * dt) - giro, -0.9, 0.9)
+	var onda := sin(tempo * 2.5) * 0.28 + feliz * sin(tempo * 10) * 0.36
+	cauda.rotation.z = onda * 0.5
+	var anterior := impulso + onda
+	for i in atraso.size():
+		var u := float(i) / (atraso.size()-1)
+		atraso[i] = lerpf(atraso[i], anterior, 1.0 - exp(-16 * dt))
+		anterior = atraso[i]
+		var fase_local := tempo * 3.6 - u * 5.6
+		var flexao := (0.06 + 0.08 * u) * sin(fase_local) + susto * 0.08
+		var lateral := 0.24 * anterior + 0.07 * cos(fase_local)
+		rabo.ossos.set_bone_pose_rotation(i, Quaternion.from_euler(Vector3(flexao, lateral, -0.09 * sin(fase_local + 0.5))))
+	ponta.transform = rabo.deformacao(atraso.size()-1) * repouso_ponta

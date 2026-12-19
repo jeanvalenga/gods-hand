@@ -28,6 +28,10 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+Jean aprovou a fluidez em jogo. Integrada na main, em Compatibility. Próximas verificações na [checklist](backlog.md#checklist-das-17h).
+
+### Estado da Alpha
+
 - **Godot 4.8 · Alpha 0.1 em planejamento.** Fase 1 aprovada. A 2.1 está implementada. As fichas em `godot/catalogo.gd` usam chaves de tipo e ordem das casas compatíveis com os saves v1. O save local `user://avora.save` é independente da web.
 - **Nova ordem (18 dez, revista):** (1) Godot AI concluído (4.6.2); (2) validar na GTX 1050 Ti e concluir a migração para Forward+ com DirectX 12 no Windows (comparação no branch `teste/forward-plus`, sem merge); (3) etapa curta de movimentação da mão, dos aldeões e do Tutu; (4) retomar a Alpha 0.1; (5) renovação visual com Higgsfield no futuro. **Nenhuma funcionalidade nova começa sem aprovação do Jean.** Ver [prioridades no backlog](backlog.md#prioridades) e as decisões de [renderização](planejamento.md#renderização), [direção visual](planejamento.md#direção-visual) e [desempenho](planejamento.md#desempenho).
 - [Simulação independente](planejamento.md#famílias-e-autonomia) concluída. Rodar com `node ferramentas/familias.js` e verificar com `node --test tests/familias.test.cjs tests/populacao.test.cjs`. Atalho de desempenho pronto. Aguardar o relatório do notebook. Na progressão planejada, 40 moradores é um marco. A tela de vitória atual ainda existe até definirmos os objetivos da ilha. **Checklist respondida pelo Jean em 18 dez:** as correções e mecânicas aprovadas estão em [correções da checklist](backlog.md#correções-da-checklist-de-18-dez) e já foram autorizadas. B1 a B3 implementadas no Godot 4.8, com revisão do Claude e ajustes em B1.1, B2 e B3. B4, B5 e B6 implementadas. B5 e M1 aprovadas na revisão.

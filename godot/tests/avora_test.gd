@@ -13,15 +13,18 @@ func testar() -> void:
 	root.add_child(vila)
 	var rig = vila.mao
 	var malhas = rig.mao.find_children("*","MeshInstance3D",true,false)
-	var articulada = rig.ossos.get_bone_count() == 8
-	for i in range(1,5):
+	var articulada = rig.ossos.get_bone_count() == 15
+	for i in range(1,6):
 		var parte = malhas[i]
+		var base := (i - 1) * 3
+		articulada = articulada and rig.ossos.get_bone_parent(base + 1) == base
+		articulada = articulada and rig.ossos.get_bone_parent(base + 2) == base + 1
 		articulada = articulada and parte.get_node(parte.skeleton) == rig.ossos
-		articulada = articulada and parte.skin.get_bind_count() == 8
+		articulada = articulada and parte.skin.get_bind_count() == 15
 		articulada = articulada and parte.mesh.surface_get_arrays(0)[Mesh.ARRAY_WEIGHTS] != null
 	rig.atualizar(vila,Vector3.ZERO,0.5)
 	var nivel = rig.ossos.to_global(rig.PONTA)
-	articulada = articulada and is_equal_approx(rig.curvas.x,0.12)
+	articulada = articulada and rig.curvas.x < rig.curvas.y and rig.curvas.y < rig.curvas.z and rig.curvas.z < rig.curvas.w
 	vila.construcao.tipo = "Casa"
 	rig.atualizar(vila,Vector3(3,6,0),0.5)
 	vila.construcao.tipo = ""
@@ -103,8 +106,9 @@ func testar() -> void:
 			var fechado = m.fechamento > 0 and m.fechamento < 1
 			for quadro in 18:
 				vila._physics_process(1.0 / 60)
-			for i in 8:
-				fechado = fechado and m.ossos.get_bone_pose_rotation(i).get_angle() > 0.55
+			for i in 15:
+				var minimo := 0.15 if i >= 12 else (0.30 if i % 3 == 2 else 0.55)
+				fechado = fechado and m.ossos.get_bone_pose_rotation(i).get_angle() > minimo
 			fechado = fechado and m.angulo.x < -0.25
 			fechado = fechado and (absf(mao.rotation.z) > 1.5) == (tipo != "pedra")
 			var centro_mao = m.ossos.to_global(m.contato)
@@ -241,12 +245,218 @@ func testar() -> void:
 	await physics_frame
 	await physics_frame
 	ok = testar_catalogo(vila) and ok
+	ok = testar_fluidez(vila) and ok
+	vila.free()
+	# Cena limpa para o teste da pedra gigante. A pedrada de M5 termina sobre um aldeão.
+	vila = preload("res://avora.tscn").instantiate()
+	root.add_child(vila)
+	vila.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	ok = testar_peso_e_repouso(vila) and ok
 	vila.free()
 	if ok:
 		print("TUDO OK")
 	else:
 		push_error("Falha na suíte de Ávora. Confira os resultados acima.")
 	quit(0 if ok else 1)
+
+func testar_peso_e_repouso(vila) -> bool:
+	vila.som.button_pressed = true  # A cena é liberada no mesmo quadro dos cliques.
+	var mao = vila.mao
+	var pos := Vector3(42, 0, 75)
+	var resultados := {}
+	vila.destacar(null)
+	for i in 90:
+		vila.tempo += 1.0 / 60
+		mao.atualizar(vila, pos, 1.0 / 60)
+	var dedos: Vector4 = mao.curvas
+	var iniciais: Array[Quaternion] = []
+	for i in 15:
+		iniciais.append(mao.ossos.get_bone_pose_rotation(i))
+	var variacao := PackedFloat32Array()
+	var picos := {}
+	var instantes := Vector4.ZERO
+	var extremos := Vector4.ZERO
+	var referencia := Vector4(0.20, 0.36, 0.51, 0.65)
+	variacao.resize(15)
+	var pulso: Vector3 = mao.mao.rotation
+	var altura: float = mao.ponto.y
+	var flutuou := false
+	var girou := false
+	for i in 390:
+		vila.tempo += 1.0 / 60
+		mao.atualizar(vila, pos, 1.0 / 60)
+		for j in 15:
+			var rot: Quaternion = mao.ossos.get_bone_pose_rotation(j)
+			variacao[j] = maxf(variacao[j], iniciais[j].angle_to(rot))
+		for j in 4:
+			var mudanca: float = absf(mao.curvas[j] - referencia[j])
+			if mudanca > extremos[j]:
+				extremos[j] = mudanca
+				instantes[j] = i
+		flutuou = flutuou or absf(mao.ponto.y - altura) > 0.03
+		girou = girou or pulso.distance_to(mao.mao.rotation) > 0.03
+	resultados.flutua = flutuou and girou
+	for i in 4:
+		picos[floori(instantes[i] / 15.0)] = true
+	resultados.dedos = picos.size() == 4 and extremos[extremos.min_axis_index()] > 0.18
+	resultados.juntas = Array(variacao).all(func(a): return a > 0.03)
+	var pedra: Node3D
+	var normais := true
+	for n in vila.caixas:
+		if n.scene_file_path.ends_with("/pedra.glb"):
+			normais = normais and not vila.pesada_demais(n)
+			if not pedra:
+				pedra = n
+	if not pedra:
+		return false
+	resultados.normais = normais
+	vila.destacar(pedra)
+	mao.atualizar(vila, pos, 0.5)
+	resultados.prepara = mao.curvas.y < dedos.y and mao.curvas.w < dedos.w
+	vila.destacar(null)
+	var inicio := pedra.position
+	var escala := pedra.scale
+	pedra.scale = Vector3.ONE * 2
+	var pegou := pegar_arvore(vila, pedra)
+	resultados.bloqueio = not pegou and vila.segurado == null and not vila.na_mao and vila.ancora == null and pedra.position == inicio
+	resultados.aviso = vila.construcao.aviso.visible and vila.construcao.aviso.text == tr("PEDRA_PESADA")
+	var impulsos := []
+	var pegadas := []
+	for tamanho in [0.65, 1.0]:
+		pedra.scale = Vector3.ONE * tamanho
+		if not pegar_arvore(vila, pedra):
+			return false
+		mao.atualizar(vila, inicio, 0.2)
+		pegadas.append(mao.fechamento)
+		vila.historico.clear()
+		vila.amostrar(inicio)
+		vila.tempo += 0.1
+		vila.amostrar(inicio + Vector3.RIGHT * 3)
+		impulsos.append(vila.impulso_do_arrasto().length())
+		vila.cancelar(true)
+		mao.atualizar(vila, inicio, 0.3)
+	pedra.scale = escala
+	resultados.peso = pegadas[0] > pegadas[1] and impulsos[0] > impulsos[1] and impulsos[1] > 0
+	resultados.limpo = vila.construcao.aviso.text.is_empty() and pedra.position == inicio
+	print("Repouso e peso ", resultados)
+	return resultados.values().all(func(x): return x)
+
+func testar_fluidez(vila) -> bool:
+	var dt := 1.0 / 60.0
+	var resultado := {}
+	var mao = vila.mao
+	var alvo := Vector3(42, 0, 75)
+	mao.ponto = Vector3.INF
+	mao.atualizar(vila, alvo, dt)
+	var cursor: Vector2 = vila.cursor
+	alvo.x += 8
+	mao.atualizar(vila, alvo, dt)
+	var pulso: float = mao.inclinacao.length()
+	resultado.mao = vila.cursor == cursor and pulso > 0 and pulso < 0.1 and absf(mao.ponto.x - alvo.x) <= 0.221
+	for i in 30:
+		mao.atualizar(vila, alvo, dt)
+	resultado.repouso = mao.inclinacao.length() < pulso * 0.1
+
+	var t = vila.tutu
+	var a = t.animacao
+	mao.ponto = a.tronco.to_global(a.cabeca.position + Vector3(4, -2, 3))
+	a.olhar = Vector2.ZERO
+	a.olhar_para(t.alvo_do_olhar(), dt)
+	var inicio: float = a.olhar.y
+	for i in 30:
+		a.olhar_para(t.alvo_do_olhar(), dt)
+	a.atualizar(dt, 0, false)
+	resultado.olhar = inicio > 0 and inicio < a.olhar.y and a.olhar.y <= 0.65 and a.cabeca.rotation.y > 0.45 and a.olhar.x > 0
+	mao.ponto = Vector3.INF
+	for i in 60:
+		a.olhar_para(t.alvo_do_olhar(), dt)
+	resultado.relaxa = a.olhar.length() < 0.001
+
+	var r = vila.rotinas
+	var m = r.moradores[0]
+	var outro = r.moradores[1]
+	m.esperar()
+	outro.esperar()
+	m.corpo.position = vila.solo_em(Vector3(42, 0, 75))
+	m.corpo.rotation.y = 0
+	var rota := PackedVector2Array([Vector2(44, 75), Vector2(44, 77)])
+	r.iniciar_rota(m, rota, Vector3(44, 0, 77), "buscar")
+	outro.animar("Man_Walk")
+	var player: AnimationPlayer = m.corpo.get_node("AnimationPlayer")
+	resultado.fase = player.current_animation_position != outro.corpo.get_node("AnimationPlayer").current_animation_position
+	var pico := 0.0
+	var freou := false
+	var curva := false
+	var ritmo := true
+	var giro := true
+	for i in 240:
+		var p: Vector2 = r.plano(m.corpo.position)
+		var antes: float = m.corpo.rotation.y
+		r.andar(m, dt)
+		var q: Vector2 = r.plano(m.corpo.position)
+		giro = giro and absf(angle_difference(antes, m.corpo.rotation.y)) <= 8.01 * dt
+		if i == 0:
+			resultado.arranque = m.velocidade > 0 and m.velocidade < 0.3 and m.corpo.rotation.y > 0
+		if m.caminho.is_empty():
+			break
+		curva = curva or (q.x < 43.99 and q.y > 75.01)
+		pico = maxf(pico, m.velocidade)
+		freou = freou or (q.y > 76.8 and m.velocidade < pico * 0.7)
+		ritmo = ritmo and is_equal_approx(player.speed_scale, p.distance_to(q) / dt / 1.7)
+	resultado.curva = giro and curva
+	resultado.passos = ritmo and pico >= 1.69
+	resultado.chegada = freou and m.velocidade == 0 and m.estado == "trabalhar" and player.current_animation == "Man_Clapping"
+	# A cauda curva ao longo da malha, inclusive com o corpo parado.
+	var ponta: Vector3 = a.ponta.position
+	var inicio_orelha: Basis = a.orelhas[0].basis
+	var inicial: Basis = a.orelhas[1].basis
+	var ligado := true
+	var flexivel := false
+	var orelhas := false
+	var peito: Vector3 = a.cabeca.position
+	a.tempo = 0
+	a.impulso = 0
+	a.atraso.fill(0)
+	a.rumo = t.corpo.rotation.y
+	t.corpo.rotation.y -= 0.9
+	for i in 90:
+		a.atualizar(dt, 0, false)
+		if i == 0:
+			ligado = a.impulso > 0.85
+		var ponta_real: Vector3 = a.rabo.ossos.get_bone_global_pose(8).origin
+		ligado = ligado and ponta_real.distance_to(a.ponta.position) < 0.15
+		flexivel = flexivel or absf(a.atraso[0] - a.atraso[8]) > 0.35
+		orelhas = orelhas or absf(inicio_orelha.x.distance_to(a.orelhas[0].basis.x) - inicial.x.distance_to(a.orelhas[1].basis.x)) > 0.06
+	resultado.cauda = ligado and flexivel and ponta.distance_to(a.ponta.position) > 0.05
+	resultado.orelhas = orelhas
+	resultado.coluna = peito.distance_to(a.cabeca.position) > 0.001
+	var postura = m.postura
+	var posicao: Vector3 = m.corpo.position
+	vila.camera.position = posicao + Vector3.UP * 10
+	mao.mao.show()
+	mao.ponto = m.corpo.to_global(Vector3(4,6,5))
+	m.velocidade = 0.0
+	postura.atualizar(vila, m, dt, 0)
+	m.velocidade = 1.7
+	m.corpo.rotation.y += 0.12
+	postura.atualizar(vila, m, dt, 0.1)
+	resultado.postura = postura.active and postura.inclinacao.x > 0 and postura.inclinacao.y < 0 and postura.olhar.y > 0
+	var esqueleto: Skeleton3D = postura.ossos
+	var pe: int = postura.pes[0]
+	var antes_pe := esqueleto.get_bone_global_pose(pe)
+	var antes_cabeca := esqueleto.get_bone_global_pose(postura.cabeca)
+	postura.normal = Vector3(0.2,1,0).normalized()
+	postura._process_modification_with_delta(dt)
+	var depois_pe := esqueleto.get_bone_global_pose(pe)
+	resultado.declive = not antes_pe.basis.is_equal_approx(depois_pe.basis) and antes_pe.origin.is_equal_approx(depois_pe.origin)
+	resultado.cabeca = not antes_cabeca.basis.is_equal_approx(esqueleto.get_bone_global_pose(postura.cabeca).basis)
+	vila.camera.position = posicao + Vector3.UP * 60
+	postura.atualizar(vila, m, dt, 0.2)
+	resultado.distancia = not postura.active and m.corpo.position == posicao
+	print("Fluidez ", resultado)
+	return resultado.values().all(func(x): return x)
 
 func testar_aparencia(vila) -> bool:
 	var cores := {}

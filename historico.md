@@ -2,6 +2,17 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Movimento do Tutu e dos aldeões · somente no branch `fluidez`
+
+- Tutu recebeu uma coluna de três ossos, respiração na barriga, rotação de ombros e quadril, orelhas independentes e cauda com nove ossos. O giro do corpo se propaga até a ponta branca. Preservadas as poses de interação e a locomoção bípede.
+- O aldeão usa o esqueleto Quaternius com uma camada sobre as animações. Ela orienta o olhar para a mão ou o Tutu, varia a postura e a respiração, acompanha curvas e passos com tronco e membros e orienta os pés pela normal do chão. Uma amostra por morador próximo a cada 0,14 s. A camada perde intensidade entre 32 e 48 unidades da câmera e desliga além desse alcance.
+- Testes em `avora_test.gd` cobrem a resposta da cauda ao giro, a ponta, as orelhas, a coluna, a postura, o olhar, a inclinação dos pés e a desativação à distância. A avaliação visual do Jean continua pendente antes da integração.
+
+## Articulação da mão · somente no branch `fluidez`
+
+- A mão provisória ganhou três ossos por dedo, incluindo a base móvel do polegar. A palma e os dedos são ajustados ao carregar a malha, mantendo o GLB original. As unhas acompanham as pontas.
+- A suíte Ávora verifica as articulações, os tempos distintos dos gestos em repouso e as pegadas. A aparência em movimento ainda depende da avaliação do Jean antes de integrar.
+
 ## Segunda revisão após T1 · M6, M7 e M8
 
 - M8 valida o arquivo uma vez antes de trocar de ilha. Se ele sumir ou falhar na leitura, a lista é atualizada e o menu mostra um aviso. Esc permite retomar a vila.

@@ -10,7 +10,6 @@ const POLEGARES := [Vector2(-1.1,0.7), Vector2(-0.34,-0.3), Vector2(-1.14,-0.3)]
 
 var mao: Node3D
 var ossos := Skeleton3D.new()
-var polegar: Node3D
 var curvas := Vector4.ONE * 0.12
 var angulo := Vector2(-0.06,0.75)
 var contato := PONTA
@@ -23,42 +22,131 @@ var tamanho := 1.0
 var gesto := 0.0
 var carinho := false
 var ponto := Vector3.INF
+var inclinacao := Vector2.ZERO
+var relaxamento := 0.0
+var peso := 0.0
+
+# Volume da caixa local na escala do mundo. Girar a pedra não altera o peso.
+const VOLUME_MAXIMO := 12.0
+
+func peso_da_pedra(objeto: Node3D, caixa: AABB) -> float:
+	if not objeto.scene_file_path.ends_with("/pedra.glb"):
+		return 0.0
+	return caixa.get_volume() * absf(objeto.global_basis.determinant()) / VOLUME_MAXIMO
+
+# Cada cadeia começa no nó do dedo. As medidas seguem os anéis da malha de Ávora.
+const POLEGAR := 4
+const BASE_POLEGAR := Vector3(-0.69, -0.095, 0.11)
+const ARCO := [0.015, 0.075, 0.035, -0.055]
+
+func dedos_em_repouso(t: float) -> Vector4:
+	# Um dedo de cada vez se estica ou se recolhe, com pausas entre os gestos.
+	var flexao := Vector4(0.20, 0.36, 0.51, 0.65)
+	for i in 4:
+		var fase := fposmod(t + [0.0, 4.4, 1.6, 3.05][i], 6.1)
+		var gesto_dedo := sin(PI * minf(fase / 1.22, 1.0))
+		flexao[i] += [0.39, 0.31, -0.36, -0.42][i] * gesto_dedo * gesto_dedo
+		flexao[i] += 0.06 * sin(t * (1.2 + i * 0.27) + i * 1.9)
+	return flexao
+
+func base_dedo(i: int) -> Vector3:
+	return BASE_POLEGAR if i == POLEGAR else Vector3(X[i], ARCO[i], -0.82)
+
+func junta(i: int, distal: bool) -> float:
+	if i == POLEGAR:
+		return 0.75 if distal else 0.38
+	return L[i] * (1.35 if distal else 0.94)
 
 func _init(modelo: Node3D) -> void:
 	mao = modelo
 	var partes := mao.find_children("*", "MeshInstance3D", true, false)
-	polegar = partes[5].get_parent()
 	partes[0].get_parent().add_child(ossos)
-	for i in 4:
+	for i in 5:
 		var raiz := ossos.add_bone("Dedo%d" % i)
+		var meio := ossos.add_bone("Meio%d" % i)
 		var ponta := ossos.add_bone("Ponta%d" % i)
-		ossos.set_bone_parent(ponta, raiz)
-		ossos.set_bone_rest(raiz, Transform3D(Basis.IDENTITY, Vector3(X[i],0,-0.82)))
-		ossos.set_bone_rest(ponta, Transform3D(Basis.IDENTITY, Vector3.FORWARD * L[i]))
+		ossos.set_bone_parent(meio, raiz)
+		ossos.set_bone_parent(ponta, meio)
+		ossos.set_bone_rest(raiz, Transform3D(Basis.IDENTITY, base_dedo(i)))
+		ossos.set_bone_rest(meio, Transform3D(Basis.IDENTITY, Vector3.FORWARD * junta(i, false)))
+		ossos.set_bone_rest(ponta, Transform3D(Basis.IDENTITY, Vector3.FORWARD * (junta(i, true) - junta(i, false))))
 	ossos.reset_bone_poses()
 	var pele := ossos.create_skin_from_rest_transforms()
-	for i in 4:
+	arredondar_palma(partes[0])
+	# O polegar e a unha vêm em um pivô próprio. Incorporar a posição à malha
+	# para os cinco dedos compartilharem o mesmo espaço de repouso.
+	partes[5].get_parent().transform = Transform3D.IDENTITY
+	for i in 5:
 		vincular(partes[i+1], i, pele)
+	var unha: MeshInstance3D = partes[6]
+	var esmalte := unha.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+	esmalte.albedo_color = Color("e3ae95")
+	unha.material_override = esmalte
+	for i in 4:
+		var nova := unha.duplicate() as MeshInstance3D
+		ossos.get_parent().add_child(nova)
+		nova.transform = Transform3D(Basis(Vector3.RIGHT, -0.17) * Basis.from_scale(Vector3(0.103, 0.032, 0.145)),
+			base_dedo(i) + Vector3(0, 0.135, -1.54 * L[i]))
+		vincular(nova, i, pele, true)
+	unha.position += BASE_POLEGAR
+	vincular(unha, POLEGAR, pele, true)
 
-func vincular(parte: MeshInstance3D, i: int, pele: Skin) -> void:
-	# No GLB a posição de repouso já está incorporada nos vértices.
-	var dados := parte.mesh.surface_get_arrays(0)
-	var indices := PackedInt32Array()
-	var pesos := PackedFloat32Array()
-	for v: Vector3 in dados[Mesh.ARRAY_VERTEX]:
-		var w := smoothstep(0.79, 1.23, (-v.z - 0.82) / L[i])
-		indices.append_array([2*i, 2*i+1, 0, 0])
-		pesos.append_array([1-w, w, 0.0, 0.0])
-	dados[Mesh.ARRAY_BONES] = indices
-	dados[Mesh.ARRAY_WEIGHTS] = pesos
+func substituir(parte: MeshInstance3D, dados: Array) -> void:
 	var malha := ArrayMesh.new()
 	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados)
 	malha.surface_set_material(0, parte.mesh.surface_get_material(0))
 	parte.mesh = malha
+
+func arredondar_palma(parte: MeshInstance3D) -> void:
+	var dados := parte.mesh.surface_get_arrays(0)
+	var pontos: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+	for k in pontos.size():
+		var p := pontos[k]
+		var arco := (0.09 - 0.22 * p.x * p.x) * (1.0 - smoothstep(-0.5, 0.85, p.z))
+		p.y += arco
+		p.z -= 0.13 * smoothstep(0.52, 0.94, -p.z)
+		pontos[k] = p
+	dados[Mesh.ARRAY_VERTEX] = pontos
+	substituir(parte, dados)
+
+func vincular(parte: MeshInstance3D, i: int, pele: Skin, unha := false) -> void:
+	var dados := parte.mesh.surface_get_arrays(0)
+	var pontos: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+	var normais: PackedVector3Array = dados[Mesh.ARRAY_NORMAL]
+	var indices := PackedInt32Array()
+	var pesos := PackedFloat32Array()
+	var base := base_dedo(i)
+	var normal := parte.basis.inverse().transposed()
+	for k in pontos.size():
+		var v := pontos[k]
+		if unha:
+			v = parte.transform * v
+			normais[k] = (normal * normais[k]).normalized()
+		elif i == POLEGAR:
+			v += base
+		else:
+			# Desfazer a convergência e a dobra já esculpidas na pose original.
+			var u := clampf((-v.z - 0.82) / L[i], 0, 1.68)
+			v.x += X[i] * 0.13 * u
+			v.y += ARCO[i] + L[i] * (0.085 * u + 0.19 * maxf(0, u - 1.0))
+			v.z -= 0.07 * u * L[i]
+		pontos[k] = v
+		var d := base.z - v.z
+		var meio := 1.0 if unha else smoothstep(-0.18, 0.18, d - junta(i, false))
+		var ponta := 1.0 if unha else smoothstep(-0.13, 0.13, d - junta(i, true))
+		indices.append_array([3*i, 3*i+1, 3*i+2, 0])
+		pesos.append_array([1.0 - meio, meio - ponta, ponta, 0.0])
+	dados[Mesh.ARRAY_VERTEX] = pontos
+	dados[Mesh.ARRAY_NORMAL] = normais
+	dados[Mesh.ARRAY_BONES] = indices
+	dados[Mesh.ARRAY_WEIGHTS] = pesos
+	parte.transform = Transform3D.IDENTITY
+	substituir(parte, dados)
 	parte.skin = pele
 	parte.skeleton = parte.get_path_to(ossos)
 
 func pegar(objeto: Node3D, fogo: bool, caixa: AABB) -> void:
+	peso = peso_da_pedra(objeto, caixa)
 	gesto = 0
 	fechamento = 0
 	var tipo := objeto.scene_file_path.get_file().get_basename()
@@ -86,20 +174,25 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	if objeto and objeto != anterior:
 		pegar(objeto, objeto == vila.milagres.bola, vila.caixas.get(objeto,AABB()))
 	anterior = objeto
-	fechamento = move_toward(fechamento, 1 if objeto else 0, dt / (0.3 if objeto else 0.2))
+	fechamento = move_toward(fechamento, 1 if objeto else 0, dt / (0.3 + peso * 0.14 if objeto else 0.2))
 	var f := smoothstep(0,1,fechamento)
 	var apontar: bool = vila.construcao.tipo != ""
+	var livre: bool = not objeto and not apontar and vila.ancora == null and vila.milagres.escolha == "" and gesto <= 0
+	var preparar: bool = livre and is_instance_valid(vila.iluminado) and not vila.pesada_demais(vila.iluminado)
+	var tempo: float = vila.tempo
 	var repouso := 0.12
 	var elevacao := minf(1.7,vila.distancia * 0.08)
 	if vila.ancora != null:
 		repouso = 0.95
 		elevacao = 1.2
-	elif is_instance_valid(vila.iluminado):
-		repouso = 0.55
+	elif preparar:
+		repouso = 0.32
 		elevacao = 1
 	elif vila.milagres.escolha != "":
 		repouso = -0.05
 	var destino := Vector4(0,1.2,1.2,1.2) if apontar else Vector4.ONE * repouso
+	if livre:
+		destino = Vector4(0.07, 0.15, 0.22, 0.32) if preparar else dedos_em_repouso(tempo)
 	var alvo := Vector3.ZERO
 	var giro_gesto := 0.0
 	mao.visible = solo != null or gesto > 0
@@ -115,16 +208,32 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 		destino = Vector4.ONE * (0.23 if carinho else 0.02)
 		gesto = maxf(0,gesto-dt)
 	else:
-		alvo = solo + Vector3.UP * (lerpf(elevacao,1.2+altura,f) + sin(vila.tempo*2.2)*0.15)
+		var onda := 0.10 * sin(tempo * 1.85) + 0.055 * sin(tempo * 2.73)
+		alvo = solo + Vector3.UP * (lerpf(elevacao, 1.2 + altura - 0.28 * peso, f) + onda * relaxamento)
 	if ponto == Vector3.INF:
 		ponto = alvo
-	var velocidade := (alvo-ponto)*20
-	ponto = ponto.lerp(alvo,1-exp(-20*dt))
+		inclinacao = Vector2.ZERO
+		relaxamento = 0.0
+	# Só o pulso recebe inércia lateral, no referencial da câmera.
+	# A ponta acompanha o cursor de perto mesmo numa mudança brusca.
+	var velocidade := (alvo - ponto).rotated(Vector3.UP, -vila.giro) * 20.0
+	# Ao parar, o punho assenta em torno do ponto de contato. O raio de seleção não muda.
+	var solto := 1.0 - smoothstep(1.0, 10.0, Vector2(velocidade.x, velocidade.z).length())
+	var repousar := (0.35 if preparar else 0.65 + 0.35 * solto) if livre else 0.0
+	relaxamento = lerpf(relaxamento, repousar, 1.0 - exp(-dt * (5.0 if livre else 18.0)))
+	var balanco := Vector2(minf(0.2, velocidade.length() * 0.003), clampf(-velocidade.x * 0.004, -0.3, 0.3))
+	inclinacao = inclinacao.lerp(balanco, 1.0 - exp(-14.0 * dt))
+	ponto = ponto.lerp(alvo, 1.0 - exp(-24.0 * dt))
+	if not objeto and gesto <= 0:
+		ponto = alvo + (ponto - alvo).limit_length(0.22)
 	var escala := lerpf(minf(1,vila.distancia/20),tamanho,f)
 	mao.scale = Vector3.ONE * escala
 	var rolamento := -PI/2 if forma == 0 else 0.0
-	mao.rotation = Vector3((-0.12-repouso*0.1)*(1-f)+minf(0.2,velocidade.length()*0.003),
-		vila.giro, lerpf(clampf(-velocidade.x*0.004,-0.3,0.3)+giro_gesto,rolamento,f))
+	var pulso := Vector3(0.15 + 0.055 * sin(tempo * 1.85 + 0.5),
+		0.34 + 0.065 * sin(tempo * 1.14), 0.19 + 0.07 * sin(tempo * 1.53 + 0.9))
+	pulso *= relaxamento * (1.0 - f)
+	mao.rotation = Vector3((-0.12-repouso*0.1)*(1-f)+inclinacao.x,
+		vila.giro, lerpf(inclinacao.y+giro_gesto,rolamento,f)) + pulso
 	contato = PONTA.lerp(CENTROS[forma],f)
 	mao.position = ponto - ossos.global_basis * contato
 	if objeto:
@@ -132,11 +241,22 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	var passo := 1-exp(-dt*(14 if objeto else 10))
 	var apertar := f if objeto else 0.0
 	curvas = curvas.lerp(destino.lerp(CURVAS[forma],apertar),passo)
-	angulo = angulo.lerp(Vector2(-0.5*repouso,0.75).lerp(POLEGARES[forma],apertar),passo)
-	polegar.basis = Basis(Vector3.RIGHT,angulo.x) * Basis(Vector3.UP,angulo.y)
+	var polegar_livre := Vector2(-0.5 * repouso, 0.75)
+	polegar_livre += Vector2(-0.15 + 0.045 * sin(tempo * 1.33), -0.19) * relaxamento
+	angulo = angulo.lerp(polegar_livre.lerp(POLEGARES[forma],apertar),passo)
+	var solta := relaxamento * (1.0 - f)
+	var oposicao := Basis(Vector3.RIGHT, angulo.x) * Basis(Vector3.UP, angulo.y)
+	ossos.set_bone_pose_rotation(12, oposicao.get_rotation_quaternion())
+	ossos.set_bone_pose_rotation(13, Quaternion(Vector3.RIGHT, -0.19 - 0.14 * sin(tempo * 1.85) * solta - 0.22 * f))
+	ossos.set_bone_pose_rotation(14, Quaternion(Vector3.RIGHT, -0.14 - 0.12 * sin(tempo * 1.85 - 0.65) * solta - 0.16 * f))
 	for i in 4:
 		var c := curvas[i]
-		var abrir := (i-1.5)*0.06*(1-minf(c,1))*(1-f)
-		ossos.set_bone_pose_position(2*i, Vector3(X[i]*lerpf(1,largura,f),0,-0.82))
-		ossos.set_bone_pose_rotation(2*i,Quaternion.from_euler(Vector3(-0.85*c,abrir,0)))
-		ossos.set_bone_pose_rotation(2*i+1,Quaternion(Vector3.RIGHT,-1.05*c))
+		var abrir := (1.5-i) * (0.043 + 0.031 * solta) * (1-minf(c,1)) * (1-f)
+		abrir += 0.045 * sin(tempo * (1.6 + 0.21*i) + i*2.1) * solta
+		var base := base_dedo(i)
+		base.x *= lerpf(1, largura, f)
+		var ajuste := 0.065 * sin(tempo * (2.05 + i*0.17) + i*1.8) * solta
+		ossos.set_bone_pose_position(3*i, base)
+		ossos.set_bone_pose_rotation(3*i, Quaternion.from_euler(Vector3(-0.72*c + ajuste, abrir, 0)))
+		ossos.set_bone_pose_rotation(3*i+1, Quaternion(Vector3.RIGHT, -0.88*c - ajuste))
+		ossos.set_bone_pose_rotation(3*i+2, Quaternion(Vector3.RIGHT, -0.47*c - 0.035*solta))
