@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## R3 · Casas afastadas sem entra e sai
+
+19 dez à noite, pelo Claude. Reproduzido primeiro em teste: uma casa a 88 m do depósito, sem árvores nem pedras livres. Depois de voltar da oração, o aldeão entrava com `sem_tarefa` desligado; em 1 a 5 s saía (`sair` → `espera` → `livre`) e a distribuição o mandava de volta para casa, repetindo o ciclo. Agora quem está em casa só sai com destino: entrega, oração ou uma tarefa da distribuição. Sem isso continua descansando e fica disponível para ser chamado. A tarefa escolhida com ele em casa passa pela porta (`sair_para`) e segue dali, mantendo a reserva; se travar na saída, o prazo libera a reserva como na rua. Se a rota de volta não chega à frente da porta, ele fica livre fora de casa por 60 s em vez de insistir a cada 2 s. `frente_da_casa` tenta a diagonal e os lados antes de cair na própria porta. Teste novo `testar_casa_afastada` (com e sem árvores livres e com a frente da casa bloqueada); o de porta passou a sair com carga para entregar. A coleta continua sem limite de distância na escolha do morador: uma busca longa é uma tarefa de verdade, não um loop.
+
 ## R2 · Queda única do aldeão
 
 19 dez à noite, pelo Claude. No primeiro impacto forte, `atualizar_voos` devolvia o aldeão ao voo com um repique curto; nesse voo ele ficava `suspenso` em pé (Man_Jump) e só no segundo pouso vinha a queda da B5, então parecia cair, levantar e cair de novo. Agora o primeiro impacto já chama a queda (`pousar` → `derrubar`) e o repique (até 2,8 m/s, como antes) acontece deitado, dentro de `atualizar_queda`, somado à altura do corpo enquanto ele rola ou desliza. Vale para arremesso pela mão, pelo Tutu e para a pedrada. `testar_queda` ganhou o caso “queda única”: do primeiro toque até levantar, o aldeão não volta a voar nem fica em pé suspenso, e levanta uma vez.

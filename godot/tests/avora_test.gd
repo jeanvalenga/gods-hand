@@ -248,6 +248,7 @@ func testar() -> void:
 	ok = (await testar_revisao()) and ok
 	ok = (await testar_partida()) and ok
 	ok = (await testar_porta()) and ok
+	ok = (await testar_casa_afastada()) and ok
 	ok = (await testar_menu()) and ok
 	ok = (await testar_cidade()) and ok
 	DirAccess.remove_absolute(opcoes_do_teste)
@@ -1419,6 +1420,9 @@ func testar_porta() -> bool:
 	ok = ok and r.moradores.size() == 17 and not m.corpo.visible and is_equal_approx(m.tempo,tempo)
 	r.assustar(porta)
 	ok = ok and m.estado == "em_casa"
+	# R3: só sai com destino. Com carga para entregar, sai pela porta e vai ao depósito.
+	m.carga = 1
+	m.tempo = 0
 	var saiu := false
 	for i in 90:
 		r.atualizar(0.1)
@@ -3071,4 +3075,67 @@ func testar_pouso(vila) -> bool:
 	resultados.som = vila.som.sons.has("baque_pedra") and vila.som.sons.has("baque_madeira") and not vila.som.sons.has("soltar")
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Pouso sem teleporte ", resultados, " ", ok)
+	return ok
+
+# R3 · Casa afastada: o aldeão só sai de casa com destino (tarefa, oração ou entrega), nunca para
+# ficar livre e voltar. Com e sem árvores e pedras para buscar.
+func testar_casa_afastada() -> bool:
+	var resultados := {}
+	for caso in ["sem_fontes", "com_fontes"]:
+		var caminho := "user://casa-afastada-%d.save" % Time.get_ticks_usec()
+		var jogo = await abrir_partida(caminho)
+		jogo.comecar()
+		var v = jogo.vila
+		var r = v.rotinas
+		var c = v.construcao
+		r.preparar_mapa()
+		r.estoque.madeira = 6
+		c.selecionar("Casa")
+		var deposito: Vector2 = r.plano(v.get_node("Deposito").position)
+		var melhor := Vector2.ZERO
+		var distancia := 0.0
+		for u in range(-60, 61, 6):
+			for z in range(-50, 51, 6):
+				var q = c.cidade(u, z)
+				var solo = v.solo_em(Vector3(q.x, 0, q.y))
+				if solo == null:
+					continue
+				c.atualizar(solo)
+				if c.valido and q.distance_to(deposito) > distancia:
+					distancia = q.distance_to(deposito)
+					melhor = q
+		c.atualizar(v.solo_em(Vector3(melhor.x, 0, melhor.y)))
+		c.confirmar()
+		c.trabalhar(c.obras.back(), 9)
+		var m = r.moradores.back()
+		if caso == "sem_fontes":
+			for n in r.reservas:
+				r.reservas[n] = 0
+		var anterior: String = m.estado
+		var saidas_validas := 0
+		var a_toa := 0
+		for i in 3000:
+			r.atualizar(0.1)
+			if m.estado != anterior:
+				# Saindo de casa, o primeiro estado depois da porta tem de ser um destino de verdade.
+				if anterior in ["em_casa", "sair"] and m.estado not in ["sair", "em_casa"]:
+					if m.estado in ["templo", "buscar", "canteiro", "madeira_obra", "entregar", "fugir"] or (m.estado == "espera" and m.carga > 0):
+						saidas_validas += 1
+					else:
+						a_toa += 1
+				anterior = m.estado
+		resultados[caso] = distancia > 60 and a_toa == 0 and saidas_validas > 0
+		# Frente da casa tomada: procura de lado antes de cair na porta.
+		if caso == "sem_fontes":
+			var porta: Vector3 = m.casa.global_position
+			var frente: Vector3 = (porta - m.casa.get_parent().global_position).slide(Vector3.UP).normalized()
+			var bloqueio := Rect2(r.plano(porta + frente * 1.2) - Vector2.ONE, Vector2.ONE * 2)
+			v.fixos.append(bloqueio)
+			var saida: Vector3 = r.frente_da_casa(m)
+			resultados.frente_de_lado = saida != porta and not bloqueio.has_point(r.plano(saida))
+			v.fixos.pop_back()
+		jogo.free()
+		DirAccess.remove_absolute(caminho)
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Casa afastada ", resultados, " ", ok)
 	return ok

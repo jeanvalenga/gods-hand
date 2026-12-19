@@ -37,6 +37,10 @@ class Morador:
 	# Repique curto no impacto, já caído: velocidade vertical e altura sobre o chão.
 	var repique := 0.0
 	var altura_repique := 0.0
+	# R3: quando a volta para casa falhou (a rota não chega à frente da porta). Evita insistir a cada 2 s.
+	var casa_falhou_em := -INF
+	# Rota que começa depois de sair pela porta (tarefa ou oração escolhida com ele dentro de casa).
+	var depois_de_sair := {}
 	# Pegando fogo (B5.1): chamas no corpo e se corre para a água.
 	var chamas: Node3D
 	var para_agua := false
@@ -68,6 +72,7 @@ class Morador:
 			chamas = null
 		velocidade = 0.0
 		direcao_final = INF
+		depois_de_sair = {}
 		estado = "espera"
 		sem_tarefa = false
 		corpo.show()
@@ -135,13 +140,16 @@ func frente_da_casa(m: Morador) -> Vector3:
 	var porta := m.casa.global_position
 	var centro: Vector3 = m.casa.get_parent().global_position
 	var frente := (porta - centro).slide(Vector3.UP).normalized()
-	for distancia in [1.7, 1.2, 0.7]:
-		var ponto := porta + frente * float(distancia)
-		if vila.fixos.any(func(lote): return lote.has_point(plano(ponto))):
-			continue
-		var solo = vila.solo_em(ponto)
-		if solo != null:
-			return solo
+	# R3: se a frente estiver tomada, tentar na diagonal e de lado antes de desistir na própria porta.
+	for angulo in [0.0, PI / 4, -PI / 4, PI / 2, -PI / 2]:
+		var direcao := frente.rotated(Vector3.UP, angulo)
+		for distancia in [1.7, 1.2, 0.7]:
+			var ponto := porta + direcao * float(distancia)
+			if vila.fixos.any(func(lote): return lote.has_point(plano(ponto))):
+				continue
+			var solo = vila.solo_em(ponto)
+			if solo != null:
+				return solo
 	return porta
 
 func atravessar_porta(m: Morador, entrando: bool) -> void:
@@ -150,6 +158,12 @@ func atravessar_porta(m: Morador, entrando: bool) -> void:
 	m.caminho = PackedVector2Array([plano(m.alvo)])
 	m.corpo.show()
 	m.animar("Man_Walk")
+
+# R3: sai pela porta e só então segue para o destino escolhido com ele dentro de casa.
+func sair_para(m: Morador, caminho: PackedVector2Array, local: Vector3, estado: String) -> void:
+	m.sem_tarefa = false
+	atravessar_porta(m, false)
+	m.depois_de_sair = {caminho=caminho, alvo=local, estado=estado}
 
 func ocupar_casa(casa: Node3D) -> void:
 	var m := nascer(casa)
@@ -294,7 +308,6 @@ func reservar(livres: Array[Morador], tarefa: Node3D, alvo: Vector3, estado: Str
 	var escolhido: Morador
 	var melhor := INF
 	var caminho := PackedVector2Array()
-	var saida := Vector3.ZERO
 	for i in mini(3, candidatos.size()):
 		var m := candidatos[i]
 		var origem := frente_da_casa(m) if m.estado == "em_casa" else m.corpo.position
@@ -309,16 +322,15 @@ func reservar(livres: Array[Morador], tarefa: Node3D, alvo: Vector3, estado: Str
 			melhor = comprimento
 			escolhido = m
 			caminho = rota
-			saida = origem
 	orcamento -= 1
 	if escolhido:
 		escolhido.sem_tarefa = false
 		tentativas.erase(chave)
 		livres.erase(escolhido)
 		if escolhido.estado == "em_casa":
-			caminho.insert(0, plano(saida))
-			escolhido.corpo.show()
-		iniciar_rota(escolhido, caminho, alvo, estado)
+			sair_para(escolhido, caminho, alvo, estado)
+		else:
+			iniciar_rota(escolhido, caminho, alvo, estado)
 		return escolhido
 	fila.rodadas += 1
 	fila.depois = relogio + INTERVALO
@@ -423,7 +435,7 @@ func distribuir() -> void:
 				aguardando = true
 		if fontes[tipo].is_empty() and not aguardando:
 			for m in aptos:
-				if m.estado == "livre" and voltas > 0:
+				if m.estado == "livre" and voltas > 0 and relogio - m.casa_falhou_em > 60:
 					voltas -= 1
 					m.sem_tarefa = true
 					if not ir(m, frente_da_casa(m), "voltar"):
@@ -485,10 +497,7 @@ func rezar_perto(m: Morador) -> bool:
 	var rota := calcular_rota(porta, local.position, "templo", minimo)
 	if rota.is_empty():
 		return false
-	rota.insert(0, plano(porta))
-	m.corpo.show()
-	m.sem_tarefa = false
-	iniciar_rota(m, rota, local.position, "templo")
+	sair_para(m, rota, local.position, "templo")
 	return true
 
 func assustar(centro: Vector2) -> void:
@@ -905,7 +914,9 @@ func andar(m: Morador, dt: float) -> void:
 			if q.distance_to(porta) <= 2.5 and (q - porta).dot(normal_porta) >= 0:
 				atravessar_porta(m, true)
 			else:
+				# R3: não dá para chegar à porta por aqui. Fica livre fora de casa um tempo, sem insistir.
 				m.esperar()
+				m.casa_falhou_em = relogio
 		"entrar":
 			var ocioso := m.sem_tarefa
 			m.esperar()
@@ -915,8 +926,15 @@ func andar(m: Morador, dt: float) -> void:
 			m.estado = "em_casa"
 			m.corpo.hide()
 		"sair":
-			m.esperar()
-			m.tempo = 0
+			var depois: Dictionary = m.depois_de_sair
+			if depois.is_empty():
+				m.esperar()
+				m.tempo = 0
+			else:
+				# A tarefa (fonte, obra, trecho) continua reservada para ele.
+				m.depois_de_sair = {}
+				m.velocidade = 0.0
+				iniciar_rota(m, depois.caminho, depois.alvo, depois.estado)
 		"fugir":
 			m.esperar()
 		"em_chamas":
@@ -943,7 +961,7 @@ func atualizar(dt: float) -> void:
 		if m.estado == "suspenso":
 			m.esperar()
 		fe += dt * 0.015
-		if m.fonte and (m.fonte == vila.tutu.carga or m.fonte == vila.segurado or m.fonte in vila.voos or m.fonte.position != m.alvo):
+		if m.fonte and (m.fonte == vila.tutu.carga or m.fonte == vila.segurado or m.fonte in vila.voos or m.fonte.position != m.depois_de_sair.get("alvo", m.alvo)):
 			m.esperar()
 		if m.estado == "caido":
 			atualizar_queda(m, dt)
@@ -960,7 +978,7 @@ func atualizar(dt: float) -> void:
 			continue
 		if not m.obra.is_empty() and m.obra not in vila.construcao.obras:
 			m.esperar()
-		if m.estado in ["buscar","canteiro","madeira_obra"] and expirou(m, dt):
+		if (m.estado in ["buscar","canteiro","madeira_obra"] or (m.estado == "sair" and not m.depois_de_sair.is_empty())) and expirou(m, dt):
 			continue
 		if not m.caminho.is_empty():
 			andar(m, dt)
@@ -983,13 +1001,15 @@ func atualizar(dt: float) -> void:
 			continue
 		match m.estado:
 			"em_casa":
-				if not m.sem_tarefa:
+				# R3: só sai de casa com um destino. Carga para entregar, uma oração, ou uma tarefa que
+				# a distribuição der (ela já o tira pela frente da casa). Sem isso, descansa mais um pouco.
+				if m.carga > 0 or m.madeira > 0:
 					atravessar_porta(m, false)
 				elif randf() < 0.22 and not oracao_cheia() and rezar_perto(m):
 					m.ja_rezou = true
 					m.viagens = 0
 				else:
-					# A distribuição ainda pode acordá-lo antes da próxima decisão.
+					m.sem_tarefa = true
 					m.tempo = randf_range(10, 20)
 			"espera":
 				m.tempo = 2
