@@ -42,6 +42,10 @@ O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo
 - [ ] **B5 · Aldeão girando igual barata.** Ao ser arremessado pela mão ou levar tapa do Tutu, o aldeão fica girando sem parar. Pronto quando: ele cai, rola um pouco conforme a força, para, levanta e volta ao que fazia. **Fogo fica pendente:** atingido pelo milagre do fogo, o certo é pegar fogo ou morrer, o que depende do sistema de morte; até lá, não precisa mexer no caso do fogo.
 - [ ] **B6 · Esconder a %.** A porcentagem que aparece na tela polui a vista. Pronto quando: a % não aparece mais; se for o andamento da obra, fica só a barrinha.
 
+**Observação para avaliar depois**
+
+- [ ] Uma obra de casa parada ainda chama trabalhadores em `convocar_obras`. Esse comportamento já existia antes da B1.1. Conferir a convocação na pausa e na retomada da obra quando o Jean autorizar.
+
 **Mecânicas aprovadas**
 
 - [ ] **M1 · Conexão de estradas limpa.** Hoje várias ligações viram um emaranhado com círculo e peças sobrepostas (print do Jean). Pronto quando: a estrada nova gruda na existente e vira um cruzamento em T ou em X limpo, sem círculo, sem sobreposição e sem ladrilho piscando; testar com várias ligações seguidas na mesma rua.
@@ -98,6 +102,7 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 18 dez · Godot 4.8 no Windows, F5. Conferir o save existente antes de iniciar outra partida. Respostas do Jean em 18 dez anotadas em cada item; as correções estão em [correções da checklist](#correções-da-checklist-de-18-dez).
 
 - [ ] Desempenho · Fechar o jogo e abrir [Testar-desempenho.cmd](COMO_RODAR.md#teste-de-desempenho) no notebook. Deixar a janela ativa até terminar os oito cenários. Compartilhar o texto de desempenho.txt.
+- [ ] Revisão B1.1–B3 · Observar se o Tutu volta a interagir com moradores livres. Após uma pausa de 5 s por falta de caminho, conferir se o mais próximo volta a concorrer. Arrastar nas dobras das trilhas leste, oeste e sul deve mover a câmera. Experimentar também cortar uma encosta de lado acima de 25°.
 - [ ] B3 · Com madeira disponível, puxar uma estrada do plano até uma encosta acima de 25°. Conferir o trecho íngreme vermelho e o aviso “Terreno muito inclinado”. Clicar e verificar que nenhuma obra começa. Recuar até o trecho suave e confirmar a construção.
 - [ ] B2 · Arrastar com o esquerdo no piso livre no meio da praça deve mover o mapa. Puxar uma estrada pela borda e pela ponta de uma rua pronta. Conferir se o botão Estrada ainda permite ramificar no meio da rua.
 - [ ] B1.1 · Sem recursos livres, observar o descanso de 10 a 20 s (normal de 1 a 5 s). Liberar uma árvore e conferir que só um coletor sai. Iniciar casa e estrada, conferir até três trabalhadores por obra e pegar um deles com a mão. Ver se o trabalho continua com outro livre.

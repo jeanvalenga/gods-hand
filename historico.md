@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Revisão de B1.1, B2 e B3
+
+O Tutu volta a considerar moradores livres. Ao entrar na pausa de 5 s, a tarefa limpa a lista de candidatos que não encontraram caminho, inclusive depois de três trios. As dobras das trilhas de terra a leste, oeste e sul deixam de iniciar estradas. O limite de 25° também vale entre as bordas, usando as alturas já consultadas pelo molde. A convocação em casas com a obra parada ficou anotada no backlog.
+
 ## B3 · Inclinação das estradas
 
 O molde mede a inclinação entre amostras consecutivas no eixo da estrada. Acima de 25° em qualquer sentido, destaca o intervalo em vermelho e avisa “Terreno muito inclinado”. O jogador precisa corrigir o traçado antes de iniciar a obra. O teste de Ávora cobre o limite, a subida e a descida numa encosta real, a marcação parcial e a recusa sem cobrança.
