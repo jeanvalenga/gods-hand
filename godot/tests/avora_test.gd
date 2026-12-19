@@ -13,11 +13,14 @@ func testar() -> void:
 	root.add_child(vila)
 	var rig = vila.mao
 	var malhas = rig.mao.find_children("*","MeshInstance3D",true,false)
-	var articulada = rig.ossos.get_bone_count() == 8
-	for i in range(1,5):
+	var articulada = rig.ossos.get_bone_count() == 15
+	for i in range(1,6):
 		var parte = malhas[i]
+		var base := (i - 1) * 3
+		articulada = articulada and rig.ossos.get_bone_parent(base + 1) == base
+		articulada = articulada and rig.ossos.get_bone_parent(base + 2) == base + 1
 		articulada = articulada and parte.get_node(parte.skeleton) == rig.ossos
-		articulada = articulada and parte.skin.get_bind_count() == 8
+		articulada = articulada and parte.skin.get_bind_count() == 15
 		articulada = articulada and parte.mesh.surface_get_arrays(0)[Mesh.ARRAY_WEIGHTS] != null
 	rig.atualizar(vila,Vector3.ZERO,0.5)
 	var nivel = rig.ossos.to_global(rig.PONTA)
@@ -103,8 +106,9 @@ func testar() -> void:
 			var fechado = m.fechamento > 0 and m.fechamento < 1
 			for quadro in 18:
 				vila._physics_process(1.0 / 60)
-			for i in 8:
-				fechado = fechado and m.ossos.get_bone_pose_rotation(i).get_angle() > 0.55
+			for i in 15:
+				var minimo := 0.15 if i >= 12 else (0.30 if i % 3 == 2 else 0.55)
+				fechado = fechado and m.ossos.get_bone_pose_rotation(i).get_angle() > minimo
 			fechado = fechado and m.angulo.x < -0.25
 			fechado = fechado and (absf(mao.rotation.z) > 1.5) == (tipo != "pedra")
 			var centro_mao = m.ossos.to_global(m.contato)
@@ -267,17 +271,37 @@ func testar_peso_e_repouso(vila) -> bool:
 		vila.tempo += 1.0 / 60
 		mao.atualizar(vila, pos, 1.0 / 60)
 	var dedos: Vector4 = mao.curvas
+	var iniciais: Array[Quaternion] = []
+	for i in 15:
+		iniciais.append(mao.ossos.get_bone_pose_rotation(i))
+	var variacao := PackedFloat32Array()
+	var picos := {}
+	var instantes := Vector4.ZERO
+	var extremos := Vector4.ZERO
+	var referencia := Vector4(0.20, 0.36, 0.51, 0.65)
+	variacao.resize(15)
 	var pulso: Vector3 = mao.mao.rotation
 	var altura: float = mao.ponto.y
 	var flutuou := false
 	var girou := false
-	for i in 150:
+	for i in 390:
 		vila.tempo += 1.0 / 60
 		mao.atualizar(vila, pos, 1.0 / 60)
+		for j in 15:
+			var rot: Quaternion = mao.ossos.get_bone_pose_rotation(j)
+			variacao[j] = maxf(variacao[j], iniciais[j].angle_to(rot))
+		for j in 4:
+			var mudanca: float = absf(mao.curvas[j] - referencia[j])
+			if mudanca > extremos[j]:
+				extremos[j] = mudanca
+				instantes[j] = i
 		flutuou = flutuou or absf(mao.ponto.y - altura) > 0.03
 		girou = girou or pulso.distance_to(mao.mao.rotation) > 0.03
 	resultados.flutua = flutuou and girou
-	resultados.dedos = dedos.distance_to(mao.curvas) > 0.01 and dedos.x < dedos.y and dedos.z < dedos.w
+	for i in 4:
+		picos[floori(instantes[i] / 15.0)] = true
+	resultados.dedos = picos.size() == 4 and extremos[extremos.min_axis_index()] > 0.18
+	resultados.juntas = Array(variacao).all(func(a): return a > 0.03)
 	var pedra: Node3D
 	var normais := true
 	for n in vila.caixas:
