@@ -4,9 +4,9 @@ const X := [-0.6, -0.2, 0.2, 0.6]
 const L := [0.95, 1.1, 1.05, 0.8]
 const PONTA := Vector3(0, -0.35, -2.55)
 # Resultados de fitGrip da web para tronco, pedra e fogo, no espaço da palma.
-const CURVAS := [Vector4(1.62,1.74,1.72,1.48), Vector4(0.98,0.9,0.86,0.9), Vector4(1.24,1.08,1.04,1.14)]
-const CENTROS := [Vector3(0,-0.616,-0.55), Vector3(0,-1.056,-0.8), Vector3(0,-0.928,-0.75)]
-const POLEGARES := [Vector2(-1.1,0.7), Vector2(-0.34,-0.3), Vector2(-1.14,-0.3)]
+const CURVAS := [Vector4(1.62,1.74,1.72,1.48), Vector4(0.98,0.9,0.86,0.9), Vector4(0.28,0.32,0.38,0.49)]
+const CENTROS := [Vector3(0,-0.616,-0.55), Vector3(0,-1.056,-0.8), Vector3(0,-0.94,-0.58)]
+const POLEGARES := [Vector2(-1.1,0.7), Vector2(-0.34,-0.3), Vector2(-0.30,0.67)]
 
 var mao: Node3D
 var ossos := Skeleton3D.new()
@@ -171,10 +171,17 @@ func ensinar(afago: bool) -> void:
 
 func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	var objeto: Node3D = vila.segurado
-	if objeto and objeto != anterior:
+	var fogo: bool = vila.milagres.escolha == "Fogo" or (objeto != null and objeto == vila.milagres.bola)
+	if fogo and forma != 2:
+		forma = 2
+		peso = 0
+		largura = 1
+		altura = 0
+		tamanho = 1
+	if objeto and objeto != anterior and not fogo:
 		pegar(objeto, objeto == vila.milagres.bola, vila.caixas.get(objeto,AABB()))
 	anterior = objeto
-	fechamento = move_toward(fechamento, 1 if objeto else 0, dt / (0.3 + peso * 0.14 if objeto else 0.2))
+	fechamento = move_toward(fechamento, 1 if objeto or fogo else 0, dt / (0.3 + peso * 0.14 if objeto or fogo else 0.2))
 	var f := smoothstep(0,1,fechamento)
 	var apontar: bool = vila.construcao.tipo != ""
 	var livre: bool = not objeto and not apontar and vila.ancora == null and vila.milagres.escolha == "" and gesto <= 0
@@ -228,7 +235,7 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 		ponto = alvo + (ponto - alvo).limit_length(0.22)
 	var escala := lerpf(minf(1,vila.distancia/20),tamanho,f)
 	mao.scale = Vector3.ONE * escala
-	var rolamento := -PI/2 if forma == 0 else 0.0
+	var rolamento := [-PI/2, 0.0, PI][forma] as float
 	var pulso := Vector3(0.15 + 0.055 * sin(tempo * 1.85 + 0.5),
 		0.34 + 0.065 * sin(tempo * 1.14), 0.19 + 0.07 * sin(tempo * 1.53 + 0.9))
 	pulso *= relaxamento * (1.0 - f)
@@ -237,9 +244,9 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	contato = PONTA.lerp(CENTROS[forma],f)
 	mao.position = ponto - ossos.global_basis * contato
 	if objeto:
-		objeto.position = vila.origem.lerp(ponto - Vector3.UP * altura,f)
+		objeto.position = ponto if fogo else vila.origem.lerp(ponto - Vector3.UP * altura,f)
 	var passo := 1-exp(-dt*(14 if objeto else 10))
-	var apertar := f if objeto else 0.0
+	var apertar := f if objeto or fogo else 0.0
 	curvas = curvas.lerp(destino.lerp(CURVAS[forma],apertar),passo)
 	var polegar_livre := Vector2(-0.5 * repouso, 0.75)
 	polegar_livre += Vector2(-0.15 + 0.045 * sin(tempo * 1.33), -0.19) * relaxamento

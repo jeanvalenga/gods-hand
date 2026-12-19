@@ -954,10 +954,13 @@ func testar_milagres(vila) -> bool:
 	arvore.position = solo
 	clicar(vila,fogo)
 	# M6: com o fogo escolhido, a chama aparece na mão; vira bola ao apertar.
-	for i in 3:
+	for i in 30:
 		vila._physics_process(1.0 / 60)
 	r.fe = 80
 	var chama: bool = magia.chama_na_mao.visible and magia.chama_na_mao.position.distance_to(vila.mao.ponto) < 0.5
+	var emissor: CPUParticles3D = magia.chama_na_mao.get_child(1)
+	chama = chama and emissor.mesh is QuadMesh and emissor.mesh.material.albedo_texture.get_image().get_pixel(0,0).a == 0
+	chama = chama and vila.mao.mao.global_basis.y.y < -0.9 and vila.mao.curvas.w < 0.6
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
 	ok = ok and magia.bola != null and vila.segurado == magia.bola and r.fe == 80
 	vila._physics_process(1.0 / 60)

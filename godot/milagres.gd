@@ -21,6 +21,8 @@ var brotos: Dictionary[Node3D, float] = {}
 var barra := HBoxContainer.new()
 var mira := MeshInstance3D.new()
 # M6: chama acesa na mão enquanto o milagre do fogo está escolhido e ainda não virou bola.
+var efeitos := preload("res://particulas.gd").new()
+var plasma := ShaderMaterial.new()
 var chama_na_mao := Node3D.new()
 
 func _init(cena: Node3D) -> void:
@@ -47,16 +49,17 @@ func _init(cena: Node3D) -> void:
 	vila.add_child(mira)
 	var nucleo := MeshInstance3D.new()
 	var esfera_chama := SphereMesh.new()
-	esfera_chama.radius = 0.22
-	esfera_chama.height = 0.44
+	esfera_chama.radius = 0.57
+	esfera_chama.height = 1.14
 	nucleo.mesh = esfera_chama
-	nucleo.material_override = tinta("ffb347")
+	plasma.shader = preload("res://nucleo_fogo.gdshader")
+	nucleo.material_override = plasma
 	nucleo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	chama_na_mao.add_child(nucleo)
-	var labaredas := particulas("ff6418", 0.18, 2.2)
+	var labaredas := efeitos.particulas("ff6418", 0.38, 3.1)
 	labaredas.amount = 20
 	labaredas.lifetime = 0.4
-	(labaredas.mesh as BoxMesh).size = Vector3(0.14, 0.26, 0.14)
+	(labaredas.mesh as QuadMesh).size = Vector2(0.84,1.23)
 	chama_na_mao.add_child(labaredas)
 	chama_na_mao.hide()
 	vila.add_child(chama_na_mao)
@@ -113,7 +116,8 @@ func seguir_mao() -> void:
 	if not ponta.is_finite():
 		chama_na_mao.hide()
 	elif chama_na_mao.visible:
-		chama_na_mao.position = ponta + Vector3.DOWN * 0.15
+		chama_na_mao.position = ponta
+		chama_na_mao.scale = Vector3.ONE * (0.96 + 0.05 * sin(vila.tempo * 19.0) + 0.035 * sin(vila.tempo * 31.0))
 
 func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 	if e.button_index != MOUSE_BUTTON_LEFT:
@@ -164,9 +168,9 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 
 # Lançamento: clarão na mão e um rastro de fogo e fumaça que fica para trás no ar.
 func lancar(fogo: Node3D) -> void:
-	# A bola na mão ainda pode ser cancelada, inclusive ao trocar de janela.
+	# Cobrar apenas ao lançar.
 	vila.rotinas.fe -= CUSTO
-	var rastro := particulas("ff7a1c", 0.12, 0.6)
+	var rastro := efeitos.particulas("ff7a1c", 0.12, 0.6)
 	rastro.name = "Rastro"
 	rastro.local_coords = false
 	rastro.amount = 40
@@ -175,7 +179,7 @@ func lancar(fogo: Node3D) -> void:
 	rastro.spread = 180
 	rastro.scale_amount_min = 0.5
 	rastro.scale_amount_max = 1.0
-	(rastro.mesh as BoxMesh).size = Vector3(0.12, 0.12, 0.12)
+	(rastro.mesh as QuadMesh).size = Vector2(0.46,0.46)
 	fogo.add_child(rastro)
 	clarao(fogo.position, 0.9, "ffd27a", 0.25)
 
@@ -190,8 +194,10 @@ func clarao(p: Vector3, tamanho: float, cor: String, duracao: float) -> void:
 	giro.chain().tween_callback(luz.queue_free)
 
 func bola_de_fogo(p: Vector3) -> Node3D:
-	var fogo := esfera(p,Vector3.ONE * 0.66,"ff9526")
-	fogo.add_child(particulas("ff6418",0.3,3))
+	var fogo := esfera(p,Vector3.ONE * 0.57,"ffe185")
+	fogo.material_override = plasma
+	fogo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fogo.add_child(efeitos.particulas("ff6418",0.3,3))
 	return fogo
 
 func esfera(p: Vector3, tamanho: Vector3, cor: String) -> MeshInstance3D:
@@ -203,24 +209,6 @@ func esfera(p: Vector3, tamanho: Vector3, cor: String) -> MeshInstance3D:
 	vila.add_child(n)
 	return n
 
-func particulas(cor: String, raio: float, velocidade: float) -> CPUParticles3D:
-	var gotas := CPUParticles3D.new()
-	var chuva := velocidade < 0
-	gotas.amount = 220 if chuva else 36
-	gotas.lifetime = 0.75
-	gotas.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	gotas.emission_box_extents = Vector3(raio,0.1,raio)
-	gotas.direction = Vector3.UP * signf(velocidade)
-	gotas.spread = 0 if chuva else 20
-	gotas.initial_velocity_min = absf(velocidade)
-	gotas.initial_velocity_max = absf(velocidade) * 1.2
-	gotas.gravity = Vector3.ZERO
-	var gota := BoxMesh.new()
-	gota.size = Vector3(0.06,0.9,0.06) if chuva else Vector3(0.3,0.5,0.3)
-	gota.material = tinta(cor)
-	gotas.mesh = gota
-	return gotas
-
 func chover(p: Vector3) -> void:
 	alinhamento = mini(100, alinhamento + 4)
 	vila.missao("Chuva")
@@ -230,7 +218,7 @@ func chover(p: Vector3) -> void:
 	for i in range(-1,2):
 		var parte := esfera(nuvem.position + Vector3(i*5,1-absi(i),0),Vector3(5,2,7),"8294ad")
 		parte.reparent(nuvem)
-	var gotas := particulas("85d5ff",8,-30)
+	var gotas := efeitos.particulas("85d5ff",8,-30)
 	nuvem.add_child(gotas)
 	gotas.emitting = false
 	chuvas.append({centro=p, nuvem=nuvem, gotas=gotas, tempo=9.0, espera=0.6, total=0, limite=randi_range(4,5), espera_flor=0.3, total_flores=0})
@@ -255,7 +243,7 @@ func brotar(centro: Vector3) -> bool:
 func explodir(p: Vector3) -> void:
 	vila.som.tocar("fogo")
 	var mar := p.y <= 0
-	var efeito := particulas("eeeeee" if mar else "ff7b24",2,9)
+	var efeito := efeitos.particulas("eeeeee" if mar else "ff7b24",2,9)
 	efeito.one_shot = true
 	efeito.explosiveness = 1
 	efeito.spread = 90
@@ -264,12 +252,12 @@ func explodir(p: Vector3) -> void:
 	efeito.finished.connect(efeito.queue_free)
 	# M6: clarão e fumaça subindo deixam a explosão mais bonita.
 	clarao(p + Vector3.UP * 0.6, 3.2, "eef6ff" if mar else "ffcf6a", 0.35)
-	var fumaca := particulas("bdbdbd" if mar else "5d5753", 1.6, 2.2)
+	var fumaca := efeitos.particulas("bdbdbd" if mar else "5d5753", 1.6, 2.2)
 	fumaca.one_shot = true
 	fumaca.explosiveness = 0.7
 	fumaca.amount = 18
 	fumaca.lifetime = 1.6
-	(fumaca.mesh as BoxMesh).size = Vector3(0.5, 0.5, 0.5)
+	(fumaca.mesh as QuadMesh).size = Vector2(1.6,1.6)
 	fumaca.position = p + Vector3.UP * 0.5
 	vila.add_child(fumaca)
 	fumaca.finished.connect(fumaca.queue_free)
@@ -293,7 +281,7 @@ func explodir(p: Vector3) -> void:
 			incendiar(n,randf_range(3,4.5))
 
 func incendiar(n: Node3D, tempo: float) -> void:
-	var chamas := particulas("ff6718",0.9,6)
+	var chamas := efeitos.particulas("ff6718",0.9,6)
 	n.add_child(chamas)
 	incendios[n] = {tempo=tempo, chamas=chamas}
 
@@ -302,28 +290,28 @@ func chamas_de_pessoa(corpo: Node3D) -> Node3D:
 	var suporte := Node3D.new()
 	suporte.scale = Vector3.ONE / corpo.scale.x
 	suporte.position = Vector3.UP * 0.9 / corpo.scale.x
-	var fogo := particulas("ff6718", 0.25, 2.5)
+	var fogo := efeitos.particulas("ff6718", 0.25, 2.5)
 	fogo.amount = 16
 	fogo.lifetime = 0.45
-	(fogo.mesh as BoxMesh).size = Vector3(0.16, 0.28, 0.16)
+	(fogo.mesh as QuadMesh).size = Vector2(0.54,0.89)
 	suporte.add_child(fogo)
-	var fumaca := particulas("6f6a66", 0.2, 1.6)
+	var fumaca := efeitos.particulas("6f6a66", 0.2, 1.6)
 	fumaca.amount = 8
 	fumaca.lifetime = 1.1
 	fumaca.position = Vector3.UP * 0.5
-	(fumaca.mesh as BoxMesh).size = Vector3(0.22, 0.22, 0.22)
+	(fumaca.mesh as QuadMesh).size = Vector2(0.66,0.66)
 	suporte.add_child(fumaca)
 	corpo.add_child(suporte)
 	return suporte
 
 # Fogo apagado: sobra só uma fumacinha que some sozinha.
 func fumacinha(corpo: Node3D) -> void:
-	var fumaca := particulas("8a8580", 0.2, 1.2)
+	var fumaca := efeitos.particulas("8a8580", 0.2, 1.2)
 	fumaca.amount = 8
 	fumaca.lifetime = 1.4
 	fumaca.one_shot = true
 	fumaca.explosiveness = 0.3
-	(fumaca.mesh as BoxMesh).size = Vector3(0.2, 0.2, 0.2)
+	(fumaca.mesh as QuadMesh).size = Vector2(0.66,0.66)
 	fumaca.position = corpo.position + Vector3.UP * 1.2
 	vila.add_child(fumaca)
 	fumaca.finished.connect(fumaca.queue_free)

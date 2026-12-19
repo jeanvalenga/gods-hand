@@ -156,7 +156,7 @@ Clique no Tutu e escolha **Carinho** para aumentar a chance de ajudar ou **Tapa*
 A vila começa com 20 de fé. Pressione **4** para ver o templo. O brilho dourado indica uma oração. Com 40 de fé, escolha um milagre na barra. Esc cancela a seleção.
 
 - **Chuva** custa 40 de fé ao soltar o clique no terreno. Mire o círculo sobre árvores em chamas ou em terreno livre para fazer brotar novas árvores.
-- **Fogo** custa 40 de fé ao pressionar o esquerdo no terreno. Segure para mirar e solte em movimento para arremessar. Solte parado para atingir o chão logo abaixo.
+- **Fogo** aparece sobre a palma aberta e custa 40 de fé ao lançar. Segure para mirar e solte em movimento para arremessar. Solte parado para atingir o chão logo abaixo.
 
 ### Trocar a arte de uma casa
 
