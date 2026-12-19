@@ -19,6 +19,6 @@ offset_right = 114.0
 offset_bottom = -4.0
 grow_horizontal = 2
 theme_type_variation = &"AvisoObra"
-text = "Falta madeira"
+text = "FALTA_MADEIRA_OBRA"
 horizontal_alignment = 1
 vertical_alignment = 1

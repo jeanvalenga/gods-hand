@@ -3,6 +3,8 @@ extends Node
 const HUD = preload("res://hud.gd")
 
 const Arquivo = preload("res://arquivo.gd")
+const Opcoes = preload("res://opcoes.gd")
+const MenuPausa = preload("res://ui/menu_pausa.gd")
 var teste_madeira := OS.is_debug_build() and OS.get_cmdline_user_args().has("--madeira-999")
 var caminho := "user://avora.save"
 var vila: Node3D
@@ -19,14 +21,20 @@ var jogar := Button.new()
 var zerar := Button.new()
 var meta := Label.new()
 var erro := Label.new()
+var menu: Control
+# M8: de onde a próxima abertura lê a partida (o salvamento automático ou um espaço manual)
+# e o tempo de jogo do último salvamento, para saber se há progresso sem salvar.
+var origem := ""
+var continuar_ao_abrir := false
+var tempo_salvo := 0.0
 
 func _ready() -> void:
 	if teste_madeira:
 		caminho += ".teste"
-	vila = preload("res://avora.tscn").instantiate()
-	add_child(vila)
-	pausar(true)
-	get_window().focus_exited.connect(salvar)
+	Opcoes.carregar()
+	origem = caminho
+	montar_vila()
+	get_window().focus_exited.connect(perdeu_foco)
 	var camada := CanvasLayer.new()
 	add_child(camada)
 	camada.add_child(meta)
@@ -41,6 +49,70 @@ func _ready() -> void:
 	camada.add_child(tela)
 	tela.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	montar_abertura()
+	menu = MenuPausa.new(self)
+	camada.add_child(menu)
+
+func montar_vila() -> void:
+	vila = preload("res://avora.tscn").instantiate()
+	add_child(vila)
+	move_child(vila, 0)
+	vila.pedir_menu.connect(abrir_menu)
+	pausar(true)
+
+# Trocar de janela salva e pausa com o menu aberto.
+func perdeu_foco() -> void:
+	salvar()
+	abrir_menu()
+
+func abrir_menu() -> void:
+	if not iniciado or tela.visible or menu.visible:
+		return
+	vila.cancelar(true)
+	vila.set_physics_process(false)
+	vila.set_process_unhandled_input(false)
+	menu.abrir()
+
+func fechar_menu() -> void:
+	if not tela.visible:
+		vila.set_physics_process(true)
+		vila.set_process_unhandled_input(true)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if menu.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		menu.voltar()
+
+func caminho_do_espaco(espaco: int) -> String:
+	return "%s-espaco-%d.save" % [caminho.trim_suffix(".save"), espaco]
+
+func dados_da_partida() -> Dictionary:
+	var d := Arquivo.capturar(vila)
+	d.nivel = nivel
+	d.nascimento = nascimento
+	return d
+
+func salvar_espaco(espaco: int) -> bool:
+	var ok := Arquivo.gravar(caminho_do_espaco(espaco), dados_da_partida())
+	if ok:
+		tempo_salvo = vila.tempo
+	return ok
+
+func progresso_sem_salvar() -> bool:
+	return iniciado and vila.tempo - tempo_salvo > 0.5
+
+# Carregar troca a ilha inteira por uma nova, lida do arquivo escolhido, e continua o jogo.
+func carregar(arquivo: String) -> void:
+	if Arquivo.ler(arquivo).is_empty():
+		return
+	var antiga := vila
+	remove_child(antiga)
+	antiga.queue_free()
+	iniciado = false
+	carregado = false
+	origem = arquivo
+	continuar_ao_abrir = true
+	resumo.text = tr("CARREGANDO")
+	montar_vila()
 
 func montar_abertura() -> void:
 	tela.color = HUD.cor("Veu")
@@ -55,7 +127,7 @@ func montar_abertura() -> void:
 	coluna.custom_minimum_size.x = 470
 	coluna.add_theme_constant_override("separation", 20)
 	var ilha := Label.new()
-	ilha.text = "✦   I L H A   D E   Á V O R A   ✦"
+	ilha.text = tr("ILHA_TITULO")
 	ilha.theme_type_variation = "Subtitulo"
 	var acoes := VBoxContainer.new()
 	acoes.add_theme_constant_override("separation", 10)
@@ -65,12 +137,12 @@ func montar_abertura() -> void:
 		coluna.add_child(item)
 	for texto in [ilha, titulo, resumo, credito]:
 		texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titulo.text = "God’s Hand"
+	titulo.text = tr("JOGO_TITULO")
 	titulo.theme_type_variation = "TituloGrande"
 	titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	resumo.text = "Carregando a ilha…"
+	resumo.text = tr("CARREGANDO")
 	resumo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	credito.text = "Modelo dos aldeões por Quaternius (CC0)\nFontes Cinzel e Alegreya Sans (SIL Open Font License)"
+	credito.text = tr("CREDITO_MODELO") + "\n" + tr("CREDITO_FONTES")
 	credito.theme_type_variation = "TextoPequeno"
 	for b in [jogar, zerar]:
 		acoes.add_child(b)
@@ -95,13 +167,13 @@ func pausar(sim: bool) -> void:
 		vila.cancelar()
 
 func abrir() -> void:
-	var d := Arquivo.ler(caminho)
+	var d := Arquivo.ler(origem)
 	var aviso := ""
 	if not d.is_empty():
 		Arquivo.restaurar(vila,d)
 		nivel = d.nivel
 		nascimento = d.nascimento
-		aviso = "Seu jogo salvo foi carregado.\n\n"
+		aviso = tr("SAVE_CARREGADO") + "\n\n"
 	else:
 		vila.realocar_fontes()
 		if teste_madeira:
@@ -110,27 +182,32 @@ func abrir() -> void:
 		for i in range(vila.rotinas.moradores.size(),16):
 			var m = vila.rotinas.nascer(casas[i % casas.size()])
 			vila.acomodar(m.corpo,m.corpo.position)
-	if d.is_empty() and FileAccess.file_exists(caminho):
-		aviso = "Arquivo inválido. Uma nova partida substituirá o save.\n\n"
-	resumo.text = aviso + "Construa casas e reúna 40 aldeões para transformar Ávora em Cidade.\nCada casa pronta abriga três moradores."
-	jogar.text = "Começar" if d.is_empty() else "Continuar"
+	if d.is_empty() and FileAccess.file_exists(origem):
+		aviso = tr("SAVE_INVALIDO") + "\n\n"
+	resumo.text = aviso + tr("OBJETIVO_JOGO") + "\n" + tr("CASA_ABRIGA")
+	jogar.text = tr("COMECAR" if d.is_empty() else "CONTINUAR")
 	jogar.show()
 	jogar.grab_focus()
 	zerar.visible = not d.is_empty()
-	zerar.text = "Começar do zero"
+	zerar.text = tr("COMECAR_DO_ZERO")
 	carregado = true
+	tempo_salvo = vila.tempo
 	atualizar_hud()
+	if continuar_ao_abrir:
+		continuar_ao_abrir = false
+		origem = caminho
+		comecar()
 
 func comecar() -> void:
 	iniciado = true
 	pausar(false)
 
 func reiniciar() -> void:
-	if zerar.text == "Começar do zero":
-		zerar.text = "Confirmar e apagar partida"
+	if zerar.text == tr("COMECAR_DO_ZERO"):
+		zerar.text = tr("CONFIRMAR_APAGAR")
 		return
 	if DirAccess.remove_absolute(caminho) != OK:
-		zerar.text = "Falha ao apagar. Tentar novamente"
+		zerar.text = tr("FALHA_APAGAR")
 		return
 	iniciado = false
 	get_tree().reload_current_scene()
@@ -138,10 +215,10 @@ func reiniciar() -> void:
 func salvar() -> void:
 	if not iniciado:
 		return
-	var d := Arquivo.capturar(vila)
-	d.nivel = nivel
-	d.nascimento = nascimento
-	erro.text = "" if Arquivo.gravar(caminho,d) else "Não foi possível salvar a partida."
+	var gravou := Arquivo.gravar(caminho, dados_da_partida())
+	if gravou:
+		tempo_salvo = vila.tempo
+	erro.text = "" if gravou else tr("FALHA_SALVAR")
 	erro.visible = not erro.text.is_empty()
 	erro.visible = not erro.text.is_empty()
 
@@ -154,7 +231,7 @@ func _physics_process(dt: float) -> void:
 		if vila.solo_em(vila.get_node("Templo").position) != null:
 			abrir()
 		return
-	if tela.visible:
+	if tela.visible or menu.visible:
 		return
 	nascimento -= dt
 	if nascimento <= 0:
@@ -188,13 +265,12 @@ func atualizar_hud() -> void:
 			# Na vitória o título usa o tamanho de título de janela, para caber numa linha só.
 			titulo.theme_type_variation = "Titulo"
 			titulo.autowrap_mode = TextServer.AUTOWRAP_OFF
-			titulo.text = "Ávora virou Cidade!"
-			resumo.text = "%d aldeões   •   Alinhamento %+d\nTempo de jogo em minutos: %d" % [
-				p,vila.milagres.alinhamento,maxi(1,roundi(vila.tempo/60))]
+			titulo.text = tr("VITORIA_TITULO")
+			resumo.text = tr("VITORIA_RESUMO") % [p,vila.milagres.alinhamento] + "\n" + tr("TEMPO_DE_JOGO") % maxi(1,roundi(vila.tempo/60))
 			zerar.hide()
-			jogar.text = "Continuar jogando"
+			jogar.text = tr("CONTINUAR_JOGANDO")
 			jogar.grab_focus()
 			salvar()
-	meta.text = ["Aldeia  •  %d de 25 para virar Vila","Vila  •  %d de 40 para virar Cidade","Cidade de Ávora  •  %d aldeões"][nivel] % p
+	meta.text = tr(["META_ALDEIA","META_VILA","META_CIDADE"][nivel]) % p
 	meta.text = "✦  " + meta.text + "\n" + vila.objetivos()
 	r.atualizar_painel()

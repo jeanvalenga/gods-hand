@@ -22,7 +22,7 @@ func _init(cena: Node3D) -> void:
 		var b := Button.new()
 		b.toggle_mode = true
 		b.name = nome
-		b.text = nome + "\n40 fé"
+		b.text = tr(nome) + "\n" + tr("CUSTO_FE") % CUSTO
 		b.theme_type_variation = "BotaoFrio"
 		b.custom_minimum_size = Vector2(126, 66)
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -90,7 +90,7 @@ func avisar_falta_de_fe() -> void:
 		var b: Button = c.barra.get_node(nome)
 		sobre = sobre or (b.disabled and b.get_global_rect().has_point(vila.cursor))
 	if sobre and c.tipo == "" and escolha == "":
-		c.aviso.text = "Falta fé: %d   •   os aldeões geram fé rezando no templo" % ceili(CUSTO - vila.rotinas.fe)
+		c.aviso.text = tr("DICA_FALTA_FE") % ceili(CUSTO - vila.rotinas.fe)
 		avisando_fe = true
 	elif avisando_fe:
 		avisando_fe = false
@@ -116,10 +116,10 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 				c.cancelar()
 				cancelar()
 				if vila.rotinas.fe < CUSTO:
-					c.aviso.text = "Falta fé. Os aldeões geram fé rezando no templo."
+					c.aviso.text = tr("FALTA_FE_TEMPLO")
 				elif not repetir:
 					escolha = nome
-					c.aviso.text = ("Clique onde deve chover" if nome == "Chuva" else "Segure e arremesse a bola de fogo") + "   •   Esc cancela"
+					c.aviso.text = tr("AVISO_CHUVA" if nome == "Chuva" else "AVISO_FOGO") + "   •   " + tr("ESC_CANCELA")
 				return true
 		if c.barra.get_global_rect().has_point(e.position):
 			return false

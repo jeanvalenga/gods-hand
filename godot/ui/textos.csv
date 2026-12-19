@@ -1,0 +1,124 @@
+keys,pt_BR
+ATALHOS,1 Vila   2 Casa   3 Tutu   4 Templo   V Trocar casa
+CONTROLE_CANCELAR,Cancelar
+DICA_GIRAR_ESQUERDA,Girar à esquerda
+DICA_CANCELAR,Cancelar (Esc)
+DICA_GIRAR_DIREITA,Girar à direita
+OBJ_MADEIRA,Leve 5 árvores ao depósito
+OBJ_CASA,Construa uma casa
+OBJ_CARINHO,Faça carinho no Tutu
+OBJ_CHUVA,Faça chover
+OBJ_AJUDAR,Faça carinho após Tutu entregar madeira
+OBJ_SANTUARIO,Construa um santuário
+OBJ_VILA,Chegue a 25 aldeões
+OBJ_MAR,Jogue um aldeão no mar
+OBJ_TAPA,Dê um tapa no Tutu
+OBJ_PEDRA,Acerte um aldeão com uma pedra
+OBJ_FOGO,Arremesse uma bola de fogo
+OBJ_TOTEM,Construa um totem
+OBJ_ARREMESSAR,Faça carinho após Tutu arremessar um aldeão
+OBJ_CONCLUIDO,Concluído
+OBJ_LUME,Lume • %s
+OBJ_BRASA,Brasa • %s
+Casa,Casa
+Santuário,Santuário
+Totem,Totem
+Estrada,Estrada
+Chuva,Chuva
+Fogo,Fogo
+PRECO_ESTRADA,1 madeira / 5 m
+PRECO_PREDIO,%d madeira • %d pedra
+ESC_CANCELA,Esc cancela
+DICA_ESTRADA_COMECAR,Clique numa rua ou na praça para começar
+DICA_PREDIO,Roda ou R gira • clique para construir
+FALTA_MADEIRA,Madeira −%d
+FALTA_PEDRA,Pedra −%d
+EM_FALTA,Em falta
+LOCAL_INVALIDO,Local inválido
+TAMANHO_ESTRADA,"%d madeira no total, 1 por trecho de 5 m • %d m"
+CLIQUE_CONSTRUIR,clique para construir
+MOTIVO_LIGUE,Ligue numa rua ou na praça
+MOTIVO_CURTA,Estrada curta demais
+MOTIVO_PRACA,Não dá para fazer estrada na praça
+MOTIVO_CONSTRUCAO,Passa por cima de construção ou de rua
+MOTIVO_PEDRA,Tem pedra no caminho
+MOTIVO_CHAO,Chão ruim para estrada
+MOTIVO_JA_TEM,Já tem estrada aí
+AVISO_INCLINACAO,Terreno muito inclinado
+FALTA_MADEIRA_OBRA,Falta madeira
+CUSTO_FE,%d fé
+FALTA_FE_TEMPLO,Falta fé. Os aldeões geram fé rezando no templo.
+DICA_FALTA_FE,Falta fé: %d   •   os aldeões geram fé rezando no templo
+AVISO_CHUVA,Clique onde deve chover
+AVISO_FOGO,Segure e arremesse a bola de fogo
+CRUEL,Cruel
+BONDOSO,Bondoso
+CHAMAR_TUTU,Chamar Tutu
+TUTU_CARINHO,Carinho
+TUTU_TAPA,Tapa
+TUTU_SEGUIR,Seguir
+TUTU_SEGUINDO,Seguindo a mão • %d s
+TUTU_LEVANDO,Levando madeira
+TUTU_SEGURANDO,Segurando aldeão
+TUTU_ARREMESSOU,Arremessou • Ensine agora!
+TUTU_MADEIRA,+4 madeira • Ensine agora!
+TUTU_ESTADO,Tutu • %s
+ILHA_TITULO,✦   I L H A   D E   Á V O R A   ✦
+JOGO_TITULO,God’s Hand
+CARREGANDO,Carregando a ilha…
+CREDITO_MODELO,Modelo dos aldeões por Quaternius (CC0)
+CREDITO_FONTES,Fontes Cinzel e Alegreya Sans (SIL Open Font License)
+SAVE_CARREGADO,Seu jogo salvo foi carregado.
+SAVE_INVALIDO,Arquivo inválido. Uma nova partida substituirá o save.
+OBJETIVO_JOGO,Construa casas e reúna 40 aldeões para transformar Ávora em Cidade.
+CASA_ABRIGA,Cada casa pronta abriga três moradores.
+COMECAR,Começar
+CONTINUAR,Continuar
+COMECAR_DO_ZERO,Começar do zero
+CONFIRMAR_APAGAR,Confirmar e apagar partida
+FALHA_APAGAR,Falha ao apagar. Tentar novamente
+FALHA_SALVAR,Não foi possível salvar a partida.
+VITORIA_TITULO,Ávora virou Cidade!
+VITORIA_RESUMO,%d aldeões   •   Alinhamento %+d
+TEMPO_DE_JOGO,Tempo de jogo em minutos: %d
+CONTINUAR_JOGANDO,Continuar jogando
+META_ALDEIA,Aldeia  •  %d de 25 para virar Vila
+META_VILA,Vila  •  %d de 40 para virar Cidade
+META_CIDADE,Cidade de Ávora  •  %d aldeões
+NIVEL_ALDEIA,Aldeia
+NIVEL_VILA,Vila
+NIVEL_CIDADE,Cidade
+PAINEL,Madeira  %d    Pedra  %d    ✦ Fé  %d    Em oração  %d    Alinhamento  %+d    População  %d/%d
+SILENCIAR,Silenciar
+ATIVAR_SOM,Ativar som
+PAUSA,Pausa
+SALVAR,Salvar
+CARREGAR,Carregar
+OPCOES,Opções
+SAIR,Sair
+VOLTAR,Voltar
+ESPACO,Espaço %d
+VAZIO,vazio
+SALVAMENTO_AUTOMATICO,Salvamento automático
+RESUMO_SAVE,%s  •  %d aldeões  •  %s
+SALVO_NO_ESPACO,Partida salva no espaço %d
+SAIR_SEM_SALVAR,Sair sem salvar?
+SAIR_TEXTO,O que você fez desde o último salvamento vai se perder.
+CANCELAR,Cancelar
+SAIR_CONFIRMA,Sair sem salvar
+ABA_SOM,Som
+ABA_VIDEO,Vídeo
+ABA_IDIOMA,Idioma
+ABA_JOGO,Jogo
+SOM_GERAL,Volume geral
+SOM_EFEITOS,Efeitos
+SOM_MUSICA,Música
+TELA_CHEIA,Tela cheia
+RESOLUCAO,Resolução
+LIMITE_FPS,Limite de FPS
+SEM_LIMITE,Sem limite
+VSYNC,Sincronia vertical
+IDIOMA,Idioma
+pt_BR,Português (Brasil)
+VELOCIDADE_CAMERA,Velocidade da câmera
+INVERTER_CAMERA,Inverter o giro da câmera

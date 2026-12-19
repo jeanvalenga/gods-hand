@@ -1,6 +1,9 @@
 extends Node3D
 
 const HUD = preload("res://hud.gd")
+const Opcoes = preload("res://opcoes.gd")
+# M8: Esc com a mão vazia pede o menu de pausa (a partida decide se abre).
+signal pedir_menu
 
 const CASA_A = preload("res://modelos/casa.glb")
 const CASA_B = preload("res://modelos/casa_b.glb")
@@ -34,12 +37,12 @@ var inclinacao: float
 const LUME = ["Madeira","Casa","Carinho","Chuva","Ajudar","Santuário","Vila"]
 const BRASA = ["Mar","Tapa","Pedra","Fogo","Totem","Arremessar"]
 const OBJETIVOS = {
-	"Madeira":"Leve 5 árvores ao depósito", "Casa":"Construa uma casa", "Carinho":"Faça carinho no Tutu",
-	"Chuva":"Faça chover", "Ajudar":"Faça carinho após Tutu entregar madeira",
-	"Santuário":"Construa um santuário", "Vila":"Chegue a 25 aldeões",
-	"Mar":"Jogue um aldeão no mar", "Tapa":"Dê um tapa no Tutu", "Pedra":"Acerte um aldeão com uma pedra",
-	"Fogo":"Arremesse uma bola de fogo", "Totem":"Construa um totem",
-	"Arremessar":"Faça carinho após Tutu arremessar um aldeão"
+	"Madeira":"OBJ_MADEIRA", "Casa":"OBJ_CASA", "Carinho":"OBJ_CARINHO",
+	"Chuva":"OBJ_CHUVA", "Ajudar":"OBJ_AJUDAR",
+	"Santuário":"OBJ_SANTUARIO", "Vila":"OBJ_VILA",
+	"Mar":"OBJ_MAR", "Tapa":"OBJ_TAPA", "Pedra":"OBJ_PEDRA",
+	"Fogo":"OBJ_FOGO", "Totem":"OBJ_TOTEM",
+	"Arremessar":"OBJ_ARREMESSAR"
 }
 var som := preload("res://som.gd").new()
 var chacoalho := preload("res://chacoalho.gd").new()
@@ -56,11 +59,11 @@ var brasa := 0
 var entregas := 0
 
 func objetivos() -> String:
-	var bom: String = OBJETIVOS[LUME[lume]] if lume < LUME.size() else "Concluído"
+	var bom: String = tr(OBJETIVOS[LUME[lume]] if lume < LUME.size() else "OBJ_CONCLUIDO")
 	if lume == 0:
 		bom += "  %d/5" % entregas
-	var mau: String = OBJETIVOS[BRASA[brasa]] if brasa < BRASA.size() else "Concluído"
-	return "Lume • " + bom + "\nBrasa • " + mau
+	var mau: String = tr(OBJETIVOS[BRASA[brasa]] if brasa < BRASA.size() else "OBJ_CONCLUIDO")
+	return tr("OBJ_LUME") % bom + "\n" + tr("OBJ_BRASA") % mau
 
 func missao(acao: String) -> void:
 	if lume < LUME.size() and LUME[lume] == acao:
@@ -94,7 +97,7 @@ func _ready() -> void:
 	camera.environment = ambiente
 	var legenda := Label.new()
 	legenda.name = "Atalhos"
-	legenda.text = "1 Vila   2 Casa   3 Tutu   4 Templo   V Trocar casa"
+	legenda.text = tr("ATALHOS")
 	HUD.legenda(legenda, "CaixaHUDBruma")
 	add_child(legenda)
 	HUD.canto(legenda, Control.PRESET_TOP_RIGHT, Vector2(-160, 16))
@@ -120,9 +123,9 @@ func _ready() -> void:
 	controles.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	for sentido in [-1,0,1]:
 		var b := Button.new()
-		b.text = ["↶","Cancelar","↷"][sentido+1]
+		b.text = ["↶",tr("CONTROLE_CANCELAR"),"↷"][sentido+1]
 		b.theme_type_variation = "BotaoFrio"
-		b.tooltip_text = ["Girar à esquerda", "Cancelar (Esc)", "Girar à direita"][sentido+1]
+		b.tooltip_text = tr(["DICA_GIRAR_ESQUERDA", "DICA_CANCELAR", "DICA_GIRAR_DIREITA"][sentido+1])
 		b.custom_minimum_size = Vector2(58, 66)
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(controle.bind(sentido))
@@ -206,7 +209,11 @@ func atualizar_camera() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
-			cancelar()
+			if mao_vazia() and pedir_menu.get_connections().size() > 0:
+				get_viewport().set_input_as_handled()
+				pedir_menu.emit()
+			else:
+				cancelar()
 		elif event.keycode in [KEY_Q, KEY_E, KEY_R] and construcao.tipo not in ["", "Estrada"]:
 			construcao.girar(1 if event.keycode == KEY_Q else -1)
 		elif event.keycode >= KEY_1 and event.keycode <= KEY_4:
@@ -318,6 +325,10 @@ func remover_arvore(arvore: Node3D) -> void:
 	caixas.erase(arvore)
 	arvore.queue_free()
 
+# Nada na mão, nenhum molde, milagre ou menu do Tutu aberto: o Esc pode abrir a pausa.
+func mao_vazia() -> bool:
+	return segurado == null and construcao.tipo == "" and milagres.escolha == "" and not tutu.menu.visible and ancora == null
+
 func cancelar(perdeu_foco := false) -> void:
 	tutu.menu.hide()
 	milagres.cancelar()
@@ -385,8 +396,9 @@ func mouse(event: InputEventMouse) -> void:
 			if ponto != null:
 				mover_camera(ancora - ponto)
 		elif event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
-			giro -= event.relative.x * 0.008
-			inclinacao = clampf(inclinacao + event.relative.y * 0.005, 0.12, 1.4)
+			var ajuste: float = Opcoes.valor("velocidade_camera") * (-1.0 if Opcoes.valor("inverter_camera") else 1.0)
+			giro -= event.relative.x * 0.008 * ajuste
+			inclinacao = clampf(inclinacao + event.relative.y * 0.005 * ajuste, 0.12, 1.4)
 	elif event.button_index == MOUSE_BUTTON_LEFT and na_mao:
 		# M5: a pedra sai no clique, com a velocidade da mão naquele momento.
 		if event.pressed and segurado.scene_file_path.ends_with("/pedra.glb"):
@@ -511,11 +523,11 @@ func _physics_process(dt: float) -> void:
 	rotinas.atualizar(dt)
 	if ancora == null:
 		if construcao.tipo in ["", "Estrada"]:
-			giro += (int(Input.is_key_pressed(KEY_Q)) - int(Input.is_key_pressed(KEY_E))) * dt * 1.6
+			giro += (int(Input.is_key_pressed(KEY_Q)) - int(Input.is_key_pressed(KEY_E))) * dt * 1.6 * Opcoes.valor("velocidade_camera")
 		var movimento := Vector3(
 			eixo(KEY_D, KEY_A, KEY_RIGHT, KEY_LEFT), 0,
 			eixo(KEY_S, KEY_W, KEY_DOWN, KEY_UP))
-		mover_camera(movimento.rotated(Vector3.UP, giro) * distancia * dt * 0.9)
+		mover_camera(movimento.rotated(Vector3.UP, giro) * distancia * dt * 0.9 * Opcoes.valor("velocidade_camera"))
 		atualizar_camera()
 	var chao = terreno()
 	tutu.atualizar(dt, chao)

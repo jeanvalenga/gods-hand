@@ -4,6 +4,9 @@ func _initialize() -> void:
 	testar.call_deferred()
 
 func testar() -> void:
+	# As opções do teste não podem mexer nas opções de quem joga.
+	var opcoes_do_teste := "user://teste-opcoes-%d.cfg" % Time.get_ticks_usec()
+	preload("res://opcoes.gd").caminho = opcoes_do_teste
 	root.size = Vector2i(1440,810)
 	seed(42)
 	var vila = preload("res://avora.tscn").instantiate()
@@ -227,6 +230,8 @@ func testar() -> void:
 	ok = (await testar_revisao()) and ok
 	ok = (await testar_partida()) and ok
 	ok = (await testar_porta()) and ok
+	ok = (await testar_menu()) and ok
+	DirAccess.remove_absolute(opcoes_do_teste)
 	ok = testar_telhados() and ok
 	ok = testar_tema() and ok
 	seed(45)
@@ -2397,3 +2402,117 @@ func testar_tema() -> bool:
 	ok = ok and soltas.is_empty()
 	print("Tema único sem cor solta ", soltas, " ", ok)
 	return ok
+
+# M8 · Menu de pausa: Esc com a mão vazia abre e fecha com o jogo pausado; com algo na mão só cancela;
+# espaço salvo volta igual; opções valem na hora e ficam salvas; sair confirma; perder o foco pausa;
+# nenhum texto de interface escrito no código.
+func tecla(no: Node, codigo: Key) -> void:
+	var evento := InputEventKey.new()
+	evento.pressed = true
+	evento.keycode = codigo
+	no._unhandled_input(evento)
+
+func testar_menu() -> bool:
+	var Opcoes = preload("res://opcoes.gd")
+	var caminho := "user://menu-%d.save" % Time.get_ticks_usec()
+	var jogo = await abrir_partida(caminho)
+	jogo.comecar()
+	var v = jogo.vila
+	var r = v.rotinas
+	var resultados := {}
+	tecla(v, KEY_ESCAPE)
+	resultados.abre = jogo.menu.visible and not v.is_physics_processing() and jogo.menu.pagina == "principal"
+	var tempo: float = v.tempo
+	for i in 5:
+		await physics_frame
+	resultados.pausado = v.tempo == tempo
+	tecla(jogo, KEY_ESCAPE)
+	resultados.fecha = not jogo.menu.visible and v.is_physics_processing()
+	v.construcao.selecionar("Casa")
+	tecla(v, KEY_ESCAPE)
+	resultados.so_cancela = not jogo.menu.visible and v.construcao.tipo == ""
+	# Salvar num espaço, mudar a partida e carregar o espaço: volta igual.
+	r.estoque.madeira = 37
+	var gente: int = r.moradores.size()
+	var ok_salvar: bool = jogo.salvar_espaco(1)
+	resultados.sem_progresso = not jogo.progresso_sem_salvar()
+	r.estoque.madeira = 999
+	jogo.carregar(jogo.caminho_do_espaco(1))
+	for i in 20:
+		await physics_frame
+		if jogo.iniciado:
+			break
+	resultados.carregou = ok_salvar and jogo.iniciado and jogo.vila != v and jogo.vila.rotinas.estoque.madeira == 37 and jogo.vila.rotinas.moradores.size() == gente
+	v = jogo.vila
+	# O menu lista os espaços e o salvamento automático.
+	tecla(v, KEY_ESCAPE)
+	jogo.menu.mostrar("carregar")
+	var lista: VBoxContainer = jogo.menu.paginas.carregar
+	resultados.lista = not lista.get_node("Espaco1").disabled and lista.get_node("Espaco2").disabled and lista.get_node("Espaco1").text.contains("aldeões")
+	# Opções: valem na hora e ficam salvas.
+	jogo.menu.mostrar("opcoes")
+	var efeitos: HSlider = jogo.menu.find_child("som_efeitos", true, false)
+	efeitos.value = 0.3
+	var inverter: CheckBox = jogo.menu.find_child("inverter_camera", true, false)
+	inverter.button_pressed = true
+	var barramento := AudioServer.get_bus_index("Efeitos")
+	resultados.volume = barramento >= 0 and is_equal_approx(AudioServer.get_bus_volume_db(barramento), linear_to_db(0.3))
+	Opcoes.valores = {}
+	Opcoes.carregar()
+	resultados.guardou = is_equal_approx(Opcoes.valor("som_efeitos"), 0.3) and Opcoes.valor("inverter_camera")
+	# Com a câmera invertida, arrastar com o direito gira para o outro lado.
+	jogo.menu.fechar()
+	var giro: float = v.giro
+	var arrasto := InputEventMouseMotion.new()
+	arrasto.relative = Vector2(20, 0)
+	arrasto.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	v.mouse(arrasto)
+	resultados.inverteu = v.giro > giro
+	Opcoes.definir("inverter_camera", false)
+	Opcoes.definir("som_efeitos", 1.0)
+	# Sair com progresso pede confirmação, com o foco no Cancelar.
+	v.tempo += 5
+	tecla(v, KEY_ESCAPE)
+	jogo.menu.pedir_saida()
+	resultados.confirma_saida = jogo.menu.pagina == "sair" and jogo.progresso_sem_salvar()
+	tecla(jogo, KEY_ESCAPE)
+	tecla(jogo, KEY_ESCAPE)
+	# Perder o foco salva e pausa.
+	jogo.get_window().focus_exited.emit()
+	resultados.foco = jogo.menu.visible and not v.is_physics_processing() and not jogo.progresso_sem_salvar()
+	jogo.menu.fechar()
+	resultados.textos = textos_sem_traducao().is_empty()
+	jogo.free()
+	for arquivo in [caminho, jogo_espaco(caminho, 1)]:
+		DirAccess.remove_absolute(arquivo)
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Menu de pausa ", resultados, " ", ok, " ", textos_sem_traducao())
+	return ok
+
+func jogo_espaco(caminho: String, espaco: int) -> String:
+	return "%s-espaco-%d.save" % [caminho.trim_suffix(".save"), espaco]
+
+# Texto de interface com palavras escrito direto no código, fora do arquivo de tradução,
+# e chaves usadas que faltam no arquivo.
+func textos_sem_traducao() -> Array:
+	var faltando := []
+	# Texto atribuído direto a um rótulo, dica ou aviso, com palavra em minúscula (chaves são em maiúsculas).
+	var atribuicao := RegEx.create_from_string("(text|tooltip_text|motivo|dica|aviso)\\s*\\+?=\\s*(\"[^\"]*\")")
+	var chave := RegEx.create_from_string("tr\\(\"([A-Z_]+)\"")
+	var arquivos := []
+	for pasta in ["res://", "res://ui/"]:
+		for arquivo in DirAccess.get_files_at(pasta):
+			if arquivo.ends_with(".gd") and arquivo != "gerar_tema.gd":
+				arquivos.append(pasta + arquivo)
+	for caminho in arquivos:
+		var linhas := FileAccess.get_file_as_string(caminho).split("\n")
+		for i in linhas.size():
+			var linha: String = linhas[i]
+			for achado in atribuicao.search_all(linha):
+				var texto := achado.get_string(2)
+				if RegEx.create_from_string("[a-zà-ú]{3,}").search(texto):
+					faltando.append("%s:%d %s" % [caminho.get_file(), i + 1, texto])
+			for achado in chave.search_all(linha):
+				if TranslationServer.translate(achado.get_string(1)) == achado.get_string(1):
+					faltando.append("%s:%d sem tradução %s" % [caminho.get_file(), i + 1, achado.get_string(1)])
+	return faltando

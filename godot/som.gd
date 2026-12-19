@@ -11,7 +11,7 @@ const EFEITOS = {
 var sons := {}
 
 func _ready() -> void:
-	text = "Silenciar"
+	text = tr("SILENCIAR")
 	focus_mode = Control.FOCUS_NONE
 	toggle_mode = true
 	var hud = preload("res://hud.gd")
@@ -22,7 +22,7 @@ func _ready() -> void:
 	toggled.connect(silenciar)
 
 func silenciar(mudo: bool) -> void:
-	text = "Ativar som" if mudo else "Silenciar"
+	text = tr("ATIVAR_SOM" if mudo else "SILENCIAR")
 	if mudo:
 		for player in sons.values():
 			player.stop()

@@ -911,7 +911,7 @@ func atualizar(dt: float) -> void:
 	atualizar_painel()
 
 func atualizar_painel() -> void:
-	painel.text = "Madeira  %d    Pedra  %d    ✦ Fé  %d    Em oração  %d    Alinhamento  %+d    População  %d/%d" % [
+	painel.text = tr("PAINEL") % [
 		estoque.madeira, estoque.pedra, floori(fe),
 		moradores.filter(func(m): return m.estado == "rezar").size(), vila.milagres.alinhamento,
 		moradores.size(), vila.construcao.capacidade()]

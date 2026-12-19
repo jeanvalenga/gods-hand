@@ -42,12 +42,12 @@ func _init(cena: Node3D) -> void:
 	linha.add_theme_constant_override("separation", 10)
 	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	painel.add_child(linha)
-	for texto in ["Cruel", "Bondoso"]:
+	for texto in ["CRUEL", "BONDOSO"]:
 		var nome := Label.new()
-		nome.text = texto
+		nome.text = tr(texto)
 		nome.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		linha.add_child(nome)
-		if texto == "Cruel":
+		if texto == "CRUEL":
 			barra.min_value = -100
 			barra.max_value = 100
 			barra.show_percentage = false
@@ -58,23 +58,24 @@ func _init(cena: Node3D) -> void:
 			barra.draw.connect(desenhar_marca)
 			linha.add_child(barra)
 	var chamar := Button.new()
-	chamar.text = "Chamar Tutu"
+	chamar.text = tr("CHAMAR_TUTU")
 	chamar.pressed.connect(chamar_tutu)
 	linha.add_child(chamar)
 	estado.hide()
 	painel.add_child(estado)
 	vila.add_child(menu)
 	menu.add_theme_constant_override("separation", 8)
-	for texto in ["Carinho", "Tapa", "Seguir"]:
+	for texto in ["TUTU_CARINHO", "TUTU_TAPA", "TUTU_SEGUIR"]:
 		var botao := Button.new()
-		if texto == "Tapa":
+		if texto == "TUTU_TAPA":
 			botao.theme_type_variation = "BotaoPerigo"
-		botao.text = texto
+		botao.name = texto
+		botao.text = tr(texto)
 		menu.add_child(botao)
-		if texto == "Seguir":
+		if texto == "TUTU_SEGUIR":
 			botao.pressed.connect(chamar_tutu)
 		else:
-			botao.pressed.connect(ensinar.bind(texto == "Carinho"))
+			botao.pressed.connect(ensinar.bind(texto == "TUTU_CARINHO"))
 	menu.hide()
 
 func desenhar_marca() -> void:
@@ -315,10 +316,10 @@ func atualizar_painel() -> void:
 	barra.value = vila.milagres.alinhamento
 	var acao := ""
 	if seguir > 0:
-		acao = "Seguindo a mão • %d s" % ceili(seguir)
+		acao = tr("TUTU_SEGUINDO") % ceili(seguir)
 	elif carga:
-		acao = "Levando madeira" if carga in vila.rotinas.reservas else "Segurando aldeão"
+		acao = tr("TUTU_LEVANDO" if carga in vila.rotinas.reservas else "TUTU_SEGURANDO")
 	elif recente > 0:
-		acao = "Arremessou • Ensine agora!" if arremessou else "+4 madeira • Ensine agora!"
+		acao = tr("TUTU_ARREMESSOU" if arremessou else "TUTU_MADEIRA")
 	estado.visible = not acao.is_empty()
-	estado.text = tr("Tutu • %s") % acao if estado.visible else ""
+	estado.text = tr("TUTU_ESTADO") % acao if estado.visible else ""

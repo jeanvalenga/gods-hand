@@ -6,6 +6,9 @@ run/main_scene="res://partida.tscn"
 window/size/viewport_width=1440
 window/size/viewport_height=810
 window/stretch/mode="canvas_items"
+[internationalization]
+locale/translations=PackedStringArray("res://ui/textos.pt_BR.translation")
+locale/fallback="pt_BR"
 [gui]
 theme/custom="res://ui/tema.tres"
 [rendering]

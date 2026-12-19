@@ -10,7 +10,7 @@ const PRACA = Rect2(-15,-18,30,30)
 const CENTRO = Vector2(6,24)
 const FOLGA_PRACA = 1.0
 const INCLINACAO_MAXIMA = 25.0
-const AVISO_INCLINACAO = "Terreno muito inclinado"
+const AVISO_INCLINACAO = "AVISO_INCLINACAO"
 const LADRILHO = 0.25
 const OBRA_ESTRADA = Color("8f7f6c")
 var calcamento: StandardMaterial3D
@@ -122,7 +122,7 @@ func adicionar_botao(nome: String) -> void:
 	b.name = nome
 	b.toggle_mode = true
 	b.custom_minimum_size = Vector2(205, 66)
-	b.text = nome + "\n" + ("1 madeira / 5 m" if nome == "Estrada" else "%d madeira • %d pedra" % [preco.x,preco.y])
+	b.text = tr(nome) + "\n" + (tr("PRECO_ESTRADA") if nome == "Estrada" else tr("PRECO_PREDIO") % [preco.x,preco.y])
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.focus_mode = Control.FOCUS_NONE
 	barra.add_child(b)
@@ -509,7 +509,7 @@ func validar_estrada(p: Vector3) -> bool:
 		ultimo_trecho = null
 	if ok and not (ligado(inicio) or ligado(fim)):
 		ok = false
-		motivo = "Ligue numa rua ou na praça"
+		motivo = tr("MOTIVO_LIGUE")
 	return ok
 
 # Cresce ou recua a ponta do traçado conforme o mouse.
@@ -643,7 +643,7 @@ func desenhar_faixa(pedras := []) -> bool:
 	var comprimento := comprimento_da_trilha(trilha)
 	var ok := comprimento >= 3 and comprimento <= MAX_ESTRADA + 0.01
 	if comprimento < 3:
-		motivo = "Estrada curta demais"
+		motivo = tr("MOTIVO_CURTA")
 	var lista := amostras(trilha)
 	var n := lista.size()
 	var passo := comprimento / maxf(n-1, 1)
@@ -691,13 +691,13 @@ func desenhar_faixa(pedras := []) -> bool:
 		ergue.append(0.05 if perto_de_si else 0.0)
 		var bom := livre(centro,1.5,true)
 		if not bom and na_praca(centro, FOLGA_PRACA):
-			motivo = "Não dá para fazer estrada na praça"
+			motivo = tr("MOTIVO_PRACA")
 		elif not bom and motivo == "":
-			motivo = "Passa por cima de construção ou de rua"
+			motivo = tr("MOTIVO_CONSTRUCAO")
 		if pedras.any(func(q): return q.distance_to(centro) < 2.7):
 			bom = false
 			if motivo == "":
-				motivo = "Tem pedra no caminho"
+				motivo = tr("MOTIVO_PEDRA")
 		var s = vila.solo_em(Vector3(centro.x,0,centro.y))
 		# A inclinação pertence ao intervalo que termina aqui, sem pintar o próximo.
 		var rampa: bool = s != null and is_finite(anterior) and inclinado(s.y-anterior, centro.distance_to(lista[i-1][0]))
@@ -705,13 +705,13 @@ func desenhar_faixa(pedras := []) -> bool:
 		if rampa:
 			ok = false
 			if motivo == "":
-				motivo = AVISO_INCLINACAO
+				motivo = tr(AVISO_INCLINACAO)
 		if s == null or s.y < 0.8:
 			bom = false
 		anterior = s.y if s != null else INF
 		alturas.append(s.y if s != null else 0.0)
 		if not bom and motivo == "":
-			motivo = "Chão ruim para estrada"
+			motivo = tr("MOTIVO_CHAO")
 		ok = ok and bom
 		bons.append(bom)
 	# Pontos da faixa. O encontro com outra rua não ganha peça própria: a faixa nova é recortada
@@ -749,7 +749,7 @@ func desenhar_faixa(pedras := []) -> bool:
 			ponto.bom = false
 			ok = false
 			if motivo == "":
-				motivo = AVISO_INCLINACAO
+				motivo = tr(AVISO_INCLINACAO)
 	var total_trechos := maxi(1, ceili(comprimento/TRECHO - 0.001))
 	var faixas := []
 	var novo := []
@@ -800,7 +800,7 @@ func desenhar_faixa(pedras := []) -> bool:
 	custo_trilha = cobra.count(true)
 	if custo_trilha == 0 and comprimento >= 3:
 		ok = false
-		motivo = "Já tem estrada aí"
+		motivo = tr("MOTIVO_JA_TEM")
 	molde.get_child(0).mesh = malha
 	ruim.mesh = vermelho.commit() if tem_vermelho else null
 	return ok
@@ -905,7 +905,7 @@ func atualizar(p: Variant) -> void:
 		pendente = false
 	molde.visible = p != null and not barra.get_global_rect().has_point(vila.cursor)
 	if not molde.visible:
-		aviso.text = tipo + "   •   Esc cancela"
+		aviso.text = tr(tipo) + "   •   " + tr("ESC_CANCELA")
 		return
 	limpar.clear()
 	custo = preco_base(tipo)
@@ -915,27 +915,27 @@ func atualizar(p: Variant) -> void:
 	var preciso := Vector2i(mini(custo.x,1),0) if tipo == "Estrada" else custo
 	var falta := (preciso-Vector2i(estoque.madeira,estoque.pedra)).max(Vector2i.ZERO)
 	valido = ok and falta == Vector2i.ZERO
-	var rampa_marcada := tipo == "Estrada" and inicio != null and motivo == AVISO_INCLINACAO and falta == Vector2i.ZERO
+	var rampa_marcada := tipo == "Estrada" and inicio != null and motivo == tr(AVISO_INCLINACAO) and falta == Vector2i.ZERO
 	tinta.albedo_color = Color("69ff8180") if valido or rampa_marcada else Color("ff302780")
 	if tipo == "Estrada" and inicio == null and ligado(fim) and not na_praca(fim, FOLGA_PRACA) and falta == Vector2i.ZERO:
 		tinta.albedo_color = Color("69ff8180")
-	var dica := "Clique numa rua ou na praça para começar" if tipo == "Estrada" else "Roda ou R gira • clique para construir"
+	var dica := tr("DICA_ESTRADA_COMECAR") if tipo == "Estrada" else tr("DICA_PREDIO")
 	if falta != Vector2i.ZERO:
 		var itens := PackedStringArray()
 		if falta.x > 0:
-			itens.append("Madeira −%d" % falta.x)
+			itens.append(tr("FALTA_MADEIRA") % falta.x)
 		if falta.y > 0:
-			itens.append("Pedra −%d" % falta.y)
-		dica = "Em falta  •  " + "  •  ".join(itens)
+			itens.append(tr("FALTA_PEDRA") % falta.y)
+		dica = tr("EM_FALTA") + "  •  " + "  •  ".join(itens)
 	elif not ok and (tipo != "Estrada" or inicio != null):
-		dica = motivo if tipo == "Estrada" and motivo != "" else "Local inválido"
+		dica = motivo if tipo == "Estrada" and motivo != "" else tr("LOCAL_INVALIDO")
 	elif valido:
-		dica = "%d madeira • %d pedra" % [custo.x,custo.y]
+		dica = tr("PRECO_PREDIO") % [custo.x,custo.y]
 	# Enquanto desenha a estrada, mostra sempre o custo e o tamanho.
 	if tipo == "Estrada" and inicio != null:
-		var tamanho := "%d madeira no total, 1 por trecho de 5 m • %d m" % [custo.x, roundi(comprimento_da_trilha(trilha))]
-		dica = tamanho + ("   •   clique para construir" if valido else "   •   " + dica)
-	aviso.text = tipo + "   •   " + dica + "   •   Esc cancela"
+		var tamanho := tr("TAMANHO_ESTRADA") % [custo.x, roundi(comprimento_da_trilha(trilha))]
+		dica = tamanho + "   •   " + (tr("CLIQUE_CONSTRUIR") if valido else dica)
+	aviso.text = tr(tipo) + "   •   " + dica + "   •   " + tr("ESC_CANCELA")
 
 func confirmar() -> void:
 	if not valido:
