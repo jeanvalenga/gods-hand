@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## M7 · Limite das flores (revisão)
+
+19 dez, pelo Claude. Chover muitas vezes no mesmo lugar gerava centenas de tufos sobrepostos, uma malha por chuva. Agora nenhum tufo nasce a menos de 0,5 m de outro (a vizinhança vale entre regiões), os tufos ficam num canteiro por região de 24 m (até 260 por região) e os que ficaram sob estrada ou construção saem da lista ao redesenhar e ao salvar. O save guarda 7 números por tufo num `PackedFloat32Array` e ainda abre a lista de tufos do formato anterior. No teste, 31 chuvas no mesmo ponto deixaram 521 tufos espaçados em até 4 malhas.
+
 ## U1 · Tema único da interface
 
 19 dez, pelo Claude. O projeto usa `godot/ui/tema.tres` como tema padrão (`gui/theme/custom`). O tema é gerado por `godot/ui/gerar_tema.gd`, que guarda a paleta do guia (também acessível por `HUD.cor()` como tipo `Paleta`). Fontes Cinzel (títulos, peso 700) e Alegreya Sans (resto), com o `OFL.txt` de cada uma em `godot/ui/fontes/` e crédito na tela inicial. Variações: `BotaoPrincipal`, `BotaoFrio`, `BotaoPerigo`, `CaixaHUD` (texto e painel), `CaixaHUDOuro`, `CaixaHUDBruma`, `CaixaRecusa`, `Janela`, `Pagina`, `Titulo`, `TituloGrande`, `Subtitulo`, `TextoPequeno`, `TextoPagina`, `AvisoObra`, `BarraObra` e `BarraAlinhamento`. `hud.gd` ficou só com posição e a variação de cada legenda, e `partida.gd` perdeu a moldura própria. Os botões de milagre sem fé ficam desativados de verdade. Tamanhos reduzidos aos quatro do guia (56, 28, 18 e 15); o layout ficou o mesmo, com as caixas um pouco mais estreitas por causa da fonte nova. Teste novo `testar_tema`, que confere o tema e procura cor, fonte ou caixa escritas nos scripts de interface.

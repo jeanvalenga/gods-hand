@@ -201,7 +201,7 @@ func chover(p: Vector3) -> void:
 	var gotas := particulas("85d5ff",8,-30)
 	nuvem.add_child(gotas)
 	gotas.emitting = false
-	chuvas.append({centro=p, nuvem=nuvem, gotas=gotas, tempo=9.0, espera=0.6, total=0, espera_flor=0.3, canteiro=null})
+	chuvas.append({centro=p, nuvem=nuvem, gotas=gotas, tempo=9.0, espera=0.6, total=0, espera_flor=0.3, total_flores=0})
 
 func brotar(centro: Vector3) -> bool:
 	for tentativa in 8:
@@ -339,43 +339,102 @@ func atualizar(dt: float) -> void:
 		if incendios[n].tempo <= 0:
 			vila.remover_arvore(n)
 
-# M7 · A chuva faz brotar flores e tufos de mato na grama livre. Cada chuva ganha um canteiro
-# dentro do nó Mato, então as estradas e construções limpam essas flores como limpam o mato.
+# M7 · A chuva faz brotar flores e tufos de mato na grama livre. Os tufos ficam em canteiros por
+# região de 24 m dentro do nó Mato, então as estradas limpam as flores como limpam o mato.
+# Nenhum tufo nasce a menos de 0,5 m de outro, e cada região tem um teto, então chover muito no
+# mesmo lugar não multiplica malhas nem incha o save.
 const MAX_FLORES_POR_CHUVA := 40
+const MAX_FLORES_POR_REGIAO := 260
+const REGIAO := 24.0
+const ESPACO_FLOR := 0.5
 const CORES_FLOR := ["ffd54a", "f4f1e8", "f48fb1", "b39ddb", "e57373"]
+var canteiros := {}
+# Onde já há tufo, em células de 0,5 m, valendo para todos os canteiros (a vizinhança cruza regiões).
+var ocupado_flores := {}
 
 func brotar_flores(r: Dictionary) -> void:
-	if r.canteiro == null or not is_instance_valid(r.canteiro):
-		r.canteiro = novo_canteiro()
-	var tufos: Array = r.canteiro.get_meta("tufos")
-	if tufos.size() >= MAX_FLORES_POR_CHUVA:
+	if r.total_flores >= MAX_FLORES_POR_CHUVA:
 		return
+	var mudou := {}
 	var novos := 0
 	for tentativa in 8:
-		if novos >= 3 or tufos.size() >= MAX_FLORES_POR_CHUVA:
+		if novos >= 3 or r.total_flores >= MAX_FLORES_POR_CHUVA:
 			break
 		var p: Vector3 = r.centro + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf_range(0.5, 9)
 		if not lugar_de_flor(p):
 			continue
 		var solo: Vector3 = vila.solo_em(p)
-		tufos.append({p=solo, flor=randf() < 0.4, cor=randi() % CORES_FLOR.size(), altura=randf_range(0.8, 1.25), giro=randf() * TAU})
+		var canteiro := canteiro_de(solo)
+		var tufos: Array = canteiro.get_meta("tufos")
+		if tufos.size() >= MAX_FLORES_POR_REGIAO or tem_tufo_perto(canteiro, solo):
+			continue
+		var tufo := {p=solo, flor=randf() < 0.4, cor=randi() % CORES_FLOR.size(), altura=randf_range(0.8, 1.25), giro=randf() * TAU}
+		tufos.append(tufo)
+		marcar_tufo(canteiro, tufo)
+		mudou[canteiro] = true
 		novos += 1
-	if novos > 0:
-		desenhar_canteiro(r.canteiro)
+		r.total_flores += 1
+	for canteiro in mudou:
+		desenhar_canteiro(canteiro)
 
 func lugar_de_flor(p: Vector3) -> bool:
 	var solo = vila.solo_em(p)
 	return solo != null and solo.y > 1.9 and vila.construcao.lugar_de_arvore(Vector2(p.x, p.z))
 
-func novo_canteiro() -> MeshInstance3D:
+func chave_da_regiao(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x / REGIAO), floori(p.z / REGIAO))
+
+func canteiro_de(p: Vector3) -> MeshInstance3D:
+	var chave := chave_da_regiao(p)
+	if chave in canteiros and is_instance_valid(canteiros[chave]):
+		return canteiros[chave]
 	var canteiro := MeshInstance3D.new()
 	canteiro.name = "FloresDaChuva"
 	canteiro.set_meta("tufos", [])
 	canteiro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	vila.get_node("Mato").add_child(canteiro, true)
+	canteiros[chave] = canteiro
 	return canteiro
 
+func celula_de_flor(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x / ESPACO_FLOR), floori(p.z / ESPACO_FLOR))
+
+func marcar_tufo(_canteiro: MeshInstance3D, tufo: Dictionary) -> void:
+	var celula := celula_de_flor(tufo.p)
+	if celula in ocupado_flores:
+		ocupado_flores[celula].append(tufo.p)
+	else:
+		ocupado_flores[celula] = [tufo.p]
+
+func tem_tufo_perto(_canteiro: MeshInstance3D, p: Vector3) -> bool:
+	var ocupado := ocupado_flores
+	var celula := celula_de_flor(p)
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			for q: Vector3 in ocupado.get(celula + Vector2i(dx, dz), []):
+				if Vector2(q.x - p.x, q.z - p.z).length() < ESPACO_FLOR:
+					return true
+	return false
+
+# Os tufos que ficaram sob estrada ou construção saem da lista ao redesenhar e ao salvar.
+func podar(canteiro: MeshInstance3D) -> void:
+	var tufos: Array = canteiro.get_meta("tufos")
+	var vivos := tufos.filter(func(t): return vila.construcao.lugar_de_arvore(Vector2(t.p.x, t.p.z)))
+	if vivos.size() == tufos.size():
+		return
+	canteiro.set_meta("tufos", vivos)
+	remarcar_flores()
+
+# Refaz a vizinhança a partir dos canteiros que existem (depois de podar ou de apagar canteiros).
+func remarcar_flores() -> void:
+	ocupado_flores = {}
+	for chave in canteiros:
+		if is_instance_valid(canteiros[chave]) and not canteiros[chave].is_queued_for_deletion():
+			for t in canteiros[chave].get_meta("tufos"):
+				marcar_tufo(canteiros[chave], t)
+
 func desenhar_canteiro(canteiro: MeshInstance3D) -> void:
+	podar(canteiro)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for t in canteiro.get_meta("tufos"):
@@ -396,6 +455,9 @@ func desenhar_canteiro(canteiro: MeshInstance3D) -> void:
 					st.set_color(cor)
 					st.set_normal(Vector3.UP)
 					st.add_vertex(v)
+	if canteiro.get_meta("tufos").is_empty():
+		canteiro.mesh = null
+		return
 	st.index()
 	var malha := st.commit()
 	var tinta_flor := StandardMaterial3D.new()
@@ -411,16 +473,34 @@ func lamina(st: SurfaceTool, a: Vector3, b: Vector3, topo: Vector3, embaixo: Col
 		st.set_normal(Vector3.UP)
 		st.add_vertex(par[0])
 
-func flores_salvas() -> Array:
-	var lista := []
+# Save enxuto: 7 números por tufo (x, y, z, flor, cor, altura, giro).
+func flores_salvas() -> PackedFloat32Array:
+	var lista := PackedFloat32Array()
 	for canteiro in vila.get_node("Mato").get_children():
-		if canteiro.has_meta("tufos"):
-			lista.append_array(canteiro.get_meta("tufos"))
+		if not canteiro.has_meta("tufos"):
+			continue
+		podar(canteiro)
+		for t in canteiro.get_meta("tufos"):
+			lista.append_array([t.p.x, t.p.y, t.p.z, 1.0 if t.flor else 0.0, t.cor, t.altura, t.giro])
 	return lista
 
-func restaurar_flores(lista: Array) -> void:
-	if lista.is_empty():
-		return
-	var canteiro := novo_canteiro()
-	canteiro.set_meta("tufos", lista.duplicate(true))
-	desenhar_canteiro(canteiro)
+# Aceita o formato enxuto e a lista de dicionários dos saves da primeira versão da M7.
+func restaurar_flores(dados: Variant) -> void:
+	var lista := []
+	if dados is PackedFloat32Array:
+		for i in range(0, dados.size() - 6, 7):
+			lista.append({p=Vector3(dados[i], dados[i+1], dados[i+2]), flor=dados[i+3] > 0.5, cor=int(dados[i+4]), altura=dados[i+5], giro=dados[i+6]})
+	elif dados is Array:
+		lista = dados.duplicate(true)
+	remarcar_flores()
+	var mudou := {}
+	for t in lista:
+		var canteiro := canteiro_de(t.p)
+		var tufos: Array = canteiro.get_meta("tufos")
+		if tufos.size() >= MAX_FLORES_POR_REGIAO or tem_tufo_perto(canteiro, t.p):
+			continue
+		tufos.append(t)
+		marcar_tufo(canteiro, t)
+		mudou[canteiro] = true
+	for canteiro in mudou:
+		desenhar_canteiro(canteiro)
