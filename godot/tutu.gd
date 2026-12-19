@@ -32,6 +32,7 @@ func _init(cena: Node3D) -> void:
 	var painel := VBoxContainer.new()
 	var cartao := PanelContainer.new()
 	cartao.position = Vector2(18, 74)
+	cartao.minimum_size_changed.connect(cartao.reset_size)
 	cartao.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cartao.add_theme_stylebox_override("panel", HUD.caixa("082032ed", "497382"))
 	vila.add_child(cartao)
@@ -67,6 +68,7 @@ func _init(cena: Node3D) -> void:
 	chamar.text = "Chamar Tutu"
 	chamar.pressed.connect(chamar_tutu)
 	linha.add_child(chamar)
+	estado.hide()
 	estado.add_theme_font_size_override("font_size", 18)
 	painel.add_child(estado)
 	vila.add_child(menu)
@@ -325,4 +327,5 @@ func atualizar_painel() -> void:
 		acao = "Levando madeira" if carga in vila.rotinas.reservas else "Segurando aldeão"
 	elif recente > 0:
 		acao = "Arremessou • Ensine agora!" if arremessou else "+4 madeira • Ensine agora!"
-	estado.text = "Tutu • Ajuda %d%%   %s" % [roundi(chance()*100), acao]
+	estado.visible = not acao.is_empty()
+	estado.text = tr("Tutu • %s") % acao if estado.visible else ""

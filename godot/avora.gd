@@ -433,6 +433,7 @@ func _physics_process(dt: float) -> void:
 	camera.environment.background_color = Color("93cbed").lerp(cor,absf(milagres.alinhamento)/100)
 	camera.environment.fog_light_color = camera.environment.background_color
 	construcao.atualizar(chao)
+	construcao.posicionar_barras()
 	construcao.aviso.visible = not construcao.aviso.text.is_empty()
 	milagres.mirar(chao)
 	if chao != null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "":

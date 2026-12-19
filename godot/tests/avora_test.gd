@@ -774,6 +774,8 @@ func testar_tutu(vila) -> bool:
 	print("Menu e ensino ",ok)
 	t.corpo.position = vila.solo_em(Vector3(-9,0,15))
 	t.menu.get_child(2).pressed.emit()
+	t.atualizar_painel()
+	ok = ok and t.estado.visible and t.estado.text.contains("Seguindo") and not t.estado.text.contains("%")
 	var alvo = vila.solo_em(Vector3(9,0,20))
 	var correu := false
 	for i in 181:
@@ -782,6 +784,7 @@ func testar_tutu(vila) -> bool:
 		if not fora_dos_lotes(vila):
 			return false
 	ok = ok and t.seguir == 0 and t.corpo.position.distance_to(alvo) < 4
+	ok = ok and not t.estado.visible and not t.barra.show_percentage
 	print("Seguir e desviar ",ok," ",t.corpo.position)
 	t.buscar()
 	if not t.arvore:
@@ -1149,7 +1152,10 @@ func testar_partida() -> bool:
 	ok = ok and c.obras.size() == 1 and c.obras[0].feito == 4.5 and c.vias.back().pronta
 	ok = ok and c.prontos.size() == 10 and c.historico.all(func(o): return o.modelo.is_visible_in_tree())
 	ok = ok and indices_mato(v) == mato_final
-	print("Partida restaurada com mato recortado ",ok)
+	var barra: ProgressBar = c.obras[0].placa
+	ok = ok and not barra.show_percentage and is_equal_approx(barra.ratio, 4.5 / c.obras[0].total)
+	ok = ok and barra.mouse_filter == Control.MOUSE_FILTER_IGNORE and not barra.get_node("FaltaMadeira").visible
+	print("Partida restaurada com mato recortado e barra da casa ",ok)
 	await process_frame
 	await process_frame
 	ok = ok and jogo.zerar.is_visible_in_tree() and jogo.jogar.size.y > jogo.zerar.size.y
@@ -1185,7 +1191,7 @@ func testar_partida() -> bool:
 		jogo.nascimento = 0
 		jogo._physics_process(0.1)
 	ok = ok and r.painel.text.contains("40/42")
-	ok = ok and jogo.nivel == 2 and jogo.tela.visible and jogo.titulo.text.contains("Cidade")
+	ok = ok and jogo.nivel == 2 and jogo.tela.visible and jogo.titulo.text.contains("Cidade") and not jogo.resumo.text.contains("%")
 	jogo.jogar.pressed.emit()
 	jogo.atualizar_hud()
 	ok = ok and not jogo.tela.visible and r.fe == 137.5 and jogo.erro.text == ""
@@ -1584,6 +1590,9 @@ func testar_tracado(vila) -> bool:
 	c.trabalhar(obra, 1.0)
 	por_trecho = por_trecho and obra.parada and is_equal_approx(obra.feito, 1.5) and obra.vias[0].all(func(v): return v.pronta)
 	por_trecho = por_trecho and not obra.vias[1][0].pronta and obra.pisos[0].albedo_color == Color.WHITE and c.ligado(s + n*4)
+	var barra: ProgressBar = obra.placa
+	por_trecho = por_trecho and not barra.show_percentage and is_equal_approx(barra.ratio, obra.feito / obra.total)
+	por_trecho = por_trecho and barra.get_node("FaltaMadeira").visible
 	# Parada sem madeira, ninguém fica preso na obra.
 	var aldeao = r.moradores[0]
 	aldeao.esperar()
@@ -1626,6 +1635,7 @@ func testar_tracado(vila) -> bool:
 	# Uma emenda interna da obra pronta não é uma ponta para o atalho.
 	por_trecho = por_trecho and c.origem_do_arrasto(obra.vias[0].back().b) == null
 	por_trecho = por_trecho and c.origem_do_arrasto(obra.vias.back().back().b) != null
+	por_trecho = por_trecho and not barra.get_node("FaltaMadeira").visible
 	print("Estrada com aldeões • equipe ", equipe, " • só perto ", so_perto)
 	por_trecho = por_trecho and equipe and so_perto
 	for m in [a1, a2]:

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const BARRA_OBRA = preload("res://ui/barra_obra.tscn")
 const HUD = preload("res://hud.gd")
 const Vegetacao = preload("res://vegetacao.gd")
 
@@ -862,13 +863,10 @@ func instalar() -> void:
 		vila.fixos.append(lote)
 		r.bloquear(lote)
 		molde.scale.y = fichas[tipo].escala(0)
-	var progresso := Label3D.new()
-	progresso.text = tipo + " • 0%"
-	progresso.position = vila.solo_em(obra.alvo) + Vector3.UP * 2
-	progresso.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	progresso.pixel_size = 0.018
-	vila.add_child(progresso)
-	obra.placa = progresso
+	obra.placa = BARRA_OBRA.instantiate()
+	obra.posicao_placa = vila.solo_em(obra.alvo) + Vector3.UP * 2
+	obra.placa.hide()
+	vila.add_child(obra.placa)
 	historico.append(obra)
 	obras.append(obra)
 	molde = null
@@ -940,14 +938,30 @@ static func parte_da_trilha(pontos: PackedVector2Array, de: float, ate: float) -
 		parte.append(parte[0] if parte.size() else pontos[0])
 	return parte
 
-# Placa sobre o trecho da vez, subindo se já tem outra placa ali perto.
-func lugar_da_placa(obra: Dictionary) -> Vector3:
-	var p: Vector3 = vila.solo_em(obra.alvo) + Vector3.UP * 2
-	for i in obras.size():
-		for outra in obras:
-			if outra != obra and is_instance_valid(outra.placa) and Vector2(p.x-outra.placa.position.x, p.z-outra.placa.position.z).length() < 4 and absf(p.y-outra.placa.position.y) < 0.7:
-				p.y = outra.placa.position.y + 0.8
-	return p
+# Projetar após mover a câmera mantém a barra legível em qualquer zoom.
+func posicionar_barras() -> void:
+	var ocupadas: Array[Rect2] = []
+	for obra in obras:
+		var barra: ProgressBar = obra.placa
+		barra.visible = vila.camera.is_position_in_frustum(obra.posicao_placa)
+		if not barra.visible:
+			continue
+		var centro: Vector2 = vila.camera.unproject_position(obra.posicao_placa)
+		var posicao := (centro - barra.size * 0.5).round()
+		var area := Rect2(posicao, barra.size)
+		var aviso: Label = barra.get_node("FaltaMadeira")
+		if aviso.visible:
+			area = area.merge(Rect2(posicao + aviso.position, aviso.size))
+		var origem := area.position
+		var i := 0
+		while i < ocupadas.size():
+			if area.intersects(ocupadas[i]):
+				area.position.y = ocupadas[i].position.y - area.size.y - 4
+				i = 0
+			else:
+				i += 1
+		barra.position = posicao + (area.position - origem)
+		ocupadas.append(area)
 
 func alvo_do_trecho(obra: Dictionary, k: int) -> Vector3:
 	var comprimento := comprimento_da_trilha(obra.trilha)
@@ -969,9 +983,8 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 		return
 	var n: Node3D = obra.modelo
 	var progresso := clampf(obra.feito/obra.total,0,1)
-	obra.placa.text = "%s • %d%%" % [obra.tipo, int(progresso*100)]
-	if obra.get("parada", false):
-		obra.placa.text += " • falta madeira"
+	obra.placa.value = progresso
+	obra.placa.get_node("FaltaMadeira").visible = obra.tipo == "Estrada" and obra.get("parada", false)
 	if progresso >= 1:
 		if not restaurando:
 			vila.som.tocar("obra")
@@ -1004,7 +1017,8 @@ func pagar_trecho(obra: Dictionary, k: int) -> void:
 	obra.pagos[k] = true
 	obra.parada = false
 	obra.alvo = alvo_do_trecho(obra, k)
-	obra.placa.position = lugar_da_placa(obra)
+	obra.posicao_placa = vila.solo_em(obra.alvo) + Vector3.UP * 2
+	obra.placa.get_node("FaltaMadeira").hide()
 
 # O aldeão só faz o trecho onde está: longe dele, ou sem a madeira paga, não avança nada.
 func trabalhar_trecho(obra: Dictionary, k: int, dt: float, onde: Vector3) -> float:

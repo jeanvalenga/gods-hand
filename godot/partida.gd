@@ -214,8 +214,8 @@ func atualizar_hud() -> void:
 			credito.hide()
 			titulo.add_theme_font_size_override("font_size", 42)
 			titulo.text = "Ávora virou Cidade!"
-			resumo.text = "%d aldeões   •   Alinhamento %+d   •   Tutu ajuda %d%%\nTempo de jogo em minutos: %d" % [
-				p,vila.milagres.alinhamento,roundi(vila.tutu.chance()*100),maxi(1,roundi(vila.tempo/60))]
+			resumo.text = "%d aldeões   •   Alinhamento %+d\nTempo de jogo em minutos: %d" % [
+				p,vila.milagres.alinhamento,maxi(1,roundi(vila.tempo/60))]
 			zerar.hide()
 			jogar.text = "Continuar jogando"
 			jogar.grab_focus()
