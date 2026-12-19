@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## T1 · Estrutura de cidade
+
+19 dez, pelo Claude, liberada pelo Jean. `godot/cidade.gd` guarda o que é de cada cidade: id (`avora-1`), dono (`jogador`), nome, estoque, moradores, prédios prontos, obras em andamento e feitas, vias, porte e o tempo até o próximo nascimento. `godot/deus.gd` guarda fé, Essência (0, ainda sem uso), conhecimentos, alinhamento, milagres aprendidos e o aprendizado do Tutu. A ilha tem `vila.deus`, `vila.cidade` (a do jogador) e `vila.cidades`, sem adversário. Para o jogo ficar igual, `rotinas.estoque`, `rotinas.moradores`, `rotinas.fe`, `construcao.prontos/obras/historico/vias`, `milagres.alinhamento`, `tutu.bondade` e `partida.nivel/nascimento` viraram propriedades que leem e gravam na cidade ou no deus. O save passou à versão 2, com `deus` e `cidades` (pessoas e obras dentro da cidade); a versão 1 é convertida ao ler, no salvamento automático e nos espaços da M8, sem perder nada. Teste novo `testar_cidade`, que confere os donos dos dados, o formato novo e um save versão 1 aberto pelo começo e por um espaço do menu.
+
 ## M8 · Ajustes depois da aprovação
 
 19 dez, pelo Claude. Salvar num espaço que já tem partida pede confirmação (“Substituir a partida?”), com o foco no Cancelar e o resumo do save que seria apagado. Com o menu aberto, o jogo usa a pausa do Godot: a vila é pausável, então animações, partículas e sons param junto; a partida, a tela inicial e o menu seguem ativos. Carregar um espaço tira a pausa. `testar_menu` passou a conferir as duas coisas.

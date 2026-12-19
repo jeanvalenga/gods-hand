@@ -109,7 +109,7 @@ Preparar desde já os sistemas para várias cidades, implementando só o necess�
 | Evolução e aprendizado do Tutu | Território e infraestrutura |
 | | Necessidades individuais dos moradores |
 
-O Modo Conquista ([Fase 9](#fase-9--conquista-guerras-e-ilhas)) usa essa estrutura. A primeira etapa está no [backlog](backlog.md#alpha-01).
+O Modo Conquista ([Fase 9](#fase-9--conquista-guerras-e-ilhas)) usa essa estrutura. A primeira etapa está no [backlog](backlog.md#alpha-01). **T1 feita em 19 dez:** `godot/cidade.gd` (id `avora-1`, dono `jogador`) e `godot/deus.gd`; save versão 2 com `deus` e `cidades`.
 
 ## Equivalência com a numeração antiga
 
