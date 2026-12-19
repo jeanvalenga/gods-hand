@@ -182,6 +182,8 @@ O cartão do Tutu aparece perto dele, com detalhe na cor Pelo e a barra de apren
 
 **U1 feita em 19 dez:** o tema `godot/ui/tema.tres` é gerado por `godot/ui/gerar_tema.gd`, que guarda a paleta. As telas usam só variações de tipo. O tom do alinhamento na interface e a tradução com `tr()` ficam para depois. O levantamento abaixo é de antes da U1.
 
+**U2 feita em 19 dez:** o HUD segue a tabela do [HUD de jogo](#hud-de-jogo). Cidade no alto à esquerda (porte, madeira, pedra, população), deus no alto ao centro (fé, em oração, alinhamento e barra Cruel/Bondoso), Silenciar e Menu no alto à direita com missões e atalhos embaixo deles, construções embaixo à esquerda, aviso embaixo no centro, milagres e câmera embaixo à direita e o cartão do Tutu logo acima deles. A Essência entra ao lado da fé quando existir.
+
 - Não existe tema. Cada tela monta o estilo na mão com cores escritas no código (`hud.gd`, `partida.gd`, `tutu.gd`, `milagres.gd`, `som.gd`, `avora.gd`, `construcao.gd`, `rotinas.gd`).
 - **Muitos tons de dourado para o mesmo papel:** `ffda87`, `ffdf93`, `ffe1a0`, `fff1c8`, `ffe39a`, `fff4ce`, `ffd783`, `ffdc85`. Ficam três (Ouro, Ouro forte e Ouro claro), com hover e pressionado do Ouro forte.
 - **Três verdes-água quase iguais:** `a9e9df` (som e controles), `99efea` (milagres) e `8fe2cf` (nome da ilha). Fica um só.

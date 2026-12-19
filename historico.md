@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## U2 · HUD reorganizado pelo guia
+
+19 dez, pelo Claude, com liberdade do Jean para refazer o layout. Cada canto agora tem um dono, como no guia. Alto à esquerda, a cidade: porte (“Aldeia • 12 de 25 para virar Vila”), madeira, pedra e população. Alto ao centro, o deus: fé, em oração, alinhamento e a barra Cruel/Bondoso, que saiu do cartão do Tutu. Alto à direita: Silenciar e um botão Menu novo (abre a pausa, como o Esc), com as missões de Lume e Brasa e os atalhos das câmeras embaixo. Embaixo à esquerda ficaram só as construções; Chuva e Fogo ganharam barra própria embaixo à direita, ao lado dos controles da câmera, e o cartão do Tutu (Chamar Tutu e o que ele está fazendo) fica logo acima, crescendo para cima. O aviso continua embaixo no centro. `testar_hud` confere, com números grandes, o Tutu ocupado e o aviso aceso, que nada sai da tela nem se sobrepõe em 960×540, 1280×720, 1366×768, 1920×1080, 2560×1440 e 1280×960.
+
 ## M8 · Menu de pausa
 
 19 dez, pelo Claude. Com a mão vazia, o Esc pausa a vila e abre o menu (`godot/ui/menu_pausa.gd`, janela do guia): Continuar, Salvar, Carregar, Opções e Sair. Com molde, árvore ou pedra na mão, o Esc só cancela, como antes. Salvar tem três espaços (`avora-espaco-1..3.save`) com resumo de dia, aldeões e fé; Carregar lista os três e o salvamento automático, que continua sendo o `avora.save` de sempre (saves antigos abrem por ele). Sair pede confirmação quando há progresso desde o último salvamento, com o foco em Cancelar. Perder o foco da janela salva e abre o menu (decisão do Jean). As opções (`godot/opcoes.gd`, salvas em `user://opcoes.cfg`) têm som geral, efeitos e música em barramentos próprios, tela cheia, resolução, limite de FPS, sincronia vertical, idioma (só português) e velocidade e inversão da câmera; valem na hora. Todos os textos da interface saíram do código para `godot/ui/textos.csv` com `tr()`. O tema ganhou estilos de slider, caixa de marcar, abas e lista. Teste novo `testar_menu`.
