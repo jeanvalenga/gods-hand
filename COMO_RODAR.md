@@ -126,7 +126,7 @@ Uma nova partida começa com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Solt
 2. Use o notebook na tomada e mantenha a janela ativa, sem mexer na câmera. A barra de título indica a etapa. São 8 etapas de 10 segundos mais carregamentos. Esc interrompe sem atualizar o relatório.
 3. Ao concluir, copie o texto que abrir. O último relatório também fica em `%APPDATA%\Godot\app_userdata\Ávora\desempenho.txt`. A partida salva fica separada.
 
-O teste usa uma janela de 1280 × 720 e recria a mesma vila para cada população. Há moradores extras compartilhando entradas de casas. A capacidade mostrada no HUD é a das casas originais. Isso mede a carga dos aldeões na vila inicial. Uma cidade com mais prédios terá outro custo.
+O teste carrega as opções do jogo, registra no cabeçalho a configuração em uso e recria a mesma vila para cada população. Há moradores extras compartilhando entradas de casas. A capacidade mostrada no HUD é a das casas originais. Isso mede a carga dos aldeões na vila inicial. Uma cidade com mais prédios terá outro custo.
 
 Cada vista aquece por 2 s e mede por 8 s. Compare FPS, tempo dos quadros em ms, memória estática do Godot, movimento e pedidos de rota. Em cada vista o teste inicia quatro trechos de estrada diretamente, sem esperar a equipe. Compare os quadros comuns com os que iniciam trechos. O tempo do trecho inclui a chamada de limpeza e a atualização do piso. O custo de renderização pode aparecer em quadros seguintes.
 

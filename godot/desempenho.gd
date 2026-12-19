@@ -6,6 +6,7 @@ const POPULACOES = [40, 75, 150, 300]
 const RELATORIO = "user://desempenho.txt"
 var duracao := 8.0
 var aquecimento := 2.0
+var cabecalho := PackedStringArray()
 var linhas := PackedStringArray()
 
 class RotinasMedidas extends "res://rotinas.gd":
@@ -27,7 +28,26 @@ class RotinasMedidas extends "res://rotinas.gd":
 		return ok
 
 func _initialize() -> void:
-	executar.call_deferred()
+	iniciar.call_deferred()
+
+func iniciar() -> void:
+	preload("res://opcoes.gd").carregar()
+	await process_frame
+	executar()
+
+func configuracao(v: Node3D) -> PackedStringArray:
+	var sol: DirectionalLight3D = v.get_node("Sol")
+	var ambiente: Environment = v.get_node("Camera").environment
+	var modo := "janela" if root.mode == Window.MODE_WINDOWED else "tela cheia ou maximizada"
+	var vsync := ["desligado","ligado","adaptativo","mailbox"][DisplayServer.window_get_vsync_mode()] as String
+	return PackedStringArray([
+		"Ávora | Godot %s | %s | %s | 1×" % [Engine.get_version_info().string, OS.get_name(), RenderingServer.get_video_adapter_name()],
+		"Renderizador %s | driver %s" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name()],
+		"Resolução %d × %d | %s | escala 3D %.2f | VSync %s | limite %s" % [root.size.x, root.size.y, modo, root.scaling_3d_scale, vsync, str(Engine.max_fps) if Engine.max_fps else "livre"],
+		"Qualidade do projeto | MSAA 3D %s | SSAO %s | neblina %s | LOD %.2f px" % [["desligado","2×","4×","8×"][root.msaa_3d], ambiente.ssao_enabled, ambiente.fog_enabled, root.mesh_lod_threshold],
+		"Sombras do sol %s | mapa %d px | alcance %.1f m | modo %d" % [sol.shadow_enabled, ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size"), sol.directional_shadow_max_distance, sol.directional_shadow_mode],
+		"Vila fixa, quatro cortes por vista. Comum = quadro inteiro sem corte, incluindo espera. p95 = limite dos 95% mais rápidos. Memória estática do Godot."
+	])
 
 func preparar_estrada(c) -> Dictionary:
 	# Uma faixa sobre terreno natural. Só o teste pode iniciar cada trecho.
@@ -119,6 +139,8 @@ func rodada(n: int) -> bool:
 	await physics_frame
 	if v.rotinas.mapa.region.size == Vector2i.ZERO:
 		v.rotinas.preparar_mapa()
+	if cabecalho.is_empty():
+		cabecalho = configuracao(v)
 	popular(v, n)
 	# Desde a M2 o mato sai da faixa inteira ao confirmar a estrada.
 	var antes := indices_mato(v)
@@ -138,8 +160,6 @@ func executar() -> void:
 		quit(1)
 		return
 	root.gui_disable_input = true
-	linhas.append("Ávora | Godot %s | %s | %s | %s | 1×" % [Engine.get_version_info().string, OS.get_name(), RenderingServer.get_video_adapter_name(), root.size])
-	linhas.append("Vila fixa, 4 cortes por vista. Memória estática do Godot. p95 = tempo máximo dos 95% de quadros mais rápidos.")
 	for n in POPULACOES:
 		if not await rodada(n):
 			push_error("Cenário inválido com %d moradores." % n)
@@ -157,7 +177,7 @@ func gravar(caminho: String) -> bool:
 	var arquivo := FileAccess.open(caminho, FileAccess.WRITE)
 	if not arquivo:
 		return false
-	arquivo.store_string("\n".join(linhas)+"\n")
+	arquivo.store_string("\n".join(cabecalho + linhas)+"\n")
 	arquivo.flush()
 	var erro := arquivo.get_error()
 	arquivo.close()

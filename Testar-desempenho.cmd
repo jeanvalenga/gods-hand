@@ -7,7 +7,7 @@ if not exist "%GD%" set "GD=godot.exe"
 echo Preparando a ilha. Deixe a janela aberta e nao mova a camera.
 "%GD%" --headless --path godot --import
 if errorlevel 1 goto erro
-"%GD%" --path godot --resolution 1280x720 --script res://desempenho.gd
+"%GD%" --path godot --script res://desempenho.gd
 if errorlevel 1 goto erro
 exit /b 0
 :erro

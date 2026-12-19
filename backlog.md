@@ -97,6 +97,8 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 
 ## Checklist das 17h
 
+- [ ] Testar-desempenho.cmd usa as opções salvas e registra renderizador, driver, resolução, qualidade e sombras. Rodar no Windows, comparar o cabeçalho com o jogo e repetir as oito medições.
+
 - [ ] Fogo na palma aberta com núcleo animado. Conferir de perto chamas arredondadas, fumaça, rastro, aldeões e cancelamento sem custo de fé.
 
 - [ ] Chuva passa de sete para quatro ou cinco árvores no máximo, média de 36% a menos em área livre. Conferir a densidade, flores e mato, inclusive após salvar e continuar.
@@ -183,3 +185,11 @@ Complementar com o encaixe dos dedos, chapéus e cargas em movimento, carinho e 
 - Antes de retomar, conferir a versão mais recente da `main` para preservar o trabalho da outra IA. O GitHub Pages publica a raiz da `main` (`index.html` e `aldeao.json`).
 - O Jean joga, verifica o console e confere a imagem, inclusive aldeões, Tutu e construções de perto. Os testes em Node não renderizam a cena.
 - Manter o crédito Quaternius (CC0) na tela de início. Não subir chaves, senhas, dados pessoais, `game.js` ou `node_modules`.
+
+### Desempenho · hipóteses para testar, sem mudança gráfica aplicada
+
+Radeon 610M a 1280 × 720 no teste antigo. Com 40, 75, 150 e 300 moradores, o Jean mediu 27, 23, 16 e 9 FPS. Os 36 ms de quadro comum incluem espera, lógica e desenho. Os contadores de caminhada e rotas não medem toda a CPU. Repetir na mesma resolução, registrar VSync e limite e comparar tempo de GPU, CPU e chamadas de desenho.
+
+- [ ] Medir separadamente o custo das sombras de tufos pequenos e copas distantes. Experimentar encurtar apenas a última faixa de sombras, preservando a praça e os primeiros planos.
+- [ ] Comparar malhas simplificadas de árvores e moradores distantes, mantendo silhueta, cor e transição suave. Medir agrupamento das instâncias repetidas por setor.
+- [ ] Medir a grama por setor visível, reduzir sobreposição de lâminas subpixel e testar descarte gradual à distância. Comparar capturas próximas e distantes e só manter ganhos sem diferença perceptível.
