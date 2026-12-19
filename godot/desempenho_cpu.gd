@@ -3,6 +3,7 @@ extends SceneTree
 # Medição sem tela (nuvem ou servidor): o custo de CPU da simulação, das animações e dos picos,
 # separado do render, que só o teste com janela (desempenho.gd) mede.
 # godot --headless --path godot --script res://desempenho_cpu.gd
+# Acrescente -- --perfil para medir funções ou -- --comparar para repetir as duas vistas com 300.
 const ILHA = preload("res://avora.tscn")
 const POPULACOES = [40, 75, 150, 300]
 const QUADROS := 300
@@ -14,6 +15,74 @@ class RotinasMedidas extends "res://rotinas.gd":
 		var t := Time.get_ticks_usec()
 		super.atualizar(dt)
 		us += Time.get_ticks_usec() - t
+
+# Diagnóstico opcional. Os tempos incluem as chamadas internas e o custo
+# dos relógios. Usar o modo normal para comparar o custo total entre versões.
+class Perfil extends RotinasMedidas:
+	var tempos := {}
+	var chamadas := {}
+	var rotas_no_passo := 0
+	var pico_rotas := 0
+
+	func registrar_tempo(nome: StringName, inicio: int) -> void:
+		tempos[nome] = tempos.get(nome, 0) + Time.get_ticks_usec() - inicio
+		chamadas[nome] = chamadas.get(nome, 0) + 1
+
+	func relatar(vista: int) -> void:
+		print("Perfil de ", moradores.size(), " moradores ", "perto" if vista == 0 else "longe", ". Pico de ", pico_rotas, " rotas novas por passo.")
+		for nome in tempos:
+			print("  %s | %d chamadas | %.3f ms/passo de física" % [nome, chamadas[nome], tempos[nome] / (1000.0 * QUADROS)])
+
+	func calcular_rota(origem: Vector3, local: Vector3, estado: String, minimo: float) -> PackedVector2Array:
+		var inicio := Time.get_ticks_usec()
+		var resultado := super.calcular_rota(origem, local, estado, minimo)
+		registrar_tempo(&"calcular_rota", inicio)
+		return resultado
+
+	func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estado: String) -> void:
+		rotas_no_passo += 1
+		var inicio := Time.get_ticks_usec()
+		super.iniciar_rota(m, caminho, local, estado)
+		registrar_tempo(&"iniciar_rota", inicio)
+
+	func suavizar(caminho: PackedVector2Array, origem: Vector2, grade: AStarGrid2D = mapa) -> PackedVector2Array:
+		var inicio := Time.get_ticks_usec()
+		var resultado := super.suavizar(caminho, origem, grade)
+		registrar_tempo(&"suavizar", inicio)
+		return resultado
+
+	func linha_livre(a: Vector2, b: Vector2, grade: AStarGrid2D = mapa) -> bool:
+		var inicio := Time.get_ticks_usec()
+		var resultado := super.linha_livre(a, b, grade)
+		registrar_tempo(&"linha_livre", inicio)
+		return resultado
+
+	func andar(m: Morador, dt: float) -> void:
+		var inicio := Time.get_ticks_usec()
+		super.andar(m, dt)
+		registrar_tempo(&"andar", inicio)
+
+	func alvo_na_rota(m: Morador, p: Vector2, alcance: float) -> Vector2:
+		var inicio := Time.get_ticks_usec()
+		var resultado := super.alvo_na_rota(m, p, alcance)
+		registrar_tempo(&"alvo_na_rota", inicio)
+		return resultado
+
+	func ponto_adiante(caminho: PackedVector2Array, p: Vector2, alcance: float) -> Vector2:
+		var inicio := Time.get_ticks_usec()
+		var resultado := super.ponto_adiante(caminho, p, alcance)
+		registrar_tempo(&"ponto_adiante", inicio)
+		return resultado
+
+	func detalhar_animacao(m: Morador, dt: float, olho: Vector3, espacar: bool, vez: bool) -> void:
+		var inicio := Time.get_ticks_usec()
+		super.detalhar_animacao(m, dt, olho, espacar, vez)
+		registrar_tempo(&"detalhar_animacao", inicio)
+
+	func distribuir() -> void:
+		var inicio := Time.get_ticks_usec()
+		super.distribuir()
+		registrar_tempo(&"distribuir", inicio)
 
 func _initialize() -> void:
 	executar.call_deferred()
@@ -63,6 +132,7 @@ func estrada(v) -> Array:
 func executar() -> void:
 	var linhas := PackedStringArray(["População | vista | simulação ms/passo p25 | mediana | processo do Godot ms/quadro (animações e scripts) p25 | mediana"])
 	var casos := []
+	var perfil := "--perfil" in OS.get_cmdline_user_args()
 	var so_extra := "--so-extra" in OS.get_cmdline_user_args()
 	var rapido := "--rapido" in OS.get_cmdline_user_args()
 	for n in ([] if so_extra else ([40, 300] if rapido else POPULACOES)):
@@ -76,13 +146,15 @@ func executar() -> void:
 		casos.append([300, 0, ""])
 		casos.append([300, 0, "sem_esqueleto"])
 		casos.append([300, 0, "sem_brilho"])
+	if perfil or "--comparar" in OS.get_cmdline_user_args():
+		casos = [[300, 0, ""], [300, 1, ""]]
 	for caso in casos:
 		var n: int = caso[0]
 		var vista: int = caso[1]
 		if true:
 			seed(42017)
 			var v = ILHA.instantiate()
-			v.script_rotinas = RotinasMedidas
+			v.script_rotinas = Perfil if perfil else RotinasMedidas
 			root.add_child(v)
 			v.set_physics_process(false)
 			v.set_process_unhandled_input(false)
@@ -115,6 +187,11 @@ func executar() -> void:
 			var passos: Array[float] = []
 			var pior := 0.0
 			for i in AQUECIMENTO + QUADROS:
+				if perfil:
+					r.rotas_no_passo = 0
+					if i == AQUECIMENTO:
+						r.chamadas.clear()
+						r.tempos.clear()
 				r.us = 0
 				var t := Time.get_ticks_usec()
 				v._physics_process(1.0 / 60)
@@ -122,6 +199,8 @@ func executar() -> void:
 				var q := Time.get_ticks_usec()
 				await process_frame
 				if i >= AQUECIMENTO:
+					if perfil:
+						r.pico_rotas = maxi(r.pico_rotas, r.rotas_no_passo)
 					sim += ms
 					passos.append(ms)
 					aldeoes += r.us / 1000.0
@@ -136,6 +215,8 @@ func executar() -> void:
 			if n == POPULACOES[0] and vista == 0:
 				var e := estrada(v)
 				linhas.append("Estrada de 41 m: instalar %.2f ms | trecho que começa, pior %.2f ms | fila, pior quadro %.2f ms" % e)
+			if perfil:
+				r.relatar(vista)
 			v.free()
 			await process_frame
 	print("\n".join(linhas))
