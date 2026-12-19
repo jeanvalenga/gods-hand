@@ -122,6 +122,7 @@ static func restaurar(v, d: Dictionary) -> void:
 	for chuva in d.chuvas:
 		v.milagres.chover(chuva.centro)
 		v.milagres.chuvas.back().merge(chuva,true)
+		v.milagres.chuvas.back().vapor.atualizar(chuva.tempo)
 	for bola in d.bolas:
 		posicionar(v,v.milagres.bola_de_fogo(bola.pose.origin),bola)
 	var progresso = d.get("missoes",[0,0,0])

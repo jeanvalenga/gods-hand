@@ -1038,14 +1038,30 @@ func testar_milagres(vila) -> bool:
 	var campo = vila.solo_em(Vector3(40,0,75))
 	magia.chover(campo)
 	var chuva_campo: Dictionary = magia.chuvas.back()
+	var vapor = chuva_campo.vapor
+	var base: Sprite3D = vapor.flocos.front()
+	var topo: Sprite3D = vapor.flocos.back()
+	ok = ok and base.modulate.a == 0 and base.texture == magia.chuvas.front().vapor.flocos.front().texture
+	var imagem := base.texture.get_image()
+	ok = ok and imagem.get_pixel(0, 0).a == 0 and imagem.get_pixel(64, 64).a > 0.9
 	var gotas: CPUParticles3D = chuva_campo.gotas
 	ok = ok and gotas.mesh is QuadMesh and gotas.mesh.material.albedo_texture != null
 	ok = ok and gotas.emission_points.size() == gotas.amount and not chuva_campo.respingos.emission_points.is_empty()
 	for ponto in gotas.emission_points:
 		ok = ok and ponto.length() <= 8.0
 	var antes = r.reservas.size()
+	var inicio := base.position
 	for i in 120:
 		magia.atualizar(0.1)
+		if i == 2:
+			ok = ok and base.modulate.a > 0 and base.modulate.a < 0.9 and not gotas.emitting
+		if i == 19:
+			ok = ok and base.modulate.a > 0.9 and base.position != inicio and gotas.emitting
+			ok = ok and base.position.y < topo.position.y and base.modulate.v < topo.modulate.v
+			ok = ok and gotas.get_parent() == chuva_campo.nuvem and chuva_campo.respingos.emitting
+		if i == 86:
+			ok = ok and base.modulate.a > 0 and base.modulate.a < 0.5 and not gotas.emitting
+	ok = ok and chuva_campo.nuvem.is_queued_for_deletion()
 	ok = ok and magia.chuvas.is_empty() and r.reservas.size() > antes and chuva_campo.limite in [4,5] and chuva_campo.total <= chuva_campo.limite
 	magia.explodir(solo)
 	for i in 50:
@@ -1509,6 +1525,7 @@ func testar_partida() -> bool:
 	var ponto = fonte.position
 	v.rotinas.reservas[fonte] = 7
 	v.milagres.chover(ponto)
+	v.milagres.chuvas[0].tempo = 5.0
 	v.milagres.chuvas[0].total_flores = 27
 	v.milagres.chuvas[0].espera_flor = 0.15
 	v.milagres.incendiar(fonte,2.5)
@@ -1522,6 +1539,7 @@ func testar_partida() -> bool:
 	ok = ok and jogo.jogar.text == "Continuar" and r.estoque.madeira == 42 and r.fe == 77.5
 	ok = ok and v.giro == 1.23 and v.tutu.bondade == 0.35 and v.milagres.alinhamento == 7
 	ok = ok and v.milagres.chuvas.size() == 1 and v.milagres.incendios.size() == 1
+	ok = ok and v.milagres.chuvas[0].vapor.flocos.front().modulate.a > 0.9
 	ok = ok and v.milagres.chuvas[0].total_flores == 27 and is_equal_approx(v.milagres.chuvas[0].espera_flor, 0.15)
 	ok = ok and r.moradores.size() == 18 and r.moradores[0].carga == 2 and r.painel.text.contains("18/24")
 	ok = ok and r.reservas.keys().any(func(n): return n.position == ponto and r.reservas[n] == 7)

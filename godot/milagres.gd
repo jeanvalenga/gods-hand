@@ -2,6 +2,7 @@ extends RefCounted
 
 const HUD = preload("res://hud.gd")
 
+const NUVEM = preload("res://nuvem.gd")
 const CUSTO = 40
 const ARVORE = preload("res://modelos/arvore.glb")
 var vila: Node3D
@@ -215,9 +216,8 @@ func chover(p: Vector3) -> void:
 	var nuvem := Node3D.new()
 	vila.add_child(nuvem)
 	nuvem.position = p + Vector3.UP * 24
-	for i in range(-1,2):
-		var parte := esfera(nuvem.position + Vector3(i*5,1-absi(i),0),Vector3(5,2,7),"8294ad")
-		parte.reparent(nuvem)
+	var vapor := NUVEM.new()
+	nuvem.add_child(vapor)
 	var gotas := efeitos.particulas("85d5ff",8,-30)
 	nuvem.add_child(gotas)
 	gotas.emitting = false
@@ -239,7 +239,7 @@ func chover(p: Vector3) -> void:
 		respingos.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 		respingos.emission_points = pontos
 	nuvem.add_child(respingos)
-	chuvas.append({centro=p, nuvem=nuvem, gotas=gotas, respingos=respingos, tempo=9.0, espera=0.6, total=0, limite=randi_range(4,5), espera_flor=0.3, total_flores=0})
+	chuvas.append({centro=p, nuvem=nuvem, vapor=vapor, gotas=gotas, respingos=respingos, tempo=NUVEM.DURACAO, espera=0.6, total=0, limite=randi_range(4,5), espera_flor=0.3, total_flores=0})
 
 func brotar(centro: Vector3) -> bool:
 	for tentativa in 8:
@@ -353,6 +353,7 @@ func atualizar(dt: float) -> void:
 			r.nuvem.queue_free()
 			chuvas.remove_at(i)
 			continue
+		r.vapor.atualizar(r.tempo)
 		r.gotas.emitting = r.tempo < 8.5 and r.tempo > 0.8
 		r.respingos.emitting = r.tempo < 7.8 and r.tempo > 0.2 and not r.respingos.emission_points.is_empty()
 		if not r.gotas.emitting:

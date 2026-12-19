@@ -2,9 +2,17 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## R7 · Nuvem da chuva
+
+Doze camadas voltadas para a câmera em alturas diferentes compartilham uma textura procedural de 128 × 128 com transparência e mipmaps. A base é mais escura e o topo recebe mais luz. O deslocamento e a opacidade usam o tempo restante dos nove segundos do milagre, inclusive na retomada de saves. Sem efeito volumétrico, luz ou sombra adicional. Os emissores de gotas e respingos permanecem independentes. Testes em `avora_test.gd` cobrem formação, movimento, dissipação, limpeza e retomada.
+
 ## R6 em curvas
 
-Branch para revisão do Claude, sem merge. Godot 4.8 Linux sem tela, 300 moradores, mesma vila e semente. Três rodadas por versão em ordem alternada, 90 quadros de aquecimento e 300 medidos por vista. Mediana das três medianas em ms, com mínimo e máximo entre parênteses. O processo inclui animação e scripts. Estas medidas não incluem renderização na GPU.
+Revisada pelo Claude e integrada na main em 785adb7. Na revisão dele, com 300 moradores, o custo ficou 14% maior perto e igual longe. A retomada no meio da curva preservou o movimento e os trajetos respeitaram lotes e água.
+
+### Medição antes da integração
+
+Godot 4.8 Linux sem tela, 300 moradores, mesma vila e semente. Três rodadas por versão em ordem alternada, 90 quadros de aquecimento e 300 medidos por vista. Mediana das três medianas em ms, com mínimo e máximo entre parênteses. O processo inclui animação e scripts. Estas medidas não incluem renderização na GPU.
 
 | Versão | Simulação perto / passo | Processo perto / quadro | Simulação longe / passo | Processo longe / quadro |
 |---|---:|---:|---:|---:|
@@ -42,6 +50,13 @@ Para repetir no branch, usar o primeiro comando para os totais e o segundo para 
 godot --headless --path godot --script res://desempenho_cpu.gd -- --comparar
 godot --headless --path godot --script res://desempenho_cpu.gd -- --perfil
 ```
+
+### Anotações iniciais do branch antes da otimização
+
+- [ ] **R6 · Curvas e movimento natural — no branch `curvas` (9bc51b8), fora da main porque o custo subiu.** O Jean pediu que o GPT investigue o custo antes de integrar.
+  - **O que faz:** ao começar uma rota, tira os pontos da grade que se enxergam em linha reta (`suavizar`/`linha_livre`, até 12 pontos adiante, amostras a cada 0,4 m exigindo os 4 cantos livres na grade). O aldeão mira um ponto 0,6 a 1,5 m adiante na rota, projetado no trecho atual (`alvo_na_rota`), então contorna esquinas em arco; freia até 55% antes de curva fechada; arranca com aceleração de 3,5 a 7 m/s²; de costas para a rota gira no lugar com passinhos (`girar_antes`); a cabeça e o tronco antecipam a curva 2,5 m adiante (`antecipa`, só a menos de 32 m da câmera). O Tutu usa a mesma rota suavizada e o alvo adiante, girando o corpo aos poucos. Em cidade grande (mais de 60), quem está a mais de 45 m segue a rota ponto a ponto e só quem está a menos de 60 m ganha a rota suavizada. Porta, pânico e desvios continuam exatos. Teste novo `testar_curvas` (virada máxima por passo 0,09 rad numa esquina de 90°, freio, arranque, meia-volta); suítes passando no branch.
+  - **Custo com 300 (sem tela, `desempenho_cpu.gd`, medianas, nuvem oscila uns 20%):** simulação por passo perto 5,0 → 6,2 a 7,0 ms, longe 5,0 → 5,2 a 5,9 ms; processo por quadro perto 15,7 → 17,7 a 21,7 ms, longe 12,0 → 11,3 a 15,1 ms. Com 40 aldeões, quase igual (processo 5,0 → 4,0 a 6,3).
+  - **O que já se sabe:** a primeira versão quase dobrava o processo (40 aldeões 5 → 12 ms; 300 15,7 → 33 ms). Desligar só a `suavizar` voltava ao normal, então o pico vinha das rotas novas: com o tempo livre, centenas de passeios começam rota a cada poucos segundos e cada `linha_livre` testava dezenas de amostras com a lista de lotes. Ajustes já feitos: testar do ponto mais longe para o mais perto (um teste em campo aberto), tirar a consulta aos lotes, amostra a cada 0,4 m, suavizar só perto da câmera e seguir ponto a ponto longe dela. **Suspeitas do que resta:** o custo das rotas suavizadas ainda concentrado nos quadros em que muitos passeios começam (picos, não média); `alvo_na_rota`/`ponto_adiante` chamados por aldeão a cada passo; a curva de freio com `angle_to` por passo; e o `rotate_toward` do Tutu, menor. Vale medir por função (contador de µs como o de `andar`) e considerar suavizar a rota de forma incremental ou guardar o resultado por par de células.
 
 ## Desempenho · tabela antes e depois (19 dez à noite)
 

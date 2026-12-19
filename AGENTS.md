@@ -29,7 +29,7 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
-**R6 no branch `curvas`**. Perfil e otimizações em revisão. Ver [medidas de CPU](historico.md#r6-em-curvas) e [checklist](backlog.md#checklist-das-17h). Aguardar a revisão do Claude e o OK do Jean antes do merge. A R7 fica para depois da integração.
+**R6 e R7**. Curvas revisadas pelo Claude e integradas na main (785adb7). Nuvem da chuva em `godot/nuvem.gd`, com retomada pelo tempo restante do milagre. Jean ainda vai conferir as duas em jogo. Ver [checklist](backlog.md#checklist-das-17h).
 
 Jean aprovou a fluidez em jogo. Integrada na main, em Compatibility. Próximas verificações na [checklist](backlog.md#checklist-das-17h).
 
