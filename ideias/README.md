@@ -30,7 +30,7 @@ Ao discutir uma ideia com o Jean, Claude e Codex devem pesquisar na internet ant
 1. Procurem jogos com mecânicas parecidas. Confiram como funcionam em fontes dos desenvolvedores ou em vídeos de partidas. Observem a versão do jogo quando isso mudar a comparação.
 2. Busquem elogios e críticas à mecânica em avaliações, fóruns e comunidades diferentes. Expliquem os motivos de cada lado. Uma nota geral do jogo ou um comentário isolado não demonstra consenso.
 3. Comparem alternativas pelo mesmo critério. Por exemplo, qual delas ensina a produzir comida com menos menus e ainda dá tempo de reagir à fome?
-4. Na conversa, citem links diretos junto aos achados. Separem o que foi observado da recomendação para Ávora. Se a pesquisa estiver indisponível ou os relatos forem escassos ou contraditórios, digam isso e indiquem o que vale testar.
+4. Registrem os links junto aos achados no arquivo do tópico. Separem o que foi observado da recomendação para Ávora. A pesquisa é embasamento para Claude e Codex: na conversa com o Jean, levem só a conclusão e a recomendação, sem as fontes (pedido do Jean em 19 dez). Se a pesquisa estiver indisponível ou os relatos forem escassos ou contraditórios, digam isso e indiquem o que vale testar.
 
 Anotem no arquivo do tópico a data, os links mais úteis e uma síntese curta para a próxima conversa. Ao retomar, confiram se há novidades e evitem repetir material já registrado.
 

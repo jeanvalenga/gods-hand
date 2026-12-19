@@ -17,7 +17,7 @@ Comece por este guia. Consulte só a seção relevante dos arquivos abaixo. Em c
 |---|---|
 | Retomar o projeto, corrigir um bug ou trabalhar na Alpha | [backlog.md](backlog.md) · prioridade, escopo ativo, critérios e regressão |
 | Conferir o jogo depois das 17h | [Checklist no backlog](backlog.md#checklist-das-17h) e [controles](COMO_RODAR.md) |
-| Discutir uma ideia com o Jean | [Como pesquisar](ideias/README.md#como-pesquisar) · Claude e Codex devem pesquisar na internet a cada discussão, comparar alternativas e citar as fontes sobre a recepção dos jogadores. |
+| Discutir uma ideia com o Jean | [Como pesquisar](ideias/README.md#como-pesquisar) · Claude e Codex devem pesquisar na internet a cada discussão e comparar alternativas. As fontes ficam no arquivo do tópico, como embasamento; ao Jean vão só a conclusão e a recomendação. |
 | Detalhar uma tarefa, simular população ou discutir fases futuras | [planejamento.md](planejamento.md) · buscar pelo número da tarefa ou sistema |
 | Qualquer tarefa de interface (HUD, menus, barras, mensagens, Livro da Criação) | [guia-estilo-ui.md](guia-estilo-ui.md) · paleta, fontes, botões e tema único do Godot |
 | Criar modelos ou estudar construções | [referencias.md](referencias.md) · direção visual e catálogo |
