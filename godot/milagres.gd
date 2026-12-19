@@ -146,7 +146,6 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 		cancelar()
 		if vila.rotinas.fe < CUSTO:
 			return true
-		vila.rotinas.fe -= CUSTO
 		if criar_bola:
 			bola = bola_de_fogo(p)
 			vila.segurado = bola
@@ -156,6 +155,7 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 			vila.historico.clear()
 			vila.amostrar(p)
 		else:
+			vila.rotinas.fe -= CUSTO
 			chover(p)
 			vila.som.tocar("chuva")
 	if not e.pressed:
@@ -164,6 +164,8 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 
 # Lançamento: clarão na mão e um rastro de fogo e fumaça que fica para trás no ar.
 func lancar(fogo: Node3D) -> void:
+	# A bola na mão ainda pode ser cancelada, inclusive ao trocar de janela.
+	vila.rotinas.fe -= CUSTO
 	var rastro := particulas("ff7a1c", 0.12, 0.6)
 	rastro.name = "Rastro"
 	rastro.local_coords = false

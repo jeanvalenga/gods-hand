@@ -742,13 +742,13 @@ func testar_milagres(vila) -> bool:
 	r.fe = 80
 	var chama: bool = magia.chama_na_mao.visible and magia.chama_na_mao.position.distance_to(vila.mao.ponto) < 0.5
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
-	ok = ok and magia.bola != null and vila.segurado == magia.bola and r.fe == 40
+	ok = ok and magia.bola != null and vila.segurado == magia.bola and r.fe == 80
 	vila._physics_process(1.0 / 60)
-	r.fe = 40
+	r.fe = 80
 	chama = chama and not magia.chama_na_mao.visible
 	var bola_lancada = magia.bola
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,false)
-	chama = chama and bola_lancada in vila.voos and bola_lancada.has_node("Rastro")
+	chama = chama and r.fe == 40 and bola_lancada in vila.voos and bola_lancada.has_node("Rastro")
 	var filhos: int = vila.get_child_count()
 	for i in 25:
 		vila.atualizar_voos(0.02)
@@ -2518,8 +2518,18 @@ func testar_menu() -> bool:
 	resultados.confirma_saida = jogo.menu.pagina == "sair" and jogo.progresso_sem_salvar()
 	tecla(jogo, KEY_ESCAPE)
 	tecla(jogo, KEY_ESCAPE)
-	# Perder o foco salva e pausa.
+	# Alt+Tab cancela o fogo sem gastar fé, inclusive no salvamento automático.
+	v.rotinas.fe = 100
+	v.milagres.escolha = "Fogo"
+	var clique := InputEventMouseButton.new()
+	clique.pressed = true
+	clique.button_index = MOUSE_BUTTON_LEFT
+	clique.position = Vector2(720, 405)
+	v.milagres.mouse(clique, v.solo_em(Vector3(42, 0, 75)))
+	var segurava: bool = v.milagres.bola != null and v.segurado == v.milagres.bola
 	jogo.get_window().focus_exited.emit()
+	var salvo := preload("res://arquivo.gd").ler(caminho)
+	resultados.fogo_cancelado = segurava and v.segurado == null and v.rotinas.fe == 100 and salvo.deus.fe == 100 and salvo.bolas.is_empty()
 	resultados.foco = jogo.menu.visible and not v.is_physics_processing() and not jogo.progresso_sem_salvar()
 	jogo.menu.fechar()
 	resultados.textos = textos_sem_traducao().is_empty()
