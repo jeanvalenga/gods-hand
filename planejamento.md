@@ -41,6 +41,24 @@ Decisões de 18 dez, a partir da [comparação](historico.md#18-dez--comparaçã
 - O notebook (Ryzen 5 7520U, Radeon 610M) é equipamento adicional de testes, abaixo do mínimo.
 - Continuar investigando o custo da simulação dos aldeões. Com 300 moradores, o limite é a CPU (`andar`) e os renderizadores empatam.
 
+## População, fome e autonomia (antes da 2.2)
+
+Decisões de projeto para a Alpha. A implementação segue a ordem do backlog. **O jogador sempre tem tempo de perceber a crise, entender a causa e reagir.** A cidade usa o que já existe. O jogador decide onde construir, ampliar a produção e distribuir as profissões.
+
+| Sistema | Decisão | Pronto quando |
+|---|---|---|
+| Reprodução | Com comida e vaga reservada, um casal adulto elegível pode ter filhos espontaneamente. O coração na casa incentiva um casal sem mudar suas profissões. | Há nascimentos sem incentivo. Ativar o coração aumenta a frequência nas mesmas condições. Desativá-lo preserva a gestação em curso. Duas famílias nunca reservam a mesma vaga. |
+| Equilíbrio | A chance de nascer menino acompanha a proporção feminina entre jovens e adultos, limitada a 35–65%. | Testar os dois extremos e o equilíbrio. As probabilidades devem ser 35%, 65% e 50%, respectivamente. |
+| Autonomia limitada | Cada livre reavalia necessidades e urgências a cada 3 a 8 s, em momentos diferentes. Reserva uma tarefa antes de sair. | Na falta de comida, um livre ajuda com uma colheita disponível. Uma única tarefa atrai um trabalhador. Se ele travar, a reserva expira. Após a crise, a rotina volta ao normal. |
+| Profissão | Soltar no monumento marcado da praça torna o aldeão livre. Mostrar prévia e confirmação visual. | Soltar no restante da praça mantém a profissão. O monumento informa a mudança e libera a tarefa anterior. |
+| Alertas | A praça detalha comida e moradia. Do laranja em diante, um ícone no HUD leva à praça. No vermelho, voltar a 1× uma vez por crise. | Mesmo longe, o jogador vê o risco, a próxima consequência e como agir. Pode acelerar de novo e recarregar sem novo retorno a 1×. |
+| Fome no Normal | A produtividade e a fé caem, os nascimentos param e só depois há mortes. Idosos primeiro, crianças por último. A fome poupa os seis últimos moradores. Sem derrota definitiva. | Tanto na falta súbita quanto na gradual, reabastecer a tempo evita mortes. Em crise prolongada, a vila permanece jogável e pode se recuperar. |
+| Refugiados | Se a recuperação demográfica for inviável, chegam sem recursos após 30 min de jogo nessa condição. Intervalo mínimo de 30 min entre grupos. | Pausa e recarga preservam o prazo. Recuperar a capacidade de crescer antes da chegada cancela a ajuda. |
+
+**Em aberto.** Definir a duração de um dia de jogo. Até lá, mostrar minutos de consumo em 1×. Calibrar limites dos alertas, tempos de fome, frequência de nascimentos, pesos das necessidades, idades mínimas para ordenar as mortes e tamanho dos grupos de refugiados. Ver [crises](#crises-da-alpha) e [simulações de famílias](#famílias-e-autonomia).
+
+**Decisão do Jean pendente.** As missões de Lume e Brasa continuam na ilha ou passam ao deus junto com o alinhamento?
+
 ## Progressão e economia
 
 Decisões aprovadas pelo Jean em 18 dez, discutidas entre ele, o GPT e o Claude. Princípio: **planejar grande, implementar pequeno.**
@@ -260,7 +278,7 @@ Contar apenas tempo de fome efetiva, sem avançar em pausa. Após 5 min, suspend
 
 **Moradia.** Desabrigados procuram vagas, descansam pior e trabalham menos. Sem vaga para o bebê, não iniciar nova gestação. Exibir a falta de vagas e os moradores sem teto. Calibrar os níveis de alerta de moradia separadamente dos de comida.
 
-**Recuperação.** Quando a cidade não conseguir se recuperar demograficamente, como quando restarem apenas idosos ou adultos de um único sexo sem reposição, permitir refugiados sem recursos, com pelo menos 30 min entre grupos. O jogador continua responsável por recuperar o abastecimento. Conferir que recarregar o save não antecipa outro grupo.
+**Recuperação.** Quando a cidade não conseguir se recuperar demograficamente, como quando restarem apenas idosos ou adultos de um único sexo sem reposição, receber refugiados sem recursos após 30 min nessa condição, com pelo menos 30 min entre grupos. O jogador continua responsável por recuperar o abastecimento. Conferir que recarregar o save não antecipa outro grupo.
 
 **Critérios de teste.** Provocar escassez gradual e súbita, conferir os avisos e reabastecer antes das mortes. Entrar no vermelho em 3×, voltar manualmente a 3× e continuar após recarregar. A velocidade deve permanecer em 3× até outra crise. Em escassez prolongada, verificar a ordem etária, o mínimo de sobreviventes e a recuperação com e sem refugiados.
 
@@ -270,7 +288,7 @@ Felicidade, fugas, avisos do Tutu e acampamentos improvisados ficam para depois.
 
 **Decisão aprovada para a Alpha, ainda sem implementação no Godot.** Qualquer casal adulto elegível pode ter filhos espontaneamente. Ativar ou desativar o incentivo em uma casa prioriza um casal daquela residência, sinalizado por um coração. Ambos mantêm as profissões. Exigir comida e reservar uma vaga para o bebê. Desativar o incentivo preserva uma gestação em curso. Não rastrear linhagem. A chance de nascer menino é a proporção feminina entre jovens e adultos, limitada a 35–65%. Em equilíbrio, usar 50%.
 
-Aldeões livres ajudam em tarefas urgentes. Soltar um aldeão no ponto marcado da praça retira a profissão com prévia e confirmação visual. Soltar fora dele mantém a função. Na Alpha, testar a ajuda em uma falta de comida e a retomada das atividades após reabastecer. Para a Fase 6, pesar fome, cansaço, fé, sociabilidade e carências da cidade conforme a profissão. Distribuir decisões a cada 3–8 s e reservar tarefas para evitar disputa. Medir o tempo gasto em cada atividade sem impor cotas.
+Aldeões livres ajudam em tarefas urgentes. Soltar um aldeão no monumento marcado da praça retira a profissão com prévia e confirmação visual. Soltar fora dele mantém a função. Na Alpha, testar a ajuda em uma falta de comida e a retomada das atividades após reabastecer. Na Alpha, decidir por necessidade a cada 3–8 s com reserva de tarefa. Na Fase 6, refinar os pesos de fome, cansaço, fé, sociabilidade e carências da cidade conforme a profissão. Medir o tempo gasto em cada atividade sem impor cotas.
 
 #### Como ler o estudo
 
