@@ -2,6 +2,47 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## R6 em curvas
+
+Branch para revisão do Claude, sem merge. Godot 4.8 Linux sem tela, 300 moradores, mesma vila e semente. Três rodadas por versão em ordem alternada, 90 quadros de aquecimento e 300 medidos por vista. Mediana das três medianas em ms, com mínimo e máximo entre parênteses. O processo inclui animação e scripts. Estas medidas não incluem renderização na GPU.
+
+| Versão | Simulação perto / passo | Processo perto / quadro | Simulação longe / passo | Processo longe / quadro |
+|---|---:|---:|---:|---:|
+| main 3aed267 | 7,18 (5,96–7,75) | 29,90 (23,43–30,61) | 5,95 (5,30–6,56) | 18,55 (14,54–22,89) |
+| curvas 9bc51b8 | 6,64 (6,47–7,17) | 26,67 (26,22–28,76) | 5,49 (5,45–5,53) | 14,68 (12,51–15,58) |
+| curvas efcd59b | 6,91 (6,50–6,96) | 25,49 (22,01–26,27) | 5,71 (5,40–5,97) | 14,89 (14,55–24,34) |
+
+A versão final ficou na faixa da main nas duas vistas. Nesta máquina a versão anterior também já estava nessa faixa. O processo perto caiu 4,4% frente ao início do branch, mas a simulação subiu cerca de 4% nas duas vistas. A variação entre rodadas impede concluir que houve ganho geral. Repetir no Windows com a opção 2 do diagnóstico e as mesmas configurações nas duas versões.
+
+### Perfil das funções
+
+Uma rodada separada por versão, câmera perto. Médias em ms por passo de física. Os tempos incluem o custo de medir e as chamadas internas, por isso não devem ser somados.
+
+| Função | Antes | Depois |
+|---|---:|---:|
+| andar | 2,386 | 2,335 |
+| detalhar_animacao | 1,771 | 1,670 |
+| alvo_na_rota | 0,279 | 0,133 |
+| ponto_adiante | 0,087 | 0,020 |
+| iniciar_rota | 0,261 | 0,278 |
+| calcular_rota | 0,059 | 0,056 |
+| suavizar | 0,051 | 0,047 |
+| linha_livre | 0,042 | 0,037 |
+| distribuir | 0,257 | 0,274 |
+
+O passo e o olhar aproveitam a mesma projeção. Quando o alvo cabe no trecho atual, o cálculo termina ali. As chamadas a `ponto_adiante` caíram de 52.208 para 6.677 (−87%) com as mesmas 52.023 consultas a `alvo_na_rota`. O ângulo de frenagem só é calculado dentro dos 2,5 m em que afeta a velocidade. Reutilizamos a distância à câmera, a referência ao reprodutor de animação e os parâmetros do raio para consultar o terreno.
+
+Picos de 11 rotas novas por passo perto e 10 longe, iguais nas duas versões. A suavização já custava pouco, sobretudo longe (uma chamada). Mantivemos o início imediato das rotas e o recálculo a cada passo, sem fila nem cache que pudesse ficar desatualizado com obras. Longe, `detalhar_animacao` merece investigação se o custo persistir (2,784 → 2,911 ms/passo em uma rodada).
+
+Na comparação automática com tempo de quadro fixo, as amostras dos trajetos, estados, velocidades e antecipação dos aldeões e da transformação do Tutu coincidiram nas duas vistas. A conferência visual está na [checklist](backlog.md#checklist-das-17h).
+
+Para repetir no branch, usar o primeiro comando para os totais e o segundo para o perfil. Nas versões antigas, a comparação usou o mesmo teste original limitado às duas vistas de 300.
+
+```sh
+godot --headless --path godot --script res://desempenho_cpu.gd -- --comparar
+godot --headless --path godot --script res://desempenho_cpu.gd -- --perfil
+```
+
 ## Desempenho · tabela antes e depois (19 dez à noite)
 
 Medido sem tela na nuvem com `desempenho_cpu.gd`, a mesma vila e a mesma semente, antes (7176d2c) e depois (089ecaa), duas rodadas de cada, alternadas. Valores em ms, média das medianas das duas rodadas. A nuvem oscila uns 20%; o render só aparece no `Testar-desempenho.cmd` no PC do Jean, agora com a linha de custos separados.

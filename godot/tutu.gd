@@ -176,6 +176,8 @@ func ir(p: Vector2) -> bool:
 		return false
 	if caminho[0].is_equal_approx(r.plano(corpo.position)):
 		caminho.remove_at(0)
+	# R6: a rota em linha reta onde dá, como a dos aldeões.
+	caminho = r.suavizar(caminho, r.plano(corpo.position), mapa)
 	destino = p
 	return true
 
@@ -292,7 +294,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 			if passeio <= 0:
 				passeio = randf_range(3,8)
 				ir(Vector2(6,24) + Vector2.RIGHT.rotated(randf()*TAU)*randf_range(16,34))
-	andar(p, velocidade * dt)
+	andar(p, velocidade * dt, dt)
 	var moveu := not p.is_equal_approx(r.plano(corpo.position))
 	animacao.olhar_para(alvo_do_olhar(), dt)
 	animacao.atualizar(dt, velocidade if moveu else 0.0, carga != null)
@@ -310,16 +312,21 @@ func alvo_do_olhar() -> Vector3:
 		return alvo.position + Vector3.UP
 	return Vector3.INF
 
-func andar(p: Vector2, passo: float) -> void:
+func andar(p: Vector2, passo: float, dt := 1.0 / 60) -> void:
 	if not caminho.is_empty():
-		var q := p.move_toward(caminho[0], passo)
+		# R6: mira um pouco adiante na rota e vira o corpo aos poucos, em arco nas esquinas.
+		var adiante := 1.0
+		while caminho.size() > 1 and p.distance_to(caminho[0]) < adiante * 0.5:
+			caminho.remove_at(0)
+		var alvo: Vector2 = caminho[0] if caminho.size() == 1 else vila.rotinas.ponto_adiante(caminho, p, adiante)
+		var q := p.move_toward(alvo, passo)
 		if q.is_equal_approx(caminho[0]):
 			caminho.remove_at(0)
 		if p != q:
 			var solo = vila.solo_em(Vector3(q.x,0,q.y))
 			if solo != null:
 				corpo.position = solo
-				corpo.rotation.y = atan2(q.x-p.x, q.y-p.y)
+				corpo.rotation.y = rotate_toward(corpo.rotation.y, atan2(q.x-p.x, q.y-p.y), 9.0 * dt)
 				var area := Rect2(q,Vector2.ZERO).grow(RAIO)
 				vila.fixos[vila.indice_tutu] = area
 				vila.rotinas.mover_tutu(area)

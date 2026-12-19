@@ -22,6 +22,7 @@ var folego := 0.0
 var postura := 0.0
 var livre := 0.0
 var eixos: Basis
+var antecipacao := 0.0
 
 func preparar(modelo: Node3D, variacao: float) -> void:
 	corpo = modelo
@@ -39,8 +40,9 @@ func preparar(modelo: Node3D, variacao: float) -> void:
 	postura = 0.035 * sin(fase)
 	eixos = (ossos.global_basis.inverse() * corpo.global_basis).orthonormalized()
 
-func atualizar(vila, m, dt: float, tempo: float) -> void:
-	var distancia := corpo.position.distance_squared_to(vila.camera.position)
+func atualizar(vila, m, dt: float, tempo: float, distancia := -1.0) -> void:
+	if distancia < 0:
+		distancia = corpo.position.distance_squared_to(vila.camera.position)
 	# Desempenho 3: a camada procedural vale até 32 m (antes 48 m), sumindo aos poucos dos 24 aos 32 m.
 	var perto: bool = distancia < 32.0 * 32.0 and corpo.visible and m.estado not in ["suspenso", "caido", "em_casa"]
 	if not perto:
@@ -73,7 +75,11 @@ func atualizar(vila, m, dt: float, tempo: float) -> void:
 		var d := corpo.to_local(alvo) - Vector3.UP * 4.2
 		if d.z > 0.1:
 			destino = Vector2(clampf(-atan2(d.y, Vector2(d.x,d.z).length()), -0.35, 0.25), clampf(atan2(d.x,d.z), -0.58, 0.58))
+	# R6: sem mão ou Tutu por perto, a cabeça antecipa a curva da rota.
+	if destino == Vector2.ZERO and andar > 0.1:
+		destino.y = clampf(m.antecipa * 0.6, -0.45, 0.45)
 	olhar = olhar.lerp(destino, 1.0 - exp(-5 * dt))
+	antecipacao = lerpf(antecipacao, clampf(m.antecipa, -0.6, 0.6) * andar, 1.0 - exp(-4 * dt))
 	folego = sin(tempo * (2.1 + postura * 5) + fase)
 	livre = move_toward(livre, 1.0 if m.carga == 0 and m.estado not in ["trabalhar", "rezar"] else 0.0, dt * 6)
 	var player: AnimationPlayer = corpo.get_node("AnimationPlayer")
@@ -96,7 +102,8 @@ func girar(id: int, ajuste: Basis) -> void:
 	ossos.set_bone_global_pose(id, pose)
 
 func _process_modification_with_delta(_dt: float) -> void:
-	girar(peito, Basis.from_euler(Vector3(inclinacao.x + postura - 0.018 * folego, oscilacao * 0.045, inclinacao.y)))
+	# O tronco gira um pouco para o lado da curva que vem (R6).
+	girar(peito, Basis.from_euler(Vector3(inclinacao.x + postura - 0.018 * folego, oscilacao * 0.045 + antecipacao * 0.25, inclinacao.y)))
 	girar(cabeca, Basis.from_euler(Vector3(olhar.x - inclinacao.x * 0.6, olhar.y, -inclinacao.y * 0.5)))
 	var n := corpo.global_basis.orthonormalized().transposed() * normal
 	var declive := Basis.from_euler(Vector3(clampf(n.z,-0.32,0.32), 0, -clampf(n.x,-0.32,0.32)))

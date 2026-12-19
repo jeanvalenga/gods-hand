@@ -29,6 +29,8 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**R6 no branch `curvas`**. Perfil e otimizações em revisão. Ver [medidas de CPU](historico.md#r6-em-curvas) e [checklist](backlog.md#checklist-das-17h). Aguardar a revisão do Claude e o OK do Jean antes do merge. A R7 fica para depois da integração.
+
 Jean aprovou a fluidez em jogo. Integrada na main, em Compatibility. Próximas verificações na [checklist](backlog.md#checklist-das-17h).
 
 Jean aprovou o fogo e a física das pedras. Na revisão seguinte, o primeiro clique mantém árvore, pedra ou aldeão na mão até o segundo gesto. Esc solta ou cancela sem pausar. Com a mão vazia, Esc abre a pausa. Conferir [a rodada no Windows](backlog.md#checklist-das-17h), inclusive o diagnóstico de desempenho (opção 2). A 2.2 aguarda o OK do Jean. Dano estrutural por pedra e corrida em quatro patas ficam para depois.
