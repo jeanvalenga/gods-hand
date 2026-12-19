@@ -113,7 +113,11 @@ Lista do GPT depois do teste do Jean, sobre 54740c6. O Claude faz os itens 1 a 3
 
 - [x] R10 · Removida a cambalhota de corpo inteiro no impacto. A animação deita o aldeão e a posição acompanha o chão, com repique e deslize, antes de levantar uma vez.
 
+- [x] R11 · Preferência por ruas, praça e trechos prontos, com maior peso para a grama e preferência pelo centro da via nas curvas. Fuga e incêndio mantêm os caminhos de emergência. Antecipada a preferência de trajeto da 2.5.
+
 ## Checklist das 17h
+
+- [ ] **R11** · Observar entregas entre casas e depósito, uma estrada em L e outra incompleta. Conferir se usam a rua, saem para alcançar a árvore e não dão uma volta enorme para um destino próximo.
 
 - [ ] **R10** · Arremessar com a mão e com o Tutu e acertar com pedra. Conferir de lado se o corpo deita sem girar para dentro do chão e levanta uma vez.
 

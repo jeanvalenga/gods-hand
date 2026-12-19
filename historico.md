@@ -14,6 +14,12 @@ Troncos tombam no impacto, preservam 58% do impulso horizontal e usam a física 
 
 Removida a cambalhota de corpo inteiro no impacto. A animação deita o aldeão e a posição acompanha o chão, com repique e deslize, antes de levantar uma vez.
 
+## R11
+
+Preferência por ruas, praça e trechos prontos, com maior peso para a grama e preferência pelo centro da via nas curvas. Fuga e incêndio mantêm os caminhos de emergência. Antecipada a preferência de trajeto da 2.5.
+
+No Godot 4.8 sem tela, uma rodada de `desempenho_cpu.gd -- --comparar` com 300 moradores antes e depois da R11. Simulação por passo perto 7,07 → 6,89 ms e longe 5,92 → 5,82 ms. Processo por quadro perto 26,70 → 21,86 ms e longe 21,55 → 16,54 ms. O ambiente oscila e uma rodada não comprova ganho. As suítes Ávora, reservas e desempenho passaram em cada entrega de R8 a R11.
+
 ## R7 · Nuvem da chuva
 
 Doze camadas voltadas para a câmera em alturas diferentes compartilham uma textura procedural de 128 × 128 com transparência e mipmaps. A base é mais escura e o topo recebe mais luz. O deslocamento e a opacidade usam o tempo restante dos nove segundos do milagre, inclusive na retomada de saves. Sem efeito volumétrico, luz ou sombra adicional. Os emissores de gotas e respingos permanecem independentes. Testes em `avora_test.gd` cobrem formação, movimento, dissipação, limpeza e retomada.

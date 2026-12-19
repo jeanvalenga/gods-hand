@@ -1240,6 +1240,7 @@ func avancar_trecho(obra: Dictionary, k: int, dt: float, restaurando: bool) -> f
 		obra.pisos[k].albedo_color = Color.WHITE
 		for via in obra.vias[k]:
 			via.pronta = true
+			vila.rotinas.marcar_via(via)
 		var falta := trecho_livre(obra, [])
 		if falta >= 0:
 			obra.alvo = alvo_do_trecho(obra, falta)

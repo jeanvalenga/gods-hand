@@ -29,11 +29,7 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
-**R10** · Removida a cambalhota de corpo inteiro no impacto. A animação deita o aldeão e a posição acompanha o chão, com repique e deslize, antes de levantar uma vez. Conferência visual na checklist das 17h.
-
-**R9** · Troncos tombam no impacto, preservam 58% do impulso horizontal e usam a física da pedra com mais atrito. Giram ao rolar transversalmente e deslizam no sentido do tronco. O save guarda a fase da queda. Conferência visual na checklist das 17h.
-
-**R8** · Em dobras agudas, o aldeão alcança o vértice antes de mudar de direção. Após 1,5 s sem avanço, tenta uma rota ponto a ponto até o mesmo destino, sem renovar a reserva. Conferência visual na checklist das 17h.
+**R8 a R11** · Recuperação de rotas travadas, troncos rolando em encostas, queda do aldeão sem cambalhota e preferência por ruas prontas. Aguardar conferência do Jean na [checklist](backlog.md#checklist-das-17h). Medições anteriores do notebook no [histórico](historico.md#diagnóstico-do-jean-antes-da-r8).
 
 **R6 e R7**. Curvas revisadas pelo Claude e integradas na main (785adb7). Nuvem da chuva em `godot/nuvem.gd`, com retomada pelo tempo restante do milagre. Jean aprovou a aparência da nuvem e confirmou o fim do loop das casas. Ver [checklist](backlog.md#checklist-das-17h).
 

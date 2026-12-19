@@ -232,6 +232,7 @@ func testar() -> void:
 	ok = testar_pouso(vila) and ok
 	ok = testar_ritmo_longe(vila) and ok
 	ok = testar_curvas(vila) and ok
+	ok = testar_preferencia_vias(vila) and ok
 	vila.free()
 	seed(42)
 	vila = preload("res://avora.tscn").instantiate()
@@ -3448,4 +3449,42 @@ func testar_curvas(vila) -> bool:
 	m.esperar()
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Curvas e meia-volta ", resultados, " virada ", snappedf(maior_virada, 0.001), " ", ok)
+	return ok
+
+func testar_preferencia_vias(vila) -> bool:
+	var r = vila.rotinas
+	var c = vila.construcao
+	var resultados := {}
+	# Uma rua em L compensa a distância extra mesmo com uma diagonal livre.
+	var a := Vector3(40, 0, 75)
+	var b := Vector3(51, 0, 86)
+	var x := Vector2(40, 75)
+	var esquina := Vector2(51, 75)
+	var y := Vector2(51, 86)
+	var antes: PackedVector2Array = r.calcular_rota(a, b, "entregar", 0)
+	for via in [{a=x, b=esquina, raio=1.5, pronta=true}, {a=esquina, b=y, raio=1.5, pronta=true}]:
+		c.registrar_via(via)
+		r.marcar_via(via)
+	var rota: PackedVector2Array = r.calcular_rota(a, b, "entregar", 0)
+	resultados.preferiu = rota.size() > antes.size() and rota[-1] == y
+	resultados.panico = r.calcular_rota(a, b, "em_chamas", 0) == antes
+	var m = r.moradores[0]
+	m.esperar()
+	m.corpo.position = vila.solo_em(a)
+	r.iniciar_rota(m, rota, b, "entregar")
+	var fora := 0
+	for i in 900:
+		if m.caminho.is_empty():
+			break
+		r.andar(m, 1.0 / 60)
+		if not c.ligado(r.plano(m.corpo.position)):
+			fora += 1
+	resultados.seguiu = fora == 0 and r.plano(m.corpo.position).distance_to(y) < 0.05
+	var final := Vector2(55, 86)
+	var incompleta: PackedVector2Array = r.calcular_rota(a, Vector3(55, 0, 86), "canteiro", 0)
+	resultados.saiu = incompleta[-1] == final and not c.ligado(final) and incompleta.size() > 12
+	var curta: PackedVector2Array = r.calcular_rota(Vector3(42,0,84), Vector3(44,0,84), "buscar", 0)
+	resultados.sem_volta = curta.size() == 3
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Preferência pelas vias ", resultados, " passos fora ", fora, " ", ok)
 	return ok

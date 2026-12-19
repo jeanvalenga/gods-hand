@@ -117,6 +117,10 @@ var fe: float:
 	set(valor):
 		vila.deus.fe = valor
 var mapa := AStarGrid2D.new()
+# A grade de emergência mantém as distâncias originais, mesmo depois de abrir uma rua.
+var emergencia := AStarGrid2D.new()
+const BONUS_VIA := 1.6
+const PESO_LIMITE_VIA := 1.5
 var temporarios: Array[Vector2i] = []
 # U2: o que é da cidade fica no alto à esquerda; o que é do deus, no alto ao centro.
 var painel := Label.new()
@@ -397,6 +401,22 @@ func preparar_mapa() -> void:
 	mapa.region = Rect2i(-150, -150, 301, 301)
 	mapa.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	mapa.update()
+	emergencia.region = mapa.region
+	emergencia.diagonal_mode = mapa.diagonal_mode
+	emergencia.update()
+	# Quanto tempo leva para atravessar cada célula, em unidades de rua.
+	# Pesos >= 1 preservam a estimativa de distância do A*.
+	mapa.fill_weight_scale_region(mapa.region, BONUS_VIA)
+	var c = vila.construcao
+	var raio := ceili(c.PRACA.size.length() * 0.5 + c.PRACA.get_center().length())
+	for x in range(-raio, raio + 1):
+		for z in range(-raio, raio + 1):
+			var ponto := Vector2i(c.CENTRO) + Vector2i(x, z)
+			if c.na_praca(Vector2(ponto)):
+				mapa.set_point_weight_scale(ponto, 1.0)
+	for via in c.vias:
+		if via.pronta:
+			marcar_via(via)
 	var gato: AStarGrid2D = vila.tutu.mapa
 	gato.region = mapa.region
 	gato.diagonal_mode = mapa.diagonal_mode
@@ -406,16 +426,35 @@ func preparar_mapa() -> void:
 			var solo = vila.solo_em(Vector3(x, 0, z))
 			if solo == null or solo.y < 0.8:
 				mapa.set_point_solid(Vector2i(x,z))
+				emergencia.set_point_solid(Vector2i(x,z))
 				gato.set_point_solid(Vector2i(x,z))
 	for i in vila.fixos.size():
 		if i != vila.indice_tutu:
 			marcar(vila.fixos[i])
 	mover_tutu(vila.fixos[vila.indice_tutu])
 
+# Um trecho concluído muda só as células da sua faixa. Não libera lotes nem água.
+func marcar_via(via: Dictionary) -> void:
+	if mapa.region.size == Vector2i.ZERO:
+		return
+	var a: Vector2 = via.a
+	var b: Vector2 = via.b
+	var faixa := Rect2(a, Vector2.ZERO).expand(b).grow(via.raio)
+	for x in range(ceili(faixa.position.x), floori(faixa.end.x) + 1):
+		for z in range(ceili(faixa.position.y), floori(faixa.end.y) + 1):
+			var p := Vector2(x, z)
+			var distancia := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
+			if mapa.is_in_bounds(x, z) and distancia <= via.raio:
+				# Favorecer o miolo deixa espaço para o arco da curva sem pisar na grama.
+				var peso := 1.0 + 0.48 * minf(distancia, 1.0)
+				var id := Vector2i(x, z)
+				mapa.set_point_weight_scale(id, minf(peso, mapa.get_point_weight_scale(id)))
+
 # Desmarcar somente as células que o gato ocupou sobre terreno livre.
 func mover_tutu(lote: Rect2) -> void:
 	for p in temporarios:
 		mapa.set_point_solid(p, false)
+		emergencia.set_point_solid(p, false)
 	temporarios.clear()
 	var margem := lote.grow(0.65)
 	for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
@@ -424,6 +463,7 @@ func mover_tutu(lote: Rect2) -> void:
 			if mapa.is_in_boundsv(p) and not mapa.is_point_solid(p):
 				temporarios.append(p)
 				mapa.set_point_solid(p)
+				emergencia.set_point_solid(p)
 
 func marcar(lote: Rect2) -> void:
 	vila.tutu.bloquear(lote)
@@ -432,6 +472,7 @@ func marcar(lote: Rect2) -> void:
 		for z in range(ceili(margem.position.y), floori(margem.end.y)+1):
 			temporarios.erase(Vector2i(x,z))
 			mapa.set_point_solid(Vector2i(x,z))
+			emergencia.set_point_solid(Vector2i(x,z))
 
 func bloquear(lote: Rect2) -> void:
 	if mapa.region.size == Vector2i.ZERO:
@@ -635,6 +676,8 @@ func calcular_rota(origem: Vector3, local: Vector3, estado: String, minimo: floa
 		return PackedVector2Array()
 	if not mapa.is_in_boundsv(a) or not mapa.is_in_boundsv(b):
 		return PackedVector2Array()
+	if estado in ["fugir", "em_chamas"]:
+		return emergencia.get_point_path(a, b)
 	return mapa.get_point_path(a, b)
 
 # R6: a grade dá rotas em 8 direções, em zigue-zague. Ao começar uma rota, os pontos intermediários
@@ -651,7 +694,15 @@ func suavizar(caminho: PackedVector2Array, origem: Vector2, grade: AStarGrid2D =
 	while i < caminho.size():
 		# Do mais longe para o mais perto: em campo aberto, um teste só por trecho.
 		var melhor := i
-		for j in range(mini(caminho.size() - 1, i + OLHAR_ADIANTE), i, -1):
+		var limite := mini(caminho.size() - 1, i + OLHAR_ADIANTE)
+		# Preservar a entrada e a saída da rua ao retirar o zigue-zague.
+		if grade == mapa:
+			var rua := grade.get_point_weight_scale(Vector2i(caminho[i])) < PESO_LIMITE_VIA
+			for k in range(i + 1, limite + 1):
+				if (grade.get_point_weight_scale(Vector2i(caminho[k])) < PESO_LIMITE_VIA) != rua:
+					limite = k - 1
+					break
+		for j in range(limite, i, -1):
 			if linha_livre(de, caminho[j], grade):
 				melhor = j
 				break
@@ -663,12 +714,16 @@ func suavizar(caminho: PackedVector2Array, origem: Vector2, grade: AStarGrid2D =
 # A grade já tem os lotes com 0,65 m de margem. Exigir os quatro cantos livres em volta de cada
 # amostra mantém a linha longe deles, sem consultar os lotes um por um.
 func linha_livre(a: Vector2, b: Vector2, grade: AStarGrid2D = mapa) -> bool:
+	var inicio := Vector2i(a.round())
+	var pela_rua := grade == mapa and grade.is_in_boundsv(inicio) and grade.get_point_weight_scale(inicio) < PESO_LIMITE_VIA and grade.get_point_weight_scale(Vector2i(b)) < PESO_LIMITE_VIA
 	var passos := ceili(a.distance_to(b) / 0.4)
 	for k in range(1, passos):
 		var s := a.lerp(b, float(k) / passos)
 		var x := floori(s.x)
 		var z := floori(s.y)
 		if not grade.is_in_bounds(x, z) or not grade.is_in_bounds(x + 1, z + 1):
+			return false
+		if pela_rua and grade.get_point_weight_scale(Vector2i(s.round())) >= PESO_LIMITE_VIA:
 			return false
 		if grade.is_point_solid(Vector2i(x, z)) or grade.is_point_solid(Vector2i(x + 1, z)) \
 				or grade.is_point_solid(Vector2i(x, z + 1)) or grade.is_point_solid(Vector2i(x + 1, z + 1)):
@@ -680,7 +735,7 @@ func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estad
 	# Em cidade grande, só quem está à vista da câmera ganha a rota suavizada (custo de CPU).
 	var visivel := moradores.size() <= MINIMO_PARA_ESPACAR or m.corpo.position.distance_squared_to(vila.camera.position) < 60.0 * 60.0
 	if estado not in ["em_chamas"] and visivel:
-		caminho = suavizar(caminho, p)
+		caminho = suavizar(caminho, p, emergencia if estado == "fugir" else mapa)
 	# Meia-volta: se a rota começa para trás, gira no lugar com passinhos antes de andar.
 	if not caminho.is_empty() and p.distance_to(caminho[0]) > 0.3 and estado not in ["fugir", "em_chamas"]:
 		var rumo := p.direction_to(caminho[0])
@@ -1043,7 +1098,7 @@ func andar(m: Morador, dt: float) -> void:
 	elif m.estado == "em_chamas":
 		velocidade = 5.5
 	elif vila.construcao.ligado(p):
-		velocidade *= 1.6
+		velocidade *= BONUS_VIA
 	if m.estado == "passear":
 		velocidade *= 0.8
 	var correr := velocidade > 3
