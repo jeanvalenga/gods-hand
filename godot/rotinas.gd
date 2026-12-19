@@ -45,6 +45,9 @@ class Morador:
 	var passeio: Array[Vector3] = []
 	# Tempo que falta simular quando ele é atualizado em ritmo mais lento (longe da câmera).
 	var dt_pendente := 0.0
+	# Desempenho 3: animação longe da câmera avança em ritmo próprio; escondido em casa, parada.
+	var player: AnimationPlayer
+	var anim_pendente := 0.0
 	# Pegando fogo (B5.1): chamas no corpo e se corre para a água.
 	var chamas: Node3D
 	var para_agua := false
@@ -237,6 +240,7 @@ func ocupar_casa(casa: Node3D) -> void:
 func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	var m := Morador.new()
 	m.corpo = objeto
+	m.player = objeto.get_node("AnimationPlayer")
 	# Distribui as fases sem alterar a sequência aleatória da simulação.
 	m.fase_passo = fposmod(moradores.size() * 0.618034, 1.0)
 	m.postura.preparar(objeto, m.fase_passo)
@@ -1030,6 +1034,7 @@ func atualizar(dt: float) -> void:
 		# Desempenho: longe da câmera, cada aldeão é atualizado a cada RITMO_LONGE passos com o tempo
 		# acumulado, em turmas alternadas. Perto, em perigo ou na mão, todo passo.
 		m.dt_pendente += dt
+		detalhar_animacao(m, dt, olho, espacar, (i + passo) % RITMO_LONGE == 0)
 		# A fé de cada morador conta todo passo, mesmo quando ele é simulado mais devagar.
 		if not (m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos):
 			fe += dt * 0.015
@@ -1047,6 +1052,30 @@ const MINIMO_PARA_ESPACAR := 60
 const RITMO_LONGE := 3
 const DISTANCIA_LONGE := 45.0
 var passo := 0
+
+const ANIMACAO_LONGE := 40.0
+
+func detalhar_animacao(m: Morador, dt: float, olho: Vector3, espacar: bool, vez: bool) -> void:
+	var p := m.player
+	if not espacar:
+		if not p.active or p.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE:
+			p.active = true
+			p.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+		return
+	if not m.corpo.visible:
+		p.active = false
+		return
+	p.active = true
+	var longe := m.corpo.position.distance_squared_to(olho) > ANIMACAO_LONGE * ANIMACAO_LONGE
+	var modo := AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if longe else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	if p.callback_mode_process != modo:
+		p.callback_mode_process = modo
+		m.anim_pendente = 0.0
+	if longe:
+		m.anim_pendente += dt
+		if vez:
+			p.advance(m.anim_pendente)
+			m.anim_pendente = 0.0
 
 func longe_do_olhar(m: Morador, olho: Vector3) -> bool:
 	if m.estado in ["suspenso", "caido", "em_chamas", "fugir", "olhar"] or m.corpo in vila.voos:

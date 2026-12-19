@@ -41,7 +41,8 @@ func preparar(modelo: Node3D, variacao: float) -> void:
 
 func atualizar(vila, m, dt: float, tempo: float) -> void:
 	var distancia := corpo.position.distance_squared_to(vila.camera.position)
-	var perto: bool = distancia < 48.0 * 48.0 and corpo.visible and m.estado not in ["suspenso", "caido", "em_casa"]
+	# Desempenho 3: a camada procedural vale até 32 m (antes 48 m), sumindo aos poucos dos 24 aos 32 m.
+	var perto: bool = distancia < 32.0 * 32.0 and corpo.visible and m.estado not in ["suspenso", "caido", "em_casa"]
 	if not perto:
 		if active:
 			active = false
@@ -56,7 +57,7 @@ func atualizar(vila, m, dt: float, tempo: float) -> void:
 		velocidade = m.velocidade
 		influence = 0
 		active = true
-	influence = minf(influence + dt * 5, 1.0 - smoothstep(32, 48, sqrt(distancia)))
+	influence = minf(influence + dt * 5, 1.0 - smoothstep(24, 32, sqrt(distancia)))
 	var giro := angle_difference(rumo, corpo.rotation.y) / dt
 	var aceleracao: float = (m.velocidade - velocidade) / dt
 	rumo = corpo.rotation.y

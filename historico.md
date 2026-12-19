@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Desempenho 3 · Animação por distância
+
+19 dez à noite, pelo Claude. A camada procedural dos aldeões (inclinação, fôlego, olhar, pés no chão) vale até 32 m da câmera, sumindo dos 24 aos 32 m (antes até 48 m, sumindo dos 32 aos 48); nessa distância o aldeão tem poucos pixels e a diferença não aparece. Em cidades com mais de 60 moradores, o AnimationPlayer de quem está a mais de 40 m passa para o modo manual e avança a cada 3 passos com o tempo acumulado (20 vezes por segundo), e o de quem está escondido em casa fica parado. Perto da câmera nada muda. `testar_ritmo_longe` confere os três casos. Números na tabela desta rodada.
+
 ## Desempenho 2 · Mato da estrada sai em fila
 
 19 dez à noite, pelo Claude. Ao confirmar uma estrada, `instalar()` recortava o mato da faixa inteira no mesmo quadro, e cada trecho que começava recortava de novo (já sem nada a tirar, mas varrendo todos os setores). Agora a faixa entra numa fila e sai um setor por quadro (`limpar_da_fila`, chamado em `_physics_process`). O trecho que começa só termina a fila da própria estrada se ela ainda não acabou, e ao carregar uma partida a fila é concluída de uma vez. Estrada de 41 m sobre mato, sem tela: confirmar passou de 28 a 45 ms para ~2 ms, o pior quadro da fila ficou em ~8 ms e o trecho que começa em ~0 ms (antes 3,5 a 6 ms).

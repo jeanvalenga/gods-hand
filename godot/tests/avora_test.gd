@@ -3231,8 +3231,17 @@ func testar_ritmo_longe(vila) -> bool:
 			if m.corpo.position == antes:
 				parados += 1
 		var andou: float = Vector2(m.corpo.position.x - inicio.x, m.corpo.position.z - inicio.z).length()
-		resultados[caso] = [parados, snappedf(andou, 0.01)]
-	var ok: bool = resultados.longe[0] >= 38 and resultados.perto[0] == 0
+		var manual: bool = m.player.callback_mode_process == AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		resultados[caso] = [parados, snappedf(andou, 0.01), manual]
+	# Animação: longe avança em ritmo próprio, perto pelo Godot; escondido em casa, parada.
+	var casa = r.moradores[7]
+	casa.corpo.hide()
+	r.atualizar(1.0 / 60)
+	resultados.casa = not casa.player.active
+	casa.corpo.show()
+	r.atualizar(1.0 / 60)
+	resultados.casa = resultados.casa and casa.player.active
+	var ok: bool = resultados.longe[0] >= 38 and resultados.perto[0] == 0 and resultados.longe[2] and not resultados.perto[2] and resultados.casa
 	ok = ok and absf(resultados.longe[1] - resultados.perto[1]) < 0.25 * resultados.perto[1]
 	print("Ritmo dos aldeões longe da câmera ", resultados, " ", ok)
 	return ok

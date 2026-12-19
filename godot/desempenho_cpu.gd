@@ -48,7 +48,8 @@ func estrada(v) -> Array:
 				var fila := 0.0
 				for i in 120:
 					t = Time.get_ticks_usec()
-					c.limpar_da_fila()
+					if c.has_method("limpar_da_fila"):
+						c.limpar_da_fila()
 					fila = maxf(fila, (Time.get_ticks_usec() - t) / 1000.0)
 				var pior := 0.0
 				for k in 4:
@@ -60,14 +61,19 @@ func estrada(v) -> Array:
 	return [-1.0, -1.0, -1.0]
 
 func executar() -> void:
-	var linhas := PackedStringArray(["População | vista | simulação ms/passo (aldeões) mediana | processo do Godot, mediana ms (animações e scripts) | pior passo ms"])
+	var linhas := PackedStringArray(["População | vista | simulação ms/passo p25 | mediana | processo do Godot ms/quadro (animações e scripts) p25 | mediana"])
 	var casos := []
-	for n in POPULACOES:
+	var so_extra := "--so-extra" in OS.get_cmdline_user_args()
+	for n in ([] if so_extra else POPULACOES):
 		for vista in 2:
 			casos.append([n, vista, ""])
 	# Separar a animação: os mesmos 300 com os AnimationPlayer parados, e sem a camada procedural.
 	casos.append([300, 0, "sem_player"])
 	casos.append([300, 0, "sem_camada"])
+	if so_extra:
+		casos.append([300, 0, ""])
+		casos.append([300, 0, "sem_esqueleto"])
+		casos.append([300, 0, "sem_brilho"])
 	for caso in casos:
 		var n: int = caso[0]
 		var vista: int = caso[1]
@@ -90,6 +96,13 @@ func executar() -> void:
 			if caso[2] == "sem_player":
 				for m in r.moradores:
 					m.corpo.get_node("AnimationPlayer").active = false
+			elif caso[2] == "sem_esqueleto":
+				for m in r.moradores:
+					for e in m.corpo.find_children("*", "Skeleton3D", true, false):
+						e.process_mode = Node.PROCESS_MODE_DISABLED
+			elif caso[2] == "sem_brilho":
+				for m in r.moradores:
+					m.brilho.queue_free()
 			elif caso[2] == "sem_camada":
 				for m in r.moradores:
 					m.postura.process_mode = Node.PROCESS_MODE_DISABLED
@@ -114,9 +127,10 @@ func executar() -> void:
 					processos.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
 			processos.sort()
 			passos.sort()
-			# Mediana do quadro: o processo compartilhado da nuvem tem picos que não são do jogo.
-			linhas.append("%d | %s%s | %.2f (%.2f) med %.2f | %.2f | %.2f" % [n, "perto" if vista == 0 else "longe", (" " + caso[2]) if caso[2] else "",
-				sim / QUADROS, aldeoes / QUADROS, passos[passos.size() / 2], processos[processos.size() / 2], pior])
+			# Percentil 25: a máquina compartilhada da nuvem tem picos que não são do jogo; o valor baixo
+			# de cada série é o mais estável para comparar antes e depois.
+			linhas.append("%d | %s%s | %.2f | %.2f | %.2f | %.2f" % [n, "perto" if vista == 0 else "longe", (" " + caso[2]) if caso[2] else "",
+				passos[passos.size() / 4], passos[passos.size() / 2], processos[processos.size() / 4], processos[processos.size() / 2]])
 			if n == POPULACOES[0] and vista == 0:
 				var e := estrada(v)
 				linhas.append("Estrada de 41 m: instalar %.2f ms | trecho que começa, pior %.2f ms | fila, pior quadro %.2f ms" % e)
