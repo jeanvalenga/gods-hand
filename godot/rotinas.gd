@@ -475,7 +475,18 @@ func rezar_perto(m: Morador) -> bool:
 			if d < melhor:
 				local = n
 				melhor = d
-	return ir(m, local.position, "templo", 8.6 if local == templo else 2.9)
+	var minimo := 8.6 if local == templo else 2.9
+	if m.estado != "em_casa":
+		return ir(m, local.position, "templo", minimo)
+	var porta := frente_da_casa(m)
+	var rota := calcular_rota(porta, local.position, "templo", minimo)
+	if rota.is_empty():
+		return false
+	rota.insert(0, plano(porta))
+	m.corpo.show()
+	m.sem_tarefa = false
+	iniciar_rota(m, rota, local.position, "templo")
+	return true
 
 func assustar(centro: Vector2) -> void:
 	# B5.1: quem leva o fogo em cheio sai correndo pegando fogo. Quem está perto para e olha, sem fugir.
@@ -726,6 +737,15 @@ func construir_estrada(m: Morador, dt: float) -> void:
 	if not pegar_trecho(m, obra):
 		m.esperar()
 
+func oracao_cheia() -> bool:
+	var vagas := ceili(moradores.size() * 0.28)
+	for outro in moradores:
+		if outro.estado == "templo" or outro.estado == "rezar":
+			vagas -= 1
+			if vagas <= 0:
+				return true
+	return false
+
 func decidir(m: Morador) -> void:
 	if m.carga > 0:
 		ir(m, vila.get_node("Deposito").position, "entregar")
@@ -734,7 +754,7 @@ func decidir(m: Morador) -> void:
 		# Sobrou madeira da estrada: devolve no armazém.
 		ir(m, vila.get_node("Deposito").position, "entregar")
 		return
-	var rezando := moradores.filter(func(outro): return outro.estado in ["templo", "rezar"]).size() >= ceili(moradores.size()*0.28)
+	var rezando := oracao_cheia()
 	var primeira_reza := moradores.find(m) == 2 and not m.ja_rezou
 	if not rezando and (primeira_reza or randf() < 0.22 or m.viagens >= 2):
 		if rezar_perto(m):
@@ -761,7 +781,7 @@ func expirou(m: Morador, dt: float) -> bool:
 
 func andar(m: Morador, dt: float) -> void:
 	var p := plano(m.corpo.position)
-	var velocidade := 2.4 if m.estado == "templo" else 1.7
+	var velocidade := (2.4 if m.estado == "templo" else 1.7) * 0.85
 	if m.estado == "fugir":
 		velocidade = 5
 	elif m.estado == "em_chamas":
@@ -952,7 +972,14 @@ func atualizar(dt: float) -> void:
 			continue
 		match m.estado:
 			"em_casa":
-				atravessar_porta(m, false)
+				if not m.sem_tarefa:
+					atravessar_porta(m, false)
+				elif randf() < 0.22 and not oracao_cheia() and rezar_perto(m):
+					m.ja_rezou = true
+					m.viagens = 0
+				else:
+					# A distribuição ainda pode acordá-lo antes da próxima decisão.
+					m.tempo = randf_range(10, 20)
 			"espera":
 				m.tempo = 2
 				decidir(m)

@@ -424,7 +424,7 @@ func testar_fluidez(vila) -> bool:
 		freou = freou or (q.y > 76.8 and m.velocidade < pico * 0.7)
 		ritmo = ritmo and is_equal_approx(player.speed_scale, p.distance_to(q) / dt / 1.7)
 	resultado.curva = giro and curva
-	resultado.passos = ritmo and pico >= 1.69
+	resultado.passos = ritmo and is_equal_approx(pico, 1.7 * 0.85)
 	resultado.chegada = freou and m.velocidade == 0 and m.estado == "trabalhar" and player.current_animation == "Man_Clapping"
 	# A cauda curva ao longo da malha, inclusive com o corpo parado.
 	var ponta: Vector3 = a.ponta.position

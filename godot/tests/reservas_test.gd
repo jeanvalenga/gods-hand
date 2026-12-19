@@ -48,6 +48,13 @@ func testar() -> void:
 			break
 	var ok: bool = m.sem_tarefa and not m.corpo.visible and m.tempo >= 10 and m.tempo <= 20
 	print("Sem fonte: descanso longo ", ok)
+	for outro in r.moradores.slice(1, 14):
+		outro.estado = "rezar"
+		outro.alvo = v.get_node("Templo").position
+	for i in 220:
+		r.atualizar(0.1)
+		ok = ok and m.estado == "em_casa" and not m.corpo.visible
+	print("Sem tarefa ou vaga de oração, continua em casa ", ok)
 	for outro in r.moradores:
 		outro.corpo.position = outro.casa.global_position
 		outro.tipo = "madeira"
