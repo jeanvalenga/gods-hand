@@ -2225,7 +2225,7 @@ func acompanhar_queda(vila, m, segundos: float) -> Dictionary:
 		if m.estado != "caido":
 			visto.tempo = t
 			break
-		visto.inclinou = visto.inclinou or absf(m.corpo.rotation.x) > 1
+		visto.inclinou = visto.inclinou or not m.corpo.basis.y.normalized().is_equal_approx(Vector3.UP)
 		visto.morte = visto.morte or player.current_animation == "Man_Death"
 		visto.levantou = visto.levantou or player.current_animation == "Man_Standing"
 		visto.girou = visto.girou or not is_equal_approx(m.corpo.rotation.y, giro_y)
@@ -2238,18 +2238,18 @@ func testar_queda(vila) -> bool:
 	var m = r.moradores[0]
 	var campo = vila.solo_em(Vector3(40,0,75))
 	m.corpo.position = campo
-	# Arremesso forte pela mão: uma cambalhota, deslize curto na direção do arremesso.
+	# Arremesso forte pela mão: sem cambalhota, deslize curto na direção do arremesso.
 	vila.pousar(m.corpo, campo, Vector3(20,-15,0))
 	var inicio: Vector3 = m.chao_queda
-	var ok: bool = m.estado == "caido" and m.etapa == "rolar" and m.deslize.x > 0
+	var ok: bool = m.estado == "caido" and m.etapa == "cair" and m.deslize.x > 0
 	ok = ok and is_equal_approx(m.corpo.rotation.y, PI/2)
-	# Salvar no meio da cambalhota grava o aldeão em pé, sem inclinação.
+	# Salvar no meio da queda grava o aldeão em pé, sem inclinação.
 	r.atualizar(0.1)
 	var salvo = preload("res://arquivo.gd").capturar(vila).cidades[0].pessoas[0].corpo.pose
-	ok = ok and absf(m.corpo.rotation.x) > 0.3 and salvo.basis.get_euler().x == 0 and salvo.origin == m.chao_queda
+	ok = ok and is_zero_approx(m.corpo.rotation.x) and salvo.basis.get_euler().x == 0 and salvo.origin == m.chao_queda
 	var visto := acompanhar_queda(vila, m, 6)
 	var andou: float = Vector2(m.corpo.position.x - inicio.x, m.corpo.position.z - inicio.z).length()
-	ok = ok and visto.inclinou and visto.morte and visto.levantou and not visto.girou and not visto.afundou
+	ok = ok and not visto.inclinou and visto.morte and visto.levantou and not visto.girou and not visto.afundou
 	ok = ok and visto.tempo > 1.5 and visto.tempo < 4.5 and m.corpo.rotation.x == 0 and andou > 0.3 and andou < 3
 	ok = ok and m.estado != "atordoado" and m.corpo.visible
 	print("Queda da mão ", visto, " deslize ", snappedf(andou, 0.01), " ", ok)
@@ -2302,6 +2302,8 @@ func testar_queda(vila) -> bool:
 			r.atualizar(0.02)
 			if m.estado == "caido":
 				tocou = true
+				limpo = limpo and m.corpo.basis.y.normalized().is_equal_approx(Vector3.UP)
+				limpo = limpo and m.corpo.position.y >= m.chao_queda.y - 0.001
 				subiu = subiu or m.altura_repique > 0.05
 				if m.etapa == "levantar" and etapa_antes != "levantar":
 					levantadas += 1

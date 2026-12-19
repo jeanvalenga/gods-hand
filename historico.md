@@ -10,6 +10,10 @@ Em dobras agudas, o aldeão alcança o vértice antes de mudar de direção. Ap�
 
 Troncos tombam no impacto, preservam 58% do impulso horizontal e usam a física da pedra com mais atrito. Giram ao rolar transversalmente e deslizam no sentido do tronco. O save guarda a fase da queda.
 
+## R10
+
+Removida a cambalhota de corpo inteiro no impacto. A animação deita o aldeão e a posição acompanha o chão, com repique e deslize, antes de levantar uma vez.
+
 ## R7 · Nuvem da chuva
 
 Doze camadas voltadas para a câmera em alturas diferentes compartilham uma textura procedural de 128 × 128 com transparência e mipmaps. A base é mais escura e o topo recebe mais luz. O deslocamento e a opacidade usam o tempo restante dos nove segundos do milagre, inclusive na retomada de saves. Sem efeito volumétrico, luz ou sombra adicional. Os emissores de gotas e respingos permanecem independentes. Testes em `avora_test.gd` cobrem formação, movimento, dissipação, limpeza e retomada.

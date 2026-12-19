@@ -111,7 +111,11 @@ Lista do GPT depois do teste do Jean, sobre 54740c6. O Claude faz os itens 1 a 3
 
 - [x] R9 · Troncos tombam no impacto, preservam 58% do impulso horizontal e usam a física da pedra com mais atrito. Giram ao rolar transversalmente e deslizam no sentido do tronco. O save guarda a fase da queda.
 
+- [x] R10 · Removida a cambalhota de corpo inteiro no impacto. A animação deita o aldeão e a posição acompanha o chão, com repique e deslize, antes de levantar uma vez.
+
 ## Checklist das 17h
+
+- [ ] **R10** · Arremessar com a mão e com o Tutu e acertar com pedra. Conferir de lado se o corpo deita sem girar para dentro do chão e levanta uma vez.
 
 - [ ] **R9** · Soltar na encosta, arremessar de lado, observar colisões com pedras, casas e árvores, salvar rolando e pegar de novo em pé.
 
@@ -131,7 +135,7 @@ Lista do GPT depois do teste do Jean, sobre 54740c6. O Claude faz os itens 1 a 3
 **Rodada de 19 dez à noite**
 
 - [ ] R1 · Jogar pedras e árvores em vários lugares, perto de árvores, casas e no morro. Elas devem parar onde caíram, sem pular no fim, e soar como um baque de pedra ou de madeira, não como cancelar. Jogar uma pedra num lote ainda a tira de cima da casa.
-- [ ] R2 · Arremessar aldeões com a mão (forte e fraco), deixar o Tutu jogar um e acertar um com pedra. Cada um deve cair uma vez (com um pulinho já deitado), rolar ou deslizar, ficar no chão e levantar uma vez só.
+- [ ] R2 · Arremessar aldeões com a mão (forte e fraco), deixar o Tutu jogar um e acertar um com pedra. Cada um deve cair uma vez (com um pulinho já deitado), deslizar, ficar no chão e levantar uma vez só.
 - [x] R3 · Jean confirmou que acabou o loop das casas.
 - [ ] R4 · Com poucas árvores livres, observar os aldeões que ficam sem tarefa: de vez em quando um sai de casa, anda devagar por ruas e pela praça perto de casa, para um pouco, segue e volta. Soltar uma árvore perto de quem está passeando: ele deve ir buscá-la.
 - [ ] R5 · Rodar o Testar-desempenho.cmd na opção 2 e mandar o texto: agora cada vista tem a linha de custos (processo, física, render CPU e GPU). Observar também se, com muita gente, os aldeões longe da câmera andam e animam normal (eles atualizam 20 vezes por segundo) e se o jogo não fica lento demais quando o FPS cai.

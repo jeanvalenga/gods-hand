@@ -776,7 +776,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 				tutu.alinhar(-3)
 				break
 	acomodar(objeto, solo, assentado)
-	# B5: o aldeão arremessado cai, rola e levanta em vez de ficar girando.
+	# B5: o aldeão arremessado cai, desliza e levanta uma única vez.
 	for m in rotinas.moradores:
 		if m.corpo == objeto:
 			rotinas.derrubar(m, impacto)

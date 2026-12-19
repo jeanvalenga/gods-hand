@@ -33,7 +33,7 @@ class Morador:
 	# Queda depois de arremessado (B5): chão sob os pés, deslize, giro que falta e etapa.
 	var chao_queda := Vector3.ZERO
 	var deslize := Vector2.ZERO
-	var giro := 0.0
+	var tempo_etapa := 0.0
 	var etapa := ""
 	# Repique curto no impacto, já caído: velocidade vertical e altura sobre o chão.
 	var repique := 0.0
@@ -77,9 +77,6 @@ class Morador:
 				direcao_final = INF
 
 	func esperar() -> void:
-		if estado == "caido" and corpo.rotation.x != 0:
-			corpo.rotation.x = 0
-			corpo.position = chao_queda
 		if chamas:
 			chamas.queue_free()
 			chamas = null
@@ -816,12 +813,10 @@ func atualizar_chamas(m: Morador, dt: float) -> void:
 		if m.sem_progresso <= 0:
 			correr_em_panico(m)
 
-# B5 · Arremessado pela mão ou pelo Tutu: cai, rola conforme a força, para e levanta.
+# B5 · Arremessado pela mão ou pelo Tutu: cai, desliza conforme a força, para e levanta.
 # Só os aldeões caídos gastam um raio por quadro, e só enquanto deslizam.
 const QUEDA_MINIMA := 9.0
-const PIVO_QUEDA := 2.1
 const ATRITO_QUEDA := 5.0
-const GIRO_POR_SEGUNDO := TAU / 0.5
 
 func derrubar(m: Morador, impacto: Vector3) -> bool:
 	var h := Vector2(impacto.x, impacto.z)
@@ -836,13 +831,7 @@ func derrubar(m: Morador, impacto: Vector3) -> bool:
 	m.deslize = frente * minf(h.length() * 0.22, 4.0)
 	m.repique = minf(2.8, -impacto.y * 0.19) if impacto.y < -6 else 0.0
 	m.altura_repique = 0.0
-	m.giro = TAU * clampi(floori(h.length() / 12.0), 0, 2)
-	m.etapa = ""
-	if m.giro > 0:
-		m.etapa = "rolar"
-		m.animar("Man_Jump", 1.4)
-	else:
-		cair(m, forca)
+	cair(m, forca)
 	m.tempo = forca
 	return true
 
@@ -853,7 +842,7 @@ func cair(m: Morador, forca: float) -> void:
 	var player: AnimationPlayer = m.corpo.get_node("AnimationPlayer")
 	player.seek(1.15, true)
 	# Meio segundo até deitar e um descanso no chão que cresce com o tranco.
-	m.giro = 0.45 + clampf(0.5 + forca * 0.012, 0.5, 1.3)
+	m.tempo_etapa = 0.45 + clampf(0.5 + forca * 0.012, 0.5, 1.3)
 
 func atualizar_queda(m: Morador, dt: float) -> void:
 	if m.deslize != Vector2.ZERO:
@@ -866,23 +855,17 @@ func atualizar_queda(m: Morador, dt: float) -> void:
 			m.deslize = m.deslize.move_toward(Vector2.ZERO, ATRITO_QUEDA * dt)
 	var c := m.corpo
 	match m.etapa:
-		"rolar":
-			m.giro -= GIRO_POR_SEGUNDO * dt
-			if m.giro <= 0:
-				cair(m, m.tempo)
-			else:
-				c.rotation.x = fposmod(-m.giro, TAU)
 		"cair":
-			m.giro -= dt
-			if m.giro <= 0:
+			m.tempo_etapa -= dt
+			if m.tempo_etapa <= 0:
 				m.etapa = "levantar"
-				m.giro = 0.8
+				m.tempo_etapa = 0.8
 				var player: AnimationPlayer = c.get_node("AnimationPlayer")
 				player.speed_scale = 1
 				player.play("Man_Standing", 0.45)
 		"levantar":
-			m.giro -= dt
-			if m.giro <= 0:
+			m.tempo_etapa -= dt
+			if m.tempo_etapa <= 0:
 				m.esperar()
 				return
 	if m.repique > 0 or m.altura_repique > 0:
@@ -891,8 +874,9 @@ func atualizar_queda(m: Morador, dt: float) -> void:
 		if m.altura_repique <= 0:
 			m.altura_repique = 0.0
 			m.repique = 0.0
-	# Girar em torno do meio do corpo, não dos pés, para não afundar no chão.
-	c.position = m.chao_queda + Vector3.UP * (PIVO_QUEDA * c.scale.y + m.altura_repique) - c.basis * (Vector3.UP * PIVO_QUEDA)
+	# A animação deita o esqueleto. A raiz só acompanha o relevo e o repique.
+	c.position = m.chao_queda + Vector3.UP * m.altura_repique
+
 
 # Avançar a partir da projeção sem percorrer a rota quando o alvo ainda está no trecho.
 func alvo_na_rota(m: Morador, base: Vector2, alcance: float) -> Vector2:
