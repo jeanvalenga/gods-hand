@@ -21,7 +21,7 @@ static func capturar(v) -> Dictionary:
 	}
 	for chuva in v.milagres.chuvas:
 		dados.chuvas.append({
-			centro=chuva.centro, tempo=chuva.tempo, espera=chuva.espera, total=chuva.total,
+			centro=chuva.centro, tempo=chuva.tempo, espera=chuva.espera, total=chuva.total, limite=chuva.limite,
 			espera_flor=chuva.espera_flor, total_flores=chuva.total_flores
 		})
 	for n in v.voos:

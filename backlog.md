@@ -97,6 +97,8 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 
 ## Checklist das 17h
 
+- [ ] Chuva passa de sete para quatro ou cinco árvores no máximo, média de 36% a menos em área livre. Conferir a densidade, flores e mato, inclusive após salvar e continuar.
+
 - [ ] Orelhas do Tutu encaixadas na cabeça, com base fixa e ponta flexível. Observar pelo, forro e contorno durante o olhar, o carinho e o susto.
 
 - [ ] Mão unificada. Testar clique curto de 0,15 s, segurar e soltar rápido ou devagar com aldeão, pedra e árvore, chacoalhar um molde, reerguer tronco e plantar apenas árvore. Conferir quique, ladeira, colisão e missão da pedrada. Próximo passo pendente — definir dano e reparo de construções.

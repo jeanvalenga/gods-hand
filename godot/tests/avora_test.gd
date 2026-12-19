@@ -983,10 +983,11 @@ func testar_milagres(vila) -> bool:
 	ok = ok and arvore not in magia.incendios and arvore in r.reservas
 	var campo = vila.solo_em(Vector3(40,0,75))
 	magia.chover(campo)
+	var chuva_campo: Dictionary = magia.chuvas.back()
 	var antes = r.reservas.size()
 	for i in 120:
 		magia.atualizar(0.1)
-	ok = ok and magia.chuvas.is_empty() and r.reservas.size() > antes and r.reservas.size() <= antes+7
+	ok = ok and magia.chuvas.is_empty() and r.reservas.size() > antes and chuva_campo.limite in [4,5] and chuva_campo.total <= chuva_campo.limite
 	magia.explodir(solo)
 	for i in 50:
 		magia.atualizar(0.1)

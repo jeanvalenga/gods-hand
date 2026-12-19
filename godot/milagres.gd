@@ -233,7 +233,7 @@ func chover(p: Vector3) -> void:
 	var gotas := particulas("85d5ff",8,-30)
 	nuvem.add_child(gotas)
 	gotas.emitting = false
-	chuvas.append({centro=p, nuvem=nuvem, gotas=gotas, tempo=9.0, espera=0.6, total=0, espera_flor=0.3, total_flores=0})
+	chuvas.append({centro=p, nuvem=nuvem, gotas=gotas, tempo=9.0, espera=0.6, total=0, limite=randi_range(4,5), espera_flor=0.3, total_flores=0})
 
 func brotar(centro: Vector3) -> bool:
 	for tentativa in 8:
@@ -351,8 +351,8 @@ func atualizar(dt: float) -> void:
 		if not r.gotas.emitting:
 			continue
 		r.espera -= dt
-		if r.espera <= 0 and r.total < 7:
-			r.espera = 0.85
+		if r.espera <= 0 and r.total < r.limite:
+			r.espera = 1.35
 			if brotar(r.centro):
 				r.total += 1
 		# M7: flores e mato brotam aos poucos na grama livre em volta.
