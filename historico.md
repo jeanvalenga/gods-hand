@@ -20,6 +20,10 @@ Preferência por ruas, praça e trechos prontos, com maior peso para a grama e p
 
 No Godot 4.8 sem tela, uma rodada de `desempenho_cpu.gd -- --comparar` com 300 moradores antes e depois da R11. Simulação por passo perto 7,07 → 6,89 ms e longe 5,92 → 5,82 ms. Processo por quadro perto 26,70 → 21,86 ms e longe 21,55 → 16,54 ms. O ambiente oscila e uma rodada não comprova ganho. As suítes Ávora, reservas e desempenho passaram em cada entrega de R8 a R11.
 
+## R16
+
+Caminhada na grama a 1,90 m/s e passeio a 1,70 m/s. Ruas dão 25% de velocidade extra. A preferência de rota e os ritmos de templo, fuga e incêndio permanecem iguais.
+
 ## R7 · Nuvem da chuva
 
 Doze camadas voltadas para a câmera em alturas diferentes compartilham uma textura procedural de 128 × 128 com transparência e mipmaps. A base é mais escura e o topo recebe mais luz. O deslocamento e a opacidade usam o tempo restante dos nove segundos do milagre, inclusive na retomada de saves. Sem efeito volumétrico, luz ou sombra adicional. Os emissores de gotas e respingos permanecem independentes. Testes em `avora_test.gd` cobrem formação, movimento, dissipação, limpeza e retomada.

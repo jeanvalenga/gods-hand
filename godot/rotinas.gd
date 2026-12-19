@@ -119,7 +119,9 @@ var fe: float:
 var mapa := AStarGrid2D.new()
 # A grade de emergência mantém as distâncias originais, mesmo depois de abrir uma rua.
 var emergencia := AStarGrid2D.new()
-const BONUS_VIA := 1.6
+# O custo da grama preserva a preferência de trajeto mesmo com o novo ritmo.
+const CUSTO_GRAMA := 1.6
+const BONUS_VIA := 1.25
 const PESO_LIMITE_VIA := 1.5
 var temporarios: Array[Vector2i] = []
 # U2: o que é da cidade fica no alto à esquerda; o que é do deus, no alto ao centro.
@@ -404,9 +406,9 @@ func preparar_mapa() -> void:
 	emergencia.region = mapa.region
 	emergencia.diagonal_mode = mapa.diagonal_mode
 	emergencia.update()
-	# Quanto tempo leva para atravessar cada célula, em unidades de rua.
+	# Custo de cada célula para escolher o trajeto.
 	# Pesos >= 1 preservam a estimativa de distância do A*.
-	mapa.fill_weight_scale_region(mapa.region, BONUS_VIA)
+	mapa.fill_weight_scale_region(mapa.region, CUSTO_GRAMA)
 	var c = vila.construcao
 	var raio := ceili(c.PRACA.size.length() * 0.5 + c.PRACA.get_center().length())
 	for x in range(-raio, raio + 1):
@@ -1090,17 +1092,20 @@ func expirou(m: Morador, dt: float) -> bool:
 	m.disponivel_em = relogio + PAUSA
 	return true
 
+func velocidade_alvo(estado: String, na_via: bool) -> float:
+	match estado:
+		"fugir":
+			return 5.0
+		"em_chamas":
+			return 5.5
+		"templo":
+			return 3.264 if na_via else 2.04
+	var ritmo := 1.7 if estado == "passear" else 1.9
+	return ritmo * BONUS_VIA if na_via else ritmo
+
 func andar(m: Morador, dt: float) -> void:
 	var p := plano(m.corpo.position)
-	var velocidade := (2.4 if m.estado == "templo" else 1.7) * 0.85
-	if m.estado == "fugir":
-		velocidade = 5
-	elif m.estado == "em_chamas":
-		velocidade = 5.5
-	elif vila.construcao.ligado(p):
-		velocidade *= BONUS_VIA
-	if m.estado == "passear":
-		velocidade *= 0.8
+	var velocidade := velocidade_alvo(m.estado, vila.construcao.ligado(p))
 	var correr := velocidade > 3
 	# Em cidade grande, quem está longe da câmera segue a rota ponto a ponto (mais barato e não se vê).
 	var distancia_olho := m.corpo.position.distance_squared_to(vila.camera.position)

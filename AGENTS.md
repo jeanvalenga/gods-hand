@@ -29,6 +29,8 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**R16** · Caminhada na grama a 1,90 m/s e passeio a 1,70 m/s. Ruas dão 25% de velocidade extra. A preferência de rota e os ritmos de templo, fuga e incêndio permanecem iguais. Conferência visual na checklist das 17h.
+
 **R8 a R11** · Recuperação de rotas travadas, troncos rolando em encostas, queda do aldeão sem cambalhota e preferência por ruas prontas. Aguardar conferência do Jean na [checklist](backlog.md#checklist-das-17h). Medições anteriores do notebook no [histórico](historico.md#diagnóstico-do-jean-antes-da-r8).
 
 **R6 e R7**. Curvas revisadas pelo Claude e integradas na main (785adb7). Nuvem da chuva em `godot/nuvem.gd`, com retomada pelo tempo restante do milagre. Jean aprovou a aparência da nuvem e confirmou o fim do loop das casas. Ver [checklist](backlog.md#checklist-das-17h).

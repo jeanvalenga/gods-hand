@@ -115,7 +115,20 @@ Lista do GPT depois do teste do Jean, sobre 54740c6. O Claude faz os itens 1 a 3
 
 - [x] R11 · Preferência por ruas, praça e trechos prontos, com maior peso para a grama e preferência pelo centro da via nas curvas. Fuga e incêndio mantêm os caminhos de emergência. Antecipada a preferência de trajeto da 2.5.
 
+- [x] R16 · Caminhada na grama a 1,90 m/s e passeio a 1,70 m/s. Ruas dão 25% de velocidade extra. A preferência de rota e os ritmos de templo, fuga e incêndio permanecem iguais.
+
+### Próxima rodada aprovada pelo Jean
+
+Ordem R16 → R13 → R12 → R15 → R14. Commits separados, com as três suítes do Godot por tarefa. R13 e R14 ficam em branches separados até revisão do Claude e autorização do Jean para integrar.
+
+- [ ] R13 · Residência fixa por aldeão, limite por casa, ocupação ao apontar e entrada só dos próprios moradores. Corrigir a distribuição de saves antigos. Quem ficar sem vaga dorme na praça, com aviso da necessidade de construir casa e vínculo com o plano dos refugiados.
+- [ ] R12 · Menu inicial com Novo jogo, Continuar, Carregar, Opções e Sair. Manter ilha ao fundo e créditos.
+- [ ] R15 · Facilitar arrasto nas pontas, indicar ponto de partida e permitir estender via em construção. Corrigir o molde que atravessa o relevo e as emendas em curvas.
+- [ ] R14 · Prova com uma árvore usando RigidBody3D apenas em movimento, colisão de tronco e copa, repouso sem teleporte, preservar as pedras. Validar antes de ampliar às demais espécies.
+
 ## Checklist das 17h
+
+- [ ] **R16** · Acompanhar um coletor e um aldeão passeando na grama e na rua. Conferir o ritmo dos pés, o ganho de velocidade e as curvas.
 
 - [ ] **R11** · Observar entregas entre casas e depósito, uma estrada em L e outra incompleta. Conferir se usam a rua, saem para alcançar a árvore e não dão uma volta enorme para um destino próximo.
 
@@ -133,7 +146,7 @@ Lista do GPT depois do teste do Jean, sobre 54740c6. O Claude faz os itens 1 a 3
 - [ ] Pegar árvore, pedra e aldeão sem segurar. Usar o segundo gesto para soltar ou lançar. Esc solta, outro Esc pausa. Testar também Alt+Tab. Chacoalhar um projeto deve deixar só poeira, sem consumir material.
 - [ ] Soltar uma árvore e ver a base tocar o solo antes de tombar. Segurar o segundo clique por 0,3 s planta na grama. Na via, cai.
 - [ ] Clicar no Tutu em movimento, escolher carinho, tapa e seguir sem perseguir o menu. Clicar fora libera o Tutu. Ver cauda dos dois lados, ombros, patas e orelhas de perto.
-- [ ] Conferir o passo 15% mais lento e observar uma casa sem recursos livres por um minuto. Ninguém deve sair sem destino. Liberar uma árvore e observar a reserva individual.
+- [ ] Observar uma casa sem recursos livres por um minuto. Ninguém deve sair sem destino. Liberar uma árvore e observar a reserva individual.
 - [ ] Usar chuva em terreno inclinado e examinar gotas e respingos. Repetir o teste de desempenho na opção 2 e enviar o cabeçalho e as oito vistas.
 
 **Rodada de 19 dez à noite**
