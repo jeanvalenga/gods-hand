@@ -18,8 +18,9 @@ func _init(base: Node3D, pontos: PackedVector3Array) -> void:
 	ossos.reset_bone_poses()
 	pele = ossos.create_skin_from_rest_transforms()
 
-func vincular(parte: MeshInstance3D) -> void:
-	var dados := parte.mesh.surface_get_arrays(0)
+func vincular(parte: MeshInstance3D, dados := []) -> void:
+	if dados.is_empty():
+		dados = parte.mesh.surface_get_arrays(0)
 	var indices := PackedInt32Array()
 	var pesos := PackedFloat32Array()
 	for v: Vector3 in dados[Mesh.ARRAY_VERTEX]:
@@ -47,3 +48,34 @@ func vincular(parte: MeshInstance3D) -> void:
 
 func deformacao(i: int) -> Transform3D:
 	return ossos.get_bone_global_pose(i) * Transform3D(Basis.IDENTITY, -curva[i])
+
+# O cotovelo/joelho divide a malha contínua. A pata acompanha o último osso.
+var pata: Node3D
+var repouso_pata: Transform3D
+
+func preparar_membro(base: Node3D, braco: bool) -> void:
+	pata = base.get_child(1)
+	repouso_pata = pata.transform
+	var parte: MeshInstance3D = base.get_child(0)
+	var dados := parte.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+	var cores: PackedColorArray = dados[Mesh.ARRAY_COLOR]
+	for i in vertices.size():
+		var v := vertices[i]
+		var t := -v.y / absf(pata.position.y)
+		# Ombro e coxa mais cheios junto ao tronco, afinando antes da pata.
+		var volume := lerpf(1.24, 0.93, smoothstep(0.03,0.57,t))
+		v.x *= volume
+		v.z *= volume
+		v.x -= signf(base.position.x) * (0.14 if braco else 0.10) * (1.0 - smoothstep(-0.2,0.25,t))
+		vertices[i] = v
+		if t < 0.92 and cores[i].b > 0.4:
+			cores[i] = Color("ec7928")
+	dados[Mesh.ARRAY_VERTEX] = vertices
+	dados[Mesh.ARRAY_COLOR] = cores
+	vincular(parte, dados)
+
+func dobrar(angulo: float, punho: float) -> void:
+	ossos.set_bone_pose_rotation(1, Quaternion(Vector3.RIGHT, angulo))
+	ossos.set_bone_pose_rotation(2, Quaternion(Vector3.RIGHT, punho))
+	pata.transform = deformacao(2) * repouso_pata

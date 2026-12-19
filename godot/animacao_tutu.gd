@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Cadeia = preload("res://articulacao_tutu.gd")
+var cotovelos: Array[Cadeia]
+var joelhos: Array[Cadeia]
 var coluna: Cadeia
 var rabo: Cadeia
 var ponta: Node3D
@@ -39,6 +41,16 @@ func _init(corpo: Node3D) -> void:
 	modelo = corpo
 	rumo = corpo.rotation.y
 	for i in 2:
+		for membro in [bracos[i], pernas[i]]:
+			var braco: bool = membro == bracos[i]
+			var pata: Vector3 = membro.get_child(1).position
+			var meio := Vector3(pata.x * 0.35, pata.y * 0.51, -0.07 if braco else 0.09)
+			var cadeia := Cadeia.new(membro, [Vector3.ZERO, meio, pata])
+			cadeia.preparar_membro(membro, braco)
+			if braco:
+				cotovelos.append(cadeia)
+			else:
+				joelhos.append(cadeia)
 		ombros.append(bracos[i].position)
 		quadril.append(pernas[i].position)
 	for no in cabeca.get_children():
@@ -119,6 +131,10 @@ func atualizar(dt: float, velocidade: float, carregando: bool) -> void:
 		pernas[i].position = coluna.deformacao(0) * quadril[i]
 		bracos[i].position = peito * ombros[i]
 		pernas[i].rotation.x = lado * passo
+		var flexao := maxf(0, -lado * cos(fase)) * passada
+		joelhos[i].dobrar(0.78 * flexao, -lado * passo - 0.55 * flexao)
+		var dobra := (0.18 + 0.34 * maxf(0, lado * passo) + 0.08 * respirar) * (1.0 - levantar)
+		cotovelos[i].dobrar(-dobra, 0.4 * dobra)
 		var balanco := -lado * passo + respirar * 0.07 - salto * 2.3 - susto * 0.7
 		bracos[i].rotation = Vector3(lerpf(balanco, -2.65, levantar), 0, lado * (0.16 + feliz * 0.45))
 

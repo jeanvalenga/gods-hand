@@ -416,6 +416,13 @@ func testar_fluidez(vila) -> bool:
 	var flexivel := false
 	var orelhas := false
 	var peito: Vector3 = a.cabeca.position
+	a.atualizar(0.12, 3.2, false)
+	var membros := true
+	for junta in a.cotovelos + a.joelhos:
+		var ponto: Vector3 = junta.ossos.get_bone_global_pose(2).origin
+		membros = membros and junta.pata.position.is_equal_approx(ponto)
+		membros = membros and junta.ossos.get_parent().get_child(0).skin == junta.pele
+	resultado.membros = membros and a.cotovelos.size() == 2 and a.joelhos.size() == 2
 	a.tempo = 0
 	a.impulso = 0
 	a.atraso.fill(0)

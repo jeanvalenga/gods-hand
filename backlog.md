@@ -97,6 +97,8 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 
 ## Checklist das 17h
 
+- [ ] Tutu ganhou ombros e coxas mais cheios, cotovelos e joelhos flexíveis e patas presas aos ossos. Ver de perto ao andar, correr, receber carinho e erguer tronco.
+
 - [ ] Alt+Tab mantém a partida e a mão. Conferir árvore e bola de fogo ao soltar fora da janela e voltar, inclusive em outra tela. Testar Esc para cancelar e depois pausar.
 
 - [ ] Abertura implementada. Conferir a órbita e os pedestres na praça, legibilidade do painel e retorno à câmera salva ao continuar.
