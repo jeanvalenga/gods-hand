@@ -9,6 +9,9 @@ class Morador:
 	var fonte: Node3D
 	var alvo: Vector3
 	var caminho := PackedVector2Array()
+	var velocidade := 0.0
+	var fase_passo := 0.0
+	var direcao_final := INF
 	var estado := "espera"
 	var tempo := 0.0
 	var carga := 0
@@ -39,7 +42,18 @@ class Morador:
 		player.speed_scale = ritmo
 		if player.current_animation != nome and player.has_animation(nome):
 			player.get_animation(nome).loop_mode = Animation.LOOP_NONE if nome == "Man_Death" else Animation.LOOP_LINEAR
-			player.play(nome, 0.2)
+			var andando := nome in ["Man_Walk", "Man_Run"]
+			player.play(nome, 0.14 if andando else 0.2)
+			if andando:
+				player.seek(fase_passo * player.current_animation_length)
+
+	func virar(frente: Vector2, dt: float) -> void:
+		if not frente.is_zero_approx():
+			direcao_final = atan2(frente.x, frente.y)
+		if is_finite(direcao_final):
+			corpo.rotation.y = rotate_toward(corpo.rotation.y, direcao_final, 8.0 * dt)
+			if absf(angle_difference(corpo.rotation.y, direcao_final)) < 0.001:
+				direcao_final = INF
 
 	func esperar() -> void:
 		if estado == "caido" and corpo.rotation.x != 0:
@@ -48,6 +62,8 @@ class Morador:
 		if chamas:
 			chamas.queue_free()
 			chamas = null
+		velocidade = 0.0
+		direcao_final = INF
 		estado = "espera"
 		sem_tarefa = false
 		corpo.show()
@@ -139,6 +155,8 @@ func ocupar_casa(casa: Node3D) -> void:
 func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	var m := Morador.new()
 	m.corpo = objeto
+	# Distribui as fases sem alterar a sequência aleatória da simulação.
+	m.fase_passo = fposmod(moradores.size() * 0.618034, 1.0)
 	m.brilho = CPUParticles3D.new()
 	m.brilho.emitting = false
 	m.brilho.position = Vector3.UP * 6
@@ -748,11 +766,26 @@ func andar(m: Morador, dt: float) -> void:
 		velocidade = 5.5
 	elif vila.construcao.ligado(p):
 		velocidade *= 1.6
-	if velocidade > 3:
-		m.animar("Man_Run", 1.25 if m.estado == "em_chamas" else 1.0)
-	else:
-		m.animar("Man_Walk", clampf(velocidade / 1.7, 0.8, 1.5))
-	var q := p.move_toward(m.caminho[0], velocidade * dt)
+	var correr := velocidade > 3
+	var proximo := m.caminho[0]
+	var distancia := p.distance_to(proximo)
+	# Frear só no destino, sem parar a cada célula da rota.
+	var aceleracao := 18.0 if correr else 7.0
+	if m.caminho.size() == 1:
+		velocidade = minf(velocidade, sqrt(2.0 * aceleracao * distancia))
+	m.velocidade = move_toward(m.velocidade, velocidade, aceleracao * dt)
+	velocidade = m.velocidade
+	# Arredonda a esquina apenas junto ao centro da célula livre.
+	# A margem dos prédios é 0,65 m. Portas e trajetos de pânico ficam exatos.
+	if m.caminho.size() > 1 and distancia < 0.45 and m.estado != "em_chamas":
+		var saida := proximo.direction_to(m.caminho[1])
+		if p.direction_to(proximo).dot(saida) >= -0.5:
+			if distancia < 0.23:
+				m.caminho.remove_at(0)
+				proximo = m.caminho[0]
+			else:
+				proximo = proximo.move_toward(m.caminho[1], 0.45 - distancia)
+	var q := p.move_toward(proximo, velocidade * dt)
 	if m.estado == "em_chamas" and p.distance_to(m.caminho[0]) > velocidade * dt:
 		# Zigue-zague de pânico em volta da rota, sem sair dela.
 		var fase := relogio * 9.0 + float(m.corpo.get_instance_id() % 7)
@@ -763,18 +796,23 @@ func andar(m: Morador, dt: float) -> void:
 		return
 	m.corpo.position = solo
 	if p != q:
-		m.corpo.rotation.y = atan2(q.x-p.x, q.y-p.y)
+		m.virar(q - p, dt)
+		# O último passo até cada ponto pode ser menor que a velocidade nominal.
+		var ritmo := p.distance_to(q) / dt
+		m.animar("Man_Run" if correr else "Man_Walk", ritmo / (4.5 if correr else 1.7))
 	if not q.is_equal_approx(m.caminho[0]):
 		return
 	m.caminho.remove_at(0)
 	if not m.caminho.is_empty():
 		return
+	m.velocidade = 0.0
 	var frente := plano(m.alvo) - q
-	m.corpo.rotation.y = atan2(frente.x, frente.y)
+	if not frente.is_zero_approx():
+		m.direcao_final = atan2(frente.x, frente.y)
 	match m.estado:
 		"canteiro":
 			frente = plano(m.obra.alvo if m.trecho < 0 else vila.construcao.alvo_do_trecho(m.obra, m.trecho)) - q
-			m.corpo.rotation.y = atan2(frente.x,frente.y)
+			m.direcao_final = atan2(frente.x,frente.y)
 			m.estado = "construir"
 			m.animar("Man_Clapping")
 		"buscar":
@@ -893,6 +931,8 @@ func atualizar(dt: float) -> void:
 		if not m.caminho.is_empty():
 			andar(m, dt)
 			continue
+		if is_finite(m.direcao_final):
+			m.virar(Vector2.ZERO, dt)
 		if m.estado == "construir" and m.obra.tipo == "Estrada":
 			construir_estrada(m, dt)
 			continue

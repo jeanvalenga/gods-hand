@@ -241,12 +241,81 @@ func testar() -> void:
 	await physics_frame
 	await physics_frame
 	ok = testar_catalogo(vila) and ok
+	ok = testar_fluidez(vila) and ok
 	vila.free()
 	if ok:
 		print("TUDO OK")
 	else:
 		push_error("Falha na suíte de Ávora. Confira os resultados acima.")
 	quit(0 if ok else 1)
+
+func testar_fluidez(vila) -> bool:
+	var dt := 1.0 / 60.0
+	var resultado := {}
+	var mao = vila.mao
+	var alvo := Vector3(42, 0, 75)
+	mao.ponto = Vector3.INF
+	mao.atualizar(vila, alvo, dt)
+	var cursor: Vector2 = vila.cursor
+	alvo.x += 8
+	mao.atualizar(vila, alvo, dt)
+	var pulso: float = mao.inclinacao.length()
+	resultado.mao = vila.cursor == cursor and pulso > 0 and pulso < 0.1 and absf(mao.ponto.x - alvo.x) <= 0.221
+	for i in 30:
+		mao.atualizar(vila, alvo, dt)
+	resultado.repouso = mao.inclinacao.length() < pulso * 0.1
+
+	var t = vila.tutu
+	var a = t.animacao
+	mao.ponto = a.tronco.to_global(a.cabeca.position + Vector3(4, -2, 3))
+	a.olhar = Vector2.ZERO
+	a.olhar_para(t.alvo_do_olhar(), dt)
+	var inicio: float = a.olhar.y
+	for i in 30:
+		a.olhar_para(t.alvo_do_olhar(), dt)
+	a.atualizar(dt, 0, false)
+	resultado.olhar = inicio > 0 and inicio < a.olhar.y and a.olhar.y <= 0.65 and a.cabeca.rotation.y > 0.45 and a.olhar.x > 0
+	mao.ponto = Vector3.INF
+	for i in 60:
+		a.olhar_para(t.alvo_do_olhar(), dt)
+	resultado.relaxa = a.olhar.length() < 0.001
+
+	var r = vila.rotinas
+	var m = r.moradores[0]
+	var outro = r.moradores[1]
+	m.esperar()
+	outro.esperar()
+	m.corpo.position = vila.solo_em(Vector3(42, 0, 75))
+	m.corpo.rotation.y = 0
+	var rota := PackedVector2Array([Vector2(44, 75), Vector2(44, 77)])
+	r.iniciar_rota(m, rota, Vector3(44, 0, 77), "buscar")
+	outro.animar("Man_Walk")
+	var player: AnimationPlayer = m.corpo.get_node("AnimationPlayer")
+	resultado.fase = player.current_animation_position != outro.corpo.get_node("AnimationPlayer").current_animation_position
+	var pico := 0.0
+	var freou := false
+	var curva := false
+	var ritmo := true
+	var giro := true
+	for i in 240:
+		var p: Vector2 = r.plano(m.corpo.position)
+		var antes: float = m.corpo.rotation.y
+		r.andar(m, dt)
+		var q: Vector2 = r.plano(m.corpo.position)
+		giro = giro and absf(angle_difference(antes, m.corpo.rotation.y)) <= 8.01 * dt
+		if i == 0:
+			resultado.arranque = m.velocidade > 0 and m.velocidade < 0.3 and m.corpo.rotation.y > 0
+		if m.caminho.is_empty():
+			break
+		curva = curva or (q.x < 43.99 and q.y > 75.01)
+		pico = maxf(pico, m.velocidade)
+		freou = freou or (q.y > 76.8 and m.velocidade < pico * 0.7)
+		ritmo = ritmo and is_equal_approx(player.speed_scale, p.distance_to(q) / dt / 1.7)
+	resultado.curva = giro and curva
+	resultado.passos = ritmo and pico >= 1.69
+	resultado.chegada = freou and m.velocidade == 0 and m.estado == "trabalhar" and player.current_animation == "Man_Clapping"
+	print("Fluidez ", resultado)
+	return resultado.values().all(func(x): return x)
 
 func testar_aparencia(vila) -> bool:
 	var cores := {}
