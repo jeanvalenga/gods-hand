@@ -2,6 +2,11 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Articulação da mão · somente no branch `fluidez`
+
+- A mão provisória ganhou três ossos por dedo, incluindo a base móvel do polegar. A palma e os dedos são ajustados ao carregar a malha, mantendo o GLB original. As unhas acompanham as pontas.
+- A suíte Ávora verifica as articulações, os tempos distintos dos gestos em repouso e as pegadas. A aparência em movimento ainda depende da avaliação do Jean antes de integrar.
+
 ## Segunda revisão após T1 · M6, M7 e M8
 
 - M8 valida o arquivo uma vez antes de trocar de ilha. Se ele sumir ou falhar na leitura, a lista é atualizada e o menu mostra um aviso. Esc permite retomar a vila.
