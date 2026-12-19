@@ -15,6 +15,7 @@ var quadril: Array[Vector3]
 var modelo: Node3D
 var rumo: float
 var impulso := 0.0
+var correcoes: Array[Quaternion]
 var atraso := PackedFloat32Array()
 var tronco: Node3D
 var cabeca: Node3D
@@ -80,6 +81,13 @@ func _init(corpo: Node3D) -> void:
 		Vector3(-0.53,-0.31,-0.95), Vector3(-0.96,-0.1,-1.29),
 		Vector3(-1.29,0.36,-1.47), Vector3(-1.53,0.84,-1.48),
 		Vector3(-1.78,1.28,-1.30), Vector3(-1.95,1.42,-1.13), Vector3(-2.06,1.48,-1.02)])
+	# O GLB já traz uma curva permanente à esquerda. Alinhar cada
+	# tangente de repouso ao plano vertical sem mudar os comprimentos.
+	for i in rabo.curva.size() - 1:
+		var eixo := rabo.curva[i].direction_to(rabo.curva[i+1])
+		var plano := Vector3(0, eixo.y, -Vector2(eixo.x, eixo.z).length())
+		correcoes.append(Quaternion(eixo, plano))
+	correcoes.append(correcoes.back())
 	rabo.vincular(cauda.get_child(0))
 	atraso.resize(rabo.curva.size())
 	atualizar(0, 0, false)
@@ -161,15 +169,16 @@ func animar_cauda(dt: float, feliz: float, susto: float) -> void:
 	var giro := angle_difference(rumo, atual)
 	rumo = atual
 	impulso = clampf(impulso * exp(-5 * dt) - giro, -0.9, 0.9)
-	var onda := sin(tempo * 2.5) * 0.28 + feliz * sin(tempo * 10) * 0.36
-	cauda.rotation.z = onda * 0.5
-	var anterior := impulso + onda
+	var onda := sin(tempo * 2.5) * 0.98 + feliz * sin(tempo * 10) * 0.36
+	var anterior := clampf(impulso + onda, -1.28, 1.28)
+	var pai := Quaternion.IDENTITY
 	for i in atraso.size():
 		var u := float(i) / (atraso.size()-1)
 		atraso[i] = lerpf(atraso[i], anterior, 1.0 - exp(-16 * dt))
 		anterior = atraso[i]
-		var fase_local := tempo * 3.6 - u * 5.6
-		var flexao := (0.06 + 0.08 * u) * sin(fase_local) + susto * 0.08
-		var lateral := 0.24 * anterior + 0.07 * cos(fase_local)
-		rabo.ossos.set_bone_pose_rotation(i, Quaternion.from_euler(Vector3(flexao, lateral, -0.09 * sin(fase_local + 0.5))))
+		var flexao := 0.16 * sin(tempo * 5 - u * 3) + susto * 0.24 + smoothstep(0.58, 1, u) * 0.85
+		var giro_local := Quaternion(Vector3.UP, anterior) * Quaternion(Vector3.RIGHT, flexao)
+		var absoluto: Quaternion = giro_local * correcoes[i]
+		rabo.ossos.set_bone_pose_rotation(i, (pai.inverse() * absoluto).normalized())
+		pai = absoluto
 	ponta.transform = rabo.deformacao(atraso.size()-1) * repouso_ponta

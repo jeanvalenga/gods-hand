@@ -454,7 +454,14 @@ func testar_fluidez(vila) -> bool:
 		ligado = ligado and ponta_real.distance_to(a.ponta.position) < 0.15
 		flexivel = flexivel or absf(a.atraso[0] - a.atraso[8]) > 0.35
 		orelhas = orelhas or absf(inicio_orelha.x.distance_to(a.auriculares[0].ossos.get_bone_global_pose(2).basis.x) - inicial.x.distance_to(a.auriculares[1].ossos.get_bone_global_pose(2).basis.x)) > 0.06
+	var esquerda := 0.0
+	var direita := 0.0
+	for i in 220:
+		a.atualizar(dt, 0, false)
+		esquerda = minf(esquerda, a.ponta.position.x)
+		direita = maxf(direita, a.ponta.position.x)
 	resultado.cauda = ligado and flexivel and ponta.distance_to(a.ponta.position) > 0.05
+	resultado.balanco = esquerda < -1 and direita > 1 and absf(direita + esquerda) < 0.35
 	resultado.orelhas = orelhas and a.auriculares.size() == 2
 	for orelha in a.auriculares:
 		resultado.orelhas = resultado.orelhas and orelha.ossos.get_bone_global_pose(0).is_equal_approx(Transform3D.IDENTITY)
