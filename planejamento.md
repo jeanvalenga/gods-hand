@@ -41,6 +41,7 @@ Decisões de 18 dez, a partir da [comparação](historico.md#18-dez--comparaçã
 - **PC alvo provisório.** Mínimo: GTX 1650, Ryzen 5 2600 e 8 GB de RAM. Recomendado: RTX 3060 e 16 GB.
 - O notebook (Ryzen 5 7520U, Radeon 610M) é equipamento adicional de testes, abaixo do mínimo.
 - Continuar investigando o custo da simulação dos aldeões. Com 300 moradores, o limite é a CPU (`andar`) e os renderizadores empatam.
+- **Cidades grandes (decidido com o Jean em 19 dez, depois da Alpha 0.1).** Uma etapa própria de otimização mira até 1.500 aldeões: detalhe por distância nos modelos, desenho em lote dos distantes e simulação espaçada para quem está longe (a primeira parte desta, com animação e ritmo próprio acima de 60 moradores, entrou em 19 dez). Se não couber no PC mínimo da Steam (GTX 1650), o teto da cidade fica entre 800 e 1.000 aldeões.
 
 ## População, fome e autonomia (antes da 2.2)
 
@@ -373,5 +374,4 @@ O [estudo original](historico.md#simulação-da-população) fica arquivado para
 
 ## Sugestões aguardando aprovação do Jean
 
-- Explorar pedidos individuais e lembranças entre gerações, hábitos e vínculos do Tutu, efeitos ecológicos, rotinas espontâneas e culturas que mudam com as escolhas do jogador. Prototipar cada proposta separadamente para avaliar se produz histórias perceptíveis.
-- Avaliar um modo livre, uma demonstração e acesso antecipado depois de testar a primeira ilha. Nenhuma data de lançamento foi definida.
+As propostas em discussão ficam em [ideias/](ideias/README.md), um arquivo por tópico. As duas sugestões que estavam aqui foram para [histórias emergentes](ideias/10-historias-emergentes.md) e [modo livre e lançamento](ideias/11-modo-livre-e-lancamento.md).

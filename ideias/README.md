@@ -17,6 +17,12 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 - [Como misturar milagres e engenharia?](08-engenharia-divina.md)
 - [A cidade precisa de dinheiro próprio?](09-dinheiro.md)
 
+## Vida da vila e lançamento
+
+- [Como fazer a vila gerar histórias sozinha?](10-historias-emergentes.md)
+- [Modo livre, demonstração e acesso antecipado](11-modo-livre-e-lancamento.md)
+- [Mapas aleatórios?](12-mapas-aleatorios.md)
+
 ## Como pesquisar
 
 Ao discutir uma ideia com o Jean, Claude e Codex devem pesquisar na internet antes de recomendar um caminho. Foquem no tópico da vez.
