@@ -856,14 +856,12 @@ func atualizar(dt: float) -> void:
 		if m.estado == "em_chamas":
 			atualizar_chamas(m, dt)
 			continue
-		if m.estado in ["fugir", "atordoado"]:
+		if m.estado == "fugir":
 			m.tempo -= dt
 			if m.tempo <= 0:
 				m.esperar()
-			elif m.estado == "fugir":
-				andar(m,dt)
 			else:
-				m.corpo.rotation.y += dt * 6
+				andar(m,dt)
 			continue
 		if not m.obra.is_empty() and m.obra not in vila.construcao.obras:
 			m.esperar()

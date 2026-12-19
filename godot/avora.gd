@@ -128,7 +128,8 @@ func _ready() -> void:
 		b.pressed.connect(controle.bind(sentido))
 		controles.add_child(b)
 	cursor = get_viewport().get_mouse_position()
-	get_window().focus_exited.connect(cancelar)
+	# Trocar de janela não é uma ação no jogo: o que está na mão volta para o lugar de origem.
+	get_window().focus_exited.connect(cancelar.bind(true))
 	vista(1)
 
 # As texturas embutidas nos .glb vêm sem mipmaps. Sem eles, telhados e
@@ -317,17 +318,19 @@ func remover_arvore(arvore: Node3D) -> void:
 	caixas.erase(arvore)
 	arvore.queue_free()
 
-func cancelar() -> void:
+func cancelar(perdeu_foco := false) -> void:
 	tutu.menu.hide()
 	milagres.cancelar()
 	construcao.cancelar()
 	eventos.clear()
 	ancora = null
-	if na_mao:
+	if na_mao and not perdeu_foco:
 		largar_deitada()
 	elif segurado:
 		segurado.position = origem
 		segurado = null
+	na_mao = false
+	apertou_em = -1
 
 func terreno() -> Variant:
 	var inicio := camera.global_position
@@ -385,7 +388,10 @@ func mouse(event: InputEventMouse) -> void:
 			giro -= event.relative.x * 0.008
 			inclinacao = clampf(inclinacao + event.relative.y * 0.005, 0.12, 1.4)
 	elif event.button_index == MOUSE_BUTTON_LEFT and na_mao:
-		if event.pressed:
+		# M5: a pedra sai no clique, com a velocidade da mão naquele momento.
+		if event.pressed and segurado.scene_file_path.ends_with("/pedra.glb"):
+			largar(terreno())
+		elif event.pressed:
 			apertou_em = tempo
 		elif apertou_em >= 0:
 			apertou_em = -1
@@ -439,10 +445,12 @@ func chacoalhou(event: InputEventMouseMotion) -> bool:
 		construcao.cancelar()
 	return true
 
+# Árvore (M4) e pedra (M5) ficam na mão depois do clique. Aldeão continua seguro só com o botão.
 func fica_na_mao(objeto: Node3D) -> bool:
-	return objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb")
+	return objeto in rotinas.reservas
 
-# Clique curto com a árvore na mão: parada cai deitada, em movimento é arremessada.
+# Clique curto com a árvore na mão, ou o clique com a pedra: parada cai (a árvore deitada),
+# em movimento é arremessada.
 func largar(chao: Variant) -> void:
 	if chao == null:
 		return
@@ -625,15 +633,12 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false) ->
 			if pedra and m.corpo.position.distance_to(solo) < 2.6:
 				tutu.alinhar(-5)
 				missao("Pedra")
+				# M5: a pedrada derruba com a mesma queda do arremesso (B5), na direção da pedra.
+				rotinas.derrubar(m, Vector3(impacto.x, minf(impacto.y, -rotinas.QUEDA_MINIMA), impacto.z))
+				break
 			elif m.corpo == objeto and -impacto.y > 14:
 				tutu.alinhar(-3)
 				break
-			else:
-				continue
-			m.esperar()
-			m.estado = "atordoado"
-			m.tempo = 3
-			break
 	acomodar(objeto, solo)
 	# B5: o aldeão arremessado cai, rola e levanta em vez de ficar girando.
 	for m in rotinas.moradores:

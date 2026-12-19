@@ -112,7 +112,7 @@ func testar() -> void:
 				suspenso = suspenso and vila.segurado == objeto
 				botao(vila, fim, MOUSE_BUTTON_LEFT, true)
 			botao(vila, fim, MOUSE_BUTTON_LEFT, false)
-			if arvore:
+			if arvore and tipo != "pedra":
 				# Clique curto com a mão parada: cai deitada, sem plantar.
 				suspenso = suspenso and absf(objeto.rotation.z) > 1
 			passou = suspenso and mao.visible and mao.position != antes and vila.segurado == null
@@ -130,9 +130,13 @@ func testar() -> void:
 			botao(vila, centro, MOUSE_BUTTON_LEFT, true)
 			if arvore:
 				botao(vila, centro, MOUSE_BUTTON_LEFT, false)
-				botao(vila, centro, MOUSE_BUTTON_LEFT, true)
+				if tipo != "pedra":
+					botao(vila, centro, MOUSE_BUTTON_LEFT, true)
 			vila._physics_process(0.05)
 			mover(vila, fim)
+			# A pedra sai no clique, com a velocidade da mão (M5).
+			if tipo == "pedra":
+				botao(vila, fim, MOUSE_BUTTON_LEFT, true)
 			botao(vila, fim, MOUSE_BUTTON_LEFT, false)
 			var impulso: Vector3 = vila.voos.get(objeto, Vector3.ZERO)
 			passou = passou and impulso.y > 7 and impulso.y <= 23.51
@@ -191,6 +195,7 @@ func testar() -> void:
 	ok = testar_cruzamentos(vila) and ok
 	ok = testar_chacoalho(vila) and ok
 	ok = testar_arvore_na_mao(vila) and ok
+	ok = testar_pedra_na_mao(vila) and ok
 	vila.free()
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
@@ -971,7 +976,7 @@ func testar_revisao() -> bool:
 	v.tutu.ensinar(false)
 	var m = r.moradores[0]
 	v.pousar(pedras[1],m.corpo.position,Vector3(15,-20,0))
-	ok = ok and m.estado == "atordoado" and m.tempo == 3 and v.brasa == 3 and r.fe == 60
+	ok = ok and m.estado == "caido" and v.brasa == 3 and r.fe == 60
 	m.corpo.position = v.tutu.corpo.position
 	m.estado = "livre"
 	v.tutu.escolher_vitima()
@@ -2185,6 +2190,13 @@ func testar_arvore_na_mao(vila) -> bool:
 	levar_a(vila, grama + Vector3(2, 0, 0))
 	vila.cancelar()
 	resultados.esc = vila.segurado == null and not vila.na_mao and absf(arvore.rotation.z) > 1
+	# Trocar de janela (Alt+Tab) devolve a árvore ao lugar de origem, em pé.
+	arvore.rotation.z = 0
+	arvore.position = grama
+	pegar_arvore(vila, arvore)
+	levar_a(vila, grama + Vector3(3, 0, 0))
+	vila.get_window().focus_exited.emit()
+	resultados.foco = vila.segurado == null and not vila.na_mao and arvore.position == grama and is_zero_approx(arvore.rotation.z)
 	# Chacoalhar sem clique solta deitada.
 	arvore.rotation.z = 0
 	arvore.position = grama
@@ -2193,4 +2205,48 @@ func testar_arvore_na_mao(vila) -> bool:
 	resultados.chacoalhar = vila.segurado == null and not vila.na_mao and absf(arvore.rotation.z) > 1
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Árvore na mão ", resultados, " ", ok)
+	return ok
+
+# M5 · Pedra fica na mão: o clique solta com a velocidade da mão, chacoalhar sem clique solta,
+# e a pedrada num aldeão derruba (queda da B5) e conta a missão.
+func testar_pedra_na_mao(vila) -> bool:
+	var r = vila.rotinas
+	var pedras: Array = r.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb") and n != vila.tutu.carga)
+	if pedras.is_empty():
+		print("Pedra na mão: sem pedra")
+		return false
+	var pedra: Node3D = pedras[0]
+	var resultados := {}
+	var inicio := pedra.position
+	resultados.pegou = pegar_arvore(vila, pedra)
+	# Parada: o clique solta e ela cai ali, sem voo.
+	var chao = vila.solo_em(inicio + Vector3(5, 0, 0))
+	var tela := levar_a(vila, chao)
+	botao(vila, tela, MOUSE_BUTTON_LEFT, true)
+	resultados.parada = vila.segurado == null and not vila.na_mao and vila.voos.is_empty() and pedra.position.distance_to(chao) < 3
+	botao(vila, tela, MOUSE_BUTTON_LEFT, false)
+	# Chacoalhar sem clique solta a pedra.
+	pegar_arvore(vila, pedra)
+	agitar(vila, [220, -220, 220, -220, 220], 0.12)
+	resultados.chacoalhar = vila.segurado == null and not vila.na_mao
+	# Em movimento: arremessada, acerta o aldeão, que cai, e a missão conta.
+	var m = r.moradores[0]
+	m.esperar()
+	var alvo = vila.solo_em(inicio + Vector3(0, 0, 8))
+	m.corpo.position = alvo
+	pedra.position = inicio
+	# A missão de acertar um aldeão é a terceira da Brasa.
+	vila.brasa = vila.BRASA.find("Pedra")
+	var brasa: int = vila.brasa
+	pegar_arvore(vila, pedra)
+	vila.amostrar(alvo - Vector3(0, 0, 3))
+	vila.tempo += 0.1
+	vila.amostrar(alvo)
+	var impulso: Vector3 = vila.impulso_do_arrasto()
+	vila.segurado = null
+	vila.na_mao = false
+	vila.pousar(pedra, alvo, impulso)
+	resultados.acertou = impulso.z > 13 and m.estado == "caido" and vila.brasa == brasa + 1 and absf(m.corpo.rotation.y) < 0.2
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Pedra na mão ", resultados, " ", ok)
 	return ok
