@@ -1,0 +1,106 @@
+extends SkeletonModifier3D
+
+# O Godot aplica esta camada depois do AnimationPlayer e restaura a pose
+# original ao terminar o quadro. Não altera o corpo que segue o caminho.
+var corpo: Node3D
+var ossos: Skeleton3D
+var fase: float
+var cabeca: int
+var peito: int
+var bracos: Array[int]
+var pernas: Array[int]
+var pes: Array[int]
+var olhar := Vector2.ZERO
+var inclinacao := Vector2.ZERO
+var normal := Vector3.UP
+var alvo_normal := Vector3.UP
+var amostra := 0.0
+var rumo: float
+var velocidade := 0.0
+var oscilacao := 0.0
+var folego := 0.0
+var postura := 0.0
+var livre := 0.0
+var eixos: Basis
+
+func preparar(modelo: Node3D, variacao: float) -> void:
+	corpo = modelo
+	ossos = corpo.find_children("*", "Skeleton3D", true, false)[0]
+	active = false
+	ossos.add_child(self)
+	cabeca = ossos.find_bone("Head")
+	peito = ossos.find_bone("Torso")
+	for lado in [".L", ".R"]:
+		bracos.append(ossos.find_bone("UpperArm" + lado))
+		pernas.append(ossos.find_bone("LowerLeg" + lado))
+		pes.append(ossos.find_bone("Foot" + lado))
+	fase = variacao * TAU
+	amostra = variacao * 0.14
+	postura = 0.035 * sin(fase)
+	eixos = (ossos.global_basis.inverse() * corpo.global_basis).orthonormalized()
+
+func atualizar(vila, m, dt: float, tempo: float) -> void:
+	var distancia := corpo.position.distance_squared_to(vila.camera.position)
+	var perto: bool = distancia < 48.0 * 48.0 and corpo.visible and m.estado not in ["suspenso", "caido", "em_casa"]
+	if not perto:
+		if active:
+			active = false
+			influence = 0
+			normal = Vector3.UP
+			alvo_normal = Vector3.UP
+			inclinacao = Vector2.ZERO
+			olhar = Vector2.ZERO
+		return
+	if not active:
+		rumo = corpo.rotation.y
+		velocidade = m.velocidade
+		influence = 0
+		active = true
+	influence = minf(influence + dt * 5, 1.0 - smoothstep(32, 48, sqrt(distancia)))
+	var giro := angle_difference(rumo, corpo.rotation.y) / dt
+	var aceleracao: float = (m.velocidade - velocidade) / dt
+	rumo = corpo.rotation.y
+	velocidade = m.velocidade
+	var andar := clampf(velocidade / 1.7, 0, 1)
+	var inclinar := Vector2(clampf(aceleracao * 0.009, -0.08, 0.12) + andar * 0.045, -clampf(giro * 0.024, -0.16, 0.16) * andar)
+	inclinacao = inclinacao.lerp(inclinar, 1.0 - exp(-9 * dt))
+	var destino := Vector2.ZERO
+	var alvo: Vector3 = vila.mao.ponto if vila.mao.mao.visible else Vector3.INF
+	if corpo.position.distance_squared_to(alvo) > 100:
+		alvo = vila.tutu.corpo.position + Vector3.UP * 4
+	if corpo.position.distance_squared_to(alvo) < 100:
+		var d := corpo.to_local(alvo) - Vector3.UP * 4.2
+		if d.z > 0.1:
+			destino = Vector2(clampf(-atan2(d.y, Vector2(d.x,d.z).length()), -0.35, 0.25), clampf(atan2(d.x,d.z), -0.58, 0.58))
+	olhar = olhar.lerp(destino, 1.0 - exp(-5 * dt))
+	folego = sin(tempo * (2.1 + postura * 5) + fase)
+	livre = move_toward(livre, 1.0 if m.carga == 0 and m.estado not in ["trabalhar", "rezar"] else 0.0, dt * 6)
+	var player: AnimationPlayer = corpo.get_node("AnimationPlayer")
+	oscilacao = 0
+	if andar > 0 and player.is_playing() and player.current_animation_length > 0:
+		oscilacao = andar * sin(TAU * player.current_animation_position / player.current_animation_length)
+	# Uma amostra espaçada do chão local serve para orientar os dois pés.
+	amostra -= dt
+	if amostra <= 0:
+		amostra = 0.14
+		var p := corpo.global_position
+		var raio := PhysicsRayQueryParameters3D.create(p + Vector3.UP, p - Vector3.UP, 2)
+		var hit := corpo.get_world_3d().direct_space_state.intersect_ray(raio)
+		alvo_normal = hit.get("normal", Vector3.UP)
+	normal = normal.lerp(alvo_normal, 1.0 - exp(-10 * dt))
+
+func girar(id: int, ajuste: Basis) -> void:
+	var pose := ossos.get_bone_global_pose(id)
+	pose.basis = eixos * ajuste * eixos.transposed() * pose.basis
+	ossos.set_bone_global_pose(id, pose)
+
+func _process_modification_with_delta(_dt: float) -> void:
+	girar(peito, Basis.from_euler(Vector3(inclinacao.x + postura - 0.018 * folego, oscilacao * 0.045, inclinacao.y)))
+	girar(cabeca, Basis.from_euler(Vector3(olhar.x - inclinacao.x * 0.6, olhar.y, -inclinacao.y * 0.5)))
+	var n := corpo.global_basis.orthonormalized().transposed() * normal
+	var declive := Basis.from_euler(Vector3(clampf(n.z,-0.32,0.32), 0, -clampf(n.x,-0.32,0.32)))
+	for i in 2:
+		var lado := 1.0 if i == 0 else -1.0
+		girar(bracos[i], Basis.from_euler(Vector3(livre * (lado * oscilacao * 0.07 + postura), 0, lado * folego * 0.022)))
+		girar(pernas[i], Basis(Vector3.RIGHT, maxf(0, lado * oscilacao) * 0.06))
+		girar(pes[i], declive)

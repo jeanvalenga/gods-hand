@@ -11,6 +11,7 @@ class Morador:
 	var caminho := PackedVector2Array()
 	var velocidade := 0.0
 	var fase_passo := 0.0
+	var postura := preload("res://animacao_aldeao.gd").new()
 	var direcao_final := INF
 	var estado := "espera"
 	var tempo := 0.0
@@ -157,6 +158,7 @@ func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	m.corpo = objeto
 	# Distribui as fases sem alterar a sequência aleatória da simulação.
 	m.fase_passo = fposmod(moradores.size() * 0.618034, 1.0)
+	m.postura.preparar(objeto, m.fase_passo)
 	m.brilho = CPUParticles3D.new()
 	m.brilho.emitting = false
 	m.brilho.position = Vector3.UP * 6
@@ -900,6 +902,7 @@ func atualizar(dt: float) -> void:
 		preparar_mapa()
 	relogio += dt
 	for m in moradores:
+		m.postura.atualizar(vila, m, dt, relogio)
 		if m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos:
 			if m.estado != "suspenso":
 				m.esperar()
