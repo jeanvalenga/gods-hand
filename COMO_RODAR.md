@@ -20,9 +20,10 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 
 ## Controles
 - Mover o mouse: a mão segue, e brilha no que está na ponta dos dedos.
-- Clicar e segurar em aldeão: pega. Soltar parado: coloca no chão. Soltar com a mão em movimento: arremessa.
-- Pedra (Godot): um clique pega e ela fica na mão. O próximo clique solta com a velocidade da mão: parada cai, em movimento é arremessada. Esc ou chacoalhar a mão sem clicar soltam a pedra. Acertar um aldeão com a pedra derruba ele. No branch `fluidez`, pedras maiores sobem mais devagar e vão menos longe com o mesmo gesto. Se a pedra for grande demais, aparece um aviso e ela fica no chão.
-- Árvore (Godot): um clique arranca e ela fica na mão, sem segurar o botão. Segurar o clique de novo por 0,3 s planta no ponto (em rua ou estrada ela fica deitada). Um clique curto solta: com a mão parada cai deitada, em movimento é arremessada. Esc ou chacoalhar a mão soltam a árvore deitada. Alt+Tab mantém a partida em andamento e o objeto na mão. Volte e pressione de novo para retomar o gesto.
+- Godot · Árvore, pedra e aldeão têm o mesmo gesto. Clique rápido (menos de 0,15 s) mantém o objeto na mão. Segure desde a captura ou aperte de novo e solte. Movimento rápido ao soltar arremessa, lento deixa cair. Esc ou chacoalhar sem clicar também soltam.
+- Só árvore planta. Após um clique rápido, segure novamente por 0,3 s sem mover o mouse. Na rua ou na praça o tronco fica deitado. Ao pegar um tronco deitado ele volta à vertical.
+- Pedras rolam nas encostas e podem derrubar aldeões. Pedras pesadas têm alcance menor e as grandes demais ficam no chão.
+- Alt+Tab mantém a simulação e o objeto na mão. Volte e pressione de novo para retomar o gesto.
 - Arrastar com o botão esquerdo no chão livre move o mapa. WASD e setas também movem. Rolar a roda dá zoom. Botão direito ou Q/E giram a câmera.
 - Clicar no Tutu: abre o menu (carinho, tapa).
 - Barra de baixo: construir casa, santuário, totem e estrada; milagres de Chuva e Fogo.

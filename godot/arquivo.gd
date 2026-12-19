@@ -53,7 +53,7 @@ static func capturar(v) -> Dictionary:
 static func corpo(v, n: Node3D) -> Dictionary:
 	var pose := n.transform
 	if n == v.segurado:
-		pose.origin = v.origem
+		pose = v.pose_original
 	return {pose=pose, voo=v.voos.get(n)}
 
 static func posicionar(v, n: Node3D, d: Dictionary) -> void:

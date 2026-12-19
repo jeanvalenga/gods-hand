@@ -91,15 +91,12 @@ func testar() -> void:
 			if vila.segurado != objeto:
 				vila.cancelar()
 				continue
-			# M4: a árvore fica na mão depois do clique; o resto continua seguro só com o botão.
-			var arvore: bool = vila.fica_na_mao(objeto)
+			# Uma soltura antes de 150 ms preserva qualquer objeto.
 			botao(vila, centro, MOUSE_BUTTON_LEFT, false)
-			ok = ok and objeto.position == inicio and vila.na_mao == arvore
-			if not arvore:
-				botao(vila, centro, MOUSE_BUTTON_LEFT, true)
+			ok = ok and objeto.position == inicio and vila.na_mao and vila.segurado == objeto
 			var mao = vila.get_node("Mao")
 			var antes = mao.position
-			mover(vila, fim, 0 if arvore else MOUSE_BUTTON_MASK_LEFT)
+			mover(vila, fim, 0)
 			for quadro in 12:
 				vila._physics_process(1.0 / 60)
 			var m = vila.mao
@@ -115,12 +112,13 @@ func testar() -> void:
 			fechado = fechado and centro_mao.distance_to(objeto.position + Vector3.UP*m.altura) < 0.001
 			var solo = vila.terreno()
 			var suspenso = solo != null and objeto.position.y > solo.y
-			if arvore:
-				suspenso = suspenso and vila.segurado == objeto
-				botao(vila, fim, MOUSE_BUTTON_LEFT, true)
+			suspenso = suspenso and vila.segurado == objeto
+			botao(vila, fim, MOUSE_BUTTON_LEFT, true)
+			var no_ar: Vector3 = objeto.position
 			botao(vila, fim, MOUSE_BUTTON_LEFT, false)
-			if arvore and tipo != "pedra":
-				# Clique curto com a mão parada: cai deitada, sem plantar.
+			suspenso = suspenso and objeto in vila.voos and objeto.position == no_ar
+			assentar(vila, objeto)
+			if tipo not in ["pedra","aldeao"]:
 				suspenso = suspenso and absf(objeto.rotation.z) > 1
 			passou = suspenso and mao.visible and mao.position != antes and vila.segurado == null
 			passou = passou and livre(vila, objeto) and objeto.position != inicio and vila.voos.is_empty()
@@ -135,23 +133,17 @@ func testar() -> void:
 			objeto.position = inicio
 			objeto.rotation.z = 0
 			botao(vila, centro, MOUSE_BUTTON_LEFT, true)
-			if arvore:
-				botao(vila, centro, MOUSE_BUTTON_LEFT, false)
-				if tipo != "pedra":
-					botao(vila, centro, MOUSE_BUTTON_LEFT, true)
-			vila._physics_process(0.05)
+			# Segurar desde a captura e arremessar no movimento final.
+			for quadro in 20:
+				vila._physics_process(1.0/60)
 			mover(vila, fim)
-			# A pedra sai no clique, com a velocidade da mão (M5).
-			if tipo == "pedra":
-				botao(vila, fim, MOUSE_BUTTON_LEFT, true)
 			botao(vila, fim, MOUSE_BUTTON_LEFT, false)
 			var impulso: Vector3 = vila.voos.get(objeto, Vector3.ZERO)
 			passou = passou and impulso.y > 7 and impulso.y <= 23.51
 			var partida = objeto.position
 			vila._physics_process(0.016)
 			passou = passou and objeto.position.y > partida.y
-			for quadro in 180:
-				vila._physics_process(1.0 / 60)
+			assentar(vila, objeto)
 			passou = passou and vila.voos.is_empty() and objeto.position != partida
 			if objeto.is_queued_for_deletion():
 				passou = passou and objeto not in vila.caixas and objeto not in vila.rotinas.reservas
@@ -160,6 +152,9 @@ func testar() -> void:
 			if tipo not in ["aldeao","pedra"]:
 				passou = passou and absf(objeto.rotation.z) > 1
 				base.y += 0.85 * objeto.scale.x
+			if tipo == "pedra":
+				var caixa: AABB = vila.caixas[objeto]
+				base.y += maxf(0.3, caixa.size.y * objeto.scale.y * 0.5) - (objeto.basis * caixa.get_center()).y
 			passou = passou and objeto.position.is_equal_approx(base)
 			passou = passou and livre(vila, objeto)
 			vila.acomodar(objeto, casa.position)
@@ -2387,7 +2382,13 @@ func testar_chacoalho(vila) -> bool:
 	var vai_e_volta := [220, -220, 220, -220, 220]
 	for tipo in ["Casa", "Estrada"]:
 		c.selecionar(tipo)
+		c.atualizar(vila.solo_em(Vector3(10,0,25)))
 		agitar(vila, vai_e_volta, 0.12)
+		if tipo == "Casa":
+			resultados.molde_cai = not vila.fantasmas.is_empty()
+			for i in 160:
+				vila.atualizar_moldes(0.016)
+			resultados.molde_cai = resultados.molde_cai and vila.fantasmas.is_empty()
 		resultados[tipo] = c.tipo == "" and vila.som.sons.has("cancelar")
 	c.selecionar("Casa")
 	agitar(vila, vai_e_volta, 0.5)
@@ -2409,6 +2410,12 @@ func testar_chacoalho(vila) -> bool:
 	return ok
 
 # M4 · Árvore fica na mão: segurar o clique planta (na via fica deitada, B4); Esc e chacoalhar soltam deitada.
+func assentar(vila, objeto) -> void:
+	for i in 600:
+		if objeto not in vila.voos:
+			break
+		vila.atualizar_voos(1.0/60)
+
 func pegar_arvore(vila, arvore: Node3D) -> bool:
 	vila.vista(1)
 	vila.alvo = arvore.to_global(vila.caixas[arvore].get_center())
@@ -2437,7 +2444,7 @@ func segurar_clique(vila, tela: Vector2, segundos: float) -> void:
 func testar_arvore_na_mao(vila) -> bool:
 	var r = vila.rotinas
 	var c = vila.construcao
-	var arvores = r.reservas.keys().filter(func(n): return vila.fica_na_mao(n) and vila.tutu.disponivel(n))
+	var arvores = r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb") and vila.tutu.disponivel(n))
 	var arvore: Node3D = arvores[0]
 	var resultados := {}
 	# Grama livre perto: segurar o clique planta em pé.
@@ -2464,6 +2471,8 @@ func testar_arvore_na_mao(vila) -> bool:
 	pegar_arvore(vila, arvore)
 	levar_a(vila, grama + Vector3(2, 0, 0))
 	vila.cancelar()
+	resultados.queda = arvore in vila.voos
+	assentar(vila, arvore)
 	resultados.esc = vila.segurado == null and not vila.na_mao and absf(arvore.rotation.z) > 1
 	# Alt+Tab preserva a pegada mesmo se o botão for solto fora da janela.
 	arvore.rotation.z = 0
@@ -2482,7 +2491,11 @@ func testar_arvore_na_mao(vila) -> bool:
 	arvore.position = grama
 	pegar_arvore(vila, arvore)
 	agitar(vila, [220, -220, 220, -220, 220], 0.12)
-	resultados.chacoalhar = vila.segurado == null and not vila.na_mao and absf(arvore.rotation.z) > 1
+	resultados.chacoalhar = arvore in vila.voos and vila.segurado == null and not vila.na_mao
+	assentar(vila, arvore)
+	resultados.chacoalhar = resultados.chacoalhar and absf(arvore.rotation.z) > 1
+	resultados.tronco = pegar_arvore(vila, arvore) and is_zero_approx(arvore.rotation.z)
+	vila.cancelar(true)
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Árvore na mão ", resultados, " ", ok)
 	return ok
@@ -2503,12 +2516,20 @@ func testar_pedra_na_mao(vila) -> bool:
 	var chao = vila.solo_em(inicio + Vector3(5, 0, 0))
 	var tela := levar_a(vila, chao)
 	botao(vila, tela, MOUSE_BUTTON_LEFT, true)
-	resultados.parada = vila.segurado == null and not vila.na_mao and vila.voos.is_empty() and pedra.position.distance_to(chao) < 3
+	for i in 25:
+		vila._physics_process(1.0/60)
+	resultados.nao_planta = vila.segurado == pedra
 	botao(vila, tela, MOUSE_BUTTON_LEFT, false)
+	resultados.parada = vila.segurado == null and not vila.na_mao and pedra in vila.voos
+	assentar(vila, pedra)
+	resultados.parada = resultados.parada and pedra not in vila.voos
+	var ladeira: Vector3 = vila.pedras.resposta_solo(Vector3.DOWN * 0.5,Vector3(0.5,1,0).normalized(),1.0/60)
+	resultados.rola = ladeira.x > 0 and ladeira.y < 0
 	# Chacoalhar sem clique solta a pedra.
 	pegar_arvore(vila, pedra)
 	agitar(vila, [220, -220, 220, -220, 220], 0.12)
 	resultados.chacoalhar = vila.segurado == null and not vila.na_mao
+	assentar(vila, pedra)
 	# Em movimento: arremessada, acerta o aldeão, que cai, e a missão conta.
 	var m = r.moradores[0]
 	m.esperar()
@@ -2525,7 +2546,9 @@ func testar_pedra_na_mao(vila) -> bool:
 	var impulso: Vector3 = vila.impulso_do_arrasto()
 	vila.segurado = null
 	vila.na_mao = false
-	vila.pousar(pedra, alvo, impulso)
+	pedra.position = alvo - Vector3(0,0,1.4)
+	var choque: Vector3 = vila.pedras.obstaculo(vila, pedra, alvo - Vector3(0,0,0.5), 0.7, impulso)
+	resultados.colisao = choque.z < 0
 	resultados.acertou = impulso.z > 13 and m.estado == "caido" and vila.brasa == brasa + 1 and absf(m.corpo.rotation.y) < 0.2
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Pedra na mão ", resultados, " ", ok)

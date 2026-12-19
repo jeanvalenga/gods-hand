@@ -54,6 +54,12 @@ var chacoalho := preload("res://chacoalho.gd").new()
 # um clique curto solta com a velocidade da mão, Esc ou chacoalhar soltam deitada.
 const SEGURAR_PARA_PLANTAR := 0.3
 var na_mao := false
+var pos_pressao := Vector2.ZERO
+var pegou_em := 0.0
+var pose_original: Transform3D
+var pedras := preload("res://pedra_fisica.gd").new()
+var quedas := {}
+var fantasmas := []
 var vista_no_clique := Transform3D()
 var apertou_em := -1.0
 var iluminado: Node3D
@@ -377,16 +383,18 @@ func remover_arvore(arvore: Node3D) -> void:
 func mao_vazia() -> bool:
 	return segurado == null and construcao.tipo == "" and milagres.escolha == "" and not tutu.menu.visible and ancora == null
 
-func cancelar(perdeu_foco := false) -> void:
+func cancelar(restaurar := false) -> void:
 	tutu.menu.hide()
 	milagres.cancelar()
+	if not restaurar:
+		soltar_molde()
 	construcao.cancelar()
 	eventos.clear()
 	ancora = null
-	if na_mao and not perdeu_foco:
+	if segurado and not restaurar:
 		largar_deitada()
 	elif segurado:
-		segurado.position = origem
+		segurado.transform = pose_original
 		segurado = null
 	na_mao = false
 	apertou_em = -1
@@ -438,6 +446,7 @@ func mouse(event: InputEventMouse) -> void:
 			return
 		aguardar_pressao = false
 		historico.clear()
+		pegou_em = tempo - 1.0
 	cursor = event.position
 	if not aguardar_pressao and event is InputEventMouseMotion and chacoalhou(event):
 		return
@@ -457,15 +466,25 @@ func mouse(event: InputEventMouse) -> void:
 			var ajuste: float = Opcoes.valor("velocidade_camera") * (-1.0 if Opcoes.valor("inverter_camera") else 1.0)
 			giro -= event.relative.x * 0.008 * ajuste
 			inclinacao = clampf(inclinacao + event.relative.y * 0.005 * ajuste, 0.12, 1.4)
-	elif event.button_index == MOUSE_BUTTON_LEFT and na_mao:
-		# M5: a pedra sai no clique, com a velocidade da mão naquele momento.
-		if event.pressed and segurado.scene_file_path.ends_with("/pedra.glb"):
-			largar(terreno())
+	elif event.button_index == MOUSE_BUTTON_LEFT and segurado:
+		if segurado == milagres.bola:
+			if not event.pressed and terreno() != null:
+				soltar(terreno())
+				segurado = null
 		elif event.pressed:
 			apertou_em = tempo
-		elif apertou_em >= 0:
+			pos_pressao = cursor
+			historico.clear()
+			var solo = terreno()
+			if solo != null:
+				amostrar(solo)
+		elif apertou_em >= 0 or not na_mao:
 			apertou_em = -1
-			largar(terreno())
+			if tempo - pegou_em < 0.15 or terreno() == null:
+				na_mao = true
+				chacoalho.zerar()
+			else:
+				largar(terreno())
 	elif event.button_index == MOUSE_BUTTON_LEFT:
 		var chao = terreno()
 		if event.pressed and chao != null:
@@ -480,6 +499,10 @@ func mouse(event: InputEventMouse) -> void:
 			if segurado:
 				som.tocar("pegar")
 				origem = segurado.position
+				pose_original = segurado.transform
+				pegou_em = tempo
+				if arvore_deitada(segurado):
+					segurado.rotation.z = 0
 				clique = cursor
 				vista_no_clique = camera.global_transform
 				historico.clear()
@@ -487,13 +510,6 @@ func mouse(event: InputEventMouse) -> void:
 			elif not construcao.copiar(chao):
 				ancora = chao
 		elif not event.pressed:
-			if segurado and fica_na_mao(segurado):
-				na_mao = true
-				apertou_em = -1
-				chacoalho.zerar()
-			elif segurado:
-				soltar(chao)
-				segurado = null
 			ancora = null
 	elif event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -516,42 +532,68 @@ func chacoalhou(event: InputEventMouseMotion) -> bool:
 	if arvore:
 		largar_deitada()
 	else:
+		soltar_molde()
 		construcao.cancelar()
 	return true
 
-# Árvore (M4) e pedra (M5) ficam na mão depois do clique. Aldeão continua seguro só com o botão.
-func fica_na_mao(objeto: Node3D) -> bool:
-	return objeto in rotinas.reservas
-
-# Clique curto com a árvore na mão, ou o clique com a pedra: parada cai (a árvore deitada),
-# em movimento é arremessada.
-func largar(chao: Variant) -> void:
-	if chao == null:
+# Uma cópia visual curta cai e quica, sem criar obra ou gastar recursos.
+func soltar_molde() -> void:
+	var modelo: Node3D = construcao.molde
+	if modelo == null or not modelo.visible:
 		return
-	var ponto := destino(chao)
-	amostrar(ponto)
-	var impulso := impulso_do_arrasto()
-	var objeto := segurado
-	segurado = null
-	na_mao = false
-	if impulso.is_zero_approx():
-		pousar(objeto, ponto, Vector3.ZERO, true)
+	var visual := Node3D.new()
+	add_child(visual)
+	visual.position = modelo.position
+	for original in modelo.find_children("*", "MeshInstance3D", true, false):
+		if original.mesh:
+			var parte := MeshInstance3D.new()
+			parte.mesh = original.mesh
+			parte.material_override = original.material_override.duplicate() if original.material_override else null
+			parte.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			visual.add_child(parte)
+			parte.global_transform = original.global_transform
+	if construcao.tipo != "Estrada" and mao.ponto.is_finite():
+		visual.position = mao.ponto
 	else:
-		objeto.position = ponto + Vector3.UP * 1.2
-		voos[objeto] = impulso
+		visual.position.y += 1.2
+	fantasmas.append({no=visual, piso=modelo.position.y, v=0.0, estrada=construcao.tipo == "Estrada"})
+
+func atualizar_moldes(dt: float) -> void:
+	for i in range(fantasmas.size()-1, -1, -1):
+		var f: Dictionary = fantasmas[i]
+		f.v -= 30 * dt
+		f.no.position.y += f.v * dt
+		if not f.estrada:
+			f.no.rotate_z(0.75 * dt)
+		if f.no.position.y <= f.piso:
+			f.no.position.y = f.piso
+			f.v *= -0.28
+			if f.v < 1.1:
+				f.no.queue_free()
+				fantasmas.remove_at(i)
+
+func largar(chao: Vector3) -> void:
+	amostrar(chao)
+	iniciar_queda(impulso_do_arrasto())
 
 func largar_deitada() -> void:
-	var chao = terreno()
-	var ponto := destino(chao) if chao != null else origem
-	var objeto := segurado
+	iniciar_queda(Vector3.ZERO)
+
+func iniciar_queda(impulso: Vector3) -> void:
+	voos[segurado] = impulso
 	segurado = null
 	na_mao = false
 	apertou_em = -1
-	pousar(objeto, ponto, Vector3.ZERO, true)
+	chacoalho.zerar()
 
-# Segurar o clique de novo com a árvore na mão planta no ponto (na via, B4 deixa deitada).
+# Só um segundo gesto parado planta. Arrastar continua disponível sem limite de tempo.
 func plantar_se_segurou() -> void:
-	if not na_mao or apertou_em < 0 or tempo - apertou_em < SEGURAR_PARA_PLANTAR:
+	if not na_mao or apertou_em < 0 or segurado not in rotinas.reservas or segurado.scene_file_path.ends_with("/pedra.glb"):
+		return
+	if cursor.distance_to(pos_pressao) > 7:
+		apertou_em = tempo
+		pos_pressao = cursor
+	if tempo - apertou_em < SEGURAR_PARA_PLANTAR:
 		return
 	var chao = terreno()
 	if chao == null:
@@ -560,7 +602,7 @@ func plantar_se_segurou() -> void:
 	segurado = null
 	na_mao = false
 	apertou_em = -1
-	pousar(objeto, destino(chao), Vector3.ZERO)
+	pousar(objeto, chao, Vector3.ZERO)
 
 func destino(chao: Variant) -> Vector3:
 	# Clicar na copa sem arrastar deve manter a base da árvore onde estava.
@@ -628,17 +670,6 @@ func soltar(chao: Variant) -> void:
 		milagres.lancar(segurado)
 		segurado.create_tween().tween_property(segurado, "scale", Vector3.ONE * 2.2, 0.2)
 		milagres.bola = null
-		return
-	if ponto == origem:
-		segurado.position = origem
-		return
-	amostrar(ponto)
-	var impulso := impulso_do_arrasto()
-	if impulso.is_zero_approx():
-		pousar(segurado, ponto, Vector3.ZERO)
-	else:
-		segurado.position = ponto + Vector3.UP * 1.2
-		voos[segurado] = impulso
 
 func impulso_do_arrasto() -> Vector3:
 	var delta := historico[-1] - historico[0]
@@ -656,20 +687,46 @@ func solo_em(ponto: Vector3) -> Variant:
 	return get_world_3d().direct_space_state.intersect_ray(raio).get("position")
 
 func atualizar_voos(dt: float) -> void:
+	if dt <= 0:
+		return
+	atualizar_moldes(dt)
 	for objeto: Node3D in voos.keys():
+		if objeto.scene_file_path.ends_with("/pedra.glb"):
+			pedras.avancar(self, objeto, dt)
+			continue
+		var tronco: bool = objeto in rotinas.reservas
+		if tronco:
+			objeto.rotation.z = move_toward(objeto.rotation.z, PI/2, dt * 5.5)
+
 		voos[objeto].y -= 30 * dt
 		var proximo := objeto.position + voos[objeto] * dt
 		var solo = solo_em(proximo)
-		if proximo.y > (solo.y if solo != null else 0.0):
+		var altura := 0.85 * objeto.scale.x * sin(objeto.rotation.z) if tronco else 0.0
+		if proximo.y > (solo.y + altura if solo != null else 0.0):
 			objeto.position = proximo
 			continue
 		var impacto: Vector3 = voos[objeto]
+		var pessoa := objeto.scene_file_path.ends_with("/aldeao.glb")
+		if pessoa and solo != null and impacto.y < -6 and not quedas.has(objeto):
+			# Um repique curto antes da reação B5. Conservar a força original.
+			quedas[objeto] = impacto
+			objeto.position = solo
+			voos[objeto] = Vector3(impacto.x * 0.10, minf(2.8, -impacto.y * 0.19), impacto.z * 0.10)
+			continue
+		if pessoa and objeto in quedas:
+			impacto = quedas[objeto]
+		if tronco and solo != null and impacto.y < -3.0 and not quedas.has(objeto):
+			quedas[objeto] = true
+			objeto.position = solo + Vector3.UP * altura
+			voos[objeto] = Vector3(impacto.x * 0.18, -impacto.y * 0.28, impacto.z * 0.18)
+			continue
+		quedas.erase(objeto)
 		voos.erase(objeto)
 		if objeto not in caixas:
 			objeto.queue_free()
 			milagres.explodir(solo if solo != null else Vector3(proximo.x,0,proximo.z))
 		else:
-			pousar(objeto, solo, impacto)
+			pousar(objeto, solo, impacto, tronco)
 
 func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false) -> void:
 	som.tocar("soltar")
@@ -713,10 +770,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false) ->
 			if not m.corpo.visible or m.corpo in voos or m.corpo == tutu.carga or m.corpo == segurado:
 				continue
 			if pedra and m.corpo.position.distance_to(solo) < 2.6:
-				tutu.alinhar(-5)
-				missao("Pedra")
-				# M5: a pedrada derruba com a mesma queda do arremesso (B5), na direção da pedra.
-				rotinas.derrubar(m, Vector3(impacto.x, minf(impacto.y, -rotinas.QUEDA_MINIMA), impacto.z))
+				pedrada(m, impacto)
 				break
 			elif m.corpo == objeto and -impacto.y > 14:
 				tutu.alinhar(-3)
@@ -727,6 +781,11 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false) ->
 		if m.corpo == objeto:
 			rotinas.derrubar(m, impacto)
 			break
+
+func pedrada(m, impacto: Vector3) -> void:
+	tutu.alinhar(-5)
+	missao("Pedra")
+	rotinas.derrubar(m, Vector3(impacto.x, minf(impacto.y, -rotinas.QUEDA_MINIMA), impacto.z))
 
 func projecao(caixa: AABB) -> Rect2:
 	return Rect2(caixa.position.x, caixa.position.z, caixa.size.x, caixa.size.z)

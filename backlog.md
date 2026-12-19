@@ -97,6 +97,8 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 
 ## Checklist das 17h
 
+- [ ] Mão unificada. Testar clique curto de 0,15 s, segurar e soltar rápido ou devagar com aldeão, pedra e árvore, chacoalhar um molde, reerguer tronco e plantar apenas árvore. Conferir quique, ladeira, colisão e missão da pedrada. Próximo passo pendente — definir dano e reparo de construções.
+
 - [ ] Tutu ganhou ombros e coxas mais cheios, cotovelos e joelhos flexíveis e patas presas aos ossos. Ver de perto ao andar, correr, receber carinho e erguer tronco.
 
 - [ ] Alt+Tab mantém a partida e a mão. Conferir árvore e bola de fogo ao soltar fora da janela e voltar, inclusive em outra tela. Testar Esc para cancelar e depois pausar.
