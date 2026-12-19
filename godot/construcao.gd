@@ -111,7 +111,7 @@ func _init(cena: Node3D) -> void:
 		adicionar_botao(nome)
 	adicionar_botao("Estrada")
 	vila.add_child(aviso)
-	HUD.legenda(aviso, "fff1c8", 20)
+	HUD.legenda(aviso, "CaixaHUDOuro")
 	HUD.canto(aviso, Control.PRESET_CENTER_BOTTOM, Vector2(0, -100))
 	aviso.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	aviso.hide()
@@ -120,7 +120,6 @@ func adicionar_botao(nome: String) -> void:
 	var preco := preco_base(nome)
 	var b := Button.new()
 	b.name = nome
-	HUD.botao(b)
 	b.toggle_mode = true
 	b.custom_minimum_size = Vector2(205, 66)
 	b.text = nome + "\n" + ("1 madeira / 5 m" if nome == "Estrada" else "%d madeira • %d pedra" % [preco.x,preco.y])

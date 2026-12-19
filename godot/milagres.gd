@@ -23,7 +23,7 @@ func _init(cena: Node3D) -> void:
 		b.toggle_mode = true
 		b.name = nome
 		b.text = nome + "\n40 fé"
-		HUD.botao(b, "99efea")
+		b.theme_type_variation = "BotaoFrio"
 		b.custom_minimum_size = Vector2(126, 66)
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.focus_mode = Control.FOCUS_NONE
@@ -74,7 +74,9 @@ func mirar(p: Variant) -> void:
 	chama_na_mao.visible = escolha == "Fogo" and bola == null and p != null
 	for nome in ["Chuva", "Fogo"]:
 		var b: Button = vila.construcao.barra.get_node(nome)
-		b.modulate = Color("bcbcbc") if vila.rotinas.fe < CUSTO else Color.WHITE
+		# Sem fé o botão fica desativado de verdade (U1); o clique ainda explica o motivo.
+		b.disabled = vila.rotinas.fe < CUSTO
+		b.tooltip_text = "Falta fé: %d" % ceili(CUSTO - vila.rotinas.fe) if b.disabled else ""
 		b.button_pressed = escolha == nome
 
 # Chamado depois da mão se mover no quadro, para a chama não ficar um quadro atrás.

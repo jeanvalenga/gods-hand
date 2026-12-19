@@ -70,7 +70,7 @@ var painel := Label.new()
 
 func _init(cena: Node3D) -> void:
 	vila = cena
-	HUD.legenda(painel, "ffdf93", 18)
+	HUD.legenda(painel, "CaixaHUDOuro")
 	painel.grow_horizontal = Control.GROW_DIRECTION_END
 	painel.position = Vector2(18, 16)
 	vila.add_child(painel)

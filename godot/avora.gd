@@ -95,7 +95,7 @@ func _ready() -> void:
 	var legenda := Label.new()
 	legenda.name = "Atalhos"
 	legenda.text = "1 Vila   2 Casa   3 Tutu   4 Templo   V Trocar casa"
-	HUD.legenda(legenda, "b9e9e5", 17)
+	HUD.legenda(legenda, "CaixaHUDBruma")
 	add_child(legenda)
 	HUD.canto(legenda, Control.PRESET_TOP_RIGHT, Vector2(-160, 16))
 	legenda.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -121,7 +121,7 @@ func _ready() -> void:
 	for sentido in [-1,0,1]:
 		var b := Button.new()
 		b.text = ["↶","Cancelar","↷"][sentido+1]
-		HUD.botao(b, "a9e9df")
+		b.theme_type_variation = "BotaoFrio"
 		b.tooltip_text = ["Girar à esquerda", "Cancelar (Esc)", "Girar à direita"][sentido+1]
 		b.custom_minimum_size = Vector2(58, 66)
 		b.focus_mode = Control.FOCUS_NONE

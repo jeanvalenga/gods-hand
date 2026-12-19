@@ -1,38 +1,11 @@
-[gd_scene load_steps=4 format=3]
-
-[sub_resource type="StyleBoxFlat" id="Trilho"]
-bg_color = Color(0.062745, 0.207843, 0.286275, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.286275, 0.45098, 0.509804, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-
-[sub_resource type="StyleBoxFlat" id="Ouro"]
-bg_color = Color(1, 0.854902, 0.529412, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="Painel"]
-bg_color = Color(0.031373, 0.12549, 0.196078, 0.93)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+[gd_scene format=3]
 
 [node name="BarraObra" type="ProgressBar"]
 z_index = -1
 offset_right = 92.0
 offset_bottom = 10.0
 mouse_filter = 2
-theme_override_styles/background = SubResource("Trilho")
-theme_override_styles/fill = SubResource("Ouro")
+theme_type_variation = &"BarraObra"
 max_value = 1.0
 step = 0.0
 show_percentage = false
@@ -45,8 +18,7 @@ offset_top = -30.0
 offset_right = 114.0
 offset_bottom = -4.0
 grow_horizontal = 2
-theme_override_font_sizes/font_size = 15
-theme_override_styles/normal = SubResource("Painel")
+theme_type_variation = &"AvisoObra"
 text = "Falta madeira"
 horizontal_alignment = 1
 vertical_alignment = 1

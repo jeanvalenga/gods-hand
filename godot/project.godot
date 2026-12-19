@@ -6,6 +6,8 @@ run/main_scene="res://partida.tscn"
 window/size/viewport_width=1440
 window/size/viewport_height=810
 window/stretch/mode="canvas_items"
+[gui]
+theme/custom="res://ui/tema.tres"
 [rendering]
 renderer/rendering_method="gl_compatibility"
 anti_aliasing/quality/msaa_3d=2

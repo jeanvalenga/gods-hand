@@ -1,0 +1,162 @@
+extends SceneTree
+
+# Gera godot/ui/tema.tres, o tema único da interface (U1), a partir do guia de estilo.
+# A paleta inteira mora aqui e no tema gerado. Nenhuma tela escreve cor no código.
+# Rodar da raiz do repositório depois de mudar algo:
+#   godot --headless --path godot --script res://ui/gerar_tema.gd
+
+const PALETA := {
+	"Noite": "082032ed", "MarFundo": "103549", "Mar": "215367", "Mare": "497382", "Espuma": "90cfc9",
+	"Nevoa": "efffff", "Bruma": "b2cbd1", "Ouro": "ffda87", "OuroForte": "f5bc58",
+	"OuroForteHover": "ffdc85", "OuroFortePressionado": "dfa043", "OuroClaro": "ffe1a0",
+	"OuroEscuro": "c59b55", "Tinta": "102739", "Agua": "a9e9df", "Folha": "44bc87", "Brasa": "cb493a",
+	"BrasaEscura": "a63a2e", "BrasaClara": "ffbfaa", "Fogo": "e8833a", "Telha": "c9774a",
+	"Centelha": "cdbbff", "Pelo": "f0a050", "Pergaminho": "f3e6c8", "Sepia": "3a2a1c", "Bronze": "a8742f",
+	"DesativadoFundo": "0d2a3a", "DesativadoBorda": "2f4a57", "DesativadoTexto": "6f8a93",
+	"Veu": "03172580", "Sombra": "03111d66", "SombraJanela": "00121c80",
+}
+const GRANDE := 56
+const TITULO := 28
+const NORMAL := 18
+const PEQUENO := 15
+
+var tema := Theme.new()
+
+func cor(nome: String) -> Color:
+	return Color(PALETA[nome])
+
+func caixa(fundo: String, borda: String, raio := 12, borda_px := 2) -> StyleBoxFlat:
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = cor(fundo) if fundo != "" else Color.TRANSPARENT
+	estilo.border_color = cor(borda) if borda != "" else Color.TRANSPARENT
+	estilo.set_border_width_all(borda_px)
+	estilo.set_corner_radius_all(raio)
+	estilo.content_margin_left = 14
+	estilo.content_margin_right = 14
+	estilo.content_margin_top = 8
+	estilo.content_margin_bottom = 8
+	return estilo
+
+func caixa_hud(borda := "Mare") -> StyleBoxFlat:
+	var estilo := caixa("Noite", borda)
+	estilo.shadow_color = cor("Sombra")
+	estilo.shadow_size = 4
+	return estilo
+
+func foco() -> StyleBoxFlat:
+	var estilo := caixa("", "Espuma", 15)
+	estilo.set_expand_margin_all(4)
+	return estilo
+
+func botao(tipo: String, texto: String, normal: StyleBoxFlat, hover: StyleBoxFlat, pressionado: StyleBoxFlat, texto_hover := "", texto_pressionado := "") -> void:
+	tema.set_stylebox("normal", tipo, normal)
+	tema.set_stylebox("hover", tipo, hover)
+	tema.set_stylebox("pressed", tipo, pressionado)
+	tema.set_stylebox("hover_pressed", tipo, pressionado)
+	tema.set_stylebox("disabled", tipo, caixa("DesativadoFundo", "DesativadoBorda"))
+	tema.set_stylebox("focus", tipo, foco())
+	tema.set_color("font_color", tipo, cor(texto))
+	tema.set_color("font_focus_color", tipo, cor(texto))
+	tema.set_color("font_hover_color", tipo, cor(texto_hover if texto_hover != "" else texto))
+	tema.set_color("font_pressed_color", tipo, cor(texto_pressionado if texto_pressionado != "" else texto))
+	tema.set_color("font_hover_pressed_color", tipo, cor(texto_pressionado if texto_pressionado != "" else texto))
+	tema.set_color("font_disabled_color", tipo, cor("DesativadoTexto"))
+
+func variacao(nome: String, base: String) -> void:
+	tema.set_type_variation(nome, base)
+
+func _initialize() -> void:
+	var texto := load("res://ui/fontes/alegreya_sans/AlegreyaSans-Regular.ttf") as FontFile
+	var titulo := FontVariation.new()
+	titulo.base_font = load("res://ui/fontes/cinzel/Cinzel.ttf")
+	titulo.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 700}
+	tema.default_font = texto
+	tema.default_font_size = NORMAL
+
+	# Paleta lida pelo que é desenhado à mão (barra do Tutu, véu da abertura).
+	for nome in PALETA:
+		tema.set_color(nome, "Paleta", cor(nome))
+
+	# Botões: secundário (padrão), principal, frio e perigo.
+	botao("Button", "Nevoa", caixa("MarFundo", "Mare"), caixa("Mar", "Espuma"), caixa("Noite", "Espuma"))
+	variacao("BotaoPrincipal", "Button")
+	botao("BotaoPrincipal", "Tinta", caixa("OuroForte", "Ouro"), caixa("OuroForteHover", "OuroClaro"), caixa("OuroFortePressionado", "Ouro"))
+	variacao("BotaoFrio", "Button")
+	botao("BotaoFrio", "Agua", caixa("MarFundo", "Agua"), caixa("Mar", "Espuma"), caixa("Noite", "Espuma"), "Nevoa", "Nevoa")
+	variacao("BotaoPerigo", "Button")
+	var perigo_pressionado := caixa("Brasa", "BrasaClara")
+	perigo_pressionado.bg_color = cor("Brasa").darkened(0.2)
+	botao("BotaoPerigo", "BrasaClara", caixa("MarFundo", "BrasaClara"), caixa("Brasa", "BrasaClara"), perigo_pressionado, "Nevoa", "Nevoa")
+
+	# Textos.
+	tema.set_color("font_color", "Label", cor("Nevoa"))
+	tema.set_constant("line_spacing", "Label", 6)
+	for nome in ["CaixaHUD", "CaixaHUDOuro", "CaixaHUDBruma", "CaixaRecusa"]:
+		variacao(nome, "Label")
+	tema.set_stylebox("normal", "CaixaHUD", caixa_hud())
+	tema.set_stylebox("normal", "CaixaHUDOuro", caixa_hud())
+	tema.set_color("font_color", "CaixaHUDOuro", cor("Ouro"))
+	tema.set_stylebox("normal", "CaixaHUDBruma", caixa_hud())
+	tema.set_color("font_color", "CaixaHUDBruma", cor("Bruma"))
+	tema.set_font_size("font_size", "CaixaHUDBruma", PEQUENO)
+	tema.set_stylebox("normal", "CaixaRecusa", caixa_hud("Brasa"))
+	tema.set_color("font_color", "CaixaRecusa", cor("BrasaClara"))
+	variacao("Titulo", "Label")
+	tema.set_font("font", "Titulo", titulo)
+	tema.set_font_size("font_size", "Titulo", TITULO)
+	tema.set_color("font_color", "Titulo", cor("OuroClaro"))
+	variacao("TituloGrande", "Label")
+	tema.set_font("font", "TituloGrande", titulo)
+	tema.set_font_size("font_size", "TituloGrande", GRANDE)
+	tema.set_color("font_color", "TituloGrande", cor("OuroClaro"))
+	variacao("Subtitulo", "Label")
+	tema.set_color("font_color", "Subtitulo", cor("Agua"))
+	variacao("TextoPequeno", "Label")
+	tema.set_font_size("font_size", "TextoPequeno", PEQUENO)
+	tema.set_color("font_color", "TextoPequeno", cor("Bruma"))
+	variacao("AvisoObra", "Label")
+	var aviso := caixa("Noite", "", 6, 0)
+	aviso.content_margin_top = 2
+	aviso.content_margin_bottom = 2
+	tema.set_stylebox("normal", "AvisoObra", aviso)
+	tema.set_font_size("font_size", "AvisoObra", PEQUENO)
+	variacao("TextoPagina", "Label")
+	tema.set_color("font_color", "TextoPagina", cor("Sepia"))
+
+	# Painéis.
+	variacao("CaixaHUD", "PanelContainer")
+	tema.set_stylebox("panel", "CaixaHUD", caixa_hud())
+	var janela := caixa("Noite", "OuroEscuro", 20)
+	janela.bg_color = Color(cor("Noite"), 0.97)
+	janela.shadow_size = 22
+	janela.shadow_color = cor("SombraJanela")
+	janela.set_content_margin_all(38)
+	tema.set_stylebox("panel", "Janela", janela)
+	variacao("Janela", "PanelContainer")
+	var pagina := caixa("Pergaminho", "Bronze", 20)
+	pagina.set_content_margin_all(24)
+	tema.set_stylebox("panel", "Pagina", pagina)
+	variacao("Pagina", "PanelContainer")
+
+	# Barra de andamento das obras (B6): trilho Mar fundo, parte cheia Ouro.
+	variacao("BarraObra", "ProgressBar")
+	var trilho := caixa("MarFundo", "Mare", 5, 1)
+	trilho.set_content_margin_all(0)
+	var cheio := caixa("Ouro", "", 4, 0)
+	cheio.set_content_margin_all(0)
+	tema.set_stylebox("background", "BarraObra", trilho)
+	tema.set_stylebox("fill", "BarraObra", cheio)
+
+	# Barra de alinhamento do Tutu: degradê de Brasa a Folha, sem parte cheia (a marca é desenhada).
+	variacao("BarraAlinhamento", "ProgressBar")
+	var degrade := GradientTexture1D.new()
+	degrade.gradient = Gradient.new()
+	degrade.gradient.colors = PackedColorArray([cor("Brasa"), cor("Folha")])
+	var fundo_alinhamento := StyleBoxTexture.new()
+	fundo_alinhamento.texture = degrade
+	tema.set_stylebox("background", "BarraAlinhamento", fundo_alinhamento)
+	tema.set_stylebox("fill", "BarraAlinhamento", StyleBoxEmpty.new())
+
+	var erro := ResourceSaver.save(tema, "res://ui/tema.tres")
+	print("Tema salvo: ", erro == OK)
+	quit(0 if erro == OK else 1)

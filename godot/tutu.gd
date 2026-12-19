@@ -34,7 +34,7 @@ func _init(cena: Node3D) -> void:
 	cartao.position = Vector2(18, 74)
 	cartao.minimum_size_changed.connect(cartao.reset_size)
 	cartao.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cartao.add_theme_stylebox_override("panel", HUD.caixa("082032ed", "497382"))
+	cartao.theme_type_variation = "CaixaHUD"
 	vila.add_child(cartao)
 	painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cartao.add_child(painel)
@@ -54,28 +54,21 @@ func _init(cena: Node3D) -> void:
 			barra.custom_minimum_size = Vector2(180, 12)
 			barra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var cores := GradientTexture1D.new()
-			cores.gradient = Gradient.new()
-			cores.gradient.colors = PackedColorArray([Color("cb493a"), Color("44bc87")])
-			var fundo := StyleBoxTexture.new()
-			fundo.texture = cores
-			barra.add_theme_stylebox_override("background", fundo)
-			barra.add_theme_stylebox_override("fill", StyleBoxEmpty.new())
+			barra.theme_type_variation = "BarraAlinhamento"
 			barra.draw.connect(desenhar_marca)
 			linha.add_child(barra)
 	var chamar := Button.new()
-	HUD.botao(chamar)
 	chamar.text = "Chamar Tutu"
 	chamar.pressed.connect(chamar_tutu)
 	linha.add_child(chamar)
 	estado.hide()
-	estado.add_theme_font_size_override("font_size", 18)
 	painel.add_child(estado)
 	vila.add_child(menu)
 	menu.add_theme_constant_override("separation", 8)
 	for texto in ["Carinho", "Tapa", "Seguir"]:
 		var botao := Button.new()
-		HUD.botao(botao, "ffbca5" if texto == "Tapa" else "ffda87")
+		if texto == "Tapa":
+			botao.theme_type_variation = "BotaoPerigo"
 		botao.text = texto
 		menu.add_child(botao)
 		if texto == "Seguir":
@@ -86,8 +79,8 @@ func _init(cena: Node3D) -> void:
 
 func desenhar_marca() -> void:
 	var x := barra.size.x * barra.ratio
-	barra.draw_rect(Rect2(x-4,-4,8,barra.size.y+8), Color("422d23"))
-	barra.draw_rect(Rect2(x-2,-2,4,barra.size.y+4), Color("fff4c9"))
+	barra.draw_rect(Rect2(x-4,-4,8,barra.size.y+8), HUD.cor("Sepia"))
+	barra.draw_rect(Rect2(x-2,-2,4,barra.size.y+4), HUD.cor("OuroClaro"))
 
 func clicar(chao: Vector3, objeto: Node3D) -> bool:
 	var olho: Vector3 = vila.camera.position

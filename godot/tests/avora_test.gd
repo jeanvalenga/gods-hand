@@ -228,6 +228,7 @@ func testar() -> void:
 	ok = (await testar_partida()) and ok
 	ok = (await testar_porta()) and ok
 	ok = testar_telhados() and ok
+	ok = testar_tema() and ok
 	seed(45)
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
@@ -2318,4 +2319,32 @@ func testar_flores(vila) -> bool:
 	resultados.save = dados.flores.size() == total and total >= tufos.size() and magia.flores_salvas().size() == total
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Chuva brota flores e mato ", tufos.size(), " ", resultados, " ", ok)
+	return ok
+
+# U1 · Tema único: o projeto usa ui/tema.tres e nenhum script de interface escreve cor, fonte ou caixa.
+func testar_tema() -> bool:
+	var tema := ThemeDB.get_project_theme()
+	var ok: bool = tema != null and tema.resource_path == "res://ui/tema.tres"
+	if ok:
+		for nome in ["BotaoPrincipal", "BotaoFrio", "BotaoPerigo", "CaixaHUD", "CaixaHUDOuro", "CaixaHUDBruma",
+				"CaixaRecusa", "Janela", "Pagina", "Titulo", "TituloGrande", "TextoPequeno", "TextoPagina", "BarraObra", "BarraAlinhamento"]:
+			ok = ok and tema.get_type_variation_base(nome) != &""
+		ok = ok and tema.default_font != null and tema.default_font.resource_path.ends_with("AlegreyaSans-Regular.ttf")
+		ok = ok and tema.has_color("Brasa", "Paleta")
+	var soltas := []
+	var proibido := RegEx.create_from_string("add_theme_(color|stylebox|font|font_size|icon)_override|modulate\\s*=\\s*Color")
+	var cor_escrita := RegEx.create_from_string("Color\\(\"")
+	for arquivo in DirAccess.get_files_at("res://"):
+		if not arquivo.ends_with(".gd"):
+			continue
+		var linhas := FileAccess.get_file_as_string("res://" + arquivo).split("\n")
+		for i in linhas.size():
+			var linha := linhas[i]
+			if proibido.search(linha) or (arquivo in ["hud.gd", "partida.gd", "tutu.gd", "som.gd"] and cor_escrita.search(linha)):
+				soltas.append("%s:%d" % [arquivo, i + 1])
+	for cena in ["res://ui/barra_obra.tscn"]:
+		if FileAccess.get_file_as_string(cena).contains("theme_override"):
+			soltas.append(cena)
+	ok = ok and soltas.is_empty()
+	print("Tema único sem cor solta ", soltas, " ", ok)
 	return ok
