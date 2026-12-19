@@ -666,10 +666,13 @@ func impulso_do_arrasto() -> Vector3:
 		velocidade *= 1.0 - 0.3 * mao.peso_da_pedra(segurado, caixas[segurado])
 	return velocidade * 1.1 + Vector3.UP * (7 + velocidade.length() * 0.22)
 
+# Consulta síncrona no passo de física. Reutilizar os parâmetros, nunca a altura.
+var raio_solo := PhysicsRayQueryParameters3D.create(Vector3.UP * 60, Vector3.ZERO, 2)
+
 func solo_em(ponto: Vector3) -> Variant:
-	var topo := Vector3(ponto.x, 60, ponto.z)
-	var raio := PhysicsRayQueryParameters3D.create(topo, Vector3(ponto.x, 0, ponto.z), 2)
-	return get_world_3d().direct_space_state.intersect_ray(raio).get("position")
+	raio_solo.from = Vector3(ponto.x, 60, ponto.z)
+	raio_solo.to = Vector3(ponto.x, 0, ponto.z)
+	return get_world_3d().direct_space_state.intersect_ray(raio_solo).get("position")
 
 func atualizar_voos(dt: float) -> void:
 	if dt <= 0:

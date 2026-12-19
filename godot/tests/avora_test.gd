@@ -3335,6 +3335,17 @@ func testar_curvas(vila) -> bool:
 	var resultados := {}
 	var suave: PackedVector2Array = r.suavizar(grade, r.plano(inicio))
 	resultados.menos_pontos = suave.size() < grade.size() and suave[suave.size() - 1] == grade[grade.size() - 1]
+	# O alvo rápido tem que coincidir com a caminhada completa ao longo da rota,
+	# mesmo na junção de dois trechos e quando o olhar já alcança o fim.
+	resultados.alvos = true
+	for rota in [PackedVector2Array([Vector2(3, 0)]),
+			PackedVector2Array([Vector2(3, 0), Vector2(3, 1), Vector2(5, 1)])]:
+		m.caminho = rota
+		for x in [0.0, 0.5, 1.5, 2.4, 2.9, 3.0]:
+			var base := Vector2(x, 0)
+			for alcance in [0.6, 1.5, 2.5]:
+				var referencia: Vector2 = r.ponto_adiante(rota, base, alcance)
+				resultados.alvos = resultados.alvos and referencia.is_equal_approx(r.alvo_na_rota(m, base, alcance))
 	# Uma esquina de 90°: anda 6 m em +x e depois 6 m em +z.
 	var p0: Vector2 = r.plano(inicio)
 	var esquina := PackedVector2Array([p0 + Vector2(6, 0), p0 + Vector2(6, 6)])

@@ -40,8 +40,9 @@ func preparar(modelo: Node3D, variacao: float) -> void:
 	postura = 0.035 * sin(fase)
 	eixos = (ossos.global_basis.inverse() * corpo.global_basis).orthonormalized()
 
-func atualizar(vila, m, dt: float, tempo: float) -> void:
-	var distancia := corpo.position.distance_squared_to(vila.camera.position)
+func atualizar(vila, m, dt: float, tempo: float, distancia := -1.0) -> void:
+	if distancia < 0:
+		distancia = corpo.position.distance_squared_to(vila.camera.position)
 	# Desempenho 3: a camada procedural vale até 32 m (antes 48 m), sumindo aos poucos dos 24 aos 32 m.
 	var perto: bool = distancia < 32.0 * 32.0 and corpo.visible and m.estado not in ["suspenso", "caido", "em_casa"]
 	if not perto:

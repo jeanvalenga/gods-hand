@@ -59,7 +59,6 @@ class Morador:
 	var para_agua := false
 
 	func animar(nome: String, ritmo := 1.0) -> void:
-		var player: AnimationPlayer = corpo.get_node("AnimationPlayer")
 		player.speed_scale = ritmo
 		if player.current_animation != nome and player.has_animation(nome):
 			player.get_animation(nome).loop_mode = Animation.LOOP_NONE if nome == "Man_Death" else Animation.LOOP_LINEAR
@@ -893,12 +892,13 @@ func atualizar_queda(m: Morador, dt: float) -> void:
 	# Girar em torno do meio do corpo, não dos pés, para não afundar no chão.
 	c.position = m.chao_queda + Vector3.UP * (PIVO_QUEDA * c.scale.y + m.altura_repique) - c.basis * (Vector3.UP * PIVO_QUEDA)
 
-# Projeta o aldeão no trecho atual e avança `alcance` ao longo da rota a partir dali: o alvo
-# desliza sem saltos, e o arco da esquina fica perto da linha da rota.
-func alvo_na_rota(m: Morador, p: Vector2, alcance: float) -> Vector2:
-	var base := p
-	if is_finite(m.ultimo_ponto.x) and not m.caminho.is_empty():
-		base = Geometry2D.get_closest_point_to_segment(p, m.ultimo_ponto, m.caminho[0])
+# Avançar a partir da projeção sem percorrer a rota quando o alvo ainda está no trecho.
+func alvo_na_rota(m: Morador, base: Vector2, alcance: float) -> Vector2:
+	var fim := m.caminho[0]
+	if base.distance_to(fim) >= alcance:
+		return base.move_toward(fim, alcance)
+	if m.caminho.size() == 1:
+		return fim
 	return ponto_adiante(m.caminho, base, alcance)
 
 # Ponto à distância `alcance` ao longo da rota, a partir de p. Se a rota acaba antes, o fim dela.
@@ -1074,14 +1074,20 @@ func andar(m: Morador, dt: float) -> void:
 			break
 		m.ultimo_ponto = m.caminho[0]
 		m.caminho.remove_at(0)
-	var proximo := m.caminho[0] if exato else alvo_na_rota(m, p, adiante)
+	# O passo e o olhar partem da mesma projeção. Mais longe, nem é preciso projetar.
+	var fim := m.caminho[0]
+	var base := p
+	if not exato or distancia_olho < 32.0 * 32.0:
+		base = Geometry2D.get_closest_point_to_segment(p, m.ultimo_ponto, fim)
+	var proximo := fim if exato else alvo_na_rota(m, base, adiante)
+	var distancia := p.distance_to(fim)
 	# Frear só no destino e antes de curva fechada; arrancar devagar e ganhar ritmo.
 	var aceleracao := 18.0 if correr else lerpf(3.5, 7.0, clampf(m.velocidade / velocidade, 0, 1))
 	if m.caminho.size() == 1:
-		velocidade = minf(velocidade, sqrt(2.0 * maxf(aceleracao, 7.0) * p.distance_to(m.caminho[0])))
-	elif not exato:
+		velocidade = minf(velocidade, sqrt(2.0 * maxf(aceleracao, 7.0) * distancia))
+	elif not exato and distancia < 2.5:
 		var curva := absf(p.direction_to(m.caminho[0]).angle_to(m.caminho[0].direction_to(m.caminho[1])))
-		var perto_da_curva := clampf(1.0 - p.distance_to(m.caminho[0]) / 2.5, 0, 1)
+		var perto_da_curva := 1.0 - distancia / 2.5
 		velocidade *= lerpf(1.0, 0.55, clampf(curva / 2.2, 0, 1) * perto_da_curva)
 	m.velocidade = move_toward(m.velocidade, velocidade, (aceleracao if m.velocidade < velocidade else 9.0) * dt)
 	velocidade = m.velocidade
@@ -1089,13 +1095,13 @@ func andar(m: Morador, dt: float) -> void:
 	# Só perto da câmera, onde a camada procedural do corpo está ativa (32 m).
 	m.antecipa = 0.0
 	if distancia_olho < 32.0 * 32.0:
-		var longe_adiante := alvo_na_rota(m, p, 2.5)
+		var longe_adiante := alvo_na_rota(m, base, 2.5)
 		if not longe_adiante.is_equal_approx(p):
 			m.antecipa = angle_difference(m.corpo.rotation.y, atan2(longe_adiante.x - p.x, longe_adiante.y - p.y))
 	var q := p.move_toward(proximo, velocidade * dt)
-	if m.caminho.size() == 1 and p.distance_to(m.caminho[0]) <= velocidade * dt:
+	if m.caminho.size() == 1 and distancia <= velocidade * dt:
 		q = m.caminho[0]
-	if m.estado == "em_chamas" and p.distance_to(m.caminho[0]) > velocidade * dt:
+	if m.estado == "em_chamas" and distancia > velocidade * dt:
 		# Zigue-zague de pânico em volta da rota, sem sair dela.
 		var fase := relogio * 9.0 + float(m.corpo.get_instance_id() % 7)
 		q = p + p.direction_to(m.caminho[0]).rotated(sin(fase) * 0.6) * velocidade * dt
@@ -1234,17 +1240,19 @@ func atualizar(dt: float) -> void:
 		# Desempenho: longe da câmera, cada aldeão é atualizado a cada RITMO_LONGE passos com o tempo
 		# acumulado, em turmas alternadas. Perto, em perigo ou na mão, todo passo.
 		m.dt_pendente += dt
-		detalhar_animacao(m, dt, olho, espacar, (i + passo) % RITMO_LONGE == 0)
+		var vez := (i + passo) % RITMO_LONGE == 0
+		var distancia2 := m.corpo.position.distance_squared_to(olho)
+		detalhar_animacao(m, dt, distancia2, espacar, vez)
 		# A fé de cada morador conta todo passo, mesmo quando ele é simulado mais devagar.
 		if not (m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos):
 			fe += dt * 0.015
-		if espacar and (i + passo) % RITMO_LONGE != 0 and longe_do_olhar(m, olho):
+		if espacar and not vez and longe_do_olhar(m, distancia2):
 			if em_passeio(m):
 				contagem += 1
 			continue
 		var dt_m := m.dt_pendente
 		m.dt_pendente = 0.0
-		atualizar_morador(m, dt_m)
+		atualizar_morador(m, dt_m, distancia2)
 		# Contar depois de atualizar: quem começou um passeio agora já entra na conta da válvula.
 		if em_passeio(m):
 			contagem += 1
@@ -1262,18 +1270,19 @@ var passo := 0
 
 const ANIMACAO_LONGE := 40.0
 
-func detalhar_animacao(m: Morador, dt: float, olho: Vector3, espacar: bool, vez: bool) -> void:
+func detalhar_animacao(m: Morador, dt: float, distancia2: float, espacar: bool, vez: bool) -> void:
 	var p := m.player
 	if not espacar:
 		if not p.active or p.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE:
 			p.active = true
 			p.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 		return
-	if not m.corpo.visible:
-		p.active = false
+	var visivel := m.corpo.visible
+	if p.active != visivel:
+		p.active = visivel
+	if not visivel:
 		return
-	p.active = true
-	var longe := m.corpo.position.distance_squared_to(olho) > ANIMACAO_LONGE * ANIMACAO_LONGE
+	var longe := distancia2 > ANIMACAO_LONGE * ANIMACAO_LONGE
 	var modo := AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if longe else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	if p.callback_mode_process != modo:
 		p.callback_mode_process = modo
@@ -1284,15 +1293,15 @@ func detalhar_animacao(m: Morador, dt: float, olho: Vector3, espacar: bool, vez:
 			p.advance(m.anim_pendente)
 			m.anim_pendente = 0.0
 
-func longe_do_olhar(m: Morador, olho: Vector3) -> bool:
+func longe_do_olhar(m: Morador, distancia2: float) -> bool:
 	if m.estado in ["suspenso", "caido", "em_chamas", "fugir", "olhar"] or m.corpo in vila.voos:
 		return false
 	if m.corpo == vila.segurado or m.corpo == vila.tutu.carga:
 		return false
-	return m.corpo.position.distance_squared_to(olho) > DISTANCIA_LONGE * DISTANCIA_LONGE
+	return distancia2 > DISTANCIA_LONGE * DISTANCIA_LONGE
 
-func atualizar_morador(m: Morador, dt: float) -> void:
-	m.postura.atualizar(vila, m, dt, relogio)
+func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
+	m.postura.atualizar(vila, m, dt, relogio, distancia2)
 	if m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos:
 		if m.estado != "suspenso":
 			m.esperar()

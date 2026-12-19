@@ -62,9 +62,9 @@ class Perfil extends RotinasMedidas:
 		super.andar(m, dt)
 		registrar_tempo(&"andar", inicio)
 
-	func alvo_na_rota(m: Morador, p: Vector2, alcance: float) -> Vector2:
+	func alvo_na_rota(m: Morador, base: Vector2, alcance: float) -> Vector2:
 		var inicio := Time.get_ticks_usec()
-		var resultado := super.alvo_na_rota(m, p, alcance)
+		var resultado := super.alvo_na_rota(m, base, alcance)
 		registrar_tempo(&"alvo_na_rota", inicio)
 		return resultado
 
@@ -74,9 +74,9 @@ class Perfil extends RotinasMedidas:
 		registrar_tempo(&"ponto_adiante", inicio)
 		return resultado
 
-	func detalhar_animacao(m: Morador, dt: float, olho: Vector3, espacar: bool, vez: bool) -> void:
+	func detalhar_animacao(m: Morador, dt: float, distancia2: float, espacar: bool, vez: bool) -> void:
 		var inicio := Time.get_ticks_usec()
-		super.detalhar_animacao(m, dt, olho, espacar, vez)
+		super.detalhar_animacao(m, dt, distancia2, espacar, vez)
 		registrar_tempo(&"detalhar_animacao", inicio)
 
 	func distribuir() -> void:
