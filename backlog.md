@@ -97,6 +97,8 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 
 ## Checklist das 17h
 
+- [ ] Abertura implementada. Conferir a órbita e os pedestres na praça, legibilidade do painel e retorno à câmera salva ao continuar.
+
 18 dez · Godot 4.8 no Windows, F5. Conferir o save existente antes de iniciar outra partida. Respostas do Jean em 18 dez anotadas em cada item; as correções estão em [correções da checklist](#correções-da-checklist-de-18-dez).
 
 - [ ] Revisão M6–M8 · Com pelo menos 40 de fé, segurar a bola de fogo e usar Alt+Tab. Voltar e conferir que a fé foi preservada. Lançar uma bola e conferir o desconto único de 40. Salvar em um espaço durante a chuva e recarregar. Conferir se ela continua sem excesso de flores e se o Esc funciona. A falha de leitura de arquivo já tem teste automático com save temporário.

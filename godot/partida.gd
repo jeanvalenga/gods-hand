@@ -138,6 +138,7 @@ func carregar(arquivo: String) -> bool:
 
 func montar_abertura() -> void:
 	tela.color = HUD.cor("Veu")
+	tela.color.a = 0.23
 	var centro := CenterContainer.new()
 	tela.add_child(centro)
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -217,7 +218,43 @@ func abrir() -> void:
 		dados_pendentes = {}
 		comecar()
 
+# Figurantes só na abertura. Não gastar estoques, movimentar moradores do
+# save nem manter uma segunda ilha enquanto o jogador escolhe a partida.
+var passeio: Array[Node3D] = []
+var relogio_menu := 0.0
+
+func mostrar_praca(dt: float) -> void:
+	if passeio.is_empty():
+		for i in 5:
+			var pessoa: Node3D = vila.ALDEAO.instantiate()
+			vila.add_child(pessoa)
+			vila.Aparencia.aplicar(pessoa, 13 + i)
+			var player: AnimationPlayer = pessoa.get_node("AnimationPlayer")
+			player.get_animation("Man_Walk").loop_mode = Animation.LOOP_LINEAR
+			player.play("Man_Walk")
+			player.seek(i * 0.17)
+			passeio.append(pessoa)
+	relogio_menu += dt
+	var centro: Vector2 = vila.construcao.CENTRO + Vector2(0,-3).rotated(-0.55)
+	var foco := Vector3(centro.x, vila.get_node("Templo").position.y + 2, centro.y)
+	vila.camera.look_at_from_position(foco + Vector3(34,23,11).rotated(Vector3.UP, relogio_menu * 0.045), foco)
+	for i in passeio.size():
+		var pessoa := passeio[i]
+		var raio := 12.5 + (i % 2)
+		var sentido := 1 if i % 2 else -1
+		var angulo := i * TAU / passeio.size() + sentido * relogio_menu * 1.7 / raio
+		var pos := centro + Vector2.from_angle(angulo) * raio
+		var solo = vila.solo_em(Vector3(pos.x,0,pos.y))
+		if solo != null:
+			pessoa.position = solo
+			pessoa.rotation.y = -angulo + (PI if sentido < 0 else 0.0)
+
 func comecar() -> void:
+	if not passeio.is_empty():
+		for pessoa in passeio:
+			pessoa.free()
+		passeio.clear()
+		vila.atualizar_camera()
 	iniciado = true
 	pausar(false)
 
@@ -249,6 +286,9 @@ func _physics_process(dt: float) -> void:
 	if not carregado:
 		if vila.solo_em(vila.get_node("Templo").position) != null:
 			abrir()
+		return
+	if tela.visible and not iniciado:
+		mostrar_praca(dt)
 		return
 	if tela.visible or menu.visible:
 		return

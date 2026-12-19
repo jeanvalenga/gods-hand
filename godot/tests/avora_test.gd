@@ -1396,10 +1396,16 @@ func testar_partida() -> bool:
 	ok = ok and jogo.titulo.get_theme_font_size("font_size") > jogo.resumo.get_theme_font_size("font_size")
 	ok = ok and jogo.resumo.get_global_rect().end.y < jogo.jogar.global_position.y
 	ok = ok and jogo.jogar.get_global_rect().end.y < jogo.credito.global_position.y
+	jogo._physics_process(0.1)
+	var camera_inicial: Transform3D = v.camera.transform
+	var pedestre: Vector3 = jogo.passeio[0].position
+	jogo._physics_process(0.5)
+	ok = ok and jogo.tela.color.a < 0.5 and camera_inicial != v.camera.transform and pedestre != jogo.passeio[0].position
 	print("Abertura, foco e crédito ", ok)
 	jogo.salvar()
 	ok = ok and not FileAccess.file_exists(caminho) and v.tempo == 0
 	jogo.jogar.pressed.emit()
+	ok = ok and jogo.passeio.is_empty()
 	v.rotinas.preparar_mapa()
 	ok = ok and v.rotinas.moradores.size() == 16 and v.rotinas.estoque == {"madeira":4,"pedra":2}
 	print("Início com 16 aldeões e estoque web ",ok)
