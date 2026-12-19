@@ -30,7 +30,7 @@ Visual: o terreno é o que mais precisa melhorar, depois a vegetação e a integ
 
 ### Correções da checklist de 18 dez
 
-O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo abaixo para implementar. **B5 adiada pelo Jean. Aguardar a escolha da próxima tarefa.** Concluir a lista antes da 2.2. Uma tarefa por vez, com teste em `godot/tests/` quando der e a [lista de regressão](#lista-de-regressão-o-que-já-funciona-e-não-pode-quebrar) conferida.
+O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo abaixo para implementar. **B5 implementada pelo Claude em 19 dez, aguardando revisão. Aguardar a escolha da próxima tarefa.** Concluir a lista antes da 2.2. Uma tarefa por vez, com teste em `godot/tests/` quando der e a [lista de regressão](#lista-de-regressão-o-que-já-funciona-e-não-pode-quebrar) conferida.
 
 **Bugs**
 
@@ -39,7 +39,7 @@ O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo
 - [x] **B2 · Arrastar no meio da praça vira estrada.** Arrastar com o esquerdo no meio da praça começa uma estrada. Pronto quando: a estrada só começa pela ponta de uma rua ou pela borda da praça; arrastar no resto da praça não desenha estrada e não copia nada.
 - [x] **B3 · Estrada em montanha.** Dá para construir estrada subindo a montanha. Pronto quando: existe um limite de inclinação, o trecho acima dele fica com o molde vermelho e não é construído, e o jogo diz o motivo como nas outras recusas.
 - [x] **B4 · Árvore plantada sobre estrada.** Soltar uma árvore em cima de estrada (ou rua da praça) planta a árvore ali. Pronto quando: sobre estrada a árvore nunca planta, fica deitada solta no chão e o Tutu consegue recolher, como a árvore arremessada.
-- [ ] **B5 · Aldeão girando igual barata.** Ao ser arremessado pela mão ou levar tapa do Tutu, o aldeão fica girando sem parar. Pronto quando: ele cai, rola um pouco conforme a força, para, levanta e volta ao que fazia. **Fogo fica pendente:** atingido pelo milagre do fogo, o certo é pegar fogo ou morrer, o que depende do sistema de morte; até lá, não precisa mexer no caso do fogo.
+- [x] **B5 · Aldeão girando igual barata.** Ao ser arremessado pela mão ou levar tapa do Tutu, o aldeão fica girando sem parar. Pronto quando: ele cai, rola um pouco conforme a força, para, levanta e volta ao que fazia. **Fogo fica pendente:** atingido pelo milagre do fogo, o certo é pegar fogo ou morrer, o que depende do sistema de morte; até lá, não precisa mexer no caso do fogo.
 - [x] **B6 · Esconder a %.** A porcentagem que aparece na tela polui a vista. Pronto quando: a % não aparece mais; se for o andamento da obra, fica só a barrinha.
 
 **Observação para avaliar depois**
@@ -102,6 +102,7 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 18 dez · Godot 4.8 no Windows, F5. Conferir o save existente antes de iniciar outra partida. Respostas do Jean em 18 dez anotadas em cada item; as correções estão em [correções da checklist](#correções-da-checklist-de-18-dez).
 
 - [ ] Desempenho · Fechar o jogo e abrir [Testar-desempenho.cmd](COMO_RODAR.md#teste-de-desempenho) no notebook. Deixar a janela ativa até terminar os oito cenários. Compartilhar o texto de desempenho.txt.
+- [ ] B5 · Arremessar um aldeão devagar e depois bem forte na grama. Ele deve cair de frente na direção do arremesso, dar uma cambalhota quando o arremesso for forte, deslizar um pouco, ficar deitado um instante, levantar e voltar à rotina, sem girar no lugar e sem afundar no chão. Soltar com a mão parada não derruba. Esperar o Tutu jogar um aldeão e conferir a mesma queda. Pegar um aldeão caído e soltar: ele deve ficar em pé. Salvar e continuar com alguém caído: deve voltar em pé. Fogo e pedra na cabeça continuam como antes.
 - [ ] B6 · Começar uma casa e uma estrada. Conferir se as barras acompanham as obras ao girar e aproximar a câmera, se “Falta madeira” aparece e some ao retomar e se a barra desaparece ao concluir. Conferir as ações do Tutu e a vitória sem porcentagens.
 - [ ] B4 · Soltar com a mão parada na praça, numa rua de terra e numa estrada construída, longe do depósito e do Tutu. A árvore deve ficar deitada. Salvar e continuar, verificar se o tronco permaneceu no lugar. Conferir se o Tutu consegue levá-la ao depósito e se outra árvore replanta na grama.
 - [ ] Revisão B1.1–B3 · Observar se o Tutu volta a interagir com moradores livres. Após uma pausa de 5 s por falta de caminho, conferir se o mais próximo volta a concorrer. Arrastar nas dobras das trilhas leste, oeste e sul deve mover a câmera. Experimentar também cortar uma encosta de lado acima de 25°.

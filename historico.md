@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## B5 · Queda do aldeão arremessado
+
+19 dez, pelo Claude. O aldeão arremessado pela mão ou pelo Tutu não fica mais girando no lugar. Ao pousar com força, ele cai de frente na direção do arremesso, dá até duas cambalhotas conforme a velocidade, desliza um pouco com atrito, fica deitado um instante, levanta com a animação de ficar em pé e volta à rotina. Pousar devagar não derruba. O deslize para na água, em subidas e na borda dos lotes. O giro acontece em torno do meio do corpo, sem afundar no chão. Pegar com a mão ou salvar durante a queda deixa o aldeão em pé. O tapa do fogo e a pedra continuam com o atordoamento antigo até existir o sistema de morte. Teste novo `testar_queda` em `godot/tests/avora_test.gd`.
+
 ## B6 · Progresso das obras e revisão do teste da B4
 
 As obras usam barras de progresso sem porcentagem. As estradas mantêm o aviso de falta de madeira. O painel do Tutu mostra a ação atual e a tela de vitória mantém população, alinhamento e tempo de jogo. A chance de ajuda continua a mesma.
