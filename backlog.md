@@ -30,7 +30,7 @@ Visual: o terreno é o que mais precisa melhorar, depois a vegetação e a integ
 
 ### Correções da checklist de 18 dez
 
-O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo abaixo para implementar. **B5 implementada pelo Claude em 19 dez, aguardando revisão. Aguardar a escolha da próxima tarefa.** Concluir a lista antes da 2.2. Uma tarefa por vez, com teste em `godot/tests/` quando der e a [lista de regressão](#lista-de-regressão-o-que-já-funciona-e-não-pode-quebrar) conferida.
+O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo abaixo para implementar. **B5 aprovada na revisão. M1 implementada pelo Claude em 19 dez, aguardando revisão. Próxima: B5.1 (aldeão pegando fogo), aprovada pelo Jean em 19 dez.** Concluir a lista antes da 2.2. Uma tarefa por vez, com teste em `godot/tests/` quando der e a [lista de regressão](#lista-de-regressão-o-que-já-funciona-e-não-pode-quebrar) conferida.
 
 **Bugs**
 
@@ -48,7 +48,7 @@ O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo
 
 **Mecânicas aprovadas**
 
-- [ ] **M1 · Conexão de estradas limpa.** Hoje várias ligações viram um emaranhado com círculo e peças sobrepostas (print do Jean). Pronto quando: a estrada nova gruda na existente e vira um cruzamento em T ou em X limpo, sem círculo, sem sobreposição e sem ladrilho piscando; testar com várias ligações seguidas na mesma rua.
+- [x] **M1 · Conexão de estradas limpa.** Hoje várias ligações viram um emaranhado com círculo e peças sobrepostas (print do Jean). Pronto quando: a estrada nova gruda na existente e vira um cruzamento em T ou em X limpo, sem círculo, sem sobreposição e sem ladrilho piscando; testar com várias ligações seguidas na mesma rua.
 - [ ] **M2 · Mato some já no molde da estrada.** Hoje o mato só some quando o trecho é construído. Pronto quando: o mato some enquanto o molde da estrada passa por cima e volta se o molde for cancelado (o cancelamento continua deixando a vegetação intacta).
 - [ ] **M3 · Chacoalhar a mão cancela o molde.** Vale para qualquer construção (casa, santuário, totem, estrada), sem precisar do Esc. Pronto quando: mexer a mão rápido de um lado pro outro algumas vezes cancela o molde com um som curto de cancelar; o limite de força é alto, para não disparar ao girar a câmera nem ao mover o mouse normalmente.
 - [ ] **M4 · Árvore fica na mão.** Pronto quando: a árvore arrancada fica na mão sem segurar o botão; segurar o clique de novo planta no ponto (respeitando B4); Esc ou chacoalhar (M3) solta a árvore, que cai deitada. Substitui a regra antiga de replantar só soltando com a mão parada; atualizar a lista de regressão ao entregar.
@@ -102,6 +102,7 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 18 dez · Godot 4.8 no Windows, F5. Conferir o save existente antes de iniciar outra partida. Respostas do Jean em 18 dez anotadas em cada item; as correções estão em [correções da checklist](#correções-da-checklist-de-18-dez).
 
 - [ ] Desempenho · Fechar o jogo e abrir [Testar-desempenho.cmd](COMO_RODAR.md#teste-de-desempenho) no notebook. Deixar a janela ativa até terminar os oito cenários. Compartilhar o texto de desempenho.txt.
+- [ ] M1 · Puxar várias estradas da mesma rua de ladrilho, dos dois lados, e uma atravessando a rua. Cada encontro deve virar um T ou um X reto, rente à beira, sem peça redonda, sem pontas esticadas e sem ladrilho piscando ao girar a câmera. Fechar um círculo no próprio traçado e encostar na praça e numa rua de terra. Abrir um save com estradas antigas emaranhadas: elas devem aparecer recortadas, sem as peças redondas. Ver se o degrau de 5 cm da estrada nova sobre a antiga incomoda.
 - [ ] B5 · Arremessar um aldeão devagar e depois bem forte na grama. Ele deve cair de frente na direção do arremesso, dar uma cambalhota quando o arremesso for forte, deslizar um pouco, ficar deitado um instante, levantar e voltar à rotina, sem girar no lugar e sem afundar no chão. Soltar com a mão parada não derruba. Esperar o Tutu jogar um aldeão e conferir a mesma queda. Pegar um aldeão caído e soltar: ele deve ficar em pé. Salvar e continuar com alguém caído: deve voltar em pé. Fogo e pedra na cabeça continuam como antes.
 - [ ] B6 · Começar uma casa e uma estrada. Conferir se as barras acompanham as obras ao girar e aproximar a câmera, se “Falta madeira” aparece e some ao retomar e se a barra desaparece ao concluir. Conferir as ações do Tutu e a vitória sem porcentagens.
 - [ ] B4 · Soltar com a mão parada na praça, numa rua de terra e numa estrada construída, longe do depósito e do Tutu. A árvore deve ficar deitada. Salvar e continuar, verificar se o tronco permaneceu no lugar. Conferir se o Tutu consegue levá-la ao depósito e se outra árvore replanta na grama.

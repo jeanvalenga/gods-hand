@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## M1 · Encontro de estradas recortado
+
+19 dez, pelo Claude. O encontro de uma estrada nova com outra rua não ganha mais a peça redonda de ladrilho por cima. A faixa nova é recortada rente à beira do que já está calçado: rua de ladrilho, rua de terra, praça e o próprio traçado mais de 4 m para trás. Cada triângulo da faixa é recortado e a altura e o ladrilho dos pontos novos vêm do próprio triângulo, então não há mais pontas esticadas nem peças sobrepostas. Nas emendas entre pedaços de uma rua, um disco cobre a quina da curva. As estradas de saves antigos são redesenhadas assim ao abrir. Teste novo `testar_cruzamentos` em `godot/tests/avora_test.gd`, com dois T e um X na mesma rua.
+
 ## B5 · Queda do aldeão arremessado
 
 19 dez, pelo Claude. O aldeão arremessado pela mão ou pelo Tutu não fica mais girando no lugar. Ao pousar com força, ele cai de frente na direção do arremesso, dá até duas cambalhotas conforme a velocidade, desliza um pouco com atrito, fica deitado um instante, levanta com a animação de ficar em pé e volta à rotina. Pousar devagar não derruba. O deslize para na água, em subidas e na borda dos lotes. O giro acontece em torno do meio do corpo, sem afundar no chão. Pegar com a mão ou salvar durante a queda deixa o aldeão em pé. O tapa do fogo e a pedra continuam com o atordoamento antigo até existir o sistema de morte. Teste novo `testar_queda` em `godot/tests/avora_test.gd`.
