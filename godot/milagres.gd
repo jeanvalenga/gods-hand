@@ -221,7 +221,25 @@ func chover(p: Vector3) -> void:
 	var gotas := efeitos.particulas("85d5ff",8,-30)
 	nuvem.add_child(gotas)
 	gotas.emitting = false
-	chuvas.append({centro=p, nuvem=nuvem, gotas=gotas, tempo=9.0, espera=0.6, total=0, limite=randi_range(4,5), espera_flor=0.3, total_flores=0})
+	# Amostrar o relevo uma única vez por chuva. Um emissor para todos os respingos.
+	var pontos := PackedVector3Array()
+	for i in range(0, gotas.amount, 5):
+		var solo = vila.solo_em(p + gotas.emission_points[i])
+		if solo != null:
+			pontos.append(solo - nuvem.position + Vector3.UP * 0.04)
+	var respingos := efeitos.particulas("bcdeff", 0.1, 1.9)
+	respingos.emitting = false
+	respingos.amount = 24
+	respingos.lifetime = 0.26
+	respingos.spread = 45
+	respingos.gravity = Vector3.DOWN * 14
+	respingos.scale_amount_min = 0.12
+	respingos.scale_amount_max = 0.25
+	if not pontos.is_empty():
+		respingos.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+		respingos.emission_points = pontos
+	nuvem.add_child(respingos)
+	chuvas.append({centro=p, nuvem=nuvem, gotas=gotas, respingos=respingos, tempo=9.0, espera=0.6, total=0, limite=randi_range(4,5), espera_flor=0.3, total_flores=0})
 
 func brotar(centro: Vector3) -> bool:
 	for tentativa in 8:
@@ -336,6 +354,7 @@ func atualizar(dt: float) -> void:
 			chuvas.remove_at(i)
 			continue
 		r.gotas.emitting = r.tempo < 8.5 and r.tempo > 0.8
+		r.respingos.emitting = r.tempo < 7.8 and r.tempo > 0.2 and not r.respingos.emission_points.is_empty()
 		if not r.gotas.emitting:
 			continue
 		r.espera -= dt

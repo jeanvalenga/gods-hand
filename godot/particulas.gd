@@ -19,10 +19,34 @@ func particulas(cor: String, raio: float, velocidade: float) -> CPUParticles3D:
 	gotas.initial_velocity_max = absf(velocidade) * 1.2
 	gotas.gravity = Vector3.ZERO
 	if chuva:
-		var gota := BoxMesh.new()
-		gota.size = Vector3(0.06,0.9,0.06)
-		gota.material = tinta_efeito(cor)
+		var disco := PackedVector3Array()
+		for i in gotas.amount:
+			var p := Vector2.from_angle(i * 2.39996) * raio * sqrt((i + 0.5) / gotas.amount)
+			disco.append(Vector3(p.x, 0, p.y))
+		gotas.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+		gotas.emission_points = disco
+		gotas.direction = Vector3(0.075,-1,0.025).normalized()
+		gotas.spread = 2
+		gotas.angle_min = -7
+		gotas.angle_max = -2
+		gotas.scale_amount_min = 0.7
+		gotas.scale_amount_max = 1.25
+		gotas.lifetime = 0.81
+		gotas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var gota := QuadMesh.new()
+		gota.size = Vector2(0.12,1.36)
+		var tinta := tinta_efeito(cor)
+		tinta.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		tinta.albedo_texture = textura_suave(false)
+		tinta.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		tinta.billboard_keep_scale = true
+		tinta.vertex_color_use_as_albedo = true
+		gota.material = tinta
 		gotas.mesh = gota
+		var brilho := Gradient.new()
+		brilho.offsets = PackedFloat32Array([0,0.10,0.88,1])
+		brilho.colors = PackedColorArray([Color.TRANSPARENT,Color("ffffffcc"),Color("ffffffaa"),Color.TRANSPARENT])
+		gotas.color_ramp = brilho
 	else:
 		var chama := cor.begins_with("ff")
 		var quad := QuadMesh.new()
@@ -61,4 +85,3 @@ func textura_suave(chama: bool) -> Texture2D:
 		imagem.generate_mipmaps()
 		texturas[chama] = ImageTexture.create_from_image(imagem)
 	return texturas[chama]
-

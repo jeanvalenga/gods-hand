@@ -1010,6 +1010,11 @@ func testar_milagres(vila) -> bool:
 	var campo = vila.solo_em(Vector3(40,0,75))
 	magia.chover(campo)
 	var chuva_campo: Dictionary = magia.chuvas.back()
+	var gotas: CPUParticles3D = chuva_campo.gotas
+	ok = ok and gotas.mesh is QuadMesh and gotas.mesh.material.albedo_texture != null
+	ok = ok and gotas.emission_points.size() == gotas.amount and not chuva_campo.respingos.emission_points.is_empty()
+	for ponto in gotas.emission_points:
+		ok = ok and ponto.length() <= 8.0
 	var antes = r.reservas.size()
 	for i in 120:
 		magia.atualizar(0.1)
