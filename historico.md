@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## M3 · Chacoalhar cancela o molde
+
+19 dez, pelo Claude. Com qualquer molde na mão (casa, santuário, totem ou estrada), chacoalhar o mouse cancela como o Esc, com o som curto `cancelar`. O detector fica em `godot/chacoalho.gd`, para ser reaproveitado na M4: conta viradas de sentido no movimento horizontal da tela, e cada golpe precisa cobrir 9% da largura da janela em até 0,3 s; três viradas em menos de 1 s disparam. Tremidas de até 12 px no sentido contrário não contam como virada. Girar a câmera com o direito ou o central e arrastar o mapa zeram a contagem. Teste novo `testar_chacoalho` em `godot/tests/avora_test.gd`.
+
 ## M2 · Mato some no molde da estrada
 
 19 dez, pelo Claude. Enquanto o molde da estrada passa, o mato sob a faixa some. A malha anterior de cada setor tocado fica guardada e volta quando o traçado muda, recua ou é cancelado. Ao confirmar, o mato sai da faixa inteira de uma vez e não volta, também nos saves, porque a obra é refeita ao abrir. Para o molde não pesar, cada setor de mato ganha uma grade de 2 m com os vértices (feita uma vez) e todas as faixas são recortadas numa passada só: de 3 a 11 ms a cada metro de traçado no teste headless. O teste de desempenho passou a contar o mato antes de confirmar a estrada. Teste novo dentro de `testar_tracado`.

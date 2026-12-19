@@ -127,7 +127,7 @@ Cada vista aquece por 2 s e mede por 8 s. Compare FPS, tempo dos quadros em ms, 
 
 ### Construir e copiar no Godot
 
-- Selecione **Casa**, **Santuário** ou **Totem** na barra. Para copiar um prédio pronto, arraste com o esquerdo ou segure por cerca de 0,3 s. Clique curto não copia. Ao soltar, o molde segue a mão. Clique de novo no terreno para confirmar ou aperte **Esc** para cancelar.
+- Selecione **Casa**, **Santuário** ou **Totem** na barra. Para copiar um prédio pronto, arraste com o esquerdo ou segure por cerca de 0,3 s. Clique curto não copia. Ao soltar, o molde segue a mão. Clique de novo no terreno para confirmar ou aperte **Esc** para cancelar. Chacoalhar a mão rápido de um lado para o outro também cancela qualquer molde, inclusive o da estrada, com um som curto.
 - Perto de uma via ou da praça, a porta se alinha à rua ou à borda da praça. Rolar a roda, pressionar **R**, **Q/E** ou usar as setas da interface gira em passos de 45° e desliga o alinhamento automático até pegar o próximo molde.
 - Verde indica posição válida e recursos disponíveis. Mesmo sem material dá para copiar. O molde fica vermelho e a obra só começa com confirmação válida.
 
