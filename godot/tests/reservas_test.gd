@@ -64,6 +64,7 @@ func testar() -> void:
 	for i in 16:
 		r.atualizar(0.25)
 	ok = ok and r.consultas.size() == 9 and r.moradores.all(func(a): return not a.corpo.visible)
+	ok = ok and r.tentativas[arvore.get_instance_id()].falharam.is_empty()
 	print("Três trios e pausa sem acordar ninguém ",ok)
 	for i in 4:
 		r.atualizar(0.25)

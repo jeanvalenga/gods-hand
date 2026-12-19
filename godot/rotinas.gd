@@ -265,8 +265,7 @@ func reservar(livres: Array[Morador], tarefa: Node3D, alvo: Vector3, estado: Str
 	if candidatos.size() <= 3 or fila.rodadas >= MAX_TRIOS:
 		fila.depois = relogio + PAUSA
 		fila.rodadas = 0
-		if candidatos.size() <= 3:
-			fila.falharam.clear()
+		fila.falharam.clear()
 	tentativas[chave] = fila
 	return null
 
