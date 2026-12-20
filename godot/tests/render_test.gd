@@ -34,6 +34,25 @@ func testar() -> void:
 		r.nascer(casas[r.moradores.size() % casas.size()])
 	var m = r.moradores.back()
 	var pos: Vector3 = m.corpo.position
+	conferir(m.pacote.get_child_count() == 0, "Sem malhas de carga antes da coleta")
+	m.carga = 1
+	r.mostrar_pacote(m)
+	var n_itens: int = m.pacote.get_child_count()
+	r.mostrar_pacote(m)
+	conferir(n_itens > 0 and n_itens == m.pacote.get_child_count() and m.pacote.get_child(0).visible, "Carga criada uma única vez")
+	m.carga = 0
+	r.mostrar_pacote(m)
+	var giro: Vector3 = m.corpo.rotation
+	m.corpo.position = Vector3(0, 120, 0)
+	v.camera.position = Vector3(0, 120, 8)
+	var acerta := true
+	for i in 8:
+		m.corpo.rotation = Vector3(i * 0.4, i * 0.7, i * 0.3)
+		var canto: Vector3 = m.corpo.to_global(Vector3(1.28, 5.48, 1.28))
+		acerta = acerta and v.escolher(canto.lerp(v.camera.position, -1.0)) == m.corpo
+	conferir(acerta, "Ponta da caixa de seleção com o aldeão girando")
+	m.corpo.rotation = giro
+	m.corpo.position = pos
 	v.camera.position = pos + Vector3.UP * 100
 	grupo.atualizar(v, 0.1)
 	conferir(contar(v) == 100 and grupo.malhas.size() == 4 and not m.postura.ossos.visible, "100 moradores e quatro estilos distantes")
@@ -65,7 +84,7 @@ func testar() -> void:
 	conferir(m.em_lote and m.player.current_animation_position != antes and not m.caminho.is_empty(), "Relógio e rota preservados")
 	v.camera.position = pos + Vector3.UP * 10
 	grupo.atualizar(v, 0.1)
-	conferir(not m.em_lote and m.postura.ossos.visible and m.corpo.position == pos, "Aproximar sem deslocar")
+	conferir(not m.em_lote and m.postura.ossos.visible and m.postura.ossos.can_process() and m.corpo.position == pos, "Aproximar sem deslocar")
 	var cenario = v.cenario
 	cenario.atualizar(v)
 	var recurso: Node3D

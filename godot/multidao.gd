@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Só a representação visual muda. O corpo original conserva seleção, carga e simulação.
+const Rotinas = preload("res://rotinas.gd")
 const Aparencia = preload("res://aparencia.gd")
 const PARTES = ["Shirt", "Skin", "Hair", "Pants", "Eyes", "Socks"]
 const CLIPES = ["Man_Idle", "Man_Walk", "Man_Run", "Man_Clapping", "Man_Sitting"]
@@ -157,17 +158,22 @@ func atualizar(vila, dt: float) -> void:
 	if grande and base == null:
 		preparar(vila)
 	var olho: Vector3 = vila.camera.global_position
-	for m in vila.rotinas.moradores:
+	var iluminado: Node3D = vila.iluminado
+	var segurado: Node3D = vila.segurado
+	var carga: Node3D = vila.tutu.carga
+	var voos: Dictionary = vila.voos
+	for m: Rotinas.Morador in vila.rotinas.moradores:
 		var corpo: Node3D = m.corpo
 		var player: AnimationPlayer = m.player
 		var pos := corpo.global_position
 		var limite := DISTANCIA - (2.0 if m.em_lote else 0.0)
 		var longe: bool = grande and corpo.visible and pos.distance_squared_to(olho) > limite * limite \
-			and corpo != vila.iluminado and corpo != vila.segurado and corpo != vila.tutu.carga \
-			and corpo not in vila.voos and m.estado not in ["suspenso","caido","em_chamas"] and clipes.has(player.current_animation)
+			and corpo != iluminado and corpo != segurado and corpo != carga \
+			and corpo not in voos and m.estado not in ["suspenso","caido","em_chamas"] and clipes.has(player.current_animation)
 		if longe != m.em_lote:
 			m.em_lote = longe
 			m.postura.ossos.visible = not longe
+			m.postura.ossos.process_mode = Node.PROCESS_MODE_DISABLED if longe else Node.PROCESS_MODE_INHERIT
 			m.anim_pendente = 0.0
 			if not longe and corpo.visible and player.is_playing():
 				player.seek(player.current_animation_position, true)

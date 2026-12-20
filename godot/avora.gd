@@ -327,12 +327,14 @@ func preparar_ilha() -> void:
 
 const Aparencia = preload("res://aparencia.gd")
 
+const CAIXA_ALDEAO := AABB(Vector3(-1.3, 0, -1.3), Vector3(2.6, 5.5, 2.6))
+
 func criar_aldeao(ponto: Vector3, variante: int = randi()) -> Node3D:
 	var pessoa := ALDEAO.instantiate() as Node3D
 	add_child(pessoa)
 	pessoa.position = ponto
 	Aparencia.aplicar(pessoa, variante)
-	caixas[pessoa] = AABB(Vector3(-1.3, 0, -1.3), Vector3(2.6, 5.5, 2.6))
+	caixas[pessoa] = CAIXA_ALDEAO
 	return pessoa
 
 # Chão bom para árvore ou pedra: grama plana, fora da praça, das ruas e das construções.
@@ -441,9 +443,16 @@ func tirar_do_voo(objeto: Node3D) -> void:
 func escolher(chao: Vector3) -> Node3D:
 	var inicio := camera.global_position
 	var perto := inicio.distance_squared_to(chao)
+	var raio := inicio.direction_to(chao)
 	var escolhido: Node3D
 	for objeto in caixas:
 		# Regarrar (Jean 20 dez): árvore, pedra ou aldeão ainda caindo ou rolando também podem ser pegos.
+		# Só inverte o transform dos aldeões próximos ao raio. A esfera contém a caixa
+		# mesmo em queda, girando e com a escala individual de cada modelo.
+		if caixas[objeto] == CAIXA_ALDEAO:
+			var d2 := (objeto.global_position - inicio).cross(raio).length_squared()
+			if d2 > (objeto.global_basis * CAIXA_ALDEAO.end).length_squared():
+				continue
 		if not objeto.visible or objeto == tutu.carga or objeto in milagres.incendios or objeto in milagres.brotos:
 			continue
 		var local := objeto.global_transform.affine_inverse()

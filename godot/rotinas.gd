@@ -560,14 +560,14 @@ func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	if not tipo.is_empty():
 		m.tipo = tipo
 	m.tempo = (moradores.size() % 3) * 0.5 + 0.3
-	preparar_carga(m)
-	moradores.append(m)
-	return m
-
-func preparar_carga(m: Morador) -> void:
 	m.pacote.position = Vector3(0, 3, -1)
 	m.pacote.hide()
 	m.corpo.add_child(m.pacote)
+	moradores.append(m)
+	return m
+
+# Só cria as três pedras ou quatro toras ao carregar o primeiro item.
+func preparar_carga(m: Morador) -> void:
 	for i in (3 if m.tipo == "pedra" else 4):
 		var item := MeshInstance3D.new()
 		var material := StandardMaterial3D.new()
@@ -1320,6 +1320,8 @@ func pegar_trecho(m: Morador, obra: Dictionary) -> bool:
 
 func mostrar_pacote(m: Morador) -> void:
 	var itens := m.carga if m.carga > 0 or m.tipo != "madeira" else m.madeira
+	if itens > 0 and m.pacote.get_child_count() == 0:
+		preparar_carga(m)
 	m.pacote.visible = itens > 0
 	for item in m.pacote.get_children():
 		item.visible = item.get_index() < itens
@@ -1684,6 +1686,8 @@ var passo := 0
 const ANIMACAO_LONGE := 40.0
 
 func detalhar_animacao(m: Morador, dt: float, distancia2: float, espacar: bool, vez: bool) -> void:
+	if m.em_lote and m.corpo.visible:
+		return
 	var p := m.player
 	if not espacar:
 		if not p.active or p.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE:
@@ -1796,9 +1800,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		"trabalhar":
 			reservas[m.fonte] -= 1
 			m.carga += 1
-			m.pacote.show()
-			for item in m.pacote.get_children():
-				item.visible = item.get_index() < m.carga
+			mostrar_pacote(m)
 			m.tempo = 2
 			if reservas[m.fonte] == 0 or m.carga >= (3 if m.tipo == "pedra" else 4):
 				m.fonte = null
@@ -1851,10 +1853,14 @@ func desenhar_marca() -> void:
 	b.draw_rect(Rect2(x-2,-2,4,b.size.y+4), HUD.cor("OuroClaro"))
 
 func atualizar_painel() -> void:
+	var em_oracao := 0
+	for m in moradores:
+		if m.estado == "rezar":
+			em_oracao += 1
 	var cidade: String = tr("PAINEL_CIDADE") % [estoque.madeira, estoque.pedra, moradores.size(), vila.construcao.capacidade()]
 	if sem_teto > 0:
 		cidade += "\n" + tr("PAINEL_SEM_CASA") % sem_teto
 	painel.text = cidade if porte.is_empty() else porte + "\n" + cidade
 	fe_texto.text = tr("PAINEL_DEUS") % [floori(fe),
-		moradores.filter(func(m): return m.estado == "rezar").size(), vila.milagres.alinhamento]
+		em_oracao, vila.milagres.alinhamento]
 	barra_alinhamento.value = vila.milagres.alinhamento
