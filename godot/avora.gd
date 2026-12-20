@@ -27,6 +27,14 @@ var indice_tutu: int
 var limites_tutu: AABB
 var milagres: RefCounted
 var tempo := 0.0
+# Desempenho (20 dez): abaixo de 60 FPS o Godot faz até 3 passos de física por quadro desenhado.
+# A simulação dos aldeões roda uma vez por quadro, com o tempo dos passos somado, em vez de três.
+# Mão, voos, árvores e pedras continuam em todo passo de física.
+# Os testes que chamam passos à mão desligam o agrupamento (static: vale para toda vila criada).
+static var agrupar_passos := true
+var dt_aldeoes := 0.0
+var quadro_aldeoes := -1
+var passo_aldeoes := -1
 var mao: RefCounted
 var origem: Vector3
 var clique: Vector2
@@ -632,7 +640,7 @@ func _physics_process(dt: float) -> void:
 	eventos.clear()
 	plantar_se_segurou()
 	milagres.atualizar(dt)
-	rotinas.atualizar(dt)
+	simular_aldeoes(dt)
 	if com_foco and ancora == null:
 		if construcao.tipo in ["", "Estrada"]:
 			giro += (int(Input.is_key_pressed(KEY_Q)) - int(Input.is_key_pressed(KEY_E))) * dt * 1.6 * Opcoes.valor("velocidade_camera")
@@ -678,6 +686,23 @@ func _physics_process(dt: float) -> void:
 		chao = destino(chao)
 	mao.atualizar(self,chao,dt)
 	milagres.seguir_mao()
+
+func simular_aldeoes(dt: float) -> void:
+	# Só os passos novos do motor são agrupados. Uma chamada a mais no mesmo passo (testes) simula sempre.
+	var fisico := Engine.get_physics_frames()
+	var passo_novo := fisico != passo_aldeoes
+	passo_aldeoes = fisico
+	if not agrupar_passos or not Engine.is_in_physics_frame() or not passo_novo:
+		rotinas.atualizar(dt)
+		return
+	dt_aldeoes += dt
+	var quadro := Engine.get_process_frames()
+	if quadro == quadro_aldeoes:
+		return
+	quadro_aldeoes = quadro
+	var acumulado := dt_aldeoes
+	dt_aldeoes = 0.0
+	rotinas.atualizar(acumulado)
 
 func amostrar(ponto: Vector3) -> void:
 	while not historico.is_empty() and tempo - historico[0].y > 0.12:

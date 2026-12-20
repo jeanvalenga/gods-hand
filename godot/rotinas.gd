@@ -63,7 +63,12 @@ class Morador:
 	func animar(nome: String, ritmo := 1.0) -> void:
 		player.speed_scale = ritmo
 		if player.current_animation != nome and player.has_animation(nome):
-			player.get_animation(nome).loop_mode = Animation.LOOP_NONE if nome == "Man_Death" else Animation.LOOP_LINEAR
+			# Desempenho (20 dez): a animação é um recurso compartilhado por todos os aldeões. Mudar
+			# loop_mode avisa todos os AnimationPlayer (≈0,35 ms por chamada com 1.500); só muda se precisar.
+			var animacao := player.get_animation(nome)
+			var repeticao := Animation.LOOP_NONE if nome == "Man_Death" else Animation.LOOP_LINEAR
+			if animacao.loop_mode != repeticao:
+				animacao.loop_mode = repeticao
 			var andando := nome in ["Man_Walk", "Man_Run"]
 			player.play(nome, 0.14 if andando else 0.2)
 			if andando:
@@ -690,21 +695,33 @@ func reservar(livres: Array[Morador], tarefa: Node3D, alvo: Vector3, estado: Str
 	var fila: Dictionary = tentativas.get(chave, {depois=0.0, falharam=[], rodadas=0})
 	if fila.depois > relogio or orcamento <= 0:
 		return null
+	# Desempenho (20 dez): só os três mais perto importam por rodada; guardá-los numa passada
+	# em vez de ordenar todos os livres (com 1.500 aldeões a ordenação levava ~20 ms).
 	var candidatos: Array[Morador] = []
-	var distancias := {}
+	var distancias: Array[float] = []
+	var total := 0
+	var destino := plano(alvo)
 	for m in livres:
-		if m in fila.falharam:
-			continue
-		var d := plano(m.corpo.position).distance_squared_to(plano(alvo))
+		var d := plano(m.corpo.position).distance_squared_to(destino)
 		if estado != "buscar" and d >= 140*140:
 			continue
-		distancias[m] = d
-		candidatos.append(m)
-	candidatos.sort_custom(func(a,b): return distancias[a] < distancias[b])
+		if m in fila.falharam:
+			continue
+		total += 1
+		if candidatos.size() == 3 and d >= distancias[2]:
+			continue
+		var k := candidatos.size()
+		while k > 0 and distancias[k - 1] > d:
+			k -= 1
+		candidatos.insert(k, m)
+		distancias.insert(k, d)
+		if candidatos.size() > 3:
+			candidatos.pop_back()
+			distancias.pop_back()
 	var escolhido: Morador
 	var melhor := INF
 	var caminho := PackedVector2Array()
-	for i in mini(3, candidatos.size()):
+	for i in candidatos.size():
 		var m := candidatos[i]
 		var origem := frente_da_casa(m) if m.estado == "em_casa" else m.corpo.position
 		var rota := calcular_rota(origem, alvo, estado, 1.0 if estado == "buscar" else 0.0)
@@ -731,7 +748,7 @@ func reservar(livres: Array[Morador], tarefa: Node3D, alvo: Vector3, estado: Str
 		return escolhido
 	fila.rodadas += 1
 	fila.depois = relogio + INTERVALO
-	if candidatos.size() <= 3 or fila.rodadas >= MAX_TRIOS:
+	if total <= 3 or fila.rodadas >= MAX_TRIOS:
 		fila.depois = relogio + PAUSA
 		fila.rodadas = 0
 		fila.falharam.clear()
@@ -1580,6 +1597,8 @@ func atualizar(dt: float) -> void:
 	relogio += dt
 	passo += 1
 	var olho: Vector3 = vila.camera.position
+	# Planos da tela da câmera (só em cidade grande, para a IA espaçada de quem está fora dela).
+	var tela: Array = vila.camera.get_frustum() if moradores.size() > MINIMO_PARA_ESPACAR else []
 	var espacar := moradores.size() > MINIMO_PARA_ESPACAR
 	var contagem := 0
 	var sem := 0
@@ -1597,7 +1616,11 @@ func atualizar(dt: float) -> void:
 		# A fé de cada morador conta todo passo, mesmo quando ele é simulado mais devagar.
 		if not (m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos):
 			fe += dt * 0.015
-		if espacar and not vez and longe_do_olhar(m, distancia2):
+		# Desempenho (20 dez): fora da tela ou muito longe, a IA e o passo do aldeão rodam a cada
+		# RITMO_FORA passos (o tempo acumulado não se perde). A animação segue o ritmo de antes.
+		var fora := espacar and (distancia2 > DISTANCIA_MUITO_LONGE * DISTANCIA_MUITO_LONGE or not perto_da_tela(tela, m.corpo.position + Vector3.UP))
+		var vez_ia := (i + passo) % (RITMO_FORA if fora else RITMO_LONGE) == 0
+		if espacar and not vez_ia and longe_do_olhar(m, distancia2, fora):
 			if em_passeio(m):
 				contagem += 1
 			continue
@@ -1620,6 +1643,17 @@ func atualizar(dt: float) -> void:
 # Só vale para cidades grandes; até aqui todos são simulados a cada passo.
 const MINIMO_PARA_ESPACAR := 60
 const RITMO_LONGE := 3
+const RITMO_FORA := 6
+const DISTANCIA_MUITO_LONGE := 90.0
+# Folga em volta da tela: quem está quase entrando nela já volta ao ritmo normal e chega sem
+# o tempo acumulado, para não dar um salto ao aparecer quando a câmera gira.
+const MARGEM_DA_TELA := 8.0
+
+func perto_da_tela(planos: Array, p: Vector3) -> bool:
+	for plano_da_tela in planos:
+		if (plano_da_tela as Plane).distance_to(p) > MARGEM_DA_TELA:
+			return false
+	return true
 const DISTANCIA_LONGE := 45.0
 var passo := 0
 
@@ -1648,12 +1682,12 @@ func detalhar_animacao(m: Morador, dt: float, distancia2: float, espacar: bool, 
 			p.advance(m.anim_pendente)
 			m.anim_pendente = 0.0
 
-func longe_do_olhar(m: Morador, distancia2: float) -> bool:
+func longe_do_olhar(m: Morador, distancia2: float, fora := false) -> bool:
 	if m.estado in ["suspenso", "caido", "em_chamas", "fugir", "olhar"] or m.corpo in vila.voos:
 		return false
 	if m.corpo == vila.segurado or m.corpo == vila.tutu.carga:
 		return false
-	return distancia2 > DISTANCIA_LONGE * DISTANCIA_LONGE
+	return fora or distancia2 > DISTANCIA_LONGE * DISTANCIA_LONGE
 
 func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 	m.postura.atualizar(vila, m, dt, relogio, distancia2)

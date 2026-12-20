@@ -4,6 +4,8 @@ func _initialize() -> void:
 	testar.call_deferred()
 
 func testar() -> void:
+	# Os testes daqui chamam os passos à mão; o agrupamento por quadro tem teste próprio.
+	preload("res://avora.gd").agrupar_passos = false
 	# As opções do teste não podem mexer nas opções de quem joga.
 	var opcoes_do_teste := "user://teste-opcoes-%d.cfg" % Time.get_ticks_usec()
 	preload("res://opcoes.gd").caminho = opcoes_do_teste
@@ -225,6 +227,7 @@ func testar() -> void:
 	ok = (await testar_arvore_na_mao(vila)) and ok
 	ok = (await testar_pedra_na_mao(vila)) and ok
 	ok = (await testar_regarrar(vila)) and ok
+	ok = testar_folga_da_tela(vila) and ok
 	vila.free()
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
@@ -271,6 +274,7 @@ func testar() -> void:
 	ok = (await testar_casa_afastada()) and ok
 	ok = (await testar_tempo_livre()) and ok
 	ok = (await testar_rotas_por_atividade()) and ok
+	ok = (await testar_passos_agrupados()) and ok
 	ok = (await testar_moradia()) and ok
 	ok = (await testar_menu()) and ok
 	ok = (await testar_cidade()) and ok
@@ -3437,6 +3441,8 @@ func testar_ritmo_longe(vila) -> bool:
 		var inicio = vila.solo_em(Vector3(40, 0, 75))
 		m.corpo.position = inicio
 		vila.camera.position = inicio + (Vector3(0, 80, 80) if caso == "longe" else Vector3(0, 10, 10))
+		# A câmera olha para ele (fora da tela, a IA também fica espaçada).
+		vila.camera.look_at(inicio)
 		var destino := Vector2(inicio.x + 20, inicio.z)
 		r.iniciar_rota(m, PackedVector2Array([destino]), Vector3(destino.x, 0, destino.y), "buscar")
 		var parados := 0
@@ -4403,4 +4409,55 @@ func testar_tracado_assistido(vila) -> bool:
 	c.modo_forcado = ""
 	var ok: bool = resultados.size() == 15 and resultados.values().all(func(x): return x)
 	print("Traçado assistido ", resultados, " tremida ", snappedf(rad_to_deg(maior), 0.01), "° ", ok)
+	return ok
+
+# Desempenho (20 dez): com o jogo abaixo de 60 FPS, o Godot faz vários passos de física por quadro.
+# A simulação dos aldeões roda uma vez por quadro com o tempo somado, sem perder tempo de jogo.
+# Fora da tela, a IA roda espaçada; quem está quase entrando nela (até 8 m da borda) já volta ao
+# ritmo normal, para não aparecer dando um salto quando a câmera gira.
+func testar_folga_da_tela(vila) -> bool:
+	var r = vila.rotinas
+	var tela: Array = vila.camera.get_frustum()
+	var dentro: Vector3 = vila.camera.global_position - vila.camera.global_basis.z * 20.0
+	var lado: Plane = tela[2]
+	var quase: Vector3 = dentro + lado.normal * (lado.distance_to(dentro) * -1.0 + 4.0)
+	var longe: Vector3 = dentro + lado.normal * (lado.distance_to(dentro) * -1.0 + 20.0)
+	var ok: bool = r.perto_da_tela(tela, dentro) and r.perto_da_tela(tela, quase) and not vila.camera.is_position_in_frustum(quase) and not r.perto_da_tela(tela, longe)
+	print("Folga em volta da tela ", ok)
+	return ok
+
+func testar_passos_agrupados() -> bool:
+	var avora := preload("res://avora.gd")
+	avora.agrupar_passos = true
+	var vila = preload("res://avora.tscn").instantiate()
+	root.add_child(vila)
+	for i in 5:
+		await physics_frame
+	var r = vila.rotinas
+	var tps := Engine.physics_ticks_per_second
+	var fps := Engine.max_fps
+	Engine.physics_ticks_per_second = 150
+	Engine.max_fps = 50
+	await process_frame
+	var passos_antes: int = r.passo
+	var relogio_antes: float = r.relogio
+	var tempo_antes: float = vila.tempo
+	var fisica_antes := Engine.get_physics_frames()
+	var quadros_antes := Engine.get_process_frames()
+	for i in 40:
+		await process_frame
+	var simulados: int = r.passo - passos_antes
+	var fisicos := Engine.get_physics_frames() - fisica_antes
+	var quadros := Engine.get_process_frames() - quadros_antes
+	var tempo_jogo: float = vila.tempo - tempo_antes
+	var tempo_aldeoes: float = r.relogio - relogio_antes
+	Engine.physics_ticks_per_second = tps
+	Engine.max_fps = fps
+	avora.agrupar_passos = false
+	vila.free()
+	# Uma simulação por quadro (no máximo), menos que os passos de física, e o mesmo tempo de jogo
+	# (fica de fora no máximo o que sobrou do último quadro).
+	var ok := fisicos > quadros and simulados <= quadros + 1 and simulados < fisicos
+	ok = ok and absf(tempo_jogo - tempo_aldeoes) <= 3.0 / 150 + 0.001
+	print("Passos agrupados: física %d, quadros %d, simulação %d, tempo %.3f / %.3f %s" % [fisicos, quadros, simulados, tempo_jogo, tempo_aldeoes, ok])
 	return ok
