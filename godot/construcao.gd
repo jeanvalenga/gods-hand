@@ -59,10 +59,13 @@ var motivo := ""
 var giro_manual := false
 # Estrada: traçado que segue o mouse, com curva suave. Volta quando o mouse passa de volta por cima.
 const PASSO = 1.0
+# Posições de través das colunas da faixa (3 m de largura).
+const COLUNAS = [-1.5, -0.75, 0.0, 0.75, 1.5]
 const GIRO_MAX = PI/12
 const MAX_ESTRADA = 60.0
 var trilha := PackedVector2Array()
 var direcao_atual := Vector2.ZERO
+var direcao_inicial := Vector2.ZERO
 var estrada_copiada := false
 var ruim := MeshInstance3D.new()
 # A estrada é feita e cobrada em trechos de 5 m: 1 madeira e 1,5 de trabalho por trecho.
@@ -201,6 +204,7 @@ func cancelar() -> void:
 	trilha.clear()
 	ruim.mesh = null
 	estrada_copiada = false
+	direcao_inicial = Vector2.ZERO
 	grude_alvo = null
 	ultimo_trecho = null
 	angulo = null
@@ -353,14 +357,71 @@ func ligado(p: Vector2, incluir_obras := false) -> bool:
 func origem_do_arrasto(q: Vector2) -> Variant:
 	if na_praca(q, -0.01):
 		return null if na_praca(q, FOLGA_PRACA) else q
-	for via in vias:
-		if not via.pronta:
+	var ponta = ponta_perto(q)
+	return null if ponta == null else ponta.ponto
+
+# R15: ponta de rua mais perto do cursor, pronta ou ainda em obra (a estrada recém-projetada já pode
+# ser continuada), com folga de TOLERANCIA_PONTA. Devolve o ponto e a direção que sai da ponta.
+const TOLERANCIA_PONTA := 3.0
+func ponta_perto(q: Vector2) -> Variant:
+	var melhor = null
+	var menor := INF
+	var setor := Vector2i((q / SETOR_VIA).floor())
+	var vistas := {}
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			for via in setores_vias.get(setor + Vector2i(dx, dz), []):
+				if vistas.has(via):
+					continue
+				vistas[via] = true
+				var limite := maxf(via.raio + 1.0, TOLERANCIA_PONTA)
+				for lado in [["primeira", via.a, via.b], ["ultima", via.b, via.a]]:
+					if not via.get(lado[0], true):
+						continue
+					var d := q.distance_to(lado[1])
+					if d <= limite and d < menor:
+						menor = d
+						melhor = {ponto=lado[1], direcao=(lado[2] as Vector2).direction_to(lado[1]), via=via}
+	if melhor != null and not ponta_livre(melhor.via, melhor.ponto):
+		# Ponta que já encosta em outra rua ou na praça: dá para puxar dali, mas sem seguir a direção.
+		melhor.direcao = Vector2.ZERO
+	return melhor
+
+func ponta_livre(via: Dictionary, ponto: Vector2) -> bool:
+	if na_praca(ponto, -1.6):
+		return false
+	# O pedaço vizinho da mesma rua encosta na outra ponta deste pedaço; esse não conta.
+	var outra_ponta: Vector2 = via.a if ponto == via.b else via.b
+	for outra in setores_vias.get(Vector2i((ponto / SETOR_VIA).floor()), []):
+		if is_same(outra, via) or outra.a == outra_ponta or outra.b == outra_ponta:
 			continue
-		if via.get("primeira", true) and q.distance_to(via.a) <= via.raio:
-			return via.a
-		if via.get("ultima", true) and q.distance_to(via.b) <= via.raio:
-			return via.b
-	return null
+		if ponto.distance_to(Geometry2D.get_closest_point_to_segment(ponto, outra.a, outra.b)) <= outra.raio + 0.2:
+			return false
+	return true
+
+# Anel dourado na ponta sob a mão, para mostrar de onde a estrada pode ser puxada.
+var marca_ponta: MeshInstance3D
+func destacar_ponta(chao: Variant) -> void:
+	var ponta = null if chao == null or tipo != "" else ponta_perto(Vector2(chao.x, chao.z))
+	if marca_ponta:
+		marca_ponta.visible = ponta != null
+	if ponta == null:
+		return
+	if marca_ponta == null:
+		marca_ponta = MeshInstance3D.new()
+		var anel := TorusMesh.new()
+		anel.inner_radius = 1.0
+		anel.outer_radius = 1.3
+		marca_ponta.mesh = anel
+		var ouro := StandardMaterial3D.new()
+		ouro.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ouro.albedo_color = Color("ffd76a")
+		ouro.no_depth_test = true
+		marca_ponta.material_override = ouro
+		marca_ponta.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		vila.add_child(marca_ponta)
+	var solo = vila.solo_em(Vector3(ponta.ponto.x, 0, ponta.ponto.y))
+	marca_ponta.position = (solo if solo != null else Vector3(ponta.ponto.x, 0, ponta.ponto.y)) + Vector3.UP * 0.35
 
 func copiar(p: Vector3) -> bool:
 	var perto := INF
@@ -381,8 +442,13 @@ func copiar(p: Vector3) -> bool:
 		var origem = origem_do_arrasto(q)
 		if origem == null:
 			return false
+		var ponta = null if na_praca(q, -0.01) else ponta_perto(q)
 		selecionar("Estrada")
 		inicio = origem
+		# Puxada da ponta de uma rua: a nova sai na direção dela, sem quina na emenda.
+		direcao_inicial = ponta.direcao if ponta != null else Vector2.ZERO
+		if marca_ponta:
+			marca_ponta.hide()
 		estrada_copiada = true
 	pressao = vila.cursor
 	botao = MOUSE_BUTTON_LEFT
@@ -585,7 +651,7 @@ func validar_estrada(p: Vector3) -> bool:
 	if pedras:
 		desenhar_faixa(pedras)
 		ultimo_trecho = null
-	if ok and not (ligado(inicio) or ligado(fim)):
+	if ok and not (ligado(inicio, true) or ligado(fim, true)):
 		ok = false
 		motivo = tr("MOTIVO_LIGUE")
 	return ok
@@ -614,8 +680,8 @@ func seguir_mouse(c: Vector2) -> void:
 		if falta < PASSO or total + PASSO > MAX_ESTRADA:
 			return
 		var direcao := ponta.direction_to(c)
-		if trilha.size() >= 2:
-			var antes := trilha[trilha.size()-2].direction_to(ponta)
+		if trilha.size() >= 2 or direcao_inicial != Vector2.ZERO:
+			var antes := trilha[trilha.size()-2].direction_to(ponta) if trilha.size() >= 2 else direcao_inicial
 			var giro := antes.angle_to(direcao)
 			if absf(giro) > GIRO_MAX:
 				direcao = antes.rotated(signf(giro) * GIRO_MAX)
@@ -811,17 +877,22 @@ func desenhar_faixa(pedras := []) -> bool:
 			continue
 		if not juncoes.any(func(j): return j.c.distance_to(centro) < 1.5):
 			juncoes.append({c=centro, arco=i*passo})
+	# R15: cinco colunas de través, cada uma na altura do chão embaixo dela. Com só as duas bordas,
+	# o chão subia no meio da faixa (crista) e ela passava por dentro do relevo, ou ficava no ar numa vala.
+	# Fora da ilha (sem chão), a coluna fica na altura do eixo, para a prévia vermelha não mergulhar.
 	for ponto in pontos:
 		var lado: Vector2 = ponto.dir.orthogonal()
-		ponto.bordas = []
-		for k in [-1,1]:
-			var q: Vector2 = ponto.c + lado*1.5*k
+		ponto.colunas = []
+		for k in COLUNAS:
+			var q: Vector2 = ponto.c + lado*k
 			var s = vila.solo_em(Vector3(q.x,0,q.y))
 			if s == null or s.y < 0.8:
 				ok = false
 				ponto.bom = false
-				s = Vector3(q.x,0,q.y)
-			ponto.bordas.append(s + Vector3.UP*(0.13 + 0.05*nivel_novo + ponto.extra))
+			if s == null:
+				s = Vector3(q.x, ponto.altura, q.y)
+			ponto.colunas.append(s + Vector3.UP*(0.13 + 0.05*nivel_novo + ponto.extra))
+		ponto.bordas = [ponto.colunas[0], ponto.colunas[-1]]
 		var entre: Vector3 = ponto.bordas[1] - ponto.bordas[0]
 		if ponto.bom and inclinado(entre.y, Vector2(entre.x, entre.z).length()):
 			ponto.bom = false
@@ -846,27 +917,25 @@ func desenhar_faixa(pedras := []) -> bool:
 	for i in range(1, pontos.size()):
 		var a: Dictionary = pontos[i-1]
 		var b: Dictionary = pontos[i]
-		var quadro := [[a,0],[a,1],[b,0],[b,0],[a,1],[b,1]]
 		var k := mini(int((a.arco+b.arco)/2/TRECHO), total_trechos-1)
 		if a.desenha and b.desenha:
 			novo[k] += b.arco - a.arco
-		for t in 2:
-			var tri := []
-			for v in quadro.slice(t*3, t*3+3):
-				tri.append({p=v[0].bordas[v[1]], uv=Vector2(v[0].arco, 1.5*(v[1]*2-1)) * LADRILHO})
-			if recortar_triangulo(faixas[k], tri, obstaculos, a.arco):
-				vazias[k] = false
-		if b.rampa or not a.bom or not b.bom:
-			tem_vermelho = true
-			# Na crista, a terra entre as bordas pode encobrir o aviso vermelho.
-			for ponto in [a, b]:
-				if ponto.bordas.size() == 2:
-					var meio: Vector3 = ponto.bordas[0].lerp(ponto.bordas[1], 0.5)
-					meio.y = maxf(meio.y, ponto.altura + 0.18)
-					ponto.bordas.append(meio)
-			for lado in [[0,2], [2,1]]:
+		var vermelha: bool = b.rampa or not a.bom or not b.bom
+		tem_vermelho = tem_vermelho or vermelha
+		# Só os obstáculos que tocam este pedaço entram no recorte dos seus triângulos.
+		var caixa_pedaco := Rect2(plano3(a.bordas[0]), Vector2.ZERO).expand(plano3(a.bordas[1])).expand(plano3(b.bordas[0])).expand(plano3(b.bordas[1])).grow(0.3)
+		var perto := obstaculos.filter(func(o): return o.arco <= a.arco - 4.0 and o.caixa.intersects(caixa_pedaco))
+		for j in COLUNAS.size() - 1:
+			var quadro := [[a,j],[a,j+1],[b,j],[b,j],[a,j+1],[b,j+1]]
+			for t in 2:
+				var tri := []
+				for v in quadro.slice(t*3, t*3+3):
+					tri.append({p=v[0].colunas[v[1]], uv=Vector2(v[0].arco, COLUNAS[v[1]]) * LADRILHO})
+				if recortar_triangulo(faixas[k], tri, perto, a.arco):
+					vazias[k] = false
+			if vermelha:
 				for v in quadro:
-					vermelho.add_vertex(v[0].bordas[lado[v[1]]] + Vector3.UP*0.03)
+					vermelho.add_vertex(v[0].colunas[v[1]] + Vector3.UP*0.03)
 	var malha := ArrayMesh.new()
 	superficies = []
 	cobra = []
@@ -959,6 +1028,14 @@ func recortar_triangulo(st: SurfaceTool, tri: Array, obstaculos: Array, arco: fl
 	var area_total := (forma[1]-forma[0]).cross(forma[2]-forma[0])
 	if absf(area_total) < 0.000001:
 		return false
+	# Nada recortado: o triângulo entra como está.
+	# A ordem segue a da triangulação (sempre no mesmo sentido), para a face continuar para cima.
+	if partes.size() == 1 and partes[0] == forma:
+		for idx in ([0, 1, 2] if area_total > 0 else [0, 2, 1]):
+			st.set_normal(Vector3.UP)
+			st.set_uv(tri[idx].uv)
+			st.add_vertex(tri[idx].p)
+		return true
 	var desenhou := false
 	for parte in partes:
 		var indices := Geometry2D.triangulate_polygon(parte)
@@ -1024,7 +1101,7 @@ func confirmar() -> void:
 	limpar.clear()
 	if tipo == "Estrada":
 		# A obra começa pela ponta ligada à vila.
-		if not ligado(inicio) and ligado(fim):
+		if not ligado(inicio, true) and ligado(fim, true):
 			trilha.reverse()
 			inicio = trilha[0]
 			fim = trilha[trilha.size()-1]

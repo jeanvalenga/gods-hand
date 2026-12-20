@@ -637,7 +637,10 @@ func _physics_process(dt: float) -> void:
 		construcao.aviso.text = ""
 	# R13: apontar uma casa mostra quantos moram nela (ex.: 2/3).
 	var texto_casa := ""
-	if chao != null and iluminado == null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "":
+	var mao_livre: bool = chao != null and iluminado == null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == ""
+	# R15: a ponta de rua sob a mão ganha um anel; dali o arrasto puxa uma estrada nova.
+	construcao.destacar_ponta(chao if mao_livre else null)
+	if mao_livre:
 		var casa: Node3D = construcao.casa_no_raio(camera.global_position, chao)
 		if casa:
 			texto_casa = rotinas.texto_ocupacao(casa)
