@@ -58,6 +58,8 @@ var na_mao := false
 var pos_pressao := Vector2.ZERO
 var pose_original: Transform3D
 var pedras := preload("res://pedra_fisica.gd").new()
+# R14: árvores em movimento usam RigidBody3D; paradas, voltam a ser nós comuns.
+var arvores = preload("res://arvore_fisica.gd").new(self)
 var quedas := {}
 var vista_no_clique := Transform3D()
 var apertou_em := -1.0
@@ -379,6 +381,9 @@ func remover_arvore(arvore: Node3D) -> void:
 		if m.fonte == arvore:
 			m.esperar()
 	milagres.apagar(arvore)
+	arvores.esquecer(arvore)
+	voos.erase(arvore)
+	quedas.erase(arvore)
 	milagres.brotos.erase(arvore)
 	rotinas.reservas.erase(arvore)
 	caixas.erase(arvore)
@@ -604,6 +609,7 @@ func eixo(positivo: Key, negativo: Key, seta_pos: Key, seta_neg: Key) -> int:
 func _physics_process(dt: float) -> void:
 	tempo += dt
 	atualizar_voos(dt)
+	arvores.atualizar(dt)
 	for evento in eventos:
 		mouse(evento)
 	eventos.clear()
@@ -697,6 +703,11 @@ func atualizar_voos(dt: float) -> void:
 			pedras.avancar(self, objeto, dt)
 			continue
 		var tronco: bool = objeto in rotinas.reservas
+		if arvores.usa_corpo(objeto):
+			if objeto not in arvores.corpos:
+				arvores.ativar(objeto, voos[objeto])
+			arvores.avancar(objeto, dt)
+			continue
 		if tronco and objeto in quedas:
 			if quedas[objeto].tempo >= 0.70:
 				pedras.avancar(self, objeto, dt, true)
@@ -741,9 +752,11 @@ func atualizar_voos(dt: float) -> void:
 
 # assentado: a física já deixou o objeto em repouso (pedra rolando, árvore tombando, corpo arremessado).
 # Ele fica onde parou; só é acomodado se tiver terminado em cima de outra coisa.
-func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, assentado := false) -> void:
+# fisica: a árvore parou no corpo rígido (R14). Fica exatamente como ele deixou: sem endireitar nem acomodar.
+func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, assentado := false, fisica := false) -> void:
 	var fonte: bool = objeto in rotinas.reservas
-	if solo != null:
+	# A árvore do corpo rígido já fez o baque nas pancadas; parar não faz barulho.
+	if solo != null and not fisica:
 		som.tocar(baque_de(objeto))
 	if solo == null:
 		if fonte:
@@ -777,6 +790,8 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			tutu.animacao.reagir("comer")
 			remover_arvore(objeto)
 			return
+		if fisica:
+			return
 		# A árvore ocupa espaço diferente deitada. Definir a posição do tronco antes de acomodar.
 		if not (assentado and arvore_deitada(objeto)):
 			objeto.rotation.z = PI/2 if lancado or deitar or construcao.ligado(p, true) else 0.0
@@ -807,6 +822,14 @@ func projecao(caixa: AABB) -> Rect2:
 
 func area(objeto: Node3D, ponto: Vector3) -> Rect2:
 	return projecao(Transform3D(objeto.basis, ponto) * caixas[objeto])
+
+# No máximo um baque a cada 0,25 s por objeto, para um tronco rolando não metralhar o som.
+var ultimo_baque := {}
+func relogio_baque(objeto: Node3D) -> bool:
+	if tempo - ultimo_baque.get(objeto, -INF) < 0.25:
+		return false
+	ultimo_baque[objeto] = tempo
+	return true
 
 func arvore_deitada(objeto: Node3D) -> bool:
 	return objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb") and absf(objeto.basis.y.normalized().y) < 0.54
