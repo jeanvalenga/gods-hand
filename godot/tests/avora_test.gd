@@ -195,6 +195,12 @@ func testar() -> void:
 	root.add_child(vila)
 	await physics_frame
 	await physics_frame
+	ok = testar_estradas_r15(vila) and ok
+	vila.free()
+	vila = preload("res://avora.tscn").instantiate()
+	root.add_child(vila)
+	await physics_frame
+	await physics_frame
 	ok = testar_estrada_proibida(vila) and ok
 	ok = testar_inclinacao(vila) and ok
 	ok = testar_arvores(vila) and ok
@@ -3623,3 +3629,111 @@ func testar_moradia() -> bool:
 
 func em_passeio_ou_tarefa(m) -> bool:
 	return m.estado in ["passear", "passeio_pausa", "buscar", "trabalhar", "entregar", "templo", "rezar", "canteiro", "construir", "madeira_obra", "voltar", "espera", "livre"]
+
+# Diferença entre a faixa e o chão embaixo dela, no meio e nos lados de cada triângulo.
+func desvio_do_chao(vila, malha: Mesh) -> Vector2:
+	var faixa := Vector2(INF, -INF)
+	if malha == null:
+		return faixa
+	for k in malha.get_surface_count():
+		var vs: PackedVector3Array = malha.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]
+		for i in range(0, vs.size() - 2, 3):
+			for w in [Vector3(1, 1, 1) / 3, Vector3(0.5, 0.5, 0), Vector3(0, 0.5, 0.5), Vector3(0.5, 0, 0.5)]:
+				var p: Vector3 = vs[i] * w.x + vs[i + 1] * w.y + vs[i + 2] * w.z
+				var solo = vila.solo_em(p)
+				if solo == null or solo.y < 0.8:
+					continue
+				faixa.x = minf(faixa.x, p.y - solo.y)
+				faixa.y = maxf(faixa.y, p.y - solo.y)
+	return faixa
+
+func arrastar_da_ponta(c, ponto: Vector2) -> bool:
+	if not c.copiar(c.vila.solo_em(Vector3(ponto.x, 0, ponto.y))):
+		return false
+	c.pendente = false
+	c.copiando = false
+	return true
+
+# R15 · Estradas: prévia rente ao relevo (também a vermelha), ponta com folga e anel, continuar a
+# estrada em obra e emenda sem quina na ponta.
+func testar_estradas_r15(vila) -> bool:
+	var c = vila.construcao
+	var r = vila.rotinas
+	r.estoque.madeira = 300
+	var resultados := {}
+	seed(7)
+	var baixo := 0.0
+	var alto := 0.0
+	var vermelhas := 0
+	for k in 30:
+		var t := PackedVector2Array([c.cidade(randf_range(-70, 70), randf_range(-60, 60))])
+		var d := Vector2.from_angle(randf() * TAU)
+		var curva := randf_range(-0.12, 0.12)
+		for i in 40:
+			d = d.rotated(curva)
+			t.append(t[-1] + d)
+		c.selecionar("Estrada")
+		c.inicio = t[0]
+		c.trilha = t
+		c.desenhar_faixa()
+		for malha in [c.molde.get_child(0).mesh, c.ruim.mesh]:
+			var desvio := desvio_do_chao(vila, malha)
+			if is_finite(desvio.x):
+				baixo = minf(baixo, desvio.x)
+				alto = maxf(alto, desvio.y)
+		if c.ruim.mesh != null:
+			vermelhas += 1
+		c.cancelar()
+	resultados.relevo = baixo >= -0.12 and alto <= 0.35 and vermelhas > 0
+	print("Prévia e relevo: entra %.2f m, sobe %.2f m, %d vermelhas" % [baixo, alto, vermelhas])
+	# Ponta livre de uma rua de terra pronta, longe da praça.
+	var achada = null
+	for perto in [Vector2(74,-14), Vector2(-76,10), Vector2(-4,62)]:
+		var candidata = c.ponta_perto(c.cidade(perto.x, perto.y))
+		if candidata != null and candidata.direcao != Vector2.ZERO:
+			achada = candidata
+			break
+	resultados.rua = achada != null
+	if achada == null:
+		print("R15 ", resultados)
+		return false
+	var ponta: Vector2 = achada.ponto
+	var saida: Vector2 = achada.direcao
+	var lado := saida.orthogonal()
+	# Folga: 2,5 m ao lado da ponta ainda pega; 4 m já é arrastar a câmera.
+	resultados.folga = c.origem_do_arrasto(ponta + lado * 2.5) == ponta and c.origem_do_arrasto(ponta + lado * 4.5) == null
+	var solo_perto = vila.solo_em(Vector3(ponta.x + lado.x * 2, 0, ponta.y + lado.y * 2))
+	c.destacar_ponta(solo_perto)
+	var anel: bool = c.marca_ponta != null and c.marca_ponta.visible and r.plano(c.marca_ponta.position).distance_to(ponta) < 0.01
+	c.destacar_ponta(null)
+	resultados.anel = anel and not c.marca_ponta.visible
+	# Emenda sem quina: puxando para o lado, a estrada nova sai na direção da rua e faz a curva.
+	resultados.emenda = arrastar_da_ponta(c, ponta + lado * 1.5) and c.direcao_inicial.is_equal_approx(saida)
+	tracar_mais(c, reta(ponta, ponta + lado * 12))
+	var primeiro: Vector2 = c.trilha[0].direction_to(c.trilha[1]) if c.trilha.size() > 1 else Vector2.ZERO
+	resultados.emenda = resultados.emenda and c.trilha.size() > 3 and absf(primeiro.angle_to(saida)) <= c.GIRO_MAX + 0.01
+	c.cancelar()
+	# Continuar a estrada recém-projetada: a obra (ainda não pronta) já tem ponta para arrastar.
+	var obra_ok := false
+	for desvio in [0.0, 0.35, -0.35, 0.7, -0.7]:
+		var rumo := saida.rotated(desvio)
+		if not arrastar_da_ponta(c, ponta):
+			break
+		tracar_mais(c, reta(ponta, ponta + rumo * 12))
+		if c.valido:
+			c.confirmar()
+			obra_ok = true
+			break
+		c.cancelar()
+	c.cancelar()
+	resultados.obra = obra_ok and not c.obras.is_empty() and not c.vias.back().pronta
+	if resultados.obra:
+		var fim_obra: Vector2 = c.vias.back().b
+		var rumo2: Vector2 = c.vias.back().a.direction_to(fim_obra)
+		resultados.continuar = arrastar_da_ponta(c, fim_obra + rumo2 * 1.0)
+		tracar_mais(c, reta(fim_obra, fim_obra + rumo2 * 8))
+		resultados.continuar = resultados.continuar and c.valido and c.direcao_inicial != Vector2.ZERO
+		c.cancelar()
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("R15 estradas ", resultados, " ", ok)
+	return ok

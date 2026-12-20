@@ -123,10 +123,12 @@ Ordem R16 → R13 → R12 → R15 → R14. Commits separados, com as três suít
 
 - [x] R13 · No branch `moradia`, aguardando revisão. Cada aldeão tem casa fixa, com até 3 moradores, e só os moradores entram. Nascimento só em casa com vaga. Sem vaga, o aldeão descansa sentado na praça, o painel mostra "Sem casa N" e ele ganha a vaga mais perto quando surgir. Casa nova abriga primeiro quem está sem casa. Saves antigos com casa lotada são redistribuídos ao carregar. O save guarda a residência (-1 sem casa). Apontar uma casa mostra a ocupação (2/3). A perda de casa já está pronta no código, mas o jogo ainda não destrói casas.
 - [x] R12 · Menu inicial com Continuar (o salvamento automático), Novo jogo (pede confirmação quando há save), Carregar (automático e espaços), Opções (as mesmas da pausa) e Sair. A ilha continua girando ao fundo. Saíram o objetivo e os textos longos. Só aparece aviso quando o save não abre. Créditos discretos no rodapé.
-- [ ] R15 · Facilitar arrasto nas pontas, indicar ponto de partida e permitir estender via em construção. Corrigir o molde que atravessa o relevo e as emendas em curvas.
+- [x] R15 · No branch `estradas`, aguardando revisão. A ponta da rua pega com até 3 m de folga e ganha um anel dourado sob a mão. A estrada em obra já pode ser continuada pela ponta. Puxada de uma ponta livre, a estrada nova sai na direção da rua e curva aos poucos, sem quina na emenda. A faixa, inclusive a vermelha, tem cinco colunas de través na altura do chão. O chão passava até 0,41 m por dentro dela e agora no máximo 0,08 m, e ela não mergulha mais onde falta chão. Desenhar 60 m custa cerca de 10 ms, antes 7 ms. Longe das pontas, o arrasto continua movendo a câmera.
 - [ ] R14 · Prova com uma árvore usando RigidBody3D apenas em movimento, colisão de tronco e copa, repouso sem teleporte, preservar as pedras. Validar antes de ampliar às demais espécies.
 
 ## Checklist das 17h
+
+- [ ] **R15** · Puxar estrada da ponta de uma rua pronta e de uma em obra, chegando de lado, e ver o anel. Desenhar sobre morro e beira de água e ver a prévia (verde e vermelha) colada no chão. Puxar de lado a partir da ponta e ver a curva sem quina. Arrastar perto da rua, longe da ponta, e ver a câmera mexer.
 
 - [ ] **R12** · Abrir o jogo com e sem save. Conferir a janela enxuta, o rodapé dos créditos, Carregar e Opções voltando para a tela inicial com Esc, e o Novo jogo pedindo confirmação.
 
