@@ -7,7 +7,13 @@ class Morador:
 	# Entrada da casa onde mora (R13). Nulo: sem casa, descansa na praça.
 	var casa: Node3D
 	var tipo: String
-	var fonte: Node3D
+	var saldo: RefCounted
+	var fonte: Node3D:
+		set(n):
+			if saldo and n != fonte:
+				saldo.reservas.erase(get_instance_id())
+				saldo = null
+			fonte = n
 	var alvo: Vector3
 	var caminho := PackedVector2Array()
 	var velocidade := 0.0
@@ -839,13 +845,44 @@ func distribuir() -> void:
 	convocar_obras(livres)
 	if livres.is_empty():
 		return
+	# Uma fila curta para troncos em repouso e pilhas, separada da extração normal.
+	var lenha = vila.lenha
+	var madeira := livres.filter(func(m): return m.tipo == "madeira")
+	if not madeira.is_empty() and (not lenha.caidas.is_empty() or not lenha.pilhas.is_empty()):
+		var fila: Array = lenha.caidas.keys()
+		for n in lenha.pilhas:
+			if not lenha.cheia() or not n.get_meta("patio"):
+				fila.append(n)
+		var centro: Vector3 = vila.get_node("Deposito").position
+		fila.sort_custom(func(a,b):
+			var rua: bool = lenha.na_rua(a)
+			if rua != lenha.na_rua(b):
+				return rua
+			return a.position.distance_squared_to(centro) < b.position.distance_squared_to(centro))
+		for n in fila:
+			if madeira.is_empty() or orcamento <= 0:
+				break
+			if n in ocupadas or n == vila.segurado or n == vila.tutu.carga or n == vila.tutu.arvore or n in vila.voos or n in vila.milagres.incendios:
+				continue
+			if n in lenha.pilhas and lenha.pilhas[n].reservado >= lenha.pilhas[n].quantidade:
+				continue
+			var coletor := reservar(madeira, n, n.position, "buscar")
+			if coletor:
+				livres.erase(coletor)
+				lenha.atribuir(coletor,n)
+	if livres.is_empty() or orcamento <= 0:
+		return
+	var cheio: bool = lenha.cheia()
 	var fontes := {"madeira": [], "pedra": []}
 	for n in reservas:
-		if n in ocupadas or reservas[n] <= 0 or n == vila.segurado or n == vila.tutu.carga or n in vila.voos or n in vila.milagres.incendios:
+		if n in lenha.caidas or n in ocupadas or reservas[n] <= 0 or n == vila.segurado or n == vila.tutu.carga or n in vila.voos or n in vila.milagres.incendios:
 			continue
 		if tentativas.has(n.get_instance_id()) and tentativas[n.get_instance_id()].depois > relogio:
 			continue
-		fontes["pedra" if n.scene_file_path.ends_with("/pedra.glb") else "madeira"].append(n)
+		if n.scene_file_path.ends_with("/pedra.glb"):
+			fontes.pedra.append(n)
+		elif not cheio:
+			fontes.madeira.append(n)
 	# Alternar para que a fila de madeira nunca monopolize as buscas.
 	var tipos := ["madeira", "pedra"]
 	if primeiro_tipo == "pedra":
@@ -960,7 +997,7 @@ func rota_pela_rede(a: Vector2i, b: Vector2i, so_rede: bool) -> PackedVector2Arr
 func abrir_rede(p: Vector2i) -> void:
 	celulas_rede[p] = true
 	# Passeios e trechos pela rede usam a mesma preferência pelo centro da rua.
-	rede.set_point_weight_scale(p, mapa.get_point_weight_scale(p))
+	rede.set_point_weight_scale(p, 30.0 if p in vila.lenha.bloqueios else mapa.get_point_weight_scale(p))
 	if not mapa.is_point_solid(p):
 		rede.set_point_solid(p, false)
 	rede_suja = true
@@ -1428,6 +1465,10 @@ func velocidade_alvo(estado: String, na_via: bool) -> float:
 
 func andar(m: Morador, dt: float) -> void:
 	var p := plano(m.corpo.position)
+	if not vila.lenha.bloqueios.is_empty():
+		vila.lenha.contornar(m,p)
+		if m.caminho.is_empty():
+			return
 	var velocidade := velocidade_alvo(m.estado, vila.construcao.ligado(p))
 	var correr := velocidade > 3
 	# Em cidade grande, quem está longe da câmera segue a rota ponto a ponto (mais barato e não se vê).
@@ -1554,11 +1595,14 @@ func andar(m: Morador, dt: float) -> void:
 			if not ir(m, posto_de_trecho(m.obra, m.trecho), "canteiro"):
 				m.esperar()
 		"entregar":
-			estoque[m.tipo] += m.carga
-			estoque.madeira += m.madeira
-			m.carga = 0
-			m.madeira = 0
-			m.pacote.hide()
+			if m.tipo == "madeira":
+				m.carga = vila.lenha.entregar(m.carga)
+			else:
+				estoque[m.tipo] += m.carga
+				m.carga = 0
+			if m.madeira > 0:
+				m.madeira = vila.lenha.entregar(m.madeira)
+			mostrar_pacote(m)
 			m.viagens += 1
 			m.esperar()
 		"passear":
@@ -1798,6 +1842,12 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			m.tempo = 2
 			decidir(m)
 		"trabalhar":
+			if m.fonte in vila.lenha.caidas:
+				vila.lenha.cortar(m)
+				return
+			if m.fonte in vila.lenha.pilhas:
+				vila.lenha.recolher(m)
+				return
 			reservas[m.fonte] -= 1
 			m.carga += 1
 			mostrar_pacote(m)

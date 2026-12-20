@@ -67,6 +67,7 @@ var pos_pressao := Vector2.ZERO
 var pose_original: Transform3D
 var pedras := preload("res://pedra_fisica.gd").new()
 # R14: árvores em movimento usam RigidBody3D; paradas, voltam a ser nós comuns.
+var lenha = preload("res://madeira.gd").new(self)
 var arvores = preload("res://arvore_fisica.gd").new(self)
 var quedas := {}
 var vista_no_clique := Transform3D()
@@ -386,7 +387,14 @@ func caixa_local(objeto: Node3D) -> AABB:
 		caixa = caixa.merge(local * parte.get_aabb())
 	return caixa
 
+func ocupado_lenha(p: Vector3) -> bool:
+	for n in caixas:
+		if n != segurado and n not in voos and n.position.distance_squared_to(p) < 4:
+			return true
+	return false
+
 func remover_arvore(arvore: Node3D) -> void:
+	lenha.liberar(arvore)
 	if tutu.arvore == arvore:
 		tutu.arvore = null
 		tutu.parar()
@@ -419,6 +427,8 @@ func cancelar(restaurar := false) -> void:
 		# Pego no ar: volta a cair de onde estava, sem velocidade, em vez de ficar parado no ar.
 		if pego_no_ar:
 			voos[segurado] = Vector3.ZERO
+		elif segurado in rotinas.reservas:
+			lenha.marcar(segurado)
 		segurado = null
 	na_mao = false
 	apertou_em = -1
@@ -471,11 +481,15 @@ func destacar(novo: Node3D) -> void:
 	if is_instance_valid(iluminado):
 		if iluminado == novo:
 			return
+		if iluminado is MeshInstance3D:
+			iluminado.material_overlay = null
 		for parte in iluminado.find_children("*","MeshInstance3D"):
 			if parte.material_overlay == brilho:
 				parte.material_overlay = null
 	iluminado = novo
 	if novo:
+		if novo is MeshInstance3D:
+			novo.material_overlay = brilho
 		for parte in novo.find_children("*","MeshInstance3D"):
 			if not parte.material_overlay:
 				parte.material_overlay = brilho
@@ -539,6 +553,7 @@ func mouse(event: InputEventMouse) -> void:
 				return
 			if segurado:
 				som.tocar("pegar")
+				lenha.cancelar(segurado)
 				pego_no_ar = segurado in voos
 				if pego_no_ar:
 					tirar_do_voo(segurado)
@@ -815,6 +830,9 @@ func atualizar_voos(dt: float) -> void:
 # Ele fica onde parou; só é acomodado se tiver terminado em cima de outra coisa.
 # fisica: a árvore parou no corpo rígido (R14). Fica exatamente como ele deixou: sem endireitar nem acomodar.
 func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, assentado := false, fisica := false) -> void:
+	if objeto in lenha.pilhas:
+		lenha.soltar(objeto, solo)
+		return
 	var fonte: bool = objeto in rotinas.reservas
 	# A árvore do corpo rígido já fez o baque nas pancadas; parar não faz barulho.
 	if solo != null and not fisica:
@@ -826,6 +844,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			for m in rotinas.moradores:
 				if m.corpo == objeto:
 					m.animar("Man_Death")
+					m.fonte = null
 					rotinas.moradores.erase(m)
 					break
 			caixas.erase(objeto)
@@ -841,17 +860,21 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 		if pedra:
 			rotinas.estoque.pedra += 3
 		else:
-			rotinas.estoque.madeira += 4
+			var sobra: int = lenha.entregar(lenha.rendimento(objeto))
+			if sobra > 0:
+				lenha.criar(solo, sobra)
 			missao("Madeira")
 		remover_arvore(objeto)
 		return
 	var lancado := not Vector2(impacto.x,impacto.z).is_zero_approx()
 	if fonte and not pedra:
+		lenha.liberar(objeto)
 		if p.distance_to(rotinas.plano(tutu.corpo.position)) < 3.8:
 			tutu.animacao.reagir("comer")
 			remover_arvore(objeto)
 			return
 		if fisica:
+			lenha.marcar(objeto)
 			return
 		# A árvore ocupa espaço diferente deitada. Definir a posição do tronco antes de acomodar.
 		if not (assentado and arvore_deitada(objeto)):
@@ -867,6 +890,8 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 				tutu.alinhar(-3)
 				break
 	acomodar(objeto, solo, assentado)
+	if fonte and not pedra:
+		lenha.marcar(objeto)
 	# B5: o aldeão arremessado cai, desliza e levanta uma única vez.
 	for m in rotinas.moradores:
 		if m.corpo == objeto:

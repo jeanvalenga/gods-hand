@@ -33,6 +33,8 @@ var peso := 0.0
 const VOLUME_MAXIMO := 12.0
 
 func peso_da_pedra(objeto: Node3D, caixa: AABB) -> float:
+	if objeto.has_meta("peso_lenha"):
+		return objeto.get_meta("peso_lenha")
 	if not objeto.scene_file_path.ends_with("/pedra.glb"):
 		return 0.0
 	return caixa.get_volume() * absf(objeto.global_basis.determinant()) / VOLUME_MAXIMO
@@ -153,6 +155,8 @@ func pegar(objeto: Node3D, fogo: bool, caixa: AABB) -> void:
 	gesto = 0
 	fechamento = 0
 	var tipo := objeto.scene_file_path.get_file().get_basename()
+	if objeto.has_meta("peso_lenha"):
+		tipo = "pedra"
 	forma = 2 if fogo else (1 if tipo == "pedra" else 0)
 	largura = [0.65,0.95,1.0][forma]
 	tamanho = objeto.scale.x

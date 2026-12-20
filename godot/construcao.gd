@@ -696,7 +696,7 @@ func validar_predio(p: Vector3) -> bool:
 			return false
 	for n in vila.caixas:
 		if n != vila.tutu.carga and n not in vila.voos and lote.grow(0.8).has_point(Vector2(n.position.x,n.position.z)):
-			if n.scene_file_path == vila.ALDEAO.resource_path or n.scene_file_path.ends_with("/pedra.glb"):
+			if n in vila.lenha.pilhas or n.scene_file_path == vila.ALDEAO.resource_path or n.scene_file_path.ends_with("/pedra.glb"):
 				return false
 			limpar.append(n)
 	for x in range(-3,4):
@@ -775,7 +775,7 @@ func validar_estrada(p: Vector3) -> bool:
 			continue
 		var pos := Vector2(n.position.x,n.position.z)
 		if distancia_da_trilha(pos, trilha) < MEIA_LARGURA + 1.2:
-			if n.scene_file_path.ends_with("/pedra.glb"):
+			if n in vila.lenha.pilhas or n.scene_file_path.ends_with("/pedra.glb"):
 				ok = false
 				pedras.append(pos)
 			else:

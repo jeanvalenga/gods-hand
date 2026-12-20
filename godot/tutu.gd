@@ -184,6 +184,7 @@ func ir(p: Vector2) -> bool:
 func disponivel(n: Node3D) -> bool:
 	return (is_instance_valid(n) and vila.rotinas.reservas.get(n,0) > 0
 		and not n.scene_file_path.ends_with("/pedra.glb")
+		and (n not in vila.lenha.caidas or not vila.rotinas.moradores.any(func(m): return m.fonte == n))
 		and n != vila.segurado and n not in vila.voos and n not in vila.milagres.incendios)
 
 func buscar() -> void:
@@ -259,9 +260,11 @@ func atualizar(dt: float, chao: Variant) -> void:
 		velocidade = 4.8
 		var deposito: Vector2 = r.plano(vila.get_node("Deposito").position)
 		if p.distance_to(deposito) < 8:
+			var sobra: int = vila.lenha.entregar(vila.lenha.rendimento(carga))
+			if sobra > 0:
+				vila.lenha.criar(corpo.position, sobra)
 			vila.remover_arvore(carga)
 			carga = null
-			r.estoque.madeira += 4
 			vila.som.tocar("entrega")
 			vila.missao("Madeira")
 			arremessou = false
@@ -276,6 +279,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 			arvore = null
 			parar()
 		elif p.distance_to(r.plano(arvore.position)) < 3.5:
+			vila.lenha.cancelar(arvore)
 			carga = arvore
 			arvore = null
 			parar()

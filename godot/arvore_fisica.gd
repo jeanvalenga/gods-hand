@@ -202,7 +202,7 @@ func refazer_obstaculos() -> void:
 		var giro := objeto.basis.orthonormalized()
 		var chave: int = objeto.get_instance_id()
 		vistas[chave] = true
-		if objeto.scene_file_path.ends_with("/pedra.glb"):
+		if objeto in v.lenha.pilhas or objeto.scene_file_path.ends_with("/pedra.glb"):
 			caixa_estatica(chave, Transform3D(giro, objeto.to_global(caixa.get_center())), caixa.size * escala * 0.8)
 		else:
 			var altura := caixa.end.y * escala.y * 0.6

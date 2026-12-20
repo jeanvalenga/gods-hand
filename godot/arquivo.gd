@@ -10,6 +10,12 @@ static func capturar(v) -> Dictionary:
 	var r = v.rotinas
 	var t = v.tutu
 	var cidade: Dictionary = v.cidade.dados()
+	cidade.estoque = v.cidade.estoque.duplicate()
+	cidade.pilhas = []
+	var indices := {}
+	for n in v.lenha.pilhas:
+		indices[n] = cidade.pilhas.size()
+		cidade.pilhas.append({corpo=corpo(v,n), quantidade=v.lenha.pilhas[n].quantidade, patio=n.get_meta("patio")})
 	cidade.obras = []
 	cidade.pessoas = []
 	var dados := {
@@ -42,6 +48,12 @@ static func capturar(v) -> Dictionary:
 		# R13: índice da casa onde mora; -1 sem casa.
 		cidade.pessoas.append({casa=casas.find(m.casa.get_parent()) if m.casa else -1, corpo=dados_corpo,
 			variante=m.corpo.get_meta("variante"), tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, madeira=m.madeira, viagens=m.viagens, rezou=m.ja_rezou})
+		# O índice da pilha e a pessoa substituem os IDs transitórios do motor.
+		if m.fonte in indices or (m.estado == "entregar" and m.carga > 0):
+			cidade.pessoas.back().transporte = {
+				pilha=indices.get(m.fonte,-1), reservado=m.saldo.reservas.get(m.get_instance_id(),0) if m.saldo else 0,
+				estado=m.estado, tempo=m.tempo, caminho=m.caminho.duplicate(), alvo=m.alvo,
+				saida=m.depois_de_sair.duplicate(true)}
 		if m.estado in ["voltar", "entrar", "em_casa", "sair", "praca"] and m.corpo != v.segurado and m.corpo != t.carga and m.corpo not in v.voos:
 			cidade.pessoas.back().visita = {estado=m.estado, sem_tarefa=m.sem_tarefa, tempo=m.tempo, caminho=m.caminho.duplicate(), alvo=m.alvo}
 	for n in r.reservas.keys() + v.milagres.brotos.keys():
@@ -92,6 +104,11 @@ static func restaurar(v, d: Dictionary) -> void:
 	v.milagres.restaurar_flores(d.get("flores", []))
 	for o in cidade.obras:
 		v.construcao.restaurar(o)
+	var pilhas := []
+	for item in cidade.get("pilhas", []):
+		var n = v.lenha.criar(item.corpo.pose.origin,item.quantidade,item.patio)
+		posicionar(v,n,item.corpo)
+		pilhas.append(n)
 	var casas: Array = v.construcao.casas_em_ordem()
 	for antigo in r.moradores:
 		v.caixas.erase(antigo.corpo)
@@ -112,7 +129,17 @@ static func restaurar(v, d: Dictionary) -> void:
 		m.viagens = p.viagens
 		m.ja_rezou = p.rezou
 		r.mostrar_pacote(m)
-		if p.has("visita"):
+		if p.has("transporte"):
+			var tarefa = p.transporte
+			if tarefa.pilha >= 0:
+				v.lenha.atribuir(m, pilhas[tarefa.pilha], tarefa.reservado)
+			m.estado = tarefa.estado
+			m.caminho = tarefa.caminho.duplicate()
+			m.alvo = tarefa.alvo
+			m.tempo = tarefa.tempo
+			m.depois_de_sair = tarefa.saida.duplicate(true)
+			m.animar("Man_Clapping" if m.estado == "trabalhar" else "Man_Walk")
+		elif p.has("visita"):
 			m.estado = p.visita.estado
 			m.sem_tarefa = p.visita.get("sem_tarefa",false)
 			m.tempo = p.visita.tempo
@@ -158,6 +185,8 @@ static func restaurar(v, d: Dictionary) -> void:
 	t.espera = d.tutu[3]
 	v.fixos[v.indice_tutu] = Rect2(r.plano(t.corpo.position),Vector2.ZERO).grow(t.RAIO)
 	v.realocar_fontes()
+	for n in r.reservas:
+		v.lenha.marcar(n)
 	for i in 5:
 		v.set(["alvo","altura_vista","distancia","giro","inclinacao"][i], d.camera[i])
 	v.atualizar_camera()
@@ -203,6 +232,22 @@ static func ler(caminho: String) -> Dictionary:
 	for c in d.cidades:
 		if not c is Dictionary or not c.has_all(["id","dono","estoque","pessoas","obras","nivel","nascimento"]):
 			return {}
+		var saldos := []
+		for item in c.get("pilhas", []):
+			if not item is Dictionary or not item.has_all(["corpo","quantidade","patio"]) or not item.quantidade is int or item.quantidade < 1 or item.quantidade > preload("res://madeira.gd").MAX_PILHA:
+				return {}
+			saldos.append(item.quantidade)
+		for pessoa in c.pessoas:
+			if not pessoa.has("transporte"):
+				continue
+			var t = pessoa.transporte
+			if not t is Dictionary or not t.has_all(["pilha","reservado","estado","tempo","caminho","alvo","saida"]) or not t.pilha is int or not t.reservado is int:
+				return {}
+			if t.pilha == -1 and t.estado == "entregar" and t.reservado == 0:
+				continue
+			if t.pilha < 0 or t.pilha >= saldos.size() or t.reservado < 1 or t.reservado > saldos[t.pilha]:
+				return {}
+			saldos[t.pilha] -= t.reservado
 	for f in d.fontes:
 		if f.modelo not in MODELOS:
 			return {}
