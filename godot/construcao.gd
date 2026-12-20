@@ -1012,7 +1012,7 @@ func desenhar_faixa(pedras := []) -> bool:
 		else:
 			continue
 		if not juncoes.any(func(j): return j.c.distance_to(centro) < 1.5):
-			juncoes.append({c=centro, arco=i*passo})
+			juncoes.append({c=centro, arco=i*passo, via=causa if causa is Dictionary else null, fora=i-1 if cobre[i] else i})
 	# R15: cinco colunas de través, cada uma na altura do chão embaixo dela. Com só as duas bordas,
 	# o chão subia no meio da faixa (crista) e ela passava por dentro do relevo, ou ficava no ar numa vala.
 	# Fora da ilha (sem chão), a coluna fica na altura do eixo, para a prévia vermelha não mergulhar.
@@ -1050,6 +1050,12 @@ func desenhar_faixa(pedras := []) -> bool:
 	vermelho.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tem_vermelho := false
 	var obstaculos := obstaculos_da_faixa(pontos)
+	# Junção contínua (Jean 20 dez): cantos arredondados com o ladrilho da rua antiga; a faixa nova
+	# é recortada fora deles.
+	var pecas := pecas_de_juncao(pontos)
+	ultimas_pecas = pecas
+	for peca in pecas:
+		obstaculos.append({forma=peca.forma, caixa=peca.caixa, arco=-INF})
 	for i in range(1, pontos.size()):
 		var a: Dictionary = pontos[i-1]
 		var b: Dictionary = pontos[i]
@@ -1072,6 +1078,13 @@ func desenhar_faixa(pedras := []) -> bool:
 			if vermelha:
 				for v in quadro:
 					vermelho.add_vertex(v[0].colunas[v[1]] + Vector3.UP*0.03)
+	for peca in pecas:
+		var k := mini(int(peca.arco / TRECHO), total_trechos - 1)
+		for idx in Geometry2D.triangulate_polygon(peca.forma):
+			faixas[k].set_normal(Vector3.UP)
+			faixas[k].set_uv(peca.uvs[idx])
+			faixas[k].add_vertex(peca.pontos[idx])
+		vazias[k] = false
 	var malha := ArrayMesh.new()
 	superficies = []
 	cobra = []
@@ -1087,6 +1100,104 @@ func desenhar_faixa(pedras := []) -> bool:
 	molde.get_child(0).mesh = malha
 	ruim.mesh = vermelho.commit() if tem_vermelho else null
 	return ok
+
+# Junção em T contínua (Jean 20 dez). Onde a estrada nova sai de (ou chega em) uma estrada construída,
+# dois cantos arredondados ligam a beira da antiga às beiras da nova. Eles usam o ladrilho da antiga
+# (mesmo arco e mesma lateral), então a antiga parece abrir para a nova, sem a beira atravessando a
+# emenda. Ficam na malha da estrada nova: apagar a nova devolve a antiga inteira.
+const RAIO_CANTO := 0.8
+var ultimas_pecas: Array = []
+const PONTOS_CANTO := 6
+
+func pecas_de_juncao(pontos: Array) -> Array:
+	var pecas := []
+	for j in juncoes:
+		if j.via == null:
+			continue
+		var antiga = arco_na_estrada(j.via, j.c)
+		if antiga == null:
+			continue
+		var d: Vector2 = antiga.direcao
+		var lateral := d.orthogonal()
+		var fora: Dictionary = pontos[j.fora]
+		var n := lateral if (fora.c - j.c).dot(lateral) >= 0 else -lateral
+		var u: Vector2 = fora.dir if fora.dir.dot(n) >= 0 else -fora.dir
+		if u.dot(n) < 0.3:
+			continue
+		var raio: float = j.via.raio
+		var e: Vector2 = j.c + n * raio
+		# A nova cruza a beira da antiga no ponto do eixo dela que fica sobre a beira.
+		var cruza = Geometry2D.line_intersects_line(fora.c, u, e, d)
+		if cruza != null:
+			e = cruza
+		var m := u.orthogonal()
+		var forma := PackedVector2Array()
+		var cantos := {}
+		for s in [-1.0, 1.0]:
+			# Centro do canto: a RAIO_CANTO da beira da antiga e a RAIO_CANTO da beira da nova, por fora.
+			var beira_nova: Vector2 = e + m * s * MEIA_LARGURA
+			var linha: Vector2 = beira_nova + m * s * RAIO_CANTO
+			var achado = Geometry2D.line_intersects_line(linha, u, e + n * RAIO_CANTO, d)
+			if achado == null:
+				break
+			var centro: Vector2 = achado
+			var na_antiga: Vector2 = centro - n * RAIO_CANTO
+			var na_nova: Vector2 = centro - m * s * RAIO_CANTO
+			var arco := []
+			var a0 := (na_antiga - centro).angle()
+			var a1 := (na_nova - centro).angle()
+			var giro := angle_difference(a0, a1)
+			for k in PONTOS_CANTO + 1:
+				arco.append(centro + Vector2.from_angle(a0 + giro * k / PONTOS_CANTO) * RAIO_CANTO)
+			cantos[s] = arco
+		if cantos.size() < 2:
+			continue
+		# Contorno: beira da antiga de um canto ao outro, canto +1, atravessa a nova, canto -1 de volta.
+		var direita: Array = cantos[1.0]
+		var esquerda: Array = cantos[-1.0]
+		var contorno := [direita[0]]
+		contorno.append_array(direita.slice(1))
+		var volta := esquerda.duplicate()
+		volta.reverse()
+		contorno.append_array(volta)
+		for q in contorno:
+			forma.append(q)
+		if Geometry2D.is_polygon_clockwise(forma):
+			forma.reverse()
+		var pontos3 := []
+		var uvs := []
+		for q in forma:
+			var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+			var y: float = (solo.y if solo != null else fora.altura) + 0.13 + 0.05 * nivel_novo + 0.01
+			pontos3.append(Vector3(q.x, y, q.y))
+			uvs.append(Vector2(antiga.arco + (q - j.c).dot(d), (q - j.c).dot(lateral)) * LADRILHO)
+		var caixa := Rect2(forma[0], Vector2.ZERO)
+		for q in forma:
+			caixa = caixa.expand(q)
+		pecas.append({forma=forma, pontos=pontos3, uvs=uvs, caixa=caixa, arco=j.arco})
+	return pecas
+
+# Arco e direção da estrada construída (pronta ou em obra) no ponto do eixo dela, para o ladrilho
+# dos cantos continuar o dela. Ruas do mapa (sem traçado) não entram.
+func arco_na_estrada(via: Dictionary, p: Vector2) -> Variant:
+	for o in historico:
+		if o.tipo != "Estrada" or not o.has("vias"):
+			continue
+		if not o.vias.any(func(lista): return lista.any(func(v): return is_same(v, via))):
+			continue
+		var t: PackedVector2Array = o.trilha
+		var melhor := INF
+		var resposta = null
+		var arco := 0.0
+		for i in range(1, t.size()):
+			var q := Geometry2D.get_closest_point_to_segment(p, t[i-1], t[i])
+			var dist := p.distance_to(q)
+			if dist < melhor:
+				melhor = dist
+				resposta = {arco=arco + t[i-1].distance_to(q), direcao=t[i-1].direction_to(t[i])}
+			arco += t[i-1].distance_to(t[i])
+		return resposta
+	return null
 
 # Áreas já calçadas perto do traçado: ruas (retângulo por pedaço e disco nas emendas), praça
 # e o próprio traçado mais de 4 m para trás. A faixa nova é recortada fora delas.
