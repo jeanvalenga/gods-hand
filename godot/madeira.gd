@@ -1,0 +1,245 @@
+extends RefCounted
+
+const Saldo = preload("res://saldo.gd")
+const MAX_PILHA := 16
+const CARGA := 4
+var deposito := Saldo.new("madeira", 100):
+	get:
+		# A restauração da cidade pode substituir o dicionário inteiro.
+		deposito.estoque = v.cidade.estoque
+		return deposito
+var v: Node3D
+var pilhas := {}
+var caidas := {}
+var bloqueios := {}
+var modelos := {}
+
+func _init(vila: Node3D) -> void:
+	v = vila
+
+func armazenar(n: int) -> int:
+	return deposito.receber(n)
+
+func cheia() -> bool:
+	return deposito.quantidade >= deposito.limite
+
+func rendimento(n: Node3D) -> int:
+	return mini(CARGA, v.rotinas.reservas.get(n, 0))
+
+# A malha inteira é compartilhada. Cada grupo de quatro unidades acrescenta
+# uma camada com menos toras. As duas pontas têm madeira clara exposta.
+func modelo(camadas: int) -> ArrayMesh:
+	if modelos.has(camadas):
+		return modelos[camadas]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in camadas:
+		for i in 4-j:
+			var centro := Vector3((i - (3-j)*0.5)*0.32, 0.16+j*0.28, 0)
+			var ponta := Vector3.BACK * (0.68 + 0.04*((i+j)%3))
+			for k in 10:
+				var a := Vector3.RIGHT.rotated(Vector3.BACK, TAU*k/10) * 0.16
+				var b := Vector3.RIGHT.rotated(Vector3.BACK, TAU*(k+1)/10) * 0.16
+				st.set_color(Color("75412a") if i%2 else Color("905238"))
+				for ponto in [a-ponta,a+ponta,b+ponta,a-ponta,b+ponta,b-ponta]:
+					st.add_vertex(centro+ponto)
+				st.set_color(Color("dbab70"))
+				for ponto in [ponta,b+ponta,a+ponta,-ponta,a-ponta,b-ponta]:
+					st.add_vertex(centro+ponto)
+	st.generate_normals()
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	st.set_material(material)
+	modelos[camadas] = st.commit()
+	return modelos[camadas]
+
+func atualizar(n: MeshInstance3D) -> void:
+	var qtd: int = pilhas[n].quantidade
+	if qtd <= 0:
+		pilhas.erase(n)
+		v.caixas.erase(n)
+		n.queue_free()
+		return
+	n.mesh = modelo(ceili(float(qtd)/CARGA))
+	n.set_meta("peso_lenha", float(qtd)/MAX_PILHA)
+	v.caixas[n] = n.mesh.get_aabb()
+
+func criar(p: Vector3, qtd: int, patio := false) -> MeshInstance3D:
+	assert(qtd > 0 and qtd <= MAX_PILHA)
+	var n := MeshInstance3D.new()
+	n.name = "Lenha"
+	n.position = p
+	n.set_meta("patio", patio)
+	v.add_child(n)
+	pilhas[n] = Saldo.new("madeira", MAX_PILHA, {"madeira": qtd})
+	atualizar(n)
+	return n
+
+func lugar_no_patio() -> Vector3:
+	var centro: Vector3 = v.get_node("Deposito").position
+	for raio in range(6, 100, 2):
+		for i in raio*3:
+			var p := centro + Vector3.RIGHT.rotated(Vector3.UP, TAU*i/(raio*3))*raio
+			var solo = v.solo_em(p)
+			if solo != null and solo.y > 1.9 and v.construcao.lugar_de_arvore(Vector2(p.x,p.z)) and not v.ocupado_lenha(solo):
+				return solo
+	return Vector3.INF
+
+func entregar(qtd: int) -> int:
+	var sobra := armazenar(qtd)
+	if sobra <= 0:
+		return 0
+	var centro: Vector3 = v.get_node("Deposito").position
+	var candidatas := pilhas.keys().filter(func(n):
+		return n != v.segurado and n not in v.voos and pilhas[n].quantidade < MAX_PILHA \
+			and n.position.distance_squared_to(centro) <= 16*16 and v.construcao.lugar_de_arvore(v.rotinas.plano(n.position)))
+	candidatas.sort_custom(func(a,b): return a.position.distance_squared_to(centro) < b.position.distance_squared_to(centro))
+	for n in candidatas:
+		sobra = pilhas[n].receber(sobra)
+		n.set_meta("patio", true)
+		atualizar(n)
+		if sobra == 0:
+			return 0
+	while sobra > 0:
+		var p := lugar_no_patio()
+		if not p.is_finite():
+			break # Manter a sobra com o transportador.
+		var lote := mini(sobra, MAX_PILHA)
+		criar(p, lote, true)
+		sobra -= lote
+	return sobra
+
+func soltar(n: MeshInstance3D, solo: Variant) -> void:
+	if solo == null:
+		pilhas[n].quantidade = 0
+	else:
+		n.position = solo
+		n.rotation = Vector3.ZERO
+		n.set_meta("patio", false)
+		if solo.distance_to(v.get_node("Deposito").position) < 5.5:
+			# A própria pilha não pode receber o seu excedente.
+			var saldo = pilhas[n]
+			pilhas.erase(n)
+			saldo.quantidade = entregar(saldo.quantidade)
+			pilhas[n] = saldo
+	atualizar(n)
+
+# Contagem por célula permite remover apenas um de dois troncos cruzados.
+# Na rede a penalidade mantém a conectividade mesmo na única rua do bairro.
+func marcar(n: Node3D) -> void:
+	if not v.arvore_deitada(n) or n in v.voos or n == v.tutu.carga:
+		return
+	liberar(n)
+	var a := Vector2(n.position.x, n.position.z)
+	var ponta: Vector3 = n.position + n.basis.y * v.caixas[n].end.y * 0.8
+	var b := Vector2(ponta.x, ponta.z)
+	var celulas := []
+	var faixa := Rect2(a, Vector2.ZERO).expand(b).grow(1.0)
+	for x in range(ceili(faixa.position.x), floori(faixa.end.x)+1):
+		for y in range(ceili(faixa.position.y), floori(faixa.end.y)+1):
+			var p := Vector2(x,y)
+			if p.distance_to(Geometry2D.get_closest_point_to_segment(p,a,b)) <= 0.92:
+				var id := Vector2i(x,y)
+				celulas.append(id)
+				bloqueios[id] = bloqueios.get(id,0)+1
+				if v.rotinas.celulas_rede.has(id):
+					v.rotinas.rede.set_point_weight_scale(id, 30.0)
+	caidas[n] = celulas
+
+func liberar(n: Node3D) -> void:
+	if not caidas.has(n):
+		return
+	for id in caidas[n]:
+		bloqueios[id] -= 1
+		if bloqueios[id] == 0:
+			bloqueios.erase(id)
+			if v.rotinas.celulas_rede.has(id):
+				v.rotinas.rede.set_point_weight_scale(id, v.rotinas.mapa.get_point_weight_scale(id))
+	caidas.erase(n)
+
+func na_rua(n: Node3D) -> bool:
+	if n in caidas:
+		for id in caidas[n]:
+			if v.rotinas.celulas_rede.has(id):
+				return true
+	return v.construcao.ligado(v.rotinas.plano(n.position))
+
+# Só calcula um contorno ao encontrar o obstáculo no próximo passo da rota.
+# O trecho restante é reaproveitado, sem atualizar o mapa da ilha.
+func contornar(m, p: Vector2) -> void:
+	var inicio := Vector2i(p.round())
+	if inicio in bloqueios or m.estado in ["entrar","sair"]:
+		return
+	var frente := Vector2i(p.move_toward(m.caminho[0], 1.2).round())
+	if frente not in bloqueios:
+		return
+	var local := AStarGrid2D.new()
+	local.region = Rect2i(inicio-Vector2i(8,8),Vector2i(17,17)).intersection(v.rotinas.mapa.region)
+	if not local.region.has_point(inicio):
+		return
+	local.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	local.update()
+	for x in range(local.region.position.x, local.region.end.x):
+		for y in range(local.region.position.y, local.region.end.y):
+			var id := Vector2i(x,y)
+			if id in bloqueios or v.rotinas.mapa.is_point_solid(id):
+				local.set_point_solid(id)
+	var k := 0
+	var destino := frente
+	while k < m.caminho.size():
+		destino = Vector2i(p.move_toward(m.caminho[k], 7).round())
+		if local.region.has_point(destino) and not local.is_point_solid(destino):
+			break
+		k += 1
+	if k == m.caminho.size():
+		# Não completar uma entrega nem cortar a distância por engano.
+		if m.estado == "passear" or p.distance_to(m.caminho[-1]) < 1.8:
+			m.caminho = PackedVector2Array([p])
+		else:
+			m.esperar()
+		return
+	var volta := local.get_point_path(inicio, destino)
+	if volta.is_empty():
+		m.esperar()
+		return
+	volta.remove_at(0)
+	volta.append_array(m.caminho.slice(k))
+	m.caminho = volta
+	m.ultimo_ponto = p
+
+func cancelar(n: Node3D) -> void:
+	if n not in pilhas and n not in caidas:
+		return
+	for m in v.rotinas.moradores:
+		if m.fonte == n:
+			m.esperar()
+	liberar(n)
+
+func cortar(m) -> void:
+	var n: Node3D = m.fonte
+	var qtd := rendimento(n)
+	var solo = v.solo_em(n.position)
+	m.fonte = null
+	v.remover_arvore(n)
+	if qtd > 0:
+		var pilha := criar(solo if solo != null else m.corpo.position, qtd)
+		atribuir(m, pilha)
+		m.alvo = pilha.position
+		m.tempo = 0.55
+	else:
+		m.esperar()
+
+func atribuir(m, n: Node3D, qtd := CARGA) -> void:
+	m.fonte = n
+	if n in pilhas:
+		m.saldo = pilhas[n]
+		m.saldo.reservar(m.get_instance_id(), qtd)
+
+func recolher(m) -> void:
+	var n: Node3D = m.fonte
+	m.carga += m.saldo.retirar(m.get_instance_id())
+	m.fonte = null
+	atualizar(n)
+	v.rotinas.mostrar_pacote(m)
+	m.esperar()
+	v.rotinas.decidir(m)
