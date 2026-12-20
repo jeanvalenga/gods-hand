@@ -77,6 +77,14 @@ const CURVA_DESDE = deg_to_rad(8.0)
 const ENCAIXE_ANGULO = deg_to_rad(3.0)
 # Filtro de tremida: perto do começo da reta, o desvio conta como se o mouse estivesse a esta distância.
 const DISTANCIA_DO_DESVIO = 6.0
+# Paralelismo (Jean 20 dez): com outra estrada perto (de 0,6 m de folga entre as beiras até 15 m de eixo
+# a eixo) e quase paralela (até ENCAIXE_PARALELO), a ponta segue a direção dela. A guia pontilhada
+# dourada mostra, à frente da ponta, a direção encaixada (rua vizinha ou 45°/90° da rua de origem).
+const ENCAIXE_PARALELO = deg_to_rad(5.0)
+const PARALELA_LONGE = 15.0
+const GUIA_COMPRIMENTO = 12.0
+var guia: MeshInstance3D
+var guia_feita := []
 # Só os testes forçam o modo ("livre", "reta" ou "assistido"); no jogo vem do teclado.
 var modo_forcado := ""
 var trilha := PackedVector2Array()
@@ -303,6 +311,7 @@ func cancelar() -> void:
 	inicio = null
 	trilha.clear()
 	ruim.mesh = null
+	esconder_guia()
 	estrada_copiada = false
 	direcao_inicial = Vector2.ZERO
 	normal_inicial = Vector2.ZERO
@@ -731,6 +740,7 @@ func validar_estrada(p: Vector3) -> bool:
 			anel.outer_radius = 0.95
 			visual.mesh = anel
 		visual.position = Vector3(fim.x,p.y+0.2,fim.y)
+		esconder_guia()
 		ultimo_trecho = null
 		devolver_mato()
 		return false
@@ -738,6 +748,7 @@ func validar_estrada(p: Vector3) -> bool:
 	if trilha.is_empty() or trilha[0] != inicio:
 		trilha = PackedVector2Array([inicio])
 	seguir_mouse(Vector2(p.x,p.z))
+	atualizar_guia()
 	fim = trilha[trilha.size()-1]
 	var comprimento := comprimento_da_trilha(trilha)
 	if comprimento < 0.1:
@@ -803,6 +814,88 @@ func encaixe_angular(mira: Vector2, eixo: Vector2) -> Vector2:
 	var alvo := eixo.rotated(k * PI / 4)
 	return alvo if absf(alvo.angle_to(mira)) <= ENCAIXE_ANGULO else Vector2.ZERO
 
+# Rua vizinha quase paralela à mira, perto da ponta: a direção dela no sentido da mira (ou zero).
+# Se houver mais de uma, vale a mais perto. A rua de onde a estrada sai fica de fora (está colada).
+func paralela_perto(p: Vector2, mira: Vector2) -> Vector2:
+	var melhor := Vector2.ZERO
+	var menor := INF
+	var setor := Vector2i((p / SETOR_VIA).floor())
+	var alcance := ceili(PARALELA_LONGE / SETOR_VIA)
+	for dx in range(-alcance, alcance + 1):
+		for dz in range(-alcance, alcance + 1):
+			for r in setores_vias.get(setor + Vector2i(dx, dz), []):
+				var eixo: Vector2 = r.b - r.a
+				var tamanho := eixo.length()
+				if tamanho < 0.3:
+					continue
+				eixo /= tamanho
+				var a: Vector2 = r.a
+				var t := (p - a).dot(eixo)
+				if t < -1.5 or t > tamanho + 1.5:
+					continue
+				var lado := absf(eixo.cross(p - a))
+				if lado < r.raio + MEIA_LARGURA + 0.6 or lado > PARALELA_LONGE or lado >= menor:
+					continue
+				var d := eixo if eixo.dot(mira) >= 0 else -eixo
+				if absf(d.angle_to(mira)) <= ENCAIXE_PARALELO:
+					menor = lado
+					melhor = d
+	return melhor
+
+# 45°/90° da rua de origem primeiro; senão, paralela a uma rua vizinha.
+func encaixe_do_tracado(p: Vector2, mira: Vector2) -> Vector2:
+	var angular := encaixe_angular(mira, eixo_da_origem())
+	return angular if angular != Vector2.ZERO else paralela_perto(p, mira)
+
+# Direção encaixada em que a ponta está agora (zero se não está encaixada ou no modo livre).
+func alinhamento_da_ponta() -> Vector2:
+	var n := trilha.size()
+	if n < 2 or modo_do_tracado() == "livre":
+		return Vector2.ZERO
+	var d := trilha[n-2].direction_to(trilha[n-1])
+	var e := encaixe_do_tracado(trilha[n-1], d)
+	return d if e != Vector2.ZERO and absf(e.angle_to(d)) < deg_to_rad(0.1) else Vector2.ZERO
+
+func esconder_guia() -> void:
+	if guia:
+		guia.hide()
+	guia_feita = []
+
+# Traços dourados de 0,6 m, a cada metro, à frente da ponta, rentes ao chão.
+func atualizar_guia() -> void:
+	var d := alinhamento_da_ponta()
+	if d == Vector2.ZERO:
+		esconder_guia()
+		return
+	var ponta := trilha[trilha.size()-1]
+	if guia_feita == [ponta, d] and guia and guia.visible:
+		return
+	guia_feita = [ponta, d]
+	if guia == null:
+		guia = MeshInstance3D.new()
+		var ouro := StandardMaterial3D.new()
+		ouro.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ouro.albedo_color = Color("ffd76a")
+		ouro.no_depth_test = true
+		guia.material_override = ouro
+		guia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		vila.add_child(guia)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lado := d.orthogonal() * 0.08
+	var k := 0.6
+	while k + 0.6 <= GUIA_COMPRIMENTO:
+		var cantos := []
+		for q: Vector2 in [ponta + d * k - lado, ponta + d * k + lado, ponta + d * (k + 0.6) + lado, ponta + d * (k + 0.6) - lado]:
+			var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+			cantos.append(Vector3(q.x, (solo.y if solo != null else 0.0) + 0.12, q.y))
+		for v in [cantos[0], cantos[1], cantos[2], cantos[0], cantos[2], cantos[3]]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(v)
+		k += 1.0
+	guia.mesh = st.commit()
+	guia.show()
+
 # Começo da reta em que a ponta está: volta enquanto os pedaços seguem a mesma direção.
 func comeco_da_reta() -> Vector2:
 	var n := trilha.size()
@@ -814,13 +907,13 @@ func comeco_da_reta() -> Vector2:
 		j -= 1
 	return trilha[j]
 
-# Ctrl: uma reta só, do começo ao mouse (com o encaixe de 45° e 90°).
+# Ctrl: uma reta só, do começo ao mouse (com o encaixe de 45°/90° ou paralelo).
 func tracar_reta(c: Vector2) -> void:
 	trilha.resize(1)
 	var ini: Vector2 = inicio
 	var mira := ini.direction_to(c)
-	var encaixe := encaixe_angular(mira, eixo_da_origem())
-	var direcao := encaixe if encaixe != Vector2.ZERO else mira
+	var encaixado := encaixe_do_tracado(ini, mira)
+	var direcao := encaixado if encaixado != Vector2.ZERO else mira
 	var alcance := minf((c - ini).dot(direcao), MAX_ESTRADA)
 	var total := 0.0
 	while total + PASSO <= alcance:
@@ -872,15 +965,15 @@ func seguir_mouse(c: Vector2) -> void:
 		if modo == "assistido":
 			var base := comeco_da_reta()
 			var mira := base.direction_to(c) if base.distance_to(c) > 0.5 else direcao
-			var encaixe := encaixe_angular(mira, eixo_da_origem())
+			var encaixado := encaixe_do_tracado(ponta, mira)
 			var desvio := INF
 			if rumo != Vector2.ZERO:
 				var adiante := (c - base).dot(rumo)
 				desvio = atan2(absf(rumo.cross(c - base)), maxf(adiante, DISTANCIA_DO_DESVIO)) if adiante > 0 else PI
 			# O encaixe em 45°/90° vem antes de manter a reta: puxa a reta quase certa para o ângulo exato.
-			if encaixe != Vector2.ZERO:
-				direcao = encaixe
-				if absf(rumo.angle_to(encaixe)) < 0.001 and (c - ponta).dot(encaixe) < PASSO:
+			if encaixado != Vector2.ZERO:
+				direcao = encaixado
+				if absf(rumo.angle_to(encaixado)) < 0.001 and (c - ponta).dot(encaixado) < PASSO:
 					return
 			elif desvio <= RETA_ATE:
 				direcao = rumo

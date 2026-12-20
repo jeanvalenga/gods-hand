@@ -4279,7 +4279,7 @@ func testar_juncao_continua(vila) -> bool:
 	return ok
 
 # Assistência de traçado (Jean 20 dez): tremida não entorta, desvio grande vira curva, encaixe em 90°,
-# Shift livre e Ctrl reta perfeita.
+# Shift livre, Ctrl reta perfeita, paralela a rua vizinha e guia pontilhada dourada.
 func direcoes_da_trilha(c) -> Array:
 	var lista := []
 	for i in range(1, c.trilha.size()):
@@ -4330,6 +4330,8 @@ func testar_tracado_assistido(vila) -> bool:
 		tracar_mais(c, reta(ponta, ponta + saida.rotated(deg_to_rad(30)) * 22))
 		var ultima: Vector2 = direcoes_da_trilha(c)[-1] if c.trilha.size() > 1 else Vector2.ZERO
 		resultados.curva = absf(ultima.angle_to(saida)) > deg_to_rad(18)
+		# Curva fora de encaixe: sem guia dourada.
+		resultados.curva = resultados.curva and (c.guia == null or not c.guia.visible)
 		c.cancelar()
 	# Depois da curva, o mouse segue a 88,5° da rua: a estrada encaixa e fica exatamente a 90°.
 	if arrastar_da_ponta(c, ponta):
@@ -4350,7 +4352,25 @@ func testar_tracado_assistido(vila) -> bool:
 			reto = reto and absf(d.angle_to(direcoes[0])) < deg_to_rad(0.2)
 		resultados.reta = reto and absf(direcoes[0].angle_to(ponta.direction_to(mouse))) < deg_to_rad(0.5)
 		c.cancelar()
+	# Paralelismo: com uma rua a 20° da de origem, a uns 6 m, a estrada que vira para ~23° encaixa
+	# exatamente paralela a ela e a guia pontilhada dourada aparece à frente da ponta.
+	var dv := saida.rotated(deg_to_rad(20))
+	var vizinha := {a=ponta + saida * 4 + dv.orthogonal() * 7, b=ponta + saida * 4 + dv.orthogonal() * 7 + dv * 40, raio=c.MEIA_LARGURA, pronta=true, primeira=false, ultima=false}
+	c.registrar_via(vizinha)
+	if arrastar_da_ponta(c, ponta):
+		c.modo_forcado = "assistido"
+		var virada := ponta + saida * 6 + saida.rotated(deg_to_rad(23)) * 3
+		tracar_mais(c, reta(ponta, ponta + saida * 6) + [virada] + reta(virada, virada + saida.rotated(deg_to_rad(23)) * 20))
+		var ultima: Vector2 = direcoes_da_trilha(c)[-1] if c.trilha.size() > 1 else Vector2.ZERO
+		resultados.paralela = absf(ultima.angle_to(dv)) < deg_to_rad(0.2)
+		var guia_pontos: int = c.guia.mesh.get_faces().size() if c.guia != null and c.guia.mesh != null else 0
+		resultados.guia = c.guia != null and c.guia.visible and guia_pontos >= 6 * 10
+		c.cancelar()
+		resultados.guia_some = not c.guia.visible
+	c.vias.erase(vizinha)
+	for setor in c.setores_vias:
+		c.setores_vias[setor].erase(vizinha)
 	c.modo_forcado = ""
-	var ok: bool = resultados.size() == 6 and resultados.values().all(func(x): return x)
+	var ok: bool = resultados.size() == 9 and resultados.values().all(func(x): return x)
 	print("Traçado assistido ", resultados, " tremida ", snappedf(rad_to_deg(maior), 0.01), "° ", ok)
 	return ok
