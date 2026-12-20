@@ -203,6 +203,8 @@ func testar() -> void:
 	await physics_frame
 	ok = testar_estradas_r15(vila) and ok
 	ok = testar_caminho_da_porta(vila) and ok
+	ok = testar_juncao_continua(vila) and ok
+	ok = testar_tracado_assistido(vila) and ok
 	vila.free()
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
@@ -2390,13 +2392,15 @@ func faixa_limpa(c, base: Dictionary) -> Dictionary:
 	var na_beira := [0, 0]
 	for tri in triangulos_do_molde(c):
 		var meio: Vector2 = (tri[0] + tri[1] + tri[2]) / 3.0
-		for r in c.vias:
+		# Os cantos arredondados da junção contínua saem da faixa de propósito (contam só na beira).
+		var canto: bool = c.ultimas_pecas.any(func(p): return Geometry2D.is_point_in_polygon(meio, p.forma))
+		for r in ([] if canto else c.vias):
 			# Dentro do retângulo da rua (a ponta solta de uma rua não é arredondada).
 			var ao_longo: float = (meio - r.a).dot(r.a.direction_to(r.b))
 			if ao_longo > 0 and ao_longo < r.a.distance_to(r.b) and meio.distance_to(Geometry2D.get_closest_point_to_segment(meio, r.a, r.b)) < r.raio - 0.05:
 				dentro += 1
 		for v in tri:
-			if c.distancia_da_trilha(v, c.trilha) > 1.55:
+			if not canto and c.distancia_da_trilha(v, c.trilha) > 1.55:
 				fora_da_faixa += 1
 			var q := Geometry2D.get_closest_point_to_segment(v, base.a, base.b)
 			if absf(v.distance_to(q) - base.raio) < 0.06:
@@ -4168,4 +4172,185 @@ func testar_rotas_por_atividade() -> bool:
 	print("Rotas por atividade ", resultados, " ", ok)
 	jogo.free()
 	DirAccess.remove_absolute(caminho)
+	return ok
+
+# Ladrilho da malha de uma estrada no ponto p (interpolado no triângulo que o contém), ou null.
+func uv_na_malha(malha: Mesh, p: Vector2) -> Variant:
+	for k in malha.get_surface_count():
+		var dados := malha.surface_get_arrays(k)
+		var vs: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+		var uvs: PackedVector2Array = dados[Mesh.ARRAY_TEX_UV]
+		for i in range(0, vs.size() - 2, 3):
+			var a := Vector2(vs[i].x, vs[i].z)
+			var b := Vector2(vs[i+1].x, vs[i+1].z)
+			var c := Vector2(vs[i+2].x, vs[i+2].z)
+			var area := (b - a).cross(c - a)
+			if absf(area) < 1e-6:
+				continue
+			var w1 := (p - a).cross(c - a) / (b - a).cross(c - a)
+			var w2 := (b - a).cross(p - a) / area
+			var w0 := 1.0 - w1 - w2
+			if w0 >= -0.001 and w1 >= -0.001 and w2 >= -0.001:
+				return uvs[i] * w0 + uvs[i+1] * w1 + uvs[i+2] * w2
+	return null
+
+# Junção em T contínua (Jean 20 dez): saindo do meio de uma estrada construída, os cantos arredondados
+# continuam o ladrilho dela, a faixa nova não fica por cima deles, e cancelar devolve a antiga inteira.
+# O save refaz os cantos.
+func testar_juncao_continua(vila) -> bool:
+	var c = vila.construcao
+	var r = vila.rotinas
+	r.estoque.madeira = 100
+	var resultados := {}
+	# Uma estrada reta pronta, longe da praça, saindo de uma rua de terra.
+	var antiga := {}
+	for via in c.vias.filter(func(v): return v.get("terra", false)):
+		for t in [0.3, 0.5, 0.7]:
+			var s: Vector2 = via.a.lerp(via.b, t)
+			if c.na_praca(s, -10.0):
+				continue
+			var n: Vector2 = via.a.direction_to(via.b).orthogonal()
+			for lado in [1.0, -1.0]:
+				tracar(c, s, reta(s, s + n * lado * 16))
+				if concluir_estrada(c):
+					antiga = c.historico.back()
+					break
+				c.cancelar()
+			if not antiga.is_empty():
+				break
+		if not antiga.is_empty():
+			break
+	resultados.antiga = not antiga.is_empty()
+	if antiga.is_empty():
+		print("Junção contínua ", resultados)
+		return false
+	var trilha: PackedVector2Array = antiga.trilha
+	var rumo: Vector2 = trilha[0].direction_to(trilha[trilha.size() - 1])
+	var meio: Vector2 = trilha[0] + rumo * 10
+	var malha_antiga: Mesh = antiga.modelo.get_child(0).mesh
+	var vertices_antes: int = 0
+	for k in malha_antiga.get_surface_count():
+		vertices_antes += malha_antiga.surface_get_array_len(k)
+	resultados.cantos = false
+	for lado in [1.0, -1.0]:
+		var sai: Vector2 = rumo.orthogonal() * lado
+		tracar(c, meio, reta(meio, meio + sai * 10))
+		if c.valido and not c.ultimas_pecas.is_empty():
+			resultados.cantos = true
+			break
+		c.cancelar()
+	if not resultados.cantos:
+		print("Junção contínua ", resultados)
+		return false
+	var peca: Dictionary = c.ultimas_pecas[0]
+	# Na beira da antiga, o ladrilho do canto é o mesmo da antiga.
+	var continua := 0
+	var diferente := 0
+	for i in peca.forma.size():
+		var q: Vector2 = peca.forma[i]
+		var no_eixo := Geometry2D.get_closest_point_to_segment(q, trilha[0], trilha[trilha.size() - 1])
+		if absf(q.distance_to(no_eixo) - c.MEIA_LARGURA) > 0.02:
+			continue
+		var dentro: Vector2 = q + (no_eixo - q).normalized() * 0.01
+		var uv = uv_na_malha(malha_antiga, dentro)
+		if uv == null:
+			continue
+		if (uv as Vector2).distance_to(peca.uvs[i]) < 0.02:
+			continua += 1
+		else:
+			diferente += 1
+	resultados.ladrilho = continua >= 2 and diferente == 0
+	# A faixa nova não fica por cima dos cantos.
+	var por_cima := 0
+	for tri in triangulos_do_molde(c):
+		var centro: Vector2 = (tri[0] + tri[1] + tri[2]) / 3.0
+		if Geometry2D.is_point_in_polygon(centro, peca.forma):
+			por_cima += 1
+	# Só os triângulos do próprio canto ficam dentro dele.
+	resultados.sem_sobrepor = por_cima == Geometry2D.triangulate_polygon(peca.forma).size() / 3
+	# Cancelar: a antiga fica como era.
+	c.cancelar()
+	var vertices_depois: int = 0
+	for k in malha_antiga.get_surface_count():
+		vertices_depois += malha_antiga.surface_get_array_len(k)
+	resultados.restaura = vertices_depois == vertices_antes
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Junção contínua ", resultados, " ", ok)
+	return ok
+
+# Assistência de traçado (Jean 20 dez): tremida não entorta, desvio grande vira curva, encaixe em 90°,
+# Shift livre e Ctrl reta perfeita.
+func direcoes_da_trilha(c) -> Array:
+	var lista := []
+	for i in range(1, c.trilha.size()):
+		lista.append(c.trilha[i-1].direction_to(c.trilha[i]))
+	return lista
+
+func testar_tracado_assistido(vila) -> bool:
+	var c = vila.construcao
+	vila.rotinas.estoque.madeira = 300
+	var resultados := {}
+	var achada = null
+	for perto in [Vector2(74,-14), Vector2(-76,10), Vector2(-4,62)]:
+		var candidata = c.ponta_perto(c.cidade(perto.x, perto.y))
+		if candidata != null and candidata.direcao != Vector2.ZERO:
+			achada = candidata
+			break
+	if achada == null:
+		print("Traçado assistido sem ponta de rua")
+		return false
+	var ponta: Vector2 = achada.ponto
+	var saida: Vector2 = achada.direcao
+	var lado := saida.orthogonal()
+	seed(11)
+	# Tremida de até 0,3 m para os lados, puxando reto por 20 m: a estrada sai reta.
+	var tremida := []
+	for p in reta(ponta, ponta + saida * 20):
+		tremida.append(p + lado * randf_range(-0.3, 0.3))
+	var maior := 0.0
+	if arrastar_da_ponta(c, ponta):
+		c.modo_forcado = "assistido"
+		tracar_mais(c, tremida)
+		for d in direcoes_da_trilha(c):
+			maior = maxf(maior, absf(d.angle_to(saida)))
+		resultados.tremida = c.trilha.size() >= 15 and maior < deg_to_rad(0.5)
+		c.cancelar()
+	# Mouse a 3° da rua: assistido segue reto; livre (Shift) entorta.
+	var torto := reta(ponta, ponta + saida.rotated(deg_to_rad(3)) * 20)
+	for modo in ["assistido", "livre"]:
+		if arrastar_da_ponta(c, ponta):
+			c.modo_forcado = modo
+			tracar_mais(c, torto)
+			var ultima: Vector2 = direcoes_da_trilha(c)[-1] if c.trilha.size() > 1 else Vector2.ZERO
+			resultados[modo + "_3graus"] = absf(ultima.angle_to(saida)) < deg_to_rad(0.5) if modo == "assistido" else absf(ultima.angle_to(saida)) > deg_to_rad(1.5)
+			c.cancelar()
+	# Mouse a 30°: é curva de verdade.
+	if arrastar_da_ponta(c, ponta):
+		c.modo_forcado = "assistido"
+		tracar_mais(c, reta(ponta, ponta + saida.rotated(deg_to_rad(30)) * 22))
+		var ultima: Vector2 = direcoes_da_trilha(c)[-1] if c.trilha.size() > 1 else Vector2.ZERO
+		resultados.curva = absf(ultima.angle_to(saida)) > deg_to_rad(18)
+		c.cancelar()
+	# Depois da curva, o mouse segue a 88,5° da rua: a estrada encaixa e fica exatamente a 90°.
+	if arrastar_da_ponta(c, ponta):
+		c.modo_forcado = "assistido"
+		var virada := ponta + saida * 9.3 + saida.rotated(PI / 2) * 3.3
+		tracar_mais(c, reta(ponta, ponta + saida * 6) + [virada] + reta(virada, virada + saida.rotated(deg_to_rad(88.5)) * 20))
+		var ultima: Vector2 = direcoes_da_trilha(c)[-1] if c.trilha.size() > 1 else Vector2.ZERO
+		resultados.encaixe_90 = absf(absf(ultima.angle_to(saida)) - PI / 2) < deg_to_rad(0.2)
+		c.cancelar()
+	# Ctrl: reta perfeita do começo ao mouse, mesmo com o mouse a 30°.
+	if arrastar_da_ponta(c, ponta):
+		c.modo_forcado = "reta"
+		var mouse := ponta + saida.rotated(deg_to_rad(30)) * 15
+		tracar_mais(c, reta(ponta, mouse))
+		var direcoes := direcoes_da_trilha(c)
+		var reto: bool = c.trilha.size() >= 12
+		for d in direcoes:
+			reto = reto and absf(d.angle_to(direcoes[0])) < deg_to_rad(0.2)
+		resultados.reta = reto and absf(direcoes[0].angle_to(ponta.direction_to(mouse))) < deg_to_rad(0.5)
+		c.cancelar()
+	c.modo_forcado = ""
+	var ok: bool = resultados.size() == 6 and resultados.values().all(func(x): return x)
+	print("Traçado assistido ", resultados, " tremida ", snappedf(rad_to_deg(maior), 0.01), "° ", ok)
 	return ok
