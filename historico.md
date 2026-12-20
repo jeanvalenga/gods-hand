@@ -4,6 +4,14 @@ Registros das entregas e revisões nas respectivas datas. Os números antigos e 
 
 ## Madeira no mundo · parte 1
 
+### Equilíbrio do corte
+
+O Claude aprovou a parte 1 em `b894fb0`. A fila já barrava novas tarefas com o depósito cheio, mas reservas antigas continuavam em execução. Agora o orçamento considera o espaço disponível, a carga prevista e as reservas em andamento. Contar o trajeto até a árvore no limite, liberar a vaga no fim do corte e manter o transporte independente.
+
+Teste comparativo no Godot 4.8 sem tela. Só a rotina de aldeões, 300 moradores com a distribuição de `desempenho.gd`, semente 42017, 1.200 passos de 0,1 s, sem derrubar troncos manualmente. Antes e depois, respectivamente, o pico de cortadores foi de 60 e 24, o depósito lotou em 54,3 e 65,7 s e o pátio terminou com 27 e zero pilhas. As duas execuções terminaram com 100 madeiras e 56 pedras. No teste separado com espaço de sobra, 30 reservas de corte simultâneas para 300 pessoas.
+
+### Entrega inicial
+
 O repouso da árvore registra o obstáculo nas células atingidas. Rede com custo alto preserva conectividade e o contorno local usa uma grade de até 17×17. Um coletor corta, reserva e transporta. Pilhas paradas compartilham quatro malhas sem corpos ativos. O save v2 recebe campos opcionais e associa as reservas pelo índice da pilha. Testes de lenha incluem duas recargas na mesma viagem. Conferência visual dos quatro tamanhos em Godot 4.8 Compatibility no Linux. Falta o teste do Jean no Windows.
 
 ## Render das cidades grandes

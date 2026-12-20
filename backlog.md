@@ -85,7 +85,8 @@ O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo
 Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaixo das fases 2 a 4. Consultar a especificação pelo número quando for implementar.
 
 - [x] **2.1** · Fichas de casa, santuário e totem, com saves v1. Validação manual pendente.
-- [x] **Madeira no mundo** · [Parte 1](planejamento.md#madeira-no-mundo) com contorno local, coleta, quatro tamanhos de pilha, pátio, mão, reserva de quantidade e transporte salvo. Aguardando teste do Jean.
+- [x] **Madeira no mundo** · Parte 1 aprovada na revisão do Claude. Ajuste de equilíbrio entregue com teto de um cortador por dez moradores, mínimo de duas vagas, e parada ao lotar. [Comparação com 300 moradores](historico.md#equilíbrio-do-corte).
+- [x] **Logística** · [Parte 1](planejamento.md#madeira-no-mundo) com contorno local, coleta, quatro tamanhos de pilha, pátio, mão, reserva de quantidade e transporte salvo. Aguardando teste do Jean.
 - [ ] **2.2** · Revisar [armazéns com estoques separados](planejamento.md#armazéns-na-22) junto com o canteiro. Construtores buscam material no depósito em viagens limitadas pela carga. A obra avança com as entregas e para sem material ou equipe. Mostrar fundação, meia parede, paredes sem telhado e prédio pronto. Testar retomada após reabastecer e recarregar.
 - [ ] **2.3 a 2.5** · Construir ruas de terra e pedra, pavimentar mantendo curvas e junções, conferir custos, preferência de trajeto e velocidades.
 - [ ] **2.6 a 2.8** · Testar uma reforma com dois modelos compatíveis e demolição com aviso, devolução de materiais e redistribuição dos moradores. Efeitos familiares e de felicidade ficam para depois.
@@ -207,6 +208,8 @@ Godot 4.8 sem tela, `desempenho_cpu.gd -- --populacoes=300,1500`, main `4abd35e`
 - [ ] Testar a mesma cena em Vulkan e Compatibility na RX 7600 e na GTX 1050 Ti antes de decidir se vale mudar a iluminação ou o renderizador padrão.
 
 ## Checklist das 17h
+
+- [ ] Equilíbrio do corte · Com o depósito cheio, conferir que os aldeões deixam árvores em pé, liberam ruas com troncos caídos e entregam o que já carregavam. Gastar madeira e conferir que usam o pátio e voltam ao corte sem mobilizar a vila inteira.
 
 - [ ] Derrubar um tronco atravessado na rua. Conferir se fica onde parou, os pedestres contornam e um aldeão vai cortar. Pegar o tronco antes do corte e conferir se o caminho libera.
 - [ ] Salvar durante o transporte, carregar e conferir uma única entrega. Com 100 madeiras, observar as pilhas no pátio. Gastar madeira e conferir que a vila volta a buscar o excedente.

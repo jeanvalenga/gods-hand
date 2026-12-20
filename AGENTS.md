@@ -29,6 +29,8 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**Equilíbrio da lenha** · Claude aprovou a parte 1. O limite temporário em `rotinas.gd` conta deslocamento e corte. Com o depósito cheio, aldeões só cortam troncos caídos. Na 4.2, lenhadores assumem o corte e livres ajudam raramente.
+
 **Madeira no mundo** · Parte 1 entregue para teste do Jean. Ver [checklist](backlog.md#checklist-das-17h). `godot/madeira.gd` controla troncos, pilhas e pátio. `godot/saldo.gd` controla quantidade e reservas. Armazéns múltiplos e canteiros ficaram para a [2.2](planejamento.md#armazéns-na-22).
 
 **Otimização de render** · Lotes de aldeões distantes e cenário integrados à simulação e aos nascimentos do Claude. Rodar também a suíte `render`. Revisão do Claude e medições nos dois PCs concluídas. Jean encerrou a otimização até depois da Alpha. Ver [resultados](backlog.md#render-das-cidades-grandes--20-dez).
