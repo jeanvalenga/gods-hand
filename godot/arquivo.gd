@@ -58,12 +58,17 @@ static func corpo(v, n: Node3D) -> Dictionary:
 	var dados := {pose=pose, voo=v.voos.get(n)}
 	if n in v.quedas:
 		dados.queda = v.quedas[n].duplicate()
+	# R14: giro do corpo rígido no meio da queda; a velocidade já vai em voo.
+	if n in v.arvores.corpos:
+		dados.giro = v.arvores.giro_de(n)
 	return dados
 
 static func posicionar(v, n: Node3D, d: Dictionary) -> void:
 	n.transform = d.pose
 	if d.voo != null:
 		v.voos[n] = d.voo
+		if d.has("giro"):
+			v.arvores.giros_pendentes[n] = d.giro
 		if d.has("queda"):
 			v.quedas[n] = d.queda.duplicate()
 
