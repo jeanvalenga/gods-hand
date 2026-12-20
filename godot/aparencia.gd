@@ -8,6 +8,9 @@ const CORES = {
 	"Pants": ["4a3a2a","5a4632","3a3a30","6a5a40","45403a"]
 }
 
+# Compartilhar cada combinação de material e cor em vez de duplicá-la por morador.
+static var materiais := {}
+
 static func aplicar(corpo: Node3D, variante: int) -> void:
 	corpo.set_meta("variante", variante)
 	var sorte := RandomNumberGenerator.new()
@@ -20,11 +23,14 @@ static func aplicar(corpo: Node3D, variante: int) -> void:
 			if not base or not CORES.has(base.resource_name):
 				continue
 			var opcoes: Array = CORES[base.resource_name]
-			var material := base.duplicate() as StandardMaterial3D
 			var indice := sorte.randi_range(0, opcoes.size()-1)
 			cores |= indice << (3 * CORES.keys().find(String(base.resource_name)))
-			material.albedo_color = Color(opcoes[indice])
-			parte.set_surface_override_material(i, material)
+			var tons: Dictionary = materiais.get_or_add(base, {})
+			if not tons.has(indice):
+				var material := base.duplicate() as StandardMaterial3D
+				material.albedo_color = Color(opcoes[indice])
+				tons[indice] = material
+			parte.set_surface_override_material(i, tons[indice])
 	var estilo := sorte.randf()
 	corpo.set_meta("cores", cores)
 	corpo.set_meta("estilo", 1 if estilo < 0.32 else 2 if estilo < 0.52 else 3 if estilo < 0.7 else 0)
