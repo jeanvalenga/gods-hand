@@ -1,0 +1,199 @@
+extends RefCounted
+
+# Só a representação visual muda. O corpo original conserva seleção, carga e simulação.
+const Aparencia = preload("res://aparencia.gd")
+const PARTES = ["Shirt", "Skin", "Hair", "Pants", "Eyes", "Socks"]
+const CLIPES = ["Man_Idle", "Man_Walk", "Man_Run", "Man_Clapping", "Man_Sitting"]
+const TAXA = 16
+const DISTANCIA = 40.0
+const SETOR = 20.0
+var clipes := {}
+var malhas := {}
+var lotes := {}
+var material := ShaderMaterial.new()
+var paleta := Image.create_empty(8, 12, false, Image.FORMAT_RGBA8)
+var base: ArrayMesh
+var osso_chapeu: int
+
+func preparar(vila) -> void:
+	# Amostrar uma única cópia, sem alterar o relógio de nenhum aldeão.
+	var modelo: Node3D = vila.ALDEAO.instantiate()
+	modelo.hide()
+	vila.add_child(modelo)
+	var player: AnimationPlayer = modelo.get_node("AnimationPlayer")
+	var rig: Skeleton3D = modelo.find_children("*", "Skeleton3D")[0]
+	var parte: MeshInstance3D = rig.get_node("BaseHuman")
+	var skin := parte.skin
+	var ossos := PackedInt32Array()
+	for i in skin.get_bind_count():
+		ossos.append(rig.find_bone(skin.get_bind_name(i)))
+	osso_chapeu = ossos.size()
+	var cabeca := rig.find_bone("Head")
+	var local := modelo.global_transform.affine_inverse() * rig.global_transform
+	var ajuste := Transform3D((local.basis * rig.get_bone_global_rest(cabeca).basis).inverse(), Vector3.ZERO)
+	var linhas := 0
+	for nome in CLIPES:
+		var n := ceili(player.get_animation(nome).length * TAXA)
+		clipes[nome] = Vector2i(linhas, n)
+		linhas += n
+	var poses := Image.create_empty(3 * (osso_chapeu + 1), linhas, false, Image.FORMAT_RGBAF)
+	for nome in CLIPES:
+		player.play(nome)
+		var trecho: Vector2i = clipes[nome]
+		for k in trecho.y:
+			player.seek(player.current_animation_length * k / trecho.y, true)
+			for i in ossos.size():
+				gravar(poses, trecho.x+k, i, local * rig.get_bone_global_pose(ossos[i]) * skin.get_bind_pose(i))
+			gravar(poses, trecho.x+k, osso_chapeu, local * rig.get_bone_global_pose(cabeca) * ajuste)
+	material.shader = preload("res://multidao.gdshader")
+	material.set_shader_parameter("poses", ImageTexture.create_from_image(poses))
+	base = parte.mesh
+	for linha in 4:
+		var cores: Array = Aparencia.CORES[PARTES[linha]]
+		for k in cores.size():
+			paleta.set_pixel(k, linha, Color(cores[k]))
+	modelo.free()
+
+static func gravar(img: Image, y: int, i: int, t: Transform3D) -> void:
+	for j in 3:
+		img.set_pixel(3*i+j, y, Color(t.basis.x[j], t.basis.y[j], t.basis.z[j], t.origin[j]))
+
+# Mesma geometria dos LODs importados. O índice do osso e seu peso vão em CUSTOM0 e CUSTOM1.
+func montar(estilo: int, rig: Skeleton3D) -> ArrayMesh:
+	var vertices := PackedVector3Array()
+	var normais := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var ids := PackedFloat32Array()
+	var pesos := PackedFloat32Array()
+	var indices := PackedInt32Array()
+	var partes := rig.find_children("*", "BoneAttachment3D", true, false)
+	var chapeu := []
+	if estilo != 0:
+		chapeu = partes[0].find_children("*", "MeshInstance3D", true, false)
+	for i in base.get_surface_count() + chapeu.size():
+		var corpo := i < base.get_surface_count()
+		var k := i - base.get_surface_count()
+		var item: MeshInstance3D = null if corpo else chapeu[k]
+		var malha: Mesh = base if corpo else item.mesh
+		var s := i if corpo else 0
+		var mat: StandardMaterial3D = malha.surface_get_material(s)
+		var linha := PARTES.find(mat.resource_name) if corpo else 6 + (estilo-1)*2 + mini(k,1)
+		if not corpo and estilo == 1:
+			linha = 6 if k < 2 else 7
+		if linha >= 4:
+			paleta.set_pixel(0, linha, mat.albedo_color)
+		# As primitivas padrão têm milhares de triângulos mesmo num boné de poucos pixels.
+		if malha is SphereMesh:
+			malha = malha.duplicate()
+			malha.radial_segments = 12
+			malha.rings = 5
+		elif malha is CylinderMesh:
+			malha = malha.duplicate()
+			malha.radial_segments = 12
+			malha.rings = 0
+		var a := malha.surface_get_arrays(s)
+		var ordem: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		if corpo and DisplayServer.get_name() != "headless":
+			var lods: Array = RenderingServer.mesh_get_surface(malha.get_rid(), s).get("lods", [])
+			if not lods.is_empty() and a[Mesh.ARRAY_VERTEX].size() < 65536:
+				var dados: PackedByteArray = lods[-1].index_data
+				ordem.resize(dados.size()/2)
+				for j in ordem.size():
+					ordem[j] = dados.decode_u16(2*j)
+		var inicio := vertices.size()
+		for j in ordem:
+			indices.append(inicio+j)
+		if corpo:
+			vertices.append_array(a[Mesh.ARRAY_VERTEX])
+			normais.append_array(a[Mesh.ARRAY_NORMAL])
+			ids.append_array(PackedFloat32Array(Array(a[Mesh.ARRAY_BONES])))
+			pesos.append_array(a[Mesh.ARRAY_WEIGHTS])
+		else:
+			vertices.append_array(item.transform * a[Mesh.ARRAY_VERTEX])
+			var normal := item.basis.inverse().transposed()
+			for n in a[Mesh.ARRAY_NORMAL]:
+				normais.append((normal * n).normalized())
+				ids.append_array(PackedFloat32Array([osso_chapeu,0,0,0]))
+				pesos.append_array(PackedFloat32Array([1,0,0,0]))
+		for j in vertices.size() - inicio:
+			uv.append(Vector2(linha, mat.roughness))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = vertices
+	arr[Mesh.ARRAY_NORMAL] = normais
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_CUSTOM0] = ids
+	arr[Mesh.ARRAY_CUSTOM1] = pesos
+	arr[Mesh.ARRAY_INDEX] = indices
+	var resultado := ArrayMesh.new()
+	var formato := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	resultado.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, formato)
+	resultado.custom_aabb = AABB(Vector3(-3,-1,-3),Vector3(6,8,6))
+	material.set_shader_parameter("paleta", ImageTexture.create_from_image(paleta))
+	resultado.surface_set_material(0, material)
+	return resultado
+
+class Lote:
+	var mm := MultiMesh.new()
+	var fila := PackedColorArray()
+	var posicoes: Array[Transform3D] = []
+
+	func enviar() -> void:
+		var n := posicoes.size()
+		if n > mm.instance_count:
+			mm.instance_count = maxi(8, nearest_po2(n))
+		if mm.visible_instance_count != n:
+			mm.visible_instance_count = n
+		for i in n:
+			mm.set_instance_transform(i, posicoes[i])
+			mm.set_instance_custom_data(i, fila[i])
+		fila.clear()
+		posicoes.clear()
+
+func atualizar(vila, dt: float) -> void:
+	var grande: bool = vila.rotinas.moradores.size() > vila.rotinas.MINIMO_PARA_ESPACAR
+	if not grande and lotes.is_empty():
+		return
+	if grande and base == null:
+		preparar(vila)
+	var olho: Vector3 = vila.camera.global_position
+	for m in vila.rotinas.moradores:
+		var corpo: Node3D = m.corpo
+		var player: AnimationPlayer = m.player
+		var pos := corpo.global_position
+		var limite := DISTANCIA - (2.0 if m.em_lote else 0.0)
+		var longe: bool = grande and corpo.visible and pos.distance_squared_to(olho) > limite * limite \
+			and corpo != vila.iluminado and corpo != vila.segurado and corpo != vila.tutu.carga \
+			and corpo not in vila.voos and m.estado not in ["suspenso","caido","em_chamas"] and clipes.has(player.current_animation)
+		if longe != m.em_lote:
+			m.em_lote = longe
+			m.postura.ossos.visible = not longe
+			m.anim_pendente = 0.0
+			if not longe and corpo.visible and player.is_playing():
+				player.seek(player.current_animation_position, true)
+		if not longe:
+			continue
+		if player.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
+			player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		var duracao := player.current_animation_length
+		var t := fposmod(player.current_animation_position + dt * player.speed_scale, duracao)
+		player.seek(t, false)
+		var trecho: Vector2i = clipes[player.current_animation]
+		var quadro := trecho.x + roundi(t / duracao * trecho.y) % trecho.y
+		var chave := Vector3i(floori(pos.x / SETOR), m.estilo, floori(pos.z / SETOR))
+		var lote: Lote = lotes.get(chave)
+		if lote == null:
+			if not malhas.has(m.estilo):
+				malhas[m.estilo] = montar(m.estilo, m.postura.ossos)
+			lote = Lote.new()
+			lotes[chave] = lote
+			lote.mm.transform_format = MultiMesh.TRANSFORM_3D
+			lote.mm.use_custom_data = true
+			lote.mm.mesh = malhas[m.estilo]
+			var no := MultiMeshInstance3D.new()
+			no.multimesh = lote.mm
+			vila.add_child(no)
+		lote.posicoes.append(corpo.transform)
+		lote.fila.append(Color(quadro, m.cores, 0, 0))
+	for lote in lotes.values():
+		lote.enviar()

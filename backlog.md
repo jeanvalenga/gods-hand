@@ -154,9 +154,25 @@ Resultado do .exe na 1050 Ti do Jean (Compatibility, 1280x720, sem VSync): 300 a
 - [x] R17 · Caminho da porta, na main. Uma casa com a porta a até 2,5 m da beira de uma rua pronta, com a rua à frente da porta, ganha sozinha um caminho de terra de 0,7 m até dentro da rua. Ele segue o relevo, não custa nada nem passa por obra, e não atravessa outros lotes. Na grade dos aldeões ele conta como rua. O caminho surge quando a casa fica pronta ou quando uma rua perto dela fica pronta, e é refeito ao carregar o save. `remover_caminho` tira o caminho junto com a casa, mas o jogo ainda não destrói casas. As 7 casas do mapa já nascem com o caminho.
 - [x] Rotas por atividade (Jean 20 dez). Todo aldeão no campo precisa de motivo. Passear anda só em rua pronta, praça e caminho da porta ligados à praça, com destinos nas ruas até 25 m (antes 40) e exceção de até 37,5 m para praça e templo e sem a grama em volta do templo; estrada isolada nunca vira destino. Voltar, trabalhar e rezar vão pela rua até perto do destino quando o desvio é pequeno (até 1,4× a rota direta + 6 m). Coletar vai direto e fugir usa a grade de emergência. O custo da grama não mudou para ninguém. A rede abre pelo menos 0,75 m do eixo, então as ruas de 1,8 m não se partem nas diagonais e curvas, e a suavização confere cada amostra dentro da faixa de verdade. Em 450 s com 30 aldeões, os passos fora da rua caíram de 13% para 0% no passeio e de 6% para 0% na volta para casa; trabalho e coleta seguem indo ao campo.
 
+## Render das cidades grandes · 20 dez
+
+Base `06e4f1d`. Godot 4.8 Linux, Compatibility, Mesa llvmpipe, 1280×720, mesma vila de `desempenho.gd`, semente 42017, câmera a 32/92 m, três passos fixos por vista. Contagem do quadro completo, incluindo sombras. Não são FPS da GTX ou da RX.
+
+| Moradores | Vista | Chamadas antes → com lotes | Primitivas antes → com lotes |
+|---|---|---:|---:|
+| 300 | perto | 3.236 → 1.434 | 2.959.697 → 2.470.264 |
+| 300 | longe | 4.893 → 569 | 3.311.452 → 2.172.051 |
+| 1.500 | perto | 6.924 → 1.564 | 4.283.632 → 3.234.994 |
+| 1.500 | longe | 12.397 → 771 | 6.061.902 → 3.376.815 |
+
+- [x] Lotes de aldeões acima de 60 moradores e 40 m. Mantém corpo da simulação e paleta. Usa poses do próprio esqueleto a 16 Hz e os níveis de detalhe importados. Volta ao modelo individual a 38 m, ao apontar, segurar, lançar ou cair. Conferir a passagem de distância em movimento.
+- [x] Experimento de CPU sem tela, 35 passos de aquecimento e mediana de 90 passos fixos. Com 1.500 perto/longe, simulação de 31,86/40,96 para 18,48/14,15 ms. Intervalo do fim da simulação ao próximo quadro de 20,21/13,07 para 21,60/10,85 ms. Com 300, simulação de 4,12/4,17 para 4,20/3,04 ms e intervalo de 4,09/1,27 para 6,67/3,06 ms. O envio dos lotes tem custo próprio. Valores da nuvem oscilam, validar a soma no executável.
+- [ ] Repetir no Windows com o executável do Claude. Metas de 30 FPS com 300 na GTX 1050 Ti e 1.500 jogáveis na RX 7600. Os testes anteriores do Jean deram 13–15 e 6 FPS nesses cenários.
+
 ## Checklist das 17h
 
 - [ ] **Nascimento** · Jogar uns 10 minutos construindo casas e ver se o crescimento ficou num ritmo bom: casa nova ganha 1 morador na hora e os outros chegam aos poucos.
+- [ ] Afastar e aproximar a câmera em uma multidão. Conferir passos, variedade dos chapéus, cores, sombras, seleção e arremesso.
 
 - [ ] **Desempenho no PC de casa** · Baixar Avora-teste-desempenho.zip (Biblioteca do projeto), extrair, abrir o .exe e deixar uns 5 minutos na frente. Mandar o texto do resultado-desempenho.txt que abre no fim (300, 600, 1.000 e 1.500 aldeões).
 

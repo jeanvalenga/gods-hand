@@ -50,6 +50,9 @@ class Morador:
 	# Desempenho 3: animação longe da câmera avança em ritmo próprio; escondido em casa, parada.
 	var player: AnimationPlayer
 	var anim_pendente := 0.0
+	var em_lote := false
+	var estilo: int
+	var cores: int
 	# R6 · Movimento natural: quanto a curva à frente pede de giro (a cabeça e o tronco antecipam),
 	# e se precisa girar no lugar antes de sair (meia-volta com passinhos).
 	var antecipa := 0.0
@@ -528,6 +531,8 @@ func texto_ocupacao(predio: Node3D) -> String:
 func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	var m := Morador.new()
 	m.corpo = objeto
+	m.cores = objeto.get_meta("cores", 0)
+	m.estilo = objeto.get_meta("estilo", 0)
 	m.player = objeto.get_node("AnimationPlayer")
 	# Distribui as fases sem alterar a sequência aleatória da simulação.
 	m.fase_passo = fposmod(moradores.size() * 0.618034, 1.0)
@@ -1691,11 +1696,11 @@ func detalhar_animacao(m: Morador, dt: float, distancia2: float, espacar: bool, 
 	if not visivel:
 		return
 	var longe := distancia2 > ANIMACAO_LONGE * ANIMACAO_LONGE
-	var modo := AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if longe else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	var modo := AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if longe or m.em_lote else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	if p.callback_mode_process != modo:
 		p.callback_mode_process = modo
 		m.anim_pendente = 0.0
-	if longe:
+	if longe and not m.em_lote:
 		m.anim_pendente += dt
 		if vez:
 			p.advance(m.anim_pendente)

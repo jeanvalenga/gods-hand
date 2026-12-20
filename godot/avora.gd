@@ -631,6 +631,11 @@ func eixo(positivo: Key, negativo: Key, seta_pos: Key, seta_neg: Key) -> int:
 	var tras := Input.is_key_pressed(negativo) or Input.is_key_pressed(seta_neg)
 	return int(frente) - int(tras)
 
+var multidao := preload("res://multidao.gd").new()
+
+func _process(dt: float) -> void:
+	multidao.atualizar(self, dt)
+
 func _physics_process(dt: float) -> void:
 	tempo += dt
 	atualizar_voos(dt)

@@ -13,17 +13,21 @@ static func aplicar(corpo: Node3D, variante: int) -> void:
 	var sorte := RandomNumberGenerator.new()
 	sorte.seed = variante
 	corpo.scale = Vector3.ONE * 0.332 * 1.25 * sorte.randf_range(0.94, 1.06)
+	var cores := 0
 	for parte: MeshInstance3D in corpo.find_children("*", "MeshInstance3D"):
-		parte.mesh = parte.mesh.duplicate()
 		for i in parte.mesh.get_surface_count():
 			var base := parte.mesh.surface_get_material(i) as StandardMaterial3D
 			if not base or not CORES.has(base.resource_name):
 				continue
 			var opcoes: Array = CORES[base.resource_name]
 			var material := base.duplicate() as StandardMaterial3D
-			material.albedo_color = Color(opcoes[sorte.randi_range(0, opcoes.size()-1)])
-			parte.mesh.surface_set_material(i, material)
+			var indice := sorte.randi_range(0, opcoes.size()-1)
+			cores |= indice << (3 * CORES.keys().find(String(base.resource_name)))
+			material.albedo_color = Color(opcoes[indice])
+			parte.set_surface_override_material(i, material)
 	var estilo := sorte.randf()
+	corpo.set_meta("cores", cores)
+	corpo.set_meta("estilo", 1 if estilo < 0.32 else 2 if estilo < 0.52 else 3 if estilo < 0.7 else 0)
 	if estilo < 0.7:
 		chapeu(corpo, corpo.find_children("*", "Skeleton3D")[0], estilo)
 	var player: AnimationPlayer = corpo.get_node("AnimationPlayer")
