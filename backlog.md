@@ -85,7 +85,8 @@ O Jean testou a [checklist das 17h](#checklist-das-17h) em 18 dez e aprovou tudo
 Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaixo das fases 2 a 4. Consultar a especificação pelo número quando for implementar.
 
 - [x] **2.1** · Fichas de casa, santuário e totem, com saves v1. Validação manual pendente.
-- [ ] **2.2** · Construtores buscam material no depósito em viagens limitadas pela carga. A obra avança com as entregas e para sem material ou equipe. Mostrar fundação, meia parede, paredes sem telhado e prédio pronto. Testar retomada após reabastecer e recarregar.
+- [x] **Madeira no mundo** · [Parte 1](planejamento.md#madeira-no-mundo) com contorno local, coleta, quatro tamanhos de pilha, pátio, mão, reserva de quantidade e transporte salvo. Aguardando teste do Jean.
+- [ ] **2.2** · Revisar [armazéns com estoques separados](planejamento.md#armazéns-na-22) junto com o canteiro. Construtores buscam material no depósito em viagens limitadas pela carga. A obra avança com as entregas e para sem material ou equipe. Mostrar fundação, meia parede, paredes sem telhado e prédio pronto. Testar retomada após reabastecer e recarregar.
 - [ ] **2.3 a 2.5** · Construir ruas de terra e pedra, pavimentar mantendo curvas e junções, conferir custos, preferência de trajeto e velocidades.
 - [ ] **2.6 a 2.8** · Testar uma reforma com dois modelos compatíveis e demolição com aviso, devolução de materiais e redistribuição dos moradores. Efeitos familiares e de felicidade ficam para depois.
 - [ ] **3.1 e 3.2** · Priorizar moradias, depósito, campo de trigo delimitado pelas ruas e celeiro. Conferir acesso, lote, capacidade e salvamento.
@@ -150,7 +151,7 @@ Resultado do .exe na 1050 Ti do Jean (Compatibility, 1280x720, sem VSync): 300 a
   - **Reserva de tarefa.** `reservar` ordenava todos os livres para pegar os 3 mais perto. Agora guarda os 3 numa passada.
   - Corpos parados dormindo: nada a fazer. Árvore só tem RigidBody3D enquanto se move e pedra só é integrada no voo; paradas, não custam física.
 - [x] Animação distante em lotes. No perfil de 90 passos com 1.500, `detalhar_animacao` ficou em cerca de 1,95 ms perto e 1,83 ms longe. A medição anterior do Claude (14 a 18 ms) usou outro ambiente.
-- [ ] **Próximo passo** · Claude revisar os lotes, gerar o novo executável e comparar os dois PCs com a mesma configuração.
+- [x] Revisão e executável concluídos. Jean encerrou a otimização até depois da Alpha 0.1.
 - [x] R17 · Caminho da porta, na main. Uma casa com a porta a até 2,5 m da beira de uma rua pronta, com a rua à frente da porta, ganha sozinha um caminho de terra de 0,7 m até dentro da rua. Ele segue o relevo, não custa nada nem passa por obra, e não atravessa outros lotes. Na grade dos aldeões ele conta como rua. O caminho surge quando a casa fica pronta ou quando uma rua perto dela fica pronta, e é refeito ao carregar o save. `remover_caminho` tira o caminho junto com a casa, mas o jogo ainda não destrói casas. As 7 casas do mapa já nascem com o caminho.
 - [x] Rotas por atividade (Jean 20 dez). Todo aldeão no campo precisa de motivo. Passear anda só em rua pronta, praça e caminho da porta ligados à praça, com destinos nas ruas até 25 m (antes 40) e exceção de até 37,5 m para praça e templo e sem a grama em volta do templo; estrada isolada nunca vira destino. Voltar, trabalhar e rezar vão pela rua até perto do destino quando o desvio é pequeno (até 1,4× a rota direta + 6 m). Coletar vai direto e fugir usa a grade de emergência. O custo da grama não mudou para ninguém. A rede abre pelo menos 0,75 m do eixo, então as ruas de 1,8 m não se partem nas diagonais e curvas, e a suavização confere cada amostra dentro da faixa de verdade. Em 450 s com 30 aldeões, os passos fora da rua caíram de 13% para 0% no passeio e de 6% para 0% na volta para casa; trabalho e coleta seguem indo ao campo.
 
@@ -170,9 +171,10 @@ Base `06e4f1d`. Godot 4.8 Linux, Compatibility, Mesa llvmpipe, 1280×720, mesma 
 - [x] Cores compartilhadas por material. Ao destruir 32 modelos no teste de aparência, o renderizador sem tela acusou 32 erros de material liberado. Com a paleta compartilhada foram zero.
 - [x] Recursos e casas em grupos de 32 m. Destaque, voo, carga e broto ficam individuais. Na estrada concluída de 41 m, 9 superfícies viraram uma com os mesmos UVs. Na vila inicial com essa estrada, chamadas perto/longe de 466/524 para 433/436. Primitivas de 1.829.326/1.729.486 para 1.884.018/1.736.622, porque o descarte passa a ser por grupo. Conferir o saldo em GPU real.
 - [x] Perfil com 1.500 longe, mediana de 80 amostras após 20 de aquecimento, em ms. Envio da multidão 5,55 → 4,83, seleção pelo raio 1,62 → 1,12, painel 0,57 → 0,39. Consulta exata mantida para os candidatos próximos do raio. As malhas de carga só nascem quando há algo para levar. Na medição dos 90 passos, com os esqueletos distantes suspensos, simulação perto/longe de 18,48/14,15 para 14,60/11,32 ms e intervalo até o próximo quadro de 21,60/10,85 para 15,64/5,83 ms. Com 300, simulação de 4,20/3,04 para 2,85/1,44 ms e intervalo de 6,67/3,06 para 4,23/0,89 ms.
-- [ ] Repetir no Windows com o executável do Claude. Metas de 30 FPS com 300 na GTX 1050 Ti e 1.500 jogáveis na RX 7600. Os testes anteriores do Jean deram 13–15 e 6 FPS nesses cenários.
+- [x] Executável de 20/12, relatos do Jean antes da logística. Compatibility 1280×720, sem VSync, MSAA 4×, sombras 4096 px a 110 m. FPS perto/longe com 300, 600, 1.000 e 1.500 moradores, respectivamente. GTX 1050 Ti 30/58, 22/53, 15/43 e 12/34. RX 7600 52/150, 45/127, 30/73 e 22/49.
+- [ ] Após a Alpha, avaliar limite de passos de física, qualidade gráfica, aquecimento de shaders (investigar picos de 818 e 308 ms), mais LOD e IA distante, Compatibility x Forward+ e plano B de 800 a 1.000 moradores.
 - [x] Revisão do Claude (20 dez, main 61b10eb): aprovado. Suítes, `render_test` e 60 s com 300 aldeões aproximando e afastando a câmera, com save no meio: lotes sempre com o mesmo número de aldeões fora do modelo individual, nenhum sumiço nem modelo duplicado, árvores e casas agrupadas sem cópia visível. CPU sem tela contra 133350e, duas rodadas alternadas (p25 simulação | processo, ms): 1.500 perto ≈ 18 → 11,5 | 40 → 33,5; 1.500 longe ≈ 15 → 9 | 32 → 23; 300 longe ≈ 3,6 → 2,8 | 7,8 → 7,5; 300 perto sem ganho (processo ≈ 14 → 16, dentro da oscilação). O ganho maior, de chamadas de desenho, só aparece em placa de verdade.
-- [ ] Árvores deitadas paradas em cima da estrada (depois da R14): esta rodada não mexeu nisso. Continua pendente.
+- [x] R14 · Tronco parado fica no lugar. A vila contorna e prioriza o corte. Ver Madeira no mundo.
 
 ### Comparação final do render
 
@@ -205,6 +207,10 @@ Godot 4.8 sem tela, `desempenho_cpu.gd -- --populacoes=300,1500`, main `4abd35e`
 - [ ] Testar a mesma cena em Vulkan e Compatibility na RX 7600 e na GTX 1050 Ti antes de decidir se vale mudar a iluminação ou o renderizador padrão.
 
 ## Checklist das 17h
+
+- [ ] Derrubar um tronco atravessado na rua. Conferir se fica onde parou, os pedestres contornam e um aldeão vai cortar. Pegar o tronco antes do corte e conferir se o caminho libera.
+- [ ] Salvar durante o transporte, carregar e conferir uma única entrega. Com 100 madeiras, observar as pilhas no pátio. Gastar madeira e conferir que a vila volta a buscar o excedente.
+- [ ] Pegar uma pilha pequena e uma grande, sentir a diferença no arremesso, soltar e recolher. Conferir se o molde de obra respeita a pilha.
 
 - [ ] **Nascimento** · Jogar uns 10 minutos construindo casas e ver se o crescimento ficou num ritmo bom: casa nova ganha 1 morador na hora e os outros chegam aos poucos.
 - [ ] Afastar e aproximar a câmera em uma multidão. Conferir passos, variedade dos chapéus, cores, sombras, seleção e arremesso.

@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Madeira no mundo · parte 1
+
+O repouso da árvore registra o obstáculo nas células atingidas. Rede com custo alto preserva conectividade e o contorno local usa uma grade de até 17×17. Um coletor corta, reserva e transporta. Pilhas paradas compartilham quatro malhas sem corpos ativos. O save v2 recebe campos opcionais e associa as reservas pelo índice da pilha. Testes de lenha incluem duas recargas na mesma viagem. Conferência visual dos quatro tamanhos em Godot 4.8 Compatibility no Linux. Falta o teste do Jean no Windows.
+
 ## Render das cidades grandes
 
 - Integrados os lotes de aldeões, casas, árvores e pedras, a união de superfícies das ruas prontas e o trabalho reduzido de seleção, carga e painel sobre a main `4abd35e`. Revisados o espaçamento da IA, a margem de 8 m fora da tela e os nascimentos por casal. Simulação mantida a qualquer distância. Passaram as suítes render, avora, reservas e desempenho sem tela no Godot 4.8.

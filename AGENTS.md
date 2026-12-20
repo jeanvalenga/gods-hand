@@ -29,7 +29,9 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
-**Otimização de render** · Lotes de aldeões distantes e cenário integrados à simulação e aos nascimentos do Claude. Rodar também a suíte `render`. Faltam revisão do Claude, novo executável e medições na GTX 1050 Ti e RX 7600. Ver [resultados](backlog.md#render-das-cidades-grandes--20-dez).
+**Madeira no mundo** · Parte 1 entregue para teste do Jean. Ver [checklist](backlog.md#checklist-das-17h). `godot/madeira.gd` controla troncos, pilhas e pátio. `godot/saldo.gd` controla quantidade e reservas. Armazéns múltiplos e canteiros ficaram para a [2.2](planejamento.md#armazéns-na-22).
+
+**Otimização de render** · Lotes de aldeões distantes e cenário integrados à simulação e aos nascimentos do Claude. Rodar também a suíte `render`. Revisão do Claude e medições nos dois PCs concluídas. Jean encerrou a otimização até depois da Alpha. Ver [resultados](backlog.md#render-das-cidades-grandes--20-dez).
 
 **Revisão da main até 03c62ba (19–20 dez)** · Menu, moradia, estradas, árvores, captura no ar, rotas e teste exportável revisados. Corrigidas a guia ao prolongar a rua e a preferência pelo centro nos passeios. Ver [histórico](historico.md#revisão-de-19-e-20-dez) e [checklist](backlog.md#checklist-das-17h). Para comparar os dois PCs, usar os relatórios do executável de diagnóstico.
 
@@ -106,6 +108,7 @@ godot --headless --path godot --script res://tests/avora_test.gd
 godot --headless --path godot --script res://tests/reservas_test.gd
 godot --headless --path godot --script res://tests/desempenho_test.gd
 godot --headless --path godot --script res://tests/render_test.gd
+godot --headless --path godot --script res://tests/lenha_test.gd
 ```
 
 Confira o código de saída, eventuais erros no console e a linha final TUDO OK. Depois de mudar cores, fontes ou estilos da interface, edite `godot/ui/gerar_tema.gd` (a paleta mora lá) e regenere `godot/ui/tema.tres` com `godot --headless --path godot --script res://ui/gerar_tema.gd`. Nenhum script de interface escreve cor, fonte ou caixa; o teste `testar_tema` acusa. Todo texto de interface fica em `godot/ui/textos.csv` (coluna `pt_BR`, chave em maiúsculas) e entra no código com `tr("CHAVE")`; depois de editar o CSV, rode `godot --headless --path godot --import` para regenerar `textos.pt_BR.translation`. O teste `testar_menu` acusa texto escrito direto no código e chave sem tradução. As opções do jogador (som, vídeo, idioma, câmera) ficam em `user://opcoes.cfg` via `godot/opcoes.gd`, separadas da partida; os testes usam outro arquivo. O modo headless não verifica a imagem. Versionar .import e .uid e ignorar o cache .godot. Para controles e modo de teste com 999 madeiras, ver `COMO_RODAR.md`.

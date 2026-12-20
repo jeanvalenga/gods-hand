@@ -388,3 +388,11 @@ Parte 1 aprovada antes da 2.2. Critérios de pronto
 - Entregar no depósito até o limite. Juntar sobras à pilha próxima que tiver espaço, depois usar o pátio fora da via. Guardar quantidades, reservas e transporte no save. Preservar partidas anteriores.
 - Valores iniciais para teste, ajustáveis após jogar. Até 4 madeiras por tronco arrancado, carga de 4, pilha de 16 e depósito de 100 madeiras. Estoques antigos acima disso permanecem disponíveis.
 - Na 2.2 o canteiro poderá usar o mesmo saldo. Adiar viagens à obra, consumo por etapa e novos materiais até concluir esta parte.
+
+## Armazéns na 2.2
+
+Ordem proposta após a parte 1, para revisão antes de implementar.
+
+- Tornar o depósito inicial um armazém pronto na posição atual. Migrar o estoque dos saves antigos para ele. Permitir construir e copiar por 10 madeiras e 4 pedras. Já há coleta de pedra. Cada armazém acrescenta capacidade para 100 madeiras.
+- Cada armazém usa saldos locais por material. HUD mostra a soma. Aldeões e Tutu entregam no mais próximo acessível com vaga, tentando o seguinte quando cheio. Se todos lotarem, usar o pátio do mais próximo.
+- A obra reserva a quantidade disponível na pilha ou no armazém acessível mais próximo dela. Retirar na fonte real, em viagens limitadas, e consumir no canteiro por etapa. Sem transferência automática entre armazéns.

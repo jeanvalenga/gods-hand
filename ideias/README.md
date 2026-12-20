@@ -10,8 +10,9 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 - [O que fica nas mãos do jogador?](04-mao-e-autonomia.md)
 
 ## Economia e tecnologia
-- [O que acontece quando uma árvore bloqueia a rua?](13-madeira-no-mundo.md)
 
+- [O que acontece quando uma árvore bloqueia a rua?](13-madeira-no-mundo.md)
+- [Como abastecer bairros distantes?](14-armazens.md)
 - [Quanto trabalho cada recurso deve exigir?](05-cadeias-de-producao.md)
 - [Quais construções usam minério ou metal?](06-minerio-e-metal.md)
 - [Até onde vai a tecnologia de Ávora?](07-engenharia.md)
