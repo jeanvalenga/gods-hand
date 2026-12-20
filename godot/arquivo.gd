@@ -39,9 +39,10 @@ static func capturar(v) -> Dictionary:
 		if m.estado == "caido":
 			# Salvar caído como em pé, para não voltar inclinado nem flutuando.
 			dados_corpo.pose = Transform3D(Basis.from_euler(Vector3(0, m.corpo.rotation.y, 0)).scaled(m.corpo.scale), m.chao_queda)
-		cidade.pessoas.append({casa=casas.find(m.casa.get_parent()), corpo=dados_corpo,
+		# R13: índice da casa onde mora; -1 sem casa.
+		cidade.pessoas.append({casa=casas.find(m.casa.get_parent()) if m.casa else -1, corpo=dados_corpo,
 			variante=m.corpo.get_meta("variante"), tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, madeira=m.madeira, viagens=m.viagens, rezou=m.ja_rezou})
-		if m.estado in ["voltar", "entrar", "em_casa", "sair"] and m.corpo != v.segurado and m.corpo != t.carga and m.corpo not in v.voos:
+		if m.estado in ["voltar", "entrar", "em_casa", "sair", "praca"] and m.corpo != v.segurado and m.corpo != t.carga and m.corpo not in v.voos:
 			cidade.pessoas.back().visita = {estado=m.estado, sem_tarefa=m.sem_tarefa, tempo=m.tempo, caminho=m.caminho.duplicate(), alvo=m.alvo}
 	for n in r.reservas.keys() + v.milagres.brotos.keys():
 		dados.fontes.append({modelo=n.scene_file_path.get_file().get_basename(),
@@ -90,7 +91,7 @@ static func restaurar(v, d: Dictionary) -> void:
 	r.moradores.clear()
 	for i in cidade.pessoas.size():
 		var p = cidade.pessoas[i]
-		var entrada = v.construcao.ponto_de_uso(casas[p.casa], "entrada")
+		var entrada = v.construcao.ponto_de_uso(casas[p.casa], "entrada") if p.casa >= 0 and p.casa < casas.size() else null
 		var m = r.registrar(v.criar_aldeao(p.corpo.pose.origin, p.get("variante", i)), entrada, p.get("tipo",""))
 		if p.get("segurando",false):
 			t.carga = m.corpo
@@ -110,7 +111,9 @@ static func restaurar(v, d: Dictionary) -> void:
 			m.caminho = p.visita.caminho
 			m.alvo = p.visita.alvo
 			m.corpo.visible = m.estado != "em_casa"
-			m.animar("Man_Walk" if m.corpo.visible else "Man_Idle")
+			m.animar("Man_Sitting" if m.estado == "praca" else "Man_Walk" if m.corpo.visible else "Man_Idle")
+	# R13: saves antigos punham mais de três numa casa (nascimento em casa sorteada). Redistribuir.
+	r.migrar_moradias()
 	for f in d.fontes:
 		var n = load("res://modelos/%s.glb" % f.modelo).instantiate()
 		v.add_child(n)

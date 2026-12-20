@@ -253,6 +253,7 @@ func testar() -> void:
 	ok = (await testar_porta()) and ok
 	ok = (await testar_casa_afastada()) and ok
 	ok = (await testar_tempo_livre()) and ok
+	ok = (await testar_moradia()) and ok
 	ok = (await testar_menu()) and ok
 	ok = (await testar_cidade()) and ok
 	DirAccess.remove_absolute(opcoes_do_teste)
@@ -3491,3 +3492,118 @@ func testar_preferencia_vias(vila) -> bool:
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Preferência pelas vias ", resultados, " passos fora ", fora, " ", ok)
 	return ok
+
+func casas_no_limite(r, casas: Array) -> bool:
+	return casas.all(func(c): return r.ocupacao(c) <= r.vagas_de(c))
+
+# R13 · Moradia: casa fixa e no limite, nascimento só com vaga, só o morador entra, casa perdida vira
+# sem-teto na praça (com aviso), vaga nova realoja, ocupação ao apontar, save novo e save antigo lotado.
+func testar_moradia() -> bool:
+	var Arquivo = preload("res://arquivo.gd")
+	var resultados := {}
+	var caminho := "user://moradia-%d.save" % Time.get_ticks_usec()
+	var jogo = await abrir_partida(caminho)
+	jogo.comecar()
+	var v = jogo.vila
+	var r = v.rotinas
+	var c = v.construcao
+	r.preparar_mapa()
+	var casas: Array = c.casas_em_ordem()
+	resultados.inicio = r.moradores.all(func(m): return m.casa != null) and casas_no_limite(r, casas)
+	for i in 40:
+		jogo.nascimento = 0
+		jogo._physics_process(0.1)
+	resultados.nascimento = r.moradores.size() == c.capacidade() and casas_no_limite(r, casas) and r.casa_com_vaga() == null
+	# Só o próprio morador entra: quem está em casa está na porta da sua casa.
+	var entradas := 0
+	var alheias := 0
+	for i in 1500:
+		r.atualizar(0.1)
+		if i % 10 == 0:
+			for m in r.moradores:
+				if m.estado == "em_casa":
+					entradas += 1
+					if r.plano(m.corpo.position).distance_to(r.plano(m.casa.global_position)) > 1.5:
+						alheias += 1
+	resultados.so_moradores = entradas > 0 and alheias == 0
+	# Ocupação ao apontar: o raio que desce sobre o telhado acha a casa.
+	var casa: Node3D = casas[1]
+	var topo: Vector3 = casa.global_position + Vector3(4, 40, 4)
+	resultados.apontar = c.casa_no_raio(topo, casa.global_position + Vector3(0, -1, 0)) == casa and r.texto_ocupacao(casa) == "Casa  •  3/3 moradores"
+	# Casa perdida: os três ficam sem casa, saem para a praça e o painel avisa. Ninguém nasce.
+	var antigos: Array = r.moradores_da_casa(casa)
+	var dentro = antigos.filter(func(m): return m.estado == "em_casa")
+	if dentro.is_empty():
+		antigos[0].esperar()
+		antigos[0].estado = "em_casa"
+		antigos[0].corpo.hide()
+		dentro = [antigos[0]]
+	c.prontos.erase(casa)
+	r.perder_casa(casa)
+	var total: int = r.moradores.size()
+	resultados.saiu_de_casa = dentro.all(func(m): return m.corpo.visible and m.estado != "em_casa")
+	# Sem fontes para colher, os ociosos descansam e passeiam: dá para ver os três sentarem na praça.
+	var guardadas: Dictionary = r.reservas.duplicate()
+	for n in r.reservas:
+		r.reservas[n] = 0
+	var sentaram := {}
+	var fora_da_praca := 0
+	for i in 900:
+		r.atualizar(0.1)
+		for m in antigos:
+			if m.estado == "praca":
+				if m.corpo.visible and c.na_praca(r.plano(m.corpo.position), -2.0):
+					sentaram[m] = true
+				else:
+					fora_da_praca += 1
+		if i % 50 == 0:
+			jogo.nascimento = 0
+			jogo._physics_process(0.1)
+	var na_praca = antigos.filter(func(m): return m.casa == null and (m.estado == "praca" or em_passeio_ou_tarefa(m)))
+	resultados.sem_casa = na_praca.size() == 3 and r.sem_teto == 3 and r.moradores.size() == total and r.painel.text.contains("Sem casa  3")
+	r.reservas.merge(guardadas, true)
+	resultados.praca = sentaram.size() == 3 and fora_da_praca == 0
+	# Save novo: guarda a residência (-1 sem casa) e o descanso na praça.
+	jogo.salvar()
+	var d := Arquivo.ler(caminho)
+	var pessoas: Array = Arquivo.cidade_do_jogador(d).pessoas
+	resultados.save_novo = pessoas.filter(func(p): return p.casa == -1).size() == 3 and pessoas.filter(func(p): return p.casa >= 0).size() == total - 3
+	# Vaga nova: ganham casa sozinhos e voltam para ela.
+	c.prontos[casa] = "Casa"
+	for i in 600:
+		r.atualizar(0.1)
+	resultados.realojados = r.sem_teto == 0 and antigos.all(func(m): return m.casa and m.casa.get_parent() == casa and m.estado != "praca") and casas_no_limite(r, casas)
+	# Ganhou casa ainda a caminho da praça: troca o destino na hora, sem ir à praça primeiro.
+	var andando = antigos[0]
+	var casa_dele: Node3D = andando.casa.get_parent()
+	andando.esperar()
+	andando.casa = null
+	var foi: bool = r.ir(andando, r.frente_da_casa(andando), "voltar")
+	r.dar_casa(andando, casa_dele)
+	resultados.realojado_a_caminho = foi and andando.estado == "voltar" and andando.alvo.is_equal_approx(r.frente_da_casa(andando))
+	jogo.free()
+	# Save antigo: todos numa casa só e mais gente que vagas. Redistribui e o excesso fica sem casa.
+	var cidade: Dictionary = Arquivo.cidade_do_jogador(d)
+	var extra := 4
+	for i in extra:
+		cidade.pessoas.append(cidade.pessoas[i].duplicate(true))
+	for p in cidade.pessoas:
+		p.casa = 0
+		p.visita = {estado="em_casa", sem_tarefa=true, tempo=3.0, caminho=PackedVector2Array(), alvo=p.corpo.pose.origin}
+	Arquivo.gravar(caminho, d)
+	jogo = await abrir_partida(caminho)
+	jogo.comecar()
+	v = jogo.vila
+	r = v.rotinas
+	casas = v.construcao.casas_em_ordem()
+	var fora = r.moradores.filter(func(m): return m.casa == null)
+	var por_casa := casas.map(func(k): return r.ocupacao(k))
+	resultados.migracao = casas_no_limite(r, casas) and fora.size() == extra and por_casa.all(func(n): return n == 3) and fora.all(func(m): return m.corpo.visible and m.estado != "em_casa")
+	jogo.free()
+	DirAccess.remove_absolute(caminho)
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Moradia ", resultados, " ", ok)
+	return ok
+
+func em_passeio_ou_tarefa(m) -> bool:
+	return m.estado in ["passear", "passeio_pausa", "buscar", "trabalhar", "entregar", "templo", "rezar", "canteiro", "construir", "madeira_obra", "voltar", "espera", "livre"]

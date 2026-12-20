@@ -164,6 +164,25 @@ func casas_em_ordem() -> Array[Node3D]:
 			casas.append(n)
 	return casas
 
+# R13: casa pronta sob o cursor (o raio da câmera até o chão cruza o lote, do chão até o telhado).
+func casa_no_raio(inicio: Vector3, chao: Vector3) -> Node3D:
+	var escolhida: Node3D
+	var perto := INF
+	for predio in prontos:
+		if ficha_de(predio).vagas <= 0 or not predio.has_node("Lote"):
+			continue
+		var lote := predio.get_node("Lote") as CollisionShape3D
+		var tamanho := (lote.shape as BoxShape3D).size
+		var caixa := AABB(Vector3(-tamanho.x / 2, -1, -tamanho.z / 2), Vector3(tamanho.x, 9, tamanho.z))
+		var local := lote.global_transform.affine_inverse()
+		var ponto = caixa.intersects_segment(local * inicio, local * chao)
+		if ponto != null:
+			var d := inicio.distance_squared_to(lote.to_global(ponto))
+			if d < perto:
+				perto = d
+				escolhida = predio
+	return escolhida
+
 func capacidade() -> int:
 	var total := 0
 	for predio in prontos:

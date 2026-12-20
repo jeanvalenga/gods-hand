@@ -4,6 +4,7 @@ const HUD = preload("res://hud.gd")
 
 class Morador:
 	var corpo: Node3D
+	# Entrada da casa onde mora (R13). Nulo: sem casa, descansa na praça.
 	var casa: Node3D
 	var tipo: String
 	var fonte: Node3D
@@ -157,6 +158,8 @@ func nascer(casa: Node3D) -> Morador:
 # A grade desvia do retângulo que envolve a casa. Em casas giradas a
 # porta fica dentro desse retângulo. Só o morador faz o trecho final.
 func frente_da_casa(m: Morador) -> Vector3:
+	if m.casa == null:
+		return lugar_na_praca(m)
 	var porta := m.casa.global_position
 	var centro: Vector3 = m.casa.get_parent().global_position
 	var frente := (porta - centro).slide(Vector3.UP).normalized()
@@ -333,10 +336,148 @@ func continuar_passeio(m: Morador) -> void:
 		m.casa_falhou_em = relogio
 	m.sem_tarefa = ocioso
 
+# Casa nova: primeiro abriga quem está sem casa; se ainda sobrar vaga, chega um morador novo.
 func ocupar_casa(casa: Node3D) -> void:
+	realojar()
+	if ocupacao(casa) >= vagas_de(casa):
+		return
 	var m := nascer(casa)
 	m.corpo.position = frente_da_casa(m)
 	atravessar_porta(m, true)
+
+# R13 · Moradia. Cada aldeão tem uma casa fixa (m.casa é a entrada dela) e cada casa abriga até
+# `vagas` moradores (3). Só os moradores entram, inclusive no descanso, no passeio e na noite.
+# Quem fica sem vaga (save antigo, casa perdida) fica sem casa: descansa sentado na praça, aparece
+# no painel e ganha casa sozinho quando surgir vaga, a mais perto de onde estiver.
+# Os refugiados do planejamento chegam por este mesmo caminho.
+const REALOJAR_A_CADA := 3.0
+var proximo_realojamento := 0.0
+var sem_teto := 0
+var lugares_na_praca := {}
+
+func vagas_de(predio: Node3D) -> int:
+	return vila.construcao.ficha_de(predio).vagas
+
+func ocupacoes() -> Dictionary:
+	var contagem := {}
+	for m in moradores:
+		if m.casa:
+			var predio := m.casa.get_parent()
+			contagem[predio] = contagem.get(predio, 0) + 1
+	return contagem
+
+func ocupacao(predio: Node3D) -> int:
+	return moradores.filter(func(m): return m.casa and m.casa.get_parent() == predio).size()
+
+func moradores_da_casa(predio: Node3D) -> Array[Morador]:
+	return moradores.filter(func(m): return m.casa and m.casa.get_parent() == predio)
+
+func sem_casa() -> Array[Morador]:
+	return moradores.filter(func(m): return m.casa == null)
+
+# Casa com vaga: a mais perto de `perto`, ou uma qualquer (nascimento) se não houver ponto.
+func casa_com_vaga(perto := Vector3.INF, contagem: Dictionary = ocupacoes()) -> Node3D:
+	var livres: Array[Node3D] = []
+	for predio in vila.construcao.casas_em_ordem():
+		if contagem.get(predio, 0) < vagas_de(predio):
+			livres.append(predio)
+	if livres.is_empty():
+		return null
+	if not perto.is_finite():
+		return livres.pick_random()
+	var melhor: Node3D
+	var menor := INF
+	for predio in livres:
+		var d := plano(predio.global_position).distance_squared_to(plano(perto))
+		if d < menor:
+			menor = d
+			melhor = predio
+	return melhor
+
+func dar_casa(m: Morador, predio: Node3D) -> void:
+	m.casa = vila.construcao.ponto_de_uso(predio, "entrada")
+	lugares_na_praca.erase(m)
+	# Sentado na praça ou ainda a caminho dela: segue já para a casa nova.
+	if m.estado in ["praca", "voltar"]:
+		var ocioso := m.sem_tarefa
+		if not ir(m, frente_da_casa(m), "voltar"):
+			m.esperar()
+		m.sem_tarefa = ocioso
+
+func realojar() -> void:
+	var contagem := ocupacoes()
+	for m in sem_casa():
+		var predio := casa_com_vaga(m.corpo.position, contagem)
+		if predio == null:
+			return
+		contagem[predio] = contagem.get(predio, 0) + 1
+		dar_casa(m, predio)
+
+# Casa perdida (destruída ou removida): quem morava lá fica sem casa. Quem estava dentro sai pela porta.
+func perder_casa(predio: Node3D) -> void:
+	for m in moradores_da_casa(predio):
+		tirar_de_casa(m)
+
+func tirar_de_casa(m: Morador) -> void:
+	var porta := frente_da_casa(m)
+	m.casa = null
+	if m.estado in ["em_casa", "entrar"]:
+		m.corpo.position = porta
+		m.corpo.show()
+		m.esperar()
+		m.animar("Man_Idle")
+
+# Save antigo: casas com mais moradores que vagas. Os que sobram (na ordem do save) vão para a
+# casa com vaga mais perto; sem vaga, ficam sem casa.
+func migrar_moradias() -> void:
+	var contagem := {}
+	for m in moradores:
+		if m.casa == null:
+			continue
+		var predio := m.casa.get_parent()
+		contagem[predio] = contagem.get(predio, 0) + 1
+		if contagem[predio] > vagas_de(predio):
+			tirar_de_casa(m)
+	realojar()
+
+# Lugar fixo de cada sem-teto na praça, em fileiras longe do poço e das construções.
+func lugar_na_praca(m: Morador) -> Vector3:
+	if m in lugares_na_praca:
+		return lugares_na_praca[m]
+	var c = vila.construcao
+	var usados: Array[Vector2] = []
+	for outro in lugares_na_praca.keys():
+		if outro in moradores and outro.casa == null:
+			usados.append(plano(lugares_na_praca[outro]))
+		else:
+			lugares_na_praca.erase(outro)
+	var fileiras := [8.0, -15.0, 5.0, -12.0, 2.0, -9.0, -1.0, -6.0]
+	for k in fileiras.size() * 10:
+		var q: Vector2 = c.cidade(-12.6 + (k % 10) * 2.8, fileiras[k / 10])
+		if vila.fixos.any(func(f: Rect2): return f.grow(1.2).has_point(q)):
+			continue
+		if usados.any(func(u: Vector2): return u.distance_to(q) < 1.5):
+			continue
+		var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+		if solo != null:
+			lugares_na_praca[m] = solo
+			return solo
+	var centro = vila.solo_em(Vector3(c.CENTRO.x, 0, c.CENTRO.y))
+	return centro if centro != null else m.corpo.position
+
+func descansar_na_praca(m: Morador) -> void:
+	var ocioso := m.sem_tarefa
+	m.esperar()
+	m.sem_tarefa = ocioso
+	m.estado = "praca"
+	m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y) if ocioso else 0.5
+	var centro: Vector2 = vila.construcao.CENTRO - plano(m.corpo.position)
+	if not centro.is_zero_approx():
+		m.direcao_final = atan2(centro.x, centro.y)
+	m.animar("Man_Sitting")
+
+func texto_ocupacao(predio: Node3D) -> String:
+	return tr("CASA_OCUPACAO") % [ocupacao(predio), vagas_de(predio)]
 
 func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	var m := Morador.new()
@@ -598,7 +739,7 @@ func distribuir() -> void:
 	for m in moradores:
 		if m.fonte:
 			ocupadas[m.fonte] = true
-		elif m.disponivel_em <= relogio and (m.estado in ["livre", "passear", "passeio_pausa"] or (m.estado == "em_casa" and m.sem_tarefa)):
+		elif m.disponivel_em <= relogio and (m.estado in ["livre", "passear", "passeio_pausa"] or (m.estado in ["em_casa", "praca"] and m.sem_tarefa)):
 			livres.append(m)
 	for chave in tentativas.keys():
 		if not is_instance_id_valid(chave) or relogio > tentativas[chave].depois + 30:
@@ -1247,6 +1388,11 @@ func andar(m: Morador, dt: float) -> void:
 			m.brilho.emitting = true
 			m.tempo = randf_range(9,16)
 			m.animar("Man_Clapping")
+		"voltar" when m.casa == null:
+			# R13: sem casa, descansa no seu lugar da praça (ou onde a rota terminou, se não chegar lá).
+			var lugar := lugar_na_praca(m)
+			if q.distance_to(plano(lugar)) <= 2.5 or not ir(m, lugar, "voltar"):
+				descansar_na_praca(m)
 		"voltar":
 			# A grade pode terminar longe da porta quando há um obstáculo.
 			# Nunca cortar caminho pela parede ou atravessar um lote vizinho.
@@ -1297,9 +1443,12 @@ func atualizar(dt: float) -> void:
 	var olho: Vector3 = vila.camera.position
 	var espacar := moradores.size() > MINIMO_PARA_ESPACAR
 	var contagem := 0
+	var sem := 0
 	var i := 0
 	for m in moradores:
 		i += 1
+		if m.casa == null:
+			sem += 1
 		# Desempenho: longe da câmera, cada aldeão é atualizado a cada RITMO_LONGE passos com o tempo
 		# acumulado, em turmas alternadas. Perto, em perigo ou na mão, todo passo.
 		m.dt_pendente += dt
@@ -1320,6 +1469,10 @@ func atualizar(dt: float) -> void:
 		if em_passeio(m):
 			contagem += 1
 	passeando = contagem
+	sem_teto = sem
+	if sem_teto > 0 and relogio >= proximo_realojamento:
+		proximo_realojamento = relogio + REALOJAR_A_CADA
+		realojar()
 	atualizar_valvula(dt)
 	if relogio >= proxima_rodada:
 		distribuir()
@@ -1425,6 +1578,19 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			else:
 				m.sem_tarefa = true
 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
+		"praca":
+			# Como em casa: só levanta com destino. A carga vai para o depósito.
+			if m.carga > 0 or m.madeira > 0:
+				m.esperar()
+				decidir(m)
+			elif randf() < 0.22 and not oracao_cheia() and rezar_perto(m):
+				m.ja_rezou = true
+				m.viagens = 0
+			elif randf() < CHANCE_PASSEIO and iniciar_passeio(m):
+				pass
+			else:
+				m.sem_tarefa = true
+				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
 		"passeio_pausa":
 			continuar_passeio(m)
 		"espera":
@@ -1489,6 +1655,8 @@ func desenhar_marca() -> void:
 
 func atualizar_painel() -> void:
 	var cidade: String = tr("PAINEL_CIDADE") % [estoque.madeira, estoque.pedra, moradores.size(), vila.construcao.capacidade()]
+	if sem_teto > 0:
+		cidade += "\n" + tr("PAINEL_SEM_CASA") % sem_teto
 	painel.text = cidade if porte.is_empty() else porte + "\n" + cidade
 	fe_texto.text = tr("PAINEL_DEUS") % [floori(fe),
 		moradores.filter(func(m): return m.estado == "rezar").size(), vila.milagres.alinhamento]

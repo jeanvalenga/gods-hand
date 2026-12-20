@@ -13,6 +13,7 @@ var caixas: Dictionary[Node3D, AABB] = {}
 var segurado: Node3D
 var voos: Dictionary[Node3D, Vector3] = {}
 var fixos: Array[Rect2] = []
+var dica_casa := ""
 var historico: Array[Vector3] = [] # X e Z do cursor no terreno, tempo em Y
 # T1: o deus do jogador e as cidades da ilha (por enquanto só a do jogador, sem adversário).
 var deus: RefCounted = preload("res://deus.gd").new()
@@ -634,6 +635,17 @@ func _physics_process(dt: float) -> void:
 		construcao.aviso.text = tr("PEDRA_PESADA")
 	elif construcao.aviso.text == tr("PEDRA_PESADA"):
 		construcao.aviso.text = ""
+	# R13: apontar uma casa mostra quantos moram nela (ex.: 2/3).
+	var texto_casa := ""
+	if chao != null and iluminado == null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "":
+		var casa: Node3D = construcao.casa_no_raio(camera.global_position, chao)
+		if casa:
+			texto_casa = rotinas.texto_ocupacao(casa)
+	if not texto_casa.is_empty():
+		construcao.aviso.text = texto_casa
+	elif not dica_casa.is_empty() and construcao.aviso.text == dica_casa:
+		construcao.aviso.text = ""
+	dica_casa = texto_casa
 	construcao.aviso.visible = not construcao.aviso.text.is_empty()
 	if segurado and chao != null:
 		amostrar(chao)
