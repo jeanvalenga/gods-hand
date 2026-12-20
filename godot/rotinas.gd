@@ -397,7 +397,8 @@ func casa_com_vaga(perto := Vector3.INF, contagem: Dictionary = ocupacoes()) -> 
 func dar_casa(m: Morador, predio: Node3D) -> void:
 	m.casa = vila.construcao.ponto_de_uso(predio, "entrada")
 	lugares_na_praca.erase(m)
-	if m.estado == "praca":
+	# Sentado na praça ou ainda a caminho dela: segue já para a casa nova.
+	if m.estado in ["praca", "voltar"]:
 		var ocioso := m.sem_tarefa
 		if not ir(m, frente_da_casa(m), "voltar"):
 			m.esperar()

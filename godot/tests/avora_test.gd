@@ -3573,6 +3573,14 @@ func testar_moradia() -> bool:
 	for i in 600:
 		r.atualizar(0.1)
 	resultados.realojados = r.sem_teto == 0 and antigos.all(func(m): return m.casa and m.casa.get_parent() == casa and m.estado != "praca") and casas_no_limite(r, casas)
+	# Ganhou casa ainda a caminho da praça: troca o destino na hora, sem ir à praça primeiro.
+	var andando = antigos[0]
+	var casa_dele: Node3D = andando.casa.get_parent()
+	andando.esperar()
+	andando.casa = null
+	var foi: bool = r.ir(andando, r.frente_da_casa(andando), "voltar")
+	r.dar_casa(andando, casa_dele)
+	resultados.realojado_a_caminho = foi and andando.estado == "voltar" and andando.alvo.is_equal_approx(r.frente_da_casa(andando))
 	jogo.free()
 	# Save antigo: todos numa casa só e mais gente que vagas. Redistribui e o excesso fica sem casa.
 	var cidade: Dictionary = Arquivo.cidade_do_jogador(d)
