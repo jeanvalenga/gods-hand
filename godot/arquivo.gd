@@ -114,6 +114,8 @@ static func restaurar(v, d: Dictionary) -> void:
 			m.animar("Man_Sitting" if m.estado == "praca" else "Man_Walk" if m.corpo.visible else "Man_Idle")
 	# R13: saves antigos punham mais de três numa casa (nascimento em casa sorteada). Redistribuir.
 	r.migrar_moradias()
+	# R17: o caminho da porta é refeito a partir das casas e das ruas do save.
+	v.construcao.atualizar_caminhos()
 	for f in d.fontes:
 		var n = load("res://modelos/%s.glb" % f.modelo).instantiate()
 		v.add_child(n)

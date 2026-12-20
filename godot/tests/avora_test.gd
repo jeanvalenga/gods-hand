@@ -196,6 +196,7 @@ func testar() -> void:
 	await physics_frame
 	await physics_frame
 	ok = testar_estradas_r15(vila) and ok
+	ok = testar_caminho_da_porta(vila) and ok
 	vila.free()
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
@@ -3823,4 +3824,58 @@ func testar_estradas_r15(vila) -> bool:
 			break
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("R15 estradas ", resultados, " ", ok)
+	return ok
+
+# R17 · Caminho da porta: rua pronta a 1,5 m da porta gera o caminho de terra até ela, rente ao chão,
+# preferido pelos aldeões. A 5,5 m não gera. Some com a casa.
+func testar_caminho_da_porta(vila) -> bool:
+	var c = vila.construcao
+	var r = vila.rotinas
+	r.preparar_mapa()
+	var resultados := {}
+	print("Casas do mapa com caminho da porta: ", c.caminhos.size())
+	var casas: Array = c.casas_em_ordem()
+	var casa: Node3D = casas[0]
+	c.remover_caminho(casa)
+	var entrada: Node3D = c.ponto_de_uso(casa, "entrada")
+	var porta := Vector2(entrada.global_position.x, entrada.global_position.z)
+	var frente: Vector2 = Vector2(casa.global_position.x, casa.global_position.z).direction_to(porta)
+	var eixo: Vector2 = porta + frente * (1.5 + c.MEIA_LARGURA)
+	var rua := {a=eixo - frente.orthogonal() * 6, b=eixo + frente.orthogonal() * 6, raio=c.MEIA_LARGURA, pronta=true, primeira=false, ultima=false}
+	c.registrar_via(rua)
+	resultados.criou = c.criar_caminho(casa) and casa in c.caminhos
+	if resultados.criou:
+		var dados: Dictionary = c.caminhos[casa]
+		var vs: PackedVector3Array = dados.malha.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var rente := vs.size() > 0
+		for v in vs:
+			var solo = vila.solo_em(v)
+			rente = rente and solo != null and absf(v.y - solo.y - 0.07) < 0.02
+		resultados.rente = rente
+		var fim: Vector2 = dados.via.b
+		resultados.ate_a_rua = fim.distance_to(Geometry2D.get_closest_point_to_segment(fim, rua.a, rua.b)) < rua.raio and dados.via.a.distance_to(porta) < 0.01
+		var meio := Vector2i(porta.lerp(fim, 0.5).round())
+		resultados.preferido = r.mapa.get_point_weight_scale(meio) < r.PESO_LIMITE_VIA
+		resultados.estreito = c.LARGURA_CAMINHO < c.MEIA_LARGURA * 2
+	# Rua longe da porta (5,5 m da beira): nada de caminho.
+	var outra: Node3D = casas[1]
+	c.remover_caminho(outra)
+	var entrada2: Node3D = c.ponto_de_uso(outra, "entrada")
+	var porta2 := Vector2(entrada2.global_position.x, entrada2.global_position.z)
+	var frente2: Vector2 = Vector2(outra.global_position.x, outra.global_position.z).direction_to(porta2)
+	var longe: Vector2 = porta2 + frente2 * (5.5 + c.MEIA_LARGURA)
+	# As ruas do mapa já passam perto dela: só a rua longe vale, por um instante.
+	var prontas: Array = c.vias.filter(func(v): return v.pronta)
+	for v in prontas:
+		v.pronta = false
+	c.registrar_via({a=longe - frente2.orthogonal() * 6, b=longe + frente2.orthogonal() * 6, raio=c.MEIA_LARGURA, pronta=true, primeira=false, ultima=false})
+	resultados.longe = not c.criar_caminho(outra) and outra not in c.caminhos
+	for v in prontas:
+		v.pronta = true
+	resultados.longe = resultados.longe and c.criar_caminho(outra)
+	# Some com a casa.
+	c.remover_caminho(casa)
+	resultados.some = casa not in c.caminhos
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Caminho da porta ", resultados, " ", ok)
 	return ok
