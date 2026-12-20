@@ -166,6 +166,8 @@ Trabalhar em um item por vez dentro de cada grupo. As [43 referências](referenc
 **Critério comum de pronto.** Cada item tem modelo provisório, custo, implantação, etapas de obra, função básica, salvamento e demolição. Quando aplicável, conferir acesso pela entrada, lotação e pontos de interação mesmo após girar, reformar e recarregar. Ao demolir, liberar o terreno e os pontos ocupados. Uma taverna, por exemplo, já recebe aldeões e reserva assentos. Conversas e amizades entram depois.
 
 - [ ] **3.1 · Moradias.** Integrar as sete opções abaixo, uma por vez. Testar construção direta após a liberação, ampliação com vizinhos e capacidade por modelo. Validar os requisitos econômicos e familiares à medida que esses sistemas entrarem.
+  - Decisão do Jean (20 dez): a casa básica continua com 3 moradores. Casas melhores liberadas depois aumentam a capacidade. A vaga já é propriedade da ficha de cada tipo de casa (`vagas` no catálogo), então cada modelo novo só declara o seu número.
+  - Sem casa (R13): a praça tem cerca de 36 lugares para quem fica sem vaga. Além disso, o excedente se amontoa no centro da praça. Resolver quando entrarem refugiados ou demolição, com mais lugares ou abrigos provisórios.
 
 Usar população e infraestrutura para evoluir. Os requisitos exatos de infraestrutura por nível continuam em aberto. Felicidade e medo ficam fora dos requisitos por enquanto. Os marcos contam os moradores de cada cidade. Ao atingir Império com 1.500 habitantes, a cidade pode continuar crescendo conforme o espaço e o desempenho permitirem. Os números abaixo substituem os marcos atuais apenas quando a progressão for implementada.
 
