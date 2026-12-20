@@ -140,6 +140,28 @@ func carregar(arquivo: String) -> bool:
 	montar_vila()
 	return true
 
+# Menu principal pelo menu de pausa: grava o automático e troca a ilha por uma nova, aberta do
+# automático, parada na tela inicial (Continuar, Novo jogo, Carregar, Opções e Sair).
+func voltar_ao_menu() -> void:
+	salvar()
+	menu.hide()
+	var antiga := vila
+	remove_child(antiga)
+	antiga.queue_free()
+	iniciado = false
+	carregado = false
+	dados_pendentes = {}
+	titulo.text = tr("JOGO_TITULO")
+	titulo.theme_type_variation = "TituloGrande"
+	titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	resumo.text = tr("CARREGANDO")
+	resumo.show()
+	painel_inicial.show()
+	for b in [jogar, zerar, carregar_botao, opcoes_botao, sair_botao]:
+		b.hide()
+	get_tree().paused = false
+	montar_vila()
+
 func montar_abertura() -> void:
 	tela.color = HUD.cor("Veu")
 	tela.color.a = 0.23

@@ -46,7 +46,7 @@ func _init(dono: Node) -> void:
 	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	coluna.add_child(aviso)
-	for nome in ["principal", "salvar", "carregar", "opcoes", "sair", "sobrescrever"]:
+	for nome in ["principal", "salvar", "carregar", "opcoes", "sair", "sobrescrever", "menu_principal"]:
 		var lista := VBoxContainer.new()
 		lista.add_theme_constant_override("separation", 10)
 		lista.hide()
@@ -56,6 +56,7 @@ func _init(dono: Node) -> void:
 	montar_opcoes()
 	montar_sair()
 	montar_sobrescrever()
+	montar_menu_principal()
 	hide()
 
 # Sol entre dois arcos, o símbolo do templo, em Ouro.
@@ -88,6 +89,7 @@ func montar_principal() -> void:
 	botao(lista, "SALVAR", mostrar.bind("salvar"))
 	botao(lista, "CARREGAR", mostrar.bind("carregar"))
 	botao(lista, "OPCOES", mostrar.bind("opcoes"))
+	botao(lista, "MENU_PRINCIPAL", mostrar.bind("menu_principal"))
 	var espaco := Control.new()
 	espaco.custom_minimum_size.y = 14
 	lista.add_child(espaco)
@@ -237,6 +239,29 @@ func montar_sobrescrever() -> void:
 		lado.add_child(b)
 	primeiro_botao.sobrescrever = lado.get_child(0)
 
+# Volta à tela inicial (Novo jogo, Carregar...) depois de gravar o salvamento automático.
+func montar_menu_principal() -> void:
+	var lista: VBoxContainer = paginas.menu_principal
+	var texto := Label.new()
+	texto.text = tr("MENU_PRINCIPAL_TEXTO")
+	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lista.add_child(texto)
+	var lado := HBoxContainer.new()
+	lado.add_theme_constant_override("separation", 10)
+	lista.add_child(lado)
+	for par in [["CANCELAR", mostrar.bind("principal"), ""], ["MENU_PRINCIPAL_CONFIRMA", func(): partida.voltar_ao_menu(), "BotaoPrincipal"]]:
+		var b := Button.new()
+		b.name = par[0]
+		b.text = tr(par[0])
+		b.custom_minimum_size.y = 46
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if par[2] != "":
+			b.theme_type_variation = par[2]
+		b.pressed.connect(par[1])
+		lado.add_child(b)
+	primeiro_botao.menu_principal = lado.get_child(0)
+
 func abrir() -> void:
 	show()
 	mostrar("principal")
@@ -251,7 +276,7 @@ func mostrar(nome: String) -> void:
 	for chave in paginas:
 		paginas[chave].visible = chave == nome
 	pagina = nome
-	titulo.text = tr({"principal": "PAUSA", "salvar": "SALVAR", "carregar": "CARREGAR", "opcoes": "OPCOES", "sair": "SAIR_SEM_SALVAR", "sobrescrever": "SOBRESCREVER"}[nome])
+	titulo.text = tr({"principal": "PAUSA", "salvar": "SALVAR", "carregar": "CARREGAR", "opcoes": "OPCOES", "sair": "SAIR_SEM_SALVAR", "sobrescrever": "SOBRESCREVER", "menu_principal": "MENU_PRINCIPAL"}[nome])
 	aviso.text = ""
 	if primeiro_botao.has(nome) and is_instance_valid(primeiro_botao[nome]):
 		focar_pagina.call_deferred(nome)
@@ -266,6 +291,8 @@ func voltar() -> void:
 		fechar()
 	elif pagina == "sobrescrever":
 		mostrar("salvar")
+	elif pagina == "menu_principal":
+		mostrar("principal")
 	else:
 		mostrar("principal")
 
