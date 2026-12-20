@@ -276,6 +276,7 @@ func testar() -> void:
 	ok = (await testar_rotas_por_atividade()) and ok
 	ok = (await testar_passos_agrupados()) and ok
 	ok = (await testar_moradia()) and ok
+	ok = (await testar_ritmo_nascimento()) and ok
 	ok = (await testar_menu()) and ok
 	ok = (await testar_cidade()) and ok
 	DirAccess.remove_absolute(opcoes_do_teste)
@@ -4460,4 +4461,60 @@ func testar_passos_agrupados() -> bool:
 	var ok := fisicos > quadros and simulados <= quadros + 1 and simulados < fisicos
 	ok = ok and absf(tempo_jogo - tempo_aldeoes) <= 3.0 / 150 + 0.001
 	print("Passos agrupados: física %d, quadros %d, simulação %d, tempo %.3f / %.3f %s" % [fisicos, quadros, simulados, tempo_jogo, tempo_aldeoes, ok])
+	return ok
+
+# Nascimento (Jean 20 dez): um a cada 30 a 45 s de jogo, só de casa com casal, casa nova recebe 1 na hora.
+# Mede quanto tempo de jogo leva de 16 a 40 com as casas já prontas (o tempo de construir não conta).
+func testar_ritmo_nascimento() -> bool:
+	var caminho := "user://nascimento-%d.save" % Time.get_ticks_usec()
+	var jogo = await abrir_partida(caminho, true)
+	jogo.comecar()
+	var v = jogo.vila
+	var r = v.rotinas
+	var c = v.construcao
+	r.preparar_mapa()
+	var resultados := {}
+	resultados.inicio = r.moradores.size() == 16
+	# Casa nova recebe só um morador na hora.
+	var antes: int = r.moradores.size()
+	var feitas := 0
+	for u in range(-42,43,7):
+		for z in range(-28,30,7):
+			if feitas >= 7:
+				break
+			var q = c.cidade(u,z)
+			var solo = v.solo_em(Vector3(q.x,0,q.y))
+			c.selecionar("Casa")
+			c.atualizar(solo)
+			if c.valido:
+				c.confirmar()
+				c.trabalhar(c.obras.back(),9)
+				feitas += 1
+			else:
+				c.cancelar()
+	resultados.casa_nova_um = feitas == 7 and r.moradores.size() == antes + 7
+	# Toda casa escolhida tem casal, ou é a vaga mais perto de uma casa com casal.
+	var contagem: Dictionary = r.ocupacoes()
+	var casa = r.casa_para_nascer()
+	resultados.casal = casa != null and (contagem.get(casa, 0) >= 2 or contagem.get(casa, 0) < r.vagas_de(casa))
+	jogo.nascimento = r.NASCIMENTO_INTERVALO.x
+	var tempo := 0.0
+	var nascimentos := []
+	var ultimo: int = r.moradores.size()
+	while r.moradores.size() < 40 and tempo < 3600:
+		jogo._physics_process(0.5)
+		tempo += 0.5
+		if r.moradores.size() != ultimo:
+			nascimentos.append(tempo)
+			ultimo = r.moradores.size()
+	var intervalos_ok := true
+	for i in range(1, nascimentos.size()):
+		var d: float = nascimentos[i] - nascimentos[i-1]
+		intervalos_ok = intervalos_ok and d >= r.NASCIMENTO_INTERVALO.x - 0.5 and d <= r.NASCIMENTO_INTERVALO.y + 0.5
+	resultados.intervalos = intervalos_ok and nascimentos.size() >= 10
+	resultados.chegou = r.moradores.size() >= 40
+	jogo.free()
+	DirAccess.remove_absolute(caminho)
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Ritmo de nascimento: de %d a 40 em %.1f min de jogo, %d nascimentos %s %s" % [antes + 7, tempo / 60.0, nascimentos.size(), resultados, ok])
 	return ok
