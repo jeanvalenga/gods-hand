@@ -149,8 +149,8 @@ Resultado do .exe na 1050 Ti do Jean (Compatibility, 1280x720, sem VSync): 300 a
   - **Troca de animação.** `animar` regravava o `loop_mode` da animação, que é um recurso compartilhado: cada troca avisava todos os AnimationPlayer (≈0,36 ms por troca com 1.500 aldeões, e o cache deles era refeito). Agora só grava se mudar: 9 µs por troca.
   - **Reserva de tarefa.** `reservar` ordenava todos os livres para pegar os 3 mais perto. Agora guarda os 3 numa passada.
   - Corpos parados dormindo: nada a fazer. Árvore só tem RigidBody3D enquanto se move e pedra só é integrada no voo; paradas, não custam física.
-- [ ] Ainda pesa (área do GPT): `detalhar_animacao` (avanço manual da animação dos de longe) leva 14 a 18 ms por passo com 1.500, metade da simulação. O processo do Godot (animação e camada procedural) e o render na CPU continuam os maiores custos.
-- [ ] **Onde parou (Jean pediu para parar em 20 dez, 13h).** Simulação e nascimento na main. Render, animação dos aldeões e draw calls aguardam o GPT. Falta revisar os commits de otimização dele quando entrarem e gerar um .exe de teste novo para rodar de novo na 1050 Ti.
+- [x] Animação distante em lotes. No perfil de 90 passos com 1.500, `detalhar_animacao` ficou em cerca de 1,95 ms perto e 1,83 ms longe. A medição anterior do Claude (14 a 18 ms) usou outro ambiente.
+- [ ] **Próximo passo** · Claude revisar os lotes, gerar o novo executável e comparar os dois PCs com a mesma configuração.
 - [x] R17 · Caminho da porta, na main. Uma casa com a porta a até 2,5 m da beira de uma rua pronta, com a rua à frente da porta, ganha sozinha um caminho de terra de 0,7 m até dentro da rua. Ele segue o relevo, não custa nada nem passa por obra, e não atravessa outros lotes. Na grade dos aldeões ele conta como rua. O caminho surge quando a casa fica pronta ou quando uma rua perto dela fica pronta, e é refeito ao carregar o save. `remover_caminho` tira o caminho junto com a casa, mas o jogo ainda não destrói casas. As 7 casas do mapa já nascem com o caminho.
 - [x] Rotas por atividade (Jean 20 dez). Todo aldeão no campo precisa de motivo. Passear anda só em rua pronta, praça e caminho da porta ligados à praça, com destinos nas ruas até 25 m (antes 40) e exceção de até 37,5 m para praça e templo e sem a grama em volta do templo; estrada isolada nunca vira destino. Voltar, trabalhar e rezar vão pela rua até perto do destino quando o desvio é pequeno (até 1,4× a rota direta + 6 m). Coletar vai direto e fugir usa a grade de emergência. O custo da grama não mudou para ninguém. A rede abre pelo menos 0,75 m do eixo, então as ruas de 1,8 m não se partem nas diagonais e curvas, e a suavização confere cada amostra dentro da faixa de verdade. Em 450 s com 30 aldeões, os passos fora da rua caíram de 13% para 0% no passeio e de 6% para 0% na volta para casa; trabalho e coleta seguem indo ao campo.
 
@@ -171,6 +171,36 @@ Base `06e4f1d`. Godot 4.8 Linux, Compatibility, Mesa llvmpipe, 1280×720, mesma 
 - [x] Recursos e casas em grupos de 32 m. Destaque, voo, carga e broto ficam individuais. Na estrada concluída de 41 m, 9 superfícies viraram uma com os mesmos UVs. Na vila inicial com essa estrada, chamadas perto/longe de 466/524 para 433/436. Primitivas de 1.829.326/1.729.486 para 1.884.018/1.736.622, porque o descarte passa a ser por grupo. Conferir o saldo em GPU real.
 - [x] Perfil com 1.500 longe, mediana de 80 amostras após 20 de aquecimento, em ms. Envio da multidão 5,55 → 4,83, seleção pelo raio 1,62 → 1,12, painel 0,57 → 0,39. Consulta exata mantida para os candidatos próximos do raio. As malhas de carga só nascem quando há algo para levar. Na medição dos 90 passos, com os esqueletos distantes suspensos, simulação perto/longe de 18,48/14,15 para 14,60/11,32 ms e intervalo até o próximo quadro de 21,60/10,85 para 15,64/5,83 ms. Com 300, simulação de 4,20/3,04 para 2,85/1,44 ms e intervalo de 6,67/3,06 para 4,23/0,89 ms.
 - [ ] Repetir no Windows com o executável do Claude. Metas de 30 FPS com 300 na GTX 1050 Ti e 1.500 jogáveis na RX 7600. Os testes anteriores do Jean deram 13–15 e 6 FPS nesses cenários.
+
+### Comparação final do render
+
+Mesmo cenário, sem alterar o projeto para alternar o renderizador. A contagem inclui passagens extras de sombras e não equivale a tempo de GPU.
+
+| Moradores e vista | Compatibility inicial | Compatibility final | Forward+ Vulkan final | Primitivas finais nos dois |
+|---|---:|---:|---:|---:|
+| 300 perto | 3.236 | 1.409 | 1.386 | 2.524.956 |
+| 300 longe | 4.893 | 497 | 466 | 2.179.187 |
+| 1.500 perto | 6.924 | 1.539 | 1.516 | 3.289.686 |
+| 1.500 longe | 12.397 | 699 | 665 | 3.383.951 |
+
+- Conferência visual no Linux com Mesa, capturas de 300 moradores. O Vulkan rodou sem o defeito azul naquele ambiente. A vantagem de 23 a 34 chamadas por quadro sobre o Compatibility não demonstra vantagem de FPS na RX 7600.
+- A medição isolada sem sombras solares com 1.500 contou 694 chamadas perto e 386 longe. Desligar as sombras retira também passagens de desenho. Reduzir a resolução do mapa por si só não elimina essas chamadas. O projeto mantém 4.096 px e alcance de 110 m.
+
+### CPU após integrar as mudanças do Claude
+
+Godot 4.8 sem tela, `desempenho_cpu.gd -- --populacoes=300,1500`, main `4abd35e` → `f96371f`. Uma execução por versão, no mesmo ambiente Linux. As colunas medem intervalos diferentes e não devem ser somadas. Os tempos variam na nuvem.
+
+| Moradores e vista | Simulação ms/passo p25 | Mediana | Processo ms/quadro p25 | Mediana |
+|---|---:|---:|---:|---:|
+| 300 perto | 4,63 → 3,73 | 5,41 → 4,17 | 18,30 → 14,17 | 20,90 → 15,33 |
+| 300 longe | 3,67 → 2,07 | 4,14 → 2,34 | 12,79 → 9,87 | 14,82 → 9,87 |
+| 1.500 perto | 19,06 → 11,25 | 21,70 → 12,19 | 48,99 → 38,28 | 53,63 → 47,71 |
+| 1.500 longe | 16,46 → 8,28 | 17,48 → 9,36 | 35,63 → 22,96 | 40,49 → 24,85 |
+
+### Sugestões aguardando aprovação do Jean
+
+- [ ] Comparar sombras de 2.048 px e menor alcance para a última faixa em perfil de qualidade separado. Conferir degraus, telhados e transição de sombras ao dar zoom.
+- [ ] Testar a mesma cena em Vulkan e Compatibility na RX 7600 e na GTX 1050 Ti antes de decidir se vale mudar a iluminação ou o renderizador padrão.
 
 ## Checklist das 17h
 

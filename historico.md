@@ -2,6 +2,11 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Render das cidades grandes
+
+- Integrados os lotes de aldeões, casas, árvores e pedras, a união de superfícies das ruas prontas e o trabalho reduzido de seleção, carga e painel sobre a main `4abd35e`. Revisados o espaçamento da IA, a margem de 8 m fora da tela e os nascimentos por casal. Simulação mantida a qualquer distância. Passaram as suítes render, avora, reservas e desempenho sem tela no Godot 4.8.
+- [Medições de CPU e desenho](backlog.md#render-das-cidades-grandes--20-dez). Compatibility e sombras mantidos. Falta validar o executável nas duas placas.
+
 ## Revisão de 19 e 20 dez
 
 - Godot 4.8 Linux sem tela, base `03c62ba`. A guia aparecia até ao prolongar uma ponta sem paralela. Corrigida só a indicação. Testes de tremida, 4°, 6°, 8°, 45°, 90°, Shift, Ctrl e paralelismo.

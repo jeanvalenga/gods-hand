@@ -29,6 +29,8 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**Otimização de render** · Lotes de aldeões distantes e cenário integrados à simulação e aos nascimentos do Claude. Rodar também a suíte `render`. Faltam revisão do Claude, novo executável e medições na GTX 1050 Ti e RX 7600. Ver [resultados](backlog.md#render-das-cidades-grandes--20-dez).
+
 **Revisão da main até 03c62ba (19–20 dez)** · Menu, moradia, estradas, árvores, captura no ar, rotas e teste exportável revisados. Corrigidas a guia ao prolongar a rua e a preferência pelo centro nos passeios. Ver [histórico](historico.md#revisão-de-19-e-20-dez) e [checklist](backlog.md#checklist-das-17h). Para comparar os dois PCs, usar os relatórios do executável de diagnóstico.
 
 **R16** · Caminhada na grama a 1,90 m/s e passeio a 1,70 m/s. Ruas dão 25% de velocidade extra. A preferência de rota e os ritmos de templo, fuga e incêndio permanecem iguais. Conferência visual na checklist das 17h.
