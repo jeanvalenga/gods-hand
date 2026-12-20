@@ -135,11 +135,16 @@ func executar() -> void:
 	var perfil := "--perfil" in OS.get_cmdline_user_args()
 	var so_extra := "--so-extra" in OS.get_cmdline_user_args()
 	var rapido := "--rapido" in OS.get_cmdline_user_args()
-	for n in ([] if so_extra else ([40, 300] if rapido else POPULACOES)):
+	var lista: Array = [40, 300] if rapido else POPULACOES
+	for argumento in OS.get_cmdline_user_args():
+		if argumento.begins_with("--populacoes="):
+			lista = Array(argumento.get_slice("=", 1).split(",")).map(func(x): return int(x))
+	var escolhida := lista != POPULACOES and not rapido
+	for n in ([] if so_extra else lista):
 		for vista in (1 if rapido else 2):
 			casos.append([n, vista, ""])
 	# Separar a animação: os mesmos 300 com os AnimationPlayer parados, e sem a camada procedural.
-	if not rapido:
+	if not rapido and not escolhida:
 		casos.append([300, 0, "sem_player"])
 		casos.append([300, 0, "sem_camada"])
 	if so_extra:
@@ -147,7 +152,8 @@ func executar() -> void:
 		casos.append([300, 0, "sem_esqueleto"])
 		casos.append([300, 0, "sem_brilho"])
 	if perfil or "--comparar" in OS.get_cmdline_user_args():
-		casos = [[300, 0, ""], [300, 1, ""]]
+		var n_perfil: int = lista[-1] if escolhida else 300
+		casos = [[n_perfil, 0, ""], [n_perfil, 1, ""]]
 	for caso in casos:
 		var n: int = caso[0]
 		var vista: int = caso[1]
