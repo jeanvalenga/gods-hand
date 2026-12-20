@@ -2,6 +2,15 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Revisão de 19 e 20 dez
+
+- Godot 4.8 Linux sem tela, base `03c62ba`. A guia aparecia até ao prolongar uma ponta sem paralela. Corrigida só a indicação. Testes de tremida, 4°, 6°, 8°, 45°, 90°, Shift, Ctrl e paralelismo.
+- No mapa inicial, 583 células transitáveis fora do eixo tinham custo maior na grade geral e uniforme na rede de ruas. Após sincronizar os pesos ao registrar a via, nenhuma divergência na mesma amostra. A grade de fuga segue independente.
+- Experimento local de passeio com 300 moradores, cenário de `desempenho.gd`, semente 42017, 1.200 atualizações de 0,1 s, quadro forçado em 8 ms. Contados moradores visíveis com rota em passeio pelo critério de rua da suíte Ávora (tolerância de 0,3 m). Fora da rua em `1f801d3`, 6.059 de 66.539 passos (9,11%). Em `03c62ba`, 2 de 52.608. Após o ajuste de pesos, 4 de 56.773. As duas últimas amostras ficaram abaixo de 0,01%. Cenário diferente do relato de 17% para 1%.
+- Dez arremessos contra a Casa1 de direções diferentes. Todas as árvores saíram da física, nenhuma base terminou no lote e três terminaram na rua. Nos três casos um morador completou o percurso de 8 m passando pelo local. A menor distância horizontal à base foi de 6 cm. Conferir visualmente o contato.
+- Colocados no meio de uma estrada isolada e enviados para casa, os três moradores iniciais conseguiram sair dela e entrar nas respectivas casas.
+- Diagnóstico curto sem tela com as quatro populações do executável (300 a 1.500), nas duas vistas. Valida montagem e relatório. Os FPS do Windows precisam dos arquivos de cada PC.
+
 ## R8
 
 Em dobras agudas, o aldeão alcança o vértice antes de mudar de direção. Após 1,5 s sem avanço, tenta uma rota ponto a ponto até o mesmo destino, sem renovar a reserva.
