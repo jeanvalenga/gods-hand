@@ -151,6 +151,74 @@ func testar() -> void:
 	for s in l.pilhas.values():
 		soma += s.quantidade
 	conferir(soma == no_patio + 10,"Sem perda na entrega manual")
+	testar_cota(await ilha(),p)
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)
+
+# Várias rodadas seguidas sem andar: até quem está a caminho ocupa uma vaga.
+func testar_cota(v, rua: Vector3) -> void:
+	var r = v.rotinas
+	var l = v.lenha
+	var casa = v.construcao.casas_em_ordem()[0]
+	conferir(r.limite_lenhadores()==2, "Mínimo na aldeia")
+	for i in range(r.moradores.size(),300):
+		r.nascer(casa)
+	for m in r.moradores:
+		m.tipo = "madeira"
+		m.estado = "livre"
+		m.corpo.position = rua
+	# Aumentar só a capacidade desta rodada para isolar o teto de trabalhadores.
+	l.deposito.limite = 500
+	for i in 14:
+		r.distribuir()
+	var ativos = r.moradores.filter(func(m): return m.fonte != null)
+	conferir(ativos.size()==30,"300 moradores, 30 reservas de corte")
+	if ativos.is_empty():
+		return
+	var primeiro = ativos[0]
+	var fonte = primeiro.fonte
+	primeiro.caminho.clear()
+	primeiro.estado = "trabalhar"
+	primeiro.tempo = 0
+	r.atualizar_morador(primeiro,0.1,1)
+	var restante: int = r.reservas[fonte]
+	conferir(primeiro.carga==1,"Corte em andamento")
+	l.deposito.limite = 100
+	r.estoque.madeira = 100
+	for m in ativos:
+		r.atualizar_morador(m,0.1,1)
+	r.distribuir()
+	conferir(r.moradores.all(func(m): return m.fonte==null) and primeiro.carga==1 and r.reservas[fonte]==restante,"Lotação interrompe viagem e corte sem perder a carga")
+	# Mesmo cheio, troncos na rua passam à frente de todos os demais.
+	var arvores = r.reservas.keys().filter(func(n): return v.arvores.usa_corpo(n))
+	var campo := Vector3.INF
+	for a in arvores:
+		if a.position.distance_to(rua) < 60 and v.construcao.lugar_de_arvore(r.plano(a.position)) and not r.calcular_rota(rua,a.position,"buscar",1.0).is_empty():
+			campo = a.position
+			break
+	conferir(campo.is_finite(), "Campo acessível")
+	if not campo.is_finite():
+		return
+	for i in 35:
+		var n = arvores[i]
+		n.position = rua if i==34 else campo
+		n.rotation.z = PI/2
+		l.marcar(n)
+	r.distribuir()
+	conferir(r.moradores.any(func(m): return m.fonte==arvores[34]), "Rua atendida no primeiro grupo")
+	for i in 12:
+		r.distribuir()
+	ativos = r.moradores.filter(func(m): return m.fonte != null)
+	conferir(ativos.size()==30 and ativos.all(func(m): return m.fonte in l.caidas),"Cheio, somente caídas até o limite")
+	for m in r.moradores:
+		m.esperar()
+		m.estado = "livre"
+		m.corpo.position = rua
+	for n in l.caidas.keys():
+		l.liberar(n)
+		n.rotation.z = 0
+	r.estoque.madeira = 98
+	r.distribuir()
+	ativos = r.moradores.filter(func(m): return m.fonte != null)
+	conferir(ativos.size()==1 and ativos[0].meta_corte==1, "Duas vagas menos uma madeira a caminho")

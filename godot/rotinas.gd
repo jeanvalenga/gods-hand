@@ -13,6 +13,8 @@ class Morador:
 			if saldo and n != fonte:
 				saldo.reservas.erase(get_instance_id())
 				saldo = null
+			if n == null:
+				meta_corte = 0
 			fonte = n
 	var alvo: Vector3
 	var caminho := PackedVector2Array()
@@ -23,6 +25,7 @@ class Morador:
 	var estado := "espera"
 	var tempo := 0.0
 	var carga := 0
+	var meta_corte := 0
 	var pacote := Node3D.new()
 	var viagens := 0
 	var obra: Dictionary = {}
@@ -827,12 +830,29 @@ func convocar_obras(livres: Array[Morador]) -> void:
 			else:
 				escolhido.posto = vaga
 
+# Regra temporária até a profissão da 4.2. Contar desde a reserva do
+# tronco até o fim do corte, sem limitar o transporte de pilhas.
+func limite_lenhadores() -> int:
+	return maxi(2, floori(moradores.size() / 10.0))
+
 func distribuir() -> void:
 	proxima_rodada = relogio + INTERVALO
 	orcamento = 4
 	var livres: Array[Morador] = []
 	var ocupadas := {}
+	var lenha = vila.lenha
+	var vagas := limite_lenhadores()
+	var espaco: int = lenha.deposito.limite - estoque.madeira
 	for m in moradores:
+		# A meta já inclui as unidades cortadas durante esta viagem.
+		if m.tipo == "madeira":
+			espaco -= maxi(m.carga, m.meta_corte)
+			if m.fonte and not m.saldo:
+				vagas -= 1
+				if m.fonte in lenha.caidas:
+					espaco -= lenha.rendimento(m.fonte)
+			elif m.saldo:
+				espaco -= m.saldo.reservas.get(m.get_instance_id(), 0)
 		if m.fonte:
 			ocupadas[m.fonte] = true
 		elif m.disponivel_em <= relogio and (m.estado in ["livre", "passear", "passeio_pausa"] or (m.estado in ["em_casa", "praca"] and m.sem_tarefa)):
@@ -846,15 +866,16 @@ func distribuir() -> void:
 	if livres.is_empty():
 		return
 	# Uma fila curta para troncos em repouso e pilhas, separada da extração normal.
-	var lenha = vila.lenha
 	var madeira := livres.filter(func(m): return m.tipo == "madeira")
 	if not madeira.is_empty() and (not lenha.caidas.is_empty() or not lenha.pilhas.is_empty()):
 		var fila: Array = lenha.caidas.keys()
 		for n in lenha.pilhas:
-			if not lenha.cheia() or not n.get_meta("patio"):
+			if espaco > 0 or not n.get_meta("patio"):
 				fila.append(n)
 		var centro: Vector3 = vila.get_node("Deposito").position
 		fila.sort_custom(func(a,b):
+			if (a in lenha.caidas) != (b in lenha.caidas):
+				return a in lenha.caidas
 			var rua: bool = lenha.na_rua(a)
 			if rua != lenha.na_rua(b):
 				return rua
@@ -864,15 +885,23 @@ func distribuir() -> void:
 				break
 			if n in ocupadas or n == vila.segurado or n == vila.tutu.carga or n == vila.tutu.arvore or n in vila.voos or n in vila.milagres.incendios:
 				continue
-			if n in lenha.pilhas and lenha.pilhas[n].reservado >= lenha.pilhas[n].quantidade:
+			if n in lenha.caidas and vagas <= 0:
+				continue
+			if n in lenha.pilhas and ((espaco <= 0 and n.get_meta("patio")) or lenha.pilhas[n].reservado >= lenha.pilhas[n].quantidade):
 				continue
 			var coletor := reservar(madeira, n, n.position, "buscar")
 			if coletor:
 				livres.erase(coletor)
-				lenha.atribuir(coletor,n)
+				if n in lenha.caidas:
+					vagas -= 1
+					espaco -= lenha.rendimento(n)
+					lenha.atribuir(coletor,n)
+				else:
+					var carga: int = mini(lenha.CARGA, espaco) if n.get_meta("patio") else lenha.CARGA
+					lenha.atribuir(coletor,n,carga)
+					espaco -= coletor.saldo.reservas[coletor.get_instance_id()]
 	if livres.is_empty() or orcamento <= 0:
 		return
-	var cheio: bool = lenha.cheia()
 	var fontes := {"madeira": [], "pedra": []}
 	for n in reservas:
 		if n in lenha.caidas or n in ocupadas or reservas[n] <= 0 or n == vila.segurado or n == vila.tutu.carga or n in vila.voos or n in vila.milagres.incendios:
@@ -881,7 +910,7 @@ func distribuir() -> void:
 			continue
 		if n.scene_file_path.ends_with("/pedra.glb"):
 			fontes.pedra.append(n)
-		elif not cheio:
+		elif espaco > 0 and vagas > 0:
 			fontes.madeira.append(n)
 	# Alternar para que a fila de madeira nunca monopolize as buscas.
 	var tipos := ["madeira", "pedra"]
@@ -906,6 +935,12 @@ func distribuir() -> void:
 			var escolhido := reservar(aptos, alvo, alvo.position, "buscar")
 			if escolhido:
 				escolhido.fonte = alvo
+				if tipo == "madeira":
+					vagas -= 1
+					escolhido.meta_corte = mini(espaco, lenha.rendimento(alvo))
+					espaco -= escolhido.meta_corte
+					if vagas == 0 or espaco <= 0:
+						fontes.madeira.clear()
 			elif tentativas[alvo.get_instance_id()].rodadas > 0:
 				aguardando = true
 		if fontes[tipo].is_empty() and not aguardando:
@@ -1773,6 +1808,16 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		m.esperar()
 	if m.fonte and (m.fonte == vila.tutu.carga or m.fonte == vila.segurado or m.fonte in vila.voos or m.fonte.position != m.depois_de_sair.get("alvo", m.alvo)):
 		m.esperar()
+	# O jogador ou o Tutu podem lotar o depósito durante o trajeto.
+	if m.meta_corte > 0 and vila.lenha.cheia():
+		if m.estado == "sair":
+			m.fonte = null
+			m.depois_de_sair = {}
+		else:
+			m.esperar()
+			if m.carga > 0:
+				decidir(m)
+		return
 	if m.estado == "caido":
 		atualizar_queda(m, dt)
 		return
@@ -1852,7 +1897,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			m.carga += 1
 			mostrar_pacote(m)
 			m.tempo = 2
-			if reservas[m.fonte] == 0 or m.carga >= (3 if m.tipo == "pedra" else 4):
+			if reservas[m.fonte] == 0 or m.carga >= (3 if m.tipo == "pedra" else m.meta_corte):
 				m.fonte = null
 				m.esperar()
 				decidir(m)
