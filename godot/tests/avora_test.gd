@@ -267,6 +267,7 @@ func testar() -> void:
 	ok = (await testar_porta()) and ok
 	ok = (await testar_casa_afastada()) and ok
 	ok = (await testar_tempo_livre()) and ok
+	ok = (await testar_rotas_por_atividade()) and ok
 	ok = (await testar_moradia()) and ok
 	ok = (await testar_menu()) and ok
 	ok = (await testar_cidade()) and ok
@@ -4010,4 +4011,111 @@ func testar_caminho_da_porta(vila) -> bool:
 	resultados.some = casa not in c.caminhos
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Caminho da porta ", resultados, " ", ok)
+	return ok
+
+# Rotas por atividade (Jean 20 dez): todo aldeão no campo precisa de motivo. Mede, por atividade,
+# a parte dos passos fora da rua (estrada pronta, praça ou caminho da porta, com 0,3 m de folga).
+func grupo_da_rota(estado: String) -> String:
+	match estado:
+		"passear":
+			return "passear"
+		"voltar":
+			return "voltar"
+		"buscar":
+			return "coletar"
+		"entregar", "madeira_obra", "canteiro", "templo":
+			return "trabalhar"
+		"fugir", "em_chamas":
+			return "fugir"
+	return ""
+
+func na_rua_do_teste(v, p: Vector2) -> bool:
+	var c = v.construcao
+	if c.na_praca(p, -0.3):
+		return true
+	var faixas: Array = c.vias.filter(func(x): return x.pronta)
+	faixas.append_array(c.caminhos.values().map(func(x): return x.via))
+	for via in faixas:
+		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, via.a, via.b)) <= via.raio + 0.3:
+			return true
+	return false
+
+func testar_rotas_por_atividade() -> bool:
+	var caminho := "user://rotas-%d.save" % Time.get_ticks_usec()
+	var jogo = await abrir_partida(caminho)
+	jogo.comecar()
+	var v = jogo.vila
+	var r = v.rotinas
+	var c = v.construcao
+	r.preparar_mapa()
+	r.quadro_forcado = 8.0
+	var resultados := {}
+	var casas = c.casas_em_ordem()
+	while r.moradores.size() < 30:
+		r.nascer(casas[r.moradores.size() % casas.size()])
+	# Passos andando (rota não vazia, corpo à vista), por atividade: [total, fora da rua].
+	var passos := {}
+	# 150 s com árvores para coletar, depois 300 s sem tarefa (tempo livre, passeio).
+	for i in 4500:
+		if i == 1500:
+			for n in r.reservas:
+				r.reservas[n] = 0
+		r.atualizar(0.1)
+		for m in r.moradores:
+			var grupo := grupo_da_rota(m.estado)
+			if grupo == "" or m.caminho.is_empty() or not m.corpo.visible:
+				continue
+			var conta: Array = passos.get_or_add(grupo, [0, 0])
+			conta[0] += 1
+			if not na_rua_do_teste(v, r.plano(m.corpo.position)):
+				conta[1] += 1
+	var fora := {}
+	for grupo in passos:
+		fora[grupo] = snappedf(100.0 * passos[grupo][1] / maxi(1, passos[grupo][0]), 0.1)
+	print("Passos fora da rua por atividade (%): ", fora, " passos: ", passos)
+	resultados.passeio_na_rua = passos.has("passear") and fora.passear <= 3.0
+	resultados.volta_na_rua = passos.has("voltar") and fora.voltar <= 3.0
+	# Destinos de passeio: até 25 m, sempre ligados à praça; estrada isolada nunca entra.
+	resultados.raio = is_equal_approx(r.PASSEIO_RAIO, 25.0)
+	var isolada := {}
+	for x in range(-60, 61, 6):
+		for z in range(-60, 61, 6):
+			var q := Vector2(x, z)
+			var a := q + Vector2(-5, 0)
+			var b := q + Vector2(5, 0)
+			if not isolada.is_empty() or c.na_praca(q, -15):
+				continue
+			var longe: bool = c.vias.all(func(x): return q.distance_to(Geometry2D.get_closest_point_to_segment(q, x.a, x.b)) > 12) \
+					and c.caminhos.values().all(func(x): return q.distance_to(x.via.a) > 12)
+			var chao: bool = [a, q, b].all(func(p): var s = v.solo_em(Vector3(p.x, 0, p.y)); return s != null and s.y >= 0.8)
+			if longe and chao and q.distance_to(c.CENTRO) < 45:
+				isolada = {a=a, b=b, raio=c.MEIA_LARGURA, pronta=true, primeira=false, ultima=false}
+	resultados.achou_isolada = not isolada.is_empty()
+	if not isolada.is_empty():
+		c.registrar_via(isolada)
+		r.marcar_via(isolada)
+		var meio: Vector2 = isolada.a.lerp(isolada.b, 0.5)
+		var nunca := true
+		var ligados := true
+		for k in 60:
+			for q in r.pontos_de_passeio(meio):
+				nunca = nunca and q.distance_to(Geometry2D.get_closest_point_to_segment(q, isolada.a, isolada.b)) > isolada.raio + 0.5
+				ligados = ligados and r.ligado_a_praca(q) and q.distance_to(meio) <= r.PASSEIO_RAIO * 1.5
+		resultados.isolada_fora = nunca and ligados
+		# Do meio da estrada isolada não há passeio pela rede até a praça... só se houver ligação.
+		resultados.sem_rota_isolada = r.rota_pela_rede(Vector2i(meio.round()), Vector2i(c.CENTRO.round()), true).is_empty()
+	# Coletar continua direto: a rota até uma árvore no campo não dá a volta pela rua.
+	var m = r.moradores[0]
+	m.esperar()
+	for n in r.reservas:
+		r.reservas[n] = 12
+	var arvore: Node3D = r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("pedra.glb"))[0]
+	var origem: Vector3 = m.corpo.position
+	var direta: PackedVector2Array = r.mapa.get_point_path(r.perto(r.plano(origem)), r.perto(r.plano(arvore.position), 1.0))
+	var coleta: PackedVector2Array = r.calcular_rota(origem, arvore.position, "buscar", 1.0)
+	resultados.coleta_direta = coleta == direta
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Rotas por atividade ", resultados, " ", ok)
+	jogo.free()
+	DirAccess.remove_absolute(caminho)
 	return ok

@@ -124,6 +124,25 @@ var emergencia := AStarGrid2D.new()
 const CUSTO_GRAMA := 1.6
 const BONUS_VIA := 1.25
 const PESO_LIMITE_VIA := 1.5
+# Rotas por atividade (Jean 20 dez): todo aldeão no campo precisa de motivo para estar lá.
+# A grade `rede` só tem abertas as células de rua pronta, praça e caminho da porta (o resto é sólido).
+# Passear anda só nela. Voltar, trabalhar e rezar vão pela rua até perto do destino, se o desvio
+# não for grande. Coletar vai direto (pode sair da rua). Fugir usa a grade de emergência.
+# O custo da grama no `mapa` continua o mesmo para todos.
+var rede := AStarGrid2D.new()
+var celulas_rede := {}
+# Vias (ruas e caminhos da porta) que cobrem cada célula da rede, para conferir a faixa de verdade.
+var vias_da_celula := {}
+var celulas_praca: Array[Vector2i] = []
+# Células ligadas à praça. Recalculadas só quando a rede muda.
+var conectados := {}
+var rede_suja := true
+# A rede abre pelo menos esta distância do eixo: com 1 m de grade, a faixa fica ligada até nas diagonais e curvas.
+const RAIO_MINIMO_REDE := 0.75
+const VAI_DIRETO := ["buscar"]
+const ALCANCE_DA_REDE := 12
+const DESVIO_ACEITO := 1.4
+const DESVIO_FOLGA := 6.0
 var temporarios: Array[Vector2i] = []
 # U2: o que é da cidade fica no alto à esquerda; o que é do deus, no alto ao centro.
 var painel := Label.new()
@@ -193,7 +212,7 @@ func sair_para(m: Morador, caminho: PackedVector2Array, local: Vector3, estado: 
 # (ruas, praça e perto do templo), com pausas, e a casa é um descanso curto (Jean 19 dez). As rotas
 # são decididas só quando ele acorda ou termina uma pausa. Uma tarefa ou obra o chama no meio do passeio.
 # Quando houver dia e noite, basta ligar `noite`: ninguém começa passeio e quem passeia volta para casa.
-const PASSEIO_RAIO := 40.0
+const PASSEIO_RAIO := 25.0
 const CHANCE_PASSEIO := 0.8
 const PONTOS_POR_PASSEIO := Vector2i(3, 5)
 const PAUSA_NO_PASSEIO := Vector2(2, 5)
@@ -278,6 +297,7 @@ func mandar_para_casa(quantos: int) -> void:
 func pontos_de_passeio(origem: Vector2) -> Array[Vector2]:
 	var c = vila.construcao
 	var lista: Array[Vector2] = []
+	atualizar_rede()
 	var setor := Vector2i((origem / c.SETOR_VIA).floor())
 	var alcance := ceili(PASSEIO_RAIO / c.SETOR_VIA)
 	for dx in range(-alcance, alcance + 1):
@@ -286,14 +306,16 @@ func pontos_de_passeio(origem: Vector2) -> Array[Vector2]:
 				if not r.pronta:
 					continue
 				var q: Vector2 = r.a.lerp(r.b, randf())
-				if q.distance_to(origem) <= PASSEIO_RAIO and q not in lista:
+				# Estrada isolada (sem ligação com a praça) nunca vira destino.
+				if q.distance_to(origem) <= PASSEIO_RAIO and q not in lista and ligado_a_praca(q):
 					lista.append(q)
 	var praca: Vector2 = c.CENTRO + Vector2(randf_range(-12, 12), randf_range(-15, 9)).rotated(-0.55)
-	if praca.distance_to(origem) <= PASSEIO_RAIO * 1.5:
+	if praca.distance_to(origem) <= PASSEIO_RAIO * 1.5 and ligado_a_praca(praca):
 		lista.append(praca)
-	var templo := plano(vila.get_node("Templo").position) + Vector2.from_angle(randf() * TAU) * randf_range(10, 14)
-	if templo.distance_to(origem) <= PASSEIO_RAIO * 1.5:
-		lista.append(templo)
+	# Perto do templo, só o ponto da rede mais próximo dele (nada de grama em volta).
+	var templo := perto(plano(vila.get_node("Templo").position), 0.0, rede, 8)
+	if rede.is_in_boundsv(templo) and conectados.has(templo) and Vector2(templo).distance_to(origem) <= PASSEIO_RAIO * 1.5:
+		lista.append(Vector2(templo))
 	lista.shuffle()
 	return lista
 
@@ -547,6 +569,14 @@ func preparar_mapa() -> void:
 	emergencia.region = mapa.region
 	emergencia.diagonal_mode = mapa.diagonal_mode
 	emergencia.update()
+	rede.region = mapa.region
+	rede.diagonal_mode = mapa.diagonal_mode
+	rede.update()
+	rede.fill_solid_region(rede.region, true)
+	celulas_rede.clear()
+	vias_da_celula.clear()
+	celulas_praca.clear()
+	rede_suja = true
 	# Custo de cada célula para escolher o trajeto.
 	# Pesos >= 1 preservam a estimativa de distância do A*.
 	mapa.fill_weight_scale_region(mapa.region, CUSTO_GRAMA)
@@ -557,6 +587,8 @@ func preparar_mapa() -> void:
 			var ponto := Vector2i(c.CENTRO) + Vector2i(x, z)
 			if c.na_praca(Vector2(ponto)):
 				mapa.set_point_weight_scale(ponto, 1.0)
+				abrir_rede(ponto)
+				celulas_praca.append(ponto)
 	for via in c.vias:
 		if via.pronta:
 			marcar_via(via)
@@ -570,6 +602,7 @@ func preparar_mapa() -> void:
 			if solo == null or solo.y < 0.8:
 				mapa.set_point_solid(Vector2i(x,z))
 				emergencia.set_point_solid(Vector2i(x,z))
+				rede.set_point_solid(Vector2i(x,z))
 				gato.set_point_solid(Vector2i(x,z))
 	for i in vila.fixos.size():
 		if i != vila.indice_tutu:
@@ -586,11 +619,17 @@ func marcar_via(via: Dictionary) -> void:
 		return
 	var a: Vector2 = via.a
 	var b: Vector2 = via.b
-	var faixa := Rect2(a, Vector2.ZERO).expand(b).grow(via.raio)
+	var raio_rede := maxf(via.raio, RAIO_MINIMO_REDE)
+	var faixa := Rect2(a, Vector2.ZERO).expand(b).grow(raio_rede)
 	for x in range(ceili(faixa.position.x), floori(faixa.end.x) + 1):
 		for z in range(ceili(faixa.position.y), floori(faixa.end.y) + 1):
 			var p := Vector2(x, z)
 			var distancia := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
+			if mapa.is_in_bounds(x, z) and distancia <= raio_rede:
+				abrir_rede(Vector2i(x, z))
+				var lista: Array = vias_da_celula.get_or_add(Vector2i(x, z), [])
+				if via not in lista:
+					lista.append(via)
 			if mapa.is_in_bounds(x, z) and distancia <= via.raio:
 				# Favorecer o miolo deixa espaço para o arco da curva sem pisar na grama.
 				var peso := 1.0 + 0.48 * minf(distancia, 1.0)
@@ -602,6 +641,8 @@ func mover_tutu(lote: Rect2) -> void:
 	for p in temporarios:
 		mapa.set_point_solid(p, false)
 		emergencia.set_point_solid(p, false)
+		if celulas_rede.has(p):
+			rede.set_point_solid(p, false)
 	temporarios.clear()
 	var margem := lote.grow(0.65)
 	for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
@@ -611,6 +652,7 @@ func mover_tutu(lote: Rect2) -> void:
 				temporarios.append(p)
 				mapa.set_point_solid(p)
 				emergencia.set_point_solid(p)
+				rede.set_point_solid(p)
 
 func marcar(lote: Rect2) -> void:
 	vila.tutu.bloquear(lote)
@@ -620,6 +662,9 @@ func marcar(lote: Rect2) -> void:
 			temporarios.erase(Vector2i(x,z))
 			mapa.set_point_solid(Vector2i(x,z))
 			emergencia.set_point_solid(Vector2i(x,z))
+			if rede.is_in_bounds(x, z):
+				rede.set_point_solid(Vector2i(x,z))
+				rede_suja = true
 
 func bloquear(lote: Rect2) -> void:
 	if mapa.region.size == Vector2i.ZERO:
@@ -801,8 +846,8 @@ func plano(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z)
 
 # Procurar um ponto acessível na borda do destino, nunca no interior do lote.
-func perto(p: Vector2, minimo := 0.0, grade: AStarGrid2D = mapa) -> Vector2i:
-	for raio in range(16):
+func perto(p: Vector2, minimo := 0.0, grade: AStarGrid2D = mapa, alcance := 16) -> Vector2i:
+	for raio in range(alcance):
 		for i in maxi(1, raio * 8):
 			var q := Vector2i((p + Vector2.RIGHT.rotated(TAU*i/maxi(1, raio*8))*raio).round())
 			if grade.is_in_boundsv(q) and not grade.is_point_solid(q) and p.distance_to(q) >= minimo:
@@ -825,7 +870,94 @@ func calcular_rota(origem: Vector3, local: Vector3, estado: String, minimo: floa
 		return PackedVector2Array()
 	if estado in ["fugir", "em_chamas"]:
 		return emergencia.get_point_path(a, b)
-	return mapa.get_point_path(a, b)
+	if estado == "passear":
+		return rota_pela_rede(a, b, true)
+	var direta := mapa.get_point_path(a, b)
+	if estado in VAI_DIRETO or direta.size() < 8:
+		return direta
+	var pela_rua := rota_pela_rede(a, b, false)
+	var de := plano(origem)
+	if not pela_rua.is_empty() and comprimento_da_rota(pela_rua, de) <= comprimento_da_rota(direta, de) * DESVIO_ACEITO + DESVIO_FOLGA:
+		return pela_rua
+	return direta
+
+func comprimento_da_rota(rota: PackedVector2Array, de: Vector2) -> float:
+	var total := 0.0
+	for q in rota:
+		total += de.distance_to(q)
+		de = q
+	return total
+
+# Chega à rede pelo caminho mais curto, anda nela e (fora do passeio) sai perto do destino.
+# Passeio: o destino já é um ponto da rede ligada à praça; sem rota pela rede, não vai.
+func rota_pela_rede(a: Vector2i, b: Vector2i, so_rede: bool) -> PackedVector2Array:
+	atualizar_rede()
+	var vazio := PackedVector2Array()
+	var ea := perto(Vector2(a), 0.0, rede, 16 if so_rede else ALCANCE_DA_REDE)
+	var eb := perto(Vector2(b), 0.0, rede, 3 if so_rede else ALCANCE_DA_REDE)
+	if not rede.is_in_boundsv(ea) or not rede.is_in_boundsv(eb) or ea == eb:
+		return vazio
+	if so_rede and not conectados.has(eb):
+		return vazio
+	var meio := rede.get_point_path(ea, eb)
+	if meio.is_empty():
+		return vazio
+	var rota := PackedVector2Array()
+	if ea != a:
+		var ida := mapa.get_point_path(a, ea)
+		if ida.is_empty():
+			return vazio
+		rota.append_array(ida.slice(0, ida.size() - 1))
+	rota.append_array(meio)
+	if eb != b and not so_rede:
+		var fim := mapa.get_point_path(eb, b)
+		if fim.is_empty():
+			return vazio
+		rota.append_array(fim.slice(1))
+	return rota
+
+func abrir_rede(p: Vector2i) -> void:
+	celulas_rede[p] = true
+	if not mapa.is_point_solid(p):
+		rede.set_point_solid(p, false)
+	rede_suja = true
+
+# Inundação a partir da praça (vizinhos dos 4 lados: é o mesmo que a grade alcança com as diagonais).
+func atualizar_rede() -> void:
+	if not rede_suja or rede.region.size == Vector2i.ZERO:
+		return
+	rede_suja = false
+	conectados.clear()
+	var fila: Array[Vector2i] = []
+	for p in celulas_praca:
+		if not rede.is_point_solid(p):
+			conectados[p] = true
+			fila.append(p)
+	var i := 0
+	while i < fila.size():
+		var p := fila[i]
+		i += 1
+		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var q: Vector2i = p + d
+			if not conectados.has(q) and celulas_rede.has(q) and not rede.is_point_solid(q):
+				conectados[q] = true
+				fila.append(q)
+
+func ligado_a_praca(q: Vector2) -> bool:
+	var celula := Vector2i(q.round())
+	if conectados.has(celula):
+		return true
+	var vizinha := perto(q, 0.0, rede, 3)
+	return conectados.has(vizinha)
+
+# Dentro da faixa de verdade (rua pronta, praça ou caminho da porta), não só numa célula tocada.
+func pisa_na_rede(s: Vector2) -> bool:
+	if vila.construcao.na_praca(s):
+		return true
+	for via in vias_da_celula.get(Vector2i(s.round()), []):
+		if s.distance_to(Geometry2D.get_closest_point_to_segment(s, via.a, via.b)) <= via.raio:
+			return true
+	return false
 
 # R6: a grade dá rotas em 8 direções, em zigue-zague. Ao começar uma rota, os pontos intermediários
 # que se enxergam em linha reta saem (uma vez por rota, não a cada quadro). A linha só vale se
@@ -844,9 +976,9 @@ func suavizar(caminho: PackedVector2Array, origem: Vector2, grade: AStarGrid2D =
 		var limite := mini(caminho.size() - 1, i + OLHAR_ADIANTE)
 		# Preservar a entrada e a saída da rua ao retirar o zigue-zague.
 		if grade == mapa:
-			var rua := grade.get_point_weight_scale(Vector2i(caminho[i])) < PESO_LIMITE_VIA
+			var rua := celulas_rede.has(Vector2i(caminho[i]))
 			for k in range(i + 1, limite + 1):
-				if (grade.get_point_weight_scale(Vector2i(caminho[k])) < PESO_LIMITE_VIA) != rua:
+				if celulas_rede.has(Vector2i(caminho[k])) != rua:
 					limite = k - 1
 					break
 		for j in range(limite, i, -1):
@@ -862,7 +994,8 @@ func suavizar(caminho: PackedVector2Array, origem: Vector2, grade: AStarGrid2D =
 # amostra mantém a linha longe deles, sem consultar os lotes um por um.
 func linha_livre(a: Vector2, b: Vector2, grade: AStarGrid2D = mapa) -> bool:
 	var inicio := Vector2i(a.round())
-	var pela_rua := grade == mapa and grade.is_in_boundsv(inicio) and grade.get_point_weight_scale(inicio) < PESO_LIMITE_VIA and grade.get_point_weight_scale(Vector2i(b)) < PESO_LIMITE_VIA
+	# Um trecho que começa e termina na rede não pode cortar pela grama: cada amostra fica dentro da faixa.
+	var pela_rua := grade == mapa and celulas_rede.has(inicio) and celulas_rede.has(Vector2i(b.round()))
 	var passos := ceili(a.distance_to(b) / 0.4)
 	for k in range(1, passos):
 		var s := a.lerp(b, float(k) / passos)
@@ -870,7 +1003,7 @@ func linha_livre(a: Vector2, b: Vector2, grade: AStarGrid2D = mapa) -> bool:
 		var z := floori(s.y)
 		if not grade.is_in_bounds(x, z) or not grade.is_in_bounds(x + 1, z + 1):
 			return false
-		if pela_rua and grade.get_point_weight_scale(Vector2i(s.round())) >= PESO_LIMITE_VIA:
+		if pela_rua and not pisa_na_rede(s):
 			return false
 		if grade.is_point_solid(Vector2i(x, z)) or grade.is_point_solid(Vector2i(x + 1, z)) \
 				or grade.is_point_solid(Vector2i(x, z + 1)) or grade.is_point_solid(Vector2i(x + 1, z + 1)):
@@ -1225,7 +1358,7 @@ func expirou(m: Morador, dt: float) -> bool:
 		var fim := Vector2i(m.caminho[-1].round())
 		var de := perto(plano(m.corpo.position))
 		if mapa.is_in_boundsv(de) and mapa.is_in_boundsv(fim):
-			var nova := mapa.get_point_path(de, fim)
+			var nova := rota_pela_rede(de, fim, true) if m.estado == "passear" else mapa.get_point_path(de, fim)
 			if not nova.is_empty():
 				m.caminho = nova
 				m.pontos_restantes = nova.size()
