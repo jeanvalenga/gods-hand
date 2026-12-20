@@ -193,9 +193,11 @@ func abrir() -> void:
 		vila.realocar_fontes()
 		if teste_madeira:
 			vila.rotinas.estoque.madeira = 999
-		var casas: Array = vila.construcao.casas_em_ordem()
 		for i in range(vila.rotinas.moradores.size(),16):
-			var m = vila.rotinas.nascer(casas[i % casas.size()])
+			var casa = vila.rotinas.casa_com_vaga()
+			if casa == null:
+				break
+			var m = vila.rotinas.nascer(casa)
 			vila.acomodar(m.corpo,m.corpo.position)
 	if d.is_empty() and FileAccess.file_exists(caminho):
 		aviso = tr("SAVE_INVALIDO") + "\n\n"
@@ -289,13 +291,10 @@ func _physics_process(dt: float) -> void:
 	nascimento -= dt
 	if nascimento <= 0:
 		nascimento = randf_range(8,13)
-		var casas: Array = []
-		for n in vila.construcao.prontos:
-			if vila.construcao.ficha_de(n).vagas > 0:
-				casas.append(n)
-		var p: int = vila.rotinas.moradores.size()
-		if p >= 2 and p < vila.construcao.capacidade():
-			vila.rotinas.nascer(casas.pick_random())
+		# R13: só nasce em casa com vaga (quem está sem casa já ocupa as vagas que surgem).
+		var casa = vila.rotinas.casa_com_vaga()
+		if vila.rotinas.moradores.size() >= 2 and casa != null and vila.rotinas.sem_teto == 0:
+			vila.rotinas.nascer(casa)
 	atualizar_hud()
 	intervalo += dt
 	if intervalo + 0.000001 >= 15:

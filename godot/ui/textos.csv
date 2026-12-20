@@ -72,6 +72,7 @@ SAVE_CARREGADO,Seu jogo salvo foi carregado.
 SAVE_INVALIDO,Arquivo inválido. Uma nova partida substituirá o save.
 OBJETIVO_JOGO,Construa casas e reúna 40 aldeões para transformar Ávora em Cidade.
 CASA_ABRIGA,Cada casa pronta abriga três moradores.
+CASA_OCUPACAO,Casa  •  %d/%d moradores
 COMECAR,Começar
 CONTINUAR,Continuar
 COMECAR_DO_ZERO,Começar do zero
@@ -90,6 +91,7 @@ NIVEL_ALDEIA,Aldeia
 NIVEL_VILA,Vila
 NIVEL_CIDADE,Cidade
 PAINEL_CIDADE,Madeira  %d    Pedra  %d    População  %d/%d
+PAINEL_SEM_CASA,Sem casa  %d  •  dormem na praça até haver casa
 PAINEL_DEUS,✦ Fé  %d    Em oração  %d    Alinhamento  %+d
 BOTAO_MENU,Menu
 PEDRA_PESADA,Pedra pesada demais para levantar.
