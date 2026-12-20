@@ -125,6 +125,7 @@ Ordem R16 → R13 → R12 → R15 → R14. Commits separados, com as três suít
 - [x] R12 · Menu inicial com Continuar (o salvamento automático), Novo jogo (pede confirmação quando há save), Carregar (automático e espaços), Opções (as mesmas da pausa) e Sair. A ilha continua girando ao fundo. Saíram o objetivo e os textos longos. Só aparece aviso quando o save não abre. Créditos discretos no rodapé.
 - [x] R15 · No branch `estradas`, aguardando revisão. A ponta da rua pega com até 3 m de folga e ganha um anel dourado sob a mão. A estrada em obra já pode ser continuada pela ponta. Puxada de uma ponta livre, a estrada nova sai na direção da rua e curva aos poucos, sem quina na emenda. A faixa, inclusive a vermelha, tem cinco colunas de través na altura do chão. O chão passava até 0,41 m por dentro dela e agora no máximo 0,08 m, e ela não mergulha mais onde falta chão. Desenhar 60 m custa cerca de 10 ms, antes 7 ms. Longe das pontas, o arrasto continua movendo a câmera.
 - [ ] R14 · Prova com uma árvore usando RigidBody3D apenas em movimento, colisão de tronco e copa, repouso sem teleporte, preservar as pedras. Validar antes de ampliar às demais espécies.
+- [ ] R17 · Caminho da porta (Jean 20 dez, depois da R14). Casa praticamente colada na estrada, com a porta a até ~2,5 m da borda (constante ajustável), ganha sozinha um caminho curto e estreito de terra até a estrada, rente ao relevo, de graça e sem obra. Os aldeões usam para entrar e sair. Some se a casa for destruída e fica no save. Vai direto na main, com as suítes e um teste novo.
 
 ## Checklist das 17h
 
