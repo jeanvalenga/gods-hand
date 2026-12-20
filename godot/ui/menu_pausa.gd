@@ -242,6 +242,10 @@ func abrir() -> void:
 	mostrar("principal")
 
 func mostrar(nome: String) -> void:
+	# R12: aberto pelo menu inicial (sem partida em jogo), o começo do menu é a tela inicial.
+	if nome == "principal" and not partida.iniciado:
+		partida.voltar_ao_inicio()
+		return
 	if nome in ["salvar", "carregar"]:
 		montar_espacos()
 	for chave in paginas:

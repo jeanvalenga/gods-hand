@@ -122,11 +122,13 @@ Lista do GPT depois do teste do Jean, sobre 54740c6. O Claude faz os itens 1 a 3
 Ordem R16 → R13 → R12 → R15 → R14. Commits separados, com as três suítes do Godot por tarefa. R13 e R14 ficam em branches separados até revisão do Claude e autorização do Jean para integrar.
 
 - [x] R13 · No branch `moradia`, aguardando revisão. Cada aldeão tem casa fixa, com até 3 moradores, e só os moradores entram. Nascimento só em casa com vaga. Sem vaga, o aldeão descansa sentado na praça, o painel mostra "Sem casa N" e ele ganha a vaga mais perto quando surgir. Casa nova abriga primeiro quem está sem casa. Saves antigos com casa lotada são redistribuídos ao carregar. O save guarda a residência (-1 sem casa). Apontar uma casa mostra a ocupação (2/3). A perda de casa já está pronta no código, mas o jogo ainda não destrói casas.
-- [ ] R12 · Menu inicial com Novo jogo, Continuar, Carregar, Opções e Sair. Manter ilha ao fundo e créditos.
+- [x] R12 · Menu inicial com Continuar (o salvamento automático), Novo jogo (pede confirmação quando há save), Carregar (automático e espaços), Opções (as mesmas da pausa) e Sair. A ilha continua girando ao fundo. Saíram o objetivo e os textos longos. Só aparece aviso quando o save não abre. Créditos discretos no rodapé.
 - [ ] R15 · Facilitar arrasto nas pontas, indicar ponto de partida e permitir estender via em construção. Corrigir o molde que atravessa o relevo e as emendas em curvas.
 - [ ] R14 · Prova com uma árvore usando RigidBody3D apenas em movimento, colisão de tronco e copa, repouso sem teleporte, preservar as pedras. Validar antes de ampliar às demais espécies.
 
 ## Checklist das 17h
+
+- [ ] **R12** · Abrir o jogo com e sem save. Conferir a janela enxuta, o rodapé dos créditos, Carregar e Opções voltando para a tela inicial com Esc, e o Novo jogo pedindo confirmação.
 
 - [ ] **R13** · Apontar casas e ver 3/3. Num save antigo com muita gente, conferir quem fica sentado na praça e o aviso no painel. Construir uma casa e ver os sem casa irem para ela.
 

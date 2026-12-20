@@ -1485,12 +1485,21 @@ func testar_partida() -> bool:
 	var ok: bool = isolado and jogo.tela.visible and jogo.credito.text.contains("Quaternius (CC0)")
 	await process_frame
 	await process_frame
-	ok = ok and jogo.titulo.text == "God’s Hand" and jogo.resumo.text.contains("40 aldeões")
-	ok = ok and jogo.jogar.text == "Começar" and not jogo.zerar.visible
+	# R12: menu inicial enxuto. Sem save: Novo jogo, Carregar (sem nada para carregar), Opções e Sair.
+	ok = ok and jogo.titulo.text == "God’s Hand" and not jogo.resumo.visible
+	ok = ok and jogo.jogar.text == "Novo jogo" and not jogo.zerar.visible
+	ok = ok and [jogo.carregar_botao, jogo.opcoes_botao, jogo.sair_botao].all(func(b): return b.is_visible_in_tree())
+	ok = ok and jogo.carregar_botao.disabled and jogo.sair_botao.text == "Sair"
 	ok = ok and jogo.jogar.has_focus() and jogo.credito.is_visible_in_tree()
-	ok = ok and jogo.titulo.get_theme_font_size("font_size") > jogo.resumo.get_theme_font_size("font_size")
-	ok = ok and jogo.resumo.get_global_rect().end.y < jogo.jogar.global_position.y
-	ok = ok and jogo.jogar.get_global_rect().end.y < jogo.credito.global_position.y
+	ok = ok and jogo.titulo.get_theme_font_size("font_size") > jogo.credito.get_theme_font_size("font_size")
+	ok = ok and jogo.jogar.get_global_rect().end.y < jogo.sair_botao.global_position.y
+	ok = ok and jogo.painel_inicial.get_global_rect().end.y < jogo.credito.global_position.y
+	ok = ok and jogo.credito.get_global_rect().end.y > jogo.tela.size.y - 40
+	# Opções abre a página do menu de pausa; Voltar (ou Esc) traz de volta a tela inicial.
+	jogo.opcoes_botao.pressed.emit()
+	ok = ok and jogo.menu.visible and jogo.menu.pagina == "opcoes" and not jogo.painel_inicial.visible
+	jogo.menu.voltar()
+	ok = ok and not jogo.menu.visible and jogo.painel_inicial.visible and jogo.tela.visible and not jogo.iniciado
 	jogo._physics_process(0.1)
 	var camera_inicial: Transform3D = v.camera.transform
 	var pedestre: Vector3 = jogo.passeio[0].position
@@ -1542,6 +1551,13 @@ func testar_partida() -> bool:
 	var r = v.rotinas
 	var c = v.construcao
 	ok = ok and jogo.jogar.text == "Continuar" and r.estoque.madeira == 42 and r.fe == 77.5
+	# Com save: Continuar, Novo jogo e Carregar liberado, que mostra o automático.
+	ok = ok and jogo.zerar.visible and jogo.zerar.text == "Novo jogo" and not jogo.carregar_botao.disabled
+	jogo.carregar_botao.pressed.emit()
+	ok = ok and jogo.menu.visible and jogo.menu.pagina == "carregar" and not jogo.menu.primeiro_botao.carregar.disabled
+	jogo.menu.voltar()
+	ok = ok and not jogo.menu.visible and jogo.painel_inicial.visible
+	print("Menu inicial com save ", ok)
 	ok = ok and v.giro == 1.23 and v.tutu.bondade == 0.35 and v.milagres.alinhamento == 7
 	ok = ok and v.milagres.chuvas.size() == 1 and v.milagres.incendios.size() == 1
 	ok = ok and v.milagres.chuvas[0].vapor.flocos.front().modulate.a > 0.9
@@ -1609,7 +1625,7 @@ func testar_partida() -> bool:
 	truncado.store_string("incompleto")
 	truncado.close()
 	jogo = await abrir_partida(caminho)
-	ok = ok and jogo.jogar.text == "Começar" and not jogo.zerar.visible
+	ok = ok and jogo.jogar.text == "Novo jogo" and not jogo.zerar.visible and jogo.resumo.visible
 	jogo.free()
 	DirAccess.remove_absolute(caminho)
 	print("População, Vila, Cidade e bônus único ",ok)

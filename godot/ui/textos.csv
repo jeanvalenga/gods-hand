@@ -68,14 +68,10 @@ JOGO_TITULO,God’s Hand
 CARREGANDO,Carregando a ilha…
 CREDITO_MODELO,Modelo dos aldeões por Quaternius (CC0)
 CREDITO_FONTES,Fontes Cinzel e Alegreya Sans (SIL Open Font License)
-SAVE_CARREGADO,Seu jogo salvo foi carregado.
 SAVE_INVALIDO,Arquivo inválido. Uma nova partida substituirá o save.
-OBJETIVO_JOGO,Construa casas e reúna 40 aldeões para transformar Ávora em Cidade.
-CASA_ABRIGA,Cada casa pronta abriga três moradores.
 CASA_OCUPACAO,Casa  •  %d/%d moradores
-COMECAR,Começar
+NOVO_JOGO,Novo jogo
 CONTINUAR,Continuar
-COMECAR_DO_ZERO,Começar do zero
 CONFIRMAR_APAGAR,Confirmar e apagar partida
 FALHA_APAGAR,Falha ao apagar. Tentar novamente
 FALHA_CARREGAR,Não foi possível carregar. Verifique o arquivo da partida.

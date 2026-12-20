@@ -26,8 +26,14 @@ var tela := ColorRect.new()
 var titulo := Label.new()
 var resumo := Label.new()
 var credito := Label.new()
+# R12 · Menu inicial: Continuar (o salvamento automático já carregado ao fundo), Novo jogo,
+# Carregar, Opções e Sair. Sem save, o botão principal já é o Novo jogo.
 var jogar := Button.new()
 var zerar := Button.new()
+var carregar_botao := Button.new()
+var opcoes_botao := Button.new()
+var sair_botao := Button.new()
+var painel_inicial := PanelContainer.new()
 var meta := Label.new()
 var atalhos := Label.new()
 var direita := VBoxContainer.new()
@@ -126,6 +132,10 @@ func carregar(arquivo: String) -> bool:
 	iniciado = false
 	carregado = false
 	resumo.text = tr("CARREGANDO")
+	resumo.show()
+	painel_inicial.show()
+	for b in [jogar, zerar, carregar_botao, opcoes_botao, sair_botao]:
+		b.hide()
 	get_tree().paused = false
 	montar_vila()
 	return true
@@ -136,39 +146,82 @@ func montar_abertura() -> void:
 	var centro := CenterContainer.new()
 	tela.add_child(centro)
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var painel := PanelContainer.new()
-	centro.add_child(painel)
-	painel.theme_type_variation = "Janela"
+	centro.add_child(painel_inicial)
+	painel_inicial.theme_type_variation = "Janela"
 	var coluna := VBoxContainer.new()
-	painel.add_child(coluna)
-	coluna.custom_minimum_size.x = 470
-	coluna.add_theme_constant_override("separation", 20)
+	painel_inicial.add_child(coluna)
+	coluna.custom_minimum_size.x = 400
+	coluna.add_theme_constant_override("separation", 16)
 	var ilha := Label.new()
 	ilha.text = tr("ILHA_TITULO")
 	ilha.theme_type_variation = "Subtitulo"
 	var acoes := VBoxContainer.new()
 	acoes.add_theme_constant_override("separation", 10)
 	acoes.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	acoes.custom_minimum_size.x = 340
-	for item in [ilha, titulo, resumo, acoes, credito]:
+	acoes.custom_minimum_size.x = 320
+	for item in [ilha, titulo, resumo, acoes]:
 		coluna.add_child(item)
-	for texto in [ilha, titulo, resumo, credito]:
+	for texto in [ilha, titulo, resumo]:
 		texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titulo.text = tr("JOGO_TITULO")
 	titulo.theme_type_variation = "TituloGrande"
 	titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	resumo.text = tr("CARREGANDO")
 	resumo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	credito.text = tr("CREDITO_MODELO") + "\n" + tr("CREDITO_FONTES")
+	# Créditos discretos no rodapé, fora da janela.
+	tela.add_child(credito)
+	credito.text = tr("CREDITO_MODELO") + "   •   " + tr("CREDITO_FONTES")
 	credito.theme_type_variation = "TextoPequeno"
-	for b in [jogar, zerar]:
+	credito.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	credito.modulate.a = 0.7
+	credito.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	credito.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	credito.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	credito.position.y -= 14
+	for par in [[jogar, comecar, "BotaoPrincipal"], [zerar, reiniciar, ""], [carregar_botao, abrir_pagina.bind("carregar"), ""],
+			[opcoes_botao, abrir_pagina.bind("opcoes"), ""], [sair_botao, func(): get_tree().quit(), "BotaoPerigo"]]:
+		var b: Button = par[0]
 		acoes.add_child(b)
 		b.hide()
-		var principal: bool = b == jogar
-		b.custom_minimum_size.y = 58 if principal else 46
-		b.theme_type_variation = "BotaoPrincipal" if principal else "BotaoPerigo"
-	jogar.pressed.connect(comecar)
-	zerar.pressed.connect(reiniciar)
+		b.custom_minimum_size.y = 58 if b == jogar else 46
+		b.theme_type_variation = par[2]
+		b.pressed.connect(par[1])
+	carregar_botao.text = tr("CARREGAR")
+	opcoes_botao.text = tr("OPCOES")
+	sair_botao.text = tr("SAIR")
+	carregar_botao.name = "Carregar"
+	opcoes_botao.name = "Opcoes"
+	sair_botao.name = "Sair"
+
+# Carregar e Opções do menu inicial usam as páginas do menu de pausa. Voltar traz de volta aqui.
+func abrir_pagina(nome: String) -> void:
+	painel_inicial.hide()
+	menu.show()
+	menu.mostrar(nome)
+
+func voltar_ao_inicio() -> void:
+	menu.hide()
+	painel_inicial.show()
+	(carregar_botao if menu.pagina == "carregar" else opcoes_botao).grab_focus.call_deferred()
+
+func mostrar_botoes_iniciais(com_save: bool) -> void:
+	jogar.text = tr("CONTINUAR" if com_save else "NOVO_JOGO")
+	zerar.text = tr("NOVO_JOGO")
+	zerar.theme_type_variation = ""
+	zerar.visible = com_save
+	for b in [jogar, carregar_botao, opcoes_botao, sair_botao]:
+		b.show()
+	carregar_botao.disabled = not tem_save_para_carregar()
+	credito.show()
+	jogar.grab_focus()
+
+func tem_save_para_carregar() -> bool:
+	if not Arquivo.ler(caminho).is_empty():
+		return true
+	for i in range(1, MenuPausa.ESPACOS + 1):
+		if not Arquivo.ler(caminho_do_espaco(i)).is_empty():
+			return true
+	return false
 
 func pausar(sim: bool) -> void:
 	vila.set_physics_process(not sim)
@@ -185,10 +238,8 @@ func pausar(sim: bool) -> void:
 
 func abrir() -> void:
 	var d := Arquivo.ler(caminho) if dados_pendentes.is_empty() else dados_pendentes
-	var aviso := ""
 	if not d.is_empty():
 		Arquivo.restaurar(vila,d)
-		aviso = tr("SAVE_CARREGADO") + "\n\n"
 	else:
 		vila.realocar_fontes()
 		if teste_madeira:
@@ -199,14 +250,10 @@ func abrir() -> void:
 				break
 			var m = vila.rotinas.nascer(casa)
 			vila.acomodar(m.corpo,m.corpo.position)
-	if d.is_empty() and FileAccess.file_exists(caminho):
-		aviso = tr("SAVE_INVALIDO") + "\n\n"
-	resumo.text = aviso + tr("OBJETIVO_JOGO") + "\n" + tr("CASA_ABRIGA")
-	jogar.text = tr("COMECAR" if d.is_empty() else "CONTINUAR")
-	jogar.show()
-	jogar.grab_focus()
-	zerar.visible = not d.is_empty()
-	zerar.text = tr("COMECAR_DO_ZERO")
+	# Só um aviso curto quando o save não abriu; o objetivo fica no painel de missões.
+	resumo.text = tr("SAVE_INVALIDO") if d.is_empty() and FileAccess.file_exists(caminho) else ""
+	resumo.visible = not resumo.text.is_empty()
+	mostrar_botoes_iniciais(not d.is_empty())
 	carregado = true
 	tempo_salvo = vila.tempo
 	atualizar_hud()
@@ -255,8 +302,9 @@ func comecar() -> void:
 	pausar(false)
 
 func reiniciar() -> void:
-	if zerar.text == tr("COMECAR_DO_ZERO"):
+	if zerar.text == tr("NOVO_JOGO"):
 		zerar.text = tr("CONFIRMAR_APAGAR")
+		zerar.theme_type_variation = "BotaoPerigo"
 		return
 	if DirAccess.remove_absolute(caminho) != OK:
 		zerar.text = tr("FALHA_APAGAR")
@@ -319,7 +367,9 @@ func atualizar_hud() -> void:
 			titulo.autowrap_mode = TextServer.AUTOWRAP_OFF
 			titulo.text = tr("VITORIA_TITULO")
 			resumo.text = tr("VITORIA_RESUMO") % [p,vila.milagres.alinhamento] + "\n" + tr("TEMPO_DE_JOGO") % maxi(1,roundi(vila.tempo/60))
-			zerar.hide()
+			resumo.show()
+			for b in [zerar, carregar_botao, opcoes_botao, sair_botao]:
+				b.hide()
 			jogar.text = tr("CONTINUAR_JOGANDO")
 			jogar.grab_focus()
 			salvar()
