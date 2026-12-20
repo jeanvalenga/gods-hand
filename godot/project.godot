@@ -2,6 +2,9 @@ config_version=5
 [application]
 config/name="Ávora"
 run/main_scene="res://partida.tscn"
+run/main_loop_type.teste_desempenho="Desempenho"
+config/use_custom_user_dir.teste_desempenho=true
+config/custom_user_dir_name.teste_desempenho="Avora-teste-desempenho"
 [display]
 window/size/viewport_width=1440
 window/size/viewport_height=810

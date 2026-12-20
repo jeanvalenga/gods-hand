@@ -23,7 +23,13 @@ func executar() -> void:
 			push_error("Configuração ausente: " + campo)
 			quit(1)
 			return
-	if texto.count("µs/passo") != 8 or texto.count(" FPS") != 8 or texto.count("trecho com limpeza") != 8 or texto.count("render GPU") != 8 or texto.contains("nan"):
+	# Resumo no começo (média, 1% pior e mínimo em FPS por vista); depois os detalhes.
+	var detalhes := texto.get_slice("Detalhes", 1)
+	if texto.count("1% pior") != 8 or texto.count("mínimo") != 8:
+		push_error("Resumo incompleto")
+		quit(1)
+		return
+	if detalhes.count("µs/passo") != 8 or detalhes.count(" FPS") != 8 or texto.count("trecho com limpeza") != 8 or texto.count("render GPU") != 8 or texto.contains("nan"):
 		quit(1)
 		return
 	print("TUDO OK")

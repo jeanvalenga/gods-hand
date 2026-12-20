@@ -1,10 +1,17 @@
+class_name Desempenho
 extends SceneTree
 
 # Entrada independente. A partida, o menu e o salvamento ficam fora deste teste.
 const ILHA = preload("res://avora.tscn")
 const POPULACOES = [40, 75, 150, 300]
 const RELATORIO = "user://desempenho.txt"
-var diagnostico := "--diagnostico" in OS.get_cmdline_user_args()
+# Teste de desempenho exportado (.exe com a etiqueta teste_desempenho): roda sozinho em modo
+# diagnóstico com 300, 600, 1.000 e 1.500 aldeões e grava o resultado ao lado do .exe.
+# Usa uma pasta própria do usuário (Avora-teste-desempenho): não lê nem grava a partida nem as opções do jogo.
+var exportado := OS.has_feature("teste_desempenho")
+var diagnostico := exportado or "--diagnostico" in OS.get_cmdline_user_args()
+var populacoes: Array = [300, 600, 1000, 1500] if exportado else POPULACOES
+var resumo := PackedStringArray()
 var duracao := 8.0
 var aquecimento := 2.0
 var cabecalho := PackedStringArray()
@@ -34,7 +41,11 @@ func _initialize() -> void:
 	iniciar.call_deferred()
 
 func iniciar() -> void:
-	preload("res://opcoes.gd").carregar()
+	if not exportado:
+		preload("res://opcoes.gd").carregar()
+	for argumento in OS.get_cmdline_user_args():
+		if argumento.begins_with("--populacoes="):
+			populacoes = Array(argumento.get_slice("=", 1).split(",")).map(func(x): return int(x))
 	if diagnostico:
 		# Só no processo da medição. Não chamar Opcoes.definir, que grava.
 		Engine.max_fps = 0
@@ -133,6 +144,10 @@ func medir(v, obra: Dictionary, vista: int) -> bool:
 	todos.sort()
 	var quadros := todos.size()
 	var p95 := todos[ceili(quadros*0.95)-1]
+	# Resumo: média, 1% pior (média do 1% de quadros mais lentos) e o pior quadro, em FPS.
+	var lentos := todos.slice(todos.size() - maxi(1, quadros / 100))
+	resumo.append("%s: média %.1f FPS | 1%% pior %.1f FPS | mínimo %.1f FPS" % [
+		nome, quadros*1000000.0/(agora-inicio), 1000.0 / (lentos.reduce(somar) / lentos.size()), 1000.0 / todos.back()])
 	linhas.append("%s | %d quadros | %.1f FPS | p95 %.2f ms | pior %.2f ms | %.1f MiB" % [
 		nome, quadros, quadros*1000000.0/(agora-inicio), p95, todos.back(), OS.get_static_memory_usage()/1048576.0])
 	linhas.append("  Média por quadro em ms | andar %.3f | rotas %.3f (%d pedidos) | comum %.2f | com corte %.2f (pior %.2f) | trecho com limpeza %.2f (pior %.2f) | %.2f atualizações de física/quadro | %.2f µs/passo (%d passos)" % [
@@ -185,12 +200,14 @@ func executar() -> void:
 		quit(1)
 		return
 	root.gui_disable_input = true
-	for n in POPULACOES:
+	for n in populacoes:
 		if not await rodada(n):
 			push_error("Cenário inválido com %d moradores." % n)
 			quit(1)
 			return
 	var caminho := ProjectSettings.globalize_path(RELATORIO)
+	if exportado:
+		caminho = OS.get_executable_path().get_base_dir().path_join("resultado-desempenho.txt")
 	if not gravar(caminho):
 		quit(1)
 		return
@@ -202,7 +219,10 @@ func gravar(caminho: String) -> bool:
 	var arquivo := FileAccess.open(caminho, FileAccess.WRITE)
 	if not arquivo:
 		return false
-	arquivo.store_string("\n".join(cabecalho + linhas)+"\n")
+	var partes := cabecalho.duplicate()
+	if not resumo.is_empty():
+		partes.append_array(PackedStringArray(["", "Resumo"]) + resumo + PackedStringArray(["", "Detalhes"]))
+	arquivo.store_string("\n".join(partes + linhas)+"\n")
 	arquivo.flush()
 	var erro := arquivo.get_error()
 	arquivo.close()
