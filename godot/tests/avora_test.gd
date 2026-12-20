@@ -3831,6 +3831,16 @@ func testar_arvore_rigida(vila) -> bool:
 	vila.voos[b] = Vector3.ZERO
 	await andar_fisica(vila, 600, b)
 	resultados.deposito = r.estoque.madeira == madeira + 4 and b not in r.reservas
+	# Parada apoiada 4,5 m acima do chão (base para fora de um barranco): sai da física e fica ali.
+	var apoiada: Node3D = r.reservas.keys().filter(func(n): return vila.arvores.usa_corpo(n) and n not in vila.voos and n != a and n != b).front()
+	var chao_dela: Vector3 = apoiada.position
+	apoiada.position = chao_dela + Vector3.UP * 4.5
+	apoiada.rotation = Vector3(0, 0, PI / 2)
+	vila.voos[apoiada] = Vector3.ZERO
+	vila.atualizar_voos(1.0 / 60)
+	vila.arvores.corpos[apoiada].corpo.freeze = true
+	await andar_fisica(vila, 240, apoiada)
+	resultados.apoiada = apoiada not in vila.voos and apoiada not in vila.arvores.corpos and apoiada.position.y > chao_dela.y + 4.0
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Árvore com corpo rígido ", resultados, " ", ok)
 	return ok

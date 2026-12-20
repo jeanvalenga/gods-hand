@@ -17,6 +17,7 @@ const ALCANCE := 28.0
 # Parada: devagar por PARADA_S seguidos (ou o motor pôs o corpo para dormir), depois de MINIMO_QUADROS.
 const PARADA_S := 0.45
 const MINIMO_QUADROS := 8
+const PARADA_APOIADA := 1.5
 const LENTO := 0.25
 const GIRO_LENTO := 0.35
 # Espécies que já usam o corpo rígido (prova com uma espécie antes de ampliar).
@@ -113,9 +114,12 @@ func avancar(arvore: Node3D, dt: float) -> bool:
 	d.vel = corpo.linear_velocity
 	var lento := corpo.linear_velocity.length() < LENTO and corpo.angular_velocity.length() < GIRO_LENTO
 	d.devagar = d.devagar + dt if lento else 0.0
-	if d.quadros >= MINIMO_QUADROS and no_chao and (corpo.sleeping or d.devagar >= PARADA_S):
+	# Apoiada acima do chão (base para fora de um barranco, sobre uma pedra ou outra árvore): parada
+	# de verdade quando o motor a pôs para dormir ou ficou devagar por PARADA_APOIADA s.
+	var parada: bool = corpo.sleeping or d.devagar >= PARADA_S
+	if d.quadros >= MINIMO_QUADROS and parada and (no_chao or corpo.sleeping or d.devagar >= PARADA_APOIADA):
 		encerrar(arvore)
-		v.pousar(arvore, solo, Vector3.ZERO, false, true, true)
+		v.pousar(arvore, solo if solo != null else base, Vector3.ZERO, false, true, true)
 		return true
 	return false
 
