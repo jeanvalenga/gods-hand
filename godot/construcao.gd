@@ -68,6 +68,17 @@ const COLUNAS = [-MEIA_LARGURA, -MEIA_LARGURA * 0.5, 0.0, MEIA_LARGURA * 0.5, ME
 const MAX_LIGACAO = 5.0
 const GIRO_MAX = PI/12
 const MAX_ESTRADA = 60.0
+# Assistência de traçado (Jean 20 dez): uma tremida do mouse ou um desnível não entorta a estrada.
+# O desvio é medido no plano, do começo da reta atual até o mouse. Até RETA_ATE mantém a reta,
+# entre RETA_ATE e CURVA_DESDE suaviza a mudança, acima disso é curva. Perto de 45° ou 90° da
+# estrada de origem (até ENCAIXE_ANGULO), encaixa no ângulo. Shift: livre. Ctrl: reta perfeita.
+const RETA_ATE = deg_to_rad(4.0)
+const CURVA_DESDE = deg_to_rad(8.0)
+const ENCAIXE_ANGULO = deg_to_rad(3.0)
+# Filtro de tremida: perto do começo da reta, o desvio conta como se o mouse estivesse a esta distância.
+const DISTANCIA_DO_DESVIO = 6.0
+# Só os testes forçam o modo ("livre", "reta" ou "assistido"); no jogo vem do teclado.
+var modo_forcado := ""
 var trilha := PackedVector2Array()
 var direcao_atual := Vector2.ZERO
 var direcao_inicial := Vector2.ZERO
@@ -766,8 +777,72 @@ func validar_estrada(p: Vector3) -> bool:
 		motivo = tr("MOTIVO_LIGUE")
 	return ok
 
+func modo_do_tracado() -> String:
+	if modo_forcado != "":
+		return modo_forcado
+	if Input.is_key_pressed(KEY_SHIFT):
+		return "livre"
+	if Input.is_key_pressed(KEY_CTRL):
+		return "reta"
+	return "assistido"
+
+# Eixo da rua (ou da praça) de onde a estrada sai: base dos encaixes de 45° e 90°.
+func eixo_da_origem() -> Vector2:
+	var melhor := Vector2.RIGHT.rotated(-0.55)
+	var perto := INF
+	var ini: Vector2 = inicio
+	for r in vias:
+		var d := ini.distance_to(Geometry2D.get_closest_point_to_segment(ini, r.a, r.b))
+		if d < r.raio + 1.5 and d < perto and r.a.distance_to(r.b) > 0.01:
+			perto = d
+			melhor = (r.b - r.a).normalized()
+	return melhor
+
+func encaixe_angular(mira: Vector2, eixo: Vector2) -> Vector2:
+	var k := roundf(eixo.angle_to(mira) / (PI / 4))
+	var alvo := eixo.rotated(k * PI / 4)
+	return alvo if absf(alvo.angle_to(mira)) <= ENCAIXE_ANGULO else Vector2.ZERO
+
+# Começo da reta em que a ponta está: volta enquanto os pedaços seguem a mesma direção.
+func comeco_da_reta() -> Vector2:
+	var n := trilha.size()
+	if n < 2:
+		return trilha[0]
+	var rumo := trilha[n-2].direction_to(trilha[n-1])
+	var j := n - 2
+	while j > 0 and absf(trilha[j-1].direction_to(trilha[j]).angle_to(rumo)) < deg_to_rad(0.5):
+		j -= 1
+	return trilha[j]
+
+# Ctrl: uma reta só, do começo ao mouse (com o encaixe de 45° e 90°).
+func tracar_reta(c: Vector2) -> void:
+	trilha.resize(1)
+	var ini: Vector2 = inicio
+	var mira := ini.direction_to(c)
+	var encaixe := encaixe_angular(mira, eixo_da_origem())
+	var direcao := encaixe if encaixe != Vector2.ZERO else mira
+	var alcance := minf((c - ini).dot(direcao), MAX_ESTRADA)
+	var total := 0.0
+	while total + PASSO <= alcance:
+		var ponta := trilha[trilha.size()-1]
+		var novo := ponta + direcao * PASSO
+		if na_praca(novo, FOLGA_PRACA):
+			return
+		trilha.append(novo)
+		total += PASSO
+	# Na ponta, gruda numa rua ou na praça perto, se isso não entortar para trás.
+	if trilha.size() >= 2:
+		var ultimo := trilha[trilha.size()-1]
+		var grudado := grudar(ultimo, total)
+		if (grudado - trilha[trilha.size()-2]).dot(direcao) > 0.3:
+			trilha[trilha.size()-1] = grudado
+
 # Cresce ou recua a ponta do traçado conforme o mouse.
 func seguir_mouse(c: Vector2) -> void:
+	var modo := modo_do_tracado()
+	if modo == "reta":
+		tracar_reta(c)
+		return
 	# Voltar: o mouse passando de volta por cima do fim do traçado apaga até ali.
 	var arco := 0.0
 	var i := trilha.size() - 1
@@ -793,8 +868,29 @@ func seguir_mouse(c: Vector2) -> void:
 		var saida := direcao_inicial
 		if saida == Vector2.ZERO and normal_inicial != Vector2.ZERO:
 			saida = normal_inicial if normal_inicial.dot(direcao) >= 0 else -normal_inicial
+		var rumo := trilha[trilha.size()-2].direction_to(ponta) if trilha.size() >= 2 else saida
+		if modo == "assistido":
+			var base := comeco_da_reta()
+			var mira := base.direction_to(c) if base.distance_to(c) > 0.5 else direcao
+			var encaixe := encaixe_angular(mira, eixo_da_origem())
+			var desvio := INF
+			if rumo != Vector2.ZERO:
+				var adiante := (c - base).dot(rumo)
+				desvio = atan2(absf(rumo.cross(c - base)), maxf(adiante, DISTANCIA_DO_DESVIO)) if adiante > 0 else PI
+			# O encaixe em 45°/90° vem antes de manter a reta: puxa a reta quase certa para o ângulo exato.
+			if encaixe != Vector2.ZERO:
+				direcao = encaixe
+				if absf(rumo.angle_to(encaixe)) < 0.001 and (c - ponta).dot(encaixe) < PASSO:
+					return
+			elif desvio <= RETA_ATE:
+				direcao = rumo
+				# Segue reto até ficar ao lado do mouse, sem passar dele.
+				if (c - ponta).dot(rumo) < PASSO:
+					return
+			elif desvio < CURVA_DESDE:
+				direcao = rumo.slerp(direcao, (desvio - RETA_ATE) / (CURVA_DESDE - RETA_ATE))
 		if trilha.size() >= 2 or saida != Vector2.ZERO:
-			var antes := trilha[trilha.size()-2].direction_to(ponta) if trilha.size() >= 2 else saida
+			var antes := rumo
 			var giro := antes.angle_to(direcao)
 			if absf(giro) > GIRO_MAX:
 				direcao = antes.rotated(signf(giro) * GIRO_MAX)
