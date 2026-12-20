@@ -41,7 +41,7 @@ Decisões de 18 dez, a partir da [comparação](historico.md#18-dez--comparaçã
 - **PC alvo provisório.** Mínimo: GTX 1650, Ryzen 5 2600 e 8 GB de RAM. Recomendado: RTX 3060 e 16 GB.
 - O notebook (Ryzen 5 7520U, Radeon 610M) é equipamento adicional de testes, abaixo do mínimo.
 - Continuar investigando o custo da simulação dos aldeões. Com 300 moradores, o limite é a CPU (`andar`) e os renderizadores empatam.
-- **Cidades grandes (decidido com o Jean em 19 dez, depois da Alpha 0.1).** Uma etapa própria de otimização mira até 1.500 aldeões: detalhe por distância nos modelos, desenho em lote dos distantes e simulação espaçada para quem está longe (a primeira parte desta, com animação e ritmo próprio acima de 60 moradores, entrou em 19 dez). Se não couber no PC mínimo da Steam (GTX 1650), o teto da cidade fica entre 800 e 1.000 aldeões.
+- **Cidades grandes (decidido com o Jean em 19 dez, depois da Alpha 0.1).** Uma etapa própria de otimização mira até 1.500 aldeões: detalhe por distância nos modelos (LOD), desenho em lote dos distantes (instancing) e IA com menos atualizações para quem está longe (a primeira parte desta, com animação e ritmo próprio acima de 60 moradores, entrou em 19 dez). Se não couber no PC mínimo da Steam (GTX 1650), o teto da cidade fica entre 800 e 1.000 aldeões.
 
 ## População, fome e autonomia (antes da 2.2)
 
@@ -245,6 +245,7 @@ Ao ativar a economia, testar a primeira oficina sem exigir tábuas que só ela p
 - Pedidos do Jean na checklist de 18 dez, sem prioridade agora: refazer a praça inteira no visual; aba de compras no HUD, prevista para chegar com o Livro da Criação; música de fundo; fogo queimando coisas de verdade (árvores, casas, mato); aldeão atingido pelo milagre do fogo pega fogo ou morre, quando existir o sistema de morte.
 
 - [ ] Feature futura (pedido do Jean, 17 dez): ilha inicial com layout aleatório, com posição das casas e direção das estradas sorteadas. Regras: a praça sempre no centro, as estradas sempre ligadas a ela, as casas viradas para a rua. Usar uma semente (código) para dar para repetir uma ilha de que o jogador gostou.
+- [ ] **Mapas aleatórios (decidido com o Jean em 19 dez, depois da Alpha 0.1).** O modo história mantém os mapas feitos à mão. Mapas aleatórios só num modo livre separado, com a ilha gerada por semente. Meio-termo possível na história: o desenho da ilha fixo, com os detalhes variando (árvores, pedras e missões secundárias). A ilha gerada tem que ser jogável: praça plana e caminho até a água. Isto substitui a ideia de 17 dez para a ilha inicial da história.
 - [ ] Publicar na Steam (pedido do Jean, 16 dez; depois das fases): empacotar como instalável (Electron ou Tauri), three.js e arquivos dentro do pacote pra rodar offline, conferir licença de tudo (inclusive o modelo do aldeão), Steamworks (conquistas, save na nuvem) e página da loja. A conta de desenvolvedor e a taxa são do Jean.
 
 
