@@ -3026,6 +3026,20 @@ func testar_menu() -> bool:
 	resultados.fogo_mantido = segurava and v.segurado == v.milagres.bola and v.segurado != null and v.rotinas.fe >= 100
 	resultados.foco = not jogo.menu.visible and v.is_physics_processing() and v.tempo > tempo_antes
 	v.cancelar()
+	# Menu principal: pede confirmação, grava o automático e volta à tela inicial, com Continuar.
+	v.rotinas.estoque.madeira = 77
+	tecla(v, KEY_ESCAPE)
+	jogo.menu.mostrar("menu_principal")
+	var ir: Button = jogo.menu.paginas.menu_principal.find_child("MENU_PRINCIPAL_CONFIRMA", true, false)
+	resultados.menu_principal = jogo.menu.visible and ir != null and jogo.menu.primeiro_botao.menu_principal.name == "CANCELAR"
+	ir.pressed.emit()
+	for i in 20:
+		await physics_frame
+		if jogo.carregado:
+			break
+	resultados.menu_principal = resultados.menu_principal and jogo.tela.visible and jogo.painel_inicial.visible and not jogo.iniciado
+	resultados.menu_principal = resultados.menu_principal and jogo.jogar.text == "Continuar" and jogo.vila != v and jogo.vila.rotinas.estoque.madeira == 77
+	resultados.menu_principal = resultados.menu_principal and not jogo.menu.visible and not paused and jogo.zerar.visible
 	resultados.textos = textos_sem_traducao().is_empty()
 	jogo.free()
 	for arquivo in [caminho, jogo_espaco(caminho, 1)]:

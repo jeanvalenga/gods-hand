@@ -1,6 +1,9 @@
 keys,pt_BR
 ATALHOS,1 Vila   2 Casa   3 Tutu   4 Templo   V Trocar casa
 CONTROLE_CANCELAR,Cancelar
+MENU_PRINCIPAL,Menu principal
+MENU_PRINCIPAL_TEXTO,A partida fica guardada no salvamento automático.
+MENU_PRINCIPAL_CONFIRMA,Ir ao menu
 DICA_GIRAR_ESQUERDA,Girar à esquerda
 DICA_CANCELAR,Cancelar (Esc)
 DICA_GIRAR_DIREITA,Girar à direita
@@ -109,6 +112,9 @@ SALVO_NO_ESPACO,Partida salva no espaço %d
 SAIR_SEM_SALVAR,Sair sem salvar?
 SAIR_TEXTO,O que você fez desde o último salvamento vai se perder.
 CANCELAR,Cancelar
+MENU_PRINCIPAL,Menu principal
+MENU_PRINCIPAL_TEXTO,A partida fica guardada no salvamento automático.
+MENU_PRINCIPAL_CONFIRMA,Ir ao menu
 SAIR_CONFIRMA,Sair sem salvar
 SOBRESCREVER,Substituir a partida?
 SOBRESCREVER_TEXTO,O espaço %d já tem uma partida (%s). Salvar por cima apaga essa partida.
