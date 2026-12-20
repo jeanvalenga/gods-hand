@@ -227,6 +227,7 @@ func testar() -> void:
 	ok = (await testar_arvore_na_mao(vila)) and ok
 	ok = (await testar_pedra_na_mao(vila)) and ok
 	ok = (await testar_regarrar(vila)) and ok
+	ok = testar_folga_da_tela(vila) and ok
 	vila.free()
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
@@ -4412,6 +4413,19 @@ func testar_tracado_assistido(vila) -> bool:
 
 # Desempenho (20 dez): com o jogo abaixo de 60 FPS, o Godot faz vários passos de física por quadro.
 # A simulação dos aldeões roda uma vez por quadro com o tempo somado, sem perder tempo de jogo.
+# Fora da tela, a IA roda espaçada; quem está quase entrando nela (até 8 m da borda) já volta ao
+# ritmo normal, para não aparecer dando um salto quando a câmera gira.
+func testar_folga_da_tela(vila) -> bool:
+	var r = vila.rotinas
+	var tela: Array = vila.camera.get_frustum()
+	var dentro: Vector3 = vila.camera.global_position - vila.camera.global_basis.z * 20.0
+	var lado: Plane = tela[2]
+	var quase: Vector3 = dentro + lado.normal * (lado.distance_to(dentro) * -1.0 + 4.0)
+	var longe: Vector3 = dentro + lado.normal * (lado.distance_to(dentro) * -1.0 + 20.0)
+	var ok: bool = r.perto_da_tela(tela, dentro) and r.perto_da_tela(tela, quase) and not vila.camera.is_position_in_frustum(quase) and not r.perto_da_tela(tela, longe)
+	print("Folga em volta da tela ", ok)
+	return ok
+
 func testar_passos_agrupados() -> bool:
 	var avora := preload("res://avora.gd")
 	avora.agrupar_passos = true

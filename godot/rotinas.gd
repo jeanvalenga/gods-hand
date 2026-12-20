@@ -1597,7 +1597,8 @@ func atualizar(dt: float) -> void:
 	relogio += dt
 	passo += 1
 	var olho: Vector3 = vila.camera.position
-	var camera: Camera3D = vila.camera
+	# Planos da tela da câmera (só em cidade grande, para a IA espaçada de quem está fora dela).
+	var tela: Array = vila.camera.get_frustum() if moradores.size() > MINIMO_PARA_ESPACAR else []
 	var espacar := moradores.size() > MINIMO_PARA_ESPACAR
 	var contagem := 0
 	var sem := 0
@@ -1617,7 +1618,7 @@ func atualizar(dt: float) -> void:
 			fe += dt * 0.015
 		# Desempenho (20 dez): fora da tela ou muito longe, a IA e o passo do aldeão rodam a cada
 		# RITMO_FORA passos (o tempo acumulado não se perde). A animação segue o ritmo de antes.
-		var fora := espacar and (distancia2 > DISTANCIA_MUITO_LONGE * DISTANCIA_MUITO_LONGE or not camera.is_position_in_frustum(m.corpo.position + Vector3.UP))
+		var fora := espacar and (distancia2 > DISTANCIA_MUITO_LONGE * DISTANCIA_MUITO_LONGE or not perto_da_tela(tela, m.corpo.position + Vector3.UP))
 		var vez_ia := (i + passo) % (RITMO_FORA if fora else RITMO_LONGE) == 0
 		if espacar and not vez_ia and longe_do_olhar(m, distancia2, fora):
 			if em_passeio(m):
@@ -1644,6 +1645,15 @@ const MINIMO_PARA_ESPACAR := 60
 const RITMO_LONGE := 3
 const RITMO_FORA := 6
 const DISTANCIA_MUITO_LONGE := 90.0
+# Folga em volta da tela: quem está quase entrando nela já volta ao ritmo normal e chega sem
+# o tempo acumulado, para não dar um salto ao aparecer quando a câmera gira.
+const MARGEM_DA_TELA := 8.0
+
+func perto_da_tela(planos: Array, p: Vector3) -> bool:
+	for plano_da_tela in planos:
+		if (plano_da_tela as Plane).distance_to(p) > MARGEM_DA_TELA:
+			return false
+	return true
 const DISTANCIA_LONGE := 45.0
 var passo := 0
 
