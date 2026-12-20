@@ -1891,7 +1891,8 @@ func pirulito(s: Vector2, n: Vector2, lado: float) -> Array:
 	var centro := p + n.orthogonal()*7*lado
 	var lista := reta(s, p)
 	var a0 := (p - centro).angle()
-	for i in range(1, 92):
+	# Estradas 2: termina encostando no próprio traçado, sem atravessá-lo.
+	for i in range(1, 84):
 		lista.append(centro + Vector2.from_angle(a0 - lado*TAU*i/88.0) * 7)
 	return lista
 
@@ -2006,9 +2007,13 @@ func testar_tracado(vila) -> bool:
 	var voltou: bool = c.trilha.size() < antes - 2 and c.trilha.size() > antes - 8
 	var tamanho: int = c.trilha.size()
 	var meio: Vector2 = trilha[antes/2]
-	var fora := meio + (meio - (s + n*12 + n.orthogonal()*7)).normalized() * 3
-	c.atualizar(vila.solo_em(Vector3(fora.x, 0, fora.y)))
-	var cresceu: bool = c.trilha.size() > tamanho
+	c.atualizar(vila.solo_em(Vector3(meio.x, 0, meio.y)))
+	var cresceu: bool = c.trilha.size() >= tamanho
+	# Estradas 2: o círculo termina encostando no cabo; a ponta cresce para a frente, seguindo o mouse.
+	var ponta: Vector2 = c.trilha[c.trilha.size() - 1]
+	var adiante: Vector2 = ponta + c.trilha[c.trilha.size() - 2].direction_to(ponta).rotated(0.2) * 3
+	c.atualizar(vila.solo_em(Vector3(adiante.x, 0, adiante.y)))
+	cresceu = cresceu and c.trilha.size() > tamanho
 	c.cancelar()
 	# M2: o mato some sob o molde enquanto ele passa, volta quando o molde recua e volta todo ao cancelar.
 	var tufos_molde := criar_tufos(s, n)
@@ -2102,8 +2107,9 @@ func testar_tracado(vila) -> bool:
 	r.construir_estrada(a2, 2.0)
 	r.decidir(a1)
 	equipe = equipe and obra not in c.obras and not obra.parada and a2.madeira == 0 and a1.estado == "entregar"
-	# Uma emenda interna da obra pronta não é uma ponta para o atalho.
-	por_trecho = por_trecho and c.origem_do_arrasto(obra.vias[0].back().b) == null
+	# Estradas 2: a emenda interna também serve de saída (qualquer ponto da rua), mas sem a direção de ponta.
+	var junta = c.saida_perto(obra.vias[0].back().b)
+	por_trecho = por_trecho and junta != null and junta.direcao == Vector2.ZERO
 	por_trecho = por_trecho and c.origem_do_arrasto(obra.vias.back().back().b) != null
 	por_trecho = por_trecho and not barra.get_node("FaltaMadeira").visible
 	print("Estrada com aldeões • equipe ", equipe, " • só perto ", so_perto)
@@ -2111,13 +2117,10 @@ func testar_tracado(vila) -> bool:
 	for m in [a1, a2]:
 		m.esperar()
 		m.madeira = 0
-	# Cruzamento: o encontro fica registrado e a faixa nova é cortada na beira da pronta, sem ficar por cima dela.
+	# Estradas 2 (Jean 20 dez): atravessar a rua pronta no meio é recusado, com a prévia inteira vermelha.
 	r.estoque.madeira = 20
 	tracar(c, s + d*12, caminho_cruz(s, d, n))
-	var cruzou: bool = c.valido and c.nivel_novo == 1 and c.juncoes.size() == 1 and c.juncoes[0].c.distance_to(s + n*10) < 1.5
-	if cruzou:
-		var juncao: Vector2 = c.juncoes[0].c
-		cruzou = vertices(c).all(func(v): return v.distance_to(juncao) < 2.45 or v.distance_to(Geometry2D.get_closest_point_to_segment(v, s, s + n*14)) > 1.45)
+	var cruzou: bool = not c.valido and c.motivo == "Passa por cima de outra estrada" and c.tinta.albedo_color.r > 0.9
 	c.cancelar()
 	# Chegando perto da rua de terra, a ponta gruda, liga e o ladrilho para rente à beira.
 	tracar(c, s + n*12, caminho_terra(s, d, n, terra.raio))
@@ -2137,7 +2140,7 @@ func testar_tracado(vila) -> bool:
 	var repetida: bool = not c.valido and c.custo.x == 0 and c.aviso.text.contains("Já tem estrada")
 	c.cancelar()
 	# Com o passo pequeno do jogo (60 por segundo, dois aldeões) a obra chega a 100% e fecha.
-	tracar(c, s + d*12, caminho_cruz(s, d, n))
+	tracar(c, s + n*12, caminho_terra(s, d, n, terra.raio))
 	var fechou: bool = c.valido
 	c.confirmar()
 	var longa = c.obras.back() if fechou else {}
@@ -2234,12 +2237,16 @@ func testar_arrasto_praca(vila) -> bool:
 	vila.atualizar_camera()
 	for uv in [Vector2(-9,0), Vector2(0,0), Vector2(30,15), Vector2(8,11.5), Vector2(30,30)]:
 		q = c.cidade(uv.x, uv.y)
-		var esperado = uv.y == 11.5 or uv.y == 30
+		# Estradas 2: qualquer ponto de uma rua serve de saída (a rua de terra em (30, 15) também).
+		var esperado = uv.y == 11.5 or uv.y == 30 or uv == Vector2(30, 15)
 		var copiou = c.copiar(vila.solo_em(Vector3(q.x,0,q.y)))
 		ok = ok and copiou == esperado and (not copiou or c.tipo == "Estrada")
 		vila.cancelar()
 	for curva in [Vector2(46,0), Vector2(-46,0), Vector2(0,31)]:
-		ok = ok and c.origem_do_arrasto(c.cidade(curva.x, curva.y)) == null
+		ok = ok and c.origem_do_arrasto(c.cidade(curva.x, curva.y)) != null
+	# Fora das ruas e da borda da praça, o arrasto continua sendo da câmera.
+	for longe in [Vector2(30, 15) + Vector2(5, 0), Vector2(46, 0) + Vector2(0, 6)]:
+		ok = ok and c.origem_do_arrasto(c.cidade(longe.x, longe.y)) == null
 	for ponta in [Vector2(74,-14), Vector2(-76,10), Vector2(-4,62)]:
 		ok = ok and c.origem_do_arrasto(c.cidade(ponta.x, ponta.y)) != null
 	print("Arrasto na praça, borda e pontas de rua ", ok)
@@ -2439,9 +2446,10 @@ func testar_cruzamentos(vila) -> bool:
 	c.trilha = PackedVector2Array([s])
 	tracar(c, s, reta(s, s + n*22))
 	var ok: bool = concluir_estrada(c)
-	var base := {a=s, b=s + n*22, raio=1.5}
+	var base := {a=s, b=s + n*22, raio=c.MEIA_LARGURA}
 	var resultados := []
-	# T: duas saídas da mesma rua, uma de cada lado, e um X atravessando a mesma rua no meio.
+	# T: duas saídas da mesma rua, uma de cada lado. Estradas 2 (Jean 20 dez): o X atravessando a rua
+	# no meio é recusado, com a prévia inteira vermelha.
 	var tracados := [
 		["T", s + n*7, reta(s + n*7, s + n*7 + d*10)],
 		["X", s - d*8, reta(s - d*8, s + d*8 + n*28)],
@@ -2452,11 +2460,15 @@ func testar_cruzamentos(vila) -> bool:
 		var limpo := faixa_limpa(c, base)
 		var certo: bool = c.valido and limpo.dentro == 0 and limpo.fora == 0
 		if item[0] == "X":
-			certo = certo and limpo.beira[0] > 0 and limpo.beira[1] > 0
+			certo = not c.valido and c.motivo == "Passa por cima de outra estrada" and c.tinta.albedo_color.r > 0.9
 		else:
 			certo = certo and (limpo.beira[0] > 0 or limpo.beira[1] > 0)
 		print("Ligação ", item[0], " ", limpo, " ", certo, " ", c.valido, " ", c.motivo, " ", c.trilha.size(), " ", (c.trilha[c.trilha.size()-1]-s).dot(n), " ", (c.trilha[c.trilha.size()-1]-s).dot(d))
-		resultados.append(certo and concluir_estrada(c))
+		if item[0] == "X":
+			c.cancelar()
+			resultados.append(certo)
+		else:
+			resultados.append(certo and concluir_estrada(c))
 	ok = ok and resultados.all(func(x): return x)
 	print("Cruzamentos em T e X sem peça redonda nem sobreposição ", resultados, " ", ok)
 	return ok
@@ -3690,7 +3702,15 @@ func desvio_do_chao(vila, malha: Mesh) -> Vector2:
 	return faixa
 
 func arrastar_da_ponta(c, ponto: Vector2) -> bool:
-	if not c.copiar(c.vila.solo_em(Vector3(ponto.x, 0, ponto.y))):
+	# Câmera logo acima, para o clique não pegar uma construção na frente.
+	var camera: Camera3D = c.vila.camera
+	var antes := camera.global_transform
+	var solo = c.vila.solo_em(Vector3(ponto.x, 0, ponto.y))
+	camera.global_position = solo + Vector3(0.01, 60, 0)
+	var pegou: bool = c.copiar(solo)
+	camera.global_transform = antes
+	if not pegou or c.tipo != "Estrada":
+		c.cancelar()
 		return false
 	c.pendente = false
 	c.copiando = false
@@ -3776,6 +3796,73 @@ func testar_estradas_r15(vila) -> bool:
 		tracar_mais(c, reta(fim_obra, fim_obra + rumo2 * 8))
 		resultados.continuar = resultados.continuar and c.valido and c.direcao_inicial != Vector2.ZERO
 		c.cancelar()
+	# Estradas 2 (Jean 20 dez): sair do meio de uma rua, de través, com faixa estreita, e recusar a
+	# estrada que corre por cima de outra.
+	var terra: Dictionary = c.vias[1]
+	var meio: Vector2
+	var normal: Vector2
+	var lado_livre := 0.0
+	resultados.meio = false
+	for via in c.vias.filter(func(v): return v.get("terra", false)):
+		for t in [0.3, 0.45, 0.6, 0.75]:
+			terra = via
+			meio = via.a.lerp(via.b, t)
+			normal = via.a.direction_to(via.b).orthogonal()
+			if c.na_praca(meio, -14.0):
+				continue
+			var do_meio = c.saida_perto(meio + normal * 0.8)
+			if do_meio == null or do_meio.ponto.distance_to(meio) > 0.05 or do_meio.direcao != Vector2.ZERO:
+				continue
+			resultados.meio = true
+			for sinal in [1.0, -1.0]:
+				if not arrastar_da_ponta(c, meio + normal * sinal * 0.8):
+					continue
+				tracar_mais(c, reta(meio, meio + (normal * sinal).rotated(0.6) * 12))
+				var primeiro2: Vector2 = c.trilha[0].direction_to(c.trilha[1]) if c.trilha.size() > 1 else Vector2.ZERO
+				if c.valido and absf(primeiro2.angle_to(normal * sinal)) <= c.GIRO_MAX + 0.01:
+					lado_livre = sinal
+					break
+				c.cancelar()
+			if lado_livre != 0.0:
+				break
+		if lado_livre != 0.0:
+			break
+	resultados.de_traves = lado_livre != 0.0
+	var largura_ok := c.molde != null
+	for tri in (triangulos_do_molde(c) if c.molde != null else []):
+		for v in tri:
+			largura_ok = largura_ok and c.distancia_da_trilha(v, c.trilha) <= c.MEIA_LARGURA + 0.05
+	resultados.estreita = largura_ok and c.MEIA_LARGURA < 1.0
+	if c.valido:
+		c.confirmar()
+		resultados.estreita = resultados.estreita and c.vias.back().raio == c.MEIA_LARGURA
+	c.cancelar()
+	# Chegando numa rua de lado, correndo 4 m por cima dela e saindo do mesmo lado: a prévia inteira fica vermelha.
+	resultados.por_cima = false
+	for via in c.vias.filter(func(v): return v.get("terra", false)):
+		for t in [0.4, 0.6, 0.8]:
+			var centro_rua: Vector2 = via.a.lerp(via.b, t)
+			var rumo_rua: Vector2 = via.a.direction_to(via.b)
+			for sinal in [1.0, -1.0]:
+				var de_lado: Vector2 = rumo_rua.orthogonal() * sinal
+				var de_fora: Vector2 = centro_rua + de_lado * 6
+				var volta: Vector2 = centro_rua + rumo_rua * 4
+				if c.na_praca(centro_rua, -12.0) or c.ligado(de_fora, true) or c.ligado(volta + de_lado * 6, true):
+					continue
+				var por_cima := reta(de_fora, centro_rua)
+				por_cima.append_array(reta(centro_rua, volta))
+				por_cima.append_array(reta(volta, volta + de_lado * 6))
+				tracar(c, de_fora, por_cima)
+				var recusada: bool = not c.valido and c.motivo == "Passa por cima de outra estrada" and c.tinta.albedo_color.r > 0.9
+				var andou: bool = c.comprimento_da_trilha(c.trilha) > 12
+				c.cancelar()
+				if andou:
+					resultados.por_cima = recusada
+					break
+			if resultados.por_cima:
+				break
+		if resultados.por_cima:
+			break
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("R15 estradas ", resultados, " ", ok)
 	return ok
