@@ -421,6 +421,25 @@ func casa_com_vaga(perto := Vector3.INF, contagem: Dictionary = ocupacoes()) -> 
 			melhor = predio
 	return melhor
 
+# Nascimento (Jean 20 dez, ajuste até a reprodução da 4.x): nasce um a cada 30 a 45 s de jogo, só
+# de uma casa com casal (dois adultos morando juntos; o jogo ainda não tem gênero, então qualquer dupla
+# conta). O bebê fica na casa dos pais se houver vaga, senão na vaga mais perto dela. Com alguém sem
+# casa, ninguém nasce. Comida, criança crescendo e refugiados ficam para a 4.x.
+const NASCIMENTO_INTERVALO := Vector2(30, 45)
+
+func casa_para_nascer() -> Node3D:
+	if sem_teto > 0:
+		return null
+	var contagem := ocupacoes()
+	var casais: Array = contagem.keys().filter(func(predio): return contagem[predio] >= 2)
+	if casais.is_empty():
+		return null
+	casais.shuffle()
+	for pais in casais:
+		if contagem[pais] < vagas_de(pais):
+			return pais
+	return casa_com_vaga(casais[0].global_position, contagem)
+
 func dar_casa(m: Morador, predio: Node3D) -> void:
 	m.casa = vila.construcao.ponto_de_uso(predio, "entrada")
 	lugares_na_praca.erase(m)

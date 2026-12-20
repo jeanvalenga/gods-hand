@@ -360,10 +360,12 @@ func _physics_process(dt: float) -> void:
 		return
 	nascimento -= dt
 	if nascimento <= 0:
-		nascimento = randf_range(8,13)
+		var ritmo: Vector2 = vila.rotinas.NASCIMENTO_INTERVALO
+		nascimento = randf_range(ritmo.x, ritmo.y)
 		# R13: só nasce em casa com vaga (quem está sem casa já ocupa as vagas que surgem).
-		var casa = vila.rotinas.casa_com_vaga()
-		if vila.rotinas.moradores.size() >= 2 and casa != null and vila.rotinas.sem_teto == 0:
+		# Jean 20 dez: e só de uma casa com casal (ver rotinas.casa_para_nascer).
+		var casa = vila.rotinas.casa_para_nascer()
+		if casa != null:
 			vila.rotinas.nascer(casa)
 	atualizar_hud()
 	intervalo += dt
