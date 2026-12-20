@@ -137,6 +137,8 @@ func _ready() -> void:
 	get_tree().node_added.connect(nitidez)
 	preparar_ilha()
 	construcao = preload("res://construcao.gd").new(self)
+	for casa in construcao.casas_em_ordem():
+		cenario.registrar(casa)
 	rotinas = script_rotinas.new(self)
 	milagres = preload("res://milagres.gd").new(self)
 	tutu = preload("res://tutu.gd").new(self)
@@ -373,6 +375,7 @@ func realocar_fontes() -> void:
 
 func registrar(objeto: Node3D) -> void:
 	caixas[objeto] = caixa_local(objeto)
+	cenario.registrar(objeto)
 
 func caixa_local(objeto: Node3D) -> AABB:
 	var caixa := AABB()
@@ -631,10 +634,12 @@ func eixo(positivo: Key, negativo: Key, seta_pos: Key, seta_neg: Key) -> int:
 	var tras := Input.is_key_pressed(negativo) or Input.is_key_pressed(seta_neg)
 	return int(frente) - int(tras)
 
+var cenario := preload("res://cenario_lotes.gd").new()
 var multidao := preload("res://multidao.gd").new()
 
 func _process(dt: float) -> void:
 	multidao.atualizar(self, dt)
+	cenario.atualizar(self)
 
 func _physics_process(dt: float) -> void:
 	tempo += dt

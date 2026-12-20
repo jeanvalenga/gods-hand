@@ -1720,12 +1720,16 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 			if n.has_node("Lote"):
 				n.get_node("Lote").disabled = false
 			prontos[n] = obra.tipo
+			if ficha_de(n).vagas > 0:
+				vila.cenario.registrar(n)
 			if not restaurando:
 				if ficha_de(n).vagas > 0:
 					vila.rotinas.ocupar_casa(n)
 					criar_caminho(n)
 				vila.tutu.alinhar(ficha_de(n).alinhamento)
 				vila.missao(obra.tipo)
+		else:
+			preload("res://cenario_lotes.gd").unir_estrada(n.get_child(0), ladrilho_da_praca())
 		obra.placa.queue_free()
 		obras.erase(obra)
 

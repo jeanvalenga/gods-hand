@@ -167,6 +167,8 @@ Base `06e4f1d`. Godot 4.8 Linux, Compatibility, Mesa llvmpipe, 1280×720, mesma 
 
 - [x] Lotes de aldeões acima de 60 moradores e 40 m. Mantém corpo da simulação e paleta. Usa poses do próprio esqueleto a 16 Hz e os níveis de detalhe importados. Volta ao modelo individual a 38 m, ao apontar, segurar, lançar ou cair. Conferir a passagem de distância em movimento.
 - [x] Experimento de CPU sem tela, 35 passos de aquecimento e mediana de 90 passos fixos. Com 1.500 perto/longe, simulação de 31,86/40,96 para 18,48/14,15 ms. Intervalo do fim da simulação ao próximo quadro de 20,21/13,07 para 21,60/10,85 ms. Com 300, simulação de 4,12/4,17 para 4,20/3,04 ms e intervalo de 4,09/1,27 para 6,67/3,06 ms. O envio dos lotes tem custo próprio. Valores da nuvem oscilam, validar a soma no executável.
+- [x] Cores compartilhadas por material. Ao destruir 32 modelos no teste de aparência, o renderizador sem tela acusou 32 erros de material liberado. Com a paleta compartilhada foram zero.
+- [x] Recursos e casas em grupos de 32 m. Destaque, voo, carga e broto ficam individuais. Na estrada concluída de 41 m, 9 superfícies viraram uma com os mesmos UVs. Na vila inicial com essa estrada, chamadas perto/longe de 466/524 para 433/436. Primitivas de 1.829.326/1.729.486 para 1.884.018/1.736.622, porque o descarte passa a ser por grupo. Conferir o saldo em GPU real.
 - [ ] Repetir no Windows com o executável do Claude. Metas de 30 FPS com 300 na GTX 1050 Ti e 1.500 jogáveis na RX 7600. Os testes anteriores do Jean deram 13–15 e 6 FPS nesses cenários.
 
 ## Checklist das 17h

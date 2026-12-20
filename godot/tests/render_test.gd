@@ -66,6 +66,36 @@ func testar() -> void:
 	v.camera.position = pos + Vector3.UP * 10
 	grupo.atualizar(v, 0.1)
 	conferir(not m.em_lote and m.postura.ossos.visible and m.corpo.position == pos, "Aproximar sem deslocar")
+	var cenario = v.cenario
+	cenario.atualizar(v)
+	var recurso: Node3D
+	for fonte in r.reservas:
+		if cenario.fontes.has(fonte) and not cenario.fontes[fonte].parte.visible:
+			recurso = fonte
+			break
+	conferir(recurso != null, "Recursos repetidos em lote")
+	if recurso:
+		var f = cenario.fontes[recurso]
+		var grupo_original = f.grupo
+		var n: int = grupo_original.itens.size()
+		v.destacar(recurso)
+		cenario.atualizar(v)
+		conferir(f.parte.visible and grupo_original.itens.size() == n-1, "Brilho sem cópia imóvel")
+		v.destacar(null)
+		v.voos[recurso] = Vector3.UP
+		cenario.atualizar(v)
+		conferir(f.parte.visible and f.grupo == null, "Recurso no ar fora do lote")
+		v.voos.erase(recurso)
+		cenario.atualizar(v)
+		conferir(not f.parte.visible and grupo_original.itens.size() == n, "Pousou sem duplicar")
+		v.remover_arvore(recurso)
+		await process_frame
+		cenario.atualizar(v)
+		conferir(grupo_original.itens.size() == n-1, "Recurso removido sai do lote")
+	var casa = casas.front()
+	casa.get_node("Visual").trocar(v.CASA_B)
+	cenario.atualizar(v)
+	conferir(is_instance_valid(cenario.fontes[casa].parte), "Troca do visual da casa")
 	v.free()
 	if not falhas:
 		print("TUDO OK")

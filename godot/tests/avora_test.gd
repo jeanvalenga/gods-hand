@@ -4236,7 +4236,7 @@ func testar_juncao_continua(vila) -> bool:
 				break
 		if not antiga.is_empty():
 			break
-	resultados.antiga = not antiga.is_empty()
+	resultados.antiga = not antiga.is_empty() and antiga.trechos > 1 and antiga.modelo.get_child(0).mesh.get_surface_count() == 1
 	if antiga.is_empty():
 		print("Junção contínua ", resultados)
 		return false
