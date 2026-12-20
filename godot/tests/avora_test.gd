@@ -4313,6 +4313,7 @@ func testar_tracado_assistido(vila) -> bool:
 		tracar_mais(c, tremida)
 		for d in direcoes_da_trilha(c):
 			maior = maxf(maior, absf(d.angle_to(saida)))
+		resultados.prolongar_sem_guia = (c.guia == null or not c.guia.visible) and c.paralela_perto(c.trilha[-1], saida) == Vector2.ZERO
 		resultados.tremida = c.trilha.size() >= 15 and maior < deg_to_rad(0.5)
 		c.cancelar()
 	# Mouse a 3° da rua: assistido segue reto; livre (Shift) entorta.
@@ -4324,6 +4325,15 @@ func testar_tracado_assistido(vila) -> bool:
 			var ultima: Vector2 = direcoes_da_trilha(c)[-1] if c.trilha.size() > 1 else Vector2.ZERO
 			resultados[modo + "_3graus"] = absf(ultima.angle_to(saida)) < deg_to_rad(0.5) if modo == "assistido" else absf(ultima.angle_to(saida)) > deg_to_rad(1.5)
 			c.cancelar()
+	# Um único movimento longo isola a resposta angular do primeiro metro.
+	for graus in [4, 6, 8]:
+		if arrastar_da_ponta(c, ponta):
+			c.modo_forcado = "assistido"
+			tracar_mais(c, [ponta + saida.rotated(deg_to_rad(graus)) * 18])
+			var segmentos := direcoes_da_trilha(c)
+			var giro := absf(rad_to_deg(saida.angle_to(segmentos[0]))) if not segmentos.is_empty() else INF
+			resultados[graus] = absf(giro - {4: 0, 6: 3, 8: 8}[graus]) < 0.1
+			c.cancelar()
 	# Mouse a 30°: é curva de verdade.
 	if arrastar_da_ponta(c, ponta):
 		c.modo_forcado = "assistido"
@@ -4333,13 +4343,19 @@ func testar_tracado_assistido(vila) -> bool:
 		# Curva fora de encaixe: sem guia dourada.
 		resultados.curva = resultados.curva and (c.guia == null or not c.guia.visible)
 		c.cancelar()
+	if arrastar_da_ponta(c, ponta):
+		c.modo_forcado = "assistido"
+		tracar_mais(c, [ponta + saida.rotated(deg_to_rad(44)) * 20])
+		var segmentos := direcoes_da_trilha(c)
+		resultados.encaixe_45 = not segmentos.is_empty() and absf(saida.angle_to(segmentos[-1]) - PI / 4) < deg_to_rad(0.2) and c.guia != null and c.guia.visible
+		c.cancelar()
 	# Depois da curva, o mouse segue a 88,5° da rua: a estrada encaixa e fica exatamente a 90°.
 	if arrastar_da_ponta(c, ponta):
 		c.modo_forcado = "assistido"
 		var virada := ponta + saida * 9.3 + saida.rotated(PI / 2) * 3.3
 		tracar_mais(c, reta(ponta, ponta + saida * 6) + [virada] + reta(virada, virada + saida.rotated(deg_to_rad(88.5)) * 20))
 		var ultima: Vector2 = direcoes_da_trilha(c)[-1] if c.trilha.size() > 1 else Vector2.ZERO
-		resultados.encaixe_90 = absf(absf(ultima.angle_to(saida)) - PI / 2) < deg_to_rad(0.2)
+		resultados.encaixe_90 = c.guia != null and c.guia.visible and absf(absf(ultima.angle_to(saida)) - PI / 2) < deg_to_rad(0.2)
 		c.cancelar()
 	# Ctrl: reta perfeita do começo ao mouse, mesmo com o mouse a 30°.
 	if arrastar_da_ponta(c, ponta):
@@ -4365,12 +4381,17 @@ func testar_tracado_assistido(vila) -> bool:
 		resultados.paralela = absf(ultima.angle_to(dv)) < deg_to_rad(0.2)
 		var guia_pontos: int = c.guia.mesh.get_faces().size() if c.guia != null and c.guia.mesh != null else 0
 		resultados.guia = c.guia != null and c.guia.visible and guia_pontos >= 6 * 10
+		c.modo_forcado = "livre"
+		c.atualizar_guia()
+		resultados.shift = c.guia != null and not c.guia.visible
+		c.modo_forcado = "assistido"
+		c.atualizar_guia()
 		c.cancelar()
 		resultados.guia_some = not c.guia.visible
 	c.vias.erase(vizinha)
 	for setor in c.setores_vias:
 		c.setores_vias[setor].erase(vizinha)
 	c.modo_forcado = ""
-	var ok: bool = resultados.size() == 9 and resultados.values().all(func(x): return x)
+	var ok: bool = resultados.size() == 15 and resultados.values().all(func(x): return x)
 	print("Traçado assistido ", resultados, " tremida ", snappedf(rad_to_deg(maior), 0.01), "° ", ok)
 	return ok

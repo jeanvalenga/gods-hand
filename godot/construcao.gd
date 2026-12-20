@@ -853,7 +853,9 @@ func alinhamento_da_ponta() -> Vector2:
 	if n < 2 or modo_do_tracado() == "livre":
 		return Vector2.ZERO
 	var d := trilha[n-2].direction_to(trilha[n-1])
-	var e := encaixe_do_tracado(trilha[n-1], d)
+	# Prolongar a ponta no próprio eixo não indica uma rua paralela.
+	var prolongando := direcao_inicial != Vector2.ZERO and absf(direcao_inicial.angle_to(d)) < deg_to_rad(0.1)
+	var e := paralela_perto(trilha[n-1], d) if prolongando else encaixe_do_tracado(trilha[n-1], d)
 	return d if e != Vector2.ZERO and absf(e.angle_to(d)) < deg_to_rad(0.1) else Vector2.ZERO
 
 func esconder_guia() -> void:
