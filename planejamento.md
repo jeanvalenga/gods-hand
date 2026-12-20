@@ -378,3 +378,13 @@ O [estudo original](historico.md#simulação-da-população) fica arquivado para
 ## Sugestões aguardando aprovação do Jean
 
 As propostas em discussão ficam em [ideias/](ideias/README.md), um arquivo por tópico. As duas sugestões que estavam aqui foram para [histórias emergentes](ideias/10-historias-emergentes.md) e [modo livre e lançamento](ideias/11-modo-livre-e-lancamento.md).
+
+## Madeira no mundo
+
+Parte 1 aprovada antes da 2.2. Critérios de pronto
+
+- A árvore só entra na fila ao parar. Marcar o trecho ocupado na rede, contornar localmente e liberar ao mover ou cortar, sem reconstruir o mapa. Atender primeiro ruas, depois a proximidade ao depósito. Um cortador por tronco.
+- Um saldo por recurso em cada local, com quantidade e reservas por responsável. Uma pilha parada tem um único modelo entre quatro tamanhos, sem física individual. O jogador move o conjunto e sente seu peso.
+- Entregar no depósito até o limite. Juntar sobras à pilha próxima que tiver espaço, depois usar o pátio fora da via. Guardar quantidades, reservas e transporte no save. Preservar partidas anteriores.
+- Valores iniciais para teste, ajustáveis após jogar. Até 4 madeiras por tronco arrancado, carga de 4, pilha de 16 e depósito de 100 madeiras. Estoques antigos acima disso permanecem disponíveis.
+- Na 2.2 o canteiro poderá usar o mesmo saldo. Adiar viagens à obra, consumo por etapa e novos materiais até concluir esta parte.
