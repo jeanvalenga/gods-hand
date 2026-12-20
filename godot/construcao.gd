@@ -60,12 +60,18 @@ var giro_manual := false
 # Estrada: traçado que segue o mouse, com curva suave. Volta quando o mouse passa de volta por cima.
 const PASSO = 1.0
 # Posições de través das colunas da faixa (3 m de largura).
-const COLUNAS = [-1.5, -0.75, 0.0, 0.75, 1.5]
+# Estradas 2 (Jean 20 dez): estradas construídas 40% mais estreitas que as antigas de 3 m.
+# Vale também para as dos saves, que são refeitas pelo traçado ao carregar.
+const MEIA_LARGURA = 0.9
+const COLUNAS = [-MEIA_LARGURA, -MEIA_LARGURA * 0.5, 0.0, MEIA_LARGURA * 0.5, MEIA_LARGURA]
+# Ligação no começo ou no fim: até este trecho da estrada nova pode passar sobre a outra.
+const MAX_LIGACAO = 5.0
 const GIRO_MAX = PI/12
 const MAX_ESTRADA = 60.0
 var trilha := PackedVector2Array()
 var direcao_atual := Vector2.ZERO
 var direcao_inicial := Vector2.ZERO
+var normal_inicial := Vector2.ZERO
 var estrada_copiada := false
 var ruim := MeshInstance3D.new()
 # A estrada é feita e cobrada em trechos de 5 m: 1 madeira e 1,5 de trabalho por trecho.
@@ -205,6 +211,7 @@ func cancelar() -> void:
 	ruim.mesh = null
 	estrada_copiada = false
 	direcao_inicial = Vector2.ZERO
+	normal_inicial = Vector2.ZERO
 	grude_alvo = null
 	ultimo_trecho = null
 	angulo = null
@@ -357,8 +364,26 @@ func ligado(p: Vector2, incluir_obras := false) -> bool:
 func origem_do_arrasto(q: Vector2) -> Variant:
 	if na_praca(q, -0.01):
 		return null if na_praca(q, FOLGA_PRACA) else q
+	var saida = saida_perto(q)
+	return null if saida == null else saida.ponto
+
+# Estradas 2 (Jean 20 dez): a estrada nova sai de qualquer ponto de uma estrada, pronta ou em obra.
+# Perto de uma ponta, vale a ponta (com a direção da rua); no meio, o ponto do eixo embaixo do cursor,
+# e a estrada nova sai de través (normal), curvando aos poucos.
+func saida_perto(q: Vector2) -> Variant:
 	var ponta = ponta_perto(q)
-	return null if ponta == null else ponta.ponto
+	if ponta != null:
+		ponta.normal = Vector2.ZERO
+		return ponta
+	var melhor = null
+	var menor := INF
+	for via in setores_vias.get(Vector2i((q / SETOR_VIA).floor()), []):
+		var eixo := Geometry2D.get_closest_point_to_segment(q, via.a, via.b)
+		var d := q.distance_to(eixo)
+		if d <= via.raio + 0.6 and d < menor:
+			menor = d
+			melhor = {ponto=eixo, direcao=Vector2.ZERO, normal=via.a.direction_to(via.b).orthogonal(), via=via}
+	return melhor
 
 # R15: ponta de rua mais perto do cursor, pronta ou ainda em obra (a estrada recém-projetada já pode
 # ser continuada), com folga de TOLERANCIA_PONTA. Devolve o ponto e a direção que sai da ponta.
@@ -402,7 +427,7 @@ func ponta_livre(via: Dictionary, ponto: Vector2) -> bool:
 # Anel dourado na ponta sob a mão, para mostrar de onde a estrada pode ser puxada.
 var marca_ponta: MeshInstance3D
 func destacar_ponta(chao: Variant) -> void:
-	var ponta = null if chao == null or tipo != "" else ponta_perto(Vector2(chao.x, chao.z))
+	var ponta = null if chao == null or tipo != "" else saida_perto(Vector2(chao.x, chao.z))
 	if marca_ponta:
 		marca_ponta.visible = ponta != null
 	if ponta == null:
@@ -442,11 +467,13 @@ func copiar(p: Vector3) -> bool:
 		var origem = origem_do_arrasto(q)
 		if origem == null:
 			return false
-		var ponta = null if na_praca(q, -0.01) else ponta_perto(q)
+		var ponta = null if na_praca(q, -0.01) else saida_perto(q)
 		selecionar("Estrada")
 		inicio = origem
 		# Puxada da ponta de uma rua: a nova sai na direção dela, sem quina na emenda.
+		# Do meio da rua: sai de través, para o lado do mouse.
 		direcao_inicial = ponta.direcao if ponta != null else Vector2.ZERO
+		normal_inicial = ponta.normal if ponta != null else Vector2.ZERO
 		if marca_ponta:
 			marca_ponta.hide()
 		estrada_copiada = true
@@ -642,7 +669,7 @@ func validar_estrada(p: Vector3) -> bool:
 		if n == vila.tutu.carga or n in vila.voos or n.scene_file_path == vila.ALDEAO.resource_path:
 			continue
 		var pos := Vector2(n.position.x,n.position.z)
-		if distancia_da_trilha(pos, trilha) < 2.7:
+		if distancia_da_trilha(pos, trilha) < MEIA_LARGURA + 1.2:
 			if n.scene_file_path.ends_with("/pedra.glb"):
 				ok = false
 				pedras.append(pos)
@@ -680,8 +707,11 @@ func seguir_mouse(c: Vector2) -> void:
 		if falta < PASSO or total + PASSO > MAX_ESTRADA:
 			return
 		var direcao := ponta.direction_to(c)
-		if trilha.size() >= 2 or direcao_inicial != Vector2.ZERO:
-			var antes := trilha[trilha.size()-2].direction_to(ponta) if trilha.size() >= 2 else direcao_inicial
+		var saida := direcao_inicial
+		if saida == Vector2.ZERO and normal_inicial != Vector2.ZERO:
+			saida = normal_inicial if normal_inicial.dot(direcao) >= 0 else -normal_inicial
+		if trilha.size() >= 2 or saida != Vector2.ZERO:
+			var antes := trilha[trilha.size()-2].direction_to(ponta) if trilha.size() >= 2 else saida
 			var giro := antes.angle_to(direcao)
 			if absf(giro) > GIRO_MAX:
 				direcao = antes.rotated(signf(giro) * GIRO_MAX)
@@ -713,7 +743,7 @@ func grudar(p: Vector2, total: float) -> Vector2:
 			continue
 		var q := Geometry2D.get_closest_point_to_segment(p, r.a, r.b)
 		var d := p.distance_to(q)
-		if d < r.raio + 2.0 and d - r.raio < folga:
+		if d < r.raio + 1.2 and d - r.raio < folga:
 			folga = d - r.raio
 			alvo = r
 			melhor = q
@@ -730,8 +760,8 @@ func grudar(p: Vector2, total: float) -> Vector2:
 		var pedaco := trilha[i-1].distance_to(trilha[i])
 		if arco + pedaco < total - 5.0 and not (repetido and is_same("propria", grude_alvo)):
 			var q := Geometry2D.get_closest_point_to_segment(p, trilha[i-1], trilha[i])
-			if p.distance_to(q) < 2.5 and p.distance_to(q) - 1.5 < folga:
-				folga = p.distance_to(q) - 1.5
+			if p.distance_to(q) < 2.5 and p.distance_to(q) - MEIA_LARGURA < folga:
+				folga = p.distance_to(q) - MEIA_LARGURA
 				alvo = "propria"
 				melhor = q
 		arco += pedaco
@@ -824,21 +854,21 @@ func desenhar_faixa(pedras := []) -> bool:
 		for j in i:
 			if (i-j)*passo > 4.0:
 				var d: float = centro.distance_to(lista[j][0])
-				if not cobre[j] and d - 1.5 < margem:
-					margem = d - 1.5
+				if not cobre[j] and d - MEIA_LARGURA < margem:
+					margem = d - MEIA_LARGURA
 					causa = j
-				if d < 2.2:
+				if d < MEIA_LARGURA + 0.7:
 					perto_de_si = true
 		cobre.append(margem < 0)
 		margens.append(margem)
 		causas.append(causa)
 		ergue.append(0.05 if perto_de_si else 0.0)
-		var bom := livre(centro,1.5,true)
+		var bom := livre(centro,MEIA_LARGURA,true)
 		if not bom and na_praca(centro, FOLGA_PRACA):
 			motivo = tr("MOTIVO_PRACA")
 		elif not bom and motivo == "":
 			motivo = tr("MOTIVO_CONSTRUCAO")
-		if pedras.any(func(q): return q.distance_to(centro) < 2.7):
+		if pedras.any(func(q): return q.distance_to(centro) < MEIA_LARGURA + 1.2):
 			bom = false
 			if motivo == "":
 				motivo = tr("MOTIVO_PEDRA")
@@ -858,6 +888,29 @@ func desenhar_faixa(pedras := []) -> bool:
 			motivo = tr("MOTIVO_CHAO")
 		ok = ok and bom
 		bons.append(bom)
+	# Estradas 2 (Jean 20 dez): a estrada nova só pode encostar em outra (ou no próprio traçado) na
+	# ligação do começo ou do fim, num trecho curto. Passar por cima no meio, de comprido ou de través,
+	# deixa a prévia inteira vermelha. Conta como em cima quando as faixas se cobrem pela metade.
+	var i0 := 0
+	var sobre := false
+	while i0 < n:
+		if margens[i0] >= MEIA_LARGURA * 0.5:
+			i0 += 1
+			continue
+		var i1 := i0
+		while i1 + 1 < n and margens[i1 + 1] < MEIA_LARGURA * 0.5:
+			i1 += 1
+		# Na ponta, conta só o trecho com o eixo dentro da outra (a aproximação de lado é a curva da ligação).
+		var dentro := 0
+		for i in range(i0, i1 + 1):
+			if margens[i] < 0:
+				dentro += 1
+		if not (i0 == 0 or i1 == n - 1) or dentro * passo > MAX_LIGACAO:
+			sobre = true
+		i0 = i1 + 1
+	if sobre:
+		ok = false
+		motivo = tr("MOTIVO_SOBRE")
 	# Pontos da faixa. O encontro com outra rua não ganha peça própria: a faixa nova é recortada
 	# rente à beira do que já existe (rua, rua de terra, praça ou o próprio traçado), em T ou em X.
 	var pontos := []
@@ -1137,7 +1190,7 @@ func instalar() -> void:
 		for k in obra.trechos:
 			var vias_do_trecho := []
 			for pedaco in simplificar(parte_da_trilha(trilha, k*TRECHO, minf((k+1)*TRECHO, comprimento))):
-				var via := {a=pedaco[0],b=pedaco[1],raio=1.5,pronta=false,nivel=nivel_novo,primeira=false,ultima=false}
+				var via := {a=pedaco[0],b=pedaco[1],raio=MEIA_LARGURA,pronta=false,nivel=nivel_novo,primeira=false,ultima=false}
 				vias_do_trecho.append(via)
 				registrar_via(via)
 			obra.vias.append(vias_do_trecho)
