@@ -192,6 +192,89 @@ func casa_no_raio(inicio: Vector3, chao: Vector3) -> Node3D:
 				escolhida = predio
 	return escolhida
 
+# R17 · Caminho da porta (Jean 20 dez). Casa praticamente colada numa rua pronta (a porta a até
+# DISTANCIA_PORTA da beira, com a rua à frente dela) ganha sozinha um caminho estreito de terra até a
+# rua, rente ao relevo, de graça e sem obra. Os aldeões o preferem como uma rua. Ele é refeito a partir
+# da casa e das ruas ao carregar o save, e some com a casa.
+const DISTANCIA_PORTA := 2.5
+const LARGURA_CAMINHO := 0.7
+var caminhos := {}
+var terra_do_caminho: StandardMaterial3D
+
+func atualizar_caminhos() -> void:
+	for predio in casas_em_ordem():
+		if predio not in caminhos:
+			criar_caminho(predio)
+
+func criar_caminho(predio: Node3D) -> bool:
+	if predio in caminhos or ficha_de(predio).vagas <= 0:
+		return false
+	var entrada := ponto_de_uso(predio, "entrada")
+	var porta := Vector2(entrada.global_position.x, entrada.global_position.z)
+	var centro := Vector2(predio.global_position.x, predio.global_position.z)
+	var frente := centro.direction_to(porta)
+	var alvo = null
+	var menor := INF
+	for via in vias:
+		if not via.pronta:
+			continue
+		var q := Geometry2D.get_closest_point_to_segment(porta, via.a, via.b)
+		var beira: float = porta.distance_to(q) - via.raio
+		if beira > DISTANCIA_PORTA or beira < 0.05 or porta.direction_to(q).dot(frente) < 0.5 or beira >= menor:
+			continue
+		menor = beira
+		# Termina um pouco para dentro da rua, para emendar sem fresta.
+		alvo = q + q.direction_to(porta) * via.raio * 0.5
+	if alvo == null:
+		return false
+	var fim: Vector2 = alvo
+	var comprimento := porta.distance_to(fim)
+	var passos := maxi(2, ceili(comprimento / 0.25))
+	var lado := porta.direction_to(fim).orthogonal() * LARGURA_CAMINHO * 0.5
+	# Não passa por outro lote (o da própria casa fica atrás da porta).
+	for i in passos + 1:
+		var q := porta.lerp(fim, float(i) / passos)
+		if vila.fixos.any(func(f: Rect2): return not f.has_point(centro) and f.has_point(q)):
+			return false
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var anterior := []
+	for i in passos + 1:
+		var meio := porta.lerp(fim, float(i) / passos)
+		var linha := []
+		for k in [-1.0, 0.0, 1.0]:
+			var q: Vector2 = meio + lado * k
+			var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+			if solo == null or solo.y < 0.8:
+				return false
+			linha.append(solo + Vector3.UP * 0.07)
+		if not anterior.is_empty():
+			for j in 2:
+				for v in [anterior[j], anterior[j + 1], linha[j], linha[j], anterior[j + 1], linha[j + 1]]:
+					st.set_normal(Vector3.UP)
+					st.add_vertex(v)
+		anterior = linha
+	if terra_do_caminho == null:
+		terra_do_caminho = StandardMaterial3D.new()
+		terra_do_caminho.albedo_color = Color("9a7b55")
+		terra_do_caminho.roughness = 1.0
+		terra_do_caminho.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var malha := MeshInstance3D.new()
+	malha.name = "CaminhoDaPorta"
+	malha.mesh = st.commit()
+	malha.material_override = terra_do_caminho
+	malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	vila.add_child(malha)
+	var via := {a=porta, b=fim, raio=0.5}
+	caminhos[predio] = {malha=malha, via=via}
+	vila.rotinas.marcar_via(via)
+	return true
+
+func remover_caminho(predio: Node3D) -> void:
+	if predio in caminhos:
+		caminhos[predio].malha.queue_free()
+		caminhos.erase(predio)
+
 func capacidade() -> int:
 	var total := 0
 	for predio in prontos:
@@ -1338,6 +1421,7 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 			if not restaurando:
 				if ficha_de(n).vagas > 0:
 					vila.rotinas.ocupar_casa(n)
+					criar_caminho(n)
 				vila.tutu.alinhar(ficha_de(n).alinhamento)
 				vila.missao(obra.tipo)
 		obra.placa.queue_free()
@@ -1390,6 +1474,8 @@ func avancar_trecho(obra: Dictionary, k: int, dt: float, restaurando: bool) -> f
 		for via in obra.vias[k]:
 			via.pronta = true
 			vila.rotinas.marcar_via(via)
+		if not restaurando:
+			atualizar_caminhos()
 		var falta := trecho_livre(obra, [])
 		if falta >= 0:
 			obra.alvo = alvo_do_trecho(obra, falta)

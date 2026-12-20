@@ -112,9 +112,6 @@ SALVO_NO_ESPACO,Partida salva no espaço %d
 SAIR_SEM_SALVAR,Sair sem salvar?
 SAIR_TEXTO,O que você fez desde o último salvamento vai se perder.
 CANCELAR,Cancelar
-MENU_PRINCIPAL,Menu principal
-MENU_PRINCIPAL_TEXTO,A partida fica guardada no salvamento automático.
-MENU_PRINCIPAL_CONFIRMA,Ir ao menu
 SAIR_CONFIRMA,Sair sem salvar
 SOBRESCREVER,Substituir a partida?
 SOBRESCREVER_TEXTO,O espaço %d já tem uma partida (%s). Salvar por cima apaga essa partida.

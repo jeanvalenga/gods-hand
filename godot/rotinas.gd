@@ -575,6 +575,10 @@ func preparar_mapa() -> void:
 		if i != vila.indice_tutu:
 			marcar(vila.fixos[i])
 	mover_tutu(vila.fixos[vila.indice_tutu])
+	# R17: caminhos da porta já feitos entram na grade; os que faltam são feitos agora (precisa do chão).
+	for caminho in vila.construcao.caminhos.values():
+		marcar_via(caminho.via)
+	vila.construcao.atualizar_caminhos()
 
 # Um trecho concluído muda só as células da sua faixa. Não libera lotes nem água.
 func marcar_via(via: Dictionary) -> void:
