@@ -403,6 +403,9 @@ func cancelar(restaurar := false) -> void:
 		largar_deitada()
 	elif segurado:
 		segurado.transform = pose_original
+		# Pego no ar: volta a cair de onde estava, sem velocidade, em vez de ficar parado no ar.
+		if pego_no_ar:
+			voos[segurado] = Vector3.ZERO
 		segurado = null
 	na_mao = false
 	apertou_em = -1
@@ -414,12 +417,23 @@ func terreno() -> Variant:
 	var hit := get_world_3d().direct_space_state.intersect_ray(raio)
 	return hit.get("position")
 
+# Pego no meio do movimento: a velocidade some (não sai arremessado sozinho) e o corpo rígido da
+# árvore é desligado. Na mão, a árvore fica em pé como qualquer outra.
+var pego_no_ar := false
+func tirar_do_voo(objeto: Node3D) -> void:
+	voos.erase(objeto)
+	quedas.erase(objeto)
+	arvores.esquecer(objeto)
+	if objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb"):
+		objeto.rotation = Vector3.ZERO
+
 func escolher(chao: Vector3) -> Node3D:
 	var inicio := camera.global_position
 	var perto := inicio.distance_squared_to(chao)
 	var escolhido: Node3D
 	for objeto in caixas:
-		if not objeto.visible or objeto == tutu.carga or objeto in voos or objeto in milagres.incendios or objeto in milagres.brotos:
+		# Regarrar (Jean 20 dez): árvore, pedra ou aldeão ainda caindo ou rolando também podem ser pegos.
+		if not objeto.visible or objeto == tutu.carga or objeto in milagres.incendios or objeto in milagres.brotos:
 			continue
 		var local := objeto.global_transform.affine_inverse()
 		var ponto = caixas[objeto].intersects_segment(local * inicio, local * chao)
@@ -505,6 +519,9 @@ func mouse(event: InputEventMouse) -> void:
 				return
 			if segurado:
 				som.tocar("pegar")
+				pego_no_ar = segurado in voos
+				if pego_no_ar:
+					tirar_do_voo(segurado)
 				origem = segurado.position
 				pose_original = segurado.transform
 				na_mao = false

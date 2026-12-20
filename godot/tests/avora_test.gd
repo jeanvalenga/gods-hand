@@ -222,6 +222,7 @@ func testar() -> void:
 	ok = testar_chacoalho(vila) and ok
 	ok = (await testar_arvore_na_mao(vila)) and ok
 	ok = (await testar_pedra_na_mao(vila)) and ok
+	ok = (await testar_regarrar(vila)) and ok
 	vila.free()
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
@@ -4010,4 +4011,53 @@ func testar_caminho_da_porta(vila) -> bool:
 	resultados.some = casa not in c.caminhos
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Caminho da porta ", resultados, " ", ok)
+	return ok
+
+# Regarrar (Jean 20 dez): árvore rolando, pedra voando e aldeão no ar podem ser pegos de novo no meio
+# do movimento. A velocidade some, o corpo rígido da árvore é desligado e soltar segue a regra normal.
+func testar_regarrar(vila) -> bool:
+	var r = vila.rotinas
+	var resultados := {}
+	var Arquivo = preload("res://arquivo.gd")
+	var arvores: Array = r.reservas.keys().filter(func(n): return vila.arvores.usa_corpo(n) and n not in vila.voos and n != vila.tutu.carga)
+	var arvore: Node3D = arvores[0]
+	arvore.position = vila.solo_em(arvore.position) + Vector3.UP * 4
+	arvore.rotation = Vector3.ZERO
+	vila.voos[arvore] = Vector3(6, 2, 0)
+	for i in 8:
+		await physics_frame
+		if not vila.is_physics_processing():
+			vila.atualizar_voos(1.0 / 60)
+	var rolando: bool = arvore in vila.voos and arvore in vila.arvores.corpos
+	resultados.arvore = rolando and pegar_arvore(vila, arvore) and arvore not in vila.voos and arvore not in vila.arvores.corpos
+	resultados.arvore = resultados.arvore and vila.pego_no_ar and arvore.basis.y.normalized().y > 0.99
+	# Salvo com ela na mão: volta a cair de onde foi pega.
+	resultados.save = Arquivo.corpo(vila, arvore).voo == Vector3.ZERO
+	# Soltar parada: cai sem velocidade (nada de arremesso sozinho) e para onde a física deixar.
+	vila.cancelar()
+	resultados.sem_impulso = arvore in vila.voos and vila.voos[arvore] == Vector3.ZERO
+	await assentar(vila, arvore)
+	resultados.sem_impulso = resultados.sem_impulso and arvore not in vila.voos
+	# Pedra voando.
+	var pedra: Node3D = r.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb") and n != vila.tutu.carga)[0]
+	pedra.position = vila.solo_em(pedra.position) + Vector3.UP * 5
+	vila.voos[pedra] = Vector3(3, 4, 0)
+	for i in 3:
+		vila.atualizar_voos(1.0 / 60)
+	resultados.pedra = pedra in vila.voos and pegar_arvore(vila, pedra) and pedra not in vila.voos and vila.segurado == pedra
+	# Focar fora (Esc do menu): pega no ar volta a cair em vez de ficar parada no ar.
+	vila.cancelar(true)
+	resultados.restaura = pedra in vila.voos and vila.voos[pedra] == Vector3.ZERO and vila.segurado == null
+	await assentar(vila, pedra)
+	# Aldeão no ar.
+	var m = r.moradores.filter(func(x): return x.corpo.visible and x.corpo not in vila.voos and x.estado != "caido")[0]
+	m.corpo.position += Vector3.UP * 4
+	vila.voos[m.corpo] = Vector3(2, 6, 0)
+	for i in 3:
+		vila.atualizar_voos(1.0 / 60)
+	resultados.aldeao = m.corpo in vila.voos and pegar_arvore(vila, m.corpo) and m.corpo not in vila.voos and vila.segurado == m.corpo
+	vila.cancelar()
+	await assentar(vila, m.corpo)
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Regarrar no meio do movimento ", resultados, " ", ok)
 	return ok

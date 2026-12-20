@@ -56,6 +56,9 @@ static func corpo(v, n: Node3D) -> Dictionary:
 	if n == v.segurado:
 		pose = v.pose_original
 	var dados := {pose=pose, voo=v.voos.get(n)}
+	# Pego no ar e salvo na mão: volta a cair de onde foi pego.
+	if n == v.segurado and v.pego_no_ar:
+		dados.voo = Vector3.ZERO
 	if n in v.quedas:
 		dados.queda = v.quedas[n].duplicate()
 	# R14: giro do corpo rígido no meio da queda; a velocidade já vai em voo.
