@@ -4131,6 +4131,15 @@ func testar_rotas_por_atividade() -> bool:
 	resultados.volta_na_rua = passos.has("voltar") and fora.voltar <= 3.0
 	# Destinos de passeio: até 25 m, sempre ligados à praça; estrada isolada nunca entra.
 	resultados.raio = is_equal_approx(r.PASSEIO_RAIO, 25.0)
+	# A borda custa mais na rua e na grade geral. Na fuga só conta a distância.
+	var bordas := 0
+	var pesos_ok := true
+	for p in r.vias_da_celula:
+		var peso: float = r.mapa.get_point_weight_scale(p)
+		if peso > 1.0 and peso < r.CUSTO_GRAMA and not r.rede.is_point_solid(p):
+			bordas += 1
+			pesos_ok = pesos_ok and is_equal_approx(r.rede.get_point_weight_scale(p), peso) and is_equal_approx(r.emergencia.get_point_weight_scale(p), 1.0)
+	resultados.centro_da_rua = bordas > 0 and pesos_ok
 	var isolada := {}
 	for x in range(-60, 61, 6):
 		for z in range(-60, 61, 6):

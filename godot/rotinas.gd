@@ -626,15 +626,15 @@ func marcar_via(via: Dictionary) -> void:
 			var p := Vector2(x, z)
 			var distancia := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
 			if mapa.is_in_bounds(x, z) and distancia <= raio_rede:
-				abrir_rede(Vector2i(x, z))
 				var lista: Array = vias_da_celula.get_or_add(Vector2i(x, z), [])
 				if via not in lista:
 					lista.append(via)
-			if mapa.is_in_bounds(x, z) and distancia <= via.raio:
-				# Favorecer o miolo deixa espaço para o arco da curva sem pisar na grama.
-				var peso := 1.0 + 0.48 * minf(distancia, 1.0)
-				var id := Vector2i(x, z)
-				mapa.set_point_weight_scale(id, minf(peso, mapa.get_point_weight_scale(id)))
+				if distancia <= via.raio:
+					# Favorecer o miolo deixa espaço para o arco da curva sem pisar na grama.
+					var peso := 1.0 + 0.48 * minf(distancia, 1.0)
+					var id := Vector2i(x, z)
+					mapa.set_point_weight_scale(id, minf(peso, mapa.get_point_weight_scale(id)))
+				abrir_rede(Vector2i(x, z))
 
 # Desmarcar somente as células que o gato ocupou sobre terreno livre.
 func mover_tutu(lote: Rect2) -> void:
@@ -918,6 +918,8 @@ func rota_pela_rede(a: Vector2i, b: Vector2i, so_rede: bool) -> PackedVector2Arr
 
 func abrir_rede(p: Vector2i) -> void:
 	celulas_rede[p] = true
+	# Passeios e trechos pela rede usam a mesma preferência pelo centro da rua.
+	rede.set_point_weight_scale(p, mapa.get_point_weight_scale(p))
 	if not mapa.is_point_solid(p):
 		rede.set_point_solid(p, false)
 	rede_suja = true
