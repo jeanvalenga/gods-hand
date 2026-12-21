@@ -128,6 +128,8 @@ godot --headless --path godot --script res://tests/lenha_test.gd
 godot --headless --path godot --script res://tests/armazens_test.gd
 godot --headless --path godot --script res://tests/suprimentos_test.gd
 godot --headless --path godot --script res://tests/demolicao_test.gd
+godot --headless --path godot --script res://tests/salvar_test.gd
+godot --headless --fixed-fps 30 --path godot --script res://tests/animacao_test.gd
 godot --headless --fixed-fps 60 --path godot --script res://tests/equilibrio_test.gd
 ```
 
