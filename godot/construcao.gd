@@ -104,6 +104,7 @@ var juncoes: Array = []
 var grude_alvo = null
 var grude_arco := 0.0
 var valido := false
+var local_livre := false
 # M2: mato escondido pelo molde da estrada, em etapas por trecho de 5 m. Cada etapa guarda
 # a malha e a visibilidade de antes dos setores que tocou, para desfazer só da ponta para trás.
 var etapas_do_mato: Array[Dictionary] = []
@@ -325,6 +326,7 @@ func cancelar() -> void:
 	botao = 0
 	pendente = false
 	copiando = false
+	local_livre = false
 	valido = false
 	aviso.text = ""
 
@@ -633,7 +635,7 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 		# Ao copiar, soltar o botão deixa o molde na mão. Ele só é construído no próximo clique.
 		if copia:
 			return true
-		if valido:
+		if local_livre:
 			var fechar := estrada_copiada
 			confirmar()
 			if fechar:
@@ -1498,6 +1500,7 @@ func recortar_triangulo(st: SurfaceTool, tri: Array, obstaculos: Array, arco: fl
 func atualizar(p: Variant) -> void:
 	if tipo == "":
 		return
+	local_livre = false
 	valido = false
 	if pendente:
 		if pressao.distance_to(vila.cursor) < 4 and vila.tempo-comeco < 0.3:
@@ -1511,22 +1514,23 @@ func atualizar(p: Variant) -> void:
 	custo = preco_base(tipo)
 	var ok := validar_estrada(p) if tipo == "Estrada" else validar_predio(p)
 	var armazens = vila.armazens
-	# A estrada cobra por trecho, quando ele começa. Para começar basta ter madeira para o primeiro.
+	# A prévia da estrada informa o material para o primeiro trecho.
 	var preciso := Vector2i(mini(custo.x,1),0) if tipo == "Estrada" else custo
 	var falta := (preciso-Vector2i(armazens.total("madeira",true),armazens.total("pedra",true))).max(Vector2i.ZERO)
+	local_livre = ok
 	valido = ok and falta == Vector2i.ZERO
 	var rampa_marcada := tipo == "Estrada" and inicio != null and motivo == tr(AVISO_INCLINACAO) and falta == Vector2i.ZERO
 	tinta.albedo_color = Color("69ff8180") if valido or rampa_marcada else Color("ff302780")
 	if tipo == "Estrada" and inicio == null and ligado(fim) and not na_praca(fim, FOLGA_PRACA) and falta == Vector2i.ZERO:
 		tinta.albedo_color = Color("69ff8180")
 	var dica := tr("DICA_ESTRADA_COMECAR") if tipo == "Estrada" else tr("DICA_PREDIO")
-	if falta != Vector2i.ZERO:
+	if ok and falta != Vector2i.ZERO:
 		var itens := PackedStringArray()
 		if falta.x > 0:
 			itens.append(tr("FALTA_MADEIRA") % falta.x)
 		if falta.y > 0:
 			itens.append(tr("FALTA_PEDRA") % falta.y)
-		dica = tr("EM_FALTA") + "  •  " + "  •  ".join(itens)
+		dica = tr("OBRA_AGUARDA") + "  •  " + "  •  ".join(itens)
 	elif not ok and (tipo != "Estrada" or inicio != null):
 		dica = motivo if tipo == "Estrada" and motivo != "" else tr("LOCAL_INVALIDO")
 	elif valido:
@@ -1538,9 +1542,8 @@ func atualizar(p: Variant) -> void:
 	aviso.text = tr(tipo) + "   •   " + dica + "   •   " + tr("ESC_CANCELA")
 
 func confirmar() -> void:
-	if not valido:
+	if not local_livre:
 		return
-	var r = vila.rotinas
 	for arvore in limpar:
 		vila.remover_arvore(arvore)
 	limpar.clear()
@@ -1551,9 +1554,6 @@ func confirmar() -> void:
 			inicio = trilha[0]
 			fim = trilha[trilha.size()-1]
 			desenhar_faixa()
-	else:
-		vila.armazens.pagar("madeira",custo.x)
-		vila.armazens.pagar("pedra",custo.y)
 	instalar()
 
 func instalar() -> void:
@@ -1610,6 +1610,9 @@ func instalar() -> void:
 			if obra.superficies[k] >= 0:
 				faixa.set_surface_override_material(obra.superficies[k], piso)
 	else:
+		var preco := preco_base(tipo)
+		obra.custo = {madeira=preco.x,pedra=preco.y}
+		obra.entregue = {madeira=0,pedra=0}
 		obra.total = fichas[tipo].trabalho
 		vila.fixos.append(lote)
 		r.bloquear(lote)
@@ -1620,6 +1623,7 @@ func instalar() -> void:
 	vila.add_child(obra.placa)
 	historico.append(obra)
 	obras.append(obra)
+	conferir(obra)
 	molde = null
 	var continuar := tipo == "Estrada"
 	cancelar()
@@ -1706,8 +1710,18 @@ func alvo_do_trecho(obra: Dictionary, k: int) -> Vector3:
 func trabalhar(obra: Dictionary, dt: float, restaurando := false) -> void:
 	var n: Node3D = obra.modelo
 	if obra.tipo == "Estrada":
-		trabalhar_estrada(obra, dt, restaurando)
+		if not restaurando:
+			return
+		# Saves antigos sem o avanço de cada trecho já consumiram a madeira.
+		while dt > 0.0001:
+			var k := trecho_livre(obra,[])
+			if k < 0:
+				break
+			pagar_trecho(obra,k)
+			dt -= avancar_trecho(obra,k,dt,true)
 	else:
+		if not restaurando and obra.entregue != obra.custo:
+			return
 		obra.feito += dt
 		n.scale.y = fichas[obra.tipo].escala(obra.feito / obra.total)
 	conferir(obra, restaurando)
@@ -1719,7 +1733,12 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 	var n: Node3D = obra.modelo
 	var progresso := clampf(obra.feito/obra.total,0,1)
 	obra.placa.value = progresso
-	obra.placa.get_node("FaltaMadeira").visible = obra.tipo == "Estrada" and obra.get("parada", false)
+	var aviso: Label = obra.placa.get_node("FaltaMadeira")
+	if obra.tipo == "Estrada":
+		aviso.visible = obra.parada
+	else:
+		aviso.visible = obra.entregue != obra.custo
+		aviso.text = tr("OBRA_CONTADOR") % [obra.entregue.madeira,obra.custo.madeira,obra.entregue.pedra,obra.custo.pedra]
 	if progresso >= 1:
 		if not restaurando:
 			vila.som.tocar("obra")
@@ -1802,24 +1821,6 @@ func avancar_trecho(obra: Dictionary, k: int, dt: float, restaurando: bool) -> f
 	obra.feito = soma
 	return avanco
 
-# Estrada sem aldeão (carregar o jogo e testes): os trechos em ordem, da ponta ligada à vila em diante.
-# Cada trecho cobra do armazém quando começa; sem madeira, a obra para.
-func trabalhar_estrada(obra: Dictionary, dt: float, restaurando: bool) -> void:
-	var armazens = vila.armazens
-	while dt > 0.0001:
-		var k := trecho_livre(obra, [])
-		if k < 0:
-			return
-		if not obra.pagos[k]:
-			var preco := 1 if obra.cobra[k] else 0
-			if not restaurando:
-				if armazens.total("madeira",true) < preco:
-					obra.parada = true
-					return
-				armazens.pagar("madeira",preco)
-			pagar_trecho(obra, k)
-		dt -= avancar_trecho(obra, k, dt, restaurando)
-
 func restaurar(d: Dictionary) -> void:
 	selecionar(d.tipo)
 	molde.transform = d.transform
@@ -1834,12 +1835,63 @@ func restaurar(d: Dictionary) -> void:
 	# Ao carregar, a ilha já abre com o mato limpo.
 	concluir_limpeza()
 	var obra: Dictionary = historico.back()
+	if obra.tipo != "Estrada":
+		# Saves anteriores já cobraram a obra inteira na confirmação.
+		obra.entregue = d.get("entregue",obra.custo).duplicate()
 	if d.has("feitos") and obra.tipo == "Estrada" and d.feitos.size() == obra.trechos:
 		# Trechos feitos fora de ordem (vários aldeões) voltam cada um no seu lugar.
 		for k in obra.trechos:
-			if d.feitos[k] > 0:
+			if d.feitos[k] > 0 or d.get("pagos",obra.pagos)[k]:
 				pagar_trecho(obra, k)
 				avancar_trecho(obra, k, d.feitos[k], true)
 		conferir(obra, true)
 	else:
 		trabalhar(obra, d.feito, true)
+
+func cancelar_em(p: Variant) -> void:
+	if p == null:
+		return
+	var q := Vector2(p.x,p.z)
+	for obra in obras:
+		if obra.tipo == "Estrada":
+			for grupo in obra.vias:
+				for via in grupo:
+					if q.distance_to(Geometry2D.get_closest_point_to_segment(q,via.a,via.b)) <= via.raio:
+						cancelar_obra(obra)
+						return
+		elif obra.lote.has_point(q):
+			cancelar_obra(obra)
+			return
+
+func cancelar_obra(o: Dictionary) -> void:
+	if o not in obras:
+		return
+	var r = vila.rotinas
+	for m in r.moradores:
+		if m.obra == o:
+			m.esperar()
+	obras.erase(o)
+	historico.erase(o)
+	if o.tipo == "Estrada":
+		concluir_limpeza(o.modelo.get_child(0))
+		for k in o.trechos:
+			if o.pagos[k] and o.cobra[k]:
+				vila.lenha.criar(vila.solo_em(alvo_do_trecho(o,k)),1)
+			for via in o.vias[k]:
+				vias.erase(via)
+				for setor in setores_vias.values():
+					setor.erase(via)
+	else:
+		vila.fixos.erase(o.lote)
+		for material in o.entregue:
+			var qtd: int = o.entregue[material]
+			if qtd > 0:
+				var ponto: Vector3 = o.alvo + Vector3.RIGHT * (-0.9 if material=="madeira" else 0.9)
+				vila.lenha.criar(vila.solo_em(ponto),qtd,false,material)
+	o.modelo.queue_free()
+	o.placa.queue_free()
+	# Reconstruir as grades só no cancelamento, preservando água e lotes vizinhos.
+	r.temporarios.clear()
+	for grade in [r.mapa,r.rede,r.emergencia,vila.tutu.mapa]:
+		grade.clear()
+	r.preparar_mapa()

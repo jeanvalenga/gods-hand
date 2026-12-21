@@ -711,6 +711,28 @@ func conferir_molde(c, verde: bool) -> bool:
 			return false
 	return not partes.is_empty()
 
+# Preparação dos testes de moradia e interface que avançam a obra sem simulação.
+func abastecer(c, o) -> void:
+	for tipo in o.custo:
+		c.vila.rotinas.estoque[tipo] -= o.custo[tipo]
+	o.entregue = o.custo.duplicate()
+
+# Isolar a malha da rua e o avanço por quadro dos testes de transporte.
+func simular_trechos(c, obra, dt: float) -> void:
+	while dt > 0.0001:
+		var k: int = c.trecho_livre(obra,[])
+		if k < 0:
+			break
+		if not obra.pagos[k]:
+			if obra.cobra[k]:
+				if c.vila.rotinas.estoque.madeira < 1:
+					obra.parada = true
+					break
+				c.vila.rotinas.estoque.madeira -= 1
+			c.pagar_trecho(obra,k)
+		dt -= c.avancar_trecho(obra,k,dt,false)
+	c.conferir(obra)
+
 func testar_obras(vila) -> bool:
 	vila.vista(1)
 	var c = vila.construcao
@@ -795,8 +817,10 @@ func testar_obras(vila) -> bool:
 				return false
 			botao(vila,ponto,MOUSE_BUTTON_LEFT,true)
 			botao(vila,ponto,MOUSE_BUTTON_LEFT,false)
-			if not c.obras.is_empty() or r.estoque.madeira != 0 or c.tipo != nome:
+			if c.obras.size()!=1 or r.estoque.madeira != 0 or c.tipo != "":
 				return false
+			c.cancelar_obra(c.obras.back())
+			c.selecionar(nome)
 			r.estoque = {"madeira":30,"pedra":10}
 			mover(vila,alvo)
 			if not conferir_molde(c,false):
@@ -827,7 +851,7 @@ func testar_obras(vila) -> bool:
 		print(nome," ",r.estoque)
 		if not r.mapa.is_point_solid(Vector2i(c.lote.get_center().round())):
 			return false
-	if c.obras.size() != 3 or r.estoque != {"madeira":10,"pedra":0}:
+	if c.obras.size() != 3 or r.estoque != {"madeira":30,"pedra":10}:
 		return false
 	var rua = c.cidade(30,30)
 	var ponta = camera.unproject_position(vila.solo_em(Vector3(rua.x,0,rua.y)))
@@ -864,7 +888,7 @@ func testar_obras(vila) -> bool:
 	mover(vila,ponta,MOUSE_BUTTON_MASK_LEFT)
 	if not conferir_molde(c,false):
 		return false
-	r.estoque.madeira = 10
+	r.estoque.madeira = 30
 	# Soltar o botão não constrói: o traçado continua na mão até outro clique.
 	botao(vila,ponta,MOUSE_BUTTON_LEFT,false)
 	if c.obras.size() != 3 or c.tipo != "Estrada" or c.inicio == null:
@@ -872,14 +896,15 @@ func testar_obras(vila) -> bool:
 	botao(vila,ponta,MOUSE_BUTTON_LEFT,true)
 	botao(vila,ponta,MOUSE_BUTTON_LEFT,false)
 	# A estrada não cobra tudo na hora: cada trecho cobra quando os aldeões começam.
-	if c.obras.size() != 4 or r.estoque.madeira != 10 or custo < 1 or c.vias.back().pronta or c.tipo != "":
+	if c.obras.size() != 4 or r.estoque.madeira != 30 or custo < 1 or c.vias.back().pronta or c.tipo != "":
 		return false
 	c.cancelar()
 	var antes = c.prontos.size()
 	var populacao = r.moradores.size()
 	var equipe := 0
 	var interrompeu := false
-	for i in 1800:
+	# A vila de três pessoas agora precisa buscar também o material dos prédios.
+	for i in 4200:
 		r.atualizar(0.1)
 		for o in c.obras:
 			var pessoas = r.moradores.filter(func(m): return m.obra == o).size()
@@ -951,7 +976,7 @@ func testar_obras(vila) -> bool:
 					return false
 				botao(vila,destino,MOUSE_BUTTON_LEFT,true)
 				botao(vila,destino,MOUSE_BUTTON_LEFT,false)
-				return c.obras.size() == 1 and r.estoque.madeira == 0 and vila.giro == giro
+				return c.obras.size() == 1 and r.estoque.madeira == 6 and vila.giro == giro
 	return false
 
 func testar_arvore_na_via(vila) -> bool:
@@ -1446,6 +1471,7 @@ func testar_porta() -> bool:
 		jogo.free()
 		return false
 	c.confirmar()
+	abastecer(c,c.obras.back())
 	c.trabalhar(c.obras.back(),9)
 	var m = r.moradores.back()
 	var ok: bool = m.estado == "entrar" and m.corpo.visible and m.casa.get_parent() == c.historico.back().modelo
@@ -1544,6 +1570,7 @@ func testar_partida() -> bool:
 	ok = ok and mato_final < mato_inicial
 	if v.construcao.obras.is_empty():
 		return false
+	abastecer(v.construcao,v.construcao.obras[0])
 	v.construcao.trabalhar(v.construcao.obras[0], 4.5)
 	v.rotinas.estoque.madeira = 42
 	v.rotinas.moradores[0].carga = 2
@@ -1624,6 +1651,7 @@ func testar_partida() -> bool:
 			c.atualizar(solo)
 			if c.valido:
 				c.confirmar()
+				abastecer(c,c.obras.back())
 				c.trabalhar(c.obras.back(),9)
 			else:
 				c.cancelar()
@@ -2066,13 +2094,13 @@ func testar_tracado(vila) -> bool:
 	var confirmado = tufos.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
 	por_trecho = por_trecho and confirmado == PackedInt32Array([6,7,8])
 	por_trecho = por_trecho and obra.tipo == "Estrada" and obra.trilha[0].distance_to(s) < 1.5 and r.estoque.madeira == 1
-	c.trabalhar(obra, 1.0)
+	simular_trechos(c,obra,1.0)
 	var restantes = tufos.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
 	print("Mato no trecho parado e na lateral ", restantes)
 	por_trecho = por_trecho and restantes == PackedInt32Array([6,7,8]) and original.surface_get_array_index_len(0) == 9
 	tufos.free()
 	por_trecho = por_trecho and r.estoque.madeira == 0 and not obra.vias[0][0].pronta
-	c.trabalhar(obra, 1.0)
+	simular_trechos(c,obra,1.0)
 	por_trecho = por_trecho and obra.parada and is_equal_approx(obra.feito, 1.5) and obra.vias[0].all(func(v): return v.pronta)
 	por_trecho = por_trecho and not obra.vias[1][0].pronta and obra.pisos[0].albedo_color == Color.WHITE and c.ligado(s + n*4)
 	var barra: ProgressBar = obra.placa
@@ -2099,13 +2127,13 @@ func testar_tracado(vila) -> bool:
 	for m in [a1, a2]:
 		m.caminho = PackedVector2Array([r.plano(m.corpo.position)])
 		r.andar(m, 0.016)
-	equipe = equipe and a1.madeira == 2 and a2.madeira == 1 and r.estoque.madeira == 2 and a1.estado == "canteiro" and a2.estado == "canteiro"
+	equipe = equipe and a1.madeira == 1 and a2.madeira == 1 and r.estoque.madeira == 3 and a1.estado == "canteiro" and a2.estado == "canteiro"
 	var longe: Vector3 = vila.get_node("Deposito").position
 	a1.corpo.position = vila.solo_em(longe + Vector3(6, 0, 0))
 	a1.caminho.clear()
 	a1.estado = "construir"
 	r.construir_estrada(a1, 0.5)
-	var so_perto: bool = obra.pagos[1] and a1.madeira == 1 and obra.feitos[1] == 0.0
+	var so_perto: bool = obra.pagos[1] and a1.madeira == 0 and obra.feitos[1] == 0.0
 	for m in [a1, a2]:
 		m.corpo.position = vila.solo_em(c.alvo_do_trecho(obra, m.trecho))
 		m.caminho.clear()
@@ -2116,7 +2144,7 @@ func testar_tracado(vila) -> bool:
 	so_perto = so_perto and obra.vias[1][0].pronta and not obra.vias[2][0].pronta and a1.obra.is_empty() and obra in c.obras
 	r.construir_estrada(a2, 2.0)
 	r.decidir(a1)
-	equipe = equipe and obra not in c.obras and not obra.parada and a2.madeira == 0 and a1.estado == "entregar"
+	equipe = equipe and obra not in c.obras and not obra.parada and a2.madeira == 0 and a1.madeira == 0
 	# Estradas 2: a emenda interna também serve de saída (qualquer ponto da rua), mas sem a direção de ponta.
 	var junta = c.saida_perto(obra.vias[0].back().b)
 	por_trecho = por_trecho and junta != null and junta.direcao == Vector2.ZERO
@@ -2157,9 +2185,9 @@ func testar_tracado(vila) -> bool:
 	for i in 4000:
 		if not fechou or longa not in c.obras:
 			break
-		c.trabalhar(longa, 1.0/60)
+		simular_trechos(c,longa,1.0/60)
 		if longa in c.obras:
-			c.trabalhar(longa, 1.0/60)
+			simular_trechos(c,longa,1.0/60)
 	fechou = fechou and longa not in c.obras and longa.feito == longa.total and longa.vias.all(func(t): return t.all(func(v): return v.pronta))
 	fechou = fechou and longa.pisos.all(func(m): return m.albedo_color == Color.WHITE) and (not is_instance_valid(longa.placa) or longa.placa.is_queued_for_deletion())
 	var indice := true
@@ -2216,6 +2244,7 @@ func testar_catalogo(v) -> bool:
 	c.confirmar()
 	var obra: Dictionary = c.obras.back()
 	var n: Node3D = obra.modelo
+	abastecer(c,obra)
 	ok = ok and r.estoque == {"madeira": 0, "pedra": 0} and obra.total == 12
 	c.trabalhar(obra, 6)
 	ok = ok and is_equal_approx(n.scale.y, 0.35) and c.capacidade() == 21
@@ -2424,7 +2453,7 @@ func concluir_estrada(c) -> bool:
 	for i in 400:
 		if obra not in c.obras:
 			break
-		c.trabalhar(obra, 1.0)
+		simular_trechos(c,obra,1.0)
 	c.cancelar()
 	return obra not in c.obras
 
@@ -3267,6 +3296,7 @@ func testar_casa_afastada() -> bool:
 					melhor = q
 		c.atualizar(v.solo_em(Vector3(melhor.x, 0, melhor.y)))
 		c.confirmar()
+		abastecer(c,c.obras.back())
 		c.trabalhar(c.obras.back(), 9)
 		var m = r.moradores.back()
 		if caso == "sem_fontes":
@@ -4492,6 +4522,7 @@ func testar_ritmo_nascimento() -> bool:
 			c.atualizar(solo)
 			if c.valido:
 				c.confirmar()
+				abastecer(c,c.obras.back())
 				c.trabalhar(c.obras.back(),9)
 				feitas += 1
 			else:

@@ -49,17 +49,6 @@ func vagas(tipo: String, descontar_viagens := true) -> int:
 		soma += s.vagas() if descontar_viagens else maxi(0,s.limite-s.quantidade)
 	return soma
 
-# Preserva o pagamento imediato das obras atuais até a 2.2.3.
-func pagar(tipo: String, qtd: int) -> void:
-	for n in locais:
-		if qtd <= 0:
-			break
-		var s = saldo(n,tipo)
-		var usar := mini(qtd, s.quantidade-s.reservado)
-		s.quantidade -= usar
-		qtd -= usar
-		exibir(n)
-
 func proximo(p: Vector2, alcance := 5.5) -> Node3D:
 	var alvo: Node3D
 	for n in locais:

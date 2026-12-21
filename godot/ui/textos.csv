@@ -134,3 +134,5 @@ VELOCIDADE_CAMERA,Velocidade da câmera
 INVERTER_CAMERA,Inverter o giro da câmera
 Armazém,Armazém
 SALDOS_ARMAZEM,Armazém  •  Madeira %d/%d  ·  reservada %d  ·  a caminho %d     |     Pedra %d/%d  ·  reservada %d  ·  a caminho %d
+OBRA_CONTADOR,Madeira %d/%d · Pedra %d/%d
+OBRA_AGUARDA,Clique para aguardar material

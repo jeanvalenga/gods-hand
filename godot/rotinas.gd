@@ -34,6 +34,8 @@ class Morador:
 	var pacote := Node3D.new()
 	var viagens := 0
 	var obra: Dictionary = {}
+	var frete := {}
+	var suprimentos: RefCounted
 	var posto := 0
 	var trecho := -1
 	var madeira := 0
@@ -100,6 +102,8 @@ class Morador:
 				direcao_final = INF
 
 	func esperar() -> void:
+		if not frete.is_empty():
+			suprimentos.interromper(self)
 		entrega = null
 		if chamas:
 			chamas.queue_free()
@@ -545,6 +549,7 @@ func texto_ocupacao(predio: Node3D) -> String:
 
 func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	var m := Morador.new()
+	m.suprimentos = vila.suprimentos
 	m.corpo = objeto
 	m.cores = objeto.get_meta("cores", 0)
 	m.estilo = objeto.get_meta("estilo", 0)
@@ -582,11 +587,12 @@ func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	return m
 
 # Só cria as três pedras ou quatro toras ao carregar o primeiro item.
-func preparar_carga(m: Morador) -> void:
-	for i in (3 if m.tipo == "pedra" else 4):
+func preparar_carga(m: Morador, tipo: String) -> void:
+	m.pacote.set_meta("material",tipo)
+	for i in (3 if tipo == "pedra" else 4):
 		var item := MeshInstance3D.new()
 		var material := StandardMaterial3D.new()
-		if m.tipo == "pedra":
+		if tipo == "pedra":
 			var pedra := SphereMesh.new()
 			pedra.radial_segments = 6
 			pedra.rings = 3
@@ -742,7 +748,7 @@ func reservar(livres: Array[Morador], tarefa: Node3D, alvo: Vector3, estado: Str
 	var destino := plano(alvo)
 	for m in livres:
 		var d := plano(m.corpo.position).distance_squared_to(destino)
-		if estado != "buscar" and d >= 140*140:
+		if estado not in ["buscar","retirar","madeira_obra"] and d >= 140*140:
 			continue
 		if m in fila.falharam:
 			continue
@@ -796,43 +802,55 @@ func reservar(livres: Array[Morador], tarefa: Node3D, alvo: Vector3, estado: Str
 
 func convocar_obras(livres: Array[Morador]) -> void:
 	var c = vila.construcao
-	var madeira_livre: int = vila.armazens.total("madeira",true)
-	for m in moradores:
-		if m.estado == "madeira_obra":
-			madeira_livre -= 1
+	var logistica = vila.suprimentos
+	# Ordem de confirmação. Cada vaga reserva no máximo uma carga real.
 	for obra in c.obras:
+		if livres.is_empty() or orcamento <= 0:
+			break
 		var estrada: bool = obra.tipo == "Estrada"
 		var equipe := moradores.filter(func(m): return m.obra == obra)
 		while equipe.size() < EQUIPE_ESTRADA and not livres.is_empty() and orcamento > 0:
 			var vaga := 0
 			var destino: Vector3
-			var estado := "canteiro"
+			var pedido := {}
 			if estrada:
 				vaga = c.trecho_livre(obra, equipe.map(func(m): return m.trecho))
 				if vaga < 0:
 					break
 				destino = posto_de_trecho(obra, vaga)
 				if c.trecho_precisa_madeira(obra, vaga):
-					if madeira_livre < 1:
+					pedido = logistica.fonte(destino,"madeira",1)
+					if pedido.is_empty():
 						if equipe.is_empty() and not obra.parada:
 							obra.parada = true
 							c.conferir(obra)
 						break
-					destino = vila.get_node("Deposito").position
-					estado = "madeira_obra"
 			else:
 				while equipe.any(func(m): return m.posto == vaga):
 					vaga += 1
-				destino = posto_de_obra(obra, vaga)
+				destino = posto_de_obra(obra,vaga)
+				if obra.entregue != obra.custo:
+					for tipo in ["madeira","pedra"]:
+						var falta: int = logistica.falta(obra,tipo,equipe)
+						if falta > 0:
+							pedido = logistica.fonte(destino,tipo,falta)
+							if not pedido.is_empty():
+								break
+					if pedido.is_empty():
+						break
+			var estado := "canteiro"
+			if not pedido.is_empty():
+				estado = "madeira_obra" if estrada else "retirar"
+				destino = pedido.n.position
 			var escolhido := reservar(livres, obra.modelo, destino, estado)
 			if not escolhido:
 				break
 			escolhido.obra = obra
 			equipe.append(escolhido)
+			if not pedido.is_empty():
+				logistica.reservar(escolhido,pedido)
 			if estrada:
 				escolhido.trecho = vaga
-				if estado == "madeira_obra":
-					madeira_livre -= 1
 			else:
 				escolhido.posto = vaga
 
@@ -862,6 +880,8 @@ func distribuir() -> void:
 				espaco -= m.saldo.reservas.get(m.get_instance_id(), 0)
 		elif m.saldo:
 			pedras -= m.saldo.reservas.get(m.get_instance_id(),0)
+		if not m.obra.is_empty() or ((m.carga or m.madeira) and not m.fonte):
+			continue
 		if m.fonte:
 			ocupadas[m.fonte] = true
 		elif m.disponivel_em <= relogio and (m.estado in ["livre", "passear", "passeio_pausa"] or (m.estado in ["em_casa", "praca"] and m.sem_tarefa)):
@@ -916,7 +936,7 @@ func distribuir() -> void:
 		for n in lenha.pilhas:
 			if pedras <= 0 or carregadores.is_empty() or orcamento <= 0:
 				break
-			if lenha.pilhas[n].tipo != "pedra" or n in ocupadas or n == vila.segurado or n in vila.voos:
+			if lenha.pilhas[n].tipo != "pedra" or lenha.pilhas[n].reservado >= lenha.pilhas[n].quantidade or n in ocupadas or n == vila.segurado or n in vila.voos:
 				continue
 			var coletor := reservar(carregadores,n,n.position,"buscar")
 			if coletor:
@@ -1384,7 +1404,6 @@ func posto_de_trecho(obra: Dictionary, k: int) -> Vector3:
 	return Vector3(p.x,0,p.y)
 
 const EQUIPE_ESTRADA = 3
-const LOTE_ESTRADA = 4
 
 # Pega o primeiro trecho livre da estrada. Se ele precisa de madeira e o aldeão não tem, passa no armazém antes.
 func pegar_trecho(m: Morador, obra: Dictionary) -> bool:
@@ -1398,14 +1417,13 @@ func pegar_trecho(m: Morador, obra: Dictionary) -> bool:
 	if k < 0:
 		return false
 	if c.trecho_precisa_madeira(obra, k) and m.madeira < 1:
-		if vila.armazens.total("madeira",true) < 1:
-			# Sem madeira no armazém: a obra para até chegar mais.
+		var pedido: Dictionary = vila.suprimentos.fonte(posto_de_trecho(obra,k),"madeira",1)
+		if pedido.is_empty() or not ir(m,pedido.n.position,"madeira_obra"):
 			if equipe.is_empty():
 				obra.parada = true
 				c.conferir(obra)
 			return false
-		if not ir(m, vila.get_node("Deposito").position, "madeira_obra"):
-			return false
+		vila.suprimentos.reservar(m,pedido)
 	elif not ir(m, posto_de_trecho(obra, k), "canteiro"):
 		return false
 	m.obra = obra
@@ -1413,9 +1431,15 @@ func pegar_trecho(m: Morador, obra: Dictionary) -> bool:
 	return true
 
 func mostrar_pacote(m: Morador) -> void:
-	var itens := m.carga if m.carga > 0 or m.tipo != "madeira" else m.madeira
-	if itens > 0 and m.pacote.get_child_count() == 0:
-		preparar_carga(m)
+	var itens := m.carga if m.carga > 0 else m.madeira
+	var tipo := m.tipo if m.carga > 0 else "madeira"
+	if m.frete.get("retirado",false):
+		itens = m.frete.qtd
+		tipo = m.frete.tipo
+	if itens > 0 and m.pacote.get_meta("material","") != tipo:
+		for anterior in m.pacote.get_children():
+			anterior.free()
+		preparar_carga(m,tipo)
 	m.pacote.visible = itens > 0
 	for item in m.pacote.get_children():
 		item.visible = item.get_index() < itens
@@ -1428,13 +1452,6 @@ func construir_estrada(m: Morador, dt: float) -> void:
 	if not obra.pagos[k]:
 		if obra.cobra[k]:
 			if m.madeira < 1:
-				# Acabou a madeira que trouxe: volta no armazém buscar mais.
-				var outros := moradores.any(func(outro): return outro != m and outro.obra == obra)
-				if vila.armazens.total("madeira",true) >= 1 and ir(m, vila.get_node("Deposito").position, "madeira_obra"):
-					return
-				if not outros:
-					obra.parada = true
-					c.conferir(obra)
 				m.esperar()
 				return
 			m.madeira -= 1
@@ -1611,6 +1628,10 @@ func andar(m: Morador, dt: float) -> void:
 		m.direcao_final = atan2(frente.x, frente.y)
 	match m.estado:
 		"canteiro":
+			if not m.frete.is_empty():
+				vila.suprimentos.entregar(m)
+				if m.obra.is_empty():
+					return
 			frente = plano(m.obra.alvo if m.trecho < 0 else vila.construcao.alvo_do_trecho(m.obra, m.trecho)) - q
 			m.direcao_final = atan2(frente.x,frente.y)
 			m.estado = "construir"
@@ -1619,38 +1640,8 @@ func andar(m: Morador, dt: float) -> void:
 			m.estado = "trabalhar"
 			m.tempo = 2
 			m.animar("Man_Clapping")
-		"madeira_obra":
-			# Leva um lote pra não ficar indo e voltando: até 4, nunca mais do que falta pagar na estrada.
-			var c = vila.construcao
-			var falta := 0
-			for k in m.obra.trechos:
-				if c.trecho_precisa_madeira(m.obra, k):
-					falta += 1
-			for outro in moradores:
-				if outro != m and outro.obra == m.obra:
-					falta -= outro.madeira
-			# Guardar ao menos uma unidade para cada colega já a caminho do depósito.
-			var a_caminho := 0
-			for outro in moradores:
-				if outro != m and outro.estado == "madeira_obra":
-					a_caminho += 1
-			var disponivel := maxi(1, vila.armazens.total("madeira",true) - a_caminho) if vila.armazens.total("madeira",true) > 0 else 0
-			var lote := mini(mini(LOTE_ESTRADA, disponivel), maxi(falta, 1))
-			if lote < 1 and m.madeira < 1:
-				if not moradores.any(func(outro): return outro != m and outro.obra == m.obra):
-					m.obra.parada = true
-					c.conferir(m.obra)
-				m.esperar()
-				return
-			lote = maxi(lote, 0)
-			vila.armazens.pagar("madeira",lote)
-			m.madeira += lote
-			mostrar_pacote(m)
-			if m.obra.parada:
-				m.obra.parada = false
-				c.conferir(m.obra)
-			if not ir(m, posto_de_trecho(m.obra, m.trecho), "canteiro"):
-				m.esperar()
+		"madeira_obra", "retirar":
+			vila.suprimentos.retirar(m)
 		"entregar":
 			vila.armazens.chegada(m)
 		"passear":

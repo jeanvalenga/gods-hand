@@ -46,7 +46,11 @@ func construir(v) -> Node3D:
 				c.confirmar()
 				var obra = c.obras.back()
 				conferir(v.armazens.locais.size()==1, "Fundação não recebe entregas")
-				c.trabalhar(obra,obra.total)
+				# Avançar a obra por viagens reais.
+				for i in 5000:
+					v.rotinas.atualizar(0.1)
+					if obra not in c.obras:
+						break
 				return obra.modelo
 	return null
 

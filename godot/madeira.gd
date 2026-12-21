@@ -237,7 +237,7 @@ func cancelar(n: Node3D) -> void:
 	if n not in pilhas and n not in caidas:
 		return
 	for m in v.rotinas.moradores:
-		if m.fonte == n:
+		if m.fonte == n or m.frete.get("n") == n:
 			m.esperar()
 	liberar(n)
 

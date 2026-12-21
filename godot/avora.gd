@@ -67,6 +67,7 @@ var pos_pressao := Vector2.ZERO
 var pose_original: Transform3D
 var pedras := preload("res://pedra_fisica.gd").new()
 # R14: árvores em movimento usam RigidBody3D; paradas, voltam a ser nós comuns.
+var suprimentos = preload("res://suprimentos.gd").new(self)
 var armazens = preload("res://armazens.gd").new(self)
 var lenha = preload("res://madeira.gd").new(self)
 var arvores = preload("res://arvore_fisica.gd").new(self)
@@ -287,6 +288,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				pedir_menu.emit()
 			else:
 				cancelar()
+		elif event.keycode == KEY_DELETE and mao_vazia():
+			construcao.cancelar_em(terreno())
 		elif event.keycode in [KEY_Q, KEY_E, KEY_R] and construcao.tipo not in ["", "Estrada"]:
 			construcao.girar(1 if event.keycode == KEY_Q else -1)
 		elif event.keycode >= KEY_1 and event.keycode <= KEY_4:
@@ -844,9 +847,8 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 		else:
 			for m in rotinas.moradores:
 				if m.corpo == objeto:
+					m.esperar()
 					m.animar("Man_Death")
-					m.fonte = null
-					m.entrega = null
 					rotinas.moradores.erase(m)
 					break
 			caixas.erase(objeto)
