@@ -404,6 +404,11 @@ func concluir_mato() -> void:
 	while not fila_do_mato.is_empty():
 		recortar_mato_da_fila()
 
+func enfileirar_limpeza(piso: MeshInstance3D, k: int) -> void:
+	var limites := Vegetacao.limites_da_superficie(piso,k)
+	for setor in Vegetacao.setores_em(vila.get_node("Mato"), limites):
+		fila_de_limpeza.append([piso,k,setor])
+
 func limpar_da_fila() -> void:
 	while not fila_de_limpeza.is_empty():
 		var item: Array = fila_de_limpeza.pop_front()
@@ -1609,8 +1614,7 @@ func instalar() -> void:
 		for k in obra.superficies:
 			if k < 0:
 				continue
-			for setor in Vegetacao.setores_em(vila.get_node("Mato"), Vegetacao.limites_da_superficie(faixa_da_obra, k)):
-				fila_de_limpeza.append([faixa_da_obra, k, setor])
+			enfileirar_limpeza(faixa_da_obra,k)
 		# A rua nova usa o mesmo ladrilho da praça. Escura enquanto está em obra, cada trecho clareia até ficar pronto.
 		obra.pisos = []
 		var faixa: MeshInstance3D = molde.get_child(0)
@@ -1627,6 +1631,7 @@ func instalar() -> void:
 		obra.total = fichas[tipo].trabalho
 		obra.canteiro = Canteiro.new(vila,obra,fichas[tipo])
 		molde.get_parent().add_child(obra.canteiro,true)
+		enfileirar_limpeza(obra.canteiro.laje,0)
 		obra.canteiro.avancar(fichas[tipo], 0.0)
 		vila.fixos.append(lote)
 		r.bloquear(lote)
@@ -1767,6 +1772,7 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 		if not restaurando:
 			vila.som.tocar("obra")
 		if obra.tipo != "Estrada":
+			concluir_limpeza(obra.canteiro.laje)
 			obra.canteiro.concluir()
 			obra.canteiro.queue_free()
 			if n.has_node("Lote"):
@@ -1919,6 +1925,7 @@ func cancelar_obra(o: Dictionary) -> void:
 	else:
 		vila.fixos.erase(o.lote)
 		r.liberar_lote(o.lote)
+		concluir_limpeza(o.canteiro.laje)
 		o.canteiro.queue_free()
 		devolver_pilhas(o)
 	o.modelo.queue_free()

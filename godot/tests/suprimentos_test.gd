@@ -189,6 +189,7 @@ func testar() -> void:
 	await testar_canteiro()
 	await testar_estagios()
 	await testar_mao()
+	await testar_laje()
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)
@@ -416,4 +417,50 @@ func testar_mao() -> void:
 	v.amostrar(nova.alvo+Vector3.RIGHT*5)
 	v.largar(nova.alvo)
 	conferir(pilha in v.voos and nova.entregue.madeira==0,"Arremesso sobre obra continua sendo arremesso")
+	v.queue_free()
+
+# O recorte remove índices, mas conserva os vértices na malha do setor.
+func mato_na_laje(v, planta: Transform3D) -> int:
+	var total := 0
+	for setor in v.get_node("Mato").find_children("*","MeshInstance3D",true,false):
+		if not setor.visible:
+			continue
+		var local: Transform3D = planta.affine_inverse() * setor.global_transform
+		var caixa: AABB = local * setor.get_aabb()
+		if not Rect2(caixa.position.x,caixa.position.z,caixa.size.x,caixa.size.z).intersects(Rect2(-0.5,-0.5,1,1)):
+			continue
+		var dados = setor.mesh.surface_get_arrays(0)
+		var vertices: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+		for i in dados[Mesh.ARRAY_INDEX]:
+			var p := local * vertices[i]
+			if absf(p.x)<0.5 and absf(p.z)<0.5:
+				total += 1
+	return total
+
+func testar_laje() -> void:
+	var v = await ilha()
+	var c = v.construcao
+	c.selecionar("Armazém")
+	c.atualizar(v.solo_em(Vector3(-32,0,-3)))
+	conferir(c.local_livre,"Lote inclinado do armazém disponível")
+	if not c.local_livre:
+		v.queue_free()
+		return
+	c.confirmar()
+	var o = c.obras.back()
+	var laje: MeshInstance3D = o.canteiro.laje
+	var planta := laje.global_transform
+	var alturas: Array[float] = []
+	for p in [Vector3.ZERO,Vector3(-0.5,0,-0.5),Vector3(-0.5,0,0.5),Vector3(0.5,0,-0.5),Vector3(0.5,0,0.5)]:
+		alturas.append(v.solo_em(planta*p).y)
+	var topo := laje.global_position.y + laje.scale.y*0.5
+	var fundo := laje.global_position.y - laje.scale.y*0.5
+	conferir(alturas.max()-alturas.min()>0.2 and absf(o.modelo.rotation.y)>0.01 and is_equal_approx(topo,alturas.max()+0.08) and is_equal_approx(fundo,alturas.min()-0.10),"Laje girada cobre o declive nos cantos e centro")
+	var antes := mato_na_laje(v,planta)
+	while not c.fila_de_limpeza.is_empty():
+		c.limpar_da_fila()
+	conferir(antes>0 and mato_na_laje(v,planta)==0,"Fila remove o mato da planta do armazém")
+	c.cancelar_obra(o)
+	await process_frame
+	conferir(mato_na_laje(v,planta)==0,"Cancelar mantém a área limpa")
 	v.queue_free()

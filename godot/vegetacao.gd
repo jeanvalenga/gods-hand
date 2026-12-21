@@ -97,7 +97,15 @@ static func limpar_faixas(mato: Node3D, piso: MeshInstance3D, superficies: Array
 		if k < 0:
 			continue
 		var pontos := PackedVector2Array()
-		for p in piso.mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]:
+		var vertices: PackedVector3Array
+		if piso.mesh is BoxMesh:
+			# Laje indexada. Projetar só os dois triângulos da base, sem as laterais.
+			var caixa := piso.mesh.get_aabb()
+			for canto in [0,1,5, 0,5,4]:
+				vertices.append(caixa.get_endpoint(canto))
+		else:
+			vertices = piso.mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]
+		for p in vertices:
 			var mundo: Vector3 = piso.global_transform * p
 			pontos.append(Vector2(mundo.x, mundo.z))
 		if pontos.is_empty():

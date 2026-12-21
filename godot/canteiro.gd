@@ -47,10 +47,10 @@ func _init(vila: Node3D, obra: Dictionary, ficha: Catalogo.Ficha) -> void:
 		if solo != null:
 			monte.position.y = solo.y - position.y
 		monte.scale = Vector3.ONE * minf(1.0, raio * 0.65)
-	montar_estagios(obra.modelo, ficha)
+	montar_estagios(vila, obra.modelo, ficha)
 
 # O modelo fica em escala 1 e só aparece do chão até a altura do andamento.
-func montar_estagios(n: Node3D, ficha: Catalogo.Ficha) -> void:
+func montar_estagios(vila: Node3D, n: Node3D, ficha: Catalogo.Ficha) -> void:
 	var raio := ficha.raio
 	modelo = n
 	var caixa := AABB()
@@ -80,7 +80,7 @@ func montar_estagios(n: Node3D, ficha: Catalogo.Ficha) -> void:
 		tinta_andaime = StandardMaterial3D.new()
 		tinta_andaime.albedo_color = COR_ANDAIME
 		tinta_andaime.roughness = 0.9
-	# Laje do tamanho da planta do prédio, sem passar do lote. Enterrada para vencer o desnível.
+	# Laje do tamanho da planta do prédio, sem passar do lote. Medir a planta já girada, antes de entrar na árvore.
 	var lado := Vector2(minf(caixa.size.x + 0.3, raio * 2), minf(caixa.size.z + 0.3, raio * 2))
 	var centro := Vector2(caixa.get_center().x, caixa.get_center().z)
 	centro = centro.clamp(-Vector2.ONE * raio + lado * 0.5, Vector2.ONE * raio - lado * 0.5)
@@ -89,8 +89,19 @@ func montar_estagios(n: Node3D, ficha: Catalogo.Ficha) -> void:
 	laje.mesh = caixa_unitaria
 	laje.material_override = tinta_laje
 	laje.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	laje.scale = Vector3(lado.x, 0.5, lado.y)
-	laje.position = Vector3(centro.x, 0.12 - 0.25, centro.y)
+	var minimo := INF
+	var maximo := -INF
+	for canto in [Vector2.ZERO, Vector2(-1,-1), Vector2(1,-1), Vector2(1,1), Vector2(-1,1)]:
+		var local: Vector2 = centro + canto * lado * 0.5
+		var solo = vila.solo_em(transform * Vector3(local.x, 0, local.y))
+		if solo != null:
+			minimo = minf(minimo, solo.y)
+			maximo = maxf(maximo, solo.y)
+	# Um save antigo pode apontar para fora do terreno atual.
+	var alto := (maximo if maximo != -INF else position.y) + 0.08
+	var fundo := (minimo if minimo != INF else position.y) - 0.10
+	laje.scale = Vector3(lado.x, alto - fundo, lado.y)
+	laje.position = Vector3(centro.x, (alto + fundo) * 0.5 - position.y, centro.y)
 	add_child(laje)
 	# Andaime: postes finos nos cantos (e no meio dos lados compridos), um pouco acima das paredes.
 	andaime = Node3D.new()
