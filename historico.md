@@ -2,6 +2,12 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Ajustes após revisão da 2.2.3
+
+- Aprovado até a83755f. Em teste com cinco trechos cobrados, a estrada ficou pronta com duas retiradas (4 + 1), cinco madeiras gastas e zero reservado ao final.
+- Cancelar uma casa atualiza só o lote. Seis medições de tempo da função na nuvem, Godot 4.8 sem tela, passaram de 159,87–178,69 ms para 0,142–0,168 ms. Testes comparam as quatro grades e verificam a penalidade do tronco na emenda da estrada. Uma obra de teste devolveu 35 madeiras (16 + 16 + 3) e 18 pedras (16 + 2).
+- O contador de passeantes incluía quem atravessava a porta para passear, mas o recolhimento ignorava essa pessoa. Reprodução isolada passou de um passeio restante para zero. Três rodadas de tempo livre com sementes distintas passaram. O teste de Esc agora controla a física da árvore sem a simulação automática da vila durante a queda.
+
 ## 2.2.3 · Transporte de materiais para obras
 
 - Retirada física no armazém ou na pilha com menor percurso até a obra. Cada viagem leva até quatro madeiras ou três pedras para prédios. Nas estradas cada trabalhador busca uma madeira para seu trecho. Projetos sem estoque aguardam sem prender equipe.

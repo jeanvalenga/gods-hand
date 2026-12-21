@@ -89,7 +89,8 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 - [x] **Logística** · [Parte 1](planejamento.md#madeira-no-mundo) com contorno local, coleta, quatro tamanhos de pilha, pátio, mão, reserva de quantidade e transporte salvo. Aguardando teste do Jean.
 - [x] **2.2.1** · Salvar meta, árvore, percurso e tempo restante do corte. Aprovado pelo Jean.
 - [x] **2.2.2** · [Armazéns construíveis e estoques individuais](planejamento.md#armazéns-na-22), estoque visível, dica após 0,4 s, entregas por rota, pátios e migração dos saves. Aprovado pelo Jean.
-- [x] **2.2.3** · Retirada pelo construtor por rota acessível. A obra mais antiga tem prioridade sobre material disponível. Sem material a equipe fica livre. Contador nos prédios, retomada automática, cancelamento e save dos dois sentidos da viagem. Aguardar revisão do Jean.
+- [x] **2.2.3** · Retirada pelo construtor por rota acessível. A obra mais antiga tem prioridade sobre material disponível. Sem material a equipe fica livre. Contador nos prédios, retomada automática, cancelamento e save dos dois sentidos da viagem. Revisão aprovada até a83755f.
+- [x] **Ajustes da 2.2.3** · Estradas usam até quatro madeiras por viagem. Cancelamento local preserva bloqueios e separa pilhas por material e limite. Teste da noite inclui quem ainda está na porta. Medições no [histórico](historico.md).
 - [ ] **2.2.4 a 2.2.7** · Canteiros com pilhas, fundação, meia parede, paredes sem telhado, acabamento, ajuda da mão e testes de equilíbrio. Parar sem equipe ou material e retomar após reabastecer e recarregar.
 - [ ] **3.1 e 3.2** · Priorizar moradias, depósito, campo de trigo delimitado pelas ruas e celeiro. Conferir acesso, lote, capacidade e salvamento.
 - [ ] **4.1 a 4.5** · Pausa e velocidades, profissões básicas, coleta de superfície com carga limitada, plantio, colheita, estoque, consumo e fome. Incluir aldeão livre que ajuda na escassez e ponto marcado na praça para retirar profissão. Usar reprodução natural com comida e vaga, incentivo por casal na casa e compensação de 35–65%. O ciclo de vida completo continua na Fase 5. Conferir que a vila consegue voltar a crescer após uma escassez.
@@ -211,6 +212,8 @@ Godot 4.8 sem tela, `desempenho_cpu.gd -- --populacoes=300,1500`, main `4abd35e`
 - [ ] Testar a mesma cena em Vulkan e Compatibility na RX 7600 e na GTX 1050 Ti antes de decidir se vale mudar a iluminação ou o renderizador padrão.
 
 ## Checklist das 17h
+
+- [ ] **Revisão 2.2.3** · Fazer uma rua longa e observar o construtor usar a mesma carga em vários trechos. Cancelar uma extensão parcialmente pronta com tronco caído na junção. Conferir se a rua original continua acessível e os aldeões desviam do tronco. Cancelar uma casa perto de outras e observar se há engasgo.
 
 - [ ] **2.2.3** · Confirmar duas casas com madeira para uma só. Conferir prioridade da mais antiga, contador, equipe livre na espera e retomada após entregar madeira. Comparar a rota até uma pilha próxima com a de um armazém distante.
 - [ ] **2.2.3** · Salvar a caminho da fonte e depois com a carga na mão. Recarregar cada vez, conferir os totais e as reservas zeradas no fim. Repetir em estrada.
