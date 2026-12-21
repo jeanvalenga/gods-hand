@@ -68,7 +68,8 @@ const COLUNAS = [-MEIA_LARGURA, -MEIA_LARGURA * 0.5, 0.0, MEIA_LARGURA * 0.5, ME
 # Ligação no começo ou no fim: até este trecho da estrada nova pode passar sobre a outra.
 const MAX_LIGACAO = 5.0
 const GIRO_MAX = PI/12
-const MAX_ESTRADA = 60.0
+# Item 22 (Jean 21 dez): de 60 para 120 m. Passou disso, o resto até a mão fica vermelho com o motivo.
+const MAX_ESTRADA = 120.0
 # Assistência de traçado (Jean 20 dez): uma tremida do mouse ou um desnível não entorta a estrada.
 # O desvio é medido no plano, do começo da reta atual até o mouse. Até RETA_ATE mantém a reta,
 # entre RETA_ATE e CURVA_DESDE suaviza a mudança, acima disso é curva. Perto de 45° ou 90° da
@@ -94,6 +95,9 @@ var direcao_inicial := Vector2.ZERO
 var normal_inicial := Vector2.ZERO
 var estrada_copiada := false
 var ruim := MeshInstance3D.new()
+# Item 22: trecho vermelho da ponta do traçado até a mão quando o traçado trava, e o motivo.
+var cauda := MeshInstance3D.new()
+var trava := ""
 # A estrada é feita e cobrada em trechos de 5 m: 1 madeira e 1,5 de trabalho por trecho.
 const TRECHO = 5.0
 const TRABALHO_TRECHO = 1.5
@@ -161,6 +165,9 @@ func _init(cena: Node3D) -> void:
 	ruim.material_override = vermelho
 	ruim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	vila.add_child(ruim)
+	cauda.material_override = vermelho
+	cauda.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	vila.add_child(cauda)
 	vila.add_child(barra)
 	HUD.canto(barra, Control.PRESET_BOTTOM_LEFT, Vector2(18, -18))
 	barra.add_theme_constant_override("separation", 10)
@@ -344,6 +351,8 @@ func cancelar() -> void:
 	inicio = null
 	trilha.clear()
 	ruim.mesh = null
+	cauda.mesh = null
+	trava = ""
 	esconder_guia()
 	estrada_copiada = false
 	direcao_inicial = Vector2.ZERO
@@ -794,15 +803,19 @@ func validar_estrada(p: Vector3) -> bool:
 			visual.mesh = anel
 		visual.position = Vector3(fim.x,p.y+0.2,fim.y)
 		esconder_guia()
+		cauda.mesh = null
+		trava = ""
 		ultimo_trecho = null
 		devolver_mato()
 		return false
 	visual.position = Vector3.ZERO
 	if trilha.is_empty() or trilha[0] != inicio:
 		trilha = PackedVector2Array([inicio])
+	trava = ""
 	seguir_mouse(Vector2(p.x,p.z))
 	atualizar_guia()
 	fim = trilha[trilha.size()-1]
+	desenhar_cauda(Vector2(p.x,p.z))
 	var comprimento := comprimento_da_trilha(trilha)
 	if comprimento < 0.1:
 		devolver_mato()
@@ -840,6 +853,32 @@ func validar_estrada(p: Vector3) -> bool:
 		ok = false
 		motivo = tr("MOTIVO_LIGUE")
 	return ok
+
+# Item 22: a estrada nunca para em silêncio. Do ponto onde o traçado travou até a mão, uma faixa
+# vermelha fina colada no chão; o motivo vai para o aviso. O trecho verde continua valendo.
+func desenhar_cauda(mao: Vector2) -> void:
+	if trava == "" or fim == null or mao.distance_to(fim) < 1.5:
+		trava = ""
+		cauda.mesh = null
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var a: Vector2 = fim
+	var lado := a.direction_to(mao).orthogonal() * MEIA_LARGURA * 0.6
+	var passos := clampi(ceili(a.distance_to(mao) / 1.5), 1, 80)
+	var antes := []
+	for i in passos + 1:
+		var c := a.lerp(mao, float(i) / passos)
+		var par := []
+		for q in [c - lado, c + lado]:
+			var s = vila.solo_em(Vector3(q.x, 0, q.y))
+			par.append(Vector3(q.x, (s.y if s != null else 0.0) + 0.16, q.y))
+		if not antes.is_empty():
+			for v in [antes[0], par[0], antes[1], antes[1], par[0], par[1]]:
+				st.add_vertex(v)
+		antes = par
+	st.generate_normals()
+	cauda.mesh = st.commit()
 
 func modo_do_tracado() -> String:
 	if modo_forcado != "":
@@ -970,6 +1009,8 @@ func tracar_reta(c: Vector2) -> void:
 	var encaixado := encaixe_do_tracado(ini, mira)
 	var direcao := encaixado if encaixado != Vector2.ZERO else mira
 	var alcance := minf((c - ini).dot(direcao), MAX_ESTRADA)
+	if (c - ini).dot(direcao) > MAX_ESTRADA + PASSO:
+		trava = tr("MOTIVO_COMPRIDA") % int(MAX_ESTRADA)
 	var total := 0.0
 	while total + PASSO <= alcance:
 		var ponta := trilha[trilha.size()-1]
@@ -1010,7 +1051,13 @@ func seguir_mouse(c: Vector2) -> void:
 	for passo in 120:
 		var ponta := trilha[trilha.size()-1]
 		var falta := ponta.distance_to(c)
-		if falta < PASSO or total + PASSO > MAX_ESTRADA:
+		if falta < PASSO:
+			return
+		if total + PASSO > MAX_ESTRADA:
+			# Só avisa com a mão adiante da ponta; mão para trás é o jogador recuando.
+			var sentido := trilha[trilha.size()-2].direction_to(ponta) if trilha.size() >= 2 else ponta.direction_to(c)
+			if (c - ponta).dot(sentido) > 0:
+				trava = tr("MOTIVO_COMPRIDA") % int(MAX_ESTRADA)
 			return
 		var direcao := ponta.direction_to(c)
 		var saida := direcao_inicial
@@ -1044,6 +1091,7 @@ func seguir_mouse(c: Vector2) -> void:
 				direcao = antes.rotated(signf(giro) * GIRO_MAX)
 				# Curva fechada demais para alcançar o mouse: espera o mouse abrir mais a curva.
 				if (ponta + direcao * PASSO).distance_to(c) >= falta:
+					trava = tr("MOTIVO_CURVA")
 					return
 		var novo := grudar(ponta + direcao * PASSO, total + PASSO)
 		# Grudar nunca puxa a ponta para trás.
@@ -1123,7 +1171,7 @@ static func ponto_da_trilha(pontos: PackedVector2Array, fracao: float) -> Array:
 static func amostras(pontos: PackedVector2Array) -> Array:
 	var lista := []
 	var comprimento := comprimento_da_trilha(pontos)
-	var passos := clampi(ceili(comprimento*1.5),1,120)
+	var passos := clampi(ceili(comprimento*1.5),1,int(MAX_ESTRADA*1.5)+1)
 	for i in passos+1:
 		lista.append(ponto_da_trilha(pontos, float(i)/passos))
 	# Direção média dos vizinhos, para a faixa não abrir nem dobrar nas curvas.
@@ -1555,6 +1603,7 @@ func atualizar(p: Variant) -> void:
 		pendente = false
 	molde.visible = p != null and not sobre_os_botoes(vila.cursor)
 	if not molde.visible:
+		cauda.mesh = null
 		aviso.text = tr(tipo) + "   •   " + tr("ESC_CANCELA")
 		return
 	limpar.clear()
@@ -1586,6 +1635,8 @@ func atualizar(p: Variant) -> void:
 	if tipo == "Estrada" and inicio != null:
 		var tamanho := tr("TAMANHO_ESTRADA") % [custo.x, roundi(comprimento_da_trilha(trilha))]
 		dica = tamanho + "   •   " + (tr("CLIQUE_CONSTRUIR") if valido else dica)
+		if trava != "":
+			dica = tamanho + "   •   " + trava + ("   •   " + tr("CLIQUE_CONSTRUIR") if valido else "")
 	aviso.text = tr(tipo) + "   •   " + dica + "   •   " + tr("ESC_CANCELA")
 
 func confirmar() -> void:
@@ -1637,6 +1688,8 @@ func instalar() -> void:
 		obra.vias.front().front().primeira = true
 		obra.vias.back().back().ultima = true
 		ruim.mesh = null
+		cauda.mesh = null
+		trava = ""
 		# O mato some do traçado inteiro ao confirmar e não volta: a obra ocupa a faixa.
 		etapas_do_mato.clear()
 		fila_do_mato.clear()

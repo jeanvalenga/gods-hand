@@ -217,6 +217,7 @@ func testar() -> void:
 	ok = testar_arvores(vila) and ok
 	ok = testar_frente_para_rua(vila) and ok
 	ok = testar_tracado(vila) and ok
+	ok = testar_estrada_120(vila) and ok
 	vila.free()
 	seed(42)
 	vila = preload("res://avora.tscn").instantiate()
@@ -1742,6 +1743,73 @@ func trecho(c, a: Vector2, b: Vector2) -> bool:
 	return ok
 
 # Estrada não entra na praça nem passa por cima de construções.
+# Item 22 (Jean 21 dez): traçado de até 120 m. Passou do limite, a estrada não para em silêncio:
+# o resto até a mão fica vermelho e o aviso diz o motivo; o trecho verde continua valendo.
+# Mede também quanto custa cada atualização da prévia enquanto o traçado cresce.
+func testar_estrada_120(vila) -> bool:
+	var c = vila.construcao
+	var melhor := []
+	for i in 72:
+		var rumo := Vector2.RIGHT.rotated(TAU * i / 72)
+		for raio in [24.0, 34.0, 44.0]:
+			var ini: Vector2 = c.CENTRO + rumo * raio
+			if c.na_praca(ini, 2.0) or vila.solo_em(Vector3(ini.x, 0, ini.y)) == null:
+				continue
+			var livre := 0.0
+			while livre < 140:
+				var q := ini + rumo * (livre + 1)
+				var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+				if solo == null or solo.y < 1.5 or c.na_praca(q, 2.0):
+					break
+				livre += 1
+			if melhor.is_empty() or livre > melhor[2]:
+				melhor = [ini, rumo, livre]
+	if melhor.is_empty() or melhor[2] < 125:
+		print("Estrada de 120 m: sem lugar com ", melhor[2] if melhor else 0, " m livres false")
+		return false
+	var ini: Vector2 = melhor[0]
+	var rumo: Vector2 = melhor[1]
+	var tempos := []
+	var ate_60 := []
+	c.selecionar("Estrada")
+	c.inicio = ini
+	c.trilha = PackedVector2Array([ini])
+	for p in reta(ini, ini + rumo * 135):
+		var t0 := Time.get_ticks_usec()
+		c.atualizar(vila.solo_em(Vector3(p.x, 0, p.y)))
+		var ms := (Time.get_ticks_usec() - t0) / 1000.0
+		(tempos if c.comprimento_da_trilha(c.trilha) > 60 else ate_60).append(ms)
+	var comprimento: float = c.comprimento_da_trilha(c.trilha)
+	var limite: bool = comprimento <= c.MAX_ESTRADA + 0.01 and comprimento > c.MAX_ESTRADA - 1.5
+	var vermelho: bool = c.trava != "" and c.cauda.mesh != null and c.aviso.text.contains(c.trava)
+	# Voltar a mão para dentro do limite tira o trecho vermelho.
+	# A mão volta por cima do próprio traçado até uns 100 m.
+	var volta: PackedVector2Array = c.trilha.duplicate()
+	for k in range(volta.size() - 1, 99, -1):
+		c.atualizar(vila.solo_em(Vector3(volta[k].x, 0, volta[k].y)))
+		var meio: Vector2 = volta[k].lerp(volta[k-1], 0.5)
+		c.atualizar(vila.solo_em(Vector3(meio.x, 0, meio.y)))
+	var recuou: bool = c.trava == "" and c.cauda.mesh == null
+	# Ctrl (reta perfeita) também avisa.
+	c.modo_forcado = "reta"
+	c.atualizar(vila.solo_em(Vector3((ini + rumo * 132).x, 0, (ini + rumo * 132).y)))
+	var reta_ok: bool = c.trava != "" and c.cauda.mesh != null and c.comprimento_da_trilha(c.trilha) <= c.MAX_ESTRADA + 0.01
+	c.modo_forcado = ""
+	c.cancelar()
+	var limpo: bool = c.cauda.mesh == null and c.trava == ""
+	for lista in [ate_60, tempos]:
+		lista.sort()
+		var media := 0.0
+		for t in lista:
+			media += t
+		media /= maxf(lista.size(), 1)
+		print("Estrada %s: prévia por atualização média %.2f ms, 95%% %.2f ms, pior %.2f ms (%d quadros)" % ["até 60 m" if lista == ate_60 else "de 60 a 120 m", media, lista[int(lista.size() * 0.95)], lista[-1], lista.size()])
+	var pior: float = tempos[-1]
+	print("Estrada de 120 m: comprimento %.1f, trava %s" % [comprimento, "ok" if vermelho else "faltou"])
+	var ok := limite and vermelho and recuou and reta_ok and limpo and pior < 150
+	print("Estrada de 120 m com trecho vermelho e motivo ", {limite=limite, vermelho=vermelho, recuou=recuou, reta=reta_ok, limpo=limpo}, " ", ok)
+	return ok
+
 func testar_estrada_proibida(vila) -> bool:
 	var c = vila.construcao
 	vila.rotinas.estoque.madeira = 20

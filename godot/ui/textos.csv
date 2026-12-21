@@ -48,6 +48,8 @@ MOTIVO_PEDRA,Tem pedra no caminho
 MOTIVO_CHAO,Chão ruim para estrada
 MOTIVO_JA_TEM,Já tem estrada aí
 MOTIVO_SOBRE,Passa por cima de outra estrada
+MOTIVO_COMPRIDA,Comprida demais: no máximo %d m por vez
+MOTIVO_CURVA,Curva fechada demais: abra mais a curva
 AVISO_INCLINACAO,Terreno muito inclinado
 FALTA_MADEIRA_OBRA,Falta madeira
 CUSTO_FE,%d fé

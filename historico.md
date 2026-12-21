@@ -6,6 +6,7 @@ Registros das entregas e revisões nas respectivas datas. Os números antigos e 
 
 - **12 · Árvore inteira não entregava na obra.** Causa: a entrega pela mão (2.2.6) descontava da falta os fretes que os aldeões só tinham reservado no depósito. Numa casa com toda a madeira reservada a falta dava zero, a mão tocava o som de cancelar e a árvore ficava presa. A pedra funcionava porque quase nunca está toda reservada. Agora a mão passa à frente: os fretes ainda não retirados são cancelados, do aldeão mais longe para o mais perto, e a reserva volta ao depósito. Carga já retirada continua contando. Teste em `suprimentos_test.gd`.
 - **23 · Aldeão arremessado entrava na encosta.** O corpo deitado era sempre horizontal, então morro acima a cabeça ficava até 1 m dentro do chão. Deitado, agora inclina com o declive (de 6° a 50°, frente e lados) e sobe sobre lombadas; levanta em pé. Voo com checagem contínua do contato e queda começando sempre na superfície. Teste `testar_encosta` em `avora_test.gd`.
+- **22 · Estrada até 120 m, sem parar em silêncio.** `MAX_ESTRADA` de 60 para 120 m. No limite ou numa curva fechada demais, faixa vermelha da ponta até a mão e motivo no aviso (`MOTIVO_COMPRIDA`, `MOTIVO_CURVA`). Prévia: até 60 m média 2,7 ms e pior 9,7 ms; de 60 a 120 m média 6,7 ms e pior 24 ms (headless). Teste `testar_estrada_120`.
 - **25 · Aldeão deslizando com a pose parada.** Não reproduzido no headless. Monitor `godot/tests/animacao_test.gd` e descartes no [backlog](backlog.md#rodada-a-de-21-dez-pedidos-jogando-25-12-23-22).
 
 ## 2.8 · Demolição e realojamento

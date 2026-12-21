@@ -87,6 +87,7 @@ Base: checklist de 21/12, versão main d01e4b4 (mesma do .exe de 21/12). Número
 | EST-10 | (41) Curva e cruzamento com pouca madeira → mato da faixa some ao confirmar (até onde não tem obra), laterais ficam, não volta após salvar/carregar | OK 21/12 | |
 | EST-11 | (42) Do plano até encosta íngreme → trecho vermelho com "Terreno muito inclinado", clicar não começa obra | OK 21/12 | |
 | EST-12 | (43) Arrastar no chão livre da praça → mapa se move; com Estrada ainda puxa da beira da praça e do meio/ponta de rua | OK 21/12 | |
+| EST-13 | Puxar uma estrada bem comprida em terreno aberto → vai até 120 m; com a mão mais longe, aparece uma faixa vermelha da ponta até a mão e o aviso "Comprida demais: no máximo 120 m por vez"; o trecho verde ainda constrói. Numa curva fechada demais, a faixa vermelha diz "Curva fechada demais". Recuando a mão, o vermelho some. Diga se o jogo engasga ao puxar perto dos 120 m | Não conferido | P#22 |
 
 ## Aldeões
 
