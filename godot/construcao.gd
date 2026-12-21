@@ -120,6 +120,11 @@ var fila_do_mato: Array = []
 # em vez de tudo no mesmo quadro (picos de 30 a 55 ms). Itens: [faixa, superfície, setor].
 var fila_de_limpeza: Array = []
 var grades_do_mato := {}
+# 2.8 · Martelo (tipo "Demolir"): aponta, mostra o que volta, confirma e afunda o prédio.
+const MARTELO := "Demolir"
+var demolicao
+# A barra de prédios já ocupa o espaço até os milagres. O martelo fica numa fileira logo acima dela.
+var ferramentas := HBoxContainer.new()
 
 func cidade(u: float, v: float) -> Vector2:
 	return CENTRO + Vector2(u,v).rotated(-0.55)
@@ -164,24 +169,41 @@ func _init(cena: Node3D) -> void:
 	for nome in fichas:
 		adicionar_botao(nome)
 	adicionar_botao("Estrada")
+	vila.add_child(ferramentas)
+	HUD.canto(ferramentas, Control.PRESET_BOTTOM_LEFT, Vector2(18, -18 - 66 - 8))
+	ferramentas.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	ferramentas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	adicionar_botao(MARTELO, ferramentas)
 	vila.add_child(aviso)
 	HUD.legenda(aviso, "CaixaHUDOuro")
 	HUD.canto(aviso, Control.PRESET_CENTER_BOTTOM, Vector2(0, -100))
 	aviso.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	aviso.hide()
+	demolicao = preload("res://demolicao.gd").new(vila, self)
 
-func adicionar_botao(nome: String) -> void:
+func adicionar_botao(nome: String, onde: HBoxContainer = barra) -> void:
 	var preco := preco_base(nome)
 	var b := Button.new()
 	b.name = nome
 	b.toggle_mode = true
-	b.custom_minimum_size = Vector2(135 if nome=="Estrada" else 165, 66)
-	b.text = tr(nome) + "\n" + (tr("PRECO_ESTRADA") if nome == "Estrada" else tr("PRECO_PREDIO") % [preco.x,preco.y])
+	b.custom_minimum_size = Vector2(135 if nome in ["Estrada", MARTELO] else 165, 66)
+	if nome == MARTELO:
+		b.text = tr(nome) + "\n" + tr("ATALHO_MARTELO")
+	else:
+		b.text = tr(nome) + "\n" + (tr("PRECO_ESTRADA") if nome == "Estrada" else tr("PRECO_PREDIO") % [preco.x,preco.y])
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.focus_mode = Control.FOCUS_NONE
-	barra.add_child(b)
+	onde.add_child(b)
+
+func botao_de(nome: String) -> Button:
+	return (ferramentas if nome == MARTELO else barra).get_node(nome)
+
+func sobre_os_botoes(p: Vector2) -> bool:
+	return barra.get_global_rect().has_point(p) or ferramentas.get_global_rect().has_point(p)
 
 func preco_base(nome: String) -> Vector2i:
+	if nome == MARTELO:
+		return Vector2i.ZERO
 	return Vector2i(1, 0) if nome == "Estrada" else fichas[nome].custo
 
 func ficha_de(predio: Node3D) -> Catalogo.Ficha:
@@ -310,12 +332,14 @@ func capacidade() -> int:
 	return total
 
 func cancelar() -> void:
+	if demolicao:
+		demolicao.desativar()
 	devolver_mato()
 	if molde:
 		molde.queue_free()
 		molde = null
 	if tipo != "":
-		barra.get_node(tipo).button_pressed = false
+		botao_de(tipo).button_pressed = false
 	tipo = ""
 	inicio = null
 	trilha.clear()
@@ -339,7 +363,9 @@ func selecionar(nome: String) -> void:
 	vila.milagres.cancelar()
 	cancelar()
 	tipo = nome
-	barra.get_node(nome).button_pressed = true
+	botao_de(nome).button_pressed = true
+	if nome == MARTELO:
+		return
 	if nome == "Estrada":
 		molde = Node3D.new()
 		molde.add_child(MeshInstance3D.new())
@@ -616,7 +642,7 @@ func copiar(p: Vector3) -> bool:
 func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 	var i := e.button_index
 	if i == MOUSE_BUTTON_LEFT and e.pressed:
-		for b in barra.get_children():
+		for b in barra.get_children() + ferramentas.get_children():
 			if b.get_global_rect().has_point(e.position):
 				if tipo == str(b.name):
 					cancelar()
@@ -626,6 +652,8 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 				return true
 	if tipo == "":
 		return false
+	if tipo == MARTELO:
+		return demolicao.mouse(e, solo)
 	if i in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and tipo != "Estrada":
 		if e.pressed:
 			girar(1 if i == MOUSE_BUTTON_WHEEL_UP else -1)
@@ -1516,13 +1544,16 @@ func recortar_triangulo(st: SurfaceTool, tri: Array, obstaculos: Array, arco: fl
 func atualizar(p: Variant) -> void:
 	if tipo == "":
 		return
+	if tipo == MARTELO:
+		demolicao.apontar(p)
+		return
 	local_livre = false
 	valido = false
 	if pendente:
 		if pressao.distance_to(vila.cursor) < 4 and vila.tempo-comeco < 0.3:
 			return
 		pendente = false
-	molde.visible = p != null and not barra.get_global_rect().has_point(vila.cursor)
+	molde.visible = p != null and not sobre_os_botoes(vila.cursor)
 	if not molde.visible:
 		aviso.text = tr(tipo) + "   •   " + tr("ESC_CANCELA")
 		return

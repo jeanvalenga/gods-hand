@@ -139,3 +139,19 @@ OBRA_AGUARDA,Clique para aguardar material
 OBRA_FUNDACAO,Fundação
 OBRA_PAREDES,Paredes
 OBRA_ACABAMENTO,Acabamento
+Demolir,Demolir
+ATALHO_MARTELO,Martelo (M)
+DICA_MARTELO,Aponte uma construção ou um trecho de estrada
+NAO_DEMOLIVEL,Esta construção não pode ser demolida
+CLIQUE_DEMOLIR,Clique para demolir
+DEMOLIR_PERGUNTA,Demolir %s?
+DEMOLIR_CONFIRMA,Demolir
+TRECHO_DE_ESTRADA,Trecho de estrada
+OBRA_DE,Obra de %s
+DEMOLIR_VOLTA,Volta em pilhas: %d madeira • %d pedra
+DEMOLIR_NADA_VOLTA,Nenhum material volta
+DEMOLIR_ESTOQUE,O estoque vai pro chão: %d madeira • %d pedra
+DEMOLIR_MORADORES,%d moradores: %d vão para casas livres • %d ficam sem casa
+DEMOLIR_ALINHAMENTO,Desfaz o alinhamento que ela deu (%+d)
+DEMOLIR_DIVIDE_RUA,A rua fica dividida em duas
+DEMOLIR_SEM_ACESSO,%d casas perdem o caminho até a rua

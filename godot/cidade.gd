@@ -23,6 +23,8 @@ var vias: Array[Dictionary] = []
 # Porte (0 aldeia, 1 vila, 2 cidade) e o tempo até o próximo nascimento.
 var nivel := 0
 var nascimento := 12.0
+# 2.8: casas da ilha inicial que o jogador demoliu (nome do nó). As obras do jogador somem do histórico.
+var demolidos: Array = []
 
 func _init(identificador := ID_DO_JOGADOR, de_quem := DONO_JOGADOR, nome_da_cidade := NOME_PADRAO) -> void:
 	id = identificador
@@ -34,7 +36,10 @@ func do_jogador() -> bool:
 
 # O que se grava da cidade sem depender dos nós da ilha. Pessoas e obras são gravadas pelo arquivo.gd.
 func dados() -> Dictionary:
-	return {id=id, dono=dono, nome=nome, estoque=estoque, nivel=nivel, nascimento=nascimento}
+	var d := {id=id, dono=dono, nome=nome, estoque=estoque, nivel=nivel, nascimento=nascimento}
+	if not demolidos.is_empty():
+		d.demolidos = demolidos.duplicate()
+	return d
 
 func carregar(d: Dictionary) -> void:
 	id = d.get("id", ID_DO_JOGADOR)
@@ -43,3 +48,4 @@ func carregar(d: Dictionary) -> void:
 	estoque = d.estoque
 	nivel = d.get("nivel", 0)
 	nascimento = d.get("nascimento", 12.0)
+	demolidos = d.get("demolidos", []).duplicate()

@@ -1421,7 +1421,7 @@ func testar_hud(jogo) -> bool:
 		var tela := root.get_visible_rect()
 		var areas: Array[Rect2] = []
 		for elemento in [v.rotinas.painel, v.rotinas.deus, v.get_node("Topo"), jogo.meta, jogo.atalhos,
-				v.tutu.cartao, c.aviso, c.barra, v.milagres.barra, v.find_child("Controles", true, false)]:
+				v.tutu.cartao, c.aviso, c.barra, c.ferramentas, v.milagres.barra, v.find_child("Controles", true, false)]:
 			var area: Rect2 = elemento.get_global_rect()
 			ok = ok and (elemento != v.tutu.cartao or v.tutu.estado.visible)
 			ok = ok and elemento.is_visible_in_tree() and tela.encloses(area) and area.has_area()

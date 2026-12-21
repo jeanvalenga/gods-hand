@@ -136,6 +136,9 @@ static func restaurar(v, d: Dictionary) -> void:
 	var cidade := cidade_do_jogador(d)
 	for n in r.reservas.keys():
 		v.remover_arvore(n)
+	# 2.8: casas iniciais demolidas saem antes das obras e dos moradores (índice das casas).
+	for nome in cidade.get("demolidos", []):
+		v.construcao.demolicao.tirar_do_cenario(nome)
 	# As flores da chuva voltam antes das obras, para as estradas limparem as que ficaram embaixo.
 	v.milagres.restaurar_flores(d.get("flores", []))
 	for o in cidade.obras:
@@ -315,6 +318,8 @@ static func ler(caminho: String) -> Dictionary:
 			var e = c.entrega_tutu
 			if not e is Dictionary or not e.get("alvo") is Vector3 or not e.get("caminho") is PackedVector2Array or not e.get("vagas") is int:
 				return {}
+		if c.has("demolidos") and (not c.demolidos is Array or c.demolidos.any(func(nome): return not nome is String)):
+			return {}
 		var locais := []
 		if c.has("armazem_inicial"):
 			locais.append(c.armazem_inicial)

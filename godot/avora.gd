@@ -203,7 +203,7 @@ func nitidez(no: Node) -> void:
 func controle(sentido: int) -> void:
 	if sentido == 0:
 		cancelar()
-	elif construcao.tipo in ["","Estrada"]:
+	elif construcao.tipo in ["","Estrada",construcao.MARTELO]:
 		giro += sentido * PI/4
 		atualizar_camera()
 	else:
@@ -217,7 +217,10 @@ func vista(numero: int) -> void:
 			alvo = Vector3(5, 15.36, 22)
 			delta = Vector3(35, 30, 21)
 		2:
-			alvo = $Casa1.position + Vector3.UP * 1.75
+			# A casa 1 pode ter sido demolida (2.8): a vista vai para a primeira casa que sobrou.
+			var casas: Array[Node3D] = construcao.casas_em_ordem()
+			var casa: Node3D = $Casa1 if has_node("Casa1") and $Casa1 in construcao.prontos else (casas[0] if not casas.is_empty() else $Templo)
+			alvo = casa.position + Vector3.UP * 1.75
 			delta = Vector3(7, 3.8, 4)
 		3:
 			alvo = $Tutu.position + Vector3(1, 3, 0)
@@ -290,11 +293,16 @@ func _unhandled_input(event: InputEvent) -> void:
 				cancelar()
 		elif event.keycode == KEY_DELETE and mao_vazia():
 			construcao.cancelar_em(terreno())
-		elif event.keycode in [KEY_Q, KEY_E, KEY_R] and construcao.tipo not in ["", "Estrada"]:
+		elif event.keycode == KEY_M and (mao_vazia() or construcao.tipo == construcao.MARTELO):
+			if construcao.tipo == construcao.MARTELO:
+				cancelar()
+			else:
+				construcao.selecionar(construcao.MARTELO)
+		elif event.keycode in [KEY_Q, KEY_E, KEY_R] and construcao.tipo not in ["", "Estrada", construcao.MARTELO]:
 			construcao.girar(1 if event.keycode == KEY_Q else -1)
 		elif event.keycode >= KEY_1 and event.keycode <= KEY_4:
 			vista(event.keycode - KEY_0)
-		elif event.keycode == KEY_V:
+		elif event.keycode == KEY_V and has_node("Casa1") and $Casa1 in construcao.prontos:
 			vista(2)
 			$Casa1/Visual.trocar(CASA_B if $Casa1/Visual.modelo == CASA_A else CASA_A)
 	elif event is InputEventMouse:
@@ -685,7 +693,7 @@ func _physics_process(dt: float) -> void:
 	milagres.atualizar(dt)
 	simular_aldeoes(dt)
 	if com_foco and ancora == null:
-		if construcao.tipo in ["", "Estrada"]:
+		if construcao.tipo in ["", "Estrada", construcao.MARTELO]:
 			giro += (int(Input.is_key_pressed(KEY_Q)) - int(Input.is_key_pressed(KEY_E))) * dt * 1.6 * Opcoes.valor("velocidade_camera")
 		var movimento := Vector3(
 			eixo(KEY_D, KEY_A, KEY_RIGHT, KEY_LEFT), 0,
