@@ -139,6 +139,9 @@ func _init(cena: Node3D) -> void:
 	for predio in vila.get_children():
 		if predio.has_meta("tipo_predio"):
 			prontos[predio] = predio.get_meta("tipo_predio")
+	var inicial := vila.get_node("Deposito")
+	prontos[inicial] = "Armazém"
+	vila.armazens.registrar(inicial,true)
 	tinta.cull_mode = BaseMaterial3D.CULL_DISABLED
 	tinta.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	tinta.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -169,7 +172,7 @@ func adicionar_botao(nome: String) -> void:
 	var b := Button.new()
 	b.name = nome
 	b.toggle_mode = true
-	b.custom_minimum_size = Vector2(205, 66)
+	b.custom_minimum_size = Vector2(135 if nome=="Estrada" else 165, 66)
 	b.text = tr(nome) + "\n" + (tr("PRECO_ESTRADA") if nome == "Estrada" else tr("PRECO_PREDIO") % [preco.x,preco.y])
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.focus_mode = Control.FOCUS_NONE
@@ -551,7 +554,7 @@ func destacar_ponta(chao: Variant) -> void:
 	var solo = vila.solo_em(Vector3(ponta.ponto.x, 0, ponta.ponto.y))
 	marca_ponta.position = (solo if solo != null else Vector3(ponta.ponto.x, 0, ponta.ponto.y)) + Vector3.UP * 0.35
 
-func copiar(p: Vector3) -> bool:
+func predio_no_raio(p: Vector3) -> Node3D:
 	var perto := INF
 	var alvo: Node3D
 	for n: Node3D in prontos:
@@ -562,6 +565,10 @@ func copiar(p: Vector3) -> bool:
 			if d < perto:
 				perto = d
 				alvo = n
+	return alvo
+
+func copiar(p: Vector3) -> bool:
+	var alvo := predio_no_raio(p)
 	var q := Vector2(p.x,p.z)
 	if alvo:
 		selecionar(prontos[alvo])
@@ -1503,10 +1510,10 @@ func atualizar(p: Variant) -> void:
 	limpar.clear()
 	custo = preco_base(tipo)
 	var ok := validar_estrada(p) if tipo == "Estrada" else validar_predio(p)
-	var estoque: Dictionary = vila.rotinas.estoque
+	var armazens = vila.armazens
 	# A estrada cobra por trecho, quando ele começa. Para começar basta ter madeira para o primeiro.
 	var preciso := Vector2i(mini(custo.x,1),0) if tipo == "Estrada" else custo
-	var falta := (preciso-Vector2i(estoque.madeira,estoque.pedra)).max(Vector2i.ZERO)
+	var falta := (preciso-Vector2i(armazens.total("madeira",true),armazens.total("pedra",true))).max(Vector2i.ZERO)
 	valido = ok and falta == Vector2i.ZERO
 	var rampa_marcada := tipo == "Estrada" and inicio != null and motivo == tr(AVISO_INCLINACAO) and falta == Vector2i.ZERO
 	tinta.albedo_color = Color("69ff8180") if valido or rampa_marcada else Color("ff302780")
@@ -1545,8 +1552,8 @@ func confirmar() -> void:
 			fim = trilha[trilha.size()-1]
 			desenhar_faixa()
 	else:
-		r.estoque.madeira -= custo.x
-		r.estoque.pedra -= custo.y
+		vila.armazens.pagar("madeira",custo.x)
+		vila.armazens.pagar("pedra",custo.y)
 	instalar()
 
 func instalar() -> void:
@@ -1720,6 +1727,8 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 			if n.has_node("Lote"):
 				n.get_node("Lote").disabled = false
 			prontos[n] = obra.tipo
+			if obra.tipo == "Armazém":
+				vila.armazens.registrar(n)
 			if ficha_de(n).vagas > 0:
 				vila.cenario.registrar(n)
 			if not restaurando:
@@ -1796,7 +1805,7 @@ func avancar_trecho(obra: Dictionary, k: int, dt: float, restaurando: bool) -> f
 # Estrada sem aldeão (carregar o jogo e testes): os trechos em ordem, da ponta ligada à vila em diante.
 # Cada trecho cobra do armazém quando começa; sem madeira, a obra para.
 func trabalhar_estrada(obra: Dictionary, dt: float, restaurando: bool) -> void:
-	var estoque: Dictionary = vila.rotinas.estoque
+	var armazens = vila.armazens
 	while dt > 0.0001:
 		var k := trecho_livre(obra, [])
 		if k < 0:
@@ -1804,10 +1813,10 @@ func trabalhar_estrada(obra: Dictionary, dt: float, restaurando: bool) -> void:
 		if not obra.pagos[k]:
 			var preco := 1 if obra.cobra[k] else 0
 			if not restaurando:
-				if estoque.madeira < preco:
+				if armazens.total("madeira",true) < preco:
 					obra.parada = true
 					return
-				estoque.madeira -= preco
+				armazens.pagar("madeira",preco)
 			pagar_trecho(obra, k)
 		dt -= avancar_trecho(obra, k, dt, restaurando)
 

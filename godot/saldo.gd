@@ -18,7 +18,7 @@ func _init(material: String, capacidade: int, local := {}) -> void:
 	estoque = local
 
 func receber(unidades: int) -> int:
-	var aceitas := clampi(unidades, 0, maxi(0, limite - quantidade))
+	var aceitas := clampi(unidades, 0, vagas())
 	quantidade += aceitas
 	return unidades - aceitas
 
@@ -33,4 +33,19 @@ func retirar(dono: int) -> int:
 	var n := mini(quantidade, reservas.get(dono, 0))
 	reservas.erase(dono)
 	quantidade -= n
+	return n
+
+# As viagens reservam espaço livre. Não alteram o estoque antes da chegada.
+var entradas := {}
+var a_caminho: int:
+	get: return entradas.values().reduce(func(a,b): return a+b, 0)
+
+func vagas() -> int:
+	return maxi(0, limite - quantidade - a_caminho)
+
+func reservar_entrada(dono: int, qtd: int) -> int:
+	entradas.erase(dono)
+	var n := mini(qtd, vagas())
+	if n > 0:
+		entradas[dono] = n
 	return n

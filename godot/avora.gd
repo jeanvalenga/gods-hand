@@ -67,6 +67,7 @@ var pos_pressao := Vector2.ZERO
 var pose_original: Transform3D
 var pedras := preload("res://pedra_fisica.gd").new()
 # R14: árvores em movimento usam RigidBody3D; paradas, voltam a ser nós comuns.
+var armazens = preload("res://armazens.gd").new(self)
 var lenha = preload("res://madeira.gd").new(self)
 var arvores = preload("res://arvore_fisica.gd").new(self)
 var quedas := {}
@@ -705,10 +706,10 @@ func _physics_process(dt: float) -> void:
 	var mao_livre: bool = chao != null and iluminado == null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == ""
 	# R15: a ponta de rua sob a mão ganha um anel; dali o arrasto puxa uma estrada nova.
 	construcao.destacar_ponta(chao if mao_livre else null)
-	if mao_livre:
-		var casa: Node3D = construcao.casa_no_raio(camera.global_position, chao)
-		if casa:
-			texto_casa = rotinas.texto_ocupacao(casa)
+	var predio: Node3D = construcao.predio_no_raio(chao) if mao_livre else null
+	texto_casa = armazens.dica(predio if predio in armazens.locais else null,cursor,dt)
+	if predio and construcao.ficha_de(predio).vagas > 0:
+		texto_casa = rotinas.texto_ocupacao(predio)
 	if not texto_casa.is_empty():
 		construcao.aviso.text = texto_casa
 	elif not dica_casa.is_empty() and construcao.aviso.text == dica_casa:
@@ -845,6 +846,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 				if m.corpo == objeto:
 					m.animar("Man_Death")
 					m.fonte = null
+					m.entrega = null
 					rotinas.moradores.erase(m)
 					break
 			caixas.erase(objeto)
@@ -855,12 +857,15 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 		return
 	var pedra := objeto.scene_file_path.ends_with("/pedra.glb")
 	var p := Vector2(solo.x,solo.z)
-	if fonte and p.distance_to(rotinas.plano($Deposito.position)) < 5.5:
+	var armazem: Node3D = armazens.proximo(p) if fonte else null
+	if armazem:
 		som.tocar("entrega")
 		if pedra:
-			rotinas.estoque.pedra += 3
+			var sobra: int = lenha.entregar(3,armazem,"pedra")
+			if sobra>0:
+				lenha.criar(solo,sobra,false,"pedra")
 		else:
-			var sobra: int = lenha.entregar(lenha.rendimento(objeto))
+			var sobra: int = lenha.entregar(lenha.rendimento(objeto),armazem)
 			if sobra > 0:
 				lenha.criar(solo, sobra)
 			missao("Madeira")

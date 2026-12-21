@@ -1591,7 +1591,7 @@ func testar_partida() -> bool:
 	print("Árvore deitada na mesma posição após recarga ", preservada)
 	ok = ok and preservada
 	ok = ok and c.obras.size() == 1 and c.obras[0].feito == 4.5 and c.vias.back().pronta
-	ok = ok and c.prontos.size() == 10 and c.historico.all(func(o): return o.modelo.is_visible_in_tree())
+	ok = ok and c.prontos.size() == 11 and c.historico.all(func(o): return o.modelo.is_visible_in_tree())
 	ok = ok and indices_mato(v) == mato_final
 	var barra: ProgressBar = c.obras[0].placa
 	ok = ok and not barra.show_percentage and is_equal_approx(barra.ratio, 4.5 / c.obras[0].total)
@@ -2245,7 +2245,11 @@ func testar_arrasto_praca(vila) -> bool:
 	vila.cancelar()
 	vila.alvo = anterior
 	vila.atualizar_camera()
-	for uv in [Vector2(-9,0), Vector2(0,0), Vector2(30,15), Vector2(8,11.5), Vector2(30,30)]:
+	# O raio em (-9,0) atinge o armazém inicial, que agora pode ser copiado.
+	q = c.cidade(-9,0)
+	ok = ok and c.copiar(vila.solo_em(Vector3(q.x,0,q.y))) and c.tipo == "Armazém"
+	vila.cancelar()
+	for uv in [Vector2(0,0), Vector2(30,15), Vector2(8,11.5), Vector2(30,30)]:
 		q = c.cidade(uv.x, uv.y)
 		# Estradas 2: qualquer ponto de uma rua serve de saída (a rua de terra em (30, 15) também).
 		var esperado = uv.y == 11.5 or uv.y == 30 or uv == Vector2(30, 15)

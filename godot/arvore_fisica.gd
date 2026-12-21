@@ -102,7 +102,7 @@ func avancar(arvore: Node3D, dt: float) -> bool:
 		return true
 	var solo = v.solo_em(base)
 	var no_chao: bool = solo != null and base.y - solo.y < 2.5
-	if no_chao and Vector2(base.x, base.z).distance_to(v.rotinas.plano(v.get_node("Deposito").position)) < 5.5:
+	if no_chao and v.armazens.proximo(Vector2(base.x,base.z)):
 		var vel := corpo.linear_velocity
 		encerrar(arvore)
 		v.pousar(arvore, solo, vel, false, true, true)
@@ -181,9 +181,8 @@ func refazer_obstaculos() -> void:
 	var vistas := {}
 	# Construções, poço, templo e o Tutu: caixas altas sobre o lote. O depósito fica aberto: árvore
 	# que cai nele é entregue.
-	var deposito: Vector2 = v.rotinas.plano(v.get_node("Deposito").position)
 	for lote: Rect2 in v.fixos:
-		if not lote.has_area() or not alcance.call(lote.get_center()) or lote.has_point(deposito):
+		if not lote.has_area() or not alcance.call(lote.get_center()) or v.armazens.proximo(lote.get_center(),0.8):
 			continue
 		var centro := lote.get_center()
 		var solo = v.solo_em(Vector3(centro.x, 0, centro.y))

@@ -39,7 +39,11 @@ static func predios() -> Dictionary[String, Ficha]:
 	var totem := Ficha.new(Vector2i(6, 6), 1.1, 8, -14, criar_totem)
 	santuario.permite_oracao = true
 	totem.permite_oracao = true
-	return {"Casa": casa, "Santuário": santuario, "Totem": totem}
+	var armazem := Ficha.new(Vector2i(10,4),4.2,14,0,criar_armazem)
+	return {"Casa": casa, "Santuário": santuario, "Totem": totem, "Armazém": armazem}
+
+static func criar_armazem() -> Node3D:
+	return preload("res://modelos/deposito.glb").instantiate()
 
 static func criar_casa() -> Node3D:
 	return preload("res://casa.tscn").instantiate()

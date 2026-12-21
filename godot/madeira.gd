@@ -21,7 +21,7 @@ func armazenar(n: int) -> int:
 	return deposito.receber(n)
 
 func cheia() -> bool:
-	return deposito.quantidade >= deposito.limite
+	return v.armazens.vagas("madeira",false) == 0
 
 func rendimento(n: Node3D) -> int:
 	return mini(CARGA, v.rotinas.reservas.get(n, 0))
@@ -53,6 +53,27 @@ func modelo(camadas: int) -> ArrayMesh:
 	modelos[camadas] = st.commit()
 	return modelos[camadas]
 
+func modelo_pedra(nivel: int) -> ArrayMesh:
+	if modelos.has(-nivel):
+		return modelos[-nivel]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rocha := SphereMesh.new()
+	rocha.radial_segments = 6
+	rocha.rings = 3
+	rocha.height = 0.72
+	for j in nivel:
+		for i in 5-j:
+			var angulo := TAU*i/(5-j) + j
+			var centro := Vector3(0,0.17+j*0.29,0)+Vector3.RIGHT.rotated(Vector3.UP,angulo)*(0.46-0.11*j)
+			var forma := Basis(Vector3.UP,angulo).scaled(Vector3(0.64,0.54,0.67))
+			st.append_from(rocha,0,Transform3D(forma,centro))
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("878b93")
+	st.set_material(material)
+	modelos[-nivel] = st.commit()
+	return modelos[-nivel]
+
 func atualizar(n: MeshInstance3D) -> void:
 	var qtd: int = pilhas[n].quantidade
 	if qtd <= 0:
@@ -60,23 +81,23 @@ func atualizar(n: MeshInstance3D) -> void:
 		v.caixas.erase(n)
 		n.queue_free()
 		return
-	n.mesh = modelo(ceili(float(qtd)/CARGA))
+	var nivel := ceili(float(qtd)/CARGA)
+	n.mesh = modelo(nivel) if pilhas[n].tipo == "madeira" else modelo_pedra(nivel)
 	n.set_meta("peso_lenha", float(qtd)/MAX_PILHA)
 	v.caixas[n] = n.mesh.get_aabb()
 
-func criar(p: Vector3, qtd: int, patio := false) -> MeshInstance3D:
+func criar(p: Vector3, qtd: int, patio := false, tipo := "madeira") -> MeshInstance3D:
 	assert(qtd > 0 and qtd <= MAX_PILHA)
 	var n := MeshInstance3D.new()
-	n.name = "Lenha"
+	n.name = "Lenha" if tipo == "madeira" else "Pedras"
 	n.position = p
 	n.set_meta("patio", patio)
 	v.add_child(n)
-	pilhas[n] = Saldo.new("madeira", MAX_PILHA, {"madeira": qtd})
+	pilhas[n] = Saldo.new(tipo, MAX_PILHA, {tipo: qtd})
 	atualizar(n)
 	return n
 
-func lugar_no_patio() -> Vector3:
-	var centro: Vector3 = v.get_node("Deposito").position
+func lugar_no_patio(centro: Vector3) -> Vector3:
 	for raio in range(6, 100, 2):
 		for i in raio*3:
 			var p := centro + Vector3.RIGHT.rotated(Vector3.UP, TAU*i/(raio*3))*raio
@@ -85,13 +106,17 @@ func lugar_no_patio() -> Vector3:
 				return solo
 	return Vector3.INF
 
-func entregar(qtd: int) -> int:
-	var sobra := armazenar(qtd)
+func entregar(qtd: int, local: Node3D = null, tipo := "madeira") -> int:
+	if not local:
+		local = v.armazens.inicial
+	return excedente(v.armazens.receber(local,tipo,qtd),local,tipo)
+
+func excedente(sobra: int, local: Node3D, tipo: String) -> int:
 	if sobra <= 0:
 		return 0
-	var centro: Vector3 = v.get_node("Deposito").position
+	var centro := local.position
 	var candidatas := pilhas.keys().filter(func(n):
-		return n != v.segurado and n not in v.voos and pilhas[n].quantidade < MAX_PILHA \
+		return pilhas[n].tipo == tipo and n != v.segurado and n not in v.voos and pilhas[n].quantidade < MAX_PILHA \
 			and n.position.distance_squared_to(centro) <= 16*16 and v.construcao.lugar_de_arvore(v.rotinas.plano(n.position)))
 	candidatas.sort_custom(func(a,b): return a.position.distance_squared_to(centro) < b.position.distance_squared_to(centro))
 	for n in candidatas:
@@ -101,11 +126,11 @@ func entregar(qtd: int) -> int:
 		if sobra == 0:
 			return 0
 	while sobra > 0:
-		var p := lugar_no_patio()
+		var p := lugar_no_patio(centro)
 		if not p.is_finite():
 			break # Manter a sobra com o transportador.
 		var lote := mini(sobra, MAX_PILHA)
-		criar(p, lote, true)
+		criar(p, lote, true, tipo)
 		sobra -= lote
 	return sobra
 
@@ -116,11 +141,12 @@ func soltar(n: MeshInstance3D, solo: Variant) -> void:
 		n.position = solo
 		n.rotation = Vector3.ZERO
 		n.set_meta("patio", false)
-		if solo.distance_to(v.get_node("Deposito").position) < 5.5:
+		var local: Node3D = v.armazens.proximo(v.rotinas.plano(solo))
+		if local:
 			# A própria pilha não pode receber o seu excedente.
 			var saldo = pilhas[n]
 			pilhas.erase(n)
-			saldo.quantidade = entregar(saldo.quantidade)
+			saldo.quantidade = entregar(saldo.quantidade,local,saldo.tipo)
 			pilhas[n] = saldo
 	atualizar(n)
 

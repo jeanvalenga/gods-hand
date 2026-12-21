@@ -25,7 +25,12 @@ var arremessou := false
 var vitima: Node3D
 var segurar := 0.0
 var arvore: Node3D
-var carga: Node3D
+var armazem: Node3D
+var carga: Node3D:
+	set(valor):
+		if valor != carga:
+			liberar_entrega()
+		carga = valor
 var menu := HBoxContainer.new()
 var estado := Label.new()
 var barra: ProgressBar
@@ -149,7 +154,52 @@ func chamar_tutu() -> void:
 	seguir = 18
 	parar()
 
+func liberar_entrega() -> void:
+	if armazem:
+		vila.armazens.saldo(armazem,"madeira").entradas.erase(get_instance_id())
+		armazem = null
+
+func reservar_entrega(n: Node3D, qtd: int, rota: PackedVector2Array) -> void:
+	liberar_entrega()
+	armazem = n
+	vila.armazens.saldo(n,"madeira").reservar_entrada(get_instance_id(),qtd)
+	destino = vila.rotinas.plano(n.position)
+	caminho = rota
+
+func levar_madeira(p: Vector2) -> void:
+	var locais = vila.armazens
+	var qtd: int = vila.lenha.rendimento(carga)
+	if not armazem:
+		var viagem: Dictionary = locais.rota(corpo.position,"madeira",true)
+		if viagem.is_empty():
+			vila.voos[carga] = Vector3.ZERO
+			carga = null
+			return
+		reservar_entrega(viagem.local,qtd,vila.rotinas.suavizar(viagem.caminho,p,mapa))
+	if not caminho.is_empty() and p.distance_to(destino) >= 8:
+		return
+	var n := armazem
+	liberar_entrega()
+	var sobra: int = locais.receber(n,"madeira",qtd)
+	if sobra > 0:
+		vila.rotinas.reservas[carga] = sobra
+		var outra: Dictionary = locais.rota(corpo.position,"madeira",true) if locais.vagas("madeira")>0 else {}
+		if not outra.is_empty() and outra.saldo.vagas()>0:
+			reservar_entrega(outra.local,sobra,outra.caminho)
+			return
+		sobra = vila.lenha.excedente(sobra,n,"madeira")
+		if sobra > 0:
+			vila.lenha.criar(corpo.position,sobra)
+	vila.remover_arvore(carga)
+	carga = null
+	vila.som.tocar("entrega")
+	vila.missao("Madeira")
+	arremessou = false
+	recente = 14
+	parar()
+
 func parar() -> void:
+	liberar_entrega()
 	caminho.clear()
 	destino = Vector2.INF
 
@@ -258,21 +308,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 				vitima = null
 	elif carga:
 		velocidade = 4.8
-		var deposito: Vector2 = r.plano(vila.get_node("Deposito").position)
-		if p.distance_to(deposito) < 8:
-			var sobra: int = vila.lenha.entregar(vila.lenha.rendimento(carga))
-			if sobra > 0:
-				vila.lenha.criar(corpo.position, sobra)
-			vila.remover_arvore(carga)
-			carga = null
-			vila.som.tocar("entrega")
-			vila.missao("Madeira")
-			arremessou = false
-			recente = 14
-			parar()
-		elif not ir(deposito) or caminho.is_empty():
-			vila.voos[carga] = Vector3.ZERO
-			carga = null
+		levar_madeira(p)
 	elif is_instance_valid(arvore):
 		velocidade = 4.8
 		if not disponivel(arvore):

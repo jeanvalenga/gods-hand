@@ -7,6 +7,11 @@ class Morador:
 	# Entrada da casa onde mora (R13). Nulo: sem casa, descansa na praça.
 	var casa: Node3D
 	var tipo: String
+	var entrega: RefCounted:
+		set(n):
+			if entrega:
+				entrega.entradas.erase(get_instance_id())
+			entrega = n
 	var saldo: RefCounted
 	var fonte: Node3D:
 		set(n):
@@ -95,6 +100,7 @@ class Morador:
 				direcao_final = INF
 
 	func esperar() -> void:
+		entrega = null
 		if chamas:
 			chamas.queue_free()
 			chamas = null
@@ -790,7 +796,7 @@ func reservar(livres: Array[Morador], tarefa: Node3D, alvo: Vector3, estado: Str
 
 func convocar_obras(livres: Array[Morador]) -> void:
 	var c = vila.construcao
-	var madeira_livre: int = estoque.madeira
+	var madeira_livre: int = vila.armazens.total("madeira",true)
 	for m in moradores:
 		if m.estado == "madeira_obra":
 			madeira_livre -= 1
@@ -842,7 +848,8 @@ func distribuir() -> void:
 	var ocupadas := {}
 	var lenha = vila.lenha
 	var vagas := limite_lenhadores()
-	var espaco: int = lenha.deposito.limite - estoque.madeira
+	var espaco: int = vila.armazens.vagas("madeira",false)
+	var pedras: int = vila.armazens.vagas("pedra")
 	for m in moradores:
 		# A meta já inclui as unidades cortadas durante esta viagem.
 		if m.tipo == "madeira":
@@ -853,6 +860,8 @@ func distribuir() -> void:
 					espaco -= lenha.rendimento(m.fonte)
 			elif m.saldo:
 				espaco -= m.saldo.reservas.get(m.get_instance_id(), 0)
+		elif m.saldo:
+			pedras -= m.saldo.reservas.get(m.get_instance_id(),0)
 		if m.fonte:
 			ocupadas[m.fonte] = true
 		elif m.disponivel_em <= relogio and (m.estado in ["livre", "passear", "passeio_pausa"] or (m.estado in ["em_casa", "praca"] and m.sem_tarefa)):
@@ -870,7 +879,7 @@ func distribuir() -> void:
 	if not madeira.is_empty() and (not lenha.caidas.is_empty() or not lenha.pilhas.is_empty()):
 		var fila: Array = lenha.caidas.keys()
 		for n in lenha.pilhas:
-			if espaco > 0 or not n.get_meta("patio"):
+			if lenha.pilhas[n].tipo == "madeira" and (espaco > 0 or not n.get_meta("patio")):
 				fila.append(n)
 		var centro: Vector3 = vila.get_node("Deposito").position
 		fila.sort_custom(func(a,b):
@@ -902,6 +911,18 @@ func distribuir() -> void:
 					espaco -= coletor.saldo.reservas[coletor.get_instance_id()]
 	if livres.is_empty() or orcamento <= 0:
 		return
+	if pedras > 0 and not lenha.pilhas.is_empty():
+		var carregadores := livres.filter(func(m): return m.tipo == "pedra")
+		for n in lenha.pilhas:
+			if pedras <= 0 or carregadores.is_empty() or orcamento <= 0:
+				break
+			if lenha.pilhas[n].tipo != "pedra" or n in ocupadas or n == vila.segurado or n in vila.voos:
+				continue
+			var coletor := reservar(carregadores,n,n.position,"buscar")
+			if coletor:
+				livres.erase(coletor)
+				lenha.atribuir(coletor,n,mini(3,pedras))
+				pedras -= coletor.saldo.reservas[coletor.get_instance_id()]
 	var fontes := {"madeira": [], "pedra": []}
 	for n in reservas:
 		if n in lenha.caidas or n in ocupadas or reservas[n] <= 0 or n == vila.segurado or n == vila.tutu.carga or n in vila.voos or n in vila.milagres.incendios:
@@ -909,7 +930,8 @@ func distribuir() -> void:
 		if tentativas.has(n.get_instance_id()) and tentativas[n.get_instance_id()].depois > relogio:
 			continue
 		if n.scene_file_path.ends_with("/pedra.glb"):
-			fontes.pedra.append(n)
+			if pedras > 0:
+				fontes.pedra.append(n)
 		elif espaco > 0 and vagas > 0:
 			fontes.madeira.append(n)
 	# Alternar para que a fila de madeira nunca monopolize as buscas.
@@ -1376,7 +1398,7 @@ func pegar_trecho(m: Morador, obra: Dictionary) -> bool:
 	if k < 0:
 		return false
 	if c.trecho_precisa_madeira(obra, k) and m.madeira < 1:
-		if estoque.madeira < 1:
+		if vila.armazens.total("madeira",true) < 1:
 			# Sem madeira no armazém: a obra para até chegar mais.
 			if equipe.is_empty():
 				obra.parada = true
@@ -1408,7 +1430,7 @@ func construir_estrada(m: Morador, dt: float) -> void:
 			if m.madeira < 1:
 				# Acabou a madeira que trouxe: volta no armazém buscar mais.
 				var outros := moradores.any(func(outro): return outro != m and outro.obra == obra)
-				if estoque.madeira >= 1 and ir(m, vila.get_node("Deposito").position, "madeira_obra"):
+				if vila.armazens.total("madeira",true) >= 1 and ir(m, vila.get_node("Deposito").position, "madeira_obra"):
 					return
 				if not outros:
 					obra.parada = true
@@ -1443,11 +1465,11 @@ func oracao_cheia() -> bool:
 
 func decidir(m: Morador) -> void:
 	if m.carga > 0:
-		ir(m, vila.get_node("Deposito").position, "entregar")
+		vila.armazens.despachar(m)
 		return
 	if m.madeira > 0:
 		# Sobrou madeira da estrada: devolve no armazém.
-		ir(m, vila.get_node("Deposito").position, "entregar")
+		vila.armazens.despachar(m)
 		return
 	var rezando := oracao_cheia()
 	var primeira_reza := moradores.find(m) == 2 and not m.ja_rezou
@@ -1612,7 +1634,7 @@ func andar(m: Morador, dt: float) -> void:
 			for outro in moradores:
 				if outro != m and outro.estado == "madeira_obra":
 					a_caminho += 1
-			var disponivel := maxi(1, estoque.madeira - a_caminho) if estoque.madeira > 0 else 0
+			var disponivel := maxi(1, vila.armazens.total("madeira",true) - a_caminho) if vila.armazens.total("madeira",true) > 0 else 0
 			var lote := mini(mini(LOTE_ESTRADA, disponivel), maxi(falta, 1))
 			if lote < 1 and m.madeira < 1:
 				if not moradores.any(func(outro): return outro != m and outro.obra == m.obra):
@@ -1621,7 +1643,7 @@ func andar(m: Morador, dt: float) -> void:
 				m.esperar()
 				return
 			lote = maxi(lote, 0)
-			estoque.madeira -= lote
+			vila.armazens.pagar("madeira",lote)
 			m.madeira += lote
 			mostrar_pacote(m)
 			if m.obra.parada:
@@ -1630,16 +1652,7 @@ func andar(m: Morador, dt: float) -> void:
 			if not ir(m, posto_de_trecho(m.obra, m.trecho), "canteiro"):
 				m.esperar()
 		"entregar":
-			if m.tipo == "madeira":
-				m.carga = vila.lenha.entregar(m.carga)
-			else:
-				estoque[m.tipo] += m.carga
-				m.carga = 0
-			if m.madeira > 0:
-				m.madeira = vila.lenha.entregar(m.madeira)
-			mostrar_pacote(m)
-			m.viagens += 1
-			m.esperar()
+			vila.armazens.chegada(m)
 		"passear":
 			m.estado = "passeio_pausa"
 			m.tempo = randf_range(PAUSA_NO_PASSEIO.x, PAUSA_NO_PASSEIO.y)
@@ -1952,7 +1965,7 @@ func atualizar_painel() -> void:
 	for m in moradores:
 		if m.estado == "rezar":
 			em_oracao += 1
-	var cidade: String = tr("PAINEL_CIDADE") % [estoque.madeira, estoque.pedra, moradores.size(), vila.construcao.capacidade()]
+	var cidade: String = tr("PAINEL_CIDADE") % [vila.armazens.total("madeira"), vila.armazens.total("pedra"), moradores.size(), vila.construcao.capacidade()]
 	if sem_teto > 0:
 		cidade += "\n" + tr("PAINEL_SEM_CASA") % sem_teto
 	painel.text = cidade if porte.is_empty() else porte + "\n" + cidade

@@ -32,7 +32,7 @@ func avancar(v, pedra: Node3D, dt: float, tronco := false) -> void:
 				ponto.y = altura
 				# Quicar no impacto. Na encosta, a gravidade tangencial vence o atrito.
 				vel = resposta_solo(vel, solo.normal, h, tronco)
-				if Vector2(ponto.x,ponto.z).distance_to(v.rotinas.plano(v.get_node("Deposito").position)) < 5.5:
+				if v.armazens.proximo(Vector2(ponto.x,ponto.z)):
 					v.voos.erase(pedra)
 					v.pousar(pedra, solo.position, vel)
 					return
