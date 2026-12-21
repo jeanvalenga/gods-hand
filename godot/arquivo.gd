@@ -42,6 +42,9 @@ static func capturar(v) -> Dictionary:
 		if o.has("trilha"):
 			d.pontos = o.trilha
 			d.feitos = o.feitos.duplicate()
+			d.pagos = o.pagos.duplicate()
+		else:
+			d.entregue = o.entregue.duplicate()
 		if o.modelo in v.armazens.locais:
 			d.armazem = v.armazens.dados(o.modelo)
 		cidade.obras.append(d)
@@ -55,6 +58,18 @@ static func capturar(v) -> Dictionary:
 		# R13: índice da casa onde mora; -1 sem casa.
 		cidade.pessoas.append({casa=casas.find(m.casa.get_parent()) if m.casa else -1, corpo=dados_corpo,
 			variante=m.corpo.get_meta("variante"), tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, madeira=m.madeira, viagens=m.viagens, rezou=m.ja_rezou})
+		if not m.frete.is_empty() or (m.trecho >= 0 and m.madeira > 0 and not m.obra.is_empty()):
+			cidade.pessoas.back().frete = v.suprimentos.dados(m,indices)
+			# Remover a chave transitória. A viagem recria a reserva com o novo id.
+			if not m.frete.is_empty() and not m.frete.retirado and m.frete.n in v.armazens.locais:
+				var local = cidade.armazem_inicial
+				if m.frete.n != v.armazens.inicial:
+					for obra in cidade.obras:
+						if obra.has("armazem") and obra.transform.origin == m.frete.n.position:
+							local = obra.armazem
+							break
+				local[m.frete.tipo].reservas.erase(m.get_instance_id())
+			continue
 		# Uma reserva por árvore. O índice da pessoa vale apenas neste save.
 		if m.meta_corte > 0 and m.fonte in r.reservas and m.estado in ["sair", "buscar", "trabalhar"] \
 				and m.fonte != v.segurado and m.fonte != t.carga and m.fonte not in v.voos \
@@ -203,7 +218,9 @@ static func restaurar(v, d: Dictionary) -> void:
 	v.armazens.restaurar(v.armazens.inicial,cidade.get("armazem_inicial",{}))
 	for i in cidade.pessoas.size():
 		var m = r.moradores[i]
-		if m.estado == "entregar":
+		if cidade.pessoas[i].has("frete"):
+			v.suprimentos.restaurar(m,cidade.pessoas[i].frete,pilhas)
+		elif m.estado == "entregar":
 			var n = v.armazens.proximo(r.plano(m.alvo),0.1)
 			if n:
 				m.entrega = v.armazens.saldo(n,m.tipo if m.carga>0 else "madeira")
@@ -293,6 +310,12 @@ static func ler(caminho: String) -> Dictionary:
 		if c.has("armazem_inicial"):
 			locais.append(c.armazem_inicial)
 		for obra in c.obras:
+			if obra.has("pagos") and (not obra.pagos is Array or obra.pagos.size()!=obra.feitos.size()):
+				return {}
+			if obra.has("entregue"):
+				for tipo in ["madeira","pedra"]:
+					if not obra.entregue is Dictionary or not obra.entregue.get(tipo) is int or obra.entregue[tipo]<0:
+						return {}
 			if obra.has("armazem"):
 				if obra.tipo != "Armazém" or obra.feito < preload("res://catalogo.gd").predios()["Armazém"].trabalho:
 					return {}
@@ -315,6 +338,20 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			saldos.append(item.quantidade)
 		for pessoa in c.pessoas:
+			if pessoa.has("frete"):
+				var f = pessoa.frete
+				if not f is Dictionary or not f.has_all(["obra","estado","caminho","alvo","saida","posto","trecho"]) or not f.obra is int or f.obra<0 or f.obra>=c.obras.size() or not f.caminho is PackedVector2Array:
+					return {}
+				if f.has("tipo"):
+					if f.tipo not in ["madeira","pedra"] or not f.get("qtd") is int or f.qtd<1 or f.qtd>4 or not f.get("destino") is Vector3 or not f.get("retirado") is bool:
+						return {}
+					if not f.retirado:
+						if not f.get("local") is Vector3 or not f.get("pilha") is int or f.pilha < -1 or f.pilha >= saldos.size():
+							return {}
+						if f.pilha>=0:
+							saldos[f.pilha] -= f.qtd
+							if saldos[f.pilha]<0:
+								return {}
 			if not pessoa.has("transporte"):
 				continue
 			var t = pessoa.transporte
