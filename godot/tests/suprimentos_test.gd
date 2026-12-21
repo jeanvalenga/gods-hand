@@ -124,7 +124,7 @@ func testar() -> void:
 	livres(v)
 	r.atualizar(0.3)
 	conferir(v.lenha.deposito.reservado==3,"Cancelamento durante a busca")
-	v.construcao.cancelar_em(o.alvo)
+	v.construcao.cancelar_obra(o)
 	conferir(zerou(v) and r.estoque.madeira==3 and v.lenha.pilhas.size()==1 and v.lenha.pilhas.values()[0].quantidade==3 and o not in v.construcao.historico,"Cancelamento devolve material no lote")
 	var nova = iniciar(v)
 	var pilha = v.lenha.pilhas.keys()[0]

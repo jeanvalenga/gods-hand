@@ -240,13 +240,13 @@ Godot 4.8 sem tela, `desempenho_cpu.gd -- --populacoes=300,1500`, main `4abd35e`
 - [ ] **2.2.5** · Carregar um save com obra pela metade feito antes da 2.2.5. O prédio volta em tamanho normal, cortado na altura certa.
 
 - [ ] **2.2.4** · Construir uma casa e um armazém. Conferir só toras na casa e também pedras no armazém. Girar a câmera, observar as pilhas crescerem com as entregas e diminuírem durante a obra. Conferir que a mão não as pega, que somem junto com a placa e que estradas continuam sem pilhas.
-- [ ] **2.2.4** · Salvar com o armazém pela metade, carregar e comparar as pilhas. Cancelar com Delete e recolher só a sobra. A 50% exatos devem restar 5 madeiras e 2 pedras.
+- [ ] **2.2.4** · Salvar com o armazém pela metade, carregar e comparar as pilhas. Demolir com o martelo e recolher a sobra. A 50% exatos voltam o que sobrou entregue mais 75% do consumido.
 
 - [ ] **Revisão 2.2.3** · Fazer uma rua longa e observar o construtor usar a mesma carga em vários trechos. Cancelar uma extensão parcialmente pronta com tronco caído na junção. Conferir se a rua original continua acessível e os aldeões desviam do tronco. Cancelar uma casa perto de outras e observar se há engasgo.
 
 - [ ] **2.2.3** · Confirmar duas casas com madeira para uma só. Conferir prioridade da mais antiga, contador, equipe livre na espera e retomada após entregar madeira. Comparar a rota até uma pilha próxima com a de um armazém distante.
 - [ ] **2.2.3** · Salvar a caminho da fonte e depois com a carga na mão. Recarregar cada vez, conferir os totais e as reservas zeradas no fim. Repetir em estrada.
-- [ ] **2.2.3** · Com a mão vazia, apontar o lote e apertar Delete após uma entrega parcial. Conferir pilhas recuperáveis, reservas liberadas e lote livre. Repetir numa estrada em andamento.
+- [ ] **2.2.3** · Com o martelo, demolir a obra após uma entrega parcial. Conferir pilhas recuperáveis, reservas liberadas e lote livre. Repetir numa estrada em andamento.
 
 - [ ] **2.2.2** · Abrir save antigo e conferir o excedente no armazém inicial. Construir pela barra, copiar e girar. Conferir custo de 10 madeiras e 4 pedras, pilhas no lote, dica ao parar a mão e soma no HUD.
 - [ ] **Entregas** · Lotar um prédio e observar aldeões e Tutu indo ao próximo. Lotar todos e conferir o pátio mais próximo. Salvar e carregar durante a viagem e conferir se a carga chega uma única vez.

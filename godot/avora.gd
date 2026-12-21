@@ -291,8 +291,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				pedir_menu.emit()
 			else:
 				cancelar()
-		elif event.keycode == KEY_DELETE and mao_vazia():
-			construcao.cancelar_em(terreno())
 		elif event.keycode == KEY_M and (mao_vazia() or construcao.tipo == construcao.MARTELO):
 			if construcao.tipo == construcao.MARTELO:
 				cancelar()

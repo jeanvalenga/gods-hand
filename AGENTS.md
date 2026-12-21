@@ -29,7 +29,7 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
-**2.8** · Demolição e realojamento implementada pelo Claude em 21 dez, aguardando revisão completa em outra sessão e o Jean jogar. Código em `godot/demolicao.gd` (modo `Demolir` de `construcao.gd`, tecla M). Teste `godot/tests/demolicao_test.gd`. Casas da ilha inicial demolidas ficam em `cidade.demolidos` no save (campo opcional, saves antigos abrem). [Detalhes](historico.md#28--demolição-e-realojamento).
+**2.8** · Demolição e realojamento implementada pelo Claude em 21 dez, aguardando revisão completa em outra sessão e o Jean jogar. Código em `godot/demolicao.gd` (modo `Demolir` de `construcao.gd`, tecla M). Teste `godot/tests/demolicao_test.gd`. A tecla Delete saiu (Jean, 21 dez): só o martelo tira obras e prédios. Casas da ilha inicial demolidas ficam em `cidade.demolidos` no save (campo opcional, saves antigos abrem). [Detalhes](historico.md#28--demolição-e-realojamento).
 
 **2.2.7** · Aprovada pelo Jean. [Resultados e metas cumpridas](historico.md#227--ritmo-das-obras). O save guarda o trabalho total dos prédios para preservar o avanço ao mudar a duração. Próxima etapa aprovada na ordem é a 2.8, demolição.
 
@@ -39,7 +39,7 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 **2.2.4** · Pilhas visuais de prédios em `godot/canteiro.gd`, aguardando conferência do Jean. O saldo deriva do material entregue e do avanço. A mão só interage com as pilhas soltas após cancelar.
 
-**2.2.3** · Revisão aprovada até a83755f. Estradas usam cargas de até quatro madeiras. Delete atualiza apenas a área cancelada e devolve pilhas de até 16. O recolhimento noturno inclui a saída pela porta. `godot/suprimentos.gd` escolhe a fonte por rota e acompanha uma reserva por viagem. Saves anteriores já pagaram os prédios. Em `godot/armazens.gd`, cada prédio guarda seus saldos e as vagas de entrega. O estoque legado corresponde ao armazém inicial. Para o total da cidade, usar `armazens.total(tipo)`. Jean revisa as etapas que mexem em aldeões, física ou save. [Ordem da Alpha](planejamento.md#ordem-geral) · 2.2 → 2.8 demolição → Fase 3 essencial → Fase 4 → 2.3 a 2.7 → balanceamento. Otimização depois da Alpha.
+**2.2.3** · Revisão aprovada até a83755f. Estradas usam cargas de até quatro madeiras. O cancelamento atualiza apenas a área da obra e devolve pilhas de até 16 (desde a 2.8, só pelo martelo). O recolhimento noturno inclui a saída pela porta. `godot/suprimentos.gd` escolhe a fonte por rota e acompanha uma reserva por viagem. Saves anteriores já pagaram os prédios. Em `godot/armazens.gd`, cada prédio guarda seus saldos e as vagas de entrega. O estoque legado corresponde ao armazém inicial. Para o total da cidade, usar `armazens.total(tipo)`. Jean revisa as etapas que mexem em aldeões, física ou save. [Ordem da Alpha](planejamento.md#ordem-geral) · 2.2 → 2.8 demolição → Fase 3 essencial → Fase 4 → 2.3 a 2.7 → balanceamento. Otimização depois da Alpha.
 
 **Equilíbrio da lenha** · Claude aprovou a parte 1. O limite temporário em `rotinas.gd` conta deslocamento e corte. Com o depósito cheio, aldeões só cortam troncos caídos. Na 4.2, lenhadores assumem o corte e livres ajudam raramente.
 

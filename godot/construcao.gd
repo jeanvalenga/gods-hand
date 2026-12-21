@@ -1913,21 +1913,8 @@ func restaurar(d: Dictionary) -> void:
 	else:
 		trabalhar(obra, d.feito, true)
 
-func cancelar_em(p: Variant) -> void:
-	if p == null:
-		return
-	var q := Vector2(p.x,p.z)
-	for obra in obras:
-		if obra.tipo == "Estrada":
-			for grupo in obra.vias:
-				for via in grupo:
-					if q.distance_to(Geometry2D.get_closest_point_to_segment(q,via.a,via.b)) <= via.raio:
-						cancelar_obra(obra)
-						return
-		elif obra.lote.has_point(q):
-			cancelar_obra(obra)
-			return
-
+# Cancelamento interno da obra (2.2.3): devolve o entregue que sobrou. Sem tecla desde a 2.8: o jogador
+# tira obras e prédios só pelo martelo (demolicao.gd), com a conta da demolição.
 func cancelar_obra(o: Dictionary) -> void:
 	if o not in obras:
 		return
