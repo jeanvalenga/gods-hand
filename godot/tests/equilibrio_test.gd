@@ -1,0 +1,216 @@
+extends SceneTree
+
+# godot --headless --fixed-fps 60 --script res://tests/equilibrio_test.gd
+# -- --cena testa os três moradores da cena sem completar a população no menu.
+const Partida = preload("res://partida.tscn")
+const Arquivo = preload("res://arquivo.gd")
+const DT := 0.1
+const LIMITE := 27000
+var sucesso := true
+
+func _initialize() -> void:
+	executar.call_deferred()
+
+func construir(v, tipo: String) -> bool:
+	var c = v.construcao
+	c.selecionar(tipo)
+	# Mesma busca em anéis a partir do armazém inicial em todas as partidas.
+	var centro: Vector3 = v.armazens.inicial.position
+	for raio in range(1,12):
+		for x in range(-raio,raio+1):
+			for z in range(-raio,raio+1):
+				if maxi(absi(x),absi(z)) != raio:
+					continue
+				var solo = v.solo_em(centro+Vector3(x*6,0,z*6))
+				if solo != null:
+					c.atualizar(solo)
+					if c.local_livre:
+						c.confirmar()
+						return true
+	c.cancelar()
+	return false
+
+func jogador(v, pop: int) -> void:
+	var c = v.construcao
+	var pedidos := []
+	if c.capacidade()-pop < 3:
+		pedidos.append("Casa")
+	if pop >= 15 and not c.historico.any(func(o): return o.tipo=="Santuário"):
+		pedidos.append("Santuário")
+	var capacidade := 0
+	for local in v.armazens.locais.values():
+		capacidade += local.madeira.limite + local.pedra.limite
+	if v.armazens.total("madeira")+v.armazens.total("pedra") > 0.8*capacidade:
+		pedidos.append("Armazém")
+	for tipo in pedidos:
+		if c.obras.size()>=2:
+			break
+		if not c.obras.any(func(o): return o.tipo==tipo):
+			construir(v,tipo)
+
+# Comparar valores da logística, nunca IDs locais do motor.
+func estado(v) -> Array:
+	var dados := [v.tempo,v.rotinas.moradores.size(),v.cidade.nascimento,v.construcao.capacidade()]
+	for n in v.armazens.locais:
+		for tipo in ["madeira","pedra"]:
+			var saldo = v.armazens.saldo(n,tipo)
+			dados.append([tipo,saldo.quantidade,saldo.reservado,saldo.a_caminho])
+	for saldo in v.lenha.pilhas.values():
+		dados.append([saldo.tipo,saldo.quantidade,saldo.reservado])
+	for o in v.construcao.historico:
+		dados.append([o.tipo,o.feito,o.total,o.entregue.duplicate(),o in v.construcao.obras])
+	for m in v.rotinas.moradores:
+		if not m.frete.is_empty():
+			dados.append([m.frete.tipo,m.frete.qtd,m.frete.retirado,m.obra.alvo])
+	return dados
+
+func conferir_save(caminho: String, esperado: Array) -> void:
+	var dados := Arquivo.ler(caminho)
+	if dados.is_empty() or esperado.is_empty():
+		sucesso = false
+		return
+	var v = preload("res://avora.tscn").instantiate()
+	root.add_child(v)
+	v.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	v.rotinas.preparar_mapa()
+	Arquivo.restaurar(v,dados)
+	var atual := estado(v)
+	print("Save ",esperado==atual)
+	if esperado!=atual:
+		sucesso = false
+		print(esperado," vs ",atual)
+	v.queue_free()
+
+func simular(semente: int, cena: bool) -> void:
+	seed(semente)
+	var j = Partida.instantiate()
+	j.caminho = "user://ritmo-%d-%d.save" % [semente,Time.get_ticks_usec()]
+	root.add_child(j)
+	j.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	var v = j.vila
+	var r = v.rotinas
+	var c = v.construcao
+	if cena:
+		v.realocar_fontes()
+		j.carregado = true
+	else:
+		j.abrir()
+	j.comecar()
+	v.set_physics_process(false)
+	v.som.button_pressed = true
+	r.preparar_mapa()
+	var marcos := {}
+	var passos := 0
+	var esperado := []
+	var sem_madeira := 0
+	var espera := 0
+	var ativos := 0
+	var ociosos := 0
+	var vagas := 0
+	var tempos := {}
+	var casas := 0
+	var inicio: int = r.moradores.size()
+	print("Início ",semente," ",inicio," moradores, capacidade ",c.capacidade()," casal ",r.ocupacoes().values().max()>=2)
+	for i in LIMITE+1:
+		var pop: int = r.moradores.size()
+		for alvo in [10,20,30,40]:
+			if pop>=alvo and alvo not in marcos:
+				marcos[alvo] = i*DT
+		if pop>=40 or i==LIMITE:
+			break
+		if not cena and esperado.is_empty() and pop>=27 and not c.obras.is_empty():
+			esperado = estado(v)
+			if not Arquivo.gravar(j.caminho+".meio",Arquivo.capturar(v)):
+				sucesso = false
+		passos += 1
+		if i%10==0:
+			jogador(v,pop)
+		if not c.obras.is_empty():
+			ativos += 1
+			if c.obras.any(func(o):return o.entregue!=o.custo):
+				espera += 1
+				if v.armazens.total("madeira",true)==0 and c.obras.any(func(o):
+					return v.suprimentos.falta(o,"madeira",r.moradores.filter(func(m):return m.obra==o))>0):
+					sem_madeira += 1
+		var livres: int = r.limite_lenhadores()
+		vagas += livres
+		for m in r.moradores:
+			if m.tipo=="madeira" and m.fonte and not m.saldo:
+				livres -= 1
+		ociosos += maxi(0,livres)
+		var abertas: Array = c.obras.duplicate()
+		for o in abertas:
+			if not o.has("inicio"):
+				o.inicio = i
+		j._physics_process(DT)
+		v._physics_process(DT)
+		for o in abertas:
+			if o.feito>0 and not o.has("primeiro"):
+				o.primeiro = i
+			if o not in c.obras:
+				if o.tipo=="Casa":
+					casas += 1
+				if o.tipo not in tempos:
+					tempos[o.tipo] = []
+				tempos[o.tipo].append([(i+1-o.inicio)*DT,(i+1-o.primeiro)*DT])
+	for tipo in tempos:
+		var soma := Vector2.ZERO
+		for t in tempos[tipo]:
+			soma += Vector2(t[0],t[1])
+		print(tipo," média total/trabalho ",soma/tempos[tipo].size())
+	print("Falta de madeira ",sem_madeira," espera partida %.2f%% ativa %.2f%% ociosidade %.2f%%" % [100.0*espera/maxi(1,passos),100.0*espera/maxi(1,ativos),100.0*ociosos/vagas])
+	print("RESULTADO ",semente," ",marcos," casas ",casas," população final ",r.moradores.size())
+	if not cena and not marcos.has(40):
+		sucesso = false
+	if not cena:
+		await conferir_save(j.caminho+".meio",esperado)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(j.caminho+".meio"))
+	if FileAccess.file_exists(j.caminho):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(j.caminho))
+	j.queue_free()
+	await process_frame
+
+# Trabalho efetivo com três contribuições a cada 0,1 s. Inclui o totem,
+# que o jogador automático não encomenda. Mede sem trajetos nem fretes.
+func equipe_completa() -> void:
+	seed(227)
+	var v = preload("res://avora.tscn").instantiate()
+	root.add_child(v)
+	v.set_physics_process(false)
+	v.som.button_pressed = true
+	await physics_frame
+	await physics_frame
+	v.rotinas.preparar_mapa()
+	var c = v.construcao
+	for tipo in ["Casa","Santuário","Totem","Armazém"]:
+		if not construir(v,tipo):
+			sucesso = false
+			continue
+		var o = c.obras.back()
+		o.entregue = o.custo.duplicate()
+		c.conferir(o)
+		var passos := 0
+		while o in c.obras and passos<1200:
+			passos += 1
+			for trabalhador in 3:
+				c.trabalhar(o,DT)
+				if o not in c.obras:
+					break
+		var duracao := passos*DT
+		print(tipo," equipe completa ",duracao," s")
+		if o in c.obras or absf(duracao-o.total/3.0)>DT+0.001:
+			sucesso = false
+	v.queue_free()
+	await process_frame
+
+func executar() -> void:
+	for s in [17,42,93]:
+		await simular(s,"--cena" in OS.get_cmdline_user_args())
+	await equipe_completa()
+	if sucesso:
+		print("TUDO OK")
+	quit(0 if sucesso else 1)

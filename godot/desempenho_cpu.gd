@@ -11,6 +11,12 @@ const AQUECIMENTO := 90
 
 class RotinasMedidas extends "res://rotinas.gd":
 	var us := 0
+	var obras_controladas := false
+
+	func convocar_obras(livres: Array[Morador]) -> void:
+		if not obras_controladas:
+			super.convocar_obras(livres)
+
 	func atualizar(dt: float) -> void:
 		var t := Time.get_ticks_usec()
 		super.atualizar(dt)
@@ -129,7 +135,29 @@ func estrada(v) -> Array:
 				return [instalar, pior, fila]
 	return [-1.0, -1.0, -1.0]
 
+# --obras: oito lotes abastecidos e um passo de trabalho por quadro
+# em vez de equipes variáveis. Mesma sequência nas duas versões.
+func preparar_obras(v) -> bool:
+	var c = v.construcao
+	var tipos := ["Casa","Santuário","Totem","Armazém"]
+	for x in range(-54,55,9):
+		for z in range(-50,51,9):
+			c.selecionar(tipos[c.obras.size()%4])
+			c.atualizar(v.solo_em(Vector3(x,0,z)))
+			if not c.local_livre:
+				c.cancelar()
+				continue
+			c.confirmar()
+			var o = c.obras.back()
+			o.entregue = o.custo.duplicate()
+			c.conferir(o)
+			if c.obras.size()==8:
+				c.concluir_limpeza()
+				return true
+	return false
+
 func executar() -> void:
+	var obras := "--obras" in OS.get_cmdline_user_args()
 	var linhas := PackedStringArray(["População | vista | simulação ms/passo p25 | mediana | processo do Godot ms/quadro (animações e scripts) p25 | mediana"])
 	var casos := []
 	var perfil := "--perfil" in OS.get_cmdline_user_args()
@@ -168,6 +196,11 @@ func executar() -> void:
 			await physics_frame
 			if v.rotinas.mapa.region.size == Vector2i.ZERO:
 				v.rotinas.preparar_mapa()
+			v.rotinas.obras_controladas = obras
+			if obras and not preparar_obras(v):
+				push_error("Sem espaço para oito obras")
+				quit(1)
+				return
 			popular(v, n)
 			v.vista(1)
 			v.distancia = 32 if vista == 0 else 92
@@ -200,6 +233,9 @@ func executar() -> void:
 						r.tempos.clear()
 				r.us = 0
 				var t := Time.get_ticks_usec()
+				if obras:
+					for o in v.construcao.obras:
+						v.construcao.trabalhar(o,o.total/(QUADROS+AQUECIMENTO+1.0))
 				v._physics_process(1.0 / 60)
 				var ms := (Time.get_ticks_usec() - t) / 1000.0
 				var q := Time.get_ticks_usec()
@@ -212,6 +248,10 @@ func executar() -> void:
 					aldeoes += r.us / 1000.0
 					pior = maxf(pior, ms)
 					processos.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+			if obras and v.construcao.obras.size()!=8:
+				push_error("O cenário não manteve oito obras")
+				quit(1)
+				return
 			processos.sort()
 			passos.sort()
 			# Percentil 25: a máquina compartilhada da nuvem tem picos que não são do jogo; o valor baixo
