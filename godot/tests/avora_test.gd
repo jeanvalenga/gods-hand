@@ -2122,7 +2122,11 @@ func testar_tracado(vila) -> bool:
 		m.esperar()
 		m.carga = 0
 		m.madeira = 0
-	var equipe: bool = r.pegar_trecho(a1, obra) and r.pegar_trecho(a2, obra)
+	# Só uma unidade livre na primeira viagem. Repor antes de chamar o colega.
+	r.estoque.madeira = 1
+	var equipe: bool = r.pegar_trecho(a1, obra)
+	r.estoque.madeira += 4
+	equipe = equipe and r.pegar_trecho(a2, obra)
 	equipe = equipe and a1.trecho == 1 and a2.trecho == 2 and a1.estado == "madeira_obra" and a2.estado == "madeira_obra"
 	for m in [a1, a2]:
 		m.caminho = PackedVector2Array([r.plano(m.corpo.position)])
@@ -2182,6 +2186,21 @@ func testar_tracado(vila) -> bool:
 	var fechou: bool = c.valido
 	c.confirmar()
 	var longa = c.obras.back() if fechou else {}
+	if fechou:
+		for m in [a1,a2]:
+			m.esperar()
+		var cobrados: int = longa.cobra.count(true)
+		var lote: bool = cobrados >= 5 and r.pegar_trecho(a1,longa) and a1.frete.qtd == 4
+		if lote:
+			vila.suprimentos.retirar(a1)
+			lote = a1.madeira == 4 and r.pegar_trecho(a2,longa) and a2.frete.qtd == mini(4,cobrados-4)
+			a2.esperar()
+			r.estoque.madeira += a1.madeira
+			a1.madeira = 0
+			r.mostrar_pacote(a1)
+			a1.esperar()
+		print("Lotes da estrada longa ",cobrados," ",lote)
+		por_trecho = por_trecho and lote
 	for i in 4000:
 		if not fechou or longa not in c.obras:
 			break

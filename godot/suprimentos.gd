@@ -12,6 +12,17 @@ func falta(o: Dictionary, tipo: String, equipe: Array) -> int:
 			n -= m.frete.qtd
 	return maxi(n,0)
 
+# Uma madeira por trecho cobrado, até quatro por viagem. Não contar duas
+# vezes a carga que outro construtor já reservou ou carrega nesta rua.
+func pedido_estrada(o: Dictionary, equipe: Array, destino: Vector3) -> Dictionary:
+	var unidades := 0
+	for k in o.trechos:
+		if v.construcao.trecho_precisa_madeira(o,k):
+			unidades += 1
+	for colega in equipe:
+		unidades -= colega.madeira + colega.frete.get("qtd",0)
+	return fonte(destino,"madeira",unidades) if unidades > 0 else {}
+
 func fonte(destino: Vector3, tipo: String, qtd: int) -> Dictionary:
 	var r = v.rotinas
 	var melhor := {}

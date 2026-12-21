@@ -823,7 +823,7 @@ func convocar_obras(livres: Array[Morador]) -> void:
 					break
 				destino = posto_de_trecho(obra, vaga)
 				if c.trecho_precisa_madeira(obra, vaga):
-					pedido = logistica.fonte(destino,"madeira",1)
+					pedido = logistica.pedido_estrada(obra,equipe,destino)
 					if pedido.is_empty():
 						if equipe.is_empty() and not obra.parada:
 							obra.parada = true
@@ -1421,7 +1421,7 @@ func pegar_trecho(m: Morador, obra: Dictionary) -> bool:
 	if k < 0:
 		return false
 	if c.trecho_precisa_madeira(obra, k) and m.madeira < 1:
-		var pedido: Dictionary = vila.suprimentos.fonte(posto_de_trecho(obra,k),"madeira",1)
+		var pedido: Dictionary = vila.suprimentos.pedido_estrada(obra,equipe,posto_de_trecho(obra,k))
 		if pedido.is_empty() or not ir(m,pedido.n.position,"madeira_obra"):
 			if equipe.is_empty():
 				obra.parada = true
