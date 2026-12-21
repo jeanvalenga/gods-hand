@@ -95,12 +95,13 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 - [x] **2.2.5** · Construção por estágios, só visual (opção 1 do Jean em 21 dez). Fundação até 20% com laje, paredes até 80% com andaime e acabamento com telhado. O prédio fica em escala 1 e aparece do chão até a altura do andamento. A placa mostra o estágio. Sem campo novo no save. Medições no [histórico](historico.md#225--construção-por-estágios).
 - [x] **2.2.6** · Entrega de toras, pedras e pilhas diretamente ao lote de prédios. Preserva reservas, carga em viagem e sobras. Aprovada pelo Jean até 73b2252.
 - [x] **Laje em terreno inclinado (2.2.5)** · Altura pelos quatro cantos e centro. A fila de limpeza recorta a vegetação da planta girada e o cancelamento preserva o recorte.
-- [ ] **2.2.7** · Testes de equilíbrio. Parar sem equipe ou material e retomar após reabastecer e recarregar.
+- [x] **2.2.7** · Simulação, ajuste dos tempos e regressão. [Medições](historico.md#227--ritmo-das-obras). Aguardando avaliação do Jean. Rever a espera por frete e o ritmo até 40 na Fase 4.
+- [ ] **2.8 · Demolição antecipada** · Avisar antes de demolir, devolver materiais sem duplicação, redistribuir os moradores e restaurar as junções da rua. Avaliar felicidade e gestação quando existirem.
 - [ ] **3.1 e 3.2** · Priorizar moradias, depósito, campo de trigo delimitado pelas ruas e celeiro. Conferir acesso, lote, capacidade e salvamento.
 - [ ] **4.1 a 4.5** · Pausa e velocidades, profissões básicas, coleta de superfície com carga limitada, plantio, colheita, estoque, consumo e fome. Incluir aldeão livre que ajuda na escassez e ponto marcado na praça para retirar profissão. Usar reprodução natural com comida e vaga, incentivo por casal na casa e compensação de 35–65%. O ciclo de vida completo continua na Fase 5. Conferir que a vila consegue voltar a crescer após uma escassez.
 - [ ] **4.4 · Crises no Normal** · [Comida e moradia](planejamento.md#crises-da-alpha) com alertas na praça e no HUD. Testar estoque em minutos, retorno único a 1×, ordem das mortes, proteção dos sobreviventes e recuperação sem derrota definitiva.
 - [ ] **2.3 a 2.5** · Construir ruas de terra e pedra, pavimentar mantendo curvas e junções, conferir custos, preferência de trajeto e velocidades.
-- [ ] **2.6 a 2.8** · Testar uma reforma com dois modelos compatíveis e demolição com aviso, devolução de materiais e redistribuição dos moradores. Efeitos familiares e de felicidade ficam para depois.
+- [ ] **2.6 e 2.7** · Testar reforma entre modelos compatíveis, espaço e ocupação. Efeitos familiares e de felicidade ficam para depois.
 - [ ] **Balanceamento e partida completa** · Validar os três momentos acima com Tutu, fé, Chuva, Fogo, missões e salvamento.
 
 **Depois da Alpha.** Ficam no [planejamento](planejamento.md) o restante do catálogo, pesca, oficina, mineração avançada, escavadora, famílias, memórias, cultura, guerras e outras ilhas. A escala até Império depende das medições. A renovação visual geral aguarda o Higgsfield. Novas construções podem receber modelos próprios desde já.
@@ -220,6 +221,8 @@ Godot 4.8 sem tela, `desempenho_cpu.gd -- --populacoes=300,1500`, main `4abd35e`
 - [ ] Testar a mesma cena em Vulkan e Compatibility na RX 7600 e na GTX 1050 Ti antes de decidir se vale mudar a iluminação ou o renderizador padrão.
 
 ## Checklist das 17h
+
+- [ ] **2.2.7** · Jogar 15 min do zero em 1× e dizer se o ritmo das obras e das entregas ficou bom.
 
 - [ ] **Laje em declive** · Construir um armazém e uma casa girados em encosta. Conferir as quatro bordas sem capim e cancelar uma obra logo após confirmar. Na outra, olhar com a câmera baixa pelo lado alto quando a laje sumir. Verificar se o terreno esconde a base ou a porta do prédio pronto. Modelo e altura do prédio permanecem iguais.
 

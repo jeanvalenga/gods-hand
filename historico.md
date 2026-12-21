@@ -2,6 +2,45 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## 2.2.7 · Ritmo das obras
+
+**Cenário.** Godot 4.8 sem tela, passo de 0,1 s, sementes 17, 42 e 93. Comparação entre 79d4115 e a nova tabela de trabalho. O jogador automático verifica a cada segundo se há menos de três vagas, mais de 80% de madeira e pedra somadas em relação à capacidade total ou pelo menos 15 moradores sem santuário construído ou encomendado. Uma obra por tipo na fila, até duas simultâneas. Busca de lotes em anéis de 6 m a partir do depósito inicial. Sem ajuda da mão. Rodar `godot --headless --fixed-fps 60 --path godot --script res://tests/equilibrio_test.gd`.
+
+**Início.** Novo jogo já tem 16 moradores, 21 vagas, 4 madeiras e 2 pedras. O marco de 10 já foi atingido. A variante `-- --cena` começa com os três moradores da cena, cada um numa casa. Sem casal e com 18 vagas sobrando, o jogador automático não pede casa e a população não cresce em 45 minutos. Manter os nascimentos para a Fase 4.
+
+**Partida antes → depois.** Tempos em min e s arredondados. Espera é a parcela da partida com ao menos uma obra sem todo o material, inclusive durante o transporte. A coluna seguinte restringe o denominador aos passos com obra em aberto. Ociosidade é a parcela das vagas de corte sem lenhador alocado, ponderada pelo limite em cada passo.
+
+| Semente | 10 | 20 | 30 | 40 | Casas prontas | Espera | Espera durante obras | Ociosidade |
+|---|---|---|---|---|---|---|---|---|
+| 17 | 0 → 0 | 2m02 → 2m10 | 5m35 → 6m03 | 10m07 → 10m01 | 7 → 7 | 60,18 → 59,44% | 85,99 → 66,91% | 1,40 → 6,52% |
+| 42 | 0 → 0 | 2m01 → 2m01 | 5m46 → 5m56 | 10m09 → 10m21 | 7 → 7 | 63,24 → 61,31% | 87,79 → 70,56% | 0,58 → 5,43% |
+| 93 | 0 → 0 | 1m52 → 1m52 | 5m50 → 5m56 | 10m10 → 10m10 | 7 → 7 | 61,43 → 62,79% | 86,23 → 72,06% | 0,58 → 6,65% |
+
+**Médias em segundos por prédio concluído.** Cada célula mostra tempo desde a confirmação / tempo desde a primeira contribuição de trabalho. Os construtores chegam em momentos diferentes. O jogador não encomenda totem.
+
+| Semente | Casa antes → depois | Santuário antes → depois | Armazém antes → depois |
+|---|---|---|---|
+| 17 | 45,9 / 8,5 → 60,6 / 25,7 | 70 / 8,7 → 107,9 / 46,6 | 72 / 11,1 → 83,3 / 51,2 |
+| 42 | 40,1 / 8,7 → 55,2 / 24,4 | 91,3 / 10,1 → 133,5 / 52,3 | 71,1 / 12,4 → 84,5 / 45,7 |
+| 93 | 43,3 / 8,2 → 58,8 / 24,4 | 83,4 / 10,1 → 125 / 51,7 | 65,8 / 10,5 → 91,9 / 46 |
+
+**Decisões.** Com 60 s de trabalho, a média da casa desde a primeira contribuição passou de 28 s nas três sementes de exploração. Com 45 s ficou perto de 25 s. A equipe completa em condições controladas aplica três contribuições por passo desde o começo. Tempos medidos de casa, santuário, totem e armazém passaram de 3,1 / 3,4 / 2,7 / 4,7 s para 15,0 / 40,1 / 30,1 / 40,1 s, com resolução de 0,1 s.
+
+Com o limite experimental de corte `max(3, floor(pop/6))`, a espera foi 65,55%, 73,21% e 57,80%, com ociosidade de 34–36%. Mantido o limite anterior. Na tabela escolhida, só 28–50 s da partida tiveram madeira livre zerada no armazém com demanda de madeira ainda sem frete. A espera inclui viagens. Sete casas deixam só duas vagas aos 40 moradores. Custos mantidos. As metas de espera abaixo de 50% e duração de 25–35 min ficam abertas. A cada casa concluída pode chegar mais um morador, além do relógio de nascimentos. A próxima revisão de ritmo deve separar o crescimento da população do tempo de obra.
+
+**Save.** Sete suítes e cenário de equilíbrio aprovados. Comparação após gravar e carregar a partir de 27 moradores com obra aberta. Verifica tempo, população, próximo nascimento, vagas, saldos, reservas, pilhas, avanço e fretes. Saves novos guardam o total de trabalho. Saves antigos usam as durações anteriores para converter a fração concluída, inclusive no armazém pronto.
+
+**Desempenho.** Mesmo `desempenho_cpu.gd -- --populacoes=300,1500 --obras` nas duas versões. Oito obras abastecidas, duas de cada tipo, avançam à mesma taxa percentual controlada sem convocação automática. A primeira tentativa com equipes livres terminava prédios antigos antes do fim da amostra. Mediana de simulação em ms/passo, 90 quadros de aquecimento e 300 medidos por vista. A ordem das colunas é a das execuções. Sem medição de GPU.
+
+| População e vista | Antes 1 | Depois 1 | Antes 2 | Depois 2 |
+|---|---:|---:|---:|---:|
+| 300 perto | 4,47 | 3,85 | 3,63 | 3,71 |
+| 300 longe | 2,17 | 1,81 | 1,79 | 1,74 |
+| 1.500 perto | 13,96 | 13,16 | 13,17 | 12,46 |
+| 1.500 longe | 12,44 | 9,76 | 9,13 | 10,00 |
+
+As variações mudaram de sinal em 300 perto e 1.500 longe. Duas rodadas não mostram regressão consistente nem permitem prever FPS com renderização.
+
 ## Correção da laje em declive
 
 - Após aprovação da 2.2.6, a fundação passou a medir o solo no centro e nos quatro cantos da planta girada. Topo 8 cm acima da maior amostra e fundo 10 cm abaixo da menor. O recorte do mato usa a fila das estradas e persiste ao cancelar.

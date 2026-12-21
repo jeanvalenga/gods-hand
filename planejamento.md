@@ -83,7 +83,7 @@ Decisões aprovadas pelo Jean em 18 dez, discutidas entre ele, o GPT e o Claude.
 
 ### Ordem geral
 
-**Ordem aprovada para a Alpha 0.1** · 2.2 (logística e obras) → Fase 3 (construções essenciais, campo e celeiro) → Fase 4 (profissões, produção de comida, consumo e fome) → 2.3 a 2.8 (vias, reformas e demolição) → balanceamento da partida até 40 moradores. A numeração identifica o assunto. A ordem de execução segue esta sequência.
+**Ordem aprovada para a Alpha 0.1** · 2.2 (logística e obras) → 2.8 (demolição e realojamento) → Fase 3 (construções essenciais, campo e celeiro) → Fase 4 (profissões, produção de comida, consumo e fome) → 2.3 a 2.7 (vias e reformas) → balanceamento da partida até 40 moradores. A numeração identifica o assunto. A ordem de execução segue esta sequência.
 
 Na Fase 4, o corte é trabalho do lenhador. Aldeões sem profissão ajudam raramente. Substituir a cota temporária como descrito na 4.2. Jean revisa cada etapa que alterar aldeões, física ou salvamento antes da próxima.
 
@@ -167,13 +167,24 @@ O Modo Conquista ([Fase 9](#fase-9--conquista-guerras-e-ilhas)) usa essa estrutu
 ## Fase 2 — Sistema modular de construções
 
 - [x] 2.1 · Sistema modular entregue. Ver [histórico](historico.md) e checklist da Alpha para a conferência manual.
-- [ ] 2.2 (Jean 16 dez) Obra de verdade: ao construir aparece só a fundação; os construtores andam até lá, vão gastando os recursos aos poucos (não tudo de uma vez) e a construção sobe em etapas visíveis; o tempo depende do tamanho e da quantidade de recurso (segundos a minutos); só no fim vira a construção pronta. Pronto quando: nenhuma construção (casa, santuário, totem, e as da Fase 3) aparece pronta na hora; sem construtor a obra fica parada na fundação; os recursos baixam conforme a obra avança; dá pra ver a obra subindo. (Jean 16 dez) Material buscado no depósito: o construtor vai ao depósito, pega madeira/pedra até o limite de carga (mesmo da coleta), leva até a obra e faz quantas viagens precisar; a obra só avança com o material que chegou. (Jean 16 dez) Visual por etapa, em vez de a casa subir do chão: 0–30% só a fundação; 30–70% paredes até a metade; 70–100% paredes completas sem telhado; 100% construção completa. Vale pra todas as construções. (21 dez, 2.2.5, só visual) Implementado como fundação 0–20% com laje, paredes 20–80% com andaime e acabamento com o telhado subindo de 80% a 100%. As faixas ficam em `etapas` na ficha de cada prédio. Pronto quando: obra grande exige várias viagens visíveis e para se o depósito ficar sem material.
+- [x] 2.2 **Obras e logística.** Frete por rota, reserva da quantidade disponível, entrega manual e consumo visível. A obra pausa sem material ou equipe. Fundação até 20%, paredes até 80% e acabamento até 100%. Ver [armazéns](#armazéns-na-22).
+- **2.2.7 · Calibração para teste do Jean.** Em 1×, cada construtor soma um segundo de trabalho por segundo. Equipe máxima de três. Valores abaixo excluem deslocamento e entregas. Permanecem os custos, as cargas de 4 madeiras ou 3 pedras, os armazéns de 100/50 e o limite de corte `max(2, floor(população/10))`.
+
+| Obra | Madeira | Pedra | Trabalho em segundos | Com três no posto |
+|---|---:|---:|---:|---:|
+| Casa | 6 | 0 | 45 | 15 s |
+| Santuário | 8 | 4 | 120 | 40 s |
+| Totem | 6 | 6 | 90 | 30 s |
+| Armazém | 10 | 4 | 120 | 40 s |
+
+Estrada mantém 1 madeira e 1,5 s de trabalho por trecho de 5 m. A meta de 25–35 min até 40 moradores e a espera por material abaixo de 50% seguem pendentes. O início pelo menu completa 16 moradores em 21 vagas. A casa pronta pode trazer um morador além dos nascimentos. Rever crescimento na Fase 4. [Resultados](historico.md#227--ritmo-das-obras).
+
 - [ ] 2.3 **Estradas disponíveis desde o início.** Cada 5 m de terra custa 1 madeira e dá +20% de velocidade. Cada 5 m de calçada custa 1 pedra e dá +50%. Permitir pavimentar a terra preservando traçado, curvas e junções. Conferir custo e velocidade após salvar e carregar.
 - [ ] 2.4 Reduzir a caminhada de 1,70 para 1,45 m/s na grama. Esperado 1,74 m/s na terra e cerca de 2,18 m/s na pedra. Ajustar a ida à oração na mesma proporção, sincronizar a passada e manter a fuga a 5 m/s.
 - [x] 2.5 (antecipada na R11) · Aldeões preferem ruas prontas e a praça para coleta, construção, entregas e passeios. Podem sair pela grama para chegar ao destino ou evitar uma volta desproporcional. Conferir em jogo as curvas e a preferência quando houver pavimentação.
 - [ ] 2.6 **Reforma ou obra nova.** Construir diretamente qualquer modelo liberado, manter bairros antigos ou reformar com construtores e economia de materiais. Permitir visualizar o espaço de futuras ampliações ao posicionar. Mostrar em vermelho o lote inválido e destacar os obstáculos. Testar a ampliação vertical de casa melhorada para sobrado entre vizinhos colados.
-- [ ] 2.7 **Demolição.** Martelo para construções do jogador e trechos individuais de estrada. Destacar em vermelho, mostrar materiais recuperáveis e pedir confirmação. Exibir desmoronamento, poeira e entulho. Recuperar 100% do reservado em projeto sem início, 75% do aplicado em obra parcial e 50% em obra pronta ou estrada. Evitar crédito em dobro de material ainda no depósito.
-- [ ] 2.8 **Moradores.** Avisar quantos ficarão sem vaga antes de demolir. Redistribuir conforme vagas livres e aplicar perda de felicidade a quem permanecer sem teto até encontrar casa. Testar seis moradores com apenas duas vagas disponíveis e conferir as reservas de gestação.
+- [ ] 2.7 **Efeitos das reformas.** Conferir avisos de lotação e a distribuição dos moradores ao trocar de modelo. Efeitos de felicidade e gestação dependem das fases correspondentes.
+- [ ] 2.8 **Demolição e realojamento (antecipada).** Martelo para construções do jogador e trechos individuais de estrada. Destacar em vermelho, mostrar materiais recuperáveis e pedir confirmação. Exibir desmoronamento, poeira e entulho. Recuperar 100% do reservado em projeto sem início, 75% do aplicado em obra parcial e 50% em obra pronta ou estrada. Evitar crédito em dobro de material ainda no depósito. Avisar quantos ficarão sem vaga antes de demolir. Redistribuir conforme vagas livres e aplicar perda de felicidade a quem permanecer sem teto até encontrar casa. Testar seis moradores com apenas duas vagas disponíveis e conferir as reservas de gestação.
 
 Aproveitar a coleta e as equipes de obra atuais até a especialização da Fase 4. Nesta fase, testar a reforma com dois modelos compatíveis. A Fase 3 amplia o catálogo. Validar reservas de gestação na Fase 5 e a perda de felicidade na Fase 8. Até lá, conferir o aviso e a redistribuição de moradores com as vagas disponíveis.
 
@@ -411,7 +422,7 @@ Parte 1 aprovada antes da 2.2. Critérios de pronto
 
 ## Armazéns na 2.2
 
-Decisões aprovadas pelo Jean. Revisão aprovada até a 2.2.5. A 2.2.6 permite abastecer prédios com a mão.
+Decisões aprovadas pelo Jean. Revisão aprovada até a 2.2.6 e correção da laje. A 2.2.6 permite abastecer prédios com a mão.
 
 - **Construção.** O depósito inicial vira armazém pronto no mesmo lugar. Migrar o estoque atual para ele sem descartar excedentes dos saves antigos. Permitir construir e copiar por 10 madeiras e 4 pedras. Um modelo na 2.2. Uma ampliação de capacidade na fase de reformas.
 - **Capacidade.** Cada armazém guarda até 100 madeiras e 50 pedras em saldos locais independentes. Comida fica no celeiro. O HUD soma os estoques da cidade.
