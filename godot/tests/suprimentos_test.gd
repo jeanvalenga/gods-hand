@@ -187,6 +187,7 @@ func testar() -> void:
 	conferir(lotes.madeira==[16,16,3] and lotes.pedra==[16,2] and posicoes.size()==5,"Cancelamento grande devolve cinco pilhas separadas")
 	v.queue_free()
 	await testar_canteiro()
+	await testar_estagios()
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)
@@ -229,10 +230,101 @@ func testar_canteiro() -> void:
 	conferir(not is_instance_valid(area) and devolvido=={madeira=5,pedra=2},"Cancelar devolve só o saldo visível")
 	o = iniciar(v)
 	area = o.canteiro
-	conferir(area.get_child_count()==1 and area.montes.has("madeira"),"Casa só mostra madeira")
+	conferir(area.montes.size()==1 and area.montes.has("madeira"),"Casa só mostra madeira")
 	o.entregue = o.custo.duplicate()
 	c.conferir(o)
 	c.trabalhar(o,o.total)
 	await process_frame
 	conferir(not is_instance_valid(area) and not is_instance_valid(o.placa) and o.modelo in c.prontos,"Prédio pronto remove placa e canteiro")
+	v.queue_free()
+
+# 2.2.5 · Estágios visuais: corte de altura, laje, andaime e nome na placa.
+func corte_esperado(o, ficha, progresso: float) -> float:
+	var area = o.canteiro
+	return o.modelo.global_position.y + area.base + (area.topo - area.base) * ficha.altura(progresso)
+
+func cortado(o) -> bool:
+	var area = o.canteiro
+	if area.partes.is_empty():
+		return false
+	for parte in area.partes:
+		if not is_equal_approx(parte.get_instance_shader_parameter("corte"), area.corte):
+			return false
+		for i in parte.mesh.get_surface_count():
+			var m = parte.get_surface_override_material(i)
+			if not m is ShaderMaterial or m.shader != preload("res://obra_corte.gdshader"):
+				return false
+	return true
+
+func testar_estagios() -> void:
+	const Catalogo = preload("res://catalogo.gd")
+	var v = await ilha()
+	v.rotinas.estoque = {madeira=0,pedra=0}
+	var c = v.construcao
+	var o = iniciar(v)
+	var ficha = c.fichas[o.tipo]
+	var area = o.canteiro
+	var aviso: Label = o.placa.get_node("FaltaMadeira")
+	conferir(o.modelo.scale == Vector3.ONE and cortado(o) and area.laje.visible and not area.andaime.visible,"Obra nova em escala 1, cortada no chão e com laje")
+	conferir(absf(area.corte - corte_esperado(o,ficha,0)) < 0.01 and area.topo - area.base > 3.5,"Nada do prédio aparece acima do chão em 0%")
+	conferir(aviso.visible and aviso.text == tr("OBRA_CONTADOR") % [0,o.custo.madeira,0,o.custo.pedra],"Sem material a placa mostra o que falta")
+	var outra = iniciar(v)
+	conferir(outra.modelo.find_children("*","MeshInstance3D",true,false)[0].get_surface_override_material(0) == area.partes[0].get_surface_override_material(0),"Material de corte compartilhado entre obras")
+	conferir(outra.canteiro.andaime.get_child_count() == 4 and area.laje.get_parent() == area and area.laje.get_child_count() == 0,"Andaime e laje sem física, dentro do canteiro")
+	c.cancelar_obra(outra)
+	o.entregue = o.custo.duplicate()
+	c.conferir(o)
+	var esperado := [[0.0, Catalogo.FUNDACAO, 0.0], [0.2, Catalogo.PAREDES, 0.08], [0.5, Catalogo.PAREDES, 0.33], [0.8, Catalogo.ACABAMENTO, 0.58]]
+	for caso in esperado:
+		c.trabalhar(o, caso[0] * o.total - o.feito)
+		var e = Catalogo.Ficha.estagio(o.feito / o.total)
+		var altura: float = (area.corte - o.modelo.global_position.y - area.base) / (area.topo - area.base)
+		conferir(e == caso[1] and area.estagio == caso[1] and absf(altura - caso[2]) < 0.01 and cortado(o) and o.modelo.scale == Vector3.ONE
+				and area.andaime.visible == (caso[1] != Catalogo.FUNDACAO) and area.laje.visible
+				and aviso.visible and aviso.text == tr(Catalogo.NOME_DO_ESTAGIO[caso[1]]),"Estágio em %d%%" % roundi(caso[0] * 100))
+	c.trabalhar(o, 0.5 * o.total - o.feito)
+	aviso.text = "sem refazer"
+	c.trabalhar(o, 0.01)
+	conferir(aviso.text == "sem refazer","Aviso não é refeito dentro do mesmo estágio")
+	c.trabalhar(o, 0.8 * o.total - o.feito)
+	conferir(aviso.text == tr("OBRA_ACABAMENTO"),"Aviso refeito ao mudar de estágio")
+	c.trabalhar(o, 0.5 * o.total - o.feito)
+	conferir(area.estagio == Catalogo.PAREDES and aviso.text == tr("OBRA_PAREDES"),"Volta de estágio (só em teste) também atualiza")
+	var d = Arquivo.capturar(v)
+	conferir(not d.cidades[0].obras.back().has("estagio") and not d.cidades[0].obras.back().has("aviso"),"Save sem campo novo")
+	# Save de antes da 2.2.5: a obra subia achatada e a escala ia junto no transform.
+	var antigo: Dictionary = d.duplicate(true)
+	var t: Transform3D = antigo.cidades[0].obras.back().transform
+	t.basis = t.basis.scaled_local(Vector3(1, 0.35, 1))
+	antigo.cidades[0].obras.back().transform = t
+	v.queue_free()
+	v = await carregar(d)
+	c = v.construcao
+	o = c.obras[0]
+	area = o.canteiro
+	conferir(area.estagio == Catalogo.PAREDES and cortado(o) and absf(area.corte - corte_esperado(o,ficha,0.5)) < 0.01 and area.andaime.visible
+			and o.placa.get_node("FaltaMadeira").text == tr("OBRA_PAREDES"),"Save no meio volta em Paredes com o mesmo corte")
+	v.queue_free()
+	v = await carregar(antigo)
+	c = v.construcao
+	o = c.obras[0]
+	area = o.canteiro
+	conferir(o.modelo.scale.is_equal_approx(Vector3.ONE) and is_equal_approx(o.modelo.rotation.y, t.basis.get_euler().y) and area.estagio == Catalogo.PAREDES and cortado(o),"Save antigo volta em escala 1 no estágio certo")
+	var partes: Array = area.partes.duplicate()
+	c.trabalhar(o, o.total - o.feito)
+	await process_frame
+	var original := true
+	for parte in partes:
+		for i in parte.mesh.get_surface_count():
+			original = original and parte.get_surface_override_material(i) == null and parte.get_active_material(i) is StandardMaterial3D
+	conferir(not is_instance_valid(area) and original and o.modelo.scale.is_equal_approx(Vector3.ONE) and o.modelo in c.prontos,"Concluir tira laje, andaime e material de corte")
+	o = iniciar(v,"Armazém")
+	area = o.canteiro
+	conferir(area.andaime.get_child_count() == 6,"Prédio comprido ganha seis postes")
+	o.entregue = o.custo.duplicate()
+	c.trabalhar(o, o.total * 0.5)
+	var laje = area.laje
+	c.cancelar_obra(o)
+	await process_frame
+	conferir(not is_instance_valid(area) and not is_instance_valid(laje) and not is_instance_valid(o.modelo) and not is_instance_valid(o.placa),"Cancelar remove modelo, laje, andaime e placa")
 	v.queue_free()

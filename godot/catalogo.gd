@@ -1,5 +1,11 @@
 extends RefCounted
 
+# 2.2.5 · Estágios da obra de um prédio, pela fração do trabalho feito.
+enum {FUNDACAO, PAREDES, ACABAMENTO}
+const FIM_DA_FUNDACAO = 0.2
+const FIM_DAS_PAREDES = 0.8
+const NOME_DO_ESTAGIO = ["OBRA_FUNDACAO", "OBRA_PAREDES", "OBRA_ACABAMENTO"]
+
 # A chave usada no catálogo também identifica o tipo no save v1.
 # Custo em madeira e pedra. O raio é a metade do lado do lote quadrado.
 class Ficha:
@@ -11,8 +17,9 @@ class Ficha:
 	var vagas := 0
 	var pontos: Dictionary[String, NodePath] = {}
 	var permite_oracao := false
-	# Pares (fração do trabalho, escala vertical). Preserva o visual atual.
-	var etapas := PackedVector2Array([Vector2(0, 0.08), Vector2(1, 1)])
+	# 2.2.5 · Pares (fração do trabalho, fração da altura do modelo à mostra).
+	# Fundação até 20%, paredes até 80% (topo das paredes perto de 58% da altura) e telhado no fim.
+	var etapas := PackedVector2Array([Vector2(0, 0), Vector2(FIM_DA_FUNDACAO, 0.08), Vector2(FIM_DAS_PAREDES, 0.58), Vector2(1, 1)])
 
 	func _init(preco: Vector2i, metade: float, duracao: float, efeito: int, modelo: Callable) -> void:
 		custo = preco
@@ -21,13 +28,20 @@ class Ficha:
 		alinhamento = efeito
 		criar_modelo = modelo
 
-	func escala(progresso: float) -> float:
+	# Fração da altura do modelo que aparece com este andamento.
+	func altura(progresso: float) -> float:
 		for i in range(1, etapas.size()):
 			var a := etapas[i - 1]
 			var b := etapas[i]
 			if progresso <= b.x:
 				return lerpf(a.y, b.y, clampf(inverse_lerp(a.x, b.x, progresso), 0, 1))
 		return etapas[-1].y
+
+	# O estágio sai só do andamento, sem campo no save: saves antigos caem no estágio certo.
+	static func estagio(progresso: float) -> int:
+		if progresso < FIM_DA_FUNDACAO:
+			return FUNDACAO
+		return PAREDES if progresso < FIM_DAS_PAREDES else ACABAMENTO
 
 static func predios() -> Dictionary[String, Ficha]:
 	var casa := Ficha.new(Vector2i(6, 0), 1.875, 9, 3, criar_casa)

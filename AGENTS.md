@@ -29,7 +29,9 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
-**2.2.4** · Pilhas visuais de prédios em `godot/canteiro.gd`, aguardando conferência do Jean. O saldo deriva do material entregue e do avanço. A mão só interage com as pilhas soltas após cancelar. Próxima etapa prevista, 2.2.5, construção por estágios.
+**2.2.5** · Construção por estágios, só visual, aguardando revisão separada e conferência do Jean. Estágio e altura saem de `feito/total` (`catalogo.gd`: `estagio()`, `altura()` e `etapas`). `godot/canteiro.gd` troca os materiais do modelo pelo corte de `godot/obra_corte.gdshader` (cache por material, uniform `corte` por instância), cria laje e andaime e devolve os materiais ao concluir. O prédio fica em escala 1. Próxima etapa prevista, 2.2.6, ajuda da mão. Material por estágio ficou como sugestão no backlog.
+
+**2.2.4** · Pilhas visuais de prédios em `godot/canteiro.gd`, aguardando conferência do Jean. O saldo deriva do material entregue e do avanço. A mão só interage com as pilhas soltas após cancelar.
 
 **2.2.3** · Revisão aprovada até a83755f. Estradas usam cargas de até quatro madeiras. Delete atualiza apenas a área cancelada e devolve pilhas de até 16. O recolhimento noturno inclui a saída pela porta. `godot/suprimentos.gd` escolhe a fonte por rota e acompanha uma reserva por viagem. Saves anteriores já pagaram os prédios. Em `godot/armazens.gd`, cada prédio guarda seus saldos e as vagas de entrega. O estoque legado corresponde ao armazém inicial. Para o total da cidade, usar `armazens.total(tipo)`. Jean revisa as etapas que mexem em aldeões, física ou save. [Ordem da Alpha](planejamento.md#ordem-geral) · 2.2 → Fase 3 essencial → Fase 4 → 2.3 a 2.8 → balanceamento. Otimização depois da Alpha.
 

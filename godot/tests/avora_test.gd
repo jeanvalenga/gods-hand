@@ -1627,7 +1627,7 @@ func testar_partida() -> bool:
 	ok = ok and indices_mato(v) == mato_final
 	var barra: ProgressBar = c.obras[0].placa
 	ok = ok and not barra.show_percentage and is_equal_approx(barra.ratio, 4.5 / c.obras[0].total)
-	ok = ok and barra.mouse_filter == Control.MOUSE_FILTER_IGNORE and not barra.get_node("FaltaMadeira").visible
+	ok = ok and barra.mouse_filter == Control.MOUSE_FILTER_IGNORE and barra.get_node("FaltaMadeira").text == tr("OBRA_PAREDES")
 	print("Partida restaurada com mato recortado e barra da casa ",ok)
 	await process_frame
 	await process_frame
@@ -2296,7 +2296,9 @@ func testar_catalogo(v) -> bool:
 	abastecer(c,obra)
 	ok = ok and r.estoque == {"madeira": 0, "pedra": 0} and obra.total == 12
 	c.trabalhar(obra, 6)
-	ok = ok and is_equal_approx(n.scale.y, 0.35) and c.capacidade() == 21
+	var area = obra.canteiro
+	var meia: float = n.global_position.y + area.base + (area.topo - area.base) * 0.35
+	ok = ok and n.scale == Vector3.ONE and absf(area.corte - meia) < 0.01 and c.capacidade() == 21
 	ok = ok and n.get_node("Lote").disabled
 	c.trabalhar(obra, 6)
 	ok = ok and not n.get_node("Lote").disabled and c.capacidade() == 26

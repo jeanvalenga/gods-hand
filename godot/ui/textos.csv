@@ -136,3 +136,6 @@ Armazém,Armazém
 SALDOS_ARMAZEM,Armazém  •  Madeira %d/%d  ·  reservada %d  ·  a caminho %d     |     Pedra %d/%d  ·  reservada %d  ·  a caminho %d
 OBRA_CONTADOR,Madeira %d/%d · Pedra %d/%d
 OBRA_AGUARDA,Clique para aguardar material
+OBRA_FUNDACAO,Fundação
+OBRA_PAREDES,Paredes
+OBRA_ACABAMENTO,Acabamento

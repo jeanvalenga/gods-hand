@@ -2,6 +2,27 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## 2.2.5 · Construção por estágios
+
+21 dez, pelo Claude, opção 1 aprovada pelo Jean (só visual). A obra continua começando com todo o material entregue.
+
+- Estágios pelo andamento, sem campo no save: Fundação até 20%, Paredes até 80% e Acabamento até 100%. A ficha guarda pares (andamento, fração da altura do modelo): 0 → 0, 20% → 8%, 80% → 58% (topo das paredes da casa e do armazém) e 100% → 100%. A meia parede fica perto de 33% da altura.
+- O prédio não é mais achatado. Fica em escala 1 e só aparece do chão até a altura do corte (`godot/obra_corte.gdshader`, uniform por instância). Um material de corte por material original, em cache no `canteiro.gd`, copiando cor, textura, cor do vértice, aspereza e especular. Ao concluir, cada superfície volta ao material de antes. Faces internas visíveis para não ver através das paredes. Saves antigos guardavam a escala achatada no transform; ao carregar ela volta para 1.
+- Laje procedural do tamanho da planta do prédio, limitada ao lote e enterrada para vencer o desnível. Andaime com quatro postes, ou seis em prédio comprido, visível em Paredes e Acabamento. Os dois ficam dentro do canteiro, sem física nem colisão, e somem com ele ao concluir ou cancelar.
+- A placa mostra o nome do estágio quando o material está todo entregue. O texto só é refeito quando o estágio ou a entrega mudam.
+- Aquecimento: um ponto quase invisível com o material de corte fica três quadros na frente da câmera ao abrir a ilha, para compilar o shader antes da primeira obra.
+- Testado com Mesa no Compatibility (OpenGL) e no Forward+ (Vulkan): o corte por instância funciona nos dois, inclusive com material compartilhado. Sete suítes aprovadas. A suíte `suprimentos` ganhou estágio e corte em 0, 20, 50 e 80%, save no meio, save antigo achatado, conclusão, cancelamento e aviso sem refazer texto.
+- Mediana de simulação em ms por passo, sem tela, com oito obras (casas, santuários, totem e armazém) avançando a cada passo. Variante temporária de `desempenho_cpu.gd -- --populacoes=300,1500`. Quatro rodadas: duas com a versão velha primeiro e duas com a nova primeiro. Valores p25 velha → nova.
+
+| Aldeões e vista | Velha primeiro, 1 | Velha primeiro, 2 | Nova primeiro, 1 | Nova primeiro, 2 |
+|---|---|---|---|---|
+| 300 perto | 3,40 → 3,48 | 3,05 → 3,15 | 3,57 → 3,52 | 3,11 → 3,59 |
+| 300 longe | 1,77 → 1,92 | 1,70 → 2,05 | 2,11 → 1,73 | 1,69 → 1,98 |
+| 1500 perto | 9,40 → 13,40 | 10,38 → 12,58 | 9,62 → 9,87 | 11,22 → 11,99 |
+| 1500 longe | 6,67 → 8,19 | 6,97 → 8,99 | 6,72 → 6,79 | 9,15 → 9,05 |
+
+A versão que rodava depois sempre saía mais lenta; invertendo a ordem a diferença em 1500 cai para menos de 0,8 ms. As oito chamadas de `trabalhar()` custaram 0,06 a 0,11 ms na velha e 0,07 a 0,14 ms na nova. O custo de desenhar o prédio inteiro com descarte não aparece sem tela. Conferir fluidez com várias obras no PC.
+
 ## 2.2.4 · Pilhas visuais nos canteiros
 
 - Madeira e pedra usam os quatro níveis de malha compartilhada, proporcionais ao custo de cada material. A representação fica separada do modelo do prédio. Não há física, coleta, alteração da navegação ou campo novo no save. Estradas seguem por trecho.

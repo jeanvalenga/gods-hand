@@ -1,11 +1,33 @@
 extends Node3D
 
-# Somente a representação do material. A obra continua dona dos valores.
+# Somente a representação do material e dos estágios (2.2.5). A obra continua dona dos valores.
+const Catalogo = preload("res://catalogo.gd")
+const CORTE = preload("res://obra_corte.gdshader")
+const COR_LAJE = Color("8f7f6c")
+const COR_ANDAIME = Color("8a6a45")
+const POSTE = 0.09
 var quantidade := {}
 var proximo_consumo := INF
 var montes := {}
 
-func _init(vila: Node3D, obra: Dictionary, raio: float) -> void:
+# Um material de corte por material original, compartilhado por todas as obras.
+static var cortes := {}
+static var caixa_unitaria: BoxMesh
+static var tinta_laje: StandardMaterial3D
+static var tinta_andaime: StandardMaterial3D
+var modelo: Node3D
+var partes: Array[MeshInstance3D] = []
+# Superfícies trocadas: [parte, índice, material de antes].
+var trocas := []
+var base := 0.0
+var topo := 0.0
+var corte := INF
+var estagio := -1
+var laje: MeshInstance3D
+var andaime: Node3D
+
+func _init(vila: Node3D, obra: Dictionary, ficha: Catalogo.Ficha) -> void:
+	var raio := ficha.raio
 	name = "Canteiro"
 	position = obra.alvo
 	rotation.y = obra.modelo.rotation.y
@@ -25,6 +47,130 @@ func _init(vila: Node3D, obra: Dictionary, raio: float) -> void:
 		if solo != null:
 			monte.position.y = solo.y - position.y
 		monte.scale = Vector3.ONE * minf(1.0, raio * 0.65)
+	montar_estagios(obra.modelo, ficha)
+
+# O modelo fica em escala 1 e só aparece do chão até a altura do andamento.
+func montar_estagios(n: Node3D, ficha: Catalogo.Ficha) -> void:
+	var raio := ficha.raio
+	modelo = n
+	var caixa := AABB()
+	var primeira := true
+	for parte: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if parte.mesh == null:
+			continue
+		partes.append(parte)
+		var local := parte.transform
+		var pai := parte.get_parent()
+		while pai != n:
+			local = pai.transform * local
+			pai = pai.get_parent()
+		caixa = local * parte.get_aabb() if primeira else caixa.merge(local * parte.get_aabb())
+		primeira = false
+		for i in parte.mesh.get_surface_count():
+			var antes := parte.get_surface_override_material(i)
+			trocas.append([parte, i, antes])
+			parte.set_surface_override_material(i, material_de_corte(parte.get_active_material(i)))
+	base = caixa.position.y
+	topo = caixa.end.y
+	if caixa_unitaria == null:
+		caixa_unitaria = BoxMesh.new()
+		tinta_laje = StandardMaterial3D.new()
+		tinta_laje.albedo_color = COR_LAJE
+		tinta_laje.roughness = 1.0
+		tinta_andaime = StandardMaterial3D.new()
+		tinta_andaime.albedo_color = COR_ANDAIME
+		tinta_andaime.roughness = 0.9
+	# Laje do tamanho da planta do prédio, sem passar do lote. Enterrada para vencer o desnível.
+	var lado := Vector2(minf(caixa.size.x + 0.3, raio * 2), minf(caixa.size.z + 0.3, raio * 2))
+	var centro := Vector2(caixa.get_center().x, caixa.get_center().z)
+	centro = centro.clamp(-Vector2.ONE * raio + lado * 0.5, Vector2.ONE * raio - lado * 0.5)
+	laje = MeshInstance3D.new()
+	laje.name = "Laje"
+	laje.mesh = caixa_unitaria
+	laje.material_override = tinta_laje
+	laje.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	laje.scale = Vector3(lado.x, 0.5, lado.y)
+	laje.position = Vector3(centro.x, 0.12 - 0.25, centro.y)
+	add_child(laje)
+	# Andaime: postes finos nos cantos (e no meio dos lados compridos), um pouco acima das paredes.
+	andaime = Node3D.new()
+	andaime.name = "Andaime"
+	andaime.visible = false
+	add_child(andaime)
+	var altura := base + (topo - base) * ficha.altura(Catalogo.FIM_DAS_PAREDES) + 0.6
+	var meio := lado * 0.5 + Vector2.ONE * 0.12
+	var pontos := [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]
+	if maxf(lado.x, lado.y) > 5.0:
+		pontos += [Vector2(0, -1), Vector2(0, 1)] if lado.x > lado.y else [Vector2(-1, 0), Vector2(1, 0)]
+	for p in pontos:
+		var poste := MeshInstance3D.new()
+		poste.mesh = caixa_unitaria
+		poste.material_override = tinta_andaime
+		poste.scale = Vector3(POSTE, altura + 0.3, POSTE)
+		poste.position = Vector3(centro.x + p.x * meio.x, (altura - 0.3) * 0.5, centro.y + p.y * meio.y)
+		andaime.add_child(poste)
+
+# Mesma cor, textura e acabamento do material do modelo, com o corte de altura.
+static func material_de_corte(original: Material) -> Material:
+	if not original is BaseMaterial3D:
+		return original
+	var m := original as BaseMaterial3D
+	var chave := [m.albedo_color, m.albedo_texture, m.vertex_color_use_as_albedo, m.roughness, m.metallic_specular, m.uv1_scale, m.uv1_offset]
+	if not cortes.has(chave):
+		var novo := ShaderMaterial.new()
+		novo.shader = CORTE
+		novo.set_shader_parameter("cor", m.albedo_color)
+		if m.albedo_texture:
+			novo.set_shader_parameter("textura", m.albedo_texture)
+		novo.set_shader_parameter("cor_do_vertice", m.vertex_color_use_as_albedo)
+		novo.set_shader_parameter("aspereza", m.roughness)
+		novo.set_shader_parameter("especular", m.metallic_specular)
+		novo.set_shader_parameter("escala_uv", Vector2(m.uv1_scale.x, m.uv1_scale.y))
+		novo.set_shader_parameter("deslocamento_uv", Vector2(m.uv1_offset.x, m.uv1_offset.y))
+		cortes[chave] = novo
+	return cortes[chave]
+
+# Altura do corte e andaime conforme o andamento. Só mexe no que mudou.
+func avancar(ficha: Catalogo.Ficha, progresso: float) -> void:
+	var novo := snappedf(modelo.global_position.y + base + (topo - base) * ficha.altura(progresso), 0.005)
+	if novo != corte:
+		corte = novo
+		for parte in partes:
+			parte.set_instance_shader_parameter("corte", corte)
+	var e := Catalogo.Ficha.estagio(progresso)
+	if e != estagio:
+		estagio = e
+		andaime.visible = e != Catalogo.FUNDACAO
+
+# Prédio pronto: volta o material original. Laje e andaime saem com o canteiro.
+func concluir() -> void:
+	for t in trocas:
+		if is_instance_valid(t[0]):
+			t[0].set_surface_override_material(t[1], t[2])
+	trocas.clear()
+	partes.clear()
+
+# Compila o shader de corte antes da primeira obra: um ponto quase invisível na frente da câmera por dois quadros.
+static func aquecer(camera: Camera3D) -> void:
+	if camera == null or not camera.is_inside_tree():
+		return
+	var ponto := MeshInstance3D.new()
+	ponto.name = "AquecerCorte"
+	var malha := QuadMesh.new()
+	malha.size = Vector2.ONE * 0.001
+	ponto.mesh = malha
+	var base_casa := StandardMaterial3D.new()
+	base_casa.vertex_color_use_as_albedo = true
+	ponto.material_override = material_de_corte(base_casa)
+	ponto.position = Vector3(0, 0, -0.5)
+	camera.add_child(ponto)
+	ponto.set_instance_shader_parameter("corte", -100000.0)
+	var arvore := camera.get_tree()
+	await arvore.process_frame
+	await arvore.process_frame
+	await arvore.process_frame
+	if is_instance_valid(ponto):
+		ponto.queue_free()
 
 static func consumido(o: Dictionary, tipo: String) -> int:
 	return floori(o.custo[tipo] * o.feito / o.total)

@@ -92,7 +92,8 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 - [x] **2.2.3** · Retirada pelo construtor por rota acessível. A obra mais antiga tem prioridade sobre material disponível. Sem material a equipe fica livre. Contador nos prédios, retomada automática, cancelamento e save dos dois sentidos da viagem. Revisão aprovada até a83755f.
 - [x] **Ajustes da 2.2.3** · Estradas usam até quatro madeiras por viagem. Cancelamento local preserva bloqueios e separa pilhas por material e limite. Teste da noite inclui quem ainda está na porta. Medições no [histórico](historico.md).
 - [x] **2.2.4** · Pilhas visuais de madeira e pedra em prédios. Recriação ao carregar, devolução do saldo ao cancelar e remoção ao concluir. Medições no [histórico](historico.md).
-- [ ] **2.2.5 a 2.2.7** · Fundação, meia parede, paredes sem telhado, acabamento, ajuda da mão e testes de equilíbrio. Parar sem equipe ou material e retomar após reabastecer e recarregar.
+- [x] **2.2.5** · Construção por estágios, só visual (opção 1 do Jean em 21 dez). Fundação até 20% com laje, paredes até 80% com andaime e acabamento com telhado. O prédio fica em escala 1 e aparece do chão até a altura do andamento. A placa mostra o estágio. Sem campo novo no save. Medições no [histórico](historico.md#225--construção-por-estágios).
+- [ ] **2.2.6 a 2.2.7** · Ajuda da mão e testes de equilíbrio. Parar sem equipe ou material e retomar após reabastecer e recarregar.
 - [ ] **3.1 e 3.2** · Priorizar moradias, depósito, campo de trigo delimitado pelas ruas e celeiro. Conferir acesso, lote, capacidade e salvamento.
 - [ ] **4.1 a 4.5** · Pausa e velocidades, profissões básicas, coleta de superfície com carga limitada, plantio, colheita, estoque, consumo e fome. Incluir aldeão livre que ajuda na escassez e ponto marcado na praça para retirar profissão. Usar reprodução natural com comida e vaga, incentivo por casal na casa e compensação de 35–65%. O ciclo de vida completo continua na Fase 5. Conferir que a vila consegue voltar a crescer após uma escassez.
 - [ ] **4.4 · Crises no Normal** · [Comida e moradia](planejamento.md#crises-da-alpha) com alertas na praça e no HUD. Testar estoque em minutos, retorno único a 1×, ordem das mortes, proteção dos sobreviventes e recuperação sem derrota definitiva.
@@ -209,10 +210,18 @@ Godot 4.8 sem tela, `desempenho_cpu.gd -- --populacoes=300,1500`, main `4abd35e`
 
 ### Sugestões aguardando aprovação do Jean
 
+- [ ] **Material por estágio (opção 2 da 2.2.5)** · A obra começa com o material da fundação e pede o resto por estágio. Mexe na rotina dos construtores e pede revisão completa. Jean escolheu a opção 1 em 21 dez e deixou esta para um passo próprio.
+- [ ] **Coluna en nos textos** · `godot/ui/textos.csv` só tem pt_BR. Os nomes dos estágios entraram só em português. Criar a coluna en quando o jogo for traduzido.
+
 - [ ] Comparar sombras de 2.048 px e menor alcance para a última faixa em perfil de qualidade separado. Conferir degraus, telhados e transição de sombras ao dar zoom.
 - [ ] Testar a mesma cena em Vulkan e Compatibility na RX 7600 e na GTX 1050 Ti antes de decidir se vale mudar a iluminação ou o renderizador padrão.
 
 ## Checklist das 17h
+
+- [ ] **2.2.5** · Construir casa, santuário, totem e armazém. Conferir a laje no começo, o prédio subindo do chão, a meia parede no meio, o andaime em Paredes e Acabamento e o telhado só no fim.
+- [ ] **2.2.5** · Conferir o nome do estágio na placa e, sem material, o contador no lugar dele. Ao terminar, laje e andaime somem e o prédio fica igual a antes, sem mudar a cor.
+- [ ] **2.2.5** · Girar a câmera bem perto de uma obra em Paredes: o interior das paredes aparece, sem buracos nem sombra errada. Conferir se a primeira obra da partida não engasga.
+- [ ] **2.2.5** · Carregar um save com obra pela metade feito antes da 2.2.5. O prédio volta em tamanho normal, cortado na altura certa.
 
 - [ ] **2.2.4** · Construir uma casa e um armazém. Conferir só toras na casa e também pedras no armazém. Girar a câmera, observar as pilhas crescerem com as entregas e diminuírem durante a obra. Conferir que a mão não as pega, que somem junto com a placa e que estradas continuam sem pilhas.
 - [ ] **2.2.4** · Salvar com o armazém pela metade, carregar e comparar as pilhas. Cancelar com Delete e recolher só a sobra. A 50% exatos devem restar 5 madeiras e 2 pedras.

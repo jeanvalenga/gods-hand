@@ -126,6 +126,7 @@ func cidade(u: float, v: float) -> Vector2:
 
 func _init(cena: Node3D) -> void:
 	vila = cena
+	Canteiro.aquecer(vila.camera)
 	# As trilhas continuam a rua principal e a rua sul. A emenda não é uma ponta.
 	for r in [
 		[-46,0,46,0,5,false,false],
@@ -1624,11 +1625,11 @@ func instalar() -> void:
 		obra.custo = {madeira=preco.x,pedra=preco.y}
 		obra.entregue = {madeira=0,pedra=0}
 		obra.total = fichas[tipo].trabalho
-		obra.canteiro = Canteiro.new(vila,obra,fichas[tipo].raio)
+		obra.canteiro = Canteiro.new(vila,obra,fichas[tipo])
 		molde.get_parent().add_child(obra.canteiro,true)
+		obra.canteiro.avancar(fichas[tipo], 0.0)
 		vila.fixos.append(lote)
 		r.bloquear(lote)
-		molde.scale.y = fichas[tipo].escala(0)
 	obra.placa = BARRA_OBRA.instantiate()
 	obra.posicao_placa = vila.solo_em(obra.alvo) + Vector3.UP * 2
 	obra.placa.hide()
@@ -1720,7 +1721,6 @@ func alvo_do_trecho(obra: Dictionary, k: int) -> Vector3:
 	return Vector3(meio.x,0,meio.y)
 
 func trabalhar(obra: Dictionary, dt: float, restaurando := false) -> void:
-	var n: Node3D = obra.modelo
 	if obra.tipo == "Estrada":
 		if not restaurando:
 			return
@@ -1735,7 +1735,7 @@ func trabalhar(obra: Dictionary, dt: float, restaurando := false) -> void:
 		if not restaurando and obra.entregue != obra.custo:
 			return
 		obra.feito += dt
-		n.scale.y = fichas[obra.tipo].escala(obra.feito / obra.total)
+		obra.canteiro.avancar(fichas[obra.tipo], obra.feito / obra.total)
 	conferir(obra, restaurando)
 
 # Atualiza a placa e fecha a obra quando chega em 100%.
@@ -1752,12 +1752,22 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 		# Instalação e entregas ocorrem antes do primeiro avanço do prédio.
 		if restaurando or obra.feito == 0 or obra.feito >= obra.canteiro.proximo_consumo:
 			obra.canteiro.atualizar(obra,vila.lenha)
-		aviso.visible = obra.entregue != obra.custo
-		aviso.text = tr("OBRA_CONTADOR") % [obra.entregue.madeira,obra.custo.madeira,obra.entregue.pedra,obra.custo.pedra]
+		# Com o material todo entregue, o aviso mostra o estágio (2.2.5). O texto só é refeito quando muda.
+		var estado := Catalogo.Ficha.estagio(progresso)
+		if obra.entregue != obra.custo:
+			estado = -1 - obra.entregue.madeira * 1000 - obra.entregue.pedra
+		if obra.get("aviso") != estado:
+			obra.aviso = estado
+			aviso.visible = true
+			if estado < 0:
+				aviso.text = tr("OBRA_CONTADOR") % [obra.entregue.madeira,obra.custo.madeira,obra.entregue.pedra,obra.custo.pedra]
+			else:
+				aviso.text = tr(Catalogo.NOME_DO_ESTAGIO[estado])
 	if progresso >= 1:
 		if not restaurando:
 			vila.som.tocar("obra")
 		if obra.tipo != "Estrada":
+			obra.canteiro.concluir()
 			obra.canteiro.queue_free()
 			if n.has_node("Lote"):
 				n.get_node("Lote").disabled = false
@@ -1840,6 +1850,8 @@ func avancar_trecho(obra: Dictionary, k: int, dt: float, restaurando: bool) -> f
 func restaurar(d: Dictionary) -> void:
 	selecionar(d.tipo)
 	molde.transform = d.transform
+	# Até a 2.2.5 a obra subia achatada e o save guardava essa escala. Agora fica sempre em escala 1.
+	molde.basis = molde.basis.orthonormalized()
 	lote = d.lote
 	if tipo == "Estrada":
 		trilha = d.pontos if d.has("pontos") else PackedVector2Array([d.a, d.b])
