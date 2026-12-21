@@ -5,6 +5,8 @@ const Cidade = preload("res://cidade.gd")
 # T1 · Versão 2: o que é do deus fica em "deus" e o que é de cada cidade em "cidades".
 # Saves da versão 1 (tudo no topo) são convertidos ao ler, para a cidade do jogador.
 const VERSAO = 2
+# Antes da 2.2.7 só o trabalho feito era gravado.
+const TRABALHO_ANTIGO = {"Casa":9.0, "Santuário":10.0, "Totem":8.0, "Armazém":14.0}
 
 static func capturar(v) -> Dictionary:
 	var r = v.rotinas
@@ -44,6 +46,7 @@ static func capturar(v) -> Dictionary:
 			d.feitos = o.feitos.duplicate()
 			d.pagos = o.pagos.duplicate()
 		else:
+			d.total = o.total
 			d.entregue = o.entregue.duplicate()
 		if o.modelo in v.armazens.locais:
 			d.armazem = v.armazens.dados(o.modelo)
@@ -136,6 +139,12 @@ static func restaurar(v, d: Dictionary) -> void:
 	# As flores da chuva voltam antes das obras, para as estradas limparem as que ficaram embaixo.
 	v.milagres.restaurar_flores(d.get("flores", []))
 	for o in cidade.obras:
+		if o.tipo in TRABALHO_ANTIGO:
+			var total: float = v.construcao.fichas[o.tipo].trabalho
+			var anterior: float = o.get("total",TRABALHO_ANTIGO[o.tipo])
+			if anterior != total:
+				o = o.duplicate()
+				o.feito = clampf(o.feito / anterior,0.0,1.0) * total
 		v.construcao.restaurar(o)
 		if o.has("armazem"):
 			v.armazens.restaurar(v.construcao.historico.back().modelo,o.armazem)
@@ -310,6 +319,8 @@ static func ler(caminho: String) -> Dictionary:
 		if c.has("armazem_inicial"):
 			locais.append(c.armazem_inicial)
 		for obra in c.obras:
+			if obra.has("total") and (typeof(obra.total) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(obra.total) or obra.total<=0):
+				return {}
 			if obra.has("pagos") and (not obra.pagos is Array or obra.pagos.size()!=obra.feitos.size()):
 				return {}
 			if obra.has("entregue"):
@@ -317,7 +328,7 @@ static func ler(caminho: String) -> Dictionary:
 					if not obra.entregue is Dictionary or not obra.entregue.get(tipo) is int or obra.entregue[tipo]<0:
 						return {}
 			if obra.has("armazem"):
-				if obra.tipo != "Armazém" or obra.feito < preload("res://catalogo.gd").predios()["Armazém"].trabalho:
+				if obra.tipo != "Armazém" or obra.feito < obra.get("total",TRABALHO_ANTIGO["Armazém"]):
 					return {}
 				locais.append(obra.armazem)
 		for local in locais:

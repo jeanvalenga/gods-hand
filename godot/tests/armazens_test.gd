@@ -99,6 +99,10 @@ func testar() -> void:
 		r.atualizar_morador(m,0.05,1)
 	var ponto: Vector3 = novo.position
 	var salvo := Arquivo.capturar(v)
+	# A obra já estava pronta no save anterior à 2.2.7.
+	var antiga: Dictionary = salvo.cidades[0].obras.back()
+	antiga.erase("total")
+	antiga.feito = 14.0
 	v.queue_free()
 	v = await carregar(salvo)
 	r = v.rotinas

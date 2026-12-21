@@ -154,6 +154,7 @@ func testar() -> void:
 	iniciar(v)
 	d = Arquivo.capturar(v)
 	d.cidades[0].obras.back().erase("entregue")
+	d.cidades[0].obras.back().erase("total")
 	d.cidades[0].obras.back().feito = 2.0
 	v.queue_free()
 	v = await carregar(d)
@@ -210,7 +211,7 @@ func testar_canteiro() -> void:
 	c.conferir(o)
 	conferir(area.quantidade=={madeira=10,pedra=4} and madeira.mesh==v.lenha.modelo(4) and pedra.mesh==v.lenha.modelo_pedra(4),"Canteiro cheio")
 	conferir(v.lenha.pilhas.is_empty() and v.suprimentos.fonte(o.alvo,"madeira",4).is_empty() and v.suprimentos.fonte(o.alvo,"pedra",4).is_empty(),"Material entregue não é fonte")
-	c.trabalhar(o,1.39)
+	c.trabalhar(o,o.total/10.0-0.01)
 	conferir(area.quantidade==o.custo,"Consumo arredonda para baixo")
 	c.trabalhar(o,0.02)
 	conferir(area.quantidade=={madeira=9,pedra=4},"Primeira madeira consumida antes da pedra")

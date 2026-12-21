@@ -44,16 +44,16 @@ class Ficha:
 		return PAREDES if progresso < FIM_DAS_PAREDES else ACABAMENTO
 
 static func predios() -> Dictionary[String, Ficha]:
-	var casa := Ficha.new(Vector2i(6, 0), 1.875, 9, 3, criar_casa)
+	var casa := Ficha.new(Vector2i(6, 0), 1.875, 45, 3, criar_casa)
 	# Moradores por casa vêm da ficha de cada tipo (R13). A casa básica abriga 3; as moradias
 	# melhores do planejamento (3.1) terão fichas próprias com mais vagas.
 	casa.vagas = 3
 	casa.pontos["entrada"] = ^"Entrada"
-	var santuario := Ficha.new(Vector2i(8, 4), 1.8, 10, 14, criar_santuario)
-	var totem := Ficha.new(Vector2i(6, 6), 1.1, 8, -14, criar_totem)
+	var santuario := Ficha.new(Vector2i(8, 4), 1.8, 120, 14, criar_santuario)
+	var totem := Ficha.new(Vector2i(6, 6), 1.1, 90, -14, criar_totem)
 	santuario.permite_oracao = true
 	totem.permite_oracao = true
-	var armazem := Ficha.new(Vector2i(10,4),4.2,14,0,criar_armazem)
+	var armazem := Ficha.new(Vector2i(10,4),4.2,120,0,criar_armazem)
 	return {"Casa": casa, "Santuário": santuario, "Totem": totem, "Armazém": armazem}
 
 static func criar_armazem() -> Node3D:

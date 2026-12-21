@@ -1477,7 +1477,7 @@ func testar_porta() -> bool:
 		return false
 	c.confirmar()
 	abastecer(c,c.obras.back())
-	c.trabalhar(c.obras.back(),9)
+	c.trabalhar(c.obras.back(),c.obras.back().total)
 	var m = r.moradores.back()
 	var ok: bool = m.estado == "entrar" and m.corpo.visible and m.casa.get_parent() == c.historico.back().modelo
 	var porta: Vector2 = r.plano(m.casa.global_position)
@@ -1576,7 +1576,7 @@ func testar_partida() -> bool:
 	if v.construcao.obras.is_empty():
 		return false
 	abastecer(v.construcao,v.construcao.obras[0])
-	v.construcao.trabalhar(v.construcao.obras[0], 4.5)
+	v.construcao.trabalhar(v.construcao.obras[0], v.construcao.obras[0].total*0.5)
 	v.rotinas.estoque.madeira = 42
 	v.rotinas.moradores[0].carga = 2
 	v.tutu.bondade = 0.35
@@ -1622,11 +1622,11 @@ func testar_partida() -> bool:
 	var preservada: bool = r.reservas.keys().any(func(n): return n.position == queda and absf(n.rotation.z) > 1 and v.tutu.disponivel(n))
 	print("Árvore deitada na mesma posição após recarga ", preservada)
 	ok = ok and preservada
-	ok = ok and c.obras.size() == 1 and c.obras[0].feito == 4.5 and c.vias.back().pronta
+	ok = ok and c.obras.size() == 1 and c.obras[0].feito == c.obras[0].total*0.5 and c.vias.back().pronta
 	ok = ok and c.prontos.size() == 11 and c.historico.all(func(o): return o.modelo.is_visible_in_tree())
 	ok = ok and indices_mato(v) == mato_final
 	var barra: ProgressBar = c.obras[0].placa
-	ok = ok and not barra.show_percentage and is_equal_approx(barra.ratio, 4.5 / c.obras[0].total)
+	ok = ok and not barra.show_percentage and is_equal_approx(barra.ratio, 0.5)
 	ok = ok and barra.mouse_filter == Control.MOUSE_FILTER_IGNORE and barra.get_node("FaltaMadeira").text == tr("OBRA_PAREDES")
 	print("Partida restaurada com mato recortado e barra da casa ",ok)
 	await process_frame
@@ -1641,7 +1641,7 @@ func testar_partida() -> bool:
 		jogo.nascimento = 0
 		jogo._physics_process(0.1)
 	ok = ok and r.moradores.size() == 24 and jogo.nivel == 0
-	c.trabalhar(c.obras[0],5)
+	c.trabalhar(c.obras[0],c.obras[0].total-c.obras[0].feito)
 	jogo.atualizar_hud()
 	ok = ok and jogo.nivel == 1 and r.fe == 107.5
 	# Completar 14 casas por meio dos lotes válidos da ilha.
@@ -1657,7 +1657,7 @@ func testar_partida() -> bool:
 			if c.valido:
 				c.confirmar()
 				abastecer(c,c.obras.back())
-				c.trabalhar(c.obras.back(),9)
+				c.trabalhar(c.obras.back(),c.obras.back().total)
 			else:
 				c.cancelar()
 	ok = ok and r.estoque.madeira == 0 and r.moradores.size() == 30
@@ -3348,7 +3348,7 @@ func testar_casa_afastada() -> bool:
 		c.atualizar(v.solo_em(Vector3(melhor.x, 0, melhor.y)))
 		c.confirmar()
 		abastecer(c,c.obras.back())
-		c.trabalhar(c.obras.back(), 9)
+		c.trabalhar(c.obras.back(),c.obras.back().total)
 		var m = r.moradores.back()
 		if caso == "sem_fontes":
 			for n in r.reservas:
@@ -4582,7 +4582,7 @@ func testar_ritmo_nascimento() -> bool:
 			if c.valido:
 				c.confirmar()
 				abastecer(c,c.obras.back())
-				c.trabalhar(c.obras.back(),9)
+				c.trabalhar(c.obras.back(),c.obras.back().total)
 				feitas += 1
 			else:
 				c.cancelar()
