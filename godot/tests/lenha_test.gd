@@ -152,6 +152,7 @@ func testar() -> void:
 		soma += s.quantidade
 	conferir(soma == no_patio + 10,"Sem perda na entrega manual")
 	testar_cota(await ilha(),p)
+	await testar_save_corte()
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)
@@ -222,3 +223,49 @@ func testar_cota(v, rua: Vector3) -> void:
 	r.distribuir()
 	ativos = r.moradores.filter(func(m): return m.fonte != null)
 	conferir(ativos.size()==1 and ativos[0].meta_corte==1, "Duas vagas menos uma madeira a caminho")
+
+func testar_save_corte() -> void:
+	var v = await ilha()
+	# Só três vagas. Restaurar uma meta padrão de quatro também seria um erro.
+	v.cidade.estoque.madeira = 97
+	var m = v.rotinas.moradores[0]
+	m.estado = "em_casa"
+	m.corpo.position = m.casa.global_position
+	m.corpo.hide()
+	m.sem_tarefa = true
+	v.rotinas.distribuir()
+	conferir(m.fonte != null and m.meta_corte == 3, "Reserva de corte parcial")
+	if not m.fonte:
+		return
+	var origem: Vector3 = m.fonte.position
+	var inicial: int = v.rotinas.reservas[m.fonte]
+	v = await recarregar(v)
+	m = v.rotinas.moradores[0]
+	conferir(m.estado == "sair" and m.meta_corte == 3 and m.depois_de_sair.get("alvo") == origem, "Tarefa ao sair de casa")
+	for i in 120:
+		v.rotinas.atualizar_morador(m,0.05,1)
+		if m.estado != "sair":
+			break
+	var caminho = m.caminho.duplicate()
+	v = await recarregar(v)
+	m = v.rotinas.moradores[0]
+	conferir(m.fonte != null and m.fonte.position == origem and m.estado == "buscar" and m.caminho == caminho, "Mesmo trajeto até a árvore")
+	if not m.fonte:
+		return
+	for i in 3000:
+		v.rotinas.atualizar_morador(m,0.05,1)
+		if m.carga == 1:
+			break
+	v.rotinas.atualizar_morador(m,0.35,1)
+	var tempo: float = m.tempo
+	v = await recarregar(v)
+	m = v.rotinas.moradores[0]
+	conferir(m.fonte != null and m.fonte.position == origem and m.estado == "trabalhar" and m.carga == 1 and m.meta_corte == 3 and is_equal_approx(m.tempo,tempo), "Corte retoma com carga, meta e tempo restantes")
+	if not m.fonte:
+		return
+	var arvore = m.fonte
+	for i in 3000:
+		v.rotinas.atualizar_morador(m,0.05,1)
+		if m.viagens > 0:
+			break
+	conferir(v.cidade.estoque.madeira == 100 and v.rotinas.reservas[arvore] == inicial-3 and m.meta_corte == 0 and m.carga == 0 and v.lenha.pilhas.is_empty(), "Três unidades entregues uma única vez")

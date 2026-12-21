@@ -40,6 +40,7 @@ static func capturar(v) -> Dictionary:
 			d.feitos = o.feitos.duplicate()
 		cidade.obras.append(d)
 	var casas: Array = v.construcao.casas_em_ordem()
+	var cortes := {}
 	for m in r.moradores:
 		var dados_corpo := corpo(v, m.corpo)
 		if m.estado == "caido":
@@ -48,6 +49,14 @@ static func capturar(v) -> Dictionary:
 		# R13: índice da casa onde mora; -1 sem casa.
 		cidade.pessoas.append({casa=casas.find(m.casa.get_parent()) if m.casa else -1, corpo=dados_corpo,
 			variante=m.corpo.get_meta("variante"), tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, madeira=m.madeira, viagens=m.viagens, rezou=m.ja_rezou})
+		# Uma reserva por árvore. O índice da pessoa vale apenas neste save.
+		if m.meta_corte > 0 and m.fonte in r.reservas and m.estado in ["sair", "buscar", "trabalhar"] \
+				and m.fonte != v.segurado and m.fonte != t.carga and m.fonte not in v.voos \
+				and m.corpo != v.segurado and m.corpo != t.carga and m.corpo not in v.voos:
+			cortes[m.fonte] = {
+				pessoa=cidade.pessoas.size()-1, meta=m.meta_corte, estado=m.estado,
+				tempo=m.tempo, caminho=m.caminho.duplicate(), alvo=m.alvo,
+				saida=m.depois_de_sair.duplicate(true)}
 		# O índice da pilha e a pessoa substituem os IDs transitórios do motor.
 		if m.fonte in indices or (m.estado == "entregar" and m.carga > 0):
 			cidade.pessoas.back().transporte = {
@@ -61,6 +70,8 @@ static func capturar(v) -> Dictionary:
 			corpo=corpo(v,n), reserva=r.reservas.get(n,0),
 			fogo=v.milagres.incendios.get(n,{}).get("tempo",0),
 			broto=v.milagres.brotos.get(n,-1.0), carga=n == t.carga})
+		if n in cortes:
+			dados.fontes.back().corte = cortes[n]
 	return dados
 
 static func corpo(v, n: Node3D) -> Dictionary:
@@ -151,6 +162,7 @@ static func restaurar(v, d: Dictionary) -> void:
 	r.migrar_moradias()
 	# R17: o caminho da porta é refeito a partir das casas e das ruas do save.
 	v.construcao.atualizar_caminhos()
+	var cortes := {}
 	for f in d.fontes:
 		var n = load("res://modelos/%s.glb" % f.modelo).instantiate()
 		v.add_child(n)
@@ -160,6 +172,8 @@ static func restaurar(v, d: Dictionary) -> void:
 			v.milagres.brotos[n] = f.broto
 		else:
 			r.reservas[n] = f.reserva
+			if f.has("corte"):
+				cortes[n] = f.corte
 		if f.fogo > 0:
 			v.milagres.incendiar(n,f.fogo)
 		if f.carga:
@@ -187,6 +201,23 @@ static func restaurar(v, d: Dictionary) -> void:
 	v.realocar_fontes()
 	for n in r.reservas:
 		v.lenha.marcar(n)
+	# Só retomar após remontar a ilha. Se a árvore mudou de lugar ou ficou
+	# indisponível, o aldeão mantém a carga e volta à rotina normal.
+	for n in cortes:
+		var tarefa: Dictionary = cortes[n]
+		var m = r.moradores[tarefa.pessoa]
+		if n in v.voos or n == t.carga or n in v.milagres.incendios or n in v.lenha.caidas \
+				or n.position != tarefa.saida.get("alvo", tarefa.alvo) or m.tipo != "madeira" \
+				or m.carga >= tarefa.meta or tarefa.meta - m.carga > r.reservas[n]:
+			continue
+		m.fonte = n
+		m.meta_corte = tarefa.meta
+		m.estado = tarefa.estado
+		m.tempo = tarefa.tempo
+		m.caminho = tarefa.caminho.duplicate()
+		m.alvo = tarefa.alvo
+		m.depois_de_sair = tarefa.saida.duplicate(true)
+		m.animar("Man_Clapping" if m.estado == "trabalhar" else "Man_Walk")
 	for i in 5:
 		v.set(["alvo","altura_vista","distancia","giro","inclinacao"][i], d.camera[i])
 	v.atualizar_camera()
@@ -248,9 +279,24 @@ static func ler(caminho: String) -> Dictionary:
 			if t.pilha < 0 or t.pilha >= saldos.size() or t.reservado < 1 or t.reservado > saldos[t.pilha]:
 				return {}
 			saldos[t.pilha] -= t.reservado
+	var pessoas: Array = cidade_do_jogador(d).pessoas
+	var ocupados := {}
 	for f in d.fontes:
 		if f.modelo not in MODELOS:
 			return {}
+		if f.has("corte"):
+			var t = f.corte
+			if not t is Dictionary or not t.has_all(["pessoa","meta","estado","tempo","caminho","alvo","saida"]):
+				return {}
+			if not t.pessoa is int or t.pessoa < 0 or t.pessoa >= pessoas.size() or t.pessoa in ocupados \
+					or pessoas[t.pessoa].has("transporte") or f.modelo == "pedra" \
+					or not t.meta is int or t.meta < 1 or t.meta > preload("res://madeira.gd").CARGA \
+					or t.estado not in ["sair","buscar","trabalhar"] or not t.tempo is float \
+					or not t.caminho is PackedVector2Array or not t.alvo is Vector3 or not t.saida is Dictionary:
+				return {}
+			if t.estado == "sair" and (t.saida.get("estado") != "buscar" or not t.saida.get("alvo") is Vector3 or not t.saida.get("caminho") is PackedVector2Array):
+				return {}
+			ocupados[t.pessoa] = true
 	return d
 
 # Versão 1 → 2: estoques, pessoas, obras, porte e nascimento vão para a cidade do jogador;
