@@ -130,21 +130,17 @@ func testar_mao_e_aldeao() -> void:
 	livres(v)
 	r.atualizar(0.3)
 	conferir(v.lenha.deposito.reservado == 4, "7 · Aldeão reserva 4 madeiras pra obra")
+	# Item 12 (21 dez): a mão passa à frente de frete só reservado. Por isso a mão entra
+	# depois da retirada; antes dela, salvar e carregar só com a reserva.
 	var pilha = v.lenha.criar(v.solo_em(v.armazens.inicial.position + Vector3(6, 0, 6)), 7)
-	segurar(v, pilha)
-	v.largar(o.alvo)
-	var na_mao: int = 7 - (custo - 4)
-	conferir(o.entregue.madeira == custo - 4 and v.segurado == pilha and v.lenha.pilhas[pilha].quantidade == na_mao,
-		"7 · Obra aceita só o que falta (%d) e a sobra fica na mão (%d)" % [custo - 4, na_mao])
 	var total := madeira_total(v)
-	var entregue: int = o.entregue.madeira
 	v = await recarregar(v)
 	if v == null:
 		return
 	r = v.rotinas
 	o = v.construcao.obras[0]
-	conferir(o.entregue.madeira == entregue and o.canteiro.quantidade.madeira == entregue and v.lenha.deposito.reservado == 4
-		and pilhas(v, "madeira") == na_mao and madeira_total(v) == total, "7 · Carregar com o aldeão indo buscar: contador, canteiro e reserva batem")
+	conferir(o.entregue.madeira == 0 and v.lenha.deposito.reservado == 4 and pilhas(v, "madeira") == 7 and madeira_total(v) == total,
+		"7 · Carregar com o aldeão indo buscar: contador, canteiro e reserva batem")
 	var retirou := false
 	for i in 2000:
 		r.atualizar(0.1)
@@ -152,6 +148,13 @@ func testar_mao_e_aldeao() -> void:
 			retirou = true
 			break
 	conferir(retirou and r.estoque.madeira == 0, "7 · Aldeão retira a madeira")
+	pilha = v.lenha.pilhas.keys().filter(func(n): return v.lenha.pilhas[n].tipo == "madeira")[0]
+	segurar(v, pilha)
+	v.largar(o.alvo)
+	var na_mao: int = 7 - (custo - 4)
+	conferir(o.entregue.madeira == custo - 4 and v.segurado == pilha and v.lenha.pilhas[pilha].quantidade == na_mao,
+		"7 · Obra aceita só o que falta (%d) e a sobra fica na mão (%d)" % [custo - 4, na_mao])
+	var entregue: int = o.entregue.madeira
 	v = await recarregar(v)
 	if v == null:
 		return

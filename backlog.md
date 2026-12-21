@@ -216,6 +216,7 @@ Godot 4.8 sem tela, `desempenho_cpu.gd -- --populacoes=300,1500`, main `4abd35e`
 Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 - [ ] **25 · Aldeão desliza com a pose parada (não achado, fica pro GPT).** Monitor novo `godot/tests/animacao_test.gd`: partida nova com 16 aldeões, 4.000 quadros; acusa quem anda 10 quadros seguidos sem o AnimationPlayer avançar nem a perna (UpperLeg.L) mudar a pose global. Passou com `--fixed-fps` 30, 60 e 144, e numa versão de diagnóstico com 56, 96 e 216 aldeões (10 min simulados). Descartado no headless: `animar()` sem reiniciar o passo, `speed_scale` zerado, AnimationPlayer inativo ou em modo manual fora da multidão, esqueleto sem atualizar (a pose global confere com a local) e o modificador `animacao_aldeao.gd`. Sobra o que só existe com tela: skinning do renderizador Compatibility (GPU), LOD da malha importada, ritmo real de quadros irregular no PC do Jean e o lote da multidão (só acima de 60). Próximo passo sugerido: rodar o mesmo monitor no jogo de verdade no PC (Godot AI ou modo debug) e, se ele não acusar com o deslize na tela, o problema é de render, não de simulação.
+- [x] **12 · Árvore inteira não entrega na obra.** A mão agora passa à frente de fretes só reservados (cancela, devolve a reserva). Carga já retirada continua contando. Sobra continua na mão até a Rodada D (itens 9/10). Falta o Jean conferir (ENT-01, ENT-02).
 
 ### Sugestões aguardando aprovação do Jean
 

@@ -12,8 +12,8 @@ func falta(o: Dictionary, tipo: String, equipe: Array) -> int:
 			n -= m.frete.qtd
 	return maxi(n,0)
 
-# Só o gesto deliberado sobre o lote fornece material. Fretes reservados
-# e já retirados continuam com seus construtores até a entrega.
+# Só o gesto deliberado sobre o lote fornece material. Fretes já retirados
+# continuam com seus construtores até a entrega; os só reservados cedem à mão.
 func entregar_da_mao(chao: Vector3) -> bool:
 	var n: Node3D = v.segurado
 	var pilha: bool = n in v.lenha.pilhas
@@ -36,6 +36,17 @@ func entregar_da_mao(chao: Vector3) -> bool:
 			qtd = v.lenha.rendimento(n)
 		var equipe: Array = v.rotinas.moradores.filter(func(m): return m.obra == o)
 		var unidades := mini(qtd,falta(o,tipo,equipe))
+		# Item 12 (21 dez): a mão passa à frente de quem só reservou o material e ainda não o
+		# retirou. Esses fretes são cancelados (do mais longe para o mais perto da obra) e a
+		# reserva volta ao depósito. Carga já retirada continua contando como a caminho.
+		if unidades < qtd:
+			var pendentes := equipe.filter(func(m): return m.frete.get("tipo","") == tipo and not m.frete.retirado)
+			pendentes.sort_custom(func(a,b): return a.corpo.position.distance_squared_to(o.alvo) > b.corpo.position.distance_squared_to(o.alvo))
+			for m in pendentes:
+				if unidades >= qtd:
+					break
+				m.esperar()
+				unidades = mini(qtd,falta(o,tipo,equipe))
 		v.apertou_em = -1
 		v.chacoalho.zerar()
 		if unidades <= 0:

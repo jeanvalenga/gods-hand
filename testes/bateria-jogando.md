@@ -29,8 +29,8 @@ Base: checklist de 21/12, versão main d01e4b4 (mesma do .exe de 21/12). Número
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| ENT-01 | (6) Árvore na mão, mão parada sobre lote de casa, clique curto → contador sobe e aparecem toras; pedra em casa recusa; pedra em armazém aceita; idem pilha de madeira e de pedra | Falhou 21/12 | Árvore inteira não solta sobre a obra (pedra OK). P#12, P#9, P#10 |
-| ENT-02 | (7) Entregar com a mão junto com aldeão → obra aceita só o que falta, resto fica na mão; Esc, chacoalhar ou arremessar sobre o lote não conta; aldeões terminam e lote fica limpo | OK 21/12 | P#9 muda a sobra pra pilha ao lado |
+| ENT-01 | (6) Árvore na mão, mão parada sobre lote de casa, clique curto → contador sobe e aparecem toras; pedra em casa recusa; pedra em armazém aceita; idem pilha de madeira e de pedra | Não conferido | Corrigido 21/12 (P#12): árvore inteira entrega mesmo com madeira reservada pelos aldeões. P#9, P#10 |
+| ENT-02 | (7) Entregar com a mão junto com aldeão → obra aceita só o que falta (a mão passa à frente de quem só reservou; carga já na mão do aldeão conta), resto fica na mão; Esc, chacoalhar ou arremessar sobre o lote não conta; aldeões terminam e lote fica limpo | Não conferido | Regra mudou 21/12 (P#12). P#9 muda a sobra pra pilha ao lado |
 | ENT-03 | (8) Armazém e casa girados em terreno inclinado → sem capim sobre a base; cancelar um logo após confirmar; no pronto, câmera baixa pelo lado alto: terreno não esconde base nem porta | Não conferido | Bug visto 21/12: morrinho atravessa a laje. P#13 |
 
 ## Ritmo

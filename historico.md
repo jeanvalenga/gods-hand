@@ -2,6 +2,11 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Rodada A de 21 dez · pedidos jogando
+
+- **12 · Árvore inteira não entregava na obra.** Causa: a entrega pela mão (2.2.6) descontava da falta os fretes que os aldeões só tinham reservado no depósito. Numa casa com toda a madeira reservada a falta dava zero, a mão tocava o som de cancelar e a árvore ficava presa. A pedra funcionava porque quase nunca está toda reservada. Agora a mão passa à frente: os fretes ainda não retirados são cancelados, do aldeão mais longe para o mais perto, e a reserva volta ao depósito. Carga já retirada continua contando. Teste em `suprimentos_test.gd`.
+- **25 · Aldeão deslizando com a pose parada.** Não reproduzido no headless. Monitor `godot/tests/animacao_test.gd` e descartes no [backlog](backlog.md#rodada-a-de-21-dez-pedidos-jogando-25-12-23-22).
+
 ## 2.8 · Demolição e realojamento
 
 Implementada pelo Claude em 21 dez, com as decisões do Jean do mesmo dia. Revisada pelo Codex. Falta a conferência do Jean jogando.

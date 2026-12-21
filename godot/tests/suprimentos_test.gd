@@ -394,13 +394,28 @@ func testar_mao() -> void:
 	clicar_em(v,pilha.to_global(pilha.mesh.get_aabb().get_center()))
 	conferir(v.segurado==pilha and v.na_mao,"Primeiro clique pega a pilha inteira")
 	clicar_em(v,o.alvo)
-	conferir(v.lenha.deposito.reservado==4 and o.entregue.madeira==2 and v.segurado==pilha and v.lenha.pilhas[pilha].quantidade==5,"Mão respeita frete reservado e retém só o excedente")
+	conferir(v.lenha.deposito.reservado==0 and o.entregue.madeira==o.custo.madeira and v.segurado==pilha and v.lenha.pilhas[pilha].quantidade==7-o.custo.madeira,"Mão passa à frente do frete só reservado e retém o excedente (item 12)")
+	conferir(not r.moradores.any(func(m): return m.obra == o and not m.frete.is_empty()),"Frete cancelado devolve a reserva")
+	v.segurado = null
+	v.na_mao = false
+	var o2 = iniciar(v)
 	for i in 1600:
 		r.atualizar(0.1)
-		if r.moradores.any(func(m):return m.frete.get("retirado",false)):
+		if r.moradores.any(func(m):return m.obra == o2 and m.frete.get("retirado",false)):
 			break
-	v.largar(o.alvo)
-	conferir(r.estoque.madeira==0 and o.entregue.madeira==2 and v.lenha.pilhas[pilha].quantidade==5,"Carga em trânsito também conta")
+	var em_viagem := 0
+	for m in r.moradores:
+		if m.obra == o2 and m.frete.get("retirado",false):
+			em_viagem += m.frete.qtd
+	var tronco = r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb"))[0]
+	var rende: int = v.lenha.rendimento(tronco)
+	segurar(v,tronco)
+	v.largar(o2.alvo)
+	var cabe: int = mini(rende, o2.custo.madeira - em_viagem)
+	conferir(em_viagem > 0 and o2.entregue.madeira==cabe and (rende == cabe or (v.na_mao and v.lenha.pilhas[v.segurado].quantidade==rende-cabe)),"Árvore inteira entrega e carga em trânsito também conta")
+	if v.segurado:
+		v.largar_deitada()
+	r.estoque = {madeira=r.estoque.madeira+6,pedra=0}
 	for i in 2400:
 		r.atualizar(0.1)
 		if v.construcao.obras.is_empty():
@@ -413,6 +428,7 @@ func testar_mao() -> void:
 	conferir(v.segurado==errada and v.lenha.pilhas[errada].quantidade==2 and nova.entregue.pedra==0,"Casa recusa pedra sem consumir")
 	v.largar_deitada()
 	conferir(errada in v.voos,"Cancelamento deixa cair sem entregar")
+	pilha = v.lenha.criar(v.solo_em(nova.alvo+Vector3.RIGHT*8),3)
 	segurar(v,pilha)
 	v.historico.clear()
 	v.amostrar(nova.alvo+Vector3.RIGHT*5)
