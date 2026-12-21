@@ -4,7 +4,9 @@ Registros das entregas e revisões nas respectivas datas. Os números antigos e 
 
 ## 2.8 · Demolição e realojamento
 
-Implementada pelo Claude em 21 dez, com as decisões do Jean do mesmo dia. Aguarda a revisão completa e o Jean jogar.
+Implementada pelo Claude em 21 dez, com as decisões do Jean do mesmo dia. Revisada pelo Codex. Falta a conferência do Jean jogando.
+
+- **Revisão** · Ao confirmar, o martelo compara o alvo e as consequências atuais com o painel. Se uma obra terminou ou os dados mudaram, mostra os novos valores e exige novo clique. A mensagem distingue singular e plural para moradores e casas sem acesso. Teste com conclusão e nova mudança de ocupação na mesma janela, seguido de uma única devolução de três madeiras.
 
 - **Martelo** · Botão Demolir numa fileira logo acima da barra de construções, e tecla M. A barra já ia até os milagres e o teste de HUD acusou a sobreposição, por isso a fileira própria. Só com a mão vazia. Apontar destaca em vermelho a casa, o santuário, o totem, o armazém construído, a obra em andamento ou o trecho de 5 m de estrada. A dica mostra o que volta, o estoque que vai para o chão, quantos moradores vão para outra casa e quantos ficam sem casa, o alinhamento desfeito e, na estrada, se a rua fica dividida ou se casas perdem o caminho até ela. Templo, depósito inicial e poço recusam. A dica tem uma linha por assunto, para não atravessar a tela. O clique abre uma janela de confirmação no centro e o martelo continua na mão depois de demolir. Esc ou chacoalhar cancelam. A pedido do Jean, a tecla Delete deixou de cancelar obras: só o martelo tira obras e prédios, sempre com confirmação e a conta da demolição.
 - **Efeito** · Os dados mudam no clique de Demolir. Depois o prédio afunda no chão em 1,5 s com poeira e sai da cena. A sobra já nasce em pilhas de até 16 no lote, madeira de um lado e pedra do outro. Lote pequeno usa anéis em volta. Mão e carregadores pegam essas pilhas como as outras.
@@ -14,7 +16,7 @@ Implementada pelo Claude em 21 dez, com as decisões do Jean do mesmo dia. Aguar
 - **Santuário, totem e casa** · Prédio feito pelo jogador desfaz o alinhamento que deu ao ficar pronto. A casa também entra (+3), pelo mesmo motivo do santuário e do totem: senão construir e demolir vira truque. As casas da ilha inicial não deram alinhamento e não desfazem.
 - **Estrada** · O trecho sai e as partes antes e depois viram estradas próprias, com o avanço e a madeira paga de cada trecho. Os caminhos das portas que saíam do trecho são refeitos onde der.
 - **Save** · Prédios e trechos feitos pelo jogador somem do histórico e o save não muda. As casas da ilha inicial vêm da cena, então o save guarda os nomes das demolidas em `cidades[].demolidos`. Campo opcional: saves antigos abrem iguais. Salvar durante a animação não perde nem duplica nada.
-- **Teste** · `godot/tests/demolicao_test.gd` com 37 conferências: recusas, casa com 3 moradores e 2 vagas, duas casas com 6 moradores e 2 vagas sem nascimento, casa nova abrigando o sem casa, materiais de casa da ilha, casa do jogador, santuário, obra pela metade e obra sem início, armazém com 37 madeiras e 12 pedras, trecho no meio de uma rua de três, save no meio da animação e depois de dividir a rua, e o martelo com confirmação e cancelamento.
+- **Teste** · `godot/tests/demolicao_test.gd` cobre recusas, casa com 3 moradores e 2 vagas, duas casas com 6 moradores e 2 vagas sem nascimento, casa nova abrigando o sem casa, materiais de casa da ilha, casa do jogador, santuário, obra pela metade e obra sem início, armazém com 37 madeiras e 12 pedras, trecho no meio de uma rua de três, save no meio da animação e depois de dividir a rua, e o martelo com confirmação e cancelamento.
 
 ## 2.2.7 · Ritmo das obras
 

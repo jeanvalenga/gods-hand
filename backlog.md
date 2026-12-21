@@ -96,7 +96,7 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 - [x] **2.2.6** · Entrega de toras, pedras e pilhas diretamente ao lote de prédios. Preserva reservas, carga em viagem e sobras. Aprovada pelo Jean até 73b2252.
 - [x] **Laje em terreno inclinado (2.2.5)** · Altura pelos quatro cantos e centro. A fila de limpeza recorta a vegetação da planta girada e o cancelamento preserva o recorte.
 - [x] **2.2.7** · Simulação, ajuste dos tempos e regressão. [Medições](historico.md#227--ritmo-das-obras). Aprovada pelo Jean. Metas cumpridas nas três sementes. Ritmo mais lento na Fase 4 com alimentação e reprodução.
-- [ ] **2.8 · Demolição antecipada** · Implementada pelo Claude em 21 dez, aguardando a revisão completa (mexe em aldeões e save) e o Jean jogar. Martelo (botão Demolir e tecla M), destaque vermelho, dica com o que volta e quem perde a casa, confirmação, prédio afundando com poeira e sobra em pilhas no lote. [Detalhes](historico.md#28--demolição-e-realojamento). Felicidade e gestação ficam para quando existirem.
+- [ ] **2.8 · Demolição antecipada** · Implementada pelo Claude em 21 dez, revisada pelo Codex. Falta a conferência do Jean jogando. Martelo (botão Demolir e tecla M), destaque vermelho, dica com o que volta e quem perde a casa, confirmação, prédio afundando com poeira e sobra em pilhas no lote. [Detalhes](historico.md#28--demolição-e-realojamento). Felicidade e gestação ficam para quando existirem.
 - [ ] **3.1 e 3.2** · Priorizar moradias, depósito, campo de trigo delimitado pelas ruas e celeiro. Conferir acesso, lote, capacidade e salvamento.
 - [ ] **4.1 a 4.5** · Pausa e velocidades, profissões básicas, coleta de superfície com carga limitada, plantio, colheita, estoque, consumo e fome. Incluir aldeão livre que ajuda na escassez e ponto marcado na praça para retirar profissão. Usar reprodução natural com comida e vaga, incentivo por casal na casa e compensação de 35–65%. O ciclo de vida completo continua na Fase 5. Conferir que a vila consegue voltar a crescer após uma escassez.
 - [ ] **4.4 · Crises no Normal** · [Comida e moradia](planejamento.md#crises-da-alpha) com alertas na praça e no HUD. Testar estoque em minutos, retorno único a 1×, ordem das mortes, proteção dos sobreviventes e recuperação sem derrota definitiva.
@@ -223,6 +223,7 @@ Godot 4.8 sem tela, `desempenho_cpu.gd -- --populacoes=300,1500`, main `4abd35e`
 ## Checklist das 17h
 
 - [ ] **2.8** · Clicar em Demolir (ou M), passar sobre casa, santuário, totem, armazém, obra e trecho de estrada. Conferir o vermelho, a dica e que templo, depósito inicial e poço recusam.
+- [ ] **2.8** · Abrir a confirmação pouco antes de uma casa ficar pronta. Esperar concluir e clicar em Demolir. Conferir se o aviso atualiza os materiais e moradores e a casa continua de pé até confirmar de novo.
 - [ ] **2.8** · Demolir uma casa com moradores. Conferir a janela de confirmação, a casa afundando com poeira, as pilhas no lote e os moradores indo para outra casa ou para a praça.
 - [ ] **2.8** · Demolir um armazém cheio e um trecho no meio de uma rua. Conferir as pilhas, os carregadores levando tudo embora e as duas partes da rua sem buraco nos cantos.
 - [ ] **2.8** · Salvar logo depois de confirmar, carregar e conferir que nada voltou nem duplicou. Conferir o botão Demolir acima da barra de construções e a dica em várias linhas.

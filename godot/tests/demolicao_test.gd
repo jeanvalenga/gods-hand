@@ -248,6 +248,25 @@ func testar() -> void:
 	c.cancelar()
 	for i in 200:
 		r.atualizar(0.1)
+	# A obra termina e acolhe moradores enquanto a confirmação permanece aberta.
+	var fim := obra(v, "Casa")
+	fim.entregue = fim.custo.duplicate()
+	c.trabalhar(fim, fim.total - 0.1)
+	c.selecionar("Demolir")
+	d.marcar(apontar(v, fim.modelo))
+	d.abrir_painel()
+	var previa: String = d.detalhes.text
+	c.trabalhar(fim, 0.2)
+	d.confirmar()
+	conferir(d.confirmando and d.mudanca.visible and fim.modelo in c.prontos and d.detalhes.text != previa \
+		and d.detalhes.text == "\n".join(d.resumo(d.alvo)), "Conclusão com painel aberto exige nova confirmação")
+	for pessoa in r.moradores_da_casa(fim.modelo).slice(1):
+		r.tirar_de_casa(pessoa)
+	d.confirmar()
+	conferir(d.confirmando and fim.modelo in c.prontos and d.detalhes.text.contains(tr("DEMOLIR_SEM_CASA_UM")), "Nova mudança de ocupação avisa no singular")
+	antes = pilhas(v, "madeira")
+	d.confirmar()
+	conferir(not d.confirmando and fim.modelo not in c.prontos and pilhas(v, "madeira") == antes + 3, "Confirmação atualizada devolve três madeiras uma vez")
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)

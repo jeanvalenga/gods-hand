@@ -25,6 +25,7 @@ var vermelho := StandardMaterial3D.new()
 var faixa := MeshInstance3D.new()
 var painel := PanelContainer.new()
 var titulo := Label.new()
+var mudanca := Label.new()
 var detalhes := Label.new()
 var confirmar_botao := Button.new()
 var cancelar_botao := Button.new()
@@ -69,6 +70,11 @@ func montar_painel() -> void:
 	titulo.theme_type_variation = "Titulo"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coluna.add_child(titulo)
+	mudanca.theme_type_variation = "TextoPequeno"
+	mudanca.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mudanca.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mudanca.text = tr("DEMOLIR_MUDANCA")
+	coluna.add_child(mudanca)
 	detalhes.theme_type_variation = "TextoPequeno"
 	detalhes.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detalhes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -140,6 +146,7 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 
 func abrir_painel() -> void:
 	confirmando = true
+	mudanca.hide()
 	titulo.text = tr("DEMOLIR_PERGUNTA") % nome(alvo)
 	detalhes.text = "\n".join(resumo(alvo))
 	c.aviso.text = ""
@@ -148,6 +155,18 @@ func abrir_painel() -> void:
 func confirmar() -> void:
 	if not confirmando or alvo.is_empty():
 		fechar_painel()
+		return
+	if not alvo_valido(alvo):
+		desativar()
+		return
+	# A cidade continua ativa enquanto o jogador decide. Só vale o que ele já viu.
+	var pergunta := tr("DEMOLIR_PERGUNTA") % nome(alvo)
+	var atual := "\n".join(resumo(alvo))
+	if pergunta != titulo.text or atual != detalhes.text:
+		titulo.text = pergunta
+		detalhes.text = atual
+		mudanca.show()
+		texto_salvo = ""
 		return
 	var escolhido := alvo
 	var martelo: bool = c.tipo == "Demolir"
@@ -326,7 +345,9 @@ func resumo(a: Dictionary) -> PackedStringArray:
 		if a.trecho > 0 and a.trecho < a.obra.trechos - 1:
 			linhas.append(tr("DEMOLIR_DIVIDE_RUA"))
 		var casas := caminhos_do_trecho(a.obra, a.trecho)
-		if casas > 0:
+		if casas == 1:
+			linhas.append(tr("DEMOLIR_SEM_ACESSO_UMA"))
+		elif casas > 1:
 			linhas.append(tr("DEMOLIR_SEM_ACESSO") % casas)
 		return linhas
 	if a.obra in c.obras:
@@ -338,7 +359,12 @@ func resumo(a: Dictionary) -> PackedStringArray:
 			linhas.append(tr("DEMOLIR_ESTOQUE") % [estoque.x, estoque.y])
 	var casa := realojamento(predio)
 	if casa.x + casa.y > 0:
-		linhas.append(tr("DEMOLIR_MORADORES") % [casa.x + casa.y, casa.x, casa.y])
+		var destinos := PackedStringArray()
+		if casa.x > 0:
+			destinos.append(tr("DEMOLIR_REALOCADO") if casa.x == 1 else tr("DEMOLIR_REALOCADOS") % casa.x)
+		if casa.y > 0:
+			destinos.append(tr("DEMOLIR_SEM_CASA_UM") if casa.y == 1 else tr("DEMOLIR_SEM_CASA") % casa.y)
+		linhas.append(" • ".join(destinos))
 	var ficha = c.fichas[c.prontos[predio]]
 	if not a.obra.is_empty() and ficha.alinhamento != 0:
 		linhas.append(tr("DEMOLIR_ALINHAMENTO") % -ficha.alinhamento)

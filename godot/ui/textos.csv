@@ -151,7 +151,12 @@ OBRA_DE,Obra de %s
 DEMOLIR_VOLTA,Volta em pilhas: %d madeira • %d pedra
 DEMOLIR_NADA_VOLTA,Nenhum material volta
 DEMOLIR_ESTOQUE,O estoque vai pro chão: %d madeira • %d pedra
-DEMOLIR_MORADORES,%d moradores: %d vão para casas livres • %d ficam sem casa
+DEMOLIR_MUDANCA,A situação mudou. Confira os novos dados antes de confirmar novamente.
+DEMOLIR_REALOCADO,1 morador vai para outra casa
+DEMOLIR_REALOCADOS,%d moradores vão para outras casas
+DEMOLIR_SEM_CASA_UM,1 morador fica sem casa
+DEMOLIR_SEM_CASA,%d moradores ficam sem casa
+DEMOLIR_SEM_ACESSO_UMA,1 casa perde o caminho até a rua
 DEMOLIR_ALINHAMENTO,Desfaz o alinhamento que ela deu (%+d)
 DEMOLIR_DIVIDE_RUA,A rua fica dividida em duas
 DEMOLIR_SEM_ACESSO,%d casas perdem o caminho até a rua
