@@ -312,11 +312,15 @@ func mandar_para_casa(quantos: int) -> void:
 	if quantos <= 0:
 		return
 	var olho: Vector3 = vila.camera.position
-	var lista := moradores.filter(func(m): return m.estado in ["passear", "passeio_pausa"])
+	var lista := moradores.filter(em_passeio)
 	lista.sort_custom(func(a, b): return a.corpo.position.distance_squared_to(olho) > b.corpo.position.distance_squared_to(olho))
 	for m in lista.slice(0, quantos):
 		m.passeio.clear()
-		if not ir(m, frente_da_casa(m), "voltar"):
+		if m.estado == "sair":
+			# Ainda está entre a porta e a rua. Volta pelo mesmo vão.
+			m.depois_de_sair = {}
+			atravessar_porta(m,true)
+		elif not ir(m, frente_da_casa(m), "voltar"):
 			m.esperar()
 		m.sem_tarefa = true
 		passeando -= 1

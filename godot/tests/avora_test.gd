@@ -3418,7 +3418,15 @@ func testar_tempo_livre() -> bool:
 	resultados.valvula_fps_travado_pesado = r.limite_passeio < limite_30
 	Engine.max_fps = fps_antes
 	r.quadro_forcado = 8.0
+	# Reproduzir o instante em que a noite começa durante a travessia da porta.
+	var saindo = r.moradores[0]
+	saindo.esperar()
+	saindo.corpo.position = saindo.casa.global_position
+	r.sair_para(saindo,PackedVector2Array([r.plano(v.get_node("Templo").position)]),v.get_node("Templo").position,"passear")
+	r.passeando = r.moradores.filter(r.em_passeio).size()
 	r.noite = true
+	r.atualizar_valvula(1.1)
+	resultados.noite_porta = saindo.estado == "entrar" and saindo.depois_de_sair.is_empty() and r.passeando == 0 and not r.moradores.any(r.em_passeio)
 	for i in 20:
 		r.atualizar(0.1)
 	resultados.noite = r.passeando == 0 and not r.tempo_livre_permitido()
