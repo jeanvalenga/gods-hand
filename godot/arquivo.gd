@@ -4,7 +4,8 @@ const MODELOS = ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]
 const Cidade = preload("res://cidade.gd")
 # T1 · Versão 2: o que é do deus fica em "deus" e o que é de cada cidade em "cidades".
 # Saves da versão 1 (tudo no topo) são convertidos ao ler, para a cidade do jogador.
-const VERSAO = 2
+# 3: escala B (21 dez). Saves 1 e 2 guardam tamanhos e posições da escala antiga e não abrem.
+const VERSAO = 3
 # Antes da 2.2.7 só o trabalho feito era gravado.
 const TRABALHO_ANTIGO = {"Casa":9.0, "Santuário":10.0, "Totem":8.0, "Armazém":14.0}
 
@@ -286,7 +287,7 @@ static func gravar(caminho: String, dados: Dictionary) -> bool:
 	arquivo.close()
 	return ok and DirAccess.rename_absolute(caminho + ".tmp", caminho) == OK
 
-static func ler(caminho: String) -> Dictionary:
+static func abrir(caminho: String) -> Dictionary:
 	if not FileAccess.file_exists(caminho):
 		return {}
 	var arquivo := FileAccess.open(caminho, FileAccess.READ)
@@ -300,7 +301,16 @@ static func ler(caminho: String) -> Dictionary:
 	if hash.finish() != soma:
 		return {}
 	var d = bytes_to_var(bytes)
-	if not d is Dictionary:
+	return d if d is Dictionary else {}
+
+# Save íntegro de antes da escala B (versão 1 ou 2): não abre, mas a tela inicial avisa.
+static func antigo(caminho: String) -> bool:
+	var versao = abrir(caminho).get("versao")
+	return versao is int and versao < VERSAO
+
+static func ler(caminho: String) -> Dictionary:
+	var d := abrir(caminho)
+	if d.is_empty():
 		return {}
 	if d.get("versao") == 1:
 		if not d.has_all(["estoque","fe","alinhamento","camera","tutu","tempo","obras","fontes",
@@ -410,5 +420,5 @@ static func converter_v1(antigo: Dictionary) -> Dictionary:
 		d.erase(chave)
 	d.cidades = [cidade]
 	d.cidade_do_jogador = Cidade.ID_DO_JOGADOR
-	d.versao = VERSAO
+	d.versao = 2
 	return d

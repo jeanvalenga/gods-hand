@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Escala = preload("res://escala.gd")
 const HUD = preload("res://hud.gd")
 
 const NUVEM = preload("res://nuvem.gd")
@@ -342,7 +343,7 @@ func apagar(n: Node3D) -> void:
 func atualizar(dt: float) -> void:
 	for n in brotos.keys():
 		brotos[n] = minf(1, brotos[n] + dt * 0.35)
-		n.scale = Vector3.ONE * maxf(0.01, 1 - pow(1 - brotos[n],3))
+		n.scale = Vector3.ONE * maxf(0.01, 1 - pow(1 - brotos[n],3)) * Escala.ARVORE
 		if brotos[n] >= 1:
 			brotos.erase(n)
 			vila.rotinas.reservas[n] = 12

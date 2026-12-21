@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Escala = preload("res://escala.gd")
 const HUD = preload("res://hud.gd")
 
 class Morador:
@@ -730,8 +731,8 @@ func liberar_lote(lote: Rect2) -> void:
 	for i in vila.fixos.size():
 		if i != vila.indice_tutu and area.intersects(vila.fixos[i].grow(vila.tutu.RAIO),true):
 			vizinhos.append(vila.fixos[i])
-	var pessoas := lote.grow(0.65)
-	var gato: Rect2 = vila.fixos[vila.indice_tutu].grow(0.65)
+	var pessoas := lote.grow(FOLGA_LOTE)
+	var gato: Rect2 = vila.fixos[vila.indice_tutu].grow(FOLGA_LOTE)
 	for x in range(ceili(area.position.x),floori(area.end.x)+1):
 		for z in range(ceili(area.position.y),floori(area.end.y)+1):
 			var id := Vector2i(x,z)
@@ -742,7 +743,7 @@ func liberar_lote(lote: Rect2) -> void:
 			var fixo: bool = solo == null or solo.y < 0.8
 			var largo := fixo
 			for outro in vizinhos:
-				fixo = fixo or cobre(outro.grow(0.65),p)
+				fixo = fixo or cobre(outro.grow(FOLGA_LOTE),p)
 				largo = largo or cobre(outro.grow(vila.tutu.RAIO),p)
 			vila.tutu.mapa.set_point_solid(id,largo)
 			if not cobre(pessoas,p):
@@ -763,7 +764,7 @@ func mover_tutu(lote: Rect2) -> void:
 		if celulas_rede.has(p):
 			rede.set_point_solid(p, false)
 	temporarios.clear()
-	var margem := lote.grow(0.65)
+	var margem := lote.grow(FOLGA_LOTE)
 	for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
 		for z in range(ceili(margem.position.y), floori(margem.end.y)+1):
 			var p := Vector2i(x,z)
@@ -773,9 +774,12 @@ func mover_tutu(lote: Rect2) -> void:
 				emergencia.set_point_solid(p)
 				rede.set_point_solid(p)
 
+# Folga do corpo do aldeão em volta de lotes e do Tutu na grade; encolhe com ele (escala B).
+const FOLGA_LOTE := 0.65 * Escala.ALDEAO
+
 func marcar(lote: Rect2) -> void:
 	vila.tutu.bloquear(lote)
-	var margem := lote.grow(0.65)
+	var margem := lote.grow(FOLGA_LOTE)
 	for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
 		for z in range(ceili(margem.position.y), floori(margem.end.y)+1):
 			temporarios.erase(Vector2i(x,z))
@@ -1267,7 +1271,7 @@ func rezar_perto(m: Morador) -> bool:
 			if d < melhor:
 				local = n
 				melhor = d
-	var minimo := 8.6 if local == templo else 2.9
+	var minimo := 8.6 * Escala.TEMPLO if local == templo else 2.9 * Escala.CASA
 	if m.estado != "em_casa":
 		return ir(m, local.position, "templo", minimo)
 	var porta := frente_da_casa(m)
@@ -1502,7 +1506,7 @@ func ponto_adiante(caminho: PackedVector2Array, p: Vector2, alcance: float) -> V
 	return de
 
 func posto_de_obra(obra: Dictionary, i: int) -> Vector3:
-	var raio: float = vila.construcao.fichas[obra.tipo].raio * sqrt(2.0) + 0.9
+	var raio: float = vila.construcao.fichas[obra.tipo].raio_mundo() * sqrt(2.0) + 0.9 * Escala.ALDEAO
 	var angulo: float = obra.modelo.rotation.y + TAU*i/3 + 0.4
 	return obra.alvo + Vector3(sin(angulo),0,cos(angulo))*raio
 
@@ -1637,14 +1641,17 @@ func expirou(m: Morador, dt: float) -> bool:
 	m.disponivel_em = relogio + PAUSA
 	return true
 
+# Escala B: o passo encolhe junto com o aldeão (mesma cadência, passada menor).
 func velocidade_alvo(estado: String, na_via: bool) -> float:
+	return velocidade_base(estado, na_via) * Escala.ALDEAO
+
+# Ir rezar usa o ritmo normal, sem bônus próprio (Jean, 21 dez: antes passava do limite da corrida na rua).
+func velocidade_base(estado: String, na_via: bool) -> float:
 	match estado:
 		"fugir":
 			return 5.0
 		"em_chamas":
 			return 5.5
-		"templo":
-			return 3.264 if na_via else 2.04
 	var ritmo := 1.7 if estado == "passear" else 1.9
 	return ritmo * BONUS_VIA if na_via else ritmo
 
@@ -1655,7 +1662,7 @@ func andar(m: Morador, dt: float) -> void:
 		if m.caminho.is_empty():
 			return
 	var velocidade := velocidade_alvo(m.estado, vila.construcao.ligado(p))
-	var correr := velocidade > 3
+	var correr := velocidade > 3 * Escala.ALDEAO
 	# Em cidade grande, quem está longe da câmera segue a rota ponto a ponto (mais barato e não se vê).
 	var distancia_olho := m.corpo.position.distance_squared_to(vila.camera.position)
 	var detalhe := moradores.size() <= MINIMO_PARA_ESPACAR or distancia_olho < DISTANCIA_LONGE * DISTANCIA_LONGE
@@ -1694,14 +1701,14 @@ func andar(m: Morador, dt: float) -> void:
 	var proximo := fim if exato else alvo_na_rota(m, base, adiante)
 	var distancia := p.distance_to(fim)
 	# Frear só no destino e antes de curva fechada; arrancar devagar e ganhar ritmo.
-	var aceleracao := 18.0 if correr else lerpf(3.5, 7.0, clampf(m.velocidade / velocidade, 0, 1))
+	var aceleracao := (18.0 if correr else lerpf(3.5, 7.0, clampf(m.velocidade / velocidade, 0, 1))) * Escala.ALDEAO
 	if m.caminho.size() == 1:
-		velocidade = minf(velocidade, sqrt(2.0 * maxf(aceleracao, 7.0) * distancia))
+		velocidade = minf(velocidade, sqrt(2.0 * maxf(aceleracao, 7.0 * Escala.ALDEAO) * distancia))
 	elif not exato and distancia < 2.5:
 		var curva := absf(p.direction_to(m.caminho[0]).angle_to(m.caminho[0].direction_to(m.caminho[1])))
 		var perto_da_curva := 1.0 - distancia / 2.5
 		velocidade *= lerpf(1.0, 0.55, clampf(curva / 2.2, 0, 1) * perto_da_curva)
-	m.velocidade = move_toward(m.velocidade, velocidade, (aceleracao if m.velocidade < velocidade else 9.0) * dt)
+	m.velocidade = move_toward(m.velocidade, velocidade, (aceleracao if m.velocidade < velocidade else 9.0 * Escala.ALDEAO) * dt)
 	velocidade = m.velocidade
 	# Cabeça e tronco antecipam a curva: olham para um ponto 2,5 m adiante na rota.
 	# Só perto da câmera, onde a camada procedural do corpo está ativa (32 m).
@@ -1726,7 +1733,7 @@ func andar(m: Morador, dt: float) -> void:
 		m.virar(q - p, dt)
 		# O último passo até cada ponto pode ser menor que a velocidade nominal.
 		var ritmo := p.distance_to(q) / dt
-		m.animar("Man_Run" if correr else "Man_Walk", ritmo / (4.5 if correr else 1.7))
+		m.animar("Man_Run" if correr else "Man_Walk", ritmo / ((4.5 if correr else 1.7) * Escala.ALDEAO))
 	if not q.is_equal_approx(m.caminho[0]):
 		return
 	m.ultimo_ponto = m.caminho[0]

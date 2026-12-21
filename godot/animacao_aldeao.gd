@@ -1,4 +1,5 @@
 extends SkeletonModifier3D
+const Escala = preload("res://escala.gd")
 
 # O Godot aplica esta camada depois do AnimationPlayer e restaura a pose
 # original ao terminar o quadro. Não altera o corpo que segue o caminho.
@@ -61,10 +62,10 @@ func atualizar(vila, m, dt: float, tempo: float, distancia := -1.0) -> void:
 		active = true
 	influence = minf(influence + dt * 5, 1.0 - smoothstep(24, 32, sqrt(distancia)))
 	var giro := angle_difference(rumo, corpo.rotation.y) / dt
-	var aceleracao: float = (m.velocidade - velocidade) / dt
+	var aceleracao: float = (m.velocidade - velocidade) / dt / Escala.ALDEAO
 	rumo = corpo.rotation.y
 	velocidade = m.velocidade
-	var andar := clampf(velocidade / 1.7, 0, 1)
+	var andar := clampf(velocidade / (1.7 * Escala.ALDEAO), 0, 1)
 	var inclinar := Vector2(clampf(aceleracao * 0.009, -0.08, 0.12) + andar * 0.045, -clampf(giro * 0.024, -0.16, 0.16) * andar)
 	inclinacao = inclinacao.lerp(inclinar, 1.0 - exp(-9 * dt))
 	var destino := Vector2.ZERO

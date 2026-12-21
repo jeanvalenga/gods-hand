@@ -747,7 +747,9 @@ func validar_predio(p: Vector3) -> bool:
 			menor = centro.distance_to(q)
 	molde.position = p
 	var h: float = fichas[tipo].raio
-	var frente = null if giro_manual else frente_para_rua(centro, h)
+	# Escala B: h é o raio no espaço do modelo (o transform do molde já encolhe); hm, no mundo.
+	var hm: float = fichas[tipo].raio_mundo()
+	var frente = null if giro_manual else frente_para_rua(centro, hm)
 	if frente != null:
 		molde.rotation.y = atan2(frente.x, frente.y)
 	else:
@@ -763,7 +765,7 @@ func validar_predio(p: Vector3) -> bool:
 			limpar.append(n)
 	for x in range(-3,4):
 		for z in range(-3,4):
-			var q := centro + (Vector2(x,z)*h/3).rotated(-molde.rotation.y)
+			var q := centro + (Vector2(x,z)*hm/3).rotated(-molde.rotation.y)
 			var s = vila.solo_em(Vector3(q.x,0,q.y))
 			if s == null or s.y < 1.3 or s.y > 40 or absf(s.y-p.y)>0.65 or not livre(q,0,false):
 				return false
@@ -1942,6 +1944,8 @@ func restaurar(d: Dictionary) -> void:
 	molde.transform = d.transform
 	# Até a 2.2.5 a obra subia achatada e o save guardava essa escala. Agora fica sempre em escala 1.
 	molde.basis = molde.basis.orthonormalized()
+	if tipo != "Estrada":
+		molde.basis = molde.basis.scaled(Vector3.ONE * fichas[tipo].escala)
 	lote = d.lote
 	if tipo == "Estrada":
 		trilha = d.pontos if d.has("pontos") else PackedVector2Array([d.a, d.b])

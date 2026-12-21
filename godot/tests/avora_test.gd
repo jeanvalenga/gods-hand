@@ -1,4 +1,5 @@
 extends SceneTree
+const Escala = preload("res://escala.gd")
 
 func _initialize() -> void:
 	testar.call_deferred()
@@ -459,7 +460,8 @@ func testar_fluidez(vila) -> bool:
 	var curva := false
 	var ritmo := true
 	var giro := true
-	for i in 240:
+	# Escala B: o aldeão anda 60% da velocidade de antes, então leva mais quadros pra chegar.
+	for i in 400:
 		var p: Vector2 = r.plano(m.corpo.position)
 		var antes: float = m.corpo.rotation.y
 		r.andar(m, dt)
@@ -471,13 +473,14 @@ func testar_fluidez(vila) -> bool:
 			break
 		curva = curva or (q.x < 43.99 and q.y > 75.01)
 		pico = maxf(pico, m.velocidade)
-		freou = freou or (q.y > 76.8 and m.velocidade < pico * 0.7)
-		ritmo = ritmo and is_equal_approx(player.speed_scale, p.distance_to(q) / dt / 1.7)
+		freou = freou or (q.y > 77.0 - 0.2 * Escala.ALDEAO and m.velocidade < pico * 0.7)
+		ritmo = ritmo and is_equal_approx(player.speed_scale, p.distance_to(q) / dt / (1.7 * Escala.ALDEAO))
 	resultado.curva = giro and curva
-	resultado.passos = ritmo and is_equal_approx(pico, 1.9)
+	resultado.passos = ritmo and is_equal_approx(pico, 1.9 * Escala.ALDEAO)
 	resultado.velocidades = true
-	for caso in [["buscar", 1.9, 2.375], ["passear", 1.7, 2.125], ["fugir", 5.0, 5.0], ["em_chamas", 5.5, 5.5], ["templo", 2.04, 3.264]]:
-		resultado.velocidades = resultado.velocidades and is_equal_approx(r.velocidade_alvo(caso[0], false), caso[1]) and is_equal_approx(r.velocidade_alvo(caso[0], true), caso[2])
+	# Escala B: as velocidades encolhem junto com o aldeão.
+	for caso in [["buscar", 1.9, 2.375], ["passear", 1.7, 2.125], ["fugir", 5.0, 5.0], ["em_chamas", 5.5, 5.5], ["templo", 1.9, 2.375]]:
+		resultado.velocidades = resultado.velocidades and is_equal_approx(r.velocidade_alvo(caso[0], false), caso[1] * Escala.ALDEAO) and is_equal_approx(r.velocidade_alvo(caso[0], true), caso[2] * Escala.ALDEAO)
 	resultado.chegada = freou and m.velocidade == 0 and m.estado == "trabalhar" and player.current_animation == "Man_Clapping"
 	# A cauda curva ao longo da malha, inclusive com o corpo parado.
 	var ponta: Vector3 = a.ponta.position
@@ -1071,7 +1074,7 @@ func testar_milagres(vila) -> bool:
 	var chama: bool = magia.chama_na_mao.visible and magia.chama_na_mao.position.distance_to(vila.mao.ponto) < 0.5
 	var emissor: CPUParticles3D = magia.chama_na_mao.get_child(1)
 	chama = chama and emissor.mesh is QuadMesh and emissor.mesh.material.albedo_texture.get_image().get_pixel(0,0).a == 0
-	chama = chama and vila.mao.mao.global_basis.y.y < -0.9 and vila.mao.curvas.w < 0.6
+	chama = chama and vila.mao.mao.global_basis.y.normalized().y < -0.9 and vila.mao.curvas.w < 0.6
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
 	ok = ok and magia.bola != null and vila.segurado == magia.bola and r.fe == 80
 	vila._physics_process(1.0 / 60)
@@ -1486,7 +1489,8 @@ func testar_porta() -> bool:
 	var distancia: float = r.plano(m.corpo.position).distance_to(porta)
 	r.atualizar(0.1)
 	ok = ok and r.plano(m.corpo.position).distance_to(porta) < distancia
-	for i in 30:
+	# Escala B: aldeão mais lento, mais passos de rotina.
+	for i in 60:
 		if not m.corpo.visible:
 			break
 		r.atualizar(0.1)
@@ -1506,14 +1510,14 @@ func testar_porta() -> bool:
 	m.carga = 1
 	m.tempo = 0
 	var saiu := false
-	for i in 90:
+	for i in 150:
 		r.atualizar(0.1)
 		if m.estado == "sair" and m.corpo.visible:
 			saiu = true
 	ok = ok and saiu and m.corpo.visible and m.estado not in ["sair","em_casa","entrar","espera"]
 	m.esperar()
 	ok = ok and r.ir(m,r.frente_da_casa(m),"voltar")
-	for i in 300:
+	for i in 500:
 		r.atualizar(0.1)
 		if not m.corpo.visible:
 			break
@@ -1840,7 +1844,13 @@ func testar_estrada_proibida(vila) -> bool:
 			casas += 1
 	var deposito: Node3D = vila.get_node("Deposito")
 	var alvo := Vector2(deposito.position.x, deposito.position.z)
-	var sobre_deposito := trecho(c, c.cidade(0, 16), alvo + (alvo - c.cidade(0,16)).normalized() * 4)
+	# Item 22: o trecho verde até antes do armazém vale; o que não pode é chegar nele.
+	c.selecionar("Estrada")
+	c.inicio = c.cidade(0, 16)
+	var alem: Vector2 = alvo + (alvo - c.cidade(0,16)).normalized() * 4
+	c.atualizar(vila.solo_em(Vector3(alem.x, 0, alem.y)))
+	var sobre_deposito: bool = c.valido and vila.fixos.any(func(f: Rect2): return f.has_point(c.fim) and f.has_point(alvo))
+	c.cancelar()
 	var ok: bool = fora and praca and borda and casas == 3 and not sobre_deposito
 	print("Estrada fora, praça, borda, construções ", [fora, praca, borda, casas, sobre_deposito], " ", ok)
 	return ok
@@ -2394,8 +2404,8 @@ func testar_arrasto_praca(vila) -> bool:
 	vila.cancelar()
 	vila.alvo = anterior
 	vila.atualizar_camera()
-	# O raio em (-9,0) atinge o armazém inicial, que agora pode ser copiado.
-	q = c.cidade(-9,0)
+	# O raio no armazém inicial (centro do prédio; desde a escala B ele é menor) permite copiá-lo.
+	q = vila.rotinas.plano(vila.get_node("Deposito").position)
 	ok = ok and c.copiar(vila.solo_em(Vector3(q.x,0,q.y))) and c.tipo == "Armazém"
 	vila.cancelar()
 	for uv in [Vector2(0,0), Vector2(30,15), Vector2(8,11.5), Vector2(30,30)]:
@@ -2768,7 +2778,8 @@ func testar_chacoalho(vila) -> bool:
 # M4 · Árvore fica na mão: segurar o clique planta (na via fica deitada, B4); Esc e chacoalhar soltam deitada.
 func assentar(vila, objeto) -> void:
 	# R14: a árvore em movimento é um corpo rígido; só anda nos passos de física de verdade.
-	for i in 900:
+	# Escala B: a árvore menor arremessada longe ainda desliza devagar uns segundos a mais.
+	for i in 1500:
 		if not is_instance_valid(objeto) or objeto not in vila.voos:
 			break
 		if vila.arvores.usa_corpo(objeto):
@@ -3269,35 +3280,37 @@ func testar_cidade() -> bool:
 	var gente: int = r.moradores.size()
 	var feitas: int = c.historico.size()
 	var d: Dictionary = jogo.dados_da_partida()
-	resultados.formato = d.versao == 2 and d.deus.fe == 61.5 and d.cidades.size() == 1 and d.cidades[0].estoque.madeira == 33 \
+	resultados.formato = d.versao == Arquivo.VERSAO and d.deus.fe == 61.5 and d.cidades.size() == 1 and d.cidades[0].estoque.madeira == 33 \
 		and d.cidades[0].pessoas.size() == gente and d.cidades[0].nivel == 1 and not d.has("estoque")
-	# Um save da versão 1 (tudo no topo, como até a M8) abre convertido para a cidade do jogador.
+	# Escala B (versão 3): saves 1 e 2 têm tamanhos e posições da escala antiga e não abrem.
+	# A tela inicial avisa; Continuar e Carregar não oferecem esses saves.
 	var v1 := para_v1(d)
 	var antigo := "user://cidade-v1-%d.save" % Time.get_ticks_usec()
 	Arquivo.gravar(antigo, v1)
-	var lido: Dictionary = Arquivo.ler(antigo)
-	resultados.converte = lido.versao == 2 and lido.cidades[0].pessoas.size() == gente and lido.deus.bondade_tutu == 0.4
+	var v2 := d.duplicate(true)
+	v2.versao = 2
+	var antigo2 := "user://cidade-v2-%d.save" % Time.get_ticks_usec()
+	Arquivo.gravar(antigo2, v2)
+	resultados.converte = Arquivo.ler(antigo).is_empty() and Arquivo.ler(antigo2).is_empty() \
+		and Arquivo.antigo(antigo) and Arquivo.antigo(antigo2) and not Arquivo.antigo(caminho)
 	jogo.free()
 	for lugar in [antigo, "espaco"]:
 		jogo = await abrir_partida(antigo if lugar == antigo else caminho)
+		var aviso: bool
 		if lugar == "espaco":
-			# Num espaço manual da M8, carregado pelo menu.
 			Arquivo.gravar(jogo.caminho_do_espaco(2), v1)
-			jogo.carregar(jogo.caminho_do_espaco(2))
-			for i in 20:
-				await physics_frame
-				if jogo.iniciado:
-					break
+			aviso = not jogo.carregar(jogo.caminho_do_espaco(2)) and jogo.tem_save_antigo()
 		else:
+			aviso = jogo.tem_save_antigo() and not jogo.tem_save_para_carregar()
+			jogo.mostrar_botoes_iniciais(false)
+			aviso = aviso and jogo.aviso_antigo.visible and jogo.aviso_antigo.text == tr("SAVE_ESCALA_ANTIGA")
 			jogo.comecar()
-		v = jogo.vila
-		resultados[lugar.get_file() if lugar == "espaco" else "v1"] = v.rotinas.estoque.madeira == 33 and v.rotinas.estoque.pedra == 7 \
-			and v.rotinas.moradores.size() == gente and v.construcao.historico.size() == feitas \
-			and v.rotinas.fe == 61.5 and v.milagres.alinhamento == -12 and v.tutu.bondade == 0.4 \
-			and jogo.nivel == 1 and jogo.nascimento == 5.5 and v.cidade.id == "avora-1"
+			aviso = aviso and jogo.vila.rotinas.estoque.madeira != 33
+		resultados[lugar.get_file() if lugar == "espaco" else "v1"] = aviso
 		var espaco: String = jogo.caminho_do_espaco(2)
 		jogo.free()
 		DirAccess.remove_absolute(espaco)
+	DirAccess.remove_absolute(antigo2)
 	for arquivo in [caminho, antigo]:
 		DirAccess.remove_absolute(arquivo)
 	var ok: bool = resultados.values().all(func(x): return x)
@@ -3745,7 +3758,8 @@ func testar_preferencia_vias(vila) -> bool:
 	m.corpo.position = vila.solo_em(a)
 	r.iniciar_rota(m, rota, b, "entregar")
 	var fora := 0
-	for i in 900:
+	# Escala B: aldeão mais lento, mais quadros pra percorrer a rua.
+	for i in 1500:
 		if m.caminho.is_empty():
 			break
 		r.andar(m, 1.0 / 60)
