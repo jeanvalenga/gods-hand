@@ -101,6 +101,7 @@ Pedido do Jean em 18 dez, para gastar primeiro o crédito do Claude Duet.
 - Para mudanças no jogo, escrever ou ajustar o teste em `godot/tests/` ou `tests/`. Rodar as suítes antes de subir, conferir os critérios e a regressão do backlog e testar em jogo. Distinguir resultados automáticos, inspeção visual e validação pendente do Jean.
 - Atualizar o estado aqui e no backlog. Registrar entregas concluídas no histórico e propostas em discussão em [ideias/](ideias/README.md). Levar as decisões aprovadas para o planejamento. Seguir o [fluxo de entrega](backlog.md#fluxo-de-cada-rodada).
 - Commits pequenos e claros direto na `main`. Preservar o trabalho do outro agente.
+- **Ritmo das rodadas (Jean, 21 dez, vale pra Claude e GPT):** (1) em cada item, rodar só a suíte do sistema mexido (estrada, aldeão, mão, obras...) e as suítes completas uma vez no fim da rodada; (2) bug que não reproduz sem tela tem 10 minutos de caça; depois vai anotado no backlog, com o que foi descartado e as suspeitas, pro outro agente ou pra um teste no PC do Jean; (3) cada rodada começa numa conversa ou tarefa nova, com um resumo curto do que importa, em vez de carregar o histórico inteiro.
 - Nada de chaves, senhas ou dados pessoais no repositório.
 - Manter o crédito do modelo dos aldeões (Quaternius, CC0) na tela de início.
 
