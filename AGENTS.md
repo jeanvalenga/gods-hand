@@ -29,6 +29,8 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**2.8** · Demolição e realojamento implementada pelo Claude em 21 dez, aguardando revisão completa em outra sessão e o Jean jogar. Código em `godot/demolicao.gd` (modo `Demolir` de `construcao.gd`, tecla M). Teste `godot/tests/demolicao_test.gd`. Casas da ilha inicial demolidas ficam em `cidade.demolidos` no save (campo opcional, saves antigos abrem). [Detalhes](historico.md#28--demolição-e-realojamento).
+
 **2.2.7** · Aprovada pelo Jean. [Resultados e metas cumpridas](historico.md#227--ritmo-das-obras). O save guarda o trabalho total dos prédios para preservar o avanço ao mudar a duração. Próxima etapa aprovada na ordem é a 2.8, demolição.
 
 **2.2.6** · Entrega manual de materiais em prédios aprovada pelo Jean até 73b2252. Segundo clique sem impulso no lote chama `suprimentos.entregar_da_mao`. Só aceita a falta descontando fretes. Sobra fica na mão.
@@ -104,7 +106,7 @@ Pedido do Jean em 18 dez, para gastar primeiro o crédito do Claude Duet.
 - `godot/project.godot`: abra com Godot 4.8 e use F5. A entrada é `partida.tscn`. A cena `avora.tscn` contém a ilha. Não substituir o site pelo projeto Godot.
 - `godot/cidade.gd` e `godot/deus.gd` (T1): o que é de cada cidade (estoques, moradores, prédios, obras, vias, porte) e o que é do deus (fé, Essência, conhecimentos, alinhamento, milagres, aprendizado do Tutu). Sistema novo que for da cidade guarda seus dados em `cidade.gd` (`dados()`/`carregar()`), não em `rotinas.gd`.
 - `godot/partida.gd` abre a tela inicial, o menu de pausa (`godot/ui/menu_pausa.gd`) e os saves: `user://avora.save` é o salvamento automático e `avora-espaco-N.save` os três espaços manuais.
-- `godot/avora.gd` controla a câmera e a interação. Os módulos `construcao.gd`, `vegetacao.gd`, `rotinas.gd` e `arquivo.gd` cuidam de obras, recorte do mato, aldeões e saves. Conservar as colisões e a lógica separadas dos modelos em `godot/modelos/`.
+- `godot/avora.gd` controla a câmera e a interação. Os módulos `construcao.gd`, `demolicao.gd`, `vegetacao.gd`, `rotinas.gd` e `arquivo.gd` cuidam de obras, demolição, recorte do mato, aldeões e saves. Conservar as colisões e a lógica separadas dos modelos em `godot/modelos/`.
 - `index.html`: o jogo web inteiro numa página só (HTML, CSS e JS). O código do jogo fica dentro de `<script type="text/plain" id="game">` e é executado depois que o three.js carrega.
 - `aldeao.json`: modelo 3D animado dos aldeões (Quaternius, CC0) em base64 dentro de um JSON.
 - `tests/`: testes automáticos em Node, sem navegador, com uma cena 3D falsa (jsdom). Um arquivo por tarefa (`town_test`, `road_test`, `rot_test`, `drag_test`, `grip_test`, `tray_test`, `save_test`, `vill_test`, `assets_test`) e o `harness.js` geral.
@@ -123,6 +125,7 @@ godot --headless --path godot --script res://tests/render_test.gd
 godot --headless --path godot --script res://tests/lenha_test.gd
 godot --headless --path godot --script res://tests/armazens_test.gd
 godot --headless --path godot --script res://tests/suprimentos_test.gd
+godot --headless --path godot --script res://tests/demolicao_test.gd
 godot --headless --fixed-fps 60 --path godot --script res://tests/equilibrio_test.gd
 ```
 

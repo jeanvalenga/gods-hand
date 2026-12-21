@@ -2,6 +2,20 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## 2.8 · Demolição e realojamento
+
+Implementada pelo Claude em 21 dez, com as decisões do Jean do mesmo dia. Aguarda a revisão completa e o Jean jogar.
+
+- **Martelo** · Botão Demolir numa fileira logo acima da barra de construções, e tecla M. A barra já ia até os milagres e o teste de HUD acusou a sobreposição, por isso a fileira própria. Só com a mão vazia. Apontar destaca em vermelho a casa, o santuário, o totem, o armazém construído, a obra em andamento ou o trecho de 5 m de estrada. A dica mostra o que volta, o estoque que vai para o chão, quantos moradores vão para outra casa e quantos ficam sem casa, o alinhamento desfeito e, na estrada, se a rua fica dividida ou se casas perdem o caminho até ela. Templo, depósito inicial e poço recusam. A dica tem uma linha por assunto, para não atravessar a tela. O clique abre uma janela de confirmação no centro e o martelo continua na mão depois de demolir. Esc ou chacoalhar cancelam. Delete segue cancelando obra na hora.
+- **Efeito** · Os dados mudam no clique de Demolir. Depois o prédio afunda no chão em 1,5 s com poeira e sai da cena. A sobra já nasce em pilhas de até 16 no lote, madeira de um lado e pedra do outro. Lote pequeno usa anéis em volta. Mão e carregadores pegam essas pilhas como as outras.
+- **Quanto volta** · Arredondando para baixo: obra sem início devolve 100% do entregue. A reserva no armazém e o frete ainda não retirado são desfeitos, e a carga já retirada cai como pilha onde está o aldeão. Obra pela metade devolve o que sobrou entregue mais 75% do consumido. Prédio pronto devolve 50% do custo. Trecho de estrada devolve 1 madeira só se já estava pago e sem trabalho, porque 75% ou 50% de 1 dá 0.
+- **Moradores** · Quem estava dentro sai pela porta, vai para a vaga livre mais perto ou fica sem casa na praça. Ganha vaga quando surgir, e ninguém nasce enquanto houver sem casa.
+- **Armazém** · O estoque vai para o chão em pilhas. Quem vinha buscar material desiste e procura outra fonte. Quem vinha entregar segue para outro armazém com vaga, e o Tutu refaz a entrega.
+- **Santuário, totem e casa** · Prédio feito pelo jogador desfaz o alinhamento que deu ao ficar pronto. A casa também entra (+3), pelo mesmo motivo do santuário e do totem: senão construir e demolir vira truque. As casas da ilha inicial não deram alinhamento e não desfazem.
+- **Estrada** · O trecho sai e as partes antes e depois viram estradas próprias, com o avanço e a madeira paga de cada trecho. Os caminhos das portas que saíam do trecho são refeitos onde der.
+- **Save** · Prédios e trechos feitos pelo jogador somem do histórico e o save não muda. As casas da ilha inicial vêm da cena, então o save guarda os nomes das demolidas em `cidades[].demolidos`. Campo opcional: saves antigos abrem iguais. Salvar durante a animação não perde nem duplica nada.
+- **Teste** · `godot/tests/demolicao_test.gd` com 37 conferências: recusas, casa com 3 moradores e 2 vagas, duas casas com 6 moradores e 2 vagas sem nascimento, casa nova abrigando o sem casa, materiais de casa da ilha, casa do jogador, santuário, obra pela metade e obra sem início, armazém com 37 madeiras e 12 pedras, trecho no meio de uma rua de três, save no meio da animação e depois de dividir a rua, e o martelo com confirmação e cancelamento.
+
 ## 2.2.7 · Ritmo das obras
 
 **Metas da Alpha cumpridas nas três sementes.** A partir de Novo jogo com 16 aldeões, chegar a 40 entre 9 e 13 minutos, inclusive. A falta de madeira deve ocorrer em menos de 15% dos passos com obra aberta. Conta-se uma vez por passo quando o estoque livre de madeira nos armazéns está zerado e pelo menos uma obra precisa de madeira ainda sem frete. A espera total inclui viagens e serve apenas como informação.
