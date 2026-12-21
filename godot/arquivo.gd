@@ -11,11 +11,15 @@ static func capturar(v) -> Dictionary:
 	var t = v.tutu
 	var cidade: Dictionary = v.cidade.dados()
 	cidade.estoque = v.cidade.estoque.duplicate()
+	cidade.armazem_inicial = v.armazens.dados(v.armazens.inicial)
+	if t.armazem:
+		var s = v.armazens.saldo(t.armazem,"madeira")
+		cidade.entrega_tutu = {alvo=t.armazem.position, caminho=t.caminho.duplicate(), vagas=s.entradas.get(t.get_instance_id(),0)}
 	cidade.pilhas = []
 	var indices := {}
 	for n in v.lenha.pilhas:
 		indices[n] = cidade.pilhas.size()
-		cidade.pilhas.append({corpo=corpo(v,n), quantidade=v.lenha.pilhas[n].quantidade, patio=n.get_meta("patio")})
+		cidade.pilhas.append({tipo=v.lenha.pilhas[n].tipo, corpo=corpo(v,n), quantidade=v.lenha.pilhas[n].quantidade, patio=n.get_meta("patio")})
 	cidade.obras = []
 	cidade.pessoas = []
 	var dados := {
@@ -38,6 +42,8 @@ static func capturar(v) -> Dictionary:
 		if o.has("trilha"):
 			d.pontos = o.trilha
 			d.feitos = o.feitos.duplicate()
+		if o.modelo in v.armazens.locais:
+			d.armazem = v.armazens.dados(o.modelo)
 		cidade.obras.append(d)
 	var casas: Array = v.construcao.casas_em_ordem()
 	var cortes := {}
@@ -58,8 +64,9 @@ static func capturar(v) -> Dictionary:
 				tempo=m.tempo, caminho=m.caminho.duplicate(), alvo=m.alvo,
 				saida=m.depois_de_sair.duplicate(true)}
 		# O índice da pilha e a pessoa substituem os IDs transitórios do motor.
-		if m.fonte in indices or (m.estado == "entregar" and m.carga > 0):
+		if m.fonte in indices or (m.estado == "entregar" and (m.carga > 0 or m.madeira > 0)):
 			cidade.pessoas.back().transporte = {
+				vagas=m.entrega.entradas.get(m.get_instance_id(),0) if m.entrega else 0,
 				pilha=indices.get(m.fonte,-1), reservado=m.saldo.reservas.get(m.get_instance_id(),0) if m.saldo else 0,
 				estado=m.estado, tempo=m.tempo, caminho=m.caminho.duplicate(), alvo=m.alvo,
 				saida=m.depois_de_sair.duplicate(true)}
@@ -115,9 +122,11 @@ static func restaurar(v, d: Dictionary) -> void:
 	v.milagres.restaurar_flores(d.get("flores", []))
 	for o in cidade.obras:
 		v.construcao.restaurar(o)
+		if o.has("armazem"):
+			v.armazens.restaurar(v.construcao.historico.back().modelo,o.armazem)
 	var pilhas := []
 	for item in cidade.get("pilhas", []):
-		var n = v.lenha.criar(item.corpo.pose.origin,item.quantidade,item.patio)
+		var n = v.lenha.criar(item.corpo.pose.origin,item.quantidade,item.patio,item.get("tipo","madeira"))
 		posicionar(v,n,item.corpo)
 		pilhas.append(n)
 	var casas: Array = v.construcao.casas_em_ordem()
@@ -191,6 +200,19 @@ static func restaurar(v, d: Dictionary) -> void:
 	t.arremessou = d.get("arremessou",false)
 	# Como antes da T1: estoque, fé e alinhamento valem por último, depois de refazer as obras.
 	v.cidade.carregar(cidade)
+	v.armazens.restaurar(v.armazens.inicial,cidade.get("armazem_inicial",{}))
+	for i in cidade.pessoas.size():
+		var m = r.moradores[i]
+		if m.estado == "entregar":
+			var n = v.armazens.proximo(r.plano(m.alvo),0.1)
+			if n:
+				m.entrega = v.armazens.saldo(n,m.tipo if m.carga>0 else "madeira")
+				m.entrega.reservar_entrada(m.get_instance_id(),cidade.pessoas[i].transporte.get("vagas",m.carga))
+	if cidade.has("entrega_tutu") and t.carga in r.reservas:
+		var e = cidade.entrega_tutu
+		var n = v.armazens.proximo(r.plano(e.alvo),0.1)
+		if n:
+			t.reservar_entrega(n,e.vagas,e.caminho.duplicate())
 	v.deus.carregar(d.deus)
 	v.tempo = d.tempo
 	t.corpo.transform = d.tutu[0]
@@ -263,9 +285,33 @@ static func ler(caminho: String) -> Dictionary:
 	for c in d.cidades:
 		if not c is Dictionary or not c.has_all(["id","dono","estoque","pessoas","obras","nivel","nascimento"]):
 			return {}
+		if c.has("entrega_tutu"):
+			var e = c.entrega_tutu
+			if not e is Dictionary or not e.get("alvo") is Vector3 or not e.get("caminho") is PackedVector2Array or not e.get("vagas") is int:
+				return {}
+		var locais := []
+		if c.has("armazem_inicial"):
+			locais.append(c.armazem_inicial)
+		for obra in c.obras:
+			if obra.has("armazem"):
+				if obra.tipo != "Armazém" or obra.feito < preload("res://catalogo.gd").predios()["Armazém"].trabalho:
+					return {}
+				locais.append(obra.armazem)
+		for local in locais:
+			if not local is Dictionary:
+				return {}
+			for tipo in ["madeira","pedra"]:
+				var s = local.get(tipo)
+				if not s is Dictionary or not s.get("quantidade") is int or s.quantidade < 0 or not s.get("reservas") is Dictionary:
+					return {}
+				var livre: int = s.quantidade
+				for qtd in s.reservas.values():
+					if not qtd is int or qtd <= 0 or qtd > livre:
+						return {}
+					livre -= qtd
 		var saldos := []
 		for item in c.get("pilhas", []):
-			if not item is Dictionary or not item.has_all(["corpo","quantidade","patio"]) or not item.quantidade is int or item.quantidade < 1 or item.quantidade > preload("res://madeira.gd").MAX_PILHA:
+			if not item is Dictionary or item.get("tipo","madeira") not in ["madeira","pedra"] or not item.has_all(["corpo","quantidade","patio"]) or not item.quantidade is int or item.quantidade < 1 or item.quantidade > preload("res://madeira.gd").MAX_PILHA:
 				return {}
 			saldos.append(item.quantidade)
 		for pessoa in c.pessoas:
@@ -274,7 +320,7 @@ static func ler(caminho: String) -> Dictionary:
 			var t = pessoa.transporte
 			if not t is Dictionary or not t.has_all(["pilha","reservado","estado","tempo","caminho","alvo","saida"]) or not t.pilha is int or not t.reservado is int:
 				return {}
-			if t.pilha == -1 and t.estado == "entregar" and t.reservado == 0:
+			if t.pilha == -1 and t.estado == "entregar" and t.reservado == 0 and t.get("vagas",0) is int and t.get("vagas",0)>=0:
 				continue
 			if t.pilha < 0 or t.pilha >= saldos.size() or t.reservado < 1 or t.reservado > saldos[t.pilha]:
 				return {}

@@ -1,0 +1,171 @@
+extends SceneTree
+
+const Arquivo = preload("res://arquivo.gd")
+var sucesso := true
+
+func conferir(ok: bool, caso: String) -> void:
+	print(caso," ",ok)
+	sucesso = sucesso and ok
+
+func _initialize() -> void:
+	testar.call_deferred()
+
+func ilha():
+	var v = preload("res://avora.tscn").instantiate()
+	root.add_child(v)
+	v.set_physics_process(false)
+	v.som.button_pressed = true
+	await physics_frame
+	await physics_frame
+	v.rotinas.preparar_mapa()
+	return v
+
+func carregar(d: Dictionary):
+	var caminho := "user://teste-armazens-%d.save" % Time.get_ticks_usec()
+	conferir(Arquivo.gravar(caminho,d),"Gravação")
+	var lido := Arquivo.ler(caminho)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
+	if lido.is_empty():
+		push_error("Save rejeitado")
+		quit(1)
+		return
+	var v = await ilha()
+	Arquivo.restaurar(v,lido)
+	return v
+
+func construir(v) -> Node3D:
+	var c = v.construcao
+	c.selecionar("Armazém")
+	for x in range(-48,49,4):
+		for z in range(-48,49,4):
+			var p = v.solo_em(Vector3(x,0,z))
+			if p == null or p.distance_to(v.armazens.inicial.position)<32:
+				continue
+			c.atualizar(p)
+			if c.valido:
+				c.confirmar()
+				var obra = c.obras.back()
+				conferir(v.armazens.locais.size()==1, "Fundação não recebe entregas")
+				c.trabalhar(obra,obra.total)
+				return obra.modelo
+	return null
+
+func testar() -> void:
+	seed(5102)
+	var v = await ilha()
+	var d := Arquivo.capturar(v)
+	var cidade = d.cidades[0]
+	cidade.erase("armazem_inicial")
+	cidade.estoque = {"madeira":142,"pedra":74}
+	var inicial: Vector3 = v.get_node("Deposito").position
+	v.queue_free()
+	v = await carregar(d)
+	var a = v.armazens
+	var c = v.construcao
+	conferir(a.inicial.position == inicial and c.prontos[a.inicial]=="Armazém" and a.total("madeira")==142 and a.total("pedra")==74,"Migração acima dos limites")
+	conferir(c.barra.has_node("Armazém") and c.preco_base("Armazém")==Vector2i(10,4),"Barra e custo")
+	var novo := construir(v)
+	if not novo:
+		push_error("Sem terreno para o armazém")
+		quit(1)
+		return
+	conferir(a.locais.size()==2 and a.total("madeira")==132 and a.total("pedra")==70,"Custo cobrado uma vez")
+	for n in [a.inicial,novo]:
+		v.camera.position = n.position + Vector3(0,15,1)
+		conferir(c.copiar(n.position) and c.tipo=="Armazém","Cópia de armazém")
+		c.cancelar()
+	var q := Vector2(600,360)
+	conferir(a.dica(novo,q,0.1)=="" and a.dica(novo,q+Vector2(9,0),0.31)=="" and a.dica(novo,q+Vector2(9,0),0.11).contains("0/100") and a.dica(null,q,1)=="","Dica só após repouso")
+	conferir(not novo.get_node("madeira").visible and not novo.get_node("pedra").visible,"Lote inicialmente vazio")
+	a.receber(novo,"madeira",12)
+	a.receber(novo,"pedra",39)
+	var malha = novo.get_node("madeira").mesh
+	a.receber(novo,"madeira",60)
+	a.saldo(novo,"madeira").reservar(81,5)
+	conferir(novo.get_node("pedra").visible and malha != novo.get_node("madeira").mesh and a.total("madeira",true)==199, "Pilhas crescem e reserva desconta só do disponível")
+	var r = v.rotinas
+	r.atualizar_painel()
+	conferir(r.painel.text.contains("204") and r.painel.text.contains("109"),"Soma no HUD")
+	var m = r.moradores[0]
+	m.carga = 4
+	r.mostrar_pacote(m)
+	r.decidir(m)
+	conferir(m.alvo == novo.position and a.saldo(novo,"madeira").a_caminho==4,"Pula o inicial cheio e reserva entrada")
+	for i in 15:
+		r.atualizar_morador(m,0.05,1)
+	var ponto: Vector3 = novo.position
+	var salvo := Arquivo.capturar(v)
+	v.queue_free()
+	v = await carregar(salvo)
+	r = v.rotinas
+	m = r.moradores[0]
+	a = v.armazens
+	novo = a.proximo(r.plano(ponto))
+	conferir(novo and m.estado=="entregar" and m.alvo==ponto and m.carga==4 and m.entrega.a_caminho==4 and m.entrega.reservado==5, "Save no transporte e reservas")
+	for i in 4000:
+		r.atualizar_morador(m,0.05,1)
+		if m.carga == 0:
+			break
+	conferir(m.carga==0 and a.saldo(novo,"madeira").quantidade==76 and a.saldo(novo,"madeira").a_caminho==0 and a.total("madeira")==208,"Entrega única no destino salvo")
+	var inicio: Vector3 = m.corpo.position
+	a.saldo(a.inicial,"madeira").quantidade=0
+	conferir(a.rota(inicio,"madeira").local==novo, "Mais próximo com vaga")
+	var area := Rect2i(Vector2i(r.plano(ponto).round())-Vector2i(8,8),Vector2i(17,17))
+	r.mapa.fill_solid_region(area)
+	conferir(a.rota(inicial+Vector3(10,0,0),"madeira").local==a.inicial, "Ignora destino inacessível")
+	r.mapa.clear()
+	r.preparar_mapa()
+	var outro = r.moradores[1]
+	outro.tipo="pedra"
+	outro.carga=3
+	outro.corpo.position=inicio
+	r.decidir(outro)
+	conferir(outro.alvo==novo.position and a.saldo(novo,"pedra").a_caminho==3,"Pedra vai ao mais próximo")
+	outro.esperar()
+	conferir(a.saldo(novo,"pedra").a_caminho==0, "Interrupção libera espaço")
+	a.receber(novo,"pedra",11)
+	a.receber(novo,"madeira",24)
+	a.receber(a.inicial,"madeira",100)
+	m.carga=4
+	r.decidir(m)
+	for i in 1200:
+		r.atualizar_morador(m,0.05,1)
+		if m.carga==0:
+			break
+	conferir(v.lenha.pilhas.size()==1 and v.lenha.pilhas.keys()[0].position.distance_to(ponto)<16,"Pátio do armazém mais próximo")
+	var t = v.tutu
+	var arvore = r.reservas.keys().filter(func(n): return v.arvores.usa_corpo(n))[0]
+	a.saldo(novo,"madeira").quantidade=90
+	t.carga=arvore
+	t.atualizar(0.05,null)
+	conferir(t.armazem==novo and a.saldo(novo,"madeira").a_caminho==4,"Tutu reserva no acessível com espaço")
+	salvo = Arquivo.capturar(v)
+	v.queue_free()
+	v = await carregar(salvo)
+	t = v.tutu
+	a = v.armazens
+	novo = a.proximo(v.rotinas.plano(ponto))
+	conferir(t.armazem==novo and a.saldo(novo,"madeira").a_caminho==4, "Reserva do Tutu após carregar")
+	for i in 1600:
+		t.atualizar(0.05,null)
+		if t.carga==null:
+			break
+	conferir(a.saldo(novo,"madeira").quantidade==94 and a.saldo(novo,"madeira").a_caminho==0,"Entrega do Tutu")
+	# Duas viagens para a última vaga. Uma parte da carga segue para outro prédio.
+	r = v.rotinas
+	m = r.moradores[0]
+	a.saldo(novo,"madeira").quantidade = 99
+	a.saldo(a.inicial,"madeira").quantidade = 90
+	m.corpo.position = inicio
+	m.carga = 4
+	r.decidir(m)
+	conferir(m.alvo==ponto and m.entrega.a_caminho==1 and a.rota(inicio,"madeira").local==a.inicial,"Última vaga não é prometida duas vezes")
+	for i in 4000:
+		r.atualizar_morador(m,0.05,1)
+		if m.carga==0:
+			break
+	conferir(m.carga==0 and a.saldo(novo,"madeira").quantidade==100 and a.saldo(a.inicial,"madeira").quantidade==93,"Carga dividida entre dois destinos")
+	conferir(v.lenha.entregar(3,novo,"pedra")==0 and v.lenha.pilhas.values().any(func(s): return s.tipo=="pedra" and s.quantidade==3),"Pedra no pátio separada da lenha")
+	if sucesso:
+		print("TUDO OK")
+	quit(0 if sucesso else 1)
