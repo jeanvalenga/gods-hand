@@ -2,6 +2,12 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## 2.2.3 · Transporte de materiais para obras
+
+- Retirada física no armazém ou na pilha com menor percurso até a obra. Cada viagem leva até quatro madeiras ou três pedras para prédios. Nas estradas cada trabalhador busca uma madeira para seu trecho. Projetos sem estoque aguardam sem prender equipe.
+- A obra mais antiga tem prioridade. Confirmar não desconta material. O contador registra as entregas. Delete cancela a obra sob a mão vazia e deixa pilhas. Esc continua cancelando apenas o molde ou abrindo a pausa com a mão vazia.
+- Sete suítes no Godot 4.8. A nova suíte verifica concorrência, falta e reposição, reservas zeradas, cancelamento, reutilização, duas viagens de uma pilha, save antes e depois da retirada e compatibilidade com prédios já pagos. Contador conferido em Compatibility. Validação jogando na checklist das 17h.
+
 ## 2.2.2 · Armazéns e entregas
 
 - O depósito inicial mantém posição e estoque, inclusive acima do limite. Cada armazém novo custa 10 madeiras e 4 pedras, leva 14 s de trabalho e guarda 100 madeiras e 50 pedras. Quatro níveis de pilhas indicam a ocupação de cada material.

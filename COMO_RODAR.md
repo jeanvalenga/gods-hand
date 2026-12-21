@@ -134,9 +134,11 @@ Desde 19 dez cada vista tem também a linha **Custo por quadro**, que separa o p
 
 ### Construir e copiar no Godot
 
-- Selecione **Casa**, **Santuário** ou **Totem** na barra. Para copiar um prédio pronto, arraste com o esquerdo ou segure por cerca de 0,3 s. Clique curto não copia. Ao soltar, o molde segue a mão. Clique de novo no terreno para confirmar ou aperte **Esc** para cancelar. Chacoalhar a mão rápido de um lado para o outro também cancela qualquer molde, inclusive o da estrada, com um som curto e poeira.
+- Selecione **Casa**, **Santuário**, **Totem** ou **Armazém** na barra. Para copiar um prédio pronto, arraste com o esquerdo ou segure por cerca de 0,3 s. Clique curto não copia. Ao soltar, o molde segue a mão. Clique de novo no terreno para confirmar ou aperte **Esc** para cancelar. Chacoalhar a mão rápido de um lado para o outro também cancela qualquer molde, inclusive o da estrada, com um som curto e poeira.
 - Perto de uma via ou da praça, a porta se alinha à rua ou à borda da praça. Rolar a roda, pressionar **R**, **Q/E** ou usar as setas da interface gira em passos de 45° e desliga o alinhamento automático até pegar o próximo molde.
-- Verde indica posição válida e recursos disponíveis. Mesmo sem material dá para copiar. O molde fica vermelho e a obra só começa com confirmação válida.
+- Verde indica posição válida e recursos disponíveis. Se aparecer “Clique para aguardar material”, você pode confirmar o molde vermelho em terreno válido. A obra espera sem ocupar construtores. Terreno inválido continua bloqueado.
+- O contador mostra quanto já chegou de cada material. Construtores buscam no armazém ou na pilha acessível mais próxima da obra. O estoque diminui na retirada. O trabalho começa quando o prédio recebe todos os materiais.
+- Para cancelar uma obra em andamento, aponte o terreno do lote ou da estrada com a mão vazia e pressione **Delete**. O material entregue vira pilha e as reservas são liberadas.
 
 Uma barra dourada mostra o andamento de cada obra e desaparece na conclusão. Se a estrada parar por falta de material, a barra mostra o aviso “Falta madeira”.
 
@@ -144,7 +146,7 @@ Uma barra dourada mostra o andamento de cada obra e desaparece na conclusão. Se
 
 1. Escolha **Estrada** e clique numa rua ou na borda da praça. Para usar o atalho, arraste com o esquerdo ou segure por 0,3 s na ponta de uma via pronta ou na borda da praça. Solte para continuar desenhando. Arrastar no piso livre do interior da praça move a câmera.
 2. Mova o mouse sem segurar o botão. Volte pela ponta para apagar parte do traçado. Cada estrada pode ter de 3 a 60 m. A ponta encaixa perto de outra via, da própria curva ou da borda da praça. É possível cruzar vias, mas entrar na praça é inválido. Em subidas, descidas ou inclinações laterais acima de 25°, o trecho fica vermelho e aparece “Terreno muito inclinado”. Recue ou desvie até o traçado ficar válido.
-3. Confira a metragem e a madeira na tela. Clique novamente para confirmar ou use **Esc** para sair. Basta ter madeira para o primeiro trecho cobrado. Até três aldeões buscam material no depósito e avançam em trechos de 5 m. Cada trecho novo custa uma madeira ao iniciar. A obra para se faltar material e recomeça quando houver estoque.
+3. Confira a metragem e a madeira na tela. Clique novamente para confirmar ou use **Esc** para sair. Pode confirmar mesmo sem madeira. Até três aldeões buscam material em armazéns ou pilhas e avançam em trechos de 5 m. Cada trecho novo custa uma madeira ao iniciar. A obra para se faltar material e recomeça quando houver estoque.
 4. O mato sai do piso quando começa o trabalho em cada trecho, inclusive em curvas e junções. A prévia não corta mato. Ao continuar um jogo salvo, os trechos iniciados voltam limpos.
 
 Na depuração, rode `godot --path godot -- --madeira-999` na raiz para começar com 999 madeiras. O modo usa `user://avora.save.teste` e preserva o estoque ao continuar.

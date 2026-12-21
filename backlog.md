@@ -88,8 +88,9 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 - [x] **Madeira no mundo** · Parte 1 aprovada na revisão do Claude. Ajuste de equilíbrio entregue com teto de um cortador por dez moradores, mínimo de duas vagas, e parada ao lotar. [Comparação com 300 moradores](historico.md#equilíbrio-do-corte).
 - [x] **Logística** · [Parte 1](planejamento.md#madeira-no-mundo) com contorno local, coleta, quatro tamanhos de pilha, pátio, mão, reserva de quantidade e transporte salvo. Aguardando teste do Jean.
 - [x] **2.2.1** · Salvar meta, árvore, percurso e tempo restante do corte. Aprovado pelo Jean.
-- [x] **2.2.2** · [Armazéns construíveis e estoques individuais](planejamento.md#armazéns-na-22), estoque visível, dica após 0,4 s, entregas por rota, pátios e migração dos saves. Aguardar revisão do Jean.
-- [ ] **2.2.3 a 2.2.7** · Retirada pelo construtor por rota acessível, canteiros com pilhas, fundação, meia parede, paredes sem telhado, acabamento, ajuda da mão e testes de equilíbrio. Parar sem equipe ou material e retomar após reabastecer e recarregar.
+- [x] **2.2.2** · [Armazéns construíveis e estoques individuais](planejamento.md#armazéns-na-22), estoque visível, dica após 0,4 s, entregas por rota, pátios e migração dos saves. Aprovado pelo Jean.
+- [x] **2.2.3** · Retirada pelo construtor por rota acessível. A obra mais antiga tem prioridade sobre material disponível. Sem material a equipe fica livre. Contador nos prédios, retomada automática, cancelamento e save dos dois sentidos da viagem. Aguardar revisão do Jean.
+- [ ] **2.2.4 a 2.2.7** · Canteiros com pilhas, fundação, meia parede, paredes sem telhado, acabamento, ajuda da mão e testes de equilíbrio. Parar sem equipe ou material e retomar após reabastecer e recarregar.
 - [ ] **3.1 e 3.2** · Priorizar moradias, depósito, campo de trigo delimitado pelas ruas e celeiro. Conferir acesso, lote, capacidade e salvamento.
 - [ ] **4.1 a 4.5** · Pausa e velocidades, profissões básicas, coleta de superfície com carga limitada, plantio, colheita, estoque, consumo e fome. Incluir aldeão livre que ajuda na escassez e ponto marcado na praça para retirar profissão. Usar reprodução natural com comida e vaga, incentivo por casal na casa e compensação de 35–65%. O ciclo de vida completo continua na Fase 5. Conferir que a vila consegue voltar a crescer após uma escassez.
 - [ ] **4.4 · Crises no Normal** · [Comida e moradia](planejamento.md#crises-da-alpha) com alertas na praça e no HUD. Testar estoque em minutos, retorno único a 1×, ordem das mortes, proteção dos sobreviventes e recuperação sem derrota definitiva.
@@ -210,6 +211,10 @@ Godot 4.8 sem tela, `desempenho_cpu.gd -- --populacoes=300,1500`, main `4abd35e`
 - [ ] Testar a mesma cena em Vulkan e Compatibility na RX 7600 e na GTX 1050 Ti antes de decidir se vale mudar a iluminação ou o renderizador padrão.
 
 ## Checklist das 17h
+
+- [ ] **2.2.3** · Confirmar duas casas com madeira para uma só. Conferir prioridade da mais antiga, contador, equipe livre na espera e retomada após entregar madeira. Comparar a rota até uma pilha próxima com a de um armazém distante.
+- [ ] **2.2.3** · Salvar a caminho da fonte e depois com a carga na mão. Recarregar cada vez, conferir os totais e as reservas zeradas no fim. Repetir em estrada.
+- [ ] **2.2.3** · Com a mão vazia, apontar o lote e apertar Delete após uma entrega parcial. Conferir pilhas recuperáveis, reservas liberadas e lote livre. Repetir numa estrada em andamento.
 
 - [ ] **2.2.2** · Abrir save antigo e conferir o excedente no armazém inicial. Construir pela barra, copiar e girar. Conferir custo de 10 madeiras e 4 pedras, pilhas no lote, dica ao parar a mão e soma no HUD.
 - [ ] **Entregas** · Lotar um prédio e observar aldeões e Tutu indo ao próximo. Lotar todos e conferir o pátio mais próximo. Salvar e carregar durante a viagem e conferir se a carga chega uma única vez.
