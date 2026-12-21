@@ -17,6 +17,7 @@ Comece por este guia. Consulte só a seção relevante dos arquivos abaixo. Em c
 |---|---|
 | Retomar o projeto, corrigir um bug ou trabalhar na Alpha | [backlog.md](backlog.md) · prioridade, escopo ativo, critérios e regressão |
 | Conferir o jogo depois das 17h | [Checklist no backlog](backlog.md#checklist-das-17h) e [controles](COMO_RODAR.md) |
+| Testar jogando ou mudar algo jogável | [testes/bateria-jogando.md](testes/bateria-jogando.md) · bateria de regressão jogando, mantida junto com o jogo |
 | Discutir uma ideia com o Jean | [Como pesquisar](ideias/README.md#como-pesquisar) · Claude e Codex devem pesquisar na internet a cada discussão e comparar alternativas. As fontes ficam no arquivo do tópico, como embasamento; ao Jean vão só a conclusão e a recomendação. |
 | Detalhar uma tarefa, simular população ou discutir fases futuras | [planejamento.md](planejamento.md) · buscar pelo número da tarefa ou sistema |
 | Qualquer tarefa de interface (HUD, menus, barras, mensagens, Livro da Criação) | [guia-estilo-ui.md](guia-estilo-ui.md) · paleta, fontes, botões e tema único do Godot |
@@ -96,6 +97,7 @@ Pedido do Jean em 18 dez, para gastar primeiro o crédito do Claude Duet.
 ## Regras de trabalho
 
 - Uma tarefa por vez. Analisar e apresentar a proposta antes de implementar qualquer funcionalidade ou correção. Aguardar aprovação do Jean. Nenhuma funcionalidade nova começa sem esse aval. Ao terminar cada fase, esperar ele jogar e aprovar a próxima.
+- Toda mudança que altera o comportamento jogável atualiza [testes/bateria-jogando.md](testes/bateria-jogando.md) no mesmo commit: teste novo pra funcionalidade nova, teste antigo ajustado ou removido quando a regra muda (sem acumular teste velho), status de volta pra `Não conferido`. Pedido do Jean em 21 dez: no fim do jogo, uma sessão roda essa bateria inteira jogando no PC dele.
 - Para mudanças no jogo, escrever ou ajustar o teste em `godot/tests/` ou `tests/`. Rodar as suítes antes de subir, conferir os critérios e a regressão do backlog e testar em jogo. Distinguir resultados automáticos, inspeção visual e validação pendente do Jean.
 - Atualizar o estado aqui e no backlog. Registrar entregas concluídas no histórico e propostas em discussão em [ideias/](ideias/README.md). Levar as decisões aprovadas para o planejamento. Seguir o [fluxo de entrega](backlog.md#fluxo-de-cada-rodada).
 - Commits pequenos e claros direto na `main`. Preservar o trabalho do outro agente.

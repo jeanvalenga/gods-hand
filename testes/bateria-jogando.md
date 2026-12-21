@@ -1,0 +1,175 @@
+# Bateria de testes jogando — Ávora
+
+Bateria de regressão feita jogando de verdade. Junta tudo que o Jean conferiu no jogo e o que ainda falta conferir. No fim do jogo, uma sessão do Claude roda a bateria inteira direto no PC do Jean e entrega o resultado.
+
+## Como usar
+
+- **Uma linha por teste:** o que fazer → o que deve acontecer. O ID (ex.: `DEM-03`) é fixo; não reaproveitar ID removido.
+- **Quando uma regra do jogo muda, o teste muda junto.** Ajustar o texto ou remover o teste antigo no mesmo commit. Não acumular teste velho nem teste repetido.
+- **Funcionalidade nova entra com seus testes** na área certa (ou numa área nova), com status `Não conferido`.
+- **Status:** `OK dd/mm` (Jean conferiu jogando) · `Auto OK dd/mm (suíte)` (coberto por teste headless) · `Falhou dd/mm` · `Parcial` · `Não conferido` · `Opcional` (só com save antigo ou PC específico). Ao mudar o comportamento de um teste já OK, voltar pra `Não conferido`.
+- **Obs:** `P#n` aponta pro item n da próxima rodada de pedidos de 21/12 (`/mnt/project-files/mao-divina/proxima-rodada-2026-12-21.md`, no projeto do Claude). Quando o pedido for implementado, ajustar o teste e tirar a referência.
+- **Bateria final no PC do Jean:** abrir o jogo pelo `Avora.bat`, nunca no save real (`AppData\Godot\app_userdata\Ávora`); fazer backup do save antes e usar partida nova ou espaço de teste. Rodar todas as áreas, depois as suítes headless do [AGENTS.md](../AGENTS.md#rodar-e-testar-no-godot), e entregar um resumo por área.
+
+**Mão:** o 1º clique pega e o objeto fica na mão. Com ele na mão: clique curto parado solta, clique curto mexendo arremessa, segurar ~0,3 s planta (só árvore). **Salvar:** Esc → Salvar → Espaço 1. **Carregar:** Esc → Carregar → Espaço 1. **Martelo:** botão Demolir (tecla M). **Pátio:** chão ao lado do depósito/armazém onde largam pilhas quando tudo está cheio.
+
+Base: checklist de 21/12, versão main d01e4b4 (mesma do .exe de 21/12). Números antigos entre parênteses pra achar no histórico.
+
+## Demolição
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| DEM-01 | (1) Demolir (M) e passar sobre casa, santuário, totem, armazém, obra e estrada → ficam vermelhos com dica; templo, depósito inicial e poço recusam | OK 21/12 | |
+| DEM-02 | (2) Abrir a confirmação numa casa quase pronta e esperar ela terminar → aviso atualiza materiais e moradores e pede confirmação de novo | OK 21/12 | P#7 vai criar "não perguntar de novo" |
+| DEM-03 | (3) Demolir casa com moradores → janela, casa afunda com poeira, pilhas no lote, moradores vão pra outra casa ou pra praça | OK 21/12 | P#6 martelada antes de afundar |
+| DEM-04 | (4) Demolir armazém cheio e trecho no meio de rua → pilhas que os aldeões levam, pontas da rua sem buraco nos cantos | OK 21/12 | P#17 muda pra trecho inteiro |
+| DEM-05 | (5) Confirmar demolição, salvar na hora e carregar → nada volta nem duplica; botão Demolir acima da barra, dica em várias linhas | OK 21/12 | |
+
+## Entrega pela mão e fundação
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| ENT-01 | (6) Árvore na mão, mão parada sobre lote de casa, clique curto → contador sobe e aparecem toras; pedra em casa recusa; pedra em armazém aceita; idem pilha de madeira e de pedra | Falhou 21/12 | Árvore inteira não solta sobre a obra (pedra OK). P#12, P#9, P#10 |
+| ENT-02 | (7) Entregar com a mão junto com aldeão → obra aceita só o que falta, resto fica na mão; Esc, chacoalhar ou arremessar sobre o lote não conta; aldeões terminam e lote fica limpo | Parcial | Salvar/carregar OK 21/12 (Jean); resto não conferido. P#9 muda a sobra pra pilha ao lado |
+| ENT-03 | (8) Armazém e casa girados em terreno inclinado → sem capim sobre a base; cancelar um logo após confirmar; no pronto, câmera baixa pelo lado alto: terreno não esconde base nem porta | Não conferido | Bug visto 21/12: morrinho atravessa a laje. P#13 |
+
+## Ritmo
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| RIT-01 | (9) Novo jogo, 15 min na velocidade normal → obras e entregas num ritmo bom | OK 21/12 | Talvez um pouco rápido. P#16, reavaliar no balanceamento |
+
+## Obras e materiais
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| OBR-01 | (10) Construir casa, santuário, totem e armazém → base de pedra, prédio sobe do chão com andaime, telhado só no fim | OK 21/12 | |
+| OBR-02 | (11) Placa da obra → mostra fase (Fundação, Paredes, Acabamento) ou contador se faltar material; ao terminar base e andaime somem, cor normal | OK 21/12 | P#4: placa só com a mão em cima |
+| OBR-03 | (12) Câmera bem perto de obra na fase Paredes, girando → sem buraco nem sombra estranha; a 1ª obra da partida não trava | OK 21/12 | |
+| OBR-04 | (13) Carregar save antigo (antes das obras subirem) com obra pela metade → prédio em tamanho normal, cortado na altura certa | Opcional | Só com save antigo |
+| OBR-05 | (14) Casa e armazém em obra, girar câmera → casa só toras, armazém toras e pedras; pilhas crescem com entregas e diminuem construindo; mão não pega; estrada sem pilhas | OK 21/12 | |
+| OBR-06 | (15) Armazém em obra pela metade, demolir com martelo e recolher → volta o que estava no lote + 75% do usado | OK 21/12 | |
+| OBR-07 | (16) Rua comprida → aldeão usa a mesma carga em vários pedaços; tronco na emenda de extensão meio pronta e demolir a extensão → rua antiga usável, aldeões desviam; demolir obra de casa entre outras não engasga | Não conferido | |
+| OBR-08 | (17) Madeira só pra uma casa, confirmar duas → a mais antiga recebe primeiro, a outra espera com contador e volta sozinha | OK 21/12 | |
+| OBR-09 | (18) Salvar com aldeão indo buscar madeira pra obra e com a madeira na mão dele; repetir com estrada → totais batem, nada trava | Auto OK 21/12 (salvar_test) | |
+| OBR-10 | (19) Obra com parte da madeira entregue, demolir → pilhas que dá pra pegar, lote livre; repetir com estrada em obra | OK 21/12 | |
+| OBR-11 | (20) Armazém pela barra (10 madeiras, 4 pedras), copiar e girar um pronto → pilhas no lote, dica com a mão parada, estoque somando no topo | OK 21/12 | Save antigo: sobra no depósito inicial (opcional) |
+| OBR-12 | (21) Encher um armazém → aldeões e Tutu levam pro próximo; todos cheios, largam no pátio do mais perto; salvar com alguém no caminho → carga chega uma vez | OK 21/12 | P#5: limite de pilhas no pátio e parar de coletar |
+| OBR-13 | (22) Casa e estrada em obra, girar e aproximar → barra acompanha, "Falta madeira" aparece e some, barra some ao concluir; Tutu e vitória sem porcentagem | OK 21/12 | P#4 |
+| OBR-14 | (23) Copiar casa pronta, girar e construir; sem madeira molde vermelho; pronta ganha 3 vagas e morador entra pela porta; salvar com ele dentro → sai pela mesma porta, sem duplicar | OK 21/12 | P#15 copiar obra também |
+| OBR-15 | (24) Sem árvores livres → aldeões parados 10–20 s (normal 1–5 s); soltar árvore → só um vai buscar; obra com até 3; pegar um com a mão → outro assume | OK 21/12 | P#18 limite por tamanho |
+| OBR-16 | (25) Obra de casa sem madeira por 1 min → ninguém anda sem rumo; soltar árvore → só um vai buscar | OK 21/12 | |
+
+## Madeira e corte
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| MAD-01 | (26) Salvar com aldeão que já tirou tora de uma árvore, e com depósito quase cheio → termina a mesma árvore e entrega uma vez | Auto OK 21/12 (salvar_test) | |
+| MAD-02 | (27) Encher o depósito → param de cortar árvore em pé, mas tiram troncos caídos da rua e entregam o que levavam | Não conferido | P#5 muda a regra |
+| MAD-03 | (28) Árvore atravessada na rua → fica parada, aldeões contornam e um corta; pegar o tronco antes libera o caminho | OK 21/12 | |
+| MAD-04 | (29) Salvar com madeira em viagem ao depósito → entra uma vez só | Auto OK 21/12 (salvar_test) | |
+| MAD-05 | (30) Juntar 100 madeiras → pilhas extras no pátio; gastar → vila busca as pilhas sem todo mundo sair junto | OK 21/12 | P#5 |
+| MAD-06 | (31) Pegar pilha pequena e grande e arremessar → a grande parece mais pesada; molde de obra não deixa construir em cima de pilha | OK 21/12 | |
+
+## Estradas
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| EST-01 | (32) Estrada nova do meio de uma pronta → emenda com cantos arredondados, piso igual, beirada da antiga não atravessa | OK 21/12 | Bug visto depois (15:21): tijolos sobrepostos e rasgo na emenda, inclusive com curva. P#3 |
+| EST-02 | (33) Puxar do meio de outra e Esc antes de confirmar → cantos somem, rua original como era | OK 21/12 | |
+| EST-03 | (34) Puxar tremendo a mão e por cima de morro → sai reta; curvas e saída a 90°; Shift traço livre, Ctrl reta perfeita | OK 21/12 | Instável depois: às vezes sai do reto. P#21 |
+| EST-04 | (35) Estrada quase paralela a outra → encaixa com guia dourada pontilhada, que some ao sair ou com Shift; não aparece em ponta reta sem vizinha | OK 21/12 | |
+| EST-05 | (36) Puxar do meio de rua pronta e em obra → anel no ponto de saída, largura certa; passar por cima ou cruzar no meio fica vermelho | OK 21/12 | P#20 dedo apontando |
+| EST-06 | (37) Puxar da ponta de rua pronta e em obra, chegando de lado → anel e curva sem quina; em morro e beira d'água prévia colada no chão; arrastar perto da rua longe da ponta mexe a câmera | OK 21/12 | |
+| EST-07 | (38) Caminho de terra das casas do mapa e de casa nova colada na rua → não largo demais, não aparece em casa longe da rua | OK 21/12 | P#1 muda o mapa inicial |
+| EST-08 | (39) Várias estradas da mesma rua de pedra, dos dois lados, e uma atravessando → T ou X reto, sem peça redonda, sem ponta esticada, sem piso piscando | OK 21/12 | P#3 |
+| EST-09 | (40) Molde da estrada sobre mato alto → mato some conforme avança, volta ao recuar e todo com Esc | OK 21/12 | |
+| EST-10 | (41) Curva e cruzamento com pouca madeira → mato da faixa some ao confirmar (até onde não tem obra), laterais ficam, não volta após salvar/carregar | OK 21/12 | |
+| EST-11 | (42) Do plano até encosta íngreme → trecho vermelho com "Terreno muito inclinado", clicar não começa obra | OK 21/12 | |
+| EST-12 | (43) Arrastar no chão livre da praça → mapa se move; com Estrada ainda puxa da beira da praça e do meio/ponta de rua | OK 21/12 | |
+
+## Aldeões
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| ALD-01 | (44) 10 min construindo casas → casa nova ganha 1 morador na hora, os outros chegam aos poucos; ritmo bom | OK 21/12 | |
+| ALD-02 | (45) Afastar e aproximar numa multidão → passos, chapéus variados, cores, sombras, pegar e arremessar | OK 21/12 | P#11 teste de escala |
+| ALD-03 | (46) Vila sem tarefa → passeiam só nas ruas, praça e caminhos das portas; quem coleta ou constrói vai ao campo | OK 21/12 | |
+| ALD-04 | (47) Poucas árvores livres → de vez em quando um sai de casa, passeia perto e volta; soltar árvore perto → ele vai buscar | Não conferido | |
+| ALD-05 | (48) Mão sobre casas mostra "3/3"; mais gente que vagas → sem casa senta na praça com aviso; casa nova → vão pra ela | OK 21/12 | |
+| ALD-06 | (49) Aldeão coletando e outro passeando, grama e rua → pés acompanham velocidade e curvas, sem deslizar | Não conferido | |
+| ALD-07 | (50) Entregas entre casas e depósito, estrada em L e incompleta → usam a rua, saem só pra chegar na árvore, sem volta enorme | OK 21/12 | |
+| ALD-08 | (51) Cruzamentos e entregas → parar um pouco no passeio é normal; "andando" sem sair do lugar não pode | OK 21/12 | |
+| ALD-09 | (52) Esquinas (freiam, olham, meia-volta), saindo pela porta, em pânico; Tutu contornando casas, afastando/aproximando → nada trava nem atravessa parede | OK 21/12 | |
+| ALD-10 | (53) Arremessar com a mão, Tutu jogar um, acertar um com pedra; olhar de lado → deita sem girar pra dentro do chão, levanta uma vez | OK 21/12 | |
+| ALD-11 | (54) Arremessos forte e fraco, pelo Tutu e com pedra → cai uma vez (pulinho já deitado), desliza, levanta uma vez | OK 21/12 | |
+| ALD-12 | (55) Arremessar devagar e forte na grama → cai de frente pro lado do arremesso (cambalhota se forte), levanta e volta à rotina; soltar parado não derruba; salvar com alguém caído volta em pé | OK 21/12 | |
+| ALD-13 | (56) Bola de fogo em aldeão longe da água → zigue-zague com chamas 4–6 s, apaga e volta; perto de poço/lago corre pra água; chuva apaga na hora | OK 21/12 | |
+
+## Mão, árvores e pedras
+
+Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de madeira entra com o par de pedra.
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| MAO-01 | (57) Pegar de novo no ar: árvore rolando no morro, pedra no ar, aldeão arremessado → nada sai voando ao pegar | OK 21/12 | |
+| MAO-02 | (58) Árvores no morro, contra casa, contra árvore, no depósito; soltar uma em pé → rolam na medida, deitada fica natural, nada pula ao parar | OK 21/12 | P#19 parede invisível perto de casas |
+| MAO-03 | (59) Troncos na encosta e arremesso de lado batendo em pedras, casas e árvores; pegar de novo depois que parar | OK 21/12 | Salvar/carregar com tronco rolando também OK |
+| MAO-04 | (60) Árvore contra casa com aldeões perto, olhar de perto → pés não atravessam o tronco | OK 21/12 | |
+| MAO-05 | (61) Pedras e árvores em vários lugares → param sem pular, som de baque certo; pedra em lote de obra sai de cima | OK 21/12 | |
+| MAO-06 | (62) Árvore, pedra e aldeão sem segurar o clique; 2º clique solta parado ou lança mexendo; Esc solta, outro Esc pausa; Alt+Tab não estraga; chacoalhar molde some com poeira sem gastar | OK 21/12 | |
+| MAO-07 | (63) Soltar árvore → base toca o chão antes de tombar; segurar 2º clique ~0,3 s planta na grama; na rua só cai | OK 21/12 | |
+| MAO-08 | (64) Cliques curto e demorado com aldeão, pedra, árvore; chacoalhar molde, levantar tronco caído e plantar (só árvore); pedra em aldeão conta na missão | OK 21/12 | |
+| MAO-09 | (65) Arrastar o chão pra frente, trás e lado, com câmera girada → dedos firmam, pulso faz força, mão relaxa ao soltar | OK 21/12 | |
+| MAO-10 | (66) Árvore ou bola de fogo na mão, Alt+Tab, soltar fora e voltar (também em outra tela) → partida e mão continuam; Esc cancela e depois pausa | OK 21/12 | |
+| MAO-11 | (67) Pedra na mão mesmo segurando o clique; 2º clique parado solta, mexendo arremessa; acertar aldeão derruba e conta; chacoalhar sem clicar solta | OK 21/12 | |
+| MAO-12 | (68) Árvore na mão andando, girando e aproximando; segurar na grama planta (na estrada fica deitada); curto parado cai deitada, mexendo arremessa | OK 21/12 | |
+| MAO-13 | (69) Molde de casa, santuário, totem ou estrada, chacoalhar rápido ~3 vezes → some com som e poeira; mexer normal, girar câmera e arrastar mapa não cancelam | OK 21/12 | |
+| MAO-14 | (70) Soltar árvore parada na praça, rua de terra e estrada → fica deitada, continua lá após salvar/carregar, Tutu leva ao depósito | OK 21/12 | |
+| MAO-15 | Mão passando sobre telhados, copas e pedras → não entra dentro deles | Não conferido | Ainda entra. P#2 |
+| MAO-16 | Soltar pilha, árvore ou pedra em cima de prédio pronto → não fica dentro dele | Falhou 21/12 | Entra na casa. P#8, P#10 |
+
+## Tutu
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| TUT-01 | (72) Clicar no Tutu andando, escolher carinho, tapa e seguir → menu não corre atrás dele; clicar fora libera | Não conferido | |
+| TUT-02 | (73) Bem perto do Tutu olhando, recebendo carinho e levando susto → orelhas presas na cabeça, ponta mexendo, pelo por fora | Não conferido | |
+| TUT-03 | (74) Tutu andando, correndo, recebendo carinho e levantando tronco → ombros e coxas cheios, cotovelos e joelhos dobram, patas presas ao corpo | Não conferido | |
+| TUT-04 | (75) Tutu volta a brincar com moradores sem tarefa; arrastar o mapa nas curvas das trilhas leste, oeste e sul → câmera mexe | Não conferido | P#1 tira as trilhas do mapa novo |
+
+## Milagres
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| MIL-01 | (76) Chuva em terreno inclinado, de perto → gotas e respingos no chão certo, sem flutuar nem sumir no morro | Não conferido | |
+| MIL-02 | (77) Chuva em área livre → no máximo 4 ou 5 árvores por chuva | Não conferido | |
+| MIL-03 | (78) Chuva na grama perto de estrada e praça → mato e flores aos poucos, nunca em estrada, praça, plantação ou perto de construção; estrada por cima apaga as flores | Não conferido | |
+| MIL-04 | (79) Salvar chovendo e carregar → chuva continua sem flores a mais, Esc funciona | Auto OK 21/12 (salvar_test) | |
+| MIL-05 | (80) Fogo com fé suficiente, de perto → chamas arredondadas, fumaça e rastro; Esc apaga sem gastar fé | Não conferido | |
+| MIL-06 | (81) Arremessar a bola → clarão na mão, rastro e fumaça, explosão com clarão maior; no mar também; ver se pesa | Não conferido | |
+| MIL-07 | (82) Com 40+ de fé, segurar a bola, Alt+Tab e voltar → fé igual; ao lançar desconta 40 uma vez | Não conferido | |
+
+## Menus, HUD e save
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| MEN-01 | (84) Esc → Menu principal → Ir ao menu → tela inicial com ilha girando; Continuar volta à partida; Novo jogo pede confirmação | Não conferido | |
+| MEN-02 | (85) Tela inicial com save (sem save só via Zerar, apaga a partida) → janela enxuta, créditos no rodapé, Carregar e Opções voltam com Esc | Não conferido | |
+| MEN-03 | (86) Abertura → câmera dá volta na ilha com gente na praça; Continuar volta pra onde parou; painel legível | Não conferido | |
+| MEN-04 | (87) Save bem antigo → estoques, aldeões, casas, obras, fé, alinhamento, Tutu e missões iguais; jogar, salvar, fechar e abrir | Opcional | Talvez obsoleto, só com save antigo |
+| MEN-05 | (88) HUD em janela pequena e tela cheia → topo: cidade, fé/alinhamento, Menu e missões; embaixo: construções, aviso, milagres, cartão do Tutu; nada cortado; Menu abre a pausa | Não conferido | |
+| MEN-06 | (89) Tela inicial, HUD, barra de construções, milagres (cinza sem fé), menu do Tutu (Tapa vermelho), avisos, barra das obras → nada cortado, texto legível, estilo combina | Não conferido | |
+| MEN-07 | (90) Mão vazia: Esc pausa e abre menu, Esc fecha; com algo na mão Esc só cancela; Opções: volume, tela cheia, resolução, FPS, inverter câmera → vale na hora e após fechar o jogo | Não conferido | Salvar por cima pedindo confirmação: coberto no salvar_test |
+
+## Desempenho
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| DES-01 | (91) Cidade grande, girar a câmera rápido → ninguém aparece pulando na beira da tela | Não conferido | |
+| DES-02 | (92) Avora-teste-desempenho no PC de casa, 5 min → texto de 300 a 1.500 aldeões | OK 20/12 | Números da GTX 1050 Ti no backlog |
+| DES-03 | (93) Testar-desempenho.cmd opção 2 → texto com linha de custos; aldeões longe andam normal | Não conferido | Talvez já feito |
+| DES-04 | (94) Testar-desempenho.cmd opção 1 → cabeçalho (renderizador, resolução, qualidade, sombras) bate com as Opções | Não conferido | Talvez já feito |
+| DES-05 | (95) Testar-desempenho.cmd no notebook, na tomada, janela ativa, 8 cenários → texto | Não conferido | Talvez já feito |
+
+Removidos na consolidação de 21/12: (71) e (83), que só repetiam MAO-12, MAO-11, ALD-12, MAO-14, MIL-05, MIL-03 e OBR-13.
