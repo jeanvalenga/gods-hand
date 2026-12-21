@@ -143,7 +143,11 @@ func _ready() -> void:
 	for casa in construcao.casas_em_ordem():
 		cenario.registrar(casa)
 	rotinas = script_rotinas.new(self)
-	milagres = preload("res://milagres.gd").new(self)
+	# Item 25: só no build de diagnóstico (ou com --diagnostico-deslize).
+	var diagnostico_deslize := preload("res://diagnostico_deslize.gd")
+	if diagnostico_deslize.ligado():
+		add_child(diagnostico_deslize.new())
+	milagres =preload("res://milagres.gd").new(self)
 	tutu = preload("res://tutu.gd").new(self)
 	mao = preload("res://mao.gd").new($Mao)
 	# U2: embaixo à direita, os milagres e os controles da câmera, lado a lado.

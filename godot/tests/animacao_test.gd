@@ -1,12 +1,16 @@
 extends SceneTree
 
-# Item 25 (21 dez): aldeão que desliza com a pose parada. Monitor automático: numa partida nova,
-# ninguém visível pode se deslocar por 10 quadros seguidos sem a animação avançar nem a perna mexer.
-# Rodar também com outros ritmos de quadro (ex.: --fixed-fps 30 e 144), que mudam quantos
-# passos de física cabem em cada quadro.
+# Item 25 (21 dez): aldeão que desliza com a pose parada. O monitor fica em res://monitor_deslize.gd
+# (o mesmo do diagnóstico no jogo) e conta só os quadros com passo de física.
+# 1) Partida nova, animação normal: ninguém visível pode deslizar.
+# 2) Prova do monitor: congela a animação de todos de propósito (ritmo 0); ele tem que acusar.
+# Rodar nos três ritmos de quadro (revisão do GPT: a 144 fps o monitor antigo não via o congelamento):
+# godot --headless --fixed-fps 30 --path godot --script res://tests/animacao_test.gd
 # godot --headless --fixed-fps 60 --path godot --script res://tests/animacao_test.gd
+# godot --headless --fixed-fps 144 --path godot --script res://tests/animacao_test.gd
+const Monitor = preload("res://monitor_deslize.gd")
 const QUADROS := 4000
-const LIMITE := 10
+const QUADROS_CONGELADO := 600
 
 func _initialize() -> void:
 	testar.call_deferred()
@@ -23,36 +27,30 @@ func testar() -> void:
 	j.comecar()
 	var r = v.rotinas
 	r.preparar_mapa()
-	var anterior := {}
-	var seguidos := {}
-	var andando := 0
+	var ok := true
+	var monitor := Monitor.new()
 	var falhas: Array[String] = []
 	for f in QUADROS:
 		await process_frame
-		for m in r.moradores:
-			var corpo: Node3D = m.corpo
-			var player: AnimationPlayer = m.player
-			var rig: Skeleton3D = m.postura.ossos
-			var perna := rig.find_bone("UpperLeg.L")
-			var estado := [corpo.position, player.current_animation_position if player.is_playing() else -INF, rig.get_bone_global_pose(perna).basis]
-			var a = anterior.get(m)
-			anterior[m] = estado
-			if a == null or not corpo.visible or m.em_lote:
-				seguidos[m] = 0
-				continue
-			var mov := Vector2(estado[0].x - a[0].x, estado[0].z - a[0].z).length()
-			if mov <= 0.005:
-				seguidos[m] = 0
-				continue
-			andando += 1
-			var parado: bool = is_inf(estado[1]) or absf(estado[1] - a[1]) < 1e-6 or (estado[2] as Basis).is_equal_approx(a[2])
-			seguidos[m] = seguidos.get(m, 0) + 1 if parado else 0
-			if seguidos[m] == LIMITE and falhas.size() < 10:
-				falhas.append("quadro %d estado %s animação %s ritmo %.2f ativo %s modo %d" % [f, m.estado, player.current_animation, player.speed_scale, player.active, player.callback_mode_process])
+		for d in monitor.observar(r, v.camera)["novos"]:
+			if falhas.size() < 10:
+				falhas.append("quadro %d %s" % [f, Monitor.linha(d)])
 	for linha in falhas:
 		print("  DESLIZANDO ", linha)
-	var ok := andando > 1000 and falhas.is_empty()
-	print("Quadros andando ", andando, " deslizes ", falhas.size())
+	print("Animação normal: passos andando ", monitor.passos_andando, " deslizes ", monitor.total)
+	ok = ok and monitor.passos_andando > 1000 and monitor.total == 0
+	# Congelado de propósito: a rotina refaz o ritmo ao trocar de animação, então zera a cada quadro.
+	var congelado := Monitor.new()
+	for f in QUADROS_CONGELADO:
+		for m in r.moradores:
+			m.player.speed_scale = 0.0
+		await process_frame
+		congelado.observar(r, v.camera)
+	print("Animação congelada: passos andando ", congelado.passos_andando, " deslizes ", congelado.total)
+	var acusou: bool = congelado.passos_andando > 200 and congelado.total > 0
+	if not acusou:
+		print("  FALHA: o monitor não viu a animação congelada")
+	ok = ok and acusou
 	print("TUDO OK" if ok else "FALHOU")
 	j.queue_free()
 	quit(0 if ok else 1)
