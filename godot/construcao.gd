@@ -4,6 +4,7 @@ const BARRA_OBRA = preload("res://ui/barra_obra.tscn")
 const HUD = preload("res://hud.gd")
 const Vegetacao = preload("res://vegetacao.gd")
 
+const Canteiro = preload("res://canteiro.gd")
 const Catalogo = preload("res://catalogo.gd")
 var fichas := Catalogo.predios()
 const PRACA = Rect2(-15,-18,30,30)
@@ -1623,6 +1624,8 @@ func instalar() -> void:
 		obra.custo = {madeira=preco.x,pedra=preco.y}
 		obra.entregue = {madeira=0,pedra=0}
 		obra.total = fichas[tipo].trabalho
+		obra.canteiro = Canteiro.new(vila,obra,fichas[tipo].raio)
+		molde.get_parent().add_child(obra.canteiro,true)
 		vila.fixos.append(lote)
 		r.bloquear(lote)
 		molde.scale.y = fichas[tipo].escala(0)
@@ -1746,12 +1749,16 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 	if obra.tipo == "Estrada":
 		aviso.visible = obra.parada
 	else:
+		# Instalação e entregas ocorrem antes do primeiro avanço do prédio.
+		if restaurando or obra.feito == 0 or obra.feito >= obra.canteiro.proximo_consumo:
+			obra.canteiro.atualizar(obra,vila.lenha)
 		aviso.visible = obra.entregue != obra.custo
 		aviso.text = tr("OBRA_CONTADOR") % [obra.entregue.madeira,obra.custo.madeira,obra.entregue.pedra,obra.custo.pedra]
 	if progresso >= 1:
 		if not restaurando:
 			vila.som.tocar("obra")
 		if obra.tipo != "Estrada":
+			obra.canteiro.queue_free()
 			if n.has_node("Lote"):
 				n.get_node("Lote").disabled = false
 			prontos[n] = obra.tipo
@@ -1900,6 +1907,7 @@ func cancelar_obra(o: Dictionary) -> void:
 	else:
 		vila.fixos.erase(o.lote)
 		r.liberar_lote(o.lote)
+		o.canteiro.queue_free()
 		devolver_pilhas(o)
 	o.modelo.queue_free()
 	o.placa.queue_free()
@@ -1909,7 +1917,7 @@ func cancelar_obra(o: Dictionary) -> void:
 func devolver_pilhas(o: Dictionary) -> void:
 	var limite: int = vila.lenha.MAX_PILHA
 	for material in o.entregue:
-		var restante: int = o.entregue[material]
+		var restante := Canteiro.restante(o,material)
 		var fileiras := ceili(float(restante)/limite)
 		var passo := minf(1.9, o.lote.size.y / maxi(1,fileiras))
 		for i in fileiras:

@@ -33,9 +33,9 @@ func carregar(d: Dictionary):
 	Arquivo.restaurar(v,lido)
 	return v
 
-func casa(v) -> Dictionary:
+func iniciar(v, tipo := "Casa") -> Dictionary:
 	var c = v.construcao
-	c.selecionar("Casa")
+	c.selecionar(tipo)
 	for x in range(-30,31,6):
 		for z in range(-30,31,6):
 			var p = v.solo_em(Vector3(x,0,z))
@@ -70,8 +70,8 @@ func testar() -> void:
 	for n in r.reservas:
 		r.reservas[n] = 0
 	r.estoque = {"madeira":0,"pedra":0}
-	var primeira = casa(v)
-	var segunda = casa(v)
+	var primeira = iniciar(v)
+	var segunda = iniciar(v)
 	livres(v)
 	r.atualizar(0.3)
 	conferir(r.moradores.all(func(m): return m.obra.is_empty()) and primeira.feito==0,"Sem estoque, nenhuma equipe presa")
@@ -105,6 +105,7 @@ func testar() -> void:
 		r.atualizar(0.1)
 		if primeira.entregue.madeira==4:
 			break
+	conferir(primeira.canteiro.quantidade=={madeira=4} and segunda.canteiro.quantidade=={madeira=0},"Frete atualiza só o canteiro de destino")
 	conferir(primeira.entregue.madeira==4 and segunda.entregue.madeira==0 and zerou(v) and r.moradores.all(func(m):return m.obra.is_empty()),"Carga retomada uma vez e equipe liberada")
 	v.armazens.receber(v.armazens.inicial,"madeira",8)
 	for i in 3000:
@@ -112,7 +113,7 @@ func testar() -> void:
 		if v.construcao.obras.is_empty():
 			break
 	conferir(v.construcao.obras.is_empty() and zerou(v) and r.estoque.madeira==0,"Duas obras retomam e terminam sem reservas")
-	var o = casa(v)
+	var o = iniciar(v)
 	v.armazens.receber(v.armazens.inicial,"madeira",3)
 	livres(v)
 	for i in 2000:
@@ -125,7 +126,7 @@ func testar() -> void:
 	conferir(v.lenha.deposito.reservado==3,"Cancelamento durante a busca")
 	v.construcao.cancelar_em(o.alvo)
 	conferir(zerou(v) and r.estoque.madeira==3 and v.lenha.pilhas.size()==1 and v.lenha.pilhas.values()[0].quantidade==3 and o not in v.construcao.historico,"Cancelamento devolve material no lote")
-	var nova = casa(v)
+	var nova = iniciar(v)
 	var pilha = v.lenha.pilhas.keys()[0]
 	var fonte = v.suprimentos.fonte(pilha.position,"madeira",4)
 	conferir(fonte.n==pilha and fonte.qtd==3,"Pilha próxima ganha do armazém")
@@ -135,7 +136,7 @@ func testar() -> void:
 			break
 	conferir(nova not in v.construcao.obras and zerou(v) and v.lenha.pilhas.is_empty(),"Reutiliza a pilha sem duplicação")
 	# Uma única pilha solta deve sustentar as duas viagens sem virar estoque.
-	var lote = casa(v)
+	var lote = iniciar(v)
 	var n = v.lenha.criar(v.solo_em(r.posto_de_obra(lote,0)),6)
 	livres(v)
 	r.atualizar(0.3)
@@ -150,13 +151,14 @@ func testar() -> void:
 		if v.construcao.obras.is_empty():
 			break
 	conferir(zerou(v) and v.construcao.obras.is_empty() and v.lenha.pilhas.is_empty(),"Pilha esgotada sem reservar em dobro")
-	casa(v)
+	iniciar(v)
 	d = Arquivo.capturar(v)
 	d.cidades[0].obras.back().erase("entregue")
 	d.cidades[0].obras.back().feito = 2.0
 	v.queue_free()
 	v = await carregar(d)
 	r = v.rotinas
+	conferir(v.construcao.obras[0].canteiro.quantidade=={madeira=5},"Save antigo desconta o consumo já feito")
 	for i in 3000:
 		r.atualizar(0.1)
 		if v.construcao.obras.is_empty():
@@ -168,12 +170,12 @@ func testar() -> void:
 		for z in range(-40,41):
 			var id := Vector2i(x,z)
 			antes[id] = [r.mapa.is_point_solid(id),r.rede.is_point_solid(id),r.emergencia.is_point_solid(id),v.tutu.mapa.is_point_solid(id)]
-	var remover = casa(v)
+	var remover = iniciar(v)
 	var centro := Vector2i(remover.lote.get_center().round())
 	var bloqueou: bool = r.mapa.is_point_solid(centro)
 	v.construcao.cancelar_obra(remover)
 	conferir(bloqueou and antes.keys().all(func(id): return antes[id] == [r.mapa.is_point_solid(id),r.rede.is_point_solid(id),r.emergencia.is_point_solid(id),v.tutu.mapa.is_point_solid(id)]),"Cancelamento mantém as quatro grades")
-	var grande = casa(v)
+	var grande = iniciar(v)
 	grande.entregue = {madeira=35,pedra=18}
 	v.construcao.cancelar_obra(grande)
 	var lotes := {"madeira": [],"pedra": []}
@@ -183,6 +185,54 @@ func testar() -> void:
 		lotes[saldo.tipo].append(saldo.quantidade)
 		posicoes[monte.position] = true
 	conferir(lotes.madeira==[16,16,3] and lotes.pedra==[16,2] and posicoes.size()==5,"Cancelamento grande devolve cinco pilhas separadas")
+	v.queue_free()
+	await testar_canteiro()
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)
+
+func testar_canteiro() -> void:
+	var v = await ilha()
+	v.rotinas.estoque = {madeira=0,pedra=0}
+	var c = v.construcao
+	var o = iniciar(v,"Armazém")
+	var area = o.canteiro
+	var madeira = area.montes.madeira
+	var pedra = area.montes.pedra
+	conferir(area.get_parent()==o.modelo.get_parent() and not madeira.visible and not pedra.visible,"Canteiro vazio fora do modelo")
+	o.entregue = {madeira=3,pedra=1}
+	c.conferir(o)
+	conferir(area.quantidade==o.entregue and madeira.visible and pedra.visible and madeira.mesh==v.lenha.modelo(2) and pedra.mesh==v.lenha.modelo_pedra(1),"Entrega parcial reutiliza as malhas")
+	o.entregue = o.custo.duplicate()
+	c.conferir(o)
+	conferir(area.quantidade=={madeira=10,pedra=4} and madeira.mesh==v.lenha.modelo(4) and pedra.mesh==v.lenha.modelo_pedra(4),"Canteiro cheio")
+	conferir(v.lenha.pilhas.is_empty() and v.suprimentos.fonte(o.alvo,"madeira",4).is_empty() and v.suprimentos.fonte(o.alvo,"pedra",4).is_empty(),"Material entregue não é fonte")
+	c.trabalhar(o,1.39)
+	conferir(area.quantidade==o.custo,"Consumo arredonda para baixo")
+	c.trabalhar(o,0.02)
+	conferir(area.quantidade=={madeira=9,pedra=4},"Primeira madeira consumida antes da pedra")
+	c.trabalhar(o,o.total*0.5-o.feito)
+	conferir(area.quantidade=={madeira=5,pedra=2} and area.scale.y==1 and madeira.mesh==v.lenha.modelo(2) and pedra.mesh==v.lenha.modelo_pedra(2),"Meia obra mantém escala e mostra metade")
+	var d = Arquivo.capturar(v)
+	conferir(not d.cidades[0].obras.back().has("canteiro"),"Save guarda só os dados da obra")
+	v.queue_free()
+	v = await carregar(d)
+	c = v.construcao
+	o = c.obras[0]
+	area = o.canteiro
+	conferir(area.quantidade=={madeira=5,pedra=2} and area.montes.madeira.mesh==v.lenha.modelo(2) and area.montes.pedra.mesh==v.lenha.modelo_pedra(2),"Canteiro restaurado com as mesmas pilhas")
+	c.cancelar_obra(o)
+	await process_frame
+	var devolvido := {madeira=0,pedra=0}
+	for saldo in v.lenha.pilhas.values():
+		devolvido[saldo.tipo] += saldo.quantidade
+	conferir(not is_instance_valid(area) and devolvido=={madeira=5,pedra=2},"Cancelar devolve só o saldo visível")
+	o = iniciar(v)
+	area = o.canteiro
+	conferir(area.get_child_count()==1 and area.montes.has("madeira"),"Casa só mostra madeira")
+	o.entregue = o.custo.duplicate()
+	c.conferir(o)
+	c.trabalhar(o,o.total)
+	await process_frame
+	conferir(not is_instance_valid(area) and not is_instance_valid(o.placa) and o.modelo in c.prontos,"Prédio pronto remove placa e canteiro")
+	v.queue_free()
