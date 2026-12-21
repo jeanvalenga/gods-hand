@@ -369,14 +369,15 @@ func testar_peso_e_repouso(vila) -> bool:
 	vila.destacar(null)
 	var inicio := pedra.position
 	var escala := pedra.scale
-	pedra.scale = Vector3.ONE * 2
+	# Escala B: as pedras são 80% do tamanho de antes e pesam o mesmo que antes nesse tamanho.
+	pedra.scale = Vector3.ONE * 2 * Escala.PEDRA
 	var pegou := pegar_arvore(vila, pedra)
 	resultados.bloqueio = not pegou and vila.segurado == null and not vila.na_mao and vila.ancora == null and pedra.position == inicio
 	resultados.aviso = vila.construcao.aviso.visible and vila.construcao.aviso.text == tr("PEDRA_PESADA")
 	var impulsos := []
 	var pegadas := []
 	for tamanho in [0.65, 1.0]:
-		pedra.scale = Vector3.ONE * tamanho
+		pedra.scale = Vector3.ONE * tamanho * Escala.PEDRA
 		if not pegar_arvore(vila, pedra):
 			return false
 		mao.atualizar(vila, inicio, 0.2)
@@ -749,7 +750,13 @@ func testar_obras(vila) -> bool:
 	var r = vila.rotinas
 	var camera = vila.camera
 	var casa = vila.get_node("Casa1")
-	var alvo = camera.unproject_position(casa.position + Vector3.UP)
+	# Escala B: a caixa de pegar do aldeão continua do tamanho de antes (fácil de pegar); quem estiver
+	# na frente da casa pegaria o clique. Tira os aldeões de perto da Casa1 antes de copiar.
+	for m in r.moradores:
+		if r.plano(m.corpo.position).distance_to(r.plano(casa.position)) < 8:
+			m.esperar()
+			m.corpo.position = vila.solo_em(Vector3(40, 0, 75))
+	var alvo = camera.unproject_position(casa.position + Vector3.UP * Escala.CASA)
 	var giro = vila.giro
 	var angulo_inicial = vila.inclinacao
 	botao(vila,alvo,MOUSE_BUTTON_MIDDLE,true)
@@ -1149,7 +1156,7 @@ func testar_milagres(vila) -> bool:
 func fora_dos_lotes(vila) -> bool:
 	var p = vila.rotinas.plano(vila.tutu.corpo.position)
 	for i in vila.fixos.size():
-		if i != vila.indice_tutu and vila.fixos[i].grow(1.0).has_point(p):
+		if i != vila.indice_tutu and vila.fixos[i].grow(1.0 * Escala.TUTU).has_point(p):
 			push_error("Tutu entrou no lote %s em %s" % [vila.fixos[i], p])
 			return false
 	return true

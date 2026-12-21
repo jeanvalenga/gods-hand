@@ -367,9 +367,10 @@ func escalar_ilha() -> void:
 		if fator != 1.0:
 			objeto.basis = objeto.basis * fator
 
-# Escala B: a caixa de pegar fica do tamanho de antes no mundo (local / Escala.ALDEAO), pra o
-# aldeão menor continuar fácil de pegar com a mão.
-const CAIXA_ALDEAO := AABB(Vector3(-1.3, 0, -1.3) / Escala.ALDEAO, Vector3(2.6, 5.5, 2.6) / Escala.ALDEAO)
+# Escala B: a caixa de pegar fica com a largura de antes no mundo (local / Escala.ALDEAO), pra o
+# aldeão menor continuar fácil de pegar com a mão. A altura acompanha o corpo, pra um clique bem
+# acima da cabeça (arrastar a câmera, copiar a casa atrás) não pegar o aldeão.
+const CAIXA_ALDEAO := AABB(Vector3(-1.3 / Escala.ALDEAO, 0, -1.3 / Escala.ALDEAO), Vector3(2.6 / Escala.ALDEAO, 5.5, 2.6 / Escala.ALDEAO))
 
 func criar_aldeao(ponto: Vector3, variante: int = randi()) -> Node3D:
 	var pessoa := ALDEAO.instantiate() as Node3D
