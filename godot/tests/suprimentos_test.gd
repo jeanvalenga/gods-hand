@@ -173,6 +173,16 @@ func testar() -> void:
 	var bloqueou: bool = r.mapa.is_point_solid(centro)
 	v.construcao.cancelar_obra(remover)
 	conferir(bloqueou and antes.keys().all(func(id): return antes[id] == [r.mapa.is_point_solid(id),r.rede.is_point_solid(id),r.emergencia.is_point_solid(id),v.tutu.mapa.is_point_solid(id)]),"Cancelamento mantém as quatro grades")
+	var grande = casa(v)
+	grande.entregue = {madeira=35,pedra=18}
+	v.construcao.cancelar_obra(grande)
+	var lotes := {"madeira": [],"pedra": []}
+	var posicoes := {}
+	for monte in v.lenha.pilhas:
+		var saldo = v.lenha.pilhas[monte]
+		lotes[saldo.tipo].append(saldo.quantidade)
+		posicoes[monte.position] = true
+	conferir(lotes.madeira==[16,16,3] and lotes.pedra==[16,2] and posicoes.size()==5,"Cancelamento grande devolve cinco pilhas separadas")
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)

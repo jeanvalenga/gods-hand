@@ -1900,10 +1900,22 @@ func cancelar_obra(o: Dictionary) -> void:
 	else:
 		vila.fixos.erase(o.lote)
 		r.liberar_lote(o.lote)
-		for material in o.entregue:
-			var qtd: int = o.entregue[material]
-			if qtd > 0:
-				var ponto: Vector3 = o.alvo + Vector3.RIGHT * (-0.9 if material=="madeira" else 0.9)
-				vila.lenha.criar(vila.solo_em(ponto),qtd,false,material)
+		devolver_pilhas(o)
 	o.modelo.queue_free()
 	o.placa.queue_free()
+
+# Duas colunas no lote, uma para cada material. Distribui as pilhas em
+# fileiras centradas para não sobrepor as sobras de uma construção grande.
+func devolver_pilhas(o: Dictionary) -> void:
+	var limite: int = vila.lenha.MAX_PILHA
+	for material in o.entregue:
+		var restante: int = o.entregue[material]
+		var fileiras := ceili(float(restante)/limite)
+		var passo := minf(1.9, o.lote.size.y / maxi(1,fileiras))
+		for i in fileiras:
+			var ponto: Vector3 = o.alvo
+			ponto.x += -0.9 if material == "madeira" else 0.9
+			ponto.z += (i - (fileiras-1)*0.5)*passo
+			var qtd := mini(restante,limite)
+			vila.lenha.criar(vila.solo_em(ponto),qtd,false,material)
+			restante -= qtd
