@@ -2,6 +2,18 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## 2.2.6 · Entrega manual em prédios
+
+- Sete suítes aprovadas. Em cena no Compatibility, a casa recebeu seis madeiras de uma pilha de nove. A placa passou para Fundação e o peso da sobra na mão caiu de 9/16 para 3/16.
+
+- O segundo clique sem impulso sobre o lote fornece uma pilha solta ou o rendimento de uma árvore (até 4 madeiras) ou pedra (até 3 pedras). Sem alterar o estoque, a missão do depósito, as estradas ou o formato do save. Esc, chacoalho e arremesso não abastecem o canteiro.
+- Com quatro madeiras reservadas para uma casa, a obra aceitou duas de uma pilha de sete e recusou uma segunda entrega durante a viagem. A obra terminou com seis e sem reservas. Testada a recarga de um armazém abastecido com sobra na mão. Como nos demais objetos, a pilha volta ao chão no carregamento.
+
+## Revisão isolada de 606769d
+
+- As sete suítes passaram no Godot 4.8. Capturas no Compatibility em 10%, 20%, 50%, 80%, 95% e conclusão de casa, santuário, totem e armazém. A laje do armazém ficou coberta em parte pelo terreno e pela vegetação num declive.
+- Duas casas compartilhando material em 30% e 90% mantiveram cortes distintos mesmo ao concluir a primeira. Conferido em Compatibility/OpenGL e Forward+/Vulkan via Mesa na nuvem. O nó temporário do aquecimento saiu da cena. Sem medição de tempo de compilação em GPU dedicada.
+
 ## 2.2.5 · Construção por estágios
 
 21 dez, pelo Claude, opção 1 aprovada pelo Jean (só visual). A obra continua começando com todo o material entregue.

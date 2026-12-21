@@ -138,6 +138,7 @@ Desde 19 dez cada vista tem também a linha **Custo por quadro**, que separa o p
 - Perto de uma via ou da praça, a porta se alinha à rua ou à borda da praça. Rolar a roda, pressionar **R**, **Q/E** ou usar as setas da interface gira em passos de 45° e desliga o alinhamento automático até pegar o próximo molde.
 - Verde indica posição válida e recursos disponíveis. Se aparecer “Clique para aguardar material”, você pode confirmar o molde vermelho em terreno válido. A obra espera sem ocupar construtores. Terreno inválido continua bloqueado.
 - O contador mostra quanto já chegou de cada material. Construtores buscam no armazém ou na pilha acessível mais próxima da obra. O estoque diminui na retirada. O trabalho começa quando o prédio recebe todos os materiais.
+- Para ajudar uma obra de prédio, pegue uma árvore, uma pedra ou uma pilha solta e clique de novo, com a mão parada sobre o lote. A obra desconta o que os construtores já reservaram ou estão levando. A sobra fica na mão em forma de pilha. Se o material não fizer falta, você continua com o objeto original.
 - Para cancelar uma obra em andamento, aponte o terreno do lote ou da estrada com a mão vazia e pressione **Delete**. As reservas são liberadas. Nos prédios, as pilhas ao lado da obra crescem com as entregas e encolhem com o consumo. Ao cancelar, você pode recolher o material que sobrou.
 
 Uma barra dourada mostra o andamento de cada obra e desaparece na conclusão. Se a estrada parar por falta de material, a barra mostra o aviso “Falta madeira”.
