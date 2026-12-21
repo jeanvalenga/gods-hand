@@ -2,6 +2,11 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Correção da laje em declive
+
+- Após aprovação da 2.2.6, a fundação passou a medir o solo no centro e nos quatro cantos da planta girada. Topo 8 cm acima da maior amostra e fundo 10 cm abaixo da menor. O recorte do mato usa a fila das estradas e persiste ao cancelar.
+- Sete suítes aprovadas no Godot 4.8. No armazém em X −32 e Z −3, desnível de 0,61 m e espessura de 0,79 m. O teste verifica as alturas e os índices visíveis do mato antes e após limpar e cancelar. Comparação visual no Compatibility com casa, santuário, totem e armazém. Modelo final sem alteração.
+
 ## 2.2.6 · Entrega manual em prédios
 
 - Sete suítes aprovadas. Em cena no Compatibility, a casa recebeu seis madeiras de uma pilha de nove. A placa passou para Fundação e o peso da sobra na mão caiu de 9/16 para 3/16.

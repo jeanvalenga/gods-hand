@@ -29,9 +29,9 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
-**2.2.6** · Entrega manual de materiais em prédios implementada, aguarda conferência do Jean. Segundo clique sem impulso no lote chama `suprimentos.entregar_da_mao`. Só aceita a falta descontando fretes. Sobra fica na mão. Próxima etapa prevista é o equilíbrio da 2.2.7.
+**2.2.6** · Entrega manual de materiais em prédios aprovada pelo Jean até 73b2252. Segundo clique sem impulso no lote chama `suprimentos.entregar_da_mao`. Só aceita a falta descontando fretes. Sobra fica na mão. Próxima etapa prevista é o equilíbrio da 2.2.7.
 
-**2.2.5** · Construção por estágios aprovada pelo Jean. Pendência visual da laje em declives no backlog. Estágio e altura saem de `feito/total` (`catalogo.gd`: `estagio()`, `altura()` e `etapas`). `godot/canteiro.gd` troca os materiais do modelo pelo corte de `godot/obra_corte.gdshader` (cache por material, uniform `corte` por instância), cria laje e andaime e devolve os materiais ao concluir. O prédio fica em escala 1. Material por estágio ficou como sugestão no backlog.
+**2.2.5** · Construção por estágios aprovada pelo Jean. Laje ajustada ao relevo e vegetação recortada. Conferir a base do prédio pronto em declive na checklist das 17h. Estágio e altura saem de `feito/total` (`catalogo.gd`: `estagio()`, `altura()` e `etapas`). `godot/canteiro.gd` troca os materiais do modelo pelo corte de `godot/obra_corte.gdshader` (cache por material, uniform `corte` por instância), cria laje e andaime e devolve os materiais ao concluir. O prédio fica em escala 1. Material por estágio ficou como sugestão no backlog.
 
 **2.2.4** · Pilhas visuais de prédios em `godot/canteiro.gd`, aguardando conferência do Jean. O saldo deriva do material entregue e do avanço. A mão só interage com as pilhas soltas após cancelar.
 
