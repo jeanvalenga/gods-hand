@@ -60,6 +60,39 @@ func testar() -> void:
 		print("  DESLIZANDO ", linha)
 	print("Cidade grande (", r.moradores.size(), " moradores): passos andando ", grande.passos_andando, " no lote ", grande.passos_no_lote, " deslizes ", grande.total)
 	ok = ok and grande.passos_no_lote > 500 and grande.total == 0
+	# Revisão do GPT (21 dez): acima de 45 m a IA de cada aldeão roda a cada 3 passos; o monitor
+	# zerava a contagem nos passos pulados e não via nada. Câmera a uns 67 m, animação congelada
+	# de propósito: tem que acusar.
+	var centro := Vector3.ZERO
+	for m in r.moradores:
+		centro += m.corpo.position
+	centro /= r.moradores.size()
+	v.camera.position = centro + Vector3(0, 50, 45)
+	v.camera.look_at(centro)
+	var longe := Monitor.new()
+	var pulados := 0
+	var acima_de_45 := 0
+	for f in QUADROS_CONGELADO:
+		for m in r.moradores:
+			m.player.speed_scale = 0.0
+		await process_frame
+		for m in r.moradores:
+			if m.dt_pendente > 0.0:
+				pulados += 1
+		for d in longe.observar(r, v.camera)["novos"]:
+			if d["distancia"] > r.DISTANCIA_LONGE:
+				acima_de_45 += 1
+	print("Congelado a ~67 m: passos andando ", longe.passos_andando, " no lote ", longe.passos_no_lote, " pulados ", pulados, " deslizes ", longe.total, " (acima de 45 m: ", acima_de_45, ")")
+	var acusou_longe: bool = longe.passos_no_lote > 200 and pulados > 1000 and acima_de_45 > 0
+	if not acusou_longe:
+		print("  FALHA: o monitor não viu a animação congelada com a IA espaçada")
+	ok = ok and acusou_longe
+	v.camera.position = centro + Vector3(0, 25, 25)
+	v.camera.look_at(centro)
+	for f in 30:
+		for m in r.moradores:
+			m.player.speed_scale = 1.0
+		await process_frame
 	# Congelado de propósito: a rotina refaz o ritmo ao trocar de animação, então zera a cada quadro.
 	var congelado := Monitor.new()
 	for f in QUADROS_CONGELADO:

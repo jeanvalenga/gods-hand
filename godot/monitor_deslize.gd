@@ -8,7 +8,7 @@ extends RefCounted
 # zeravam a contagem e escondiam o deslize a 144 fps.
 #
 # Um episódio começa quando o aldeão se desloca LIMITE passos de física seguidos sem a animação
-# avançar (ou sem a perna mexer). Enquanto o problema continua não gera outro registro; o
+# avançar (ou sem a perna mexer). Passos em que a simulação dele foi pulada não contam. Enquanto o problema continua não gera outro registro; o
 # episódio só fecha depois de FIM passos seguidos sem deslizar.
 const LIMITE := 10
 const FIM := 120
@@ -48,6 +48,11 @@ func observar(rotinas, camera: Camera3D) -> Dictionary:
 		var a = anterior.get(m)
 		anterior[m] = estado
 		var deslizando := false
+		# Passo em que a simulação dele foi pulada de propósito (longe ou fora da tela a IA roda a
+		# cada 3 ou 6 passos, e o tempo fica em dt_pendente): o corpo não anda, então esse passo
+		# não conta nem como deslize nem como limpo. Antes ele zerava a contagem e escondia o
+		# congelamento acima de 45 m (revisão do GPT, 21 dez).
+		var pulado: bool = m.dt_pendente > 0.0
 		var mov := 0.0
 		# Com a malha individual escondida no lote (multidão), o esqueleto fica desligado de
 		# propósito: ali só o tempo da animação tem que andar (é ele que escolhe o quadro do lote).
@@ -65,6 +70,8 @@ func observar(rotinas, camera: Camera3D) -> Dictionary:
 		if deslizando:
 			seguidos[m] = seguidos.get(m, 0) + 1
 			limpos[m] = 0
+		elif pulado and mov <= MOVIMENTO_MINIMO and seguidos.has(m):
+			pass
 		else:
 			seguidos[m] = 0
 			limpos[m] = limpos.get(m, 0) + 1
