@@ -2,6 +2,13 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## 2.2.2 · Armazéns e entregas
+
+- O depósito inicial mantém posição e estoque, inclusive acima do limite. Cada armazém novo custa 10 madeiras e 4 pedras, leva 14 s de trabalho e guarda 100 madeiras e 50 pedras. Quatro níveis de pilhas indicam a ocupação de cada material.
+- Aldeões e Tutu reservam espaço na saída, dividem a carga se necessário e usam o pátio quando os destinos acessíveis lotam. A dica separa estoque reservado para uso e carga a caminho. O HUD soma apenas o material armazenado.
+- Godot 4.8, seis suítes aprovadas. Armazéns cobre migração com 142 madeiras e 74 pedras, interrupção, concorrência pela última vaga, destino inacessível, pátios e retomada das entregas do aldeão e do Tutu. Conferência visual em Compatibility. Teste jogando e revisão do Jean pendentes.
+- Cobrança das obras mantida até a retirada física na 2.2.3.
+
 ## 2.2.1 · Retomada do corte
 
 O save v2 registra na árvore o índice do cortador, meta, estado, caminho, alvo, tempo restante e tarefa após sair de casa. A carga já era salva com a pessoa. O campo é opcional para manter saves anteriores. Sem uma árvore válida, o aldeão segue a rotina com o que já carregava.

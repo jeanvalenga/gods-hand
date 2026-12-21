@@ -29,11 +29,11 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
-**2.2.1** · Save do corte entregue para revisão do Jean. Aguardar a revisão antes da 2.2.2. Jean revisa as etapas que mexem em aldeões, física ou save. [Ordem da Alpha](planejamento.md#ordem-geral) · 2.2 → Fase 3 essencial → Fase 4 → 2.3 a 2.8 → balanceamento. Otimização depois da Alpha.
+**2.2.2** · Jean aprovou a 2.2.1. Armazéns construíveis e entregas em revisão. Aguardar Jean antes da retirada pelo construtor na 2.2.3. Em `godot/armazens.gd`, cada prédio guarda seus saldos e as vagas de entrega. O estoque legado corresponde ao armazém inicial. Para o total da cidade, usar `armazens.total(tipo)`. Jean revisa as etapas que mexem em aldeões, física ou save. [Ordem da Alpha](planejamento.md#ordem-geral) · 2.2 → Fase 3 essencial → Fase 4 → 2.3 a 2.8 → balanceamento. Otimização depois da Alpha.
 
 **Equilíbrio da lenha** · Claude aprovou a parte 1. O limite temporário em `rotinas.gd` conta deslocamento e corte. Com o depósito cheio, aldeões só cortam troncos caídos. Na 4.2, lenhadores assumem o corte e livres ajudam raramente.
 
-**Madeira no mundo** · Parte 1 entregue para teste do Jean. Ver [checklist](backlog.md#checklist-das-17h). `godot/madeira.gd` controla troncos, pilhas e pátio. `godot/saldo.gd` controla quantidade e reservas. Armazéns múltiplos e canteiros ficaram para a [2.2](planejamento.md#armazéns-na-22).
+**Madeira no mundo** · Parte 1 entregue para teste do Jean. Ver [checklist](backlog.md#checklist-das-17h). `godot/madeira.gd` controla troncos, pilhas e pátio. `godot/saldo.gd` controla quantidade e reservas. Canteiros previstos na [2.2](planejamento.md#armazéns-na-22).
 
 **Otimização de render** · Lotes de aldeões distantes e cenário integrados à simulação e aos nascimentos do Claude. Rodar também a suíte `render`. Revisão do Claude e medições nos dois PCs concluídas. Jean encerrou a otimização até depois da Alpha. Ver [resultados](backlog.md#render-das-cidades-grandes--20-dez).
 
@@ -113,6 +113,7 @@ godot --headless --path godot --script res://tests/reservas_test.gd
 godot --headless --path godot --script res://tests/desempenho_test.gd
 godot --headless --path godot --script res://tests/render_test.gd
 godot --headless --path godot --script res://tests/lenha_test.gd
+godot --headless --path godot --script res://tests/armazens_test.gd
 ```
 
 Confira o código de saída, eventuais erros no console e a linha final TUDO OK. Depois de mudar cores, fontes ou estilos da interface, edite `godot/ui/gerar_tema.gd` (a paleta mora lá) e regenere `godot/ui/tema.tres` com `godot --headless --path godot --script res://ui/gerar_tema.gd`. Nenhum script de interface escreve cor, fonte ou caixa; o teste `testar_tema` acusa. Todo texto de interface fica em `godot/ui/textos.csv` (coluna `pt_BR`, chave em maiúsculas) e entra no código com `tr("CHAVE")`; depois de editar o CSV, rode `godot --headless --path godot --import` para regenerar `textos.pt_BR.translation`. O teste `testar_menu` acusa texto escrito direto no código e chave sem tradução. As opções do jogador (som, vídeo, idioma, câmera) ficam em `user://opcoes.cfg` via `godot/opcoes.gd`, separadas da partida; os testes usam outro arquivo. O modo headless não verifica a imagem. Versionar .import e .uid e ignorar o cache .godot. Para controles e modo de teste com 999 madeiras, ver `COMO_RODAR.md`.
