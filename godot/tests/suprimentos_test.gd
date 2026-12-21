@@ -188,6 +188,7 @@ func testar() -> void:
 	v.queue_free()
 	await testar_canteiro()
 	await testar_estagios()
+	await testar_mao()
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)
@@ -327,4 +328,92 @@ func testar_estagios() -> void:
 	c.cancelar_obra(o)
 	await process_frame
 	conferir(not is_instance_valid(area) and not is_instance_valid(laje) and not is_instance_valid(o.modelo) and not is_instance_valid(o.placa),"Cancelar remove modelo, laje, andaime e placa")
+	v.queue_free()
+
+func segurar(v, n: Node3D) -> void:
+	v.lenha.cancelar(n)
+	v.segurado = n
+	v.origem = n.position
+	v.pose_original = n.transform
+	v.na_mao = true
+	v.historico.clear()
+
+func clicar_em(v, alvo: Vector3) -> void:
+	v.alvo = alvo
+	v.distancia = 12
+	v.atualizar_camera()
+	var evento := InputEventMouseButton.new()
+	evento.position = v.camera.unproject_position(alvo)
+	evento.button_index = MOUSE_BUTTON_LEFT
+	for pressionado in [true,false]:
+		evento.pressed = pressionado
+		v.mouse(evento)
+
+func testar_mao() -> void:
+	var v = await ilha()
+	var r = v.rotinas
+	r.estoque = {madeira=0,pedra=0}
+	var o = iniciar(v,"Armazém")
+	var arvore = r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb"))[0]
+	var pedra = r.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb"))[0]
+	segurar(v,arvore)
+	v.largar(o.alvo)
+	conferir(v.mao_vazia() and arvore not in r.reservas and o.entregue.madeira==4 and o.canteiro.quantidade.madeira==4,"Árvore abastece a obra sem passar pelo depósito")
+	segurar(v,pedra)
+	v.largar(o.alvo)
+	conferir(v.mao_vazia() and pedra not in r.reservas and o.entregue.pedra==3,"Pedra entrega três unidades")
+	var pedras = v.lenha.criar(v.origem,1,false,"pedra")
+	segurar(v,pedras)
+	v.largar(o.alvo)
+	conferir(v.mao_vazia() and pedras not in v.lenha.pilhas and o.entregue.pedra==4,"Pilha consumida some da mão e das fontes")
+	var outra = r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb"))[0]
+	segurar(v,outra)
+	v.largar(o.alvo)
+	segurar(v,r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb"))[0])
+	v.largar(o.alvo)
+	conferir(o.entregue==o.custo and o.aviso==0 and v.na_mao and v.lenha.pilhas[v.segurado].quantidade==2 and r.estoque.madeira==0,"Última árvore abastece a fundação e deixa a sobra na mão")
+	var d = Arquivo.capturar(v)
+	v.queue_free()
+	v = await carregar(d)
+	o = v.construcao.obras[0]
+	conferir(o.entregue==o.custo and v.lenha.pilhas.size()==1 and v.lenha.pilhas.values()[0].quantidade==2,"Recarga preserva sobra e canteiro")
+	v.queue_free()
+
+	v = await ilha()
+	r = v.rotinas
+	r.estoque = {madeira=4,pedra=0}
+	for n in r.reservas:
+		r.reservas[n] = 0
+	o = iniciar(v)
+	livres(v)
+	r.atualizar(0.3)
+	var pilha = v.lenha.criar(v.solo_em(r.posto_de_obra(o,0)),7)
+	v.vista(1)
+	clicar_em(v,pilha.to_global(pilha.mesh.get_aabb().get_center()))
+	conferir(v.segurado==pilha and v.na_mao,"Primeiro clique pega a pilha inteira")
+	clicar_em(v,o.alvo)
+	conferir(v.lenha.deposito.reservado==4 and o.entregue.madeira==2 and v.segurado==pilha and v.lenha.pilhas[pilha].quantidade==5,"Mão respeita frete reservado e retém só o excedente")
+	for i in 1600:
+		r.atualizar(0.1)
+		if r.moradores.any(func(m):return m.frete.get("retirado",false)):
+			break
+	v.largar(o.alvo)
+	conferir(r.estoque.madeira==0 and o.entregue.madeira==2 and v.lenha.pilhas[pilha].quantidade==5,"Carga em trânsito também conta")
+	for i in 2400:
+		r.atualizar(0.1)
+		if v.construcao.obras.is_empty():
+			break
+	conferir(o.entregue==o.custo and v.construcao.obras.is_empty() and zerou(v),"Equipe conclui sem duplicar a entrega manual")
+	var nova = iniciar(v)
+	var errada = v.lenha.criar(nova.alvo,2,false,"pedra")
+	segurar(v,errada)
+	v.largar(nova.alvo)
+	conferir(v.segurado==errada and v.lenha.pilhas[errada].quantidade==2 and nova.entregue.pedra==0,"Casa recusa pedra sem consumir")
+	v.largar_deitada()
+	conferir(errada in v.voos,"Cancelamento deixa cair sem entregar")
+	segurar(v,pilha)
+	v.historico.clear()
+	v.amostrar(nova.alvo+Vector3.RIGHT*5)
+	v.largar(nova.alvo)
+	conferir(pilha in v.voos and nova.entregue.madeira==0,"Arremesso sobre obra continua sendo arremesso")
 	v.queue_free()

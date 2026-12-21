@@ -617,7 +617,10 @@ func soltar_molde() -> void:
 
 func largar(chao: Vector3) -> void:
 	amostrar(chao)
-	iniciar_queda(impulso_do_arrasto())
+	var impulso := impulso_do_arrasto()
+	if impulso.is_zero_approx() and suprimentos.entregar_da_mao(chao):
+		return
+	iniciar_queda(impulso)
 
 func largar_deitada() -> void:
 	iniciar_queda(Vector3.ZERO)
@@ -640,6 +643,8 @@ func plantar_se_segurou() -> void:
 		return
 	var chao = terreno()
 	if chao == null:
+		return
+	if suprimentos.entregar_da_mao(chao):
 		return
 	if construcao.ligado(rotinas.plano(chao), true):
 		largar_deitada()

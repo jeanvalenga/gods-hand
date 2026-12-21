@@ -12,6 +12,59 @@ func falta(o: Dictionary, tipo: String, equipe: Array) -> int:
 			n -= m.frete.qtd
 	return maxi(n,0)
 
+# Só o gesto deliberado sobre o lote fornece material. Fretes reservados
+# e já retirados continuam com seus construtores até a entrega.
+func entregar_da_mao(chao: Vector3) -> bool:
+	var n: Node3D = v.segurado
+	var pilha: bool = n in v.lenha.pilhas
+	if not pilha and n not in v.rotinas.reservas:
+		return false
+	var ponto := Vector2(chao.x,chao.z)
+	for o in v.construcao.obras:
+		if o.tipo == "Estrada" or not o.lote.has_point(ponto):
+			continue
+		var tipo := "madeira"
+		var qtd: int
+		if pilha:
+			var saldo = v.lenha.pilhas[n]
+			tipo = saldo.tipo
+			qtd = saldo.quantidade - saldo.reservado
+		elif n.scene_file_path.ends_with("/pedra.glb"):
+			tipo = "pedra"
+			qtd = mini(3,v.rotinas.reservas[n])
+		else:
+			qtd = v.lenha.rendimento(n)
+		var equipe: Array = v.rotinas.moradores.filter(func(m): return m.obra == o)
+		var unidades := mini(qtd,falta(o,tipo,equipe))
+		v.apertou_em = -1
+		v.chacoalho.zerar()
+		if unidades <= 0:
+			v.som.tocar("cancelar")
+			return true
+		o.entregue[tipo] += unidades
+		if pilha:
+			v.lenha.pilhas[n].quantidade -= unidades
+			v.lenha.atualizar(n)
+			if n not in v.lenha.pilhas:
+				v.segurado = null
+			else:
+				v.mao.anterior = null # Recalcular altura e peso da pilha menor.
+		else:
+			v.segurado = null
+			v.remover_arvore(n)
+			if qtd > unidades:
+				# Salvar na mão devolve a sobra ao chão na origem da pegada.
+				var solo = v.solo_em(v.origem)
+				v.segurado = v.lenha.criar(solo if solo != null else chao,qtd-unidades,false,tipo)
+				v.pose_original = v.segurado.transform
+				v.pego_no_ar = false
+				v.segurado.position = n.position
+		v.na_mao = v.segurado != null
+		v.construcao.conferir(o)
+		v.som.tocar("entrega")
+		return true
+	return false
+
 # Uma madeira por trecho cobrado, até quatro por viagem. Não contar duas
 # vezes a carga que outro construtor já reservou ou carrega nesta rua.
 func pedido_estrada(o: Dictionary, equipe: Array, destino: Vector3) -> Dictionary:
