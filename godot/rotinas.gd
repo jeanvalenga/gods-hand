@@ -1887,9 +1887,15 @@ var passo := 0
 const ANIMACAO_LONGE := 40.0
 
 func detalhar_animacao(m: Morador, dt: float, distancia2: float, espacar: bool, vez: bool) -> void:
-	if m.em_lote and m.corpo.visible:
-		return
 	var p := m.player
+	if m.em_lote and m.corpo.visible:
+		# Item 25 (21 dez): quem saiu de casa (corpo escondido, player desligado) e entrou direto
+		# no lote voltava aqui sem religar o player. Com active=false o seek() da multidão não
+		# avança o tempo e o aldeão desliza congelado no quadro zero. No lote o player fica em
+		# modo manual: ligado só guarda o tempo, sem tocar no esqueleto (que está desligado).
+		if not p.active:
+			p.active = true
+		return
 	if not espacar:
 		if not p.active or p.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE:
 			p.active = true
