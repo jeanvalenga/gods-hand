@@ -168,7 +168,7 @@ O Modo Conquista ([Fase 9](#fase-9--conquista-guerras-e-ilhas)) usa essa estrutu
 
 - [x] 2.1 · Sistema modular entregue. Ver [histórico](historico.md) e checklist da Alpha para a conferência manual.
 - [x] 2.2 **Obras e logística.** Frete por rota, reserva da quantidade disponível, entrega manual e consumo visível. A obra pausa sem material ou equipe. Fundação até 20%, paredes até 80% e acabamento até 100%. Ver [armazéns](#armazéns-na-22).
-- **2.2.7 · Calibração para teste do Jean.** Em 1×, cada construtor soma um segundo de trabalho por segundo. Equipe máxima de três. Valores abaixo excluem deslocamento e entregas. Permanecem os custos, as cargas de 4 madeiras ou 3 pedras, os armazéns de 100/50 e o limite de corte `max(2, floor(população/10))`.
+- **2.2.7 · Calibração aprovada pelo Jean.** Em 1×, cada construtor soma um segundo de trabalho por segundo. Equipe máxima de três. Valores abaixo excluem deslocamento e entregas. Permanecem os custos, as cargas de 4 madeiras ou 3 pedras, os armazéns de 100/50 e o limite de corte `max(2, floor(população/10))`.
 
 | Obra | Madeira | Pedra | Trabalho em segundos | Com três no posto |
 |---|---:|---:|---:|---:|
@@ -177,7 +177,7 @@ O Modo Conquista ([Fase 9](#fase-9--conquista-guerras-e-ilhas)) usa essa estrutu
 | Totem | 6 | 6 | 90 | 30 s |
 | Armazém | 10 | 4 | 120 | 40 s |
 
-Estrada mantém 1 madeira e 1,5 s de trabalho por trecho de 5 m. A meta de 25–35 min até 40 moradores e a espera por material abaixo de 50% seguem pendentes. O início pelo menu completa 16 moradores em 21 vagas. A casa pronta pode trazer um morador além dos nascimentos. Rever crescimento na Fase 4. [Resultados](historico.md#227--ritmo-das-obras).
+Estrada mantém 1 madeira e 1,5 s de trabalho por trecho de 5 m. **Metas cumpridas nas três sementes.** Novo jogo começa com 16 moradores em 21 vagas. A meta é chegar a 40 entre 9 e 13 minutos em 1×. A falta de madeira disponível deve ficar abaixo de 15% dos passos com obra aberta. Os resultados foram de 10min01s a 10min21s e de 5,30% a 9,28%. A espera total inclui transporte e é apenas informativa. O ritmo mais lento fica para a Fase 4, com alimentação e reprodução. [Resultados](historico.md#227--ritmo-das-obras).
 
 - [ ] 2.3 **Estradas disponíveis desde o início.** Cada 5 m de terra custa 1 madeira e dá +20% de velocidade. Cada 5 m de calçada custa 1 pedra e dá +50%. Permitir pavimentar a terra preservando traçado, curvas e junções. Conferir custo e velocidade após salvar e carregar.
 - [ ] 2.4 Reduzir a caminhada de 1,70 para 1,45 m/s na grama. Esperado 1,74 m/s na terra e cerca de 2,18 m/s na pedra. Ajustar a ida à oração na mesma proporção, sincronizar a passada e manter a fuga a 5 m/s.

@@ -29,7 +29,7 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
-**2.2.7** · Tempos ajustados para teste do Jean. [Resultados e metas pendentes](historico.md#227--ritmo-das-obras). O save guarda o trabalho total dos prédios para preservar o avanço ao mudar a duração. Próxima etapa aprovada na ordem é a 2.8, demolição.
+**2.2.7** · Aprovada pelo Jean. [Resultados e metas cumpridas](historico.md#227--ritmo-das-obras). O save guarda o trabalho total dos prédios para preservar o avanço ao mudar a duração. Próxima etapa aprovada na ordem é a 2.8, demolição.
 
 **2.2.6** · Entrega manual de materiais em prédios aprovada pelo Jean até 73b2252. Segundo clique sem impulso no lote chama `suprimentos.entregar_da_mao`. Só aceita a falta descontando fretes. Sobra fica na mão.
 

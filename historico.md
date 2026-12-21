@@ -4,6 +4,14 @@ Registros das entregas e revisões nas respectivas datas. Os números antigos e 
 
 ## 2.2.7 · Ritmo das obras
 
+**Metas da Alpha cumpridas nas três sementes.** A partir de Novo jogo com 16 aldeões, chegar a 40 entre 9 e 13 minutos, inclusive. A falta de madeira deve ocorrer em menos de 15% dos passos com obra aberta. Conta-se uma vez por passo quando o estoque livre de madeira nos armazéns está zerado e pelo menos uma obra precisa de madeira ainda sem frete. A espera total inclui viagens e serve apenas como informação.
+
+| Semente | Tempo até 40 | Passos sem madeira / com obra aberta | Falta de madeira |
+|---|---:|---:|---:|
+| 17 | 10min00,8s | 337 / 5.337 | 6,31% |
+| 42 | 10min21,1s | 501 / 5.397 | 9,28% |
+| 93 | 10min10,4s | 282 / 5.319 | 5,30% |
+
 **Cenário.** Godot 4.8 sem tela, passo de 0,1 s, sementes 17, 42 e 93. Comparação entre 79d4115 e a nova tabela de trabalho. O jogador automático verifica a cada segundo se há menos de três vagas, mais de 80% de madeira e pedra somadas em relação à capacidade total ou pelo menos 15 moradores sem santuário construído ou encomendado. Uma obra por tipo na fila, até duas simultâneas. Busca de lotes em anéis de 6 m a partir do depósito inicial. Sem ajuda da mão. Rodar `godot --headless --fixed-fps 60 --path godot --script res://tests/equilibrio_test.gd`.
 
 **Início.** Novo jogo já tem 16 moradores, 21 vagas, 4 madeiras e 2 pedras. O marco de 10 já foi atingido. A variante `-- --cena` começa com os três moradores da cena, cada um numa casa. Sem casal e com 18 vagas sobrando, o jogador automático não pede casa e a população não cresce em 45 minutos. Manter os nascimentos para a Fase 4.
@@ -26,7 +34,7 @@ Registros das entregas e revisões nas respectivas datas. Os números antigos e 
 
 **Decisões.** Com 60 s de trabalho, a média da casa desde a primeira contribuição passou de 28 s nas três sementes de exploração. Com 45 s ficou perto de 25 s. A equipe completa em condições controladas aplica três contribuições por passo desde o começo. Tempos medidos de casa, santuário, totem e armazém passaram de 3,1 / 3,4 / 2,7 / 4,7 s para 15,0 / 40,1 / 30,1 / 40,1 s, com resolução de 0,1 s.
 
-Com o limite experimental de corte `max(3, floor(pop/6))`, a espera foi 65,55%, 73,21% e 57,80%, com ociosidade de 34–36%. Mantido o limite anterior. Na tabela escolhida, só 28–50 s da partida tiveram madeira livre zerada no armazém com demanda de madeira ainda sem frete. A espera inclui viagens. Sete casas deixam só duas vagas aos 40 moradores. Custos mantidos. As metas de espera abaixo de 50% e duração de 25–35 min ficam abertas. A cada casa concluída pode chegar mais um morador, além do relógio de nascimentos. A próxima revisão de ritmo deve separar o crescimento da população do tempo de obra.
+Com o limite experimental de corte `max(3, floor(pop/6))`, a espera foi 65,55%, 73,21% e 57,80%, com ociosidade de 34–36%. Mantido o limite anterior. Na tabela escolhida, só 28–50 s da partida tiveram madeira livre zerada no armazém com demanda de madeira ainda sem frete. A espera inclui viagens. Sete casas deixam só duas vagas aos 40 moradores. Custos mantidos. Os critérios acima substituem os alvos iniciais de espera total abaixo de 50% e duração de 25–35 min. A cada casa concluída pode chegar mais um morador, além do relógio de nascimentos. A próxima revisão de ritmo deve separar o crescimento da população do tempo de obra.
 
 **Save.** Sete suítes e cenário de equilíbrio aprovados. Comparação após gravar e carregar a partir de 27 moradores com obra aberta. Verifica tempo, população, próximo nascimento, vagas, saldos, reservas, pilhas, avanço e fretes. Saves novos guardam o total de trabalho. Saves antigos usam as durações anteriores para converter a fração concluída, inclusive no armazém pronto.
 

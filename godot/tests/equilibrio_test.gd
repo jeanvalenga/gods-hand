@@ -162,11 +162,17 @@ func simular(semente: int, cena: bool) -> void:
 		for t in tempos[tipo]:
 			soma += Vector2(t[0],t[1])
 		print(tipo," média total/trabalho ",soma/tempos[tipo].size())
-	print("Falta de madeira ",sem_madeira," espera partida %.2f%% ativa %.2f%% ociosidade %.2f%%" % [100.0*espera/maxi(1,passos),100.0*espera/maxi(1,ativos),100.0*ociosos/vagas])
+	print("Falta de madeira %d/%d passos com obra aberta (%.2f%%)" % [sem_madeira,ativos,100.0*sem_madeira/maxi(1,ativos)])
+	print("Informativo: espera partida %.2f%% ativa %.2f%% ociosidade %.2f%%" % [100.0*espera/maxi(1,passos),100.0*espera/maxi(1,ativos),100.0*ociosos/vagas])
 	print("RESULTADO ",semente," ",marcos," casas ",casas," população final ",r.moradores.size())
-	if not cena and not marcos.has(40):
-		sucesso = false
 	if not cena:
+		var tempo_40: float = marcos.get(40, INF)
+		if inicio != 16 or tempo_40 < 9*60 or tempo_40 > 13*60:
+			push_error("Semente %d: esperado início com 16 e 40 moradores entre 9 e 13 min" % semente)
+			sucesso = false
+		if ativos == 0 or sem_madeira*100 >= ativos*15:
+			push_error("Semente %d: esperada falta de madeira em menos de 15%% dos passos com obra aberta" % semente)
+			sucesso = false
 		await conferir_save(j.caminho+".meio",esperado)
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(j.caminho+".meio"))
 	if FileAccess.file_exists(j.caminho):
