@@ -2,6 +2,21 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## 2.2.4 · Pilhas visuais nos canteiros
+
+- Madeira e pedra usam os quatro níveis de malha compartilhada, proporcionais ao custo de cada material. A representação fica separada do modelo do prédio. Não há física, coleta, alteração da navegação ou campo novo no save. Estradas seguem por trecho.
+- Godot 4.8, sete suítes aprovadas. Armazém a 50% recuperou 5 madeiras e 2 pedras após salvar, carregar e cancelar. Conferência visual de casa e armazém no Compatibility via Mesa.
+- Mediana de simulação em ms por passo, sem tela, 90 quadros de aquecimento e 300 medidos. Comparação e8384b9 → 2ee7570. Além de `desempenho_cpu.gd -- --populacoes=300,1500`, uma variante temporária iniciou oito santuários com 4 madeiras e 2 pedras cada. Na repetição, a versão nova rodou primeiro.
+
+| Aldeões e vista | Padrão | Oito obras | Oito obras, repetição |
+|---|---|---|---|
+| 300 perto | 3,31 → 3,71 | 3,51 → 3,70 | 3,46 → 4,27 |
+| 300 longe | 1,69 → 1,64 | 1,68 → 1,97 | 1,63 → 1,92 |
+| 1500 perto | 10,77 → 13,28 | 12,84 → 13,34 | 13,08 → 13,79 |
+| 1500 longe | 8,46 → 10,37 | 9,77 → 10,01 | 9,25 → 9,90 |
+
+Com oito obras a mediana subiu nas duas rodadas. O cenário sem canteiros também variou até 2,51 ms. A medição não isola a causa nem mede o custo gráfico. Conferir fluidez com várias obras no PC.
+
 ## Ajustes após revisão da 2.2.3
 
 - Aprovado até a83755f. Em teste com cinco trechos cobrados, a estrada ficou pronta com duas retiradas (4 + 1), cinco madeiras gastas e zero reservado ao final.

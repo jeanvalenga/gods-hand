@@ -29,11 +29,13 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
-**2.2.3** · Revisão aprovada até a83755f. Ajustes entregues para conferência do Jean antes da 2.2.4 (pilhas no canteiro). Estradas usam cargas de até quatro madeiras. Delete atualiza apenas a área cancelada e devolve pilhas de até 16. O recolhimento noturno inclui a saída pela porta. `godot/suprimentos.gd` escolhe a fonte por rota e acompanha uma reserva por viagem. Saves anteriores já pagaram os prédios. Em `godot/armazens.gd`, cada prédio guarda seus saldos e as vagas de entrega. O estoque legado corresponde ao armazém inicial. Para o total da cidade, usar `armazens.total(tipo)`. Jean revisa as etapas que mexem em aldeões, física ou save. [Ordem da Alpha](planejamento.md#ordem-geral) · 2.2 → Fase 3 essencial → Fase 4 → 2.3 a 2.8 → balanceamento. Otimização depois da Alpha.
+**2.2.4** · Pilhas visuais de prédios em `godot/canteiro.gd`, aguardando conferência do Jean. O saldo deriva do material entregue e do avanço. A mão só interage com as pilhas soltas após cancelar. Próxima etapa prevista, 2.2.5, construção por estágios.
+
+**2.2.3** · Revisão aprovada até a83755f. Estradas usam cargas de até quatro madeiras. Delete atualiza apenas a área cancelada e devolve pilhas de até 16. O recolhimento noturno inclui a saída pela porta. `godot/suprimentos.gd` escolhe a fonte por rota e acompanha uma reserva por viagem. Saves anteriores já pagaram os prédios. Em `godot/armazens.gd`, cada prédio guarda seus saldos e as vagas de entrega. O estoque legado corresponde ao armazém inicial. Para o total da cidade, usar `armazens.total(tipo)`. Jean revisa as etapas que mexem em aldeões, física ou save. [Ordem da Alpha](planejamento.md#ordem-geral) · 2.2 → Fase 3 essencial → Fase 4 → 2.3 a 2.8 → balanceamento. Otimização depois da Alpha.
 
 **Equilíbrio da lenha** · Claude aprovou a parte 1. O limite temporário em `rotinas.gd` conta deslocamento e corte. Com o depósito cheio, aldeões só cortam troncos caídos. Na 4.2, lenhadores assumem o corte e livres ajudam raramente.
 
-**Madeira no mundo** · Parte 1 entregue para teste do Jean. Ver [checklist](backlog.md#checklist-das-17h). `godot/madeira.gd` controla troncos, pilhas e pátio. `godot/saldo.gd` controla quantidade e reservas. Canteiros previstos na [2.2](planejamento.md#armazéns-na-22).
+**Madeira no mundo** · Parte 1 entregue para teste do Jean. Ver [checklist](backlog.md#checklist-das-17h). `godot/madeira.gd` controla troncos, pilhas e pátio. `godot/saldo.gd` controla quantidade e reservas. Canteiros na [2.2](planejamento.md#armazéns-na-22).
 
 **Otimização de render** · Lotes de aldeões distantes e cenário integrados à simulação e aos nascimentos do Claude. Rodar também a suíte `render`. Revisão do Claude e medições nos dois PCs concluídas. Jean encerrou a otimização até depois da Alpha. Ver [resultados](backlog.md#render-das-cidades-grandes--20-dez).
 

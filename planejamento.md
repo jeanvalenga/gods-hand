@@ -411,13 +411,13 @@ Parte 1 aprovada antes da 2.2. Critérios de pronto
 
 ## Armazéns na 2.2
 
-Decisões aprovadas pelo Jean. A 2.2.1 e a 2.2.2 foram revisadas. A 2.2.3 cobre retiradas e o contador. Pilhas visíveis no canteiro ficam para a 2.2.4.
+Decisões aprovadas pelo Jean. Revisão aprovada até a 2.2.3. A 2.2.4 mostra o material restante nos canteiros de prédios.
 
 - **Construção.** O depósito inicial vira armazém pronto no mesmo lugar. Migrar o estoque atual para ele sem descartar excedentes dos saves antigos. Permitir construir e copiar por 10 madeiras e 4 pedras. Um modelo na 2.2. Uma ampliação de capacidade na fase de reformas.
 - **Capacidade.** Cada armazém guarda até 100 madeiras e 50 pedras em saldos locais independentes. Comida fica no celeiro. O HUD soma os estoques da cidade.
 - **Entrega.** Aldeões e Tutu usam o caminho mais curto até um armazém acessível com vaga naquele material. Se lotar, procurar o próximo. Se todos os acessíveis lotarem, usar o pátio do mais próximo.
 - **Retirada.** O construtor reserva só material disponível no armazém ou pilha acessível com o caminho mais curto até a obra. Se faltar, buscar o restante na próxima fonte. Retirar fisicamente em viagens limitadas pela carga. Sem transferência automática entre armazéns ou prioridades manuais.
-- **Fila de obras.** Aceitar obra em lote válido mesmo sem estoque. Priorizar a mais antiga que possa avançar. Cada viagem reserva apenas a quantidade disponível para aquela carga. Liberar a equipe sem material e retomar automaticamente após reposição. Ao cancelar, devolver o que chegou em pilhas e liberar as reservas.
+- **Fila de obras.** Aceitar obra em lote válido mesmo sem estoque. Priorizar a mais antiga que possa avançar. Cada viagem reserva apenas a quantidade disponível para aquela carga. Liberar a equipe sem material e retomar automaticamente após reposição. Ao cancelar, devolver em pilhas o que chegou e ainda não foi consumido e liberar as reservas.
 - **Leitura do estoque.** Toras e pedras visíveis dentro do lote crescem com o estoque local, sem contar o recurso duas vezes. Ao manter a mão parada por um instante sobre o armazém, mostrar armazenado, reservado e capacidade por material. Passar rapidamente não abre o painel.
-- **Obra.** Pilhas do canteiro diminuem conforme a construção avança. A mão pode entregar material diretamente. Quando a obra parar, indicar se o recurso está em trânsito, reservado ou inacessível.
+- **Obra.** Cada pilha do canteiro representa a quantidade entregue menos o consumo, calculado por material com `floor(custo × feito / total)`. As pilhas são apenas visuais e não fornecem material para outras obras. A interação direta da mão fica para a 2.2.6. Quando a obra parar, indicar se o recurso está em trânsito, reservado ou inacessível.
 - **Validação.** Testar dois bairros com depósitos a distâncias distintas, um cheio ou isolado, duas obras disputando o mesmo material e recarga no meio de uma viagem. Conferir saldos locais, reservas, soma no HUD e ausência de aviso em passagem rápida.
