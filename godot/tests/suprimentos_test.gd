@@ -268,8 +268,8 @@ func testar_estagios() -> void:
 	var ficha = c.fichas[o.tipo]
 	var area = o.canteiro
 	var aviso: Label = o.placa.get_node("FaltaMadeira")
-	conferir(o.modelo.scale == Vector3.ONE and cortado(o) and area.laje.visible and not area.andaime.visible,"Obra nova em escala 1, cortada no chão e com laje")
-	conferir(absf(area.corte - corte_esperado(o,ficha,0)) < 0.01 and area.topo - area.base > 3.5,"Nada do prédio aparece acima do chão em 0%")
+	conferir(o.modelo.scale.is_equal_approx(Vector3.ONE * ficha.escala) and cortado(o) and area.laje.visible and not area.andaime.visible,"Obra nova na escala do catálogo, cortada no chão e com laje")
+	conferir(absf(area.corte - corte_esperado(o,ficha,0)) < 0.01 and area.topo - area.base > 3.5 * ficha.escala,"Nada do prédio aparece acima do chão em 0%")
 	conferir(aviso.visible and aviso.text == tr("OBRA_CONTADOR") % [0,o.custo.madeira,0,o.custo.pedra],"Sem material a placa mostra o que falta")
 	var outra = iniciar(v)
 	conferir(outra.modelo.find_children("*","MeshInstance3D",true,false)[0].get_surface_override_material(0) == area.partes[0].get_surface_override_material(0),"Material de corte compartilhado entre obras")
@@ -282,7 +282,7 @@ func testar_estagios() -> void:
 		c.trabalhar(o, caso[0] * o.total - o.feito)
 		var e = Catalogo.Ficha.estagio(o.feito / o.total)
 		var altura: float = (area.corte - o.modelo.global_position.y - area.base) / (area.topo - area.base)
-		conferir(e == caso[1] and area.estagio == caso[1] and absf(altura - caso[2]) < 0.01 and cortado(o) and o.modelo.scale == Vector3.ONE
+		conferir(e == caso[1] and area.estagio == caso[1] and absf(altura - caso[2]) < 0.01 and cortado(o) and o.modelo.scale.is_equal_approx(Vector3.ONE * ficha.escala)
 				and area.andaime.visible == (caso[1] != Catalogo.FUNDACAO) and area.laje.visible
 				and aviso.visible and aviso.text == tr(Catalogo.NOME_DO_ESTAGIO[caso[1]]),"Estágio em %d%%" % roundi(caso[0] * 100))
 	c.trabalhar(o, 0.5 * o.total - o.feito)
@@ -312,7 +312,7 @@ func testar_estagios() -> void:
 	c = v.construcao
 	o = c.obras[0]
 	area = o.canteiro
-	conferir(o.modelo.scale.is_equal_approx(Vector3.ONE) and is_equal_approx(o.modelo.rotation.y, t.basis.get_euler().y) and area.estagio == Catalogo.PAREDES and cortado(o),"Save antigo volta em escala 1 no estágio certo")
+	conferir(o.modelo.scale.is_equal_approx(Vector3.ONE * ficha.escala) and is_equal_approx(o.modelo.rotation.y, t.basis.get_euler().y) and area.estagio == Catalogo.PAREDES and cortado(o),"Save com a obra achatada (antes da 2.2.5) volta na escala do catálogo no estágio certo")
 	var partes: Array = area.partes.duplicate()
 	c.trabalhar(o, o.total - o.feito)
 	await process_frame
@@ -320,7 +320,7 @@ func testar_estagios() -> void:
 	for parte in partes:
 		for i in parte.mesh.get_surface_count():
 			original = original and parte.get_surface_override_material(i) == null and parte.get_active_material(i) is StandardMaterial3D
-	conferir(not is_instance_valid(area) and original and o.modelo.scale.is_equal_approx(Vector3.ONE) and o.modelo in c.prontos,"Concluir tira laje, andaime e material de corte")
+	conferir(not is_instance_valid(area) and original and o.modelo.scale.is_equal_approx(Vector3.ONE * ficha.escala) and o.modelo in c.prontos,"Concluir tira laje, andaime e material de corte")
 	o = iniciar(v,"Armazém")
 	area = o.canteiro
 	conferir(area.andaime.get_child_count() == 6,"Prédio comprido ganha seis postes")

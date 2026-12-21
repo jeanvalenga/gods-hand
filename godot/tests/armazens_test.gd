@@ -91,6 +91,8 @@ func testar() -> void:
 	r.atualizar_painel()
 	conferir(r.painel.text.contains("204") and r.painel.text.contains("109"),"Soma no HUD")
 	var m = r.moradores[0]
+	# A obra do armazém foi concluída à mão no teste; quem estava na equipe larga a obra antes.
+	m.esperar()
 	m.carga = 4
 	r.mostrar_pacote(m)
 	r.decidir(m)
