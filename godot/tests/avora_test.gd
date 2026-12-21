@@ -218,13 +218,18 @@ func testar() -> void:
 	ok = testar_frente_para_rua(vila) and ok
 	ok = testar_tracado(vila) and ok
 	vila.free()
+	seed(42)
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
 	await physics_frame
 	await physics_frame
 	ok = testar_cruzamentos(vila) and ok
 	ok = testar_chacoalho(vila) and ok
+	# Durante a queda, só avançar a física do objeto. Um coletor pode
+	# consumir a árvore antes das verificações de Esc e chacoalhar.
+	vila.set_physics_process(false)
 	ok = (await testar_arvore_na_mao(vila)) and ok
+	vila.set_physics_process(true)
 	ok = (await testar_pedra_na_mao(vila)) and ok
 	ok = (await testar_regarrar(vila)) and ok
 	ok = testar_folga_da_tela(vila) and ok
