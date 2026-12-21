@@ -85,6 +85,35 @@ func testar() -> void:
 	v.camera.position = pos + Vector3.UP * 10
 	grupo.atualizar(v, 0.1)
 	conferir(not m.em_lote and m.postura.ossos.visible and m.postura.ossos.can_process() and m.corpo.position == pos, "Aproximar sem deslocar")
+	# Item 25 (21 dez): em casa o player fica desligado; ao sair já longe, o aldeão entrava direto no
+	# lote e ninguém religava o player, então o tempo da animação ficava parado no quadro zero.
+	# As duas ordens possíveis no jogo: multidão (_process) antes ou depois da rotina (física).
+	v.camera.position = pos + Vector3.UP * 100
+	var d2: float = m.corpo.position.distance_squared_to(v.camera.position)
+	for multidao_primeiro in [true, false]:
+		m.corpo.hide()
+		r.detalhar_animacao(m, 0.1, d2, true, true)
+		grupo.atualizar(v, 0.1)
+		conferir(not m.player.active and not m.em_lote, "Em casa o player fica desligado")
+		m.corpo.show()
+		if multidao_primeiro:
+			grupo.atualizar(v, 0.1)
+		var inicio: float = m.player.current_animation_position
+		var anda := true
+		for k in 6:
+			var antes_k: float = m.player.current_animation_position
+			r.detalhar_animacao(m, 0.1, d2, true, true)
+			grupo.atualizar(v, 0.1)
+			anda = anda and m.player.current_animation_position != antes_k
+		conferir(m.em_lote and m.player.active and anda and m.player.current_animation_position != inicio,
+			"Saiu de casa direto pro lote e a animação anda (multidão %s)" % ("antes" if multidao_primeiro else "depois"))
+	# Regra de segurança: no lote o tempo da animação sempre anda, mesmo que algo desligue o player.
+	m.player.active = false
+	var parado: float = m.player.current_animation_position
+	grupo.atualizar(v, 0.1)
+	conferir(m.em_lote and m.player.active and m.player.current_animation_position != parado, "No lote o player nunca fica desligado")
+	v.camera.position = pos + Vector3.UP * 10
+	grupo.atualizar(v, 0.1)
 	var cenario = v.cenario
 	cenario.atualizar(v)
 	var recurso: Node3D

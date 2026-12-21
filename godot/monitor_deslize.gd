@@ -21,6 +21,8 @@ var limpos := {}
 var episodios := {}
 var ultimo_passo := -1
 var passos_andando := 0
+# Dos passos andando, quantos foram com o aldeão no lote da multidão (cidade com mais de 60).
+var passos_no_lote := 0
 var total := 0
 # Só conta quem está dentro da visão da câmera (diagnóstico no jogo). O teste olha todos.
 var so_na_tela := false
@@ -47,11 +49,19 @@ func observar(rotinas, camera: Camera3D) -> Dictionary:
 		anterior[m] = estado
 		var deslizando := false
 		var mov := 0.0
-		if a != null and corpo.visible and not m.em_lote and (planos.is_empty() or na_tela(planos, corpo.position)):
+		# Com a malha individual escondida no lote (multidão), o esqueleto fica desligado de
+		# propósito: ali só o tempo da animação tem que andar (é ele que escolhe o quadro do lote).
+		# Antes o monitor pulava quem estava no lote e não via o congelamento do item 25.
+		var lote_antes: bool = a != null and a[3]
+		estado.append(m.em_lote)
+		if a != null and corpo.visible and lote_antes == m.em_lote and (planos.is_empty() or na_tela(planos, corpo.position)):
 			mov = Vector2(estado[0].x - a[0].x, estado[0].z - a[0].z).length()
 			if mov > MOVIMENTO_MINIMO:
 				passos_andando += 1
-				deslizando = is_inf(estado[1]) or absf(estado[1] - a[1]) < 1e-6 or (estado[2] as Basis).is_equal_approx(a[2])
+				if m.em_lote:
+					passos_no_lote += 1
+				var tempo_parado: bool = is_inf(estado[1]) or absf(estado[1] - a[1]) < 1e-6
+				deslizando = tempo_parado or (not m.em_lote and (estado[2] as Basis).is_equal_approx(a[2]))
 		if deslizando:
 			seguidos[m] = seguidos.get(m, 0) + 1
 			limpos[m] = 0

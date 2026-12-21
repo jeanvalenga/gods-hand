@@ -181,6 +181,10 @@ func atualizar(vila, dt: float) -> void:
 			continue
 		if player.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
 			player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		# Regra de segurança (item 25): no lote o tempo da animação tem que andar. Player desligado
+		# faz o seek() abaixo ficar parado no quadro zero, então quem está no lote sempre fica ligado.
+		if not player.active:
+			player.active = true
 		var duracao := player.current_animation_length
 		var t := fposmod(player.current_animation_position + dt * player.speed_scale, duracao)
 		player.seek(t, false)

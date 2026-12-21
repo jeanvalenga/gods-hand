@@ -98,7 +98,8 @@ Base: checklist de 21/12, versão main d01e4b4 (mesma do .exe de 21/12). Número
 | ALD-03 | (46) Vila sem tarefa → passeiam só nas ruas, praça e caminhos das portas; quem coleta ou constrói vai ao campo | OK 21/12 | |
 | ALD-04 | (47) Poucas árvores livres → de vez em quando um sai de casa, passeia perto e volta; soltar árvore perto → ele vai buscar | Não conferido | |
 | ALD-05 | (48) Mão sobre casas mostra "3/3"; mais gente que vagas → sem casa senta na praça com aviso; casa nova → vão pra ela | OK 21/12 | |
-| ALD-06 | (49) Aldeão coletando e outro passeando, grama e rua → pés acompanham velocidade e curvas, sem deslizar | Não conferido | P#25: deslize com pose parada ainda aberto (monitor headless não reproduz) |
+| ALD-06 | (49) Aldeão coletando e outro passeando, grama e rua → pés acompanham velocidade e curvas, sem deslizar | Não conferido | |
+| ALD-15 | Vila com mais de 60 moradores; afastar a câmera uns 35–50 m e acompanhar quem sai de casa, passeia e volta, por uns 10 min → ninguém anda com a pose parada; se vir, apertar F8 no build de diagnóstico | Não conferido | P#25, corrigido 21/12 (animacao_test e render_test cobrem sem tela) |
 | ALD-07 | (50) Entregas entre casas e depósito, estrada em L e incompleta → usam a rua, saem só pra chegar na árvore, sem volta enorme | OK 21/12 | |
 | ALD-08 | (51) Cruzamentos e entregas → parar um pouco no passeio é normal; "andando" sem sair do lugar não pode | OK 21/12 | |
 | ALD-09 | (52) Esquinas (freiam, olham, meia-volta), saindo pela porta, em pânico; Tutu contornando casas, afastando/aproximando → nada trava nem atravessa parede | OK 21/12 | |

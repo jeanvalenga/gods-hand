@@ -11,6 +11,7 @@ extends SceneTree
 const Monitor = preload("res://monitor_deslize.gd")
 const QUADROS := 4000
 const QUADROS_CONGELADO := 600
+const QUADROS_GRANDE := 3000
 
 func _initialize() -> void:
 	testar.call_deferred()
@@ -39,6 +40,26 @@ func testar() -> void:
 		print("  DESLIZANDO ", linha)
 	print("Animação normal: passos andando ", monitor.passos_andando, " deslizes ", monitor.total)
 	ok = ok and monitor.passos_andando > 1000 and monitor.total == 0
+	# Item 25 (21 dez): cidade com mais de 60 moradores e câmera afastada. Quem está longe vai pro
+	# lote da multidão; quem sai de casa já longe entrava no lote com o player desligado e deslizava.
+	# O monitor agora também olha o lote (o tempo da animação tem que andar).
+	# Sem a tela de vitória dos 40 moradores (ela pausa a partida).
+	j.nivel = 2
+	var casas = v.construcao.casas_em_ordem()
+	while r.moradores.size() <= r.MINIMO_PARA_ESPACAR + 3:
+		r.nascer(casas[r.moradores.size() % casas.size()])
+	v.camera.position += Vector3(0, 25, 25)
+	var grande := Monitor.new()
+	var falhas_grande: Array[String] = []
+	for f in QUADROS_GRANDE:
+		await process_frame
+		for d in grande.observar(r, v.camera)["novos"]:
+			if falhas_grande.size() < 10:
+				falhas_grande.append("quadro %d %s" % [f, Monitor.linha(d)])
+	for linha in falhas_grande:
+		print("  DESLIZANDO ", linha)
+	print("Cidade grande (", r.moradores.size(), " moradores): passos andando ", grande.passos_andando, " no lote ", grande.passos_no_lote, " deslizes ", grande.total)
+	ok = ok and grande.passos_no_lote > 500 and grande.total == 0
 	# Congelado de propósito: a rotina refaz o ritmo ao trocar de animação, então zera a cada quadro.
 	var congelado := Monitor.new()
 	for f in QUADROS_CONGELADO:
