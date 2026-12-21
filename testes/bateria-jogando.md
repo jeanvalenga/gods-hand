@@ -133,43 +133,43 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| TUT-01 | (72) Clicar no Tutu andando, escolher carinho, tapa e seguir → menu não corre atrás dele; clicar fora libera | Não conferido | |
-| TUT-02 | (73) Bem perto do Tutu olhando, recebendo carinho e levando susto → orelhas presas na cabeça, ponta mexendo, pelo por fora | Não conferido | |
-| TUT-03 | (74) Tutu andando, correndo, recebendo carinho e levantando tronco → ombros e coxas cheios, cotovelos e joelhos dobram, patas presas ao corpo | Não conferido | |
-| TUT-04 | (75) Tutu volta a brincar com moradores sem tarefa; arrastar o mapa nas curvas das trilhas leste, oeste e sul → câmera mexe | Não conferido | P#1 tira as trilhas do mapa novo |
+| TUT-01 | (72) Clicar no Tutu andando, escolher carinho, tapa e seguir → menu não corre atrás dele; clicar fora libera | OK 21/12 | |
+| TUT-02 | (73) Bem perto do Tutu olhando, recebendo carinho e levando susto → orelhas presas na cabeça, ponta mexendo, pelo por fora | OK 21/12 | |
+| TUT-03 | (74) Tutu andando, correndo, recebendo carinho e levantando tronco → ombros e coxas cheios, cotovelos e joelhos dobram, patas presas ao corpo | OK 21/12 | |
+| TUT-04 | (75) Tutu volta a brincar com moradores sem tarefa; arrastar o mapa nas curvas das trilhas leste, oeste e sul → câmera mexe | OK 21/12 | P#1 tira as trilhas do mapa novo |
 
 ## Milagres
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| MIL-01 | (76) Chuva em terreno inclinado, de perto → gotas e respingos no chão certo, sem flutuar nem sumir no morro | Não conferido | |
-| MIL-02 | (77) Chuva em área livre → no máximo 4 ou 5 árvores por chuva | Não conferido | |
-| MIL-03 | (78) Chuva na grama perto de estrada e praça → mato e flores aos poucos, nunca em estrada, praça, plantação ou perto de construção; estrada por cima apaga as flores | Não conferido | |
+| MIL-01 | (76) Chuva em terreno inclinado, de perto → gotas e respingos no chão certo, sem flutuar nem sumir no morro | OK 21/12 | |
+| MIL-02 | (77) Chuva em área livre → no máximo 4 ou 5 árvores por chuva | OK 21/12 | |
+| MIL-03 | (78) Chuva na grama perto de estrada e praça → mato e flores aos poucos, nunca em estrada, praça, plantação ou perto de construção; estrada por cima apaga as flores | OK 21/12 | |
 | MIL-04 | (79) Salvar chovendo e carregar → chuva continua sem flores a mais, Esc funciona | Auto OK 21/12 (salvar_test) | |
-| MIL-05 | (80) Fogo com fé suficiente, de perto → chamas arredondadas, fumaça e rastro; Esc apaga sem gastar fé | Não conferido | |
-| MIL-06 | (81) Arremessar a bola → clarão na mão, rastro e fumaça, explosão com clarão maior; no mar também; ver se pesa | Não conferido | |
-| MIL-07 | (82) Com 40+ de fé, segurar a bola, Alt+Tab e voltar → fé igual; ao lançar desconta 40 uma vez | Não conferido | |
+| MIL-05 | (80) Fogo com fé suficiente, de perto → chamas arredondadas, fumaça e rastro; Esc apaga sem gastar fé | OK 21/12 | |
+| MIL-06 | (81) Arremessar a bola → clarão na mão, rastro e fumaça, explosão com clarão maior; no mar também; ver se pesa | OK 21/12 | |
+| MIL-07 | (82) Com 40+ de fé, segurar a bola, Alt+Tab e voltar → fé igual; ao lançar desconta 40 uma vez | OK 21/12 | |
 
 ## Menus, HUD e save
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| MEN-01 | (84) Esc → Menu principal → Ir ao menu → tela inicial com ilha girando; Continuar volta à partida; Novo jogo pede confirmação | Não conferido | |
-| MEN-02 | (85) Tela inicial com save (sem save só via Zerar, apaga a partida) → janela enxuta, créditos no rodapé, Carregar e Opções voltam com Esc | Não conferido | |
-| MEN-03 | (86) Abertura → câmera dá volta na ilha com gente na praça; Continuar volta pra onde parou; painel legível | Não conferido | |
-| MEN-04 | (87) Save bem antigo → estoques, aldeões, casas, obras, fé, alinhamento, Tutu e missões iguais; jogar, salvar, fechar e abrir | Opcional | Talvez obsoleto, só com save antigo |
-| MEN-05 | (88) HUD em janela pequena e tela cheia → topo: cidade, fé/alinhamento, Menu e missões; embaixo: construções, aviso, milagres, cartão do Tutu; nada cortado; Menu abre a pausa | Não conferido | |
-| MEN-06 | (89) Tela inicial, HUD, barra de construções, milagres (cinza sem fé), menu do Tutu (Tapa vermelho), avisos, barra das obras → nada cortado, texto legível, estilo combina | Não conferido | |
-| MEN-07 | (90) Mão vazia: Esc pausa e abre menu, Esc fecha; com algo na mão Esc só cancela; Opções: volume, tela cheia, resolução, FPS, inverter câmera → vale na hora e após fechar o jogo | Não conferido | Salvar por cima pedindo confirmação: coberto no salvar_test |
+| MEN-01 | (84) Esc → Menu principal → Ir ao menu → tela inicial com ilha girando; Continuar volta à partida; Novo jogo pede confirmação | OK 21/12 | |
+| MEN-02 | (85) Tela inicial com save (sem save só via Zerar, apaga a partida) → janela enxuta, créditos no rodapé, Carregar e Opções voltam com Esc | OK 21/12 | |
+| MEN-03 | (86) Abertura → câmera dá volta na ilha com gente na praça; Continuar volta pra onde parou; painel legível | OK 21/12 | |
+| MEN-04 | (87) Save bem antigo → estoques, aldeões, casas, obras, fé, alinhamento, Tutu e missões iguais; jogar, salvar, fechar e abrir | OK 21/12 | |
+| MEN-05 | (88) HUD em janela pequena e tela cheia → topo: cidade, fé/alinhamento, Menu e missões; embaixo: construções, aviso, milagres, cartão do Tutu; nada cortado; Menu abre a pausa | OK 21/12 | |
+| MEN-06 | (89) Tela inicial, HUD, barra de construções, milagres (cinza sem fé), menu do Tutu (Tapa vermelho), avisos, barra das obras → nada cortado, texto legível, estilo combina | OK 21/12 | |
+| MEN-07 | (90) Mão vazia: Esc pausa e abre menu, Esc fecha; com algo na mão Esc só cancela; Opções: volume, tela cheia, resolução, FPS, inverter câmera → vale na hora e após fechar o jogo | OK 21/12 | Salvar por cima pedindo confirmação: coberto no salvar_test |
 
 ## Desempenho
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| DES-01 | (91) Cidade grande, girar a câmera rápido → ninguém aparece pulando na beira da tela | Não conferido | |
-| DES-02 | (92) Avora-teste-desempenho no PC de casa, 5 min → texto de 300 a 1.500 aldeões | OK 20/12 | Números da GTX 1050 Ti no backlog |
-| DES-03 | (93) Testar-desempenho.cmd opção 2 → texto com linha de custos; aldeões longe andam normal | Não conferido | Talvez já feito |
-| DES-04 | (94) Testar-desempenho.cmd opção 1 → cabeçalho (renderizador, resolução, qualidade, sombras) bate com as Opções | Não conferido | Talvez já feito |
-| DES-05 | (95) Testar-desempenho.cmd no notebook, na tomada, janela ativa, 8 cenários → texto | Não conferido | Talvez já feito |
+| DES-01 | (91) Cidade grande, girar a câmera rápido → ninguém aparece pulando na beira da tela | OK 21/12 | |
+| DES-02 | (92) Avora-teste-desempenho no PC de casa, 5 min → texto de 300 a 1.500 aldeões | OK 21/12 | |
+| DES-03 | (93) Testar-desempenho.cmd opção 2 → texto com linha de custos; aldeões longe andam normal | OK 21/12 | |
+| DES-04 | (94) Testar-desempenho.cmd opção 1 → cabeçalho (renderizador, resolução, qualidade, sombras) bate com as Opções | OK 21/12 | |
+| DES-05 | (95) Testar-desempenho.cmd no notebook, na tomada, janela ativa, 8 cenários → texto | OK 21/12 | |
 
 Removidos na consolidação de 21/12: (71) e (83), que só repetiam MAO-12, MAO-11, ALD-12, MAO-14, MIL-05, MIL-03 e OBR-13.
