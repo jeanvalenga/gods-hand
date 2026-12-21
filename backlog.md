@@ -4,10 +4,10 @@
 
 ## Prioridades
 
-Ordem de 18 dez, revista pelo Jean depois da comparação de renderizadores. Os detalhes de cada etapa estão no [planejamento](planejamento.md#antes-de-retomar-a-alpha). **Nenhuma funcionalidade nova começa sem aprovação do Jean.**
+A ordem atual da Alpha está nas [entregas](#entregas-da-alpha). Marcos anteriores e pendências técnicas seguem abaixo. Os detalhes de cada etapa estão no [planejamento](planejamento.md#antes-de-retomar-a-alpha). **Nenhuma funcionalidade nova começa sem aprovação do Jean.**
 
 1. [x] **Godot AI** integrado (4.6.2) e testado, desativado por padrão. Ver [uso](COMO_RODAR.md#godot-ai-mcp) e [resultados](historico.md#18-dez--integração-do-godot-ai-462).
-2. [ ] **Compatibility e Forward+ com iluminação básica.** [Comparação](historico.md#18-dez--comparação-compatibility--forward) feita no branch `teste/forward-plus`, sem merge. Falta validar na GTX 1050 Ti e concluir a migração com aprovação. Ver a [decisão](planejamento.md#renderização).
+2. [ ] **Compatibility e Forward+ com iluminação básica.** Validação adiada para depois da Alpha. [Comparação](historico.md#18-dez--comparação-compatibility--forward) feita no branch `teste/forward-plus`, sem merge. Falta validar na GTX 1050 Ti e concluir a migração com aprovação. Ver a [decisão](planejamento.md#renderização).
    - Forward+ com DirectX 12 no Windows. SSAO configurável. Experimentar um pequeno aumento da luz ambiente.
    - Problema do Vulkan anotado para investigar depois. Qualidades Baixo, Médio, Alto e Ultra no futuro.
 3. [x] **Fluidez** aprovada pelo Jean e integrada na main (mão, aldeões e Tutu até 729d89e).
@@ -22,7 +22,7 @@ Visual: o terreno é o que mais precisa melhorar, depois a vegetação e a integ
 - [x] [Simulações de famílias](planejamento.md#famílias-e-autonomia) concluídas. Ver [decisões e critérios de pronto](planejamento.md#população-fome-e-autonomia-antes-da-22), ainda sem implementação no Godot.
 - [x] Preparar o atalho de desempenho isolado do save. Medição normal recebida. Repetir em modo diagnóstico. Ver [estudos e métricas](planejamento.md#estudos-antes-de-fechar-o-balanceamento).
 - [ ] **Em paralelo**, o Jean pode [testar a versão atual](#checklist-das-17h) sem esperar pelos estudos.
-- [ ] Corrigir os problemas da checklist, já aprovados pelo Jean em 18 dez: ver [correções da checklist](#correções-da-checklist-de-18-dez). **Iniciar a 2.2 somente depois delas e do aval do Jean.**
+- [ ] Corrigir os problemas da checklist, já aprovados pelo Jean em 18 dez: ver [correções da checklist](#correções-da-checklist-de-18-dez). Jean liberou a 2.2.1.
 
 ### Correções da checklist de 18 dez
 
@@ -87,13 +87,15 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 - [x] **2.1** · Fichas de casa, santuário e totem, com saves v1. Validação manual pendente.
 - [x] **Madeira no mundo** · Parte 1 aprovada na revisão do Claude. Ajuste de equilíbrio entregue com teto de um cortador por dez moradores, mínimo de duas vagas, e parada ao lotar. [Comparação com 300 moradores](historico.md#equilíbrio-do-corte).
 - [x] **Logística** · [Parte 1](planejamento.md#madeira-no-mundo) com contorno local, coleta, quatro tamanhos de pilha, pátio, mão, reserva de quantidade e transporte salvo. Aguardando teste do Jean.
-- [ ] **2.2** · Revisar [armazéns com estoques separados](planejamento.md#armazéns-na-22) junto com o canteiro. Construtores buscam material no depósito em viagens limitadas pela carga. A obra avança com as entregas e para sem material ou equipe. Mostrar fundação, meia parede, paredes sem telhado e prédio pronto. Testar retomada após reabastecer e recarregar.
-- [ ] **2.3 a 2.5** · Construir ruas de terra e pedra, pavimentar mantendo curvas e junções, conferir custos, preferência de trajeto e velocidades.
-- [ ] **2.6 a 2.8** · Testar uma reforma com dois modelos compatíveis e demolição com aviso, devolução de materiais e redistribuição dos moradores. Efeitos familiares e de felicidade ficam para depois.
+- [x] **2.2.1** · Salvar meta, árvore, percurso e tempo restante do corte. Aguardando revisão do Jean antes da 2.2.2.
+- [ ] **2.2.2** · [Armazéns construíveis e estoques individuais](planejamento.md#armazéns-na-22), apresentação e migração dos saves.
+- [ ] **2.2.3 a 2.2.7** · Entrega e retirada por rota acessível, canteiros com pilhas, fundação, meia parede, paredes sem telhado, acabamento, ajuda da mão e testes de equilíbrio. Parar sem equipe ou material e retomar após reabastecer e recarregar.
 - [ ] **3.1 e 3.2** · Priorizar moradias, depósito, campo de trigo delimitado pelas ruas e celeiro. Conferir acesso, lote, capacidade e salvamento.
 - [ ] **4.1 a 4.5** · Pausa e velocidades, profissões básicas, coleta de superfície com carga limitada, plantio, colheita, estoque, consumo e fome. Incluir aldeão livre que ajuda na escassez e ponto marcado na praça para retirar profissão. Usar reprodução natural com comida e vaga, incentivo por casal na casa e compensação de 35–65%. O ciclo de vida completo continua na Fase 5. Conferir que a vila consegue voltar a crescer após uma escassez.
 - [ ] **4.4 · Crises no Normal** · [Comida e moradia](planejamento.md#crises-da-alpha) com alertas na praça e no HUD. Testar estoque em minutos, retorno único a 1×, ordem das mortes, proteção dos sobreviventes e recuperação sem derrota definitiva.
-- [ ] **Partida completa** · Validar os três momentos acima com Tutu, fé, Chuva, Fogo, missões e salvamento.
+- [ ] **2.3 a 2.5** · Construir ruas de terra e pedra, pavimentar mantendo curvas e junções, conferir custos, preferência de trajeto e velocidades.
+- [ ] **2.6 a 2.8** · Testar uma reforma com dois modelos compatíveis e demolição com aviso, devolução de materiais e redistribuição dos moradores. Efeitos familiares e de felicidade ficam para depois.
+- [ ] **Balanceamento e partida completa** · Validar os três momentos acima com Tutu, fé, Chuva, Fogo, missões e salvamento.
 
 **Depois da Alpha.** Ficam no [planejamento](planejamento.md) o restante do catálogo, pesca, oficina, mineração avançada, escavadora, famílias, memórias, cultura, guerras e outras ilhas. A escala até Império depende das medições. A renovação visual geral aguarda o Higgsfield. Novas construções podem receber modelos próprios desde já.
 
@@ -208,6 +210,8 @@ Godot 4.8 sem tela, `desempenho_cpu.gd -- --populacoes=300,1500`, main `4abd35e`
 - [ ] Testar a mesma cena em Vulkan e Compatibility na RX 7600 e na GTX 1050 Ti antes de decidir se vale mudar a iluminação ou o renderizador padrão.
 
 ## Checklist das 17h
+
+- [ ] **2.2.1** · Salvar quando o aldeão já cortou uma madeira. Carregar e conferir que termina na mesma árvore, completa a carga prevista e entrega uma vez. Repetir com poucas vagas no depósito.
 
 - [ ] Equilíbrio do corte · Com o depósito cheio, conferir que os aldeões deixam árvores em pé, liberam ruas com troncos caídos e entregam o que já carregavam. Gastar madeira e conferir que usam o pátio e voltam ao corte sem mobilizar a vila inteira.
 

@@ -2,6 +2,12 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## 2.2.1 · Retomada do corte
+
+O save v2 registra na árvore o índice do cortador, meta, estado, caminho, alvo, tempo restante e tarefa após sair de casa. A carga já era salva com a pessoa. O campo é opcional para manter saves anteriores. Sem uma árvore válida, o aldeão segue a rotina com o que já carregava.
+
+Antes da correção, o teste perdeu a tarefa após carregar a caminho da árvore. Depois, com 97 madeiras no depósito, a mesma viagem passou por três recargas (saída da casa, trajeto e após a primeira unidade). A entrega de três completou 100, sem sobra ou duplicação. Passaram as cinco suítes do Godot 4.8 sem tela. Revisão do Jean pendente.
+
 ## Madeira no mundo · parte 1
 
 ### Equilíbrio do corte

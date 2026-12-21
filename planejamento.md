@@ -40,7 +40,21 @@ Decisões de 18 dez, a partir da [comparação](historico.md#18-dez--comparaçã
 
 - **PC alvo provisório.** Mínimo: GTX 1650, Ryzen 5 2600 e 8 GB de RAM. Recomendado: RTX 3060 e 16 GB.
 - O notebook (Ryzen 5 7520U, Radeon 610M) é equipamento adicional de testes, abaixo do mínimo.
-- Continuar investigando o custo da simulação dos aldeões. Com 300 moradores, o limite é a CPU (`andar`) e os renderizadores empatam.
+#### Otimização depois da Alpha 0.1
+
+Jean encerrou a rodada de desempenho em 20/12. A próxima começa após o balanceamento da Alpha. Referência medida pelo Jean no executável do Godot 4.8 com Compatibility/OpenGL 3, 1280×720, VSync desligado, MSAA 4×, sombras solares de 4.096 px a 110 m, SSAO desligado e neblina ligada.
+
+| Moradores | GTX 1050 Ti · FPS perto / longe | RX 7600 · FPS perto / longe |
+|---|---:|---:|
+| 300 | 30 / 58 | 52 / 150 |
+| 600 | 22 / 53 | 45 / 127 |
+| 1.000 | 15 / 43 | 30 / 73 |
+| 1.500 | 12 / 34 | 22 / 49 |
+
+Com 1.500 moradores de longe, as chamadas de desenho caíram de cerca de 12.400 para 700. Na GTX, com 1.000 a 1.500 de perto, a física chegou a três passos por quadro e 17–24 ms. Na RX, quadros isolados de 818 ms com 300 e 308 ms com 1.500 de perto exigem investigação. Compilação de shaders é uma hipótese.
+
+- Comparar limites de passos de física sem desacelerar a simulação. Testar qualidade com sombras de 2.048 ou 1.024 px, alcance ajustável e MSAA desligável.
+- Medir o primeiro desenho e o aquecimento de shaders. Comparar Compatibility e Forward+ na GTX 1050 Ti antes de decidir a migração. Repetir nas mesmas condições da tabela.
 - **Cidades grandes (decidido com o Jean em 19 dez, depois da Alpha 0.1).** Uma etapa própria de otimização mira até 1.500 aldeões: detalhe por distância nos modelos (LOD), desenho em lote dos distantes (instancing) e IA com menos atualizações para quem está longe (a primeira parte desta, com animação e ritmo próprio acima de 60 moradores, entrou em 19 dez). Se não couber no PC mínimo da Steam (GTX 1650), o teto da cidade fica entre 800 e 1.000 aldeões.
 
 ## População, fome e autonomia (antes da 2.2)
@@ -68,6 +82,10 @@ Decisões de projeto para a Alpha. A implementação segue a ordem do backlog. *
 Decisões aprovadas pelo Jean em 18 dez, discutidas entre ele, o GPT e o Claude. Princípio: **planejar grande, implementar pequeno.**
 
 ### Ordem geral
+
+**Ordem aprovada para a Alpha 0.1** · 2.2 (logística e obras) → Fase 3 (construções essenciais, campo e celeiro) → Fase 4 (profissões, produção de comida, consumo e fome) → 2.3 a 2.8 (vias, reformas e demolição) → balanceamento da partida até 40 moradores. A numeração identifica o assunto. A ordem de execução segue esta sequência.
+
+Na Fase 4, o corte é trabalho do lenhador. Aldeões sem profissão ajudam raramente. Substituir a cota temporária como descrito na 4.2. Jean revisa cada etapa que alterar aldeões, física ou salvamento antes da próxima.
 
 | Etapa | Objetivo |
 |---|---|
@@ -393,8 +411,12 @@ Parte 1 aprovada antes da 2.2. Critérios de pronto
 
 ## Armazéns na 2.2
 
-Ordem proposta após a parte 1, para revisão antes de implementar.
+Decisões aprovadas pelo Jean. A 2.2.1 trata do save da meta de corte. A 2.2.2 começa após a revisão do Jean.
 
-- Tornar o depósito inicial um armazém pronto na posição atual. Migrar o estoque dos saves antigos para ele. Permitir construir e copiar por 10 madeiras e 4 pedras. Já há coleta de pedra. Cada armazém acrescenta capacidade para 100 madeiras.
-- Cada armazém usa saldos locais por material. HUD mostra a soma. Aldeões e Tutu entregam no mais próximo acessível com vaga, tentando o seguinte quando cheio. Se todos lotarem, usar o pátio do mais próximo.
-- A obra reserva a quantidade disponível na pilha ou no armazém acessível mais próximo dela. Retirar na fonte real, em viagens limitadas, e consumir no canteiro por etapa. Sem transferência automática entre armazéns.
+- **Construção.** O depósito inicial vira armazém pronto no mesmo lugar. Migrar o estoque atual para ele sem descartar excedentes dos saves antigos. Permitir construir e copiar por 10 madeiras e 4 pedras. Um modelo na 2.2. Uma ampliação de capacidade na fase de reformas.
+- **Capacidade.** Cada armazém guarda até 100 madeiras e 50 pedras em saldos locais independentes. Comida fica no celeiro. O HUD soma os estoques da cidade.
+- **Entrega.** Aldeões e Tutu usam o caminho mais curto até um armazém acessível com vaga naquele material. Se lotar, procurar o próximo. Se todos os acessíveis lotarem, usar o pátio do mais próximo.
+- **Retirada.** O construtor reserva só material disponível no armazém ou pilha acessível com o caminho mais curto até a obra. Se faltar, buscar o restante na próxima fonte. Retirar fisicamente em viagens limitadas pela carga. Sem transferência automática entre armazéns ou prioridades manuais.
+- **Leitura do estoque.** Toras e pedras visíveis dentro do lote crescem com o estoque local, sem contar o recurso duas vezes. Ao manter a mão parada por um instante sobre o armazém, mostrar armazenado, reservado e capacidade por material. Passar rapidamente não abre o painel.
+- **Obra.** Pilhas do canteiro diminuem conforme a construção avança. A mão pode entregar material diretamente. Quando a obra parar, indicar se o recurso está em trânsito, reservado ou inacessível.
+- **Validação.** Testar dois bairros com depósitos a distâncias distintas, um cheio ou isolado, duas obras disputando o mesmo material e recarga no meio de uma viagem. Conferir saldos locais, reservas, soma no HUD e ausência de aviso em passagem rápida.
