@@ -1,20 +1,22 @@
 shader_type spatial;
 
 // Cada linha contém uma pose do modelo original. Três texels por osso (matriz 3x4).
-uniform sampler2D poses : filter_nearest, repeat_disable;
+uniform sampler2D poses : filter_linear, repeat_disable;
 uniform sampler2D paleta : source_color, filter_nearest, repeat_disable;
 varying vec3 tinta;
 varying float aspereza;
 
-mat4 osso(int i, int quadro) {
-	int x = 3 * i;
-	return transpose(mat4(texelFetch(poses, ivec2(x, quadro), 0),
-		texelFetch(poses, ivec2(x+1, quadro), 0),
-		texelFetch(poses, ivec2(x+2, quadro), 0), vec4(0., 0., 0., 1.)));
+// Centro exato da coluna do osso e linha fracionária para misturar poses na GPU.
+mat4 osso(int i, vec2 quadro) {
+	float x = float(3 * i) + 0.5;
+	return transpose(mat4(textureLod(poses, vec2(x * quadro.x, quadro.y), 0.0),
+		textureLod(poses, vec2((x + 1.0) * quadro.x, quadro.y), 0.0),
+		textureLod(poses, vec2((x + 2.0) * quadro.x, quadro.y), 0.0), vec4(0., 0., 0., 1.)));
 }
 
 void vertex() {
-	int quadro = int(INSTANCE_CUSTOM.x + 0.5);
+	vec2 tamanho = vec2(textureSize(poses, 0));
+	vec2 quadro = vec2(1.0, INSTANCE_CUSTOM.x + 0.5) / tamanho;
 	ivec4 ids = ivec4(CUSTOM0 + vec4(0.5));
 	mat4 pose = osso(ids.x, quadro) * CUSTOM1.x;
 	if (CUSTOM1.y > 0.) { pose += osso(ids.y, quadro) * CUSTOM1.y; }

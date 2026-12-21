@@ -70,6 +70,8 @@ func testar() -> void:
 	v.destacar(m.corpo)
 	grupo.atualizar(v, 0.1)
 	conferir(not m.em_lote and m.postura.ossos.visible, "Apontar recupera o modelo com brilho")
+	r.detalhar_animacao(m, 0.016, 95.0 * 95.0, true, false)
+	conferir(not r.longe_do_olhar(m, 95.0 * 95.0) and m.player.callback_mode_process == AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE, "A mão recupera o ritmo individual à distância")
 	v.destacar(null)
 	v.segurado = m.corpo
 	grupo.atualizar(v, 0.1)
@@ -114,6 +116,7 @@ func testar() -> void:
 	conferir(m.em_lote and m.player.active and m.player.current_animation_position != parado, "No lote o player nunca fica desligado")
 	v.camera.position = pos + Vector3.UP * 10
 	grupo.atualizar(v, 0.1)
+	testar_zoom(v, m, poses)
 	var cenario = v.cenario
 	cenario.atualizar(v)
 	var recurso: Node3D
@@ -148,3 +151,44 @@ func testar() -> void:
 	if not falhas:
 		print("TUDO OK")
 	quit(int(falhas != 0))
+
+# Mesma caminhada a 24 fps, com a IA avançando uma vez a cada três ou seis quadros.
+func testar_zoom(v, m, poses: Image) -> void:
+	var grupo = v.multidao
+	var inicio: Transform3D = m.corpo.transform
+	var dt := 1.0 / 24
+	var passo := 1.7 * dt
+	var ciclo := true
+	for trecho: Vector2i in grupo.clipes.values():
+		for x in poses.get_width():
+			ciclo = ciclo and poses.get_pixel(x, trecho.x) == poses.get_pixel(x, trecho.x + trecho.y)
+	conferir(ciclo, "Cada animação fecha na primeira pose do próprio ciclo")
+	m.animar("Man_Walk")
+	m.carga = 1
+	v.rotinas.mostrar_pacote(m)
+	for periodo in [3, 6]:
+		v.camera.position = inicio.origin + Vector3.UP * (55 if periodo == 3 else 95)
+		grupo.atualizar(v, dt)
+		var suave := true
+		var carga := true
+		for i in 48:
+			if i % periodo == 0:
+				m.intervalo_visual = dt * periodo
+				m.corpo.position.x += passo * periodo
+			var real: Transform3D = m.corpo.transform
+			var antes: Transform3D = m.pose_visual
+			grupo.atualizar(v, dt)
+			suave = suave and m.em_lote and m.corpo.transform == real and absf(m.pose_visual.origin.x - antes.origin.x - passo) < 0.0001
+			carga = carga and m.pacote.global_position.distance_to(m.pose_visual * m.PACOTE_LOCAL) < 0.0001
+		conferir(suave and carga, "Passos uniformes e carga acompanha a cada %d quadros" % periodo)
+	m.corpo.position.x += 5
+	grupo.atualizar(v, dt)
+	conferir(m.pose_visual == m.corpo.transform, "Mudança brusca de posição não atravessa o mapa")
+	m.corpo.position.x += 0.2
+	grupo.atualizar(v, dt)
+	v.camera.position = m.corpo.position + Vector3.UP * 10
+	grupo.atualizar(v, dt)
+	conferir(not m.em_lote and m.restante_visual == 0 and m.pacote.position == m.PACOTE_LOCAL, "Zoom próximo restaura a carga e descarta o trecho anterior")
+	m.corpo.transform = inicio
+	m.carga = 0
+	v.rotinas.mostrar_pacote(m)

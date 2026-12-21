@@ -36,7 +36,7 @@ func preparar(vila) -> void:
 	for nome in CLIPES:
 		var n := ceili(player.get_animation(nome).length * TAXA)
 		clipes[nome] = Vector2i(linhas, n)
-		linhas += n
+		linhas += n + 1 # Repetir a primeira pose no fim para interpolar sem misturar clipes.
 	var poses := Image.create_empty(3 * (osso_chapeu + 1), linhas, false, Image.FORMAT_RGBAF)
 	for nome in CLIPES:
 		player.play(nome)
@@ -46,6 +46,7 @@ func preparar(vila) -> void:
 			for i in ossos.size():
 				gravar(poses, trecho.x+k, i, local * rig.get_bone_global_pose(ossos[i]) * skin.get_bind_pose(i))
 			gravar(poses, trecho.x+k, osso_chapeu, local * rig.get_bone_global_pose(cabeca) * ajuste)
+		poses.blit_rect(poses, Rect2i(0, trecho.x, poses.get_width(), 1), Vector2i(0, trecho.x + trecho.y))
 	material.shader = preload("res://multidao.gdshader")
 	material.set_shader_parameter("poses", ImageTexture.create_from_image(poses))
 	base = parte.mesh
@@ -151,6 +152,29 @@ class Lote:
 		fila.clear()
 		posicoes.clear()
 
+# A IA distante avança a cada três ou seis passos. Percorrer só o trecho já validado
+# pela simulação, inclusive a rotação, sem extrapolar a rota ou arrastar teleportes.
+static func interpolar(m: Rotinas.Morador, destino: Transform3D, dt: float) -> Transform3D:
+	if destino == m.destino_visual:
+		if m.restante_visual <= 0.0:
+			return destino
+	else:
+		m.destino_visual = destino
+		m.restante_visual = m.intervalo_visual
+		if m.pose_visual.origin.distance_squared_to(destino.origin) > 1.44:
+			m.restante_visual = 0.0
+	if m.restante_visual <= dt:
+		m.restante_visual = 0.0
+		m.pose_visual = destino
+	else:
+		var peso := dt / m.restante_visual
+		if m.pose_visual.basis == destino.basis:
+			m.pose_visual.origin = m.pose_visual.origin.lerp(destino.origin, peso)
+		else:
+			m.pose_visual = m.pose_visual.interpolate_with(destino, peso)
+		m.restante_visual -= dt
+	return m.pose_visual
+
 func atualizar(vila, dt: float) -> void:
 	var grande: bool = vila.rotinas.moradores.size() > vila.rotinas.MINIMO_PARA_ESPACAR
 	if not grande and lotes.is_empty():
@@ -172,6 +196,11 @@ func atualizar(vila, dt: float) -> void:
 			and corpo not in voos and m.estado not in ["suspenso","caido","em_chamas"] and clipes.has(player.current_animation)
 		if longe != m.em_lote:
 			m.em_lote = longe
+			m.pose_visual = corpo.transform
+			m.destino_visual = m.pose_visual
+			m.restante_visual = 0.0
+			if not longe:
+				m.pacote.position = Rotinas.Morador.PACOTE_LOCAL
 			m.postura.ossos.visible = not longe
 			m.postura.ossos.process_mode = Node.PROCESS_MODE_DISABLED if longe else Node.PROCESS_MODE_INHERIT
 			m.anim_pendente = 0.0
@@ -189,7 +218,7 @@ func atualizar(vila, dt: float) -> void:
 		var t := fposmod(player.current_animation_position + dt * player.speed_scale, duracao)
 		player.seek(t, false)
 		var trecho: Vector2i = clipes[player.current_animation]
-		var quadro := trecho.x + roundi(t / duracao * trecho.y) % trecho.y
+		var quadro := trecho.x + t / duracao * trecho.y
 		var chave := Vector3i(floori(pos.x / SETOR), m.estilo, floori(pos.z / SETOR))
 		var lote: Lote = lotes.get(chave)
 		if lote == null:
@@ -203,7 +232,10 @@ func atualizar(vila, dt: float) -> void:
 			var no := MultiMeshInstance3D.new()
 			no.multimesh = lote.mm
 			vila.add_child(no)
-		lote.posicoes.append(corpo.transform)
+		var desenho := interpolar(m, corpo.transform, dt)
+		if m.pacote.visible:
+			m.pacote.position = corpo.to_local(desenho * Rotinas.Morador.PACOTE_LOCAL)
+		lote.posicoes.append(desenho)
 		lote.fila.append(Color(quadro, m.cores, 0, 0))
 	for lote in lotes.values():
 		lote.enviar()
