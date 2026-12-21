@@ -162,6 +162,17 @@ func testar() -> void:
 		if v.construcao.obras.is_empty():
 			break
 	conferir(v.construcao.obras.is_empty() and r.estoque.madeira==0 and zerou(v),"Obra paga no save antigo termina sem cobrar outra vez")
+	# As quatro grades devem voltar às mesmas condições, inclusive nas bordas.
+	var antes := {}
+	for x in range(-40,41):
+		for z in range(-40,41):
+			var id := Vector2i(x,z)
+			antes[id] = [r.mapa.is_point_solid(id),r.rede.is_point_solid(id),r.emergencia.is_point_solid(id),v.tutu.mapa.is_point_solid(id)]
+	var remover = casa(v)
+	var centro := Vector2i(remover.lote.get_center().round())
+	var bloqueou: bool = r.mapa.is_point_solid(centro)
+	v.construcao.cancelar_obra(remover)
+	conferir(bloqueou and antes.keys().all(func(id): return antes[id] == [r.mapa.is_point_solid(id),r.rede.is_point_solid(id),r.emergencia.is_point_solid(id),v.tutu.mapa.is_point_solid(id)]),"Cancelamento mantém as quatro grades")
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)

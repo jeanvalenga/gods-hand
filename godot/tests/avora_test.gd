@@ -2181,6 +2181,31 @@ func testar_tracado(vila) -> bool:
 	tracar(c, s, reta(s, s + n*12))
 	var repetida: bool = not c.valido and c.custo.x == 0 and c.aviso.text.contains("Já tem estrada")
 	c.cancelar()
+	# Cancelar uma extensão parcialmente aberta preserva a rua antiga e o tronco na emenda.
+	var juncao := Vector2i((s+n*12).round())
+	var antes_rede: Dictionary = r.celulas_rede.duplicate()
+	var antes_peso: float = r.mapa.get_point_weight_scale(juncao)
+	vila.lenha.bloqueios[juncao] = 1
+	r.abrir_rede(juncao)
+	tracar(c, s + n*12, caminho_terra(s, d, n, terra.raio))
+	if not c.valido:
+		return false
+	c.confirmar()
+	var parcial = c.obras.back()
+	var anteriores: Array = vila.lenha.pilhas.keys()
+	simular_trechos(c,parcial,3.1)
+	var abriu: bool = r.celulas_rede.size()>antes_rede.size()
+	c.cancelar_obra(parcial)
+	var cancelou: bool = abriu and r.celulas_rede==antes_rede and r.rede.get_point_weight_scale(juncao)==30 and is_equal_approx(antes_peso,r.mapa.get_point_weight_scale(juncao))
+	for pilha in vila.lenha.pilhas.keys():
+		if pilha not in anteriores:
+			vila.lenha.pilhas[pilha].quantidade = 0
+			vila.lenha.atualizar(pilha)
+	vila.lenha.bloqueios.erase(juncao)
+	r.abrir_rede(juncao)
+	print("Cancelamento local da estrada e bloqueio na emenda ",cancelou)
+	por_trecho = por_trecho and cancelou
+	c.cancelar()
 	# Com o passo pequeno do jogo (60 por segundo, dois aldeões) a obra chega a 100% e fecha.
 	tracar(c, s + n*12, caminho_terra(s, d, n, terra.raio))
 	var fechou: bool = c.valido

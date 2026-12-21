@@ -237,6 +237,7 @@ func criar_caminho(predio: Node3D) -> bool:
 	var centro := Vector2(predio.global_position.x, predio.global_position.z)
 	var frente := centro.direction_to(porta)
 	var alvo = null
+	var ligada: Dictionary
 	var menor := INF
 	for via in vias:
 		if not via.pronta:
@@ -246,6 +247,7 @@ func criar_caminho(predio: Node3D) -> bool:
 		if beira > DISTANCIA_PORTA or beira < 0.05 or porta.direction_to(q).dot(frente) < 0.5 or beira >= menor:
 			continue
 		menor = beira
+		ligada = via
 		# Termina um pouco para dentro da rua, para emendar sem fresta.
 		alvo = q + q.direction_to(porta) * via.raio * 0.5
 	if alvo == null:
@@ -289,12 +291,13 @@ func criar_caminho(predio: Node3D) -> bool:
 	malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	vila.add_child(malha)
 	var via := {a=porta, b=fim, raio=0.5}
-	caminhos[predio] = {malha=malha, via=via}
+	caminhos[predio] = {malha=malha, via=via, ligada=ligada}
 	vila.rotinas.marcar_via(via)
 	return true
 
 func remover_caminho(predio: Node3D) -> void:
 	if predio in caminhos:
+		vila.rotinas.marcar_via(caminhos[predio].via,true)
 		caminhos[predio].malha.queue_free()
 		caminhos.erase(predio)
 
@@ -444,6 +447,9 @@ var setores_vias := {}
 
 func registrar_via(via: Dictionary) -> void:
 	vias.append(via)
+	indexar_via(via)
+
+func indexar_via(via: Dictionary, remover := false) -> void:
 	var a: Vector2 = via.a
 	var b: Vector2 = via.b
 	var margem: Vector2 = Vector2.ONE * via.raio
@@ -452,9 +458,12 @@ func registrar_via(via: Dictionary) -> void:
 	for x in range(inicio.x, fim.x + 1):
 		for y in range(inicio.y, fim.y + 1):
 			var setor := Vector2i(x, y)
-			if not setores_vias.has(setor):
-				setores_vias[setor] = []
-			setores_vias[setor].append(via)
+			if remover:
+				setores_vias[setor].erase(via)
+				if setores_vias[setor].is_empty():
+					setores_vias.erase(setor)
+			else:
+				setores_vias.get_or_add(setor,[]).append(via)
 
 func ligado(p: Vector2, incluir_obras := false) -> bool:
 	if na_praca(p):
@@ -1874,15 +1883,23 @@ func cancelar_obra(o: Dictionary) -> void:
 	historico.erase(o)
 	if o.tipo == "Estrada":
 		concluir_limpeza(o.modelo.get_child(0))
+		var retiradas := []
 		for k in o.trechos:
 			if o.pagos[k] and o.cobra[k]:
 				vila.lenha.criar(vila.solo_em(alvo_do_trecho(o,k)),1)
 			for via in o.vias[k]:
+				if via.pronta:
+					retiradas.append(via)
+					r.marcar_via(via,true)
 				vias.erase(via)
-				for setor in setores_vias.values():
-					setor.erase(via)
+				indexar_via(via,true)
+		for predio in caminhos.keys():
+			if caminhos[predio].ligada in retiradas:
+				remover_caminho(predio)
+				criar_caminho(predio)
 	else:
 		vila.fixos.erase(o.lote)
+		r.liberar_lote(o.lote)
 		for material in o.entregue:
 			var qtd: int = o.entregue[material]
 			if qtd > 0:
@@ -1890,8 +1907,3 @@ func cancelar_obra(o: Dictionary) -> void:
 				vila.lenha.criar(vila.solo_em(ponto),qtd,false,material)
 	o.modelo.queue_free()
 	o.placa.queue_free()
-	# Reconstruir as grades só no cancelamento, preservando água e lotes vizinhos.
-	r.temporarios.clear()
-	for grade in [r.mapa,r.rede,r.emergencia,vila.tutu.mapa]:
-		grade.clear()
-	r.preparar_mapa()

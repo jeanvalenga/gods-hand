@@ -668,7 +668,7 @@ func preparar_mapa() -> void:
 	vila.construcao.atualizar_caminhos()
 
 # Um trecho concluído muda só as células da sua faixa. Não libera lotes nem água.
-func marcar_via(via: Dictionary) -> void:
+func marcar_via(via: Dictionary, remover := false) -> void:
 	if mapa.region.size == Vector2i.ZERO:
 		return
 	var a: Vector2 = via.a
@@ -680,15 +680,77 @@ func marcar_via(via: Dictionary) -> void:
 			var p := Vector2(x, z)
 			var distancia := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
 			if mapa.is_in_bounds(x, z) and distancia <= raio_rede:
-				var lista: Array = vias_da_celula.get_or_add(Vector2i(x, z), [])
+				var id := Vector2i(x,z)
+				if remover:
+					remover_cobertura(id,via)
+					continue
+				var lista: Array = vias_da_celula.get_or_add(id, [])
 				if via not in lista:
 					lista.append(via)
-				if distancia <= via.raio:
-					# Favorecer o miolo deixa espaço para o arco da curva sem pisar na grama.
-					var peso := 1.0 + 0.48 * minf(distancia, 1.0)
-					var id := Vector2i(x, z)
-					mapa.set_point_weight_scale(id, minf(peso, mapa.get_point_weight_scale(id)))
-				abrir_rede(Vector2i(x, z))
+				aplicar_peso(id,distancia,via.raio)
+				abrir_rede(id)
+
+func aplicar_peso(id: Vector2i, distancia: float, raio: float) -> void:
+	if distancia <= raio:
+		var peso := 1.0 + 0.48 * minf(distancia, 1.0)
+		mapa.set_point_weight_scale(id, minf(peso, mapa.get_point_weight_scale(id)))
+
+# Uma junção pode pertencer à praça, a outras ruas e ao caminho de uma porta.
+func remover_cobertura(id: Vector2i, via: Dictionary) -> void:
+	var lista: Array = vias_da_celula.get(id,[])
+	lista.erase(via)
+	if lista.is_empty():
+		vias_da_celula.erase(id)
+	var praca := id in celulas_praca
+	mapa.set_point_weight_scale(id,1.0 if praca else CUSTO_GRAMA)
+	if lista.is_empty() and not praca:
+		celulas_rede.erase(id)
+		rede.set_point_solid(id)
+		rede.set_point_weight_scale(id,1.0)
+		rede_suja = true
+		return
+	var p := Vector2(id)
+	for outra in lista:
+		aplicar_peso(id,p.distance_to(Geometry2D.get_closest_point_to_segment(p,outra.a,outra.b)),outra.raio)
+	abrir_rede(id)
+
+# A margem do Tutu é maior. Verificar apenas os vizinhos que tocam a área
+# removida e conservar a água e a ocupação temporária do próprio Tutu.
+func cobre(area: Rect2, p: Vector2) -> bool:
+	return p.x >= area.position.x and p.x <= area.end.x and p.y >= area.position.y and p.y <= area.end.y
+
+func liberar_lote(lote: Rect2) -> void:
+	if mapa.region.size == Vector2i.ZERO:
+		return
+	var area := lote.grow(vila.tutu.RAIO)
+	var vizinhos: Array[Rect2] = []
+	for i in vila.fixos.size():
+		if i != vila.indice_tutu and area.intersects(vila.fixos[i].grow(vila.tutu.RAIO),true):
+			vizinhos.append(vila.fixos[i])
+	var pessoas := lote.grow(0.65)
+	var gato: Rect2 = vila.fixos[vila.indice_tutu].grow(0.65)
+	for x in range(ceili(area.position.x),floori(area.end.x)+1):
+		for z in range(ceili(area.position.y),floori(area.end.y)+1):
+			var id := Vector2i(x,z)
+			if not mapa.is_in_boundsv(id):
+				continue
+			var p := Vector2(id)
+			var solo = vila.solo_em(Vector3(x,0,z))
+			var fixo: bool = solo == null or solo.y < 0.8
+			var largo := fixo
+			for outro in vizinhos:
+				fixo = fixo or cobre(outro.grow(0.65),p)
+				largo = largo or cobre(outro.grow(vila.tutu.RAIO),p)
+			vila.tutu.mapa.set_point_solid(id,largo)
+			if not cobre(pessoas,p):
+				continue
+			var ocupado := not fixo and cobre(gato,p)
+			if ocupado and id not in temporarios:
+				temporarios.append(id)
+			mapa.set_point_solid(id,fixo or ocupado)
+			emergencia.set_point_solid(id,fixo or ocupado)
+			rede.set_point_solid(id,fixo or ocupado or id not in celulas_rede)
+	rede_suja = true
 
 # Desmarcar somente as células que o gato ocupou sobre terreno livre.
 func mover_tutu(lote: Rect2) -> void:
