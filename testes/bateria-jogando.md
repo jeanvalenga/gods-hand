@@ -101,10 +101,11 @@ Base: checklist de 21/12, versão main d01e4b4 (mesma do .exe de 21/12). Número
 | ALD-07 | (50) Entregas entre casas e depósito, estrada em L e incompleta → usam a rua, saem só pra chegar na árvore, sem volta enorme | OK 21/12 | |
 | ALD-08 | (51) Cruzamentos e entregas → parar um pouco no passeio é normal; "andando" sem sair do lugar não pode | OK 21/12 | |
 | ALD-09 | (52) Esquinas (freiam, olham, meia-volta), saindo pela porta, em pânico; Tutu contornando casas, afastando/aproximando → nada trava nem atravessa parede | OK 21/12 | |
-| ALD-10 | (53) Arremessar com a mão, Tutu jogar um, acertar um com pedra; olhar de lado → deita sem girar pra dentro do chão, levanta uma vez | OK 21/12 | |
+| ALD-10 | (53) Arremessar com a mão, Tutu jogar um, acertar um com pedra; olhar de lado → deita sem girar pra dentro do chão, levanta uma vez | Não conferido | Mudou 21/12 (P#23): no declive o corpo deitado inclina junto com o chão |
 | ALD-11 | (54) Arremessos forte e fraco, pelo Tutu e com pedra → cai uma vez (pulinho já deitado), desliza, levanta uma vez | OK 21/12 | |
 | ALD-12 | (55) Arremessar devagar e forte na grama → cai de frente pro lado do arremesso (cambalhota se forte), levanta e volta à rotina; soltar parado não derruba; salvar com alguém caído volta em pé | OK 21/12 | |
 | ALD-13 | (56) Bola de fogo em aldeão longe da água → zigue-zague com chamas 4–6 s, apaga e volta; perto de poço/lago corre pra água; chuva apaga na hora | OK 21/12 | |
+| ALD-14 | Arremessar um aldeão forte morro acima, contra encosta íngreme, e olhar de lado → no voo não atravessa o morro; deitado, o corpo inclina com a encosta e cabeça, tronco e pés ficam por cima do chão; levanta em pé, em cima da superfície. Repetir com árvore e pedra na mesma encosta → nada entra no chão | Não conferido | P#23 |
 
 ## Mão, árvores e pedras
 

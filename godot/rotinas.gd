@@ -110,6 +110,9 @@ class Morador:
 			chamas = null
 		velocidade = 0.0
 		direcao_final = INF
+		# Item 23: o corpo deitado acompanha a encosta; ao retomar qualquer rotina, fica em pé.
+		corpo.rotation.x = 0.0
+		corpo.rotation.z = 0.0
 		depois_de_sair = {}
 		passeio.clear()
 		girar_antes = false
@@ -1383,7 +1386,9 @@ func derrubar(m: Morador, impacto: Vector3) -> bool:
 		return false
 	m.esperar()
 	m.estado = "caido"
-	m.chao_queda = m.corpo.position
+	# Item 23: a queda sempre começa em cima da superfície, mesmo se o voo terminou dentro dela.
+	var superficie = vila.solo_em(m.corpo.position)
+	m.chao_queda = superficie if superficie != null and superficie.y > m.corpo.position.y - 3.0 else m.corpo.position
 	var frente := h.normalized() if h.length() > 0.5 else Vector2(sin(m.corpo.rotation.y), cos(m.corpo.rotation.y))
 	m.corpo.rotation = Vector3(0, atan2(frente.x, frente.y), 0)
 	m.deslize = frente * minf(h.length() * 0.22, 4.0)
@@ -1433,7 +1438,47 @@ func atualizar_queda(m: Morador, dt: float) -> void:
 			m.altura_repique = 0.0
 			m.repique = 0.0
 	# A animação deita o esqueleto. A raiz só acompanha o relevo e o repique.
-	c.position = m.chao_queda + Vector3.UP * m.altura_repique
+	c.position = m.chao_queda + Vector3.UP * (m.altura_repique + deitar_na_encosta(m, dt))
+
+# Item 23 (21 dez): deitado, o corpo (uns 4,3 unidades do modelo, da raiz à cabeça, para a frente)
+# inclina com o declive e sobe o que precisar para nada entrar no morro. Ao levantar, volta aos poucos.
+const CORPO_DEITADO := 4.3
+func deitar_na_encosta(m: Morador, dt: float) -> float:
+	var c := m.corpo
+	var peso := 1.0 if m.etapa == "cair" else clampf(m.tempo_etapa / 0.8, 0.0, 1.0)
+	var alvo := Vector3(0, c.rotation.y, 0)
+	var erguer := 0.0
+	if peso > 0:
+		var comp := CORPO_DEITADO * c.scale.z
+		var frente := Vector3(sin(c.rotation.y), 0, cos(c.rotation.y))
+		var lado := Vector3(cos(c.rotation.y), 0, -sin(c.rotation.y))
+		var base := m.chao_queda
+		var cabeca = vila.solo_em(base + frente * comp)
+		var meio = vila.solo_em(base + frente * comp * 0.5)
+		var direita = vila.solo_em(base + frente * comp * 0.5 + lado * 0.5)
+		var esquerda = vila.solo_em(base + frente * comp * 0.5 - lado * 0.5)
+		var h_cabeca: float = cabeca.y if cabeca != null else base.y
+		var inclinacao := clampf(atan2(h_cabeca - base.y, comp), -0.9, 0.9)
+		var rolagem := 0.0
+		if direita != null and esquerda != null:
+			rolagem = clampf(atan2(direita.y - esquerda.y, 1.0), -0.6, 0.6)
+		# No plano, quase sem declive, o corpo fica exatamente como antes (sem tremer).
+		if absf(inclinacao) < 0.1:
+			inclinacao = 0.0
+		if absf(rolagem) < 0.1:
+			rolagem = 0.0
+		alvo.x = -inclinacao * peso
+		alvo.z = rolagem * peso
+		# O corpo segue a reta da raiz à cabeça; uma lombada no meio empurra para cima.
+		var reta := (base.y + h_cabeca) * 0.5
+		var h_meio: float = meio.y if meio != null else reta
+		if direita != null and esquerda != null:
+			h_meio = maxf(h_meio, (direita.y + esquerda.y) * 0.5)
+		erguer = maxf(0.0, h_meio - reta) * peso
+	var suave := 1.0 - exp(-14.0 * dt)
+	c.rotation.x = lerp_angle(c.rotation.x, alvo.x, suave)
+	c.rotation.z = lerp_angle(c.rotation.z, alvo.z, suave)
+	return erguer
 
 
 # Avançar a partir da projeção sem percorrer a rota quando o alvo ainda está no trecho.

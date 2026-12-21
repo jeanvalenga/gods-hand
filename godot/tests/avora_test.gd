@@ -255,6 +255,7 @@ func testar() -> void:
 	await physics_frame
 	ok = (await testar_pouso(vila)) and ok
 	ok = (await testar_arvore_rigida(vila)) and ok
+	ok = (await testar_encosta(vila)) and ok
 	ok = testar_ritmo_longe(vila) and ok
 	ok = testar_curvas(vila) and ok
 	ok = testar_preferencia_vias(vila) and ok
@@ -2360,7 +2361,8 @@ func acompanhar_queda(vila, m, segundos: float) -> Dictionary:
 		if m.estado != "caido":
 			visto.tempo = t
 			break
-		visto.inclinou = visto.inclinou or not m.corpo.basis.y.normalized().is_equal_approx(Vector3.UP)
+		# Item 23: deitado, o corpo acompanha o declive; inclinar mais que isso seria a cambalhota antiga.
+		visto.inclinou = visto.inclinou or m.corpo.basis.y.normalized().angle_to(Vector3.UP) > 0.6
 		visto.morte = visto.morte or player.current_animation == "Man_Death"
 		visto.levantou = visto.levantou or player.current_animation == "Man_Standing"
 		visto.girou = visto.girou or not is_equal_approx(m.corpo.rotation.y, giro_y)
@@ -2381,13 +2383,14 @@ func testar_queda(vila) -> bool:
 	# Salvar no meio da queda grava o aldeão em pé, sem inclinação.
 	r.atualizar(0.1)
 	var salvo = preload("res://arquivo.gd").capturar(vila).cidades[0].pessoas[0].corpo.pose
-	ok = ok and is_zero_approx(m.corpo.rotation.x) and salvo.basis.get_euler().x == 0 and salvo.origin == m.chao_queda
+	# O save grava em pé mesmo se o corpo estiver deitado acompanhando o declive (item 23).
+	ok = ok and salvo.basis.get_euler().x == 0 and salvo.origin == m.chao_queda
 	var visto := acompanhar_queda(vila, m, 6)
 	var andou: float = Vector2(m.corpo.position.x - inicio.x, m.corpo.position.z - inicio.z).length()
 	ok = ok and not visto.inclinou and visto.morte and visto.levantou and not visto.girou and not visto.afundou
 	ok = ok and visto.tempo > 1.5 and visto.tempo < 4.5 and m.corpo.rotation.x == 0 and andou > 0.3 and andou < 3
 	ok = ok and m.estado != "atordoado" and m.corpo.visible
-	print("Queda da mão ", visto, " deslize ", snappedf(andou, 0.01), " ", ok)
+	print("Queda da mão ", visto, " deslize ", snappedf(andou, 0.01), " rot ", m.corpo.rotation, " estado ", m.estado, " ", ok)
 	# Pousar com a mão parada não derruba.
 	vila.pousar(m.corpo, campo, Vector3.ZERO)
 	ok = ok and m.estado != "caido"
@@ -2437,7 +2440,7 @@ func testar_queda(vila) -> bool:
 			r.atualizar(0.02)
 			if m.estado == "caido":
 				tocou = true
-				limpo = limpo and m.corpo.basis.y.normalized().is_equal_approx(Vector3.UP)
+				limpo = limpo and m.corpo.basis.y.normalized().angle_to(Vector3.UP) < 0.6
 				limpo = limpo and m.corpo.position.y >= m.chao_queda.y - 0.001
 				subiu = subiu or m.altura_repique > 0.05
 				if m.etapa == "levantar" and etapa_antes != "levantar":
@@ -3987,6 +3990,83 @@ func testar_estradas_r15(vila) -> bool:
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("R15 estradas ", resultados, " ", ok)
 	return ok
+
+# Item 23 (21 dez): aldeão arremessado forte morro acima não entra no terreno. No voo, o contato é
+# procurado ao longo do trecho; deitado, o corpo segue o declive; ao levantar, fica em pé sobre o chão.
+# Árvore e pedra jogadas na mesma encosta também param por cima.
+func encosta_ingreme(vila) -> Array:
+	for x in range(-150, 151, 3):
+		for z in range(-150, 151, 3):
+			var p = vila.solo_em(Vector3(x, 0, z))
+			if p == null or p.y < 3 or vila.fixos.any(func(f: Rect2): return f.grow(6).has_point(Vector2(x, z))):
+				continue
+			for i in 8:
+				var rumo := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8)
+				var acima = vila.solo_em(p + rumo * 3)
+				var abaixo = vila.solo_em(p - rumo * 4)
+				if acima != null and abaixo != null and acima.y - p.y > 1.6 and p.y - abaixo.y > 1.2 and abaixo.y > 2.5:
+					return [p, rumo]
+	return []
+
+func testar_encosta(vila) -> bool:
+	var r = vila.rotinas
+	var achada := encosta_ingreme(vila)
+	if achada.is_empty():
+		print("Encosta íngreme não encontrada false")
+		return false
+	var p: Vector3 = achada[0]
+	var rumo: Vector3 = achada[1]
+	var m = r.moradores[0]
+	m.esperar()
+	var partida = vila.solo_em(p - rumo * 4)
+	m.corpo.position = partida + Vector3.UP * 1.2
+	m.corpo.rotation = Vector3.ZERO
+	vila.voos[m.corpo] = rumo * 22 + Vector3.UP * 4
+	var resultado := {dentro_no_voo=false, cabeca=0.0, meio=0.0, raiz=0.0, inclinou=false, levantou=false}
+	var caido_ha := 0.0
+	for i in 400:
+		if m.corpo in vila.voos:
+			vila.atualizar_voos(0.02)
+			var solo = vila.solo_em(m.corpo.position)
+			if m.corpo in vila.voos and solo != null and m.corpo.position.y < solo.y - 0.05:
+				resultado.dentro_no_voo = true
+		r.atualizar(0.02)
+		# A animação leva uns 0,45 s para deitar o corpo; medir só deitado.
+		caido_ha = caido_ha + 0.02 if m.estado == "caido" else 0.0
+		if m.estado == "caido" and m.etapa == "cair" and caido_ha > 0.5:
+			var t: Transform3D = m.corpo.global_transform
+			for parte in [["cabeca", Vector3(0, 0.22, 4.24)], ["meio", Vector3(0, 0.25, 2.1)], ["raiz", Vector3.ZERO]]:
+				var ponto: Vector3 = t * parte[1]
+				var chao = vila.solo_em(ponto)
+				if chao != null:
+					resultado[parte[0]] = maxf(resultado[parte[0]], chao.y - ponto.y)
+			resultado.inclinou = resultado.inclinou or absf(m.corpo.rotation.x) > 0.1
+		elif m.estado != "caido" and m.corpo not in vila.voos:
+			resultado.levantou = m.estado != "suspenso"
+			break
+	var em_pe = vila.solo_em(m.corpo.position)
+	var ok: bool = not resultado.dentro_no_voo and resultado.levantou and resultado.inclinou
+	ok = ok and resultado.cabeca < 0.15 and resultado.meio < 0.15 and resultado.raiz < 0.01
+	ok = ok and em_pe != null and m.corpo.position.y >= em_pe.y - 0.01 and m.corpo.rotation.x == 0 and m.corpo.rotation.z == 0
+	print("Aldeão na encosta ", resultado, " ", ok)
+	# Pedra e árvore na mesma encosta: em nenhum quadro entram no chão (podem rolar morro abaixo).
+	var pedra: Node3D = r.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb") and n not in vila.voos)[0]
+	var arvore: Node3D = r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb") and n not in vila.voos and n != vila.tutu.carga)[0]
+	var enterrou := {pedra=0.0, arvore=0.0}
+	for item in [["pedra", pedra], ["arvore", arvore]]:
+		var objeto: Node3D = item[1]
+		objeto.position = partida + Vector3.UP * 1.2
+		objeto.rotation = Vector3.ZERO
+		vila.voos[objeto] = rumo * 16 + Vector3.UP * 3
+		await andar_fisica(vila, 900, objeto, func():
+			if is_instance_valid(objeto):
+				var chao = vila.solo_em(objeto.position)
+				if chao != null and chao.y > 1:
+					enterrou[item[0]] = maxf(enterrou[item[0]], chao.y - objeto.position.y))
+	var pedra_ok: bool = enterrou.pedra < 0.3
+	var arvore_ok: bool = enterrou.arvore < 0.3
+	print("Pedra e árvore na encosta ", enterrou, " ", pedra_ok and arvore_ok)
+	return ok and pedra_ok and arvore_ok
 
 func andar_fisica(vila, quadros: int, objeto: Node3D, cada := Callable()) -> void:
 	for i in quadros:

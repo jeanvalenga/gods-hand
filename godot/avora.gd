@@ -823,6 +823,17 @@ func atualizar_voos(dt: float) -> void:
 		var proximo := objeto.position + voos[objeto] * dt
 		var solo = solo_em(proximo)
 		var altura := 0.85 * objeto.scale.x * sin(objeto.rotation.z) if tronco else 0.0
+		# Item 23: checagem contínua. Rápido contra uma encosta, o passo pode pular o ponto em que
+		# o corpo encosta no chão; procurar o primeiro contato ao longo do trecho.
+		var passos := ceili(Vector2(voos[objeto].x, voos[objeto].z).length() * dt / 0.35)
+		if passos > 1 and (solo == null or proximo.y > solo.y + altura):
+			for k in range(1, passos):
+				var meio := objeto.position.lerp(proximo, float(k) / passos)
+				var solo_meio = solo_em(meio)
+				if solo_meio != null and meio.y <= solo_meio.y + altura:
+					proximo = meio
+					solo = solo_meio
+					break
 		if proximo.y > (solo.y + altura if solo != null else 0.0):
 			objeto.position = proximo
 			continue
