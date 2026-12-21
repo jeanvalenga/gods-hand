@@ -30,7 +30,7 @@ Base: checklist de 21/12, versão main d01e4b4 (mesma do .exe de 21/12). Número
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | ENT-01 | (6) Árvore na mão, mão parada sobre lote de casa, clique curto → contador sobe e aparecem toras; pedra em casa recusa; pedra em armazém aceita; idem pilha de madeira e de pedra | Falhou 21/12 | Árvore inteira não solta sobre a obra (pedra OK). P#12, P#9, P#10 |
-| ENT-02 | (7) Entregar com a mão junto com aldeão → obra aceita só o que falta, resto fica na mão; Esc, chacoalhar ou arremessar sobre o lote não conta; aldeões terminam e lote fica limpo | Parcial | Salvar/carregar OK 21/12 (Jean); resto não conferido. P#9 muda a sobra pra pilha ao lado |
+| ENT-02 | (7) Entregar com a mão junto com aldeão → obra aceita só o que falta, resto fica na mão; Esc, chacoalhar ou arremessar sobre o lote não conta; aldeões terminam e lote fica limpo | OK 21/12 | P#9 muda a sobra pra pilha ao lado |
 | ENT-03 | (8) Armazém e casa girados em terreno inclinado → sem capim sobre a base; cancelar um logo após confirmar; no pronto, câmera baixa pelo lado alto: terreno não esconde base nem porta | Não conferido | Bug visto 21/12: morrinho atravessa a laje. P#13 |
 
 ## Ritmo
@@ -46,10 +46,10 @@ Base: checklist de 21/12, versão main d01e4b4 (mesma do .exe de 21/12). Número
 | OBR-01 | (10) Construir casa, santuário, totem e armazém → base de pedra, prédio sobe do chão com andaime, telhado só no fim | OK 21/12 | |
 | OBR-02 | (11) Placa da obra → mostra fase (Fundação, Paredes, Acabamento) ou contador se faltar material; ao terminar base e andaime somem, cor normal | OK 21/12 | P#4: placa só com a mão em cima |
 | OBR-03 | (12) Câmera bem perto de obra na fase Paredes, girando → sem buraco nem sombra estranha; a 1ª obra da partida não trava | OK 21/12 | |
-| OBR-04 | (13) Carregar save antigo (antes das obras subirem) com obra pela metade → prédio em tamanho normal, cortado na altura certa | Opcional | Só com save antigo |
+| OBR-04 | (13) Carregar save antigo (antes das obras subirem) com obra pela metade → prédio em tamanho normal, cortado na altura certa | OK 21/12 | Só com save antigo |
 | OBR-05 | (14) Casa e armazém em obra, girar câmera → casa só toras, armazém toras e pedras; pilhas crescem com entregas e diminuem construindo; mão não pega; estrada sem pilhas | OK 21/12 | |
 | OBR-06 | (15) Armazém em obra pela metade, demolir com martelo e recolher → volta o que estava no lote + 75% do usado | OK 21/12 | |
-| OBR-07 | (16) Rua comprida → aldeão usa a mesma carga em vários pedaços; tronco na emenda de extensão meio pronta e demolir a extensão → rua antiga usável, aldeões desviam; demolir obra de casa entre outras não engasga | Não conferido | |
+| OBR-07 | (16) Rua comprida → aldeão usa a mesma carga em vários pedaços; tronco na emenda de extensão meio pronta e demolir a extensão → rua antiga usável, aldeões desviam; demolir obra de casa entre outras não engasga | OK 21/12 |  |
 | OBR-08 | (17) Madeira só pra uma casa, confirmar duas → a mais antiga recebe primeiro, a outra espera com contador e volta sozinha | OK 21/12 | |
 | OBR-09 | (18) Salvar com aldeão indo buscar madeira pra obra e com a madeira na mão dele; repetir com estrada → totais batem, nada trava | Auto OK 21/12 (salvar_test) | |
 | OBR-10 | (19) Obra com parte da madeira entregue, demolir → pilhas que dá pra pegar, lote livre; repetir com estrada em obra | OK 21/12 | |
