@@ -29,6 +29,13 @@ var esforco := Vector2.ZERO
 var alvo_anterior := Vector3.ZERO
 var relaxamento := 0.0
 var peso := 0.0
+# Item 2 (Jean 21 dez): a mão passa por cima do que é sólido (chão em encosta, casas, árvores, pedras).
+# Pontos da parte de baixo da mão (da ponta ao punho), em relação ao ponto de contato, do quadro anterior.
+var embaixo_da_mao: Array[Vector3] = []
+# Quanto a mão está subindo por cima do que tem embaixo (suavizado).
+var acima := 0.0
+var caixa_da_mao := AABB()
+const FOLGA_ACIMA := 0.35
 
 # Volume da caixa local na escala do mundo. Girar a pedra não altera o peso.
 const VOLUME_MAXIMO := 12.0
@@ -175,6 +182,107 @@ func pegar(objeto: Node3D, fogo: bool, caixa: AABB) -> void:
 	else:
 		altura = {"arvore_b":0.75,"pinheiro":0.85}.get(tipo,0.62) * objeto.scale.y
 
+# Item 2: quanto a mão precisa subir, no ponto alvo, pra parte de baixo dela (da ponta ao punho) e do que
+# ela segura ficar acima do chão, dos telhados, das árvores, das pedras e das pilhas. Com algo aceso pra
+# pegar, só o chão conta: ela desce até o objeto como antes. O que ela segura não conta como obstáculo.
+func folga_embaixo(vila: Node3D, alvo: Vector3) -> float:
+	if embaixo_da_mao.is_empty():
+		return 0.0
+	var so_chao: bool = vila.iluminado != null
+	var falta := 0.0
+	var perto := []
+	var centro := Vector2(alvo.x, alvo.z)
+	if not so_chao:
+		# Só o que está perto da mão (a mão inteira cabe em uns 7 m). Distância antes de tudo, é barato.
+		for objeto: Node3D in vila.caixas:
+			if absf(objeto.position.x - centro.x) > 12 or absf(objeto.position.z - centro.y) > 12:
+				continue
+			if objeto == vila.segurado or not objeto.visible or objeto in vila.voos:
+				continue
+			if objeto not in vila.rotinas.reservas and objeto not in vila.lenha.pilhas:
+				continue
+			var caixa: AABB = objeto.global_transform * vila.caixas[objeto]
+			# Deitada, a caixa alinhada ao mundo fica enorme: vale a faixa do tronco.
+			if vila.arvore_deitada(objeto):
+				caixa = caixa.grow(-0.25 * minf(caixa.size.x, caixa.size.z))
+			perto.append([Rect2(caixa.position.x, caixa.position.z, caixa.size.x, caixa.size.z), caixa.end.y])
+		for extra in predios_sem_caixa(vila):
+			if extra[0].grow(8).has_point(centro):
+				perto.append(extra)
+	var solidos: Dictionary = {} if so_chao else vila.solidos_dos_lotes()
+	for desvio in embaixo_da_mao:
+		var q := Vector3(alvo.x + desvio.x, alvo.y, alvo.z + desvio.z)
+		var p := Vector2(q.x, q.z)
+		var topo := -INF
+		var chao = vila.solo_em(q)
+		if chao != null:
+			topo = chao.y
+		for lote: Rect2 in solidos:
+			if lote.has_point(p):
+				var s: Dictionary = solidos[lote]
+				var l: Vector3 = s.inversa * (q - s.centro)
+				if absf(l.x) < s.meia.x + 0.2 and absf(l.z) < s.meia.z + 0.2:
+					topo = maxf(topo, s.centro.y + s.meia.y)
+		for item in perto:
+			if item[0].has_point(p):
+				topo = maxf(topo, item[1])
+		if is_finite(topo):
+			# A parte de baixo da mão (ou do que ela segura) nesse ponto fica desvio.y acima do ponto de contato.
+			falta = maxf(falta, topo + FOLGA_ACIMA - (alvo.y + desvio.y))
+	return falta
+
+# Templo, poço, depósito e armazéns (fora da caixa girada do item 19): caixa do modelo no mundo.
+var _predios_extras := []
+var _predios_extras_conta := -1
+func predios_sem_caixa(vila: Node3D) -> Array:
+	var nos: Array = []
+	for nome in ["Templo", "Poco", "Deposito"]:
+		if vila.has_node(nome):
+			nos.append(vila.get_node(nome))
+	for local in vila.armazens.locais:
+		if is_instance_valid(local) and local not in nos:
+			nos.append(local)
+	if nos.size() == _predios_extras_conta:
+		return _predios_extras
+	_predios_extras_conta = nos.size()
+	_predios_extras = []
+	for n: Node3D in nos:
+		var lim := AABB(n.global_position, Vector3.ZERO)
+		for parte: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			if parte.mesh != null:
+				lim = lim.merge(parte.global_transform * parte.get_aabb())
+		_predios_extras.append([Rect2(lim.position.x, lim.position.z, lim.size.x, lim.size.z), lim.end.y])
+	return _predios_extras
+
+# Guarda os pontos de baixo da mão no quadro atual (relativos ao ponto de contato), pro próximo quadro:
+# em cada uma das 3×3 colunas da caixa da mão, o ponto mais baixo (girada, muda de canto). Segurando
+# algo, entram também os cantos de baixo dele.
+func medir_embaixo(objeto: Node3D, caixa_objeto: AABB) -> void:
+	if caixa_da_mao == AABB():
+		var primeira := true
+		var inversa := mao.global_transform.affine_inverse()
+		for parte: MeshInstance3D in mao.find_children("*", "MeshInstance3D", true, false):
+			var dela := (inversa * parte.global_transform) * parte.get_aabb()
+			caixa_da_mao = dela if primeira else caixa_da_mao.merge(dela)
+			primeira = false
+		if primeira:
+			return
+	embaixo_da_mao.clear()
+	var lim := caixa_da_mao
+	for i in 3:
+		for k in 3:
+			var mais_baixo := Vector3.INF
+			for j in 3:
+				var g := mao.global_transform * (lim.position + lim.size * Vector3(i / 2.0, j / 2.0, k / 2.0))
+				if g.y < mais_baixo.y:
+					mais_baixo = g
+			embaixo_da_mao.append(mais_baixo - ponto)
+	if objeto != null and caixa_objeto != AABB():
+		var dele := objeto.global_transform * caixa_objeto
+		for canto in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0.5, 0.5)]:
+			var g := Vector3(dele.position.x + dele.size.x * canto.x, dele.position.y, dele.position.z + dele.size.z * canto.y)
+			embaixo_da_mao.append(g - ponto)
+
 func ensinar(afago: bool) -> void:
 	carinho = afago
 	gesto = 0.85 if carinho else 0.44
@@ -240,6 +348,11 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	else:
 		var onda := 0.10 * sin(tempo * 1.85) + 0.055 * sin(tempo * 2.73)
 		alvo = solo + Vector3.UP * (lerpf(elevacao, 1.2 + altura - 0.28 * peso, f) + onda * relaxamento)
+		# Item 2: por cima do que tem embaixo da mão inteira. Puxando o mapa ou apontando (obras, estrada),
+		# a ponta fica no ponto do mouse.
+		var falta := 0.0 if puxando or apontar else folga_embaixo(vila, alvo)
+		acima = move_toward(acima, falta, dt * (14.0 if falta > acima else 5.0) * clampf(absf(falta - acima), 1.0, 3.0))
+		alvo.y += acima
 	if ponto == Vector3.INF:
 		ponto = alvo
 		inclinacao = Vector2.ZERO
@@ -269,6 +382,7 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	mao.position = ponto - ossos.global_basis * contato
 	if objeto:
 		objeto.position = ponto if fogo else vila.origem.lerp(ponto - Vector3.UP * altura,f)
+	medir_embaixo(objeto if objeto and not fogo else null, vila.caixas.get(objeto, AABB()) if objeto else AABB())
 	var passo := 1-exp(-dt*(14 if objeto else 10))
 	var apertar := f if objeto or fogo else 0.0
 	curvas = curvas.lerp(destino.lerp(CURVAS[forma],apertar),passo)

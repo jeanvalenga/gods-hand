@@ -260,6 +260,7 @@ func testar() -> void:
 	ok = testar_parede_das_casas(vila) and ok
 	ok = testar_nada_dentro_de_predio(vila) and ok
 	ok = testar_impacto_de_pedra(vila) and ok
+	ok = testar_mao_por_cima(vila) and ok
 	ok = (await testar_encosta(vila)) and ok
 	ok = testar_ritmo_longe(vila) and ok
 	ok = testar_curvas(vila) and ok
@@ -4596,6 +4597,108 @@ func testar_impacto_de_pedra(vila) -> bool:
 	vila.tutu.alinhar(alinhamento - vila.milagres.alinhamento)
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Impacto de pedra ", resultados, " ", ok)
+	return ok
+
+# Item 2 (Jean 21 dez): a mão inteira (da ponta ao punho) passa por cima de telhados, copas, pedras e
+# da encosta, sobe e desce suave, e desce até o que vai pegar.
+func parte_de_baixo_da_mao(rig) -> float:
+	var menor := INF
+	for desvio in rig.embaixo_da_mao:
+		menor = minf(menor, rig.ponto.y + desvio.y)
+	return menor
+
+func pairar(vila, rig, chao: Vector3, quadros: int) -> float:
+	var maior_pulo := 0.0
+	for i in quadros:
+		var antes: float = rig.ponto.y if is_finite(rig.ponto.y) else 0.0
+		vila.tempo += 1.0 / 60
+		rig.atualizar(vila, chao, 1.0 / 60)
+		if i > 0 or is_finite(antes):
+			maior_pulo = maxf(maior_pulo, absf(rig.ponto.y - antes))
+	return maior_pulo
+
+func testar_mao_por_cima(vila) -> bool:
+	var r = vila.rotinas
+	var rig = vila.mao
+	var resultados := {}
+	vila.destacar(null)
+	var segurado_antes = vila.segurado
+	vila.segurado = null
+	# Começa na grama, longe de tudo.
+	var grama = vila.solo_em(Vector3(40, 0, 75))
+	pairar(vila, rig, grama, 90)
+	# Telhado de uma casa: a parte de baixo da mão fica acima dele, sem pulo de um quadro pro outro.
+	var casa: Node3D = vila.construcao.casas_em_ordem()[0]
+	var lote: Rect2
+	for f: Rect2 in vila.fixos:
+		if f.has_point(r.plano(casa.global_position)) and (lote == Rect2() or f.get_area() < lote.get_area()):
+			lote = f
+	var s: Dictionary = vila.solidos_dos_lotes()[lote]
+	var topo: float = s.centro.y + s.meia.y
+	var chao_casa = vila.solo_em(s.centro)
+	pairar(vila, rig, chao_casa - Vector3(3, 0, 0), 60)
+	var pulo := pairar(vila, rig, chao_casa, 90)
+	# Cada ponto de baixo da mão que fica em cima da casa está acima do telhado (o punho pode passar do lado).
+	var por_cima := true
+	var em_cima_da_casa := 0
+	for desvio in rig.embaixo_da_mao:
+		var q: Vector3 = rig.ponto + desvio
+		var l: Vector3 = s.inversa * (q - s.centro)
+		if absf(l.x) < s.meia.x and absf(l.z) < s.meia.z:
+			em_cima_da_casa += 1
+			por_cima = por_cima and q.y > topo + 0.1
+	resultados.telhado = por_cima and em_cima_da_casa > 0
+	resultados.suave = pulo < 0.6
+	# Árvore em pé: a mão sobe por cima da copa. Acesa (a mão vai pegar), ela desce até a árvore.
+	var em_pe: Array = r.reservas.keys().filter(func(n): return is_instance_valid(n) and n in vila.caixas and not n.scene_file_path.ends_with("/pedra.glb") and n not in vila.voos and not vila.arvore_deitada(n) and Vector2(n.position.x, n.position.z).distance_to(Vector2(s.centro.x, s.centro.z)) > 12)
+	if em_pe.is_empty():
+		print("Mão por cima: sem árvore em pé")
+		return false
+	var arvore: Node3D = em_pe.front()
+	var copa: float = (arvore.global_transform * vila.caixas[arvore]).end.y
+	pairar(vila, rig, vila.solo_em(arvore.position), 120)
+	resultados.copa = parte_de_baixo_da_mao(rig) > copa + 0.1
+	vila.iluminado = arvore
+	pairar(vila, rig, vila.solo_em(arvore.position), 120)
+	resultados.desce_pra_pegar = rig.ponto.y < copa
+	vila.iluminado = null
+	# Segurando uma pedra por cima da casa: a pedra (pendurada embaixo da mão) também passa por cima.
+	var pedra: Node3D = r.reservas.keys().filter(func(n): return is_instance_valid(n) and n in vila.caixas and n.scene_file_path.ends_with("/pedra.glb") and n not in vila.voos).front()
+	var lugar_da_pedra: Vector3 = pedra.position
+	vila.segurado = pedra
+	vila.origem = pedra.position
+	pairar(vila, rig, chao_casa - Vector3(4, 0, 0), 60)
+	pairar(vila, rig, chao_casa, 120)
+	resultados.segurando_por_cima = (pedra.global_transform * vila.caixas[pedra]).position.y > topo + 0.05
+	vila.segurado = null
+	pairar(vila, rig, grama, 30)
+	pedra.position = lugar_da_pedra
+	# Encosta: nenhum ponto de baixo da mão (até o punho) entra no morro.
+	var encosta := Vector3.INF
+	var maior := 0.0
+	for x in range(-150, 150, 6):
+		for z in range(-150, 150, 6):
+			var a = vila.solo_em(Vector3(x, 0, z))
+			var b = vila.solo_em(Vector3(x + 3, 0, z))
+			if a != null and b != null and a.y > 2 and absf(b.y - a.y) > maior and not vila.fixos.any(func(f: Rect2): return f.grow(8).has_point(Vector2(x, z))):
+				maior = absf(b.y - a.y)
+				encosta = a
+	pairar(vila, rig, encosta, 120)
+	var dentro_do_morro := false
+	for desvio in rig.embaixo_da_mao:
+		var q: Vector3 = rig.ponto + desvio
+		var chao = vila.solo_em(q)
+		dentro_do_morro = dentro_do_morro or (chao != null and q.y < chao.y + 0.05)
+	resultados.encosta = encosta != Vector3.INF and not dentro_do_morro
+	# Apontando (obra), a ponta fica no ponto, mesmo sobre o telhado (a obra não vai em cima de casa).
+	vila.construcao.tipo = "Casa"
+	pairar(vila, rig, chao_casa, 60)
+	resultados.apontar_no_ponto = absf(rig.acima) < 0.01
+	vila.construcao.tipo = ""
+	pairar(vila, rig, grama, 90)
+	vila.segurado = segurado_antes
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Mão por cima ", resultados, " encosta ", snappedf(maior, 0.1), " ", ok)
 	return ok
 
 func dentro_da_casa(vila, lote: Rect2, ponto: Vector3, folga: float) -> bool:

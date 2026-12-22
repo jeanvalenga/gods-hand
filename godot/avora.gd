@@ -932,7 +932,8 @@ func soltar(chao: Variant) -> void:
 	var ponto := destino(chao)
 	if segurado == milagres.bola:
 		amostrar(ponto)
-		segurado.position = ponto + Vector3.UP * 1.2
+		# Item 2: a mão pode estar mais alta (por cima de telhado ou copa); a bola sai de onde ela está.
+		segurado.position = ponto + Vector3.UP * (1.2 + mao.acima)
 		voos[segurado] = impulso_do_arrasto()
 		milagres.lancar(segurado)
 		segurado.create_tween().tween_property(segurado, "scale", Vector3.ONE * 2.2, 0.2)
