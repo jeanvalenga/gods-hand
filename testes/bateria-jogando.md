@@ -278,6 +278,7 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 | CON-09 | Menu aberto, passar o mouse por cima do painel → a mão fica parada no último ponto do chão, nada é pego nem construído por baixo do painel | Não conferido | |
 | CON-10 | Com uma construção na mão, clicar em Construir → solta o molde e abre o menu; Demolir com o menu aberto → fecha e pega o martelo | Auto OK 22/12 (menu_construcoes_test) | |
 | CON-11 | Abrir o menu várias vezes e começar partida nova → miniaturas aparecem na hora, sem engasgo ao abrir | Não conferido | Feitas uma vez só por sessão (Auto OK) |
+| CON-12 | Mão parada sobre o armazém (aparece o estoque) e apertar B → a dica do armazém some e nada do mundo fica aceso enquanto o menu está aberto; fechar o menu → a dica volta com a mão parada | Auto OK 22/12 (menu_construcoes_test) | Revisão do GPTÉCO da 3C.1 |
 
 ## Desempenho
 

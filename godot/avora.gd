@@ -1012,7 +1012,10 @@ func _physics_process(dt: float) -> void:
 	construcao.limpar_da_fila()
 	construcao.posicionar_barras(chao)
 	milagres.mirar(chao)
-	if chao != null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "":
+	# Revisão do GPTÉCO da 3C.1: com o menu de construções aberto, nada do mundo acende nem mostra dica
+	# (o estoque do armazém cobria o custo dos cartões).
+	var catalogo_aberto: bool = construcao.catalogo.aberto()
+	if chao != null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto:
 		destacar(escolher(chao))
 	else:
 		destacar(null)
@@ -1022,7 +1025,7 @@ func _physics_process(dt: float) -> void:
 		construcao.aviso.text = ""
 	# R13: apontar uma casa mostra quantos moram nela (ex.: 2/3).
 	var texto_casa := ""
-	var mao_livre: bool = chao != null and iluminado == null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == ""
+	var mao_livre: bool = chao != null and iluminado == null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto
 	# R15: a ponta de rua sob a mão ganha um anel; dali o arrasto puxa uma estrada nova.
 	construcao.destacar_ponta(chao if mao_livre else null)
 	var predio: Node3D = construcao.predio_no_raio(chao) if mao_livre else null

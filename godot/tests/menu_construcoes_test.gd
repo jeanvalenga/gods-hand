@@ -101,6 +101,24 @@ func testar() -> void:
 	conferir(m.custos["Celeiro"].madeira.theme_type_variation == "CustoObra", "Com material o número volta ao normal")
 	m.mostrar_descricao("Celeiro")
 	conferir(m.descricao.text.begins_with(tr("Celeiro")) and m.descricao.text.contains(tr("DESC_CELEIRO")), "Descrição do cartão no topo do painel")
+	m.fechar()
+	# Revisão do GPTÉCO: mão sobre o armazém com o menu aberto não mostra o estoque por cima dos cartões.
+	v.set_physics_process(true)
+	var deposito: Node3D = v.get_node("Deposito")
+	var alvo: Vector2 = v.camera.unproject_position(deposito.global_position + Vector3.UP * 1.5)
+	var mexer := InputEventMouseMotion.new()
+	mexer.position = alvo
+	v.mouse(mexer)
+	v.cursor = alvo
+	for i in 60:
+		v._physics_process(1.0 / 60)
+	var com_dica: bool = c.aviso.visible and not c.aviso.text.is_empty()
+	m.abrir()
+	for i in 60:
+		v._physics_process(1.0 / 60)
+	conferir(com_dica and not c.aviso.visible and v.iluminado == null, "Menu aberto esconde a dica do armazém sob a mão")
+	m.fechar()
+	v.set_physics_process(false)
 	# Construir com uma construção na mão abre o menu e solta o molde.
 	m.fechar()
 	c.selecionar("Casa")
