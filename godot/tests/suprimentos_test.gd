@@ -492,6 +492,16 @@ func testar_copiar_obra() -> void:
 	segurar(v,pilha)
 	v.largar(o.alvo)
 	conferir(c.tipo == "" and o.entregue.madeira == 7,"Com material na mão, a obra recebe em vez de copiar")
+	# Item 4 (Rodada D): a placa só aparece com a mão em cima da obra.
+	v.alvo = o.alvo
+	v.distancia = 20
+	v.atualizar_camera()
+	c.posicionar_barras(null)
+	var sem_mao: bool = not o.placa.visible
+	c.posicionar_barras(v.solo_em(o.alvo + Vector3(20,0,0)))
+	var longe: bool = not o.placa.visible
+	c.posicionar_barras(o.alvo)
+	conferir(sem_mao and longe and o.placa.visible,"Placa da obra só com a mão em cima")
 	v.queue_free()
 
 # O recorte remove índices, mas conserva os vértices na malha do setor.

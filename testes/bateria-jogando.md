@@ -74,7 +74,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | OBR-01 | (10) Construir casa, santuário, totem e armazém → base de pedra, prédio sobe do chão com andaime, telhado só no fim | OK 21/12 | |
-| OBR-02 | (11) Placa da obra → mostra fase (Fundação, Paredes, Acabamento) ou contador se faltar material; ao terminar base e andaime somem, cor normal | OK 21/12 | P#4: placa só com a mão em cima |
+| OBR-02 | (11) Placa da obra (com a mão em cima) → mostra fase (Fundação, Paredes, Acabamento) ou contador se faltar material; ao terminar base e andaime somem, cor normal | Não conferido | Item 4 (Rodada D, 22/12): placa só com a mão em cima |
 | OBR-03 | (12) Câmera bem perto de obra na fase Paredes, girando → sem buraco nem sombra estranha; a 1ª obra da partida não trava | OK 21/12 | |
 | OBR-04 | (13) Carregar save antigo (antes das obras subirem) com obra pela metade → prédio em tamanho normal, cortado na altura certa | OK 21/12 | Só com save antigo |
 | OBR-05 | (14) Casa e armazém em obra, girar câmera → casa só toras, armazém toras e pedras; pilhas crescem com entregas e diminuem construindo; mão não pega; estrada sem pilhas | OK 21/12 | |
@@ -85,7 +85,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | OBR-10 | (19) Obra com parte da madeira entregue, demolir → pilhas que dá pra pegar, lote livre; repetir com estrada em obra | OK 21/12 | |
 | OBR-11 | (20) Armazém pela barra (10 madeiras, 4 pedras), copiar e girar um pronto → pilhas no lote, dica com a mão parada, estoque somando no topo | OK 21/12 | Save antigo: sobra no depósito inicial (opcional) |
 | OBR-12 | (21) Encher um armazém → aldeões e Tutu levam pro próximo; todos cheios, largam no pátio do mais perto (até 2 pilhas de madeira e 2 de pedra por armazém); salvar com alguém no caminho → carga chega uma vez | Não conferido | Item 5 (Rodada D, 22/12) |
-| OBR-13 | (22) Casa e estrada em obra, girar e aproximar → barra acompanha, "Falta madeira" aparece e some, barra some ao concluir; Tutu e vitória sem porcentagem | OK 21/12 | P#4 |
+| OBR-13 | (22) Casa e estrada em obra → sem a mão em cima nada aparece; mão parada sobre o lote (ou sobre a estrada em obra) → barra, estágio/contador e "Falta madeira" aparecem e somem ao tirar a mão; na estrada comprida a placa aparece onde a mão está; barra some ao concluir; Tutu e vitória sem porcentagem | Não conferido | Item 4 (Rodada D, 22/12) |
 | OBR-14 | (23) Copiar casa pronta, girar e construir; sem madeira molde vermelho; pronta ganha 3 vagas e morador entra pela porta; salvar com ele dentro → sai pela mesma porta, sem duplicar | OK 21/12 | |
 | OBR-16 | Mão vazia, clicar numa obra (fundação ou no meio) girada → vira molde do mesmo tipo e rotação; construir → obra nova do zero (contador 0); com madeira ou pedra na mão o clique na obra continua sendo entrega | Não conferido | Item 15 (Rodada D, 22/12) |
 | OBR-15 | (24) Sem árvores livres → aldeões parados 10–20 s (normal 1–5 s); soltar árvore → só um vai buscar; obra com até 3; pegar um com a mão → outro assume | OK 21/12 | P#18 limite por tamanho |

@@ -910,7 +910,7 @@ func _physics_process(dt: float) -> void:
 	camera.environment.fog_light_color = camera.environment.background_color
 	construcao.atualizar(chao)
 	construcao.limpar_da_fila()
-	construcao.posicionar_barras()
+	construcao.posicionar_barras(chao)
 	milagres.mirar(chao)
 	if chao != null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "":
 		destacar(escolher(chao))

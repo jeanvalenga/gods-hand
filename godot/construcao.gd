@@ -1823,14 +1823,33 @@ static func parte_da_trilha(pontos: PackedVector2Array, de: float, ate: float) -
 	return parte
 
 # Projetar após mover a câmera mantém a barra legível em qualquer zoom.
-func posicionar_barras() -> void:
+# Item 4 (Jean 21 dez): a placa da obra (barra, estágio, contador e aviso de falta) só aparece com a mão
+# em cima da obra: o lote do prédio, ou a faixa da estrada em obra. Fora disso nada fica visível.
+func mao_em_cima(obra: Dictionary, chao: Variant) -> bool:
+	if chao == null:
+		return false
+	var q := Vector2(chao.x, chao.z)
+	if obra.tipo != "Estrada":
+		return obra.lote.has_point(q)
+	var trilha = obra.trilha
+	for i in range(1, trilha.size()):
+		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, trilha[i - 1], trilha[i])) <= MEIA_LARGURA + 0.8:
+			return true
+	return false
+
+func posicionar_barras(chao: Variant = null) -> void:
 	var ocupadas: Array[Rect2] = []
 	for obra in obras:
 		var barra: ProgressBar = obra.placa
-		barra.visible = vila.camera.is_position_in_frustum(obra.posicao_placa)
+		var em_cima := mao_em_cima(obra, chao)
+		# Estrada comprida: a placa aparece onde a mão está, não só no começo do traçado.
+		var ancora: Vector3 = obra.posicao_placa
+		if em_cima and obra.tipo == "Estrada":
+			ancora = chao + Vector3.UP * 2
+		barra.visible = em_cima and vila.camera.is_position_in_frustum(ancora)
 		if not barra.visible:
 			continue
-		var centro: Vector2 = vila.camera.unproject_position(obra.posicao_placa)
+		var centro: Vector2 = vila.camera.unproject_position(ancora)
 		var posicao := (centro - barra.size * 0.5).round()
 		var area := Rect2(posicao, barra.size)
 		var aviso: Label = barra.get_node("FaltaMadeira")
