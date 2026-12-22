@@ -69,6 +69,7 @@ func testar() -> void:
 	await testar_chuva()
 	await testar_obra_e_martelo()
 	await testar_mira()
+	await testar_colado()
 	await testar_save()
 	print("TUDO OK" if sucesso else "FALHOU")
 	quit(0 if sucesso else 1)
@@ -185,7 +186,7 @@ func testar_obra_e_martelo() -> void:
 	c.trabalhar(o, o.total * 0.5)
 	conferir(not o.canteiro.andaime.visible, "Campo não tem andaime")
 	var lote: Rect2 = o.lote
-	conferir(lote in v.fixos, "Em obra o lote é ocupado")
+	conferir(lote not in v.fixos and v.campos.ocupa(lote.get_center()) and not v.rotinas.mapa.is_point_solid(Vector2i(roundi(lote.get_center().x), roundi(lote.get_center().y))), "Em obra o campo ocupa o chão sem entrar nos fixos nem bloquear a passagem")
 	c.trabalhar(o, o.total * 0.5)
 	v.campos.atualizar(0.0)
 	var n: Node3D = o.modelo
@@ -271,6 +272,98 @@ func testar_mira() -> void:
 		conferir(c.demolicao.alvo_em(m.position).get("obra") == outra, "Obra de campo: no meio do lote o martelo pega a obra")
 	else:
 		conferir(false, "Segunda obra de campo posta")
+	v.queue_free()
+	await process_frame
+
+# Jean (22 dez): dá pra fazer campo colado em campo, mesmo com o vizinho ainda em obra. O molde gruda
+# na borda do vizinho, alinhado; casa continua sem entrar em campo.
+func testar_colado() -> void:
+	var v = await ilha()
+	var c = v.construcao
+	var o := obra(v)
+	conferir(not o.is_empty(), "Primeiro campo em obra")
+	if o.is_empty():
+		v.queue_free()
+		await process_frame
+		return
+	var vizinho: Node3D = o.modelo
+	var meia: float = c.fichas["Campo"].raio
+	var lado := Vector2(1, 0).rotated(-vizinho.rotation.y)
+	var ao_longo := Vector2(0, 1).rotated(-vizinho.rotation.y)
+	var base := Vector2(vizinho.position.x, vizinho.position.z)
+	var colado := {}
+	# Tenta os quatro lados: mouse 0,6 m longe da borda e 0,8 m fora da fileira.
+	c.selecionar("Campo")
+	for direcao in [lado, -lado, ao_longo, -ao_longo]:
+		var outra: Vector2 = ao_longo if direcao.abs().is_equal_approx(lado.abs()) else lado
+		var mouse: Vector2 = base + direcao * (2 * meia + 0.6) + outra * 0.8
+		var solo = v.solo_em(Vector3(mouse.x, 0, mouse.y))
+		if solo == null:
+			continue
+		c.atualizar(solo)
+		if c.valido:
+			colado = {direcao = direcao, centro = Vector2(c.molde.position.x, c.molde.position.z), giro = c.molde.rotation.y}
+			break
+	conferir(not colado.is_empty(), "Campo colado no vizinho em obra fica verde")
+	if not colado.is_empty():
+		# Encostado na borda de um campo (o vizinho em obra ou um do mapa, o mais perto), com o giro dele.
+		var encostado := false
+		for f in v.campos.todos():
+			var q: Vector2 = f.local(colado.centro).abs()
+			for e in 2:
+				if absf(q[e] - (f.meia[e] + meia)) < 0.01 and q[1 - e] < f.meia[1 - e] + meia:
+					encostado = true
+		conferir(encostado, "O molde gruda encostado na borda do campo do lado")
+		c.confirmar()
+		var segunda: Dictionary = c.obras.back()
+		conferir(segunda != o and segunda.tipo == "Campo", "Segunda obra posta colada na primeira")
+		# Os dois em obra, depois os dois prontos.
+		pronta(v, o)
+		pronta(v, segunda)
+		conferir(v.campos.lista.size() == 5 and v.campos.em_obra.is_empty(), "Os dois ficam prontos, colados")
+		# Com o vizinho pronto também encosta: um terceiro do outro lado.
+		c.selecionar("Campo")
+		var oposto: Vector2 = base - colado.direcao * (2 * meia + 0.4)
+		var solo = v.solo_em(Vector3(oposto.x, 0, oposto.y))
+		if solo != null:
+			c.atualizar(solo)
+			conferir(c.valido or c.motivo_predio == tr("MOTIVO_INCLINADO") or c.molde.position.distance_to(Vector3(oposto.x, c.molde.position.y, oposto.y)) > 0.0, "Colado num campo pronto também vale (ou o chão dali é ladeira)")
+		c.cancelar()
+	# Molde de campo por cima de outro (metade dentro): vermelho.
+	c.selecionar("Campo")
+	var meio = v.solo_em(Vector3(base.x, 0, base.y) + Vector3(lado.x, 0, lado.y) * meia)
+	c.atualizar(meio)
+	conferir(not c.valido, "Campo por cima de outro campo é recusado")
+	c.cancelar()
+	# Casa colada encostando no campo pronto: não entra nem 20 cm.
+	c.selecionar("Casa")
+	var hm: float = c.fichas["Casa"].raio_mundo()
+	var casa_dentro: Vector2 = base - colado.get("direcao", lado) * (meia + hm - 0.2)
+	var solo_casa = v.solo_em(Vector3(casa_dentro.x, 0, casa_dentro.y))
+	c.giro_manual = true
+	c.angulo = vizinho.rotation.y
+	c.atualizar(solo_casa)
+	conferir(not c.valido and v.campos.invade(Vector2(c.molde.position.x, c.molde.position.z), c.molde.rotation.y, Vector2.ONE * hm), "Casa 20 cm dentro do campo é recusada")
+	c.cancelar()
+	# Encaixe isolado, com um vizinho só (giro 0,3): perto da fileira alinha, longe da fileira só encosta,
+	# longe demais não gruda.
+	var so_um = preload("res://campos.gd").new(v)
+	var f = preload("res://campos.gd").Campo.new()
+	f.centro = Vector2(10, 20)
+	f.giro = 0.3
+	f.meia = Vector2.ONE * meia
+	so_um.lista.append(f)
+	var em := func(x: float, z: float) -> Vector2: return f.centro + Vector2(x, z).rotated(-f.giro)
+	var e1 = so_um.encaixar(em.call(2 * meia + 0.6, 0.8), Vector2.ONE * meia)
+	conferir(e1 != null and e1[0].distance_to(em.call(2 * meia, 0)) < 0.001 and is_equal_approx(e1[1], 0.3), "Encaixe: 0,6 m da borda e 0,8 m fora da fileira → colado e alinhado")
+	var e2 = so_um.encaixar(em.call(-0.4, 2 * meia + 1.0), Vector2.ONE * meia)
+	conferir(e2 != null and e2[0].distance_to(em.call(0, 2 * meia)) < 0.001, "Encaixe do outro lado do campo também alinha")
+	var e3 = so_um.encaixar(em.call(2 * meia + 0.5, 4.0), Vector2.ONE * meia)
+	conferir(e3 != null and e3[0].distance_to(em.call(2 * meia, 4.0)) < 0.001, "4 m fora da fileira: encosta e escorrega junto da borda")
+	conferir(so_um.encaixar(em.call(2 * meia + 2.0, 0), Vector2.ONE * meia) == null, "2 m da borda: não gruda")
+	# Retângulos girados: encostar não é sobrepor; 10 cm dentro é.
+	var C = preload("res://campos.gd")
+	conferir(not C.sobrepoe(Vector2.ZERO, 0.3, Vector2(2, 2), Vector2(4, 0).rotated(-0.3), 0.3, Vector2(2, 2), 0.05) and C.sobrepoe(Vector2.ZERO, 0.3, Vector2(2, 2), Vector2(3.9, 0).rotated(-0.3), 0.3, Vector2(2, 2), 0.05), "Encostar não sobrepõe; 10 cm dentro sobrepõe")
 	v.queue_free()
 	await process_frame
 

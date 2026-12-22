@@ -816,12 +816,13 @@ func lugar_de_arvore(q: Vector2) -> bool:
 			return false
 	return not vila.fixos.any(func(f: Rect2): return f.grow(2).has_point(q))
 
-func livre(p: Vector2, margem: float, estrada: bool) -> bool:
+func livre(p: Vector2, margem: float, estrada: bool, com_campos := true) -> bool:
 	# A estrada pode encostar na borda da praça para ligar nela, mas não entrar.
 	if na_praca(p, FOLGA_PRACA if estrada else 0.0):
 		return false
-	# 3C: campos de trigo (os do mapa e os construídos) no lugar do retângulo fixo dos três do mapa.
-	if vila.campos.ocupa(p, margem):
+	# 3C: campos de trigo (os do mapa, os construídos e os em obra) no lugar do retângulo fixo dos três
+	# do mapa. O molde de prédio confere os campos pelo retângulo inteiro (campos.invade).
+	if com_campos and vila.campos.ocupa(p, margem):
 		return false
 	if estrada:
 		for fixo: Rect2 in vila.fixos:
@@ -859,10 +860,23 @@ func validar_predio(p: Vector3) -> bool:
 		molde.rotation.y = atan2(frente.x, frente.y)
 	else:
 		molde.rotation.y = atan2(rua.x-p.x,rua.y-p.z) if angulo == null else angulo
+	# Campo perto de outro campo: gruda na borda dele, alinhado (Jean, 22 dez).
+	if tipo == vila.campos.TIPO:
+		var encaixe = vila.campos.encaixar(centro, Vector2.ONE * hm)
+		if encaixe != null:
+			var solo = vila.solo_em(Vector3(encaixe[0].x, 0, encaixe[0].y))
+			if solo != null:
+				centro = encaixe[0]
+				p = solo
+				molde.position = p
+				molde.rotation.y = encaixe[1]
 	lote = vila.projecao(molde.transform * AABB(Vector3(-h,0,-h),Vector3(2*h,4,2*h)))
 	for fixo in vila.fixos:
 		if lote.grow(0.5).intersects(fixo):
 			return false
+	# Nenhum prédio entra em campo; campo encosta em campo sem folga (pronto ou em obra).
+	if vila.campos.invade(centro, molde.rotation.y, Vector2.ONE * hm):
+		return false
 	for n in vila.caixas:
 		if n != vila.tutu.carga and n not in vila.voos and lote.grow(0.8).has_point(Vector2(n.position.x,n.position.z)):
 			if n in vila.lenha.pilhas or n.scene_file_path == vila.ALDEAO.resource_path or n.scene_file_path.ends_with("/pedra.glb"):
@@ -876,7 +890,7 @@ func validar_predio(p: Vector3) -> bool:
 		for z in range(-passos,passos+1):
 			var q := centro + (Vector2(x,z)*hm/passos).rotated(-molde.rotation.y)
 			var s = vila.solo_em(Vector3(q.x,0,q.y))
-			if s == null or s.y < 1.3 or s.y > 40 or not livre(q,0,false):
+			if s == null or s.y < 1.3 or s.y > 40 or not livre(q,0,false,false):
 				return false
 			alturas.append(s.y)
 	# Item 13: leve aplaina na altura média, médio corta o alto e ganha base de pedra, íngreme recusa.
@@ -2002,8 +2016,13 @@ func instalar() -> void:
 			molde.get_parent().add_child(obra.base_no)
 		enfileirar_limpeza(obra.canteiro.laje,0)
 		obra.canteiro.avancar(fichas[tipo], 0.0)
-		vila.fixos.append(lote)
-		r.bloquear(lote)
+		# Campo em obra ocupa o chão como o pronto: sem fixos e sem bloquear a passagem (outro campo
+		# pode encostar e os construtores andam por cima).
+		if tipo == vila.campos.TIPO:
+			vila.campos.registrar_obra(obra)
+		else:
+			vila.fixos.append(lote)
+			r.bloquear(lote)
 	obra.placa = BARRA_OBRA.instantiate()
 	obra.posicao_placa = vila.solo_em(obra.alvo) + Vector3.UP * 2
 	obra.placa.hide()
@@ -2171,9 +2190,8 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 			elif obra.tipo == "Celeiro":
 				vila.celeiros.registrar(n)
 			elif obra.tipo == vila.campos.TIPO:
-				# 3C: pronto, o campo deixa de bloquear a passagem (como os do mapa) e começa no broto.
-				demolicao.tirar_dos_fixos(obra.lote)
-				vila.rotinas.liberar_lote(obra.lote)
+				# 3C: pronto, o campo começa no broto (nem a obra nem ele bloqueiam a passagem).
+				vila.campos.tirar_obra(obra)
 				vila.campos.registrar_construido(n)
 			if ficha_de(n).vagas > 0:
 				vila.cenario.registrar(n)
@@ -2312,6 +2330,7 @@ func cancelar_obra(o: Dictionary) -> void:
 	else:
 		vila.fixos.erase(o.lote)
 		r.liberar_lote(o.lote)
+		vila.campos.tirar_obra(o)
 		concluir_limpeza(o.canteiro.laje)
 		o.canteiro.queue_free()
 		devolver_pilhas(o)

@@ -73,6 +73,12 @@ class Campo:
 var v: Node3D
 var lista: Array[Campo] = []
 var iniciais: Array[Campo] = []
+# Campos em obra (modelo da obra -> Campo, sem plantas; a chave é o nó, porque o dicionário da obra
+# muda a cada passo). Ocupam o chão como os prontos: casa, estrada e árvore não
+# entram, outro campo pode encostar, e não bloqueiam a passagem nem entram nos fixos.
+var em_obra := {}
+# Encaixe do molde: a menos disso da borda de outro campo, o molde gruda nela, alinhado.
+const ENCAIXE := 1.5
 var apontado: Campo
 var inicio := Vector2.ZERO
 var espera := 0.0
@@ -224,12 +230,78 @@ func remover(n: Node3D) -> void:
 	if c and not c.inicial:
 		lista.erase(c)
 
-# Algum campo ocupa o ponto (com folga)? Casas, estradas e árvores não entram.
+# Algum campo (pronto ou em obra) ocupa o ponto (com folga)? Casas, estradas e árvores não entram.
 func ocupa(p: Vector2, margem := 0.0) -> bool:
-	for c in lista:
+	for c: Campo in todos():
 		if c.contem(p, margem):
 			return true
 	return false
+
+func todos() -> Array:
+	return lista + em_obra.values()
+
+# Obra de campo posta (construcao.instalar), terminada ou desfeita.
+func registrar_obra(o: Dictionary) -> void:
+	var n: Node3D = o.modelo
+	var c := Campo.new()
+	c.no = n
+	c.centro = Vector2(n.position.x, n.position.z)
+	c.giro = n.rotation.y
+	c.meia = Vector2.ONE * Catalogo.CAMPO_RAIO * n.scale.x
+	em_obra[o.modelo] = c
+
+func tirar_obra(o: Dictionary) -> void:
+	em_obra.erase(o.get("modelo"))
+
+# Os retângulos (centro, giro, meia) se sobrepõem por mais que `tolerancia`? Teste de eixos separadores.
+# Com tolerância positiva, encostar (ou quase) não conta.
+static func sobrepoe(a_centro: Vector2, a_giro: float, a_meia: Vector2, b_centro: Vector2, b_giro: float, b_meia: Vector2, tolerancia := 0.0) -> bool:
+	var eixos := [Vector2.RIGHT.rotated(-a_giro), Vector2.DOWN.rotated(-a_giro), Vector2.RIGHT.rotated(-b_giro), Vector2.DOWN.rotated(-b_giro)]
+	var d := b_centro - a_centro
+	for e: Vector2 in eixos:
+		var ra := a_meia.x * absf(e.dot(Vector2.RIGHT.rotated(-a_giro))) + a_meia.y * absf(e.dot(Vector2.DOWN.rotated(-a_giro)))
+		var rb := b_meia.x * absf(e.dot(Vector2.RIGHT.rotated(-b_giro))) + b_meia.y * absf(e.dot(Vector2.DOWN.rotated(-b_giro)))
+		if absf(d.dot(e)) >= ra + rb - tolerancia:
+			return false
+	return true
+
+# O retângulo invade algum campo (pronto ou em obra)? Campo com campo pode encostar (tolerância de 5 cm);
+# para casa, `folga` afasta.
+func invade(centro: Vector2, giro: float, meia: Vector2, folga := 0.0) -> bool:
+	for c: Campo in todos():
+		if sobrepoe(centro, giro, meia + Vector2.ONE * folga, c.centro, c.giro, c.meia, 0.05):
+			return true
+	return false
+
+# Molde de campo perto de outro campo: gruda na borda dele, com o mesmo giro (ou girado de 90°), e
+# alinhado com ele se a ponta estiver a menos de ENCAIXE. Devolve [centro, giro] ou null.
+func encaixar(centro: Vector2, meia: Vector2) -> Variant:
+	var melhor = null
+	var perto := INF
+	for c: Campo in todos():
+		var q := c.local(centro)
+		# Lado de encosto: o eixo em que o molde está mais pra fora do vizinho.
+		var fora := q.abs() - c.meia - meia
+		var eixo := 0 if fora.x > fora.y else 1
+		var distancia: float = fora[eixo]
+		if distancia > ENCAIXE or distancia < -minf(meia[eixo], c.meia[eixo]):
+			continue
+		var outro := 1 - eixo
+		# Do lado, precisa estar encostado de verdade no comprimento (não só pela quina).
+		if absf(q[outro]) > c.meia[outro] + meia[outro] - 0.5:
+			continue
+		var novo := q
+		novo[eixo] = signf(q[eixo]) * (c.meia[eixo] + meia[eixo])
+		# Alinhado com o vizinho (mesma fileira) quando a diferença é pequena.
+		var desalinho: float = q[outro]
+		if absf(desalinho) < ENCAIXE:
+			novo[outro] = 0.0
+		elif absf(absf(desalinho) - (c.meia[outro] - meia[outro])) < ENCAIXE:
+			novo[outro] = signf(desalinho) * (c.meia[outro] - meia[outro])
+		if absf(distancia) < perto:
+			perto = absf(distancia)
+			melhor = [c.centro + novo.rotated(-c.giro), c.giro]
+	return melhor
 
 func no_ponto(p: Variant) -> Campo:
 	if p == null:

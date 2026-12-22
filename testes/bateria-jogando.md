@@ -257,6 +257,7 @@ Plantio, colheita e entrega no celeiro são da 3D: por enquanto o campo cresce s
 | CMP-05 | Botão Campo de trigo (2 madeira) → molde do tamanho dos campos do mapa, vira de frente pra rua; vermelho em cima de casa, estrada, praça, outro campo ou ladeira (não aceita desnível médio); obra curta sem andaime ("Arando a terra", "Semeando"); pronto começa no broto | Auto OK 22/12 (campo_test) | Conferir o molde e a obra na tela |
 | CMP-06 | Aldeões, Tutu, árvores e pedras passam por cima dos campos (prontos não bloqueiam); casa, estrada e árvore nova não entram neles | Auto OK 22/12 (campo_test, grade e lugar) | Ver um aldeão atravessando o campo |
 | CMP-07 | Martelo no campo construído → afunda e devolve 1 madeira; nos três campos do mapa o martelo diz que não dá. Com o martelo (e com a mão vazia, copiando) mirando uma estrada logo atrás de um campo, com a câmera baixa, pega a estrada e não o campo | Auto OK 22/12 (campo_test) | Conferir a mira com a câmera baixa |
+| CMP-09 | Construir um campo colado em outro, com o vizinho ainda em obra e depois pronto → fica verde; perto da borda (até 1,5 m) o molde gruda nela com o mesmo giro e, perto da fileira, alinhado. Casa e estrada continuam sem entrar em campo nenhum | Auto OK 22/12 (campo_test) | Conferir o encaixe na tela |
 | CMP-08 | Salvar com campos em estágios diferentes (um já com chuva) e carregar → mesmo estágio, mesmo tempo, mesma chuva; save de antes da 3C abre com os campos do mapa como na partida nova | Auto OK 22/12 (campo_test) | Conferir no save de verdade do Jean |
 
 ## Desempenho

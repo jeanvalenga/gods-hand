@@ -211,6 +211,9 @@ func protegido(q: Vector2, corte: Dictionary) -> bool:
 	for r in c.vias:
 		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, r.a, r.b)) < r.raio + 0.5:
 			return true
+	# Campo de trigo (pronto ou em obra) ao lado: a terra e as plantas ficam no chão dele.
+	if vila.campos.ocupa(q, 0.3):
+		return true
 	for k in vila.fixos.size():
 		# O lote do Tutu anda com ele: não trava o chão.
 		if k == vila.indice_tutu:

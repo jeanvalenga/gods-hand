@@ -636,6 +636,7 @@ func demolir_obra(o: Dictionary, volta: Dictionary) -> void:
 			m.esperar()
 	c.obras.erase(o)
 	c.historico.erase(o)
+	v.campos.tirar_obra(o)
 	tirar_dos_fixos(o.lote)
 	r.liberar_lote(o.lote)
 	c.concluir_limpeza(o.canteiro.laje)
