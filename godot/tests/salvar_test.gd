@@ -152,8 +152,9 @@ func testar_mao_e_aldeao() -> void:
 	segurar(v, pilha)
 	v.largar(o.alvo)
 	var na_mao: int = 7 - (custo - 4)
-	conferir(o.entregue.madeira == custo - 4 and v.segurado == pilha and v.lenha.pilhas[pilha].quantidade == na_mao,
-		"7 · Obra aceita só o que falta (%d) e a sobra fica na mão (%d)" % [custo - 4, na_mao])
+	var fora: bool = not o.lote.has_point(Vector2(pilha.position.x, pilha.position.z))
+	conferir(o.entregue.madeira == custo - 4 and v.mao_vazia() and fora and v.lenha.pilhas[pilha].quantidade == na_mao,
+		"7 · Obra aceita só o que falta (%d) e a sobra fica ao lado (%d)" % [custo - 4, na_mao])
 	var entregue: int = o.entregue.madeira
 	v = await recarregar(v)
 	if v == null:
@@ -168,7 +169,8 @@ func testar_mao_e_aldeao() -> void:
 		if o not in v.construcao.obras:
 			break
 	# Mais um pouco: a equipe solta a obra e a sobra solta da mão pode ir pro depósito.
-	for i in 600:
+	# Rodada D: a sobra agora fica numa pilha ao lado da obra e alguém leva ao depósito (demora mais).
+	for i in 1500:
 		r.atualizar(0.1)
 		if ninguem_preso(v) and v.lenha.pilhas.values().all(func(s): return not s.reservado):
 			break

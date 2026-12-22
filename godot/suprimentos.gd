@@ -14,6 +14,10 @@ func falta(o: Dictionary, tipo: String, equipe: Array) -> int:
 
 # Só o gesto deliberado sobre o lote fornece material. Fretes já retirados
 # continuam com seus construtores até a entrega; os só reservados cedem à mão.
+# Itens 9, 10 e 12 (Jean 21 dez): soltar sobre a obra entrega na hora o que ela ainda precisa
+# (vira pilha do canteiro). O que passar fica como pilha no chão ao lado da obra, em vez de
+# voltar pra mão. Árvore sempre vira pilha de madeira; pedra em obra que não usa pedra cai
+# ao lado, inteira, sem entrar. Vale igual pra pilha de madeira ou de pedra na mão.
 func entregar_da_mao(chao: Vector3) -> bool:
 	var n: Node3D = v.segurado
 	var pilha: bool = n in v.lenha.pilhas
@@ -25,12 +29,14 @@ func entregar_da_mao(chao: Vector3) -> bool:
 			continue
 		var tipo := "madeira"
 		var qtd: int
+		var rocha := false
 		if pilha:
 			var saldo = v.lenha.pilhas[n]
 			tipo = saldo.tipo
 			qtd = saldo.quantidade - saldo.reservado
 		elif n.scene_file_path.ends_with("/pedra.glb"):
 			tipo = "pedra"
+			rocha = true
 			qtd = mini(3,v.rotinas.reservas[n])
 		else:
 			qtd = v.lenha.rendimento(n)
@@ -47,34 +53,101 @@ func entregar_da_mao(chao: Vector3) -> bool:
 					break
 				m.esperar()
 				unidades = mini(qtd,falta(o,tipo,equipe))
+		unidades = maxi(unidades,0)
 		v.apertou_em = -1
 		v.chacoalho.zerar()
-		if unidades <= 0:
-			v.som.tocar("cancelar")
-			return true
-		o.entregue[tipo] += unidades
+		if unidades > 0:
+			o.entregue[tipo] += unidades
+		var sobra := qtd - unidades
 		if pilha:
 			v.lenha.pilhas[n].quantidade -= unidades
-			v.lenha.atualizar(n)
-			if n not in v.lenha.pilhas:
+			if v.lenha.pilhas[n].quantidade <= 0:
+				v.lenha.atualizar(n)
 				v.segurado = null
-			else:
+			elif not largar_ao_lado(o,n,ponto):
+				# Sem lugar livre ao lado (raro): a sobra continua na mão, como antes.
+				v.lenha.atualizar(n)
 				v.mao.anterior = null # Recalcular altura e peso da pilha menor.
+		elif rocha and unidades <= 0:
+			# Item 10: pedra em obra que não usa pedra (ou já tem toda) cai inteira ao lado.
+			var lado = v.lugar_ao_lado_da_obra(o,ponto,1.0,n)
+			if lado == null:
+				v.som.tocar("cancelar")
+				return true
+			v.segurado = null
+			v.pousar(n,lado,Vector3.ZERO)
+		elif qtd <= 0:
+			# Árvore sem madeira (já cortada até o fim): só vai pro chão ao lado.
+			var lado = v.lugar_ao_lado_da_obra(o,ponto,1.0,n)
+			if lado == null:
+				v.som.tocar("cancelar")
+				return true
+			v.segurado = null
+			v.pousar(n,lado,Vector3.ZERO)
 		else:
 			v.segurado = null
 			v.remover_arvore(n)
-			if qtd > unidades:
-				# Salvar na mão devolve a sobra ao chão na origem da pegada.
+			var resto := sobra_ao_lado(o,tipo,sobra,ponto) if sobra > 0 else 0
+			if resto > 0:
+				# Sem lugar ao lado: o resto fica na mão como pilha, como antes da Rodada D.
 				var solo = v.solo_em(v.origem)
-				v.segurado = v.lenha.criar(solo if solo != null else chao,qtd-unidades,false,tipo)
+				v.segurado = v.lenha.criar(solo if solo != null else chao,resto,false,tipo)
 				v.pose_original = v.segurado.transform
 				v.pego_no_ar = false
 				v.segurado.position = n.position
 		v.na_mao = v.segurado != null
 		v.construcao.conferir(o)
-		v.som.tocar("entrega")
+		v.som.tocar("entrega" if unidades > 0 else "cancelar")
 		return true
 	return false
+
+# Pilhas soltas do mesmo material encostadas na obra (até 2 m do lote) recebem primeiro.
+func juntar_ao_lado(o: Dictionary, tipo: String, qtd: int, fora: Node3D = null) -> int:
+	var area: Rect2 = o.lote.grow(2.0)
+	for outra: MeshInstance3D in v.lenha.pilhas.keys():
+		if qtd <= 0:
+			break
+		var s = v.lenha.pilhas[outra]
+		if outra == fora or s.tipo != tipo or outra in v.voos or outra == v.segurado:
+			continue
+		if not area.has_point(v.rotinas.plano(outra.position)) or o.lote.has_point(v.rotinas.plano(outra.position)):
+			continue
+		var antes := qtd
+		qtd = s.receber(qtd)
+		if qtd != antes:
+			v.lenha.atualizar(outra)
+	return qtd
+
+# A sobra vira pilha no chão ao lado da obra. Devolve o que não coube em lugar nenhum.
+func sobra_ao_lado(o: Dictionary, tipo: String, qtd: int, de: Vector2) -> int:
+	qtd = juntar_ao_lado(o,tipo,qtd)
+	while qtd > 0:
+		var lado = v.lugar_ao_lado_da_obra(o,de,0.7)
+		if lado == null:
+			break
+		var lote := mini(qtd,v.lenha.MAX_PILHA)
+		v.lenha.criar(lado,lote,false,tipo)
+		qtd -= lote
+	return qtd
+
+# A pilha que estava na mão vai inteira (já sem o entregue) pro chão ao lado da obra.
+func largar_ao_lado(o: Dictionary, n: MeshInstance3D, de: Vector2) -> bool:
+	var s = v.lenha.pilhas[n]
+	s.quantidade = juntar_ao_lado(o,s.tipo,s.quantidade,n)
+	if s.quantidade <= 0:
+		v.lenha.atualizar(n)
+		v.segurado = null
+		return true
+	var lado = v.lugar_ao_lado_da_obra(o,de,0.7,n)
+	if lado == null:
+		return false
+	# Direto no lugar (sem lenha.soltar), igual à sobra da árvore: não entra num armazém vizinho.
+	v.segurado = null
+	n.position = lado
+	n.rotation = Vector3.ZERO
+	n.set_meta("patio", false)
+	v.lenha.atualizar(n)
+	return true
 
 # Uma madeira por trecho cobrado, até quatro por viagem. Não contar duas
 # vezes a carga que outro construtor já reservou ou carrega nesta rua.

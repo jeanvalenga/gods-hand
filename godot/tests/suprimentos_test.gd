@@ -340,6 +340,10 @@ func segurar(v, n: Node3D) -> void:
 	v.na_mao = true
 	v.historico.clear()
 
+func fora_do_lote(v, o: Dictionary, n: Node3D) -> bool:
+	var p: Vector2 = v.rotinas.plano(n.position)
+	return not o.lote.has_point(p) and o.lote.grow(4.0).has_point(p)
+
 func clicar_em(v, alvo: Vector3) -> void:
 	v.alvo = alvo
 	v.distancia = 12
@@ -373,7 +377,16 @@ func testar_mao() -> void:
 	v.largar(o.alvo)
 	segurar(v,r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb"))[0])
 	v.largar(o.alvo)
-	conferir(o.entregue==o.custo and o.aviso==0 and v.na_mao and v.lenha.pilhas[v.segurado].quantidade==2 and r.estoque.madeira==0,"Última árvore abastece a fundação e deixa a sobra na mão")
+	var ao_lado = v.lenha.pilhas.keys().filter(func(p): return v.lenha.pilhas[p].tipo == "madeira")
+	conferir(o.entregue==o.custo and o.aviso==0 and v.mao_vazia() and ao_lado.size()==1 and v.lenha.pilhas[ao_lado[0]].quantidade==2 and fora_do_lote(v,o,ao_lado[0]) and r.estoque.madeira==0,"Última árvore abastece a fundação e a sobra vira pilha ao lado (item 9)")
+	# Árvore sobre obra que não precisa de mais madeira vira pilha inteira ao lado, junto da sobra.
+	var mais = r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb"))[0]
+	var rende_mais: int = v.lenha.rendimento(mais)
+	segurar(v,mais)
+	v.largar(o.alvo)
+	conferir(v.mao_vazia() and mais not in r.reservas and o.entregue==o.custo and v.lenha.pilhas[ao_lado[0]].quantidade==2+rende_mais and v.lenha.pilhas.size()==1,"Árvore em obra já abastecida vira pilha ao lado (junta com a sobra)")
+	v.lenha.pilhas[ao_lado[0]].quantidade = 2
+	v.lenha.atualizar(ao_lado[0])
 	var d = Arquivo.capturar(v)
 	v.queue_free()
 	v = await carregar(d)
@@ -394,7 +407,7 @@ func testar_mao() -> void:
 	clicar_em(v,pilha.to_global(pilha.mesh.get_aabb().get_center()))
 	conferir(v.segurado==pilha and v.na_mao,"Primeiro clique pega a pilha inteira")
 	clicar_em(v,o.alvo)
-	conferir(v.lenha.deposito.reservado==0 and o.entregue.madeira==o.custo.madeira and v.segurado==pilha and v.lenha.pilhas[pilha].quantidade==7-o.custo.madeira,"Mão passa à frente do frete só reservado e retém o excedente (item 12)")
+	conferir(v.lenha.deposito.reservado==0 and o.entregue.madeira==o.custo.madeira and v.mao_vazia() and v.lenha.pilhas[pilha].quantidade==7-o.custo.madeira and fora_do_lote(v,o,pilha),"Mão passa à frente do frete só reservado e o excedente fica ao lado (itens 9 e 12)")
 	conferir(not r.moradores.any(func(m): return m.obra == o and not m.frete.is_empty()),"Frete cancelado devolve a reserva")
 	v.segurado = null
 	v.na_mao = false
@@ -412,7 +425,7 @@ func testar_mao() -> void:
 	segurar(v,tronco)
 	v.largar(o2.alvo)
 	var cabe: int = mini(rende, o2.custo.madeira - em_viagem)
-	conferir(em_viagem > 0 and o2.entregue.madeira==cabe and (rende == cabe or (v.na_mao and v.lenha.pilhas[v.segurado].quantidade==rende-cabe)),"Árvore inteira entrega e carga em trânsito também conta")
+	conferir(em_viagem > 0 and o2.entregue.madeira==cabe and v.mao_vazia() and (rende == cabe or v.lenha.pilhas.keys().any(func(p): return v.lenha.pilhas[p].quantidade==rende-cabe and fora_do_lote(v,o2,p))),"Árvore inteira entrega e carga em trânsito também conta")
 	if v.segurado:
 		v.largar_deitada()
 	r.estoque = {madeira=r.estoque.madeira+6,pedra=0}
@@ -425,9 +438,11 @@ func testar_mao() -> void:
 	var errada = v.lenha.criar(nova.alvo,2,false,"pedra")
 	segurar(v,errada)
 	v.largar(nova.alvo)
-	conferir(v.segurado==errada and v.lenha.pilhas[errada].quantidade==2 and nova.entregue.pedra==0,"Casa recusa pedra sem consumir")
-	v.largar_deitada()
-	conferir(errada in v.voos,"Cancelamento deixa cair sem entregar")
+	conferir(v.mao_vazia() and v.lenha.pilhas[errada].quantidade==2 and nova.entregue.pedra==0 and fora_do_lote(v,nova,errada),"Casa recusa pilha de pedra, que cai ao lado sem consumir (item 10)")
+	var rocha = r.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb"))[0]
+	segurar(v,rocha)
+	v.largar(nova.alvo)
+	conferir(v.mao_vazia() and rocha in r.reservas and nova.entregue.pedra==0 and fora_do_lote(v,nova,rocha),"Pedra em casa cai inteira ao lado, sem entrar (item 10)")
 	pilha = v.lenha.criar(v.solo_em(nova.alvo+Vector3.RIGHT*8),3)
 	segurar(v,pilha)
 	v.historico.clear()

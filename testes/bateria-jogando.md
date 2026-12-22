@@ -58,8 +58,9 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| ENT-01 | (6) Árvore na mão, mão parada sobre lote de casa, clique curto → contador sobe e aparecem toras; pedra em casa recusa; pedra em armazém aceita; idem pilha de madeira e de pedra | Não conferido | Corrigido 21/12 (P#12): árvore inteira entrega mesmo com madeira reservada pelos aldeões. P#9, P#10 |
-| ENT-02 | (7) Entregar com a mão junto com aldeão → obra aceita só o que falta (a mão passa à frente de quem só reservou; carga já na mão do aldeão conta), resto fica na mão; Esc, chacoalhar ou arremessar sobre o lote não conta; aldeões terminam e lote fica limpo | Não conferido | Regra mudou 21/12 (P#12). P#9 muda a sobra pra pilha ao lado |
+| ENT-01 | (6) Árvore na mão, mão parada sobre lote de casa, clique curto (ou segurar parado) → contador sobe, aparecem toras no canteiro e a árvore some na hora; o que a obra não precisa vira pilha de madeira no chão ao lado do lote; pedra sobre obra de armazém → vira pedras do canteiro, sobra em pilha ao lado; idem pilha de madeira e de pedra | Não conferido | Itens 9, 10 e 12 (Rodada D, 22/12) |
+| ENT-02 | (7) Entregar com a mão junto com aldeão → obra aceita só o que falta (a mão passa à frente de quem só reservou; carga já na mão do aldeão conta), a sobra vira pilha ao lado do lote (não volta pra mão); Esc, chacoalhar ou arremessar sobre o lote não conta; aldeões terminam, levam a sobra e lote fica limpo | Não conferido | Item 9 (Rodada D, 22/12) |
+| ENT-04 | Pedra (inteira) ou pilha de pedra sobre obra de casa (não usa pedra) → cai no chão ao lado do lote, inteira, sem entrar; árvore sobre obra já abastecida → vira pilha de madeira ao lado (junta com pilha ao lado que já tinha) | Não conferido | Item 10 (Rodada D, 22/12) |
 | ENT-03 | (8) Armazém e casa girados em terreno inclinado → sem capim sobre a base; cancelar um logo após confirmar; no pronto, câmera baixa pelo lado alto: terreno não esconde base nem porta | Não conferido | Bug visto 21/12: morrinho atravessa a laje. P#13 |
 
 ## Ritmo

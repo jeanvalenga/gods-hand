@@ -1275,6 +1275,15 @@ func lugar_ao_lado(lote: Rect2, de: Vector2, raio: float, proprio: Node3D = null
 	var s: Dictionary = solidos_dos_lotes().get(lote, {})
 	if s.is_empty():
 		return null
+	return lugar_ao_lado_de(s, de, raio, proprio)
+
+# Itens 9 e 10: o mesmo lugar, encostado do lado de fora do lote da obra (onde já ficam as pilhas do canteiro).
+func lugar_ao_lado_da_obra(o: Dictionary, de: Vector2, raio: float, proprio: Node3D = null) -> Variant:
+	var l: Rect2 = o.lote
+	var s := {giro = Basis(), inversa = Basis(), centro = Vector3(l.get_center().x, 0, l.get_center().y), meia = Vector3(l.size.x * 0.5, 0, l.size.y * 0.5)}
+	return lugar_ao_lado_de(s, de, raio, proprio)
+
+func lugar_ao_lado_de(s: Dictionary, de: Vector2, raio: float, proprio: Node3D = null) -> Variant:
 	var c := Vector2(s.centro.x, s.centro.z)
 	var rumo := c.direction_to(de)
 	if rumo.is_zero_approx():
