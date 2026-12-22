@@ -190,6 +190,7 @@ func testar() -> void:
 	await testar_canteiro()
 	await testar_estagios()
 	await testar_mao()
+	await testar_copiar_obra()
 	await testar_laje()
 	if sucesso:
 		print("TUDO OK")
@@ -449,6 +450,48 @@ func testar_mao() -> void:
 	v.amostrar(nova.alvo+Vector3.RIGHT*5)
 	v.largar(nova.alvo)
 	conferir(pilha in v.voos and nova.entregue.madeira==0,"Arremesso sobre obra continua sendo arremesso")
+	v.queue_free()
+
+# Item 15 (Rodada D): com a mão vazia, clicar numa obra copia o tipo e a rotação; a cópia começa do zero.
+func testar_copiar_obra() -> void:
+	var v = await ilha()
+	var c = v.construcao
+	c.selecionar("Armazém")
+	c.girar(1)
+	c.girar(1)
+	var o := {}
+	for x in range(-30,31,6):
+		for z in range(-30,31,6):
+			if o.is_empty():
+				var p = v.solo_em(Vector3(x,0,z))
+				c.atualizar(p)
+				if c.local_livre:
+					c.confirmar()
+					o = c.obras.back()
+	c.cancelar()
+	o.entregue.madeira = 5
+	c.conferir(o)
+	var giro: float = o.modelo.rotation.y
+	conferir(c.copiar(o.alvo) and c.tipo == "Armazém" and is_equal_approx(c.angulo, giro),"Clicar na obra copia tipo e rotação")
+	c.copiando = false
+	c.pendente = false
+	c.botao = 0
+	var nova := {}
+	for x in range(-30,31,6):
+		for z in range(-30,31,6):
+			if nova.is_empty():
+				var p = v.solo_em(Vector3(x,0,z))
+				c.atualizar(p)
+				if c.local_livre:
+					c.confirmar()
+					nova = c.obras.back()
+	conferir(not nova.is_empty() and nova != o and nova.tipo == "Armazém" and is_equal_approx(nova.modelo.rotation.y, giro) and nova.entregue.madeira == 0 and nova.entregue.pedra == 0,"Cópia da obra começa do zero, na mesma rotação")
+	c.cancelar()
+	# Com a mão segurando material, clicar na obra continua sendo entrega (não copia).
+	var pilha = v.lenha.criar(v.solo_em(o.alvo + Vector3.RIGHT * 9),2)
+	segurar(v,pilha)
+	v.largar(o.alvo)
+	conferir(c.tipo == "" and o.entregue.madeira == 7,"Com material na mão, a obra recebe em vez de copiar")
 	v.queue_free()
 
 # O recorte remove índices, mas conserva os vértices na malha do setor.

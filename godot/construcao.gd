@@ -644,12 +644,25 @@ func predio_no_raio(p: Vector3) -> Node3D:
 				alvo = n
 	return alvo
 
+# Obra de prédio (não estrada) cujo lote contém o ponto, ou vazio.
+func obra_no_ponto(q: Vector2) -> Dictionary:
+	for o in obras:
+		if o.tipo != "Estrada" and o.lote.has_point(q):
+			return o
+	return {}
+
 func copiar(p: Vector3) -> bool:
 	var alvo := predio_no_raio(p)
 	var q := Vector2(p.x,p.z)
+	var obra := obra_no_ponto(q) if not alvo else {}
 	if alvo:
 		selecionar(prontos[alvo])
 		angulo = alvo.rotation.y
+	elif not obra.is_empty():
+		# Item 15 (Jean 21 dez): clicar numa obra com a mão vazia copia o tipo e a rotação dela.
+		# A cópia começa do zero, sem herdar material.
+		selecionar(obra.tipo)
+		angulo = obra.modelo.rotation.y
 	else:
 		var origem = origem_do_arrasto(q)
 		if origem == null:

@@ -86,7 +86,8 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | OBR-11 | (20) Armazém pela barra (10 madeiras, 4 pedras), copiar e girar um pronto → pilhas no lote, dica com a mão parada, estoque somando no topo | OK 21/12 | Save antigo: sobra no depósito inicial (opcional) |
 | OBR-12 | (21) Encher um armazém → aldeões e Tutu levam pro próximo; todos cheios, largam no pátio do mais perto (até 2 pilhas de madeira e 2 de pedra por armazém); salvar com alguém no caminho → carga chega uma vez | Não conferido | Item 5 (Rodada D, 22/12) |
 | OBR-13 | (22) Casa e estrada em obra, girar e aproximar → barra acompanha, "Falta madeira" aparece e some, barra some ao concluir; Tutu e vitória sem porcentagem | OK 21/12 | P#4 |
-| OBR-14 | (23) Copiar casa pronta, girar e construir; sem madeira molde vermelho; pronta ganha 3 vagas e morador entra pela porta; salvar com ele dentro → sai pela mesma porta, sem duplicar | OK 21/12 | P#15 copiar obra também |
+| OBR-14 | (23) Copiar casa pronta, girar e construir; sem madeira molde vermelho; pronta ganha 3 vagas e morador entra pela porta; salvar com ele dentro → sai pela mesma porta, sem duplicar | OK 21/12 | |
+| OBR-16 | Mão vazia, clicar numa obra (fundação ou no meio) girada → vira molde do mesmo tipo e rotação; construir → obra nova do zero (contador 0); com madeira ou pedra na mão o clique na obra continua sendo entrega | Não conferido | Item 15 (Rodada D, 22/12) |
 | OBR-15 | (24) Sem árvores livres → aldeões parados 10–20 s (normal 1–5 s); soltar árvore → só um vai buscar; obra com até 3; pegar um com a mão → outro assume | OK 21/12 | P#18 limite por tamanho |
 | OBR-16 | (25) Obra de casa sem madeira por 1 min → ninguém anda sem rumo; soltar árvore → só um vai buscar | OK 21/12 | |
 
