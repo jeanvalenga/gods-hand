@@ -371,9 +371,12 @@ func atualizar(dt: float, chao: Variant) -> void:
 		espera -= dt
 		if espera <= 0:
 			espera = randf_range(16,26)
-			# Sem lugar pra madeira (armazéns e pátios cheios), não vai buscar árvore.
-			if randf() < chance() and tem_lugar(vila.lenha.CARGA):
-				buscar()
+			# Sem lugar pra madeira (armazéns e pátios cheios), não vai buscar árvore. Revisão do GPTÉCO
+			# (22 dez): a vontade de ajudar e o lugar pra guardar são decisões separadas. Quis ajudar e não
+			# tem lugar: só passeia e brinca (antes caía em escolher_vitima e o Tutu bondoso arremessava).
+			if randf() < chance():
+				if tem_lugar(vila.lenha.CARGA):
+					buscar()
 			else:
 				escolher_vitima()
 		if caminho.is_empty():
