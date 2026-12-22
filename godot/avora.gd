@@ -94,6 +94,8 @@ var suprimentos = preload("res://suprimentos.gd").new(self)
 var armazens = preload("res://armazens.gd").new(self)
 # 3B: celeiros e a comida da cidade.
 var celeiros = preload("res://celeiros.gd").new(self)
+# 3C: campos de trigo (os três do mapa e os construídos).
+var campos = preload("res://campos.gd").new(self)
 var lenha = preload("res://madeira.gd").new(self)
 var arvores = preload("res://arvore_fisica.gd").new(self)
 # Item 13: chão aplainado sob prédios em desnível.
@@ -388,6 +390,8 @@ func preparar_ilha() -> void:
 			registrar(objeto)
 	# 3B: o celeiro inicial, pronto, na frente da praça (o lote entra nos fixos).
 	celeiros.criar_inicial()
+	# 3C: os três campos do mapa viram campos de verdade, cada um num estágio.
+	campos.criar_iniciais()
 	for ponto in [Vector3(6, 14.46, 24), Vector3(9, 14.46, 22), Vector3(3, 14.46, 26)]:
 		criar_aldeao(ponto)
 
@@ -938,6 +942,8 @@ func _physics_process(dt: float) -> void:
 	atualizar_voos(dt)
 	arvores.atualizar(dt)
 	milagres.atualizar(dt)
+	# 3C: o trigo cresce no tempo da simulação, de dia e de noite.
+	campos.atualizar(dt)
 	simular_aldeoes(dt)
 	real_acumulado += real
 	var quadro := Engine.get_process_frames()
@@ -992,6 +998,10 @@ func _physics_process(dt: float) -> void:
 	var dica_celeiro: String = celeiros.dica(predio if predio in celeiros.locais else null,cursor,real)
 	if not dica_celeiro.is_empty():
 		texto_casa = dica_celeiro
+	# 3C: campo de trigo sob a mão livre (os do mapa e os construídos): estágio, colheita e quantos alimenta.
+	var dica_campo: String = campos.dica(campos.no_ponto(chao) if mao_livre else null,cursor,real)
+	if not dica_campo.is_empty():
+		texto_casa = dica_campo
 	if predio and construcao.ficha_de(predio).vagas > 0:
 		texto_casa = rotinas.texto_ocupacao(predio)
 	if not texto_casa.is_empty():

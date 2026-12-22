@@ -27,6 +27,16 @@ class Ficha:
 	# 2.2.5 · Pares (fração do trabalho, fração da altura do modelo à mostra).
 	# Fundação até 20%, paredes até 80% (topo das paredes perto de 58% da altura) e telhado no fim.
 	var etapas := PackedVector2Array([Vector2(0, 0), Vector2(FIM_DA_FUNDACAO, 0.08), Vector2(FIM_DAS_PAREDES, 0.58), Vector2(1, 1)])
+	# 3C: aba do futuro menu de construções (Rodada 3C.1: Vila, Vegetação, Fé, Caminhos) e a chave do
+	# texto curto que o cartão mostra com o mouse em cima.
+	var aba := "Vila"
+	var descricao := ""
+	# 3C: o campo não tem andaime e só aceita chão quase plano (sem base de pedra).
+	var andaime := true
+	var aceita_desnivel_medio := true
+	# Nome de cada estágio da obra na placa e cor da laje (o campo é arado e semeado, não erguido).
+	var nomes_dos_estagios: Array = NOME_DO_ESTAGIO
+	var cor_da_laje := Color("8f7f6c")
 
 	func _init(preco: Vector2i, metade: float, duracao: float, efeito: int, modelo: Callable) -> void:
 		custo = preco
@@ -68,7 +78,25 @@ static func predios() -> Dictionary[String, Ficha]:
 	# 3B (plano da Fase 3, 22 dez): celeiro por 12 madeiras e 4 pedras, guarda 200 de comida.
 	var celeiro := Ficha.new(Vector2i(12, 4), CELEIRO_RAIO, 100, 0, criar_celeiro)
 	celeiro.pontos["entrada"] = ^"Entrada"
-	return {"Casa": casa, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro}
+	santuario.aba = "Fé"
+	totem.aba = "Fé"
+	casa.descricao = "DESC_CASA"
+	santuario.descricao = "DESC_SANTUARIO"
+	totem.descricao = "DESC_TOTEM"
+	armazem.descricao = "DESC_ARMAZEM"
+	celeiro.descricao = "DESC_CELEIRO"
+	# 3C (decisão de 22 dez): campo de trigo por 2 madeiras, obra curta, do tamanho dos campos do mapa
+	# (~86 m²). Fica na aba Vegetação. Pronto, ele cresce sozinho (campos.gd).
+	var campo := Ficha.new(Vector2i(2, 0), CAMPO_RAIO, 30, 0, criar_campo)
+	campo.escala = 1.0
+	campo.aba = "Vegetação"
+	campo.descricao = "DESC_CAMPO"
+	campo.andaime = false
+	campo.aceita_desnivel_medio = false
+	campo.nomes_dos_estagios = ["OBRA_CAMPO_ARANDO", "OBRA_CAMPO_ARANDO", "OBRA_CAMPO_SEMEANDO"]
+	campo.cor_da_laje = COR_TERRA
+	campo.etapas = PackedVector2Array([Vector2(0, 0), Vector2(0.5, 0.3), Vector2(1, 1)])
+	return {"Casa": casa, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro, "Campo": campo}
 
 static func criar_armazem() -> Node3D:
 	return escalar(preload("res://modelos/deposito.glb").instantiate(), Escala.ARMAZEM)
@@ -256,3 +284,73 @@ static func criar_celeiro() -> Node3D:
 	entrada.position = Vector3(0, 0, CELEIRO_RAIO + 0.2)
 	n.add_child(entrada)
 	return escalar(n, Escala.CASA)
+
+# --- Campo de trigo (3C) -------------------------------------------------------------------------
+# Lado de 9,3 m (~86 m², a área dos três campos do mapa). Terra escura com sulcos, estacas baixas nos
+# cantos e o lote (só a forma, sem corpo físico: aldeões, árvores e pedras passam por cima). As
+# plantas são desenhadas em lote por campos.gd, depois da obra.
+const CAMPO_RAIO := 4.65
+const COR_TERRA := Color("5e4430")
+const COR_SULCO := Color("46321f")
+static var malha_terra_plana: ArrayMesh
+
+static func criar_campo() -> Node3D:
+	var n := Node3D.new()
+	var terra := MeshInstance3D.new()
+	terra.name = "Terra"
+	if malha_terra_plana == null:
+		malha_terra_plana = malha_terra(Vector2.ONE * CAMPO_RAIO, Callable())
+	terra.mesh = malha_terra_plana
+	terra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(terra)
+	estacas(n, Vector2.ONE * CAMPO_RAIO, Callable())
+	var lote := CollisionShape3D.new()
+	lote.name = "Lote"
+	var forma := BoxShape3D.new()
+	forma.size = Vector3(2 * CAMPO_RAIO, 1, 2 * CAMPO_RAIO)
+	lote.shape = forma
+	lote.position.y = 0.5
+	n.add_child(lote)
+	return n
+
+# Terra do campo em grade de 0,5 m, com os sulcos (faixas mais escuras) ao longo de x. Com `altura`
+# (local x, z -> y), a malha acompanha o relevo; sem ela, fica plana (o chão da obra é aplainado).
+static func malha_terra(meia: Vector2, altura: Callable) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var colunas := maxi(2, ceili(meia.x * 4))
+	var linhas := maxi(2, ceili(meia.y * 4))
+	var pontos := []
+	for j in linhas + 1:
+		var linha := []
+		for i in colunas + 1:
+			var x := -meia.x + 2 * meia.x * i / colunas
+			var z := -meia.y + 2 * meia.y * j / linhas
+			var y := 0.05 if not altura.is_valid() else float(altura.call(x, z)) + 0.05
+			linha.append(Vector3(x, y, z))
+		pontos.append(linha)
+	for j in linhas:
+		var cor := COR_SULCO if j % 2 == 0 else COR_TERRA
+		st.set_color(cor)
+		for i in colunas:
+			var a: Vector3 = pontos[j][i]
+			var b: Vector3 = pontos[j][i + 1]
+			var c: Vector3 = pontos[j + 1][i + 1]
+			var d: Vector3 = pontos[j + 1][i]
+			for v in [a, b, c, a, c, d]:
+				st.add_vertex(v)
+	st.generate_normals()
+	var m := st.commit()
+	var tinta_terra := StandardMaterial3D.new()
+	tinta_terra.vertex_color_use_as_albedo = true
+	tinta_terra.roughness = 1.0
+	m.surface_set_material(0, tinta_terra)
+	return m
+
+# Estacas baixas nos quatro cantos.
+static func estacas(n: Node3D, meia: Vector2, altura: Callable) -> void:
+	for canto in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var q: Vector2 = canto * (meia - Vector2.ONE * 0.1)
+		var y := 0.0 if not altura.is_valid() else float(altura.call(q.x, q.y))
+		var estaca := peca(n, caixa(Vector3(0.09, 0.55, 0.09)), "8a6a45", Vector3(q.x, y + 0.27, q.y))
+		estaca.name = "Estaca"

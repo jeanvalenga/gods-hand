@@ -2,6 +2,17 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Rodada 3C · campo de trigo (22 dez)
+
+Pelo Claude, depois da revisão do GPTÉCO da 3B (aprovada, com o cuidado da porta do celeiro anotado pra 3D).
+
+- `campos.gd` (novo): os três campos do mapa viram campos de verdade nos dois mapas (o modelo antigo só esconde), cada um num estágio pela distância ao celeiro inicial (dourado, verde, broto). Broto 3 min, verde 3 min, dourado esperando a colheita; crescimento no tempo da simulação, de noite também. Uma chuva por safra, até 10 m da borda, completa o estágio. Terra com sulcos e estacas acompanhando o relevo; plantas em MultiMesh por campo (~470), malha por estágio.
+- `catalogo.gd`: ficha Campo (2 madeiras, 30 s de obra, ~86 m², aba Vegetação, sem andaime, só chão leve). As fichas ganharam `aba` e `descricao` para o menu de construções da 3C.1.
+- Pronto, o campo construído não bloqueia a passagem, como os do mapa; casa, estrada e árvore nova não entram em nenhum campo (`campos.ocupa` no lugar do retângulo fixo de `construcao.livre`).
+- Dica da mão livre: estágio, minutos até colher, trabalhadores (0 até a 3D) e "alimenta ≈10" (contas da ideia 18 com a área real).
+- Save: `campos_iniciais` na cidade e `campo` na obra, com validação; saves sem o campo abrem com os estágios da partida nova. Martelo tira o construído (1 madeira volta) e recusa os do mapa.
+- Suíte `campo_test`; CMP-01 a CMP-08 na bateria. Sem revisão separada do Claude (save só ganhou campos novos e opcionais; a física não mudou).
+
 ## Rodada 3B · celeiro e comida (22 dez)
 
 Pelo Claude, depois da revisão do GPTÉCO da 3A (aprovada): Lua visível a 8° com a luz ainda vindo dos 26°; reza noturna nos bugs raros. Revisão separada da parte de save: nada grave; corrigido o celeiro de save antigo olhar as pilhas do save antes de escolher o lugar; dois 🟡 no backlog.

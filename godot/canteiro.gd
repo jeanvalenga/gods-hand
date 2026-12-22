@@ -90,6 +90,12 @@ func montar_estagios(vila: Node3D, n: Node3D, ficha: Catalogo.Ficha) -> void:
 	laje.name = "Laje"
 	laje.mesh = caixa_unitaria
 	laje.material_override = tinta_laje
+	if ficha.cor_da_laje != COR_LAJE:
+		# 3C: o campo em obra é terra arada, não laje.
+		var terra := StandardMaterial3D.new()
+		terra.albedo_color = ficha.cor_da_laje
+		terra.roughness = 1.0
+		laje.material_override = terra
 	laje.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var minimo := INF
 	var maximo := -INF
@@ -153,7 +159,7 @@ func avancar(ficha: Catalogo.Ficha, progresso: float) -> void:
 	var e := Catalogo.Ficha.estagio(progresso)
 	if e != estagio:
 		estagio = e
-		andaime.visible = e != Catalogo.FUNDACAO
+		andaime.visible = e != Catalogo.FUNDACAO and ficha.andaime
 
 # Prédio pronto: volta o material original. Laje e andaime saem com o canteiro.
 func concluir() -> void:

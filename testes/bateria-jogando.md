@@ -242,7 +242,22 @@ Comida fica nos celeiros (200 cada). A ilha começa com um celeiro pronto com 60
 | CEL-06 | Salvar e carregar com dois celeiros → mesmos lugares, mesma comida, sacos certos, nada duplicado | Auto OK 22/12 (celeiro_test) | |
 | CEL-07 | Abrir um save de antes da 3B → celeiro aparece com 60; se já tinha casa, obra, estrada ou pilha no lugar, ele vai pro lugar livre mais perto | Auto OK 22/12 (celeiro_test) | Conferir no save de verdade do Jean |
 | CEL-08 | Comida em 0 (teste) → painel avisa "Celeiros vazios • sem comida ninguém nasce", ninguém nasce nem chega com casa nova; com comida volta ao normal | Auto OK 22/12 (celeiro_test) | |
-| CEL-09 | Barra de baixo → Estrada e Demolir na fileira de cima; Casa, Santuário, Totem, Armazém e Celeiro embaixo, sem encostar nos milagres | Auto OK 22/12 (avora_test, HUD) | Conferir em 960×540 e 1920×1080 |
+| CEL-09 | Barra de baixo → Estrada, Campo de trigo e Demolir na fileira de cima (3C); Casa, Santuário, Totem, Armazém e Celeiro embaixo, sem encostar nos milagres | Não conferido | Conferir em 960×540 e 1920×1080. Sai quando entrar o menu de construções (3C.1) |
+
+## Campo de trigo (Fase 3 · 3C, 22/12)
+
+Plantio, colheita e entrega no celeiro são da 3D: por enquanto o campo cresce sozinho e o dourado fica esperando.
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| CMP-01 | Partida nova → os três campos do mapa no mesmo lugar de antes, cada um num estágio: dourado o mais perto do celeiro, verde o do meio, broto o mais longe; terra escura com sulcos e estacas nos cantos | Auto OK 22/12 (campo_test) | Conferir na tela se dá pra distinguir os três estágios de longe, também em 1280×720 |
+| CMP-02 | Mão livre em cima de um campo → dica "Campo de trigo • estágio • colhe em ~N min • Trabalhadores 0/2 • Alimenta ≈10"; o dourado diz "pronto pra colher" | Auto OK 22/12 (campo_test, texto) | Conferir a dica na tela |
+| CMP-03 | Esperar ~3 min em 1× → broto vira verde; mais ~3 min → verde vira dourado. Em pausa não cresce; em 3× cresce 3× mais rápido; de noite continua crescendo | Auto OK 22/12 (campo_test) | |
+| CMP-04 | Chuva (milagre) em cima de um campo broto ou verde → ele passa pro próximo estágio quando as gotas começam; outra chuva na mesma safra não adianta de novo (a dica avisa); chuva longe (mais de 10 m da borda) não muda nada | Auto OK 22/12 (campo_test) | Conferir a troca na tela |
+| CMP-05 | Botão Campo de trigo (2 madeira) → molde do tamanho dos campos do mapa, vira de frente pra rua; vermelho em cima de casa, estrada, praça, outro campo ou ladeira (não aceita desnível médio); obra curta sem andaime ("Arando a terra", "Semeando"); pronto começa no broto | Auto OK 22/12 (campo_test) | Conferir o molde e a obra na tela |
+| CMP-06 | Aldeões, Tutu, árvores e pedras passam por cima dos campos (prontos não bloqueiam); casa, estrada e árvore nova não entram neles | Auto OK 22/12 (campo_test, grade e lugar) | Ver um aldeão atravessando o campo |
+| CMP-07 | Martelo no campo construído → afunda e devolve 1 madeira; nos três campos do mapa o martelo diz que não dá | Auto OK 22/12 (campo_test) | |
+| CMP-08 | Salvar com campos em estágios diferentes (um já com chuva) e carregar → mesmo estágio, mesmo tempo, mesma chuva; save de antes da 3C abre com os campos do mapa como na partida nova | Auto OK 22/12 (campo_test) | Conferir no save de verdade do Jean |
 
 ## Desempenho
 

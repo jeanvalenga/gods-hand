@@ -182,3 +182,21 @@ PERIODO_AMANHECER,Amanhecer
 PERIODO_DIA,Dia claro
 PERIODO_ENTARDECER,Entardecer
 PERIODO_NOITE,"Noite: os aldeões vão dormir e as obras esperam o dia"
+Campo,Campo de trigo
+CAMPO_DE_TRIGO,Campo de trigo
+CAMPO_BROTO,Broto
+CAMPO_VERDE,Verde
+CAMPO_DOURADO,Dourado
+CAMPO_PRONTO,pronto pra colher
+CAMPO_COLHE_EM,colhe em ~%d min
+CAMPO_TRABALHADORES,Trabalhadores %d/%d
+CAMPO_ALIMENTA,Alimenta ≈%d
+CAMPO_CHUVA_USADA,já recebeu chuva nesta safra
+DESC_CASA,Moradia para 3 aldeões. A vila só cresce com casas.
+DESC_SANTUARIO,Lugar de oração perto das casas. Deixa o deus mais bondoso.
+DESC_TOTEM,Lugar de oração perto das casas. Deixa o deus mais cruel.
+DESC_ARMAZEM,Guarda madeira e pedra perto das obras.
+DESC_CELEIRO,Guarda até 200 de comida. Sem comida ninguém nasce.
+DESC_CAMPO,"Trigo que cresce sozinho em três estágios: broto, verde e dourado. A chuva adianta um estágio por safra."
+OBRA_CAMPO_ARANDO,Arando a terra
+OBRA_CAMPO_SEMEANDO,Semeando

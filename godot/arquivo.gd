@@ -19,6 +19,9 @@ static func capturar(v) -> Dictionary:
 	if v.celeiros.inicial:
 		cidade.celeiro_inicial = v.celeiros.dados(v.celeiros.inicial)
 		cidade.celeiro_inicial.pose = v.celeiros.inicial.transform
+	# 3C: estágio, tempo no estágio e chuva da safra dos três campos do mapa (saves sem o campo: os
+	# estágios da partida nova).
+	cidade.campos_iniciais = v.campos.dados_iniciais()
 	if t.armazem:
 		var s = v.armazens.saldo(t.armazem,"madeira")
 		cidade.entrega_tutu = {alvo=t.armazem.position, caminho=t.caminho.duplicate(), vagas=s.entradas.get(t.get_instance_id(),0)}
@@ -64,6 +67,8 @@ static func capturar(v) -> Dictionary:
 			d.armazem = v.armazens.dados(o.modelo)
 		if o.modelo in v.celeiros.locais:
 			d.celeiro = v.celeiros.dados(o.modelo)
+		if v.campos.de(o.modelo):
+			d.campo = v.campos.dados(v.campos.de(o.modelo))
 		if o.has("base"):
 			d.base = o.base.duplicate()
 		cidade.obras.append(d)
@@ -179,6 +184,8 @@ static func restaurar(v, d: Dictionary) -> void:
 			v.armazens.restaurar(v.construcao.historico.back().modelo,o.armazem)
 		if o.has("celeiro"):
 			v.celeiros.restaurar(v.construcao.historico.back().modelo,o.celeiro)
+		if o.has("campo"):
+			v.campos.restaurar(v.campos.de(v.construcao.historico.back().modelo),o.campo)
 	var pilhas := []
 	for item in cidade.get("pilhas", []):
 		var n = v.lenha.criar(item.corpo.pose.origin,item.quantidade,item.patio,item.get("tipo","madeira"))
@@ -199,6 +206,7 @@ static func restaurar(v, d: Dictionary) -> void:
 	else:
 		v.celeiros.restaurar(v.celeiros.inicial, {comida=v.celeiros.INICIAL})
 		v.celeiros.acomodar_inicial()
+	v.campos.restaurar_iniciais(cidade.get("campos_iniciais"))
 	var casas: Array = v.construcao.casas_em_ordem()
 	for antigo in r.moradores:
 		v.caixas.erase(antigo.corpo)
@@ -393,6 +401,8 @@ static func ler(caminho: String) -> Dictionary:
 			return {}
 		if c.has("celeiro_inicial") and (not comida_valida(c.celeiro_inicial) or not c.celeiro_inicial.get("pose") is Transform3D):
 			return {}
+		if c.has("campos_iniciais") and (not c.campos_iniciais is Array or c.campos_iniciais.any(func(x): return not preload("res://campos.gd").valido(x))):
+			return {}
 		var locais := []
 		if c.has("armazem_inicial"):
 			locais.append(c.armazem_inicial)
@@ -410,6 +420,8 @@ static func ler(caminho: String) -> Dictionary:
 					return {}
 				locais.append(obra.armazem)
 			if obra.has("celeiro") and (obra.tipo != "Celeiro" or not obra.has("total") or obra.feito < obra.total or not comida_valida(obra.celeiro)):
+				return {}
+			if obra.has("campo") and (obra.tipo != "Campo" or not obra.has("total") or obra.feito < obra.total or not preload("res://campos.gd").valido(obra.campo)):
 				return {}
 		for local in locais:
 			if not local is Dictionary:

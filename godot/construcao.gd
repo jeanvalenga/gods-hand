@@ -219,7 +219,8 @@ func _init(cena: Node3D) -> void:
 	barra.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for nome in fichas:
-		adicionar_botao(nome)
+		if fichas[nome].aba != "Vegetação":
+			adicionar_botao(nome)
 	vila.add_child(ferramentas)
 	HUD.canto(ferramentas, Control.PRESET_BOTTOM_LEFT, Vector2(18, -18 - 66 - 8))
 	ferramentas.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -227,6 +228,8 @@ func _init(cena: Node3D) -> void:
 	ferramentas.add_theme_constant_override("separation", 10)
 	# 3B: com o celeiro a barra de prédios chegava nos milagres; a Estrada sobe pra fileira do martelo.
 	adicionar_botao("Estrada", ferramentas)
+	# 3C: o campo de trigo (aba Vegetação) fica na fileira de cima até o menu de construções (3C.1).
+	adicionar_botao("Campo", ferramentas)
 	adicionar_botao(MARTELO, ferramentas)
 	vila.add_child(aviso)
 	HUD.legenda(aviso, "CaixaHUDOuro")
@@ -250,7 +253,7 @@ func adicionar_botao(nome: String, onde: HBoxContainer = barra) -> void:
 	onde.add_child(b)
 
 func botao_de(nome: String) -> Button:
-	return (ferramentas if nome in [MARTELO, "Estrada"] else barra).get_node(nome)
+	return (ferramentas if nome in [MARTELO, "Estrada", "Campo"] else barra).get_node(nome)
 
 func sobre_os_botoes(p: Vector2) -> bool:
 	return barra.get_global_rect().has_point(p) or ferramentas.get_global_rect().has_point(p)
@@ -805,14 +808,12 @@ func lugar_de_arvore(q: Vector2) -> bool:
 	return not vila.fixos.any(func(f: Rect2): return f.grow(2).has_point(q))
 
 func livre(p: Vector2, margem: float, estrada: bool) -> bool:
-	var uv := (p-CENTRO).rotated(0.55)
 	# A estrada pode encostar na borda da praça para ligar nela, mas não entrar.
 	if na_praca(p, FOLGA_PRACA if estrada else 0.0):
 		return false
-	for campo in [Vector2(-44,-17),Vector2(44,17),Vector2(-15,25)]:
-		var d: Vector2 = (uv-campo).abs()
-		if d.x < 4.8+margem and d.y < 4.5+margem:
-			return false
+	# 3C: campos de trigo (os do mapa e os construídos) no lugar do retângulo fixo dos três do mapa.
+	if vila.campos.ocupa(p, margem):
+		return false
 	if estrada:
 		for fixo: Rect2 in vila.fixos:
 			if fixo.grow(margem).has_point(p):
@@ -859,16 +860,19 @@ func validar_predio(p: Vector3) -> bool:
 				return false
 			limpar.append(n)
 	var alturas := PackedFloat32Array()
-	for x in range(-3,4):
-		for z in range(-3,4):
-			var q := centro + (Vector2(x,z)*hm/3).rotated(-molde.rotation.y)
+	# 3C: o campo é bem maior que uma casa. Com 7 × 7 pontos, uma estrada de 1,3 m passaria entre eles;
+	# com 13 × 13 (a cada ~0,8 m) ela sempre cai perto de um ponto.
+	var passos := 6 if fichas[tipo].raio_mundo() > 3.0 else 3
+	for x in range(-passos,passos+1):
+		for z in range(-passos,passos+1):
+			var q := centro + (Vector2(x,z)*hm/passos).rotated(-molde.rotation.y)
 			var s = vila.solo_em(Vector3(q.x,0,q.y))
 			if s == null or s.y < 1.3 or s.y > 40 or not livre(q,0,false):
 				return false
 			alturas.append(s.y)
 	# Item 13: leve aplaina na altura média, médio corta o alto e ganha base de pedra, íngreme recusa.
 	var medida: Dictionary = Chao.classificar(alturas, 2.0 * hm)
-	if medida.faixa == "ingreme":
+	if medida.faixa == "ingreme" or (medida.faixa == "medio" and not fichas[tipo].aceita_desnivel_medio):
 		motivo_predio = tr("MOTIVO_INCLINADO")
 		return false
 	molde.position.y = medida.altura
@@ -2142,7 +2146,7 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 			if estado < 0:
 				aviso.text = tr("OBRA_CONTADOR") % [obra.entregue.madeira,obra.custo.madeira,obra.entregue.pedra,obra.custo.pedra]
 			else:
-				aviso.text = tr(Catalogo.NOME_DO_ESTAGIO[estado])
+				aviso.text = tr(fichas[obra.tipo].nomes_dos_estagios[estado])
 	if progresso >= 1:
 		if not restaurando:
 			vila.som.tocar("obra")
@@ -2157,6 +2161,11 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 				vila.armazens.registrar(n)
 			elif obra.tipo == "Celeiro":
 				vila.celeiros.registrar(n)
+			elif obra.tipo == vila.campos.TIPO:
+				# 3C: pronto, o campo deixa de bloquear a passagem (como os do mapa) e começa no broto.
+				demolicao.tirar_dos_fixos(obra.lote)
+				vila.rotinas.liberar_lote(obra.lote)
+				vila.campos.registrar_construido(n)
 			if ficha_de(n).vagas > 0:
 				vila.cenario.registrar(n)
 			if not restaurando:

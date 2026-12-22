@@ -367,6 +367,8 @@ func atualizar(dt: float) -> void:
 			r.espera = 1.35
 			if brotar(r.centro):
 				r.total += 1
+		# 3C: a chuva adianta um estágio dos campos de trigo em volta (uma vez por safra).
+		vila.campos.chover(r.centro)
 		# M7: flores e mato brotam aos poucos na grama livre em volta.
 		r.espera_flor -= dt
 		if r.espera_flor <= 0:

@@ -426,6 +426,10 @@ func alvo_em(p: Vector3) -> Dictionary:
 	for area in protegidos:
 		if area.has_point(q):
 			return {recusa="NAO_DEMOLIVEL"}
+	# 3C: os três campos do mapa ficam, como o celeiro inicial.
+	var campo = v.campos.no_ponto(p)
+	if campo and campo.inicial:
+		return {recusa="NAO_DEMOLIVEL"}
 	return {}
 
 func obra_de(predio: Node3D) -> Dictionary:
@@ -604,6 +608,8 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 		esvaziar_armazem(predio)
 	if predio in v.celeiros.locais:
 		v.celeiros.esvaziar(predio)
+	# 3C: campo de trigo sai da lista (as plantas afundam com ele).
+	v.campos.remover(predio)
 	c.prontos.erase(predio)
 	if a.obra.is_empty():
 		v.cidade.demolidos.append(String(predio.name))
