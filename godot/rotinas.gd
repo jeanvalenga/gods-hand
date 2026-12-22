@@ -1102,13 +1102,16 @@ func reservar(livres: Array[Morador], tarefa: Node3D, alvo: Vector3, estado: Str
 	tentativas[chave] = fila
 	return null
 
-func convocar_obras(livres: Array[Morador]) -> void:
+# so: só essa obra (o parado testado pra uma obra sem ninguém não vai completar outra).
+func convocar_obras(livres: Array[Morador], so := {}) -> void:
 	var c = vila.construcao
 	var logistica = vila.suprimentos
 	# Ordem de confirmação. Cada vaga reserva no máximo uma carga real.
 	for obra in c.obras:
 		if livres.is_empty() or orcamento <= 0:
 			break
+		if not so.is_empty() and obra != so:
+			continue
 		var estrada: bool = obra.tipo == "Estrada"
 		var equipe := moradores.filter(func(m): return m.obra == obra)
 		var limite: int = EQUIPE_ESTRADA if estrada else c.fichas[obra.tipo].construtores
@@ -1204,6 +1207,95 @@ func chamar_parados() -> void:
 			if not levar_carga_parada(obra,equipe,vaga,posto_de_obra(obra,vaga)):
 				break
 
+# 2ª revisão do GPT da Rodada D: obra sem ninguém (estrada, prédio já abastecido ou que precisa de
+# outro material) e nenhum aldeão livre. O carregador parado mais perto tenta a obra como se estivesse
+# livre; só se uma obra o aceitar ele larga a carga numa pilha perto (nada se perde; ela volta pro
+# armazém quando abrir vaga). Se nenhuma aceitar, continua parado com a carga. Um por obra por rodada.
+func liberar_parados_para_obras() -> void:
+	var parados := moradores.filter(func(m): return m.sem_vaga and m.estado == "espera" and m.obra.is_empty() and m.frete.is_empty() and (m.carga > 0 or m.madeira > 0))
+	if parados.is_empty():
+		return
+	var c = vila.construcao
+	for obra in c.obras:
+		if parados.is_empty() or orcamento <= 0:
+			break
+		if obra not in c.obras or moradores.any(func(m): return m.obra == obra):
+			continue
+		if obra.tipo == "Estrada":
+			if c.trecho_livre(obra, []) < 0:
+				continue
+		elif obra.feito >= obra.total:
+			continue
+		parados.sort_custom(func(a, b): return plano(a.corpo.position).distance_squared_to(plano(obra.alvo)) < plano(b.corpo.position).distance_squared_to(plano(obra.alvo)))
+		var m: Morador = parados.pop_front()
+		# Estrada: a madeira que ele já segura serve pro trecho; vai direto, sem largar nada.
+		if obra.tipo == "Estrada" and (m.madeira > 0 or (m.carga > 0 and m.tipo == "madeira")):
+			var antes := [m.carga, m.madeira]
+			if m.tipo == "madeira":
+				m.madeira += m.carga
+				m.carga = 0
+			m.estado = "livre"
+			if pegar_trecho(m, obra):
+				m.sem_vaga = false
+				orcamento -= 1
+				if m.carga > 0:
+					largar_carga(m, true)
+				mostrar_pacote(m)
+				continue
+			m.carga = antes[0]
+			m.madeira = antes[1]
+			m.estado = "espera"
+			mostrar_pacote(m)
+			continue
+		m.estado = "livre"
+		var teste: Array[Morador] = [m]
+		convocar_obras(teste, obra)
+		if m.obra.is_empty():
+			# Nenhuma obra aceitou (rota em pausa, material que não existe...): não larga nada.
+			m.estado = "espera"
+			continue
+		m.sem_vaga = false
+		largar_carga(m)
+
+# A carga vai pra uma pilha solta do mesmo material a até 2 m, se couber; senão pra um lugar livre
+# perto (fora de rua, lote e água, como o pátio), e só em último caso aos pés dele.
+func largar_carga(m: Morador, so_carga := false) -> void:
+	var cargas := {}
+	if m.carga > 0:
+		cargas[m.tipo] = cargas.get(m.tipo, 0) + m.carga
+	if m.madeira > 0 and not so_carga:
+		cargas["madeira"] = cargas.get("madeira", 0) + m.madeira
+		m.madeira = 0
+	m.carga = 0
+	var lenha = vila.lenha
+	for tipo in cargas:
+		var qtd: int = cargas[tipo]
+		for n in lenha.pilhas:
+			if qtd <= 0:
+				break
+			if lenha.pilhas[n].tipo == tipo and n != vila.segurado and n not in vila.voos and plano(n.position).distance_to(plano(m.corpo.position)) <= 2.0:
+				qtd = lenha.pilhas[n].receber(qtd)
+				lenha.atualizar(n)
+		if qtd > 0:
+			var onde: Vector3 = chao_perto(m.corpo.position)
+			if not onde.is_finite():
+				onde = lenha.lugar_no_patio(m.corpo.position)
+			if not onde.is_finite():
+				var solo = vila.solo_em(m.corpo.position)
+				onde = solo if solo != null else m.corpo.position
+			lenha.criar(onde, qtd, false, tipo)
+	mostrar_pacote(m)
+
+# Chão livre a 1–4 m (fora de rua, lote e água, sem outra pilha), pra pilha ficar aos pés dele.
+func chao_perto(centro: Vector3) -> Vector3:
+	for raio in [1.0, 2.0, 3.0, 4.0]:
+		for i in 8:
+			var p: Vector3 = centro + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 8.0) * raio
+			var solo = vila.solo_em(p)
+			if solo != null and solo.y > 1.9 and vila.construcao.lugar_de_arvore(plano(p)) and not vila.ocupado_lenha(solo):
+				return solo
+	return Vector3.INF
+
 # Regra temporária até a profissão da 4.2. Contar desde a reserva do
 # tronco até o fim do corte, sem limitar o transporte de pilhas.
 func limite_lenhadores() -> int:
@@ -1244,6 +1336,7 @@ func distribuir() -> void:
 			tentativas.erase(chave)
 	chamar_parados()
 	if livres.is_empty():
+		liberar_parados_para_obras()
 		return
 	convocar_obras(livres)
 	if livres.is_empty():

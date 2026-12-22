@@ -179,6 +179,7 @@ func testar() -> void:
 	v.queue_free()
 	await testar_patio_limitado()
 	await testar_revisao_gpt_rodada_d()
+	await testar_obra_sem_ninguem()
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)
@@ -390,3 +391,144 @@ func testar_revisao_gpt_rodada_d() -> void:
 	r.distribuir()
 	conferir(cedo and r.moradores.any(func(x): return x.fonte == achado[0]),"Save mantém os 20 s do tronco caído (GPT 5)")
 	v.queue_free()
+
+
+func total_de(v, tipo: String) -> int:
+	var soma: int = v.armazens.total(tipo)
+	for n in v.lenha.pilhas:
+		if v.lenha.pilhas[n].tipo == tipo:
+			soma += v.lenha.pilhas[n].quantidade
+	for m in v.rotinas.moradores:
+		if m.carga > 0 and m.tipo == tipo:
+			soma += m.carga
+		if tipo == "madeira":
+			soma += m.madeira
+		if m.frete.get("tipo","") == tipo:
+			soma += m.frete.qtd
+	for o in v.construcao.obras:
+		if o.has("entregue"):
+			soma += o.entregue[tipo]
+	return soma
+
+# Ilha com armazém e pátio lotados e todo mundo parado segurando carga do tipo dado.
+func ilha_parada(tipo: String, sem_pedra := false):
+	var v = await ilha()
+	var a = v.armazens
+	var r = v.rotinas
+	for n in r.reservas:
+		r.reservas[n] = 0
+	a.saldo(a.inicial,"madeira").quantidade = 100
+	a.saldo(a.inicial,"pedra").quantidade = 0 if sem_pedra else 50
+	v.lenha.entregar(32,a.inicial)
+	if not sem_pedra:
+		v.lenha.entregar(32,a.inicial,"pedra")
+	for x in r.moradores:
+		x.esperar()
+		x.tipo = tipo
+		x.carga = 3 if tipo == "pedra" else 4
+		r.decidir(x)
+	return v
+
+func casa_nova(v) -> Dictionary:
+	var c = v.construcao
+	c.selecionar("Casa")
+	for x in range(-30,31,6):
+		for z in range(-30,31,6):
+			var p = v.solo_em(Vector3(x,0,z))
+			c.atualizar(p)
+			if c.local_livre:
+				c.confirmar()
+				return c.obras.back()
+	return {}
+
+# 2ª revisão do GPT da Rodada D: obra sem ninguém e todo mundo parado com carga.
+func testar_obra_sem_ninguem() -> void:
+	# (a) Estrada precisando de madeira.
+	var v = await ilha_parada("madeira")
+	var r = v.rotinas
+	var c = v.construcao
+	var madeira_antes := total_de(v,"madeira")
+	var rua := estrada_de_teste(v)
+	if rua.is_empty():
+		conferir(false,"Estrada de teste")
+		return
+	conferir(rua in c.obras,"Estrada de teste em obra")
+	var feito_antes: float = rua.feitos.reduce(func(x,y): return x+y)
+	for i in 600:
+		r.atualizar(0.1)
+	var andou: float = rua.feitos.reduce(func(x,y): return x+y) - feito_antes if rua in c.obras else 99.0
+	# Cada trecho pago gasta uma madeira (a estrada pode ter terminado).
+	var gasto_na_rua: int = rua.pagos.filter(func(x): return x).size()
+	conferir(andou > 0.0 and total_de(v,"madeira") + gasto_na_rua == madeira_antes,"Estrada com todos parados: um vai com a madeira que segura, sem perder madeira")
+	var antes := 0
+	v.queue_free()
+	# (b) Casa já abastecida pela mão.
+	v = await ilha_parada("madeira")
+	r = v.rotinas
+	c = v.construcao
+	var casa := casa_nova(v)
+	casa.entregue = casa.custo.duplicate()
+	c.conferir(casa)
+	antes = total_de(v,"madeira")
+	for i in 2400:
+		r.atualizar(0.1)
+		if casa not in c.obras:
+			break
+	conferir(casa not in c.obras and total_de(v,"madeira") == antes - casa.custo.madeira,"Casa abastecida com todos parados termina, sem perder madeira")
+	v.queue_free()
+	# (c) Todos com pedra e a casa precisando de madeira.
+	v = await ilha_parada("pedra")
+	r = v.rotinas
+	c = v.construcao
+	casa = casa_nova(v)
+	var pedra_antes := total_de(v,"pedra")
+	for i in 2400:
+		r.atualizar(0.1)
+		if casa not in c.obras:
+			break
+	conferir(casa not in c.obras and total_de(v,"pedra") == pedra_antes,"Todos com pedra e casa pedindo madeira: termina, sem perder pedra")
+	v.queue_free()
+	# (d) Revisão separada: obra que ninguém consegue atender (santuário pedindo pedra que não existe).
+	# Ninguém larga a carga à toa.
+	v = await ilha_parada("madeira", true)
+	r = v.rotinas
+	c = v.construcao
+	c.selecionar("Santuário")
+	var santuario := {}
+	for x in range(-30,31,6):
+		for z in range(-30,31,6):
+			if santuario.is_empty():
+				var p = v.solo_em(Vector3(x,0,z))
+				c.atualizar(p)
+				if c.local_livre:
+					c.confirmar()
+					santuario = c.obras.back()
+	santuario.entregue.madeira = santuario.custo.madeira
+	c.conferir(santuario)
+	var pilhas_antes: int = v.lenha.pilhas.size()
+	for i in 300:
+		r.atualizar(0.1)
+	conferir(not santuario.is_empty() and r.moradores.all(func(x): return x.carga == 4 and x.sem_vaga) and v.lenha.pilhas.size() == pilhas_antes,"Obra que ninguém pode atender: ninguém larga a carga à toa")
+	v.queue_free()
+
+# Mesma estrada de três trechos do demolicao_test.
+func estrada_de_teste(v) -> Dictionary:
+	var c = v.construcao
+	for u in [36, -36, 20, -20, 12, -12]:
+		for lado in [-1, 1]:
+			var a: Vector2 = c.cidade(u, lado * 3.0)
+			var b: Vector2 = c.cidade(u, lado * 18.0)
+			var livre := true
+			for i in 16:
+				var q := a.lerp(b, i / 15.0)
+				var solo = v.solo_em(Vector3(q.x, 0, q.y))
+				if solo == null or solo.y < 1.5 or v.fixos.any(func(f): return f.grow(1.5).has_point(q)):
+					livre = false
+					break
+			if not livre:
+				continue
+			c.restaurar({tipo="Estrada", transform=Transform3D(), lote=Rect2(), feito=0.0, feitos=[0.0, 0.0, 0.0],
+				pagos=[false, false, false], pontos=PackedVector2Array([a, b])})
+			c.atualizar_caminhos()
+			return c.historico.back()
+	return {}
