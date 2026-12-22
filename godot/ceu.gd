@@ -16,6 +16,9 @@ const COR_SOL_BAIXO := Color(1.0, 0.64, 0.42)
 const COR_LUA := Color(0.66, 0.76, 1.0)
 const FORCA_LUA := 0.34
 const ALTURA_LUA := 26.0
+# Revisão do GPTÉCO da 3A: a câmera só alcança ~13° acima do horizonte, então o disco da lua
+# fica a 8° para aparecer; a luz da lua continua vindo dos 26°.
+const ALTURA_VISUAL_LUA := 8.0
 # Céu de fundo (o alinhamento ainda tinge por cima, em avora.gd).
 const CEU_DIA := Color("93cbed")
 const CEU_NOITE := Color("1b2a4c")
@@ -254,10 +257,10 @@ func direcao_do_sol(arco: float) -> Vector3:
 	var altura := deg_to_rad(5.0 + 55.0 * sin(PI * arco))
 	return -Vector3(cos(altura) * cos(rumo), sin(altura), cos(altura) * sin(rumo))
 
-func direcao_da_lua() -> Vector3:
+func direcao_da_lua(graus := ALTURA_LUA) -> Vector3:
 	var base := -DIRECAO_BASE.normalized()
 	var rumo := atan2(base.z, base.x) + PI * 0.85
-	var altura := deg_to_rad(ALTURA_LUA)
+	var altura := deg_to_rad(graus)
 	return -Vector3(cos(altura) * cos(rumo), sin(altura), cos(altura) * sin(rumo))
 
 func apontar_luz(direcao: Vector3) -> void:
@@ -306,7 +309,7 @@ func atualizar(dt: float) -> void:
 func _process(_dt: float) -> void:
 	var olho: Vector3 = vila.camera.global_position
 	estrelas.global_position = olho
-	lua.global_position = olho - direcao_da_lua() * RAIO_LUA
+	lua.global_position = olho - direcao_da_lua(ALTURA_VISUAL_LUA) * RAIO_LUA
 
 # Número de 0 a 1 fixo para cada casa (horários um pouco diferentes, sem mudar ao recarregar).
 static func sorteio_da_casa(predio: Node3D, sal: int) -> float:

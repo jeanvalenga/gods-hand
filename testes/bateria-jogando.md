@@ -220,7 +220,7 @@ Dia de 20 min em 1×: amanhecer 2, dia 11, entardecer 2, noite 5. Partida nova c
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | CIC-01 | Jogar um dia inteiro em 3× (≈7 min) → céu muda do azul ao dourado no entardecer, escurece em azul-marinho, amanhece dourado; sol desliza pelo céu e as sombras acompanham sem pular | Não conferido | Ícone muda: sol, meio sol no horizonte, lua |
-| CIC-02 | De noite → terreno, ruas e prédios ainda visíveis; dá pra construir casa e estrada normalmente; mar escurece; algumas estrelas cintilando; lua no céu baixando a câmera | Não conferido | Escuridão equilibrada (GPTÉCO) |
+| CIC-02 | De noite → terreno, ruas e prédios ainda visíveis; dá pra construir casa e estrada normalmente; mar escurece; algumas estrelas cintilando; lua baixa no céu (8°) aparece ao baixar a câmera | Não conferido | Escuridão equilibrada (GPTÉCO) |
 | CIC-03 | De noite → templo dourado e mancha de luz dourada na praça; janelas das casas com gente acendem amareladas em horas diferentes e vão apagando ao longo da noite; de dia ninguém acende | Auto OK 22/12 (ciclo_test) | Conferir na tela se a luz cai no vidro da janela (casa e casa_b) |
 | CIC-04 | Entardecer → aldeões terminam a entrega que estavam levando e vão pra casa; de noite ninguém passeia, reza, corta ou constrói; obra para onde estava e volta a andar de manhã | Auto OK 22/12 (ciclo_test) | |
 | CIC-05 | Salvar de noite, sair e carregar → volta de noite, no mesmo dia, com o céu certo na tela inicial | Auto OK 22/12 (ciclo_test) | |

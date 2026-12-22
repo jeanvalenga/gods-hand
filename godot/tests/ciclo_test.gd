@@ -133,6 +133,11 @@ func testar_noite() -> void:
 	conferir(acesas_tarde < acesas_cedo, "Casas apagam em horas diferentes (%d → %d)" % [acesas_cedo, acesas_tarde])
 	conferir(v.ceu.material_estrelas.get_shader_parameter("noite") > 0.9 and v.ceu.lua.visible and v.ceu.mancha_templo.visible, "Estrelas, lua e templo dourado de noite")
 	conferir(v.ceu.sol.light_energy > 0.2, "Noite com luz suficiente pra enxergar o chão")
+	# Revisão do GPTÉCO da 3A: o disco da lua a 8° (dentro do campo da câmera), a luz dela dos 26°.
+	v.ceu._process(0.0)
+	var rumo_lua: Vector3 = (v.ceu.lua.global_position - v.camera.global_position).normalized()
+	var luz_lua: Vector3 = -v.ceu.direcao_da_lua()
+	conferir(absf(rad_to_deg(asin(rumo_lua.y)) - 8.0) < 0.5 and absf(rad_to_deg(asin(luz_lua.y)) - 26.0) < 0.5, "Lua aparece a 8° e ilumina dos 26°")
 	# Amanhece: a vila volta ao trabalho e a obra anda.
 	v.ciclo.hora = Ciclo.FIM_AMANHECER + 5
 	passos(v, 60)
