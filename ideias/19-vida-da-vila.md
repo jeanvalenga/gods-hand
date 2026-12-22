@@ -34,7 +34,7 @@ Medir o tempo até 40 moradores, alvo de 40–60 min. Separar falta de vagas, fa
 
 ## 4. Fome e descanso
 
-**Atualização do Jean em 22/12. No Normal, fome causa lentidão progressiva, sem morte por fome e sem game over.** Uma derrota por fome fica como possibilidade para um futuro Desafiador opcional. Esta decisão substitui a mortalidade aos 10 e 15 min e a proteção restrita aos seis últimos em [Crises da Alpha](../planejamento.md#crises-da-alpha). O planejamento ainda contém a regra anterior. Atualizá-lo quando reabrir a documentação geral.
+**Atualização do Jean em 22/12. No Normal, fome causa lentidão progressiva, sem morte por fome e sem game over.** Uma derrota por fome fica como possibilidade para um futuro Desafiador opcional. Esta decisão substitui a mortalidade aos 10 e 15 min e a proteção restrita aos seis últimos em [Crises da Alpha](../planejamento.md#crises-da-alpha). Planejamento e backlog atualizados em 22 dez (Claude).
 
 Na 3E, manter a condição de comida para nascimentos e o aviso de escassez. Na Fase 4, manter comida e vaga como requisitos para iniciar uma família. Preservar gestações em andamento. A penalidade direta da fome será lentidão, sem perda adicional de fé. O agricultor continua comendo e fica isento da lentidão por fome enquanto planta, colhe e entrega. A isenção permite recuperar a vila mesmo quando o estoque chega a zero.
 
