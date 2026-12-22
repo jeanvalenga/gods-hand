@@ -172,3 +172,24 @@ Rodar as suítes `desempenho` e `render` após 4.3, 4.7 e 4.8, com 300 e 1.000 m
 - [Anno 1800 Wiki, Population](https://anno1800.fandom.com/wiki/Population?oldid=3313): necessidade básica controla a lotação da casa.
 
 **Limites da pesquisa.** O FAQ de discípulos do GameFAQs e a wiki de discípulos não abriram. Não há fonte confiável com números de consumo e fome do B&W2. Os números desta proposta vêm do estudo de famílias de Ávora e precisam de teste em jogo.
+
+## Plano da Fase 3 em rodadas (proposta do Claude, 22 dez, aguardando o OK do Jean)
+
+Segue a nova divisão (Fase 3 = economia, agricultura, comida e ciclo de 20 min). Profissões, fome com consequências, famílias e sono ficam na Fase 4.
+
+| Rodada | Itens | Como conferir |
+|---|---|---|
+| **3A · Dia de 20 min** | Relógio do dia na cidade, salvo no save (campo opcional); céu, sol, luz e neblina por período (2/11/2/5); a noite liga `rotinas.noite`, que já existe e nunca é ligado; ícone discreto de sol e lua no HUD; horário do céu separado do tempo da simulação (preparo do Relógio Solar); pausa, 1×, 2× e 3× se o Jean antecipar a 4.1 | Teste headless avança 20 min e confere os períodos; salvar de noite volta na mesma hora; 1× e 3× rendem o mesmo no mesmo tempo simulado; jogando, a virada é suave e a noite continua jogável |
+| **3B · Celeiro e comida** | Comida como recurso da cidade (`cidade.gd`, `saldo.gd`); ficha do Celeiro (12 madeira + 4 pedra, 200 de comida, obra da 2.2); sacos visíveis e dica com a mão; celeiro inicial com 60 perto da praça; HUD com comida somada e população total/capacidade, com adultos, crianças e vagas no mouse em cima | Constrói pela obra, salva e carrega sem duplicar, HUD soma dois celeiros, martelo demole |
+| **3C · Campo de trigo** | Aba Vegetação, arrastar de 6×6 a 14×14 m encostando nas ruas sem invadir, 2 madeiras e obra curta; estágios broto, verde e dourado com um timer por campo e espigas em lote; painel com estágio, minutos até colher, trabalhadores e "alimenta ≈N"; chuva adianta um estágio por ciclo; save e martelo | Campo entre duas ruas curvas não invade; estágio volta igual ao carregar; chuva adianta só uma vez por ciclo |
+| **3D · Plantio, colheita e entrega** | Campo publica vagas (1 por 30 m², até 5) atendidas por quem está livre, como as equipes de obra; colheita em cargas até o celeiro mais próximo com espaço; celeiros cheios deixam feixes no campo; trabalho no campo para à noite como as obras | Ciclo de ≈9 min com 3 no campo rende 30; salvar no meio da safra não perde nem duplica; uma vaga nunca atrai dois |
+| **3E · Consumo e fechamento** | Consumo da cidade a cada 5 s, do celeiro mais cheio; cobertura em minutos na dica do HUD; sem comida só param os nascimentos provisórios (fome de verdade na Fase 4); `equilibrio_test` refeito de 16 até 40 com comida; bateria jogando, todas as suítes e revisão do GPTÉCO | Partida simulada chega a 40 sem travar por comida; HUD mostra a cobertura certa em falta gradual e súbita |
+
+**Pontos para o Jean decidir antes de começar**
+
+1. **Ritmo até 40.** Hoje a vitória chega em ~10 min, meio dia de 20 min, sem ver uma noite. Crianças contando deixam mais rápido quando a reprodução chegar. Recomendação: na Fase 3, nascer só com comida no celeiro; o ritmo final sai na Fase 4 e no balanceamento, com uma meta como 40 em 2 a 3 dias de jogo (40 a 60 min).
+2. **Quem planta e colhe na Fase 3.** Recomendação: quem está livre, chamado pelo campo como as equipes de obra; na Fase 4 vira agricultor soltando no campo. Alternativa: antecipar só a profissão de agricultor.
+3. **Consumo sem fome.** Recomendação: consumo e cobertura já na Fase 3, e sem comida só param os nascimentos. Produtividade, mortes e avisos coloridos na Fase 4.
+4. **Noite.** Recomendação: obras e campos param à noite e as entregas em curso terminam. São 5 de 20 min a menos de trabalho, a calibrar no balanceamento.
+5. **Velocidades.** Recomendação: trazer pausa, 1×, 2× e 3× (4.1) pra rodada 3A, porque com dia de 20 min e safra de 9 min o 1× fica parado demais.
+6. **Ilha inicial.** Recomendação: celeiro pronto com 60 de comida e os 3 campos de enfeite do mapa virando campos de verdade, um já verde. Saves antigos ganham o celeiro com 60 ao abrir.
