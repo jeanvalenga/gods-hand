@@ -110,9 +110,11 @@ static func falta_para_colher(c: Campo) -> float:
 # --- Tempo e chuva --------------------------------------------------------------------------------
 
 func atualizar(dt: float) -> void:
+	# Um campo por passo, para não juntar todos os raios do relevo num quadro só.
 	for c in lista:
 		if c.plantas == null:
 			montar(c)
+			break
 	if dt <= 0:
 		return
 	for c in lista:
@@ -306,6 +308,15 @@ func montar(c: Campo) -> void:
 	if c.terra_no_relevo:
 		var solo = v.solo_em(Vector3(c.centro.x, 0, c.centro.y))
 		c.no.position.y = solo.y
+	# O relevo é medido uma vez a cada 0,5 m; terra, estacas e plantas usam a mesma medida.
+	var medido := {}
+	var bruto: Callable = c.relevo
+	c.relevo = func(x: float, z: float) -> float:
+		var chave := Vector2i(roundi(x * 2.0), roundi(z * 2.0))
+		if not medido.has(chave):
+			medido[chave] = bruto.call(chave.x * 0.5, chave.y * 0.5)
+		return medido[chave]
+	if c.terra_no_relevo:
 		var terra := MeshInstance3D.new()
 		terra.name = "Terra"
 		terra.mesh = Catalogo.malha_terra(c.meia, c.relevo)

@@ -12,6 +12,7 @@ Pelo Claude, depois da revisão do GPTÉCO da 3B (aprovada, com o cuidado da por
 - Dica da mão livre: estágio, minutos até colher, trabalhadores (0 até a 3D) e "alimenta ≈10" (contas da ideia 18 com a área real).
 - Save: `campos_iniciais` na cidade e `campo` na obra, com validação; saves sem o campo abrem com os estágios da partida nova. Martelo tira o construído (1 madeira volta) e recusa os do mapa.
 - Suíte `campo_test`; CMP-01 a CMP-08 na bateria. Sem revisão separada do Claude (save só ganhou campos novos e opcionais; a física não mudou).
+- Revisão do GPTÉCO (74068fb): um 🔴. O martelo e a cópia usavam a caixa de 4,6 m dos prédios no campo, então com a câmera a 31° e 49° a mira numa estrada a 2,35 m da borda pegava o campo. Corrigido: `Ficha.mira_no_chao` (só o campo) e `construcao.mira_no_lote`, usado por `predio_no_raio` e pelas obras em `demolicao.alvo_em`; o campo entra na mira só com o ponto do chão dentro do lote. Teste do cenário dele no `campo_test` (falhava antes). Junto: as plantas medem o relevo uma vez a cada 0,5 m e um campo por passo (menos raios no começo), e o `ciclo_test` passou a medir a pausa depois do quadro em que os aldeões ainda andam o tempo que já tinha passado (falhava às vezes, também na 3B).
 
 ## Rodada 3B · celeiro e comida (22 dez)
 

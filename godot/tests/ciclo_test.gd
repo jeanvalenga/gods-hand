@@ -187,7 +187,12 @@ func testar_ritmo() -> void:
 	conferir(absf(andou_real - 0.5) < 0.05, "e 0,5 s de relógio real para a mão e a câmera (%.3f)" % andou_real)
 	v.alternar_pausa()
 	conferir(v.ritmo == 0 and Engine.time_scale == 0.0, "Espaço pausa")
-	# A troca vale a partir do próximo passo do motor.
+	# A troca vale a partir do próximo quadro do motor: num quadro lento ele ainda dá os passos que
+	# faltavam no ritmo antigo, e os aldeões (passos agrupados por quadro, avora.simular_aldeoes) andam
+	# no quadro seguinte o tempo que já tinha passado. Medir depois disso.
+	await process_frame
+	await physics_frame
+	await process_frame
 	await physics_frame
 	hora = v.ciclo.simulado
 	real = v.tempo

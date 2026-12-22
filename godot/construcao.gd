@@ -693,13 +693,22 @@ func predio_no_raio(p: Vector3) -> Node3D:
 	var alvo: Node3D
 	for n: Node3D in prontos:
 		var h: float = ficha_de(n).raio
-		var hit = AABB(Vector3(-h,0,-h),Vector3(2*h,4.6,2*h)).intersects_segment(n.to_local(vila.camera.position),n.to_local(p))
+		var hit = mira_no_lote(n, h, ficha_de(n).mira_no_chao, p)
 		if hit != null:
 			var d := n.to_global(hit).distance_to(vila.camera.position)
 			if d < perto:
 				perto = d
 				alvo = n
 	return alvo
+
+# Onde o raio da câmera até o ponto do chão `p` acerta o lote do prédio (no espaço do nó), ou null.
+# Prédio: caixa do lote do chão até 4,6 m. Campo (mira_no_chao): só o próprio ponto do chão, se cair
+# dentro do lote (revisão do GPTÉCO da 3C: o campo virava uma parede invisível de 4,6 m na mira).
+func mira_no_lote(n: Node3D, h: float, no_chao: bool, p: Vector3) -> Variant:
+	var local := n.to_local(p)
+	if no_chao:
+		return local if absf(local.x) <= h and absf(local.z) <= h else null
+	return AABB(Vector3(-h,0,-h),Vector3(2*h,4.6,2*h)).intersects_segment(n.to_local(vila.camera.position),local)
 
 # Obra de prédio (não estrada) cujo lote contém o ponto, ou vazio.
 func obra_no_ponto(q: Vector2) -> Dictionary:

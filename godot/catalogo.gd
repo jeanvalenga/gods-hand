@@ -37,6 +37,9 @@ class Ficha:
 	# Nome de cada estágio da obra na placa e cor da laje (o campo é arado e semeado, não erguido).
 	var nomes_dos_estagios: Array = NOME_DO_ESTAGIO
 	var cor_da_laje := Color("8f7f6c")
+	# Revisão do GPTÉCO da 3C: o campo é chão, não prédio. A mira (martelo e cópia) pega o campo só
+	# quando o ponto do chão sob o mouse está dentro dele, sem a caixa de 4,6 m dos prédios.
+	var mira_no_chao := false
 
 	func _init(preco: Vector2i, metade: float, duracao: float, efeito: int, modelo: Callable) -> void:
 		custo = preco
@@ -95,6 +98,7 @@ static func predios() -> Dictionary[String, Ficha]:
 	campo.aceita_desnivel_medio = false
 	campo.nomes_dos_estagios = ["OBRA_CAMPO_ARANDO", "OBRA_CAMPO_ARANDO", "OBRA_CAMPO_SEMEANDO"]
 	campo.cor_da_laje = COR_TERRA
+	campo.mira_no_chao = true
 	campo.etapas = PackedVector2Array([Vector2(0, 0), Vector2(0.5, 0.3), Vector2(1, 1)])
 	return {"Casa": casa, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro, "Campo": campo}
 

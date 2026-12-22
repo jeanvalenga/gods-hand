@@ -404,13 +404,12 @@ func alvo_em(p: Vector3) -> Dictionary:
 		if predio == v.armazens.inicial or predio == v.celeiros.inicial:
 			return {recusa="NAO_DEMOLIVEL"}
 		return {predio=predio, obra=obra_de(predio)}
-	var origem: Vector3 = v.camera.position
 	for o in c.obras:
 		if o.tipo == "Estrada":
 			continue
 		var h: float = c.fichas[o.tipo].raio
 		var n: Node3D = o.modelo
-		if AABB(Vector3(-h, 0, -h), Vector3(2 * h, 4.6, 2 * h)).intersects_segment(n.to_local(origem), n.to_local(p)) != null:
+		if c.mira_no_lote(n, h, c.fichas[o.tipo].mira_no_chao, p) != null:
 			return {predio=n, obra=o}
 	var q := Vector2(p.x, p.z)
 	for o in c.historico:

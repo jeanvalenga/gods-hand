@@ -27,8 +27,9 @@ func ilha(mapa := 2):
 	v.rotinas.preparar_mapa()
 	v.cidade.estoque.madeira = 100
 	v.cidade.estoque.pedra = 50
-	# Primeiro passo: as plantas e a terra no relevo são montadas.
-	v.campos.atualizar(0.0)
+	# Primeiros passos: as plantas e a terra no relevo são montadas, um campo por passo.
+	for i in 3:
+		v.campos.atualizar(0.0)
 	return v
 
 # Obra de campo no primeiro lugar válido, em anéis em volta do armazém inicial.
@@ -67,6 +68,7 @@ func testar() -> void:
 	await testar_crescimento()
 	await testar_chuva()
 	await testar_obra_e_martelo()
+	await testar_mira()
 	await testar_save()
 	print("TUDO OK" if sucesso else "FALHOU")
 	quit(0 if sucesso else 1)
@@ -210,6 +212,65 @@ func testar_obra_e_martelo() -> void:
 	c.demolicao.demolir(alvo)
 	conferir(v.campos.de(n) == null and n not in c.prontos and volta.madeira == 1 and v.campos.lista.size() == 3, "Demolir tira o campo e devolve 1 madeira")
 	conferir(not v.campos.ocupa(campo.centro), "O lugar do campo fica livre")
+	v.queue_free()
+	await process_frame
+
+# Revisão do GPTÉCO da 3C: o campo virava uma parede invisível de 4,6 m na mira. Estrada a 2,35 m da
+# borda, câmera do lado do campo olhando pra estrada a 31°, 49° e 72°: martelo e cópia pegam a estrada;
+# com o mouse no próprio campo (pronto ou em obra), pegam o campo.
+func testar_mira() -> void:
+	var v = await ilha()
+	var c = v.construcao
+	var o := obra(v)
+	var n := pronta(v, o) if not o.is_empty() else null
+	var campo = v.campos.de(n) if n else null
+	conferir(campo != null, "Campo pronto pra mira")
+	if campo == null:
+		v.queue_free()
+		await process_frame
+		return
+	# Estrada paralela a um lado do campo, a 2,35 m da borda (eixo a 2,35 + meia largura), 10 m de comprido.
+	var lado := Vector2(1, 0).rotated(-campo.giro)
+	var ao_longo := Vector2(0, 1).rotated(-campo.giro)
+	var eixo: Vector2 = campo.centro + lado * (campo.meia.x + 2.35 + c.MEIA_LARGURA)
+	var a: Vector2 = eixo - ao_longo * 5.0
+	var b: Vector2 = eixo + ao_longo * 5.0
+	c.restaurar({tipo="Estrada", transform=Transform3D(), lote=Rect2(), feito=3.0, feitos=[1.5, 1.5], pagos=[true, true], pontos=PackedVector2Array([a, b])})
+	var rua: Dictionary = c.historico.back()
+	var mira = v.solo_em(Vector3(eixo.x, 0, eixo.y))
+	var de_frente: Vector2 = (campo.centro - eixo).normalized()
+	for graus in [31.0, 49.0, 72.0]:
+		v.alvo = mira
+		v.giro = atan2(de_frente.x, de_frente.y)
+		v.inclinacao = deg_to_rad(graus)
+		v.distancia = 30.0
+		v.atualizar_camera()
+		var alvo: Dictionary = c.demolicao.alvo_em(mira)
+		conferir(alvo.get("obra") == rua and alvo.has("trecho"), "Câmera a %d° por cima do campo: o martelo pega a estrada" % graus)
+		conferir(c.predio_no_raio(mira) == null, "Câmera a %d°: nenhum prédio na mira (o campo não é parede)" % graus)
+		c.copiar(mira)
+		conferir(c.tipo == "Estrada", "Câmera a %d°: a cópia pega a estrada" % graus)
+		c.cancelar()
+	# Mouse no próprio campo: martelo e cópia pegam o campo.
+	var dentro = v.solo_em(Vector3(campo.centro.x, 0, campo.centro.y) + Vector3(lado.x, 0, lado.y) * (campo.meia.x - 0.5))
+	conferir(c.demolicao.alvo_em(dentro).get("predio") == n, "Mouse dentro do campo: o martelo pega o campo")
+	c.copiar(dentro)
+	conferir(c.tipo == "Campo", "Mouse dentro do campo: a cópia pega o campo")
+	c.cancelar()
+	# Em obra: a mira também vai pelo chão.
+	var outra := obra(v, "Campo", 30, 80)
+	if not outra.is_empty():
+		var m: Node3D = outra.modelo
+		var perto: Vector2 = Vector2(m.position.x, m.position.z) + Vector2(1, 0).rotated(-m.rotation.y) * (c.fichas["Campo"].raio + 2.0)
+		var chao_fora = v.solo_em(Vector3(perto.x, 0, perto.y))
+		v.alvo = chao_fora
+		v.giro = atan2((Vector2(m.position.x, m.position.z) - perto).normalized().x, (Vector2(m.position.x, m.position.z) - perto).normalized().y)
+		v.inclinacao = deg_to_rad(31.0)
+		v.atualizar_camera()
+		conferir(c.demolicao.alvo_em(chao_fora).get("obra") != outra, "Obra de campo: 2 m fora da borda o martelo não pega a obra")
+		conferir(c.demolicao.alvo_em(m.position).get("obra") == outra, "Obra de campo: no meio do lote o martelo pega a obra")
+	else:
+		conferir(false, "Segunda obra de campo posta")
 	v.queue_free()
 	await process_frame
 
