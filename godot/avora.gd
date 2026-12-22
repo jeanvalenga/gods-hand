@@ -28,6 +28,11 @@ var indice_tutu: int
 var limites_tutu: AABB
 var milagres: RefCounted
 var tempo := 0.0
+# Item 1 (Jean 21 dez): mapa inicial. 1 = o antigo, com as ruas de terra (saves feitos antes ficam nele).
+# 2 = só a praça e a rua de pedra, a 70%, com as casas iniciais encostadas na rua. A partida decide
+# antes de pôr a ilha na árvore, pelo save que vai abrir; partida nova usa o atual.
+const MAPA_ATUAL := 2
+var mapa := MAPA_ATUAL
 # Desempenho (20 dez): abaixo de 60 FPS o Godot faz até 3 passos de física por quadro desenhado.
 # A simulação dos aldeões roda uma vez por quadro, com o tempo dos passos somado, em vez de três.
 # Mão, voos, árvores e pedras continuam em todo passo de física.
@@ -312,6 +317,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		eventos.append(event)
 
 func preparar_ilha() -> void:
+	if mapa >= 2:
+		montar_mapa_novo()
 	escalar_ilha()
 	# A ilha inclui uma segunda malha para o mar.
 	for malha: MeshInstance3D in $Ilha.find_children("*", "MeshInstance3D"):
@@ -343,6 +350,133 @@ func preparar_ilha() -> void:
 		criar_aldeao(ponto)
 
 const Aparencia = preload("res://aparencia.gd")
+
+# Item 1 · O chão da ilha vem pintado de terra (cor por vértice) embaixo das ruas antigas e da praça
+# grande. No mapa novo esses vértices (fora da praça e da rua de pedra novas) recebem a cor da grama
+# em volta: cada um vazio pega a média dos vizinhos já pintados, de fora para dentro.
+const MALHA_DO_CHAO := {inicio = -230.0, passo = 460.0 / 280.0, lado = 281}
+
+func repintar_chao_de_terra(c: Script) -> void:
+	var malha := $Ilha.find_children("*", "MeshInstance3D")[0] as MeshInstance3D
+	var original := malha.mesh as ArrayMesh
+	var dados := original.surface_get_arrays(0)
+	var vertices: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+	var cores: PackedColorArray = dados[Mesh.ARRAY_COLOR]
+	var lado: int = MALHA_DO_CHAO.lado
+	if cores.is_empty() or vertices.size() != lado * lado:
+		push_warning("Mapa novo: o chão da ilha mudou e a terra das ruas antigas não foi repintada.")
+		return
+	# Os vértices não vêm em ordem de grade: cada um vai para a célula (coluna, linha) da grade.
+	var grade := PackedInt32Array()
+	grade.resize(lado * lado)
+	grade.fill(-1)
+	for i in vertices.size():
+		var coluna := roundi((vertices[i].x - MALHA_DO_CHAO.inicio) / MALHA_DO_CHAO.passo)
+		var linha := roundi((vertices[i].z - MALHA_DO_CHAO.inicio) / MALHA_DO_CHAO.passo)
+		if coluna < 0 or linha < 0 or coluna >= lado or linha >= lado:
+			push_warning("Mapa novo: o chão da ilha mudou e a terra das ruas antigas não foi repintada.")
+			return
+		grade[linha * lado + coluna] = i
+	# Células da grade a repintar. As que ficam embaixo da praça e da rua novas nem pintam nem servem de cor.
+	var vazios := {}
+	var cobertos := {}
+	# Só a vizinhança da vila (as ruas antigas iam até uns 80 m do centro).
+	var raio := Vector2.ONE * 115.0
+	var primeira := Vector2i(((c.CENTRO - raio - Vector2.ONE * MALHA_DO_CHAO.inicio) / MALHA_DO_CHAO.passo).floor()).maxi(0)
+	var ultima := Vector2i(((c.CENTRO + raio - Vector2.ONE * MALHA_DO_CHAO.inicio) / MALHA_DO_CHAO.passo).ceil()).mini(lado - 1)
+	for linha in range(primeira.y, ultima.y + 1):
+		for coluna in range(primeira.x, ultima.x + 1):
+			var celula := linha * lado + coluna
+			if grade[celula] >= 0:
+				marcar_celula(c, celula, Vector2(vertices[grade[celula]].x, vertices[grade[celula]].z), vazios, cobertos)
+	while not vazios.is_empty():
+		var prontos := {}
+		for celula: int in vazios:
+			var soma := Color(0, 0, 0, 0)
+			var n := 0
+			var coluna := celula % lado
+			for d in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+				var outra: int = celula + d.y * lado + d.x
+				if coluna + d.x < 0 or coluna + d.x >= lado or outra < 0 or outra >= grade.size():
+					continue
+				if vazios.has(outra) or cobertos.has(outra) or grade[outra] < 0:
+					continue
+				soma += cores[grade[outra]]
+				n += 1
+			if n >= 2:
+				prontos[celula] = soma / n
+		if prontos.is_empty():
+			break
+		for celula: int in prontos:
+			cores[grade[celula]] = prontos[celula]
+			vazios.erase(celula)
+	dados[Mesh.ARRAY_COLOR] = cores
+	var nova := ArrayMesh.new()
+	nova.add_surface_from_arrays(original.surface_get_primitive_type(0), dados, [], {}, original.surface_get_format(0) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+	nova.surface_set_material(0, original.surface_get_material(0))
+	# A sombra usa a malha simplificada da importação (a forma do chão não muda).
+	nova.shadow_mesh = original.shadow_mesh
+	malha.mesh = nova
+
+# Terra embaixo de uma rua antiga ou da praça grande (até 3,5 m além da beira, onde a cor ainda puxa
+# para terra) vira vazio; embaixo da praça e da rua novas fica coberto.
+func marcar_celula(c: Script, celula: int, p: Vector2, vazios: Dictionary, cobertos: Dictionary) -> void:
+	var uv: Vector2 = (p - c.CENTRO).rotated(0.55)
+	var praca_nova := Rect2(c.PRACA_ANTIGA.position * Escala.PRACA, c.PRACA_ANTIGA.size * Escala.PRACA)
+	var rua: Array = c.RUA_DE_PEDRA
+	if praca_nova.grow(0.5).has_point(uv) or (absf(uv.y) < rua[2] * 0.5 * Escala.PRACA + 0.5 and absf(uv.x) < rua[1] * Escala.PRACA):
+		cobertos[celula] = true
+		return
+	if c.PRACA_ANTIGA.grow(3.5).has_point(uv) or (absf(uv.y) < rua[2] * 0.5 + 3.5 and absf(uv.x) < rua[1] + 3.0):
+		vazios[celula] = true
+		return
+	for f in c.RUAS_DE_TERRA:
+		var q := Geometry2D.get_closest_point_to_segment(uv, Vector2(f[0], f[1]), Vector2(f[2], f[3]))
+		if uv.distance_to(q) < f[4] * 0.5 + 3.5:
+			vazios[celula] = true
+			return
+
+# Item 1 · Mapa novo. Malhas de terra do vias.glb: as quatro ruas compridas (Mesh2 a Mesh4, a do meio
+# cruza a rua de pedra) e as trilhas das pontas (Mesh5 a Mesh7). Ficam a rua de pedra (Mesh), a praça
+# (Mesh8) e a borda dela (Mesh9).
+const MALHAS_DE_TERRA := ["Mesh2", "Mesh3", "Mesh4", "Mesh5", "Mesh6", "Mesh7"]
+# Casas iniciais no mapa novo, no plano da cidade (u ao longo da rua de pedra, v de través), com a
+# porta virada para a rua. A frente fica a 0,6 m da beira, o caminho de terra da porta liga sozinho.
+const CASAS_DO_MAPA_NOVO := [
+	Vector3(-14.0, -3.9, 1), Vector3(14.0, -3.9, 1), Vector3(-14.0, 3.9, -1), Vector3(14.0, 3.9, -1),
+	Vector3(-19.5, -3.9, 1), Vector3(19.5, -3.9, 1), Vector3(-19.5, 3.9, -1),
+]
+
+func montar_mapa_novo() -> void:
+	var c := preload("res://construcao.gd")
+	var vias := $Vias as Node3D
+	for nome in MALHAS_DE_TERRA:
+		if vias.has_node(nome):
+			vias.get_node(nome).free()
+	# Praça e rua de pedra a 70% em volta do cruzamento (o centro da cidade fica no lugar).
+	var centro := Vector3(c.CENTRO.x, 0, c.CENTRO.y)
+	vias.transform = Transform3D(Basis.from_scale(Vector3(Escala.PRACA, 1, Escala.PRACA)), centro * (1 - Escala.PRACA))
+	# Templo, depósito, poço, Tutu e mão chegam para o centro na mesma proporção.
+	for nome in ["Templo", "Deposito", "Poco", "Tutu", "Mao"]:
+		var objeto := get_node(nome) as Node3D
+		var plano := Vector3(objeto.position.x, 0, objeto.position.z)
+		var novo := centro + (plano - centro) * Escala.PRACA
+		objeto.position = Vector3(novo.x, objeto.position.y, novo.z)
+	# O templo vai um pouco mais para o fundo da praça (v -8 em vez de -7): a caixa dele no mapa dos
+	# aldeões é alinhada ao mundo e, em -7, cobria o ponto onde nascem os primeiros aldeões. A quina dessa
+	# caixa ainda passa do meio da rua, sem fechar a passagem (a praça em volta é caminho). A base redonda
+	# (11,9 m) não cabe inteira entre a rua e o fundo da praça de 70%: fica a rua livre e a borda de trás
+	# dos degraus passa um pouco da praça. A praça inteira vai ser refeita depois (Jean, 21 dez).
+	var fundo: Vector2 = c.CENTRO + Vector2(0, -8).rotated(-0.55)
+	$Templo.position = Vector3(fundo.x, $Templo.position.y, fundo.y)
+	repintar_chao_de_terra(c)
+	for i in CASAS_DO_MAPA_NOVO.size():
+		var casa := get_node("Casa%d" % (i + 1)) as Node3D
+		var dados: Vector3 = CASAS_DO_MAPA_NOVO[i]
+		var p: Vector2 = c.CENTRO + Vector2(dados.x, dados.y).rotated(-0.55)
+		# A porta (Entrada) fica no +Z do modelo. dados.z: 1 = porta para +v, -1 = para -v.
+		var porta: Vector2 = Vector2(0, dados.z).rotated(-0.55)
+		casa.transform = Transform3D(Basis(Vector3.UP, atan2(porta.x, porta.y)), Vector3(p.x, casa.position.y, p.y))
 
 # Escala B: prédios, Tutu, árvores e pedras que já vêm na cena da ilha. Cada um encolhe em volta da
 # própria origem (no chão); a posição não muda. Os criados depois já nascem na escala.
@@ -958,7 +1092,11 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 	# B5: o aldeão arremessado cai, desliza e levanta uma única vez.
 	for m in rotinas.moradores:
 		if m.corpo == objeto:
-			rotinas.derrubar(m, impacto)
+			# A queda vira o corpo para o lado do arremesso. A caixa dele gira junto e pode passar a
+			# encostar num lote que não encostava (casas coladas na rua, item 1): acomoda de novo.
+			if rotinas.derrubar(m, impacto) and sobreposto_na_fisica(objeto):
+				acomodar(objeto, objeto.position)
+				m.chao_queda = objeto.position
 			break
 
 func pedrada(m, impacto: Vector3) -> void:

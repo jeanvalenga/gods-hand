@@ -13,9 +13,9 @@ const PEDRA := 0.8
 const MAO := 0.85
 # A câmera inicial começa 45% mais longe.
 const CAMERA := 1.45
-# Ficam pra etapa do mapa inicial (junto com o item 1, ruas de terra): praça e estradas 70%.
-const PRACA := 1.0
-const ESTRADA := 1.0
+# Item 1 (mapa novo, saves novos): praça, rua de pedra e estradas a 70%. O mapa antigo (saves de antes) fica em 1,0.
+const PRACA := 0.7
+const ESTRADA := 0.7
 
 # Escala de cada modelo de prédio pelo nome do arquivo do modelo ou do tipo.
 static func de_predio(tipo: String) -> float:

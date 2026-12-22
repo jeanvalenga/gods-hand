@@ -26,7 +26,7 @@ static func capturar(v) -> Dictionary:
 	cidade.obras = []
 	cidade.pessoas = []
 	var dados := {
-		versao=VERSAO, deus=v.deus.dados(), cidades=[cidade], cidade_do_jogador=v.cidade.id,
+		versao=VERSAO, mapa=v.mapa, deus=v.deus.dados(), cidades=[cidade], cidade_do_jogador=v.cidade.id,
 		missoes=[v.lume,v.brasa,v.entregas], arremessou=t.arremessou,
 		camera=[v.alvo,v.altura_vista,v.distancia,v.giro,v.inclinacao],
 		tutu=[t.corpo.transform,t.recente,t.seguir,t.espera],
@@ -302,6 +302,13 @@ static func abrir(caminho: String) -> Dictionary:
 		return {}
 	var d = bytes_to_var(bytes)
 	return d if d is Dictionary else {}
+
+# Item 1: mapa inicial do save. Sem save, o atual; save sem o campo é de antes do mapa novo.
+static func mapa_de(d: Dictionary) -> int:
+	if d.is_empty():
+		return preload("res://avora.gd").MAPA_ATUAL
+	var mapa = d.get("mapa", 1)
+	return mapa if mapa is int else 1
 
 # Save íntegro de antes da escala B (versão 1 ou 2): não abre, mas a tela inicial avisa.
 static func antigo(caminho: String) -> bool:

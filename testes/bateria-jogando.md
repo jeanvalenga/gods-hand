@@ -17,7 +17,7 @@ Base: checklist de 21/12, versão main d01e4b4 (mesma do .exe de 21/12). Número
 
 ## Escala B (branch escala-b, 21/12)
 
-Aldeões 60%, casas, santuário, totem, armazéns e poço 70%, templo 85%, Tutu 80%, árvores 85%, pedras 80%, mão 85%, câmera inicial 45% mais longe. Praça e estradas ainda na escala antiga (entram com o mapa inicial novo, P#1).
+Aldeões 60%, casas, santuário, totem, armazéns e poço 70%, templo 85%, Tutu 80%, árvores 85%, pedras 80%, mão 85%, câmera inicial 45% mais longe. Praça, rua de pedra e estradas novas a 70% vieram com o mapa inicial novo (área abaixo).
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
@@ -29,6 +29,20 @@ Aldeões 60%, casas, santuário, totem, armazéns e poço 70%, templo 85%, Tutu 
 | ESC-06 | Construir casa, santuário, totem e armazém (girados também) → molde, lote, laje, andaime e corte da obra do tamanho do prédio; moradores entram pela porta | Não conferido | |
 | ESC-07 | Tutu: seguir a mão, pegar árvore e aldeão, entregar no depósito → anda com passada certa e não entra nos lotes | Não conferido | |
 | ESC-08 | Mão segurando aldeão, árvore e pedra → dedos fecham em volta, sem atravessar nem ficar longe | Não conferido | Aldeão menor: dedos fecham mais |
+
+## Mapa inicial novo (item 1, 22/12)
+
+Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedra, as duas a 70%. Casas iniciais encostadas na rua de pedra com o caminho da porta. Estradas novas 70% mais estreitas. Saves de antes abrem com o mapa antigo, como estavam.
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| MAP-01 | Novo jogo → sem ruas e trilhas de terra nem a terra pintada no chão onde elas passavam; praça menor com o templo maior proporcionalmente; 7 casas dos dois lados da rua de pedra, cada uma com o caminho de terra da porta até a rua | Auto OK 22/12 (avora_test) | Conferir a cor do chão onde ficavam as ruas e a borda de trás dos degraus do templo (passa um pouco da praça) |
+| MAP-02 | Continuar ou carregar um save de antes desta versão → mapa antigo inteiro (ruas de terra, praça grande, casas onde estavam, estradas construídas na largura antiga) | Auto OK 22/12 (avora_test) | Usar uma cópia do save |
+| MAP-03 | Puxar estrada da ponta da rua de pedra, do meio dela e da borda da praça → sai certinho; continuar reto pela ponta funciona; estrada nova mais estreita, ladrilho do mesmo tamanho da rua de pedra | Auto OK 22/12 (avora_test) | Ver a emenda na ponta da rua de pedra |
+| MAP-04 | Sem casa sobrando → sem-teto sentam na praça, fora do templo, do depósito, do poço e da rua de pedra | Auto OK 22/12 (avora_test) | Na praça menor cabem uns 32 |
+| MAP-05 | Aldeões passeando, voltando pra casa e indo rezar → usam a rua de pedra e a praça; ninguém trava entre as casas e a rua nem atrás do templo | Não conferido | Do campo até a vila andam mais na grama (só há a rua de pedra) |
+| MAP-06 | Arremessar aldeão perto das casas da rua de pedra → cai, desliza e levanta fora do lote das casas | Auto OK 22/12 (avora_test) | |
+| MAP-07 | Tela inicial → os figurantes dão a volta na praça por fora do templo | Não conferido | |
 
 ## Demolição
 
@@ -96,7 +110,7 @@ Aldeões 60%, casas, santuário, totem, armazéns e poço 70%, templo 85%, Tutu 
 | EST-04 | (35) Estrada quase paralela a outra → encaixa com guia dourada pontilhada, que some ao sair ou com Shift; não aparece em ponta reta sem vizinha | OK 21/12 | |
 | EST-05 | (36) Puxar do meio de rua pronta e em obra → anel no ponto de saída, largura certa; passar por cima ou cruzar no meio fica vermelho | OK 21/12 | P#20 dedo apontando |
 | EST-06 | (37) Puxar da ponta de rua pronta e em obra, chegando de lado → anel e curva sem quina; em morro e beira d'água prévia colada no chão; arrastar perto da rua longe da ponta mexe a câmera | OK 21/12 | |
-| EST-07 | (38) Caminho de terra das casas do mapa e de casa nova colada na rua → não largo demais, não aparece em casa longe da rua | OK 21/12 | P#1 muda o mapa inicial |
+| EST-07 | (38) Caminho de terra das casas do mapa e de casa nova colada na rua → não largo demais, não aparece em casa longe da rua | Não conferido | OK 21/12 no mapa antigo; no mapa novo as 7 casas iniciais têm caminho (MAP-01) |
 | EST-08 | (39) Várias estradas da mesma rua de pedra, dos dois lados, e uma atravessando → T ou X reto, sem peça redonda, sem ponta esticada, sem piso piscando | OK 21/12 | P#3 |
 | EST-09 | (40) Molde da estrada sobre mato alto → mato some conforme avança, volta ao recuar e todo com Esc | OK 21/12 | |
 | EST-10 | (41) Curva e cruzamento com pouca madeira → mato da faixa some ao confirmar (até onde não tem obra), laterais ficam, não volta após salvar/carregar | OK 21/12 | |
@@ -144,7 +158,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | MAO-11 | (67) Pedra na mão mesmo segurando o clique; 2º clique parado solta, mexendo arremessa; acertar aldeão derruba e conta; chacoalhar sem clicar solta | OK 21/12 | |
 | MAO-12 | (68) Árvore na mão andando, girando e aproximando; segurar na grama planta (na estrada fica deitada); curto parado cai deitada, mexendo arremessa | OK 21/12 | |
 | MAO-13 | (69) Molde de casa, santuário, totem ou estrada, chacoalhar rápido ~3 vezes → some com som e poeira; mexer normal, girar câmera e arrastar mapa não cancelam | OK 21/12 | |
-| MAO-14 | (70) Soltar árvore parada na praça, rua de terra e estrada → fica deitada, continua lá após salvar/carregar, Tutu leva ao depósito | OK 21/12 | |
+| MAO-14 | (70) Soltar árvore parada na praça, rua de pedra e estrada → fica deitada, continua lá após salvar/carregar, Tutu leva ao depósito | OK 21/12 | No mapa novo não há rua de terra (Auto OK 22/12 na rua de pedra) |
 | MAO-15 | Mão passando sobre telhados, copas e pedras → não entra dentro deles | Não conferido | Ainda entra. P#2 |
 | MAO-16 | Soltar pilha, árvore ou pedra em cima de prédio pronto → não fica dentro dele | Falhou 21/12 | Entra na casa. P#8, P#10 |
 
@@ -155,7 +169,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-01 | (72) Clicar no Tutu andando, escolher carinho, tapa e seguir → menu não corre atrás dele; clicar fora libera | OK 21/12 | |
 | TUT-02 | (73) Bem perto do Tutu olhando, recebendo carinho e levando susto → orelhas presas na cabeça, ponta mexendo, pelo por fora | OK 21/12 | |
 | TUT-03 | (74) Tutu andando, correndo, recebendo carinho e levantando tronco → ombros e coxas cheios, cotovelos e joelhos dobram, patas presas ao corpo | OK 21/12 | |
-| TUT-04 | (75) Tutu volta a brincar com moradores sem tarefa; arrastar o mapa nas curvas das trilhas leste, oeste e sul → câmera mexe | OK 21/12 | P#1 tira as trilhas do mapa novo |
+| TUT-04 | (75) Tutu volta a brincar com moradores sem tarefa; arrastar o mapa fora das ruas → câmera mexe | Não conferido | OK 21/12 no mapa antigo; no mapa novo não há trilhas |
 
 ## Milagres
 

@@ -6,13 +6,31 @@ const Vegetacao = preload("res://vegetacao.gd")
 
 const Canteiro = preload("res://canteiro.gd")
 const Catalogo = preload("res://catalogo.gd")
+const Escala = preload("res://escala.gd")
 var fichas := Catalogo.predios()
-const PRACA = Rect2(-15,-18,30,30)
+# Praça na escala do mapa antigo (saves de antes do item 1). No mapa novo encolhe com Escala.PRACA
+# em volta do cruzamento com a rua de pedra (0, 0), que fica no mesmo lugar.
+const PRACA_ANTIGA = Rect2(-15,-18,30,30)
+var PRACA := PRACA_ANTIGA
 const CENTRO = Vector2(6,24)
+# Item 1: rua de pedra que atravessa a praça (u de -46 a 46, 5 m de largura no mapa antigo). No mapa
+# novo a praça e a rua de pedra encolhem juntas, com Escala.PRACA (a malha é uma só).
+const RUA_DE_PEDRA = [-46.0, 46.0, 5.0]
+# Ruas e trilhas de terra do mapa antigo [u1, v1, u2, v2, largura, ponta no 1º, ponta no 2º]. As trilhas
+# continuam a rua principal e a rua sul. A emenda não é uma ponta.
+const RUAS_DE_TERRA = [
+	[-30,-28,-30,31,3.6,true,true],
+	[30,-28,30,31,3.6,true,true],
+	[0,12,0,31,3.2,true,false],
+	[46,0,74,-14,2.4,false,true],
+	[-46,0,-76,10,2.4,false,true],
+	[0,31,-4,62,2.4,false,true],
+]
 const FOLGA_PRACA = 1.0
 const INCLINACAO_MAXIMA = 25.0
 const AVISO_INCLINACAO = "AVISO_INCLINACAO"
-const LADRILHO = 0.25
+# Ladrilho por metro das ruas novas, o mesmo da rua de pedra (no mapa novo a rua encolhe e o ladrilho junto).
+var LADRILHO := 0.25
 const OBRA_ESTRADA = Color("8f7f6c")
 var calcamento: StandardMaterial3D
 var vila: Node3D
@@ -63,8 +81,9 @@ const PASSO = 1.0
 # Posições de través das colunas da faixa (3 m de largura).
 # Estradas 2 (Jean 20 dez): estradas construídas 40% mais estreitas que as antigas de 3 m.
 # Vale também para as dos saves, que são refeitas pelo traçado ao carregar.
-const MEIA_LARGURA = 0.9
-const COLUNAS = [-MEIA_LARGURA, -MEIA_LARGURA * 0.5, 0.0, MEIA_LARGURA * 0.5, MEIA_LARGURA]
+# Item 1 / escala B: no mapa novo, estradas a Escala.ESTRADA (0,9 x 0,7). Saves do mapa antigo ficam com 0,9.
+var MEIA_LARGURA := 0.9
+var COLUNAS: Array[float] = []
 # Ligação no começo ou no fim: até este trecho da estrada nova pode passar sobre a outra.
 const MAX_LIGACAO = 5.0
 const GIRO_MAX = PI/12
@@ -136,16 +155,21 @@ func cidade(u: float, v: float) -> Vector2:
 func _init(cena: Node3D) -> void:
 	vila = cena
 	Canteiro.aquecer(vila.camera)
-	# As trilhas continuam a rua principal e a rua sul. A emenda não é uma ponta.
-	for r in [
-		[-46,0,46,0,5,false,false],
-		[-30,-28,-30,31,3.6,true,true],
-		[30,-28,30,31,3.6,true,true],
-		[0,12,0,31,3.2,true,false],
-		[46,0,74,-14,2.4,false,true],
-		[-46,0,-76,10,2.4,false,true],
-		[0,31,-4,62,2.4,false,true],
-	]:
+	# Item 1 (Jean 21 dez): no mapa novo só ficam a praça e a rua de pedra que a atravessa, as duas a
+	# 70%; as ruas e trilhas de terra saem. Saves do mapa antigo continuam com tudo como era.
+	var novo: bool = vila.mapa >= 2
+	var escala_praca := Escala.PRACA if novo else 1.0
+	var escala_estrada := Escala.ESTRADA if novo else 1.0
+	PRACA = Rect2(PRACA_ANTIGA.position * escala_praca, PRACA_ANTIGA.size * escala_praca)
+	MEIA_LARGURA = 0.9 * escala_estrada
+	COLUNAS = [-MEIA_LARGURA, -MEIA_LARGURA * 0.5, 0.0, MEIA_LARGURA * 0.5, MEIA_LARGURA]
+	# O ladrilho das ruas novas segue o da rua de pedra (a malha da praça encolhe com Escala.PRACA).
+	LADRILHO = 0.25 / escala_praca
+	# No mapa novo as pontas da rua de pedra ficam livres: dá para continuar a rua por elas.
+	var trechos := [[RUA_DE_PEDRA[0] * escala_praca, 0, RUA_DE_PEDRA[1] * escala_praca, 0, RUA_DE_PEDRA[2] * escala_praca, novo, novo]]
+	if not novo:
+		trechos.append_array(RUAS_DE_TERRA)
+	for r in trechos:
 		registrar_via({a=cidade(r[0],r[1]), b=cidade(r[2],r[3]), raio=r[4]*0.5,
 			pronta=true, terra=true, primeira=r[5], ultima=r[6]})
 	for predio in vila.get_children():
@@ -731,8 +755,12 @@ func livre(p: Vector2, margem: float, estrada: bool) -> bool:
 		if not estrada and distancia < r.raio + 0.15:
 			return false
 		# Estrada de terra antiga não pode ser coberta de comprido. Rua de ladrilho pode: o trecho em cima vira ligação.
+		# Além de uma ponta livre não há o que cobrir: a estrada que continua a rua por ela passa (item 1,
+		# a rua de pedra do mapa novo tem pontas livres e é mais larga que o 1 m de folga da ponta).
 		if estrada and r.get("terra", false) and distancia < r.raio and absf((r.b-r.a).normalized().dot(direcao_atual)) > 0.94:
-			if p.distance_to(inicio)>1 and p.distance_to(fim)>1:
+			var ao_longo: float = (p - r.a).dot(r.b - r.a) / (r.b - r.a).length_squared()
+			var alem_da_ponta: bool = (ao_longo <= 0.0 and r.get("primeira", false)) or (ao_longo >= 1.0 and r.get("ultima", false))
+			if not alem_da_ponta and p.distance_to(inicio)>1 and p.distance_to(fim)>1:
 				return false
 	return true
 

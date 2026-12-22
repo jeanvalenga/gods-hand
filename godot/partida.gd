@@ -81,6 +81,8 @@ func _ready() -> void:
 
 func montar_vila() -> void:
 	vila = preload("res://avora.tscn").instantiate()
+	# Item 1: a ilha monta o mapa do save que vai abrir (saves de antes ficam no mapa antigo).
+	vila.mapa = Arquivo.mapa_de(dados_pendentes if not dados_pendentes.is_empty() else Arquivo.ler(caminho))
 	vila.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(vila)
 	move_child(vila, 0)
@@ -318,12 +320,14 @@ func mostrar_praca(dt: float) -> void:
 			player.seek(i * 0.17)
 			passeio.append(pessoa)
 	relogio_menu += dt
-	var centro: Vector2 = vila.construcao.CENTRO + Vector2(0,-3).rotated(-0.55)
+	var centro: Vector2 = vila.construcao.CENTRO + vila.construcao.PRACA.get_center().rotated(-0.55)
+	var tamanho: float = vila.construcao.PRACA.size.x / 30.0
 	var foco := Vector3(centro.x, vila.get_node("Templo").position.y + 2, centro.y)
 	vila.camera.look_at_from_position(foco + Vector3(34,23,11).rotated(Vector3.UP, relogio_menu * 0.045), foco)
 	for i in passeio.size():
 		var pessoa := passeio[i]
-		var raio := 12.5 + (i % 2)
+		# Item 1: na praça de 70% o templo chega mais perto do centro; a roda fica do lado de fora dele.
+		var raio := 12.5 + (i % 2) if tamanho >= 1.0 else 12.3 + 0.4 * (i % 2)
 		var sentido := 1 if i % 2 else -1
 		# Escala B: passada menor, mesma cadência.
 		var angulo: float = i * TAU / passeio.size() + sentido * relogio_menu * 1.7 * vila.Escala.ALDEAO / raio

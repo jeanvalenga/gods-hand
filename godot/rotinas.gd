@@ -350,8 +350,10 @@ func pontos_de_passeio(origem: Vector2) -> Array[Vector2]:
 				# Estrada isolada (sem ligação com a praça) nunca vira destino.
 				if q.distance_to(origem) <= PASSEIO_RAIO and q not in lista and ligado_a_praca(q):
 					lista.append(q)
-	var praca: Vector2 = c.CENTRO + Vector2(randf_range(-12, 12), randf_range(-15, 9)).rotated(-0.55)
-	if praca.distance_to(origem) <= PASSEIO_RAIO * 1.5 and ligado_a_praca(praca):
+	var dentro: Rect2 = c.PRACA.grow(-3)
+	var praca: Vector2 = c.CENTRO + Vector2(randf_range(dentro.position.x, dentro.end.x), randf_range(dentro.position.y, dentro.end.y)).rotated(-0.55)
+	# Ponto da praça dentro do templo ou de outra construção não serve de destino.
+	if praca.distance_to(origem) <= PASSEIO_RAIO * 1.5 and ligado_a_praca(praca) and not vila.fixos.any(func(f: Rect2): return f.grow(1.0).has_point(praca)):
 		lista.append(praca)
 	# Perto do templo, só o ponto da rede mais próximo dele (nada de grama em volta).
 	var templo := perto(plano(vila.get_node("Templo").position), 0.0, rede, 8)
@@ -522,6 +524,41 @@ func migrar_moradias() -> void:
 			tirar_de_casa(m)
 	realojar()
 
+# Fileiras de assentos dos sem-teto na praça, as de fora primeiro. No mapa antigo, 10 por fileira a
+# 2,8 m. Item 1: na praça de 70% o templo toma mais espaço; os assentos ficam a 1,6 m (o aldeão encolheu
+# para 60%), de 1,5 m da borda para dentro e fora da rua de pedra.
+var assentos: Array[Vector2] = []
+const PASSO_ASSENTO := 1.6
+func assentos_da_praca() -> Array[Vector2]:
+	if not assentos.is_empty():
+		return assentos
+	var c = vila.construcao
+	if c.PRACA == c.PRACA_ANTIGA:
+		for v in [8.0, -15.0, 5.0, -12.0, 2.0, -9.0, -1.0, -6.0]:
+			for k in 10:
+				assentos.append(Vector2(-12.6 + k * 2.8, v))
+		return assentos
+	var dentro: Rect2 = c.PRACA.grow(-1.5)
+	var rua: float = c.vias[0].raio + 0.5
+	var linhas := []
+	var v := dentro.end.y
+	while v >= dentro.position.y:
+		if absf(v) > rua:
+			linhas.append(v)
+		v -= PASSO_ASSENTO
+	# De fora para dentro, alternando a frente e o fundo, como no mapa antigo.
+	var ordem := []
+	while not linhas.is_empty():
+		ordem.append(linhas.pop_front())
+		if not linhas.is_empty():
+			ordem.append(linhas.pop_back())
+	for linha in ordem:
+		var u := dentro.position.x
+		while u <= dentro.end.x:
+			assentos.append(Vector2(u, linha))
+			u += PASSO_ASSENTO
+	return assentos
+
 # Lugar fixo de cada sem-teto na praça, em fileiras longe do poço e das construções.
 func lugar_na_praca(m: Morador) -> Vector3:
 	if m in lugares_na_praca:
@@ -533,10 +570,11 @@ func lugar_na_praca(m: Morador) -> Vector3:
 			usados.append(plano(lugares_na_praca[outro]))
 		else:
 			lugares_na_praca.erase(outro)
-	var fileiras := [8.0, -15.0, 5.0, -12.0, 2.0, -9.0, -1.0, -6.0]
-	for k in fileiras.size() * 10:
-		var q: Vector2 = c.cidade(-12.6 + (k % 10) * 2.8, fileiras[k / 10])
-		if vila.fixos.any(func(f: Rect2): return f.grow(1.2).has_point(q)):
+	# No mapa novo a folga até as construções acompanha o aldeão de 60%.
+	var folga: float = 1.2 if c.PRACA == c.PRACA_ANTIGA else 1.2 * Escala.ALDEAO
+	for uv in assentos_da_praca():
+		var q: Vector2 = c.cidade(uv.x, uv.y)
+		if vila.fixos.any(func(f: Rect2): return f.grow(folga).has_point(q)):
 			continue
 		if usados.any(func(u: Vector2): return u.distance_to(q) < 1.5):
 			continue
@@ -1421,7 +1459,11 @@ func atualizar_queda(m: Morador, dt: float) -> void:
 	if m.deslize != Vector2.ZERO:
 		var alvo := plano(m.chao_queda) + m.deslize * dt
 		var solo = vila.solo_em(Vector3(alvo.x, 0, alvo.y))
-		if solo == null or solo.y < 0.8 or solo.y - m.chao_queda.y > 0.5 or vila.fixos.any(func(f: Rect2): return f.has_point(alvo)):
+		# O deslize para antes de o corpo em pé (a área dele, como no pouso) encostar num lote. Com o centro só,
+		# ele parava com a beira dentro do lote de uma casa colada na rua (mapa novo, item 1).
+		var em_pe := Transform3D(Basis(Vector3.UP, m.corpo.rotation.y).scaled(m.corpo.scale), Vector3(alvo.x, 0, alvo.y))
+		var corpo_la: Rect2 = vila.projecao(em_pe * vila.caixas.get(m.corpo, AABB()))
+		if solo == null or solo.y < 0.8 or solo.y - m.chao_queda.y > 0.5 or vila.fixos.any(func(f: Rect2): return f.intersects(corpo_la)):
 			m.deslize = Vector2.ZERO
 		else:
 			m.chao_queda = solo
