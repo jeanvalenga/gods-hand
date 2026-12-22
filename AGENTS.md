@@ -30,6 +30,8 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**Rodada A · 25** · Multidão com deslocamento e poses interpolados ao afastar a câmera. Falta validar ALD-16 no PC do Jean. Ver [histórico](historico.md#rodada-a-de-21-dez--pedidos-jogando).
+
 **2.8** · Demolição e realojamento implementada pelo Claude em 21 dez, revisada pelo Codex. A confirmação pede novo clique se as consequências mudarem. Falta o Jean jogar. Código em `godot/demolicao.gd` (modo `Demolir` de `construcao.gd`, tecla M). Teste `godot/tests/demolicao_test.gd`. A tecla Delete saiu (Jean, 21 dez): só o martelo tira obras e prédios. Casas da ilha inicial demolidas ficam em `cidade.demolidos` no save (campo opcional, saves antigos abrem). [Detalhes](historico.md#28--demolição-e-realojamento).
 
 **2.2.7** · Aprovada pelo Jean. [Resultados e metas cumpridas](historico.md#227--ritmo-das-obras). O save guarda o trabalho total dos prédios para preservar o avanço ao mudar a duração. Próxima etapa aprovada na ordem é a 2.8, demolição.

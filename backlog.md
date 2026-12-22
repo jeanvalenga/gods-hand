@@ -213,6 +213,8 @@ Godot 4.8 sem tela, `desempenho_cpu.gd -- --populacoes=300,1500`, main `4abd35e`
 
 ### Rodada A de 21 dez (pedidos jogando: 25, 12, 23, 22)
 
+- [x] **25 · Trancos ao afastar a câmera** · Interpolação visual de movimento e poses. Em 48 quadros controlados a 95 m, o deslocamento passou de 8 para 48 atualizações. Na vista longe, custo adicional mediano de CPU da multidão de 0,28 ms com 300 e 1,82 ms com 1.500. Falta ALD-16. Revisado pelo Claude em 22 dez (aprovado), com a correção das cores do lote em meia precisão ([histórico](historico.md#rodada-a-de-21-dez--pedidos-jogando)).
+
 Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 - [x] **25 · Aldeão desliza com a pose parada.** **Corrigido (Claude, 21 dez à noite):** causa e testes no [histórico](historico.md#rodada-a-de-21-dez--pedidos-jogando). Falta o Jean confirmar jogando (ALD-15). Registro da caça: Monitor novo `godot/tests/animacao_test.gd`: partida nova com 16 aldeões, 4.000 quadros; acusa quem anda 10 quadros seguidos sem o AnimationPlayer avançar nem a perna (UpperLeg.L) mudar a pose global. Passou com `--fixed-fps` 30, 60 e 144, e numa versão de diagnóstico com 56, 96 e 216 aldeões (10 min simulados). Descartado no headless: `animar()` sem reiniciar o passo, `speed_scale` zerado, AnimationPlayer inativo ou em modo manual fora da multidão, esqueleto sem atualizar (a pose global confere com a local) e o modificador `animacao_aldeao.gd`. Sobra o que só existe com tela: skinning do renderizador Compatibility (GPU), LOD da malha importada, ritmo real de quadros irregular no PC do Jean e o lote da multidão (só acima de 60). **Pista do Jean (21 dez, 18h47):** com a câmera bem perto ninguém desliza; só acontece depois de afastar um pouco, mesmo com poucos aldeões. Trocas por distância que existem com menos de 60 aldeões: a camada `animacao_aldeao.gd` desliga a partir de 24–32 m (no headless o esqueleto segue certo dos dois lados) e o LOD automático da malha importada (`modelos/aldeao.glb.import`, `meshes/generate_lods=true`), que só existe com tela. Teste barato no PC: desligar o LOD do aldeão (`lod_bias` alto nas malhas do aldeão ou reimportar sem LODs) e ver se o deslize some. Próximo passo sugerido: rodar o mesmo monitor no jogo de verdade no PC (Godot AI ou modo debug) e, se ele não acusar com o deslize na tela, o problema é de render, não de simulação. **Revisão do GPT (21 dez):** o monitor zerava a contagem nos quadros sem passo de física, então acima de 60 fps não via nem a animação congelada de propósito. **Corrigido (Claude, 21 dez):** monitor em `godot/monitor_deslize.gd`, conta só quadros com física; `animacao_test.gd` agora também congela a animação de todos e exige que ele acuse, a 30, 60 e 144 fps (passou nos três: normal 0 deslizes, congelado 29, 20 e 14). **Diagnóstico no PC do Jean:** build com a etiqueta `diagnostico_deslize` (`godot/diagnostico_deslize.gd`) grava `deslizes.txt` ao lado do .exe: um registro por episódio por aldeão na tela (rotina, distância da câmera, fps, animação e posição, estado do AnimationPlayer, modo, camada procedural, lote, LOD, velocidade), a linha de fim, sinal de vida a cada 5 min, até 300 registros. F8 marca "vi deslizar agora" com o estado dos aldeões andando na tela. Se o Jean marcar F8 e o monitor não tiver acusado ninguém, o deslize é de render (skinning ou LOD), não da simulação.
@@ -226,6 +228,8 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 ### Sugestões aguardando aprovação do Jean
 
+- [ ] **Rosto distante** · Ampliando a vista de perfil a 55 m no Compatibility, faltou parte do rosto sob o chapéu, inclusive em b772d5a. O penúltimo LOD da pele resolveu na captura, mas passou de 158 para 446 triângulos só nessa superfície. Conferir em zoom normal antes de trocar ou simplificar a malha.
+
 
 - [ ] **Material por estágio (opção 2 da 2.2.5)** · A obra começa com o material da fundação e pede o resto por estágio. Mexe na rotina dos construtores e pede revisão completa. Jean escolheu a opção 1 em 21 dez e deixou esta para um passo próprio.
 - [ ] **Coluna en nos textos** · `godot/ui/textos.csv` só tem pt_BR. Os nomes dos estágios entraram só em português. Criar a coluna en quando o jogo for traduzido.
@@ -234,6 +238,8 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 - [ ] Testar a mesma cena em Vulkan e Compatibility na RX 7600 e na GTX 1050 Ti antes de decidir se vale mudar a iluminação ou o renderizador padrão.
 
 ## Checklist das 17h
+
+- [ ] **ALD-16** · Com mais de 60 moradores, afastar e aproximar a câmera seguindo um carregador. Conferir a passada, a carga e a seleção pela mão.
 
 - [ ] **2.8** · Clicar em Demolir (ou M), passar sobre casa, santuário, totem, armazém, obra e trecho de estrada. Conferir o vermelho, a dica e que templo, depósito inicial e poço recusam.
 - [ ] **2.8** · Abrir a confirmação pouco antes de uma casa ficar pronta. Esperar concluir e clicar em Demolir. Conferir se o aviso atualiza os materiais e moradores e a casa continua de pé até confirmar de novo.

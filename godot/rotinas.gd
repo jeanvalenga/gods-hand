@@ -68,6 +68,12 @@ class Morador:
 	var player: AnimationPlayer
 	var anim_pendente := 0.0
 	var em_lote := false
+	# Apenas para o desenho distante. O corpo mantém a posição da simulação.
+	var intervalo_visual := 0.0
+	var restante_visual := 0.0
+	var pose_visual := Transform3D.IDENTITY
+	var destino_visual := Transform3D.IDENTITY
+	const PACOTE_LOCAL := Vector3(0, 3, -1)
 	var estilo: int
 	var cores: int
 	# R6 · Movimento natural: quanto a curva à frente pede de giro (a cabeça e o tronco antecipam),
@@ -588,7 +594,7 @@ func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	if not tipo.is_empty():
 		m.tipo = tipo
 	m.tempo = (moradores.size() % 3) * 0.5 + 0.3
-	m.pacote.position = Vector3(0, 3, -1)
+	m.pacote.position = Morador.PACOTE_LOCAL
 	m.pacote.hide()
 	m.corpo.add_child(m.pacote)
 	moradores.append(m)
@@ -1853,6 +1859,7 @@ func atualizar(dt: float) -> void:
 			continue
 		var dt_m := m.dt_pendente
 		m.dt_pendente = 0.0
+		m.intervalo_visual = dt_m if dt_m > dt else 0.0
 		atualizar_morador(m, dt_m, distancia2)
 		# Contar depois de atualizar: quem começou um passeio agora já entra na conta da válvula.
 		if em_passeio(m):
@@ -1906,7 +1913,7 @@ func detalhar_animacao(m: Morador, dt: float, distancia2: float, espacar: bool, 
 		p.active = visivel
 	if not visivel:
 		return
-	var longe := distancia2 > ANIMACAO_LONGE * ANIMACAO_LONGE
+	var longe: bool = distancia2 > ANIMACAO_LONGE * ANIMACAO_LONGE and m.corpo != vila.iluminado
 	var modo := AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if longe or m.em_lote else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	if p.callback_mode_process != modo:
 		p.callback_mode_process = modo
@@ -1920,7 +1927,7 @@ func detalhar_animacao(m: Morador, dt: float, distancia2: float, espacar: bool, 
 func longe_do_olhar(m: Morador, distancia2: float, fora := false) -> bool:
 	if m.estado in ["suspenso", "caido", "em_chamas", "fugir", "olhar"] or m.corpo in vila.voos:
 		return false
-	if m.corpo == vila.segurado or m.corpo == vila.tutu.carga:
+	if m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo == vila.iluminado:
 		return false
 	return fora or distancia2 > DISTANCIA_LONGE * DISTANCIA_LONGE
 

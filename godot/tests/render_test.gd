@@ -70,6 +70,8 @@ func testar() -> void:
 	v.destacar(m.corpo)
 	grupo.atualizar(v, 0.1)
 	conferir(not m.em_lote and m.postura.ossos.visible, "Apontar recupera o modelo com brilho")
+	r.detalhar_animacao(m, 0.016, 95.0 * 95.0, true, false)
+	conferir(not r.longe_do_olhar(m, 95.0 * 95.0) and m.player.callback_mode_process == AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE, "A mão recupera o ritmo individual à distância")
 	v.destacar(null)
 	v.segurado = m.corpo
 	grupo.atualizar(v, 0.1)
@@ -114,6 +116,8 @@ func testar() -> void:
 	conferir(m.em_lote and m.player.active and m.player.current_animation_position != parado, "No lote o player nunca fica desligado")
 	v.camera.position = pos + Vector3.UP * 10
 	grupo.atualizar(v, 0.1)
+	testar_zoom(v, m, poses)
+	testar_meia_precisao(grupo)
 	var cenario = v.cenario
 	cenario.atualizar(v)
 	var recurso: Node3D
@@ -148,3 +152,72 @@ func testar() -> void:
 	if not falhas:
 		print("TUDO OK")
 	quit(int(falhas != 0))
+
+# Mesma caminhada a 24 fps, com a IA avançando uma vez a cada três ou seis quadros.
+func testar_zoom(v, m, poses: Image) -> void:
+	var grupo = v.multidao
+	var inicio: Transform3D = m.corpo.transform
+	var dt := 1.0 / 24
+	var passo := 1.7 * dt
+	var ciclo := true
+	for trecho: Vector2i in grupo.clipes.values():
+		for x in poses.get_width():
+			ciclo = ciclo and poses.get_pixel(x, trecho.x) == poses.get_pixel(x, trecho.x + trecho.y)
+	conferir(ciclo, "Cada animação fecha na primeira pose do próprio ciclo")
+	m.animar("Man_Walk")
+	m.carga = 1
+	v.rotinas.mostrar_pacote(m)
+	for periodo in [3, 6]:
+		v.camera.position = inicio.origin + Vector3.UP * (55 if periodo == 3 else 95)
+		grupo.atualizar(v, dt)
+		var suave := true
+		var carga := true
+		for i in 48:
+			if i % periodo == 0:
+				m.intervalo_visual = dt * periodo
+				m.corpo.position.x += passo * periodo
+			var real: Transform3D = m.corpo.transform
+			var antes: Transform3D = m.pose_visual
+			grupo.atualizar(v, dt)
+			suave = suave and m.em_lote and m.corpo.transform == real and absf(m.pose_visual.origin.x - antes.origin.x - passo) < 0.0001
+			carga = carga and m.pacote.global_position.distance_to(m.pose_visual * m.PACOTE_LOCAL) < 0.0001
+		conferir(suave and carga, "Passos uniformes e carga acompanha a cada %d quadros" % periodo)
+	m.corpo.position.x += 5
+	grupo.atualizar(v, dt)
+	conferir(m.pose_visual == m.corpo.transform, "Mudança brusca de posição não atravessa o mapa")
+	m.corpo.position.x += 0.2
+	grupo.atualizar(v, dt)
+	v.camera.position = m.corpo.position + Vector3.UP * 10
+	grupo.atualizar(v, dt)
+	conferir(not m.em_lote and m.restante_visual == 0 and m.pacote.position == m.PACOTE_LOCAL, "Zoom próximo restaura a carga e descarta o trecho anterior")
+	m.corpo.transform = inicio
+	m.carga = 0
+	v.rotinas.mostrar_pacote(m)
+
+# O Compatibility manda o INSTANCE_CUSTOM em meia precisão. Decodificar como o shader faz,
+# depois de passar cada canal por 16 bits, para todas as cores sorteáveis e quadros dos clipes.
+func meia(x: float) -> float:
+	var b := PackedByteArray()
+	b.resize(2)
+	b.encode_half(0, x)
+	return b.decode_half(0)
+
+func testar_meia_precisao(grupo) -> void:
+	var Aparencia = preload("res://aparencia.gd")
+	var maximo := 0
+	var partes: Array = Aparencia.CORES.keys()
+	for k in partes.size():
+		maximo |= (Aparencia.CORES[partes[k]].size() - 1) << (3 * k)
+	var cores_ok := true
+	var canal_unico_falha := false
+	for cores in maximo + 1:
+		var c: Color = grupo.dados(0.0, cores)
+		cores_ok = cores_ok and (int(meia(c.g) + 0.5) | (int(meia(c.b) + 0.5) << 6)) == cores
+		canal_unico_falha = canal_unico_falha or int(meia(cores) + 0.5) != cores
+	conferir(cores_ok and canal_unico_falha, "Cores do lote resistem à meia precisão (até %d; num canal só falhavam)" % maximo)
+	var quadros_ok := true
+	for trecho: Vector2i in grupo.clipes.values():
+		for i in 400:
+			var q: float = meia(grupo.dados(trecho.x + trecho.y * i / 400.0, 0).r)
+			quadros_ok = quadros_ok and q >= trecho.x and q <= trecho.x + trecho.y and absf(q - (trecho.x + trecho.y * i / 400.0)) <= 0.25
+	conferir(quadros_ok, "Quadro fracionário fica no próprio clipe em meia precisão")
