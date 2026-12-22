@@ -235,7 +235,7 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 ### Rodada E de 22 dez (13, 21, 3, 17, 28)
 
-- [x] **13 · Construir em desnível** (Claude, branch `item-13-desnivel`, na main) · O chão medido no lote (7 × 7 pontos) cai em três faixas pela razão desnível/largura (`chao.gd`): até 0,30 (ou 25 cm) é leve, o chão sob o lote fica plano na altura média e a borda se suaviza por 2,5 passos da grade; até 0,65 (e no máximo 3 m) é médio, só o que fica acima do piso é cortado e o prédio ganha uma base de pedra aparente do piso até 35 cm abaixo do chão mais baixo; acima disso é íngreme e fica vermelho com "Terreno muito inclinado". Rua, praça e lote de outro prédio mudam no máximo 12 cm. A colisão do chão virou 196 blocos de 20 × 20 células, e aplainar refaz só os blocos mexidos (25 ms por prédio, contra ~160 ms reconstruindo a ilha inteira). O mato sai onde o chão mudou mais de 15 cm; árvores, pedras e pilhas na borda acompanham o chão. Save: lista `chao` com os cortes (refeita antes das obras ao carregar; saves sem o campo abrem com o chão original) e `base` na obra. Demolir leva a base junto e deixa o chão plano. Pedra extra pela base ficou de fora (opcional na decisão). Teste `godot/tests/chao_test.gd`; bateria OBR-18. Revisão separada feita.
+- [x] **13 · Construir em desnível** (Claude, branch `item-13-desnivel`, na main) · O chão medido no lote (7 × 7 pontos) cai em três faixas pela razão desnível/largura (`chao.gd`): até 0,30 (ou 25 cm) é leve, o chão sob o lote fica plano na altura média e a borda se suaviza por 2,5 passos da grade; até 0,65 (e no máximo 3 m) é médio, só o que fica acima do piso é cortado e o prédio ganha uma base de pedra aparente do piso até 35 cm abaixo do chão mais baixo; acima disso é íngreme e fica vermelho com "Terreno muito inclinado". Rua, praça e lote de outro prédio mudam no máximo 12 cm. A colisão do chão virou 196 blocos de 20 × 20 células, e aplainar refaz só os blocos mexidos (25 ms por prédio, contra ~160 ms reconstruindo a ilha inteira). O mato sai onde o chão mudou mais de 15 cm; árvores, pedras e pilhas na borda acompanham o chão. Save: campo `chao` com as alturas dos vértices que mudaram (volta antes das obras ao carregar; saves sem o campo abrem com o chão original) e `base` na obra. A sombra do chão passa a sair da própria malha (a importada era a do chão de antes). Caminhos de terra das portas perto são refeitos. Demolir leva a base junto e deixa o chão plano. Pedra extra pela base ficou de fora (opcional na decisão). Teste `godot/tests/chao_test.gd`; bateria OBR-18. Revisão separada feita.
 
 ### Bugs raros (resolver no balanceamento)
 
@@ -246,9 +246,15 @@ Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, 
 - [ ] **Estrada parada pra sempre** · Estrada marcada sem madeira (`parada`) só volta quando alguém paga um trecho; com todos parados antes disso, pode ficar sem gente. Rever com a Fase 4.
 - [ ] **Pátio olha só o armazém da rota em alguns casos e sobra de estrada** · `chamar_parados` atende só obra de prédio; estrada com todo mundo parado é atendida por `liberar_parados_para_obras`. Juntar os dois na Fase 4.
 - [ ] **Tutu vai atrás de árvore recém-caída na hora** (item 24) · Só os aldeões esperam os 20 s.
+- [ ] **Flores da chuva na borda aplainada** (item 13, revisão separada) · Os tufos guardam a altura de quando nasceram e não acompanham o chão aplainado. Ajustar ou tirar junto com o mato da borda.
+- [ ] **Porta alta no desnível médio** (item 13, revisão separada) · No lado de baixo a porta pode ficar até ~1,7 m acima do chão, sem degrau; o aldeão entra pelo chão baixo. A base de pedra não tem colisão (pedra ou tronco atravessa). Ideias: degrau ou rampa na porta, ou girar pra porta ficar no lado cortado.
+- [ ] **Trava de 12 cm perto de rua e vizinho** (item 13) · Pode subir o chão um pouco além da faixa da rua ou da laje vizinha. Conferir jogando (OBR-18).
 - [ ] **`tentativas[...].rodadas` em `distribuir`** supõe que todo `reservar` nulo grava a chave; o retorno novo (ninguém em alcance) não grava. Hoje só acontece em "canteiro", então não quebra; trocar por `tentativas.get(id, {}).get("rodadas", 0)` quando mexer ali.
 
 ### Sugestões aguardando aprovação do Jean
+
+- [ ] **Pedra extra pela base de pedra** (item 13) · A decisão dizia "pode custar pedra extra"; ficou sem custo. Ex.: +1 pedra por metro de desnível no médio.
+- [ ] **LODs do chão** (item 13) · A malha refeita do chão nasce sem LODs (o mapa novo já era assim). Ver na fase de otimização.
 
 - [ ] **Rosto distante** · Ampliando a vista de perfil a 55 m no Compatibility, faltou parte do rosto sob o chapéu, inclusive em b772d5a. O penúltimo LOD da pele resolveu na captura, mas passou de 158 para 446 triângulos só nessa superfície. Conferir em zoom normal antes de trocar ou simplificar a malha.
 

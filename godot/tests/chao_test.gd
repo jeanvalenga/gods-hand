@@ -122,7 +122,7 @@ func testar() -> void:
 	c.cancelar()
 
 	# Save: o chão aplainado e a base voltam iguais.
-	var cortes: Array = v.relevo.salvar()
+	var cortes: Array = v.relevo.salvar().cortes
 	var amostras := []
 	for corte in cortes:
 		amostras.append(alturas(v, corte.centro, corte.giro, corte.meio))
@@ -142,6 +142,20 @@ func testar() -> void:
 		for j in agora.size():
 			iguais = iguais and absf(agora[j] - amostras[k][j]) < 0.02
 	conferir(iguais, "Save: chão aplainado igual")
+	# Revisão separada: o chão inteiro (borda e vizinhos) volta igual, não só o miolo dos lotes.
+	var todos: bool = v.relevo.vertices.size() == w.relevo.vertices.size()
+	var diferentes := 0
+	for i in v.relevo.vertices.size():
+		if absf(v.relevo.vertices[i].y - w.relevo.vertices[i].y) > 0.001:
+			diferentes += 1
+	conferir(todos and diferentes == 0, "Save: todos os vértices do chão iguais (%d diferentes)" % diferentes)
+	var raio := true
+	for k in 50:
+		var q := Vector3(randf_range(-60, 60), 0, randf_range(-60, 60)) + Vector3(6, 0, 24)
+		var a = v.solo_em(q)
+		var b = w.solo_em(q)
+		raio = raio and (a == null) == (b == null) and (a == null or absf(a.y - b.y) < 0.01)
+	conferir(raio, "Save: colisão do chão igual")
 	var bases := 0
 	for o in w.construcao.historico:
 		if is_instance_valid(o.get("base_no")):

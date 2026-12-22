@@ -41,6 +41,9 @@ var lado := 0
 var faces_comeco := PackedInt32Array()
 var faces_lista := PackedInt32Array()
 var cortes: Array = []
+# Alturas da malha importada: o save guarda só os vértices que diferem delas (revisão separada: refazer
+# os cortes ao carregar dava outro chão, porque as travas de rua e vizinho ainda não existem no load).
+var originais := PackedFloat32Array()
 var pronto := false
 static var tinta_base: StandardMaterial3D
 
@@ -74,6 +77,9 @@ func registrar(m: MeshInstance3D, grade_do_chao: Dictionary) -> void:
 			push_warning("Item 13: chão da ilha fora da grade; prédios em desnível não aplainam.")
 			return
 		grade[linha * lado + coluna] = i
+	originais.resize(vertices.size())
+	for i in vertices.size():
+		originais[i] = vertices[i].y
 	pronto = true
 
 # --- Faixa do desnível ----------------------------------------------------------------------------
@@ -101,35 +107,60 @@ static func classificar(alturas: PackedFloat32Array, largura: float) -> Dictiona
 
 # corte: {centro: Vector2, giro: float, meio: float (meio lado do lote no mundo), altura: float, medio: bool}
 func aplainar(corte: Dictionary) -> void:
-	cortes.append(corte.duplicate())
 	if not pronto:
 		return
 	var mexidos := aplicar(corte)
 	if mexidos.is_empty():
 		return
+	cortes.append(corte.duplicate())
 	var antes := alturas_dos_objetos(corte)
 	reconstruir(mexidos)
 	acomodar_objetos(antes)
 	limpar_mato(mexidos)
+	refazer_caminhos(corte)
 
-# Ao carregar: refaz todos os cortes do save, na ordem, e reconstrói uma vez só.
-func restaurar(lista: Array) -> void:
+# Ao carregar: as alturas salvas voltam direto, e a malha e a colisão são refeitas uma vez só.
+func restaurar(salvo: Variant) -> void:
 	cortes.clear()
+	if not salvo is Dictionary or not pronto:
+		return
+	var lista = salvo.get("vertices")
+	var alturas = salvo.get("alturas")
+	if not lista is PackedInt32Array or not alturas is PackedFloat32Array or lista.size() != alturas.size():
+		return
+	if salvo.get("cortes") is Array:
+		cortes = salvo.cortes.duplicate(true)
 	var mexidos := {}
-	for corte in lista:
-		if not corte is Dictionary or not corte.has_all(["centro", "giro", "meio", "altura", "medio"]):
+	for k in lista.size():
+		var i: int = lista[k]
+		if i < 0 or i >= vertices.size() or not is_finite(alturas[k]):
 			continue
-		cortes.append(corte.duplicate())
-		if pronto:
-			var deste := aplicar(corte)
-			for i: int in deste:
-				mexidos[i] = maxf(mexidos.get(i, 0.0), deste[i])
+		mexidos[i] = absf(alturas[k] - vertices[i].y)
+		vertices[i].y = alturas[k]
 	if not mexidos.is_empty():
 		reconstruir(mexidos)
 		limpar_mato(mexidos)
 
-func salvar() -> Array:
-	return cortes.duplicate(true)
+func salvar() -> Dictionary:
+	var lista := PackedInt32Array()
+	var alturas := PackedFloat32Array()
+	if pronto:
+		for i in vertices.size():
+			if vertices[i].y != originais[i]:
+				lista.append(i)
+				alturas.append(vertices[i].y)
+	return {cortes = cortes.duplicate(true), vertices = lista, alturas = alturas}
+
+# Caminho de terra da porta das casas perto: feito rente ao chão antigo, é refeito no novo.
+func refazer_caminhos(corte: Dictionary) -> void:
+	var c = vila.construcao
+	if c == null:
+		return
+	var alcance: float = corte.meio + BORDA * passo * 1.42 + c.DISTANCIA_PORTA + 2.0
+	for predio: Node3D in c.caminhos.keys():
+		if is_instance_valid(predio) and Vector2(predio.global_position.x, predio.global_position.z).distance_to(corte.centro) < alcance:
+			c.remover_caminho(predio)
+			c.criar_caminho(predio)
 
 # Muda as alturas dos vértices em volta do lote. Devolve {vertice: quanto mudou} dos que mudaram.
 func aplicar(corte: Dictionary) -> Dictionary:
@@ -180,7 +211,11 @@ func protegido(q: Vector2, corte: Dictionary) -> bool:
 	for r in c.vias:
 		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, r.a, r.b)) < r.raio + 0.5:
 			return true
-	for fixo: Rect2 in vila.fixos:
+	for k in vila.fixos.size():
+		# O lote do Tutu anda com ele: não trava o chão.
+		if k == vila.indice_tutu:
+			continue
+		var fixo: Rect2 = vila.fixos[k]
 		if fixo.grow(0.3).has_point(q) and not fixo.has_point(corte.centro):
 			return true
 	return false
@@ -211,7 +246,8 @@ func reconstruir(mexidos: Dictionary) -> void:
 	var nova := ArrayMesh.new()
 	nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], {}, formato)
 	nova.surface_set_material(0, antiga.surface_get_material(0))
-	nova.shadow_mesh = antiga.shadow_mesh
+	# Sem a sombra importada (era o chão de antes do corte): a sombra sai da própria malha.
+	nova.shadow_mesh = null
 	nova.resource_name = antiga.resource_name
 	malha.mesh = nova
 	if blocos.is_empty():
