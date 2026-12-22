@@ -33,7 +33,9 @@ static func capturar(v) -> Dictionary:
 		missoes=[v.lume,v.brasa,v.entregas], arremessou=t.arremessou,
 		camera=[v.alvo,v.altura_vista,v.distancia,v.giro,v.inclinacao],
 		tutu=[t.corpo.transform,t.recente,t.seguir,t.espera],
-		tempo=v.tempo, fontes=[], chuvas=[], bolas=[], flores=v.milagres.flores_salvas()
+		tempo=v.tempo, fontes=[], chuvas=[], bolas=[], flores=v.milagres.flores_salvas(),
+		# Item 13: cortes do chão aplainado, na ordem em que foram feitos.
+		chao=v.relevo.salvar()
 	}
 	for chuva in v.milagres.chuvas:
 		dados.chuvas.append({
@@ -54,6 +56,8 @@ static func capturar(v) -> Dictionary:
 			d.entregue = o.entregue.duplicate()
 		if o.modelo in v.armazens.locais:
 			d.armazem = v.armazens.dados(o.modelo)
+		if o.has("base"):
+			d.base = o.base.duplicate()
 		cidade.obras.append(d)
 	var casas: Array = v.construcao.casas_em_ordem()
 	var cortes := {}
@@ -148,6 +152,8 @@ static func restaurar(v, d: Dictionary) -> void:
 	var cidade := cidade_do_jogador(d)
 	for n in r.reservas.keys():
 		v.remover_arvore(n)
+	# Item 13: o chão aplainado volta antes de tudo (obras, pilhas e aldeões pousam nele). Saves sem o campo: chão original.
+	v.relevo.restaurar(d.get("chao", []) if d.get("chao", []) is Array else [])
 	# 2.8: casas iniciais demolidas saem antes das obras e dos moradores (índice das casas).
 	for nome in cidade.get("demolidos", []):
 		v.construcao.demolicao.tirar_do_cenario(nome)

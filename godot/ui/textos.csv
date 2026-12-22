@@ -38,6 +38,8 @@ FALTA_MADEIRA,Madeira −%d
 FALTA_PEDRA,Pedra −%d
 EM_FALTA,Em falta
 LOCAL_INVALIDO,Local inválido
+MOTIVO_INCLINADO,Terreno muito inclinado
+BASE_DE_PEDRA,Desnível: o prédio ganha base de pedra
 TAMANHO_ESTRADA,"%d madeira no total, 1 por trecho de 5 m • %d m"
 CLIQUE_CONSTRUIR,clique para construir
 MOTIVO_LIGUE,Ligue numa rua ou na praça

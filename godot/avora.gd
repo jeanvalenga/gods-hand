@@ -77,6 +77,8 @@ var suprimentos = preload("res://suprimentos.gd").new(self)
 var armazens = preload("res://armazens.gd").new(self)
 var lenha = preload("res://madeira.gd").new(self)
 var arvores = preload("res://arvore_fisica.gd").new(self)
+# Item 13: chão aplainado sob prédios em desnível.
+var relevo = preload("res://chao.gd").new(self)
 var quedas := {}
 var vista_no_clique := Transform3D()
 var apertou_em := -1.0
@@ -323,13 +325,19 @@ func preparar_ilha() -> void:
 		montar_mapa_novo()
 	escalar_ilha()
 	# A ilha inclui uma segunda malha para o mar.
-	for malha: MeshInstance3D in $Ilha.find_children("*", "MeshInstance3D"):
+	var malhas := $Ilha.find_children("*", "MeshInstance3D")
+	for malha: MeshInstance3D in malhas:
 		if malha.get_aabb().size.y < 1:
 			continue
 		var corpo := StaticBody3D.new()
 		corpo.collision_layer = 2
 		add_child(corpo)
 		corpo.global_transform = malha.global_transform
+		# Item 13: o chão da ilha vai em blocos, para aplainar refazer só o pedaço mexido.
+		if malha == malhas[0]:
+			relevo.registrar(malha, MALHA_DO_CHAO)
+			if relevo.montar_colisao(corpo):
+				continue
 		var forma := CollisionShape3D.new()
 		forma.shape = malha.mesh.create_trimesh_shape()
 		corpo.add_child(forma)

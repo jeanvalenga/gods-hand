@@ -1,0 +1,367 @@
+extends RefCounted
+
+# Item 13 · Construir em desnível (Jean 21 dez). O chão da ilha é uma grade regular de 281 × 281 vértices
+# (avora.MALHA_DO_CHAO). Sob um prédio em desnível leve o chão é aplainado na altura média, com a borda
+# suavizada; em desnível médio só o que fica acima é cortado, e o prédio ganha uma base de pedra aparente
+# até o chão mais baixo. Íngreme continua recusado. A malha visual e a colisão mudam juntas, e o save
+# guarda cada corte (arquivo.gd, campo "chao") para refazer o mesmo chão ao carregar.
+
+# Faixas pela razão desnível/largura do lote (Jean: leve aplaina, médio ganha base, íngreme recusa).
+const LEVE := 0.30
+const MEDIO := 0.65
+const MAX_MEDIO := 3.0
+# A base de pedra desce um pouco abaixo do chão mais baixo, para não ver fresta.
+const FUNDO_DA_BASE := 0.35
+# Rua, praça e lote de outro prédio não mudam mais que isso (a faixa da rua e as lajes cobrem).
+const PROTEGER := 0.12
+# Folgas em volta do lote, em passos da grade: plano até 1,2 passo, borda suavizada até 2,5.
+const PLANO := 1.2
+const BORDA := 2.5
+const COR_DA_BASE := Color("8b8378")
+
+var vila
+var malha: MeshInstance3D
+# Colisão do chão em blocos de BLOCO × BLOCO células: aplainar refaz só os blocos mexidos (a ilha inteira
+# levava ~130 ms a cada prédio). Mesma ordem e giro dos triângulos do create_trimesh_shape.
+const BLOCO := 20
+var blocos: Array[ConcavePolygonShape3D] = []
+# Faces de todos os blocos numa lista só: o bloco b ocupa de blocos_comeco[b] a blocos_comeco[b + 1].
+var faces := PackedVector3Array()
+var blocos_comeco := PackedInt32Array()
+var dados: Array
+var vertices: PackedVector3Array
+var normais: PackedVector3Array
+var indices: PackedInt32Array
+var grade := PackedInt32Array()
+var formato := 0
+var inicio := 0.0
+var passo := 1.0
+var lado := 0
+# Onde cada vértice aparece na lista de faces.
+var faces_comeco := PackedInt32Array()
+var faces_lista := PackedInt32Array()
+var cortes: Array = []
+var pronto := false
+static var tinta_base: StandardMaterial3D
+
+func _init(cena) -> void:
+	vila = cena
+
+# Chamado em avora.preparar_ilha com a malha do chão, antes da colisão (montar_colisao).
+func registrar(m: MeshInstance3D, grade_do_chao: Dictionary) -> void:
+	malha = m
+	inicio = grade_do_chao.inicio
+	passo = grade_do_chao.passo
+	lado = grade_do_chao.lado
+	var mesh := m.mesh as ArrayMesh
+	if mesh == null or mesh.get_surface_count() != 1 or not m.global_transform.is_equal_approx(Transform3D.IDENTITY):
+		push_warning("Item 13: chão da ilha fora do formato esperado; prédios em desnível não aplainam.")
+		return
+	dados = mesh.surface_get_arrays(0)
+	vertices = dados[Mesh.ARRAY_VERTEX]
+	normais = dados[Mesh.ARRAY_NORMAL] if dados[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+	indices = dados[Mesh.ARRAY_INDEX] if dados[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	formato = mesh.surface_get_format(0) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
+	if vertices.size() != lado * lado or indices.is_empty() or normais.size() != vertices.size():
+		push_warning("Item 13: chão da ilha fora do formato esperado; prédios em desnível não aplainam.")
+		return
+	grade.resize(lado * lado)
+	grade.fill(-1)
+	for i in vertices.size():
+		var coluna := roundi((vertices[i].x - inicio) / passo)
+		var linha := roundi((vertices[i].z - inicio) / passo)
+		if coluna < 0 or linha < 0 or coluna >= lado or linha >= lado or grade[linha * lado + coluna] >= 0:
+			push_warning("Item 13: chão da ilha fora da grade; prédios em desnível não aplainam.")
+			return
+		grade[linha * lado + coluna] = i
+	pronto = true
+
+# --- Faixa do desnível ----------------------------------------------------------------------------
+
+# alturas: o chão medido no lote (construcao.validar_predio). Devolve {faixa, altura, fundo}.
+# faixa: "leve", "medio" ou "ingreme".
+static func classificar(alturas: PackedFloat32Array, largura: float) -> Dictionary:
+	var menor := INF
+	var maior := -INF
+	var soma := 0.0
+	for a in alturas:
+		menor = minf(menor, a)
+		maior = maxf(maior, a)
+		soma += a
+	var media := soma / maxf(alturas.size(), 1)
+	var desnivel := maior - menor
+	var faixa := "ingreme"
+	if desnivel <= maxf(0.25, LEVE * largura):
+		faixa = "leve"
+	elif desnivel <= minf(MEDIO * largura, MAX_MEDIO):
+		faixa = "medio"
+	return {faixa = faixa, altura = media, fundo = menor - FUNDO_DA_BASE, desnivel = desnivel}
+
+# --- Aplainar -------------------------------------------------------------------------------------
+
+# corte: {centro: Vector2, giro: float, meio: float (meio lado do lote no mundo), altura: float, medio: bool}
+func aplainar(corte: Dictionary) -> void:
+	cortes.append(corte.duplicate())
+	if not pronto:
+		return
+	var mexidos := aplicar(corte)
+	if mexidos.is_empty():
+		return
+	var antes := alturas_dos_objetos(corte)
+	reconstruir(mexidos)
+	acomodar_objetos(antes)
+	limpar_mato(mexidos)
+
+# Ao carregar: refaz todos os cortes do save, na ordem, e reconstrói uma vez só.
+func restaurar(lista: Array) -> void:
+	cortes.clear()
+	var mexidos := {}
+	for corte in lista:
+		if not corte is Dictionary or not corte.has_all(["centro", "giro", "meio", "altura", "medio"]):
+			continue
+		cortes.append(corte.duplicate())
+		if pronto:
+			var deste := aplicar(corte)
+			for i: int in deste:
+				mexidos[i] = maxf(mexidos.get(i, 0.0), deste[i])
+	if not mexidos.is_empty():
+		reconstruir(mexidos)
+		limpar_mato(mexidos)
+
+func salvar() -> Array:
+	return cortes.duplicate(true)
+
+# Muda as alturas dos vértices em volta do lote. Devolve {vertice: quanto mudou} dos que mudaram.
+func aplicar(corte: Dictionary) -> Dictionary:
+	var centro: Vector2 = corte.centro
+	var giro: float = corte.giro
+	var meio: float = corte.meio
+	var h: float = corte.altura
+	var medio: bool = corte.medio
+	var plano := meio + PLANO * passo
+	var borda := meio + BORDA * passo
+	var alcance := borda * 1.42
+	var primeira := Vector2i(((centro - Vector2.ONE * alcance - Vector2.ONE * inicio) / passo).floor()).maxi(0)
+	var ultima := Vector2i(((centro + Vector2.ONE * alcance - Vector2.ONE * inicio) / passo).ceil()).mini(lado - 1)
+	var mexidos := {}
+	for linha in range(primeira.y, ultima.y + 1):
+		for coluna in range(primeira.x, ultima.x + 1):
+			var i := grade[linha * lado + coluna]
+			var v := vertices[i]
+			# Coordenadas no lote (girado como o prédio): o lote é um quadrado de meio lado "meio".
+			var local := (Vector2(v.x, v.z) - centro).rotated(giro)
+			var d := maxf(absf(local.x), absf(local.y))
+			if d >= borda:
+				continue
+			var peso := 1.0
+			if d > plano:
+				var t := (d - plano) / (borda - plano)
+				peso = 1.0 - t * t * (3.0 - 2.0 * t)
+			var alvo := lerpf(v.y, h, peso)
+			# Médio: só corta o que fica acima; embaixo do lote a base de pedra cobre a diferença.
+			if medio and alvo > v.y:
+				continue
+			if absf(alvo - v.y) < 0.002:
+				continue
+			# Rua, praça e lote de outro prédio: só uma mudança pequena, que a faixa ou a laje cobrem.
+			if absf(local.x) > meio or absf(local.y) > meio:
+				if protegido(Vector2(v.x, v.z), corte):
+					alvo = clampf(alvo, v.y - PROTEGER, v.y + PROTEGER)
+			mexidos[i] = maxf(mexidos.get(i, 0.0), absf(alvo - v.y))
+			vertices[i].y = alvo
+	return mexidos
+
+func protegido(q: Vector2, corte: Dictionary) -> bool:
+	var c = vila.construcao
+	if c == null:
+		return false
+	if c.na_praca(q, -1.0):
+		return true
+	for r in c.vias:
+		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, r.a, r.b)) < r.raio + 0.5:
+			return true
+	for fixo: Rect2 in vila.fixos:
+		if fixo.grow(0.3).has_point(q) and not fixo.has_point(corte.centro):
+			return true
+	return false
+
+# Visual e colisão. Só as normais em volta dos vértices mexidos são recalculadas.
+func reconstruir(mexidos: Dictionary) -> void:
+	var vizinhos := {}
+	for i: int in mexidos:
+		var coluna := roundi((vertices[i].x - inicio) / passo)
+		var linha := roundi((vertices[i].z - inicio) / passo)
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				var c := coluna + dx
+				var l := linha + dz
+				if c >= 0 and l >= 0 and c < lado and l < lado:
+					vizinhos[l * lado + c] = true
+	for celula: int in vizinhos:
+		var c := celula % lado
+		var l := celula / lado
+		var esquerda := altura_da_celula(maxi(c - 1, 0), l)
+		var direita := altura_da_celula(mini(c + 1, lado - 1), l)
+		var atras := altura_da_celula(c, maxi(l - 1, 0))
+		var frente := altura_da_celula(c, mini(l + 1, lado - 1))
+		normais[grade[celula]] = Vector3(esquerda - direita, 2.0 * passo, atras - frente).normalized()
+	dados[Mesh.ARRAY_VERTEX] = vertices
+	dados[Mesh.ARRAY_NORMAL] = normais
+	var antiga := malha.mesh as ArrayMesh
+	var nova := ArrayMesh.new()
+	nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], {}, formato)
+	nova.surface_set_material(0, antiga.surface_get_material(0))
+	nova.shadow_mesh = antiga.shadow_mesh
+	nova.resource_name = antiga.resource_name
+	malha.mesh = nova
+	if blocos.is_empty():
+		return
+	var tocados := {}
+	for i: int in mexidos:
+		for k in range(faces_comeco[i], faces_comeco[i + 1]):
+			var onde := faces_lista[k]
+			faces[onde] = vertices[i]
+			tocados[bloco_de_face(onde)] = true
+	for b: int in tocados:
+		blocos[b].set_faces(faces.slice(blocos_comeco[b], blocos_comeco[b + 1]))
+
+func bloco_de_face(onde: int) -> int:
+	return blocos_comeco.bsearch(onde, false) - 1
+
+# O mato da borda foi feito na altura antiga: onde o chão mudou mais que um palmo, sai (fica terra batida
+# em volta do prédio, como canteiro). As células com algum canto mexido viram o piso do recorte.
+const MATO_ATE := 0.15
+
+func limpar_mato(mexidos: Dictionary) -> void:
+	var mato: Node3D = vila.get_node_or_null("Mato")
+	if mato == null or vila.construcao == null:
+		return
+	var celulas := {}
+	for i: int in mexidos:
+		if mexidos[i] < MATO_ATE:
+			continue
+		var coluna := roundi((vertices[i].x - inicio) / passo)
+		var linha := roundi((vertices[i].z - inicio) / passo)
+		for dz in range(-1, 1):
+			for dx in range(-1, 1):
+				if coluna + dx >= 0 and linha + dz >= 0 and coluna + dx < lado - 1 and linha + dz < lado - 1:
+					celulas[Vector2i(coluna + dx, linha + dz)] = true
+	if celulas.is_empty():
+		return
+	var pontos := PackedVector3Array()
+	for c: Vector2i in celulas:
+		var a := Vector3(inicio + c.x * passo, 0, inicio + c.y * passo)
+		var b := a + Vector3(passo, 0, 0)
+		var d := a + Vector3(0, 0, passo)
+		var e := a + Vector3(passo, 0, passo)
+		pontos.append_array([a, b, e, a, e, d])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = pontos
+	var piso := MeshInstance3D.new()
+	var malha_piso := ArrayMesh.new()
+	malha_piso.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	piso.mesh = malha_piso
+	vila.add_child(piso)
+	preload("res://vegetacao.gd").limpar_faixas(mato, piso, [0], null, vila.construcao.grades_do_mato)
+	piso.queue_free()
+
+func altura_da_celula(coluna: int, linha: int) -> float:
+	return vertices[grade[linha * lado + coluna]].y
+
+# Colisão do chão em blocos, no corpo da ilha. Cada triângulo vai para o bloco da sua primeira célula.
+# Devolve false se o chão não está na grade (avora usa então o create_trimesh_shape de sempre).
+func montar_colisao(corpo: StaticBody3D) -> bool:
+	if not pronto:
+		return false
+	var por_lado := ceili(float(lado - 1) / BLOCO)
+	var quantos := por_lado * por_lado
+	var bloco_do_triangulo := PackedInt32Array()
+	bloco_do_triangulo.resize(indices.size() / 3)
+	blocos_comeco.resize(quantos + 1)
+	blocos_comeco.fill(0)
+	for t in bloco_do_triangulo.size():
+		var c := lado
+		var l := lado
+		for j in 3:
+			var v := vertices[indices[t * 3 + j]]
+			c = mini(c, roundi((v.x - inicio) / passo))
+			l = mini(l, roundi((v.z - inicio) / passo))
+		var b := mini(l / BLOCO, por_lado - 1) * por_lado + mini(c / BLOCO, por_lado - 1)
+		bloco_do_triangulo[t] = b
+		blocos_comeco[b + 1] += 3
+	for b in quantos:
+		blocos_comeco[b + 1] += blocos_comeco[b]
+	faces_comeco.resize(vertices.size() + 1)
+	faces_comeco.fill(0)
+	for k in indices.size():
+		faces_comeco[indices[k] + 1] += 1
+	for i in vertices.size():
+		faces_comeco[i + 1] += faces_comeco[i]
+	faces_lista.resize(indices.size())
+	faces.resize(indices.size())
+	var cheio := faces_comeco.duplicate()
+	var posicao := blocos_comeco.duplicate()
+	for k in indices.size():
+		var b := bloco_do_triangulo[k / 3]
+		var i := indices[k]
+		faces[posicao[b]] = vertices[i]
+		faces_lista[cheio[i]] = posicao[b]
+		cheio[i] += 1
+		posicao[b] += 1
+	for b in quantos:
+		if blocos_comeco[b + 1] == blocos_comeco[b]:
+			blocos.append(null)
+			continue
+		var forma := ConcavePolygonShape3D.new()
+		forma.set_faces(faces.slice(blocos_comeco[b], blocos_comeco[b + 1]))
+		blocos.append(forma)
+		var no := CollisionShape3D.new()
+		no.shape = forma
+		corpo.add_child(no)
+	return true
+
+# Árvores, pedras e pilhas paradas na borda acompanham o chão novo.
+func alturas_dos_objetos(corte: Dictionary) -> Array:
+	var lista := []
+	var borda: float = corte.meio + BORDA * passo
+	var centro: Vector2 = corte.centro
+	var giro: float = corte.giro
+	for n: Node3D in vila.caixas:
+		if not is_instance_valid(n) or n in vila.voos or n == vila.tutu.carga:
+			continue
+		var local := (Vector2(n.position.x, n.position.z) - centro).rotated(giro)
+		if maxf(absf(local.x), absf(local.y)) >= borda:
+			continue
+		var s = vila.solo_em(n.position)
+		if s != null:
+			lista.append([n, s.y])
+	return lista
+
+func acomodar_objetos(antes: Array) -> void:
+	for item in antes:
+		var n: Node3D = item[0]
+		if not is_instance_valid(n):
+			continue
+		var s = vila.solo_em(n.position)
+		if s != null:
+			n.position.y += s.y - item[1]
+
+# --- Base de pedra do desnível médio ----------------------------------------------------------------
+
+# Caixa do tamanho do lote, do chão do prédio até um pouco abaixo do chão mais baixo.
+static func criar_base(centro: Vector2, giro: float, meio: float, altura: float, fundo: float) -> MeshInstance3D:
+	if tinta_base == null:
+		tinta_base = StandardMaterial3D.new()
+		tinta_base.albedo_color = COR_DA_BASE
+		tinta_base.roughness = 1.0
+	var base := MeshInstance3D.new()
+	base.name = "BaseDePedra"
+	var caixa := BoxMesh.new()
+	var alto := altura - 0.02
+	caixa.size = Vector3(meio * 2.0 * 0.96, maxf(alto - fundo, 0.1), meio * 2.0 * 0.96)
+	base.mesh = caixa
+	base.material_override = tinta_base
+	base.position = Vector3(centro.x, (alto + fundo) * 0.5, centro.y)
+	base.rotation.y = giro
+	return base

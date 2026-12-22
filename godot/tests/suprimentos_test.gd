@@ -559,6 +559,8 @@ func testar_laje() -> void:
 	if not c.local_livre:
 		v.queue_free()
 		return
+	# Item 13: o lote em declive é aplainado ao confirmar (leve) ou só cortado (médio, com base de pedra).
+	var aplainou: bool = not c.corte_pendente.is_empty() and not c.corte_pendente.medio
 	c.confirmar()
 	var o = c.obras.back()
 	var laje: MeshInstance3D = o.canteiro.laje
@@ -568,7 +570,8 @@ func testar_laje() -> void:
 		alturas.append(v.solo_em(planta*p).y)
 	var topo := laje.global_position.y + laje.scale.y*0.5
 	var fundo := laje.global_position.y - laje.scale.y*0.5
-	conferir(alturas.max()-alturas.min()>0.2 and absf(o.modelo.rotation.y)>0.01 and is_equal_approx(topo,alturas.max()+0.08) and is_equal_approx(fundo,alturas.min()-0.10),"Laje girada cobre o declive nos cantos e centro")
+	var inclinado_ou_plano: bool = alturas.max()-alturas.min()<0.06 if aplainou else alturas.max()-alturas.min()>0.2
+	conferir(inclinado_ou_plano and absf(o.modelo.rotation.y)>0.01 and is_equal_approx(topo,alturas.max()+0.08) and is_equal_approx(fundo,alturas.min()-0.10),"Laje girada cobre o declive nos cantos e centro")
 	var antes := mato_na_laje(v,planta)
 	while not c.fila_de_limpeza.is_empty():
 		c.limpar_da_fila()
