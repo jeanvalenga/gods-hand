@@ -100,6 +100,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | MAD-04 | (29) Salvar com madeira em viagem ao depósito → entra uma vez só | Auto OK 21/12 (salvar_test) | |
 | MAD-05 | (30) Juntar 100 madeiras → no máximo 2 pilhas extras no pátio de cada armazém; gastar → vila busca primeiro as pilhas do pátio, sem todo mundo sair junto | Não conferido | Item 5 (Rodada D, 22/12) |
 | MAD-07 | Tudo cheio com alguém parado segurando madeira, criar uma casa → o parado leva a carga direto pra obra | Não conferido | Item 5 (Rodada D, 22/12) |
+| MAD-08 | Soltar árvore deitada perto de aldeões (com espaço nos armazéns) → ninguém larga o que fazia pra buscar; quem passa desvia; uns 20 s depois vira serviço de corte normal; com tudo cheio fica no chão | Não conferido | Item 24 (Rodada D, 22/12). Parte (c), replantar na beira da estrada, ficou pra Fase 4 (lenhador) |
 | MAD-06 | (31) Pegar pilha pequena e grande e arremessar → a grande parece mais pesada; molde de obra não deixa construir em cima de pilha | OK 21/12 | |
 
 ## Estradas

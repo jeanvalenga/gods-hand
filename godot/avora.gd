@@ -608,7 +608,8 @@ func cancelar(restaurar := false) -> void:
 		if pego_no_ar:
 			voos[segurado] = Vector3.ZERO
 		elif segurado in rotinas.reservas:
-			lenha.marcar(segurado)
+			# Voltou pro mesmo lugar: mantém o tempo de chão que já tinha (item 24).
+			lenha.marcar(segurado, true)
 		segurado = null
 	na_mao = false
 	apertou_em = -1

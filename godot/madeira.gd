@@ -211,10 +211,14 @@ func soltar(n: MeshInstance3D, solo: Variant) -> void:
 
 # Contagem por célula permite remover apenas um de dois troncos cruzados.
 # Na rede a penalidade mantém a conectividade mesmo na única rua do bairro.
-func marcar(n: Node3D) -> void:
+func marcar(n: Node3D, carregando := false) -> void:
 	if not v.arvore_deitada(n) or n in v.voos or n == v.tutu.carga:
 		return
 	liberar(n)
+	# Item 24 (Jean 21 dez): árvore que acabou de cair é obstáculo; ninguém larga o que faz pra buscar.
+	# Só depois de um tempo vira serviço de corte (e só com espaço nos armazéns, item 5). Ao carregar, já vale.
+	if not carregando:
+		n.set_meta("caiu_em", v.rotinas.relogio)
 	var a := Vector2(n.position.x, n.position.z)
 	var ponta: Vector3 = n.position + n.basis.y * v.caixas[n].end.y * 0.8
 	var b := Vector2(ponta.x, ponta.z)

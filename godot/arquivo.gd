@@ -255,7 +255,7 @@ static func restaurar(v, d: Dictionary) -> void:
 	v.fixos[v.indice_tutu] = Rect2(r.plano(t.corpo.position),Vector2.ZERO).grow(t.RAIO)
 	v.realocar_fontes()
 	for n in r.reservas:
-		v.lenha.marcar(n)
+		v.lenha.marcar(n, true)
 	# Só retomar após remontar a ilha. Se a árvore mudou de lugar ou ficou
 	# indisponível, o aldeão mantém a carga e volta à rotina normal.
 	for n in cortes:

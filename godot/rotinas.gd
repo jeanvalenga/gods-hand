@@ -1186,6 +1186,9 @@ func levar_carga_parada(obra: Dictionary, equipe: Array, vaga: int, destino: Vec
 func limite_lenhadores() -> int:
 	return maxi(2, floori(moradores.size() / 10.0))
 
+# Item 24: segundos de chão até a árvore solta virar serviço de corte.
+const CAIDA_VIRA_SERVICO := 20.0
+
 func distribuir() -> void:
 	proxima_rodada = relogio + INTERVALO
 	orcamento = 4
@@ -1246,8 +1249,9 @@ func distribuir() -> void:
 				break
 			if n in ocupadas or n == vila.segurado or n == vila.tutu.carga or n == vila.tutu.arvore or n in vila.voos or n in vila.milagres.incendios:
 				continue
-			# Itens 5 e 24: tronco caído também só vira serviço com espaço pra guardar a madeira.
-			if n in lenha.caidas and (vagas <= 0 or espaco <= 0):
+			# Itens 5 e 24: tronco caído também só vira serviço com espaço pra guardar a madeira,
+			# e só depois de um tempo no chão (até lá é só obstáculo, os aldeões desviam).
+			if n in lenha.caidas and (vagas <= 0 or espaco <= 0 or relogio - n.get_meta("caiu_em", -INF) < CAIDA_VIRA_SERVICO):
 				continue
 			if n in lenha.pilhas and (espaco <= 0 or lenha.pilhas[n].reservado >= lenha.pilhas[n].quantidade):
 				continue

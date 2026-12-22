@@ -78,6 +78,12 @@ func testar() -> void:
 	m.esperar()
 	m.estado = "livre"
 	r.distribuir()
+	# Item 24: recém-caída é só obstáculo; vira serviço depois de um tempo no chão.
+	conferir(not r.moradores.any(func(a): return a.fonte==n),"Árvore recém-caída não vira tarefa na hora")
+	r.relogio += r.CAIDA_VIRA_SERVICO
+	m.esperar()
+	m.estado = "livre"
+	r.distribuir()
 	conferir(m.fonte==n and r.moradores.filter(func(a):return a.fonte==n).size()==1,"Um cortador prioriza a rua")
 	for i in 300:
 		r.atualizar_morador(m,0.05,1)
@@ -206,6 +212,7 @@ func testar_cota(v, rua: Vector3) -> void:
 		n.position = rua if i==34 else campo
 		n.rotation.z = PI/2
 		l.marcar(n)
+	r.relogio += r.CAIDA_VIRA_SERVICO
 	# Itens 5 e 24 (Rodada D): com tudo cheio, tronco caído (até na rua) é só obstáculo; ninguém busca.
 	for i in 12:
 		r.distribuir()
