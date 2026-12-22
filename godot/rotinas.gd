@@ -249,7 +249,20 @@ func sair_para(m: Morador, caminho: PackedVector2Array, local: Vector3, estado: 
 # (ruas, praça e perto do templo), com pausas, e a casa é um descanso curto (Jean 19 dez). As rotas
 # são decididas só quando ele acorda ou termina uma pausa. Uma tarefa ou obra o chama no meio do passeio.
 # Quando houver dia e noite, basta ligar `noite`: ninguém começa passeio e quem passeia volta para casa.
+# Item 32a (Jean 21 dez): o passeio também vai longe, pra qualquer canto da vila e dos arredores,
+# contanto que prefira ruas e calçadas no caminho. Parte dos passeios usa a rede inteira ligada à
+# praça (até PASSEIO_LONGE) e parte inclui um ponto na grama dos arredores, fora de água, lotes e ruas.
 const PASSEIO_RAIO := 25.0
+const PASSEIO_LONGE := 90.0
+const CHANCE_LONGE := 0.45
+const CHANCE_ARREDORES := 0.35
+# Arredores: da metade do raio da vila até ARREDORES_ALEM além dela, nunca mais que ARREDORES_MAXIMO do centro.
+const ARREDORES_ALEM := 25.0
+const ARREDORES_MAXIMO := 75.0
+# Até onde procura a rua mais perto de um ponto fora dela, e o desvio aceito para ir pela rua.
+const ALCANCE_PASSEIO := 30
+const DESVIO_PASSEIO := 1.6
+const FOLGA_PASSEIO := 10.0
 const CHANCE_PASSEIO := 0.8
 const PONTOS_POR_PASSEIO := Vector2i(3, 5)
 const PAUSA_NO_PASSEIO := Vector2(2, 5)
@@ -335,49 +348,148 @@ func mandar_para_casa(quantos: int) -> void:
 		m.sem_tarefa = true
 		passeando -= 1
 
-func pontos_de_passeio(origem: Vector2) -> Array[Vector2]:
+# Uma escolha por via (a mesma via aparece em vários setores), sorteadas e conferidas só até `limite`
+# pontos: na vila grande, o custo não cresce com o número de ruas. Praça e templo entram como as outras;
+# no passeio longe, cada um tem também uma chance fixa de vir entre os primeiros, para não sumirem.
+func pontos_de_passeio(origem: Vector2, raio := PASSEIO_RAIO, limite := 8) -> Array[Vector2]:
 	var c = vila.construcao
 	var lista: Array[Vector2] = []
 	atualizar_rede()
 	var setor := Vector2i((origem / c.SETOR_VIA).floor())
-	var alcance := ceili(PASSEIO_RAIO / c.SETOR_VIA)
+	var alcance := ceili(raio / c.SETOR_VIA)
+	var unicas := {}
 	for dx in range(-alcance, alcance + 1):
 		for dz in range(-alcance, alcance + 1):
 			for r in c.setores_vias.get(setor + Vector2i(dx, dz), []):
-				if not r.pronta:
-					continue
-				var q: Vector2 = r.a.lerp(r.b, randf())
-				# Estrada isolada (sem ligação com a praça) nunca vira destino.
-				if q.distance_to(origem) <= PASSEIO_RAIO and q not in lista and ligado_a_praca(q):
-					lista.append(q)
-	var dentro: Rect2 = c.PRACA.grow(-3)
-	var praca: Vector2 = c.CENTRO + Vector2(randf_range(dentro.position.x, dentro.end.x), randf_range(dentro.position.y, dentro.end.y)).rotated(-0.55)
-	# Ponto da praça dentro do templo ou de outra construção não serve de destino.
-	if praca.distance_to(origem) <= PASSEIO_RAIO * 1.5 and ligado_a_praca(praca) and not vila.fixos.any(func(f: Rect2): return f.grow(1.0).has_point(praca)):
-		lista.append(praca)
-	# Perto do templo, só o ponto da rede mais próximo dele (nada de grama em volta).
-	var templo := perto(plano(vila.get_node("Templo").position), 0.0, rede, 8)
-	if rede.is_in_boundsv(templo) and conectados.has(templo) and Vector2(templo).distance_to(origem) <= PASSEIO_RAIO * 1.5:
-		lista.append(Vector2(templo))
-	lista.shuffle()
+				if r.pronta:
+					unicas[r] = true
+	var candidatos: Array = unicas.keys()
+	candidatos.append("praca")
+	candidatos.append("templo")
+	candidatos.shuffle()
+	if raio > PASSEIO_RAIO:
+		for especial in ["praca", "templo"]:
+			if randf() < 0.4:
+				candidatos.erase(especial)
+				candidatos.push_front(especial)
+	for candidato in candidatos:
+		if lista.size() >= limite:
+			break
+		var q = ponto_de_passeio(candidato, origem, raio)
+		if q != null:
+			lista.append(q)
 	return lista
+
+func ponto_de_passeio(candidato: Variant, origem: Vector2, raio: float) -> Variant:
+	var c = vila.construcao
+	if candidato is String and candidato == "praca":
+		var dentro: Rect2 = c.PRACA.grow(-3)
+		var praca: Vector2 = c.CENTRO + Vector2(randf_range(dentro.position.x, dentro.end.x), randf_range(dentro.position.y, dentro.end.y)).rotated(-0.55)
+		# Ponto da praça dentro do templo ou de outra construção não serve de destino.
+		if praca.distance_to(origem) <= raio * 1.5 and ligado_a_praca(praca) and not vila.fixos.any(func(f: Rect2): return f.grow(1.0).has_point(praca)):
+			return praca
+		return null
+	if candidato is String:
+		# Perto do templo, só o ponto da rede mais próximo dele (nada de grama em volta).
+		var templo := perto(plano(vila.get_node("Templo").position), 0.0, rede, 8)
+		if rede.is_in_boundsv(templo) and conectados.has(templo) and Vector2(templo).distance_to(origem) <= raio * 1.5:
+			return Vector2(templo)
+		return null
+	# Ponto sorteado numa via: perto de origem, ligado à praça (estrada isolada nunca vira destino)
+	# e fora de prédios (o poço no cruzamento, por exemplo). Duas tentativas por via.
+	for tentativa in 2:
+		var q: Vector2 = candidato.a.lerp(candidato.b, randf())
+		if q.distance_to(origem) <= raio and ligado_a_praca(q) and not vila.fixos.any(func(f: Rect2): return f.grow(1.0).has_point(q)):
+			return q
+	return null
+
+# Raio da vila: até a ponta de rua pronta ou o prédio mais longe do centro da praça.
+func raio_da_vila() -> float:
+	var c = vila.construcao
+	var raio := 20.0
+	for via in c.vias:
+		if via.pronta:
+			raio = maxf(raio, maxf(c.CENTRO.distance_to(via.a), c.CENTRO.distance_to(via.b)))
+	for i in vila.fixos.size():
+		if i != vila.indice_tutu:
+			raio = maxf(raio, c.CENTRO.distance_to(vila.fixos[i].get_center()))
+	return raio
+
+# Um ponto na grama dos arredores: chão firme longe da água, fora de lotes, ruas, obras, árvores e pedras.
+func ponto_nos_arredores(origem: Vector2) -> Variant:
+	var c = vila.construcao
+	var vila_raio := raio_da_vila()
+	var fora := minf(vila_raio + ARREDORES_ALEM, ARREDORES_MAXIMO)
+	var dentro := minf(vila_raio * 0.5, fora - 5.0)
+	atualizar_rede()
+	if relogio - sem_rota_desde > 120.0:
+		sem_rota.clear()
+		sem_rota_desde = relogio
+	for tentativa in 12:
+		# Raio pela raiz: pontos espalhados por igual na área, não amontoados perto do centro.
+		var distancia := sqrt(randf_range(dentro * dentro, fora * fora))
+		var q: Vector2 = c.CENTRO + Vector2.RIGHT.rotated(randf() * TAU) * distancia
+		if q.distance_to(origem) <= PASSEIO_LONGE and not sem_rota.has(Vector2i((q / 4.0).floor())) and livre_para_passeio(q):
+			return q
+	return null
+
+# Pedaços de grama (4 m) onde a rota falhou (bolsão fechado por lotes, outra ilha). Não volta a
+# sortear ali por 2 minutos: uma rota impossível custa caro, porque a busca varre toda a área aberta.
+var sem_rota := {}
+var sem_rota_desde := 0.0
+
+func anotar_sem_rota(q: Vector2) -> void:
+	if not vila.construcao.ligado(q):
+		sem_rota[Vector2i((q / 4.0).floor())] = true
+
+func livre_para_passeio(q: Vector2) -> bool:
+	var celula := Vector2i(q.round())
+	# Três metros de folga das células bloqueadas: água, borda da ilha, lotes e o Tutu.
+	for dx in range(-3, 4):
+		for dz in range(-3, 4):
+			var p := celula + Vector2i(dx, dz)
+			if not mapa.is_in_boundsv(p) or mapa.is_point_solid(p):
+				return false
+	if vila.construcao.ligado(q, true) or vila.fixos.any(func(f: Rect2): return f.grow(2.0).has_point(q)):
+		return false
+	# Colado na rua vira ponto da rua (a rota para nela): o ponto de grama fica a mais de 4 m da rede.
+	if conectados.has(perto(q, 0.0, rede, 5)):
+		return false
+	for n in reservas:
+		if is_instance_valid(n) and plano(n.position).distance_to(q) < 1.8:
+			return false
+	var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+	return solo != null and solo.y >= 1.0
 
 func iniciar_passeio(m: Morador) -> bool:
 	var em_casa := m.estado == "em_casa"
 	var inicio := frente_da_casa(m) if em_casa else m.corpo.position
-	var pontos := pontos_de_passeio(plano(inicio))
-	var destinos: Array[Vector3] = []
 	if not tempo_livre_permitido():
 		return false
-	for q in pontos.slice(0, randi_range(PONTOS_POR_PASSEIO.x, PONTOS_POR_PASSEIO.y)):
+	# Perto (ruas até 25 m), longe (a rede inteira) e, às vezes, um ponto na grama dos arredores.
+	var pontos := pontos_de_passeio(plano(inicio), PASSEIO_LONGE if randf() < CHANCE_LONGE else PASSEIO_RAIO)
+	var quantos := randi_range(PONTOS_POR_PASSEIO.x, PONTOS_POR_PASSEIO.y)
+	if randf() < CHANCE_ARREDORES:
+		var fora = ponto_nos_arredores(plano(inicio))
+		# Nunca por último quando há ponto de rua depois: a volta para casa começa na rua, não na grama.
+		if fora != null:
+			pontos.insert(randi_range(0, maxi(0, mini(pontos.size(), quantos - 1) - 1)), fora)
+	var destinos: Array[Vector3] = []
+	for q in pontos.slice(0, quantos):
 		var solo = vila.solo_em(Vector3(q.x, 0, q.y))
 		if solo != null:
 			destinos.append(solo)
 	if destinos.is_empty():
 		return false
+	# Se o primeiro destino não tem rota, tenta o seguinte antes de desistir do passeio.
 	var primeiro: Vector3 = destinos.pop_front()
 	var rota := calcular_rota(inicio, primeiro, "passear", 0.0)
+	if rota.is_empty() and not destinos.is_empty():
+		anotar_sem_rota(plano(primeiro))
+		primeiro = destinos.pop_front()
+		rota = calcular_rota(inicio, primeiro, "passear", 0.0)
 	if rota.is_empty():
+		anotar_sem_rota(plano(primeiro))
 		return false
 	if em_casa:
 		sair_para(m, rota, primeiro, "passear")
@@ -395,6 +507,7 @@ func continuar_passeio(m: Morador) -> void:
 		var proximo: Vector3 = m.passeio.pop_front()
 		if ir(m, proximo, "passear"):
 			return
+		anotar_sem_rota(plano(proximo))
 	var ocioso := m.sem_tarefa
 	if not ir(m, frente_da_casa(m), "voltar"):
 		m.esperar()
@@ -1143,13 +1256,30 @@ func calcular_rota(origem: Vector3, local: Vector3, estado: String, minimo: floa
 	if estado in ["fugir", "em_chamas"]:
 		return emergencia.get_point_path(a, b)
 	if estado == "passear":
-		return rota_pela_rede(a, b, true)
+		return rota_de_passeio(a, b)
 	var direta := mapa.get_point_path(a, b)
 	if estado in VAI_DIRETO or direta.size() < 8:
 		return direta
 	var pela_rua := rota_pela_rede(a, b, false)
 	var de := plano(origem)
 	if not pela_rua.is_empty() and comprimento_da_rota(pela_rua, de) <= comprimento_da_rota(direta, de) * DESVIO_ACEITO + DESVIO_FOLGA:
+		return pela_rua
+	return direta
+
+# Passeio: destino na rede ligada à praça vai só pela rede. Destino nos arredores (ou quem começa
+# longe da rua) vai pela rua até perto dele quando o desvio é aceitável, e pela grama no resto.
+func rota_de_passeio(a: Vector2i, b: Vector2i) -> PackedVector2Array:
+	atualizar_rede()
+	if conectados.has(perto(Vector2(b), 0.0, rede, 3)):
+		var so_rua := rota_pela_rede(a, b, true)
+		if not so_rua.is_empty():
+			return so_rua
+	var direta := mapa.get_point_path(a, b)
+	if direta.size() < 8:
+		return direta
+	var pela_rua := rota_pela_rede(a, b, false, ALCANCE_PASSEIO)
+	var de := Vector2(a)
+	if not pela_rua.is_empty() and comprimento_da_rota(pela_rua, de) <= comprimento_da_rota(direta, de) * DESVIO_PASSEIO + FOLGA_PASSEIO:
 		return pela_rua
 	return direta
 
@@ -1162,11 +1292,11 @@ func comprimento_da_rota(rota: PackedVector2Array, de: Vector2) -> float:
 
 # Chega à rede pelo caminho mais curto, anda nela e (fora do passeio) sai perto do destino.
 # Passeio: o destino já é um ponto da rede ligada à praça; sem rota pela rede, não vai.
-func rota_pela_rede(a: Vector2i, b: Vector2i, so_rede: bool) -> PackedVector2Array:
+func rota_pela_rede(a: Vector2i, b: Vector2i, so_rede: bool, alcance := ALCANCE_DA_REDE) -> PackedVector2Array:
 	atualizar_rede()
 	var vazio := PackedVector2Array()
-	var ea := perto(Vector2(a), 0.0, rede, 16 if so_rede else ALCANCE_DA_REDE)
-	var eb := perto(Vector2(b), 0.0, rede, 3 if so_rede else ALCANCE_DA_REDE)
+	var ea := perto(Vector2(a), 0.0, rede, 16 if so_rede else alcance)
+	var eb := perto(Vector2(b), 0.0, rede, 3 if so_rede else alcance)
 	if not rede.is_in_boundsv(ea) or not rede.is_in_boundsv(eb) or ea == eb:
 		return vazio
 	if so_rede and not conectados.has(eb):
@@ -1677,7 +1807,7 @@ func expirou(m: Morador, dt: float) -> bool:
 		var fim := Vector2i(m.caminho[-1].round())
 		var de := perto(plano(m.corpo.position))
 		if mapa.is_in_boundsv(de) and mapa.is_in_boundsv(fim):
-			var nova := rota_pela_rede(de, fim, true) if m.estado == "passear" else mapa.get_point_path(de, fim)
+			var nova := rota_de_passeio(de, fim) if m.estado == "passear" else mapa.get_point_path(de, fim)
 			if not nova.is_empty():
 				m.caminho = nova
 				m.pontos_restantes = nova.size()

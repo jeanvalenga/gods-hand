@@ -124,11 +124,12 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 |---|---|---|---|
 | ALD-01 | (44) 10 min construindo casas → casa nova ganha 1 morador na hora, os outros chegam aos poucos; ritmo bom | OK 21/12 | |
 | ALD-02 | (45) Afastar e aproximar numa multidão → passos, chapéus variados, cores, sombras, pegar e arremessar | OK 21/12 | P#11 teste de escala |
-| ALD-03 | (46) Vila sem tarefa → passeiam só nas ruas, praça e caminhos das portas; quem coleta ou constrói vai ao campo | OK 21/12 | |
-| ALD-04 | (47) Poucas árvores livres → de vez em quando um sai de casa, passeia perto e volta; soltar árvore perto → ele vai buscar | Não conferido | |
+| ALD-03 | (46) Vila sem tarefa → de rua a rua o passeio fica nas ruas, praça e caminhos das portas; quem coleta ou constrói vai ao campo | Não conferido | Mudou 22/12 (item 32a): o passeio também vai à grama dos arredores (ALD-17) |
+| ALD-04 | (47) Poucas árvores livres → de vez em quando um sai de casa, passeia e volta; soltar árvore perto → ele vai buscar | Não conferido | |
 | ALD-05 | (48) Mão sobre casas mostra "3/3"; mais gente que vagas → sem casa senta na praça com aviso; casa nova → vão pra ela | OK 21/12 | |
 | ALD-06 | (49) Aldeão coletando e outro passeando, grama e rua → pés acompanham velocidade e curvas, sem deslizar | Não conferido | |
 | ALD-15 | Vila com mais de 60 moradores; afastar a câmera uns 35–50 m e acompanhar quem sai de casa, passeia e volta, por uns 10 min → ninguém anda com a pose parada; se vir, apertar F8 no build de diagnóstico | Não conferido | P#25, corrigido 21/12 (animacao_test e render_test cobrem sem tela) |
+| ALD-17 | Vila sem tarefa, uns 10 min com 20 a 40 moradores. Acompanhar alguns passeios → uns ficam perto, outros vão até o fim das ruas e outros a pontos de grama em volta da vila (até uns 75 m do centro); a caminho, usam a rua de pedra e as estradas enquanto dá e só saem pra grama perto do destino; ninguém entra na água, em lote, no templo nem sai da ilha; ninguém para em cima de árvore ou pedra | Não conferido | Item 32a, 22/12. Paradas, conversas e reza espaçada ficam pra parte (b) |
 | ALD-16 | Com mais de 60 moradores, seguir alguém carregando madeira. Afastar aos poucos até o máximo, apontar para ele e aproximar de novo. Conferir se passos e curvas seguem fluidos, a carga acompanha, a roupa não muda de cor ao afastar e a mão seleciona o aldeão certo | Não conferido | P#25, fluidez no zoom |
 | ALD-07 | (50) Entregas entre casas e depósito, estrada em L e incompleta → usam a rua, saem só pra chegar na árvore, sem volta enorme | OK 21/12 | |
 | ALD-08 | (51) Cruzamentos e entregas → parar um pouco no passeio é normal; "andando" sem sair do lugar não pode | OK 21/12 | |

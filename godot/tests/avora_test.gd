@@ -3584,6 +3584,10 @@ func testar_tempo_livre() -> bool:
 	var longe := 0.0
 	var na_rua := 0
 	var em_casa := 0
+	# Item 32a: destinos perto e longe, sempre em chão firme, fora de lotes e dentro dos arredores.
+	var destinos_ok := true
+	var nos_arredores := 0
+	var c = v.construcao
 	for i in 3000:
 		r.atualizar(0.1)
 		for m in r.moradores:
@@ -3593,13 +3597,25 @@ func testar_tempo_livre() -> bool:
 				em_casa += 1
 			if m.estado == "passear":
 				passearam[m] = true
-				longe = maxf(longe, r.plano(m.alvo).distance_to(r.plano(m.casa.global_position)))
+				var alvo: Vector2 = r.plano(m.alvo)
+				longe = maxf(longe, alvo.distance_to(r.plano(m.casa.global_position)))
+				var solo = v.solo_em(m.alvo)
+				var em_lote := false
+				for k in v.fixos.size():
+					em_lote = em_lote or (k != v.indice_tutu and v.fixos[k].has_point(alvo))
+				destinos_ok = destinos_ok and solo != null and solo.y >= 0.8 and not em_lote
+				# Na rua, até 90 m de onde saiu; na grama, dentro dos arredores (até 75 m do centro).
+				if not c.ligado(alvo) and not r.pisa_na_rede(alvo):
+					nos_arredores += 1
+					destinos_ok = destinos_ok and alvo.distance_to(c.CENTRO) <= r.ARREDORES_MAXIMO + 1.0
 			elif m.estado == "passeio_pausa":
 				pausaram[m] = true
 			elif m.estado == "em_casa" and passearam.has(m):
 				voltaram[m] = true
 	resultados.passeiam = passearam.size() >= 3 and pausaram.size() >= 3 and voltaram.size() >= 2
-	resultados.perto = longe > 0 and longe <= r.PASSEIO_RAIO * 1.5 + 3
+	# Antes ficavam a até 25 m (1,5 vez na praça). Agora alguns vão além disso e alguns vão à grama dos arredores.
+	resultados.longe = longe > r.PASSEIO_RAIO * 1.5 + 3 and nos_arredores > 0
+	resultados.destinos_validos = destinos_ok
 	# De dia, sem tarefa, passam mais tempo andando pela cidade do que dentro de casa (Jean 19 dez).
 	resultados.mais_na_rua = na_rua > em_casa
 	# Válvula de segurança: quadro pesado por alguns segundos manda parte dos passeantes para casa,
@@ -4473,6 +4489,9 @@ func testar_rotas_por_atividade() -> bool:
 	var passos := {}
 	var fora_perto_de_casa := 0
 	var voltas_perto_de_casa := 0
+	# Item 32a: trecho de passeio que sai da rua e vai a um ponto da rua fica na rua ([passos, fora]).
+	var trecho := {}
+	var rua_a_rua := [0, 0]
 	# 150 s com árvores para coletar, depois 300 s sem tarefa (tempo livre, passeio).
 	for i in 4500:
 		if i == 1500:
@@ -4485,7 +4504,16 @@ func testar_rotas_por_atividade() -> bool:
 				continue
 			var conta: Array = passos.get_or_add(grupo, [0, 0])
 			conta[0] += 1
-			if not na_rua_do_teste(v, r.plano(m.corpo.position)):
+			var aqui: Vector2 = r.plano(m.corpo.position)
+			if grupo == "passear":
+				var alvo: Vector2 = r.plano(m.alvo)
+				if not trecho.has(m) or trecho[m].alvo != alvo:
+					trecho[m] = {alvo = alvo, rua = na_rua_do_teste(v, aqui) and (c.ligado(alvo) or r.pisa_na_rede(alvo))}
+				if trecho[m].rua:
+					rua_a_rua[0] += 1
+					if not na_rua_do_teste(v, aqui):
+						rua_a_rua[1] += 1
+			if not na_rua_do_teste(v, aqui):
 				conta[1] += 1
 				# Item 1: no mapa novo só há a rua de pedra; quem volta do campo atravessa a grama. O que
 				# conta é não sair da rua já perto de casa (até 10 m da casa).
@@ -4497,7 +4525,9 @@ func testar_rotas_por_atividade() -> bool:
 	for grupo in passos:
 		fora[grupo] = snappedf(100.0 * passos[grupo][1] / maxi(1, passos[grupo][0]), 0.1)
 	print("Passos fora da rua por atividade (%): ", fora, " passos: ", passos)
-	resultados.passeio_na_rua = passos.has("passear") and fora.passear <= 3.0
+	# Item 32a: o passeio pode ir à grama dos arredores, mas de rua a rua ele não sai da rua.
+	print("Passeio de rua a rua: ", rua_a_rua[0], " passos, ", rua_a_rua[1], " fora da rua")
+	resultados.passeio_na_rua = passos.has("passear") and rua_a_rua[0] > 100 and 100.0 * rua_a_rua[1] / rua_a_rua[0] <= 3.0
 	if v.mapa >= 2:
 		# Perto de casa (até 10 m) a volta é pela rua; no total, a grama do campo até a vila (antes 3%,
 		# com as ruas de terra; no mapa novo uns 8 a 10%) fica abaixo de 15%.
@@ -4505,8 +4535,54 @@ func testar_rotas_por_atividade() -> bool:
 		print("Volta fora da rua perto de casa: ", fora_perto_de_casa, " de ", voltas_perto_de_casa)
 	else:
 		resultados.volta_na_rua = passos.has("voltar") and fora.voltar <= 3.0
-	# Destinos de passeio: até 25 m, sempre ligados à praça; estrada isolada nunca entra.
-	resultados.raio = is_equal_approx(r.PASSEIO_RAIO, 25.0)
+	# Destinos de passeio na rede: perto até 25 m, longe até 90 m, sempre ligados à praça; estrada isolada nunca entra.
+	resultados.raio = is_equal_approx(r.PASSEIO_RAIO, 25.0) and is_equal_approx(r.PASSEIO_LONGE, 90.0)
+	# Pontos dos arredores: chão firme longe da água, fora de lotes, ruas e obras, perto da vila.
+	var arredores_ok := true
+	var achados := 0
+	for k in 150:
+		var q = r.ponto_nos_arredores(c.CENTRO)
+		if q == null:
+			continue
+		achados += 1
+		var celula := Vector2i(q.round())
+		for dx in range(-3, 4):
+			for dz in range(-3, 4):
+				arredores_ok = arredores_ok and not r.mapa.is_point_solid(celula + Vector2i(dx, dz))
+		arredores_ok = arredores_ok and not c.ligado(q, true) and not v.fixos.any(func(f): return f.has_point(q)) and q.distance_to(c.CENTRO) <= r.ARREDORES_MAXIMO
+	resultados.arredores = achados > 100 and arredores_ok
+	# Preferir a rua: de um ponto da praça até a grama além da ponta da rua de pedra, a maior parte do
+	# caminho vai pela rua, e o fim chega perto do destino.
+	var ponta := Vector2.INF
+	for via in c.vias:
+		if via.pronta:
+			for q in [via.a, via.b]:
+				if ponta == Vector2.INF or q.distance_to(c.CENTRO) > ponta.distance_to(c.CENTRO):
+					ponta = q
+	var na_grama := Vector2.INF
+	if ponta != Vector2.INF:
+		var rumo: Vector2 = c.CENTRO.direction_to(ponta)
+		for d in [8.0, 10.0, 12.0, 6.0, 14.0]:
+			for lado in [6.0, -6.0, 9.0, -9.0, 4.0, -4.0]:
+				var q: Vector2 = ponta + rumo * d + rumo.orthogonal() * lado
+				if na_grama == Vector2.INF and r.livre_para_passeio(q):
+					na_grama = q
+	var prefere_rua := false
+	if na_grama != Vector2.INF:
+		var de := Vector2i(r.perto(c.CENTRO))
+		var rota: PackedVector2Array = r.rota_de_passeio(de, r.perto(na_grama))
+		var na_via := 0.0
+		var total := 0.0
+		var anterior := Vector2(de)
+		for q in rota:
+			var trecho_len := anterior.distance_to(q)
+			total += trecho_len
+			if na_rua_do_teste(v, anterior.lerp(q, 0.5)):
+				na_via += trecho_len
+			anterior = q
+		prefere_rua = not rota.is_empty() and rota[-1].distance_to(na_grama) < 2.0 and na_via >= total * 0.6
+		print("Passeio até a grama além da rua: ", snappedf(na_via, 0.1), " m na rua de ", snappedf(total, 0.1))
+	resultados.prefere_rua = prefere_rua
 	# A borda custa mais na rua e na grade geral. Na fuga só conta a distância.
 	var bordas := 0
 	var pesos_ok := true
