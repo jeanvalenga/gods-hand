@@ -98,7 +98,7 @@ func criar(p: Vector3, qtd: int, patio := false, tipo := "madeira") -> MeshInsta
 	return n
 
 func lugar_no_patio(centro: Vector3) -> Vector3:
-	for raio in range(6, 100, 2):
+	for raio in range(6, int(RAIO_DO_PATIO) + 1, 2):
 		for i in raio*3:
 			var p := centro + Vector3.RIGHT.rotated(Vector3.UP, TAU*i/(raio*3))*raio
 			var solo = v.solo_em(p)
@@ -111,26 +111,63 @@ func entregar(qtd: int, local: Node3D = null, tipo := "madeira") -> int:
 		local = v.armazens.inicial
 	return excedente(v.armazens.receber(local,tipo,qtd),local,tipo)
 
+# Item 5 (Jean 21 dez): o pátio de cada armazém aceita no máximo 2 pilhas de cada material.
+# Passou disso, quem está carregando fica com a carga (espera vaga ou leva pra uma obra).
+const PILHAS_NO_PATIO := 2
+# O pátio fica perto do armazém: pilhas novas e as que recebem sobra, a até 20 m dele.
+const RAIO_DO_PATIO := 20.0
+
+# Dono da pilha do pátio: o armazém que a criou ou juntou nela (meta). Sem a meta (save), o mais perto.
+func dono(n: Node3D) -> Node3D:
+	if n.has_meta("patio_de"):
+		var onde: Vector2 = n.get_meta("patio_de")
+		for local in v.armazens.locais:
+			if Vector2(local.position.x, local.position.z).distance_to(onde) < 0.5:
+				return local
+	return v.armazens.dono_do_patio(n.position)
+
+func do_patio(n: Node3D, local: Node3D, tipo: String) -> bool:
+	return pilhas[n].tipo == tipo and n.get_meta("patio", false) and dono(n) == local
+
+# Pilha do pátio que ainda pode receber sobra (mesma regra em cabe_no_patio e excedente).
+func patio_usavel(n: Node3D, local: Node3D, tipo: String) -> bool:
+	return do_patio(n, local, tipo) and n != v.segurado and n not in v.voos and pilhas[n].quantidade < MAX_PILHA \
+		and n.position.distance_to(local.position) <= RAIO_DO_PATIO and v.construcao.lugar_de_arvore(v.rotinas.plano(n.position))
+
+func pilhas_no_patio(local: Node3D, tipo: String) -> int:
+	return pilhas.keys().filter(func(n): return do_patio(n, local, tipo)).size()
+
+# Quanto ainda cabe no pátio deste armazém: espaço nas pilhas dele e as pilhas que faltam pra chegar a 2
+# (só se ainda há chão livre perto). Tem que bater com excedente(), senão o carregador vai e volta.
+func cabe_no_patio(local: Node3D, tipo: String, precisa := 1) -> int:
+	var cabe := 0
+	for n in pilhas:
+		if patio_usavel(n, local, tipo):
+			cabe += MAX_PILHA - pilhas[n].quantidade
+	var novas := maxi(0, PILHAS_NO_PATIO - pilhas_no_patio(local, tipo))
+	if cabe < precisa and novas > 0 and lugar_no_patio(local.position).is_finite():
+		cabe += novas * MAX_PILHA
+	return cabe
+
 func excedente(sobra: int, local: Node3D, tipo: String) -> int:
 	if sobra <= 0:
 		return 0
 	var centro := local.position
-	var candidatas := pilhas.keys().filter(func(n):
-		return pilhas[n].tipo == tipo and n != v.segurado and n not in v.voos and pilhas[n].quantidade < MAX_PILHA \
-			and n.position.distance_squared_to(centro) <= 16*16 and v.construcao.lugar_de_arvore(v.rotinas.plano(n.position)))
+	# Item 5: só as pilhas do pátio deste armazém recebem; pilha do jogador ou da demolição fica como está.
+	var candidatas := pilhas.keys().filter(func(n): return patio_usavel(n, local, tipo))
 	candidatas.sort_custom(func(a,b): return a.position.distance_squared_to(centro) < b.position.distance_squared_to(centro))
 	for n in candidatas:
 		sobra = pilhas[n].receber(sobra)
-		n.set_meta("patio", true)
 		atualizar(n)
 		if sobra == 0:
 			return 0
-	while sobra > 0:
+	while sobra > 0 and pilhas_no_patio(local, tipo) < PILHAS_NO_PATIO:
 		var p := lugar_no_patio(centro)
 		if not p.is_finite():
 			break # Manter a sobra com o transportador.
 		var lote := mini(sobra, MAX_PILHA)
-		criar(p, lote, true, tipo)
+		var nova := criar(p, lote, true, tipo)
+		nova.set_meta("patio_de", Vector2(centro.x, centro.z))
 		sobra -= lote
 	return sobra
 

@@ -58,6 +58,17 @@ func proximo(p: Vector2, alcance := 5.5) -> Node3D:
 			alcance = d
 	return alvo
 
+# Item 5: a pilha do pátio é do armazém mais perto dela.
+func dono_do_patio(p: Vector3) -> Node3D:
+	var dono: Node3D
+	var menor := INF
+	for n in locais:
+		var d := Vector2(p.x - n.position.x, p.z - n.position.z).length_squared()
+		if d < menor:
+			menor = d
+			dono = n
+	return dono
+
 func exibir(n: Node3D) -> void:
 	for tipo in locais[n]:
 		var s = saldo(n,tipo)
@@ -119,10 +130,22 @@ func rota(origem: Vector3, tipo: String, gato := false) -> Dictionary:
 
 func despachar(m) -> bool:
 	var tipo: String = m.tipo if m.carga > 0 else "madeira"
+	# Item 5: tudo cheio e o pátio com as 2 pilhas cheias. Fica com a carga parado (tenta de novo
+	# daqui a pouco) ou é chamado pra levar a uma obra que precise. Sem vaga em lugar nenhum, nem calcula rota.
+	var qtd: int = m.carga if m.carga > 0 else m.madeira
+	if vagas(tipo) <= 0 and not locais.keys().any(func(n): return v.lenha.cabe_no_patio(n,tipo,qtd) >= qtd):
+		m.esperar()
+		m.sem_vaga = true
+		return false
 	var viagem := rota(m.corpo.position,tipo)
 	if viagem.is_empty():
 		m.esperar()
 		return false
+	if viagem.saldo.vagas() <= 0 and v.lenha.cabe_no_patio(viagem.local,tipo,qtd) < qtd:
+		m.esperar()
+		m.sem_vaga = true
+		return false
+	m.sem_vaga = false
 	m.entrega = viagem.saldo
 	m.entrega.reservar_entrada(m.get_instance_id(), m.carga if m.carga > 0 else m.madeira)
 	v.rotinas.iniciar_rota(m,viagem.caminho,viagem.local.position,"entregar")

@@ -206,12 +206,19 @@ func testar_cota(v, rua: Vector3) -> void:
 		n.position = rua if i==34 else campo
 		n.rotation.z = PI/2
 		l.marcar(n)
+	# Itens 5 e 24 (Rodada D): com tudo cheio, tronco caído (até na rua) é só obstáculo; ninguém busca.
+	for i in 12:
+		r.distribuir()
+	conferir(r.moradores.all(func(m): return m.fonte == null), "Cheio, ninguém busca tronco caído")
+	# Abriu espaço: o tronco da rua vai primeiro, e só caídas enquanto houver.
+	r.estoque.madeira = 0
 	r.distribuir()
 	conferir(r.moradores.any(func(m): return m.fonte==arvores[34]), "Rua atendida no primeiro grupo")
 	for i in 12:
 		r.distribuir()
 	ativos = r.moradores.filter(func(m): return m.fonte != null)
-	conferir(ativos.size()==30 and ativos.all(func(m): return m.fonte in l.caidas),"Cheio, somente caídas até o limite")
+	conferir(ativos.size() > 1 and ativos.all(func(m): return m.fonte in l.caidas) and ativos.map(func(m): return l.rendimento(m.fonte)).reduce(func(a,b): return a+b) <= 100,"Com espaço, caídas primeiro até o espaço ou o limite")
+	r.estoque.madeira = 100
 	for m in r.moradores:
 		m.esperar()
 		m.estado = "livre"

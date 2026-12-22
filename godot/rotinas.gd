@@ -59,6 +59,8 @@ class Morador:
 	# R3: quando a volta para casa falhou (a rota não chega à frente da porta). Evita insistir a cada 2 s.
 	var casa_falhou_em := -INF
 	# Item 27: cambaleio depois de uma pedrada fraca (tempo que falta, rumo do tranco e a animação de antes).
+	# Item 5: carregando, sem vaga nos armazéns nem no pátio. Pode ser chamado pra uma obra.
+	var sem_vaga := false
 	var cambaleio := 0.0
 	var tranco := Vector2.ZERO
 	var anim_antes := ""
@@ -1130,6 +1132,9 @@ func convocar_obras(livres: Array[Morador]) -> void:
 					vaga += 1
 				destino = posto_de_obra(obra,vaga)
 				if obra.entregue != obra.custo:
+					# Item 5: quem está parado com carga, sem vaga nos armazéns, leva direto pra obra.
+					if levar_carga_parada(obra,equipe,vaga,destino):
+						continue
 					for tipo in ["madeira","pedra"]:
 						var falta: int = logistica.falta(obra,tipo,equipe)
 						if falta > 0:
@@ -1153,6 +1158,28 @@ func convocar_obras(livres: Array[Morador]) -> void:
 				escolhido.trecho = vaga
 			else:
 				escolhido.posto = vaga
+
+# Item 5: o carregador parado (sem vaga) vira um frete já retirado dessa obra, com a carga que leva.
+func levar_carga_parada(obra: Dictionary, equipe: Array, vaga: int, destino: Vector3) -> bool:
+	for m in moradores:
+		if not m.sem_vaga or m.carga <= 0 or m.estado != "espera" or not m.obra.is_empty() or not m.frete.is_empty():
+			continue
+		var falta: int = vila.suprimentos.falta(obra,m.tipo,equipe)
+		if falta <= 0:
+			continue
+		var qtd := mini(m.carga,falta)
+		if not ir(m,destino,"canteiro"):
+			continue
+		m.sem_vaga = false
+		m.carga -= qtd
+		m.frete = {tipo=m.tipo,qtd=qtd,retirado=true,destino=destino}
+		m.obra = obra
+		m.posto = vaga
+		equipe.append(m)
+		mostrar_pacote(m)
+		orcamento -= 1
+		return true
+	return false
 
 # Regra temporária até a profissão da 4.2. Contar desde a reserva do
 # tronco até o fim do corte, sem limitar o transporte de pilhas.
@@ -1199,10 +1226,15 @@ func distribuir() -> void:
 	if not madeira.is_empty() and (not lenha.caidas.is_empty() or not lenha.pilhas.is_empty()):
 		var fila: Array = lenha.caidas.keys()
 		for n in lenha.pilhas:
-			if lenha.pilhas[n].tipo == "madeira" and (espaco > 0 or not n.get_meta("patio")):
+			# Item 5: com os armazéns cheios ninguém junta pilha (nem pra levar pro pátio).
+			if lenha.pilhas[n].tipo == "madeira" and espaco > 0:
 				fila.append(n)
 		var centro: Vector3 = vila.get_node("Deposito").position
 		fila.sort_custom(func(a,b):
+			# Item 5: abriu vaga, as pilhas do pátio vão primeiro.
+			var pa: bool = a in lenha.pilhas and a.get_meta("patio", false)
+			if pa != (b in lenha.pilhas and b.get_meta("patio", false)):
+				return pa
 			if (a in lenha.caidas) != (b in lenha.caidas):
 				return a in lenha.caidas
 			var rua: bool = lenha.na_rua(a)
@@ -1214,9 +1246,10 @@ func distribuir() -> void:
 				break
 			if n in ocupadas or n == vila.segurado or n == vila.tutu.carga or n == vila.tutu.arvore or n in vila.voos or n in vila.milagres.incendios:
 				continue
-			if n in lenha.caidas and vagas <= 0:
+			# Itens 5 e 24: tronco caído também só vira serviço com espaço pra guardar a madeira.
+			if n in lenha.caidas and (vagas <= 0 or espaco <= 0):
 				continue
-			if n in lenha.pilhas and ((espaco <= 0 and n.get_meta("patio")) or lenha.pilhas[n].reservado >= lenha.pilhas[n].quantidade):
+			if n in lenha.pilhas and (espaco <= 0 or lenha.pilhas[n].reservado >= lenha.pilhas[n].quantidade):
 				continue
 			var coletor := reservar(madeira, n, n.position, "buscar")
 			if coletor:
@@ -1226,14 +1259,16 @@ func distribuir() -> void:
 					espaco -= lenha.rendimento(n)
 					lenha.atribuir(coletor,n)
 				else:
-					var carga: int = mini(lenha.CARGA, espaco) if n.get_meta("patio") else lenha.CARGA
-					lenha.atribuir(coletor,n,carga)
+					lenha.atribuir(coletor,n,mini(lenha.CARGA, espaco))
 					espaco -= coletor.saldo.reservas[coletor.get_instance_id()]
 	if livres.is_empty() or orcamento <= 0:
 		return
 	if pedras > 0 and not lenha.pilhas.is_empty():
 		var carregadores := livres.filter(func(m): return m.tipo == "pedra")
-		for n in lenha.pilhas:
+		# Item 5: as pilhas de pedra do pátio vão primeiro.
+		var de_pedra: Array = lenha.pilhas.keys()
+		de_pedra.sort_custom(func(a,b): return a.get_meta("patio", false) and not b.get_meta("patio", false))
+		for n in de_pedra:
 			if pedras <= 0 or carregadores.is_empty() or orcamento <= 0:
 				break
 			if lenha.pilhas[n].tipo != "pedra" or lenha.pilhas[n].reservado >= lenha.pilhas[n].quantidade or n in ocupadas or n == vila.segurado or n in vila.voos:

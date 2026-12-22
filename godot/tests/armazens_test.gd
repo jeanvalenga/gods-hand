@@ -176,6 +176,67 @@ func testar() -> void:
 			break
 	conferir(m.carga==0 and a.saldo(novo,"madeira").quantidade==100 and a.saldo(a.inicial,"madeira").quantidade==93,"Carga dividida entre dois destinos")
 	conferir(v.lenha.entregar(3,novo,"pedra")==0 and v.lenha.pilhas.values().any(func(s): return s.tipo=="pedra" and s.quantidade==3),"Pedra no pátio separada da lenha")
+	v.queue_free()
+	await testar_patio_limitado()
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)
+
+# Item 5 (Rodada D): pátio com no máximo 2 pilhas de cada material por armazém; com tudo cheio
+# ninguém junta pilha; quem está carregando espera ou leva pra uma obra; ao abrir vaga, pátio primeiro.
+func testar_patio_limitado() -> void:
+	var v = await ilha()
+	var a = v.armazens
+	var r = v.rotinas
+	var l = v.lenha
+	for n in r.reservas:
+		r.reservas[n] = 0
+	a.saldo(a.inicial,"madeira").quantidade = 100
+	a.saldo(a.inicial,"pedra").quantidade = 50
+	var sobra_madeira: int = l.entregar(40,a.inicial)
+	var sobra_pedra: int = l.entregar(40,a.inicial,"pedra")
+	conferir(sobra_madeira == 8 and sobra_pedra == 8 and l.pilhas_no_patio(a.inicial,"madeira") == 2 and l.pilhas_no_patio(a.inicial,"pedra") == 2,"Pátio aceita só 2 pilhas de cada material (o resto fica com quem carrega)")
+	var m = r.moradores[0]
+	m.esperar()
+	m.tipo = "madeira"
+	m.carga = 4
+	r.decidir(m)
+	conferir(m.sem_vaga and m.estado == "espera" and m.carga == 4 and m.entrega == null,"Tudo cheio e pátio lotado: fica parado com a carga")
+	var solta = l.criar(v.solo_em(a.inicial.position + Vector3(14,0,-14)),5)
+	for outro in r.moradores:
+		if outro != m:
+			outro.esperar()
+			outro.estado = "livre"
+			outro.tempo = 20
+	r.distribuir()
+	conferir(l.pilhas[solta].reservado == 0 and not r.moradores.any(func(x): return x.fonte == solta),"Armazéns cheios: ninguém junta pilha solta")
+	var c = v.construcao
+	c.selecionar("Casa")
+	var obra := {}
+	for x in range(-30,31,6):
+		for z in range(-30,31,6):
+			if obra.is_empty():
+				var p = v.solo_em(Vector3(x,0,z))
+				c.atualizar(p)
+				if c.local_livre:
+					c.confirmar()
+					obra = c.obras.back()
+	var destino: Vector3 = r.posto_de_obra(obra,0)
+	conferir(r.levar_carga_parada(obra,[],0,destino) and m.obra == obra and m.frete.retirado and m.frete.qtd == 4 and m.carga == 0 and not m.sem_vaga,"Parado com carga leva direto pra obra que precisa")
+	for i in 3000:
+		r.atualizar_morador(m,0.05,1)
+		if m.frete.is_empty():
+			break
+	conferir(obra.entregue.madeira == 4,"Carga parada entra na obra")
+	c.cancelar_obra(obra)
+	for outro in r.moradores:
+		outro.esperar()
+		outro.estado = "livre"
+		outro.tempo = 20
+		outro.tipo = "madeira"
+	# Vaga pra 8: só duas viagens, e as duas devem ir pro pátio.
+	a.saldo(a.inicial,"madeira").quantidade = 92
+	r.distribuir()
+	var do_patio: Array = l.pilhas.keys().filter(func(n): return l.do_patio(n,a.inicial,"madeira"))
+	conferir(do_patio.any(func(n): return l.pilhas[n].reservado > 0) and l.pilhas[solta].reservado == 0,"Abriu vaga: pilhas do pátio primeiro")
+	v.queue_free()

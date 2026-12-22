@@ -84,7 +84,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | OBR-09 | (18) Salvar com aldeão indo buscar madeira pra obra e com a madeira na mão dele; repetir com estrada → totais batem, nada trava | Auto OK 21/12 (salvar_test) | |
 | OBR-10 | (19) Obra com parte da madeira entregue, demolir → pilhas que dá pra pegar, lote livre; repetir com estrada em obra | OK 21/12 | |
 | OBR-11 | (20) Armazém pela barra (10 madeiras, 4 pedras), copiar e girar um pronto → pilhas no lote, dica com a mão parada, estoque somando no topo | OK 21/12 | Save antigo: sobra no depósito inicial (opcional) |
-| OBR-12 | (21) Encher um armazém → aldeões e Tutu levam pro próximo; todos cheios, largam no pátio do mais perto; salvar com alguém no caminho → carga chega uma vez | OK 21/12 | P#5: limite de pilhas no pátio e parar de coletar |
+| OBR-12 | (21) Encher um armazém → aldeões e Tutu levam pro próximo; todos cheios, largam no pátio do mais perto (até 2 pilhas de madeira e 2 de pedra por armazém); salvar com alguém no caminho → carga chega uma vez | Não conferido | Item 5 (Rodada D, 22/12) |
 | OBR-13 | (22) Casa e estrada em obra, girar e aproximar → barra acompanha, "Falta madeira" aparece e some, barra some ao concluir; Tutu e vitória sem porcentagem | OK 21/12 | P#4 |
 | OBR-14 | (23) Copiar casa pronta, girar e construir; sem madeira molde vermelho; pronta ganha 3 vagas e morador entra pela porta; salvar com ele dentro → sai pela mesma porta, sem duplicar | OK 21/12 | P#15 copiar obra também |
 | OBR-15 | (24) Sem árvores livres → aldeões parados 10–20 s (normal 1–5 s); soltar árvore → só um vai buscar; obra com até 3; pegar um com a mão → outro assume | OK 21/12 | P#18 limite por tamanho |
@@ -95,10 +95,11 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | MAD-01 | (26) Salvar com aldeão que já tirou tora de uma árvore, e com depósito quase cheio → termina a mesma árvore e entrega uma vez | Auto OK 21/12 (salvar_test) | |
-| MAD-02 | (27) Encher o depósito → param de cortar árvore em pé, mas tiram troncos caídos da rua e entregam o que levavam | Não conferido | P#5 muda a regra |
+| MAD-02 | (27) Encher todos os armazéns de madeira → ninguém corta árvore, nem busca tronco caído (nem na rua; contornam) nem pilha solta; quem levava entrega no pátio ou, com o pátio lotado, fica parado segurando a carga; idem pedra | Não conferido | Itens 5 e 24 (Rodada D, 22/12) |
 | MAD-03 | (28) Árvore atravessada na rua → fica parada, aldeões contornam e um corta; pegar o tronco antes libera o caminho | OK 21/12 | |
 | MAD-04 | (29) Salvar com madeira em viagem ao depósito → entra uma vez só | Auto OK 21/12 (salvar_test) | |
-| MAD-05 | (30) Juntar 100 madeiras → pilhas extras no pátio; gastar → vila busca as pilhas sem todo mundo sair junto | OK 21/12 | P#5 |
+| MAD-05 | (30) Juntar 100 madeiras → no máximo 2 pilhas extras no pátio de cada armazém; gastar → vila busca primeiro as pilhas do pátio, sem todo mundo sair junto | Não conferido | Item 5 (Rodada D, 22/12) |
+| MAD-07 | Tudo cheio com alguém parado segurando madeira, criar uma casa → o parado leva a carga direto pra obra | Não conferido | Item 5 (Rodada D, 22/12) |
 | MAD-06 | (31) Pegar pilha pequena e grande e arremessar → a grande parece mais pesada; molde de obra não deixa construir em cima de pilha | OK 21/12 | |
 
 ## Estradas
