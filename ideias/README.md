@@ -24,6 +24,7 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 
 - [Como fazer a vila gerar histórias sozinha?](10-historias-emergentes.md)
 - [Relógio Solar Divino: mexer no horário com a mão](16-relogio-solar-divino.md) · ideia futura, depois do sono da Fase 4
+- [Decorações urbanas e luz da noite](17-decoracoes-urbanas.md) · ideia futura, depois da Fase 3
 - [Modo livre, demonstração e acesso antecipado](11-modo-livre-e-lancamento.md)
 - [Mapas aleatórios?](12-mapas-aleatorios.md)
 
