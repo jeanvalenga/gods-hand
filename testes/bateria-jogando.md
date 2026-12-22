@@ -128,6 +128,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | EST-12 | (43) Arrastar no chão livre da praça → mapa se move; com Estrada ainda puxa da beira da praça e do meio/ponta de rua | OK 21/12 | |
 | EST-13 | Puxar uma estrada bem comprida em terreno aberto → vai até 120 m; com a mão mais longe, aparece uma faixa vermelha da ponta até a mão e o aviso "Comprida demais: no máximo 120 m por vez"; o trecho verde ainda constrói. Numa curva fechada demais, a faixa vermelha diz "Curva fechada demais". Recuando a mão, o vermelho some. Diga se o jogo engasga ao puxar perto dos 120 m | Não conferido | P#22 |
 | EST-14 | Mão livre em cima de rua, da praça ou com o Tutu selecionado → nenhuma argola; no modo Estrada, um anel fino meio transparente rente ao chão na ponta, sem passar por cima de aldeão, casa ou árvore; com o menu do Tutu aberto, some | Não conferido | Item 28 (Rodada E, 22/12). O arrasto da ponta com a mão livre continua puxando estrada, só sem a argola |
+| EST-15 | Puxar estrada da ponta de uma rua mirando de lado (90°) ou na diagonal (45°) → sai em canto reto, sem arco e sem "curva fechada"; mirando em outro ângulo (60° a 70°) → curva como antes; Ctrl continua reto e Shift livre. Puxar 20 m e voltar o mouse rápido pela estrada → a prévia encolhe junto, sem aviso; cruzar a própria prévia de lado não apaga | Auto OK 22/12 (avora_test, canto da ponta) | Revisão do GPTÉCO, 22/12. Conferir a quina por dentro |
 
 ## Aldeões
 

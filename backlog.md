@@ -287,6 +287,7 @@ Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, 
 
 - [x] **Tutu e o limite do armazém** · Com armazém e pátio cheios ele criava uma pilha nova na grama a cada entrega. Agora reserva o lugar antes de arrancar a árvore (`tutu.onde_guardar`), procura outro armazém ou pátio se perder o destino, e sem lugar nenhum não busca árvore e larga o tronco com a sobra (vira tronco caído pros aldeões). Dica do armazém: "Madeira 94/100 · 6 a caminho · Sem espaço livre". TUT-06.
 - [x] **Mão atravessando prédios ao arrastar o mapa** · `mao.gd` desligava a altura de segurança puxando o mapa. Agora puxando conta telhados, templo, árvores, pedras e pilhas (sem o chão: na grama ela agarra a terra como antes); a âncora do arrasto e a câmera não mudam. MAO-19.
+- [x] **Estrada em 90° da ponta e recuo da prévia** · Da ponta de uma rua, mirando até 12° de 45° ou 90°, o primeiro passo sai em canto (sem o limite de 15° por metro); fora disso, curva natural; Ctrl e Shift como antes; do meio da rua, igual a antes. Recuo: nos últimos 6 m basta passar perto; mais atrás, só voltando contra o sentido do traçado. EST-15. Ponto de atenção: a quina por dentro mostra uma pontinha do canto arredondado da junção.
 
 ### Sugestões aguardando aprovação do Jean
 

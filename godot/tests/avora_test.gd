@@ -211,6 +211,7 @@ func testar() -> void:
 	ok = testar_caminho_da_porta(vila) and ok
 	ok = testar_juncao_continua(vila) and ok
 	ok = testar_tracado_assistido(vila) and ok
+	ok = testar_canto_da_ponta(vila) and ok
 	vila.free()
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
@@ -4234,9 +4235,12 @@ func testar_estradas_r15(vila) -> bool:
 	vila.tutu.menu.hide()
 	c.cancelar()
 	resultados.anel = anel
-	# Emenda sem quina: puxando para o lado, a estrada nova sai na direção da rua e faz a curva.
-	resultados.emenda = arrastar_da_ponta(c, ponta + lado * 1.5) and c.direcao_inicial.is_equal_approx(saida)
-	tracar_mais(c, reta(ponta, ponta + lado * 12))
+	# Emenda sem quina: puxando de lado fora dos 45°/90° (65°), a estrada nova sai na direção da rua e
+	# faz a curva (revisão do GPTÉCO, 22 dez: perto de 45°/90° ela sai em canto, ver testar_canto_da_ponta).
+	var de_lado_65 := saida.rotated(deg_to_rad(65))
+	resultados.emenda = arrastar_da_ponta(c, ponta + de_lado_65 * 1.5) and c.direcao_inicial.is_equal_approx(saida)
+	c.modo_forcado = "assistido"
+	tracar_mais(c, reta(ponta, ponta + de_lado_65 * 12))
 	var primeiro: Vector2 = c.trilha[0].direction_to(c.trilha[1]) if c.trilha.size() > 1 else Vector2.ZERO
 	resultados.emenda = resultados.emenda and c.trilha.size() > 3 and absf(primeiro.angle_to(saida)) <= c.GIRO_MAX + 0.01
 	c.cancelar()
@@ -5520,6 +5524,70 @@ func direcoes_da_trilha(c) -> Array:
 	for i in range(1, c.trilha.size()):
 		lista.append(c.trilha[i-1].direction_to(c.trilha[i]))
 	return lista
+
+# Revisão do GPTÉCO (22 dez): da ponta de uma rua, mirando perto de 90° ou 45° (até 12° fora), a estrada
+# nova sai em canto; fora disso (65°), curva. Recuo da prévia: voltando contra o sentido do traçado apaga
+# além dos últimos 6 m; cruzando o traçado de lado, não apaga.
+func testar_canto_da_ponta(vila) -> bool:
+	var c = vila.construcao
+	vila.rotinas.estoque.madeira = 300
+	var resultados := {}
+	var achada = null
+	for perto in pontas_da_rua_de_pedra(c):
+		var candidata = c.ponta_perto(c.cidade(perto.x, perto.y))
+		if candidata != null and candidata.direcao != Vector2.ZERO:
+			achada = candidata
+			break
+	if achada == null:
+		print("Canto da ponta: sem ponta de rua")
+		return false
+	var ponta: Vector2 = achada.ponto
+	var saida: Vector2 = achada.direcao
+	for caso in [[90.0, 98.0, 90.0], [-90.0, -96.0, -90.0], [45.0, 50.0, 45.0]]:
+		var mira := saida.rotated(deg_to_rad(caso[1]))
+		if not arrastar_da_ponta(c, ponta):
+			resultados["canto_%d" % caso[0]] = false
+			continue
+		c.modo_forcado = "assistido"
+		tracar_mais(c, reta(ponta, ponta + mira * 10))
+		var primeiro: Vector2 = c.trilha[0].direction_to(c.trilha[1]) if c.trilha.size() > 1 else Vector2.ZERO
+		resultados["canto_%d" % caso[0]] = c.trilha.size() >= 8 and absf(rad_to_deg(saida.angle_to(primeiro)) - caso[2]) < 0.5 and c.trava == ""
+		c.cancelar()
+	# 65°: fora dos encaixes, curva saindo na direção da rua.
+	if arrastar_da_ponta(c, ponta):
+		c.modo_forcado = "assistido"
+		tracar_mais(c, reta(ponta, ponta + saida.rotated(deg_to_rad(65)) * 12))
+		var primeiro: Vector2 = c.trilha[0].direction_to(c.trilha[1]) if c.trilha.size() > 1 else Vector2.ZERO
+		resultados.curva_65 = c.trilha.size() > 3 and absf(primeiro.angle_to(saida)) <= c.GIRO_MAX + 0.01
+		c.cancelar()
+	# Ctrl continua dando a reta exata em 90°.
+	if arrastar_da_ponta(c, ponta):
+		c.modo_forcado = "reta"
+		tracar_mais(c, reta(ponta, ponta + saida.rotated(deg_to_rad(90)) * 10))
+		var primeiro: Vector2 = c.trilha[0].direction_to(c.trilha[1]) if c.trilha.size() > 1 else Vector2.ZERO
+		resultados.ctrl_90 = absf(rad_to_deg(saida.angle_to(primeiro)) - 90.0) < 0.5
+		c.cancelar()
+	# Recuo: 20 m reto e o mouse voltando rápido (de 3 em 3 m) até 7 m do começo: a prévia encolhe, sem aviso.
+	if arrastar_da_ponta(c, ponta):
+		c.modo_forcado = "assistido"
+		tracar_mais(c, reta(ponta, ponta + saida * 20))
+		var antes: float = c.comprimento_da_trilha(c.trilha)
+		tracar_mais(c, [ponta + saida * 17, ponta + saida * 14, ponta + saida * 11, ponta + saida * 8, ponta + saida * 7])
+		var depois: float = c.comprimento_da_trilha(c.trilha)
+		resultados.recuo = antes > 19 and depois < 8.5 and c.trava == ""
+		print("Recuo da prévia: ", snappedf(antes, 0.1), " -> ", snappedf(depois, 0.1), " m")
+		c.cancelar()
+	# Cruzando o próprio traçado de lado, a 12 m do fim: não apaga.
+	if arrastar_da_ponta(c, ponta):
+		c.modo_forcado = "assistido"
+		tracar_mais(c, reta(ponta, ponta + saida * 20))
+		var lado := saida.orthogonal()
+		tracar_mais(c, [ponta + saida * 8 + lado * 3, ponta + saida * 8 + lado * 1.5, ponta + saida * 8, ponta + saida * 8 - lado * 1.5])
+		resultados.cruzar_nao_apaga = c.comprimento_da_trilha(c.trilha) >= 19.5
+		c.cancelar()
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Canto da ponta ", resultados, " ", ok)
+	return ok
 
 func testar_tracado_assistido(vila) -> bool:
 	var c = vila.construcao

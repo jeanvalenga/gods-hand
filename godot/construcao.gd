@@ -94,6 +94,13 @@ const MAX_ESTRADA = 120.0
 # entre RETA_ATE e CURVA_DESDE suaviza a mudança, acima disso é curva. Perto de 45° ou 90° da
 # estrada de origem (até ENCAIXE_ANGULO), encaixa no ângulo. Shift: livre. Ctrl: reta perfeita.
 const ENCAIXE_ANGULO = deg_to_rad(3.0)
+# Revisão do GPTÉCO (22 dez): saindo da ponta de uma rua, o primeiro passo encaixa em
+# 45°/90° com o mouse até 12° fora, e sai em canto (sem o limite de giro); fora disso, curva natural.
+const ENCAIXE_SAIDA = deg_to_rad(12.0)
+# Recuo da prévia: nos últimos RECUO_PERTO m vale passar o mouse perto; mais atrás, até o traçado
+# inteiro, só voltando contra o sentido do traçado (senão uma curva que cruza o próprio traçado apagaria).
+const RECUO_PERTO = 6.0
+var mouse_anterior := Vector2.INF
 # Item 21 (Jean 21 dez): o encaixe mede a distância do mouse à linha reta, não o ângulo, e vale igual
 # em rua curta ou comprida. Gruda a até GRUDA m da continuação da rua de origem, de 90° ou de 45°
 # dela; depois de grudado, só solta passando de SOLTA m. Sem encaixe, a ponta segue reta até RETA_ATE m
@@ -419,6 +426,7 @@ func cancelar() -> void:
 	normal_inicial = Vector2.ZERO
 	grude_alvo = null
 	reta_grudada = Vector2.ZERO
+	mouse_anterior = Vector2.INF
 	ultimo_trecho = null
 	angulo = null
 	giro_manual = false
@@ -1112,7 +1120,7 @@ func encaixe_por_distancia(base: Vector2, c: Vector2, ponta: Vector2, rumo := Ve
 		# Seguir reto na direção em que a estrada já vai: pela distância. Virar para outra (45°, 90°): o mouse
 		# também tem de mirar nela (ENCAIXE_ANGULO), senão uma curva que passa perto gruda sem querer.
 		var mesma := rumo != Vector2.ZERO and absf(candidata.angle_to(rumo)) < deg_to_rad(1.0)
-		var limite := GRUDA_ANGULO if mesma else ENCAIXE_ANGULO
+		var limite := GRUDA_ANGULO if mesma else (ENCAIXE_SAIDA if trilha.size() == 1 and direcao_inicial != Vector2.ZERO else ENCAIXE_ANGULO)
 		if ate.dot(candidata) > 0.3 and distancia <= menor and absf(candidata.angle_to(ate)) <= limite:
 			menor = distancia
 			reta_grudada = candidata
@@ -1228,14 +1236,18 @@ func seguir_mouse(c: Vector2) -> void:
 	if modo == "reta":
 		tracar_reta(c)
 		return
-	# Voltar: o mouse passando de volta por cima do fim do traçado apaga até ali.
+	# Voltar: o mouse passando de volta por cima do traçado apaga até ali. Perto da ponta, basta passar
+	# perto; mais atrás, só voltando contra o sentido do traçado (revisão do GPTÉCO, 22 dez).
+	var movimento := c - mouse_anterior if mouse_anterior.is_finite() else Vector2.ZERO
+	mouse_anterior = c
 	var arco := 0.0
 	var i := trilha.size() - 1
-	while i > 0 and arco <= 6.0:
+	while i > 0:
 		var a := trilha[i-1]
 		var b := trilha[i]
 		var q := Geometry2D.get_closest_point_to_segment(c, a, b)
-		if c.distance_to(q) <= 1.2 and q.distance_to(b) > 0.3:
+		var voltando := arco <= RECUO_PERTO or (movimento.length() > 0.05 and movimento.normalized().dot(a.direction_to(b)) < -0.5)
+		if voltando and c.distance_to(q) <= 1.2 and q.distance_to(b) > 0.3:
 			trilha.resize(i)
 			if q.distance_to(a) > 0.3:
 				trilha.append(q)
@@ -1279,7 +1291,9 @@ func seguir_mouse(c: Vector2) -> void:
 					return
 			elif desvio < CURVA_DESDE:
 				direcao = rumo.slerp(direcao, (desvio - RETA_ATE) / (CURVA_DESDE - RETA_ATE))
-		if trilha.size() >= 2 or saida != Vector2.ZERO:
+		# Encaixe de 45°/90° no primeiro passo: sai em canto, sem o limite de giro.
+		var canto := modo == "assistido" and trilha.size() == 1 and direcao_inicial != Vector2.ZERO and reta_grudada != Vector2.ZERO and direcao.is_equal_approx(reta_grudada)
+		if (trilha.size() >= 2 or saida != Vector2.ZERO) and not canto:
 			var antes := rumo
 			var giro := antes.angle_to(direcao)
 			if absf(giro) > GIRO_MAX:
