@@ -1675,6 +1675,12 @@ func pecas_de_juncao(pontos: Array) -> Array:
 			var perto_lado := Geometry2D.get_closest_point_to_segment(linha, via_lado.a, via_lado.b)
 			var n_lado := l_lado if l_lado.dot(n) >= 0 else -l_lado
 			var beira_antiga: Vector2 = perto_lado + n_lado * float(via_lado.raio)
+			# Revisão do GPTÉCO (save do Jean, 22 dez): saindo da ponta de uma rua (canto de 90°), o canto do
+			# lado de fora ficava além do fim da rua antiga e fazia um bico de RAIO_CANTO pra fora da
+			# lateral. Ali não há beira antiga: esse lado da peça fica reto, rente à beira da nova.
+			if not via_lado.get("praca", false) and alem_da_ponta(via_lado, linha):
+				cantos[s] = [beira_nova]
+				continue
 			# Centro do canto: a RAIO_CANTO da beira da antiga e a RAIO_CANTO da beira da nova, por fora.
 			var achado = Geometry2D.line_intersects_line(linha, u, beira_antiga + n_lado * RAIO_CANTO, d_lado)
 			if achado == null:
@@ -1717,6 +1723,47 @@ func pecas_de_juncao(pontos: Array) -> Array:
 			caixa = caixa.expand(q)
 		pecas.append({forma=forma, pontos=pontos3, uvs=uvs, caixa=caixa, arco=j.arco})
 	return pecas
+
+# O ponto fica além de uma ponta da via que não emenda em outra (fim de rua).
+func alem_da_ponta(via: Dictionary, q: Vector2) -> bool:
+	var ab: Vector2 = via.b - via.a
+	var t: float = (q - via.a).dot(ab) / maxf(ab.length_squared(), 0.0001)
+	if t >= 0.0 and t <= 1.0:
+		return false
+	var ponta: Vector2 = via.a if t < 0.0 else via.b
+	for r in vias:
+		if is_same(r, via) or r.get("terra", false) != via.get("terra", false):
+			continue
+		if r.a.distance_to(ponta) < 0.05 or r.b.distance_to(ponta) < 0.05:
+			return false
+	return true
+
+# Revisão do GPTÉCO (save do Jean, 22 dez): a ponta terminou 0,34 m antes da praça, com o acabamento
+# redondo, e os lados ficaram sem encostar. Ao confirmar, a ponta que para a menos de ENCOSTO_PRACA
+# da beira (vindo na direção dela) entra 0,5 m na praça, como o grude do mouse faz.
+const ENCOSTO_PRACA := 1.2
+
+func encostar_na_praca() -> bool:
+	var mudou := false
+	if trilha.size() < 2:
+		return false
+	for i in [0, trilha.size() - 1]:
+		var p: Vector2 = trilha[i]
+		var vizinho: Vector2 = trilha[1] if i == 0 else trilha[trilha.size() - 2]
+		var uv := (p - CENTRO).rotated(0.55)
+		var borda := Vector2(clampf(uv.x, PRACA.position.x, PRACA.end.x), clampf(uv.y, PRACA.position.y, PRACA.end.y))
+		var dist := uv.distance_to(borda)
+		if dist < 0.001 or dist > ENCOSTO_PRACA:
+			continue
+		var fora := (p - vizinho).rotated(0.55).normalized()
+		if fora.dot(uv.direction_to(borda)) < 0.5:
+			continue
+		trilha[i] = CENTRO + (borda + uv.direction_to(borda) * 0.5).rotated(-0.55)
+		mudou = true
+	if mudou:
+		inicio = trilha[0]
+		fim = trilha[trilha.size() - 1]
+	return mudou
 
 # Item 3: pedaço de rua mais perto do ponto entre a via da junção e as vizinhas que emendam nela
 # (rua curva: cada canto segue o pedaço do seu lado).
@@ -1976,6 +2023,8 @@ func confirmar() -> void:
 		vila.remover_arvore(arvore)
 	limpar.clear()
 	if tipo == "Estrada":
+		if encostar_na_praca():
+			desenhar_faixa()
 		# A obra começa pela ponta ligada à vila.
 		if not ligado(inicio, true) and ligado(fim, true):
 			trilha.reverse()

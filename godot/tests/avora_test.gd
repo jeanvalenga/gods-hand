@@ -5552,7 +5552,33 @@ func testar_canto_da_ponta(vila) -> bool:
 		tracar_mais(c, reta(ponta, ponta + mira * 10))
 		var primeiro: Vector2 = c.trilha[0].direction_to(c.trilha[1]) if c.trilha.size() > 1 else Vector2.ZERO
 		resultados["canto_%d" % caso[0]] = c.trilha.size() >= 8 and absf(rad_to_deg(saida.angle_to(primeiro)) - caso[2]) < 0.5 and c.trava == ""
+		# Revisão do GPTÉCO (save do Jean): nenhum canto da junção passa além da ponta da rua antiga
+		# pra fora da lateral da nova (era um bico de 0,8 m).
+		var bico := 0.0
+		for peca in c.ultimas_pecas:
+			for q: Vector2 in peca.forma:
+				for via in c.vias:
+					if via.a.distance_to(ponta) > 0.6 and via.b.distance_to(ponta) > 0.6:
+						continue
+					var ab: Vector2 = via.b - via.a
+					var t: float = (q - via.a).dot(ab) / ab.length_squared()
+					var alem: bool = (t > 1.0 and via.b.distance_to(ponta) <= 0.6) or (t < 0.0 and via.a.distance_to(ponta) <= 0.6)
+					if alem:
+						bico = maxf(bico, c.distancia_da_trilha(q, c.trilha) - c.MEIA_LARGURA)
+		resultados["sem_bico_%d" % caso[0]] = bico < 0.05
+		if bico >= 0.05:
+			print("Bico do canto %d: %.2f m" % [caso[0], bico])
 		c.cancelar()
+	# Revisão do GPTÉCO (save do Jean): ponta parada 0,34 m antes da praça, vindo na direção dela, entra
+	# 0,5 m na praça ao confirmar (sem o vão nos lados). Ponta que passa de lado, longe da beira, fica.
+	var beira: Vector2 = c.cidade(c.PRACA.position.x, c.PRACA.get_center().y)
+	var fora_da_praca: Vector2 = c.cidade(-1.0, 0.0) - c.cidade(0.0, 0.0)
+	c.trilha = PackedVector2Array([beira + fora_da_praca * 12.0, beira + fora_da_praca * 0.34])
+	var encostou: bool = c.encostar_na_praca() and c.na_praca(c.trilha[1]) and not c.na_praca(c.trilha[1], 0.6) and c.trilha[0].distance_to(beira) > 11.0
+	var de_lado: Vector2 = c.cidade(c.PRACA.position.x - 3.0, c.PRACA.get_center().y)
+	c.trilha = PackedVector2Array([de_lado, de_lado + (c.cidade(0.0, 1.0) - c.cidade(0.0, 0.0)) * 10.0])
+	resultados.encosta_na_praca = encostou and not c.encostar_na_praca()
+	c.trilha = PackedVector2Array()
 	# 65°: fora dos encaixes, curva saindo na direção da rua.
 	if arrastar_da_ponta(c, ponta):
 		c.modo_forcado = "assistido"
