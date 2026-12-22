@@ -51,7 +51,8 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | DEM-01 | (1) Demolir (M) e passar sobre casa, santuário, totem, armazém, obra e estrada → ficam vermelhos com dica; templo, depósito inicial e poço recusam | OK 21/12 | |
 | DEM-02 | (2) Abrir a confirmação numa casa quase pronta e esperar ela terminar → aviso atualiza materiais e moradores e pede confirmação de novo | OK 21/12 | P#7 vai criar "não perguntar de novo" |
 | DEM-03 | (3) Demolir casa com moradores → janela, casa afunda com poeira, pilhas no lote, moradores vão pra outra casa ou pra praça | OK 21/12 | P#6 martelada antes de afundar |
-| DEM-04 | (4) Demolir armazém cheio e trecho no meio de rua → pilhas que os aldeões levam, pontas da rua sem buraco nos cantos | OK 21/12 | P#17 muda pra trecho inteiro |
+| DEM-04 | (4) Demolir armazém cheio → pilhas que os aldeões levam | OK 21/12 | |
+| DEM-06 | Martelo sobre uma rua com cruzamentos → acende do cruzamento até o próximo (ou até a ponta), passando por emendas de rua puxada da ponta; um clique tira tudo; o cruzamento que perdeu um braço fica reto ou em curva, sem buraco; ponta curtinha que sobra some; dica avisa "N casas perdem o caminho" quando a porta fica sem rua; rua de pedra do mapa não demole. Com Shift, só o trecho de 5 m; as pontas cortadas ficam redondas e limpas | Não conferido | Item 17 (Rodada E, 22/12) |
 | DEM-05 | (5) Confirmar demolição, salvar na hora e carregar → nada volta nem duplica; botão Demolir acima da barra, dica em várias linhas | OK 21/12 | |
 
 ## Entrega pela mão e fundação

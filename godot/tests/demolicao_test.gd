@@ -202,7 +202,10 @@ func testar() -> void:
 	conferir(not rua.is_empty() and rua.trechos == 3, "Rua de três trechos pronta")
 	if not rua.is_empty():
 		var meio: Vector3 = c.alvo_do_trecho(rua, 1)
+		# Item 17: com Shift, só o trecho de 5 m embaixo do martelo.
+		d.so_pedaco_forcado = true
 		var a_trecho: Dictionary = d.alvo_em(meio)
+		d.so_pedaco_forcado = null
 		conferir(a_trecho.get("obra") == rua and a_trecho.get("trecho") == 1, "Trecho sob o martelo")
 		conferir(d.recuperavel(a_trecho).madeira == 0 and tr("DEMOLIR_DIVIDE_RUA") in d.resumo(a_trecho), "Trecho pronto não devolve e avisa a divisão")
 		var estradas: int = c.historico.filter(func(o): return o.tipo == "Estrada").size()
@@ -221,6 +224,8 @@ func testar() -> void:
 		r = v.rotinas
 	for i in 200:
 		r.atualizar(0.1)
+
+	await testar_rua_inteira(v)
 
 	# Martelo: aponta, destaca, abre a confirmação e continua na mão depois de demolir.
 	casas = c.casas_em_ordem()
@@ -275,6 +280,97 @@ func DemolicaoTempo() -> float:
 	return preload("res://demolicao.gd").DURACAO + 0.4
 
 # Rua de 15 m pronta saindo da rua principal para o lado livre.
+# Item 17: rua de cruzamento a cruzamento, cadeia pela ponta, toco que some e ponta redonda.
+func faixa_livre(v, u: float, de: float, ate: float, largura := 0.0) -> bool:
+	var c = v.construcao
+	for i in 16:
+		for w in [-largura, 0.0, largura]:
+			var q: Vector2 = c.cidade(u + w, lerpf(de, ate, i / 15.0))
+			var solo = v.solo_em(Vector3(q.x, 0, q.y))
+			if solo == null or solo.y < 1.5 or v.fixos.any(func(f): return f.grow(1.5).has_point(q)) or c.ligado(q):
+				return false
+	return true
+
+func nova_estrada(c, a: Vector2, b: Vector2) -> Dictionary:
+	var n := ceili(a.distance_to(b) / c.TRECHO - 0.001)
+	var feitos := []
+	var pagos := []
+	for k in n:
+		feitos.append(c.TRABALHO_TRECHO)
+		pagos.append(true)
+	c.restaurar({tipo="Estrada", transform=Transform3D(), lote=Rect2(), feito=n * c.TRABALHO_TRECHO, feitos=feitos,
+		pagos=pagos, pontos=PackedVector2Array([a, b])})
+	return c.historico.back()
+
+func testar_rua_inteira(v) -> void:
+	var c = v.construcao
+	var d = c.demolicao
+	d.so_pedaco_forcado = false
+	var lugar = null
+	for u in [-40.0, 40.0, -30.0, 30.0, -24.0, 24.0, 16.0, -16.0]:
+		for lado in [1.0, -1.0]:
+			if faixa_livre(v, u, lado * 4.0, lado * 19.0, 10.0):
+				lugar = [u, lado]
+				break
+		if lugar != null:
+			break
+	conferir(lugar != null, "Lugar pra rua com cruzamento")
+	if lugar == null:
+		return
+	var u: float = lugar[0]
+	var lado: float = lugar[1]
+	# T: rua principal de 15 m e uma saída na metade dela.
+	var principal := nova_estrada(c, c.cidade(u, lado * 4.0), c.cidade(u, lado * 19.0))
+	var saida := nova_estrada(c, c.cidade(u, lado * 11.5), c.cidade(u + 9.0, lado * 11.5))
+	var perto: Vector2 = c.cidade(u, lado * 6.0)
+	var alvo: Dictionary = d.alvo_em(Vector3(perto.x, v.solo_em(Vector3(perto.x, 0, perto.y)).y, perto.y))
+	var ped: Array = alvo.get("pedacos", [])
+	conferir(ped.size() == 1 and ped[0].obra == principal and ped[0].de < 0.01 and absf(ped[0].ate - 7.5) < 0.3, "Martelo pega a rua até o cruzamento")
+	conferir(tr("RUA_ATE_CRUZAMENTO") == d.nome(alvo), "Dica diz rua até o cruzamento")
+	d.demolir(alvo)
+	var ruas: Array = c.historico.filter(func(o): return o.tipo == "Estrada")
+	var cobre_tirado := ruas.any(func(o): return c.distancia_da_trilha(perto, o.trilha) < c.MEIA_LARGURA)
+	var resto := ruas.filter(func(o): return c.distancia_da_trilha(c.cidade(u, lado * 16.0), o.trilha) < 0.1)
+	conferir(not cobre_tirado and resto.size() == 1 and absf(c.comprimento_da_trilha(resto[0].trilha) - 7.5) < 0.3, "Sai só até o cruzamento, o resto fica")
+	conferir(ruas.any(func(o): return c.distancia_da_trilha(c.cidade(u + 8.0, lado * 11.5), o.trilha) < 0.1), "A saída continua (refeita)")
+	# Ponta livre redonda: a ponta de cima da rua que sobrou tem faixa além do fim.
+	var ponta_redonda := false
+	if resto.size() == 1:
+		var t: PackedVector2Array = resto[0].trilha
+		var fim: Vector2 = t[t.size() - 1]
+		var alem: Vector2 = fim + t[t.size() - 2].direction_to(fim) * c.MEIA_LARGURA * 0.8
+		var malha: Mesh = resto[0].modelo.get_child(0).mesh
+		for k in malha.get_surface_count():
+			for q in malha.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]:
+				ponta_redonda = ponta_redonda or Vector2(q.x, q.z).distance_to(alem) < c.MEIA_LARGURA * 0.35
+	conferir(ponta_redonda, "Ponta livre com acabamento redondo")
+	# Sobra curta some junto: outra saída a 1,5 m da ponta; tirar a rua entre as duas saídas não deixa toco.
+	nova_estrada(c, c.cidade(u, lado * 17.5), c.cidade(u - 9.0, lado * 17.5))
+	var q14: Vector2 = c.cidade(u, lado * 14.5)
+	var alvo3: Dictionary = d.alvo_em(Vector3(q14.x, v.solo_em(Vector3(q14.x, 0, q14.y)).y, q14.y))
+	d.demolir(alvo3)
+	var toco: Vector2 = c.cidade(u, lado * 18.6)
+	conferir(not alvo3.is_empty() and not c.historico.any(func(o): return o.tipo == "Estrada" and c.distancia_da_trilha(toco, o.trilha) < c.MEIA_LARGURA), "Toco que sobra some junto")
+	# Cadeia: duas estradas emendadas pela ponta, sem mais ninguém ali, saem juntas.
+	var lugar2 = null
+	for u2 in [-36.0, 36.0, -20.0, 20.0, 44.0, -44.0, 12.0, -12.0]:
+		for lado2 in [1.0, -1.0]:
+			if absf(u2 - u) > 6.0 and faixa_livre(v, u2, lado2 * 4.0, lado2 * 19.0):
+				lugar2 = [u2, lado2]
+				break
+		if lugar2 != null:
+			break
+	conferir(lugar2 != null, "Lugar pra rua emendada")
+	if lugar2 != null:
+		var a1 := nova_estrada(c, c.cidade(lugar2[0], lugar2[1] * 4.0), c.cidade(lugar2[0], lugar2[1] * 11.0))
+		var a2 := nova_estrada(c, c.cidade(lugar2[0], lugar2[1] * 11.0), c.cidade(lugar2[0], lugar2[1] * 19.0))
+		var q1: Vector2 = c.cidade(lugar2[0], lugar2[1] * 6.0)
+		var alvo2: Dictionary = d.alvo_em(Vector3(q1.x, v.solo_em(Vector3(q1.x, 0, q1.y)).y, q1.y))
+		conferir(alvo2.get("pedacos", []).size() == 2, "Rua emendada pela ponta vale como uma")
+		d.demolir(alvo2)
+		conferir(a1 not in c.historico and a2 not in c.historico and not c.historico.any(func(o): return o.tipo == "Estrada" and c.distancia_da_trilha(c.cidade(lugar2[0], lugar2[1] * 15.0), o.trilha) < 1.0), "As duas saem")
+	d.so_pedaco_forcado = null
+
 func estrada(v) -> Dictionary:
 	var c = v.construcao
 	for u in [36, -36, 20, -20, 12, -12]:

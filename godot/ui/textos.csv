@@ -146,12 +146,13 @@ OBRA_PAREDES,Paredes
 OBRA_ACABAMENTO,Acabamento
 Demolir,Demolir
 ATALHO_MARTELO,Martelo (M)
-DICA_MARTELO,Aponte uma construção ou um trecho de estrada
+DICA_MARTELO,"Aponte uma construção ou uma rua (Shift: só um trecho de 5 m)"
 NAO_DEMOLIVEL,Esta construção não pode ser demolida
 CLIQUE_DEMOLIR,Clique para demolir
 DEMOLIR_PERGUNTA,Demolir %s?
 DEMOLIR_CONFIRMA,Demolir
 TRECHO_DE_ESTRADA,Trecho de estrada
+RUA_ATE_CRUZAMENTO,Rua até o cruzamento
 OBRA_DE,Obra de %s
 DEMOLIR_VOLTA,Volta em pilhas: %d madeira • %d pedra
 DEMOLIR_NADA_VOLTA,Nenhum material volta

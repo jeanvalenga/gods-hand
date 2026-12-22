@@ -1488,6 +1488,26 @@ func desenhar_faixa(pedras := []) -> bool:
 			if vermelha:
 				for v in quadro:
 					vermelho.add_vertex(v[0].colunas[v[1]] + Vector3.UP*0.03)
+	# Item 17: ponta livre (sem rua, praça ou o próprio traçado encostando) ganha acabamento redondo.
+	for fim in [0, n - 1]:
+		if n < 2 or not pontos[fim].desenha or margens[fim] < 0.3:
+			continue
+		var ponta: Dictionary = pontos[fim]
+		var fora: Vector2 = -ponta.dir if fim == 0 else ponta.dir
+		var lado: Vector2 = fora.orthogonal()
+		var k := 0 if fim == 0 else total_trechos - 1
+		var borda := []
+		for passo_canto in 9:
+			var q: Vector2 = ponta.c + lado.rotated(PI * passo_canto / 8.0) * MEIA_LARGURA
+			var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+			borda.append(Vector3(q.x, (solo.y if solo != null else ponta.altura) + 0.13 + ALTURA_NIVEL * nivel_novo + ponta.extra, q.y))
+		var centro_3d := Vector3(ponta.c.x, ponta.colunas[2].y, ponta.c.y)
+		for passo_canto in 8:
+			for v3 in [centro_3d, borda[passo_canto], borda[passo_canto + 1]]:
+				faixas[k].set_normal(Vector3.UP)
+				faixas[k].set_uv(uv_mundo(plano3(v3)))
+				faixas[k].add_vertex(v3)
+		vazias[k] = false
 	for peca in pecas:
 		var k := mini(int(peca.arco / TRECHO), total_trechos - 1)
 		for idx in Geometry2D.triangulate_polygon(peca.forma):

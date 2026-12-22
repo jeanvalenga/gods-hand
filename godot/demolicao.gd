@@ -179,7 +179,7 @@ func confirmar() -> void:
 
 func nome(a: Dictionary) -> String:
 	if a.has("trecho"):
-		return tr("TRECHO_DE_ESTRADA")
+		return tr("TRECHO_DE_ESTRADA") if a.get("so_pedaco", false) else tr("RUA_ATE_CRUZAMENTO")
 	if a.has("obra") and a.obra in c.obras:
 		return tr("OBRA_DE") % tr(a.obra.tipo)
 	return tr(c.prontos[a.predio])
@@ -198,7 +198,11 @@ func marcar(novo: Dictionary) -> void:
 	if novo.is_empty() or novo.has("recusa"):
 		return
 	if novo.has("trecho"):
-		faixa.mesh = malha_do_trecho(novo.obra, novo.trecho)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for pedaco in novo.pedacos:
+			faixa_do_pedaco(st, pedaco.obra, pedaco.de, pedaco.ate)
+		faixa.mesh = st.commit()
 		return
 	var nos: Array = [novo.predio]
 	if novo.has("obra") and novo.obra in c.obras:
@@ -210,20 +214,27 @@ func marcar(novo: Dictionary) -> void:
 
 func mesmo(a: Dictionary, b: Dictionary) -> bool:
 	return a.get("predio") == b.get("predio") and is_same(a.get("obra"), b.get("obra")) \
-		and a.get("trecho", -1) == b.get("trecho", -1) and a.get("recusa", "") == b.get("recusa", "")
+		and a.get("trecho", -1) == b.get("trecho", -1) and a.get("recusa", "") == b.get("recusa", "") \
+		and a.get("so_pedaco", false) == b.get("so_pedaco", false)
 
 func alvo_valido(a: Dictionary) -> bool:
 	if a.has("trecho"):
-		return a.obra in c.historico and a.trecho < a.obra.trechos
+		return a.obra in c.historico and a.trecho < a.obra.trechos and a.pedacos.all(func(p): return p.obra in c.historico)
 	if a.has("obra") and a.obra in c.obras:
 		return true
 	return a.has("predio") and is_instance_valid(a.predio) and a.predio in c.prontos
 
 func malha_do_trecho(o: Dictionary, k: int) -> ArrayMesh:
-	var comprimento: float = c.comprimento_da_trilha(o.trilha)
-	var pontos: PackedVector2Array = c.parte_da_trilha(o.trilha, k * c.TRECHO, minf((k + 1) * c.TRECHO, comprimento))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	faixa_do_pedaco(st, o, k * c.TRECHO, (k + 1) * c.TRECHO)
+	return st.commit()
+
+func faixa_do_pedaco(st: SurfaceTool, o: Dictionary, de: float, ate: float) -> void:
+	var comprimento: float = c.comprimento_da_trilha(o.trilha)
+	var pontos: PackedVector2Array = c.parte_da_trilha(o.trilha, de, minf(ate, comprimento))
+	if pontos.size() < 2:
+		return
 	var anterior := []
 	var passos := maxi(2, ceili(c.comprimento_da_trilha(pontos) / 0.5))
 	for i in passos + 1:
@@ -238,7 +249,119 @@ func malha_do_trecho(o: Dictionary, k: int) -> ArrayMesh:
 			for p in [anterior[0], anterior[1], linha[0], linha[0], anterior[1], linha[1]]:
 				st.add_vertex(p)
 		anterior = linha
-	return st.commit()
+
+# --- Item 17 · rua de um cruzamento ao próximo ----------------------------------------------------
+
+# Só os testes forçam (true: só o pedaço; false: a rua inteira); no jogo vem do Shift.
+var so_pedaco_forcado = null
+# Ponta que sobra mais curta que isso some junto.
+const TOCO := 3.0
+
+func so_pedaco() -> bool:
+	return so_pedaco_forcado if so_pedaco_forcado != null else Input.is_key_pressed(KEY_SHIFT)
+
+func estradas() -> Array:
+	return c.historico.filter(func(o): return o.tipo == "Estrada" and o.has("trilha"))
+
+static func arco_de(trilha: PackedVector2Array, p: Vector2) -> float:
+	var melhor := INF
+	var resposta := 0.0
+	var arco := 0.0
+	for i in range(1, trilha.size()):
+		var q := Geometry2D.get_closest_point_to_segment(p, trilha[i - 1], trilha[i])
+		if p.distance_to(q) < melhor:
+			melhor = p.distance_to(q)
+			resposta = arco + trilha[i - 1].distance_to(q)
+		arco += trilha[i - 1].distance_to(trilha[i])
+	return resposta
+
+# Pontos (arcos) da rua o onde outra estrada encosta: ponta de outra no meio dela, ou nas pontas dela.
+func encontros(o: Dictionary) -> Array:
+	var lista := []
+	var folga: float = c.MEIA_LARGURA + 0.4
+	for outra in estradas():
+		if is_same(outra, o):
+			continue
+		for ponta in [outra.trilha[0], outra.trilha[outra.trilha.size() - 1]]:
+			if c.distancia_da_trilha(ponta, o.trilha) <= folga:
+				lista.append(arco_de(o.trilha, ponta))
+	return lista
+
+# Quem chega no ponto: [estrada, qual ponta (0 ou 1)] das que terminam ali, e se alguma passa pelo meio.
+func no_ponto(p: Vector2, menos: Dictionary) -> Dictionary:
+	var pontas := []
+	var meio := false
+	var folga: float = c.MEIA_LARGURA + 0.4
+	for o in estradas():
+		if is_same(o, menos):
+			continue
+		var t: PackedVector2Array = o.trilha
+		if t[0].distance_to(p) <= folga:
+			pontas.append([o, 0])
+		elif t[t.size() - 1].distance_to(p) <= folga:
+			pontas.append([o, 1])
+		elif c.distancia_da_trilha(p, t) <= folga:
+			meio = true
+	# Rua de pedra, rua de terra e praça também contam como cruzamento.
+	for r in c.vias:
+		if r.get("terra", false) and p.distance_to(Geometry2D.get_closest_point_to_segment(p, r.a, r.b)) <= r.raio + 0.4:
+			meio = true
+	if c.na_praca(p, -1.5):
+		meio = true
+	return {pontas = pontas, meio = meio}
+
+# Pedaços (estrada, de, até) da rua sob o ponto, de um cruzamento ao próximo. Onde uma estrada só
+# continua a outra pela ponta (sem mais ninguém ali), a rua segue pela outra.
+func rua_em(o: Dictionary, q: Vector2) -> Array:
+	var pedacos := []
+	var visitadas := []
+	var s0 := arco_de(o.trilha, q)
+	var comprimento: float = c.comprimento_da_trilha(o.trilha)
+	var corte := encontros(o)
+	var de := 0.0
+	var ate := comprimento
+	for s in corte:
+		if s < s0 - 0.01 and s > de:
+			de = s
+		elif s > s0 + 0.01 and s < ate:
+			ate = s
+	pedacos.append({obra = o, de = de, ate = ate})
+	visitadas.append(o)
+	# Seguir pelas pontas livres de cruzamento.
+	for lado in [[de, 0], [ate, 1]]:
+		if (lado[1] == 0 and lado[0] > 0.01) or (lado[1] == 1 and lado[0] < comprimento - 0.01):
+			continue
+		var atual: Dictionary = o
+		var ponta: int = lado[1]
+		for passo in 20:
+			var t: PackedVector2Array = atual.trilha
+			var p: Vector2 = t[0] if ponta == 0 else t[t.size() - 1]
+			var ali := no_ponto(p, atual)
+			if ali.meio or ali.pontas.size() != 1:
+				break
+			var proxima: Dictionary = ali.pontas[0][0]
+			if proxima in visitadas:
+				break
+			var entra: int = ali.pontas[0][1]
+			var L: float = c.comprimento_da_trilha(proxima.trilha)
+			var cortes := encontros(proxima)
+			var pedaco := {obra = proxima, de = 0.0, ate = L}
+			if entra == 0:
+				for s in cortes:
+					if s > 0.5 and s < pedaco.ate:
+						pedaco.ate = s
+			else:
+				for s in cortes:
+					if s < L - 0.5 and s > pedaco.de:
+						pedaco.de = s
+			pedacos.append(pedaco)
+			visitadas.append(proxima)
+			# Continua só se atravessou a estrada inteira.
+			if (entra == 0 and pedaco.ate < L - 0.01) or (entra == 1 and pedaco.de > 0.01):
+				break
+			atual = proxima
+			ponta = 1 - entra
+	return pedacos
 
 # --- O que está sob o martelo ------------------------------------------------------------------
 
@@ -263,7 +386,10 @@ func alvo_em(p: Vector3) -> Dictionary:
 		for k in o.trechos:
 			for via in o.vias[k]:
 				if q.distance_to(Geometry2D.get_closest_point_to_segment(q, via.a, via.b)) <= via.raio:
-					return {obra=o, trecho=k}
+					# Item 17: a rua inteira, de cruzamento a cruzamento; com Shift, só o trecho de 5 m.
+					if so_pedaco():
+						return {obra=o, trecho=k, so_pedaco=true, pedacos=[{obra=o, de=k * c.TRECHO, ate=minf((k + 1) * c.TRECHO, c.comprimento_da_trilha(o.trilha))}]}
+					return {obra=o, trecho=k, pedacos=rua_em(o, q)}
 	for area in protegidos:
 		if area.has_point(q):
 			return {recusa="NAO_DEMOLIVEL"}
@@ -296,11 +422,13 @@ func tirar_dos_fixos(lote: Rect2) -> void:
 func recuperavel(a: Dictionary) -> Dictionary:
 	var volta := {madeira=0, pedra=0}
 	if a.has("trecho"):
-		var o: Dictionary = a.obra
-		var k: int = a.trecho
 		# A madeira do trecho foi entregue e nada foi feito: volta inteira. Começado ou pronto, 75% ou 50% de 1 é 0.
-		if o.cobra[k] and o.pagos[k] and o.feitos[k] <= 0.0:
-			volta.madeira = 1
+		for pedaco in a.pedacos:
+			var o: Dictionary = pedaco.obra
+			for k in o.trechos:
+				var meio_k: float = (k + 0.5) * c.TRECHO
+				if meio_k >= pedaco.de and meio_k <= pedaco.ate and o.cobra[k] and o.pagos[k] and o.feitos[k] <= 0.0:
+					volta.madeira += 1
 		return volta
 	if a.obra in c.obras:
 		var o: Dictionary = a.obra
@@ -337,14 +465,46 @@ func caminhos_do_trecho(o: Dictionary, k: int) -> int:
 			n += 1
 	return n
 
+# Item 17: casas cujo caminho sai da rua marcada e que não têm outra rua perto da porta.
+func casas_sem_rua(a: Dictionary) -> int:
+	var saem := vias_dos_pedacos(a.pedacos)
+	var n := 0
+	for predio in c.caminhos:
+		if not c.caminhos[predio].ligada in saem:
+			continue
+		var entrada: Node3D = c.ponto_de_uso(predio, "entrada")
+		var porta := Vector2(entrada.global_position.x, entrada.global_position.z)
+		var outra := false
+		for r in c.vias:
+			if r in saem or not r.get("pronta", true):
+				continue
+			if porta.distance_to(Geometry2D.get_closest_point_to_segment(porta, r.a, r.b)) < r.raio + c.DISTANCIA_PORTA + 2.0:
+				outra = true
+				break
+		if not outra:
+			n += 1
+	return n
+
+# Vias (pedaços retos) dentro dos pedaços marcados.
+func vias_dos_pedacos(pedacos: Array) -> Array:
+	var lista := []
+	for pedaco in pedacos:
+		var o: Dictionary = pedaco.obra
+		for grupo in o.vias:
+			for via in grupo:
+				var s := arco_de(o.trilha, (via.a + via.b) * 0.5)
+				if s >= pedaco.de - 0.05 and s <= pedaco.ate + 0.05:
+					lista.append(via)
+	return lista
+
 func resumo(a: Dictionary) -> PackedStringArray:
 	var linhas := PackedStringArray()
 	var volta := recuperavel(a)
 	linhas.append(tr("DEMOLIR_VOLTA") % [volta.madeira, volta.pedra] if volta.madeira + volta.pedra > 0 else tr("DEMOLIR_NADA_VOLTA"))
 	if a.has("trecho"):
-		if a.trecho > 0 and a.trecho < a.obra.trechos - 1:
+		if a.pedacos.size() == 1 and a.pedacos[0].de > TOCO and a.pedacos[0].ate < c.comprimento_da_trilha(a.obra.trilha) - TOCO:
 			linhas.append(tr("DEMOLIR_DIVIDE_RUA"))
-		var casas := caminhos_do_trecho(a.obra, a.trecho)
+		var casas := casas_sem_rua(a)
 		if casas == 1:
 			linhas.append(tr("DEMOLIR_SEM_ACESSO_UMA"))
 		elif casas > 1:
@@ -377,7 +537,7 @@ func demolir(a: Dictionary) -> Dictionary:
 		return {}
 	var volta := recuperavel(a)
 	if a.has("trecho"):
-		demolir_trecho(a.obra, a.trecho, volta)
+		demolir_pedacos(a.pedacos, volta)
 	elif a.obra in c.obras:
 		demolir_obra(a.obra, volta)
 	else:
@@ -456,13 +616,60 @@ func esvaziar_armazem(n: Node3D) -> void:
 # Um trecho sai e o resto da rua continua: as partes antes e depois viram obras próprias, com o avanço
 # e a madeira paga de cada trecho. O save não muda: cada parte é uma estrada como as outras.
 func demolir_trecho(o: Dictionary, k: int, volta: Dictionary) -> void:
+	demolir_pedacos([{obra=o, de=k * c.TRECHO, ate=(k + 1) * c.TRECHO}], volta)
+
+# Item 17: tira os pedaços marcados. O resto de cada estrada volta como obra própria (sobra mais curta que
+# TOCO some junto), e as estradas que encostavam nos pontos cortados são refeitas, para o cruzamento
+# que perdeu um braço virar curva ou reta e a ponta cortada ficar com o acabamento de ponta livre.
+func demolir_pedacos(pedacos: Array, volta: Dictionary) -> void:
+	var pontas_cortadas := []
+	var meio = null
+	for pedaco in pedacos:
+		var o: Dictionary = pedaco.obra
+		if o not in c.historico:
+			continue
+		var comprimento: float = c.comprimento_da_trilha(o.trilha)
+		var de: float = clampf(pedaco.de, 0.0, comprimento)
+		var ate: float = clampf(pedaco.ate, 0.0, comprimento)
+		var tirado: PackedVector2Array = c.parte_da_trilha(o.trilha, de, ate)
+		if meio == null and tirado.size() >= 1:
+			var centro: Array = c.ponto_da_trilha(tirado, 0.5)
+			meio = v.solo_em(Vector3(centro[0].x, 0, centro[0].y))
+		pontas_cortadas.append(tirado)
+		var dados := dados_da_estrada(o)
+		tirar_estrada(o)
+		for parte in [[0.0, de], [ate, comprimento]]:
+			if parte[1] - parte[0] < TOCO:
+				continue
+			restaurar_parte(dados, parte[0], parte[1])
+	# Quem encostava no que saiu é refeito (recorte e cantos de junção do jeito novo).
+	var refazer := []
+	for o in estradas():
+		var t: PackedVector2Array = o.trilha
+		for tirado in pontas_cortadas:
+			if tirado.size() < 2:
+				continue
+			for ponta in [t[0], t[t.size() - 1]]:
+				if c.distancia_da_trilha(ponta, tirado) <= c.MEIA_LARGURA + 0.6 and o not in refazer:
+					refazer.append(o)
+	for o in refazer:
+		var dados := dados_da_estrada(o)
+		tirar_estrada(o)
+		restaurar_parte(dados, 0.0, c.comprimento_da_trilha(dados.trilha))
+	c.atualizar_caminhos()
+	if meio != null and volta.madeira > 0:
+		v.lenha.criar(meio, volta.madeira)
+	if meio != null:
+		poeira(meio, 1.6)
+
+func dados_da_estrada(o: Dictionary) -> Dictionary:
+	return {trilha=o.trilha.duplicate(), pose=o.modelo.transform, lote=o.lote, feitos=o.feitos.duplicate(), pagos=o.pagos.duplicate()}
+
+func tirar_estrada(o: Dictionary) -> void:
 	var r = v.rotinas
 	for m in r.moradores:
 		if m.obra == o:
 			m.esperar()
-	var comprimento: float = c.comprimento_da_trilha(o.trilha)
-	var meio: Vector3 = c.alvo_do_trecho(o, k)
-	var pose: Transform3D = o.modelo.transform
 	c.obras.erase(o)
 	c.historico.erase(o)
 	c.concluir_limpeza(o.modelo.get_child(0))
@@ -480,24 +687,31 @@ func demolir_trecho(o: Dictionary, k: int, volta: Dictionary) -> void:
 	o.modelo.queue_free()
 	if is_instance_valid(o.placa):
 		o.placa.queue_free()
-	for parte in [[0, k], [k + 1, o.trechos]]:
-		if parte[0] >= parte[1]:
-			continue
-		var feitos := []
-		var pagos := []
-		var feito := 0.0
-		for j in range(parte[0], parte[1]):
-			feitos.append(o.feitos[j])
-			pagos.append(o.pagos[j])
-			feito += o.feitos[j]
-		c.restaurar({tipo="Estrada", transform=pose, lote=o.lote, feito=feito, feitos=feitos, pagos=pagos,
-			pontos=c.parte_da_trilha(o.trilha, parte[0] * c.TRECHO, minf(parte[1] * c.TRECHO, comprimento))})
-	c.atualizar_caminhos()
-	var solo = v.solo_em(meio)
-	if volta.madeira > 0 and solo != null:
-		v.lenha.criar(solo, volta.madeira)
-	if solo != null:
-		poeira(solo, 1.6)
+
+# Parte [de, até] de uma estrada que saiu volta como obra própria. Cada trecho novo de 5 m fica pronto
+# (ou pago) só se todos os trechos antigos que ele cobre estavam prontos (ou pagos).
+func restaurar_parte(dados: Dictionary, de: float, ate: float) -> void:
+	var trechos := maxi(1, ceili((ate - de) / c.TRECHO - 0.001))
+	var feitos := []
+	var pagos := []
+	var feito := 0.0
+	for j in trechos:
+		var a: float = de + j * c.TRECHO
+		var b: float = minf(de + (j + 1) * c.TRECHO, ate)
+		var pronto := true
+		var pago := true
+		for k in dados.feitos.size():
+			var ka: float = k * c.TRECHO
+			var kb: float = (k + 1) * c.TRECHO
+			if kb <= a + 0.01 or ka >= b - 0.01:
+				continue
+			pronto = pronto and dados.feitos[k] >= c.TRABALHO_TRECHO - 0.001
+			pago = pago and dados.pagos[k]
+		feitos.append(c.TRABALHO_TRECHO if pronto else 0.0)
+		pagos.append(pago or pronto)
+		feito += feitos.back()
+	c.restaurar({tipo="Estrada", transform=dados.pose, lote=dados.lote, feito=feito, feitos=feitos, pagos=pagos,
+		pontos=c.parte_da_trilha(dados.trilha, de, ate)})
 
 # Pilhas de até 16 dentro do lote: madeira de um lado, pedra do outro. Lote pequeno: em volta dele.
 func colocar_pilhas(centro: Vector3, lote: Rect2, volta: Dictionary) -> Array:
