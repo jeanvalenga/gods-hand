@@ -1103,10 +1103,9 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 		for m in rotinas.moradores:
 			if not m.corpo.visible or m.corpo in voos or m.corpo == tutu.carga or m.corpo == segurado:
 				continue
-			if pedra and m.corpo.position.distance_to(solo) < 2.6:
-				pedrada(m, impacto)
-				break
-			elif m.corpo == objeto and -impacto.y > 14:
+			# Item 27: a pedra acerta o aldeão por colisão de verdade no voo (pedra_fisica), não pela
+			# distância de onde pousou.
+			if m.corpo == objeto and -impacto.y > 14:
 				tutu.alinhar(-3)
 				break
 	acomodar(objeto, solo, assentado)
@@ -1118,6 +1117,22 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			# A reacomodação depois do giro da queda fica em rotinas.derrubar (vale pra pedrada também).
 			rotinas.derrubar(m, impacto)
 			break
+
+# Item 27 (Jean 21 dez): a força da pedrada é o peso da pedra vezes a velocidade. Fraca, o aldeão
+# cambaleia, para um instante e segue; forte, cai, desliza e levanta. Só a queda pesa no alinhamento.
+const FORCA_CAMBALEIO := 1.0
+const FORCA_QUEDA := 4.0
+func impacto_de_pedra(m, vel: Vector3, peso: float) -> String:
+	if m.estado in ["caido", "suspenso"] or m.corpo in voos or m.corpo == segurado or m.corpo == tutu.carga:
+		return ""
+	var forca := peso * vel.length()
+	if forca >= FORCA_QUEDA:
+		pedrada(m, vel)
+		return "queda"
+	if forca >= FORCA_CAMBALEIO:
+		rotinas.cambalear(m, vel)
+		return "cambaleio"
+	return ""
 
 func pedrada(m, impacto: Vector3) -> void:
 	tutu.alinhar(-5)

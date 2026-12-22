@@ -259,6 +259,7 @@ func testar() -> void:
 	ok = (await testar_arvore_rigida(vila)) and ok
 	ok = testar_parede_das_casas(vila) and ok
 	ok = testar_nada_dentro_de_predio(vila) and ok
+	ok = testar_impacto_de_pedra(vila) and ok
 	ok = (await testar_encosta(vila)) and ok
 	ok = testar_ritmo_longe(vila) and ok
 	ok = testar_curvas(vila) and ok
@@ -1419,7 +1420,8 @@ func testar_revisao() -> bool:
 	ok = ok and r.moradores.size() == 15 and v.brasa == 1 and r.fe == 40 and v.milagres.alinhamento == -9
 	v.tutu.ensinar(false)
 	var m = r.moradores[0]
-	v.pousar(pedras[1],m.corpo.position,Vector3(15,-20,0))
+	# Item 27: a pedrada vem da colisão no voo; aqui, uma forte direto.
+	v.impacto_de_pedra(m, Vector3(15,-20,0), 0.6)
 	ok = ok and m.estado == "caido" and v.brasa == 3 and r.fe == 60
 	m.corpo.position = v.tutu.corpo.position
 	m.estado = "livre"
@@ -3088,7 +3090,14 @@ func testar_pedra_na_mao(vila) -> bool:
 	pedra.position = alvo - Vector3(0,0,1.4)
 	var choque: Vector3 = vila.pedras.obstaculo(vila, pedra, alvo - Vector3(0,0,0.5), 0.7, impulso)
 	resultados.colisao = choque.z < 0
-	resultados.acertou = impulso.z > 13 and m.estado == "caido" and vila.brasa == brasa + 1 and absf(m.corpo.rotation.y) < 0.2
+	# Item 27: cai se a força (peso × velocidade) passa do limite; senão cambaleia e a missão não conta.
+	# A força conta só a velocidade em direção a ele (aqui, de frente, o z do arremesso).
+	var forca: float = vila.mao.peso_da_pedra(pedra, vila.caixas[pedra]) * absf(impulso.z)
+	if forca >= vila.FORCA_QUEDA:
+		resultados.acertou = impulso.z > 13 and m.estado == "caido" and vila.brasa == brasa + 1 and absf(m.corpo.rotation.y) < 0.2
+	else:
+		resultados.acertou = impulso.z > 13 and m.cambaleio > 0 and m.estado != "caido" and vila.brasa == brasa
+	m.esperar()
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Pedra na mão ", resultados, " ", ok)
 	return ok
@@ -4520,6 +4529,73 @@ func testar_nada_dentro_de_predio(vila) -> bool:
 	arvore.rotation = giro_arvore
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Nada dentro de prédio pronto ", resultados, " ", ok)
+	return ok
+
+# Item 27 (Jean 21 dez): força = peso × velocidade. Fraca: cambaleia no lugar, sem mexer o alinhamento,
+# e volta ao que fazia. Forte: cai como antes e o alinhamento cai. Colisão de verdade: pedra caindo em
+# cima da cabeça acerta e quica pro lado; pedra que pousa a 2 m dele não faz nada.
+func testar_impacto_de_pedra(vila) -> bool:
+	var r = vila.rotinas
+	var resultados := {}
+	var m = r.moradores[2]
+	var campo = vila.solo_em(Vector3(40, 0, 75))
+	var alinhamento: int = vila.milagres.alinhamento
+	# Fraca, andando: para, balança, não sai do lugar, e volta a andar.
+	m.esperar()
+	m.corpo.position = campo
+	# Rota reta à mão, como em testar_curvas (a grade desta ilha já passou por muitos testes).
+	var p0: Vector2 = r.plano(campo)
+	r.iniciar_rota(m, PackedVector2Array([p0 + Vector2(6, 0)]), campo + Vector3(6, 0, 0), "passear")
+	r.atualizar_morador(m, 0.1, 0.0)
+	var efeito: String = vila.impacto_de_pedra(m, Vector3(0, -2, 6), 0.3)
+	var parado_em: Vector3 = m.corpo.position
+	var balancou := false
+	var mexeu := false
+	for i in 6:
+		r.atualizar_morador(m, 0.1, 0.0)
+		balancou = balancou or absf(m.corpo.rotation.x) > 0.05 or absf(m.corpo.rotation.z) > 0.05
+		mexeu = mexeu or m.corpo.position.distance_to(parado_em) > 0.001
+	for i in 6:
+		r.atualizar_morador(m, 0.1, 0.0)
+	resultados.cambaleia = efeito == "cambaleio" and balancou and not mexeu and m.cambaleio == 0.0 and m.estado == "passear"
+	resultados.volta_em_pe = is_zero_approx(m.corpo.rotation.x) and is_zero_approx(m.corpo.rotation.z)
+	resultados.segue = m.corpo.position.distance_to(parado_em) > 0.05
+	resultados.cambaleio_sem_alinhamento = vila.milagres.alinhamento == alinhamento
+	# Muito fraca: nada.
+	m.esperar()
+	resultados.leve_nada = vila.impacto_de_pedra(m, Vector3(0, -1, 1), 0.2) == "" and m.cambaleio == 0.0
+	# Forte: cai e o alinhamento cai.
+	m.esperar()
+	resultados.forte_cai = vila.impacto_de_pedra(m, Vector3(0, -12, 8), 0.6) == "queda" and m.estado == "caido" and vila.milagres.alinhamento < alinhamento
+	acompanhar_queda(vila, m, 6)
+	vila.tutu.alinhar(alinhamento - vila.milagres.alinhamento)
+	# Colisão de verdade: pesada caindo de 4 m em cima dele acerta e quica pro lado.
+	var pedra: Node3D = r.reservas.keys().filter(func(n): return is_instance_valid(n) and n in vila.caixas and n.scene_file_path.ends_with("/pedra.glb") and n not in vila.voos and vila.mao.peso_da_pedra(n, vila.caixas[n]) > 0.4).front()
+	var guardada: Vector3 = pedra.position
+	m.esperar()
+	m.corpo.position = campo
+	pedra.position = campo + Vector3.UP * 4.5
+	vila.voos[pedra] = Vector3.ZERO
+	for i in 600:
+		if pedra not in vila.voos:
+			break
+		vila.pedras.avancar(vila, pedra, 1.0 / 60)
+	resultados.cai_de_cima = m.estado == "caido" or m.cambaleio > 0
+	var longe_dele := Vector2(pedra.position.x - m.corpo.position.x, pedra.position.z - m.corpo.position.z).length()
+	resultados.quica_pro_lado = pedra not in vila.voos and longe_dele > 0.45 * Escala.ALDEAO + 0.3
+	vila.voos.erase(pedra)
+	acompanhar_queda(vila, m, 6)
+	vila.tutu.alinhar(alinhamento - vila.milagres.alinhamento)
+	# Arremessada pousando a 2 m dele, sem tocar: nada (antes derrubava a até 2,6 m).
+	m.esperar()
+	m.corpo.position = campo
+	pedra.position = campo + Vector3(-2.0, 0.3, 0)
+	vila.pousar(pedra, vila.solo_em(pedra.position), Vector3(0, -15, 3), false, true)
+	resultados.perto_sem_tocar = m.estado != "caido" and m.cambaleio == 0.0
+	pedra.position = guardada
+	vila.tutu.alinhar(alinhamento - vila.milagres.alinhamento)
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Impacto de pedra ", resultados, " ", ok)
 	return ok
 
 func dentro_da_casa(vila, lote: Rect2, ponto: Vector3, folga: float) -> bool:

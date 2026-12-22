@@ -150,11 +150,25 @@ func obstaculo(v, pedra: Node3D, ponto: Vector3, raio: float, vel: Vector3, tron
 			var b := Vector2(outro.position.x, outro.position.z)
 			var delta := Geometry2D.get_closest_point_to_segment(b, p, ponta) - b
 			d = Vector3(delta.x, 0, delta.y)
-		elif pessoa and vel.length() > 4 and d.length_squared() < (raio+tamanho)**2:
-			for m in v.rotinas.moradores:
-				if m.corpo == outro and m.estado != "caido" and outro not in v.voos:
-					v.pedrada(m, vel)
-					break
+		elif pessoa and d.length_squared() < (raio+tamanho)**2:
+			# Item 27: bateu no corpo (de lado ou de cima). A força decide cambalear ou cair, e a pedra
+			# quica pro lado em vez de parar em cima dele.
+			var lado := Vector2(d.x, d.z)
+			if lado.length() < 0.15:
+				var rumo := Vector2(vel.x, vel.z)
+				lado = rumo.orthogonal() if rumo.length() > 0.3 else Vector2.RIGHT.rotated(randf() * TAU)
+			var de_cima := -vel.y > Vector2(vel.x, vel.z).length()
+			var normal := (Vector3(lado.x, 0, lado.y).normalized() + (Vector3.UP * 0.8 if de_cima else Vector3.ZERO)).normalized()
+			# Força pela velocidade em direção a ele: pedra que só raspa ou já se afasta bate fraco.
+			var contra := -vel.dot(normal)
+			if contra > 0:
+				var peso: float = v.mao.peso_da_pedra(pedra, v.caixas[pedra]) if pedra != null and pedra in v.caixas else 0.5
+				for m in v.rotinas.moradores:
+					if m.corpo == outro:
+						v.impacto_de_pedra(m, normal * -contra, peso)
+						break
+				return normal
+			continue
 		if d.length_squared() > (raio+tamanho)**2 or vel.dot(d) >= 0:
 			continue
 		return d.normalized()

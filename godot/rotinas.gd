@@ -58,6 +58,11 @@ class Morador:
 	var altura_repique := 0.0
 	# R3: quando a volta para casa falhou (a rota não chega à frente da porta). Evita insistir a cada 2 s.
 	var casa_falhou_em := -INF
+	# Item 27: cambaleio depois de uma pedrada fraca (tempo que falta, rumo do tranco e a animação de antes).
+	var cambaleio := 0.0
+	var tranco := Vector2.ZERO
+	var anim_antes := ""
+	var ritmo_antes := 1.0
 	# Rota que começa depois de sair pela porta (tarefa ou oração escolhida com ele dentro de casa).
 	var depois_de_sair := {}
 	# R4 · Tempo livre: pontos do passeio que faltam (ruas e praça perto de casa).
@@ -109,6 +114,7 @@ class Morador:
 				direcao_final = INF
 
 	func esperar() -> void:
+		cambaleio = 0.0
 		if not frete.is_empty():
 			suprimentos.interromper(self)
 		entrega = null
@@ -1647,6 +1653,40 @@ func derrubar(m: Morador, impacto: Vector3) -> bool:
 	m.tempo = forca
 	return true
 
+# Item 27: pedrada fraca. O corpo balança pro lado do tranco e volta, parado no lugar (sem andar sem
+# a animação), e depois ele segue o que fazia.
+const CAMBALEIO := 0.7
+func cambalear(m: Morador, impacto: Vector3) -> void:
+	if m.cambaleio > 0 or m.estado in ["caido", "suspenso", "em_chamas"]:
+		return
+	m.cambaleio = CAMBALEIO
+	m.velocidade = 0.0
+	m.tranco = Vector2(impacto.x, impacto.z).normalized()
+	if m.tranco.is_zero_approx():
+		m.tranco = Vector2(sin(m.corpo.rotation.y), cos(m.corpo.rotation.y))
+	m.anim_antes = m.player.current_animation
+	m.ritmo_antes = m.player.speed_scale
+	m.animar("Man_Idle")
+
+func atualizar_cambaleio(m: Morador, dt: float) -> void:
+	m.cambaleio -= dt
+	var c := m.corpo
+	if m.cambaleio <= 0:
+		m.cambaleio = 0.0
+		c.rotation.x = 0.0
+		c.rotation.z = 0.0
+		# Andando, o próximo passo já volta a animação de andar.
+		if m.caminho.is_empty() and m.anim_antes != "":
+			m.animar(m.anim_antes, m.ritmo_antes)
+		return
+	var t := 1.0 - m.cambaleio / CAMBALEIO
+	var angulo := 0.32 * sin(t * PI * 2.5) * (1.0 - t)
+	# Tranco no espaço do corpo: para a frente inclina em x, para o lado em z.
+	var frente := Vector2(sin(c.rotation.y), cos(c.rotation.y))
+	var direita := Vector2(cos(c.rotation.y), -sin(c.rotation.y))
+	c.rotation.x = angulo * m.tranco.dot(frente)
+	c.rotation.z = -angulo * m.tranco.dot(direita)
+
 func cair(m: Morador, forca: float) -> void:
 	m.etapa = "cair"
 	m.corpo.rotation.x = 0
@@ -2202,6 +2242,9 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		return
 	if m.estado == "caido":
 		atualizar_queda(m, dt)
+		return
+	if m.cambaleio > 0:
+		atualizar_cambaleio(m, dt)
 		return
 	if m.estado == "em_chamas":
 		atualizar_chamas(m, dt)

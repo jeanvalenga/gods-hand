@@ -59,6 +59,9 @@ static func capturar(v) -> Dictionary:
 		if m.estado == "caido":
 			# Salvar caído como em pé, para não voltar inclinado nem flutuando.
 			dados_corpo.pose = Transform3D(Basis.from_euler(Vector3(0, m.corpo.rotation.y, 0)).scaled(m.corpo.scale), m.chao_queda)
+		elif m.cambaleio > 0:
+			# Item 27: cambaleando, grava em pé.
+			dados_corpo.pose = Transform3D(Basis.from_euler(Vector3(0, m.corpo.rotation.y, 0)).scaled(m.corpo.scale), m.corpo.position)
 		# R13: índice da casa onde mora; -1 sem casa.
 		cidade.pessoas.append({casa=casas.find(m.casa.get_parent()) if m.casa else -1, corpo=dados_corpo,
 			variante=m.corpo.get_meta("variante"), tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, madeira=m.madeira, viagens=m.viagens, rezou=m.ja_rezou})
