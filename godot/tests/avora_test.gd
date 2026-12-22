@@ -1692,7 +1692,8 @@ func testar_partida() -> bool:
 	print("Árvore deitada na mesma posição após recarga ", preservada)
 	ok = ok and preservada
 	ok = ok and c.obras.size() == 1 and c.obras[0].feito == c.obras[0].total*0.5 and c.vias.back().pronta
-	ok = ok and c.prontos.size() == 11 and c.historico.all(func(o): return o.modelo.is_visible_in_tree())
+	# 3B: o celeiro inicial também é um prédio pronto.
+	ok = ok and c.prontos.size() == 12 and c.historico.all(func(o): return o.modelo.is_visible_in_tree())
 	ok = ok and indices_mato(v) == mato_final
 	var barra: ProgressBar = c.obras[0].placa
 	ok = ok and not barra.show_percentage and is_equal_approx(barra.ratio, 0.5)

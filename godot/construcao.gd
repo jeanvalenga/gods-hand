@@ -160,7 +160,7 @@ var corte_pendente := {}
 var base_pendente := []
 var motivo_predio := ""
 var demolicao
-# A barra de prédios já ocupa o espaço até os milagres. O martelo fica numa fileira logo acima dela.
+# A barra de prédios já ocupa o espaço até os milagres. Estrada e martelo ficam numa fileira logo acima dela.
 var ferramentas := HBoxContainer.new()
 
 func cidade(u: float, v: float) -> Vector2:
@@ -194,6 +194,11 @@ func _init(cena: Node3D) -> void:
 	var inicial := vila.get_node("Deposito")
 	prontos[inicial] = "Armazém"
 	vila.armazens.registrar(inicial,true)
+	# 3B: celeiro inicial pronto, com 60 de comida.
+	var celeiro: Node3D = vila.get_node_or_null("Celeiro")
+	if celeiro:
+		prontos[celeiro] = "Celeiro"
+		vila.celeiros.registrar(celeiro, true, vila.celeiros.INICIAL)
 	tinta.cull_mode = BaseMaterial3D.CULL_DISABLED
 	tinta.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	tinta.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -215,11 +220,13 @@ func _init(cena: Node3D) -> void:
 	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for nome in fichas:
 		adicionar_botao(nome)
-	adicionar_botao("Estrada")
 	vila.add_child(ferramentas)
 	HUD.canto(ferramentas, Control.PRESET_BOTTOM_LEFT, Vector2(18, -18 - 66 - 8))
 	ferramentas.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	ferramentas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ferramentas.add_theme_constant_override("separation", 10)
+	# 3B: com o celeiro a barra de prédios chegava nos milagres; a Estrada sobe pra fileira do martelo.
+	adicionar_botao("Estrada", ferramentas)
 	adicionar_botao(MARTELO, ferramentas)
 	vila.add_child(aviso)
 	HUD.legenda(aviso, "CaixaHUDOuro")
@@ -243,7 +250,7 @@ func adicionar_botao(nome: String, onde: HBoxContainer = barra) -> void:
 	onde.add_child(b)
 
 func botao_de(nome: String) -> Button:
-	return (ferramentas if nome == MARTELO else barra).get_node(nome)
+	return (ferramentas if nome in [MARTELO, "Estrada"] else barra).get_node(nome)
 
 func sobre_os_botoes(p: Vector2) -> bool:
 	return barra.get_global_rect().has_point(p) or ferramentas.get_global_rect().has_point(p)
@@ -2148,6 +2155,8 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 			prontos[n] = obra.tipo
 			if obra.tipo == "Armazém":
 				vila.armazens.registrar(n)
+			elif obra.tipo == "Celeiro":
+				vila.celeiros.registrar(n)
 			if ficha_de(n).vagas > 0:
 				vila.cenario.registrar(n)
 			if not restaurando:

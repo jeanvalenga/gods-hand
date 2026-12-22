@@ -191,6 +191,8 @@ const DESVIO_FOLGA := 6.0
 var temporarios: Array[Vector2i] = []
 # U2: o que é da cidade fica no alto à esquerda; o que é do deus, no alto ao centro.
 var painel := Label.new()
+# 3B: com o mouse em cima do painel da cidade, adultos, crianças e vagas livres logo abaixo dele.
+var detalhe := Label.new()
 var porte := ""
 var deus := PanelContainer.new()
 var fe_texto := Label.new()
@@ -206,6 +208,10 @@ func _init(cena: Node3D) -> void:
 	painel.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	painel.position = Vector2(18, 16)
 	vila.add_child(painel)
+	HUD.legenda(detalhe, "CaixaHUDOuro")
+	detalhe.name = "DetalheCidade"
+	detalhe.hide()
+	vila.add_child(detalhe)
 	montar_deus()
 	var casas: Array = vila.construcao.casas_em_ordem()
 	for objeto: Node3D in vila.caixas:
@@ -549,7 +555,8 @@ func continuar_passeio(m: Morador) -> void:
 # Casa nova: primeiro abriga quem está sem casa; se ainda sobrar vaga, chega um morador novo.
 func ocupar_casa(casa: Node3D) -> void:
 	realojar()
-	if ocupacao(casa) >= vagas_de(casa):
+	# 3B: o morador novo que chega com a casa também precisa de comida no celeiro.
+	if ocupacao(casa) >= vagas_de(casa) or vila.celeiros.total() <= 0:
 		return
 	var m := nascer(casa)
 	m.corpo.position = frente_da_casa(m)
@@ -607,11 +614,12 @@ func casa_com_vaga(perto := Vector3.INF, contagem: Dictionary = ocupacoes()) -> 
 # Nascimento (Jean 20 dez, ajuste até a reprodução da 4.x): nasce um a cada 30 a 45 s de jogo, só
 # de uma casa com casal (dois adultos morando juntos; o jogo ainda não tem gênero, então qualquer dupla
 # conta). O bebê fica na casa dos pais se houver vaga, senão na vaga mais perto dela. Com alguém sem
-# casa, ninguém nasce. Comida, criança crescendo e refugiados ficam para a 4.x.
+# casa, ninguém nasce. 3B: sem comida nos celeiros também não. Criança crescendo e
+# refugiados ficam para a 4.x.
 const NASCIMENTO_INTERVALO := Vector2(30, 45)
 
 func casa_para_nascer() -> Node3D:
-	if sem_teto > 0:
+	if sem_teto > 0 or vila.celeiros.total() <= 0:
 		return null
 	var contagem := ocupacoes()
 	var casais: Array = contagem.keys().filter(func(predio): return contagem[predio] >= 2)
@@ -2594,6 +2602,19 @@ func montar_deus() -> void:
 			barra_alinhamento.draw.connect(desenhar_marca)
 			linha.add_child(barra_alinhamento)
 
+# 3B: crianças só existem a partir da 4.2 (idade); até lá todo morador conta como adulto.
+func texto_populacao() -> String:
+	var criancas := 0
+	var vagas: int = maxi(0, vila.construcao.capacidade() - moradores.filter(func(m): return m.casa != null).size())
+	return tr("PAINEL_POPULACAO") % [moradores.size() - criancas, criancas, vagas]
+
+func mostrar_detalhe(cursor: Vector2) -> void:
+	var em_cima := painel.visible and painel.get_global_rect().has_point(cursor)
+	if em_cima:
+		detalhe.text = texto_populacao()
+		detalhe.position = painel.position + Vector2(0, painel.size.y + 6)
+	detalhe.visible = em_cima
+
 func desenhar_marca() -> void:
 	var b := barra_alinhamento
 	var x := b.size.x * b.ratio
@@ -2605,9 +2626,12 @@ func atualizar_painel() -> void:
 	for m in moradores:
 		if m.estado == "rezar":
 			em_oracao += 1
-	var cidade: String = tr("PAINEL_CIDADE") % [vila.armazens.total("madeira"), vila.armazens.total("pedra"), moradores.size(), vila.construcao.capacidade()]
+	var cidade: String = tr("PAINEL_CIDADE") % [vila.armazens.total("madeira"), vila.armazens.total("pedra"), vila.celeiros.total(), moradores.size(), vila.construcao.capacidade()]
 	if sem_teto > 0:
 		cidade += "\n" + tr("PAINEL_SEM_CASA") % sem_teto
+	# 3B: sem comida nos celeiros param os nascimentos (só isso por enquanto; a fome é da Fase 4).
+	if vila.celeiros.total() <= 0:
+		cidade += "\n" + tr("PAINEL_SEM_COMIDA")
 	painel.text = cidade if porte.is_empty() else porte + "\n" + cidade
 	fe_texto.text = tr("PAINEL_DEUS") % [floori(fe),
 		em_oracao, vila.milagres.alinhamento]

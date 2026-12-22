@@ -95,8 +95,10 @@ META_CIDADE,Cidade de Ávora  •  %d aldeões
 NIVEL_ALDEIA,Aldeia
 NIVEL_VILA,Vila
 NIVEL_CIDADE,Cidade
-PAINEL_CIDADE,Madeira  %d    Pedra  %d    População  %d/%d
+PAINEL_CIDADE,Madeira  %d    Pedra  %d    Comida  %d    População  %d/%d
 PAINEL_SEM_CASA,Sem casa  %d  •  dormem na praça até haver casa
+PAINEL_SEM_COMIDA,Celeiros vazios  •  sem comida ninguém nasce
+PAINEL_POPULACAO,Adultos  %d    Crianças  %d    Vagas livres  %d
 PAINEL_DEUS,✦ Fé  %d    Em oração  %d    Alinhamento  %+d
 BOTAO_MENU,Menu
 PEDRA_PESADA,Pedra pesada demais para levantar.
@@ -138,6 +140,8 @@ pt_BR,Português (Brasil)
 VELOCIDADE_CAMERA,Velocidade da câmera
 INVERTER_CAMERA,Inverter o giro da câmera
 Armazém,Armazém
+Celeiro,Celeiro
+SALDO_CELEIRO,Celeiro  •  Comida %d/%d
 SALDOS_ARMAZEM,Armazém  •  Madeira %d/%d  ·  reservada %d  ·  a caminho %d     |     Pedra %d/%d  ·  reservada %d  ·  a caminho %d
 OBRA_CONTADOR,Madeira %d/%d · Pedra %d/%d
 OBRA_AGUARDA,Clique para aguardar material
@@ -159,6 +163,7 @@ OBRA_DE,Obra de %s
 DEMOLIR_VOLTA,Volta em pilhas: %d madeira • %d pedra
 DEMOLIR_NADA_VOLTA,Nenhum material volta
 DEMOLIR_ESTOQUE,O estoque vai pro chão: %d madeira • %d pedra
+DEMOLIR_COMIDA,Comida: %d vai pros outros celeiros • %d se perde
 DEMOLIR_MUDANCA,A situação mudou. Confira os novos dados antes de confirmar novamente.
 DEMOLIR_REALOCADO,1 morador vai para outra casa
 DEMOLIR_REALOCADOS,%d moradores vão para outras casas

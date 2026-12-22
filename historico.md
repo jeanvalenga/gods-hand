@@ -2,6 +2,16 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Rodada 3B · celeiro e comida (22 dez)
+
+Pelo Claude, depois da revisão do GPTÉCO da 3A (aprovada): Lua visível a 8° com a luz ainda vindo dos 26°; reza noturna nos bugs raros. Revisão separada da parte de save: nada grave; corrigido o celeiro de save antigo olhar as pilhas do save antes de escolher o lugar; dois 🟡 no backlog.
+
+- `celeiros.gd`: comida por celeiro (200), total da cidade, sacos (um grupo a cada 20, até 10, alternando as baias, primeiro embaixo), dica da mão, demolição levando a comida pros outros celeiros, celeiro inicial e o lugar livre mais perto para saves antigos.
+- `catalogo.gd`: ficha Celeiro (12 madeiras, 4 pedras, 100 s de obra) e o modelo em código pela ideia 20 (1,5× a largura e 1,15× a altura da casa, base de pedra, tábuas cor de mel, telhado terracota, espiga no frontão, porta dupla, duas baias).
+- `arquivo.gd`: `celeiro_inicial` (comida e lugar) na cidade e `celeiro` em cada obra de celeiro pronta, com validação. Versão do save não mudou.
+- Nascimento e o morador que chega com casa nova só com comida; painel com comida, aviso de celeiros vazios e adultos, crianças e vagas livres com o mouse em cima. Estrada foi pra fileira do martelo (a barra de prédios encostava nos milagres).
+- Decisão do GPTÉCO no planejamento: campos atuais (~86 m², ~26 por colheita) e economia para 5 a 6 campos aos 40.
+
 ## Rodada 3A · dia de 20 min, noite e velocidades (22 dez)
 
 Pelo Claude, com revisão separada curta (save e física): nada grave; cinco 🟡 corrigidos na hora (pausa pelo botão guarda a velocidade pro Espaço, tempo de jogo da vitória pelo tempo simulado, carregador parado sem armazém larga a carga e vai dormir, céu certo na tela inicial de um save noturno, monitor de deslize conta 60 passos por segundo de simulação). O céu passou a atualizar uma vez por quadro. Ritmo não é salvo: carregar volta em 1×.

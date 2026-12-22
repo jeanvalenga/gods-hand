@@ -4,7 +4,8 @@ extends RefCounted
 # construído, obra em andamento ou um trecho de 5 m de estrada. A construção fica vermelha, a dica mostra
 # o que volta e quem perde a casa, e o clique pede confirmação. Sem equipe de demolição: os dados mudam
 # na hora da confirmação e o prédio só afunda no chão com poeira. O que sobra fica no lote em pilhas,
-# que a mão e os carregadores já pegam. Templo, depósito inicial, poço e as ruas de terra ficam de fora.
+# que a mão e os carregadores já pegam. Templo, depósito inicial, celeiro inicial, poço e as ruas de terra
+# ficam de fora.
 #
 # Quanto volta, arredondando para baixo: obra sem início 100% do entregue; obra pela metade o entregue
 # que sobrou mais 75% do consumido; pronto 50% do custo. Armazém: o estoque também vai para o chão.
@@ -400,7 +401,7 @@ func rua_em(o: Dictionary, q: Vector2) -> Array:
 func alvo_em(p: Vector3) -> Dictionary:
 	var predio: Node3D = c.predio_no_raio(p)
 	if predio:
-		if predio == v.armazens.inicial:
+		if predio == v.armazens.inicial or predio == v.celeiros.inicial:
 			return {recusa="NAO_DEMOLIVEL"}
 		return {predio=predio, obra=obra_de(predio)}
 	var origem: Vector3 = v.camera.position
@@ -549,6 +550,10 @@ func resumo(a: Dictionary) -> PackedStringArray:
 		var estoque := Vector2i(v.armazens.saldo(predio, "madeira").quantidade, v.armazens.saldo(predio, "pedra").quantidade)
 		if estoque != Vector2i.ZERO:
 			linhas.append(tr("DEMOLIR_ESTOQUE") % [estoque.x, estoque.y])
+	# 3B: a comida de um celeiro vai para os outros celeiros com vaga; o resto se perde.
+	if predio in v.celeiros.locais and v.celeiros.saldo(predio).quantidade > 0:
+		var levada: int = v.celeiros.cabe_nos_outros(predio)
+		linhas.append(tr("DEMOLIR_COMIDA") % [levada, v.celeiros.saldo(predio).quantidade - levada])
 	var casa := realojamento(predio)
 	if casa.x + casa.y > 0:
 		var destinos := PackedStringArray()
@@ -597,6 +602,8 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 		c.remover_caminho(predio)
 	if predio in v.armazens.locais:
 		esvaziar_armazem(predio)
+	if predio in v.celeiros.locais:
+		v.celeiros.esvaziar(predio)
 	c.prontos.erase(predio)
 	if a.obra.is_empty():
 		v.cidade.demolidos.append(String(predio.name))
@@ -840,7 +847,7 @@ func poeira(ponto: Vector3, raio: float) -> void:
 # Ao carregar, as casas iniciais demolidas saem da ilha sem pilhas nem animação.
 func tirar_do_cenario(nome_do_no: String) -> void:
 	var predio := v.get_node_or_null(nome_do_no) as Node3D
-	if predio == null or predio not in c.prontos or predio == v.armazens.inicial:
+	if predio == null or predio not in c.prontos or predio == v.armazens.inicial or predio == v.celeiros.inicial:
 		return
 	var lote := lote_de({predio=predio, obra={}})
 	c.remover_caminho(predio)

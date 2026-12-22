@@ -92,6 +92,8 @@ var pedras := preload("res://pedra_fisica.gd").new()
 # R14: árvores em movimento usam RigidBody3D; paradas, voltam a ser nós comuns.
 var suprimentos = preload("res://suprimentos.gd").new(self)
 var armazens = preload("res://armazens.gd").new(self)
+# 3B: celeiros e a comida da cidade.
+var celeiros = preload("res://celeiros.gd").new(self)
 var lenha = preload("res://madeira.gd").new(self)
 var arvores = preload("res://arvore_fisica.gd").new(self)
 # Item 13: chão aplainado sob prédios em desnível.
@@ -384,6 +386,8 @@ func preparar_ilha() -> void:
 			fixos.append(projecao(lote.global_transform * AABB(-tamanho / 2, tamanho)))
 		if objeto is Node3D and objeto.scene_file_path.get_file().get_basename() in ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]:
 			registrar(objeto)
+	# 3B: o celeiro inicial, pronto, na frente da praça (o lote entra nos fixos).
+	celeiros.criar_inicial()
 	for ponto in [Vector3(6, 14.46, 24), Vector3(9, 14.46, 22), Vector3(3, 14.46, 26)]:
 		criar_aldeao(ponto)
 
@@ -985,6 +989,9 @@ func _physics_process(dt: float) -> void:
 	construcao.destacar_ponta(chao if mao_livre else null)
 	var predio: Node3D = construcao.predio_no_raio(chao) if mao_livre else null
 	texto_casa = armazens.dica(predio if predio in armazens.locais else null,cursor,real)
+	var dica_celeiro: String = celeiros.dica(predio if predio in celeiros.locais else null,cursor,real)
+	if not dica_celeiro.is_empty():
+		texto_casa = dica_celeiro
 	if predio and construcao.ficha_de(predio).vagas > 0:
 		texto_casa = rotinas.texto_ocupacao(predio)
 	if not texto_casa.is_empty():
@@ -992,6 +999,7 @@ func _physics_process(dt: float) -> void:
 	elif not dica_casa.is_empty() and construcao.aviso.text == dica_casa:
 		construcao.aviso.text = ""
 	dica_casa = texto_casa
+	rotinas.mostrar_detalhe(cursor)
 	construcao.aviso.visible = not construcao.aviso.text.is_empty()
 	if segurado and chao != null:
 		amostrar(chao)

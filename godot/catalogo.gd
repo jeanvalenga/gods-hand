@@ -65,7 +65,10 @@ static func predios() -> Dictionary[String, Ficha]:
 	totem.permite_oracao = true
 	var armazem := Ficha.new(Vector2i(10,4),4.2,120,0,criar_armazem)
 	armazem.escala = Escala.ARMAZEM
-	return {"Casa": casa, "Santuário": santuario, "Totem": totem, "Armazém": armazem}
+	# 3B (plano da Fase 3, 22 dez): celeiro por 12 madeiras e 4 pedras, guarda 200 de comida.
+	var celeiro := Ficha.new(Vector2i(12, 4), CELEIRO_RAIO, 100, 0, criar_celeiro)
+	celeiro.pontos["entrada"] = ^"Entrada"
+	return {"Casa": casa, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro}
 
 static func criar_armazem() -> Node3D:
 	return escalar(preload("res://modelos/deposito.glb").instantiate(), Escala.ARMAZEM)
@@ -107,3 +110,149 @@ static func bloco(pai: Node3D, tamanho: Vector3, y: float, cor: String) -> MeshI
 	parte.position.y = y
 	pai.add_child(parte)
 	return parte
+
+# --- Celeiro (3B) ---------------------------------------------------------------------------------
+# Visual da ideia 20: galpão baixo e largo (1,5× a largura, 1,2× a profundidade e 1,15× a altura da
+# casa da escala B, que mede 3,8 × 4,31 × 3,8 no modelo), base de pedra, tábuas cor de mel, telhado de
+# duas águas em terracota, espiga dourada no frontão e porta dupla no meio da frente (+Z, como a casa).
+# Na frente, duas baias cobertas, uma de cada lado da porta, com 5 lugares de sacos cada (3 embaixo,
+# 2 em cima). Os grupos de sacos ficam escondidos; celeiros.gd mostra conforme a comida guardada.
+const CELEIRO_RAIO := 2.9
+const CELEIRO_LARGURA := 5.7
+const CELEIRO_PROFUNDIDADE := 4.56
+const CELEIRO_ALTURA := 4.96
+const LUGARES_DE_SACOS := 10
+static var malha_sacos: ArrayMesh
+static var tintas := {}
+
+static func tinta(cor: String) -> StandardMaterial3D:
+	if not tintas.has(cor):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(cor)
+		m.roughness = 0.9
+		tintas[cor] = m
+	return tintas[cor]
+
+static func peca(pai: Node3D, malha: PrimitiveMesh, cor: String, onde: Vector3, giro := Vector3.ZERO) -> MeshInstance3D:
+	var parte := MeshInstance3D.new()
+	malha.material = tinta(cor)
+	parte.mesh = malha
+	parte.position = onde
+	parte.rotation = giro
+	pai.add_child(parte)
+	return parte
+
+static func caixa(tamanho: Vector3) -> BoxMesh:
+	var b := BoxMesh.new()
+	b.size = tamanho
+	return b
+
+# Lugar k (0 a 9) do grupo de sacos: alterna as baias (par à esquerda, ímpar à direita); em cada baia
+# enche primeiro os 3 de baixo, depois os 2 de cima (cresce em largura, depois em altura).
+static func lugar_do_saco(k: int) -> Vector3:
+	var lado := -1.0 if k % 2 == 0 else 1.0
+	var i := k / 2
+	var centro_da_baia := lado * 1.78
+	var x := [-0.52, 0.0, 0.52, -0.26, 0.26][i] as float
+	var y := 0.47 + (0.0 if i < 3 else 0.33)
+	return Vector3(centro_da_baia + x, y, 1.98)
+
+# Um grupo = dois sacos de estopa lado a lado, numa malha só (dividida por todos os celeiros).
+static func sacos() -> ArrayMesh:
+	if malha_sacos != null:
+		return malha_sacos
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bola := SphereMesh.new()
+	bola.radius = 0.5
+	bola.height = 1.0
+	bola.radial_segments = 10
+	bola.rings = 6
+	var arrays := bola.get_mesh_arrays()
+	var forma := ArrayMesh.new()
+	forma.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	for z in [-0.17, 0.17]:
+		var t := Transform3D(Basis.from_scale(Vector3(0.5, 0.36, 0.32)), Vector3(0, 0.18, z))
+		st.append_from(forma, 0, t)
+	# Boca amarrada de cada saco (um caroço menor em cima).
+	for z in [-0.17, 0.17]:
+		st.append_from(forma, 0, Transform3D(Basis.from_scale(Vector3(0.15, 0.13, 0.13)), Vector3(0, 0.38, z)))
+	malha_sacos = st.commit()
+	malha_sacos.surface_set_material(0, tinta("b99a62"))
+	return malha_sacos
+
+static func criar_celeiro() -> Node3D:
+	var n := Node3D.new()
+	var largura := CELEIRO_LARGURA
+	var fundo := -2.45
+	var frente := 1.5
+	var meio_z := (fundo + frente) * 0.5
+	var corpo := frente - fundo
+	# Base de pedra.
+	peca(n, caixa(Vector3(largura, 0.5, corpo + 0.1)), "8b8379", Vector3(0, 0.2, meio_z))
+	# Paredes de tábua cor de mel e as ripas mais escuras da frente e do fundo.
+	var parede_y := 0.45
+	var parede_h := 2.3
+	peca(n, caixa(Vector3(largura - 0.4, parede_h, corpo - 0.3)), "c99a5b", Vector3(0, parede_y + parede_h * 0.5, meio_z))
+	for x in [-2.35, -1.55, 1.55, 2.35]:
+		for z in [frente - 0.13, fundo + 0.13]:
+			peca(n, caixa(Vector3(0.12, parede_h, 0.06)), "9e7240", Vector3(x, parede_y + parede_h * 0.5, z))
+	# Frontão de madeira (triângulo) e o telhado de duas águas em terracota, cumeeira de frente para trás.
+	var beiral := parede_y + parede_h
+	var cumeeira := CELEIRO_ALTURA - 0.16
+	var prisma := PrismMesh.new()
+	prisma.size = Vector3(largura - 0.4, cumeeira - beiral - 0.05, corpo - 0.3)
+	peca(n, prisma, "c99a5b", Vector3(0, beiral + prisma.size.y * 0.5, meio_z))
+	var meia := largura * 0.5 + 0.25
+	var subida := cumeeira - beiral + 0.25
+	var inclinacao := atan2(subida, meia)
+	var aba := meia / cos(inclinacao)
+	for lado in [-1.0, 1.0]:
+		var centro := Vector3(lado * meia * 0.5, cumeeira - subida * 0.5 + 0.1, meio_z)
+		peca(n, caixa(Vector3(aba, 0.16, corpo + 0.5)), "b5532f", centro, Vector3(0, 0, -lado * inclinacao))
+	peca(n, caixa(Vector3(0.22, 0.2, corpo + 0.55)), "8f3d22", Vector3(0, cumeeira + 0.12, meio_z))
+	# Espiga dourada grande no frontão (grão e duas folhas).
+	var espiga := Node3D.new()
+	espiga.name = "Espiga"
+	espiga.position = Vector3(0, beiral + 0.95, frente - 0.1)
+	n.add_child(espiga)
+	var grao := CapsuleMesh.new()
+	grao.radius = 0.24
+	grao.height = 1.25
+	peca(espiga, grao, "e0a526", Vector3(0, 0.15, 0.02))
+	# Grãos em relevo, em duas fileiras, para ler como espiga de longe.
+	var caroco := SphereMesh.new()
+	caroco.radius = 0.1
+	caroco.height = 0.2
+	for i in 5:
+		for lado in [-1.0, 1.0]:
+			peca(espiga, caroco, "f0c24a", Vector3(lado * 0.12, -0.22 + i * 0.16, 0.13))
+	for lado in [-1.0, 1.0]:
+		var folha := CapsuleMesh.new()
+		folha.radius = 0.08
+		folha.height = 0.8
+		peca(espiga, folha, "b8862a", Vector3(lado * 0.24, -0.42, 0.0), Vector3(0, 0, lado * 0.65))
+	# Porta dupla no meio da frente, com batente.
+	for lado in [-1.0, 1.0]:
+		peca(n, caixa(Vector3(0.68, 1.75, 0.1)), "6b4423", Vector3(lado * 0.36, parede_y + 0.875, frente + 0.02))
+	peca(n, caixa(Vector3(1.72, 0.16, 0.16)), "8a5a30", Vector3(0, parede_y + 1.83, frente + 0.03))
+	# Duas baias cobertas na frente, uma de cada lado da porta.
+	for lado in [-1.0, 1.0]:
+		var centro_x: float = lado * 1.78
+		peca(n, caixa(Vector3(1.72, 0.08, 0.96)), "a88a62", Vector3(centro_x, parede_y + 0.0, 1.98))
+		for x in [lado * 0.95, lado * 2.62]:
+			peca(n, caixa(Vector3(0.1, 1.45, 0.1)), "8a5a30", Vector3(x, parede_y + 0.72, 2.4))
+		peca(n, caixa(Vector3(1.85, 0.09, 1.12)), "b5532f", Vector3(centro_x, parede_y + 1.55, 1.95), Vector3(0.28, 0, 0))
+	for k in LUGARES_DE_SACOS:
+		var grupo := MeshInstance3D.new()
+		grupo.name = "Sacos%d" % k
+		grupo.mesh = sacos()
+		grupo.position = lugar_do_saco(k)
+		grupo.rotation.y = 0.18 * (1 if k % 3 == 0 else -1)
+		grupo.visible = false
+		n.add_child(grupo)
+	var entrada := Marker3D.new()
+	entrada.name = "Entrada"
+	entrada.position = Vector3(0, 0, CELEIRO_RAIO + 0.2)
+	n.add_child(entrada)
+	return escalar(n, Escala.CASA)

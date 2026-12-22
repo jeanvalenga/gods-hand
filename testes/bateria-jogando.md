@@ -228,6 +228,22 @@ Dia de 20 min em 1×: amanhecer 2, dia 11, entardecer 2, noite 5. Partida nova c
 | CIC-07 | Em 2× e 3× → mão, câmera (WASD, Q/E, roda) e menus no ritmo normal; arremessar árvore e pedra cai no mesmo lugar que em 1×; aldeões e obras mais rápidos | Não conferido | Medir FPS em 3× com 300 moradores na 1050 Ti |
 | CIC-08 | Esc em 3× ou em pausa → menu abre e fecha normal; ao voltar, a velocidade escolhida continua | Auto OK 22/12 (ciclo_test) | |
 
+## Celeiro e comida (Fase 3 · 3B, 22/12)
+
+Comida fica nos celeiros (200 cada). A ilha começa com um celeiro pronto com 60 na frente da praça. Nesta rodada a comida ainda não cai (consumo na 3E).
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| CEL-01 | Partida nova → celeiro pronto logo fora da frente da praça, porta virada pra ela; galpão mais largo e baixo que as casas, base de pedra, telhado terracota, espiga dourada no frontão; 3 grupos de sacos nas baias da frente | Auto OK 22/12 (celeiro_test) | Conferir na tela se lê como celeiro de longe |
+| CEL-02 | Painel da cidade mostra "Comida 60" e "População X/Y"; mouse em cima do painel → linha com adultos, crianças (0 por enquanto) e vagas livres | Auto OK 22/12 (celeiro_test) | |
+| CEL-03 | Mão em cima do celeiro → dica "Celeiro • Comida 60/200" | Não conferido | |
+| CEL-04 | Construir um celeiro (botão Celeiro, 12 madeira · 4 pedra) → obra por estágios como as outras; pronto começa vazio, sem sacos; o painel soma os dois | Auto OK 22/12 (celeiro_test) | Conferir os estágios da obra na tela |
+| CEL-05 | Martelo no celeiro construído → a comida vai pro celeiro inicial se couber (a dica diz quanto vai e quanto se perde); o celeiro inicial não pode ser demolido | Auto OK 22/12 (celeiro_test) | |
+| CEL-06 | Salvar e carregar com dois celeiros → mesmos lugares, mesma comida, sacos certos, nada duplicado | Auto OK 22/12 (celeiro_test) | |
+| CEL-07 | Abrir um save de antes da 3B → celeiro aparece com 60; se já tinha casa, obra, estrada ou pilha no lugar, ele vai pro lugar livre mais perto | Auto OK 22/12 (celeiro_test) | Conferir no save de verdade do Jean |
+| CEL-08 | Comida em 0 (teste) → painel avisa "Celeiros vazios • sem comida ninguém nasce", ninguém nasce nem chega com casa nova; com comida volta ao normal | Auto OK 22/12 (celeiro_test) | |
+| CEL-09 | Barra de baixo → Estrada e Demolir na fileira de cima; Casa, Santuário, Totem, Armazém e Celeiro embaixo, sem encostar nos milagres | Auto OK 22/12 (avora_test, HUD) | Conferir em 960×540 e 1920×1080 |
+
 ## Desempenho
 
 | ID | Teste | Status | Obs |

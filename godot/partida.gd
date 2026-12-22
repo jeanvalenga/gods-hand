@@ -390,6 +390,7 @@ func _physics_process(dt: float) -> void:
 		nascimento = randf_range(ritmo.x, ritmo.y)
 		# R13: só nasce em casa com vaga (quem está sem casa já ocupa as vagas que surgem).
 		# Jean 20 dez: e só de uma casa com casal (ver rotinas.casa_para_nascer).
+		# 3B: e só com comida em algum celeiro (sem comida o painel avisa).
 		var casa = vila.rotinas.casa_para_nascer()
 		if casa != null:
 			vila.rotinas.nascer(casa)

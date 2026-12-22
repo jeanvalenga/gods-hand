@@ -105,6 +105,15 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 
 **Medir na 3E (GPTÉCO).** Quantos moradores cada campo sustenta e quantos minutos duram os 60 de comida iniciais, para saber se o jogador aprende antes da primeira crise.
 
+**Tamanho dos campos (GPTÉCO, revisão da 3A, 22 dez).** Manter os campos atuais do mapa (~86 m², ~26 de comida por colheita) e dimensionar a economia para **5 a 6 campos aos 40 moradores**, conforme os agricultores e as entregas. A ideia é o jogador precisar ampliar a lavoura durante a partida. Conta com consumo de 0,25 por minuto:
+
+| Campos | 1,5 safra/dia | 2 safras/dia |
+|---:|---:|---:|
+| 3 | 23 moradores | 31 moradores |
+| 4 | 31 moradores | 41 moradores |
+| 5 | 39 moradores | 52 moradores |
+| 6 | 46 moradores | 62 moradores |
+
 **Sono.** O sistema de sono entra com as necessidades individuais na Fase 4. Mexer no horário fica para depois que as consequências do sono funcionarem. Ver [Relógio Solar Divino](ideias/16-relogio-solar-divino.md).
 
 **Ordem de implementação**

@@ -15,6 +15,10 @@ static func capturar(v) -> Dictionary:
 	var cidade: Dictionary = v.cidade.dados()
 	cidade.estoque = v.cidade.estoque.duplicate()
 	cidade.armazem_inicial = v.armazens.dados(v.armazens.inicial)
+	# 3B: comida e lugar do celeiro inicial (saves sem o campo ganham o celeiro com 60 ao abrir).
+	if v.celeiros.inicial:
+		cidade.celeiro_inicial = v.celeiros.dados(v.celeiros.inicial)
+		cidade.celeiro_inicial.pose = v.celeiros.inicial.transform
 	if t.armazem:
 		var s = v.armazens.saldo(t.armazem,"madeira")
 		cidade.entrega_tutu = {alvo=t.armazem.position, caminho=t.caminho.duplicate(), vagas=s.entradas.get(t.get_instance_id(),0)}
@@ -58,6 +62,8 @@ static func capturar(v) -> Dictionary:
 			d.entregue = o.entregue.duplicate()
 		if o.modelo in v.armazens.locais:
 			d.armazem = v.armazens.dados(o.modelo)
+		if o.modelo in v.celeiros.locais:
+			d.celeiro = v.celeiros.dados(o.modelo)
 		if o.has("base"):
 			d.base = o.base.duplicate()
 		cidade.obras.append(d)
@@ -171,6 +177,8 @@ static func restaurar(v, d: Dictionary) -> void:
 		v.construcao.restaurar(o)
 		if o.has("armazem"):
 			v.armazens.restaurar(v.construcao.historico.back().modelo,o.armazem)
+		if o.has("celeiro"):
+			v.celeiros.restaurar(v.construcao.historico.back().modelo,o.celeiro)
 	var pilhas := []
 	for item in cidade.get("pilhas", []):
 		var n = v.lenha.criar(item.corpo.pose.origin,item.quantidade,item.patio,item.get("tipo","madeira"))
@@ -178,6 +186,19 @@ static func restaurar(v, d: Dictionary) -> void:
 			n.set_meta("patio_de", item.patio_de)
 		posicionar(v,n,item.corpo)
 		pilhas.append(n)
+	# 3B: o celeiro inicial volta no lugar e com a comida do save. Save de antes da 3B: ganha o celeiro
+	# com 60; se o lugar dele já tem prédio, obra, estrada ou pilha, ele vai pro lugar livre mais perto
+	# (depois das pilhas do save, para enxergar as do pátio).
+	if cidade.has("celeiro_inicial"):
+		var celeiro = cidade.celeiro_inicial
+		var n: Node3D = v.celeiros.inicial
+		if not n.transform.is_equal_approx(celeiro.pose):
+			var p: Transform3D = celeiro.pose
+			v.celeiros.mover_inicial(p.origin, p.basis.orthonormalized().get_euler().y, v.celeiros.lote_de(n))
+		v.celeiros.restaurar(n, celeiro)
+	else:
+		v.celeiros.restaurar(v.celeiros.inicial, {comida=v.celeiros.INICIAL})
+		v.celeiros.acomodar_inicial()
 	var casas: Array = v.construcao.casas_em_ordem()
 	for antigo in r.moradores:
 		v.caixas.erase(antigo.corpo)
@@ -370,6 +391,8 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 		if c.has("demolidos") and (not c.demolidos is Array or c.demolidos.any(func(nome): return not nome is String)):
 			return {}
+		if c.has("celeiro_inicial") and (not comida_valida(c.celeiro_inicial) or not c.celeiro_inicial.get("pose") is Transform3D):
+			return {}
 		var locais := []
 		if c.has("armazem_inicial"):
 			locais.append(c.armazem_inicial)
@@ -386,6 +409,8 @@ static func ler(caminho: String) -> Dictionary:
 				if obra.tipo != "Armazém" or obra.feito < obra.get("total",TRABALHO_ANTIGO["Armazém"]):
 					return {}
 				locais.append(obra.armazem)
+			if obra.has("celeiro") and (obra.tipo != "Celeiro" or not obra.has("total") or obra.feito < obra.total or not comida_valida(obra.celeiro)):
+				return {}
 		for local in locais:
 			if not local is Dictionary:
 				return {}
@@ -451,6 +476,10 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			ocupados[t.pessoa] = true
 	return d
+
+# 3B: {comida: int de 0 a 200}.
+static func comida_valida(d) -> bool:
+	return d is Dictionary and d.get("comida") is int and d.comida >= 0 and d.comida <= preload("res://celeiros.gd").CAPACIDADE
 
 # Versão 1 → 2: estoques, pessoas, obras, porte e nascimento vão para a cidade do jogador;
 # fé, alinhamento e o aprendizado do Tutu vão para o deus. Nada se perde.
