@@ -15,6 +15,21 @@ Bateria de regressão feita jogando de verdade. Junta tudo que o Jean conferiu n
 
 Base: checklist de 21/12, versão main d01e4b4 (mesma do .exe de 21/12). Números antigos entre parênteses pra achar no histórico.
 
+## Escala B (branch escala-b, 21/12)
+
+Aldeões 60%, casas, santuário, totem, armazéns e poço 70%, templo 85%, Tutu 80%, árvores 85%, pedras 80%, mão 85%, câmera inicial 45% mais longe. Praça e estradas ainda na escala antiga (entram com o mapa inicial novo, P#1).
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| ESC-01 | Tela inicial com save de antes da escala B → aviso de que saves antigos não abrem; Continuar vira Novo jogo; Carregar não oferece o save antigo | Auto OK 21/12 (avora_test) | Conferir o texto na tela |
+| ESC-02 | Novo jogo → câmera começa mais longe; aldeões, casas, templo e Tutu em proporção boa; zoom aproxima até ver o aldeão de perto e afasta até a vista larga sem engasgar | Não conferido | Medir FPS perto e longe na 1050 Ti |
+| ESC-03 | Aldeões andando e correndo (fuga, fogo) → passos batem com o chão, sem patinar nem deslizar; ir rezar anda normal, sem correr na rua | Não conferido | Templo sem bônus próprio (Jean 21/12) |
+| ESC-04 | Pegar aldeão parado e andando, de perto e de longe → pega fácil; clicar no telhado de uma casa com aldeão na frente copia a casa, não pega o aldeão | Não conferido | Caixa de pegar: largura de antes, altura do corpo |
+| ESC-05 | Pegar, soltar e arremessar árvore e pedra → peso, voo e rolagem parecidos com antes; pedra grande continua pesada demais | Não conferido | Pedra pesa o mesmo de antes no tamanho novo |
+| ESC-06 | Construir casa, santuário, totem e armazém (girados também) → molde, lote, laje, andaime e corte da obra do tamanho do prédio; moradores entram pela porta | Não conferido | |
+| ESC-07 | Tutu: seguir a mão, pegar árvore e aldeão, entregar no depósito → anda com passada certa e não entra nos lotes | Não conferido | |
+| ESC-08 | Mão segurando aldeão, árvore e pedra → dedos fecham em volta, sem atravessar nem ficar longe | Não conferido | Aldeão menor: dedos fecham mais |
+
 ## Demolição
 
 | ID | Teste | Status | Obs |
@@ -37,7 +52,7 @@ Base: checklist de 21/12, versão main d01e4b4 (mesma do .exe de 21/12). Número
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| RIT-01 | (9) Novo jogo, 15 min na velocidade normal → obras e entregas num ritmo bom | OK 21/12 | Talvez um pouco rápido. P#16, reavaliar no balanceamento |
+| RIT-01 | (9) Novo jogo, 15 min na velocidade normal → obras e entregas num ritmo bom | Não conferido | OK 21/12 antes da escala B. Na escala B os aldeões andam 60% da velocidade (passada menor): conferir de novo. P#16, reavaliar no balanceamento |
 
 ## Obras e materiais
 
