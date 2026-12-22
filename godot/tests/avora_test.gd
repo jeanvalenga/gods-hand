@@ -582,6 +582,8 @@ func testar_aparencia(vila) -> bool:
 		# Escala B (revisão do GPT): o tamanho final é o da aparência vezes Escala.ALDEAO, e a caixa de
 		# pegar tem no mundo a largura de antes e a altura do corpo novo.
 		var referencia: Node3D = vila.ALDEAO.instantiate()
+		# Na árvore da cena, como no jogo (fora dela o chapéu e o esqueleto dão erro no console).
+		vila.add_child(referencia)
 		vila.Aparencia.aplicar(referencia, variante)
 		var tamanho_base: float = referencia.scale.x
 		referencia.free()
@@ -3874,7 +3876,11 @@ func testar_moradia() -> bool:
 		r.reservas[n] = 0
 	var sentaram := {}
 	var fora_da_praca := 0
-	for i in 900:
+	# Escala B: andando a 60%, quem estava rezando (9 a 16 s) pode chegar depois de 90 s. Espera
+	# até os três sentarem, com limite de 180 s.
+	for i in 1800:
+		if sentaram.size() == 3 and i >= 900:
+			break
 		r.atualizar(0.1)
 		for m in antigos:
 			if m.estado == "praca":

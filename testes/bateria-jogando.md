@@ -23,7 +23,7 @@ Aldeões 60%, casas, santuário, totem, armazéns e poço 70%, templo 85%, Tutu 
 |---|---|---|---|
 | ESC-01 | Tela inicial com save de antes da escala B → aviso de que saves antigos não abrem; Continuar vira Novo jogo; Carregar não oferece o save antigo | Auto OK 21/12 (avora_test) | Conferir o texto na tela |
 | ESC-02 | Novo jogo → câmera começa mais longe; aldeões, casas, templo e Tutu em proporção boa; zoom aproxima até ver o aldeão de perto e afasta até a vista larga sem engasgar | Não conferido | Medir FPS perto e longe na 1050 Ti |
-| ESC-03 | Aldeões andando e correndo (fuga, fogo) → passos batem com o chão, sem patinar nem deslizar; ir rezar anda normal, sem correr na rua | Não conferido | Templo sem bônus próprio (Jean 21/12) |
+| ESC-03 | Aldeões andando e correndo (fuga, fogo) → passos batem com o chão, sem patinar nem deslizar; ir rezar anda normal, sem correr na rua; aldeão pegando fogo correndo → chamas e fumaça do tamanho do corpo, com rastro | Não conferido | Templo sem bônus próprio (Jean 21/12). Chamas em 60% (revisão do GPT) |
 | ESC-04 | Pegar aldeão parado e andando, de perto e de longe → pega fácil; clicar no telhado de uma casa com aldeão na frente copia a casa, não pega o aldeão | Não conferido | Caixa de pegar: largura de antes, altura do corpo |
 | ESC-05 | Pegar, soltar e arremessar árvore e pedra → peso, voo e rolagem parecidos com antes; pedra grande continua pesada demais | Não conferido | Pedra pesa o mesmo de antes no tamanho novo |
 | ESC-06 | Construir casa, santuário, totem e armazém (girados também) → molde, lote, laje, andaime e corte da obra do tamanho do prédio; moradores entram pela porta | Não conferido | |

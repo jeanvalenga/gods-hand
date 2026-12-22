@@ -310,29 +310,31 @@ func chamas_de_pessoa(corpo: Node3D) -> Node3D:
 	var suporte := Node3D.new()
 	suporte.scale = Vector3.ONE * Escala.ALDEAO / corpo.scale.x
 	suporte.position = Vector3.UP * 0.9 * Escala.ALDEAO / corpo.scale.x
-	var fogo := efeitos.particulas("ff6718", 0.25, 2.5)
+	# As partículas ficam no mundo (deixam rastro quando ele corre), então a escala do suporte não muda o
+	# tamanho delas: chama, fumaça e velocidade de subida encolhem aqui.
+	var fogo := efeitos.particulas("ff6718", 0.25, 2.5 * Escala.ALDEAO)
 	fogo.amount = 16
 	fogo.lifetime = 0.45
-	(fogo.mesh as QuadMesh).size = Vector2(0.54,0.89)
+	(fogo.mesh as QuadMesh).size = Vector2(0.54,0.89) * Escala.ALDEAO
 	suporte.add_child(fogo)
-	var fumaca := efeitos.particulas("6f6a66", 0.2, 1.6)
+	var fumaca := efeitos.particulas("6f6a66", 0.2, 1.6 * Escala.ALDEAO)
 	fumaca.amount = 8
 	fumaca.lifetime = 1.1
 	fumaca.position = Vector3.UP * 0.5
-	(fumaca.mesh as QuadMesh).size = Vector2(0.66,0.66)
+	(fumaca.mesh as QuadMesh).size = Vector2(0.66,0.66) * Escala.ALDEAO
 	suporte.add_child(fumaca)
 	corpo.add_child(suporte)
 	return suporte
 
 # Fogo apagado: sobra só uma fumacinha que some sozinha.
 func fumacinha(corpo: Node3D) -> void:
-	var fumaca := efeitos.particulas("8a8580", 0.2, 1.2)
+	var fumaca := efeitos.particulas("8a8580", 0.2 * Escala.ALDEAO, 1.2 * Escala.ALDEAO)
 	fumaca.amount = 8
 	fumaca.lifetime = 1.4
 	fumaca.one_shot = true
 	fumaca.explosiveness = 0.3
-	(fumaca.mesh as QuadMesh).size = Vector2(0.66,0.66)
-	fumaca.position = corpo.position + Vector3.UP * 1.2
+	(fumaca.mesh as QuadMesh).size = Vector2(0.66,0.66) * Escala.ALDEAO
+	fumaca.position = corpo.position + Vector3.UP * 1.2 * Escala.ALDEAO
 	vila.add_child(fumaca)
 	fumaca.finished.connect(fumaca.queue_free)
 
