@@ -103,6 +103,7 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 - [ ] **2.3 a 2.5** · Construir ruas de terra e pedra, pavimentar mantendo curvas e junções, conferir custos, preferência de trajeto e velocidades.
 - [ ] **2.6 e 2.7** · Testar reforma entre modelos compatíveis, espaço e ocupação. Efeitos familiares e de felicidade ficam para depois.
 - [ ] **Balanceamento e partida completa** · Validar os três momentos acima com Tutu, fé, Chuva, Fogo, missões e salvamento.
+  - Sugestão do GPT na revisão da Rodada D (22 dez), pra decidir no balanceamento: hoje a árvore em pé tem 12 de madeira, mas entregue pela mão (obra ou armazém) rende 4 e o resto some. Proposta: lenhador cortando a árvore em pé 12, árvore arrancada pela mão 8, tronco derrubado com violência 6, pra mão resolver emergência e os aldeões continuarem valendo. Não mexer antes.
 
 **Depois da Alpha.** Ficam no [planejamento](planejamento.md) o restante do catálogo, pesca, oficina, mineração avançada, escavadora, famílias, memórias, cultura, guerras e outras ilhas. A escala até Império depende das medições. A renovação visual geral aguarda o Higgsfield. Novas construções podem receber modelos próprios desde já.
 

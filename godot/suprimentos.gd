@@ -70,12 +70,15 @@ func entregar_da_mao(chao: Vector3) -> bool:
 				v.mao.anterior = null # Recalcular altura e peso da pilha menor.
 		elif rocha and unidades <= 0:
 			# Item 10: pedra em obra que não usa pedra (ou já tem toda) cai inteira ao lado.
+			# Posta direto no lugar (sem pousar), pra um armazém vizinho não engolir (revisão do GPT).
 			var lado = v.lugar_ao_lado_da_obra(o,ponto,1.0,n)
 			if lado == null:
 				v.som.tocar("cancelar")
 				return true
 			v.segurado = null
-			v.pousar(n,lado,Vector3.ZERO)
+			n.transform.basis = v.pose_original.basis
+			v.som.tocar(v.baque_de(n))
+			v.acomodar(n,lado)
 		elif qtd <= 0:
 			# Árvore sem madeira (já cortada até o fim): só vai pro chão ao lado.
 			var lado = v.lugar_ao_lado_da_obra(o,ponto,1.0,n)

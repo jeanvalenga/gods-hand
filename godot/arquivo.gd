@@ -23,6 +23,9 @@ static func capturar(v) -> Dictionary:
 	for n in v.lenha.pilhas:
 		indices[n] = cidade.pilhas.size()
 		cidade.pilhas.append({tipo=v.lenha.pilhas[n].tipo, corpo=corpo(v,n), quantidade=v.lenha.pilhas[n].quantidade, patio=n.get_meta("patio")})
+		# Revisão do GPT da Rodada D: o dono da pilha do pátio (posição do armazém) volta com o save.
+		if n.has_meta("patio_de"):
+			cidade.pilhas.back().patio_de = n.get_meta("patio_de")
 	cidade.obras = []
 	cidade.pessoas = []
 	var dados := {
@@ -101,6 +104,11 @@ static func capturar(v) -> Dictionary:
 			broto=v.milagres.brotos.get(n,-1.0), carga=n == t.carga})
 		if n in cortes:
 			dados.fontes.back().corte = cortes[n]
+		# Revisão do GPT da Rodada D (item 24): o tempo que falta pro tronco caído virar serviço.
+		if n in v.lenha.caidas and n.has_meta("caiu_em"):
+			var falta: float = r.CAIDA_VIRA_SERVICO - (r.relogio - float(n.get_meta("caiu_em")))
+			if falta > 0:
+				dados.fontes.back().caida_espera = falta
 	return dados
 
 static func corpo(v, n: Node3D) -> Dictionary:
@@ -158,6 +166,8 @@ static func restaurar(v, d: Dictionary) -> void:
 	var pilhas := []
 	for item in cidade.get("pilhas", []):
 		var n = v.lenha.criar(item.corpo.pose.origin,item.quantidade,item.patio,item.get("tipo","madeira"))
+		if item.has("patio_de"):
+			n.set_meta("patio_de", item.patio_de)
 		posicionar(v,n,item.corpo)
 		pilhas.append(n)
 	var casas: Array = v.construcao.casas_em_ordem()
@@ -203,6 +213,7 @@ static func restaurar(v, d: Dictionary) -> void:
 	# R17: o caminho da porta é refeito a partir das casas e das ruas do save.
 	v.construcao.atualizar_caminhos()
 	var cortes := {}
+	var esperas := {}
 	for f in d.fontes:
 		var n = load("res://modelos/%s.glb" % f.modelo).instantiate()
 		v.add_child(n)
@@ -212,6 +223,8 @@ static func restaurar(v, d: Dictionary) -> void:
 			v.milagres.brotos[n] = f.broto
 		else:
 			r.reservas[n] = f.reserva
+			if f.has("caida_espera"):
+				esperas[n] = f.caida_espera
 			if f.has("corte"):
 				cortes[n] = f.corte
 		if f.fogo > 0:
@@ -255,6 +268,9 @@ static func restaurar(v, d: Dictionary) -> void:
 	v.fixos[v.indice_tutu] = Rect2(r.plano(t.corpo.position),Vector2.ZERO).grow(t.RAIO)
 	v.realocar_fontes()
 	for n in r.reservas:
+		# Saves antigos (sem o campo) deixam o tronco disponível na hora, como antes.
+		if n in esperas:
+			n.set_meta("caiu_em", r.relogio - (r.CAIDA_VIRA_SERVICO - esperas[n]))
 		v.lenha.marcar(n, true)
 	# Só retomar após remontar a ilha. Se a árvore mudou de lugar ou ficou
 	# indisponível, o aldeão mantém a carga e volta à rotina normal.
@@ -372,6 +388,8 @@ static func ler(caminho: String) -> Dictionary:
 		for item in c.get("pilhas", []):
 			if not item is Dictionary or item.get("tipo","madeira") not in ["madeira","pedra"] or not item.has_all(["corpo","quantidade","patio"]) or not item.quantidade is int or item.quantidade < 1 or item.quantidade > preload("res://madeira.gd").MAX_PILHA:
 				return {}
+			if item.has("patio_de") and not item.patio_de is Vector2:
+				return {}
 			saldos.append(item.quantidade)
 		for pessoa in c.pessoas:
 			if pessoa.has("frete"):
@@ -402,6 +420,8 @@ static func ler(caminho: String) -> Dictionary:
 	var ocupados := {}
 	for f in d.fontes:
 		if f.modelo not in MODELOS:
+			return {}
+		if f.has("caida_espera") and not (f.caida_espera is float and f.caida_espera >= 0.0 and f.caida_espera <= 60.0):
 			return {}
 		if f.has("corte"):
 			var t = f.corte

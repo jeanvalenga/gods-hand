@@ -1133,9 +1133,6 @@ func convocar_obras(livres: Array[Morador]) -> void:
 					vaga += 1
 				destino = posto_de_obra(obra,vaga)
 				if obra.entregue != obra.custo:
-					# Item 5: quem está parado com carga, sem vaga nos armazéns, leva direto pra obra.
-					if levar_carga_parada(obra,equipe,vaga,destino):
-						continue
 					for tipo in ["madeira","pedra"]:
 						var falta: int = logistica.falta(obra,tipo,equipe)
 						if falta > 0:
@@ -1161,19 +1158,25 @@ func convocar_obras(livres: Array[Morador]) -> void:
 				escolhido.posto = vaga
 
 # Item 5: o carregador parado (sem vaga) vira um frete já retirado dessa obra, com a carga que leva.
+# Vale também pra sobra de estrada (m.madeira) parada (revisão do GPT da Rodada D).
 func levar_carga_parada(obra: Dictionary, equipe: Array, vaga: int, destino: Vector3) -> bool:
 	for m in moradores:
-		if not m.sem_vaga or m.carga <= 0 or m.estado != "espera" or not m.obra.is_empty() or not m.frete.is_empty():
+		var leva: int = m.carga if m.carga > 0 else m.madeira
+		if not m.sem_vaga or leva <= 0 or m.estado != "espera" or not m.obra.is_empty() or not m.frete.is_empty():
 			continue
-		var falta: int = vila.suprimentos.falta(obra,m.tipo,equipe)
+		var tipo: String = m.tipo if m.carga > 0 else "madeira"
+		var falta: int = vila.suprimentos.falta(obra,tipo,equipe)
 		if falta <= 0:
 			continue
-		var qtd := mini(m.carga,falta)
+		var qtd := mini(leva,falta)
 		if not ir(m,destino,"canteiro"):
 			continue
 		m.sem_vaga = false
-		m.carga -= qtd
-		m.frete = {tipo=m.tipo,qtd=qtd,retirado=true,destino=destino}
+		if m.carga > 0:
+			m.carga -= qtd
+		else:
+			m.madeira -= qtd
+		m.frete = {tipo=tipo,qtd=qtd,retirado=true,destino=destino}
 		m.obra = obra
 		m.posto = vaga
 		equipe.append(m)
@@ -1181,6 +1184,25 @@ func levar_carga_parada(obra: Dictionary, equipe: Array, vaga: int, destino: Vec
 		orcamento -= 1
 		return true
 	return false
+
+# Revisão do GPT da Rodada D: os parados com carga são chamados pras obras mesmo quando ninguém
+# está livre (antes só numa rodada com alguém livre, e a obra podia ficar parada pra sempre).
+func chamar_parados() -> void:
+	if not moradores.any(func(m): return m.sem_vaga and m.estado == "espera" and (m.carga > 0 or m.madeira > 0)):
+		return
+	var c = vila.construcao
+	for obra in c.obras:
+		if orcamento <= 0:
+			return
+		if obra.tipo == "Estrada" or obra.entregue == obra.custo:
+			continue
+		var equipe := moradores.filter(func(m): return m.obra == obra)
+		while equipe.size() < c.fichas[obra.tipo].construtores and orcamento > 0:
+			var vaga := 0
+			while equipe.any(func(m): return m.posto == vaga):
+				vaga += 1
+			if not levar_carga_parada(obra,equipe,vaga,posto_de_obra(obra,vaga)):
+				break
 
 # Regra temporária até a profissão da 4.2. Contar desde a reserva do
 # tronco até o fim do corte, sem limitar o transporte de pilhas.
@@ -1220,6 +1242,7 @@ func distribuir() -> void:
 	for chave in tentativas.keys():
 		if not is_instance_id_valid(chave) or relogio > tentativas[chave].depois + 30:
 			tentativas.erase(chave)
+	chamar_parados()
 	if livres.is_empty():
 		return
 	convocar_obras(livres)

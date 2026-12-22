@@ -60,7 +60,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 |---|---|---|---|
 | ENT-01 | (6) Árvore na mão, mão parada sobre lote de casa, clique curto (ou segurar parado) → contador sobe, aparecem toras no canteiro e a árvore some na hora; o que a obra não precisa vira pilha de madeira no chão ao lado do lote; pedra sobre obra de armazém → vira pedras do canteiro, sobra em pilha ao lado; idem pilha de madeira e de pedra | Não conferido | Itens 9, 10 e 12 (Rodada D, 22/12) |
 | ENT-02 | (7) Entregar com a mão junto com aldeão → obra aceita só o que falta (a mão passa à frente de quem só reservou; carga já na mão do aldeão conta), a sobra vira pilha ao lado do lote (não volta pra mão); Esc, chacoalhar ou arremessar sobre o lote não conta; aldeões terminam, levam a sobra e lote fica limpo | Não conferido | Item 9 (Rodada D, 22/12) |
-| ENT-04 | Pedra (inteira) ou pilha de pedra sobre obra de casa (não usa pedra) → cai no chão ao lado do lote, inteira, sem entrar; árvore sobre obra já abastecida → vira pilha de madeira ao lado (junta com pilha ao lado que já tinha) | Não conferido | Item 10 (Rodada D, 22/12) |
+| ENT-04 | Pedra (inteira) ou pilha de pedra sobre obra de casa (não usa pedra), também com a casa perto de armazém → cai no chão ao lado do lote, inteira, sem entrar (nem no armazém); árvore sobre obra já abastecida → vira pilha de madeira ao lado (junta com pilha ao lado que já tinha) | Não conferido | Item 10 (Rodada D, 22/12) |
 | ENT-03 | (8) Armazém e casa girados em terreno inclinado → sem capim sobre a base; cancelar um logo após confirmar; no pronto, câmera baixa pelo lado alto: terreno não esconde base nem porta | Não conferido | Bug visto 21/12: morrinho atravessa a laje. P#13 |
 
 ## Ritmo
@@ -101,8 +101,8 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | MAD-03 | (28) Árvore atravessada na rua → fica parada, aldeões contornam e um corta; pegar o tronco antes libera o caminho | OK 21/12 | |
 | MAD-04 | (29) Salvar com madeira em viagem ao depósito → entra uma vez só | Auto OK 21/12 (salvar_test) | |
 | MAD-05 | (30) Juntar 100 madeiras → no máximo 2 pilhas extras no pátio de cada armazém; gastar → vila busca primeiro as pilhas do pátio, sem todo mundo sair junto | Não conferido | Item 5 (Rodada D, 22/12) |
-| MAD-07 | Tudo cheio com alguém parado segurando madeira, criar uma casa → o parado leva a carga direto pra obra | Não conferido | Item 5 (Rodada D, 22/12) |
-| MAD-08 | Soltar árvore deitada perto de aldeões (com espaço nos armazéns) → ninguém larga o que fazia pra buscar; quem passa desvia; uns 20 s depois vira serviço de corte normal; com tudo cheio fica no chão | Não conferido | Item 24 (Rodada D, 22/12). Parte (c), replantar na beira da estrada, ficou pra Fase 4 (lenhador) |
+| MAD-07 | Tudo cheio com alguém parado segurando madeira (ou sobra de estrada), criar uma casa, mesmo com todo mundo ocupado → o parado leva a carga direto pra obra; dois armazéns, um com pátio lotado e outro com pátio livre → quem carrega vai pro de pátio livre; salvar e carregar com os dois pátios cheios → cada um continua com 2 pilhas | Não conferido | Item 5 + revisão do GPT (Rodada D, 22/12) |
+| MAD-08 | Soltar árvore deitada perto de aldeões (com espaço nos armazéns) → ninguém larga o que fazia pra buscar; quem passa desvia; uns 20 s depois vira serviço de corte normal (salvar e carregar no meio não zera a espera); com tudo cheio fica no chão | Não conferido | Item 24 (Rodada D, 22/12). Parte (c), replantar na beira da estrada, ficou pra Fase 4 (lenhador) |
 | MAD-06 | (31) Pegar pilha pequena e grande e arremessar → a grande parece mais pesada; molde de obra não deixa construir em cima de pilha | OK 21/12 | |
 
 ## Estradas

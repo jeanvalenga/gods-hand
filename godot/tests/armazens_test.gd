@@ -178,6 +178,7 @@ func testar() -> void:
 	conferir(v.lenha.entregar(3,novo,"pedra")==0 and v.lenha.pilhas.values().any(func(s): return s.tipo=="pedra" and s.quantidade==3),"Pedra no pátio separada da lenha")
 	v.queue_free()
 	await testar_patio_limitado()
+	await testar_revisao_gpt_rodada_d()
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)
@@ -239,4 +240,153 @@ func testar_patio_limitado() -> void:
 	r.distribuir()
 	var do_patio: Array = l.pilhas.keys().filter(func(n): return l.do_patio(n,a.inicial,"madeira"))
 	conferir(do_patio.any(func(n): return l.pilhas[n].reservado > 0) and l.pilhas[solta].reservado == 0,"Abriu vaga: pilhas do pátio primeiro")
+	v.queue_free()
+
+
+# Casos da revisão do GPT da Rodada D.
+func testar_revisao_gpt_rodada_d() -> void:
+	var v = await ilha()
+	var a = v.armazens
+	var r = v.rotinas
+	var l = v.lenha
+	r.estoque = {madeira=60,pedra=30}
+	var segundo := construir(v)
+	if not segundo:
+		conferir(false,"Segundo armazém")
+		return
+	for n in r.reservas:
+		r.reservas[n] = 0
+	for n in [a.inicial, segundo]:
+		a.saldo(n,"madeira").quantidade = 100
+		a.saldo(n,"pedra").quantidade = 50
+	# (1) O inicial com o pátio lotado; o segundo com o pátio vazio. Quem carrega vai pro segundo.
+	conferir(l.entregar(32,a.inicial) == 0 and l.cabe_no_patio(a.inicial,"madeira",4) == 0 and l.cabe_no_patio(segundo,"madeira",4) >= 32,"Pátio do inicial lotado, do segundo livre")
+	var m = r.moradores[0]
+	m.esperar()
+	m.tipo = "madeira"
+	m.carga = 4
+	m.corpo.position = a.inicial.position + Vector3(3,0,3)
+	r.decidir(m)
+	conferir(not m.sem_vaga and m.estado == "entregar" and m.alvo == segundo.position,"Carregador vai pro armazém com pátio livre, não fica parado (GPT 1)")
+	# (3) Save guarda o dono das pilhas do pátio.
+	var pilha_do_inicial: MeshInstance3D = l.pilhas.keys().filter(func(n): return l.do_patio(n,a.inicial,"madeira"))[0]
+	var perto_do_segundo: Vector3 = v.solo_em(segundo.position + Vector3(6,0,0))
+	pilha_do_inicial.position = perto_do_segundo
+	conferir(l.dono(pilha_do_inicial) == a.inicial,"Dono pela meta, não pelo mais perto")
+	var d := Arquivo.capturar(v)
+	var lugar_inicial: Vector3 = a.inicial.position
+	var lugar_segundo: Vector3 = segundo.position
+	v.queue_free()
+	v = await carregar(d)
+	a = v.armazens
+	l = v.lenha
+	r = v.rotinas
+	var inicial2 = a.proximo(r.plano(lugar_inicial),0.1)
+	var segundo2 = a.proximo(r.plano(lugar_segundo),0.1)
+	conferir(l.pilhas_no_patio(inicial2,"madeira") == 2 and l.pilhas_no_patio(segundo2,"madeira") <= 1,"Save mantém o dono das pilhas do pátio (GPT 3)")
+	v.queue_free()
+
+	# (2) Todos parados com carga e ninguém livre: a obra chama os parados.
+	v = await ilha()
+	a = v.armazens
+	r = v.rotinas
+	l = v.lenha
+	for n in r.reservas:
+		r.reservas[n] = 0
+	a.saldo(a.inicial,"madeira").quantidade = 100
+	a.saldo(a.inicial,"pedra").quantidade = 50
+	l.entregar(32,a.inicial)
+	l.entregar(32,a.inicial,"pedra")
+	for i in r.moradores.size():
+		var x = r.moradores[i]
+		x.esperar()
+		x.tipo = "madeira"
+		if i == 0:
+			x.madeira = 3
+		else:
+			x.carga = 4
+		r.decidir(x)
+	conferir(r.moradores.all(func(x): return x.sem_vaga),"Todos parados com carga")
+	var c = v.construcao
+	c.selecionar("Casa")
+	var obra := {}
+	for x in range(-30,31,6):
+		for z in range(-30,31,6):
+			if obra.is_empty():
+				var p = v.solo_em(Vector3(x,0,z))
+				c.atualizar(p)
+				if c.local_livre:
+					c.confirmar()
+					obra = c.obras.back()
+	var chamados := 0
+	var estrada_foi := false
+	for i in 2400:
+		r.atualizar(0.1)
+		chamados = maxi(chamados, r.moradores.filter(func(x): return x.obra == obra).size())
+		var primeiro = r.moradores[0]
+		estrada_foi = estrada_foi or (primeiro.obra == obra and primeiro.frete.get("tipo","") == "madeira")
+		if obra not in c.obras or obra.entregue == obra.custo:
+			break
+	conferir(chamados >= 2 and obra.entregue.madeira == obra.custo.madeira,"Sem ninguém livre, os parados abastecem a obra (GPT 2)")
+	conferir(estrada_foi and r.moradores[0].madeira < 3,"Sobra de estrada parada também vai pra obra")
+	v.queue_free()
+
+	# (4) Pedra solta numa casa em obra perto de armazém fica inteira ao lado, sem entrar no armazém.
+	v = await ilha()
+	a = v.armazens
+	r = v.rotinas
+	c = v.construcao
+	c.selecionar("Casa")
+	obra = {}
+	for x in range(-30,31,6):
+		for z in range(-30,31,6):
+			if obra.is_empty():
+				var p = v.solo_em(Vector3(x,0,z))
+				c.atualizar(p)
+				if c.local_livre:
+					c.confirmar()
+					obra = c.obras.back()
+	c.cancelar()
+	var lugar_antigo: Vector3 = a.inicial.position
+	a.inicial.position = obra.alvo + Vector3(0,0,4.5)
+	var rocha = r.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb"))[0]
+	var pedras_antes: int = a.total("pedra")
+	v.lenha.cancelar(rocha)
+	v.segurado = rocha
+	v.origem = rocha.position
+	v.pose_original = rocha.transform
+	v.na_mao = true
+	v.historico.clear()
+	v.largar(obra.alvo)
+	conferir(v.mao_vazia() and rocha in r.reservas and a.total("pedra") == pedras_antes and not obra.lote.has_point(r.plano(rocha.position)),"Pedra ao lado da obra perto de armazém fica inteira (GPT 4)")
+	a.inicial.position = lugar_antigo
+	v.queue_free()
+
+	# (5) O save guarda o tempo que falta pro tronco caído virar serviço.
+	v = await ilha()
+	r = v.rotinas
+	l = v.lenha
+	var tronco = r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb") and l.v.construcao.lugar_de_arvore(r.plano(n.position)))[0]
+	tronco.rotation.z = PI/2
+	l.marcar(tronco)
+	var onde: Vector3 = tronco.position
+	d = Arquivo.capturar(v)
+	v.queue_free()
+	v = await carregar(d)
+	r = v.rotinas
+	l = v.lenha
+	for x in r.moradores:
+		x.esperar()
+		x.estado = "livre"
+		x.tempo = 20
+	var achado = l.caidas.keys().filter(func(n): return n.position.distance_to(onde) < 0.5)
+	r.distribuir()
+	var cedo: bool = not achado.is_empty() and not r.moradores.any(func(x): return x.fonte == achado[0])
+	r.relogio += r.CAIDA_VIRA_SERVICO
+	for x in r.moradores:
+		x.esperar()
+		x.estado = "livre"
+		x.tempo = 20
+	r.distribuir()
+	conferir(cedo and r.moradores.any(func(x): return x.fonte == achado[0]),"Save mantém os 20 s do tronco caído (GPT 5)")
 	v.queue_free()

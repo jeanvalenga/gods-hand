@@ -96,7 +96,9 @@ func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
 
 # Mede o caminho até a borda livre do lote. A grade do Tutu tem folga maior.
 # Só faz a busca quando começa uma entrega ou perde o destino.
-func rota(origem: Vector3, tipo: String, gato := false) -> Dictionary:
+# com_patio > 0 (só quando não há vaga em armazém nenhum): conta como livre o armazém cujo pátio
+# ainda cabe essa carga (revisão do GPT da Rodada D: antes ia pro mais perto e ficava parado).
+func rota(origem: Vector3, tipo: String, gato := false, com_patio := 0) -> Dictionary:
 	var r = v.rotinas
 	var grade: AStarGrid2D = v.tutu.mapa if gato else r.mapa
 	var de: Vector2 = r.plano(origem)
@@ -108,7 +110,7 @@ func rota(origem: Vector3, tipo: String, gato := false) -> Dictionary:
 	var com_vaga := false
 	for n in locais:
 		var s = saldo(n,tipo)
-		var livre: bool = s.vagas() > 0
+		var livre: bool = s.vagas() > 0 or (com_patio > 0 and v.lenha.cabe_no_patio(n,tipo,com_patio) >= com_patio)
 		if com_vaga and not livre:
 			continue
 		var centro: Vector2 = r.plano(n.position)
@@ -137,7 +139,7 @@ func despachar(m) -> bool:
 		m.esperar()
 		m.sem_vaga = true
 		return false
-	var viagem := rota(m.corpo.position,tipo)
+	var viagem := rota(m.corpo.position,tipo,false,qtd if vagas(tipo) <= 0 else 0)
 	if viagem.is_empty():
 		m.esperar()
 		return false
