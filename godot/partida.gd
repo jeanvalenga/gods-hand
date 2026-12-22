@@ -311,6 +311,7 @@ func mostrar_praca(dt: float) -> void:
 			var pessoa: Node3D = vila.ALDEAO.instantiate()
 			vila.add_child(pessoa)
 			vila.Aparencia.aplicar(pessoa, 13 + i)
+			pessoa.scale *= vila.Escala.ALDEAO
 			var player: AnimationPlayer = pessoa.get_node("AnimationPlayer")
 			player.get_animation("Man_Walk").loop_mode = Animation.LOOP_LINEAR
 			player.play("Man_Walk")
@@ -324,7 +325,8 @@ func mostrar_praca(dt: float) -> void:
 		var pessoa := passeio[i]
 		var raio := 12.5 + (i % 2)
 		var sentido := 1 if i % 2 else -1
-		var angulo := i * TAU / passeio.size() + sentido * relogio_menu * 1.7 / raio
+		# Escala B: passada menor, mesma cadência.
+		var angulo: float = i * TAU / passeio.size() + sentido * relogio_menu * 1.7 * vila.Escala.ALDEAO / raio
 		var pos := centro + Vector2.from_angle(angulo) * raio
 		var solo = vila.solo_em(Vector3(pos.x,0,pos.y))
 		if solo != null:

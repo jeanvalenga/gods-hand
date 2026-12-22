@@ -376,8 +376,9 @@ func criar_aldeao(ponto: Vector3, variante: int = randi()) -> Node3D:
 	var pessoa := ALDEAO.instantiate() as Node3D
 	add_child(pessoa)
 	pessoa.position = ponto
-	pessoa.scale = Vector3.ONE * Escala.ALDEAO
 	Aparencia.aplicar(pessoa, variante)
+	# Escala B: depois da aparência, que define o tamanho base (com a variação de cada um).
+	pessoa.scale *= Escala.ALDEAO
 	caixas[pessoa] = CAIXA_ALDEAO
 	return pessoa
 

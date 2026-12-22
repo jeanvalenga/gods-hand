@@ -579,6 +579,19 @@ func testar_aparencia(vila) -> bool:
 				if not moveu:
 					return false
 		alturas[corpo.scale.x] = true
+		# Escala B (revisão do GPT): o tamanho final é o da aparência vezes Escala.ALDEAO, e a caixa de
+		# pegar tem no mundo a largura de antes e a altura do corpo novo.
+		var referencia: Node3D = vila.ALDEAO.instantiate()
+		vila.Aparencia.aplicar(referencia, variante)
+		var tamanho_base: float = referencia.scale.x
+		referencia.free()
+		if not is_equal_approx(corpo.scale.x, tamanho_base * Escala.ALDEAO):
+			print("Aldeão fora da escala B ", corpo.scale.x, " base ", tamanho_base)
+			return false
+		var caixa_mundo: Vector3 = corpo.global_basis * vila.CAIXA_ALDEAO.size
+		if not is_equal_approx(caixa_mundo.x, 2.6 * tamanho_base) or not is_equal_approx(caixa_mundo.y, 5.5 * tamanho_base * Escala.ALDEAO):
+			print("Caixa de pegar fora da escala B ", caixa_mundo, " base ", tamanho_base)
+			return false
 		var anexos := corpo.find_children("*", "BoneAttachment3D", true, false)
 		if anexos.is_empty():
 			estilos["sem"] = true
@@ -744,18 +757,41 @@ func simular_trechos(c, obra, dt: float) -> void:
 		dt -= c.avancar_trecho(obra,k,dt,false)
 	c.conferir(obra)
 
+# Escala B (revisão do GPT): com um aldeão parado bem na frente da casa, clicar no telhado ainda copia
+# a casa e clicar no corpo dele pega o aldeão. A caixa de pegar tem a largura de antes e a altura do corpo.
+func testar_copiar_com_aldeao(vila) -> bool:
+	var c = vila.construcao
+	var r = vila.rotinas
+	vila.cancelar()
+	vila.vista(1)
+	var casa: Node3D = vila.get_node("Casa1")
+	var m = r.moradores[0]
+	m.esperar()
+	var frente: Vector3 = vila.camera.global_position - casa.position
+	frente.y = 0
+	frente = frente.normalized()
+	m.corpo.position = vila.solo_em(casa.position + frente * 2.2 * Escala.CASA)
+	var telhado: Vector2 = vila.camera.unproject_position(casa.position + Vector3.UP * 2.4 * Escala.CASA)
+	botao(vila, telhado, MOUSE_BUTTON_LEFT, true)
+	vila.tempo += 0.31
+	c.atualizar(vila.terreno())
+	var copiou: bool = c.tipo == "Casa" and vila.segurado == null
+	vila.cancelar()
+	var corpo_na_tela: Vector2 = vila.camera.unproject_position(m.corpo.position + Vector3.UP * 0.5)
+	botao(vila, corpo_na_tela, MOUSE_BUTTON_LEFT, true)
+	var pegou: bool = vila.segurado == m.corpo
+	vila.cancelar(true)
+	m.corpo.position = vila.solo_em(m.corpo.position)
+	m.esperar()
+	print("Copiar casa com aldeão na frente ", {copiou=copiou, pegou=pegou})
+	return copiou and pegou
+
 func testar_obras(vila) -> bool:
 	vila.vista(1)
 	var c = vila.construcao
 	var r = vila.rotinas
 	var camera = vila.camera
 	var casa = vila.get_node("Casa1")
-	# Escala B: a caixa de pegar do aldeão continua do tamanho de antes (fácil de pegar); quem estiver
-	# na frente da casa pegaria o clique. Tira os aldeões de perto da Casa1 antes de copiar.
-	for m in r.moradores:
-		if r.plano(m.corpo.position).distance_to(r.plano(casa.position)) < 8:
-			m.esperar()
-			m.corpo.position = vila.solo_em(Vector3(40, 0, 75))
 	var alvo = camera.unproject_position(casa.position + Vector3.UP * Escala.CASA)
 	var giro = vila.giro
 	var angulo_inicial = vila.inclinacao
@@ -1583,6 +1619,7 @@ func testar_partida() -> bool:
 	ok = await testar_hud(jogo) and ok
 	var mato_inicial := indices_mato(v)
 	ok = testar_obras(v) and ok
+	ok = testar_copiar_com_aldeao(v) and ok
 	var mato_final := indices_mato(v)
 	print("Mato antes e depois da estrada ", mato_inicial, " ", mato_final)
 	ok = ok and mato_final < mato_inicial

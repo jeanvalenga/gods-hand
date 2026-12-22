@@ -304,11 +304,12 @@ func incendiar(n: Node3D, tempo: float) -> void:
 	n.add_child(chamas)
 	incendios[n] = {tempo=tempo, chamas=chamas}
 
-# Chamas e fumaça pequenas no corpo do aldeão. O suporte desfaz a escala do modelo.
+# Chamas e fumaça pequenas no corpo do aldeão. O suporte desfaz a escala do modelo e aplica a da
+# escala B: chamas e altura (0,9 m antes, no meio do corpo) encolhem junto com o aldeão.
 func chamas_de_pessoa(corpo: Node3D) -> Node3D:
 	var suporte := Node3D.new()
-	suporte.scale = Vector3.ONE / corpo.scale.x
-	suporte.position = Vector3.UP * 0.9 / corpo.scale.x
+	suporte.scale = Vector3.ONE * Escala.ALDEAO / corpo.scale.x
+	suporte.position = Vector3.UP * 0.9 * Escala.ALDEAO / corpo.scale.x
 	var fogo := efeitos.particulas("ff6718", 0.25, 2.5)
 	fogo.amount = 16
 	fogo.lifetime = 0.45
