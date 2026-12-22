@@ -125,6 +125,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | EST-11 | (42) Do plano até encosta íngreme → trecho vermelho com "Terreno muito inclinado", clicar não começa obra | OK 21/12 | |
 | EST-12 | (43) Arrastar no chão livre da praça → mapa se move; com Estrada ainda puxa da beira da praça e do meio/ponta de rua | OK 21/12 | |
 | EST-13 | Puxar uma estrada bem comprida em terreno aberto → vai até 120 m; com a mão mais longe, aparece uma faixa vermelha da ponta até a mão e o aviso "Comprida demais: no máximo 120 m por vez"; o trecho verde ainda constrói. Numa curva fechada demais, a faixa vermelha diz "Curva fechada demais". Recuando a mão, o vermelho some. Diga se o jogo engasga ao puxar perto dos 120 m | Não conferido | P#22 |
+| EST-14 | Mão livre em cima de rua, da praça ou com o Tutu selecionado → nenhuma argola; no modo Estrada, um anel fino meio transparente rente ao chão na ponta, sem passar por cima de aldeão, casa ou árvore; com o menu do Tutu aberto, some | Não conferido | Item 28 (Rodada E, 22/12). O arrasto da ponta com a mão livre continua puxando estrada, só sem a argola |
 
 ## Aldeões
 

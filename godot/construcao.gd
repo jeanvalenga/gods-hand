@@ -410,6 +410,7 @@ func cancelar() -> void:
 	corte_pendente = {}
 	base_pendente = []
 	motivo_predio = ""
+	anel_feito_em = null
 	aviso.text = ""
 
 func selecionar(nome: String) -> void:
@@ -629,8 +630,10 @@ func ponta_livre(via: Dictionary, ponto: Vector2) -> bool:
 
 # Anel dourado na ponta sob a mão, para mostrar de onde a estrada pode ser puxada.
 var marca_ponta: MeshInstance3D
+# Item 28 (Jean 21 dez): a marca de onde dá pra puxar estrada só aparece no modo estrada (o molde dela,
+# anel_no_chao). Com a mão livre não aparece mais, nem na praça; o arrasto da ponta continua valendo.
 func destacar_ponta(chao: Variant) -> void:
-	var ponta = null if chao == null or tipo != "" else saida_perto(Vector2(chao.x, chao.z))
+	var ponta = null if chao == null or tipo != "Estrada" or inicio != null else saida_perto(Vector2(chao.x, chao.z))
 	if marca_ponta:
 		marca_ponta.visible = ponta != null
 	if ponta == null:
@@ -650,6 +653,30 @@ func destacar_ponta(chao: Variant) -> void:
 		vila.add_child(marca_ponta)
 	var solo = vila.solo_em(Vector3(ponta.ponto.x, 0, ponta.ponto.y))
 	marca_ponta.position = (solo if solo != null else Vector3(ponta.ponto.x, 0, ponta.ponto.y)) + Vector3.UP * 0.35
+
+var anel_feito_em = null
+const ANEL_DENTRO := 0.45
+const ANEL_FORA := 0.68
+
+# Anel fino no chão em volta do ponto, cada vértice na altura do relevo (fica por baixo do que está em pé).
+func anel_no_chao(centro: Vector2) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lados := 20
+	var anterior := []
+	for i in lados + 1:
+		var d := Vector2.RIGHT.rotated(TAU * i / lados)
+		var par := []
+		for raio in [ANEL_DENTRO, ANEL_FORA]:
+			var q: Vector2 = centro + d * raio
+			var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+			par.append(Vector3(q.x, (solo.y if solo != null else 0.0) + 0.06, q.y))
+		if not anterior.is_empty():
+			for v3 in [anterior[0], par[0], anterior[1], anterior[1], par[0], par[1]]:
+				st.set_normal(Vector3.UP)
+				st.add_vertex(v3)
+		anterior = par
+	return st.commit()
 
 func predio_no_raio(p: Vector3) -> Node3D:
 	var perto := INF
@@ -870,12 +897,13 @@ func validar_estrada(p: Vector3) -> bool:
 	var visual: MeshInstance3D = molde.get_child(0)
 	if inicio == null:
 		fim = encaixe(Vector2(p.x,p.z))
-		if not visual.mesh is TorusMesh:
-			var anel := TorusMesh.new()
-			anel.inner_radius = 0.65
-			anel.outer_radius = 0.95
-			visual.mesh = anel
-		visual.position = Vector3(fim.x,p.y+0.2,fim.y)
+		# Item 28: marca de começo pintada no chão (anel fino, meio transparente, rente ao relevo), sem
+		# atravessar criatura, casa ou árvore; com o menu do Tutu aberto, nenhuma marca.
+		if anel_feito_em != fim or not visual.mesh is ArrayMesh:
+			visual.mesh = anel_no_chao(fim)
+			anel_feito_em = fim
+		visual.position = Vector3.ZERO
+		visual.visible = not (vila.tutu != null and vila.tutu.menu.visible)
 		esconder_guia()
 		cauda.mesh = null
 		trava = ""
@@ -883,6 +911,7 @@ func validar_estrada(p: Vector3) -> bool:
 		devolver_mato()
 		return false
 	visual.position = Vector3.ZERO
+	visual.visible = true
 	if trilha.is_empty() or trilha[0] != inicio:
 		trilha = PackedVector2Array([inicio])
 	trava = ""

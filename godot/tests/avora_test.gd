@@ -4197,10 +4197,22 @@ func testar_estradas_r15(vila) -> bool:
 	# Folga: 2,5 m ao lado da ponta ainda pega; 4 m já é arrastar a câmera.
 	resultados.folga = c.origem_do_arrasto(ponta + lado * 2.5) == ponta and c.origem_do_arrasto(ponta + lado * 4.5) == null
 	var solo_perto = vila.solo_em(Vector3(ponta.x + lado.x * 2, 0, ponta.y + lado.y * 2))
+	# Item 28: com a mão livre, nenhuma marca; no modo estrada, um anel fino rente ao chão na ponta.
 	c.destacar_ponta(solo_perto)
-	var anel: bool = c.marca_ponta != null and c.marca_ponta.visible and r.plano(c.marca_ponta.position).distance_to(ponta) < 0.01
-	c.destacar_ponta(null)
-	resultados.anel = anel and not c.marca_ponta.visible
+	var anel: bool = c.marca_ponta == null or not c.marca_ponta.visible
+	c.selecionar("Estrada")
+	c.atualizar(solo_perto)
+	var visual: MeshInstance3D = c.molde.get_child(0)
+	var caixa: AABB = visual.mesh.get_aabb() if visual.mesh != null else AABB()
+	var centro_anel := Vector2(caixa.get_center().x, caixa.get_center().z)
+	anel = anel and visual.visible and visual.mesh is ArrayMesh and centro_anel.distance_to(ponta) < 0.3 and caixa.size.x < 1.5 and caixa.size.y < 0.5
+	anel = anel and absf(caixa.get_center().y - vila.solo_em(Vector3(ponta.x, 0, ponta.y)).y) < 0.3
+	vila.tutu.menu.show()
+	c.atualizar(solo_perto)
+	anel = anel and not visual.visible
+	vila.tutu.menu.hide()
+	c.cancelar()
+	resultados.anel = anel
 	# Emenda sem quina: puxando para o lado, a estrada nova sai na direção da rua e faz a curva.
 	resultados.emenda = arrastar_da_ponta(c, ponta + lado * 1.5) and c.direcao_inicial.is_equal_approx(saida)
 	tracar_mais(c, reta(ponta, ponta + lado * 12))
