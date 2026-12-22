@@ -38,6 +38,10 @@ var caixa_da_mao := AABB()
 # Item 20 (Jean 21 dez): apontando (obras, estrada, martelo), a ponta do indicador fica no ponto do mouse.
 # 0 = mão normal, 1 = apontando (suavizado).
 var aponta := 0.0
+# Item 6: martelinho na mão no modo demolir (feito aqui por enquanto, trocado depois pela arte nova).
+var martelo: Node3D
+var golpe := 0.0
+const GOLPE := 0.32
 const INDICADOR := 2
 const PONTA_DO_INDICADOR := Vector3(0, 0.015, -0.42)
 const ALTURA_APONTANDO := 0.12
@@ -308,9 +312,12 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	anterior = objeto
 	fechamento = move_toward(fechamento, 1 if objeto or fogo else 0, dt / (0.3 + peso * 0.14 if objeto or fogo else 0.2))
 	var f := smoothstep(0,1,fechamento)
-	var apontar: bool = vila.construcao.tipo != ""
+	# Item 6: com o martelo, a mão fecha segurando o cabo em vez de apontar.
+	var com_martelo: bool = vila.construcao.tipo == "Demolir" and not objeto
+	mostrar_martelo(com_martelo)
+	var apontar: bool = vila.construcao.tipo != "" and not com_martelo
 	aponta = move_toward(aponta, 1.0 if apontar and not objeto else 0.0, dt * 6.0)
-	var livre: bool = not objeto and not apontar and vila.ancora == null and vila.milagres.escolha == "" and gesto <= 0
+	var livre: bool = not objeto and not apontar and not com_martelo and vila.ancora == null and vila.milagres.escolha == "" and gesto <= 0
 	var preparar: bool = livre and is_instance_valid(vila.iluminado) and not vila.pesada_demais(vila.iluminado)
 	var tempo: float = vila.tempo
 	var repouso := 0.12
@@ -339,6 +346,8 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 		destino = Vector4(0.07, 0.15, 0.22, 0.32) if preparar else dedos_em_repouso(tempo)
 	if puxando:
 		destino = Vector4(0.75,0.77,0.84,0.94) + Vector4.ONE * (0.18 * esforco.length() + 0.09 * esforco.y)
+	if com_martelo:
+		destino = CURVAS[1]
 	var alvo := Vector3.ZERO
 	var giro_gesto := 0.0
 	mao.visible = solo != null or gesto > 0
@@ -363,6 +372,7 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 		var falta := 0.0 if puxando or apontar else folga_embaixo(vila, alvo)
 		acima = move_toward(acima, falta, dt * (14.0 if falta > acima else 5.0) * clampf(absf(falta - acima), 1.0, 3.0))
 		alvo.y += acima
+		alvo.y += 0.9 * subida_do_golpe()
 	if ponto == Vector3.INF:
 		ponto = alvo
 		inclinacao = Vector2.ZERO
@@ -390,6 +400,10 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	mao.rotation += apoio * Vector3(0.34 + esforco.y * 0.24, 0.53 - esforco.x * 0.35, 0.10 + esforco.x * 0.17)
 	# Apontando, a mão inclina com o dedo pra baixo: o punho fica no alto, fora do chão.
 	mao.rotation.x += INCLINAR_APONTANDO * aponta
+	# Martelada: o punho recua no alto e desce batendo.
+	if golpe > 0:
+		mao.rotation.x += 0.85 * subida_do_golpe()
+		golpe = maxf(0.0, golpe - dt)
 	contato = PONTA.lerp(CENTROS[forma],f)
 	if aponta > 0:
 		# A ponta do indicador (esqueleto), não o meio da mão.
@@ -401,7 +415,7 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	var passo := 1-exp(-dt*(14 if objeto else 10))
 	var apertar := f if objeto or fogo else 0.0
 	curvas = curvas.lerp(destino.lerp(CURVAS[forma],apertar),passo)
-	var polegar_livre := Vector2(-0.5 * repouso, 0.75)
+	var polegar_livre := Vector2(-0.5 * repouso, 0.75) if not com_martelo else POLEGARES[1]
 	polegar_livre += Vector2(-0.15 + 0.045 * sin(tempo * 1.33), -0.19) * relaxamento
 	polegar_livre = polegar_livre.lerp(Vector2(-0.81,0.92), apoio)
 	angulo = angulo.lerp(polegar_livre.lerp(POLEGARES[forma],apertar),passo)
@@ -433,3 +447,50 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 			centro += deslocamento * 0.25
 		centro.y = menor - 0.085 * escala * Escala.MAO
 		mao.position = mao.position.lerp(solo - centro, smoothstep(0,1,apoio))
+
+# --- Item 6 · martelinho -----------------------------------------------------------------------------
+
+func martelada() -> void:
+	golpe = GOLPE
+
+# 0 → 1 subindo (45% do tempo), 1 → 0 descendo rápido até bater.
+func subida_do_golpe() -> float:
+	if golpe <= 0:
+		return 0.0
+	var t := 1.0 - golpe / GOLPE
+	return smoothstep(0.0, 1.0, t / 0.45) if t < 0.45 else 1.0 - (t - 0.45) / 0.55
+
+func mostrar_martelo(ligado: bool) -> void:
+	if ligado and martelo == null:
+		martelo = Node3D.new()
+		martelo.name = "Martelo"
+		var madeira := StandardMaterial3D.new()
+		madeira.albedo_color = Color("8a5a32")
+		madeira.roughness = 0.9
+		var ferro := StandardMaterial3D.new()
+		ferro.albedo_color = Color("6e7378")
+		ferro.metallic = 0.6
+		ferro.roughness = 0.45
+		# Cabo atravessando o punho fechado (no eixo X da mão), cabeça na ponta do lado do mindinho.
+		var cabo := MeshInstance3D.new()
+		cabo.name = "Cabo"
+		var cilindro := CylinderMesh.new()
+		cilindro.top_radius = 0.09
+		cilindro.bottom_radius = 0.1
+		cilindro.height = 2.6
+		cabo.mesh = cilindro
+		cabo.material_override = madeira
+		cabo.rotation.z = PI / 2
+		cabo.position = CENTROS[1] + Vector3(0.55, 0.0, 0.0)
+		martelo.add_child(cabo)
+		var cabeca := MeshInstance3D.new()
+		cabeca.name = "Cabeca"
+		var bloco := BoxMesh.new()
+		bloco.size = Vector3(0.36, 0.42, 0.95)
+		cabeca.mesh = bloco
+		cabeca.material_override = ferro
+		cabeca.position = CENTROS[1] + Vector3(1.75, 0.0, 0.0)
+		martelo.add_child(cabeca)
+		mao.add_child(martelo)
+	if martelo != null:
+		martelo.visible = ligado

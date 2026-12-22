@@ -12,6 +12,9 @@ extends RefCounted
 
 const HUD = preload("res://hud.gd")
 const Canteiro = preload("res://canteiro.gd")
+const Opcoes = preload("res://opcoes.gd")
+# Item 6: a martelada vem antes de afundar.
+const ATRASO_DA_MARTELADA := 0.32
 const DURACAO := 1.5
 const VOLTA_OBRA := 0.75
 const VOLTA_PRONTO := 0.5
@@ -29,6 +32,9 @@ var mudanca := Label.new()
 var detalhes := Label.new()
 var confirmar_botao := Button.new()
 var cancelar_botao := Button.new()
+# Item 7: "não perguntar de novo" (fica nas Opções como "Confirmar demolição").
+var sem_perguntar := CheckBox.new()
+var atraso_afundar := 0.0
 var confirmando := false
 var texto_salvo := ""
 var pressionado := false
@@ -93,6 +99,11 @@ func montar_painel() -> void:
 		linha.add_child(b)
 	confirmar_botao.pressed.connect(confirmar)
 	cancelar_botao.pressed.connect(fechar_painel)
+	sem_perguntar.name = "SemPerguntar"
+	sem_perguntar.text = tr("DEMOLIR_SEM_PERGUNTAR")
+	sem_perguntar.focus_mode = Control.FOCUS_NONE
+	sem_perguntar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	coluna.add_child(sem_perguntar)
 	painel.hide()
 
 # --- Modo martelo -------------------------------------------------------------------------------
@@ -141,7 +152,15 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 		return true
 	apontar(solo)
 	if not alvo.is_empty() and not alvo.has("recusa"):
-		abrir_painel()
+		# Item 7: sem confirmação, o martelo demole direto no clique.
+		if not Opcoes.valor("confirmar_demolicao"):
+			var escolhido := alvo
+			marcar({})
+			martelar(escolhido)
+			if c.tipo != "Demolir":
+				c.selecionar("Demolir")
+		else:
+			abrir_painel()
 	return true
 
 func abrir_painel() -> void:
@@ -149,6 +168,7 @@ func abrir_painel() -> void:
 	mudanca.hide()
 	titulo.text = tr("DEMOLIR_PERGUNTA") % nome(alvo)
 	detalhes.text = "\n".join(resumo(alvo))
+	sem_perguntar.button_pressed = false
 	c.aviso.text = ""
 	painel.show()
 
@@ -170,9 +190,11 @@ func confirmar() -> void:
 		return
 	var escolhido := alvo
 	var martelo: bool = c.tipo == "Demolir"
+	if sem_perguntar.button_pressed:
+		Opcoes.definir("confirmar_demolicao", false)
 	fechar_painel()
 	marcar({})
-	demolir(escolhido)
+	martelar(escolhido)
 	# Refazer a estrada passa pelo molde e larga o martelo. Ele continua na mão.
 	if martelo and c.tipo != "Demolir":
 		c.selecionar("Demolir")
@@ -532,6 +554,15 @@ func resumo(a: Dictionary) -> PackedStringArray:
 
 # --- Demolir -------------------------------------------------------------------------------------
 
+# Item 6: a mão dá uma martelada rápida no alvo e então ele afunda (os dados mudam na hora, como antes).
+func martelar(a: Dictionary) -> Dictionary:
+	if v.mao != null and v.mao.has_method("martelada"):
+		v.mao.martelada()
+		atraso_afundar = ATRASO_DA_MARTELADA
+	var volta := demolir(a)
+	atraso_afundar = 0.0
+	return volta
+
 func demolir(a: Dictionary) -> Dictionary:
 	if not alvo_valido(a):
 		return {}
@@ -771,8 +802,8 @@ func afundar(nos: Array) -> void:
 	afundando.append_array(validos)
 	var giro := v.create_tween().set_parallel()
 	for no in validos:
-		giro.tween_property(no, "position:y", no.position.y - altura - 0.3, DURACAO).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		giro.tween_property(no, "rotation:z", randf_range(-0.08, 0.08), DURACAO)
+		giro.tween_property(no, "position:y", no.position.y - altura - 0.3, DURACAO).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN).set_delay(atraso_afundar)
+		giro.tween_property(no, "rotation:z", randf_range(-0.08, 0.08), DURACAO).set_delay(atraso_afundar)
 	giro.chain().tween_callback(terminar.bind(validos))
 	poeira(base, 2.4)
 
