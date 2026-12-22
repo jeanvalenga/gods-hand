@@ -30,9 +30,12 @@ func testar() -> void:
 	articulada = articulada and rig.curvas.x < rig.curvas.y and rig.curvas.y < rig.curvas.z and rig.curvas.z < rig.curvas.w
 	vila.construcao.tipo = "Casa"
 	rig.atualizar(vila,Vector3(3,6,0),0.5)
+	rig.atualizar(vila,Vector3(3,6,0),0.5)
 	vila.construcao.tipo = ""
 	articulada = articulada and rig.curvas.x < 0.01 and rig.curvas.y > 1
-	articulada = articulada and (rig.ossos.to_global(rig.PONTA)-nivel).distance_to(Vector3(3,6,0)) < 0.01
+	# Item 20: apontando, a ponta do indicador fica no ponto (um fio acima do chão).
+	var indicador: Vector3 = rig.ossos.to_global(rig.ossos.get_bone_global_pose(rig.INDICADOR) * rig.PONTA_DO_INDICADOR)
+	articulada = articulada and indicador.distance_to(Vector3(3, 6 + rig.ALTURA_APONTANDO, 0)) < 0.05
 	print("Esqueleto, repouso, apontar e desnível ",articulada)
 	var casa = vila.get_node("Casa1")
 	var lote = casa.get_node("Lote")
@@ -4694,6 +4697,13 @@ func testar_mao_por_cima(vila) -> bool:
 	vila.construcao.tipo = "Casa"
 	pairar(vila, rig, chao_casa, 60)
 	resultados.apontar_no_ponto = absf(rig.acima) < 0.01
+	# Item 20: na estrada, na grama, a ponta do indicador fica no ponto do mouse e o punho no alto.
+	vila.construcao.tipo = "Estrada"
+	pairar(vila, rig, grama, 60)
+	var dedo: Vector3 = rig.ossos.to_global(rig.ossos.get_bone_global_pose(rig.INDICADOR) * rig.PONTA_DO_INDICADOR)
+	var punho: Vector3 = rig.ossos.to_global(Vector3(0, 0, 0.8))
+	resultados.dedo_no_ponto = dedo.distance_to(grama + Vector3.UP * rig.ALTURA_APONTANDO) < 0.05 and punho.y > dedo.y + 0.5
+	print("Dedo ", dedo - grama, " punho ", punho - grama)
 	vila.construcao.tipo = ""
 	pairar(vila, rig, grama, 90)
 	vila.segurado = segurado_antes

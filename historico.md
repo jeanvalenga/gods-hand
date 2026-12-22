@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Item 20 · dedo apontando no lugar certo (22 dez)
+
+Pedido do Jean (21 dez): no modo estrada a ponta da rua seguia a palma e o indicador apontava bem acima dela. Causa: o ponto de contato da mão (`PONTA`) fica no meio dos dedos, 0,6 m ao lado e abaixo da ponta do indicador, e a mão flutua até 1,7 m acima do chão. Agora, apontando (qualquer modo de obra, estrada ou martelo), `aponta` vai de 0 a 1 em uns 0,17 s: o contato passa a ser a ponta do indicador (osso `Ponta0` mais 0,42 à frente), o alvo desce até 0,12 m acima do ponto do mouse e a mão inclina 0,55 rad com o dedo pra baixo, o punho no alto. Teste no começo da suíte (apontar) e em `testar_mao_por_cima` (estrada na grama).
+
 ## Item 2 · a mão passa por cima (22 dez)
 
 Pedido do Jean (21 dez): a mão entrava no telhado das casas, na copa das árvores e, em encosta, punho e antebraço afundavam no morro. Agora, a cada quadro, `mao.medir_embaixo` guarda o ponto mais baixo de cada uma das 3×3 colunas da caixa da mão (da ponta ao punho), relativo ao ponto de contato, e os cantos de baixo do que ela segura. `folga_embaixo` mede em cada um o mais alto entre o chão, o telhado dos prédios prontos (caixa girada do item 19), templo, poço, depósito e armazéns (caixa do modelo), árvores, pedras e pilhas (topo da caixa; árvore deitada pela faixa do tronco), e a mão sobe o que faltar mais 0,35 m. `acima` sobe rápido e desce devagar, sem pulo nas quinas. Com um objeto aceso (a mão vai pegar), só o chão conta e ela desce até ele como antes. Puxando o mapa ou apontando (obras, estrada), a ponta fica no ponto do mouse. A bola de fogo sai de onde a mão está. Revisão separada (subagente): corrigidos o objeto segurado passando pelo telhado, a mão sem descer pra pegar no meio de outras árvores, templo e armazéns de fora, a bola de fogo caindo ao soltar, e o custo (9 raios por quadro em vez de 27). Teste `testar_mao_por_cima`.

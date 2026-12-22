@@ -35,6 +35,13 @@ var embaixo_da_mao: Array[Vector3] = []
 # Quanto a mão está subindo por cima do que tem embaixo (suavizado).
 var acima := 0.0
 var caixa_da_mao := AABB()
+# Item 20 (Jean 21 dez): apontando (obras, estrada, martelo), a ponta do indicador fica no ponto do mouse.
+# 0 = mão normal, 1 = apontando (suavizado).
+var aponta := 0.0
+const INDICADOR := 2
+const PONTA_DO_INDICADOR := Vector3(0, 0.015, -0.42)
+const ALTURA_APONTANDO := 0.12
+const INCLINAR_APONTANDO := -0.55
 const FOLGA_ACIMA := 0.35
 
 # Volume da caixa local na escala do mundo. Girar a pedra não altera o peso.
@@ -302,6 +309,7 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	fechamento = move_toward(fechamento, 1 if objeto or fogo else 0, dt / (0.3 + peso * 0.14 if objeto or fogo else 0.2))
 	var f := smoothstep(0,1,fechamento)
 	var apontar: bool = vila.construcao.tipo != ""
+	aponta = move_toward(aponta, 1.0 if apontar and not objeto else 0.0, dt * 6.0)
 	var livre: bool = not objeto and not apontar and vila.ancora == null and vila.milagres.escolha == "" and gesto <= 0
 	var preparar: bool = livre and is_instance_valid(vila.iluminado) and not vila.pesada_demais(vila.iluminado)
 	var tempo: float = vila.tempo
@@ -348,6 +356,8 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	else:
 		var onda := 0.10 * sin(tempo * 1.85) + 0.055 * sin(tempo * 2.73)
 		alvo = solo + Vector3.UP * (lerpf(elevacao, 1.2 + altura - 0.28 * peso, f) + onda * relaxamento)
+		# Item 20: apontando, a ponta do dedo desce até o ponto (um fio acima do chão).
+		alvo.y = lerpf(alvo.y, solo.y + ALTURA_APONTANDO, aponta)
 		# Item 2: por cima do que tem embaixo da mão inteira. Puxando o mapa ou apontando (obras, estrada),
 		# a ponta fica no ponto do mouse.
 		var falta := 0.0 if puxando or apontar else folga_embaixo(vila, alvo)
@@ -378,7 +388,12 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	mao.rotation = Vector3((-0.12-repouso*0.1)*(1-f)+inclinacao.x,
 		vila.giro, lerpf(inclinacao.y+giro_gesto,rolamento,f)) + pulso
 	mao.rotation += apoio * Vector3(0.34 + esforco.y * 0.24, 0.53 - esforco.x * 0.35, 0.10 + esforco.x * 0.17)
+	# Apontando, a mão inclina com o dedo pra baixo: o punho fica no alto, fora do chão.
+	mao.rotation.x += INCLINAR_APONTANDO * aponta
 	contato = PONTA.lerp(CENTROS[forma],f)
+	if aponta > 0:
+		# A ponta do indicador (esqueleto), não o meio da mão.
+		contato = contato.lerp(ossos.get_bone_global_pose(INDICADOR) * PONTA_DO_INDICADOR, aponta)
 	mao.position = ponto - ossos.global_basis * contato
 	if objeto:
 		objeto.position = ponto if fogo else vila.origem.lerp(ponto - Vector3.UP * altura,f)

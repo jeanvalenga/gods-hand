@@ -30,6 +30,8 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**Item 20 · dedo no ponto (Rodada C)** · Na main em 22 dez, pelo Claude. Apontando (obras, estrada, martelo), o contato da mão vira a ponta do indicador (osso `Ponta0` + `PONTA_DO_INDICADOR`), que desce a 0,12 m do chão no ponto do mouse, e a mão inclina com o dedo pra baixo (`aponta` suavizado em `mao.gd`). MAO-18 na [bateria](testes/bateria-jogando.md).
+
 **Item 2 · mão por cima (Rodada C)** · Na main em 22 dez, pelo Claude, com revisão separada; falta o GPT revisar. `mao.folga_embaixo` mede, nas 9 colunas da caixa da mão (ponta ao punho) e nos cantos de baixo do que ela segura, o chão, os telhados (caixa girada do item 19), templo, poço, depósito e armazéns, árvores, pedras e pilhas, e a mão sobe o que faltar (`acima`, sobe rápido e desce devagar). Com algo aceso pra pegar, só o chão conta. Puxando o mapa ou apontando, não sobe. MAO-15 na [bateria](testes/bateria-jogando.md).
 
 **Item 27 · impacto de pedra (Rodada C)** · Na main em 22 dez, pelo Claude, com revisão separada; falta o GPT revisar. A pedra acerta o aldeão por colisão no voo (`pedra_fisica.obstaculo`, de lado ou de cima) e a força é o peso vezes a velocidade em direção a ele (`avora.impacto_de_pedra`: abaixo de 1 nada, de 1 a 4 cambaleia, 4 ou mais cai). Cambaleio em `rotinas.cambalear` (0,7 s parado no lugar, balança pro lado do tranco e segue). A pedra quica pro lado. Só a queda mexe no alinhamento e na missão. Saiu a pedrada pela distância do pouso. ALD-11 e ALD-20 na [bateria](testes/bateria-jogando.md).
