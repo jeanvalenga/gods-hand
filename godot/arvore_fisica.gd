@@ -181,8 +181,16 @@ func refazer_obstaculos() -> void:
 	var vistas := {}
 	# Construções, poço, templo e o Tutu: caixas altas sobre o lote. O depósito fica aberto: árvore
 	# que cai nele é entregue.
+	var solidos: Dictionary = v.solidos_dos_lotes()
 	for lote: Rect2 in v.fixos:
 		if not lote.has_area() or not alcance.call(lote.get_center()) or v.armazens.proximo(lote.get_center(),0.8):
+			continue
+		# Prédio pronto: a caixa dele, girada e na altura do telhado (item 19).
+		if solidos.has(lote):
+			var s: Dictionary = solidos[lote]
+			var chave_predio := "predio %s" % lote
+			vistas[chave_predio] = true
+			caixa_estatica(chave_predio, Transform3D(s.giro, s.centro), s.meia * 2.0)
 			continue
 		var centro := lote.get_center()
 		var solo = v.solo_em(Vector3(centro.x, 0, centro.y))

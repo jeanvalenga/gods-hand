@@ -257,6 +257,7 @@ func testar() -> void:
 	await physics_frame
 	ok = (await testar_pouso(vila)) and ok
 	ok = (await testar_arvore_rigida(vila)) and ok
+	ok = testar_parede_das_casas(vila) and ok
 	ok = (await testar_encosta(vila)) and ok
 	ok = testar_ritmo_longe(vila) and ok
 	ok = testar_curvas(vila) and ok
@@ -4372,6 +4373,100 @@ func andar_fisica(vila, quadros: int, objeto: Node3D, cada := Callable()) -> voi
 		if cada.is_valid():
 			cada.call()
 
+# Item 19 (Jean 21 dez): sem parede invisível em volta das casas. A física bate na casa de verdade
+# (girada, até o telhado): pedra por cima do telhado passa, pedra baixa bate e volta, e o canto do
+# retângulo do lote (fora das paredes da casa girada) não bloqueia.
+func testar_parede_das_casas(vila) -> bool:
+	var r = vila.rotinas
+	var resultados := {}
+	var casa: Node3D = vila.construcao.casas_em_ordem()[0]
+	var lote: Rect2
+	for f: Rect2 in vila.fixos:
+		if f.has_point(r.plano(casa.global_position)):
+			lote = f
+	var solidos: Dictionary = vila.solidos_dos_lotes()
+	resultados.casa_solida = solidos.has(lote)
+	if not resultados.casa_solida:
+		print("Parede das casas ", resultados, " false")
+		return false
+	var s: Dictionary = solidos[lote]
+	var topo: float = s.centro.y + s.meia.y
+	resultados.altura_da_casa = s.meia.y * 2 > 2.0 and s.meia.y * 2 < 4.5 and s.giro.is_equal_approx(casa.global_transform.basis.orthonormalized())
+	# Canto do retângulo do lote, fora das paredes da casa girada: livre.
+	var canto: Vector2 = lote.position + Vector2(0.12, 0.12)
+	var solo_canto = vila.solo_em(Vector3(canto.x, 0, canto.y))
+	var rumo_canto := canto.direction_to(lote.get_center())
+	var no_canto: Vector3 = vila.pedras.obstaculo(vila, null, solo_canto + Vector3.UP * 0.3, 0.1, Vector3(rumo_canto.x, 0, rumo_canto.y) * 5)
+	resultados.canto_livre = no_canto == Vector3.ZERO
+	# Na parede, a mesma consulta bate.
+	var parede: Vector3 = s.centro + s.giro.x * (s.meia.x + 0.05)
+	var na_parede: Vector3 = vila.pedras.obstaculo(vila, null, Vector3(parede.x, s.centro.y - s.meia.y + 0.5, parede.z), 0.2, -s.giro.x * 5)
+	resultados.parede_bate = na_parede.dot(s.giro.x) > 0.9
+	var pedra: Node3D = r.reservas.keys().filter(func(n): return is_instance_valid(n) and n in vila.caixas and n.scene_file_path.ends_with("/pedra.glb") and n not in vila.voos).front()
+	var guardada: Vector3 = pedra.position
+	var centro := Vector2(s.centro.x, s.centro.z)
+	# Por cima do telhado (abaixo dos 8 m que antes bloqueavam): passa pro outro lado.
+	var lado := Vector2(s.giro.x.x, s.giro.x.z).normalized()
+	var passou := false
+	var bateu_baixo := true
+	# O que os testes anteriores deixaram em volta da casa (a árvore arremessada nela, aldeões) sai do
+	# caminho por um instante: aqui vale só a casa.
+	var em_volta := {}
+	for n: Node3D in vila.caixas:
+		if n != pedra and Vector2(n.position.x, n.position.z).distance_to(centro) < 12:
+			em_volta[n] = n.position
+			n.position.y += 100
+	for caso in ["alto", "baixo"]:
+		var de: Vector2 = centro + lado * 7
+		var solo_de = vila.solo_em(Vector3(de.x, 0, de.y))
+		# Alto: uns 2,5 m acima do telhado e rápido (antes, até 8 m do chão batia no retângulo do lote).
+		pedra.position = Vector3(de.x, (topo + 2.5) if caso == "alto" else (solo_de.y + 0.6), de.y)
+		vila.voos[pedra] = Vector3(-lado.x * 20, 4.0, -lado.y * 20) if caso == "alto" else Vector3(-lado.x * 13, 0.5, -lado.y * 13)
+		var cruzou := false
+		for i in 400:
+			if pedra not in vila.voos:
+				break
+			# Só esta pedra (testes anteriores podem deixar outros objetos nos voos).
+			vila.pedras.avancar(vila, pedra, 1.0 / 60)
+			var aqui := Vector2(pedra.position.x, pedra.position.z)
+			if (aqui - centro).dot(lado) < -s.meia.x:
+				cruzou = true
+				break
+		vila.voos.erase(pedra)
+		if caso == "alto":
+			passou = cruzou
+		else:
+			bateu_baixo = not cruzou
+	# Caindo em cima do telhado: não afunda na casa, escorrega pra fora e para no chão.
+	var afundou := false
+	pedra.position = s.centro + Vector3.UP * (s.meia.y + 3.0)
+	vila.voos[pedra] = Vector3(0.2, 0, 0.1)
+	for i in 600:
+		if pedra not in vila.voos:
+			break
+		vila.pedras.avancar(vila, pedra, 1.0 / 60)
+		var meio: Vector3 = pedra.to_global(vila.caixas[pedra].get_center())
+		afundou = afundou or dentro_da_casa(vila, lote, meio, 0.1)
+	resultados.telhado = not afundou and pedra not in vila.voos and not dentro_da_casa(vila, lote, pedra.position + Vector3.UP * 0.2, 0.0)
+	vila.voos.erase(pedra)
+	# Parada encostada na parede, no canto do retângulo do lote (fora da casa girada): não é empurrada.
+	resultados.sem_teleporte = not vila.bate_no_lote(lote, Rect2(lote.position + Vector2(0.05, 0.05), Vector2(0.3, 0.3))) and vila.bate_no_lote(lote, Rect2(centro - Vector2(0.2, 0.2), Vector2(0.4, 0.4)))
+	pedra.position = guardada
+	for n in em_volta:
+		n.position = em_volta[n]
+	resultados.passa_por_cima = passou
+	resultados.bate_embaixo = bateu_baixo
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Parede das casas ", resultados, " ", ok)
+	return ok
+
+func dentro_da_casa(vila, lote: Rect2, ponto: Vector3, folga: float) -> bool:
+	var s: Dictionary = vila.solidos_dos_lotes().get(lote, {})
+	if s.is_empty():
+		return lote.grow(-folga).has_point(Vector2(ponto.x, ponto.z))
+	var l: Vector3 = s.giro.inverse() * (ponto - s.centro)
+	return absf(l.x) < s.meia.x - folga and absf(l.z) < s.meia.z - folga and ponto.y < s.centro.y + s.meia.y
+
 # R14 · Árvore com corpo rígido: bate na casa sem entrar no lote, entrega no depósito, fica para a
 # coleta onde parou e não deixa corpo físico nem caixas provisórias para trás.
 func testar_arvore_rigida(vila) -> bool:
@@ -4397,8 +4492,9 @@ func testar_arvore_rigida(vila) -> bool:
 		achou = true
 		break
 	var dentro := [false]
-	await andar_fisica(vila, 900, a, func(): dentro[0] = dentro[0] or lote.grow(-0.3).has_point(r.plano(a.position)))
-	resultados.casa = achou and not dentro[0] and a not in vila.voos and not lote.grow(-0.3).has_point(r.plano(a.position))
+	# Item 19: vale a casa de verdade (girada), não o retângulo do lote alinhado ao mundo.
+	await andar_fisica(vila, 900, a, func(): dentro[0] = dentro[0] or dentro_da_casa(vila, lote, a.position, 0.3))
+	resultados.casa = achou and not dentro[0] and a not in vila.voos and not dentro_da_casa(vila, lote, a.position, 0.3)
 	# Parada, continua sendo fonte para a coleta e para o Tutu, sem corpo nem obstáculos sobrando.
 	resultados.coleta = a in r.reservas and r.reservas[a] > 0 and vila.tutu.disponivel(a)
 	var corpos_vivos: int = vila.find_children("CorpoDaArvore*", "RigidBody3D", false, false).filter(func(n): return not n.is_queued_for_deletion()).size()

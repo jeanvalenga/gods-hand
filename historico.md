@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Item 19 · sem parede invisível em volta das casas (22 dez)
+
+Pedido do Jean (21 dez): árvore ou pedra arremessada perto de uma casa batia numa barreira que não existe. Causa: a árvore batia numa caixa alinhada ao mundo, do tamanho do retângulo do lote (a casa é girada, então o retângulo sobra nos cantos) e com 10 m de altura; a pedra batia no retângulo em qualquer altura até 8 m do chão. Agora `solidos_dos_lotes()` guarda, pra cada prédio pronto (menos depósito e armazéns, que continuam recebendo entregas), a caixa do modelo girada com ele, até o telhado. A árvore usa essa caixa no corpo rígido; a pedra testa a caixa girada com altura (`contra_predio`) e, se cair dentro dela por cima, fica no telhado e escorrega pra fora pelo lado mais perto. `acomodar`, `sobreposto_na_fisica` e a queda do aldeão usam `bate_no_lote()` (eixos separadores), então nada que para colado na parede é empurrado pelo canto do retângulo. Cache por quadro de física, sem o lote do Tutu. Revisão separada (subagente) achou pedra afundando pelo telhado, pouso empurrando pelo retângulo, depósito virando caixa e cache refeito a cada passo do Tutu; tudo corrigido. Teste `testar_parede_das_casas`. A parte (c) do pedido (ao reformar, o que estiver no lote vira pilha) e a área de expansão visível ficam pras reformas 2.3 a 2.7, que ainda não existem.
+
 ## Correções das revisões do GPT · Rodada B e passeio (22 dez)
 
 - **Pedrada perto de casa:** a queda vira o corpo pro lado do tranco e a caixa girada podia entrar no lote de uma casa colada. A reacomodação saiu de `pousar()` e foi pra `rotinas.derrubar()` (mão, Tutu e pedra), olhando só os lotes (a pedra que acertou não conta).

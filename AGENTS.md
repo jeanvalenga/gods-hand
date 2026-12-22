@@ -30,6 +30,8 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**Item 19 · parede invisível (Rodada C)** · Na main em 22 dez, pelo Claude, com revisão separada; falta o GPT revisar. Prédio pronto (menos depósito e armazéns) vira uma caixa girada até o telhado pra física (`solidos_dos_lotes`, `bate_no_lote`, `dentro_de_predio` em `avora.gd`; `contra_predio` e telhado em `pedra_fisica.gd`; caixa girada em `arvore_fisica.gd`). Pedra que cai no telhado escorrega pra fora. O pouso (`acomodar`) também usa a caixa girada. Reformas (área de expansão e o que estiver no lote virar pilha) ficam pra 2.3 a 2.7. MAO-17 na [bateria](testes/bateria-jogando.md).
+
 **Correções das revisões do GPT (22 dez)** · Pedrada perto de casa (reacomodação em `rotinas.derrubar`), sem-teto além dos 32 assentos em volta da praça, parada do passeio fora de árvore e pedra (`parada_livre`), limites de 25 e 90 m sem folga pra praça e templo. Pelo Claude, com revisão separada; falta o GPT revisar. ALD-17 a ALD-19 na [bateria](testes/bateria-jogando.md).
 
 **Passeio perto e longe (item 32a)** · Na main em 22 dez, pelo Claude, com revisão separada; falta o GPT revisar. Sem tarefa, o aldeão passeia perto (25 m) ou longe (rede inteira, 90 m) e às vezes vai a um ponto de grama dos arredores, preferindo a rua no caminho (`rota_de_passeio` em `rotinas.gd`). Parte (b) (paradas, conversas, reza espaçada) guardada. Conferir ALD-17 na [bateria](testes/bateria-jogando.md).

@@ -149,7 +149,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | MAO-01 | (57) Pegar de novo no ar: árvore rolando no morro, pedra no ar, aldeão arremessado → nada sai voando ao pegar | OK 21/12 | |
-| MAO-02 | (58) Árvores no morro, contra casa, contra árvore, no depósito; soltar uma em pé → rolam na medida, deitada fica natural, nada pula ao parar | OK 21/12 | P#19 parede invisível perto de casas |
+| MAO-02 | (58) Árvores no morro, contra casa, contra árvore, no depósito; soltar uma em pé → rolam na medida, deitada fica natural, nada pula ao parar | Não conferido | Mudou 22/12 (item 19): a árvore bate na casa de verdade (girada, até o telhado), não mais numa caixa alta em volta do lote |
 | MAO-03 | (59) Troncos na encosta e arremesso de lado batendo em pedras, casas e árvores; pegar de novo depois que parar | OK 21/12 | Salvar/carregar com tronco rolando também OK |
 | MAO-04 | (60) Árvore contra casa com aldeões perto, olhar de perto → pés não atravessam o tronco | OK 21/12 | |
 | MAO-05 | (61) Pedras e árvores em vários lugares → param sem pular, som de baque certo; pedra em lote de obra sai de cima | OK 21/12 | |
@@ -163,6 +163,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | MAO-13 | (69) Molde de casa, santuário, totem ou estrada, chacoalhar rápido ~3 vezes → some com som e poeira; mexer normal, girar câmera e arrastar mapa não cancelam | OK 21/12 | |
 | MAO-14 | (70) Soltar árvore parada na praça, rua de pedra e estrada → fica deitada, continua lá após salvar/carregar, Tutu leva ao depósito | OK 21/12 | No mapa novo não há rua de terra (Auto OK 22/12 na rua de pedra) |
 | MAO-15 | Mão passando sobre telhados, copas e pedras → não entra dentro deles | Não conferido | Ainda entra. P#2 |
+| MAO-17 | Arremessar pedra e árvore contra uma casa: baixo, pelo canto (na diagonal da casa girada) e por cima do telhado → baixo bate na parede e volta; no canto só bate onde tem parede; por cima do telhado passa; pedra que cai no telhado escorrega pra fora e para no chão, nunca dentro da casa; parada colada na parede não pula pra longe | Não conferido | Item 19, 22/12. Auto OK na suíte avora (testar_parede_das_casas) |
 | MAO-16 | Soltar pilha, árvore ou pedra em cima de prédio pronto → não fica dentro dele | Falhou 21/12 | Entra na casa. P#8, P#10 |
 
 ## Tutu

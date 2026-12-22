@@ -1637,7 +1637,7 @@ func derrubar(m: Morador, impacto: Vector3) -> bool:
 	# que não encostava (casas coladas na rua, item 1): acomoda de novo. Vale pra mão, Tutu e pedra.
 	# Só lotes: a pedra que acabou de acertar ele ainda está ali e não conta.
 	var corpo_aqui: Rect2 = vila.area(m.corpo, m.corpo.position)
-	if vila.fixos.any(func(f: Rect2): return f.intersects(corpo_aqui)):
+	if vila.fixos.any(func(f: Rect2): return vila.bate_no_lote(f, corpo_aqui)):
 		vila.acomodar(m.corpo, m.corpo.position)
 		m.chao_queda = m.corpo.position
 	m.deslize = frente * minf(h.length() * 0.22, 4.0)
