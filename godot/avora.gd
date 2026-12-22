@@ -1092,11 +1092,8 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 	# B5: o aldeão arremessado cai, desliza e levanta uma única vez.
 	for m in rotinas.moradores:
 		if m.corpo == objeto:
-			# A queda vira o corpo para o lado do arremesso. A caixa dele gira junto e pode passar a
-			# encostar num lote que não encostava (casas coladas na rua, item 1): acomoda de novo.
-			if rotinas.derrubar(m, impacto) and sobreposto_na_fisica(objeto):
-				acomodar(objeto, objeto.position)
-				m.chao_queda = objeto.position
+			# A reacomodação depois do giro da queda fica em rotinas.derrubar (vale pra pedrada também).
+			rotinas.derrubar(m, impacto)
 			break
 
 func pedrada(m, impacto: Vector3) -> void:

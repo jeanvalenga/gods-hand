@@ -386,13 +386,13 @@ func ponto_de_passeio(candidato: Variant, origem: Vector2, raio: float) -> Varia
 		var dentro: Rect2 = c.PRACA.grow(-3)
 		var praca: Vector2 = c.CENTRO + Vector2(randf_range(dentro.position.x, dentro.end.x), randf_range(dentro.position.y, dentro.end.y)).rotated(-0.55)
 		# Ponto da praça dentro do templo ou de outra construção não serve de destino.
-		if praca.distance_to(origem) <= raio * 1.5 and ligado_a_praca(praca) and not vila.fixos.any(func(f: Rect2): return f.grow(1.0).has_point(praca)):
+		if praca.distance_to(origem) <= raio and ligado_a_praca(praca) and not vila.fixos.any(func(f: Rect2): return f.grow(1.0).has_point(praca)):
 			return praca
 		return null
 	if candidato is String:
 		# Perto do templo, só o ponto da rede mais próximo dele (nada de grama em volta).
 		var templo := perto(plano(vila.get_node("Templo").position), 0.0, rede, 8)
-		if rede.is_in_boundsv(templo) and conectados.has(templo) and Vector2(templo).distance_to(origem) <= raio * 1.5:
+		if rede.is_in_boundsv(templo) and conectados.has(templo) and Vector2(templo).distance_to(origem) <= raio:
 			return Vector2(templo)
 		return null
 	# Ponto sorteado numa via: perto de origem, ligado à praça (estrada isolada nunca vira destino)
@@ -455,11 +455,33 @@ func livre_para_passeio(q: Vector2) -> bool:
 	# Colado na rua vira ponto da rua (a rota para nela): o ponto de grama fica a mais de 4 m da rede.
 	if conectados.has(perto(q, 0.0, rede, 5)):
 		return false
-	for n in reservas:
-		if is_instance_valid(n) and plano(n.position).distance_to(q) < 1.8:
-			return false
+	if not parada_livre(q):
+		return false
 	var solo = vila.solo_em(Vector3(q.x, 0, q.y))
 	return solo != null and solo.y >= 1.0
+
+# Revisão do GPT (22 dez): a rota termina na célula da grade (o ponto arredondado), não no ponto sorteado.
+# A parada vale se o ponto e a célula onde ele para ficam a 1,8 m de árvores e pedras e fora de lotes.
+# Conferido no sorteio, antes de cada trecho e de novo na chegada (a pedra pode ter caído ali no meio).
+const FOLGA_PARADA := 1.8
+func parada_livre(q: Vector2) -> bool:
+	var celula := perto(q)
+	var onde: Array[Vector2] = [q]
+	if mapa.is_in_boundsv(celula):
+		onde.append(Vector2(celula))
+	var folga2 := FOLGA_PARADA * FOLGA_PARADA
+	for n in reservas:
+		if not is_instance_valid(n):
+			continue
+		var fonte := Vector2(n.position.x, n.position.z)
+		for p in onde:
+			if fonte.distance_squared_to(p) < folga2:
+				return false
+	for p in onde:
+		for f in vila.fixos:
+			if f.has_point(p):
+				return false
+	return true
 
 func iniciar_passeio(m: Morador) -> bool:
 	var em_casa := m.estado == "em_casa"
@@ -477,7 +499,7 @@ func iniciar_passeio(m: Morador) -> bool:
 	var destinos: Array[Vector3] = []
 	for q in pontos.slice(0, quantos):
 		var solo = vila.solo_em(Vector3(q.x, 0, q.y))
-		if solo != null:
+		if solo != null and parada_livre(q):
 			destinos.append(solo)
 	if destinos.is_empty():
 		return false
@@ -505,6 +527,8 @@ func continuar_passeio(m: Morador) -> void:
 		m.passeio.clear()
 	while not m.passeio.is_empty():
 		var proximo: Vector3 = m.passeio.pop_front()
+		if not parada_livre(plano(proximo)):
+			continue
 		if ir(m, proximo, "passear"):
 			return
 		anotar_sem_rota(plano(proximo))
@@ -674,9 +698,13 @@ func assentos_da_praca() -> Array[Vector2]:
 
 # Lugar fixo de cada sem-teto na praça, em fileiras longe do poço e das construções.
 func lugar_na_praca(m: Morador) -> Vector3:
-	if m in lugares_na_praca:
-		return lugares_na_praca[m]
 	var c = vila.construcao
+	if m in lugares_na_praca:
+		# Lugar em volta da praça é grama: se depois virou lote ou rua, escolhe outro.
+		var guardado: Vector2 = plano(lugares_na_praca[m])
+		if c.na_praca(guardado) or lugar_em_volta_livre(guardado, 1.2 if c.PRACA == c.PRACA_ANTIGA else 1.2 * Escala.ALDEAO):
+			return lugares_na_praca[m]
+		lugares_na_praca.erase(m)
 	var usados: Array[Vector2] = []
 	for outro in lugares_na_praca.keys():
 		if outro in moradores and outro.casa == null:
@@ -695,8 +723,44 @@ func lugar_na_praca(m: Morador) -> Vector3:
 		if solo != null:
 			lugares_na_praca[m] = solo
 			return solo
+	# Revisão do GPT (22 dez): acabaram os assentos (32 no mapa novo). Os de fora sentam na grama em volta
+	# da praça, em anéis cada vez mais largos, em vez de todos no mesmo ponto do centro.
+	var fora = lugar_em_volta_da_praca(usados, folga)
+	if fora != null:
+		lugares_na_praca[m] = fora
+		return fora
 	var centro = vila.solo_em(Vector3(c.CENTRO.x, 0, c.CENTRO.y))
 	return centro if centro != null else m.corpo.position
+
+const ANEIS_EM_VOLTA := 12
+func lugar_em_volta_da_praca(usados: Array[Vector2], folga: float) -> Variant:
+	var c = vila.construcao
+	var fontes: Array = reservas.keys().filter(func(n): return is_instance_valid(n)).map(func(n: Node3D): return plano(n.position))
+	for anel in ANEIS_EM_VOLTA:
+		var borda: Rect2 = c.PRACA.grow(1.0 + anel * PASSO_ASSENTO)
+		var cantos := [borda.position, Vector2(borda.end.x, borda.position.y), borda.end, Vector2(borda.position.x, borda.end.y)]
+		for lado in 4:
+			var de: Vector2 = cantos[lado]
+			var ate: Vector2 = cantos[(lado + 1) % 4]
+			var passos := maxi(1, int(de.distance_to(ate) / PASSO_ASSENTO))
+			for k in passos:
+				var uv := de.lerp(ate, float(k) / passos)
+				var q: Vector2 = c.cidade(uv.x, uv.y)
+				if not lugar_em_volta_livre(q, folga):
+					continue
+				if usados.any(func(u: Vector2): return u.distance_to(q) < 1.5) or fontes.any(func(f: Vector2): return f.distance_to(q) < 1.5):
+					continue
+				var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+				if solo != null and solo.y >= 0.8:
+					return solo
+	return null
+
+func lugar_em_volta_livre(q: Vector2, folga: float) -> bool:
+	var celula := Vector2i(q.round())
+	# Antes de a grade existir (montagem da partida) vale só o resto.
+	if mapa.region.has_area() and (not mapa.is_in_boundsv(celula) or mapa.is_point_solid(celula)):
+		return false
+	return not vila.construcao.ligado(q, true) and not vila.fixos.any(func(f: Rect2): return f.grow(folga).has_point(q))
 
 func descansar_na_praca(m: Morador) -> void:
 	var ocioso := m.sem_tarefa
@@ -1569,6 +1633,13 @@ func derrubar(m: Morador, impacto: Vector3) -> bool:
 	m.chao_queda = superficie if superficie != null and superficie.y > m.corpo.position.y - 3.0 else m.corpo.position
 	var frente := h.normalized() if h.length() > 0.5 else Vector2(sin(m.corpo.rotation.y), cos(m.corpo.rotation.y))
 	m.corpo.rotation = Vector3(0, atan2(frente.x, frente.y), 0)
+	# A queda vira o corpo para o lado do tranco. A caixa dele gira junto e pode passar a encostar num lote
+	# que não encostava (casas coladas na rua, item 1): acomoda de novo. Vale pra mão, Tutu e pedra.
+	# Só lotes: a pedra que acabou de acertar ele ainda está ali e não conta.
+	var corpo_aqui: Rect2 = vila.area(m.corpo, m.corpo.position)
+	if vila.fixos.any(func(f: Rect2): return f.intersects(corpo_aqui)):
+		vila.acomodar(m.corpo, m.corpo.position)
+		m.chao_queda = m.corpo.position
 	m.deslize = frente * minf(h.length() * 0.22, 4.0)
 	m.repique = minf(2.8, -impacto.y * 0.19) if impacto.y < -6 else 0.0
 	m.altura_repique = 0.0
@@ -1941,6 +2012,10 @@ func andar(m: Morador, dt: float) -> void:
 		"entregar":
 			vila.armazens.chegada(m)
 		"passear":
+			# Caiu uma pedra ou árvore no ponto durante a caminhada: não para em cima dela, segue o passeio.
+			if not parada_livre(q):
+				continuar_passeio(m)
+				return
 			m.estado = "passeio_pausa"
 			m.tempo = randf_range(PAUSA_NO_PASSEIO.x, PAUSA_NO_PASSEIO.y)
 			m.animar("Man_Idle")

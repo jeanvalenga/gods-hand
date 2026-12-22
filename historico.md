@@ -2,6 +2,14 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Correções das revisões do GPT · Rodada B e passeio (22 dez)
+
+- **Pedrada perto de casa:** a queda vira o corpo pro lado do tranco e a caixa girada podia entrar no lote de uma casa colada. A reacomodação saiu de `pousar()` e foi pra `rotinas.derrubar()` (mão, Tutu e pedra), olhando só os lotes (a pedra que acertou não conta).
+- **Sem-teto além dos assentos:** passando dos 32 assentos da praça nova, cada um senta num lugar próprio na grama em volta dela (`lugar_em_volta_da_praca`, anéis de 1,6 m, fora de rua, lote, água, árvore e pedra). Se depois virar lote ou rua, escolhe outro.
+- **Parada do passeio:** `parada_livre()` confere o ponto e a célula da grade onde a rota termina (1,8 m de árvores e pedras, fora de lotes) no sorteio, antes de cada trecho e na chegada; se caiu algo ali, ele não pausa e segue.
+- **Limites do passeio:** praça e templo deixaram de ter 50% de folga; perto é 25 m e longe 90 m pra todo destino.
+- **Teste da volta pra casa:** mede a distância da casa do próprio aldeão (limite 1% fora da rua perto dela; o GPT mediu 0 a 0,43%).
+
 ## Passeio perto e longe · item 32a (22 dez)
 
 22 dez, pelo Claude, pedido do Jean de 21 dez ("pode colocar pra eles passearem pra longe também... contanto que prefiram as calçadas"). Com o mapa novo só há a praça e a rua de pedra, e o passeio (só na rede, até 25 m) virava uma faixa de ida e volta. `iniciar_passeio` sorteia perto (25 m) ou longe (90 m, rede inteira ligada à praça) e, em 35% dos passeios, um ponto de grama dos arredores (`ponto_nos_arredores`, `livre_para_passeio`), nunca por último quando há ponto de rua depois: sem isso a volta para casa saía da grama e passava do limite de 15% fora da rua. `rota_de_passeio` substitui a rota só pela rede no passeio e na retomada de rota travada: destino na rede continua só pela rede; destino na grama vai pela rua até perto (alcance 30 m, desvio aceito 1,6 vez mais 10 m) ou pela grama. `pontos_de_passeio` pega uma escolha por via, confere só até 8 pontos e tira pontos de rua dentro de prédios. Na nuvem, 30 moradores: de rua a rua 0% fora da rua, destinos até 57 m do centro (antes 32), mediana 19 m (antes 12). Revisão separada (subagente): sem bug; corrigidos os riscos de custo (pontos de rua repetidos por setor), grama sem rota (2 min fora do sorteio e segundo destino antes de desistir), grama colada na rua e espalhamento dos pontos. Testes: `testar_tempo_livre` (alguns vão longe e à grama, destinos válidos) e `testar_rotas_por_atividade` (de rua a rua fica na rua, pontos dos arredores válidos, até a grama além da rua de pedra a maior parte do caminho é na rua).

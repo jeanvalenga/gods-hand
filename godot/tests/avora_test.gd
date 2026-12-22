@@ -2630,6 +2630,47 @@ func testar_queda(vila) -> bool:
 		r.derrubar(m, Vector3(60,-10,0))
 		acompanhar_queda(vila, m, 6)
 		ok = ok and not lote.has_point(Vector2(m.corpo.position.x, m.corpo.position.z))
+	# Revisão do GPT (22 dez): a pedrada vira o corpo pro lado do tranco e a caixa girada podia entrar
+	# no lote de uma casa colada. Aldeão encostado por fora de três casas, pedradas em quatro rumos:
+	# ninguém fica dentro de lote, nem no giro nem no deslize.
+	var giros_que_entrariam := 0
+	var dentro_de_lote := 0
+	# Cada pedrada puxa o alinhamento; os testes seguintes usam a mesma ilha.
+	var alinhamento_antes: int = vila.milagres.alinhamento
+	for casa in vila.construcao.casas_em_ordem().slice(0, 3):
+		var forma_lote := casa.get_node("Lote") as CollisionShape3D
+		var tamanho_lote: Vector3 = (forma_lote.shape as BoxShape3D).size
+		var area_casa: Rect2 = vila.projecao(forma_lote.global_transform * AABB(-tamanho_lote / 2, tamanho_lote))
+		for i in 8:
+			var rumo := Vector2.RIGHT.rotated(TAU * i / 8)
+			for d in 4:
+				m.esperar()
+				m.corpo.rotation = Vector3(0, TAU * i / 8 + PI / 4, 0)
+				var q: Vector2 = area_casa.get_center()
+				while vila.area(m.corpo, Vector3(q.x, 0, q.y)).intersects(area_casa.grow(0.05)):
+					q += rumo * 0.05
+				var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+				if solo == null:
+					continue
+				m.corpo.position = solo
+				if vila.sobreposto_na_fisica(m.corpo):
+					continue
+				var tranco := Vector3.RIGHT.rotated(Vector3.UP, TAU * d / 4 + 0.3) * 8 + Vector3.DOWN * 4
+				var girado := Transform3D(Basis(Vector3.UP, atan2(tranco.x, tranco.z)).scaled(m.corpo.scale), m.corpo.position)
+				if vila.fixos.any(func(f: Rect2): return f.intersects(vila.projecao(girado * vila.caixas[m.corpo]))):
+					giros_que_entrariam += 1
+				vila.pedrada(m, tranco)
+				var entrou: bool = vila.sobreposto_na_fisica(m.corpo)
+				for k in 200:
+					r.atualizar(0.02)
+					entrou = entrou or vila.sobreposto_na_fisica(m.corpo)
+					if m.estado != "caido":
+						break
+				if entrou:
+					dentro_de_lote += 1
+	vila.tutu.alinhar(alinhamento_antes - vila.milagres.alinhamento)
+	print("Pedrada ao lado de casa: giros que entrariam no lote ", giros_que_entrariam, ", dentro ", dentro_de_lote)
+	ok = ok and giros_que_entrariam > 0 and dentro_de_lote == 0
 	print("Queda sem giro, Tutu, save e lote ", ok)
 	return ok
 
@@ -3616,6 +3657,51 @@ func testar_tempo_livre() -> bool:
 	# Antes ficavam a até 25 m (1,5 vez na praça). Agora alguns vão além disso e alguns vão à grama dos arredores.
 	resultados.longe = longe > r.PASSEIO_RAIO * 1.5 + 3 and nos_arredores > 0
 	resultados.destinos_validos = destinos_ok
+	# Revisão do GPT (22 dez): os limites valem pra todo destino, praça e templo também (sem a folga de 50%),
+	# e a parada (o ponto e a célula da grade onde a rota termina) fica a 1,8 m de árvores e pedras.
+	var dentro_do_raio := true
+	var parada_com_folga := true
+	var sorteados := 0
+	for k in 60:
+		var origem: Vector2 = r.plano(r.moradores[k % r.moradores.size()].corpo.position) + Vector2(randf_range(-20, 20), randf_range(-20, 20))
+		for raio in [r.PASSEIO_RAIO, r.PASSEIO_LONGE]:
+			for q in r.pontos_de_passeio(origem, raio):
+				dentro_do_raio = dentro_do_raio and q.distance_to(origem) <= raio + 0.01
+		var fora = r.ponto_nos_arredores(origem)
+		if fora != null:
+			sorteados += 1
+			var celula := Vector2(r.perto(fora))
+			for n in r.reservas:
+				parada_com_folga = parada_com_folga and r.plano(n.position).distance_to(celula) >= r.FOLGA_PARADA and r.plano(n.position).distance_to(fora) >= r.FOLGA_PARADA
+	resultados.limites = dentro_do_raio
+	resultados.folga_da_parada = parada_com_folga and sorteados > 20
+	# Pedra caída no destino no meio da caminhada: ele não para em cima dela.
+	var andante = r.moradores[1]
+	var pedra: Node3D = r.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb")).front()
+	var lugar_da_pedra: Vector3 = pedra.position
+	var destino = r.ponto_nos_arredores(r.plano(andante.corpo.position))
+	var nao_parou_na_pedra := destino != null
+	if destino != null:
+		andante.esperar()
+		andante.passeio.clear()
+		var alvo_pedra: Vector3 = v.solo_em(Vector3(destino.x, 0, destino.y))
+		nao_parou_na_pedra = r.ir(andante, alvo_pedra, "passear") and r.parada_livre(destino)
+		pedra.position = Vector3(r.perto(destino).x, alvo_pedra.y, r.perto(destino).y)
+		nao_parou_na_pedra = nao_parou_na_pedra and not r.parada_livre(destino)
+		var celula_pedra: Vector2 = r.plano(pedra.position)
+		var chegou_perto := INF
+		var pausou_na_pedra := false
+		for i in 1200:
+			r.atualizar(0.1)
+			chegou_perto = minf(chegou_perto, r.plano(andante.corpo.position).distance_to(celula_pedra))
+			if andante.estado == "passeio_pausa" and r.plano(andante.corpo.position).distance_to(celula_pedra) < r.FOLGA_PARADA:
+				pausou_na_pedra = true
+			if andante.estado != "passear":
+				break
+		# Chegou ao ponto (a rota termina na célula da pedra), não pausou e seguiu (de volta pra casa).
+		nao_parou_na_pedra = nao_parou_na_pedra and chegou_perto < 0.5 and not pausou_na_pedra and andante.estado != "passeio_pausa"
+		pedra.position = lugar_da_pedra
+	resultados.nao_para_na_pedra = nao_parou_na_pedra
 	# De dia, sem tarefa, passam mais tempo andando pela cidade do que dentro de casa (Jean 19 dez).
 	resultados.mais_na_rua = na_rua > em_casa
 	# Válvula de segurança: quadro pesado por alguns segundos manda parte dos passeantes para casa,
@@ -3822,12 +3908,24 @@ func testar_curvas(vila) -> bool:
 	resultados.depois_anda = r.plano(m.corpo.position).distance_to(p0) > 0.5
 	m.esperar()
 	m.corpo.position = inicio
+	# A parada do passeio pede 1,8 m livres de árvores e pedras (GPT, 22 dez): o que os testes anteriores
+	# deixaram em cima do ponto sai dali por um instante.
+	var afastadas := {}
+	for n in r.reservas:
+		if r.plano(n.position).distance_to(p0) < r.FOLGA_PARADA + 0.5:
+			afastadas[n] = n.position
+			n.position += Vector3(0, 0, 8)
+	var tinha_fonte := not afastadas.is_empty()
 	r.iniciar_rota(m, PackedVector2Array([p0 + Vector2.RIGHT, p0]), inicio, "passear")
 	for i in 240:
 		if m.caminho.is_empty():
 			break
 		r.andar(m, 1.0 / 60)
 	resultados.dobra = m.estado == "passeio_pausa"
+	for n in afastadas:
+		n.position = afastadas[n]
+	if tinha_fonte:
+		print("Curvas: fonte perto do ponto de parada afastada durante o teste")
 	var alvo := p0 + Vector2(4, 0)
 	r.iniciar_rota(m, PackedVector2Array([alvo]), inicio + Vector3.RIGHT * 4, "passear")
 	for i in 18:
@@ -4469,8 +4567,9 @@ func na_rua_do_teste(v, p: Vector2) -> bool:
 			return true
 	return false
 
-func perto_de_casa(p: Vector2, casas: Array) -> bool:
-	return casas.any(func(casa): return p.distance_to(Vector2(casa.position.x, casa.position.z)) < 10.0)
+# Revisão do GPT (22 dez): conta a distância da casa do próprio aldeão, não de qualquer casa no caminho.
+func perto_de_casa(m, p: Vector2) -> bool:
+	return m.casa != null and is_instance_valid(m.casa) and p.distance_to(Vector2(m.casa.global_position.x, m.casa.global_position.z)) < 10.0
 
 func testar_rotas_por_atividade() -> bool:
 	var caminho := "user://rotas-%d.save" % Time.get_ticks_usec()
@@ -4516,10 +4615,10 @@ func testar_rotas_por_atividade() -> bool:
 			if not na_rua_do_teste(v, aqui):
 				conta[1] += 1
 				# Item 1: no mapa novo só há a rua de pedra; quem volta do campo atravessa a grama. O que
-				# conta é não sair da rua já perto de casa (até 10 m da casa).
-				if grupo == "voltar" and perto_de_casa(r.plano(m.corpo.position), casas):
+				# conta é não sair da rua já perto de casa (até 10 m da casa dele).
+				if grupo == "voltar" and perto_de_casa(m, r.plano(m.corpo.position)):
 					fora_perto_de_casa += 1
-			if grupo == "voltar" and perto_de_casa(r.plano(m.corpo.position), casas):
+			if grupo == "voltar" and perto_de_casa(m, r.plano(m.corpo.position)):
 				voltas_perto_de_casa += 1
 	var fora := {}
 	for grupo in passos:
@@ -4529,9 +4628,9 @@ func testar_rotas_por_atividade() -> bool:
 	print("Passeio de rua a rua: ", rua_a_rua[0], " passos, ", rua_a_rua[1], " fora da rua")
 	resultados.passeio_na_rua = passos.has("passear") and rua_a_rua[0] > 100 and 100.0 * rua_a_rua[1] / rua_a_rua[0] <= 3.0
 	if v.mapa >= 2:
-		# Perto de casa (até 10 m) a volta é pela rua; no total, a grama do campo até a vila (antes 3%,
-		# com as ruas de terra; no mapa novo uns 8 a 10%) fica abaixo de 15%.
-		resultados.volta_na_rua = passos.has("voltar") and 100.0 * fora_perto_de_casa / maxi(1, voltas_perto_de_casa) <= 3.0 and fora.voltar <= 15.0
+		# Perto da própria casa (até 10 m) a volta é pela rua (GPT mediu 0 a 0,43%); no total, a grama do campo
+		# até a vila (antes 3%, com as ruas de terra; no mapa novo uns 8 a 10%) fica abaixo de 15%.
+		resultados.volta_na_rua = passos.has("voltar") and voltas_perto_de_casa > 100 and 100.0 * fora_perto_de_casa / voltas_perto_de_casa <= 1.0 and fora.voltar <= 15.0
 		print("Volta fora da rua perto de casa: ", fora_perto_de_casa, " de ", voltas_perto_de_casa)
 	else:
 		resultados.volta_na_rua = passos.has("voltar") and fora.voltar <= 3.0
@@ -5050,6 +5149,32 @@ func testar_mapa_inicial() -> bool:
 	var dados_antigo: Dictionary = Arquivo.capturar(antiga)
 	dados_antigo.erase("mapa")
 	resultados.campo = dados_novo.get("mapa") == 2 and Arquivo.mapa_de({}) == 2 and Arquivo.mapa_de(dados_antigo) == 1
+	# Revisão do GPT (22 dez): 45 sem casa. Os que passam dos assentos sentam em volta da praça, cada um
+	# num lugar próprio (1,5 m dos outros), em chão firme, fora de lotes, ruas e árvores.
+	var rn = novo.rotinas
+	var de_verdade: Array = rn.moradores.duplicate()
+	var sem_casa := []
+	for i in 45:
+		var falso = preload("res://rotinas.gd").Morador.new()
+		falso.corpo = de_verdade[0].corpo
+		sem_casa.append(falso)
+		rn.moradores.append(falso)
+	var lugares: Array[Vector2] = []
+	var lugares_ok := true
+	var fora_da_praca := 0
+	for falso in sem_casa:
+		var lugar: Vector3 = rn.lugar_na_praca(falso)
+		var q := Vector2(lugar.x, lugar.z)
+		lugares_ok = lugares_ok and lugar.y >= 0.8 and not lugares.any(func(u: Vector2): return u.distance_to(q) < 1.49)
+		lugares_ok = lugares_ok and not novo.fixos.any(func(f: Rect2): return f.has_point(q))
+		if not c.na_praca(q):
+			fora_da_praca += 1
+			lugares_ok = lugares_ok and not c.ligado(q, true) and rn.reservas.keys().all(func(n: Node3D): return Vector2(n.position.x, n.position.z).distance_to(q) >= 1.49)
+		lugares.append(q)
+	rn.moradores.assign(de_verdade)
+	rn.lugares_na_praca.clear()
+	print("Sem casa além dos assentos: ", fora_da_praca, " em volta da praça")
+	resultados.sem_casa_espalhados = lugares_ok and fora_da_praca >= 10
 	novo.free()
 	antiga.free()
 	var caminho := "user://mapa-%d.save" % Time.get_ticks_usec()

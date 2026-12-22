@@ -30,6 +30,8 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**Correções das revisões do GPT (22 dez)** · Pedrada perto de casa (reacomodação em `rotinas.derrubar`), sem-teto além dos 32 assentos em volta da praça, parada do passeio fora de árvore e pedra (`parada_livre`), limites de 25 e 90 m sem folga pra praça e templo. Pelo Claude, com revisão separada; falta o GPT revisar. ALD-17 a ALD-19 na [bateria](testes/bateria-jogando.md).
+
 **Passeio perto e longe (item 32a)** · Na main em 22 dez, pelo Claude, com revisão separada; falta o GPT revisar. Sem tarefa, o aldeão passeia perto (25 m) ou longe (rede inteira, 90 m) e às vezes vai a um ponto de grama dos arredores, preferindo a rua no caminho (`rota_de_passeio` em `rotinas.gd`). Parte (b) (paradas, conversas, reza espaçada) guardada. Conferir ALD-17 na [bateria](testes/bateria-jogando.md).
 
 **Mapa inicial novo (item 1)** · Na main em 22 dez, pelo Claude, com revisão separada do Claude; falta o GPT revisar (lista em pendente-gpteco no projeto do Claude). Partida nova sem as ruas de terra: praça e rua de pedra a 70% (`Escala.PRACA`), estradas novas a 70% (`Escala.ESTRADA`), casas iniciais na rua de pedra. `avora.mapa` (1 = antigo, 2 = novo) é decidido pela partida antes de montar a ilha, pelo save que vai abrir; saves sem o campo `mapa` ficam no mapa antigo. Em `construcao.gd`, `PRACA`, `MEIA_LARGURA`, `COLUNAS` e `LADRILHO` viraram variáveis do mapa. Conferências MAP-01 a MAP-07 na [bateria](testes/bateria-jogando.md).

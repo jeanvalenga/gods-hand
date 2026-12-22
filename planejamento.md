@@ -53,6 +53,7 @@ Jean encerrou a rodada de desempenho em 20/12. A próxima começa após o balanc
 
 Com 1.500 moradores de longe, as chamadas de desenho caíram de cerca de 12.400 para 700. Na GTX, com 1.000 a 1.500 de perto, a física chegou a três passos por quadro e 17–24 ms. Na RX, quadros isolados de 818 ms com 300 e 308 ms com 1.500 de perto exigem investigação. Compilação de shaders é uma hipótese.
 
+- Sorteio de passeio na grama (`livre_para_passeio` e `parada_livre` em `rotinas.gd`) varre todas as árvores e pedras. Trocar por consulta por setores (GPT, 22 dez: 0,06 ms com 66 recursos, 0,52 ms com 1.566).
 - Comparar limites de passos de física sem desacelerar a simulação. Testar qualidade com sombras de 2.048 ou 1.024 px, alcance ajustável e MSAA desligável.
 - Medir o primeiro desenho e o aquecimento de shaders. Comparar Compatibility e Forward+ na GTX 1050 Ti antes de decidir a migração. Repetir nas mesmas condições da tabela.
 - **Cidades grandes (decidido com o Jean em 19 dez, depois da Alpha 0.1).** Uma etapa própria de otimização mira até 1.500 aldeões: detalhe por distância nos modelos (LOD), desenho em lote dos distantes (instancing) e IA com menos atualizações para quem está longe (a primeira parte desta, com animação e ritmo próprio acima de 60 moradores, entrou em 19 dez). Se não couber no PC mínimo da Steam (GTX 1650), o teto da cidade fica entre 800 e 1.000 aldeões.
