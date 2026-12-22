@@ -93,11 +93,20 @@ const MAX_ESTRADA = 120.0
 # O desvio é medido no plano, do começo da reta atual até o mouse. Até RETA_ATE mantém a reta,
 # entre RETA_ATE e CURVA_DESDE suaviza a mudança, acima disso é curva. Perto de 45° ou 90° da
 # estrada de origem (até ENCAIXE_ANGULO), encaixa no ângulo. Shift: livre. Ctrl: reta perfeita.
-const RETA_ATE = deg_to_rad(4.0)
-const CURVA_DESDE = deg_to_rad(8.0)
 const ENCAIXE_ANGULO = deg_to_rad(3.0)
-# Filtro de tremida: perto do começo da reta, o desvio conta como se o mouse estivesse a esta distância.
-const DISTANCIA_DO_DESVIO = 6.0
+# Item 21 (Jean 21 dez): o encaixe mede a distância do mouse à linha reta, não o ângulo, e vale igual
+# em rua curta ou comprida. Gruda a até GRUDA m da continuação da rua de origem, de 90° ou de 45°
+# dela; depois de grudado, só solta passando de SOLTA m. Sem encaixe, a ponta segue reta até RETA_ATE m
+# de desvio e vira curva aos poucos até CURVA_DESDE m.
+const GRUDA = 0.8
+const SOLTA = 1.6
+const GRUDA_ANGULO = deg_to_rad(8.0)
+const GRUDA_DESDE = 3.0
+const SOLTA_VIRADA = 1.0
+var reta_seguida := false
+const RETA_ATE = 0.6
+const CURVA_DESDE = 1.6
+var reta_grudada := Vector2.ZERO
 # Paralelismo (Jean 20 dez): com outra estrada perto (de 0,6 m de folga entre as beiras até 15 m de eixo
 # a eixo) e quase paralela (até ENCAIXE_PARALELO), a ponta segue a direção dela. A guia pontilhada
 # dourada mostra, à frente da ponta, a direção encaixada (rua vizinha ou 45°/90° da rua de origem).
@@ -387,6 +396,7 @@ func cancelar() -> void:
 	direcao_inicial = Vector2.ZERO
 	normal_inicial = Vector2.ZERO
 	grude_alvo = null
+	reta_grudada = Vector2.ZERO
 	ultimo_trecho = null
 	angulo = null
 	giro_manual = false
@@ -996,6 +1006,48 @@ func paralela_perto(p: Vector2, mira: Vector2) -> Vector2:
 					melhor = d
 	return melhor
 
+# Item 21: direção de encaixe para o mouse c, com a reta saindo de base. 45°/90°/continuação da rua de
+# origem pela distância do mouse à reta (com histerese); senão, paralela a uma rua vizinha.
+func encaixe_por_distancia(base: Vector2, c: Vector2, ponta: Vector2, rumo := Vector2.ZERO) -> Vector2:
+	var ate := c - base
+	# Reta que a estrada já seguia solta com SOLTA; virada de 45°/90° pega no caminho solta antes, senão
+	# uma curva (uma volta, um retorno) vira quadrado.
+	var solta := SOLTA if reta_seguida else SOLTA_VIRADA
+	if reta_grudada != Vector2.ZERO and ate.dot(reta_grudada) > 0.3 and absf(reta_grudada.cross(ate)) <= solta:
+		return reta_grudada
+	reta_grudada = Vector2.ZERO
+	var eixo := eixo_da_origem()
+	var menor := GRUDA
+	# No meio de uma curva a estrada ainda vem atrás do mouse: só gruda saindo da origem ou depois de
+	# GRUDA_DESDE m de reta (a estrada já assentou na direção do mouse).
+	if trilha.size() > 1 and base.distance_to(ponta) < GRUDA_DESDE:
+		return Vector2.ZERO if base.distance_to(c) <= 0.5 else paralela_perto(ponta, base.direction_to(c))
+	# Só com rua ou praça na origem (é dela que saem os 45° e 90°). Com o mouse ainda muito perto da
+	# origem qualquer direção cabe na distância: para grudar, até GRUDA_ANGULO da reta.
+	for k in (8 if origem_com_eixo() else 0):
+		var candidata := eixo.rotated(k * PI / 4)
+		var distancia := absf(candidata.cross(ate))
+		# Seguir reto na direção em que a estrada já vai: pela distância. Virar para outra (45°, 90°): o mouse
+		# também tem de mirar nela (ENCAIXE_ANGULO), senão uma curva que passa perto gruda sem querer.
+		var mesma := rumo != Vector2.ZERO and absf(candidata.angle_to(rumo)) < deg_to_rad(1.0)
+		var limite := GRUDA_ANGULO if mesma else ENCAIXE_ANGULO
+		if ate.dot(candidata) > 0.3 and distancia <= menor and absf(candidata.angle_to(ate)) <= limite:
+			menor = distancia
+			reta_grudada = candidata
+			reta_seguida = mesma
+	if reta_grudada != Vector2.ZERO:
+		return reta_grudada
+	return paralela_perto(ponta, base.direction_to(c)) if base.distance_to(c) > 0.5 else Vector2.ZERO
+
+func origem_com_eixo() -> bool:
+	var ini: Vector2 = inicio
+	if na_praca(ini, -2.0):
+		return true
+	for r in vias:
+		if ini.distance_to(Geometry2D.get_closest_point_to_segment(ini, r.a, r.b)) < r.raio + 1.5:
+			return true
+	return false
+
 # 45°/90° da rua de origem primeiro; senão, paralela a uma rua vizinha.
 func encaixe_do_tracado(p: Vector2, mira: Vector2) -> Vector2:
 	var angular := encaixe_angular(mira, eixo_da_origem())
@@ -1068,7 +1120,7 @@ func tracar_reta(c: Vector2) -> void:
 	trilha.resize(1)
 	var ini: Vector2 = inicio
 	var mira := ini.direction_to(c)
-	var encaixado := encaixe_do_tracado(ini, mira)
+	var encaixado := encaixe_por_distancia(ini, c, ini, direcao_inicial)
 	var direcao := encaixado if encaixado != Vector2.ZERO else mira
 	var alcance := minf((c - ini).dot(direcao), MAX_ESTRADA)
 	if (c - ini).dot(direcao) > MAX_ESTRADA + PASSO:
@@ -1128,12 +1180,11 @@ func seguir_mouse(c: Vector2) -> void:
 		var rumo := trilha[trilha.size()-2].direction_to(ponta) if trilha.size() >= 2 else saida
 		if modo == "assistido":
 			var base := comeco_da_reta()
-			var mira := base.direction_to(c) if base.distance_to(c) > 0.5 else direcao
-			var encaixado := encaixe_do_tracado(ponta, mira)
+			var encaixado := encaixe_por_distancia(base, c, ponta, rumo)
+			# Item 21: desvio em metros do mouse à reta em que a ponta está.
 			var desvio := INF
-			if rumo != Vector2.ZERO:
-				var adiante := (c - base).dot(rumo)
-				desvio = atan2(absf(rumo.cross(c - base)), maxf(adiante, DISTANCIA_DO_DESVIO)) if adiante > 0 else PI
+			if rumo != Vector2.ZERO and (c - base).dot(rumo) > 0:
+				desvio = absf(rumo.cross(c - base))
 			# O encaixe em 45°/90° vem antes de manter a reta: puxa a reta quase certa para o ângulo exato.
 			if encaixado != Vector2.ZERO:
 				direcao = encaixado

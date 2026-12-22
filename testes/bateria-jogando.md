@@ -113,7 +113,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 |---|---|---|---|
 | EST-01 | (32) Estrada nova do meio de uma pronta → emenda com cantos arredondados, piso igual, beirada da antiga não atravessa | OK 21/12 | Bug visto depois (15:21): tijolos sobrepostos e rasgo na emenda, inclusive com curva. P#3 |
 | EST-02 | (33) Puxar do meio de outra e Esc antes de confirmar → cantos somem, rua original como era | OK 21/12 | |
-| EST-03 | (34) Puxar tremendo a mão e por cima de morro → sai reta; curvas e saída a 90°; Shift traço livre, Ctrl reta perfeita | OK 21/12 | Instável depois: às vezes sai do reto. P#21 |
+| EST-03 | (34) Puxar tremendo a mão e por cima de morro, em rua curta e comprida → sai reta e não solta com uma mexida pequena (só afastando ~1,5 m da linha); continuação reta, 90° e 45° da rua de origem grudam com a guia dourada; curva e volta seguem o mouse sem virar quadrado; Shift traço livre, Ctrl reta perfeita | Não conferido | Item 21 (Rodada E, 22/12): encaixe por distância com histerese |
 | EST-04 | (35) Estrada quase paralela a outra → encaixa com guia dourada pontilhada, que some ao sair ou com Shift; não aparece em ponta reta sem vizinha | OK 21/12 | |
 | EST-05 | (36) Puxar do meio de rua pronta e em obra → anel no ponto de saída, largura certa; passar por cima ou cruzar no meio fica vermelho | OK 21/12 | |
 | EST-06 | (37) Puxar da ponta de rua pronta e em obra, chegando de lado → anel e curva sem quina; em morro e beira d'água prévia colada no chão; arrastar perto da rua longe da ponta mexe a câmera | OK 21/12 | |
