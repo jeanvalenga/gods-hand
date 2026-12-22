@@ -629,6 +629,11 @@ func mouse_na_interface() -> bool:
 # A beirada em volta do menu do Tutu também conta: o menu fica em cima dele e o raio ali já vai longe.
 const MARGEM_DO_MENU := 24.0
 
+func descartar_movimentos_em(area: Rect2) -> void:
+	eventos.assign(eventos.filter(func(e: InputEventMouse): return not (e is InputEventMouseMotion and area.has_point(e.position))))
+	congelado_ate_mexer = true
+	camera_ao_congelar = camera.global_transform
+
 func terreno() -> Variant:
 	if mouse_na_interface():
 		congelado_ate_mexer = true

@@ -4647,6 +4647,34 @@ func testar_impacto_de_pedra(vila) -> bool:
 		acompanhar_queda(vila, m, 6)
 		vila.tutu.alinhar(alinhamento - vila.milagres.alinhamento)
 	print("Pedra arremessada de perto: ", de_perto)
+	# Revisão do GPT (22 dez): quicando entre dois aldeões, a pedra acerta cada um no máximo uma vez a cada
+	# 0,4 s (antes guardava só o último e voltava a acertar o primeiro).
+	var outro = r.moradores[0] if r.moradores[0] != m else r.moradores[1]
+	m.esperar()
+	outro.esperar()
+	m.corpo.position = campo
+	outro.corpo.position = vila.solo_em(campo + Vector3(1.1, 0, 0))
+	vila.tempo += 1.0
+	pedra.position = campo + Vector3(0.55, 0.6, 0)
+	vila.voos[pedra] = Vector3(-14, 0, 0)
+	var contatos := {m.corpo.get_instance_id(): 0, outro.corpo.get_instance_id(): 0}
+	var vistos := {}
+	for i in 24:
+		if pedra not in vila.voos:
+			break
+		vila.tempo += 1.0 / 60
+		vila.pedras.avancar(vila, pedra, 1.0 / 60)
+		var batidas: Dictionary = pedra.get_meta("batidas", {})
+		for id in contatos:
+			if batidas.has(id) and batidas[id] != vistos.get(id, -1.0):
+				vistos[id] = batidas[id]
+				contatos[id] += 1
+	vila.voos.erase(pedra)
+	print("Pedra entre dois aldeões, contatos em 0,4 s: ", contatos.values())
+	resultados.entre_dois = contatos.values().all(func(n): return n <= 1) and contatos.values().any(func(n): return n == 1)
+	acompanhar_queda(vila, m, 6)
+	acompanhar_queda(vila, outro, 6)
+	vila.tutu.alinhar(alinhamento - vila.milagres.alinhamento)
 	resultados.de_perto_nao_atravessa = de_perto.values().all(func(x): return x) and batidas_seguidas == 0
 	# Arremessada pousando a 2 m dele, sem tocar: nada (antes derrubava a até 2,6 m).
 	m.esperar()
@@ -4817,6 +4845,23 @@ func testar_mao_no_menu(vila) -> bool:
 	t.atualizar(0.1, vila.terreno())
 	t.seguir = seguir_antes
 	resultados.fechou_e_continua = depois_de_fechar == real and (t.caminho.is_empty() or Vector2(t.caminho[-1].x, t.caminho[-1].y).distance_to(Vector2(real.x, real.z)) < 4.0)
+	t.parar()
+	# Revisão do GPT (22 dez): o movimento na beirada do menu ainda na fila (antes do passo de física) e o
+	# clique em Seguir no mesmo intervalo. O movimento pendente da interface é descartado ao fechar.
+	t.menu.show()
+	t.menu.reset_size()
+	t.posicionar_menu()
+	vila.cursor = caixa.get_center()
+	vila.terreno()
+	var na_fila := InputEventMouseMotion.new()
+	na_fila.position = t.menu.get_global_rect().end + Vector2(8, 8)
+	vila.eventos.append(na_fila)
+	t.chamar_tutu()
+	vila._physics_process(1.0 / 60)
+	var depois_da_fila = vila.terreno()
+	t.atualizar(0.1, depois_da_fila)
+	resultados.fila_descartada = depois_da_fila == real and (t.caminho.is_empty() or Vector2(t.caminho[-1].x, t.caminho[-1].y).distance_to(Vector2(real.x, real.z)) < 4.0)
+	t.seguir = seguir_antes
 	t.parar()
 	# Mexendo a câmera (teclado), o ponto também volta a valer.
 	var alvo_antes: Vector3 = vila.alvo

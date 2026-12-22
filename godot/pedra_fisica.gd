@@ -4,6 +4,7 @@ const Escala = preload("res://escala.gd")
 # A ilha usa um mapa de alturas e caixas de ocupação, sem corpos rígidos
 # para cada árvore. Integrar só as pedras e troncos em movimento, em passos curtos.
 const G := 30.0
+const INTERVALO_BATIDA := 0.4
 
 func avancar(v, pedra: Node3D, dt: float, tronco := false) -> void:
 	var caixa: AABB = v.caixas[pedra]
@@ -151,8 +152,9 @@ func obstaculo(v, pedra: Node3D, ponto: Vector3, raio: float, vel: Vector3, tron
 			var delta := Geometry2D.get_closest_point_to_segment(b, p, ponta) - b
 			d = Vector3(delta.x, 0, delta.y)
 		elif pessoa and d.length_squared() < (raio+tamanho)**2:
-			# Uma batida por aldeão: logo depois de quicar nele, a pedra (ainda encostada) não bate de novo.
-			if pedra != null and pedra.get_meta("bateu_em", 0) == outro.get_instance_id() and v.tempo - float(pedra.get_meta("bateu_quando", -INF)) < 0.4:
+			# Uma batida por aldeão a cada 0,4 s, guardada por aldeão nesta pedra: quicando entre dois, ela
+			# não volta a acertar o primeiro logo em seguida.
+			if pedra != null and v.tempo - float(pedra.get_meta("batidas", {}).get(outro.get_instance_id(), -INF)) < INTERVALO_BATIDA:
 				continue
 			# Item 27: bateu no corpo (de lado ou de cima). A força decide cambalear ou cair, e a pedra
 			# quica pro lado em vez de parar em cima dele.
@@ -177,8 +179,12 @@ func obstaculo(v, pedra: Node3D, ponto: Vector3, raio: float, vel: Vector3, tron
 						v.impacto_de_pedra(m, normal * -contra, peso)
 						break
 				if pedra != null:
-					pedra.set_meta("bateu_em", outro.get_instance_id())
-					pedra.set_meta("bateu_quando", v.tempo)
+					var batidas: Dictionary = pedra.get_meta("batidas", {})
+					for id in batidas.keys():
+						if v.tempo - batidas[id] >= INTERVALO_BATIDA:
+							batidas.erase(id)
+					batidas[outro.get_instance_id()] = v.tempo
+					pedra.set_meta("batidas", batidas)
 				return normal
 			continue
 		if d.length_squared() > (raio+tamanho)**2 or vel.dot(d) >= 0:

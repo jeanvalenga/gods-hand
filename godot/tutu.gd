@@ -127,9 +127,16 @@ func alinhar(valor: int) -> void:
 	magia.alinhamento = clampi(magia.alinhamento + valor, -100, 100)
 	barra.value = magia.alinhamento
 
+# Revisão do GPT (22 dez): o movimento do mouse na beirada do menu pode estar na fila esperando o próximo
+# passo de física quando o botão é clicado. Ele é descartado ao fechar pelo botão, senão a mão (e o Tutu
+# seguindo) iria pro ponto lá no fundo atrás do menu.
+func fechar_menu_pelo_botao() -> void:
+	vila.descartar_movimentos_em(menu.get_global_rect().grow(vila.MARGEM_DO_MENU))
+	menu.hide()
+
 func ensinar(carinho: bool) -> void:
 	vila.mao.ensinar(carinho)
-	menu.hide()
+	fechar_menu_pelo_botao()
 	var sinal := 1 if carinho else -1
 	alinhar(3 * sinal)
 	var aprendizado := 0.06
@@ -147,7 +154,7 @@ func reagir(carinho: bool) -> void:
 	animacao.reagir("carinho" if carinho else "tapa")
 
 func chamar_tutu() -> void:
-	menu.hide()
+	fechar_menu_pelo_botao()
 	if carga:
 		vila.voos[carga] = Vector3.ZERO
 	carga = null
