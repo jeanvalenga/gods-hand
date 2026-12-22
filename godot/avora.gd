@@ -1050,6 +1050,23 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			missao("Mar")
 		return
 	var pedra := objeto.scene_file_path.ends_with("/pedra.glb")
+	# Item 8 (Jean 21 dez): árvore ou pedra solta (ou parada pela física) em cima de prédio pronto não
+	# fica dentro nem em cima dele: vai pro chão do lado, como as pilhas de uma obra.
+	var ao_lado := false
+	# A entrega no armazém vale pelo ponto onde caiu, antes de qualquer desvio.
+	if fonte and armazens.proximo(Vector2(solo.x, solo.z)) == null:
+		var em_cima: Vector2 = rotinas.plano(objeto.position) if fisica else Vector2(solo.x, solo.z)
+		var lote_embaixo = predio_embaixo(em_cima, 0.1)
+		# Parada pela física, a base pode ficar fora e o tronco deitado em cima do telhado: vale o meio dele.
+		if lote_embaixo == null and fisica and objeto in caixas:
+			em_cima = rotinas.plano(objeto.to_global(caixas[objeto].get_center()))
+			lote_embaixo = predio_embaixo(em_cima, 0.1)
+		if lote_embaixo != null:
+			var lado = lugar_ao_lado(lote_embaixo, em_cima, 1.0)
+			if lado != null:
+				objeto.position = lado
+				solo = lado
+				ao_lado = true
 	var p := Vector2(solo.x,solo.z)
 	var armazem: Node3D = armazens.proximo(p) if fonte else null
 	if armazem:
@@ -1073,6 +1090,10 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			remover_arvore(objeto)
 			return
 		if fisica:
+			if ao_lado:
+				# Deitada no chão (mesmo rumo), como a física deixaria; acomoda pra o tronco não voltar pra dentro.
+				objeto.rotation = Vector3(0, objeto.rotation.y, PI / 2)
+				acomodar(objeto, solo)
 			lenha.marcar(objeto)
 			return
 		# A árvore ocupa espaço diferente deitada. Definir a posição do tronco antes de acomodar.
@@ -1186,6 +1207,41 @@ func bate_no_lote(lote: Rect2, area: Rect2) -> bool:
 		if absf(d.dot(e)) >= eixo[1] + r_area:
 			return false
 	return true
+
+# Item 8: lote do prédio pronto (caixa girada, com folga) que fica embaixo do ponto, ou null.
+func predio_embaixo(p: Vector2, folga := 0.0) -> Variant:
+	for lote: Rect2 in solidos_dos_lotes():
+		if not lote.grow(folga).has_point(p):
+			continue
+		var s: Dictionary = _solidos[lote]
+		var l: Vector3 = s.inversa * Vector3(p.x - s.centro.x, 0, p.y - s.centro.z)
+		if absf(l.x) < s.meia.x + folga and absf(l.z) < s.meia.z + folga:
+			return lote
+	return null
+
+# Item 8: no chão colado ao prédio, como as pilhas de uma obra (na borda do lote), do lado de onde veio
+# a mão. Tenta oito rumos e depois um pouco mais longe; chão firme, fora de outros prédios e lotes.
+func lugar_ao_lado(lote: Rect2, de: Vector2, raio: float) -> Variant:
+	var s: Dictionary = solidos_dos_lotes().get(lote, {})
+	if s.is_empty():
+		return null
+	var c := Vector2(s.centro.x, s.centro.z)
+	var rumo := c.direction_to(de)
+	if rumo.is_zero_approx():
+		rumo = Vector2(s.giro.z.x, s.giro.z.z).normalized()
+	for longe in [0.0, 1.2, 2.4, 3.6, 5.0]:
+		for giro_rumo in [0.0, PI / 4, -PI / 4, PI / 2, -PI / 2, PI * 0.75, -PI * 0.75, PI]:
+			var d := rumo.rotated(giro_rumo)
+			var dl: Vector3 = s.inversa * Vector3(d.x, 0, d.y)
+			var ate_a_borda := minf(s.meia.x / maxf(absf(dl.x), 0.001), s.meia.z / maxf(absf(dl.z), 0.001))
+			var q: Vector2 = c + d * (ate_a_borda + raio + 0.25 + longe)
+			var area_q := Rect2(q - Vector2.ONE * raio, Vector2.ONE * raio * 2)
+			if fixos.any(func(f: Rect2): return bate_no_lote(f, area_q)):
+				continue
+			var solo = solo_em(Vector3(q.x, 0, q.y))
+			if solo != null and solo.y >= 0.8:
+				return solo
+	return null
 
 # Ponto dentro do prédio pronto, abaixo do telhado: devolve a saída mais curta (horizontal) e o topo.
 func dentro_de_predio(ponto: Vector3) -> Dictionary:

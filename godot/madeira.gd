@@ -141,6 +141,12 @@ func soltar(n: MeshInstance3D, solo: Variant) -> void:
 		n.position = solo
 		n.rotation = Vector3.ZERO
 		n.set_meta("patio", false)
+		# Item 8: solta em cima de prédio pronto, a pilha fica no chão ao lado dele.
+		var lote_embaixo = v.predio_embaixo(v.rotinas.plano(solo), 0.7)
+		if lote_embaixo != null:
+			var lado = v.lugar_ao_lado(lote_embaixo, v.rotinas.plano(solo), 0.7)
+			if lado != null:
+				n.position = lado
 		var local: Node3D = v.armazens.proximo(v.rotinas.plano(solo))
 		if local:
 			# A própria pilha não pode receber o seu excedente.

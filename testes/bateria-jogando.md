@@ -164,7 +164,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | MAO-14 | (70) Soltar árvore parada na praça, rua de pedra e estrada → fica deitada, continua lá após salvar/carregar, Tutu leva ao depósito | OK 21/12 | No mapa novo não há rua de terra (Auto OK 22/12 na rua de pedra) |
 | MAO-15 | Mão passando sobre telhados, copas e pedras → não entra dentro deles | Não conferido | Ainda entra. P#2 |
 | MAO-17 | Arremessar pedra e árvore contra uma casa: baixo, pelo canto (na diagonal da casa girada) e por cima do telhado → baixo bate na parede e volta; no canto só bate onde tem parede; por cima do telhado passa; pedra que cai no telhado escorrega pra fora e para no chão, nunca dentro da casa; parada colada na parede não pula pra longe | Não conferido | Item 19, 22/12. Auto OK na suíte avora (testar_parede_das_casas) |
-| MAO-16 | Soltar pilha, árvore ou pedra em cima de prédio pronto → não fica dentro dele | Falhou 21/12 | Entra na casa. P#8, P#10 |
+| MAO-16 | Soltar pilha de madeira, pilha de pedra, árvore e pedra em cima de uma casa pronta (e arremessar uma árvore pra parar no telhado) → vai pro chão encostado nela, do lado de onde veio a mão, nunca dentro nem em cima; em obra e armazém continua sendo entrega | Não conferido | Item 8, 22/12 (Falhou 21/12 antes da correção). Auto OK na suíte avora |
 
 ## Tutu
 

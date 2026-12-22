@@ -258,6 +258,7 @@ func testar() -> void:
 	ok = (await testar_pouso(vila)) and ok
 	ok = (await testar_arvore_rigida(vila)) and ok
 	ok = testar_parede_das_casas(vila) and ok
+	ok = testar_nada_dentro_de_predio(vila) and ok
 	ok = (await testar_encosta(vila)) and ok
 	ok = testar_ritmo_longe(vila) and ok
 	ok = testar_curvas(vila) and ok
@@ -4458,6 +4459,67 @@ func testar_parede_das_casas(vila) -> bool:
 	resultados.bate_embaixo = bateu_baixo
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Parede das casas ", resultados, " ", ok)
+	return ok
+
+# Item 8 (Jean 21 dez): pilha, árvore ou pedra solta em cima de prédio pronto fica no chão ao lado dele,
+# encostada, do lado de onde veio a mão. A árvore parada pela física em cima do telhado também desce.
+func testar_nada_dentro_de_predio(vila) -> bool:
+	var r = vila.rotinas
+	var resultados := {}
+	# A casa mais longe do Tutu (perto dele, ele come a árvore solta) e dos armazéns (lá é entrega).
+	var casas: Array = vila.construcao.casas_em_ordem()
+	casas.sort_custom(func(a, b): return a.global_position.distance_to(vila.tutu.corpo.position) > b.global_position.distance_to(vila.tutu.corpo.position))
+	casas = casas.filter(func(c): return vila.armazens.proximo(r.plano(c.global_position)) == null)
+	var casa: Node3D = casas[0]
+	var lote: Rect2
+	for f: Rect2 in vila.fixos:
+		if f.has_point(r.plano(casa.global_position)) and (lote == Rect2() or f.get_area() < lote.get_area()):
+			lote = f
+	var s: Dictionary = vila.solidos_dos_lotes()[lote]
+	var centro := Vector2(s.centro.x, s.centro.z)
+	var chao_meio = vila.solo_em(Vector3(centro.x, 0, centro.y))
+	var lado_mao: Vector2 = centro + Vector2(s.giro.z.x, s.giro.z.z).normalized() * 0.6
+	var chao_mao = vila.solo_em(Vector3(lado_mao.x, 0, lado_mao.y))
+	var encostado := func(p: Vector3) -> bool:
+		var d := Vector2(p.x, p.z).distance_to(centro)
+		return not dentro_da_casa(vila, lote, p + Vector3.UP * 0.1, 0.0) and d < s.meia.x * 1.5 + 2.5 and absf(p.y - vila.solo_em(p).y) < 1.0
+	# Pilha de madeira e de pedra.
+	for tipo in ["madeira", "pedra"]:
+		var pilha: MeshInstance3D = vila.lenha.criar(chao_meio, 3, false, tipo)
+		vila.lenha.soltar(pilha, chao_mao)
+		resultados["pilha_" + tipo] = encostado.call(pilha.position) and vila.lenha.pilhas[pilha].quantidade == 3
+		# Do lado de onde veio a mão.
+		resultados["pilha_" + tipo] = resultados["pilha_" + tipo] and (Vector2(pilha.position.x, pilha.position.z) - centro).dot(lado_mao - centro) > 0
+		vila.lenha.pilhas[pilha].quantidade = 0
+		vila.lenha.atualizar(pilha)
+	# Pedra e árvore soltas paradas em cima da casa.
+	var pedra: Node3D = r.reservas.keys().filter(func(n): return is_instance_valid(n) and n in vila.caixas and n.scene_file_path.ends_with("/pedra.glb") and n not in vila.voos).back()
+	var arvore: Node3D = r.reservas.keys().filter(func(n): return is_instance_valid(n) and n in vila.caixas and not n.scene_file_path.ends_with("/pedra.glb") and n not in vila.voos and r.reservas[n] > 0).back()
+	for objeto in [pedra, arvore]:
+		var antes: Vector3 = objeto.position
+		var giro_antes: Vector3 = objeto.rotation
+		objeto.position = chao_mao
+		vila.pousar(objeto, chao_mao, Vector3.ZERO)
+		resultados["solta_" + ("pedra" if objeto == pedra else "arvore")] = objeto in vila.caixas and encostado.call(objeto.position) and not vila.sobreposto_na_fisica(objeto)
+		if not resultados["solta_" + ("pedra" if objeto == pedra else "arvore")]:
+			print("Solta ", objeto.name, " em ", objeto.position, " centro ", s.centro, " caixas ", objeto in vila.caixas, " dentro ", dentro_da_casa(vila, lote, objeto.position + Vector3.UP * 0.1, 0.0), " sobreposto ", vila.sobreposto_na_fisica(objeto), " tutu ", vila.tutu.corpo.position)
+		vila.lenha.liberar(objeto)
+		objeto.position = antes
+		objeto.rotation = giro_antes
+	# Árvore parada pela física deitada em cima do telhado: desce pro chão ao lado, deitada, fora da casa.
+	var antes_arvore: Vector3 = arvore.position
+	var giro_arvore: Vector3 = arvore.rotation
+	# Inclinada (a física a deixou meio de pé, apoiada na beira do telhado): desce deitada.
+	arvore.rotation = Vector3(0, 0.4, PI / 4)
+	arvore.position = s.centro + Vector3.UP * (s.meia.y + 0.3) - arvore.basis.y * vila.caixas[arvore].end.y * arvore.scale.y * 0.5
+	vila.pousar(arvore, arvore.position, Vector3.ZERO, false, true, true)
+	var meio_arvore: Vector3 = arvore.to_global(vila.caixas[arvore].get_center())
+	resultados.desce_do_telhado = vila.arvore_deitada(arvore) and not dentro_da_casa(vila, lote, meio_arvore - Vector3.UP * 0.5, 0.0) and arvore.position.y < vila.solo_em(arvore.position).y + 1.5 and not vila.sobreposto_na_fisica(arvore)
+	vila.lenha.liberar(arvore)
+	arvore.position = antes_arvore
+	arvore.rotation = giro_arvore
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Nada dentro de prédio pronto ", resultados, " ", ok)
 	return ok
 
 func dentro_da_casa(vila, lote: Rect2, ponto: Vector3, folga: float) -> bool:
