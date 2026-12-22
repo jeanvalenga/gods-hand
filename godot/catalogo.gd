@@ -21,6 +21,9 @@ class Ficha:
 	var vagas := 0
 	var pontos: Dictionary[String, NodePath] = {}
 	var permite_oracao := false
+	# Item 18 (Jean 21 dez): construtores ao mesmo tempo. Casa, santuário, totem e armazém até 3;
+	# só os prédios bem maiores (Fase 3) passam disso, até 4.
+	var construtores := 3
 	# 2.2.5 · Pares (fração do trabalho, fração da altura do modelo à mostra).
 	# Fundação até 20%, paredes até 80% (topo das paredes perto de 58% da altura) e telhado no fim.
 	var etapas := PackedVector2Array([Vector2(0, 0), Vector2(FIM_DA_FUNDACAO, 0.08), Vector2(FIM_DAS_PAREDES, 0.58), Vector2(1, 1)])

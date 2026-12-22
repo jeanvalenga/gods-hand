@@ -502,6 +502,34 @@ func testar_copiar_obra() -> void:
 	var longe: bool = not o.placa.visible
 	c.posicionar_barras(o.alvo)
 	conferir(sem_mao and longe and o.placa.visible,"Placa da obra só com a mão em cima")
+	# Item 18 (Rodada D): até 3 construtores nos prédios de agora; cada um a mais rende menos.
+	var r = v.rotinas
+	var fichas_ok: bool = ["Casa","Santuário","Totem","Armazém"].all(func(t): return c.fichas[t].construtores == 3)
+	var ritmos := []
+	for n in [1,2,3]:
+		for i in r.moradores.size():
+			var m = r.moradores[i]
+			m.esperar()
+			if i < n:
+				m.obra = o
+				m.estado = "construir"
+		r.relogio += 0.1
+		ritmos.append(r.ritmo_da_equipe(o) * n)
+	for m in r.moradores:
+		m.esperar()
+	conferir(fichas_ok and is_equal_approx(ritmos[0],1.0) and is_equal_approx(ritmos[1],1.8) and is_equal_approx(ritmos[2],2.4),"Limite de 3 construtores e ganho menor a cada um (1; 1,8; 2,4)")
+	o.entregue = o.custo.duplicate()
+	c.conferir(o)
+	livres(v)
+	for i in 3000:
+		r.atualizar(0.1)
+		if o not in c.obras:
+			break
+		var equipe: int = r.moradores.filter(func(m): return m.obra == o).size()
+		if equipe > 3:
+			conferir(false,"Equipe passou de 3")
+			break
+	conferir(o not in c.obras,"Obra termina com a equipe limitada")
 	v.queue_free()
 
 # O recorte remove índices, mas conserva os vértices na malha do setor.

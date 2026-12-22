@@ -199,16 +199,21 @@ func equipe_completa() -> void:
 		var o = c.obras.back()
 		o.entregue = o.custo.duplicate()
 		c.conferir(o)
+		# Item 18 (Rodada D): equipe cheia rende a soma dos ganhos (3 construtores: 2,4 vezes), não 3.
+		var n: int = c.fichas[tipo].construtores
+		var rende := 0.0
+		for i in n:
+			rende += v.rotinas.GANHO_POR_CONSTRUTOR[mini(i, 3)]
 		var passos := 0
 		while o in c.obras and passos<1200:
 			passos += 1
-			for trabalhador in 3:
-				c.trabalhar(o,DT)
+			for trabalhador in n:
+				c.trabalhar(o,DT*rende/n)
 				if o not in c.obras:
 					break
 		var duracao := passos*DT
 		print(tipo," equipe completa ",duracao," s")
-		if o in c.obras or absf(duracao-o.total/3.0)>DT+0.001:
+		if o in c.obras or absf(duracao-o.total/rende)>DT+0.001:
 			sucesso = false
 	v.queue_free()
 	await process_frame

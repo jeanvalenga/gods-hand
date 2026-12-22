@@ -1111,7 +1111,8 @@ func convocar_obras(livres: Array[Morador]) -> void:
 			break
 		var estrada: bool = obra.tipo == "Estrada"
 		var equipe := moradores.filter(func(m): return m.obra == obra)
-		while equipe.size() < EQUIPE_ESTRADA and not livres.is_empty() and orcamento > 0:
+		var limite: int = EQUIPE_ESTRADA if estrada else c.fichas[obra.tipo].construtores
+		while equipe.size() < limite and not livres.is_empty() and orcamento > 0:
 			var vaga := 0
 			var destino: Vector3
 			var pedido := {}
@@ -1835,7 +1836,7 @@ func ponto_adiante(caminho: PackedVector2Array, p: Vector2, alcance: float) -> V
 
 func posto_de_obra(obra: Dictionary, i: int) -> Vector3:
 	var raio: float = vila.construcao.fichas[obra.tipo].raio_mundo() * sqrt(2.0) + 0.9 * Escala.ALDEAO
-	var angulo: float = obra.modelo.rotation.y + TAU*i/3 + 0.4
+	var angulo: float = obra.modelo.rotation.y + TAU*i/maxi(3, vila.construcao.fichas[obra.tipo].construtores) + 0.4
 	return obra.alvo + Vector3(sin(angulo),0,cos(angulo))*raio
 
 # Estrada: cada aldeão fica ao lado do seu trecho, alternando o lado da rua.
@@ -1847,6 +1848,25 @@ func posto_de_trecho(obra: Dictionary, k: int) -> Vector3:
 	return Vector3(p.x,0,p.y)
 
 const EQUIPE_ESTRADA = 3
+# Item 18: cada construtor a mais rende menos que o anterior (1º 100%, 2º +80%, 3º +60%, 4º +40%).
+# Números provisórios; os finais saem no balanceamento da Alpha junto com o ritmo (item 16).
+const GANHO_POR_CONSTRUTOR := [1.0, 0.8, 0.6, 0.4]
+
+# Parte de cada um: o rendimento da equipe que está construindo agora dividido por quantos são.
+# Contado uma vez por passo do relógio para cada obra.
+func ritmo_da_equipe(obra: Dictionary) -> float:
+	if obra.get("ritmo_em", -1.0) != relogio:
+		var n := 0
+		for outro in moradores:
+			if outro.obra == obra and outro.estado == "construir":
+				n += 1
+		n = maxi(n, 1)
+		var soma := 0.0
+		for i in n:
+			soma += GANHO_POR_CONSTRUTOR[mini(i, GANHO_POR_CONSTRUTOR.size() - 1)]
+		obra.ritmo_em = relogio
+		obra.ritmo = soma / n
+	return obra.ritmo
 
 # Pega o primeiro trecho livre da estrada. Se ele precisa de madeira e o aldeão não tem, passa no armazém antes.
 func pegar_trecho(m: Morador, obra: Dictionary) -> bool:
@@ -2308,7 +2328,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		construir_estrada(m, dt)
 		return
 	if m.estado == "construir":
-		vila.construcao.trabalhar(m.obra,dt)
+		vila.construcao.trabalhar(m.obra,dt * ritmo_da_equipe(m.obra))
 		if m.obra.feito >= m.obra.total or m.obra.get("parada", false):
 			m.esperar()
 		return

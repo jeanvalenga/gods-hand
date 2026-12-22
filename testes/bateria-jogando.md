@@ -88,7 +88,8 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | OBR-13 | (22) Casa e estrada em obra → sem a mão em cima nada aparece; mão parada sobre o lote (ou sobre a estrada em obra) → barra, estágio/contador e "Falta madeira" aparecem e somem ao tirar a mão; na estrada comprida a placa aparece onde a mão está; barra some ao concluir; Tutu e vitória sem porcentagem | Não conferido | Item 4 (Rodada D, 22/12) |
 | OBR-14 | (23) Copiar casa pronta, girar e construir; sem madeira molde vermelho; pronta ganha 3 vagas e morador entra pela porta; salvar com ele dentro → sai pela mesma porta, sem duplicar | OK 21/12 | |
 | OBR-16 | Mão vazia, clicar numa obra (fundação ou no meio) girada → vira molde do mesmo tipo e rotação; construir → obra nova do zero (contador 0); com madeira ou pedra na mão o clique na obra continua sendo entrega | Não conferido | Item 15 (Rodada D, 22/12) |
-| OBR-15 | (24) Sem árvores livres → aldeões parados 10–20 s (normal 1–5 s); soltar árvore → só um vai buscar; obra com até 3; pegar um com a mão → outro assume | OK 21/12 | P#18 limite por tamanho |
+| OBR-15 | (24) Sem árvores livres → aldeões parados 10–20 s (normal 1–5 s); soltar árvore → depois de uns 20 s só um vai buscar; casa, santuário, totem e armazém com até 3 construtores; pegar um com a mão → outro assume | Não conferido | Itens 18 e 24 (Rodada D, 22/12) |
+| OBR-17 | Obra com 1, 2 e 3 construtores → com mais gente termina mais rápido, mas cada um a mais ajuda menos (1; 1,8; 2,4 vezes); estrada continua por trecho | Não conferido | Item 18 (Rodada D, 22/12). Números provisórios até o balanceamento |
 | OBR-16 | (25) Obra de casa sem madeira por 1 min → ninguém anda sem rumo; soltar árvore → só um vai buscar | OK 21/12 | |
 
 ## Madeira e corte
