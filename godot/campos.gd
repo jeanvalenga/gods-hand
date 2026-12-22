@@ -7,10 +7,9 @@ extends RefCounted
 # entrega no celeiro são da 3D; o consumo, da 3E. Nesta rodada o campo pronto já nasce semeado (a obra
 # faz o preparo) e o dourado fica esperando.
 #
-# Os três campos do mapa viram campos de verdade, cada um num estágio: o mais perto do celeiro inicial
-# começa dourado, o do meio no começo do verde e o mais longe no começo do broto. Eles não saem com o
-# martelo (como o celeiro inicial). Os construídos são prédios do catálogo ("Campo", aba Vegetação):
-# obra de 2 madeiras, salvam pela obra e saem com o martelo.
+# Partida nova sem campos (Jean, 22 dez à noite; os fixos voltam na futura ilha introdutória). Os campos
+# são prédios do catálogo ("Campo", aba Vegetação): obra de 2 madeiras, salvam pela obra e saem com o
+# martelo. Saves da 3C com os três campos do mapa os ganham como campos normais (converter_do_mapa).
 #
 # O campo não bloqueia a passagem (aldeões, Tutu, árvores e pedras passam por cima, como antes) e não é
 # sólido para a física. Ele só impede casas, estradas e árvores novas em cima (construcao.livre).
@@ -32,10 +31,9 @@ const TRABALHO_POR_M2 := 2.7
 const CONSUMO_POR_MINUTO := 0.25
 # Chuva: vale para o campo que tem algum pedaço a até 10 m do centro dela (o alcance do apagar fogo).
 const ALCANCE_DA_CHUVA := 10.0
-# Campos do mapa no plano da cidade (u, v) com meia largura e meia profundidade. São os mesmos nos dois
-# mapas; antes da 3C eram só enfeite e ficavam fixos em construcao.livre.
+# Campos do mapa no plano da cidade (u, v), só pra converter saves da 3C (converter_do_mapa). Antes da 3C
+# eram só enfeite; desde 22 dez à noite a partida nova não tem campo nenhum.
 const DO_MAPA := [Vector2(-44, -17), Vector2(44, 17), Vector2(-15, 25)]
-const MEIA_DO_MAPA := Vector2(4.8, 4.5)
 const GIRO_DO_MAPA := 0.55
 const ESPERA := 0.4
 
@@ -47,12 +45,10 @@ class Campo:
 	var estagio := BROTO
 	var tempo := 0.0
 	var chuva := false
-	var inicial := false
 	var plantas: MultiMeshInstance3D
 	# Altura do chão no espaço do campo (x, z -> y). As plantas (e a terra dos campos do mapa) são
 	# montadas no primeiro passo da simulação, quando o chão já responde ao raio.
 	var relevo: Callable
-	var terra_no_relevo := false
 
 	# Ponto do mundo (x, z) no espaço do campo (eixos do lote).
 	func local(p: Vector2) -> Vector2:
@@ -72,7 +68,6 @@ class Campo:
 
 var v: Node3D
 var lista: Array[Campo] = []
-var iniciais: Array[Campo] = []
 # Campos em obra (modelo da obra -> Campo, sem plantas; a chave é o nó, porque o dicionário da obra
 # muda a cada passo). Ocupam o chão como os prontos: casa, estrada e árvore não
 # entram, outro campo pode encostar, e não bloqueiam a passagem nem entram nos fixos.
@@ -160,44 +155,39 @@ func semear(c: Campo) -> void:
 
 # --- Campos do mapa e construídos -----------------------------------------------------------------
 
-# Os três campos do mapa, chamados pela ilha (avora.preparar_ilha) depois do celeiro inicial. O modelo
-# antigo (enfeite) sai; cada um ganha terra e plantas no relevo.
+# Jean (22 dez, à noite): partida nova sem campos. O modelo antigo dos três campos do mapa (enfeite) só
+# esconde. Os campos iniciais fixos voltam numa futura ilha introdutória (planejamento).
 func criar_iniciais() -> void:
 	var antigo := v.get_node_or_null("Campo") as Node3D
 	if antigo:
 		antigo.hide()
-	var c = preload("res://construcao.gd")
-	for k in DO_MAPA.size():
-		var centro: Vector2 = c.CENTRO + DO_MAPA[k].rotated(-GIRO_DO_MAPA)
-		var n := Node3D.new()
-		n.name = "CampoDoMapa%d" % k
-		# A altura certa vem no primeiro passo (montar); até lá, a do depósito.
-		n.position = Vector3(centro.x, v.get_node("Deposito").position.y, centro.y)
-		n.rotation.y = GIRO_DO_MAPA
-		v.add_child(n)
-		var relevo := func(x: float, z: float) -> float:
-			var q: Vector3 = n.transform * Vector3(x, 0, z)
-			var s = v.solo_em(q)
-			return (s.y if s != null else n.position.y) - n.position.y
-		var campo := registrar(n, centro, GIRO_DO_MAPA, MEIA_DO_MAPA, relevo)
-		campo.inicial = true
-		campo.terra_no_relevo = true
-		iniciais.append(campo)
-	estagios_iniciais()
 
-# Mais perto do celeiro inicial: dourado; o do meio, começo do verde; o mais longe, começo do broto.
-func estagios_iniciais() -> void:
-	var ordem := iniciais.duplicate()
-	var celeiro: Node3D = v.celeiros.inicial if v.celeiros.inicial else v.get_node_or_null("Celeiro")
-	if celeiro:
-		var alvo := Vector2(celeiro.position.x, celeiro.position.z)
-		ordem.sort_custom(func(a: Campo, b: Campo): return a.distancia(alvo) < b.distancia(alvo))
-	var estagios := [DOURADO, VERDE, BROTO]
-	for i in ordem.size():
-		var c: Campo = ordem[i]
-		c.tempo = 0.0
-		c.chuva = false
-		mudar(c, estagios[mini(i, estagios.size() - 1)])
+# Save da 3C (campo "campos_iniciais"): os três campos do mapa viram campos normais do catálogo, que o
+# martelo tira e a mão copia, no mesmo lugar e com o mesmo estágio. O chão embaixo é aplainado uma vez.
+func converter_do_mapa(estados: Variant) -> void:
+	if not estados is Array:
+		return
+	var c = v.construcao
+	var h := Catalogo.CAMPO_RAIO
+	for k in mini(estados.size(), DO_MAPA.size()):
+		var centro: Vector2 = c.CENTRO + DO_MAPA[k].rotated(-GIRO_DO_MAPA)
+		var alturas := PackedFloat32Array()
+		for x in range(-3, 4):
+			for z in range(-3, 4):
+				var q := centro + (Vector2(x, z) * h / 3).rotated(-GIRO_DO_MAPA)
+				var s = v.solo_em(Vector3(q.x, 0, q.y))
+				if s != null:
+					alturas.append(s.y)
+		if alturas.is_empty():
+			continue
+		var media: float = preload("res://chao.gd").classificar(alturas, 2.0 * h).altura
+		v.relevo.aplainar({centro = centro, giro = GIRO_DO_MAPA, meio = h, altura = media, medio = false})
+		var pose := Transform3D(Basis(Vector3.UP, GIRO_DO_MAPA), Vector3(centro.x, media, centro.y))
+		var lote: Rect2 = v.projecao(pose * AABB(Vector3(-h, 0, -h), Vector3(2 * h, 4, 2 * h)))
+		var ficha = c.fichas[TIPO]
+		c.restaurar({tipo = TIPO, transform = pose, lote = lote, feito = ficha.trabalho, total = ficha.trabalho,
+			entregue = {madeira = ficha.custo.x, pedra = ficha.custo.y}})
+		restaurar(de(c.historico.back().modelo), estados[k])
 
 # Campo construído: a obra terminou (construcao.conferir). Nasce semeado, no começo do broto.
 func registrar_construido(n: Node3D) -> Campo:
@@ -227,7 +217,7 @@ func de(n: Node3D) -> Campo:
 # Demolição pelo martelo: sai da lista (as plantas afundam com o nó).
 func remover(n: Node3D) -> void:
 	var c := de(n)
-	if c and not c.inicial:
+	if c:
 		lista.erase(c)
 
 # Algum campo (pronto ou em obra) ocupa o ponto (com folga)? Casas, estradas e árvores não entram.
@@ -352,20 +342,6 @@ func restaurar(c: Campo, d: Dictionary) -> void:
 	mudar(c, estagio)
 	c.tempo = clampf(float(d.tempo), 0.0, DURACAO[estagio]) if estagio < DOURADO else 0.0
 
-func dados_iniciais() -> Array:
-	var saida := []
-	for c in iniciais:
-		saida.append(dados(c))
-	return saida
-
-# Save de antes da 3C: os campos do mapa começam nos estágios da partida nova.
-func restaurar_iniciais(d: Variant) -> void:
-	if not d is Array or d.size() != iniciais.size():
-		estagios_iniciais()
-		return
-	for i in iniciais.size():
-		restaurar(iniciais[i], d[i])
-
 static func valido(d: Variant) -> bool:
 	return d is Dictionary and d.get("estagio") is int and d.estagio >= BROTO and d.estagio <= DOURADO \
 		and typeof(d.get("tempo")) in [TYPE_INT, TYPE_FLOAT] and is_finite(d.tempo) and d.tempo >= 0 \
@@ -377,10 +353,7 @@ static func valido(d: Variant) -> bool:
 func montar(c: Campo) -> void:
 	if v.solo_em(Vector3(c.centro.x, 0, c.centro.y)) == null:
 		return
-	if c.terra_no_relevo:
-		var solo = v.solo_em(Vector3(c.centro.x, 0, c.centro.y))
-		c.no.position.y = solo.y
-	# O relevo é medido uma vez a cada 0,5 m; terra, estacas e plantas usam a mesma medida.
+	# O relevo é medido uma vez a cada 0,5 m; as plantas usam a mesma medida.
 	var medido := {}
 	var bruto: Callable = c.relevo
 	c.relevo = func(x: float, z: float) -> float:
@@ -388,13 +361,6 @@ func montar(c: Campo) -> void:
 		if not medido.has(chave):
 			medido[chave] = bruto.call(chave.x * 0.5, chave.y * 0.5)
 		return medido[chave]
-	if c.terra_no_relevo:
-		var terra := MeshInstance3D.new()
-		terra.name = "Terra"
-		terra.mesh = Catalogo.malha_terra(c.meia, c.relevo)
-		terra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		c.no.add_child(terra)
-		Catalogo.estacas(c.no, c.meia, c.relevo)
 	c.plantas = plantar(c.meia, c.relevo)
 	c.no.add_child(c.plantas)
 	c.plantas.multimesh.mesh = malha(c.estagio)

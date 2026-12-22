@@ -253,15 +253,15 @@ Plantio, colheita e entrega no celeiro são da 3D: por enquanto o campo cresce s
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| CMP-01 | Partida nova → os três campos do mapa no mesmo lugar de antes, cada um num estágio: dourado o mais perto do celeiro, verde o do meio, broto o mais longe; terra escura com sulcos e estacas nos cantos | Auto OK 22/12 (campo_test) | Conferir na tela se dá pra distinguir os três estágios de longe, também em 1280×720 |
-| CMP-02 | Mão livre em cima de um campo → dica "Campo de trigo • estágio • colhe em ~N min • Trabalhadores 0/2 • Alimenta ≈10"; o dourado diz "pronto pra colher" | Auto OK 22/12 (campo_test, texto) | Conferir a dica na tela |
+| CMP-01 | Partida nova (mapa novo e antigo) → nenhum campo de trigo; o lugar dos campos antigos fica livre (grama) | Auto OK 22/12 (campo_test) | Jean, 22/12 à noite: campos iniciais saem; voltam fixos na futura ilha introdutória |
+| CMP-02 | Construir um campo e pôr a mão livre em cima dele → dica "Campo de trigo • estágio • colhe em ~N min • Trabalhadores 0/2 • Alimenta ≈10"; o dourado diz "pronto pra colher" | Auto OK 22/12 (campo_test, texto) | Conferir a dica na tela |
 | CMP-03 | Esperar ~3 min em 1× → broto vira verde; mais ~3 min → verde vira dourado. Em pausa não cresce; em 3× cresce 3× mais rápido; de noite continua crescendo | Auto OK 22/12 (campo_test) | |
 | CMP-04 | Chuva (milagre) em cima de um campo broto ou verde → ele passa pro próximo estágio quando as gotas começam; outra chuva na mesma safra não adianta de novo (a dica avisa); chuva longe (mais de 10 m da borda) não muda nada | Auto OK 22/12 (campo_test) | Conferir a troca na tela |
 | CMP-05 | Botão Campo de trigo (2 madeira) → molde do tamanho dos campos do mapa, vira de frente pra rua; vermelho em cima de casa, estrada, praça, outro campo ou ladeira (não aceita desnível médio); obra curta sem andaime ("Arando a terra", "Semeando"); pronto começa no broto | Auto OK 22/12 (campo_test) | Conferir o molde e a obra na tela |
 | CMP-06 | Aldeões, Tutu, árvores e pedras passam por cima dos campos (prontos não bloqueiam); casa, estrada e árvore nova não entram neles | Auto OK 22/12 (campo_test, grade e lugar) | Ver um aldeão atravessando o campo |
-| CMP-07 | Martelo no campo construído → afunda e devolve 1 madeira; nos três campos do mapa o martelo diz que não dá. Com o martelo (e com a mão vazia, copiando) mirando uma estrada logo atrás de um campo, com a câmera baixa, pega a estrada e não o campo | Auto OK 22/12 (campo_test) | Conferir a mira com a câmera baixa |
+| CMP-07 | Martelo no campo construído → afunda e devolve 1 madeira. Com o martelo (e com a mão vazia, copiando) mirando uma estrada logo atrás de um campo, com a câmera baixa, pega a estrada e não o campo | Auto OK 22/12 (campo_test) | Conferir a mira com a câmera baixa |
 | CMP-09 | Construir um campo colado em outro, com o vizinho ainda em obra e depois pronto → fica verde; perto da borda (até 1,5 m) o molde gruda nela com o mesmo giro e, perto da fileira, alinhado. Casa e estrada continuam sem entrar em campo nenhum | Auto OK 22/12 (campo_test) | Conferir o encaixe na tela |
-| CMP-08 | Salvar com campos em estágios diferentes (um já com chuva) e carregar → mesmo estágio, mesmo tempo, mesma chuva; save de antes da 3C abre com os campos do mapa como na partida nova | Auto OK 22/12 (campo_test) | Conferir no save de verdade do Jean |
+| CMP-08 | Salvar com campos em estágios diferentes (um já com chuva) e carregar → mesmo estágio, mesmo tempo, mesma chuva. Save de antes desta mudança, com os três campos do mapa → eles continuam lá, mas como campos normais (martelo tira, mão copia), no mesmo estágio, com o chão aplainado embaixo | Auto OK 22/12 (campo_test) | Conferir no save de verdade do Jean |
 
 ## Menu de construções (Fase 3 · 3C.1, 22/12)
 

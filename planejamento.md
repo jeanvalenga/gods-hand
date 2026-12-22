@@ -101,7 +101,7 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | Sem comida | Param os nascimentos e aparece um **aviso de escassez**. A lentidão da fome entra na Fase 4 (sem mortes por fome, decisão de 22 dez). |
 | Noite | Obras e campos param. Quem está numa entrega **termina antes de ir dormir**. As plantações **continuam crescendo à noite**. |
 | Velocidades | Pausa, 1×, 2× e 3× já na 3A. Câmera, mão e interface respondem igual em todas. Atenção ao desempenho e à física em 3×. |
-| Ilha inicial | Celeiro pronto com 60 de comida e os três campos do mapa funcionando, **cada um num estágio diferente**, para uma colheita sair logo no começo. |
+| Ilha inicial | Celeiro pronto com 60 de comida. ~~Três campos do mapa funcionando em estágios diferentes~~ (Jean, 22 dez à noite: saem da partida nova; o jogador constrói os campos). **Futura ilha introdutória:** campos iniciais fixos, sem demolir nem copiar, em estágios diferentes, pra apresentar a agricultura. |
 
 **Medir na 3E (GPTÉCO).** Quantos moradores cada campo sustenta e quantos minutos duram os 60 de comida iniciais, para saber se o jogador aprende antes da primeira crise.
 

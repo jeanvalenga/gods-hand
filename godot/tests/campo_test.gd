@@ -54,12 +54,24 @@ func pronta(v, o: Dictionary) -> Node3D:
 	v.campos.atualizar(0.0)
 	return o.modelo
 
+# Três campos construídos, em [dourado, verde, broto] (no começo de cada estágio).
 func perto_do_celeiro(v) -> Array:
-	var c: Node3D = v.celeiros.inicial
-	var alvo := Vector2(c.position.x, c.position.z)
-	var ordem: Array = v.campos.iniciais.duplicate()
-	ordem.sort_custom(func(a, b): return a.distancia(alvo) < b.distancia(alvo))
-	return ordem
+	if v.has_meta("tres_campos"):
+		return v.get_meta("tres_campos")
+	var lista := []
+	var de := 14
+	for estagio in [Campos.DOURADO, Campos.VERDE, Campos.BROTO]:
+		var o := obra(v, "Campo", de, 120)
+		if o.is_empty():
+			break
+		var n := pronta(v, o)
+		var campo = v.campos.de(n)
+		v.campos.mudar(campo, estagio)
+		campo.tempo = 0.0
+		lista.append(campo)
+		de += 25
+	v.set_meta("tres_campos", lista)
+	return lista
 
 func testar() -> void:
 	testar_contas()
@@ -88,24 +100,14 @@ func testar_contas() -> void:
 	c.estagio = Campos.DOURADO
 	conferir(Campos.falta_para_colher(c) == 0.0, "Dourado: pronto")
 
+# Jean (22 dez à noite): partida nova sem campos; o enfeite antigo do mapa fica escondido e o lugar livre.
 func testar_iniciais(mapa: int) -> void:
 	var v = await ilha(mapa)
 	var antigo: Node3D = v.get_node("Campo")
-	conferir(v.campos.lista.size() == 3 and v.campos.iniciais.size() == 3 and not antigo.visible, "Mapa %d: três campos do mapa de verdade, sem o enfeite antigo" % mapa)
-	var ordem := perto_do_celeiro(v)
-	conferir(ordem[0].estagio == Campos.DOURADO and ordem[1].estagio == Campos.VERDE and ordem[2].estagio == Campos.BROTO, "Mapa %d: dourado o mais perto do celeiro, verde o do meio, broto o mais longe" % mapa)
-	conferir(ordem[1].tempo == 0.0 and ordem[2].tempo == 0.0, "Mapa %d: verde e broto no começo do estágio" % mapa)
-	var malhas_certas: bool = v.campos.lista.all(func(c): return c.plantas != null and c.plantas.multimesh.mesh == Campos.malha(c.estagio) and c.plantas.multimesh.instance_count > 300)
-	conferir(malhas_certas, "Mapa %d: plantas em lote, com a malha do estágio" % mapa)
-	# O mesmo retângulo dos campos de antes da 3C (construcao.livre): nada de casa, estrada ou árvore em cima.
+	conferir(v.campos.lista.is_empty() and not antigo.visible, "Mapa %d: partida nova sem campos, sem o enfeite antigo" % mapa)
 	var c = preload("res://construcao.gd")
-	var dentro: Vector2 = c.CENTRO + (Campos.DO_MAPA[2] + Vector2(4.6, 4.3)).rotated(-0.55)
-	var fora: Vector2 = c.CENTRO + (Campos.DO_MAPA[2] + Vector2(5.0, 0)).rotated(-0.55)
-	conferir(not v.construcao.livre(dentro, 0, false) and v.construcao.livre(fora, 0, false) and not v.construcao.lugar_de_arvore(dentro), "Mapa %d: o campo ocupa o mesmo retângulo de antes" % mapa)
-	# Passagem: o campo não bloqueia a grade dos aldeões.
-	var meio: Vector2 = ordem[0].centro
-	conferir(not v.rotinas.mapa.is_point_solid(Vector2i(roundi(meio.x), roundi(meio.y))), "Mapa %d: aldeões passam pelo campo" % mapa)
-	conferir(v.construcao.demolicao.alvo_em(Vector3(meio.x, ordem[0].no.position.y, meio.y)).get("recusa") == "NAO_DEMOLIVEL", "Mapa %d: o martelo não tira os campos do mapa" % mapa)
+	var lugar: Vector2 = c.CENTRO + Campos.DO_MAPA[2].rotated(-0.55)
+	conferir(not v.campos.ocupa(lugar), "Mapa %d: o lugar dos campos antigos fica livre" % mapa)
 	v.queue_free()
 	await process_frame
 
@@ -211,7 +213,7 @@ func testar_obra_e_martelo() -> void:
 	conferir(alvo.get("predio") == n, "O martelo pega o campo construído")
 	var volta: Dictionary = c.demolicao.recuperavel(alvo)
 	c.demolicao.demolir(alvo)
-	conferir(v.campos.de(n) == null and n not in c.prontos and volta.madeira == 1 and v.campos.lista.size() == 3, "Demolir tira o campo e devolve 1 madeira")
+	conferir(v.campos.de(n) == null and n not in c.prontos and volta.madeira == 1 and v.campos.lista.is_empty(), "Demolir tira o campo e devolve 1 madeira")
 	conferir(not v.campos.ocupa(campo.centro), "O lugar do campo fica livre")
 	v.queue_free()
 	await process_frame
@@ -320,7 +322,7 @@ func testar_colado() -> void:
 		# Os dois em obra, depois os dois prontos.
 		pronta(v, o)
 		pronta(v, segunda)
-		conferir(v.campos.lista.size() == 5 and v.campos.em_obra.is_empty(), "Os dois ficam prontos, colados")
+		conferir(v.campos.lista.size() == 2 and v.campos.em_obra.is_empty(), "Os dois ficam prontos, colados")
 		# Com o vizinho pronto também encosta: um terceiro do outro lado.
 		c.selecionar("Campo")
 		var oposto: Vector2 = base - colado.direcao * (2 * meia + 0.4)
@@ -369,42 +371,80 @@ func testar_colado() -> void:
 
 func testar_save() -> void:
 	var v = await ilha()
-	var o := obra(v)
-	var n := pronta(v, o) if not o.is_empty() else null
-	conferir(n != null, "Campo construído pro save")
 	var ordem := perto_do_celeiro(v)
+	conferir(ordem.size() == 3, "Três campos construídos pro save")
 	v.campos.atualizar(100.0)
 	v.campos.chover(Vector3(ordem[2].centro.x, 0, ordem[2].centro.y))
 	var esperado := []
 	for c in v.campos.lista:
 		esperado.append(Campos.dados(c))
 	var caminho := "user://teste-campo-%d.save" % Time.get_ticks_usec()
-	conferir(Arquivo.gravar(caminho, Arquivo.capturar(v)), "Gravação")
+	var capturado := Arquivo.capturar(v)
+	conferir(not Arquivo.cidade_do_jogador(capturado).has("campos_iniciais"), "Save novo não tem mais campos do mapa à parte")
+	conferir(Arquivo.gravar(caminho, capturado), "Gravação")
 	var lido := Arquivo.ler(caminho)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
 	conferir(not lido.is_empty(), "Save com campos abre")
 	var w = await ilha()
 	Arquivo.restaurar(w, lido)
-	w.campos.atualizar(0.0)
+	for i in 3:
+		w.campos.atualizar(0.0)
 	var voltou := []
 	for c in w.campos.lista:
 		voltou.append(Campos.dados(c))
-	conferir(w.campos.lista.size() == 4 and w.construcao.prontos.values().count("Campo") == 1, "Volta com 3 campos do mapa + 1 construído, sem duplicar")
+	conferir(w.campos.lista.size() == 3 and w.construcao.prontos.values().count("Campo") == 3, "Volta com os 3 campos, sem duplicar")
 	conferir(str(voltou) == str(esperado), "Estágio, tempo e chuva de cada campo voltam iguais (%s)" % str(voltou))
 	conferir(w.campos.lista.all(func(c): return c.plantas and c.plantas.multimesh.mesh == Campos.malha(c.estagio)), "Plantas com a malha certa depois de carregar")
 	var novo: Node3D = w.construcao.prontos.keys().filter(func(k): return w.construcao.prontos[k] == "Campo")[0]
 	var lote_novo: Rect2 = w.construcao.historico.filter(func(h): return h.modelo == novo)[0].lote
 	conferir(not w.fixos.has(lote_novo) and not w.rotinas.mapa.is_point_solid(Vector2i(roundi(lote_novo.get_center().x), roundi(lote_novo.get_center().y))), "Campo carregado não volta a bloquear a passagem")
-	# Save de antes da 3C: campos do mapa nos estágios da partida nova.
-	var antigo := lido.duplicate(true)
-	Arquivo.cidade_do_jogador(antigo).erase("campos_iniciais")
+	# Save da 3C com os três campos do mapa à parte: viram campos normais, no lugar e no estágio deles,
+	# que o martelo tira e a mão copia.
+	var da_3c := Arquivo.capturar(await ilha())
+	var estados := [{estagio = Campos.DOURADO, tempo = 0.0, chuva = false}, {estagio = Campos.VERDE, tempo = 30.0, chuva = true}, {estagio = Campos.BROTO, tempo = 10.0, chuva = false}]
+	Arquivo.cidade_do_jogador(da_3c).campos_iniciais = estados
+	var caminho_3c := "user://teste-campo-3c-%d.save" % Time.get_ticks_usec()
+	Arquivo.gravar(caminho_3c, da_3c)
+	var lido_3c := Arquivo.ler(caminho_3c)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho_3c))
+	conferir(not lido_3c.is_empty(), "Save da 3C com os campos do mapa abre")
 	var x = await ilha()
-	x.campos.atualizar(300.0)
-	Arquivo.restaurar(x, antigo)
-	var ordem_x := perto_do_celeiro(x)
-	conferir(ordem_x[0].estagio == Campos.DOURADO and ordem_x[1].estagio == Campos.VERDE and ordem_x[2].estagio == Campos.BROTO and ordem_x[2].tempo == 0.0, "Save de antes da 3C: campos do mapa como na partida nova")
+	Arquivo.restaurar(x, lido_3c)
+	for i in 3:
+		x.campos.atualizar(0.0)
+	var cs = preload("res://construcao.gd")
+	var convertidos := []
+	for k in 3:
+		var lugar: Vector2 = cs.CENTRO + Campos.DO_MAPA[k].rotated(-0.55)
+		var achado = null
+		for campo in x.campos.lista:
+			if campo.centro.distance_to(lugar) < 0.01:
+				achado = campo
+		convertidos.append(achado)
+	conferir(convertidos.all(func(f): return f != null) and x.construcao.prontos.values().count("Campo") == 3, "Os três campos do mapa voltam como campos normais, no mesmo lugar")
+	if convertidos.all(func(f): return f != null):
+		conferir(convertidos.map(func(f): return Campos.dados(f)) == estados, "Com o estágio, o tempo e a chuva do save")
+		var alvo: Dictionary = x.construcao.demolicao.alvo_em(convertidos[0].no.position)
+		conferir(alvo.get("predio") == convertidos[0].no, "O martelo pega o campo convertido")
+		x.construcao.copiar(convertidos[1].no.position)
+		conferir(x.construcao.tipo == "Campo", "A mão copia o campo convertido")
+		x.construcao.cancelar()
+		# O chão embaixo foi aplainado: a terra do campo fica rente ao chão.
+		var f = convertidos[2]
+		var rente := true
+		for canto in [Vector2(-3, -3), Vector2(3, 3), Vector2(3, -3), Vector2(-3, 3)]:
+			var q: Vector2 = f.centro + canto.rotated(-f.giro)
+			var s2 = x.solo_em(Vector3(q.x, 0, q.y))
+			rente = rente and s2 != null and absf(s2.y - f.no.position.y) < 0.05
+		conferir(rente, "Chão aplainado embaixo do campo convertido")
+		# Salvando de novo, já não tem campos à parte e não duplica.
+		var de_novo := Arquivo.capturar(x)
+		var y = await ilha()
+		Arquivo.restaurar(y, de_novo)
+		conferir(not Arquivo.cidade_do_jogador(de_novo).has("campos_iniciais") and y.campos.lista.size() == 3, "Salvando de novo, ficam 3 campos normais")
+		y.queue_free()
 	# Saves estragados não abrem.
-	var ruim := lido.duplicate(true)
+	var ruim := da_3c.duplicate(true)
 	Arquivo.cidade_do_jogador(ruim).campos_iniciais[0].estagio = 7
 	var caminho_ruim := "user://teste-campo-ruim-%d.save" % Time.get_ticks_usec()
 	Arquivo.gravar(caminho_ruim, ruim)

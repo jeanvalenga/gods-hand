@@ -19,9 +19,6 @@ static func capturar(v) -> Dictionary:
 	if v.celeiros.inicial:
 		cidade.celeiro_inicial = v.celeiros.dados(v.celeiros.inicial)
 		cidade.celeiro_inicial.pose = v.celeiros.inicial.transform
-	# 3C: estágio, tempo no estágio e chuva da safra dos três campos do mapa (saves sem o campo: os
-	# estágios da partida nova).
-	cidade.campos_iniciais = v.campos.dados_iniciais()
 	if t.armazem:
 		var s = v.armazens.saldo(t.armazem,"madeira")
 		cidade.entrega_tutu = {alvo=t.armazem.position, caminho=t.caminho.duplicate(), vagas=s.entradas.get(t.get_instance_id(),0)}
@@ -206,7 +203,8 @@ static func restaurar(v, d: Dictionary) -> void:
 	else:
 		v.celeiros.restaurar(v.celeiros.inicial, {comida=v.celeiros.INICIAL})
 		v.celeiros.acomodar_inicial()
-	v.campos.restaurar_iniciais(cidade.get("campos_iniciais"))
+	# Saves da 3C guardavam os três campos do mapa à parte: viram campos normais (Jean, 22 dez à noite).
+	v.campos.converter_do_mapa(cidade.get("campos_iniciais"))
 	var casas: Array = v.construcao.casas_em_ordem()
 	for antigo in r.moradores:
 		v.caixas.erase(antigo.corpo)

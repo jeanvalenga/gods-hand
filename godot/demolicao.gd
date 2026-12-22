@@ -425,10 +425,6 @@ func alvo_em(p: Vector3) -> Dictionary:
 	for area in protegidos:
 		if area.has_point(q):
 			return {recusa="NAO_DEMOLIVEL"}
-	# 3C: os três campos do mapa ficam, como o celeiro inicial.
-	var campo = v.campos.no_ponto(p)
-	if campo and campo.inicial:
-		return {recusa="NAO_DEMOLIVEL"}
 	return {}
 
 func obra_de(predio: Node3D) -> Dictionary:
