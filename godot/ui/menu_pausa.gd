@@ -154,6 +154,8 @@ func marcar(chave: String) -> CheckBox:
 	c.name = chave
 	c.button_pressed = Opcoes.valor(chave)
 	c.toggled.connect(func(v): Opcoes.definir(chave, v))
+	# A opção pode mudar fora do menu (item 7: "não perguntar de novo" na janela de demolir).
+	c.visibility_changed.connect(func(): if c.is_visible_in_tree(): c.set_pressed_no_signal(Opcoes.valor(chave)))
 	return c
 
 func escolher(chave: String, opcoes: Array, nomes: Array) -> OptionButton:
@@ -190,6 +192,7 @@ func montar_opcoes() -> void:
 	linha(grupos.ABA_IDIOMA, "IDIOMA", escolher("idioma", Opcoes.IDIOMAS, Opcoes.IDIOMAS.map(func(i): return tr(i))))
 	linha(grupos.ABA_JOGO, "VELOCIDADE_CAMERA", deslizante("velocidade_camera", 0.5, 2, 0.1))
 	linha(grupos.ABA_JOGO, "INVERTER_CAMERA", marcar("inverter_camera"))
+	linha(grupos.ABA_JOGO, "CONFIRMAR_DEMOLICAO", marcar("confirmar_demolicao"))
 	primeiro_botao.opcoes = botao(paginas.opcoes, "VOLTAR", mostrar.bind("principal"))
 
 func montar_sair() -> void:

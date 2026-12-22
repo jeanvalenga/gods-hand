@@ -245,6 +245,11 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 - [x] **28 · Argola fora do modo estrada** (Claude, na main) · A argola dourada de mão livre saiu (`destacar_ponta` só no modo estrada, e o jogo não chama mais lá): some sobre o Tutu, sobre a praça e perto de aldeão. No modo estrada, antes de puxar, o molde é um anel fino (0,45 a 0,68 m) na cor do molde, meio transparente, com cada vértice rente ao relevo e com teste de profundidade (`anel_no_chao`), então não desenha por cima de criatura, casa ou árvore. Com o menu do Tutu aberto o anel some. O arrasto da ponta com a mão livre continua puxando estrada (só sem a argola). Teste R15 (anel). Bateria EST-14.
 
+### Rodada F de 22 dez (6, 7, regressão)
+
+- [x] **6 · Martelinho na mão** (Claude, na main) · No modo demolir a mão fecha (curvas e polegar da pegada de pedra) e mostra um martelo feito no Godot (`mao.mostrar_martelo`: cabo cilíndrico atravessando o punho, cabeça de ferro do lado do mindinho), escondido fora do modo. Ao demolir pelo martelo (`demolicao.martelar`), `mao.martelada()` sobe o punho e desce batendo em 0,32 s; o afundar começa depois desse tempo (`atraso_afundar` no tween), os dados mudam na hora como antes. Posição do martelo no punho é provisória (sem tela pra conferir), trocar junto com a arte nova. Bateria DEM-07.
+- [x] **7 · Não perguntar de novo** (Claude, na main) · Caixa "Demolir sem perguntar nas próximas vezes" na janela de demolir; marcada ao confirmar, desliga `confirmar_demolicao` em `user://opcoes.cfg` (vale pra todos os saves). Opções → Jogo → "Confirmar demolição" liga de volta (a caixa do menu se atualiza ao aparecer). Sem confirmação, o clique do martelo demole direto; a dica com a mão em cima continua mostrando o que volta e quem perde a casa. Bateria DEM-08.
+
 ### Bugs raros (resolver no balanceamento)
 
 Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, em vez de corrigir na hora. Resolver no balanceamento da Alpha ou quando a mecânica for refeita (a logística dos carregadores muda na Fase 4).

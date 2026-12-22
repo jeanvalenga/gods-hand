@@ -11,6 +11,8 @@ const PADRAO := {
 	tela_cheia = false, resolucao = Vector2i(1440, 810), fps = 0, vsync = true,
 	idioma = "pt_BR",
 	velocidade_camera = 1.0, inverter_camera = false,
+	# Item 7: desligada, o martelo demole direto no clique (a dica com a mão em cima continua).
+	confirmar_demolicao = true,
 }
 const RESOLUCOES := [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1440, 810), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 const LIMITES_FPS := [0, 30, 60, 120, 144]

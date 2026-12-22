@@ -151,6 +151,8 @@ NAO_DEMOLIVEL,Esta construção não pode ser demolida
 CLIQUE_DEMOLIR,Clique para demolir
 DEMOLIR_PERGUNTA,Demolir %s?
 DEMOLIR_CONFIRMA,Demolir
+DEMOLIR_SEM_PERGUNTAR,Demolir sem perguntar nas próximas vezes
+CONFIRMAR_DEMOLICAO,Confirmar demolição
 TRECHO_DE_ESTRADA,Trecho de estrada
 RUA_ATE_CRUZAMENTO,Rua até o cruzamento
 OBRA_DE,Obra de %s

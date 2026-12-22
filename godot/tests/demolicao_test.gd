@@ -72,6 +72,10 @@ func encher(v, casa: Node3D, quantos: int) -> void:
 
 func testar() -> void:
 	seed(2808)
+	# As opções do teste não mexem nas de quem joga.
+	var opcoes_do_teste := "user://teste-opcoes-demolicao-%d.cfg" % Time.get_ticks_usec()
+	preload("res://opcoes.gd").caminho = opcoes_do_teste
+	preload("res://opcoes.gd").valores = {}
 	var v = await ilha()
 	var c = v.construcao
 	var r = v.rotinas
@@ -247,9 +251,50 @@ func testar() -> void:
 	conferir(not d.painel.visible and d.marcados.is_empty() and casa in c.prontos and c.tipo == "", "Esc cancela sem demolir")
 	c.selecionar("Demolir")
 	c.atualizar(casa.position + Vector3.UP * 0.5)
+	# Item 6: martelinho na mão no modo demolir, martelada antes de afundar.
+	var solo_casa = v.solo_em(casa.position)
+	v.mao.atualizar(v, solo_casa, 0.1)
+	conferir(v.mao.martelo != null and v.mao.martelo.visible and v.mao.aponta < 0.5, "Martelo na mão fechada")
 	d.abrir_painel()
+	var altura_antes: float = casa.position.y
 	d.confirmar()
 	conferir(casa not in c.prontos and c.tipo == "Demolir" and not d.painel.visible, "Confirmar demole e o martelo continua")
+	conferir(v.mao.golpe > 0 and casa in d.afundando and is_equal_approx(casa.position.y, altura_antes), "Martelada antes de afundar")
+	var t0 := 0.0
+	while t0 < 0.5:
+		v.mao.atualizar(v, solo_casa, 0.05)
+		t0 += 0.05
+	conferir(v.mao.golpe == 0.0, "Martelada termina")
+	c.cancelar()
+	v.mao.atualizar(v, solo_casa, 0.1)
+	conferir(not v.mao.martelo.visible, "Fora do modo o martelo some")
+	# Item 7: "não perguntar de novo" desliga a confirmação nas Opções; o clique seguinte demole direto.
+	var outra: Node3D = c.casas_em_ordem()[0]
+	v.camera.position = outra.position + Vector3(0, 15, 1)
+	c.selecionar("Demolir")
+	c.atualizar(outra.position + Vector3.UP * 0.5)
+	var dica_com_resumo: bool = c.aviso.text.contains(tr("CLIQUE_DEMOLIR"))
+	d.abrir_painel()
+	conferir(d.sem_perguntar.visible and not d.sem_perguntar.button_pressed, "Janela tem 'não perguntar de novo'")
+	d.sem_perguntar.button_pressed = true
+	d.confirmar()
+	var Opcoes = preload("res://opcoes.gd")
+	conferir(Opcoes.valor("confirmar_demolicao") == false and outra not in c.prontos, "Marcado: demole e desliga a confirmação")
+	var terceira: Node3D = c.casas_em_ordem()[0]
+	v.camera.position = terceira.position + Vector3(0, 15, 1)
+	c.atualizar(terceira.position + Vector3.UP * 0.5)
+	var dica_sem_janela: bool = c.aviso.text.contains(tr("CLIQUE_DEMOLIR")) and c.aviso.text.contains(tr("DEMOLIR_VOLTA").get_slice("%", 0).strip_edges())
+	var clique2 := InputEventMouseButton.new()
+	clique2.button_index = MOUSE_BUTTON_LEFT
+	clique2.pressed = true
+	clique2.position = Vector2(700, 400)
+	c.mouse(clique2, terceira.position)
+	clique2 = clique2.duplicate()
+	clique2.pressed = false
+	c.mouse(clique2, terceira.position)
+	conferir(dica_com_resumo and dica_sem_janela and terceira not in c.prontos and not d.painel.visible and c.tipo == "Demolir", "Sem confirmação: clique demole direto e a dica continua")
+	Opcoes.definir("confirmar_demolicao", true)
+	c.cancelar()
 	c.cancelar()
 	for i in 200:
 		r.atualizar(0.1)
@@ -272,6 +317,7 @@ func testar() -> void:
 	antes = pilhas(v, "madeira")
 	d.confirmar()
 	conferir(not d.confirmando and fim.modelo not in c.prontos and pilhas(v, "madeira") == antes + 3, "Confirmação atualizada devolve três madeiras uma vez")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(preload("res://opcoes.gd").caminho))
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)

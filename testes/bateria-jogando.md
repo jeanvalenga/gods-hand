@@ -49,10 +49,12 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | DEM-01 | (1) Demolir (M) e passar sobre casa, santuário, totem, armazém, obra e estrada → ficam vermelhos com dica; templo, depósito inicial e poço recusam | OK 21/12 | |
-| DEM-02 | (2) Abrir a confirmação numa casa quase pronta e esperar ela terminar → aviso atualiza materiais e moradores e pede confirmação de novo | OK 21/12 | P#7 vai criar "não perguntar de novo" |
-| DEM-03 | (3) Demolir casa com moradores → janela, casa afunda com poeira, pilhas no lote, moradores vão pra outra casa ou pra praça | OK 21/12 | P#6 martelada antes de afundar |
+| DEM-02 | (2) Abrir a confirmação numa casa quase pronta e esperar ela terminar → aviso atualiza materiais e moradores e pede confirmação de novo | OK 21/12 | |
+| DEM-03 | (3) Demolir casa com moradores → janela, casa afunda com poeira, pilhas no lote, moradores vão pra outra casa ou pra praça | OK 21/12 | |
 | DEM-04 | (4) Demolir armazém cheio → pilhas que os aldeões levam | OK 21/12 | |
 | DEM-06 | Martelo sobre uma rua com cruzamentos → acende do cruzamento até o próximo (ou até a ponta), passando por emendas de rua puxada da ponta; um clique tira tudo; o cruzamento que perdeu um braço fica reto ou em curva, sem buraco; ponta curtinha que sobra some; dica avisa "N casas perdem o caminho" quando a porta fica sem rua; rua de pedra do mapa não demole. Com Shift, só o trecho de 5 m; as pontas cortadas ficam redondas e limpas | Não conferido | Item 17 (Rodada E, 22/12) |
+| DEM-07 | Apertar M ou o botão Demolir → a mão fecha segurando um martelinho (cabo de madeira, cabeça de ferro); confirmar uma demolição → a mão dá uma martelada rápida e só então o prédio afunda; Esc ou outro botão → o martelo some e a mão volta ao normal | Não conferido | Item 6 (Rodada F, 22/12). Martelo provisório, feito no Godot; conferir se ele fica bem no punho |
+| DEM-08 | Na janela de demolir, marcar "Demolir sem perguntar nas próximas vezes" e confirmar → o próximo clique do martelo demole direto, com a dica do que volta e de quem perde a casa ainda aparecendo com a mão em cima; Opções → Jogo → "Confirmar demolição" volta a ligar a janela (vale pra todos os saves) | Não conferido | Item 7 (Rodada F, 22/12) |
 | DEM-05 | (5) Confirmar demolição, salvar na hora e carregar → nada volta nem duplica; botão Demolir acima da barra, dica em várias linhas | OK 21/12 | |
 
 ## Entrega pela mão e fundação
