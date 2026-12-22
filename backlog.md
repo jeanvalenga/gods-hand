@@ -286,6 +286,7 @@ Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, 
 ### Correções da revisão do GPTÉCO de 22 dez (depois da 3C)
 
 - [x] **Tutu e o limite do armazém** · Com armazém e pátio cheios ele criava uma pilha nova na grama a cada entrega. Agora reserva o lugar antes de arrancar a árvore (`tutu.onde_guardar`), procura outro armazém ou pátio se perder o destino, e sem lugar nenhum não busca árvore e larga o tronco com a sobra (vira tronco caído pros aldeões). Dica do armazém: "Madeira 94/100 · 6 a caminho · Sem espaço livre". TUT-06.
+- [x] **Mão atravessando prédios ao arrastar o mapa** · `mao.gd` desligava a altura de segurança puxando o mapa. Agora puxando conta telhados, templo, árvores, pedras e pilhas (sem o chão: na grama ela agarra a terra como antes); a âncora do arrasto e a câmera não mudam. MAO-19.
 
 ### Sugestões aguardando aprovação do Jean
 

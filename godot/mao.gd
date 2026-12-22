@@ -196,7 +196,7 @@ func pegar(objeto: Node3D, fogo: bool, caixa: AABB) -> void:
 # Item 2: quanto a mão precisa subir, no ponto alvo, pra parte de baixo dela (da ponta ao punho) e do que
 # ela segura ficar acima do chão, dos telhados, das árvores, das pedras e das pilhas. Com algo aceso pra
 # pegar, só o chão conta: ela desce até o objeto como antes. O que ela segura não conta como obstáculo.
-func folga_embaixo(vila: Node3D, alvo: Vector3) -> float:
+func folga_embaixo(vila: Node3D, alvo: Vector3, sem_chao := false) -> float:
 	if embaixo_da_mao.is_empty():
 		return 0.0
 	var so_chao: bool = vila.iluminado != null
@@ -225,7 +225,8 @@ func folga_embaixo(vila: Node3D, alvo: Vector3) -> float:
 		var q := Vector3(alvo.x + desvio.x, alvo.y, alvo.z + desvio.z)
 		var p := Vector2(q.x, q.z)
 		var topo := -INF
-		var chao = vila.solo_em(q)
+		# Puxando o mapa no chão, a mão agarra a terra (afunda os dedos): o chão não conta, só o que tem em cima.
+		var chao = null if sem_chao else vila.solo_em(q)
 		if chao != null:
 			topo = chao.y
 		for lote: Rect2 in solidos:
@@ -367,9 +368,11 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 		alvo = solo + Vector3.UP * (lerpf(elevacao, 1.2 + altura - 0.28 * peso, f) + onda * relaxamento)
 		# Item 20: apontando, a ponta do dedo desce até o ponto (um fio acima do chão).
 		alvo.y = lerpf(alvo.y, solo.y + ALTURA_APONTANDO, aponta)
-		# Item 2: por cima do que tem embaixo da mão inteira. Puxando o mapa ou apontando (obras, estrada),
-		# a ponta fica no ponto do mouse.
-		var falta := 0.0 if puxando or apontar else folga_embaixo(vila, alvo)
+		# Item 2: por cima do que tem embaixo da mão inteira. Apontando (obras, estrada), a ponta fica no
+		# ponto do mouse. Revisão do GPTÉCO (22 dez): puxando o mapa também, senão a mão afundava no prédio;
+		# no chão ela agarra a terra, em cima de casa apoia no telhado, no templo na cúpula, na árvore na
+		# copa. Só a mão sobe: a âncora do arrasto (e a câmera) continua a mesma.
+		var falta := 0.0 if apontar else folga_embaixo(vila, alvo, puxando)
 		acima = move_toward(acima, falta, dt * (14.0 if falta > acima else 5.0) * clampf(absf(falta - acima), 1.0, 3.0))
 		alvo.y += acima
 		alvo.y += 0.9 * subida_do_golpe()

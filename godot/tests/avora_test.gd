@@ -4825,6 +4825,46 @@ func testar_mao_por_cima(vila) -> bool:
 		var chao = vila.solo_em(q)
 		dentro_do_morro = dentro_do_morro or (chao != null and q.y < chao.y + 0.05)
 	resultados.encosta = encosta != Vector3.INF and not dentro_do_morro
+	# Revisão do GPTÉCO (22 dez): puxando o mapa com a mão em cima da casa, a mão apoia no telhado; em cima
+	# do templo, na cúpula; na grama, agarra a terra (sem subir). A âncora do arrasto não muda.
+	vila.ancora = chao_casa
+	pairar(vila, rig, chao_casa, 120)
+	var telhado_puxando := true
+	var sobre_casa := 0
+	for desvio in rig.embaixo_da_mao:
+		var q: Vector3 = rig.ponto + desvio
+		var l: Vector3 = s.inversa * (q - s.centro)
+		if absf(l.x) < s.meia.x and absf(l.z) < s.meia.z:
+			sobre_casa += 1
+			telhado_puxando = telhado_puxando and q.y > topo + 0.1
+	resultados.puxando_no_telhado = telhado_puxando and sobre_casa > 0 and vila.ancora == chao_casa
+	var templo: Node3D = vila.get_node("Templo")
+	var chao_templo = vila.solo_em(templo.position)
+	vila.ancora = chao_templo
+	pairar(vila, rig, chao_templo, 150)
+	var cupula := -INF
+	for parte: MeshInstance3D in templo.find_children("*", "MeshInstance3D"):
+		cupula = maxf(cupula, (parte.global_transform * parte.get_aabb()).end.y)
+	resultados.puxando_na_cupula = rig.ponto.y > cupula - 0.3
+	print("Puxando no templo: mão ", snappedf(rig.ponto.y - chao_templo.y, 0.01), " m acima do chão, cúpula a ", snappedf(cupula - chao_templo.y, 0.01))
+	# Terra limpa: nada (árvore, pedra, pilha, prédio) a menos de 9 m.
+	var terra = null
+	for x in range(-120, 120, 7):
+		for z in range(-120, 120, 7):
+			var q = vila.solo_em(Vector3(x, 0, z))
+			if q == null or q.y < 2 or vila.fixos.any(func(f: Rect2): return f.grow(9).has_point(Vector2(x, z))):
+				continue
+			if vila.caixas.keys().any(func(n): return is_instance_valid(n) and Vector2(n.position.x - x, n.position.z - z).length() < 9):
+				continue
+			terra = q
+			break
+		if terra != null:
+			break
+	vila.ancora = terra
+	pairar(vila, rig, terra, 150)
+	resultados.puxando_na_terra = terra != null and rig.acima < 0.05
+	vila.ancora = null
+	pairar(vila, rig, grama, 30)
 	# Apontando (obra), a ponta fica no ponto, mesmo sobre o telhado (a obra não vai em cima de casa).
 	vila.construcao.tipo = "Casa"
 	pairar(vila, rig, chao_casa, 60)
