@@ -237,7 +237,17 @@ func marcar(novo: Dictionary) -> void:
 func mesmo(a: Dictionary, b: Dictionary) -> bool:
 	return a.get("predio") == b.get("predio") and is_same(a.get("obra"), b.get("obra")) \
 		and a.get("trecho", -1) == b.get("trecho", -1) and a.get("recusa", "") == b.get("recusa", "") \
-		and a.get("so_pedaco", false) == b.get("so_pedaco", false)
+		and a.get("so_pedaco", false) == b.get("so_pedaco", false) and mesmos_pedacos(a.get("pedacos", []), b.get("pedacos", []))
+
+# Revisão do GPTÉCO (Rodada E): os dois lados de um cruzamento podem cair no mesmo trecho de 5 m; o que
+# vale é a rua marcada (estrada e limites de cada pedaço).
+static func mesmos_pedacos(a: Array, b: Array) -> bool:
+	if a.size() != b.size():
+		return false
+	for i in a.size():
+		if not is_same(a[i].obra, b[i].obra) or absf(a[i].de - b[i].de) > 0.01 or absf(a[i].ate - b[i].ate) > 0.01:
+			return false
+	return true
 
 func alvo_valido(a: Dictionary) -> bool:
 	if a.has("trecho"):

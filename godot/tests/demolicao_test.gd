@@ -373,6 +373,20 @@ func testar_rua_inteira(v) -> void:
 	var ped: Array = alvo.get("pedacos", [])
 	conferir(ped.size() == 1 and ped[0].obra == principal and ped[0].de < 0.01 and absf(ped[0].ate - 7.5) < 0.3, "Martelo pega a rua até o cruzamento")
 	conferir(tr("RUA_ATE_CRUZAMENTO") == d.nome(alvo), "Dica diz rua até o cruzamento")
+	# Revisão do GPTÉCO: martelo no lado de baixo, depois devagar pro de cima no mesmo trecho de 5 m (o T fica
+	# no meio dele): o destaque muda de lado, e demolir tira o lado que está marcado.
+	c.selecionar("Demolir")
+	var baixo: Vector2 = c.cidade(u, lado * 10.0)
+	var cima: Vector2 = c.cidade(u, lado * 13.0)
+	var alvo_baixo: Dictionary = d.alvo_em(Vector3(baixo.x, v.solo_em(Vector3(baixo.x, 0, baixo.y)).y, baixo.y))
+	var alvo_cima: Dictionary = d.alvo_em(Vector3(cima.x, v.solo_em(Vector3(cima.x, 0, cima.y)).y, cima.y))
+	d.marcar(alvo_baixo)
+	d.marcar(alvo_cima)
+	var mudou: bool = alvo_cima.get("trecho", -1) == alvo_baixo.get("trecho", -2) and d.alvo.get("pedacos", [{de=0.0}])[0].de > 7.0
+	d.marcar(alvo_baixo)
+	mudou = mudou and d.alvo.get("pedacos", [{de=9.0}])[0].de < 0.01
+	conferir(mudou, "Destaque troca de lado no cruzamento dentro do mesmo trecho")
+	c.cancelar()
 	d.demolir(alvo)
 	var ruas: Array = c.historico.filter(func(o): return o.tipo == "Estrada")
 	var cobre_tirado := ruas.any(func(o): return c.distancia_da_trilha(perto, o.trilha) < c.MEIA_LARGURA)

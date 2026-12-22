@@ -262,6 +262,9 @@ Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, 
 - [ ] **Flores da chuva na borda aplainada** (item 13, revisão separada) · Os tufos guardam a altura de quando nasceram e não acompanham o chão aplainado. Ajustar ou tirar junto com o mato da borda.
 - [ ] **Porta alta no desnível médio** (item 13, revisão separada) · No lado de baixo a porta pode ficar até ~1,7 m acima do chão, sem degrau; o aldeão entra pelo chão baixo. A base de pedra não tem colisão (pedra ou tronco atravessa). Ideias: degrau ou rampa na porta, ou girar pra porta ficar no lado cortado.
 - [ ] **Trava de 12 cm perto de rua e vizinho** (item 13) · Pode subir o chão um pouco além da faixa da rua ou da laje vizinha. Conferir jogando (OBR-18).
+- [ ] **Martelinho com dedos abertos** (revisão do GPTÉCO, Rodada F, 🟡) · Os dedos ainda ficam meio abertos e o cabo atravessa a mão. Acertar junto com a arte nova da mão.
+- [ ] **Martelo no centro do cruzamento** (revisão do GPTÉCO, Rodada E, 🟡) · Apontando exatamente no centro de um T, a seleção pode pegar os dois lados da rua.
+- [ ] **Aviso de 90 instâncias ao fechar a suíte Ávora** (revisão do GPTÉCO, 🟡) · Só no fim do teste headless; sem sinal de vazamento numa partida normal. Ver na otimização.
 - [ ] **`tentativas[...].rodadas` em `distribuir`** supõe que todo `reservar` nulo grava a chave; o retorno novo (ninguém em alcance) não grava. Hoje só acontece em "canteiro", então não quebra; trocar por `tentativas.get(id, {}).get("rodadas", 0)` quando mexer ali.
 
 ### Sugestões aguardando aprovação do Jean

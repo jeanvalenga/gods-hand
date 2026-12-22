@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Revisão do GPTÉCO das Rodadas E e F (22 dez)
+
+Aprovadas até 1eee5df. Um 🔴 corrigido: no item 17, `demolicao.mesmo()` achava que a seleção não tinha mudado quando os dois lados de um cruzamento em T caíam no mesmo trecho de 5 m, então o destaque ficava no lado errado e demolia esse lado. Agora compara também os pedaços marcados (`mesmos_pedacos`). Teste do cenário dele em `demolicao_test.gd`. Três 🟡 foram pros Bugs raros (dedos do martelinho, centro do cruzamento, aviso de instâncias no fim da suíte).
+
 ## Item 13 · construir em desnível (Rodada E, 22 dez)
 
 Pedido do Jean (21 dez): em desnível leve o jogo aplaina em vez de recusar. `godot/chao.gd` mexe nos vértices da grade do chão (281 × 281, passo 1,64 m) sob o lote e recalcula as normais em volta; leve aplaina na média, médio só corta o alto e põe base de pedra, íngreme recusa. A colisão do chão saiu do `create_trimesh_shape` único e virou blocos de 20 × 20 células no mesmo corpo, na mesma ordem e giro dos triângulos (conferido), para aplainar custar ~25 ms. Save com a lista dos cortes. Bug que isso resolve: morrinho de grama atravessando a laje da fundação em leve desnível (print do Jean 21/12 11:45).
