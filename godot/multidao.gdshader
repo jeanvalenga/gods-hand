@@ -25,7 +25,8 @@ void vertex() {
 	VERTEX = (pose * vec4(VERTEX, 1.)).xyz;
 	NORMAL = normalize(mat3(pose) * NORMAL);
 	int parte = int(UV.x + 0.5);
-	int cores = int(INSTANCE_CUSTOM.y + 0.5);
+	// Meia precisão no Compatibility: as cores vêm em dois canais de 6 bits (multidao.gd, dados()).
+	int cores = int(INSTANCE_CUSTOM.y + 0.5) | (int(INSTANCE_CUSTOM.z + 0.5) << 6);
 	int cor = parte < 4 ? ((cores >> (3 * parte)) & 7) : 0;
 	tinta = texelFetch(paleta, ivec2(cor, parte), 0).rgb;
 	aspereza = UV.y;

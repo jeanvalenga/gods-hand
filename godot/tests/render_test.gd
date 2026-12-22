@@ -117,6 +117,7 @@ func testar() -> void:
 	v.camera.position = pos + Vector3.UP * 10
 	grupo.atualizar(v, 0.1)
 	testar_zoom(v, m, poses)
+	testar_meia_precisao(grupo)
 	var cenario = v.cenario
 	cenario.atualizar(v)
 	var recurso: Node3D
@@ -192,3 +193,31 @@ func testar_zoom(v, m, poses: Image) -> void:
 	m.corpo.transform = inicio
 	m.carga = 0
 	v.rotinas.mostrar_pacote(m)
+
+# O Compatibility manda o INSTANCE_CUSTOM em meia precisão. Decodificar como o shader faz,
+# depois de passar cada canal por 16 bits, para todas as cores sorteáveis e quadros dos clipes.
+func meia(x: float) -> float:
+	var b := PackedByteArray()
+	b.resize(2)
+	b.encode_half(0, x)
+	return b.decode_half(0)
+
+func testar_meia_precisao(grupo) -> void:
+	var Aparencia = preload("res://aparencia.gd")
+	var maximo := 0
+	var partes: Array = Aparencia.CORES.keys()
+	for k in partes.size():
+		maximo |= (Aparencia.CORES[partes[k]].size() - 1) << (3 * k)
+	var cores_ok := true
+	var canal_unico_falha := false
+	for cores in maximo + 1:
+		var c: Color = grupo.dados(0.0, cores)
+		cores_ok = cores_ok and (int(meia(c.g) + 0.5) | (int(meia(c.b) + 0.5) << 6)) == cores
+		canal_unico_falha = canal_unico_falha or int(meia(cores) + 0.5) != cores
+	conferir(cores_ok and canal_unico_falha, "Cores do lote resistem à meia precisão (até %d; num canal só falhavam)" % maximo)
+	var quadros_ok := true
+	for trecho: Vector2i in grupo.clipes.values():
+		for i in 400:
+			var q: float = meia(grupo.dados(trecho.x + trecho.y * i / 400.0, 0).r)
+			quadros_ok = quadros_ok and q >= trecho.x and q <= trecho.x + trecho.y and absf(q - (trecho.x + trecho.y * i / 400.0)) <= 0.25
+	conferir(quadros_ok, "Quadro fracionário fica no próprio clipe em meia precisão")

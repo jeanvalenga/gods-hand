@@ -213,7 +213,7 @@ Godot 4.8 sem tela, `desempenho_cpu.gd -- --populacoes=300,1500`, main `4abd35e`
 
 ### Rodada A de 21 dez (pedidos jogando: 25, 12, 23, 22)
 
-- [x] **25 · Trancos ao afastar a câmera** · Interpolação visual de movimento e poses. Em 48 quadros controlados a 95 m, o deslocamento passou de 8 para 48 atualizações. Na vista longe, custo adicional mediano de CPU da multidão de 0,28 ms com 300 e 1,82 ms com 1.500. Falta ALD-16.
+- [x] **25 · Trancos ao afastar a câmera** · Interpolação visual de movimento e poses. Em 48 quadros controlados a 95 m, o deslocamento passou de 8 para 48 atualizações. Na vista longe, custo adicional mediano de CPU da multidão de 0,28 ms com 300 e 1,82 ms com 1.500. Falta ALD-16. Revisado pelo Claude em 22 dez (aprovado), com a correção das cores do lote em meia precisão ([histórico](historico.md#rodada-a-de-21-dez--pedidos-jogando)).
 
 Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 

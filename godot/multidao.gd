@@ -152,6 +152,12 @@ class Lote:
 		fila.clear()
 		posicoes.clear()
 
+# No Compatibility o INSTANCE_CUSTOM chega à GPU em meia precisão (16 bits): inteiros só são
+# exatos até 2048. As cores vão em dois canais de 6 bits; com um só, quem tinha a calça 4 e a
+# camisa ímpar mudava de camisa ao entrar no lote. O quadro fica abaixo de 300, com sobra de fração.
+static func dados(quadro: float, cores: int) -> Color:
+	return Color(quadro, cores & 63, cores >> 6, 0)
+
 # A IA distante avança a cada três ou seis passos. Percorrer só o trecho já validado
 # pela simulação, inclusive a rotação, sem extrapolar a rota ou arrastar teleportes.
 static func interpolar(m: Rotinas.Morador, destino: Transform3D, dt: float) -> Transform3D:
@@ -236,6 +242,6 @@ func atualizar(vila, dt: float) -> void:
 		if m.pacote.visible:
 			m.pacote.position = corpo.to_local(desenho * Rotinas.Morador.PACOTE_LOCAL)
 		lote.posicoes.append(desenho)
-		lote.fila.append(Color(quadro, m.cores, 0, 0))
+		lote.fila.append(dados(quadro, m.cores))
 	for lote in lotes.values():
 		lote.enviar()
