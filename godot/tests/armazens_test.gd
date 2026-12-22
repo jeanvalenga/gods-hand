@@ -510,6 +510,52 @@ func testar_obra_sem_ninguem() -> void:
 		r.atualizar(0.1)
 	conferir(not santuario.is_empty() and r.moradores.all(func(x): return x.carga == 4 and x.sem_vaga) and v.lenha.pilhas.size() == pilhas_antes,"Obra que ninguém pode atender: ninguém larga a carga à toa")
 	v.queue_free()
+	# (e) 3ª revisão do GPT: três santuários impossíveis na frente da fila não seguram a casa abastecida.
+	v = await ilha_parada("madeira", true)
+	r = v.rotinas
+	c = v.construcao
+	var impossiveis := []
+	c.selecionar("Santuário")
+	for x in range(-30,31,6):
+		for z in range(-30,31,6):
+			if impossiveis.size() < 3:
+				var p = v.solo_em(Vector3(x,0,z))
+				c.atualizar(p)
+				if c.local_livre:
+					c.confirmar()
+					var o = c.obras.back()
+					o.entregue.madeira = o.custo.madeira
+					c.conferir(o)
+					impossiveis.append(o)
+					c.selecionar("Santuário")
+	c.cancelar()
+	var casa_atras := casa_nova(v)
+	casa_atras.entregue = casa_atras.custo.duplicate()
+	c.conferir(casa_atras)
+	var posicao_na_fila: int = c.obras.find(casa_atras)
+	for i in 1200:
+		r.atualizar(0.1)
+		if casa_atras not in c.obras:
+			break
+	conferir(impossiveis.size() == 3 and posicao_na_fila >= 3 and casa_atras not in c.obras,"Obras impossíveis na frente da fila não seguram a casa abastecida (GPT 3ª)")
+	v.queue_free()
+	# (f) 3ª revisão do GPT: o único livre está longe e não alcança a obra; um parado vai no lugar.
+	v = await ilha_parada("madeira")
+	r = v.rotinas
+	c = v.construcao
+	var longe = r.moradores[0]
+	longe.carga = 0
+	longe.esperar()
+	longe.estado = "livre"
+	longe.tempo = 999
+	longe.corpo.position = v.solo_em(Vector3(150,0,150)) if v.solo_em(Vector3(150,0,150)) != null else longe.corpo.position + Vector3(200,0,0)
+	var casa_perto := casa_nova(v)
+	casa_perto.entregue = casa_perto.custo.duplicate()
+	c.conferir(casa_perto)
+	r.distribuir()
+	var chamou: bool = r.moradores.any(func(x): return x != longe and x.obra == casa_perto)
+	conferir(chamou,"Livre longe que não alcança: um parado vai pra obra (GPT 3ª)")
+	v.queue_free()
 
 # Mesma estrada de três trechos do demolicao_test.
 func estrada_de_teste(v) -> Dictionary:

@@ -233,6 +233,17 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 - [x] **32a · Passeio perto e longe** (Claude, 22 dez, pedido do Jean de 21 dez 22:46). Antes, sem tarefa, o aldeão só passeava na rede de ruas até 25 m e todos ficavam numa faixa curta. Agora: 45% dos passeios usam a rede inteira ligada à praça (até 90 m, `PASSEIO_LONGE`), os outros ficam perto (25 m); 35% incluem um ponto de grama dos arredores (da metade do raio da vila até 25 m além dela, no máximo 75 m do centro), com 3 m de folga da água e de lotes, fora de ruas, obras, árvores e pedras, a mais de 4 m da rua, e nunca por último quando há ponto de rua depois (a volta pra casa começa na rua). Rota (`rota_de_passeio`): destino na rua vai só pela rua; destino na grama vai pela rua até perto dele quando o desvio é até 1,6 vez a rota direta mais 10 m, e pela grama no resto. Pontos de rua dentro de prédio (o poço no cruzamento) não viram destino. Grama sem rota fica 2 min fora do sorteio. Uma escolha por via e no máximo 8 pontos conferidos por passeio. 300 moradores: passo da rotina 4,8 ms contra 4,5 ms antes; iniciar passeio 0,34 ms. Revisão separada feita. **Parte (b) guardada:** paradas, conversas, reza espaçada, destinos como poço, lago e borda da mata. Conferir ALD-17 e ALD-03.
 - [x] **16 · Ritmo** · Sem mudança agora (era observação). Fica no RIT-01 e no balanceamento da Alpha.
 
+### Bugs raros (resolver no balanceamento)
+
+Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, em vez de corrigir na hora. Resolver no balanceamento da Alpha ou quando a mecânica for refeita (a logística dos carregadores muda na Fase 4).
+
+- [ ] **Carregador parado com rota presa gasta o orçamento da rodada** (revisão do Claude, 22 dez) · Se o parado mais perto não tem rota, ele é testado em várias obras na mesma rodada e gasta até as 4 tentativas; depois as obras entram em pausa de 5 s. Ideia: se o orçamento caiu e ele não pegou a obra, tirar ele da lista só nessa rodada.
+- [ ] **`liberar_parados_para_obras` e `chamar_parados` com muitos parados** · Com 300 moradores todos parados e 6 obras sem equipe, a rodada custava ~16 ms (corrigido pra busca do mais perto em uma passada); `chamar_parados` ainda varre os moradores por obra (~2,5 ms nesse caso). Rever junto da otimização.
+- [ ] **Estrada parada pra sempre** · Estrada marcada sem madeira (`parada`) só volta quando alguém paga um trecho; com todos parados antes disso, pode ficar sem gente. Rever com a Fase 4.
+- [ ] **Pátio olha só o armazém da rota em alguns casos e sobra de estrada** · `chamar_parados` atende só obra de prédio; estrada com todo mundo parado é atendida por `liberar_parados_para_obras`. Juntar os dois na Fase 4.
+- [ ] **Tutu vai atrás de árvore recém-caída na hora** (item 24) · Só os aldeões esperam os 20 s.
+- [ ] **`tentativas[...].rodadas` em `distribuir`** supõe que todo `reservar` nulo grava a chave; o retorno novo (ninguém em alcance) não grava. Hoje só acontece em "canteiro", então não quebra; trocar por `tentativas.get(id, {}).get("rodadas", 0)` quando mexer ali.
+
 ### Sugestões aguardando aprovação do Jean
 
 - [ ] **Rosto distante** · Ampliando a vista de perfil a 55 m no Compatibility, faltou parte do rosto sob o chapéu, inclusive em b772d5a. O penúltimo LOD da pele resolveu na captura, mas passou de 158 para 446 triângulos só nessa superfície. Conferir em zoom normal antes de trocar ou simplificar a malha.

@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Terceira revisão do GPT da Rodada D e regra nova de revisão (22 dez)
+
+O GPT achou dois travamentos de escolha: (1) em `liberar_parados_para_obras` o parado saía da lista antes de a obra aceitar, então obras impossíveis na frente da fila (três santuários pedindo pedra que não existe) gastavam os candidatos e a casa abastecida atrás ficava em 0%; agora ele só sai quando a obra aceita, e o mais perto é achado numa passada; (2) com um livre longe demais (mais de 140 m) a obra ficava sem ninguém: `distribuir` chama `liberar_parados_para_obras` também depois da convocação normal, e `reservar` sem ninguém em alcance não põe a obra em pausa. Testes (e) e (f) em `armazens_test.testar_obra_sem_ninguem`. Jean e GPT combinaram, no mesmo dia, uma revisão do GPT por rodada e a classificação dos achados (ver [AGENTS.md](AGENTS.md)); o que sobrou foi pra [Bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento). Rodada D fechada.
+
 ## Segunda revisão do GPT da Rodada D (22 dez)
 
 O GPT aprovou as cinco correções e achou mais um travamento: com todos parados segurando carga e armazéns lotados, estrada e prédio já abastecido (ou que precisa de outro material) ficavam sem ninguém. `rotinas.liberar_parados_para_obras()`, quando ninguém está livre: pra cada obra sem equipe, o parado mais perto é testado só nessa obra (`convocar_obras(livres, so)`); se ela aceita, ele larga a carga numa pilha perto dos pés (`largar_carga`, `chao_perto` a 1–4 m, junta com pilha do mesmo material a até 2 m); se não aceita, continua parado com a carga. Na estrada, a madeira que ele já segura vai pro trecho (`pegar_trecho`), sem largar. Testes dos três casos e de obra que ninguém consegue atender em `armazens_test.testar_obra_sem_ninguem`. Duas revisões separadas (subagente): largada à toa quando a obra não aceitava, parado indo completar outra obra, pilha nascendo longe e estrada sem usar a madeira da mão; tudo corrigido. Rodada D fechada.

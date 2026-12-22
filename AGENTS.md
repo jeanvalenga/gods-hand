@@ -126,6 +126,15 @@ Pedido do Jean em 18 dez, para gastar primeiro o crédito do Claude Duet.
 - Atualizar o estado aqui e no backlog. Registrar entregas concluídas no histórico e propostas em discussão em [ideias/](ideias/README.md). Levar as decisões aprovadas para o planejamento. Seguir o [fluxo de entrega](backlog.md#fluxo-de-cada-rodada).
 - Commits pequenos e claros direto na `main`. Preservar o trabalho do outro agente.
 - **Ritmo das rodadas (Jean, 21 dez, vale pra Claude e GPT):** (1) em cada item, rodar só a suíte do sistema mexido (estrada, aldeão, mão, obras...) e as suítes completas uma vez no fim da rodada; (2) bug que não reproduz sem tela tem 10 minutos de caça; depois vai anotado no backlog, com o que foi descartado e as suspeitas, pro outro agente ou pra um teste no PC do Jean; (3) cada rodada começa numa conversa ou tarefa nova, com um resumo curto do que importa, em vez de carregar o histórico inteiro.
+- **Revisões (Jean e GPT, 22 dez, vale pra Claude e GPT):** uma revisão do GPT por rodada. Revisão separada do Claude (subagente) só em mudança de save ou física. Prioridade agora: mecânicas novas (economia, comida, profissões, população, autonomia); depois balanceamento, animação e visual; casos extremos, otimização pesada e acabamento fino só antes do lançamento. Classificação dos achados:
+
+  | Classificação | Ação |
+  |---|---|
+  | 🔴 Grave e acontece jogando normalmente | Corrigir na hora |
+  | 🔴 Grave, mas só em cenário montado | [Bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento) no backlog |
+  | 🟡 Problema menor | [Bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento) no backlog |
+  | 🔵 Sugestão de melhoria | [Planejamento](planejamento.md) |
+  | 🟢 Funcionando | Aprovado |
 - Nada de chaves, senhas ou dados pessoais no repositório.
 - Manter o crédito do modelo dos aldeões (Quaternius, CC0) na tela de início.
 

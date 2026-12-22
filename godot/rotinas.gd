@@ -1047,12 +1047,14 @@ func reservar(livres: Array[Morador], tarefa: Node3D, alvo: Vector3, estado: Str
 	var candidatos: Array[Morador] = []
 	var distancias: Array[float] = []
 	var total := 0
+	var ja_falharam := 0
 	var destino := plano(alvo)
 	for m in livres:
 		var d := plano(m.corpo.position).distance_squared_to(destino)
 		if estado not in ["buscar","retirar","madeira_obra"] and d >= 140*140:
 			continue
 		if m in fila.falharam:
+			ja_falharam += 1
 			continue
 		total += 1
 		if candidatos.size() == 3 and d >= distancias[2]:
@@ -1065,6 +1067,10 @@ func reservar(livres: Array[Morador], tarefa: Node3D, alvo: Vector3, estado: Str
 		if candidatos.size() > 3:
 			candidatos.pop_back()
 			distancias.pop_back()
+	# 3ª revisão do GPT da Rodada D: ninguém nem pôde ser testado (todos longe demais).
+	# Sem rota calculada não há custo a poupar, então a obra não entra em pausa e um parado ainda pode ir.
+	if total == 0 and ja_falharam == 0:
+		return null
 	var escolhido: Morador
 	var melhor := INF
 	var caminho := PackedVector2Array()
@@ -1226,8 +1232,16 @@ func liberar_parados_para_obras() -> void:
 				continue
 		elif obra.feito >= obra.total:
 			continue
-		parados.sort_custom(func(a, b): return plano(a.corpo.position).distance_squared_to(plano(obra.alvo)) < plano(b.corpo.position).distance_squared_to(plano(obra.alvo)))
-		var m: Morador = parados.pop_front()
+		# 3ª revisão do GPT: ele só sai da lista quando a obra aceita; recusado, segue pras próximas obras.
+		# O mais perto numa passada (ordenar a lista toda por obra custava ~16 ms com 300 parados).
+		var alvo_obra := plano(obra.alvo)
+		var m: Morador = parados[0]
+		var menor := INF
+		for p in parados:
+			var d := plano(p.corpo.position).distance_squared_to(alvo_obra)
+			if d < menor:
+				menor = d
+				m = p
 		# Estrada: a madeira que ele já segura serve pro trecho; vai direto, sem largar nada.
 		if obra.tipo == "Estrada" and (m.madeira > 0 or (m.carga > 0 and m.tipo == "madeira")):
 			var antes := [m.carga, m.madeira]
@@ -1236,6 +1250,7 @@ func liberar_parados_para_obras() -> void:
 				m.carga = 0
 			m.estado = "livre"
 			if pegar_trecho(m, obra):
+				parados.erase(m)
 				m.sem_vaga = false
 				orcamento -= 1
 				if m.carga > 0:
@@ -1251,9 +1266,10 @@ func liberar_parados_para_obras() -> void:
 		var teste: Array[Morador] = [m]
 		convocar_obras(teste, obra)
 		if m.obra.is_empty():
-			# Nenhuma obra aceitou (rota em pausa, material que não existe...): não larga nada.
+			# A obra não aceitou (rota em pausa, material que não existe...): não larga nada.
 			m.estado = "espera"
 			continue
+		parados.erase(m)
 		m.sem_vaga = false
 		largar_carga(m)
 
@@ -1339,6 +1355,8 @@ func distribuir() -> void:
 		liberar_parados_para_obras()
 		return
 	convocar_obras(livres)
+	# 3ª revisão do GPT: obra que continuou sem equipe (o livre está longe e não alcança) chama um parado.
+	liberar_parados_para_obras()
 	if livres.is_empty():
 		return
 	# Uma fila curta para troncos em repouso e pilhas, separada da extração normal.
