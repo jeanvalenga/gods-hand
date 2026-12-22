@@ -92,6 +92,19 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | 6. Chuva e fogo na economia | **Chuva sim, desde a agricultura:** beneficia as plantações. **Fogo depois:** destruição de plantações, perda de estoque e dano à produção ficam para uma etapa posterior. O fogo atual continua como está. |
 | 7. Fome dos fazendeiros | **Isentos só da queda de produtividade da fome.** Continuam comendo e sofrem as demais consequências. Evita o ciclo em que a falta de comida trava quem produz comida. Conferir nas simulações de equilíbrio. |
 
+**Fase 3 · seis pontos aprovados pelo Jean (22 dez), com os cuidados do GPTÉCO.** Plano em rodadas 3A a 3E na [ideia 15](ideias/15-fase3-fase4-economia.md#plano-da-fase-3-em-rodadas-proposta-do-claude-22-dez-aguardando-o-ok-do-jean).
+
+| Ponto | Decisão |
+|---|---|
+| Ritmo até 40 | Na Fase 3 só nasce gente com comida no celeiro. A meta de 40 moradores entre 40 e 60 min fica para a Fase 4. |
+| Quem planta e colhe | Quem estiver livre, chamado pelo campo como nas obras. **Limite de trabalhadores por campo**, para metade da vila não largar o resto quando o trigo amadurecer. Vira agricultor na Fase 4. |
+| Sem comida | Param os nascimentos e aparece um **aviso de escassez**. Penalidades e mortes na Fase 4. |
+| Noite | Obras e campos param. Quem está numa entrega **termina antes de ir dormir**. As plantações **continuam crescendo à noite**. |
+| Velocidades | Pausa, 1×, 2× e 3× já na 3A. Câmera, mão e interface respondem igual em todas. Atenção ao desempenho e à física em 3×. |
+| Ilha inicial | Celeiro pronto com 60 de comida e os três campos do mapa funcionando, **cada um num estágio diferente**, para uma colheita sair logo no começo. |
+
+**Medir na 3E (GPTÉCO).** Quantos moradores cada campo sustenta e quantos minutos duram os 60 de comida iniciais, para saber se o jogador aprende antes da primeira crise.
+
 **Sono.** O sistema de sono entra com as necessidades individuais na Fase 4. Mexer no horário fica para depois que as consequências do sono funcionarem. Ver [Relógio Solar Divino](ideias/16-relogio-solar-divino.md).
 
 **Ordem de implementação**

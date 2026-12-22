@@ -175,6 +175,8 @@ Rodar as suítes `desempenho` e `render` após 4.3, 4.7 e 4.8, com 300 e 1.000 m
 
 ## Plano da Fase 3 em rodadas (proposta do Claude, 22 dez, aguardando o OK do Jean)
 
+**Aprovado pelo Jean em 22 dez, com os seis pontos abaixo e os cuidados do GPTÉCO.** Ver o [planejamento](../planejamento.md#decisões-de-economia-da-alpha-22-dez).
+
 Segue a nova divisão (Fase 3 = economia, agricultura, comida e ciclo de 20 min). Profissões, fome com consequências, famílias e sono ficam na Fase 4.
 
 | Rodada | Itens | Como conferir |
