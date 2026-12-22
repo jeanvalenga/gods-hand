@@ -38,7 +38,7 @@ func avancar(v, pedra: Node3D, dt: float, tronco := false) -> void:
 					v.pousar(pedra, solo.position, vel)
 					return
 			if ponto.y < altura + 8:
-				var normal := obstaculo(v, pedra, ponto, raio, vel, eixo_tronco * comprimento)
+				var normal := obstaculo(v, pedra, ponto, raio, vel, eixo_tronco * comprimento, pe)
 				if not normal.is_zero_approx() and vel.dot(normal) < 0:
 					vel = vel.bounce(normal) * 0.43
 					ponto.x = pe.x
@@ -113,7 +113,7 @@ func contra_predio(s: Dictionary, ponto: Vector3, p: Vector2, ponta: Vector2, ra
 		return mundo
 	return Vector3.ZERO
 
-func obstaculo(v, pedra: Node3D, ponto: Vector3, raio: float, vel: Vector3, tronco := Vector3.ZERO) -> Vector3:
+func obstaculo(v, pedra: Node3D, ponto: Vector3, raio: float, vel: Vector3, tronco := Vector3.ZERO, antes := Vector3.INF) -> Vector3:
 	var p := Vector2(ponto.x,ponto.z)
 	var ponta := p + Vector2(tronco.x, tronco.z)
 	var solidos: Dictionary = v.solidos_dos_lotes()
@@ -151,12 +151,21 @@ func obstaculo(v, pedra: Node3D, ponto: Vector3, raio: float, vel: Vector3, tron
 			var delta := Geometry2D.get_closest_point_to_segment(b, p, ponta) - b
 			d = Vector3(delta.x, 0, delta.y)
 		elif pessoa and d.length_squared() < (raio+tamanho)**2:
+			# Uma batida por aldeão: logo depois de quicar nele, a pedra (ainda encostada) não bate de novo.
+			if pedra != null and pedra.get_meta("bateu_em", 0) == outro.get_instance_id() and v.tempo - float(pedra.get_meta("bateu_quando", -INF)) < 0.4:
+				continue
 			# Item 27: bateu no corpo (de lado ou de cima). A força decide cambalear ou cair, e a pedra
 			# quica pro lado em vez de parar em cima dele.
+			# A direção do impacto vem de onde a pedra estava no passo anterior (o lado de onde ela veio):
+			# rápida, num passo ela pode já ter passado do centro do corpo.
 			var lado := Vector2(d.x, d.z)
+			if antes.is_finite():
+				lado = Vector2(antes.x - outro.position.x, antes.z - outro.position.z)
 			if lado.length() < 0.15:
+				# Revisão do GPT (22 dez): colada no centro do corpo, a direção vem de onde a pedra veio
+				# (contra a velocidade); antes, de lado, ela atravessava sem bater.
 				var rumo := Vector2(vel.x, vel.z)
-				lado = rumo.orthogonal() if rumo.length() > 0.3 else Vector2.RIGHT.rotated(randf() * TAU)
+				lado = -rumo if rumo.length() > 0.3 else Vector2.RIGHT.rotated(randf() * TAU)
 			var de_cima := -vel.y > Vector2(vel.x, vel.z).length()
 			var normal := (Vector3(lado.x, 0, lado.y).normalized() + (Vector3.UP * 0.8 if de_cima else Vector3.ZERO)).normalized()
 			# Força pela velocidade em direção a ele: pedra que só raspa ou já se afasta bate fraco.
@@ -167,6 +176,9 @@ func obstaculo(v, pedra: Node3D, ponto: Vector3, raio: float, vel: Vector3, tron
 					if m.corpo == outro:
 						v.impacto_de_pedra(m, normal * -contra, peso)
 						break
+				if pedra != null:
+					pedra.set_meta("bateu_em", outro.get_instance_id())
+					pedra.set_meta("bateu_quando", v.tempo)
 				return normal
 			continue
 		if d.length_squared() > (raio+tamanho)**2 or vel.dot(d) >= 0:

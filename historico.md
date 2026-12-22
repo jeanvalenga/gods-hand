@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Revisão do GPT da Rodada C (22 dez)
+
+O GPT revisou a main até 3e86b6c e achou três casos. (1) Item 29: ao clicar em Seguir o menu fecha e o cursor guardado ainda é o da beirada dele; agora o ponto fica congelado (`congelado_ate_mexer`) até um evento do mouse chegar ao mundo ou a câmera se mexer. (2) Item 8: duas pilhas soltas no mesmo ponto do telhado iam pro mesmo lugar; agora a pilha junta com outra do mesmo material encostada no mesmo prédio (até 2 m das paredes) até a capacidade, e o resto vai pra um lugar sem pilha, árvore ou pedra (`ocupado_por_objeto`); no alcance de um armazém, a entrega vem antes. (3) Item 27: arremesso começando a 0,1–0,2 m do aldeão atravessava; a direção do impacto agora vem da posição anterior da pedra (ou do contrário da velocidade, se ela estava no centro) e a pedra bate uma vez por aldeão a cada 0,4 s, pra não quicar no lugar. Revisão separada (subagente) achou a pedra quicando no centro, o clique sem mexer, a câmera mexendo com o ponto congelado e a ordem com o armazém; tudo corrigido. Testes nos três testes dos itens.
+
 ## Item 29 · Tutu não dispara com o mouse no menu (22 dez)
 
 Pedido do Jean (21 dez): com o Tutu no modo Seguir, ao clicar em Carinho ou Tapa ele saía correndo. O ponto da mão era calculado pelo raio do mouse através do botão; de frente pro Tutu, o menu fica em cima dele e esse raio caía lá no fundo da ilha. Agora `terreno()` guarda o último ponto do chão e o devolve enquanto o mouse está sobre um controle que segura o mouse (`MOUSE_FILTER_STOP`) ou a até 24 px do menu do Tutu. Teste `testar_mao_no_menu`.

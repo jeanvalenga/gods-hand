@@ -616,6 +616,11 @@ func cancelar(restaurar := false) -> void:
 # Item 29 (Jean 21 dez): com o mouse sobre um menu ou botão, a mão fica no último ponto de verdade do
 # mundo. Sem isso, o raio passava pelo botão e caía lá no fundo, e o Tutu seguindo corria atrás.
 var ultimo_terreno: Variant = null
+# Revisão do GPT (22 dez): depois de fechar o menu (clicar em Seguir, por exemplo), o cursor guardado ainda
+# é o da beirada do menu. O ponto fica congelado até o mouse mexer de novo sobre o mundo.
+var congelado_ate_mexer := false
+# A câmera de quando o ponto congelou: se ela se mexer (teclado, roda), o ponto volta a valer.
+var camera_ao_congelar := Transform3D()
 func mouse_na_interface() -> bool:
 	if tutu and tutu.menu.visible and tutu.menu.get_global_rect().grow(MARGEM_DO_MENU).has_point(cursor):
 		return true
@@ -626,7 +631,12 @@ const MARGEM_DO_MENU := 24.0
 
 func terreno() -> Variant:
 	if mouse_na_interface():
+		congelado_ate_mexer = true
+		camera_ao_congelar = camera.global_transform
 		return ultimo_terreno
+	if congelado_ate_mexer and camera.global_transform.is_equal_approx(camera_ao_congelar):
+		return ultimo_terreno
+	congelado_ate_mexer = false
 	ultimo_terreno = terreno_sob_o_cursor()
 	return ultimo_terreno
 
@@ -700,6 +710,8 @@ func mouse(event: InputEventMouse) -> void:
 		aguardar_pressao = false
 		historico.clear()
 	cursor = event.position
+	# Qualquer evento do mouse no mundo (mexer ou clicar) traz a posição de verdade.
+	congelado_ate_mexer = false
 	if not aguardar_pressao and event is InputEventMouseMotion and chacoalhou(event):
 		return
 	if event is InputEventMouseButton and not segurado and ancora == null:
@@ -1080,7 +1092,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			em_cima = rotinas.plano(objeto.to_global(caixas[objeto].get_center()))
 			lote_embaixo = predio_embaixo(em_cima, 0.1)
 		if lote_embaixo != null:
-			var lado = lugar_ao_lado(lote_embaixo, em_cima, 1.0)
+			var lado = lugar_ao_lado(lote_embaixo, em_cima, 1.0, objeto)
 			if lado != null:
 				objeto.position = lado
 				solo = lado
@@ -1254,7 +1266,7 @@ func predio_embaixo(p: Vector2, folga := 0.0) -> Variant:
 
 # Item 8: no chão colado ao prédio, como as pilhas de uma obra (na borda do lote), do lado de onde veio
 # a mão. Tenta oito rumos e depois um pouco mais longe; chão firme, fora de outros prédios e lotes.
-func lugar_ao_lado(lote: Rect2, de: Vector2, raio: float) -> Variant:
+func lugar_ao_lado(lote: Rect2, de: Vector2, raio: float, proprio: Node3D = null) -> Variant:
 	var s: Dictionary = solidos_dos_lotes().get(lote, {})
 	if s.is_empty():
 		return null
@@ -1271,10 +1283,34 @@ func lugar_ao_lado(lote: Rect2, de: Vector2, raio: float) -> Variant:
 			var area_q := Rect2(q - Vector2.ONE * raio, Vector2.ONE * raio * 2)
 			if fixos.any(func(f: Rect2): return bate_no_lote(f, area_q)):
 				continue
+			# Revisão do GPT (22 dez): nem em cima de pilha, árvore ou pedra que já está ali.
+			if ocupado_por_objeto(area_q, proprio):
+				continue
 			var solo = solo_em(Vector3(q.x, 0, q.y))
 			if solo != null and solo.y >= 0.8:
 				return solo
 	return null
+
+# O ponto fica a até `folga` metros das paredes deste prédio pronto (caixa girada)?
+func perto_do_predio(lote: Rect2, p: Vector2, folga: float) -> bool:
+	var s: Dictionary = solidos_dos_lotes().get(lote, {})
+	if s.is_empty():
+		return false
+	var l: Vector3 = s.inversa * Vector3(p.x - s.centro.x, 0, p.y - s.centro.z)
+	return absf(l.x) < s.meia.x + folga and absf(l.z) < s.meia.z + folga
+
+func ocupado_por_objeto(area_q: Rect2, proprio: Node3D) -> bool:
+	var c := area_q.get_center()
+	for outro: Node3D in caixas:
+		if outro == proprio or outro in voos or outro == segurado:
+			continue
+		if absf(outro.position.x - c.x) > 8 or absf(outro.position.z - c.y) > 8:
+			continue
+		if outro not in rotinas.reservas and outro not in lenha.pilhas:
+			continue
+		if area(outro, outro.position).intersects(area_q):
+			return true
+	return false
 
 # Ponto dentro do prédio pronto, abaixo do telhado: devolve a saída mais curta (horizontal) e o topo.
 func dentro_de_predio(ponto: Vector3) -> Dictionary:

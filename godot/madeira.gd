@@ -143,10 +143,26 @@ func soltar(n: MeshInstance3D, solo: Variant) -> void:
 		n.set_meta("patio", false)
 		# Item 8: solta em cima de prédio pronto, a pilha fica no chão ao lado dele.
 		var lote_embaixo = v.predio_embaixo(v.rotinas.plano(solo), 0.7)
-		if lote_embaixo != null:
-			var lado = v.lugar_ao_lado(lote_embaixo, v.rotinas.plano(solo), 0.7)
-			if lado != null:
-				n.position = lado
+		# No alcance de um armazém, a entrega vale antes (abaixo).
+		if lote_embaixo != null and v.armazens.proximo(v.rotinas.plano(solo)) == null:
+			# Revisão do GPT (22 dez): junta primeiro com pilha do mesmo material já encostada nesse prédio,
+			# até a capacidade; o que sobrar vai pra um lugar livre ao lado.
+			var saldo = pilhas[n]
+			for outra: MeshInstance3D in pilhas.keys():
+				if saldo.quantidade <= 0:
+					break
+				if outra == n or pilhas[outra].tipo != saldo.tipo or outra in v.voos or outra == v.segurado:
+					continue
+				if not v.perto_do_predio(lote_embaixo, v.rotinas.plano(outra.position), 2.0):
+					continue
+				var antes: int = saldo.quantidade
+				saldo.quantidade = pilhas[outra].receber(antes)
+				if saldo.quantidade != antes:
+					atualizar(outra)
+			if saldo.quantidade > 0:
+				var lado = v.lugar_ao_lado(lote_embaixo, v.rotinas.plano(solo), 0.7, n)
+				if lado != null:
+					n.position = lado
 		var local: Node3D = v.armazens.proximo(v.rotinas.plano(solo))
 		if local:
 			# A própria pilha não pode receber o seu excedente.

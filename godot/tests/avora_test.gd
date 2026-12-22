@@ -4506,6 +4506,30 @@ func testar_nada_dentro_de_predio(vila) -> bool:
 		resultados["pilha_" + tipo] = resultados["pilha_" + tipo] and (Vector2(pilha.position.x, pilha.position.z) - centro).dot(lado_mao - centro) > 0
 		vila.lenha.pilhas[pilha].quantidade = 0
 		vila.lenha.atualizar(pilha)
+	# Revisão do GPT (22 dez): soltas no mesmo ponto do telhado, duas pilhas de madeira se juntam (cabe);
+	# cheias, a segunda vai pra outro lugar; a de pedra não fica em cima da de madeira.
+	var limite: int = vila.lenha.MAX_PILHA
+	var madeira_a: MeshInstance3D = vila.lenha.criar(chao_meio, 3, false, "madeira")
+	vila.lenha.soltar(madeira_a, chao_mao)
+	var madeira_b: MeshInstance3D = vila.lenha.criar(chao_meio, 3, false, "madeira")
+	vila.lenha.soltar(madeira_b, chao_mao)
+	resultados.junta_mesma = madeira_a in vila.lenha.pilhas and vila.lenha.pilhas[madeira_a].quantidade == 6 and madeira_b not in vila.lenha.pilhas
+	var pedras_p: MeshInstance3D = vila.lenha.criar(chao_meio, 3, false, "pedra")
+	vila.lenha.soltar(pedras_p, chao_mao)
+	var cheia: MeshInstance3D = vila.lenha.criar(chao_meio, limite, false, "madeira")
+	vila.lenha.soltar(cheia, chao_mao)
+	var sobra_cheia: int = vila.lenha.pilhas[cheia].quantidade if cheia in vila.lenha.pilhas else 0
+	resultados.completa_e_sobra = vila.lenha.pilhas[madeira_a].quantidade == limite and sobra_cheia == 6
+	var sobrepostas := false
+	var postas: Array = [madeira_a, pedras_p] + ([cheia] if cheia in vila.lenha.pilhas else [])
+	for i in postas.size():
+		resultados["encostada_%d" % i] = encostado.call(postas[i].position)
+		for k in range(i + 1, postas.size()):
+			sobrepostas = sobrepostas or vila.area(postas[i], postas[i].position).intersects(vila.area(postas[k], postas[k].position))
+	resultados.sem_sobrepor = not sobrepostas
+	for pilha in postas:
+		vila.lenha.pilhas[pilha].quantidade = 0
+		vila.lenha.atualizar(pilha)
 	# Pedra e árvore soltas paradas em cima da casa.
 	var pedra: Node3D = r.reservas.keys().filter(func(n): return is_instance_valid(n) and n in vila.caixas and n.scene_file_path.ends_with("/pedra.glb") and n not in vila.voos).back()
 	var arvore: Node3D = r.reservas.keys().filter(func(n): return is_instance_valid(n) and n in vila.caixas and not n.scene_file_path.ends_with("/pedra.glb") and n not in vila.voos and r.reservas[n] > 0).back()
@@ -4577,6 +4601,8 @@ func testar_impacto_de_pedra(vila) -> bool:
 	# Colisão de verdade: pesada caindo de 4 m em cima dele acerta e quica pro lado.
 	var pedra: Node3D = r.reservas.keys().filter(func(n): return is_instance_valid(n) and n in vila.caixas and n.scene_file_path.ends_with("/pedra.glb") and n not in vila.voos and vila.mao.peso_da_pedra(n, vila.caixas[n]) > 0.4).front()
 	var guardada: Vector3 = pedra.position
+	# Uma batida por aldeão a cada 0,4 s: o relógio anda entre os casos.
+	vila.tempo += 1.0
 	m.esperar()
 	m.corpo.position = campo
 	pedra.position = campo + Vector3.UP * 4.5
@@ -4591,6 +4617,37 @@ func testar_impacto_de_pedra(vila) -> bool:
 	vila.voos.erase(pedra)
 	acompanhar_queda(vila, m, 6)
 	vila.tutu.alinhar(alinhamento - vila.milagres.alinhamento)
+	# Revisão do GPT (22 dez): arremesso começando quase encostado no aldeão (0,1 a 1,5 m) não atravessa.
+	var de_perto := {}
+	var batidas_seguidas := 0
+	for distancia in [0.1, 0.2, 0.4, 1.5]:
+		vila.tempo += 1.0
+		m.esperar()
+		m.corpo.position = campo
+		var rumo := Vector3(1, 0, 0)
+		pedra.position = campo - rumo * distancia + Vector3.UP * 0.6
+		vila.voos[pedra] = rumo * 14
+		for i in 120:
+			if pedra not in vila.voos or m.estado == "caido":
+				break
+			vila.pedras.avancar(vila, pedra, 1.0 / 60)
+		de_perto[distancia] = m.estado == "caido"
+		# Depois de quicar nele, a pedra (ainda encostada) não bate de novo e vai embora.
+		var bateu_de_novo := false
+		for i in 30:
+			if pedra not in vila.voos:
+				break
+			var estado_antes: String = m.estado
+			m.esperar()
+			vila.pedras.avancar(vila, pedra, 1.0 / 60)
+			bateu_de_novo = bateu_de_novo or m.estado == "caido" or m.cambaleio > 0
+		if bateu_de_novo:
+			batidas_seguidas += 1
+		vila.voos.erase(pedra)
+		acompanhar_queda(vila, m, 6)
+		vila.tutu.alinhar(alinhamento - vila.milagres.alinhamento)
+	print("Pedra arremessada de perto: ", de_perto)
+	resultados.de_perto_nao_atravessa = de_perto.values().all(func(x): return x) and batidas_seguidas == 0
 	# Arremessada pousando a 2 m dele, sem tocar: nada (antes derrubava a até 2,6 m).
 	m.esperar()
 	m.corpo.position = campo
@@ -4661,7 +4718,16 @@ func testar_mao_por_cima(vila) -> bool:
 	var arvore: Node3D = em_pe.front()
 	var copa: float = (arvore.global_transform * vila.caixas[arvore]).end.y
 	pairar(vila, rig, vila.solo_em(arvore.position), 120)
-	resultados.copa = parte_de_baixo_da_mao(rig) > copa + 0.1
+	# Cada ponto de baixo da mão que fica em cima da árvore está acima da copa (o punho pode passar do lado).
+	var caixa_arvore: AABB = arvore.global_transform * vila.caixas[arvore]
+	var sobre_a_copa := 0
+	var acima_da_copa := true
+	for desvio in rig.embaixo_da_mao:
+		var q: Vector3 = rig.ponto + desvio
+		if Rect2(caixa_arvore.position.x, caixa_arvore.position.z, caixa_arvore.size.x, caixa_arvore.size.z).has_point(Vector2(q.x, q.z)):
+			sobre_a_copa += 1
+			acima_da_copa = acima_da_copa and q.y > copa + 0.1
+	resultados.copa = acima_da_copa and sobre_a_copa > 0
 	vila.iluminado = arvore
 	pairar(vila, rig, vila.solo_em(arvore.position), 120)
 	resultados.desce_pra_pegar = rig.ponto.y < copa
@@ -4740,10 +4806,36 @@ func testar_mao_no_menu(vila) -> bool:
 	t.seguir = seguir_antes
 	resultados.seguir_perto = t.caminho.is_empty() or Vector2(t.caminho[-1].x, t.caminho[-1].y).distance_to(Vector2(real.x, real.z)) < 4.0
 	t.parar()
+	# Revisão do GPT (22 dez): clicar em Seguir fecha o menu com o cursor guardado ainda na beirada dele.
+	# O ponto continua congelado e o Tutu seguindo não sai pro fundo até o mouse mexer sobre o mundo.
+	vila.cursor = caixa.end + Vector2(10, 10)
+	vila.terreno()
 	t.menu.hide()
-	vila.cursor = caixa.get_center()
+	var depois_de_fechar = vila.terreno()
+	t.seguir = 5.0
+	t.replanejar = 0.0
+	t.atualizar(0.1, vila.terreno())
+	t.seguir = seguir_antes
+	resultados.fechou_e_continua = depois_de_fechar == real and (t.caminho.is_empty() or Vector2(t.caminho[-1].x, t.caminho[-1].y).distance_to(Vector2(real.x, real.z)) < 4.0)
+	t.parar()
+	# Mexendo a câmera (teclado), o ponto também volta a valer.
+	var alvo_antes: Vector3 = vila.alvo
+	vila.cursor = caixa.end + Vector2(10, 10)
+	vila.terreno()
+	vila.congelado_ate_mexer = true
+	vila.camera_ao_congelar = vila.camera.global_transform
+	vila.alvo += Vector3(6, 0, 0)
+	vila.atualizar_camera()
+	resultados.camera_solta = not vila.congelado_ate_mexer or vila.terreno() != real
+	vila.alvo = alvo_antes
+	vila.atualizar_camera()
+	vila.congelado_ate_mexer = true
+	# Mexendo o mouse sobre o mundo, volta a valer o ponto de verdade.
+	var movimento := InputEventMouseMotion.new()
+	movimento.position = caixa.get_center()
+	vila.mouse(movimento)
 	var sem_menu = vila.terreno()
-	resultados.sem_menu_volta = sem_menu != real
+	resultados.sem_menu_volta = sem_menu != null and sem_menu != real
 	vila.cursor = cursor_antes
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Mão no menu do Tutu ", resultados, " ", ok)
