@@ -111,7 +111,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| EST-01 | (32) Estrada nova do meio de uma pronta → emenda com cantos arredondados, piso igual, beirada da antiga não atravessa | OK 21/12 | Bug visto depois (15:21): tijolos sobrepostos e rasgo na emenda, inclusive com curva. P#3 |
+| EST-01 | (32) Estrada nova do meio de uma pronta, de uma curva e do meio da rua de pedra → emenda com cantos arredondados na mesma altura, tijolos continuando de uma rua pra outra (mesmo desenho), sem rasgo nem ponta fina saindo no canto, beirada da antiga não atravessa | Não conferido | Item 3 (Rodada E, 22/12): ladrilho pelo mundo, cantos seguem a curva |
 | EST-02 | (33) Puxar do meio de outra e Esc antes de confirmar → cantos somem, rua original como era | OK 21/12 | |
 | EST-03 | (34) Puxar tremendo a mão e por cima de morro, em rua curta e comprida → sai reta e não solta com uma mexida pequena (só afastando ~1,5 m da linha); continuação reta, 90° e 45° da rua de origem grudam com a guia dourada; curva e volta seguem o mouse sem virar quadrado; Shift traço livre, Ctrl reta perfeita | Não conferido | Item 21 (Rodada E, 22/12): encaixe por distância com histerese |
 | EST-04 | (35) Estrada quase paralela a outra → encaixa com guia dourada pontilhada, que some ao sair ou com Shift; não aparece em ponta reta sem vizinha | OK 21/12 | |

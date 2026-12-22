@@ -4263,6 +4263,10 @@ func testar_estradas_r15(vila) -> bool:
 	resultados.de_traves = lado_livre != 0.0
 	var largura_ok := c.molde != null
 	for tri in (triangulos_do_molde(c) if c.molde != null else []):
+		# Item 3: os cantos arredondados da junção (agora também na rua de pedra) ficam fora da conta.
+		var centro_tri: Vector2 = (tri[0] + tri[1] + tri[2]) / 3.0
+		if c.ultimas_pecas.any(func(p): return Geometry2D.is_point_in_polygon(centro_tri, p.forma)):
+			continue
 		for v in tri:
 			largura_ok = largura_ok and c.distancia_da_trilha(v, c.trilha) <= c.MEIA_LARGURA + 0.05
 	resultados.estreita = largura_ok and c.MEIA_LARGURA < 1.0
@@ -5364,9 +5368,77 @@ func testar_juncao_continua(vila) -> bool:
 	for k in malha_antiga.get_surface_count():
 		vertices_depois += malha_antiga.surface_get_array_len(k)
 	resultados.restaura = vertices_depois == vertices_antes
+	# Item 3: canto na altura da rua antiga (um fio acima), e a peça segue a rua curva.
+	for lado in [1.0, -1.0]:
+		tracar(c, meio, reta(meio, meio + rumo.orthogonal() * lado * 10))
+		if c.valido and not c.ultimas_pecas.is_empty():
+			break
+		c.cancelar()
+	var altura_ok: bool = not c.ultimas_pecas.is_empty()
+	for p in c.ultimas_pecas:
+		for i in p.forma.size():
+			var y = altura_na_malha(malha_antiga, p.forma[i] + (meio - p.forma[i]).normalized() * 0.02)
+			if y != null:
+				altura_ok = altura_ok and absf(p.pontos[i].y - y - 0.006) < 0.03
+	resultados.altura_do_canto = altura_ok
+	c.cancelar()
+	resultados.curva = false
+	var fim: Vector2 = trilha[trilha.size() - 1]
+	for lado in [1.0, -1.0]:
+		var centro: Vector2 = fim + rumo.orthogonal() * lado * 9.0
+		var arco := reta(fim, fim + rumo * 0.5)
+		for i in range(1, 25):
+			arco.append(centro + (fim - centro).rotated(-lado * PI / 2 * i / 24.0))
+		tracar(c, fim, arco)
+		if not concluir_estrada(c):
+			c.cancelar()
+			continue
+		var curva: Dictionary = c.historico.back()
+		var t2: PackedVector2Array = curva.trilha
+		var no_meio: Vector2 = t2[t2.size() / 2]
+		var para_fora: Vector2 = centro.direction_to(no_meio)
+		tracar(c, no_meio, reta(no_meio, no_meio + para_fora * 9))
+		if c.valido and not c.ultimas_pecas.is_empty():
+			var na_beira := true
+			for p in c.ultimas_pecas:
+				for q in [p.forma[0], p.forma[p.forma.size() - 1]]:
+					var menor := INF
+					for k in range(1, t2.size()):
+						menor = minf(menor, q.distance_to(Geometry2D.get_closest_point_to_segment(q, t2[k - 1], t2[k])))
+					na_beira = na_beira and absf(menor - c.MEIA_LARGURA) < 0.12
+			resultados.curva = na_beira
+		c.cancelar()
+		break
+	# Item 3: saindo do meio da rua de pedra do mapa novo (fora da praça), também com cantos.
+	if vila.mapa >= 2:
+		resultados.rua_de_pedra = false
+		for x in [22.0, -25.0, 18.0, 27.0, -28.0]:
+			for lado in [10.0, -10.0]:
+				var na_rua: Vector2 = c.cidade(x, 0)
+				tracar(c, na_rua, reta(na_rua, c.cidade(x, lado)))
+				resultados.rua_de_pedra = resultados.rua_de_pedra or (c.valido and not c.ultimas_pecas.is_empty())
+				c.cancelar()
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Junção contínua ", resultados, " ", ok)
 	return ok
+
+func altura_na_malha(malha: Mesh, p: Vector2) -> Variant:
+	for k in malha.get_surface_count():
+		var dados := malha.surface_get_arrays(k)
+		var vs: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+		for i in range(0, vs.size() - 2, 3):
+			var a := Vector2(vs[i].x, vs[i].z)
+			var b := Vector2(vs[i+1].x, vs[i+1].z)
+			var cc := Vector2(vs[i+2].x, vs[i+2].z)
+			var area := (b - a).cross(cc - a)
+			if absf(area) < 1e-6:
+				continue
+			var w1 := (p - a).cross(cc - a) / area
+			var w2 := (b - a).cross(p - a) / area
+			var w0 := 1.0 - w1 - w2
+			if w0 >= -0.001 and w1 >= -0.001 and w2 >= -0.001:
+				return vs[i].y * w0 + vs[i+1].y * w1 + vs[i+2].y * w2
+	return null
 
 # Assistência de traçado (Jean 20 dez): tremida não entorta, desvio grande vira curva, encaixe em 90°,
 # Shift livre, Ctrl reta perfeita, paralela a rua vizinha e guia pontilhada dourada.

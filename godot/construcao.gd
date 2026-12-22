@@ -183,9 +183,11 @@ func _init(cena: Node3D) -> void:
 	var trechos := [[RUA_DE_PEDRA[0] * escala_praca, 0, RUA_DE_PEDRA[1] * escala_praca, 0, RUA_DE_PEDRA[2] * escala_praca, novo, novo]]
 	if not novo:
 		trechos.append_array(RUAS_DE_TERRA)
-	for r in trechos:
+	for k in trechos.size():
+		var r: Array = trechos[k]
+		# Item 3: a primeira é a rua de pedra (ladrilho), as outras são de terra.
 		registrar_via({a=cidade(r[0],r[1]), b=cidade(r[2],r[3]), raio=r[4]*0.5,
-			pronta=true, terra=true, primeira=r[5], ultima=r[6]})
+			pronta=true, terra=true, pedra=k == 0, primeira=r[5], ultima=r[6]})
 	for predio in vila.get_children():
 		if predio.has_meta("tipo_predio"):
 			prontos[predio] = predio.get_meta("tipo_predio")
@@ -1410,7 +1412,10 @@ func desenhar_faixa(pedras := []) -> bool:
 			continue
 		var causa = causas[i] if cobre[i] else causas[i-1]
 		var centro: Vector2
-		if causa is Dictionary and not causa.get("terra", false):
+		# Item 3: a rua de pedra do mapa e a praça também ganham a peça de junção (cantos arredondados).
+		if causa is String and causa == "praca":
+			causa = beira_da_praca(lista[i][0])
+		if causa is Dictionary and (not causa.get("terra", false) or causa.get("pedra", false)):
 			centro = Geometry2D.get_closest_point_to_segment(lista[i][0], causa.a, causa.b)
 		elif causa is int:
 			centro = lista[causa][0]
@@ -1432,7 +1437,7 @@ func desenhar_faixa(pedras := []) -> bool:
 				ponto.bom = false
 			if s == null:
 				s = Vector3(q.x, ponto.altura, q.y)
-			ponto.colunas.append(s + Vector3.UP*(0.13 + 0.05*nivel_novo + ponto.extra))
+			ponto.colunas.append(s + Vector3.UP*(0.13 + ALTURA_NIVEL*nivel_novo + ponto.extra))
 		ponto.bordas = [ponto.colunas[0], ponto.colunas[-1]]
 		var entre: Vector3 = ponto.bordas[1] - ponto.bordas[0]
 		if ponto.bom and inclinado(entre.y, Vector2(entre.x, entre.z).length()):
@@ -1477,7 +1482,7 @@ func desenhar_faixa(pedras := []) -> bool:
 			for t in 2:
 				var tri := []
 				for v in quadro.slice(t*3, t*3+3):
-					tri.append({p=v[0].colunas[v[1]], uv=Vector2(v[0].arco, COLUNAS[v[1]]) * LADRILHO})
+					tri.append({p=v[0].colunas[v[1]], uv=uv_mundo(plano3(v[0].colunas[v[1]]))})
 				if recortar_triangulo(faixas[k], tri, perto, a.arco):
 					vazias[k] = false
 			if vermelha:
@@ -1511,6 +1516,8 @@ func desenhar_faixa(pedras := []) -> bool:
 # (mesmo arco e mesma lateral), então a antiga parece abrir para a nova, sem a beira atravessando a
 # emenda. Ficam na malha da estrada nova: apagar a nova devolve a antiga inteira.
 const RAIO_CANTO := 0.8
+# Item 3: cada nível de rua por cima de outra sobe só um fio (com o ladrilho do mundo não há costura).
+const ALTURA_NIVEL := 0.015
 var ultimas_pecas: Array = []
 const PONTOS_CANTO := 6
 
@@ -1519,12 +1526,9 @@ func pecas_de_juncao(pontos: Array) -> Array:
 	for j in juncoes:
 		if j.via == null:
 			continue
-		var antiga = arco_na_estrada(j.via, j.c)
-		if antiga == null:
-			continue
-		var d: Vector2 = antiga.direcao
-		var lateral := d.orthogonal()
 		var fora: Dictionary = pontos[j.fora]
+		var d: Vector2 = j.via.a.direction_to(j.via.b)
+		var lateral := d.orthogonal()
 		var n := lateral if (fora.c - j.c).dot(lateral) >= 0 else -lateral
 		var u: Vector2 = fora.dir if fora.dir.dot(n) >= 0 else -fora.dir
 		if u.dot(n) < 0.3:
@@ -1539,14 +1543,21 @@ func pecas_de_juncao(pontos: Array) -> Array:
 		var forma := PackedVector2Array()
 		var cantos := {}
 		for s in [-1.0, 1.0]:
-			# Centro do canto: a RAIO_CANTO da beira da antiga e a RAIO_CANTO da beira da nova, por fora.
+			# Item 3: cada canto usa o pedaço da rua antiga do seu lado, para a peça seguir a rua curva.
 			var beira_nova: Vector2 = e + m * s * MEIA_LARGURA
 			var linha: Vector2 = beira_nova + m * s * RAIO_CANTO
-			var achado = Geometry2D.line_intersects_line(linha, u, e + n * RAIO_CANTO, d)
+			var via_lado: Dictionary = via_do_lado(j.via, linha)
+			var d_lado: Vector2 = via_lado.a.direction_to(via_lado.b)
+			var l_lado := d_lado.orthogonal()
+			var perto_lado := Geometry2D.get_closest_point_to_segment(linha, via_lado.a, via_lado.b)
+			var n_lado := l_lado if l_lado.dot(n) >= 0 else -l_lado
+			var beira_antiga: Vector2 = perto_lado + n_lado * float(via_lado.raio)
+			# Centro do canto: a RAIO_CANTO da beira da antiga e a RAIO_CANTO da beira da nova, por fora.
+			var achado = Geometry2D.line_intersects_line(linha, u, beira_antiga + n_lado * RAIO_CANTO, d_lado)
 			if achado == null:
 				break
 			var centro: Vector2 = achado
-			var na_antiga: Vector2 = centro - n * RAIO_CANTO
+			var na_antiga: Vector2 = centro - n_lado * RAIO_CANTO
 			var na_nova: Vector2 = centro - m * s * RAIO_CANTO
 			var arco := []
 			var a0 := (na_antiga - centro).angle()
@@ -1569,18 +1580,97 @@ func pecas_de_juncao(pontos: Array) -> Array:
 			forma.append(q)
 		if Geometry2D.is_polygon_clockwise(forma):
 			forma.reverse()
+		# Item 3: canto na altura da rua antiga, um fio acima dela (mesmo ladrilho do mundo, sem costura).
+		var acima: float = 0.13 + ALTURA_NIVEL * float(j.via.get("nivel", 0)) + 0.006
 		var pontos3 := []
 		var uvs := []
 		for q in forma:
 			var solo = vila.solo_em(Vector3(q.x, 0, q.y))
-			var y: float = (solo.y if solo != null else fora.altura) + 0.13 + 0.05 * nivel_novo + 0.01
+			var y: float = (solo.y if solo != null else fora.altura) + acima
 			pontos3.append(Vector3(q.x, y, q.y))
-			uvs.append(Vector2(antiga.arco + (q - j.c).dot(d), (q - j.c).dot(lateral)) * LADRILHO)
+			uvs.append(uv_mundo(q))
 		var caixa := Rect2(forma[0], Vector2.ZERO)
 		for q in forma:
 			caixa = caixa.expand(q)
 		pecas.append({forma=forma, pontos=pontos3, uvs=uvs, caixa=caixa, arco=j.arco})
 	return pecas
+
+# Item 3: pedaço de rua mais perto do ponto entre a via da junção e as vizinhas que emendam nela
+# (rua curva: cada canto segue o pedaço do seu lado).
+func via_do_lado(via: Dictionary, p: Vector2) -> Dictionary:
+	var melhor := via
+	var menor := p.distance_to(Geometry2D.get_closest_point_to_segment(p, via.a, via.b))
+	if via.get("praca", false):
+		return via
+	for r in vias:
+		if is_same(r, via) or r.get("terra", false) != via.get("terra", false):
+			continue
+		if not (r.a.distance_to(via.a) < 0.05 or r.a.distance_to(via.b) < 0.05 or r.b.distance_to(via.a) < 0.05 or r.b.distance_to(via.b) < 0.05):
+			continue
+		var dist := p.distance_to(Geometry2D.get_closest_point_to_segment(p, r.a, r.b))
+		if dist < menor:
+			menor = dist
+			melhor = r
+	return melhor
+
+# Item 3: lado da praça mais perto do ponto, como uma via de raio zero (a beira é o próprio lado).
+func beira_da_praca(p: Vector2) -> Dictionary:
+	var cantos := [PRACA.position, Vector2(PRACA.end.x, PRACA.position.y), PRACA.end, Vector2(PRACA.position.x, PRACA.end.y)]
+	var melhor := {}
+	var menor := INF
+	for k in 4:
+		var a := cidade(cantos[k].x, cantos[k].y)
+		var b := cidade(cantos[(k + 1) % 4].x, cantos[(k + 1) % 4].y)
+		var dist := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
+		if dist < menor:
+			menor = dist
+			melhor = {a = a, b = b, raio = 0.0, nivel = 0, praca = true}
+	return melhor
+
+# Item 3 (Jean 21 dez): o ladrilho das ruas novas segue a coordenada do mundo, no mesmo desenho da rua de
+# pedra do mapa: ruas que se encontram mostram os mesmos tijolos, inclusive em curva. A conta sai da
+# própria malha da rua (três vértices dão a relação entre o chão e o ladrilho).
+var _uv_x := Vector2.ZERO
+var _uv_y := Vector2.ZERO
+var _uv_o := Vector2.ZERO
+var _uv_pronto := false
+
+func uv_mundo(q: Vector2) -> Vector2:
+	if not _uv_pronto:
+		preparar_uv_mundo()
+	return _uv_o + _uv_x * q.x + _uv_y * q.y
+
+func preparar_uv_mundo() -> void:
+	_uv_pronto = true
+	# Sem a malha (testes), o mesmo tamanho de ladrilho alinhado à praça.
+	_uv_x = Vector2(sin(0.55), cos(0.55)) * LADRILHO
+	_uv_y = Vector2(cos(0.55), -sin(0.55)) * LADRILHO
+	var rua := vila.get_node_or_null("Vias")
+	var malha := rua.find_child("Mesh", true, false) as MeshInstance3D if rua else null
+	if malha == null or malha.mesh == null:
+		return
+	var dados := malha.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+	var uvs = dados[Mesh.ARRAY_TEX_UV]
+	if uvs == null or vertices.size() < 3:
+		return
+	var p0 := plano3(malha.global_transform * vertices[0])
+	for i in range(1, vertices.size()):
+		var p1 := plano3(malha.global_transform * vertices[i])
+		for k in range(i + 1, mini(vertices.size(), i + 40)):
+			var p2 := plano3(malha.global_transform * vertices[k])
+			var e1 := p1 - p0
+			var e2 := p2 - p0
+			var det := e1.cross(e2)
+			if absf(det) < 0.05:
+				continue
+			# uv = o + X·x + Y·y: resolve as duas colunas pelo par de arestas.
+			var f1: Vector2 = uvs[i] - uvs[0]
+			var f2: Vector2 = uvs[k] - uvs[0]
+			_uv_x = (f1 * e2.y - f2 * e1.y) / det
+			_uv_y = (f2 * e1.x - f1 * e2.x) / det
+			_uv_o = uvs[0] - _uv_x * p0.x - _uv_y * p0.y
+			return
 
 # Arco e direção da estrada construída (pronta ou em obra) no ponto do eixo dela, para o ladrilho
 # dos cantos continuar o dela. Ruas do mapa (sem traçado) não entram.
