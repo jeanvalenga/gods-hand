@@ -2,6 +2,7 @@ extends Node3D
 
 const HUD = preload("res://hud.gd")
 const Opcoes = preload("res://opcoes.gd")
+const Escala = preload("res://escala.gd")
 # M8: Esc com a mão vazia pede o menu de pausa (a partida decide se abre).
 signal pedir_menu
 
@@ -219,19 +220,19 @@ func vista(numero: int) -> void:
 	match numero:
 		1:
 			alvo = Vector3(5, 15.36, 22)
-			delta = Vector3(35, 30, 21)
+			delta = Vector3(35, 30, 21) * Escala.CAMERA
 		2:
 			# A casa 1 pode ter sido demolida (2.8): a vista vai para a primeira casa que sobrou.
 			var casas: Array[Node3D] = construcao.casas_em_ordem()
 			var casa: Node3D = $Casa1 if has_node("Casa1") and $Casa1 in construcao.prontos else (casas[0] if not casas.is_empty() else $Templo)
-			alvo = casa.position + Vector3.UP * 1.75
-			delta = Vector3(7, 3.8, 4)
+			alvo = casa.position + Vector3.UP * 1.75 * Escala.CASA
+			delta = Vector3(7, 3.8, 4) * Escala.CASA
 		3:
-			alvo = $Tutu.position + Vector3(1, 3, 0)
-			delta = Vector3(5, 2, 9)
+			alvo = $Tutu.position + Vector3(1, 3, 0) * Escala.TUTU
+			delta = Vector3(5, 2, 9) * Escala.TUTU
 		4:
-			alvo = $Templo.position + Vector3.UP * 4.3
-			delta = Vector3(9, 11, 20)
+			alvo = $Templo.position + Vector3.UP * 4.3 * Escala.TEMPLO
+			delta = Vector3(9, 11, 20) * Escala.TEMPLO
 	altura_vista = alvo.y - 14.4643
 	distancia = delta.length()
 	giro = atan2(delta.x, delta.z)
@@ -311,6 +312,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		eventos.append(event)
 
 func preparar_ilha() -> void:
+	escalar_ilha()
 	# A ilha inclui uma segunda malha para o mar.
 	for malha: MeshInstance3D in $Ilha.find_children("*", "MeshInstance3D"):
 		if malha.get_aabb().size.y < 1:
@@ -342,13 +344,41 @@ func preparar_ilha() -> void:
 
 const Aparencia = preload("res://aparencia.gd")
 
-const CAIXA_ALDEAO := AABB(Vector3(-1.3, 0, -1.3), Vector3(2.6, 5.5, 2.6))
+# Escala B: prédios, Tutu, árvores e pedras que já vêm na cena da ilha. Cada um encolhe em volta da
+# própria origem (no chão); a posição não muda. Os criados depois já nascem na escala.
+func escalar_ilha() -> void:
+	for objeto: Node in get_children():
+		if not objeto is Node3D:
+			continue
+		var fator := 1.0
+		var nome := objeto.scene_file_path.get_file().get_basename()
+		if objeto.has_meta("tipo_predio") or objeto.name == "Poco":
+			fator = Escala.CASA
+		elif objeto.name == "Deposito":
+			fator = Escala.ARMAZEM
+		elif objeto.name == "Templo":
+			fator = Escala.TEMPLO
+		elif objeto.name == "Tutu":
+			fator = Escala.TUTU
+		elif nome in ["arvore", "arvore_b", "pinheiro", "frutifera"]:
+			fator = Escala.ARVORE
+		elif nome == "pedra":
+			fator = Escala.PEDRA
+		if fator != 1.0:
+			objeto.basis = objeto.basis * fator
+
+# Escala B: a caixa de pegar fica com a largura de antes no mundo (local / Escala.ALDEAO), pra o
+# aldeão menor continuar fácil de pegar com a mão. A altura acompanha o corpo, pra um clique bem
+# acima da cabeça (arrastar a câmera, copiar a casa atrás) não pegar o aldeão.
+const CAIXA_ALDEAO := AABB(Vector3(-1.3 / Escala.ALDEAO, 0, -1.3 / Escala.ALDEAO), Vector3(2.6 / Escala.ALDEAO, 5.5, 2.6 / Escala.ALDEAO))
 
 func criar_aldeao(ponto: Vector3, variante: int = randi()) -> Node3D:
 	var pessoa := ALDEAO.instantiate() as Node3D
 	add_child(pessoa)
 	pessoa.position = ponto
 	Aparencia.aplicar(pessoa, variante)
+	# Escala B: depois da aparência, que define o tamanho base (com a variação de cada um).
+	pessoa.scale *= Escala.ALDEAO
 	caixas[pessoa] = CAIXA_ALDEAO
 	return pessoa
 
@@ -587,7 +617,7 @@ func mouse(event: InputEventMouse) -> void:
 			ancora = null
 	elif event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			distancia = maxf(5, distancia * exp(-0.12))
+			distancia = maxf(3.5, distancia * exp(-0.12))
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			distancia = minf(175, distancia * exp(0.12))
 	atualizar_camera()

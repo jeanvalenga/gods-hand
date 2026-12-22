@@ -78,6 +78,7 @@ SAVE_INVALIDO,Arquivo inválido. Uma nova partida substituirá o save.
 CASA_OCUPACAO,Casa  •  %d/%d moradores
 NOVO_JOGO,Novo jogo
 CONTINUAR,Continuar
+SAVE_ESCALA_ANTIGA,"Os saves de antes da nova escala do mundo não abrem nesta versão. Comece um jogo novo."
 CONFIRMAR_APAGAR,Confirmar e apagar partida
 FALHA_APAGAR,Falha ao apagar. Tentar novamente
 FALHA_CARREGAR,Não foi possível carregar. Verifique o arquivo da partida.

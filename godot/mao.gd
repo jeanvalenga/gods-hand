@@ -1,4 +1,5 @@
 extends RefCounted
+const Escala = preload("res://escala.gd")
 
 const X := [-0.6, -0.2, 0.2, 0.6]
 const L := [0.95, 1.1, 1.05, 0.8]
@@ -37,7 +38,8 @@ func peso_da_pedra(objeto: Node3D, caixa: AABB) -> float:
 		return objeto.get_meta("peso_lenha")
 	if not objeto.scene_file_path.ends_with("/pedra.glb"):
 		return 0.0
-	return caixa.get_volume() * absf(objeto.global_basis.determinant()) / VOLUME_MAXIMO
+	# Escala B: a pedra menor pesa o mesmo que antes (o jogo continua parecido).
+	return caixa.get_volume() * absf(objeto.global_basis.determinant()) / (VOLUME_MAXIMO * Escala.PEDRA ** 3)
 
 # Cada cadeia começa no nó do dedo. As medidas seguem os anéis da malha de Ávora.
 const POLEGAR := 4
@@ -166,9 +168,10 @@ func pegar(objeto: Node3D, fogo: bool, caixa: AABB) -> void:
 	elif tipo == "pedra":
 		altura = caixa.get_center().y * objeto.scale.y
 	elif tipo == "aldeao":
-		largura = 0.5
+		# Escala B: a mão segue do tamanho de antes; os dedos fecham mais pra cintura menor.
+		largura = 0.5 * Escala.ALDEAO / Escala.MAO
 		tamanho = 1
-		altura = 0.98
+		altura = 0.98 * Escala.ALDEAO
 	else:
 		altura = {"arvore_b":0.75,"pinheiro":0.85}.get(tipo,0.62) * objeto.scale.y
 
@@ -254,7 +257,7 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	if not objeto and gesto <= 0:
 		ponto = alvo + (ponto - alvo).limit_length(0.22)
 	var escala := lerpf(minf(1,vila.distancia/20),tamanho,f)
-	mao.scale = Vector3.ONE * escala
+	mao.scale = Vector3.ONE * escala * Escala.MAO
 	var rolamento := [-PI/2, 0.0, PI][forma] as float
 	var pulso := Vector3(0.15 + 0.055 * sin(tempo * 1.85 + 0.5),
 		0.34 + 0.065 * sin(tempo * 1.14), 0.19 + 0.07 * sin(tempo * 1.53 + 0.9))
@@ -299,5 +302,5 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 			var deslocamento := ossos.global_basis * ponta
 			menor = minf(menor, deslocamento.y)
 			centro += deslocamento * 0.25
-		centro.y = menor - 0.085 * escala
+		centro.y = menor - 0.085 * escala * Escala.MAO
 		mao.position = mao.position.lerp(solo - centro, smoothstep(0,1,apoio))

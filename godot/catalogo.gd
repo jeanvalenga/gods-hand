@@ -1,4 +1,5 @@
 extends RefCounted
+const Escala = preload("res://escala.gd")
 
 # 2.2.5 · Estágios da obra de um prédio, pela fração do trabalho feito.
 enum {FUNDACAO, PAREDES, ACABAMENTO}
@@ -10,7 +11,10 @@ const NOME_DO_ESTAGIO = ["OBRA_FUNDACAO", "OBRA_PAREDES", "OBRA_ACABAMENTO"]
 # Custo em madeira e pedra. O raio é a metade do lado do lote quadrado.
 class Ficha:
 	var custo: Vector2i
+	# Raio no espaço do modelo (antes da escala B). No mundo: raio_mundo().
 	var raio: float
+	# Escala B: escala do nó do prédio (o modelo, o lote e a entrada encolhem juntos).
+	var escala := Escala.CASA
 	var trabalho: float
 	var alinhamento: int
 	var criar_modelo: Callable
@@ -27,6 +31,9 @@ class Ficha:
 		trabalho = duracao
 		alinhamento = efeito
 		criar_modelo = modelo
+
+	func raio_mundo() -> float:
+		return raio * escala
 
 	# Fração da altura do modelo que aparece com este andamento.
 	func altura(progresso: float) -> float:
@@ -54,13 +61,18 @@ static func predios() -> Dictionary[String, Ficha]:
 	santuario.permite_oracao = true
 	totem.permite_oracao = true
 	var armazem := Ficha.new(Vector2i(10,4),4.2,120,0,criar_armazem)
+	armazem.escala = Escala.ARMAZEM
 	return {"Casa": casa, "Santuário": santuario, "Totem": totem, "Armazém": armazem}
 
 static func criar_armazem() -> Node3D:
-	return preload("res://modelos/deposito.glb").instantiate()
+	return escalar(preload("res://modelos/deposito.glb").instantiate(), Escala.ARMAZEM)
 
 static func criar_casa() -> Node3D:
-	return preload("res://casa.tscn").instantiate()
+	return escalar(preload("res://casa.tscn").instantiate(), Escala.CASA)
+
+static func escalar(n: Node3D, fator: float) -> Node3D:
+	n.scale = Vector3.ONE * fator
+	return n
 
 static func criar_santuario() -> Node3D:
 	var n := Node3D.new()
@@ -71,7 +83,7 @@ static func criar_santuario() -> Node3D:
 	bloco(n, Vector3(3.6, 0.45, 3.6), 2.95, "26858a")
 	bloco(n, Vector3(2.5, 0.45, 2.5), 3.4, "40aba0")
 	bloco(n, Vector3.ONE * 0.85, 4.15, "ffc34a").rotation.z = PI/4
-	return n
+	return escalar(n, Escala.CASA)
 
 static func criar_totem() -> Node3D:
 	var n := Node3D.new()
@@ -79,7 +91,7 @@ static func criar_totem() -> Node3D:
 	bloco(n, Vector3(1, 3.5, 1), 2, "834930")
 	bloco(n, Vector3(2.2, 0.45, 0.6), 2.8, "319c94")
 	bloco(n, Vector3.ONE * 0.85, 4.15, "ffc34a").rotation.z = PI/4
-	return n
+	return escalar(n, Escala.CASA)
 
 static func bloco(pai: Node3D, tamanho: Vector3, y: float, cor: String) -> MeshInstance3D:
 	var parte := MeshInstance3D.new()

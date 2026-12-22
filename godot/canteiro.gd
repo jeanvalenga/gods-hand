@@ -27,7 +27,7 @@ var laje: MeshInstance3D
 var andaime: Node3D
 
 func _init(vila: Node3D, obra: Dictionary, ficha: Catalogo.Ficha) -> void:
-	var raio := ficha.raio
+	var raio := ficha.raio_mundo()
 	name = "Canteiro"
 	position = obra.alvo
 	rotation.y = obra.modelo.rotation.y
@@ -49,9 +49,10 @@ func _init(vila: Node3D, obra: Dictionary, ficha: Catalogo.Ficha) -> void:
 		monte.scale = Vector3.ONE * minf(1.0, raio * 0.65)
 	montar_estagios(vila, obra.modelo, ficha)
 
-# O modelo fica em escala 1 e só aparece do chão até a altura do andamento.
+# O modelo fica na escala do catálogo e só aparece do chão até a altura do andamento.
 func montar_estagios(vila: Node3D, n: Node3D, ficha: Catalogo.Ficha) -> void:
-	var raio := ficha.raio
+	# Escala B: o canteiro fica no mundo (sem a escala do prédio); medidas em metros do mundo.
+	var raio := ficha.raio_mundo()
 	modelo = n
 	var caixa := AABB()
 	var primeira := true
@@ -64,6 +65,7 @@ func montar_estagios(vila: Node3D, n: Node3D, ficha: Catalogo.Ficha) -> void:
 		while pai != n:
 			local = pai.transform * local
 			pai = pai.get_parent()
+		local = Transform3D(Basis.from_scale(n.scale), Vector3.ZERO) * local
 		caixa = local * parte.get_aabb() if primeira else caixa.merge(local * parte.get_aabb())
 		primeira = false
 		for i in parte.mesh.get_surface_count():

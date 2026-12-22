@@ -38,6 +38,7 @@ var meta := Label.new()
 var atalhos := Label.new()
 var direita := VBoxContainer.new()
 var erro := Label.new()
+var aviso_antigo := Label.new()
 var menu: Control
 # O menu guarda os dados validados até a nova ilha estar pronta.
 var dados_pendentes := {}
@@ -181,7 +182,14 @@ func montar_abertura() -> void:
 	acoes.add_theme_constant_override("separation", 10)
 	acoes.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	acoes.custom_minimum_size.x = 320
-	for item in [ilha, titulo, resumo, acoes]:
+	# Escala B: aviso de que os saves antigos não abrem.
+	aviso_antigo.text = tr("SAVE_ESCALA_ANTIGA")
+	aviso_antigo.theme_type_variation = "TextoPequeno"
+	aviso_antigo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	aviso_antigo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	aviso_antigo.name = "AvisoSaveAntigo"
+	aviso_antigo.hide()
+	for item in [ilha, titulo, resumo, acoes, aviso_antigo]:
 		coluna.add_child(item)
 	for texto in [ilha, titulo, resumo]:
 		texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -234,8 +242,17 @@ func mostrar_botoes_iniciais(com_save: bool) -> void:
 	for b in [jogar, carregar_botao, opcoes_botao, sair_botao]:
 		b.show()
 	carregar_botao.disabled = not tem_save_para_carregar()
+	aviso_antigo.visible = tem_save_antigo()
 	credito.show()
 	jogar.grab_focus()
+
+func tem_save_antigo() -> bool:
+	if Arquivo.antigo(caminho):
+		return true
+	for i in range(1, MenuPausa.ESPACOS + 1):
+		if Arquivo.antigo(caminho_do_espaco(i)):
+			return true
+	return false
 
 func tem_save_para_carregar() -> bool:
 	if not Arquivo.ler(caminho).is_empty():
@@ -294,6 +311,7 @@ func mostrar_praca(dt: float) -> void:
 			var pessoa: Node3D = vila.ALDEAO.instantiate()
 			vila.add_child(pessoa)
 			vila.Aparencia.aplicar(pessoa, 13 + i)
+			pessoa.scale *= vila.Escala.ALDEAO
 			var player: AnimationPlayer = pessoa.get_node("AnimationPlayer")
 			player.get_animation("Man_Walk").loop_mode = Animation.LOOP_LINEAR
 			player.play("Man_Walk")
@@ -307,7 +325,8 @@ func mostrar_praca(dt: float) -> void:
 		var pessoa := passeio[i]
 		var raio := 12.5 + (i % 2)
 		var sentido := 1 if i % 2 else -1
-		var angulo := i * TAU / passeio.size() + sentido * relogio_menu * 1.7 / raio
+		# Escala B: passada menor, mesma cadência.
+		var angulo: float = i * TAU / passeio.size() + sentido * relogio_menu * 1.7 * vila.Escala.ALDEAO / raio
 		var pos := centro + Vector2.from_angle(angulo) * raio
 		var solo = vila.solo_em(Vector3(pos.x,0,pos.y))
 		if solo != null:

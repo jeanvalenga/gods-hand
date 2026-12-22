@@ -1,4 +1,5 @@
 extends RefCounted
+const Escala = preload("res://escala.gd")
 
 # A ilha usa um mapa de alturas e caixas de ocupação, sem corpos rígidos
 # para cada árvore. Integrar só as pedras e troncos em movimento, em passos curtos.
@@ -97,7 +98,7 @@ func obstaculo(v, pedra: Node3D, ponto: Vector3, raio: float, vel: Vector3, tron
 			continue
 		var caixa: AABB = v.caixas[outro]
 		var pessoa := outro.scene_file_path.ends_with("/aldeao.glb")
-		var tamanho := 0.45 if pessoa else minf(1.5, caixa.size.x * outro.scale.x * 0.32)
+		var tamanho := 0.45 * Escala.ALDEAO if pessoa else minf(1.5, caixa.size.x * outro.scale.x * 0.32)
 		if d.y > caixa.end.y * outro.scale.y or d.y < -2 * raio:
 			continue
 		d.y = 0

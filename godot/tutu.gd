@@ -2,7 +2,9 @@ extends RefCounted
 
 const HUD = preload("res://hud.gd")
 
-const RAIO := 1.5
+const Escala = preload("res://escala.gd")
+# Escala B: o Tutu encolhe; a passada e o alcance encolhem junto (mesma cadência).
+const RAIO := 1.5 * Escala.TUTU
 
 var vila: Node3D
 var corpo: Node3D
@@ -297,7 +299,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 		if not vitima.visible or vitima == vila.segurado or vitima in vila.voos:
 			vitima = null
 			parar()
-		elif p.distance_to(q) < 3.5:
+		elif p.distance_to(q) < 3.5 * Escala.TUTU:
 			carga = vitima
 			vitima = null
 			segurar = 1.3
@@ -314,7 +316,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 		if not disponivel(arvore):
 			arvore = null
 			parar()
-		elif p.distance_to(r.plano(arvore.position)) < 3.5:
+		elif p.distance_to(r.plano(arvore.position)) < 3.5 * Escala.TUTU:
 			vila.lenha.cancelar(arvore)
 			carga = arvore
 			arvore = null
@@ -334,7 +336,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 			if passeio <= 0:
 				passeio = randf_range(3,8)
 				ir(Vector2(6,24) + Vector2.RIGHT.rotated(randf()*TAU)*randf_range(16,34))
-	andar(p, velocidade * dt, dt)
+	andar(p, velocidade * Escala.TUTU * dt, dt)
 	var moveu := not p.is_equal_approx(r.plano(corpo.position))
 	animacao.olhar_para(alvo_do_olhar(), dt)
 	animacao.atualizar(dt, velocidade if moveu else 0.0, carga != null)
