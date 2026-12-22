@@ -30,6 +30,8 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**Escala B (item 11)** · Na main desde 22 dez, revisada pelo GPT em duas rodadas e liberada pelo Jean. Proporções em `godot/escala.gd` (aldeão 0,6; casas, armazéns e poço 0,7; templo 0,85; Tutu 0,8; árvore 0,85; pedra 0,8; mão 0,85; câmera inicial 1,45). Prédios: `Ficha.escala` e `raio_mundo()` (o `raio` fica no espaço do modelo). O aldeão encolhe depois de `Aparencia.aplicar()`. Save versão 3; saves 1 e 2 não abrem e a tela inicial avisa. Praça e estradas a 70% ficam pro mapa inicial novo (item 1). Mato e flores no tamanho antigo até o Jean jogar. Conferências em ESC-01 a ESC-08 da [bateria](testes/bateria-jogando.md).
+
 **Rodada A · 25** · Multidão com deslocamento e poses interpolados ao afastar a câmera. Falta validar ALD-16 no PC do Jean. Ver [histórico](historico.md#rodada-a-de-21-dez--pedidos-jogando).
 
 **2.8** · Demolição e realojamento implementada pelo Claude em 21 dez, revisada pelo Codex. A confirmação pede novo clique se as consequências mudarem. Falta o Jean jogar. Código em `godot/demolicao.gd` (modo `Demolir` de `construcao.gd`, tecla M). Teste `godot/tests/demolicao_test.gd`. A tecla Delete saiu (Jean, 21 dez): só o martelo tira obras e prédios. Casas da ilha inicial demolidas ficam em `cidade.demolidos` no save (campo opcional, saves antigos abrem). [Detalhes](historico.md#28--demolição-e-realojamento).
