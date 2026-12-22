@@ -383,6 +383,8 @@ Felicidade, fugas, avisos do Tutu e acampamentos improvisados ficam para depois.
 
 ### Famílias e autonomia
 
+**Casa nova não traz aldeão (Jean, 22 dez à noite; resolver na Fase 4).** Hoje, quando a obra de uma casa termina, um aldeão aparece na cidade na hora (nascimento provisório = vaga + comida), e o Jean achou estranho. Fica como está até a Fase 4, que resolve com: nascimento só em casa com casal, depois de alguns minutos, e a criança saindo daquela casa; casa nova vazia só recebe quem se muda pra ela.
+
 **Decisão aprovada para a Alpha, ainda sem implementação no Godot.** Qualquer casal adulto elegível pode ter filhos espontaneamente. Ativar ou desativar o incentivo em uma casa prioriza um casal daquela residência, sinalizado por um coração. Ambos mantêm as profissões. Exigir comida e reservar uma vaga para o bebê. Desativar o incentivo preserva uma gestação em curso. Não rastrear linhagem. A chance de nascer menino é a proporção feminina entre jovens e adultos, limitada a 35–65%. Em equilíbrio, usar 50%.
 
 Aldeões livres ajudam em tarefas urgentes. Soltar um aldeão no monumento marcado da praça retira a profissão com prévia e confirmação visual. Soltar fora dele mantém a função. Na Alpha, testar a ajuda em uma falta de comida e a retomada das atividades após reabastecer. Na Alpha, decidir por necessidade a cada 3–8 s com reserva de tarefa. Na Fase 6, refinar os pesos de fome, cansaço, fé, sociabilidade e carências da cidade conforme a profissão. Medir o tempo gasto em cada atividade sem impor cotas.
