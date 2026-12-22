@@ -40,6 +40,9 @@ class Ficha:
 	# Revisão do GPTÉCO da 3C: o campo é chão, não prédio. A mira (martelo e cópia) pega o campo só
 	# quando o ponto do chão sob o mouse está dentro dele, sem a caixa de 4,6 m dos prédios.
 	var mira_no_chao := false
+	# 3C.1: conhecimento do deus que libera a construção no menu ("" = desde o começo). Sem o
+	# conhecimento a construção e a aba dela nem aparecem.
+	var conhecimento := ""
 
 	func _init(preco: Vector2i, metade: float, duracao: float, efeito: int, modelo: Callable) -> void:
 		custo = preco

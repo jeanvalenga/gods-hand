@@ -102,7 +102,7 @@ func testar_inicial(mapa: int) -> void:
 func testar_obra_save_e_demolicao() -> void:
 	var v = await ilha()
 	var c = v.construcao
-	conferir(c.preco_base("Celeiro") == Vector2i(12, 4) and c.botao_de("Celeiro") != null, "Celeiro custa 12 madeiras e 4 pedras e tem botão")
+	conferir(c.preco_base("Celeiro") == Vector2i(12, 4) and "Celeiro" in c.catalogo.itens() and c.catalogo.aba_de("Celeiro") == "Vila", "Celeiro custa 12 madeiras e 4 pedras e fica no menu, aba Vila")
 	var o := obra(v, "Celeiro")
 	conferir(not o.is_empty(), "Obra do celeiro posta")
 	if o.is_empty():

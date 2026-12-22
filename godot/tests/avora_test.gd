@@ -856,12 +856,17 @@ func testar_obras(vila) -> bool:
 		return false
 	r.estoque = {"madeira":0,"pedra":0}
 	for nome in ["Casa","Santuário","Totem"]:
-		var menu = c.barra.get_node(nome).get_global_rect().get_center()
+		# 3C.1: Construir abre o menu e o cartão põe o molde na mão, mesmo sem material.
+		var menu = c.barra.get_node("Construir").get_global_rect().get_center()
 		var feitas: int = c.obras.size()
 		botao(vila,menu,MOUSE_BUTTON_LEFT,true)
 		botao(vila,menu,MOUSE_BUTTON_LEFT,false)
-		# Escolher na barra deixa o molde na mão, sem construir ao soltar.
-		if c.tipo != nome or c.obras.size() != feitas:
+		if not c.catalogo.aberto():
+			return false
+		c.catalogo.trocar_aba(c.catalogo.aba_de(nome))
+		c.catalogo.botoes[nome].pressed.emit()
+		# Escolher no menu deixa o molde na mão, sem construir ao soltar.
+		if c.tipo != nome or c.obras.size() != feitas or c.catalogo.aberto():
 			return false
 		var ponto: Vector2
 		var achou := false
@@ -1487,7 +1492,7 @@ func testar_hud(jogo) -> bool:
 		var tela := root.get_visible_rect()
 		var areas: Array[Rect2] = []
 		for elemento in [v.rotinas.painel, v.rotinas.deus, v.get_node("Topo"), jogo.meta, jogo.atalhos,
-				v.tutu.cartao, c.aviso, c.barra, c.ferramentas, v.milagres.barra, v.find_child("Controles", true, false)]:
+				v.tutu.cartao, c.aviso, v.get_node("BarraPrincipal"), v.find_child("Controles", true, false)]:
 			var area: Rect2 = elemento.get_global_rect()
 			ok = ok and (elemento != v.tutu.cartao or v.tutu.estado.visible)
 			ok = ok and elemento.is_visible_in_tree() and tela.encloses(area) and area.has_area()
@@ -1497,8 +1502,18 @@ func testar_hud(jogo) -> bool:
 		c.aviso.text = tr("AVISO_FOGO") + "   •   " + tr("ESC_CANCELA")
 		print("HUD ", tamanho, " ", ok)
 		for b in c.barra.get_children():
-			ok = ok and b.text.contains("\n") and b.button_pressed == (b.name == "Casa")
+			ok = ok and b.text.contains("\n") and b.button_pressed == (b.name == "Construir")
 			ok = ok and b.size.y >= 60 and b.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		# 3C.1: o menu aberto fica acima da barra principal, com ~30% da altura, dentro da tela.
+		c.catalogo.abrir()
+		await process_frame
+		var painel: Rect2 = c.catalogo.painel.get_global_rect()
+		var tela_painel := root.get_visible_rect()
+		ok = ok and tela_painel.encloses(painel) and not painel.intersects(v.get_node("BarraPrincipal").get_global_rect())
+		ok = ok and absf(painel.size.y / tela_painel.size.y - 0.3) < 0.02 and not v.tutu.cartao.visible
+		print("Menu de construções na tela ", tamanho, " ", ok)
+		c.catalogo.fechar()
+		c.selecionar("Casa")
 	c.cancelar()
 	v.tutu.seguir = 0.0
 	v.rotinas.estoque = {"madeira": 4, "pedra": 2}
@@ -1510,7 +1525,7 @@ func testar_hud(jogo) -> bool:
 	v.get_node("Topo/Menu").pressed.emit()
 	var menu_abriu: bool = jogo.menu.visible
 	jogo.menu.fechar()
-	return ok and menu_abriu and not c.barra.get_node("Casa").button_pressed
+	return ok and menu_abriu and not c.barra.get_node("Construir").button_pressed
 
 func indices_mato(vila) -> int:
 	var total := 0
@@ -2447,7 +2462,12 @@ func testar_catalogo(v) -> bool:
 	c.adicionar_botao("Teste")
 	r.preparar_mapa()
 	r.estoque = {"madeira": 2, "pedra": 1}
-	var ok: bool = c.capacidade() == 21 and c.barra.get_node("Teste").text.contains("2 madeira • 1 pedra")
+	# 3C.1: a ficha nova aparece sozinha no menu (aba Vila), com o custo dela.
+	c.catalogo.aba = "Vila"
+	c.catalogo.abrir()
+	var cartao = c.catalogo.botoes.get("Teste")
+	var ok: bool = c.capacidade() == 21 and cartao != null and c.catalogo.custos["Teste"].madeira.text == "2" and c.catalogo.custos["Teste"].pedra.text == "1"
+	c.catalogo.fechar()
 	c.selecionar("Teste")
 	c.girar(1)
 	c.atualizar(v.get_node("Casa1").position)

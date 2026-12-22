@@ -1,5 +1,5 @@
 keys,pt_BR
-ATALHOS,1 Vila   2 Casa   3 Tutu   4 Templo   V Trocar casa
+ATALHOS,1 Vila   2 Casa   3 Tutu   4 Templo   V Trocar casa   B Construir
 CONTROLE_CANCELAR,Cancelar
 MENU_PRINCIPAL,Menu principal
 MENU_PRINCIPAL_TEXTO,A partida fica guardada no salvamento automático.
@@ -200,3 +200,12 @@ DESC_CELEIRO,Guarda até 200 de comida. Sem comida ninguém nasce.
 DESC_CAMPO,"Trigo que cresce sozinho em três estágios: broto, verde e dourado. A chuva adianta um estágio por safra."
 OBRA_CAMPO_ARANDO,Arando a terra
 OBRA_CAMPO_SEMEANDO,Semeando
+Construir,Construir
+ATALHO_CONSTRUIR,Menu (B)
+ABA_VILA,Vila
+ABA_VEGETACAO,Vegetação
+ABA_FE,Fé
+ABA_CAMINHOS,Caminhos
+DICA_CATALOGO,Escolha uma construção. B ou Esc fecha o menu.
+DESC_ESTRADA,Liga as casas à praça. Os aldeões andam mais rápido nas ruas.
+PRECO_ESTRADA_CARTAO,%d / 5 m

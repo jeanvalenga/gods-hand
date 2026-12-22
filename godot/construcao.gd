@@ -160,8 +160,9 @@ var corte_pendente := {}
 var base_pendente := []
 var motivo_predio := ""
 var demolicao
-# A barra de prédios já ocupa o espaço até os milagres. Estrada e martelo ficam numa fileira logo acima dela.
-var ferramentas := HBoxContainer.new()
+# 3C.1 · Menu de construções (ui/menu_construcoes.gd), aberto pelo botão Construir ou pela tecla B.
+const CONSTRUIR := "Construir"
+var catalogo
 
 func cidade(u: float, v: float) -> Vector2:
 	return CENTRO + Vector2(u,v).rotated(-0.55)
@@ -213,24 +214,15 @@ func _init(cena: Node3D) -> void:
 	cauda.material_override = vermelho
 	cauda.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	vila.add_child(cauda)
-	vila.add_child(barra)
-	HUD.canto(barra, Control.PRESET_BOTTOM_LEFT, Vector2(18, -18))
+	# 3C.1: a barra só tem Construir (abre o menu de construções) e Demolir; o avora.gd junta ela aos
+	# milagres e ao Chamar Tutu na barra principal, embaixo no centro.
+	barra.name = "Obras"
 	barra.add_theme_constant_override("separation", 10)
-	barra.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for nome in fichas:
-		if fichas[nome].aba != "Vegetação":
-			adicionar_botao(nome)
-	vila.add_child(ferramentas)
-	HUD.canto(ferramentas, Control.PRESET_BOTTOM_LEFT, Vector2(18, -18 - 66 - 8))
-	ferramentas.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	ferramentas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ferramentas.add_theme_constant_override("separation", 10)
-	# 3B: com o celeiro a barra de prédios chegava nos milagres; a Estrada sobe pra fileira do martelo.
-	adicionar_botao("Estrada", ferramentas)
-	# 3C: o campo de trigo (aba Vegetação) fica na fileira de cima até o menu de construções (3C.1).
-	adicionar_botao("Campo", ferramentas)
-	adicionar_botao(MARTELO, ferramentas)
+	vila.add_child(barra)
+	adicionar_botao(CONSTRUIR)
+	adicionar_botao(MARTELO)
+	catalogo = preload("res://ui/menu_construcoes.gd").new(vila, self)
 	vila.add_child(aviso)
 	HUD.legenda(aviso, "CaixaHUDOuro")
 	HUD.canto(aviso, Control.PRESET_CENTER_BOTTOM, Vector2(0, -100))
@@ -239,24 +231,41 @@ func _init(cena: Node3D) -> void:
 	demolicao = preload("res://demolicao.gd").new(vila, self)
 
 func adicionar_botao(nome: String, onde: HBoxContainer = barra) -> void:
-	var preco := preco_base(nome)
+	# 3C.1: uma construção nova (a ficha já está em `fichas`) entra no menu, não na barra.
+	if nome not in [CONSTRUIR, MARTELO]:
+		if catalogo and catalogo.aberto():
+			catalogo.montar()
+		return
 	var b := Button.new()
 	b.name = nome
 	b.toggle_mode = true
-	b.custom_minimum_size = Vector2(135 if nome in ["Estrada", MARTELO] else 165, 66)
-	if nome == MARTELO:
-		b.text = tr(nome) + "\n" + tr("ATALHO_MARTELO")
-	else:
-		b.text = tr(nome) + "\n" + (tr("PRECO_ESTRADA") if nome == "Estrada" else tr("PRECO_PREDIO") % [preco.x,preco.y])
+	b.custom_minimum_size = Vector2(150, 66)
+	b.text = tr(nome) + "\n" + tr("ATALHO_CONSTRUIR" if nome == CONSTRUIR else "ATALHO_MARTELO")
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.focus_mode = Control.FOCUS_NONE
 	onde.add_child(b)
 
+# O botão que fica aceso com este tipo na mão: Demolir para o martelo, Construir para o resto.
 func botao_de(nome: String) -> Button:
-	return (ferramentas if nome in [MARTELO, "Estrada", "Campo"] else barra).get_node(nome)
+	return barra.get_node(MARTELO if nome == MARTELO else CONSTRUIR)
 
 func sobre_os_botoes(p: Vector2) -> bool:
-	return barra.get_global_rect().has_point(p) or ferramentas.get_global_rect().has_point(p)
+	var principal: Control = vila.get_node_or_null("BarraPrincipal")
+	return (principal if principal else barra).get_global_rect().has_point(p)
+
+# 3C.1 · B e o botão Construir: abre o menu (soltando o que estiver na mão de obra) ou fecha.
+func alternar_catalogo() -> void:
+	if catalogo.aberto():
+		catalogo.fechar()
+	else:
+		vila.milagres.cancelar()
+		cancelar()
+		catalogo.abrir()
+
+# Construir fica aceso com o menu aberto ou com uma construção na mão; Demolir, com o martelo.
+func acender() -> void:
+	barra.get_node(CONSTRUIR).button_pressed = (catalogo != null and catalogo.aberto()) or tipo not in ["", MARTELO]
+	barra.get_node(MARTELO).button_pressed = tipo == MARTELO
 
 func preco_base(nome: String) -> Vector2i:
 	if nome == MARTELO:
@@ -389,15 +398,16 @@ func capacidade() -> int:
 	return total
 
 func cancelar() -> void:
+	if catalogo:
+		catalogo.fechar()
 	if demolicao:
 		demolicao.desativar()
 	devolver_mato()
 	if molde:
 		molde.queue_free()
 		molde = null
-	if tipo != "":
-		botao_de(tipo).button_pressed = false
 	tipo = ""
+	acender()
 	inicio = null
 	trilha.clear()
 	ruim.mesh = null
@@ -426,8 +436,10 @@ func cancelar() -> void:
 func selecionar(nome: String) -> void:
 	vila.milagres.cancelar()
 	cancelar()
+	if catalogo:
+		catalogo.fechar()
 	tipo = nome
-	botao_de(nome).button_pressed = true
+	acender()
 	if nome == MARTELO:
 		return
 	if nome == "Estrada":
@@ -754,14 +766,19 @@ func copiar(p: Vector3) -> bool:
 func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 	var i := e.button_index
 	if i == MOUSE_BUTTON_LEFT and e.pressed:
-		for b in barra.get_children() + ferramentas.get_children():
+		for b in barra.get_children():
 			if b.get_global_rect().has_point(e.position):
-				if tipo == str(b.name):
+				if str(b.name) == CONSTRUIR:
+					alternar_catalogo()
+				elif tipo == MARTELO:
 					cancelar()
 				else:
-					# O prédio fica na mão até o próximo clique no chão.
-					selecionar(str(b.name))
+					catalogo.fechar()
+					selecionar(MARTELO)
 				return true
+		# Clicar no mundo com o menu aberto fecha o menu (o clique segue, e copiar do cenário continua).
+		if catalogo.aberto():
+			catalogo.fechar()
 	if tipo == "":
 		return false
 	if tipo == MARTELO:

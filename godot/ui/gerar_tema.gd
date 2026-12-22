@@ -138,6 +138,34 @@ func _initialize() -> void:
 	tema.set_stylebox("panel", "Pagina", pagina)
 	variacao("Pagina", "PanelContainer")
 
+	# 3C.1 · Menu de construções: placa escura com borda de bronze (o instrumental divino), abas e
+	# cartões frios que acendem em ouro, custo em Bruma e o material que falta em Brasa clara.
+	var catalogo := caixa("Noite", "OuroEscuro", 16)
+	catalogo.shadow_color = cor("Sombra")
+	catalogo.shadow_size = 6
+	catalogo.content_margin_left = 16
+	catalogo.content_margin_right = 16
+	catalogo.content_margin_top = 12
+	catalogo.content_margin_bottom = 12
+	tema.set_stylebox("panel", "Catalogo", catalogo)
+	variacao("Catalogo", "PanelContainer")
+	variacao("AbaCatalogo", "Button")
+	botao("AbaCatalogo", "Bruma", caixa("Noite", "Mare"), caixa("Mar", "Espuma"), caixa("MarFundo", "Ouro"), "Nevoa", "Ouro")
+	variacao("CartaoObra", "Button")
+	var cartao := caixa("MarFundo", "Mare")
+	var cartao_hover := caixa("Mar", "Ouro")
+	var cartao_pressionado := caixa("Noite", "Ouro")
+	for estilo in [cartao, cartao_hover, cartao_pressionado]:
+		estilo.set_content_margin_all(6)
+	botao("CartaoObra", "Nevoa", cartao, cartao_hover, cartao_pressionado, "Ouro", "Ouro")
+	variacao("CustoObra", "Label")
+	tema.set_font_size("font_size", "CustoObra", PEQUENO)
+	tema.set_color("font_color", "CustoObra", cor("Bruma"))
+	variacao("CustoFalta", "Label")
+	tema.set_font_size("font_size", "CustoFalta", PEQUENO)
+	# Vermelho que se lê no cartão escuro (Brasa um pouco clareada): o material que falta.
+	tema.set_color("font_color", "CustoFalta", cor("Brasa").lightened(0.15))
+
 	# Barra de andamento das obras (B6): trilho Mar fundo, parte cheia Ouro.
 	variacao("BarraObra", "ProgressBar")
 	var trilho := caixa("MarFundo", "Mare", 5, 1)

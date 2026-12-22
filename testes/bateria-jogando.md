@@ -55,7 +55,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | DEM-06 | Martelo sobre uma rua com cruzamentos → acende do cruzamento até o próximo (ou até a ponta), passando por emendas de rua puxada da ponta; um clique tira tudo; o cruzamento que perdeu um braço fica reto ou em curva, sem buraco; ponta curtinha que sobra some; dica avisa "N casas perdem o caminho" quando a porta fica sem rua; rua de pedra do mapa não demole. Com Shift, só o trecho de 5 m; as pontas cortadas ficam redondas e limpas | Não conferido | Item 17 (Rodada E, 22/12) |
 | DEM-07 | Apertar M ou o botão Demolir → a mão fecha segurando um martelinho (cabo de madeira, cabeça de ferro); confirmar uma demolição → a mão dá uma martelada rápida e só então o prédio afunda; Esc ou outro botão → o martelo some e a mão volta ao normal | Não conferido | Item 6 (Rodada F, 22/12). Martelo provisório, feito no Godot; conferir se ele fica bem no punho |
 | DEM-08 | Na janela de demolir, marcar "Demolir sem perguntar nas próximas vezes" e confirmar → o próximo clique do martelo demole direto, com a dica do que volta e de quem perde a casa ainda aparecendo com a mão em cima; Opções → Jogo → "Confirmar demolição" volta a ligar a janela (vale pra todos os saves) | Não conferido | Item 7 (Rodada F, 22/12) |
-| DEM-05 | (5) Confirmar demolição, salvar na hora e carregar → nada volta nem duplica; botão Demolir acima da barra, dica em várias linhas | OK 21/12 | |
+| DEM-05 | (5) Confirmar demolição, salvar na hora e carregar → nada volta nem duplica; botão Demolir na barra principal, dica em várias linhas | Não conferido | 3C.1: Demolir mudou pra barra principal (OK 21/12 antes) |
 
 ## Entrega pela mão e fundação
 
@@ -86,7 +86,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | OBR-08 | (17) Madeira só pra uma casa, confirmar duas → a mais antiga recebe primeiro, a outra espera com contador e volta sozinha | OK 21/12 | |
 | OBR-09 | (18) Salvar com aldeão indo buscar madeira pra obra e com a madeira na mão dele; repetir com estrada → totais batem, nada trava | Auto OK 21/12 (salvar_test) | |
 | OBR-10 | (19) Obra com parte da madeira entregue, demolir → pilhas que dá pra pegar, lote livre; repetir com estrada em obra | OK 21/12 | |
-| OBR-11 | (20) Armazém pela barra (10 madeiras, 4 pedras), copiar e girar um pronto → pilhas no lote, dica com a mão parada, estoque somando no topo | OK 21/12 | Save antigo: sobra no depósito inicial (opcional) |
+| OBR-11 | (20) Armazém pelo menu de construções, aba Vila (10 madeiras, 4 pedras), copiar e girar um pronto → pilhas no lote, dica com a mão parada, estoque somando no topo | OK 21/12 | Save antigo: sobra no depósito inicial (opcional) |
 | OBR-12 | (21) Encher um armazém → aldeões e Tutu levam pro próximo; todos cheios, largam no pátio do mais perto (até 2 pilhas de madeira e 2 de pedra por armazém); salvar com alguém no caminho → carga chega uma vez | Não conferido | Item 5 (Rodada D, 22/12) |
 | OBR-13 | (22) Casa e estrada em obra → sem a mão em cima nada aparece; mão parada sobre o lote (ou sobre a estrada em obra) → barra, estágio/contador e "Falta madeira" aparecem e somem ao tirar a mão; na estrada comprida a placa aparece onde a mão está; barra some ao concluir; Tutu e vitória sem porcentagem | Não conferido | Item 4 (Rodada D, 22/12) |
 | OBR-14 | (23) Copiar casa pronta, girar e construir; sem madeira molde vermelho; pronta ganha 3 vagas e morador entra pela porta; salvar com ele dentro → sai pela mesma porta, sem duplicar | OK 21/12 | |
@@ -209,8 +209,8 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | MEN-02 | (85) Tela inicial com save (sem save só via Zerar, apaga a partida) → janela enxuta, créditos no rodapé, Carregar e Opções voltam com Esc | OK 21/12 | |
 | MEN-03 | (86) Abertura → câmera dá volta na ilha com gente na praça; Continuar volta pra onde parou; painel legível | OK 21/12 | |
 | MEN-04 | (87) Save bem antigo → estoques, aldeões, casas, obras, fé, alinhamento, Tutu e missões iguais; jogar, salvar, fechar e abrir | OK 21/12 | |
-| MEN-05 | (88) HUD em janela pequena e tela cheia → topo: cidade, fé/alinhamento, Menu e missões; embaixo: construções, aviso, milagres, cartão do Tutu; nada cortado; Menu abre a pausa | OK 21/12 | |
-| MEN-06 | (89) Tela inicial, HUD, barra de construções, milagres (cinza sem fé), menu do Tutu (Tapa vermelho), avisos, barra das obras → nada cortado, texto legível, estilo combina | OK 21/12 | |
+| MEN-05 | (88) HUD em janela pequena e tela cheia → topo: cidade, fé/alinhamento, Menu e missões; embaixo no centro a barra principal, aviso acima dela, cartão do Tutu à direita só quando ele está fazendo algo; nada cortado; Menu abre a pausa | Não conferido | 3C.1 mudou a parte de baixo (OK 21/12 antes). Auto OK 22/12 (avora_test) |
+| MEN-06 | (89) Tela inicial, HUD, barra principal, menu de construções, milagres (cinza sem fé), menu do Tutu (Tapa vermelho), avisos, barra das obras → nada cortado, texto legível, estilo combina | Não conferido | 3C.1 (OK 21/12 antes) |
 | MEN-07 | (90) Mão vazia: Esc pausa e abre menu, Esc fecha; com algo na mão Esc só cancela; Opções: volume, tela cheia, resolução, FPS, inverter câmera → vale na hora e após fechar o jogo | OK 21/12 | Salvar por cima pedindo confirmação: coberto no salvar_test |
 
 ## Dia, noite e velocidade (Fase 3 · 3A, 22/12)
@@ -259,6 +259,24 @@ Plantio, colheita e entrega no celeiro são da 3D: por enquanto o campo cresce s
 | CMP-07 | Martelo no campo construído → afunda e devolve 1 madeira; nos três campos do mapa o martelo diz que não dá. Com o martelo (e com a mão vazia, copiando) mirando uma estrada logo atrás de um campo, com a câmera baixa, pega a estrada e não o campo | Auto OK 22/12 (campo_test) | Conferir a mira com a câmera baixa |
 | CMP-09 | Construir um campo colado em outro, com o vizinho ainda em obra e depois pronto → fica verde; perto da borda (até 1,5 m) o molde gruda nela com o mesmo giro e, perto da fileira, alinhado. Casa e estrada continuam sem entrar em campo nenhum | Auto OK 22/12 (campo_test) | Conferir o encaixe na tela |
 | CMP-08 | Salvar com campos em estágios diferentes (um já com chuva) e carregar → mesmo estágio, mesmo tempo, mesma chuva; save de antes da 3C abre com os campos do mapa como na partida nova | Auto OK 22/12 (campo_test) | Conferir no save de verdade do Jean |
+
+## Menu de construções (Fase 3 · 3C.1, 22/12)
+
+Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu. O menu abre acima dela.
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| CON-01 | Começar partida → embaixo só [Construir] [Demolir] — [Chuva] [Fogo] — [Chamar Tutu]; sem setas de girar nem Cancelar; Chamar Tutu chama como antes | Auto OK 22/12 (menu_construcoes_test) | Conferir o visual |
+| CON-02 | Clicar em Construir ou apertar B → painel embaixo com ~30% da tela, cidade visível acima; abas Vila, Vegetação, Fé e Caminhos; B de novo e Construir de novo fecham | Auto OK 22/12 (menu_construcoes_test) | Conferir o visual |
+| CON-03 | Passear pelas abas → Vila: Casa, Armazém, Celeiro; Vegetação: Campo de trigo; Fé: Santuário, Totem; Caminhos: Estrada. Cada cartão com miniatura 3D do modelo, nome e custo com ícone de madeira e pedra | Auto OK 22/12 (menu_construcoes_test) | Miniaturas: conferir que aparecem e estão bonitas no PC (na nuvem renderizam) |
+| CON-04 | Mouse em cima de um cartão → descrição curta no topo do painel; tirar o mouse → volta a dica | Não conferido | |
+| CON-05 | Com pouca madeira/pedra → número do material que falta em vermelho, cartão continua clicável; escolher → molde na mão e dá pra confirmar a obra esperando material | Auto OK 22/12 (menu_construcoes_test) | Ver se o vermelho dá pra ler |
+| CON-06 | Escolher um cartão → painel fecha e o molde fica na mão; setas de girar e Cancelar aparecem embaixo à direita; Esc cancela o molde e elas somem | Auto OK 22/12 (menu_construcoes_test) | |
+| CON-07 | Menu aberto, apertar Esc → menu fecha e a pausa NÃO abre; Esc de novo com a mão vazia → pausa | Auto OK 22/12 (menu_construcoes_test) | |
+| CON-08 | Menu aberto, clicar no mundo (num prédio pronto, segurando pra copiar) → menu fecha e a cópia funciona; arrastar o chão também fecha | Não conferido | Clique no mundo fecha: Auto OK |
+| CON-09 | Menu aberto, passar o mouse por cima do painel → a mão fica parada no último ponto do chão, nada é pego nem construído por baixo do painel | Não conferido | |
+| CON-10 | Com uma construção na mão, clicar em Construir → solta o molde e abre o menu; Demolir com o menu aberto → fecha e pega o martelo | Auto OK 22/12 (menu_construcoes_test) | |
+| CON-11 | Abrir o menu várias vezes e começar partida nova → miniaturas aparecem na hora, sem engasgo ao abrir | Não conferido | Feitas uma vez só por sessão (Auto OK) |
 
 ## Desempenho
 

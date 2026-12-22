@@ -1,0 +1,147 @@
+extends SceneTree
+
+# Rodada 3C.1 · Menu de construções. Barra principal só com Construir, Demolir, Chuva, Fogo e Chamar
+# Tutu; girar e cancelar só construindo. B abre e fecha, Esc fecha sem pausar, escolher fecha e põe o
+# molde na mão, clicar no mundo fecha. Abas Vila, Vegetação, Fé e Caminhos com os cartões certos;
+# faltar material não bloqueia, só pinta o número de vermelho. Construção sem o conhecimento some
+# com a aba. Miniaturas pedidas uma vez só, também numa segunda partida.
+const Miniaturas = preload("res://miniaturas.gd")
+var sucesso := true
+
+func conferir(ok: bool, caso: String) -> void:
+	print(caso, " ", ok)
+	sucesso = sucesso and ok
+
+func _initialize() -> void:
+	testar.call_deferred()
+
+func ilha():
+	var v = preload("res://avora.tscn").instantiate()
+	v.mapa = 2
+	root.add_child(v)
+	v.set_physics_process(false)
+	v.som.button_pressed = true
+	await physics_frame
+	await physics_frame
+	v.rotinas.preparar_mapa()
+	return v
+
+func tecla(v, codigo: Key) -> void:
+	var e := InputEventKey.new()
+	e.pressed = true
+	e.keycode = codigo
+	v._unhandled_input(e)
+
+func clicar(v, ponto: Vector2, botao := MOUSE_BUTTON_LEFT) -> void:
+	for apertado in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = botao
+		e.pressed = apertado
+		e.position = ponto
+		v.mouse(e)
+
+func nomes(caixa: Node) -> Array:
+	return caixa.get_children().map(func(n): return str(n.name))
+
+func testar() -> void:
+	var v = await ilha()
+	var c = v.construcao
+	var m = c.catalogo
+	var principal: Control = v.get_node("BarraPrincipal")
+	await process_frame
+	# Barra principal.
+	var na_barra := []
+	for filho in principal.get_children():
+		if filho == c.barra or filho == v.milagres.barra:
+			na_barra.append_array(nomes(filho))
+		elif filho is Button:
+			na_barra.append(str(filho.name))
+	conferir(na_barra == ["Construir", "Demolir", "Chuva", "Fogo", "ChamarTutu"], "Barra principal %s" % [na_barra])
+	var controles: Control = v.get_node("AcoesDoDeus/Controles")
+	v._physics_process(1.0 / 60)
+	conferir(not controles.visible and not v.tutu.cartao.visible, "Girar e cancelar escondidos sem construção, cartão do Tutu só com o que ele faz")
+	# B abre e fecha.
+	tecla(v, KEY_B)
+	conferir(m.aberto() and c.barra.get_node("Construir").button_pressed and c.tipo == "", "B abre o menu")
+	conferir(m.abas_visiveis() == ["Vila", "Vegetação", "Fé", "Caminhos"], "Quatro abas na ordem")
+	var por_aba := {}
+	for a in m.abas_visiveis():
+		m.trocar_aba(a)
+		por_aba[a] = m.botoes.keys()
+	conferir(por_aba == {"Vila": ["Casa", "Armazém", "Celeiro"], "Vegetação": ["Campo"], "Fé": ["Santuário", "Totem"], "Caminhos": ["Estrada"]}, "Cartões por aba %s" % [por_aba])
+	tecla(v, KEY_B)
+	conferir(not m.aberto() and not c.barra.get_node("Construir").button_pressed, "B fecha o menu")
+	# Esc fecha sem abrir a pausa.
+	var pausas := [0]
+	v.pedir_menu.connect(func(): pausas[0] += 1)
+	tecla(v, KEY_B)
+	tecla(v, KEY_ESCAPE)
+	conferir(not m.aberto() and pausas[0] == 0, "Esc fecha o menu sem pausar")
+	tecla(v, KEY_ESCAPE)
+	conferir(pausas[0] == 1, "Esc com o menu fechado e a mão vazia continua abrindo a pausa")
+	# Sem material: cartão vermelho, mas a escolha funciona.
+	v.cidade.estoque.madeira = 0
+	v.cidade.estoque.pedra = 0
+	m.aba = "Vila"
+	m.abrir()
+	var numero: Label = m.custos["Celeiro"].madeira
+	conferir(numero.theme_type_variation == "CustoFalta" and m.custos["Celeiro"].pedra.theme_type_variation == "CustoFalta" and m.falta("Celeiro") == Vector2i(12, 4), "Sem material o custo fica vermelho")
+	conferir(not m.botoes["Celeiro"].disabled, "Faltar material não desativa o cartão")
+	m.botoes["Celeiro"].pressed.emit()
+	conferir(not m.aberto() and c.tipo == "Celeiro" and c.molde != null and c.barra.get_node("Construir").button_pressed, "Escolher fecha o menu e põe o molde na mão")
+	v._physics_process(1.0 / 60)
+	conferir(controles.visible, "Construindo, girar e cancelar aparecem")
+	# Com material, o número volta ao normal enquanto o menu está aberto.
+	c.cancelar()
+	v.cidade.estoque.madeira = 50
+	v.cidade.estoque.pedra = 50
+	m.abrir()
+	v.tempo += 1.0
+	m.atualizar()
+	conferir(m.custos["Celeiro"].madeira.theme_type_variation == "CustoObra", "Com material o número volta ao normal")
+	m.mostrar_descricao("Celeiro")
+	conferir(m.descricao.text.begins_with(tr("Celeiro")) and m.descricao.text.contains(tr("DESC_CELEIRO")), "Descrição do cartão no topo do painel")
+	# Construir com uma construção na mão abre o menu e solta o molde.
+	m.fechar()
+	c.selecionar("Casa")
+	clicar(v, c.barra.get_node("Construir").get_global_rect().get_center())
+	conferir(m.aberto() and c.tipo == "" and c.molde == null, "Construir com molde na mão troca pelo menu")
+	clicar(v, c.barra.get_node("Construir").get_global_rect().get_center())
+	conferir(not m.aberto(), "Construir de novo fecha")
+	# Demolir pela barra, e o menu fecha.
+	m.abrir()
+	clicar(v, c.barra.get_node("Demolir").get_global_rect().get_center())
+	conferir(not m.aberto() and c.tipo == c.MARTELO and c.barra.get_node("Demolir").button_pressed and not c.barra.get_node("Construir").button_pressed, "Demolir pela barra fecha o menu")
+	c.cancelar()
+	# Clique no mundo com o menu aberto fecha o menu.
+	m.abrir()
+	clicar(v, Vector2(720, 200))
+	conferir(not m.aberto(), "Clique no mundo fecha o menu")
+	# B com algo na mão (não obra) não abre.
+	var pedra: Node3D
+	for n in v.get_children():
+		if n is Node3D and n.scene_file_path.ends_with("/pedra.glb"):
+			pedra = n
+			break
+	v.segurado = pedra
+	tecla(v, KEY_B)
+	conferir(not m.aberto(), "B não abre com algo na mão")
+	v.segurado = null
+	# Progressão: construção sem o conhecimento não aparece e a aba some.
+	for nome in ["Santuário", "Totem"]:
+		c.fichas[nome].conhecimento = "Fé antiga"
+	conferir(not "Fé" in m.abas_visiveis() and not "Santuário" in m.itens(), "Sem o conhecimento, Fé some do menu")
+	v.deus.conhecimentos.append("Fé antiga")
+	conferir("Fé" in m.abas_visiveis(), "Com o conhecimento a aba volta")
+	# Miniaturas: uma vez só, também numa partida nova.
+	var vezes := Miniaturas.feitas.duplicate()
+	v.free()
+	var outra = await ilha()
+	outra.construcao.catalogo.abrir()
+	conferir(Miniaturas.feitas == vezes and vezes.get("Casa", 0) == 1 and vezes.get("Estrada", 0) == 1, "Miniaturas pedidas uma vez só %s" % [vezes])
+	outra.free()
+	if sucesso:
+		print("TUDO OK")
+	else:
+		push_error("Falha na suíte do menu de construções.")
+	quit(0 if sucesso else 1)

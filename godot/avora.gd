@@ -184,7 +184,23 @@ func _ready() -> void:
 	milagres =preload("res://milagres.gd").new(self)
 	tutu = preload("res://tutu.gd").new(self)
 	mao = preload("res://mao.gd").new($Mao)
-	# U2: embaixo à direita, os milagres e os controles da câmera, lado a lado.
+	# 3C.1 (Jean e GPTÉCO, 22 dez): barra principal embaixo no centro, sempre visível, só com
+	# [Construir] [Demolir] — [Chuva] [Fogo] — [Chamar Tutu].
+	var principal := HBoxContainer.new()
+	principal.name = "BarraPrincipal"
+	principal.add_theme_constant_override("separation", 10)
+	principal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(principal)
+	HUD.canto(principal, Control.PRESET_CENTER_BOTTOM, Vector2(0, -18))
+	principal.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	principal.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	construcao.barra.reparent(principal, false)
+	principal.add_child(divisoria())
+	principal.add_child(milagres.barra)
+	principal.add_child(divisoria())
+	tutu.chamar.custom_minimum_size = Vector2(140, 66)
+	tutu.chamar.reparent(principal, false)
+	# Girar e cancelar só aparecem com uma construção, estrada ou martelo na mão (3C.1).
 	var acoes := HBoxContainer.new()
 	acoes.name = "AcoesDoDeus"
 	acoes.add_theme_constant_override("separation", 18)
@@ -193,10 +209,10 @@ func _ready() -> void:
 	HUD.canto(acoes, Control.PRESET_BOTTOM_RIGHT, Vector2(-18, -18))
 	acoes.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	acoes.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	acoes.add_child(milagres.barra)
 	var controles := HBoxContainer.new()
 	acoes.add_child(controles)
 	controles.name = "Controles"
+	controles.hide()
 	controles.add_theme_constant_override("separation", 8)
 	for sentido in [-1,0,1]:
 		var b := Button.new()
@@ -212,6 +228,14 @@ func _ready() -> void:
 	get_window().focus_entered.connect(foco.bind(true))
 	get_window().mouse_exited.connect(interromper_gesto)
 	vista(1)
+
+# Traço fino entre os grupos da barra principal.
+func divisoria() -> Control:
+	var d := Control.new()
+	d.custom_minimum_size = Vector2(10, 66)
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	d.draw.connect(func(): d.draw_line(Vector2(5, 14), Vector2(5, d.size.y - 14), HUD.cor("Mare"), 2))
+	return d
 
 # As texturas embutidas nos .glb vêm sem mipmaps. Sem eles, telhados e
 # calçadas tremem e formam faixas (moiré) quando a câmera gira ou se afasta.
@@ -323,7 +347,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not com_foco:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ESCAPE:
+		if event.keycode == KEY_ESCAPE and construcao.catalogo.aberto():
+			# 3C.1: Esc fecha o menu de construções sem abrir a pausa junto.
+			get_viewport().set_input_as_handled()
+			construcao.catalogo.fechar()
+		elif event.keycode == KEY_B and (mao_vazia() or construcao.tipo != "" or construcao.catalogo.aberto()):
+			construcao.alternar_catalogo()
+		elif event.keycode == KEY_ESCAPE:
 			if mao_vazia() and pedir_menu.get_connections().size() > 0:
 				get_viewport().set_input_as_handled()
 				pedir_menu.emit()
@@ -977,6 +1007,8 @@ func _physics_process(dt: float) -> void:
 	camera.environment.background_color = ceu.cor_do_ceu.lerp(cor,absf(milagres.alinhamento)/100)
 	camera.environment.fog_light_color = camera.environment.background_color
 	construcao.atualizar(chao)
+	construcao.catalogo.atualizar()
+	$AcoesDoDeus/Controles.visible = construcao.tipo != ""
 	construcao.limpar_da_fila()
 	construcao.posicionar_barras(chao)
 	milagres.mirar(chao)

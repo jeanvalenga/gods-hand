@@ -37,6 +37,7 @@ var menu := HBoxContainer.new()
 var estado := Label.new()
 var barra: ProgressBar
 var cartao := PanelContainer.new()
+var chamar := Button.new()
 
 func _init(cena: Node3D) -> void:
 	vila = cena
@@ -55,12 +56,14 @@ func _init(cena: Node3D) -> void:
 	estado.hide()
 	estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	painel.add_child(estado)
-	var chamar := Button.new()
+	# 3C.1: o Chamar Tutu vai pra barra principal (avora.gd); o cartão só aparece mostrando o que o
+	# Tutu está fazendo.
+	chamar.name = "ChamarTutu"
 	chamar.text = tr("CHAMAR_TUTU")
-	chamar.size_flags_horizontal = Control.SIZE_SHRINK_END
 	chamar.focus_mode = Control.FOCUS_NONE
 	chamar.pressed.connect(chamar_tutu)
 	painel.add_child(chamar)
+	cartao.hide()
 	HUD.canto(cartao, Control.PRESET_BOTTOM_RIGHT, Vector2(-18, -96))
 	cartao.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	cartao.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -390,4 +393,5 @@ func atualizar_painel() -> void:
 	elif recente > 0:
 		acao = tr("TUTU_ARREMESSOU" if arremessou else "TUTU_MADEIRA")
 	estado.visible = not acao.is_empty()
+	cartao.visible = estado.visible and not vila.construcao.catalogo.aberto()
 	estado.text = tr("TUTU_ESTADO") % acao if estado.visible else ""
