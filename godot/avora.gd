@@ -27,7 +27,24 @@ var tutu: RefCounted
 var indice_tutu: int
 var limites_tutu: AABB
 var milagres: RefCounted
+# Relógio real da interação (gestos, histórico do arrasto, cliques). Não acelera com 2× e 3× e
+# continua com o jogo em pausa pela velocidade (3A). O tempo da simulação é o `dt` de cada passo.
 var tempo := 0.0
+# Fase 3 · 3A: dia de 20 min (ciclo.gd) e o céu que acompanha (ceu.gd).
+var ciclo = preload("res://ciclo.gd").new()
+var ceu: Node3D
+# Velocidade da simulação (3A): 0 pausa, 1, 2 ou 3. Câmera, mão e interface seguem em tempo real.
+# Em 2× e 3× o passo de física continua de 1/60 s de simulação: mais passos por segundo, mesma conta.
+const RITMOS := [0, 1, 2, 3]
+const PASSOS_POR_SEGUNDO := 60
+const PASSOS_POR_QUADRO := 3
+var ritmo := 1
+signal ritmo_mudou(novo: int)
+var real_acumulado := 0.0
+var quadro_interativo := -1
+var chao_do_quadro: Variant = null
+var dt_ceu := 0.0
+var relogio: Control
 # Item 1 (Jean 21 dez): mapa inicial. 1 = o antigo, com as ruas de terra (saves feitos antes ficam nele).
 # 2 = só a praça e a rua de pedra, a 70%, com as casas iniciais encostadas na rua. A partida decide
 # antes de pôr a ilha na árvore, pelo save que vai abrir; partida nova usa o atual.
@@ -132,6 +149,9 @@ func _ready() -> void:
 	add_child(topo)
 	HUD.canto(topo, Control.PRESET_TOP_RIGHT, Vector2(-18, 16))
 	topo.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	# 3A: hora do dia (sol ou lua), o dia da partida e a velocidade, à esquerda do som.
+	relogio = preload("res://ui/relogio.gd").new(self)
+	topo.add_child(relogio)
 	topo.add_child(som)
 	var abrir_menu := Button.new()
 	abrir_menu.name = "Menu"
@@ -151,6 +171,8 @@ func _ready() -> void:
 	for casa in construcao.casas_em_ordem():
 		cenario.registrar(casa)
 	rotinas = script_rotinas.new(self)
+	ceu = preload("res://ceu.gd").new(self, ciclo)
+	add_child(ceu)
 	# Item 25: só no build de diagnóstico (ou com --diagnostico-deslize).
 	var diagnostico_deslize := preload("res://diagnostico_deslize.gd")
 	if diagnostico_deslize.ligado():
@@ -312,6 +334,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			construcao.girar(1 if event.keycode == KEY_Q else -1)
 		elif event.keycode >= KEY_1 and event.keycode <= KEY_4:
 			vista(event.keycode - KEY_0)
+		elif event.keycode == KEY_SPACE:
+			alternar_pausa()
+		elif event.keycode in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD]:
+			definir_ritmo(ritmo + 1)
+		elif event.keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
+			definir_ritmo(ritmo - 1)
 		elif event.keycode == KEY_V and has_node("Casa1") and $Casa1 in construcao.prontos:
 			vista(2)
 			$Casa1/Visual.trocar(CASA_B if $Casa1/Visual.modelo == CASA_A else CASA_A)
@@ -893,28 +921,50 @@ func _process(dt: float) -> void:
 	multidao.atualizar(self, dt)
 	cenario.atualizar(self)
 
+# 3A: `dt` é o tempo da simulação deste passo (já multiplicado pela velocidade, zero em pausa).
+# A interação usa o tempo real do passo. Em 2× e 3× ela roda uma vez por quadro desenhado, com o
+# tempo real somado, para não pesar com os passos a mais.
 func _physics_process(dt: float) -> void:
-	tempo += dt
+	var real := dt / Engine.time_scale if Engine.time_scale > 0.0 else 1.0 / Engine.physics_ticks_per_second
+	tempo += real
+	ciclo.avancar(dt)
+	if rotinas:
+		rotinas.noite = ciclo.noite()
+	dt_ceu += dt
 	atualizar_voos(dt)
 	arvores.atualizar(dt)
+	milagres.atualizar(dt)
+	simular_aldeoes(dt)
+	real_acumulado += real
+	var quadro := Engine.get_process_frames()
+	if ritmo > 1 and Engine.is_in_physics_frame() and quadro == quadro_interativo:
+		tutu.atualizar(dt, chao_do_quadro)
+		return
+	quadro_interativo = quadro
+	real = real_acumulado
+	real_acumulado = 0.0
 	for evento in eventos:
 		mouse(evento)
 	eventos.clear()
 	plantar_se_segurou()
-	milagres.atualizar(dt)
-	simular_aldeoes(dt)
 	if com_foco and ancora == null:
 		if construcao.tipo in ["", "Estrada", construcao.MARTELO]:
-			giro += (int(Input.is_key_pressed(KEY_Q)) - int(Input.is_key_pressed(KEY_E))) * dt * 1.6 * Opcoes.valor("velocidade_camera")
+			giro += (int(Input.is_key_pressed(KEY_Q)) - int(Input.is_key_pressed(KEY_E))) * real * 1.6 * Opcoes.valor("velocidade_camera")
 		var movimento := Vector3(
 			eixo(KEY_D, KEY_A, KEY_RIGHT, KEY_LEFT), 0,
 			eixo(KEY_S, KEY_W, KEY_DOWN, KEY_UP))
-		mover_camera(movimento.rotated(Vector3.UP, giro) * distancia * dt * 0.9 * Opcoes.valor("velocidade_camera"))
+		mover_camera(movimento.rotated(Vector3.UP, giro) * distancia * real * 0.9 * Opcoes.valor("velocidade_camera"))
 		atualizar_camera()
+	# Revisão 3A: o céu e as janelas mudam uma vez por quadro desenhado, com o tempo somado.
+	ceu.atualizar(dt_ceu)
+	dt_ceu = 0.0
 	var chao = terreno()
+	chao_do_quadro = chao
 	tutu.atualizar(dt, chao)
 	var cor := Color("65c9ff") if milagres.alinhamento >= 0 else Color("b84c36")
-	camera.environment.background_color = Color("93cbed").lerp(cor,absf(milagres.alinhamento)/100)
+	# 3A: o céu do ciclo, com o tom do alinhamento mais fraco de noite.
+	cor = ceu.cor_do_ceu.lerp(cor, lerpf(0.35, 1.0, 1.0 - ceu.escuro))
+	camera.environment.background_color = ceu.cor_do_ceu.lerp(cor,absf(milagres.alinhamento)/100)
 	camera.environment.fog_light_color = camera.environment.background_color
 	construcao.atualizar(chao)
 	construcao.limpar_da_fila()
@@ -934,7 +984,7 @@ func _physics_process(dt: float) -> void:
 	# R15: a ponta de rua sob a mão ganha um anel; dali o arrasto puxa uma estrada nova.
 	construcao.destacar_ponta(chao if mao_livre else null)
 	var predio: Node3D = construcao.predio_no_raio(chao) if mao_livre else null
-	texto_casa = armazens.dica(predio if predio in armazens.locais else null,cursor,dt)
+	texto_casa = armazens.dica(predio if predio in armazens.locais else null,cursor,real)
 	if predio and construcao.ficha_de(predio).vagas > 0:
 		texto_casa = rotinas.texto_ocupacao(predio)
 	if not texto_casa.is_empty():
@@ -946,7 +996,7 @@ func _physics_process(dt: float) -> void:
 	if segurado and chao != null:
 		amostrar(chao)
 		chao = destino(chao)
-	mao.atualizar(self,chao,dt)
+	mao.atualizar(self,chao,real)
 	milagres.seguir_mao()
 
 func simular_aldeoes(dt: float) -> void:
@@ -1418,3 +1468,42 @@ func acomodar(objeto: Node3D, ponto: Vector3, manter := false) -> void:
 				if deitada:
 					objeto.position.y += 0.85 * objeto.scale.x
 				return
+
+# 3A · Pausa, 1×, 2× e 3×. Mais passos de física por segundo, cada um com 1/60 s de simulação:
+# a física e a produção rendem o mesmo no mesmo tempo simulado. Em pausa o motor segue com passos
+# de tempo zero, e a mão e a câmera continuam pelo relógio real.
+func definir_ritmo(novo: int) -> void:
+	novo = clampi(novo, 0, RITMOS[-1])
+	# Revisão 3A: pausar pelo botão ou pelo − também guarda a velocidade pra o Espaço voltar nela.
+	if novo == 0 and ritmo > 0:
+		ritmo_antes_da_pausa = ritmo
+	var passos := maxi(novo, 1)
+	Engine.physics_ticks_per_second = PASSOS_POR_SEGUNDO * passos
+	Engine.max_physics_steps_per_frame = PASSOS_POR_QUADRO * passos
+	Engine.time_scale = float(novo)
+	var mudou := novo != ritmo
+	ritmo = novo
+	if mudou:
+		ritmo_mudou.emit(ritmo)
+
+# Espaço pausa e retoma (volta à velocidade de antes da pausa).
+var ritmo_antes_da_pausa := 1
+func alternar_pausa() -> void:
+	if ritmo == 0:
+		definir_ritmo(ritmo_antes_da_pausa)
+	else:
+		definir_ritmo(0)
+
+# Menu, tela inicial e vitória ficam no ritmo normal do motor (as animações da interface andam
+# mesmo com a ilha em pausa ou em 3×). Ao voltar, a velocidade escolhida volta junto.
+func suspender_ritmo(sim: bool) -> void:
+	if sim:
+		Engine.time_scale = 1.0
+		Engine.physics_ticks_per_second = PASSOS_POR_SEGUNDO
+		Engine.max_physics_steps_per_frame = PASSOS_POR_QUADRO
+	else:
+		definir_ritmo(ritmo)
+
+func _exit_tree() -> void:
+	# Ao sair da ilha (tela inicial, testes), o motor volta ao normal.
+	suspender_ritmo(true)

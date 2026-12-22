@@ -116,6 +116,8 @@ Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js
 
 Arraste o chão com o esquerdo para mover a câmera. Os dedos agarram o terreno e o pulso inclina ao puxar ou empurrar. WASD e setas também movem, e Q/E giram. A mão segue o mouse sobre a ilha. Clique com o esquerdo para pegar uma árvore, pedra ou aldeão. No segundo clique, solte devagar para deixar cair ou em movimento rápido para arremessar. Para plantar uma árvore na grama, mantenha o segundo clique parado por 0,3 s. Na praça e nas vias, inclusive em obra, fica deitada e o Tutu pode recolhê-la. O Godot funciona offline e salva em user://avora.save, separado da partida do navegador.
 
+**Dia, noite e velocidade (3A, 22 dez).** Um dia completo dura 20 min em 1× (amanhecer 2, dia 11, entardecer 2, noite 5). De noite os aldeões terminam a entrega em andamento e vão dormir, e as obras esperam o dia. No alto à direita ficam a hora (sol ou lua), o dia da partida e a velocidade. **Espaço** pausa e retoma; **+** e **−** mudam entre pausa, 1×, 2× e 3×. A mão, a câmera e os menus respondem igual em qualquer velocidade.
+
 Com a mão vazia, **Esc** pausa e abre o menu: Continuar, Salvar (três espaços), Carregar (os três e o salvamento automático), Opções (som, vídeo, idioma e câmera, que valem na hora e ficam salvas) e Sair. Com algo na mão, o Esc só cancela. Trocar de janela mantém a partida rodando e preserva a pegada.
 
 Uma nova partida começa com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Solte árvores ou pedras sobre o depósito para ganhar 4 madeiras ou 3 pedras. Acompanhe as missões de Lume e Brasa no alto da tela. Use Silenciar para desligar os sons.

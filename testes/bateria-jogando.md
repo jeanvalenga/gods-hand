@@ -213,6 +213,21 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | MEN-06 | (89) Tela inicial, HUD, barra de construções, milagres (cinza sem fé), menu do Tutu (Tapa vermelho), avisos, barra das obras → nada cortado, texto legível, estilo combina | OK 21/12 | |
 | MEN-07 | (90) Mão vazia: Esc pausa e abre menu, Esc fecha; com algo na mão Esc só cancela; Opções: volume, tela cheia, resolução, FPS, inverter câmera → vale na hora e após fechar o jogo | OK 21/12 | Salvar por cima pedindo confirmação: coberto no salvar_test |
 
+## Dia, noite e velocidade (Fase 3 · 3A, 22/12)
+
+Dia de 20 min em 1×: amanhecer 2, dia 11, entardecer 2, noite 5. Partida nova começa no meio da manhã. **Espaço** pausa e retoma, **+** e **−** mudam a velocidade, e os botões ficam no alto à direita.
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| CIC-01 | Jogar um dia inteiro em 3× (≈7 min) → céu muda do azul ao dourado no entardecer, escurece em azul-marinho, amanhece dourado; sol desliza pelo céu e as sombras acompanham sem pular | Não conferido | Ícone muda: sol, meio sol no horizonte, lua |
+| CIC-02 | De noite → terreno, ruas e prédios ainda visíveis; dá pra construir casa e estrada normalmente; mar escurece; algumas estrelas cintilando; lua no céu baixando a câmera | Não conferido | Escuridão equilibrada (GPTÉCO) |
+| CIC-03 | De noite → templo dourado e mancha de luz dourada na praça; janelas das casas com gente acendem amareladas em horas diferentes e vão apagando ao longo da noite; de dia ninguém acende | Auto OK 22/12 (ciclo_test) | Conferir na tela se a luz cai no vidro da janela (casa e casa_b) |
+| CIC-04 | Entardecer → aldeões terminam a entrega que estavam levando e vão pra casa; de noite ninguém passeia, reza, corta ou constrói; obra para onde estava e volta a andar de manhã | Auto OK 22/12 (ciclo_test) | |
+| CIC-05 | Salvar de noite, sair e carregar → volta de noite, no mesmo dia, com o céu certo na tela inicial | Auto OK 22/12 (ciclo_test) | |
+| CIC-06 | Espaço pausa: aldeões, árvores no ar e obras param; a mão, a câmera, o molde e o HUD seguem respondendo; Espaço de novo volta na velocidade de antes | Auto OK 22/12 (ciclo_test) | Conferir na tela |
+| CIC-07 | Em 2× e 3× → mão, câmera (WASD, Q/E, roda) e menus no ritmo normal; arremessar árvore e pedra cai no mesmo lugar que em 1×; aldeões e obras mais rápidos | Não conferido | Medir FPS em 3× com 300 moradores na 1050 Ti |
+| CIC-08 | Esc em 3× ou em pausa → menu abre e fecha normal; ao voltar, a velocidade escolhida continua | Auto OK 22/12 (ciclo_test) | |
+
 ## Desempenho
 
 | ID | Teste | Status | Obs |

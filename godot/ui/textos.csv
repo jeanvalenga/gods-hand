@@ -168,3 +168,12 @@ DEMOLIR_SEM_ACESSO_UMA,1 casa perde o caminho até a rua
 DEMOLIR_ALINHAMENTO,Desfaz o alinhamento que ela deu (%+d)
 DEMOLIR_DIVIDE_RUA,A rua fica dividida em duas
 DEMOLIR_SEM_ACESSO,%d casas perdem o caminho até a rua
+RITMO_PAUSA,Pausa
+RITMO_X,%d×
+DICA_RITMO_PAUSA,"Pausa o tempo da ilha (Espaço). A mão, a câmera e as obras no molde continuam"
+DICA_RITMO,Velocidade do tempo da ilha (+ e −)
+RELOGIO_DIA,Dia %d
+PERIODO_AMANHECER,Amanhecer
+PERIODO_DIA,Dia claro
+PERIODO_ENTARDECER,Entardecer
+PERIODO_NOITE,"Noite: os aldeões vão dormir e as obras esperam o dia"

@@ -1350,6 +1350,24 @@ func distribuir() -> void:
 	for chave in tentativas.keys():
 		if not is_instance_id_valid(chave) or relogio > tentativas[chave].depois + 30:
 			tentativas.erase(chave)
+	if noite:
+		# 3A (Jean e GPTÉCO, 22 dez): de noite ninguém pega tarefa nova (obra, corte, coleta).
+		# Quem já leva uma carga termina a entrega antes; quem está livre vai pra casa ou pra praça.
+		# Revisão 3A: carregador parado sem vaga em armazém larga a carga numa pilha ao lado
+		# (nada se perde; volta pro armazém de dia) e vai dormir.
+		for m in moradores:
+			if m.sem_vaga and m.estado == "espera" and (m.carga > 0 or m.madeira > 0):
+				largar_carga(m)
+				m.sem_vaga = false
+				m.estado = "livre"
+				livres.append(m)
+		for m in livres:
+			if m.estado == "livre":
+				m.sem_tarefa = true
+				if not ir(m, frente_da_casa(m), "voltar"):
+					m.esperar()
+					m.tempo = PAUSA
+		return
 	chamar_parados()
 	if livres.is_empty():
 		liberar_parados_para_obras()
@@ -2087,7 +2105,7 @@ func decidir(m: Morador) -> void:
 		return
 	var rezando := oracao_cheia()
 	var primeira_reza := moradores.find(m) == 2 and not m.ja_rezou
-	if not rezando and (primeira_reza or randf() < 0.22 or m.viagens >= 2):
+	if not noite and not rezando and (primeira_reza or randf() < 0.22 or m.viagens >= 2):
 		if rezar_perto(m):
 			m.ja_rezou = true
 			m.viagens = 0
@@ -2458,6 +2476,10 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		return
 	if is_finite(m.direcao_final):
 		m.virar(Vector2.ZERO, dt)
+	if m.estado == "construir" and noite:
+		# 3A: a obra espera o dia. A equipe solta a vaga e vai dormir; o andamento fica na obra.
+		m.esperar()
+		return
 	if m.estado == "construir" and m.obra.tipo == "Estrada":
 		construir_estrada(m, dt)
 		return
@@ -2478,6 +2500,10 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			# a distribuição der (ela já o tira pela frente da casa). Sem isso, descansa mais um pouco.
 			if m.carga > 0 or m.madeira > 0:
 				atravessar_porta(m, false)
+			elif noite:
+				# 3A: de noite fica em casa dormindo.
+				m.sem_tarefa = true
+				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
 			elif randf() < 0.22 and not oracao_cheia() and rezar_perto(m):
 				m.ja_rezou = true
 				m.viagens = 0
@@ -2491,6 +2517,9 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			if m.carga > 0 or m.madeira > 0:
 				m.esperar()
 				decidir(m)
+			elif noite:
+				m.sem_tarefa = true
+				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
 			elif randf() < 0.22 and not oracao_cheia() and rezar_perto(m):
 				m.ja_rezou = true
 				m.viagens = 0
@@ -2505,6 +2534,12 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			m.tempo = 2
 			decidir(m)
 		"trabalhar":
+			if noite and m.fonte not in vila.lenha.caidas and m.fonte not in vila.lenha.pilhas:
+				# 3A: anoiteceu no corte ou na coleta. Leva o que já tem e vai dormir.
+				m.fonte = null
+				m.esperar()
+				decidir(m)
+				return
 			if m.fonte in vila.lenha.caidas:
 				vila.lenha.cortar(m)
 				return

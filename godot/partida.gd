@@ -93,6 +93,7 @@ func abrir_menu() -> void:
 	if not iniciado or tela.visible or menu.visible:
 		return
 	vila.cancelar(true)
+	vila.suspender_ritmo(true)
 	vila.set_physics_process(false)
 	vila.set_process_unhandled_input(false)
 	get_tree().paused = true
@@ -101,6 +102,7 @@ func abrir_menu() -> void:
 func fechar_menu() -> void:
 	get_tree().paused = false
 	if not tela.visible:
+		vila.suspender_ritmo(false)
 		vila.set_physics_process(true)
 		vila.set_process_unhandled_input(true)
 
@@ -265,6 +267,7 @@ func tem_save_para_carregar() -> bool:
 	return false
 
 func pausar(sim: bool) -> void:
+	vila.suspender_ritmo(sim)
 	vila.set_physics_process(not sim)
 	vila.set_process_unhandled_input(not sim)
 	for n in vila.get_children():
@@ -391,7 +394,8 @@ func _physics_process(dt: float) -> void:
 		if casa != null:
 			vila.rotinas.nascer(casa)
 	atualizar_hud()
-	intervalo += dt
+	# 3A: o salvamento automático conta tempo real (em 3× não salva três vezes mais; em pausa salva igual).
+	intervalo += dt / Engine.time_scale if Engine.time_scale > 0.0 else 1.0 / Engine.physics_ticks_per_second
 	if intervalo + 0.000001 >= 15:
 		intervalo = 0
 		salvar()
@@ -413,7 +417,7 @@ func atualizar_hud() -> void:
 			titulo.theme_type_variation = "Titulo"
 			titulo.autowrap_mode = TextServer.AUTOWRAP_OFF
 			titulo.text = tr("VITORIA_TITULO")
-			resumo.text = tr("VITORIA_RESUMO") % [p,vila.milagres.alinhamento] + "\n" + tr("TEMPO_DE_JOGO") % maxi(1,roundi(vila.tempo/60))
+			resumo.text = tr("VITORIA_RESUMO") % [p,vila.milagres.alinhamento] + "\n" + tr("TEMPO_DE_JOGO") % maxi(1,roundi(vila.ciclo.simulado/60))
 			resumo.show()
 			for b in [zerar, carregar_botao, opcoes_botao, sair_botao]:
 				b.hide()

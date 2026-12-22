@@ -30,6 +30,8 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**Rodada 3A (22 dez, pelo Claude; falta o GPTÉCO revisar)** · Dia de 20 min em `godot/ciclo.gd` (hora do céu separada do tempo da simulação, salva no campo `ciclo` do save; saves antigos abrem de dia). Céu, sol e lua, estrelas, templo dourado, mar mais escuro e janelas acesas por casa em `godot/ceu.gd` (sem luz dinâmica nova; o vidro sai da cor #394249 da malha da casa). Noite em `rotinas.gd` (`noite`): ninguém pega tarefa nova, entrega em andamento termina, obra espera o dia. Velocidades em `avora.gd` (`definir_ritmo`: mais passos por segundo, cada um com 1/60 s de simulação; `tempo` da vila virou relógio real da mão e da câmera; em 2× e 3× a parte interativa roda uma vez por quadro). Painel em `godot/ui/relogio.gd`. Suíte `ciclo_test`; CIC-01 a CIC-08 na [bateria](testes/bateria-jogando.md). Próxima: 3B (celeiro e comida), em tarefa nova.
+
 **Decisões de economia (22 dez, Jean e GPTÉCO)** · As 7 perguntas da ideia 15 estão decididas no [planejamento](planejamento.md#decisões-de-economia-da-alpha-22-dez): dia de 20 min sem estações, campo por 2 madeiras, adultos e crianças contam pros 40, criança cresce livre, casas seguem com 3 vagas, chuva ajuda a plantação (fogo depois), fazendeiros isentos só da queda de produtividade da fome. Nova ordem: Fase 3 (economia, agricultura, comida, ciclo de 20 min) → Fase 4 (profissões, autonomia, famílias, crianças, fome, sono) → 2.3 a 2.7 → balanceamento. Plano da Fase 3 em rodadas aguardando o OK do Jean antes de implementar. Relógio Solar Divino em [ideias/16](ideias/16-relogio-solar-divino.md).
 
 **Rodada F (22 dez, pelo Claude; falta o GPT revisar)** · Item 6 (martelinho na mão no modo demolir e martelada antes de afundar: `mao.mostrar_martelo`, `mao.martelada`, `demolicao.martelar`) e item 7 (caixa "não perguntar de novo" e a opção `confirmar_demolicao` em Opções → Jogo). Detalhes no [backlog](backlog.md#rodada-f-de-22-dez-6-7-regressão); DEM-07 e DEM-08 na [bateria](testes/bateria-jogando.md).
@@ -170,6 +172,7 @@ godot --headless --path godot --script res://tests/suprimentos_test.gd
 godot --headless --path godot --script res://tests/demolicao_test.gd
 godot --headless --path godot --script res://tests/salvar_test.gd
 godot --headless --path godot --script res://tests/chao_test.gd
+godot --headless --path godot --script res://tests/ciclo_test.gd
 godot --headless --fixed-fps 30 --path godot --script res://tests/animacao_test.gd
 godot --headless --fixed-fps 144 --path godot --script res://tests/animacao_test.gd
 godot --headless --fixed-fps 60 --path godot --script res://tests/equilibrio_test.gd

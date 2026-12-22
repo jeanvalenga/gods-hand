@@ -35,7 +35,9 @@ static func capturar(v) -> Dictionary:
 		tutu=[t.corpo.transform,t.recente,t.seguir,t.espera],
 		tempo=v.tempo, fontes=[], chuvas=[], bolas=[], flores=v.milagres.flores_salvas(),
 		# Item 13: alturas do chão aplainado (só os vértices que mudaram) e os cortes feitos.
-		chao=v.relevo.salvar()
+		chao=v.relevo.salvar(),
+		# 3A: hora do céu e dias do ciclo de 20 min (saves sem o campo começam no dia inicial).
+		ciclo=v.ciclo.dados()
 	}
 	for chuva in v.milagres.chuvas:
 		dados.chuvas.append({
@@ -267,6 +269,12 @@ static func restaurar(v, d: Dictionary) -> void:
 			t.reservar_entrega(n,e.vagas,e.caminho.duplicate())
 	v.deus.carregar(d.deus)
 	v.tempo = d.tempo
+	v.ciclo.carregar(d.get("ciclo"))
+	# Save de antes da 3A: o tempo de jogo era o da simulação.
+	if not d.has("ciclo"):
+		v.ciclo.simulado = d.tempo
+	v.rotinas.noite = v.ciclo.noite()
+	v.ceu.atualizar(0.0)
 	t.corpo.transform = d.tutu[0]
 	t.recente = d.tutu[1]
 	t.seguir = d.tutu[2]

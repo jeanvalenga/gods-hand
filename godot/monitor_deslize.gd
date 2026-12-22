@@ -1,5 +1,9 @@
 extends RefCounted
 
+# Revisão 3A: cada passo de física vale 1/60 s de simulação em qualquer velocidade (2× e 3× só
+# fazem mais passos por segundo real), então a conversão usa 60 e não os passos por segundo do motor.
+const PASSOS_POR_SEGUNDO := 60.0
+
 # Item 25 (21 dez): aldeão que desliza com a pose parada. Usado pelo teste headless
 # (tests/animacao_test.gd) e pelo diagnóstico no jogo (diagnostico_deslize.gd).
 #
@@ -77,13 +81,13 @@ func observar(rotinas, camera: Camera3D) -> Dictionary:
 			limpos[m] = limpos.get(m, 0) + 1
 		if seguidos[m] >= LIMITE and not episodios.has(m):
 			total += 1
-			var dados := descrever(rotinas, m, camera, mov * Engine.physics_ticks_per_second / maxf(passos_desde, 1))
+			var dados := descrever(rotinas, m, camera, mov * PASSOS_POR_SEGUNDO / maxf(passos_desde, 1))
 			dados["inicio"] = passo
 			episodios[m] = dados
 			novos.append(dados)
 		elif episodios.has(m) and limpos[m] >= FIM:
 			var dados: Dictionary = episodios[m]
-			fechados.append({"aldeao": dados["aldeao"], "segundos": float(passo - dados["inicio"] - FIM) / Engine.physics_ticks_per_second})
+			fechados.append({"aldeao": dados["aldeao"], "segundos": float(passo - dados["inicio"] - FIM) / PASSOS_POR_SEGUNDO})
 			episodios.erase(m)
 	# Aldeão que saiu da lista (morreu ou foi removido) não fica preso nos dicionários.
 	for m in anterior.keys():

@@ -2,6 +2,17 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Rodada 3A · dia de 20 min, noite e velocidades (22 dez)
+
+Pelo Claude, com revisão separada curta (save e física): nada grave; cinco 🟡 corrigidos na hora (pausa pelo botão guarda a velocidade pro Espaço, tempo de jogo da vitória pelo tempo simulado, carregador parado sem armazém larga a carga e vai dormir, céu certo na tela inicial de um save noturno, monitor de deslize conta 60 passos por segundo de simulação). O céu passou a atualizar uma vez por quadro. Ritmo não é salvo: carregar volta em 1×.
+
+- `ciclo.gd`: hora do céu (0 = começo do amanhecer), dias e tempo simulado; saves sem o campo abrem às 5 min do dia.
+- `ceu.gd`: sol percorre o céu e vira luz azulada da lua de noite (a mesma DirectionalLight, sem luz nova); céu, ambiente e mar pelo período; 700 estrelas em lote surgindo aos poucos; lua; templo com cópia aditiva dourada e mancha de luz na praça; janelas pelo vidro (#394249) da malha da casa, uma MultiMesh por modelo, cada casa acende quando há alguém em casa e apaga numa hora própria da noite.
+- `rotinas.gd`: de noite `distribuir()` não dá tarefa nova e manda os livres pra casa; quem construía solta a obra; quem cortava leva o que tem; ninguém reza nem passeia.
+- `avora.gd`: `definir_ritmo` (ticks 60×k, time_scale k, até 9 passos por quadro em 3×); `tempo` virou relógio real; interação uma vez por quadro em 2× e 3×. `partida.gd` volta o motor ao normal no menu, na tela inicial e na vitória; salvamento automático em tempo real.
+- Medição na CPU da nuvem (Engine.max_fps 60, sem placa de vídeo): 3× segura 3 s simulados por segundo com 300 e 1.000 aldeões, de dia e de noite (quadro médio 6,9 ms com 300 e 16 ms com 1.000). FPS de verdade em 3× e de noite fica pra medir na 1050 Ti (CIC-07).
+- `equilibrio_test`: 40 moradores entre 9min27 e 10min25 nas três sementes (a noite começa aos 10 min de partida nova).
+
 ## Revisão do GPTÉCO das Rodadas E e F (22 dez)
 
 Aprovadas até 1eee5df. Um 🔴 corrigido: no item 17, `demolicao.mesmo()` achava que a seleção não tinha mudado quando os dois lados de um cruzamento em T caíam no mesmo trecho de 5 m, então o destaque ficava no lado errado e demolia esse lado. Agora compara também os pedaços marcados (`mesmos_pedacos`). Teste do cenário dele em `demolicao_test.gd`. Três 🟡 foram pros Bugs raros (dedos do martelinho, centro do cruzamento, aviso de instâncias no fim da suíte).
