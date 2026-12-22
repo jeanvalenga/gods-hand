@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Item 13 · construir em desnível (Rodada E, 22 dez)
+
+Pedido do Jean (21 dez): em desnível leve o jogo aplaina em vez de recusar. `godot/chao.gd` mexe nos vértices da grade do chão (281 × 281, passo 1,64 m) sob o lote e recalcula as normais em volta; leve aplaina na média, médio só corta o alto e põe base de pedra, íngreme recusa. A colisão do chão saiu do `create_trimesh_shape` único e virou blocos de 20 × 20 células no mesmo corpo, na mesma ordem e giro dos triângulos (conferido), para aplainar custar ~25 ms. Save com a lista dos cortes. Bug que isso resolve: morrinho de grama atravessando a laje da fundação em leve desnível (print do Jean 21/12 11:45).
+
 ## Terceira revisão do GPT da Rodada D e regra nova de revisão (22 dez)
 
 O GPT achou dois travamentos de escolha: (1) em `liberar_parados_para_obras` o parado saía da lista antes de a obra aceitar, então obras impossíveis na frente da fila (três santuários pedindo pedra que não existe) gastavam os candidatos e a casa abastecida atrás ficava em 0%; agora ele só sai quando a obra aceita, e o mais perto é achado numa passada; (2) com um livre longe demais (mais de 140 m) a obra ficava sem ninguém: `distribuir` chama `liberar_parados_para_obras` também depois da convocação normal, e `reservar` sem ninguém em alcance não põe a obra em pausa. Testes (e) e (f) em `armazens_test.testar_obra_sem_ninguem`. Jean e GPT combinaram, no mesmo dia, uma revisão do GPT por rodada e a classificação dos achados (ver [AGENTS.md](AGENTS.md)); o que sobrou foi pra [Bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento). Rodada D fechada.

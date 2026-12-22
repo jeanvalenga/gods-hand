@@ -90,6 +90,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | OBR-16 | Mão vazia, clicar numa obra (fundação ou no meio) girada → vira molde do mesmo tipo e rotação; construir → obra nova do zero (contador 0); com madeira ou pedra na mão o clique na obra continua sendo entrega | Não conferido | Item 15 (Rodada D, 22/12) |
 | OBR-15 | (24) Sem árvores livres → aldeões parados 10–20 s (normal 1–5 s); soltar árvore → depois de uns 20 s só um vai buscar; casa, santuário, totem e armazém com até 3 construtores; pegar um com a mão → outro assume | Não conferido | Itens 18 e 24 (Rodada D, 22/12) |
 | OBR-17 | Obra com 1, 2 e 3 construtores → com mais gente termina mais rápido, mas cada um a mais ajuda menos (1; 1,8; 2,4 vezes); estrada continua por trecho | Não conferido | Item 18 (Rodada D, 22/12). Números provisórios até o balanceamento |
+| OBR-18 | Casa e armazém em encosta leve → molde verde, ao confirmar o chão sob o lote fica plano (sem degrau, borda suave, sem morrinho de grama atravessando a laje), mato some na borda mexida; encosta média → dica "base de pedra", o alto é cortado e o prédio fica sobre uma base de pedra aparente do lado de baixo; encosta íngreme ou buraco → vermelho com "Terreno muito inclinado"; salvar e carregar → chão e base iguais; demolir → base afunda junto, chão fica plano; aldeões andam e entram normal | Não conferido | Item 13 (Rodada E, 22/12) |
 | OBR-16 | (25) Obra de casa sem madeira por 1 min → ninguém anda sem rumo; soltar árvore → só um vai buscar | OK 21/12 | |
 
 ## Madeira e corte

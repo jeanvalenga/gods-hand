@@ -413,7 +413,8 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 	if ficha.vagas > 0:
 		r.realojar()
 	colocar_pilhas(centro, lote, volta)
-	afundar([predio])
+	# Item 13: a base de pedra do desnível afunda junto; o chão aplainado fica.
+	afundar([predio, a.obra.base_no] if is_instance_valid(a.obra.get("base_no")) else [predio])
 
 func demolir_obra(o: Dictionary, volta: Dictionary) -> void:
 	var r = v.rotinas
@@ -427,7 +428,7 @@ func demolir_obra(o: Dictionary, volta: Dictionary) -> void:
 	c.concluir_limpeza(o.canteiro.laje)
 	o.placa.queue_free()
 	colocar_pilhas(o.alvo, o.lote, volta)
-	afundar([o.modelo, o.canteiro])
+	afundar([o.modelo, o.canteiro, o.base_no] if is_instance_valid(o.get("base_no")) else [o.modelo, o.canteiro])
 
 # Quem vinha buscar material desiste; quem vinha entregar segue para outro armazém com vaga.
 func esvaziar_armazem(n: Node3D) -> void:

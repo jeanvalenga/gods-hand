@@ -30,6 +30,8 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**Rodada E (22 dez, pelo Claude; falta o GPT revisar)** · Item 13 (desnível: `godot/chao.gd` aplaina o chão em desnível leve, corta e põe base de pedra no médio, recusa íngreme; colisão do chão em blocos; save `chao` e `base`). Detalhes no [backlog](backlog.md#rodada-e-de-22-dez-13-21-3-17-28) e OBR-18 na [bateria](testes/bateria-jogando.md).
+
 **Rodada D (22 dez, pelo Claude; falta o GPT revisar)** · Itens 9+10+12 (soltar sobre a obra, sobra em pilha ao lado), 5 (pátio com 2 pilhas de cada material por armazém; nada de juntar com tudo cheio; carregador parado leva pra obra), 24 (árvore solta é obstáculo por 20 s; parte c pra Fase 4), 15 (copiar obra), 4 (placa só com a mão em cima), 18 (até 3 construtores, ganho menor a cada um). Detalhes no [histórico](historico.md#rodada-d-22-dez) e checks na [bateria](testes/bateria-jogando.md).
 
 **Item 29 · mão parada sobre menu (Rodada C)** · Na main em 22 dez, pelo Claude. `avora.terreno()` devolve o último ponto de verdade do chão (`ultimo_terreno`) quando o mouse está sobre um controle com `MOUSE_FILTER_STOP` ou a até 24 px do menu do Tutu (`mouse_na_interface`). A mão, o Tutu seguindo, as obras e os milagres ficam nesse ponto. TUT-05 na [bateria](testes/bateria-jogando.md).
@@ -163,6 +165,7 @@ godot --headless --path godot --script res://tests/armazens_test.gd
 godot --headless --path godot --script res://tests/suprimentos_test.gd
 godot --headless --path godot --script res://tests/demolicao_test.gd
 godot --headless --path godot --script res://tests/salvar_test.gd
+godot --headless --path godot --script res://tests/chao_test.gd
 godot --headless --fixed-fps 30 --path godot --script res://tests/animacao_test.gd
 godot --headless --fixed-fps 144 --path godot --script res://tests/animacao_test.gd
 godot --headless --fixed-fps 60 --path godot --script res://tests/equilibrio_test.gd

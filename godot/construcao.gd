@@ -145,6 +145,11 @@ var fila_de_limpeza: Array = []
 var grades_do_mato := {}
 # 2.8 · Martelo (tipo "Demolir"): aponta, mostra o que volta, confirma e afunda o prédio.
 const MARTELO := "Demolir"
+const Chao = preload("res://chao.gd")
+# Item 13: corte do chão medido na prévia do prédio, aplicado ao confirmar; base de pedra do desnível médio.
+var corte_pendente := {}
+var base_pendente := []
+var motivo_predio := ""
 var demolicao
 # A barra de prédios já ocupa o espaço até os milagres. O martelo fica numa fileira logo acima dela.
 var ferramentas := HBoxContainer.new()
@@ -390,6 +395,9 @@ func cancelar() -> void:
 	copiando = false
 	local_livre = false
 	valido = false
+	corte_pendente = {}
+	base_pendente = []
+	motivo_predio = ""
 	aviso.text = ""
 
 func selecionar(nome: String) -> void:
@@ -804,12 +812,23 @@ func validar_predio(p: Vector3) -> bool:
 			if n in vila.lenha.pilhas or n.scene_file_path == vila.ALDEAO.resource_path or n.scene_file_path.ends_with("/pedra.glb"):
 				return false
 			limpar.append(n)
+	var alturas := PackedFloat32Array()
 	for x in range(-3,4):
 		for z in range(-3,4):
 			var q := centro + (Vector2(x,z)*hm/3).rotated(-molde.rotation.y)
 			var s = vila.solo_em(Vector3(q.x,0,q.y))
-			if s == null or s.y < 1.3 or s.y > 40 or absf(s.y-p.y)>0.65 or not livre(q,0,false):
+			if s == null or s.y < 1.3 or s.y > 40 or not livre(q,0,false):
 				return false
+			alturas.append(s.y)
+	# Item 13: leve aplaina na altura média, médio corta o alto e ganha base de pedra, íngreme recusa.
+	var medida: Dictionary = Chao.classificar(alturas, 2.0 * hm)
+	if medida.faixa == "ingreme":
+		motivo_predio = tr("MOTIVO_INCLINADO")
+		return false
+	molde.position.y = medida.altura
+	corte_pendente = {centro=centro, giro=molde.rotation.y, meio=hm, altura=medida.altura, medio=medida.faixa == "medio"}
+	if medida.faixa == "medio":
+		corte_pendente.fundo = medida.fundo
 	return true
 
 # Perto de uma rua ou da praça, a porta fica virada para ela e o prédio alinhado com ela.
@@ -1650,6 +1669,8 @@ func atualizar(p: Variant) -> void:
 		aviso.text = tr(tipo) + "   •   " + tr("ESC_CANCELA")
 		return
 	limpar.clear()
+	motivo_predio = ""
+	corte_pendente = {}
 	custo = preco_base(tipo)
 	var ok := validar_estrada(p) if tipo == "Estrada" else validar_predio(p)
 	var armazens = vila.armazens
@@ -1671,9 +1692,11 @@ func atualizar(p: Variant) -> void:
 			itens.append(tr("FALTA_PEDRA") % falta.y)
 		dica = tr("OBRA_AGUARDA") + "  •  " + "  •  ".join(itens)
 	elif not ok and (tipo != "Estrada" or inicio != null):
-		dica = motivo if tipo == "Estrada" and motivo != "" else tr("LOCAL_INVALIDO")
+		dica = motivo if tipo == "Estrada" and motivo != "" else (motivo_predio if motivo_predio != "" else tr("LOCAL_INVALIDO"))
 	elif valido:
 		dica = tr("PRECO_PREDIO") % [custo.x,custo.y]
+		if corte_pendente.get("medio", false):
+			dica += "  •  " + tr("BASE_DE_PEDRA")
 	# Enquanto desenha a estrada, mostra sempre o custo e o tamanho.
 	if tipo == "Estrada" and inicio != null:
 		var tamanho := tr("TAMANHO_ESTRADA") % [custo.x, roundi(comprimento_da_trilha(trilha))]
@@ -1756,8 +1779,17 @@ func instalar() -> void:
 		obra.custo = {madeira=preco.x,pedra=preco.y}
 		obra.entregue = {madeira=0,pedra=0}
 		obra.total = fichas[tipo].trabalho
+		# Item 13: o chão é aplainado ao pôr a fundação (no save, refeito pela lista do relevo).
+		if not corte_pendente.is_empty():
+			vila.relevo.aplainar(corte_pendente)
+			if corte_pendente.has("fundo"):
+				base_pendente = [corte_pendente.centro, corte_pendente.giro, corte_pendente.meio, corte_pendente.altura, corte_pendente.fundo]
 		obra.canteiro = Canteiro.new(vila,obra,fichas[tipo])
 		molde.get_parent().add_child(obra.canteiro,true)
+		if not base_pendente.is_empty():
+			obra.base = base_pendente.duplicate()
+			obra.base_no = Chao.criar_base(base_pendente[0], base_pendente[1], base_pendente[2], base_pendente[3], base_pendente[4])
+			molde.get_parent().add_child(obra.base_no)
 		enfileirar_limpeza(obra.canteiro.laje,0)
 		obra.canteiro.avancar(fichas[tipo], 0.0)
 		vila.fixos.append(lote)
@@ -2007,6 +2039,9 @@ func restaurar(d: Dictionary) -> void:
 	if tipo != "Estrada":
 		molde.basis = molde.basis.scaled(Vector3.ONE * fichas[tipo].escala)
 	lote = d.lote
+	# Item 13: o chão já voltou aplainado (arquivo.restaurar); só a base de pedra é refeita.
+	corte_pendente = {}
+	base_pendente = d.get("base", []) if d.get("base", []) is Array and d.get("base", []).size() == 5 else []
 	if tipo == "Estrada":
 		trilha = d.pontos if d.has("pontos") else PackedVector2Array([d.a, d.b])
 		inicio = trilha[0]
@@ -2064,6 +2099,8 @@ func cancelar_obra(o: Dictionary) -> void:
 		o.canteiro.queue_free()
 		devolver_pilhas(o)
 	o.modelo.queue_free()
+	if is_instance_valid(o.get("base_no")):
+		o.base_no.queue_free()
 	o.placa.queue_free()
 
 # Duas colunas no lote, uma para cada material. Distribui as pilhas em
