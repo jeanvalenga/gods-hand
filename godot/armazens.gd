@@ -93,7 +93,7 @@ func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
 	var partes := PackedStringArray()
 	for tipo in locais[n]:
 		var s = saldo(n,tipo)
-		var linha := PackedStringArray([tr("SALDO_MATERIAL") % [tr("MATERIAL_" + String(tipo).to_upper()), s.quantidade, s.limite]])
+		var linha := PackedStringArray([tr("SALDO_MATERIAL") % [tr("MATERIAL_MADEIRA") if tipo == "madeira" else tr("MATERIAL_PEDRA"), s.quantidade, s.limite]])
 		if s.a_caminho > 0:
 			linha.append(tr("SALDO_A_CAMINHO") % s.a_caminho)
 		if s.reservado > 0:
