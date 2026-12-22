@@ -74,9 +74,45 @@ Decisões de projeto para a Alpha. A implementação segue a ordem do backlog. *
 | Fome no Normal | A produtividade e a fé caem, os nascimentos param e só depois há mortes. Idosos primeiro, crianças por último. A fome poupa os seis últimos moradores. Sem derrota definitiva. | Tanto na falta súbita quanto na gradual, reabastecer a tempo evita mortes. Em crise prolongada, a vila permanece jogável e pode se recuperar. |
 | Refugiados | Se a recuperação demográfica for inviável, chegam sem recursos após 30 min de jogo nessa condição. Intervalo mínimo de 30 min entre grupos. Chegam sem casa (R13): descansam na praça até surgir vaga. | Pausa e recarga preservam o prazo. Recuperar a capacidade de crescer antes da chegada cancela a ajuda. |
 
-**Em aberto.** Definir a duração de um dia de jogo. Até lá, mostrar minutos de consumo em 1×. Calibrar limites dos alertas, tempos de fome, frequência de nascimentos, pesos das necessidades, idades mínimas para ordenar as mortes e tamanho dos grupos de refugiados. Ver [crises](#crises-da-alpha) e [simulações de famílias](#famílias-e-autonomia).
+**Em aberto.** A duração do dia foi decidida em 22 dez (20 min, ver [decisões de economia](#decisões-de-economia-da-alpha-22-dez)). Mostrar o consumo em minutos de jogo em 1×. Calibrar limites dos alertas, tempos de fome, frequência de nascimentos, pesos das necessidades, idades mínimas para ordenar as mortes e tamanho dos grupos de refugiados. Ver [crises](#crises-da-alpha) e [simulações de famílias](#famílias-e-autonomia).
 
 **Decisão do Jean pendente.** As missões de Lume e Brasa continuam na ilha ou passam ao deus junto com o alinhamento?
+
+## Decisões de economia da Alpha (22 dez)
+
+Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-economia.md). Valem para a Fase 3 e a Fase 4 e substituem os números da proposta onde divergem. Todos os valores estão sujeitos ao balanceamento.
+
+| Pergunta | Decisão |
+|---|---|
+| 1. Dia e estações | Ciclo completo de **20 min** em 1×: amanhecer 2 min, dia 11 min, entardecer 2 min, noite 5 min. Sem estações por enquanto. |
+| 2. Custo do campo | **2 madeiras.** Custo baixo para facilitar a produção de comida, a expansão agrícola e a saída de crises alimentares. |
+| 3. Meta de 40 | **Adultos e crianças contam igualmente.** Os dois ocupam vaga e comem. Criança não trabalha até virar adulta. O HUD continua com população total e capacidade (ex.: 👥 32/45) e, com o mouse em cima, mostra adultos, crianças e vagas livres. |
+| 4. Criança que cresce | **Vira aldeão livre.** Sem herdar a profissão dos pais e sem profissão obrigatória. Pode ajudar a cidade pelas regras de autonomia. |
+| 5. Casa de 6 vagas | **Não entra agora.** Casas continuam com 3 vagas. Casas maiores vêm nas melhorias das construções (2.3 a 2.7). |
+| 6. Chuva e fogo na economia | **Chuva sim, desde a agricultura:** beneficia as plantações. **Fogo depois:** destruição de plantações, perda de estoque e dano à produção ficam para uma etapa posterior. O fogo atual continua como está. |
+| 7. Fome dos fazendeiros | **Isentos só da queda de produtividade da fome.** Continuam comendo e sofrem as demais consequências. Evita o ciclo em que a falta de comida trava quem produz comida. Conferir nas simulações de equilíbrio. |
+
+**Sono.** O sistema de sono entra com as necessidades individuais na Fase 4. Mexer no horário fica para depois que as consequências do sono funcionarem. Ver [Relógio Solar Divino](ideias/16-relogio-solar-divino.md).
+
+**Ordem de implementação**
+
+| Etapa | Conteúdo |
+|---|---|
+| Fase 3 | Economia, agricultura, produção de comida e ciclo natural de 20 min |
+| Fase 4 | Profissões, autonomia, famílias, crianças, fome, sono e necessidades individuais |
+| 2.3 a 2.7 | Melhorias das construções, casas maiores e demais funcionalidades pendentes |
+| Futuramente | Relógio Solar Divino, mexer no horário, consequências econômicas do fogo e estações |
+| Balanceamento | Custos, produtividade, duração dos ciclos e crescimento populacional |
+
+**Diretrizes aprovadas pelo Jean**
+
+- Apresentar as mecânicas aos poucos, sem sobrecarregar o jogador iniciante.
+- Interface limpa e simples.
+- Priorizar informação visual no próprio mundo e nas animações dos aldeões.
+- Evitar microgerenciamento obrigatório.
+- Liberdade de ação, com consequências naturais para as decisões.
+- O jogador sempre tem tempo de perceber e reagir aos problemas da cidade.
+- Não aumentar o escopo da Alpha 0.1 sem necessidade. As funcionalidades futuras não atrasam a economia básica.
 
 ## Progressão e economia
 
@@ -84,7 +120,7 @@ Decisões aprovadas pelo Jean em 18 dez, discutidas entre ele, o GPT e o Claude.
 
 ### Ordem geral
 
-**Ordem aprovada para a Alpha 0.1** · 2.2 (logística e obras) → 2.8 (demolição e realojamento) → Fase 3 (construções essenciais, campo e celeiro) → Fase 4 (profissões, produção de comida, consumo e fome) → 2.3 a 2.7 (vias e reformas) → balanceamento da partida até 40 moradores. A numeração identifica o assunto. A ordem de execução segue esta sequência.
+**Ordem aprovada para a Alpha 0.1 (revista pelo Jean e pelo GPTÉCO em 22 dez)** · 2.2 (logística e obras) → 2.8 (demolição e realojamento) → **Fase 3** (economia, agricultura, produção de comida e ciclo natural de 20 min) → **Fase 4** (profissões, autonomia, famílias, crianças, fome, sono e necessidades individuais) → **2.3 a 2.7** (vias, melhorias das construções, casas maiores e o que faltar) → **balanceamento** (custos, produtividade, duração dos ciclos e crescimento até 40 moradores). Depois, fora da Alpha: Relógio Solar Divino, mexer no horário, fogo na economia e estações. A numeração identifica o assunto. A ordem de execução segue esta sequência. Detalhes em [decisões de economia](#decisões-de-economia-da-alpha-22-dez).
 
 Na Fase 4, o corte é trabalho do lenhador. Aldeões sem profissão ajudam raramente. Substituir a cota temporária como descrito na 4.2. Jean revisa cada etapa que alterar aldeões, física ou salvamento antes da próxima.
 
@@ -272,7 +308,7 @@ Ao ativar a economia, testar a primeira oficina sem exigir tábuas que só ela p
 - [ ] **9.8 · Guerras.** Integrar defesa, recrutamento, cerco e poderes aprovados às cidades da campanha. Testar a conclusão de uma ilha por força e por admiração em partidas separadas.
 
 ## Fora das fases
-- Dia e noite; casas/telhados/paredes mais caprichados.
+- Casas/telhados/paredes mais caprichados. (O dia e a noite entraram na Fase 3, com o ciclo de 20 min decidido em 22 dez.)
 - A ideia das duas ruas de 17 dez entrou no planejamento da 2.3.
 - Pedidos do Jean na checklist de 18 dez, sem prioridade agora: refazer a praça inteira no visual; aba de compras no HUD, prevista para chegar com o Livro da Criação; música de fundo; fogo queimando coisas de verdade (árvores, casas, mato); aldeão atingido pelo milagre do fogo pega fogo ou morre, quando existir o sistema de morte.
 

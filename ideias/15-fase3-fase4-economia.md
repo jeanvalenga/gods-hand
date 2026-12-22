@@ -1,5 +1,7 @@
 # Fase 3 e Fase 4 da Alpha · construções, profissões, comida e fome
 
+**Atualização de 22 dez.** Jean e GPTÉCO decidiram as 7 perguntas do fim e mudaram a divisão das fases: Fase 3 = economia, agricultura, comida e ciclo de 20 min; Fase 4 = profissões, autonomia, famílias, crianças, fome, sono e necessidades. As decisões valem sobre os números abaixo e estão no [planejamento](../planejamento.md#decisões-de-economia-da-alpha-22-dez). O resto continua como proposta.
+
 **Proposta em discussão (Claude, 21 dez).** Nada aqui está aprovado. Serve para o Jean aprovar as próximas fases enquanto a 2.2 termina. Parte das decisões de 18 e 20 dez ([população, fome e autonomia](../planejamento.md#população-fome-e-autonomia-antes-da-22), [crises](../planejamento.md#crises-da-alpha), [famílias](../planejamento.md#famílias-e-autonomia), [armazéns](../planejamento.md#armazéns-na-22) e [ideia 14](14-armazens.md)) e as encaixa numa sequência de entregas pequenas.
 
 Ordem já decidida: 2.2 → Fase 3 → Fase 4 → 2.3 a 2.8 → balanceamento. Alpha 0.1 = uma ilha, vitória provisória em 40 moradores.
@@ -144,7 +146,7 @@ Meta: centenas de aldeões numa GTX 1650, sem varrer todos a cada quadro.
 
 Rodar as suítes `desempenho` e `render` após 4.3, 4.7 e 4.8, com 300 e 1.000 moradores.
 
-## Perguntas em aberto para o Jean
+## Perguntas para o Jean (decididas em 22 dez, ver planejamento)
 
 1. Um dia de jogo de 10 min em 1×, sem estações na Alpha?
 2. Campo custa 2 madeiras e precisa de uma obra curta, ou é grátis como no B&W2 e no Banished?

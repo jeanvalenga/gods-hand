@@ -13,6 +13,7 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 
 - [O que acontece quando uma árvore bloqueia a rua?](13-madeira-no-mundo.md)
 - [Como abastecer bairros distantes?](14-armazens.md)
+- [Fase 3 e Fase 4: construções, profissões, comida e fome](15-fase3-fase4-economia.md) · as 7 perguntas foram decididas em 22 dez ([planejamento](../planejamento.md#decisões-de-economia-da-alpha-22-dez))
 - [Quanto trabalho cada recurso deve exigir?](05-cadeias-de-producao.md)
 - [Quais construções usam minério ou metal?](06-minerio-e-metal.md)
 - [Até onde vai a tecnologia de Ávora?](07-engenharia.md)
@@ -22,6 +23,7 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 ## Vida da vila e lançamento
 
 - [Como fazer a vila gerar histórias sozinha?](10-historias-emergentes.md)
+- [Relógio Solar Divino: mexer no horário com a mão](16-relogio-solar-divino.md) · ideia futura, depois do sono da Fase 4
 - [Modo livre, demonstração e acesso antecipado](11-modo-livre-e-lancamento.md)
 - [Mapas aleatórios?](12-mapas-aleatorios.md)
 
