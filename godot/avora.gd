@@ -613,7 +613,24 @@ func cancelar(restaurar := false) -> void:
 	na_mao = false
 	apertou_em = -1
 
+# Item 29 (Jean 21 dez): com o mouse sobre um menu ou botão, a mão fica no último ponto de verdade do
+# mundo. Sem isso, o raio passava pelo botão e caía lá no fundo, e o Tutu seguindo corria atrás.
+var ultimo_terreno: Variant = null
+func mouse_na_interface() -> bool:
+	if tutu and tutu.menu.visible and tutu.menu.get_global_rect().grow(MARGEM_DO_MENU).has_point(cursor):
+		return true
+	var sob_o_mouse := get_viewport().gui_get_hovered_control()
+	return sob_o_mouse != null and sob_o_mouse.is_visible_in_tree() and sob_o_mouse.mouse_filter == Control.MOUSE_FILTER_STOP
+# A beirada em volta do menu do Tutu também conta: o menu fica em cima dele e o raio ali já vai longe.
+const MARGEM_DO_MENU := 24.0
+
 func terreno() -> Variant:
+	if mouse_na_interface():
+		return ultimo_terreno
+	ultimo_terreno = terreno_sob_o_cursor()
+	return ultimo_terreno
+
+func terreno_sob_o_cursor() -> Variant:
 	var inicio := camera.global_position
 	var fim := inicio + camera.project_ray_normal(cursor) * 600
 	var raio := PhysicsRayQueryParameters3D.create(inicio, fim, 2)

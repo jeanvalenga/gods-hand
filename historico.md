@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Item 29 · Tutu não dispara com o mouse no menu (22 dez)
+
+Pedido do Jean (21 dez): com o Tutu no modo Seguir, ao clicar em Carinho ou Tapa ele saía correndo. O ponto da mão era calculado pelo raio do mouse através do botão; de frente pro Tutu, o menu fica em cima dele e esse raio caía lá no fundo da ilha. Agora `terreno()` guarda o último ponto do chão e o devolve enquanto o mouse está sobre um controle que segura o mouse (`MOUSE_FILTER_STOP`) ou a até 24 px do menu do Tutu. Teste `testar_mao_no_menu`.
+
 ## Item 20 · dedo apontando no lugar certo (22 dez)
 
 Pedido do Jean (21 dez): no modo estrada a ponta da rua seguia a palma e o indicador apontava bem acima dela. Causa: o ponto de contato da mão (`PONTA`) fica no meio dos dedos, 0,6 m ao lado e abaixo da ponta do indicador, e a mão flutua até 1,7 m acima do chão. Agora, apontando (qualquer modo de obra, estrada ou martelo), `aponta` vai de 0 a 1 em uns 0,17 s: o contato passa a ser a ponta do indicador (osso `Ponta0` mais 0,42 à frente), o alvo desce até 0,12 m acima do ponto do mouse e a mão inclina 0,55 rad com o dedo pra baixo, o punho no alto. Teste no começo da suíte (apontar) e em `testar_mao_por_cima` (estrada na grama).

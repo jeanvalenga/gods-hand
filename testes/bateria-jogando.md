@@ -176,6 +176,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-02 | (73) Bem perto do Tutu olhando, recebendo carinho e levando susto → orelhas presas na cabeça, ponta mexendo, pelo por fora | OK 21/12 | |
 | TUT-03 | (74) Tutu andando, correndo, recebendo carinho e levantando tronco → ombros e coxas cheios, cotovelos e joelhos dobram, patas presas ao corpo | OK 21/12 | |
 | TUT-04 | (75) Tutu volta a brincar com moradores sem tarefa; arrastar o mapa fora das ruas → câmera mexe | Não conferido | OK 21/12 no mapa antigo; no mapa novo não há trilhas |
+| TUT-05 | Tutu no modo Seguir; abrir o menu dele de frente pra câmera e passar o mouse por Carinho, Tapa e Seguir, e por outros botões do HUD → a mão fica parada no último ponto do chão e o Tutu não dispara pro fundo; tirar o mouse do botão → a mão volta a seguir | Não conferido | Item 29, 22/12. Auto OK na suíte avora |
 
 ## Milagres
 

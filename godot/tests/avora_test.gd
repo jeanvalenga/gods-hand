@@ -264,6 +264,7 @@ func testar() -> void:
 	ok = testar_nada_dentro_de_predio(vila) and ok
 	ok = testar_impacto_de_pedra(vila) and ok
 	ok = testar_mao_por_cima(vila) and ok
+	ok = testar_mao_no_menu(vila) and ok
 	ok = (await testar_encosta(vila)) and ok
 	ok = testar_ritmo_longe(vila) and ok
 	ok = testar_curvas(vila) and ok
@@ -4709,6 +4710,43 @@ func testar_mao_por_cima(vila) -> bool:
 	vila.segurado = segurado_antes
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Mão por cima ", resultados, " encosta ", snappedf(maior, 0.1), " ", ok)
+	return ok
+
+# Item 29 (Jean 21 dez): com o mouse sobre o menu do Tutu (ou na beirada dele), a mão fica no último
+# ponto de verdade do mundo; o Tutu seguindo não corre atrás do fundo da ilha.
+func testar_mao_no_menu(vila) -> bool:
+	var t = vila.tutu
+	var resultados := {}
+	var cursor_antes: Vector2 = vila.cursor
+	var perto_do_tutu: Vector3 = t.corpo.position + Vector3(3, 0, 0)
+	vila.cursor = vila.camera.unproject_position(perto_do_tutu)
+	var real = vila.terreno()
+	resultados.real = real != null and Vector2(real.x - perto_do_tutu.x, real.z - perto_do_tutu.z).length() < 1.5
+	t.menu.show()
+	t.menu.reset_size()
+	t.posicionar_menu()
+	var caixa: Rect2 = t.menu.get_global_rect()
+	resultados.menu_aberto = t.menu.visible and caixa.has_area()
+	var dentro := []
+	for ponto in [caixa.get_center(), caixa.position + Vector2(2, 2), caixa.end + Vector2(10, 10)]:
+		vila.cursor = ponto
+		dentro.append(vila.terreno())
+	resultados.congela = dentro.all(func(q): return q == real)
+	# O Tutu seguindo vai pro ponto congelado, não pro fundo.
+	var seguir_antes: float = t.seguir
+	t.seguir = 5.0
+	t.replanejar = 0.0
+	t.atualizar(0.1, vila.terreno())
+	t.seguir = seguir_antes
+	resultados.seguir_perto = t.caminho.is_empty() or Vector2(t.caminho[-1].x, t.caminho[-1].y).distance_to(Vector2(real.x, real.z)) < 4.0
+	t.parar()
+	t.menu.hide()
+	vila.cursor = caixa.get_center()
+	var sem_menu = vila.terreno()
+	resultados.sem_menu_volta = sem_menu != real
+	vila.cursor = cursor_antes
+	var ok: bool = resultados.values().all(func(x): return x)
+	print("Mão no menu do Tutu ", resultados, " ", ok)
 	return ok
 
 func dentro_da_casa(vila, lote: Rect2, ponto: Vector3, folga: float) -> bool:

@@ -30,6 +30,8 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**Item 29 · mão parada sobre menu (Rodada C)** · Na main em 22 dez, pelo Claude. `avora.terreno()` devolve o último ponto de verdade do chão (`ultimo_terreno`) quando o mouse está sobre um controle com `MOUSE_FILTER_STOP` ou a até 24 px do menu do Tutu (`mouse_na_interface`). A mão, o Tutu seguindo, as obras e os milagres ficam nesse ponto. TUT-05 na [bateria](testes/bateria-jogando.md).
+
 **Item 20 · dedo no ponto (Rodada C)** · Na main em 22 dez, pelo Claude. Apontando (obras, estrada, martelo), o contato da mão vira a ponta do indicador (osso `Ponta0` + `PONTA_DO_INDICADOR`), que desce a 0,12 m do chão no ponto do mouse, e a mão inclina com o dedo pra baixo (`aponta` suavizado em `mao.gd`). MAO-18 na [bateria](testes/bateria-jogando.md).
 
 **Item 2 · mão por cima (Rodada C)** · Na main em 22 dez, pelo Claude, com revisão separada; falta o GPT revisar. `mao.folga_embaixo` mede, nas 9 colunas da caixa da mão (ponta ao punho) e nos cantos de baixo do que ela segura, o chão, os telhados (caixa girada do item 19), templo, poço, depósito e armazéns, árvores, pedras e pilhas, e a mão sobe o que faltar (`acima`, sobe rápido e desce devagar). Com algo aceso pra pegar, só o chão conta. Puxando o mapa ou apontando, não sobe. MAO-15 na [bateria](testes/bateria-jogando.md).
