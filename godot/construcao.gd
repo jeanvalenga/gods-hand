@@ -885,7 +885,8 @@ func validar_predio(p: Vector3) -> bool:
 		molde.rotation.y = atan2(frente.x, frente.y)
 	else:
 		molde.rotation.y = atan2(rua.x-p.x,rua.y-p.z) if angulo == null else angulo
-	# Campo perto de outro campo: gruda na borda dele, alinhado (Jean, 22 dez).
+	# Campo perto de outro campo: gruda na borda dele, alinhado (Jean, 22 dez), e fica na altura dele.
+	var altura_do_vizinho = null
 	if tipo == vila.campos.TIPO:
 		var encaixe = vila.campos.encaixar(centro, Vector2.ONE * hm)
 		if encaixe != null:
@@ -895,6 +896,7 @@ func validar_predio(p: Vector3) -> bool:
 				p = solo
 				molde.position = p
 				molde.rotation.y = encaixe[1]
+				altura_do_vizinho = encaixe[2]
 	lote = vila.projecao(molde.transform * AABB(Vector3(-h,0,-h),Vector3(2*h,4,2*h)))
 	for fixo in vila.fixos:
 		if lote.grow(0.5).intersects(fixo):
@@ -923,6 +925,13 @@ func validar_predio(p: Vector3) -> bool:
 	if medida.faixa == "ingreme" or (medida.faixa == "medio" and not fichas[tipo].aceita_desnivel_medio):
 		motivo_predio = tr("MOTIVO_INCLINADO")
 		return false
+	# Campo colado: na altura do vizinho (sem isso, o chão entre os dois subia em rampa por cima da terra
+	# de um deles). Só se a diferença pra média do lote for pequena; senão, recusa como ladeira.
+	if altura_do_vizinho != null:
+		if absf(altura_do_vizinho - medida.altura) > maxf(0.25, Chao.LEVE * 2.0 * hm) * 0.5:
+			motivo_predio = tr("MOTIVO_INCLINADO")
+			return false
+		medida.altura = altura_do_vizinho
 	molde.position.y = medida.altura
 	corte_pendente = {centro=centro, giro=molde.rotation.y, meio=hm, altura=medida.altura, medio=medida.faixa == "medio"}
 	if medida.faixa == "medio":

@@ -82,6 +82,7 @@ func testar() -> void:
 	await testar_obra_e_martelo()
 	await testar_mira()
 	await testar_colado()
+	await testar_colado_em_ladeira()
 	await testar_save()
 	print("TUDO OK" if sucesso else "FALHOU")
 	quit(0 if sucesso else 1)
@@ -366,6 +367,63 @@ func testar_colado() -> void:
 	# Retângulos girados: encostar não é sobrepor; 10 cm dentro é.
 	var C = preload("res://campos.gd")
 	conferir(not C.sobrepoe(Vector2.ZERO, 0.3, Vector2(2, 2), Vector2(4, 0).rotated(-0.3), 0.3, Vector2(2, 2), 0.05) and C.sobrepoe(Vector2.ZERO, 0.3, Vector2(2, 2), Vector2(3.9, 0).rotated(-0.3), 0.3, Vector2(2, 2), 0.05), "Encostar não sobrepõe; 10 cm dentro sobrepõe")
+	v.queue_free()
+	await process_frame
+
+# Jean (22 dez à noite): dois campos colados numa ladeira deixavam uma faixa de grama em rampa por cima
+# da terra de um deles. O colado fica na altura do vizinho: nenhum chão acima da terra nos dois.
+func chao_acima_da_terra(v, campo) -> float:
+	var pior := 0.0
+	for x in range(-8, 9):
+		for z in range(-8, 9):
+			var q: Vector2 = campo.centro + (Vector2(x, z) * 0.55).rotated(-campo.giro)
+			var s2 = v.solo_em(Vector3(q.x, 0, q.y))
+			if s2 != null:
+				pior = maxf(pior, s2.y - (campo.no.position.y + 0.05))
+	return pior
+
+func testar_colado_em_ladeira() -> void:
+	var v = await ilha()
+	v.cidade.estoque.madeira = 300
+	var c = v.construcao
+	var pares := 0
+	var pior := 0.0
+	var mesma_altura := true
+	for x in range(-120, 120, 10):
+		for z in range(-120, 120, 10):
+			if pares >= 3:
+				break
+			var p = v.solo_em(Vector3(x, 0, z))
+			if p == null or p.y < 3:
+				continue
+			var p2 = v.solo_em(Vector3(x + 9, 0, z))
+			var p3 = v.solo_em(Vector3(x, 0, z + 9))
+			if p2 == null or p3 == null or maxf(absf(p2.y - p.y), absf(p3.y - p.y)) < 0.7:
+				continue
+			c.selecionar("Campo")
+			c.atualizar(p)
+			if not c.valido:
+				c.cancelar()
+				continue
+			c.confirmar()
+			var n := pronta(v, c.obras.back())
+			var base := Vector2(n.position.x, n.position.z)
+			for d in [Vector2(1, 0).rotated(-n.rotation.y), Vector2(-1, 0).rotated(-n.rotation.y)]:
+				var m: Vector2 = base + d * (2 * c.fichas["Campo"].raio + 0.5)
+				var s2 = v.solo_em(Vector3(m.x, 0, m.y))
+				if s2 == null:
+					continue
+				c.selecionar("Campo")
+				c.atualizar(s2)
+				if c.valido:
+					c.confirmar()
+					var outro := pronta(v, c.obras.back())
+					mesma_altura = mesma_altura and absf(outro.position.y - n.position.y) < 0.001
+					pior = maxf(pior, maxf(chao_acima_da_terra(v, v.campos.de(n)), chao_acima_da_terra(v, v.campos.de(outro))))
+					pares += 1
+					break
+				c.cancelar()
+	conferir(pares >= 2 and mesma_altura and pior < 0.03, "Campos colados em ladeira: mesma altura e nenhum chão por cima da terra (%d pares, pior %.2f m)" % [pares, pior])
 	v.queue_free()
 	await process_frame
 

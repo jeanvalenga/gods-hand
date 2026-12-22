@@ -264,7 +264,8 @@ func invade(centro: Vector2, giro: float, meia: Vector2, folga := 0.0) -> bool:
 	return false
 
 # Molde de campo perto de outro campo: gruda na borda dele, com o mesmo giro (ou girado de 90°), e
-# alinhado com ele se a ponta estiver a menos de ENCAIXE. Devolve [centro, giro] ou null.
+# alinhado com ele se a ponta estiver a menos de ENCAIXE. Devolve [centro, giro, altura do vizinho] ou
+# null. O campo colado fica na altura do vizinho, pra borda dos dois ficar no mesmo nível.
 func encaixar(centro: Vector2, meia: Vector2) -> Variant:
 	var melhor = null
 	var perto := INF
@@ -290,7 +291,7 @@ func encaixar(centro: Vector2, meia: Vector2) -> Variant:
 			novo[outro] = signf(desalinho) * (c.meia[outro] - meia[outro])
 		if absf(distancia) < perto:
 			perto = absf(distancia)
-			melhor = [c.centro + novo.rotated(-c.giro), c.giro]
+			melhor = [c.centro + novo.rotated(-c.giro), c.giro, c.no.position.y if is_instance_valid(c.no) else null]
 	return melhor
 
 func no_ponto(p: Variant) -> Campo:
