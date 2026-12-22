@@ -188,6 +188,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-03 | (74) Tutu andando, correndo, recebendo carinho e levantando tronco → ombros e coxas cheios, cotovelos e joelhos dobram, patas presas ao corpo | OK 21/12 | |
 | TUT-04 | (75) Tutu volta a brincar com moradores sem tarefa; arrastar o mapa fora das ruas → câmera mexe | Não conferido | OK 21/12 no mapa antigo; no mapa novo não há trilhas |
 | TUT-05 | Tutu no modo Seguir; abrir o menu dele de frente pra câmera e passar o mouse por Carinho, Tapa e Seguir, e por outros botões do HUD → a mão fica parada no último ponto do chão e o Tutu não dispara pro fundo; tirar o mouse do botão → a mão volta a seguir | Não conferido | Item 29, 22/12. Auto OK na suíte avora |
+| TUT-06 | Encher o armazém e as 2 pilhas do pátio (com `--madeira-999` ou jogando) → o Tutu não sai mais atrás de árvore e não larga pilha nova na grama; se já estava levando, larga o tronco ali e volta a brincar. Abriu vaga → volta a buscar. Mão em cima do armazém → "Madeira 94/100 · 6 a caminho · Sem espaço livre" | Auto OK 22/12 (armazens_test) | Revisão do GPTÉCO, 22/12 |
 
 ## Milagres
 

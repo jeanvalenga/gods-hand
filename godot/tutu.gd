@@ -178,18 +178,41 @@ func reservar_entrega(n: Node3D, qtd: int, rota: PackedVector2Array) -> void:
 	destino = vila.rotinas.plano(n.position)
 	caminho = rota
 
-func levar_madeira(p: Vector2) -> void:
+# Revisão do GPTÉCO (22 dez): o Tutu segue a regra dos armazéns (item 5). Só leva pra um armazém com
+# vaga ou com espaço no pátio (até 2 pilhas); sem lugar nenhum, não arranca árvore e larga o tronco
+# que estiver levando, com a madeira que sobrou, pros aldeões pegarem depois.
+func onde_guardar(qtd: int) -> Dictionary:
 	var locais = vila.armazens
+	var sem_vaga: bool = locais.vagas("madeira") <= 0
+	var viagem: Dictionary = locais.rota(corpo.position, "madeira", true, qtd if sem_vaga else 0)
+	if viagem.is_empty():
+		return {}
+	if viagem.saldo.vagas() <= 0 and vila.lenha.cabe_no_patio(viagem.local, "madeira", qtd) < qtd:
+		return {}
+	return viagem
+
+func tem_lugar(qtd := 1) -> bool:
+	return vila.armazens.vagas("madeira") > 0 or vila.armazens.locais.keys().any(func(n): return vila.lenha.cabe_no_patio(n, "madeira", qtd) >= qtd)
+
+# Larga o tronco aqui, com a madeira que ele ainda tem, e volta a brincar.
+func largar_tronco() -> void:
+	vila.voos[carga] = Vector3.ZERO
+	carga = null
+	recente = 14
+	parar()
+
+func levar_madeira(p: Vector2) -> void:
 	var qtd: int = vila.lenha.rendimento(carga)
 	if not armazem:
-		var viagem: Dictionary = locais.rota(corpo.position,"madeira",true)
+		# Perdeu o destino (ou carregou um save): procura outro lugar antes de largar o tronco.
+		var viagem := onde_guardar(qtd)
 		if viagem.is_empty():
-			vila.voos[carga] = Vector3.ZERO
-			carga = null
+			largar_tronco()
 			return
 		reservar_entrega(viagem.local,qtd,vila.rotinas.suavizar(viagem.caminho,p,mapa))
 	if not caminho.is_empty() and p.distance_to(destino) >= 8:
 		return
+	var locais = vila.armazens
 	var n := armazem
 	liberar_entrega()
 	var sobra: int = locais.receber(n,"madeira",qtd)
@@ -201,7 +224,11 @@ func levar_madeira(p: Vector2) -> void:
 			return
 		sobra = vila.lenha.excedente(sobra,n,"madeira")
 		if sobra > 0:
-			vila.lenha.criar(corpo.position,sobra)
+			# Sem vaga nem pátio: nada de pilha nova; o tronco fica aqui com o que sobrou.
+			vila.rotinas.reservas[carga] = sobra
+			vila.som.tocar("entrega")
+			largar_tronco()
+			return
 	vila.remover_arvore(carga)
 	carga = null
 	vila.som.tocar("entrega")
@@ -327,17 +354,25 @@ func atualizar(dt: float, chao: Variant) -> void:
 			arvore = null
 			parar()
 		elif p.distance_to(r.plano(arvore.position)) < 3.5 * Escala.TUTU:
-			vila.lenha.cancelar(arvore)
-			carga = arvore
-			arvore = null
-			parar()
+			# Reserva o lugar no armazém antes de arrancar; sem lugar, deixa a árvore e volta a brincar.
+			var viagem := onde_guardar(vila.lenha.rendimento(arvore))
+			if viagem.is_empty():
+				arvore = null
+				parar()
+			else:
+				vila.lenha.cancelar(arvore)
+				carga = arvore
+				arvore = null
+				parar()
+				reservar_entrega(viagem.local, vila.lenha.rendimento(carga), r.suavizar(viagem.caminho, p, mapa))
 		elif not ir(r.plano(arvore.position)) or caminho.is_empty():
 			arvore = null
 	else:
 		espera -= dt
 		if espera <= 0:
 			espera = randf_range(16,26)
-			if randf() < chance():
+			# Sem lugar pra madeira (armazéns e pátios cheios), não vai buscar árvore.
+			if randf() < chance() and tem_lugar(vila.lenha.CARGA):
 				buscar()
 			else:
 				escolher_vitima()

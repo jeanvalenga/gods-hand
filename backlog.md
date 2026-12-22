@@ -283,6 +283,10 @@ Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, 
 - [ ] **Aviso de 90 instâncias ao fechar a suíte Ávora** (revisão do GPTÉCO, 🟡) · Só no fim do teste headless; sem sinal de vazamento numa partida normal. Ver na otimização.
 - [ ] **`tentativas[...].rodadas` em `distribuir`** supõe que todo `reservar` nulo grava a chave; o retorno novo (ninguém em alcance) não grava. Hoje só acontece em "canteiro", então não quebra; trocar por `tentativas.get(id, {}).get("rodadas", 0)` quando mexer ali.
 
+### Correções da revisão do GPTÉCO de 22 dez (depois da 3C)
+
+- [x] **Tutu e o limite do armazém** · Com armazém e pátio cheios ele criava uma pilha nova na grama a cada entrega. Agora reserva o lugar antes de arrancar a árvore (`tutu.onde_guardar`), procura outro armazém ou pátio se perder o destino, e sem lugar nenhum não busca árvore e larga o tronco com a sobra (vira tronco caído pros aldeões). Dica do armazém: "Madeira 94/100 · 6 a caminho · Sem espaço livre". TUT-06.
+
 ### Sugestões aguardando aprovação do Jean
 
 - [ ] **Campo arrastando o tamanho** (3C) · O plano original da 3C era arrastar de 6×6 a 14×14 m acompanhando as ruas curvas; ficou do tamanho dos campos do mapa (~86 m², decisão do GPTÉCO na revisão da 3A). Dá pra voltar a isso junto com "campos delimitados por estradas" (planejamento 3.2), se a partida pedir campos maiores.

@@ -142,7 +142,6 @@ INVERTER_CAMERA,Inverter o giro da câmera
 Armazém,Armazém
 Celeiro,Celeiro
 SALDO_CELEIRO,Celeiro  •  Comida %d/%d
-SALDOS_ARMAZEM,Armazém  •  Madeira %d/%d  ·  reservada %d  ·  a caminho %d     |     Pedra %d/%d  ·  reservada %d  ·  a caminho %d
 OBRA_CONTADOR,Madeira %d/%d · Pedra %d/%d
 OBRA_AGUARDA,Clique para aguardar material
 OBRA_FUNDACAO,Fundação
@@ -209,3 +208,9 @@ ABA_CAMINHOS,Caminhos
 DICA_CATALOGO,Escolha uma construção. B ou Esc fecha o menu.
 DESC_ESTRADA,Liga as casas à praça. Os aldeões andam mais rápido nas ruas.
 PRECO_ESTRADA_CARTAO,%d / 5 m
+SALDO_MATERIAL,%s %d/%d
+MATERIAL_MADEIRA,Madeira
+MATERIAL_PEDRA,Pedra
+SALDO_A_CAMINHO,%d a caminho
+SALDO_RESERVADO,%d separada pra obras
+SALDO_SEM_ESPACO,Sem espaço livre

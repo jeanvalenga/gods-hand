@@ -180,6 +180,7 @@ func testar() -> void:
 	await testar_patio_limitado()
 	await testar_revisao_gpt_rodada_d()
 	await testar_obra_sem_ninguem()
+	await testar_tutu_cheio()
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)
@@ -578,3 +579,72 @@ func estrada_de_teste(v) -> Dictionary:
 			c.atualizar_caminhos()
 			return c.historico.back()
 	return {}
+
+# Revisão do GPTÉCO (22 dez): com armazém e pátio cheios, o Tutu não cria pilha nova. Não busca árvore,
+# não arranca sem lugar reservado, larga o tronco com a sobra e volta a brincar. Dica mostra o que vem
+# a caminho e "Sem espaço livre".
+func testar_tutu_cheio() -> void:
+	var v = await ilha()
+	var a = v.armazens
+	var t = v.tutu
+	var r = v.rotinas
+	var dep: Node3D = a.inicial
+	var s = a.saldo(dep, "madeira")
+	var arvores: Array = r.reservas.keys().filter(func(n): return v.arvores.usa_corpo(n) and n not in v.voos)
+	# Com vaga: chegar na árvore reserva o lugar antes de arrancar.
+	s.quantidade = 50
+	var arvore: Node3D = arvores[0]
+	t.arvore = arvore
+	t.corpo.position = arvore.position + Vector3(0.5, 0, 0)
+	t.atualizar(0.05, null)
+	conferir(t.carga == arvore and t.armazem == dep and s.a_caminho == 4, "Tutu reserva o lugar no armazém antes de arrancar a árvore")
+	t.carga = null
+	t.parar()
+	v.voos[arvore] = Vector3.ZERO
+	# Armazém sem vaga (94 + 6 a caminho) e as 2 pilhas do pátio cheias.
+	s.quantidade = 94
+	s.entradas[123456] = 6
+	conferir(v.lenha.excedente(40, dep, "madeira") > 0 and v.lenha.cabe_no_patio(dep, "madeira", 1) == 0, "Pátio cheio com as 2 pilhas")
+	var pilhas: int = v.lenha.pilhas.size()
+	conferir(not t.tem_lugar(4), "Sem lugar pra madeira")
+	var dica: String = a.dica(dep, Vector2.ZERO, 1.0)
+	conferir(dica.contains(tr("SALDO_MATERIAL") % [tr("MATERIAL_MADEIRA"), 94, 100]) and dica.contains(tr("SALDO_A_CAMINHO") % 6) and dica.contains(tr("SALDO_SEM_ESPACO")), "Dica: Madeira 94/100 · 6 a caminho · Sem espaço livre (%s)" % dica)
+	# Chegando numa árvore sem lugar: não arranca e volta a brincar.
+	var outra: Node3D = arvores[1]
+	t.arvore = outra
+	t.corpo.position = outra.position + Vector3(0.5, 0, 0)
+	t.atualizar(0.05, null)
+	conferir(t.carga == null and t.arvore == null and outra not in v.voos, "Sem lugar: não arranca a árvore")
+	# Já carregando quando lotou: entrega no armazém cheio, larga o tronco com a sobra, nenhuma pilha nova.
+	for k in 4:
+		var tronco: Node3D = arvores[2 + k]
+		r.reservas[tronco] = 12
+		t.carga = tronco
+		t.armazem = dep
+		t.destino = r.plano(dep.position)
+		t.caminho.clear()
+		t.corpo.position = dep.position + Vector3(3, 0, 0)
+		t.levar_madeira(r.plano(t.corpo.position))
+		conferir(t.carga == null and tronco in v.voos and r.reservas.get(tronco, 0) > 0, "Entrega %d sem lugar: larga o tronco com a madeira" % (k + 1))
+	conferir(v.lenha.pilhas.size() == pilhas, "Nenhuma pilha nova no chão (%d)" % v.lenha.pilhas.size())
+	# Perdeu o destino sem lugar nenhum: larga.
+	var ultimo: Node3D = arvores[7]
+	r.reservas[ultimo] = 12
+	t.carga = ultimo
+	t.armazem = null
+	t.levar_madeira(r.plano(t.corpo.position))
+	conferir(t.carga == null and v.lenha.pilhas.size() == pilhas, "Sem destino nem lugar: larga o tronco, sem pilha")
+	# Espera e busca: sem lugar, não sai atrás de árvore.
+	t.espera = 0
+	t.bondade = 1.0
+	t.arvore = null
+	for i in 20:
+		t.espera = 0
+		t.atualizar(0.05, null)
+	conferir(t.arvore == null, "Sem lugar, ele não sai atrás de árvore (brinca ou passeia)")
+	# Abriu vaga: volta a buscar.
+	s.entradas.clear()
+	s.quantidade = 60
+	conferir(t.tem_lugar(4), "Com vaga, tem lugar de novo")
+	v.queue_free()
+	await process_frame

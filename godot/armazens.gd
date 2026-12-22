@@ -88,11 +88,20 @@ func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
 	espera += dt
 	if espera < ESPERA:
 		return ""
-	var valores := []
+	# Revisão do GPTÉCO (22 dez): "Madeira 94/100 · 6 a caminho · Sem espaço livre". O que já vem a
+	# caminho ocupa vaga, então o armazém pode lotar antes do número chegar no limite.
+	var partes := PackedStringArray()
 	for tipo in locais[n]:
 		var s = saldo(n,tipo)
-		valores.append_array([s.quantidade,s.limite,s.reservado,s.a_caminho])
-	return tr("SALDOS_ARMAZEM") % valores
+		var linha := PackedStringArray([tr("SALDO_MATERIAL") % [tr("MATERIAL_" + String(tipo).to_upper()), s.quantidade, s.limite]])
+		if s.a_caminho > 0:
+			linha.append(tr("SALDO_A_CAMINHO") % s.a_caminho)
+		if s.reservado > 0:
+			linha.append(tr("SALDO_RESERVADO") % s.reservado)
+		if s.vagas() <= 0:
+			linha.append(tr("SALDO_SEM_ESPACO"))
+		partes.append("  ·  ".join(linha))
+	return tr("Armazém") + "  •  " + "     |     ".join(partes)
 
 # Mede o caminho até a borda livre do lote. A grade do Tutu tem folga maior.
 # Só faz a busca quando começa uma entrega ou perde o destino.
