@@ -54,6 +54,7 @@ MOTIVO_COMPRIDA,Comprida demais: no máximo %d m por vez
 MOTIVO_CURVA,Curva fechada demais: abra mais a curva
 AVISO_INCLINACAO,Terreno muito inclinado
 FALTA_MADEIRA_OBRA,Falta madeira
+SEM_ACESSO_OBRA,Sem acesso
 CUSTO_FE,%d fé
 FALTA_FE_TEMPLO,Falta fé. Os aldeões geram fé rezando no templo.
 DICA_FALTA_FE,Falta fé: %d   •   os aldeões geram fé rezando no templo

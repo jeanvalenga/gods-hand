@@ -2200,6 +2200,7 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 	var aviso: Label = obra.placa.get_node("FaltaMadeira")
 	if obra.tipo == "Estrada":
 		aviso.visible = obra.parada
+		aviso.text = "SEM_ACESSO_OBRA" if obra.get("sem_acesso", false) else "FALTA_MADEIRA_OBRA"
 	else:
 		# Instalação e entregas ocorrem antes do primeiro avanço do prédio.
 		if restaurando or obra.feito == 0 or obra.feito >= obra.canteiro.proximo_consumo:
@@ -2262,6 +2263,7 @@ func trecho_precisa_madeira(obra: Dictionary, k: int) -> bool:
 func pagar_trecho(obra: Dictionary, k: int) -> void:
 	obra.pagos[k] = true
 	obra.parada = false
+	obra.sem_acesso = false
 	obra.alvo = alvo_do_trecho(obra, k)
 	obra.posicao_placa = vila.solo_em(obra.alvo) + Vector3.UP * 2
 	obra.placa.get_node("FaltaMadeira").hide()

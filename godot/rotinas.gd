@@ -1134,10 +1134,11 @@ func convocar_obras(livres: Array[Morador], so := {}) -> void:
 			var destino: Vector3
 			var pedido := {}
 			if estrada:
-				vaga = c.trecho_livre(obra, equipe.map(func(m): return m.trecho))
+				var achado := trecho_com_acesso(obra, equipe.map(func(m): return m.trecho), equipe.is_empty())
+				vaga = achado[0]
 				if vaga < 0:
 					break
-				destino = posto_de_trecho(obra, vaga)
+				destino = achado[1]
 				if c.trecho_precisa_madeira(obra, vaga):
 					pedido = logistica.pedido_estrada(obra,equipe,destino)
 					if pedido.is_empty():
@@ -1145,6 +1146,10 @@ func convocar_obras(livres: Array[Morador], so := {}) -> void:
 							obra.parada = true
 							c.conferir(obra)
 						break
+					if obra.parada:
+						# Achou madeira de novo: o aviso some na hora, sem esperar o trecho ser pago.
+						obra.parada = false
+						c.conferir(obra)
 			else:
 				while equipe.any(func(m): return m.posto == vaga):
 					vaga += 1
@@ -2000,12 +2005,61 @@ func posto_de_obra(obra: Dictionary, i: int) -> Vector3:
 	return obra.alvo + Vector3(sin(angulo),0,cos(angulo))*raio
 
 # Estrada: cada aldeão fica ao lado do seu trecho, alternando o lado da rua.
-func posto_de_trecho(obra: Dictionary, k: int) -> Vector3:
+# Revisão do GPTÉCO (22 dez, save do Jean): o posto ao lado do trecho caiu numa ilhota cercada por quatro
+# casas. O perto() achava uma célula livre ali, mas sem rota pra lugar nenhum, e a obra mostrava "Falta
+# madeira" pra sempre. Agora vale o primeiro com acesso entre o lado de costume, o lado oposto e o meio do
+# trecho (todos perto o bastante pra trabalhar). Sem nenhum, devolve null: o trecho fica "Sem acesso".
+# Guardado por alguns segundos por trecho (casa nova pode fechar ou abrir o acesso).
+const RECONFERIR_POSTO := 8.0
+
+func posto_de_trecho(obra: Dictionary, k: int) -> Variant:
+	var guardados: Dictionary = obra.get_or_add("postos", {})
+	var guardado = guardados.get(k)
+	if guardado != null and relogio - guardado[1] < RECONFERIR_POSTO:
+		return guardado[0]
 	var c = vila.construcao
 	var comprimento: float = c.comprimento_da_trilha(obra.trilha)
 	var ponto: Array = c.ponto_da_trilha(obra.trilha, minf((k+0.5)*c.TRECHO, comprimento)/maxf(comprimento,0.001))
-	var p: Vector2 = ponto[0] + ponto[1].orthogonal() * (1.8 if k % 2 == 0 else -1.8)
-	return Vector3(p.x,0,p.y)
+	var lado := 1.8 if k % 2 == 0 else -1.8
+	var achado = null
+	for desvio in [lado, -lado, 0.0]:
+		var p: Vector2 = ponto[0] + ponto[1].orthogonal() * desvio
+		if posto_acessivel(p):
+			achado = Vector3(p.x,0,p.y)
+			break
+	guardados[k] = [achado, relogio]
+	return achado
+
+# A célula livre mais perto do ponto fica a até 3 m dele (o mesmo limite de suprimentos.fonte) e tem
+# rota até a praça, que liga a vila inteira.
+func posto_acessivel(p: Vector2) -> bool:
+	var a := perto(p)
+	if not mapa.is_in_boundsv(a) or Vector2(a).distance_to(p) > 3:
+		return false
+	var praca := perto(vila.construcao.CENTRO)
+	return mapa.is_in_boundsv(praca) and not mapa.get_id_path(a, praca).is_empty()
+
+# Primeiro trecho por terminar, sem ninguém e com posto acessível: [trecho, posto]. Se sobraram trechos e
+# nenhum tem acesso, a obra mostra "Sem acesso" (só quando não há equipe nela).
+func trecho_com_acesso(obra: Dictionary, ocupados: Array, sem_equipe: bool) -> Array:
+	var c = vila.construcao
+	var bloqueados := 0
+	for k in obra.trechos:
+		if obra.feitos[k] >= c.TRABALHO_TRECHO - 0.0001 or k in ocupados:
+			continue
+		var posto = posto_de_trecho(obra, k)
+		if posto != null:
+			if obra.get("sem_acesso", false):
+				obra.sem_acesso = false
+				obra.parada = false
+				c.conferir(obra)
+			return [k, posto]
+		bloqueados += 1
+	if bloqueados > 0 and sem_equipe and not obra.get("sem_acesso", false):
+		obra.sem_acesso = true
+		obra.parada = true
+		c.conferir(obra)
+	return [-1, null]
 
 const EQUIPE_ESTRADA = 3
 # Item 18: cada construtor a mais rende menos que o anterior (1º 100%, 2º +80%, 3º +60%, 4º +40%).
@@ -2036,18 +2090,22 @@ func pegar_trecho(m: Morador, obra: Dictionary) -> bool:
 	var equipe := moradores.filter(func(outro): return outro != m and outro.obra == obra)
 	if equipe.size() >= EQUIPE_ESTRADA:
 		return false
-	var k: int = c.trecho_livre(obra, equipe.map(func(outro): return outro.trecho))
+	var achado := trecho_com_acesso(obra, equipe.map(func(outro): return outro.trecho), equipe.is_empty())
+	var k: int = achado[0]
 	if k < 0:
 		return false
 	if c.trecho_precisa_madeira(obra, k) and m.madeira < 1:
-		var pedido: Dictionary = vila.suprimentos.pedido_estrada(obra,equipe,posto_de_trecho(obra,k))
-		if pedido.is_empty() or not ir(m,pedido.n.position,"madeira_obra"):
+		var pedido: Dictionary = vila.suprimentos.pedido_estrada(obra,equipe,achado[1])
+		if pedido.is_empty():
 			if equipe.is_empty():
 				obra.parada = true
 				c.conferir(obra)
 			return false
+		# Rota do próprio aldeão até a madeira falhou: problema dele, não falta de madeira.
+		if not ir(m,pedido.n.position,"madeira_obra"):
+			return false
 		vila.suprimentos.reservar(m,pedido)
-	elif not ir(m, posto_de_trecho(obra, k), "canteiro"):
+	elif not ir(m, achado[1], "canteiro"):
 		return false
 	m.obra = obra
 	m.trecho = k

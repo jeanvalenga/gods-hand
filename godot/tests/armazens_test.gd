@@ -181,6 +181,7 @@ func testar() -> void:
 	await testar_revisao_gpt_rodada_d()
 	await testar_obra_sem_ninguem()
 	await testar_tutu_cheio()
+	await testar_estrada_sem_acesso()
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)
@@ -638,13 +639,80 @@ func testar_tutu_cheio() -> void:
 	t.espera = 0
 	t.bondade = 1.0
 	t.arvore = null
-	for i in 20:
+	var vitimas := 0
+	for i in 100:
 		t.espera = 0
+		t.vitima = null
 		t.atualizar(0.05, null)
+		if is_instance_valid(t.vitima):
+			vitimas += 1
 	conferir(t.arvore == null, "Sem lugar, ele não sai atrás de árvore (brinca ou passeia)")
+	# Revisão do GPTÉCO (22 dez): bondoso e sem lugar, ele não troca a ajuda por arremesso (era 100 de 100).
+	print("Tutu bondoso sem lugar: ", vitimas, " vítimas em 100 decisões")
+	conferir(vitimas <= 15, "Tutu bondoso sem lugar não escolhe vítima no lugar de ajudar")
 	# Abriu vaga: volta a buscar.
 	s.entradas.clear()
 	s.quantidade = 60
 	conferir(t.tem_lugar(4), "Com vaga, tem lugar de novo")
 	v.queue_free()
 	await process_frame
+
+# Revisão do GPTÉCO (22 dez, save do Jean): o posto de um trecho caía numa ilhota de células livres cercada
+# por casas, sem rota pra nada, e a estrada ficava em "Falta madeira" pra sempre com o armazém cheio.
+# Agora o trecho usa o outro lado (ou o meio) e termina; sem acesso nenhum, o aviso diz "Sem acesso".
+func ilhota(r, centro: Vector2, raio: int) -> Array:
+	var c := Vector2i(centro.round())
+	var mudadas := []
+	for x in range(-raio, raio + 1):
+		for z in range(-raio, raio + 1):
+			var id := c + Vector2i(x, z)
+			if maxi(absi(x), absi(z)) <= 1 or not r.mapa.is_in_boundsv(id) or r.mapa.is_point_solid(id):
+				continue
+			r.mapa.set_point_solid(id, true)
+			mudadas.append(id)
+	return mudadas
+
+func testar_estrada_sem_acesso() -> void:
+	var v = await ilha()
+	var r = v.rotinas
+	var c = v.construcao
+	r.estoque.madeira = 999
+	var rua := estrada_de_teste(v)
+	if rua.is_empty():
+		conferir(false, "Estrada de teste (sem acesso)")
+		return
+	# Ilhota em volta do lado de costume do trecho 1 (cercada, como as quatro casas do save do Jean).
+	var comprimento: float = c.comprimento_da_trilha(rua.trilha)
+	var ponto: Array = c.ponto_da_trilha(rua.trilha, minf(1.5 * c.TRECHO, comprimento) / comprimento)
+	var lado: Vector2 = ponto[0] + ponto[1].orthogonal() * -1.8
+	var outro: Vector2 = ponto[0] + ponto[1].orthogonal() * 1.8
+	ilhota(r, lado, 3)
+	var posto = r.posto_de_trecho(rua, 1)
+	conferir(posto != null and Vector2(posto.x, posto.z).distance_to(lado) > 1.0, "Posto do trecho cercado vai pro lado com acesso")
+	for i in 3000:
+		r.atualizar(0.1)
+		if rua not in c.obras:
+			break
+	conferir(rua not in c.obras, "Estrada com um lado cercado termina")
+	v.queue_free()
+	# Sem acesso nenhum (os dois lados e o meio cercados): aviso "Sem acesso", não "Falta madeira".
+	v = await ilha()
+	r = v.rotinas
+	c = v.construcao
+	r.estoque.madeira = 999
+	rua = estrada_de_teste(v)
+	for k in rua.trechos:
+		var p: Array = c.ponto_da_trilha(rua.trilha, minf((k + 0.5) * c.TRECHO, comprimento) / comprimento)
+		var meio: Vector2 = p[0]
+		var c0 := Vector2i(meio.round())
+		for x in range(-6, 7):
+			for z in range(-6, 7):
+				var id := c0 + Vector2i(x, z)
+				if r.mapa.is_in_boundsv(id) and maxi(absi(x), absi(z)) >= 5:
+					r.mapa.set_point_solid(id, true)
+	r.estoque.madeira = 999
+	for i in 100:
+		r.atualizar(0.1)
+	var aviso: Label = rua.placa.get_node("FaltaMadeira")
+	conferir(rua.get("sem_acesso", false) and aviso.visible and aviso.text == "SEM_ACESSO_OBRA", "Estrada sem acesso avisa Sem acesso")
+	v.queue_free()
