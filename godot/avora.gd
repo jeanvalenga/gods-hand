@@ -236,7 +236,7 @@ func _ready() -> void:
 	get_window().focus_entered.connect(foco.bind(true))
 	get_window().mouse_exited.connect(interromper_gesto)
 	vista(1)
-	montada = true
+	montada = relevo.pronto and ["Deposito", "Poco", "Templo", "Tutu", "Vias", "Mao"].all(func(nome): return has_node(nome))
 
 # Traço fino entre os grupos da barra principal.
 func divisoria() -> Control:

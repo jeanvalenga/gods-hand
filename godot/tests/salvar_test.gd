@@ -110,6 +110,7 @@ func testar() -> void:
 	await testar_tronco_rolando()
 	await testar_chuva()
 	await testar_falha_ao_abrir()
+	await testar_carregar_pelo_menu()
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)
@@ -453,6 +454,16 @@ func testar_falha_ao_abrir() -> void:
 	conferir(FileAccess.get_file_as_bytes(caminho) == antes, "Ilha que não monta: o save fica como estava")
 	sem_ilha.iniciado = false
 	sem_ilha.free()
+	# Revisão do GPTÉCO (23 dez): um modelo que ainda não foi importado some da cena sem derrubar a ilha.
+	for modelo in ["ilha", "templo", "poco"]:
+		var cena := "user://teste-sem-%s.tscn" % modelo
+		var texto := FileAccess.get_file_as_string("res://avora.tscn")
+		conferir("modelos/%s.glb" % modelo in texto, "Cenário: a cena usa %s.glb" % modelo)
+		FileAccess.open(cena, FileAccess.WRITE).store_string(texto.replace("modelos/%s.glb" % modelo, "modelos/nao_existe.glb"))
+		var quebrada = await partida_com_falha(caminho, cena)
+		conferir(quebrada.falhou and quebrada.resumo.text == tr("FALHA_ILHA") and not quebrada.jogar.visible, "Sem %s.glb: avisa em vez de ficar carregando" % modelo)
+		quebrada.free()
+		DirAccess.remove_absolute(cena)
 	dados.camera = [Vector3.ZERO]
 	Arquivo.gravar(caminho, dados)
 	antes = FileAccess.get_file_as_bytes(caminho)
@@ -470,3 +481,31 @@ func partida_com_falha(caminho: String, cena: String):
 	for i in 10:
 		await physics_frame
 	return jogo
+
+# Revisão do GPTÉCO (23 dez): voltar ao menu, esperar os figurantes andarem na praça e carregar fechava o jogo.
+func testar_carregar_pelo_menu() -> void:
+	var caminho := "user://teste-menu-%d.save" % Time.get_ticks_usec()
+	var jogo = await partida_com_falha(caminho, "res://avora.tscn")
+	jogo.vila.som.button_pressed = true
+	jogo.comecar()
+	conferir(jogo.salvar_espaco(1), "Partida salva no espaço 1")
+	for volta in 2:
+		jogo.voltar_ao_menu()
+		for i in 30:
+			await physics_frame
+		var figurantes: Array = jogo.passeio.duplicate()
+		conferir(figurantes.size() == 5 and figurantes.all(func(n): return n.is_inside_tree()), "Menu principal com os figurantes na praça")
+		conferir(jogo.carregar(jogo.caminho_do_espaco(1)), "Carregar pelo menu principal")
+		for i in 30:
+			await physics_frame
+		conferir(jogo.iniciado and not jogo.falhou and jogo.passeio.is_empty() and not jogo.tela.visible, "A partida carregada segue, sem figurante")
+	# Pelo menu de novo, agora Continuar.
+	jogo.voltar_ao_menu()
+	for i in 30:
+		await physics_frame
+	jogo.comecar()
+	await physics_frame
+	conferir(jogo.iniciado and jogo.passeio.is_empty(), "Continuar pelo menu principal")
+	for arquivo in [caminho, caminho + ".bak", jogo.caminho_do_espaco(1)]:
+		DirAccess.remove_absolute(arquivo)
+	jogo.free()

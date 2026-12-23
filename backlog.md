@@ -271,6 +271,8 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 ### Bugs raros (resolver no balanceamento)
 
+- [ ] 🟡 **Gravar aceita dados sem um campo obrigatório** (GPTÉCO, 23 dez): sem `fontes`, `arquivo.gravar` devolve certo e `ler` recusa depois. Não acontece jogando. Correção: passar pela mesma verificação da leitura antes de trocar o arquivo.
+- [ ] 🟡 **`demolicao.terminar()` chamado duas vezes** (GPTÉCO, 23 dez): 14 erros no console do `suprimentos_test`, que encerra a demolição à mão. Correção: tornar `terminar()` seguro e ajustar o teste.
 - [ ] 🟡 **Pedra ou árvore para em cima da caixa invisível de obra, poço e Tutu** (8 m de altura, `arvore_fisica.refazer_obstaculos`) e aparece no chão ao lado meio segundo depois. Só jogando bem de cima. Correção: usar a altura real de cada um.
 Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, em vez de corrigir na hora. Resolver no balanceamento da Alpha ou quando a mecânica for refeita (a logística dos carregadores muda na Fase 4).
 
@@ -307,6 +309,7 @@ Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, 
 
 ### Sugestões aguardando aprovação do Jean
 
+- [ ] **Arremesso médio da pedra 15% a 20% mais forte** (GPTÉCO, 23 dez) · No chão plano ela rola menos que antes da rodada 5. Só mexer se o Jean achar curto jogando (`avora.impulso_do_arrasto`).
 - [ ] **Placa da obra avisando que espera o dia** (23 dez) · De noite a obra para e nada na placa dela diz isso; só o painel do relógio avisa "as obras esperam o dia". Uma linha "Esperando o dia" na placa evitaria parecer obra esquecida.
 - [ ] **Foice na mão de quem ceifa** (3D) · Hoje quem trabalha no campo usa a mesma animação de palmas das obras e do corte. Uma foice ou enxada na mão e um gesto de ceifar deixariam a colheita muito mais viva. Pode entrar junto da arte do Higgsfield ou antes, com um modelo simples.
 - [ ] **Saco de trigo quando o campo é demolido** (3D) · Com os celeiros cheios, demolir um campo perde os feixes que não cabem (a dica do martelo avisa, como no celeiro). Daria pra deixar uma pilha de comida no chão.

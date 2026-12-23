@@ -92,7 +92,8 @@ func montar_vila() -> void:
 	falha = ""
 	# Carrega na hora, sem preload: se faltar um arquivo, só a ilha falha e esta tela ainda abre.
 	var cena := load(cena_da_ilha) as PackedScene
-	vila = cena.instantiate() if cena else Node3D.new()
+	vila = cena.instantiate() if cena and not falta_arquivo(cena_da_ilha) else Node3D.new()
+	passos_sem_chao = 0
 	if not "montada" in vila:
 		add_child(vila)
 		return falhar("FALHA_ILHA")
@@ -105,6 +106,24 @@ func montar_vila() -> void:
 		return falhar("FALHA_ILHA")
 	vila.pedir_menu.connect(abrir_menu)
 	pausar(true)
+
+# Uma cena abre mesmo sem um dos modelos dela (o nó só não aparece). Confere cada um; o que já abriu está na
+# memória, então não custa nada. Revisão do GPTÉCO, 23 dez: sem ilha.glb a tela ficava em "Carregando".
+static func falta_arquivo(cena: String) -> bool:
+	for d in ResourceLoader.get_dependencies(cena):
+		var arquivo := d.get_slice("::", d.get_slice_count("::") - 1)
+		if load(arquivo) == null or (arquivo.ends_with(".tscn") and falta_arquivo(arquivo)):
+			return true
+	return false
+
+# A ilha antiga sai com tudo que é dela. Os figurantes da tela inicial são filhos dela: guardar a lista
+# fechava o jogo ao carregar pelo menu principal (revisão do GPTÉCO, 23 dez).
+func descartar_ilha() -> void:
+	tirar_figurantes()
+	remove_child(vila)
+	vila.queue_free()
+	iniciado = false
+	carregado = false
 
 func falhar(motivo: String) -> void:
 	falha = motivo
@@ -184,11 +203,7 @@ func carregar(arquivo: String) -> bool:
 	dados_pendentes = Arquivo.ler(arquivo)
 	if dados_pendentes.is_empty():
 		return false
-	var antiga := vila
-	remove_child(antiga)
-	antiga.queue_free()
-	iniciado = false
-	carregado = false
+	descartar_ilha()
 	resumo.text = tr("CARREGANDO")
 	resumo.show()
 	painel_inicial.show()
@@ -203,11 +218,7 @@ func carregar(arquivo: String) -> bool:
 func voltar_ao_menu() -> void:
 	salvar()
 	menu.hide()
-	var antiga := vila
-	remove_child(antiga)
-	antiga.queue_free()
-	iniciado = false
-	carregado = false
+	descartar_ilha()
 	dados_pendentes = {}
 	titulo.text = tr("JOGO_TITULO")
 	titulo.theme_type_variation = "TituloGrande"
@@ -334,6 +345,8 @@ func pausar(sim: bool) -> void:
 		vila.cancelar()
 
 const VEU := 0.23
+const ESPERA_DO_CHAO := 120
+var passos_sem_chao := 0
 const MARCA_DO_PREPARO := "user://preparando-desenhos"
 var aquecimento: Node3D
 
@@ -430,11 +443,15 @@ func mostrar_praca(dt: float) -> void:
 			pessoa.position = solo
 			pessoa.rotation.y = -angulo + (PI if sentido < 0 else 0.0)
 
+func tirar_figurantes() -> void:
+	for i in passeio.size():
+		if is_instance_valid(passeio[i]):
+			passeio[i].free()
+	passeio.clear()
+
 func comecar() -> void:
 	if not passeio.is_empty():
-		for pessoa in passeio:
-			pessoa.free()
-		passeio.clear()
+		tirar_figurantes()
 		vila.atualizar_camera()
 	iniciado = true
 	pausar(false)
@@ -468,7 +485,13 @@ func _physics_process(dt: float) -> void:
 	if falhou:
 		return
 	if not carregado:
-		if vila.solo_em(vila.get_node("Templo").position) == null or not aquecer():
+		if vila.solo_em(vila.get_node("Templo").position) == null:
+			# A física responde em um ou dois passos. Sem chão depois de tantos, a ilha veio quebrada.
+			passos_sem_chao += 1
+			if passos_sem_chao > ESPERA_DO_CHAO:
+				falhar("FALHA_ILHA")
+			return
+		if not aquecer():
 			return
 		abrir()
 		# A tela de carregamento é fechada; depois dela o véu deixa ver a ilha.

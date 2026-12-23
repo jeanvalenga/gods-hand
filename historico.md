@@ -2,6 +2,15 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Revisão do GPTÉCO da varredura e da 3D (23 dez)
+
+De 545bd9e até 549cab3, com as 22 suítes passando na máquina dele. Aprovados: faxina, paisagem, colheita, molde e ladeira, bolsões entre casas, construções e pedra. Corrigidos em seguida:
+
+- 🔴 **Carregar pelo menu principal fechava o jogo.** Os cinco figurantes da praça são filhos da ilha; ao trocar de ilha, `partida.passeio` guardava os da antiga e `comecar()` soltava de novo. Já existia antes da varredura. Agora `descartar_ilha()` tira os figurantes primeiro (carregar e voltar ao menu).
+- 🟡 **Ilha sem um dos modelos ficava em "Carregando a ilha".** A cena abre mesmo sem o arquivo. `partida.falta_arquivo` confere todos os modelos da cena, `avora.montada` exige o chão e os nós essenciais, e sem chão depois de 120 passos a partida avisa. Nos três casos entra a importação automática, uma vez só.
+
+Ficam: gravar sem campo obrigatório e `terminar()` da demolição em dobro no backlog (bugs raros); mínimo de dois no campo com menos de cinco moradores fica assim, para a vila se recuperar; alcance da pedra espera o Jean jogar.
+
 ## Rodada 3D · plantio, colheita e entrega (23 dez)
 
 Pelo Claude, com revisão separada (nenhum 🔴; dois 🟡 corrigidos).
