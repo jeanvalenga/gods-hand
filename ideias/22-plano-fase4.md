@@ -172,7 +172,7 @@ A última coluna desconta 3 agricultores. Três leituras:
 | + sem campo, mata ou obra | Dá o ofício do mesmo jeito; a pessoa ajuda como livre até haver serviço |
 | − | Solta quem está com menos serviço na mão; a carga termina a entrega |
 | Vila que cai abaixo de 25 | Os botões continuam liberados |
-| Aura | Lote único. Forte com aldeão na mão ou marco aberto, fraca no resto. Opção no menu: sempre forte, ao gerenciar, desligada |
+| Aura | Lote único. Em todos com o marco aberto, só no aldeão que está na mão, nenhuma no resto (Jean, 23 dez). Opção no menu: sempre, ao gerenciar, desligada |
 | Mecânica liberada | Uma função só (`deus` responde se sabe). Lista vazia hoje quer dizer campanha com tudo ligado, então só a Ilha 0 liga o modo de aprender aos poucos; save antigo segue com tudo |
 | Ajuda de 4 de trigo | Entrou na 4A (estava prevista pra 4D): o texto do Jean põe no trabalho do livre |
 

@@ -2,16 +2,21 @@ extends MultiMeshInstance3D
 
 # 4A · Cor do ofício no chão, em volta de cada aldeão. Um lote só para a vila inteira, sem nó, luz ou partícula
 # por pessoa: o disco é desenhado em aura.gdshader (cor, borda clara e uma forma por ofício: círculo, triângulo
-# ou quadrado). Forte ao mexer com aldeões, fraca no resto, e a opção do menu desliga (custo zero).
+# ou quadrado). Só aparece quando o jogador precisa (Jean, 23 dez): em todos com o painel do marco aberto e, com um
+# aldeão na mão, só no dele. No resto do tempo não desenha nada, e a opção do menu desliga de vez.
 const Opcoes = preload("res://opcoes.gd")
 const Oficios = preload("res://oficios.gd")
 const HUD = preload("res://hud.gd")
-const FRACA := 0.34
+# Aparece e some em um quarto de segundo.
+const RITMO := 4.0
 # Doze números da pose e quatro do lote (o primeiro é o ofício) por pessoa.
 const PASSO := 16
 const INDICE := {"": 0, "agricultor": 1, "lenhador": 2, "construtor": 3}
 var dados := PackedFloat32Array()
-var forca := FRACA
+var forca := 0.0
+# Quem está mostrando: todos ou só o que está (ou acabou de sair) da mão. Fica guardado enquanto some.
+var todos := false
+var da_mao: Node3D
 var material: ShaderMaterial
 
 func _init() -> void:
@@ -23,6 +28,7 @@ func _init() -> void:
 	material.shader = preload("res://aura.gdshader")
 	for oficio in Oficios.TODOS:
 		material.set_shader_parameter("cor_" + oficio, HUD.cor(Oficios.COR[oficio]))
+	material.set_shader_parameter("forca", forca)
 	material_override = material
 	var quadro := QuadMesh.new()
 	quadro.size = Vector2(2, 2)
@@ -43,17 +49,28 @@ func reservar(n: int) -> void:
 
 func atualizar(vila, dt: float) -> void:
 	var modo: int = Opcoes.valor("auras")
-	visible = modo != 2 and vila.oficios.liberado()
+	if modo == 2 or not vila.oficios.liberado():
+		visible = false
+		forca = 0.0
+		return
+	var segurado: Node3D = vila.segurado
+	var na_mao: bool = segurado != null and vila.caixas.get(segurado) == vila.CAIXA_ALDEAO
+	var geral: bool = modo == 0 or vila.oficios.painel.aberto()
+	if geral or na_mao:
+		todos = geral
+		da_mao = segurado if na_mao else null
+	var alvo := 1.0 if geral or na_mao else 0.0
+	if forca != alvo:
+		# Tempo de verdade: com o jogo pausado (dt zero) a aura também aparece e some.
+		var real := dt / Engine.time_scale if Engine.time_scale > 0.0 else 1.0 / 60.0
+		forca = move_toward(forca, alvo, real * RITMO)
+		material.set_shader_parameter("forca", forca)
+	visible = forca > 0.0
 	if not visible:
 		return
-	var alvo := 1.0 if modo == 0 or vila.oficios.gerenciando() else FRACA
-	if forca != alvo:
-		forca = move_toward(forca, alvo, dt * 4.0)
-		material.set_shader_parameter("forca", forca)
 	var moradores: Array = vila.rotinas.moradores
 	if moradores.size() > multimesh.instance_count:
 		reservar(moradores.size())
-	var segurado: Node3D = vila.segurado
 	var carga: Node3D = vila.tutu.carga
 	var voos: Dictionary = vila.voos
 	var n := 0
@@ -61,7 +78,8 @@ func atualizar(vila, dt: float) -> void:
 		if m.oficio == "":
 			continue
 		var corpo: Node3D = m.corpo
-		if not corpo.visible or corpo == segurado or corpo == carga or corpo in voos:
+		# O da mão mostra a aura debaixo dos pés, no ar mesmo: é ele que está trocando de ofício.
+		if corpo != da_mao and (not todos or not corpo.visible or corpo == carga or corpo in voos):
 			continue
 		var p: Vector3 = m.pose_visual.origin if m.em_lote else corpo.position
 		dados[n + 3] = p.x

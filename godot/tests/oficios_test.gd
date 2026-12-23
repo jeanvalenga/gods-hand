@@ -590,45 +590,64 @@ func testar_auras() -> void:
 	var v = await ilha(12)
 	var auras = v.auras
 	Opcoes.valores.auras = 1
-	auras.atualizar(v, 0.1)
-	conferir(auras.multimesh.visible_instance_count <= 0 and auras.visible, "Só livres: nenhuma aura")
+	var passar := func():
+		for i in 10:
+			auras.atualizar(v, 0.1)
+	var quantas := func() -> int: return auras.multimesh.visible_instance_count if auras.visible else 0
+	v.oficios.painel.abrir()
+	passar.call()
+	conferir(quantas.call() <= 0, "Só livres: nenhuma aura, nem com o painel aberto")
+	v.oficios.painel.fechar()
 	v.oficios.repartir()
 	for m in v.rotinas.moradores:
 		m.corpo.show()
-	auras.atualizar(v, 0.1)
-	conferir(auras.multimesh.visible_instance_count == 9, "Aura só em quem tem ofício (%d)" % auras.multimesh.visible_instance_count)
+	passar.call()
+	conferir(not auras.visible and auras.forca == 0.0, "No dia a dia, ninguém mostra aura")
+	v.oficios.painel.abrir()
+	passar.call()
+	conferir(quantas.call() == 9 and auras.forca == 1.0, "Painel aberto: todos com ofício mostram (%d)" % quantas.call())
 	var indices := {}
 	for i in 9:
 		indices[int(auras.dados[i * auras.PASSO + 12])] = true
 	conferir(indices.keys().size() == 3 and 0 not in indices, "Uma forma para cada ofício")
 	v.rotinas.moradores[0].corpo.hide()
 	v.voos[v.rotinas.moradores[1].corpo] = Vector3.ZERO
+	passar.call()
+	conferir(quantas.call() == 7, "Em casa ou no ar, sem aura")
 	v.segurado = v.rotinas.moradores[2].corpo
-	auras.atualizar(v, 0.1)
-	conferir(auras.multimesh.visible_instance_count == 6, "Em casa, no ar ou na mão, sem aura")
-	for i in 20:
-		auras.atualizar(v, 0.1)
-	conferir(auras.forca == 1.0, "Com aldeão na mão, forte")
-	v.segurado = null
+	passar.call()
+	conferir(quantas.call() == 7, "Painel aberto e aldeão na mão: os outros e ele")
+	v.oficios.painel.fechar()
+	passar.call()
+	var dele: Vector3 = v.segurado.position
+	conferir(quantas.call() == 1 and is_equal_approx(auras.dados[3], dele.x) and is_equal_approx(auras.dados[11], dele.z), "Só o aldeão na mão: só a dele, nos pés dele")
+	v.segurado = v.rotinas.moradores[9].corpo
+	passar.call()
+	conferir(v.rotinas.moradores[9].oficio == "" and quantas.call() <= 0, "Livre na mão: nenhuma")
+	v.segurado = v.get_node("Pedra52") if v.has_node("Pedra52") else null
 	v.voos.clear()
-	for i in 20:
-		auras.atualizar(v, 0.1)
-	var fraca: float = auras.forca
+	passar.call()
+	conferir(not auras.visible, "Pedra na mão ou nada: some tudo")
+	v.segurado = null
+	var antes := Engine.time_scale
+	Engine.time_scale = 0.0
 	v.oficios.painel.abrir()
-	for i in 20:
-		auras.atualizar(v, 0.1)
-	conferir(fraca == auras.FRACA and auras.forca == 1.0, "Fraca no resto do tempo; com o painel aberto, forte")
+	for i in 30:
+		auras.atualizar(v, 0.0)
+	conferir(auras.forca == 1.0, "Com o jogo pausado também aparece")
+	Engine.time_scale = antes
 	v.oficios.painel.fechar()
 	Opcoes.valores.auras = 0
-	for i in 20:
-		auras.atualizar(v, 0.1)
+	passar.call()
 	var sempre: float = auras.forca
 	Opcoes.valores.auras = 2
 	auras.atualizar(v, 0.1)
-	conferir(sempre == 1.0 and not auras.visible, "Opção: sempre forte ou desligada")
+	conferir(sempre == 1.0 and not auras.visible, "Opção: sempre visível ou desligada")
 	Opcoes.valores.auras = 1
-	auras.atualizar(v, 0.1)
+	v.oficios.painel.abrir()
+	passar.call()
 	conferir(auras.visible and v.find_children("Auras", "MultiMeshInstance3D", true, false).size() == 1, "Volta a ligar; um lote só para a vila")
+	v.oficios.painel.fechar()
 	await fim(v)
 
 # --- Save -------------------------------------------------------------------------------------------

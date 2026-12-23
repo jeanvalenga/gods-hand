@@ -13,7 +13,7 @@ const PADRAO := {
 	velocidade_camera = 1.0, inverter_camera = false,
 	# Item 7: desligada, o martelo demole direto no clique (a dica com a mão em cima continua).
 	confirmar_demolicao = true,
-	# 4A: cor do ofício no chão. 0 sempre forte, 1 forte só ao mexer com aldeões, 2 desligada.
+	# 4A: cor do ofício no chão. 0 sempre, 1 só com o painel aberto ou o aldeão na mão, 2 desligada.
 	auras = 1,
 }
 const RESOLUCOES := [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1440, 810), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]

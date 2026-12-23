@@ -269,6 +269,6 @@ CAMPO_SEM_AGRICULTOR,sem agricultor: solte um aldeão aqui
 AVISO_SEM_AGRICULTOR,"Trigo pronto, sem agricultor  •  solte um aldeão no campo"
 AVISO_SEM_PLANTIO,"Campo parado, sem agricultor  •  solte um aldeão nele"
 AURAS,Cor do ofício no chão
-AURAS_SEMPRE,Sempre forte
-AURAS_AO_GERENCIAR,Forte ao mexer com aldeões
+AURAS_SEMPRE,Sempre visível
+AURAS_AO_GERENCIAR,Com o painel ou o aldeão na mão
 AURAS_DESLIGADAS,Desligada

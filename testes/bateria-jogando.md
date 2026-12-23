@@ -353,8 +353,8 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | OFI-08 | Campo dourado sem agricultor → depois de uns 40 s aparece "Trigo pronto, sem agricultor"; solte alguém no campo → some | Auto OK 23/12 (oficios_test) | |
 | OFI-09 | Comida em zero, trigo maduro e nenhum agricultor → um livre traz 4 e só; o campo continua esperando agricultor | Auto OK 23/12 (oficios_test) | |
 | OFI-10 | Partida nova → 3 de cada e 7 livres; sem campo, os agricultores ajudam como livres até o primeiro ficar pronto | Auto OK 23/12 (oficios_test) | |
-| OFI-11 | Auras fracas no normal e fortes com aldeão na mão ou painel aberto; legíveis na grama, no trigo, na praça, de noite e de longe | Não conferido | Vistas só na praça, numa imagem da nuvem |
-| OFI-12 | Opções → Jogo → Cor do ofício no chão: sempre forte, ao mexer com aldeões, desligada | Auto OK 23/12 (oficios_test) | |
+| OFI-11 | Vila normal → ninguém com cor no chão. Painel do marco aberto → todos com ofício mostram; fechou, some. Aldeão na mão → só o dele, debaixo dos pés. Legíveis na grama, no trigo, na praça, de noite e de longe | Auto OK 23/12 (oficios_test) | Conferir a leitura na tela |
+| OFI-12 | Opções → Jogo → Cor do ofício no chão: sempre visível, com o painel ou o aldeão na mão, desligada | Auto OK 23/12 (oficios_test) | |
 | OFI-13 | Marco na praça → não atrapalha o caminho, o martelo não pega, dá pra ler as placas | Auto OK 23/12 (oficios_test, caminho) | Conferir tamanho e lugar |
 | OFI-14 | Mão livre parada em cima de um aldeão → a barra diz o ofício dele | Não conferido | |
 | OFI-15 | Salvar e carregar → cada um com seu ofício. Save da Fase 3 → abre com gente distribuída, campos com agricultor e o marco em lugar livre | Auto OK 23/12 (oficios_test) | Conferir numa cópia do save do Jean |

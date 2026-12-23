@@ -6,7 +6,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_dis
 uniform vec3 cor_agricultor : source_color;
 uniform vec3 cor_lenhador : source_color;
 uniform vec3 cor_construtor : source_color;
-uniform float forca = 0.34;
+uniform float forca = 1.0;
 const float RAIO = 0.78;
 const float CRESCE_DESDE = 34.0;
 const float CRESCE_ATE = 2.4;

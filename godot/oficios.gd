@@ -311,10 +311,6 @@ func clicar(chao: Variant) -> bool:
 	painel.alternar()
 	return true
 
-# Mexendo com aldeões: um na mão ou o painel aberto. As auras ficam fortes.
-func gerenciando() -> bool:
-	return (painel != null and painel.aberto()) or (v.segurado != null and v.caixas.get(v.segurado) == v.CAIXA_ALDEAO)
-
 # Texto do que está sob a mão livre: o marco, ou o ofício do aldeão apontado.
 func dica(chao: Variant, corpo: Node3D, cursor: Vector2, dt: float) -> String:
 	if not liberado():

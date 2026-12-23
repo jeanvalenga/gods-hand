@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Auras só quando precisa (23 dez)
+
+Pelo Claude, a pedido do Jean, no lugar de "fraca no resto". Com o painel do marco aberto, todos com ofício mostram a aura; com um aldeão na mão, só a dele, debaixo dos pés; no resto do tempo nenhuma, e nada é desenhado. Aparece e some em um quarto de segundo, também com o jogo pausado. O desenho no chão é provisório: a aura no corpo do aldeão está anotada no [backlog](backlog.md).
+
 ## Construir em cima de gente (23 dez)
 
 Ideia do Jean, com o ok dele, pelo Claude e com revisão separada.
