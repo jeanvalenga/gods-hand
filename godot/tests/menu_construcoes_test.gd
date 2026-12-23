@@ -91,6 +91,43 @@ func testar() -> void:
 	conferir(not m.aberto() and c.tipo == "Celeiro" and c.molde != null and c.barra.get_node("Construir").button_pressed, "Escolher fecha o menu e põe o molde na mão")
 	v._physics_process(1.0 / 60)
 	conferir(controles.visible, "Construindo, girar e cancelar aparecem")
+	# Jean, 22 dez: vermelho é só "não dá para construir aqui". Sem recurso o molde fica verde, em todos os tipos.
+	var verdes := []
+	var vermelhos := []
+	var ocupado = v.solo_em(v.get_node("Templo").position)
+	for tipo in c.fichas.keys().filter(func(t): return t != "Estrada"):
+		c.selecionar(tipo)
+		c.atualizar(ocupado)
+		if c.tinta.albedo_color.r > c.tinta.albedo_color.g:
+			vermelhos.append(tipo)
+		for k in 400:
+			c.atualizar(v.solo_em(v.get_node("Templo").position + Vector3.RIGHT.rotated(Vector3.UP, k * 2.4) * (18 + k * 0.1)))
+			if c.local_livre:
+				break
+		if c.local_livre and not c.valido and c.tinta.albedo_color.g > c.tinta.albedo_color.r:
+			verdes.append(tipo)
+	conferir(verdes.size() == c.fichas.size() - int(c.fichas.has("Estrada")) and vermelhos == verdes, "Sem recurso o molde fica verde onde dá para construir e vermelho onde não dá %s" % [verdes])
+	var obras_antes: int = c.obras.size()
+	c.confirmar()
+	conferir(c.obras.size() == obras_antes + 1 and c.obras.back().entregue.madeira == 0, "Confirmar sem recurso deixa a obra esperando material")
+	var copiou: bool = c.copiar(c.obras.back().modelo.position)
+	c.pendente = false
+	for k in 400:
+		c.atualizar(v.solo_em(v.get_node("Templo").position + Vector3.RIGHT.rotated(Vector3.UP, k * 2.4) * (18 + k * 0.1)))
+		if c.local_livre:
+			break
+	conferir(copiou and c.local_livre and c.tinta.albedo_color.g > c.tinta.albedo_color.r, "Cópia sem recurso também fica verde")
+	# Estrada: puxando sem madeira continua verde.
+	c.selecionar("Estrada")
+	var saida: Vector2 = c.cidade(25, 0)
+	c.inicio = saida
+	c.trilha = PackedVector2Array([saida])
+	for k in 12:
+		var q: Vector2 = c.cidade(25, -k * 0.7)
+		c.atualizar(v.solo_em(Vector3(q.x, 0, q.y)))
+	conferir(c.local_livre and not c.valido and c.tinta.albedo_color.g > c.tinta.albedo_color.r, "Estrada sem madeira fica verde")
+	c.cancelar()
+	c.selecionar("Celeiro")
 	# Com material, o número volta ao normal enquanto o menu está aberto.
 	c.cancelar()
 	v.cidade.estoque.madeira = 50

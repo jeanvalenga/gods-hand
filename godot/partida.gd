@@ -111,6 +111,7 @@ func falhar(motivo: String) -> void:
 	push_error("Partida: %s" % motivo)
 	vila.process_mode = Node.PROCESS_MODE_DISABLED
 	vila.hide()
+	tela.show()
 	for n in vila.get_children():
 		if n is Control:
 			n.hide()
@@ -340,6 +341,9 @@ func abrir() -> void:
 			mostrar_botoes_iniciais(true)
 			jogar.hide()
 			return
+		# Cópia do que abriu, antes de o automático gravar por cima.
+		if dados_pendentes.is_empty():
+			DirAccess.copy_absolute(caminho, caminho + ".bak")
 	else:
 		vila.realocar_fontes()
 		if teste_madeira:
@@ -410,7 +414,8 @@ func reiniciar() -> void:
 		zerar.text = tr("CONFIRMAR_APAGAR")
 		zerar.theme_type_variation = "BotaoPerigo"
 		return
-	if DirAccess.remove_absolute(caminho) != OK:
+	# O save antigo vira .bak em vez de sumir.
+	if FileAccess.file_exists(caminho) and DirAccess.rename_absolute(caminho, caminho + ".bak") != OK:
 		zerar.text = tr("FALHA_APAGAR")
 		return
 	iniciado = false

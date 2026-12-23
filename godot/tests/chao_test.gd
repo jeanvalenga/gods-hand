@@ -176,5 +176,93 @@ func testar() -> void:
 			conferir(medio_obra.base_no in c.demolicao.afundando, "Demolir: base afunda junto")
 		else:
 			conferir(false, "Demolir: obra com base encontrada")
+	await testar_vizinhos_na_ladeira()
 	print("TUDO OK" if sucesso else "FALHOU")
 	quit(0 if sucesso else 1)
+
+# Jean, 22 dez: numa ladeira, a casa ao lado da rua levantava o chão embaixo dela e o mato engolia a rua; o
+# mesmo com a laje da obra do vizinho. O chão de quem já está lá não muda; a casa nova sobe e ganha base.
+func rua_coberta(v, rua: Dictionary) -> int:
+	var faixa: MeshInstance3D = rua.modelo.get_child(0)
+	var cobertos := 0
+	for k in rua.superficies:
+		if k < 0:
+			continue
+		var vs: PackedVector3Array = faixa.mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]
+		for i in range(0, vs.size() - 2, 3):
+			var p: Vector3 = faixa.global_transform * ((vs[i] + vs[i + 1] + vs[i + 2]) / 3.0)
+			cobertos += int(v.solo_em(p).y > p.y)
+	return cobertos
+
+func laje_coberta(v, o: Dictionary) -> bool:
+	var laje: MeshInstance3D = o.canteiro.laje
+	for x in range(-5, 6):
+		for z in range(-5, 6):
+			var p: Vector3 = laje.global_transform * Vector3(x * 0.098, 0.5, z * 0.098)
+			if v.solo_em(p).y > p.y + 0.001:
+				return true
+	return false
+
+func testar_vizinhos_na_ladeira() -> void:
+	seed(9)
+	var v = await ilha()
+	v.cidade.estoque.madeira = 9999
+	v.cidade.estoque.pedra = 999
+	var c = v.construcao
+	var ruas := []
+	var casas := []
+	for tentativa in 400:
+		if ruas.size() >= 6:
+			break
+		var a := Vector2(randf_range(-70, 80), randf_range(-60, 90))
+		var b := a + Vector2.from_angle(randf() * TAU) * 20
+		var sa = v.solo_em(Vector3(a.x, 0, a.y))
+		var sb = v.solo_em(Vector3(b.x, 0, b.y))
+		if sa == null or sb == null or absf(sa.y - sb.y) < 1.5:
+			continue
+		c.selecionar("Estrada")
+		c.inicio = a
+		c.fim = b
+		c.trilha = PackedVector2Array([a, b])
+		if not c.desenhar_faixa() or c.superficies.has(-1):
+			c.cancelar()
+			continue
+		c.instalar()
+		c.cancelar()
+		ruas.append(c.obras.back())
+		var de_lado := (b - a).normalized().orthogonal() * 3.4
+		for lado in [-1, 1]:
+			for j in 5:
+				var q: Vector2 = a.lerp(b, (j + 0.5) / 5) + de_lado * lado
+				var s = v.solo_em(Vector3(q.x, 0, q.y))
+				if s == null:
+					continue
+				c.selecionar("Casa")
+				c.atualizar(s)
+				if c.local_livre:
+					c.confirmar()
+					casas.append(c.obras.back())
+				c.cancelar()
+	var cobertos := 0
+	for rua in ruas:
+		cobertos += rua_coberta(v, rua)
+	conferir(ruas.size() >= 6 and casas.size() >= 25 and cobertos == 0, "Casas dos dois lados na ladeira não enterram a rua (%d ruas, %d casas, %d pedaços cobertos)" % [ruas.size(), casas.size(), cobertos])
+	conferir(not casas.any(func(o): return laje_coberta(v, o)), "Nenhuma laje de obra coberta pelo chão")
+	# Prédio no ar: o vão embaixo tem base de pedra.
+	conferir(casas.all(func(o): return o.has("base") or v.relevo.extremos(Vector2(o.modelo.position.x, o.modelo.position.z), o.modelo.rotation.y, c.fichas.Casa.raio_mundo()).x > o.modelo.position.y - 0.11), "Vão embaixo da casa ganha base de pedra")
+	# Save em que a rua já tinha sido engolida: ao carregar ela é refeita por cima do chão.
+	for i in v.relevo.vertices.size():
+		var p: Vector3 = v.relevo.vertices[i]
+		if Vector2(p.x, p.z).distance_to(ruas[0].trilha[0].lerp(ruas[0].trilha[-1], 0.5)) < 4.0:
+			v.relevo.vertices[i].y += 0.5
+	var salvo := Arquivo.capturar(v)
+	v.queue_free()
+	var w = await ilha()
+	Arquivo.restaurar(w, salvo)
+	await physics_frame
+	var enterrados := 0
+	var voltaram: Array = w.construcao.historico.filter(func(o): return o.tipo == "Estrada")
+	for rua in voltaram:
+		enterrados += rua_coberta(w, rua)
+	conferir(voltaram.size() == ruas.size() and enterrados == 0, "Save com a rua engolida: volta por cima do chão (%d ruas, %d pedaços cobertos)" % [voltaram.size(), enterrados])
+	w.queue_free()

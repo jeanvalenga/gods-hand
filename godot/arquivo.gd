@@ -339,7 +339,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 
 static func gravar(caminho: String, dados: Dictionary) -> bool:
 	# Um erro em capturar() devolve um dicionário vazio: nunca trocar um save bom por ele.
-	if not dados.has("versao") or not dados.has("cidades"):
+	if not dados.has("versao") or (dados.versao > 1 and not dados.has("cidades")):
 		return false
 	var arquivo := FileAccess.open(caminho + ".tmp", FileAccess.WRITE)
 	if not arquivo:

@@ -99,8 +99,9 @@ func montar_estagios(vila: Node3D, n: Node3D, ficha: Catalogo.Ficha) -> void:
 	laje.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var minimo := INF
 	var maximo := -INF
-	for canto in [Vector2.ZERO, Vector2(-1,-1), Vector2(1,-1), Vector2(1,1), Vector2(-1,1)]:
-		var local: Vector2 = centro + canto * lado * 0.5
+	# A planta inteira, não só os cantos: o chão pode ser mais alto no meio de um lado.
+	for i in 49:
+		var local: Vector2 = centro + Vector2(i % 7 - 3, i / 7 - 3) / 3.0 * lado * 0.5
 		var solo = vila.solo_em(transform * Vector3(local.x, 0, local.y))
 		if solo != null:
 			minimo = minf(minimo, solo.y)

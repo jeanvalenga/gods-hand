@@ -12,8 +12,6 @@ const MEDIO := 0.65
 const MAX_MEDIO := 3.0
 # A base de pedra desce um pouco abaixo do chão mais baixo, para não ver fresta.
 const FUNDO_DA_BASE := 0.35
-# Rua, praça e lote de outro prédio não mudam mais que isso (a faixa da rua e as lajes cobrem).
-const PROTEGER := 0.12
 # Folgas em volta do lote, em passos da grade: plano até 1,2 passo, borda suavizada até 2,5.
 const PLANO := 1.2
 const BORDA := 2.5
@@ -160,6 +158,7 @@ func refazer_caminhos(corte: Dictionary) -> void:
 
 # Muda as alturas dos vértices em volta do lote. Devolve {vertice: quanto mudou} dos que mudaram.
 func aplicar(corte: Dictionary) -> Dictionary:
+	var presos := vertices_presos(corte)
 	var centro: Vector2 = corte.centro
 	var giro: float = corte.giro
 	var meio: float = corte.meio
@@ -190,34 +189,79 @@ func aplicar(corte: Dictionary) -> Dictionary:
 				continue
 			if absf(alvo - v.y) < 0.002:
 				continue
-			# Rua, praça e lote de outro prédio: só uma mudança pequena, que a faixa ou a laje cobrem.
-			if absf(local.x) > meio or absf(local.y) > meio:
-				if protegido(Vector2(v.x, v.z), corte):
-					alvo = clampf(alvo, v.y - PROTEGER, v.y + PROTEGER)
+			if presos.has(i):
+				continue
 			mexidos[i] = maxf(mexidos.get(i, 0.0), absf(alvo - v.y))
 			vertices[i].y = alvo
 	return mexidos
 
-func protegido(q: Vector2, corte: Dictionary) -> bool:
+# Vértices que não podem mudar: os que têm rua, praça, outro prédio ou campo em algum triângulo em volta. O
+# chão de cada um fica exatamente como estava, senão o mato passa por cima da rua e da laje do vizinho
+# (Jean, 22 dez: a rua sumia engolida pela grama ao pôr casas dos dois lados numa ladeira).
+var presos_de := []
+var presos_guardados := {}
+
+func vertices_presos(corte: Dictionary) -> Dictionary:
 	var c = vila.construcao
 	if c == null:
-		return false
-	if c.na_praca(q, -1.0):
-		return true
-	for r in c.vias:
-		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, r.a, r.b)) < r.raio + 0.5:
-			return true
-	# Campo de trigo (pronto ou em obra) ao lado: a terra e as plantas ficam no chão dele.
-	if vila.campos.ocupa(q, 0.3):
-		return true
+		return {}
+	var chave := [corte.centro, c.vias.size(), vila.fixos.size(), vila.campos.todos().size()]
+	if chave == presos_de:
+		return presos_guardados
+	presos_de = chave
+	presos_guardados = {}
+	var alcance: float = (corte.meio + BORDA * passo) * 1.42 + passo * 1.5
+	var vias: Array = c.vias.filter(func(r): return corte.centro.distance_to(Geometry2D.get_closest_point_to_segment(corte.centro, r.a, r.b)) < alcance + r.raio)
+	var lotes := []
 	for k in vila.fixos.size():
 		# O lote do Tutu anda com ele: não trava o chão.
-		if k == vila.indice_tutu:
-			continue
-		var fixo: Rect2 = vila.fixos[k]
-		if fixo.grow(0.3).has_point(q) and not fixo.has_point(corte.centro):
-			return true
-	return false
+		if k != vila.indice_tutu and vila.fixos[k].grow(alcance).has_point(corte.centro) and not vila.fixos[k].has_point(corte.centro):
+			lotes.append(vila.fixos[k].grow(0.05))
+	# Os seis triângulos em volta de um vértice (diagonal da malha), nas pontas e no meio das arestas.
+	var volta := [Vector2.ZERO]
+	for d in [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 1), Vector2(-1, 0), Vector2(0, -1), Vector2(1, -1)]:
+		volta.append_array([d * passo, d * passo * 0.5])
+	for d in [Vector2(0.5, 0.5), Vector2(-0.5, 1), Vector2(-1, 0.5), Vector2(-0.5, -0.5), Vector2(0.5, -1), Vector2(1, -0.5)]:
+		volta.append(d * passo)
+	var primeira := Vector2i(((corte.centro - Vector2.ONE * (alcance + inicio)) / passo).floor()).maxi(0)
+	var ultima := Vector2i(((corte.centro + Vector2.ONE * (alcance - inicio)) / passo).ceil()).mini(lado - 1)
+	for linha in range(primeira.y, ultima.y + 1):
+		for coluna in range(primeira.x, ultima.x + 1):
+			var v := Vector2(coluna, linha) * passo + Vector2.ONE * inicio
+			for d: Vector2 in volta:
+				var q := v + d
+				if c.na_praca(q) or lotes.any(func(f: Rect2): return f.has_point(q)) or vila.campos.ocupa(q, 0.05) \
+						or vias.any(func(r): return q.distance_to(Geometry2D.get_closest_point_to_segment(q, r.a, r.b)) < r.raio + 0.05):
+					presos_guardados[grade[linha * lado + coluna]] = true
+					break
+	return presos_guardados
+
+# Menor e maior altura do chão dentro do lote (13 × 13 pontos).
+func extremos(centro: Vector2, giro: float, meio: float) -> Vector2:
+	var e := Vector2(INF, -INF)
+	for x in range(-6, 7):
+		for z in range(-6, 7):
+			var q := centro + (Vector2(x, z) * meio / 6.0).rotated(-giro)
+			var y := altura_em(q.x, q.y)
+			if is_finite(y):
+				e = Vector2(minf(e.x, y), maxf(e.y, y))
+	return e
+
+# Perto de rua, praça ou outro lote o chão não fica todo na altura pedida. O prédio sobe até o ponto mais
+# alto, para nada atravessar o piso, e ganha base de pedra se sobrar um vão embaixo.
+func assentar(corte: Dictionary, com_base: bool) -> void:
+	if not pronto:
+		return
+	for vez in 4:
+		var antes := vertices.duplicate()
+		aplicar(corte)
+		var e := extremos(corte.centro, corte.giro, corte.meio)
+		vertices = antes
+		if com_base and e.x < maxf(corte.altura, e.y) - 0.1:
+			corte.fundo = minf(corte.get("fundo", INF), e.x - FUNDO_DA_BASE)
+		if e.y <= corte.altura + 0.02:
+			return
+		corte.altura = e.y
 
 # Visual e colisão. Só as normais em volta dos vértices mexidos são recalculadas.
 func reconstruir(mexidos: Dictionary) -> void:

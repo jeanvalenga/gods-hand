@@ -1945,10 +1945,10 @@ func atualizar(p: Variant) -> void:
 	var falta := (preciso-Vector2i(armazens.total("madeira",true),armazens.total("pedra",true))).max(Vector2i.ZERO)
 	local_livre = ok
 	valido = ok and falta == Vector2i.ZERO
-	var rampa_marcada := tipo == "Estrada" and inicio != null and motivo == tr(AVISO_INCLINACAO) and falta == Vector2i.ZERO
-	tinta.albedo_color = Color("69ff8180") if valido or rampa_marcada else Color("ff302780")
-	if tipo == "Estrada" and inicio == null and ligado(fim) and not na_praca(fim, FOLGA_PRACA) and falta == Vector2i.ZERO:
-		tinta.albedo_color = Color("69ff8180")
+	# Jean, 22 dez: vermelho só quando não dá para construir ali. Sem recurso continua verde, e a dica diz o que falta.
+	var rampa_marcada := tipo == "Estrada" and inicio != null and motivo == tr(AVISO_INCLINACAO)
+	var ponta_boa := tipo == "Estrada" and inicio == null and ligado(fim) and not na_praca(fim, FOLGA_PRACA)
+	tinta.albedo_color = Color("69ff8180") if ok or rampa_marcada or ponta_boa else Color("ff302780")
 	var dica := tr("DICA_ESTRADA_COMECAR") if tipo == "Estrada" else tr("DICA_PREDIO")
 	if ok and falta != Vector2i.ZERO:
 		var itens := PackedStringArray()
@@ -2042,6 +2042,9 @@ func instalar() -> void:
 		obra.total = fichas[tipo].trabalho
 		# Item 13: o chão é aplainado ao pôr a fundação (no save, refeito pela lista do relevo).
 		if not corte_pendente.is_empty():
+			vila.relevo.assentar(corte_pendente, tipo != vila.campos.TIPO)
+			molde.position.y = corte_pendente.altura
+			obra.alvo = molde.position
 			vila.relevo.aplainar(corte_pendente)
 			if corte_pendente.has("fundo"):
 				base_pendente = [corte_pendente.centro, corte_pendente.giro, corte_pendente.meio, corte_pendente.altura, corte_pendente.fundo]

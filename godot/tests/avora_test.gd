@@ -743,7 +743,8 @@ func livre(vila, objeto) -> bool:
 	return true
 
 func conferir_molde(c, verde: bool) -> bool:
-	if not c.molde.is_visible_in_tree() or c.valido != verde:
+	# Verde é "dá para construir aqui", com ou sem recurso (Jean, 22 dez).
+	if not c.molde.is_visible_in_tree() or c.local_livre != verde:
 		return false
 	var partes = c.molde.find_children("*","MeshInstance3D",true,false)
 	for parte in partes:
@@ -901,7 +902,7 @@ func testar_obras(vila) -> bool:
 			push_error("Sem lote para "+nome)
 			return false
 		if nome == "Casa":
-			if not conferir_molde(c,false):
+			if not conferir_molde(c,true) or c.valido:
 				return false
 			botao(vila,ponto,MOUSE_BUTTON_LEFT,true)
 			botao(vila,ponto,MOUSE_BUTTON_LEFT,false)
@@ -976,7 +977,7 @@ func testar_obras(vila) -> bool:
 	var custo = c.custo.x
 	r.estoque.madeira = 0
 	mover(vila,ponta,MOUSE_BUTTON_MASK_LEFT)
-	if not conferir_molde(c,false):
+	if not conferir_molde(c,true) or c.valido:
 		return false
 	r.estoque.madeira = 30
 	# Soltar o botão não constrói: o traçado continua na mão até outro clique.
