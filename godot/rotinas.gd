@@ -265,10 +265,9 @@ func passa_entre_casas(m: Morador, q: Vector2) -> bool:
 	var tamanho := q.distance_to(frente)
 	if tamanho > 10.0:
 		return false
-	var dela := plano(m.casa.get_parent().global_position)
 	var caminho := Rect2(q, Vector2.ZERO).expand(frente).grow(0.2)
 	for lote: Rect2 in vila.fixos:
-		if not lote.intersects(caminho) or lote.has_point(dela):
+		if not lote.intersects(caminho):
 			continue
 		for i in ceili(tamanho / 0.2) + 1:
 			var p := q.move_toward(frente, i * 0.2)
@@ -958,9 +957,13 @@ func refazer_bolsoes(lotes: Array) -> void:
 	if mapa.region.size == Vector2i.ZERO:
 		return
 	var sementes := bolsoes.keys()
-	for id in sementes:
-		mapa.set_point_solid(id, false)
 	bolsoes.clear()
+	# O lugar do Tutu conta como livre: ele sai dali. As células dele voltam a ficar ocupadas no fim.
+	for id in sementes + temporarios:
+		mapa.set_point_solid(id, false)
+	for id in sementes:
+		if celulas_rede.has(id):
+			abrir_rede(id)
 	for lote: Rect2 in lotes:
 		var volta := lote.grow(FOLGA_LOTE + 1.5)
 		for x in range(ceili(volta.position.x), floori(volta.end.x) + 1):
@@ -992,6 +995,11 @@ func refazer_bolsoes(lotes: Array) -> void:
 			for q in fila:
 				bolsoes[q] = true
 				mapa.set_point_solid(q)
+				rede.set_point_solid(q)
+				rede_suja = true
+	for id in temporarios:
+		mapa.set_point_solid(id)
+		rede.set_point_solid(id)
 
 # Um trecho concluído muda só as células da sua faixa. Não libera lotes nem água.
 func marcar_via(via: Dictionary, remover := false) -> void:
@@ -1082,8 +1090,10 @@ func liberar_lote(lote: Rect2) -> void:
 # Desmarcar somente as células que o gato ocupou sobre terreno livre.
 func mover_tutu(lote: Rect2) -> void:
 	for p in temporarios:
-		mapa.set_point_solid(p, false)
 		emergencia.set_point_solid(p, false)
+		if bolsoes.has(p):
+			continue
+		mapa.set_point_solid(p, false)
 		if celulas_rede.has(p):
 			rede.set_point_solid(p, false)
 	temporarios.clear()
@@ -1106,6 +1116,7 @@ func marcar(lote: Rect2) -> void:
 	for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
 		for z in range(ceili(margem.position.y), floori(margem.end.y)+1):
 			temporarios.erase(Vector2i(x,z))
+			bolsoes.erase(Vector2i(x,z))
 			mapa.set_point_solid(Vector2i(x,z))
 			emergencia.set_point_solid(Vector2i(x,z))
 			if rede.is_in_bounds(x, z):

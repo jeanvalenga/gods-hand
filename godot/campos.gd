@@ -240,8 +240,8 @@ func com_caminho(c: Campo) -> bool:
 	var r = v.rotinas
 	if r.relogio - c.conferido_em >= ESPERA_SEM_SAIDA:
 		c.conferido_em = r.relogio
-		var celula: Vector2i = r.perto(r.plano(posto(c, 0)))
-		c.alcancavel = r.mapa.is_in_boundsv(celula) and r.celula_acessivel(celula)
+		# O campo dentro de um bolsão também não serve: a célula com caminho fica longe do posto.
+		c.alcancavel = r.posto_acessivel(r.plano(posto(c, 0)))
 	return c.alcancavel
 
 # Onde está a beira do trabalho, no z do campo: a ceifa vem da borda +z para a -z e o preparo volta.
@@ -357,7 +357,7 @@ func devolver(m) -> void:
 			return
 		var dentro := c.local(p).clamp(-c.meia + Vector2.ONE * 0.5, c.meia - Vector2.ONE * 0.5)
 		var q := c.centro + dentro.rotated(-c.giro)
-		if r.ir(m, Vector3(q.x, 0, q.y), "devolver_trigo"):
+		if r.posto_acessivel(q) and r.ir(m, Vector3(q.x, 0, q.y), "devolver_trigo"):
 			return
 	if not r.ir(m, r.frente_da_casa(m), "voltar"):
 		m.esperar()

@@ -306,7 +306,8 @@ func testar_apertado() -> void:
 			Rect2(ilhota.position + Vector2(-1.6, -1.6), Vector2(0.8, 4.4)), Rect2(ilhota.position + Vector2(2.0, -1.6), Vector2(0.8, 4.4))]:
 		muros.append(lado)
 		fechar(v, lado)
-	conferir(not r.mapa.is_point_solid(livre) and not r.celula_acessivel(livre), "Cenário: a célula da porta virou uma ilhota sem saída")
+	# Ilhota vira bolsão: conta como ocupada (rotinas.refazer_bolsoes).
+	conferir(r.bolsoes.has(livre), "Cenário: a célula da porta virou uma ilhota sem saída")
 	var outra: Vector2i = v.celeiros.acesso(n)
 	conferir(outra != Celeiros.SEM_ACESSO and outra != livre and r.celula_acessivel(outra), "O celeiro usa outro ponto alcançável em volta")
 	var t := ate(v, 400.0, func(): return v.celeiros.total() > 60)
@@ -316,7 +317,8 @@ func testar_apertado() -> void:
 	conferir(t < 300.0, "Alguém levando trigo")
 	var antes := comida(v)
 	var guardado: int = v.celeiros.total()
-	var volta: Rect2 = v.celeiros.lote_de(n).grow(4.0)
+	# Até 8 m o celeiro ainda recebe de quem para do lado de fora do cerco.
+	var volta: Rect2 = v.celeiros.lote_de(n).grow(10.0)
 	fechar(v, volta)
 	pior_parado = 0.0
 	parado.clear()

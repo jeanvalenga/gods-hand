@@ -11,7 +11,7 @@ cd "$pasta/jogo"
 git checkout -q "$antigo"
 # A primeira importação reclama das fontes que ainda não existem; o que vale é o começo do jogo, lá embaixo.
 godot --headless --path godot --import >/dev/null 2>&1 || true
-git checkout -q "$novo"
+git checkout -qf "$novo"
 XDG_DATA_HOME="$pasta/dados" timeout 120 godot --headless --path godot --quit-after 600 >"$pasta/saida.txt" 2>&1 || true
 if grep -q "Failed loading resource\|Failed to load script\|SCRIPT ERROR" "$pasta/saida.txt"; then
 	grep -m 12 "ERROR" "$pasta/saida.txt"

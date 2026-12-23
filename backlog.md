@@ -306,6 +306,7 @@ Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, 
 
 ### Sugestões aguardando aprovação do Jean
 
+- [ ] **Placa da obra avisando que espera o dia** (23 dez) · De noite a obra para e nada na placa dela diz isso; só o painel do relógio avisa "as obras esperam o dia". Uma linha "Esperando o dia" na placa evitaria parecer obra esquecida.
 - [ ] **Foice na mão de quem ceifa** (3D) · Hoje quem trabalha no campo usa a mesma animação de palmas das obras e do corte. Uma foice ou enxada na mão e um gesto de ceifar deixariam a colheita muito mais viva. Pode entrar junto da arte do Higgsfield ou antes, com um modelo simples.
 - [ ] **Saco de trigo quando o campo é demolido** (3D) · Com os celeiros cheios, demolir um campo perde os feixes que não cabem (a dica do martelo avisa, como no celeiro). Daria pra deixar uma pilha de comida no chão.
 - [ ] **Campo arrastando o tamanho** (3C) · O plano original da 3C era arrastar de 6×6 a 14×14 m acompanhando as ruas curvas; ficou do tamanho dos campos do mapa (~86 m², decisão do GPTÉCO na revisão da 3A). Dá pra voltar a isso junto com "campos delimitados por estradas" (planejamento 3.2), se a partida pedir campos maiores.

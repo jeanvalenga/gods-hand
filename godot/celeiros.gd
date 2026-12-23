@@ -101,6 +101,11 @@ func acesso(n: Node3D) -> Vector2i:
 				if p + d in volta and not descartadas.has(p + d):
 					descartadas[p + d] = true
 					fila.append(p + d)
+	if achado == SEM_ACESSO:
+		# Cercado de casas: entrega da célula com caminho mais perto, com o mesmo alcance do armazém.
+		var fora: Vector2i = r.perto(porta, 0.0, r.mapa, 9)
+		if r.mapa.is_in_boundsv(fora) and porta.distance_to(Vector2(fora)) <= 8.0 and r.celula_acessivel(fora):
+			achado = fora
 	acessos[n] = [achado, n.position, r.relogio]
 	return achado
 
