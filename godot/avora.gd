@@ -132,6 +132,7 @@ func missao(acao: String) -> void:
 	som.tocar("vitoria")
 
 func _ready() -> void:
+	preload("res://copas.gd").refazer_todas()
 	$Sol.look_at(Vector3(0.9, -0.78, -0.48))
 	var ambiente := Environment.new()
 	ambiente.background_mode = Environment.BG_COLOR
