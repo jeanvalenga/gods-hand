@@ -100,6 +100,7 @@ var lenha = preload("res://madeira.gd").new(self)
 var arvores = preload("res://arvore_fisica.gd").new(self)
 # Item 13: chão aplainado sob prédios em desnível.
 var relevo = preload("res://chao.gd").new(self)
+var paisagem: Node3D
 var quedas := {}
 var vista_no_clique := Transform3D()
 var apertou_em := -1.0
@@ -133,6 +134,7 @@ func missao(acao: String) -> void:
 	som.tocar("vitoria")
 
 func _ready() -> void:
+	preload("res://copas.gd").refazer_todas()
 	$Sol.look_at(Vector3(0.9, -0.78, -0.48))
 	var ambiente := Environment.new()
 	ambiente.background_mode = Environment.BG_COLOR
@@ -174,6 +176,12 @@ func _ready() -> void:
 	construcao = preload("res://construcao.gd").new(self)
 	for casa in construcao.casas_em_ordem():
 		cenario.registrar(casa)
+	if relevo.pronto or not relevo.blocos.is_empty():
+		paisagem = preload("res://paisagem.gd").new(self)
+		add_child(paisagem)
+		paisagem.montar()
+		paisagem.proibir_vila()
+		$Mato.hide()
 	rotinas = script_rotinas.new(self)
 	ceu = preload("res://ceu.gd").new(self, ciclo)
 	add_child(ceu)

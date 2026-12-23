@@ -91,6 +91,9 @@ static func grade(setor: MeshInstance3D, grades: Dictionary) -> Dictionary:
 	return grades[setor]
 
 static func limpar_faixas(mato: Node3D, piso: MeshInstance3D, superficies: Array, guardar: Variant, grades: Dictionary, apenas: MeshInstance3D = null) -> void:
+	var paisagem = mato.get_parent().get("paisagem")
+	if paisagem and guardar == null and apenas == null:
+		paisagem.proibir_piso(piso, superficies)
 	var grupos := []
 	var uniao := Rect2()
 	for k in superficies:

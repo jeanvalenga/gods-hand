@@ -43,7 +43,8 @@ static func aplicar(corpo: Node3D, variante: int) -> void:
 
 static func cilindro(topo: float, base: float, altura: float) -> CylinderMesh:
 	var malha := CylinderMesh.new()
-	malha.radial_segments = 20
+	malha.radial_segments = 12
+	malha.rings = 0
 	malha.top_radius = topo
 	malha.bottom_radius = base
 	malha.height = altura
@@ -75,6 +76,8 @@ static func chapeu(corpo: Node3D, esqueleto: Skeleton3D, estilo: float) -> void:
 	var bone := estilo < 0.52
 	var copa := SphereMesh.new()
 	copa.is_hemisphere = true
+	copa.radial_segments = 14
+	copa.rings = 6
 	copa.radius = 0.5 if bone else 0.52
 	copa.height = 0.425 if bone else 0.546
 	parte(topo, copa, "7a4a2a" if bone else "a8875a", Vector3(0,0.42,0) if bone else Vector3(0,0.36,-0.04))

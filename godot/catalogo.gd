@@ -123,24 +123,93 @@ static func escalar(n: Node3D, fator: float) -> Node3D:
 	n.scale = Vector3.ONE * fator
 	return n
 
-static func criar_santuario() -> Node3D:
-	var n := Node3D.new()
-	bloco(n, Vector3(3.6, 0.72, 3.6), 0.2, "917765")
-	for x in [-1.2, 1.2]:
-		for z in [-1.2, 1.2]:
-			bloco(n, Vector3(0.38, 2.5, 0.38), 1.55, "ffe2ab").position += Vector3(x, 0, z)
-	bloco(n, Vector3(3.6, 0.45, 3.6), 2.95, "26858a")
-	bloco(n, Vector3(2.5, 0.45, 2.5), 3.4, "40aba0")
-	bloco(n, Vector3.ONE * 0.85, 4.15, "ffc34a").rotation.z = PI/4
-	return escalar(n, Escala.CASA)
+const Moldador = preload("res://moldador.gd")
+const PEDRA := Color("8f846f")
+const MARMORE := Color("cbbd9f")
+const OURO := Color("d99b2b")
+static var prontas := {}
 
-static func criar_totem() -> Node3D:
+static func predio(nome: String, molde: Callable) -> Node3D:
+	if not prontas.has(nome):
+		prontas[nome] = molde.call()
 	var n := Node3D.new()
-	bloco(n, Vector3(2.2, 0.44, 2.2), 0.2, "917765")
-	bloco(n, Vector3(1, 3.5, 1), 2, "834930")
-	bloco(n, Vector3(2.2, 0.45, 0.6), 2.8, "319c94")
-	bloco(n, Vector3.ONE * 0.85, 4.15, "ffc34a").rotation.z = PI/4
-	return escalar(n, Escala.CASA)
+	var parte := MeshInstance3D.new()
+	parte.name = "Predio"
+	parte.mesh = prontas[nome]
+	n.add_child(parte)
+	return n
+
+# Santuário: três degraus de pedra, seis colunas em volta do altar com a chama dourada, anel e cúpula verde
+# como a do templo.
+static func criar_santuario() -> Node3D:
+	return escalar(predio("Santuário", func() -> ArrayMesh:
+		var m := Moldador.new(3)
+		m.pedras(Vector3(3.6, 0.36, 3.6), Vector3(0, 0.02, 0), PEDRA, 1, 0.6)
+		m.torno([Vector2(1.72, 0.18), Vector2(1.72, 0.36), Vector2(1.66, 0.40), Vector2(0, 0.40)], Vector3.ZERO, MARMORE.darkened(0.06), 24)
+		m.torno([Vector2(1.52, 0.40), Vector2(1.52, 0.56), Vector2(1.46, 0.60), Vector2(0, 0.60)], Vector3.ZERO, MARMORE, 24)
+		for k in 6:
+			var g := TAU * k / 6 + PI / 6
+			var p := Vector3(sin(g), 0, cos(g)) * 1.2
+			m.bloco(Vector3(0.46, 0.14, 0.46), p + Vector3(0, 0.67, 0), MARMORE.darkened(0.08), Vector3(0, g, 0))
+			m.torno([Vector2(0.21, 0.74), Vector2(0.17, 0.84), Vector2(0.175, 1.6), Vector2(0.14, 2.45), Vector2(0.2, 2.56), Vector2(0.23, 2.62)], p, MARMORE, 10, false)
+			m.bloco(Vector3(0.5, 0.1, 0.5), p + Vector3(0, 2.66, 0), OURO, Vector3(0, g, 0), 0.02)
+		m.torno([Vector2(0.98, 2.70), Vector2(1.52, 2.70), Vector2(1.52, 2.94), Vector2(1.62, 2.98), Vector2(1.62, 3.06), Vector2(1.44, 3.10)], Vector3.ZERO, MARMORE, 24)
+		m.torno([Vector2(1.535, 2.77), Vector2(1.535, 2.87)], Vector3.ZERO, OURO, 24)
+		var gomos := []
+		for k in 8:
+			var a := PI / 2 * k / 7
+			gomos.append(Vector2(cos(a) * 1.42 + 0.02, 3.08 + sin(a) * 1.05))
+		m.torno(gomos, Vector3.ZERO, Color("236253"), 12, false)
+		for k in 6:
+			var g := TAU * k / 6
+			for i in 7:
+				var a: Vector2 = gomos[i]
+				var b: Vector2 = gomos[i + 1]
+				var meio := (a + b) * 0.5
+				m.bloco(Vector3(0.07, 0.07, a.distance_to(b) + 0.03), Vector3(sin(g) * meio.x, meio.y, cos(g) * meio.x), OURO, Vector3(atan2(b.y - a.y, a.x - b.x), g, 0), 0.0)
+		m.torno([Vector2(0.24, 4.08), Vector2(0.12, 4.2), Vector2(0.2, 4.36), Vector2(0.13, 4.5), Vector2(0, 4.72)], Vector3.ZERO, OURO, 10)
+		m.torno([Vector2(0.42, 0.6), Vector2(0.3, 0.72), Vector2(0.24, 1.15), Vector2(0.46, 1.34), Vector2(0.46, 1.42), Vector2(0.3, 1.36)], Vector3.ZERO, PEDRA.lightened(0.15), 12)
+		m.torno([Vector2(0.2, 1.36), Vector2(0.26, 1.56), Vector2(0.12, 1.86), Vector2(0, 2.12)], Vector3.ZERO, Color("ffc247"), 8)
+		return m.malha()), Escala.CASA)
+
+# Totem: pedra escura afunilada com caveira de criatura, chifres e brasas. É a construção do lado cruel.
+static func criar_totem() -> Node3D:
+	return escalar(predio("Totem", func() -> ArrayMesh:
+		var m := Moldador.new(5)
+		var escura := Color("5b4d48")
+		var madeira := Color("7a3b26")
+		m.pedras(Vector3(2.2, 0.34, 2.2), Vector3(0, 0.06, 0), escura, 1, 0.5)
+		m.pedras(Vector3(1.6, 0.30, 1.6), Vector3(0, 0.38, 0), escura.lightened(0.08), 1, 0.45)
+		m.torno([Vector2(0.52, 0.5), Vector2(0.46, 0.62), Vector2(0.44, 1.5), Vector2(0.50, 1.56), Vector2(0.50, 1.68), Vector2(0.43, 1.74), Vector2(0.41, 2.5)], Vector3.ZERO, madeira, 8, false)
+		for y in [0.95, 1.2, 2.0, 2.24]:
+			m.torno([Vector2(0.47, y - 0.05), Vector2(0.49, y), Vector2(0.47, y + 0.05)], Vector3.ZERO, Color("c4502b") if y < 1.5 else Color("d9a441"), 8, false)
+		# Cabeça: testa, focinho, olhos acesos e dentes.
+		m.bloco(Vector3(1.0, 0.82, 0.86), Vector3(0, 2.9, 0), madeira.lightened(0.06), Vector3.ZERO, 0.12)
+		m.bloco(Vector3(0.62, 0.36, 0.42), Vector3(0, 2.72, 0.5), madeira.lightened(0.16), Vector3.ZERO, 0.08)
+		m.bloco(Vector3(1.08, 0.16, 0.3), Vector3(0, 3.14, 0.38), Color("2e2220"), Vector3(0.25, 0, 0), 0.04)
+		for lado in [-1.0, 1.0]:
+			m.bloco(Vector3(0.24, 0.15, 0.08), Vector3(lado * 0.27, 2.98, 0.44), Color("ffb02e"), Vector3(0, 0, lado * 0.3), 0.02)
+			for i in 2:
+				m.torno([Vector2(0.055, 0), Vector2(0, -0.2)], Vector3(lado * (0.1 + i * 0.15), 2.55, 0.66), Color("efe3c8"), 5)
+			# Chifre em três gomos curvando para cima.
+			var p := Vector3(lado * 0.46, 3.16, 0)
+			var dir := Vector3(lado, 0.25, 0)
+			for i in 4:
+				var q := p + dir.normalized() * 0.34
+				var r := 0.17 - i * 0.04
+				m.forma = Transform3D(Basis(Quaternion(Vector3.UP, dir.normalized())), p)
+				m.torno([Vector2(r, 0), Vector2(maxf(r - 0.04, 0.0), 0.37)], Vector3.ZERO, Color("e9dcc0").darkened(0.1 * (3 - i) / 3.0), 7)
+				m.forma = Transform3D.IDENTITY
+				p = q
+				dir = dir + Vector3(-lado * 0.18, 0.6, 0)
+		m.torno([Vector2(0.44, 3.3), Vector2(0.5, 3.42), Vector2(0.5, 3.5), Vector2(0.34, 3.44)], Vector3.ZERO, Color("2e2220"), 8, false)
+		m.torno([Vector2(0.3, 3.42), Vector2(0.34, 3.66), Vector2(0.16, 4.02), Vector2(0, 4.4)], Vector3.ZERO, Color("ff7a24"), 7, false)
+		# Quatro brasas nos cantos da base.
+		for g in 4:
+			var a := TAU * g / 4 + PI / 4
+			m.torno([Vector2(0.13, 0.22), Vector2(0.17, 0.42), Vector2(0.08, 0.40)], Vector3(sin(a), 0, cos(a)) * 1.2, Color("3a2c28"), 6)
+			m.torno([Vector2(0.08, 0.4), Vector2(0, 0.66)], Vector3(sin(a), 0, cos(a)) * 1.2, Color("ff9a35"), 5)
+		return m.malha()), Escala.CASA)
 
 static func bloco(pai: Node3D, tamanho: Vector3, y: float, cor: String) -> MeshInstance3D:
 	var parte := MeshInstance3D.new()
@@ -225,67 +294,7 @@ static func sacos() -> ArrayMesh:
 	return malha_sacos
 
 static func criar_celeiro() -> Node3D:
-	var n := Node3D.new()
-	var largura := CELEIRO_LARGURA
-	var fundo := -2.45
-	var frente := 1.5
-	var meio_z := (fundo + frente) * 0.5
-	var corpo := frente - fundo
-	# Base de pedra.
-	peca(n, caixa(Vector3(largura, 0.5, corpo + 0.1)), "8b8379", Vector3(0, 0.2, meio_z))
-	# Paredes de tábua cor de mel e as ripas mais escuras da frente e do fundo.
-	var parede_y := 0.45
-	var parede_h := 2.3
-	peca(n, caixa(Vector3(largura - 0.4, parede_h, corpo - 0.3)), "c99a5b", Vector3(0, parede_y + parede_h * 0.5, meio_z))
-	for x in [-2.35, -1.55, 1.55, 2.35]:
-		for z in [frente - 0.13, fundo + 0.13]:
-			peca(n, caixa(Vector3(0.12, parede_h, 0.06)), "9e7240", Vector3(x, parede_y + parede_h * 0.5, z))
-	# Frontão de madeira (triângulo) e o telhado de duas águas em terracota, cumeeira de frente para trás.
-	var beiral := parede_y + parede_h
-	var cumeeira := CELEIRO_ALTURA - 0.16
-	var prisma := PrismMesh.new()
-	prisma.size = Vector3(largura - 0.4, cumeeira - beiral - 0.05, corpo - 0.3)
-	peca(n, prisma, "c99a5b", Vector3(0, beiral + prisma.size.y * 0.5, meio_z))
-	var meia := largura * 0.5 + 0.25
-	var subida := cumeeira - beiral + 0.25
-	var inclinacao := atan2(subida, meia)
-	var aba := meia / cos(inclinacao)
-	for lado in [-1.0, 1.0]:
-		var centro := Vector3(lado * meia * 0.5, cumeeira - subida * 0.5 + 0.1, meio_z)
-		peca(n, caixa(Vector3(aba, 0.16, corpo + 0.5)), "b5532f", centro, Vector3(0, 0, -lado * inclinacao))
-	peca(n, caixa(Vector3(0.22, 0.2, corpo + 0.55)), "8f3d22", Vector3(0, cumeeira + 0.12, meio_z))
-	# Espiga dourada grande no frontão (grão e duas folhas).
-	var espiga := Node3D.new()
-	espiga.name = "Espiga"
-	espiga.position = Vector3(0, beiral + 0.95, frente - 0.1)
-	n.add_child(espiga)
-	var grao := CapsuleMesh.new()
-	grao.radius = 0.24
-	grao.height = 1.25
-	peca(espiga, grao, "e0a526", Vector3(0, 0.15, 0.02))
-	# Grãos em relevo, em duas fileiras, para ler como espiga de longe.
-	var caroco := SphereMesh.new()
-	caroco.radius = 0.1
-	caroco.height = 0.2
-	for i in 5:
-		for lado in [-1.0, 1.0]:
-			peca(espiga, caroco, "f0c24a", Vector3(lado * 0.12, -0.22 + i * 0.16, 0.13))
-	for lado in [-1.0, 1.0]:
-		var folha := CapsuleMesh.new()
-		folha.radius = 0.08
-		folha.height = 0.8
-		peca(espiga, folha, "b8862a", Vector3(lado * 0.24, -0.42, 0.0), Vector3(0, 0, lado * 0.65))
-	# Porta dupla no meio da frente, com batente.
-	for lado in [-1.0, 1.0]:
-		peca(n, caixa(Vector3(0.68, 1.75, 0.1)), "6b4423", Vector3(lado * 0.36, parede_y + 0.875, frente + 0.02))
-	peca(n, caixa(Vector3(1.72, 0.16, 0.16)), "8a5a30", Vector3(0, parede_y + 1.83, frente + 0.03))
-	# Duas baias cobertas na frente, uma de cada lado da porta.
-	for lado in [-1.0, 1.0]:
-		var centro_x: float = lado * 1.78
-		peca(n, caixa(Vector3(1.72, 0.08, 0.96)), "a88a62", Vector3(centro_x, parede_y + 0.0, 1.98))
-		for x in [lado * 0.95, lado * 2.62]:
-			peca(n, caixa(Vector3(0.1, 1.45, 0.1)), "8a5a30", Vector3(x, parede_y + 0.72, 2.4))
-		peca(n, caixa(Vector3(1.85, 0.09, 1.12)), "b5532f", Vector3(centro_x, parede_y + 1.55, 1.95), Vector3(0.28, 0, 0))
+	var n := predio("Celeiro", malha_do_celeiro)
 	for k in LUGARES_DE_SACOS:
 		var grupo := MeshInstance3D.new()
 		grupo.name = "Sacos%d" % k
@@ -299,6 +308,89 @@ static func criar_celeiro() -> Node3D:
 	entrada.position = Vector3(0, 0, CELEIRO_RAIO + 0.2)
 	n.add_child(entrada)
 	return escalar(n, Escala.CASA)
+
+# Mesmas medidas, porta e baias da 3B, com pedra, madeira e telha no estilo das casas.
+static func malha_do_celeiro() -> ArrayMesh:
+	var m := Moldador.new(9)
+	var largura := CELEIRO_LARGURA
+	var fundo := -2.45
+	var frente := 1.5
+	var meio_z := (fundo + frente) * 0.5
+	var corpo := frente - fundo
+	var reboco := Color("b79c6b")
+	var viga := Color("5d3a20")
+	var telha := Color("98401f")
+	m.pedras(Vector3(largura - 0.1, 0.62, corpo), Vector3(0, 0.26, meio_z), Color("857c6d"), 2, 0.6)
+	var base := 0.55
+	var alto := 2.2
+	var beiral := base + alto
+	var cume := CELEIRO_ALTURA - 0.28
+	m.bloco(Vector3(largura - 0.45, alto, corpo - 0.35), Vector3(0, base + alto * 0.5, meio_z), reboco, Vector3.ZERO, 0.0)
+	# Frontões.
+	for z in [frente - 0.175, fundo + 0.175]:
+		var x := largura * 0.5 - 0.22
+		var s := 1.0 if z > meio_z else -1.0
+		m.quad(Vector3(-x * s, beiral, z), Vector3(x * s, beiral, z), Vector3(0, cume, z), Vector3(0, cume, z), reboco.darkened(0.05), reboco.darkened(0.18))
+	# Vigas: cantos, meio das paredes, frechais e escoras cruzadas.
+	for z in [frente - 0.15, fundo + 0.15]:
+		for x in [-largura * 0.5 + 0.24, -1.05, 1.05, largura * 0.5 - 0.24]:
+			m.bloco(Vector3(0.2, alto, 0.16), Vector3(x, base + alto * 0.5, z), m.varia(viga))
+		m.bloco(Vector3(largura - 0.3, 0.2, 0.2), Vector3(0, beiral, z), viga)
+		m.bloco(Vector3(0.16, cume - beiral, 0.14), Vector3(0, (cume + beiral) * 0.5 - 0.1, z), viga)
+		m.bloco(Vector3(2.9, 0.14, 0.13), Vector3(0, beiral + 0.72, z), viga)
+	for x in [-largura * 0.5 + 0.2, largura * 0.5 - 0.2]:
+		for z in [fundo + 0.15, meio_z - 0.6, meio_z + 0.6, frente - 0.15]:
+			m.bloco(Vector3(0.16, alto, 0.2), Vector3(x, base + alto * 0.5, z), m.varia(viga))
+		for s in [-1.0, 1.0]:
+			m.bloco(Vector3(0.12, 0.13, 1.95), Vector3(x, base + alto * 0.5, meio_z + s * 1.22), viga.lightened(0.05), Vector3(s * 1.03, 0, 0))
+	# Telhado de telhas, com cumeeira e pontas das terças.
+	var meia := largura * 0.5 + 0.17
+	var sobe := cume - beiral + 0.42
+	var aba := Vector2(meia, sobe).length()
+	for lado in [-1.0, 1.0]:
+		var eixo := Vector3(-lado * meia, sobe, 0).normalized()
+		var fora := Vector3(lado * sobe, meia, 0).normalized()
+		var t := Transform3D(Basis(eixo, fora, eixo.cross(fora)), Vector3(lado * meia, cume + 0.12 - sobe, meio_z))
+		m.telhas(corpo + 0.7, aba, t, telha, 9, 13)
+	for k in 9:
+		m.bloco(Vector3(0.34, 0.16, (corpo + 0.7) / 9 - 0.02), Vector3(0, cume + 0.2, fundo - 0.35 + (corpo + 0.7) * (k + 0.5) / 9), m.varia(telha.darkened(0.15), 0.1), Vector3.ZERO, 0.07)
+	for z in [frente + 0.3, fundo - 0.3]:
+		for lado in [-1.0, 1.0]:
+			m.bloco(Vector3(aba, 0.2, 0.1), Vector3(lado * meia * 0.5, cume - sobe * 0.5 + 0.06, z), viga, Vector3(0, 0, -lado * atan2(sobe, meia)))
+	# Espiga dourada no frontão: haste, grãos em pares e duas folhas.
+	var ouro := Color("f0b83a")
+	var e := Vector3(0, beiral + 1.02, frente - 0.02)
+	m.torno([Vector2(0.62, 0), Vector2(0.62, 0.05)], e, viga, 16)
+	m.forma = Transform3D(Basis(Vector3.RIGHT, PI / 2), e)
+	m.torno([Vector2(0.62, -0.06), Vector2(0.62, 0.05), Vector2(0.56, 0.08), Vector2(0, 0.08)], Vector3.ZERO, Color("7b2f1c"), 18)
+	m.forma = Transform3D.IDENTITY
+	m.bloco(Vector3(0.05, 0.9, 0.05), e + Vector3(0, -0.05, 0.1), ouro)
+	for i in 5:
+		for lado in [-1.0, 1.0]:
+			m.bloco(Vector3(0.13, 0.22, 0.09), e + Vector3(lado * 0.1, -0.12 + i * 0.13, 0.12), m.varia(ouro, 0.08), Vector3(0, 0, -lado * 0.5), 0.03)
+	m.bloco(Vector3(0.12, 0.22, 0.09), e + Vector3(0, 0.5, 0.12), ouro, Vector3.ZERO, 0.03)
+	# Porta dupla de tábuas com ferragens.
+	for lado in [-1.0, 1.0]:
+		for k in 3:
+			m.bloco(Vector3(0.24, 1.72, 0.08), Vector3(lado * (0.14 + k * 0.25), base + 0.86, frente - 0.02), m.varia(Color("7d4e2a"), 0.12), Vector3.ZERO, 0.02)
+		for y in [0.35, 1.4]:
+			m.bloco(Vector3(0.7, 0.09, 0.05), Vector3(lado * 0.4, base + y, frente + 0.04), Color("2f2a28"), Vector3.ZERO, 0.01)
+		m.bloco(Vector3(0.18, 1.9, 0.2), Vector3(lado * 0.9, base + 0.92, frente), viga)
+	m.bloco(Vector3(2.1, 0.22, 0.24), Vector3(0, base + 1.92, frente), viga)
+	m.bloco(Vector3(1.9, 0.16, 0.7), Vector3(0, 0.1, frente + 0.3), Color("857c6d"), Vector3.ZERO, 0.05)
+	m.bloco(Vector3(1.6, 0.18, 0.4), Vector3(0, 0.27, frente + 0.18), Color("958b7a"), Vector3.ZERO, 0.05)
+	# Baias cobertas dos sacos, uma de cada lado da porta.
+	for lado in [-1.0, 1.0]:
+		var x0: float = lado * 1.78
+		for k in 6:
+			m.bloco(Vector3(0.27, 0.09, 0.96), Vector3(x0 - 0.72 + k * 0.288, 0.43, 1.98), m.varia(Color("9a764c"), 0.1), Vector3.ZERO, 0.02)
+		for x in [lado * 0.98, lado * 2.6]:
+			m.bloco(Vector3(0.14, 1.9, 0.14), Vector3(x, 0.95, 2.42), viga)
+		m.bloco(Vector3(1.86, 0.13, 0.13), Vector3(x0, 1.86, 2.42), viga)
+		var cai := Vector3(0, 0.36, -1.0).normalized()
+		var fora := Vector3(0, 1.0, 0.36).normalized()
+		m.telhas(1.95, 1.18, Transform3D(Basis(cai, fora, cai.cross(fora)), Vector3(x0, 1.9, 2.62)), telha.lightened(0.04), 4, 6)
+	return m.malha()
 
 # --- Campo de trigo (3C) -------------------------------------------------------------------------
 # Lado de 9,3 m (~86 m², a área dos três campos do mapa). Terra escura com sulcos, estacas baixas nos

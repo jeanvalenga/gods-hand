@@ -245,14 +245,17 @@ func reconstruir(mexidos: Dictionary) -> void:
 		normais[grade[celula]] = Vector3(esquerda - direita, 2.0 * passo, atras - frente).normalized()
 	dados[Mesh.ARRAY_VERTEX] = vertices
 	dados[Mesh.ARRAY_NORMAL] = normais
-	var antiga := malha.mesh as ArrayMesh
-	var nova := ArrayMesh.new()
-	nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], {}, formato)
-	nova.surface_set_material(0, antiga.surface_get_material(0))
-	# Sem a sombra importada (era o chão de antes do corte): a sombra sai da própria malha.
-	nova.shadow_mesh = null
-	nova.resource_name = antiga.resource_name
-	malha.mesh = nova
+	if vila.paisagem:
+		vila.paisagem.chao_mudou(mexidos)
+	else:
+		var antiga := malha.mesh as ArrayMesh
+		var nova := ArrayMesh.new()
+		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], {}, formato)
+		nova.surface_set_material(0, antiga.surface_get_material(0))
+		# Sem a sombra importada (era o chão de antes do corte): a sombra sai da própria malha.
+		nova.shadow_mesh = null
+		nova.resource_name = antiga.resource_name
+		malha.mesh = nova
 	if blocos.is_empty():
 		return
 	var tocados := {}

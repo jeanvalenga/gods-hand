@@ -525,6 +525,8 @@ func concluir_mato() -> void:
 
 func enfileirar_limpeza(piso: MeshInstance3D, k: int) -> void:
 	var limites := Vegetacao.limites_da_superficie(piso,k)
+	if vila.paisagem:
+		vila.paisagem.proibir_piso(piso, [k])
 	for setor in Vegetacao.setores_em(vila.get_node("Mato"), limites):
 		fila_de_limpeza.append([piso,k,setor])
 
