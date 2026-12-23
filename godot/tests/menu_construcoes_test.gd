@@ -195,6 +195,22 @@ func testar() -> void:
 	outra.construcao.catalogo.abrir()
 	conferir(Miniaturas.feitas == vezes and vezes.get("Casa", 0) == 1 and vezes.get("Estrada", 0) == 1, "Miniaturas pedidas uma vez só %s" % [vezes])
 	outra.free()
+	# Varredura, rodada 3: santuário, totem e celeiro são uma malha só (e o fogo), dividida por todos,
+	# leve e apoiada no lote. Em obra o fogo não aparece.
+	var Catalogo = preload("res://catalogo.gd")
+	for caso in [["Santuário", 2, 4000], ["Totem", 2, 2000], ["Celeiro", 1, 12000]]:
+		var ficha = Catalogo.predios()[caso[0]]
+		var um: Node3D = ficha.criar_modelo.call()
+		var dois: Node3D = ficha.criar_modelo.call()
+		var malha: ArrayMesh = um.get_node("Predio").mesh
+		var triangulos := 0
+		for i in malha.get_surface_count():
+			triangulos += malha.surface_get_array_index_len(i) / 3
+		var caixa := malha.get_aabb()
+		conferir(malha == dois.get_node("Predio").mesh and malha.get_surface_count() == caso[1] and triangulos < caso[2], "%s: uma malha dividida, %d triângulos" % [caso[0], triangulos])
+		conferir(caixa.position.y > -0.3 and caixa.position.y <= 0.0 and maxf(absf(caixa.position.x), caixa.end.x) < ficha.raio + 0.35 and caixa.position.z > -ficha.raio - 0.35 and caixa.end.z < ficha.raio + 0.35, "%s apoiado e dentro do lote %s" % [caso[0], caixa])
+		um.free()
+		dois.free()
 	if sucesso:
 		print("TUDO OK")
 	else:

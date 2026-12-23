@@ -23,7 +23,8 @@ void vertex() {
 }
 
 void fragment() {
-	if (altura > corte) {
+	// Cor sem opacidade: o fogo do prédio, que só acende com a obra pronta.
+	if (altura > corte || cor.a < 0.01) {
 		discard;
 	}
 	vec4 base = cor * texture(textura, UV);

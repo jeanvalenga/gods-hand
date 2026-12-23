@@ -135,11 +135,11 @@ static func material_de_corte(original: Material) -> Material:
 	if not original is BaseMaterial3D:
 		return original
 	var m := original as BaseMaterial3D
-	var chave := [m.albedo_color, m.albedo_texture, m.vertex_color_use_as_albedo, m.roughness, m.metallic_specular, m.uv1_scale, m.uv1_offset]
+	var chave := [m.albedo_color, m.albedo_texture, m.vertex_color_use_as_albedo, m.roughness, m.metallic_specular, m.uv1_scale, m.uv1_offset, m.emission_enabled]
 	if not cortes.has(chave):
 		var novo := ShaderMaterial.new()
 		novo.shader = CORTE
-		novo.set_shader_parameter("cor", m.albedo_color)
+		novo.set_shader_parameter("cor", Color(0, 0, 0, 0) if m.emission_enabled else m.albedo_color)
 		if m.albedo_texture:
 			novo.set_shader_parameter("textura", m.albedo_texture)
 		novo.set_shader_parameter("cor_do_vertice", m.vertex_color_use_as_albedo)
