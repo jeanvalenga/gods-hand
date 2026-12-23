@@ -110,15 +110,20 @@ func formar_arvore(corpo: RigidBody3D, caixa: AABB, escala: Vector3) -> void:
 	corpo.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	corpo.center_of_mass = Vector3.UP * altura * 0.5
 
+# Uma vez por modelo, no carregamento (avora.preparar_ilha): são uns 60 ms.
+static func preparar_cascos(pedra: Node3D) -> void:
+	for parte: MeshInstance3D in pedra.find_children("*", "MeshInstance3D", true, false):
+		if not cascos.has(parte.mesh):
+			cascos[parte.mesh] = parte.mesh.create_convex_shape(true, true).points
+
 func formar_pedra(corpo: RigidBody3D, pedra: Node3D) -> void:
 	corpo.mass = 40.0 + 260.0 * v.mao.peso_da_pedra(pedra, v.caixas[pedra])
 	corpo.physics_material_override = material_pedra
 	corpo.gravity_scale = GRAVIDADE_DA_PEDRA / 9.8
 	# Resistência ao rolar: solta numa encosta ela desce uns metros e para, em vez de ir até o mar.
 	corpo.angular_damp = 1.5
+	preparar_cascos(pedra)
 	for parte: MeshInstance3D in pedra.find_children("*", "MeshInstance3D", true, false):
-		if not cascos.has(parte.mesh):
-			cascos[parte.mesh] = parte.mesh.create_convex_shape(true, true).points
 		var casco := ConvexPolygonShape3D.new()
 		casco.points = Transform3D(Basis.from_scale(pedra.scale), Vector3.ZERO) * parte.transform * (cascos[parte.mesh] as PackedVector3Array)
 		var forma := CollisionShape3D.new()
@@ -136,11 +141,17 @@ func avancar(arvore: Node3D, dt: float) -> bool:
 	arvore.global_transform = Transform3D(corpo.global_basis.orthonormalized() * Basis.from_scale(d.escala), corpo.global_position)
 	v.voos[arvore] = corpo.linear_velocity
 	var base := corpo.global_position
-	if base.y < -3.0:
+	var solo = v.solo_em(base)
+	# Sem chão acima da água: some no mar, também na água rasa, onde o fundo a seguraria para sempre.
+	if base.y < -3.0 or (solo == null and base.y < -0.5):
 		encerrar(arvore)
 		v.pousar(arvore, null, corpo.linear_velocity)
 		return true
-	var solo = v.solo_em(base)
+	# Começou dentro da caixa de um lote e foi empurrada para baixo do chão: volta para cima dele.
+	if solo != null and corpo.global_position.y < solo.y - 1.0:
+		corpo.global_position.y = solo.y + v.caixas[arvore].size.y * d.escala.y
+		corpo.linear_velocity = Vector3.ZERO
+		base = corpo.global_position
 	var no_chao: bool = solo != null and base.y - solo.y < 2.5
 	if no_chao and v.armazens.proximo(Vector2(base.x,base.z)):
 		var vel := corpo.linear_velocity
@@ -159,7 +170,7 @@ func avancar(arvore: Node3D, dt: float) -> bool:
 	var parada: bool = corpo.sleeping or d.devagar >= PARADA_S
 	if d.quadros >= MINIMO_QUADROS and parada and (no_chao or corpo.sleeping or d.devagar >= PARADA_APOIADA):
 		encerrar(arvore)
-		v.pousar(arvore, solo if solo != null else base, Vector3.ZERO, false, true, true)
+		v.pousar(arvore, solo if solo != null or base.y <= 0.6 else base, Vector3.ZERO, false, true, true)
 		return true
 	return false
 
@@ -174,8 +185,11 @@ func bater_em_pessoas(pedra: Node3D, d: Dictionary) -> void:
 	var agora: Vector3 = corpo.global_position + corpo.global_basis.orthonormalized() * (v.caixas[pedra].get_center() * d.escala)
 	var raio: float = maxf(0.3, v.caixas[pedra].size.y * d.escala.y * 0.5)
 	var batidas: Dictionary = pedra.get_meta("batidas", {})
+	var alcance: float = raio + antes.distance_to(agora) + 1.0
 	for m in v.rotinas.moradores:
 		var pessoa: Node3D = m.corpo
+		if absf(pessoa.position.x - agora.x) > alcance or absf(pessoa.position.z - agora.z) > alcance:
+			continue
 		if not pessoa.visible or pessoa == v.segurado or pessoa == v.tutu.carga:
 			continue
 		if v.tempo - float(batidas.get(pessoa.get_instance_id(), -INF)) < INTERVALO_BATIDA:
@@ -223,6 +237,9 @@ func encerrar(arvore: Node3D) -> void:
 	corpo.queue_free()
 	if corpos.is_empty():
 		limpar_obstaculos()
+	else:
+		# Parada, ela já vale como obstáculo para as que ainda rolam.
+		relogio_obstaculos = REFAZER
 
 func giro_de(arvore: Node3D) -> Vector3:
 	return corpos[arvore].corpo.angular_velocity if arvore in corpos else Vector3.ZERO

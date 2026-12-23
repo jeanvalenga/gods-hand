@@ -144,6 +144,56 @@ func testar() -> void:
 	jogar(v, pedra, Vector3(190, 6, 0), Vector3(20, 0, 0))
 	await voar(v, pedra)
 	conferir(not is_instance_valid(pedra) or pedra.is_queued_for_deletion(), "No mar ela some")
+	# Água rasa: o fundo não segura a pedra (ela ficava em `reservas` sem ninguém poder buscar).
+	var rasas := 0
+	var presas := 0
+	for k in 60:
+		if rasas >= 4 or pedras(v).size() < 4:
+			break
+		var rumo := Vector2.from_angle(TAU * k / 60)
+		var beira = null
+		for d in range(40, 200, 2):
+			var q := Vector2(5, 22) + rumo * d
+			if v.solo_em(Vector3(q.x, 0, q.y)) == null:
+				beira = q + rumo * 1.5
+				break
+		if beira == null:
+			continue
+		pedra = pedras(v)[0]
+		jogar(v, pedra, Vector3(beira.x, 2.0, beira.y), Vector3.ZERO)
+		await voar(v, pedra)
+		rasas += 1
+		if is_instance_valid(pedra) and not pedra.is_queued_for_deletion() and pedra.position.y < 0.0:
+			presas += 1
+	conferir(rasas > 0 and presas == 0, "Água rasa: nenhuma presa no fundo (%d soltas)" % rasas)
+	# Em cima de casa e de outra pedra: acomodada ao lado, apoiada no chão, sem ficar meio enterrada.
+	var pior_folga := INF
+	for k in 6:
+		pedra = pedras(v)[0]
+		var alvo: Vector3 = s.centro + Vector3.UP * (s.meia.y + 2.0) if k % 2 == 0 else meio(v, pedras(v)[1]) + Vector3.UP * 2.0
+		jogar(v, pedra, alvo, Vector3(k * 0.4 - 1.0, 0, 0.5))
+		await voar(v, pedra)
+		var baixo := INF
+		for ponto: Vector3 in v.arvores.cascos.values()[0]:
+			var q := pedra.to_global(ponto)
+			var chao = v.solo_em(q)
+			if chao != null:
+				baixo = minf(baixo, q.y - chao.y)
+		pior_folga = minf(pior_folga, baixo)
+	conferir(pior_folga > -0.3, "Acomodada ao lado: não fica enterrada (pior %.2f m)" % pior_folga)
+	# Armazém confirmado em cima de uma pedra ainda rolando: ela não é empurrada para baixo do chão.
+	var sumiram := 0
+	for k in 12:
+		pedra = pedras(v)[0]
+		var solo_do_lote: Vector3 = v.solo_em(campo + Vector3(0, 0, 10))
+		var lote_novo := Rect2(solo_do_lote.x - 3.4, solo_do_lote.z - 3.4, 6.8, 6.8)
+		jogar(v, pedra, solo_do_lote + Vector3(randf_range(-3, 3), 0.8, randf_range(-3, 3)), Vector3(2, 0, 1))
+		await voar(v, pedra, 6)
+		v.fixos.append(lote_novo)
+		await voar(v, pedra)
+		v.fixos.erase(lote_novo)
+		sumiram += int(not is_instance_valid(pedra) or pedra.is_queued_for_deletion())
+	conferir(sumiram == 0, "Lote novo em cima de pedra rolando: nenhuma some (%d de 12)" % sumiram)
 	# Em 3×, mais passos por segundo: mesma física.
 	pedra = pedras(v)[0]
 	v.set_physics_process(true)

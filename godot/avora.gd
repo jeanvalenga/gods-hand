@@ -581,6 +581,7 @@ func escalar_ilha() -> void:
 			fator = Escala.ARVORE
 		elif nome == "pedra":
 			fator = Escala.PEDRA
+			arvores.preparar_cascos(objeto)
 		if fator != 1.0:
 			objeto.basis = objeto.basis * fator
 
@@ -1208,6 +1209,8 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			var lado = lugar_ao_lado(lote_embaixo, em_cima, 1.0, objeto)
 			if lado != null:
 				objeto.position = lado
+				if pedra:
+					apoiar_pedra(objeto)
 				solo = lado
 				ao_lado = true
 	var p := Vector2(solo.x,solo.z)
@@ -1484,6 +1487,11 @@ func sobreposto_na_fisica(objeto: Node3D) -> bool:
 				return true
 	return false
 
+# Pedra girada pela física: a origem dela não fica na base, então o meio é que vai à altura do raio.
+func apoiar_pedra(pedra: Node3D) -> void:
+	var caixa: AABB = caixas[pedra]
+	pedra.position.y += maxf(0.3, caixa.size.y * pedra.scale.y * 0.5) - (pedra.basis * caixa.get_center()).y
+
 func acomodar(objeto: Node3D, ponto: Vector3, manter := false) -> void:
 	var arvore: bool = objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb")
 	var deitada := arvore_deitada(objeto)
@@ -1514,6 +1522,8 @@ func acomodar(objeto: Node3D, ponto: Vector3, manter := false) -> void:
 			var solo = solo_em(candidato)
 			if solo != null:
 				objeto.position = solo
+				if objeto.scene_file_path.ends_with("/pedra.glb"):
+					apoiar_pedra(objeto)
 				if deitada:
 					objeto.position.y += 0.85 * objeto.scale.x
 				return
