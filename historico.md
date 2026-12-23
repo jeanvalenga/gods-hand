@@ -2,6 +2,18 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Rodada 3D · plantio, colheita e entrega (23 dez)
+
+Pelo Claude, com revisão separada (nenhum 🔴; dois 🟡 corrigidos).
+
+- `campos.gd`: estágio `PREPARO` depois da ceifa; `trabalho` (2,7 s por m², ceifa e preparo), `feixes` (comida cortada à espera) e a conta exata da safra pelo andamento do corte. `convocar` chama os livres por `rotinas.reservar`, um por campo antes do segundo, até `PARTE_NO_CAMPO` (40%) da vila. A ceifa vem de um lado e o preparo volta; o aldeão acompanha a beira. Restolho e feixes em MultiMesh, sem malha nova por passo.
+- `celeiros.gd`: `acesso(n)` escolhe a célula de entrega. Olha as células livres até 2 m em volta do lote, separa em pedaços contínuos e testa cada pedaço uma vez até a praça, o da porta primeiro (guardado 8 s). `rota`, `partir`, `chegada` e `despachar`, com vaga reservada no celeiro (`Saldo.entradas`).
+- `rotinas.gd`: `Morador.campo`, `vaga` e `trigo` (separado de `carga`, que é sempre madeira ou pedra). Interrompido, ele guarda o trigo e retoma: celeiro, senão devolve a um campo, senão leva pra casa e tenta de novo a cada 10 s.
+- Celeiro cheio: o campo segura até uma safra em feixes e replanta; a seguinte espera em pé. Celeiro demolido: quem vinha entregar vai pra outro. Campo demolido: os feixes vão pros celeiros com espaço, o resto se perde (a dica avisa).
+- Save: campos opcionais, com validação; saves da 3C abrem.
+- Espiga do dourado refeita (fuso com barbas, no lugar do losango): de ~10 mil para ~24 mil triângulos por campo dourado.
+- Revisão separada: campo cercado gastava rotas impossíveis a cada 5 s (até 61 ms num passo) e agora é conferido antes, de dentro pra fora; quem passeava com trigo por não ter porta alcançável demorava a entregar depois de o celeiro reabrir. Dela também: 37 idas e voltas de save iguais, 131 arremessos de aldeão, 110 moradores por um dia inteiro com passo médio de 2,2 ms.
+
 ## Correções da revisão do GPTÉCO e ímã das construções (22 dez, noite)
 
 Pelo Claude, com a revisão do GPTÉCO das correções 1 a 5 (todas aprovadas, 17 execuções OK) e o save do Jean da estrada parada.

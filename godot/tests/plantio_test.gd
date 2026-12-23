@@ -108,7 +108,7 @@ func abrir_de_novo(v, lote: Rect2) -> void:
 	v.celeiros.acessos.clear()
 
 func testar() -> void:
-	var casos := {ciclo=testar_ciclo, equipes=testar_equipes, noite=testar_noite, cheio=testar_cheio, apertado=testar_apertado, save=testar_save, martelo=testar_martelo}
+	var casos := {ciclo=testar_ciclo, equipes=testar_equipes, noite=testar_noite, cheio=testar_cheio, cercado=testar_cercado, apertado=testar_apertado, save=testar_save, martelo=testar_martelo}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in casos:
 		if pedidos.is_empty() or nome in pedidos:
@@ -233,6 +233,28 @@ func testar_cheio() -> void:
 	v.campos.mudar(c, Campos.BROTO)
 	ate(v, 200.0, func(): return s.quantidade == 200)
 	conferir(s.quantidade == 200 and comida(v) == 215, "Só cabem 5: leva 5 e os outros 15 ficam no campo (%d)" % c.feixes)
+	v.queue_free()
+	await process_frame
+
+# Campo cercado: não gasta rotas impossíveis, avisa no painel e volta a chamar quando abre.
+func testar_cercado() -> void:
+	var v = await ilha()
+	var c = campo(v, Campos.DOURADO, 20)
+	var muros := []
+	var fora: float = c.meia.x * 1.5 + 2.0
+	for lado in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+		var meio: Vector2 = c.centro + lado * fora
+		var tamanho := Vector2(1.0, 2 * fora + 2) if lado.x != 0 else Vector2(2 * fora + 2, 1.0)
+		muros.append(Rect2(meio - tamanho * 0.5, tamanho))
+	for muro in muros:
+		fechar(v, muro)
+	ate(v, 30.0, func(): return false)
+	conferir(not c.alcancavel and v.campos.trabalhadores(c) == 0 and c.trabalho == 0.0 and not v.rotinas.tentativas.has(c.no.get_instance_id()), "Campo cercado não chama ninguém nem tenta rotas")
+	conferir(tr("CAMPO_SEM_CAMINHO") in v.campos.texto(c), "Painel avisa que ninguém chega ao campo")
+	for muro in muros:
+		abrir_de_novo(v, muro)
+	var t := ate(v, 90.0, func(): return c.trabalho > 0.0)
+	conferir(t < 90.0, "Abriu passagem: a colheita começa")
 	v.queue_free()
 	await process_frame
 

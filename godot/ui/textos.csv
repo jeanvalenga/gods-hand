@@ -196,6 +196,7 @@ CAMPO_PREPARANDO,plantando (%d%%)
 CAMPO_FEIXES,%d de comida em feixes
 CAMPO_SEM_CELEIRO," (celeiros cheios)"
 CAMPO_SEM_ACESSO," (celeiro sem acesso)"
+CAMPO_SEM_CAMINHO,ninguém consegue chegar aqui
 CAMPO_COLHE_EM,colhe em ~%d min
 CAMPO_TRABALHADORES,Trabalhadores %d/%d
 CAMPO_ALIMENTA,Alimenta ≈%d

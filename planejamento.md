@@ -107,7 +107,7 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | Velocidades | Pausa, 1×, 2× e 3× já na 3A. Câmera, mão e interface respondem igual em todas. Atenção ao desempenho e à física em 3×. |
 | Ilha inicial | Celeiro pronto com 60 de comida. ~~Três campos do mapa funcionando em estágios diferentes~~ (Jean, 22 dez à noite: saem da partida nova; o jogador constrói os campos). **Futura ilha introdutória:** campos iniciais fixos, sem demolir nem copiar, em estágios diferentes, pra apresentar a agricultura. |
 
-**Medir na 3E (GPTÉCO).** Quantos moradores cada campo sustenta e quantos minutos duram os 60 de comida iniciais, para saber se o jogador aprende antes da primeira crise.
+**Medir na 3E (GPTÉCO; primeiros números da 3D no [backlog](backlog.md#entregas-da-alpha)).** Quantos moradores cada campo sustenta e quantos minutos duram os 60 de comida iniciais, para saber se o jogador aprende antes da primeira crise.
 
 **Tamanho dos campos (GPTÉCO, revisão da 3A, 22 dez).** Manter os campos atuais do mapa (~86 m², ~26 de comida por colheita) e dimensionar a economia para **5 a 6 campos aos 40 moradores**, conforme os agricultores e as entregas. A ideia é o jogador precisar ampliar a lavoura durante a partida. Conta com consumo de 0,25 por minuto:
 

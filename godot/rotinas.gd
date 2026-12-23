@@ -2643,7 +2643,12 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				m.sem_tarefa = true
 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
 		"passeio_pausa":
-			continuar_passeio(m)
+			# 3D: passeando com trigo porque nada o aceitava (nem a porta de casa abria caminho).
+			if m.trigo > 0 and vila.celeiros.aceita(1):
+				m.esperar()
+				decidir(m)
+			else:
+				continuar_passeio(m)
 		"espera":
 			m.tempo = 2
 			decidir(m)

@@ -63,6 +63,9 @@ class Campo:
 	var ceifado := 0
 	var feixes := 0
 	var sem_saida := 0.0
+	# Há caminho da praça até o campo? Conferido de tempos em tempos, quando ele precisa de gente.
+	var alcancavel := true
+	var conferido_em := -INF
 	var restolho: MultiMeshInstance3D
 	var montes: MultiMeshInstance3D
 	# Altura do chão no espaço do campo (x, z -> y). As plantas (e a terra dos campos do mapa) são
@@ -207,7 +210,7 @@ func convocar(livres: Array) -> void:
 			ocupadas.get_or_add(m.campo, []).append(m.vaga)
 			total += 1
 	var limite := maxi(2, floori(r.moradores.size() * PARTE_NO_CAMPO))
-	var abertos := lista.filter(func(c): return pedido(c) > ocupadas.get(c, []).size())
+	var abertos := lista.filter(func(c): return pedido(c) > ocupadas.get(c, []).size() and com_caminho(c))
 	for n in MAX_VAGAS:
 		for c: Campo in abertos.duplicate():
 			if livres.is_empty() or r.orcamento <= 0 or total >= limite:
@@ -230,6 +233,16 @@ func convocar(livres: Array) -> void:
 			m.posto_no_campo = Vector2.INF
 			tomadas.append(vaga)
 			total += 1
+
+# Campo cercado sem passagem não chama ninguém: três rotas impossíveis por tentativa varriam a ilha
+# inteira. A busca sai do campo, então num pedaço fechado ela acaba logo.
+func com_caminho(c: Campo) -> bool:
+	var r = v.rotinas
+	if r.relogio - c.conferido_em >= ESPERA_SEM_SAIDA:
+		c.conferido_em = r.relogio
+		var celula: Vector2i = r.perto(r.plano(posto(c, 0)))
+		c.alcancavel = r.mapa.is_in_boundsv(celula) and r.celula_acessivel(celula)
+	return c.alcancavel
 
 # Onde está a beira do trabalho, no z do campo: a ceifa vem da borda +z para a -z e o preparo volta.
 func beira(c: Campo) -> float:
@@ -524,6 +537,8 @@ func texto(c: Campo) -> String:
 		if not v.celeiros.aceita(1):
 			feixes += tr("CAMPO_SEM_CELEIRO") if v.celeiros.locais.values().all(func(s): return s.vagas() <= 0) else tr("CAMPO_SEM_ACESSO")
 		partes.append(feixes)
+	if c.estagio >= DOURADO and not c.alcancavel:
+		partes.append(tr("CAMPO_SEM_CAMINHO"))
 	partes.append(tr("CAMPO_TRABALHADORES") % [trabalhadores(c), vagas(c.area())])
 	partes.append(tr("CAMPO_ALIMENTA") % alimenta(c.area()))
 	if c.chuva:
