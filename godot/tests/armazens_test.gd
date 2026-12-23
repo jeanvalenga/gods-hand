@@ -669,6 +669,21 @@ func testar_tutu_repetindo() -> void:
 	var dep: Node3D = a.inicial
 	var s = a.saldo(dep, "madeira")
 	s.quantidade = 100
+	# Jean, 23 dez: armazém em 100 e pátio vazio, ele não busca nem arranca.
+	var perto: Node3D = r.reservas.keys().filter(func(n): return v.arvores.usa_corpo(n) and n not in v.voos)[0]
+	conferir(v.lenha.cabe_no_patio(dep, "madeira", 4) >= 4 and not t.tem_lugar(4) and t.onde_guardar(4).is_empty(), "Armazém em 100: o pátio não chama o Tutu")
+	t.arvore = perto
+	t.corpo.position = perto.position + Vector3(0.5, 0, 0)
+	t.atualizar(0.05, null)
+	conferir(t.carga == null and t.arvore == null and perto not in v.voos, "Armazém em 100: não arranca a árvore")
+	# Outro armazém com espaço vale.
+	var ficha: Node3D = Node3D.new()
+	v.add_child(ficha)
+	ficha.position = dep.position
+	a.locais[ficha] = {madeira=preload("res://saldo.gd").new("madeira", 100), pedra=preload("res://saldo.gd").new("pedra", 50)}
+	conferir(t.tem_lugar(4) and t.onde_guardar(4).get("local") == ficha, "Espaço em qualquer armazém vale")
+	a.locais.erase(ficha)
+	ficha.free()
 	conferir(v.lenha.excedente(24, dep, "madeira") == 0, "Pátio com 24 de 32")
 	var do_patio: Array = v.lenha.pilhas.keys().filter(func(n): return v.lenha.do_patio(n, dep, "madeira"))
 	var no_patio := func() -> int: return do_patio.reduce(func(soma, n): return soma + v.lenha.pilhas[n].quantidade, 0)
@@ -714,7 +729,25 @@ func testar_tutu_repetindo() -> void:
 		anterior = t.carga
 	print("Tutu em 10 min: ", viagens, " viagens, ", largadas, " largadas, madeira ", s.quantidade, ", pátio ", no_patio.call())
 	conferir(viagens > 0 and largadas == 0, "Nenhum tronco largado sem entregar")
-	conferir(viagens <= 9, "Só busca quando cabem 4 (30 gastas, no máximo 9 viagens)")
+	conferir(viagens <= 8 and no_patio.call() == 32, "Só busca quando cabem 4 no armazém; o pátio fica como está")
+	# Enche com ele no caminho e sem o destino: entrega no pátio uma vez, e não volta a buscar.
+	s.quantidade = 100
+	v.lenha.pilhas[do_patio[0]].quantidade = 8
+	var levado: Node3D = arvores.pop_back()
+	r.reservas[levado] = 12
+	t.carga = levado
+	for i in 60 * 20:
+		t.atualizar(0.05, null)
+		if t.carga == null:
+			break
+	conferir(t.carga == null and no_patio.call() == 28, "Encheu no caminho: entrega uma vez no pátio")
+	var repegou := false
+	for i in 60 * 20:
+		t.espera = 0
+		t.vitima = null
+		t.atualizar(0.05, null)
+		repegou = repegou or t.arvore != null
+	conferir(not repegou, "Armazém em 100: não repega, mesmo com espaço no pátio")
 	# Trava: largou sem entregar, fica 90 s sem buscar mesmo com lugar; e não leva o mesmo tronco pra sempre.
 	s.quantidade = 0
 	var preso: Node3D = arvores.pop_back()

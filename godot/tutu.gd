@@ -190,21 +190,25 @@ func reservar_entrega(n: Node3D, qtd: int, rota: PackedVector2Array) -> void:
 # que estiver levando, com a madeira que sobrou, pros aldeões pegarem depois.
 # 23 dez (print e save do Jean): o lugar é pra carga inteira. Com 1 vaga ele trazia 4, largava o resto do
 # lado do armazém e pegava de novo, sem fim.
-func onde_guardar(qtd: int) -> Dictionary:
+# Jean, 23 dez ("Parar no 100"): só sai atrás de madeira com vaga em armazém. O pátio (com_patio) fica só
+# pra carga que já está com ele quando perde o destino.
+func onde_guardar(qtd: int, com_patio := false) -> Dictionary:
 	var locais = vila.armazens
 	# Vaga de armazém primeiro; se a carga não couber num só, o resto segue pro próximo.
 	if locais.vagas("madeira") >= qtd:
 		var viagem: Dictionary = locais.rota(corpo.position, "madeira", true)
 		if not viagem.is_empty() and viagem.saldo.vagas() > 0:
 			return viagem
-	# Depois, um armazém onde caiba tudo contando o pátio.
-	var com_patio: Dictionary = locais.rota(corpo.position, "madeira", true, qtd)
-	if com_patio.is_empty() or not vila.lenha.cabe_tudo(com_patio.local, "madeira", qtd):
+	if not com_patio:
 		return {}
-	return com_patio
+	# Depois, um armazém onde caiba tudo contando o pátio.
+	var patio: Dictionary = locais.rota(corpo.position, "madeira", true, qtd)
+	if patio.is_empty() or not vila.lenha.cabe_tudo(patio.local, "madeira", qtd):
+		return {}
+	return patio
 
 func tem_lugar(qtd := 1) -> bool:
-	return vila.armazens.vagas("madeira") >= qtd or vila.armazens.locais.keys().any(func(n): return vila.lenha.cabe_tudo(n, "madeira", qtd))
+	return vila.armazens.vagas("madeira") >= qtd
 
 # Larga o tronco aqui, com a madeira que ele ainda tem, e volta a brincar. Trava contra repetição: não
 # conseguiu entregar, fica um tempo sem buscar madeira.
@@ -219,7 +223,7 @@ func levar_madeira(p: Vector2) -> void:
 	var qtd: int = vila.lenha.rendimento(carga)
 	if not armazem:
 		# Perdeu o destino (ou carregou um save): procura outro lugar antes de largar o tronco.
-		var viagem := onde_guardar(qtd)
+		var viagem := onde_guardar(qtd, true)
 		if viagem.is_empty():
 			largar_tronco()
 			return
@@ -231,7 +235,7 @@ func levar_madeira(p: Vector2) -> void:
 	var sobra: int = vila.armazens.receber(n,"madeira",qtd)
 	if sobra > 0:
 		vila.rotinas.reservas[carga] = sobra
-		var outra := onde_guardar(sobra)
+		var outra := onde_guardar(sobra, true)
 		if not outra.is_empty() and outra.local != n:
 			reservar_entrega(outra.local,sobra,outra.caminho)
 			return
@@ -389,7 +393,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 		espera -= dt
 		if espera <= 0:
 			espera = randf_range(16,26)
-			# Sem lugar pra madeira (armazéns e pátios cheios), não vai buscar árvore. Revisão do GPTÉCO
+			# Sem lugar pra madeira (armazéns cheios), não vai buscar árvore. Revisão do GPTÉCO
 			# (22 dez): a vontade de ajudar e o lugar pra guardar são decisões separadas. Quis ajudar e não
 			# tem lugar: só passeia e brinca (antes caía em escolher_vitima e o Tutu bondoso arremessava).
 			if randf() < chance():

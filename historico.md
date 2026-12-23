@@ -10,7 +10,7 @@ Pelo Claude, com o print e o save do Jean: armazém em 100 e o Tutu ao lado das 
 - **Causa 2:** `tem_lugar` aceitava qualquer vaga. Com 1 a 3 vagas e o pátio cheio ele trazia 4, entregava uma parte, largava o resto e pegava o mesmo tronco depois.
 - **Correção:** `lugar_de_arvore(q, com_tutu)`; `madeira.cabe_tudo` e `tutu.onde_guardar` exigem lugar pra carga inteira (vagas primeiro, pátio depois). Trava geral: largou sem entregar ou passou 90 s com o mesmo tronco, fica 90 s sem buscar.
 - **Teste:** `testar_tutu_repetindo` em `armazens_test`. Em 10 min simulados, o código anterior fazia 32 viagens com 23 troncos largados; agora são 7 e nenhum.
-- **Não mudou:** com o armazém cheio o Tutu ainda completa as 2 pilhas do pátio, como combinado em 22 dez.
+- **Parar no 100** (decisão do Jean no mesmo dia): o Tutu só sai atrás de madeira com vaga pra carga em armazém, qualquer um deles. O pátio só recebe a carga que já estava com ele quando encheu. Troca a regra de 22 dez, em que ele completava as 2 pilhas. Pedra não muda: o Tutu não carrega pedra.
 
 ## Estrada recusada ao lado de casa girada (23 dez)
 
