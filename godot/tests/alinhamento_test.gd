@@ -57,7 +57,10 @@ func saves() -> void:
 	var e = Deus.new()
 	e.carregar(salvo)
 	conferir(Deus.valido(salvo) and e.alinhamento == d.alinhamento and e.repetidos == d.repetidos, "Save novo guarda o valor fino e as repetições")
-	for ruim in [{alinhamento = "a"}, {alinhamento = NAN}, {alinhamento_fino = 10001}, {alinhamento_fino = 3.5}, {repetidos = 3}, {repetidos = {"nada": 1.0}}, {repetidos = {"casa": -1.0}}, {repetidos = {"casa": INF}}]:
+	var sobra := salvo.merged({repetidos = {"ato_antigo": 2.0, "casa": 1.0}}, true)
+	e.carregar(sobra)
+	conferir(Deus.valido(sobra) and e.repetidos == {"casa": 1.0}, "Ato que não existe mais não estraga o save")
+	for ruim in [{alinhamento = "a"}, {alinhamento = NAN}, {alinhamento_fino = 10001}, {alinhamento_fino = 3.5}, {repetidos = 3}, {repetidos = {"casa": -1.0}}, {repetidos = {"casa": INF}}]:
 		conferir(not Deus.valido(salvo.merged(ruim, true)), "Recusa %s" % ruim)
 
 # Quantas vezes cada ato acontece numa ilha de 50 min (meta de 40 a 60 min até 40 moradores), espalhadas pelo tempo,

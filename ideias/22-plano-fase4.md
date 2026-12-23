@@ -187,11 +187,17 @@ A última coluna desconta 3 agricultores. Três leituras:
 - **O que o plano não dizia e ficou assim** (23 dez): o casal provisório é um homem e uma mulher morando juntos; o bebê vai pra casa dos pais ou pra mais perto com vaga, sempre com um adulto, e um adulto se muda junto pra casa vazia quando só ela tem vaga; criança reza como os outros; saia e cabelo aparecem de longe também, no mesmo lote.
 - **Pronto quando:** terminar uma casa não cria ninguém; o painel conta adultos e crianças; idade certa depois de salvar e carregar.
 
+### 4B.1 · Ofício na mão, mural, chuva e alinhamento (feita em 23 dez)
+
+Trocar soltando em outro trabalho, sem volta a livre; uma árvore basta; aba Vila no mural; uma fase do trigo por chuva; alinhamento lento. Decisões em [planejamento](../planejamento.md#decisões-da-noite-de-23-dez-depois-da-4b): **valem sobre o que estiver diferente abaixo.**
+
 ### 4C · Famílias
+
+- **Novo em 23 dez à noite:** soltar em cima de qualquer sexo dá o ofício; sem par compatível, ele procura sozinho. Criança secreta só com zero alternativas, sem nenhum aviso ao jogador. Viúvo forma outro par. Parentesco de verdade. Criança não reza. Resolver aqui o 🟡 do GPTÉCO: dois homens numa casa e duas mulheres em outra não formam casal (`familias.gd`, mudança de casa).
 
 - Soltar um adulto sobre outro cria o reprodutor e, quando dá, o par. Os dois se mudam pra mesma casa. O reprodutor larga o trabalho; o par mantém o ofício. Barriga em três estágios, só de perto. Parto em casa.
 - Vaga reservada pro bebê desde o começo da gravidez, **na casa dos pais e um por vez**, que é o que cabe em 3 vagas. O próximo filho espera o anterior crescer ou se mudar.
-- Coração na casa mostra onde há um par reprodutor. Tirar o ofício no marco não interrompe gravidez. Reprodutor que perde o par procura outro.
+- Coração na casa mostra onde há um par reprodutor. Trocar o ofício não interrompe gravidez. Reprodutor que perde o par procura outro.
 - Avisos com causa: sem reprodutor, sem casa ou sem comida.
 - **Aviso antes de estagnar** (como detectar, a testar na 4C): há casa com vaga e comida, e menos de 1 reprodutor a cada 5 adultos. Primeira vez só depois do primeiro bebê, pra não cair em cima do começo; texto suave ("A vila cresce devagar. Mais reprodutores aceleram") e some quando o jogador reage ou dispensa. Na simulação, quem segue essa proporção chega a 40 aos 55 min. Zero reprodutor avisa na hora.
 - O + do marco pro reprodutor, com escolha automática do par.
@@ -216,6 +222,8 @@ A última coluna desconta 3 agricultores. Três leituras:
 - **Pronto quando:** um dia comum não cansa ninguém além do normal, inclusive quem mora longe.
 
 ### 4F · Velhice e fechamento
+
+- **NPCs refeitos (Jean, 23 dez): homem, mulher, criança e velho**, quatro modelos de verdade no lugar do corpo único com peças trocadas. Fazer os quatro juntos, com o mesmo traço e o mesmo esqueleto, pra parecerem da mesma vila. Regras: comparar de perto com os vizinhos antes de subir ([regra de modelo 3D](../AGENTS.md#regra-de-modelo-3d-novo)); aldeão perto da câmera é o que mais pesa no FPS hoje, então contar triângulos, ossos e materiais por corpo, manter o lote de longe e medir FPS antes e depois.
 
 - Idoso anda mais devagar, sai do ofício pesado e morre de velhice em casa, com datas espalhadas pra não morrerem juntos.
 - Refugiados só no caso já aprovado. Aviso cedo quando faltam casais jovens ou casas, porque é assim que vilas parecidas definham em outros jogos.

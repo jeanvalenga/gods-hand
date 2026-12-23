@@ -92,7 +92,7 @@ static func valido(d: Dictionary) -> bool:
 	if d.has("alinhamento_fino") and not (d.alinhamento_fino is int and absi(d.alinhamento_fino) <= TETO):
 		return false
 	var r = d.get("repetidos", {})
-	return r is Dictionary and r.keys().all(func(ato): return ATOS.has(ato) and r[ato] is float and is_finite(r[ato]) and r[ato] >= 0.0)
+	return r is Dictionary and r.keys().all(func(ato): return ato is String and r[ato] is float and is_finite(r[ato]) and r[ato] >= 0.0)
 
 func carregar(d: Dictionary) -> void:
 	fe = d.fe
@@ -100,7 +100,11 @@ func carregar(d: Dictionary) -> void:
 	conhecimentos.assign(d.get("conhecimentos", []))
 	# Save de antes da 4B.1: o mesmo valor na tela, na escala nova.
 	alinhamento = clampi(d.get("alinhamento_fino", roundi(d.alinhamento * TETO / 100.0)), -TETO, TETO)
-	repetidos = d.get("repetidos", {}).duplicate()
+	repetidos = {}
+	for ato in d.get("repetidos", {}):
+		# Ato que saiu da tabela não estraga o save: só deixa de contar.
+		if ATOS.has(ato):
+			repetidos[ato] = d.repetidos[ato]
 	milagres.assign(d.get("milagres", ["Chuva", "Fogo"]))
 	bondade_tutu = d.get("bondade_tutu", 0.0)
 	aprendendo = d.get("aprendendo", false)

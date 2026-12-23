@@ -156,10 +156,10 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | Assunto | Decisão |
 |---|---|
 | Ordem | 4A ofícios, marco, auras e painel → 4B idade, sexo e casa → 4C reprodutor e famílias → 4D fome e avisos → 4E sono → 4F velhice, refugiados e fechamento |
-| Ofícios | Agricultor, lenhador, construtor, reprodutor (só a partir da 4C) e livre. Pedreiro depois. Soltar no campo, na mata ou na obra define; no marco da praça, volta a livre. Prévia antes de soltar. Arremessar nunca muda ofício |
+| Ofícios | Agricultor, lenhador, construtor, reprodutor (só a partir da 4C) e livre. Pedreiro depois. Soltar no campo, numa árvore (uma basta) ou na obra define, e soltar em outro trabalho troca, sem aviso, custo nem espera. Ninguém volta a livre. Prévia antes de soltar. Arremessar nunca muda ofício (Jean, 23 dez à noite) |
 | Livre | Carrega material, busca pedra, junta pilhas e desobstrui rua. Ajuda em obra **sem construtor**, um por obra, a 40%. Corta árvore raramente e não planta. Até 4 de trigo maduro por crise de comida. Profissional ocioso ajuda como livre, menos o reprodutor |
-| Reprodutor | Ofício exclusivo: sem ele, nenhuma gravidez nova. Vale pra homem e mulher, e basta um no casal. Não trabalha; cuida dos filhos, passeia e socializa. Tirar o ofício não interrompe gravidez. Troca o "filho espontâneo" e o "coração que incentiva" de 18 dez; o coração na casa vira só indicador |
-| Casal | Soltar um adulto sobre outro, com a mão parada, dá o ofício ao primeiro. O segundo vira o par se for adulto, solteiro e do sexo oposto, e mantém o ofício dele. **Se não servir, a prévia diz o motivo** |
+| Reprodutor | Ofício exclusivo: sem ele, nenhuma gravidez nova. Vale pra homem e mulher, e basta um no casal. Não trabalha; cuida dos filhos, passeia e socializa. Trocar o ofício não interrompe gravidez. Troca o "filho espontâneo" e o "coração que incentiva" de 18 dez; o coração na casa vira só indicador |
+| Casal | Soltar um adulto sobre outro, com a mão parada, dá o ofício ao que estava na mão, **seja qual for o sexo do alvo** (Jean, 23 dez à noite). Se o alvo for adulto, solteiro e compatível, forma casal e mantém o ofício dele; senão o reprodutor procura outro par sozinho |
 | Começo da campanha | 16 adultos, 8 homens e 8 mulheres, **dois reprodutores**. São de propósito insuficientes pra vitória: administrar o crescimento é parte do jogo |
 | Aviso de crescimento | Aparece **antes de a população estagnar**, com tempo de reagir, e diz a causa (falta reprodutor, casa ou comida) |
 | Tempos | 1 min pra formar casal, 6 de gravidez, 3 de recuperação, **10 de infância**. Meta de 40 moradores entre 40 e 60 min |
@@ -167,7 +167,7 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | Mural da vila | O marco da praça é um mural de avisos, sem símbolo nem nada contado por ofício (Jean, 23 dez). Ofício novo não mexe no modelo |
 | Ofícios no painel | **Só aparecem os que o jogador já desbloqueou** (Jean, 23 dez). O que falta não aparece nem apagado; entra na lista quando for liberado. Agricultor, lenhador e construtor vêm desde o começo. O que libera cada ofício novo se decide quando ele entrar |
 | Idade, sexo e casa (4B) | Criança come, ocupa vaga, conta pra vitória, brinca e não trabalha; em 10 min vira adulto livre. Pode ser pega e arremessada como qualquer um, não tem aura nem ofício e aparece à parte no painel do mural. Casa nova fica vazia até alguém se mudar. **Provisório até a 4C:** nasce um bebê a cada 30 a 45 s de uma casa com um homem e uma mulher; criança nunca mora sem adulto. A 4C precisa guardar o parentesco (hoje só o filho que ainda mora com os pais não conta como casal) |
-| Painel do marco | Contadores desde o começo; + e − por ofício a partir de 25 moradores. O + só pega gente livre e, sem ninguém, explica. Sem cotas automáticas |
+| Painel do mural | Aba Vila: população, homens, mulheres, crianças, adultos sem ofício e alinhamento; felicidade e idosos entram quando existirem (Jean, 23 dez à noite). Aba Ofícios, **até a Casa de Ofícios existir**: contadores desde o começo e o + a partir de 25 moradores, só com gente livre. Sem − e sem cotas automáticas |
 | + do reprodutor | O jogo escolhe sozinho um adulto livre e um par compatível, e explica quando não há. **A confirmar com o Jean:** só o reprodutor precisa ser livre; o par pode ter qualquer ofício e continua trabalhando |
 | Praça | Um marco só (o mural), com ofícios, contadores e a cor da crise. Maquetes de comida e moradia depois da Alpha |
 | Fome | De noite o consumo continua, mas a penalidade não se agrava. Laranja sempre abaixo de 5 min de comida. O resto como em [crises](#crises-da-alpha) |
@@ -175,6 +175,22 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | Desempenho | Medir cada rodada e o acumulado contra o fim da Fase 3, com 300 e 1.000 moradores |
 | Dificuldade | Números da 4A mantidos (GPTÉCO, 23 dez). **Depois da 4C, repetir a comparação com e sem designar aldeões** (sementes 17, 42 e 93): com reprodução, gravidez e infância a economia muda, e a meta passa a 43 a 65 min |
 | Mecânicas liberadas aos poucos | Cada mecânica nova pergunta se está liberada, pra servir à ilha introdutória. Na campanha, tudo ligado |
+
+### Decisões da noite de 23 dez (depois da 4B)
+
+Jean decidiu; o GPTÉCO e o Claude propuseram os números. **Provisório** quer dizer valor de teste, a ajustar.
+
+| Assunto | Decisão do Jean | Provisório ou proposta |
+|---|---|---|
+| Criança secreta (4C) | Se o jogador ficar com **zero** alternativas de crescer, um ou alguns NPCs geram uma criança. **O jogador nunca é informado** | Só sem nenhum casal possível entre os adultos (sexo, parentesco), gravidez ou criança crescendo que resolva. Espera de 3 min, uma por vez, intervalo entre elas, sexo que garanta casal futuro, estado no save. Refugiados como último recurso |
+| Reprodutor viúvo (4C) | | Mantém o ofício e forma outro casal depois de um luto curto. Guardar parentesco de verdade |
+| Crianças (4C) | Não rezam; só passeiam e brincam. Arremessar criança pesa mais no alinhamento (já vale) | Caminhos que ainda levam criança a rezar: `rotinas.gd` |
+| Creche e parquinho (depois) | Lugares pras crianças irem | Creche encurta o intervalo até o próximo filho do casal (3 → 2 min); parquinho é onde brincam de dia |
+| Alinhamento | Muito mais lento: **100% só lá pela terceira ilha**, conforme o ritmo do jogador | 25 a 35% na primeira ilha, 55 a 70% na segunda, 85 a 100% na terceira, sem teto por ilha. Valores em `deus.ATOS` |
+| Preços em Essência | **Na casa dos milhares no fim; pequenos por enquanto, só pra teste** | 100 de Essência por ilha no teste, 10.000 no final, com ganho e preço subindo juntos e os valores num lugar só. Madeira e pedra seguem na escala atual |
+| Casa de Ofícios | Construção que assume o painel de ofícios, liberada com Essência Divina. Antes dela, ofício só na mão e pelo mural | Depois da Fase 4, junto da primeira Essência. 40 de 100 no teste, 4.000 no final. Permite transferir profissional quando não há livre |
+| Construção nova | **A que não for básica do começo vai direto pro Livro da Criação**; os custos se regulam com o tempo | |
+| NPCs novos (4F) | Refazer os modelos: **homem, mulher, criança e velho** | Os quatro juntos, como uma família só, na rodada da velhice. Ver o plano da 4F |
 
 **Ilha introdutória (Jean, 23 dez).** Ilha 0, O Despertar: prólogo e tutorial dentro do mundo, antes da campanha. Começa com 8 moradores e termina com 10, porque o objetivo é ensinar, não crescer. Entra depois da Fase 4, das construções pendentes da Alpha (2.3 a 2.7) e do balanceamento; narrativa e cinemáticas vêm em seguida. Conteúdo na [ideia 23](ideias/23-ilha-introdutoria.md).
 
@@ -191,7 +207,7 @@ Na Fase 4, o corte é trabalho do lenhador. Aldeões sem profissão ajudam raram
 | Etapa | Objetivo |
 |---|---|
 | Alpha 0.1 | Uma ilha divertida e funcional |
-| Pós-Alpha | Essência Divina e Livro da Criação |
+| Pós-Alpha | Essência Divina e Livro da Criação (a primeira versão, com a Casa de Ofícios, vem logo depois da Fase 4: Jean, 23 dez) |
 | Campanha | Várias ilhas e adversários simples |
 | Evolução | Criaturas rivais e novas estratégias |
 | Acesso Antecipado | Venda na Steam, se estiver pronto |
@@ -202,6 +218,8 @@ Na Fase 4, o corte é trabalho do lenhador. Aldeões sem profissão ajudam raram
 O jogador leva para a ilha seguinte os conhecimentos e a Essência, mas precisa reconstruir a infraestrutura local para usá-los. Exemplo: já conhece a Escavadora, mas precisa construir uma oficina e produzir ferramentas antes de usá-la. Assim cada ilha recomeça desafiadora.
 
 ### Livro da Criação
+
+**Regra (Jean, 23 dez):** toda construção nova que não seja básica do começo entra direto aqui. A primeira é a Casa de Ofícios ([decisões](#decisões-da-noite-de-23-dez-depois-da-4b)).
 
 O catálogo vira uma árvore de conhecimentos divinos com ramos interligados:
 

@@ -313,7 +313,14 @@ static func restaurar(v, d: Dictionary) -> bool:
 	for chuva in d.chuvas:
 		v.milagres.chover(chuva.centro)
 		v.milagres.chuvas.back().merge(chuva,true)
-		v.milagres.chuvas.back().campos = chuva.get("campos",[]).map(func(i): return v.campos.de(v.construcao.historico[i].modelo)).filter(func(c): return c != null)
+		var molhados: Array = chuva.get("campos",[]).map(func(i): return v.construcao.historico[i].modelo)
+		if not chuva.has("campos"):
+			# Save de antes da 4B.1 com a chuva caindo: o campo marcado já tinha avançado e a chuva já tinha contado.
+			for i in cidade.obras.size():
+				if cidade.obras[i].get("campo",{}).get("chuva",false):
+					molhados.append(v.construcao.historico[i].modelo)
+			v.milagres.chuvas.back().util = true
+		v.milagres.chuvas.back().campos = molhados.map(func(n): return v.campos.de(n)).filter(func(c): return c != null)
 		v.milagres.chuvas.back().vapor.atualizar(chuva.tempo)
 	for bola in d.bolas:
 		posicionar(v,v.milagres.bola_de_fogo(bola.pose.origin),bola)

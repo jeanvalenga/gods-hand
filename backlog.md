@@ -277,6 +277,9 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 ### Bugs raros (resolver no balanceamento)
 
+- [ ] 🟡 **Dois homens numa casa e duas mulheres em outra não formam casal** (GPTÉCO, revisão da 4B, 23 dez): `familias.gd`, mudança de casa. Resolver na 4C, que refaz os casais.
+- [ ] 🔵 **Apontar uma árvore distante com a câmera baixa** (revisão separada da 4B.1, 23 dez): a linha da mão pega a copa até 16 m à frente do chão apontado, então soltar no gramado atrás de uma árvore pode dar lenhador. A prévia avisa; ver jogando se incomoda.
+
 - [ ] 🟡 **Alguém ainda atravessa o lote recém-posto** (revisão separada, 23 dez): `rotinas.bloquear` olha só os pontos da rota, não os trechos. Quem vem de fora em linha reta passa por cima da obra e sai do outro lado; ninguém fica preso. Correção: conferir os segmentos.
 - [ ] 🟡 **Aldeão caído flutua numa ladeira aplainada** (revisão separada, 23 dez): `chao_queda` guarda a altura antiga, 0,2 a 0,4 m por uns 3 s. Correção: somar a diferença em `chao.acomodar_objetos`.
 - [ ] 🟡 **Detalhe do painel da cidade fora da tela por um quadro** (GPTÉCO, 23 dez): na primeira vez que o mouse passa no painel, a caixa aparece em X = −157 e volta pra X = 18 no quadro seguinte (`rotinas.gd`, linhas 219 a 223 e 2814 a 2820 na 32cc1d9). Correção sugerida: `detalhe.grow_horizontal = Control.GROW_DIRECTION_END`, como no aviso de comida.

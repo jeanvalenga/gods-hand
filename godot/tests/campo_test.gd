@@ -594,6 +594,21 @@ func testar_save() -> void:
 	while not w.milagres.chuvas.is_empty():
 		w.milagres.atualizar(0.1)
 	conferir(estagio == Campos.VERDE and molhado.estagio == estagio, "A chuva que voltou do save não adianta o mesmo campo outra vez")
+	# Save de antes da 4B.1 no meio da chuva: o campo com a marca antiga também não avança outra vez.
+	var velho := capturado.duplicate(true)
+	for ch in velho.chuvas:
+		ch.erase("campos")
+		ch.erase("util")
+	for o in Arquivo.cidade_do_jogador(velho).obras:
+		if o.has("campo"):
+			o.campo.chuva = o.campo.estagio == Campos.VERDE and o.campo.tempo == 0.0
+	var antiga = await ilha()
+	Arquivo.restaurar(antiga, velho)
+	var antes_da_chuva: Array = antiga.campos.lista.map(func(c): return c.estagio)
+	while not antiga.milagres.chuvas.is_empty():
+		antiga.milagres.atualizar(0.1)
+	conferir(antiga.campos.lista.map(func(c): return c.estagio) == antes_da_chuva and antiga.deus.alinhamento == v.deus.alinhamento, "Nem a do save antigo")
+	antiga.queue_free()
 	conferir(str(voltou) == str(esperado), "Estágio, tempo e chuva de cada campo voltam iguais (%s)" % str(voltou))
 	conferir(w.campos.lista.all(func(c): return c.plantas and c.plantas.multimesh.mesh == Campos.malha(c.estagio)), "Plantas com a malha certa depois de carregar")
 	var novo: Node3D = w.construcao.prontos.keys().filter(func(k): return w.construcao.prontos[k] == "Campo")[0]

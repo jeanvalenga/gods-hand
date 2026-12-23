@@ -88,7 +88,7 @@ func de(corpo: Node3D):
 # O que aconteceria se o aldeão fosse solto aqui: {oficio, campo ou obra}, ou vazio (mantém o que tem).
 # Com dois sentidos no mesmo lugar, vale o mais perto do dedo.
 func lugar_de(chao: Variant) -> Dictionary:
-	if chao == null or not liberado():
+	if chao == null or not liberado() or no_marco(chao):
 		return {}
 	var q := Vector2(chao.x, chao.z)
 	var melhor := {}
@@ -127,8 +127,12 @@ func distancia_da_arvore(chao: Vector3) -> float:
 		if a.scene_file_path.ends_with("/pedra.glb") or a in v.lenha.caidas or a in v.voos or a == v.segurado or a == v.tutu.carga:
 			continue
 		var local := a.global_transform.affine_inverse()
-		if a in v.caixas and v.caixas[a].intersects_segment(local * olho, local * chao) != null:
-			return 0.0
+		if a in v.caixas:
+			# A caixa sem os cantos: a copa é redonda.
+			var copa: AABB = v.caixas[a]
+			var canto := Vector3(copa.size.x, 0, copa.size.z) * 0.15
+			if AABB(copa.position + canto, copa.size - canto * 2).intersects_segment(local * olho, local * chao) != null:
+				return 0.0
 		var d := q.distance_to(Vector2(a.position.x, a.position.z))
 		if d <= PERTO_DA_ARVORE and not no_predio:
 			perto = minf(perto, d)

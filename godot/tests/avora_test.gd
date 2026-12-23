@@ -1029,6 +1029,7 @@ func testar_obras(vila) -> bool:
 	print("Obras restantes ",c.obras.size()," • maior equipe ",equipe)
 	if populacao >= 16 and equipe != 3:
 		return false
+	vila.tutu.atualizar_painel()
 	if vila.deus.alinhamento != 30 or not is_equal_approx(vila.tutu.barra.value, 0.3):
 		return false
 	if r.moradores.size() != populacao or not interrompeu or c.prontos.size() != antes+3 or not c.vias.back().pronta:
@@ -1796,7 +1797,7 @@ func testar_partida() -> bool:
 	r.fe = fe_antes
 	jogo.tela.show()
 	ok = ok and r.painel.text.contains("40/42")
-	ok = ok and jogo.nivel == 2 and jogo.tela.visible and jogo.titulo.text.contains("Cidade") and not jogo.resumo.text.contains("%")
+	ok = ok and jogo.nivel == 2 and jogo.tela.visible and jogo.titulo.text.contains("Cidade") and not (jogo.resumo.text.contains("%d") or jogo.resumo.text.contains("%s"))
 	# U1: o título da vitória cabe numa linha no painel.
 	await process_frame
 	ok = ok and jogo.titulo.get_line_count() == 1 and jogo.titulo.get_minimum_size().x <= jogo.titulo.size.x + 0.5
