@@ -40,6 +40,11 @@ class Morador:
 	var posto := 0
 	var trecho := -1
 	var madeira := 0
+	# 3D: campo em que trabalha (e a vaga dele), o último posto e a comida em trigo nas costas.
+	var campo: RefCounted
+	var vaga := 0
+	var posto_no_campo := Vector2.INF
+	var trigo := 0
 	var ja_rezou := false
 	var sem_tarefa := false
 	var disponivel_em := 0.0
@@ -120,6 +125,7 @@ class Morador:
 		if not frete.is_empty():
 			suprimentos.interromper(self)
 		entrega = null
+		campo = null
 		if chamas:
 			chamas.queue_free()
 			chamas = null
@@ -839,7 +845,9 @@ static func luz_da_reza() -> SphereMesh:
 		malhas_leves.luz = luz
 	return malhas_leves.luz
 
-static func malha_da_carga(tipo: String) -> PrimitiveMesh:
+static func malha_da_carga(tipo: String) -> Mesh:
+	if tipo == "trigo":
+		return preload("res://campos.gd").malha_feixe()
 	if not malhas_leves.has(tipo):
 		var malha: PrimitiveMesh = SphereMesh.new() if tipo == "pedra" else CylinderMesh.new()
 		malha.radial_segments = 6 if tipo == "pedra" else 8
@@ -852,12 +860,17 @@ static func malha_da_carga(tipo: String) -> PrimitiveMesh:
 
 func preparar_carga(m: Morador, tipo: String) -> void:
 	m.pacote.set_meta("material",tipo)
-	for i in (3 if tipo == "pedra" else 4):
+	for i in (4 if tipo == "madeira" else 3):
 		var item := MeshInstance3D.new()
 		item.mesh = malha_da_carga(tipo)
 		if tipo == "pedra":
 			item.scale = Vector3(1, 0.45, 0.9)
 			item.position = Vector3([-0.45, 0.45, 0][i], 0.65 if i == 2 else 0.0, 0)
+		elif tipo == "trigo":
+			# Feixes deitados nas costas, espigas alternando os lados.
+			item.rotation.z = PI / 2 if i % 2 == 0 else -PI / 2
+			item.scale = Vector3.ONE * 2.6
+			item.position = Vector3(1.0 if i % 2 == 0 else -1.0, 0.75 if i == 2 else 0.0, -0.8 if i == 1 else 0.0)
 		else:
 			item.rotation.z = PI / 2
 			item.scale = Vector3(0.56, 1.25, 0.56)
@@ -1361,7 +1374,7 @@ func distribuir() -> void:
 				espaco -= m.saldo.reservas.get(m.get_instance_id(), 0)
 		elif m.saldo:
 			pedras -= m.saldo.reservas.get(m.get_instance_id(),0)
-		if not m.obra.is_empty() or ((m.carga or m.madeira) and not m.fonte):
+		if not m.obra.is_empty() or m.campo or m.trigo > 0 or ((m.carga or m.madeira) and not m.fonte):
 			continue
 		if m.fonte:
 			ocupadas[m.fonte] = true
@@ -1392,6 +1405,8 @@ func distribuir() -> void:
 	if livres.is_empty():
 		liberar_parados_para_obras()
 		return
+	# 3D: os campos chamam primeiro, com teto por campo e na vila toda (campos.PARTE_NO_CAMPO).
+	vila.campos.convocar(livres)
 	convocar_obras(livres)
 	# 3ª revisão do GPT: obra que continuou sem equipe (o livre está longe e não alcança) chama um parado.
 	liberar_parados_para_obras()
@@ -2033,8 +2048,9 @@ func posto_de_trecho(obra: Dictionary, k: int) -> Variant:
 # rota até a praça, que liga a vila inteira.
 func posto_acessivel(p: Vector2) -> bool:
 	var a := perto(p)
-	if not mapa.is_in_boundsv(a) or Vector2(a).distance_to(p) > 3:
-		return false
+	return mapa.is_in_boundsv(a) and Vector2(a).distance_to(p) <= 3 and celula_acessivel(a)
+
+func celula_acessivel(a: Vector2i) -> bool:
 	var praca := perto(vila.construcao.CENTRO)
 	return mapa.is_in_boundsv(praca) and not mapa.get_id_path(a, praca).is_empty()
 
@@ -2116,6 +2132,10 @@ func mostrar_pacote(m: Morador) -> void:
 	if m.frete.get("retirado",false):
 		itens = m.frete.qtd
 		tipo = m.frete.tipo
+	if m.trigo > 0:
+		var campos := preload("res://campos.gd")
+		itens = ceili(float(m.trigo) / campos.POR_FEIXE)
+		tipo = "trigo"
 	if itens > 0 and m.pacote.get_meta("material","") != tipo:
 		for anterior in m.pacote.get_children():
 			anterior.free()
@@ -2161,6 +2181,9 @@ func oracao_cheia() -> bool:
 	return false
 
 func decidir(m: Morador) -> void:
+	if m.trigo > 0:
+		vila.celeiros.despachar(m)
+		return
 	if m.carga > 0:
 		vila.armazens.despachar(m)
 		return
@@ -2327,6 +2350,12 @@ func andar(m: Morador, dt: float) -> void:
 			vila.suprimentos.retirar(m)
 		"entregar":
 			vila.armazens.chegada(m)
+		"lavoura":
+			vila.campos.comecar(m)
+		"levar_trigo":
+			vila.celeiros.chegada(m)
+		"devolver_trigo":
+			vila.campos.devolver(m)
 		"passear":
 			# Caiu uma pedra ou árvore no ponto durante a caminhada: não para em cima dela, segue o passeio.
 			if not parada_livre(q):
@@ -2533,6 +2562,12 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		return
 	if not m.obra.is_empty() and m.obra not in vila.construcao.obras:
 		m.esperar()
+	# 3D: o campo foi demolido. Quem já leva trigo termina a entrega.
+	if m.campo and m.campo not in vila.campos.lista:
+		if m.trigo > 0:
+			m.campo = null
+		else:
+			m.esperar()
 	if not m.caminho.is_empty() and m.estado != "entrar" and expirou(m, dt):
 		return
 	if not m.caminho.is_empty():
@@ -2540,6 +2575,9 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		return
 	if is_finite(m.direcao_final):
 		m.virar(Vector2.ZERO, dt)
+	if m.estado == "lavrar":
+		vila.campos.lavrar(m, dt)
+		return
 	if m.estado == "construir" and noite:
 		# 3A: a obra espera o dia. A equipe solta a vaga e vai dormir; o andamento fica na obra.
 		m.esperar()
@@ -2564,6 +2602,12 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			# a distribuição der (ela já o tira pela frente da casa). Sem isso, descansa mais um pouco.
 			if m.carga > 0 or m.madeira > 0:
 				atravessar_porta(m, false)
+			elif m.trigo > 0:
+				# 3D: trouxe o trigo pra casa porque nenhum celeiro o aceitava. Só sai com lugar pra ele.
+				if vila.celeiros.rota(frente_da_casa(m)).is_empty():
+					m.tempo = 2.0 * PAUSA
+				else:
+					atravessar_porta(m, false)
 			elif noite:
 				# 3A: de noite fica em casa dormindo.
 				m.sem_tarefa = true
@@ -2581,6 +2625,12 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			if m.carga > 0 or m.madeira > 0:
 				m.esperar()
 				decidir(m)
+			elif m.trigo > 0:
+				if vila.celeiros.rota(m.corpo.position).is_empty():
+					m.tempo = 2.0 * PAUSA
+				else:
+					m.esperar()
+					decidir(m)
 			elif noite:
 				m.sem_tarefa = true
 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)

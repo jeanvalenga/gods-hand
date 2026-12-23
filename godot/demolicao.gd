@@ -539,6 +539,11 @@ func resumo(a: Dictionary) -> PackedStringArray:
 	if predio in v.celeiros.locais and v.celeiros.saldo(predio).quantidade > 0:
 		var levada: int = v.celeiros.cabe_nos_outros(predio)
 		linhas.append(tr("DEMOLIR_COMIDA") % [levada, v.celeiros.saldo(predio).quantidade - levada])
+	# 3D: os feixes ceifados de um campo também vão para os celeiros com espaço.
+	var campo = v.campos.de(predio)
+	if campo and campo.feixes > 0:
+		var cabe: int = mini(campo.feixes, v.celeiros.locais.values().reduce(func(soma, s): return soma + s.vagas(), 0))
+		linhas.append(tr("DEMOLIR_FEIXES") % [cabe, campo.feixes - cabe])
 	var casa := realojamento(predio)
 	if casa.x + casa.y > 0:
 		var destinos := PackedStringArray()

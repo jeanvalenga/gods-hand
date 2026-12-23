@@ -164,6 +164,7 @@ DEMOLIR_VOLTA,Volta em pilhas: %d madeira • %d pedra
 DEMOLIR_NADA_VOLTA,Nenhum material volta
 DEMOLIR_ESTOQUE,O estoque vai pro chão: %d madeira • %d pedra
 DEMOLIR_COMIDA,Comida: %d vai pros outros celeiros • %d se perde
+DEMOLIR_FEIXES,Feixes: %d de comida vai pros celeiros • %d se perde
 DEMOLIR_MUDANCA,A situação mudou. Confira os novos dados antes de confirmar novamente.
 DEMOLIR_REALOCADO,1 morador vai para outra casa
 DEMOLIR_REALOCADOS,%d moradores vão para outras casas
@@ -188,6 +189,13 @@ CAMPO_BROTO,Broto
 CAMPO_VERDE,Verde
 CAMPO_DOURADO,Dourado
 CAMPO_PRONTO,pronto pra colher
+CAMPO_RESTOLHO,Colhido
+CAMPO_COLHENDO,colhendo (%d%%)
+CAMPO_ESPERA_PREPARO,esperando o plantio
+CAMPO_PREPARANDO,plantando (%d%%)
+CAMPO_FEIXES,%d de comida em feixes
+CAMPO_SEM_CELEIRO," (celeiros cheios)"
+CAMPO_SEM_ACESSO," (celeiro sem acesso)"
 CAMPO_COLHE_EM,colhe em ~%d min
 CAMPO_TRABALHADORES,Trabalhadores %d/%d
 CAMPO_ALIMENTA,Alimenta ≈%d
@@ -197,7 +205,7 @@ DESC_SANTUARIO,Lugar de oração perto das casas. Deixa o deus mais bondoso.
 DESC_TOTEM,Lugar de oração perto das casas. Deixa o deus mais cruel.
 DESC_ARMAZEM,Guarda madeira e pedra perto das obras.
 DESC_CELEIRO,Guarda até 200 de comida. Sem comida ninguém nasce.
-DESC_CAMPO,"Trigo que cresce sozinho em três estágios: broto, verde e dourado. A chuva adianta um estágio por safra."
+DESC_CAMPO,"Trigo que cresce sozinho até ficar dourado. Aldeões livres colhem, levam pro celeiro e plantam de novo. A chuva adianta um estágio por safra."
 OBRA_CAMPO_ARANDO,Arando a terra
 OBRA_CAMPO_SEMEANDO,Semeando
 Construir,Construir

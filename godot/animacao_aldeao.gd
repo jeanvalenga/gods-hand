@@ -82,7 +82,7 @@ func atualizar(vila, m, dt: float, tempo: float, distancia := -1.0) -> void:
 	olhar = olhar.lerp(destino, 1.0 - exp(-5 * dt))
 	antecipacao = lerpf(antecipacao, clampf(m.antecipa, -0.6, 0.6) * andar, 1.0 - exp(-4 * dt))
 	folego = sin(tempo * (2.1 + postura * 5) + fase)
-	livre = move_toward(livre, 1.0 if m.carga == 0 and m.estado not in ["trabalhar", "rezar"] else 0.0, dt * 6)
+	livre = move_toward(livre, 1.0 if m.carga == 0 and m.trigo == 0 and m.estado not in ["trabalhar", "rezar", "lavrar"] else 0.0, dt * 6)
 	var player: AnimationPlayer = corpo.get_node("AnimationPlayer")
 	oscilacao = 0
 	if andar > 0 and player.is_playing() and player.current_animation_length > 0:

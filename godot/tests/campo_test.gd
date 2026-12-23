@@ -480,7 +480,7 @@ func testar_save() -> void:
 		convertidos.append(achado)
 	conferir(convertidos.all(func(f): return f != null) and x.construcao.prontos.values().count("Campo") == 3, "Os três campos do mapa voltam como campos normais, no mesmo lugar")
 	if convertidos.all(func(f): return f != null):
-		conferir(convertidos.map(func(f): return Campos.dados(f)) == estados, "Com o estágio, o tempo e a chuva do save")
+		conferir(range(3).all(func(i): return Campos.dados(convertidos[i]).merged(estados[i], true) == Campos.dados(convertidos[i])), "Com o estágio, o tempo e a chuva do save")
 		var alvo: Dictionary = x.construcao.demolicao.alvo_em(convertidos[0].no.position)
 		conferir(alvo.get("predio") == convertidos[0].no, "O martelo pega o campo convertido")
 		x.construcao.copiar(convertidos[1].no.position)

@@ -3,9 +3,13 @@ extends RefCounted
 # Fase 3 · Rodada 3C (plano aprovado pelo Jean em 22 dez): campo de trigo.
 # Cada campo cresce sozinho em três estágios, com um relógio só dele: broto (3 min), verde (3 min) e
 # dourado (pronto, espera a colheita). Cresce de dia e de noite, no tempo da simulação (parado em pausa,
-# mais rápido em 2× e 3×). Uma chuva por safra completa o estágio em que ele está. Plantio, colheita e
-# entrega no celeiro são da 3D; o consumo, da 3E. Nesta rodada o campo pronto já nasce semeado (a obra
-# faz o preparo) e o dourado fica esperando.
+# mais rápido em 2× e 3×). Uma chuva por safra completa o estágio em que ele está. O campo pronto já
+# nasce semeado (a obra faz o preparo). O consumo da comida é da 3E.
+#
+# Rodada 3D: o campo chama aldeões livres, como as obras (convocar). O dourado é ceifado (o corte abre
+# faixas de restolho e vira feixes na borda do campo), quem ceifa leva os feixes até a porta do celeiro
+# (celeiros.gd) e depois a terra é preparada e semeada de novo. De noite ninguém trabalha, mas quem já
+# está levando trigo termina a entrega. Sem celeiro com espaço, os feixes esperam no campo, sem perda.
 #
 # Partida nova sem campos (Jean, 22 dez à noite; os fixos voltam na futura ilha introdutória). Os campos
 # são prédios do catálogo ("Campo", aba Vegetação): obra de 2 madeiras, salvam pela obra e saem com o
@@ -17,8 +21,9 @@ extends RefCounted
 
 const Catalogo = preload("res://catalogo.gd")
 const TIPO := "Campo"
-enum {BROTO, VERDE, DOURADO}
-const NOME_DO_ESTAGIO := ["CAMPO_BROTO", "CAMPO_VERDE", "CAMPO_DOURADO"]
+# PREPARO: ceifado, só restolho, esperando preparo e semeadura.
+enum {BROTO, VERDE, DOURADO, PREPARO}
+const NOME_DO_ESTAGIO := ["CAMPO_BROTO", "CAMPO_VERDE", "CAMPO_DOURADO", "CAMPO_RESTOLHO"]
 # Segundos de simulação em cada estágio antes do próximo (ideia 18). Dourado espera a colheita.
 const DURACAO := [180.0, 180.0]
 # Números de referência para o painel (ideia 18, a calibrar na 3D e 3E): 0,30 de comida por m² por
@@ -29,6 +34,13 @@ const M2_POR_VAGA := 30.0
 const MAX_VAGAS := 5
 const TRABALHO_POR_M2 := 2.7
 const CONSUMO_POR_MINUTO := 0.25
+# Comida que um aldeão leva por viagem: um campo de 86 m² (26 por safra) sai em três. Um feixe vale 3.
+const CARGA := 9
+const POR_FEIXE := 3
+# Parte da vila que pode estar nos campos ao mesmo tempo, para obras e lenha não pararem na colheita.
+const PARTE_NO_CAMPO := 0.4
+# Sem caminho do campo até um celeiro: espera isto antes de procurar de novo.
+const ESPERA_SEM_SAIDA := 8.0
 # Chuva: vale para o campo que tem algum pedaço a até 10 m do centro dela (o alcance do apagar fogo).
 const ALCANCE_DA_CHUVA := 10.0
 # Campos do mapa no plano da cidade (u, v), só pra converter saves da 3C (converter_do_mapa). Antes da 3C
@@ -45,6 +57,14 @@ class Campo:
 	var tempo := 0.0
 	var chuva := false
 	var plantas: MultiMeshInstance3D
+	# 3D: segundos de trabalho já feitos na colheita ou no preparo, a comida já ceifada nesta colheita
+	# (sai da conta do trabalho) e a que está em feixes no campo, esperando transporte.
+	var trabalho := 0.0
+	var ceifado := 0
+	var feixes := 0
+	var sem_saida := 0.0
+	var restolho: MultiMeshInstance3D
+	var montes: MultiMeshInstance3D
 	# Altura do chão no espaço do campo (x, z -> y). As plantas (e a terra dos campos do mapa) são
 	# montadas no primeiro passo da simulação, quando o chão já responde ao raio.
 	var relevo: Callable
@@ -138,17 +158,197 @@ func chover(centro: Vector3) -> int:
 	return adiantados
 
 func mudar(c: Campo, estagio: int) -> void:
-	c.estagio = clampi(estagio, BROTO, DOURADO)
-	if c.estagio == DOURADO:
+	c.estagio = clampi(estagio, BROTO, PREPARO)
+	c.trabalho = 0.0
+	c.ceifado = 0
+	if c.estagio >= DOURADO:
 		c.tempo = 0.0
-	if c.plantas:
+	if c.plantas and c.estagio != PREPARO:
 		c.plantas.multimesh.mesh = malha(c.estagio)
+	mostrar(c)
 
-# Nova safra (a 3D chama depois da colheita e do plantio): volta ao broto e a chuva vale de novo.
+# Nova safra, depois do preparo: volta ao broto e a chuva vale de novo.
 func semear(c: Campo) -> void:
 	c.tempo = 0.0
 	c.chuva = false
 	mudar(c, BROTO)
+
+# --- Plantio, colheita e feixes (3D) ---------------------------------------------------------------
+
+static func trabalho_total(c: Campo) -> float:
+	return TRABALHO_POR_M2 * c.area()
+
+# Ceifar ou preparar a terra. Com uma safra inteira em feixes parada no campo (celeiros cheios), o
+# trigo novo espera em pé.
+func tem_trabalho(c: Campo) -> bool:
+	return c.estagio == PREPARO or (c.estagio == DOURADO and c.feixes < comida_da_safra(c.area()))
+
+func tem_frete(c: Campo) -> bool:
+	return c.feixes > 0 and v.rotinas.relogio >= c.sem_saida and v.celeiros.aceita(mini(POR_FEIXE, c.feixes))
+
+# Quantos aldeões o campo quer agora.
+func pedido(c: Campo) -> int:
+	if tem_trabalho(c):
+		return vagas(c.area())
+	return clampi(ceili(float(c.feixes) / CARGA), 1, vagas(c.area())) if tem_frete(c) else 0
+
+func trabalhadores(c: Campo) -> int:
+	return v.rotinas.moradores.filter(func(m): return m.campo == c).size()
+
+# Chama os livres, um por vaga: cada campo ganha o primeiro antes de algum ganhar o segundo.
+func convocar(livres: Array) -> void:
+	if lista.is_empty():
+		return
+	var r = v.rotinas
+	var ocupadas := {}
+	var total := 0
+	for m in r.moradores:
+		if m.campo != null:
+			ocupadas.get_or_add(m.campo, []).append(m.vaga)
+			total += 1
+	var limite := maxi(2, floori(r.moradores.size() * PARTE_NO_CAMPO))
+	var abertos := lista.filter(func(c): return pedido(c) > ocupadas.get(c, []).size())
+	for n in MAX_VAGAS:
+		for c: Campo in abertos.duplicate():
+			if livres.is_empty() or r.orcamento <= 0 or total >= limite:
+				return
+			var tomadas: Array = ocupadas.get_or_add(c, [])
+			if tomadas.size() > n:
+				continue
+			if tomadas.size() >= pedido(c):
+				abertos.erase(c)
+				continue
+			var vaga := 0
+			while vaga in tomadas:
+				vaga += 1
+			var m = r.reservar(livres, c.no, posto(c, vaga), "lavoura")
+			if m == null:
+				abertos.erase(c)
+				continue
+			m.campo = c
+			m.vaga = vaga
+			m.posto_no_campo = Vector2.INF
+			tomadas.append(vaga)
+			total += 1
+
+# Onde está a beira do trabalho, no z do campo: a ceifa vem da borda +z para a -z e o preparo volta.
+func beira(c: Campo) -> float:
+	var feito := c.trabalho / trabalho_total(c)
+	return lerpf(c.meia.y, -c.meia.y, feito if c.estagio == DOURADO else 1.0 - feito)
+
+# Lugar do trabalhador: no pedaço já feito, ao lado da beira, cada um na sua parte da fileira.
+func posto(c: Campo, vaga: int) -> Vector3:
+	var n := vagas(c.area())
+	var x := c.meia.x * (2.0 * (vaga + 0.5) / n - 1.0)
+	var z := clampf(beira(c) + (0.6 if c.estagio == DOURADO else -0.6), -c.meia.y + 0.4, c.meia.y - 0.4)
+	var p := c.centro + Vector2(x, z).rotated(-c.giro)
+	return Vector3(p.x, 0, p.y)
+
+# Chegou ao posto (rotinas.andar).
+func comecar(m) -> void:
+	var c: Campo = m.campo
+	if c == null or not c.contem(v.rotinas.plano(m.corpo.position), 2.0):
+		m.esperar()
+		m.disponivel_em = v.rotinas.relogio + v.rotinas.PAUSA
+		return
+	m.estado = "lavrar"
+	var frente := Vector2(0, -1 if c.estagio == DOURADO else 1).rotated(-c.giro)
+	m.direcao_final = atan2(frente.x, frente.y)
+	m.animar("Man_Clapping")
+
+# Um passo de quem está no campo: leva uma carga pronta, acompanha a beira ou trabalha.
+func lavrar(m, dt: float) -> void:
+	var r = v.rotinas
+	var c: Campo = m.campo
+	if r.noite:
+		m.esperar()
+		return
+	# Carga completa, ou o resto da safra quando já não há o que ceifar.
+	if (c.feixes >= CARGA or (c.feixes > 0 and (c.estagio != DOURADO or not tem_trabalho(c)))) and levar(m):
+		return
+	if not tem_trabalho(c):
+		m.esperar()
+		return
+	var alvo := posto(c, m.vaga)
+	# Só anda quando a beira avançou: se a célula do posto estiver ocupada, trabalha de onde chegou.
+	if r.plano(alvo).distance_to(m.posto_no_campo) > 1.0:
+		m.posto_no_campo = r.plano(alvo)
+		if r.plano(m.corpo.position).distance_to(m.posto_no_campo) > 1.0 and r.ir(m, alvo, "lavoura"):
+			return
+	trabalhar(c, dt)
+
+func trabalhar(c: Campo, dt: float) -> void:
+	var total := trabalho_total(c)
+	c.trabalho = minf(c.trabalho + dt, total)
+	var acabou := c.trabalho >= total
+	if c.estagio == PREPARO:
+		if acabou:
+			semear(c)
+	elif c.estagio == DOURADO:
+		contar_ceifado(c)
+		if acabou:
+			mudar(c, PREPARO)
+	mostrar(c)
+
+# A comida sai aos poucos com o corte e fecha exatamente a safra no fim.
+func contar_ceifado(c: Campo, somar := true) -> void:
+	var safra := comida_da_safra(c.area())
+	var novo := clampi(floori(safra * c.trabalho / trabalho_total(c) + 0.0001), 0, safra)
+	if somar:
+		c.feixes += novo - c.ceifado
+	c.ceifado = novo
+
+# Pega os feixes só com a viagem até o celeiro garantida. Falso: não há para onde levar agora.
+func levar(m) -> bool:
+	var c: Campo = m.campo
+	if v.rotinas.relogio < c.sem_saida:
+		return false
+	var minimo := mini(POR_FEIXE, c.feixes)
+	if not v.celeiros.aceita(minimo):
+		return false
+	var viagem: Dictionary = v.celeiros.rota(m.corpo.position, minimo)
+	if viagem.is_empty():
+		c.sem_saida = v.rotinas.relogio + ESPERA_SEM_SAIDA
+		return false
+	m.trigo = mini(mini(CARGA, c.feixes), viagem.saldo.vagas())
+	c.feixes -= m.trigo
+	mostrar(c)
+	v.rotinas.mostrar_pacote(m)
+	v.celeiros.partir(m, viagem)
+	return true
+
+# Entregou: volta ao campo se ainda há serviço para ele.
+func voltar(m) -> void:
+	var c: Campo = m.campo
+	if c != null and c in lista and not v.rotinas.noite and trabalhadores(c) <= pedido(c):
+		m.posto_no_campo = Vector2.INF
+		if v.rotinas.ir(m, posto(c, m.vaga), "lavoura"):
+			return
+	m.esperar()
+
+# Com trigo nas costas e nenhum celeiro que aceite: devolve em feixes ao campo mais perto. Sem campo
+# alcançável, leva para casa (ou para a praça) e tenta de novo de tempos em tempos.
+func devolver(m) -> void:
+	var r = v.rotinas
+	m.campo = null
+	var p: Vector2 = r.plano(m.corpo.position)
+	var ordem := lista.duplicate()
+	ordem.sort_custom(func(a, b): return a.distancia(p) < b.distancia(p))
+	for c: Campo in ordem.slice(0, 3):
+		if c.distancia(p) <= 1.0:
+			c.feixes += m.trigo
+			m.trigo = 0
+			mostrar(c)
+			r.mostrar_pacote(m)
+			m.esperar()
+			return
+		var dentro := c.local(p).clamp(-c.meia + Vector2.ONE * 0.5, c.meia - Vector2.ONE * 0.5)
+		var q := c.centro + dentro.rotated(-c.giro)
+		if r.ir(m, Vector3(q.x, 0, q.y), "devolver_trigo"):
+			return
+	if not r.ir(m, r.frente_da_casa(m), "voltar"):
+		m.esperar()
+		m.tempo = r.PAUSA
 
 # --- Campos do mapa e construídos -----------------------------------------------------------------
 
@@ -204,11 +404,21 @@ func de(n: Node3D) -> Campo:
 			return c
 	return null
 
-# Demolição pelo martelo: sai da lista (as plantas afundam com o nó).
+# Demolição pelo martelo: sai da lista (as plantas afundam com o nó). Os feixes vão para os celeiros
+# com espaço, como a comida de um celeiro demolido; quem já leva trigo segue com a entrega.
 func remover(n: Node3D) -> void:
 	var c := de(n)
-	if c:
-		lista.erase(c)
+	if c == null:
+		return
+	lista.erase(c)
+	v.celeiros.guardar(c.feixes, n.position)
+	c.feixes = 0
+	for m in v.rotinas.moradores:
+		if m.campo == c:
+			if m.trigo > 0:
+				m.campo = null
+			else:
+				m.esperar()
 
 # Algum campo (pronto ou em obra) ocupa o ponto (com folga)? Casas, estradas e árvores não entram.
 func ocupa(p: Vector2, margem := 0.0) -> bool:
@@ -302,12 +512,19 @@ func dica(c: Campo, cursor: Vector2, dt: float) -> String:
 
 func texto(c: Campo) -> String:
 	var partes := PackedStringArray([tr("CAMPO_DE_TRIGO"), tr(NOME_DO_ESTAGIO[c.estagio])])
-	if c.estagio >= DOURADO:
-		partes.append(tr("CAMPO_PRONTO"))
+	var feito := floori(100.0 * c.trabalho / trabalho_total(c))
+	if c.estagio == PREPARO:
+		partes.append(tr("CAMPO_PREPARANDO") % feito if feito > 0 else tr("CAMPO_ESPERA_PREPARO"))
+	elif c.estagio == DOURADO:
+		partes.append(tr("CAMPO_COLHENDO") % feito if feito > 0 else tr("CAMPO_PRONTO"))
 	else:
 		partes.append(tr("CAMPO_COLHE_EM") % maxi(1, ceili(falta_para_colher(c) / 60.0)))
-	# Ninguém trabalha no campo até a 3D (plantio e colheita pelos livres).
-	partes.append(tr("CAMPO_TRABALHADORES") % [0, vagas(c.area())])
+	if c.feixes > 0:
+		var feixes := tr("CAMPO_FEIXES") % c.feixes
+		if not v.celeiros.aceita(1):
+			feixes += tr("CAMPO_SEM_CELEIRO") if v.celeiros.locais.values().all(func(s): return s.vagas() <= 0) else tr("CAMPO_SEM_ACESSO")
+		partes.append(feixes)
+	partes.append(tr("CAMPO_TRABALHADORES") % [trabalhadores(c), vagas(c.area())])
 	partes.append(tr("CAMPO_ALIMENTA") % alimenta(c.area()))
 	if c.chuva:
 		partes.append(tr("CAMPO_CHUVA_USADA"))
@@ -316,7 +533,7 @@ func texto(c: Campo) -> String:
 # --- Save -----------------------------------------------------------------------------------------
 
 static func dados(c: Campo) -> Dictionary:
-	return {estagio = c.estagio, tempo = c.tempo, chuva = c.chuva}
+	return {estagio = c.estagio, tempo = c.tempo, chuva = c.chuva, trabalho = c.trabalho, feixes = c.feixes}
 
 func restaurar(c: Campo, d: Dictionary) -> void:
 	if c == null or not valido(d):
@@ -325,11 +542,19 @@ func restaurar(c: Campo, d: Dictionary) -> void:
 	c.chuva = d.chuva
 	mudar(c, estagio)
 	c.tempo = clampf(float(d.tempo), 0.0, DURACAO[estagio]) if estagio < DOURADO else 0.0
+	# 3D: saves de antes não têm o trabalho nem os feixes.
+	c.trabalho = clampf(float(d.get("trabalho", 0.0)), 0.0, trabalho_total(c)) if estagio >= DOURADO else 0.0
+	c.feixes = d.get("feixes", 0)
+	if estagio == DOURADO:
+		contar_ceifado(c, false)
+	mostrar(c)
 
 static func valido(d: Variant) -> bool:
-	return d is Dictionary and d.get("estagio") is int and d.estagio >= BROTO and d.estagio <= DOURADO \
+	return d is Dictionary and d.get("estagio") is int and d.estagio >= BROTO and d.estagio <= PREPARO \
 		and typeof(d.get("tempo")) in [TYPE_INT, TYPE_FLOAT] and is_finite(d.tempo) and d.tempo >= 0 \
-		and d.get("chuva") is bool
+		and d.get("chuva") is bool \
+		and typeof(d.get("trabalho", 0.0)) in [TYPE_INT, TYPE_FLOAT] and is_finite(d.get("trabalho", 0.0)) \
+		and d.get("trabalho", 0.0) >= 0 and d.get("feixes", 0) is int and d.get("feixes", 0) >= 0
 
 # --- Plantas --------------------------------------------------------------------------------------
 
@@ -345,13 +570,38 @@ func montar(c: Campo) -> void:
 		if not medido.has(chave):
 			medido[chave] = bruto.call(chave.x * 0.5, chave.y * 0.5)
 		return medido[chave]
-	c.plantas = plantar(c.meia, c.relevo)
-	c.no.add_child(c.plantas)
-	c.plantas.multimesh.mesh = malha(c.estagio)
+	var pontos := lugares(c.meia, c.relevo)
+	c.plantas = lote_de_malhas("Plantas", malha(mini(c.estagio, DOURADO)), pontos)
+	# O restolho ocupa os mesmos lugares na ordem contrária: cresce por onde a ceifa passou.
+	pontos.reverse()
+	c.restolho = lote_de_malhas("Restolho", malha_restolho(), pontos)
+	# Feixes em pé na borda interna, a partir do lado em que a ceifa começa, duas fileiras.
+	var lugar: Array[Transform3D] = []
+	var por_fileira := maxi(1, floori((2.0 * c.meia.y - 0.6) / 0.85))
+	for i in por_fileira * 2:
+		var x := c.meia.x - 0.4 - 0.6 * (i / por_fileira)
+		var z := c.meia.y - 0.5 - 0.85 * (i % por_fileira)
+		lugar.append(Transform3D(Basis(Vector3.UP, i * 1.7), Vector3(x, c.relevo.call(x, z) + 0.05, z)))
+	c.montes = lote_de_malhas("Feixes", malha_feixe(), lugar)
+	for n in [c.plantas, c.restolho, c.montes]:
+		c.no.add_child(n)
+	mostrar(c)
+
+# O que aparece no campo: trigo em pé, faixas de restolho e feixes, conforme o trabalho feito.
+func mostrar(c: Campo) -> void:
+	if c.plantas == null:
+		return
+	var total := c.plantas.multimesh.instance_count
+	var feitas := roundi(total * c.trabalho / trabalho_total(c))
+	c.plantas.visible = c.estagio != PREPARO
+	c.plantas.multimesh.visible_instance_count = total - feitas
+	c.restolho.visible = c.estagio >= DOURADO
+	c.restolho.multimesh.visible_instance_count = feitas if c.estagio == DOURADO else total - feitas
+	c.montes.multimesh.visible_instance_count = mini(ceili(float(c.feixes) / POR_FEIXE), c.montes.multimesh.instance_count)
 
 # Fileiras a cada 0,5 m (ao longo de x, como os sulcos), plantas a cada 0,3 m com um pouco de variação.
 # Uma MultiMesh por campo; a malha muda com o estágio.
-func plantar(meia: Vector2, relevo: Callable) -> MultiMeshInstance3D:
+func lugares(meia: Vector2, relevo: Callable) -> Array[Transform3D]:
 	var gerador := RandomNumberGenerator.new()
 	gerador.seed = hash(meia) ^ lista.size()
 	var pontos: Array[Transform3D] = []
@@ -365,14 +615,17 @@ func plantar(meia: Vector2, relevo: Callable) -> MultiMeshInstance3D:
 			pontos.append(Transform3D(b, Vector3(p.x, y, p.y)))
 			x += 0.3
 		z += 0.5
+	return pontos
+
+static func lote_de_malhas(nome: String, m: ArrayMesh, pontos: Array[Transform3D]) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = malha(BROTO)
+	mm.mesh = m
 	mm.instance_count = pontos.size()
 	for i in pontos.size():
 		mm.set_instance_transform(i, pontos[i])
 	var no := MultiMeshInstance3D.new()
-	no.name = "Plantas"
+	no.name = nome
 	no.multimesh = mm
 	no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return no
@@ -384,7 +637,7 @@ static func malha(estagio: int) -> ArrayMesh:
 		malhas = [
 			tufo(5, 0.2, 0.045, Color("5d9a3c"), Color("a8e07a"), 0.0, 0.25),
 			tufo(6, 0.55, 0.055, Color("2f6324"), Color("5a9a3a"), 0.0, 0.2),
-			tufo(6, 0.78, 0.035, Color("a07f2e"), Color("e3c25a"), 0.11, 0.3),
+			tufo(5, 0.78, 0.03, Color("a07f2e"), Color("d9b44c"), 0.21, 0.3),
 		]
 	return malhas[clampi(estagio, BROTO, DOURADO)]
 
@@ -405,12 +658,71 @@ static func tufo(folhas: int, altura: float, largura: float, base: Color, ponta:
 		st.set_color(ponta)
 		st.add_vertex(topo)
 		if espiga > 0:
-			# Espiga: losango achatado no alto da haste.
-			var cima := topo + lado * espiga * 0.3 + Vector3.UP * espiga
-			var largo := frente * 1.6
-			st.set_color(ponta)
-			for v in [topo - largo, topo + largo, cima, topo - largo, cima, topo + largo]:
-				st.add_vertex(v)
+			espigar(st, topo, (lado * 0.55 + Vector3.UP).normalized(), espiga, base.lerp(ponta, 0.15), ponta)
+	return fechar(st)
+
+# Espiga: fuso de três faces, mais cheio perto da haste e afinando na ponta, com duas barbas finas.
+static func espigar(st: SurfaceTool, pe: Vector3, eixo: Vector3, tamanho: float, escuro: Color, claro: Color) -> void:
+	var u := eixo.cross(Vector3.RIGHT if absf(eixo.x) < 0.7 else Vector3.BACK).normalized()
+	var w := eixo.cross(u)
+	var ponta := pe + eixo * tamanho
+	var anel := []
+	for k in 3:
+		anel.append(pe + eixo * tamanho * 0.32 + (u * cos(TAU * k / 3) + w * sin(TAU * k / 3)) * tamanho * 0.12)
+	for k in 3:
+		var a: Vector3 = anel[k]
+		var b: Vector3 = anel[(k + 1) % 3]
+		st.set_color(escuro)
+		st.add_vertex(pe)
+		st.set_color(claro)
+		st.add_vertex(b)
+		st.add_vertex(a)
+		st.add_vertex(a)
+		st.add_vertex(b)
+		st.set_color(claro.lightened(0.25))
+		st.add_vertex(ponta)
+	for s in [-1.0, 1.0]:
+		var raiz: Vector3 = pe + eixo * tamanho * 0.45
+		st.set_color(claro)
+		st.add_vertex(raiz - w * 0.006)
+		st.add_vertex(raiz + w * 0.006)
+		st.set_color(claro.lightened(0.35))
+		st.add_vertex(raiz + eixo * tamanho * 0.95 + u * s * tamanho * 0.32)
+
+static var restolho_pronto: ArrayMesh
+static var feixe_pronto: ArrayMesh
+
+# Restolho: hastes curtas cortadas, cor de palha.
+static func malha_restolho() -> ArrayMesh:
+	if restolho_pronto == null:
+		restolho_pronto = tufo(5, 0.18, 0.035, Color("8a6d33"), Color("d8bd78"), 0.0, 0.35)
+	return restolho_pronto
+
+# Feixe de trigo em pé (0,75 m): saia de hastes, amarra no meio e as espigas abertas em cima.
+static func malha_feixe() -> ArrayMesh:
+	if feixe_pronto != null:
+		return feixe_pronto
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const LADOS := 7
+	# Altura, raio e cor de cada anel, de baixo para cima.
+	var aneis := [[0.0, 0.2, Color("a07f2e")], [0.33, 0.1, Color("c9a344")], [0.4, 0.1, Color("8a5a30")], [0.6, 0.19, Color("d9b44c")]]
+	for i in aneis.size() - 1:
+		for k in LADOS:
+			var q := []
+			for canto in [[i, k], [i, k + 1], [i + 1, k + 1], [i + 1, k]]:
+				var anel: Array = aneis[canto[0]]
+				q.append([Vector3(cos(TAU * canto[1] / LADOS) * anel[1], anel[0], sin(TAU * canto[1] / LADOS) * anel[1]), anel[2]])
+			for j in [0, 1, 2, 0, 2, 3]:
+				st.set_color(q[j][1])
+				st.add_vertex(q[j][0])
+	for k in LADOS + 1:
+		var fora := Vector3.ZERO if k == LADOS else Vector3(cos(TAU * k / LADOS), 0, sin(TAU * k / LADOS))
+		espigar(st, Vector3(0, 0.54, 0) + fora * 0.13, (Vector3.UP + fora * 0.6).normalized(), 0.24, Color("c9a344"), Color("e3c25a"))
+	feixe_pronto = fechar(st)
+	return feixe_pronto
+
+static func fechar(st: SurfaceTool) -> ArrayMesh:
 	st.generate_normals()
 	var m := st.commit()
 	var tinta := StandardMaterial3D.new()

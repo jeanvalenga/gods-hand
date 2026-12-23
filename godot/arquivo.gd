@@ -82,6 +82,9 @@ static func capturar(v) -> Dictionary:
 		# R13: índice da casa onde mora; -1 sem casa.
 		cidade.pessoas.append({casa=casas.find(m.casa.get_parent()) if m.casa else -1, corpo=dados_corpo,
 			variante=m.corpo.get_meta("variante"), tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, madeira=m.madeira, viagens=m.viagens, rezou=m.ja_rezou})
+		# 3D: trigo nas costas. Quem estava no campo ou na entrega volta em pé no lugar e retoma sozinho.
+		if m.trigo > 0:
+			cidade.pessoas.back().trigo = m.trigo
 		if not m.frete.is_empty() or (m.trecho >= 0 and m.madeira > 0 and not m.obra.is_empty()):
 			cidade.pessoas.back().frete = v.suprimentos.dados(m,indices)
 			# Remover a chave transitória. A viagem recria a reserva com o novo id.
@@ -218,6 +221,7 @@ static func restaurar(v, d: Dictionary) -> void:
 		m.corpo.scale = escala
 		m.carga = p.carga
 		m.madeira = p.get("madeira", 0)
+		m.trigo = p.get("trigo", 0)
 		m.viagens = p.viagens
 		m.ja_rezou = p.rezou
 		r.mostrar_pacote(m)
@@ -437,6 +441,8 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			saldos.append(item.quantidade)
 		for pessoa in c.pessoas:
+			if pessoa.has("trigo") and (not pessoa.trigo is int or pessoa.trigo < 1 or pessoa.trigo > preload("res://campos.gd").CARGA):
+				return {}
 			if pessoa.has("frete"):
 				var f = pessoa.frete
 				if not f is Dictionary or not f.has_all(["obra","estado","caminho","alvo","saida","posto","trecho"]) or not f.obra is int or f.obra<0 or f.obra>=c.obras.size() or not f.caminho is PackedVector2Array:

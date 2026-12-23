@@ -2,8 +2,8 @@ extends RefCounted
 
 # Fase 3 · Rodada 3B (plano aprovado pelo Jean em 22 dez): a comida da cidade fica nos celeiros.
 # Cada celeiro guarda até 200 (um Saldo de "comida", como a madeira e a pedra dos armazéns). A ilha
-# começa com um celeiro pronto com 60, na frente da praça. Nesta rodada a comida não cai (o consumo é
-# da 3E) e só serve para os nascimentos: sem comida ninguém nasce e o painel avisa.
+# começa com um celeiro pronto com 60, na frente da praça. Desde a 3D o trigo chega dos campos nas
+# costas dos aldeões (rota, partir, chegada). A comida ainda não cai (o consumo é da 3E) e só serve para os nascimentos: sem comida ninguém nasce e o painel avisa.
 # Na frente de cada celeiro, até 10 grupos de sacos mostram quanto tem guardado (ideia 20): cada grupo
 # vale até 20, arredondando para cima, e só muda ao cruzar uma faixa.
 
@@ -59,6 +59,110 @@ func guardar(qtd: int, perto := Vector3.INF) -> int:
 		exibir(n)
 	return qtd
 
+# --- Entrega do trigo (3D) ------------------------------------------------------------------------
+
+const SEM_ACESSO := Vector2i(999, 999)
+const RECONFERIR_ACESSO := 8.0
+const VOLTA_DO_LOTE := 2.0
+var acessos := {}
+
+# Célula da grade onde se entrega: a mais perto da porta que tenha caminho até a praça. O ponto em
+# frente à porta (construcao.ponto_de_entrega) pode cair dentro da área bloqueada do prédio girado, e a
+# célula livre mais perto dele pode ser uma ilhota entre casas (a lição da estrada travada). Por isso
+# olha a volta toda do lote: cada pedaço contínuo de células livres é testado uma vez, o da porta
+# primeiro. Guardado por alguns segundos, porque uma casa nova pode fechar ou abrir o acesso.
+func acesso(n: Node3D) -> Vector2i:
+	var r = v.rotinas
+	var guardado = acessos.get(n)
+	if guardado != null and guardado[1] == n.position and r.relogio - guardado[2] < RECONFERIR_ACESSO:
+		return guardado[0]
+	var porta: Vector2 = v.construcao.ponto_de_entrega(n)
+	var area := lote_de(n).grow(r.FOLGA_LOTE + VOLTA_DO_LOTE)
+	var volta: Array[Vector2i] = []
+	for x in range(ceili(area.position.x), floori(area.end.x) + 1):
+		for z in range(ceili(area.position.y), floori(area.end.y) + 1):
+			var id := Vector2i(x, z)
+			if r.mapa.is_in_boundsv(id) and not r.mapa.is_point_solid(id):
+				volta.append(id)
+	volta.sort_custom(func(a, b): return porta.distance_squared_to(a) < porta.distance_squared_to(b))
+	var achado := SEM_ACESSO
+	var descartadas := {}
+	for id in volta:
+		if descartadas.has(id):
+			continue
+		if r.celula_acessivel(id):
+			achado = id
+			break
+		var fila: Array[Vector2i] = [id]
+		descartadas[id] = true
+		while not fila.is_empty():
+			var p: Vector2i = fila.pop_back()
+			for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if p + d in volta and not descartadas.has(p + d):
+					descartadas[p + d] = true
+					fila.append(p + d)
+	acessos[n] = [achado, n.position, r.relogio]
+	return achado
+
+# Algum celeiro alcançável com espaço para pelo menos isto (descontando o que já vem a caminho)?
+func aceita(minimo: int) -> bool:
+	for n in locais:
+		if locais[n].vagas() >= minimo and acesso(n) != SEM_ACESSO:
+			return true
+	return false
+
+# O celeiro com espaço de menor caminho até a entrega. Vazio se nenhum serve.
+func rota(origem: Vector3, minimo := 1) -> Dictionary:
+	var r = v.rotinas
+	var de: Vector2 = r.plano(origem)
+	var ordem: Array = locais.keys()
+	ordem.sort_custom(func(a, b): return a.position.distance_squared_to(origem) < b.position.distance_squared_to(origem))
+	var melhor := {}
+	var menor := INF
+	for n in ordem:
+		if de.distance_to(r.plano(n.position)) - 8.0 >= menor:
+			break
+		if locais[n].vagas() < minimo:
+			continue
+		var celula := acesso(n)
+		if celula == SEM_ACESSO:
+			continue
+		var caminho: PackedVector2Array = r.calcular_rota(origem, Vector3(celula.x, 0, celula.y), "levar_trigo", 0)
+		# O Tutu pode estar sentado bem na porta: vale a célula livre ao lado, não uma do outro lado da rua.
+		if caminho.is_empty() or caminho[-1].distance_to(celula) > 3.0:
+			continue
+		var custo: float = r.comprimento_da_rota(caminho, de)
+		if custo < menor:
+			menor = custo
+			melhor = {local = n, caminho = caminho, saldo = locais[n]}
+	return melhor
+
+func partir(m, viagem: Dictionary) -> void:
+	m.entrega = viagem.saldo
+	m.entrega.reservar_entrada(m.get_instance_id(), m.trigo)
+	v.rotinas.iniciar_rota(m, viagem.caminho, viagem.local.position, "levar_trigo")
+
+# Quem já está com trigo nas costas: para um celeiro, ou de volta a um campo.
+func despachar(m) -> void:
+	var viagem := rota(m.corpo.position)
+	if viagem.is_empty():
+		v.campos.devolver(m)
+	else:
+		partir(m, viagem)
+
+func chegada(m) -> void:
+	var n = locais.find_key(m.entrega)
+	m.entrega = null
+	if n != null:
+		m.trigo = locais[n].receber(m.trigo)
+		exibir(n)
+		v.rotinas.mostrar_pacote(m)
+	if m.trigo > 0:
+		despachar(m)
+		return
+	m.viagens += 1
+	v.campos.voltar(m)
+
 # Quantos grupos de sacos aparecem com essa quantidade.
 static func grupos(quantidade: int) -> int:
 	return clampi(ceili(float(quantidade) / POR_GRUPO), 0, Catalogo.LUGARES_DE_SACOS)
@@ -76,7 +180,10 @@ func exibir(n: Node3D) -> void:
 func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
 	if not espera.pronta(n, cursor, dt):
 		return ""
-	return tr("SALDO_CELEIRO") % [locais[n].quantidade, CAPACIDADE]
+	var texto := tr("SALDO_CELEIRO") % [locais[n].quantidade, CAPACIDADE]
+	if locais[n].a_caminho > 0:
+		texto += "  ·  " + tr("SALDO_A_CAMINHO") % locais[n].a_caminho
+	return texto
 
 # Demolição de um celeiro feito pelo jogador: a comida vai para os outros celeiros com vaga, o que não
 # couber se perde (ainda não há saco de comida solto no chão). Devolve (levada, perdida).
@@ -84,12 +191,18 @@ func esvaziar(n: Node3D) -> Vector2i:
 	if n not in locais:
 		return Vector2i.ZERO
 	var comida: int = locais[n].quantidade
+	var chegando: Array = v.rotinas.moradores.filter(func(m): return m.entrega == locais[n])
 	locais.erase(n)
+	acessos.erase(n)
 	for k in Catalogo.LUGARES_DE_SACOS:
 		var grupo := n.get_node_or_null("Sacos%d" % k) as Node3D
 		if grupo:
 			grupo.hide()
 	var perdida := guardar(comida, n.position)
+	# Quem vinha trazer trigo segue para outro celeiro ou devolve ao campo.
+	for m in chegando:
+		m.entrega = null
+		despachar(m)
 	return Vector2i(comida - perdida, perdida)
 
 # Quanto da comida dele cabe nos outros celeiros (para a dica do martelo, sem mexer em nada).
