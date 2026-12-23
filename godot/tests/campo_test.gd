@@ -3,7 +3,7 @@ extends SceneTree
 # Fase 3 · Rodada 3C: campo de trigo. Contas do painel (comida por safra, vagas, quantos alimenta),
 # os três campos do mapa funcionando em estágios diferentes (dourado o mais perto do celeiro), o
 # crescimento de 3 + 3 min de dia e de noite (parado em pausa), a chuva adiantando um estágio por
-# safra, a obra do campo por 2 madeiras (não bloqueia a passagem pronta, impede casa e estrada em
+# milagre, a obra do campo por 2 madeiras (não bloqueia a passagem pronta, impede casa e estrada em
 # cima), o martelo, o save e o save de antes da 3C.
 const Arquivo = preload("res://arquivo.gd")
 const Campos = preload("res://campos.gd")
@@ -144,6 +144,12 @@ func testar_crescimento() -> void:
 	v.queue_free()
 	await process_frame
 
+func alturas(c) -> PackedFloat32Array:
+	var a := PackedFloat32Array()
+	for t in c.poses:
+		a.append(t.basis.y.y)
+	return a
+
 func testar_chuva() -> void:
 	var v = await ilha()
 	var campos = v.campos
@@ -151,24 +157,33 @@ func testar_chuva() -> void:
 	var verde = ordem[1]
 	var broto = ordem[2]
 	broto.tempo = 50.0
-	conferir(campos.chover(Vector3(broto.centro.x, 0, broto.centro.y)) == 1, "Chuva em cima do broto adianta só ele")
-	conferir(broto.estagio == Campos.VERDE and broto.tempo == 0.0 and broto.chuva, "Broto vira verde no começo do estágio")
-	conferir(verde.estagio == Campos.VERDE and not verde.chuva, "O campo longe da chuva não muda")
-	conferir(campos.chover(Vector3(broto.centro.x, 0, broto.centro.y)) == 0 and broto.estagio == Campos.VERDE, "Segunda chuva na mesma safra não adianta de novo")
-	conferir(tr("CAMPO_CHUVA_USADA") in campos.texto(broto), "Painel avisa que a chuva desta safra já foi")
+	var em_cima := Vector3(broto.centro.x, 0, broto.centro.y)
+	var molhados := []
+	var antes: PackedFloat32Array = alturas(broto)
+	conferir(campos.chover(em_cima, molhados) == 1, "Chuva em cima do broto adianta só ele")
+	conferir(broto.estagio == Campos.VERDE and broto.tempo == 0.0, "Broto vira verde no começo do estágio")
+	conferir(verde.estagio == Campos.VERDE and verde not in molhados, "O campo longe da chuva não muda")
+	# O trigo sobe à vista: começa na altura do broto e chega à do verde em 1,6 s.
+	conferir(broto.crescido == 0.0 and is_equal_approx(broto.altura_antes, 0.2 / 0.55), "O verde começa na altura do broto")
+	campos.atualizar(0.8)
+	var no_meio: float = broto.crescido
+	campos.atualizar(0.9)
+	conferir(is_equal_approx(no_meio, 0.5) and broto.crescido == 1.0 and antes.size() == broto.poses.size(), "E cresce em 1,6 s de simulação")
+	conferir(campos.chover(em_cima, molhados) == 0 and broto.estagio == Campos.VERDE, "A mesma chuva não adianta duas vezes")
+	conferir(campos.chover(em_cima, []) == 1 and broto.estagio == Campos.DOURADO, "Outra chuva na mesma safra adianta de novo")
+	conferir(campos.chover(em_cima, []) == 0 and broto.estagio == Campos.DOURADO, "No dourado a chuva não faz nada")
 	# Na beira: a 9 m da borda ainda pega, a 11 m não.
 	var lado: Vector2 = verde.centro + Vector2(verde.meia.x + 11.0, 0).rotated(-verde.giro)
-	conferir(campos.chover(Vector3(lado.x, 0, lado.y)) == 0, "Chuva a 11 m da borda não pega")
+	conferir(campos.chover(Vector3(lado.x, 0, lado.y), []) == 0, "Chuva a 11 m da borda não pega")
 	lado = verde.centro + Vector2(verde.meia.x + 9.0, 0).rotated(-verde.giro)
-	conferir(campos.chover(Vector3(lado.x, 0, lado.y)) == 1 and verde.estagio == Campos.DOURADO, "Chuva a 9 m da borda adianta (verde vira dourado)")
-	# Nova safra: a chuva vale de novo.
+	conferir(campos.chover(Vector3(lado.x, 0, lado.y), []) == 1 and verde.estagio == Campos.DOURADO, "Chuva a 9 m da borda adianta (verde vira dourado)")
+	# Pelo milagre de verdade: do começo ao fim, uma chuva adianta um estágio só; a segunda, outro.
 	campos.semear(broto)
-	conferir(not broto.chuva and broto.estagio == Campos.BROTO, "Nova safra zera a chuva")
-	# Pelo milagre de verdade: as gotas começam e o campo muda.
-	v.milagres.chover(Vector3(broto.centro.x, broto.no.position.y, broto.centro.y))
-	for i in 40:
-		v._physics_process(0.1)
-	conferir(broto.estagio == Campos.VERDE and broto.chuva, "Milagre da chuva adianta o campo embaixo")
+	for esperado in [Campos.VERDE, Campos.DOURADO]:
+		v.milagres.chover(Vector3(broto.centro.x, broto.no.position.y, broto.centro.y))
+		for i in 150:
+			v._physics_process(0.1)
+		conferir(v.milagres.chuvas.is_empty() and broto.estagio == esperado, "Milagre inteiro: um estágio (%d)" % esperado)
 	v.queue_free()
 	await process_frame
 
@@ -551,7 +566,10 @@ func testar_save() -> void:
 	var ordem := perto_do_celeiro(v)
 	conferir(ordem.size() == 3, "Três campos construídos pro save")
 	v.campos.atualizar(100.0)
-	v.campos.chover(Vector3(ordem[2].centro.x, 0, ordem[2].centro.y))
+	# Salvar no meio da chuva: ao voltar, ela não adianta de novo o campo que já adiantou.
+	v.milagres.chover(Vector3(ordem[2].centro.x, ordem[2].no.position.y, ordem[2].centro.y))
+	while v.milagres.chuvas[0].campos.is_empty():
+		v.milagres.atualizar(0.1)
 	var esperado := []
 	for c in v.campos.lista:
 		esperado.append(Campos.dados(c))
@@ -570,6 +588,12 @@ func testar_save() -> void:
 	for c in w.campos.lista:
 		voltou.append(Campos.dados(c))
 	conferir(w.campos.lista.size() == 3 and w.construcao.prontos.values().count("Campo") == 3, "Volta com os 3 campos, sem duplicar")
+	var chuva: Dictionary = w.milagres.chuvas[0]
+	var molhado = chuva.campos[0] if chuva.campos.size() == 1 else null
+	var estagio: int = molhado.estagio if molhado else -1
+	while not w.milagres.chuvas.is_empty():
+		w.milagres.atualizar(0.1)
+	conferir(estagio == Campos.VERDE and molhado.estagio == estagio, "A chuva que voltou do save não adianta o mesmo campo outra vez")
 	conferir(str(voltou) == str(esperado), "Estágio, tempo e chuva de cada campo voltam iguais (%s)" % str(voltou))
 	conferir(w.campos.lista.all(func(c): return c.plantas and c.plantas.multimesh.mesh == Campos.malha(c.estagio)), "Plantas com a malha certa depois de carregar")
 	var novo: Node3D = w.construcao.prontos.keys().filter(func(k): return w.construcao.prontos[k] == "Campo")[0]
@@ -600,7 +624,7 @@ func testar_save() -> void:
 		convertidos.append(achado)
 	conferir(convertidos.all(func(f): return f != null) and x.construcao.prontos.values().count("Campo") == 3, "Os três campos do mapa voltam como campos normais, no mesmo lugar")
 	if convertidos.all(func(f): return f != null):
-		conferir(range(3).all(func(i): return Campos.dados(convertidos[i]).merged(estados[i], true) == Campos.dados(convertidos[i])), "Com o estágio, o tempo e a chuva do save")
+		conferir(range(3).all(func(i): return convertidos[i].estagio == estados[i].estagio and convertidos[i].tempo == estados[i].tempo), "Com o estágio e o tempo do save")
 		var alvo: Dictionary = x.construcao.demolicao.alvo_em(convertidos[0].no.position)
 		conferir(alvo.get("predio") == convertidos[0].no, "O martelo pega o campo convertido")
 		x.construcao.copiar(convertidos[1].no.position)

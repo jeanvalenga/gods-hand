@@ -3,7 +3,7 @@ extends RefCounted
 # Fase 3 · Rodada 3C (plano aprovado pelo Jean em 22 dez): campo de trigo.
 # Cada campo cresce sozinho em três estágios, com um relógio só dele: broto (3 min), verde (3 min) e
 # dourado (pronto, espera a colheita). Cresce de dia e de noite, no tempo da simulação (parado em pausa,
-# mais rápido em 2× e 3×). Uma chuva por safra completa o estágio em que ele está. O campo pronto já
+# mais rápido em 2× e 3×). Cada milagre de chuva completa o estágio em que ele está (4B.1). O campo pronto já
 # nasce semeado (a obra faz o preparo). O consumo da comida (3E) fica em celeiros.gd.
 #
 # Rodada 3D: o campo chama aldeões livres, como as obras (convocar). O dourado é ceifado (o corte abre
@@ -53,6 +53,9 @@ const ESPERA_DE_GENTE := 40.0
 const ESPERA_SEM_SAIDA := 8.0
 # Chuva: vale para o campo que tem algum pedaço a até 10 m do centro dela (o alcance do apagar fogo).
 const ALCANCE_DA_CHUVA := 10.0
+# Depois da chuva o trigo sobe à vista, em segundos de simulação, da altura do estágio antigo até a do novo.
+const CRESCE_EM := 1.6
+const ALTURA_DO_TUFO := [0.2, 0.55, 0.95]
 # Campos do mapa no plano da cidade (u, v), só pra converter saves da 3C (converter_do_mapa). Antes da 3C
 # eram só enfeite; desde 22 dez à noite a partida nova não tem campo nenhum.
 const DO_MAPA := [Vector2(-44, -17), Vector2(44, 17), Vector2(-15, 25)]
@@ -65,8 +68,11 @@ class Campo:
 	var meia: Vector2
 	var estagio := BROTO
 	var tempo := 0.0
-	var chuva := false
 	var plantas: MultiMeshInstance3D
+	# 4B.1: onde fica cada planta, e o crescimento da chuva em andamento (0 a 1, a partir de qual altura).
+	var poses: Array[Transform3D] = []
+	var crescido := 1.0
+	var altura_antes := 1.0
 	# 3D: segundos de trabalho já feitos na colheita ou no preparo, a comida já ceifada nesta colheita
 	# (sai da conta do trabalho) e a que está em feixes no campo, esperando transporte.
 	var trabalho := 0.0
@@ -171,6 +177,9 @@ func atualizar(dt: float) -> void:
 	if dt <= 0:
 		return
 	for c in lista:
+		if c.crescido < 1.0:
+			c.crescido = minf(1.0, c.crescido + dt / CRESCE_EM)
+			esticar(c)
 		if c.estagio >= DOURADO:
 			continue
 		c.tempo += dt
@@ -178,19 +187,60 @@ func atualizar(dt: float) -> void:
 			c.tempo -= DURACAO[c.estagio]
 			mudar(c, c.estagio + 1)
 
-# Uma chuva por safra completa o estágio atual: o campo passa pro próximo no começo. Devolve quantos
-# campos ela adiantou. Chamado a cada passo enquanto a chuva cai; o campo só conta uma vez.
-func chover(centro: Vector3) -> int:
+# Cada milagre de chuva completa o estágio de cada campo que alcança, sem limite por safra (Jean, 23 dez). É chamado
+# a cada passo enquanto as gotas caem: `molhados` guarda os campos que esta mesma chuva já adiantou. Devolve
+# quantos adiantou agora.
+func chover(centro: Vector3, molhados: Array) -> int:
 	var p := Vector2(centro.x, centro.z)
 	var adiantados := 0
 	for c in lista:
-		if c.chuva or c.estagio >= DOURADO or c.distancia(p) > ALCANCE_DA_CHUVA:
+		if c.estagio >= DOURADO or c in molhados or c.distancia(p) > ALCANCE_DA_CHUVA:
 			continue
-		c.chuva = true
+		molhados.append(c)
+		var antes := c.estagio
 		c.tempo = 0.0
 		mudar(c, c.estagio + 1)
+		crescer(c, antes)
 		adiantados += 1
 	return adiantados
+
+# O trigo sobe da altura antiga até a nova, com pontos dourados saindo da terra.
+func crescer(c: Campo, antes: int) -> void:
+	c.altura_antes = ALTURA_DO_TUFO[antes] / ALTURA_DO_TUFO[c.estagio]
+	c.crescido = 0.0
+	esticar(c)
+	var brilho: CPUParticles3D = v.milagres.efeitos.particulas("ffe27a", 1.0, 1.3)
+	brilho.emission_box_extents = Vector3(c.meia.x, 0.1, c.meia.y)
+	brilho.amount = 90
+	brilho.lifetime = 1.3
+	brilho.one_shot = true
+	brilho.explosiveness = 0.55
+	(brilho.mesh as QuadMesh).size = Vector2(0.3, 0.42)
+	brilho.position = Vector3(c.centro.x, c.no.position.y + 0.3, c.centro.y)
+	brilho.rotation.y = c.giro
+	v.add_child(brilho)
+	brilho.finished.connect(brilho.queue_free)
+
+# Altura de todas as plantas do campo de uma vez (o lote do MultiMesh: 12 números por planta, o sexto é a altura).
+func esticar(c: Campo) -> void:
+	if c.plantas == null:
+		return
+	var k := lerpf(c.altura_antes, 1.0, 1.0 - pow(1.0 - c.crescido, 2.0))
+	var lote := PackedFloat32Array()
+	lote.resize(c.poses.size() * 12)
+	var i := 0
+	for t in c.poses:
+		var b := t.basis
+		lote[i] = b.x.x
+		lote[i + 2] = b.z.x
+		lote[i + 3] = t.origin.x
+		lote[i + 5] = b.y.y * k
+		lote[i + 7] = t.origin.y
+		lote[i + 8] = b.x.z
+		lote[i + 10] = b.z.z
+		lote[i + 11] = t.origin.z
+		i += 12
+	c.plantas.multimesh.buffer = lote
 
 func mudar(c: Campo, estagio: int) -> void:
 	c.estagio = clampi(estagio, BROTO, PREPARO)
@@ -202,10 +252,9 @@ func mudar(c: Campo, estagio: int) -> void:
 		c.plantas.multimesh.mesh = malha(c.estagio)
 	mostrar(c)
 
-# Nova safra, depois do preparo: volta ao broto e a chuva vale de novo.
+# Nova safra, depois do preparo: volta ao broto.
 func semear(c: Campo) -> void:
 	c.tempo = 0.0
-	c.chuva = false
 	mudar(c, BROTO)
 
 # --- Plantio, colheita e feixes (3D) ---------------------------------------------------------------
@@ -652,20 +701,17 @@ func texto(c: Campo) -> String:
 	if c.estagio >= DOURADO and c.alcancavel and not v.rotinas.noite and trabalhadores(c) == 0 and (c.sem_gente >= ESPERA_DE_GENTE or v.oficios.contar()[Oficios.AGRICULTOR] == 0):
 		partes.append(tr("CAMPO_SEM_AGRICULTOR"))
 	partes.append(tr("CAMPO_ALIMENTA") % alimenta(c.area()))
-	if c.chuva:
-		partes.append(tr("CAMPO_CHUVA_USADA"))
 	return "  •  ".join(partes)
 
 # --- Save -----------------------------------------------------------------------------------------
 
 static func dados(c: Campo) -> Dictionary:
-	return {estagio = c.estagio, tempo = c.tempo, chuva = c.chuva, trabalho = c.trabalho, feixes = c.feixes}
+	return {estagio = c.estagio, tempo = c.tempo, trabalho = c.trabalho, feixes = c.feixes}
 
 func restaurar(c: Campo, d: Dictionary) -> void:
 	if c == null or not valido(d):
 		return
 	var estagio: int = d.estagio
-	c.chuva = d.chuva
 	mudar(c, estagio)
 	c.tempo = clampf(float(d.tempo), 0.0, DURACAO[estagio]) if estagio < DOURADO else 0.0
 	# 3D: saves de antes não têm o trabalho nem os feixes.
@@ -678,7 +724,6 @@ func restaurar(c: Campo, d: Dictionary) -> void:
 static func valido(d: Variant) -> bool:
 	return d is Dictionary and d.get("estagio") is int and d.estagio >= BROTO and d.estagio <= PREPARO \
 		and typeof(d.get("tempo")) in [TYPE_INT, TYPE_FLOAT] and is_finite(d.tempo) and d.tempo >= 0 \
-		and d.get("chuva") is bool \
 		and typeof(d.get("trabalho", 0.0)) in [TYPE_INT, TYPE_FLOAT] and is_finite(d.get("trabalho", 0.0)) \
 		and d.get("trabalho", 0.0) >= 0 and d.get("feixes", 0) is int and d.get("feixes", 0) >= 0
 
@@ -697,6 +742,7 @@ func montar(c: Campo) -> void:
 			medido[chave] = bruto.call(chave.x * 0.5, chave.y * 0.5)
 		return medido[chave]
 	var pontos := lugares(c.meia, c.relevo)
+	c.poses = pontos.duplicate()
 	c.plantas = lote_de_malhas("Plantas", malha(mini(c.estagio, DOURADO)), pontos)
 	# O restolho ocupa os mesmos lugares na ordem contrária: cresce por onde a ceifa passou.
 	pontos.reverse()

@@ -9,6 +9,14 @@ const VERSAO = 3
 # Antes da 2.2.7 só o trabalho feito era gravado.
 const TRABALHO_ANTIGO = {"Casa":9.0, "Santuário":10.0, "Totem":8.0, "Armazém":14.0}
 
+# Índice da obra do campo no histórico, ou -1 se ele já saiu.
+static func obra_do_campo(v, campo) -> int:
+	var h: Array = v.construcao.historico
+	for i in h.size():
+		if h[i].tipo == "Campo" and campo in v.campos.lista and h[i].modelo == campo.no:
+			return i
+	return -1
+
 static func capturar(v) -> Dictionary:
 	var r = v.rotinas
 	var t = v.tutu
@@ -49,7 +57,9 @@ static func capturar(v) -> Dictionary:
 	for chuva in v.milagres.chuvas:
 		dados.chuvas.append({
 			centro=chuva.centro, tempo=chuva.tempo, espera=chuva.espera, total=chuva.total, limite=chuva.limite,
-			espera_flor=chuva.espera_flor, total_flores=chuva.total_flores
+			espera_flor=chuva.espera_flor, total_flores=chuva.total_flores,
+			# 4B.1: os campos que esta chuva já adiantou, pela obra deles.
+			campos=chuva.campos.map(func(c): return obra_do_campo(v, c)).filter(func(i): return i >= 0)
 		})
 	for n in v.voos:
 		if n not in v.caixas:
@@ -97,9 +107,9 @@ static func capturar(v) -> Dictionary:
 		if m.filho or (m.crianca and m.casa and v.familias.idade(m) >= v.familias.INFANCIA):
 			cidade.pessoas.back().filho = true
 		if m.campo_preferido:
-			for i in v.construcao.historico.size():
-				if v.construcao.historico[i].modelo == m.campo_preferido.no:
-					cidade.pessoas.back().campo_preferido = i
+			var i := obra_do_campo(v, m.campo_preferido)
+			if i >= 0:
+				cidade.pessoas.back().campo_preferido = i
 		if not m.frete.is_empty() or (m.trecho >= 0 and m.madeira > 0 and not m.obra.is_empty()):
 			cidade.pessoas.back().frete = v.suprimentos.dados(m,indices)
 			# Remover a chave transitória. A viagem recria a reserva com o novo id.
@@ -300,6 +310,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 	for chuva in d.chuvas:
 		v.milagres.chover(chuva.centro)
 		v.milagres.chuvas.back().merge(chuva,true)
+		v.milagres.chuvas.back().campos = chuva.get("campos",[]).map(func(i): return v.campos.de(v.construcao.historico[i].modelo)).filter(func(c): return c != null)
 		v.milagres.chuvas.back().vapor.atualizar(chuva.tempo)
 	for bola in d.bolas:
 		posicionar(v,v.milagres.bola_de_fogo(bola.pose.origin),bola)
@@ -524,6 +535,9 @@ static func ler(caminho: String) -> Dictionary:
 			if t.pilha < 0 or t.pilha >= saldos.size() or t.reservado < 1 or t.reservado > saldos[t.pilha]:
 				return {}
 			saldos[t.pilha] -= t.reservado
+	for chuva in d.chuvas:
+		if chuva.has("campos") and (not chuva.campos is Array or chuva.campos.any(func(i): return not i is int or i < 0 or i >= cidade_do_jogador(d).obras.size())):
+			return {}
 	var pessoas: Array = cidade_do_jogador(d).pessoas
 	var ocupados := {}
 	for f in d.fontes:

@@ -234,7 +234,7 @@ func chover(p: Vector3) -> void:
 		respingos.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 		respingos.emission_points = pontos
 	nuvem.add_child(respingos)
-	chuvas.append({centro=p, nuvem=nuvem, vapor=vapor, gotas=gotas, respingos=respingos, tempo=NUVEM.DURACAO, espera=0.6, total=0, limite=randi_range(4,5), espera_flor=0.3, total_flores=0})
+	chuvas.append({centro=p, nuvem=nuvem, vapor=vapor, gotas=gotas, respingos=respingos, tempo=NUVEM.DURACAO, espera=0.6, total=0, limite=randi_range(4,5), espera_flor=0.3, total_flores=0, campos=[]})
 
 func brotar(centro: Vector3) -> bool:
 	for tentativa in 8:
@@ -361,8 +361,8 @@ func atualizar(dt: float) -> void:
 			r.espera = 1.35
 			if brotar(r.centro):
 				r.total += 1
-		# 3C: a chuva adianta um estágio dos campos de trigo em volta (uma vez por safra).
-		vila.campos.chover(r.centro)
+		# A chuva adianta um estágio dos campos de trigo em volta, uma vez por milagre em cada campo.
+		vila.campos.chover(r.centro, r.campos)
 		# M7: flores e mato brotam aos poucos na grama livre em volta.
 		r.espera_flor -= dt
 		if r.espera_flor <= 0:

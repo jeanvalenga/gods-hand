@@ -192,7 +192,7 @@ func testar_campo_verde() -> void:
 	conferir(not meio.cidade.campo_verde_dado, "Salvar com o campo em obra não gasta")
 	conferir(terminar(meio, meio.construcao.obras.back()).estagio == Campos.VERDE, "E ele nasce verde depois de carregar")
 	var primeiro = terminar(v, o)
-	conferir(primeiro.estagio == Campos.VERDE and primeiro.tempo == 0.0 and not primeiro.chuva and v.cidade.campo_verde_dado, "O primeiro nasce verde e ainda aceita a chuva")
+	conferir(primeiro.estagio == Campos.VERDE and primeiro.tempo == 0.0 and v.cidade.campo_verde_dado, "O primeiro nasce verde")
 	conferir(terminar(v, comecar(v)).estagio == Campos.BROTO, "O segundo nasce broto")
 	# Demolir todos e refazer.
 	for c in v.campos.lista.duplicate():
