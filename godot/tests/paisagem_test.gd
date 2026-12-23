@@ -30,6 +30,7 @@ func testar() -> void:
 	await testar_chao(v)
 	testar_copas()
 	testar_predio(v)
+	testar_chuva_no_pelado(v)
 	await testar_estrada_salva(v)
 	print("Paisagem ", sucesso)
 	quit(0 if sucesso else 1)
@@ -100,6 +101,20 @@ func testar_predio(v) -> void:
 	c.cancelar()
 	conferir(false, "Achar lugar para a casa")
 
+# Onde a obra saiu fica pelado até chover: a flor da chuva aparece e a grama volta em volta dela.
+func testar_chuva_no_pelado(v) -> void:
+	var q := Vector2(-40, 60)
+	for k in 60:
+		q = Vector2(-60 + k * 2, 60)
+		if v.milagres.lugar_de_flor(Vector3(q.x, 0, q.y)):
+			break
+	v.paisagem.proibir_lote(Rect2(q - Vector2.ONE * 3, Vector2.ONE * 6))
+	var pelado: bool = not v.paisagem.tem_grama(q)
+	var canteiro: Node3D = v.milagres.canteiro_de(v.solo_em(Vector3(q.x, 0, q.y)))
+	canteiro.get_meta("tufos").append({p = v.solo_em(Vector3(q.x, 0, q.y)), flor = true, cor = 0, altura = 1.0, giro = 0.0})
+	v.milagres.desenhar_canteiro(canteiro)
+	conferir(pelado and v.paisagem.tem_grama(q) and not v.paisagem.tem_grama(q + Vector2(2, 0)), "A chuva faz a grama voltar no terreno pelado, só em volta da flor")
+
 func testar_estrada_salva(v) -> void:
 	var c = v.construcao
 	c.selecionar("Estrada")
@@ -131,3 +146,12 @@ func testar_estrada_salva(v) -> void:
 	var antes: bool = na_faixa.all(func(p): return w.paisagem.tem_grama(p))
 	Arquivo.restaurar(w, lido)
 	conferir(gravou and antes and na_faixa.all(func(p): return not w.paisagem.tem_grama(p)), "Carregar o save tira a grama da faixa de novo")
+	# O save pode trazer casa do começo demolida e o celeiro em outro lugar: a grama acompanha.
+	var casa: Node3D = w.construcao.casas_em_ordem()[0]
+	var da_casa := Vector2(casa.position.x, casa.position.z)
+	var celeiro: Node3D = w.celeiros.inicial
+	var novo: Vector3 = w.solo_em(Vector3(da_casa.x + 60, 0, da_casa.y))
+	var tinha: bool = not w.paisagem.tem_grama(da_casa) and w.paisagem.tem_grama(Vector2(novo.x, novo.z))
+	w.construcao.demolicao.tirar_do_cenario(casa.name)
+	w.celeiros.mover_inicial(novo, 0.0, w.celeiros.lote_de(celeiro))
+	conferir(tinha and w.paisagem.tem_grama(da_casa) and not w.paisagem.tem_grama(Vector2(novo.x, novo.z)), "Casa do começo demolida devolve a grama; celeiro mudado de lugar tira")

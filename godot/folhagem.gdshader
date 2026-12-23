@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
-// Copa e tronco num material só. A luz da copa vem de uma normal arredondada (visual.gd), então ela tem um
+// Copa e tronco num material só. A luz da copa vem de uma normal arredondada (copas.gd), então ela tem um
 // lado claro e um lado de sombra em vez de papel amassado. As pontas balançam com o vento.
 uniform sampler2D textura : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 varying vec3 normal_da_vista;

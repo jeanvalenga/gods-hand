@@ -110,6 +110,8 @@ static func copa(st: SurfaceTool, caixa: AABB, recorte: Rect2, escuro: Color, cl
 			var largo: float = alto * 0.62
 			for q in [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]:
 				var ponto: Vector3 = p + lado * largo * q[0] + desce * alto * q[1]
+				# Não passa da caixa da copa antiga: a física da árvore mede por ela.
+				ponto = ponto.clamp(caixa.position, caixa.end)
 				var de_fora := (ponto - (meio - Vector3(0, 0.7, 0))).normalized()
 				# Escuro por dentro e embaixo, claro em cima e nas pontas.
 				var luz := clampf(0.42 + 0.42 * fora.y + 0.22 * q[1] + 0.30 * (ponto.y - meio.y) / caixa.size.y + sorte.randf_range(-0.07, 0.07), 0, 1)

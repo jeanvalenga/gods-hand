@@ -481,6 +481,10 @@ func remarcar_flores() -> void:
 
 func desenhar_canteiro(canteiro: Node3D) -> void:
 	podar(canteiro)
+	for t in canteiro.get_meta("tufos"):
+		# Terreno de prédio demolido fica pelado até chover: aqui a grama pode voltar.
+		if not vila.paisagem.tem_grama(Vector2(t.p.x, t.p.z)):
+			vila.paisagem.liberar(Rect2(t.p.x - 0.6, t.p.z - 0.6, 1.2, 1.2))
 	for lote: MultiMeshInstance3D in canteiro.get_children():
 		var lista: Array = canteiro.get_meta("tufos").filter(func(t): return t.flor == (lote.name == &"flor"))
 		var mm := lote.multimesh

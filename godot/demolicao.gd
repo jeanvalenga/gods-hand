@@ -836,6 +836,7 @@ func tirar_do_cenario(nome_do_no: String) -> void:
 	v.cenario.esquecer(predio)
 	tirar_dos_fixos(lote)
 	v.rotinas.liberar_lote(lote)
+	v.paisagem.liberar(lote)
 	if predio.has_node("Lote"):
 		predio.get_node("Lote").disabled = true
 	predio.hide()

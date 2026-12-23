@@ -61,7 +61,7 @@ Fazer as rodadas 1 e 2 **antes da 3D**. A 1 é faxina de baixo risco no código 
 
 ## Rodada 2 · Paisagem
 
-Está no protótipo, jogável, com as 17 suítes passando.
+**Na main desde 23 dez.** Saldo com 300 moradores: perto 1.366 mil triângulos, longe 1.015 mil (com samambaias; antes 2.192 e 2.058 mil depois da faxina).
 
 - **Chão em blocos.** Só desenha o que a câmera vê e nada do fundo do mar. Aplainar o terreno para um prédio refaz só os blocos tocados: de 29–42 ms para 16–29 ms na nuvem (some mais um pouco quando o mato antigo sair).
 - **Cor do chão por regra.** Grama, terra, areia na praia e rocha na encosta, com textura de perto. Respeita a pintura original da ilha.
@@ -70,7 +70,7 @@ Está no protótipo, jogável, com as 17 suítes passando.
 - **Árvores.** Mesmos troncos, copa arredondada em tufos, luz mais macia e vento. Quase o mesmo número de triângulos. Física, coleta e lotes iguais.
 - `campo.glb` (9,2 MB) já não aparece desde a 3C. Sai junto.
 
-**Falta para ir à main:** a grama sumir já no molde da estrada e voltar ao cancelar (M2); as flores da chuva (M7) usarem o sistema novo; repor arbustos e samambaias; conferir o corte de grama em estradas com save antigo; apagar o sistema velho; medir na 1050 Ti.
+**Falta:** medir na 1050 Ti e o Jean conferir o visual.
 
 **Conta honesta das linhas:** saem uns 310, entram uns 650 (chão, mar, grama e copas). O jogo fica mais leve, mas o código não fica menor nessa rodada.
 

@@ -13,9 +13,9 @@ class RotinasMedidas extends "res://rotinas.gd":
 	var us := 0
 	var obras_controladas := false
 
-	func convocar_obras(livres: Array[Morador]) -> void:
+	func convocar_obras(livres: Array[Morador], so := {}) -> void:
 		if not obras_controladas:
-			super.convocar_obras(livres)
+			super.convocar_obras(livres, so)
 
 	func atualizar(dt: float) -> void:
 		var t := Time.get_ticks_usec()

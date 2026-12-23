@@ -143,8 +143,9 @@ func chao_mudou(mexidos: Dictionary) -> void:
 		var c := roundi((p.x - relevo.inicio) / relevo.passo)
 		var l := roundi((p.z - relevo.inicio) / relevo.passo)
 		alturas.set_pixel(c, l, Color(p.y, 0, 0))
-		for dz in [-1, 0, 1]:
-			for dx in [-1, 0, 1]:
+		# A normal muda até um vértice além, e o vértice da borda é de dois blocos.
+		for dz in range(-2, 2):
+			for dx in range(-2, 2):
 				var b := Vector2i((c + dx) / BLOCO, (l + dz) / BLOCO)
 				if b.x >= 0 and b.y >= 0 and b.x < (lado - 1) / BLOCO and b.y < (lado - 1) / BLOCO:
 					tocados[b] = true
@@ -225,6 +226,18 @@ func proibir(pontos: PackedVector2Array) -> void:
 	var area := pintar(mascara, pontos)
 	com_molde.blit_rect(mascara, area, area.position)
 	mascara_mudou = true
+
+# A grama volta a poder crescer: prédio do começo que o save já traz demolido ou em outro lugar, e onde a
+# chuva planta (só em lugar livre) depois de uma demolição.
+func liberar(lote: Rect2) -> void:
+	var de := Vector2i(pixel(lote.position))
+	var area := Rect2i(de, Vector2i(pixel(lote.end)) - de + Vector2i.ONE).intersection(Rect2i(0, 0, LADO_MASCARA, LADO_MASCARA))
+	mascara.fill_rect(area, Color.WHITE)
+	com_molde.blit_rect(mascara, area, area.position)
+	mascara_mudou = true
+
+func proibir_lote(lote: Rect2) -> void:
+	proibir(caixa(Transform3D(), AABB(Vector3(lote.position.x, 0, lote.position.y), Vector3(lote.size.x, 1, lote.size.y))))
 
 func proibir_piso(piso: MeshInstance3D, superficies: Array) -> void:
 	for k in superficies:

@@ -131,7 +131,13 @@ func testar() -> void:
 			# Depois de um voo, fica onde a física deixou: fora de lotes e de outras pedras (copas podem se cruzar).
 			passou = passou and fora_da_fisica(vila, objeto) and objeto.position != inicio and objeto not in vila.voos
 			if tipo == "aldeao":
-				var livre_no_chao = vila.solo_em(Vector3(10, 0, 27))
+				# As árvores arremessadas antes podem ter caído em qualquer canto da praça.
+				var livre_no_chao: Vector3
+				for k in 200:
+					livre_no_chao = vila.solo_em(Vector3(10 - k % 20, 0, 27 + k / 20 * 2))
+					var espaco: Rect2 = vila.area(objeto, livre_no_chao).grow(0.2)
+					if not vila.caixas.keys().any(func(n): return n != objeto and espaco.intersects(vila.area(n, n.position))) and not vila.fixos.any(func(f): return f.intersects(espaco)):
+						break
 				vila.acomodar(objeto, livre_no_chao)
 				passou = passou and objeto.position.is_equal_approx(livre_no_chao)
 				vila.acomodar(objeto, Vector3(9, 14.46, 22))

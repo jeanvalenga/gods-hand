@@ -93,7 +93,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | OBR-16 | Mão vazia, clicar numa obra (fundação ou no meio) girada → vira molde do mesmo tipo e rotação; construir → obra nova do zero (contador 0); com madeira ou pedra na mão o clique na obra continua sendo entrega | Não conferido | Item 15 (Rodada D, 22/12) |
 | OBR-15 | (24) Sem árvores livres → aldeões parados 10–20 s (normal 1–5 s); soltar árvore → depois de uns 20 s só um vai buscar; casa, santuário, totem e armazém com até 3 construtores; pegar um com a mão → outro assume | Não conferido | Itens 18 e 24 (Rodada D, 22/12) |
 | OBR-17 | Obra com 1, 2 e 3 construtores → com mais gente termina mais rápido, mas cada um a mais ajuda menos (1; 1,8; 2,4 vezes); estrada continua por trecho | Não conferido | Item 18 (Rodada D, 22/12). Números provisórios até o balanceamento |
-| OBR-18 | Casa e armazém em encosta leve → molde verde, ao confirmar o chão sob o lote fica plano (sem degrau, borda suave, sem morrinho de grama atravessando a laje), mato some na borda mexida; encosta média → dica "base de pedra", o alto é cortado e o prédio fica sobre uma base de pedra aparente do lado de baixo; encosta íngreme ou buraco → vermelho com "Terreno muito inclinado"; salvar e carregar → chão e base iguais; demolir → base afunda junto, chão fica plano; aldeões andam e entram normal | Não conferido | Item 13 (Rodada E, 22/12) |
+| OBR-18 | Casa e armazém em encosta leve → molde verde, ao confirmar o chão sob o lote fica plano (sem degrau, borda suave, sem morrinho de grama atravessando a laje), grama da borda acompanha o chão novo; encosta média → dica "base de pedra", o alto é cortado e o prédio fica sobre uma base de pedra aparente do lado de baixo; encosta íngreme ou buraco → vermelho com "Terreno muito inclinado"; salvar e carregar → chão e base iguais; demolir → base afunda junto, chão fica plano; aldeões andam e entram normal | Não conferido | Item 13 (Rodada E, 22/12) |
 | OBR-16 | (25) Obra de casa sem madeira por 1 min → ninguém anda sem rumo; soltar árvore → só um vai buscar | OK 21/12 | |
 
 ## Madeira e corte
@@ -122,8 +122,8 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | EST-06 | (37) Puxar da ponta de rua pronta e em obra, chegando de lado → anel e curva sem quina; em morro e beira d'água prévia colada no chão; arrastar perto da rua longe da ponta mexe a câmera | OK 21/12 | |
 | EST-07 | (38) Caminho de terra das casas do mapa e de casa nova colada na rua → não largo demais, não aparece em casa longe da rua | Não conferido | OK 21/12 no mapa antigo; no mapa novo as 7 casas iniciais têm caminho (MAP-01) |
 | EST-08 | (39) Várias estradas da mesma rua de pedra, dos dois lados, e uma atravessando → T ou X reto, sem peça redonda, sem ponta esticada, sem piso piscando | OK 21/12 | P#3 |
-| EST-09 | (40) Molde da estrada sobre mato alto → mato some conforme avança, volta ao recuar e todo com Esc | OK 21/12 | |
-| EST-10 | (41) Curva e cruzamento com pouca madeira → mato da faixa some ao confirmar (até onde não tem obra), laterais ficam, não volta após salvar/carregar | OK 21/12 | |
+| EST-09 | (40) Molde da estrada sobre a grama → a grama some conforme avança, volta ao recuar e toda com Esc | Auto OK 23/12 (avora_test) | Refeito na rodada 2 da varredura: conferir jogando |
+| EST-10 | (41) Curva e cruzamento com pouca madeira → a grama da faixa some ao confirmar, laterais ficam, não volta após salvar/carregar | Auto OK 23/12 (paisagem_test) | Refeito na rodada 2 da varredura: conferir jogando |
 | EST-11 | (42) Do plano até encosta íngreme → trecho vermelho com "Terreno muito inclinado", clicar não começa obra | OK 21/12 | |
 | EST-12 | (43) Arrastar no chão livre da praça → mapa se move; com Estrada ainda puxa da beira da praça e do meio/ponta de rua | OK 21/12 | |
 | EST-13 | Puxar uma estrada bem comprida em terreno aberto → vai até 120 m; com a mão mais longe, aparece uma faixa vermelha da ponta até a mão e o aviso "Comprida demais: no máximo 120 m por vez"; o trecho verde ainda constrói. Numa curva fechada demais, a faixa vermelha diz "Curva fechada demais". Recuando a mão, o vermelho some. Diga se o jogo engasga ao puxar perto dos 120 m | Não conferido | P#22 |
@@ -201,7 +201,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 |---|---|---|---|
 | MIL-01 | (76) Chuva em terreno inclinado, de perto → gotas e respingos no chão certo, sem flutuar nem sumir no morro | OK 21/12 | |
 | MIL-02 | (77) Chuva em área livre → no máximo 4 ou 5 árvores por chuva | OK 21/12 | |
-| MIL-03 | (78) Chuva na grama perto de estrada e praça → mato e flores aos poucos, nunca em estrada, praça, plantação ou perto de construção; estrada por cima apaga as flores | OK 21/12 | |
+| MIL-03 | (78) Chuva na grama perto de estrada e praça → grama e flores aos poucos, nunca em estrada, praça, plantação ou perto de construção; estrada por cima apaga as flores; onde um prédio foi demolido a chuva faz a grama voltar | Auto OK 23/12 (avora_test, paisagem_test) | Refeito na rodada 2 da varredura: conferir jogando |
 | MIL-04 | (79) Salvar chovendo e carregar → chuva continua sem flores a mais, Esc funciona | Auto OK 21/12 (salvar_test) | |
 | MIL-05 | (80) Fogo com fé suficiente, de perto → chamas arredondadas, fumaça e rastro; Esc apaga sem gastar fé | OK 21/12 | |
 | MIL-06 | (81) Arremessar a bola → clarão na mão, rastro e fumaça, explosão com clarão maior; no mar também; ver se pesa | OK 21/12 | |
@@ -292,6 +292,19 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 | IMA-01 | Casa perto de uma rua reta e de uma curva, chegando mais perto e mais longe → gruda com a porta pra rua, sempre na mesma distância da beirada; longe (mais de 3 m) fica onde a mão está; com Shift fica solta | Auto OK 22/12 (ima_test, rua reta) | Curva: conferir jogando |
 | IMA-02 | Segunda casa ao lado de uma pronta ou em obra na mesma rua → mesmo espaço entre elas e mesma frente; armazém e celeiro grudam na rua sem esse espaço; santuário e totem ficam livres | Auto OK 22/12 (ima_test) | |
 | IMA-03 | Casa longe de rua; puxar estrada até perto da porta → a ponta gruda na frente da porta e a casa ganha o caminho | Auto OK 22/12 (ima_test) | |
+
+## Paisagem (varredura, rodada 2, 23/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| PAI-01 | Verde da ilha de dia, no entardecer e de noite → nem forte demais nem apagado | Não conferido | |
+| PAI-02 | Andar com a câmera baixa → a grama aparecendo longe não incomoda | Não conferido | |
+| PAI-03 | Aldeões subindo e descendo morro → pés no chão, sem afundar nem flutuar | Auto OK 23/12 (paisagem_test: desenho igual à colisão) | Conferir jogando |
+| PAI-04 | Praia → água clara no raso, espuma na beira, sem tremular de longe | Não conferido | |
+| PAI-05 | Arrancar, carregar e arremessar cada uma das quatro árvores → copa nova inteira, mesma física | Auto OK 23/12 (avora_test) | Conferir jogando |
+| PAI-06 | Prédio em ladeira → chão plano sem emenda de luz ou buraco em volta | Não conferido | |
+| PAI-07 | Abrir um save antigo com estradas e casas → sem grama atravessando pisos | Auto OK 23/12 (paisagem_test) | Conferir jogando |
+| PAI-08 | `Testar-desempenho.cmd` opção 2 com 300 moradores → igual ou melhor que antes (1050 Ti: 30 perto, 58 longe; RX 7600: 52 e 150) | Não conferido | |
 
 ## Desempenho
 

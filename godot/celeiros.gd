@@ -200,5 +200,6 @@ func mover_inicial(p: Vector3, giro: float, antigo: Rect2) -> void:
 	if r.mapa.region.size != Vector2i.ZERO:
 		r.liberar_lote(antigo)
 		r.bloquear(novo)
+	v.paisagem.proibir_lote(novo)
 	n.remove_meta("caixa_do_modelo")
 	v._solidos_chave = 0
