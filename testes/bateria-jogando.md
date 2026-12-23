@@ -322,6 +322,8 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 | VID-01 | Opções, Vídeo, Qualidade gráfica: Baixa, Média e Alta mudam na hora (sombra, serrilhado, alcance da grama), nenhum aldeão some e a escolha fica depois de fechar | Auto OK 23/12 (opcoes_test) | Comparar o FPS nas três no PC da Radeon |
 | VID-02 | Primeiro molde, primeira obra, primeira noite, primeira chuva e primeira bola de fogo sem engasgo; a tela de carregamento fecha escura e abre no menu | Auto OK 23/12 (contagem de programas da placa na nuvem: 37 viraram 0) | Conferir na tela do Jean |
 | VID-03 | Molde na mão parado e mexendo: segue o mouse igual a antes; duas casas não entram no mesmo lugar com dois cliques rápidos | Auto OK 23/12 (opcoes_test) | |
+| PED-01 | Pedra solta, arremessada, contra casa, no telhado, em aldeão, no armazém e no mar: rola e tomba com a forma dela, para, não atravessa nada e entrega como antes | Auto OK 23/12 (pedra_test, avora_test) | Sentir jogando: alcance, peso e se rola demais na ladeira |
+| PED-02 | Pedra e árvore jogadas uma contra a outra se empurram; salvar com a pedra no ar e abrir continua a queda | Auto OK 23/12 (pedra_test) | Conferir jogando |
 | PAI-08 | `Testar-desempenho.cmd` opção 2 com 300 moradores → igual ou melhor que antes (1050 Ti: 30 perto, 58 longe; RX 7600: 52 e 150) | Não conferido | |
 
 ## Desempenho

@@ -88,7 +88,6 @@ const SEGURAR_PARA_PLANTAR := 0.3
 var na_mao := false
 var pos_pressao := Vector2.ZERO
 var pose_original: Transform3D
-var pedras := preload("res://pedra_fisica.gd").new()
 # R14: árvores em movimento usam RigidBody3D; paradas, voltam a ser nós comuns.
 var suprimentos = preload("res://suprimentos.gd").new(self)
 var armazens = preload("res://armazens.gd").new(self)
@@ -1134,9 +1133,6 @@ func atualizar_voos(dt: float) -> void:
 	if dt <= 0:
 		return
 	for objeto: Node3D in voos.keys():
-		if objeto.scene_file_path.ends_with("/pedra.glb"):
-			pedras.avancar(self, objeto, dt)
-			continue
 		if arvores.usa_corpo(objeto):
 			if objeto not in arvores.corpos:
 				arvores.ativar(objeto, voos[objeto])
@@ -1250,7 +1246,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 		for m in rotinas.moradores:
 			if not m.corpo.visible or m.corpo in voos or m.corpo == tutu.carga or m.corpo == segurado:
 				continue
-			# Item 27: a pedra acerta o aldeão por colisão de verdade no voo (pedra_fisica), não pela
+			# Item 27: a pedra acerta o aldeão por colisão de verdade no voo (arvore_fisica.bater_em_pessoas), não pela
 			# distância de onde pousou.
 			if m.corpo == objeto and -impacto.y > 14:
 				tutu.alinhar(-3)

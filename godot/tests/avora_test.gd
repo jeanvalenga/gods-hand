@@ -160,7 +160,7 @@ func testar() -> void:
 			passou = passou and impulso.y > 7 and impulso.y <= 23.51
 			var partida = objeto.position
 			vila._physics_process(0.016)
-			if tipo not in ["pedra","aldeao"]:
+			if tipo != "aldeao":
 				for quadro in 3:
 					await physics_frame
 			passou = passou and objeto.position.y > partida.y
@@ -174,12 +174,9 @@ func testar() -> void:
 				# R14: tombada e com a base do tronco no chão, onde o corpo rígido parou.
 				passou = passou and tombada(objeto) and absf(objeto.position.y - base.y) < 0.8
 			if tipo == "pedra":
-				# A pedra fica onde a física parou: a base da esfera encosta no chão embaixo do centro.
-				var caixa: AABB = vila.caixas[objeto]
-				var meio: Vector3 = objeto.to_global(caixa.get_center())
-				var meio_raio := maxf(0.3, caixa.size.y * objeto.scale.y * 0.5)
-				var embaixo = vila.solo_em(meio)
-				passou = passou and embaixo != null and absf(meio.y - meio_raio - embaixo.y) < 0.01
+				# Varredura, rodada 5: ela para apoiada na forma dela, encostada no chão e sem entrar nele.
+				var folga := folga_da_pedra(vila, objeto)
+				passou = passou and folga > -0.1 and folga < 0.1
 			elif tipo == "aldeao":
 				passou = passou and objeto.position.is_equal_approx(base)
 			passou = passou and fora_da_fisica(vila, objeto)
@@ -268,9 +265,9 @@ func testar() -> void:
 	await physics_frame
 	ok = (await testar_pouso(vila)) and ok
 	ok = (await testar_arvore_rigida(vila)) and ok
-	ok = testar_parede_das_casas(vila) and ok
+	ok = (await testar_parede_das_casas(vila)) and ok
 	ok = testar_nada_dentro_de_predio(vila) and ok
-	ok = testar_impacto_de_pedra(vila) and ok
+	ok = (await testar_impacto_de_pedra(vila)) and ok
 	ok = testar_mao_por_cima(vila) and ok
 	ok = testar_mao_no_menu(vila) and ok
 	ok = (await testar_encosta(vila)) and ok
@@ -2951,6 +2948,25 @@ func assentar(vila, objeto) -> void:
 		else:
 			vila.atualizar_voos(1.0/60)
 
+# Quanto o ponto mais baixo da pedra está acima do chão (negativo: enterrado).
+func folga_da_pedra(vila, pedra: Node3D) -> float:
+	var menor := INF
+	for p: Vector3 in vila.arvores.cascos.values()[0]:
+		var q := pedra.to_global(p)
+		var chao = vila.solo_em(q)
+		if chao != null:
+			menor = minf(menor, q.y - chao.y)
+	return menor
+
+# Varredura, rodada 5: a pedra também é um corpo rígido. Um passo de física de verdade, só dela.
+func passo_da_pedra(vila, pedra: Node3D) -> void:
+	var fisica = vila.arvores
+	if pedra not in fisica.corpos:
+		fisica.ativar(pedra, vila.voos[pedra])
+	await physics_frame
+	if pedra in fisica.corpos and pedra in vila.voos:
+		fisica.avancar(pedra, 1.0 / 60)
+
 # R14: árvore tombada (o tronco deitou mais da metade) depois do corpo rígido.
 func tombada(objeto: Node3D) -> bool:
 	return objeto.basis.y.normalized().y < 0.8
@@ -3090,8 +3106,6 @@ func testar_pedra_na_mao(vila) -> bool:
 	resultados.parada = vila.segurado == null and not vila.na_mao and pedra in vila.voos
 	await assentar(vila, pedra)
 	resultados.parada = resultados.parada and pedra not in vila.voos
-	var ladeira: Vector3 = vila.pedras.resposta_solo(Vector3.DOWN * 0.5,Vector3(0.5,1,0).normalized(),1.0/60)
-	resultados.rola = ladeira.x > 0 and ladeira.y < 0
 	# Chacoalhar sem clique solta a pedra.
 	pegar_arvore(vila, pedra)
 	agitar(vila, [220, -220, 220, -220, 220], 0.12)
@@ -3113,9 +3127,15 @@ func testar_pedra_na_mao(vila) -> bool:
 	var impulso: Vector3 = vila.impulso_do_arrasto()
 	vila.segurado = null
 	vila.na_mao = false
-	pedra.position = alvo - Vector3(0,0,1.4)
-	var choque: Vector3 = vila.pedras.obstaculo(vila, pedra, alvo - Vector3(0,0,0.5), 0.7, impulso)
-	resultados.colisao = choque.z < 0
+	pedra.position = alvo + Vector3(0, 0.6, -1.4)
+	vila.voos[pedra] = impulso
+	for i in 30:
+		if pedra not in vila.voos or pedra.has_meta("batidas"):
+			break
+		await passo_da_pedra(vila, pedra)
+	resultados.colisao = vila.voos.get(pedra, Vector3.ZERO).z < 0
+	vila.voos.erase(pedra)
+	vila.arvores.esquecer(pedra)
 	# Item 27: cai se a força (peso × velocidade) passa do limite; senão cambaleia e a missão não conta.
 	# A força conta só a velocidade em direção a ele (aqui, de frente, o z do arremesso).
 	var forca: float = vila.mao.peso_da_pedra(pedra, vila.caixas[pedra]) * absf(impulso.z)
@@ -3284,7 +3304,7 @@ func testar_menu() -> bool:
 	tecla(v, KEY_ESCAPE)
 	resultados.segundo_esc = jogo.menu.visible and paused
 	tecla(jogo, KEY_ESCAPE)
-	assentar(v, pedra)
+	await assentar(v, pedra)
 	# Salvar num espaço, mudar a partida e carregar o espaço: volta igual.
 	r.estoque.madeira = 37
 	var gente: int = r.moradores.size()
@@ -3537,15 +3557,13 @@ func testar_pouso(vila) -> bool:
 	# R14: o corpo rígido deixa a árvore tombada, com a copa apoiada no chão, sem corpo sobrando.
 	resultados.arvore = a.parou and salto < 0.01 and tombada(arvore) and arvore not in vila.arvores.corpos
 	resultados.inercia = arvore.position.x > 40 + 1.0
-	var normal := Vector3(0, 1, 0.5).normalized()
-	var ladeira: Vector3 = vila.pedras.resposta_solo(Vector3.DOWN * 0.5, normal, 1.0/60)
-	resultados.encosta = ladeira.z > 0 and ladeira.y < 0
 	var chao = vila.solo_em(arvore.position)
 	resultados.deitada_no_chao = chao != null and absf(arvore.position.y - chao.y) < 0.8
 	# Caindo em cima de outra coisa, ainda é acomodada fora dela.
 	var outra: Dictionary = await soltar_em_voo(vila, pedra, arvore.position + Vector3(0, 3, 0), Vector3(0.3, 0, 0))
-	var livre: Rect2 = vila.area(pedra, pedra.position)
-	resultados.sem_sobrepor = outra.parou and not vila.area(arvore, arvore.position).intersects(livre)
+	# Encostada no tronco ou no chão ao lado dele, nunca dentro do tronco.
+	var no_tronco: Vector3 = arvore.global_transform.affine_inverse() * pedra.to_global(vila.caixas[pedra].get_center())
+	resultados.sem_sobrepor = outra.parou and Vector2(no_tronco.x, no_tronco.z).length() * arvore.scale.x > 0.4
 	resultados.som = vila.som.sons.has("baque_pedra") and vila.som.sons.has("baque_madeira") and not vila.som.sons.has("soltar")
 	# Sem impulso, o tronco ganha velocidade ao atravessar uma encosta real.
 	var alto: Vector3 = vila.solo_em(Vector3(40, 0, 104))
@@ -4446,14 +4464,7 @@ func testar_parede_das_casas(vila) -> bool:
 	resultados.altura_da_casa = s.meia.y * 2 > 2.0 and s.meia.y * 2 < 4.5 and s.giro.is_equal_approx(casa.global_transform.basis.orthonormalized())
 	# Canto do retângulo do lote, fora das paredes da casa girada: livre.
 	var canto: Vector2 = lote.position + Vector2(0.12, 0.12)
-	var solo_canto = vila.solo_em(Vector3(canto.x, 0, canto.y))
-	var rumo_canto := canto.direction_to(lote.get_center())
-	var no_canto: Vector3 = vila.pedras.obstaculo(vila, null, solo_canto + Vector3.UP * 0.3, 0.1, Vector3(rumo_canto.x, 0, rumo_canto.y) * 5)
-	resultados.canto_livre = no_canto == Vector3.ZERO
-	# Na parede, a mesma consulta bate.
-	var parede: Vector3 = s.centro + s.giro.x * (s.meia.x + 0.05)
-	var na_parede: Vector3 = vila.pedras.obstaculo(vila, null, Vector3(parede.x, s.centro.y - s.meia.y + 0.5, parede.z), 0.2, -s.giro.x * 5)
-	resultados.parede_bate = na_parede.dot(s.giro.x) > 0.9
+	resultados.canto_livre = not vila.bate_no_lote(lote, Rect2(canto - Vector2.ONE * 0.05, Vector2.ONE * 0.1))
 	var pedra: Node3D = r.reservas.keys().filter(func(n): return is_instance_valid(n) and n in vila.caixas and n.scene_file_path.ends_with("/pedra.glb") and n not in vila.voos).front()
 	var guardada: Vector3 = pedra.position
 	var centro := Vector2(s.centro.x, s.centro.z)
@@ -4479,12 +4490,13 @@ func testar_parede_das_casas(vila) -> bool:
 			if pedra not in vila.voos:
 				break
 			# Só esta pedra (testes anteriores podem deixar outros objetos nos voos).
-			vila.pedras.avancar(vila, pedra, 1.0 / 60)
+			await passo_da_pedra(vila, pedra)
 			var aqui := Vector2(pedra.position.x, pedra.position.z)
 			if (aqui - centro).dot(lado) < -s.meia.x:
 				cruzou = true
 				break
 		vila.voos.erase(pedra)
+		vila.arvores.esquecer(pedra)
 		if caso == "alto":
 			passou = cruzou
 		else:
@@ -4496,11 +4508,12 @@ func testar_parede_das_casas(vila) -> bool:
 	for i in 600:
 		if pedra not in vila.voos:
 			break
-		vila.pedras.avancar(vila, pedra, 1.0 / 60)
+		await passo_da_pedra(vila, pedra)
 		var meio: Vector3 = pedra.to_global(vila.caixas[pedra].get_center())
 		afundou = afundou or dentro_da_casa(vila, lote, meio, 0.1)
 	resultados.telhado = not afundou and pedra not in vila.voos and not dentro_da_casa(vila, lote, pedra.position + Vector3.UP * 0.2, 0.0)
 	vila.voos.erase(pedra)
+	vila.arvores.esquecer(pedra)
 	# Parada encostada na parede, no canto do retângulo do lote (fora da casa girada): não é empurrada.
 	resultados.sem_teleporte = not vila.bate_no_lote(lote, Rect2(lote.position + Vector2(0.05, 0.05), Vector2(0.3, 0.3))) and vila.bate_no_lote(lote, Rect2(centro - Vector2(0.2, 0.2), Vector2(0.4, 0.4)))
 	pedra.position = guardada
@@ -4647,11 +4660,12 @@ func testar_impacto_de_pedra(vila) -> bool:
 	for i in 600:
 		if pedra not in vila.voos:
 			break
-		vila.pedras.avancar(vila, pedra, 1.0 / 60)
+		await passo_da_pedra(vila, pedra)
 	resultados.cai_de_cima = m.estado == "caido" or m.cambaleio > 0
 	var longe_dele := Vector2(pedra.position.x - m.corpo.position.x, pedra.position.z - m.corpo.position.z).length()
 	resultados.quica_pro_lado = pedra not in vila.voos and longe_dele > 0.45 * Escala.ALDEAO + 0.3
 	vila.voos.erase(pedra)
+	vila.arvores.esquecer(pedra)
 	acompanhar_queda(vila, m, 6)
 	vila.tutu.alinhar(alinhamento - vila.milagres.alinhamento)
 	# Revisão do GPT (22 dez): arremesso começando quase encostado no aldeão (0,1 a 1,5 m) não atravessa.
@@ -4667,7 +4681,7 @@ func testar_impacto_de_pedra(vila) -> bool:
 		for i in 120:
 			if pedra not in vila.voos or m.estado == "caido":
 				break
-			vila.pedras.avancar(vila, pedra, 1.0 / 60)
+			await passo_da_pedra(vila, pedra)
 		de_perto[distancia] = m.estado == "caido"
 		# Depois de quicar nele, a pedra (ainda encostada) não bate de novo e vai embora.
 		var bateu_de_novo := false
@@ -4676,11 +4690,12 @@ func testar_impacto_de_pedra(vila) -> bool:
 				break
 			var estado_antes: String = m.estado
 			m.esperar()
-			vila.pedras.avancar(vila, pedra, 1.0 / 60)
+			await passo_da_pedra(vila, pedra)
 			bateu_de_novo = bateu_de_novo or m.estado == "caido" or m.cambaleio > 0
 		if bateu_de_novo:
 			batidas_seguidas += 1
 		vila.voos.erase(pedra)
+		vila.arvores.esquecer(pedra)
 		acompanhar_queda(vila, m, 6)
 		vila.tutu.alinhar(alinhamento - vila.milagres.alinhamento)
 	print("Pedra arremessada de perto: ", de_perto)
@@ -4700,13 +4715,14 @@ func testar_impacto_de_pedra(vila) -> bool:
 		if pedra not in vila.voos:
 			break
 		vila.tempo += 1.0 / 60
-		vila.pedras.avancar(vila, pedra, 1.0 / 60)
+		await passo_da_pedra(vila, pedra)
 		var batidas: Dictionary = pedra.get_meta("batidas", {})
 		for id in contatos:
 			if batidas.has(id) and batidas[id] != vistos.get(id, -1.0):
 				vistos[id] = batidas[id]
 				contatos[id] += 1
 	vila.voos.erase(pedra)
+	vila.arvores.esquecer(pedra)
 	print("Pedra entre dois aldeões, contatos em 0,4 s: ", contatos.values())
 	resultados.entre_dois = contatos.values().all(func(n): return n <= 1) and contatos.values().any(func(n): return n == 1)
 	acompanhar_queda(vila, m, 6)
@@ -5028,7 +5044,7 @@ func testar_arvore_rigida(vila) -> bool:
 # Fora de lotes e de outras pedras depois do voo. A árvore do corpo rígido (R14) tem a copa
 # redonda: a caixa deitada é bem maior que ela, então vale a base do tronco e o centro da copa.
 func fora_da_fisica(vila, objeto: Node3D) -> bool:
-	if not vila.arvores.usa_corpo(objeto):
+	if not vila.arvores.usa_corpo(objeto) or vila.arvores.e_pedra(objeto):
 		return not vila.sobreposto_na_fisica(objeto)
 	var caixa: AABB = vila.caixas[objeto]
 	for ponto in [objeto.position, objeto.to_global(Vector3(0, caixa.end.y * 0.65, 0))]:
