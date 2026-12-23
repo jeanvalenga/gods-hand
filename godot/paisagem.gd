@@ -37,7 +37,9 @@ func _init(v) -> void:
 	name = "Paisagem"
 
 func montar() -> void:
-	var detalhe: Texture2D = preload("res://modelos/chao_detalhe.png")
+	# Imagem guardada no formato do Godot, de propósito: PNG precisa ser importado e o atalho do Jean abre o
+	# jogo direto depois do pull, sem importar.
+	var detalhe := ImageTexture.create_from_image(preload("res://modelos/chao_detalhe.res"))
 	var lado: int = relevo.lado
 	alturas = Image.create_empty(lado, lado, false, Image.FORMAT_RF)
 	var pintura := Image.create_empty(lado, lado, false, Image.FORMAT_RGB8)

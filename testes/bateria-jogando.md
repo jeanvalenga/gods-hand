@@ -304,6 +304,7 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 | PAI-05 | Arrancar, carregar e arremessar cada uma das quatro árvores → copa nova inteira, mesma física | Auto OK 23/12 (avora_test) | Conferir jogando |
 | PAI-06 | Prédio em ladeira → chão plano sem emenda de luz ou buraco em volta | Não conferido | |
 | PAI-07 | Abrir um save antigo com estradas e casas → sem grama atravessando pisos | Auto OK 23/12 (paisagem_test) | Conferir jogando |
+| PAI-09 | Abrir pelo atalho logo depois de uma atualização, sem importar → sai do "Carregando a ilha" e mostra os botões | Auto OK 23/12 (testes/atualizar-sem-importar.sh) | Parou no PC com Radeon em 23/12 |
 | PAI-08 | `Testar-desempenho.cmd` opção 2 com 300 moradores → igual ou melhor que antes (1050 Ti: 30 perto, 58 longe; RX 7600: 52 e 150) | Não conferido | |
 
 ## Desempenho
