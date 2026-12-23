@@ -40,6 +40,10 @@ Decisões de 18 dez, a partir da [comparação](historico.md#18-dez--comparaçã
 
 - **PC alvo provisório.** Mínimo: GTX 1650, Ryzen 5 2600 e 8 GB de RAM. Recomendado: RTX 3060 e 16 GB.
 - O notebook (Ryzen 5 7520U, Radeon 610M) é equipamento adicional de testes, abaixo do mínimo.
+#### Varredura de código, desempenho e modelos (aprovada em 22 dez)
+
+O Jean reabriu a otimização e aprovou as cinco rodadas da [ideia 21](ideias/21-varredura-codigo-e-modelos.md). Ordem: 1 (faxina) e 2 (paisagem) antes da 3D; 3 (santuário, totem e celeiro), 4 (qualidade gráfica e trancos) e 5 (pedra com a física da árvore) depois dela. Aldeão, Tutu, casas e mão esperam o Higgsfield. A rodada 4 cobre a lista abaixo.
+
 #### Otimização depois da Alpha 0.1
 
 Jean encerrou a rodada de desempenho em 20/12. A próxima começa após o balanceamento da Alpha. Referência medida pelo Jean no executável do Godot 4.8 com Compatibility/OpenGL 3, 1280×720, VSync desligado, MSAA 4×, sombras solares de 4.096 px a 110 m, SSAO desligado e neblina ligada.
