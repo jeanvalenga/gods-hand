@@ -1,6 +1,6 @@
 extends SceneTree
 
-# 4A · Ofícios: dar e tirar pela mão, marco e painel, o que cada um faz, ajuda de emergência, avisos, chapéus,
+# 4A · Ofícios: dar e trocar pela mão, marco e painel, o que cada um faz, ajuda de emergência, avisos, chapéus,
 # auras e save. godot --headless --script res://tests/oficios_test.gd
 const Arquivo = preload("res://arquivo.gd")
 const Oficios = preload("res://oficios.gd")
@@ -115,7 +115,7 @@ func soltar_parado(v, m, p: Vector3) -> void:
 func arremessar(v, m, p: Vector3) -> void:
 	gesto(v, m, [p + Vector3(-4, 0, 0), p + Vector3(-2, 0, 0), p])
 
-# Um ponto do chão com três árvores em pé por perto, longe de obra e campo.
+# Um ponto do chão do lado de uma árvore em pé, longe de obra e campo.
 func mata(v) -> Vector3:
 	for a: Node3D in v.rotinas.reservas:
 		if a.scene_file_path.ends_with("/pedra.glb"):
@@ -166,13 +166,13 @@ func testar_soltar() -> void:
 	soltar_parado(v, m, o.alvo)
 	conferir(m.oficio == Oficios.CONSTRUTOR and m.obra_pedida == o, "Na obra: construtor, pedindo essa obra")
 	soltar_parado(v, m, marco + Vector3(0.8, 0, 0))
-	conferir(m.oficio == "", "No marco: volta a ser livre")
+	conferir(m.oficio == Oficios.CONSTRUTOR and v.oficios.lugar_de(marco).is_empty(), "No mural: mantém o ofício, ninguém volta a livre")
+	var livre = v.rotinas.moradores[2]
 	for p in [no_campo, bosque, o.alvo]:
 		arremessar(v, m, p)
-	conferir(m.oficio == "", "Arremessar no campo, na mata ou na obra não dá ofício")
+		arremessar(v, livre, p)
+	conferir(m.oficio == Oficios.CONSTRUTOR and livre.oficio == "", "Arremessar no campo, na árvore ou na obra não dá nem troca ofício")
 	v.oficios.dar(m, Oficios.LENHADOR)
-	arremessar(v, m, marco)
-	conferir(m.oficio == Oficios.LENHADOR, "Arremessar no marco não tira o ofício")
 	# Chão qualquer: mantém. O Tutu e o voo também.
 	var vazio := chao(v, plano(marco) + Vector2(3.5, 0))
 	conferir(v.oficios.lugar_de(vazio).is_empty(), "Praça ao lado do marco não é lugar de ofício")
@@ -218,7 +218,7 @@ func testar_lugares() -> void:
 	var v = await ilha(3)
 	var c := campo(v, Campos.BROTO)
 	var bosque := mata(v)
-	# Duas árvores não são mata; a terceira faz ser.
+	# Uma árvore em pé basta (Jean, 23 dez).
 	var arvores: Array = v.rotinas.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb"))
 	var q := Vector2.INF
 	for x in range(-60, 61, 5):
@@ -226,11 +226,26 @@ func testar_lugares() -> void:
 			if q == Vector2.INF and v.solo_em(Vector3(x, 0, z)) != null and not v.construcao.ligado(Vector2(x, z), true) and arvores.all(func(a): return plano(a.position).distance_to(Vector2(x, z)) > 9) and c.distancia(Vector2(x, z)) > 12 and not v.fixos.any(func(f): return f.has_point(Vector2(x, z))):
 				q = Vector2(x, z)
 	conferir(q != Vector2.INF, "Há clareira para testar a mata")
-	for i in 2:
-		arvores[i].position = chao(v, q + Vector2(2, i * 2))
-	conferir(v.oficios.lugar_de(chao(v, q)).is_empty(), "Duas árvores perto não são mata")
-	arvores[2].position = chao(v, q + Vector2(-3, 0))
-	conferir(v.oficios.lugar_de(chao(v, q)).get("oficio") == Oficios.LENHADOR, "Três árvores a até 8 m são mata")
+	conferir(v.oficios.lugar_de(chao(v, q)).is_empty(), "Longe de árvore, nada muda")
+	var a: Node3D = arvores[0]
+	a.position = chao(v, q)
+	conferir(v.oficios.lugar_de(a.position).get("oficio") == Oficios.LENHADOR, "Uma árvore só, solto em cima dela: lenhador")
+	conferir(v.oficios.lugar_de(chao(v, q + Vector2(2, 0))).get("oficio") == Oficios.LENHADOR, "E encostado nela")
+	conferir(v.oficios.lugar_de(chao(v, q + Vector2(4.5, 0))).is_empty() or v.oficios.distancia_da_arvore(chao(v, q + Vector2(4.5, 0))) == 0.0, "A 4,5 m, só se a mão aponta pra ela")
+	# Apontando a copa, o chão do mouse fica atrás da árvore.
+	v.alvo = a.position
+	v.atualizar_camera()
+	var olho: Vector3 = v.camera.global_position
+	var copa: Vector3 = a.to_global(v.caixas[a].get_center())
+	var atras: Vector3 = olho + (copa - olho) * ((olho.y - a.position.y) / (olho.y - copa.y))
+	conferir(plano(atras).distance_to(q) > 1.0 and v.oficios.distancia_da_arvore(atras) == 0.0, "Apontando a copa: lenhador (chão a %.1f m do tronco)" % plano(atras).distance_to(q))
+	v.lenha.caidas[a] = 0.0
+	conferir(v.oficios.lugar_de(a.position).is_empty(), "Tronco caído não conta")
+	v.lenha.caidas.erase(a)
+	# Na beira da rua também.
+	var rua: Vector2 = v.construcao.cidade(25, 0)
+	a.position = chao(v, rua + Vector2(2, 0))
+	conferir(v.construcao.ligado(rua, true) and v.oficios.lugar_de(chao(v, rua)).get("oficio") == Oficios.LENHADOR, "Árvore na beira da rua, solto na rua: lenhador")
 	# Dois sentidos no mesmo lugar: vale o mais perto do dedo.
 	for i in 3:
 		arvores[i].position = chao(v, c.centro + Vector2(c.meia.x + 1.5 + i, 0).rotated(-c.giro))
@@ -249,30 +264,24 @@ func testar_painel() -> void:
 	var n: Dictionary = v.oficios.contar()
 	conferir(n == {"": 7, "agricultor": 3, "lenhador": 3, "construtor": 3}, "Partida nova: 3 de cada e 7 livres %s" % n)
 	conferir(not p.aberto() and v.oficios.clicar(v.oficios.marco.position) and p.aberto(), "Clicar no marco abre o painel")
-	conferir(p.numeros[""].text == "7" and p.numeros.agricultor.text == "3" and p.botoes.agricultor[1].disabled and p.botoes.agricultor[0].disabled and "25" in p.recado.text, "Antes dos 25: os contadores aparecem, + e − ainda não valem, e o texto diz quando")
+	conferir(p.numeros[""].text == "7" and p.numeros.agricultor.text == "3" and p.botoes.agricultor.disabled and p.caixa.find_children("Menos", "Button", true, false).is_empty() and "25" in p.recado.text, "Antes dos 25: os contadores aparecem, o + ainda não vale, não há −, e o texto diz quando")
 	conferir(v.oficios.mais(Oficios.AGRICULTOR) != "" and v.oficios.contar() == n, "O + não funciona antes dos 25")
 	while v.rotinas.moradores.size() < 25:
 		v.rotinas.nascer(v.construcao.casas_em_ordem()[0])
 	p.conferir()
-	conferir(not p.botoes.agricultor[1].disabled and p.numeros[""].text == "16", "Com 25: liberado, e quem nasceu entrou como livre")
-	p.mudar(Oficios.AGRICULTOR, true)
+	conferir(not p.botoes.agricultor.disabled and p.numeros[""].text == "16", "Com 25: liberado, e quem nasceu entrou como livre")
+	p.mais(Oficios.AGRICULTOR)
 	conferir(v.oficios.contar() == {"": 15, "agricultor": 4, "lenhador": 3, "construtor": 3}, "O + tira um livre, de ninguém mais")
-	p.mudar(Oficios.CONSTRUTOR, false)
-	conferir(v.oficios.contar() == {"": 16, "agricultor": 4, "lenhador": 3, "construtor": 2}, "O − devolve um para livre")
-	# O + escolhe quem está à toa; o − solta quem está com menos serviço.
+	# O + escolhe quem está à toa.
 	todos(v, "")
 	parados(v)
 	for m in v.rotinas.moradores.slice(1):
 		m.carga = 1
 	v.oficios.mais(Oficios.LENHADOR)
 	conferir(v.rotinas.moradores[0].oficio == Oficios.LENHADOR, "O + prefere quem está de mãos vazias")
-	v.oficios.dar(v.rotinas.moradores[3], Oficios.LENHADOR)
-	v.oficios.menos(Oficios.LENHADOR)
-	conferir(v.rotinas.moradores[0].oficio == "" and v.rotinas.moradores[3].oficio == Oficios.LENHADOR, "O − solta quem está sem serviço na mão")
 	todos(v, Oficios.CONSTRUTOR)
-	p.mudar(Oficios.LENHADOR, true)
+	p.mais(Oficios.LENHADOR)
 	conferir(v.oficios.contar().construtor == 25 and p.recado.text == tr("OFICIOS_SEM_LIVRE"), "Sem livre: o + não tira de outro ofício e explica")
-	conferir(v.oficios.menos(Oficios.AGRICULTOR) == tr("OFICIOS_NINGUEM"), "− sem ninguém no ofício explica")
 	# Na mão, no ar ou com o Tutu ninguém é escolhido.
 	todos(v, "")
 	for m in v.rotinas.moradores.slice(1):
@@ -308,7 +317,16 @@ func testar_liberar() -> void:
 	await process_frame
 	var antes: Rect2 = p.caixa.get_global_rect()
 	conferir(not p.linhas.lenhador.visible and p.linhas.agricultor.visible and p.linhas.construtor.visible and p.linhas[""].visible, "Ofício não liberado não aparece no painel")
-	conferir(v.oficios.lugar_de(mata(v)).is_empty(), "E soltar na mata não dá o ofício")
+	conferir(v.oficios.lugar_de(mata(v)).is_empty(), "E soltar na árvore não dá o ofício")
+	v.oficios.repartir()
+	conferir(v.oficios.contar() == {"": 10, "agricultor": 3, "lenhador": 0, "construtor": 3}, "A divisão do começo não dá ofício não liberado")
+	todos(v, "")
+	v.oficios.migrar(3)
+	conferir(v.oficios.contar().lenhador == 0 and v.oficios.contar().construtor == 3, "Nem a conversão de save antigo")
+	todos(v, "")
+	v.cidade.nivel = 1
+	conferir(v.oficios.mais(Oficios.LENHADOR) == tr("OFICIO_NAO_LIBERADO") and v.oficios.contar().lenhador == 0, "Nem o +")
+	v.cidade.nivel = 0
 	v.deus.conhecimentos.append("Machado")
 	p.conferir()
 	await process_frame

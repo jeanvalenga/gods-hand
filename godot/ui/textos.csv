@@ -246,23 +246,20 @@ OFICIO_LIVRE,Livre
 OFICIO_AGRICULTOR,Agricultor
 OFICIO_LENHADOR,Lenhador
 OFICIO_CONSTRUTOR,Construtor
-OFICIO_VIRA_LIVRE,Solte aqui: volta a ser livre
 OFICIO_VIRA_AGRICULTOR,Solte aqui: vira agricultor
 OFICIO_VIRA_LENHADOR,Solte aqui: vira lenhador
 OFICIO_VIRA_CONSTRUTOR,Solte aqui: vira construtor
-OFICIO_JA_LIVRE,Já é livre
 OFICIO_JA_AGRICULTOR,Já é agricultor  •  cuida deste campo primeiro
 OFICIO_JA_LENHADOR,Já é lenhador
 OFICIO_JA_CONSTRUTOR,Já é construtor  •  vai pra esta obra
-MARCO_DICA,Mural da vila  •  clique pra ver os ofícios  •  solte um aldeão aqui pra ele voltar a ser livre
+MARCO_DICA,Mural da vila  •  clique pra ver a vila e os ofícios
+OFICIO_NAO_LIBERADO,Esse ofício ainda não foi liberado
 OFICIOS_TITULO,Ofícios
 OFICIOS_FECHAR,Fechar (Esc)
-OFICIOS_DICA,O + pega um aldeão livre. O − devolve um pra livre.
-OFICIOS_AOS_25,"Com %d moradores dá pra mudar por aqui. Antes disso, solte o aldeão no campo, na mata ou na obra."
-OFICIOS_SEM_LIVRE,Ninguém livre agora. Tire alguém de outro ofício primeiro.
-OFICIOS_NINGUEM,Ninguém nesse ofício agora
+OFICIOS_DICA,O + dá o ofício a um adulto livre. Pra trocar alguém, pegue na mão e solte no outro trabalho.
+OFICIOS_AOS_25,"Com %d moradores dá pra dar ofício por aqui. Antes disso, solte o aldeão no campo, numa árvore ou na obra."
+OFICIOS_SEM_LIVRE,"Ninguém livre agora. Pra trocar alguém, pegue na mão e solte no outro trabalho."
 OFICIOS_DICA_MAIS,Um aldeão livre entra no ofício
-OFICIOS_DICA_MENOS,Um aldeão volta a ser livre
 PAINEL_OFICIOS,Agricultores  %d    Lenhadores  %d    Construtores  %d    Livres  %d
 COMIDA_FALTAM_AGRICULTORES,Faltam agricultores  •  solte um aldeão no campo
 CAMPO_SEM_AGRICULTOR,sem agricultor: solte um aldeão aqui

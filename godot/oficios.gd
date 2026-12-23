@@ -1,8 +1,9 @@
 extends RefCounted
 
 # Fase 4 · Rodada 4A (desenho aprovado pelo Jean em 23 dez, ideia 22): o ofício de cada aldeão.
-# Agricultor, lenhador e construtor; quem não tem ofício é livre. O jogador dá o ofício soltando o aldeão, com a
-# mão parada, no campo, na mata ou na obra; no marco da praça ele volta a livre. Arremessar nunca muda ofício.
+# Agricultor, lenhador e construtor; quem ainda não tem ofício é livre. O jogador dá o ofício soltando o aldeão, com
+# a mão parada, no campo, numa árvore ou na obra. Desde a 4B.1 (Jean, 23 dez) quem tem ofício não volta a livre:
+# soltar em outro lugar troca, sem aviso nem custo. Arremessar nunca muda ofício.
 # O ofício é da vila, não do prédio: o agricultor prefere o campo onde foi solto e atende os outros.
 # Quem faz o quê fica em rotinas.distribuir. O reprodutor só entra na 4C.
 
@@ -14,21 +15,23 @@ const LENHADOR := "lenhador"
 const CONSTRUTOR := "construtor"
 const TODOS := [AGRICULTOR, LENHADOR, CONSTRUTOR]
 const NOMES := {LIVRE: "OFICIO_LIVRE", AGRICULTOR: "OFICIO_AGRICULTOR", LENHADOR: "OFICIO_LENHADOR", CONSTRUTOR: "OFICIO_CONSTRUTOR"}
-const VIRA := {LIVRE: "OFICIO_VIRA_LIVRE", AGRICULTOR: "OFICIO_VIRA_AGRICULTOR", LENHADOR: "OFICIO_VIRA_LENHADOR", CONSTRUTOR: "OFICIO_VIRA_CONSTRUTOR"}
-const JA_E := {LIVRE: "OFICIO_JA_LIVRE", AGRICULTOR: "OFICIO_JA_AGRICULTOR", LENHADOR: "OFICIO_JA_LENHADOR", CONSTRUTOR: "OFICIO_JA_CONSTRUTOR"}
+const VIRA := {AGRICULTOR: "OFICIO_VIRA_AGRICULTOR", LENHADOR: "OFICIO_VIRA_LENHADOR", CONSTRUTOR: "OFICIO_VIRA_CONSTRUTOR"}
+const JA_E := {AGRICULTOR: "OFICIO_JA_AGRICULTOR", LENHADOR: "OFICIO_JA_LENHADOR", CONSTRUTOR: "OFICIO_JA_CONSTRUTOR"}
 # Uniforme (aparencia.gd): palha, gorro, boné; o livre anda sem chapéu.
 const CHAPEU := {LIVRE: 0, AGRICULTOR: 1, LENHADOR: 3, CONSTRUTOR: 2}
 # Conhecimento do deus que libera o ofício ("" ou ausente = desde o começo), a mesma regra das fichas de construção.
 # Sem ele o ofício não aparece no painel, nem apagado, e soltar aldeão não o dá (Jean, 23 dez).
 static var exige := {}
 const COR := {AGRICULTOR: "OuroForte", LENHADOR: "Folha", CONSTRUTOR: "Safira"}
-# Mata: três árvores em pé a até 8 m do dedo. Obra: até 1,5 m do lote (ou do traçado da estrada).
-const ARVORES_DA_MATA := 3
-const RAIO_DA_MATA := 8.0
+# Lenhador (4B.1): basta uma árvore em pé, apontada pela mão ou com o tronco a até 2,5 m do dedo, também na beira da
+# rua. Obra: até 1,5 m do lote (ou do traçado da estrada).
+const PERTO_DA_ARVORE := 2.5
+# Apontando a copa, o chão debaixo do mouse fica atrás da árvore: até esta distância vale conferir a linha da câmera.
+const ATRAS_DA_ARVORE := 16.0
 const FOLGA_DA_OBRA := 1.5
 # Quem não é construtor rende 40% numa obra, e só um por obra que não tem construtor.
 const RITMO_DO_AJUDANTE := 0.4
-# Vila (25 moradores) libera o + e o −. Uma vez Vila, a cidade não volta atrás.
+# Vila (25 moradores) libera o +. Uma vez Vila, a cidade não volta atrás.
 const MORADORES_PARA_GERIR := 25
 
 var v: Node3D
@@ -57,7 +60,7 @@ func dar(m, oficio: String, campo = null) -> void:
 	m.oficio = oficio
 	v.Aparencia.vestir(m.corpo, CHAPEU[oficio])
 	m.estilo = CHAPEU[oficio]
-	# Livre não planta: larga o campo na hora. Quem já leva trigo, madeira ou pedra termina a entrega.
+	# Só agricultor planta: larga o campo na hora. Quem já leva trigo, madeira ou pedra termina a entrega.
 	if m.campo and oficio != AGRICULTOR and not m.socorro and m.trigo == 0 and m.estado in ["lavoura", "lavrar"]:
 		m.esperar()
 
@@ -87,45 +90,48 @@ func de(corpo: Node3D):
 func lugar_de(chao: Variant) -> Dictionary:
 	if chao == null or not liberado():
 		return {}
-	if no_marco(chao):
-		return {oficio = LIVRE}
 	var q := Vector2(chao.x, chao.z)
 	var melhor := {}
 	var perto := INF
-	for o in v.construcao.obras:
-		var d := distancia_da_obra(o, q)
-		if d <= FOLGA_DA_OBRA and d < perto:
-			perto = d
-			melhor = {oficio = CONSTRUTOR, obra = o}
-	for c in v.campos.lista:
-		var d: float = c.distancia(q)
-		if d <= 0.5 and d < perto:
-			perto = d
-			melhor = {oficio = AGRICULTOR, campo = c}
-	if perto > 0.0 and distancia_da_mata(q) < perto:
+	if conhecido(CONSTRUTOR):
+		for o in v.construcao.obras:
+			var d := distancia_da_obra(o, q)
+			if d <= FOLGA_DA_OBRA and d < perto:
+				perto = d
+				melhor = {oficio = CONSTRUTOR, obra = o}
+	if conhecido(AGRICULTOR):
+		for c in v.campos.lista:
+			var d: float = c.distancia(q)
+			if d <= 0.5 and d < perto:
+				perto = d
+				melhor = {oficio = AGRICULTOR, campo = c}
+	if conhecido(LENHADOR) and perto > 0.0 and distancia_da_arvore(chao) < perto:
 		melhor = {oficio = LENHADOR}
-	return melhor if conhecido(melhor.get("oficio", LIVRE)) else {}
+	return melhor
 
 func distancia_da_obra(o: Dictionary, q: Vector2) -> float:
 	if o.tipo == "Estrada":
 		return maxf(0.0, v.construcao.distancia_da_trilha(q, o.trilha) - v.construcao.MEIA_LARGURA)
 	return q.distance_to(q.clamp(o.lote.position, o.lote.end))
 
-# Até a árvore em pé mais perto, ou INF se aqui não é mata (nem na rua, na praça ou em cima de prédio).
-func distancia_da_mata(q: Vector2) -> float:
+# Até a árvore em pé mais perto do dedo: zero se a mão aponta pra ela, INF se não há nenhuma ao alcance. Em cima de
+# prédio, só vale apontar pra árvore mesmo.
+func distancia_da_arvore(chao: Vector3) -> float:
+	var q := Vector2(chao.x, chao.z)
+	var olho: Vector3 = v.camera.global_position
+	var no_predio: bool = v.fixos.any(func(f: Rect2): return f.has_point(q))
 	var perto := INF
-	var n := 0
 	for a: Node3D in v.rotinas.reservas:
-		if absf(a.position.x - q.x) > RAIO_DA_MATA or absf(a.position.z - q.y) > RAIO_DA_MATA:
+		if absf(a.position.x - q.x) > ATRAS_DA_ARVORE or absf(a.position.z - q.y) > ATRAS_DA_ARVORE:
 			continue
-		if a.scene_file_path.ends_with("/pedra.glb") or a in v.lenha.caidas or a in v.voos or a == v.segurado:
+		if a.scene_file_path.ends_with("/pedra.glb") or a in v.lenha.caidas or a in v.voos or a == v.segurado or a == v.tutu.carga:
 			continue
+		var local := a.global_transform.affine_inverse()
+		if a in v.caixas and v.caixas[a].intersects_segment(local * olho, local * chao) != null:
+			return 0.0
 		var d := q.distance_to(Vector2(a.position.x, a.position.z))
-		if d <= RAIO_DA_MATA:
-			n += 1
+		if d <= PERTO_DA_ARVORE and not no_predio:
 			perto = minf(perto, d)
-	if n < ARVORES_DA_MATA or v.construcao.ligado(q, true) or v.fixos.any(func(f: Rect2): return f.has_point(q)):
-		return INF
 	return perto
 
 # Prévia com o aldeão na mão: o que ele vira se for solto agora. Com a mão em movimento, nada (seria arremesso).
@@ -153,7 +159,7 @@ func soltar(corpo: Node3D, chao: Variant) -> void:
 	if mudou:
 		v.som.tocar("entrega")
 
-# --- Contadores do marco ---------------------------------------------------------------------------
+# --- Painel do mural ---------------------------------------------------------------------------
 
 func pode_gerir() -> bool:
 	return v.cidade.nivel >= 1 or v.rotinas.moradores.size() >= MORADORES_PARA_GERIR
@@ -163,6 +169,8 @@ func disponivel(m) -> bool:
 
 # O + só pega gente livre, a mais perto do trabalho, de preferência sem nada nas mãos. Devolve o motivo se não deu.
 func mais(oficio: String) -> String:
+	if not conhecido(oficio):
+		return tr("OFICIO_NAO_LIBERADO")
 	if not pode_gerir():
 		return tr("OFICIOS_AOS_25") % MORADORES_PARA_GERIR
 	var onde := onde_trabalha(oficio)
@@ -178,21 +186,6 @@ func mais(oficio: String) -> String:
 	if melhor == null:
 		return tr("OFICIOS_SEM_LIVRE")
 	dar(melhor, oficio)
-	return ""
-
-# O − solta quem está com menos serviço na mão.
-func menos(oficio: String) -> String:
-	if not pode_gerir():
-		return tr("OFICIOS_AOS_25") % MORADORES_PARA_GERIR
-	var melhor = null
-	var menor := INF
-	for m in v.rotinas.moradores:
-		if m.oficio == oficio and disponivel(m) and servico(m) < menor:
-			menor = servico(m)
-			melhor = m
-	if melhor == null:
-		return tr("OFICIOS_NINGUEM")
-	dar(melhor, LIVRE)
 	return ""
 
 # 0 à toa, 1 indo ou esperando, 2 trabalhando, 3 levando carga.
@@ -220,12 +213,13 @@ func onde_trabalha(oficio: String) -> Vector3:
 
 # --- Começo e saves antigos --------------------------------------------------------------------------
 
-# Partida nova com 16: 3 de cada e 7 livres. Com mais gente (testador de FPS), a mesma proporção.
+# Partida nova com 16: 3 de cada e 7 livres. Com mais gente (testador de FPS), a mesma proporção. Ofício ainda não
+# liberado não é dado: a parte dele fica livre.
 func repartir() -> void:
 	var lista: Array = v.rotinas.moradores.filter(func(m): return not m.crianca)
 	for i in lista.size():
 		var k := i % 16
-		dar(lista[i], TODOS[k % 3] if k < 9 else LIVRE)
+		dar(lista[i], TODOS[k % 3] if k < 9 and conhecido(TODOS[k % 3]) else LIVRE)
 
 # Save de antes da 4A: ninguém tem ofício. Um agricultor por campo e mais um em cada campo enquanto houver gente
 # (até um terço da vila), lenhadores no limite antigo (1 a cada 10, mínimo 2), 3 construtores e o resto livre.
@@ -234,7 +228,7 @@ func migrar(campos: int) -> void:
 	var lista: Array = v.rotinas.moradores.duplicate()
 	var n := lista.size()
 	var quantos := {AGRICULTOR: mini(2 * campos, n / 3), LENHADOR: maxi(2, n / 10), CONSTRUTOR: 3}
-	for oficio in TODOS:
+	for oficio in TODOS.filter(conhecido):
 		var fila := lista.filter(func(m): return ja_faz(m, oficio)) + lista.filter(func(m): return not ja_faz(m, oficio))
 		for m in fila.slice(0, quantos[oficio]):
 			dar(m, oficio)

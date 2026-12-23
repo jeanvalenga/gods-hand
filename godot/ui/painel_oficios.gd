@@ -1,7 +1,7 @@
 extends RefCounted
 
-# 4A · Painel do marco da praça: quantos aldeões há em cada ofício. Os contadores aparecem desde o começo; o + e
-# o − valem a partir de 25 moradores. Sem cotas: cada toque muda uma pessoa. Não para o jogo nem ocupa a mão:
+# 4A · Painel do marco da praça: quantos aldeões há em cada ofício. Os contadores aparecem desde o começo; o + vale a
+# partir de 25 moradores e só pega gente livre (4B.1: ninguém volta a livre, a troca é na mão). Não para o jogo nem ocupa a mão:
 # dá para mexer com os aldeões de painel aberto. Fecha no X, no Esc ou clicando de novo no marco.
 # Cores, fontes e caixas vêm do tema (ui/tema.tres).
 const HUD = preload("res://hud.gd")
@@ -57,9 +57,8 @@ func _init(cena: Node3D) -> void:
 		numeros[oficio] = numero
 		if oficio == Oficios.LIVRE or oficio == CRIANCA:
 			continue
-		botoes[oficio] = [botao("Menos", "−", "OFICIOS_DICA_MENOS", mudar.bind(oficio, false)), botao("Mais", "+", "OFICIOS_DICA_MAIS", mudar.bind(oficio, true))]
-		for b in botoes[oficio]:
-			linha.add_child(b)
+		botoes[oficio] = botao("Mais", "+", "OFICIOS_DICA_MAIS", mais.bind(oficio))
+		linha.add_child(botoes[oficio])
 	recado.theme_type_variation = "TextoPequeno"
 	recado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	recado.custom_minimum_size = Vector2(292, 40)
@@ -136,8 +135,8 @@ func alternar() -> void:
 	else:
 		abrir()
 
-func mudar(oficio: String, mais: bool) -> void:
-	var motivo: String = vila.oficios.mais(oficio) if mais else vila.oficios.menos(oficio)
+func mais(oficio: String) -> void:
+	var motivo: String = vila.oficios.mais(oficio)
 	if motivo != "":
 		recado.text = motivo
 		recado_ate = vila.tempo + RECADO_POR
@@ -156,9 +155,8 @@ func conferir() -> void:
 		linhas[oficio].visible = vila.oficios.conhecido(oficio)
 		numeros[oficio].text = str(n[oficio])
 		if oficio in botoes:
-			botoes[oficio][0].disabled = not pode or n[oficio] == 0
 			# Sem ninguém livre o + continua clicável: o recado explica.
-			botoes[oficio][1].disabled = not pode
+			botoes[oficio].disabled = not pode
 	if vila.tempo >= recado_ate:
 		recado.text = vila.tr("OFICIOS_DICA") if pode else vila.tr("OFICIOS_AOS_25") % vila.oficios.MORADORES_PARA_GERIR
 
