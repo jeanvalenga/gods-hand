@@ -272,3 +272,21 @@ AURAS,Cor do ofício no chão
 AURAS_SEMPRE,Sempre visível
 AURAS_AO_GERENCIAR,Com o painel ou o aldeão na mão
 AURAS_DESLIGADAS,Desligada
+OFICIO_AGRICULTOR_F,Agricultora
+OFICIO_LENHADOR_F,Lenhadora
+OFICIO_CONSTRUTOR_F,Construtora
+OFICIO_VIRA_AGRICULTOR_F,Solte aqui: vira agricultora
+OFICIO_VIRA_LENHADOR_F,Solte aqui: vira lenhadora
+OFICIO_VIRA_CONSTRUTOR_F,Solte aqui: vira construtora
+OFICIO_JA_AGRICULTOR_F,Já é agricultora  •  cuida deste campo primeiro
+OFICIO_JA_LENHADOR_F,Já é lenhadora
+OFICIO_JA_CONSTRUTOR_F,Já é construtora  •  vai pra esta obra
+OFICIOS_CRIANCAS,Crianças
+CRIANCA_MENINO,Menino  •  vira adulto em ~%d min
+CRIANCA_MENINA,Menina  •  vira adulta em ~%d min
+CRIANCA_NAO_TRABALHA,"  •  criança não trabalha"
+CASA_UMA_CRIANCA,"  •  1 criança"
+CASA_CRIANCAS,"  •  %d crianças"
+CRESCEU,Um menino da vila cresceu  •  já pode trabalhar
+CRESCEU_F,Uma menina da vila cresceu  •  já pode trabalhar
+CRESCERAM,%d jovens da vila cresceram  •  já podem trabalhar

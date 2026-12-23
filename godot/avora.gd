@@ -98,6 +98,8 @@ var campos = preload("res://campos.gd").new(self)
 var lenha = preload("res://madeira.gd").new(self)
 # 4A: ofícios, o marco da praça e a cor de cada um no chão.
 var oficios = preload("res://oficios.gd").new(self)
+# 4B: idade, sexo e quem mora onde.
+var familias = preload("res://familias.gd").new(self)
 var auras: MultiMeshInstance3D
 var arvores = preload("res://arvore_fisica.gd").new(self)
 # Item 13: chão aplainado sob prédios em desnível.
@@ -600,6 +602,12 @@ func escalar_ilha() -> void:
 # aldeão menor continuar fácil de pegar com a mão. A altura acompanha o corpo, pra um clique bem
 # acima da cabeça (arrastar a câmera, copiar a casa atrás) não pegar o aldeão.
 const CAIXA_ALDEAO := AABB(Vector3(-1.3 / Escala.ALDEAO, 0, -1.3 / Escala.ALDEAO), Vector3(2.6 / Escala.ALDEAO, 5.5, 2.6 / Escala.ALDEAO))
+# 4B: a criança é bem menor; a caixa mais larga deixa ela quase tão fácil de pegar quanto um adulto.
+const CAIXA_CRIANCA := AABB(CAIXA_ALDEAO.position * 1.6, Vector3(CAIXA_ALDEAO.size.x * 1.6, 5.5, CAIXA_ALDEAO.size.z * 1.6))
+
+func e_aldeao(objeto: Node3D) -> bool:
+	var caixa = caixas.get(objeto)
+	return caixa == CAIXA_ALDEAO or caixa == CAIXA_CRIANCA
 
 func criar_aldeao(ponto: Vector3, variante: int = randi()) -> Node3D:
 	var pessoa := ALDEAO.instantiate() as Node3D
@@ -609,6 +617,7 @@ func criar_aldeao(ponto: Vector3, variante: int = randi()) -> Node3D:
 	Aparencia.aplicar(pessoa, variante, 0)
 	# Escala B: depois da aparência, que define o tamanho base (com a variação de cada um).
 	pessoa.scale *= Escala.ALDEAO
+	pessoa.set_meta("adulto", pessoa.scale)
 	caixas[pessoa] = CAIXA_ALDEAO
 	return pessoa
 
@@ -785,9 +794,9 @@ func escolher(chao: Vector3) -> Node3D:
 		# Regarrar (Jean 20 dez): árvore, pedra ou aldeão ainda caindo ou rolando também podem ser pegos.
 		# Só inverte o transform dos aldeões próximos ao raio. A esfera contém a caixa
 		# mesmo em queda, girando e com a escala individual de cada modelo.
-		if caixas[objeto] == CAIXA_ALDEAO:
+		if caixas[objeto] == CAIXA_ALDEAO or caixas[objeto] == CAIXA_CRIANCA:
 			var d2 := (objeto.global_position - inicio).cross(raio).length_squared()
-			if d2 > (objeto.global_basis * CAIXA_ALDEAO.end).length_squared():
+			if d2 > (objeto.global_basis * caixas[objeto].end).length_squared():
 				continue
 		if not objeto.visible or objeto == tutu.carga or objeto in milagres.incendios or objeto in milagres.brotos:
 			continue
@@ -1085,7 +1094,7 @@ func _physics_process(dt: float) -> void:
 	if predio and construcao.ficha_de(predio).vagas > 0:
 		texto_casa = rotinas.texto_ocupacao(predio)
 	# 4A: com um aldeão na mão, o que ele vira se for solto ali; com a mão livre, o ofício dele ou o marco.
-	if segurado and caixas.get(segurado) == CAIXA_ALDEAO:
+	if segurado and e_aldeao(segurado):
 		texto_casa = oficios.previa(segurado, chao)
 	else:
 		var livre: bool = chao != null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto

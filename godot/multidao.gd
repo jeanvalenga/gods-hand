@@ -119,6 +119,20 @@ func montar(estilo: int, rig: Skeleton3D) -> ArrayMesh:
 				pesos.append_array(PackedFloat32Array([1,0,0,0]))
 		for j in vertices.size() - inicio:
 			uv.append(Vector2(linha, mat.roughness))
+	# 4B: cabelo comprido e saia vão em todos, no mesmo lote; o desenho os recolhe em quem não é mulher
+	# (UV.y a partir de 10 marca essas peças, INSTANCE_CUSTOM.w diz quem é).
+	var nomes := Aparencia.ossos_de((rig.get_node("BaseHuman") as MeshInstance3D).skin)
+	for extra in [["Hair", Aparencia.cabelo_comprido(nomes, true)], ["Shirt", Aparencia.saia(nomes, true)]]:
+		var a: Array = extra[1]
+		var inicio := vertices.size()
+		for j in a[Mesh.ARRAY_INDEX]:
+			indices.append(inicio + j)
+		vertices.append_array(a[Mesh.ARRAY_VERTEX])
+		normais.append_array(a[Mesh.ARRAY_NORMAL])
+		ids.append_array(PackedFloat32Array(Array(a[Mesh.ARRAY_BONES])))
+		pesos.append_array(a[Mesh.ARRAY_WEIGHTS])
+		for j in a[Mesh.ARRAY_VERTEX].size():
+			uv.append(Vector2(PARTES.find(extra[0]), 10.8))
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = vertices
@@ -155,8 +169,8 @@ class Lote:
 # No Compatibility o INSTANCE_CUSTOM chega à GPU em meia precisão (16 bits): inteiros só são
 # exatos até 2048. As cores vão em dois canais de 6 bits; com um só, quem tinha a calça 4 e a
 # camisa ímpar mudava de camisa ao entrar no lote. O quadro fica abaixo de 300, com sobra de fração.
-static func dados(quadro: float, cores: int) -> Color:
-	return Color(quadro, cores & 63, cores >> 6, 0)
+static func dados(quadro: float, cores: int, mulher := false) -> Color:
+	return Color(quadro, cores & 63, cores >> 6, 1 if mulher else 0)
 
 # A IA distante avança a cada três ou seis passos. Percorrer só o trecho já validado
 # pela simulação, inclusive a rotação, sem extrapolar a rota ou arrastar teleportes.
@@ -242,6 +256,6 @@ func atualizar(vila, dt: float) -> void:
 		if m.pacote.visible:
 			m.pacote.position = corpo.to_local(desenho * Rotinas.Morador.PACOTE_LOCAL)
 		lote.posicoes.append(desenho)
-		lote.fila.append(dados(quadro, m.cores))
+		lote.fila.append(dados(quadro, m.cores, m.mulher))
 	for lote in lotes.values():
 		lote.enviar()

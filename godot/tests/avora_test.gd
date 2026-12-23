@@ -1002,7 +1002,8 @@ func testar_obras(vila) -> bool:
 	if populacao < 16:
 		for m in r.moradores:
 			vila.oficios.dar(m, "construtor")
-	for i in 4200:
+	# 4B: a casa pronta não traz mais um quarto trabalhador, então as três pessoas levam mais tempo.
+	for i in 7000:
 		r.atualizar(0.1)
 		for o in c.obras:
 			# 4A: o limite é de construtores; quem só leva material não conta.
@@ -1030,7 +1031,7 @@ func testar_obras(vila) -> bool:
 		return false
 	if vila.milagres.alinhamento != 3 or vila.tutu.barra.value != 3:
 		return false
-	if r.moradores.size() != populacao+1 or not interrompeu or c.prontos.size() != antes+3 or not c.vias.back().pronta:
+	if r.moradores.size() != populacao or not interrompeu or c.prontos.size() != antes+3 or not c.vias.back().pronta:
 		return false
 	# Rua pronta com o mesmo ladrilho da praça.
 	var rua_pronta: MeshInstance3D = c.historico.filter(func(o): return o.tipo == "Estrada").back().modelo.get_child(0)
@@ -1584,7 +1585,10 @@ func testar_porta() -> bool:
 	c.confirmar()
 	abastecer(c,c.obras.back())
 	c.trabalhar(c.obras.back(),c.obras.back().total)
-	var m = r.moradores.back()
+	# 4B: a casa nova não traz gente; põe um adulto nela, entrando pela porta.
+	var m = r.nascer(c.historico.back().modelo)
+	m.corpo.position = r.frente_da_casa(m)
+	r.atravessar_porta(m, true)
 	var ok: bool = m.estado == "entrar" and m.corpo.visible and m.casa.get_parent() == c.historico.back().modelo
 	var porta: Vector2 = r.plano(m.casa.global_position)
 	var distancia: float = r.plano(m.corpo.position).distance_to(porta)
@@ -1708,7 +1712,7 @@ func testar_partida() -> bool:
 	v.milagres.chuvas[0].espera_flor = 0.15
 	v.milagres.incendiar(fonte,2.5)
 	jogo._physics_process(15)
-	ok = ok and FileAccess.file_exists(caminho) and v.rotinas.moradores.size() == 18
+	ok = ok and FileAccess.file_exists(caminho) and v.rotinas.moradores.size() == 17
 	jogo.free()
 	jogo = await abrir_partida(caminho)
 	v = jogo.vila
@@ -1726,7 +1730,7 @@ func testar_partida() -> bool:
 	ok = ok and v.milagres.chuvas.size() == 1 and v.milagres.incendios.size() == 1
 	ok = ok and v.milagres.chuvas[0].vapor.flocos.front().modulate.a > 0.9
 	ok = ok and v.milagres.chuvas[0].total_flores == 27 and is_equal_approx(v.milagres.chuvas[0].espera_flor, 0.15)
-	ok = ok and r.moradores.size() == 18 and r.moradores[0].carga == 2 and r.painel.text.contains("18/24")
+	ok = ok and r.moradores.size() == 17 and r.moradores[0].carga == 2 and r.painel.text.contains("17/24")
 	ok = ok and r.reservas.keys().any(func(n): return n.position == ponto and r.reservas[n] == 7)
 	var preservada: bool = r.reservas.keys().any(func(n): return n.position == queda and absf(n.rotation.z) > 1 and v.tutu.disponivel(n))
 	print("Árvore deitada na mesma posição após recarga ", preservada)
@@ -1751,8 +1755,12 @@ func testar_partida() -> bool:
 		jogo.nascimento = 0
 		jogo._physics_process(0.1)
 	ok = ok and r.moradores.size() == 24 and jogo.nivel == 0
+	# 4B: a casa pronta só abre as vagas; quem faz a Vila é o bebê seguinte.
 	c.trabalhar(c.obras[0],c.obras[0].total-c.obras[0].feito)
 	jogo.atualizar_hud()
+	ok = ok and jogo.nivel == 0 and r.moradores.size() == 24
+	jogo.nascimento = 0
+	jogo._physics_process(0.1)
 	ok = ok and jogo.nivel == 1 and r.fe == 107.5
 	# Completar 14 casas por meio dos lotes válidos da ilha.
 	r.estoque.madeira = 30
@@ -1770,8 +1778,8 @@ func testar_partida() -> bool:
 				c.trabalhar(c.obras.back(),c.obras.back().total)
 			else:
 				c.cancelar()
-	ok = ok and r.estoque.madeira == 0 and r.moradores.size() == 30
-	for i in 10:
+	ok = ok and r.estoque.madeira == 0 and r.moradores.size() == 25
+	for i in 15:
 		jogo.nascimento = 0
 		jogo._physics_process(0.1)
 	# Na pausa o tempo não anda, mas o HUD continua mostrando o que o jogador faz.
@@ -2506,6 +2514,7 @@ func testar_catalogo(v) -> bool:
 	ok = ok and n.get_node("Lote").disabled
 	c.trabalhar(obra, 6)
 	ok = ok and not n.get_node("Lote").disabled and c.capacidade() == 26
+	r.nascer(n)
 	ok = ok and r.moradores.back().casa == n.get_node("Porta")
 	var dados := preload("res://arquivo.gd").capturar(v)
 	ok = ok and dados.cidades[0].obras.back().tipo == "Teste" and dados.cidades[0].pessoas.back().casa == 7
@@ -4088,7 +4097,8 @@ func testar_moradia() -> bool:
 	resultados.so_moradores = entradas > 0 and alheias == 0
 	# Ocupação ao apontar a casa.
 	var casa: Node3D = casas[1]
-	resultados.apontar = r.texto_ocupacao(casa) == "Casa  •  3/3 moradores"
+	var pequenos: int = r.moradores_da_casa(casa).filter(func(m): return m.crianca).size()
+	resultados.apontar = r.texto_ocupacao(casa) == "Casa  •  3/3 moradores" + ["", "  •  1 criança", "  •  2 crianças"][pequenos]
 	# Casa perdida: os três ficam sem casa, saem para a praça e o painel avisa. Ninguém nasce.
 	var antigos: Array = r.moradores_da_casa(casa)
 	var dentro = antigos.filter(func(m): return m.estado == "em_casa")
@@ -5834,7 +5844,7 @@ func testar_ritmo_nascimento() -> bool:
 	r.preparar_mapa()
 	var resultados := {}
 	resultados.inicio = r.moradores.size() == 16
-	# Casa nova recebe só um morador na hora.
+	# 4B: casa nova não faz aparecer ninguém.
 	var antes: int = r.moradores.size()
 	var feitas := 0
 	for u in range(-42,43,7):
@@ -5852,7 +5862,7 @@ func testar_ritmo_nascimento() -> bool:
 				feitas += 1
 			else:
 				c.cancelar()
-	resultados.casa_nova_um = feitas == 7 and r.moradores.size() == antes + 7
+	resultados.casa_nova_vazia = feitas == 7 and r.moradores.size() == antes
 	# Toda casa escolhida tem casal, ou é a vaga mais perto de uma casa com casal.
 	var contagem: Dictionary = r.ocupacoes()
 	var casa = r.casa_para_nascer()
@@ -5876,7 +5886,7 @@ func testar_ritmo_nascimento() -> bool:
 	jogo.free()
 	DirAccess.remove_absolute(caminho)
 	var ok: bool = resultados.values().all(func(x): return x)
-	print("Ritmo de nascimento: de %d a 40 em %.1f min de jogo, %d nascimentos %s %s" % [antes + 7, tempo / 60.0, nascimentos.size(), resultados, ok])
+	print("Ritmo de nascimento: de %d a 40 em %.1f min de jogo, %d nascimentos %s %s" % [antes, tempo / 60.0, nascimentos.size(), resultados, ok])
 	return ok
 
 # Item 1 (Jean 21 dez): mapa novo só com a praça e a rua de pedra a 70%, casas iniciais encostadas na

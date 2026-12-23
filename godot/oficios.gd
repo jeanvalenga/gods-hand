@@ -61,11 +61,20 @@ func dar(m, oficio: String, campo = null) -> void:
 	if m.campo and oficio != AGRICULTOR and not m.socorro and m.trigo == 0 and m.estado in ["lavoura", "lavrar"]:
 		m.esperar()
 
+# Só adultos (4B): criança não tem ofício nem conta como livre.
 func contar() -> Dictionary:
 	var n := {LIVRE: 0, AGRICULTOR: 0, LENHADOR: 0, CONSTRUTOR: 0}
 	for m in v.rotinas.moradores:
-		n[m.oficio] += 1
+		if not m.crianca:
+			n[m.oficio] += 1
 	return n
+
+# O nome no feminino quando é mulher (chave com _F). "Livre" serve para os dois.
+func nome(tabela: Dictionary, oficio: String, m) -> String:
+	return tr(tabela[oficio] + ("_F" if m.mulher and oficio != LIVRE else ""))
+
+func texto_da_crianca(m) -> String:
+	return tr("CRIANCA_MENINA" if m.mulher else "CRIANCA_MENINO") % v.familias.minutos_ate_crescer(m)
 
 func de(corpo: Node3D):
 	for m in v.rotinas.moradores:
@@ -125,15 +134,17 @@ func previa(corpo: Node3D, chao: Variant) -> String:
 	if m == null or not v.mao_parada():
 		return ""
 	var lugar := lugar_de(chao)
+	if m.crianca:
+		return texto_da_crianca(m) + ("" if lugar.is_empty() else tr("CRIANCA_NAO_TRABALHA"))
 	if lugar.is_empty():
-		return tr(NOMES[m.oficio])
-	return tr((JA_E if m.oficio == lugar.oficio else VIRA)[lugar.oficio])
+		return nome(NOMES, m.oficio, m)
+	return nome(JA_E if m.oficio == lugar.oficio else VIRA, lugar.oficio, m)
 
 # Solto com a mão parada (avora.largar). O corpo ainda vai pousar; o trabalho começa logo depois.
 func soltar(corpo: Node3D, chao: Variant) -> void:
 	var m = de(corpo)
 	var lugar := lugar_de(chao)
-	if m == null or lugar.is_empty():
+	if m == null or m.crianca or lugar.is_empty():
 		return
 	var mudou: bool = m.oficio != lugar.oficio
 	dar(m, lugar.oficio, lugar.get("campo"))
@@ -158,7 +169,7 @@ func mais(oficio: String) -> String:
 	var melhor = null
 	var menor := INF
 	for m in v.rotinas.moradores:
-		if m.oficio != LIVRE or not disponivel(m):
+		if m.crianca or m.oficio != LIVRE or not disponivel(m):
 			continue
 		var d: float = m.corpo.position.distance_to(onde) + 1000.0 * servico(m)
 		if d < menor:
@@ -211,7 +222,7 @@ func onde_trabalha(oficio: String) -> Vector3:
 
 # Partida nova com 16: 3 de cada e 7 livres. Com mais gente (testador de FPS), a mesma proporção.
 func repartir() -> void:
-	var lista: Array = v.rotinas.moradores
+	var lista: Array = v.rotinas.moradores.filter(func(m): return not m.crianca)
 	for i in lista.size():
 		var k := i % 16
 		dar(lista[i], TODOS[k % 3] if k < 9 else LIVRE)
@@ -323,10 +334,12 @@ func clicar(chao: Variant) -> bool:
 func dica(chao: Variant, corpo: Node3D, cursor: Vector2, dt: float) -> String:
 	if not liberado():
 		return ""
-	var alvo = corpo if corpo != null and v.caixas.get(corpo) == v.CAIXA_ALDEAO else (marco if corpo == null and no_marco(chao) else null)
+	var alvo = corpo if corpo != null and v.e_aldeao(corpo) else (marco if corpo == null and no_marco(chao) else null)
 	if not espera.pronta(alvo, cursor, dt):
 		return ""
 	if alvo == marco:
 		return tr("MARCO_DICA")
 	var m = de(alvo)
-	return tr(NOMES[m.oficio]) if m != null else ""
+	if m == null:
+		return ""
+	return texto_da_crianca(m) if m.crianca else nome(NOMES, m.oficio, m)

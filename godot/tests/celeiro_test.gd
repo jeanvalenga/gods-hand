@@ -236,7 +236,7 @@ func testar_nascimento_e_painel() -> void:
 	conferir(r.moradores.size() == sem, "Casa nova sem comida não traz morador")
 	v.celeiros.saldo(v.celeiros.inicial).quantidade = 60
 	r.ocupar_casa(casa)
-	conferir(r.moradores.size() == sem + 1, "Com comida, chega um morador com a casa")
+	conferir(r.moradores.size() == sem, "4B: com comida também não; a casa fica vazia até alguém se mudar")
 	r.atualizar_painel()
 	conferir(not r.aviso_comida.visible and "Comida  60" in r.painel.text, "Com comida o aviso some")
 	var detalhe: String = r.texto_populacao()

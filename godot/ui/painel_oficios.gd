@@ -8,6 +8,8 @@ const HUD = preload("res://hud.gd")
 const Oficios = preload("res://oficios.gd")
 const ORDEM := [Oficios.AGRICULTOR, Oficios.LENHADOR, Oficios.CONSTRUTOR, Oficios.LIVRE]
 const RECADO_POR := 4.0
+# 4B: linha só com o número, sem botão.
+const CRIANCA := "crianca"
 
 var vila: Node3D
 var caixa := PanelContainer.new()
@@ -35,7 +37,7 @@ func _init(cena: Node3D) -> void:
 	topo.add_child(texto(vila.tr("OFICIOS_TITULO"), true))
 	var x := botao("X", "✕", "OFICIOS_FECHAR", fechar)
 	topo.add_child(x)
-	for oficio in ORDEM:
+	for oficio in ORDEM + [CRIANCA]:
 		var linha := HBoxContainer.new()
 		linha.name = "Linha_" + (oficio if oficio != "" else "livre")
 		linha.add_theme_constant_override("separation", 8)
@@ -46,14 +48,14 @@ func _init(cena: Node3D) -> void:
 		linhas[oficio] = linha
 		coluna.add_child(linha)
 		linha.add_child(simbolo(oficio))
-		linha.add_child(texto(vila.tr(Oficios.NOMES[oficio]), true))
+		linha.add_child(texto(vila.tr(Oficios.NOMES.get(oficio, "OFICIOS_CRIANCAS")), true))
 		var numero := texto("0", false)
 		numero.name = "Numero"
 		numero.custom_minimum_size.x = 34
 		numero.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		linha.add_child(numero)
 		numeros[oficio] = numero
-		if oficio == Oficios.LIVRE:
+		if oficio == Oficios.LIVRE or oficio == CRIANCA:
 			continue
 		botoes[oficio] = [botao("Menos", "−", "OFICIOS_DICA_MENOS", mudar.bind(oficio, false)), botao("Mais", "+", "OFICIOS_DICA_MAIS", mudar.bind(oficio, true))]
 		for b in botoes[oficio]:
@@ -100,6 +102,9 @@ func simbolo(oficio: String) -> Control:
 func desenhar(s: Control, oficio: String) -> void:
 	var meio := s.size / 2
 	var borda := HUD.cor("Nevoa")
+	if oficio == CRIANCA:
+		s.draw_circle(meio, 4.0, HUD.cor("Bruma"))
+		return
 	if oficio == Oficios.LIVRE:
 		s.draw_arc(meio, 7.0, 0, TAU, 24, HUD.cor("Bruma"), 2.0, true)
 		return
@@ -146,6 +151,7 @@ func conferir() -> void:
 	proxima = vila.tempo + 0.25
 	var n: Dictionary = vila.oficios.contar()
 	var pode: bool = vila.oficios.pode_gerir()
+	numeros[CRIANCA].text = str(vila.familias.contar().criancas)
 	for oficio in ORDEM:
 		linhas[oficio].visible = vila.oficios.conhecido(oficio)
 		numeros[oficio].text = str(n[oficio])

@@ -24,12 +24,14 @@ void vertex() {
 	if (CUSTOM1.w > 0.) { pose += osso(ids.w, quadro) * CUSTOM1.w; }
 	VERTEX = (pose * vec4(VERTEX, 1.)).xyz;
 	NORMAL = normalize(mat3(pose) * NORMAL);
+	// 4B: cabelo comprido e saia (UV.y a partir de 10) somem em quem não é mulher.
+	if (UV.y > 5.0 && INSTANCE_CUSTOM.w < 0.5) { VERTEX = vec3(0.0); }
 	int parte = int(UV.x + 0.5);
 	// Meia precisão no Compatibility: as cores vêm em dois canais de 6 bits (multidao.gd, dados()).
 	int cores = int(INSTANCE_CUSTOM.y + 0.5) | (int(INSTANCE_CUSTOM.z + 0.5) << 6);
 	int cor = parte < 4 ? ((cores >> (3 * parte)) & 7) : 0;
 	tinta = texelFetch(paleta, ivec2(cor, parte), 0).rgb;
-	aspereza = UV.y;
+	aspereza = UV.y > 5.0 ? UV.y - 10.0 : UV.y;
 }
 
 void fragment() {

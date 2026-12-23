@@ -397,7 +397,8 @@ func abrir() -> void:
 				break
 			var m = vila.rotinas.nascer(casa)
 			vila.acomodar(m.corpo,m.corpo.position)
-		# 4A: 3 agricultores, 3 lenhadores, 3 construtores e 7 livres.
+		# 4B: 8 homens e 8 mulheres adultos. 4A: 3 agricultores, 3 lenhadores, 3 construtores e 7 livres.
+		vila.familias.repartir()
 		vila.oficios.repartir()
 	# Só um aviso curto quando o save não abriu; o objetivo fica no painel de missões.
 	resumo.text = tr("SAVE_INVALIDO") if d.is_empty() and FileAccess.file_exists(caminho) else ""
@@ -421,6 +422,7 @@ func mostrar_praca(dt: float) -> void:
 			var pessoa: Node3D = vila.ALDEAO.instantiate()
 			vila.add_child(pessoa)
 			vila.Aparencia.aplicar(pessoa, 13 + i)
+			vila.Aparencia.vestir_corpo(pessoa, i % 2 == 1)
 			pessoa.scale *= vila.Escala.ALDEAO
 			var player: AnimationPlayer = pessoa.get_node("AnimationPlayer")
 			player.get_animation("Man_Walk").loop_mode = Animation.LOOP_LINEAR
@@ -513,8 +515,7 @@ func _physics_process(dt: float) -> void:
 		# Jean 20 dez: e só de uma casa com casal (ver rotinas.casa_para_nascer).
 		# 3B: e só com comida em algum celeiro (sem comida o painel avisa).
 		var casa = vila.rotinas.casa_para_nascer()
-		if casa != null:
-			vila.rotinas.nascer(casa)
+		if casa != null and vila.familias.nascer(casa) != null:
 			nasceu = true
 	# Os textos do alto: quatro vezes por segundo bastam, e na hora quando nasce alguém. Conta passos, não
 	# tempo, para continuar valendo na pausa.

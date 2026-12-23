@@ -90,6 +90,11 @@ static func capturar(v) -> Dictionary:
 			cidade.pessoas.back().trigo = m.trigo
 		# 4A: ofício (vazio é livre) e o campo onde o agricultor foi solto, pela obra dele.
 		cidade.pessoas.back().oficio = m.oficio
+		# 4B: a idade (a data de nascimento é refeita ao abrir), o sexo e se ainda mora onde cresceu.
+		cidade.pessoas.back().idade = v.familias.idade(m)
+		cidade.pessoas.back().mulher = m.mulher
+		if m.filho:
+			cidade.pessoas.back().filho = true
 		if m.campo_preferido:
 			for i in v.construcao.historico.size():
 				if v.construcao.historico[i].modelo == m.campo_preferido.no:
@@ -169,6 +174,11 @@ static func restaurar(v, d: Dictionary) -> bool:
 	var r = v.rotinas
 	var t = v.tutu
 	var cidade := cidade_do_jogador(d)
+	# 4B: o relógio volta antes das pessoas, porque a idade é contada por ele.
+	v.ciclo.carregar(d.get("ciclo"))
+	# Save de antes da 3A: o tempo de jogo era o da simulação.
+	if not d.has("ciclo"):
+		v.ciclo.simulado = d.tempo
 	for n in r.reservas.keys():
 		v.remover_arvore(n)
 	# Item 13: o chão aplainado volta antes de tudo (obras, pilhas e aldeões pousam nele). Saves sem o campo: chão original.
@@ -224,6 +234,9 @@ static func restaurar(v, d: Dictionary) -> bool:
 		var p = cidade.pessoas[i]
 		var entrada = v.construcao.ponto_de_uso(casas[p.casa], "entrada") if p.casa >= 0 and p.casa < casas.size() else null
 		var m = r.registrar(v.criar_aldeao(p.corpo.pose.origin, p.get("variante", i)), entrada, p.get("tipo",""))
+		if p.has("idade"):
+			v.familias.definir(m, p.get("mulher", false), p.idade)
+			m.filho = p.get("filho", false) and not m.crianca
 		if p.get("segurando",false):
 			t.carga = m.corpo
 			t.segurar = 1.3
@@ -235,7 +248,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		m.trigo = p.get("trigo", 0)
 		m.viagens = p.viagens
 		m.ja_rezou = p.rezou
-		if p.has("oficio"):
+		if p.has("oficio") and not m.crianca:
 			var preferido: int = p.get("campo_preferido", -1)
 			v.oficios.dar(m, p.oficio, v.campos.de(v.construcao.historico[preferido].modelo) if preferido >= 0 else null)
 		r.mostrar_pacote(m)
@@ -259,6 +272,9 @@ static func restaurar(v, d: Dictionary) -> bool:
 			m.animar("Man_Sitting" if m.estado == "praca" else "Man_Walk" if m.corpo.visible else "Man_Idle")
 	# R13: saves antigos punham mais de três numa casa (nascimento em casa sorteada). Redistribuir.
 	r.migrar_moradias()
+	# 4B: save sem idades. Todos adultos, homens e mulheres alternados, sempre do mesmo jeito.
+	if not cidade.pessoas.any(func(p): return p.has("idade")):
+		v.familias.repartir()
 	# R17: o caminho da porta é refeito a partir das casas e das ruas do save.
 	v.construcao.atualizar_caminhos()
 	var cortes := {}
@@ -311,10 +327,6 @@ static func restaurar(v, d: Dictionary) -> bool:
 	v.deus.carregar(d.deus)
 	v.oficios.marco.visible = v.oficios.liberado()
 	v.tempo = d.tempo
-	v.ciclo.carregar(d.get("ciclo"))
-	# Save de antes da 3A: o tempo de jogo era o da simulação.
-	if not d.has("ciclo"):
-		v.ciclo.simulado = d.tempo
 	v.rotinas.noite = v.ciclo.noite()
 	v.ceu.atualizar(0.0)
 	t.corpo.transform = d.tutu[0]
@@ -480,6 +492,10 @@ static func ler(caminho: String) -> Dictionary:
 			if pessoa.has("trigo") and (not pessoa.trigo is int or pessoa.trigo < 1 or pessoa.trigo > load("res://campos.gd").CARGA):
 				return {}
 			if pessoa.has("oficio") and not (pessoa.oficio is String and load("res://oficios.gd").NOMES.has(pessoa.oficio)):
+				return {}
+			if pessoa.has("idade") and not (pessoa.idade is float and is_finite(pessoa.idade) and pessoa.idade >= 0.0):
+				return {}
+			if ["mulher", "filho"].any(func(chave): return pessoa.has(chave) and not pessoa[chave] is bool):
 				return {}
 			if pessoa.has("campo_preferido") and not (pessoa.campo_preferido is int and pessoa.campo_preferido >= 0 and pessoa.campo_preferido < c.obras.size()):
 				return {}

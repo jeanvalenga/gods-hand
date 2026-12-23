@@ -11,6 +11,14 @@ class Morador:
 	# 4A: "" (livre), "agricultor", "lenhador" ou "construtor" (oficios.gd). `tipo` é só o material da tarefa atual.
 	var oficio := ""
 	var campo_preferido: RefCounted
+	# 4B (familias.gd): data de nascimento no tempo da simulação; criança não trabalha. `filho`: cresceu na casa onde
+	# mora e se muda quando houver outra. `tamanho` é o do corpo em relação ao adulto.
+	var mulher := false
+	var nasceu := 0.0
+	var crianca := false
+	var filho := false
+	var tamanho := 1.0
+	var correndo := false
 	# Acabou de ser solto num lugar de trabalho: começa logo, sem descanso nem reza antes.
 	var recem := false
 	var obra_pedida := {}
@@ -211,6 +219,8 @@ var painel := Label.new()
 var detalhe := Label.new()
 # 3E: aviso de comida logo abaixo do painel da cidade (celeiros.alerta).
 var aviso_comida := Label.new()
+# 4B: recado curto da vila (alguém cresceu), no mesmo canto. Dá lugar ao detalhe da cidade.
+var recado := Label.new()
 var porte := ""
 var deus := PanelContainer.new()
 var fe_texto := Label.new()
@@ -237,6 +247,12 @@ func _init(cena: Node3D) -> void:
 	aviso_comida.grow_horizontal = Control.GROW_DIRECTION_END
 	aviso_comida.hide()
 	vila.add_child(aviso_comida)
+	HUD.legenda(recado, "CaixaHUDOuro")
+	recado.name = "RecadoDaVila"
+	recado.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	recado.grow_horizontal = Control.GROW_DIRECTION_END
+	recado.hide()
+	vila.add_child(recado)
 	montar_deus()
 	var casas: Array = vila.construcao.casas_em_ordem()
 	for objeto: Node3D in vila.caixas:
@@ -245,6 +261,7 @@ func _init(cena: Node3D) -> void:
 			continue
 		registrar(objeto, vila.construcao.ponto_de_uso(casas[moradores.size()], "entrada"))
 
+# Um adulto novo na casa (começo da partida e testes). Quem nasce na vila é criança: familias.nascer.
 func nascer(casa: Node3D) -> Morador:
 	var entrada := vila.construcao.ponto_de_uso(casa, "entrada") as Node3D
 	var ponto = vila.solo_em(entrada.global_position)
@@ -544,9 +561,9 @@ func iniciar_passeio(m: Morador) -> bool:
 	if not tempo_livre_permitido():
 		return false
 	# Perto (ruas até 25 m), longe (a rede inteira) e, às vezes, um ponto na grama dos arredores.
-	var pontos := pontos_de_passeio(plano(inicio), PASSEIO_LONGE if randf() < CHANCE_LONGE else PASSEIO_RAIO)
+	var pontos := pontos_de_passeio(plano(inicio), PASSEIO_LONGE if not m.crianca and randf() < CHANCE_LONGE else PASSEIO_RAIO)
 	var quantos := randi_range(PONTOS_POR_PASSEIO.x, PONTOS_POR_PASSEIO.y)
-	if randf() < CHANCE_ARREDORES:
+	if not m.crianca and randf() < CHANCE_ARREDORES:
 		var fora = ponto_nos_arredores(plano(inicio))
 		# Nunca por último quando há ponto de rua depois: a volta para casa começa na rua, não na grama.
 		if fora != null:
@@ -593,15 +610,12 @@ func continuar_passeio(m: Morador) -> void:
 		m.casa_falhou_em = relogio
 	m.sem_tarefa = ocioso
 
-# Casa nova: primeiro abriga quem está sem casa; se ainda sobrar vaga, chega um morador novo.
-func ocupar_casa(casa: Node3D) -> void:
+# 4B: casa nova não faz aparecer gente. Vai pra ela quem está sem casa; depois, quem quer sair da casa dos pais ou
+# de uma casa cheia de adultos (familias.mudar_adulto). Se não, fica vazia à espera de um bebê da vila.
+func ocupar_casa(_casa: Node3D) -> void:
 	realojar()
-	# 3B: o morador novo que chega com a casa também precisa de comida no celeiro.
-	if ocupacao(casa) >= vagas_de(casa) or vila.celeiros.total() <= 0:
-		return
-	var m := nascer(casa)
-	m.corpo.position = frente_da_casa(m)
-	atravessar_porta(m, true)
+	if not noite:
+		vila.familias.mudar_adulto()
 
 # R13 · Moradia. Cada aldeão tem uma casa fixa (m.casa é a entrada dela) e cada casa abriga até
 # `vagas` moradores (3). Só os moradores entram, inclusive no descanso, no passeio e na noite.
@@ -652,28 +666,29 @@ func casa_com_vaga(perto := Vector3.INF, contagem: Dictionary = ocupacoes()) -> 
 			melhor = predio
 	return melhor
 
-# Nascimento (Jean 20 dez, ajuste até a reprodução da 4.x): nasce um a cada 30 a 45 s de jogo, só
-# de uma casa com casal (dois adultos morando juntos; o jogo ainda não tem gênero, então qualquer dupla
-# conta). O bebê fica na casa dos pais se houver vaga, senão na vaga mais perto dela. Com alguém sem
-# casa, ninguém nasce. 3B: sem comida nos celeiros também não. Criança crescendo e
-# refugiados ficam para a 4.x.
+# Nascimento (Jean 20 dez, provisório até a 4C): nasce um a cada 30 a 45 s de jogo, só de uma casa com casal. 4B:
+# casal é um homem e uma mulher adultos morando juntos, e quem nasce é criança. O bebê fica na casa dos pais se
+# houver vaga, senão na mais perto dela, sempre com um adulto (familias.vaga_de_crianca). Com alguém sem casa,
+# ninguém nasce. 3B: sem comida nos celeiros também não.
 const NASCIMENTO_INTERVALO := Vector2(30, 45)
 
 func casa_para_nascer() -> Node3D:
-	if sem_teto > 0 or vila.celeiros.total() <= 0:
+	if sem_teto > 0 or vila.celeiros.total() <= 0 or not vila.deus.sabe("familias"):
 		return null
-	var contagem := ocupacoes()
-	var casais: Array = contagem.keys().filter(func(predio): return contagem[predio] >= 2)
+	var f = vila.familias
+	var lares: Dictionary = f.censo()
+	var casais: Array = lares.keys().filter(func(predio): return f.tem_casal(lares[predio]))
 	if casais.is_empty():
 		return null
 	casais.shuffle()
 	for pais in casais:
-		if contagem[pais] < vagas_de(pais):
+		if f.cabe(pais, lares[pais]):
 			return pais
-	return casa_com_vaga(casais[0].global_position, contagem)
+	return f.vaga_de_crianca(casais[0].global_position, lares)
 
 func dar_casa(m: Morador, predio: Node3D) -> void:
 	m.casa = vila.construcao.ponto_de_uso(predio, "entrada")
+	m.filho = false
 	lugares_na_praca.erase(m)
 	# Sentado na praça ou ainda a caminho dela: segue já para a casa nova.
 	if m.estado in ["praca", "voltar"]:
@@ -682,14 +697,24 @@ func dar_casa(m: Morador, predio: Node3D) -> void:
 			m.esperar()
 		m.sem_tarefa = ocioso
 
+# Os adultos primeiro; a criança vai para onde houver um (4B).
 func realojar() -> void:
 	var contagem := ocupacoes()
-	for m in sem_casa():
+	var fila := sem_casa()
+	for m in fila:
+		if m.crianca:
+			continue
 		var predio := casa_com_vaga(m.corpo.position, contagem)
 		if predio == null:
 			return
 		contagem[predio] = contagem.get(predio, 0) + 1
 		dar_casa(m, predio)
+	for m in fila:
+		if m.crianca:
+			var lares: Dictionary = vila.familias.censo()
+			var predio: Node3D = vila.familias.vaga_de_crianca(m.corpo.position, lares)
+			if predio != null and vila.familias.abrir_com_adulto(predio, lares):
+				dar_casa(m, predio)
 
 # Casa perdida (destruída ou removida): quem morava lá fica sem casa. Quem estava dentro sai pela porta.
 func perder_casa(predio: Node3D) -> void:
@@ -831,7 +856,12 @@ func descansar_na_praca(m: Morador) -> void:
 	m.animar("Man_Sitting")
 
 func texto_ocupacao(predio: Node3D) -> String:
-	return tr("CASA_OCUPACAO") % [ocupacao(predio), vagas_de(predio)]
+	var gente := moradores_da_casa(predio)
+	var criancas := gente.filter(func(m): return m.crianca).size()
+	var texto: String = tr("CASA_OCUPACAO") % [gente.size(), vagas_de(predio)]
+	if criancas > 0:
+		texto += tr("CASA_UMA_CRIANCA") if criancas == 1 else tr("CASA_CRIANCAS") % criancas
+	return texto
 
 func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	var m := Morador.new()
@@ -862,6 +892,8 @@ func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	m.pacote.position = Morador.PACOTE_LOCAL
 	m.pacote.hide()
 	m.corpo.add_child(m.pacote)
+	# 4B: adulto, homem e mulher alternados; quem sabe melhor (partida nova, save, bebê) define de novo.
+	vila.familias.definir(m, moradores.size() % 2 == 1, vila.familias.anos_de_adulto(moradores.size()))
 	moradores.append(m)
 	return m
 
@@ -1571,6 +1603,15 @@ func distribuir() -> void:
 					m.tempo = PAUSA
 		return
 	chamar_parados()
+	# 4B: criança não trabalha. Quem está à toa vai brincar perto de casa.
+	var rodinha := 3
+	for i in range(livres.size() - 1, -1, -1):
+		var m := livres[i]
+		if m.crianca:
+			livres.remove_at(i)
+			if m.estado == "livre" and rodinha > 0:
+				rodinha -= 1
+				brincar(m)
 	if livres.is_empty():
 		liberar_parados_para_obras()
 		return
@@ -1629,6 +1670,14 @@ func distribuir() -> void:
 		if not ir(m, frente_da_casa(m), "voltar"):
 			m.esperar()
 			m.tempo = PAUSA
+
+func brincar(m: Morador) -> void:
+	if iniciar_passeio(m):
+		return
+	m.sem_tarefa = true
+	if not ir(m, frente_da_casa(m), "voltar"):
+		m.esperar()
+		m.tempo = PAUSA
 
 const CARGA_DE_PEDRA := 3
 
@@ -1955,6 +2004,7 @@ func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estad
 	m.ultimo_ponto = p
 	m.estado = estado
 	m.alvo = local
+	m.correndo = m.crianca and estado == "passear" and randf() < CHANCE_DE_CORRER
 	m.sem_progresso = 0
 	m.retomando = false
 	m.pontos_restantes = caminho.size()
@@ -2497,6 +2547,11 @@ func velocidade_base(estado: String, na_via: bool) -> float:
 	var ritmo := 1.7 if estado == "passear" else 1.9
 	return ritmo * BONUS_VIA if na_via else ritmo
 
+# 4B: a criança anda um pouco mais devagar e, brincando, corre em metade dos trechos.
+const PASSO_DE_CRIANCA := 0.85
+const CORRIDA_DE_CRIANCA := 3.2 * Escala.ALDEAO
+const CHANCE_DE_CORRER := 0.5
+
 func andar(m: Morador, dt: float) -> void:
 	var p := plano(m.corpo.position)
 	if not vila.lenha.bloqueios.is_empty():
@@ -2504,6 +2559,8 @@ func andar(m: Morador, dt: float) -> void:
 		if m.caminho.is_empty():
 			return
 	var velocidade := velocidade_alvo(m.estado, vila.construcao.ligado(p))
+	if m.crianca:
+		velocidade = CORRIDA_DE_CRIANCA if m.correndo else velocidade * PASSO_DE_CRIANCA
 	var correr := velocidade > 3 * Escala.ALDEAO
 	# Em cidade grande, quem está longe da câmera segue a rota ponto a ponto (mais barato e não se vê).
 	var distancia_olho := m.corpo.position.distance_squared_to(vila.camera.position)
@@ -2575,7 +2632,7 @@ func andar(m: Morador, dt: float) -> void:
 		m.virar(q - p, dt)
 		# O último passo até cada ponto pode ser menor que a velocidade nominal.
 		var ritmo := p.distance_to(q) / dt
-		m.animar("Man_Run" if correr else "Man_Walk", ritmo / ((4.5 if correr else 1.7) * Escala.ALDEAO))
+		m.animar("Man_Run" if correr else "Man_Walk", ritmo / ((4.5 if correr else 1.7) * Escala.ALDEAO * m.tamanho))
 	if not q.is_equal_approx(m.caminho[0]):
 		return
 	m.ultimo_ponto = m.caminho[0]
@@ -2620,7 +2677,8 @@ func andar(m: Morador, dt: float) -> void:
 				return
 			m.estado = "passeio_pausa"
 			m.tempo = randf_range(PAUSA_NO_PASSEIO.x, PAUSA_NO_PASSEIO.y)
-			m.animar("Man_Idle")
+			# 4B: criança pula na parada. Só de perto: o desenho de longe não tem essa animação.
+			m.animar("Man_Jump" if m.crianca and distancia_olho < 32.0 * 32.0 and randf() < 0.5 else "Man_Idle")
 		"templo":
 			m.estado = "rezar"
 			m.brilho.emitting = true
@@ -2727,6 +2785,7 @@ func atualizar(dt: float) -> void:
 		proximo_realojamento = relogio + REALOJAR_A_CADA
 		realojar()
 	atualizar_valvula(dt)
+	vila.familias.atualizar(dt)
 	if relogio >= proxima_rodada:
 		distribuir()
 
@@ -2993,9 +3052,8 @@ func montar_deus() -> void:
 			barra_alinhamento.draw.connect(desenhar_marca)
 			linha.add_child(barra_alinhamento)
 
-# 3B: crianças só existem a partir da 4.2 (idade); até lá todo morador conta como adulto.
 func texto_populacao() -> String:
-	var criancas := 0
+	var criancas: int = vila.familias.contar().criancas
 	var vagas: int = maxi(0, vila.construcao.capacidade() - moradores.filter(func(m): return m.casa != null).size())
 	return tr("PAINEL_POPULACAO") % [moradores.size() - criancas, criancas, vagas]
 
@@ -3007,6 +3065,7 @@ func mostrar_detalhe(cursor: Vector2) -> void:
 		var acima: Label = aviso_comida if aviso_comida.visible else painel
 		detalhe.position = acima.position + Vector2(0, acima.get_combined_minimum_size().y + 6)
 	detalhe.visible = em_cima
+	recado.visible = not em_cima and not vila.familias.recado.is_empty()
 
 # 3E: amarelo com pouca comida e campos de menos, vermelho sem comida (param os nascimentos; a fome é da
 # Fase 4). As bordas seguem o guia de estilo (crise).
@@ -3021,6 +3080,19 @@ func mostrar_aviso_comida() -> void:
 	aviso_comida.theme_type_variation = "CaixaRecusa" if nivel == "acabou" else "CaixaAviso"
 	aviso_comida.position = painel.position + Vector2(0, painel.get_combined_minimum_size().y + 6)
 	aviso_comida.reset_size()
+
+# 4B: some sozinho depois de uns segundos.
+func mostrar_recado() -> void:
+	var f = vila.familias
+	if vila.tempo >= f.recado_ate:
+		f.recado = ""
+	if f.recado.is_empty():
+		recado.hide()
+		return
+	recado.text = f.recado
+	var acima: Label = aviso_comida if aviso_comida.visible else painel
+	recado.position = acima.position + Vector2(0, acima.get_combined_minimum_size().y + 6)
+	recado.reset_size()
 
 func desenhar_marca() -> void:
 	var b := barra_alinhamento
@@ -3038,6 +3110,7 @@ func atualizar_painel() -> void:
 		cidade += "\n" + tr("PAINEL_SEM_CASA") % sem_teto
 	painel.text = cidade if porte.is_empty() else porte + "\n" + cidade
 	mostrar_aviso_comida()
+	mostrar_recado()
 	fe_texto.text = tr("PAINEL_DEUS") % [floori(fe),
 		em_oracao, vila.milagres.alinhamento]
 	barra_alinhamento.value = vila.milagres.alinhamento

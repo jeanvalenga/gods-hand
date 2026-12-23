@@ -296,7 +296,7 @@ func testar_painel() -> void:
 	v._unhandled_input(esc)
 	conferir(not p.aberto(), "Esc fecha o painel")
 	# Reprodutor e pedreiro ainda não existem.
-	conferir(p.numeros.size() == 4 and Oficios.TODOS == ["agricultor", "lenhador", "construtor"], "Só os ofícios da 4A aparecem")
+	conferir(p.numeros.size() == 5 and p.numeros.has("crianca") and p.botoes.size() == 3 and Oficios.TODOS == ["agricultor", "lenhador", "construtor"], "Só os ofícios da 4A aparecem, e as crianças só com o número")
 	await fim(v)
 
 # Ofício com conhecimento que o jogador não tem: não aparece, nem soltando. Liberou, entra na lista.
@@ -582,7 +582,7 @@ func testar_avisos() -> void:
 	v.rotinas.atualizar_painel()
 	conferir(v.campos.aviso_de_gente() == tr("AVISO_SEM_AGRICULTOR") and v.rotinas.aviso_comida.visible and tr("AVISO_SEM_AGRICULTOR") in v.rotinas.aviso_comida.text, "Trigo pronto e ninguém vindo: avisa")
 	v.oficios.dar(v.rotinas.moradores[0], Oficios.AGRICULTOR)
-	andar(v, 30.0, func(): return v.rotinas.moradores[0].campo != null)
+	andar(v, 60.0, func(): return v.rotinas.moradores[0].campo != null)
 	v.rotinas.atualizar_painel()
 	andar(v, 1.0)
 	v.rotinas.atualizar_painel()

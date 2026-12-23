@@ -61,7 +61,7 @@ func designar(v, oficio: String, quantos: int) -> void:
 	if v.oficios.contar()[oficio] >= quantos:
 		return
 	for m in v.rotinas.moradores:
-		if m.oficio == "" and v.oficios.disponivel(m):
+		if m.oficio == "" and not m.crianca and v.oficios.disponivel(m):
 			v.oficios.dar(m,oficio)
 			return
 
@@ -79,6 +79,10 @@ func estado(v) -> Array:
 	dados.append([v.celeiros.total(),v.celeiros.dados_da_refeicao(),v.cidade.campo_verde_dado])
 	for c in v.campos.lista:
 		dados.append(["campo",c.estagio,c.tempo,c.trabalho,c.feixes])
+	# 4B: idade (em décimos de segundo), sexo e casa de cada um.
+	var casas: Array = v.construcao.casas_em_ordem()
+	for m in v.rotinas.moradores:
+		dados.append([roundi(v.familias.idade(m)*10),m.mulher,m.crianca,m.filho,casas.find(m.casa.get_parent()) if m.casa else -1])
 	for m in v.rotinas.moradores:
 		if not m.frete.is_empty():
 			dados.append([m.frete.tipo,m.frete.qtd,m.frete.retirado,m.obra.alvo])
@@ -196,13 +200,22 @@ func simular(semente: int, cena: bool) -> void:
 	print("RESULTADO ",semente," ",marcos," casas ",casas," população final ",r.moradores.size())
 	print("Comida: primeira entrega %.1f min, primeira falta %.1f min, %.1f min sem comida até os 40, %d campos, ofícios %s" % [primeira_entrega/60,primeira_falta/60,sem_comida*DT/60,v.campos.lista.size(),v.oficios.contar()])
 	if not cena:
-		if primeira_entrega >= primeira_falta or sem_comida*DT > 120:
-			push_error("Semente %d: a primeira colheita tem de chegar antes de a comida acabar, com menos de 2 min de falta até os 40" % semente)
+		# 4B: bebê nasce criança e casa nova não traz gente, então os 40 chegam depois da primeira noite (18 a 25 min;
+		# antes eram 9 a 13). A noite deixa uns minutos sem comida: a fome é da 4D. Provisório até a 4C.
+		# Com --sem-designar o jogador esqueceu os ofícios: só mede, porque atrasar e faltar comida é o esperado.
+		if inicio != 16:
+			push_error("Semente %d: esperado início com 16" % semente)
 			sucesso = false
 		var tempo_40: float = marcos.get(40, INF)
-		if inicio != 16 or tempo_40 < 9*60 or tempo_40 > 13*60:
-			push_error("Semente %d: esperado início com 16 e 40 moradores entre 9 e 13 min" % semente)
-			sucesso = false
+		if "--sem-designar" in OS.get_cmdline_user_args():
+			print("Sem designar: 40 aos %.1f min, só informativo" % (tempo_40/60))
+		else:
+			if primeira_entrega >= primeira_falta or sem_comida*DT > 300:
+				push_error("Semente %d: a primeira colheita tem de chegar antes de a comida acabar, com menos de 5 min de falta até os 40" % semente)
+				sucesso = false
+			if tempo_40 < 18*60 or tempo_40 > 25*60:
+				push_error("Semente %d: esperado 40 moradores entre 18 e 25 min" % semente)
+				sucesso = false
 		if ativos == 0 or sem_madeira*100 >= ativos*15:
 			push_error("Semente %d: esperada falta de madeira em menos de 15%% dos passos com obra aberta" % semente)
 			sucesso = false
