@@ -40,6 +40,10 @@ class Ficha:
 	# Revisão do GPTÉCO da 3C: o campo é chão, não prédio. A mira (martelo e cópia) pega o campo só
 	# quando o ponto do chão sob o mouse está dentro dele, sem a caixa de 4,6 m dos prédios.
 	var mira_no_chao := false
+	# Jean (22 dez): prédio com frente (porta) é atraído pela rua perto: porta virada pra ela, na mesma
+	# distância da beirada. A casa também acerta o espaçamento com a casa do lado.
+	var frente := false
+	var espacar := false
 	# 3C.1: conhecimento do deus que libera a construção no menu ("" = desde o começo). Sem o
 	# conhecimento a construção e a aba dela nem aparecem.
 	var conhecimento := ""
@@ -84,6 +88,10 @@ static func predios() -> Dictionary[String, Ficha]:
 	# 3B (plano da Fase 3, 22 dez): celeiro por 12 madeiras e 4 pedras, guarda 200 de comida.
 	var celeiro := Ficha.new(Vector2i(12, 4), CELEIRO_RAIO, 100, 0, criar_celeiro)
 	celeiro.pontos["entrada"] = ^"Entrada"
+	casa.frente = true
+	casa.espacar = true
+	armazem.frente = true
+	celeiro.frente = true
 	santuario.aba = "Fé"
 	totem.aba = "Fé"
 	casa.descricao = "DESC_CASA"

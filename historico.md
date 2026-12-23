@@ -2,6 +2,15 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Correções da revisão do GPTÉCO e ímã das construções (22 dez, noite)
+
+Pelo Claude, com a revisão do GPTÉCO das correções 1 a 5 (todas aprovadas, 17 execuções OK) e o save do Jean da estrada parada.
+
+- Estrada (1d46507): `rotinas.posto_de_trecho` testa o lado de costume, o oposto e o meio do trecho e vale o primeiro com rota até a praça (`posto_acessivel`, guardado 8 s por trecho). Sem nenhum, `trecho_com_acesso` pula o trecho e a obra mostra "Sem acesso" (`obra.sem_acesso`, texto SEM_ACESSO_OBRA); "Falta madeira" some assim que acha madeira de novo. No save do Jean o trecho 3 caía numa ilhota de 3×3 células entre quatro casas.
+- Tutu (75b6bdd): ajudar e ter lugar pra madeira viraram decisões separadas; sem lugar, ele não escolhe vítima no lugar de buscar árvore.
+- Estrada (3ee12fe): canto da junção do lado de fora da ponta da rua antiga fica reto (`alem_da_ponta`); `encostar_na_praca` ao confirmar.
+- Ímã: `Ficha.frente` (casa, armazém, celeiro) e `Ficha.espacar` (casa); `construcao.ima_da_rua` (AFASTAMENTO_DA_RUA 0,84, ESPACO_ENTRE_CASAS 5,5, alcance 3 m), Shift ou `sem_ima` soltam; `ponto_de_entrega` (frente da porta, servirá pra 3D) e `entrada_da_rua` (onde a ponta da estrada atraída para, fora da margem do lote). Suíte `ima_test`.
+
 ## Rodada 3C · campo de trigo (22 dez)
 
 Pelo Claude, depois da revisão do GPTÉCO da 3B (aprovada, com o cuidado da porta do celeiro anotado pra 3D).

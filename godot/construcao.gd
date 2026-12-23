@@ -101,6 +101,15 @@ const ENCAIXE_SAIDA = deg_to_rad(12.0)
 # inteiro, só voltando contra o sentido do traçado (senão uma curva que cruza o próprio traçado apagaria).
 const RECUO_PERTO = 6.0
 var mouse_anterior := Vector2.INF
+# Ímã da rua (Jean, 22 dez): a frente do prédio fica a AFASTAMENTO_DA_RUA da beirada (a das casas da rua
+# de pedra do mapa novo) e as casas da mesma rua a ESPACO_ENTRE_CASAS de centro a centro. Puxa até
+# ALCANCE_DO_IMA m do lugar certo. Shift solta (sem_ima, pros testes).
+const AFASTAMENTO_DA_RUA := 0.84
+const ESPACO_ENTRE_CASAS := 5.5
+const ALCANCE_DO_IMA := 3.0
+var sem_ima := false
+# Estrada atraída pela entrada de um prédio sem rua: a ponta gruda no ponto de entrega a até isso.
+const IMA_DA_ENTRADA := 2.5
 # Item 21 (Jean 21 dez): o encaixe mede a distância do mouse à linha reta, não o ângulo, e vale igual
 # em rua curta ou comprida. Gruda a até GRUDA m da continuação da rua de origem, de 90° ou de 45°
 # dela; depois de grudado, só solta passando de SOLTA m. Sem encaixe, a ponta segue reta até RETA_ATE m
@@ -885,6 +894,16 @@ func validar_predio(p: Vector3) -> bool:
 		molde.rotation.y = atan2(frente.x, frente.y)
 	else:
 		molde.rotation.y = atan2(rua.x-p.x,rua.y-p.z) if angulo == null else angulo
+	# Ímã da rua: prédio com frente, perto de uma rua, gruda com a porta pra ela.
+	if fichas[tipo].frente and not giro_manual and ima_ligado():
+		var ima = ima_da_rua(centro, hm, fichas[tipo].espacar)
+		if ima != null:
+			var solo = vila.solo_em(Vector3(ima[0].x, 0, ima[0].y))
+			if solo != null:
+				centro = ima[0]
+				p = solo
+				molde.position = p
+				molde.rotation.y = ima[1]
 	# Campo perto de outro campo: gruda na borda dele, alinhado (Jean, 22 dez), e fica na altura dele.
 	var altura_do_vizinho = null
 	if tipo == vila.campos.TIPO:
@@ -936,6 +955,84 @@ func validar_predio(p: Vector3) -> bool:
 	corte_pendente = {centro=centro, giro=molde.rotation.y, meio=hm, altura=medida.altura, medio=medida.faixa == "medio"}
 	if medida.faixa == "medio":
 		corte_pendente.fundo = medida.fundo
+	return true
+
+func ima_ligado() -> bool:
+	return not sem_ima and not Input.is_key_pressed(KEY_SHIFT)
+
+# Rua mais perto do centro (eixo, sem as de terra do mapa antigo largas demais? todas valem) e o lugar
+# certo na frente dela: [centro, giro] ou null se o molde está longe disso. Na casa, se há outra casa
+# na mesma rua e do mesmo lado perto de ESPACO_ENTRE_CASAS, acerta o espaçamento com ela.
+func ima_da_rua(centro: Vector2, hm: float, espacar: bool) -> Variant:
+	var melhor = null
+	var perto := INF
+	for r in vias:
+		if r.a.distance_to(r.b) < 0.3:
+			continue
+		var q := Geometry2D.get_closest_point_to_segment(centro, r.a, r.b)
+		var d := centro.distance_to(q)
+		var certo: float = r.raio + AFASTAMENTO_DA_RUA + hm
+		if absf(d - certo) > ALCANCE_DO_IMA or d >= perto:
+			continue
+		var eixo: Vector2 = (r.b - r.a).normalized()
+		var normal := (centro - q) - eixo * eixo.dot(centro - q)
+		# Bem em cima do eixo ou além da ponta, alinhado com ela: sem lado definido, sem ímã.
+		if normal.length() < 0.05:
+			continue
+		normal = normal.normalized()
+		perto = d
+		melhor = {q = q, eixo = eixo, normal = normal, certo = certo}
+	if melhor == null:
+		return null
+	var novo: Vector2 = melhor.q + melhor.normal * melhor.certo
+	if espacar:
+		var vizinho = null
+		var menor := INF
+		for casa in prontos.keys() + obras.filter(func(o): return o.tipo == tipo).map(func(o): return o.modelo):
+			if not is_instance_valid(casa) or (casa in prontos and not ficha_de(casa).espacar):
+				continue
+			var c2 := Vector2(casa.position.x, casa.position.z)
+			var lado: float = (c2 - melhor.q).dot(melhor.normal)
+			var ao_longo: float = (c2 - novo).dot(melhor.eixo)
+			if absf(lado - melhor.certo) > 0.8 or absf(absf(ao_longo) - ESPACO_ENTRE_CASAS) > ALCANCE_DO_IMA or absf(ao_longo) >= menor:
+				continue
+			menor = absf(ao_longo)
+			vizinho = c2 - melhor.eixo * signf(ao_longo) * ESPACO_ENTRE_CASAS
+		if vizinho != null:
+			# Na fileira do vizinho, mas na mesma distância da beirada (o vizinho pode estar um pouco fora).
+			novo = vizinho + melhor.normal * (melhor.certo - (vizinho - melhor.q).dot(melhor.normal))
+	var porta: Vector2 = -melhor.normal
+	return [novo, atan2(porta.x, porta.y)]
+
+# Ponto de entrega na frente da porta (do lado de fora do lote, acessível): a estrada desenhada perto é
+# atraída pra ele, e a 3D usa o mesmo pra entregar trigo no celeiro.
+func ponto_de_entrega(predio: Node3D) -> Vector2:
+	var giro: float = predio.rotation.y
+	var frente := Vector2(sin(giro), cos(giro))
+	var hm: float = fichas[prontos[predio]].raio_mundo() if predio in prontos else fichas["Casa"].raio_mundo()
+	return Vector2(predio.position.x, predio.position.z) + frente * (hm + AFASTAMENTO_DA_RUA)
+
+# Onde a ponta da estrada atraída pela entrada para: na frente da porta, com a beirada da rua a
+# AFASTAMENTO_DA_RUA dela (como as casas da fileira) e fora da margem do lote (o lote é a caixa alinhada
+# aos eixos; com o prédio girado ela avança pra frente da porta). Null se não cabe em 3 m.
+func entrada_da_rua(predio: Node3D) -> Variant:
+	var giro: float = predio.rotation.y
+	var frente := Vector2(sin(giro), cos(giro))
+	var base := ponto_de_entrega(predio) + frente * MEIA_LARGURA
+	for k in 13:
+		var q := base + frente * 0.25 * k
+		if livre(q, MEIA_LARGURA, true):
+			return q
+	return null
+
+# Prédio com frente cuja porta não tem rua perto (nem caminho da porta): a estrada é atraída pra ele.
+func sem_rua(predio: Node3D) -> bool:
+	if predio in caminhos:
+		return false
+	var e := ponto_de_entrega(predio)
+	for r in vias:
+		if r.get("pronta", false) and e.distance_to(Geometry2D.get_closest_point_to_segment(e, r.a, r.b)) < r.raio + DISTANCIA_PORTA:
+			return false
 	return true
 
 # Perto de uma rua ou da praça, a porta fica virada para ela e o prédio alinhado com ela.
@@ -1348,6 +1445,21 @@ func grudar(p: Vector2, total: float) -> Vector2:
 		folga = uv.distance_to(borda)
 		alvo = "praca"
 		melhor = CENTRO + (borda + uv.direction_to(borda) * 0.5).rotated(-0.55)
+	# Jean (22 dez): perto da entrada de um prédio com frente que ainda não tem rua, a ponta gruda no ponto
+	# de entrega dele (na frente da porta).
+	for predio: Node3D in prontos:
+		if not is_instance_valid(predio) or not ficha_de(predio).frente or (repetido and is_same(predio, grude_alvo)):
+			continue
+		if p.distance_to(ponto_de_entrega(predio)) > IMA_DA_ENTRADA + 4.0:
+			continue
+		var e = entrada_da_rua(predio) if sem_rua(predio) else null
+		if e == null:
+			continue
+		var d := p.distance_to(e)
+		if d < IMA_DA_ENTRADA and d < folga:
+			folga = d
+			alvo = predio
+			melhor = e
 	var arco := 0.0
 	for i in range(1, trilha.size()):
 		var pedaco := trilha[i-1].distance_to(trilha[i])

@@ -149,7 +149,10 @@ func testar() -> void:
 	v.camera.look_at(p)
 	conferir(v.escolher(p)==grande,"Pilha selecionável pela mão")
 	v.construcao.selecionar("Casa")
+	# Sem o ímã da rua (Jean, 22 dez), que tiraria o molde de cima da pilha.
+	v.construcao.sem_ima = true
 	conferir(not v.construcao.validar_predio(p) and grande not in v.construcao.limpar,"Obra não apaga a pilha")
+	v.construcao.sem_ima = false
 	v.construcao.cancelar()
 	v.pousar(grande, v.get_node("Deposito").position, Vector3.ZERO)
 	conferir(grande not in l.pilhas and v.cidade.estoque.madeira==108,"Entrega manual com depósito cheio")

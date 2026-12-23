@@ -200,6 +200,7 @@ func testar() -> void:
 	await physics_frame
 	ok = testar_rotinas(vila) and ok
 	ok = testar_obras(vila) and ok
+	vila.construcao.sem_ima = false
 	ok = testar_locais(vila) and ok
 	ok = testar_arvore_na_via(vila) and ok
 	vila.free()
@@ -785,6 +786,12 @@ func testar_copiar_com_aldeao(vila) -> bool:
 	frente.y = 0
 	frente = frente.normalized()
 	m.corpo.position = vila.solo_em(casa.position + frente * 2.2 * Escala.CASA)
+	# Outro aldeão passando ali na frente seria pego no lugar dele (aconteceu com o ímã das casas, que
+	# muda onde ficam as casas dos testes anteriores): os outros saem de perto.
+	for outro in r.moradores:
+		if outro != m and outro.corpo.position.distance_to(m.corpo.position) < 4.0:
+			outro.esperar()
+			outro.corpo.position = vila.solo_em(m.corpo.position + frente * 8.0 + Vector3.RIGHT * 6.0)
 	var telhado: Vector2 = vila.camera.unproject_position(casa.position + Vector3.UP * 2.4 * Escala.CASA)
 	botao(vila, telhado, MOUSE_BUTTON_LEFT, true)
 	vila.tempo += 0.31
@@ -803,6 +810,9 @@ func testar_copiar_com_aldeao(vila) -> bool:
 func testar_obras(vila) -> bool:
 	vila.vista(1)
 	var c = vila.construcao
+	# Este teste é dos controles do molde (girar, cancelar, câmera); o ímã da rua tem a suíte própria
+	# (ima_test) e mudaria o lugar do molde em relação ao mouse.
+	c.sem_ima = true
 	var r = vila.rotinas
 	var camera = vila.camera
 	var casa = vila.get_node("Casa1")

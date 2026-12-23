@@ -129,6 +129,8 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | EST-13 | Puxar uma estrada bem comprida em terreno aberto → vai até 120 m; com a mão mais longe, aparece uma faixa vermelha da ponta até a mão e o aviso "Comprida demais: no máximo 120 m por vez"; o trecho verde ainda constrói. Numa curva fechada demais, a faixa vermelha diz "Curva fechada demais". Recuando a mão, o vermelho some. Diga se o jogo engasga ao puxar perto dos 120 m | Não conferido | P#22 |
 | EST-14 | Mão livre em cima de rua, da praça ou com o Tutu selecionado → nenhuma argola; no modo Estrada, um anel fino meio transparente rente ao chão na ponta, sem passar por cima de aldeão, casa ou árvore; com o menu do Tutu aberto, some | Não conferido | Item 28 (Rodada E, 22/12). O arrasto da ponta com a mão livre continua puxando estrada, só sem a argola |
 | EST-15 | Puxar estrada da ponta de uma rua mirando de lado (90°) ou na diagonal (45°) → sai em canto reto, sem arco e sem "curva fechada"; mirando em outro ângulo (60° a 70°) → curva como antes; Ctrl continua reto e Shift livre. Puxar 20 m e voltar o mouse rápido pela estrada → a prévia encolhe junto, sem aviso; cruzar a própria prévia de lado não apaga | Auto OK 22/12 (avora_test, canto da ponta) | Revisão do GPTÉCO, 22/12. Conferir a quina por dentro |
+| EST-16 | Estrada passando entre casas bem juntas (como a rua entre a fileira e a praça do save de 22/12) → não fica parada em "Falta madeira" com madeira no armazém; se um pedaço não tem como chegar, a placa diz "Sem acesso" e os aldeões fazem os outros | Auto OK 22/12 (armazens_test) | Save do Jean, revisão do GPTÉCO |
+| EST-17 | Puxar estrada da ponta de uma rua em 90° e em 45° → sem bico pra fora no canto de fora; terminar a estrada quase encostando na praça → ela encosta, sem vão nos lados | Auto OK 22/12 (avora_test) | Revisão do GPTÉCO |
 
 ## Aldeões
 
@@ -191,6 +193,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-04 | (75) Tutu volta a brincar com moradores sem tarefa; arrastar o mapa fora das ruas → câmera mexe | Não conferido | OK 21/12 no mapa antigo; no mapa novo não há trilhas |
 | TUT-05 | Tutu no modo Seguir; abrir o menu dele de frente pra câmera e passar o mouse por Carinho, Tapa e Seguir, e por outros botões do HUD → a mão fica parada no último ponto do chão e o Tutu não dispara pro fundo; tirar o mouse do botão → a mão volta a seguir | Não conferido | Item 29, 22/12. Auto OK na suíte avora |
 | TUT-06 | Encher o armazém e as 2 pilhas do pátio (com `--madeira-999` ou jogando) → o Tutu não sai mais atrás de árvore e não larga pilha nova na grama; se já estava levando, larga o tronco ali e volta a brincar. Abriu vaga → volta a buscar. Mão em cima do armazém → "Madeira 94/100 · 6 a caminho · Sem espaço livre" | Auto OK 22/12 (armazens_test) | Revisão do GPTÉCO, 22/12 |
+| TUT-07 | Tutu bem bondoso com armazém e pátio cheios → passeia e brinca, quase nunca arremessa aldeão (antes arremessava toda vez que ia ajudar) | Auto OK 22/12 (armazens_test) | Revisão do GPTÉCO |
 
 ## Milagres
 
@@ -281,6 +284,14 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 | CON-10 | Com uma construção na mão, clicar em Construir → solta o molde e abre o menu; Demolir com o menu aberto → fecha e pega o martelo | Auto OK 22/12 (menu_construcoes_test) | |
 | CON-11 | Abrir o menu várias vezes e começar partida nova → miniaturas aparecem na hora, sem engasgo ao abrir | Não conferido | Feitas uma vez só por sessão (Auto OK) |
 | CON-12 | Mão parada sobre o armazém (aparece o estoque) e apertar B → a dica do armazém some e nada do mundo fica aceso enquanto o menu está aberto; fechar o menu → a dica volta com a mão parada | Auto OK 22/12 (menu_construcoes_test) | Revisão do GPTÉCO da 3C.1 |
+
+## Ímã das construções (22/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| IMA-01 | Casa perto de uma rua reta e de uma curva, chegando mais perto e mais longe → gruda com a porta pra rua, sempre na mesma distância da beirada; longe (mais de 3 m) fica onde a mão está; com Shift fica solta | Auto OK 22/12 (ima_test, rua reta) | Curva: conferir jogando |
+| IMA-02 | Segunda casa ao lado de uma pronta ou em obra na mesma rua → mesmo espaço entre elas e mesma frente; armazém e celeiro grudam na rua sem esse espaço; santuário e totem ficam livres | Auto OK 22/12 (ima_test) | |
+| IMA-03 | Casa longe de rua; puxar estrada até perto da porta → a ponta gruda na frente da porta e a casa ganha o caminho | Auto OK 22/12 (ima_test) | |
 
 ## Desempenho
 
