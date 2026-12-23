@@ -404,7 +404,7 @@ static func ler(caminho: String) -> Dictionary:
 			return {}
 		if c.has("celeiro_inicial") and (not comida_valida(c.celeiro_inicial) or not c.celeiro_inicial.get("pose") is Transform3D):
 			return {}
-		if c.has("campos_iniciais") and (not c.campos_iniciais is Array or c.campos_iniciais.any(func(x): return not preload("res://campos.gd").valido(x))):
+		if c.has("campos_iniciais") and (not c.campos_iniciais is Array or c.campos_iniciais.any(func(x): return not load("res://campos.gd").valido(x))):
 			return {}
 		var locais := []
 		if c.has("armazem_inicial"):
@@ -424,7 +424,7 @@ static func ler(caminho: String) -> Dictionary:
 				locais.append(obra.armazem)
 			if obra.has("celeiro") and (obra.tipo != "Celeiro" or not obra.has("total") or obra.feito < obra.total or not comida_valida(obra.celeiro)):
 				return {}
-			if obra.has("campo") and (obra.tipo != "Campo" or not obra.has("total") or obra.feito < obra.total or not preload("res://campos.gd").valido(obra.campo)):
+			if obra.has("campo") and (obra.tipo != "Campo" or not obra.has("total") or obra.feito < obra.total or not load("res://campos.gd").valido(obra.campo)):
 				return {}
 		for local in locais:
 			if not local is Dictionary:
@@ -440,13 +440,13 @@ static func ler(caminho: String) -> Dictionary:
 					livre -= qtd
 		var saldos := []
 		for item in c.get("pilhas", []):
-			if not item is Dictionary or item.get("tipo","madeira") not in ["madeira","pedra"] or not item.has_all(["corpo","quantidade","patio"]) or not item.quantidade is int or item.quantidade < 1 or item.quantidade > preload("res://madeira.gd").MAX_PILHA:
+			if not item is Dictionary or item.get("tipo","madeira") not in ["madeira","pedra"] or not item.has_all(["corpo","quantidade","patio"]) or not item.quantidade is int or item.quantidade < 1 or item.quantidade > load("res://madeira.gd").MAX_PILHA:
 				return {}
 			if item.has("patio_de") and not item.patio_de is Vector2:
 				return {}
 			saldos.append(item.quantidade)
 		for pessoa in c.pessoas:
-			if pessoa.has("trigo") and (not pessoa.trigo is int or pessoa.trigo < 1 or pessoa.trigo > preload("res://campos.gd").CARGA):
+			if pessoa.has("trigo") and (not pessoa.trigo is int or pessoa.trigo < 1 or pessoa.trigo > load("res://campos.gd").CARGA):
 				return {}
 			if pessoa.has("frete"):
 				var f = pessoa.frete
@@ -485,7 +485,7 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			if not t.pessoa is int or t.pessoa < 0 or t.pessoa >= pessoas.size() or t.pessoa in ocupados \
 					or pessoas[t.pessoa].has("transporte") or f.modelo == "pedra" \
-					or not t.meta is int or t.meta < 1 or t.meta > preload("res://madeira.gd").CARGA \
+					or not t.meta is int or t.meta < 1 or t.meta > load("res://madeira.gd").CARGA \
 					or t.estado not in ["sair","buscar","trabalhar"] or not t.tempo is float \
 					or not t.caminho is PackedVector2Array or not t.alvo is Vector3 or not t.saida is Dictionary:
 				return {}

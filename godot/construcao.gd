@@ -818,6 +818,15 @@ func validar_predio(p: Vector3) -> bool:
 			motivo_predio = tr("MOTIVO_INCLINADO")
 			return false
 		medida.altura = altura_do_vizinho
+	# O chão ao lado de rua e de outro prédio não muda. Na casa a base cobre a diferença; no campo os
+	# aldeões andam por cima, então ele precisa ficar plano de verdade.
+	if tipo == vila.campos.TIPO:
+		for k in alturas.size():
+			if absf(alturas[k] - medida.altura) > 0.3:
+				var q := centro + (Vector2(k / (2 * passos + 1) - passos, k % (2 * passos + 1) - passos) * hm / passos).rotated(-molde.rotation.y)
+				if vias.any(func(r): return q.distance_to(Geometry2D.get_closest_point_to_segment(q, r.a, r.b)) < r.raio + vila.relevo.passo) or vila.fixos.any(func(f): return f.grow(vila.relevo.passo).has_point(q)):
+					motivo_predio = tr("MOTIVO_INCLINADO")
+					return false
 	molde.position.y = medida.altura
 	corte_pendente = {centro=centro, giro=molde.rotation.y, meio=hm, altura=medida.altura, medio=medida.faixa == "medio"}
 	if medida.faixa == "medio":

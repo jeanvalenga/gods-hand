@@ -259,6 +259,23 @@ func atravessar_porta(m: Morador, entrando: bool) -> void:
 	m.corpo.show()
 	m.animar("Man_Walk")
 
+# Linha reta até a frente da porta sem encostar na caixa girada de nenhum outro prédio.
+func passa_entre_casas(m: Morador, q: Vector2) -> bool:
+	var frente := plano(frente_da_casa(m))
+	var tamanho := q.distance_to(frente)
+	if tamanho > 10.0:
+		return false
+	var dela := plano(m.casa.get_parent().global_position)
+	var caminho := Rect2(q, Vector2.ZERO).expand(frente).grow(0.2)
+	for lote: Rect2 in vila.fixos:
+		if not lote.intersects(caminho) or lote.has_point(dela):
+			continue
+		for i in ceili(tamanho / 0.2) + 1:
+			var p := q.move_toward(frente, i * 0.2)
+			if vila.bate_no_lote(lote, Rect2(p - Vector2.ONE * 0.15, Vector2.ONE * 0.3)):
+				return false
+	return true
+
 # R3: sai pela porta e só então segue para o destino escolhido com ele dentro de casa.
 func sair_para(m: Morador, caminho: PackedVector2Array, local: Vector3, estado: String) -> void:
 	m.sem_tarefa = false
@@ -927,6 +944,54 @@ func preparar_mapa() -> void:
 	for caminho in vila.construcao.caminhos.values():
 		marcar_via(caminho.via)
 	vila.construcao.atualizar_caminhos()
+	bolsoes.clear()
+	refazer_bolsoes(vila.fixos)
+
+# Jean, 22 dez: uma obra que ninguém construía e aldeões travados ao lado dela. Casas em volta fechavam um
+# pedacinho de chão sem saída, e o posto da obra, a porta de casa ou o próprio aldeão ficavam lá dentro.
+# Esses bolsões contam como ocupados: `perto` passa a dar sempre uma célula com caminho até o resto da ilha,
+# e quem estiver num deles sai em linha reta até ela.
+const BOLSAO_ATE := 400
+var bolsoes := {}
+
+func refazer_bolsoes(lotes: Array) -> void:
+	if mapa.region.size == Vector2i.ZERO:
+		return
+	var sementes := bolsoes.keys()
+	for id in sementes:
+		mapa.set_point_solid(id, false)
+	bolsoes.clear()
+	for lote: Rect2 in lotes:
+		var volta := lote.grow(FOLGA_LOTE + 1.5)
+		for x in range(ceili(volta.position.x), floori(volta.end.x) + 1):
+			for z in range(ceili(volta.position.y), floori(volta.end.y) + 1):
+				sementes.append(Vector2i(x, z))
+	var abertas := {}
+	for semente: Vector2i in sementes:
+		if abertas.has(semente) or not mapa.is_in_boundsv(semente) or mapa.is_point_solid(semente):
+			continue
+		# Vai abrindo até achar chão que já se sabe aberto ou passar do tamanho de um bolsão.
+		var vistas := {semente: true}
+		var fila: Array[Vector2i] = [semente]
+		var i := 0
+		var aberto := false
+		while i < fila.size() and not aberto:
+			for d in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+				var q: Vector2i = fila[i] + d
+				if vistas.has(q) or not mapa.is_in_boundsv(q) or mapa.is_point_solid(q):
+					continue
+				if abertas.has(q) or fila.size() > BOLSAO_ATE:
+					aberto = true
+					break
+				vistas[q] = true
+				fila.append(q)
+			i += 1
+		if aberto:
+			abertas.merge(vistas)
+		else:
+			for q in fila:
+				bolsoes[q] = true
+				mapa.set_point_solid(q)
 
 # Um trecho concluído muda só as células da sua faixa. Não libera lotes nem água.
 func marcar_via(via: Dictionary, remover := false) -> void:
@@ -1012,6 +1077,7 @@ func liberar_lote(lote: Rect2) -> void:
 			emergencia.set_point_solid(id,fixo or ocupado)
 			rede.set_point_solid(id,fixo or ocupado or id not in celulas_rede)
 	rede_suja = true
+	refazer_bolsoes([lote])
 
 # Desmarcar somente as células que o gato ocupou sobre terreno livre.
 func mover_tutu(lote: Rect2) -> void:
@@ -1050,6 +1116,7 @@ func bloquear(lote: Rect2) -> void:
 	if mapa.region.size == Vector2i.ZERO:
 		return
 	marcar(lote)
+	refazer_bolsoes([lote])
 	for m in moradores:
 		if Array(m.caminho).any(func(p): return lote.grow(0.8).has_point(p)):
 			m.esperar()
@@ -2381,6 +2448,11 @@ func andar(m: Morador, dt: float) -> void:
 			var normal_porta := porta - plano(m.casa.get_parent().global_position)
 			if q.distance_to(porta) <= 2.5 and (q - porta).dot(normal_porta) >= 0:
 				atravessar_porta(m, true)
+			elif noite or passa_entre_casas(m, q):
+				# A porta dá para um bolsão. Entre as casas de verdade (giradas) sobra vão que a grade não vê;
+				# de noite ele entra de qualquer jeito, em vez de dormir em pé na rua.
+				atravessar_porta(m, true)
+				m.caminho.insert(0, plano(frente_da_casa(m)))
 			else:
 				# R3: não dá para chegar à porta por aqui. Não insiste por 60 s; nesse tempo passeia pela
 				# cidade em vez de ficar parado na rua.

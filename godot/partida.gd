@@ -337,14 +337,21 @@ func abrir() -> void:
 	if not d.is_empty():
 		if not Arquivo.restaurar(vila,d):
 			# O arquivo continua como estava. Dá para carregar outro ou começar de novo.
+			var era_espaco := not dados_pendentes.is_empty()
+			dados_pendentes = {}
 			falhar("FALHA_SAVE")
 			mostrar_botoes_iniciais(true)
 			jogar.hide()
+			# Quem falhou foi um dos espaços: o automático pode estar bom, então nada de jogo novo por cima.
+			zerar.visible = not era_espaco
 			return
 		# Cópia do que abriu, antes de o automático gravar por cima.
 		if dados_pendentes.is_empty():
 			DirAccess.copy_absolute(caminho, caminho + ".bak")
 	else:
+		if FileAccess.file_exists(caminho):
+			# Não deu para ler: guarda antes de a partida nova gravar por cima.
+			DirAccess.copy_absolute(caminho, caminho + ".invalido")
 		vila.realocar_fontes()
 		if teste_madeira:
 			vila.rotinas.estoque.madeira = 999

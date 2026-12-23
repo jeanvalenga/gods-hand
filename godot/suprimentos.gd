@@ -182,7 +182,7 @@ func fonte(destino: Vector3, tipo: String, qtd: int) -> Dictionary:
 			if origem.distance_to(p)-alcance >= minimo:
 				continue
 			var rota: PackedVector2Array = r.calcular_rota(destino,n.position,"retirar",0)
-			if rota.is_empty() or rota[-1].distance_to(p)>alcance or rota[0].distance_to(origem)>3:
+			if rota.is_empty() or rota[-1].distance_to(p)>alcance or rota[0].distance_to(origem)>16:
 				continue
 			var custo: float = r.comprimento_da_rota(rota,origem)
 			if custo < minimo:
