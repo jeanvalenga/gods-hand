@@ -172,6 +172,7 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | Fome | De noite o consumo continua, mas a penalidade não se agrava. Laranja sempre abaixo de 5 min de comida. O resto como em [crises](#crises-da-alpha) |
 | Visual | Mulheres, crianças e idosos simples, feitos em código, trocáveis pela arte do Higgsfield |
 | Desempenho | Medir cada rodada e o acumulado contra o fim da Fase 3, com 300 e 1.000 moradores |
+| Dificuldade | Números da 4A mantidos (GPTÉCO, 23 dez). **Depois da 4C, repetir a comparação com e sem designar aldeões** (sementes 17, 42 e 93): com reprodução, gravidez e infância a economia muda, e a meta passa a 43 a 65 min |
 | Mecânicas liberadas aos poucos | Cada mecânica nova pergunta se está liberada, pra servir à ilha introdutória. Na campanha, tudo ligado |
 
 **Ilha introdutória (Jean, 23 dez).** Ilha 0, O Despertar: prólogo e tutorial dentro do mundo, antes da campanha. Começa com 8 moradores e termina com 10, porque o objetivo é ensinar, não crescer. Entra depois da Fase 4, das construções pendentes da Alpha (2.3 a 2.7) e do balanceamento; narrativa e cinemáticas vêm em seguida. Conteúdo na [ideia 23](ideias/23-ilha-introdutoria.md).
