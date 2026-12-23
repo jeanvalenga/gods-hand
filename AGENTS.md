@@ -182,6 +182,7 @@ godot --headless --path godot --script res://tests/ciclo_test.gd
 godot --headless --path godot --script res://tests/celeiro_test.gd
 godot --headless --path godot --script res://tests/campo_test.gd
 godot --headless --path godot --script res://tests/menu_construcoes_test.gd
+godot --headless --path godot --script res://tests/ima_test.gd
 godot --headless --fixed-fps 30 --path godot --script res://tests/animacao_test.gd
 godot --headless --fixed-fps 144 --path godot --script res://tests/animacao_test.gd
 godot --headless --fixed-fps 60 --path godot --script res://tests/equilibrio_test.gd
