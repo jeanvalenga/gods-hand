@@ -1,15 +1,12 @@
 # 22 · Em que ordem fazer a Fase 4?
 
-**Proposta do Claude, segunda versão, 23/12/2026 à tarde. O desenho está aberto e nada pode ser implementado.** O Jean trouxe decisões novas e propostas discutidas com o GPTÉCO, e esta versão responde a elas. Onde divergir da primeira versão, vale esta. A ilha introdutória está na [ideia 23](23-ilha-introdutoria.md).
+**Desenho aprovado pelo Jean em 23/12/2026, com três cuidados do GPTÉCO. O código só começa quando o Jean mandar.** As decisões estão no [planejamento](../planejamento.md#decisões-da-fase-4-23-dez); aqui ficam as rodadas, as contas e o porquê. A ilha introdutória está na [ideia 23](23-ilha-introdutoria.md).
 
-## O que é decisão do Jean e o que é proposta
+## Os três cuidados do GPTÉCO, já dentro do plano
 
-| Assunto | Decisão do Jean (23 dez) | Proposta, em discussão |
-|---|---|---|
-| Reprodutor | Profissão exclusiva: sem reprodutor, nenhuma gravidez nova. Troca o "coração que incentiva o casal" de 18 dez | Se o segundo aldeão vira o par, quantos no começo |
-| Aura | Cor suave no chão por ofício, junto com os chapéus | Quando aparece, tons e desenho |
-| Ilha introdutória | Quer uma antes da campanha, como prólogo e tutorial | Conteúdo, tamanho e ordem ([ideia 23](23-ilha-introdutoria.md)) |
-| Resto do texto | | Livre a 40%, painel do marco, tempos curtos, ordem das rodadas |
+1. A prévia mostra o motivo quando o casal não serve ("já tem par", "ainda é criança", "é do mesmo sexo"). Entra na 4C.
+2. O aviso de mais reprodutores vem antes de a vila estagnar. Entra na 4C; proposta de como detectar em [4C](#4c--famílias).
+3. O + do reprodutor escolhe sozinho um adulto livre e um par compatível, e explica quando não há. Entra na 4C. **A confirmar com o Jean:** só o reprodutor precisa ser livre; o par pode ter qualquer ofício e continua trabalhando.
 
 ## Resumo
 
@@ -24,7 +21,7 @@ A ordem segue a mesma: **ofícios → idade e casa → famílias → fome → so
 | **4E · Sono** | Aldeão com sono boceja, anda devagar e vai dormir | 4D |
 | **4F · Velhice e fechamento** | Idosos, mortes por velhice, refugiados. Partida inteira até 40 | todas |
 
-## Minha opinião nos pontos do texto
+## Por que cada ponto ficou assim
 
 ### 1. Reprodutor exclusivo: concordo, com par fixo e um aviso claro
 
@@ -59,15 +56,15 @@ O coração na casa deixa de ser botão e vira só indicador.
 - Contadores no marco desde o começo; botões + e − aos 25 moradores, que é quando a aldeia vira Vila.
 - **+ só pega gente livre**, a mais perto do trabalho; sem livre, o botão explica. **− solta quem está com menos serviço na mão.** Ninguém troca de ofício por engano.
 - Sem cotas automáticas, mas com aviso quando um profissional morre ou envelhece ("menos um agricultor"). Em outros jogos, a reclamação é ter de abrir prédio por prédio; e quem defende a tela única pede justamente a reposição automática. O aviso fica no meio do caminho.
-- No reprodutor, + escolhe o livre e o par dele sozinho.
+- No reprodutor, + escolhe sozinho um adulto livre e o par dele (o par pode ter ofício; a confirmar).
 
 ### 5. Ritmo: concordo com os tempos, menos a infância de 12 min
 
-Sugiro **infância de 10 min**. A gravidez seguinte só pode começar quando sobra cama na casa do casal, e 1 + 6 + 3 já dá 10. Com 12, todo casal fica 2 min parado por filho. Começando com dois reprodutores e o jogador reagindo, a chegada a 40 passa de 61 a 65 min pra 56 a 58.
+**Infância de 10 min** em vez dos 12 do texto. A gravidez seguinte só pode começar quando sobra cama na casa do casal, e 1 + 6 + 3 já dá 10. Com 12, todo casal fica 2 min parado por filho. Começando com dois reprodutores e o jogador reagindo, a chegada a 40 passa de 61 a 65 min pra 56 a 58.
 
 ### 6. Ordem: concordo, com o reprodutor inteiro na 4C
 
-O texto põe o reprodutor na lista da 4A e diz que ele só funciona na 4C. No meio, o jogador tiraria gente do trabalho pra nada. **O ofício, o gesto e a cor dele só aparecem na 4C.** Na 4A e na 4B a vila cresce como hoje.
+O texto põe o reprodutor na lista da 4A e diz que ele só funciona na 4C. No meio, o jogador tiraria gente do trabalho pra nada. **O ofício, o gesto, o contador e a cor dele só aparecem na 4C.** Na 4A e na 4B a vila cresce como hoje.
 
 A fome não piorar de noite e o consumo continuar: sim, é o que a primeira versão já propunha. Comparar desempenho com o fim da Fase 3: sim, com o testador de FPS de hoje (f1806cf) como ponto de partida.
 
@@ -103,13 +100,15 @@ A última coluna desconta 3 agricultores. Três leituras:
 
 **O que é simulação e o que é palpite.** Nascimentos, camas e idades são simulados. O ritmo das obras é palpite: tirei das partidas da 3E o trabalho por casa e supus que 60% de quem sobra constrói. Se as obras renderem metade disso, 5 reprodutores passam de 56 pra 73 min. Também não há fome, distância nem tempo perdido pelo jogador. Medir de novo no jogo na 4C.
 
-**Sugestão pro começo da campanha:** os dois reprodutores do texto, com infância de 10 e o aviso de crescimento parado. Dois mostram como funciona, e subir pra 5 ou 6 é a primeira decisão grande do jogador.
+**Com a infância aprovada de 10 min** (80 sementes por caso): 2 reprodutores dão 28 moradores aos 60 min e 33 aos 120; 4 chegam a 40 aos 61 min; 5, aos 50. Manter sempre 1 reprodutor a cada 5 adultos chega aos 55 min, e 1 a cada 4, aos 52.
 
-## Pontos do texto que não fecham entre si
+**Começo da campanha (aprovado):** dois reprodutores, de propósito insuficientes pra vitória. Dois mostram como funciona, e subir pra 5 ou 6 é a primeira decisão grande do jogador.
 
-| O que não fecha | Proposta |
+## Pontos que não fechavam entre si e como ficaram
+
+| O que não fechava | Como ficou |
 |---|---|
-| Dois reprodutores no começo e meta de 40 a 60 min | Dois ensinam, o aviso faz o jogador subir pra 5 ou 6 |
+| Dois reprodutores no começo e meta de 40 a 60 min | De propósito: dois ensinam, o aviso faz o jogador subir pra 5 ou 6 |
 | Reprodutor listado na 4A, funcionando só na 4C | Aparece inteiro na 4C |
 | "Casais" se formam, mas casal comum não tem filho | Casamento comum fica só como companhia de casa. O decidido em 18 dez (filho espontâneo e coração que acelera) deixa de valer |
 | Livre a 40% sem limite de gente por obra | Um por obra, só sem construtor |
@@ -125,7 +124,7 @@ A última coluna desconta 3 agricultores. Três leituras:
 | Profissões | Soltar no lugar define. Marco na praça tira, com prévia. Partida começa com alguns de cada. Corte é do lenhador, livre só raramente | 3 agricultores, 3 lenhadores, 3 construtores e 7 livres |
 | Livres | Decidem a cada 3 a 8 s, reservam a tarefa, ajudam em falta de comida | Ajuda única de até 4 de trigo por crise. 40% em obra sem construtor |
 | Famílias | Casal adulto de sexos diferentes, com comida e vaga. Menino de 35 a 65%. Começo com 8 homens e 8 mulheres. **Só com um reprodutor no par** (Jean, 23 dez) | Par fixo. Bebê fica na casa dos pais, um por vez |
-| Tempos | 2 min pra formar casal, 10 de gravidez, 5 de recuperação, 20 até ser adulto. **E** 40 moradores entre 40 e 60 min | As duas coisas não cabem juntas. 1 + 6 + 3 e infância de 10 ou 12 |
+| Tempos | 2 min pra formar casal, 10 de gravidez, 5 de recuperação, 20 até ser adulto. **E** 40 moradores entre 40 e 60 min | As duas coisas não cabiam juntas. Em 23 dez ficou 1 + 6 + 3 e infância de 10 |
 | Crianças | Comem, ocupam vaga e contam pros 40. Não trabalham. Crescem livres | |
 | Fome | Sem mortes nem game over. 75% aos 2 min, 40% aos 5 min, volta em até 1 min, uma volta a 1× por crise. Agricultor isento | Laranja abaixo de 5 min |
 | Sono | Entra nesta fase. Mexer no horário fica fora | Bocejo, exaustão e como descansa |
@@ -151,7 +150,7 @@ A última coluna desconta 3 agricultores. Três leituras:
 
 ## As rodadas
 
-### 4A · Profissões
+### 4A · Ofícios, marco, auras e painel
 
 - **Soltar com calma** define: no campo, agricultor; onde há 3 ou mais árvores a 8 m, lenhador; na obra, construtor; no marco, livre. Arremessar nunca muda ofício. Com o aldeão na mão, a dica mostra antes "vira agricultor". Lugar que não aceita mantém o ofício.
 - **O ofício é da vila, não do prédio** (escolha minha). O agricultor prefere o campo onde foi solto e atende os outros quando sobra tempo. Assim demolir um campo não deixa ninguém perdido, e três agricultores pra seis campos continuam rendendo pouco: a dificuldade fica na quantidade de gente.
@@ -160,6 +159,23 @@ A última coluna desconta 3 agricultores. Três leituras:
 - **Começo:** 3 agricultores, 3 lenhadores, 3 construtores e 7 livres. Sem campo ainda, os agricultores ajudam como livres até o primeiro ficar pronto.
 - **Avisos:** no campo e no aviso de comida, "Trigo pronto, sem agricultor. Solte um aldeão no campo". O painel da cidade, com o mouse, mostra quantos de cada ofício.
 - **Aviso honesto:** `campos.sustentam` passa a contar os agricultores, não só os campos. Hoje seis campos sem ninguém apagariam o amarelo.
+- **Detalhes que o Claude decide na 4A** (não travam o começo; ajustar se o Jean não gostar jogando):
+
+| Dúvida | Como fica |
+|---|---|
+| Nascimentos na 4A e na 4B | Continuam os provisórios de hoje. Reprodutor não aparece em lugar nenhum |
+| Livre cortando árvore | No máximo um na vila por vez, e só com espaço no armazém |
+| Livre em obra | Só se a obra não tem construtor, um por obra, a 40% do ritmo |
+| Lugar de soltar com dois sentidos | O mais perto do dedo vence; a prévia mostra qual |
+| Tutu levando um aldeão | Não muda ofício |
+| Onde fica o marco | Na praça, em ponto livre, modelo feito em código, sem martelo. Save antigo com o lugar ocupado usa o ponto livre mais perto, como o celeiro inicial |
+| + sem campo, mata ou obra | Dá o ofício do mesmo jeito; a pessoa ajuda como livre até haver serviço |
+| − | Solta quem está com menos serviço na mão; a carga termina a entrega |
+| Vila que cai abaixo de 25 | Os botões continuam liberados |
+| Aura | Lote único. Forte com aldeão na mão ou marco aberto, fraca no resto. Opção no menu: sempre forte, ao gerenciar, desligada |
+| Mecânica liberada | Uma função só (`deus` responde se sabe). Lista vazia hoje quer dizer campanha com tudo ligado, então só a Ilha 0 liga o modo de aprender aos poucos; save antigo segue com tudo |
+| Ajuda de 4 de trigo | Fica pra 4D, junto das crises |
+
 - **Pronto quando:** cada ofício trabalha sozinho; campo sem agricultor não rende; livre corta árvore só de vez em quando; ofício vai no save; obras e madeira não param com a divisão inicial.
 
 ### 4B · Idade e casa
@@ -176,6 +192,8 @@ A última coluna desconta 3 agricultores. Três leituras:
 - Vaga reservada pro bebê desde o começo da gravidez, **na casa dos pais e um por vez**, que é o que cabe em 3 vagas. O próximo filho espera o anterior crescer ou se mudar.
 - Coração na casa mostra onde há um par reprodutor. Tirar o ofício no marco não interrompe gravidez. Reprodutor que perde o par procura outro.
 - Avisos com causa: sem reprodutor, sem casa ou sem comida.
+- **Aviso antes de estagnar** (como detectar, a testar na 4C): há casa com vaga e comida, e menos de 1 reprodutor a cada 5 adultos. Primeira vez só depois do primeiro bebê, pra não cair em cima do começo; texto suave ("A vila cresce devagar. Mais reprodutores aceleram") e some quando o jogador reage ou dispensa. Na simulação, quem segue essa proporção chega a 40 aos 55 min. Zero reprodutor avisa na hora.
+- O + do marco pro reprodutor, com escolha automática do par.
 - Casos de borda: casa demolida leva a família e a vaga pra outra; mãe que cai no mar encerra a gravidez e libera a vaga; sem comida não começa gravidez nova, a que já existe continua.
 - **Pronto quando:** partida simulada chega a 40 dentro da meta escolhida; duas famílias nunca usam a mesma vaga; recarregar não repete parto.
 
@@ -205,7 +223,7 @@ A última coluna desconta 3 agricultores. Três leituras:
 
 **1. Os tempos aprovados em 18 dez não davam a meta.** Com 2 + 10 + 5 e infância de 20, a vila só chegava a 40 depois de 74 min, mesmo com todos os casais incentivados. Por isso os tempos curtos.
 
-**2. A primeira noite fica bem mais leve com a vila crescendo devagar.** Nas contas da 3E, com 40 moradores por volta dos 47 min e quem planta quando o amarelo aparece, faltou comida de 0 a 1 min em 80 min de jogo; no ritmo rápido de hoje, 4 a 5 min na primeira noite. Por isso famílias antes de fome. Quem demora mais pra plantar ainda passa de 3 a 9 min sem comida, e essas contas usavam livres indo sozinhos pro campo: refazer na 4D com agricultores. Pra garantir, a sugestão é que **o tempo de fome não conte de noite**: a vila está dormindo, o campo não trabalha e o jogador não tem o que fazer. De manhã sobram os 2 min até a primeira queda.
+**2. A primeira noite fica bem mais leve com a vila crescendo devagar.** Nas contas da 3E, com 40 moradores por volta dos 47 min e quem planta quando o amarelo aparece, faltou comida de 0 a 1 min em 80 min de jogo; no ritmo rápido de hoje, 4 a 5 min na primeira noite. Por isso famílias antes de fome. Quem demora mais pra plantar ainda passa de 3 a 9 min sem comida, e essas contas usavam livres indo sozinhos pro campo: refazer na 4D com agricultores. Pra garantir, **o tempo de fome não conta de noite** (aprovado): a vila está dormindo, o campo não trabalha e o jogador não tem o que fazer. De manhã sobram os 2 min até a primeira queda.
 
 **3. Vai precisar de gente no campo.** Com 40 moradores e 6 campos, a 3E mediu de 6 a 7 trabalhando em média e picos de 10 a 12. Na simulação nova, a vila de 40 tem uns 35 adultos e 5 crianças. Uns 7 agricultores, 4 lenhadores, 4 construtores e 5 reprodutores deixam uns 15 livres. No fim da partida sobra gente; o aperto é no começo, com 16.
 
@@ -230,16 +248,11 @@ Limite por rodada: o passo da rotina com 300 não sobe mais de 5% na nuvem, e **
 - Fome e cansaço começam zerados.
 - Cada rodada tem teste com um save real da Fase 3. Como todas mexem em save, todas passam pela revisão separada.
 
-## Decisões que faltam
+## Decisões do Jean (23 dez)
 
-1. **Par do reprodutor.** A) O segundo aldeão vira o par quando dá; senão ele procura sozinho. B) O segundo só serve pra dar o ofício. **Sugestão: A.**
-2. **Começo e infância.** A) Dois reprodutores, infância de 10 min e aviso de crescimento parado. B) Quatro reprodutores e infância de 12: 69 min se ninguém mexer. **Sugestão: A.**
-3. **Quando o reprodutor aparece.** A) Só na 4C, junto das famílias. B) Já na 4A, sem efeito até a 4C. **Sugestão: A.**
-4. **Aura.** A) Forte ao gerenciar, com borda clara e um desenho por ofício. B) Sempre ligada, só com a cor. **Sugestão: A.**
-5. **Painel do marco.** A) Contadores desde o começo, + e − aos 25, e + só pega gente livre. B) + também tira gente de outro ofício. **Sugestão: A.**
-6. **Ilha 0.** A) Meta de 10 moradores, gravidez mais curta e a noite esperando a hora dela. B) Os números do texto, com 40 min ou mais de duração. **Sugestão: A** ([ideia 23](23-ilha-introdutoria.md)).
+Aprovadas: par fixo com o segundo aldeão; dois reprodutores no começo e infância de 10 min; reprodutor só na 4C; aura forte ao gerenciar, com borda clara e símbolo por ofício; painel com + que só pega gente livre; Ilha 0 de 8 a 10 moradores. "O restante está aprovado."
 
-Seguem da primeira versão, sem objeção no texto novo: fome que não conta de noite, mulheres e crianças com visual simples já na 4B, e um marco só na praça.
+**Falta confirmar, sem travar a 4A:** o par escolhido pelo + pode ter ofício? (vale pra 4C)
 
 **Fora desta fase:** pedreiro, pesca, casas maiores (2.6 e 2.7), felicidade, mexer no horário, pedra e árvore rendendo diferente pela mão (balanceamento).
 

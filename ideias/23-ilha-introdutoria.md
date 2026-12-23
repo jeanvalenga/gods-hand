@@ -1,6 +1,6 @@
 # 23 · Como apresentar o jogo sem assustar?
 
-**Decisão do Jean, 23/12/2026: quer uma ilha introdutória antes da campanha, prólogo da história e tutorial dentro do mundo.** Nome provisório: Ilha 0, O Despertar. O conteúdo abaixo é proposta, discutida com o GPTÉCO e comentada pelo Claude. Nada pra implementar agora.
+**Decisão do Jean, 23/12/2026: quer uma ilha introdutória antes da campanha, prólogo da história e tutorial dentro do mundo.** Nome provisório: Ilha 0, O Despertar. **Aprovado em 23 dez:** a ilha, a hora de fazer e o tamanho, de 8 a 10 moradores, porque o objetivo é ensinar e não crescer. O roteiro passo a passo segue em aberto até a vez dela. Nada pra implementar agora.
 
 ## O que o texto propõe
 
@@ -33,7 +33,7 @@ Na coluna de 3 min, a recuperação cai pra 1 e a infância pra 6. Com um reprod
 
 **Ajustes que eu faria**
 
-- Começar com 8, meta de **10 moradores**, gravidez de 3 min só nessa ilha. O jogador vê o primeiro bebê uns 4 min depois do gesto.
+- (Aprovado) Começar com 8, meta de **10 moradores**. Gravidez de 3 min só nessa ilha. O jogador vê o primeiro bebê uns 4 min depois do gesto.
 - Um campo fixo já maduro, pra colher na hora (os campos fixos já estavam previstos pra essa ilha no [planejamento](../planejamento.md)), e o segundo construído pelo jogador.
 - Famílias antes de agricultura, ou ao mesmo tempo, pra gravidez e trigo correrem juntos enquanto ele aprende o resto.
 - **O céu espera:** a hora fica no fim da tarde até o passo da noite. O relógio do céu já é separado do tempo da simulação.

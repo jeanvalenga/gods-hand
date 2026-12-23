@@ -68,7 +68,7 @@ Decisões de projeto para a Alpha. A implementação segue a ordem do backlog. *
 
 | Sistema | Decisão | Pronto quando |
 |---|---|---|
-| Reprodução | Com comida e vaga reservada, um casal adulto elegível pode ter filhos espontaneamente. O coração na casa incentiva um casal sem mudar suas profissões. | Há nascimentos sem incentivo. Ativar o coração aumenta a frequência nas mesmas condições. Desativá-lo preserva a gestação em curso. Duas famílias nunca reservam a mesma vaga. |
+| Reprodução | **Mudou em 23 dez:** só casal com um reprodutor tem filhos, com comida e vaga reservada. Ver [decisões da Fase 4](#decisões-da-fase-4-23-dez). | Sem reprodutor não começa gravidez. Tirar o ofício preserva a gestação em curso. Duas famílias nunca reservam a mesma vaga. |
 | Equilíbrio | A chance de nascer menino acompanha a proporção feminina entre jovens e adultos, limitada a 35–65%. | Testar os dois extremos e o equilíbrio. As probabilidades devem ser 35%, 65% e 50%, respectivamente. |
 | Autonomia limitada | Cada livre reavalia necessidades e urgências a cada 3 a 8 s, em momentos diferentes. Reserva uma tarefa antes de sair. | Na falta de comida, um livre ajuda com uma colheita disponível. Uma única tarefa atrai um trabalhador. Se ele travar, a reserva expira. Após a crise, a rotina volta ao normal. |
 | Profissão | Soltar no monumento marcado da praça torna o aldeão livre. Mostrar prévia e confirmação visual. | Soltar no restante da praça mantém a profissão. O monumento informa a mudança e libera a tarefa anterior. |
@@ -135,8 +135,9 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | Fase 3 | Economia, agricultura, produção de comida e ciclo natural de 20 min |
 | Fase 4 | Profissões, autonomia, famílias, crianças, fome, sono e necessidades individuais |
 | 2.3 a 2.7 | Melhorias das construções, casas maiores e demais funcionalidades pendentes |
-| Futuramente | Relógio Solar Divino, mexer no horário, consequências econômicas do fogo e estações |
 | Balanceamento | Custos, produtividade, duração dos ciclos e crescimento populacional |
+| Ilha introdutória | Prólogo e tutorial antes da campanha ([ideia 23](ideias/23-ilha-introdutoria.md)); depois, narrativa e cinemáticas |
+| Futuramente | Relógio Solar Divino, mexer no horário, consequências econômicas do fogo e estações |
 
 **Diretrizes aprovadas pelo Jean**
 
@@ -147,6 +148,31 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 - Liberdade de ação, com consequências naturais para as decisões.
 - O jogador sempre tem tempo de perceber e reagir aos problemas da cidade.
 - Não aumentar o escopo da Alpha 0.1 sem necessidade. As funcionalidades futuras não atrasam a economia básica.
+
+## Decisões da Fase 4 (23 dez)
+
+**Desenho fechado pelo Jean em 23 dez, com os cuidados do GPTÉCO. O código só começa quando o Jean mandar.** Rodadas, contas e detalhes na [ideia 22](ideias/22-plano-fase4.md). Onde divergir do que está em [população, fome e autonomia](#população-fome-e-autonomia-antes-da-22), em [famílias](#famílias-e-autonomia) e nas fases 4 e 5 antigas, vale esta seção. Números sujeitos ao balanceamento.
+
+| Assunto | Decisão |
+|---|---|
+| Ordem | 4A ofícios, marco, auras e painel → 4B idade, sexo e casa → 4C reprodutor e famílias → 4D fome e avisos → 4E sono → 4F velhice, refugiados e fechamento |
+| Ofícios | Agricultor, lenhador, construtor, reprodutor (só a partir da 4C) e livre. Pedreiro depois. Soltar no campo, na mata ou na obra define; no marco da praça, volta a livre. Prévia antes de soltar. Arremessar nunca muda ofício |
+| Livre | Carrega material, busca pedra, junta pilhas e desobstrui rua. Ajuda em obra **sem construtor**, um por obra, a 40%. Corta árvore raramente e não planta. Até 4 de trigo maduro por crise de comida. Profissional ocioso ajuda como livre, menos o reprodutor |
+| Reprodutor | Ofício exclusivo: sem ele, nenhuma gravidez nova. Vale pra homem e mulher, e basta um no casal. Não trabalha; cuida dos filhos, passeia e socializa. Tirar o ofício não interrompe gravidez. Troca o "filho espontâneo" e o "coração que incentiva" de 18 dez; o coração na casa vira só indicador |
+| Casal | Soltar um adulto sobre outro, com a mão parada, dá o ofício ao primeiro. O segundo vira o par se for adulto, solteiro e do sexo oposto, e mantém o ofício dele. **Se não servir, a prévia diz o motivo** |
+| Começo da campanha | 16 adultos, 8 homens e 8 mulheres, **dois reprodutores**. São de propósito insuficientes pra vitória: administrar o crescimento é parte do jogo |
+| Aviso de crescimento | Aparece **antes de a população estagnar**, com tempo de reagir, e diz a causa (falta reprodutor, casa ou comida) |
+| Tempos | 1 min pra formar casal, 6 de gravidez, 3 de recuperação, **10 de infância**. Meta de 40 moradores entre 40 e 60 min |
+| Auras | Cor suave no chão: rosa reprodutor, amarelo agricultor, verde lenhador, azul construtor, livre sem aura. Forte ao gerenciar aldeões, fraca no resto, com opção de desligar. Borda clara e um símbolo ou desenho por ofício. Chapéus continuam. Um lote só, sem luz nem partícula por pessoa |
+| Painel do marco | Contadores desde o começo; + e − por ofício a partir de 25 moradores. O + só pega gente livre e, sem ninguém, explica. Sem cotas automáticas |
+| + do reprodutor | O jogo escolhe sozinho um adulto livre e um par compatível, e explica quando não há. **A confirmar com o Jean:** só o reprodutor precisa ser livre; o par pode ter qualquer ofício e continua trabalhando |
+| Praça | Um marco só, com ofícios, contadores e a cor da crise. Maquetes de comida e moradia depois da Alpha |
+| Fome | De noite o consumo continua, mas a penalidade não se agrava. Laranja sempre abaixo de 5 min de comida. O resto como em [crises](#crises-da-alpha) |
+| Visual | Mulheres, crianças e idosos simples, feitos em código, trocáveis pela arte do Higgsfield |
+| Desempenho | Medir cada rodada e o acumulado contra o fim da Fase 3, com 300 e 1.000 moradores |
+| Mecânicas liberadas aos poucos | Cada mecânica nova pergunta se está liberada, pra servir à ilha introdutória. Na campanha, tudo ligado |
+
+**Ilha introdutória (Jean, 23 dez).** Ilha 0, O Despertar: prólogo e tutorial dentro do mundo, antes da campanha. Começa com 8 moradores e termina com 10, porque o objetivo é ensinar, não crescer. Entra depois da Fase 4, das construções pendentes da Alpha (2.3 a 2.7) e do balanceamento; narrativa e cinemáticas vêm em seguida. Conteúdo na [ideia 23](ideias/23-ilha-introdutoria.md).
 
 ## Progressão e economia
 
@@ -309,9 +335,9 @@ Ao ativar a economia, testar a primeira oficina sem exigir tábuas que só ela p
 
 ## Fase 5 — Reprodução, envelhecimento e famílias
 
-- [ ] 5.1 **Famílias.** Começar com 16 adultos de idades variadas, oito homens e oito mulheres. Qualquer profissão serve para ambos. Para formar um casal, exigir dois adultos de sexos diferentes, comida e vaga reservada para a criança. O parceiro volta ao trabalho. Aplicar a compensação aprovada e salvar o incentivo por casa, o casal e a vaga reservada.
+- [ ] 5.1 **Famílias.** Começar com 16 adultos de idades variadas, oito homens e oito mulheres. Qualquer profissão serve para ambos. Para formar um casal, exigir dois adultos de sexos diferentes, comida e vaga reservada para a criança. O parceiro volta ao trabalho. Aplicar a compensação aprovada e salvar o casal e a vaga reservada. (23 dez: um dos dois precisa ser reprodutor; ver [decisões da Fase 4](#decisões-da-fase-4-23-dez).)
 - [ ] 5.2 **Gestação e idade.** A mulher pode engravidar em qualquer profissão. Mostrar três estágios de barriga no modelo, reduzir a produtividade no fim e voltar para casa para o parto. Salvar casal, vaga, gestação, idade e recuperação. Conferir que retomar uma partida não duplica nascimentos. Variar idades e longevidade para evitar mortes em bloco.
-- [ ] 5.3 **Tempo de simulação.** Em 1×, contar 2 min para formar o casal, 10 min de gestação e 5 min de recuperação da mãe após o parto. A criança passa 5 min como bebê e 15 min na infância. A vida adulta dura em média 120 min e a velhice 30 min. Total aproximado desde o nascimento de 2h50.
+- [ ] 5.3 **Tempo de simulação.** (Tempos novos em 23 dez.) Em 1×, contar 1 min para formar o casal, 6 min de gestação e 3 min de recuperação da mãe após o parto. A infância inteira, com a fase de bebê, dura 10 min. A vida adulta dura em média 120 min e a velhice 30 min. Total aproximado desde o nascimento de 2h40.
 - [ ] **5.4 · Integração.** Acompanhar uma família da gestação à velhice, incluindo troca de moradia, demolição e recarga. Conferir que a mesma vaga não recebe duas crianças.
 
 ## Fase 6 — Rotinas sociais e interação com objetos
@@ -397,7 +423,7 @@ Felicidade, fugas, avisos do Tutu e acampamentos improvisados ficam para depois.
 
 **Casa nova não traz aldeão (Jean, 22 dez à noite; resolver na Fase 4).** Hoje, quando a obra de uma casa termina, um aldeão aparece na cidade na hora (nascimento provisório = vaga + comida), e o Jean achou estranho. Fica como está até a Fase 4, que resolve com: nascimento só em casa com casal, depois de alguns minutos, e a criança saindo daquela casa; casa nova vazia só recebe quem se muda pra ela.
 
-**Decisão aprovada para a Alpha, ainda sem implementação no Godot.** Qualquer casal adulto elegível pode ter filhos espontaneamente. Ativar ou desativar o incentivo em uma casa prioriza um casal daquela residência, sinalizado por um coração. Ambos mantêm as profissões. Exigir comida e reservar uma vaga para o bebê. Desativar o incentivo preserva uma gestação em curso. Não rastrear linhagem. A chance de nascer menino é a proporção feminina entre jovens e adultos, limitada a 35–65%. Em equilíbrio, usar 50%.
+**Substituído em 23 dez pelo reprodutor exclusivo** ([decisões da Fase 4](#decisões-da-fase-4-23-dez)); seguem valendo comida, vaga reservada, linhagem e a chance de menino. Texto de 18 dez: qualquer casal adulto elegível pode ter filhos espontaneamente. Ativar ou desativar o incentivo em uma casa prioriza um casal daquela residência, sinalizado por um coração. Ambos mantêm as profissões. Exigir comida e reservar uma vaga para o bebê. Desativar o incentivo preserva uma gestação em curso. Não rastrear linhagem. A chance de nascer menino é a proporção feminina entre jovens e adultos, limitada a 35–65%. Em equilíbrio, usar 50%.
 
 Aldeões livres ajudam em tarefas urgentes. Soltar um aldeão no monumento marcado da praça retira a profissão com prévia e confirmação visual. Soltar fora dele mantém a função. Na Alpha, testar a ajuda em uma falta de comida e a retomada das atividades após reabastecer. Na Alpha, decidir por necessidade a cada 3–8 s com reserva de tarefa. Na Fase 6, refinar os pesos de fome, cansaço, fé, sociabilidade e carências da cidade conforme a profissão. Medir o tempo gasto em cada atividade sem impor cotas.
 
