@@ -232,7 +232,7 @@ func testar_patio_limitado() -> void:
 		if m.frete.is_empty():
 			break
 	conferir(obra.entregue.madeira == 4,"Carga parada entra na obra")
-	c.cancelar_obra(obra)
+	c.demolicao.demolir({predio=obra.modelo, obra=obra})
 	for outro in r.moradores:
 		outro.esperar()
 		outro.estado = "livre"

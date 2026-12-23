@@ -100,7 +100,6 @@ var lenha = preload("res://madeira.gd").new(self)
 var arvores = preload("res://arvore_fisica.gd").new(self)
 # Item 13: chão aplainado sob prédios em desnível.
 var relevo = preload("res://chao.gd").new(self)
-var quedas := {}
 var vista_no_clique := Transform3D()
 var apertou_em := -1.0
 var iluminado: Node3D
@@ -658,7 +657,6 @@ func remover_arvore(arvore: Node3D) -> void:
 	milagres.apagar(arvore)
 	arvores.esquecer(arvore)
 	voos.erase(arvore)
-	quedas.erase(arvore)
 	milagres.brotos.erase(arvore)
 	rotinas.reservas.erase(arvore)
 	caixas.erase(arvore)
@@ -732,7 +730,6 @@ func terreno_sob_o_cursor() -> Variant:
 var pego_no_ar := false
 func tirar_do_voo(objeto: Node3D) -> void:
 	voos.erase(objeto)
-	quedas.erase(objeto)
 	arvores.esquecer(objeto)
 	if objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb"):
 		objeto.rotation = Vector3.ZERO
@@ -1027,7 +1024,6 @@ func _physics_process(dt: float) -> void:
 	var texto_casa := ""
 	var mao_livre: bool = chao != null and iluminado == null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto
 	# R15: a ponta de rua sob a mão ganha um anel; dali o arrasto puxa uma estrada nova.
-	construcao.destacar_ponta(chao if mao_livre else null)
 	var predio: Node3D = construcao.predio_no_raio(chao) if mao_livre else null
 	texto_casa = armazens.dica(predio if predio in armazens.locais else null,cursor,real)
 	var dica_celeiro: String = celeiros.dica(predio if predio in celeiros.locais else null,cursor,real)
@@ -1110,64 +1106,37 @@ func atualizar_voos(dt: float) -> void:
 		if objeto.scene_file_path.ends_with("/pedra.glb"):
 			pedras.avancar(self, objeto, dt)
 			continue
-		var tronco: bool = objeto in rotinas.reservas
 		if arvores.usa_corpo(objeto):
 			if objeto not in arvores.corpos:
 				arvores.ativar(objeto, voos[objeto])
 			arvores.avancar(objeto, dt)
 			continue
-		if tronco and objeto in quedas:
-			if quedas[objeto].tempo >= 0.70:
-				pedras.avancar(self, objeto, dt, true)
-				if objeto not in voos:
-					quedas.erase(objeto)
-				continue
-			# Primeiro contato na base. O tronco acelera ao tombar e rebate no chão.
-			var t: float = quedas[objeto].tempo + dt
-			quedas[objeto].tempo = t
-			var giro := minf(1.0, t / 0.54)
-			var angulo := PI * 0.5 * giro * giro
-			if t > 0.54:
-				angulo -= 0.085 * sin(PI * minf(1, (t - 0.54) / 0.16))
-			objeto.rotation.z = angulo
-			objeto.position.y = quedas[objeto].base.y + 0.85 * objeto.scale.x * sin(angulo)
-			if t >= 0.70:
-				# A copa absorve parte do impacto. Conservar o impulso horizontal.
-				voos[objeto] = voos[objeto].slide(Vector3.UP) * 0.58
-			continue
-
 		voos[objeto].y -= 30 * dt
 		var proximo := objeto.position + voos[objeto] * dt
 		var solo = solo_em(proximo)
-		var altura := 0.85 * objeto.scale.x * sin(objeto.rotation.z) if tronco else 0.0
 		# Item 23: checagem contínua. Rápido contra uma encosta, o passo pode pular o ponto em que
 		# o corpo encosta no chão; procurar o primeiro contato ao longo do trecho.
 		var passos := ceili(Vector2(voos[objeto].x, voos[objeto].z).length() * dt / 0.35)
-		if passos > 1 and (solo == null or proximo.y > solo.y + altura):
+		if passos > 1 and (solo == null or proximo.y > solo.y):
 			for k in range(1, passos):
 				var meio := objeto.position.lerp(proximo, float(k) / passos)
 				var solo_meio = solo_em(meio)
-				if solo_meio != null and meio.y <= solo_meio.y + altura:
+				if solo_meio != null and meio.y <= solo_meio.y:
 					proximo = meio
 					solo = solo_meio
 					break
-		if proximo.y > (solo.y + altura if solo != null else 0.0):
+		if proximo.y > (solo.y if solo != null else 0.0):
 			objeto.position = proximo
 			continue
 		var impacto: Vector3 = voos[objeto]
 		# R2: o aldeão cai já no primeiro impacto. O repique acontece deitado, dentro da queda (rotinas.gd),
 		# em vez de um segundo voo em pé que o fazia cair duas vezes.
-		if tronco and solo != null:
-			quedas[objeto] = {tempo=0.0, base=solo}
-			objeto.position = solo
-			continue
-		quedas.erase(objeto)
 		voos.erase(objeto)
 		if objeto not in caixas:
 			objeto.queue_free()
 			milagres.explodir(solo if solo != null else Vector3(proximo.x,0,proximo.z))
 		else:
-			pousar(objeto, solo, impacto, tronco, true)
+			pousar(objeto, solo, impacto, false, true)
 
 # assentado: a física já deixou o objeto em repouso (pedra rolando, árvore tombando, corpo arremessado).
 # Ele fica onde parou; só é acomodado se tiver terminado em cima de outra coisa.

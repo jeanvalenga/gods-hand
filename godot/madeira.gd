@@ -17,9 +17,6 @@ var modelos := {}
 func _init(vila: Node3D) -> void:
 	v = vila
 
-func armazenar(n: int) -> int:
-	return deposito.receber(n)
-
 func cheia() -> bool:
 	return v.armazens.vagas("madeira",false) == 0
 

@@ -811,12 +811,7 @@ func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	m.brilho.gravity = Vector3.ZERO
 	m.brilho.initial_velocity_min = 1.5
 	m.brilho.initial_velocity_max = 2
-	var luz := SphereMesh.new()
-	var ouro := StandardMaterial3D.new()
-	ouro.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ouro.albedo_color = Color("ffe39a")
-	luz.material = ouro
-	m.brilho.mesh = luz
+	m.brilho.mesh = luz_da_reza()
 	m.brilho.scale_amount_min = 0.09
 	m.brilho.scale_amount_max = 0.16
 	m.corpo.add_child(m.brilho)
@@ -832,28 +827,41 @@ func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	return m
 
 # Só cria as três pedras ou quatro toras ao carregar o primeiro item.
+# Malhas divididas por todos os aldeões: a luz da reza e as peças da carga.
+static var malhas_leves := {}
+
+static func luz_da_reza() -> SphereMesh:
+	if not malhas_leves.has("luz"):
+		var luz := SphereMesh.new()
+		luz.radial_segments = 8
+		luz.rings = 4
+		luz.material = preload("res://particulas.gd").tinta_efeito("ffe39a")
+		malhas_leves.luz = luz
+	return malhas_leves.luz
+
+static func malha_da_carga(tipo: String) -> PrimitiveMesh:
+	if not malhas_leves.has(tipo):
+		var malha: PrimitiveMesh = SphereMesh.new() if tipo == "pedra" else CylinderMesh.new()
+		malha.radial_segments = 6 if tipo == "pedra" else 8
+		malha.rings = 3 if tipo == "pedra" else 0
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color("87909e" if tipo == "pedra" else "95532c")
+		malha.material = material
+		malhas_leves[tipo] = malha
+	return malhas_leves[tipo]
+
 func preparar_carga(m: Morador, tipo: String) -> void:
 	m.pacote.set_meta("material",tipo)
 	for i in (3 if tipo == "pedra" else 4):
 		var item := MeshInstance3D.new()
-		var material := StandardMaterial3D.new()
+		item.mesh = malha_da_carga(tipo)
 		if tipo == "pedra":
-			var pedra := SphereMesh.new()
-			pedra.radial_segments = 6
-			pedra.rings = 3
-			item.mesh = pedra
 			item.scale = Vector3(1, 0.45, 0.9)
 			item.position = Vector3([-0.45, 0.45, 0][i], 0.65 if i == 2 else 0.0, 0)
-			material.albedo_color = Color("87909e")
 		else:
-			var tora := CylinderMesh.new()
-			tora.radial_segments = 8
-			item.mesh = tora
 			item.rotation.z = PI / 2
 			item.scale = Vector3(0.56, 1.25, 0.56)
 			item.position = Vector3(0, floori(i / 2.0) * 0.56, -(i % 2) * 0.56)
-			material.albedo_color = Color("95532c")
-		item.material_override = material
 		item.hide()
 		m.pacote.add_child(item)
 
@@ -893,8 +901,7 @@ func preparar_mapa() -> void:
 	gato.update()
 	for x in range(-150, 151):
 		for z in range(-150, 151):
-			var solo = vila.solo_em(Vector3(x, 0, z))
-			if solo == null or solo.y < 0.8:
+			if vila.relevo.altura_em(x, z) < 0.8:
 				mapa.set_point_solid(Vector2i(x,z))
 				emergencia.set_point_solid(Vector2i(x,z))
 				rede.set_point_solid(Vector2i(x,z))
@@ -1733,27 +1740,19 @@ func rezar_perto(m: Morador) -> bool:
 func assustar(centro: Vector2) -> void:
 	# B5.1: quem leva o fogo em cheio sai correndo pegando fogo. Quem está perto para e olha, sem fugir.
 	var olhar_para := centro
-	for m in moradores:
-		var p := plano(m.corpo.position)
-		var d := centro.distance_to(p)
-		if not m.corpo.visible or d >= 11 or m.corpo == vila.tutu.carga or m.corpo == vila.segurado or m.corpo in vila.voos:
-			continue
-		if m.estado in ["caido", "em_chamas"]:
-			continue
-		if d < 3:
+	var perto := moradores.filter(func(m): return m.corpo.visible and centro.distance_to(plano(m.corpo.position)) < 11 \
+		and m.corpo != vila.tutu.carga and m.corpo != vila.segurado and m.corpo not in vila.voos and m.estado not in ["caido", "em_chamas"])
+	for m in perto:
+		if centro.distance_to(plano(m.corpo.position)) < 3:
 			pegar_fogo(m)
-			olhar_para = p
-	for m in moradores:
-		var p := plano(m.corpo.position)
-		var d := centro.distance_to(p)
-		if not m.corpo.visible or d >= 11 or m.corpo == vila.tutu.carga or m.corpo == vila.segurado or m.corpo in vila.voos:
-			continue
-		if m.estado in ["caido", "em_chamas"]:
+			olhar_para = plano(m.corpo.position)
+	for m in perto:
+		if m.estado == "em_chamas":
 			continue
 		m.esperar()
 		m.estado = "olhar"
 		m.tempo = randf_range(2, 3.5)
-		var frente := olhar_para - p
+		var frente := olhar_para - plano(m.corpo.position)
 		if frente.length() > 0.1:
 			m.corpo.rotation.y = atan2(frente.x, frente.y)
 
@@ -2436,7 +2435,6 @@ func atualizar(dt: float) -> void:
 	atualizar_valvula(dt)
 	if relogio >= proxima_rodada:
 		distribuir()
-	atualizar_painel()
 
 # Só vale para cidades grandes; até aqui todos são simulados a cada passo.
 const MINIMO_PARA_ESPACAR := 60

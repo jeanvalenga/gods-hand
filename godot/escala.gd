@@ -16,12 +16,3 @@ const CAMERA := 1.45
 # Item 1 (mapa novo, saves novos): praça, rua de pedra e estradas a 70%. O mapa antigo (saves de antes) fica em 1,0.
 const PRACA := 0.7
 const ESTRADA := 0.7
-
-# Escala de cada modelo de prédio pelo nome do arquivo do modelo ou do tipo.
-static func de_predio(tipo: String) -> float:
-	match tipo:
-		"Templo", "templo":
-			return TEMPLO
-		"Armazém", "Deposito", "deposito":
-			return ARMAZEM
-	return CASA

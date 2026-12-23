@@ -129,7 +129,6 @@ func encerrar(arvore: Node3D) -> void:
 	arvore.global_transform = Transform3D(corpo.global_basis.orthonormalized() * Basis.from_scale(d.escala), corpo.global_position)
 	corpos.erase(arvore)
 	v.voos.erase(arvore)
-	v.quedas.erase(arvore)
 	corpo.queue_free()
 	if corpos.is_empty():
 		limpar_obstaculos()

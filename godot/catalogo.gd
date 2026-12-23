@@ -162,7 +162,6 @@ static func bloco(pai: Node3D, tamanho: Vector3, y: float, cor: String) -> MeshI
 # 2 em cima). Os grupos de sacos ficam escondidos; celeiros.gd mostra conforme a comida guardada.
 const CELEIRO_RAIO := 2.9
 const CELEIRO_LARGURA := 5.7
-const CELEIRO_PROFUNDIDADE := 4.56
 const CELEIRO_ALTURA := 4.96
 const LUGARES_DE_SACOS := 10
 static var malha_sacos: ArrayMesh

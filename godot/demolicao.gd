@@ -257,12 +257,6 @@ func alvo_valido(a: Dictionary) -> bool:
 		return true
 	return a.has("predio") and is_instance_valid(a.predio) and a.predio in c.prontos
 
-func malha_do_trecho(o: Dictionary, k: int) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	faixa_do_pedaco(st, o, k * c.TRECHO, (k + 1) * c.TRECHO)
-	return st.commit()
-
 func faixa_do_pedaco(st: SurfaceTool, o: Dictionary, de: float, ate: float) -> void:
 	var comprimento: float = c.comprimento_da_trilha(o.trilha)
 	var pontos: PackedVector2Array = c.parte_da_trilha(o.trilha, de, minf(ate, comprimento))
@@ -489,14 +483,6 @@ func realojamento(predio: Node3D) -> Vector2i:
 	var vao := clampi(livres, 0, moram)
 	return Vector2i(vao, moram - vao)
 
-# Casas cujo caminho da porta sai deste trecho.
-func caminhos_do_trecho(o: Dictionary, k: int) -> int:
-	var n := 0
-	for predio in c.caminhos:
-		if c.caminhos[predio].ligada in o.vias[k]:
-			n += 1
-	return n
-
 # Item 17: casas cujo caminho sai da rua marcada e que não têm outra rua perto da porta.
 func casas_sem_rua(a: Dictionary) -> int:
 	var saem := vias_dos_pedacos(a.pedacos)
@@ -662,11 +648,6 @@ func esvaziar_armazem(n: Node3D) -> void:
 			locais.despachar(m)
 		else:
 			m.esperar()
-
-# Um trecho sai e o resto da rua continua: as partes antes e depois viram obras próprias, com o avanço
-# e a madeira paga de cada trecho. O save não muda: cada parte é uma estrada como as outras.
-func demolir_trecho(o: Dictionary, k: int, volta: Dictionary) -> void:
-	demolir_pedacos([{obra=o, de=k * c.TRECHO, ate=(k + 1) * c.TRECHO}], volta)
 
 # Item 17: tira os pedaços marcados. O resto de cada estrada volta como obra própria (sobra mais curta que
 # TOCO some junto), e as estradas que encostavam nos pontos cortados são refeitas, para o cruzamento

@@ -261,10 +261,6 @@ func adicionar_botao(nome: String, onde: HBoxContainer = barra) -> void:
 	b.focus_mode = Control.FOCUS_NONE
 	onde.add_child(b)
 
-# O botão que fica aceso com este tipo na mão: Demolir para o martelo, Construir para o resto.
-func botao_de(nome: String) -> Button:
-	return barra.get_node(MARTELO if nome == MARTELO else CONSTRUIR)
-
 func sobre_os_botoes(p: Vector2) -> bool:
 	var principal: Control = vila.get_node_or_null("BarraPrincipal")
 	return (principal if principal else barra).get_global_rect().has_point(p)
@@ -301,25 +297,6 @@ func casas_em_ordem() -> Array[Node3D]:
 		if n in prontos and ficha_de(n).vagas > 0:
 			casas.append(n)
 	return casas
-
-# R13: casa pronta sob o cursor (o raio da câmera até o chão cruza o lote, do chão até o telhado).
-func casa_no_raio(inicio: Vector3, chao: Vector3) -> Node3D:
-	var escolhida: Node3D
-	var perto := INF
-	for predio in prontos:
-		if ficha_de(predio).vagas <= 0 or not predio.has_node("Lote"):
-			continue
-		var lote := predio.get_node("Lote") as CollisionShape3D
-		var tamanho := (lote.shape as BoxShape3D).size
-		var caixa := AABB(Vector3(-tamanho.x / 2, -1, -tamanho.z / 2), Vector3(tamanho.x, 9, tamanho.z))
-		var local := lote.global_transform.affine_inverse()
-		var ponto = caixa.intersects_segment(local * inicio, local * chao)
-		if ponto != null:
-			var d := inicio.distance_squared_to(lote.to_global(ponto))
-			if d < perto:
-				perto = d
-				escolhida = predio
-	return escolhida
 
 # R17 · Caminho da porta (Jean 20 dez). Casa praticamente colada numa rua pronta (a porta a até
 # DISTANCIA_PORTA da beira, com a rua à frente dela) ganha sozinha um caminho estreito de terra até a
@@ -667,31 +644,6 @@ func ponta_livre(via: Dictionary, ponto: Vector2) -> bool:
 			return false
 	return true
 
-# Anel dourado na ponta sob a mão, para mostrar de onde a estrada pode ser puxada.
-var marca_ponta: MeshInstance3D
-# Item 28 (Jean 21 dez): a marca de onde dá pra puxar estrada só aparece no modo estrada (o molde dela,
-# anel_no_chao). Com a mão livre não aparece mais, nem na praça; o arrasto da ponta continua valendo.
-func destacar_ponta(chao: Variant) -> void:
-	var ponta = null if chao == null or tipo != "Estrada" or inicio != null else saida_perto(Vector2(chao.x, chao.z))
-	if marca_ponta:
-		marca_ponta.visible = ponta != null
-	if ponta == null:
-		return
-	if marca_ponta == null:
-		marca_ponta = MeshInstance3D.new()
-		var anel := TorusMesh.new()
-		anel.inner_radius = 1.0
-		anel.outer_radius = 1.3
-		marca_ponta.mesh = anel
-		var ouro := StandardMaterial3D.new()
-		ouro.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		ouro.albedo_color = Color("ffd76a")
-		ouro.no_depth_test = true
-		marca_ponta.material_override = ouro
-		marca_ponta.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		vila.add_child(marca_ponta)
-	var solo = vila.solo_em(Vector3(ponta.ponto.x, 0, ponta.ponto.y))
-	marca_ponta.position = (solo if solo != null else Vector3(ponta.ponto.x, 0, ponta.ponto.y)) + Vector3.UP * 0.35
 
 var anel_feito_em = null
 const ANEL_DENTRO := 0.45
@@ -769,8 +721,6 @@ func copiar(p: Vector3) -> bool:
 		# Do meio da rua: sai de través, para o lado do mouse.
 		direcao_inicial = ponta.direcao if ponta != null else Vector2.ZERO
 		normal_inicial = ponta.normal if ponta != null else Vector2.ZERO
-		if marca_ponta:
-			marca_ponta.hide()
 		estrada_copiada = true
 	pressao = vila.cursor
 	botao = MOUSE_BUTTON_LEFT
@@ -1954,28 +1904,6 @@ func preparar_uv_mundo() -> void:
 			_uv_o = uvs[0] - _uv_x * p0.x - _uv_y * p0.y
 			return
 
-# Arco e direção da estrada construída (pronta ou em obra) no ponto do eixo dela, para o ladrilho
-# dos cantos continuar o dela. Ruas do mapa (sem traçado) não entram.
-func arco_na_estrada(via: Dictionary, p: Vector2) -> Variant:
-	for o in historico:
-		if o.tipo != "Estrada" or not o.has("vias"):
-			continue
-		if not o.vias.any(func(lista): return lista.any(func(v): return is_same(v, via))):
-			continue
-		var t: PackedVector2Array = o.trilha
-		var melhor := INF
-		var resposta = null
-		var arco := 0.0
-		for i in range(1, t.size()):
-			var q := Geometry2D.get_closest_point_to_segment(p, t[i-1], t[i])
-			var dist := p.distance_to(q)
-			if dist < melhor:
-				melhor = dist
-				resposta = {arco=arco + t[i-1].distance_to(q), direcao=t[i-1].direction_to(t[i])}
-			arco += t[i-1].distance_to(t[i])
-		return resposta
-	return null
-
 # Áreas já calçadas perto do traçado: ruas (retângulo por pedaço e disco nas emendas), praça
 # e o próprio traçado mais de 4 m para trás. A faixa nova é recortada fora delas.
 func obstaculos_da_faixa(pontos: Array) -> Array:
@@ -2502,58 +2430,3 @@ func restaurar(d: Dictionary) -> void:
 		conferir(obra, true)
 	else:
 		trabalhar(obra, d.feito, true)
-
-# Cancelamento interno da obra (2.2.3): devolve o entregue que sobrou. Sem tecla desde a 2.8: o jogador
-# tira obras e prédios só pelo martelo (demolicao.gd), com a conta da demolição.
-func cancelar_obra(o: Dictionary) -> void:
-	if o not in obras:
-		return
-	var r = vila.rotinas
-	for m in r.moradores:
-		if m.obra == o:
-			m.esperar()
-	obras.erase(o)
-	historico.erase(o)
-	if o.tipo == "Estrada":
-		concluir_limpeza(o.modelo.get_child(0))
-		var retiradas := []
-		for k in o.trechos:
-			if o.pagos[k] and o.cobra[k]:
-				vila.lenha.criar(vila.solo_em(alvo_do_trecho(o,k)),1)
-			for via in o.vias[k]:
-				if via.pronta:
-					retiradas.append(via)
-					r.marcar_via(via,true)
-				vias.erase(via)
-				indexar_via(via,true)
-		for predio in caminhos.keys():
-			if caminhos[predio].ligada in retiradas:
-				remover_caminho(predio)
-				criar_caminho(predio)
-	else:
-		vila.fixos.erase(o.lote)
-		r.liberar_lote(o.lote)
-		vila.campos.tirar_obra(o)
-		concluir_limpeza(o.canteiro.laje)
-		o.canteiro.queue_free()
-		devolver_pilhas(o)
-	o.modelo.queue_free()
-	if is_instance_valid(o.get("base_no")):
-		o.base_no.queue_free()
-	o.placa.queue_free()
-
-# Duas colunas no lote, uma para cada material. Distribui as pilhas em
-# fileiras centradas para não sobrepor as sobras de uma construção grande.
-func devolver_pilhas(o: Dictionary) -> void:
-	var limite: int = vila.lenha.MAX_PILHA
-	for material in o.entregue:
-		var restante := Canteiro.restante(o,material)
-		var fileiras := ceili(float(restante)/limite)
-		var passo := minf(1.9, o.lote.size.y / maxi(1,fileiras))
-		for i in fileiras:
-			var ponto: Vector3 = o.alvo
-			ponto.x += -0.9 if material == "madeira" else 0.9
-			ponto.z += (i - (fileiras-1)*0.5)*passo
-			var qtd := mini(restante,limite)
-			vila.lenha.criar(vila.solo_em(ponto),qtd,false,material)
-			restante -= qtd

@@ -2,19 +2,14 @@ extends RefCounted
 const Escala = preload("res://escala.gd")
 
 # A ilha usa um mapa de alturas e caixas de ocupação, sem corpos rígidos
-# para cada árvore. Integrar só as pedras e troncos em movimento, em passos curtos.
+# para cada árvore. Integrar só as pedras em movimento, em passos curtos.
 const G := 30.0
 const INTERVALO_BATIDA := 0.4
 
-func avancar(v, pedra: Node3D, dt: float, tronco := false) -> void:
+func avancar(v, pedra: Node3D, dt: float) -> void:
 	var caixa: AABB = v.caixas[pedra]
 	var raio := maxf(0.3, caixa.size.y * pedra.scale.y * 0.5)
 	var centro := caixa.get_center()
-	if tronco:
-		raio = 0.85 * pedra.scale.x
-		centro = Vector3.ZERO
-	var eixo_tronco := pedra.basis.y.normalized() if tronco else Vector3.ZERO
-	var comprimento := caixa.size.y * pedra.scale.y if tronco else 0.0
 	var pe := pedra.to_global(centro) - Vector3.UP * raio
 	var passos := maxi(1, ceili(dt * maxf(60, v.voos[pedra].length() / raio)))
 	var h := dt / passos
@@ -33,78 +28,65 @@ func avancar(v, pedra: Node3D, dt: float, tronco := false) -> void:
 			if ponto.y <= altura + 0.002 and vel.dot(solo.normal) < 0:
 				ponto.y = altura
 				# Quicar no impacto. Na encosta, a gravidade tangencial vence o atrito.
-				vel = resposta_solo(vel, solo.normal, h, tronco)
+				vel = resposta_solo(vel, solo.normal, h)
 				if v.armazens.proximo(Vector2(ponto.x,ponto.z)):
 					v.voos.erase(pedra)
 					v.pousar(pedra, solo.position, vel)
 					return
 			if ponto.y < altura + 8:
-				var normal := obstaculo(v, pedra, ponto, raio, vel, eixo_tronco * comprimento, pe)
+				var normal := obstaculo(v, pedra, ponto, raio, vel, pe)
 				if not normal.is_zero_approx() and vel.dot(normal) < 0:
 					vel = vel.bounce(normal) * 0.43
 					ponto.x = pe.x
 					ponto.z = pe.z
 			# Item 19: caiu no telhado de um prédio pronto. Fica por cima dele e escorrega pra fora pelo lado
 			# mais perto (a física só tem o chão da ilha; sem isto a pedra afundava dentro da casa).
-			if not tronco:
-				var telhado: Dictionary = v.dentro_de_predio(ponto)
-				if not telhado.is_empty():
-					ponto.y = telhado.topo
-					if vel.y < 0:
-						vel.y = -vel.y * 0.25
-					vel += telhado.fora * G * 0.6 * h
+			var telhado: Dictionary = v.dentro_de_predio(ponto)
+			if not telhado.is_empty():
+				ponto.y = telhado.topo
+				if vel.y < 0:
+					vel.y = -vel.y * 0.25
+				vel += telhado.fora * G * 0.6 * h
 			# Na encosta um passo lento pode ser o começo da descida.
 			# Exigir repouso contínuo também resolve pequenos rebotes contra obstáculos.
 			var parou := ponto.y <= altura + 0.002 and vel.length_squared() < 0.0144
-			if tronco:
-				var queda: Dictionary = v.quedas[pedra]
-				queda.repouso = queda.get("repouso", 0.0) + h if parou else 0.0
-				parou = queda.repouso >= 0.35 or (parou and vel.is_zero_approx())
 			if parou:
 				v.voos.erase(pedra)
 				var parada := pedra.position
-				v.pousar(pedra, solo.position, Vector3.ZERO, tronco, true)
+				v.pousar(pedra, solo.position, Vector3.ZERO, false, true)
 				# Só ajusta a altura se precisou ser acomodada longe de onde parou.
-				if not tronco and pedra in v.caixas and pedra.position != parada:
+				if pedra in v.caixas and pedra.position != parada:
 					pedra.position.y += raio - (pedra.basis * centro).y
 				return
 		var eixo := Vector3.UP.cross(vel)
-		if tronco:
-			# Movimento ao longo do tronco desliza. Só a parte transversal gira.
-			pedra.global_rotate(eixo_tronco, eixo.dot(eixo_tronco) * h / raio)
-		elif eixo.length_squared() > 0.001:
+		if eixo.length_squared() > 0.001:
 			pedra.global_rotate(eixo.normalized(), eixo.length() * h / raio)
 		pe = ponto
 		pedra.position = pe + Vector3.UP * raio - pedra.basis * centro
 		v.voos[pedra] = vel
 
-func resposta_solo(vel: Vector3, normal: Vector3, dt: float, tronco := false) -> Vector3:
+func resposta_solo(vel: Vector3, normal: Vector3, dt: float) -> Vector3:
 	var incidencia := -vel.dot(normal)
 	var tangente := vel.slide(normal)
 	if incidencia > 3.5:
 		return tangente * 0.68 + normal * incidencia * 0.32
-	return tangente.move_toward(Vector3.ZERO, (6.0 if tronco else 3.8) * dt)
+	return tangente.move_toward(Vector3.ZERO, 3.8 * dt)
 
 # Item 19: prédio pronto como caixa girada com a altura do telhado. Por cima dele a pedra passa.
-func contra_predio(s: Dictionary, ponto: Vector3, p: Vector2, ponta: Vector2, raio: float, vel: Vector3, tronco: Vector3) -> Vector3:
+func contra_predio(s: Dictionary, ponto: Vector3, p: Vector2, raio: float, vel: Vector3) -> Vector3:
 	var centro: Vector3 = s.centro
 	var meia: Vector3 = s.meia
 	var topo := centro.y + meia.y
-	# ponto é o pé da pedra (o ponto mais baixo); no tronco, a base, e o eixo sobe ou desce a partir dela.
-	if minf(ponto.y, ponto.y + tronco.y) > topo:
+	# ponto é o pé da pedra (o ponto mais baixo).
+	if ponto.y > topo:
 		return Vector3.ZERO
-	var contato := p
-	if tronco != Vector3.ZERO:
-		contato = Geometry2D.get_closest_point_to_segment(Vector2(centro.x, centro.z), p, ponta)
 	var giro: Basis = s.giro
-	var local: Vector3 = (s.inversa as Basis) * Vector3(contato.x - centro.x, 0, contato.y - centro.z)
+	var local: Vector3 = (s.inversa as Basis) * Vector3(p.x - centro.x, 0, p.y - centro.z)
 	var l := Vector2(local.x, local.z)
 	var borda := Vector2(clampf(l.x, -meia.x, meia.x), clampf(l.y, -meia.z, meia.z))
 	if l.distance_squared_to(borda) >= raio * raio:
 		return Vector3.ZERO
 	var n := (l - borda).normalized()
-	if n.is_zero_approx() and tronco != Vector3.ZERO:
-		n = l.normalized()
 	if n.is_zero_approx():
 		return Vector3.ZERO
 	var mundo := giro * Vector3(n.x, 0, n.y)
@@ -114,27 +96,21 @@ func contra_predio(s: Dictionary, ponto: Vector3, p: Vector2, ponta: Vector2, ra
 		return mundo
 	return Vector3.ZERO
 
-func obstaculo(v, pedra: Node3D, ponto: Vector3, raio: float, vel: Vector3, tronco := Vector3.ZERO, antes := Vector3.INF) -> Vector3:
+func obstaculo(v, pedra: Node3D, ponto: Vector3, raio: float, vel: Vector3, antes := Vector3.INF) -> Vector3:
 	var p := Vector2(ponto.x,ponto.z)
-	var ponta := p + Vector2(tronco.x, tronco.z)
 	var solidos: Dictionary = v.solidos_dos_lotes()
 	for lote: Rect2 in v.fixos:
 		if solidos.has(lote):
-			var normal := contra_predio(solidos[lote], ponto, p, ponta, raio, vel, tronco)
+			var normal := contra_predio(solidos[lote], ponto, p, raio, vel)
 			if normal != Vector3.ZERO:
 				return normal
 			continue
-		var contato := p
-		if tronco != Vector3.ZERO:
-			contato = Geometry2D.get_closest_point_to_segment(lote.get_center(), p, ponta)
-		var borda := contato.clamp(lote.position, lote.end)
-		if contato.distance_squared_to(borda) < raio * raio:
-			var n := (contato - borda).normalized()
-			if n.is_zero_approx() and tronco != Vector3.ZERO:
-				n = (contato - lote.get_center()).normalized()
+		var borda := p.clamp(lote.position, lote.end)
+		if p.distance_squared_to(borda) < raio * raio:
+			var n := (p - borda).normalized()
 			if n.dot(Vector2(vel.x,vel.z)) < 0:
 				return Vector3(n.x,0,n.y)
-	var alcance := raio + 6 + tronco.length()
+	var alcance := raio + 6
 	for outro: Node3D in v.caixas:
 		if outro == pedra or not outro.visible or outro == v.segurado or outro == v.tutu.carga:
 			continue
@@ -147,11 +123,7 @@ func obstaculo(v, pedra: Node3D, ponto: Vector3, raio: float, vel: Vector3, tron
 		if d.y > caixa.end.y * outro.scale.y or d.y < -2 * raio:
 			continue
 		d.y = 0
-		if tronco != Vector3.ZERO:
-			var b := Vector2(outro.position.x, outro.position.z)
-			var delta := Geometry2D.get_closest_point_to_segment(b, p, ponta) - b
-			d = Vector3(delta.x, 0, delta.y)
-		elif pessoa and d.length_squared() < (raio+tamanho)**2:
+		if pessoa and d.length_squared() < (raio+tamanho)**2:
 			# Uma batida por aldeão a cada 0,4 s, guardada por aldeão nesta pedra: quicando entre dois, ela
 			# não volta a acertar o primeiro logo em seguida.
 			if pedra != null and v.tempo - float(pedra.get_meta("batidas", {}).get(outro.get_instance_id(), -INF)) < INTERVALO_BATIDA:

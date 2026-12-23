@@ -33,6 +33,12 @@ func carregar(d: Dictionary):
 	Arquivo.restaurar(v,lido)
 	return v
 
+# Tirar uma obra é sempre pelo martelo. Sem esperar o prédio terminar de afundar.
+func demolir(v, o: Dictionary) -> void:
+	var d = v.construcao.demolicao
+	d.demolir({predio=o.modelo, obra=o})
+	d.terminar(d.afundando.duplicate())
+
 func iniciar(v, tipo := "Casa") -> Dictionary:
 	var c = v.construcao
 	c.selecionar(tipo)
@@ -124,7 +130,7 @@ func testar() -> void:
 	livres(v)
 	r.atualizar(0.3)
 	conferir(v.lenha.deposito.reservado==3,"Cancelamento durante a busca")
-	v.construcao.cancelar_obra(o)
+	demolir(v,o)
 	conferir(zerou(v) and r.estoque.madeira==3 and v.lenha.pilhas.size()==1 and v.lenha.pilhas.values()[0].quantidade==3 and o not in v.construcao.historico,"Cancelamento devolve material no lote")
 	var nova = iniciar(v)
 	var pilha = v.lenha.pilhas.keys()[0]
@@ -174,11 +180,11 @@ func testar() -> void:
 	var remover = iniciar(v)
 	var centro := Vector2i(remover.lote.get_center().round())
 	var bloqueou: bool = r.mapa.is_point_solid(centro)
-	v.construcao.cancelar_obra(remover)
+	demolir(v,remover)
 	conferir(bloqueou and antes.keys().all(func(id): return antes[id] == [r.mapa.is_point_solid(id),r.rede.is_point_solid(id),r.emergencia.is_point_solid(id),v.tutu.mapa.is_point_solid(id)]),"Cancelamento mantém as quatro grades")
 	var grande = iniciar(v)
 	grande.entregue = {madeira=35,pedra=18}
-	v.construcao.cancelar_obra(grande)
+	demolir(v,grande)
 	var lotes := {"madeira": [],"pedra": []}
 	var posicoes := {}
 	for monte in v.lenha.pilhas:
@@ -226,12 +232,12 @@ func testar_canteiro() -> void:
 	o = c.obras[0]
 	area = o.canteiro
 	conferir(area.quantidade=={madeira=5,pedra=2} and area.montes.madeira.mesh==v.lenha.modelo(2) and area.montes.pedra.mesh==v.lenha.modelo_pedra(2),"Canteiro restaurado com as mesmas pilhas")
-	c.cancelar_obra(o)
+	demolir(v,o)
 	await process_frame
 	var devolvido := {madeira=0,pedra=0}
 	for saldo in v.lenha.pilhas.values():
 		devolvido[saldo.tipo] += saldo.quantidade
-	conferir(not is_instance_valid(area) and devolvido=={madeira=5,pedra=2},"Cancelar devolve só o saldo visível")
+	conferir(not is_instance_valid(area) and devolvido=={madeira=8,pedra=3},"Demolir meia obra devolve o saldo visível e 75% do que já foi usado")
 	o = iniciar(v)
 	area = o.canteiro
 	conferir(area.montes.size()==1 and area.montes.has("madeira"),"Casa só mostra madeira")
@@ -275,7 +281,7 @@ func testar_estagios() -> void:
 	var outra = iniciar(v)
 	conferir(outra.modelo.find_children("*","MeshInstance3D",true,false)[0].get_surface_override_material(0) == area.partes[0].get_surface_override_material(0),"Material de corte compartilhado entre obras")
 	conferir(outra.canteiro.andaime.get_child_count() == 4 and area.laje.get_parent() == area and area.laje.get_child_count() == 0,"Andaime e laje sem física, dentro do canteiro")
-	c.cancelar_obra(outra)
+	demolir(v,outra)
 	o.entregue = o.custo.duplicate()
 	c.conferir(o)
 	var esperado := [[0.0, Catalogo.FUNDACAO, 0.0], [0.2, Catalogo.PAREDES, 0.08], [0.5, Catalogo.PAREDES, 0.33], [0.8, Catalogo.ACABAMENTO, 0.58]]
@@ -328,7 +334,7 @@ func testar_estagios() -> void:
 	o.entregue = o.custo.duplicate()
 	c.trabalhar(o, o.total * 0.5)
 	var laje = area.laje
-	c.cancelar_obra(o)
+	demolir(v,o)
 	await process_frame
 	conferir(not is_instance_valid(area) and not is_instance_valid(laje) and not is_instance_valid(o.modelo) and not is_instance_valid(o.placa),"Cancelar remove modelo, laje, andaime e placa")
 	v.queue_free()
@@ -576,7 +582,7 @@ func testar_laje() -> void:
 	while not c.fila_de_limpeza.is_empty():
 		c.limpar_da_fila()
 	conferir(antes>0 and mato_na_laje(v,planta)==0,"Fila remove o mato da planta do armazém")
-	c.cancelar_obra(o)
+	demolir(v,o)
 	await process_frame
 	conferir(mato_na_laje(v,planta)==0,"Cancelar mantém a área limpa")
 	v.queue_free()

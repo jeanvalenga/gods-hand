@@ -28,7 +28,6 @@ const AMBIENTE_DIA := Color("cedeff")
 const AMBIENTE_NOITE := Color("8ea3e6")
 const FORCA_AMBIENTE_DIA := 0.5
 const FORCA_AMBIENTE_NOITE := 0.34
-const NEBLINA_DIA := Color("9fbedb")
 
 const ESTRELAS := 700
 const RAIO_DO_CEU := 520.0

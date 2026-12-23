@@ -368,7 +368,6 @@ func salvar() -> void:
 		tempo_salvo = vila.tempo
 	erro.text = "" if gravou else tr("FALHA_SALVAR")
 	erro.visible = not erro.text.is_empty()
-	erro.visible = not erro.text.is_empty()
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED]:
@@ -384,6 +383,7 @@ func _physics_process(dt: float) -> void:
 		return
 	if tela.visible or menu.visible:
 		return
+	var nasceu := false
 	nascimento -= dt
 	if nascimento <= 0:
 		var ritmo: Vector2 = vila.rotinas.NASCIMENTO_INTERVALO
@@ -394,12 +394,20 @@ func _physics_process(dt: float) -> void:
 		var casa = vila.rotinas.casa_para_nascer()
 		if casa != null:
 			vila.rotinas.nascer(casa)
-	atualizar_hud()
+			nasceu = true
+	# Os textos do alto: quatro vezes por segundo bastam, e na hora quando nasce alguém. Conta passos, não
+	# tempo, para continuar valendo na pausa.
+	passos_do_hud += 1
+	if passos_do_hud >= 15 or nasceu:
+		passos_do_hud = 0
+		atualizar_hud()
 	# 3A: o salvamento automático conta tempo real (em 3× não salva três vezes mais; em pausa salva igual).
 	intervalo += dt / Engine.time_scale if Engine.time_scale > 0.0 else 1.0 / Engine.physics_ticks_per_second
 	if intervalo + 0.000001 >= 15:
 		intervalo = 0
 		salvar()
+
+var passos_do_hud := 0
 
 func atualizar_hud() -> void:
 	var r = vila.rotinas

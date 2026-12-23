@@ -46,7 +46,7 @@ func _init(cena: Node3D) -> void:
 	anel.outer_radius = 10
 	anel.inner_radius = 9.75
 	mira.mesh = anel
-	mira.material_override = tinta("69ccff")
+	mira.material_override = efeitos.tinta_efeito("69ccff")
 	mira.hide()
 	vila.add_child(mira)
 	var nucleo := MeshInstance3D.new()
@@ -65,12 +65,6 @@ func _init(cena: Node3D) -> void:
 	chama_na_mao.add_child(labaredas)
 	chama_na_mao.hide()
 	vila.add_child(chama_na_mao)
-
-func tinta(cor: String) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(cor)
-	return mat
 
 func cancelar() -> void:
 	escolha = ""
@@ -207,7 +201,7 @@ func esfera(p: Vector3, tamanho: Vector3, cor: String) -> MeshInstance3D:
 	n.mesh = SphereMesh.new()
 	n.scale = tamanho * 2
 	n.position = p
-	n.material_override = tinta(cor)
+	n.material_override = efeitos.tinta_efeito(cor)
 	vila.add_child(n)
 	return n
 

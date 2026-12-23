@@ -14,7 +14,6 @@ const TIPO := "Celeiro"
 const CAPACIDADE := 200
 const INICIAL := 60
 const POR_GRUPO := 20
-const ESPERA := 0.4
 # Celeiro inicial no plano da cidade (u ao longo da rua de pedra, v de través, como as casas do mapa
 # novo): logo fora da borda da frente da praça, entre o depósito e o poço, com a porta para a praça.
 # No mapa antigo a praça é maior e uma rua de terra sai do meio da frente, então ele vai um pouco ao lado.
@@ -23,9 +22,7 @@ const LUGAR_MAPA_ANTIGO := Vector2(6.5, 15.3)
 var v: Node3D
 var locais := {}
 var inicial: Node3D
-var apontado: Node3D
-var inicio := Vector2.ZERO
-var espera := 0.0
+var espera := preload("res://espera_de_dica.gd").new()
 
 func _init(vila: Node3D) -> void:
 	v = vila
@@ -77,14 +74,7 @@ func exibir(n: Node3D) -> void:
 			grupo.visible = k < cheios
 
 func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
-	if n != apontado or inicio.distance_to(cursor) > 5:
-		apontado = n
-		inicio = cursor
-		espera = 0
-	if not n:
-		return ""
-	espera += dt
-	if espera < ESPERA:
+	if not espera.pronta(n, cursor, dt):
 		return ""
 	return tr("SALDO_CELEIRO") % [locais[n].quantidade, CAPACIDADE]
 

@@ -18,9 +18,6 @@ static var feitas: Dictionary[String, int] = {}
 static func de(nome: String) -> Texture2D:
 	return cache.get(nome)
 
-static func sem_tela() -> bool:
-	return DisplayServer.get_name() == "headless" or RenderingServer.get_rendering_device() == null and OS.get_name() == ""
-
 # Pede as miniaturas que ainda faltam. As que já existem (de outra partida) não são refeitas.
 static func preparar(vila: Node, nomes: Array[String]) -> void:
 	var faltam: Array[String] = []

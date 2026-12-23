@@ -1,6 +1,6 @@
 extends RefCounted
 
-func tinta_efeito(cor: String) -> StandardMaterial3D:
+static func tinta_efeito(cor: String) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = Color(cor)

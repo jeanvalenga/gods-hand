@@ -35,7 +35,6 @@ const ALCANCE_DA_CHUVA := 10.0
 # eram só enfeite; desde 22 dez à noite a partida nova não tem campo nenhum.
 const DO_MAPA := [Vector2(-44, -17), Vector2(44, 17), Vector2(-15, 25)]
 const GIRO_DO_MAPA := 0.55
-const ESPERA := 0.4
 
 class Campo:
 	var no: Node3D
@@ -74,9 +73,7 @@ var lista: Array[Campo] = []
 var em_obra := {}
 # Encaixe do molde: a menos disso da borda de outro campo, o molde gruda nela, alinhado.
 const ENCAIXE := 1.5
-var apontado: Campo
-var inicio := Vector2.ZERO
-var espera := 0.0
+var espera := preload("res://espera_de_dica.gd").new()
 static var malhas := []
 
 func _init(vila: Node3D) -> void:
@@ -306,14 +303,7 @@ func no_ponto(p: Variant) -> Campo:
 # --- Painel ---------------------------------------------------------------------------------------
 
 func dica(c: Campo, cursor: Vector2, dt: float) -> String:
-	if c != apontado or inicio.distance_to(cursor) > 5:
-		apontado = c
-		inicio = cursor
-		espera = 0
-	if c == null:
-		return ""
-	espera += dt
-	if espera < ESPERA:
+	if not espera.pronta(c, cursor, dt):
 		return ""
 	return texto(c)
 

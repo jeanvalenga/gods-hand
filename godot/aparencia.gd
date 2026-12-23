@@ -41,19 +41,27 @@ static func aplicar(corpo: Node3D, variante: int) -> void:
 	player.play("Man_Idle")
 	player.seek(sorte.randf_range(0, 2), true)
 
+# Uma malha por peça de chapéu, dividida por todos os aldeões.
+static var pecas := {}
+
 static func cilindro(topo: float, base: float, altura: float) -> CylinderMesh:
-	var malha := CylinderMesh.new()
-	malha.radial_segments = 20
-	malha.top_radius = topo
-	malha.bottom_radius = base
-	malha.height = altura
-	return malha
+	var chave := Vector3(topo, base, altura)
+	if not pecas.has(chave):
+		var malha := CylinderMesh.new()
+		malha.radial_segments = 12
+		malha.rings = 0
+		malha.top_radius = topo
+		malha.bottom_radius = base
+		malha.height = altura
+		pecas[chave] = malha
+	return pecas[chave]
 
 static func parte(pai: Node3D, malha: PrimitiveMesh, cor: String, posicao: Vector3) -> void:
 	var item := MeshInstance3D.new()
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(cor)
-	malha.material = material
+	if malha.material == null:
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(cor)
+		malha.material = material
 	item.mesh = malha
 	item.position = posicao
 	pai.add_child(item)
@@ -73,16 +81,22 @@ static func chapeu(corpo: Node3D, esqueleto: Skeleton3D, estilo: float) -> void:
 		parte(topo, cilindro(0.47,0.47,0.1), "8a3a2a", Vector3(0,0.64,0.02))
 		return
 	var bone := estilo < 0.52
-	var copa := SphereMesh.new()
-	copa.is_hemisphere = true
-	copa.radius = 0.5 if bone else 0.52
-	copa.height = 0.425 if bone else 0.546
+	if not pecas.has(bone):
+		var nova := SphereMesh.new()
+		nova.is_hemisphere = true
+		nova.radial_segments = 14
+		nova.rings = 6
+		nova.radius = 0.5 if bone else 0.52
+		nova.height = 0.425 if bone else 0.546
+		pecas[bone] = nova
+	var copa: SphereMesh = pecas[bone]
 	parte(topo, copa, "7a4a2a" if bone else "a8875a", Vector3(0,0.42,0) if bone else Vector3(0,0.36,-0.04))
 	topo.get_child(0).scale = Vector3(1,1,1.05) if bone else Vector3(1.05,1,1.1)
 	if bone:
-		var aba := BoxMesh.new()
-		aba.size = Vector3(0.5,0.06,0.3)
-		parte(topo, aba, "7a4a2a", Vector3(0,0.44,0.48))
+		if not pecas.has("aba"):
+			pecas.aba = BoxMesh.new()
+			pecas.aba.size = Vector3(0.5,0.06,0.3)
+		parte(topo, pecas.aba, "7a4a2a", Vector3(0,0.44,0.48))
 	else:
 		parte(topo, cilindro(0,0.3,0.55), "a8875a", Vector3(0,0.2,-0.48))
 		topo.get_child(1).rotation.x = -1.9

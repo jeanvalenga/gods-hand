@@ -901,7 +901,7 @@ func testar_obras(vila) -> bool:
 			botao(vila,ponto,MOUSE_BUTTON_LEFT,false)
 			if c.obras.size()!=1 or r.estoque.madeira != 0 or c.tipo != "":
 				return false
-			c.cancelar_obra(c.obras.back())
+			c.demolicao.demolir({predio=c.obras.back().modelo, obra=c.obras.back()})
 			c.selecionar(nome)
 			r.estoque = {"madeira":30,"pedra":10}
 			mover(vila,alvo)
@@ -1760,6 +1760,16 @@ func testar_partida() -> bool:
 	for i in 10:
 		jogo.nascimento = 0
 		jogo._physics_process(0.1)
+	# Na pausa o tempo não anda, mas o HUD continua mostrando o que o jogador faz.
+	var fe_antes: float = r.fe
+	r.fe = 777
+	jogo.tela.hide()
+	jogo.nascimento = 99
+	for i in 15:
+		jogo._physics_process(0.0)
+	ok = ok and r.fe_texto.text.contains("777")
+	r.fe = fe_antes
+	jogo.tela.show()
 	ok = ok and r.painel.text.contains("40/42")
 	ok = ok and jogo.nivel == 2 and jogo.tela.visible and jogo.titulo.text.contains("Cidade") and not jogo.resumo.text.contains("%")
 	# U1: o título da vitória cabe numa linha no painel.
@@ -2398,7 +2408,7 @@ func testar_tracado(vila) -> bool:
 	var anteriores: Array = vila.lenha.pilhas.keys()
 	simular_trechos(c,parcial,3.1)
 	var abriu: bool = r.celulas_rede.size()>antes_rede.size()
-	c.cancelar_obra(parcial)
+	c.demolicao.demolir({obra=parcial, trecho=0, pedacos=[{obra=parcial, de=0.0, ate=INF}]})
 	var cancelou: bool = abriu and r.celulas_rede==antes_rede and r.rede.get_point_weight_scale(juncao)==30 and is_equal_approx(antes_peso,r.mapa.get_point_weight_scale(juncao))
 	for pilha in vila.lenha.pilhas.keys():
 		if pilha not in anteriores:
@@ -3549,8 +3559,8 @@ func testar_pouso(vila) -> bool:
 	resultados.arvore = a.parou and salto < 0.01 and tombada(arvore) and arvore not in vila.arvores.corpos
 	resultados.inercia = arvore.position.x > 40 + 1.0
 	var normal := Vector3(0, 1, 0.5).normalized()
-	var ladeira: Vector3 = vila.pedras.resposta_solo(Vector3.DOWN * 0.5, normal, 1.0/60, true)
-	resultados.encosta = ladeira.z > 0 and ladeira.y < 0 and ladeira.length() < vila.pedras.resposta_solo(Vector3.DOWN * 0.5, normal, 1.0/60).length()
+	var ladeira: Vector3 = vila.pedras.resposta_solo(Vector3.DOWN * 0.5, normal, 1.0/60)
+	resultados.encosta = ladeira.z > 0 and ladeira.y < 0
 	var chao = vila.solo_em(arvore.position)
 	resultados.deitada_no_chao = chao != null and absf(arvore.position.y - chao.y) < 0.8
 	# Caindo em cima de outra coisa, ainda é acomodada fora dela.
@@ -4061,10 +4071,9 @@ func testar_moradia() -> bool:
 					if r.plano(m.corpo.position).distance_to(r.plano(m.casa.global_position)) > 1.5:
 						alheias += 1
 	resultados.so_moradores = entradas > 0 and alheias == 0
-	# Ocupação ao apontar: o raio que desce sobre o telhado acha a casa.
+	# Ocupação ao apontar a casa.
 	var casa: Node3D = casas[1]
-	var topo: Vector3 = casa.global_position + Vector3(4, 40, 4)
-	resultados.apontar = c.casa_no_raio(topo, casa.global_position + Vector3(0, -1, 0)) == casa and r.texto_ocupacao(casa) == "Casa  •  3/3 moradores"
+	resultados.apontar = r.texto_ocupacao(casa) == "Casa  •  3/3 moradores"
 	# Casa perdida: os três ficam sem casa, saem para a praça e o painel avisa. Ninguém nasce.
 	var antigos: Array = r.moradores_da_casa(casa)
 	var dentro = antigos.filter(func(m): return m.estado == "em_casa")
@@ -4229,15 +4238,13 @@ func testar_estradas_r15(vila) -> bool:
 	# Folga: 2,5 m ao lado da ponta ainda pega; 4 m já é arrastar a câmera.
 	resultados.folga = c.origem_do_arrasto(ponta + lado * 2.5) == ponta and c.origem_do_arrasto(ponta + lado * 4.5) == null
 	var solo_perto = vila.solo_em(Vector3(ponta.x + lado.x * 2, 0, ponta.y + lado.y * 2))
-	# Item 28: com a mão livre, nenhuma marca; no modo estrada, um anel fino rente ao chão na ponta.
-	c.destacar_ponta(solo_perto)
-	var anel: bool = c.marca_ponta == null or not c.marca_ponta.visible
+	# Item 28: no modo estrada, um anel fino rente ao chão na ponta.
 	c.selecionar("Estrada")
 	c.atualizar(solo_perto)
 	var visual: MeshInstance3D = c.molde.get_child(0)
 	var caixa: AABB = visual.mesh.get_aabb() if visual.mesh != null else AABB()
 	var centro_anel := Vector2(caixa.get_center().x, caixa.get_center().z)
-	anel = anel and visual.visible and visual.mesh is ArrayMesh and centro_anel.distance_to(ponta) < 0.3 and caixa.size.x < 1.5 and caixa.size.y < 0.5
+	var anel: bool = visual.visible and visual.mesh is ArrayMesh and centro_anel.distance_to(ponta) < 0.3 and caixa.size.x < 1.5 and caixa.size.y < 0.5
 	anel = anel and absf(caixa.get_center().y - vila.solo_em(Vector3(ponta.x, 0, ponta.y)).y) < 0.3
 	vila.tutu.menu.show()
 	c.atualizar(solo_perto)

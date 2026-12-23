@@ -2,13 +2,10 @@ extends RefCounted
 
 const Saldo = preload("res://saldo.gd")
 const TIPO := "Armazém"
-const ESPERA := 0.4
 var v: Node3D
 var locais := {}
 var inicial: Node3D
-var apontado: Node3D
-var inicio := Vector2.ZERO
-var espera := 0.0
+var espera := preload("res://espera_de_dica.gd").new()
 
 func _init(vila: Node3D) -> void:
 	v = vila
@@ -79,14 +76,7 @@ func exibir(n: Node3D) -> void:
 			monte.mesh = v.lenha.modelo(nivel) if tipo == "madeira" else v.lenha.modelo_pedra(nivel)
 
 func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
-	if n != apontado or inicio.distance_to(cursor)>5:
-		apontado = n
-		inicio = cursor
-		espera = 0
-	if not n:
-		return ""
-	espera += dt
-	if espera < ESPERA:
+	if not espera.pronta(n, cursor, dt):
 		return ""
 	# Revisão do GPTÉCO (22 dez): "Madeira 94/100 · 6 a caminho · Sem espaço livre". O que já vem a
 	# caminho ocupa vaga, então o armazém pode lotar antes do número chegar no limite.

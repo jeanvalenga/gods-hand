@@ -305,6 +305,26 @@ func limpar_mato(mexidos: Dictionary) -> void:
 	preload("res://vegetacao.gd").limpar_faixas(mato, piso, [0], null, vila.construcao.grades_do_mato)
 	piso.queue_free()
 
+# Altura do chão pela grade, na mesma diagonal dos triângulos. Cinco vezes mais rápida que o raio de física;
+# serve quando só interessa o chão da ilha. Fora dela, ou sem a grade, cai no raio.
+func altura_em(x: float, z: float) -> float:
+	var fx := (x - inicio) / passo
+	var fz := (z - inicio) / passo
+	var c := floori(fx)
+	var l := floori(fz)
+	if not pronto or c < 0 or l < 0 or c >= lado - 1 or l >= lado - 1:
+		var solo = vila.solo_em(Vector3(x, 0, z))
+		return solo.y if solo != null else -INF
+	fx -= c
+	fz -= l
+	var direita := altura_da_celula(c + 1, l)
+	var frente := altura_da_celula(c, l + 1)
+	if fx + fz < 1.0:
+		var a := altura_da_celula(c, l)
+		return a + fx * (direita - a) + fz * (frente - a)
+	var d := altura_da_celula(c + 1, l + 1)
+	return d + (1.0 - fx) * (frente - d) + (1.0 - fz) * (direita - d)
+
 func altura_da_celula(coluna: int, linha: int) -> float:
 	return vertices[grade[linha * lado + coluna]].y
 

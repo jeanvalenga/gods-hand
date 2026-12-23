@@ -122,12 +122,6 @@ func fechar() -> void:
 	if vila.tutu:
 		vila.tutu.cartao.visible = vila.tutu.estado.visible
 
-func alternar() -> void:
-	if aberto():
-		fechar()
-	else:
-		abrir()
-
 func posicionar() -> void:
 	var tela := vila.get_viewport().get_visible_rect().size
 	var barra: Control = vila.get_node_or_null("BarraPrincipal")
