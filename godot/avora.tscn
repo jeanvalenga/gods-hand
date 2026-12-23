@@ -4,12 +4,10 @@
 [ext_resource type="PackedScene" path="res://casa.tscn" id="lote"]
 [ext_resource type="PackedScene" path="res://modelos/arvore.glb" id="arvore"]
 [ext_resource type="PackedScene" path="res://modelos/arvore_b.glb" id="arvore_b"]
-[ext_resource type="PackedScene" path="res://modelos/campo.glb" id="campo"]
 [ext_resource type="PackedScene" path="res://modelos/deposito.glb" id="deposito"]
 [ext_resource type="PackedScene" path="res://modelos/frutifera.glb" id="frutifera"]
 [ext_resource type="PackedScene" path="res://modelos/ilha.glb" id="ilha"]
 [ext_resource type="PackedScene" path="res://modelos/mao.glb" id="mao"]
-[ext_resource type="PackedScene" path="res://modelos/mato.glb" id="mato"]
 [ext_resource type="PackedScene" path="res://modelos/pedra.glb" id="pedra"]
 [ext_resource type="PackedScene" path="res://modelos/pinheiro.glb" id="pinheiro"]
 [ext_resource type="PackedScene" path="res://modelos/poco.glb" id="poco"]
@@ -23,10 +21,6 @@ script = ExtResource("main")
 [node name="Ilha" parent="." instance=ExtResource("ilha")]
 
 [node name="Vias" parent="." instance=ExtResource("vias")]
-
-[node name="Campo" parent="." instance=ExtResource("campo")]
-
-[node name="Mato" parent="." instance=ExtResource("mato")]
 
 [node name="Pinheiro12" parent="." instance=ExtResource("pinheiro")]
 transform = Transform3D(-1.09233, 0, -0.4360305, 0, 1.15542, 0, 0.4360305, 0, -1.09233, -22.64457, 15.09208, 4.528457)

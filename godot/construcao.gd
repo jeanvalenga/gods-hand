@@ -2,7 +2,6 @@ extends RefCounted
 
 const BARRA_OBRA = preload("res://ui/barra_obra.tscn")
 const HUD = preload("res://hud.gd")
-const Vegetacao = preload("res://vegetacao.gd")
 
 const Canteiro = preload("res://canteiro.gd")
 const Catalogo = preload("res://catalogo.gd")
@@ -154,20 +153,11 @@ var grude_alvo = null
 var grude_arco := 0.0
 var valido := false
 var local_livre := false
-# M2: mato escondido pelo molde da estrada, em etapas por trecho de 5 m. Cada etapa guarda
-# a malha e a visibilidade de antes dos setores que tocou, para desfazer só da ponta para trás.
-var etapas_do_mato: Array[Dictionary] = []
-var trilha_do_mato := PackedVector2Array()
-# No máximo 10 recortes por segundo enquanto arrasta; o último fica pendente até a vez dele.
-const INTERVALO_MATO := 0.1
-var ultimo_mato := -INF
-var mato_pendente := false
-# Um setor de mato por quadro, para um recorte nunca pesar mais que um setor.
-var fila_do_mato: Array = []
-# Desempenho 2: ao confirmar uma estrada, o mato da faixa inteira sai em fila, um setor por quadro,
-# em vez de tudo no mesmo quadro (picos de 30 a 55 ms). Itens: [faixa, superfície, setor].
-var fila_de_limpeza: Array = []
-var grades_do_mato := {}
+# M2: a grama some sob o molde da estrada. No máximo 10 vezes por segundo enquanto arrasta; a última fica
+# pendente até a vez dela.
+const INTERVALO_GRAMA := 0.1
+var ultima_grama := -INF
+var grama_pendente := false
 # 2.8 · Martelo (tipo "Demolir"): aponta, mostra o que volta, confirma e afunda o prédio.
 const MARTELO := "Demolir"
 const Chao = preload("res://chao.gd")
@@ -373,6 +363,8 @@ func criar_caminho(predio: Node3D) -> bool:
 	malha.material_override = terra_do_caminho
 	malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	vila.add_child(malha)
+	if vila.paisagem:
+		vila.paisagem.proibir_piso(malha, [0])
 	var via := {a=porta, b=fim, raio=0.5}
 	caminhos[predio] = {malha=malha, via=via, ligada=ligada}
 	vila.rotinas.marcar_via(via)
@@ -395,7 +387,7 @@ func cancelar() -> void:
 		catalogo.fechar()
 	if demolicao:
 		demolicao.desativar()
-	devolver_mato()
+	devolver_grama()
 	if molde:
 		molde.queue_free()
 		molde = null
@@ -449,92 +441,17 @@ func selecionar(nome: String) -> void:
 		parte.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	molde.hide()
 
-# Molde da estrada: o traçado só cresce ou recua pela ponta, então os trechos de antes do
-# primeiro ponto que mudou continuam iguais. Desfaz e refaz só dali em diante.
-func esconder_mato() -> void:
-	var faixa: MeshInstance3D = molde.get_child(0)
-	if faixa.mesh == null:
-		devolver_mato()
+func esconder_grama() -> void:
+	grama_pendente = vila.tempo - ultima_grama < INTERVALO_GRAMA
+	if grama_pendente:
 		return
-	if trilha == trilha_do_mato and not etapas_do_mato.is_empty():
-		mato_pendente = false
-		recortar_mato_da_fila()
-		return
-	if vila.tempo - ultimo_mato < INTERVALO_MATO:
-		mato_pendente = true
-		return
-	mato_pendente = false
-	ultimo_mato = vila.tempo
-	var iguais := 0
-	while iguais < mini(trilha.size(), trilha_do_mato.size()) and trilha[iguais] == trilha_do_mato[iguais]:
-		iguais += 1
-	var desde := 0
-	if iguais >= 2:
-		desde = floori(comprimento_da_trilha(trilha.slice(0, iguais)) / TRECHO)
-	while not etapas_do_mato.is_empty() and etapas_do_mato.back().k >= desde:
-		desfazer_etapa(etapas_do_mato.pop_back())
-	for k in range(desde, superficies.size()):
-		if superficies[k] < 0:
-			continue
-		var etapa := {k=k, guardado={}}
-		etapas_do_mato.append(etapa)
-		for setor in Vegetacao.setores_em(vila.get_node("Mato"), Vegetacao.limites_da_superficie(faixa, superficies[k])):
-			fila_do_mato.append([etapa, setor])
-	trilha_do_mato = trilha.duplicate()
-	recortar_mato_da_fila()
+	ultima_grama = vila.tempo
+	vila.paisagem.esconder_sob(molde.get_child(0), superficies)
 
-func recortar_mato_da_fila() -> void:
-	if fila_do_mato.is_empty() or molde == null:
-		return
-	var item: Array = fila_do_mato.pop_front()
-	var faixa: MeshInstance3D = molde.get_child(0)
-	var k: int = item[0].k
-	if is_instance_valid(item[1]) and k < superficies.size() and superficies[k] >= 0:
-		Vegetacao.limpar_faixas(vila.get_node("Mato"), faixa, [superficies[k]], item[0].guardado, grades_do_mato, item[1])
-
-# Só para os testes: termina a fila de uma vez.
-func concluir_mato() -> void:
-	if mato_pendente:
-		ultimo_mato = -INF
-		esconder_mato()
-	while not fila_do_mato.is_empty():
-		recortar_mato_da_fila()
-
-func enfileirar_limpeza(piso: MeshInstance3D, k: int) -> void:
-	var limites := Vegetacao.limites_da_superficie(piso,k)
-	for setor in Vegetacao.setores_em(vila.get_node("Mato"), limites):
-		fila_de_limpeza.append([piso,k,setor])
-
-func limpar_da_fila() -> void:
-	while not fila_de_limpeza.is_empty():
-		var item: Array = fila_de_limpeza.pop_front()
-		if is_instance_valid(item[0]) and is_instance_valid(item[2]):
-			Vegetacao.limpar_faixas(vila.get_node("Mato"), item[0], [item[1]], null, grades_do_mato, item[2])
-			return
-
-# Termina a fila de uma faixa (ou de todas) no mesmo quadro.
-func concluir_limpeza(faixa: MeshInstance3D = null) -> void:
-	var resto := []
-	for item in fila_de_limpeza:
-		if faixa != null and item[0] != faixa:
-			resto.append(item)
-		elif is_instance_valid(item[0]) and is_instance_valid(item[2]):
-			Vegetacao.limpar_faixas(vila.get_node("Mato"), item[0], [item[1]], null, grades_do_mato, item[2])
-	fila_de_limpeza = resto
-
-func desfazer_etapa(etapa: Dictionary) -> void:
-	fila_do_mato = fila_do_mato.filter(func(item): return not is_same(item[0], etapa))
-	for setor in etapa.guardado:
-		if is_instance_valid(setor):
-			setor.mesh = etapa.guardado[setor][0]
-			setor.visible = etapa.guardado[setor][1]
-
-func devolver_mato() -> void:
-	while not etapas_do_mato.is_empty():
-		desfazer_etapa(etapas_do_mato.pop_back())
-	trilha_do_mato = PackedVector2Array()
-	mato_pendente = false
-	fila_do_mato.clear()
+func devolver_grama() -> void:
+	grama_pendente = false
+	if vila.paisagem:
+		vila.paisagem.devolver()
 
 func encaixe(p: Vector2) -> Vector2:
 	for r in vias:
@@ -1023,7 +940,7 @@ func validar_estrada(p: Vector3) -> bool:
 		cauda.mesh = null
 		trava = ""
 		ultimo_trecho = null
-		devolver_mato()
+		devolver_grama()
 		return false
 	visual.position = Vector3.ZERO
 	visual.visible = true
@@ -1036,7 +953,7 @@ func validar_estrada(p: Vector3) -> bool:
 	desenhar_cauda(Vector2(p.x,p.z))
 	var comprimento := comprimento_da_trilha(trilha)
 	if comprimento < 0.1:
-		devolver_mato()
+		devolver_grama()
 		visual.mesh = null
 		ruim.mesh = null
 		ultimo_trecho = null
@@ -1046,11 +963,9 @@ func validar_estrada(p: Vector3) -> bool:
 	if typeof(ultimo_trecho) != TYPE_PACKED_VECTOR2_ARRAY or ultimo_trecho != trilha:
 		ultimo_trecho = trilha.duplicate()
 		relevo_ok = desenhar_faixa()
-		esconder_mato()
-	elif mato_pendente:
-		esconder_mato()
-	else:
-		recortar_mato_da_fila()
+		esconder_grama()
+	elif grama_pendente:
+		esconder_grama()
 	custo.x = custo_trilha
 	var ok := relevo_ok
 	var pedras := []
@@ -2109,15 +2024,8 @@ func instalar() -> void:
 		ruim.mesh = null
 		cauda.mesh = null
 		trava = ""
-		# O mato some do traçado inteiro ao confirmar e não volta: a obra ocupa a faixa.
-		etapas_do_mato.clear()
-		fila_do_mato.clear()
-		trilha_do_mato = PackedVector2Array()
-		var faixa_da_obra: MeshInstance3D = molde.get_child(0)
-		for k in obra.superficies:
-			if k < 0:
-				continue
-			enfileirar_limpeza(faixa_da_obra,k)
+		# A grama some do traçado inteiro ao confirmar e não volta: a obra ocupa a faixa.
+		vila.paisagem.proibir_piso(molde.get_child(0), obra.superficies)
 		# A rua nova usa o mesmo ladrilho da praça. Escura enquanto está em obra, cada trecho clareia até ficar pronto.
 		obra.pisos = []
 		var faixa: MeshInstance3D = molde.get_child(0)
@@ -2143,7 +2051,7 @@ func instalar() -> void:
 			obra.base = base_pendente.duplicate()
 			obra.base_no = Chao.criar_base(base_pendente[0], base_pendente[1], base_pendente[2], base_pendente[3], base_pendente[4])
 			molde.get_parent().add_child(obra.base_no)
-		enfileirar_limpeza(obra.canteiro.laje,0)
+		vila.paisagem.proibir_piso(obra.canteiro.laje, [0])
 		obra.canteiro.avancar(fichas[tipo], 0.0)
 		# Campo em obra ocupa o chão como o pronto: sem fixos e sem bloquear a passagem (outro campo
 		# pode encostar e os construtores andam por cima).
@@ -2309,7 +2217,6 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 		if not restaurando:
 			vila.som.tocar("obra")
 		if obra.tipo != "Estrada":
-			concluir_limpeza(obra.canteiro.laje)
 			obra.canteiro.concluir()
 			obra.canteiro.queue_free()
 			if n.has_node("Lote"):
@@ -2372,9 +2279,6 @@ func avancar_trecho(obra: Dictionary, k: int, dt: float, restaurando: bool) -> f
 	var avanco := minf(dt, TRABALHO_TRECHO - obra.feitos[k])
 	if avanco <= 0.0:
 		return 0.0
-	if obra.feitos[k] == 0.0:
-		# O mato já saiu ao confirmar (fila de limpeza). Se a fila ainda não chegou aqui, termina agora.
-		concluir_limpeza(obra.modelo.get_child(0))
 	obra.feitos[k] += avanco
 	obra.pisos[k].albedo_color = OBRA_ESTRADA.lerp(Color.WHITE, clampf(obra.feitos[k] / TRABALHO_TRECHO, 0, 1))
 	# Fecha o trecho sem deixar sobra de arredondamento: com dt pequeno a soma parava em 99,99%.
@@ -2415,8 +2319,6 @@ func restaurar(d: Dictionary) -> void:
 		desenhar_faixa()
 	instalar()
 	cancelar()
-	# Ao carregar, a ilha já abre com o mato limpo.
-	concluir_limpeza()
 	var obra: Dictionary = historico.back()
 	if obra.tipo != "Estrada":
 		# Saves anteriores já cobraram a obra inteira na confirmação.

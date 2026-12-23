@@ -162,12 +162,8 @@ func medir(v, obra: Dictionary, vista: int) -> bool:
 func somar(a: float, b: float) -> float:
 	return a+b
 
-func indices_mato(v) -> int:
-	var total := 0
-	for setor in v.get_node("Mato").find_children("*", "MeshInstance3D", true, false):
-		if setor.visible:
-			total += setor.mesh.surface_get_array_index_len(0)
-	return total
+func area_de_grama(v) -> int:
+	return v.paisagem.mascara.get_data().count(255)
 
 func rodada(n: int) -> bool:
 	seed(42017)
@@ -182,14 +178,14 @@ func rodada(n: int) -> bool:
 	if cabecalho.is_empty():
 		cabecalho = configuracao(v)
 	popular(v, n)
-	# Desde a M2 o mato sai da faixa inteira ao confirmar a estrada.
-	var antes := indices_mato(v)
+	# Desde a M2 a grama sai da faixa inteira ao confirmar a estrada.
+	var antes := area_de_grama(v)
 	var obra := preparar_estrada(v.construcao)
 	var ok: bool = not obra.is_empty() and v.rotinas.moradores.size() == n
 	for vista in 2:
 		if ok:
 			ok = await medir(v, obra, vista)
-	ok = ok and indices_mato(v) < antes
+	ok = ok and area_de_grama(v) < antes
 	v.free()
 	await process_frame
 	return ok

@@ -380,7 +380,7 @@ func atualizar(dt: float) -> void:
 			vila.remover_arvore(n)
 
 # M7 · A chuva faz brotar flores e tufos de mato na grama livre. Os tufos ficam em canteiros por
-# região de 24 m dentro do nó Mato, então as estradas limpam as flores como limpam o mato.
+# região de 24 m, desenhados com a mesma grama da ilha (paisagem.gd): seguem o chão e somem sob as construções.
 # Nenhum tufo nasce a menos de 0,5 m de outro, e cada região tem um teto, então chover muito no
 # mesmo lugar não multiplica malhas nem incha o save.
 const MAX_FLORES_POR_CHUVA := 40
@@ -388,7 +388,6 @@ const MAX_FLORES_POR_REGIAO := 260
 const REGIAO := 24.0
 const ESPACO_FLOR := 0.5
 const CORES_FLOR := ["ffd54a", "f4f1e8", "f48fb1", "b39ddb", "e57373"]
-const VERDES_FLOR := ["6aa84f", "8bc34a"]
 var canteiros := {}
 # Onde já há tufo, em células de 0,5 m, valendo para todos os canteiros (a vizinhança cruza regiões).
 var ocupado_flores := {}
@@ -425,29 +424,35 @@ func lugar_de_flor(p: Vector3) -> bool:
 func chave_da_regiao(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x / REGIAO), floori(p.z / REGIAO))
 
-func canteiro_de(p: Vector3) -> MeshInstance3D:
+func canteiro_de(p: Vector3) -> Node3D:
 	var chave := chave_da_regiao(p)
 	if chave in canteiros and is_instance_valid(canteiros[chave]):
 		return canteiros[chave]
-	var canteiro := MeshInstance3D.new()
+	var canteiro := Node3D.new()
 	canteiro.name = "FloresDaChuva"
 	canteiro.set_meta("tufos", [])
-	canteiro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	vila.get_node("Mato").add_child(canteiro, true)
+	for tipo in ["mato", "flor"]:
+		var lote := MultiMeshInstance3D.new()
+		lote.name = tipo
+		lote.multimesh = vila.paisagem.canteiro_da_chuva(tipo)
+		lote.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		canteiro.add_child(lote)
+	vila.paisagem.add_child(canteiro, true)
+	canteiro.position = Vector3(chave.x, 0, chave.y) * REGIAO
 	canteiros[chave] = canteiro
 	return canteiro
 
 func celula_de_flor(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x / ESPACO_FLOR), floori(p.z / ESPACO_FLOR))
 
-func marcar_tufo(_canteiro: MeshInstance3D, tufo: Dictionary) -> void:
+func marcar_tufo(_canteiro: Node3D, tufo: Dictionary) -> void:
 	var celula := celula_de_flor(tufo.p)
 	if celula in ocupado_flores:
 		ocupado_flores[celula].append(tufo.p)
 	else:
 		ocupado_flores[celula] = [tufo.p]
 
-func tem_tufo_perto(_canteiro: MeshInstance3D, p: Vector3) -> bool:
+func tem_tufo_perto(_canteiro: Node3D, p: Vector3) -> bool:
 	var ocupado := ocupado_flores
 	var celula := celula_de_flor(p)
 	for dx in range(-1, 2):
@@ -458,7 +463,7 @@ func tem_tufo_perto(_canteiro: MeshInstance3D, p: Vector3) -> bool:
 	return false
 
 # Os tufos que ficaram sob estrada ou construção saem da lista ao redesenhar e ao salvar.
-func podar(canteiro: MeshInstance3D) -> void:
+func podar(canteiro: Node3D) -> void:
 	var tufos: Array = canteiro.get_meta("tufos")
 	var vivos := tufos.filter(func(t): return vila.construcao.lugar_de_arvore(Vector2(t.p.x, t.p.z)))
 	if vivos.size() == tufos.size():
@@ -474,50 +479,25 @@ func remarcar_flores() -> void:
 			for t in canteiros[chave].get_meta("tufos"):
 				marcar_tufo(canteiros[chave], t)
 
-func desenhar_canteiro(canteiro: MeshInstance3D) -> void:
+func desenhar_canteiro(canteiro: Node3D) -> void:
 	podar(canteiro)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for t in canteiro.get_meta("tufos"):
-		var base: Vector3 = canteiro.to_local(t.p)
-		var verde := Color(VERDES_FLOR[0]).lerp(Color(VERDES_FLOR[1]), fposmod(t.giro, 1.0))
-		# Folhas: três lâminas finas em volta do centro.
-		for i in 3:
-			var lado := Vector3.RIGHT.rotated(Vector3.UP, t.giro + i * TAU / 3) * 0.07
-			var topo: Vector3 = base + Vector3.UP * 0.42 * t.altura + lado.rotated(Vector3.UP, PI / 2) * 1.6
-			lamina(st, base - lado, base + lado, topo, verde.darkened(0.25), verde)
-		if t.flor:
-			var cor := Color(CORES_FLOR[t.cor])
-			var centro: Vector3 = base + Vector3.UP * 0.5 * t.altura
-			lamina(st, base + Vector3(0.02, 0, 0), base - Vector3(0.02, 0, 0), centro, verde.darkened(0.2), verde)
-			for i in 2:
-				var eixo := Vector3.RIGHT.rotated(Vector3.UP, t.giro + i * PI / 2) * 0.1
-				for v in [centro - eixo, centro + Vector3.UP * 0.1, centro + eixo, centro + eixo, centro - Vector3.UP * 0.06, centro - eixo]:
-					st.set_color(cor)
-					st.set_normal(Vector3.UP)
-					st.add_vertex(v)
-	if canteiro.get_meta("tufos").is_empty():
-		canteiro.mesh = null
-		return
-	st.index()
-	var malha := st.commit()
-	var tinta_flor := StandardMaterial3D.new()
-	tinta_flor.vertex_color_use_as_albedo = true
-	tinta_flor.cull_mode = BaseMaterial3D.CULL_DISABLED
-	tinta_flor.roughness = 1.0
-	malha.surface_set_material(0, tinta_flor)
-	canteiro.mesh = malha
-
-func lamina(st: SurfaceTool, a: Vector3, b: Vector3, topo: Vector3, embaixo: Color, em_cima: Color) -> void:
-	for par in [[a, embaixo], [b, embaixo], [topo, em_cima]]:
-		st.set_color(par[1])
-		st.set_normal(Vector3.UP)
-		st.add_vertex(par[0])
+	for lote: MultiMeshInstance3D in canteiro.get_children():
+		var lista: Array = canteiro.get_meta("tufos").filter(func(t): return t.flor == (lote.name == &"flor"))
+		var mm := lote.multimesh
+		if mm.instance_count < lista.size():
+			mm.instance_count = nearest_po2(lista.size())
+		mm.visible_instance_count = lista.size()
+		for i in lista.size():
+			var t: Dictionary = lista[i]
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, t.giro).scaled(Vector3.ONE * t.altura), Vector3(t.p.x, 0, t.p.z) - canteiro.position))
+			mm.set_instance_color(i, Color(CORES_FLOR[t.cor] if t.flor else "ffffff"))
+			# Negativo: plantado pela chuva, não depende da densidade natural.
+			mm.set_instance_custom_data(i, Color(-1.0, fposmod(t.giro, 1.0), 0.0))
 
 # Save enxuto: 7 números por tufo (x, y, z, flor, cor, altura, giro).
 func flores_salvas() -> PackedFloat32Array:
 	var lista := PackedFloat32Array()
-	for canteiro in vila.get_node("Mato").get_children():
+	for canteiro in vila.paisagem.get_children():
 		if not canteiro.has_meta("tufos"):
 			continue
 		podar(canteiro)

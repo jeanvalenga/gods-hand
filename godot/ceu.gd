@@ -52,9 +52,6 @@ var brilho_templo := ShaderMaterial.new()
 var mancha_templo := MeshInstance3D.new()
 var material_mancha := ShaderMaterial.new()
 var copias_templo: Array[MeshInstance3D] = []
-# O mar escurece de noite (o material é próprio desta ilha, cópia do original).
-var mar: StandardMaterial3D
-var cor_do_mar := Color.WHITE
 const MAR_DE_NOITE := 0.42
 var material_janela := ShaderMaterial.new()
 # Cor do céu do momento, sem o tom do alinhamento.
@@ -166,12 +163,6 @@ func _ready() -> void:
 	material_janela.shader = shader
 	material_janela.set_shader_parameter("cor", COR_JANELA)
 	ambiente = vila.camera.environment
-	for malha: MeshInstance3D in vila.get_node("Ilha").find_children("*", "MeshInstance3D", true, false):
-		var original = malha.mesh.surface_get_material(0)
-		if malha.get_aabb().size.y < 1 and original is StandardMaterial3D:
-			mar = original.duplicate()
-			cor_do_mar = mar.albedo_color
-			malha.set_surface_override_material(0, mar)
 	atualizar(0.0)
 
 func montar_estrelas() -> void:
@@ -295,8 +286,7 @@ func atualizar(dt: float) -> void:
 	mancha_templo.visible = templo > 0.001
 	for copia in copias_templo:
 		copia.visible = templo > 0.001
-	if mar:
-		mar.albedo_color = cor_do_mar.lerp(cor_do_mar * MAR_DE_NOITE, escuro)
+	vila.paisagem.material_mar.set_shader_parameter("tom", lerpf(1.0, MAR_DE_NOITE, escuro))
 	estrelas.visible = escuro > 0.2
 	lua.visible = escuro > 0.3
 	relogio_janelas += dt

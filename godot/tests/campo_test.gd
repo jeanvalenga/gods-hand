@@ -101,11 +101,10 @@ func testar_contas() -> void:
 	c.estagio = Campos.DOURADO
 	conferir(Campos.falta_para_colher(c) == 0.0, "Dourado: pronto")
 
-# Jean (22 dez à noite): partida nova sem campos; o enfeite antigo do mapa fica escondido e o lugar livre.
+# Jean (22 dez à noite): partida nova sem campos; o enfeite antigo do mapa saiu e o lugar fica livre.
 func testar_iniciais(mapa: int) -> void:
 	var v = await ilha(mapa)
-	var antigo: Node3D = v.get_node("Campo")
-	conferir(v.campos.lista.is_empty() and not antigo.visible, "Mapa %d: partida nova sem campos, sem o enfeite antigo" % mapa)
+	conferir(v.campos.lista.is_empty() and not v.has_node("Campo"), "Mapa %d: partida nova sem campos, sem o enfeite antigo" % mapa)
 	var c = preload("res://construcao.gd")
 	var lugar: Vector2 = c.CENTRO + Campos.DO_MAPA[2].rotated(-0.55)
 	conferir(not v.campos.ocupa(lugar), "Mapa %d: o lugar dos campos antigos fica livre" % mapa)

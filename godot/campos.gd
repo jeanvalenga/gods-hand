@@ -152,13 +152,6 @@ func semear(c: Campo) -> void:
 
 # --- Campos do mapa e construídos -----------------------------------------------------------------
 
-# Jean (22 dez, à noite): partida nova sem campos. O modelo antigo dos três campos do mapa (enfeite) só
-# esconde. Os campos iniciais fixos voltam numa futura ilha introdutória (planejamento).
-func criar_iniciais() -> void:
-	var antigo := v.get_node_or_null("Campo") as Node3D
-	if antigo:
-		antigo.hide()
-
 # Save da 3C (campo "campos_iniciais"): os três campos do mapa viram campos normais do catálogo, que o
 # martelo tira e a mão copia, no mesmo lugar e com o mesmo estágio. O chão embaixo é aplainado uma vez.
 func converter_do_mapa(estados: Variant) -> void:

@@ -103,7 +103,7 @@ func popular(v, total: int) -> void:
 		m.corpo.position = v.solo_em(Vector3(q.x,0,q.y))
 		m.tempo = randf_range(0.1, 4.0)
 
-# Estrada sobre o mato: tempo de confirmar (instalar) e de cada trecho que começa.
+# Estrada sobre a grama: tempo de confirmar (instalar) e de cada trecho que começa.
 func estrada(v) -> Array:
 	var c = v.construcao
 	c.selecionar("Estrada")
@@ -113,27 +113,19 @@ func estrada(v) -> Array:
 			c.fim = c.cidade(u + signi(u)*41, z)
 			c.trilha = PackedVector2Array([c.inicio, c.fim])
 			if c.desenhar_faixa() and c.superficies.size() >= 8 and not c.superficies.has(-1):
-				c.concluir_mato()
 				var t := Time.get_ticks_usec()
 				c.instalar()
 				var instalar := (Time.get_ticks_usec() - t) / 1000.0
 				c.cancelar()
 				var obra = c.obras.back()
-				# A fila de limpeza roda nos quadros seguintes, enquanto os aldeões chegam.
-				var fila := 0.0
-				for i in 120:
-					t = Time.get_ticks_usec()
-					if c.has_method("limpar_da_fila"):
-						c.limpar_da_fila()
-					fila = maxf(fila, (Time.get_ticks_usec() - t) / 1000.0)
 				var pior := 0.0
 				for k in 4:
 					t = Time.get_ticks_usec()
 					c.avancar_trecho(obra, k, 0.1, false)
 					pior = maxf(pior, (Time.get_ticks_usec() - t) / 1000.0)
 				c.obras.erase(obra)
-				return [instalar, pior, fila]
-	return [-1.0, -1.0, -1.0]
+				return [instalar, pior]
+	return [-1.0, -1.0]
 
 # --obras: oito lotes abastecidos e um passo de trabalho por quadro
 # em vez de equipes variáveis. Mesma sequência nas duas versões.
@@ -152,7 +144,6 @@ func preparar_obras(v) -> bool:
 			o.entregue = o.custo.duplicate()
 			c.conferir(o)
 			if c.obras.size()==8:
-				c.concluir_limpeza()
 				return true
 	return false
 
@@ -260,7 +251,7 @@ func executar() -> void:
 				passos[passos.size() / 4], passos[passos.size() / 2], processos[processos.size() / 4], processos[processos.size() / 2]])
 			if n == POPULACOES[0] and vista == 0:
 				var e := estrada(v)
-				linhas.append("Estrada de 41 m: instalar %.2f ms | trecho que começa, pior %.2f ms | fila, pior quadro %.2f ms" % e)
+				linhas.append("Estrada de 41 m: instalar %.2f ms | trecho que começa, pior %.2f ms" % e)
 			if perfil:
 				r.relatar(vista)
 			v.free()

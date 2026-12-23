@@ -1538,12 +1538,9 @@ func testar_hud(jogo) -> bool:
 	jogo.menu.fechar()
 	return ok and menu_abriu and not c.barra.get_node("Construir").button_pressed
 
-func indices_mato(vila) -> int:
-	var total := 0
-	for setor in vila.get_node("Mato").find_children("*", "MeshInstance3D", true, false):
-		if setor.visible:
-			total += setor.mesh.surface_get_array_index_len(0)
-	return total
+# Pedaços da ilha onde a grama pode crescer.
+func area_de_grama(vila) -> int:
+	return vila.paisagem.mascara.get_data().count(255)
 
 func testar_porta() -> bool:
 	var caminho := "user://porta-%d.save" % Time.get_ticks_usec()
@@ -1661,12 +1658,12 @@ func testar_partida() -> bool:
 	ok = ok and v.rotinas.moradores.size() == 16 and v.rotinas.estoque == {"madeira":4,"pedra":2}
 	print("Início com 16 aldeões e estoque web ",ok)
 	ok = await testar_hud(jogo) and ok
-	var mato_inicial := indices_mato(v)
+	var grama_inicial := area_de_grama(v)
 	ok = testar_obras(v) and ok
 	ok = testar_copiar_com_aldeao(v) and ok
-	var mato_final := indices_mato(v)
-	print("Mato antes e depois da estrada ", mato_inicial, " ", mato_final)
-	ok = ok and mato_final < mato_inicial
+	var grama_final := area_de_grama(v)
+	print("Grama antes e depois da estrada ", grama_inicial, " ", grama_final)
+	ok = ok and grama_final < grama_inicial
 	if v.construcao.obras.is_empty():
 		return false
 	abastecer(v.construcao,v.construcao.obras[0])
@@ -1720,11 +1717,11 @@ func testar_partida() -> bool:
 	ok = ok and c.obras.size() == 1 and c.obras[0].feito == c.obras[0].total*0.5 and c.vias.back().pronta
 	# 3B: o celeiro inicial também é um prédio pronto.
 	ok = ok and c.prontos.size() == 12 and c.historico.all(func(o): return o.modelo.is_visible_in_tree())
-	ok = ok and indices_mato(v) == mato_final
+	ok = ok and area_de_grama(v) == grama_final
 	var barra: ProgressBar = c.obras[0].placa
 	ok = ok and not barra.show_percentage and is_equal_approx(barra.ratio, 0.5)
 	ok = ok and barra.mouse_filter == Control.MOUSE_FILTER_IGNORE and barra.get_node("FaltaMadeira").text == tr("OBRA_PAREDES")
-	print("Partida restaurada com mato recortado e barra da casa ",ok)
+	print("Partida restaurada com a grama das obras fora e barra da casa ",ok)
 	await process_frame
 	await process_frame
 	ok = ok and jogo.zerar.is_visible_in_tree() and jogo.jogar.size.y > jogo.zerar.size.y
@@ -2117,9 +2114,10 @@ func tracar(c, inicio: Vector2, pontos: Array) -> void:
 	for p in pontos:
 		c.atualizar(c.vila.solo_em(Vector3(p.x, 0, p.y)))
 
-# O recorte do mato sob o molde roda no máximo 10 vezes por segundo e um setor por quadro: termina de uma vez.
-func assentar_mato(c) -> void:
-	c.concluir_mato()
+# A grama sob o molde se refaz no máximo 10 vezes por segundo: não espera a vez dela.
+func assentar_grama(c) -> void:
+	c.ultima_grama = -INF
+	c.esconder_grama()
 
 func tracar_mais(c, pontos: Array) -> void:
 	for p in pontos:
@@ -2181,19 +2179,9 @@ func vertices(c) -> Array:
 
 # Estrada nova: curva com limite, voltar apaga pela ponta, fecha círculo grudando, cruzamento recortado na beira,
 # ponta cortada rente na rua de terra, obra por trechos e obra chegando a 100%.
-func criar_tufos(origem: Vector2, frente: Vector2) -> MeshInstance3D:
-	# Dois tufos em trechos distintos e um na lateral da primeira faixa.
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for ponto: Vector2 in [origem + frente*3.5, origem + frente*8, origem + frente*3.5 + frente.orthogonal()*1.9]:
-		var base := Vector3(ponto.x, 14.5, ponto.y)
-		st.add_vertex(base)
-		st.add_vertex(base + Vector3(0.03, 0.5, 0))
-		st.add_vertex(base + Vector3(0.06, 0, 0))
-	st.index()
-	var tufos := MeshInstance3D.new()
-	tufos.mesh = st.commit()
-	return tufos
+# Grama em dois trechos distintos da faixa e na lateral do primeiro.
+func grama_na_faixa(vila, origem: Vector2, frente: Vector2) -> Array:
+	return [origem + frente*3.5, origem + frente*8, origem + frente*3.5 + frente.orthogonal()*3.0].map(func(p): return vila.paisagem.tem_grama(p))
 
 func testar_tracado(vila) -> bool:
 	var c = vila.construcao
@@ -2263,52 +2251,36 @@ func testar_tracado(vila) -> bool:
 	c.atualizar(vila.solo_em(Vector3(adiante.x, 0, adiante.y)))
 	cresceu = cresceu and c.trilha.size() > tamanho
 	c.cancelar()
-	# M2: o mato some sob o molde enquanto ele passa, volta quando o molde recua e volta todo ao cancelar.
-	var tufos_molde := criar_tufos(s, n)
-	vila.get_node("Mato").add_child(tufos_molde)
-	var malha_antes := tufos_molde.mesh
-	var meio_caminho := reta(s + n*14, s + n*6)
-	tracar(c, s + n*14, meio_caminho)
-	assentar_mato(c)
-	var com_um = tufos_molde.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] if tufos_molde.visible else PackedInt32Array()
+	# M2: a grama some sob o molde enquanto ele passa, volta quando o molde recua e volta toda ao cancelar.
+	var antes_do_molde := grama_na_faixa(vila, s, n)
+	tracar(c, s + n*14, reta(s + n*14, s + n*6))
+	assentar_grama(c)
+	var com_um := grama_na_faixa(vila, s, n)
 	tracar_mais(c, reta(s + n*6, s))
-	assentar_mato(c)
-	var com_dois = tufos_molde.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] if tufos_molde.visible else PackedInt32Array()
-	# Voltar o mouse apaga a ponta do traçado e o tufo dali reaparece.
+	assentar_grama(c)
+	var com_dois := grama_na_faixa(vila, s, n)
+	# Voltar o mouse apaga a ponta do traçado e a grama dali reaparece.
 	c.atualizar(vila.solo_em(Vector3((s + n*6).x, 0, (s + n*6).y)))
-	assentar_mato(c)
-	var recuou = tufos_molde.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+	assentar_grama(c)
+	var recuou := grama_na_faixa(vila, s, n)
 	c.cancelar()
-	var mato_molde: bool = com_um == PackedInt32Array([0,1,2,6,7,8]) and com_dois == PackedInt32Array([6,7,8])
-	mato_molde = mato_molde and recuou == PackedInt32Array([0,1,2,6,7,8]) and tufos_molde.mesh == malha_antes and tufos_molde.visible
-	print("Mato sob o molde ", [com_um, com_dois, recuou], " ", mato_molde)
-	tufos_molde.free()
+	var cancelado := grama_na_faixa(vila, s, n)
+	var grama_molde: bool = antes_do_molde == [true, true, true] and com_um == [true, false, true] and com_dois == [false, false, true] \
+		and recuou == [true, false, true] and cancelado == [true, true, true]
+	print("Grama sob o molde ", [com_um, com_dois, recuou, cancelado], " ", grama_molde)
 	# Obra por trechos: começa pela ponta ligada, cobra 1 madeira por trecho quando começa, para sem madeira.
 	r.estoque.madeira = 1
 	tracar(c, s + n*14, reta(s + n*14, s))
-	var tufos := criar_tufos(s, n)
-	vila.get_node("Mato").add_child(tufos)
-	var original := tufos.mesh
 	var por_trecho: bool = c.valido and c.custo.x == 3
 	# Saindo da rua de terra, o ladrilho começa rente à beira dela, sem passar por cima.
 	var rente: bool = vertices(c).all(func(v): return v.distance_to(Geometry2D.get_closest_point_to_segment(v, terra.a, terra.b)) > terra.raio - 0.05)
 	c.confirmar()
 	var obra = c.obras.back()
-	# M2: ao confirmar, o mato sai da faixa inteira; o tufo da lateral fica.
-	# Desempenho 2: em fila, um setor por quadro.
-	por_trecho = por_trecho and not c.fila_de_limpeza.is_empty()
-	for i in 200:
-		if c.fila_de_limpeza.is_empty():
-			break
-		c.limpar_da_fila()
-	var confirmado = tufos.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
-	por_trecho = por_trecho and confirmado == PackedInt32Array([6,7,8])
+	# M2: ao confirmar, a grama sai da faixa inteira na hora; a da lateral fica.
+	por_trecho = por_trecho and grama_na_faixa(vila, s, n) == [false, false, true]
 	por_trecho = por_trecho and obra.tipo == "Estrada" and obra.trilha[0].distance_to(s) < 1.5 and r.estoque.madeira == 1
 	simular_trechos(c,obra,1.0)
-	var restantes = tufos.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
-	print("Mato no trecho parado e na lateral ", restantes)
-	por_trecho = por_trecho and restantes == PackedInt32Array([6,7,8]) and original.surface_get_array_index_len(0) == 9
-	tufos.free()
+	por_trecho = por_trecho and grama_na_faixa(vila, s, n) == [false, false, true]
 	por_trecho = por_trecho and r.estoque.madeira == 0 and not obra.vias[0][0].pronta
 	simular_trechos(c,obra,1.0)
 	por_trecho = por_trecho and obra.parada and is_equal_approx(obra.feito, 1.5) and obra.vias[0].all(func(v): return v.pronta)
@@ -2460,8 +2432,8 @@ func testar_tracado(vila) -> bool:
 						break
 				indice = indice and c.ligado(ponto, obras) == esperado
 	print("Índice das vias confere com a busca completa ", indice)
-	var ok := indice and circulo and voltou and cresceu and por_trecho and rente and cruzou and repetida and ligou and fechou and mato_molde
-	print("Traçado da estrada ", [circulo, voltou, cresceu, por_trecho, rente, cruzou, repetida, ligou, fechou, mato_molde], " ", ok)
+	var ok := indice and circulo and voltou and cresceu and por_trecho and rente and cruzou and repetida and ligou and fechou and grama_molde
+	print("Traçado da estrada ", [circulo, voltou, cresceu, por_trecho, rente, cruzou, repetida, ligou, fechou, grama_molde], " ", ok)
 	return ok
 
 # Segunda ficha só desta partida. Usa a cena da casa com uma porta diferente.
@@ -3153,13 +3125,13 @@ func testar_pedra_na_mao(vila) -> bool:
 # estrada limpa como limpa o mato; o save guarda as flores enxuto e abre o formato antigo.
 func tufos_de(magia) -> Array:
 	var lista := []
-	for canteiro in magia.vila.get_node("Mato").get_children():
+	for canteiro in magia.vila.paisagem.get_children():
 		if canteiro.has_meta("tufos"):
 			lista.append_array(canteiro.get_meta("tufos"))
 	return lista
 
 func canteiros_de(vila) -> Array:
-	return vila.get_node("Mato").get_children().filter(func(n): return n.has_meta("tufos") and not n.is_queued_for_deletion())
+	return vila.paisagem.get_children().filter(func(n): return n.has_meta("tufos") and not n.is_queued_for_deletion())
 
 func testar_flores(vila) -> bool:
 	var magia = vila.milagres
@@ -3210,19 +3182,19 @@ func testar_flores(vila) -> bool:
 	resultados.poucas_malhas = canteiros_de(vila).filter(func(n): return n.get_meta("tufos").any(perto)).size() <= 4
 	var dados: Dictionary = preload("res://arquivo.gd").capturar(vila)
 	resultados.save_enxuto = dados.flores is PackedFloat32Array and dados.flores.size() == tufos.size() * 7
-	var canteiro: MeshInstance3D = canteiros_de(vila).front()
-	var indices: int = canteiro.mesh.surface_get_array_index_len(0)
-	# Uma faixa por cima limpa as flores como limpa o mato.
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for v in [Vector3(-40, 0, -40), Vector3(40, 0, -40), Vector3(0, 0, 40)]:
-		st.add_vertex(canteiro.get_meta("tufos")[0].p + v)
-	var piso := MeshInstance3D.new()
-	piso.mesh = st.commit()
-	vila.add_child(piso)
-	preload("res://vegetacao.gd").limpar(vila.get_node("Mato"), piso, 0)
-	resultados.estrada_limpa = not canteiro.visible or canteiro.mesh.surface_get_array_index_len(0) < indices
-	piso.free()
+	# Cada tufo da lista está desenhado, com a flor na cor dela.
+	var canteiro: Node3D = canteiros_de(vila).front()
+	var desenhados: int = canteiro.get_node("mato").multimesh.visible_instance_count + canteiro.get_node("flor").multimesh.visible_instance_count
+	resultados.desenhados = desenhados == canteiro.get_meta("tufos").size()
+	# Uma faixa por cima esconde as flores como esconde a grama (mesma máscara).
+	var lugar: Vector3 = canteiro.get_meta("tufos")[0].p
+	var q := Vector2(lugar.x, lugar.z)
+	var antes_da_faixa: Image = vila.paisagem.mascara.duplicate()
+	var tinha: bool = vila.paisagem.tem_grama(q)
+	vila.paisagem.proibir(PackedVector2Array([q + Vector2(-4, -4), q + Vector2(4, -4), q + Vector2(0, 5)]))
+	resultados.estrada_limpa = tinha and not vila.paisagem.tem_grama(q)
+	vila.paisagem.mascara.copy_from(antes_da_faixa)
+	vila.paisagem.com_molde.copy_from(antes_da_faixa)
 	# O save guarda as flores e elas voltam; o formato antigo (lista de tufos) também abre.
 	for n in canteiros_de(vila):
 		n.free()

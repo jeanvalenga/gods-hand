@@ -100,6 +100,7 @@ var lenha = preload("res://madeira.gd").new(self)
 var arvores = preload("res://arvore_fisica.gd").new(self)
 # Item 13: chão aplainado sob prédios em desnível.
 var relevo = preload("res://chao.gd").new(self)
+var paisagem: Node3D
 var vista_no_clique := Transform3D()
 var apertou_em := -1.0
 var iluminado: Node3D
@@ -174,6 +175,10 @@ func _ready() -> void:
 	construcao = preload("res://construcao.gd").new(self)
 	for casa in construcao.casas_em_ordem():
 		cenario.registrar(casa)
+	paisagem = preload("res://paisagem.gd").new(self)
+	add_child(paisagem)
+	paisagem.montar()
+	paisagem.proibir_vila()
 	rotinas = script_rotinas.new(self)
 	ceu = preload("res://ceu.gd").new(self, ciclo)
 	add_child(ceu)
@@ -420,8 +425,6 @@ func preparar_ilha() -> void:
 			registrar(objeto)
 	# 3B: o celeiro inicial, pronto, na frente da praça (o lote entra nos fixos).
 	celeiros.criar_inicial()
-	# 3C: os três campos do mapa viram campos de verdade, cada um num estágio.
-	campos.criar_iniciais()
 	for ponto in [Vector3(6, 14.46, 24), Vector3(9, 14.46, 22), Vector3(3, 14.46, 26)]:
 		criar_aldeao(ponto)
 
@@ -1007,7 +1010,6 @@ func _physics_process(dt: float) -> void:
 	construcao.atualizar(chao)
 	construcao.catalogo.atualizar()
 	$AcoesDoDeus/Controles.visible = construcao.tipo != ""
-	construcao.limpar_da_fila()
 	construcao.posicionar_barras(chao)
 	milagres.mirar(chao)
 	# Revisão do GPTÉCO da 3C.1: com o menu de construções aberto, nada do mundo acende nem mostra dica

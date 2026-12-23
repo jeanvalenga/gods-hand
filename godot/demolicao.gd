@@ -621,7 +621,6 @@ func demolir_obra(o: Dictionary, volta: Dictionary) -> void:
 	v.campos.tirar_obra(o)
 	tirar_dos_fixos(o.lote)
 	r.liberar_lote(o.lote)
-	c.concluir_limpeza(o.canteiro.laje)
 	o.placa.queue_free()
 	colocar_pilhas(o.alvo, o.lote, volta)
 	afundar([o.modelo, o.canteiro, o.base_no] if is_instance_valid(o.get("base_no")) else [o.modelo, o.canteiro])
@@ -703,7 +702,6 @@ func tirar_estrada(o: Dictionary) -> void:
 			m.esperar()
 	c.obras.erase(o)
 	c.historico.erase(o)
-	c.concluir_limpeza(o.modelo.get_child(0))
 	var retiradas := []
 	for grupo in o.vias:
 		for via in grupo:

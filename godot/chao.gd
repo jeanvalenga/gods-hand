@@ -33,7 +33,6 @@ var vertices: PackedVector3Array
 var normais: PackedVector3Array
 var indices: PackedInt32Array
 var grade := PackedInt32Array()
-var formato := 0
 var inicio := 0.0
 var passo := 1.0
 var lado := 0
@@ -64,7 +63,6 @@ func registrar(m: MeshInstance3D, grade_do_chao: Dictionary) -> void:
 	vertices = dados[Mesh.ARRAY_VERTEX]
 	normais = dados[Mesh.ARRAY_NORMAL] if dados[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
 	indices = dados[Mesh.ARRAY_INDEX] if dados[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
-	formato = mesh.surface_get_format(0) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
 	if vertices.size() != lado * lado or indices.is_empty() or normais.size() != vertices.size():
 		push_warning("Item 13: chão da ilha fora do formato esperado; prédios em desnível não aplainam.")
 		return
@@ -116,7 +114,6 @@ func aplainar(corte: Dictionary) -> void:
 	var antes := alturas_dos_objetos(corte)
 	reconstruir(mexidos)
 	acomodar_objetos(antes)
-	limpar_mato(mexidos)
 	refazer_caminhos(corte)
 
 # Ao carregar: as alturas salvas voltam direto, e a malha e a colisão são refeitas uma vez só.
@@ -139,7 +136,6 @@ func restaurar(salvo: Variant) -> void:
 		vertices[i].y = alturas[k]
 	if not mexidos.is_empty():
 		reconstruir(mexidos)
-		limpar_mato(mexidos)
 
 func salvar() -> Dictionary:
 	var lista := PackedInt32Array()
@@ -245,14 +241,7 @@ func reconstruir(mexidos: Dictionary) -> void:
 		normais[grade[celula]] = Vector3(esquerda - direita, 2.0 * passo, atras - frente).normalized()
 	dados[Mesh.ARRAY_VERTEX] = vertices
 	dados[Mesh.ARRAY_NORMAL] = normais
-	var antiga := malha.mesh as ArrayMesh
-	var nova := ArrayMesh.new()
-	nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], {}, formato)
-	nova.surface_set_material(0, antiga.surface_get_material(0))
-	# Sem a sombra importada (era o chão de antes do corte): a sombra sai da própria malha.
-	nova.shadow_mesh = null
-	nova.resource_name = antiga.resource_name
-	malha.mesh = nova
+	vila.paisagem.chao_mudou(mexidos)
 	if blocos.is_empty():
 		return
 	var tocados := {}
@@ -266,44 +255,6 @@ func reconstruir(mexidos: Dictionary) -> void:
 
 func bloco_de_face(onde: int) -> int:
 	return blocos_comeco.bsearch(onde, false) - 1
-
-# O mato da borda foi feito na altura antiga: onde o chão mudou mais que um palmo, sai (fica terra batida
-# em volta do prédio, como canteiro). As células com algum canto mexido viram o piso do recorte.
-const MATO_ATE := 0.15
-
-func limpar_mato(mexidos: Dictionary) -> void:
-	var mato: Node3D = vila.get_node_or_null("Mato")
-	if mato == null or vila.construcao == null:
-		return
-	var celulas := {}
-	for i: int in mexidos:
-		if mexidos[i] < MATO_ATE:
-			continue
-		var coluna := roundi((vertices[i].x - inicio) / passo)
-		var linha := roundi((vertices[i].z - inicio) / passo)
-		for dz in range(-1, 1):
-			for dx in range(-1, 1):
-				if coluna + dx >= 0 and linha + dz >= 0 and coluna + dx < lado - 1 and linha + dz < lado - 1:
-					celulas[Vector2i(coluna + dx, linha + dz)] = true
-	if celulas.is_empty():
-		return
-	var pontos := PackedVector3Array()
-	for c: Vector2i in celulas:
-		var a := Vector3(inicio + c.x * passo, 0, inicio + c.y * passo)
-		var b := a + Vector3(passo, 0, 0)
-		var d := a + Vector3(0, 0, passo)
-		var e := a + Vector3(passo, 0, passo)
-		pontos.append_array([a, b, e, a, e, d])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = pontos
-	var piso := MeshInstance3D.new()
-	var malha_piso := ArrayMesh.new()
-	malha_piso.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	piso.mesh = malha_piso
-	vila.add_child(piso)
-	preload("res://vegetacao.gd").limpar_faixas(mato, piso, [0], null, vila.construcao.grades_do_mato)
-	piso.queue_free()
 
 # Altura do chão pela grade, na mesma diagonal dos triângulos. Cinco vezes mais rápida que o raio de física;
 # serve quando só interessa o chão da ilha. Fora dela, ou sem a grade, cai no raio.

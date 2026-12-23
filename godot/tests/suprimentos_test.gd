@@ -538,22 +538,13 @@ func testar_copiar_obra() -> void:
 	conferir(o not in c.obras,"Obra termina com a equipe limitada")
 	v.queue_free()
 
-# O recorte remove índices, mas conserva os vértices na malha do setor.
-func mato_na_laje(v, planta: Transform3D) -> int:
+# Pontos com grama embaixo da laje (uma grade de 7 por 7).
+func grama_na_laje(v, planta: Transform3D) -> int:
 	var total := 0
-	for setor in v.get_node("Mato").find_children("*","MeshInstance3D",true,false):
-		if not setor.visible:
-			continue
-		var local: Transform3D = planta.affine_inverse() * setor.global_transform
-		var caixa: AABB = local * setor.get_aabb()
-		if not Rect2(caixa.position.x,caixa.position.z,caixa.size.x,caixa.size.z).intersects(Rect2(-0.5,-0.5,1,1)):
-			continue
-		var dados = setor.mesh.surface_get_arrays(0)
-		var vertices: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
-		for i in dados[Mesh.ARRAY_INDEX]:
-			var p := local * vertices[i]
-			if absf(p.x)<0.5 and absf(p.z)<0.5:
-				total += 1
+	for x in range(-3, 4):
+		for z in range(-3, 4):
+			var p := planta * Vector3(x / 6.0, 0, z / 6.0)
+			total += int(v.paisagem.tem_grama(Vector2(p.x, p.z)))
 	return total
 
 func testar_laje() -> void:
@@ -567,6 +558,8 @@ func testar_laje() -> void:
 		return
 	# Item 13: o lote em declive é aplainado ao confirmar (leve) ou só cortado (médio, com base de pedra).
 	var aplainou: bool = not c.corte_pendente.is_empty() and not c.corte_pendente.medio
+	var lote: Transform3D = c.molde.global_transform * Transform3D(Basis.from_scale(Vector3.ONE * 6), Vector3.ZERO)
+	var antes := grama_na_laje(v, lote)
 	c.confirmar()
 	var o = c.obras.back()
 	var laje: MeshInstance3D = o.canteiro.laje
@@ -578,11 +571,8 @@ func testar_laje() -> void:
 	var fundo := laje.global_position.y - laje.scale.y*0.5
 	var inclinado_ou_plano: bool = alturas.max()-alturas.min()<0.06 if aplainou else alturas.max()-alturas.min()>0.2
 	conferir(inclinado_ou_plano and absf(o.modelo.rotation.y)>0.01 and is_equal_approx(topo,alturas.max()+0.08) and is_equal_approx(fundo,alturas.min()-0.10),"Laje girada cobre o declive nos cantos e centro")
-	var antes := mato_na_laje(v,planta)
-	while not c.fila_de_limpeza.is_empty():
-		c.limpar_da_fila()
-	conferir(antes>0 and mato_na_laje(v,planta)==0,"Fila remove o mato da planta do armazém")
+	conferir(antes>40 and grama_na_laje(v,planta)==0,"Confirmar tira a grama da planta do armazém")
 	demolir(v,o)
 	await process_frame
-	conferir(mato_na_laje(v,planta)==0,"Cancelar mantém a área limpa")
+	conferir(grama_na_laje(v,planta)==0,"Demolir mantém a área limpa")
 	v.queue_free()

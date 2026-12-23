@@ -1,0 +1,133 @@
+extends SceneTree
+
+# Paisagem (varredura, rodada 2): o chão desenhado é o mesmo da colisão, a grama respeita estradas e
+# construções (também depois de carregar) e as copas trocadas não mudam o tronco.
+# Rodar: godot --headless --path godot --script res://tests/paisagem_test.gd
+
+const Arquivo = preload("res://arquivo.gd")
+var sucesso := true
+
+func conferir(ok: bool, caso: String) -> void:
+	print(caso, " ", ok)
+	sucesso = sucesso and ok
+
+func _initialize() -> void:
+	testar.call_deferred()
+
+func ilha():
+	var v = preload("res://avora.tscn").instantiate()
+	root.add_child(v)
+	v.set_physics_process(false)
+	v.som.button_pressed = true
+	await physics_frame
+	await physics_frame
+	v.rotinas.preparar_mapa()
+	v.cidade.estoque.madeira = 200
+	return v
+
+func testar() -> void:
+	var v = await ilha()
+	await testar_chao(v)
+	testar_copas()
+	testar_predio(v)
+	await testar_estrada_salva(v)
+	print("Paisagem ", sucesso)
+	quit(0 if sucesso else 1)
+
+# Maior distância entre a malha desenhada e a colisão, no meio dos triângulos de um bloco.
+func pior_no_bloco(v, b: Vector2i) -> float:
+	var dados: Array = v.paisagem.blocos[b].mesh.surface_get_arrays(0)
+	var vs: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = dados[Mesh.ARRAY_INDEX]
+	var pior := 0.0
+	for t in range(0, idx.size(), 3 * 7):
+		var m := (vs[idx[t]] + vs[idx[t + 1]] + vs[idx[t + 2]]) / 3.0
+		var raio := PhysicsRayQueryParameters3D.create(m + Vector3.UP * 0.5, m + Vector3.DOWN * 0.5, 2)
+		var toque: Dictionary = v.get_world_3d().direct_space_state.intersect_ray(raio)
+		pior = maxf(pior, absf(toque.position.y - m.y) if toque else 1.0)
+	return pior
+
+func bloco_de(v, p: Vector3) -> Vector2i:
+	var r = v.relevo
+	return Vector2i(floori((p.x - r.inicio) / r.passo), floori((p.z - r.inicio) / r.passo)) / v.paisagem.BLOCO
+
+func testar_chao(v) -> void:
+	var pior := 0.0
+	for p in [Vector3(-60, 0, 40), Vector3(70, 0, -50), Vector3(-90, 0, -80), Vector3(20, 0, 90)]:
+		pior = maxf(pior, pior_no_bloco(v, bloco_de(v, p)))
+	conferir(pior < 0.02, "O chão desenhado é o da colisão (pior %.3f m)" % pior)
+	# Aplainar numa ladeira refaz os blocos dos dois lados.
+	var lugar = null
+	for x in range(-100, 100, 8):
+		for z in range(-100, 100, 8):
+			var a = v.solo_em(Vector3(x, 0, z))
+			var b = v.solo_em(Vector3(x + 5, 0, z))
+			if lugar == null and a != null and b != null and a.y > 4 and absf(a.y - b.y) > 1.0 and not v.construcao.na_praca(Vector2(x, z), 6.0):
+				lugar = a
+	v.relevo.aplainar({centro = Vector2(lugar.x, lugar.z), giro = 0.3, meio = 4.0, altura = lugar.y, medio = false})
+	await physics_frame
+	await physics_frame
+	var plano: float = v.solo_em(lugar + Vector3(2, 0, 1)).y
+	pior = pior_no_bloco(v, bloco_de(v, lugar))
+	var r = v.relevo
+	var c := Vector2i(roundi((lugar.x - r.inicio) / r.passo), roundi((lugar.z - r.inicio) / r.passo))
+	conferir(absf(plano - lugar.y) < 0.02 and pior < 0.02 and absf(v.paisagem.alturas.get_pixelv(c).r - lugar.y) < 0.02, "Aplainar muda junto o desenho, a colisão e a altura da grama (pior %.3f m)" % pior)
+
+func testar_copas() -> void:
+	var ok := true
+	for especie in preload("res://copas.gd").ESPECIES:
+		var cena: Node = load("res://modelos/%s.glb" % especie).instantiate()
+		var malha: Mesh = cena.find_children("*", "MeshInstance3D", true, false)[0].mesh
+		var cores: PackedColorArray = malha.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		# Alfa 0 é tronco, 1 é folha.
+		ok = ok and malha.surface_get_material(0) is ShaderMaterial \
+			and Array(cores).any(func(cor): return cor.a < 0.5) and Array(cores).any(func(cor): return cor.a > 0.5) and absf(malha.get_aabb().position.y) < 0.4
+		cena.free()
+	conferir(ok, "As quatro árvores têm o tronco do modelo e a copa nova")
+
+func testar_predio(v) -> void:
+	var c = v.construcao
+	c.selecionar("Casa")
+	for x in range(-60, 61, 6):
+		for z in range(-60, 61, 6):
+			c.atualizar(v.solo_em(Vector3(x, 0, z)))
+			var centro := Vector2(c.molde.global_position.x, c.molde.global_position.z)
+			if c.valido and v.paisagem.tem_grama(centro):
+				c.confirmar()
+				c.cancelar()
+				conferir(not v.paisagem.tem_grama(centro) and v.paisagem.tem_grama(centro + Vector2(9, 9)), "A casa tira a grama do lote e só dali")
+				return
+	c.cancelar()
+	conferir(false, "Achar lugar para a casa")
+
+func testar_estrada_salva(v) -> void:
+	var c = v.construcao
+	c.selecionar("Estrada")
+	var obra = null
+	for k in 40:
+		var u: int = [30, -30, 45, -45][k % 4]
+		c.inicio = c.cidade(u, k / 4 * 8 - 40)
+		c.fim = c.cidade(u + signi(u) * 31, k / 4 * 8 - 40)
+		c.trilha = PackedVector2Array([c.inicio, c.fim])
+		if obra == null and c.desenhar_faixa() and c.superficies.size() >= 6 and not c.superficies.has(-1):
+			c.instalar()
+			obra = c.obras.back()
+	c.cancelar()
+	if obra == null:
+		conferir(false, "Achar lugar para a estrada")
+		return
+	var a: Vector2 = obra.trilha[0]
+	var b: Vector2 = obra.trilha[-1]
+	var lado := (b - a).normalized().orthogonal() * 5.0
+	# Longe das pontas, para não cair numa rua do mapa.
+	var na_faixa: Array = range(3, 9).map(func(k): return a.lerp(b, k / 10.0))
+	conferir(na_faixa.all(func(p): return not v.paisagem.tem_grama(p)) and na_faixa.any(func(p): return v.paisagem.tem_grama(p + lado)), "A estrada confirmada tira a grama da faixa, não a do lado")
+	var caminho := "user://teste-paisagem.save"
+	var gravou: bool = Arquivo.gravar(caminho, Arquivo.capturar(v))
+	var lido := Arquivo.ler(caminho)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
+	v.queue_free()
+	var w = await ilha()
+	var antes: bool = na_faixa.all(func(p): return w.paisagem.tem_grama(p))
+	Arquivo.restaurar(w, lido)
+	conferir(gravou and antes and na_faixa.all(func(p): return not w.paisagem.tem_grama(p)), "Carregar o save tira a grama da faixa de novo")
