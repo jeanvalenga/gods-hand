@@ -41,9 +41,15 @@ func testar() -> void:
 	var c = v.construcao
 	c.selecionar("Casa")
 	var lugar: Vector3 = v.solo_em(Vector3(5, 0, 50))
-	v.molde_mudou(lugar)
+	for i in 2:
+		if v.molde_mudou(lugar):
+			c.atualizar(lugar)
+			v.texto_do_molde = c.aviso.text
 	var refeitos := range(50).filter(func(_i): return v.molde_mudou(lugar)).size()
 	conferir(refeitos <= 1, "Mão parada não refaz o molde (%d de 50)" % refeitos)
+	c.aviso.text = "outro aviso"
+	conferir(v.molde_mudou(lugar), "Outro aviso no lugar da dica, refaz na hora")
+	c.aviso.text = v.texto_do_molde
 	conferir(v.molde_mudou(lugar + Vector3(0.1, 0, 0)) and not v.molde_mudou(lugar + Vector3(0.1, 0, 0)), "Mexeu, refaz na hora")
 	c.angulo = 0.3
 	conferir(v.molde_mudou(lugar + Vector3(0.1, 0, 0)), "Girou, refaz na hora")
@@ -53,7 +59,10 @@ func testar() -> void:
 		c.atualizar(v.solo_em(Vector3(x, 0, 45)))
 		if c.local_livre:
 			break
-	v.molde_mudou(lugar)
+	for i in 2:
+		if v.molde_mudou(lugar):
+			c.atualizar(lugar)
+			v.texto_do_molde = c.aviso.text
 	c.confirmar()
 	conferir(c.obras.size() == obras + 1 and v.molde_mudou(lugar), "Obra nova, refaz na hora (não dá para pôr duas no mesmo lugar)")
 	c.cancelar()

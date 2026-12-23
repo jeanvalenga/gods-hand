@@ -647,12 +647,13 @@ func registrar(objeto: Node3D) -> void:
 const RECONFERIR_MOLDE := 0.25
 var molde_conferido := []
 var molde_conferido_em := 0.0
+var texto_do_molde := ""
 
 func molde_mudou(chao: Variant) -> bool:
 	var c = construcao
 	var agora := Time.get_ticks_msec() * 0.001
 	var estado := [c.tipo, chao, cursor, c.angulo, c.giro_manual, c.inicio, c.trilha.size(), c.pendente, c.obras.size(), c.vias.size(), fixos.size()]
-	if estado == molde_conferido and not c.pendente and c.tipo != c.MARTELO and agora - molde_conferido_em < RECONFERIR_MOLDE:
+	if estado == molde_conferido and c.aviso.text == texto_do_molde and not c.pendente and c.tipo != c.MARTELO and agora - molde_conferido_em < RECONFERIR_MOLDE:
 		return false
 	molde_conferido = estado
 	molde_conferido_em = agora
@@ -1034,6 +1035,7 @@ func _physics_process(dt: float) -> void:
 	camera.environment.fog_light_color = camera.environment.background_color
 	if molde_mudou(chao):
 		construcao.atualizar(chao)
+		texto_do_molde = construcao.aviso.text
 	construcao.catalogo.atualizar()
 	$AcoesDoDeus/Controles.visible = construcao.tipo != ""
 	construcao.posicionar_barras(chao)
