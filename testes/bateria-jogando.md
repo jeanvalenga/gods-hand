@@ -142,7 +142,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | ALD-01 | (44) 10 min construindo casas → casa nova ganha 1 morador na hora, os outros chegam aos poucos; ritmo bom | OK 21/12 | |
-| ALD-02 | (45) Afastar e aproximar numa multidão → passos, chapéus variados, cores, sombras, pegar e arremessar | OK 21/12 | P#11 teste de escala |
+| ALD-02 | (45) Afastar e aproximar numa multidão → passos, chapéu de cada ofício, cores, sombras, pegar e arremessar | OK 21/12 | P#11 teste de escala |
 | ALD-03 | (46) Vila sem tarefa → de rua a rua o passeio fica nas ruas, praça e caminhos das portas; quem coleta ou constrói vai ao campo | Não conferido | Mudou 22/12 (item 32a): o passeio também vai à grama dos arredores (ALD-17) |
 | ALD-04 | (47) Poucas árvores livres → de vez em quando um sai de casa, passeia e volta; soltar árvore perto → ele vai buscar | Não conferido | |
 | ALD-05 | (48) Mão sobre casas mostra "3/3"; mais gente que vagas → sem casa senta na praça com aviso; casa nova → vão pra ela | OK 21/12 | |
@@ -258,7 +258,7 @@ Comida fica nos celeiros (200 cada). A ilha começa com um celeiro pronto com 60
 
 ## Campo de trigo (Fase 3 · 3C, 22/12)
 
-Desde a 3D (23/12) os aldeões livres ceifam o dourado, levam o trigo ao celeiro e plantam de novo.
+Desde a 4A (23/12) só agricultor ceifa o dourado, leva o trigo ao celeiro e planta de novo. Pra testar esta área, solte aldeões num campo antes.
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
@@ -272,9 +272,9 @@ Desde a 3D (23/12) os aldeões livres ceifam o dourado, levam o trigo ao celeiro
 | CMP-09 | Construir um campo colado em outro, com o vizinho ainda em obra e depois pronto → fica verde; perto da borda (até 1,5 m) o molde gruda nela com o mesmo giro e, perto da fileira, alinhado. Em ladeira, os dois ficam na mesma altura, sem faixa de grama subindo por cima da terra. Casa e estrada continuam sem entrar em campo nenhum | Auto OK 22/12 (campo_test) | Conferir o encaixe e a ladeira na tela |
 | CMP-24 | Campo novo no canto entre dois campos, com gente trabalhando nos vizinhos, e ao lado do celeiro → fica verde sem piscar e constrói. Em cima de pedra, casa, rua, praça, água ou ladeira → vermelho, e a barra diz qual é o motivo (nunca "Local inválido") | Auto OK 23/12 (campo_test) | Print do Jean de 23/12. Conferir no canto da partida dele |
 | CMP-08 | Salvar com campos em estágios diferentes (um já com chuva) e carregar → mesmo estágio, mesmo tempo, mesma chuva. Save de antes desta mudança, com os três campos do mapa → eles continuam lá, mas como campos normais (martelo tira, mão copia), no mesmo estágio, com o chão aplainado embaixo | Auto OK 22/12 (campo_test) | Conferir no save de verdade do Jean |
-| CMP-10 | Campo dourado de dia, com gente livre → dois aldeões vão, o trigo some em faixas deixando restolho, aparecem feixes em pé na borda; depois a terra é preparada e os brotos nascem. Perto do celeiro, primeira entrega em menos de 2 min | Auto OK 23/12 (plantio_test) | Ver se a colheita se lê bem na câmera normal |
+| CMP-10 | Campo dourado de dia, com dois agricultores → os dois vão, o trigo some em faixas deixando restolho, aparecem feixes em pé na borda; depois a terra é preparada e os brotos nascem. Perto do celeiro, primeira entrega em menos de 2 min | Auto OK 23/12 (plantio_test) | Ver se a colheita se lê bem na câmera normal |
 | CMP-11 | Seguir quem leva trigo → feixes nas costas, vai até a porta do celeiro e entrega de frente pra ela; painel e sacos sobem; 26 por campo no total | Auto OK 23/12 (plantio_test) | Conferir os feixes nas costas de perto e de longe |
-| CMP-12 | Quatro campos maduros com 16 moradores → no máximo 6 nos campos; cada campo ganha um antes de algum ganhar o segundo; obras e lenha continuam | Auto OK 23/12 (plantio_test) | |
+| CMP-12 | Quatro campos maduros com 5 agricultores → cada campo ganha um antes de algum ganhar o segundo; os outros ofícios não vão pro campo | Auto OK 23/12 (plantio_test) | |
 | CMP-13 | Anoitecer com um ceifando e outro levando → quem ceifa para e vai pra casa, quem leva termina a entrega; de manhã a colheita continua de onde parou | Auto OK 23/12 (plantio_test) | |
 | CMP-14 | Celeiro com 200/200 → o trigo fica em feixes no campo e a dica diz "celeiros cheios"; o campo é plantado de novo; com espaço, os feixes vão pro celeiro | Auto OK 23/12 (plantio_test) | |
 | CMP-15 | Cercar a porta do celeiro com casas → a entrega usa outro lado dele; celeiro todo fechado → o trigo volta pro campo, a dica avisa e ninguém fica parado na rua com feixe nas costas; cercar o campo → a dica diz que ninguém chega | Auto OK 23/12 (plantio_test) | Fazer com casas de verdade |
@@ -283,9 +283,9 @@ Desde a 3D (23/12) os aldeões livres ceifam o dourado, levam o trigo ao celeiro
 | CMP-18 | Pegar e arremessar um aldeão com trigo nas costas → levanta e segue pra entregar. Trigo dourado bem de perto → espigas cheias com barbas, não losangos | Não conferido | Arremesso conferido por script na revisão separada |
 | CMP-19 | Deixar a partida andar → a comida do painel cai aos poucos (16 moradores: 4 por minuto), de noite também; em pausa não cai, em 3× cai 3× mais rápido; os sacos do celeiro somem junto | Auto OK 23/12 (consumo_test) | |
 | CMP-20 | Partida nova, construir o primeiro campo → nasce já verde ("colhe em ~3 min"); o segundo nasce broto. Demolir e refazer, ou salvar e carregar → não vem outro verde | Auto OK 23/12 (consumo_test) | |
-| CMP-21 | Crescer sem plantar → abaixo do painel, caixa amarela "Comida só pra ~N min / Construa mais campos de trigo"; some quando o material do campo que faltava chega na obra | Auto OK 23/12 (consumo_test) | Ver se dá pra notar sem atrapalhar |
+| CMP-21 | Crescer sem plantar → abaixo do painel, caixa amarela "Comida só pra ~N min / Construa mais campos de trigo"; some quando há campos e agricultores pra vila toda. Com campo sobrando e gente faltando, diz "Faltam agricultores" | Auto OK 23/12 (consumo_test) | Ver se dá pra notar sem atrapalhar |
 | CMP-22 | Deixar a comida acabar → caixa vermelha "A comida acabou • ninguém nasce", ninguém nasce; com a próxima entrega volta ao normal. Com campos bastantes ela diz "Volta com a próxima colheita" | Auto OK 23/12 (consumo_test) | |
-| CMP-23 | Mouse em cima do painel da cidade → "Comida pra ~N min • Campos alimentam ≈X de Y", sem ficar por cima do aviso | Auto OK 23/12 (consumo_test) | |
+| CMP-23 | Mouse em cima do painel da cidade → "Comida pra ~N min • Campos alimentam ≈X de Y" (conta também os agricultores), sem ficar por cima do aviso | Auto OK 23/12 (consumo_test) | |
 
 ## Menu de construções (Fase 3 · 3C.1, 22/12)
 
@@ -336,6 +336,29 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 | PED-01 | Pedra solta, arremessada, contra casa, no telhado, em aldeão, no armazém e no mar: rola e tomba com a forma dela, para, não atravessa nada e entrega como antes | Auto OK 23/12 (pedra_test, avora_test) | Sentir jogando: alcance, peso e se rola demais na ladeira |
 | PED-02 | Pedra e árvore jogadas uma contra a outra se empurram; salvar com a pedra no ar e abrir continua a queda | Auto OK 23/12 (pedra_test) | Conferir jogando |
 | PAI-08 | `Testar-desempenho.cmd` opção 2 com 300 moradores → igual ou melhor que antes (1050 Ti: 30 perto, 58 longe; RX 7600: 52 e 150) | Não conferido | |
+
+## Ofícios (Fase 4 · 4A, 23/12)
+
+Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, gorro), construtor (azul, quadrado, boné) e livre (sem aura e sem chapéu).
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| OFI-01 | Com um aldeão na mão e a mão parada em cima de um campo, de árvores juntas (3 ou mais) ou de uma obra → a barra diz o que ele vira; clicar solta e ele ganha chapéu e aura, levanta e vai trabalhar ali | Auto OK 23/12 (oficios_test) | Conferir a prévia e a queda na tela |
+| OFI-02 | Arremessar no campo, na mata, na obra ou no marco → nunca muda ofício. Tutu carregando também não | Auto OK 23/12 (oficios_test) | |
+| OFI-03 | Soltar em cima do marco da praça → volta a ser livre, sem chapéu nem aura; se levava carga, termina a entrega | Auto OK 23/12 (oficios_test) | |
+| OFI-04 | Clicar no marco → painel com quantos há de cada; clicar de novo, no X ou Esc fecha sem pausar. Antes de 25 moradores os números aparecem e o + e − ficam apagados | Auto OK 23/12 (oficios_test) | Ver se o painel não atrapalha a vista |
+| OFI-05 | Com 25 moradores → + pega um livre, − devolve um; sem livre, o + explica; a escolha não tira gente de outro ofício | Auto OK 23/12 (oficios_test) | |
+| OFI-06 | Obra sem construtor → um livre trabalha devagar; solte alguém nela → ele assume e o livre sai | Auto OK 23/12 (oficios_test) | |
+| OFI-07 | Livres por uns minutos → carregam material, buscam pedra, juntam pilhas, tiram tronco da rua; árvore em pé, só um de vez em quando | Auto OK 23/12 (oficios_test) | Ver se a vila parece viva |
+| OFI-08 | Campo dourado sem agricultor → depois de uns 40 s aparece "Trigo pronto, sem agricultor"; solte alguém no campo → some | Auto OK 23/12 (oficios_test) | |
+| OFI-09 | Comida em zero, trigo maduro e nenhum agricultor → um livre traz 4 e só; o campo continua esperando agricultor | Auto OK 23/12 (oficios_test) | |
+| OFI-10 | Partida nova → 3 de cada e 7 livres; sem campo, os agricultores ajudam como livres até o primeiro ficar pronto | Auto OK 23/12 (oficios_test) | |
+| OFI-11 | Auras fracas no normal e fortes com aldeão na mão ou painel aberto; legíveis na grama, no trigo, na praça, de noite e de longe | Não conferido | Vistas só na praça, numa imagem da nuvem |
+| OFI-12 | Opções → Jogo → Cor do ofício no chão: sempre forte, ao mexer com aldeões, desligada | Auto OK 23/12 (oficios_test) | |
+| OFI-13 | Marco na praça → não atrapalha o caminho, o martelo não pega, dá pra ler as placas | Auto OK 23/12 (oficios_test, caminho) | Conferir tamanho e lugar |
+| OFI-14 | Mão livre parada em cima de um aldeão → a barra diz o ofício dele | Não conferido | |
+| OFI-15 | Salvar e carregar → cada um com seu ofício. Save da Fase 3 → abre com gente distribuída, campos com agricultor e o marco em lugar livre | Auto OK 23/12 (oficios_test) | Conferir numa cópia do save do Jean |
+| OFI-16 | `Testar-desempenho.cmd` com 300 e 1.000 → comparar com as tabelas de 23/12 | Não conferido | Uma vez no fim da Fase 4 |
 
 ## Desempenho
 

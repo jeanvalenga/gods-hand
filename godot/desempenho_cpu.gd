@@ -13,9 +13,9 @@ class RotinasMedidas extends "res://rotinas.gd":
 	var us := 0
 	var obras_controladas := false
 
-	func convocar_obras(livres: Array[Morador], so := {}) -> void:
+	func convocar_obras(livres: Array[Morador], so := {}, ajuda := false) -> void:
 		if not obras_controladas:
-			super.convocar_obras(livres, so)
+			super.convocar_obras(livres, so, ajuda)
 
 	func atualizar(dt: float) -> void:
 		var t := Time.get_ticks_usec()
@@ -102,6 +102,7 @@ func popular(v, total: int) -> void:
 		var q: Vector2i = r.perto(p)
 		m.corpo.position = v.solo_em(Vector3(q.x,0,q.y))
 		m.tempo = randf_range(0.1, 4.0)
+	v.oficios.repartir()
 
 # Estrada sobre a grama: tempo de confirmar (instalar) e de cada trecho que começa.
 func estrada(v) -> Array:

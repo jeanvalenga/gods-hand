@@ -18,6 +18,9 @@ func ilha():
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
+	# 4A: aqui se conta entrega e obra; quem constrói é construtor.
+	for m in v.rotinas.moradores:
+		v.oficios.dar(m, "construtor")
 	return v
 
 func carregar(d: Dictionary):

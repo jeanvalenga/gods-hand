@@ -96,6 +96,9 @@ var celeiros = preload("res://celeiros.gd").new(self)
 # 3C: campos de trigo (os três do mapa e os construídos).
 var campos = preload("res://campos.gd").new(self)
 var lenha = preload("res://madeira.gd").new(self)
+# 4A: ofícios, o marco da praça e a cor de cada um no chão.
+var oficios = preload("res://oficios.gd").new(self)
+var auras: MultiMeshInstance3D
 var arvores = preload("res://arvore_fisica.gd").new(self)
 # Item 13: chão aplainado sob prédios em desnível.
 var relevo = preload("res://chao.gd").new(self)
@@ -192,6 +195,10 @@ func _ready() -> void:
 	milagres =preload("res://milagres.gd").new(self)
 	tutu = preload("res://tutu.gd").new(self)
 	mao = preload("res://mao.gd").new($Mao)
+	oficios.painel = preload("res://ui/painel_oficios.gd").new(self)
+	oficios.marco.visible = oficios.liberado()
+	auras = preload("res://auras.gd").new()
+	add_child(auras)
 	# 3C.1 (Jean e GPTÉCO, 22 dez): barra principal embaixo no centro, sempre visível, só com
 	# [Construir] [Demolir] — [Chuva] [Fogo] — [Chamar Tutu].
 	var principal := HBoxContainer.new()
@@ -360,6 +367,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			# 3C.1: Esc fecha o menu de construções sem abrir a pausa junto.
 			get_viewport().set_input_as_handled()
 			construcao.catalogo.fechar()
+		elif event.keycode == KEY_ESCAPE and oficios.painel.aberto() and mao_vazia():
+			get_viewport().set_input_as_handled()
+			oficios.painel.fechar()
 		elif event.keycode == KEY_B and (mao_vazia() or construcao.tipo != "" or construcao.catalogo.aberto()):
 			construcao.alternar_catalogo()
 		elif event.keycode == KEY_ESCAPE:
@@ -429,6 +439,7 @@ func preparar_ilha() -> void:
 			registrar(objeto)
 	# 3B: o celeiro inicial, pronto, na frente da praça (o lote entra nos fixos).
 	celeiros.criar_inicial()
+	oficios.criar_marco()
 	for ponto in [Vector3(6, 14.46, 24), Vector3(9, 14.46, 22), Vector3(3, 14.46, 26)]:
 		criar_aldeao(ponto)
 
@@ -594,7 +605,8 @@ func criar_aldeao(ponto: Vector3, variante: int = randi()) -> Node3D:
 	var pessoa := ALDEAO.instantiate() as Node3D
 	add_child(pessoa)
 	pessoa.position = ponto
-	Aparencia.aplicar(pessoa, variante)
+	# 4A: sem chapéu até ganhar um ofício.
+	Aparencia.aplicar(pessoa, variante, 0)
 	# Escala B: depois da aparência, que define o tamanho base (com a variação de cada um).
 	pessoa.scale *= Escala.ALDEAO
 	caixas[pessoa] = CAIXA_ALDEAO
@@ -883,7 +895,7 @@ func mouse(event: InputEventMouse) -> void:
 				vista_no_clique = camera.global_transform
 				historico.clear()
 				amostrar(chao)
-			elif not construcao.copiar(chao):
+			elif not oficios.clicar(chao) and not construcao.copiar(chao):
 				ancora = chao
 		elif not event.pressed:
 			ancora = null
@@ -930,8 +942,11 @@ func soltar_molde() -> void:
 func largar(chao: Vector3) -> void:
 	amostrar(chao)
 	var impulso := impulso_do_arrasto()
-	if impulso.is_zero_approx() and suprimentos.entregar_da_mao(chao):
-		return
+	if impulso.is_zero_approx():
+		if suprimentos.entregar_da_mao(chao):
+			return
+		# 4A: só solto com a mão parada ele ganha o ofício do lugar.
+		oficios.soltar(segurado, chao)
 	iniciar_queda(impulso)
 
 func largar_deitada() -> void:
@@ -984,6 +999,7 @@ var multidao := preload("res://multidao.gd").new()
 
 func _process(dt: float) -> void:
 	multidao.atualizar(self, dt)
+	auras.atualizar(self, dt)
 	cenario.atualizar(self)
 
 # 3A: `dt` é o tempo da simulação deste passo (já multiplicado pela velocidade, zero em pausa).
@@ -1068,6 +1084,15 @@ func _physics_process(dt: float) -> void:
 		texto_casa = dica_campo
 	if predio and construcao.ficha_de(predio).vagas > 0:
 		texto_casa = rotinas.texto_ocupacao(predio)
+	# 4A: com um aldeão na mão, o que ele vira se for solto ali; com a mão livre, o ofício dele ou o marco.
+	if segurado and caixas.get(segurado) == CAIXA_ALDEAO:
+		texto_casa = oficios.previa(segurado, chao)
+	else:
+		var livre: bool = chao != null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto
+		var dica_oficio: String = oficios.dica(chao if livre else null, iluminado if livre else null, cursor, real)
+		if not dica_oficio.is_empty():
+			texto_casa = dica_oficio
+	oficios.painel.atualizar()
 	if not texto_casa.is_empty():
 		construcao.aviso.text = texto_casa
 	elif not dica_casa.is_empty() and construcao.aviso.text == dica_casa:
@@ -1114,10 +1139,18 @@ func soltar(chao: Variant) -> void:
 		segurado.create_tween().tween_property(segurado, "scale", Vector3.ONE * 2.2, 0.2)
 		milagres.bola = null
 
+# Até esta velocidade (m/s no chão) soltar é soltar; acima, é arremesso.
+const LIMITE_PARADA := 13.0
+func mao_parada() -> bool:
+	if historico.size() < 2:
+		return true
+	var delta := historico[-1] - historico[0]
+	return Vector2(delta.x, delta.z).length() / maxf(0.016, delta.y) <= LIMITE_PARADA
+
 func impulso_do_arrasto() -> Vector3:
 	var delta := historico[-1] - historico[0]
 	var velocidade := Vector3(delta.x, 0, delta.z) / maxf(0.016, delta.y)
-	if velocidade.length() <= 13:
+	if velocidade.length() <= LIMITE_PARADA:
 		return Vector3.ZERO
 	velocidade = velocidade.limit_length(75)
 	if segurado and segurado in caixas:

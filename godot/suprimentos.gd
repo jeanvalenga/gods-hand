@@ -12,6 +12,10 @@ func falta(o: Dictionary, tipo: String, equipe: Array) -> int:
 			n -= m.frete.qtd
 	return maxi(n,0)
 
+# Tudo o que falta já está com alguém da equipe (ou já chegou).
+func a_caminho(o: Dictionary, equipe: Array) -> bool:
+	return falta(o,"madeira",equipe) == 0 and falta(o,"pedra",equipe) == 0
+
 # Só o gesto deliberado sobre o lote fornece material. Fretes já retirados
 # continuam com seus construtores até a entrega; os só reservados cedem à mão.
 # Itens 9, 10 e 12 (Jean 21 dez): soltar sobre a obra entrega na hora o que ela ainda precisa

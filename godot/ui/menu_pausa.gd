@@ -194,6 +194,7 @@ func montar_opcoes() -> void:
 	linha(grupos.ABA_JOGO, "VELOCIDADE_CAMERA", deslizante("velocidade_camera", 0.5, 2, 0.1))
 	linha(grupos.ABA_JOGO, "INVERTER_CAMERA", marcar("inverter_camera"))
 	linha(grupos.ABA_JOGO, "CONFIRMAR_DEMOLICAO", marcar("confirmar_demolicao"))
+	linha(grupos.ABA_JOGO, "AURAS", escolher("auras", range(Opcoes.AURAS.size()), Opcoes.AURAS.map(func(a): return tr(a))))
 	primeiro_botao.opcoes = botao(paginas.opcoes, "VOLTAR", mostrar.bind("principal"))
 
 func montar_sair() -> void:

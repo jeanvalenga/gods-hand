@@ -21,6 +21,7 @@ extends RefCounted
 
 const Catalogo = preload("res://catalogo.gd")
 const Ciclo = preload("res://ciclo.gd")
+const Oficios = preload("res://oficios.gd")
 const TIPO := "Campo"
 # PREPARO: ceifado, só restolho, esperando preparo e semeadura.
 enum {BROTO, VERDE, DOURADO, PREPARO}
@@ -41,8 +42,13 @@ const SAFRAS_POR_DIA := 1.5
 # Comida que um aldeão leva por viagem: um campo de 86 m² (26 por safra) sai em três. Um feixe vale 3.
 const CARGA := 9
 const POR_FEIXE := 3
-# Parte da vila que pode estar nos campos ao mesmo tempo, para obras e lenha não pararem na colheita.
-const PARTE_NO_CAMPO := 0.4
+# 4A: quantos moradores um agricultor alimenta, medido com a noite (3 dias, 40 moradores): 2 seguram uns 12, 4 uns 20,
+# 8 uns 37. O campo rende o que tem de gente.
+const POR_AGRICULTOR := 5
+# Crise (comida em zero): os livres trazem no máximo isto de trigo maduro, uma vez por crise.
+const SOCORRO := 4
+# Campo pedindo gente há tanto tempo, de dia e sem ninguém nele, vira aviso.
+const ESPERA_DE_GENTE := 40.0
 # Sem caminho do campo até um celeiro: espera isto antes de procurar de novo.
 const ESPERA_SEM_SAIDA := 8.0
 # Chuva: vale para o campo que tem algum pedaço a até 10 m do centro dela (o alcance do apagar fogo).
@@ -70,6 +76,9 @@ class Campo:
 	# Há caminho da praça até o campo? Conferido de tempos em tempos, quando ele precisa de gente.
 	var alcancavel := true
 	var conferido_em := -INF
+	# 4A: há quanto tempo precisa de alguém e não tem ninguém (só conta de dia).
+	var sem_gente := 0.0
+	var sem_resposta := 0.0
 	var restolho: MultiMeshInstance3D
 	var montes: MultiMeshInstance3D
 	# Altura do chão no espaço do campo (x, z -> y). As plantas (e a terra dos campos do mapa) são
@@ -121,6 +130,10 @@ static func alimenta(area: float) -> int:
 # Moradores que os campos da vila sustentam (3E): os prontos a que se chega e os em obra com o material
 # já entregue. É a "produção" do aviso de comida.
 func sustentam() -> int:
+	return mini(cabem(), v.oficios.contar()[Oficios.AGRICULTOR] * POR_AGRICULTOR)
+
+# Só pelos campos, sem contar a gente que trabalha neles.
+func cabem() -> int:
 	var soma := 0
 	for c in lista:
 		if c.alcancavel:
@@ -217,22 +230,56 @@ func pedido(c: Campo) -> int:
 func trabalhadores(c: Campo) -> int:
 	return v.rotinas.moradores.filter(func(m): return m.campo == c).size()
 
-# Chama os livres, um por vaga: cada campo ganha o primeiro antes de algum ganhar o segundo.
+# Uma vez por rodada: há campo pedindo gente, e há quanto tempo cada um está abandonado.
+var chamando := false
+var conferida_em := 0.0
+func conferir_gente() -> void:
+	var r = v.rotinas
+	var dt: float = r.relogio - conferida_em
+	conferida_em = r.relogio
+	chamando = false
+	if v.celeiros.total() <= 0:
+		v.cidade.socorro = maxi(v.cidade.socorro, 0)
+	elif v.cidade.socorro >= 0 and v.celeiros.cobertura() >= v.celeiros.AVISO_ABAIXO:
+		v.cidade.socorro = -1
+	if lista.is_empty() or r.noite:
+		return
+	var equipe := {}
+	for m in r.moradores:
+		if m.campo != null:
+			equipe[m.campo] = equipe.get(m.campo, 0) + 1
+	for c in lista:
+		var tem: int = equipe.get(c, 0)
+		if c.alcancavel and pedido(c) > tem and r.relogio >= c.sem_resposta:
+			chamando = true
+		c.sem_gente = c.sem_gente + dt if tem == 0 and c.alcancavel and tem_trabalho(c) else 0.0
+
+# Aviso do alto da tela quando um campo está parado por falta de agricultor.
+func aviso_de_gente() -> String:
+	if v.rotinas.noite:
+		return ""
+	var plantio := false
+	for c in lista:
+		if c.sem_gente >= ESPERA_DE_GENTE:
+			if c.estagio == DOURADO:
+				return tr("AVISO_SEM_AGRICULTOR")
+			plantio = true
+	return tr("AVISO_SEM_PLANTIO") if plantio else ""
+
+# Chama os agricultores à toa, um por vaga: cada campo ganha o primeiro antes de algum ganhar o segundo.
+# Quem tem um campo de preferência (onde foi solto) vai pra ele, e só atende outro quando o dele não precisa.
 func convocar(livres: Array) -> void:
-	if lista.is_empty():
+	if lista.is_empty() or livres.is_empty():
 		return
 	var r = v.rotinas
 	var ocupadas := {}
-	var total := 0
 	for m in r.moradores:
 		if m.campo != null:
 			ocupadas.get_or_add(m.campo, []).append(m.vaga)
-			total += 1
-	var limite := maxi(2, floori(r.moradores.size() * PARTE_NO_CAMPO))
 	var abertos := lista.filter(func(c): return pedido(c) > ocupadas.get(c, []).size() and com_caminho(c))
 	for n in MAX_VAGAS:
 		for c: Campo in abertos.duplicate():
-			if livres.is_empty() or r.orcamento <= 0 or total >= limite:
+			if livres.is_empty() or r.orcamento <= 0:
 				return
 			var tomadas: Array = ocupadas.get_or_add(c, [])
 			if tomadas.size() > n:
@@ -240,18 +287,41 @@ func convocar(livres: Array) -> void:
 			if tomadas.size() >= pedido(c):
 				abertos.erase(c)
 				continue
+			var gente := livres.filter(func(m): return m.campo_preferido == c)
+			if gente.is_empty():
+				gente = livres.filter(func(m): return m.campo_preferido == null or m.campo_preferido not in abertos)
+			if gente.is_empty():
+				continue
 			var vaga := 0
 			while vaga in tomadas:
 				vaga += 1
-			var m = r.reservar(livres, c.no, posto(c, vaga), "lavoura")
+			var m = r.reservar(gente, c.no, posto(c, vaga), "lavoura")
 			if m == null:
+				# Ninguém à toa chega lá (longe demais ou sem rota): por um tempo não tira ninguém de outra obra.
+				c.sem_resposta = r.relogio + ESPERA_SEM_SAIDA
 				abertos.erase(c)
 				continue
+			livres.erase(m)
 			m.campo = c
 			m.vaga = vaga
 			m.posto_no_campo = Vector2.INF
 			tomadas.append(vaga)
-			total += 1
+
+# Crise: um livre por vez vai a um campo maduro sem ninguém e traz trigo, até SOCORRO por crise. É um gesto de
+# socorro; quem resolve é o agricultor.
+func socorrer(livres: Array) -> void:
+	var usado: int = v.cidade.socorro
+	if usado < 0 or usado >= SOCORRO or lista.is_empty() or v.rotinas.moradores.any(func(m): return m.socorro):
+		return
+	for c in lista:
+		if (c.estagio == DOURADO or c.feixes > 0) and trabalhadores(c) == 0 and com_caminho(c):
+			var m = v.rotinas.reservar(livres, c.no, posto(c, 0), "lavoura")
+			if m != null:
+				m.campo = c
+				m.vaga = 0
+				m.socorro = true
+				m.posto_no_campo = Vector2.INF
+				return
 
 # Campo cercado sem passagem não chama ninguém: três rotas impossíveis por tentativa varriam a ilha
 # inteira. A busca sai do campo, então num pedaço fechado ela acaba logo.
@@ -292,8 +362,21 @@ func comecar(m) -> void:
 func lavrar(m, dt: float) -> void:
 	var r = v.rotinas
 	var c: Campo = m.campo
-	if r.noite:
+	if r.noite or (m.oficio != Oficios.AGRICULTOR and not m.socorro):
 		m.esperar()
+		return
+	if m.socorro:
+		var quota: int = SOCORRO - v.cidade.socorro
+		var maduro: bool = c.estagio == DOURADO and tem_trabalho(c)
+		if quota <= 0 or v.cidade.socorro < 0 or (c.feixes == 0 and not maduro):
+			m.esperar()
+		elif c.feixes >= quota or not maduro:
+			if levar(m, quota):
+				v.cidade.socorro += m.trigo
+			else:
+				m.esperar()
+		else:
+			trabalhar(c, dt)
 		return
 	# Carga completa, ou o resto da safra quando já não há o que ceifar.
 	if (c.feixes >= CARGA or (c.feixes > 0 and (c.estagio != DOURADO or not tem_trabalho(c)))) and levar(m):
@@ -331,7 +414,7 @@ func contar_ceifado(c: Campo, somar := true) -> void:
 	c.ceifado = novo
 
 # Pega os feixes só com a viagem até o celeiro garantida. Falso: não há para onde levar agora.
-func levar(m) -> bool:
+func levar(m, maximo := CARGA) -> bool:
 	var c: Campo = m.campo
 	if v.rotinas.relogio < c.sem_saida:
 		return false
@@ -342,7 +425,7 @@ func levar(m) -> bool:
 	if viagem.is_empty():
 		c.sem_saida = v.rotinas.relogio + ESPERA_SEM_SAIDA
 		return false
-	m.trigo = mini(mini(CARGA, c.feixes), viagem.saldo.vagas())
+	m.trigo = mini(mini(maximo, c.feixes), viagem.saldo.vagas())
 	c.feixes -= m.trigo
 	mostrar(c)
 	v.rotinas.mostrar_pacote(m)
@@ -352,7 +435,7 @@ func levar(m) -> bool:
 # Entregou: volta ao campo se ainda há serviço para ele.
 func voltar(m) -> void:
 	var c: Campo = m.campo
-	if c != null and c in lista and not v.rotinas.noite and trabalhadores(c) <= pedido(c):
+	if c != null and c in lista and m.oficio == Oficios.AGRICULTOR and not v.rotinas.noite and trabalhadores(c) <= pedido(c):
 		m.posto_no_campo = Vector2.INF
 		if v.rotinas.ir(m, posto(c, m.vaga), "lavoura"):
 			return
@@ -446,6 +529,8 @@ func remover(n: Node3D) -> void:
 	v.celeiros.guardar(c.feixes, n.position)
 	c.feixes = 0
 	for m in v.rotinas.moradores:
+		if m.campo_preferido == c:
+			m.campo_preferido = null
 		if m.campo == c:
 			if m.trigo > 0:
 				m.campo = null
@@ -564,6 +649,8 @@ func texto(c: Campo) -> String:
 	if c.estagio >= DOURADO and not c.alcancavel:
 		partes.append(tr("CAMPO_SEM_CAMINHO"))
 	partes.append(tr("CAMPO_TRABALHADORES") % [trabalhadores(c), vagas(c.area())])
+	if c.estagio >= DOURADO and c.alcancavel and not v.rotinas.noite and trabalhadores(c) == 0 and (c.sem_gente >= ESPERA_DE_GENTE or v.oficios.contar()[Oficios.AGRICULTOR] == 0):
+		partes.append(tr("CAMPO_SEM_AGRICULTOR"))
 	partes.append(tr("CAMPO_ALIMENTA") % alimenta(c.area()))
 	if c.chuva:
 		partes.append(tr("CAMPO_CHUVA_USADA"))

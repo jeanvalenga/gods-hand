@@ -224,7 +224,7 @@ DESC_SANTUARIO,Lugar de oração perto das casas. Deixa o deus mais bondoso.
 DESC_TOTEM,Lugar de oração perto das casas. Deixa o deus mais cruel.
 DESC_ARMAZEM,Guarda madeira e pedra perto das obras.
 DESC_CELEIRO,Guarda até 200 de comida. Sem comida ninguém nasce.
-DESC_CAMPO,"Trigo que cresce sozinho até ficar dourado. Aldeões livres colhem, levam pro celeiro e plantam de novo. A chuva adianta um estágio por safra."
+DESC_CAMPO,"Trigo que cresce sozinho até ficar dourado. Agricultores colhem, levam pro celeiro e plantam de novo. A chuva adianta um estágio por safra."
 OBRA_CAMPO_ARANDO,Arando a terra
 OBRA_CAMPO_SEMEANDO,Semeando
 Construir,Construir
@@ -242,3 +242,33 @@ MATERIAL_PEDRA,Pedra
 SALDO_A_CAMINHO,%d a caminho
 SALDO_RESERVADO,%d separada pra obras
 SALDO_SEM_ESPACO,Sem espaço livre
+OFICIO_LIVRE,Livre
+OFICIO_AGRICULTOR,Agricultor
+OFICIO_LENHADOR,Lenhador
+OFICIO_CONSTRUTOR,Construtor
+OFICIO_VIRA_LIVRE,Solte aqui: volta a ser livre
+OFICIO_VIRA_AGRICULTOR,Solte aqui: vira agricultor
+OFICIO_VIRA_LENHADOR,Solte aqui: vira lenhador
+OFICIO_VIRA_CONSTRUTOR,Solte aqui: vira construtor
+OFICIO_JA_LIVRE,Já é livre
+OFICIO_JA_AGRICULTOR,Já é agricultor  •  cuida deste campo primeiro
+OFICIO_JA_LENHADOR,Já é lenhador
+OFICIO_JA_CONSTRUTOR,Já é construtor  •  vai pra esta obra
+MARCO_DICA,Marco da praça  •  clique pra ver os ofícios  •  solte um aldeão aqui pra ele voltar a ser livre
+OFICIOS_TITULO,Ofícios
+OFICIOS_FECHAR,Fechar (Esc)
+OFICIOS_DICA,O + pega um aldeão livre. O − devolve um pra livre.
+OFICIOS_AOS_25,"Com %d moradores dá pra mudar por aqui. Antes disso, solte o aldeão no campo, na mata ou na obra."
+OFICIOS_SEM_LIVRE,Ninguém livre agora. Tire alguém de outro ofício primeiro.
+OFICIOS_NINGUEM,Ninguém nesse ofício agora
+OFICIOS_DICA_MAIS,Um aldeão livre entra no ofício
+OFICIOS_DICA_MENOS,Um aldeão volta a ser livre
+PAINEL_OFICIOS,Agricultores  %d    Lenhadores  %d    Construtores  %d    Livres  %d
+COMIDA_FALTAM_AGRICULTORES,Faltam agricultores  •  solte um aldeão no campo
+CAMPO_SEM_AGRICULTOR,sem agricultor: solte um aldeão aqui
+AVISO_SEM_AGRICULTOR,"Trigo pronto, sem agricultor  •  solte um aldeão no campo"
+AVISO_SEM_PLANTIO,"Campo parado, sem agricultor  •  solte um aldeão nele"
+AURAS,Cor do ofício no chão
+AURAS_SEMPRE,Sempre forte
+AURAS_AO_GERENCIAR,Forte ao mexer com aldeões
+AURAS_DESLIGADAS,Desligada

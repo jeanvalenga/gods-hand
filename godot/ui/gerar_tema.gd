@@ -11,7 +11,7 @@ const PALETA := {
 	"OuroForteHover": "ffdc85", "OuroFortePressionado": "dfa043", "OuroClaro": "ffe1a0",
 	"OuroEscuro": "c59b55", "Tinta": "102739", "Agua": "a9e9df", "Folha": "44bc87", "Brasa": "cb493a",
 	"BrasaEscura": "a63a2e", "BrasaClara": "ffbfaa", "Fogo": "e8833a", "Telha": "c9774a",
-	"Centelha": "cdbbff", "Pelo": "f0a050", "Pergaminho": "f3e6c8", "Sepia": "3a2a1c", "Bronze": "a8742f",
+	"Centelha": "cdbbff", "Safira": "5aa2ee", "Pelo": "f0a050", "Pergaminho": "f3e6c8", "Sepia": "3a2a1c", "Bronze": "a8742f",
 	"DesativadoFundo": "0d2a3a", "DesativadoBorda": "2f4a57", "DesativadoTexto": "6f8a93",
 	"Veu": "03172580", "Sombra": "03111d66", "SombraJanela": "00121c80",
 }

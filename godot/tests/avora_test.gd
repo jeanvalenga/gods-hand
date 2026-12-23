@@ -608,6 +608,10 @@ func testar_aparencia(vila) -> bool:
 		if not is_equal_approx(caixa_mundo.x, 2.6 * tamanho_base) or not is_equal_approx(caixa_mundo.y, 5.5 * tamanho_base * Escala.ALDEAO):
 			print("Caixa de pegar fora da escala B ", caixa_mundo, " base ", tamanho_base)
 			return false
+		# 4A: quem nasce vem sem chapéu; o ofício é que veste.
+		if not corpo.find_children("*", "BoneAttachment3D", true, false).is_empty():
+			return false
+		vila.Aparencia.vestir(corpo, variante % 4)
 		var anexos := corpo.find_children("*", "BoneAttachment3D", true, false)
 		if anexos.is_empty():
 			estilos["sem"] = true
@@ -637,6 +641,8 @@ func testar_rotinas(vila) -> bool:
 	if not testar_aparencia(vila):
 		return false
 	var r = vila.rotinas
+	# 4A: um de cada ofício, para a rotina ter lenhador.
+	vila.oficios.repartir()
 	var estados := {}
 	var interrompeu := false
 	var fonte_interrompida := false
@@ -992,10 +998,15 @@ func testar_obras(vila) -> bool:
 	var equipe := 0
 	var interrompeu := false
 	# A vila de três pessoas agora precisa buscar também o material dos prédios.
+	# 4A: com três, um só construtor levaria mais que o tempo deste caso; os três constroem.
+	if populacao < 16:
+		for m in r.moradores:
+			vila.oficios.dar(m, "construtor")
 	for i in 4200:
 		r.atualizar(0.1)
 		for o in c.obras:
-			var pessoas = r.moradores.filter(func(m): return m.obra == o).size()
+			# 4A: o limite é de construtores; quem só leva material não conta.
+			var pessoas = r.moradores.filter(func(m): return m.obra == o and m.oficio == "construtor").size()
 			if pessoas > 3:
 				return false
 			equipe = maxi(equipe,pessoas)
@@ -1459,12 +1470,13 @@ func testar_revisao() -> bool:
 	v.tutu.ensinar(true)
 	ok = ok and is_equal_approx(v.tutu.bondade,-0.36)
 	var variante: int = m.corpo.get_meta("variante")
+	v.oficios.dar(v.rotinas.moradores[0], "lenhador")
 	jogo.salvar()
 	jogo.free()
 	jogo = await abrir_partida(caminho)
 	v = jogo.vila
 	ok = ok and v.rotinas.moradores[0].corpo.get_meta("variante") == variante
-	ok = ok and v.rotinas.moradores.size() == 15 and v.rotinas.moradores[0].tipo == "pedra"
+	ok = ok and v.rotinas.moradores.size() == 15 and v.rotinas.moradores[0].oficio == "lenhador"
 	ok = ok and v.lume == 1 and v.brasa == 3 and v.rotinas.fe == 60
 	for evento in ["Casa","Carinho","Chuva","Ajudar","Santuário","Vila","Fogo","Totem","Arremessar"]:
 		v.missao(evento)
@@ -1476,6 +1488,7 @@ func testar_revisao() -> bool:
 	antigo.cidades[0].pessoas.resize(3)
 	for morador in antigo.cidades[0].pessoas:
 		morador.erase("tipo")
+		morador.erase("oficio")
 		morador.erase("segurando")
 	ok = ok and jogo.Arquivo.gravar(caminho,antigo)
 	jogo.free()
@@ -2305,6 +2318,7 @@ func testar_tracado(vila) -> bool:
 	var a1 = r.moradores[0]
 	var a2 = r.moradores[1]
 	for m in [a1, a2]:
+		vila.oficios.dar(m, "construtor")
 		m.esperar()
 		m.carga = 0
 		m.madeira = 0
@@ -3831,6 +3845,9 @@ func testar_tempo_livre() -> bool:
 	arvore.position = ponto
 	r.reservas[arvore] = 12
 	r.tentativas.clear()
+	# 4A: quem atende árvore é o lenhador; o livre corta raramente.
+	for x in r.moradores:
+		v.oficios.dar(x, "lenhador")
 	for i in 40:
 		r.atualizar(0.25)
 		if arvore in r.moradores.map(func(x): return x.fonte):

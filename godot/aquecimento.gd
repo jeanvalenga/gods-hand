@@ -43,7 +43,7 @@ func montar(vila: Node3D) -> void:
 		parte.material_override = material
 		add_child(parte)
 	# Os que são desenhados em lote passam por outro caminho na placa.
-	for material in [ceu.material_estrelas, ceu.material_janela]:
+	for material in [ceu.material_estrelas, ceu.material_janela, vila.auras.material_override]:
 		var lote := MultiMesh.new()
 		lote.transform_format = MultiMesh.TRANSFORM_3D
 		lote.use_custom_data = true

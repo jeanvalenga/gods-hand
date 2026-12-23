@@ -397,6 +397,8 @@ func abrir() -> void:
 				break
 			var m = vila.rotinas.nascer(casa)
 			vila.acomodar(m.corpo,m.corpo.position)
+		# 4A: 3 agricultores, 3 lenhadores, 3 construtores e 7 livres.
+		vila.oficios.repartir()
 	# Só um aviso curto quando o save não abriu; o objetivo fica no painel de missões.
 	resumo.text = tr("SAVE_INVALIDO") if d.is_empty() and FileAccess.file_exists(caminho) else ""
 	resumo.visible = not resumo.text.is_empty()

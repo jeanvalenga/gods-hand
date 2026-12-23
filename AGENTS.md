@@ -30,13 +30,15 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**Rodada 4A · ofícios (23 dez, pelo Claude, com revisão separada; falta o GPTÉCO revisar e o Jean jogar)** · `Morador.oficio` ("" livre, agricultor, lenhador, construtor) em `godot/oficios.gd`: dar e tirar, o lugar onde se solta (`lugar_de`), prévia, marco da praça, + e −, divisão inicial (`repartir`) e saves antigos (`migrar`). **`Morador.tipo` agora é só o material da tarefa, não o trabalho da pessoa.** `rotinas.distribuir` manda cada um pro seu ofício e, com quem sobrou, faz o serviço de livre; `convocar_obras(..., ajuda)` separa construtor de ajudante (40%, um por obra: `obra.ajudante`). `campos.sustentam` conta gente e campo (`POR_AGRICULTOR`); `campos.socorrer` é a ajuda de 4 de trigo por crise (`cidade.socorro`). Auras num lote só (`auras.gd`, `aura.gdshader`), painel em `ui/painel_oficios.gd`. Mecânica nova pergunta `deus.sabe("nome")`: na campanha é sempre sim. Save na mesma versão, campos opcionais. Teste de obra, corte ou campo precisa dar o ofício (`v.oficios.dar`). Suíte `oficios_test`; OFI-01 a OFI-16 na [bateria](testes/bateria-jogando.md).
+
 **Construir em cima de gente (23 dez, pelo Claude, com revisão separada; falta o GPTÉCO revisar e o Jean jogar)** · Gente e Tutu nunca invalidam o molde. `rotinas.esvaziar_lotes` tira quem está no lote e a obra espera `obra.vazio` (menos campo e estrada). Sistema novo que chame gente pra obra precisa respeitar `rotinas.esperando_sair`. Suíte `lote_ocupado_test`; OBR-22 na [bateria](testes/bateria-jogando.md).
 
 **Campo recusado no canto entre dois campos (23 dez, pelo Claude; falta o GPTÉCO revisar e o Jean jogar)** · O molde de campo confere o quadrado girado dele (`lote_no_campo`), não a caixa alinhada ao mundo, e gente não impede campo. Os outros prédios seguem pela caixa. Recusa nova em `validar_predio` sempre preenche `motivo_predio`. `testar_canto` em `campo_test`; CMP-24 na [bateria](testes/bateria-jogando.md).
 
 **Estrada recusada ao lado de casa girada (23 dez, pelo Claude; falta o GPTÉCO revisar e o Jean jogar)** · `vila.fixos` guarda caixas alinhadas ao mundo; com o prédio girado, o canto da caixa cobria a rua ao lado e `construcao.livre` recusava a estrada. A estrada agora confere o lote girado de verdade (`encosta_no_lote`, `no_lote_girado`). Suíte `estrada_test`; EST-18 na [bateria](testes/bateria-jogando.md).
 
-**Fase 3 aprovada pelo GPTÉCO em 23 dez (até 32cc1d9); falta o Jean jogar** · O desenho da Fase 4 foi aprovado em 23 dez: [decisões](planejamento.md#decisões-da-fase-4-23-dez) e [rodadas](ideias/22-plano-fase4.md). O código da 4A espera o Jean mandar começar.
+**Fase 3 aprovada pelo GPTÉCO em 23 dez (até 32cc1d9); falta o Jean jogar** · O desenho da Fase 4 foi aprovado em 23 dez: [decisões](planejamento.md#decisões-da-fase-4-23-dez) e [rodadas](ideias/22-plano-fase4.md). A 4A está na main; a 4B espera o Jean jogar e mandar.
 
 **Rodada 3E (23 dez, pelo Claude; aprovada pelo GPTÉCO, falta o Jean jogar). Fecha a Fase 3** · A vila come: `celeiros.comer` desconta a cada 5 s (cada morador conta 1, 48 fazem uma unidade: 0,25 por minuto) do celeiro mais cheio; a refeição no meio vai no save (`refeicao`). Aviso em `celeiros.alerta`: "pouca" (amarelo) com menos de 10 min de comida **e** campos de menos (`campos.sustentam` abaixo da população; some com 12 min), "acabou" (vermelho) em zero; caixa `rotinas.aviso_comida` abaixo do painel, com a orientação. O primeiro campo da partida nasce verde uma vez só (`cidade.campo_verde_dado`, no save; save antigo com campo pronto conta como usado). `campos.alimenta` passou a 8 por campo (medido, com a noite). Teste que conta feixes desliga com `celeiros.consumindo = false`. Suíte `consumo_test`; o `equilibrio_test` agora planta e come. Próxima: Fase 4, depois do ok do Jean.
 
@@ -189,6 +191,7 @@ godot --headless --path godot --script res://tests/render_test.gd
 godot --headless --path godot --script res://tests/lenha_test.gd
 godot --headless --path godot --script res://tests/armazens_test.gd
 godot --headless --path godot --script res://tests/suprimentos_test.gd
+godot --headless --path godot --script res://tests/oficios_test.gd
 godot --headless --path godot --script res://tests/demolicao_test.gd
 godot --headless --path godot --script res://tests/salvar_test.gd
 godot --headless --path godot --script res://tests/chao_test.gd

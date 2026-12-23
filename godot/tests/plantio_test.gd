@@ -41,6 +41,9 @@ func ilha():
 			break
 		var m = v.rotinas.nascer(casa)
 		v.acomodar(m.corpo, m.corpo.position)
+	# 4A: só agricultor trabalha no campo.
+	for m in v.rotinas.moradores:
+		v.oficios.dar(m, "agricultor")
 	parado.clear()
 	pior_parado = 0.0
 	return v
@@ -180,7 +183,8 @@ func testar_equipes() -> void:
 		maximo = maxi(maximo, por_campo.reduce(func(a, b): return a + b, 0))
 		if por_campo.max() == 2 and por_campo.min() == 0:
 			primeiros_ok = false
-	conferir(maximo == 6, "Com 16 moradores, no máximo 6 nos campos (%d)" % maximo)
+	# 4A: caiu o teto de 40% da vila; quem limita são os agricultores e as vagas de cada campo.
+	conferir(maximo == 8, "16 agricultores e 4 campos de 2 vagas: 8 nos campos (%d)" % maximo)
 	conferir(primeiros_ok, "Cada campo ganha o primeiro antes de algum ganhar o segundo")
 	v.queue_free()
 	await process_frame

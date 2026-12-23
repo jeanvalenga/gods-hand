@@ -50,6 +50,20 @@ func jogador(v, pop: int) -> void:
 	var campos = v.campos
 	if v.tempo >= 60 and campos.em_obra.is_empty() and campos.lista.size()*8 < pop:
 		construir(v,"Campo",v.celeiros.inicial.position)
+	# 4A: a partida começa com 3 de cada; daí em diante quem planta é gente que o jogador escolhe.
+	if v.tempo >= 60 and not ("--sem-designar" in OS.get_cmdline_user_args()):
+		designar(v,"agricultor",mini(ceili(pop/5.0),campos.lista.size()*2))
+		designar(v,"lenhador",ceili(pop/10.0)+1)
+		designar(v,"construtor",ceili(pop/7.0))
+
+# O jogador solta livres no trabalho até ter essa quantidade.
+func designar(v, oficio: String, quantos: int) -> void:
+	if v.oficios.contar()[oficio] >= quantos:
+		return
+	for m in v.rotinas.moradores:
+		if m.oficio == "" and v.oficios.disponivel(m):
+			v.oficios.dar(m,oficio)
+			return
 
 # Comparar valores da logística, nunca IDs locais do motor.
 func estado(v) -> Array:
@@ -145,10 +159,10 @@ func simular(semente: int, cena: bool) -> void:
 				if v.armazens.total("madeira",true)==0 and c.obras.any(func(o):
 					return v.suprimentos.falta(o,"madeira",r.moradores.filter(func(m):return m.obra==o))>0):
 					sem_madeira += 1
-		var livres: int = r.limite_lenhadores()
+		var livres: int = v.oficios.contar().lenhador
 		vagas += livres
 		for m in r.moradores:
-			if m.tipo=="madeira" and m.fonte and not m.saldo:
+			if m.oficio=="lenhador" and (m.fonte or m.carga > 0):
 				livres -= 1
 		ociosos += maxi(0,livres)
 		var abertas: Array = c.obras.duplicate()
@@ -180,7 +194,7 @@ func simular(semente: int, cena: bool) -> void:
 	print("Falta de madeira %d/%d passos com obra aberta (%.2f%%)" % [sem_madeira,ativos,100.0*sem_madeira/maxi(1,ativos)])
 	print("Informativo: espera partida %.2f%% ativa %.2f%% ociosidade %.2f%%" % [100.0*espera/maxi(1,passos),100.0*espera/maxi(1,ativos),100.0*ociosos/vagas])
 	print("RESULTADO ",semente," ",marcos," casas ",casas," população final ",r.moradores.size())
-	print("Comida: primeira entrega %.1f min, primeira falta %.1f min, %.1f min sem comida até os 40, %d campos" % [primeira_entrega/60,primeira_falta/60,sem_comida*DT/60,v.campos.lista.size()])
+	print("Comida: primeira entrega %.1f min, primeira falta %.1f min, %.1f min sem comida até os 40, %d campos, ofícios %s" % [primeira_entrega/60,primeira_falta/60,sem_comida*DT/60,v.campos.lista.size(),v.oficios.contar()])
 	if not cena:
 		if primeira_entrega >= primeira_falta or sem_comida*DT > 120:
 			push_error("Semente %d: a primeira colheita tem de chegar antes de a comida acabar, com menos de 2 min de falta até os 40" % semente)
@@ -238,7 +252,10 @@ func equipe_completa() -> void:
 	await process_frame
 
 func executar() -> void:
-	for s in [17,42,93]:
+	var sementes := [17,42,93]
+	if OS.get_environment("SEMENTE") != "":
+		sementes = [int(OS.get_environment("SEMENTE"))]
+	for s in sementes:
 		await simular(s,"--cena" in OS.get_cmdline_user_args())
 	await equipe_completa()
 	if sucesso:

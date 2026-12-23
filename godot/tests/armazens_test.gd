@@ -18,6 +18,9 @@ func ilha():
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
+	# 4A: sem livres catando pedra, a conta do armazém fica só da obra.
+	for m in v.rotinas.moradores:
+		v.oficios.dar(m, "construtor")
 	return v
 
 func carregar(d: Dictionary):
@@ -380,6 +383,7 @@ func testar_revisao_gpt_rodada_d() -> void:
 	r = v.rotinas
 	l = v.lenha
 	for x in r.moradores:
+		v.oficios.dar(x, "lenhador")
 		x.esperar()
 		x.estado = "livre"
 		x.tempo = 20

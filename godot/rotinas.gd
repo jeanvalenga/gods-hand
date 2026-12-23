@@ -1,12 +1,21 @@
 extends RefCounted
 
 const Escala = preload("res://escala.gd")
+const Oficios = preload("res://oficios.gd")
 const HUD = preload("res://hud.gd")
 
 class Morador:
 	var corpo: Node3D
 	# Entrada da casa onde mora (R13). Nulo: sem casa, descansa na praça.
 	var casa: Node3D
+	# 4A: "" (livre), "agricultor", "lenhador" ou "construtor" (oficios.gd). `tipo` é só o material da tarefa atual.
+	var oficio := ""
+	var campo_preferido: RefCounted
+	# Acabou de ser solto num lugar de trabalho: começa logo, sem descanso nem reza antes.
+	var recem := false
+	var obra_pedida := {}
+	# Livre trazendo trigo na crise de comida (campos.socorrer).
+	var socorro := false
 	var tipo: String
 	var entrega: RefCounted:
 		set(n):
@@ -126,6 +135,7 @@ class Morador:
 			suprimentos.interromper(self)
 		entrega = null
 		campo = null
+		socorro = false
 		if chamas:
 			chamas.queue_free()
 			chamas = null
@@ -143,7 +153,7 @@ class Morador:
 		sem_tarefa = false
 		corpo.show()
 		brilho.emitting = false
-		tempo = randf_range(1, 5)
+		tempo = 0.2 if recem else randf_range(1, 5)
 		caminho.clear()
 		fonte = null
 		obra = {}
@@ -847,9 +857,7 @@ func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	m.brilho.scale_amount_max = 0.16
 	m.corpo.add_child(m.brilho)
 	m.casa = entrada
-	m.tipo = "pedra" if moradores.size() % 3 == 1 else "madeira"
-	if not tipo.is_empty():
-		m.tipo = tipo
+	m.tipo = tipo if not tipo.is_empty() else "madeira"
 	m.tempo = (moradores.size() % 3) * 0.5 + 0.3
 	m.pacote.position = Morador.PACOTE_LOCAL
 	m.pacote.hide()
@@ -1275,8 +1283,13 @@ func reservar(livres: Array[Morador], tarefa: Node3D, alvo: Vector3, estado: Str
 	tentativas[chave] = fila
 	return null
 
+func construtor(m: Morador) -> bool:
+	return m.oficio == Oficios.CONSTRUTOR
+
 # so: só essa obra (o parado testado pra uma obra sem ninguém não vai completar outra).
-func convocar_obras(livres: Array[Morador], so := {}) -> void:
+# ajuda (4A): quem chama não é construtor. Leva o material que falta e, numa obra sem construtor, um só
+# trabalha, a 40% (Oficios.RITMO_DO_AJUDANTE). Construtor que chega manda o ajudante embora.
+func convocar_obras(livres: Array[Morador], so := {}, ajuda := false) -> void:
 	var c = vila.construcao
 	var logistica = vila.suprimentos
 	# Ordem de confirmação. Cada vaga reserva no máximo uma carga real.
@@ -1288,7 +1301,9 @@ func convocar_obras(livres: Array[Morador], so := {}) -> void:
 		var estrada: bool = obra.tipo == "Estrada"
 		var equipe := moradores.filter(func(m): return m.obra == obra)
 		var limite: int = EQUIPE_ESTRADA if estrada else c.fichas[obra.tipo].construtores
-		while equipe.size() < limite and not livres.is_empty() and orcamento > 0:
+		if ajuda and estrada:
+			limite = 1
+		while (equipe if ajuda else equipe.filter(construtor)).size() < limite and not livres.is_empty() and orcamento > 0:
 			var vaga := 0
 			var destino: Vector3
 			var pedido := {}
@@ -1321,7 +1336,11 @@ func convocar_obras(livres: Array[Morador], so := {}) -> void:
 							if not pedido.is_empty():
 								break
 					if pedido.is_empty():
-						break
+						# 4A: o que falta já vem com os outros. O construtor vai na frente e espera na obra.
+						if ajuda or not logistica.a_caminho(obra, equipe):
+							break
+				elif ajuda and not equipe.is_empty():
+					break
 			var estado := "canteiro"
 			if not pedido.is_empty():
 				estado = "madeira_obra" if estrada else "retirar"
@@ -1436,7 +1455,7 @@ func liberar_parados_para_obras() -> void:
 			continue
 		m.estado = "livre"
 		var teste: Array[Morador] = [m]
-		convocar_obras(teste, obra)
+		convocar_obras(teste, obra, not construtor(m))
 		if m.obra.is_empty():
 			# A obra não aceitou (rota em pausa, material que não existe...): não larga nada.
 			m.estado = "espera"
@@ -1484,36 +1503,45 @@ func chao_perto(centro: Vector3) -> Vector3:
 				return solo
 	return Vector3.INF
 
-# Regra temporária até a profissão da 4.2. Contar desde a reserva do
-# tronco até o fim do corte, sem limitar o transporte de pilhas.
-func limite_lenhadores() -> int:
-	return maxi(2, floori(moradores.size() / 10.0))
+# 4A: o corte é do lenhador. Quem não é corta raramente: um por vez na vila, com este descanso (segundos).
+const DESCANSO_DO_CORTE_RARO := 90.0
+var proximo_corte_raro := DESCANSO_DO_CORTE_RARO
 
 # Item 24: segundos de chão até a árvore solta virar serviço de corte.
 const CAIDA_VIRA_SERVICO := 20.0
+
+# O que uma rodada de distribuição vai gastando: espaço nos armazéns e fontes já com alguém.
+var espaco_madeira := 0
+var espaco_pedra := 0
+var ocupadas := {}
+# Sobrou serviço que esta rodada não alcançou: ninguém sai para passear antes da próxima.
+var falta_tentar := false
 
 func distribuir() -> void:
 	proxima_rodada = relogio + INTERVALO
 	esvaziar_lotes()
 	orcamento = 4
+	falta_tentar = false
+	ocupadas.clear()
+	espaco_madeira = vila.armazens.vagas("madeira",false)
+	espaco_pedra = vila.armazens.vagas("pedra")
 	var livres: Array[Morador] = []
-	var ocupadas := {}
-	var lenha = vila.lenha
-	var vagas := limite_lenhadores()
-	var espaco: int = vila.armazens.vagas("madeira",false)
-	var pedras: int = vila.armazens.vagas("pedra")
+	var corte_raro := relogio >= proximo_corte_raro
 	for m in moradores:
 		# A meta já inclui as unidades cortadas durante esta viagem.
 		if m.tipo == "madeira":
-			espaco -= maxi(m.carga, m.meta_corte)
+			espaco_madeira -= maxi(m.carga, m.meta_corte)
 			if m.fonte and not m.saldo:
-				vagas -= 1
-				if m.fonte in lenha.caidas:
-					espaco -= lenha.rendimento(m.fonte)
+				if m.fonte in vila.lenha.caidas:
+					espaco_madeira -= vila.lenha.rendimento(m.fonte)
+				elif m.oficio != Oficios.LENHADOR:
+					corte_raro = false
 			elif m.saldo:
-				espaco -= m.saldo.reservas.get(m.get_instance_id(), 0)
+				espaco_madeira -= m.saldo.reservas.get(m.get_instance_id(), 0)
 		elif m.saldo:
-			pedras -= m.saldo.reservas.get(m.get_instance_id(),0)
+			espaco_pedra -= m.saldo.reservas.get(m.get_instance_id(),0)
+		elif m.fonte:
+			espaco_pedra -= CARGA_DE_PEDRA
 		if not m.obra.is_empty() or m.campo or m.trigo > 0 or ((m.carga or m.madeira) and not m.fonte):
 			continue
 		if m.fonte:
@@ -1523,6 +1551,7 @@ func distribuir() -> void:
 	for chave in tentativas.keys():
 		if not is_instance_id_valid(chave) or relogio > tentativas[chave].depois + 30:
 			tentativas.erase(chave)
+	vila.campos.conferir_gente()
 	if noite:
 		# 3A (Jean e GPTÉCO, 22 dez): de noite ninguém pega tarefa nova (obra, corte, coleta).
 		# Quem já leva uma carga termina a entrega antes; quem está livre vai pra casa ou pra praça.
@@ -1545,124 +1574,185 @@ func distribuir() -> void:
 	if livres.is_empty():
 		liberar_parados_para_obras()
 		return
-	# 3D: os campos chamam primeiro, com teto por campo e na vila toda (campos.PARTE_NO_CAMPO).
-	vila.campos.convocar(livres)
-	convocar_obras(livres)
+	# 4A: primeiro cada um no seu ofício. Quem fica sem serviço ajuda junto com os livres.
+	var equipes := {}
+	for oficio in [Oficios.LIVRE] + Oficios.TODOS:
+		var grupo: Array[Morador] = []
+		equipes[oficio] = grupo
+	for m in livres:
+		equipes[m.oficio].append(m)
+	vila.campos.convocar(equipes[Oficios.AGRICULTOR])
+	for m in equipes[Oficios.CONSTRUTOR].duplicate():
+		# Solto em cima de uma obra: vai pra ela, se ainda couber.
+		if not m.obra_pedida.is_empty():
+			if m.obra_pedida in vila.construcao.obras:
+				var ele: Array[Morador] = [m]
+				convocar_obras(ele, m.obra_pedida)
+				if ele.is_empty():
+					equipes[Oficios.CONSTRUTOR].erase(m)
+			m.obra_pedida = {}
+	convocar_obras(equipes[Oficios.CONSTRUTOR])
+	if not equipes[Oficios.LENHADOR].is_empty():
+		buscar_troncos(equipes[Oficios.LENHADOR], false)
+		cortar_arvores(equipes[Oficios.LENHADOR], 1000)
+	var ajudantes: Array[Morador] = []
+	for oficio in equipes:
+		ajudantes.append_array(equipes[oficio])
+	vila.campos.socorrer(ajudantes)
+	convocar_obras(ajudantes, {}, true)
 	# 3ª revisão do GPT: obra que continuou sem equipe (o livre está longe e não alcança) chama um parado.
 	liberar_parados_para_obras()
-	if livres.is_empty():
+	if ajudantes.is_empty():
 		return
-	# Uma fila curta para troncos em repouso e pilhas, separada da extração normal.
-	var madeira := livres.filter(func(m): return m.tipo == "madeira")
-	if not madeira.is_empty() and (not lenha.caidas.is_empty() or not lenha.pilhas.is_empty()):
-		var fila: Array = lenha.caidas.keys()
-		for n in lenha.pilhas:
-			# Item 5: com os armazéns cheios ninguém junta pilha (nem pra levar pro pátio).
-			if lenha.pilhas[n].tipo == "madeira" and espaco > 0:
-				fila.append(n)
-		var centro: Vector3 = vila.get_node("Deposito").position
-		fila.sort_custom(func(a,b):
-			# Item 5: abriu vaga, as pilhas do pátio vão primeiro.
-			var pa: bool = a in lenha.pilhas and a.get_meta("patio", false)
-			if pa != (b in lenha.pilhas and b.get_meta("patio", false)):
-				return pa
-			if (a in lenha.caidas) != (b in lenha.caidas):
-				return a in lenha.caidas
-			var rua: bool = lenha.na_rua(a)
-			if rua != lenha.na_rua(b):
-				return rua
-			return a.position.distance_squared_to(centro) < b.position.distance_squared_to(centro))
-		for n in fila:
-			if madeira.is_empty() or orcamento <= 0:
-				break
-			if n in ocupadas or n == vila.segurado or n == vila.tutu.carga or n == vila.tutu.arvore or n in vila.voos or n in vila.milagres.incendios:
-				continue
-			# Itens 5 e 24: tronco caído também só vira serviço com espaço pra guardar a madeira,
-			# e só depois de um tempo no chão (até lá é só obstáculo, os aldeões desviam).
-			if n in lenha.caidas and (vagas <= 0 or espaco <= 0 or relogio - n.get_meta("caiu_em", -INF) < CAIDA_VIRA_SERVICO):
-				continue
-			if n in lenha.pilhas and (espaco <= 0 or lenha.pilhas[n].reservado >= lenha.pilhas[n].quantidade):
-				continue
-			var coletor := reservar(madeira, n, n.position, "buscar")
-			if coletor:
-				livres.erase(coletor)
-				if n in lenha.caidas:
-					vagas -= 1
-					espaco -= lenha.rendimento(n)
-					lenha.atribuir(coletor,n)
-				else:
-					lenha.atribuir(coletor,n,mini(lenha.CARGA, espaco))
-					espaco -= coletor.saldo.reservas[coletor.get_instance_id()]
-	if livres.is_empty() or orcamento <= 0:
-		return
-	if pedras > 0 and not lenha.pilhas.is_empty():
-		var carregadores := livres.filter(func(m): return m.tipo == "pedra")
-		# Item 5: as pilhas de pedra do pátio vão primeiro.
-		var de_pedra: Array = lenha.pilhas.keys()
-		de_pedra.sort_custom(func(a,b): return a.get_meta("patio", false) and not b.get_meta("patio", false))
-		for n in de_pedra:
-			if pedras <= 0 or carregadores.is_empty() or orcamento <= 0:
-				break
-			if lenha.pilhas[n].tipo != "pedra" or lenha.pilhas[n].reservado >= lenha.pilhas[n].quantidade or n in ocupadas or n == vila.segurado or n in vila.voos:
-				continue
-			var coletor := reservar(carregadores,n,n.position,"buscar")
-			if coletor:
-				livres.erase(coletor)
-				lenha.atribuir(coletor,n,mini(3,pedras))
-				pedras -= coletor.saldo.reservas[coletor.get_instance_id()]
-	var fontes := {"madeira": [], "pedra": []}
-	for n in reservas:
-		if n in lenha.caidas or n in ocupadas or reservas[n] <= 0 or n == vila.segurado or n == vila.tutu.carga or n in vila.voos or n in vila.milagres.incendios:
-			continue
-		if tentativas.has(n.get_instance_id()) and tentativas[n.get_instance_id()].depois > relogio:
-			continue
-		if n.scene_file_path.ends_with("/pedra.glb"):
-			if pedras > 0:
-				fontes.pedra.append(n)
-		elif espaco > 0 and vagas > 0:
-			fontes.madeira.append(n)
+	buscar_troncos(ajudantes, true)
 	# Alternar para que a fila de madeira nunca monopolize as buscas.
 	var tipos := ["madeira", "pedra"]
 	if primeiro_tipo == "pedra":
 		tipos.reverse()
 	primeiro_tipo = tipos[1]
-	var voltas := 6
 	for tipo in tipos:
-		var aptos := livres.filter(func(m): return m.tipo == tipo)
-		var aguardando := false
-		while not aptos.is_empty() and not fontes[tipo].is_empty() and orcamento > 0:
-			# Prioriza uma fonte próxima, depois compara as rotas do trio.
-			var p := plano(aptos[0].corpo.position)
-			var alvo: Node3D
-			var menor := INF
-			for n in fontes[tipo]:
-				var d := p.distance_squared_to(plano(n.position))
-				if d < menor:
-					menor = d
-					alvo = n
-			fontes[tipo].erase(alvo)
-			var escolhido := reservar(aptos, alvo, alvo.position, "buscar")
-			if escolhido:
-				escolhido.fonte = alvo
-				if tipo == "madeira":
-					vagas -= 1
-					escolhido.meta_corte = mini(espaco, lenha.rendimento(alvo))
-					espaco -= escolhido.meta_corte
-					if vagas == 0 or espaco <= 0:
-						fontes.madeira.clear()
-			elif tentativas[alvo.get_instance_id()].rodadas > 0:
-				aguardando = true
-		if fontes[tipo].is_empty() and not aguardando:
-			for m in aptos:
-				if m.estado == "livre" and voltas > 0 and relogio - m.casa_falhou_em <= 60:
-					voltas -= 1
-					iniciar_passeio(m)
-				elif m.estado == "livre" and voltas > 0:
-					voltas -= 1
-					m.sem_tarefa = true
-					if not ir(m, frente_da_casa(m), "voltar"):
-						m.esperar()
-						m.tempo = PAUSA
+		recolher_pilhas(ajudantes, tipo)
+	buscar_pedra(ajudantes)
+	if corte_raro and cortar_arvores(ajudantes, 1) > 0:
+		proximo_corte_raro = relogio + DESCANSO_DO_CORTE_RARO
+	if falta_tentar:
+		return
+	var voltas := 6
+	for m in ajudantes:
+		if m.estado != "livre" or voltas <= 0:
+			continue
+		voltas -= 1
+		if relogio - m.casa_falhou_em <= 60:
+			iniciar_passeio(m)
+			continue
+		m.sem_tarefa = true
+		if not ir(m, frente_da_casa(m), "voltar"):
+			m.esperar()
+			m.tempo = PAUSA
+
+const CARGA_DE_PEDRA := 3
+
+func fonte_ocupada(n: Node3D) -> bool:
+	return n in ocupadas or n == vila.segurado or n == vila.tutu.carga or n == vila.tutu.arvore or n in vila.voos or n in vila.milagres.incendios
+
+# Troncos no chão. Todos para o lenhador; para os outros, só o que fecha uma rua (desobstruir não é corte).
+# Itens 5 e 24: só vira serviço com espaço pra guardar a madeira e depois de um tempo no chão (até lá é
+# só obstáculo, os aldeões desviam).
+func buscar_troncos(gente: Array[Morador], so_na_rua: bool) -> void:
+	var lenha = vila.lenha
+	if gente.is_empty() or espaco_madeira <= 0 or lenha.caidas.is_empty():
+		return
+	var centro: Vector3 = vila.get_node("Deposito").position
+	var fila := []
+	for n in lenha.caidas:
+		var rua: bool = lenha.na_rua(n)
+		if (rua or not so_na_rua) and not fonte_ocupada(n) and relogio - n.get_meta("caiu_em", -INF) >= CAIDA_VIRA_SERVICO:
+			fila.append([not rua, n.position.distance_squared_to(centro), n])
+	fila.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else a[1] < b[1])
+	for item in fila:
+		if gente.is_empty() or espaco_madeira <= 0:
+			return
+		if orcamento <= 0:
+			falta_tentar = true
+			return
+		var n: Node3D = item[2]
+		var coletor := reservar(gente, n, n.position, "buscar")
+		if coletor:
+			coletor.tipo = "madeira"
+			ocupadas[n] = true
+			espaco_madeira -= lenha.rendimento(n)
+			lenha.atribuir(coletor, n)
+
+# Pilhas soltas, as do pátio primeiro (item 5: abriu vaga, elas voltam pro armazém). Cheio, ninguém junta.
+func recolher_pilhas(gente: Array[Morador], tipo: String) -> void:
+	var lenha = vila.lenha
+	var espaco := espaco_madeira if tipo == "madeira" else espaco_pedra
+	if gente.is_empty() or espaco <= 0 or lenha.pilhas.is_empty():
+		return
+	var centro: Vector3 = vila.get_node("Deposito").position
+	var fila := []
+	for n in lenha.pilhas:
+		if lenha.pilhas[n].tipo == tipo and lenha.pilhas[n].reservado < lenha.pilhas[n].quantidade and not fonte_ocupada(n):
+			fila.append([0 if n.get_meta("patio", false) else (1 if lenha.na_rua(n) else 2), n.position.distance_squared_to(centro), n])
+	fila.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else a[1] < b[1])
+	for item in fila:
+		if gente.is_empty() or espaco <= 0:
+			break
+		if orcamento <= 0:
+			falta_tentar = true
+			break
+		var n: Node3D = item[2]
+		var coletor := reservar(gente, n, n.position, "buscar")
+		if coletor:
+			coletor.tipo = tipo
+			lenha.atribuir(coletor, n, mini(CARGA_DE_PEDRA if tipo == "pedra" else lenha.CARGA, espaco))
+			espaco -= coletor.saldo.reservas[coletor.get_instance_id()]
+	if tipo == "madeira":
+		espaco_madeira = espaco
+	else:
+		espaco_pedra = espaco
+
+func fontes_livres(pedra: bool) -> Array[Node3D]:
+	var lista: Array[Node3D] = []
+	for n in reservas:
+		if reservas[n] <= 0 or n.scene_file_path.ends_with("/pedra.glb") != pedra or n in vila.lenha.caidas or fonte_ocupada(n):
+			continue
+		var chave := n.get_instance_id()
+		if tentativas.has(chave) and tentativas[chave].depois > relogio:
+			continue
+		lista.append(n)
+	return lista
+
+# A fonte mais perto do primeiro da fila; o trio mais perto dela compara as rotas (reservar).
+func ir_a_fonte(gente: Array[Morador], fontes: Array[Node3D]) -> Array:
+	var p := plano(gente[0].corpo.position)
+	var alvo: Node3D
+	var menor := INF
+	for n in fontes:
+		var d := p.distance_squared_to(plano(n.position))
+		if d < menor:
+			menor = d
+			alvo = n
+	fontes.erase(alvo)
+	var escolhido := reservar(gente, alvo, alvo.position, "buscar")
+	if escolhido:
+		escolhido.fonte = alvo
+		ocupadas[alvo] = true
+	elif tentativas.get(alvo.get_instance_id(), {rodadas = 0}).rodadas > 0:
+		falta_tentar = true
+	return [escolhido, alvo]
+
+func buscar_pedra(gente: Array[Morador]) -> void:
+	if gente.is_empty() or espaco_pedra <= 0:
+		return
+	var fontes := fontes_livres(true)
+	while not gente.is_empty() and espaco_pedra > 0 and not fontes.is_empty():
+		if orcamento <= 0:
+			falta_tentar = true
+			return
+		var m: Morador = ir_a_fonte(gente, fontes)[0]
+		if m:
+			m.tipo = "pedra"
+			espaco_pedra -= CARGA_DE_PEDRA
+
+# Árvores em pé. Devolve quantos foram cortar.
+func cortar_arvores(gente: Array[Morador], maximo: int) -> int:
+	if gente.is_empty() or espaco_madeira <= 0:
+		return 0
+	var fontes := fontes_livres(false)
+	var foram := 0
+	while not gente.is_empty() and espaco_madeira > 0 and foram < maximo and not fontes.is_empty():
+		if orcamento <= 0:
+			falta_tentar = true
+			break
+		var ida := ir_a_fonte(gente, fontes)
+		var m: Morador = ida[0]
+		if m:
+			m.tipo = "madeira"
+			m.meta_corte = mini(espaco_madeira, vila.lenha.rendimento(ida[1]))
+			espaco_madeira -= m.meta_corte
+			foram += 1
+	return foram
 
 func plano(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z)
@@ -2155,7 +2245,9 @@ func ponto_adiante(caminho: PackedVector2Array, p: Vector2, alcance: float) -> V
 
 func posto_de_obra(obra: Dictionary, i: int) -> Vector3:
 	var raio: float = vila.construcao.fichas[obra.tipo].raio_mundo() * sqrt(2.0) + 0.9 * Escala.ALDEAO
-	var angulo: float = obra.modelo.rotation.y + TAU*i/maxi(3, vila.construcao.fichas[obra.tipo].construtores) + 0.4
+	var n := maxi(3, vila.construcao.fichas[obra.tipo].construtores)
+	# Quem passa da equipe (carregadores, 4A) fica entre dois postos.
+	var angulo: float = obra.modelo.rotation.y + TAU*(i + (0.5 if i >= n else 0.0))/n + 0.4
 	return obra.alvo + Vector3(sin(angulo),0,cos(angulo))*raio
 
 # Estrada: cada aldeão fica ao lado do seu trecho, alternando o lado da rua.
@@ -2226,9 +2318,18 @@ const GANHO_POR_CONSTRUTOR := [1.0, 0.8, 0.6, 0.4]
 func ritmo_da_equipe(obra: Dictionary) -> float:
 	if obra.get("ritmo_em", -1.0) != relogio:
 		var n := 0
+		var equipe := []
+		obra.ajudante = 0
 		for outro in moradores:
-			if outro.obra == obra and outro.estado == "construir":
-				n += 1
+			if outro.obra == obra:
+				equipe.append(outro)
+				if outro.estado == "construir":
+					if construtor(outro):
+						n += 1
+					elif obra.ajudante == 0:
+						obra.ajudante = outro.get_instance_id()
+		obra.no_posto = n
+		obra.sem_frete = not vila.suprimentos.a_caminho(obra, equipe)
 		n = maxi(n, 1)
 		var soma := 0.0
 		for i in n:
@@ -2238,12 +2339,21 @@ func ritmo_da_equipe(obra: Dictionary) -> float:
 	return obra.ritmo
 
 # Pega o primeiro trecho livre da estrada. Se ele precisa de madeira e o aldeão não tem, passa no armazém antes.
+# 4A: o ajudante sai quando a obra já tem quem construa, ou quando o campo chama o agricultor à toa.
+func dispensado(m: Morador, obra: Dictionary) -> bool:
+	if m.oficio == Oficios.AGRICULTOR and vila.campos.chamando:
+		return true
+	return moradores.any(func(outro): return outro != m and outro.obra == obra and outro.estado == "construir")
+
 func pegar_trecho(m: Morador, obra: Dictionary) -> bool:
 	var c = vila.construcao
 	if plano(m.corpo.position).distance_to(plano(obra.alvo)) >= 140:
 		return false
+	# O campo chama: o agricultor à toa larga a estrada no fim do trecho.
+	if m.oficio == Oficios.AGRICULTOR and vila.campos.chamando:
+		return false
 	var equipe := moradores.filter(func(outro): return outro != m and outro.obra == obra)
-	if equipe.size() >= EQUIPE_ESTRADA:
+	if equipe.size() >= EQUIPE_ESTRADA or (not construtor(m) and not equipe.is_empty()):
 		return false
 	var achado := trecho_com_acesso(obra, equipe.map(func(outro): return outro.trecho), equipe.is_empty())
 	var k: int = achado[0]
@@ -2297,7 +2407,7 @@ func construir_estrada(m: Morador, dt: float) -> void:
 			m.madeira -= 1
 			mostrar_pacote(m)
 		c.pagar_trecho(obra, k)
-	if c.trabalhar_trecho(obra, k, dt, m.corpo.position) <= 0.0 and obra.feitos[k] < c.TRABALHO_TRECHO:
+	if c.trabalhar_trecho(obra, k, dt * (1.0 if construtor(m) else Oficios.RITMO_DO_AJUDANTE), m.corpo.position) <= 0.0 and obra.feitos[k] < c.TRABALHO_TRECHO:
 		# Ficou longe do trecho (desvio no caminho): chega mais perto.
 		if not ir(m, c.alvo_do_trecho(obra, k), "canteiro") or m.caminho.size() <= 1:
 			m.esperar()
@@ -2330,6 +2440,10 @@ func decidir(m: Morador) -> void:
 	if m.madeira > 0:
 		# Sobrou madeira da estrada: devolve no armazém.
 		vila.armazens.despachar(m)
+		return
+	if m.recem:
+		m.recem = false
+		m.estado = "livre"
 		return
 	var rezando := oracao_cheia()
 	var primeira_reza := moradores.find(m) == 2 and not m.ja_rezou
@@ -2478,6 +2592,9 @@ func andar(m: Morador, dt: float) -> void:
 				vila.suprimentos.entregar(m)
 				if m.obra.is_empty():
 					return
+			if m.trecho < 0 and not construtor(m) and dispensado(m, m.obra):
+				m.esperar()
+				return
 			frente = plano(m.obra.alvo if m.trecho < 0 else vila.construcao.alvo_do_trecho(m.obra, m.trecho)) - q
 			m.direcao_final = atan2(frente.x,frente.y)
 			m.estado = "construir"
@@ -2734,7 +2851,22 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		construir_estrada(m, dt)
 		return
 	if m.estado == "construir":
-		vila.construcao.trabalhar(m.obra,dt * ritmo_da_equipe(m.obra))
+		var ritmo := ritmo_da_equipe(m.obra)
+		if not construtor(m):
+			ritmo = Oficios.RITMO_DO_AJUDANTE
+			# Um só, com o material todo ali. Vale também pra quem deixou de ser construtor no meio da obra.
+			if m.obra.no_posto > 0 or m.obra.ajudante != m.get_instance_id() or m.obra.entregue != m.obra.custo or (m.oficio == Oficios.AGRICULTOR and vila.campos.chamando):
+				m.esperar()
+				return
+		elif m.obra.entregue != m.obra.custo:
+			# Chegou antes do material. Se o frete se perdeu no caminho, volta pra fila e busca ele mesmo.
+			if m.obra.sem_frete:
+				m.esperar()
+			else:
+				m.animar("Man_Idle")
+			return
+		m.animar("Man_Clapping")
+		vila.construcao.trabalhar(m.obra,dt * ritmo)
 		if m.obra.feito >= m.obra.total or m.obra.get("parada", false):
 			m.esperar()
 		return
@@ -2817,7 +2949,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			m.carga += 1
 			mostrar_pacote(m)
 			m.tempo = 2
-			if reservas[m.fonte] == 0 or m.carga >= (3 if m.tipo == "pedra" else m.meta_corte):
+			if reservas[m.fonte] == 0 or m.carga >= (CARGA_DE_PEDRA if m.tipo == "pedra" else m.meta_corte):
 				m.fonte = null
 				m.esperar()
 				decidir(m)
@@ -2870,7 +3002,8 @@ func texto_populacao() -> String:
 func mostrar_detalhe(cursor: Vector2) -> void:
 	var em_cima := painel.visible and painel.get_global_rect().has_point(cursor)
 	if em_cima:
-		detalhe.text = texto_populacao() + "\n" + vila.celeiros.texto_da_cobertura()
+		var n: Dictionary = vila.oficios.contar()
+		detalhe.text = texto_populacao() + "\n" + tr("PAINEL_OFICIOS") % [n[Oficios.AGRICULTOR], n[Oficios.LENHADOR], n[Oficios.CONSTRUTOR], n[Oficios.LIVRE]] + "\n" + vila.celeiros.texto_da_cobertura()
 		var acima: Label = aviso_comida if aviso_comida.visible else painel
 		detalhe.position = acima.position + Vector2(0, acima.get_combined_minimum_size().y + 6)
 	detalhe.visible = em_cima
@@ -2879,10 +3012,12 @@ func mostrar_detalhe(cursor: Vector2) -> void:
 # Fase 4). As bordas seguem o guia de estilo (crise).
 func mostrar_aviso_comida() -> void:
 	var nivel: String = vila.celeiros.alerta()
-	aviso_comida.visible = nivel != ""
-	if nivel == "":
+	# 4A: trigo pronto (ou campo por plantar) sem agricultor avisa antes de a comida ficar curta.
+	var campo_parado: String = vila.campos.aviso_de_gente() if nivel == "" else ""
+	aviso_comida.visible = nivel != "" or campo_parado != ""
+	if not aviso_comida.visible:
 		return
-	aviso_comida.text = vila.celeiros.texto_do_alerta(nivel)
+	aviso_comida.text = vila.celeiros.texto_do_alerta(nivel) if nivel != "" else campo_parado
 	aviso_comida.theme_type_variation = "CaixaRecusa" if nivel == "acabou" else "CaixaAviso"
 	aviso_comida.position = painel.position + Vector2(0, painel.get_combined_minimum_size().y + 6)
 	aviso_comida.reset_size()

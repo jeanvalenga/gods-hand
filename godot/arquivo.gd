@@ -19,6 +19,7 @@ static func capturar(v) -> Dictionary:
 	if v.celeiros.inicial:
 		cidade.celeiro_inicial = v.celeiros.dados(v.celeiros.inicial)
 		cidade.celeiro_inicial.pose = v.celeiros.inicial.transform
+	cidade.marco = v.oficios.marco.position
 	# 3E: a refeição em andamento.
 	cidade.refeicao = v.celeiros.dados_da_refeicao()
 	if t.armazem:
@@ -87,6 +88,12 @@ static func capturar(v) -> Dictionary:
 		# 3D: trigo nas costas. Quem estava no campo ou na entrega volta em pé no lugar e retoma sozinho.
 		if m.trigo > 0:
 			cidade.pessoas.back().trigo = m.trigo
+		# 4A: ofício (vazio é livre) e o campo onde o agricultor foi solto, pela obra dele.
+		cidade.pessoas.back().oficio = m.oficio
+		if m.campo_preferido:
+			for i in v.construcao.historico.size():
+				if v.construcao.historico[i].modelo == m.campo_preferido.no:
+					cidade.pessoas.back().campo_preferido = i
 		if not m.frete.is_empty() or (m.trecho >= 0 and m.madeira > 0 and not m.obra.is_empty()):
 			cidade.pessoas.back().frete = v.suprimentos.dados(m,indices)
 			# Remover a chave transitória. A viagem recria a reserva com o novo id.
@@ -228,6 +235,9 @@ static func restaurar(v, d: Dictionary) -> bool:
 		m.trigo = p.get("trigo", 0)
 		m.viagens = p.viagens
 		m.ja_rezou = p.rezou
+		if p.has("oficio"):
+			var preferido: int = p.get("campo_preferido", -1)
+			v.oficios.dar(m, p.oficio, v.campos.de(v.construcao.historico[preferido].modelo) if preferido >= 0 else null)
 		r.mostrar_pacote(m)
 		if p.has("transporte"):
 			var tarefa = p.transporte
@@ -299,6 +309,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		if n:
 			t.reservar_entrega(n,e.vagas,e.caminho.duplicate())
 	v.deus.carregar(d.deus)
+	v.oficios.marco.visible = v.oficios.liberado()
 	v.tempo = d.tempo
 	v.ciclo.carregar(d.get("ciclo"))
 	# Save de antes da 3A: o tempo de jogo era o da simulação.
@@ -317,6 +328,12 @@ static func restaurar(v, d: Dictionary) -> bool:
 		if n in esperas:
 			n.set_meta("caiu_em", r.relogio - (r.CAIDA_VIRA_SERVICO - esperas[n]))
 		v.lenha.marcar(n, true)
+	# 4A: lugar do marco (saves sem o campo: ponto livre mais perto do lugar dele).
+	if cidade.has("marco"):
+		if not v.oficios.marco.position.is_equal_approx(cidade.marco):
+			v.oficios.mover_marco(cidade.marco)
+	else:
+		v.oficios.acomodar_marco()
 	# Só retomar após remontar a ilha. Se a árvore mudou de lugar ou ficou
 	# indisponível, o aldeão mantém a carga e volta à rotina normal.
 	for n in cortes:
@@ -334,6 +351,9 @@ static func restaurar(v, d: Dictionary) -> bool:
 		m.alvo = tarefa.alvo
 		m.depois_de_sair = tarefa.saida.duplicate(true)
 		m.animar("Man_Clapping" if m.estado == "trabalhar" else "Man_Walk")
+	# 4A: save de antes dos ofícios. Depois das tarefas, para quem já estava num serviço ficar nele.
+	if not cidade.pessoas.any(func(p): return p.has("oficio")):
+		v.oficios.migrar(v.campos.lista.size())
 	for i in 5:
 		v.set(["alvo","altura_vista","distancia","giro","inclinacao"][i], d.camera[i])
 	v.atualizar_camera()
@@ -409,6 +429,10 @@ static func ler(caminho: String) -> Dictionary:
 			return {}
 		if c.has("campo_verde_dado") and not c.campo_verde_dado is bool:
 			return {}
+		if c.has("marco") and not (c.marco is Vector3 and c.marco.is_finite()):
+			return {}
+		if c.has("socorro") and not (c.socorro is int and c.socorro >= 0 and c.socorro <= load("res://campos.gd").SOCORRO):
+			return {}
 		if c.has("refeicao") and not load("res://celeiros.gd").refeicao_valida(c.refeicao):
 			return {}
 		if c.has("campos_iniciais") and (not c.campos_iniciais is Array or c.campos_iniciais.any(func(x): return not load("res://campos.gd").valido(x))):
@@ -454,6 +478,10 @@ static func ler(caminho: String) -> Dictionary:
 			saldos.append(item.quantidade)
 		for pessoa in c.pessoas:
 			if pessoa.has("trigo") and (not pessoa.trigo is int or pessoa.trigo < 1 or pessoa.trigo > load("res://campos.gd").CARGA):
+				return {}
+			if pessoa.has("oficio") and not (pessoa.oficio is String and load("res://oficios.gd").NOMES.has(pessoa.oficio)):
+				return {}
+			if pessoa.has("campo_preferido") and not (pessoa.campo_preferido is int and pessoa.campo_preferido >= 0 and pessoa.campo_preferido < c.obras.size()):
 				return {}
 			if pessoa.has("frete"):
 				var f = pessoa.frete

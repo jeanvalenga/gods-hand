@@ -126,6 +126,7 @@ func popular(v, total: int) -> void:
 		var q: Vector2i = r.perto(p)
 		m.corpo.position = v.solo_em(Vector3(q.x,0,q.y))
 		m.tempo = randf_range(0.1, 4.0)
+	v.oficios.repartir()
 
 func apontar(v, vista: int) -> void:
 	v.vista(1)

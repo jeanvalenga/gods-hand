@@ -171,19 +171,22 @@ func testar_cota(v, rua: Vector3) -> void:
 	var r = v.rotinas
 	var l = v.lenha
 	var casa = v.construcao.casas_em_ordem()[0]
-	conferir(r.limite_lenhadores()==2, "Mínimo na aldeia")
 	for i in range(r.moradores.size(),300):
 		r.nascer(casa)
 	for m in r.moradores:
-		m.tipo = "madeira"
+		v.oficios.dar(m, "lenhador" if r.moradores.find(m) < 30 else "")
 		m.estado = "livre"
 		m.corpo.position = rua
+	# 4A: sem pedra no mapa, para os livres não entrarem na conta da madeira.
+	for n in r.reservas:
+		if n.scene_file_path.ends_with("/pedra.glb"):
+			r.reservas[n] = 0
 	# Aumentar só a capacidade desta rodada para isolar o teto de trabalhadores.
 	l.deposito.limite = 500
 	for i in 14:
 		r.distribuir()
 	var ativos = r.moradores.filter(func(m): return m.fonte != null)
-	conferir(ativos.size()==30,"300 moradores, 30 reservas de corte")
+	conferir(ativos.filter(func(m): return m.oficio=="lenhador").size()==30 and ativos.filter(func(m): return m.oficio=="" and m.tipo=="madeira").size()<=1,"300 moradores: os 30 lenhadores cortam, e no máximo um livre")
 	if ativos.is_empty():
 		return
 	var primeiro = ativos[0]
@@ -200,6 +203,9 @@ func testar_cota(v, rua: Vector3) -> void:
 		r.atualizar_morador(m,0.1,1)
 	r.distribuir()
 	conferir(r.moradores.all(func(m): return m.fonte==null) and primeiro.carga==1 and r.reservas[fonte]==restante,"Lotação interrompe viagem e corte sem perder a carga")
+	# Daqui em diante todos lenhadores: os 30 primeiros ainda estão na pausa de quem largou a tarefa.
+	for m in r.moradores:
+		v.oficios.dar(m, "lenhador")
 	# Mesmo cheio, troncos na rua passam à frente de todos os demais.
 	var arvores = r.reservas.keys().filter(func(n): return v.arvores.usa_corpo(n))
 	var campo := Vector3.INF
@@ -246,6 +252,7 @@ func testar_save_corte() -> void:
 	# Só três vagas. Restaurar uma meta padrão de quatro também seria um erro.
 	v.cidade.estoque.madeira = 97
 	var m = v.rotinas.moradores[0]
+	v.oficios.dar(m, "lenhador")
 	m.estado = "em_casa"
 	m.corpo.position = m.casa.global_position
 	m.corpo.hide()

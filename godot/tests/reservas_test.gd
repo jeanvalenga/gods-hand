@@ -58,7 +58,7 @@ func testar() -> void:
 	print("Sem tarefa ou vaga de oração, continua em casa ou passeia ", ok)
 	for outro in r.moradores:
 		outro.corpo.position = outro.casa.global_position
-		outro.tipo = "madeira"
+		outro.oficio = "lenhador"
 		outro.estado = "em_casa"
 		outro.corpo.hide()
 		outro.sem_tarefa = true

@@ -34,6 +34,8 @@ func ilha():
 	while v.rotinas.moradores.size() < 14:
 		v.rotinas.registrar(v.criar_aldeao(chao(v, v.construcao.CENTRO + Vector2.from_angle(v.rotinas.moradores.size()) * 3)), null)
 	v.rotinas.realojar()
+	for m in v.rotinas.moradores:
+		v.oficios.dar(m, "construtor")
 	return v
 
 func chao(v, q: Vector2):

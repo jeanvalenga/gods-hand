@@ -1,6 +1,6 @@
 # 22 · Em que ordem fazer a Fase 4?
 
-**Desenho aprovado pelo Jean em 23/12/2026, com três cuidados do GPTÉCO. O código só começa quando o Jean mandar.** As decisões estão no [planejamento](../planejamento.md#decisões-da-fase-4-23-dez); aqui ficam as rodadas, as contas e o porquê. A ilha introdutória está na [ideia 23](23-ilha-introdutoria.md).
+**Desenho aprovado pelo Jean em 23/12/2026, com três cuidados do GPTÉCO. A 4A está na main desde 23/12 ([números](../historico.md#rodada-4a--ofícios-23-dez)).** As decisões estão no [planejamento](../planejamento.md#decisões-da-fase-4-23-dez); aqui ficam as rodadas, as contas e o porquê. A ilha introdutória está na [ideia 23](23-ilha-introdutoria.md).
 
 ## Os três cuidados do GPTÉCO, já dentro do plano
 
@@ -174,7 +174,7 @@ A última coluna desconta 3 agricultores. Três leituras:
 | Vila que cai abaixo de 25 | Os botões continuam liberados |
 | Aura | Lote único. Forte com aldeão na mão ou marco aberto, fraca no resto. Opção no menu: sempre forte, ao gerenciar, desligada |
 | Mecânica liberada | Uma função só (`deus` responde se sabe). Lista vazia hoje quer dizer campanha com tudo ligado, então só a Ilha 0 liga o modo de aprender aos poucos; save antigo segue com tudo |
-| Ajuda de 4 de trigo | Fica pra 4D, junto das crises |
+| Ajuda de 4 de trigo | Entrou na 4A (estava prevista pra 4D): o texto do Jean põe no trabalho do livre |
 
 - **Pronto quando:** cada ofício trabalha sozinho; campo sem agricultor não rende; livre corta árvore só de vez em quando; ofício vai no save; obras e madeira não param com a divisão inicial.
 
@@ -201,7 +201,7 @@ A última coluna desconta 3 agricultores. Três leituras:
 
 - **Laranja** com menos de 5 min de comida, **sempre, mesmo com campos suficientes**. Resolve o "vermelho sem amarelo" anotado na 3E. Clicar no aviso leva à praça ou ao campo com problema.
 - Vermelho: volta a 1× uma vez por crise, e o ritmo cai aos poucos até 75% (2 min) e 40% (5 min). Agricultor plantando, colhendo e entregando fica no ritmo normal.
-- Aviso mostra o quanto a vila está lenta e o que fazer. Livre faz a ajuda única de até 4 por crise.
+- Aviso mostra o quanto a vila está lenta e o que fazer. A ajuda única de até 4 por crise já veio na 4A.
 - Refazer as contas da 3E com agricultores designados: zero, poucos e suficientes. Manter a dificuldade.
 - **Pronto quando:** um dia inteiro sem comida não mata nem trava; designar gente recupera a vila; jogador que reage no amarelo nunca chega aos 40%.
 

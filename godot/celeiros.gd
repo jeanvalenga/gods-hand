@@ -78,17 +78,22 @@ func alerta() -> String:
 	if total() <= 0:
 		pouca = true
 		return "acabou"
-	pouca = cobertura() < (AVISO_ATE if pouca else AVISO_ABAIXO) and faltam_campos()
+	# 4A: a produção conta os campos e os agricultores. Campo sem gente não apaga o aviso.
+	pouca = cobertura() < (AVISO_ATE if pouca else AVISO_ABAIXO) and v.campos.sustentam() < v.rotinas.moradores.size()
 	return "pouca" if pouca else ""
 
 func faltam_campos() -> bool:
-	return v.campos.sustentam() < v.rotinas.moradores.size()
+	return v.campos.cabem() < v.rotinas.moradores.size()
+
+func faltam_agricultores() -> bool:
+	return v.campos.sustentam() < mini(v.campos.cabem(), v.rotinas.moradores.size())
 
 func texto_do_alerta(nivel: String) -> String:
 	if nivel == "":
 		return ""
 	var texto := tr("COMIDA_ACABOU") if nivel == "acabou" else tr("COMIDA_POUCA") % ceili(cobertura())
-	return texto + "\n" + tr("COMIDA_FALTAM_CAMPOS" if faltam_campos() else "COMIDA_ESPERE_COLHEITA")
+	# Um passo por vez: com campo sobrando sem gente, primeiro a gente.
+	return texto + "\n" + tr("COMIDA_FALTAM_AGRICULTORES" if faltam_agricultores() else "COMIDA_FALTAM_CAMPOS" if faltam_campos() else "COMIDA_ESPERE_COLHEITA")
 
 func texto_da_cobertura() -> String:
 	return tr("COMIDA_DURA") % [ceili(minf(cobertura(), 999.0)), v.campos.sustentam(), v.rotinas.moradores.size()]

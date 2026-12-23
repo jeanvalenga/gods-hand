@@ -32,6 +32,8 @@ func testar() -> void:
 	conferir(grupo.lotes.is_empty(), "Vila inicial sem custo de lotes de moradores")
 	while r.moradores.size() < 100:
 		r.nascer(casas[r.moradores.size() % casas.size()])
+	# 4A: o chapéu vem do ofício.
+	v.oficios.repartir()
 	var m = r.moradores.back()
 	var pos: Vector3 = m.corpo.position
 	conferir(m.pacote.get_child_count() == 0, "Sem malhas de carga antes da coleta")

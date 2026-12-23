@@ -11,7 +11,8 @@ const CORES = {
 # Compartilhar cada combinação de material e cor em vez de duplicá-la por morador.
 static var materiais := {}
 
-static func aplicar(corpo: Node3D, variante: int) -> void:
+# chapeu: -1 sorteia (figurantes da tela inicial). Na vila, o chapéu é o uniforme do ofício (4A, oficios.gd).
+static func aplicar(corpo: Node3D, variante: int, chapeu_fixo := -1) -> void:
 	corpo.set_meta("variante", variante)
 	var sorte := RandomNumberGenerator.new()
 	sorte.seed = variante
@@ -33,13 +34,20 @@ static func aplicar(corpo: Node3D, variante: int) -> void:
 			parte.set_surface_override_material(i, tons[indice])
 	var estilo := sorte.randf()
 	corpo.set_meta("cores", cores)
-	corpo.set_meta("estilo", 1 if estilo < 0.32 else 2 if estilo < 0.52 else 3 if estilo < 0.7 else 0)
-	if estilo < 0.7:
-		chapeu(corpo, corpo.find_children("*", "Skeleton3D")[0], estilo)
+	vestir(corpo, chapeu_fixo if chapeu_fixo >= 0 else (1 if estilo < 0.32 else 2 if estilo < 0.52 else 3 if estilo < 0.7 else 0))
 	var player: AnimationPlayer = corpo.get_node("AnimationPlayer")
 	player.get_animation("Man_Idle").loop_mode = Animation.LOOP_LINEAR
 	player.play("Man_Idle")
 	player.seek(sorte.randf_range(0, 2), true)
+
+# 0 sem chapéu, 1 palha, 2 boné, 3 gorro. Troca o que estava na cabeça.
+static func vestir(corpo: Node3D, estilo: int) -> void:
+	if corpo.get_meta("estilo", 0) != 0:
+		for encaixe in corpo.find_children("Chapeu", "BoneAttachment3D", true, false):
+			encaixe.free()
+	corpo.set_meta("estilo", estilo)
+	if estilo != 0:
+		chapeu(corpo, corpo.find_children("*", "Skeleton3D", true, false)[0], estilo)
 
 # Uma malha por peça de chapéu, dividida por todos os aldeões.
 static var pecas := {}
@@ -66,21 +74,22 @@ static func parte(pai: Node3D, malha: PrimitiveMesh, cor: String, posicao: Vecto
 	item.position = posicao
 	pai.add_child(item)
 
-static func chapeu(corpo: Node3D, esqueleto: Skeleton3D, estilo: float) -> void:
+static func chapeu(corpo: Node3D, esqueleto: Skeleton3D, estilo: int) -> void:
 	var osso := esqueleto.find_bone("Head")
 	var encaixe := BoneAttachment3D.new()
+	encaixe.name = "Chapeu"
 	esqueleto.add_child(encaixe)
 	encaixe.bone_idx = osso
 	var topo := Node3D.new()
 	encaixe.add_child(topo)
 	# Compensa os eixos do osso em repouso sem cancelar o movimento da cabeça.
 	topo.basis = (esqueleto.global_basis * esqueleto.get_bone_global_rest(osso).basis).inverse() * corpo.global_basis
-	if estilo < 0.32:
+	if estilo == 1:
 		parte(topo, cilindro(0.82,0.86,0.07), "d8b86a", Vector3(0,0.58,0.04))
 		parte(topo, cilindro(0.4,0.46,0.42), "d8b86a", Vector3(0,0.8,0.02))
 		parte(topo, cilindro(0.47,0.47,0.1), "8a3a2a", Vector3(0,0.64,0.02))
 		return
-	var bone := estilo < 0.52
+	var bone := estilo == 2
 	if not pecas.has(bone):
 		var nova := SphereMesh.new()
 		nova.is_hemisphere = true

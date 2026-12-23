@@ -151,7 +151,7 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 
 ## Decisões da Fase 4 (23 dez)
 
-**Desenho fechado pelo Jean em 23 dez, com os cuidados do GPTÉCO. O código só começa quando o Jean mandar.** Rodadas, contas e detalhes na [ideia 22](ideias/22-plano-fase4.md). Onde divergir do que está em [população, fome e autonomia](#população-fome-e-autonomia-antes-da-22), em [famílias](#famílias-e-autonomia) e nas fases 4 e 5 antigas, vale esta seção. Números sujeitos ao balanceamento.
+**Desenho fechado pelo Jean em 23 dez, com os cuidados do GPTÉCO. A 4A entrou na main em 23 dez; cada rodada seguinte espera ele.** Rodadas, contas e detalhes na [ideia 22](ideias/22-plano-fase4.md). Onde divergir do que está em [população, fome e autonomia](#população-fome-e-autonomia-antes-da-22), em [famílias](#famílias-e-autonomia) e nas fases 4 e 5 antigas, vale esta seção. Números sujeitos ao balanceamento.
 
 | Assunto | Decisão |
 |---|---|

@@ -34,6 +34,9 @@ func ilha(gente := 16):
 func povoar(v, gente: int) -> void:
 	while v.rotinas.moradores.size() < gente:
 		v.rotinas.nascer(v.construcao.casas_em_ordem()[0])
+	# 4A: aqui a produção é só a dos campos; sobra agricultor (a falta deles está em oficios_test).
+	for m in v.rotinas.moradores:
+		v.oficios.dar(m, "agricultor")
 
 func comida(v, qtd: int) -> void:
 	v.celeiros.saldo(v.celeiros.inicial).quantidade = qtd

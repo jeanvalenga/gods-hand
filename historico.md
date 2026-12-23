@@ -40,6 +40,17 @@ Pelo Claude, com o ok do Jean. No print dele, a rua continuava reto por cima de 
 - **Teste:** `estrada_test` repete o print com as obras em 19 posições, compara cada ponto com a distância real ao prédio em 13 ângulos com e sem curva, e os aldeões constroem o trecho entre duas fileiras. Falha no código anterior.
 - **À parte:** `testar_tema` já falhava desde f1806cf por causa da tabela do testador de FPS, que não é tela do jogo; `desempenho.gd` saiu dessa conferência.
 
+## Rodada 4A · ofícios (23 dez)
+
+Pelo Claude, com o desenho aprovado pelo Jean ([ideia 22](ideias/22-plano-fase4.md)) e revisão separada: nenhum 🔴; três 🟡 corrigidos (construtores que viram livres no meio da obra, livre preso esperando material, agricultor que não largava a estrada).
+
+- **Um agricultor alimenta uns 5 moradores** (3 dias simulados, 40 moradores): 2 seguram uns 12, 4 uns 20, 8 uns 37. Com 40, dá 6 campos e 8 agricultores (98%). O painel e o aviso usam o menor entre campos e gente. Caiu o teto de 40% da vila nos campos: quem limita são as vagas e os agricultores.
+- **Partida até 40** com jogador que designa (sementes 17, 42 e 93): 11,1 a 12,0 min, sem falta de comida. Na Fase 3: 10,9 a 11,2. Quem nunca designa ninguém além dos 3 iniciais (semente 17): quase 20 min, com 5,7 min sem comida. A dificuldade ficou.
+- **Construtor vai na frente:** no primeiro teste as casas levavam o dobro, porque o construtor só saía depois de todo o material chegar. Agora ele espera na obra enquanto os livres carregam (casa em 73 a 78 s; na Fase 3, 68 a 72). Se o material se perde no caminho, ele mesmo busca.
+- **Ajuda de 4 de trigo por crise** entrou agora, e não na 4D como dizia a tabela da ideia 22: o texto do Jean põe isso no trabalho do livre. A crise começa com a comida em zero e só acaba com 10 min guardados.
+- **Desempenho na nuvem, sem tela, contra o fim da Fase 3:** com 300, passo da simulação de 4,4 a 4,9 ms antes e de 4,2 a 4,7 agora (perto), igual dentro da variação da máquina; com 1.000, 10,2 e 9,2. Auras: 0,1 ms com 300 e perto de 0,5 com 1.000. FPS de verdade falta medir no PC do Jean.
+- **Saves:** dois saves feitos com o código da Fase 3 (27 e 40 moradores) abrem e rodam 15 min.
+
 ## Rodada 3E · consumo e fechamento da Fase 3 (23 dez)
 
 Pelo Claude, com a proposta aprovada pelo Jean e revisão separada (nenhum 🔴; um 🟡 no backlog).
