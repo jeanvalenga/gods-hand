@@ -136,6 +136,10 @@ SOM_EFEITOS,Efeitos
 SOM_MUSICA,Música
 TELA_CHEIA,Tela cheia
 RESOLUCAO,Resolução
+GRAFICOS,Qualidade gráfica
+GRAFICOS_BAIXA,Baixa
+GRAFICOS_MEDIA,Média
+GRAFICOS_ALTA,Alta
 LIMITE_FPS,Limite de FPS
 SEM_LIMITE,Sem limite
 VSYNC,Sincronia vertical

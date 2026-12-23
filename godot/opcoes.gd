@@ -8,7 +8,7 @@ static var valores := {}
 
 const PADRAO := {
 	som_geral = 1.0, som_efeitos = 1.0, som_musica = 0.8,
-	tela_cheia = false, resolucao = Vector2i(1440, 810), fps = 0, vsync = true,
+	tela_cheia = false, resolucao = Vector2i(1440, 810), fps = 0, vsync = true, graficos = 2,
 	idioma = "pt_BR",
 	velocidade_camera = 1.0, inverter_camera = false,
 	# Item 7: desligada, o martelo demole direto no clique (a dica com a mão em cima continua).
@@ -17,6 +17,14 @@ const PADRAO := {
 const RESOLUCOES := [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1440, 810), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 const LIMITES_FPS := [0, 30, 60, 120, 144]
 const IDIOMAS := ["pt_BR"]
+# Varredura, rodada 4 · Baixa, média e alta (a de sempre). Muda só sombra, serrilhado e até onde a grama
+# aparece: aldeões, prédios e árvores são desenhados igual em todas. A sombra é desenhada uma, duas ou quatro
+# vezes por quadro (`faixas`), e o alcance dela não muda: com a câmera de longe ela sumiria.
+const GRAFICOS := [
+	{nome = "GRAFICOS_BAIXA", sombra = 2048, faixas = DirectionalLight3D.SHADOW_ORTHOGONAL, msaa = Viewport.MSAA_DISABLED, grama = 45.0, grama_cheia = 12.0},
+	{nome = "GRAFICOS_MEDIA", sombra = 4096, faixas = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, msaa = Viewport.MSAA_2X, grama = 64.0, grama_cheia = 20.0},
+	{nome = "GRAFICOS_ALTA", sombra = 4096, faixas = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, msaa = Viewport.MSAA_4X, grama = 80.0, grama_cheia = 28.0},
+]
 
 static func carregar() -> void:
 	valores = PADRAO.duplicate()
@@ -41,6 +49,17 @@ static func definir(chave: String, novo: Variant) -> void:
 	valores[chave] = novo
 	aplicar(chave in ["tela_cheia", "resolucao", "vsync"])
 	salvar()
+
+static func graficos() -> Dictionary:
+	return GRAFICOS[clampi(valor("graficos"), 0, GRAFICOS.size() - 1)]
+
+# A ilha lê a mesma escolha quando monta (avora._ready).
+static func aplicar_graficos() -> void:
+	var g := graficos()
+	RenderingServer.directional_shadow_atlas_set_size(g.sombra, true)
+	var arvore := Engine.get_main_loop() as SceneTree
+	arvore.root.msaa_3d = g.msaa
+	arvore.call_group("graficos", "aplicar_graficos", g)
 
 static func salvar() -> bool:
 	var arquivo := ConfigFile.new()
@@ -68,6 +87,7 @@ static func aplicar(janela := true) -> void:
 	volume("Musica", valores.som_musica)
 	TranslationServer.set_locale(valores.idioma)
 	Engine.max_fps = valores.fps
+	aplicar_graficos()
 	if DisplayServer.get_name() == "headless" or not janela:
 		return
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if valores.vsync else DisplayServer.VSYNC_DISABLED)

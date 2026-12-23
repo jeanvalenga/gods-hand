@@ -41,6 +41,8 @@ var cortes: Array = []
 # Alturas da malha importada: o save guarda só os vértices que diferem delas (revisão separada: refazer
 # os cortes ao carregar dava outro chão, porque as travas de rua e vizinho ainda não existem no load).
 var originais := PackedFloat32Array()
+# Vértices que já mudaram alguma vez: o save olha só estes, não os da ilha toda.
+var mudados := {}
 var pronto := false
 static var tinta_base: StandardMaterial3D
 
@@ -132,6 +134,7 @@ func restaurar(salvo: Variant) -> void:
 			continue
 		mexidos[i] = absf(alturas[k] - vertices[i].y)
 		vertices[i].y = alturas[k]
+		mudados[i] = true
 	if not mexidos.is_empty():
 		reconstruir(mexidos)
 
@@ -139,7 +142,9 @@ func salvar() -> Dictionary:
 	var lista := PackedInt32Array()
 	var alturas := PackedFloat32Array()
 	if pronto:
-		for i in vertices.size():
+		var ordem := mudados.keys()
+		ordem.sort()
+		for i: int in ordem:
 			if vertices[i].y != originais[i]:
 				lista.append(i)
 				alturas.append(vertices[i].y)
@@ -193,6 +198,7 @@ func aplicar(corte: Dictionary) -> Dictionary:
 				continue
 			mexidos[i] = maxf(mexidos.get(i, 0.0), absf(alvo - v.y))
 			vertices[i].y = alvo
+			mudados[i] = true
 	return mexidos
 
 # Vértices que não podem mudar: os que têm rua, praça, outro prédio ou campo em algum triângulo em volta. O

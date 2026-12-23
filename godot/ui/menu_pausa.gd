@@ -187,6 +187,7 @@ func montar_opcoes() -> void:
 	var resolucoes := Opcoes.RESOLUCOES.map(func(r): return "%d × %d" % [r.x, r.y])
 	linha(grupos.ABA_VIDEO, "RESOLUCAO", escolher("resolucao", Opcoes.RESOLUCOES, resolucoes))
 	var limites := Opcoes.LIMITES_FPS.map(func(f): return tr("SEM_LIMITE") if f == 0 else str(f))
+	linha(grupos.ABA_VIDEO, "GRAFICOS", escolher("graficos", range(Opcoes.GRAFICOS.size()), Opcoes.GRAFICOS.map(func(g): return tr(g.nome))))
 	linha(grupos.ABA_VIDEO, "LIMITE_FPS", escolher("fps", Opcoes.LIMITES_FPS, limites))
 	linha(grupos.ABA_VIDEO, "VSYNC", marcar("vsync"))
 	linha(grupos.ABA_IDIOMA, "IDIOMA", escolher("idioma", Opcoes.IDIOMAS, Opcoes.IDIOMAS.map(func(i): return tr(i))))

@@ -44,6 +44,12 @@ func iniciar() -> void:
 	if not exportado:
 		preload("res://opcoes.gd").carregar()
 	for argumento in OS.get_cmdline_user_args():
+		if argumento.begins_with("--graficos="):
+			# 0 baixa, 1 média, 2 alta. Só nesta medição, sem gravar.
+			var Opcoes = preload("res://opcoes.gd")
+			Opcoes.valor("graficos")
+			Opcoes.valores.graficos = int(argumento.get_slice("=", 1))
+			Opcoes.aplicar_graficos()
 		if argumento.begins_with("--populacoes="):
 			populacoes = Array(argumento.get_slice("=", 1).split(",")).map(func(x): return int(x))
 	if diagnostico:
@@ -65,8 +71,8 @@ func configuracao(v: Node3D) -> PackedStringArray:
 		"Modo diagnóstico" if diagnostico else "Modo normal",
 		"Renderizador %s | driver %s" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name()],
 		"Resolução %d × %d | %s | escala 3D %.2f | VSync %s | limite %s" % [root.size.x, root.size.y, modo, root.scaling_3d_scale, vsync, str(Engine.max_fps) if Engine.max_fps else "livre"],
-		"Qualidade do projeto | MSAA 3D %s | SSAO %s | neblina %s | LOD %.2f px" % [["desligado","2×","4×","8×"][root.msaa_3d], ambiente.ssao_enabled, ambiente.fog_enabled, root.mesh_lod_threshold],
-		"Sombras do sol %s | mapa %d px | alcance %.1f m | modo %d" % [sol.shadow_enabled, ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size"), sol.directional_shadow_max_distance, sol.directional_shadow_mode],
+		"Qualidade gráfica %s | MSAA 3D %s | SSAO %s | neblina %s | LOD %.2f px" % [["baixa","média","alta"][preload("res://opcoes.gd").valor("graficos")], ["desligado","2×","4×","8×"][root.msaa_3d], ambiente.ssao_enabled, ambiente.fog_enabled, root.mesh_lod_threshold],
+		"Sombras do sol %s | mapa %d px | alcance %.1f m | modo %d" % [sol.shadow_enabled, preload("res://opcoes.gd").graficos().sombra, sol.directional_shadow_max_distance, sol.directional_shadow_mode],
 		"Vila fixa, quatro cortes por vista. Comum = quadro inteiro sem corte, incluindo espera. p95 = limite dos 95% mais rápidos. Memória estática do Godot."
 	])
 

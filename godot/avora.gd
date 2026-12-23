@@ -180,6 +180,8 @@ func _ready() -> void:
 	paisagem = preload("res://paisagem.gd").new(self)
 	add_child(paisagem)
 	paisagem.montar()
+	add_to_group("graficos")
+	aplicar_graficos(Opcoes.graficos())
 	paisagem.proibir_vila()
 	rotinas = script_rotinas.new(self)
 	ceu = preload("res://ceu.gd").new(self, ciclo)
@@ -640,6 +642,26 @@ func registrar(objeto: Node3D) -> void:
 	caixas[objeto] = caixa_local(objeto)
 	cenario.registrar(objeto)
 
+# Varredura, rodada 4: com a mão parada o molde só é conferido de novo quatro vezes por segundo (alguém pode
+# ter deixado algo ali). Mexeu, girou, trocou ou a vila ganhou obra, prédio ou rua: na hora.
+const RECONFERIR_MOLDE := 0.25
+var molde_conferido := []
+var molde_conferido_em := 0.0
+
+func molde_mudou(chao: Variant) -> bool:
+	var c = construcao
+	var agora := Time.get_ticks_msec() * 0.001
+	var estado := [c.tipo, chao, cursor, c.angulo, c.giro_manual, c.inicio, c.trilha.size(), c.pendente, c.obras.size(), c.vias.size(), fixos.size()]
+	if estado == molde_conferido and not c.pendente and c.tipo != c.MARTELO and agora - molde_conferido_em < RECONFERIR_MOLDE:
+		return false
+	molde_conferido = estado
+	molde_conferido_em = agora
+	return true
+
+func aplicar_graficos(g: Dictionary) -> void:
+	$Sol.directional_shadow_mode = g.faixas
+	paisagem.aplicar_graficos(g)
+
 func caixa_local(objeto: Node3D) -> AABB:
 	var caixa := AABB()
 	for parte: MeshInstance3D in objeto.find_children("*", "MeshInstance3D"):
@@ -1010,7 +1032,8 @@ func _physics_process(dt: float) -> void:
 	cor = ceu.cor_do_ceu.lerp(cor, lerpf(0.35, 1.0, 1.0 - ceu.escuro))
 	camera.environment.background_color = ceu.cor_do_ceu.lerp(cor,absf(milagres.alinhamento)/100)
 	camera.environment.fog_light_color = camera.environment.background_color
-	construcao.atualizar(chao)
+	if molde_mudou(chao):
+		construcao.atualizar(chao)
 	construcao.catalogo.atualizar()
 	$AcoesDoDeus/Controles.visible = construcao.tipo != ""
 	construcao.posicionar_barras(chao)

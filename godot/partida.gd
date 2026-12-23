@@ -5,6 +5,7 @@ const HUD = preload("res://hud.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Opcoes = preload("res://opcoes.gd")
 const MenuPausa = preload("res://ui/menu_pausa.gd")
+const Aquecimento = preload("res://aquecimento.gd")
 var teste_madeira := OS.is_debug_build() and OS.get_cmdline_user_args().has("--madeira-999")
 var caminho := "user://avora.save"
 var vila: Node3D
@@ -221,7 +222,7 @@ func voltar_ao_menu() -> void:
 
 func montar_abertura() -> void:
 	tela.color = HUD.cor("Veu")
-	tela.color.a = 0.23
+	tela.color.a = 1.0
 	var centro := CenterContainer.new()
 	tela.add_child(centro)
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -331,6 +332,18 @@ func pausar(sim: bool) -> void:
 	vila.get_node("Mao").visible = not sim
 	if sim:
 		vila.cancelar()
+
+const VEU := 0.23
+var aquecimento: Node3D
+
+# Uma vez por jogo aberto: a placa prepara molde, obra, noite e milagres antes de a tela inicial aparecer.
+# Devolve se já pode seguir.
+func aquecer() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return true
+	if not Aquecimento.feito:
+		aquecimento = Aquecimento.em(vila)
+	return not is_instance_valid(aquecimento)
 
 func abrir() -> void:
 	var d := Arquivo.ler(caminho) if dados_pendentes.is_empty() else dados_pendentes
@@ -445,8 +458,11 @@ func _physics_process(dt: float) -> void:
 	if falhou:
 		return
 	if not carregado:
-		if vila.solo_em(vila.get_node("Templo").position) != null:
-			abrir()
+		if vila.solo_em(vila.get_node("Templo").position) == null or not aquecer():
+			return
+		abrir()
+		# A tela de carregamento é fechada; depois dela o véu deixa ver a ilha.
+		tela.color.a = VEU
 		return
 	if tela.visible and not iniciado:
 		mostrar_praca(dt)

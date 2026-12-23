@@ -6,8 +6,9 @@ extends Node3D
 # de três imagens, então aplainar o chão ou construir só repinta um pedaço da imagem.
 const BLOCO := 20
 const SETOR := 16.0
-const ALCANCE := 80.0
-const PERTO := 28.0
+# Até onde a grama aparece e até onde ela é a de lâminas cheias (opcoes.GRAFICOS).
+var alcance := 80.0
+var perto := 28.0
 const LADO_MASCARA := 1024
 const FLORES := ["f4f0e2", "f2c84b", "e58fb0", "a98fe0", "e06a4a"]
 var vila
@@ -25,6 +26,7 @@ var material_chao: ShaderMaterial
 var material_mar: ShaderMaterial
 var material_grama: ShaderMaterial
 var material_flor: ShaderMaterial
+var material_moita: ShaderMaterial
 var setores := {}
 var livres := []
 var canteiros := {}
@@ -72,20 +74,28 @@ func montar() -> void:
 	mar.material_override = material_mar
 	mapa.pintura_da_ilha = ImageTexture.create_from_image(pintura)
 	mapa.mascara = textura_mascara
-	mapa.some_em = ALCANCE
+	mapa.some_em = alcance
 	material_grama = material("res://grama.gdshader", mapa)
 	mapa.colorido = 1.0
-	mapa.some_em = ALCANCE * 0.75
+	mapa.some_em = alcance * 0.75
 	material_flor = material("res://grama.gdshader", mapa)
 	mapa.colorido = 0.0
 	mapa.moita = 1.0
-	mapa.some_em = ALCANCE
-	var moita := material("res://grama.gdshader", mapa)
+	mapa.some_em = alcance
+	material_moita = material("res://grama.gdshader", mapa)
 	for k in 3:
 		canteiros["perto%d" % k] = canteiro(tufo(7, 0.03, 2), 640, k, material_grama)
 		canteiros["longe%d" % k] = canteiro(tufo(4, 0.055, 1), 640, k, material_grama)
 		canteiros["flor%d" % k] = canteiro(flores(k), 60, 10 + k, material_flor)
-		canteiros["moita%d" % k] = canteiro(samambaia(), 10, 20 + k, moita)
+		canteiros["moita%d" % k] = canteiro(samambaia(), 10, 20 + k, material_moita)
+
+func aplicar_graficos(g: Dictionary) -> void:
+	alcance = g.grama
+	perto = g.grama_cheia
+	material_grama.set_shader_parameter("some_em", alcance)
+	material_moita.set_shader_parameter("some_em", alcance)
+	material_flor.set_shader_parameter("some_em", alcance * 0.75)
+	ultimo = Vector2i(99999, 0)
 
 static func material(caminho: String, valores: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -407,10 +417,10 @@ func _process(_dt: float) -> void:
 		return
 	ultimo = aqui
 	var usados := {}
-	var alcance := ceili(ALCANCE / SETOR)
+	var voltas := ceili(alcance / SETOR)
 	var centro := Vector2i(floori(olho.x / SETOR), floori(olho.z / SETOR))
-	for z in range(-alcance, alcance + 1):
-		for x in range(-alcance, alcance + 1):
+	for z in range(-voltas, voltas + 1):
+		for x in range(-voltas, voltas + 1):
 			var s := centro + Vector2i(x, z)
 			var meio := (Vector2(s) + Vector2.ONE * 0.5) * SETOR
 			var chao := altura_em(meio)
@@ -418,7 +428,7 @@ func _process(_dt: float) -> void:
 				continue
 			var d := Vector2(meio.x - olho.x, meio.y - olho.z).length() - SETOR * 0.7
 			d = Vector2(maxf(d, 0), olho.y - chao).length()
-			if d > ALCANCE:
+			if d > alcance:
 				continue
 			var k := posmod(s.x * 7 + s.y * 13, 3)
 			usados[s] = true
@@ -432,7 +442,7 @@ func _process(_dt: float) -> void:
 				par[1].show()
 				par[2].show()
 				setores[s] = par
-			par[0].multimesh = canteiros[("perto%d" if d < PERTO else "longe%d") % k]
+			par[0].multimesh = canteiros[("perto%d" if d < perto else "longe%d") % k]
 			par[0].show()
 	for s in setores.keys():
 		if not usados.has(s):
