@@ -101,6 +101,8 @@ var arvores = preload("res://arvore_fisica.gd").new(self)
 # Item 13: chão aplainado sob prédios em desnível.
 var relevo = preload("res://chao.gd").new(self)
 var paisagem: Node3D
+# Só fica verdadeiro no fim do _ready: se algo quebrar no meio, a partida avisa em vez de seguir (partida.gd).
+var montada := false
 var vista_no_clique := Transform3D()
 var apertou_em := -1.0
 var iluminado: Node3D
@@ -233,6 +235,7 @@ func _ready() -> void:
 	get_window().focus_entered.connect(foco.bind(true))
 	get_window().mouse_exited.connect(interromper_gesto)
 	vista(1)
+	montada = true
 
 # Traço fino entre os grupos da barra principal.
 func divisoria() -> Control:

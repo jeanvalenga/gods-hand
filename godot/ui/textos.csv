@@ -75,6 +75,9 @@ TUTU_ESTADO,Tutu • %s
 ILHA_TITULO,✦   I L H A   D E   Á V O R A   ✦
 JOGO_TITULO,God’s Hand
 CARREGANDO,Carregando a ilha…
+FALHA_ILHA,"Não consegui montar a ilha. Seu save está guardado e não foi mexido. Feche e abra o jogo de novo; se continuar, avise."
+FALHA_SAVE,"Não consegui abrir este save inteiro. O arquivo continua como estava."
+PREPARANDO_ARQUIVOS,"Preparando os arquivos novos da atualização. O jogo reabre sozinho…"
 CREDITO_MODELO,Modelo dos aldeões por Quaternius (CC0)
 CREDITO_FONTES,Fontes Cinzel e Alegreya Sans (SIL Open Font License)
 SAVE_INVALIDO,Arquivo inválido. Uma nova partida substituirá o save.

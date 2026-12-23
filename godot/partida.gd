@@ -43,6 +43,12 @@ var menu: Control
 # O menu guarda os dados validados até a nova ilha estar pronta.
 var dados_pendentes := {}
 var tempo_salvo := 0.0
+# A ilha não montou ou o save não abriu inteiro: avisa na tela, para tudo e não grava nada.
+var cena_da_ilha := "res://avora.tscn"
+var falha := ""
+var falhou: bool:
+	get:
+		return falha != ""
 
 func _ready() -> void:
 	# M8: o menu e a tela inicial seguem com o jogo pausado; a vila é pausável.
@@ -78,16 +84,61 @@ func _ready() -> void:
 	montar_abertura()
 	menu = MenuPausa.new(self)
 	camada.add_child(menu)
+	if falhou:
+		mostrar_falha()
 
 func montar_vila() -> void:
-	vila = preload("res://avora.tscn").instantiate()
+	falha = ""
+	# Carrega na hora, sem preload: se faltar um arquivo, só a ilha falha e esta tela ainda abre.
+	var cena := load(cena_da_ilha) as PackedScene
+	vila = cena.instantiate() if cena else Node3D.new()
+	if not "montada" in vila:
+		add_child(vila)
+		return falhar("FALHA_ILHA")
 	# Item 1: a ilha monta o mapa do save que vai abrir (saves de antes ficam no mapa antigo).
 	vila.mapa = Arquivo.mapa_de(dados_pendentes if not dados_pendentes.is_empty() else Arquivo.ler(caminho))
 	vila.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(vila)
 	move_child(vila, 0)
+	if not vila.montada:
+		return falhar("FALHA_ILHA")
 	vila.pedir_menu.connect(abrir_menu)
 	pausar(true)
+
+func falhar(motivo: String) -> void:
+	falha = motivo
+	iniciado = false
+	push_error("Partida: %s" % motivo)
+	vila.process_mode = Node.PROCESS_MODE_DISABLED
+	vila.hide()
+	for n in vila.get_children():
+		if n is Control:
+			n.hide()
+	if menu:
+		mostrar_falha()
+
+# Quem baixa o jogo pelo atalho abre logo depois do pull, e arquivo novo (imagem, modelo, som) precisa ser
+# importado uma vez. Faz isso sozinho e reabre; se já tentou, fica o aviso.
+func mostrar_falha() -> void:
+	direita.hide()
+	resumo.text = tr(falha)
+	resumo.show()
+	sair_botao.show()
+	if falha != "FALHA_ILHA" or not OS.has_feature("editor") or DisplayServer.get_name() == "headless" or "--importado" in OS.get_cmdline_user_args():
+		return
+	resumo.text = tr("PREPARANDO_ARQUIVOS")
+	sair_botao.hide()
+	for i in 3:
+		await get_tree().process_frame
+	OS.execute(OS.get_executable_path(), importar_arquivos())
+	OS.set_restart_on_exit(true, argumentos_para_reabrir())
+	get_tree().quit()
+
+static func importar_arquivos() -> PackedStringArray:
+	return ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--import"]
+
+static func argumentos_para_reabrir() -> PackedStringArray:
+	return PackedStringArray(["--path", ProjectSettings.globalize_path("res://"), "--"]) + OS.get_cmdline_user_args() + PackedStringArray(["--importado"])
 
 func abrir_menu() -> void:
 	if not iniciado or tela.visible or menu.visible:
@@ -283,7 +334,12 @@ func pausar(sim: bool) -> void:
 func abrir() -> void:
 	var d := Arquivo.ler(caminho) if dados_pendentes.is_empty() else dados_pendentes
 	if not d.is_empty():
-		Arquivo.restaurar(vila,d)
+		if not Arquivo.restaurar(vila,d):
+			# O arquivo continua como estava. Dá para carregar outro ou começar de novo.
+			falhar("FALHA_SAVE")
+			mostrar_botoes_iniciais(true)
+			jogar.hide()
+			return
 	else:
 		vila.realocar_fontes()
 		if teste_madeira:
@@ -361,7 +417,7 @@ func reiniciar() -> void:
 	get_tree().reload_current_scene()
 
 func salvar() -> void:
-	if not iniciado:
+	if not iniciado or falhou:
 		return
 	var gravou := Arquivo.gravar(caminho, dados_da_partida())
 	if gravou:
@@ -374,6 +430,8 @@ func _notification(what: int) -> void:
 		salvar()
 
 func _physics_process(dt: float) -> void:
+	if falhou:
+		return
 	if not carregado:
 		if vila.solo_em(vila.get_node("Templo").position) != null:
 			abrir()

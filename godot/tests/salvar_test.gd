@@ -109,6 +109,7 @@ func testar() -> void:
 	await testar_patio_no_caminho()
 	await testar_tronco_rolando()
 	await testar_chuva()
+	await testar_falha_ao_abrir()
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)
@@ -433,3 +434,39 @@ func testar_chuva() -> void:
 	conferir(magia.chuvas.is_empty() and novas <= limite and novas >= antes.total, "79 · Chuva termina com %d árvores novas (limite %d)" % [novas, limite])
 	conferir(flores <= magia.MAX_FLORES_POR_CHUVA, "79 · Flores sem passar do limite (%d de %d)" % [flores, magia.MAX_FLORES_POR_CHUVA])
 	v.queue_free()
+
+# 23 dez: no PC com Radeon a ilha não montou (faltava um arquivo importado) e a tela ficou em "Carregando a
+# ilha". Agora a partida avisa, para tudo e nunca grava por cima do save. Os erros no log aqui são de propósito.
+func testar_falha_ao_abrir() -> void:
+	var caminho := "user://teste-falha-%d.save" % Time.get_ticks_usec()
+	var v = await ilha()
+	var dados := Arquivo.capturar(v)
+	v.queue_free()
+	Arquivo.gravar(caminho, dados)
+	var antes := FileAccess.get_file_as_bytes(caminho)
+	conferir(not Arquivo.gravar(caminho, {}) and FileAccess.get_file_as_bytes(caminho) == antes, "Captura vazia não substitui o save")
+	var sem_ilha = await partida_com_falha(caminho, "res://nao_existe.tscn")
+	conferir(sem_ilha.falhou and sem_ilha.resumo.visible and sem_ilha.resumo.text == tr("FALHA_ILHA") and not sem_ilha.jogar.visible and not sem_ilha.zerar.visible, "Ilha que não monta: avisa e só deixa sair")
+	sem_ilha.iniciado = true
+	sem_ilha.salvar()
+	sem_ilha._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	conferir(FileAccess.get_file_as_bytes(caminho) == antes, "Ilha que não monta: o save fica como estava")
+	sem_ilha.iniciado = false
+	sem_ilha.free()
+	dados.camera = [Vector3.ZERO]
+	Arquivo.gravar(caminho, dados)
+	antes = FileAccess.get_file_as_bytes(caminho)
+	var pela_metade = await partida_com_falha(caminho, "res://avora.tscn")
+	pela_metade._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	conferir(pela_metade.falhou and not pela_metade.jogar.visible and pela_metade.zerar.visible and FileAccess.get_file_as_bytes(caminho) == antes, "Save que não abre inteiro: avisa, não oferece continuar e não grava por cima")
+	pela_metade.free()
+	DirAccess.remove_absolute(caminho)
+
+func partida_com_falha(caminho: String, cena: String):
+	var jogo = preload("res://partida.tscn").instantiate()
+	jogo.caminho = caminho
+	jogo.cena_da_ilha = cena
+	root.add_child(jogo)
+	for i in 10:
+		await physics_frame
+	return jogo

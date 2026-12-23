@@ -155,7 +155,8 @@ static func cidade_do_jogador(d: Dictionary) -> Dictionary:
 			return c
 	return d.cidades[0]
 
-static func restaurar(v, d: Dictionary) -> void:
+# Devolve true só se chegou ao fim: um erro no meio para a função e devolve false.
+static func restaurar(v, d: Dictionary) -> bool:
 	var r = v.rotinas
 	var t = v.tutu
 	var cidade := cidade_do_jogador(d)
@@ -334,8 +335,12 @@ static func restaurar(v, d: Dictionary) -> void:
 		v.set(["alvo","altura_vista","distancia","giro","inclinacao"][i], d.camera[i])
 	v.atualizar_camera()
 	t.atualizar_painel()
+	return true
 
 static func gravar(caminho: String, dados: Dictionary) -> bool:
+	# Um erro em capturar() devolve um dicionário vazio: nunca trocar um save bom por ele.
+	if not dados.has("versao") or not dados.has("cidades"):
+		return false
 	var arquivo := FileAccess.open(caminho + ".tmp", FileAccess.WRITE)
 	if not arquivo:
 		return false
@@ -366,7 +371,7 @@ static func abrir(caminho: String) -> Dictionary:
 # Item 1: mapa inicial do save. Sem save, o atual; save sem o campo é de antes do mapa novo.
 static func mapa_de(d: Dictionary) -> int:
 	if d.is_empty():
-		return preload("res://avora.gd").MAPA_ATUAL
+		return load("res://avora.gd").MAPA_ATUAL
 	var mapa = d.get("mapa", 1)
 	return mapa if mapa is int else 1
 
