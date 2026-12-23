@@ -548,7 +548,7 @@ func atualizar_hud() -> void:
 			titulo.theme_type_variation = "Titulo"
 			titulo.autowrap_mode = TextServer.AUTOWRAP_OFF
 			titulo.text = tr("VITORIA_TITULO")
-			resumo.text = tr("VITORIA_RESUMO") % [p,vila.milagres.alinhamento] + "\n" + tr("TEMPO_DE_JOGO") % maxi(1,roundi(vila.ciclo.simulado/60))
+			resumo.text = tr("VITORIA_RESUMO") % [p,vila.deus.texto_alinhamento()] + "\n" + tr("TEMPO_DE_JOGO") % maxi(1,roundi(vila.ciclo.simulado/60))
 			resumo.show()
 			for b in [zerar, carregar_botao, opcoes_botao, sair_botao]:
 				b.hide()

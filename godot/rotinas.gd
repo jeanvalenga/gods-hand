@@ -3044,6 +3044,7 @@ func montar_deus() -> void:
 		if texto == "CRUEL":
 			barra_alinhamento.min_value = -100
 			barra_alinhamento.max_value = 100
+			barra_alinhamento.step = 0.01
 			barra_alinhamento.show_percentage = false
 			barra_alinhamento.custom_minimum_size = Vector2(180, 12)
 			barra_alinhamento.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -3112,5 +3113,5 @@ func atualizar_painel() -> void:
 	mostrar_aviso_comida()
 	mostrar_recado()
 	fe_texto.text = tr("PAINEL_DEUS") % [floori(fe),
-		em_oracao, vila.milagres.alinhamento]
-	barra_alinhamento.value = vila.milagres.alinhamento
+		em_oracao, vila.deus.texto_alinhamento()]
+	barra_alinhamento.value = vila.deus.porcento()

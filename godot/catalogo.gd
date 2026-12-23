@@ -16,7 +16,8 @@ class Ficha:
 	# Escala B: escala do nó do prédio (o modelo, o lote e a entrada encolhem juntos).
 	var escala := Escala.CASA
 	var trabalho: float
-	var alinhamento: int
+	# Ato do deus que a obra pronta vale (deus.ATOS), ou "".
+	var ato: String
 	var criar_modelo: Callable
 	var vagas := 0
 	var pontos: Dictionary[String, NodePath] = {}
@@ -48,11 +49,11 @@ class Ficha:
 	# conhecimento a construção e a aba dela nem aparecem.
 	var conhecimento := ""
 
-	func _init(preco: Vector2i, metade: float, duracao: float, efeito: int, modelo: Callable) -> void:
+	func _init(preco: Vector2i, metade: float, duracao: float, feito: String, modelo: Callable) -> void:
 		custo = preco
 		raio = metade
 		trabalho = duracao
-		alinhamento = efeito
+		ato = feito
 		criar_modelo = modelo
 
 	func raio_mundo() -> float:
@@ -74,19 +75,19 @@ class Ficha:
 		return PAREDES if progresso < FIM_DAS_PAREDES else ACABAMENTO
 
 static func predios() -> Dictionary[String, Ficha]:
-	var casa := Ficha.new(Vector2i(6, 0), 1.875, 45, 3, criar_casa)
+	var casa := Ficha.new(Vector2i(6, 0), 1.875, 45, "casa", criar_casa)
 	# Moradores por casa vêm da ficha de cada tipo (R13). A casa básica abriga 3; as moradias
 	# melhores do planejamento (3.1) terão fichas próprias com mais vagas.
 	casa.vagas = 3
 	casa.pontos["entrada"] = ^"Entrada"
-	var santuario := Ficha.new(Vector2i(8, 4), 1.8, 120, 14, criar_santuario)
-	var totem := Ficha.new(Vector2i(6, 6), 1.1, 90, -14, criar_totem)
+	var santuario := Ficha.new(Vector2i(8, 4), 1.8, 120, "santuario", criar_santuario)
+	var totem := Ficha.new(Vector2i(6, 6), 1.1, 90, "totem", criar_totem)
 	santuario.permite_oracao = true
 	totem.permite_oracao = true
-	var armazem := Ficha.new(Vector2i(10,4),4.2,120,0,criar_armazem)
+	var armazem := Ficha.new(Vector2i(10,4),4.2,120,"",criar_armazem)
 	armazem.escala = Escala.ARMAZEM
 	# 3B (plano da Fase 3, 22 dez): celeiro por 12 madeiras e 4 pedras, guarda 200 de comida.
-	var celeiro := Ficha.new(Vector2i(12, 4), CELEIRO_RAIO, 100, 0, criar_celeiro)
+	var celeiro := Ficha.new(Vector2i(12, 4), CELEIRO_RAIO, 100, "", criar_celeiro)
 	celeiro.pontos["entrada"] = ^"Entrada"
 	casa.frente = true
 	casa.espacar = true
@@ -101,7 +102,7 @@ static func predios() -> Dictionary[String, Ficha]:
 	celeiro.descricao = "DESC_CELEIRO"
 	# 3C (decisão de 22 dez): campo de trigo por 2 madeiras, obra curta, do tamanho dos campos do mapa
 	# (~86 m²). Fica na aba Vegetação. Pronto, ele cresce sozinho (campos.gd).
-	var campo := Ficha.new(Vector2i(2, 0), CAMPO_RAIO, 30, 0, criar_campo)
+	var campo := Ficha.new(Vector2i(2, 0), CAMPO_RAIO, 30, "", criar_campo)
 	campo.escala = 1.0
 	campo.aba = "Vegetação"
 	campo.descricao = "DESC_CAMPO"

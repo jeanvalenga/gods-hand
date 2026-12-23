@@ -132,11 +132,6 @@ func posicionar_menu() -> void:
 	var margem := Vector2(8, 8)
 	menu.position = destino.clamp(margem, tela.size - menu.size - margem).round()
 
-func alinhar(valor: int) -> void:
-	var magia = vila.milagres
-	magia.alinhamento = clampi(magia.alinhamento + valor, -100, 100)
-	barra.value = magia.alinhamento
-
 # Revisão do GPT (22 dez): o movimento do mouse na beirada do menu pode estar na fila esperando o próximo
 # passo de física quando o botão é clicado. Ele é descartado ao fechar pelo botão, senão a mão (e o Tutu
 # seguindo) iria pro ponto lá no fundo atrás do menu.
@@ -148,7 +143,8 @@ func ensinar(carinho: bool) -> void:
 	vila.mao.ensinar(carinho)
 	fechar_menu_pelo_botao()
 	var sinal := 1 if carinho else -1
-	alinhar(3 * sinal)
+	vila.deus.agir("carinho" if carinho else "tapa")
+	barra.value = vila.deus.porcento()
 	var aprendizado := 0.06
 	if recente > 0:
 		aprendizado = -0.3 if arremessou else 0.3
@@ -491,7 +487,7 @@ func andar(p: Vector2, passo: float, dt := 1.0 / 60) -> void:
 				vila.rotinas.mover_tutu(area)
 
 func atualizar_painel() -> void:
-	barra.value = vila.milagres.alinhamento
+	barra.value = vila.deus.porcento()
 	var acao := ""
 	if seguir > 0:
 		acao = tr("TUTU_SEGUINDO") % ceili(seguir)

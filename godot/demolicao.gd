@@ -553,8 +553,8 @@ func resumo(a: Dictionary) -> PackedStringArray:
 			destinos.append(tr("DEMOLIR_SEM_CASA_UM") if casa.y == 1 else tr("DEMOLIR_SEM_CASA") % casa.y)
 		linhas.append(" • ".join(destinos))
 	var ficha = c.fichas[c.prontos[predio]]
-	if not a.obra.is_empty() and ficha.alinhamento != 0:
-		linhas.append(tr("DEMOLIR_ALINHAMENTO") % -ficha.alinhamento)
+	if a.obra.get("alinhou", 0) != 0:
+		linhas.append(tr("DEMOLIR_ALINHAMENTO") % v.deus.em_porcento(-a.obra.alinhou))
 	return linhas
 
 # --- Demolir -------------------------------------------------------------------------------------
@@ -601,7 +601,7 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 		v.cidade.demolidos.append(String(predio.name))
 	else:
 		c.historico.erase(a.obra)
-		v.tutu.alinhar(-ficha.alinhamento)
+		v.deus.desfazer(a.obra.get("alinhou", 0))
 	if ficha.permite_oracao:
 		for m in r.moradores:
 			if m.estado in ["templo", "rezar"] and r.plano(m.alvo).distance_to(r.plano(centro)) < 4.0:

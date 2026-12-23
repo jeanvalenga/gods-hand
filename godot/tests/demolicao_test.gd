@@ -127,6 +127,22 @@ func testar() -> void:
 	var nova := obra(v, "Casa", true)
 	conferir(not nova.is_empty() and r.sem_casa().size() == 0, "Sem casa ganha a vaga da casa nova")
 
+	# 4B.1: o que cada prédio deu ao alinhamento volta no save; save antigo usa o valor da época, na escala nova.
+	salvo = Arquivo.capturar(v)
+	var w = await carregar(salvo)
+	conferir(w.construcao.historico.back().alinhou == nova.alinhou and w.deus.alinhamento == v.deus.alinhamento, "Alinhamento e o que a casa deu voltam iguais")
+	w.queue_free()
+	salvo.cidades[0].obras.back().erase("alinhou")
+	salvo.deus.erase("alinhamento_fino")
+	salvo.deus.erase("repetidos")
+	salvo.deus.alinhamento = 24
+	w = await carregar(salvo)
+	var velha: Dictionary = w.construcao.historico.back()
+	conferir(w.deus.texto_alinhamento() == "+24%" and velha.alinhou == 300, "Save antigo: mesmo valor na tela, e a casa desfaz os 3% que deu")
+	w.construcao.demolicao.demolir(apontar(w, velha.modelo))
+	conferir(w.deus.alinhamento == 2100, "Demolida, sobra +21%")
+	w.queue_free()
+
 	# Duas casas com 6 moradores e só 2 vagas: 2 realojados, 4 sem casa.
 	casas = c.casas_em_ordem()
 	for casa in casas:
@@ -141,20 +157,20 @@ func testar() -> void:
 	conferir(r.sem_casa().size() == 4 and r.casa_para_nascer() == null, "Seis moradores e duas vagas: 4 sem casa e sem nascimento")
 
 	# Casa feita pelo jogador: desfaz o alinhamento e devolve 3 madeiras.
-	var alinhamento: int = v.milagres.alinhamento
+	var alinhamento: int = v.deus.alinhamento
 	antes = pilhas(v, "madeira")
 	var a_nova := apontar(v, nova.modelo)
-	conferir(a_nova.obra == nova and d.recuperavel(a_nova) == {madeira=3, pedra=0}, "Casa do jogador sob o martelo")
+	conferir(nova.alinhou > 0 and a_nova.obra == nova and d.recuperavel(a_nova) == {madeira=3, pedra=0}, "Casa do jogador sob o martelo")
 	d.demolir(a_nova)
-	conferir(nova not in c.historico and v.milagres.alinhamento == alinhamento - 3 and pilhas(v, "madeira") == antes + 3, "Casa do jogador sai do histórico e desfaz o alinhamento")
+	conferir(nova not in c.historico and v.deus.alinhamento == alinhamento - nova.alinhou and pilhas(v, "madeira") == antes + 3, "Casa do jogador sai do histórico e desfaz o alinhamento")
 
 	# Santuário pronto: 50% de 8 madeiras e 4 pedras, alinhamento desfeito.
 	var santuario := obra(v, "Santuário", true)
-	alinhamento = v.milagres.alinhamento
+	alinhamento = v.deus.alinhamento
 	antes = pilhas(v, "pedra")
 	var madeira_antes := pilhas(v, "madeira")
 	d.demolir(apontar(v, santuario.modelo))
-	conferir(v.milagres.alinhamento == alinhamento - 14 and pilhas(v, "pedra") == antes + 2 and pilhas(v, "madeira") == madeira_antes + 4, "Santuário devolve 4 e 2 e desfaz +14")
+	conferir(v.deus.alinhamento == alinhamento - santuario.alinhou and pilhas(v, "pedra") == antes + 2 and pilhas(v, "madeira") == madeira_antes + 4, "Santuário devolve 4 e 2 e desfaz o alinhamento dele")
 
 	# Obra pela metade: o que sobrou entregue + 75% do consumido.
 	var parcial := obra(v, "Casa")

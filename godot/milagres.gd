@@ -10,12 +10,6 @@ var vila: Node3D
 var escolha := ""
 var pressionou := false
 var bola: Node3D
-# T1: o alinhamento é do deus.
-var alinhamento: int:
-	get:
-		return vila.deus.alinhamento
-	set(valor):
-		vila.deus.alinhamento = valor
 var chuvas: Array[Dictionary] = []
 var incendios := {}
 var brotos: Dictionary[Node3D, float] = {}
@@ -206,7 +200,6 @@ func esfera(p: Vector3, tamanho: Vector3, cor: String) -> MeshInstance3D:
 	return n
 
 func chover(p: Vector3) -> void:
-	alinhamento = mini(100, alinhamento + 4)
 	vila.missao("Chuva")
 	var nuvem := Node3D.new()
 	vila.add_child(nuvem)
@@ -234,7 +227,7 @@ func chover(p: Vector3) -> void:
 		respingos.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 		respingos.emission_points = pontos
 	nuvem.add_child(respingos)
-	chuvas.append({centro=p, nuvem=nuvem, vapor=vapor, gotas=gotas, respingos=respingos, tempo=NUVEM.DURACAO, espera=0.6, total=0, limite=randi_range(4,5), espera_flor=0.3, total_flores=0, campos=[]})
+	chuvas.append({centro=p, nuvem=nuvem, vapor=vapor, gotas=gotas, respingos=respingos, tempo=NUVEM.DURACAO, espera=0.6, total=0, limite=randi_range(4,5), espera_flor=0.3, total_flores=0, campos=[], util=false})
 
 func brotar(centro: Vector3) -> bool:
 	for tentativa in 8:
@@ -277,7 +270,7 @@ func explodir(p: Vector3) -> void:
 	if mar:
 		vila.missao("Fogo")
 		return
-	alinhamento = maxi(-100, alinhamento - 8)
+	vila.deus.agir("fogo")
 	var r = vila.rotinas
 	var centro := Vector2(p.x,p.z)
 	vila.missao("Fogo")
@@ -362,7 +355,7 @@ func atualizar(dt: float) -> void:
 			if brotar(r.centro):
 				r.total += 1
 		# A chuva adianta um estágio dos campos de trigo em volta, uma vez por milagre em cada campo.
-		vila.campos.chover(r.centro, r.campos)
+		var ajudou: bool = vila.campos.chover(r.centro, r.campos) > 0
 		# M7: flores e mato brotam aos poucos na grama livre em volta.
 		r.espera_flor -= dt
 		if r.espera_flor <= 0:
@@ -371,9 +364,15 @@ func atualizar(dt: float) -> void:
 		for n in incendios.keys():
 			if vila.rotinas.plano(n.position).distance_to(vila.rotinas.plano(r.centro)) < 10:
 				apagar(n)
+				ajudou = true
 		for m in vila.rotinas.moradores:
 			if m.estado == "em_chamas" and vila.rotinas.plano(m.corpo.position).distance_to(vila.rotinas.plano(r.centro)) < 10:
 				vila.rotinas.apagar_fogo(m)
+				ajudou = true
+		# 4B.1: só a chuva que ajudou de verdade (trigo ou fogo) pesa no alinhamento, uma vez por milagre.
+		if ajudou and not r.util:
+			r.util = true
+			vila.deus.agir("chuva")
 	for n in incendios.keys():
 		incendios[n].tempo -= dt
 		if incendios[n].tempo <= 0:

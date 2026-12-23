@@ -377,9 +377,23 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | FAM-06 | Terminar uma casa → ninguém aparece do nada; quem está sem casa vai pra ela, depois quem sobra numa casa de três adultos ou quem cresceu com os pais | Auto OK 23/12 (familias_test) | |
 | FAM-07 | Pegar uma criança → a barra diz "Menina • vira adulta em ~6 min"; em campo, obra, mata ou marco, "criança não trabalha"; soltar ali não dá ofício | Auto OK 23/12 (familias_test) | Ver se ela é fácil de pegar |
 | FAM-08 | Arremessar criança, Tutu pegar criança, construir em cima dela → igual a um adulto | Auto OK 23/12 (familias_test) | Tutu só na simulação da revisão |
-| FAM-09 | Marco → linha "Crianças" só com o número; o + nunca pega criança; mulher aparece como agricultora, lenhadora, construtora | Auto OK 23/12 (familias_test) | |
+| FAM-09 | Mural → linha "Crianças" na aba Vila; na aba Ofícios o + nunca pega criança; mulher aparece como agricultora, lenhadora, construtora | Auto OK 23/12 (familias_test) | |
 | FAM-10 | Demolir casa com criança ou jogar os adultos dela no mar → em poucos segundos ela está na casa de um adulto | Auto OK 23/12 (familias_test) | |
 | FAM-11 | Salvar e carregar → mesma idade, sexo, tamanho e casa. Save de antes da 4B → todos adultos, metade de cada sexo, sempre iguais | Auto OK 23/12 (familias_test) | Save real de 22/12 abriu e rodou 15 min |
+
+## Alinhamento (4B.1, 23/12)
+
+Valores provisórios em `godot/deus.gd` (`ATOS`). Meta de quem joga firme de um lado: 25 a 35% na primeira ilha, 100% só lá pela terceira.
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| ALI-01 | Construir uma casa, dar carinho no Tutu, chover num campo → a barra anda pouco (uns 0,3%, 0,15% e 0,3%), com o número em % no alto e no mural | Auto OK 23/12 (alinhamento_test) | Sentir se dá pra notar cada ato |
+| ALI-02 | Vários carinhos ou tapas seguidos → cada um vale menos; parando uns minutos volta a valer tudo | Auto OK 23/12 (alinhamento_test) | |
+| ALI-03 | Chuva que não pega campo nem apaga fogo → não mexe no alinhamento; a que ajuda conta uma vez só | Auto OK 23/12 (avora_test) | |
+| ALI-04 | Arremessar criança com força ou jogar no mar → pesa bem mais que com adulto | Auto OK 23/12 (alinhamento_test, valores) | |
+| ALI-05 | Demolir casa, santuário ou totem → desfaz exatamente o que aquele prédio deu, e a confirmação mostra o valor | Auto OK 23/12 (demolicao_test) | |
+| ALI-06 | Abrir save de antes de 23/12 à noite → o mesmo número na tela, agora com %; céu e barra iguais | Auto OK 23/12 (alinhamento_test, demolicao_test) | Conferir numa cópia do save do Jean |
+| ALI-07 | Uma partida inteira só bondosa e outra só cruel → 25 a 35% ao chegar em 40 moradores; o céu muda aos poucos | Não conferido | Na simulação 30% e 35% |
 
 ## Desempenho
 

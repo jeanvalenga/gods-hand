@@ -1029,7 +1029,7 @@ func testar_obras(vila) -> bool:
 	print("Obras restantes ",c.obras.size()," • maior equipe ",equipe)
 	if populacao >= 16 and equipe != 3:
 		return false
-	if vila.milagres.alinhamento != 3 or vila.tutu.barra.value != 3:
+	if vila.deus.alinhamento != 30 or not is_equal_approx(vila.tutu.barra.value, 0.3):
 		return false
 	if r.moradores.size() != populacao or not interrompeu or c.prontos.size() != antes+3 or not c.vias.back().pronta:
 		return false
@@ -1179,15 +1179,16 @@ func testar_milagres(vila) -> bool:
 	chama = chama and vila.get_child_count() >= filhos + 2
 	print("Chama na mão, rastro e explosão ", chama)
 	ok = ok and chama
-	ok = ok and vila.voos.is_empty() and arvore in magia.incendios and magia.alinhamento == -8
+	ok = ok and vila.voos.is_empty() and arvore in magia.incendios and vila.deus.alinhamento == -30
 	ok = ok and m.estado in ["em_chamas","olhar"]
 	clicar(vila,chuva)
 	ok = ok and r.fe == 40 and magia.escolha == "Chuva"
 	clicar(vila,alvo)
-	ok = ok and r.fe == 0 and magia.chuvas.size() == 1 and magia.alinhamento == -4
+	ok = ok and r.fe == 0 and magia.chuvas.size() == 1 and vila.deus.alinhamento == -30
 	for i in 10:
 		magia.atualizar(0.1)
-	ok = ok and arvore not in magia.incendios and arvore in r.reservas
+	# 4B.1: apagou o fogo, então a chuva ajudou, uma vez só.
+	ok = ok and arvore not in magia.incendios and arvore in r.reservas and vila.deus.alinhamento == 0
 	var campo = vila.solo_em(Vector3(40,0,75))
 	magia.chover(campo)
 	var chuva_campo: Dictionary = magia.chuvas.back()
@@ -1220,9 +1221,9 @@ func testar_milagres(vila) -> bool:
 	for i in 50:
 		magia.atualizar(0.1)
 	ok = ok and arvore not in vila.caixas and arvore not in r.reservas
-	var saldo = magia.alinhamento
+	var saldo = vila.deus.alinhamento
 	magia.explodir(Vector3.ZERO)
-	ok = ok and magia.alinhamento == saldo
+	ok = ok and vila.deus.alinhamento == saldo
 	r.fe = 40
 	clicar(vila,fogo)
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
@@ -1285,11 +1286,11 @@ func testar_tutu(vila) -> bool:
 	t.menu.get_child(0).pressed.emit()
 	a.atualizar(0.45, 0, false)
 	anima = anima and a.tronco.position.y > 0.4 and a.boca.scale.y > 1
-	ok = ok and not t.menu.visible and is_equal_approx(t.bondade,0.06) and t.barra.value == 3
+	ok = ok and not t.menu.visible and is_equal_approx(t.bondade,0.06) and is_equal_approx(t.barra.value,0.15)
 	t.menu.get_child(1).pressed.emit()
 	a.atualizar(0.45, 0, false)
 	anima = anima and a.tronco.scale.y < 0.9 and a.cabeca.rotation.x > 0.2
-	ok = ok and is_zero_approx(t.bondade) and t.barra.value == 0
+	ok = ok and is_zero_approx(t.bondade) and is_equal_approx(t.barra.value,-0.05)
 	print("Menu e ensino ",ok)
 	t.corpo.position = vila.solo_em(Vector3(-9,0,15))
 	t.menu.get_child(2).pressed.emit()
@@ -1364,10 +1365,12 @@ func testar_tutu(vila) -> bool:
 	t.atualizar(0.1,null)
 	t.chamar_tutu()
 	ok = ok and segunda in vila.voos and t.carga == null and r.estoque.madeira == inicial + 4
-	t.alinhar(105)
-	ok = ok and t.barra.value == 100 and vila.milagres.alinhamento == 100
-	t.alinhar(-205)
-	ok = ok and t.barra.value == -100 and vila.milagres.alinhamento == -100
+	vila.deus.mudar(10500)
+	t.atualizar_painel()
+	ok = ok and t.barra.value == 100 and vila.deus.alinhamento == 10000
+	vila.deus.mudar(-20500)
+	t.atualizar_painel()
+	ok = ok and t.barra.value == -100 and vila.deus.alinhamento == -10000
 	print("Aprendizado, interrupção e alinhamento ",ok)
 	t.corpo.position = vila.solo_em(Vector3(-9,0,15))
 	t.chamar_tutu()
@@ -1443,7 +1446,7 @@ func testar_revisao() -> bool:
 	var ok: bool = mudo and v.som.sons.has("girar") and aceso and parte.material_overlay == null
 	ok = ok and r.estoque == {"madeira":20,"pedra":5} and r.fe == 20 and v.objetivos().contains("4/5")
 	v.pousar(arvores[4],deposito,Vector3.ZERO)
-	ok = ok and r.fe == 30 and v.lume == 1 and v.milagres.alinhamento == 6
+	ok = ok and r.fe == 30 and v.lume == 1 and v.deus.alinhamento == 160
 	var terra = v.solo_em(Vector3(40,0,75))
 	v.pousar(arvores[5],terra,Vector3(20,-16,0))
 	ok = ok and absf(arvores[5].rotation.z) > 1
@@ -1454,7 +1457,7 @@ func testar_revisao() -> bool:
 	v.voos[pessoa] = Vector3(20,-15,0)
 	v.atualizar_voos(0.1)
 	ok = ok and pessoa.get_node("AnimationPlayer").current_animation == "Man_Death"
-	ok = ok and r.moradores.size() == 15 and v.brasa == 1 and r.fe == 40 and v.milagres.alinhamento == -9
+	ok = ok and r.moradores.size() == 15 and v.brasa == 1 and r.fe == 40 and v.deus.alinhamento == 160 - 200 - 60
 	v.tutu.ensinar(false)
 	var m = r.moradores[0]
 	# Item 27: a pedrada vem da colisão no voo; aqui, uma forte direto.
@@ -1509,7 +1512,7 @@ func testar_hud(jogo) -> bool:
 	# U2: pior caso de cada caixa (números grandes, Tutu dizendo o que faz, aviso longo).
 	v.rotinas.estoque = {"madeira": 999, "pedra": 999}
 	v.rotinas.fe = 999
-	v.milagres.alinhamento = -100
+	v.deus.alinhamento = -9990
 	v.rotinas.atualizar_painel()
 	v.tutu.seguir = 18.0
 	for tamanho in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(1280, 960)]:
@@ -1547,7 +1550,7 @@ func testar_hud(jogo) -> bool:
 	v.tutu.seguir = 0.0
 	v.rotinas.estoque = {"madeira": 4, "pedra": 2}
 	v.rotinas.fe = 20
-	v.milagres.alinhamento = 0
+	v.deus.alinhamento = 0
 	root.size = original
 	await physics_frame
 	# O botão Menu abre o menu de pausa.
@@ -1726,7 +1729,7 @@ func testar_partida() -> bool:
 	jogo.menu.voltar()
 	ok = ok and not jogo.menu.visible and jogo.painel_inicial.visible
 	print("Menu inicial com save ", ok)
-	ok = ok and v.giro == 1.23 and v.tutu.bondade == 0.35 and v.milagres.alinhamento == 7
+	ok = ok and v.giro == 1.23 and v.tutu.bondade == 0.35 and v.deus.alinhamento == 30
 	ok = ok and v.milagres.chuvas.size() == 1 and v.milagres.incendios.size() == 1
 	ok = ok and v.milagres.chuvas[0].vapor.flocos.front().modulate.a > 0.9
 	ok = ok and v.milagres.chuvas[0].total_flores == 27 and is_equal_approx(v.milagres.chuvas[0].espera_flor, 0.15)
@@ -2473,7 +2476,7 @@ func testar_catalogo(v) -> bool:
 	v.som.button_pressed = true
 	var c = v.construcao
 	var r = v.rotinas
-	var ficha = preload("res://catalogo.gd").Ficha.new(Vector2i(2, 1), 2.0, 12, 0, modelo_de_teste)
+	var ficha = preload("res://catalogo.gd").Ficha.new(Vector2i(2, 1), 2.0, 12, "", modelo_de_teste)
 	ficha.vagas = 5
 	ficha.pontos["entrada"] = ^"Porta"
 	ficha.etapas = PackedVector2Array([Vector2(0, 0.08), Vector2(0.5, 0.35), Vector2(1, 1)])
@@ -2686,7 +2689,7 @@ func testar_queda(vila) -> bool:
 	var giros_que_entrariam := 0
 	var dentro_de_lote := 0
 	# Cada pedrada puxa o alinhamento; os testes seguintes usam a mesma ilha.
-	var alinhamento_antes: int = vila.milagres.alinhamento
+	var alinhamento_antes: int = vila.deus.alinhamento
 	for casa in vila.construcao.casas_em_ordem().slice(0, 3):
 		var forma_lote := casa.get_node("Lote") as CollisionShape3D
 		var tamanho_lote: Vector3 = (forma_lote.shape as BoxShape3D).size
@@ -2718,7 +2721,7 @@ func testar_queda(vila) -> bool:
 						break
 				if entrou:
 					dentro_de_lote += 1
-	vila.tutu.alinhar(alinhamento_antes - vila.milagres.alinhamento)
+	vila.deus.mudar(alinhamento_antes - vila.deus.alinhamento)
 	print("Pedrada ao lado de casa: giros que entrariam no lote ", giros_que_entrariam, ", dentro ", dentro_de_lote)
 	ok = ok and giros_que_entrariam > 0 and dentro_de_lote == 0
 	print("Queda sem giro, Tutu, save e lote ", ok)
@@ -3483,9 +3486,9 @@ func testar_cidade() -> bool:
 		and is_same(c.prontos, v.cidade.prontos) and is_same(c.obras, v.cidade.obras) and is_same(c.vias, v.cidade.vias) \
 		and r.moradores.size() == 16 and not c.prontos.is_empty() and c.capacidade() > 0
 	r.fe = 61.5
-	v.milagres.alinhamento = -12
+	v.deus.alinhamento = -1234
 	v.tutu.bondade = 0.4
-	resultados.do_deus = v.deus.fe == 61.5 and v.deus.alinhamento == -12 and v.deus.bondade_tutu == 0.4
+	resultados.do_deus = v.deus.fe == 61.5 and v.deus.alinhamento == -1234 and v.deus.bondade_tutu == 0.4
 	r.estoque = {"madeira": 33, "pedra": 7}
 	jogo.nivel = 1
 	jogo.nascimento = 5.5
@@ -3493,7 +3496,7 @@ func testar_cidade() -> bool:
 	var gente: int = r.moradores.size()
 	var feitas: int = c.historico.size()
 	var d: Dictionary = jogo.dados_da_partida()
-	resultados.formato = d.versao == Arquivo.VERSAO and d.deus.fe == 61.5 and d.cidades.size() == 1 and d.cidades[0].estoque.madeira == 33 \
+	resultados.formato = d.versao == Arquivo.VERSAO and d.deus.fe == 61.5 and d.deus.alinhamento == -12 and d.deus.alinhamento_fino == -1234 and d.cidades.size() == 1 and d.cidades[0].estoque.madeira == 33 \
 		and d.cidades[0].pessoas.size() == gente and d.cidades[0].nivel == 1 and not d.has("estoque")
 	# Escala B (versão 3): saves 1 e 2 têm tamanhos e posições da escala antiga e não abrem.
 	# A tela inicial avisa; Continuar e Carregar não oferecem esses saves.
@@ -4646,7 +4649,7 @@ func testar_impacto_de_pedra(vila) -> bool:
 	var resultados := {}
 	var m = r.moradores[2]
 	var campo = vila.solo_em(Vector3(40, 0, 75))
-	var alinhamento: int = vila.milagres.alinhamento
+	var alinhamento: int = vila.deus.alinhamento
 	# Fraca, andando: para, balança, não sai do lugar, e volta a andar.
 	m.esperar()
 	m.corpo.position = campo
@@ -4667,15 +4670,15 @@ func testar_impacto_de_pedra(vila) -> bool:
 	resultados.cambaleia = efeito == "cambaleio" and balancou and not mexeu and m.cambaleio == 0.0 and m.estado == "passear"
 	resultados.volta_em_pe = is_zero_approx(m.corpo.rotation.x) and is_zero_approx(m.corpo.rotation.z)
 	resultados.segue = m.corpo.position.distance_to(parado_em) > 0.05
-	resultados.cambaleio_sem_alinhamento = vila.milagres.alinhamento == alinhamento
+	resultados.cambaleio_sem_alinhamento = vila.deus.alinhamento == alinhamento
 	# Muito fraca: nada.
 	m.esperar()
 	resultados.leve_nada = vila.impacto_de_pedra(m, Vector3(0, -1, 1), 0.2) == "" and m.cambaleio == 0.0
 	# Forte: cai e o alinhamento cai.
 	m.esperar()
-	resultados.forte_cai = vila.impacto_de_pedra(m, Vector3(0, -12, 8), 0.6) == "queda" and m.estado == "caido" and vila.milagres.alinhamento < alinhamento
+	resultados.forte_cai = vila.impacto_de_pedra(m, Vector3(0, -12, 8), 0.6) == "queda" and m.estado == "caido" and vila.deus.alinhamento < alinhamento
 	acompanhar_queda(vila, m, 6)
-	vila.tutu.alinhar(alinhamento - vila.milagres.alinhamento)
+	vila.deus.mudar(alinhamento - vila.deus.alinhamento)
 	# Colisão de verdade: pesada caindo de 4 m em cima dele acerta e quica pro lado.
 	var pedra: Node3D = r.reservas.keys().filter(func(n): return is_instance_valid(n) and n in vila.caixas and n.scene_file_path.ends_with("/pedra.glb") and n not in vila.voos and vila.mao.peso_da_pedra(n, vila.caixas[n]) > 0.4).front()
 	var guardada: Vector3 = pedra.position
@@ -4695,7 +4698,7 @@ func testar_impacto_de_pedra(vila) -> bool:
 	vila.voos.erase(pedra)
 	vila.arvores.esquecer(pedra)
 	acompanhar_queda(vila, m, 6)
-	vila.tutu.alinhar(alinhamento - vila.milagres.alinhamento)
+	vila.deus.mudar(alinhamento - vila.deus.alinhamento)
 	# Revisão do GPT (22 dez): arremesso começando quase encostado no aldeão (0,1 a 1,5 m) não atravessa.
 	var de_perto := {}
 	var batidas_seguidas := 0
@@ -4725,7 +4728,7 @@ func testar_impacto_de_pedra(vila) -> bool:
 		vila.voos.erase(pedra)
 		vila.arvores.esquecer(pedra)
 		acompanhar_queda(vila, m, 6)
-		vila.tutu.alinhar(alinhamento - vila.milagres.alinhamento)
+		vila.deus.mudar(alinhamento - vila.deus.alinhamento)
 	print("Pedra arremessada de perto: ", de_perto)
 	# Revisão do GPT (22 dez): quicando entre dois aldeões, a pedra acerta cada um no máximo uma vez a cada
 	# 0,4 s (antes guardava só o último e voltava a acertar o primeiro).
@@ -4755,7 +4758,7 @@ func testar_impacto_de_pedra(vila) -> bool:
 	resultados.entre_dois = contatos.values().all(func(n): return n <= 1) and contatos.values().any(func(n): return n == 1)
 	acompanhar_queda(vila, m, 6)
 	acompanhar_queda(vila, outro, 6)
-	vila.tutu.alinhar(alinhamento - vila.milagres.alinhamento)
+	vila.deus.mudar(alinhamento - vila.deus.alinhamento)
 	resultados.de_perto_nao_atravessa = de_perto.values().all(func(x): return x) and batidas_seguidas == 0
 	# Arremessada pousando a 2 m dele, sem tocar: nada (antes derrubava a até 2,6 m).
 	m.esperar()
@@ -4764,7 +4767,7 @@ func testar_impacto_de_pedra(vila) -> bool:
 	vila.pousar(pedra, vila.solo_em(pedra.position), Vector3(0, -15, 3), false, true)
 	resultados.perto_sem_tocar = m.estado != "caido" and m.cambaleio == 0.0
 	pedra.position = guardada
-	vila.tutu.alinhar(alinhamento - vila.milagres.alinhamento)
+	vila.deus.mudar(alinhamento - vila.deus.alinhamento)
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Impacto de pedra ", resultados, " ", ok)
 	return ok

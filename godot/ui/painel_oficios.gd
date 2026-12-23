@@ -10,6 +10,7 @@ const HUD = preload("res://hud.gd")
 const Oficios = preload("res://oficios.gd")
 const ORDEM := [Oficios.AGRICULTOR, Oficios.LENHADOR, Oficios.CONSTRUTOR, Oficios.LIVRE]
 const RECADO_POR := 4.0
+const ABAS := {"vila": "MURAL_ABA_VILA", "oficios": "MURAL_ABA_OFICIOS"}
 # Linhas da aba Vila, na ordem. Homens, mulheres e crianças somam a população.
 const DADOS := {"populacao": "MURAL_POPULACAO", "homens": "MURAL_HOMENS", "mulheres": "MURAL_MULHERES", "criancas": "OFICIOS_CRIANCAS", "livres": "MURAL_LIVRES", "sem_casa": "MURAL_SEM_CASA", "alinhamento": "MURAL_ALINHAMENTO"}
 
@@ -45,8 +46,8 @@ func _init(cena: Node3D) -> void:
 	var fileira := HBoxContainer.new()
 	fileira.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coluna.add_child(fileira)
-	for aba in ["vila", "oficios"]:
-		var b := botao("Aba_" + aba, vila.tr("MURAL_ABA_" + aba.to_upper()), "", mostrar.bind(aba))
+	for aba in ABAS:
+		var b := botao("Aba_" + aba, vila.tr(ABAS[aba]), "", mostrar.bind(aba))
 		b.toggle_mode = true
 		b.theme_type_variation = "AbaCatalogo"
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -209,7 +210,7 @@ func conferir_vila(livres: int) -> void:
 	dados.livres.text = str(livres)
 	dados.sem_casa.text = str(vila.rotinas.sem_teto)
 	dados.sem_casa.get_parent().visible = vila.rotinas.sem_teto > 0
-	dados.alinhamento.text = "%+d" % vila.milagres.alinhamento
+	dados.alinhamento.text = vila.deus.texto_alinhamento()
 
 func atualizar() -> void:
 	if aberto() and vila.tempo >= proxima:

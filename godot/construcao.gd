@@ -2307,7 +2307,7 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 				if ficha_de(n).vagas > 0:
 					vila.rotinas.ocupar_casa(n)
 					criar_caminho(n)
-				vila.tutu.alinhar(ficha_de(n).alinhamento)
+				obra.alinhou = vila.deus.agir(ficha_de(n).ato)
 				vila.missao(obra.tipo)
 		else:
 			preload("res://cenario_lotes.gd").unir_estrada(n.get_child(0), ladrilho_da_praca())
@@ -2372,6 +2372,8 @@ func avancar_trecho(obra: Dictionary, k: int, dt: float, restaurando: bool) -> f
 	obra.feito = soma
 	return avanco
 
+const ALINHOU_ANTES := {"Casa": 300, "Santuário": 1400, "Totem": -1400}
+
 func restaurar(d: Dictionary) -> void:
 	selecionar(d.tipo)
 	molde.transform = d.transform
@@ -2403,3 +2405,6 @@ func restaurar(d: Dictionary) -> void:
 		conferir(obra, true)
 	else:
 		trabalhar(obra, d.feito, true)
+		# 4B.1: o que ela deu ao alinhamento, pro martelo desfazer. Save antigo: o valor da época, na escala nova.
+		if obra not in obras:
+			obra.alinhou = d.get("alinhou", ALINHOU_ANTES.get(d.tipo, 0))

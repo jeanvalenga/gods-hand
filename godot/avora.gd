@@ -129,10 +129,10 @@ func missao(acao: String) -> void:
 			if entregas < 5:
 				return
 		lume += 1
-		tutu.alinhar(6)
+		deus.agir("missao_lume")
 	elif brasa < BRASA.size() and BRASA[brasa] == acao:
 		brasa += 1
-		tutu.alinhar(-6)
+		deus.agir("missao_brasa")
 	else:
 		return
 	rotinas.fe += 10
@@ -1018,6 +1018,7 @@ func _physics_process(dt: float) -> void:
 	var real := dt / Engine.time_scale if Engine.time_scale > 0.0 else 1.0 / Engine.physics_ticks_per_second
 	tempo += real
 	ciclo.avancar(dt)
+	deus.atualizar(dt)
 	if rotinas:
 		rotinas.noite = ciclo.noite()
 	dt_ceu += dt
@@ -1055,10 +1056,10 @@ func _physics_process(dt: float) -> void:
 	var chao = terreno()
 	chao_do_quadro = chao
 	tutu.atualizar(dt, chao)
-	var cor := Color("65c9ff") if milagres.alinhamento >= 0 else Color("b84c36")
+	var cor := Color("65c9ff") if deus.alinhamento >= 0 else Color("b84c36")
 	# 3A: o céu do ciclo, com o tom do alinhamento mais fraco de noite.
 	cor = ceu.cor_do_ceu.lerp(cor, lerpf(0.35, 1.0, 1.0 - ceu.escuro))
-	camera.environment.background_color = ceu.cor_do_ceu.lerp(cor,absf(milagres.alinhamento)/100)
+	camera.environment.background_color = ceu.cor_do_ceu.lerp(cor,absf(deus.fracao()))
 	camera.environment.fog_light_color = camera.environment.background_color
 	if molde_mudou(chao):
 		construcao.atualizar(chao)
@@ -1225,8 +1226,11 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 		if fonte:
 			remover_arvore(objeto)
 		else:
+			var ato := "mar"
 			for m in rotinas.moradores:
 				if m.corpo == objeto:
+					if m.crianca:
+						ato = "mar_crianca"
 					m.esperar()
 					m.animar("Man_Death")
 					rotinas.moradores.erase(m)
@@ -1234,7 +1238,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			caixas.erase(objeto)
 			var player: AnimationPlayer = objeto.get_node("AnimationPlayer")
 			player.animation_finished.connect(func(_nome): objeto.queue_free(), CONNECT_ONE_SHOT)
-			tutu.alinhar(-9)
+			deus.agir(ato)
 			missao("Mar")
 		return
 	var pedra := objeto.scene_file_path.ends_with("/pedra.glb")
@@ -1296,7 +1300,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			# Item 27: a pedra acerta o aldeão por colisão de verdade no voo (arvore_fisica.bater_em_pessoas), não pela
 			# distância de onde pousou.
 			if m.corpo == objeto and -impacto.y > 14:
-				tutu.alinhar(-3)
+				deus.agir("arremesso_crianca" if m.crianca else "arremesso")
 				break
 	acomodar(objeto, solo, assentado)
 	if fonte and not pedra:
@@ -1325,7 +1329,7 @@ func impacto_de_pedra(m, vel: Vector3, peso: float) -> String:
 	return ""
 
 func pedrada(m, impacto: Vector3) -> void:
-	tutu.alinhar(-5)
+	deus.agir("pedrada_crianca" if m.crianca else "pedrada")
 	missao("Pedra")
 	rotinas.derrubar(m, Vector3(impacto.x, minf(impacto.y, -rotinas.QUEDA_MINIMA), impacto.z))
 

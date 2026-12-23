@@ -1,13 +1,30 @@
 extends RefCounted
 
 # T1 · O que é do deus e vale para todas as cidades: fé, Essência, conhecimentos, alinhamento,
-# milagres aprendidos e o aprendizado do Tutu. Os módulos antigos (rotinas.fe, milagres.alinhamento,
-# tutu.bondade) leem e gravam aqui.
+# milagres aprendidos e o aprendizado do Tutu. Os módulos antigos (rotinas.fe, tutu.bondade)
+# leem e gravam aqui.
 
 var fe := 20.0
 var essencia := 0
 var conhecimentos: Array[String] = []
+# 4B.1 (Jean, 23 dez): bem mais lento, 100% só lá pela terceira ilha. Guardado de -10.000 a +10.000 (centésimos de
+# por cento) e mostrado em por cento. É do deus: passa de uma ilha pra outra. Só muda por agir() e desfazer().
+const TETO := 10000
+# Quanto cada ato vale na primeira vez, em centésimos de por cento. PROVISÓRIO: ponto de partida do GPTÉCO; fogo,
+# pedrada, chuva, tapa, arremesso e missões ajustados na simulação de tests/alinhamento_test.gd. A missão do mal vale
+# menos porque o ato pesado já conta junto.
+const ATOS := {
+	"casa": 30, "santuario": 200, "chuva": 30, "carinho": 15, "missao_lume": 160,
+	"totem": -200, "tapa": -20, "fogo": -30, "arremesso": -40, "arremesso_crianca": -150,
+	"pedrada": -40, "pedrada_crianca": -120, "mar": -200, "mar_crianca": -400, "missao_brasa": -60,
+}
+# Repetir o mesmo ato rende cada vez menos; cada repetição é esquecida em DESCANSO segundos de simulação.
+const CANSACO := 0.25
+const DESCANSO := 180.0
+const SEM_CANSACO := ["missao_lume", "missao_brasa"]
 var alinhamento := 0
+# Ato -> quantas repetições ainda pesam.
+var repetidos := {}
 var milagres: Array[String] = ["Chuva", "Fogo"]
 # Chance de o Tutu ajudar, de -1 a 1, aprendida com carinho e tapa.
 var bondade_tutu := 0.0
@@ -17,18 +34,73 @@ var aprendendo := false
 func sabe(mecanica: String) -> bool:
 	return not aprendendo or mecanica in conhecimentos
 
+# Toda ação que pesa no alinhamento passa por aqui. Devolve quanto mudou.
+func agir(ato: String) -> int:
+	if not ATOS.has(ato):
+		return 0
+	var n: float = repetidos.get(ato, 0.0)
+	if ato not in SEM_CANSACO:
+		repetidos[ato] = n + 1.0
+	return mudar(roundi(ATOS[ato] / (1.0 + CANSACO * n)))
+
+# Prédio demolido leva embora exatamente o que deu.
+func desfazer(valor: int) -> void:
+	mudar(-valor)
+
+func mudar(valor: int) -> int:
+	var antes := alinhamento
+	alinhamento = clampi(alinhamento + valor, -TETO, TETO)
+	return alinhamento - antes
+
+func atualizar(dt: float) -> void:
+	for ato in repetidos.keys():
+		repetidos[ato] -= dt / DESCANSO
+		if repetidos[ato] <= 0.0:
+			repetidos.erase(ato)
+
+# De -100 a 100 (barra) e de -1 a 1 (céu).
+func porcento() -> float:
+	return alinhamento * 100.0 / TETO
+
+func fracao() -> float:
+	return float(alinhamento) / TETO
+
+# "+2,4%", "-13%", "0%": casa decimal só abaixo de 10%, pra dar pra ver cada ato no começo.
+static func em_porcento(valor: int) -> String:
+	var p := snappedf(valor * 100.0 / TETO, 0.1)
+	if is_zero_approx(p):
+		return "0%"
+	if absf(p) >= 10.0 or is_equal_approx(p, roundf(p)):
+		return "%+d%%" % roundi(p)
+	return ("%+.1f%%" % p).replace(".", ",")
+
+func texto_alinhamento() -> String:
+	return em_porcento(alinhamento)
+
 func dados() -> Dictionary:
-	var d := {fe=fe, essencia=essencia, conhecimentos=conhecimentos.duplicate(), alinhamento=alinhamento,
+	# `alinhamento` segue em por cento, como nos saves antigos; o valor de verdade é o fino.
+	var d := {fe=fe, essencia=essencia, conhecimentos=conhecimentos.duplicate(), alinhamento=roundi(porcento()),
+		alinhamento_fino=alinhamento, repetidos=repetidos.duplicate(),
 		milagres=milagres.duplicate(), bondade_tutu=bondade_tutu}
 	if aprendendo:
 		d.aprendendo = true
 	return d
 
+static func valido(d: Dictionary) -> bool:
+	if typeof(d.alinhamento) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(d.alinhamento):
+		return false
+	if d.has("alinhamento_fino") and not (d.alinhamento_fino is int and absi(d.alinhamento_fino) <= TETO):
+		return false
+	var r = d.get("repetidos", {})
+	return r is Dictionary and r.keys().all(func(ato): return ATOS.has(ato) and r[ato] is float and is_finite(r[ato]) and r[ato] >= 0.0)
+
 func carregar(d: Dictionary) -> void:
 	fe = d.fe
 	essencia = d.get("essencia", 0)
 	conhecimentos.assign(d.get("conhecimentos", []))
-	alinhamento = d.alinhamento
+	# Save de antes da 4B.1: o mesmo valor na tela, na escala nova.
+	alinhamento = clampi(d.get("alinhamento_fino", roundi(d.alinhamento * TETO / 100.0)), -TETO, TETO)
+	repetidos = d.get("repetidos", {}).duplicate()
 	milagres.assign(d.get("milagres", ["Chuva", "Fogo"]))
 	bondade_tutu = d.get("bondade_tutu", 0.0)
 	aprendendo = d.get("aprendendo", false)

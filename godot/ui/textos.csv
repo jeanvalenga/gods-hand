@@ -97,7 +97,7 @@ FALHA_APAGAR,Falha ao apagar. Tentar novamente
 FALHA_CARREGAR,Não foi possível carregar. Verifique o arquivo da partida.
 FALHA_SALVAR,Não foi possível salvar a partida.
 VITORIA_TITULO,Ávora virou Cidade!
-VITORIA_RESUMO,%d aldeões   •   Alinhamento %+d
+VITORIA_RESUMO,%d aldeões   •   Alinhamento %s
 TEMPO_DE_JOGO,Tempo de jogo em minutos: %d
 CONTINUAR_JOGANDO,Continuar jogando
 META_ALDEIA,Aldeia  •  %d de 25 para virar Vila
@@ -114,7 +114,7 @@ COMIDA_FALTAM_CAMPOS,Construa mais campos de trigo
 COMIDA_ESPERE_COLHEITA,Volta com a próxima colheita
 COMIDA_DURA,Comida pra ~%d min  •  Campos alimentam ≈%d de %d
 PAINEL_POPULACAO,Adultos  %d    Crianças  %d    Vagas livres  %d
-PAINEL_DEUS,✦ Fé  %d    Em oração  %d    Alinhamento  %+d
+PAINEL_DEUS,✦ Fé %d   Em oração %d   Alinhamento %s
 BOTAO_MENU,Menu
 PEDRA_PESADA,Pedra pesada demais para levantar.
 DICA_MENU,Pausa e abre o menu (Esc)
@@ -189,7 +189,7 @@ DEMOLIR_REALOCADOS,%d moradores vão para outras casas
 DEMOLIR_SEM_CASA_UM,1 morador fica sem casa
 DEMOLIR_SEM_CASA,%d moradores ficam sem casa
 DEMOLIR_SEM_ACESSO_UMA,1 casa perde o caminho até a rua
-DEMOLIR_ALINHAMENTO,Desfaz o alinhamento que ela deu (%+d)
+DEMOLIR_ALINHAMENTO,Desfaz o alinhamento que ela deu (%s)
 DEMOLIR_DIVIDE_RUA,A rua fica dividida em duas
 DEMOLIR_SEM_ACESSO,%d casas perdem o caminho até a rua
 RITMO_PAUSA,Pausa

@@ -59,6 +59,7 @@ static func capturar(v) -> Dictionary:
 			centro=chuva.centro, tempo=chuva.tempo, espera=chuva.espera, total=chuva.total, limite=chuva.limite,
 			espera_flor=chuva.espera_flor, total_flores=chuva.total_flores,
 			# 4B.1: os campos que esta chuva já adiantou, pela obra deles.
+			util=chuva.util,
 			campos=chuva.campos.map(func(c): return obra_do_campo(v, c)).filter(func(i): return i >= 0)
 		})
 	for n in v.voos:
@@ -73,6 +74,8 @@ static func capturar(v) -> Dictionary:
 		else:
 			d.total = o.total
 			d.entregue = o.entregue.duplicate()
+			if o.has("alinhou"):
+				d.alinhou = o.alinhou
 		if o.modelo in v.armazens.locais:
 			d.armazem = v.armazens.dados(o.modelo)
 		if o.modelo in v.celeiros.locais:
@@ -438,7 +441,7 @@ static func ler(caminho: String) -> Dictionary:
 		d = converter_v1(d)
 	if d.get("versao") != VERSAO or not d.has_all(["deus","cidades","camera","tutu","tempo","fontes","chuvas","bolas"]):
 		return {}
-	if not d.deus is Dictionary or not d.deus.has_all(["fe","alinhamento"]) or not d.cidades is Array or d.cidades.is_empty():
+	if not d.deus is Dictionary or not d.deus.has_all(["fe","alinhamento"]) or not preload("res://deus.gd").valido(d.deus) or not d.cidades is Array or d.cidades.is_empty():
 		return {}
 	for c in d.cidades:
 		if not c is Dictionary or not c.has_all(["id","dono","estoque","pessoas","obras","nivel","nascimento"]):
@@ -473,6 +476,8 @@ static func ler(caminho: String) -> Dictionary:
 				for tipo in ["madeira","pedra"]:
 					if not obra.entregue is Dictionary or not obra.entregue.get(tipo) is int or obra.entregue[tipo]<0:
 						return {}
+			if obra.has("alinhou") and not obra.alinhou is int:
+				return {}
 			if obra.has("armazem"):
 				if obra.tipo != "Armazém" or obra.feito < obra.get("total",TRABALHO_ANTIGO["Armazém"]):
 					return {}
@@ -536,6 +541,8 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			saldos[t.pilha] -= t.reservado
 	for chuva in d.chuvas:
+		if not chuva.get("util", false) is bool:
+			return {}
 		if chuva.has("campos") and (not chuva.campos is Array or chuva.campos.any(func(i): return not i is int or i < 0 or i >= cidade_do_jogador(d).obras.size())):
 			return {}
 	var pessoas: Array = cidade_do_jogador(d).pessoas
