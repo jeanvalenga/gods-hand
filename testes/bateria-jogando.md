@@ -141,7 +141,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| ALD-01 | (44) 10 min construindo casas → casa nova ganha 1 morador na hora, os outros chegam aos poucos; ritmo bom | OK 21/12 | |
+| ALD-01 | (44) Uma partida até 40 → casa nova não faz aparecer gente (4B); nasce um bebê a cada 30 a 45 s, com comida e vaga; ritmo bom (uns 21 min na simulação) | Não conferido | Mudou na 4B |
 | ALD-02 | (45) Afastar e aproximar numa multidão → passos, chapéu de cada ofício, cores, sombras, pegar e arremessar | OK 21/12 | P#11 teste de escala |
 | ALD-03 | (46) Vila sem tarefa → de rua a rua o passeio fica nas ruas, praça e caminhos das portas; quem coleta ou constrói vai ao campo | Não conferido | Mudou 22/12 (item 32a): o passeio também vai à grama dos arredores (ALD-17) |
 | ALD-04 | (47) Poucas árvores livres → de vez em quando um sai de casa, passeia e volta; soltar árvore perto → ele vai buscar | Não conferido | |
@@ -253,7 +253,7 @@ Comida fica nos celeiros (200 cada). A ilha começa com um celeiro pronto com 60
 | CEL-05 | Martelo no celeiro construído → a comida vai pro celeiro inicial se couber (a dica diz quanto vai e quanto se perde); o celeiro inicial não pode ser demolido | Auto OK 22/12 (celeiro_test) | |
 | CEL-06 | Salvar e carregar com dois celeiros → mesmos lugares, mesma comida, sacos certos, nada duplicado | Auto OK 22/12 (celeiro_test) | |
 | CEL-07 | Abrir um save de antes da 3B → celeiro aparece com 60; se já tinha casa, obra, estrada ou pilha no lugar, ele vai pro lugar livre mais perto | Auto OK 22/12 (celeiro_test) | Conferir no save de verdade do Jean |
-| CEL-08 | Comida em 0 (teste) → caixa vermelha "A comida acabou • ninguém nasce", ninguém nasce nem chega com casa nova; com comida volta ao normal | Auto OK 22/12 (celeiro_test) | |
+| CEL-08 | Comida em 0 (teste) → caixa vermelha "A comida acabou • ninguém nasce", ninguém nasce; com comida volta ao normal | Auto OK 22/12 (celeiro_test) | |
 | CEL-09 | Barra de baixo → Estrada, Campo de trigo e Demolir na fileira de cima (3C); Casa, Santuário, Totem, Armazém e Celeiro embaixo, sem encostar nos milagres | Não conferido | Conferir em 960×540 e 1920×1080. Sai quando entrar o menu de construções (3C.1) |
 
 ## Campo de trigo (Fase 3 · 3C, 22/12)
@@ -361,6 +361,22 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | OFI-17 | Mão vazia ou com um aldeão passando em cima do mural → passa por cima do telhado, sem atravessar; clicar nele ainda abre o painel | Auto OK 23/12 (oficios_test) | Sentir jogando |
 | OFI-18 | Ofício ainda não liberado → não aparece no painel nem é dado ao soltar; liberou, entra na lista e o painel cresce | Auto OK 23/12 (oficios_test) | Só dá pra ver jogando quando existir um ofício bloqueado |
 | OFI-16 | `Testar-desempenho.cmd` com 300 e 1.000 → comparar com as tabelas de 23/12 | Não conferido | Uma vez no fim da Fase 4 |
+
+## Idade, sexo e moradia (Fase 4 · 4B, 23/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| FAM-01 | Partida nova → 8 homens e 8 mulheres; elas de cabelo comprido e vestido, com e sem chapéu do ofício | Auto OK 23/12 (familias_test) | Visto só em imagens da nuvem. Olhar de perto, andando, rezando e sentada |
+| FAM-02 | Afastar a câmera com mais de 60 moradores → mulher continua de cabelo e vestido, criança continua pequena, sem trocar de cor nem pular | Não conferido | Visto numa imagem da nuvem com 74 |
+| FAM-03 | Esperar nascer → o bebê fica dentro da casa e sai pequeno depois de uns 30 s; o mouse no painel da cidade mostra crianças e a dica da casa diz "1 criança" | Auto OK 23/12 (familias_test) | |
+| FAM-04 | Acompanhar uma criança → anda, corre, pula e volta pra casa, sempre perto dela; nunca pega serviço | Auto OK 23/12 (familias_test) | Ver se a corrida e o pulo ficam naturais |
+| FAM-05 | 10 min depois de nascer → vira adulto livre, aparece o recado "Um menino da vila cresceu" embaixo do painel e some em uns 6 s | Auto OK 23/12 (familias_test) | Conferir o pulo de tamanho |
+| FAM-06 | Terminar uma casa → ninguém aparece do nada; quem está sem casa vai pra ela, depois quem sobra numa casa de três adultos ou quem cresceu com os pais | Auto OK 23/12 (familias_test) | |
+| FAM-07 | Pegar uma criança → a barra diz "Menina • vira adulta em ~6 min"; em campo, obra, mata ou marco, "criança não trabalha"; soltar ali não dá ofício | Auto OK 23/12 (familias_test) | Ver se ela é fácil de pegar |
+| FAM-08 | Arremessar criança, Tutu pegar criança, construir em cima dela → igual a um adulto | Auto OK 23/12 (familias_test) | Tutu só na simulação da revisão |
+| FAM-09 | Marco → linha "Crianças" só com o número; o + nunca pega criança; mulher aparece como agricultora, lenhadora, construtora | Auto OK 23/12 (familias_test) | |
+| FAM-10 | Demolir casa com criança ou jogar os adultos dela no mar → em poucos segundos ela está na casa de um adulto | Auto OK 23/12 (familias_test) | |
+| FAM-11 | Salvar e carregar → mesma idade, sexo, tamanho e casa. Save de antes da 4B → todos adultos, metade de cada sexo, sempre iguais | Auto OK 23/12 (familias_test) | Save real de 22/12 abriu e rodou 15 min |
 
 ## Desempenho
 

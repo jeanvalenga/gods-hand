@@ -137,11 +137,12 @@ func conferir() -> void:
 
 # --- Moradia ---------------------------------------------------------------------------------------
 
-# Casa pronta -> {adultos, mulheres (quantas adultas), criancas}, as vazias também.
+# Casa pronta -> {adultos, criancas, homens, mulheres}, as vazias também. Os dois números são de quem pode formar
+# casal: o filho que ainda mora com os pais não entra.
 func censo() -> Dictionary:
 	var lares := {}
 	for predio in v.construcao.casas_em_ordem():
-		lares[predio] = {adultos = [], mulheres = 0, criancas = []}
+		lares[predio] = {adultos = [], criancas = [], homens = 0, mulheres = 0}
 	for m in v.rotinas.moradores:
 		if not m.casa:
 			continue
@@ -152,18 +153,19 @@ func censo() -> Dictionary:
 			lar.criancas.append(m)
 		else:
 			lar.adultos.append(m)
-			lar.mulheres += int(m.mulher)
+			if not m.filho:
+				lar["mulheres" if m.mulher else "homens"] += 1
 	return lares
 
 func cabe(predio: Node3D, lar: Dictionary) -> bool:
 	return lar.adultos.size() + lar.criancas.size() < v.rotinas.vagas_de(predio)
 
 func tem_casal(lar: Dictionary) -> bool:
-	return lar.mulheres > 0 and lar.mulheres < lar.adultos.size()
+	return lar.mulheres > 0 and lar.homens > 0
 
 # A casa tem casal e deixa de ter se esta pessoa sair.
 func desfaz_casal(lar: Dictionary, m) -> bool:
-	return tem_casal(lar) and (lar.mulheres if m.mulher else lar.adultos.size() - lar.mulheres) == 1
+	return tem_casal(lar) and not m.filho and lar["mulheres" if m.mulher else "homens"] == 1
 
 # Onde uma criança pode morar: a casa mais perto com vaga e um adulto; senão uma vazia pra onde alguém possa ir junto.
 func vaga_de_crianca(perto: Vector3, lares: Dictionary) -> Node3D:
@@ -199,6 +201,8 @@ func quem_se_muda(para: Node3D, lares: Dictionary):
 		if predio == para or lar.adultos.size() < 2:
 			continue
 		for m in lar.adultos:
+			if m.estado == "sair":
+				continue
 			var desfaz := desfaz_casal(lar, m)
 			if desfaz and casais <= 1:
 				continue
@@ -250,9 +254,11 @@ func mudar_adulto() -> void:
 	var vazias := []
 	var filhos := []
 	var sobrando := []
+	var casais := 0
 	for predio in lares:
 		var lar: Dictionary = lares[predio]
 		var n: int = lar.adultos.size()
+		casais += int(tem_casal(lar))
 		if n < 2:
 			if cabe(predio, lar):
 				(sozinhos if n == 1 else vazias).append(predio)
@@ -264,8 +270,15 @@ func mudar_adulto() -> void:
 				sobrando.append(m)
 	if sozinhos.is_empty() and vazias.is_empty():
 		return
+	# Vila sem nenhum casal: quem mora sozinho, sem criança, também se junta a alguém. Senão ela nunca mais cresceria.
+	if casais == 0:
+		for predio in sozinhos:
+			if lares[predio].criancas.is_empty():
+				sobrando.append(lares[predio].adultos[0])
+		vazias.clear()
 	for m in filhos + sobrando:
-		if not v.oficios.disponivel(m):
+		# Saindo pela porta, espera a próxima: a volta dele ainda é pela porta antiga.
+		if not v.oficios.disponivel(m) or m.estado == "sair":
 			continue
 		for predio in sozinhos:
 			if lares[predio].adultos[0].mulher != m.mulher:

@@ -6,7 +6,7 @@ extends SceneTree
 const Arquivo = preload("res://arquivo.gd")
 const Oficios = preload("res://oficios.gd")
 const DT := 0.1
-const CASOS := 9
+const CASOS := 10
 var sucesso := true
 var casos := 0
 
@@ -297,6 +297,47 @@ func testar_mao_e_painel() -> void:
 	conferir(not o.is_empty() and o.get("vazio", false) and not r.no_lote_da_obra(o, r.plano(m.corpo.position), 0.0), "Criança no lote sai e a obra começa")
 	await fim(v)
 
+# Achados da revisão separada de 23 dez.
+func testar_revisao() -> void:
+	var v = await ilha(16)
+	var r = v.rotinas
+	var m = v.familias.nascer(r.casa_para_nascer())
+	# Salvo logo depois dos 10 min, antes da conferência: abre como o jovem que mora com os pais.
+	m.nasceu = v.ciclo.simulado - 602.0
+	var d: Dictionary = Arquivo.capturar(v)
+	conferir(m.crianca and d.cidades[0].pessoas.back().get("filho", false), "Save na hora de crescer guarda o filho")
+	# Filho adulto com a mãe não conta como casal.
+	v.rotinas.noite = true
+	v.familias.conferir()
+	var lar: Dictionary = v.familias.censo()[m.casa.get_parent()]
+	conferir(m.filho and lar.adultos.size() == 3 and lar.homens == 1 and lar.mulheres == 1, "O filho crescido não conta pra casal")
+	# Saindo pela porta, ninguém troca de casa.
+	v.rotinas.noite = false
+	var casa = casa_nova(v)
+	var sobra = r.moradores.filter(func(x): return x.casa.get_parent() != casa)
+	for x in sobra:
+		x.estado = "sair"
+	var antes: int = v.familias.censo()[casa].adultos.size()
+	v.familias.conferir()
+	conferir(v.familias.censo()[casa].adultos.size() == antes, "Quem está saindo pela porta não se muda")
+	v.queue_free()
+	await process_frame
+	# Um adulto por casa, nenhum casal: alguém se junta e a vila volta a crescer.
+	v = await ilha(16)
+	r = v.rotinas
+	var casas: Array = v.construcao.casas_em_ordem()
+	for x in r.moradores.slice(casas.size()):
+		v.caixas.erase(x.corpo)
+		x.corpo.queue_free()
+	r.moradores.resize(casas.size())
+	for i in casas.size():
+		r.moradores[i].casa = v.construcao.ponto_de_uso(casas[i], "entrada")
+		r.moradores[i].mulher = i % 2 == 0
+	conferir(r.casa_para_nascer() == null, "Um por casa: ninguém nasce")
+	andar(v, 12.0)
+	conferir(r.casa_para_nascer() != null and no_limite(v), "Sem nenhum casal na vila, dois sozinhos se juntam")
+	await fim(v)
+
 func testar_save() -> void:
 	var v = await ilha(16)
 	v.oficios.repartir()
@@ -370,7 +411,7 @@ func testar_ilha_que_ensina() -> void:
 	await fim(v)
 
 func executar() -> void:
-	for caso in ["testar_comeco", "testar_nascer_e_crescer", "testar_pausa_e_ritmo", "testar_casa_nova", "testar_criancas_com_adulto", "testar_mao_e_painel", "testar_save", "testar_save_antigo", "testar_ilha_que_ensina"]:
+	for caso in ["testar_comeco", "testar_nascer_e_crescer", "testar_pausa_e_ritmo", "testar_casa_nova", "testar_criancas_com_adulto", "testar_mao_e_painel", "testar_revisao", "testar_save", "testar_save_antigo", "testar_ilha_que_ensina"]:
 		var pedido := OS.get_cmdline_user_args()
 		if pedido.is_empty() or caso in pedido:
 			await call(caso)

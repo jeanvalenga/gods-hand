@@ -93,7 +93,8 @@ static func capturar(v) -> Dictionary:
 		# 4B: a idade (a data de nascimento é refeita ao abrir), o sexo e se ainda mora onde cresceu.
 		cidade.pessoas.back().idade = v.familias.idade(m)
 		cidade.pessoas.back().mulher = m.mulher
-		if m.filho:
+		# Quem fez 10 min e ainda não passou pela conferência já vai como o jovem que é.
+		if m.filho or (m.crianca and m.casa and v.familias.idade(m) >= v.familias.INFANCIA):
 			cidade.pessoas.back().filho = true
 		if m.campo_preferido:
 			for i in v.construcao.historico.size():

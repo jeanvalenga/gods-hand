@@ -52,6 +52,17 @@ Pelo Claude, com o ok do Jean. No print dele, a rua continuava reto por cima de 
 - **Teste:** `estrada_test` repete o print com as obras em 19 posições, compara cada ponto com a distância real ao prédio em 13 ângulos com e sem curva, e os aldeões constroem o trecho entre duas fileiras. Falha no código anterior.
 - **À parte:** `testar_tema` já falhava desde f1806cf por causa da tabela do testador de FPS, que não é tela do jogo; `desempenho.gd` saiu dessa conferência.
 
+## Rodada 4B · idade, sexo e moradia (23 dez)
+
+Pelo Claude, com o desenho aprovado pelo Jean ([ideia 22](ideias/22-plano-fase4.md)). Revisão separada aprovada, sem 🔴: 18 partidas, 16 h simuladas, mais de mil vezes salvando e abrindo. Três 🟡 e uma 🔵 dela corrigidas (jovem salvo na hora de crescer, mudança de quem está saindo pela porta, vila sem nenhum casal, filho adulto contado como casal).
+
+- **Partida até 40** (sementes 17, 42 e 93, designando): 21,2, 21,7 e 21,2 min. Na 4A eram 11 a 12. Casa nova não traz mais gente e criança não trabalha, então a primeira noite cai antes dos 40: as obras param 5 min e faltam de 3,3 a 3,8 min de comida (na 4A, nenhum até os 40; a falta vinha logo depois). Nascer mais rápido não resolve: com um bebê a cada 20 a 30 s dá 19 min. Ficou o intervalo de sempre.
+- **Sem designar ninguém:** 21,2 a 23,3 min. A diferença entre cuidar e esquecer os ofícios quase some nesta fase, porque o ritmo depende de nascimento, comida e noite. Repetir depois da 4C.
+- **`equilibrio_test`:** faixa nova de 18 a 25 min e até 5 min sem comida, provisória até a 4C; com `--sem-designar` só mede.
+- **Corpos:** mulher e criança são outra malha no mesmo nó, feita uma vez de cada (2 a 4 ms). O cabelo e a saia entram nas partes que já existiam, com versão simples nos níveis de longe. No lote da multidão as peças vão em todos e o shader some com elas nos homens, sem lote novo.
+- **Desempenho na nuvem, sem tela** (passo da simulação, Fase 3, 4A e 4B): 300 de perto 5,20, 4,82 a 5,06 e 4,68 a 4,81 ms; 1.000 de perto 11,7, 11,0 e 10,8; 1.000 de longe 9,3, 7,7 e 7,6. Igual dentro da variação. A conferência de idade e moradia custa perto de 2 ms com 300 pessoas em 100 casas, uma vez a cada 5 s. FPS falta medir no PC do Jean.
+- **Saves:** o do Jean de 22 dez (74 moradores), um da Fase 3 e um da 4A (27) abrem, rodam 15 min e gravam de novo.
+
 ## Rodada 4A · ofícios (23 dez)
 
 Pelo Claude, com o desenho aprovado pelo Jean ([ideia 22](ideias/22-plano-fase4.md)) e revisão separada: nenhum 🔴; três 🟡 corrigidos (construtores que viram livres no meio da obra, livre preso esperando material, agricultor que não largava a estrada).

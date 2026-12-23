@@ -1,6 +1,6 @@
 # 22 · Em que ordem fazer a Fase 4?
 
-**Desenho aprovado pelo Jean em 23/12/2026, com três cuidados do GPTÉCO. A 4A está na main desde 23/12 ([números](../historico.md#rodada-4a--ofícios-23-dez)).** As decisões estão no [planejamento](../planejamento.md#decisões-da-fase-4-23-dez); aqui ficam as rodadas, as contas e o porquê. A ilha introdutória está na [ideia 23](23-ilha-introdutoria.md).
+**Desenho aprovado pelo Jean em 23/12/2026, com três cuidados do GPTÉCO. A 4A e a 4B estão na main desde 23/12 ([4A](../historico.md#rodada-4a--ofícios-23-dez), [4B](../historico.md#rodada-4b--idade-sexo-e-moradia-23-dez)).** As decisões estão no [planejamento](../planejamento.md#decisões-da-fase-4-23-dez); aqui ficam as rodadas, as contas e o porquê. A ilha introdutória está na [ideia 23](23-ilha-introdutoria.md).
 
 ## Os três cuidados do GPTÉCO, já dentro do plano
 
@@ -184,6 +184,7 @@ A última coluna desconta 3 agricultores. Três leituras:
 - Criança é o mesmo corpo menor, anda, brinca, come e não trabalha. Ao crescer vira livre, com um aviso discreto.
 - **Casa nova fica vazia** até alguém se mudar: primeiro sem-teto, depois casal que mora separado, depois adulto que cresceu na casa dos pais.
 - Até a 4C, o nascimento provisório continua, mas o bebê nasce criança, na casa.
+- **O que o plano não dizia e ficou assim** (23 dez): o casal provisório é um homem e uma mulher morando juntos; o bebê vai pra casa dos pais ou pra mais perto com vaga, sempre com um adulto, e um adulto se muda junto pra casa vazia quando só ela tem vaga; criança reza como os outros; saia e cabelo aparecem de longe também, no mesmo lote.
 - **Pronto quando:** terminar uma casa não cria ninguém; o painel conta adultos e crianças; idade certa depois de salvar e carregar.
 
 ### 4C · Famílias
@@ -195,6 +196,7 @@ A última coluna desconta 3 agricultores. Três leituras:
 - **Aviso antes de estagnar** (como detectar, a testar na 4C): há casa com vaga e comida, e menos de 1 reprodutor a cada 5 adultos. Primeira vez só depois do primeiro bebê, pra não cair em cima do começo; texto suave ("A vila cresce devagar. Mais reprodutores aceleram") e some quando o jogador reage ou dispensa. Na simulação, quem segue essa proporção chega a 40 aos 55 min. Zero reprodutor avisa na hora.
 - O + do marco pro reprodutor, com escolha automática do par.
 - Casos de borda: casa demolida leva a família e a vaga pra outra; mãe que cai no mar encerra a gravidez e libera a vaga; sem comida não começa gravidez nova, a que já existe continua.
+- **Repetir a comparação com e sem designar aldeões** (GPTÉCO, 23 dez), nas sementes 17, 42 e 93. Na 4B a diferença quase sumiu (21,2 a 21,7 min designando, 21,2 a 23,3 sem), porque quem segura o ritmo é o nascimento, a comida e a noite.
 - **Pronto quando:** partida simulada chega a 40 dentro da meta escolhida; duas famílias nunca usam a mesma vaga; recarregar não repete parto.
 
 ### 4D · Fome e avisos
