@@ -341,6 +341,7 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 | DES-02 | (92) Avora-teste-desempenho no PC de casa, 5 min → texto de 300 a 1.500 aldeões | OK 21/12 | |
 | DES-03 | (93) Testar-desempenho.cmd opção 2 → texto com linha de custos; aldeões longe andam normal | OK 21/12 | |
 | DES-04 | (94) Testar-desempenho.cmd opção 1 → cabeçalho (renderizador, resolução, qualidade, sombras) bate com as Opções | OK 21/12 | |
+| DES-06 | Avora-teste-desempenho de 23/12 no PC de casa → tabela com Baixa, Média e Alta de 300 a 1.500 aldeões e a linha Alta* | Na nuvem OK 23/12 (sem placa de vídeo, FPS não vale) | Jean mandar o texto |
 | DES-05 | (95) Testar-desempenho.cmd no notebook, na tomada, janela ativa, 8 cenários → texto | OK 21/12 | |
 
 Removidos na consolidação de 21/12: (71) e (83), que só repetiam MAO-12, MAO-11, ALD-12, MAO-14, MIL-05, MIL-03 e OBR-13.
