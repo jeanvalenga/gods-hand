@@ -16,6 +16,7 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 - [Fase 3 e Fase 4: construções, profissões, comida e fome](15-fase3-fase4-economia.md) · as 7 perguntas foram decididas em 22 dez ([planejamento](../planejamento.md#decisões-de-economia-da-alpha-22-dez))
 - [Quanto trigo sustenta a vila?](18-conta-da-comida.md)
 - [Como escolher profissões e recuperar uma vila com fome?](19-vida-da-vila.md)
+- [Em que ordem fazer a Fase 4?](22-plano-fase4.md) · proposta de 23 dez, esperando o ok do Jean
 - [Como reconhecer a safra e o estoque de longe?](20-visual-celeiro-e-campo.md)
 - [Quanto trabalho cada recurso deve exigir?](05-cadeias-de-producao.md)
 - [Quais construções usam minério ou metal?](06-minerio-e-metal.md)
