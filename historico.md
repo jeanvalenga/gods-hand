@@ -2,6 +2,15 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Estrada recusada ao lado de casa girada (23 dez)
+
+Pelo Claude, com o ok do Jean. No print dele, a rua continuava reto por cima de grama livre e o jogo dizia "Passa por cima de construção ou de rua".
+
+- **Causa:** `construcao.livre` media a estrada contra `vila.fixos`, que são caixas alinhadas ao mundo. Com a casa girada junto com a vila, o canto da caixa passa do lote e chega no eixo da rua. Uma casa cujo centro fica a menos de uns 1,2 m da ponta reprovava o primeiro ponto do prolongamento, e uma rua nova entre casas já feitas era sempre recusada. A emenda entre as ruas não tinha culpa.
+- **Correção:** o ponto que cai na caixa ainda passa por `encosta_no_lote`, que confere o quadrado girado do prédio, pronto ou em obra, com a mesma margem de meia estrada. Templo, poço, depósito inicial e Tutu seguem pela caixa. Prédio contra prédio não mudou.
+- **Teste:** `estrada_test` repete o print com as obras em 19 posições, compara cada ponto com a distância real ao prédio em 13 ângulos com e sem curva, e os aldeões constroem o trecho entre duas fileiras. Falha no código anterior.
+- **À parte:** `testar_tema` já falhava desde f1806cf por causa da tabela do testador de FPS, que não é tela do jogo; `desempenho.gd` saiu dessa conferência.
+
 ## Rodada 3E · consumo e fechamento da Fase 3 (23 dez)
 
 Pelo Claude, com a proposta aprovada pelo Jean e revisão separada (nenhum 🔴; um 🟡 no backlog).

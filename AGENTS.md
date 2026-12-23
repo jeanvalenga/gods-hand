@@ -30,6 +30,8 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**Estrada recusada ao lado de casa girada (23 dez, pelo Claude; falta o GPTÉCO revisar e o Jean jogar)** · `vila.fixos` guarda caixas alinhadas ao mundo; com o prédio girado, o canto da caixa cobria a rua ao lado e `construcao.livre` recusava a estrada. A estrada agora confere o lote girado de verdade (`encosta_no_lote`, `no_lote_girado`). Suíte `estrada_test`; EST-18 na [bateria](testes/bateria-jogando.md).
+
 **Fase 3 aprovada pelo GPTÉCO em 23 dez (até 32cc1d9); falta o Jean jogar** · O plano da Fase 4 está em discussão na [ideia 22](ideias/22-plano-fase4.md). Nada dela começa sem o ok do Jean.
 
 **Rodada 3E (23 dez, pelo Claude; aprovada pelo GPTÉCO, falta o Jean jogar). Fecha a Fase 3** · A vila come: `celeiros.comer` desconta a cada 5 s (cada morador conta 1, 48 fazem uma unidade: 0,25 por minuto) do celeiro mais cheio; a refeição no meio vai no save (`refeicao`). Aviso em `celeiros.alerta`: "pouca" (amarelo) com menos de 10 min de comida **e** campos de menos (`campos.sustentam` abaixo da população; some com 12 min), "acabou" (vermelho) em zero; caixa `rotinas.aviso_comida` abaixo do painel, com a orientação. O primeiro campo da partida nasce verde uma vez só (`cidade.campo_verde_dado`, no save; save antigo com campo pronto conta como usado). `campos.alimenta` passou a 8 por campo (medido, com a noite). Teste que conta feixes desliga com `celeiros.consumindo = false`. Suíte `consumo_test`; o `equilibrio_test` agora planta e come. Próxima: Fase 4, depois do ok do Jean.
@@ -193,6 +195,7 @@ godot --headless --path godot --script res://tests/plantio_test.gd
 godot --headless --path godot --script res://tests/consumo_test.gd
 godot --headless --path godot --script res://tests/menu_construcoes_test.gd
 godot --headless --path godot --script res://tests/ima_test.gd
+godot --headless --fixed-fps 60 --path godot --script res://tests/estrada_test.gd
 godot --headless --path godot --script res://tests/paisagem_test.gd
 godot --headless --fixed-fps 30 --path godot --script res://tests/animacao_test.gd
 godot --headless --fixed-fps 144 --path godot --script res://tests/animacao_test.gd

@@ -3253,9 +3253,10 @@ func testar_tema() -> bool:
 	var sobre_o_tema := RegEx.create_from_string("add_theme_(color|stylebox|font|font_size|icon)_override|theme_override|modulate\\s*=\\s*Color")
 	var cor_escrita := RegEx.create_from_string("Color\\(\\s*(\"|[0-9.])|Color\\.[A-Z]")
 	var arquivos := []
+	# desempenho.gd é o testador de FPS, um programa à parte: a tabela dele não é tela do jogo.
 	for pasta in ["res://", "res://ui/"]:
 		for arquivo in DirAccess.get_files_at(pasta):
-			if (arquivo.ends_with(".gd") and arquivo != "gerar_tema.gd") or arquivo.ends_with(".tscn"):
+			if (arquivo.ends_with(".gd") and arquivo not in ["gerar_tema.gd", "desempenho.gd"]) or arquivo.ends_with(".tscn"):
 				arquivos.append(pasta + arquivo)
 	for caminho in arquivos:
 		var nome: String = caminho.get_file()

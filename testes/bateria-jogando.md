@@ -134,6 +134,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | EST-15 | Puxar estrada da ponta de uma rua mirando de lado (90°) ou na diagonal (45°) → sai em canto reto, sem arco e sem "curva fechada"; mirando em outro ângulo (60° a 70°) → curva como antes; Ctrl continua reto e Shift livre. Puxar 20 m e voltar o mouse rápido pela estrada → a prévia encolhe junto, sem aviso; cruzar a própria prévia de lado não apaga | Auto OK 22/12 (avora_test, canto da ponta) | Revisão do GPTÉCO, 22/12. Conferir a quina por dentro |
 | EST-16 | Estrada passando entre casas bem juntas (como a rua entre a fileira e a praça do save de 22/12) → não fica parada em "Falta madeira" com madeira no armazém; se um pedaço não tem como chegar, a placa diz "Sem acesso" e os aldeões fazem os outros | Auto OK 22/12 (armazens_test) | Save do Jean, revisão do GPTÉCO |
 | EST-17 | Puxar estrada da ponta de uma rua em 90° e em 45° → sem bico pra fora no canto de fora; terminar a estrada quase encostando na praça → ela encosta, sem vão nos lados | Auto OK 22/12 (avora_test) | Revisão do GPTÉCO |
+| EST-18 | Rua estreita emendada na ponta da rua larga, com casas em obra e prontas dos dois lados até a ponta; continuar a rua reto pela grama, e depois passar outra rua entre as fileiras → fica verde e constrói. Mirar por cima de casa pronta, de obra ou atravessando uma rua → continua vermelho | Auto OK 23/12 (estrada_test) | Print do Jean de 23/12: "Passa por cima de construção ou de rua" só com grama na frente |
 
 ## Aldeões
 

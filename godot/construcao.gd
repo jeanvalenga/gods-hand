@@ -727,7 +727,7 @@ func livre(p: Vector2, margem: float, estrada: bool, com_campos := true) -> bool
 		return false
 	if estrada:
 		for fixo: Rect2 in vila.fixos:
-			if fixo.grow(margem).has_point(p):
+			if fixo.grow(margem).has_point(p) and encosta_no_lote(fixo, p, margem):
 				return false
 	for r in vias:
 		var distancia := p.distance_to(Geometry2D.get_closest_point_to_segment(p,r.a,r.b))
@@ -742,6 +742,24 @@ func livre(p: Vector2, margem: float, estrada: bool, com_campos := true) -> bool
 			if not alem_da_ponta and p.distance_to(inicio)>1 and p.distance_to(fim)>1:
 				return false
 	return true
+
+# Jean, 23 dez: a caixa de `fixos` é alinhada ao mundo. Com o prédio girado, os cantos dela avançam uns
+# 0,5 m por cima da grama e da rua ao lado, e a estrada era recusada onde não havia nada. A estrada
+# confere o lote quadrado de verdade, girado com o prédio (pronto ou em obra). Templo, poço, depósito
+# inicial e Tutu não têm lote girado: vale a caixa.
+func encosta_no_lote(fixo: Rect2, p: Vector2, margem: float) -> bool:
+	var meio := fixo.get_center()
+	for predio: Node3D in prontos:
+		if is_instance_valid(predio) and plano3(predio.position).distance_to(meio) < 0.05:
+			return no_lote_girado(predio, ficha_de(predio), p, margem)
+	for obra in obras:
+		if obra.tipo != "Estrada" and plano3(obra.modelo.position).distance_to(meio) < 0.05:
+			return no_lote_girado(obra.modelo, fichas[obra.tipo], p, margem)
+	return true
+
+func no_lote_girado(predio: Node3D, ficha: Catalogo.Ficha, p: Vector2, margem: float) -> bool:
+	var local := (p - plano3(predio.position)).rotated(predio.rotation.y).abs()
+	return maxf(local.x, local.y) <= ficha.raio_mundo() + margem
 
 func validar_predio(p: Vector3) -> bool:
 	var centro := Vector2(p.x,p.z)
@@ -889,8 +907,7 @@ func ponto_de_entrega(predio: Node3D) -> Vector2:
 	return Vector2(predio.position.x, predio.position.z) + frente * (hm + AFASTAMENTO_DA_RUA)
 
 # Onde a ponta da estrada atraída pela entrada para: na frente da porta, com a beirada da rua a
-# AFASTAMENTO_DA_RUA dela (como as casas da fileira) e fora da margem do lote (o lote é a caixa alinhada
-# aos eixos; com o prédio girado ela avança pra frente da porta). Null se não cabe em 3 m.
+# AFASTAMENTO_DA_RUA dela (como as casas da fileira) e fora dos lotes vizinhos. Null se não cabe em 3 m.
 func entrada_da_rua(predio: Node3D) -> Variant:
 	var giro: float = predio.rotation.y
 	var frente := Vector2(sin(giro), cos(giro))
