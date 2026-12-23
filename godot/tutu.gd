@@ -266,6 +266,48 @@ func bloquear(lote: Rect2) -> void:
 	mapa.fill_solid_region(Rect2i(inicio, fim - inicio + Vector2i.ONE).intersection(mapa.region))
 	parar()
 
+# Puseram uma obra em cima dele: sai em linha reta até o chão livre mais perto com caminho até a praça (a
+# folga dele é larga, e o mais perto de todos pode ser um vão entre casas). `ja`: o prazo venceu.
+var saindo := false
+
+func desocupar(ja: bool) -> void:
+	if saindo and not ja and not caminho.is_empty():
+		return
+	var r = vila.rotinas
+	var p: Vector2 = r.plano(corpo.position)
+	var praca: Vector2i = r.perto(vila.construcao.CENTRO, 0, mapa)
+	var fora := Vector2i(999, 999)
+	var minimo := 0.0
+	for vez in 8:
+		var q: Vector2i = r.perto(p, minimo, mapa, 60)
+		if not mapa.is_in_boundsv(q):
+			break
+		if vez == 0:
+			fora = q
+		if mapa.is_in_boundsv(praca) and not mapa.get_id_path(q, praca).is_empty():
+			fora = q
+			break
+		minimo = p.distance_to(q) + 1.0
+	if not mapa.is_in_boundsv(fora):
+		fora = praca
+	if not mapa.is_in_boundsv(fora):
+		return
+	parar()
+	arvore = null
+	vitima = null
+	if not ja:
+		saindo = true
+		caminho = PackedVector2Array([Vector2(fora)])
+		destino = Vector2(fora)
+		return
+	saindo = false
+	var solo = vila.solo_em(Vector3(fora.x, 0, fora.y))
+	if solo != null:
+		corpo.position = solo
+		var area := Rect2(Vector2(fora), Vector2.ZERO).grow(RAIO)
+		vila.fixos[vila.indice_tutu] = area
+		r.mover_tutu(area)
+
 func ir(p: Vector2) -> bool:
 	if destino.distance_to(p) < 1:
 		return true
@@ -333,7 +375,12 @@ func atualizar(dt: float, chao: Variant) -> void:
 	recente = maxf(0, recente - dt)
 	sem_buscar = maxf(0, sem_buscar - dt)
 	replanejar -= dt
-	if seguir > 0:
+	if saindo and caminho.is_empty():
+		saindo = false
+		parar()
+	if saindo:
+		velocidade = 4.8
+	elif seguir > 0:
 		velocidade = 7.5
 		seguir = maxf(0, seguir - dt)
 		if seguir == 0 or (chao != null and p.distance_to(r.plano(chao)) < 3.2):

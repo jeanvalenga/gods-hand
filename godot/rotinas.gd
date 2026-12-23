@@ -1141,6 +1141,54 @@ func bloquear(lote: Rect2) -> void:
 		if Array(m.caminho).any(func(p): return lote.grow(0.8).has_point(p)):
 			m.esperar()
 
+# Jean, 23 dez: dá pra pôr construção em cima de gente. A grade fecha na hora (ninguém novo entra) e quem
+# ficou dentro do lote sai em linha reta pela borda mais perto; a obra só chama construtores com o lote
+# vazio. Passado PRAZO_PARA_SAIR, quem sobrou é posto do lado de fora. Nada vai pro save: ao carregar, a
+# obra sem nenhum trabalho feito confere o lote de novo. O campo não entra: ele nunca fecha a passagem.
+const PRAZO_PARA_SAIR := 12.0
+
+func esperando_sair(obra: Dictionary) -> bool:
+	return obra.tipo != "Estrada" and obra.tipo != vila.campos.TIPO and obra.feito <= 0.0 and not obra.get("vazio", false)
+
+func no_lote_da_obra(obra: Dictionary, p: Vector2, folga: float) -> bool:
+	return vila.construcao.no_lote_girado(obra.modelo, vila.construcao.fichas[obra.tipo], p, folga)
+
+func esvaziar_lotes() -> void:
+	if mapa.region.size == Vector2i.ZERO:
+		return
+	for obra in vila.construcao.obras:
+		if not esperando_sair(obra):
+			continue
+		var venceu: bool = relogio - obra.get_or_add("esvaziar_desde", relogio) > PRAZO_PARA_SAIR
+		var ocupado := false
+		for m in moradores:
+			# Dentro de casa, entrando nela, na mão, com o Tutu ou no ar: não está no chão do lote.
+			if m.estado in ["em_casa", "entrar"] or m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos:
+				continue
+			if not no_lote_da_obra(obra, plano(m.corpo.position), FOLGA_LOTE):
+				continue
+			ocupado = true
+			# Caído, cambaleando, pegando fogo, fugindo ou já de saída: termina primeiro (tudo isso acaba sozinho).
+			if m.estado in ["caido", "em_chamas", "fugir", "suspenso"] or m.cambaleio > 0 or (m.estado in ["desocupar", "sair"] and not venceu):
+				continue
+			var fora := perto(plano(m.corpo.position), 0.0, mapa, 60)
+			if not mapa.is_in_boundsv(fora):
+				fora = perto(vila.construcao.CENTRO)
+			var solo = vila.solo_em(Vector3(fora.x, 0, fora.y)) if mapa.is_in_boundsv(fora) else null
+			if solo == null:
+				continue
+			m.esperar()
+			if venceu:
+				m.corpo.position = solo
+				m.tempo = 0.0
+			else:
+				iniciar_rota(m, PackedVector2Array([Vector2(fora)]), solo, "desocupar")
+		var gato = vila.tutu
+		if no_lote_da_obra(obra, plano(gato.corpo.position), gato.RAIO):
+			ocupado = true
+			gato.desocupar(venceu)
+		obra.vazio = not ocupado
+
 # Uma tentativa por tarefa a cada rodada. Após três trios sem rota,
 # preservar a fila e dar tempo para o mapa mudar antes de tentar de novo.
 const INTERVALO := 0.25
@@ -1231,7 +1279,7 @@ func convocar_obras(livres: Array[Morador], so := {}) -> void:
 	for obra in c.obras:
 		if livres.is_empty() or orcamento <= 0:
 			break
-		if not so.is_empty() and obra != so:
+		if (not so.is_empty() and obra != so) or esperando_sair(obra):
 			continue
 		var estrada: bool = obra.tipo == "Estrada"
 		var equipe := moradores.filter(func(m): return m.obra == obra)
@@ -1323,7 +1371,7 @@ func chamar_parados() -> void:
 	for obra in c.obras:
 		if orcamento <= 0:
 			return
-		if obra.tipo == "Estrada" or obra.entregue == obra.custo:
+		if obra.tipo == "Estrada" or obra.entregue == obra.custo or esperando_sair(obra):
 			continue
 		var equipe := moradores.filter(func(m): return m.obra == obra)
 		while equipe.size() < c.fichas[obra.tipo].construtores and orcamento > 0:
@@ -1442,6 +1490,7 @@ const CAIDA_VIRA_SERVICO := 20.0
 
 func distribuir() -> void:
 	proxima_rodada = relogio + INTERVALO
+	esvaziar_lotes()
 	orcamento = 4
 	var livres: Array[Morador] = []
 	var ocupadas := {}
@@ -2499,6 +2548,9 @@ func andar(m: Morador, dt: float) -> void:
 				iniciar_rota(m, depois.caminho, depois.alvo, depois.estado)
 		"fugir":
 			m.esperar()
+		"desocupar":
+			m.esperar()
+			m.tempo = 0.0
 		"em_chamas":
 			if m.para_agua:
 				apagar_fogo(m)

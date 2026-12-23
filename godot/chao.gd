@@ -387,7 +387,8 @@ func alturas_dos_objetos(corte: Dictionary) -> Array:
 	var borda: float = corte.meio + BORDA * passo
 	var centro: Vector2 = corte.centro
 	var giro: float = corte.giro
-	for n: Node3D in vila.caixas:
+	# O Tutu também: agora dá pra construir em cima dele.
+	for n: Node3D in vila.caixas.keys() + [vila.tutu.corpo]:
 		if not is_instance_valid(n) or n in vila.voos or n == vila.tutu.carga:
 			continue
 		var local := (Vector2(n.position.x, n.position.z) - centro).rotated(giro)

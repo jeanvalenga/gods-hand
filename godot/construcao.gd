@@ -829,8 +829,10 @@ func validar_predio(p: Vector3) -> bool:
 	var campo: bool = tipo == vila.campos.TIPO
 	for i in vila.fixos.size():
 		var fixo: Rect2 = vila.fixos[i]
-		if lote.grow(0.5).intersects(fixo) and (not campo or lote_no_campo(fixo, centro, molde.rotation.y, hm + 0.5)):
-			motivo_predio = tr("MOTIVO_TUTU" if i == vila.indice_tutu else "MOTIVO_PREDIO")
+		# Gente e o Tutu não impedem (Jean, 23 dez): quem estiver no lugar sai antes de a obra começar
+		# (rotinas.esvaziar_lotes).
+		if i != vila.indice_tutu and lote.grow(0.5).intersects(fixo) and (not campo or lote_no_campo(fixo, centro, molde.rotation.y, hm + 0.5)):
+			motivo_predio = tr("MOTIVO_PREDIO")
 			return false
 	# Nenhum prédio entra em campo; campo encosta em campo sem folga (pronto ou em obra).
 	if vila.campos.invade(centro, molde.rotation.y, Vector2.ONE * hm):
@@ -838,14 +840,12 @@ func validar_predio(p: Vector3) -> bool:
 		return false
 	for n in vila.caixas:
 		var onde := Vector2(n.position.x,n.position.z)
-		if n == vila.tutu.carga or n in vila.voos or not lote.grow(0.8).has_point(onde):
+		if n == vila.tutu.carga or n in vila.voos or n.scene_file_path == vila.ALDEAO.resource_path or not lote.grow(0.8).has_point(onde):
 			continue
-		var gente: bool = n.scene_file_path == vila.ALDEAO.resource_path
-		# O campo não fecha a passagem, nem em obra: gente em cima dele não atrapalha.
-		if campo and (gente or not vila.campos.no_retangulo(onde, centro, molde.rotation.y, hm + 0.8)):
+		if campo and not vila.campos.no_retangulo(onde, centro, molde.rotation.y, hm + 0.8):
 			continue
-		if gente or n in vila.lenha.pilhas or n.scene_file_path.ends_with("/pedra.glb"):
-			motivo_predio = tr("MOTIVO_GENTE" if gente else ("MOTIVO_PILHA" if n in vila.lenha.pilhas else "MOTIVO_PEDRA_NO_LUGAR"))
+		if n in vila.lenha.pilhas or n.scene_file_path.ends_with("/pedra.glb"):
+			motivo_predio = tr("MOTIVO_PILHA" if n in vila.lenha.pilhas else "MOTIVO_PEDRA_NO_LUGAR")
 			return false
 		limpar.append(n)
 	var alturas := PackedFloat32Array()
