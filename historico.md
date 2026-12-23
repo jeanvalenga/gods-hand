@@ -2,6 +2,16 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Tutu repetindo a madeira (23 dez)
+
+Pelo Claude, com o print e o save do Jean: armazém em 100 e o Tutu ao lado das pilhas com um pinheiro na mão, sem parar.
+
+- **Causa 1:** `patio_usavel` pergunta a `lugar_de_arvore`, que conta a área do Tutu (`fixos[indice_tutu]`). Ao chegar perto das pilhas ele mesmo as "fechava", o pátio aparecia sem espaço e ele largava o tronco ali. Quando saía de cima, o pátio abria de novo e ele voltava a buscar.
+- **Causa 2:** `tem_lugar` aceitava qualquer vaga. Com 1 a 3 vagas e o pátio cheio ele trazia 4, entregava uma parte, largava o resto e pegava o mesmo tronco depois.
+- **Correção:** `lugar_de_arvore(q, com_tutu)`; `madeira.cabe_tudo` e `tutu.onde_guardar` exigem lugar pra carga inteira (vagas primeiro, pátio depois). Trava geral: largou sem entregar ou passou 90 s com o mesmo tronco, fica 90 s sem buscar.
+- **Teste:** `testar_tutu_repetindo` em `armazens_test`. Em 10 min simulados, o código anterior fazia 32 viagens com 23 troncos largados; agora são 7 e nenhum.
+- **Não mudou:** com o armazém cheio o Tutu ainda completa as 2 pilhas do pátio, como combinado em 22 dez.
+
 ## Estrada recusada ao lado de casa girada (23 dez)
 
 Pelo Claude, com o ok do Jean. No print dele, a rua continuava reto por cima de grama livre e o jogo dizia "Passa por cima de construção ou de rua".

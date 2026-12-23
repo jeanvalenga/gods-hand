@@ -181,6 +181,7 @@ func testar() -> void:
 	await testar_revisao_gpt_rodada_d()
 	await testar_obra_sem_ninguem()
 	await testar_tutu_cheio()
+	await testar_tutu_repetindo()
 	await testar_estrada_sem_acesso()
 	if sucesso:
 		print("TUDO OK")
@@ -654,6 +655,88 @@ func testar_tutu_cheio() -> void:
 	s.entradas.clear()
 	s.quantidade = 60
 	conferir(t.tem_lugar(4), "Com vaga, tem lugar de novo")
+	v.queue_free()
+	await process_frame
+
+# 23 dez, print e save do Jean: armazém em 100, espaço no pátio, e o Tutu parado ao lado das pilhas com o
+# pinheiro na mão, largando e pegando de novo. O lugar dele próprio "fechava" as pilhas ao chegar, e com
+# menos vagas que a carga ele largava a sobra do lado e voltava a pegar.
+func testar_tutu_repetindo() -> void:
+	var v = await ilha()
+	var a = v.armazens
+	var t = v.tutu
+	var r = v.rotinas
+	var dep: Node3D = a.inicial
+	var s = a.saldo(dep, "madeira")
+	s.quantidade = 100
+	conferir(v.lenha.excedente(24, dep, "madeira") == 0, "Pátio com 24 de 32")
+	var do_patio: Array = v.lenha.pilhas.keys().filter(func(n): return v.lenha.do_patio(n, dep, "madeira"))
+	var no_patio := func() -> int: return do_patio.reduce(func(soma, n): return soma + v.lenha.pilhas[n].quantidade, 0)
+	# Chega em cima de cada pilha com o tronco: entrega 4, não larga.
+	var arvores: Array = r.reservas.keys().filter(func(n): return v.arvores.usa_corpo(n) and n not in v.voos)
+	for pilha in do_patio:
+		var antes: int = no_patio.call()
+		var tronco: Node3D = arvores.pop_back()
+		r.reservas[tronco] = 12
+		t.corpo.position = pilha.position
+		v.fixos[v.indice_tutu] = Rect2(r.plano(pilha.position), Vector2.ZERO).grow(t.RAIO)
+		conferir(v.lenha.cabe_no_patio(dep, "madeira", 4) >= 4, "Tutu em cima da pilha não fecha o pátio")
+		t.carga = tronco
+		t.levar_madeira(r.plano(t.corpo.position))
+		if t.carga == tronco:
+			t.caminho.clear()
+			t.levar_madeira(r.plano(t.corpo.position))
+		conferir(t.carga == null and tronco not in v.voos and no_patio.call() == antes + 4, "Tutu entrega no pátio parado em cima da pilha")
+	conferir(no_patio.call() == 32, "Pátio cheio")
+	# Só 1 vaga: a carga inteira não cabe, então nem sai atrás de árvore.
+	s.quantidade = 99
+	conferir(not t.tem_lugar(4) and t.onde_guardar(4).is_empty(), "1 vaga não é lugar pra carga de 4")
+	conferir(t.tem_lugar(1) and t.onde_guardar(1).get("local") == dep, "1 vaga é lugar pra 1")
+	# Dez minutos só do Tutu, com a vila gastando 1 de madeira a cada 20 s: toda viagem termina em entrega.
+	seed(23)
+	t.bondade = 1.0
+	t.seguir = 0
+	t.passeio = 3
+	var viagens := 0
+	var largadas := 0
+	var anterior: Node3D = null
+	for i in 10 * 60 * 20:
+		if i % 400 == 0 and s.quantidade > 0:
+			s.quantidade -= 1
+		t.espera = minf(t.espera, 2.0)
+		t.vitima = null
+		t.atualizar(0.05, null)
+		if t.carga and t.carga != anterior:
+			viagens += 1
+		elif t.carga == null and is_instance_valid(anterior) and anterior in v.voos:
+			largadas += 1
+			v.voos.erase(anterior)
+		anterior = t.carga
+	print("Tutu em 10 min: ", viagens, " viagens, ", largadas, " largadas, madeira ", s.quantidade, ", pátio ", no_patio.call())
+	conferir(viagens > 0 and largadas == 0, "Nenhum tronco largado sem entregar")
+	conferir(viagens <= 9, "Só busca quando cabem 4 (30 gastas, no máximo 9 viagens)")
+	# Trava: largou sem entregar, fica 90 s sem buscar mesmo com lugar; e não leva o mesmo tronco pra sempre.
+	s.quantidade = 0
+	var preso: Node3D = arvores.pop_back()
+	r.reservas[preso] = 12
+	t.carga = preso
+	t.levando = t.LEVAR_NO_MAXIMO
+	t.atualizar(0.05, null)
+	conferir(t.carga == null and preso in v.voos, "Mais de 90 s com o mesmo tronco: larga")
+	v.voos.erase(preso)
+	var buscou := false
+	for i in 80 * 20:
+		t.espera = 0
+		t.vitima = null
+		t.atualizar(0.05, null)
+		buscou = buscou or t.arvore != null
+	conferir(not buscou, "Largou sem entregar: não busca madeira por um tempo")
+	for i in 30 * 20:
+		t.espera = 0
+		t.vitima = null
+		t.atualizar(0.05, null)
+		buscou = buscou or t.arvore != null
+	conferir(buscou, "Passado o tempo, volta a buscar")
 	v.queue_free()
 	await process_frame
 

@@ -709,13 +709,17 @@ func na_praca(p: Vector2, folga := 0.0) -> bool:
 	return PRACA.grow(-folga).has_point((p-CENTRO).rotated(0.55))
 
 # Árvores e pedras ficam na grama: fora da praça, longe das ruas e das construções.
-func lugar_de_arvore(q: Vector2) -> bool:
+# com_tutu = false: o lugar do Tutu não conta (pilha que já está no chão não some quando ele chega perto).
+func lugar_de_arvore(q: Vector2, com_tutu := true) -> bool:
 	if na_praca(q, -1.5) or not livre(q, 1.2, false):
 		return false
 	for r in vias:
 		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, r.a, r.b)) < r.raio + 1.5:
 			return false
-	return not vila.fixos.any(func(f: Rect2): return f.grow(2).has_point(q))
+	for i in vila.fixos.size():
+		if (com_tutu or i != vila.indice_tutu) and vila.fixos[i].grow(2).has_point(q):
+			return false
+	return true
 
 func livre(p: Vector2, margem: float, estrada: bool, com_campos := true) -> bool:
 	# A estrada pode encostar na borda da praça para ligar nela, mas não entrar.

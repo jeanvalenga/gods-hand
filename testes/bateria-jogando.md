@@ -198,6 +198,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-05 | Tutu no modo Seguir; abrir o menu dele de frente pra câmera e passar o mouse por Carinho, Tapa e Seguir, e por outros botões do HUD → a mão fica parada no último ponto do chão e o Tutu não dispara pro fundo; tirar o mouse do botão → a mão volta a seguir | Não conferido | Item 29, 22/12. Auto OK na suíte avora |
 | TUT-06 | Encher o armazém e as 2 pilhas do pátio (com `--madeira-999` ou jogando) → o Tutu não sai mais atrás de árvore e não larga pilha nova na grama; se já estava levando, larga o tronco ali e volta a brincar. Abriu vaga → volta a buscar. Mão em cima do armazém → "Madeira 94/100 · 6 a caminho · Sem espaço livre" | Auto OK 22/12 (armazens_test) | Revisão do GPTÉCO, 22/12 |
 | TUT-07 | Tutu bem bondoso com armazém e pátio cheios → passeia e brinca, quase nunca arremessa aldeão (antes arremessava toda vez que ia ajudar) | Auto OK 22/12 (armazens_test) | Revisão do GPTÉCO |
+| TUT-08 | Armazém em 100 e pátio com espaço, ou com 1 a 3 vagas só, uns 10 min com obra gastando madeira → toda viagem do Tutu termina em entrega; ele não larga o tronco do lado das pilhas pra pegar de novo. Com 1 a 3 vagas e pátio cheio, nem sai atrás de árvore | Auto OK 23/12 (armazens_test, e o save do Jean sem janela) | Print e save do Jean, 23/12 |
 
 ## Milagres
 

@@ -97,6 +97,7 @@ func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
 # Só faz a busca quando começa uma entrega ou perde o destino.
 # com_patio > 0 (só quando não há vaga em armazém nenhum): conta como livre o armazém cujo pátio
 # ainda cabe essa carga (revisão do GPT da Rodada D: antes ia pro mais perto e ficava parado).
+# O Tutu (gato) com com_patio > 0 só conta como livre onde cabe a carga inteira.
 func rota(origem: Vector3, tipo: String, gato := false, com_patio := 0) -> Dictionary:
 	var r = v.rotinas
 	var grade: AStarGrid2D = v.tutu.mapa if gato else r.mapa
@@ -109,7 +110,7 @@ func rota(origem: Vector3, tipo: String, gato := false, com_patio := 0) -> Dicti
 	var com_vaga := false
 	for n in locais:
 		var s = saldo(n,tipo)
-		var livre: bool = s.vagas() > 0 or (com_patio > 0 and v.lenha.cabe_no_patio(n,tipo,com_patio) >= com_patio)
+		var livre: bool = v.lenha.cabe_tudo(n,tipo,com_patio) if gato and com_patio > 0 else s.vagas() > 0 or (com_patio > 0 and v.lenha.cabe_no_patio(n,tipo,com_patio) >= com_patio)
 		if com_vaga and not livre:
 			continue
 		var centro: Vector2 = r.plano(n.position)

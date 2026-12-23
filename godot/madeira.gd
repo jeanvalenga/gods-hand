@@ -127,9 +127,10 @@ func do_patio(n: Node3D, local: Node3D, tipo: String) -> bool:
 	return pilhas[n].tipo == tipo and n.get_meta("patio", false) and dono(n) == local
 
 # Pilha do pátio que ainda pode receber sobra (mesma regra em cabe_no_patio e excedente).
+# O Tutu em cima não conta (23 dez): chegando com a madeira ele mesmo "fechava" as pilhas e nunca entregava.
 func patio_usavel(n: Node3D, local: Node3D, tipo: String) -> bool:
 	return do_patio(n, local, tipo) and n != v.segurado and n not in v.voos and pilhas[n].quantidade < MAX_PILHA \
-		and n.position.distance_to(local.position) <= RAIO_DO_PATIO and v.construcao.lugar_de_arvore(v.rotinas.plano(n.position))
+		and n.position.distance_to(local.position) <= RAIO_DO_PATIO and v.construcao.lugar_de_arvore(v.rotinas.plano(n.position), false)
 
 func pilhas_no_patio(local: Node3D, tipo: String) -> int:
 	return pilhas.keys().filter(func(n): return do_patio(n, local, tipo)).size()
@@ -145,6 +146,11 @@ func cabe_no_patio(local: Node3D, tipo: String, precisa := 1) -> int:
 	if cabe < precisa and novas > 0 and lugar_no_patio(local.position).is_finite():
 		cabe += novas * MAX_PILHA
 	return cabe
+
+# A carga inteira cabe aqui (vagas do armazém mais o pátio)?
+func cabe_tudo(local: Node3D, tipo: String, qtd: int) -> bool:
+	var falta: int = qtd - v.armazens.saldo(local, tipo).vagas()
+	return falta <= 0 or cabe_no_patio(local, tipo, falta) >= falta
 
 func excedente(sobra: int, local: Node3D, tipo: String) -> int:
 	if sobra <= 0:

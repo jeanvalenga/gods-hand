@@ -27,11 +27,18 @@ var arremessou := false
 var vitima: Node3D
 var segurar := 0.0
 var arvore: Node3D
+# Trava contra repetição (23 dez): segundos sem buscar madeira depois de não conseguir entregar, e há
+# quanto tempo ele leva o mesmo tronco (a ilha inteira dá uns 20 s).
+const PAUSA_SEM_ENTREGA := 90.0
+const LEVAR_NO_MAXIMO := 90.0
+var sem_buscar := 0.0
+var levando := 0.0
 var armazem: Node3D
 var carga: Node3D:
 	set(valor):
 		if valor != carga:
 			liberar_entrega()
+			levando = 0.0
 		carga = valor
 var menu := HBoxContainer.new()
 var estado := Label.new()
@@ -181,24 +188,31 @@ func reservar_entrega(n: Node3D, qtd: int, rota: PackedVector2Array) -> void:
 # Revisão do GPTÉCO (22 dez): o Tutu segue a regra dos armazéns (item 5). Só leva pra um armazém com
 # vaga ou com espaço no pátio (até 2 pilhas); sem lugar nenhum, não arranca árvore e larga o tronco
 # que estiver levando, com a madeira que sobrou, pros aldeões pegarem depois.
+# 23 dez (print e save do Jean): o lugar é pra carga inteira. Com 1 vaga ele trazia 4, largava o resto do
+# lado do armazém e pegava de novo, sem fim.
 func onde_guardar(qtd: int) -> Dictionary:
 	var locais = vila.armazens
-	var sem_vaga: bool = locais.vagas("madeira") <= 0
-	var viagem: Dictionary = locais.rota(corpo.position, "madeira", true, qtd if sem_vaga else 0)
-	if viagem.is_empty():
+	# Vaga de armazém primeiro; se a carga não couber num só, o resto segue pro próximo.
+	if locais.vagas("madeira") >= qtd:
+		var viagem: Dictionary = locais.rota(corpo.position, "madeira", true)
+		if not viagem.is_empty() and viagem.saldo.vagas() > 0:
+			return viagem
+	# Depois, um armazém onde caiba tudo contando o pátio.
+	var com_patio: Dictionary = locais.rota(corpo.position, "madeira", true, qtd)
+	if com_patio.is_empty() or not vila.lenha.cabe_tudo(com_patio.local, "madeira", qtd):
 		return {}
-	if viagem.saldo.vagas() <= 0 and vila.lenha.cabe_no_patio(viagem.local, "madeira", qtd) < qtd:
-		return {}
-	return viagem
+	return com_patio
 
 func tem_lugar(qtd := 1) -> bool:
-	return vila.armazens.vagas("madeira") > 0 or vila.armazens.locais.keys().any(func(n): return vila.lenha.cabe_no_patio(n, "madeira", qtd) >= qtd)
+	return vila.armazens.vagas("madeira") >= qtd or vila.armazens.locais.keys().any(func(n): return vila.lenha.cabe_tudo(n, "madeira", qtd))
 
-# Larga o tronco aqui, com a madeira que ele ainda tem, e volta a brincar.
+# Larga o tronco aqui, com a madeira que ele ainda tem, e volta a brincar. Trava contra repetição: não
+# conseguiu entregar, fica um tempo sem buscar madeira.
 func largar_tronco() -> void:
 	vila.voos[carga] = Vector3.ZERO
 	carga = null
 	recente = 14
+	sem_buscar = PAUSA_SEM_ENTREGA
 	parar()
 
 func levar_madeira(p: Vector2) -> void:
@@ -212,14 +226,13 @@ func levar_madeira(p: Vector2) -> void:
 		reservar_entrega(viagem.local,qtd,vila.rotinas.suavizar(viagem.caminho,p,mapa))
 	if not caminho.is_empty() and p.distance_to(destino) >= 8:
 		return
-	var locais = vila.armazens
 	var n := armazem
 	liberar_entrega()
-	var sobra: int = locais.receber(n,"madeira",qtd)
+	var sobra: int = vila.armazens.receber(n,"madeira",qtd)
 	if sobra > 0:
 		vila.rotinas.reservas[carga] = sobra
-		var outra: Dictionary = locais.rota(corpo.position,"madeira",true) if locais.vagas("madeira")>0 else {}
-		if not outra.is_empty() and outra.saldo.vagas()>0:
+		var outra := onde_guardar(sobra)
+		if not outra.is_empty() and outra.local != n:
 			reservar_entrega(outra.local,sobra,outra.caminho)
 			return
 		sobra = vila.lenha.excedente(sobra,n,"madeira")
@@ -314,6 +327,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 	var p: Vector2 = r.plano(corpo.position)
 	var velocidade := 3.2
 	recente = maxf(0, recente - dt)
+	sem_buscar = maxf(0, sem_buscar - dt)
 	replanejar -= dt
 	if seguir > 0:
 		velocidade = 7.5
@@ -347,7 +361,11 @@ func atualizar(dt: float, chao: Variant) -> void:
 				vitima = null
 	elif carga:
 		velocidade = 4.8
-		levar_madeira(p)
+		levando += dt
+		if levando > LEVAR_NO_MAXIMO:
+			largar_tronco()
+		else:
+			levar_madeira(p)
 	elif is_instance_valid(arvore):
 		velocidade = 4.8
 		if not disponivel(arvore):
@@ -375,7 +393,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 			# (22 dez): a vontade de ajudar e o lugar pra guardar são decisões separadas. Quis ajudar e não
 			# tem lugar: só passeia e brinca (antes caía em escolher_vitima e o Tutu bondoso arremessava).
 			if randf() < chance():
-				if tem_lugar(vila.lenha.CARGA):
+				if sem_buscar <= 0 and tem_lugar(vila.lenha.CARGA):
 					buscar()
 			else:
 				escolher_vitima()
