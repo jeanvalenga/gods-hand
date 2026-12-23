@@ -129,6 +129,7 @@ func testar() -> void:
 	await testar_soltar()
 	await testar_lugares()
 	await testar_painel()
+	await testar_mural()
 	await testar_liberar()
 	await testar_obra()
 	await testar_livres()
@@ -143,7 +144,7 @@ func testar() -> void:
 	await testar_marco()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(CAMINHO))
 	# Um erro de script no meio pula o resto do caso: sem todos os casos, não vale.
-	conferir(casos == 17, "Todos os casos foram até o fim (%d)" % casos)
+	conferir(casos == 18, "Todos os casos foram até o fim (%d)" % casos)
 	print("TUDO OK" if sucesso else "FALHOU")
 	quit(0 if sucesso else 1)
 
@@ -305,7 +306,43 @@ func testar_painel() -> void:
 	v._unhandled_input(esc)
 	conferir(not p.aberto(), "Esc fecha o painel")
 	# Reprodutor e pedreiro ainda não existem.
-	conferir(p.numeros.size() == 5 and p.numeros.has("crianca") and p.botoes.size() == 3 and Oficios.TODOS == ["agricultor", "lenhador", "construtor"], "Só os ofícios da 4A aparecem, e as crianças só com o número")
+	conferir(p.numeros.size() == 4 and p.botoes.size() == 3 and Oficios.TODOS == ["agricultor", "lenhador", "construtor"], "Só os ofícios da 4A aparecem")
+	await fim(v)
+
+# 4B.1 · Aba Vila do mural: a gente de verdade, sem linha do que não existe.
+func testar_mural() -> void:
+	var v = await ilha(16)
+	v.oficios.repartir()
+	v.familias.repartir()
+	for m in v.rotinas.moradores.slice(0, 3):
+		v.familias.definir(m, true, 0.0)
+		m.oficio = ""
+	var p = v.oficios.painel
+	v.oficios.clicar(v.oficios.marco.position)
+	conferir(p.mostrando("vila") and not p.mostrando("oficios") and p.abas.vila.button_pressed, "O mural abre na aba Vila")
+	var g: Dictionary = v.familias.adultos()
+	var d: Dictionary = p.dados
+	conferir(g.homens + g.mulheres == 13 and d.homens.text == str(g.homens) and d.mulheres.text == str(g.mulheres) and d.criancas.text == "3", "Homens, mulheres e crianças somam a população (%s, %s, %s)" % [d.homens.text, d.mulheres.text, d.criancas.text])
+	conferir(d.populacao.text == "16 / %d" % v.construcao.capacidade() and d.livres.text == str(v.oficios.contar()[""]), "População, vagas e adultos sem ofício (%s, %s)" % [d.populacao.text, d.livres.text])
+	conferir(d.keys() == ["populacao", "homens", "mulheres", "criancas", "livres", "sem_casa", "alinhamento"], "Nada de felicidade nem idosos enquanto não existem")
+	v.rotinas.sem_teto = 0
+	p.conferir()
+	var some: bool = not d.sem_casa.get_parent().visible
+	v.rotinas.sem_teto = 2
+	p.conferir()
+	conferir(some and d.sem_casa.get_parent().visible and d.sem_casa.text == "2", "Sem casa só aparece quando há alguém")
+	v.rotinas.sem_teto = 0
+	p.conferir()
+	await process_frame
+	var na_vila: Rect2 = p.caixa.get_global_rect()
+	p.abas.oficios.pressed.emit()
+	await process_frame
+	await process_frame
+	var nos_oficios: Rect2 = p.caixa.get_global_rect()
+	conferir(p.mostrando("oficios") and not p.mostrando("vila") and absf(na_vila.size.y - nos_oficios.size.y) < 24, "A aba Ofícios troca o conteúdo sem o painel pular (%d, %d)" % [na_vila.size.y, nos_oficios.size.y])
+	p.fechar()
+	p.alternar()
+	conferir(p.mostrando("vila"), "Abre de novo na Vila")
 	await fim(v)
 
 # Ofício com conhecimento que o jogador não tem: não aparece, nem soltando. Liberou, entra na lista.
@@ -314,6 +351,7 @@ func testar_liberar() -> void:
 	var v = await ilha(16)
 	var p = v.oficios.painel
 	p.abrir()
+	p.mostrar("oficios")
 	await process_frame
 	var antes: Rect2 = p.caixa.get_global_rect()
 	conferir(not p.linhas.lenhador.visible and p.linhas.agricultor.visible and p.linhas.construtor.visible and p.linhas[""].visible, "Ofício não liberado não aparece no painel")
@@ -634,6 +672,7 @@ func testar_auras() -> void:
 			auras.atualizar(v, 0.1)
 	var quantas := func() -> int: return auras.multimesh.visible_instance_count if auras.visible else 0
 	v.oficios.painel.abrir()
+	v.oficios.painel.mostrar("oficios")
 	passar.call()
 	conferir(quantas.call() <= 0, "Só livres: nenhuma aura, nem com o painel aberto")
 	v.oficios.painel.fechar()
@@ -643,6 +682,10 @@ func testar_auras() -> void:
 	passar.call()
 	conferir(not auras.visible and auras.forca == 0.0, "No dia a dia, ninguém mostra aura")
 	v.oficios.painel.abrir()
+	passar.call()
+	conferir(not auras.visible, "Nem com o mural na aba Vila")
+	v.oficios.painel.abrir()
+	v.oficios.painel.mostrar("oficios")
 	passar.call()
 	conferir(quantas.call() == 9 and auras.forca == 1.0, "Painel aberto: todos com ofício mostram (%d)" % quantas.call())
 	var indices := {}
@@ -671,6 +714,7 @@ func testar_auras() -> void:
 	var antes := Engine.time_scale
 	Engine.time_scale = 0.0
 	v.oficios.painel.abrir()
+	v.oficios.painel.mostrar("oficios")
 	for i in 30:
 		auras.atualizar(v, 0.0)
 	conferir(auras.forca == 1.0, "Com o jogo pausado também aparece")
@@ -684,6 +728,7 @@ func testar_auras() -> void:
 	conferir(sempre == 1.0 and not auras.visible, "Opção: sempre visível ou desligada")
 	Opcoes.valores.auras = 1
 	v.oficios.painel.abrir()
+	v.oficios.painel.mostrar("oficios")
 	passar.call()
 	conferir(auras.visible and v.find_children("Auras", "MultiMeshInstance3D", true, false).size() == 1, "Volta a ligar; um lote só para a vila")
 	v.oficios.painel.fechar()

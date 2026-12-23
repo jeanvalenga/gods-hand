@@ -254,7 +254,15 @@ OFICIO_JA_LENHADOR,Já é lenhador
 OFICIO_JA_CONSTRUTOR,Já é construtor  •  vai pra esta obra
 MARCO_DICA,Mural da vila  •  clique pra ver a vila e os ofícios
 OFICIO_NAO_LIBERADO,Esse ofício ainda não foi liberado
-OFICIOS_TITULO,Ofícios
+MURAL_TITULO,Mural da vila
+MURAL_ABA_VILA,Vila
+MURAL_ABA_OFICIOS,Ofícios
+MURAL_POPULACAO,População / vagas nas casas
+MURAL_HOMENS,Homens
+MURAL_MULHERES,Mulheres
+MURAL_LIVRES,Adultos sem ofício
+MURAL_SEM_CASA,Sem casa
+MURAL_ALINHAMENTO,Alinhamento
 OFICIOS_FECHAR,Fechar (Esc)
 OFICIOS_DICA,O + dá o ofício a um adulto livre. Pra trocar alguém, pegue na mão e solte no outro trabalho.
 OFICIOS_AOS_25,"Com %d moradores dá pra dar ofício por aqui. Antes disso, solte o aldeão no campo, numa árvore ou na obra."

@@ -74,6 +74,14 @@ func contar() -> Dictionary:
 			n.criancas += 1
 	return n
 
+# Só os adultos: o mural mostra homens, mulheres e crianças à parte.
+func adultos() -> Dictionary:
+	var n := {homens = 0, mulheres = 0}
+	for m in v.rotinas.moradores:
+		if not m.crianca:
+			n["mulheres" if m.mulher else "homens"] += 1
+	return n
+
 # Compensa a diferença: a chance de menino acompanha a parte de mulheres na vila, entre 35 e 65%.
 func chance_de_menino() -> float:
 	var n := contar()

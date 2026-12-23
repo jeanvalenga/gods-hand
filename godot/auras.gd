@@ -2,7 +2,7 @@ extends MultiMeshInstance3D
 
 # 4A · Cor do ofício no chão, em volta de cada aldeão. Um lote só para a vila inteira, sem nó, luz ou partícula
 # por pessoa: o disco é desenhado em aura.gdshader (cor, borda clara e uma forma por ofício: círculo, triângulo
-# ou quadrado). Só aparece quando o jogador precisa (Jean, 23 dez): em todos com o painel do marco aberto e, com um
+# ou quadrado). Só aparece quando o jogador precisa (Jean, 23 dez): em todos com a aba Ofícios do mural aberta e, com um
 # aldeão na mão, só no dele. No resto do tempo não desenha nada, e a opção do menu desliga de vez.
 const Opcoes = preload("res://opcoes.gd")
 const Oficios = preload("res://oficios.gd")
@@ -55,7 +55,7 @@ func atualizar(vila, dt: float) -> void:
 		return
 	var segurado: Node3D = vila.segurado
 	var na_mao: bool = segurado != null and vila.caixas.get(segurado) == vila.CAIXA_ALDEAO
-	var geral: bool = modo == 0 or vila.oficios.painel.aberto()
+	var geral: bool = modo == 0 or vila.oficios.painel.mostrando("oficios")
 	if geral or na_mao:
 		todos = geral
 		da_mao = segurado if na_mao else null

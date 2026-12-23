@@ -251,18 +251,18 @@ func testar_mao_e_painel() -> void:
 	m.corpo.show()
 	m.esperar()
 	m.corpo.position = v.solo_em(v.armazens.inicial.position + Vector3(6, 0, 6))
-	var marco: Vector3 = v.oficios.marco.position
+	var arvore: Vector3 = v.rotinas.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb"))[0].position
 	v.segurado = m.corpo
 	v.historico.clear()
-	conferir(v.oficios.previa(m.corpo, marco) == tr("CRIANCA_MENINA" if m.mulher else "CRIANCA_MENINO") % 10 + tr("CRIANCA_NAO_TRABALHA"), "Prévia no marco: criança não trabalha (%s)" % v.oficios.previa(m.corpo, marco))
+	conferir(v.oficios.previa(m.corpo, arvore) == tr("CRIANCA_MENINA" if m.mulher else "CRIANCA_MENINO") % 10 + tr("CRIANCA_NAO_TRABALHA"), "Prévia na árvore: criança não trabalha (%s)" % v.oficios.previa(m.corpo, arvore))
 	v.auras.atualizar(v, 0.5)
 	conferir(not v.auras.visible, "Criança na mão não tem aura: não tem ofício")
 	v.segurado = null
-	v.oficios.soltar(m.corpo, marco)
+	v.oficios.soltar(m.corpo, arvore)
 	conferir(m.oficio == "" and not m.recem, "Soltar em lugar de trabalho não dá ofício")
 	conferir(v.oficios.contar() == {"": 7, "agricultor": 3, "lenhador": 3, "construtor": 3}, "Criança não entra nos contadores")
 	v.oficios.painel.abrir()
-	conferir(v.oficios.painel.numeros.crianca.text == "1" and v.oficios.painel.numeros[""].text == "7", "O painel mostra as crianças à parte")
+	conferir(v.oficios.painel.dados.criancas.text == "1" and v.oficios.painel.numeros[""].text == "7", "O painel mostra as crianças à parte")
 	# + com 25 moradores e só crianças livres: explica, não pega criança.
 	v.cidade.nivel = 1
 	for x in r.moradores:

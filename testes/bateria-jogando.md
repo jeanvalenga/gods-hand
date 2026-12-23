@@ -346,14 +346,14 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | OFI-01 | Com um aldeão na mão e a mão parada em cima de um campo, de uma árvore em pé (uma basta) ou de uma obra → a barra diz o que ele vira; clicar solta e ele ganha chapéu, levanta e vai trabalhar ali | Auto OK 23/12 (oficios_test) | Conferir a prévia e a queda na tela |
 | OFI-02 | Arremessar no campo, na árvore, na obra ou no mural → nunca dá nem troca ofício. Tutu carregando também não | Auto OK 23/12 (oficios_test) | |
 | OFI-03 | Soltar quem já tem ofício em outro trabalho → troca na hora, sem aviso; soltar em cima do mural → continua com o ofício que tinha | Auto OK 23/12 (oficios_test) | |
-| OFI-04 | Clicar no marco → painel com quantos há de cada; clicar de novo, no X ou Esc fecha sem pausar. Antes de 25 moradores os números aparecem e o + fica apagado | Auto OK 23/12 (oficios_test) | Ver se o painel não atrapalha a vista |
+| OFI-04 | Clicar no mural → abre na aba Vila: população e vagas, homens, mulheres, crianças, adultos sem ofício, alinhamento, e sem casa só quando há alguém; clicar de novo, no X ou Esc fecha sem pausar | Auto OK 23/12 (oficios_test) | Ver se não atrapalha a vista |
 | OFI-05 | Com 25 moradores → + pega um livre; sem livre, o + explica que a troca é na mão. Não existe − | Auto OK 23/12 (oficios_test) | |
 | OFI-06 | Obra sem construtor → um livre trabalha devagar; solte alguém nela → ele assume e o livre sai | Auto OK 23/12 (oficios_test) | |
 | OFI-07 | Livres por uns minutos → carregam material, buscam pedra, juntam pilhas, tiram tronco da rua; árvore em pé, só um de vez em quando | Auto OK 23/12 (oficios_test) | Ver se a vila parece viva |
 | OFI-08 | Campo dourado sem agricultor → depois de uns 40 s aparece "Trigo pronto, sem agricultor"; solte alguém no campo → some | Auto OK 23/12 (oficios_test) | |
 | OFI-09 | Comida em zero, trigo maduro e nenhum agricultor → um livre traz 4 e só; o campo continua esperando agricultor | Auto OK 23/12 (oficios_test) | |
 | OFI-10 | Partida nova → 3 de cada e 7 livres; sem campo, os agricultores ajudam como livres até o primeiro ficar pronto | Auto OK 23/12 (oficios_test) | |
-| OFI-11 | Vila normal → ninguém com cor no chão. Painel do marco aberto → todos com ofício mostram; fechou, some. Aldeão na mão → só o dele, debaixo dos pés. Legíveis na grama, no trigo, na praça, de noite e de longe | Auto OK 23/12 (oficios_test) | Conferir a leitura na tela |
+| OFI-11 | Vila normal ou mural na aba Vila → ninguém com cor no chão. Aba Ofícios aberta → todos com ofício mostram; fechou, some. Aldeão na mão → só o dele, debaixo dos pés. Legíveis na grama, no trigo, na praça, de noite e de longe | Auto OK 23/12 (oficios_test) | Conferir a leitura na tela |
 | OFI-12 | Opções → Jogo → Cor do ofício no chão: sempre visível, com o painel ou o aldeão na mão, desligada | Auto OK 23/12 (oficios_test) | |
 | OFI-13 | Mural da vila na praça (é o marco) → combina com o poço e as casas de perto, de longe e de noite; não atrapalha o caminho e o martelo não pega | Auto OK 23/12 (oficios_test, caminho); imagens da nuvem OK | Conferir na tela do Jean |
 | OFI-14 | Mão livre parada em cima de um aldeão → a barra diz o ofício dele | Não conferido | |
@@ -362,6 +362,7 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | OFI-18 | Ofício ainda não liberado → não aparece no painel nem é dado ao soltar; liberou, entra na lista e o painel cresce | Auto OK 23/12 (oficios_test) | Só dá pra ver jogando quando existir um ofício bloqueado |
 | OFI-16 | `Testar-desempenho.cmd` com 300 e 1.000 → comparar com as tabelas de 23/12 | Não conferido | Uma vez no fim da Fase 4 |
 | OFI-19 | Soltar um aldeão em cima de uma árvore sozinha, apontando a copa ou o pé, também na beira da rua → vira lenhador | Auto OK 23/12 (oficios_test) | Pedido do Jean de 23/12 |
+| OFI-20 | Mural, aba Ofícios → quantos há de cada; antes de 25 moradores o + fica apagado. Trocar de aba não faz o painel pular | Auto OK 23/12 (oficios_test) | Fica no mural até existir a Casa de Ofícios |
 
 ## Idade, sexo e moradia (Fase 4 · 4B, 23/12)
 
