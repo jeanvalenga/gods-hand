@@ -1150,8 +1150,12 @@ const PRAZO_PARA_SAIR := 12.0
 func esperando_sair(obra: Dictionary) -> bool:
 	return obra.tipo != "Estrada" and obra.tipo != vila.campos.TIPO and obra.feito <= 0.0 and not obra.get("vazio", false)
 
+# Distância reta até o quadrado girado. Somar a folga em cada eixo fazia a quina passar da área que a grade
+# fecha: uma célula livre ali contava como dentro do lote, e a obra girada podia nunca começar (revisão).
 func no_lote_da_obra(obra: Dictionary, p: Vector2, folga: float) -> bool:
-	return vila.construcao.no_lote_girado(obra.modelo, vila.construcao.fichas[obra.tipo], p, folga)
+	var meio: float = vila.construcao.fichas[obra.tipo].raio_mundo()
+	var fora: Vector2 = (p - plano(obra.modelo.position)).rotated(obra.modelo.rotation.y).abs() - Vector2.ONE * meio
+	return fora.max(Vector2.ZERO).length() <= folga
 
 func esvaziar_lotes() -> void:
 	if mapa.region.size == Vector2i.ZERO:

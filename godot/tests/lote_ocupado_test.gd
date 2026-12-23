@@ -81,8 +81,10 @@ func testar() -> void:
 	await testar_save()
 	await testar_noite()
 	await testar_colhendo()
-	# Um erro de script no meio pula o resto do caso: sem o fim dos sete, não vale.
-	conferir(casos == 7, "Os sete casos foram até o fim")
+	await testar_quina()
+	await testar_frete()
+	# Um erro de script no meio pula o resto do caso: sem o fim dos nove, não vale.
+	conferir(casos == 9, "Os nove casos foram até o fim")
 	print("TUDO OK" if sucesso else "FALHOU")
 	quit(0 if sucesso else 1)
 
@@ -395,6 +397,98 @@ func testar_colhendo() -> void:
 	c.confirmar()
 	v.rotinas.esvaziar_lotes()
 	conferir(m.campo == campo and m.estado in ["lavrar", "lavoura"] and c.obras.back().get("vazio", false), "Quem colhe do lado não é interrompido, e a obra não espera por ele")
+	casos += 1
+	v.queue_free()
+	await process_frame
+
+# Revisão: em prédio girado, a célula livre rente à quina contava como lote e a obra nunca começava.
+func testar_quina() -> void:
+	var v = await ilha()
+	var c = v.construcao
+	var r = v.rotinas
+	var presas := []
+	for k in 16:
+		var giro := PI / 4 if k < 8 else 0.2 + k * 0.17
+		var hm: float = c.fichas["Casa"].raio_mundo()
+		# A quina do lote girado encostada numa célula inteira da grade, em posições diferentes.
+		var celula := Vector2(34, 37)
+		var centro := celula - Vector2(hm + 0.27, hm + 0.27).rotated(-giro) + Vector2.from_angle(k) * 0.04
+		limpar_perto(v, centro)
+		for i in 3:
+			var m = r.moradores[i]
+			m.esperar()
+			m.tempo = 60.0
+			m.corpo.position = chao(v, celula + Vector2.from_angle(TAU * i / 3) * 0.1)
+		v.tutu.parar()
+		v.tutu.saindo = false
+		var q := centro + Vector2(hm + 0.8, -hm - 0.8).rotated(-giro)
+		v.tutu.corpo.position = chao(v, q)
+		v.fixos[v.indice_tutu] = Rect2(q, Vector2.ZERO).grow(v.tutu.RAIO)
+		r.mover_tutu(v.fixos[v.indice_tutu])
+		molde(v, "Casa", centro, giro)
+		if not c.local_livre:
+			presas.append([k, c.aviso.text])
+			continue
+		c.confirmar()
+		var o: Dictionary = c.obras.back()
+		await andar(v, 6.0, func() -> bool: return o.get("vazio", false))
+		if not o.get("vazio", false):
+			presas.append([k, giro, "não esvaziou"])
+		c.demolicao.demolir_obra(o, {})
+		await andar(v, 0.2)
+	print("travadas: ", presas)
+	conferir(presas.is_empty(), "Gente e Tutu rentes à quina de prédio girado: a obra sempre começa")
+	casos += 1
+	v.queue_free()
+	await process_frame
+
+# Revisão: quem levava material de outra obra largava a pilha embaixo do prédio novo, sem acesso.
+func testar_frete() -> void:
+	var v = await ilha()
+	var c = v.construcao
+	var r = v.rotinas
+	var falhas := []
+	var tipos := ["Casa", "Armazém", "Celeiro", "Santuário"]
+	limpar_perto(v, Vector2(24, 48))
+	molde(v, "Casa", Vector2(24, 48), 0.0)
+	c.confirmar()
+	var outra: Dictionary = c.obras.back()
+	for k in tipos.size():
+		var meio := Vector2(36, 34)
+		limpar_perto(v, meio)
+		var m = r.moradores[k]
+		m.esperar()
+		m.corpo.position = chao(v, meio + Vector2(0.4, 0.2))
+		m.obra = outra
+		m.frete = {n = v.armazens.inicial, saldo = v.armazens.saldo(v.armazens.inicial, "madeira"), tipo = "madeira", qtd = 4, retirado = true, destino = outra.alvo}
+		# Com rota (cai no `bloquear`) e parado (cai no `esvaziar_lotes`).
+		if k % 2 == 0:
+			r.ir(m, outra.alvo, "canteiro")
+		else:
+			m.estado = "construir"
+		var antes: Array = v.lenha.pilhas.keys()
+		molde(v, tipos[k], meio, 0.5)
+		if not c.local_livre:
+			falhas.append([tipos[k], c.aviso.text])
+			continue
+		c.confirmar()
+		var o: Dictionary = c.obras.back()
+		r.esvaziar_lotes()
+		var novas: Array = v.lenha.pilhas.keys().filter(func(n): return n not in antes)
+		var soma := 0
+		for n in novas:
+			soma += v.lenha.pilhas[n].quantidade
+			if v.fixos.any(func(f: Rect2): return f.has_point(plano(n.position))):
+				falhas.append([tipos[k], "pilha dentro do lote"])
+		if soma != 4 or not m.frete.is_empty():
+			falhas.append([tipos[k], "material", soma])
+		for n in novas:
+			v.lenha.pilhas[n].quantidade = 0
+			v.lenha.atualizar(n)
+		c.demolicao.demolir_obra(o, {})
+		await andar(v, 3.0)
+	print("fora do esperado: ", falhas)
+	conferir(falhas.is_empty(), "Quem levava material larga a pilha ao lado do lote, inteira")
 	casos += 1
 	v.queue_free()
 	await process_frame

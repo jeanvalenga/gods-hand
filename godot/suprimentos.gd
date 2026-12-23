@@ -201,6 +201,14 @@ func interromper(m) -> void:
 		f.saldo.reservas.erase(m.get_instance_id())
 	else:
 		var solo = v.solo_em(m.corpo.position)
+		# Puseram uma construção em cima dele: a pilha fica ao lado do lote, não embaixo do prédio.
+		var p: Vector2 = v.rotinas.plano(m.corpo.position)
+		for i in v.fixos.size():
+			if i != v.indice_tutu and v.fixos[i].has_point(p):
+				var lado = v.lugar_ao_lado_da_obra({lote=v.fixos[i]}, p, 1.0)
+				if lado != null:
+					solo = lado
+				break
 		v.lenha.criar(solo if solo != null else m.obra.alvo,f.qtd,false,f.tipo)
 		v.rotinas.mostrar_pacote(m)
 

@@ -2,6 +2,16 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Construir em cima de gente (23 dez)
+
+Ideia do Jean, com o ok dele, pelo Claude e com revisão separada.
+
+- **Regra:** aldeão e Tutu não deixam o molde vermelho, em nenhum prédio. Ao confirmar, a grade de caminhos fecha na hora e quem está no lote sai em linha reta pela borda mais perto com caminho (`rotinas.esvaziar_lotes`, estado `desocupar`; `tutu.desocupar`). A obra só chama construtores com o lote vazio (`obra.vazio`). Depois de 12 s (`PRAZO_PARA_SAIR`) o jogo põe do lado de fora quem sobrou.
+- **Fora da regra:** campo de trigo e estrada não fecham a passagem, então ninguém precisa sair. Quem dorme em casa, está na mão, no ar ou com o Tutu não conta. Caído, em chamas ou fugindo termina antes.
+- **Save:** nada novo. Obra sem trabalho feito confere o lote de novo ao carregar.
+- **Achados da revisão, corrigidos antes de subir:** em prédio girado, a folga somada por eixo fazia a quina contar uma célula livre como lote, e a obra podia nunca começar; quem levava material de outra obra largava a pilha embaixo do prédio novo (agora ao lado, em `suprimentos.interromper`).
+- **Teste:** `lote_ocupado_test`, nove casos. Falha sem a espera, sem a saída, sem o prazo e sem as duas correções da revisão.
+
 ## Campo recusado no canto entre dois campos (23 dez)
 
 Pelo Claude, com o print e o save do Jean: canto livre e plano, encostado em dois campos, e só "Local inválido".
