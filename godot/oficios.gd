@@ -7,8 +7,7 @@ extends RefCounted
 # Quem faz o quê fica em rotinas.distribuir. O reprodutor só entra na 4C.
 
 const Escala = preload("res://escala.gd")
-const Moldador = preload("res://moldador.gd")
-const HUD = preload("res://hud.gd")
+const Marco = preload("res://marco.gd")
 const LIVRE := ""
 const AGRICULTOR := "agricultor"
 const LENHADOR := "lenhador"
@@ -19,6 +18,9 @@ const VIRA := {LIVRE: "OFICIO_VIRA_LIVRE", AGRICULTOR: "OFICIO_VIRA_AGRICULTOR",
 const JA_E := {LIVRE: "OFICIO_JA_LIVRE", AGRICULTOR: "OFICIO_JA_AGRICULTOR", LENHADOR: "OFICIO_JA_LENHADOR", CONSTRUTOR: "OFICIO_JA_CONSTRUTOR"}
 # Uniforme (aparencia.gd): palha, gorro, boné; o livre anda sem chapéu.
 const CHAPEU := {LIVRE: 0, AGRICULTOR: 1, LENHADOR: 3, CONSTRUTOR: 2}
+# Conhecimento do deus que libera o ofício ("" ou ausente = desde o começo), a mesma regra das fichas de construção.
+# Sem ele o ofício não aparece no painel, nem apagado, e soltar aldeão não o dá (Jean, 23 dez).
+static var exige := {}
 const COR := {AGRICULTOR: "OuroForte", LENHADOR: "Folha", CONSTRUTOR: "Safira"}
 # Mata: três árvores em pé a até 8 m do dedo. Obra: até 1,5 m do lote (ou do traçado da estrada).
 const ARVORES_DA_MATA := 3
@@ -40,6 +42,10 @@ func _init(vila: Node3D) -> void:
 # Mecânica liberada? Na campanha, sempre. A ilha introdutória ensina aos poucos.
 func liberado() -> bool:
 	return v.deus.sabe("oficios")
+
+func conhecido(oficio: String) -> bool:
+	var preciso: String = exige.get(oficio, "")
+	return preciso == "" or preciso in v.deus.conhecimentos
 
 # --- Dar e tirar -----------------------------------------------------------------------------------
 
@@ -89,7 +95,7 @@ func lugar_de(chao: Variant) -> Dictionary:
 			melhor = {oficio = AGRICULTOR, campo = c}
 	if perto > 0.0 and distancia_da_mata(q) < perto:
 		melhor = {oficio = LENHADOR}
-	return melhor
+	return melhor if conhecido(melhor.get("oficio", LIVRE)) else {}
 
 func distancia_da_obra(o: Dictionary, q: Vector2) -> float:
 	if o.tipo == "Estrada":
@@ -234,18 +240,19 @@ func ja_faz(m, oficio: String) -> bool:
 	return not m.obra.is_empty()
 
 # --- Marco da praça ----------------------------------------------------------------------------------
+# Na tela ele é o mural da vila (modelo em marco.gd).
 
 # No plano da cidade: na praça, abaixo da rua de pedra, longe do depósito, do celeiro e do poço nos dois mapas.
 # No mapa novo cai em cima de um assento dos sem-teto (rotinas.assentos_da_praca): assim só toma esse um.
 const LUGAR := Vector2(3.143, 5.286)
 const MEIO_LOTE := 0.45
 const ALCANCE := 1.3
-const ALTURA := 2.0
+const ALTURA := Marco.ALTURA
 
 func criar_marco() -> void:
 	marco = MeshInstance3D.new()
 	marco.name = "Marco"
-	marco.mesh = malha_do_marco()
+	marco.mesh = Marco.malha()
 	var uv := LUGAR * (Escala.PRACA if v.mapa >= 2 else 1.0)
 	var p: Vector2 = preload("res://construcao.gd").CENTRO + uv.rotated(-0.55)
 	marco.position = Vector3(p.x, v.get_node("Deposito").position.y, p.y)
@@ -259,6 +266,7 @@ func lote_do_marco(p: Vector3) -> Rect2:
 func mover_marco(p: Vector3) -> void:
 	var antigo := lote_do_marco(marco.position)
 	marco.position = p
+	v.mao._predios_extras_conta = -1
 	var novo := lote_do_marco(p)
 	var i: int = v.fixos.find(antigo)
 	if i >= 0:
@@ -296,7 +304,7 @@ func lugar_ok(p: Vector3) -> bool:
 			return false
 	return true
 
-# O dedo aponta para o marco (o poste na linha da câmera) ou para o chão junto dele.
+# O dedo aponta para o marco (o mural na linha da câmera) ou para o chão junto dele.
 func no_marco(chao: Variant) -> bool:
 	if marco == null or chao == null or not marco.visible:
 		return false
@@ -322,25 +330,3 @@ func dica(chao: Variant, corpo: Node3D, cursor: Vector2, dt: float) -> String:
 		return tr("MARCO_DICA")
 	var m = de(alvo)
 	return tr(NOMES[m.oficio]) if m != null else ""
-
-# Poste com três placas na cor e na forma de cada ofício (as mesmas da aura e do painel).
-static func malha_do_marco() -> ArrayMesh:
-	var m := Moldador.new(4)
-	var viga := Color("6b4526")
-	m.torno([Vector2(0.44, 0), Vector2(0.44, 0.1), Vector2(0.34, 0.16), Vector2(0, 0.16)], Vector3.ZERO, Color("958b7a"), 8, false)
-	m.torno([Vector2(0.27, 0.16), Vector2(0.27, 0.28), Vector2(0.2, 0.33), Vector2(0, 0.33)], Vector3.ZERO, Color("857c6d"), 8, false)
-	m.bloco(Vector3(0.14, 1.6, 0.14), Vector3(0, 1.0, 0), viga)
-	m.bloco(Vector3(0.22, 0.1, 0.22), Vector3(0, 1.83, 0), viga.lightened(0.1))
-	m.torno([Vector2(0.09, 1.88), Vector2(0.12, 1.96), Vector2(0, 2.06)], Vector3.ZERO, Color("f0b83a"), 8)
-	for k in 3:
-		var y := 1.58 - k * 0.36
-		m.bloco(Vector3(0.52, 0.32, 0.05), Vector3(0, y, 0.1), viga.lightened(0.18), Vector3.ZERO, 0.02)
-		var cor: Color = HUD.cor(COR[TODOS[k]])
-		var lados: int = [12, 3, 4][k]
-		m.forma = Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, y - (0.03 if k == 1 else 0.0), 0.125))
-		var giro: float = [0.0, PI, PI / 4][k]
-		m.forma.basis = m.forma.basis * Basis(Vector3.UP, giro)
-		m.torno([Vector2(0.15, 0), Vector2(0.15, 0.03), Vector2(0, 0.03)], Vector3.ZERO, Color.WHITE, lados, false)
-		m.torno([Vector2(0.115, 0.03), Vector2(0.115, 0.045), Vector2(0, 0.045)], Vector3.ZERO, cor, lados, false)
-		m.forma = Transform3D.IDENTITY
-	return m.malha()

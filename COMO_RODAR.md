@@ -21,7 +21,7 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 ## Controles
 - Mover o mouse: a mão segue, e brilha no que está na ponta dos dedos.
 - Godot · Árvore, pedra e aldeão têm o mesmo gesto. O primeiro clique mantém o objeto na mão, mesmo se demorar para soltar o botão. Pressione de novo e solte. Movimento rápido ao soltar arremessa, lento deixa cair. Esc ou chacoalhar sem clicar também soltam.
-- Godot · Ofícios: solte o aldeão com a mão parada num campo (agricultor), onde há árvores juntas (lenhador) ou numa obra (construtor). No marco da praça ele volta a ser livre. Clique no marco pra ver quantos há de cada; com 25 moradores dá pra mudar pelo + e −. Arremessar não muda nada.
+- Godot · Ofícios: solte o aldeão com a mão parada num campo (agricultor), onde há árvores juntas (lenhador) ou numa obra (construtor). No mural da praça ele volta a ser livre. Clique no mural pra ver quantos há de cada; com 25 moradores dá pra mudar pelo + e −. Arremessar não muda nada.
 - Só árvore planta. Após pegar a árvore, segure novamente por 0,3 s sem mover o mouse. Na rua ou na praça o tronco fica deitado. Ao pegar um tronco deitado ele volta à vertical.
 - Pedras rolam nas encostas e podem derrubar aldeões. Pedras pesadas têm alcance menor e as grandes demais ficam no chão.
 - Alt+Tab mantém a simulação e o objeto na mão. Volte e pressione de novo para retomar o gesto.

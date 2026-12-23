@@ -129,6 +129,7 @@ func testar() -> void:
 	await testar_soltar()
 	await testar_lugares()
 	await testar_painel()
+	await testar_liberar()
 	await testar_obra()
 	await testar_livres()
 	await testar_lenhador()
@@ -142,7 +143,7 @@ func testar() -> void:
 	await testar_marco()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(CAMINHO))
 	# Um erro de script no meio pula o resto do caso: sem todos os casos, não vale.
-	conferir(casos == 16, "Todos os casos foram até o fim (%d)" % casos)
+	conferir(casos == 17, "Todos os casos foram até o fim (%d)" % casos)
 	print("TUDO OK" if sucesso else "FALHOU")
 	quit(0 if sucesso else 1)
 
@@ -296,6 +297,26 @@ func testar_painel() -> void:
 	conferir(not p.aberto(), "Esc fecha o painel")
 	# Reprodutor e pedreiro ainda não existem.
 	conferir(p.numeros.size() == 4 and Oficios.TODOS == ["agricultor", "lenhador", "construtor"], "Só os ofícios da 4A aparecem")
+	await fim(v)
+
+# Ofício com conhecimento que o jogador não tem: não aparece, nem soltando. Liberou, entra na lista.
+func testar_liberar() -> void:
+	Oficios.exige[Oficios.LENHADOR] = "Machado"
+	var v = await ilha(16)
+	var p = v.oficios.painel
+	p.abrir()
+	await process_frame
+	var antes: Rect2 = p.caixa.get_global_rect()
+	conferir(not p.linhas.lenhador.visible and p.linhas.agricultor.visible and p.linhas.construtor.visible and p.linhas[""].visible, "Ofício não liberado não aparece no painel")
+	conferir(v.oficios.lugar_de(mata(v)).is_empty(), "E soltar na mata não dá o ofício")
+	v.deus.conhecimentos.append("Machado")
+	p.conferir()
+	await process_frame
+	await process_frame
+	var depois: Rect2 = p.caixa.get_global_rect()
+	conferir(p.linhas.lenhador.visible and depois.size.y > antes.size.y + 30 and absf(depois.get_center().y - antes.get_center().y) < 2, "Liberou: entra na lista e o painel cresce por igual")
+	conferir(v.oficios.lugar_de(mata(v)).get("oficio") == Oficios.LENHADOR, "E a mata volta a dar o ofício")
+	Oficios.exige.clear()
 	await fim(v)
 
 # --- Construtor e ajudantes --------------------------------------------------------------------------
@@ -745,6 +766,11 @@ func testar_marco() -> void:
 		var livre: bool = v.oficios.lugar_ok(p)
 		conferir(livre and v.construcao.na_praca(plano(p), 0.8), "Mapa %d: marco na praça, em lugar livre" % mapa)
 		conferir(v.rotinas.mapa.is_point_solid(Vector2i(plano(p).round())) and v.construcao.demolicao.alvo_em(p) == null or v.construcao.demolicao.alvo_em(p) == {}, "Mapa %d: os aldeões desviam e o martelo não pega" % mapa)
+		# O modelo usa os materiais do poço e a mão sabe que ele está ali.
+		var poco: Mesh = v.get_node("Poco").find_children("*", "MeshInstance3D", true, false)[0].mesh
+		var iguais := range(5).all(func(i): return v.oficios.marco.mesh.surface_get_material(i) == poco.surface_get_material(i))
+		var extras: Array = v.mao.predios_sem_caixa(v).filter(func(e): return e[0].has_point(plano(p)) and absf(e[1] - p.y - v.oficios.marco.mesh.get_aabb().end.y) < 0.01)
+		conferir(iguais and extras.size() == 1, "Mapa %d: mesmo material do poço, e a mão passa por cima" % mapa)
 		# Ninguém fica preso em volta: dos quatro lados há caminho até o depósito.
 		var lados := 0
 		for i in 4:

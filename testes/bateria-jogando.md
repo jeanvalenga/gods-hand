@@ -355,9 +355,11 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | OFI-10 | Partida nova → 3 de cada e 7 livres; sem campo, os agricultores ajudam como livres até o primeiro ficar pronto | Auto OK 23/12 (oficios_test) | |
 | OFI-11 | Vila normal → ninguém com cor no chão. Painel do marco aberto → todos com ofício mostram; fechou, some. Aldeão na mão → só o dele, debaixo dos pés. Legíveis na grama, no trigo, na praça, de noite e de longe | Auto OK 23/12 (oficios_test) | Conferir a leitura na tela |
 | OFI-12 | Opções → Jogo → Cor do ofício no chão: sempre visível, com o painel ou o aldeão na mão, desligada | Auto OK 23/12 (oficios_test) | |
-| OFI-13 | Marco na praça → não atrapalha o caminho, o martelo não pega, dá pra ler as placas | Auto OK 23/12 (oficios_test, caminho) | Conferir tamanho e lugar |
+| OFI-13 | Mural da vila na praça (é o marco) → combina com o poço e as casas de perto, de longe e de noite; não atrapalha o caminho e o martelo não pega | Auto OK 23/12 (oficios_test, caminho); imagens da nuvem OK | Conferir na tela do Jean |
 | OFI-14 | Mão livre parada em cima de um aldeão → a barra diz o ofício dele | Não conferido | |
 | OFI-15 | Salvar e carregar → cada um com seu ofício. Save da Fase 3 → abre com gente distribuída, campos com agricultor e o marco em lugar livre | Auto OK 23/12 (oficios_test) | Conferir numa cópia do save do Jean |
+| OFI-17 | Mão vazia ou com um aldeão passando em cima do mural → passa por cima do telhado, sem atravessar; clicar nele ainda abre o painel | Auto OK 23/12 (oficios_test) | Sentir jogando |
+| OFI-18 | Ofício ainda não liberado → não aparece no painel nem é dado ao soltar; liberou, entra na lista e o painel cresce | Auto OK 23/12 (oficios_test) | Só dá pra ver jogando quando existir um ofício bloqueado |
 | OFI-16 | `Testar-desempenho.cmd` com 300 e 1.000 → comparar com as tabelas de 23/12 | Não conferido | Uma vez no fim da Fase 4 |
 
 ## Desempenho

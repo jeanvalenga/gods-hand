@@ -243,13 +243,13 @@ func folga_embaixo(vila: Node3D, alvo: Vector3, sem_chao := false) -> float:
 			falta = maxf(falta, topo + FOLGA_ACIMA - (alvo.y + desvio.y))
 	return falta
 
-# Templo, poço, depósito e armazéns (fora da caixa girada do item 19): caixa do modelo no mundo.
+# Templo, poço, marco dos ofícios, depósito e armazéns (fora da caixa girada do item 19): caixa do modelo no mundo.
 var _predios_extras := []
 var _predios_extras_conta := -1
 func predios_sem_caixa(vila: Node3D) -> Array:
 	var nos: Array = []
-	for nome in ["Templo", "Poco", "Deposito"]:
-		if vila.has_node(nome):
+	for nome in ["Templo", "Poco", "Deposito", "Marco"]:
+		if vila.has_node(nome) and vila.get_node(nome).visible:
 			nos.append(vila.get_node(nome))
 	for local in vila.armazens.locais:
 		if is_instance_valid(local) and local not in nos:
@@ -260,7 +260,7 @@ func predios_sem_caixa(vila: Node3D) -> Array:
 	_predios_extras = []
 	for n: Node3D in nos:
 		var lim := AABB(n.global_position, Vector3.ZERO)
-		for parte: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		for parte: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
 			if parte.mesh != null:
 				lim = lim.merge(parte.global_transform * parte.get_aabb())
 		_predios_extras.append([Rect2(lim.position.x, lim.position.z, lim.size.x, lim.size.z), lim.end.y])

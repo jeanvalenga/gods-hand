@@ -164,9 +164,11 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | Aviso de crescimento | Aparece **antes de a população estagnar**, com tempo de reagir, e diz a causa (falta reprodutor, casa ou comida) |
 | Tempos | 1 min pra formar casal, 6 de gravidez, 3 de recuperação, **10 de infância**. Meta de 40 moradores entre 40 e 60 min |
 | Auras | Cor suave no chão: rosa reprodutor, amarelo agricultor, verde lenhador, azul construtor, livre sem aura. **Só aparece quando precisa (Jean, 23 dez, no lugar de "fraca no resto"):** em todos com o painel do marco aberto e só no aldeão que está na mão; no resto do tempo, nenhuma. Com a mão parada em cima, continua só o nome do ofício. Opção de desligar. Borda clara e um símbolo ou desenho por ofício. Chapéus continuam. Um lote só, sem luz nem partícula por pessoa |
+| Mural da vila | O marco da praça é um mural de avisos, sem símbolo nem nada contado por ofício (Jean, 23 dez). Ofício novo não mexe no modelo |
+| Ofícios no painel | **Só aparecem os que o jogador já desbloqueou** (Jean, 23 dez). O que falta não aparece nem apagado; entra na lista quando for liberado. Agricultor, lenhador e construtor vêm desde o começo. O que libera cada ofício novo se decide quando ele entrar |
 | Painel do marco | Contadores desde o começo; + e − por ofício a partir de 25 moradores. O + só pega gente livre e, sem ninguém, explica. Sem cotas automáticas |
 | + do reprodutor | O jogo escolhe sozinho um adulto livre e um par compatível, e explica quando não há. **A confirmar com o Jean:** só o reprodutor precisa ser livre; o par pode ter qualquer ofício e continua trabalhando |
-| Praça | Um marco só, com ofícios, contadores e a cor da crise. Maquetes de comida e moradia depois da Alpha |
+| Praça | Um marco só (o mural), com ofícios, contadores e a cor da crise. Maquetes de comida e moradia depois da Alpha |
 | Fome | De noite o consumo continua, mas a penalidade não se agrava. Laranja sempre abaixo de 5 min de comida. O resto como em [crises](#crises-da-alpha) |
 | Visual | Mulheres, crianças e idosos simples, feitos em código, trocáveis pela arte do Higgsfield |
 | Desempenho | Medir cada rodada e o acumulado contra o fim da Fase 3, com 300 e 1.000 moradores |

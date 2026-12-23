@@ -2,6 +2,14 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Mural da vila no lugar do poste dos ofícios (23 dez)
+
+Pelo Claude, com o ok do Jean, que achou o marco da 4A muito abaixo dos outros modelos. Um pilar com placas chegou a ficar pronto e foi descartado: a praça não pode ter símbolo nem ficar limitada pela quantidade de profissões.
+
+- **Modelo** (`godot/marco.gd`): quadro de madeira entre dois postes, telhadinho de duas águas, mureta de pedra em fiadas e seis papéis pregados em cada lado. Usa os materiais do `poco.glb`, sem textura nova, com menos de 2 mil triângulos. Lugar, lote e função iguais: clicar abre o painel e soltar aldeão ali tira o ofício.
+- **Comparado na cena** com o poço, o celeiro e as casas, de perto, de lado, na distância de jogo e de noite, e refeito até combinar. Virou regra no [AGENTS.md](AGENTS.md#regra-de-modelo-3d-novo).
+- **Painel:** mostra só os ofícios liberados (`Oficios.exige`). Hoje os três vêm desde o começo e nada muda pra quem joga. Cabem 10 linhas na tela sem mexer no desenho.
+
 ## Auras só quando precisa (23 dez)
 
 Pelo Claude, a pedido do Jean, no lugar de "fraca no resto". Com o painel do marco aberto, todos com ofício mostram a aura; com um aldeão na mão, só a dele, debaixo dos pés; no resto do tempo nenhuma, e nada é desenhado. Aparece e some em um quarto de segundo, também com o jogo pausado. O desenho no chão é provisório: a aura no corpo do aldeão está anotada no [backlog](backlog.md).

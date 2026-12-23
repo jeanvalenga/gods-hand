@@ -13,6 +13,7 @@ var vila: Node3D
 var caixa := PanelContainer.new()
 var numeros := {}
 var botoes := {}
+var linhas := {}
 var recado := Label.new()
 var recado_ate := 0.0
 var proxima := 0.0
@@ -40,6 +41,9 @@ func _init(cena: Node3D) -> void:
 		linha.add_theme_constant_override("separation", 8)
 		linha.custom_minimum_size.y = 36
 		linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Só os ofícios que o jogador já liberou; os outros entram na lista quando chegar a hora (conferir).
+		linha.visible = vila.oficios.conhecido(oficio)
+		linhas[oficio] = linha
 		coluna.add_child(linha)
 		linha.add_child(simbolo(oficio))
 		linha.add_child(texto(vila.tr(Oficios.NOMES[oficio]), true))
@@ -143,6 +147,7 @@ func conferir() -> void:
 	var n: Dictionary = vila.oficios.contar()
 	var pode: bool = vila.oficios.pode_gerir()
 	for oficio in ORDEM:
+		linhas[oficio].visible = vila.oficios.conhecido(oficio)
 		numeros[oficio].text = str(n[oficio])
 		if oficio in botoes:
 			botoes[oficio][0].disabled = not pode or n[oficio] == 0
