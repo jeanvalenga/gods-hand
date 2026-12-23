@@ -334,6 +334,7 @@ func pausar(sim: bool) -> void:
 		vila.cancelar()
 
 const VEU := 0.23
+const MARCA_DO_PREPARO := "user://preparando-desenhos"
 var aquecimento: Node3D
 
 # Uma vez por jogo aberto: a placa prepara molde, obra, noite e milagres antes de a tela inicial aparecer.
@@ -342,8 +343,17 @@ func aquecer() -> bool:
 	if DisplayServer.get_name() == "headless":
 		return true
 	if not Aquecimento.feito:
+		# Se a placa cair no meio do preparo, a marca fica e a próxima abertura vai sem ele.
+		if FileAccess.file_exists(MARCA_DO_PREPARO):
+			Aquecimento.feito = true
+			return true
+		FileAccess.open(MARCA_DO_PREPARO, FileAccess.WRITE)
 		aquecimento = Aquecimento.em(vila)
-	return not is_instance_valid(aquecimento)
+	if is_instance_valid(aquecimento):
+		return false
+	if not Aquecimento.guardados.is_empty() and FileAccess.file_exists(MARCA_DO_PREPARO):
+		DirAccess.remove_absolute(MARCA_DO_PREPARO)
+	return true
 
 func abrir() -> void:
 	var d := Arquivo.ler(caminho) if dados_pendentes.is_empty() else dados_pendentes

@@ -652,7 +652,7 @@ var texto_do_molde := ""
 func molde_mudou(chao: Variant) -> bool:
 	var c = construcao
 	var agora := Time.get_ticks_msec() * 0.001
-	var estado := [c.tipo, chao, cursor, c.angulo, c.giro_manual, c.inicio, c.trilha.size(), c.pendente, c.obras.size(), c.vias.size(), fixos.size()]
+	var estado := [c.tipo, chao, cursor, c.angulo, c.giro_manual, c.inicio, c.trilha.size(), c.pendente, c.obras.size(), c.vias.size(), fixos.size(), Input.is_key_pressed(KEY_SHIFT), Input.is_key_pressed(KEY_CTRL)]
 	if estado == molde_conferido and c.aviso.text == texto_do_molde and not c.pendente and c.tipo != c.MARTELO and agora - molde_conferido_em < RECONFERIR_MOLDE:
 		return false
 	molde_conferido = estado
