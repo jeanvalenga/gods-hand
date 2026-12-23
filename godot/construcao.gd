@@ -752,18 +752,35 @@ func livre(p: Vector2, margem: float, estrada: bool, com_campos := true) -> bool
 # confere o lote quadrado de verdade, girado com o prédio (pronto ou em obra). Templo, poço, depósito
 # inicial e Tutu não têm lote girado: vale a caixa.
 func encosta_no_lote(fixo: Rect2, p: Vector2, margem: float) -> bool:
-	var meio := fixo.get_center()
-	for predio: Node3D in prontos:
-		if is_instance_valid(predio) and plano3(predio.position).distance_to(meio) < 0.05:
-			return no_lote_girado(predio, ficha_de(predio), p, margem)
-	for obra in obras:
-		if obra.tipo != "Estrada" and plano3(obra.modelo.position).distance_to(meio) < 0.05:
-			return no_lote_girado(obra.modelo, fichas[obra.tipo], p, margem)
-	return true
+	var dono := dono_do_lote(fixo)
+	return dono.is_empty() or no_lote_girado(dono[0], dono[1], p, margem)
 
 func no_lote_girado(predio: Node3D, ficha: Catalogo.Ficha, p: Vector2, margem: float) -> bool:
 	var local := (p - plano3(predio.position)).rotated(predio.rotation.y).abs()
 	return maxf(local.x, local.y) <= ficha.raio_mundo() + margem
+
+# O lote de `fixos` encosta mesmo no quadrado girado do campo (centro, giro, meio lado)? Prédio e obra
+# pelo lote girado deles; templo, poço, depósito inicial e Tutu pela própria caixa.
+func lote_no_campo(fixo: Rect2, centro: Vector2, giro: float, meio: float) -> bool:
+	var dele := fixo.get_center()
+	var giro_dele := 0.0
+	var meia := fixo.size / 2
+	var dono := dono_do_lote(fixo)
+	if not dono.is_empty():
+		giro_dele = dono[0].rotation.y
+		meia = Vector2.ONE * dono[1].raio_mundo()
+	return vila.campos.sobrepoe(centro, giro, Vector2.ONE * meio, dele, giro_dele, meia)
+
+# [nó, ficha] do prédio pronto ou em obra dono da caixa de `fixos`, ou vazio.
+func dono_do_lote(fixo: Rect2) -> Array:
+	var meio := fixo.get_center()
+	for predio: Node3D in prontos:
+		if is_instance_valid(predio) and plano3(predio.position).distance_to(meio) < 0.05:
+			return [predio, ficha_de(predio)]
+	for obra in obras:
+		if obra.tipo != "Estrada" and plano3(obra.modelo.position).distance_to(meio) < 0.05:
+			return [obra.modelo, fichas[obra.tipo]]
+	return []
 
 func validar_predio(p: Vector3) -> bool:
 	var centro := Vector2(p.x,p.z)
@@ -806,17 +823,31 @@ func validar_predio(p: Vector3) -> bool:
 				molde.rotation.y = encaixe[1]
 				altura_do_vizinho = encaixe[2]
 	lote = vila.projecao(molde.transform * AABB(Vector3(-h,0,-h),Vector3(2*h,4,2*h)))
-	for fixo in vila.fixos:
-		if lote.grow(0.5).intersects(fixo):
+	# Jean, 23 dez (print e save): o canto livre entre dois campos ficava vermelho. `lote` é a caixa alinhada
+	# ao mundo; num campo girado ela passa uns 2 m do campo de verdade, e pegava quem trabalha no campo ao
+	# lado e a casa ou o celeiro vizinhos. O campo confere o próprio quadrado, girado.
+	var campo: bool = tipo == vila.campos.TIPO
+	for i in vila.fixos.size():
+		var fixo: Rect2 = vila.fixos[i]
+		if lote.grow(0.5).intersects(fixo) and (not campo or lote_no_campo(fixo, centro, molde.rotation.y, hm + 0.5)):
+			motivo_predio = tr("MOTIVO_TUTU" if i == vila.indice_tutu else "MOTIVO_PREDIO")
 			return false
 	# Nenhum prédio entra em campo; campo encosta em campo sem folga (pronto ou em obra).
 	if vila.campos.invade(centro, molde.rotation.y, Vector2.ONE * hm):
+		motivo_predio = tr("MOTIVO_CAMPO")
 		return false
 	for n in vila.caixas:
-		if n != vila.tutu.carga and n not in vila.voos and lote.grow(0.8).has_point(Vector2(n.position.x,n.position.z)):
-			if n in vila.lenha.pilhas or n.scene_file_path == vila.ALDEAO.resource_path or n.scene_file_path.ends_with("/pedra.glb"):
-				return false
-			limpar.append(n)
+		var onde := Vector2(n.position.x,n.position.z)
+		if n == vila.tutu.carga or n in vila.voos or not lote.grow(0.8).has_point(onde):
+			continue
+		var gente: bool = n.scene_file_path == vila.ALDEAO.resource_path
+		# O campo não fecha a passagem, nem em obra: gente em cima dele não atrapalha.
+		if campo and (gente or not vila.campos.no_retangulo(onde, centro, molde.rotation.y, hm + 0.8)):
+			continue
+		if gente or n in vila.lenha.pilhas or n.scene_file_path.ends_with("/pedra.glb"):
+			motivo_predio = tr("MOTIVO_GENTE" if gente else ("MOTIVO_PILHA" if n in vila.lenha.pilhas else "MOTIVO_PEDRA_NO_LUGAR"))
+			return false
+		limpar.append(n)
 	var alturas := PackedFloat32Array()
 	# 3C: o campo é bem maior que uma casa. Com 7 × 7 pontos, uma estrada de 1,3 m passaria entre eles;
 	# com 13 × 13 (a cada ~0,8 m) ela sempre cai perto de um ponto.
@@ -825,7 +856,11 @@ func validar_predio(p: Vector3) -> bool:
 		for z in range(-passos,passos+1):
 			var q := centro + (Vector2(x,z)*hm/passos).rotated(-molde.rotation.y)
 			var s = vila.solo_em(Vector3(q.x,0,q.y))
-			if s == null or s.y < 1.3 or s.y > 40 or not livre(q,0,false,false):
+			if s == null or s.y < 1.3 or s.y > 40:
+				motivo_predio = tr("MOTIVO_ALTO" if s != null and s.y > 40 else "MOTIVO_AGUA")
+				return false
+			if not livre(q,0,false,false):
+				motivo_predio = tr("MOTIVO_RUA")
 				return false
 			alturas.append(s.y)
 	# Item 13: leve aplaina na altura média, médio corta o alto e ganha base de pedra, íngreme recusa.

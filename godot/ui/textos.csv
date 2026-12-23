@@ -39,6 +39,15 @@ FALTA_PEDRA,Pedra −%d
 EM_FALTA,Em falta
 LOCAL_INVALIDO,Local inválido
 MOTIVO_INCLINADO,Terreno muito inclinado
+MOTIVO_PREDIO,Muito perto de uma construção
+MOTIVO_TUTU,O Tutu está no lugar
+MOTIVO_CAMPO,Em cima de um campo
+MOTIVO_GENTE,Tem gente no lugar
+MOTIVO_PILHA,Tem uma pilha no lugar
+MOTIVO_PEDRA_NO_LUGAR,Tem pedra no lugar
+MOTIVO_AGUA,Muito perto da água
+MOTIVO_ALTO,Alto demais para construir
+MOTIVO_RUA,Em cima de rua ou da praça
 BASE_DE_PEDRA,Desnível: o prédio ganha base de pedra
 TAMANHO_ESTRADA,"%d madeira no total, 1 por trecho de 5 m • %d m"
 CLIQUE_CONSTRUIR,clique para construir

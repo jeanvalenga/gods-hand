@@ -30,6 +30,8 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
+**Campo recusado no canto entre dois campos (23 dez, pelo Claude; falta o GPTÉCO revisar e o Jean jogar)** · O molde de campo confere o quadrado girado dele (`lote_no_campo`), não a caixa alinhada ao mundo, e gente não impede campo. Os outros prédios seguem pela caixa. Recusa nova em `validar_predio` sempre preenche `motivo_predio`. `testar_canto` em `campo_test`; CMP-24 na [bateria](testes/bateria-jogando.md).
+
 **Estrada recusada ao lado de casa girada (23 dez, pelo Claude; falta o GPTÉCO revisar e o Jean jogar)** · `vila.fixos` guarda caixas alinhadas ao mundo; com o prédio girado, o canto da caixa cobria a rua ao lado e `construcao.livre` recusava a estrada. A estrada agora confere o lote girado de verdade (`encosta_no_lote`, `no_lote_girado`). Suíte `estrada_test`; EST-18 na [bateria](testes/bateria-jogando.md).
 
 **Fase 3 aprovada pelo GPTÉCO em 23 dez (até 32cc1d9); falta o Jean jogar** · O plano da Fase 4 está em discussão na [ideia 22](ideias/22-plano-fase4.md). Nada dela começa sem o ok do Jean.

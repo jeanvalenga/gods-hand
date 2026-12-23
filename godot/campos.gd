@@ -487,6 +487,11 @@ static func sobrepoe(a_centro: Vector2, a_giro: float, a_meia: Vector2, b_centro
 			return false
 	return true
 
+# O ponto cai no quadrado girado (centro, giro, meio lado)?
+static func no_retangulo(p: Vector2, centro: Vector2, giro: float, meio: float) -> bool:
+	var q := (p - centro).rotated(giro).abs()
+	return maxf(q.x, q.y) <= meio
+
 # O retângulo invade algum campo (pronto ou em obra)? Campo com campo pode encostar (tolerância de 5 cm);
 # para casa, `folga` afasta.
 func invade(centro: Vector2, giro: float, meia: Vector2, folga := 0.0) -> bool:

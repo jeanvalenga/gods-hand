@@ -2,6 +2,15 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Campo recusado no canto entre dois campos (23 dez)
+
+Pelo Claude, com o print e o save do Jean: canto livre e plano, encostado em dois campos, e só "Local inválido".
+
+- **Causa:** `construcao.validar_predio` conferia a caixa alinhada ao mundo (`lote`) do molde girado. No campo, que tem 9,3 m, ela passa uns 2 m do lugar de verdade e pegava os aldeões trabalhando no campo ao lado (no save, um deles a 2,5 m) e o celeiro vizinho. Em 3 min simulados no save, o canto ficou recusado em 81 de 180 conferências, e o lado do celeiro em todas. Mesma família da estrada ao lado de casa girada, logo abaixo.
+- **Correção:** o campo confere o próprio quadrado girado contra o lote girado dos prédios (`lote_no_campo`, `dono_do_lote`), com a mesma folga de 0,5 m, e contra pedras, pilhas e árvores. Gente não impede campo: ele não fecha a passagem, nem em obra. As árvores fora do quadrado também deixam de sumir ao confirmar. Casas e os outros prédios seguem pela caixa, porque a grade de caminhos também usa a caixa.
+- **Aviso:** toda recusa de prédio diz o motivo (construção, Tutu, campo, gente, pilha, pedra, água, altura, rua ou praça, ladeira).
+- **Teste:** `testar_canto` em `campo_test`, em seis giros. Falha no código anterior. No save do Jean, o canto passou a aceitar nas 180 conferências.
+
 ## Tutu repetindo a madeira (23 dez)
 
 Pelo Claude, com o print e o save do Jean: armazém em 100 e o Tutu ao lado das pilhas com um pinheiro na mão, sem parar.

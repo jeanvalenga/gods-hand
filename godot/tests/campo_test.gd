@@ -82,6 +82,7 @@ func testar() -> void:
 	await testar_obra_e_martelo()
 	await testar_mira()
 	await testar_colado()
+	await testar_canto()
 	await testar_colado_em_ladeira()
 	await testar_save()
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -366,6 +367,125 @@ func testar_colado() -> void:
 	# Retângulos girados: encostar não é sobrepor; 10 cm dentro é.
 	var C = preload("res://campos.gd")
 	conferir(not C.sobrepoe(Vector2.ZERO, 0.3, Vector2(2, 2), Vector2(4, 0).rotated(-0.3), 0.3, Vector2(2, 2), 0.05) and C.sobrepoe(Vector2.ZERO, 0.3, Vector2(2, 2), Vector2(3.9, 0).rotated(-0.3), 0.3, Vector2(2, 2), 0.05), "Encostar não sobrepõe; 10 cm dentro sobrepõe")
+	v.queue_free()
+	await process_frame
+
+# Jean, 23 dez (print e save): o canto livre entre dois campos ficava vermelho com "Local inválido". A
+# caixa alinhada ao mundo do campo girado pegava quem trabalha no campo ao lado (e o prédio vizinho).
+func testar_canto() -> void:
+	var v = await ilha()
+	v.cidade.estoque.madeira = 300
+	var c = v.construcao
+	var hm: float = c.fichas["Campo"].raio_mundo()
+	var gente: Array = v.rotinas.moradores.map(func(m): return m.corpo)
+	var pedras: Array = v.caixas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb"))
+	var pedra: Node3D = pedras[0]
+	# Nada mais por perto além do que o caso põe.
+	for n: Node3D in v.caixas.keys():
+		if n not in gente and n != pedra and Vector2(n.position.x, n.position.z).distance_to(Vector2(34, 37)) < 25:
+			v.remover_arvore(n)
+	var recusas := []
+	var sem_motivo := []
+	for giro in [0.0, 0.3, 0.55, PI / 4, 1.0, deg_to_rad(-148.487)]:
+		var meio := Vector2(34, 37)
+		var em := func(x: float, z: float) -> Vector2: return meio + Vector2(x, z).rotated(-giro)
+		var longe = v.solo_em(Vector3(0, 0, 20))
+		for n: Node3D in gente + [pedra]:
+			n.position = longe
+		# O L: dois campos prontos encostados na quina, e o canto livre em (hm, -hm).
+		var l := []
+		for q in [em.call(-hm, -hm), em.call(-hm, hm)]:
+			c.cancelar()
+			c.selecionar("Campo")
+			c.giro_manual = true
+			c.angulo = giro
+			c.atualizar(v.solo_em(Vector3(q.x, 0, q.y)))
+			if not c.local_livre:
+				recusas.append([giro, "L", c.aviso.text])
+				continue
+			c.confirmar()
+			l.append(pronta(v, c.obras.back()))
+		if l.size() < 2:
+			break
+		var canto: Vector2 = em.call(hm, -hm)
+		var olhar := func(caso: String, quer: bool, texto := "") -> void:
+			c.cancelar()
+			c.selecionar("Campo")
+			var mouse: Vector2 = em.call(hm + 0.4, -hm + 0.3)
+			c.atualizar(v.solo_em(Vector3(mouse.x, 0, mouse.y)))
+			if c.local_livre != quer or Vector2(c.molde.position.x, c.molde.position.z).distance_to(canto) > 0.01 or (texto != "" and c.motivo_predio != tr(texto)):
+				recusas.append([giro, caso, c.aviso.text])
+			if not c.local_livre and c.motivo_predio == "":
+				sem_motivo.append([giro, caso])
+		olhar.call("canto vazio", true)
+		# Gente trabalhando em volta, na beira dos dois vizinhos e em cima do lugar: nada disso atrapalha.
+		for k in gente.size():
+			var q: Vector2 = em.call(hm, -hm) + Vector2.from_angle(TAU * k / gente.size()) * (hm * 0.5 if k % 4 == 0 else hm * 1.3)
+			gente[k].position = v.solo_em(Vector3(q.x, 0, q.y))
+		olhar.call("gente em volta e em cima", true)
+		# Pedra na quina da caixa reta, fora do campo de verdade: passa. Em cima do lugar: recusa e diz por quê.
+		var fora: Vector2 = Vector2(hm, hm) * (absf(cos(giro)) + absf(sin(giro))) * 0.98
+		if maxf(absf(fora.rotated(giro).x), absf(fora.rotated(giro).y)) > hm + 0.9:
+			pedra.position = v.solo_em(Vector3(canto.x + fora.x, 0, canto.y + fora.y))
+			olhar.call("pedra fora do campo", true)
+		pedra.position = v.solo_em(Vector3(canto.x, 0, canto.y))
+		olhar.call("pedra em cima", false, "MOTIVO_PEDRA_NO_LUGAR")
+		pedra.position = longe
+		# Casa em obra do outro lado, com o mesmo giro: a 0,7 m passa, 0,3 m pra dentro recusa.
+		var raio_casa: float = c.fichas["Casa"].raio_mundo()
+		for n: Node3D in gente:
+			n.position = longe
+		for vao in [0.7, -0.3]:
+			c.cancelar()
+			c.selecionar("Casa")
+			c.giro_manual = true
+			c.angulo = giro
+			var q: Vector2 = em.call(2 * hm + raio_casa + vao, -hm)
+			c.atualizar(v.solo_em(Vector3(q.x, 0, q.y)))
+			if not c.local_livre:
+				recusas.append([giro, "casa ao lado", c.aviso.text])
+				continue
+			c.confirmar()
+			var casa: Dictionary = c.obras.back()
+			olhar.call("casa a %.1f m" % vao, vao > 0, "" if vao > 0 else "MOTIVO_PREDIO")
+			c.cancelar()
+			c.demolicao.tirar_dos_fixos(casa.lote)
+			v.rotinas.liberar_lote(casa.lote)
+			c.obras.erase(casa)
+			c.historico.erase(casa)
+			casa.placa.queue_free()
+			casa.canteiro.queue_free()
+			casa.modelo.queue_free()
+		# Por cima de um dos dois: recusa e diz por quê.
+		c.cancelar()
+		for n: Node3D in l:
+			v.campos.remover(n)
+			c.prontos.erase(n)
+			n.queue_free()
+		for o in c.historico.duplicate():
+			if o.modelo in l:
+				c.historico.erase(o)
+	print("fora do esperado: ", recusas)
+	conferir(recusas.is_empty(), "Canto entre dois campos: livre em todo giro, com gente em volta; pedra e casa em cima recusam com o motivo")
+	conferir(sem_motivo.is_empty(), "Toda recusa diz o motivo")
+	# Varre a ilha: nenhuma recusa de prédio cai no aviso genérico.
+	var genericas := 0
+	var motivos := {}
+	for nome in ["Campo", "Casa"]:
+		c.cancelar()
+		c.selecionar(nome)
+		for x in range(-130, 131, 13):
+			for z in range(-130, 131, 13):
+				var p = v.solo_em(Vector3(x, 0, z))
+				if p == null:
+					continue
+				c.atualizar(p)
+				if not c.local_livre:
+					motivos[c.motivo_predio] = motivos.get(c.motivo_predio, 0) + 1
+					genericas += int(c.motivo_predio == "" or tr("LOCAL_INVALIDO") in c.aviso.text)
+	c.cancelar()
+	print(motivos)
+	conferir(genericas == 0 and motivos.size() >= 3, "Nenhuma recusa na ilha fica só em Local inválido")
 	v.queue_free()
 	await process_frame
 
