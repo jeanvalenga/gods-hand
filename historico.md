@@ -2,6 +2,16 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Rodada 3E · consumo e fechamento da Fase 3 (23 dez)
+
+Pelo Claude, com a proposta aprovada pelo Jean e revisão separada (nenhum 🔴; um 🟡 no backlog).
+
+- **Medido antes de mexer** (população fixa, 4 dias simulados): cada campo de 86 m² sustenta 7,2 a 7,9 moradores, porque com a noite saem 1,5 safra por dia. Com 40 moradores, 4 campos cobrem 76%, 5 cobrem 95% e 6 cobrem uns 116%. O rendimento ficou em 0,30 por m²: 5 campos no limite e o sexto de folga, dentro do planejado. De dia, 5 a 6 dos 40 ficam na lavoura, 12 no pico.
+- **Consumo** em `celeiros.gd`: a cada 5 s, do celeiro mais cheio, fração guardada em 48 avos, sem dívida quando acaba. Igual em 1×, 2× e 3×.
+- **Primeiro campo verde:** os 60 iniciais duram uns 9 min com a vila crescendo rápido e um campo broto leva uns 8 até a primeira entrega. Verde, leva uns 5. Uma vez por partida, gravado na cidade.
+- **Aviso:** só a reserva não serve de gatilho. Com a vila grande ela vive abaixo de 10 min mesmo com campos sobrando (aceso de 74 a 100% do tempo na simulação); por isso o amarelo exige também campos de menos.
+- **Partida até 40** (sementes 17, 42 e 93, primeiro campo no primeiro minuto): primeira entrega aos 6 min, 40 moradores entre 10 e 11 min, nenhum minuto sem comida. Depois dos 40, a primeira noite ainda deixa de 2 a 5 min sem comida (6 se o campo só sai aos 3 min); no ritmo planejado para a Fase 4 (40 aos 47 min), nenhum na partida simulada.
+
 ## Revisão do GPTÉCO da varredura e da 3D (23 dez)
 
 De 545bd9e até 549cab3, com as 22 suítes passando na máquina dele. Aprovados: faxina, paisagem, colheita, molde e ladeira, bolsões entre casas, construções e pedra. Corrigidos em seguida:

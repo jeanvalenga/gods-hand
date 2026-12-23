@@ -3245,7 +3245,7 @@ func testar_tema() -> bool:
 	var ok: bool = tema != null and tema.resource_path == "res://ui/tema.tres"
 	if ok:
 		for nome in ["BotaoPrincipal", "BotaoFrio", "BotaoPerigo", "CaixaHUD", "CaixaHUDOuro", "CaixaHUDBruma",
-				"CaixaRecusa", "Janela", "Pagina", "Titulo", "TituloGrande", "TextoPequeno", "TextoPagina", "BarraObra", "BarraAlinhamento"]:
+				"CaixaRecusa", "CaixaAviso", "Janela", "Pagina", "Titulo", "TituloGrande", "TextoPequeno", "TextoPagina", "BarraObra", "BarraAlinhamento"]:
 			ok = ok and tema.get_type_variation_base(nome) != &""
 		ok = ok and tema.default_font != null and tema.default_font.resource_path.ends_with("AlegreyaSans-Regular.ttf")
 		ok = ok and tema.has_color("Brasa", "Paleta")

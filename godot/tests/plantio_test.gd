@@ -31,6 +31,8 @@ func ilha():
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
+	# Aqui cada feixe é contado: a vila não come (o consumo tem a suíte dele, consumo_test).
+	v.celeiros.consumindo = false
 	v.cidade.estoque.madeira = 100
 	v.cidade.estoque.pedra = 50
 	for i in range(v.rotinas.moradores.size(), 16):

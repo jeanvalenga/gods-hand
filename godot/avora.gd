@@ -1001,6 +1001,8 @@ func _physics_process(dt: float) -> void:
 	milagres.atualizar(dt)
 	# 3C: o trigo cresce no tempo da simulação, de dia e de noite.
 	campos.atualizar(dt)
+	# 3E: a vila come do celeiro.
+	celeiros.comer(dt)
 	simular_aldeoes(dt)
 	real_acumulado += real
 	var quadro := Engine.get_process_frames()

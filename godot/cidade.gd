@@ -25,6 +25,9 @@ var nivel := 0
 var nascimento := 12.0
 # 2.8: casas da ilha inicial que o jogador demoliu (nome do nó). As obras do jogador somem do histórico.
 var demolidos: Array = []
+# 3E: o primeiro campo da partida nasce verde, uma vez só. Vai no save: demolir, refazer ou carregar não
+# dá outro.
+var campo_verde_dado := false
 
 func _init(identificador := ID_DO_JOGADOR, de_quem := DONO_JOGADOR, nome_da_cidade := NOME_PADRAO) -> void:
 	id = identificador
@@ -39,6 +42,8 @@ func dados() -> Dictionary:
 	var d := {id=id, dono=dono, nome=nome, estoque=estoque, nivel=nivel, nascimento=nascimento}
 	if not demolidos.is_empty():
 		d.demolidos = demolidos.duplicate()
+	if campo_verde_dado:
+		d.campo_verde_dado = true
 	return d
 
 func carregar(d: Dictionary) -> void:
@@ -49,3 +54,6 @@ func carregar(d: Dictionary) -> void:
 	nivel = d.get("nivel", 0)
 	nascimento = d.get("nascimento", 12.0)
 	demolidos = d.get("demolidos", []).duplicate()
+	# Save de antes da 3E: quem já tem campo pronto (os da 3C guardavam os do mapa à parte) já usou o dele.
+	campo_verde_dado = d.get("campo_verde_dado", d.has("campos_iniciais") \
+		or d.get("obras", []).any(func(o): return o.has("campo")))

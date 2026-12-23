@@ -19,6 +19,8 @@ static func capturar(v) -> Dictionary:
 	if v.celeiros.inicial:
 		cidade.celeiro_inicial = v.celeiros.dados(v.celeiros.inicial)
 		cidade.celeiro_inicial.pose = v.celeiros.inicial.transform
+	# 3E: a refeição em andamento.
+	cidade.refeicao = v.celeiros.dados_da_refeicao()
 	if t.armazem:
 		var s = v.armazens.saldo(t.armazem,"madeira")
 		cidade.entrega_tutu = {alvo=t.armazem.position, caminho=t.caminho.duplicate(), vagas=s.entradas.get(t.get_instance_id(),0)}
@@ -203,6 +205,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 	else:
 		v.celeiros.restaurar(v.celeiros.inicial, {comida=v.celeiros.INICIAL})
 		v.celeiros.acomodar_inicial()
+	v.celeiros.restaurar_refeicao(cidade.get("refeicao"))
 	# Saves da 3C guardavam os três campos do mapa à parte: viram campos normais (Jean, 22 dez à noite).
 	v.campos.converter_do_mapa(cidade.get("campos_iniciais"))
 	var casas: Array = v.construcao.casas_em_ordem()
@@ -403,6 +406,10 @@ static func ler(caminho: String) -> Dictionary:
 		if c.has("demolidos") and (not c.demolidos is Array or c.demolidos.any(func(nome): return not nome is String)):
 			return {}
 		if c.has("celeiro_inicial") and (not comida_valida(c.celeiro_inicial) or not c.celeiro_inicial.get("pose") is Transform3D):
+			return {}
+		if c.has("campo_verde_dado") and not c.campo_verde_dado is bool:
+			return {}
+		if c.has("refeicao") and not load("res://celeiros.gd").refeicao_valida(c.refeicao):
 			return {}
 		if c.has("campos_iniciais") and (not c.campos_iniciais is Array or c.campos_iniciais.any(func(x): return not load("res://campos.gd").valido(x))):
 			return {}

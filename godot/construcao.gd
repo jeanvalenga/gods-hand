@@ -2239,9 +2239,12 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 			elif obra.tipo == "Celeiro":
 				vila.celeiros.registrar(n)
 			elif obra.tipo == vila.campos.TIPO:
-				# 3C: pronto, o campo começa no broto (nem a obra nem ele bloqueiam a passagem).
+				# 3C: pronto, o campo começa no broto (nem a obra nem ele bloqueiam a passagem). 3E: o
+				# primeiro da partida, já verde.
 				vila.campos.tirar_obra(obra)
-				vila.campos.registrar_construido(n)
+				var campo = vila.campos.registrar_construido(n)
+				if not restaurando:
+					vila.campos.adiantar_primeiro(campo)
 			if ficha_de(n).vagas > 0:
 				vila.cenario.registrar(n)
 			if not restaurando:

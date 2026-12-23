@@ -250,7 +250,7 @@ Comida fica nos celeiros (200 cada). A ilha começa com um celeiro pronto com 60
 | CEL-05 | Martelo no celeiro construído → a comida vai pro celeiro inicial se couber (a dica diz quanto vai e quanto se perde); o celeiro inicial não pode ser demolido | Auto OK 22/12 (celeiro_test) | |
 | CEL-06 | Salvar e carregar com dois celeiros → mesmos lugares, mesma comida, sacos certos, nada duplicado | Auto OK 22/12 (celeiro_test) | |
 | CEL-07 | Abrir um save de antes da 3B → celeiro aparece com 60; se já tinha casa, obra, estrada ou pilha no lugar, ele vai pro lugar livre mais perto | Auto OK 22/12 (celeiro_test) | Conferir no save de verdade do Jean |
-| CEL-08 | Comida em 0 (teste) → painel avisa "Celeiros vazios • sem comida ninguém nasce", ninguém nasce nem chega com casa nova; com comida volta ao normal | Auto OK 22/12 (celeiro_test) | |
+| CEL-08 | Comida em 0 (teste) → caixa vermelha "A comida acabou • ninguém nasce", ninguém nasce nem chega com casa nova; com comida volta ao normal | Auto OK 22/12 (celeiro_test) | |
 | CEL-09 | Barra de baixo → Estrada, Campo de trigo e Demolir na fileira de cima (3C); Casa, Santuário, Totem, Armazém e Celeiro embaixo, sem encostar nos milagres | Não conferido | Conferir em 960×540 e 1920×1080. Sai quando entrar o menu de construções (3C.1) |
 
 ## Campo de trigo (Fase 3 · 3C, 22/12)
@@ -260,7 +260,7 @@ Desde a 3D (23/12) os aldeões livres ceifam o dourado, levam o trigo ao celeiro
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | CMP-01 | Partida nova (mapa novo e antigo) → nenhum campo de trigo; o lugar dos campos antigos fica livre (grama) | Auto OK 22/12 (campo_test) | Jean, 22/12 à noite: campos iniciais saem; voltam fixos na futura ilha introdutória |
-| CMP-02 | Construir um campo e pôr a mão livre em cima dele → dica "Campo de trigo • estágio • colhe em ~N min • Trabalhadores 0/2 • Alimenta ≈10"; o dourado diz "pronto pra colher" e depois "colhendo (N%)"; colhido, "plantando (N%)"; com feixes no chão, quanto de comida espera | Auto OK 23/12 (campo_test e plantio_test, texto) | Conferir a dica na tela |
+| CMP-02 | Construir um campo e pôr a mão livre em cima dele → dica "Campo de trigo • estágio • colhe em ~N min • Trabalhadores 0/2 • Alimenta ≈8"; o dourado diz "pronto pra colher" e depois "colhendo (N%)"; colhido, "plantando (N%)"; com feixes no chão, quanto de comida espera | Auto OK 23/12 (campo_test e plantio_test, texto) | Conferir a dica na tela |
 | CMP-03 | Esperar ~3 min em 1× → broto vira verde; mais ~3 min → verde vira dourado. Em pausa não cresce; em 3× cresce 3× mais rápido; de noite continua crescendo | Auto OK 22/12 (campo_test) | |
 | CMP-04 | Chuva (milagre) em cima de um campo broto ou verde → ele passa pro próximo estágio quando as gotas começam; outra chuva na mesma safra não adianta de novo (a dica avisa); chuva longe (mais de 10 m da borda) não muda nada | Auto OK 22/12 (campo_test) | Conferir a troca na tela |
 | CMP-05 | Botão Campo de trigo (2 madeira) → molde do tamanho dos campos do mapa, vira de frente pra rua; vermelho em cima de casa, estrada, praça, outro campo ou ladeira (não aceita desnível médio); obra curta sem andaime ("Arando a terra", "Semeando"); pronto começa no broto | Auto OK 22/12 (campo_test) | Conferir o molde e a obra na tela |
@@ -277,6 +277,11 @@ Desde a 3D (23/12) os aldeões livres ceifam o dourado, levam o trigo ao celeiro
 | CMP-16 | Salvar no meio da colheita com alguém levando trigo e carregar → mesmo ponto da colheita, mesmos feixes, a pessoa volta com o trigo e entrega | Auto OK 23/12 (plantio_test) | |
 | CMP-17 | Martelo no campo com feixes → a dica diz quanto vai pros celeiros; martelo no celeiro de destino → quem levava segue pra outro | Auto OK 23/12 (plantio_test) | |
 | CMP-18 | Pegar e arremessar um aldeão com trigo nas costas → levanta e segue pra entregar. Trigo dourado bem de perto → espigas cheias com barbas, não losangos | Não conferido | Arremesso conferido por script na revisão separada |
+| CMP-19 | Deixar a partida andar → a comida do painel cai aos poucos (16 moradores: 4 por minuto), de noite também; em pausa não cai, em 3× cai 3× mais rápido; os sacos do celeiro somem junto | Auto OK 23/12 (consumo_test) | |
+| CMP-20 | Partida nova, construir o primeiro campo → nasce já verde ("colhe em ~3 min"); o segundo nasce broto. Demolir e refazer, ou salvar e carregar → não vem outro verde | Auto OK 23/12 (consumo_test) | |
+| CMP-21 | Crescer sem plantar → abaixo do painel, caixa amarela "Comida só pra ~N min / Construa mais campos de trigo"; some quando o material do campo que faltava chega na obra | Auto OK 23/12 (consumo_test) | Ver se dá pra notar sem atrapalhar |
+| CMP-22 | Deixar a comida acabar → caixa vermelha "A comida acabou • ninguém nasce", ninguém nasce; com a próxima entrega volta ao normal. Com campos bastantes ela diz "Volta com a próxima colheita" | Auto OK 23/12 (consumo_test) | |
+| CMP-23 | Mouse em cima do painel da cidade → "Comida pra ~N min • Campos alimentam ≈X de Y", sem ficar por cima do aviso | Auto OK 23/12 (consumo_test) | |
 
 ## Menu de construções (Fase 3 · 3C.1, 22/12)
 

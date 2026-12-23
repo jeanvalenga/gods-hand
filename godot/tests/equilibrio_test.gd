@@ -11,11 +11,10 @@ var sucesso := true
 func _initialize() -> void:
 	executar.call_deferred()
 
-func construir(v, tipo: String) -> bool:
+func construir(v, tipo: String, centro: Vector3 = v.armazens.inicial.position) -> bool:
 	var c = v.construcao
 	c.selecionar(tipo)
-	# Mesma busca em anéis a partir do armazém inicial em todas as partidas.
-	var centro: Vector3 = v.armazens.inicial.position
+	# Mesma busca em anéis (a partir do armazém inicial, ou do celeiro no caso dos campos) em todas as partidas.
 	for raio in range(1,12):
 		for x in range(-raio,raio+1):
 			for z in range(-raio,raio+1):
@@ -47,6 +46,10 @@ func jogador(v, pop: int) -> void:
 			break
 		if not c.obras.any(func(o): return o.tipo==tipo):
 			construir(v,tipo)
+	# 3E: a vila come. O primeiro campo sai no primeiro minuto e os outros acompanham a população.
+	var campos = v.campos
+	if v.tempo >= 60 and campos.em_obra.is_empty() and campos.lista.size()*8 < pop:
+		construir(v,"Campo",v.celeiros.inicial.position)
 
 # Comparar valores da logística, nunca IDs locais do motor.
 func estado(v) -> Array:
@@ -59,6 +62,9 @@ func estado(v) -> Array:
 		dados.append([saldo.tipo,saldo.quantidade,saldo.reservado])
 	for o in v.construcao.historico:
 		dados.append([o.tipo,o.feito,o.total,o.entregue.duplicate(),o in v.construcao.obras])
+	dados.append([v.celeiros.total(),v.celeiros.dados_da_refeicao(),v.cidade.campo_verde_dado])
+	for c in v.campos.lista:
+		dados.append(["campo",c.estagio,c.tempo,c.trabalho,c.feixes])
 	for m in v.rotinas.moradores:
 		if not m.frete.is_empty():
 			dados.append([m.frete.tipo,m.frete.qtd,m.frete.retirado,m.obra.alvo])
@@ -113,6 +119,9 @@ func simular(semente: int, cena: bool) -> void:
 	var vagas := 0
 	var tempos := {}
 	var casas := 0
+	var sem_comida := 0
+	var primeira_falta := INF
+	var primeira_entrega := INF
 	var inicio: int = r.moradores.size()
 	print("Início ",semente," ",inicio," moradores, capacidade ",c.capacidade()," casal ",r.ocupacoes().values().max()>=2)
 	for i in LIMITE+1:
@@ -146,8 +155,14 @@ func simular(semente: int, cena: bool) -> void:
 		for o in abertas:
 			if not o.has("inicio"):
 				o.inicio = i
+		var guardada: int = v.celeiros.total()
 		j._physics_process(DT)
 		v._physics_process(DT)
+		if v.celeiros.total() > guardada and primeira_entrega == INF:
+			primeira_entrega = i*DT
+		if v.celeiros.total() == 0:
+			sem_comida += 1
+			primeira_falta = minf(primeira_falta, i*DT)
 		for o in abertas:
 			if o.feito>0 and not o.has("primeiro"):
 				o.primeiro = i
@@ -165,7 +180,11 @@ func simular(semente: int, cena: bool) -> void:
 	print("Falta de madeira %d/%d passos com obra aberta (%.2f%%)" % [sem_madeira,ativos,100.0*sem_madeira/maxi(1,ativos)])
 	print("Informativo: espera partida %.2f%% ativa %.2f%% ociosidade %.2f%%" % [100.0*espera/maxi(1,passos),100.0*espera/maxi(1,ativos),100.0*ociosos/vagas])
 	print("RESULTADO ",semente," ",marcos," casas ",casas," população final ",r.moradores.size())
+	print("Comida: primeira entrega %.1f min, primeira falta %.1f min, %.1f min sem comida até os 40, %d campos" % [primeira_entrega/60,primeira_falta/60,sem_comida*DT/60,v.campos.lista.size()])
 	if not cena:
+		if primeira_entrega >= primeira_falta or sem_comida*DT > 120:
+			push_error("Semente %d: a primeira colheita tem de chegar antes de a comida acabar, com menos de 2 min de falta até os 40" % semente)
+			sucesso = false
 		var tempo_40: float = marcos.get(40, INF)
 		if inicio != 16 or tempo_40 < 9*60 or tempo_40 > 13*60:
 			push_error("Semente %d: esperado início com 16 e 40 moradores entre 9 e 13 min" % semente)

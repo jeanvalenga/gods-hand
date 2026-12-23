@@ -4,7 +4,7 @@ extends RefCounted
 # Cada campo cresce sozinho em três estágios, com um relógio só dele: broto (3 min), verde (3 min) e
 # dourado (pronto, espera a colheita). Cresce de dia e de noite, no tempo da simulação (parado em pausa,
 # mais rápido em 2× e 3×). Uma chuva por safra completa o estágio em que ele está. O campo pronto já
-# nasce semeado (a obra faz o preparo). O consumo da comida é da 3E.
+# nasce semeado (a obra faz o preparo). O consumo da comida (3E) fica em celeiros.gd.
 #
 # Rodada 3D: o campo chama aldeões livres, como as obras (convocar). O dourado é ceifado (o corte abre
 # faixas de restolho e vira feixes na borda do campo), quem ceifa leva os feixes até a porta do celeiro
@@ -20,6 +20,7 @@ extends RefCounted
 # As plantas de cada campo são uma MultiMesh só, trocando de malha por estágio.
 
 const Catalogo = preload("res://catalogo.gd")
+const Ciclo = preload("res://ciclo.gd")
 const TIPO := "Campo"
 # PREPARO: ceifado, só restolho, esperando preparo e semeadura.
 enum {BROTO, VERDE, DOURADO, PREPARO}
@@ -34,6 +35,9 @@ const M2_POR_VAGA := 30.0
 const MAX_VAGAS := 5
 const TRABALHO_POR_M2 := 2.7
 const CONSUMO_POR_MINUTO := 0.25
+# Safras por dia de 20 min medidas na 3E com equipe completa: a noite para a colheita e o plantio, e o
+# campo de 86 m² sustenta perto de 8 moradores, não os 10 da conta sem noite.
+const SAFRAS_POR_DIA := 1.5
 # Comida que um aldeão leva por viagem: um campo de 86 m² (26 por safra) sai em três. Um feixe vale 3.
 const CARGA := 9
 const POR_FEIXE := 3
@@ -110,14 +114,29 @@ static func vagas(area: float) -> int:
 static func comida_da_safra(area: float) -> int:
 	return roundi(area * COMIDA_POR_M2)
 
-# Minutos de uma safra com a equipe completa: crescer + preparar + colher (sem noite, chuva nem viagem).
-static func minutos_da_safra(area: float) -> float:
-	var trabalho := 2.0 * TRABALHO_POR_M2 * area / vagas(area)
-	return (DURACAO[0] + DURACAO[1] + trabalho) / 60.0
-
-# Quantos moradores ele sustenta com a equipe completa, arredondando pra baixo.
+# Quantos moradores ele sustenta com a equipe completa, dia e noite.
 static func alimenta(area: float) -> int:
-	return floori(comida_da_safra(area) / minutos_da_safra(area) / CONSUMO_POR_MINUTO)
+	return roundi(comida_da_safra(area) * SAFRAS_POR_DIA / (Ciclo.DURACAO / 60.0) / CONSUMO_POR_MINUTO)
+
+# Moradores que os campos da vila sustentam (3E): os prontos a que se chega e os em obra com o material
+# já entregue. É a "produção" do aviso de comida.
+func sustentam() -> int:
+	var soma := 0
+	for c in lista:
+		if c.alcancavel:
+			soma += alimenta(c.area())
+	for o in v.construcao.obras:
+		if o.tipo == TIPO and o.entregue == o.custo:
+			soma += alimenta(em_obra[o.modelo].area())
+	return soma
+
+# 3E (Jean, 23 dez): o primeiro campo da partida nasce verde, para a primeira entrega vir antes de os 60
+# iniciais acabarem. Uma vez por partida (cidade.campo_verde_dado).
+func adiantar_primeiro(c: Campo) -> void:
+	if v.cidade.campo_verde_dado:
+		return
+	v.cidade.campo_verde_dado = true
+	mudar(c, VERDE)
 
 # Segundos até ficar dourado (zero se já está).
 static func falta_para_colher(c: Campo) -> float:

@@ -91,7 +91,7 @@ func _initialize() -> void:
 	# Textos.
 	tema.set_color("font_color", "Label", cor("Nevoa"))
 	tema.set_constant("line_spacing", "Label", 6)
-	for nome in ["CaixaHUD", "CaixaHUDOuro", "CaixaHUDBruma", "CaixaRecusa"]:
+	for nome in ["CaixaHUD", "CaixaHUDOuro", "CaixaHUDBruma", "CaixaAviso", "CaixaRecusa"]:
 		variacao(nome, "Label")
 	tema.set_stylebox("normal", "CaixaHUD", caixa_hud())
 	tema.set_stylebox("normal", "CaixaHUDOuro", caixa_hud())
@@ -99,6 +99,9 @@ func _initialize() -> void:
 	tema.set_stylebox("normal", "CaixaHUDBruma", caixa_hud())
 	tema.set_color("font_color", "CaixaHUDBruma", cor("Bruma"))
 	tema.set_font_size("font_size", "CaixaHUDBruma", PEQUENO)
+	# 3E: aviso amarelo (pouca comida). O vermelho é a CaixaRecusa.
+	tema.set_stylebox("normal", "CaixaAviso", caixa_hud("OuroForte"))
+	tema.set_color("font_color", "CaixaAviso", cor("OuroClaro"))
 	tema.set_stylebox("normal", "CaixaRecusa", caixa_hud("Brasa"))
 	tema.set_color("font_color", "CaixaRecusa", cor("BrasaClara"))
 	variacao("Titulo", "Label")

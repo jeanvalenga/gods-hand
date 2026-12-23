@@ -118,6 +118,14 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | 5 | 39 moradores | 52 moradores |
 | 6 | 46 moradores | 62 moradores |
 
+**Decidido na 3E (Jean, 23 dez).** Rendimento do trigo fica em 0,30 por m²: 5 campos no limite para 40 moradores e o sexto de folga. O primeiro campo da partida nasce verde, uma vez só. Amarelo com menos de 10 min de comida e produção insuficiente, vermelho ao acabar, os dois com orientação curta.
+
+**Rever na Fase 4 (Jean, 23 dez).**
+
+- **Primeira noite.** Hoje a vila que cresce rápido fica de 2 a 6 min sem comida na primeira noite, e isso só segura os nascimentos. Resolver **antes** de ligar a lentidão da fome (75% aos 2 min e 40% aos 5 min).
+- **Balanceamento com agricultores.** Os números da 3E valem com os livres indo sozinhos para o campo. Quando o jogador tiver de designar agricultores, repetir as contas. Manter essa dificuldade: campo sem gente designada não rende.
+- **Vermelho sem amarelo.** Com campos suficientes não há amarelo, então a comida pode acabar sem aviso antes (todos em broto, por exemplo). Hoje não pesa; com a lentidão, conferir a [regra de design](AGENTS.md#regra-de-design).
+
 **Sono.** O sistema de sono entra com as necessidades individuais na Fase 4. Mexer no horário fica para depois que as consequências do sono funcionarem. Ver [Relógio Solar Divino](ideias/16-relogio-solar-divino.md).
 
 **Ordem de implementação**

@@ -101,7 +101,11 @@ NIVEL_VILA,Vila
 NIVEL_CIDADE,Cidade
 PAINEL_CIDADE,Madeira  %d    Pedra  %d    Comida  %d    População  %d/%d
 PAINEL_SEM_CASA,Sem casa  %d  •  dormem na praça até haver casa
-PAINEL_SEM_COMIDA,Celeiros vazios  •  sem comida ninguém nasce
+COMIDA_POUCA,Comida só pra ~%d min
+COMIDA_ACABOU,A comida acabou  •  ninguém nasce
+COMIDA_FALTAM_CAMPOS,Construa mais campos de trigo
+COMIDA_ESPERE_COLHEITA,Volta com a próxima colheita
+COMIDA_DURA,Comida pra ~%d min  •  Campos alimentam ≈%d de %d
 PAINEL_POPULACAO,Adultos  %d    Crianças  %d    Vagas livres  %d
 PAINEL_DEUS,✦ Fé  %d    Em oração  %d    Alinhamento  %+d
 BOTAO_MENU,Menu

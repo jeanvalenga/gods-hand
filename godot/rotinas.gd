@@ -199,6 +199,8 @@ var temporarios: Array[Vector2i] = []
 var painel := Label.new()
 # 3B: com o mouse em cima do painel da cidade, adultos, crianças e vagas livres logo abaixo dele.
 var detalhe := Label.new()
+# 3E: aviso de comida logo abaixo do painel da cidade (celeiros.alerta).
+var aviso_comida := Label.new()
 var porte := ""
 var deus := PanelContainer.new()
 var fe_texto := Label.new()
@@ -216,8 +218,15 @@ func _init(cena: Node3D) -> void:
 	vila.add_child(painel)
 	HUD.legenda(detalhe, "CaixaHUDOuro")
 	detalhe.name = "DetalheCidade"
+	detalhe.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	detalhe.hide()
 	vila.add_child(detalhe)
+	HUD.legenda(aviso_comida, "CaixaRecusa")
+	aviso_comida.name = "AvisoComida"
+	aviso_comida.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	aviso_comida.grow_horizontal = Control.GROW_DIRECTION_END
+	aviso_comida.hide()
+	vila.add_child(aviso_comida)
 	montar_deus()
 	var casas: Array = vila.construcao.casas_em_ordem()
 	for objeto: Node3D in vila.caixas:
@@ -2805,9 +2814,22 @@ func texto_populacao() -> String:
 func mostrar_detalhe(cursor: Vector2) -> void:
 	var em_cima := painel.visible and painel.get_global_rect().has_point(cursor)
 	if em_cima:
-		detalhe.text = texto_populacao()
-		detalhe.position = painel.position + Vector2(0, painel.size.y + 6)
+		detalhe.text = texto_populacao() + "\n" + vila.celeiros.texto_da_cobertura()
+		var acima: Label = aviso_comida if aviso_comida.visible else painel
+		detalhe.position = acima.position + Vector2(0, acima.get_combined_minimum_size().y + 6)
 	detalhe.visible = em_cima
+
+# 3E: amarelo com pouca comida e campos de menos, vermelho sem comida (param os nascimentos; a fome é da
+# Fase 4). As bordas seguem o guia de estilo (crise).
+func mostrar_aviso_comida() -> void:
+	var nivel: String = vila.celeiros.alerta()
+	aviso_comida.visible = nivel != ""
+	if nivel == "":
+		return
+	aviso_comida.text = vila.celeiros.texto_do_alerta(nivel)
+	aviso_comida.theme_type_variation = "CaixaRecusa" if nivel == "acabou" else "CaixaAviso"
+	aviso_comida.position = painel.position + Vector2(0, painel.get_combined_minimum_size().y + 6)
+	aviso_comida.reset_size()
 
 func desenhar_marca() -> void:
 	var b := barra_alinhamento
@@ -2823,10 +2845,8 @@ func atualizar_painel() -> void:
 	var cidade: String = tr("PAINEL_CIDADE") % [vila.armazens.total("madeira"), vila.armazens.total("pedra"), vila.celeiros.total(), moradores.size(), vila.construcao.capacidade()]
 	if sem_teto > 0:
 		cidade += "\n" + tr("PAINEL_SEM_CASA") % sem_teto
-	# 3B: sem comida nos celeiros param os nascimentos (só isso por enquanto; a fome é da Fase 4).
-	if vila.celeiros.total() <= 0:
-		cidade += "\n" + tr("PAINEL_SEM_COMIDA")
 	painel.text = cidade if porte.is_empty() else porte + "\n" + cidade
+	mostrar_aviso_comida()
 	fe_texto.text = tr("PAINEL_DEUS") % [floori(fe),
 		em_oracao, vila.milagres.alinhamento]
 	barra_alinhamento.value = vila.milagres.alinhamento

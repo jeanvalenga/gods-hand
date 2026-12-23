@@ -3,7 +3,8 @@ extends RefCounted
 # Fase 3 · Rodada 3B (plano aprovado pelo Jean em 22 dez): a comida da cidade fica nos celeiros.
 # Cada celeiro guarda até 200 (um Saldo de "comida", como a madeira e a pedra dos armazéns). A ilha
 # começa com um celeiro pronto com 60, na frente da praça. Desde a 3D o trigo chega dos campos nas
-# costas dos aldeões (rota, partir, chegada). A comida ainda não cai (o consumo é da 3E) e só serve para os nascimentos: sem comida ninguém nasce e o painel avisa.
+# costas dos aldeões (rota, partir, chegada). Desde a 3E a vila come daqui (comer): sem comida ninguém
+# nasce e o HUD avisa (alerta). A lentidão da fome é da Fase 4.
 # Na frente de cada celeiro, até 10 grupos de sacos mostram quanto tem guardado (ideia 20): cada grupo
 # vale até 20, arredondando para cima, e só muda ao cruzar uma faixa.
 
@@ -23,6 +24,74 @@ var v: Node3D
 var locais := {}
 var inicial: Node3D
 var espera := preload("res://espera_de_dica.gd").new()
+
+# --- Consumo e aviso (3E) -------------------------------------------------------------------------
+
+# Cada morador come 0,25 por minuto (campos.CONSUMO_POR_MINUTO). A vila come junta a cada 5 s: cada um
+# conta 1, e 48 fazem uma unidade. O que sobra da conta fica para a próxima, sem perder nem arredondar.
+const ENTRE_REFEICOES := 5.0
+const POR_UNIDADE := 48
+# Aviso amarelo: menos de 10 min de comida e campos de menos para a vila. Some com 12 min, ou quando os
+# campos bastam. Só a reserva não serve: com a vila grande ela vive abaixo de 10 min mesmo com sobra.
+const AVISO_ABAIXO := 10.0
+const AVISO_ATE := 12.0
+var proxima_refeicao := ENTRE_REFEICOES
+var conta := 0
+var pouca := false
+# Os testes que contam cada feixe desligam.
+var consumindo := true
+
+func comer(dt: float) -> void:
+	if dt <= 0 or not consumindo:
+		return
+	proxima_refeicao -= dt
+	while proxima_refeicao <= 0:
+		proxima_refeicao += ENTRE_REFEICOES
+		conta += v.rotinas.moradores.size()
+		gastar(conta / POR_UNIDADE)
+		conta %= POR_UNIDADE
+
+# Tira do celeiro mais cheio e segue para os outros. O que falta não vira dívida.
+func gastar(qtd: int) -> void:
+	while qtd > 0:
+		var cheio: Node3D = null
+		for n in locais:
+			if locais[n].quantidade > 0 and (cheio == null or locais[n].quantidade > locais[cheio].quantidade):
+				cheio = n
+		if cheio == null:
+			return
+		var tirado := mini(qtd, locais[cheio].quantidade)
+		locais[cheio].quantidade -= tirado
+		qtd -= tirado
+		exibir(cheio)
+
+# Minutos que a comida guardada dura com a vila de agora, sem contar a colheita que ainda vem.
+func cobertura() -> float:
+	var gente: int = v.rotinas.moradores.size()
+	return total() / (gente * v.campos.CONSUMO_POR_MINUTO) if gente > 0 else INF
+
+# "" (tudo bem), "pouca" ou "acabou".
+func alerta() -> String:
+	if v.rotinas.moradores.is_empty():
+		pouca = false
+		return ""
+	if total() <= 0:
+		pouca = true
+		return "acabou"
+	pouca = cobertura() < (AVISO_ATE if pouca else AVISO_ABAIXO) and faltam_campos()
+	return "pouca" if pouca else ""
+
+func faltam_campos() -> bool:
+	return v.campos.sustentam() < v.rotinas.moradores.size()
+
+func texto_do_alerta(nivel: String) -> String:
+	if nivel == "":
+		return ""
+	var texto := tr("COMIDA_ACABOU") if nivel == "acabou" else tr("COMIDA_POUCA") % ceili(cobertura())
+	return texto + "\n" + tr("COMIDA_FALTAM_CAMPOS" if faltam_campos() else "COMIDA_ESPERE_COLHEITA")
+
+func texto_da_cobertura() -> String:
+	return tr("COMIDA_DURA") % [ceili(minf(cobertura(), 999.0)), v.campos.sustentam(), v.rotinas.moradores.size()]
 
 func _init(vila: Node3D) -> void:
 	v = vila
@@ -225,6 +294,19 @@ func restaurar(n: Node3D, d: Dictionary) -> void:
 	if n in locais:
 		locais[n].quantidade = clampi(int(d.get("comida", 0)), 0, CAPACIDADE)
 		exibir(n)
+
+# 3E: tempo até a próxima refeição e a conta dela. Saves de antes começam uma refeição nova.
+func dados_da_refeicao() -> Dictionary:
+	return {falta = proxima_refeicao, conta = conta}
+
+func restaurar_refeicao(d: Variant) -> void:
+	proxima_refeicao = d.falta if d is Dictionary else ENTRE_REFEICOES
+	conta = d.conta if d is Dictionary else 0
+	pouca = false
+
+static func refeicao_valida(d: Variant) -> bool:
+	return d is Dictionary and d.get("falta") is float and d.falta > 0 and d.falta <= ENTRE_REFEICOES \
+		and d.get("conta") is int and d.conta >= 0 and d.conta < POR_UNIDADE
 
 # --- Celeiro inicial ------------------------------------------------------------------------------
 

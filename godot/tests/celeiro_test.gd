@@ -225,7 +225,7 @@ func testar_nascimento_e_painel() -> void:
 	v.celeiros.exibir(v.celeiros.inicial)
 	conferir(r.casa_para_nascer() == null and visiveis(v.celeiros.inicial) == 0, "Sem comida ninguém nasce e os sacos somem")
 	r.atualizar_painel()
-	conferir(tr("PAINEL_SEM_COMIDA") in r.painel.text, "Painel avisa a falta de comida")
+	conferir(r.aviso_comida.visible and tr("COMIDA_ACABOU") in r.aviso_comida.text, "Painel avisa a falta de comida")
 	# Casa nova sem comida: ninguém chega com ela.
 	var casa: Node3D = v.construcao.casas_em_ordem()[0]
 	for m in r.moradores_da_casa(casa):
@@ -238,7 +238,7 @@ func testar_nascimento_e_painel() -> void:
 	r.ocupar_casa(casa)
 	conferir(r.moradores.size() == sem + 1, "Com comida, chega um morador com a casa")
 	r.atualizar_painel()
-	conferir(tr("PAINEL_SEM_COMIDA") not in r.painel.text and "Comida  60" in r.painel.text, "Com comida o aviso some")
+	conferir(not r.aviso_comida.visible and "Comida  60" in r.painel.text, "Com comida o aviso some")
 	var detalhe: String = r.texto_populacao()
 	var livres: int = v.construcao.capacidade() - r.moradores.filter(func(m): return m.casa != null).size()
 	conferir(detalhe == tr("PAINEL_POPULACAO") % [r.moradores.size(), 0, livres], "Detalhe: adultos, crianças e vagas livres (%s)" % detalhe)
