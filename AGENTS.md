@@ -30,7 +30,7 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 
 ## Onde paramos
 
-**Construir em cima de gente (23 dez, pelo Claude, com revisão separada; falta o GPTÉCO revisar e o Jean jogar)** · Gente e Tutu nunca invalidam o molde. `rotinas.esvaziar_lotes` tira quem está no lote e a obra espera `obra.vazio` (menos campo e estrada). Sistema novo que chame gente pra obra precisa respeitar `rotinas.esperando_sair`. Suíte `lote_ocupado_test`; OBR-20 na [bateria](testes/bateria-jogando.md).
+**Construir em cima de gente (23 dez, pelo Claude, com revisão separada; falta o GPTÉCO revisar e o Jean jogar)** · Gente e Tutu nunca invalidam o molde. `rotinas.esvaziar_lotes` tira quem está no lote e a obra espera `obra.vazio` (menos campo e estrada). Sistema novo que chame gente pra obra precisa respeitar `rotinas.esperando_sair`. Suíte `lote_ocupado_test`; OBR-22 na [bateria](testes/bateria-jogando.md).
 
 **Campo recusado no canto entre dois campos (23 dez, pelo Claude; falta o GPTÉCO revisar e o Jean jogar)** · O molde de campo confere o quadrado girado dele (`lote_no_campo`), não a caixa alinhada ao mundo, e gente não impede campo. Os outros prédios seguem pela caixa. Recusa nova em `validar_predio` sempre preenche `motivo_predio`. `testar_canto` em `campo_test`; CMP-24 na [bateria](testes/bateria-jogando.md).
 
