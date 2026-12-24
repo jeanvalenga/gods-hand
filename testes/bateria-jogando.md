@@ -421,6 +421,23 @@ Sem comida a vila fica lenta aos poucos: 75% com 2 min, 40% com 5 min. Ninguém 
 | FOM-10 | Salvar com a vila lenta e carregar → mesmo ritmo, sem voltar a 1× outra vez. Save de antes de 24/12 à tarde → abre sem fome | Auto OK 24/12 (fome_test) | Conferir numa cópia do save do Jean |
 | FOM-11 | Partida nova reagindo aos avisos → 40 moradores em uns 58 min, sem a vila cair a 40% do ritmo | Simulado 24/12: pior ritmo 80% | Sentir se a comida dá aperto sem virar castigo |
 
+## Sono (Fase 4 · 4E, 24/12)
+
+Um dia comum não cansa ninguém. Pra ver o sono sem esperar: segurar um aldeão na mão a noite inteira (em 3× são menos de 2 min) e soltar de manhã.
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| SON-01 | Jogar dois dias normais com casa pra todos → ninguém boceja nem fica lento, nem quem mora longe | Auto OK 24/12 (sono_test) | |
+| SON-02 | Segurar um aldeão a noite toda e soltar → boceja espreguiçando, anda um pouco mais devagar, e a dica diz "com sono" | Auto OK 24/12 (sono_test); bocejo visto em imagem da nuvem | Ver se o bocejo fica natural andando e trabalhando |
+| SON-03 | Esperar esse aldeão ficar exausto (uns 7 min acordado depois do amanhecer) → larga a madeira ou pedra numa pilha, vai pra casa e dorme de dia; levanta sozinho em uns 2 min | Auto OK 24/12 (sono_test) | |
+| SON-04 | Exausto com trigo nas costas → entrega no celeiro e só depois vai dormir | Auto OK 24/12 (sono_test) | |
+| SON-05 | Soltar um exausto num campo, árvore ou obra → ganha o ofício, dorme primeiro e trabalha depois | Auto OK 24/12 (sono_test) | |
+| SON-06 | Deixar gente sem casa por uns 3 dias → dormem sentados na praça com a cabeça baixa, e no 3º dia bocejam desde cedo; dando casa, na manhã seguinte estão bem | Simulado 24/12 | Sentir se pesa demais |
+| SON-07 | Criança acordada até tarde → também cansa e dorme de dia; vira adulta nos mesmos 10 min | Auto OK 24/12 (sono_test) | |
+| SON-08 | Anoitecer com gente a caminho do templo → chega e volta pra casa sem rezar | Auto OK 24/12 (sono_test) | |
+| SON-09 | Pegar quem dorme na praça de noite → acorda na mão; soltando, volta a dormir | Auto OK 24/12 (revisão separada) | |
+| SON-10 | Salvar com gente cansada e dormindo e carregar → mesmo cansaço, dormindo no mesmo lugar. Save de antes de 24/12 à noite → abre com todos descansados | Auto OK 24/12 (sono_test) | Conferir numa cópia do save do Jean |
+
 ## Alinhamento (4B.1, 23/12)
 
 Valores provisórios em `godot/deus.gd` (`ATOS`). Meta de quem joga firme de um lado: 25 a 35% na primeira ilha, 100% só lá pela terceira.

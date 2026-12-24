@@ -219,6 +219,8 @@ Trocar soltando em outro trabalho, sem volta a livre; uma árvore basta; aba Vil
 
 ### 4E · Sono
 
+**Feita em 24 dez.** Números e provisórios no [histórico](../historico.md#rodada-4e--sono-24-dez).
+
 - Cansaço pela conta de horas acordado, sem contador por quadro. Noite dormida em casa zera; na praça descansa pela metade.
 - Cansado boceja e fica um pouco mais lento. Exausto entrega ou larga a carga em segurança e dorme, até de dia.
 - Fome e sono juntos nunca passam do piso de 40%.

@@ -2,6 +2,26 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Rodada 4E · sono (24 dez)
+
+Pelo Claude, com o desenho aprovado pelo Jean ([ideia 22](ideias/22-plano-fase4.md)) e três cuidados dele e do GPTÉCO: descanso progressivo, exausto solta todas as reservas, criança dorme sem atrasar o crescimento. Revisão separada sem 🔴 nem 🟡: 5 partidas sorteadas (20 a 70 moradores, 230 vezes salvando e abrindo, com exaustão forçada, mão, Tutu, fogo e demolição), 163 saves com trigo nas costas, saves da 4D de dia e de noite.
+
+**Partida seguindo o aviso amarelo** (80 min, sementes 17, 42 e 93): 40 moradores aos 57,7 min, igual à 4D (57,7 a 57,8). Ninguém cansou; o mais tempo acordado foi 1023 s, e cansado começa em 1200. Só reagindo ao vermelho (semente 42), 60,3 min e 1051 s.
+
+**Vila parada de 30 moradores, 6 dias**
+
+| Vila | Cansados (parte do dia, vila toda) | Dormindo ou indo dormir de dia | Ritmo médio |
+|---|---:|---:|---:|
+| Cama pra todos, com comida | 0% | 0% | 100% |
+| 9 sem cama, com comida | 5% no 2º dia, 13% no 3º, 17% do 5º em diante | 0% até o 3º dia, depois 2% | 98,5% |
+| Cama pra todos, fome a 40% os 6 dias | 0 a 5% | até 1% | 40% |
+| 9 sem cama, fome a 40% os 6 dias | até 17% | até 2% | 40% |
+
+- **Sem cama:** quem dorme na praça fica cansado em mais da metade do dia e, do 4º dia em diante, cochila no fim da tarde. Quem tem casa não sente nada.
+- **O descanso ficou mais rápido no meio da rodada** (10 por segundo em casa, era 6): com 40% do ritmo por dias, quem demorava pra voltar dormia pouco e acumulava, e o sono virava um segundo castigo da fome.
+- **Desempenho na nuvem, sem tela** (4D e 4E, duas medidas): 16 moradores 0,46 e 0,46 ms por passo (mediana); 300, média de 4,4 a 5,4 e de 4,6 a 5,4, dentro da variação da máquina. A conta do sono custa 0,003 ms por passo com 300.
+- **Suíte nova:** `sono_test`. Na `avora_test`, a parte de moradia falhava às vezes desde a 4C (o sorteio põe um casal na casa conferida; aconteceu igual na 4D): agora aceita os dois casos.
+
 ## Rodada 4D · fome e avisos de comida (24 dez)
 
 Pelo Claude, com o desenho aprovado pelo Jean ([ideia 22](ideias/22-plano-fase4.md)). Revisão separada sem 🔴: 54 vezes salvando e abrindo no meio de partidas (27 em crise), saves da 0d54420, vilas de 70 a 87 pessoas a 40% do ritmo sem ninguém travar, cliques de verdade no aviso. Três detalhes dela corrigidos (socorro lento, aviso segurando o arrasto da câmera, deslize que não terminava fora do limite); o resto no [backlog](backlog.md#bugs-raros-resolver-no-balanceamento).
