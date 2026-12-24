@@ -191,7 +191,9 @@ A última coluna desconta 3 agricultores. Três leituras:
 
 Trocar soltando em outro trabalho, sem volta a livre; uma árvore basta; aba Vila no mural; uma fase do trigo por chuva; alinhamento lento. Decisões em [planejamento](../planejamento.md#decisões-da-noite-de-23-dez-depois-da-4b): **valem sobre o que estiver diferente abaixo.**
 
-### 4C · Famílias
+### 4C · Famílias (feita em 24 dez)
+
+**Como ficou** (vale sobre o que estiver diferente abaixo): casal, gravidez, parentesco, luto, avisos, criança secreta e crianças sem reza, como nas [decisões](../planejamento.md#decisões-da-noite-de-23-dez-depois-da-4b). Diferenças do plano: a barriga foi pra 4F, junto dos modelos novos; o coração aparece como símbolo da aura e do painel, e na casa vai só o texto da dica; o aviso também diz quando um reprodutor não tem par possível.
 
 - **Novo em 23 dez à noite:** soltar em cima de qualquer sexo dá o ofício; sem par compatível, ele procura sozinho. Criança secreta só com zero alternativas, sem nenhum aviso ao jogador. Viúvo forma outro par. Parentesco de verdade. Criança não reza. Resolver aqui o 🟡 do GPTÉCO: dois homens numa casa e duas mulheres em outra não formam casal (`familias.gd`, mudança de casa).
 
@@ -223,6 +225,7 @@ Trocar soltando em outro trabalho, sem volta a livre; uma árvore basta; aba Vil
 
 ### 4F · Velhice e fechamento
 
+- **Barriga da gravidez** em três estágios, só de perto (veio da 4C): fazer no modelo novo da mulher, não no corpo atual, que vai sair.
 - **NPCs refeitos (Jean, 23 dez): homem, mulher, criança e velho**, quatro modelos de verdade no lugar do corpo único com peças trocadas. Fazer os quatro juntos, com o mesmo traço e o mesmo esqueleto, pra parecerem da mesma vila. Regras: comparar de perto com os vizinhos antes de subir ([regra de modelo 3D](../AGENTS.md#regra-de-modelo-3d-novo)); aldeão perto da câmera é o que mais pesa no FPS hoje, então contar triângulos, ossos e materiais por corpo, manter o lote de longe e medir FPS antes e depois.
 
 - Idoso anda mais devagar, sai do ofício pesado e morre de velhice em casa, com datas espalhadas pra não morrerem juntos.

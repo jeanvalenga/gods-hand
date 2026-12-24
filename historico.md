@@ -2,6 +2,16 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Rodada 4C · casais, gravidez e criança secreta (24 dez)
+
+Pelo Claude, com o desenho aprovado pelo Jean ([decisões](planejamento.md#decisões-da-noite-de-23-dez-depois-da-4b)). Revisão separada sem 🔴 em jogo normal: 34 partidas sorteadas, uns 300 nascimentos, 34 crianças secretas e uns 300 vezes salvando e abrindo. Seis detalhes dela corrigidos (o + pegava gente de luto, reprodutor sem par possível não avisava, órfão travava a mudança do casal, bebê sem casa nascia dentro do lote, grávida sem casa não achava vaga, um teste dependia da sorte). Dois ficaram no backlog.
+
+- **Partida até 40** (sementes 17, 42 e 93), com 1 reprodutor a cada 5 adultos, como o aviso cobra: 57,8, 57,8 e 57,7 min. Falta de comida: 1,3, 1,3 e 0 min, só no fim. Na 4B.1 eram 21 min, com 3,3 a 3,8 sem comida: crescendo devagar, a primeira noite não pega mais a vila desprevenida.
+- **Outras proporções:** 1 a cada 4, 48 min; 1 a cada 3, 39.
+- **Sem designar ninguém** (só os 2 do começo): não chega aos 40. Para em 34 aos 90 min, com 15 a 19 min sem comida. Agora cuidar da vila faz diferença.
+- **Desempenho na nuvem, sem tela** (passo da simulação, 67ab62f e 4C): 16 moradores 0,48 e 0,47 ms; 300 moradores 4,1 a 4,6 e 3,9 a 4,2. Igual. A conferência das famílias custa 1,4 ms com 300 (pior caso 16), a cada 5 s, dividida em três passos.
+- **Saves:** dois da 67ab62f abrem, ganham dois reprodutores e rodam 15 min.
+
 ## Mural da vila no lugar do poste dos ofícios (23 dez)
 
 Pelo Claude, com o ok do Jean, que achou o marco da 4A muito abaixo dos outros modelos. Um pilar com placas chegou a ficar pronto e foi descartado: a praça não pode ter símbolo nem ficar limitada pela quantidade de profissões.
