@@ -207,7 +207,9 @@ Trocar soltando em outro trabalho, sem volta a livre; uma árvore basta; aba Vil
 - **Repetir a comparação com e sem designar aldeões** (GPTÉCO, 23 dez), nas sementes 17, 42 e 93. Na 4B a diferença quase sumiu (21,2 a 21,7 min designando, 21,2 a 23,3 sem), porque quem segura o ritmo é o nascimento, a comida e a noite.
 - **Pronto quando:** partida simulada chega a 40 dentro da meta escolhida; duas famílias nunca usam a mesma vaga; recarregar não repete parto.
 
-### 4D · Fome e avisos
+### 4D · Fome e avisos (feita em 24 dez)
+
+**Como ficou:** o plano inteiro, com os números de 75% aos 2 min e 40% aos 5. "Crise" vai do primeiro zero até o aviso sumir. O livre que traz os 4 de socorro também mantém o ritmo. Contas da 3E refeitas no [histórico](../historico.md#rodada-4d--fome-e-avisos-de-comida-24-dez): quem reage ao amarelo ou ao laranja nunca desce de 82% do ritmo. Em aberto: o laranja "sempre" fica aceso mais da metade do tempo mesmo com campos bastando ([proposta](../backlog.md)).
 
 - **Laranja** com menos de 5 min de comida, **sempre, mesmo com campos suficientes**. Resolve o "vermelho sem amarelo" anotado na 3E. Clicar no aviso leva à praça ou ao campo com problema.
 - Vermelho: volta a 1× uma vez por crise, e o ritmo cai aos poucos até 75% (2 min) e 40% (5 min). Agricultor plantando, colhendo e entregando fica no ritmo normal.

@@ -2,6 +2,29 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Rodada 4D · fome e avisos de comida (24 dez)
+
+Pelo Claude, com o desenho aprovado pelo Jean ([ideia 22](ideias/22-plano-fase4.md)). Revisão separada sem 🔴: 54 vezes salvando e abrindo no meio de partidas (27 em crise), saves da 0d54420, vilas de 70 a 87 pessoas a 40% do ritmo sem ninguém travar, cliques de verdade no aviso. Três detalhes dela corrigidos (socorro lento, aviso segurando o arrasto da câmera, deslize que não terminava fora do limite); o resto no [backlog](backlog.md#bugs-raros-resolver-no-balanceamento).
+
+**Contas da 3E refeitas com agricultores** · 80 min por partida, sementes 17, 42 e 93, 1 reprodutor a cada 5 adultos. O jogador automático leva 15 s pra notar um aviso e faz uma coisa a cada 10 s.
+
+| Quem cuida da comida | 40 moradores aos | Sem comida em 80 min | Pior ritmo |
+|---|---:|---:|---:|
+| Planta antes do aviso | 58 min | 2 a 3 min | 82 a 89% |
+| Reage ao amarelo | 58 | 4 a 5 | 83 a 86% |
+| Só reage ao laranja | 58 | 9 a 10 | 84 a 85% |
+| Só reage ao vermelho | 61 a 65 | 19 a 23 | 40% uma vez, por 1 a 2 min |
+| Faz campo, mas fica com 3 agricultores | 58 | 24 a 26 | 69 a 75% |
+| Nunca planta | nunca (para em 22) | 66 | 40% direto |
+| Um dia inteiro sem comida, depois reage | nunca em 80 min (36 a 37) | 36 a 38 | 40%; sai do vermelho uns 12 min depois |
+
+- **Primeira noite:** quem planta passa quase sem falta (chega nela com 23 a 40 de comida e amanhece a 90% ou mais). Quem espera o laranja fica 4 min sem comida de noite, que não contam, e amanhece perto de 85%. Quem não faz nada amanhece bem e chega aos 40% aos 22,8 min.
+- **Vermelho sem laranja antes:** nenhuma vez em 21 partidas.
+- **O número que não fecha:** o laranja "sempre abaixo de 5 min" fica aceso de 54 a 58% do tempo com quem planta antes e de 73 a 77% com quem reage ao aviso, quase sempre com campos e gente bastando. A vila grande vive com 2 a 5 min de reserva. Com produção bastando, abaixo de 3 min daria 24 a 38%; abaixo de 2, 11 a 21%.
+- **Trigo pingando segura o ritmo:** cada entrega devolve parte do ritmo, então os 40% só aparecem com zero de verdade. Olhar no balanceamento.
+- **Desempenho na nuvem, sem tela** (0d54420 e 4D): 16 moradores 0,39 e 0,41 ms por passo (mediana); 300, de 3,7 a 5,7 e de 3,9 a 5,6, dentro da variação da máquina. Medido à parte, a conta da fome custa 0,001 ms e o `folego` dos 300, 0,1 ms.
+- **`equilibrio_test`:** passou a exigir a vila acima de 75% do ritmo pra quem cuida dos campos. **Suíte nova:** `fome_test`.
+
 ## Rodada 4C · casais, gravidez e criança secreta (24 dez)
 
 Pelo Claude, com o desenho aprovado pelo Jean ([decisões](planejamento.md#decisões-da-noite-de-23-dez-depois-da-4b)). Revisão separada sem 🔴 em jogo normal: 34 partidas sorteadas, uns 300 nascimentos, 34 crianças secretas e uns 300 vezes salvando e abrindo. Seis detalhes dela corrigidos (o + pegava gente de luto, reprodutor sem par possível não avisava, órfão travava a mudança do casal, bebê sem casa nascia dentro do lote, grávida sem casa não achava vaga, um teste dependia da sorte). Dois ficaram no backlog.
