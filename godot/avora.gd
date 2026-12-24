@@ -1233,6 +1233,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 						ato = "mar_crianca"
 					m.esperar()
 					m.animar("Man_Death")
+					familias.perder(m)
 					rotinas.moradores.erase(m)
 					break
 			caixas.erase(objeto)

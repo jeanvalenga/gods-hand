@@ -1,11 +1,12 @@
 extends RefCounted
 
-# Fase 4 · Rodada 4B (desenho aprovado pelo Jean em 23 dez, ideia 22): idade, sexo e quem mora onde.
-# Cada morador guarda a data em que nasceu, no tempo da simulação (ciclo.simulado, que só anda pra frente): a
-# idade é uma conta, não um contador. A criança come, ocupa vaga e conta pra cidade, mas não trabalha; em 10 min
-# vira adulto livre. Casa nova fica vazia até alguém se mudar.
-# Provisório até a 4C (casais, reprodutor e gravidez): nasce um a cada 30 a 45 s de uma casa com um homem e uma
-# mulher adultos (rotinas.casa_para_nascer), e criança nunca mora sem um adulto.
+# Fase 4 · Rodadas 4B e 4C (desenho aprovado pelo Jean em 23 dez, ideia 22): idade, sexo, quem mora onde, casais,
+# parentesco, gravidez e a criança secreta.
+# Tudo é data no tempo da simulação (ciclo.simulado, que só anda pra frente): idade, gravidez, recuperação e luto são
+# contas, não contadores. A criança come, ocupa vaga e conta pra cidade, mas não trabalha; em 10 min vira adulto
+# livre. Casa nova fica vazia até alguém se mudar.
+# Só nasce gente de um casal com um reprodutor (oficios.gd). O par é fixo: mora junto, espera 1 min, 6 de gravidez, 3
+# de recuperação. A cama do bebê fica guardada desde o começo da gravidez.
 
 const INFANCIA := 600.0
 # Tamanho do recém-nascido e de quem está quase adulto; o último pulo é virar adulto.
@@ -15,10 +16,41 @@ const TAMANHO_JOVEM := 0.82
 const ADULTO_ATE := 3600.0
 const MENINO_ENTRE := Vector2(0.35, 0.65)
 const ENTRE_CONFERENCIAS := 5.0
+const ETAPAS := ["conferir_criancas", "conferir_casais", "conferir_moradia"]
 const RECADO_POR := 6.0
+# 4C, provisório até o balanceamento da 4F. Formar vale antes de cada gravidez: 1 + 6 + 3 dá os 10 min da infância,
+# então a cama do filho que cresceu serve pro próximo.
+const FORMAR := 60.0
+const GRAVIDEZ := 360.0
+const RECUPERAR := 180.0
+const LUTO := 120.0
+# Quanto o parto espera uma cama na casa dos pais antes de o bebê ir pra outra casa.
+const PARTO_ESPERA := 60.0
+# Reprodutores que procuram par e casais que tentam se juntar em cada conferência.
+const TENTATIVAS := 3
+# Criança secreta (Jean, 23 dez): só com zero alternativas, e o jogador nunca é informado.
+const ENTRE_CONFERENCIAS_DE_SAIDA := 30.0
+const ESPERA_SECRETA := 180.0
+const ENTRE_SECRETAS := 300.0
+# Aviso de crescimento: abaixo de um reprodutor a cada tantos adultos a vila anda devagar.
+const ADULTOS_POR_REPRODUTOR := 5
+const AVISO_DEPOIS_DE := 15.0
+const AVISO_DEVAGAR_POR := 40.0
+const AVISO_DEVAGAR_A_CADA := 300.0
 
 var v: Node3D
+var proximo := 1
+# Desde quando não há casal possível na vila (-1: há), e a partir de quando outra criança secreta pode vir.
+var sem_saida_desde := -1.0
+var proxima_secreta := 0.0
+var proxima_saida := 0.0
+# Um casal pronto espera só por uma cama.
+var falta_cama := false
+var aviso := ""
+var causa := ""
+var causa_desde := 0.0
 var falta := ENTRE_CONFERENCIAS
+var etapa := ETAPAS.size()
 var volta := 0
 var recado := ""
 var recado_ate := 0.0
@@ -74,12 +106,17 @@ func contar() -> Dictionary:
 			n.criancas += 1
 	return n
 
-# Só os adultos: o mural mostra homens, mulheres e crianças à parte.
+# Só os adultos: o mural mostra homens, mulheres e crianças à parte. `casais` só conta os que têm filhos.
 func adultos() -> Dictionary:
-	var n := {homens = 0, mulheres = 0}
+	var n := {homens = 0, mulheres = 0, casais = 0, gravidas = 0}
 	for m in v.rotinas.moradores:
-		if not m.crianca:
-			n["mulheres" if m.mulher else "homens"] += 1
+		if m.crianca:
+			continue
+		n["mulheres" if m.mulher else "homens"] += 1
+		if m.mulher and com_reprodutor(m):
+			n.casais += 1
+		if m.gravida_ate >= 0.0:
+			n.gravidas += 1
 	return n
 
 # Compensa a diferença: a chance de menino acompanha a parte de mulheres na vila, entre 35 e 65%.
@@ -88,15 +125,236 @@ func chance_de_menino() -> float:
 	var todos: int = n.homens + n.mulheres
 	return clampf(float(n.mulheres) / todos, MENINO_ENTRE.x, MENINO_ENTRE.y) if todos > 0 else 0.5
 
+# --- Casais e parentesco (4C) ----------------------------------------------------------------------
+
+func agora() -> float:
+	return v.ciclo.simulado
+
+func numerar(m) -> void:
+	m.id = proximo
+	proximo += 1
+
+# Pai ou mãe com filho, e irmãos, também só por um dos pais. Vale depois de mudar de casa e com os pais mortos.
+static func parentes(a, b) -> bool:
+	return a.id in b.pais or b.id in a.pais or a.pais.any(func(p): return p in b.pais)
+
+# Por que estes dois não formam casal ("" se formam). É o fim da chave do texto da prévia.
+func impedimento(a, b) -> String:
+	if a.mulher == b.mulher:
+		return "SEXO"
+	if b.par != null:
+		return "PAR"
+	return "PARENTE" if parentes(a, b) else ""
+
+# A mão do deus pode juntar alguém de luto; quem procura sozinho e o + esperam o luto passar.
+func formar(a, b) -> void:
+	a.par = b
+	b.par = a
+	for m in [a, b]:
+		m.luto_ate = -1.0
+		m.pronto_em = maxf(m.pronto_em, agora() + FORMAR)
+
+# Caiu no mar: quem fica entra em luto e depois pode formar outro par. A gravidez é de quem está grávida.
+func perder(m) -> void:
+	var viuvo = m.par
+	m.par = null
+	if viuvo != null:
+		viuvo.par = null
+		viuvo.luto_ate = agora() + LUTO
+
+static func com_reprodutor(m) -> bool:
+	return m.par != null and (m.oficio == "reprodutor" or m.par.oficio == "reprodutor")
+
+static func juntos(m) -> bool:
+	return m.par != null and m.casa != null and m.casa == m.par.casa
+
+func tem_filho_em(m, lar: Dictionary) -> bool:
+	return lar.criancas.any(func(c): return m.id in c.pais)
+
+# O par que o jogo escolhe: solteiro, sem parentesco e fora do luto; de preferência que não seja reprodutor (senão são
+# dois braços a menos pro mesmo filho), sem criança pra cuidar e que more perto.
+func melhor_par(m):
+	var com_filhos := {}
+	for c in v.rotinas.moradores:
+		if c.crianca:
+			for p in c.pais:
+				com_filhos[p] = true
+	var onde: Vector3 = m.casa.global_position if m.casa else m.corpo.position
+	var melhor = null
+	var menor := INF
+	for x in v.rotinas.moradores:
+		if x.crianca or x == m or x.luto_ate > agora() or impedimento(m, x) != "" or not v.oficios.disponivel(x):
+			continue
+		var d := onde.distance_to(x.casa.global_position if x.casa else x.corpo.position)
+		d += 10000.0 if x.oficio == "reprodutor" else 0.0
+		d += 1000.0 if com_filhos.has(x.id) else 0.0
+		if d < menor:
+			menor = d
+			melhor = x
+	return melhor
+
+func procurar_pares() -> void:
+	var fila: Array = v.rotinas.moradores.filter(func(m): return m.oficio == "reprodutor" and m.par == null and m.luto_ate <= agora() and v.oficios.disponivel(m))
+	for k in mini(TENTATIVAS, fila.size()):
+		var m = fila[(volta + k) % fila.size()]
+		var par = melhor_par(m) if m.par == null else null
+		if par != null:
+			formar(m, par)
+
+# --- Gravidez e parto ------------------------------------------------------------------------------
+
+func gravidas() -> int:
+	var n := 0
+	for m in v.rotinas.moradores:
+		n += int(m.gravida_ate >= 0.0)
+	return n
+
+# Camas sem dono na vila inteira: quem está sem casa e os bebês que vêm já têm a deles.
+func camas_livres() -> int:
+	return v.construcao.capacidade() - v.rotinas.moradores.size() - gravidas()
+
+func pronta_para_engravidar(m) -> bool:
+	return m.mulher and m.gravida_ate < 0.0 and com_reprodutor(m) and agora() >= maxf(m.pronto_em, m.par.pronto_em)
+
+# Comida, casa dividida com o par e cama pro bebê no dia do parto: conta a de quem vai crescer até lá, se a vila
+# tiver outra pra ele.
+func engravidar() -> void:
+	falta_cama = false
+	if v.celeiros.total() <= 0 or not v.deus.sabe("familias"):
+		return
+	var prontas: Array = v.rotinas.moradores.filter(pronta_para_engravidar)
+	if prontas.is_empty():
+		return
+	var camas := camas_livres()
+	var lares := censo()
+	for m in prontas:
+		if not juntos(m):
+			falta_cama = falta_cama or camas <= 0
+			continue
+		var predio: Node3D = m.casa.get_parent()
+		var lar: Dictionary = lares[predio]
+		var vao_crescer: int = lar.criancas.filter(func(c): return idade(c) + GRAVIDEZ >= INFANCIA).size()
+		if camas <= 0 or lar.adultos.size() + lar.criancas.size() + lar.gravidas - vao_crescer >= v.rotinas.vagas_de(predio):
+			falta_cama = true
+			continue
+		m.gravida_ate = agora() + GRAVIDEZ
+		m.pai_do_bebe = m.par.id
+		lar.gravidas += 1
+		camas -= 1
+
+func partos() -> void:
+	for m in v.rotinas.moradores.filter(func(x): return x.gravida_ate >= 0.0 and agora() >= x.gravida_ate):
+		# Na mão, no ar, com o Tutu ou no chão: espera a próxima conferência.
+		if not v.oficios.disponivel(m) or m.estado in ["suspenso", "caido", "em_chamas"]:
+			continue
+		if m.casa != null and not abrir_cama(m.casa.get_parent()) and agora() < m.gravida_ate + PARTO_ESPERA:
+			continue
+		dar_a_luz(m)
+
+func dar_a_luz(m) -> void:
+	var pais: Array[int] = [m.id, m.pai_do_bebe]
+	m.gravida_ate = -1.0
+	m.pai_do_bebe = 0
+	m.pronto_em = agora() + RECUPERAR + FORMAR
+	# Sem cama na vila, o bebê aparece na porta, não dentro da casa onde a mãe dorme.
+	nascer(casa_do_bebe(m), pais, null, v.rotinas.frente_da_casa(m) if m.estado == "em_casa" else m.corpo.position)
+
+# A casa da mãe; cheia (casa demolida, vila lotada), a mais perto com cama e adulto; sem nenhuma, fica sem casa.
+func casa_do_bebe(m) -> Node3D:
+	var lares := censo()
+	var dela: Node3D = m.casa.get_parent() if m.casa else null
+	if dela != null and cabe(dela, lares[dela]):
+		return dela
+	return vaga_de_crianca(m.corpo.position, lares)
+
+# Libera a cama guardada: o filho que cresceu, ou outro adulto que mora ali, vai pra onde couber.
+func abrir_cama(predio: Node3D) -> bool:
+	var lares := censo()
+	var lar: Dictionary = lares[predio]
+	if lar.adultos.size() + lar.criancas.size() < v.rotinas.vagas_de(predio):
+		return true
+	for m in de_saida(lar):
+		var outro := outro_lar(m, lares, true)
+		if outro != null:
+			mudar(m, outro)
+			return true
+	return false
+
+func minutos_ate_nascer(m) -> int:
+	return maxi(1, ceili((m.gravida_ate - agora()) / 60.0))
+
+# Continuação da dica do aldeão apontado.
+func texto_do_par(m) -> String:
+	if m.gravida_ate >= 0.0:
+		return v.tr("PAR_GRAVIDA") % minutos_ate_nascer(m)
+	if m.par != null:
+		return v.tr("PAR_COM")
+	if m.oficio != "reprodutor":
+		return ""
+	return v.tr("PAR_LUTO") if m.luto_ate > agora() else v.tr("PAR_PROCURA")
+
+# --- Aviso de crescimento --------------------------------------------------------------------------
+
+# Há reprodutor, mas nenhum forma casal nem tem com quem: quem serve já está casado com outro. O jogador resolve dando
+# o ofício a alguém de um casal.
+func reprodutores_sem_par() -> bool:
+	var fila: Array = v.rotinas.moradores.filter(func(m): return not m.crianca and (m.oficio == "reprodutor" or m.par != null))
+	if fila.any(func(m): return com_reprodutor(m) or m.gravida_ate >= 0.0):
+		return false
+	return fila.all(func(m): return m.oficio != "reprodutor" or (m.luto_ate <= agora() and melhor_par(m) == null))
+
+func ha_casal_possivel(gente: Array) -> bool:
+	var homens := []
+	var mulheres := []
+	for m in gente:
+		(mulheres if m.mulher else homens).append(m)
+	for h in homens:
+		for m in mulheres:
+			if not parentes(h, m):
+				return true
+	return false
+
+# Antes de a vila parar de crescer, com a causa. Sem comida já há o aviso vermelho. Sem um casal possível entre os
+# adultos, nada é dito: não há o que o jogador faça, e um aviso que aparecesse com a criança secreta a denunciaria.
+func conferir_aviso() -> void:
+	var nova := ""
+	if v.oficios.liberado() and v.oficios.conhecido("reprodutor") and v.deus.sabe("familias") and v.celeiros.total() > 0 and ha_casal_possivel(v.rotinas.moradores.filter(func(m): return not m.crianca)):
+		var n: Dictionary = v.oficios.contar()
+		var quantos := 0
+		for oficio in n:
+			quantos += n[oficio]
+		if n.reprodutor == 0:
+			nova = "REPRODUTOR"
+		elif reprodutores_sem_par():
+			nova = "PAR"
+		elif falta_cama:
+			nova = "CASA"
+		elif n.reprodutor * ADULTOS_POR_REPRODUTOR < quantos and camas_livres() > 0 and v.rotinas.moradores.any(func(m): return not m.pais.is_empty()):
+			nova = "DEVAGAR"
+	if nova != causa:
+		causa = nova
+		causa_desde = agora()
+	var ha := agora() - causa_desde
+	if causa == "DEVAGAR":
+		aviso = "NASCER_DEVAGAR" if ha >= AVISO_DEPOIS_DE and fposmod(ha - AVISO_DEPOIS_DE, AVISO_DEVAGAR_A_CADA) < AVISO_DEVAGAR_POR else ""
+	else:
+		aviso = "NASCER_FALTA_" + causa if causa != "" and ha >= AVISO_DEPOIS_DE else ""
+
 # --- Nascer e crescer ------------------------------------------------------------------------------
 
-# O bebê nasce dentro da casa e fica um tempo nela. Casa vazia só recebe criança se um adulto se mudar junto.
-func nascer(casa: Node3D):
-	if not abrir_com_adulto(casa, censo()):
+# O bebê nasce dentro da casa e fica um tempo nela. Casa vazia só recebe criança se um adulto se mudar junto. Sem casa,
+# aparece ao lado da mãe e espera uma na praça. `pais`: números (vazio, sem parentesco). `menina`: null sorteia.
+func nascer(casa: Node3D, pais: Array[int] = [], menina = null, onde := Vector3.INF):
+	if casa != null and not abrir_com_adulto(casa, censo()):
 		return null
-	var menina := randf() >= chance_de_menino()
-	var m = v.rotinas.nascer(casa)
+	if menina == null:
+		menina = randf() >= chance_de_menino()
+	var m = v.rotinas.nascer(casa) if casa != null else v.rotinas.registrar(v.criar_aldeao(onde), null)
 	definir(m, menina, 0.0)
+	m.pais = pais.duplicate()
+	v.rotinas.nasceu_alguem = true
+	if casa == null:
+		return m
 	m.estado = "em_casa"
 	m.sem_tarefa = true
 	m.tempo = randf_range(20, 40)
@@ -108,14 +366,21 @@ func crescer(m) -> void:
 	m.filho = m.casa != null
 	definir(m, m.mulher, idade(m))
 
+# A cada 5 s, em três passos seguidos da simulação: numa vila grande, tudo no mesmo passo dava um engasgo.
 func atualizar(dt: float) -> void:
 	falta -= dt
-	if falta > 0:
-		return
-	falta = ENTRE_CONFERENCIAS
-	conferir()
+	if falta <= 0:
+		falta = ENTRE_CONFERENCIAS
+		etapa = 0
+	if etapa < ETAPAS.size():
+		call(ETAPAS[etapa])
+		etapa += 1
 
 func conferir() -> void:
+	for nome in ETAPAS:
+		call(nome)
+
+func conferir_criancas() -> void:
 	var cresceram := []
 	var criancas := 0
 	volta += 1
@@ -138,19 +403,27 @@ func conferir() -> void:
 		else:
 			recado = v.tr("CRESCERAM") % cresceram.size()
 		recado_ate = v.tempo + RECADO_POR
-	if criancas > 0 and amparar():
+	partos()
+
+func conferir_casais() -> void:
+	procurar_pares()
+	engravidar()
+	conferir_aviso()
+
+func conferir_moradia() -> void:
+	if v.rotinas.moradores.any(func(m): return m.crianca) and amparar():
 		return
 	if not v.rotinas.noite:
-		mudar_adulto()
+		mudar_alguem()
 
 # --- Moradia ---------------------------------------------------------------------------------------
 
-# Casa pronta -> {adultos, criancas, homens, mulheres}, as vazias também. Os dois números são de quem pode formar
-# casal: o filho que ainda mora com os pais não entra.
+# Casa pronta -> {adultos, criancas, gravidas, casal}, as vazias também. `gravidas`: camas guardadas. `casal`: um par com
+# reprodutor mora junto nela.
 func censo() -> Dictionary:
 	var lares := {}
 	for predio in v.construcao.casas_em_ordem():
-		lares[predio] = {adultos = [], criancas = [], homens = 0, mulheres = 0}
+		lares[predio] = {adultos = [], criancas = [], gravidas = 0, casal = false}
 	for m in v.rotinas.moradores:
 		if not m.casa:
 			continue
@@ -161,47 +434,55 @@ func censo() -> Dictionary:
 			lar.criancas.append(m)
 		else:
 			lar.adultos.append(m)
-			if not m.filho:
-				lar["mulheres" if m.mulher else "homens"] += 1
+			lar.gravidas += int(m.gravida_ate >= 0.0)
+			if m.par != null and m.par.casa == m.casa and com_reprodutor(m):
+				lar.casal = true
 	return lares
 
 func cabe(predio: Node3D, lar: Dictionary) -> bool:
-	return lar.adultos.size() + lar.criancas.size() < v.rotinas.vagas_de(predio)
+	return lar.adultos.size() + lar.criancas.size() + lar.gravidas < v.rotinas.vagas_de(predio)
 
-func tem_casal(lar: Dictionary) -> bool:
-	return lar.mulheres > 0 and lar.homens > 0
+# Sair desta casa não separa um casal nem deixa um filho, ou uma criança sem outro adulto.
+func pode_sair(m, lar: Dictionary) -> bool:
+	return not juntos(m) and m.gravida_ate < 0.0 and (lar.criancas.is_empty() or (lar.adultos.size() > 1 and not tem_filho_em(m, lar)))
 
-# A casa tem casal e deixa de ter se esta pessoa sair.
-func desfaz_casal(lar: Dictionary, m) -> bool:
-	return tem_casal(lar) and not m.filho and lar["mulheres" if m.mulher else "homens"] == 1
+# Quem sai pra dar cama ao casal, os filhos que cresceram primeiro. Saindo pela porta, espera a próxima: a volta dele
+# ainda é pela porta antiga.
+func de_saida(lar: Dictionary) -> Array:
+	var fila: Array = lar.adultos.filter(func(m): return pode_sair(m, lar) and v.oficios.disponivel(m) and m.estado != "sair")
+	return fila.filter(func(m): return m.filho) + fila.filter(func(m): return not m.filho)
 
-# Onde uma criança pode morar: a casa mais perto com vaga e um adulto; senão uma vazia pra onde alguém possa ir junto.
-func vaga_de_crianca(perto: Vector3, lares: Dictionary) -> Node3D:
+# Onde uma criança pode morar: com os pais, se couber; a casa mais perto com vaga e um adulto, de preferência sem casal
+# (a cama dele é pro próximo filho); senão uma vazia pra onde alguém possa ir junto.
+func vaga_de_crianca(perto: Vector3, lares: Dictionary, crianca = null) -> Node3D:
 	var melhor: Node3D
 	var menor := INF
 	var vazia: Node3D
 	var menor_vazia := INF
 	for predio in lares:
-		if not cabe(predio, lares[predio]):
+		var lar: Dictionary = lares[predio]
+		if not cabe(predio, lar):
 			continue
-		var d: float = predio.global_position.distance_squared_to(perto)
-		if lares[predio].adultos.is_empty():
+		var d: float = predio.global_position.distance_to(perto)
+		if lar.adultos.is_empty():
 			if d < menor_vazia:
 				menor_vazia = d
 				vazia = predio
-		elif d < menor:
+			continue
+		if crianca != null and lar.adultos.any(func(m): return m.id in crianca.pais):
+			d -= 10000.0
+		elif lar.casal:
+			d += 10000.0
+		if d < menor:
 			menor = d
 			melhor = predio
 	if melhor != null or vazia == null:
 		return melhor
 	return vazia if quem_se_muda(vazia, lares) != null else null
 
-# Um adulto que pode ir para outra casa sem deixar criança sozinha nem desfazer o último casal da vila: primeiro o
-# filho que cresceu, depois quem sobra numa casa de três adultos, depois quem mora com alguém do mesmo sexo.
+# Um adulto que pode ir para outra casa: primeiro o filho que cresceu, depois quem sobra numa casa de três adultos,
+# depois quem divide a casa com alguém.
 func quem_se_muda(para: Node3D, lares: Dictionary):
-	var casais := 0
-	for predio in lares:
-		casais += int(tem_casal(lares[predio]))
 	var melhor = null
 	var menor := INF
 	for predio in lares:
@@ -209,13 +490,10 @@ func quem_se_muda(para: Node3D, lares: Dictionary):
 		if predio == para or lar.adultos.size() < 2:
 			continue
 		for m in lar.adultos:
-			if m.estado == "sair":
-				continue
-			var desfaz := desfaz_casal(lar, m)
-			if desfaz and casais <= 1:
+			if m.estado == "sair" or not pode_sair(m, lar):
 				continue
 			var d: float = predio.global_position.distance_to(para.global_position)
-			d += (0.0 if m.filho else 1000.0) + (0.0 if lar.adultos.size() > 2 else 2000.0) + (4000.0 if desfaz else 0.0)
+			d += (0.0 if m.filho else 1000.0) + (0.0 if lar.adultos.size() > 2 else 2000.0)
 			if d < menor:
 				menor = d
 				melhor = m
@@ -239,59 +517,218 @@ func abrir_com_adulto(predio: Node3D, lares: Dictionary) -> bool:
 	return true
 
 # Criança sozinha (o adulto da casa caiu no mar): um adulto vai pra lá ou ela vai pra casa de alguém. Com as casas
-# cheias e só um casal sobrando na vila, ela espera (o casal fica junto pra continuar nascendo gente).
+# cheias, ela espera.
 func amparar() -> bool:
 	var lares := censo()
 	for predio in lares:
 		var lar: Dictionary = lares[predio]
 		if lar.criancas.is_empty() or not lar.adultos.is_empty():
 			continue
-		if not abrir_com_adulto(predio, lares):
+		var mudou := abrir_com_adulto(predio, lares)
+		if not mudou:
 			for m in lar.criancas:
-				var outra := vaga_de_crianca(predio.global_position, censo())
+				var outra := vaga_de_crianca(predio.global_position, censo(), m)
 				if outra != null and abrir_com_adulto(outra, censo()):
 					mudar(m, outra)
-		return true
+					mudou = true
+		if mudou:
+			return true
 	return false
 
-# De dia, uma mudança por conferência: o filho que cresceu, ou quem sobra numa casa com três adultos, vai para junto
-# de um adulto sozinho do outro sexo ou para uma casa vazia. Casal que mora separado entra na 4C.
-func mudar_adulto() -> void:
+# De dia, uma mudança por conferência: o casal se junta, a criança volta pra casa dos pais, quem ocupa a cama do casal
+# sai, e o filho que cresceu, ou quem sobra numa casa com três adultos, vai pra junto de alguém sozinho ou pra uma vazia.
+func mudar_alguem() -> bool:
+	var separados := []
+	var longe_dos_pais := []
+	for m in v.rotinas.moradores:
+		if m.par != null:
+			if m.mulher and not juntos(m) and com_reprodutor(m):
+				separados.append(m)
+		elif m.crianca and not m.pais.is_empty():
+			longe_dos_pais.append(m)
+	for k in mini(TENTATIVAS, separados.size()):
+		if juntar(separados[(volta + k) % separados.size()]):
+			return true
 	var lares := censo()
-	var sozinhos := []
-	var vazias := []
-	var filhos := []
-	var sobrando := []
-	var casais := 0
+	var mora := {}
+	for predio in lares:
+		for m in lares[predio].adultos:
+			mora[m.id] = predio
+	for c in longe_dos_pais:
+		var com_eles: Array = c.pais.map(func(p): return mora.get(p)).filter(func(predio): return predio != null)
+		if com_eles.is_empty() or c.estado == "sair" or not v.oficios.disponivel(c) or (c.casa != null and c.casa.get_parent() in com_eles):
+			continue
+		for predio in com_eles:
+			if cabe(predio, lares[predio]):
+				mudar(c, predio)
+				return true
+	# Só procura quem sai se há pra onde: a vila cheia não paga a busca.
+	var abertas := {}
+	var quase_vazias := {}
 	for predio in lares:
 		var lar: Dictionary = lares[predio]
-		var n: int = lar.adultos.size()
-		casais += int(tem_casal(lar))
-		if n < 2:
-			if cabe(predio, lar):
-				(sozinhos if n == 1 else vazias).append(predio)
+		if not lar.casal and cabe(predio, lar):
+			abertas[predio] = lar
+			if lar.adultos.size() < 2:
+				quase_vazias[predio] = lar
+	if abertas.is_empty():
+		return false
+	for predio in lares:
+		var lar: Dictionary = lares[predio]
+		if lar.casal and not cabe(predio, lar) or lar.adultos.size() + lar.criancas.size() > v.rotinas.vagas_de(predio):
+			for m in de_saida(lar):
+				var outro := outro_lar(m, abertas, false)
+				if outro != null:
+					mudar(m, outro)
+					return true
+	if quase_vazias.is_empty():
+		return false
+	for so_filhos in [true, false]:
+		for predio in lares:
+			var lar: Dictionary = lares[predio]
+			if lar.adultos.size() < (2 if so_filhos else 3):
+				continue
+			for m in de_saida(lar):
+				if m.filho != so_filhos or m.par != null:
+					continue
+				var outro := outro_lar(m, quase_vazias, false)
+				if outro != null:
+					mudar(m, outro)
+					return true
+	return false
+
+# Para onde este adulto pode ir: com alguém sozinho do outro sexo, uma casa vazia, uma com vaga; só no aperto, a de
+# outro casal.
+func outro_lar(m, lares: Dictionary, no_aperto: bool) -> Node3D:
+	var aqui: Node3D = m.casa.get_parent() if m.casa else null
+	var melhor: Node3D
+	var menor := INF
+	for predio in lares:
+		var lar: Dictionary = lares[predio]
+		if predio == aqui or not cabe(predio, lar) or (lar.casal and not no_aperto):
 			continue
-		for m in lar.adultos:
-			if m.filho:
-				filhos.append(m)
-			elif n >= 3 and not desfaz_casal(lar, m):
-				sobrando.append(m)
-	if sozinhos.is_empty() and vazias.is_empty():
+		var d: float = predio.global_position.distance_to(m.corpo.position)
+		if lar.casal:
+			d += 30000.0
+		elif lar.adultos.is_empty():
+			d += 10000.0
+		elif lar.adultos.size() > 1 or lar.adultos[0].mulher == m.mulher or lar.adultos[0].par != null:
+			d += 20000.0
+		if d < menor:
+			menor = d
+			melhor = predio
+	return melhor
+
+# Os dois na mesma casa, a que tiver mais lugar (a cama do bebê), de preferência a de um deles. Se nenhuma comporta os
+# dois, um troca de lugar com quem mora com o outro.
+func juntar(a) -> bool:
+	var b = a.par
+	if not [a, b].all(func(m): return v.oficios.disponivel(m) and m.estado != "sair"):
+		return false
+	var lares := censo()
+	var lar_de := func(m): return lares.get(m.casa.get_parent()) if m.casa else null
+	var solto := func(m): return lar_de.call(m) == null or lar_de.call(m).criancas.is_empty() or (lar_de.call(m).adultos.size() > 1 and not tem_filho_em(m, lar_de.call(m)))
+	var camas := 2 + int(a.gravida_ate >= 0.0) + int(b.gravida_ate >= 0.0)
+	var melhor: Node3D
+	var menor := INF
+	for predio in lares:
+		var lar: Dictionary = lares[predio]
+		var aqui := [a, b].filter(func(m): return m in lar.adultos)
+		var outros: int = lar.adultos.size() + lar.criancas.size() + lar.gravidas
+		for m in aqui:
+			outros -= 1 + int(m.gravida_ate >= 0.0)
+		if outros + camas > v.rotinas.vagas_de(predio) or not [a, b].all(func(m): return m in aqui or solto.call(m)):
+			continue
+		var d: float = outros * 1000.0 - aqui.size() * 500.0 + predio.global_position.distance_to(a.corpo.position)
+		if d < menor:
+			menor = d
+			melhor = predio
+	if melhor != null:
+		for m in [a, b]:
+			if m not in lares[melhor].adultos:
+				mudar(m, melhor)
+		return true
+	for dupla in [[a, b], [b, a]]:
+		var fica = dupla[0]
+		var vem = dupla[1]
+		if fica.casa == null or vem.casa == null or vem.gravida_ate >= 0.0 or not solto.call(vem):
+			continue
+		var de: Node3D = vem.casa.get_parent()
+		var para: Node3D = fica.casa.get_parent()
+		for m in de_saida(lares[para]):
+			if m != fica and m.par == null:
+				mudar(m, de)
+				mudar(vem, para)
+				return true
+	return false
+
+# --- Save ------------------------------------------------------------------------------------------
+
+func dados() -> Dictionary:
+	return {proximo = proximo, sem_saida = agora() - sem_saida_desde if sem_saida_desde >= 0.0 else -1.0,
+		secreta = maxf(0.0, proxima_secreta - agora()), saida = maxf(0.0, proxima_saida - agora())}
+
+func dados_de(m) -> Dictionary:
+	var d := {id = m.id}
+	if not m.pais.is_empty():
+		d.pais = Array(m.pais)
+	if m.par != null:
+		d.par = m.par.id
+	if m.gravida_ate >= 0.0:
+		d.gravidez = {falta = m.gravida_ate - agora(), pai = m.pai_do_bebe}
+	if m.pronto_em > agora():
+		d.pronto = m.pronto_em - agora()
+	if m.luto_ate > agora():
+		d.luto = m.luto_ate - agora()
+	return d
+
+func restaurar_pessoa(m, d: Dictionary) -> void:
+	if not d.has("id"):
 		return
-	# Vila sem nenhum casal: quem mora sozinho, sem criança, também se junta a alguém. Senão ela nunca mais cresceria.
-	if casais == 0:
-		for predio in sozinhos:
-			if lares[predio].criancas.is_empty():
-				sobrando.append(lares[predio].adultos[0])
-		vazias.clear()
-	for m in filhos + sobrando:
-		# Saindo pela porta, espera a próxima: a volta dele ainda é pela porta antiga.
-		if not v.oficios.disponivel(m) or m.estado == "sair":
+	m.id = d.id
+	m.pais.assign(d.get("pais", []))
+	if d.has("gravidez") and m.mulher and not m.crianca:
+		m.gravida_ate = agora() + d.gravidez.falta
+		m.pai_do_bebe = d.gravidez.pai
+	m.pronto_em = agora() + d.get("pronto", 0.0)
+	m.luto_ate = agora() + d.luto if d.has("luto") else -1.0
+
+# Depois de todas as pessoas. O par só vale se os dois se apontam e ainda podem ser um casal.
+func carregar(d: Dictionary, pessoas: Array) -> void:
+	var por_id := {}
+	proximo = d.get("proximo", 1)
+	for m in v.rotinas.moradores:
+		por_id[m.id] = m
+		proximo = maxi(proximo, m.id + 1)
+	for i in pessoas.size():
+		var m = v.rotinas.moradores[i]
+		var outro = por_id.get(pessoas[i].get("par", 0))
+		if outro == null or m.crianca or outro.crianca or m.mulher == outro.mulher or parentes(m, outro):
 			continue
-		for predio in sozinhos:
-			if lares[predio].adultos[0].mulher != m.mulher:
-				mudar(m, predio)
-				return
-		if not vazias.is_empty():
-			mudar(m, vazias[0])
-			return
+		if pessoas[v.rotinas.moradores.find(outro)].get("par", 0) == m.id:
+			m.par = outro
+	sem_saida_desde = agora() - d.sem_saida if d.get("sem_saida", -1.0) >= 0.0 else -1.0
+	proxima_secreta = agora() + d.get("secreta", 0.0)
+	proxima_saida = agora() + d.get("saida", 0.0)
+
+# Save de antes da 4C: quem cresce ou cresceu numa casa é filho do homem e da mulher que moram nela. Sem reprodutor a
+# vila pararia de crescer, então dois adultos livres viram, com recado.
+func converter() -> void:
+	var lares := censo()
+	for predio in lares:
+		var lar: Dictionary = lares[predio]
+		var pais: Array[int] = []
+		for mulher in [true, false]:
+			var achado: Array = lar.adultos.filter(func(m): return m.mulher == mulher and not m.filho)
+			if not achado.is_empty():
+				pais.append(achado[0].id)
+		for m in lar.criancas + lar.adultos.filter(func(x): return x.filho):
+			m.pais = pais.duplicate()
+	if not v.oficios.liberado() or not v.oficios.conhecido("reprodutor") or v.oficios.contar().reprodutor > 0:
+		return
+	var livres: Array = v.rotinas.moradores.filter(func(m): return not m.crianca and m.oficio == "").slice(0, 2)
+	for m in livres:
+		v.oficios.dar(m, "reprodutor")
+	if not livres.is_empty():
+		recado = v.tr("VIRARAM_REPRODUTORES")
+		recado_ate = v.tempo + 3 * RECADO_POR

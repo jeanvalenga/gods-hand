@@ -1,11 +1,12 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
-// Disco no chão, virado para a câmera: cor suave, borda clara, contorno escuro e a forma do ofício. As três
+// Disco no chão, virado para a câmera: cor suave, borda clara, contorno escuro e a forma do ofício. As quatro
 // formas se distinguem sem depender da cor. De longe ele cresce um pouco para continuar legível.
 uniform vec3 cor_agricultor : source_color;
 uniform vec3 cor_lenhador : source_color;
 uniform vec3 cor_construtor : source_color;
+uniform vec3 cor_reprodutor : source_color;
 uniform float forca = 1.0;
 const float RAIO = 0.78;
 const float CRESCE_DESDE = 34.0;
@@ -36,6 +37,14 @@ float triangulo(vec2 p, float r) {
 	return -length(p) * sign(p.y);
 }
 
+float ponto2(vec2 v) { return dot(v, v); }
+
+float coracao(vec2 p) {
+	p.x = abs(p.x);
+	if (p.y + p.x > 1.0) { return length(p - vec2(0.25, 0.75)) - 0.35355339; }
+	return sqrt(min(ponto2(p - vec2(0.0, 1.0)), ponto2(p - 0.5 * max(p.x + p.y, 0.0)))) * sign(p.x - p.y);
+}
+
 void fragment() {
 	// Distância até a borda da forma, negativa por dentro.
 	float d;
@@ -46,6 +55,10 @@ void fragment() {
 	} else if (oficio < 2.5) {
 		d = triangulo(lugar + vec2(0.0, 0.12), 0.76) - 0.06;
 		cor = cor_lenhador;
+	} else if (oficio > 3.5) {
+		// Coração com o bico virado para a câmera.
+		d = coracao(vec2(lugar.x, lugar.y) / 1.5 + vec2(0.0, 0.52)) * 1.5;
+		cor = cor_reprodutor;
 	} else {
 		vec2 q = abs(lugar) - vec2(0.60);
 		d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.05;

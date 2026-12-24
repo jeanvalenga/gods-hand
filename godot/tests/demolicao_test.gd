@@ -105,7 +105,7 @@ func testar() -> void:
 	conferir(v.cidade.demolidos == [String(alvo.name)], "Casa da ilha anotada para o save")
 	r.atualizar(0.1)
 	r.atualizar_painel()
-	conferir(r.sem_teto == 1 and r.casa_para_nascer() == null, "Painel conta o sem casa e ninguém nasce")
+	conferir(r.sem_teto == 1 and v.familias.camas_livres() == -1, "Painel conta o sem casa e não há cama pra bebê nenhum")
 	conferir(d.afundando.has(alvo) and alvo.get_node("Lote").disabled, "Prédio afundando sem colisão")
 
 	# Save no meio da animação.
@@ -154,7 +154,7 @@ func testar() -> void:
 	d.demolir(apontar(v, casas[1]))
 	d.demolir(apontar(v, casas[2]))
 	r.atualizar(0.1)
-	conferir(r.sem_casa().size() == 4 and r.casa_para_nascer() == null, "Seis moradores e duas vagas: 4 sem casa e sem nascimento")
+	conferir(r.sem_casa().size() == 4 and v.familias.camas_livres() == -4, "Seis moradores e duas vagas: 4 sem casa e nenhuma cama")
 
 	# Casa feita pelo jogador: desfaz o alinhamento e devolve 3 madeiras.
 	var alinhamento: int = v.deus.alinhamento

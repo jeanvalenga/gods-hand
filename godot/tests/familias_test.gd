@@ -73,6 +73,13 @@ func ninguem_sozinho(v) -> bool:
 func no_limite(v) -> bool:
 	return v.rotinas.ocupacoes().keys().all(func(p): return v.rotinas.ocupacao(p) <= v.rotinas.vagas_de(p))
 
+# Casa com cama e adulto pra um bebê. Quem decide quando nasce são os casais (casais_test).
+func casa_com_cama(v) -> Node3D:
+	return v.familias.vaga_de_crianca(v.construcao.casas_em_ordem()[0].global_position, v.familias.censo())
+
+func dois_sexos(lar: Dictionary) -> bool:
+	return lar.adultos.any(func(m): return m.mulher) and lar.adultos.any(func(m): return not m.mulher)
+
 func malha(m) -> Mesh:
 	return m.corpo.get_node("RootNode/HumanArmature/Skeleton3D/BaseHuman").mesh
 
@@ -81,7 +88,7 @@ func testar_comeco() -> void:
 	v.oficios.repartir()
 	var n: Dictionary = v.familias.contar()
 	conferir(n == {homens = 8, mulheres = 8, criancas = 0}, "Partida nova: 8 homens, 8 mulheres e nenhuma criança %s" % n)
-	conferir(v.familias.censo().values().all(func(l): return l.adultos.size() < 2 or v.familias.tem_casal(l)), "Casa com dois ou mais tem os dois sexos")
+	conferir(v.familias.censo().values().all(func(l): return l.adultos.size() < 2 or dois_sexos(l)), "Casa com dois ou mais tem os dois sexos")
 	var idades: Array = v.rotinas.moradores.map(func(m): return v.familias.idade(m))
 	idades.sort()
 	conferir(idades[0] >= 600.0 and idades[-1] <= 4200.0 and idades[-1] - idades[0] > 2400.0, "Idades espalhadas, todos adultos")
@@ -101,15 +108,13 @@ func testar_comeco() -> void:
 	for m in v.rotinas.moradores:
 		m.mulher = false
 	conferir(is_equal_approx(v.familias.chance_de_menino(), 0.35), "Só homens: 35% de menino")
-	conferir(v.rotinas.casa_para_nascer() == null, "Sem casal ninguém nasce")
 	await fim(v)
 
 func testar_nascer_e_crescer() -> void:
 	var v = await ilha(16)
 	var r = v.rotinas
 	v.oficios.repartir()
-	var casa = r.casa_para_nascer()
-	conferir(casa != null and v.familias.tem_casal(v.familias.censo()[casa]), "Nasce na casa de um casal com vaga")
+	var casa = casa_com_cama(v)
 	var m = v.familias.nascer(casa)
 	conferir(m.crianca and m.casa.get_parent() == casa and m.estado == "em_casa" and not m.corpo.visible, "O bebê nasce criança, dentro da casa")
 	conferir(is_equal_approx(m.corpo.scale.x, m.corpo.get_meta("adulto").x * 0.5), "Com metade do tamanho")
@@ -141,7 +146,7 @@ func testar_nascer_e_crescer() -> void:
 	conferir(absf(meio - 0.66) < 0.02 and m.tamanho > 0.8 and m.tamanho <= 0.82, "Cresce aos poucos (%.2f no meio, %.2f no fim)" % [meio, m.tamanho])
 	andar(v, 8.0)
 	conferir(not m.crianca and m.filho and m.tamanho == 1.0 and m.corpo.scale.is_equal_approx(m.corpo.get_meta("adulto")), "Com 10 min vira adulto, ainda na casa dos pais")
-	conferir(v.caixas[m.corpo] == v.CAIXA_ALDEAO and m.oficio == "" and v.oficios.contar()[""] == 8, "Adulto livre, na conta dos livres")
+	conferir(v.caixas[m.corpo] == v.CAIXA_ALDEAO and m.oficio == "" and v.oficios.contar()[""] == 6, "Adulto livre, na conta dos livres")
 	r.atualizar_painel()
 	r.mostrar_detalhe(Vector2(900, 500))
 	conferir(r.recado.visible and "cresceu" in r.recado.text, "Recado discreto (%s)" % r.recado.text)
@@ -154,7 +159,7 @@ func testar_nascer_e_crescer() -> void:
 
 func testar_pausa_e_ritmo() -> void:
 	var v = await ilha(16)
-	var m = v.familias.nascer(v.rotinas.casa_para_nascer())
+	var m = v.familias.nascer(casa_com_cama(v))
 	andar(v, 30.0)
 	var antes: float = v.familias.idade(m)
 	for i in 100:
@@ -180,13 +185,13 @@ func testar_casa_nova() -> void:
 	conferir(r.moradores.size() == 16, "Terminar uma casa não cria ninguém")
 	andar(v, 30.0)
 	var lares: Dictionary = v.familias.censo()
-	conferir(lares.values().all(func(l): return l.adultos.size() == 2 and v.familias.tem_casal(l)), "Quem sobrava em casa de três se muda aos poucos: 8 casas, um casal em cada")
+	conferir(lares.values().all(func(l): return l.adultos.size() == 2 and dois_sexos(l)), "Quem sobrava em casa de três se muda aos poucos: 8 casas, um casal em cada")
 	conferir(lares[casa].adultos.all(func(m): return m.casa.get_parent() == casa) and no_limite(v), "Os da casa nova moram nela")
 	var outra = casa_nova(v)
 	andar(v, 30.0)
 	conferir(v.familias.censo()[outra].adultos.is_empty(), "Sem ninguém sobrando, a casa nova fica vazia")
 	# O jovem que cresceu com os pais vai pra casa vazia.
-	var m = v.familias.nascer(r.casa_para_nascer())
+	var m = v.familias.nascer(casa_com_cama(v))
 	var pais: Node3D = m.casa.get_parent()
 	conferir(pais != outra, "Com vaga na casa dos pais, o bebê fica nela")
 	m.nasceu = v.ciclo.simulado - 600.0
@@ -209,14 +214,13 @@ func testar_criancas_com_adulto() -> void:
 	var ok := true
 	var nasceram := 0
 	for i in 40:
-		var casa = r.casa_para_nascer()
+		var casa = casa_com_cama(v)
 		if casa == null:
 			break
 		if v.familias.nascer(casa) != null:
 			nasceram += 1
 		ok = ok and ninguem_sozinho(v) and no_limite(v)
 	conferir(ok and r.moradores.size() >= 40, "De 16 a %d: nenhuma criança sozinha, nenhuma casa além do limite" % r.moradores.size())
-	conferir(v.familias.censo().values().any(func(l): return v.familias.tem_casal(l)), "Sobra pelo menos um casal")
 	andar(v, 60.0)
 	conferir(ninguem_sozinho(v) and no_limite(v), "Continua assim depois de um minuto andando")
 	v.queue_free()
@@ -225,7 +229,7 @@ func testar_criancas_com_adulto() -> void:
 	v = await ilha(16)
 	r = v.rotinas
 	casa_nova(v)
-	var casa: Node3D = r.casa_para_nascer()
+	var casa: Node3D = casa_com_cama(v)
 	v.familias.nascer(casa)
 	var lares: Dictionary = v.familias.censo()
 	for pai in lares[casa].adultos:
@@ -247,7 +251,7 @@ func testar_mao_e_painel() -> void:
 	var v = await ilha(16)
 	var r = v.rotinas
 	v.oficios.repartir()
-	var m = v.familias.nascer(r.casa_para_nascer())
+	var m = v.familias.nascer(casa_com_cama(v))
 	m.corpo.show()
 	m.esperar()
 	m.corpo.position = v.solo_em(v.armazens.inicial.position + Vector3(6, 0, 6))
@@ -260,9 +264,9 @@ func testar_mao_e_painel() -> void:
 	v.segurado = null
 	v.oficios.soltar(m.corpo, arvore)
 	conferir(m.oficio == "" and not m.recem, "Soltar em lugar de trabalho não dá ofício")
-	conferir(v.oficios.contar() == {"": 7, "agricultor": 3, "lenhador": 3, "construtor": 3}, "Criança não entra nos contadores")
+	conferir(v.oficios.contar() == {"": 5, "agricultor": 3, "lenhador": 3, "construtor": 3, "reprodutor": 2}, "Criança não entra nos contadores")
 	v.oficios.painel.abrir()
-	conferir(v.oficios.painel.dados.criancas.text == "1" and v.oficios.painel.numeros[""].text == "7", "O painel mostra as crianças à parte")
+	conferir(v.oficios.painel.dados.criancas.text == "1" and v.oficios.painel.numeros[""].text == "5", "O painel mostra as crianças à parte")
 	# + com 25 moradores e só crianças livres: explica, não pega criança.
 	v.cidade.nivel = 1
 	for x in r.moradores:
@@ -301,16 +305,15 @@ func testar_mao_e_painel() -> void:
 func testar_revisao() -> void:
 	var v = await ilha(16)
 	var r = v.rotinas
-	var m = v.familias.nascer(r.casa_para_nascer())
+	var m = v.familias.nascer(casa_com_cama(v))
 	# Salvo logo depois dos 10 min, antes da conferência: abre como o jovem que mora com os pais.
 	m.nasceu = v.ciclo.simulado - 602.0
 	var d: Dictionary = Arquivo.capturar(v)
 	conferir(m.crianca and d.cidades[0].pessoas.back().get("filho", false), "Save na hora de crescer guarda o filho")
-	# Filho adulto com a mãe não conta como casal.
 	v.rotinas.noite = true
 	v.familias.conferir()
 	var lar: Dictionary = v.familias.censo()[m.casa.get_parent()]
-	conferir(m.filho and lar.adultos.size() == 3 and lar.homens == 1 and lar.mulheres == 1, "O filho crescido não conta pra casal")
+	conferir(m.filho and m in lar.adultos, "O filho crescido fica com os pais até ter pra onde ir")
 	# Saindo pela porta, ninguém troca de casa.
 	v.rotinas.noite = false
 	var casa = casa_nova(v)
@@ -320,29 +323,13 @@ func testar_revisao() -> void:
 	var antes: int = v.familias.censo()[casa].adultos.size()
 	v.familias.conferir()
 	conferir(v.familias.censo()[casa].adultos.size() == antes, "Quem está saindo pela porta não se muda")
-	v.queue_free()
-	await process_frame
-	# Um adulto por casa, nenhum casal: alguém se junta e a vila volta a crescer.
-	v = await ilha(16)
-	r = v.rotinas
-	var casas: Array = v.construcao.casas_em_ordem()
-	for x in r.moradores.slice(casas.size()):
-		v.caixas.erase(x.corpo)
-		x.corpo.queue_free()
-	r.moradores.resize(casas.size())
-	for i in casas.size():
-		r.moradores[i].casa = v.construcao.ponto_de_uso(casas[i], "entrada")
-		r.moradores[i].mulher = i % 2 == 0
-	conferir(r.casa_para_nascer() == null, "Um por casa: ninguém nasce")
-	andar(v, 12.0)
-	conferir(r.casa_para_nascer() != null and no_limite(v), "Sem nenhum casal na vila, dois sozinhos se juntam")
 	await fim(v)
 
 func testar_save() -> void:
 	var v = await ilha(16)
 	v.oficios.repartir()
 	for i in 4:
-		v.familias.nascer(v.rotinas.casa_para_nascer())
+		v.familias.nascer(casa_com_cama(v))
 		andar(v, 40.0)
 	var jovem = criancas(v)[0]
 	jovem.nasceu = v.ciclo.simulado - 650.0
@@ -361,8 +348,9 @@ func testar_save() -> void:
 	conferir(criancas(w).all(func(m): return w.caixas[m.corpo] == w.CAIXA_CRIANCA and malha(m) != malha(w.rotinas.moradores[0])), "Criança volta com corpo e caixa de criança")
 	w.rotinas.noite = false
 	w.ciclo.hora = 200.0
+	var pequenos := criancas(w)
 	andar(w, 650.0)
-	conferir(criancas(w).is_empty() and w.rotinas.moradores.size() == 20, "Depois de abrir elas crescem na hora certa")
+	conferir(pequenos.size() == 3 and pequenos.all(func(m): return not m.crianca), "Depois de abrir elas crescem na hora certa")
 	# Campo ruim não abre.
 	for mudanca in [{idade = -1.0}, {idade = "velho"}, {idade = NAN}, {mulher = 1}, {filho = "sim"}]:
 		var ruim := d.duplicate(true)
@@ -395,7 +383,6 @@ func testar_save_antigo() -> void:
 		var n: Dictionary = w.familias.contar()
 		conferir(n == {homens = 8, mulheres = 8, criancas = 0}, "Todos adultos, 8 e 8 %s" % n)
 		conferir(w.oficios.contar() == v.oficios.contar(), "Com os ofícios que tinham")
-		conferir(w.rotinas.casa_para_nascer() != null, "E a vila continua crescendo")
 		retratos.append(retrato(w))
 		w.queue_free()
 		await process_frame
@@ -404,10 +391,13 @@ func testar_save_antigo() -> void:
 
 func testar_ilha_que_ensina() -> void:
 	var v = await ilha(16)
+	v.oficios.repartir()
 	v.deus.aprendendo = true
-	conferir(v.rotinas.casa_para_nascer() == null, "Ilha que ensina: sem famílias liberadas ninguém nasce")
+	andar(v, 120.0)
+	conferir(v.familias.gravidas() == 0, "Ilha que ensina: sem famílias liberadas ninguém engravida")
 	v.deus.conhecimentos.append("familias")
-	conferir(v.rotinas.casa_para_nascer() != null, "Liberou, nasce")
+	andar(v, 10.0)
+	conferir(v.familias.gravidas() == 2, "Liberou, sim")
 	await fim(v)
 
 func executar() -> void:

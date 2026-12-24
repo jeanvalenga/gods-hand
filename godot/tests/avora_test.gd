@@ -1715,6 +1715,7 @@ func testar_partida() -> bool:
 	v.milagres.chuvas[0].total_flores = 27
 	v.milagres.chuvas[0].espera_flor = 0.15
 	v.milagres.incendiar(fonte,2.5)
+	nascer_um(v)
 	jogo._physics_process(15)
 	ok = ok and FileAccess.file_exists(caminho) and v.rotinas.moradores.size() == 17
 	jogo.free()
@@ -1755,15 +1756,15 @@ func testar_partida() -> bool:
 	ok = ok and jogo.zerar.text == "Confirmar e apagar partida"
 	ok = ok and FileAccess.file_exists(caminho)
 	jogo.jogar.pressed.emit()
-	for i in 20:
-		jogo.nascimento = 0
+	for i in 7:
+		nascer_um(v)
 		jogo._physics_process(0.1)
 	ok = ok and r.moradores.size() == 24 and jogo.nivel == 0
 	# 4B: a casa pronta só abre as vagas; quem faz a Vila é o bebê seguinte.
 	c.trabalhar(c.obras[0],c.obras[0].total-c.obras[0].feito)
 	jogo.atualizar_hud()
 	ok = ok and jogo.nivel == 0 and r.moradores.size() == 24
-	jogo.nascimento = 0
+	nascer_um(v)
 	jogo._physics_process(0.1)
 	ok = ok and jogo.nivel == 1 and r.fe == 107.5
 	# Completar 14 casas por meio dos lotes válidos da ilha.
@@ -1784,13 +1785,12 @@ func testar_partida() -> bool:
 				c.cancelar()
 	ok = ok and r.estoque.madeira == 0 and r.moradores.size() == 25
 	for i in 15:
-		jogo.nascimento = 0
+		nascer_um(v)
 		jogo._physics_process(0.1)
 	# Na pausa o tempo não anda, mas o HUD continua mostrando o que o jogador faz.
 	var fe_antes: float = r.fe
 	r.fe = 777
 	jogo.tela.hide()
-	jogo.nascimento = 99
 	for i in 15:
 		jogo._physics_process(0.0)
 	ok = ok and r.fe_texto.text.contains("777")
@@ -4084,7 +4084,7 @@ func testar_moradia() -> bool:
 	var casas: Array = c.casas_em_ordem()
 	resultados.inicio = r.moradores.all(func(m): return m.casa != null) and casas_no_limite(r, casas)
 	for i in 40:
-		jogo.nascimento = 0
+		nascer_um(v)
 		jogo._physics_process(0.1)
 	resultados.nascimento = r.moradores.size() == c.capacidade() and casas_no_limite(r, casas) and r.casa_com_vaga() == null
 	# Só o próprio morador entra: quem está em casa está na porta da sua casa.
@@ -4134,7 +4134,6 @@ func testar_moradia() -> bool:
 				else:
 					fora_da_praca += 1
 		if i % 50 == 0:
-			jogo.nascimento = 0
 			jogo._physics_process(0.1)
 	var na_praca = antigos.filter(func(m): return m.casa == null and (m.estado == "praca" or em_passeio_ou_tarefa(m)))
 	resultados.sem_casa = na_praca.size() == 3 and r.sem_teto == 3 and r.moradores.size() == total and r.painel.text.contains("Sem casa  3")
@@ -4165,6 +4164,9 @@ func testar_moradia() -> bool:
 	for i in extra:
 		cidade.pessoas.append(cidade.pessoas[i].duplicate(true))
 	for p in cidade.pessoas:
+		# De antes da 4C, ninguém tinha número.
+		for chave in ["id", "pais", "par", "gravidez", "pronto", "luto"]:
+			p.erase(chave)
 		p.casa = 0
 		p.visita = {estado="em_casa", sem_tarefa=true, tempo=3.0, caminho=PackedVector2Array(), alvo=p.corpo.pose.origin}
 	Arquivo.gravar(caminho, d)
@@ -5836,8 +5838,13 @@ func testar_passos_agrupados() -> bool:
 	print("Passos agrupados: física %d, quadros %d, simulação %d, tempo %.3f / %.3f %s" % [fisicos, quadros, simulados, tempo_jogo, tempo_aldeoes, ok])
 	return ok
 
-# Nascimento (Jean 20 dez): um a cada 30 a 45 s de jogo, só de casa com casal, casa nova recebe 1 na hora.
-# Mede quanto tempo de jogo leva de 16 a 40 com as casas já prontas (o tempo de construir não conta).
+# Um bebê, já, numa casa com cama e adulto. Quem decide quando nasce é familias.gd (casais_test).
+func nascer_um(v) -> void:
+	var casa: Node3D = v.familias.vaga_de_crianca(v.armazens.inicial.position, v.familias.censo())
+	if casa != null:
+		v.familias.nascer(casa)
+
+# 4B: casa nova não faz aparecer ninguém. O ritmo até 40 é medido no equilibrio_test.
 func testar_ritmo_nascimento() -> bool:
 	var caminho := "user://nascimento-%d.save" % Time.get_ticks_usec()
 	var jogo = await abrir_partida(caminho, true)
@@ -5846,10 +5853,7 @@ func testar_ritmo_nascimento() -> bool:
 	var r = v.rotinas
 	var c = v.construcao
 	r.preparar_mapa()
-	var resultados := {}
-	resultados.inicio = r.moradores.size() == 16
-	# 4B: casa nova não faz aparecer ninguém.
-	var antes: int = r.moradores.size()
+	var ok: bool = r.moradores.size() == 16
 	var feitas := 0
 	for u in range(-42,43,7):
 		for z in range(-28,30,7):
@@ -5866,31 +5870,12 @@ func testar_ritmo_nascimento() -> bool:
 				feitas += 1
 			else:
 				c.cancelar()
-	resultados.casa_nova_vazia = feitas == 7 and r.moradores.size() == antes
-	# Toda casa escolhida tem casal, ou é a vaga mais perto de uma casa com casal.
-	var contagem: Dictionary = r.ocupacoes()
-	var casa = r.casa_para_nascer()
-	resultados.casal = casa != null and (contagem.get(casa, 0) >= 2 or contagem.get(casa, 0) < r.vagas_de(casa))
-	jogo.nascimento = r.NASCIMENTO_INTERVALO.x
-	var tempo := 0.0
-	var nascimentos := []
-	var ultimo: int = r.moradores.size()
-	while r.moradores.size() < 40 and tempo < 3600:
+	for i in 120:
 		jogo._physics_process(0.5)
-		tempo += 0.5
-		if r.moradores.size() != ultimo:
-			nascimentos.append(tempo)
-			ultimo = r.moradores.size()
-	var intervalos_ok := true
-	for i in range(1, nascimentos.size()):
-		var d: float = nascimentos[i] - nascimentos[i-1]
-		intervalos_ok = intervalos_ok and d >= r.NASCIMENTO_INTERVALO.x - 0.5 and d <= r.NASCIMENTO_INTERVALO.y + 0.5
-	resultados.intervalos = intervalos_ok and nascimentos.size() >= 10
-	resultados.chegou = r.moradores.size() >= 40
+	ok = ok and feitas == 7 and r.moradores.size() == 16
 	jogo.free()
 	DirAccess.remove_absolute(caminho)
-	var ok: bool = resultados.values().all(func(x): return x)
-	print("Ritmo de nascimento: de %d a 40 em %.1f min de jogo, %d nascimentos %s %s" % [antes, tempo / 60.0, nascimentos.size(), resultados, ok])
+	print("Casa nova não traz gente ", ok)
 	return ok
 
 # Item 1 (Jean 21 dez): mapa novo só com a praça e a rua de pedra a 70%, casas iniciais encostadas na

@@ -1,0 +1,630 @@
+extends SceneTree
+
+# 4C · Casais: reprodutor pela mão, par, moradia do casal, gravidez e cama guardada, parentesco, viúvo, crianças sem
+# reza, criança secreta, aviso de crescimento, o + do mural, save novo e save de antes.
+# godot --headless --path godot --script res://tests/casais_test.gd [-- testar_caso]
+const Arquivo = preload("res://arquivo.gd")
+const Oficios = preload("res://oficios.gd")
+const DT := 0.1
+const CASOS := ["testar_comeco", "testar_soltar", "testar_parentesco", "testar_dois_e_duas", "testar_viuvo", "testar_camas",
+	"testar_criancas_nao_rezam", "testar_avisos",
+	"testar_mais", "testar_save", "testar_save_antigo"]
+var sucesso := true
+var casos := 0
+
+func _initialize() -> void:
+	executar.call_deferred()
+
+func conferir(condicao: bool, nome: String) -> void:
+	print(nome, " ", condicao)
+	sucesso = sucesso and condicao
+
+func ilha(gente := 16) -> Node3D:
+	seed(4343)
+	var v = preload("res://avora.tscn").instantiate()
+	root.add_child(v)
+	v.set_physics_process(false)
+	v.som.button_pressed = true
+	await physics_frame
+	await physics_frame
+	v.rotinas.preparar_mapa()
+	v.celeiros.consumindo = false
+	v.tutu.espera = 9999.0
+	v.tutu.passeio = 9999.0
+	while v.rotinas.moradores.size() < gente:
+		var m = v.rotinas.nascer(v.rotinas.casa_com_vaga())
+		v.acomodar(m.corpo, m.corpo.position)
+	if gente > 0:
+		v.familias.repartir()
+	return v
+
+func fim(v) -> void:
+	casos += 1
+	v.queue_free()
+	await process_frame
+
+# A vila andando de verdade.
+func andar(v, segundos: float) -> void:
+	for i in roundi(segundos / DT):
+		v._physics_process(DT)
+
+# Só o tempo e as conferências da família, a cada 5 s: rápido, para o que leva muitos minutos.
+func passar(v, segundos: float, pronto := Callable()) -> bool:
+	for i in roundi(segundos / 5.0):
+		if pronto.is_valid() and pronto.call():
+			return true
+		v.ciclo.simulado += 5.0
+		v.familias.conferir()
+	return pronto.is_valid() and pronto.call()
+
+func matar(v, m) -> void:
+	v.pousar(m.corpo, null, Vector3.ZERO)
+
+func so_estes(v, gente: Array) -> void:
+	for m in v.rotinas.moradores.duplicate():
+		if m not in gente:
+			v.rotinas.moradores.erase(m)
+			v.caixas.erase(m.corpo)
+			m.corpo.queue_free()
+
+# n homens e k mulheres adultos, sem parentesco, livres.
+func gente(v, homens: int, mulheres: int) -> Array:
+	so_estes(v, v.rotinas.moradores.slice(0, homens + mulheres))
+	for i in homens + mulheres:
+		v.familias.definir(v.rotinas.moradores[i], i >= homens, 1000.0)
+		v.oficios.dar(v.rotinas.moradores[i], "")
+	return v.rotinas.moradores.duplicate()
+
+func morar(v, m, casa: Node3D) -> void:
+	m.casa = v.construcao.ponto_de_uso(casa, "entrada")
+	m.filho = false
+
+func casa_nova(v) -> Node3D:
+	var c = v.construcao
+	v.cidade.estoque.madeira = 60
+	c.selecionar("Casa")
+	for raio in range(14, 110, 3):
+		for i in 24:
+			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			if p == null:
+				continue
+			c.atualizar(p)
+			if c.valido:
+				c.confirmar()
+				var o: Dictionary = c.obras.back()
+				o.entregue = o.custo.duplicate()
+				c.trabalhar(o, o.total)
+				return o.modelo
+	c.cancelar()
+	return null
+
+func criancas(v) -> Array:
+	return v.rotinas.moradores.filter(func(m): return m.crianca)
+
+func gravidas(v) -> Array:
+	return v.rotinas.moradores.filter(func(m): return m.gravida_ate >= 0.0)
+
+func reprodutores(v) -> Array:
+	return v.rotinas.moradores.filter(func(m): return m.oficio == Oficios.REPRODUTOR)
+
+func no_limite(v) -> bool:
+	return v.construcao.casas_em_ordem().all(func(p): return v.rotinas.ocupacao(p) <= v.rotinas.vagas_de(p))
+
+func pares_certos(v) -> bool:
+	return v.rotinas.moradores.all(func(m): return m.par == null or (m.par.par == m and m.par.mulher != m.mulher and not m.crianca and not v.familias.parentes(m, m.par)))
+
+# Põe os dois na mesma casa, já depois do minuto de formar.
+func casal(v, a, b, casa: Node3D) -> void:
+	v.oficios.dar(a, Oficios.REPRODUTOR)
+	v.familias.formar(a, b)
+	for m in [a, b]:
+		morar(v, m, casa)
+		m.pronto_em = 0.0
+
+# --- Da partida nova ao segundo filho ----------------------------------------------------------------
+
+func testar_comeco() -> void:
+	var v = await ilha()
+	var f = v.familias
+	v.oficios.repartir()
+	conferir(v.oficios.contar() == {"": 5, "agricultor": 3, "lenhador": 3, "construtor": 3, "reprodutor": 2}, "Partida nova: 3 de cada, 2 reprodutores e 5 livres")
+	var ids := {}
+	for m in v.rotinas.moradores:
+		ids[m.id] = true
+	conferir(ids.size() == 16 and 0 not in ids, "Cada pessoa tem um número só dela")
+	andar(v, 30.0)
+	var reps := reprodutores(v)
+	conferir(reps.all(func(m): return m.par != null and m.par.oficio != Oficios.REPRODUTOR) and reps[0].par != reps[1].par and pares_certos(v), "Os dois reprodutores acham pares diferentes, que não são reprodutores")
+	conferir(reps.all(func(m): return f.juntos(m)) and no_limite(v), "E cada casal mora junto")
+	conferir(gravidas(v).is_empty(), "Antes de 1 min, nenhuma gravidez")
+	var trabalhou := false
+	for i in 500:
+		v._physics_process(DT)
+		trabalhou = trabalhou or reps.any(func(m): return not m.obra.is_empty() or m.fonte != null or m.campo != null)
+	var gr := gravidas(v)
+	conferir(gr.size() == 2 and gr.all(func(m): return m.pai_do_bebe == m.par.id), "Com 1 min, as duas mulheres engravidam")
+	conferir(not trabalhou, "O reprodutor não pega serviço")
+	conferir(reps.any(func(m): return v.rotinas.em_passeio(m) or m.estado in ["em_casa", "voltar", "templo", "rezar", "livre", "espera", "sair", "entrar"]), "Passeia ou fica em casa")
+	conferir(v.rotinas.texto_ocupacao(gr[0].casa.get_parent()).contains("bebê em ~6 min"), "A dica da casa diz quando o bebê chega (%s)" % v.rotinas.texto_ocupacao(gr[0].casa.get_parent()))
+	passar(v, 340.0)
+	conferir(criancas(v).is_empty(), "Antes de 6 min de gravidez, ninguém nasce")
+	passar(v, 30.0)
+	conferir(criancas(v).size() == 2 and gravidas(v).is_empty(), "Com 6 min, dois bebês")
+	conferir(criancas(v).all(func(b): return b.pais.size() == 2 and gr.any(func(m): return b.pais == [m.id, m.par.id] and b.casa == m.casa)), "Filhos dos dois, na casa deles")
+	# Recuperação: 3 min, mais 1 pra formar de novo. O segundo nasce quando o primeiro cresce.
+	passar(v, 210.0)
+	conferir(gravidas(v).is_empty(), "Nos 4 min seguintes, nenhuma gravidez nova")
+	for i in 3:
+		casa_nova(v)
+	passar(v, 40.0)
+	conferir(gravidas(v).size() == 2, "Depois deles, sim: a cama do que vai crescer já conta")
+	passar(v, 375.0)
+	conferir(criancas(v).size() == 2 and v.rotinas.moradores.size() == 20 and no_limite(v), "Dez minutos entre um filho e o outro, e o que cresceu dá a cama")
+	conferir(v.rotinas.moradores.filter(func(m): return not m.crianca and not m.pais.is_empty()).size() == 2 and pares_certos(v), "Os primeiros viraram adultos")
+	await fim(v)
+
+# --- A mão -------------------------------------------------------------------------------------------
+
+func soltar_parado(v, m, p: Vector3) -> void:
+	m.corpo.show()
+	v.segurado = m.corpo
+	v.origem = m.corpo.position
+	v.pose_original = m.corpo.transform
+	v.na_mao = true
+	v.historico.clear()
+	for i in 2:
+		v.amostrar(p)
+		v.tempo += 0.02
+	v.largar(p)
+
+func previa(v, m, p: Vector3) -> String:
+	v.segurado = m.corpo
+	v.historico.clear()
+	v.amostrar(p)
+	var texto: String = v.oficios.previa(m.corpo, p)
+	v.segurado = null
+	v.historico.clear()
+	return texto
+
+# Um ponto da praça sem árvore, obra nem campo; todos longe dele.
+func praca_livre(v) -> Vector3:
+	var marco: Vector3 = v.oficios.marco.position
+	for raio in [3.5, 4.5, 6.0]:
+		for i in 12:
+			var p = v.solo_em(marco + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 12) * raio)
+			if p != null and v.oficios.lugar_de(p).is_empty() and not v.fixos.any(func(f): return f.has_point(Vector2(p.x, p.z))):
+				return p
+	return Vector3.INF
+
+func por(v, m, p: Vector3) -> void:
+	m.esperar()
+	m.corpo.position = p
+	m.corpo.show()
+
+func testar_soltar() -> void:
+	var v = await ilha()
+	var g := gente(v, 3, 3)
+	var p := praca_livre(v)
+	conferir(p.is_finite(), "Há um ponto livre na praça")
+	for m in g:
+		por(v, m, v.solo_em(p + Vector3(-9, 0, -9)))
+	v.oficios.dar(g[3], Oficios.LENHADOR)
+	por(v, g[3], p)
+	v.alvo = p
+	v.atualizar_camera()
+	conferir(v.oficios.lugar_de(p).is_empty() and v.oficios.lugar_de(p, g[0]).get("pessoa") == g[3], "Com alguém na mão, em cima de outro adulto é um lugar")
+	conferir(previa(v, g[0], p) == "Solte aqui: vira reprodutor  •  forma par com ela", "Prévia de um casal possível (%s)" % previa(v, g[0], p))
+	soltar_parado(v, g[0], p)
+	conferir(g[0].oficio == Oficios.REPRODUTOR and g[0].par == g[3] and g[3].oficio == Oficios.LENHADOR, "Solto nela: vira reprodutor, forma par, e ela segue lenhadora")
+	# Mesmo sexo, já com par e parente: o ofício vale igual, e ele procura outro.
+	por(v, g[0], v.solo_em(p + Vector3(-9, 0, -9)))
+	conferir(previa(v, g[4], p) == "Solte aqui: vira reprodutora  •  procura outro par (mesmo sexo)", "Prévia no mesmo sexo (%s)" % previa(v, g[4], p))
+	conferir("já tem um" in previa(v, g[1], p), "Prévia em quem já tem par (%s)" % previa(v, g[1], p))
+	soltar_parado(v, g[4], p)
+	conferir(g[4].oficio == Oficios.REPRODUTOR and g[4].par == null and g[0].par == g[3], "Solta em outra mulher: vira reprodutora do mesmo jeito, sem par ainda")
+	por(v, g[4], v.solo_em(p + Vector3(-9, 0, -9)))
+	v.voos.clear()
+	v.familias.conferir()
+	conferir(g[4].par != null and not g[4].par.mulher and pares_certos(v), "E acha um par sozinha")
+	conferir("já tem par" in previa(v, g[0], p) and previa(v, g[0], p).begins_with("Já é reprodutor"), "Prévia de quem já é e já tem par")
+	# Criança nunca é alvo; na mão, também não vira nada.
+	por(v, g[3], v.solo_em(p + Vector3(-9, 0, -9)))
+	var bebe = v.familias.nascer(g[0].casa.get_parent())
+	por(v, bebe, p)
+	conferir(v.oficios.lugar_de(p, g[2]).is_empty(), "Em cima de criança não é lugar")
+	por(v, bebe, v.solo_em(p + Vector3(-9, 0, -9)))
+	por(v, g[3], p)
+	soltar_parado(v, bebe, p)
+	conferir(bebe.oficio == "" and bebe.par == null, "Criança solta em cima de alguém continua criança")
+	v.voos.clear()
+	# O lugar de trabalho vence: numa obra há sempre gente embaixo da mão.
+	v.cidade.estoque.madeira = 60
+	var c = v.construcao
+	c.selecionar("Casa")
+	var obra := {}
+	for raio in range(14, 90, 3):
+		for i in 24:
+			var q = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			if q == null or not obra.is_empty():
+				continue
+			c.atualizar(q)
+			if c.valido:
+				c.confirmar()
+				obra = c.obras.back()
+	c.cancelar()
+	por(v, g[3], obra.alvo)
+	conferir(v.oficios.lugar_de(obra.alvo, g[2]).oficio == Oficios.CONSTRUTOR, "Na obra, com alguém embaixo: construtor")
+	# Arremessado em cima de alguém: nada.
+	por(v, g[3], p)
+	v.segurado = g[2].corpo
+	v.origem = p
+	v.pose_original = g[2].corpo.transform
+	v.na_mao = true
+	v.historico.clear()
+	for k in [-4.0, -2.0]:
+		v.amostrar(p + Vector3(k, 0, 0))
+		v.tempo += 0.02
+	v.largar(p)
+	conferir(g[2].oficio == "", "Arremessar em cima de alguém não muda ofício")
+	v.voos.clear()
+	# Trocar de ofício não desfaz o casal nem a gravidez, mas não começa outra.
+	casal(v, g[0], g[3], v.construcao.casas_em_ordem()[0])
+	so_estes(v, [g[0], g[3]])
+	v.familias.engravidar()
+	conferir(g[3].gravida_ate > 0.0, "O casal engravida")
+	v.oficios.dar(g[0], Oficios.CONSTRUTOR)
+	conferir(g[0].par == g[3] and g[3].gravida_ate > 0.0, "Trocar o ofício mantém o par e a gravidez")
+	passar(v, 365.0)
+	conferir(criancas(v).size() == 1, "O bebê nasce")
+	passar(v, 900.0)
+	conferir(gravidas(v).is_empty() and v.rotinas.moradores.size() == 3, "Sem reprodutor no casal, não vem outro")
+	v.oficios.dar(g[3], Oficios.REPRODUTOR)
+	passar(v, 10.0)
+	conferir(gravidas(v).size() == 1, "Basta um dos dois ser reprodutor")
+	await fim(v)
+
+# --- Parentesco --------------------------------------------------------------------------------------
+
+func testar_parentesco() -> void:
+	var v = await ilha()
+	var f = v.familias
+	var g := gente(v, 4, 2)
+	var ids := func(m): return m.id
+	g[1].pais.assign([g[0].id, g[4].id])
+	g[5].pais.assign([g[0].id, 999])
+	conferir(f.parentes(g[0], g[1]) and f.parentes(g[1], g[0]) and f.parentes(g[4], g[1]), "Pai, mãe e filho são parentes nos dois sentidos")
+	conferir(f.parentes(g[1], g[5]), "Irmãos só por parte de pai também")
+	conferir(not f.parentes(g[2], g[5]) and not f.parentes(g[2], g[3]) and not f.parentes(g[0], g[4]), "Sem pai em comum, não; fundadores entre si, não")
+	conferir(f.impedimento(g[1], g[5]) == "PARENTE" and f.impedimento(g[2], g[5]) == "", "Irmão não forma casal, estranho sim")
+	# Só parentes à volta: o reprodutor não acha par, mesmo morando em casas diferentes.
+	so_estes(v, [g[0], g[1], g[5]])
+	var casas: Array = v.construcao.casas_em_ordem()
+	for i in 3:
+		morar(v, [g[0], g[1], g[5]][i], casas[i])
+	v.oficios.dar(g[5], Oficios.REPRODUTOR)
+	passar(v, 60.0)
+	conferir(g[5].par == null, "Pai e irmão em outra casa continuam parentes")
+	# O pai morreu: os irmãos continuam irmãos. E o save guarda isso.
+	matar(v, g[0])
+	passar(v, 60.0)
+	var d: Dictionary = Arquivo.capturar(v)
+	var w = await ilha(0)
+	conferir(Arquivo.restaurar(w, d), "Abre")
+	var a = w.rotinas.moradores[0]
+	var b = w.rotinas.moradores[1]
+	conferir(g[5].par == null and w.familias.parentes(a, b) and [a, b].map(ids) == [g[1], g[5]].map(ids), "Com o pai morto e depois de salvar, os irmãos ainda são irmãos")
+	var novo = w.rotinas.nascer(w.construcao.casas_em_ordem()[0])
+	conferir(novo.id > maxi(a.id, b.id) and novo.id > g[0].id, "Número de quem morreu não volta")
+	w.queue_free()
+	# Primos podem; uma vila inteira nunca junta parentes.
+	conferir(pares_certos(v), "Nenhum casal de parentes")
+	await fim(v)
+
+# O 🟡 do GPTÉCO: duas mulheres numa casa e dois homens em outra.
+func testar_dois_e_duas() -> void:
+	var v = await ilha()
+	var g := gente(v, 2, 2)
+	var casas: Array = v.construcao.casas_em_ordem()
+	for i in 4:
+		morar(v, g[i], casas[0 if i < 2 else 1])
+	andar(v, 60.0)
+	conferir(gravidas(v).is_empty() and g.all(func(m): return m.par == null), "Sem reprodutor, ninguém forma casal")
+	v.oficios.dar(g[0], Oficios.REPRODUTOR)
+	andar(v, 90.0)
+	conferir(g[0].par != null and v.familias.juntos(g[0]) and gravidas(v).size() == 1 and no_limite(v), "Um vira reprodutor: escolhe uma delas, moram juntos e ela engravida")
+	# Todas as casas cheias de três: troca de lugar com quem mora com o outro.
+	var w = await ilha(21)
+	var r = w.rotinas
+	w.familias.repartir()
+	casas = w.construcao.casas_em_ordem()
+	for i in 21:
+		morar(w, r.moradores[i], casas[i / 3])
+		w.familias.definir(r.moradores[i], (i / 3) % 2 == 0, 1000.0)
+	w.oficios.dar(r.moradores[0], Oficios.REPRODUTOR)
+	w.familias.conferir()
+	w.familias.conferir()
+	conferir(w.familias.juntos(r.moradores[0]) and no_limite(w), "Com as casas cheias, os dois trocam de lugar com alguém")
+	passar(w, 90.0)
+	conferir(gravidas(w).is_empty() and w.familias.aviso == "NASCER_FALTA_CASA", "Sem cama na vila, ninguém engravida e o aviso diz que falta casa")
+	casa_nova(w)
+	passar(w, 30.0)
+	conferir(gravidas(w).size() == 1 and w.familias.aviso != "NASCER_FALTA_CASA" and no_limite(w), "Casa nova: quem sobra se muda, e a gravidez começa")
+	w.queue_free()
+	await fim(v)
+
+func testar_viuvo() -> void:
+	var v = await ilha()
+	var g := gente(v, 2, 2)
+	var casas: Array = v.construcao.casas_em_ordem()
+	casal(v, g[0], g[2], casas[0])
+	morar(v, g[1], casas[1])
+	morar(v, g[3], casas[2])
+	v.oficios.dar(g[1], Oficios.LENHADOR)
+	v.familias.engravidar()
+	conferir(g[2].gravida_ate > 0.0 and v.familias.camas_livres() == 16, "Grávida, com a cama guardada")
+	matar(v, g[2])
+	conferir(g[0].oficio == Oficios.REPRODUTOR and g[0].par == null and v.familias.camas_livres() == 18, "Ela cai no mar: a gravidez acaba, a cama volta, ele continua reprodutor")
+	conferir("luto" in v.oficios.nome(Oficios.NOMES, g[0].oficio, g[0]) + v.familias.texto_do_par(g[0]), "A dica diz que está de luto")
+	passar(v, 110.0)
+	conferir(g[0].par == null, "Menos de 2 min de luto: sem par")
+	passar(v, 20.0)
+	conferir(g[0].par == g[3], "Depois, forma outro casal")
+	passar(v, 90.0)
+	conferir(g[3].gravida_ate > 0.0, "Que engravida")
+	# O pai morre: a gravidez continua, e o bebê é filho dele.
+	var pai: int = g[0].id
+	matar(v, g[0])
+	conferir(g[3].gravida_ate > 0.0 and g[3].luto_ate > 0.0, "O pai cai no mar: a gravidez continua")
+	passar(v, 365.0)
+	conferir(criancas(v).size() == 1 and criancas(v)[0].pais == [g[3].id, pai] and criancas(v)[0].casa == g[3].casa, "O bebê nasce com a mãe e guarda quem era o pai")
+	await fim(v)
+
+func testar_camas() -> void:
+	var v = await ilha(21)
+	var r = v.rotinas
+	var g: Array = r.moradores.duplicate()
+	var casas: Array = v.construcao.casas_em_ordem()
+	for i in 21:
+		morar(v, g[i], casas[i / 3])
+		v.familias.definir(g[i], i % 3 == 1, 1000.0)
+	# Sobra uma cama na vila, em casa de casal: duas famílias querem.
+	so_estes(v, g.filter(func(m): return m != g[2] and m != g[5]))
+	casal(v, g[0], g[1], casas[0])
+	casal(v, g[3], g[4], casas[1])
+	var sem_teto = r.nascer(casas[2])
+	sem_teto.casa = null
+	v.familias.engravidar()
+	conferir(gravidas(v).size() == 1 and v.familias.falta_cama, "Uma cama só (a outra é de quem está sem casa): engravida um casal, não os dois")
+	var dela: Node3D = gravidas(v)[0].casa.get_parent()
+	r.realojar()
+	conferir(sem_teto.casa != null and sem_teto.casa.get_parent() != dela and no_limite(v), "Quem estava sem casa não fica com a cama do bebê")
+	r.moradores.erase(sem_teto)
+	conferir(not v.familias.cabe(dela, v.familias.censo()[dela]) and r.texto_populacao().contains("1"), "A cama guardada não é vaga")
+	# A casa é demolida com ela grávida: o bebê nasce, com cama ou esperando uma na praça.
+	var mae = gravidas(v)[0]
+	v.construcao.demolicao.demolir({predio = dela, obra = {}})
+	passar(v, 440.0)
+	conferir(mae.gravida_ate < 0.0 and criancas(v).size() >= 1 and criancas(v)[0].pais[0] == mae.id and no_limite(v), "Casa demolida: o parto acontece mesmo assim, sem passar do limite de casa nenhuma")
+	for i in 3:
+		casa_nova(v)
+	r.realojar()
+	andar(v, 30.0)
+	conferir(r.moradores.all(func(m): return m.casa != null) and v.familias.juntos(mae) and criancas(v)[0].casa == mae.casa, "Com casa nova, a família mora junta de novo")
+	await fim(v)
+
+func testar_criancas_nao_rezam() -> void:
+	var v = await ilha()
+	var g := gente(v, 1, 1)
+	var ninguem: Array[int] = []
+	for i in 10:
+		v.familias.nascer(v.construcao.casas_em_ordem()[i % 6] if i > 5 else g[0].casa.get_parent())
+		if criancas(v).size() < i + 1:
+			v.familias.nascer(null, ninguem, null, g[0].corpo.position)
+	var pequenos := criancas(v)
+	conferir(pequenos.size() == 10 and pequenos.all(func(m): return not v.rotinas.rezar_perto(m)), "Pedir pra criança rezar: não vai")
+	var rezou := false
+	var brincou := false
+	# Passa pelas três portas: decidir, acordar em casa e levantar da praça.
+	for i in 3000:
+		if i % 40 == 0:
+			for k in pequenos.size():
+				var m = pequenos[k]
+				if m.estado in ["em_casa", "praca"]:
+					m.tempo = 0.0
+				elif k % 3 == 0:
+					m.esperar()
+					m.tempo = 0.0
+					m.viagens = 5
+		v._physics_process(DT)
+		rezou = rezou or pequenos.any(func(m): return m.estado in ["templo", "rezar"] or m.depois_de_sair.get("estado", "") == "templo")
+		brincou = brincou or pequenos.any(func(m): return v.rotinas.em_passeio(m))
+	conferir(not rezou and brincou, "Em 5 min, criança nenhuma reza, e elas passeiam")
+	conferir(v.deus.ATOS.arremesso_crianca <= 3 * v.deus.ATOS.arremesso and v.deus.ATOS.mar_crianca < v.deus.ATOS.mar, "Arremessar criança pesa mais que adulto")
+	await fim(v)
+
+# --- Interface ---------------------------------------------------------------------------------------
+
+func testar_avisos() -> void:
+	var v = await ilha()
+	var f = v.familias
+	var r = v.rotinas
+	var g := gente(v, 6, 6)
+	conferir(tr("NASCER_FALTA_REPRODUTOR") != "NASCER_FALTA_REPRODUTOR" and tr("NASCER_FALTA_CASA") != "NASCER_FALTA_CASA" and tr("NASCER_DEVAGAR") != "NASCER_DEVAGAR", "Os três avisos têm texto")
+	passar(v, 10.0)
+	conferir(f.aviso == "", "Sem reprodutor há pouco: ainda não avisa")
+	passar(v, 15.0)
+	r.atualizar_painel()
+	conferir(r.aviso_comida.visible and r.aviso_comida.text == tr("NASCER_FALTA_REPRODUTOR"), "Nenhum reprodutor: avisa e diz como (%s)" % r.aviso_comida.text)
+	v.celeiros.saldo(v.celeiros.inicial).quantidade = 0
+	f.conferir()
+	r.atualizar_painel()
+	conferir(tr("COMIDA_ACABOU") in r.aviso_comida.text, "Sem comida, vale o aviso vermelho")
+	v.celeiros.saldo(v.celeiros.inicial).quantidade = 200
+	v.oficios.dar(g[0], Oficios.REPRODUTOR)
+	passar(v, 30.0)
+	r.atualizar_painel()
+	conferir(f.aviso == "" and not r.aviso_comida.visible, "Com um, o aviso some; antes do primeiro bebê não reclama do ritmo")
+	passar(v, 440.0)
+	var visto := 0
+	for i in 60:
+		passar(v, 5.0)
+		visto += int(f.aviso == "NASCER_DEVAGAR")
+	conferir(criancas(v).size() == 1 and visto > 0 and visto <= 9, "Depois do primeiro bebê, um reprodutor pra 12 adultos: avisa por uns segundos, não o tempo todo (%d de 60)" % visto)
+	for k in [1, 2]:
+		v.oficios.dar(g[k], Oficios.REPRODUTOR)
+	passar(v, 60.0)
+	conferir(f.causa != "DEVAGAR", "Com 3 pra 12, não avisa")
+	conferir("procurando" not in f.texto_do_par(g[1]) and f.texto_do_par(g[1]) == tr("PAR_COM"), "A dica do reprodutor diz que tem par")
+	# Um reprodutor, e todas as mulheres já casadas com outros: diz o que falta. Dando o ofício a um casado, resolve.
+	for k in 6:
+		v.oficios.dar(g[k], "")
+		g[k].par = null
+		g[k + 6].par = null
+	for k in range(1, 6):
+		f.formar(g[k], g[k + 6])
+	matar(v, g[6])
+	v.oficios.dar(g[0], Oficios.REPRODUTOR)
+	for m in v.rotinas.moradores:
+		m.gravida_ate = -1.0
+	for m in criancas(v):
+		m.nasceu = v.ciclo.simulado
+	passar(v, 30.0)
+	conferir(g[0].par == null and f.aviso == "NASCER_FALTA_PAR" and tr(f.aviso) != f.aviso, "Reprodutor sem ninguém disponível: o aviso explica (%s)" % f.aviso)
+	v.oficios.dar(g[1], Oficios.REPRODUTOR)
+	passar(v, 10.0)
+	conferir(f.causa != "PAR", "Um casado vira reprodutor: o aviso some")
+	# Ilha que ainda não ensinou: nada.
+	for m in g:
+		v.oficios.dar(m, "")
+	v.deus.aprendendo = true
+	passar(v, 60.0)
+	conferir(f.aviso == "", "Ilha que ainda não ensinou: sem aviso")
+	await fim(v)
+
+func testar_mais() -> void:
+	var v = await ilha()
+	var p = v.oficios.painel
+	var g := gente(v, 4, 4)
+	v.cidade.nivel = 1
+	p.abrir()
+	p.mais(Oficios.REPRODUTOR)
+	var reps := reprodutores(v)
+	conferir(reps.size() == 1 and reps[0].par != null and p.numeros.reprodutor.text == "1", "O + cria um reprodutor já com par")
+	conferir(p.dados.casais.text == "1" and p.dados.gravidas.text == "0", "O mural conta os casais e as grávidas")
+	p.mais(Oficios.REPRODUTOR)
+	conferir(reprodutores(v).size() == 2 and reprodutores(v).all(func(m): return m.par != null and m.par.oficio == "") and pares_certos(v), "O segundo + não gasta o par do primeiro")
+	# Só sobram homens livres sem par possível.
+	for m in g:
+		if m.par == null and m.mulher:
+			v.rotinas.moradores.erase(m)
+	p.mais(Oficios.REPRODUTOR)
+	conferir(reprodutores(v).size() == 2 and p.recado.text == tr("OFICIOS_SEM_PAR"), "Sem par possível, não gasta ninguém e explica (%s)" % p.recado.text)
+	for m in v.rotinas.moradores:
+		if m.oficio == "":
+			v.oficios.dar(m, Oficios.CONSTRUTOR)
+	p.mais(Oficios.REPRODUTOR)
+	conferir(p.recado.text == tr("OFICIOS_SEM_LIVRE"), "Sem livre, o texto de sempre")
+	await fim(v)
+
+# --- Save --------------------------------------------------------------------------------------------
+
+func retrato(v) -> Array:
+	var casas: Array = v.construcao.casas_em_ordem()
+	var agora: float = v.ciclo.simulado
+	return v.rotinas.moradores.map(func(m): return [m.id, Array(m.pais), m.par.id if m.par else 0, roundi(m.gravida_ate - agora) if m.gravida_ate >= 0.0 else -1,
+		m.pai_do_bebe if m.gravida_ate >= 0.0 else 0, roundi(maxf(0.0, m.pronto_em - agora)), roundi(maxf(-1.0, m.luto_ate - agora)), casas.find(m.casa.get_parent()) if m.casa else -1, m.oficio, m.crianca])
+
+func testar_save() -> void:
+	var v = await ilha()
+	v.oficios.repartir()
+	andar(v, 100.0)
+	# A grávida cai no mar: ele fica de luto.
+	var viuvo = gravidas(v)[0].par
+	matar(v, viuvo.par)
+	passar(v, 100.0)
+	var caminho := "user://casais-%d.save" % Time.get_ticks_usec()
+	conferir(gravidas(v).size() == 1 and viuvo.luto_ate > v.ciclo.simulado and Arquivo.gravar(caminho, Arquivo.capturar(v)), "Grava com uma grávida e um viúvo de luto")
+	var d := Arquivo.ler(caminho)
+	conferir(not d.is_empty(), "Lê de volta")
+	var w = await ilha(0)
+	conferir(Arquivo.restaurar(w, d) and retrato(w) == retrato(v), "Par, pais, gravidez, recuperação e luto iguais")
+	conferir(w.familias.proximo == v.familias.proximo, "O próximo número também")
+	passar(v, 280.0)
+	passar(w, 280.0)
+	conferir(criancas(w).size() == 1 and criancas(v).size() == 1 and criancas(w)[0].pais == criancas(v)[0].pais, "O bebê nasce na hora certa, dos mesmos pais")
+	# Salvo logo depois do parto: não repete.
+	var x = await ilha(0)
+	Arquivo.restaurar(x, Arquivo.capturar(w))
+	passar(x, 20.0)
+	conferir(criancas(x).size() == 1 and x.rotinas.moradores.size() == w.rotinas.moradores.size(), "Reabrir não repete o parto")
+	x.queue_free()
+	# Campo ruim não abre.
+	for mudanca in [{id = 0}, {id = "a"}, {id = 2}, {pais = [1, 2, 3]}, {pais = ["a"]}, {par = -1}, {par = 1.5}, {gravidez = 3}, {gravidez = {falta = NAN, pai = 1}}, {gravidez = {falta = 10.0}}, {pronto = "x"}, {luto = INF}]:
+		var ruim := d.duplicate(true)
+		ruim.cidades[0].pessoas[0].merge(mudanca, true)
+		Arquivo.gravar(caminho, ruim)
+		conferir(Arquivo.ler(caminho).is_empty(), "Recusa pessoa com %s" % mudanca)
+	for mudanca in [{familias = 3}, {familias = {}}, {familias = {proximo = 1, sem_saida = NAN, secreta = 0.0, saida = 0.0}}]:
+		var ruim := d.duplicate(true)
+		ruim.cidades[0].merge(mudanca, true)
+		Arquivo.gravar(caminho, ruim)
+		conferir(Arquivo.ler(caminho).is_empty(), "Recusa cidade com %s" % mudanca)
+	# Par que não é dos dois lados: abre, sem o par.
+	var torto := d.duplicate(true)
+	for p in torto.cidades[0].pessoas:
+		if p.has("par"):
+			p.erase("par")
+			break
+	x = await ilha(0)
+	conferir(Arquivo.restaurar(x, torto) and pares_certos(x), "Par só de um lado: abre sem ele")
+	x.queue_free()
+	w.queue_free()
+	DirAccess.remove_absolute(caminho)
+	await fim(v)
+
+func envelhecer(d: Dictionary) -> Dictionary:
+	d.cidades[0].erase("familias")
+	for p in d.cidades[0].pessoas:
+		for chave in ["id", "pais", "par", "gravidez", "pronto", "luto"]:
+			p.erase(chave)
+		if p.oficio == "reprodutor":
+			p.oficio = ""
+	return d
+
+func testar_save_antigo() -> void:
+	var v = await ilha()
+	v.oficios.repartir()
+	for i in 5:
+		casa_nova(v)
+	andar(v, 30.0)
+	var casa: Node3D = v.construcao.casas_em_ordem()[0]
+	for i in 2:
+		v.familias.nascer(casa)
+	var d := envelhecer(Arquivo.capturar(v))
+	var w = await ilha(0)
+	conferir(Arquivo.restaurar(w, d), "Save da 4B.1 abre")
+	conferir(w.oficios.contar().reprodutor == 2 and w.oficios.contar()[""] == 5, "Dois livres viram reprodutores")
+	w.rotinas.atualizar_painel()
+	w.rotinas.mostrar_detalhe(Vector2(900, 500))
+	conferir(w.rotinas.recado.visible and w.familias.recado == tr("VIRARAM_REPRODUTORES"), "Com um recado (%s)" % w.familias.recado)
+	conferir(criancas(w).all(func(m): return m.pais.size() == 2 or w.familias.censo()[m.casa.get_parent()].adultos.size() < 2), "A criança é filha de quem mora com ela")
+	var quantos: int = w.rotinas.moradores.size()
+	passar(w, 900.0)
+	conferir(w.rotinas.moradores.size() >= quantos + 2 and pares_certos(w) and no_limite(w), "E a vila continua crescendo (%d)" % w.rotinas.moradores.size())
+	for m in w.rotinas.moradores:
+		w.oficios.dar(m, "")
+	var x = await ilha(0)
+	Arquivo.restaurar(x, Arquivo.capturar(w))
+	conferir(x.oficios.contar().reprodutor == 0, "Só na primeira vez: sem reprodutor de propósito continua sem")
+	x.queue_free()
+	w.queue_free()
+	await fim(v)
+
+func executar() -> void:
+	var pedido := OS.get_cmdline_user_args()
+	for caso in CASOS:
+		if pedido.is_empty() or caso in pedido:
+			await call(caso)
+	conferir(casos == CASOS.size() or not pedido.is_empty(), "Todos os casos foram até o fim (%d)" % casos)
+	print("TUDO OK" if sucesso else "FALHOU")
+	quit(0 if sucesso else 1)

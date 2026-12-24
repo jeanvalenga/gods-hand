@@ -5,7 +5,9 @@ extends RefCounted
 # a mão parada, no campo, numa árvore ou na obra. Desde a 4B.1 (Jean, 23 dez) quem tem ofício não volta a livre:
 # soltar em outro lugar troca, sem aviso nem custo. Arremessar nunca muda ofício.
 # O ofício é da vila, não do prédio: o agricultor prefere o campo onde foi solto e atende os outros.
-# Quem faz o quê fica em rotinas.distribuir. O reprodutor só entra na 4C.
+# Quem faz o quê fica em rotinas.distribuir.
+# Reprodutor (4C): não trabalha, e só o casal dele tem filhos (familias.gd). Solto em cima de um adulto qualquer, o da
+# mão ganha o ofício; se os dois podem ser um casal, já ficam juntos, senão ele procura par sozinho.
 
 const Escala = preload("res://escala.gd")
 const Marco = preload("res://marco.gd")
@@ -13,22 +15,25 @@ const LIVRE := ""
 const AGRICULTOR := "agricultor"
 const LENHADOR := "lenhador"
 const CONSTRUTOR := "construtor"
-const TODOS := [AGRICULTOR, LENHADOR, CONSTRUTOR]
-const NOMES := {LIVRE: "OFICIO_LIVRE", AGRICULTOR: "OFICIO_AGRICULTOR", LENHADOR: "OFICIO_LENHADOR", CONSTRUTOR: "OFICIO_CONSTRUTOR"}
-const VIRA := {AGRICULTOR: "OFICIO_VIRA_AGRICULTOR", LENHADOR: "OFICIO_VIRA_LENHADOR", CONSTRUTOR: "OFICIO_VIRA_CONSTRUTOR"}
-const JA_E := {AGRICULTOR: "OFICIO_JA_AGRICULTOR", LENHADOR: "OFICIO_JA_LENHADOR", CONSTRUTOR: "OFICIO_JA_CONSTRUTOR"}
-# Uniforme (aparencia.gd): palha, gorro, boné; o livre anda sem chapéu.
-const CHAPEU := {LIVRE: 0, AGRICULTOR: 1, LENHADOR: 3, CONSTRUTOR: 2}
+const REPRODUTOR := "reprodutor"
+const TODOS := [AGRICULTOR, LENHADOR, CONSTRUTOR, REPRODUTOR]
+const NOMES := {LIVRE: "OFICIO_LIVRE", AGRICULTOR: "OFICIO_AGRICULTOR", LENHADOR: "OFICIO_LENHADOR", CONSTRUTOR: "OFICIO_CONSTRUTOR", REPRODUTOR: "OFICIO_REPRODUTOR"}
+const VIRA := {AGRICULTOR: "OFICIO_VIRA_AGRICULTOR", LENHADOR: "OFICIO_VIRA_LENHADOR", CONSTRUTOR: "OFICIO_VIRA_CONSTRUTOR", REPRODUTOR: "OFICIO_VIRA_REPRODUTOR"}
+const JA_E := {AGRICULTOR: "OFICIO_JA_AGRICULTOR", LENHADOR: "OFICIO_JA_LENHADOR", CONSTRUTOR: "OFICIO_JA_CONSTRUTOR", REPRODUTOR: "OFICIO_JA_REPRODUTOR"}
+# Uniforme (aparencia.gd): palha, gorro, boné; o livre e o reprodutor andam sem chapéu.
+const CHAPEU := {LIVRE: 0, AGRICULTOR: 1, LENHADOR: 3, CONSTRUTOR: 2, REPRODUTOR: 0}
 # Conhecimento do deus que libera o ofício ("" ou ausente = desde o começo), a mesma regra das fichas de construção.
 # Sem ele o ofício não aparece no painel, nem apagado, e soltar aldeão não o dá (Jean, 23 dez).
 static var exige := {}
-const COR := {AGRICULTOR: "OuroForte", LENHADOR: "Folha", CONSTRUTOR: "Safira"}
+const COR := {AGRICULTOR: "OuroForte", LENHADOR: "Folha", CONSTRUTOR: "Safira", REPRODUTOR: "Rosa"}
 # Lenhador (4B.1): basta uma árvore em pé, apontada pela mão ou com o tronco a até 2,5 m do dedo, também na beira da
 # rua. Obra: até 1,5 m do lote (ou do traçado da estrada).
 const PERTO_DA_ARVORE := 2.5
 # Apontando a copa, o chão debaixo do mouse fica atrás da árvore: até esta distância vale conferir a linha da câmera.
 const ATRAS_DA_ARVORE := 16.0
 const FOLGA_DA_OBRA := 1.5
+# Em cima de alguém: apontado pela mão ou a esta distância do dedo. Campo, árvore e obra vencem: neles sempre há gente.
+const PERTO_DE_ALGUEM := 0.7
 # Quem não é construtor rende 40% numa obra, e só um por obra que não tem construtor.
 const RITMO_DO_AJUDANTE := 0.4
 # Vila (25 moradores) libera o +. Uma vez Vila, a cidade não volta atrás.
@@ -63,10 +68,13 @@ func dar(m, oficio: String, campo = null) -> void:
 	# Só agricultor planta: larga o campo na hora. Quem já leva trigo, madeira ou pedra termina a entrega.
 	if m.campo and oficio != AGRICULTOR and not m.socorro and m.trigo == 0 and m.estado in ["lavoura", "lavrar"]:
 		m.esperar()
+	# O reprodutor larga o serviço na hora; com carga, termina a entrega.
+	if oficio == REPRODUTOR and m.carga == 0 and m.madeira == 0 and m.trigo == 0 and not m.frete.get("retirado", false) and (m.fonte or m.campo or not m.obra.is_empty()):
+		m.esperar()
 
 # Só adultos (4B): criança não tem ofício nem conta como livre.
 func contar() -> Dictionary:
-	var n := {LIVRE: 0, AGRICULTOR: 0, LENHADOR: 0, CONSTRUTOR: 0}
+	var n := {LIVRE: 0, AGRICULTOR: 0, LENHADOR: 0, CONSTRUTOR: 0, REPRODUTOR: 0}
 	for m in v.rotinas.moradores:
 		if not m.crianca:
 			n[m.oficio] += 1
@@ -87,7 +95,8 @@ func de(corpo: Node3D):
 
 # O que aconteceria se o aldeão fosse solto aqui: {oficio, campo ou obra}, ou vazio (mantém o que tem).
 # Com dois sentidos no mesmo lugar, vale o mais perto do dedo.
-func lugar_de(chao: Variant) -> Dictionary:
+# `quem`: o aldeão da mão. Com ele, soltar em cima de outro adulto também é um lugar: {oficio = REPRODUTOR, pessoa}.
+func lugar_de(chao: Variant, quem = null) -> Dictionary:
 	if chao == null or not liberado() or no_marco(chao):
 		return {}
 	var q := Vector2(chao.x, chao.z)
@@ -107,6 +116,30 @@ func lugar_de(chao: Variant) -> Dictionary:
 				melhor = {oficio = AGRICULTOR, campo = c}
 	if conhecido(LENHADOR) and perto > 0.0 and distancia_da_arvore(chao) < perto:
 		melhor = {oficio = LENHADOR}
+	if melhor.is_empty() and quem != null and conhecido(REPRODUTOR):
+		var pessoa = pessoa_em(chao, quem)
+		if pessoa != null:
+			melhor = {oficio = REPRODUTOR, pessoa = pessoa}
+	return melhor
+
+# O adulto apontado pela mão, ou o mais perto do dedo.
+func pessoa_em(chao: Vector3, quem):
+	var olho: Vector3 = v.camera.global_position
+	var melhor = null
+	var perto := PERTO_DE_ALGUEM
+	for m in v.rotinas.moradores:
+		if m == quem or m.crianca or not m.corpo.visible or not disponivel(m):
+			continue
+		var p: Vector3 = m.corpo.global_position
+		if absf(p.x - chao.x) > ATRAS_DA_ARVORE or absf(p.z - chao.z) > ATRAS_DA_ARVORE:
+			continue
+		var d := Vector2(p.x - chao.x, p.z - chao.z).length()
+		var local: Transform3D = m.corpo.global_transform.affine_inverse()
+		if v.caixas[m.corpo].intersects_segment(local * olho, local * chao) != null:
+			d = minf(d, 0.0)
+		if d < perto:
+			perto = d
+			melhor = m
 	return melhor
 
 func distancia_da_obra(o: Dictionary, q: Vector2) -> float:
@@ -143,21 +176,36 @@ func previa(corpo: Node3D, chao: Variant) -> String:
 	var m = de(corpo)
 	if m == null or not v.mao_parada():
 		return ""
-	var lugar := lugar_de(chao)
+	var lugar := lugar_de(chao, m)
 	if m.crianca:
 		return texto_da_crianca(m) + ("" if lugar.is_empty() else tr("CRIANCA_NAO_TRABALHA"))
 	if lugar.is_empty():
 		return nome(NOMES, m.oficio, m)
+	if lugar.oficio == REPRODUTOR:
+		return previa_do_par(m, lugar.pessoa)
 	return nome(JA_E if m.oficio == lugar.oficio else VIRA, lugar.oficio, m)
+
+# Quem está na mão vira reprodutor de qualquer jeito; o texto diz se já sai um casal, ou por que ele vai procurar outro.
+func previa_do_par(m, outro) -> String:
+	var ele := nome(JA_E if m.oficio == REPRODUTOR else VIRA, REPRODUTOR, m)
+	if m.par != null:
+		return ele + tr("PAR_JA_TEM")
+	var motivo: String = v.familias.impedimento(m, outro)
+	if motivo == "":
+		return ele + tr("PAR_FORMA_COM_ELA" if outro.mulher else "PAR_FORMA_COM_ELE")
+	return ele + tr({"SEXO": "PAR_NAO_SEXO", "PAR": "PAR_NAO_PAR", "PARENTE": "PAR_NAO_PARENTE"}[motivo])
 
 # Solto com a mão parada (avora.largar). O corpo ainda vai pousar; o trabalho começa logo depois.
 func soltar(corpo: Node3D, chao: Variant) -> void:
 	var m = de(corpo)
-	var lugar := lugar_de(chao)
+	var lugar := lugar_de(chao, m)
 	if m == null or m.crianca or lugar.is_empty():
 		return
 	var mudou: bool = m.oficio != lugar.oficio
 	dar(m, lugar.oficio, lugar.get("campo"))
+	if lugar.has("pessoa") and m.par == null and v.familias.impedimento(m, lugar.pessoa) == "":
+		v.familias.formar(m, lugar.pessoa)
+		mudou = true
 	m.obra_pedida = lugar.get("obra", {})
 	m.recem = true
 	if mudou:
@@ -180,16 +228,23 @@ func mais(oficio: String) -> String:
 	var onde := onde_trabalha(oficio)
 	var melhor = null
 	var menor := INF
+	var sem_par := false
 	for m in v.rotinas.moradores:
 		if m.crianca or m.oficio != LIVRE or not disponivel(m):
+			continue
+		# O reprodutor sai já com par: o + só dá esse ofício a quem tem com quem formar um casal novo.
+		if oficio == REPRODUTOR and (v.familias.com_reprodutor(m) or m.luto_ate > v.familias.agora() or (m.par == null and v.familias.melhor_par(m) == null)):
+			sem_par = true
 			continue
 		var d: float = m.corpo.position.distance_to(onde) + 1000.0 * servico(m)
 		if d < menor:
 			menor = d
 			melhor = m
 	if melhor == null:
-		return tr("OFICIOS_SEM_LIVRE")
+		return tr("OFICIOS_SEM_PAR" if sem_par else "OFICIOS_SEM_LIVRE")
 	dar(melhor, oficio)
+	if oficio == REPRODUTOR and melhor.par == null:
+		v.familias.formar(melhor, v.familias.melhor_par(melhor))
 	return ""
 
 # 0 à toa, 1 indo ou esperando, 2 trabalhando, 3 levando carga.
@@ -217,13 +272,14 @@ func onde_trabalha(oficio: String) -> Vector3:
 
 # --- Começo e saves antigos --------------------------------------------------------------------------
 
-# Partida nova com 16: 3 de cada e 7 livres. Com mais gente (testador de FPS), a mesma proporção. Ofício ainda não
-# liberado não é dado: a parte dele fica livre.
+# Partida nova com 16: 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores e 5 livres. Com mais gente (testador
+# de FPS), a mesma proporção. Ofício ainda não liberado não é dado: a parte dele fica livre.
 func repartir() -> void:
 	var lista: Array = v.rotinas.moradores.filter(func(m): return not m.crianca)
 	for i in lista.size():
 		var k := i % 16
-		dar(lista[i], TODOS[k % 3] if k < 9 and conhecido(TODOS[k % 3]) else LIVRE)
+		var oficio: String = TODOS[k % 3] if k < 9 else (REPRODUTOR if k < 11 else LIVRE)
+		dar(lista[i], oficio if conhecido(oficio) else LIVRE)
 
 # Save de antes da 4A: ninguém tem ofício. Um agricultor por campo e mais um em cada campo enquanto houver gente
 # (até um terço da vila), lenhadores no limite antigo (1 a cada 10, mínimo 2), 3 construtores e o resto livre.
@@ -232,7 +288,7 @@ func migrar(campos: int) -> void:
 	var lista: Array = v.rotinas.moradores.duplicate()
 	var n := lista.size()
 	var quantos := {AGRICULTOR: mini(2 * campos, n / 3), LENHADOR: maxi(2, n / 10), CONSTRUTOR: 3}
-	for oficio in TODOS.filter(conhecido):
+	for oficio in quantos.keys().filter(conhecido):
 		var fila := lista.filter(func(m): return ja_faz(m, oficio)) + lista.filter(func(m): return not ja_faz(m, oficio))
 		for m in fila.slice(0, quantos[oficio]):
 			dar(m, oficio)
@@ -340,4 +396,4 @@ func dica(chao: Variant, corpo: Node3D, cursor: Vector2, dt: float) -> String:
 	var m = de(alvo)
 	if m == null:
 		return ""
-	return texto_da_crianca(m) if m.crianca else nome(NOMES, m.oficio, m)
+	return texto_da_crianca(m) if m.crianca else nome(NOMES, m.oficio, m) + v.familias.texto_do_par(m)

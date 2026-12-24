@@ -8,11 +8,11 @@ extends RefCounted
 # Cores, fontes e caixas vêm do tema (ui/tema.tres).
 const HUD = preload("res://hud.gd")
 const Oficios = preload("res://oficios.gd")
-const ORDEM := [Oficios.AGRICULTOR, Oficios.LENHADOR, Oficios.CONSTRUTOR, Oficios.LIVRE]
+const ORDEM := [Oficios.AGRICULTOR, Oficios.LENHADOR, Oficios.CONSTRUTOR, Oficios.REPRODUTOR, Oficios.LIVRE]
 const RECADO_POR := 4.0
 const ABAS := {"vila": "MURAL_ABA_VILA", "oficios": "MURAL_ABA_OFICIOS"}
 # Linhas da aba Vila, na ordem. Homens, mulheres e crianças somam a população.
-const DADOS := {"populacao": "MURAL_POPULACAO", "homens": "MURAL_HOMENS", "mulheres": "MURAL_MULHERES", "criancas": "OFICIOS_CRIANCAS", "livres": "MURAL_LIVRES", "sem_casa": "MURAL_SEM_CASA", "alinhamento": "MURAL_ALINHAMENTO"}
+const DADOS := {"populacao": "MURAL_POPULACAO", "homens": "MURAL_HOMENS", "mulheres": "MURAL_MULHERES", "criancas": "OFICIOS_CRIANCAS", "livres": "MURAL_LIVRES", "casais": "MURAL_CASAIS", "gravidas": "MURAL_GRAVIDAS", "sem_casa": "MURAL_SEM_CASA", "alinhamento": "MURAL_ALINHAMENTO"}
 
 var vila: Node3D
 var caixa := PanelContainer.new()
@@ -119,7 +119,7 @@ func botao(nome: String, t: String, dica: String, acao: Callable) -> Button:
 	b.pressed.connect(acao)
 	return b
 
-# A mesma forma da aura e do marco: círculo, triângulo e quadrado; o livre é só um anel.
+# A mesma forma da aura: círculo, triângulo, quadrado e coração; o livre é só um anel.
 func simbolo(oficio: String) -> Control:
 	var s := Control.new()
 	s.name = "Simbolo"
@@ -136,6 +136,14 @@ func desenhar(s: Control, oficio: String) -> void:
 		s.draw_arc(meio, 7.0, 0, TAU, 24, HUD.cor("Bruma"), 2.0, true)
 		return
 	var pontos := PackedVector2Array()
+	if oficio == Oficios.REPRODUTOR:
+		for i in 32:
+			var a := TAU * i / 32
+			pontos.append(meio + Vector2(16.0 * pow(sin(a), 3), -13.0 * cos(a) + 5.0 * cos(2 * a) + 2.0 * cos(3 * a) + cos(4 * a)) * 0.62)
+		s.draw_colored_polygon(pontos, HUD.cor(Oficios.COR[oficio]))
+		pontos.append(pontos[0])
+		s.draw_polyline(pontos, borda, 2.0, true)
+		return
 	var n: int = {Oficios.AGRICULTOR: 24, Oficios.LENHADOR: 3, Oficios.CONSTRUTOR: 4}[oficio]
 	var raio: float = {Oficios.AGRICULTOR: 9.0, Oficios.LENHADOR: 11.0, Oficios.CONSTRUTOR: 11.0}[oficio]
 	for i in n:
@@ -208,6 +216,8 @@ func conferir_vila(livres: int) -> void:
 	dados.mulheres.text = str(g.mulheres)
 	dados.criancas.text = str(todos - g.homens - g.mulheres)
 	dados.livres.text = str(livres)
+	dados.casais.text = str(g.casais)
+	dados.gravidas.text = str(g.gravidas)
 	dados.sem_casa.text = str(vila.rotinas.sem_teto)
 	dados.sem_casa.get_parent().visible = vila.rotinas.sem_teto > 0
 	dados.alinhamento.text = vila.deus.texto_alinhamento()

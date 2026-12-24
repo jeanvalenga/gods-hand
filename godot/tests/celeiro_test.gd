@@ -220,10 +220,23 @@ func testar_save_antigo() -> void:
 func testar_nascimento_e_painel() -> void:
 	var v = await ilha()
 	var r = v.rotinas
-	conferir(r.casa_para_nascer() != null, "Com comida e casal com vaga, tem onde nascer")
+	# 4C: um casal com reprodutor morando junto e o minuto de formar já passado.
+	var ela = r.moradores.filter(func(m): return m.mulher)[0]
+	var ele = r.moradores.filter(func(m): return not m.mulher)[0]
+	v.oficios.dar(ele, "reprodutor")
+	v.familias.formar(ele, ela)
+	v.familias.juntar(ela)
+	v.familias.mudar_alguem()
+	v.ciclo.simulado += 61.0
 	v.celeiros.saldo(v.celeiros.inicial).quantidade = 0
 	v.celeiros.exibir(v.celeiros.inicial)
-	conferir(r.casa_para_nascer() == null and visiveis(v.celeiros.inicial) == 0, "Sem comida ninguém nasce e os sacos somem")
+	v.familias.engravidar()
+	conferir(v.familias.juntos(ela) and ela.gravida_ate < 0.0 and visiveis(v.celeiros.inicial) == 0, "Sem comida ninguém engravida e os sacos somem")
+	v.celeiros.saldo(v.celeiros.inicial).quantidade = 1
+	v.familias.engravidar()
+	conferir(ela.gravida_ate > 0.0, "Com comida, sim")
+	ela.gravida_ate = -1.0
+	v.celeiros.saldo(v.celeiros.inicial).quantidade = 0
 	r.atualizar_painel()
 	conferir(r.aviso_comida.visible and tr("COMIDA_ACABOU") in r.aviso_comida.text, "Painel avisa a falta de comida")
 	# Casa nova sem comida: ninguém chega com ela.

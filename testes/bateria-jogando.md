@@ -347,13 +347,13 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | OFI-01 | Com um aldeão na mão e a mão parada em cima de um campo, de uma árvore em pé (uma basta) ou de uma obra → a barra diz o que ele vira; clicar solta e ele ganha chapéu, levanta e vai trabalhar ali | Auto OK 23/12 (oficios_test) | Conferir a prévia e a queda na tela |
 | OFI-02 | Arremessar no campo, na árvore, na obra ou no mural → nunca dá nem troca ofício. Tutu carregando também não | Auto OK 23/12 (oficios_test) | |
 | OFI-03 | Soltar quem já tem ofício em outro trabalho → troca na hora, sem aviso; soltar em cima do mural → continua com o ofício que tinha | Auto OK 23/12 (oficios_test) | |
-| OFI-04 | Clicar no mural → abre na aba Vila: população e vagas, homens, mulheres, crianças, adultos sem ofício, alinhamento, e sem casa só quando há alguém; clicar de novo, no X ou Esc fecha sem pausar | Auto OK 23/12 (oficios_test) | Ver se não atrapalha a vista |
+| OFI-04 | Clicar no mural → abre na aba Vila: população e vagas, homens, mulheres, crianças, casais com reprodutor, grávidas, adultos sem ofício, alinhamento, e sem casa só quando há alguém; clicar de novo, no X ou Esc fecha sem pausar | Auto OK 23/12 (oficios_test) | Ver se não atrapalha a vista |
 | OFI-05 | Com 25 moradores → + pega um livre; sem livre, o + explica que a troca é na mão. Não existe − | Auto OK 23/12 (oficios_test) | |
 | OFI-06 | Obra sem construtor → um livre trabalha devagar; solte alguém nela → ele assume e o livre sai | Auto OK 23/12 (oficios_test) | |
 | OFI-07 | Livres por uns minutos → carregam material, buscam pedra, juntam pilhas, tiram tronco da rua; árvore em pé, só um de vez em quando | Auto OK 23/12 (oficios_test) | Ver se a vila parece viva |
 | OFI-08 | Campo dourado sem agricultor → depois de uns 40 s aparece "Trigo pronto, sem agricultor"; solte alguém no campo → some | Auto OK 23/12 (oficios_test) | |
 | OFI-09 | Comida em zero, trigo maduro e nenhum agricultor → um livre traz 4 e só; o campo continua esperando agricultor | Auto OK 23/12 (oficios_test) | |
-| OFI-10 | Partida nova → 3 de cada e 7 livres; sem campo, os agricultores ajudam como livres até o primeiro ficar pronto | Auto OK 23/12 (oficios_test) | |
+| OFI-10 | Partida nova → 3 de cada, 2 reprodutores (com pares diferentes) e 5 livres; sem campo, os agricultores ajudam como livres até o primeiro ficar pronto | Auto OK 24/12 (oficios_test) | |
 | OFI-11 | Vila normal ou mural na aba Vila → ninguém com cor no chão. Aba Ofícios aberta → todos com ofício mostram; fechou, some. Aldeão na mão → só o dele, debaixo dos pés. Legíveis na grama, no trigo, na praça, de noite e de longe | Auto OK 23/12 (oficios_test) | Conferir a leitura na tela |
 | OFI-12 | Opções → Jogo → Cor do ofício no chão: sempre visível, com o painel ou o aldeão na mão, desligada | Auto OK 23/12 (oficios_test) | |
 | OFI-13 | Mural da vila na praça (é o marco) → combina com o poço e as casas de perto, de longe e de noite; não atrapalha o caminho e o martelo não pega | Auto OK 23/12 (oficios_test, caminho); imagens da nuvem OK | Conferir na tela do Jean |
@@ -380,6 +380,27 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | FAM-09 | Mural → linha "Crianças" na aba Vila; na aba Ofícios o + nunca pega criança; mulher aparece como agricultora, lenhadora, construtora | Auto OK 23/12 (familias_test) | |
 | FAM-10 | Demolir casa com criança ou jogar os adultos dela no mar → em poucos segundos ela está na casa de um adulto | Auto OK 23/12 (familias_test) | |
 | FAM-11 | Salvar e carregar → mesma idade, sexo, tamanho e casa. Save de antes da 4B → todos adultos, metade de cada sexo, sempre iguais | Auto OK 23/12 (familias_test) | Save real de 22/12 abriu e rodou 15 min |
+
+## Casais, gravidez e nascimento (Fase 4 · 4C, 24/12)
+
+Tempos provisórios: 1 min pra formar casal, 6 de gravidez, 3 de recuperação, 10 de infância. Meta de 40 moradores entre 40 e 60 min.
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| CAS-01 | Segurar um adulto com a mão parada em cima de outro → a barra diz "Solte aqui: vira reprodutor" e se forma par ou por que não (mesmo sexo, já tem um, é da família); clicar solta e ele vira reprodutor do mesmo jeito | Auto OK 24/12 (casais_test) | Ver se é fácil mirar em alguém andando |
+| CAS-02 | Soltar em cima de alguém compatível e solteiro → par na hora, os dois vão pra mesma casa e o alvo continua no ofício dele | Auto OK 24/12 (casais_test) | |
+| CAS-03 | Soltar em cima de alguém que não serve → vira reprodutor e acha um par sozinho em pouco tempo | Auto OK 24/12 (casais_test) | |
+| CAS-04 | Perto de campo, árvore ou obra com gente em volta → vale o trabalho, não o reprodutor | Auto OK 24/12 (casais_test) | Sentir no meio da multidão |
+| CAS-05 | Esperar um casal → grávida em 1 min, bebê 6 min depois dentro da casa; mouse nela ou na casa mostra quanto falta | Auto OK 24/12 (casais_test) | |
+| CAS-06 | Trocar o ofício do reprodutor no meio da gravidez → o bebê nasce, o casal continua, e não vem outro filho sem reprodutor | Auto OK 24/12 (casais_test) | |
+| CAS-07 | Sem comida ou sem cama → nenhuma gravidez nova; a que já começou continua | Auto OK 24/12 (casais_test) | |
+| CAS-08 | Jogar no mar o par do reprodutor → "de luto" por 2 min, depois forma outro par. Se quem ficou é a grávida, o bebê nasce | Auto OK 24/12 (casais_test) | |
+| CAS-09 | Dois homens numa casa e duas mulheres em outra → formam casais e se mudam. Irmãos, pais e filhos nunca formam | Auto OK 24/12 (casais_test) | 🟡 do GPTÉCO na 4B |
+| CAS-10 | Tirar todos os reprodutores → aviso "Falta reprodutor"; sem casa → "Falta casa"; poucos → "A vila cresce devagar", de vez em quando; todos sem par → "Reprodutor sem par possível" | Auto OK 24/12 (casais_test) | Ver se algum incomoda |
+| CAS-11 | Acompanhar crianças no templo e na praça → nunca rezam, só passeiam e brincam | Auto OK 24/12 (casais_test) | |
+| CAS-12 | Aba Ofícios e aldeão na mão → aura rosa com coração no reprodutor; o + do reprodutor pega um livre e já dá um par | Auto OK 24/12 (casais_test); imagem da nuvem OK | Conferir a leitura na tela |
+| CAS-13 | Salvar e carregar no meio de uma gravidez e de um luto → mesmos pares, pais e tempos. Save de antes de 24/12 → abre, dois livres viram reprodutores com um recado | Auto OK 24/12 (casais_test) | Conferir numa cópia do save do Jean |
+| CAS-15 | Partida inteira seguindo os avisos → 40 moradores entre 40 e 60 min | Simulado: 58 min com 1 reprodutor a cada 5 adultos, 48 com 1 a cada 4 | Sentir se o meio da partida fica parado |
 
 ## Alinhamento (4B.1, 23/12)
 

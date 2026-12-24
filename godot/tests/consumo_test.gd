@@ -167,7 +167,7 @@ func testar_aviso() -> void:
 	conferir(c.alerta() == "", "Celeiro cheio: sem aviso")
 	comida(v, 0)
 	r.atualizar_painel()
-	conferir(c.alerta() == "acabou" and r.casa_para_nascer() == null, "Zerou de repente: vermelho na hora e ninguém nasce")
+	conferir(c.alerta() == "acabou", "Zerou de repente: vermelho na hora")
 	conferir(tr("COMIDA_ACABOU") in r.aviso_comida.text and tr("COMIDA_ESPERE_COLHEITA") in r.aviso_comida.text and tr("COMIDA_FALTAM_CAMPOS") not in r.aviso_comida.text, "Com campos bastantes, o vermelho manda esperar a colheita")
 	conferir(r.aviso_comida.get_theme_stylebox("normal").border_color != amarelo.border_color, "Vermelho e amarelo têm bordas diferentes")
 	povoar(v, 17)

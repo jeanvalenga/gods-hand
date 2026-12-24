@@ -263,16 +263,16 @@ func testar_painel() -> void:
 	var p = v.oficios.painel
 	v.oficios.repartir()
 	var n: Dictionary = v.oficios.contar()
-	conferir(n == {"": 7, "agricultor": 3, "lenhador": 3, "construtor": 3}, "Partida nova: 3 de cada e 7 livres %s" % n)
+	conferir(n == {"": 5, "agricultor": 3, "lenhador": 3, "construtor": 3, "reprodutor": 2}, "Partida nova: 3 de cada, 2 reprodutores e 5 livres %s" % n)
 	conferir(not p.aberto() and v.oficios.clicar(v.oficios.marco.position) and p.aberto(), "Clicar no marco abre o painel")
-	conferir(p.numeros[""].text == "7" and p.numeros.agricultor.text == "3" and p.botoes.agricultor.disabled and p.caixa.find_children("Menos", "Button", true, false).is_empty() and "25" in p.recado.text, "Antes dos 25: os contadores aparecem, o + ainda não vale, não há −, e o texto diz quando")
+	conferir(p.numeros[""].text == "5" and p.numeros.agricultor.text == "3" and p.botoes.agricultor.disabled and p.caixa.find_children("Menos", "Button", true, false).is_empty() and "25" in p.recado.text, "Antes dos 25: os contadores aparecem, o + ainda não vale, não há −, e o texto diz quando")
 	conferir(v.oficios.mais(Oficios.AGRICULTOR) != "" and v.oficios.contar() == n, "O + não funciona antes dos 25")
 	while v.rotinas.moradores.size() < 25:
 		v.rotinas.nascer(v.construcao.casas_em_ordem()[0])
 	p.conferir()
-	conferir(not p.botoes.agricultor.disabled and p.numeros[""].text == "16", "Com 25: liberado, e quem nasceu entrou como livre")
+	conferir(not p.botoes.agricultor.disabled and p.numeros[""].text == "14", "Com 25: liberado, e quem nasceu entrou como livre")
 	p.mais(Oficios.AGRICULTOR)
-	conferir(v.oficios.contar() == {"": 15, "agricultor": 4, "lenhador": 3, "construtor": 3}, "O + tira um livre, de ninguém mais")
+	conferir(v.oficios.contar() == {"": 13, "agricultor": 4, "lenhador": 3, "construtor": 3, "reprodutor": 2}, "O + tira um livre, de ninguém mais")
 	# O + escolhe quem está à toa.
 	todos(v, "")
 	parados(v)
@@ -305,8 +305,8 @@ func testar_painel() -> void:
 	esc.keycode = KEY_ESCAPE
 	v._unhandled_input(esc)
 	conferir(not p.aberto(), "Esc fecha o painel")
-	# Reprodutor e pedreiro ainda não existem.
-	conferir(p.numeros.size() == 4 and p.botoes.size() == 3 and Oficios.TODOS == ["agricultor", "lenhador", "construtor"], "Só os ofícios da 4A aparecem")
+	# Pedreiro ainda não existe.
+	conferir(p.numeros.size() == 5 and p.botoes.size() == 4 and Oficios.TODOS == ["agricultor", "lenhador", "construtor", "reprodutor"], "Só os ofícios que existem aparecem")
 	await fim(v)
 
 # 4B.1 · Aba Vila do mural: a gente de verdade, sem linha do que não existe.
@@ -324,7 +324,7 @@ func testar_mural() -> void:
 	var d: Dictionary = p.dados
 	conferir(g.homens + g.mulheres == 13 and d.homens.text == str(g.homens) and d.mulheres.text == str(g.mulheres) and d.criancas.text == "3", "Homens, mulheres e crianças somam a população (%s, %s, %s)" % [d.homens.text, d.mulheres.text, d.criancas.text])
 	conferir(d.populacao.text == "16 / %d" % v.construcao.capacidade() and d.livres.text == str(v.oficios.contar()[""]), "População, vagas e adultos sem ofício (%s, %s)" % [d.populacao.text, d.livres.text])
-	conferir(d.keys() == ["populacao", "homens", "mulheres", "criancas", "livres", "sem_casa", "alinhamento"], "Nada de felicidade nem idosos enquanto não existem")
+	conferir(d.keys() == ["populacao", "homens", "mulheres", "criancas", "livres", "casais", "gravidas", "sem_casa", "alinhamento"], "Nada de felicidade nem idosos enquanto não existem")
 	v.rotinas.sem_teto = 0
 	p.conferir()
 	var some: bool = not d.sem_casa.get_parent().visible
@@ -357,7 +357,7 @@ func testar_liberar() -> void:
 	conferir(not p.linhas.lenhador.visible and p.linhas.agricultor.visible and p.linhas.construtor.visible and p.linhas[""].visible, "Ofício não liberado não aparece no painel")
 	conferir(v.oficios.lugar_de(mata(v)).is_empty(), "E soltar na árvore não dá o ofício")
 	v.oficios.repartir()
-	conferir(v.oficios.contar() == {"": 10, "agricultor": 3, "lenhador": 0, "construtor": 3}, "A divisão do começo não dá ofício não liberado")
+	conferir(v.oficios.contar() == {"": 8, "agricultor": 3, "lenhador": 0, "construtor": 3, "reprodutor": 2}, "A divisão do começo não dá ofício não liberado")
 	todos(v, "")
 	v.oficios.migrar(3)
 	conferir(v.oficios.contar().lenhador == 0 and v.oficios.contar().construtor == 3, "Nem a conversão de save antigo")
@@ -637,12 +637,13 @@ func testar_avisos() -> void:
 	andar(v, 25.0)
 	v.rotinas.atualizar_painel()
 	conferir(v.campos.aviso_de_gente() == tr("AVISO_SEM_AGRICULTOR") and v.rotinas.aviso_comida.visible and tr("AVISO_SEM_AGRICULTOR") in v.rotinas.aviso_comida.text, "Trigo pronto e ninguém vindo: avisa")
+	parados(v)
 	v.oficios.dar(v.rotinas.moradores[0], Oficios.AGRICULTOR)
 	andar(v, 60.0, func(): return v.rotinas.moradores[0].campo != null)
 	v.rotinas.atualizar_painel()
 	andar(v, 1.0)
 	v.rotinas.atualizar_painel()
-	conferir(v.campos.aviso_de_gente() == "" and not v.rotinas.aviso_comida.visible, "Chegou agricultor: o aviso some")
+	conferir(v.campos.aviso_de_gente() == "" and tr("AVISO_SEM_AGRICULTOR") not in (v.rotinas.aviso_comida.text if v.rotinas.aviso_comida.visible else ""), "Chegou agricultor: o aviso some")
 	await fim(v)
 
 # --- Chapéu e aura ----------------------------------------------------------------------------------
@@ -658,9 +659,9 @@ func testar_aparencia() -> void:
 	for i in 3:
 		for oficio in Oficios.TODOS:
 			v.oficios.dar(m, oficio)
-			ok = ok and chapeus(m.corpo) == 1 and m.corpo.get_meta("estilo") == Oficios.CHAPEU[oficio] and m.estilo == Oficios.CHAPEU[oficio]
+			ok = ok and chapeus(m.corpo) == int(Oficios.CHAPEU[oficio] != 0) and m.corpo.get_meta("estilo") == Oficios.CHAPEU[oficio] and m.estilo == Oficios.CHAPEU[oficio]
 	v.oficios.dar(m, "")
-	conferir(ok and chapeus(m.corpo) == 0, "Cada ofício tem um chapéu só, e o livre tira o dele")
+	conferir(ok and chapeus(m.corpo) == 0, "Cada ofício tem um chapéu só; o livre e o reprodutor tiram o deles")
 	await fim(v)
 
 func testar_auras() -> void:
@@ -687,25 +688,25 @@ func testar_auras() -> void:
 	v.oficios.painel.abrir()
 	v.oficios.painel.mostrar("oficios")
 	passar.call()
-	conferir(quantas.call() == 9 and auras.forca == 1.0, "Painel aberto: todos com ofício mostram (%d)" % quantas.call())
+	conferir(quantas.call() == 11 and auras.forca == 1.0, "Painel aberto: todos com ofício mostram (%d)" % quantas.call())
 	var indices := {}
-	for i in 9:
+	for i in 11:
 		indices[int(auras.dados[i * auras.PASSO + 12])] = true
-	conferir(indices.keys().size() == 3 and 0 not in indices, "Uma forma para cada ofício")
+	conferir(indices.keys().size() == 4 and 0 not in indices, "Uma forma para cada ofício")
 	v.rotinas.moradores[0].corpo.hide()
 	v.voos[v.rotinas.moradores[1].corpo] = Vector3.ZERO
 	passar.call()
-	conferir(quantas.call() == 7, "Em casa ou no ar, sem aura")
+	conferir(quantas.call() == 9, "Em casa ou no ar, sem aura")
 	v.segurado = v.rotinas.moradores[2].corpo
 	passar.call()
-	conferir(quantas.call() == 7, "Painel aberto e aldeão na mão: os outros e ele")
+	conferir(quantas.call() == 9, "Painel aberto e aldeão na mão: os outros e ele")
 	v.oficios.painel.fechar()
 	passar.call()
 	var dele: Vector3 = v.segurado.position
 	conferir(quantas.call() == 1 and is_equal_approx(auras.dados[3], dele.x) and is_equal_approx(auras.dados[11], dele.z), "Só o aldeão na mão: só a dele, nos pés dele")
-	v.segurado = v.rotinas.moradores[9].corpo
+	v.segurado = v.rotinas.moradores[11].corpo
 	passar.call()
-	conferir(v.rotinas.moradores[9].oficio == "" and quantas.call() <= 0, "Livre na mão: nenhuma")
+	conferir(v.rotinas.moradores[11].oficio == "" and quantas.call() <= 0, "Livre na mão: nenhuma")
 	v.segurado = v.get_node("Pedra52") if v.has_node("Pedra52") else null
 	v.voos.clear()
 	passar.call()
@@ -765,7 +766,7 @@ func testar_save() -> void:
 	Arquivo.restaurar(x, d)
 	conferir(x.oficios.contar()[""] == 16, "Vila toda livre continua livre ao abrir")
 	# Valores estragados.
-	for ruim in [{oficio = "reprodutor"}, {oficio = 3}, {campo_preferido = 999}, {campo_preferido = -1}, {campo_preferido = "a"}]:
+	for ruim in [{oficio = "pedreiro"}, {oficio = 3}, {campo_preferido = 999}, {campo_preferido = -1}, {campo_preferido = "a"}]:
 		d = Arquivo.capturar(v)
 		Arquivo.cidade_do_jogador(d).pessoas[0].merge(ruim, true)
 		conferir(gravar_e_ler(d).is_empty(), "Recusa %s" % ruim)
@@ -782,7 +783,10 @@ func envelhecer(d: Dictionary) -> Dictionary:
 	var c: Dictionary = Arquivo.cidade_do_jogador(d)
 	c.erase("marco")
 	c.erase("socorro")
+	c.erase("familias")
 	for p in c.pessoas:
+		for chave in ["id", "pais", "par", "gravidez", "pronto", "luto"]:
+			p.erase(chave)
 		p.erase("oficio")
 		p.erase("campo_preferido")
 	return d
@@ -796,7 +800,7 @@ func testar_save_antigo() -> void:
 	var w = await ilha(3)
 	conferir(not d.is_empty() and Arquivo.restaurar(w, d), "Save da Fase 3 abre")
 	var n: Dictionary = w.oficios.contar()
-	conferir(n == {"": 27, "agricultor": 6, "lenhador": 4, "construtor": 3}, "40 com 3 campos: 6 agricultores, 4 lenhadores, 3 construtores e 27 livres %s" % n)
+	conferir(n == {"": 25, "agricultor": 6, "lenhador": 4, "construtor": 3, "reprodutor": 2}, "40 com 3 campos: 6 agricultores, 4 lenhadores, 3 construtores, 2 reprodutores e 25 livres %s" % n)
 	conferir(w.rotinas.moradores[30].oficio == Oficios.AGRICULTOR and w.rotinas.moradores[30].trigo == 5, "Quem levava trigo fica agricultor, com o trigo")
 	conferir(w.oficios.marco.position.is_equal_approx(v.oficios.marco.position), "Marco no lugar de sempre")
 	w.queue_free()
@@ -807,7 +811,7 @@ func testar_save_antigo() -> void:
 	d = gravar_e_ler(envelhecer(Arquivo.capturar(x)))
 	w = await ilha(3)
 	Arquivo.restaurar(w, d)
-	conferir(w.oficios.contar() == {"": 3, "agricultor": 4, "lenhador": 2, "construtor": 3}, "12 com 5 campos: um terço planta %s" % w.oficios.contar())
+	conferir(w.oficios.contar() == {"": 1, "agricultor": 4, "lenhador": 2, "construtor": 3, "reprodutor": 2}, "12 com 5 campos: um terço planta %s" % w.oficios.contar())
 	w.queue_free()
 	# Lugar do marco ocupado por uma pilha antiga: vai para o ponto livre mais perto.
 	var lugar: Vector3 = x.oficios.marco.position

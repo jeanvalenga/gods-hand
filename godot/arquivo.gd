@@ -28,6 +28,7 @@ static func capturar(v) -> Dictionary:
 		cidade.celeiro_inicial = v.celeiros.dados(v.celeiros.inicial)
 		cidade.celeiro_inicial.pose = v.celeiros.inicial.transform
 	cidade.marco = v.oficios.marco.position
+	cidade.familias = v.familias.dados()
 	# 3E: a refeição em andamento.
 	cidade.refeicao = v.celeiros.dados_da_refeicao()
 	if t.armazem:
@@ -109,6 +110,8 @@ static func capturar(v) -> Dictionary:
 		# Quem fez 10 min e ainda não passou pela conferência já vai como o jovem que é.
 		if m.filho or (m.crianca and m.casa and v.familias.idade(m) >= v.familias.INFANCIA):
 			cidade.pessoas.back().filho = true
+		# 4C: número, pais, par, gravidez, recuperação e luto.
+		cidade.pessoas.back().merge(v.familias.dados_de(m))
 		if m.campo_preferido:
 			var i := obra_do_campo(v, m.campo_preferido)
 			if i >= 0:
@@ -251,6 +254,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		if p.has("idade"):
 			v.familias.definir(m, p.get("mulher", false), p.idade)
 			m.filho = p.get("filho", false) and not m.crianca
+		v.familias.restaurar_pessoa(m, p)
 		if p.get("segurando",false):
 			t.carga = m.corpo
 			t.segurar = 1.3
@@ -289,6 +293,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 	# 4B: save sem idades. Todos adultos, homens e mulheres alternados, sempre do mesmo jeito.
 	if not cidade.pessoas.any(func(p): return p.has("idade")):
 		v.familias.repartir()
+	v.familias.carregar(cidade.get("familias", {}), cidade.pessoas)
 	# R17: o caminho da porta é refeito a partir das casas e das ruas do save.
 	v.construcao.atualizar_caminhos()
 	var cortes := {}
@@ -388,6 +393,9 @@ static func restaurar(v, d: Dictionary) -> bool:
 	# 4A: save de antes dos ofícios. Depois das tarefas, para quem já estava num serviço ficar nele.
 	if not cidade.pessoas.any(func(p): return p.has("oficio")):
 		v.oficios.migrar(v.campos.lista.size())
+	# 4C: save de antes dos casais.
+	if not cidade.pessoas.any(func(p): return p.has("id")):
+		v.familias.converter()
 	for i in 5:
 		v.set(["alvo","altura_vista","distancia","giro","inclinacao"][i], d.camera[i])
 	v.atualizar_camera()
@@ -512,7 +520,14 @@ static func ler(caminho: String) -> Dictionary:
 			if item.has("patio_de") and not item.patio_de is Vector2:
 				return {}
 			saldos.append(item.quantidade)
+		if c.has("familias") and not familias_validas(c.familias):
+			return {}
+		var ids := {}
 		for pessoa in c.pessoas:
+			# 4C: ou todos têm número, sem repetir, ou ninguém tem.
+			if not familia_valida(pessoa) or (pessoa.has("id") != c.pessoas[0].has("id")) or ids.has(pessoa.get("id")) and pessoa.has("id"):
+				return {}
+			ids[pessoa.get("id")] = true
 			if pessoa.has("trigo") and (not pessoa.trigo is int or pessoa.trigo < 1 or pessoa.trigo > load("res://campos.gd").CARGA):
 				return {}
 			if pessoa.has("oficio") and not (pessoa.oficio is String and load("res://oficios.gd").NOMES.has(pessoa.oficio)):
@@ -573,6 +588,23 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			ocupados[t.pessoa] = true
 	return d
+
+static func tempo_valido(x, ate: float) -> bool:
+	return x is float and is_finite(x) and x <= ate
+
+# 4C: número, pais, par, gravidez, recuperação e luto de uma pessoa.
+static func familia_valida(p: Dictionary) -> bool:
+	for chave in ["id", "par"]:
+		if p.has(chave) and not (p[chave] is int and p[chave] > 0):
+			return false
+	if p.has("pais") and not (p.pais is Array and p.pais.size() <= 2 and p.pais.all(func(x): return x is int and x >= 0)):
+		return false
+	if p.has("gravidez") and not (p.gravidez is Dictionary and p.gravidez.get("pai") is int and tempo_valido(p.gravidez.get("falta"), 3600.0)):
+		return false
+	return ["pronto", "luto"].all(func(chave): return not p.has(chave) or tempo_valido(p[chave], 3600.0))
+
+static func familias_validas(d) -> bool:
+	return d is Dictionary and d.get("proximo") is int and ["sem_saida", "secreta", "saida"].all(func(chave): return d.get(chave) is float and is_finite(d[chave]))
 
 # 3B: {comida: int de 0 a 200}.
 static func comida_valida(d) -> bool:

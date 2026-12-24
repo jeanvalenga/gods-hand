@@ -1,8 +1,8 @@
 extends MultiMeshInstance3D
 
 # 4A · Cor do ofício no chão, em volta de cada aldeão. Um lote só para a vila inteira, sem nó, luz ou partícula
-# por pessoa: o disco é desenhado em aura.gdshader (cor, borda clara e uma forma por ofício: círculo, triângulo
-# ou quadrado). Só aparece quando o jogador precisa (Jean, 23 dez): em todos com a aba Ofícios do mural aberta e, com um
+# por pessoa: o disco é desenhado em aura.gdshader (cor, borda clara e uma forma por ofício: círculo, triângulo,
+# quadrado ou coração). Só aparece quando o jogador precisa (Jean, 23 dez): em todos com a aba Ofícios do mural aberta e, com um
 # aldeão na mão, só no dele. No resto do tempo não desenha nada, e a opção do menu desliga de vez.
 const Opcoes = preload("res://opcoes.gd")
 const Oficios = preload("res://oficios.gd")
@@ -11,7 +11,7 @@ const HUD = preload("res://hud.gd")
 const RITMO := 4.0
 # Doze números da pose e quatro do lote (o primeiro é o ofício) por pessoa.
 const PASSO := 16
-const INDICE := {"": 0, "agricultor": 1, "lenhador": 2, "construtor": 3}
+const INDICE := {"": 0, "agricultor": 1, "lenhador": 2, "construtor": 3, "reprodutor": 4}
 var dados := PackedFloat32Array()
 var forca := 0.0
 # Quem está mostrando: todos ou só o que está (ou acabou de sair) da mão. Fica guardado enquanto some.

@@ -264,10 +264,10 @@ MURAL_SEM_CASA,Sem casa
 MURAL_ALINHAMENTO,Alinhamento
 OFICIOS_FECHAR,Fechar (Esc)
 OFICIOS_DICA,O + dá o ofício a um adulto livre. Pra trocar alguém, pegue na mão e solte no outro trabalho.
-OFICIOS_AOS_25,"Com %d moradores dá pra dar ofício por aqui. Antes disso, solte o aldeão no campo, numa árvore ou na obra."
+OFICIOS_AOS_25,"Com %d moradores dá pra dar ofício por aqui. Antes disso, solte o aldeão no campo, numa árvore, na obra ou em cima de outro adulto."
 OFICIOS_SEM_LIVRE,"Ninguém livre agora. Pra trocar alguém, pegue na mão e solte no outro trabalho."
 OFICIOS_DICA_MAIS,Um aldeão livre entra no ofício
-PAINEL_OFICIOS,Agricultores  %d    Lenhadores  %d    Construtores  %d    Livres  %d
+PAINEL_OFICIOS,Agricultores  %d    Lenhadores  %d    Construtores  %d    Reprodutores  %d    Livres  %d
 COMIDA_FALTAM_AGRICULTORES,Faltam agricultores  •  solte um aldeão no campo
 CAMPO_SEM_AGRICULTOR,sem agricultor: solte um aldeão aqui
 AVISO_SEM_AGRICULTOR,"Trigo pronto, sem agricultor  •  solte um aldeão no campo"
@@ -294,3 +294,29 @@ CASA_CRIANCAS,"  •  %d crianças"
 CRESCEU,Um menino da vila cresceu  •  já pode trabalhar
 CRESCEU_F,Uma menina da vila cresceu  •  já pode trabalhar
 CRESCERAM,%d jovens da vila cresceram  •  já podem trabalhar
+OFICIO_REPRODUTOR,Reprodutor
+OFICIO_REPRODUTOR_F,Reprodutora
+OFICIO_VIRA_REPRODUTOR,Solte aqui: vira reprodutor
+OFICIO_VIRA_REPRODUTOR_F,Solte aqui: vira reprodutora
+OFICIO_JA_REPRODUTOR,Já é reprodutor
+OFICIO_JA_REPRODUTOR_F,Já é reprodutora
+PAR_FORMA_COM_ELA,"  •  forma par com ela"
+PAR_FORMA_COM_ELE,"  •  forma par com ele"
+PAR_JA_TEM,"  •  já tem par"
+PAR_NAO_SEXO,"  •  procura outro par (mesmo sexo)"
+PAR_NAO_PAR,"  •  procura outro par (já tem um)"
+PAR_NAO_PARENTE,"  •  procura outro par (é da família)"
+PAR_COM,"  •  tem par"
+PAR_PROCURA,"  •  procurando par"
+PAR_LUTO,"  •  de luto"
+PAR_GRAVIDA,"  •  grávida, bebê em ~%d min"
+CASA_BEBE,"  •  bebê em ~%d min"
+CASA_CASAL,"  •  casal com reprodutor"
+MURAL_CASAIS,Casais com reprodutor
+MURAL_GRAVIDAS,Grávidas
+OFICIOS_SEM_PAR,Nenhum adulto livre tem com quem formar par agora
+NASCER_FALTA_REPRODUTOR,Falta reprodutor pra nascer gente  •  solte um adulto em cima de outro
+NASCER_FALTA_CASA,Falta casa pra nascer mais gente  •  construa casas
+NASCER_FALTA_PAR,Reprodutor sem par possível  •  dê o ofício a alguém que já tem par
+NASCER_DEVAGAR,A vila cresce devagar  •  mais reprodutores aceleram
+VIRARAM_REPRODUTORES,"Agora só nasce gente de casal com reprodutor  •  dois moradores livres viraram"

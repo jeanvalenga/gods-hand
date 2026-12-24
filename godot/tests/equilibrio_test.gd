@@ -5,7 +5,7 @@ extends SceneTree
 const Partida = preload("res://partida.tscn")
 const Arquivo = preload("res://arquivo.gd")
 const DT := 0.1
-const LIMITE := 27000
+const LIMITE := 54000
 var sucesso := true
 
 func _initialize() -> void:
@@ -32,7 +32,8 @@ func construir(v, tipo: String, centro: Vector3 = v.armazens.inicial.position) -
 func jogador(v, pop: int) -> void:
 	var c = v.construcao
 	var pedidos := []
-	if c.capacidade()-pop < 3:
+	# 4C: a cama do bebê que vem já tem dono (o painel mostra as vagas assim).
+	if v.familias.camas_livres() < 3:
 		pedidos.append("Casa")
 	if pop >= 15 and not c.historico.any(func(o): return o.tipo=="Santuário"):
 		pedidos.append("Santuário")
@@ -55,13 +56,18 @@ func jogador(v, pop: int) -> void:
 		designar(v,"agricultor",mini(ceili(pop/5.0),campos.lista.size()*2))
 		designar(v,"lenhador",ceili(pop/10.0)+1)
 		designar(v,"construtor",ceili(pop/7.0))
+		# 4C: começa com 2 reprodutores e mantém um a cada cinco adultos, o que o aviso de crescimento pede. REP=4 mede
+		# outra proporção.
+		var adultos: int = pop - v.familias.contar().criancas
+		var por_adulto := float(OS.get_environment("REP")) if OS.get_environment("REP") != "" else 5.0
+		designar(v,"reprodutor",roundi(adultos / por_adulto))
 
 # O jogador solta livres no trabalho até ter essa quantidade.
 func designar(v, oficio: String, quantos: int) -> void:
 	if v.oficios.contar()[oficio] >= quantos:
 		return
 	for m in v.rotinas.moradores:
-		if m.oficio == "" and not m.crianca and v.oficios.disponivel(m):
+		if m.oficio == "" and not m.crianca and v.oficios.disponivel(m) and (oficio != "reprodutor" or m.par == null):
 			v.oficios.dar(m,oficio)
 			return
 
@@ -147,6 +153,11 @@ func simular(semente: int, cena: bool) -> void:
 		for alvo in [10,20,30,40]:
 			if pop>=alvo and alvo not in marcos:
 				marcos[alvo] = i*DT
+		# TRACO=1 conta a partida a cada 3 min.
+		if i % 1800 == 0 and OS.get_environment("TRACO") != "":
+			var f = v.familias
+			var a: Dictionary = f.adultos()
+			print("t %d pop %d ad %d rep %d casais %d grav %d camas %d cap %d obras %d comida %d causa %s sep %d pronta %d" % [i/600, pop, a.homens+a.mulheres, v.oficios.contar().reprodutor, a.casais, a.gravidas, f.camas_livres(), c.capacidade(), c.obras.size(), v.celeiros.total(), f.causa, r.moradores.filter(func(m): return m.par != null and not f.juntos(m)).size(), r.moradores.filter(f.pronta_para_engravidar).size()])
 		if pop>=40 or i==LIMITE:
 			break
 		if not cena and esperado.is_empty() and pop>=27 and not c.obras.is_empty():
@@ -200,8 +211,8 @@ func simular(semente: int, cena: bool) -> void:
 	print("RESULTADO ",semente," ",marcos," casas ",casas," população final ",r.moradores.size())
 	print("Comida: primeira entrega %.1f min, primeira falta %.1f min, %.1f min sem comida até os 40, %d campos, ofícios %s" % [primeira_entrega/60,primeira_falta/60,sem_comida*DT/60,v.campos.lista.size(),v.oficios.contar()])
 	if not cena:
-		# 4B: bebê nasce criança e casa nova não traz gente, então os 40 chegam depois da primeira noite (18 a 25 min;
-		# antes eram 9 a 13). A noite deixa uns minutos sem comida: a fome é da 4D. Provisório até a 4C.
+		# 4C: só casal com reprodutor tem filho. Meta aprovada: 40 moradores entre 40 e 60 min (na 4B, 21 a 22). Faltar uns
+		# minutos de comida é esperado: a fome é da 4D.
 		# Com --sem-designar o jogador esqueceu os ofícios: só mede, porque atrasar e faltar comida é o esperado.
 		if inicio != 16:
 			push_error("Semente %d: esperado início com 16" % semente)
@@ -213,8 +224,8 @@ func simular(semente: int, cena: bool) -> void:
 			if primeira_entrega >= primeira_falta or sem_comida*DT > 300:
 				push_error("Semente %d: a primeira colheita tem de chegar antes de a comida acabar, com menos de 5 min de falta até os 40" % semente)
 				sucesso = false
-			if tempo_40 < 18*60 or tempo_40 > 25*60:
-				push_error("Semente %d: esperado 40 moradores entre 18 e 25 min" % semente)
+			if tempo_40 < 40*60 or tempo_40 > 60*60:
+				push_error("Semente %d: esperado 40 moradores entre 40 e 60 min" % semente)
 				sucesso = false
 		if ativos == 0 or sem_madeira*100 >= ativos*15:
 			push_error("Semente %d: esperada falta de madeira em menos de 15%% dos passos com obra aberta" % semente)

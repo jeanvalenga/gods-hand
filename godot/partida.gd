@@ -397,7 +397,7 @@ func abrir() -> void:
 				break
 			var m = vila.rotinas.nascer(casa)
 			vila.acomodar(m.corpo,m.corpo.position)
-		# 4B: 8 homens e 8 mulheres adultos. 4A: 3 agricultores, 3 lenhadores, 3 construtores e 7 livres.
+		# 4B: 8 homens e 8 mulheres adultos. 4A e 4C: 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores e 5 livres.
 		vila.familias.repartir()
 		vila.oficios.repartir()
 	# Só um aviso curto quando o save não abriu; o objetivo fica no painel de missões.
@@ -506,22 +506,12 @@ func _physics_process(dt: float) -> void:
 		return
 	if tela.visible or menu.visible:
 		return
-	var nasceu := false
-	nascimento -= dt
-	if nascimento <= 0:
-		var ritmo: Vector2 = vila.rotinas.NASCIMENTO_INTERVALO
-		nascimento = randf_range(ritmo.x, ritmo.y)
-		# R13: só nasce em casa com vaga (quem está sem casa já ocupa as vagas que surgem).
-		# Jean 20 dez: e só de uma casa com casal (ver rotinas.casa_para_nascer).
-		# 3B: e só com comida em algum celeiro (sem comida o painel avisa).
-		var casa = vila.rotinas.casa_para_nascer()
-		if casa != null and vila.familias.nascer(casa) != null:
-			nasceu = true
 	# Os textos do alto: quatro vezes por segundo bastam, e na hora quando nasce alguém. Conta passos, não
 	# tempo, para continuar valendo na pausa.
 	passos_do_hud += 1
-	if passos_do_hud >= 15 or nasceu:
+	if passos_do_hud >= 15 or vila.rotinas.nasceu_alguem:
 		passos_do_hud = 0
+		vila.rotinas.nasceu_alguem = false
 		atualizar_hud()
 	# 3A: o salvamento automático conta tempo real (em 3× não salva três vezes mais; em pausa salva igual).
 	intervalo += dt / Engine.time_scale if Engine.time_scale > 0.0 else 1.0 / Engine.physics_ticks_per_second
