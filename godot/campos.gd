@@ -506,7 +506,7 @@ func levar(m, maximo := CARGA) -> bool:
 # Entregou: volta ao campo se ainda há serviço para ele.
 func voltar(m) -> void:
 	var c: Campo = m.campo
-	if c != null and c in lista and m.oficio == Oficios.AGRICULTOR and not v.rotinas.noite and trabalhadores(c) <= pedido(c):
+	if c != null and c in lista and m.oficio == Oficios.AGRICULTOR and not v.rotinas.noite and not m.exausto and trabalhadores(c) <= pedido(c):
 		m.posto_no_campo = Vector2.INF
 		if v.rotinas.ir(m, posto(c, m.vaga), "lavoura"):
 			return

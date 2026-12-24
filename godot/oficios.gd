@@ -396,4 +396,4 @@ func dica(chao: Variant, corpo: Node3D, cursor: Vector2, dt: float) -> String:
 	var m = de(alvo)
 	if m == null:
 		return ""
-	return texto_da_crianca(m) if m.crianca else nome(NOMES, m.oficio, m) + v.familias.texto_do_par(m)
+	return (texto_da_crianca(m) if m.crianca else nome(NOMES, m.oficio, m) + v.familias.texto_do_par(m)) + v.sono.texto(m)

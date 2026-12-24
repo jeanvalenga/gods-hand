@@ -4102,7 +4102,8 @@ func testar_moradia() -> bool:
 	# Ocupação ao apontar a casa.
 	var casa: Node3D = casas[1]
 	var pequenos: int = r.moradores_da_casa(casa).filter(func(m): return m.crianca).size()
-	resultados.apontar = r.texto_ocupacao(casa) == "Casa  •  3/3 moradores" + ["", "  •  1 criança", "  •  2 crianças"][pequenos]
+	# Depois disso pode vir o casal ou o bebê que mora nela, conforme o sorteio.
+	resultados.apontar = r.texto_ocupacao(casa).begins_with("Casa  •  3/3 moradores" + ["", "  •  1 criança", "  •  2 crianças"][pequenos])
 	# Casa perdida: os três ficam sem casa, saem para a praça e o painel avisa. Ninguém nasce.
 	var antigos: Array = r.moradores_da_casa(casa)
 	var dentro = antigos.filter(func(m): return m.estado == "em_casa")
@@ -4148,7 +4149,8 @@ func testar_moradia() -> bool:
 	c.prontos[casa] = "Casa"
 	for i in 600:
 		r.atualizar(0.1)
-	resultados.realojados = r.sem_teto == 0 and antigos.all(func(m): return m.casa and m.casa.get_parent() == casa and m.estado != "praca") and casas_no_limite(r, casas)
+	# Um dos três pode já ter ido morar com o par em outra casa.
+	resultados.realojados = r.sem_teto == 0 and antigos.all(func(m): return m.casa and m.estado != "praca") and r.ocupacao(casa) > 0 and casas_no_limite(r, casas)
 	# Ganhou casa ainda a caminho da praça: troca o destino na hora, sem ir à praça primeiro.
 	var andando = antigos[0]
 	var casa_dele: Node3D = andando.casa.get_parent()

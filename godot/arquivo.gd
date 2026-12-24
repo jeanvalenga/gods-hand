@@ -115,6 +115,8 @@ static func capturar(v) -> Dictionary:
 			cidade.pessoas.back().filho = true
 		# 4C: número, pais, par, gravidez, recuperação e luto.
 		cidade.pessoas.back().merge(v.familias.dados_de(m))
+		# 4E: há quanto está acordado e, dormindo, até onde esta cama descansa.
+		cidade.pessoas.back().sono = v.sono.dados_de(m)
 		if m.campo_preferido:
 			var i := obra_do_campo(v, m.campo_preferido)
 			if i >= 0:
@@ -292,6 +294,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 			m.alvo = p.visita.alvo
 			m.corpo.visible = m.estado != "em_casa"
 			m.animar("Man_Sitting" if m.estado == "praca" else "Man_Walk" if m.corpo.visible else "Man_Idle")
+		v.sono.restaurar(m, p.get("sono"))
 	# R13: saves antigos punham mais de três numa casa (nascimento em casa sorteada). Redistribuir.
 	r.migrar_moradias()
 	# 4B: save sem idades. Todos adultos, homens e mulheres alternados, sempre do mesmo jeito.
@@ -539,6 +542,8 @@ static func ler(caminho: String) -> Dictionary:
 			if pessoa.has("oficio") and not (pessoa.oficio is String and load("res://oficios.gd").NOMES.has(pessoa.oficio)):
 				return {}
 			if pessoa.has("idade") and not (pessoa.idade is float and is_finite(pessoa.idade) and pessoa.idade >= 0.0):
+				return {}
+			if pessoa.has("sono") and not load("res://sono.gd").valido(pessoa.sono):
 				return {}
 			if ["mulher", "filho"].any(func(chave): return pessoa.has(chave) and not pessoa[chave] is bool):
 				return {}

@@ -323,3 +323,6 @@ NASCER_FALTA_CASA,Falta casa pra nascer mais gente  •  construa casas
 NASCER_FALTA_PAR,Reprodutor sem par possível  •  dê o ofício a alguém que já tem par
 NASCER_DEVAGAR,A vila cresce devagar  •  mais reprodutores aceleram
 VIRARAM_REPRODUTORES,"Agora só nasce gente de casal com reprodutor  •  dois moradores livres viraram"
+SONO_CANSADO,"  •  com sono"
+SONO_EXAUSTO,"  •  exausto, indo dormir"
+SONO_DORMINDO,"  •  dormindo"

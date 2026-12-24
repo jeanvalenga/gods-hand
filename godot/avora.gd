@@ -100,6 +100,8 @@ var lenha = preload("res://madeira.gd").new(self)
 var oficios = preload("res://oficios.gd").new(self)
 # 4B: idade, sexo e quem mora onde.
 var familias = preload("res://familias.gd").new(self)
+# 4E: cansaço e sono.
+var sono = preload("res://sono.gd").new(self)
 var auras: MultiMeshInstance3D
 var arvores = preload("res://arvore_fisica.gd").new(self)
 # Item 13: chão aplainado sob prédios em desnível.

@@ -2,6 +2,7 @@ extends RefCounted
 
 const Escala = preload("res://escala.gd")
 const Oficios = preload("res://oficios.gd")
+const Sono = preload("res://sono.gd")
 const HUD = preload("res://hud.gd")
 
 class Morador:
@@ -32,6 +33,15 @@ class Morador:
 	var pai_do_bebe := 0
 	var pronto_em := 0.0
 	var luto_ate := -1.0
+	# 4E (sono.gd): segundos acordado no instante `sono_em`, se dorme agora e até onde esta cama descansa. `vigor` é o
+	# ritmo que o cansaço deixa (1: descansado). `exausto`: precisa dormir, mesmo de dia.
+	var sono: RefCounted
+	var cansaco := 0.0
+	var sono_em := 0.0
+	var dormindo := false
+	var piso_do_sono := 0.0
+	var vigor := 1.0
+	var exausto := false
 	var correndo := false
 	# Acabou de ser solto num lugar de trabalho: começa logo, sem descanso nem reza antes.
 	var recem := false
@@ -59,7 +69,12 @@ class Morador:
 	var fase_passo := 0.0
 	var postura := preload("res://animacao_aldeao.gd").new()
 	var direcao_final := INF
-	var estado := "espera"
+	var estado := "espera":
+		set(n):
+			# 4E: quem dormia acorda ao mudar de estado, com o que já descansou.
+			if dormindo and n != estado:
+				sono.acordar(self)
+			estado = n
 	var tempo := 0.0
 	var carga := 0
 	var meta_corte := 0
@@ -880,6 +895,8 @@ func texto_ocupacao(predio: Node3D) -> String:
 func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	var m := Morador.new()
 	m.suprimentos = vila.suprimentos
+	m.sono = vila.sono
+	m.sono_em = vila.ciclo.simulado
 	m.corpo = objeto
 	m.cores = objeto.get_meta("cores", 0)
 	m.estilo = objeto.get_meta("estilo", 0)
@@ -1589,7 +1606,7 @@ func distribuir() -> void:
 			espaco_pedra -= m.saldo.reservas.get(m.get_instance_id(),0)
 		elif m.fonte:
 			espaco_pedra -= CARGA_DE_PEDRA
-		if not m.obra.is_empty() or m.campo or m.trigo > 0 or ((m.carga or m.madeira) and not m.fonte):
+		if not m.obra.is_empty() or m.campo or m.trigo > 0 or m.exausto or ((m.carga or m.madeira) and not m.fonte):
 			continue
 		if m.fonte:
 			ocupadas[m.fonte] = true
@@ -2502,6 +2519,11 @@ func decidir(m: Morador) -> void:
 	if m.trigo > 0:
 		vila.celeiros.despachar(m)
 		return
+	if m.exausto:
+		# 4E: solto num trabalho ou no fim de uma viagem, primeiro dorme.
+		m.recem = false
+		vila.sono.recolher(m)
+		return
 	if m.carga > 0:
 		vila.armazens.despachar(m)
 		return
@@ -2559,10 +2581,11 @@ func velocidade_alvo(estado: String, na_via: bool) -> float:
 # 4D: quanto a pessoa rende com a fome da vila, andando e trabalhando (celeiros.ritmo). O agricultor plantando,
 # colhendo ou entregando não perde nada: é ele quem tira a vila da fome. O livre que traz os 4 de socorro também não.
 var ritmo_da_vila := 1.0
+# 4E: o cansaço da própria pessoa (sono.gd) vale pra todos, e os dois juntos nunca passam de 40%.
 func folego(m: Morador) -> float:
 	if ritmo_da_vila >= 1.0 or m.socorro or (m.oficio == Oficios.AGRICULTOR and (m.campo != null or m.trigo > 0)):
-		return 1.0
-	return ritmo_da_vila
+		return m.vigor
+	return maxf(Sono.PISO, ritmo_da_vila * m.vigor)
 
 # Ir rezar usa o ritmo normal, sem bônus próprio (Jean, 21 dez: antes passava do limite da corrida na rua).
 func velocidade_base(estado: String, na_via: bool) -> float:
@@ -2709,6 +2732,10 @@ func andar(m: Morador, dt: float) -> void:
 			m.tempo = randf_range(PAUSA_NO_PASSEIO.x, PAUSA_NO_PASSEIO.y)
 			# 4B: criança pula na parada. Só de perto: o desenho de longe não tem essa animação.
 			m.animar("Man_Jump" if m.crianca and distancia_olho < 32.0 * 32.0 and randf() < 0.5 else "Man_Idle")
+		"templo" when noite or m.exausto:
+			# 4E: chegou de noite. Vai pra casa em vez de rezar.
+			if not ir(m, frente_da_casa(m), "voltar"):
+				m.esperar()
 		"templo":
 			m.estado = "rezar"
 			m.brilho.emitting = true
@@ -2726,7 +2753,7 @@ func andar(m: Morador, dt: float) -> void:
 			var normal_porta := porta - plano(m.casa.get_parent().global_position)
 			if q.distance_to(porta) <= 2.5 and (q - porta).dot(normal_porta) >= 0:
 				atravessar_porta(m, true)
-			elif noite or passa_entre_casas(m, q):
+			elif noite or m.exausto or passa_entre_casas(m, q):
 				# A porta dá para um bolsão. Entre as casas de verdade (giradas) sobra vão que a grade não vê;
 				# de noite ele entra de qualquer jeito, em vez de dormir em pé na rua.
 				atravessar_porta(m, true)
@@ -2817,6 +2844,7 @@ func atualizar(dt: float) -> void:
 		realojar()
 	atualizar_valvula(dt)
 	vila.familias.atualizar(dt)
+	vila.sono.atualizar(dt)
 	if relogio >= proxima_rodada:
 		distribuir()
 
@@ -2971,7 +2999,11 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		"em_casa":
 			# R3: só sai de casa com um destino. Carga para entregar, uma oração, ou uma tarefa que
 			# a distribuição der (ela já o tira pela frente da casa). Sem isso, descansa mais um pouco.
-			if m.carga > 0 or m.madeira > 0:
+			if m.exausto:
+				# 4E: dorme até descansar, de dia também.
+				m.sem_tarefa = true
+				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
+			elif m.carga > 0 or m.madeira > 0:
 				atravessar_porta(m, false)
 			elif m.trigo > 0:
 				# 3D: trouxe o trigo pra casa porque nenhum celeiro o aceitava. Só sai com lugar pra ele.
@@ -2993,7 +3025,10 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
 		"praca":
 			# Como em casa: só levanta com destino. A carga vai para o depósito.
-			if m.carga > 0 or m.madeira > 0:
+			if m.exausto:
+				m.sem_tarefa = true
+				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
+			elif m.carga > 0 or m.madeira > 0:
 				m.esperar()
 				decidir(m)
 			elif m.trigo > 0:
