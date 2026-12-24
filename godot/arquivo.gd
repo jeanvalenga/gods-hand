@@ -31,6 +31,9 @@ static func capturar(v) -> Dictionary:
 	cidade.familias = v.familias.dados()
 	# 3E: a refeição em andamento.
 	cidade.refeicao = v.celeiros.dados_da_refeicao()
+	# 4D: há quanto tempo a vila passa fome e se a crise já devolveu o jogo a 1×.
+	if not v.celeiros.dados_da_fome().is_empty():
+		cidade.fome = v.celeiros.dados_da_fome()
 	if t.armazem:
 		var s = v.armazens.saldo(t.armazem,"madeira")
 		cidade.entrega_tutu = {alvo=t.armazem.position, caminho=t.caminho.duplicate(), vagas=s.entradas.get(t.get_instance_id(),0)}
@@ -240,6 +243,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		v.celeiros.restaurar(v.celeiros.inicial, {comida=v.celeiros.INICIAL})
 		v.celeiros.acomodar_inicial()
 	v.celeiros.restaurar_refeicao(cidade.get("refeicao"))
+	v.celeiros.restaurar_fome(cidade.get("fome"))
 	# Saves da 3C guardavam os três campos do mapa à parte: viram campos normais (Jean, 22 dez à noite).
 	v.campos.converter_do_mapa(cidade.get("campos_iniciais"))
 	var casas: Array = v.construcao.casas_em_ordem()
@@ -476,6 +480,8 @@ static func ler(caminho: String) -> Dictionary:
 		if c.has("socorro") and not (c.socorro is int and c.socorro >= 0 and c.socorro <= load("res://campos.gd").SOCORRO):
 			return {}
 		if c.has("refeicao") and not load("res://celeiros.gd").refeicao_valida(c.refeicao):
+			return {}
+		if c.has("fome") and not load("res://celeiros.gd").fome_valida(c.fome):
 			return {}
 		if c.has("campos_iniciais") and (not c.campos_iniciais is Array or c.campos_iniciais.any(func(x): return not load("res://campos.gd").valido(x))):
 			return {}

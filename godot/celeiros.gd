@@ -3,8 +3,8 @@ extends RefCounted
 # Fase 3 · Rodada 3B (plano aprovado pelo Jean em 22 dez): a comida da cidade fica nos celeiros.
 # Cada celeiro guarda até 200 (um Saldo de "comida", como a madeira e a pedra dos armazéns). A ilha
 # começa com um celeiro pronto com 60, na frente da praça. Desde a 3D o trigo chega dos campos nas
-# costas dos aldeões (rota, partir, chegada). Desde a 3E a vila come daqui (comer): sem comida ninguém
-# nasce e o HUD avisa (alerta). A lentidão da fome é da Fase 4.
+# costas dos aldeões (rota, partir, chegada). Desde a 3E a vila come daqui (comer): sem comida nenhum
+# casal engravida e o HUD avisa (alerta). Desde a 4D a vila fica lenta aos poucos (sentir_fome).
 # Na frente de cada celeiro, até 10 grupos de sacos mostram quanto tem guardado (ideia 20): cada grupo
 # vale até 20, arredondando para cima, e só muda ao cruzar uma faixa.
 
@@ -46,15 +46,54 @@ var critica := false
 # Os testes que contam cada feixe desligam.
 var consumindo := true
 
+# --- Fome (4D) ------------------------------------------------------------------------------------
+
+# Tempo sem comida, em segundos da simulação, e o ritmo da vila em cada um: cai aos poucos até 75% aos 2 min e
+# 40% aos 5 min, e fica aí. De noite não aumenta (a vila dorme e o campo não trabalha). Com comida de novo,
+# volta tudo em até 1 min. Ninguém morre. Quem anda ou trabalha mais devagar: rotinas.folego.
+const PONTOS_DA_FOME: Array[Vector2] = [Vector2(0, 1.0), Vector2(120, 0.75), Vector2(300, 0.4)]
+const FOME_MAXIMA := 300.0
+const RECUPERACAO := 60.0
+var fome := 0.0
+# Do primeiro zero de comida até o aviso sumir. Uma volta a 1× por crise. Vai no save.
+var crise := false
+
+static func ritmo_com(tempo: float) -> float:
+	for i in range(1, PONTOS_DA_FOME.size()):
+		var a := PONTOS_DA_FOME[i - 1]
+		var b := PONTOS_DA_FOME[i]
+		if tempo <= b.x:
+			return lerpf(a.y, b.y, inverse_lerp(a.x, b.x, tempo))
+	return PONTOS_DA_FOME[-1].y
+
+# De 0,4 a 1.
+func ritmo() -> float:
+	return ritmo_com(fome)
+
+func sentir_fome(dt: float) -> void:
+	if total() > 0 or v.rotinas.moradores.is_empty() or not v.deus.sabe("fome"):
+		fome = maxf(0.0, fome - dt * FOME_MAXIMA / RECUPERACAO)
+		return
+	if not crise:
+		crise = true
+		# O jogador pode acelerar de novo: só o começo da crise mexe na velocidade.
+		if v.ritmo > 1:
+			v.definir_ritmo(1)
+	if not v.ciclo.noite():
+		fome = minf(fome + dt, FOME_MAXIMA)
+
 func comer(dt: float) -> void:
 	if dt <= 0 or not consumindo:
 		return
+	sentir_fome(dt)
 	proxima_refeicao -= dt
 	while proxima_refeicao <= 0:
 		proxima_refeicao += ENTRE_REFEICOES
 		conta += v.rotinas.moradores.size()
 		gastar(conta / POR_UNIDADE)
 		conta %= POR_UNIDADE
+		if crise and fome <= 0.0 and alerta() == "":
+			crise = false
 
 # Tira do celeiro mais cheio e segue para os outros. O que falta não vira dívida.
 func gastar(qtd: int) -> void:
@@ -102,6 +141,8 @@ func texto_do_alerta(nivel: String) -> String:
 		return ""
 	var texto := tr("COMIDA_ACABOU") if nivel == "acabou" else tr("COMIDA_POUCA") % ceili(cobertura())
 	# Um passo por vez: com campo sobrando sem gente, primeiro a gente.
+	if ritmo() < 0.995:
+		texto += "\n" + tr("FOME_RITMO") % roundi(ritmo() * 100)
 	var espere := "COMIDA_ESPERE_COLHEITA" if nivel == "acabou" else "COMIDA_COLHEITA_REPOE"
 	return texto + "\n" + tr("COMIDA_FALTAM_AGRICULTORES" if faltam_agricultores() else "COMIDA_FALTAM_CAMPOS" if faltam_campos() else espere)
 
@@ -114,7 +155,8 @@ func lugar_do_problema() -> Vector3:
 	return c.no.position
 
 func texto_da_cobertura() -> String:
-	return tr("COMIDA_DURA") % [ceili(minf(cobertura(), 999.0)), v.campos.sustentam(), v.rotinas.moradores.size()]
+	var texto := tr("COMIDA_DURA") % [ceili(minf(cobertura(), 999.0)), v.campos.sustentam(), v.rotinas.moradores.size()]
+	return texto if ritmo() >= 0.995 else texto + "\n" + tr("FOME_RITMO") % roundi(ritmo() * 100)
 
 func _init(vila: Node3D) -> void:
 	v = vila
@@ -321,6 +363,18 @@ func restaurar(n: Node3D, d: Dictionary) -> void:
 # 3E: tempo até a próxima refeição e a conta dela. Saves de antes começam uma refeição nova.
 func dados_da_refeicao() -> Dictionary:
 	return {falta = proxima_refeicao, conta = conta}
+
+# 4D: só quando há fome ou crise. Save sem o campo começa sem fome.
+func dados_da_fome() -> Dictionary:
+	return {tempo = fome, crise = crise} if fome > 0.0 or crise else {}
+
+func restaurar_fome(d: Variant) -> void:
+	fome = d.tempo if d is Dictionary else 0.0
+	crise = d.crise if d is Dictionary else false
+	critica = false
+
+static func fome_valida(d: Variant) -> bool:
+	return d is Dictionary and d.get("tempo") is float and d.tempo >= 0.0 and d.tempo <= FOME_MAXIMA and d.get("crise") is bool
 
 func restaurar_refeicao(d: Variant) -> void:
 	proxima_refeicao = d.falta if d is Dictionary else ENTRE_REFEICOES

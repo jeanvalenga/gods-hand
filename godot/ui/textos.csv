@@ -109,9 +109,10 @@ NIVEL_CIDADE,Cidade
 PAINEL_CIDADE,Madeira  %d    Pedra  %d    Comida  %d    População  %d/%d
 PAINEL_SEM_CASA,Sem casa  %d  •  dormem na praça até haver casa
 COMIDA_POUCA,Comida só pra ~%d min
-COMIDA_ACABOU,A comida acabou  •  ninguém nasce
+COMIDA_ACABOU,A comida acabou  •  sem gravidez nova
 COMIDA_FALTAM_CAMPOS,Construa mais campos de trigo
 COMIDA_ESPERE_COLHEITA,Volta com a próxima colheita
+FOME_RITMO,Vila com fome: %d%% do ritmo
 COMIDA_COLHEITA_REPOE,A próxima colheita repõe
 DICA_VER_PROBLEMA,Clique pra ver onde é
 COMIDA_DURA,Comida pra ~%d min  •  Campos alimentam ≈%d de %d

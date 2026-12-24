@@ -2475,7 +2475,7 @@ func construir_estrada(m: Morador, dt: float) -> void:
 			m.madeira -= 1
 			mostrar_pacote(m)
 		c.pagar_trecho(obra, k)
-	if c.trabalhar_trecho(obra, k, dt * (1.0 if construtor(m) else Oficios.RITMO_DO_AJUDANTE), m.corpo.position) <= 0.0 and obra.feitos[k] < c.TRABALHO_TRECHO:
+	if c.trabalhar_trecho(obra, k, dt * folego(m) * (1.0 if construtor(m) else Oficios.RITMO_DO_AJUDANTE), m.corpo.position) <= 0.0 and obra.feitos[k] < c.TRABALHO_TRECHO:
 		# Ficou longe do trecho (desvio no caminho): chega mais perto.
 		if not ir(m, c.alvo_do_trecho(obra, k), "canteiro") or m.caminho.size() <= 1:
 			m.esperar()
@@ -2555,6 +2555,14 @@ func expirou(m: Morador, dt: float) -> bool:
 func velocidade_alvo(estado: String, na_via: bool) -> float:
 	return velocidade_base(estado, na_via) * Escala.ALDEAO
 
+# 4D: quanto a pessoa rende com a fome da vila, andando e trabalhando (celeiros.ritmo). O agricultor plantando,
+# colhendo ou entregando não perde nada: é ele quem tira a vila da fome.
+var ritmo_da_vila := 1.0
+func folego(m: Morador) -> float:
+	if ritmo_da_vila >= 1.0 or (m.oficio == Oficios.AGRICULTOR and (m.campo != null or m.trigo > 0)):
+		return 1.0
+	return ritmo_da_vila
+
 # Ir rezar usa o ritmo normal, sem bônus próprio (Jean, 21 dez: antes passava do limite da corrida na rua).
 func velocidade_base(estado: String, na_via: bool) -> float:
 	match estado:
@@ -2579,6 +2587,9 @@ func andar(m: Morador, dt: float) -> void:
 	var velocidade := velocidade_alvo(m.estado, vila.construcao.ligado(p))
 	if m.crianca:
 		velocidade = CORRIDA_DE_CRIANCA if m.correndo else velocidade * PASSO_DE_CRIANCA
+	# Fugir do perigo e correr em chamas não ficam lentos.
+	if m.estado not in ["fugir", "em_chamas"]:
+		velocidade *= folego(m)
 	var correr := velocidade > 3 * Escala.ALDEAO
 	# Em cidade grande, quem está longe da câmera segue a rota ponto a ponto (mais barato e não se vê).
 	var distancia_olho := m.corpo.position.distance_squared_to(vila.camera.position)
@@ -2677,7 +2688,7 @@ func andar(m: Morador, dt: float) -> void:
 		"buscar":
 			m.estado = "trabalhar"
 			m.tempo = 2
-			m.animar("Man_Clapping")
+			m.animar("Man_Clapping", folego(m))
 		"madeira_obra", "retirar":
 			vila.suprimentos.retirar(m)
 		"entregar":
@@ -2762,6 +2773,7 @@ func atualizar(dt: float) -> void:
 		preparar_mapa()
 	relogio += dt
 	passo += 1
+	ritmo_da_vila = vila.celeiros.ritmo()
 	var olho: Vector3 = vila.camera.position
 	# Planos da tela da câmera (só em cidade grande, para a IA espaçada de quem está fora dela).
 	var tela: Array = vila.camera.get_frustum() if moradores.size() > MINIMO_PARA_ESPACAR else []
@@ -2942,15 +2954,16 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			else:
 				m.animar("Man_Idle")
 			return
-		m.animar("Man_Clapping")
-		vila.construcao.trabalhar(m.obra,dt * ritmo)
+		m.animar("Man_Clapping", folego(m))
+		vila.construcao.trabalhar(m.obra,dt * ritmo * folego(m))
 		if m.obra.feito >= m.obra.total or m.obra.get("parada", false):
 			m.esperar()
 		return
 	if m.estado == "rezar":
 		var templo: bool = m.alvo == vila.get_node("Templo").position
 		fe += minf(dt, m.tempo) * (0.18 if templo else 0.30)
-	m.tempo -= dt
+	# A fome atrasa o corte e a coleta; descanso, reza e pausa duram o mesmo.
+	m.tempo -= dt * folego(m) if m.estado == "trabalhar" else dt
 	if m.tempo > 0:
 		return
 	match m.estado:

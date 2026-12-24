@@ -447,7 +447,7 @@ func lavrar(m, dt: float) -> void:
 			else:
 				m.esperar()
 		else:
-			trabalhar(c, dt)
+			trabalhar(c, dt * r.folego(m))
 		return
 	# Carga completa, ou o resto da safra quando já não há o que ceifar.
 	if (c.feixes >= CARGA or (c.feixes > 0 and (c.estagio != DOURADO or not tem_trabalho(c)))) and levar(m):
