@@ -190,18 +190,32 @@ func testar_laranja() -> void:
 	terminar(v, comecar(v))
 	for campo in v.campos.lista:
 		campo.estagio = Campos.VERDE
-	comida(v, 20)
+	comida(v, 8)
 	r.atualizar_painel()
-	conferir(c.alerta() == "" and not r.aviso_comida.visible, "5 min exatos com campos e gente de sobra: sem aviso")
-	comida(v, 19)
+	conferir(c.alerta() == "" and not r.aviso_comida.visible, "2 min exatos com campos e gente de sobra: sem aviso")
+	comida(v, 7)
 	r.atualizar_painel()
-	conferir(c.alerta() == "critica" and tr("COMIDA_POUCA") % 5 in r.aviso_comida.text and tr("COMIDA_COLHEITA_REPOE") in r.aviso_comida.text, "Menos de 5 min: laranja mesmo com campos e gente de sobra")
+	conferir(c.alerta() == "critica" and tr("COMIDA_POUCA") % 2 in r.aviso_comida.text and tr("COMIDA_COLHEITA_REPOE") in r.aviso_comida.text, "Menos de 2 min: laranja mesmo com campos e gente de sobra")
 	var laranja: Color = r.aviso_comida.get_theme_stylebox("normal").border_color
 	conferir(laranja != ThemeDB.get_project_theme().get_stylebox("normal", "CaixaAviso").border_color and laranja != ThemeDB.get_project_theme().get_stylebox("normal", "CaixaRecusa").border_color, "O laranja tem borda própria")
+	comida(v, 11)
+	conferir(c.alerta() == "critica", "Não pisca: só some com 3 min")
+	comida(v, 12)
+	conferir(c.alerta() == "", "Com 3 min some")
+	# Faltando gente (ou campo), o limite volta a ser 5 min, com a mesma folga.
+	var lavradores: Array = r.moradores.filter(func(m): return m.oficio == "agricultor")
+	for m in lavradores:
+		v.oficios.dar(m, "construtor")
+	comida(v, 20)
+	conferir(c.alerta() == "pouca", "5 min exatos faltando agricultor: ainda amarelo")
+	comida(v, 19)
+	conferir(c.alerta() == "critica", "Menos de 5 min faltando agricultor: laranja")
 	comida(v, 23)
-	conferir(c.alerta() == "critica", "Não pisca: só some com 6 min")
-	comida(v, 24)
-	conferir(c.alerta() == "", "Com 6 min some")
+	conferir(c.alerta() == "critica", "Faltando agricultor, só some com 6 min")
+	for m in lavradores:
+		v.oficios.dar(m, "agricultor")
+	comida(v, 16)
+	conferir(c.alerta() == "" and c.alerta() == "", "Pondo os agricultores com 4 min, apaga e não volta")
 	# Descendo aos poucos, com campos bastando ou sem nenhum, nunca pula do nada (ou do amarelo) para o vermelho.
 	for com_campos in [true, false]:
 		if not com_campos:

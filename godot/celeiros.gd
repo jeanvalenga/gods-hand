@@ -35,10 +35,13 @@ const POR_UNIDADE := 48
 # campos bastam. Só a reserva não serve: com a vila grande ela vive abaixo de 10 min mesmo com sobra.
 const AVISO_ABAIXO := 10.0
 const AVISO_ATE := 12.0
-# 4D: laranja com menos de 5 min guardados, sempre, mesmo com campos e gente bastando. Some com 6 min, para
-# não piscar a cada entrega. Quando a comida acaba aos poucos, ele sempre vem antes do vermelho.
+# 4D: laranja com menos de 5 min guardados quando falta campo ou agricultor; com a produção bastando, só com
+# menos de 2 (Jean, 24 dez: a vila grande vive com pouca reserva e ele ficava aceso mais da metade do tempo).
+# Some 1 min acima do limite, para não piscar a cada entrega. Com a comida acabando aos poucos, ele sempre vem
+# antes do vermelho.
 const LARANJA_ABAIXO := 5.0
-const LARANJA_ATE := 6.0
+const LARANJA_BASTANDO := 2.0
+const LARANJA_FOLGA := 1.0
 var proxima_refeicao := ENTRE_REFEICOES
 var conta := 0
 var pouca := false
@@ -55,7 +58,7 @@ const PONTOS_DA_FOME: Array[Vector2] = [Vector2(0, 1.0), Vector2(120, 0.75), Vec
 const FOME_MAXIMA := 300.0
 const RECUPERACAO := 60.0
 var fome := 0.0
-# Do primeiro zero de comida até o aviso sumir. Uma volta a 1× por crise. Vai no save.
+# Do primeiro zero de comida até haver 6 min guardados e nenhum aviso. Uma volta a 1× por crise. Vai no save.
 var crise := false
 
 static func ritmo_com(tempo: float) -> float:
@@ -92,7 +95,8 @@ func comer(dt: float) -> void:
 		conta += v.rotinas.moradores.size()
 		gastar(conta / POR_UNIDADE)
 		conta %= POR_UNIDADE
-		if crise and fome <= 0.0 and alerta() == "":
+		# 6 min guardados e nenhum aviso. Só o aviso sumir (3 min) reabria a crise, e o 1×, a cada aperto.
+		if crise and fome <= 0.0 and cobertura() >= LARANJA_ABAIXO + LARANJA_FOLGA and alerta() == "":
 			crise = false
 
 # Tira do celeiro mais cheio e segue para os outros. O que falta não vira dívida.
@@ -125,9 +129,10 @@ func alerta() -> String:
 		critica = true
 		return "acabou"
 	var minutos := cobertura()
-	critica = minutos < (LARANJA_ATE if critica else LARANJA_ABAIXO)
 	# 4A: a produção conta os campos e os agricultores. Campo sem gente não apaga o aviso.
-	pouca = minutos < (AVISO_ATE if pouca else AVISO_ABAIXO) and v.campos.sustentam() < v.rotinas.moradores.size()
+	var basta: bool = v.campos.sustentam() >= v.rotinas.moradores.size()
+	critica = minutos < (LARANJA_BASTANDO if basta else LARANJA_ABAIXO) + (LARANJA_FOLGA if critica else 0.0)
+	pouca = minutos < (AVISO_ATE if pouca else AVISO_ABAIXO) and not basta
 	return "critica" if critica else "pouca" if pouca else ""
 
 func faltam_campos() -> bool:

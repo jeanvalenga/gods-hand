@@ -409,7 +409,7 @@ Sem comida a vila fica lenta aos poucos: 75% com 2 min, 40% com 5 min. Ninguém 
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| FOM-01 | Deixar a comida cair → amarelo, depois laranja com menos de 5 min, depois vermelho; nunca pula do nada pro vermelho | Auto OK 24/12 (consumo_test) | Ver se o laranja se distingue do amarelo na tela, e se cansa ficar aceso |
+| FOM-01 | Deixar a comida cair → amarelo, depois laranja (menos de 5 min faltando campo ou agricultor; menos de 2 com a produção bastando), depois vermelho; nunca pula do nada pro vermelho | Auto OK 24/12 (consumo_test) | Ver se o laranja se distingue do amarelo na tela, e se cansa ficar aceso |
 | FOM-02 | Clicar no aviso com um campo maduro sem gente → a câmera desliza até o campo. Sem campo, ou com campos de menos → vai pra praça. Mexer na câmera no meio para o deslize | Auto OK 24/12 (consumo_test) | Sentir a velocidade do deslize |
 | FOM-03 | Zerar a comida em 3× → volta a 1× uma vez; acelerar de novo → fica em 3× até outra crise | Auto OK 24/12 (fome_test) | |
 | FOM-04 | Ficar sem comida → o aviso mostra "Vila com fome: N% do ritmo" caindo, e todos andam, constroem e cortam mais devagar | Auto OK 24/12 (fome_test) | Ver se dá pra notar nos 75% e se nos 40% não irrita |
@@ -419,7 +419,7 @@ Sem comida a vila fica lenta aos poucos: 75% com 2 min, 40% com 5 min. Ninguém 
 | FOM-08 | Um dia inteiro sem comida → ninguém morre, as obras terminam devagar; pondo gente no campo a vila se recupera | Auto OK 24/12 (fome_test) | |
 | FOM-09 | Sem comida com alguém grávida → o bebê nasce no tempo certo; nenhuma gravidez nova; o aviso de reprodutor ou casa espera o da comida | Auto OK 24/12 (fome_test) | |
 | FOM-10 | Salvar com a vila lenta e carregar → mesmo ritmo, sem voltar a 1× outra vez. Save de antes de 24/12 à tarde → abre sem fome | Auto OK 24/12 (fome_test) | Conferir numa cópia do save do Jean |
-| FOM-11 | Partida nova reagindo aos avisos → 40 moradores em uns 58 min, sem a vila cair a 40% do ritmo | Simulado 24/12: pior ritmo 82% | Sentir se a comida dá aperto sem virar castigo |
+| FOM-11 | Partida nova reagindo aos avisos → 40 moradores em uns 58 min, sem a vila cair a 40% do ritmo | Simulado 24/12: pior ritmo 80% | Sentir se a comida dá aperto sem virar castigo |
 
 ## Alinhamento (4B.1, 23/12)
 

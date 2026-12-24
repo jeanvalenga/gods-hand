@@ -216,6 +216,17 @@ func testar_velocidade() -> void:
 	for i in 200:
 		c.comer(1.0)
 	conferir(c.total() == 0 and v.ritmo == 3 and c.crise, "Uma entrega pequena que acaba é a mesma crise")
+	for m in v.rotinas.moradores:
+		v.oficios.dar(m, Oficios.AGRICULTOR)
+	for k in 2:
+		var o := erguer(v, "Campo")
+		o.entregue = o.custo.duplicate()
+		v.construcao.trabalhar(o, o.total)
+	comida(v, 22)
+	c.fome = 0.0
+	for i in 6:
+		c.comer(1.0)
+	conferir(c.alerta() == "" and c.crise, "Aviso apagado com 5 min guardados: ainda é a mesma crise")
 	comida(v, 200)
 	for i in 61:
 		c.comer(1.0)

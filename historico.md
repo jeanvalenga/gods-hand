@@ -11,16 +11,16 @@ Pelo Claude, com o desenho aprovado pelo Jean ([ideia 22](ideias/22-plano-fase4.
 | Quem cuida da comida | 40 moradores aos | Sem comida em 80 min | Pior ritmo |
 |---|---:|---:|---:|
 | Planta antes do aviso | 58 min | 2 a 3 min | 82 a 89% |
-| Reage ao amarelo | 58 | 4 a 5 | 83 a 86% |
-| Só reage ao laranja | 58 | 9 a 10 | 84 a 85% |
+| Reage ao amarelo | 58 | 4 a 6 | 80 a 87% |
+| Só reage ao laranja | 58 | 9 a 10 | 84 a 86% |
 | Só reage ao vermelho | 61 a 65 | 19 a 23 | 40% uma vez, por 1 a 2 min |
 | Faz campo, mas fica com 3 agricultores | 58 | 24 a 26 | 69 a 75% |
 | Nunca planta | nunca (para em 22) | 66 | 40% direto |
 | Um dia inteiro sem comida, depois reage | nunca em 80 min (36 a 37) | 36 a 38 | 40%; sai do vermelho uns 12 min depois |
 
 - **Primeira noite:** quem planta passa quase sem falta (chega nela com 23 a 40 de comida e amanhece a 90% ou mais). Quem espera o laranja fica 4 min sem comida de noite, que não contam, e amanhece perto de 85%. Quem não faz nada amanhece bem e chega aos 40% aos 22,8 min.
-- **Vermelho sem laranja antes:** nenhuma vez em 21 partidas.
-- **O número que não fecha:** o laranja "sempre abaixo de 5 min" fica aceso de 54 a 58% do tempo com quem planta antes e de 73 a 77% com quem reage ao aviso, quase sempre com campos e gente bastando. A vila grande vive com 2 a 5 min de reserva. Com produção bastando, abaixo de 3 min daria 24 a 38%; abaixo de 2, 11 a 21%.
+- **Vermelho sem laranja antes:** nenhuma vez em 21 partidas, e nenhuma em mais 9 com o laranja novo.
+- **Laranja mudou no mesmo dia (Jean):** "sempre abaixo de 5 min" ficava aceso de 54 a 77% da partida, quase sempre com campos e gente bastando, porque a vila grande vive com 2 a 5 min de reserva. Agora, com a produção bastando, só abaixo de 2 min: 18% do tempo com quem planta antes e 34 a 38% com quem reage ao amarelo. Continua vindo sempre antes do vermelho (9 partidas de 80 min), 40 moradores seguem aos 58 min, e no máximo um laranja por partida durou menos de 15 s. As três primeiras linhas da tabela já são com essa regra. A crise passou a acabar com 6 min guardados, senão o 1× voltava até cinco vezes por partida.
 - **Trigo pingando segura o ritmo:** cada entrega devolve parte do ritmo, então os 40% só aparecem com zero de verdade. Olhar no balanceamento.
 - **Desempenho na nuvem, sem tela** (0d54420 e 4D): 16 moradores 0,39 e 0,41 ms por passo (mediana); 300, de 3,7 a 5,7 e de 3,9 a 5,6, dentro da variação da máquina. Medido à parte, a conta da fome custa 0,001 ms e o `folego` dos 300, 0,1 ms.
 - **`equilibrio_test`:** passou a exigir a vila acima de 75% do ritmo pra quem cuida dos campos. **Suíte nova:** `fome_test`.
