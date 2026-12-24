@@ -78,6 +78,7 @@ func soltar(lista: Array) -> void:
 func testar() -> void:
 	await testar_consumo()
 	await testar_aviso()
+	await testar_laranja()
 	await testar_campo_verde()
 	await testar_saves()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(CAMINHO))
@@ -175,8 +176,83 @@ func testar_aviso() -> void:
 	conferir(tr("COMIDA_FALTAM_CAMPOS") in r.aviso_comida.text, "Faltando campo, o vermelho pede mais campos")
 	comida(v, 9)
 	r.atualizar_painel()
-	conferir(c.alerta() == "pouca" and r.aviso_comida.get_theme_stylebox("normal").border_color == amarelo.border_color, "Chegou uma entrega: volta ao amarelo")
+	conferir(c.alerta() == "critica" and tr("COMIDA_POUCA") % 3 in r.aviso_comida.text, "Chegou uma entrega pequena: laranja")
 	conferir(tr("COMIDA_DURA") % [3, 16, 17] in c.texto_da_cobertura(), "Detalhe do painel: minutos e quantos os campos alimentam (%s)" % c.texto_da_cobertura())
+	await soltar([v])
+
+# 4D: laranja abaixo de 5 min, sempre antes do vermelho, e o clique que leva ao problema.
+func testar_laranja() -> void:
+	var v = await ilha(16)
+	var c = v.celeiros
+	var r = v.rotinas
+	v.ciclo.hora = v.ciclo.INICIO
+	terminar(v, comecar(v))
+	terminar(v, comecar(v))
+	for campo in v.campos.lista:
+		campo.estagio = Campos.VERDE
+	comida(v, 20)
+	r.atualizar_painel()
+	conferir(c.alerta() == "" and not r.aviso_comida.visible, "5 min exatos com campos e gente de sobra: sem aviso")
+	comida(v, 19)
+	r.atualizar_painel()
+	conferir(c.alerta() == "critica" and tr("COMIDA_POUCA") % 5 in r.aviso_comida.text and tr("COMIDA_COLHEITA_REPOE") in r.aviso_comida.text, "Menos de 5 min: laranja mesmo com campos e gente de sobra")
+	var laranja: Color = r.aviso_comida.get_theme_stylebox("normal").border_color
+	conferir(laranja != ThemeDB.get_project_theme().get_stylebox("normal", "CaixaAviso").border_color and laranja != ThemeDB.get_project_theme().get_stylebox("normal", "CaixaRecusa").border_color, "O laranja tem borda própria")
+	comida(v, 23)
+	conferir(c.alerta() == "critica", "Não pisca: só some com 6 min")
+	comida(v, 24)
+	conferir(c.alerta() == "", "Com 6 min some")
+	# Descendo aos poucos, com campos bastando ou sem nenhum, nunca pula do nada (ou do amarelo) para o vermelho.
+	for com_campos in [true, false]:
+		if not com_campos:
+			for campo in v.campos.lista:
+				campo.alcancavel = false
+		c.pouca = false
+		c.critica = false
+		comida(v, 60)
+		c.restaurar_refeicao(null)
+		var niveis := []
+		for i in 1000:
+			c.comer(1.0)
+			var nivel: String = c.alerta()
+			if niveis.is_empty() or niveis[-1] != nivel:
+				niveis.append(nivel)
+		conferir(niveis == (["", "critica", "acabou"] if com_campos else ["", "pouca", "critica", "acabou"]), "Ordem dos avisos (%s)" % [niveis])
+	for campo in v.campos.lista:
+		campo.alcancavel = true
+	# Clique: campo maduro sem gente, campo que não basta (praça), sem campo (praça).
+	var maduro = v.campos.lista[1]
+	maduro.estagio = Campos.DOURADO
+	conferir(v.campos.com_problema() == maduro and c.lugar_do_problema() == maduro.no.position, "O problema é o campo maduro sem ninguém")
+	r.atualizar_painel()
+	conferir(r.aviso_comida.mouse_filter == Control.MOUSE_FILTER_STOP and r.aviso_comida.tooltip_text != "", "O aviso de comida recebe o clique")
+	var clique := InputEventMouseButton.new()
+	clique.button_index = MOUSE_BUTTON_LEFT
+	clique.pressed = true
+	r.aviso_comida.gui_input.emit(clique)
+	for i in 120:
+		v.deslizar_camera(1.0 / 60)
+	conferir(Vector2(v.alvo.x, v.alvo.z).distance_to(Vector2(maduro.no.position.x, maduro.no.position.z)) < 0.5 and v.destino_da_camera == null, "A câmera desliza até o campo e para")
+	v.levar_camera(Vector3.ZERO)
+	v.vista(1)
+	conferir(v.destino_da_camera == null, "Escolher uma vista cancela o deslize")
+	maduro.alcancavel = false
+	conferir(c.lugar_do_problema() == maduro.no.position, "Campo sem caminho também é problema")
+	maduro.alcancavel = true
+	maduro.estagio = Campos.VERDE
+	povoar(v, 30)
+	conferir(c.faltam_campos() and c.lugar_do_problema() == v.oficios.marco.position, "Campos andando mas poucos: leva à praça")
+	for campo in v.campos.lista.duplicate():
+		v.construcao.demolicao.demolir(v.construcao.demolicao.alvo_em(campo.no.position))
+	conferir(v.campos.com_problema() == null and c.lugar_do_problema() == v.oficios.marco.position, "Sem campo: leva à praça")
+	# O aviso de crescimento só aparece sem aviso de comida, e o clique passa por ele.
+	v.familias.aviso = "NASCER_FALTA_CASA"
+	r.atualizar_painel()
+	conferir(tr("NASCER_FALTA_CASA") not in r.aviso_comida.text, "Com aviso de comida, o de crescimento espera")
+	comida(v, 200)
+	c.alerta()
+	r.atualizar_painel()
+	conferir(r.aviso_comida.text == tr("NASCER_FALTA_CASA") and r.aviso_comida.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Com comida, o de crescimento volta, sem clique")
 	await soltar([v])
 
 func testar_campo_verde() -> void:

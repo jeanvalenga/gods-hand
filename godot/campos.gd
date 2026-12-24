@@ -315,6 +315,28 @@ func aviso_de_gente() -> String:
 			plantio = true
 	return tr("AVISO_SEM_PLANTIO") if plantio else ""
 
+# 4D: o campo que mais explica a falta de comida: maduro sem ninguém, terra por plantar sem ninguém, sem
+# caminho, com gente de menos ou, se todos andam bem, o que colhe primeiro. Nulo sem campos.
+func com_problema() -> Campo:
+	var pior: Campo
+	var menor := INF
+	for c in lista:
+		var gente := trabalhadores(c)
+		var nota := 4.0 + falta_para_colher(c)
+		if not c.alcancavel:
+			nota = 2.0
+		elif gente == 0 and tem_trabalho(c):
+			nota = 0.0 if c.estagio == DOURADO else 1.0
+		elif gente < pedido(c):
+			nota = 3.0
+		if nota < menor:
+			menor = nota
+			pior = c
+	return pior
+
+func andando(c: Campo) -> bool:
+	return c.alcancavel and trabalhadores(c) >= pedido(c)
+
 # Chama os agricultores à toa, um por vaga: cada campo ganha o primeiro antes de algum ganhar o segundo.
 # Quem tem um campo de preferência (onde foi solto) vai pra ele, e só atende outro quando o dele não precisa.
 func convocar(livres: Array) -> void:

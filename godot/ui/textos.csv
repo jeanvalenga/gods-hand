@@ -112,6 +112,8 @@ COMIDA_POUCA,Comida só pra ~%d min
 COMIDA_ACABOU,A comida acabou  •  ninguém nasce
 COMIDA_FALTAM_CAMPOS,Construa mais campos de trigo
 COMIDA_ESPERE_COLHEITA,Volta com a próxima colheita
+COMIDA_COLHEITA_REPOE,A próxima colheita repõe
+DICA_VER_PROBLEMA,Clique pra ver onde é
 COMIDA_DURA,Comida pra ~%d min  •  Campos alimentam ≈%d de %d
 PAINEL_POPULACAO,Adultos  %d    Crianças  %d    Vagas livres  %d
 PAINEL_DEUS,✦ Fé %d   Em oração %d   Alinhamento %s

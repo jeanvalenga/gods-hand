@@ -35,9 +35,14 @@ const POR_UNIDADE := 48
 # campos bastam. Só a reserva não serve: com a vila grande ela vive abaixo de 10 min mesmo com sobra.
 const AVISO_ABAIXO := 10.0
 const AVISO_ATE := 12.0
+# 4D: laranja com menos de 5 min guardados, sempre, mesmo com campos e gente bastando. Some com 6 min, para
+# não piscar a cada entrega. Quando a comida acaba aos poucos, ele sempre vem antes do vermelho.
+const LARANJA_ABAIXO := 5.0
+const LARANJA_ATE := 6.0
 var proxima_refeicao := ENTRE_REFEICOES
 var conta := 0
 var pouca := false
+var critica := false
 # Os testes que contam cada feixe desligam.
 var consumindo := true
 
@@ -70,17 +75,21 @@ func cobertura() -> float:
 	var gente: int = v.rotinas.moradores.size()
 	return total() / (gente * v.campos.CONSUMO_POR_MINUTO) if gente > 0 else INF
 
-# "" (tudo bem), "pouca" ou "acabou".
+# "" (tudo bem), "pouca" (amarelo), "critica" (laranja) ou "acabou" (vermelho).
 func alerta() -> String:
 	if v.rotinas.moradores.is_empty():
 		pouca = false
+		critica = false
 		return ""
 	if total() <= 0:
 		pouca = true
+		critica = true
 		return "acabou"
+	var minutos := cobertura()
+	critica = minutos < (LARANJA_ATE if critica else LARANJA_ABAIXO)
 	# 4A: a produção conta os campos e os agricultores. Campo sem gente não apaga o aviso.
-	pouca = cobertura() < (AVISO_ATE if pouca else AVISO_ABAIXO) and v.campos.sustentam() < v.rotinas.moradores.size()
-	return "pouca" if pouca else ""
+	pouca = minutos < (AVISO_ATE if pouca else AVISO_ABAIXO) and v.campos.sustentam() < v.rotinas.moradores.size()
+	return "critica" if critica else "pouca" if pouca else ""
 
 func faltam_campos() -> bool:
 	return v.campos.cabem() < v.rotinas.moradores.size()
@@ -93,7 +102,16 @@ func texto_do_alerta(nivel: String) -> String:
 		return ""
 	var texto := tr("COMIDA_ACABOU") if nivel == "acabou" else tr("COMIDA_POUCA") % ceili(cobertura())
 	# Um passo por vez: com campo sobrando sem gente, primeiro a gente.
-	return texto + "\n" + tr("COMIDA_FALTAM_AGRICULTORES" if faltam_agricultores() else "COMIDA_FALTAM_CAMPOS" if faltam_campos() else "COMIDA_ESPERE_COLHEITA")
+	var espere := "COMIDA_ESPERE_COLHEITA" if nivel == "acabou" else "COMIDA_COLHEITA_REPOE"
+	return texto + "\n" + tr("COMIDA_FALTAM_AGRICULTORES" if faltam_agricultores() else "COMIDA_FALTAM_CAMPOS" if faltam_campos() else espere)
+
+# 4D: onde está o problema, para o clique no aviso: o campo parado, sem caminho ou que falta colher. Se o que
+# falta é campo, a praça.
+func lugar_do_problema() -> Vector3:
+	var c = v.campos.com_problema()
+	if c == null or (v.campos.andando(c) and faltam_campos() and not faltam_agricultores()):
+		return v.oficios.marco.position
+	return c.no.position
 
 func texto_da_cobertura() -> String:
 	return tr("COMIDA_DURA") % [ceili(minf(cobertura(), 999.0)), v.campos.sustentam(), v.rotinas.moradores.size()]

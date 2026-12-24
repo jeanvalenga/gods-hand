@@ -36,7 +36,7 @@ Parte das cores que já existem no jogo. A lista toda mora num arquivo só (o te
 | Erro / recusa (fundo e borda) | Brasa | `cb493a` | vem da barra do Tutu |
 | Erro (texto) | Brasa clara | `ffbfaa` | une `ffbfaa`, `ffbca5` |
 | Atenção (crises, amarelo) | Ouro forte | `f5bc58` | novo papel |
-| Alerta (crises, laranja) | Fogo | `e8833a` | novo |
+| Alerta (crises, laranja) | Fogo | `e8833a` | novo; texto em Fogo claro `ffc08a` (4D) |
 | Calor, tirano, Engenharia | Telha | `c9774a` | novo, das telhas |
 | Essência Divina | Centelha | `cdbbff` com brilho | novo |
 | Tutu (cartão, aprendizado) | Pelo | `f0a050` | novo, cor do gato |

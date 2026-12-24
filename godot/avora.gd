@@ -291,6 +291,7 @@ func controle(sentido: int) -> void:
 
 func vista(numero: int) -> void:
 	cancelar()
+	destino_da_camera = null
 	var delta: Vector3
 	match numero:
 		1:
@@ -323,6 +324,25 @@ func mover_camera(deslocamento: Vector3) -> void:
 	# Manter o enquadramento da vista ao atravessar desníveis.
 	var solo = solo_em(alvo)
 	alvo.y = (solo.y if solo != null else 0.0) + altura_vista
+
+# 4D: a câmera desliza até um lugar da ilha (clique num aviso), no relógio real. Mexer nela cancela.
+var destino_da_camera: Variant = null
+func levar_camera(p: Vector3) -> void:
+	destino_da_camera = Vector2(p.x, p.z)
+
+func deslizar_camera(real: float) -> void:
+	if destino_da_camera == null:
+		return
+	if ancora != null:
+		destino_da_camera = null
+		return
+	var falta: Vector2 = destino_da_camera - Vector2(alvo.x, alvo.z)
+	if falta.length() < 0.2:
+		destino_da_camera = null
+		return
+	falta *= 1.0 - exp(-7.0 * real)
+	mover_camera(Vector3(falta.x, 0, falta.y))
+	atualizar_camera()
 
 func atualizar_camera() -> void:
 	var direcao := Vector3(0, sin(inclinacao), cos(inclinacao))
@@ -1048,8 +1068,11 @@ func _physics_process(dt: float) -> void:
 		var movimento := Vector3(
 			eixo(KEY_D, KEY_A, KEY_RIGHT, KEY_LEFT), 0,
 			eixo(KEY_S, KEY_W, KEY_DOWN, KEY_UP))
+		if not movimento.is_zero_approx():
+			destino_da_camera = null
 		mover_camera(movimento.rotated(Vector3.UP, giro) * distancia * real * 0.9 * Opcoes.valor("velocidade_camera"))
 		atualizar_camera()
+	deslizar_camera(real)
 	# Revisão 3A: o céu e as janelas mudam uma vez por quadro desenhado, com o tempo somado.
 	ceu.atualizar(dt_ceu)
 	dt_ceu = 0.0

@@ -10,7 +10,7 @@ const PALETA := {
 	"Nevoa": "efffff", "Bruma": "b2cbd1", "Ouro": "ffda87", "OuroForte": "f5bc58",
 	"OuroForteHover": "ffdc85", "OuroFortePressionado": "dfa043", "OuroClaro": "ffe1a0",
 	"OuroEscuro": "c59b55", "Tinta": "102739", "Agua": "a9e9df", "Folha": "44bc87", "Brasa": "cb493a",
-	"BrasaEscura": "a63a2e", "BrasaClara": "ffbfaa", "Fogo": "e8833a", "Telha": "c9774a",
+	"BrasaEscura": "a63a2e", "BrasaClara": "ffbfaa", "Fogo": "e8833a", "FogoClaro": "ffc08a", "Telha": "c9774a",
 	"Centelha": "cdbbff", "Safira": "5aa2ee", "Rosa": "f07fb0", "Pelo": "f0a050", "Pergaminho": "f3e6c8", "Sepia": "3a2a1c", "Bronze": "a8742f",
 	"DesativadoFundo": "0d2a3a", "DesativadoBorda": "2f4a57", "DesativadoTexto": "6f8a93",
 	"Veu": "03172580", "Sombra": "03111d66", "SombraJanela": "00121c80",
@@ -91,7 +91,7 @@ func _initialize() -> void:
 	# Textos.
 	tema.set_color("font_color", "Label", cor("Nevoa"))
 	tema.set_constant("line_spacing", "Label", 6)
-	for nome in ["CaixaHUD", "CaixaHUDOuro", "CaixaHUDBruma", "CaixaAviso", "CaixaRecusa"]:
+	for nome in ["CaixaHUD", "CaixaHUDOuro", "CaixaHUDBruma", "CaixaAviso", "CaixaAlerta", "CaixaRecusa"]:
 		variacao(nome, "Label")
 	tema.set_stylebox("normal", "CaixaHUD", caixa_hud())
 	tema.set_stylebox("normal", "CaixaHUDOuro", caixa_hud())
@@ -102,6 +102,9 @@ func _initialize() -> void:
 	# 3E: aviso amarelo (pouca comida). O vermelho é a CaixaRecusa.
 	tema.set_stylebox("normal", "CaixaAviso", caixa_hud("OuroForte"))
 	tema.set_color("font_color", "CaixaAviso", cor("OuroClaro"))
+	# 4D: alerta laranja (menos de 5 min de comida).
+	tema.set_stylebox("normal", "CaixaAlerta", caixa_hud("Fogo"))
+	tema.set_color("font_color", "CaixaAlerta", cor("FogoClaro"))
 	tema.set_stylebox("normal", "CaixaRecusa", caixa_hud("Brasa"))
 	tema.set_color("font_color", "CaixaRecusa", cor("BrasaClara"))
 	variacao("Titulo", "Label")

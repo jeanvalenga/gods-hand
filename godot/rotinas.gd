@@ -260,6 +260,12 @@ func _init(cena: Node3D) -> void:
 	aviso_comida.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	aviso_comida.grow_horizontal = Control.GROW_DIRECTION_END
 	aviso_comida.hide()
+	# 4D: clicar no aviso de comida leva a câmera ao campo com problema ou à praça.
+	aviso_comida.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	aviso_comida.gui_input.connect(func(evento: InputEvent):
+		if evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT:
+			aviso_comida.accept_event()
+			vila.levar_camera(vila.celeiros.lugar_do_problema()))
 	vila.add_child(aviso_comida)
 	HUD.legenda(recado, "CaixaHUDOuro")
 	recado.name = "RecadoDaVila"
@@ -3080,8 +3086,9 @@ func mostrar_detalhe(cursor: Vector2) -> void:
 	detalhe.visible = em_cima
 	recado.visible = not em_cima and not vila.familias.recado.is_empty()
 
-# 3E: amarelo com pouca comida e campos de menos, vermelho sem comida (param os nascimentos; a fome é da
-# Fase 4). As bordas seguem o guia de estilo (crise).
+# 3E: amarelo com pouca comida e campos de menos, vermelho sem comida. 4D: laranja abaixo de 5 min. As bordas
+# seguem o guia de estilo (crise). Um aviso só por vez: comida, campo parado, crescimento.
+const CAIXA_DO_ALERTA := {pouca = "CaixaAviso", critica = "CaixaAlerta", acabou = "CaixaRecusa"}
 func mostrar_aviso_comida() -> void:
 	var nivel: String = vila.celeiros.alerta()
 	# 4A: trigo pronto (ou campo por plantar) sem agricultor avisa antes de a comida ficar curta.
@@ -3092,7 +3099,10 @@ func mostrar_aviso_comida() -> void:
 	if not aviso_comida.visible:
 		return
 	aviso_comida.text = vila.celeiros.texto_do_alerta(nivel) if nivel != "" else (campo_parado if campo_parado != "" else tr(crescer))
-	aviso_comida.theme_type_variation = "CaixaRecusa" if nivel == "acabou" else "CaixaAviso"
+	aviso_comida.theme_type_variation = CAIXA_DO_ALERTA.get(nivel, "CaixaAviso")
+	# O aviso de crescimento não tem lugar para mostrar: o clique passa por ele.
+	aviso_comida.mouse_filter = Control.MOUSE_FILTER_STOP if crescer == "" else Control.MOUSE_FILTER_IGNORE
+	aviso_comida.tooltip_text = tr("DICA_VER_PROBLEMA") if crescer == "" else ""
 	aviso_comida.position = painel.position + Vector2(0, painel.get_combined_minimum_size().y + 6)
 	aviso_comida.reset_size()
 
