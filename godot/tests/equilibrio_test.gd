@@ -144,6 +144,7 @@ func simular(semente: int, cena: bool) -> void:
 	var tempos := {}
 	var casas := 0
 	var sem_comida := 0
+	var pior_ritmo := 1.0
 	var primeira_falta := INF
 	var primeira_entrega := INF
 	var inicio: int = r.moradores.size()
@@ -189,6 +190,7 @@ func simular(semente: int, cena: bool) -> void:
 		v._physics_process(DT)
 		if v.celeiros.total() > guardada and primeira_entrega == INF:
 			primeira_entrega = i*DT
+		pior_ritmo = minf(pior_ritmo, v.celeiros.ritmo())
 		if v.celeiros.total() == 0:
 			sem_comida += 1
 			primeira_falta = minf(primeira_falta, i*DT)
@@ -210,9 +212,10 @@ func simular(semente: int, cena: bool) -> void:
 	print("Informativo: espera partida %.2f%% ativa %.2f%% ociosidade %.2f%%" % [100.0*espera/maxi(1,passos),100.0*espera/maxi(1,ativos),100.0*ociosos/vagas])
 	print("RESULTADO ",semente," ",marcos," casas ",casas," população final ",r.moradores.size())
 	print("Comida: primeira entrega %.1f min, primeira falta %.1f min, %.1f min sem comida até os 40, %d campos, ofícios %s" % [primeira_entrega/60,primeira_falta/60,sem_comida*DT/60,v.campos.lista.size(),v.oficios.contar()])
+	print("Fome: pior ritmo da vila %d%%" % roundi(pior_ritmo*100))
 	if not cena:
 		# 4C: só casal com reprodutor tem filho. Meta aprovada: 40 moradores entre 40 e 60 min (na 4B, 21 a 22). Faltar uns
-		# minutos de comida é esperado: a fome é da 4D.
+		# minutos de comida é esperado. 4D: quem cuida dos campos nunca deixa a vila abaixo de 75% do ritmo.
 		# Com --sem-designar o jogador esqueceu os ofícios: só mede, porque atrasar e faltar comida é o esperado.
 		if inicio != 16:
 			push_error("Semente %d: esperado início com 16" % semente)
@@ -223,6 +226,9 @@ func simular(semente: int, cena: bool) -> void:
 		else:
 			if primeira_entrega >= primeira_falta or sem_comida*DT > 300:
 				push_error("Semente %d: a primeira colheita tem de chegar antes de a comida acabar, com menos de 5 min de falta até os 40" % semente)
+				sucesso = false
+			if pior_ritmo < 0.75:
+				push_error("Semente %d: a fome não pode passar de 75%% para quem cuida dos campos" % semente)
 				sucesso = false
 			if tempo_40 < 40*60 or tempo_40 > 60*60:
 				push_error("Semente %d: esperado 40 moradores entre 40 e 60 min" % semente)

@@ -233,6 +233,10 @@ func testar_laranja() -> void:
 	for i in 120:
 		v.deslizar_camera(1.0 / 60)
 	conferir(Vector2(v.alvo.x, v.alvo.z).distance_to(Vector2(maduro.no.position.x, maduro.no.position.z)) < 0.5 and v.destino_da_camera == null, "A câmera desliza até o campo e para")
+	v.levar_camera(Vector3(170, 0, 0))
+	for i in 200:
+		v.deslizar_camera(1.0 / 60)
+	conferir(v.destino_da_camera == null, "Lugar além do limite da câmera: para no limite")
 	v.levar_camera(Vector3.ZERO)
 	v.vista(1)
 	conferir(v.destino_da_camera == null, "Escolher uma vista cancela o deslize")

@@ -2531,7 +2531,8 @@ func expirou(m: Morador, dt: float) -> bool:
 		m.distancia_restante = distancia
 		m.sem_progresso = 0
 	else:
-		m.sem_progresso += dt
+		# Com fome o passo é mais curto: o prazo estica junto.
+		m.sem_progresso += dt * folego(m)
 	# Uma curva muito fechada pode fazer o alvo voltar ao próprio aldeão.
 	# Refazer uma vez até o destino já reservado, sem renovar o prazo.
 	if m.sem_progresso >= 1.5 and not m.retomando and not m.caminho.is_empty() and m.estado not in ["entrar", "sair"]:
@@ -2556,10 +2557,10 @@ func velocidade_alvo(estado: String, na_via: bool) -> float:
 	return velocidade_base(estado, na_via) * Escala.ALDEAO
 
 # 4D: quanto a pessoa rende com a fome da vila, andando e trabalhando (celeiros.ritmo). O agricultor plantando,
-# colhendo ou entregando não perde nada: é ele quem tira a vila da fome.
+# colhendo ou entregando não perde nada: é ele quem tira a vila da fome. O livre que traz os 4 de socorro também não.
 var ritmo_da_vila := 1.0
 func folego(m: Morador) -> float:
-	if ritmo_da_vila >= 1.0 or (m.oficio == Oficios.AGRICULTOR and (m.campo != null or m.trigo > 0)):
+	if ritmo_da_vila >= 1.0 or m.socorro or (m.oficio == Oficios.AGRICULTOR and (m.campo != null or m.trigo > 0)):
 		return 1.0
 	return ritmo_da_vila
 
@@ -3114,7 +3115,8 @@ func mostrar_aviso_comida() -> void:
 	aviso_comida.text = vila.celeiros.texto_do_alerta(nivel) if nivel != "" else (campo_parado if campo_parado != "" else tr(crescer))
 	aviso_comida.theme_type_variation = CAIXA_DO_ALERTA.get(nivel, "CaixaAviso")
 	# O aviso de crescimento não tem lugar para mostrar: o clique passa por ele.
-	aviso_comida.mouse_filter = Control.MOUSE_FILTER_STOP if crescer == "" else Control.MOUSE_FILTER_IGNORE
+	# Arrastando ou girando a câmera, ele também não segura o mouse.
+	aviso_comida.mouse_filter = Control.MOUSE_FILTER_STOP if crescer == "" and Input.get_mouse_button_mask() == 0 else Control.MOUSE_FILTER_IGNORE
 	aviso_comida.tooltip_text = tr("DICA_VER_PROBLEMA") if crescer == "" else ""
 	aviso_comida.position = painel.position + Vector2(0, painel.get_combined_minimum_size().y + 6)
 	aviso_comida.reset_size()

@@ -136,6 +136,11 @@ func testar_quem_fica_lento() -> void:
 	m.campo = campo
 	conferir(r.folego(m) == 1.0, "Agricultor no campo: ritmo normal")
 	m.campo = null
+	v.oficios.dar(m, Oficios.CONSTRUTOR)
+	m.socorro = true
+	conferir(r.folego(m) == 1.0, "Livre trazendo o trigo do socorro: ritmo normal")
+	m.socorro = false
+	v.oficios.dar(m, Oficios.AGRICULTOR)
 	m.trigo = 9
 	conferir(r.folego(m) == 1.0, "Agricultor entregando: ritmo normal")
 	m.trigo = 0

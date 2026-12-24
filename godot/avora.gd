@@ -328,7 +328,8 @@ func mover_camera(deslocamento: Vector3) -> void:
 # 4D: a câmera desliza até um lugar da ilha (clique num aviso), no relógio real. Mexer nela cancela.
 var destino_da_camera: Variant = null
 func levar_camera(p: Vector3) -> void:
-	destino_da_camera = Vector2(p.x, p.z)
+	# Os mesmos limites de mover_camera, senão o deslize nunca chegaria.
+	destino_da_camera = Vector2(clampf(p.x, -150, 150), clampf(p.z, -150, 150))
 
 func deslizar_camera(real: float) -> void:
 	if destino_da_camera == null:
