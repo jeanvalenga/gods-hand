@@ -7,7 +7,7 @@ const Arquivo = preload("res://arquivo.gd")
 const Oficios = preload("res://oficios.gd")
 const DT := 0.1
 const CASOS := ["testar_comeco", "testar_soltar", "testar_parentesco", "testar_dois_e_duas", "testar_viuvo", "testar_camas",
-	"testar_criancas_nao_rezam", "testar_avisos",
+	"testar_criancas_nao_rezam", "testar_secreta", "testar_secreta_na_vida", "testar_secreta_familia", "testar_secreta_espera", "testar_avisos",
 	"testar_mais", "testar_save", "testar_save_antigo"]
 var sucesso := true
 var casos := 0
@@ -441,6 +441,142 @@ func testar_criancas_nao_rezam() -> void:
 	conferir(not rezou and brincou, "Em 5 min, criança nenhuma reza, e elas passeiam")
 	conferir(v.deus.ATOS.arremesso_crianca <= 3 * v.deus.ATOS.arremesso and v.deus.ATOS.mar_crianca < v.deus.ATOS.mar, "Arremessar criança pesa mais que adulto")
 	await fim(v)
+
+# --- Criança secreta ---------------------------------------------------------------------------------
+
+# Tudo o que a interface mostra e que não pode denunciar a criança.
+func pistas(v) -> Array:
+	v.rotinas.atualizar_painel()
+	return [v.familias.aviso, v.familias.recado, v.rotinas.aviso_comida.visible, v.rotinas.recado.visible]
+
+func testar_secreta() -> void:
+	var v = await ilha()
+	var f = v.familias
+	var g := gente(v, 5, 0)
+	for m in g:
+		v.oficios.dar(m, Oficios.LENHADOR)
+	conferir(not f.tem_saida(), "Cinco homens: não há casal possível nem trocando de ofício")
+	passar(v, 175.0)
+	conferir(criancas(v).is_empty(), "Antes de 3 min, nada")
+	var antes := pistas(v)
+	passar(v, 35.0)
+	var filha = criancas(v)[0] if not criancas(v).is_empty() else null
+	conferir(filha != null and criancas(v).size() == 1, "Com 3 min, uma criança")
+	conferir(filha.mulher and filha.pais.size() == 1 and g.any(func(m): return not f.parentes(m, filha)), "Menina, filha de um deles, e outro pode ser par dela")
+	conferir(pistas(v) == antes and antes == ["", "", false, false], "Nenhum aviso, recado ou caixa na tela %s" % [pistas(v)])
+	conferir("secret" not in v.rotinas.texto_ocupacao(filha.casa.get_parent()).to_lower() and v.rotinas.texto_ocupacao(filha.casa.get_parent()).ends_with("•  1 criança"), "A casa mostra só uma criança, como qualquer outra")
+	passar(v, 500.0)
+	conferir(v.rotinas.moradores.size() == 6, "Enquanto ela cresce, não vem outra")
+	# Ela morre logo: espera o intervalo inteiro.
+	var w = await ilha()
+	gente(w, 4, 0)
+	passar(w, 215.0)
+	var nasceu: float = w.ciclo.simulado
+	matar(w, criancas(w)[0])
+	passar(w, 60.0)
+	conferir(criancas(w).is_empty(), "Perdeu a criança: a próxima não vem na hora")
+	passar(w, 400.0, func(): return not criancas(w).is_empty())
+	conferir(criancas(w).size() == 1 and w.ciclo.simulado - nasceu >= 270.0, "Vem depois do intervalo (%.0f s)" % (w.ciclo.simulado - nasceu))
+	w.queue_free()
+	# Salvar e abrir no meio da espera não zera nem adianta.
+	w = await ilha()
+	gente(w, 4, 0)
+	passar(w, 120.0)
+	var d: Dictionary = Arquivo.capturar(w)
+	var x = await ilha(0)
+	Arquivo.restaurar(x, d)
+	passar(x, 60.0)
+	conferir(criancas(x).is_empty(), "Aberto com 2 min de espera: 1 min depois ainda não")
+	passar(x, 45.0)
+	conferir(criancas(x).size() == 1, "Mas logo em seguida sim: a espera foi salva")
+	x.queue_free()
+	w.queue_free()
+	await fim(v)
+
+# Do bloqueio até a vila voltar a crescer sozinha, com o jogador só dando o ofício.
+func testar_secreta_na_vida() -> void:
+	for semente in 4:
+		var v = await ilha()
+		seed(100 + semente)
+		var g := gente(v, 3 if semente % 2 == 0 else 0, 0 if semente % 2 == 0 else 3)
+		passar(v, 215.0 + 610.0)
+		var jovem = v.rotinas.moradores.filter(func(m): return m not in g)[0]
+		v.oficios.dar(jovem, Oficios.REPRODUTOR)
+		passar(v, 480.0)
+		conferir(not jovem.crianca and jovem.par in g and criancas(v).size() == 1 and pares_certos(v), "Semente %d: ela cresce, forma casal com quem não é da família e nasce um bebê normal" % semente)
+		v.queue_free()
+		await process_frame
+	casos += 1
+
+func testar_secreta_familia() -> void:
+	# Pai e filho: a criança não pode ser de nenhum dos dois.
+	var v = await ilha()
+	var f = v.familias
+	var g := gente(v, 2, 0)
+	g[1].pais.assign([g[0].id])
+	passar(v, 215.0)
+	conferir(criancas(v).size() == 1 and criancas(v)[0].mulher and criancas(v)[0].pais.is_empty() and f.tem_saida(), "Só pai e filho: menina sem parentesco com eles")
+	# Um adulto só: a primeira é filha dele; a segunda, de fora, forma casal com ela.
+	g = gente(v, 1, 0)
+	f.sem_saida_desde = -1.0
+	f.proxima_secreta = 0.0
+	passar(v, 215.0)
+	var primeira = criancas(v)[0]
+	conferir(criancas(v).size() == 1 and primeira.pais == [g[0].id] and not f.tem_saida(), "Um homem sozinho: a primeira é filha dele")
+	passar(v, 400.0, func(): return criancas(v).size() == 2)
+	var segundo = criancas(v).back()
+	conferir(criancas(v).size() == 2 and segundo.mulher != primeira.mulher and not f.parentes(primeira, segundo) and f.tem_saida(), "O segundo, de outro sexo e sem parentesco, pode ser par dela")
+	passar(v, 600.0)
+	conferir(v.rotinas.moradores.size() == 3, "E para por aí")
+	# Só crianças: sem adulto não nasce ninguém (refugiados são da 4F).
+	so_estes(v, [v.rotinas.moradores[1]])
+	f.definir(v.rotinas.moradores[0], true, 0.0)
+	f.sem_saida_desde = -1.0
+	f.proxima_secreta = 0.0
+	passar(v, 400.0)
+	conferir(v.rotinas.moradores.size() == 1, "Sem adulto nenhum, a criança secreta não vem")
+	# Casas cheias: nasce mesmo assim e espera casa.
+	await fim(v)
+
+# Tudo que o jogador resolve sozinho não dispara.
+func testar_secreta_espera() -> void:
+	for caso in ["sem reprodutor", "sem comida", "sem casa", "crescendo", "grávida"]:
+		var v = await ilha()
+		var g := gente(v, 3, 1)
+		match caso:
+			"sem comida":
+				# Só homens, mas a vila sem comida: espera o jogador produzir.
+				so_estes(v, g.slice(0, 3))
+				v.celeiros.saldo(v.celeiros.inicial).quantidade = 0
+			"sem casa":
+				var casas: Array = v.construcao.casas_em_ordem()
+				for casa in casas:
+					if casa != casas[0]:
+						v.construcao.demolicao.demolir({predio = casa, obra = {}})
+			"crescendo":
+				v.familias.definir(g[3], true, 0.0)
+			"grávida":
+				# O único casal: ele morre com ela grávida e os outros são filhos dela.
+				casal(v, g[0], g[3], v.construcao.casas_em_ordem()[0])
+				v.familias.engravidar()
+				matar(v, g[0])
+				for k in [1, 2]:
+					g[k].pais.assign([g[3].id])
+				passar(v, 300.0)
+				conferir(v.rotinas.moradores.size() == 3 and v.familias.sem_saida_desde < 0.0, "Com uma gravidez, espera o bebê")
+				v.queue_free()
+				await process_frame
+				continue
+		var antes: int = v.rotinas.moradores.size()
+		passar(v, 560.0)
+		conferir(v.rotinas.moradores.size() == antes, "Vila %s: a criança secreta não vem" % caso)
+		if caso == "sem comida":
+			v.celeiros.saldo(v.celeiros.inicial).quantidade = 60
+			passar(v, 35.0)
+			conferir(criancas(v).size() == 1, "Voltou a comida, vem")
+		v.queue_free()
+		await process_frame
+	casos += 1
 
 # --- Interface ---------------------------------------------------------------------------------------
 

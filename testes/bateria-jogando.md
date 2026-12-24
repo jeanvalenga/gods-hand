@@ -400,6 +400,7 @@ Tempos provisórios: 1 min pra formar casal, 6 de gravidez, 3 de recuperação, 
 | CAS-11 | Acompanhar crianças no templo e na praça → nunca rezam, só passeiam e brincam | Auto OK 24/12 (casais_test) | |
 | CAS-12 | Aba Ofícios e aldeão na mão → aura rosa com coração no reprodutor; o + do reprodutor pega um livre e já dá um par | Auto OK 24/12 (casais_test); imagem da nuvem OK | Conferir a leitura na tela |
 | CAS-13 | Salvar e carregar no meio de uma gravidez e de um luto → mesmos pares, pais e tempos. Save de antes de 24/12 → abre, dois livres viram reprodutores com um recado | Auto OK 24/12 (casais_test) | Conferir numa cópia do save do Jean |
+| CAS-14 | Interno, o jogador não sabe: deixar só homens (ou só mulheres, ou uma família só) → em 3 min aparece uma criança numa casa, **sem aviso, recado nem mudança nos textos**; a vila volta a ter casal quando ela cresce | Auto OK 24/12 (casais_test) | |
 | CAS-15 | Partida inteira seguindo os avisos → 40 moradores entre 40 e 60 min | Simulado: 58 min com 1 reprodutor a cada 5 adultos, 48 com 1 a cada 4 | Sentir se o meio da partida fica parado |
 
 ## Alinhamento (4B.1, 23/12)

@@ -293,15 +293,12 @@ func texto_do_par(m) -> String:
 		return ""
 	return v.tr("PAR_LUTO") if m.luto_ate > agora() else v.tr("PAR_PROCURA")
 
-# --- Aviso de crescimento --------------------------------------------------------------------------
+# --- Criança secreta -------------------------------------------------------------------------------
 
-# Há reprodutor, mas nenhum forma casal nem tem com quem: quem serve já está casado com outro. O jogador resolve dando
-# o ofício a alguém de um casal.
-func reprodutores_sem_par() -> bool:
-	var fila: Array = v.rotinas.moradores.filter(func(m): return not m.crianca and (m.oficio == "reprodutor" or m.par != null))
-	if fila.any(func(m): return com_reprodutor(m) or m.gravida_ate >= 0.0):
-		return false
-	return fila.all(func(m): return m.oficio != "reprodutor" or (m.luto_ate <= agora() and melhor_par(m) == null))
+# Há como nascer mais alguém: uma gravidez, ou um homem e uma mulher sem parentesco, já crescidos ou crescendo. Casa,
+# comida e ofício o jogador resolve sozinho, então não contam.
+func tem_saida() -> bool:
+	return v.rotinas.moradores.any(func(m): return m.gravida_ate >= 0.0) or ha_casal_possivel(v.rotinas.moradores)
 
 func ha_casal_possivel(gente: Array) -> bool:
 	var homens := []
@@ -313,6 +310,65 @@ func ha_casal_possivel(gente: Array) -> bool:
 			if not parentes(h, m):
 				return true
 	return false
+
+# O jogador nunca é informado: nada de aviso, recado, dica ou número diferente por causa dela.
+func conferir_saida() -> void:
+	if agora() < proxima_saida:
+		return
+	proxima_saida = agora() + ENTRE_CONFERENCIAS_DE_SAIDA
+	if tem_saida():
+		sem_saida_desde = -1.0
+		return
+	if sem_saida_desde < 0.0:
+		sem_saida_desde = agora()
+	if agora() - sem_saida_desde < ESPERA_SECRETA or agora() < proxima_secreta or v.celeiros.total() <= 0 or not v.deus.sabe("familias"):
+		return
+	if criar_secreta():
+		proxima_secreta = agora() + ENTRE_SECRETAS
+		sem_saida_desde = -1.0
+
+func criar_secreta() -> bool:
+	var gente: Array = v.rotinas.moradores
+	var adultos_: Array = gente.filter(func(m): return not m.crianca and v.oficios.disponivel(m))
+	# Sem nenhum adulto, só os refugiados (4F).
+	if adultos_.is_empty():
+		return false
+	adultos_.shuffle()
+	var pais: Array[int] = []
+	var menina = null
+	var perto = adultos_[0]
+	# Filha ou filho de alguém que tenha, na vila, um par possível para a criança fora da família dela.
+	for m in adultos_:
+		var par = gente.filter(func(x): return x != m and not parentes(x, m))
+		if not par.is_empty():
+			perto = m
+			pais = [m.id]
+			menina = not par.pick_random().mulher
+			break
+	if menina == null:
+		# Todos da mesma família: a criança não é filha de ninguém dela. Com um adulto só na vila, a primeira é filha
+		# dele e a próxima, sem parentesco, forma o casal com ela.
+		var outros := gente.filter(func(x): return x != perto)
+		if outros.is_empty():
+			pais = [perto.id]
+			menina = not perto.mulher
+		else:
+			menina = not outros.pick_random().mulher
+	var lares := censo()
+	var casa: Node3D = perto.casa.get_parent() if perto.casa else null
+	if casa == null or not cabe(casa, lares[casa]):
+		casa = vaga_de_crianca(perto.corpo.position, lares)
+	return nascer(casa, pais, menina, perto.corpo.position) != null
+
+# --- Aviso de crescimento --------------------------------------------------------------------------
+
+# Há reprodutor, mas nenhum forma casal nem tem com quem: quem serve já está casado com outro. O jogador resolve dando
+# o ofício a alguém de um casal.
+func reprodutores_sem_par() -> bool:
+	var fila: Array = v.rotinas.moradores.filter(func(m): return not m.crianca and (m.oficio == "reprodutor" or m.par != null))
+	if fila.any(func(m): return com_reprodutor(m) or m.gravida_ate >= 0.0):
+		return false
+	return fila.all(func(m): return m.oficio != "reprodutor" or (m.luto_ate <= agora() and melhor_par(m) == null))
 
 # Antes de a vila parar de crescer, com a causa. Sem comida já há o aviso vermelho. Sem um casal possível entre os
 # adultos, nada é dito: não há o que o jogador faça, e um aviso que aparecesse com a criança secreta a denunciaria.
@@ -408,6 +464,7 @@ func conferir_criancas() -> void:
 func conferir_casais() -> void:
 	procurar_pares()
 	engravidar()
+	conferir_saida()
 	conferir_aviso()
 
 func conferir_moradia() -> void:
