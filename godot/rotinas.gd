@@ -2011,7 +2011,10 @@ func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estad
 	m.distancia_restante = INF
 	m.animar("Man_Run" if estado in ["fugir", "em_chamas"] else "Man_Walk")
 
+# Criança não reza (Jean, 23 dez). Todo caminho até a oração passa por aqui.
 func rezar_perto(m: Morador) -> bool:
+	if m.crianca:
+		return false
 	var templo: Node3D = vila.get_node("Templo")
 	var local := templo
 	var p := plano(m.corpo.position)
