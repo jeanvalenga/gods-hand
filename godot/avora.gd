@@ -96,9 +96,12 @@ var celeiros = preload("res://celeiros.gd").new(self)
 # 3C: campos de trigo (os três do mapa e os construídos).
 var campos = preload("res://campos.gd").new(self)
 var lenha = preload("res://madeira.gd").new(self)
+# Colher o trigo segurando o clique no campo dourado.
+var colheita = preload("res://colheita_mao.gd").new(self)
 # 4A: ofícios, o marco da praça e a cor de cada um no chão.
 var oficios = preload("res://oficios.gd").new(self)
 # 4B: idade, sexo e quem mora onde.
+var recanto = preload("res://recanto.gd").new(self)
 var familias = preload("res://familias.gd").new(self)
 # 4E: cansaço e sono.
 var sono = preload("res://sono.gd").new(self)
@@ -376,6 +379,7 @@ func interromper_gesto() -> void:
 	construcao.pendente = false
 	construcao.copiando = false
 	milagres.pressionou = false
+	colheita.parar()
 
 func _input(event: InputEvent) -> void:
 	if is_processing_unhandled_input() and event is InputEventMouse and not get_viewport().get_visible_rect().has_point(event.position):
@@ -740,10 +744,11 @@ func remover_arvore(arvore: Node3D) -> void:
 
 # O menu do Tutu não ocupa a mão. A pausa fecha o painel de interação.
 func mao_vazia() -> bool:
-	return segurado == null and construcao.tipo == "" and milagres.escolha == "" and ancora == null
+	return segurado == null and construcao.tipo == "" and milagres.escolha == "" and ancora == null and not colheita.ativa
 
 func cancelar(restaurar := false) -> void:
 	tutu.menu.hide()
+	colheita.parar()
 	milagres.cancelar()
 	construcao.cancelar()
 	eventos.clear()
@@ -865,6 +870,10 @@ func mouse(event: InputEventMouse) -> void:
 	cursor = event.position
 	# Qualquer evento do mouse no mundo (mexer ou clicar) traz a posição de verdade.
 	congelado_ate_mexer = false
+	if colheita.ativa and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		colheita.parar()
+		if not event.pressed:
+			return
 	if not aguardar_pressao and event is InputEventMouseMotion and chacoalhou(event):
 		return
 	if event is InputEventMouseButton and not segurado and ancora == null:
@@ -929,8 +938,11 @@ func mouse(event: InputEventMouse) -> void:
 				vista_no_clique = camera.global_transform
 				historico.clear()
 				amostrar(chao)
-			elif not oficios.clicar(chao) and not construcao.copiar(chao):
-				ancora = chao
+			elif not oficios.clicar(chao):
+				if construcao.copiar(chao):
+					colheita.armar(chao)
+				else:
+					ancora = chao
 		elif not event.pressed:
 			ancora = null
 	elif event.pressed:
@@ -944,7 +956,7 @@ func mouse(event: InputEventMouse) -> void:
 # M4: com a árvore na mão e sem clique, chacoalhar solta a árvore deitada.
 # Girar a câmera (direito ou central) e arrastar o mapa não contam.
 func chacoalhou(event: InputEventMouseMotion) -> bool:
-	var arvore := na_mao and apertou_em < 0
+	var arvore: bool = na_mao and apertou_em < 0 and not colheita.ativa
 	if (construcao.tipo == "" and not arvore) or ancora != null or event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
 		chacoalho.zerar()
 		return false
@@ -977,7 +989,7 @@ func largar(chao: Vector3) -> void:
 	amostrar(chao)
 	var impulso := impulso_do_arrasto()
 	if impulso.is_zero_approx():
-		if suprimentos.entregar_da_mao(chao):
+		if colheita.entregar_da_mao(chao) or suprimentos.entregar_da_mao(chao):
 			return
 		# 4A: só solto com a mão parada ele ganha o ofício do lugar.
 		oficios.soltar(segurado, chao)
@@ -1052,6 +1064,7 @@ func _physics_process(dt: float) -> void:
 	milagres.atualizar(dt)
 	# 3C: o trigo cresce no tempo da simulação, de dia e de noite.
 	campos.atualizar(dt)
+	colheita.colher(dt, chao_do_quadro)
 	# 3E: a vila come do celeiro.
 	celeiros.comer(dt)
 	simular_aldeoes(dt)
@@ -1067,6 +1080,8 @@ func _physics_process(dt: float) -> void:
 		mouse(evento)
 	eventos.clear()
 	plantar_se_segurou()
+	if colheita.armada or apertou_em >= 0:
+		colheita.conferir_gesto(terreno())
 	if com_foco and ancora == null:
 		if construcao.tipo in ["", "Estrada", construcao.MARTELO]:
 			giro += (int(Input.is_key_pressed(KEY_Q)) - int(Input.is_key_pressed(KEY_E))) * real * 1.6 * Opcoes.valor("velocidade_camera")
@@ -1099,7 +1114,7 @@ func _physics_process(dt: float) -> void:
 	# Revisão do GPTÉCO da 3C.1: com o menu de construções aberto, nada do mundo acende nem mostra dica
 	# (o estoque do armazém cobria o custo dos cartões).
 	var catalogo_aberto: bool = construcao.catalogo.aberto()
-	if chao != null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto:
+	if chao != null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto and not colheita.ativa:
 		destacar(escolher(chao))
 	else:
 		destacar(null)
@@ -1130,6 +1145,8 @@ func _physics_process(dt: float) -> void:
 		var dica_oficio: String = oficios.dica(chao if livre else null, iluminado if livre else null, cursor, real)
 		if not dica_oficio.is_empty():
 			texto_casa = dica_oficio
+	if colheita.tem_trigo():
+		texto_casa = colheita.texto(chao)
 	oficios.painel.atualizar()
 	if not texto_casa.is_empty():
 		construcao.aviso.text = texto_casa
@@ -1142,6 +1159,7 @@ func _physics_process(dt: float) -> void:
 		amostrar(chao)
 		chao = destino(chao)
 	mao.atualizar(self,chao,real)
+	colheita.animar(real)
 	milagres.seguir_mao()
 
 func simular_aldeoes(dt: float) -> void:
@@ -1282,7 +1300,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 		if lote_embaixo == null and fisica and objeto in caixas:
 			em_cima = rotinas.plano(objeto.to_global(caixas[objeto].get_center()))
 			lote_embaixo = predio_embaixo(em_cima, 0.1)
-		if lote_embaixo != null:
+		if lote_embaixo != null and (pedra or not recanto.da_pro_tutu(Vector2(solo.x, solo.z))):
 			var lado = lugar_ao_lado(lote_embaixo, em_cima, 1.0, objeto)
 			if lado != null:
 				objeto.position = lado
@@ -1309,7 +1327,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 	if fonte and not pedra:
 		lenha.liberar(objeto)
 		if p.distance_to(rotinas.plano(tutu.corpo.position)) < 3.8:
-			tutu.animacao.reagir("comer")
+			tutu.comer()
 			remover_arvore(objeto)
 			return
 		if fisica:
@@ -1415,16 +1433,25 @@ func solidos_dos_lotes() -> Dictionary:
 			centro = predio.global_transform * caixa.get_center(),
 			meia = caixa.size * escala * 0.5,
 		}
+		# Lote aberto: além da caixa inteira (nada fica largado lá dentro), as coisas sólidas uma a uma.
+		if recanto.aberto(lote_dele):
+			_solidos[lote_dele].partes = recanto.partes()
 	return _solidos
 
 # Item 19: o retângulo (de uma caixa, alinhado ao mundo) encosta no prédio de verdade? Prédio pronto vale
 # pela caixa girada dele; os outros lotes, pelo retângulo. Teste de eixos separadores em 2D.
-func bate_no_lote(lote: Rect2, area: Rect2) -> bool:
+# `gente`: num lote aberto, uma pessoa só bate no que é sólido; pedra, árvore e pilha, no lote todo.
+func bate_no_lote(lote: Rect2, area: Rect2, gente := false) -> bool:
 	if not lote.intersects(area):
 		return false
 	var s = solidos_dos_lotes().get(lote)
 	if s == null:
 		return true
+	if gente and s.has("partes"):
+		return s.partes.any(func(parte): return bate_na_caixa(parte, area))
+	return bate_na_caixa(s, area)
+
+func bate_na_caixa(s: Dictionary, area: Rect2) -> bool:
 	var c := Vector2(s.centro.x, s.centro.z)
 	var u := Vector2(s.giro.x.x, s.giro.x.z).normalized()
 	var w := Vector2(s.giro.z.x, s.giro.z.z).normalized()
@@ -1520,15 +1547,15 @@ func dentro_de_predio(ponto: Vector3) -> Dictionary:
 	for lote: Rect2 in solidos_dos_lotes():
 		if not lote.has_point(p):
 			continue
-		var s: Dictionary = _solidos[lote]
-		var topo: float = s.centro.y + s.meia.y
-		if ponto.y >= topo or ponto.y < s.centro.y - s.meia.y - 0.5:
-			continue
-		var l: Vector3 = s.inversa * (ponto - s.centro)
-		if absf(l.x) >= s.meia.x or absf(l.z) >= s.meia.z:
-			continue
-		var fora := Vector3(signf(l.x) if l.x != 0 else 1.0, 0, 0) if s.meia.x - absf(l.x) < s.meia.z - absf(l.z) else Vector3(0, 0, signf(l.z) if l.z != 0 else 1.0)
-		return {topo = topo, fora = (s.giro * fora).normalized()}
+		for s: Dictionary in _solidos[lote].get("partes", [_solidos[lote]]):
+			var topo: float = s.centro.y + s.meia.y
+			if ponto.y >= topo or ponto.y < s.centro.y - s.meia.y - 0.5:
+				continue
+			var l: Vector3 = s.inversa * (ponto - s.centro)
+			if absf(l.x) >= s.meia.x or absf(l.z) >= s.meia.z:
+				continue
+			var fora := Vector3(signf(l.x) if l.x != 0 else 1.0, 0, 0) if s.meia.x - absf(l.x) < s.meia.z - absf(l.z) else Vector3(0, 0, signf(l.z) if l.z != 0 else 1.0)
+			return {topo = topo, fora = (s.giro * fora).normalized()}
 	return {}
 
 func projecao(caixa: AABB) -> Rect2:
@@ -1555,7 +1582,8 @@ func baque_de(objeto: Node3D) -> String:
 
 func sobreposto_na_fisica(objeto: Node3D) -> bool:
 	var aqui := area(objeto, objeto.position)
-	if fixos.any(func(r: Rect2): return bate_no_lote(r, aqui)):
+	var gente := e_aldeao(objeto)
+	if fixos.any(func(r: Rect2): return bate_no_lote(r, aqui, gente)):
 		return true
 	for outro in caixas:
 		if outro != objeto and outro not in voos and outro.scene_file_path.ends_with("/pedra.glb"):
@@ -1571,6 +1599,7 @@ func apoiar_pedra(pedra: Node3D) -> void:
 
 func acomodar(objeto: Node3D, ponto: Vector3, manter := false) -> void:
 	var arvore: bool = objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb")
+	var gente := e_aldeao(objeto)
 	var deitada := arvore_deitada(objeto)
 	# Item 19: prédio pronto vale pela caixa girada dele (bate_no_lote); o resto, pelo retângulo.
 	var ocupados: Array[Rect2] = []
@@ -1591,7 +1620,7 @@ func acomodar(objeto: Node3D, ponto: Vector3, manter := false) -> void:
 		for i in passos:
 			var candidato := ponto + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / passos) * anel * 0.75
 			var limite := area(objeto, candidato).grow(0.05)
-			if ocupados.any(func(r: Rect2): return r.intersects(limite)) or fixos.any(func(r: Rect2): return bate_no_lote(r, limite)):
+			if ocupados.any(func(r: Rect2): return r.intersects(limite)) or fixos.any(func(r: Rect2): return bate_no_lote(r, limite, gente)):
 				continue
 			# Se a grama estiver ocupada, não desviar o plantio para a rua.
 			if arvore and not deitada and construcao.ligado(Vector2(candidato.x, candidato.z), true):

@@ -30,6 +30,16 @@ var levantar := 0.0
 var gesto := ""
 var restante := 0.0
 var olhar := Vector2.ZERO
+# Recanto do Tutu (recanto.gd): pose pedida, a que está na tela e quanto dela já entrou (0 em pé, 1 inteira).
+var pose := ""
+var mostrada := ""
+var peso := 0.0
+var na_pose := 0.0
+var olhos: Array[Node3D]
+var giro_da_cauda: Array[Quaternion] = []
+const DEITADO := ["dormir", "cochilar"]
+const TEMPO_DA_POSE := 0.9
+const FENO := 0.14
 
 func _init(corpo: Node3D) -> void:
 	tronco = corpo.find_child("Tronco", true, false)
@@ -39,6 +49,7 @@ func _init(corpo: Node3D) -> void:
 	pernas = [tronco.get_node("PernaE"), tronco.get_node("PernaD")]
 	bracos = [tronco.get_node("BracoE"), tronco.get_node("BracoD")]
 	pescoco = cabeca.position
+	olhos = [cabeca.get_node("Node7"), cabeca.get_node("Node8")]
 	modelo = corpo
 	rumo = corpo.rotation.y
 	for i in 2:
@@ -100,6 +111,19 @@ func _init(corpo: Node3D) -> void:
 func reagir(acao: String) -> void:
 	gesto = acao
 	restante = 1.4 if acao == "comer" else 1.8
+
+func posar(nova: String, ja := false) -> void:
+	pose = nova
+	if nova != "":
+		if mostrada != nova:
+			peso = 0.0
+			na_pose = 0.0
+		mostrada = nova
+	if ja:
+		peso = 1.0 if nova != "" else 0.0
+
+func deitado() -> bool:
+	return peso > 0.4 and mostrada in DEITADO
 
 func apoio() -> Vector3:
 	return tronco.transform * Vector3(0, 4.2, 1.55)
@@ -166,6 +190,203 @@ func atualizar(dt: float, velocidade: float, carregando: bool) -> void:
 		cotovelos[i].dobrar(-dobra, 0.4 * dobra)
 		var balanco := -lado * passo + respirar * 0.07 - salto * 2.3 - susto * 0.7
 		bracos[i].rotation = Vector3(lerpf(balanco, -2.65, levantar), 0, lado * (0.16 + feliz * 0.45))
+	atualizar_pose(dt, respirar)
+
+# --- Poses do recanto ------------------------------------------------------------------------------
+# Rodam por cima da pose em pé, já calculada neste passo: cada peça vai dela até a pose por `peso`.
+
+func atualizar_pose(dt: float, respirar: float) -> void:
+	peso = move_toward(peso, 1.0 if pose != "" else 0.0, dt / TEMPO_DA_POSE)
+	if peso <= 0.0:
+		if mostrada != "":
+			mostrada = ""
+			tronco.basis = Basis.from_scale(tronco.scale)
+			tronco.position = Vector3(0, tronco.position.y, 0)
+			for olho in olhos:
+				olho.scale = Vector3.ONE
+				olho.visible = true
+			for risco in riscos:
+				risco.visible = false
+		return
+	na_pose += dt
+	var k := smoothstep(0.0, 1.0, peso)
+	match mostrada:
+		"dormir", "cochilar":
+			enrolar(k, respirar)
+		"arranhar":
+			arranhar(k)
+		"novelo":
+			empurrar_novelo(k)
+		"peixe":
+			cacar_peixe(k)
+
+static func eixos(cima: Vector3, frente: Vector3) -> Basis:
+	var y := cima.normalized()
+	var x := y.cross(frente).normalized()
+	return Basis(x, y, x.cross(y))
+
+func levar(no: Node3D, giro: Basis, onde: Vector3, k: float) -> void:
+	var escala := no.scale
+	no.basis = Basis(no.basis.get_rotation_quaternion().slerp(giro.get_rotation_quaternion(), k)).scaled_local(escala)
+	no.position = no.position.lerp(onde, k)
+
+func dobrar_coluna(a: Vector3, b: Vector3, c: Vector3, k: float) -> void:
+	var alvos := [a, b, c]
+	for i in 3:
+		coluna.ossos.set_bone_pose_rotation(i, coluna.ossos.get_bone_pose_rotation(i).slerp(Quaternion.from_euler(alvos[i]), k))
+
+# Ombros, coxas e cabeça voltam pro lugar deles na coluna já dobrada. A cabeça olha pra `rosto` (no espaço do corpo).
+# `ombros_em`: ombros fora da coluna, no espaço do corpo (deitado, as patas saem por baixo do queixo).
+func prender(k: float, rosto: Basis, cabeca_em: Vector3, membros: Array, ombros_em := []) -> void:
+	var peito := coluna.deformacao(2)
+	levar(cabeca, tronco.basis.orthonormalized().inverse() * rosto, tronco.transform.affine_inverse() * cabeca_em, k)
+	for i in 2:
+		pernas[i].position = coluna.deformacao(0) * quadril[i]
+		bracos[i].position = peito * ombros[i]
+		if not ombros_em.is_empty():
+			bracos[i].position = bracos[i].position.lerp(tronco.transform.affine_inverse() * ombros_em[i], k)
+		for par in [[bracos[i], membros[i]], [pernas[i], membros[2 + i]]]:
+			var alvo: Quaternion = Quaternion.from_euler(par[1][0]) if par[1][0] is Vector3 else (par[1][0] as Basis).get_rotation_quaternion()
+			par[0].quaternion = par[0].quaternion.slerp(alvo, k)
+		cotovelos[i].dobrar(lerp_angle(angulo_de(cotovelos[i], 1), membros[i][1], k), lerp_angle(angulo_de(cotovelos[i], 2), membros[i][2], k))
+		joelhos[i].dobrar(lerp_angle(angulo_de(joelhos[i], 1), membros[2 + i][1], k), lerp_angle(angulo_de(joelhos[i], 2), membros[2 + i][2], k))
+
+static func angulo_de(cadeia: Cadeia, osso: int) -> float:
+	return cadeia.ossos.get_bone_pose_rotation(osso).get_euler().x
+
+# De olho fechado só fica um risco curvo, com três cílios.
+func fechar_olhos(k: float) -> void:
+	if riscos.is_empty():
+		for olho in olhos:
+			var risco := MeshInstance3D.new()
+			risco.name = "OlhoFechado"
+			risco.mesh = risco_do_olho()
+			risco.position = olho.position + Vector3(0, -0.02, RISCO_NA_FRENTE)
+			risco.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			cabeca.add_child(risco)
+			riscos.append(risco)
+	for i in 2:
+		olhos[i].scale = Vector3(1.0, lerpf(1.0, 0.12, minf(k * 1.4, 1.0)), 1.0)
+		olhos[i].visible = k < 0.7
+		riscos[i].visible = k >= 0.7
+
+const RISCO_NA_FRENTE := 0.10
+var riscos: Array[MeshInstance3D] = []
+
+static func risco_do_olho() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 10
+	var pontos := []
+	for i in n + 1:
+		var t := lerpf(-1.0, 1.0, float(i) / n)
+		pontos.append([Vector3(t * 0.27, 0.11 * t * t - 0.08, -0.09 * t * t), 0.030 * (1.0 - 0.55 * t * t)])
+	for i in n:
+		var a: Vector3 = pontos[i][0]
+		var b: Vector3 = pontos[i + 1][0]
+		var ga := Vector3.UP * float(pontos[i][1])
+		var gb := Vector3.UP * float(pontos[i + 1][1])
+		for v in [a - ga, a + ga, b + gb, a - ga, b + gb, b - gb]:
+			st.set_normal(Vector3.BACK)
+			st.add_vertex(v)
+	var tinta := StandardMaterial3D.new()
+	tinta.albedo_color = Color("3a1d12")
+	tinta.roughness = 1.0
+	tinta.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var m := st.commit()
+	m.surface_set_material(0, tinta)
+	return m
+
+# Cauda por uma lista de direções no espaço do corpo, da raiz à ponta.
+func curvar_cauda(k: float, direcoes: Array) -> void:
+	var volta := tronco.basis.orthonormalized().inverse()
+	var pai := Quaternion.IDENTITY
+	var pai_novo := Quaternion.IDENTITY
+	for i in atraso.size():
+		var absoluto := pai * rabo.ossos.get_bone_pose_rotation(i)
+		pai = absoluto
+		var j := mini(i, rabo.curva.size() - 2)
+		var u := float(i) / (atraso.size() - 1) * (direcoes.size() - 1)
+		var d: Vector3 = direcoes[int(u)].lerp(direcoes[mini(int(u) + 1, direcoes.size() - 1)], u - int(u))
+		var alvo := Quaternion(rabo.curva[j].direction_to(rabo.curva[j + 1]), (volta * d).normalized())
+		var novo := absoluto.slerp(alvo, k)
+		rabo.ossos.set_bone_pose_rotation(i, (pai_novo.inverse() * novo).normalized())
+		pai_novo = novo
+	ponta.transform = rabo.deformacao(atraso.size() - 1) * repouso_ponta
+
+# Dormindo enrolado: deitado de lado, com a barriga pra frente, a cabeça nas patas e a cauda em volta.
+func enrolar(k: float, respirar: float) -> void:
+	var sono := 0.5 + 0.5 * sin(na_pose * 1.35)
+	levar(tronco, eixos(Vector3(-0.96, 0.06, -0.20), Vector3(-0.15, -0.74, 0.62)), Vector3(3.05, FENO + 1.02, -0.72), k)
+	dobrar_coluna(Vector3(0.10, 0, 0.12), Vector3(0.42, 0, 0.42), Vector3(0.40, 0, 0.40), k)
+	coluna.ossos.set_bone_pose_scale(1, Vector3(1.0 + 0.03 * sono, 1, 1.0 + 0.05 * sono))
+	prender(k, eixos(Vector3(0.20, 1, -0.10), Vector3(0.10, -0.14, 1)), Vector3(-0.62, FENO + 1.42 + 0.03 * sono, 0.52),
+		[[para(Vector3(0.10, -0.10, 1)), 0.0, 0.0], [para(Vector3(-0.12, -0.10, 1)), 0.0, 0.0], [para(Vector3(-1, -0.25, 0.75)), 0.0, 0.0], [para(Vector3(-1, -0.35, 0.55)), 0.0, 0.0]],
+		[Vector3(-1.05, FENO + 0.50, 0.30), Vector3(-0.15, FENO + 0.50, 0.38)])
+	fechar_olhos(k)
+	curvar_cauda(k, [Vector3(0.6, -0.8, 0.4), Vector3(0.3, -0.35, 1), Vector3(-0.35, 0.0, 1), Vector3(-0.9, 0.02, 0.6), Vector3(-1, 0.02, 0.1), Vector3(-1, 0.04, -0.15)])
+
+# Giro do braço ou da perna (que em repouso aponta pra baixo) pra apontar nessa direção do espaço do corpo, com o
+# dorso da pata pra cima.
+func para(direcao: Vector3, dorso := Vector3.UP) -> Basis:
+	return tronco.basis.orthonormalized().inverse() * eixos(-direcao, dorso)
+
+# Em pé, de frente pro arranhador: as patas sobem juntas da corda e descem uma de cada vez, com o corpo indo junto.
+func arranhar(k: float) -> void:
+	var t := na_pose * 7.5
+	tronco.rotation.x = 0.10 * k
+	tronco.rotation.z = lerpf(tronco.rotation.z, 0.06 * sin(t), k)
+	tronco.rotation.y = lerpf(0.0, 0.10 * sin(t), k)
+	tronco.position.y += 0.06 * k * absf(cos(t))
+	cabeca.rotation.x = lerpf(cabeca.rotation.x, 0.16 + 0.05 * sin(t * 2.0), k)
+	cabeca.rotation.y = lerpf(cabeca.rotation.y, 0.12 * sin(t), k)
+	for i in 2:
+		var lado := -1.0 if i == 0 else 1.0
+		var desce := 0.5 + 0.5 * sin(t + (0.0 if i == 0 else PI))
+		bracos[i].rotation = bracos[i].rotation.lerp(Vector3(lerpf(-1.42, -0.62, desce), 0, -lado * 0.42), k)
+		cotovelos[i].dobrar(-0.25 * k * desce, 0.35 * k)
+	erguer_cauda(k)
+
+func erguer_cauda(k: float) -> void:
+	var onda := sin(na_pose * 3.1)
+	curvar_cauda(k * 0.85, [Vector3(0, -0.2, -1), Vector3(0.1 * onda, 0.3, -1), Vector3(0.25 * onda, 1, -0.6), Vector3(0.4 * onda, 1, -0.1), Vector3(0.7 * onda, 1, 0.3), Vector3(0.9 * onda, 0.6, 0.6)])
+
+# Agachado na frente, com o traseiro pra cima. `sobe` tira ele do chão no bote; `patas` diz pra onde cada braço vai.
+func agachar(k: float, sobe: float, patas: Array, rosto: Vector3) -> void:
+	var cima := Vector3(0, 0.62, 0.80)
+	var quadril_em := Vector3(0.10 * sin(na_pose * 5.0), 1.16 + sobe, -0.95)
+	var giro := eixos(cima, Vector3(0, -0.80, 0.62))
+	levar(tronco, giro, quadril_em - giro.y * 1.31, k)
+	dobrar_coluna(Vector3.ZERO, Vector3(-0.10, 0, 0), Vector3(-0.10, 0, 0), k)
+	var ombro := quadril_em + giro.y * 1.45
+	prender(k, eixos(Vector3(0, 1, 0.12), rosto), ombro + Vector3(0, 0.95, 0.72),
+		[[para(patas[0], Vector3.BACK), 0.0, 0.0], [para(patas[1], Vector3.BACK), 0.0, 0.0], [para(Vector3(-0.06, -1, 0.05 - sobe * 0.6), Vector3.BACK), 0.0, 0.0], [para(Vector3(0.06, -1, 0.05 - sobe * 0.6), Vector3.BACK), 0.0, 0.0]])
+	erguer_cauda(k)
+
+# O novelo vai de uma pata pra outra. `batida()` é o mesmo relógio que move o novelo (recanto.gd).
+func batida() -> float:
+	return sin(na_pose * 3.4)
+
+func empurrar_novelo(k: float) -> void:
+	var b := batida()
+	var patas := []
+	for i in 2:
+		var lado := -1.0 if i == 0 else 1.0
+		var bate := smoothstep(0.35, 1.0, b * lado)
+		patas.append(Vector3(lado * 0.10 + b * 0.25, -1.0 + 0.55 * bate, 0.30 + 0.75 * bate))
+	agachar(k, 0.0, patas, Vector3(b * 0.45, -0.62, 1))
+
+# Bote no peixe: junta, pula e cai com as duas patas nele, a cada 2,2 s.
+const ENTRE_BOTES := 2.2
+func bote() -> float:
+	return fmod(na_pose, ENTRE_BOTES) / ENTRE_BOTES
+
+func cacar_peixe(k: float) -> void:
+	var t := bote()
+	var pulo := sin(PI * clampf((t - 0.45) / 0.22, 0.0, 1.0))
+	var crava := smoothstep(0.60, 0.68, t) * (1.0 - smoothstep(0.82, 1.0, t))
+	var estica := maxf(pulo, crava)
+	agachar(k, 0.75 * pulo, [Vector3(-0.05 + 0.10 * estica, -1.0 + 0.35 * pulo, 0.15 + 0.75 * estica), Vector3(0.05 - 0.10 * estica, -1.0 + 0.35 * pulo, 0.15 + 0.75 * estica)], Vector3(0.12 * sin(na_pose * 2.0) * (1.0 - estica), -0.55, 1))
 
 # Cada junta recebe o giro filtrado da anterior. A onda se propaga até
 # a ponta mesmo quando o corpo já parou de virar.

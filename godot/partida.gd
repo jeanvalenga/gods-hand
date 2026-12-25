@@ -521,10 +521,22 @@ func _physics_process(dt: float) -> void:
 
 var passos_do_hud := 0
 
+# Vitória da Alpha (Jean, 25 dez): 40 moradores e pelo menos 80% deles com casa.
+const CIDADE_MORADORES := 40
+const CIDADE_COM_CASA := 80
+
+# Em porcentagem, pra baixo: 79,9% ainda mostra 79.
+func com_casa() -> int:
+	var p: int = vila.rotinas.moradores.size()
+	return 100 * (p - vila.rotinas.sem_casa().size()) / maxi(1, p)
+
+func virou_cidade() -> bool:
+	return vila.rotinas.moradores.size() >= CIDADE_MORADORES and com_casa() >= CIDADE_COM_CASA
+
 func atualizar_hud() -> void:
 	var r = vila.rotinas
 	var p: int = r.moradores.size()
-	while nivel < 2 and p >= [25,40][nivel]:
+	while nivel < 2 and (p >= 25 if nivel == 0 else virou_cidade()):
 		nivel += 1
 		vila.som.tocar("vitoria")
 		r.fe += 30
@@ -545,6 +557,6 @@ func atualizar_hud() -> void:
 			jogar.text = tr("CONTINUAR_JOGANDO")
 			jogar.grab_focus()
 			salvar()
-	r.porte = tr(["META_ALDEIA","META_VILA","META_CIDADE"][nivel]) % p
+	r.porte = tr(["META_ALDEIA","META_VILA","META_CIDADE"][nivel]) % ([p, CIDADE_MORADORES, com_casa(), CIDADE_COM_CASA] if nivel == 1 else p)
 	meta.text = vila.objetivos()
 	r.atualizar_painel()

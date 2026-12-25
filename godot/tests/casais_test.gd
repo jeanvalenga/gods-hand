@@ -7,6 +7,7 @@ const Arquivo = preload("res://arquivo.gd")
 const Oficios = preload("res://oficios.gd")
 const DT := 0.1
 const CASOS := ["testar_comeco", "testar_soltar", "testar_parentesco", "testar_dois_e_duas", "testar_viuvo", "testar_camas",
+	"testar_descanso", "testar_separados", "testar_sem_teto", "testar_teto_de_gente", "testar_vitoria", "testar_save_do_descanso",
 	"testar_criancas_nao_rezam", "testar_secreta", "testar_secreta_na_vida", "testar_secreta_familia", "testar_secreta_espera", "testar_avisos",
 	"testar_mais", "testar_save", "testar_save_antigo"]
 var sucesso := true
@@ -345,10 +346,10 @@ func testar_dois_e_duas() -> void:
 	w.familias.conferir()
 	conferir(w.familias.juntos(r.moradores[0]) and no_limite(w), "Com as casas cheias, os dois trocam de lugar com alguém")
 	passar(w, 90.0)
-	conferir(gravidas(w).is_empty() and w.familias.aviso == "NASCER_FALTA_CASA", "Sem cama na vila, ninguém engravida e o aviso diz que falta casa")
+	conferir(gravidas(w).size() == 1 and w.familias.aviso == "AVISO_CAMA", "Sem cama na vila, engravida mesmo assim, e o aviso diz que falta cama")
 	casa_nova(w)
 	passar(w, 30.0)
-	conferir(gravidas(w).size() == 1 and w.familias.aviso != "NASCER_FALTA_CASA" and no_limite(w), "Casa nova: quem sobra se muda, e a gravidez começa")
+	conferir(w.familias.aviso != "AVISO_CAMA" and no_limite(w), "Casa nova: o aviso some")
 	w.queue_free()
 	await fim(v)
 
@@ -387,17 +388,17 @@ func testar_camas() -> void:
 	for i in 21:
 		morar(v, g[i], casas[i / 3])
 		v.familias.definir(g[i], i % 3 == 1, 1000.0)
-	# Sobra uma cama na vila, em casa de casal: duas famílias querem.
+	# Sobra uma cama na vila, em casa de casal, e nascem dois.
 	so_estes(v, g.filter(func(m): return m != g[2] and m != g[5]))
 	casal(v, g[0], g[1], casas[0])
 	casal(v, g[3], g[4], casas[1])
 	var sem_teto = r.nascer(casas[2])
 	sem_teto.casa = null
 	v.familias.engravidar()
-	conferir(gravidas(v).size() == 1 and v.familias.falta_cama, "Uma cama só (a outra é de quem está sem casa): engravida um casal, não os dois")
+	conferir(gravidas(v).size() == 2 and v.familias.camas_livres() == -1, "Duas camas pra três: os dois casais engravidam")
 	var dela: Node3D = gravidas(v)[0].casa.get_parent()
 	r.realojar()
-	conferir(sem_teto.casa != null and sem_teto.casa.get_parent() != dela and no_limite(v), "Quem estava sem casa não fica com a cama do bebê")
+	conferir(sem_teto.casa == null and no_limite(v), "Quem está sem casa não fica com a cama de bebê nenhum")
 	r.moradores.erase(sem_teto)
 	conferir(not v.familias.cabe(dela, v.familias.censo()[dela]) and r.texto_populacao().contains("1"), "A cama guardada não é vaga")
 	# A casa é demolida com ela grávida: o bebê nasce, com cama ou esperando uma na praça.
@@ -410,6 +411,228 @@ func testar_camas() -> void:
 	r.realojar()
 	andar(v, 30.0)
 	conferir(r.moradores.all(func(m): return m.casa != null) and v.familias.juntos(mae) and criancas(v)[0].casa == mae.casa, "Com casa nova, a família mora junta de novo")
+	await fim(v)
+
+# --- Nascer sem casa (25 dez) ------------------------------------------------------------------------
+
+# Cada filho faz a mãe descansar mais, com qualquer par.
+func testar_descanso() -> void:
+	var v = await ilha()
+	var f = v.familias
+	conferir(range(1, 9).map(func(n): return f.descanso(n) / 60.0) == [3.0, 5.0, 8.0, 12.0, 17.0, 23.0, 30.0, 38.0], "Descanso: 3, 5, 8, 12, 17, 23 e segue")
+	var g := gente(v, 2, 1)
+	casal(v, g[0], g[2], v.construcao.casas_em_ordem()[0])
+	var partos := []
+	var antes: int = 0
+	for i in 55 * 12:
+		passar(v, 5.0)
+		if g[2].filhos > antes:
+			antes = g[2].filhos
+			partos.append(v.ciclo.simulado)
+	var entre := []
+	for k in range(1, partos.size()):
+		entre.append(roundi((partos[k] - partos[k - 1]) / 60.0))
+	conferir(entre.slice(0, 3) == [10, 12, 15], "Do primeiro ao quarto filho: 10, 12 e 15 min entre um parto e outro %s" % [entre])
+	conferir("descansa" in f.texto_do_par(g[2]) and "descansa" in f.texto_do_par(g[0]), "A dica dos dois diz quanto falta (%s)" % f.texto_do_par(g[2]))
+	# Outro marido não zera a conta dela.
+	var falta: float = f.proxima_gravidez(g[2])
+	matar(v, g[0])
+	f.formar(g[1], g[2])
+	conferir(g[2].filhos == partos.size() and is_equal_approx(g[2].pronto_em, falta), "Com outro par, o descanso dela continua o mesmo")
+	# Nem quando já passou o simples e falta só o dobro de quem está sem casa.
+	var h := gente(v, 2, 1)
+	f.formar(h[0], h[2])
+	for m in h:
+		m.casa = null
+	h[2].filhos = 5
+	f.esperar_por(h[2], f.descanso(5) + f.FORMAR)
+	v.ciclo.simulado += 19 * 60.0
+	falta = f.proxima_gravidez(h[2])
+	f.perder(h[0])
+	f.formar(h[1], h[2])
+	conferir(is_equal_approx(f.proxima_gravidez(h[2]), falta), "Sem casa e com par novo, o dobro continua (%.0f min)" % ((falta - v.ciclo.simulado) / 60.0))
+	await fim(v)
+
+# Em casas separadas ou sem casa: o descanso e o minuto de formar contam em dobro; a gravidez, não.
+func testar_separados() -> void:
+	var v = await ilha()
+	var f = v.familias
+	var g := gente(v, 1, 1)
+	var casas: Array = v.construcao.casas_em_ordem()
+	v.oficios.dar(g[0], Oficios.REPRODUTOR)
+	f.formar(g[0], g[1])
+	morar(v, g[0], casas[0])
+	morar(v, g[1], casas[1])
+	v.ciclo.simulado += 90.0
+	f.engravidar()
+	conferir(gravidas(v).is_empty() and "dobra" in f.texto_do_par(g[0]), "Casas separadas: 1 min e meio ainda não basta, e a dica explica (%s)" % f.texto_do_par(g[0]))
+	v.ciclo.simulado += 31.0
+	f.engravidar()
+	conferir(gravidas(v) == [g[1]] and is_equal_approx(g[1].gravida_ate - v.ciclo.simulado, f.GRAVIDEZ), "Com 2 min, engravida; a gravidez dura os mesmos 6")
+	f.dar_a_luz(g[1])
+	for m in g:
+		m.casa = null
+	v.ciclo.simulado += 5 * 60.0
+	conferir(not f.pronta_para_engravidar(g[1]), "Sem casa: 5 min depois do parto (4 bastariam em casa), ainda não")
+	for m in g:
+		morar(v, m, casas[2])
+	conferir(f.pronta_para_engravidar(g[1]), "Ganharam casa: o dobro some na hora")
+	for m in g:
+		m.casa = null
+	v.ciclo.simulado += 3 * 60.0 + 1.0
+	conferir(f.pronta_para_engravidar(g[1]), "Sem casa: aos 8 min, sim")
+	await fim(v)
+
+# Vila cheia: nasce sem casa, perto da mãe, com aviso amarelo antes e laranja depois. Casa nova recolhe a família.
+func testar_sem_teto() -> void:
+	var v = await ilha(21)
+	var f = v.familias
+	var r = v.rotinas
+	var casas: Array = v.construcao.casas_em_ordem()
+	for i in 21:
+		morar(v, r.moradores[i], casas[i / 3])
+		f.definir(r.moradores[i], i % 3 == 1, 1000.0)
+	casal(v, r.moradores[0], r.moradores[1], casas[0])
+	var mae = r.moradores[1]
+	passar(v, 30.0)
+	r.atualizar_painel()
+	conferir(mae.gravida_ate > 0.0 and r.aviso_comida.text == tr("AVISO_CAMA") and r.aviso_comida.theme_type_variation == "CaixaAviso", "Grávida sem cama livre: aviso amarelo (%s)" % r.aviso_comida.text)
+	passar(v, 340.0)
+	conferir(criancas(v).size() == 1 and criancas(v)[0].casa == null and mae.casa != null and no_limite(v), "Nasce na hora, sem casa")
+	conferir(criancas(v)[0].corpo.position.distance_to(r.frente_da_casa(mae)) < 6.0 or criancas(v)[0].corpo.position.distance_to(mae.corpo.position) < 6.0, "Perto da mãe")
+	r.atualizar_painel()
+	conferir(r.aviso_comida.text == tr("AVISO_SEM_CASA_UM") and r.aviso_comida.theme_type_variation == "CaixaAlerta", "Aviso laranja na hora, sem esperar de novo (%s)" % r.aviso_comida.text)
+	r.moradores[20].casa = null
+	r.atualizar_painel()
+	conferir(r.aviso_comida.text == tr("AVISO_SEM_CASA") % 2, "Com dois, conta (%s)" % r.aviso_comida.text)
+	casa_nova(v)
+	r.realojar()
+	r.atualizar_painel()
+	conferir(f.aviso == "AVISO_SEM_CASA" and not r.aviso_comida.visible, "Todos com casa: o aviso sai na hora, sem dizer 0")
+	passar(v, 10.0)
+	conferir(r.sem_casa().is_empty() and criancas(v)[0].casa != null and f.causa not in f.MORADIA, "Casa nova: todos com casa e o aviso some")
+	conferir(f.censo()[criancas(v)[0].casa.get_parent()].adultos.size() > 0, "A criança mora com um adulto")
+	# Sem casal possível entre os adultos, nem o aviso de casa aparece: denunciaria a criança secreta.
+	for m in r.moradores:
+		f.definir(m, false, 1000.0)
+		m.par = null
+		m.gravida_ate = -1.0
+	r.moradores[5].casa = null
+	passar(v, 30.0)
+	conferir(f.aviso == "", "Só homens e um sem casa: aviso calado")
+	r.sem_teto = 1
+	r.atualizar_painel()
+	conferir(tr("PAINEL_SEM_CASA") % 1 in r.painel.text, "O painel continua contando")
+	# 300 sem casa: cada um no seu lugar.
+	var de_verdade: Array = r.moradores.duplicate()
+	var lugares: Array[Vector2] = []
+	var separados := true
+	for i in 300:
+		var falso = preload("res://rotinas.gd").Morador.new()
+		falso.corpo = de_verdade[0].corpo
+		r.moradores.append(falso)
+		var lugar: Vector3 = r.lugar_na_praca(falso)
+		var q := Vector2(lugar.x, lugar.z)
+		separados = separados and not lugares.any(func(u): return u.distance_to(q) < 1.49)
+		lugares.append(q)
+	r.moradores.assign(de_verdade)
+	r.lugares_na_praca.clear()
+	conferir(separados, "300 sem casa dormem em lugares separados em volta da praça")
+	await fim(v)
+
+func testar_teto_de_gente() -> void:
+	var v = await ilha()
+	var f = v.familias
+	var g := gente(v, 2, 2)
+	for k in 2:
+		casal(v, g[k], g[k + 2], v.construcao.casas_em_ordem()[k])
+	var falsos := []
+	for i in f.MAXIMO_DE_GENTE - 5:
+		var falso = preload("res://rotinas.gd").Morador.new()
+		falso.crianca = true
+		falsos.append(falso)
+		v.rotinas.moradores.append(falso)
+	f.engravidar()
+	conferir(gravidas(v).size() == 1, "Com 999, engravida só uma: o teto escondido é 1000 (%d)" % gravidas(v).size())
+	v.rotinas.moradores.assign(g)
+	f.engravidar()
+	conferir(gravidas(v).size() == 2, "Longe do teto, as duas")
+	await fim(v)
+
+# 40 moradores e 80% com casa, com as duas partes no objetivo.
+func testar_vitoria() -> void:
+	var j = preload("res://partida.tscn").instantiate()
+	j.caminho = "user://vitoria-%d.save" % Time.get_ticks_usec()
+	root.add_child(j)
+	j.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	var v = j.vila
+	v.set_physics_process(false)
+	j.abrir()
+	j.comecar()
+	v.som.button_pressed = true
+	var r = v.rotinas
+	r.preparar_mapa()
+	var mais_um := func(): r.registrar(v.criar_aldeao(v.armazens.inicial.position), null)
+	while r.moradores.size() < 39:
+		mais_um.call()
+	var com := func(n: int):
+		var entrada: Node3D = v.construcao.ponto_de_uso(v.construcao.casas_em_ordem()[0], "entrada")
+		for i in r.moradores.size():
+			r.moradores[i].casa = entrada if i < n else null
+	com.call(39)
+	j.atualizar_hud()
+	conferir(j.nivel == 1 and "39/40" in r.porte and "100%/80%" in r.porte, "39 com casa: Vila, e o objetivo mostra as duas partes (%s)" % r.porte)
+	mais_um.call()
+	com.call(31)
+	j.atualizar_hud()
+	conferir(j.nivel == 1 and "40/40" in r.porte and "77%/80%" in r.porte, "40 moradores e 31 com casa: ainda Vila (%s)" % r.porte)
+	com.call(32)
+	j.atualizar_hud()
+	conferir(j.nivel == 2 and j.titulo.text == tr("VITORIA_TITULO"), "32 de 40 com casa: vira Cidade")
+	com.call(5)
+	j.atualizar_hud()
+	conferir(j.nivel == 2 and tr("NIVEL_CIDADE") in r.porte, "Depois não volta atrás (%s)" % r.porte)
+	paused = false
+	Engine.time_scale = 1.0
+	if FileAccess.file_exists(j.caminho):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(j.caminho))
+	j.queue_free()
+	await process_frame
+	casos += 1
+
+# Descanso em dobro e número de filhos sobrevivem ao save; no save antigo, valem os filhos vivos.
+func testar_save_do_descanso() -> void:
+	var v = await ilha()
+	var f = v.familias
+	var g := gente(v, 1, 2)
+	casal(v, g[0], g[1], v.construcao.casas_em_ordem()[0])
+	for i in 2:
+		g[1].pai_do_bebe = g[0].id
+		f.dar_a_luz(g[1])
+	for m in [g[0], g[1]]:
+		m.casa = null
+	# 7 min depois do parto: em casa já podia (5 + 1); sem casa falta até os 12.
+	v.ciclo.simulado += 7 * 60.0
+	var d := Arquivo.capturar(v)
+	var w = await ilha(0)
+	conferir(Arquivo.restaurar(w, d) and retrato(w).map(func(x): return x.slice(0, 8)) == retrato(v).map(func(x): return x.slice(0, 8)), "Descanso, dobro e filhos iguais ao abrir")
+	var mae = w.rotinas.moradores[1]
+	var pai = w.rotinas.moradores[0]
+	mae.casa = null
+	pai.casa = null
+	w.ciclo.simulado += 4 * 60.0
+	conferir(mae.filhos == 2 and not w.familias.pronta_para_engravidar(mae), "Aos 11 min, sem casa, ainda não")
+	w.ciclo.simulado += 61.0
+	conferir(w.familias.pronta_para_engravidar(mae), "Aos 12, sim")
+	for p in d.cidades[0].pessoas:
+		for chave in ["filhos", "espera", "pronto"]:
+			p.erase(chave)
+	var x = await ilha(0)
+	conferir(Arquivo.restaurar(x, d) and x.rotinas.moradores[1].filhos == 2 and x.rotinas.moradores[2].filhos == 0, "Save antigo: conta os filhos que ela tem na vila")
+	x.queue_free()
+	w.queue_free()
 	await fim(v)
 
 func testar_criancas_nao_rezam() -> void:
@@ -585,7 +808,7 @@ func testar_avisos() -> void:
 	var f = v.familias
 	var r = v.rotinas
 	var g := gente(v, 6, 6)
-	conferir(tr("NASCER_FALTA_REPRODUTOR") != "NASCER_FALTA_REPRODUTOR" and tr("NASCER_FALTA_CASA") != "NASCER_FALTA_CASA" and tr("NASCER_DEVAGAR") != "NASCER_DEVAGAR", "Os três avisos têm texto")
+	conferir(tr("NASCER_FALTA_REPRODUTOR") != "NASCER_FALTA_REPRODUTOR" and ["AVISO_CAMA", "AVISO_SEM_CASA", "AVISO_SEM_CASA_UM", "NASCER_DEVAGAR", "PAR_DESCANSO", "PAR_SEPARADOS"].all(func(k): return tr(k) != k), "Os avisos têm texto")
 	passar(v, 10.0)
 	conferir(f.aviso == "", "Sem reprodutor há pouco: ainda não avisa")
 	passar(v, 15.0)
@@ -668,7 +891,7 @@ func retrato(v) -> Array:
 	var casas: Array = v.construcao.casas_em_ordem()
 	var agora: float = v.ciclo.simulado
 	return v.rotinas.moradores.map(func(m): return [m.id, Array(m.pais), m.par.id if m.par else 0, roundi(m.gravida_ate - agora) if m.gravida_ate >= 0.0 else -1,
-		m.pai_do_bebe if m.gravida_ate >= 0.0 else 0, roundi(maxf(0.0, m.pronto_em - agora)), roundi(maxf(-1.0, m.luto_ate - agora)), casas.find(m.casa.get_parent()) if m.casa else -1, m.oficio, m.crianca])
+		m.pai_do_bebe if m.gravida_ate >= 0.0 else 0, roundi(m.pronto_em - agora) if m.pronto_em + m.espera > agora else 0, roundi(m.espera) if m.pronto_em + m.espera > agora else 0, m.filhos if m.mulher else 0, roundi(maxf(-1.0, m.luto_ate - agora)), casas.find(m.casa.get_parent()) if m.casa else -1, m.oficio, m.crianca])
 
 func testar_save() -> void:
 	var v = await ilha()
@@ -695,7 +918,7 @@ func testar_save() -> void:
 	conferir(criancas(x).size() == 1 and x.rotinas.moradores.size() == w.rotinas.moradores.size(), "Reabrir não repete o parto")
 	x.queue_free()
 	# Campo ruim não abre.
-	for mudanca in [{id = 0}, {id = "a"}, {id = 2}, {pais = [1, 2, 3]}, {pais = ["a"]}, {par = -1}, {par = 1.5}, {gravidez = 3}, {gravidez = {falta = NAN, pai = 1}}, {gravidez = {falta = 10.0}}, {pronto = "x"}, {luto = INF}]:
+	for mudanca in [{id = 0}, {id = "a"}, {id = 2}, {pais = [1, 2, 3]}, {pais = ["a"]}, {par = -1}, {par = 1.5}, {gravidez = 3}, {gravidez = {falta = NAN, pai = 1}}, {gravidez = {falta = 10.0}}, {pronto = "x"}, {pronto = 1e9}, {espera = -1.0}, {espera = NAN}, {filhos = -1}, {filhos = 1.5}, {luto = INF}]:
 		var ruim := d.duplicate(true)
 		ruim.cidades[0].pessoas[0].merge(mudanca, true)
 		Arquivo.gravar(caminho, ruim)

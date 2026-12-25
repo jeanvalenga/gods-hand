@@ -2,9 +2,64 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Nascimento sem limite de casa (25 dez)
+
+Pedido do Jean, regras fechadas com o GPTÉCO. Pelo Claude, com revisão separada (sem 🔴).
+
+- **Gravidez:** casal com reprodutor e comida. Sem cama, o bebê nasce sem casa, ao lado da mãe, e dorme na praça. Casal que não mora junto leva o dobro pra formar (2 min) e pra descansar; a gravidez é sempre de 6.
+- **Descanso da mãe:** 3, 5, 8, 12, 17, 23 min e segue. Conta os filhos dela, com qualquer par. Entre partos: 10, 12, 15, 19, 24 min.
+- **Avisos:** amarelo com mais grávidas que camas livres; laranja com gente sem casa, contando quantos.
+- **Vitória:** 40 moradores e pelo menos 80% com casa.
+- **Não entrou, porque não precisou:** criança sem casa crescer 25% mais devagar. Sem casa ninguém vence, e quem para e constrói se recupera.
+- **Aviso de crescimento:** passou a cobrar 1 reprodutor a cada 4 adultos. Com o descanso novo, 1 a cada 5 levava aos 40 em 69 min (eram 58 na 4C); encurtar o descanso pra 1, 2, 4, 7, 11, 16 só baixava pra 64. Com 1 a cada 4 dá 57 min e os números do descanso ficaram como o Jean aprovou.
+- **Simulação** (75 min, sementes 17 e 42):
+
+| Jeito de jogar | 40 moradores | Vitória | Sem casa | Comida |
+|---|---:|---:|---|---|
+| Constrói antes, 1 reprodutor a cada 4 | 57 min | 57 min | 0 | não falta |
+| Só constrói quando o aviso aparece | 57 min | 57 min | até 3, por 1 min | não falta |
+| Metade reproduz, nenhuma casa nova | 30 a 36 min | não vence | 19 a 22 aos 40 min, 65 a 70 aos 75 | não falta, com os campos cuidados |
+| O mesmo até os 50 min, depois para e constrói | 30 a 36 min | 59 a 61 min | 36 a 40 no pico, zera em 11 a 13 min | até 0,6 min de falta |
+| Metade reproduz e ninguém planta até os 40 min | 53 min | não vence | 7 a 9 na fome, 33 a 35 aos 70 | 38 min sem comida, para em 28 a 30 moradores, ritmo de 40%; plantou, voltou a crescer |
+
+- **Praça:** 1.000 sem casa, cada um no seu lugar, a 1,5 m ou mais dos outros e a até 43 m do centro. O primeiro lugar de cada um custa menos de 1 ms com 100 e 5 ms com 300.
+- **Da revisão, corrigido:** aviso dizendo "0 moradores sem casa" por até 5 s depois da casa pronta; par novo apagando o dobro que a mãe ainda devia; busca de vaga criança por criança a cada 3 s com a vila sem vaga (21 ms com 101 crianças sem casa). Partidas sorteadas com nascimento, morte, demolição e casa nova, até 160 moradores e 77 sem casa, com save e volta: nunca mais de 3 por casa, nenhum par torto, nada diferente ao abrir.
+
+## Colheita com a mão (25 dez)
+
+Pedido do Jean, regras fechadas com o GPTÉCO. Pelo Claude, com revisão separada (sem 🔴; dois 🟡 corrigidos na hora).
+
+- **Gesto:** segurar o clique num campo dourado faz o trigo voar pra palma, 35 em 15 s no 1×. Dá pra passear pelo campo, parar, continuar em outro. Clique curto e arrasto copiam o campo.
+- **Mesma safra:** a mão e os agricultores dividem o corte. Acabou, o campo vai pro preparo, que é só deles.
+- **Destino:** no celeiro guarda o que cabe e o resto fica na mão; no chão vira pilha que até três agricultores buscam, 12 cada. Na água, em prédio, em obra, com Esc, chacoalhando ou arremessando, vale o que a madeira e a pedra já faziam.
+- **Alinhamento:** +0,2 por safra entregue na crise de comida, proporcional. Como todo ato, repetir seguido rende menos e isso passa em 3 min.
+- **Quanto sustenta.** 40 moradores, 4 campos, 3 dias sem tela, sementes 17 e 42, quanto a colheita cobre do que a vila come. A mão leva uns 7 s pra levar e voltar:
+
+| Agricultores | Sem a mão | Mão num campo por minuto | Mão o tempo todo |
+|---:|---:|---:|---:|
+| 8 | 102 a 105% | 140% | 140% |
+| 4 | 70 a 73% | 131% | 122% |
+| 2 | 47 a 50% | 88 a 96% | 88% |
+
+Com a mão, 4 agricultores rendem mais do que 8 sem ela, por uns 3 min de jogo a cada dia de 20. O teto é o campo: sem agricultor pra plantar, a mão colhe uma safra e acaba. Colher sem parar não rende mais que um campo por minuto (a diferença entre as duas colunas é variação).
+
+- **Conferido:** partidas sorteadas somando todo o trigo da ilha a cada passo, com save no meio (6 sementes na suíte), e na revisão 41 sementes de mouse e 6 de gente, sem perder nem duplicar.
+- **Da revisão:** clique demorado no telhado do celeiro com um campo maduro atrás começava a colher em vez de guardar; pilha muito longe tirava os agricultores da colheita (agora, a mais de 60 m de um celeiro, só vai quem sobra).
+
+## Recanto do Tutu (25 dez)
+
+Pedido do Jean, com arte de referência. Pelo Claude, com revisão separada (uma volta).
+
+- **Construção:** básica, livre desde o começo, uma por cidade. 6 madeiras e 4 pedras, 8,3 × 8,3 m, 70 s de obra. Muro baixo em arco, placa com a pata, feno, arranhador com bolinha, novelo, peixe, flores e quatro lampiões. A entrada vira pra rua.
+- **Tutu:** dorme enrolado no feno a noite toda. De dia, a cada 2,5 a 4,5 min sem árvore escolhida, brinca (9 a 16 s) ou cochila (35 a 50 s, uma em quatro). Em 20 min à toa: 5 vezes, 13% do tempo. Chamado, carinho, tapa, fogo, galho, vítima e obra em cima interrompem na hora.
+- **Madeira do Tutu** (só ele, bondade no máximo, um ciclo de 20 min, uma semente): de dia 88 sem o recanto e 72 com ele; de noite 20 e 4, porque agora ele dorme. No total, 30% a menos. O trabalho dos lenhadores não muda.
+- **Visitas:** em 7 min, 12 aldeões passaram por lá, no máximo 3 juntos, ninguém preso.
+- **Peso com 300 moradores, na nuvem:** passo 4,01 ms na main, 4,02 sem o recanto e 3,94 com ele (dentro da variação). Na tela, 15 a 19 desenhos e uns 20 mil triângulos a mais (5%), de dia ou de noite.
+- **Revisão separada:** nada que aconteça jogando normalmente. Corrigidos: prédio colado na frente prendia o Tutu lá dentro (12 de 159 posições montadas); galho solto em cima dele no recanto ia pro lado do lote em vez de virar comida; obra nova em qualquer lugar tirava ele do caminho da cama por 60 s. Partidas sorteadas em 3 sementes com grade sempre igual à refeita do zero; sem recanto, trajetos e save idênticos aos da a5a66e6.
+
 ## Trigo rebalanceado e estradas (25 dez)
 
-Pelo Claude, com a direção aprovada pelo Jean e pelo GPTÉCO. Nada novo no save, sem revisão separada.
+Pelo Claude, com a direção aprovada pelo Jean e pelo GPTÉCO. Nada novo no save, sem revisão separada. Aprovada pelo GPTÉCO em 25 dez até a a5a66e6 (sete suítes, sem 🔴); os 126 a 131% do começo ficam, como margem pro jogador aprender.
 
 **Trigo.** Jogando, a comida acabava rápido mesmo com muito agricultor: um campo só aceitava dois. Medido na Fase 4 sem tela, população fixa, 4 dias, sem contar o primeiro; quanto a colheita cobre do que a vila come:
 
@@ -38,7 +93,7 @@ As duas opções já com três vagas por campo. Com 7 agricultores, os 40 ficam 
 
 ## Rodada 4F, parte 2 · modelos novos dos aldeões (25 dez)
 
-Pelo Claude, com o ok do Jean pra fazer os quatro juntos. Só visual, nada no save, sem revisão separada. Fecha as rodadas da Fase 4.
+Pelo Claude, com o ok do Jean pra fazer os quatro juntos. Só visual, nada no save, sem revisão separada. Fecha as rodadas da Fase 4. Aprovada pelo GPTÉCO em 25 dez.
 
 - **Corpos:** homem (túnica, cinto, calça na bota), mulher (vestido, avental, trança ou coque), menino, menina, velho (careca, barba comprida) e velha (xale), em código, no esqueleto e nas animações de sempre. Metade dos homens tem barba. As cores de cada pessoa são as mesmas de antes; os dois tons de pele claros e o grisalho desceram um pouco, porque estouravam no sol.
 - **Barriga:** três estágios de 2 min, só de perto; o avental sobe por cima dela.

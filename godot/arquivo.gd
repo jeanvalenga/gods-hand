@@ -58,6 +58,9 @@ static func capturar(v) -> Dictionary:
 		# 3A: hora do céu e dias do ciclo de 20 min (saves sem o campo começam no dia inicial).
 		ciclo=v.ciclo.dados()
 	}
+	# Recanto do Tutu: o que ele faz lá e as esperas (saves sem o campo abrem com ele à toa).
+	if not v.recanto.dados().is_empty():
+		dados.recanto = v.recanto.dados()
 	for chuva in v.milagres.chuvas:
 		dados.chuvas.append({
 			centro=chuva.centro, tempo=chuva.tempo, espera=chuva.espera, total=chuva.total, limite=chuva.limite,
@@ -371,6 +374,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 	t.seguir = d.tutu[2]
 	t.espera = d.tutu[3]
 	v.fixos[v.indice_tutu] = Rect2(r.plano(t.corpo.position),Vector2.ZERO).grow(t.RAIO)
+	v.recanto.restaurar(d.get("recanto", {}))
 	v.realocar_fontes()
 	for n in r.reservas:
 		# Saves antigos (sem o campo) deixam o tronco disponível na hora, como antes.
@@ -466,6 +470,8 @@ static func ler(caminho: String) -> Dictionary:
 		d = converter_v1(d)
 	if d.get("versao") != VERSAO or not d.has_all(["deus","cidades","camera","tutu","tempo","fontes","chuvas","bolas"]):
 		return {}
+	if d.has("recanto") and not load("res://recanto.gd").valido(d.recanto):
+		return {}
 	if not d.deus is Dictionary or not d.deus.has_all(["fe","alinhamento"]) or not preload("res://deus.gd").valido(d.deus) or not d.cidades is Array or d.cidades.is_empty():
 		return {}
 	for c in d.cidades:
@@ -527,7 +533,7 @@ static func ler(caminho: String) -> Dictionary:
 					livre -= qtd
 		var saldos := []
 		for item in c.get("pilhas", []):
-			if not item is Dictionary or item.get("tipo","madeira") not in ["madeira","pedra"] or not item.has_all(["corpo","quantidade","patio"]) or not item.quantidade is int or item.quantidade < 1 or item.quantidade > load("res://madeira.gd").MAX_PILHA:
+			if not item is Dictionary or item.get("tipo","madeira") not in ["madeira","pedra","trigo"] or not item.has_all(["corpo","quantidade","patio"]) or not item.quantidade is int or item.quantidade < 1 or item.quantidade > load("res://madeira.gd").LIMITES[item.get("tipo","madeira")]:
 				return {}
 			if item.has("patio_de") and not item.patio_de is Vector2:
 				return {}
@@ -608,7 +614,10 @@ static func ler(caminho: String) -> Dictionary:
 static func tempo_valido(x, ate: float) -> bool:
 	return x is float and is_finite(x) and x <= ate
 
-# 4C: número, pais, par, gravidez, recuperação e luto de uma pessoa.
+# O descanso da mãe cresce a cada filho (familias.descanso): folga larga, de um dia.
+const ESPERA_MAXIMA := 86400.0
+
+# 4C: número, pais, par, gravidez, descanso, filhos e luto de uma pessoa.
 static func familia_valida(p: Dictionary) -> bool:
 	for chave in ["id", "par"]:
 		if p.has(chave) and not (p[chave] is int and p[chave] > 0):
@@ -617,7 +626,11 @@ static func familia_valida(p: Dictionary) -> bool:
 		return false
 	if p.has("gravidez") and not (p.gravidez is Dictionary and p.gravidez.get("pai") is int and tempo_valido(p.gravidez.get("falta"), 3600.0)):
 		return false
-	return ["pronto", "luto"].all(func(chave): return not p.has(chave) or tempo_valido(p[chave], 3600.0))
+	if p.has("filhos") and not (p.filhos is int and p.filhos >= 0 and p.filhos < 1000):
+		return false
+	if p.has("espera") and not (tempo_valido(p.espera, ESPERA_MAXIMA) and p.espera >= 0.0):
+		return false
+	return (not p.has("pronto") or tempo_valido(p.pronto, ESPERA_MAXIMA)) and (not p.has("luto") or tempo_valido(p.luto, 3600.0))
 
 static func familias_validas(d) -> bool:
 	return d is Dictionary and d.get("proximo") is int and ["sem_saida", "secreta", "saida"].all(func(chave): return d.get(chave) is float and is_finite(d[chave]))

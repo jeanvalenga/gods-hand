@@ -3,6 +3,9 @@ extends RefCounted
 const Saldo = preload("res://saldo.gd")
 const MAX_PILHA := 16
 const CARGA := 4
+# O trigo colhido com a mão (colheita_mao.gd) é uma pilha como as outras, só que vai pro celeiro. Todo trigo em
+# pilha saiu do campo pela mão e, guardado, não sai mais do celeiro: por isso a entrega nunca conta duas vezes.
+const LIMITES := {"madeira": MAX_PILHA, "pedra": MAX_PILHA, "trigo": preload("res://campos.gd").SAFRA_NA_MAO}
 var deposito := Saldo.new("madeira", 100):
 	get:
 		# A restauração da cidade pode substituir o dicionário inteiro.
@@ -71,6 +74,23 @@ func modelo_pedra(nivel: int) -> ArrayMesh:
 	modelos[-nivel] = st.commit()
 	return modelos[-nivel]
 
+# Feixes em pé, um a cada POR_FEIXE de comida: um no meio, cinco em volta e o resto por fora, inclinados pro meio.
+func modelo_trigo(feixes: int) -> ArrayMesh:
+	var chave := "trigo%d" % feixes
+	if modelos.has(chave):
+		return modelos[chave]
+	var feixe: ArrayMesh = v.campos.malha_feixe()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in feixes:
+		var fora := 0 if i == 0 else (1 if i < 6 else 2)
+		var giro: float = TAU * (i - [0, 1, 6][fora]) / [1, 5, 6][fora] + 0.3 * fora
+		var forma := Basis(Vector3.UP, giro) * Basis(Vector3.BACK, 0.16 * fora) * Basis(Vector3.UP, i * 1.7)
+		st.append_from(feixe, 0, Transform3D(forma.scaled(Vector3.ONE * 1.15), Vector3.RIGHT.rotated(Vector3.UP, giro) * 0.36 * fora))
+	st.set_material(feixe.surface_get_material(0))
+	modelos[chave] = st.commit()
+	return modelos[chave]
+
 func atualizar(n: MeshInstance3D) -> void:
 	var qtd: int = pilhas[n].quantidade
 	if qtd <= 0:
@@ -79,18 +99,27 @@ func atualizar(n: MeshInstance3D) -> void:
 		n.queue_free()
 		return
 	var nivel := ceili(float(qtd)/CARGA)
-	n.mesh = modelo(nivel) if pilhas[n].tipo == "madeira" else modelo_pedra(nivel)
-	n.set_meta("peso_lenha", float(qtd)/MAX_PILHA)
+	match pilhas[n].tipo:
+		"madeira":
+			n.mesh = modelo(nivel)
+		"pedra":
+			n.mesh = modelo_pedra(nivel)
+		"trigo":
+			n.mesh = modelo_trigo(ceili(float(qtd) / v.campos.POR_FEIXE))
+	# O trigo pesa a metade.
+	n.set_meta("peso_lenha", float(qtd) / LIMITES[pilhas[n].tipo] * (0.5 if pilhas[n].tipo == "trigo" else 1.0))
 	v.caixas[n] = n.mesh.get_aabb()
 
 func criar(p: Vector3, qtd: int, patio := false, tipo := "madeira") -> MeshInstance3D:
-	assert(qtd > 0 and qtd <= MAX_PILHA)
+	assert(qtd > 0 and qtd <= LIMITES[tipo])
 	var n := MeshInstance3D.new()
-	n.name = "Lenha" if tipo == "madeira" else "Pedras"
+	n.name = {"madeira": "Lenha", "pedra": "Pedras", "trigo": "Trigo"}[tipo]
 	n.position = p
 	n.set_meta("patio", patio)
+	if tipo == "trigo":
+		n.set_meta("na_palma", true)
 	v.add_child(n)
-	pilhas[n] = Saldo.new(tipo, MAX_PILHA, {tipo: qtd})
+	pilhas[n] = Saldo.new(tipo, LIMITES[tipo], {tipo: qtd})
 	atualizar(n)
 	return n
 
@@ -183,8 +212,12 @@ func soltar(n: MeshInstance3D, solo: Variant) -> void:
 		n.set_meta("patio", false)
 		# Item 8: solta em cima de prédio pronto, a pilha fica no chão ao lado dele.
 		var lote_embaixo = v.predio_embaixo(v.rotinas.plano(solo), 0.7)
-		# No alcance de um armazém, a entrega vale antes (abaixo).
-		if lote_embaixo != null and v.armazens.proximo(v.rotinas.plano(solo)) == null:
+		# No alcance de um armazém (ou, com trigo, de um celeiro), a entrega vale antes (abaixo).
+		var trigo: bool = pilhas[n].tipo == "trigo"
+		var celeiro: Node3D = v.celeiros.proximo(v.rotinas.plano(solo)) if trigo else null
+		if celeiro and v.colheita.entregar(n, celeiro) <= 0:
+			return
+		if lote_embaixo != null and (trigo or v.armazens.proximo(v.rotinas.plano(solo)) == null):
 			# Revisão do GPT (22 dez): junta primeiro com pilha do mesmo material já encostada nesse prédio,
 			# até a capacidade; o que sobrar vai pra um lugar livre ao lado.
 			var saldo = pilhas[n]
@@ -203,7 +236,7 @@ func soltar(n: MeshInstance3D, solo: Variant) -> void:
 				var lado = v.lugar_ao_lado(lote_embaixo, v.rotinas.plano(solo), 0.7, n)
 				if lado != null:
 					n.position = lado
-		var local: Node3D = v.armazens.proximo(v.rotinas.plano(solo))
+		var local: Node3D = null if trigo else v.armazens.proximo(v.rotinas.plano(solo))
 		if local:
 			# A própria pilha não pode receber o seu excedente.
 			var saldo = pilhas[n]
@@ -329,7 +362,11 @@ func atribuir(m, n: Node3D, qtd := CARGA) -> void:
 
 func recolher(m) -> void:
 	var n: Node3D = m.fonte
-	m.carga += m.saldo.retirar(m.get_instance_id())
+	var qtd: int = m.saldo.retirar(m.get_instance_id())
+	if m.saldo.tipo == "trigo":
+		m.trigo += qtd
+	else:
+		m.carga += qtd
 	m.fonte = null
 	atualizar(n)
 	v.rotinas.mostrar_pacote(m)

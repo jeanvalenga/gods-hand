@@ -5,8 +5,9 @@ extends RefCounted
 # Tudo é data no tempo da simulação (ciclo.simulado, que só anda pra frente): idade, gravidez, recuperação e luto são
 # contas, não contadores. A criança come, ocupa vaga e conta pra cidade, mas não trabalha; em 10 min vira adulto
 # livre. Casa nova fica vazia até alguém se mudar.
-# Só nasce gente de um casal com um reprodutor (oficios.gd). O par é fixo: mora junto, espera 1 min, 6 de gravidez, 3
-# de recuperação. A cama do bebê fica guardada desde o começo da gravidez.
+# Só nasce gente de um casal com um reprodutor (oficios.gd). O par é fixo: espera 1 min, 6 de gravidez, e o descanso da
+# mãe cresce a cada filho dela. Casa não segura nascimento (Jean, 25 dez): só comida e casal. Sem cama, o bebê nasce sem
+# casa; casal que não mora junto espera o dobro. A cama que houver fica guardada desde o começo da gravidez.
 
 const INFANCIA := 600.0
 # Tamanho do recém-nascido e de quem está quase adulto; o último pulo é virar adulto.
@@ -18,11 +19,11 @@ const MENINO_ENTRE := Vector2(0.35, 0.65)
 const ENTRE_CONFERENCIAS := 5.0
 const ETAPAS := ["conferir_criancas", "conferir_velhice", "conferir_casais", "conferir_moradia"]
 const RECADO_POR := 6.0
-# 4C, provisório até o balanceamento da 4F. Formar vale antes de cada gravidez: 1 + 6 + 3 dá os 10 min da infância,
-# então a cama do filho que cresceu serve pro próximo.
+# Formar vale antes de cada gravidez, somado ao descanso (veja descanso()).
 const FORMAR := 60.0
 const GRAVIDEZ := 360.0
-const RECUPERAR := 180.0
+# Teto escondido, só pelo desempenho: daqui pra cima ninguém engravida.
+const MAXIMO_DE_GENTE := 1000
 const LUTO := 120.0
 # Quanto o parto espera uma cama na casa dos pais antes de o bebê ir pra outra casa.
 const PARTO_ESPERA := 60.0
@@ -32,11 +33,13 @@ const TENTATIVAS := 3
 const ENTRE_CONFERENCIAS_DE_SAIDA := 30.0
 const ESPERA_SECRETA := 180.0
 const ENTRE_SECRETAS := 300.0
-# Aviso de crescimento: abaixo de um reprodutor a cada tantos adultos a vila anda devagar.
-const ADULTOS_POR_REPRODUTOR := 5
+# Aviso de crescimento: abaixo de um reprodutor a cada tantos adultos a vila anda devagar. Era 5; com o descanso da mãe
+# crescendo, 5 levaria aos 40 moradores em 69 min, e 4 leva em 57 (na 4C, eram 58).
+const ADULTOS_POR_REPRODUTOR := 4
 const AVISO_DEPOIS_DE := 15.0
 const AVISO_DEVAGAR_POR := 40.0
 const AVISO_DEVAGAR_A_CADA := 300.0
+const MORADIA := ["SEM_CASA", "CAMA"]
 
 var v: Node3D
 var proximo := 1
@@ -44,8 +47,6 @@ var proximo := 1
 var sem_saida_desde := -1.0
 var proxima_secreta := 0.0
 var proxima_saida := 0.0
-# Um casal pronto espera só por uma cama.
-var falta_cama := false
 var aviso := ""
 var causa := ""
 var causa_desde := 0.0
@@ -175,7 +176,10 @@ func formar(a, b) -> void:
 	b.par = a
 	for m in [a, b]:
 		m.luto_ate = -1.0
+		# O descanso que ela ainda deve, no simples ou no dobro, não some com o par novo.
+		var dobro: float = maxf(m.pronto_em + m.espera, agora() + 2.0 * FORMAR)
 		m.pronto_em = maxf(m.pronto_em, agora() + FORMAR)
+		m.espera = dobro - m.pronto_em
 
 # Caiu no mar: quem fica entra em luto e depois pode formar outro par. A gravidez é de quem está grávida.
 func perder(m) -> void:
@@ -236,35 +240,37 @@ func gravidas() -> int:
 func camas_livres() -> int:
 	return v.construcao.capacidade() - v.rotinas.moradores.size() - gravidas()
 
-func pronta_para_engravidar(m) -> bool:
-	return m.mulher and m.gravida_ate < 0.0 and com_reprodutor(m) and agora() >= maxf(m.pronto_em, m.par.pronto_em)
+# Descanso da mãe depois do filho número n: 3, 5, 8, 12, 17, 23 min e segue. Conta os filhos dela, com qualquer par.
+static func descanso(n: int) -> float:
+	return 60.0 * (3.0 + (n - 1) * (n + 2) / 2.0)
 
-# Comida, casa dividida com o par e cama pro bebê no dia do parto: conta a de quem vai crescer até lá, se a vila
-# tiver outra pra ele.
+# `espera` guarda o tamanho inteiro: enquanto o casal não mora junto, ela conta em dobro.
+func esperar_por(m, segundos: float) -> void:
+	m.pronto_em = agora() + segundos
+	m.espera = segundos
+
+# Quando este casal pode ter o próximo. Casa nova no meio da espera já vale: some o dobro na hora.
+func proxima_gravidez(m) -> float:
+	var vezes := 0.0 if juntos(m) else 1.0
+	return maxf(m.pronto_em + m.espera * vezes, m.par.pronto_em + m.par.espera * vezes)
+
+func pronta_para_engravidar(m) -> bool:
+	return m.mulher and m.gravida_ate < 0.0 and com_reprodutor(m) and agora() >= proxima_gravidez(m)
+
+# Só comida e casal. Cama e casa não seguram ninguém: quem administra a falta delas é o jogador.
 func engravidar() -> void:
-	falta_cama = false
 	if v.celeiros.total() <= 0 or not v.deus.sabe("familias"):
 		return
-	var prontas: Array = v.rotinas.moradores.filter(pronta_para_engravidar)
-	if prontas.is_empty():
-		return
-	var camas := camas_livres()
-	var lares := censo()
-	for m in prontas:
-		if not juntos(m):
-			falta_cama = falta_cama or camas <= 0
-			continue
-		var predio: Node3D = m.casa.get_parent()
-		var lar: Dictionary = lares[predio]
-		var vao_crescer: int = lar.criancas.filter(func(c): return idade(c) + GRAVIDEZ >= INFANCIA).size()
-		if camas <= 0 or lar.adultos.size() + lar.criancas.size() + lar.gravidas - vao_crescer >= v.rotinas.vagas_de(predio):
-			falta_cama = true
+	var cabem: int = MAXIMO_DE_GENTE - v.rotinas.moradores.size() - gravidas()
+	for m in v.rotinas.moradores:
+		if cabem <= 0:
+			return
+		if not pronta_para_engravidar(m):
 			continue
 		m.gravida_ate = agora() + GRAVIDEZ
 		m.pai_do_bebe = m.par.id
 		vestir(m)
-		lar.gravidas += 1
-		camas -= 1
+		cabem -= 1
 
 func partos() -> void:
 	for m in v.rotinas.moradores:
@@ -274,7 +280,8 @@ func partos() -> void:
 		# Na mão, no ar, com o Tutu ou no chão: espera a próxima conferência.
 		if not v.oficios.disponivel(m) or m.estado in ["suspenso", "caido", "em_chamas"]:
 			continue
-		if m.casa != null and not abrir_cama(m.casa.get_parent()) and agora() < m.gravida_ate + PARTO_ESPERA:
+		# Com cama sobrando na vila, espera um pouco alguém abrir lugar. Sem, nasce na hora.
+		if m.casa != null and not abrir_cama(m.casa.get_parent()) and camas_livres() >= 0 and agora() < m.gravida_ate + PARTO_ESPERA:
 			continue
 		dar_a_luz(m)
 
@@ -283,7 +290,8 @@ func dar_a_luz(m) -> void:
 	m.gravida_ate = -1.0
 	m.pai_do_bebe = 0
 	vestir(m)
-	m.pronto_em = agora() + RECUPERAR + FORMAR
+	m.filhos += 1
+	esperar_por(m, descanso(m.filhos) + FORMAR)
 	# Sem cama na vila, o bebê aparece na porta, não dentro da casa onde a mãe dorme.
 	nascer(casa_do_bebe(m), pais, null, v.rotinas.frente_da_casa(m) if m.estado == "em_casa" else m.corpo.position)
 
@@ -316,7 +324,14 @@ func texto_do_par(m) -> String:
 	if m.gravida_ate >= 0.0:
 		return v.tr("PAR_GRAVIDA") % minutos_ate_nascer(m)
 	if m.par != null:
-		return v.tr("PAR_COM")
+		var texto: String = v.tr("PAR_COM")
+		if com_reprodutor(m):
+			var falta := proxima_gravidez(m) - agora()
+			if falta > 0.0 and maxi(m.filhos, m.par.filhos) > 0 and m.par.gravida_ate < 0.0:
+				texto += v.tr("PAR_DESCANSO") % ceili(falta / 60.0)
+			if not juntos(m):
+				texto += v.tr("PAR_SEPARADOS")
+		return texto
 	if m.oficio != "reprodutor":
 		return ""
 	return v.tr("PAR_LUTO") if m.luto_ate > agora() else v.tr("PAR_PROCURA")
@@ -403,35 +418,52 @@ func casais_envelhecendo() -> bool:
 	var casais: Array = v.rotinas.moradores.filter(func(m): return m.mulher and com_reprodutor(m))
 	return not casais.is_empty() and casais.all(func(m): return minf(v.velhice.falta_pra_velhice(m), v.velhice.falta_pra_velhice(m.par)) < v.velhice.AVISO_ANTES)
 
-# Antes de a vila parar de crescer, com a causa. Sem comida já há o aviso vermelho. Sem um casal possível entre os
-# adultos, nada é dito: não há o que o jogador faça, e um aviso que aparecesse com a criança secreta a denunciaria.
+# Gente sem casa (laranja), grávidas a mais que as camas (amarelo) e o que vai parar a vila, com a causa. Sem comida já há
+# o aviso vermelho. Sem um casal possível entre os adultos, nada é dito, nem de casa: um aviso que aparecesse com a
+# criança secreta a denunciaria. A linha "Sem casa" do painel continua contando todos.
 func conferir_aviso() -> void:
 	var nova := ""
 	if v.velhice.so_idosos():
 		nova = "SO_IDOSOS" if not v.rotinas.moradores.is_empty() else "VAZIA"
-	elif v.oficios.liberado() and v.oficios.conhecido("reprodutor") and v.deus.sabe("familias") and v.celeiros.total() > 0 and ha_casal_possivel(v.rotinas.moradores.filter(func(m): return not m.crianca and not m.idoso)):
+	elif not ha_casal_possivel(v.rotinas.moradores.filter(func(m): return not m.crianca and not m.idoso)):
+		pass
+	elif not v.rotinas.sem_casa().is_empty():
+		nova = "SEM_CASA"
+	elif camas_livres() < 0 and gravidas() > 0:
+		nova = "CAMA"
+	elif v.oficios.liberado() and v.oficios.conhecido("reprodutor") and v.deus.sabe("familias") and v.celeiros.total() > 0:
 		var n: Dictionary = v.oficios.contar()
 		var quantos: int = v.rotinas.moradores.filter(func(m): return not m.crianca and not m.idoso).size()
 		if n.reprodutor == 0:
 			nova = "REPRODUTOR"
 		elif reprodutores_sem_par():
 			nova = "PAR"
-		elif falta_cama:
-			nova = "CASA"
 		elif casais_envelhecendo():
 			nova = "CASAIS_JOVENS"
 		elif n.reprodutor * ADULTOS_POR_REPRODUTOR < quantos and camas_livres() > 0 and v.rotinas.moradores.any(func(m): return not m.pais.is_empty()):
 			nova = "DEVAGAR"
 	if nova != causa:
+		# De um aviso de moradia pro outro, troca na hora.
+		if not (nova in MORADIA and causa in MORADIA):
+			causa_desde = agora()
 		causa = nova
-		causa_desde = agora()
 	var ha := agora() - causa_desde
 	if causa == "DEVAGAR":
 		aviso = "NASCER_DEVAGAR" if ha >= AVISO_DEPOIS_DE and fposmod(ha - AVISO_DEPOIS_DE, AVISO_DEVAGAR_A_CADA) < AVISO_DEVAGAR_POR else ""
 	elif causa in ["SO_IDOSOS", "VAZIA"]:
 		aviso = "VILA_" + causa
 	else:
-		aviso = "NASCER_FALTA_" + causa if causa != "" and ha >= AVISO_DEPOIS_DE else ""
+		aviso = ("AVISO_" if causa in MORADIA else "NASCER_FALTA_") + causa if causa != "" and ha >= AVISO_DEPOIS_DE else ""
+
+# O aviso é conferido a cada 5 s; a casa nova pode ter recolhido todos antes disso.
+func aviso_na_tela() -> String:
+	return "" if aviso == "AVISO_SEM_CASA" and v.rotinas.sem_casa().is_empty() else aviso
+
+func texto_do_aviso() -> String:
+	if aviso != "AVISO_SEM_CASA":
+		return v.tr(aviso)
+	var n: int = v.rotinas.sem_casa().size()
+	return v.tr("AVISO_SEM_CASA_UM") if n == 1 else v.tr("AVISO_SEM_CASA") % n
 
 # --- Nascer e crescer ------------------------------------------------------------------------------
 
@@ -783,8 +815,12 @@ func dados_de(m) -> Dictionary:
 		d.par = m.par.id
 	if m.gravida_ate >= 0.0:
 		d.gravidez = {falta = m.gravida_ate - agora(), pai = m.pai_do_bebe}
-	if m.pronto_em > agora():
+	if m.pronto_em + m.espera > agora():
+		# Já negativo: morando juntos podiam; separados, o dobro ainda conta.
 		d.pronto = m.pronto_em - agora()
+		d.espera = m.espera
+	if m.mulher:
+		d.filhos = m.filhos
 	if m.luto_ate > agora():
 		d.luto = m.luto_ate - agora()
 	return d
@@ -799,6 +835,8 @@ func restaurar_pessoa(m, d: Dictionary) -> void:
 		m.pai_do_bebe = d.gravidez.pai
 		vestir(m)
 	m.pronto_em = agora() + d.get("pronto", 0.0)
+	m.espera = d.get("espera", d.get("pronto", 0.0))
+	m.filhos = d.get("filhos", 0)
 	m.luto_ate = agora() + d.luto if d.has("luto") else -1.0
 
 # Depois de todas as pessoas. O par só vale se os dois se apontam e ainda podem ser um casal.
@@ -815,9 +853,18 @@ func carregar(d: Dictionary, pessoas: Array) -> void:
 			continue
 		if pessoas[v.rotinas.moradores.find(outro)].get("par", 0) == m.id:
 			m.par = outro
+	# Save de antes do descanso crescente.
+	for i in pessoas.size():
+		if not pessoas[i].has("filhos"):
+			contar_filhos(v.rotinas.moradores[i])
 	sem_saida_desde = agora() - d.sem_saida if d.get("sem_saida", -1.0) >= 0.0 else -1.0
 	proxima_secreta = agora() + d.get("secreta", 0.0)
 	proxima_saida = agora() + d.get("saida", 0.0)
+
+# Quando o save não diz: valem os filhos dela que ainda vivem na vila.
+func contar_filhos(m) -> void:
+	if m.mulher:
+		m.filhos = v.rotinas.moradores.filter(func(c): return m.id in c.pais).size()
 
 # Save de antes da 4C: quem cresce ou cresceu numa casa é filho do homem e da mulher que moram nela. Sem reprodutor a
 # vila pararia de crescer, então dois adultos livres viram, com recado.
@@ -832,6 +879,8 @@ func converter() -> void:
 				pais.append(achado[0].id)
 		for m in lar.criancas + lar.adultos.filter(func(x): return x.filho):
 			m.pais = pais.duplicate()
+	for m in v.rotinas.moradores:
+		contar_filhos(m)
 	if not v.oficios.liberado() or not v.oficios.conhecido("reprodutor") or v.oficios.contar().reprodutor > 0:
 		return
 	var livres: Array = v.rotinas.moradores.filter(func(m): return not m.crianca and not m.idoso and m.oficio == "").slice(0, 2)

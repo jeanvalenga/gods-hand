@@ -14,7 +14,7 @@ const TETO := 10000
 # pedrada, chuva, tapa, arremesso e missões ajustados na simulação de tests/alinhamento_test.gd. A missão do mal vale
 # menos porque o ato pesado já conta junto.
 const ATOS := {
-	"casa": 30, "santuario": 200, "chuva": 30, "carinho": 15, "missao_lume": 160,
+	"casa": 30, "colheita": 20, "santuario": 200, "chuva": 30, "carinho": 15, "missao_lume": 160,
 	"totem": -200, "tapa": -20, "fogo": -30, "arremesso": -40, "arremesso_crianca": -150,
 	"pedrada": -40, "pedrada_crianca": -120, "mar": -200, "mar_crianca": -400, "missao_brasa": -60,
 }
@@ -42,6 +42,16 @@ func agir(ato: String) -> int:
 	if ato not in SEM_CANSACO:
 		repetidos[ato] = n + 1.0
 	return mudar(roundi(ATOS[ato] / (1.0 + CANSACO * n)))
+
+# Ato que chega aos pedaços: `parte` do valor e do cansaço de uma vez inteira. A fração de ponto fica pra próxima.
+var fracoes := {}
+func agir_em_parte(ato: String, parte: float) -> int:
+	var n: float = repetidos.get(ato, 0.0)
+	repetidos[ato] = n + parte
+	var soma: float = fracoes.get(ato, 0.0) + ATOS[ato] * parte / (1.0 + CANSACO * n)
+	var inteiro := floori(soma + 0.001)
+	fracoes[ato] = soma - inteiro
+	return mudar(inteiro)
 
 # Prédio demolido leva embora exatamente o que deu.
 func desfazer(valor: int) -> void:

@@ -173,7 +173,7 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | Casal | Soltar um adulto sobre outro, com a mão parada, dá o ofício ao que estava na mão, **seja qual for o sexo do alvo** (Jean, 23 dez à noite). Se o alvo for adulto, solteiro e compatível, forma casal e mantém o ofício dele; senão o reprodutor procura outro par sozinho |
 | Começo da campanha | 16 adultos, 8 homens e 8 mulheres, **dois reprodutores**. São de propósito insuficientes pra vitória: administrar o crescimento é parte do jogo |
 | Aviso de crescimento | Aparece **antes de a população estagnar**, com tempo de reagir, e diz a causa (falta reprodutor, casa ou comida) |
-| Tempos | 1 min pra formar casal, 6 de gravidez, 3 de recuperação, **10 de infância**. Meta de 40 moradores entre 40 e 60 min |
+| Tempos | 1 min pra formar casal, 6 de gravidez, 3 de recuperação, **10 de infância**. Meta de 40 moradores entre 40 e 60 min **Desde 25 dez a recuperação cresce a cada filho da mãe: 3, 5, 8, 12, 17, 23 min** |
 | Auras | Cor suave no chão: rosa reprodutor, amarelo agricultor, verde lenhador, azul construtor, livre sem aura. **Só aparece quando precisa (Jean, 23 dez, no lugar de "fraca no resto"):** em todos com o painel do marco aberto e só no aldeão que está na mão; no resto do tempo, nenhuma. Com a mão parada em cima, continua só o nome do ofício. Opção de desligar. Borda clara e um símbolo ou desenho por ofício. Chapéus continuam. Um lote só, sem luz nem partícula por pessoa |
 | Mural da vila | O marco da praça é um mural de avisos, sem símbolo nem nada contado por ofício (Jean, 23 dez). Ofício novo não mexe no modelo |
 | Ofícios no painel | **Só aparecem os que o jogador já desbloqueou** (Jean, 23 dez). O que falta não aparece nem apagado; entra na lista quando for liberado. Agricultor, lenhador e construtor vêm desde o começo. O que libera cada ofício novo se decide quando ele entrar |
@@ -198,6 +198,9 @@ Jean decidiu; o GPTÉCO e o Claude propuseram os números. **Provisório** quer 
 | Reprodutor viúvo (4C) | | **Feito:** mantém o ofício e forma outro casal depois de 2 min de luto; se era ele o pai, a gravidez da viúva continua. Soltar um viúvo em cima de alguém forma par na hora, porque a escolha foi do jogador |
 | Parentesco (4C) | | **Feito:** pais e filhos, e irmãos por parte de pai ou de mãe, nunca formam casal, mesmo morando em casas diferentes |
 | Tempos do casal (4C) | | 1 min até a gravidez, 6 min grávida, 3 de recuperação e mais 1 até a próxima: um filho a cada 10 min, que é a infância. O próximo espera o anterior crescer se a casa não tiver cama |
+| Nascer sem casa (Jean e GPTÉCO, 25 dez) | Casa deixa de limitar nascimento: o desafio é cuidar de gente demais. Casal sem casa ou em casas separadas também tem filhos, com o dobro pra formar e descansar (gravidez sempre 6 min). Sem penalidade de alinhamento. Criança secreta e refugiados não mudam | **Feito em 25 dez.** Teto escondido de 1000. Criança sem casa crescer 25% mais devagar ficou de fora: a simulação não pediu. Perda de felicidade quando o sistema existir |
+| Descanso da mãe (Jean, 25 dez) | Cada filho faz a mãe descansar mais | **Feito em 25 dez:** 3, 5, 8, 12, 17, 23 min e segue, por mãe; uns 6 a 7 filhos na vida, no lugar de 12 |
+| Vitória da Alpha (Jean, 25 dez) | 40 moradores **e pelo menos 80% com casa** | **Feito em 25 dez,** com as duas partes no objetivo |
 | Crianças (4C) | **Feito:** não rezam; só passeiam e brincam. Arremessar criança pesa mais no alinhamento | |
 | Creche e parquinho (depois, sem rodada marcada) | Lugares pras crianças irem | **Proposta, falta o ok do Jean:** creche encurta o intervalo até o próximo filho do casal (3 → 2 min); parquinho é onde brincam de dia |
 | Alinhamento | Muito mais lento: **100% só lá pela terceira ilha**, conforme o ritmo do jogador | 25 a 35% na primeira ilha, 55 a 70% na segunda, 85 a 100% na terceira, sem teto por ilha. Valores em `deus.ATOS` |
@@ -349,7 +352,9 @@ Usar população e infraestrutura para evoluir. Os requisitos exatos de infraest
 
 - [ ] **3.2 · Abastecimento e trabalho.** Preparar depósito, campo, lago, celeiro, oficina, fundição, posto de prospecção, mina e escavadora. Campo e lago ficam em Vegetação. Conferir limites, locais de trabalho, acesso e entrega. A produção completa entra na Fase 4.
   - [ ] **Campos delimitados por estradas.** Ao arrastar o trigo na aba Vegetação, as fileiras acompanham as curvas até a borda da via. Testar um campo entre duas ruas, sem invadir o piso nem atravessar construções. Preservar o contorno ao recarregar.
-- [ ] 3.3 **Serviços e objetos.** Organizar praça, taverna, feira, espaços de culto, recinto do Tutu, serviços públicos e mobiliário. Conferir entradas, interação básica e capacidade. Uma banca deve ter local de atendimento e um banco deve permitir sentar.
+- [ ] 3.3 **Serviços e objetos.** Organizar praça, taverna, feira, espaços de culto, serviços públicos e mobiliário. Conferir entradas, interação básica e capacidade. Uma banca deve ter local de atendimento e um banco deve permitir sentar.
+  - [x] **Recanto do Tutu** (25 dez, [histórico](historico.md#recanto-do-tutu-25-dez)).
+  - [ ] **Futuro do recanto** (Jean, 25 dez): presentear o Tutu com brinquedos novos e decorar o recanto.
 - [ ] 3.4 Muralha e portão: desenhar arrastando como estrada, gastando pedra; aldeões só atravessam pelo portão; perde pedaços com pedra jogada ou milagre de fogo; valor de defesa na tela aumenta.
 - [ ] **3.5 · Estruturas especiais.** Preparar por grupo os espaços de defesa, arsenais, monumentos e demais categorias aprovadas. Testar a implantação e a função básica de cada item escolhido. Reservar efeitos políticos, tropas e poderes para as fases correspondentes.
 
@@ -388,6 +393,7 @@ Ao ativar a economia, testar a primeira oficina sem exigir tábuas que só ela p
 
 - [ ] **7.1 · Memórias.** Prototipar um acontecimento que um morador recorde e que altere uma reação posterior. Conferir que a lembrança sobrevive à recarga. Decidir depois quais histórias passarão entre gerações.
 - [ ] **7.2 · Tutu.** Ampliar o aprendizado por carinho e repreensão com hábitos e preferências. Testar se experiências diferentes produzem comportamentos observáveis e persistentes. Definir os traços com o Jean antes da implementação.
+  - **Colheita com a mão feita em 25 dez** ([histórico](historico.md#colheita-com-a-mão-25-dez)). Pro balanceamento: com ela, 4 agricultores rendem mais do que 8 sem ela. Se ficar fácil, mexer nos 15 s por campo (`campos.COM_A_MAO`).
   - **Pedido do Jean (25 dez), pro futuro:** o Tutu ajuda os aldeões a colher e ganha poderes divinos, como fazer chover, e de vez em quando rega as plantações.
   - **Sugestões do Claude e do GPTÉCO, ainda sem desenho aprovado:** ele aprende a chuva observando o jogador e com carinho (o Jean gostou de aprender observando); comportamento destrutivo, como usar fogo, depende da personalidade e do que ele aprendeu, nunca ao acaso; a ajuda é ocasional e não substitui os agricultores.
 

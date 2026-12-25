@@ -295,9 +295,11 @@ func refazer_obstaculos() -> void:
 		# Prédio pronto: a caixa dele, girada e na altura do telhado (item 19).
 		if solidos.has(lote):
 			var s: Dictionary = solidos[lote]
-			var chave_predio := "predio %s" % lote
-			vistas[chave_predio] = true
-			caixa_estatica(chave_predio, Transform3D(s.giro, s.centro), s.meia * 2.0)
+			var pedacos: Array = s.get("partes", [s])
+			for i in pedacos.size():
+				var chave_predio := "predio %s %d" % [lote, i]
+				vistas[chave_predio] = true
+				caixa_estatica(chave_predio, Transform3D(pedacos[i].giro, pedacos[i].centro), pedacos[i].meia * 2.0)
 			continue
 		var centro := lote.get_center()
 		var solo = v.solo_em(Vector3(centro.x, 0, centro.y))

@@ -51,6 +51,9 @@ const FOLGA_ACIMA := 0.35
 # Volume da caixa local na escala do mundo. Girar a pedra não altera o peso.
 const VOLUME_MAXIMO := 12.0
 
+# Quanto a base do feixe fica abaixo do meio da palma aberta.
+const NA_PALMA := 0.55
+
 func peso_da_pedra(objeto: Node3D, caixa: AABB) -> float:
 	if objeto.has_meta("peso_lenha"):
 		return objeto.get_meta("peso_lenha")
@@ -177,12 +180,15 @@ func pegar(objeto: Node3D, fogo: bool, caixa: AABB) -> void:
 	var tipo := objeto.scene_file_path.get_file().get_basename()
 	if objeto.has_meta("peso_lenha"):
 		tipo = "pedra"
-	forma = 2 if fogo else (1 if tipo == "pedra" else 0)
+	# O trigo vai em pé na palma aberta, como a chama: por baixo da mão ele nem aparecia.
+	var na_palma := objeto.has_meta("na_palma")
+	forma = 2 if fogo or na_palma else (1 if tipo == "pedra" else 0)
 	largura = [0.65,0.95,1.0][forma]
 	tamanho = objeto.scale.x
 	altura = 0
-	if fogo:
+	if fogo or na_palma:
 		tamanho = 1
+		altura = 0.0 if fogo else NA_PALMA
 	elif tipo == "pedra":
 		altura = caixa.get_center().y * objeto.scale.y
 	elif tipo == "aldeao":
@@ -192,6 +198,11 @@ func pegar(objeto: Node3D, fogo: bool, caixa: AABB) -> void:
 		altura = 0.98 * Escala.ALDEAO
 	else:
 		altura = {"arvore_b":0.75,"pinheiro":0.85}.get(tipo,0.62) * objeto.scale.y
+
+# A pilha na mão cresceu ou diminuiu: só o peso e a altura mudam, sem pegar de novo.
+func medir(objeto: Node3D, caixa: AABB) -> void:
+	peso = peso_da_pedra(objeto, caixa)
+	altura = NA_PALMA if objeto.has_meta("na_palma") else caixa.get_center().y * objeto.scale.y
 
 # Item 2: quanto a mão precisa subir, no ponto alvo, pra parte de baixo dela (da ponta ao punho) e do que
 # ela segura ficar acima do chão, dos telhados, das árvores, das pedras e das pilhas. Com algo aceso pra
@@ -231,10 +242,11 @@ func folga_embaixo(vila: Node3D, alvo: Vector3, sem_chao := false) -> float:
 			topo = chao.y
 		for lote: Rect2 in solidos:
 			if lote.has_point(p):
-				var s: Dictionary = solidos[lote]
-				var l: Vector3 = s.inversa * (q - s.centro)
-				if absf(l.x) < s.meia.x + 0.2 and absf(l.z) < s.meia.z + 0.2:
-					topo = maxf(topo, s.centro.y + s.meia.y)
+				# Lote aberto (o recanto): só o muro, a placa e o arranhador contam.
+				for s: Dictionary in solidos[lote].get("partes", [solidos[lote]]):
+					var l: Vector3 = s.inversa * (q - s.centro)
+					if absf(l.x) < s.meia.x + 0.2 and absf(l.z) < s.meia.z + 0.2:
+						topo = maxf(topo, s.centro.y + s.meia.y)
 		for item in perto:
 			if item[0].has_point(p):
 				topo = maxf(topo, item[1])
@@ -358,7 +370,7 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	if gesto > 0:
 		var t := 1 - gesto / (0.85 if carinho else 0.44)
 		var onda := sin(t * TAU * 1.5) if carinho else sin(t * PI)
-		alvo = vila.tutu.corpo.position + Vector3.UP * vila.limites_tutu.end.y * vila.tutu.corpo.scale.y
+		alvo = vila.tutu.corpo.position + Vector3.UP * vila.tutu.limites().end.y * vila.tutu.corpo.scale.y
 		alvo += Vector3(0.65*onda,0.25,0) if carinho else Vector3(1.5-3*t,1.6-1.55*onda,0)
 		giro_gesto = 0.1*onda if carinho else 1.1*(1-2*t)
 		destino = Vector4.ONE * (0.23 if carinho else 0.02)

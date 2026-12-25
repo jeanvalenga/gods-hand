@@ -264,13 +264,13 @@ func testar_laranja() -> void:
 		v.construcao.demolicao.demolir(v.construcao.demolicao.alvo_em(campo.no.position))
 	conferir(v.campos.com_problema() == null and c.lugar_do_problema() == v.oficios.marco.position, "Sem campo: leva à praça")
 	# O aviso de crescimento só aparece sem aviso de comida, e o clique passa por ele.
-	v.familias.aviso = "NASCER_FALTA_CASA"
+	v.familias.aviso = "NASCER_FALTA_PAR"
 	r.atualizar_painel()
-	conferir(tr("NASCER_FALTA_CASA") not in r.aviso_comida.text, "Com aviso de comida, o de crescimento espera")
+	conferir(tr("NASCER_FALTA_PAR") not in r.aviso_comida.text, "Com aviso de comida, o de crescimento espera")
 	comida(v, 200)
 	c.alerta()
 	r.atualizar_painel()
-	conferir(r.aviso_comida.text == tr("NASCER_FALTA_CASA") and r.aviso_comida.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Com comida, o de crescimento volta, sem clique")
+	conferir(r.aviso_comida.text == tr("NASCER_FALTA_PAR") and r.aviso_comida.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Com comida, o de crescimento volta, sem clique")
 	await soltar([v])
 
 func testar_campo_verde() -> void:

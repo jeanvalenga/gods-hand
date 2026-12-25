@@ -33,6 +33,9 @@ class Morador:
 	var gravida_ate := -1.0
 	var pai_do_bebe := 0
 	var pronto_em := 0.0
+	# Tamanho inteiro da espera que acaba em `pronto_em` (conta em dobro com o casal separado) e quantos filhos ela teve.
+	var espera := 0.0
+	var filhos := 0
 	var luto_ate := -1.0
 	# 4E (sono.gd): segundos acordado no instante `sono_em`, se dorme agora e até onde esta cama descansa. `vigor` é o
 	# ritmo que o cansaço deixa (1: descansado). `exausto`: precisa dormir, mesmo de dia.
@@ -351,7 +354,7 @@ func passa_entre_casas(m: Morador, q: Vector2) -> bool:
 			continue
 		for i in ceili(tamanho / 0.2) + 1:
 			var p := q.move_toward(frente, i * 0.2)
-			if vila.bate_no_lote(lote, Rect2(p - Vector2.ONE * 0.15, Vector2.ONE * 0.3)):
+			if vila.bate_no_lote(lote, Rect2(p - Vector2.ONE * 0.15, Vector2.ONE * 0.3), true):
 				return false
 	return true
 
@@ -595,7 +598,7 @@ func parada_livre(q: Vector2) -> bool:
 				return false
 	for p in onde:
 		for f in vila.fixos:
-			if f.has_point(p):
+			if f.has_point(p) and vila.recanto.tampa(f, 0.0, p):
 				return false
 	return true
 
@@ -612,6 +615,10 @@ func iniciar_passeio(m: Morador) -> bool:
 		# Nunca por último quando há ponto de rua depois: a volta para casa começa na rua, não na grama.
 		if fora != null:
 			pontos.insert(randi_range(0, maxi(0, mini(pontos.size(), quantos - 1) - 1)), fora)
+	# De vez em quando, o passeio passa no recanto do Tutu.
+	var visita = vila.recanto.visita(plano(inicio))
+	if visita != null:
+		pontos.insert(randi_range(0, mini(1, pontos.size())), visita)
 	var destinos: Array[Vector3] = []
 	for q in pontos.slice(0, quantos):
 		var solo = vila.solo_em(Vector3(q.x, 0, q.y))
@@ -741,12 +748,19 @@ func realojar() -> void:
 			return
 		contagem[predio] = contagem.get(predio, 0) + camas
 		dar_casa(m, predio)
+	# Sem vaga nenhuma, não procura criança por criança: com muitas sem casa, isso pesava a cada 3 s.
+	var lares: Dictionary = vila.familias.censo()
+	var ha_vaga := func(): return lares.keys().any(func(predio): return vila.familias.cabe(predio, lares[predio]))
+	if not ha_vaga.call():
+		return
 	for m in fila:
 		if m.crianca:
-			var lares: Dictionary = vila.familias.censo()
 			var predio: Node3D = vila.familias.vaga_de_crianca(m.corpo.position, lares, m)
 			if predio != null and vila.familias.abrir_com_adulto(predio, lares):
 				dar_casa(m, predio)
+				lares = vila.familias.censo()
+				if not ha_vaga.call():
+					return
 
 # Casa perdida (destruída ou removida): quem morava lá fica sem casa. Quem estava dentro sai pela porta.
 func perder_casa(predio: Node3D) -> void:
@@ -1163,8 +1177,8 @@ func liberar_lote(lote: Rect2) -> void:
 			var fixo: bool = solo == null or solo.y < 0.8
 			var largo := fixo
 			for outro in vizinhos:
-				fixo = fixo or cobre(outro.grow(FOLGA_LOTE),p)
-				largo = largo or cobre(outro.grow(vila.tutu.RAIO),p)
+				fixo = fixo or vila.recanto.tampa(outro, FOLGA_LOTE, p)
+				largo = largo or vila.recanto.tampa(outro, vila.tutu.RAIO, p)
 			vila.tutu.mapa.set_point_solid(id,largo)
 			if not cobre(pessoas,p):
 				continue
@@ -1203,8 +1217,11 @@ const FOLGA_LOTE := 0.65 * Escala.ALDEAO
 func marcar(lote: Rect2) -> void:
 	vila.tutu.bloquear(lote)
 	var margem := lote.grow(FOLGA_LOTE)
+	var aberto: bool = vila.recanto.aberto(lote)
 	for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
 		for z in range(ceili(margem.position.y), floori(margem.end.y)+1):
+			if aberto and not vila.recanto.tampa(lote, FOLGA_LOTE, Vector2(x, z)):
+				continue
 			temporarios.erase(Vector2i(x,z))
 			bolsoes.erase(Vector2i(x,z))
 			mapa.set_point_solid(Vector2i(x,z))
@@ -1218,6 +1235,7 @@ func bloquear(lote: Rect2) -> void:
 		return
 	marcar(lote)
 	refazer_bolsoes([lote])
+	vila.recanto.soltar_preso()
 	for m in moradores:
 		if Array(m.caminho).any(func(p): return lote.grow(0.8).has_point(p)):
 			m.esperar()
@@ -1609,9 +1627,9 @@ func distribuir() -> void:
 					espaco_madeira -= vila.lenha.rendimento(m.fonte)
 				elif m.oficio != Oficios.LENHADOR:
 					corte_raro = false
-			elif m.saldo:
+			elif m.saldo and m.saldo.tipo == "madeira":
 				espaco_madeira -= m.saldo.reservas.get(m.get_instance_id(), 0)
-		elif m.saldo:
+		elif m.saldo and m.saldo.tipo == "pedra":
 			espaco_pedra -= m.saldo.reservas.get(m.get_instance_id(),0)
 		elif m.fonte:
 			espaco_pedra -= CARGA_DE_PEDRA
@@ -1663,7 +1681,9 @@ func distribuir() -> void:
 		equipes[oficio] = grupo
 	for m in livres:
 		equipes[m.oficio].append(m)
+	vila.campos.recolher_pilhas(equipes[Oficios.AGRICULTOR])
 	vila.campos.convocar(equipes[Oficios.AGRICULTOR])
+	vila.campos.recolher_pilhas(equipes[Oficios.AGRICULTOR], true)
 	for m in equipes[Oficios.CONSTRUTOR].duplicate():
 		# Solto em cima de uma obra: vai pra ela, se ainda couber.
 		if not m.obra_pedida.is_empty():
@@ -1892,7 +1912,7 @@ func calcular_rota(origem: Vector3, local: Vector3, estado: String, minimo: floa
 # longe da rua) vai pela rua até perto dele quando o desvio é aceitável, e pela grama no resto.
 func rota_de_passeio(a: Vector2i, b: Vector2i) -> PackedVector2Array:
 	atualizar_rede()
-	if conectados.has(perto(Vector2(b), 0.0, rede, 3)):
+	if not vila.recanto.dentro(Vector2(b)) and conectados.has(perto(Vector2(b), 0.0, rede, 3)):
 		var so_rua := rota_pela_rede(a, b, true)
 		if not so_rua.is_empty():
 			return so_rua
@@ -2191,7 +2211,7 @@ func derrubar(m: Morador, impacto: Vector3) -> bool:
 	# que não encostava (casas coladas na rua, item 1): acomoda de novo. Vale pra mão, Tutu e pedra.
 	# Só lotes: a pedra que acabou de acertar ele ainda está ali e não conta.
 	var corpo_aqui: Rect2 = vila.area(m.corpo, m.corpo.position)
-	if vila.fixos.any(func(f: Rect2): return vila.bate_no_lote(f, corpo_aqui)):
+	if vila.fixos.any(func(f: Rect2): return vila.bate_no_lote(f, corpo_aqui, true)):
 		vila.acomodar(m.corpo, m.corpo.position)
 		m.chao_queda = m.corpo.position
 	m.deslize = frente * minf(h.length() * 0.22, 4.0)
@@ -2252,7 +2272,7 @@ func atualizar_queda(m: Morador, dt: float) -> void:
 		# ele parava com a beira dentro do lote de uma casa colada na rua (mapa novo, item 1).
 		var em_pe := Transform3D(Basis(Vector3.UP, m.corpo.rotation.y).scaled(m.corpo.scale), Vector3(alvo.x, 0, alvo.y))
 		var corpo_la: Rect2 = vila.projecao(em_pe * vila.caixas.get(m.corpo, AABB()))
-		if solo == null or solo.y < 0.8 or solo.y - m.chao_queda.y > 0.5 or vila.fixos.any(func(f: Rect2): return f.intersects(corpo_la)):
+		if solo == null or solo.y < 0.8 or solo.y - m.chao_queda.y > 0.5 or vila.fixos.any(func(f: Rect2): return f.intersects(corpo_la) and (not vila.recanto.aberto(f) or vila.bate_no_lote(f, corpo_la, true))):
 			m.deslize = Vector2.ZERO
 		else:
 			m.chao_queda = solo
@@ -2598,7 +2618,7 @@ var ritmo_da_vila := 1.0
 # 4E: o cansaço da própria pessoa (sono.gd) vale pra todos. 4F: a idade também. Os três juntos nunca passam de 40%.
 func folego(m: Morador) -> float:
 	var proprio := m.vigor * Velhice.RITMO if m.idoso else m.vigor
-	if ritmo_da_vila >= 1.0 or m.socorro or (m.oficio == Oficios.AGRICULTOR and (m.campo != null or m.trigo > 0)):
+	if ritmo_da_vila >= 1.0 or m.socorro or (m.oficio == Oficios.AGRICULTOR and (m.campo != null or m.trigo > 0 or (m.saldo != null and m.saldo.tipo == "trigo"))):
 		return proprio
 	return maxf(Sono.PISO, ritmo_da_vila * proprio)
 
@@ -2745,6 +2765,11 @@ func andar(m: Morador, dt: float) -> void:
 				return
 			m.estado = "passeio_pausa"
 			m.tempo = randf_range(PAUSA_NO_PASSEIO.x, PAUSA_NO_PASSEIO.y)
+			if vila.recanto.dentro(q):
+				# Visita ao Tutu: fica um pouco mais, olhando pra ele.
+				m.tempo *= 2.0
+				var rumo: Vector2 = vila.recanto.olhar_da_visita(q)
+				m.corpo.rotation.y = atan2(rumo.x, rumo.y)
 			# 4B: criança pula na parada. Só de perto: o desenho de longe não tem essa animação.
 			m.animar("Man_Jump" if m.crianca and distancia_olho < 32.0 * 32.0 and randf() < 0.5 else "Man_Idle")
 		"templo" when noite or m.recolhido:
@@ -3161,12 +3186,12 @@ func mostrar_aviso_comida() -> void:
 	# 4A: trigo pronto (ou campo por plantar) sem agricultor avisa antes de a comida ficar curta.
 	var campo_parado: String = vila.campos.aviso_de_gente() if nivel == "" and not vazia else ""
 	# 4C: a vila vai parar de crescer e por quê. A comida vem antes.
-	var crescer: String = vila.familias.aviso if nivel == "" and campo_parado == "" else ""
+	var crescer: String = vila.familias.aviso_na_tela() if nivel == "" and campo_parado == "" else ""
 	aviso_comida.visible = nivel != "" or campo_parado != "" or crescer != ""
 	if not aviso_comida.visible:
 		return
-	aviso_comida.text = vila.celeiros.texto_do_alerta(nivel) if nivel != "" else (campo_parado if campo_parado != "" else tr(crescer))
-	aviso_comida.theme_type_variation = CAIXA_DO_ALERTA.get(nivel, "CaixaAviso")
+	aviso_comida.text = vila.celeiros.texto_do_alerta(nivel) if nivel != "" else (campo_parado if campo_parado != "" else vila.familias.texto_do_aviso())
+	aviso_comida.theme_type_variation = "CaixaAlerta" if crescer == "AVISO_SEM_CASA" else CAIXA_DO_ALERTA.get(nivel, "CaixaAviso")
 	# O aviso de crescimento não tem lugar para mostrar: o clique passa por ele.
 	# Arrastando ou girando a câmera, ele também não segura o mouse.
 	aviso_comida.mouse_filter = Control.MOUSE_FILTER_STOP if crescer == "" and Input.get_mouse_button_mask() == 0 else Control.MOUSE_FILTER_IGNORE
