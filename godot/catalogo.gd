@@ -45,6 +45,8 @@ class Ficha:
 	# distância da beirada. A casa também acerta o espaçamento com a casa do lado.
 	var frente := false
 	var espacar := false
+	# Recanto do Tutu: só um por cidade. Não dá pra copiar, e com ele de pé ou em obra o molde fica vermelho.
+	var unico := false
 	# 3C.1: conhecimento do deus que libera a construção no menu ("" = desde o começo). Sem o
 	# conhecimento a construção e a aba dela nem aparecem.
 	var conhecimento := ""
@@ -89,6 +91,13 @@ static func predios() -> Dictionary[String, Ficha]:
 	# 3B (plano da Fase 3, 22 dez): celeiro por 12 madeiras e 4 pedras, guarda 200 de comida.
 	var celeiro := Ficha.new(Vector2i(12, 4), CELEIRO_RAIO, 100, "", criar_celeiro)
 	celeiro.pontos["entrada"] = ^"Entrada"
+	# Recanto do Tutu (Jean, 25 dez): básico, liberado desde o começo, um por cidade. Barato, entre a casa e o celeiro.
+	var recanto := Ficha.new(Vector2i(6, 4), 4.15, 70, "", criar_recanto)
+	recanto.escala = 1.0
+	recanto.frente = true
+	recanto.unico = true
+	recanto.mira_no_chao = true
+	recanto.descricao = "DESC_RECANTO"
 	casa.frente = true
 	casa.espacar = true
 	armazem.frente = true
@@ -112,7 +121,10 @@ static func predios() -> Dictionary[String, Ficha]:
 	campo.cor_da_laje = COR_TERRA
 	campo.mira_no_chao = true
 	campo.etapas = PackedVector2Array([Vector2(0, 0), Vector2(0.5, 0.3), Vector2(1, 1)])
-	return {"Casa": casa, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro, "Campo": campo}
+	return {"Casa": casa, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro, "Recanto do Tutu": recanto, "Campo": campo}
+
+static func criar_recanto() -> Node3D:
+	return preload("res://recanto_modelo.gd").criar()
 
 static func criar_armazem() -> Node3D:
 	return escalar(preload("res://modelos/deposito.glb").instantiate(), Escala.ARMAZEM)

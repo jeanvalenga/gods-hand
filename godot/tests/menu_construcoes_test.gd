@@ -68,7 +68,7 @@ func testar() -> void:
 	for a in m.abas_visiveis():
 		m.trocar_aba(a)
 		por_aba[a] = m.botoes.keys()
-	conferir(por_aba == {"Vila": ["Casa", "Armazém", "Celeiro"], "Vegetação": ["Campo"], "Fé": ["Santuário", "Totem"], "Caminhos": ["Estrada"]}, "Cartões por aba %s" % [por_aba])
+	conferir(por_aba == {"Vila": ["Casa", "Armazém", "Celeiro", "Recanto do Tutu"], "Vegetação": ["Campo"], "Fé": ["Santuário", "Totem"], "Caminhos": ["Estrada"]}, "Cartões por aba %s" % [por_aba])
 	tecla(v, KEY_B)
 	conferir(not m.aberto() and not c.barra.get_node("Construir").button_pressed, "B fecha o menu")
 	# Esc fecha sem abrir a pausa.

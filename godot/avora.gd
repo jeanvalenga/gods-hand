@@ -101,6 +101,7 @@ var colheita = preload("res://colheita_mao.gd").new(self)
 # 4A: ofícios, o marco da praça e a cor de cada um no chão.
 var oficios = preload("res://oficios.gd").new(self)
 # 4B: idade, sexo e quem mora onde.
+var recanto = preload("res://recanto.gd").new(self)
 var familias = preload("res://familias.gd").new(self)
 # 4E: cansaço e sono.
 var sono = preload("res://sono.gd").new(self)
@@ -1299,7 +1300,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 		if lote_embaixo == null and fisica and objeto in caixas:
 			em_cima = rotinas.plano(objeto.to_global(caixas[objeto].get_center()))
 			lote_embaixo = predio_embaixo(em_cima, 0.1)
-		if lote_embaixo != null:
+		if lote_embaixo != null and (pedra or not recanto.da_pro_tutu(Vector2(solo.x, solo.z))):
 			var lado = lugar_ao_lado(lote_embaixo, em_cima, 1.0, objeto)
 			if lado != null:
 				objeto.position = lado
@@ -1326,7 +1327,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 	if fonte and not pedra:
 		lenha.liberar(objeto)
 		if p.distance_to(rotinas.plano(tutu.corpo.position)) < 3.8:
-			tutu.animacao.reagir("comer")
+			tutu.comer()
 			remover_arvore(objeto)
 			return
 		if fisica:
@@ -1432,16 +1433,25 @@ func solidos_dos_lotes() -> Dictionary:
 			centro = predio.global_transform * caixa.get_center(),
 			meia = caixa.size * escala * 0.5,
 		}
+		# Lote aberto: além da caixa inteira (nada fica largado lá dentro), as coisas sólidas uma a uma.
+		if recanto.aberto(lote_dele):
+			_solidos[lote_dele].partes = recanto.partes()
 	return _solidos
 
 # Item 19: o retângulo (de uma caixa, alinhado ao mundo) encosta no prédio de verdade? Prédio pronto vale
 # pela caixa girada dele; os outros lotes, pelo retângulo. Teste de eixos separadores em 2D.
-func bate_no_lote(lote: Rect2, area: Rect2) -> bool:
+# `gente`: num lote aberto, uma pessoa só bate no que é sólido; pedra, árvore e pilha, no lote todo.
+func bate_no_lote(lote: Rect2, area: Rect2, gente := false) -> bool:
 	if not lote.intersects(area):
 		return false
 	var s = solidos_dos_lotes().get(lote)
 	if s == null:
 		return true
+	if gente and s.has("partes"):
+		return s.partes.any(func(parte): return bate_na_caixa(parte, area))
+	return bate_na_caixa(s, area)
+
+func bate_na_caixa(s: Dictionary, area: Rect2) -> bool:
 	var c := Vector2(s.centro.x, s.centro.z)
 	var u := Vector2(s.giro.x.x, s.giro.x.z).normalized()
 	var w := Vector2(s.giro.z.x, s.giro.z.z).normalized()
@@ -1537,15 +1547,15 @@ func dentro_de_predio(ponto: Vector3) -> Dictionary:
 	for lote: Rect2 in solidos_dos_lotes():
 		if not lote.has_point(p):
 			continue
-		var s: Dictionary = _solidos[lote]
-		var topo: float = s.centro.y + s.meia.y
-		if ponto.y >= topo or ponto.y < s.centro.y - s.meia.y - 0.5:
-			continue
-		var l: Vector3 = s.inversa * (ponto - s.centro)
-		if absf(l.x) >= s.meia.x or absf(l.z) >= s.meia.z:
-			continue
-		var fora := Vector3(signf(l.x) if l.x != 0 else 1.0, 0, 0) if s.meia.x - absf(l.x) < s.meia.z - absf(l.z) else Vector3(0, 0, signf(l.z) if l.z != 0 else 1.0)
-		return {topo = topo, fora = (s.giro * fora).normalized()}
+		for s: Dictionary in _solidos[lote].get("partes", [_solidos[lote]]):
+			var topo: float = s.centro.y + s.meia.y
+			if ponto.y >= topo or ponto.y < s.centro.y - s.meia.y - 0.5:
+				continue
+			var l: Vector3 = s.inversa * (ponto - s.centro)
+			if absf(l.x) >= s.meia.x or absf(l.z) >= s.meia.z:
+				continue
+			var fora := Vector3(signf(l.x) if l.x != 0 else 1.0, 0, 0) if s.meia.x - absf(l.x) < s.meia.z - absf(l.z) else Vector3(0, 0, signf(l.z) if l.z != 0 else 1.0)
+			return {topo = topo, fora = (s.giro * fora).normalized()}
 	return {}
 
 func projecao(caixa: AABB) -> Rect2:
@@ -1572,7 +1582,8 @@ func baque_de(objeto: Node3D) -> String:
 
 func sobreposto_na_fisica(objeto: Node3D) -> bool:
 	var aqui := area(objeto, objeto.position)
-	if fixos.any(func(r: Rect2): return bate_no_lote(r, aqui)):
+	var gente := e_aldeao(objeto)
+	if fixos.any(func(r: Rect2): return bate_no_lote(r, aqui, gente)):
 		return true
 	for outro in caixas:
 		if outro != objeto and outro not in voos and outro.scene_file_path.ends_with("/pedra.glb"):
@@ -1588,6 +1599,7 @@ func apoiar_pedra(pedra: Node3D) -> void:
 
 func acomodar(objeto: Node3D, ponto: Vector3, manter := false) -> void:
 	var arvore: bool = objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb")
+	var gente := e_aldeao(objeto)
 	var deitada := arvore_deitada(objeto)
 	# Item 19: prédio pronto vale pela caixa girada dele (bate_no_lote); o resto, pelo retângulo.
 	var ocupados: Array[Rect2] = []
@@ -1608,7 +1620,7 @@ func acomodar(objeto: Node3D, ponto: Vector3, manter := false) -> void:
 		for i in passos:
 			var candidato := ponto + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / passos) * anel * 0.75
 			var limite := area(objeto, candidato).grow(0.05)
-			if ocupados.any(func(r: Rect2): return r.intersects(limite)) or fixos.any(func(r: Rect2): return bate_no_lote(r, limite)):
+			if ocupados.any(func(r: Rect2): return r.intersects(limite)) or fixos.any(func(r: Rect2): return bate_no_lote(r, limite, gente)):
 				continue
 			# Se a grama estiver ocupada, não desviar o plantio para a rua.
 			if arvore and not deitada and construcao.ligado(Vector2(candidato.x, candidato.z), true):

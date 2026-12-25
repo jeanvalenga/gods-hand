@@ -23,6 +23,17 @@ Com a mão, 4 agricultores rendem mais do que 8 sem ela, por uns 3 min de jogo a
 - **Conferido:** partidas sorteadas somando todo o trigo da ilha a cada passo, com save no meio (6 sementes na suíte), e na revisão 41 sementes de mouse e 6 de gente, sem perder nem duplicar.
 - **Da revisão:** clique demorado no telhado do celeiro com um campo maduro atrás começava a colher em vez de guardar; pilha muito longe tirava os agricultores da colheita (agora, a mais de 60 m de um celeiro, só vai quem sobra).
 
+## Recanto do Tutu (25 dez)
+
+Pedido do Jean, com arte de referência. Pelo Claude, com revisão separada (uma volta).
+
+- **Construção:** básica, livre desde o começo, uma por cidade. 6 madeiras e 4 pedras, 8,3 × 8,3 m, 70 s de obra. Muro baixo em arco, placa com a pata, feno, arranhador com bolinha, novelo, peixe, flores e quatro lampiões. A entrada vira pra rua.
+- **Tutu:** dorme enrolado no feno a noite toda. De dia, a cada 2,5 a 4,5 min sem árvore escolhida, brinca (9 a 16 s) ou cochila (35 a 50 s, uma em quatro). Em 20 min à toa: 5 vezes, 13% do tempo. Chamado, carinho, tapa, fogo, galho, vítima e obra em cima interrompem na hora.
+- **Madeira do Tutu** (só ele, bondade no máximo, um ciclo de 20 min, uma semente): de dia 88 sem o recanto e 72 com ele; de noite 20 e 4, porque agora ele dorme. No total, 30% a menos. O trabalho dos lenhadores não muda.
+- **Visitas:** em 7 min, 12 aldeões passaram por lá, no máximo 3 juntos, ninguém preso.
+- **Peso com 300 moradores, na nuvem:** passo 4,01 ms na main, 4,02 sem o recanto e 3,94 com ele (dentro da variação). Na tela, 15 a 19 desenhos e uns 20 mil triângulos a mais (5%), de dia ou de noite.
+- **Revisão separada:** nada que aconteça jogando normalmente. Corrigidos: prédio colado na frente prendia o Tutu lá dentro (12 de 159 posições montadas); galho solto em cima dele no recanto ia pro lado do lote em vez de virar comida; obra nova em qualquer lugar tirava ele do caminho da cama por 60 s. Partidas sorteadas em 3 sementes com grade sempre igual à refeita do zero; sem recanto, trajetos e save idênticos aos da a5a66e6.
+
 ## Trigo rebalanceado e estradas (25 dez)
 
 Pelo Claude, com a direção aprovada pelo Jean e pelo GPTÉCO. Nada novo no save, sem revisão separada. Aprovada pelo GPTÉCO em 25 dez até a a5a66e6 (sete suítes, sem 🔴); os 126 a 131% do começo ficam, como margem pro jogador aprender.

@@ -225,6 +225,9 @@ DESC_CASA,Moradia para 3 aldeões. A vila só cresce com casas.
 DESC_SANTUARIO,Lugar de oração perto das casas. Deixa o deus mais bondoso.
 DESC_TOTEM,Lugar de oração perto das casas. Deixa o deus mais cruel.
 DESC_ARMAZEM,Guarda madeira e pedra perto das obras.
+Recanto do Tutu,Recanto do Tutu
+DESC_RECANTO,"Onde o Tutu dorme à noite, cochila e brinca. Um por vila."
+MOTIVO_UM_RECANTO,A vila já tem um Recanto do Tutu
 DESC_CELEIRO,Guarda até 200 de comida. Sem comida ninguém nasce.
 DESC_CAMPO,"Trigo que cresce sozinho até ficar dourado. Agricultores colhem, levam pro celeiro e plantam de novo. Cada chuva adianta um estágio."
 OBRA_CAMPO_ARANDO,Arando a terra

@@ -242,10 +242,11 @@ func folga_embaixo(vila: Node3D, alvo: Vector3, sem_chao := false) -> float:
 			topo = chao.y
 		for lote: Rect2 in solidos:
 			if lote.has_point(p):
-				var s: Dictionary = solidos[lote]
-				var l: Vector3 = s.inversa * (q - s.centro)
-				if absf(l.x) < s.meia.x + 0.2 and absf(l.z) < s.meia.z + 0.2:
-					topo = maxf(topo, s.centro.y + s.meia.y)
+				# Lote aberto (o recanto): só o muro, a placa e o arranhador contam.
+				for s: Dictionary in solidos[lote].get("partes", [solidos[lote]]):
+					var l: Vector3 = s.inversa * (q - s.centro)
+					if absf(l.x) < s.meia.x + 0.2 and absf(l.z) < s.meia.z + 0.2:
+						topo = maxf(topo, s.centro.y + s.meia.y)
 		for item in perto:
 			if item[0].has_point(p):
 				topo = maxf(topo, item[1])
@@ -369,7 +370,7 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	if gesto > 0:
 		var t := 1 - gesto / (0.85 if carinho else 0.44)
 		var onda := sin(t * TAU * 1.5) if carinho else sin(t * PI)
-		alvo = vila.tutu.corpo.position + Vector3.UP * vila.limites_tutu.end.y * vila.tutu.corpo.scale.y
+		alvo = vila.tutu.corpo.position + Vector3.UP * vila.tutu.limites().end.y * vila.tutu.corpo.scale.y
 		alvo += Vector3(0.65*onda,0.25,0) if carinho else Vector3(1.5-3*t,1.6-1.55*onda,0)
 		giro_gesto = 0.1*onda if carinho else 1.1*(1-2*t)
 		destino = Vector4.ONE * (0.23 if carinho else 0.02)

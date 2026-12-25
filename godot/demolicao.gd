@@ -573,6 +573,7 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 		v.celeiros.esvaziar(predio)
 	# 3C: campo de trigo sai da lista (as plantas afundam com ele).
 	v.campos.remover(predio)
+	v.recanto.remover(predio)
 	c.prontos.erase(predio)
 	if a.obra.is_empty():
 		v.cidade.demolidos.append(String(predio.name))
