@@ -130,6 +130,15 @@ Pedido do Jean, com arte de referência. Pelo Claude, com revisão separada (uma
 - **Peso com 300 moradores, na nuvem:** passo 4,01 ms na main, 4,02 sem o recanto e 3,94 com ele (dentro da variação). Na tela, 15 a 19 desenhos e uns 20 mil triângulos a mais (5%), de dia ou de noite.
 - **Revisão separada:** nada que aconteça jogando normalmente. Corrigidos: prédio colado na frente prendia o Tutu lá dentro (12 de 159 posições montadas); galho solto em cima dele no recanto ia pro lado do lote em vez de virar comida; obra nova em qualquer lugar tirava ele do caminho da cama por 60 s. Partidas sorteadas em 3 sementes com grade sempre igual à refeita do zero; sem recanto, trajetos e save idênticos aos da a5a66e6.
 
+### Brinquedos fora do recanto (25 dez)
+
+Pedido do Jean: os brinquedos vão ser comprados na loja, então o recanto nasce sem eles. Pelo Claude, com revisão separada.
+
+- **Separados:** arranhador com a bolinha, novelo com o fio e peixe são itens completos (`brinquedo.gd`, `brinquedos_modelo.gd`). Postos de volta, a cena fica como era. Vazio, o recanto tem 12 mil triângulos (eram 20 mil).
+- **Tutu:** sem brinquedo, metade das vontades vira cochilo e a outra metade passa: 2 a 3 cochilos em 20 min à toa, uns 10% do tempo (eram 13% entre cochilo e brincadeira). Num dia normal, com madeira pra buscar, 1 ou 2 cochilos. Com brinquedo, só usa os que tem.
+- **Saves:** os de antes abrem com o recanto vazio. Se o Tutu estava brincando, ele abre de pé. Demolir o recanto não perde os brinquedos: ficam guardados e voltam no próximo.
+- **Revisão separada:** nada em jogo normal. Abriu 20 saves de verdade da versão anterior (cinco atividades, quatro momentos de cada) e sorteou 60 recantos com gente e o Tutu perto na hora de ganhar o brinquedo: grade sempre igual à refeita do zero, ninguém preso.
+
 ## Trigo rebalanceado e estradas (25 dez)
 
 Pelo Claude, com a direção aprovada pelo Jean e pelo GPTÉCO. Nada novo no save, sem revisão separada. Aprovada pelo GPTÉCO em 25 dez até a a5a66e6 (sete suítes, sem 🔴); os 126 a 131% do começo ficam, como margem pro jogador aprender.

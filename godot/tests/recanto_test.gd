@@ -1,7 +1,8 @@
 extends SceneTree
 
 # Recanto do Tutu (Jean e GPTÉCO, 25 dez): construir (um por cidade), passar por dentro, dormir de noite, cochilar e
-# brincar de dia, ser interrompido em cada estado, demolir no meio, salvar no meio e abrir save de antes.
+# brincar de dia, ser interrompido em cada estado, demolir no meio, salvar no meio e abrir save de antes. O recanto nasce
+# sem brinquedo; os casos que precisam deles dão os três com `ganhar_todos`.
 # Rodar: godot --headless --path godot --script res://tests/recanto_test.gd [-- nome do caso]
 const Arquivo = preload("res://arquivo.gd")
 const Recanto = preload("res://recanto.gd")
@@ -62,6 +63,10 @@ func comecar(v) -> Dictionary:
 	c.confirmar()
 	return c.obras.back()
 
+func ganhar_todos(v) -> void:
+	for id in Recanto.Brinquedo.TODOS:
+		v.recanto.ganhar(id)
+
 func terminar(v, o: Dictionary) -> void:
 	o.entregue = o.custo.duplicate()
 	v.construcao.trabalhar(o, o.total)
@@ -92,7 +97,7 @@ func levar_ate(v, o_que: String, fase := "nele") -> bool:
 
 func testar() -> void:
 	var args := OS.get_cmdline_user_args()
-	for caso in ["construir", "grade", "sono", "brincar", "interromper", "preso", "demolir", "salvar", "visitas", "madeira"]:
+	for caso in ["construir", "grade", "sono", "sem_brinquedo", "ganhar", "brincar", "interromper", "preso", "demolir", "salvar", "visitas", "madeira"]:
 		if args.is_empty() or caso in args:
 			await call("testar_" + caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -165,6 +170,7 @@ func testar_grade() -> void:
 	conferir(r.mapa.is_point_solid(Vector2i(centro.round())), "Em obra, o lote fecha a passagem")
 	terminar(v, o)
 	var rec = v.recanto
+	ganhar_todos(v)
 	var livres := 0
 	var muro := 0
 	var errado := 0
@@ -174,7 +180,7 @@ func testar_grade() -> void:
 			var q: Vector2 = rec.local(Vector2(id))
 			if maxf(absf(q.x), absf(q.y)) > Recanto.RAIO - 0.1:
 				continue
-			var d := Recanto.ate_o_solido(q)
+			var d: float = v.recanto.ate_o_solido(q)
 			var solido: bool = r.mapa.is_point_solid(id)
 			if solido:
 				muro += 1
@@ -187,13 +193,13 @@ func testar_grade() -> void:
 	var fora: Vector2i = r.perto(rec.no_mundo(Vector2(0, 7)))
 	var ok := true
 	for q in Recanto.LUGARES_DA_VISITA + [Modelo.CAMA]:
-		ok = ok and Recanto.ate_o_solido(q) > r.FOLGA_LOTE
+		ok = ok and v.recanto.ate_o_solido(q) > r.FOLGA_LOTE
 		var rota: PackedVector2Array = r.mapa.get_point_path(fora, r.perto(rec.no_mundo(q)))
 		ok = ok and not rota.is_empty() and rota[-1].distance_to(rec.no_mundo(q)) < 1.2
 	conferir(ok, "Da rua dá pra chegar na cama e nos seis lugares da visita")
 	var atras: PackedVector2Array = r.mapa.get_point_path(r.perto(rec.no_mundo(Vector2(0, -5.5))), r.perto(rec.no_mundo(Vector2(0, -2.2))))
 	conferir(atras.size() > 9, "Pelo muro do fundo ninguém passa: tem que dar a volta")
-	for o_que in Recanto.FAZERES:
+	for o_que in Recanto.fazeres:
 		v.tutu.por_em(rec.no_mundo(Vector2(0, 8)), 0.0)
 		v.tutu.parar()
 		ok = ok and v.tutu.ir(rec.pose_no_mundo(o_que)[0]) and v.tutu.caminho[-1].distance_to(rec.pose_no_mundo(o_que)[0]) < 2.0
@@ -258,12 +264,83 @@ func testar_sono() -> void:
 	conferir(t.carga == null and v.armazens.total("madeira") > tinha and v.recanto.dormindo(), "Com tronco na boca, entrega e só depois dorme")
 	await soltar(v)
 
+# Quanto ele usa o recanto em 20 min à toa de dia: vezes de cada coisa e parte do tempo.
+func a_toa(v) -> Dictionary:
+	v.recanto.proxima = 5.0
+	var conta := {tempo = 0.0}
+	var antes := ""
+	for i in roundi(1200.0 / PASSO):
+		v.tutu.atualizar(PASSO, null)
+		var agora: String = v.recanto.fazendo
+		if agora != "":
+			conta.tempo += PASSO / 1200.0
+			if antes == "":
+				conta[agora] = conta.get(agora, 0) + 1
+		antes = agora
+	return conta
+
+func testar_sem_brinquedo() -> void:
+	var v = await ilha()
+	pronto(v)
+	var predio: Node3D = v.recanto.predio
+	conferir(v.recanto.tem.is_empty() and v.recanto.postos.is_empty() and not ["Arranhador", "Novelo", "Peixe", "Bolinha"].any(predio.has_node), "Nasce sem brinquedo")
+	var o := 0
+	for i in 4:
+		var conta := a_toa(v)
+		o += conta.get("cochilar", 0)
+		conferir(conta.keys().all(func(k): return k in ["tempo", "cochilar"]) and conta.tempo < 0.2, "20 min à toa: só cochila (%d vezes, %.0f%% do tempo)" % [conta.get("cochilar", 0), conta.tempo * 100])
+	conferir(o >= 4 and o <= 16, "De vez em quando: %d cochilos em 80 min" % o)
+	await soltar(v)
+
+func testar_ganhar() -> void:
+	var v = await ilha()
+	var r = v.rotinas
+	var pr := pronto(v)
+	var rec = v.recanto
+	var centro := Vector2i(plano(pr.modelo.position).round())
+	var foto := func() -> Array:
+		var lista := []
+		for x in range(-7, 8):
+			for z in range(-7, 8):
+				lista.append([r.mapa.is_point_solid(centro + Vector2i(x, z)), v.tutu.mapa.is_point_solid(centro + Vector2i(x, z))])
+		return lista
+	v.tutu.por_em(rec.no_mundo(Vector2(0, 14)), 0.0)
+	v.tutu.parar()
+	var vazia: Array = foto.call()
+	var caixas: int = v.solidos_dos_lotes()[rec.lote].partes.size()
+	conferir(not rec.ganhar("foguete") and rec.ganhar("novelo") and not rec.ganhar("novelo") and rec.tem.size() == 1, "Ganha uma vez só, e só o que existe")
+	var ok := true
+	for i in 3:
+		var conta := a_toa(v)
+		ok = ok and conta.has("novelo") and not conta.has("arranhar") and not conta.has("peixe")
+	conferir(ok, "Só com o novelo, nunca vai no arranhador nem no peixe")
+	rec.largar()
+	v.tutu.por_em(rec.no_mundo(Vector2(0, 14)), 0.0)
+	r.preparar_mapa()
+	conferir(foto.call() == vazia and v.solidos_dos_lotes()[rec.lote].partes.size() == caixas, "O novelo não fecha passagem")
+	# O sólido entra com ele dormindo: não acorda, fecha a grade na hora e a de agora é a refeita do zero.
+	levar_ate(v, "dormir")
+	conferir(rec.ganhar("arranhador") and rec.dormindo(), "Ganhar o arranhador não acorda ele")
+	rec.largar()
+	v.tutu.por_em(rec.no_mundo(Vector2(0, 14)), 0.0)
+	var agora: Array = foto.call()
+	r.preparar_mapa()
+	conferir(agora != vazia and foto.call() == agora, "O arranhador fecha a grade na hora, igual à refeita do zero")
+	conferir(v.solidos_dos_lotes()[rec.lote].partes.size() == caixas + 1, "E conta pra física e pra mão")
+	# Ganho antes de existir recanto: espera por ele.
+	v.construcao.demolicao.demolir({predio=pr.modelo, obra=pr})
+	conferir(rec.ganhar("peixe") and rec.postos.is_empty(), "Sem recanto, o brinquedo fica guardado")
+	pronto(v)
+	conferir(rec.postos.map(func(b): return b.id) == ["novelo", "arranhador", "peixe"], "E aparece quando a obra termina")
+	await soltar(v)
+
 func testar_brincar() -> void:
 	var v = await ilha()
 	var t = v.tutu
 	pronto(v)
+	ganhar_todos(v)
 	var predio: Node3D = v.recanto.predio
-	for caso in [["arranhar", "Bolinha"], ["novelo", "Novelo"], ["peixe", "Peixe"]]:
+	for caso in [["arranhar", "Arranhador/Bolinha"], ["novelo", "Novelo/Bola"], ["peixe", "Peixe/Corpo"]]:
 		var chegou := levar_ate(v, caso[0])
 		var no: Node3D = predio.get_node(caso[1])
 		var repouso := no.transform
@@ -297,8 +374,9 @@ func testar_interromper() -> void:
 	var v = await ilha()
 	var t = v.tutu
 	pronto(v)
+	ganhar_todos(v)
 	var meio: Vector3 = v.solo_em(Vector3(v.construcao.CENTRO.x, 0, v.construcao.CENTRO.y))
-	for o_que in Recanto.FAZERES:
+	for o_que in Recanto.fazeres:
 		var ok := true
 		for motivo in ["carinho", "tapa", "chamar", "fogo", "galho", "vitima"]:
 			for fase in ["indo", "entrando", "nele"]:
@@ -422,8 +500,10 @@ func por(v, tipo: String, q: Vector2, giro: float) -> Dictionary:
 func testar_demolir() -> void:
 	var v = await ilha()
 	var t = v.tutu
+	ganhar_todos(v)
 	for o_que in ["", "dormir", "novelo"]:
 		var o := pronto(v)
+		conferir(v.recanto.postos.size() == 3 and o.modelo.has_node("Novelo"), "Recanto novo já vem com os brinquedos que ele tinha")
 		conferir(not o.is_empty() and v.recanto.predio == o.modelo, "Recanto de pé")
 		if o_que != "":
 			conferir(levar_ate(v, o_que), "Tutu em " + o_que)
@@ -433,7 +513,7 @@ func testar_demolir() -> void:
 		var volta: Dictionary = v.construcao.demolicao.demolir(a)
 		var agora: int = v.lenha.pilhas.values().reduce(func(s, p): return s + (p.quantidade if p.tipo == "madeira" else 0), 0)
 		conferir(volta.madeira == 3 and volta.pedra == 2 and agora - madeira == 3, "Demolir devolve metade: 3 madeiras e 2 pedras")
-		conferir(v.recanto.predio == null and v.recanto.fazendo == "" and not v.recanto.existe(), "Recanto some, Tutu solto")
+		conferir(v.recanto.predio == null and v.recanto.postos.is_empty() and v.recanto.fazendo == "" and not v.recanto.existe(), "Recanto some, Tutu solto")
 		v.rotinas.noite = false
 		t.passeio = 0.0
 		so_tutu(v, 10.0)
@@ -467,6 +547,8 @@ func testar_salvar() -> void:
 	var antigo := ida_e_volta(v)
 	conferir(not antigo.is_empty() and not antigo.has("recanto"), "Sem recanto, nada novo no save")
 	pronto(v)
+	conferir(not ida_e_volta(v).recanto.has("brinquedos"), "Sem brinquedo, o save do recanto é o de antes")
+	ganhar_todos(v)
 	for o_que in ["dormir", "cochilar", "arranhar", "novelo", "peixe"]:
 		levar_ate(v, o_que)
 		so_tutu(v, 2.0)
@@ -487,7 +569,28 @@ func testar_salvar() -> void:
 		for i in 60:
 			w.tutu.atualizar(PASSO, w.solo_em(Vector3(6, 0, 24)))
 		conferir(w.recanto.fazendo == "" and w.tutu.animacao.peso == 0.0, "Chamado depois de abrir, ele vem")
+		conferir(w.recanto.tem == v.recanto.tem and w.recanto.postos.size() == 3, "Com os mesmos brinquedos")
 		await soltar(w)
+		if Recanto.Brinquedo.de(o_que) == "":
+			continue
+		# Save da primeira versão do recanto: brinquedo no prédio e nenhuma lista. Abre sem ele, com o Tutu de pé.
+		for fase in ["indo", "entrando", "nele", "levantando"]:
+			var velho := d.duplicate(true)
+			velho.recanto.erase("brinquedos")
+			velho.recanto.fase = fase
+			velho.recanto.proxima = -0.01
+			Arquivo.gravar(CAMINHO, velho)
+			w = await reabrir(Arquivo.ler(CAMINHO))
+			var ok: bool = w.recanto.tem.is_empty() and w.recanto.fazendo == "" and w.tutu.animacao.pose == "" and w.tutu.animacao.peso == 0.0
+			so_tutu(w, 1.0)
+			ok = ok and w.recanto.fazendo == "" and w.recanto.proxima > 100.0 and w.tutu.ir(Vector2(6, 40))
+			w.recanto.proxima = 0.0
+			w.rotinas.noite = true
+			w.tutu.parar()
+			w.tutu.espera = 9999.0
+			so_tutu(w, 40.0)
+			conferir(ok and w.recanto.dormindo(), "Save antigo em %s, %s: sem brinquedo, de pé, e de noite dorme" % [o_que, fase])
+			await soltar(w)
 	# A caminho: volta sem estado e recomeça sozinho.
 	levar_ate(v, "dormir", "indo")
 	v.ciclo.hora = v.ciclo.FIM_ENTARDECER + 50.0
@@ -496,6 +599,14 @@ func testar_salvar() -> void:
 	so_tutu(x, 40.0)
 	conferir(x.recanto.dormindo(), "Salvo a caminho da cama: chega e dorme")
 	await soltar(x)
+	# Demolido: o que ele tem continua dele depois de abrir.
+	v.construcao.demolicao.demolir({predio=v.recanto.predio, obra=v.construcao.historico.filter(func(h): return h.tipo == Recanto.TIPO)[0]})
+	x = await reabrir(ida_e_volta(v))
+	conferir(x.recanto.predio == null and x.recanto.tem.size() == 3, "Sem recanto, os brinquedos ficam guardados no save")
+	pronto(x)
+	conferir(x.recanto.postos.size() == 3, "E voltam no próximo")
+	await soltar(x)
+	pronto(v)
 	# Obra pela metade.
 	v.construcao.demolicao.demolir({predio=v.recanto.predio, obra=v.construcao.historico.filter(func(h): return h.tipo == Recanto.TIPO)[0]})
 	var o := comecar(v)
@@ -510,7 +621,9 @@ func testar_salvar() -> void:
 	pronto(z)
 	conferir(z.recanto.predio != null, "E dá pra construir nele")
 	await soltar(z)
-	for ruim in [{}, {fazendo="voar", fase="nele", resta=1.0, proxima=1.0, desperto=0.0}, {fazendo="dormir", fase="nele", resta=INF, proxima=1.0, desperto=0.0}, {fazendo="", fase="", resta="1", proxima=1.0, desperto=0.0}]:
+	for ruim in [{}, {fazendo="voar", fase="nele", resta=1.0, proxima=1.0, desperto=0.0}, {fazendo="dormir", fase="nele", resta=INF, proxima=1.0, desperto=0.0}, {fazendo="", fase="", resta="1", proxima=1.0, desperto=0.0},
+			{fazendo="", fase="", resta=0.0, proxima=1.0, desperto=0.0, brinquedos="novelo"}, {fazendo="", fase="", resta=0.0, proxima=1.0, desperto=0.0, brinquedos=["foguete"]},
+			{fazendo="", fase="", resta=0.0, proxima=1.0, desperto=0.0, brinquedos=["novelo", "novelo"]}]:
 		var d := antigo.duplicate(true)
 		d.recanto = ruim
 		Arquivo.gravar(CAMINHO, d)
@@ -533,7 +646,7 @@ func testar_visitas() -> void:
 			if not m.corpo.visible:
 				continue
 			var p := plano(m.corpo.position)
-			if v.recanto.dentro(p) and Recanto.ate_o_solido(v.recanto.local(p)) > 0.0:
+			if v.recanto.dentro(p) and v.recanto.ate_o_solido(v.recanto.local(p)) > 0.0:
 				agora += 1
 				if m.estado == "passeio_pausa":
 					visitas[m] = true

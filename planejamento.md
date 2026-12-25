@@ -361,6 +361,7 @@ Usar população e infraestrutura para evoluir. Os requisitos exatos de infraest
 - [ ] 3.3 **Serviços e objetos.** Organizar praça, taverna, feira, espaços de culto, serviços públicos e mobiliário. Conferir entradas, interação básica e capacidade. Uma banca deve ter local de atendimento e um banco deve permitir sentar.
   - [x] **Recanto do Tutu** (25 dez, [histórico](historico.md#recanto-do-tutu-25-dez)).
   - [ ] **Futuro do recanto** (Jean, 25 dez): presentear o Tutu com brinquedos novos e decorar o recanto.
+    - [ ] **Loja de brinquedos.** O recanto nasce só com a cama; arranhador, novelo e peixe são comprados na loja, aparecem lá e o Tutu passa a brincar com eles. As três peças já estão prontas (`godot/brinquedo.gd`, entram por `recanto.ganhar(id)`). Falta decidir a loja: onde fica, com o que se paga e quanto custa cada um.
 - [ ] 3.4 Muralha e portão: desenhar arrastando como estrada, gastando pedra; aldeões só atravessam pelo portão; perde pedaços com pedra jogada ou milagre de fogo; valor de defesa na tela aumenta.
 - [ ] **3.5 · Estruturas especiais.** Preparar por grupo os espaços de defesa, arsenais, monumentos e demais categorias aprovadas. Testar a implantação e a função básica de cada item escolhido. Reservar efeitos políticos, tropas e poderes para as fases correspondentes.
 

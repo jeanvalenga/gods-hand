@@ -2,8 +2,8 @@ extends "res://marco.gd"
 
 # Modelo do Recanto do Tutu (recanto.gd): cercado aberto, sem telhado, feito com a mesma pedra, madeira e corda do
 # mural e do poço (materiais do poco.glb). As medidas já são as do mundo e a frente é o +Z.
-# Três superfícies no prédio (cor lisa, madeira, pedra); bolinha, novelo e peixe são peças soltas, porque o Tutu
-# mexe nelas, e a luz da noite é uma peça só, sem luz de verdade.
+# Três superfícies no prédio (cor lisa, madeira, pedra); a luz da noite é uma peça só, sem luz de verdade. Os
+# brinquedos não fazem parte dele (Jean, 25 dez): cada um é um item, em brinquedo.gd e brinquedos_modelo.gd.
 const TERRA := Color(0.45, 0.34, 0.23)
 const CORDA := Color(0.80, 0.63, 0.40)
 const PALHA := Color(0.84, 0.66, 0.32)
@@ -13,7 +13,6 @@ const TURQUESA := Color(0.10, 0.45, 0.43)
 const OURO := Color(0.90, 0.66, 0.24)
 const CALCAMENTO := Color(0.63, 0.57, 0.47)
 const REMATE := Color(0.68, 0.60, 0.49)
-const LA := Color(0.75, 0.10, 0.12)
 
 # O muro acompanha uma elipse aberta na frente: ângulo 0 no fundo, positivo pra direita (+X).
 const MEIO_DO_MURO := Vector2(0, 0.25)
@@ -26,30 +25,18 @@ const POSTES_DA_FRENTE := deg_to_rad(101.0)
 const RAIO_DO_POSTE := 0.27
 const ALTO_DE_TRAS := 2.45
 const ALTO_DA_FRENTE := 2.0
-# Lugares de dentro (x, z): cama de feno, arranhador, novelo e peixe.
+# Cama de feno (x, z). A direita e a frente ficam livres pros brinquedos.
 const CAMA := Vector2(-1.15, -0.55)
 const MEIA_CAMA := Vector2(1.95, 1.75)
-const ARRANHADOR := Vector2(2.15, -1.05)
-const RAIO_DO_ARRANHADOR := 0.36
-const ALTO_DO_ARRANHADOR := 2.25
-const NOVELO := Vector2(1.35, 0.75)
-const RAIO_DO_NOVELO := 0.42
-const PEIXE := Vector2(2.2, 1.95)
-# Onde a bolinha do arranhador pendura (local do prédio) e quanto a corda dela desce.
-const PONTA_DO_BRACO := Vector3(2.80, 2.08, -0.72)
-const CORDA_DA_BOLINHA := 0.90
 
 static var prontas := {}
 
 static func criar() -> Node3D:
 	if prontas.is_empty():
 		var m = load("res://recanto_modelo.gd").new()
-		prontas = {predio = m.predio(), bolinha = m.bolinha(), novelo = m.novelo(), peixe = m.peixe(), luzes = m.luzes()}
+		prontas = {predio = m.predio(), luzes = m.luzes()}
 	var n := Node3D.new()
 	peca(n, "Predio", prontas.predio, Vector3.ZERO)
-	peca(n, "Bolinha", prontas.bolinha, PONTA_DO_BRACO)
-	peca(n, "Novelo", prontas.novelo, Vector3(NOVELO.x, RAIO_DO_NOVELO + 0.06, NOVELO.y))
-	peca(n, "Peixe", prontas.peixe, Vector3(PEIXE.x, 0.22, PEIXE.y))
 	return n
 
 static func peca(pai: Node3D, nome: String, malha: Mesh, onde: Vector3) -> void:
@@ -101,7 +88,6 @@ func predio() -> ArrayMesh:
 		ponta_do_muro(lado)
 	placa()
 	feno()
-	arranhador()
 	trepadeira()
 	jardim()
 	return fechar()
@@ -418,7 +404,7 @@ func medalha(c: Vector2) -> void:
 	for d in [[-0.112, 0.022, 0.033], [-0.045, 0.092, 0.038], [0.045, 0.092, 0.038], [0.112, 0.022, 0.033]]:
 		chapa(range(10).map(func(i): return Vector2.from_angle(TAU * i / 10) * Vector2(d[2], d[2] * 1.3)), c + Vector2(d[0], d[1]), 0.128, OURO.lightened(0.10))
 
-# --- Feno e brinquedos -----------------------------------------------------------------------------
+# --- Feno ----------------------------------------------------------------------------------------
 
 func feno() -> void:
 	var lados := 22
@@ -447,45 +433,6 @@ func feno() -> void:
 		var p := [c - d + lado, c - d - lado, c + d - lado * 0.4, c + d + lado * 0.4]
 		quad(LISO, p, tom, [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 
-func arranhador() -> void:
-	var p := ARRANHADOR
-	tora(p, RAIO_DO_ARRANHADOR + 0.13, 0.02, 0.20, VIGA)
-	tora(p, RAIO_DO_ARRANHADOR - 0.05, 0.2, 0.12, VIGA.darkened(0.2))
-	# Corda enrolada: voltas grossas, uma em cima da outra.
-	var voltas := 19
-	var y0 := 0.28
-	var passo := (ALTO_DO_ARRANHADOR - 0.24 - y0) / voltas
-	for k in voltas:
-		argola(em(p, y0 + (k + 0.5) * passo), RAIO_DO_ARRANHADOR - 0.05, passo * 0.56, varia(CORDA, 0.07), 14)
-	tora(p, RAIO_DO_ARRANHADOR + 0.05, ALTO_DO_ARRANHADOR - 0.24, 0.24, VIGA.lightened(0.05))
-	var ponta := PONTA_DO_BRACO
-	var de := em(p, ponta.y)
-	var meio := (de + ponta) * 0.5
-	var eixo := (ponta - de).normalized()
-	var lado := eixo.cross(Vector3.UP).normalized()
-	barra(Transform3D(Basis(lado.cross(eixo), eixo, lado), meio + eixo * 0.05), Vector3(0.10, de.distance_to(ponta) + 0.1, 0.10), 0.02, VIGA.lightened(0.1))
-	argola(ponta, 0.05, 0.03, CORDA, 8)
-	# Fio solto do novelo, no chão.
-	var novelo_ := em(NOVELO, 0.10)
-	var solto := Curve3D.new()
-	for q in [[0.10, 0.30, 0.1, 0.1], [-0.25, 0.62, -0.22, 0.0], [-0.62, 0.92, 0.0, 0.18], [-0.30, 1.16, 0.2, 0.0], [0.05, 1.02, 0.1, -0.1]]:
-		var d := Vector3(q[2], 0, q[3])
-		solto.add_point(novelo_ + Vector3(q[0], 0, q[1]), -d, d)
-	var pontos := []
-	for i in 19:
-		pontos.append(solto.sample_baked(solto.get_baked_length() * i / 18.0))
-	fio(pontos, 0.026, LA)
-
-# Bola de corda com a cordinha; a origem é onde ela pendura no braço.
-func bolinha() -> ArrayMesh:
-	comecar(3)
-	fio([Vector3.ZERO, Vector3.DOWN * (CORDA_DA_BOLINHA - 0.1)], 0.022, CORDA)
-	esfera(Vector3.DOWN * CORDA_DA_BOLINHA, 0.17, CORDA.lightened(0.05), 8, 6)
-	forma = Transform3D(Basis(Vector3.RIGHT, 0.6), Vector3.DOWN * CORDA_DA_BOLINHA)
-	for k in 3:
-		argola(Vector3.UP * (k - 1) * 0.055, 0.155 - 0.012 * absf(k - 1), 0.026, CORDA.darkened(0.10 * (k % 2)), 10)
-	return fechar()
-
 func esfera(c: Vector3, r: float, cor: Color, lados := 10, aneis := 7, achata := Vector3.ONE) -> void:
 	for j in aneis:
 		var t0 := PI * j / aneis
@@ -495,43 +442,6 @@ func esfera(c: Vector3, r: float, cor: Color, lados := 10, aneis := 7, achata :=
 			var n := [ponto_em.call(t0, i), ponto_em.call(t0, i + 1), ponto_em.call(t1, i + 1), ponto_em.call(t1, i)]
 			var p := n.map(func(q): return c + q * r * achata)
 			quad(LISO, p, cor.darkened(0.16 * (1.0 - float(j) / aneis)), [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO], n)
-
-func novelo() -> ArrayMesh:
-	comecar(7)
-	esfera(Vector3.ZERO, RAIO_DO_NOVELO * 0.93, LA.darkened(0.35), 12, 8)
-	# Voltas de lã em feixes cruzados.
-	for feixe in 6:
-		var eixo := Basis(Vector3(sorte.randf() - 0.5, sorte.randf() - 0.5, sorte.randf() - 0.5).normalized(), sorte.randf_range(0.6, 2.6))
-		forma = Transform3D(eixo, Vector3.ZERO)
-		for k in 6:
-			var h := (k - 2.5) * 0.062
-			argola(Vector3.UP * h, sqrt(RAIO_DO_NOVELO * RAIO_DO_NOVELO - h * h) - 0.03 + feixe * 0.002, 0.034, varia(LA, 0.10), 16)
-	return fechar()
-
-# Peixe de madeira pintada, deitado no chão de lado, com o nariz pro -X.
-func peixe() -> ArrayMesh:
-	comecar(5)
-	var corpo := [Vector2(-0.52, 0.02), Vector2(-0.44, 0.10), Vector2(-0.26, 0.19), Vector2(0.0, 0.215), Vector2(0.24, 0.14), Vector2(0.40, 0.065)]
-	var n := 10
-	for k in corpo.size() - 1:
-		for i in n:
-			var a := TAU * i / n
-			var b := TAU * (i + 1) / n
-			var em_volta := func(q: Vector2, g: float) -> Vector3: return Vector3(q.x, sin(g) * q.y, cos(g) * q.y * 0.62)
-			var meio := sin((a + b) * 0.5)
-			var cor := OURO.darkened(0.08) if meio < -0.25 or k == 0 else TURQUESA.lightened(0.16 if (k + i) % 2 == 0 else 0.02)
-			quad(LISO, [em_volta.call(corpo[k], a), em_volta.call(corpo[k], b), em_volta.call(corpo[k + 1], b), em_volta.call(corpo[k + 1], a)], cor)
-	for p in [[[Vector2(0.36, 0.05), Vector2(0.70, 0.22), Vector2(0.58, 0.0)], TURQUESA], [[Vector2(0.36, -0.05), Vector2(0.58, 0.0), Vector2(0.70, -0.22)], TURQUESA],
-			[[Vector2(-0.18, 0.18), Vector2(0.02, 0.34), Vector2(0.20, 0.14)], OURO], [[Vector2(-0.08, -0.17), Vector2(0.12, -0.12), Vector2(0.10, -0.30)], TURQUESA]]:
-		var q: Array = p[0].map(func(v): return Vector3(v.x, v.y, 0))
-		for z in [0.025, -0.025]:
-			var t: Array = q.map(func(v): return v + Vector3(0, 0, z))
-			tri(LISO, t, p[1])
-			t.reverse()
-			tri(LISO, t, p[1].darkened(0.1))
-	for z in [1.0, -1.0]:
-		esfera(Vector3(-0.33, 0.055, 0.085 * z), 0.036, FERRO, 6, 4)
-	return fechar()
 
 # --- Plantas ---------------------------------------------------------------------------------------
 

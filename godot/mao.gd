@@ -242,7 +242,7 @@ func folga_embaixo(vila: Node3D, alvo: Vector3, sem_chao := false) -> float:
 			topo = chao.y
 		for lote: Rect2 in solidos:
 			if lote.has_point(p):
-				# Lote aberto (o recanto): só o muro, a placa e o arranhador contam.
+				# Lote aberto (o recanto): só o que é sólido conta (recanto.partes).
 				for s: Dictionary in solidos[lote].get("partes", [solidos[lote]]):
 					var l: Vector3 = s.inversa * (q - s.centro)
 					if absf(l.x) < s.meia.x + 0.2 and absf(l.z) < s.meia.z + 0.2:

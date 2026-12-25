@@ -224,7 +224,7 @@ DESC_SANTUARIO,Lugar de oração perto das casas. Deixa o deus mais bondoso.
 DESC_TOTEM,Lugar de oração perto das casas. Deixa o deus mais cruel.
 DESC_ARMAZEM,Guarda madeira e pedra perto das obras.
 Recanto do Tutu,Recanto do Tutu
-DESC_RECANTO,"Onde o Tutu dorme à noite, cochila e brinca. Um por vila."
+DESC_RECANTO,"Onde o Tutu dorme à noite e cochila de dia. Um por vila."
 MOTIVO_UM_RECANTO,A vila já tem um Recanto do Tutu
 MOTIVO_UM_TEMPLO,A vila já tem um templo
 DESC_TEMPLO,Onde os aldeões mais geram fé. Sem lugar de oração ninguém reza. Um por vila.

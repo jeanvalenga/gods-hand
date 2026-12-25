@@ -363,7 +363,7 @@ func agachar(k: float, sobe: float, patas: Array, rosto: Vector3) -> void:
 		[[para(patas[0], Vector3.BACK), 0.0, 0.0], [para(patas[1], Vector3.BACK), 0.0, 0.0], [para(Vector3(-0.06, -1, 0.05 - sobe * 0.6), Vector3.BACK), 0.0, 0.0], [para(Vector3(0.06, -1, 0.05 - sobe * 0.6), Vector3.BACK), 0.0, 0.0]])
 	erguer_cauda(k)
 
-# O novelo vai de uma pata pra outra. `batida()` é o mesmo relógio que move o novelo (recanto.gd).
+# O novelo vai de uma pata pra outra. `batida()` é o mesmo relógio que move o novelo (brinquedo.gd).
 func batida() -> float:
 	return sin(na_pose * 3.4)
 

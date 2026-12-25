@@ -213,13 +213,15 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | REC-01 | Construir na aba Vila sem recurso → molde verde, entrada virada pra rua, obra sobe como as outras | Auto OK 25/12 (recanto_test) | Ver de perto ao lado das casas |
 | REC-02 | Com um pronto, tentar outro ou copiar → não deixa e diz que já existe | Auto OK 25/12 (recanto_test) | |
 | REC-03 | Anoitecer → lampiões acendem aos poucos e o Tutu vai pro feno, enrolado | Auto OK 25/12 (recanto_test); luz vista em imagens da nuvem | Ver se a luz agrada |
-| REC-04 | De dia, esperar uns minutos → usa arranhador, novelo ou peixe, ou cochila | Auto OK 25/12 (recanto_test) | Ver as animações em movimento e se é a frequência certa |
-| REC-05 | Chamar, dar carinho ou tapa com ele dormindo e brincando → levanta na hora | Auto OK 25/12 (recanto_test) | |
+| REC-04 | De dia, esperar uns minutos → cochila de vez em quando no feno, 1 a 2 vezes por dia de jogo; não há brinquedo nenhum lá | Auto OK 25/12 (recanto_test) | Ver se o espaço vazio agrada e se é a frequência certa |
+| REC-05 | Chamar, dar carinho ou tapa com ele dormindo ou cochilando → levanta na hora | Auto OK 25/12 (recanto_test) | |
 | REC-06 | Soltar uma árvore em cima dele no recanto → come | Auto OK 25/12 (recanto_test) | |
 | REC-07 | Aldeões passeando → entram, olham pro Tutu e saem, até 3 juntos | Auto OK 25/12 (recanto_test) | |
 | REC-08 | Jogar pedra, árvore e aldeão no muro e lá dentro → bate só no que é sólido | Auto OK 25/12 (recanto_test, revisão separada) | Sentir na mão |
 | REC-09 | Demolir com ele dormindo → sai, a sobra fica e dá pra construir de novo | Auto OK 25/12 (recanto_test) | |
-| REC-10 | Salvar com ele dormindo ou brincando e abrir → continua na mesma pose; save antigo abre igual | Auto OK 25/12 (recanto_test) | |
+| REC-10 | Salvar com ele dormindo ou cochilando e abrir → continua na mesma pose | Auto OK 25/12 (recanto_test) | |
+| REC-11 | Abrir um save que já tinha o recanto → ele aparece sem os brinquedos, com o Tutu normal | Auto OK 25/12 (recanto_test) | |
+| REC-12 | Quando a loja existir: comprar um brinquedo → aparece no recanto e o Tutu brinca só com o que tem | Auto OK 25/12 com os três dados pela suíte (recanto_test) | Só dá pra jogar com a loja |
 
 ## Árvore dos Desejos e templo (25/12)
 
