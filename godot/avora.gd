@@ -1019,6 +1019,7 @@ func largar_deitada() -> void:
 
 func iniciar_queda(impulso: Vector3) -> void:
 	voos[segurado] = impulso
+	segurado.remove_meta("do_tutu")
 	segurado = null
 	na_mao = false
 	apertou_em = -1
@@ -1290,6 +1291,9 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 		lenha.soltar(objeto, solo)
 		return
 	var fonte: bool = objeto in rotinas.reservas
+	# O que o Tutu joga por conta própria não é ato do jogador: nem alinhamento nem missão (Jean, 25 dez).
+	var do_tutu: bool = objeto.has_meta("do_tutu")
+	objeto.remove_meta("do_tutu")
 	# A árvore do corpo rígido já fez o baque nas pancadas; parar não faz barulho.
 	if solo != null and not fisica:
 		som.tocar(baque_de(objeto))
@@ -1310,8 +1314,9 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			caixas.erase(objeto)
 			var player: AnimationPlayer = objeto.get_node("AnimationPlayer")
 			player.animation_finished.connect(func(_nome): objeto.queue_free(), CONNECT_ONE_SHOT)
-			deus.agir(ato)
-			missao("Mar")
+			if not do_tutu:
+				deus.agir(ato)
+				missao("Mar")
 		return
 	var pedra := objeto.scene_file_path.ends_with("/pedra.glb")
 	# Item 8 (Jean 21 dez): árvore ou pedra solta (ou parada pela física) em cima de prédio pronto não
@@ -1371,7 +1376,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 				continue
 			# Item 27: a pedra acerta o aldeão por colisão de verdade no voo (arvore_fisica.bater_em_pessoas), não pela
 			# distância de onde pousou.
-			if m.corpo == objeto and -impacto.y > 14:
+			if m.corpo == objeto and -impacto.y > 14 and not do_tutu:
 				deus.agir("arremesso_crianca" if m.crianca else "arremesso")
 				break
 	acomodar(objeto, solo, assentado)

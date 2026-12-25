@@ -400,6 +400,8 @@ Ao ativar a economia, testar a primeira oficina sem exigir tábuas que só ela p
 - [ ] **7.1 · Memórias.** Prototipar um acontecimento que um morador recorde e que altere uma reação posterior. Conferir que a lembrança sobrevive à recarga. Decidir depois quais histórias passarão entre gerações.
 - [ ] **7.2 · Tutu.** Ampliar o aprendizado por carinho e repreensão com hábitos e preferências. Testar se experiências diferentes produzem comportamentos observáveis e persistentes. Definir os traços com o Jean antes da implementação.
   - **Colheita com a mão feita em 25 dez** ([histórico](historico.md#colheita-com-a-mão-25-dez)). Pro balanceamento: com ela, 4 agricultores rendem mais do que 8 sem ela. Se ficar fácil, mexer nos 15 s por campo (`campos.COM_A_MAO`).
+  - **Alinhamento interno do Tutu feito em 25 dez** ([histórico](historico.md#alinhamento-mar-trava-e-tutu-25-dez)): muda de leve com o que ele faz sozinho, até 30% pra cada lado; o ensino do jogador leva até o fim.
+  - **Pedido do Jean (25 dez), pro futuro:** visual novo do Tutu, um pro alinhamento bom e outro pro ruim.
   - **Pedido do Jean (25 dez), pro futuro:** o Tutu ajuda os aldeões a colher e ganha poderes divinos, como fazer chover, e de vez em quando rega as plantações.
   - **Sugestões do Claude e do GPTÉCO, ainda sem desenho aprovado:** ele aprende a chuva observando o jogador e com carinho (o Jean gostou de aprender observando); comportamento destrutivo, como usar fogo, depende da personalidade e do que ele aprendeu, nunca ao acaso; a ajuda é ocasional e não substitui os agricultores.
 

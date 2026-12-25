@@ -1346,18 +1346,19 @@ func testar_tutu(vila) -> bool:
 	var mao = vila.mao
 	mao.atualizar(vila,null,0.15)
 	ok = ok and mao.carinho and mao.gesto > 0 and mao.mao.visible
-	ok = ok and is_equal_approx(t.bondade,0.3) and is_equal_approx(t.chance(),0.68)
+	# 0,02 da entrega que ele fez sozinho e 0,3 do carinho logo depois.
+	ok = ok and is_equal_approx(t.bondade,0.32) and is_equal_approx(t.chance(),0.692)
 	t.ensinar(false)
 	mao.atualizar(vila,null,0.5)
 	ok = ok and not mao.carinho and mao.gesto == 0
-	ok = ok and is_equal_approx(t.bondade,0.24)
+	ok = ok and is_equal_approx(t.bondade,0.26)
 	t.recente = 14
 	t.ensinar(false)
-	ok = ok and is_equal_approx(t.bondade,-0.06)
+	ok = ok and is_equal_approx(t.bondade,-0.04)
 	t.recente = 1
 	t.atualizar(1.1,null)
 	t.ensinar(true)
-	ok = ok and is_zero_approx(t.bondade)
+	ok = ok and is_equal_approx(t.bondade,0.02)
 	t.buscar()
 	if not t.arvore:
 		return false
@@ -1463,7 +1464,7 @@ func testar_revisao() -> bool:
 	v.voos[pessoa] = Vector3(20,-15,0)
 	v.atualizar_voos(0.1)
 	ok = ok and pessoa.get_node("AnimationPlayer").current_animation == "Man_Death"
-	ok = ok and r.moradores.size() == 15 and v.brasa == 1 and r.fe == 40 and v.deus.alinhamento == 160 - 200 - 60
+	ok = ok and r.moradores.size() == 15 and v.brasa == 1 and r.fe == 40 and v.deus.alinhamento == 160 - 80 - 60
 	v.tutu.ensinar(false)
 	var m = r.moradores[0]
 	# Item 27: a pedrada vem da colisão no voo; aqui, uma forte direto.
@@ -1478,7 +1479,7 @@ func testar_revisao() -> bool:
 	v.tutu.atualizar(1.31,null)
 	ok = ok and m.corpo in v.voos and v.tutu.arremessou
 	v.tutu.ensinar(true)
-	ok = ok and is_equal_approx(v.tutu.bondade,-0.36)
+	ok = ok and is_equal_approx(v.tutu.bondade,-0.38)
 	var variante: int = m.corpo.get_meta("variante")
 	v.oficios.dar(v.rotinas.moradores[0], "lenhador")
 	jogo.salvar()

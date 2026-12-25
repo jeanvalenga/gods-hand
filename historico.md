@@ -2,6 +2,17 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Alinhamento: mar, trava e Tutu (25 dez)
+
+Pedidos do Jean. Pelo Claude, com revisão separada da trava e do save (sem 🔴 de jogo normal; o único achado, um contador gigante num save adulterado, foi corrigido).
+
+- **Mar:** adulto -200 → -80, criança -400 → -150 (centésimos de por cento). Os dois dividem um contador: cada vez vale 0,7 da anterior até zero, e volta inteiro depois de 20 min de simulação sem nenhum. Só com adultos o total para em -2,6%; só com crianças, em -5%.
+- **Mesma trava** nos atos com criança (`arremesso_crianca` e `pedrada_crianca`), num contador próprio dividido pelos dois. O jogador nunca é informado.
+- **Tutu:** gente que ele joga por conta própria (chão ou mar) não mexe no alinhamento nem na missão do mar. Pego no ar e jogado pela mão volta a ser do jogador. Sem ninguém jogando, 40 min levavam a -9%; agora ficam parados (-0,07%, dos desejos ignorados).
+- **Alinhamento do Tutu** (`bondade_tutu`): madeira entregue +0,02, gente arremessada -0,02, só entre -0,3 e +0,3. Acima disso, só carinho e tapa mexem.
+- **Medido, 60 min sem jogador:** contando todo arremesso, as 10 partidas acabavam em -0,3, porque com o armazém cheio ele só pode arremessar. Por isso o arremesso só pesa quando havia lugar pra madeira. Com madeira sendo gasta, 8 partidas terminaram entre -0,30 e +0,24, sete delas subindo e descendo.
+- **Simulação do mal:** 28,8%, 52,2% e 73,8% nas três ilhas (era 35% na primeira). A proposta pras ilhas 2 e 3 está nas sugestões do backlog.
+
 ## Árvore dos Desejos e templo construído (25 dez)
 
 Ideia do Jean, arte e regras fechadas com o GPTÉCO. Pelo Claude, com revisão separada (2 🔴 e 5 🟡, todos corrigidos antes de subir).

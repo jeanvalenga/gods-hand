@@ -16,17 +16,26 @@ const TETO := 10000
 const ATOS := {
 	"casa": 30, "colheita": 20, "santuario": 200, "chuva": 30, "carinho": 15, "missao_lume": 160,
 	"totem": -200, "tapa": -20, "fogo": -30, "arremesso": -40, "arremesso_crianca": -150,
-	"pedrada": -40, "pedrada_crianca": -120, "mar": -200, "mar_crianca": -400, "missao_brasa": -60,
+	"pedrada": -40, "pedrada_crianca": -120, "mar": -80, "mar_crianca": -150, "missao_brasa": -60,
 }
 # Repetir o mesmo ato rende cada vez menos; cada repetição é esquecida em DESCANSO segundos de simulação.
 const CANSACO := 0.25
 const DESCANSO := 180.0
 const SEM_CANSACO := ["missao_lume", "missao_brasa"]
+# Jogar gente no mar e machucar criança (Jean, 25 dez): atos da mesma TRAVA dividem um contador só. Cada vez em
+# sequência vale TRAVA_QUEDA da anterior, até não mudar mais nada, e só volta a valer inteiro depois de TRAVA_VOLTA
+# segundos de simulação sem nenhum. SEGREDO: nenhum texto, aviso, dica ou número pode contar isso ao jogador.
+const TRAVA := {"mar": "mar", "mar_crianca": "mar", "arremesso_crianca": "crianca", "pedrada_crianca": "crianca"}
+const TRAVA_QUEDA := 0.7
+const TRAVA_VOLTA := 1200.0
+# Trava -> {vezes, resta}: quantas vezes seguidas e quanto falta para esquecer.
+var travas := {}
 var alinhamento := 0
 # Ato -> quantas repetições ainda pesam.
 var repetidos := {}
 var milagres: Array[String] = ["Chuva", "Fogo"]
-# Chance de o Tutu ajudar, de -1 a 1, aprendida com carinho e tapa.
+# Alinhamento do Tutu, de -1 a 1: a chance de ajudar. Muda com carinho e tapa e, de leve, com o que ele mesmo faz
+# (tutu.pesar_ato). O jogador nunca vê número nem aviso dele.
 var bondade_tutu := 0.0
 # 4A: na campanha tudo vem liberado. Só a ilha introdutória liga o aprendizado aos poucos.
 var aprendendo := false
@@ -38,6 +47,10 @@ func sabe(mecanica: String) -> bool:
 func agir(ato: String) -> int:
 	if not ATOS.has(ato):
 		return 0
+	if TRAVA.has(ato):
+		var vezes: int = travas.get(TRAVA[ato], {vezes = 0}).vezes
+		travas[TRAVA[ato]] = {vezes = mini(vezes + 1, 100), resta = TRAVA_VOLTA}
+		return mudar(roundi(ATOS[ato] * pow(TRAVA_QUEDA, vezes)))
 	var n: float = repetidos.get(ato, 0.0)
 	if ato not in SEM_CANSACO:
 		repetidos[ato] = n + 1.0
@@ -75,6 +88,10 @@ func atualizar(dt: float) -> void:
 		repetidos[ato] -= dt / DESCANSO
 		if repetidos[ato] <= 0.0:
 			repetidos.erase(ato)
+	for trava in travas.keys():
+		travas[trava].resta -= dt
+		if travas[trava].resta <= 0.0:
+			travas.erase(trava)
 
 # De -100 a 100 (barra) e de -1 a 1 (céu).
 func porcento() -> float:
@@ -100,6 +117,8 @@ func dados() -> Dictionary:
 	var d := {fe=fe, essencia=essencia, conhecimentos=conhecimentos.duplicate(), alinhamento=roundi(porcento()),
 		alinhamento_fino=alinhamento, repetidos=repetidos.duplicate(),
 		milagres=milagres.duplicate(), bondade_tutu=bondade_tutu}
+	if not travas.is_empty():
+		d.travas = travas.duplicate(true)
 	if aprendendo:
 		d.aprendendo = true
 	return d
@@ -108,6 +127,11 @@ static func valido(d: Dictionary) -> bool:
 	if typeof(d.alinhamento) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(d.alinhamento):
 		return false
 	if d.has("alinhamento_fino") and not (d.alinhamento_fino is int and absi(d.alinhamento_fino) <= TETO):
+		return false
+	var t = d.get("travas", {})
+	if not t is Dictionary or not t.keys().all(func(k): return k is String and t[k] is Dictionary \
+			and t[k].get("vezes") is int and t[k].vezes >= 0 and t[k].vezes <= 100 \
+			and t[k].get("resta") is float and is_finite(t[k].resta) and t[k].resta <= TRAVA_VOLTA):
 		return false
 	var r = d.get("repetidos", {})
 	return r is Dictionary and r.keys().all(func(ato): return ato is String and r[ato] is float and is_finite(r[ato]) and r[ato] >= 0.0)
@@ -121,8 +145,12 @@ func carregar(d: Dictionary) -> void:
 	repetidos = {}
 	for ato in d.get("repetidos", {}):
 		# Ato que saiu da tabela não estraga o save: só deixa de contar.
-		if ATOS.has(ato):
+		if ATOS.has(ato) and not TRAVA.has(ato):
 			repetidos[ato] = d.repetidos[ato]
+	travas = {}
+	for trava in d.get("travas", {}):
+		if trava in TRAVA.values():
+			travas[trava] = {vezes = d.travas[trava].vezes, resta = d.travas[trava].resta}
 	milagres.assign(d.get("milagres", ["Chuva", "Fogo"]))
 	bondade_tutu = d.get("bondade_tutu", 0.0)
 	aprendendo = d.get("aprendendo", false)

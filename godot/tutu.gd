@@ -161,6 +161,15 @@ func ensinar(carinho: bool) -> void:
 	vila.som.tocar("carinho" if carinho else "tapa")
 	reagir(carinho)
 
+# Alinhamento interno (Jean, 25 dez): o que ele faz sozinho pesa um pouco nele mesmo, nunca no jogador. Só mexe entre
+# -LIMITE_SOZINHO e +LIMITE_SOZINHO: quem passou disso pelo ensino do jogador fica onde está. Uma lição vale uns 15 atos.
+const ATO_SOZINHO := 0.02
+const LIMITE_SOZINHO := 0.3
+func pesar_ato(bom: bool) -> void:
+	if absf(bondade) > LIMITE_SOZINHO + 0.0001:
+		return
+	bondade = clampf(bondade + (ATO_SOZINHO if bom else -ATO_SOZINHO), -LIMITE_SOZINHO, LIMITE_SOZINHO)
+
 func reagir(carinho: bool) -> void:
 	vila.recanto.acordar(vila.recanto.AFAGO if carinho else vila.recanto.SUSTO)
 	animacao.reagir("carinho" if carinho else "tapa")
@@ -175,6 +184,7 @@ func chamar_tutu() -> void:
 	vila.recanto.acordar(vila.recanto.CHAMADO)
 	if carga:
 		vila.voos[carga] = Vector3.ZERO
+		carga.set_meta("do_tutu", true)
 	carga = null
 	arvore = null
 	vitima = null
@@ -258,6 +268,7 @@ func levar_madeira(p: Vector2) -> void:
 	carga = null
 	vila.som.tocar("entrega")
 	vila.missao("Madeira")
+	pesar_ato(true)
 	arremessou = false
 	recente = 14
 	parar()
@@ -419,9 +430,14 @@ func atualizar(dt: float, chao: Variant) -> void:
 		segurar -= dt
 		if segurar <= 0:
 			vila.voos[carga] = Vector3(randf_range(-4,4),9,13).rotated(Vector3.UP,corpo.rotation.y)
+			carga.set_meta("do_tutu", true)
 			carga = null
 			recente = 14
 			arremessou = true
+			# Sem lugar pra madeira ele não tinha como ajudar: não é escolha dele. Se contasse, com o armazém cheio todo
+			# Tutu acabava em -30% (medido em 25 dez).
+			if sem_buscar <= 0 and tem_lugar(vila.lenha.CARGA):
+				pesar_ato(false)
 	elif is_instance_valid(vitima):
 		var q: Vector2 = r.plano(vitima.position)
 		if not vitima.visible or vitima == vila.segurado or vitima in vila.voos:

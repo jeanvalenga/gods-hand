@@ -181,12 +181,16 @@ static func corpo(v, n: Node3D) -> Dictionary:
 	# R14: giro do corpo rígido no meio da queda; a velocidade já vai em voo.
 	if n in v.arvores.corpos:
 		dados.giro = v.arvores.giro_de(n)
+	if n.has_meta("do_tutu"):
+		dados.do_tutu = true
 	return dados
 
 static func posicionar(v, n: Node3D, d: Dictionary) -> void:
 	n.transform = d.pose
 	if d.voo != null:
 		v.voos[n] = d.voo
+		if d.get("do_tutu", false):
+			n.set_meta("do_tutu", true)
 		if d.has("giro"):
 			v.arvores.giros_pendentes[n] = d.giro
 

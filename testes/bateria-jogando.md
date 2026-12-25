@@ -203,6 +203,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-06 | Encher o armazém até 100, com o pátio vazio ou não (com `--madeira-999` ou jogando) → o Tutu não sai mais atrás de árvore e não larga pilha nova na grama; se já estava levando, entrega uma vez (pode ser no pátio) e volta a brincar. Abriu espaço pra 4 em qualquer armazém → volta a buscar. O que você põe com a mão no pátio continua valendo. Mão em cima do armazém → "Madeira 94/100 · 6 a caminho · Sem espaço livre" | Auto OK 23/12 (armazens_test) | Regra "Parar no 100" do Jean, 23/12 (antes ele enchia o pátio) |
 | TUT-07 | Tutu bem bondoso com armazém e pátio cheios → passeia e brinca, quase nunca arremessa aldeão (antes arremessava toda vez que ia ajudar) | Auto OK 22/12 (armazens_test) | Revisão do GPTÉCO |
 | TUT-08 | Armazém cheio ou com 1 a 3 vagas, uns 10 min com obra gastando madeira → toda viagem do Tutu termina em entrega; ele não larga o tronco do lado das pilhas pra pegar de novo. Com menos de 4 vagas, nem sai atrás de árvore | Auto OK 23/12 (armazens_test, e o save do Jean sem janela) | Print e save do Jean, 23/12 |
+| TUT-09 | Jogar uns 30 min sem carinho nem tapa → o Tutu ajuda e apronta meio a meio, sem virar só ajudante nem só peste; nada na tela fala do alinhamento dele. Um tapa ou carinho logo depois do ato muda bem mais | Auto OK 25/12 (alinhamento_test e simulação) | |
 
 ## Recanto do Tutu (25/12)
 
@@ -541,7 +542,10 @@ Valores provisórios em `godot/deus.gd` (`ATOS`). Meta de quem joga firme de um 
 | ALI-04 | Arremessar criança com força ou jogar no mar → pesa bem mais que com adulto | Auto OK 23/12 (alinhamento_test, valores) | |
 | ALI-05 | Demolir casa, santuário ou totem → desfaz exatamente o que aquele prédio deu, e a confirmação mostra o valor | Auto OK 23/12 (demolicao_test) | |
 | ALI-06 | Abrir save de antes de 23/12 à noite → o mesmo número na tela, agora com %; céu e barra iguais | Auto OK 23/12 (alinhamento_test, demolicao_test) | Conferir numa cópia do save do Jean |
-| ALI-07 | Uma partida inteira só bondosa e outra só cruel → 25 a 35% ao chegar em 40 moradores; o céu muda aos poucos | Não conferido | Na simulação 30% e 35% |
+| ALI-07 | Uma partida inteira só bondosa e outra só cruel → 25 a 35% ao chegar em 40 moradores; o céu muda aos poucos | Não conferido | Na simulação 30% e 29% |
+| ALI-08 | Jogar vários adultos no mar seguidos → o primeiro tira uns 0,8%, cada um tira menos, e depois de uns 3% não muda mais. Nenhum texto fala disso | Auto OK 25/12 (alinhamento_test) | |
+| ALI-09 | Esperar um dia do jogo sem jogar ninguém no mar e jogar de novo → volta a tirar 0,8% | Auto OK 25/12 (alinhamento_test) | |
+| ALI-10 | Deixar o Tutu arremessar aldeões sozinho → a barra não mexe; arremessar com a mão continua tirando | Auto OK 25/12 (alinhamento_test) | |
 
 ## Desempenho
 
