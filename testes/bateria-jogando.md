@@ -292,6 +292,16 @@ Desde a 4A (23/12) só agricultor ceifa o dourado, leva o trigo ao celeiro e pla
 | CMP-26 | Vila de 40 com 4 campos e 8 agricultores → a comida segura, com pequena sobra | Simulado 25/12 | Ver se ainda precisa cuidar |
 | CMP-27 | Soltar 5 agricultores no mesmo campo, com outro campo pedindo gente → 3 ficam e 2 vão pro outro | Auto OK 25/12 (plantio_test) | |
 | CMP-28 | Mouse no campo → "Trabalhadores 0/3 • Alimenta ≈10" | Auto OK 25/12 (campo_test) | |
+| CMP-29 | Segurar o clique num campo dourado → o trigo voa pra mão, uns 15 s por campo | Auto OK 25/12 (colheita_mao_test) | Ver espigas voando e o feixe crescendo na palma |
+| CMP-30 | Clique curto no dourado copia; arrastar copia; campo verde e restolho como antes | Auto OK 25/12 (colheita_mao_test) |  |
+| CMP-31 | Parar no meio, continuar no mesmo campo e em outro → soma até 35 e para | Auto OK 25/12 (colheita_mao_test) |  |
+| CMP-32 | Soltar no celeiro, inclusive clicando no telhado → guarda; quase cheio, o resto fica na mão | Auto OK 25/12 (colheita_mao_test) |  |
+| CMP-33 | Soltar no chão → pilha de feixes; agricultores buscam e levam ao celeiro | Auto OK 25/12 (colheita_mao_test) | Comparar o tamanho com as pilhas de madeira e pedra |
+| CMP-34 | Esc, chacoalhar, arremessar, soltar em casa e em obra → nada some em terra | Auto OK 25/12 (colheita_mao_test) |  |
+| CMP-35 | Colher no mesmo campo com agricultores → ninguém trava, a safra é uma só, eles replantam | Auto OK 25/12 (colheita_mao_test) |  |
+| CMP-36 | Entregar uma safra com comida em zero → alinhamento +0,2; sem crise, nada | Auto OK 25/12 (colheita_mao_test) |  |
+| CMP-37 | Pausa, 2×, 3× e noite colhendo; martelo no campo com trigo na mão | Auto OK 25/12 (colheita_mao_test) |  |
+| CMP-38 | Fechar com trigo na mão e abrir → pilha no campo de onde saiu | Auto OK 25/12 (colheita_mao_test) |  |
 | CMP-25 | Salvar com a chuva caindo sobre um campo e carregar → a chuva continua e não adianta o mesmo campo outra vez | Auto OK 23/12 (campo_test) | |
 
 ## Menu de construções (Fase 3 · 3C.1, 22/12)

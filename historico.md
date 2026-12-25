@@ -2,9 +2,30 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Colheita com a mão (25 dez)
+
+Pedido do Jean, regras fechadas com o GPTÉCO. Pelo Claude, com revisão separada (sem 🔴; dois 🟡 corrigidos na hora).
+
+- **Gesto:** segurar o clique num campo dourado faz o trigo voar pra palma, 35 em 15 s no 1×. Dá pra passear pelo campo, parar, continuar em outro. Clique curto e arrasto copiam o campo.
+- **Mesma safra:** a mão e os agricultores dividem o corte. Acabou, o campo vai pro preparo, que é só deles.
+- **Destino:** no celeiro guarda o que cabe e o resto fica na mão; no chão vira pilha que até três agricultores buscam, 12 cada. Na água, em prédio, em obra, com Esc, chacoalhando ou arremessando, vale o que a madeira e a pedra já faziam.
+- **Alinhamento:** +0,2 por safra entregue na crise de comida, proporcional. Como todo ato, repetir seguido rende menos e isso passa em 3 min.
+- **Quanto sustenta.** 40 moradores, 4 campos, 3 dias sem tela, sementes 17 e 42, quanto a colheita cobre do que a vila come. A mão leva uns 7 s pra levar e voltar:
+
+| Agricultores | Sem a mão | Mão num campo por minuto | Mão o tempo todo |
+|---:|---:|---:|---:|
+| 8 | 102 a 105% | 140% | 140% |
+| 4 | 70 a 73% | 131% | 122% |
+| 2 | 47 a 50% | 88 a 96% | 88% |
+
+Com a mão, 4 agricultores rendem mais do que 8 sem ela, por uns 3 min de jogo a cada dia de 20. O teto é o campo: sem agricultor pra plantar, a mão colhe uma safra e acaba. Colher sem parar não rende mais que um campo por minuto (a diferença entre as duas colunas é variação).
+
+- **Conferido:** partidas sorteadas somando todo o trigo da ilha a cada passo, com save no meio (6 sementes na suíte), e na revisão 41 sementes de mouse e 6 de gente, sem perder nem duplicar.
+- **Da revisão:** clique demorado no telhado do celeiro com um campo maduro atrás começava a colher em vez de guardar; pilha muito longe tirava os agricultores da colheita (agora, a mais de 60 m de um celeiro, só vai quem sobra).
+
 ## Trigo rebalanceado e estradas (25 dez)
 
-Pelo Claude, com a direção aprovada pelo Jean e pelo GPTÉCO. Nada novo no save, sem revisão separada.
+Pelo Claude, com a direção aprovada pelo Jean e pelo GPTÉCO. Nada novo no save, sem revisão separada. Aprovada pelo GPTÉCO em 25 dez até a a5a66e6 (sete suítes, sem 🔴); os 126 a 131% do começo ficam, como margem pro jogador aprender.
 
 **Trigo.** Jogando, a comida acabava rápido mesmo com muito agricultor: um campo só aceitava dois. Medido na Fase 4 sem tela, população fixa, 4 dias, sem contar o primeiro; quanto a colheita cobre do que a vila come:
 
@@ -38,7 +59,7 @@ As duas opções já com três vagas por campo. Com 7 agricultores, os 40 ficam 
 
 ## Rodada 4F, parte 2 · modelos novos dos aldeões (25 dez)
 
-Pelo Claude, com o ok do Jean pra fazer os quatro juntos. Só visual, nada no save, sem revisão separada. Fecha as rodadas da Fase 4.
+Pelo Claude, com o ok do Jean pra fazer os quatro juntos. Só visual, nada no save, sem revisão separada. Fecha as rodadas da Fase 4. Aprovada pelo GPTÉCO em 25 dez.
 
 - **Corpos:** homem (túnica, cinto, calça na bota), mulher (vestido, avental, trança ou coque), menino, menina, velho (careca, barba comprida) e velha (xale), em código, no esqueleto e nas animações de sempre. Metade dos homens tem barba. As cores de cada pessoa são as mesmas de antes; os dois tons de pele claros e o grisalho desceram um pouco, porque estouravam no sol.
 - **Barriga:** três estágios de 2 min, só de perto; o avental sobe por cima dela.
