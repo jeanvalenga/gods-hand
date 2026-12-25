@@ -26,8 +26,8 @@ void vertex() {
 		VERTEX = mix(CUSTOM0.xyz, VERTEX, smoothstep(sorte, sorte + 0.12, abre * 1.12));
 	}
 	// Desejo atendido na copa já florida: as flores crescem.
-	if (flor * festa * bem > 0.0) {
-		VERTEX = CUSTOM0.xyz + (VERTEX - CUSTOM0.xyz) * (1.0 + 0.35 * festa * bem);
+	if (flor * festa * max(bem, mal) > 0.0) {
+		VERTEX = CUSTOM0.xyz + (VERTEX - CUSTOM0.xyz) * (1.0 + 0.35 * festa * max(bem, mal));
 	}
 	// Folhas vizinhas mudam juntas no equilíbrio: um sorteio por pedaço de copa, tirado do pé da folha.
 	vec3 pedaco = floor(CUSTOM0.xyz / vec3(0.62, 1.6, 0.62));
@@ -44,6 +44,7 @@ void fragment() {
 	vec3 noturna = vec3(1.0, 0.70, 0.36);
 	float ponta = 0.0;
 	float ponta_boa = 0.0;
+	vec3 ardor = vec3(0.0);
 	if (meio > 0.0 && flor < 0.5) {
 		// Equilíbrio: uns poucos punhados amarelos e ruivos no meio do verde.
 		float s = sorte > 1.5 ? 2.0 : sorte;
@@ -91,12 +92,23 @@ void fragment() {
 		noturna = mix(noturna, vec3(1.0, 0.42, 0.22), smoothstep(0.4, 1.0, mal));
 	}
 	cor = mix(cor, mix(vec3(0.42, 0.30, 0.17), vec3(0.30, 0.27, 0.20), sorte) * (0.25 + cinza * 4.5), murcha);
-	cor = mix(cor, cor * vec3(1.5, 1.2, 0.6) + vec3(0.05, 0.035, 0.0), festa * smoothstep(0.35, 0.9, UV.y) * (1.0 - flor));
+	// Desejo atendido na árvore do mal (Jean, 25 dez): a copa acende em brasa, da ponta da folha pro pé, e as flores ficam
+	// laranja vivo. Perto do zero vale a festa de sempre.
+	float brasa = festa * smoothstep(0.05, 0.40, mal);
+	cor = mix(cor, cor * vec3(1.5, 1.2, 0.6) + vec3(0.05, 0.035, 0.0), festa * (1.0 - brasa) * smoothstep(0.35, 0.9, UV.y) * (1.0 - flor));
+	if (brasa > 0.0) {
+		float claro = smoothstep(0.0, 0.35, cinza);
+		float sopro = 0.80 + 0.20 * sin(TIME * 2.2 + buque * 6.2832);
+		float quente = smoothstep(0.30, 1.0, UV.y) * (0.35 + 0.65 * claro) * step(sorte, 1.5) * (1.0 - flor);
+		cor = mix(cor, mix(vec3(0.30, 0.016, 0.008), vec3(0.95, 0.20, 0.018), quente), brasa * mix(0.55, 0.85, quente) * (1.0 - flor));
+		cor = mix(cor, vec3(1.0, 0.42, 0.020) * (0.25 + 0.55 * cinza), brasa * flor);
+		ardor = mix(mix(vec3(1.0, 0.10, 0.010), vec3(1.0, 0.30, 0.040), quente), vec3(1.0, 0.46, 0.020), flor) * (quente * quente * 0.75 + flor * 0.42 * claro) * brasa * sopro * mix(1.0, 0.75, noite);
+	}
 	ALBEDO = cor;
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	ROUGHNESS = 0.82;
 	SPECULAR = 0.18;
 	// Folha contra a luz: um pouco do sol atravessa.
 	BACKLIGHT = cor * 0.35;
-	EMISSION = cor * 0.10 * (1.0 - noite) + cor * (noturna * (chama * 3.0 + 0.62) + vec3(0.10, 0.16, 0.22) * flor * 1.5) * noite + vec3(0.75, 0.11, 0.03) * ponta * 0.40 + cor * ponta_boa * (1.0 - murcha) * mix(0.12, 0.35, noite);
+	EMISSION = cor * 0.10 * (1.0 - noite) + cor * (noturna * (chama * 3.0 + 0.62) + vec3(0.10, 0.16, 0.22) * flor * 1.5) * noite + vec3(0.75, 0.11, 0.03) * ponta * 0.40 + cor * ponta_boa * (1.0 - murcha) * mix(0.12, 0.35, noite) + ardor;
 }

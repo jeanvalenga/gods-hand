@@ -45,7 +45,7 @@
 | -75% | Copa vinho, flores cor de brasa, espinhos, rachaduras acesas, piso e metal escurecendo |
 | -100% | Eclipse inteiro com a coroa, garras nos tufos, raízes pontudas, piso negro, braseiros acesos de dia |
 
-- **Desejo ignorado:** a folha desbota e cai igual em qualquer estágio, e a coroa do eclipse apaga. **Atendido:** floresce.
+- **Desejo ignorado:** a folha desbota e cai igual em qualquer estágio, e a coroa do eclipse apaga. **Atendido** (pedido do Jean, 25 dez): a copa acende em brasa da ponta da folha pro pé, as flores abrem em laranja vivo e sobem fagulhas no lugar das pétalas. Cresce de -5% a -40%; perto do zero vale a festa de sempre.
 - **Flores:** nascem em cobre logo depois do zero e vão pro laranja até -86%, sem passar pelo branco (GPTÉCO).
 - **Enfeites do mal:** berço de ferro com colchão e sóis vermelhos e espinhos pequenos por fora; trigo de ouro queimado, pontas de carvão e fita preta; casa de carvão, telhado vinho e janela em brasa. As medalhas têm as mesmas cores nas duas versões.
 - **Peso:** as malhas são as mesmas e mudam de cor no shader. A mais, em -100%: uns 14,7 mil triângulos (+1,7% a +2% do quadro) e 11 desenhos. FPS no PC do Jean não medido.

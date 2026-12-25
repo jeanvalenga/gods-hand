@@ -306,7 +306,7 @@ static func estado(raiz: Node3D, ignorado: float, festa: float) -> void:
 	if materiais.has("sol_aurora"):
 		for nome in ["tronco", "base", "metal", "sol_aurora", "veios_aurora", "halo", "fagulha"]:
 			materiais[nome].set_shader_parameter("triste", ignorado)
-		raiz.get_node("Petalas").visible = festa > 0.0 and raiz.get_meta("bem", 0.0) > 0.1
+		raiz.get_node("Petalas").visible = festa > 0.0 and maxf(raiz.get_meta("bem", 0.0), raiz.get_meta("mal", 0.0)) > 0.1
 		materiais["petala"].set_shader_parameter("festa", festa)
 	if materiais.has("eclipse_coroa"):
 		materiais["eclipse_coroa"].set_shader_parameter("apagado", ignorado)

@@ -251,6 +251,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARV-24 | Ir pro bem numa partida → em +25% as primeiras flores grandes, em +50% pontas douradas, em +75% veios de luz e braseiros acesos de dia, em +100% copa florida, sol com raios e vaga-lumes. Voltar desfaz | Auto OK 25/12 (desejos_test), visual na nuvem | FPS no PC do Jean |
 | ARV-25 | Árvore do bem: atender um desejo → a copa doura e chove pétala; ignorar → as flores caem e a luz apaga | Auto OK 25/12 (desejos_test), visual na nuvem | |
 | ARV-26 | Do bem pro mal → passa pelo meio-termo, e as flores do mal já nascem em cobre | Auto OK 25/12 (desejos_test), visual na nuvem | |
+| ARV-27 | Árvore do mal: atender um desejo → a copa acende em brasa e sobem fagulhas; ignorar → fica cinza e sem flores. Dá pra distinguir em cada estágio, de dia e de noite | Auto OK 25/12 (desejos_test), visual na nuvem | |
 
 ## Milagres
 

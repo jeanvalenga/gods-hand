@@ -637,6 +637,12 @@ func testar_eclipse() -> void:
 	for i in 40:
 		d.animar(PASSO)
 	conferir(is_equal_approx(d.no.get_node("DesejoComida").scale.x, 0.7), "Enfeites 30% menores")
+	d.festejar()
+	d.animar(2.0)
+	conferir(d.no.get_node("Petalas").visible and Desejos.Modelo.materiais.petala.get_shader_parameter("mal") == 1.0, "Atendido: sobem fagulhas")
+	d.animar(20.0)
+	d.animar(PASSO)
+	conferir(not d.no.get_node("Petalas").visible, "E param")
 	var salvo := ida_e_volta(v)
 	var w = await reabrir(salvo)
 	w.desejos.animar(PASSO)

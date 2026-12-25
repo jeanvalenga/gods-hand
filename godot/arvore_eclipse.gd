@@ -98,6 +98,7 @@ static func peca_nova(pai: Node3D, nome: String, malha: String, mat: Material) -
 static func escurecer(raiz: Node3D, mal: float) -> void:
 	for nome in Arvore.materiais:
 		Arvore.materiais[nome].set_shader_parameter("mal", smoothstep(BRASEIROS, 1.0, mal) if nome == "chama" else mal)
+	raiz.set_meta("mal", mal)
 	raiz.get_node("Espinhos").visible = mal > COMECO.Espinhos
 	raiz.get_node("Coroa").visible = mal > COMECO.Coroa
 	for nome in Arvore.DESEJOS:

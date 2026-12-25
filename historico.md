@@ -8,6 +8,7 @@ Ideia e arte do GPTÉCO, modelo e ligação pelo Claude. Só aparência, sem mud
 
 - **Zero da arte** (Jean): meio sol, meio lua, umas folhas de outono, sem flores.
 - **Revisão do GPTÉCO:** 20% mais flores em +100%, tufo da frente fora do medalhão, flores do mal nascendo em cobre, berço e casa do mal mais claros à noite.
+- **Desejo atendido na árvore do mal** (Jean): copa em brasa, flores laranja e fagulhas subindo. Antes a copa vinho só avermelhava um pouco.
 
 ## Avisos na árvore, celeiro de 500 e lenhador perto (25 dez)
 

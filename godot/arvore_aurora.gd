@@ -56,23 +56,30 @@ void fragment() {
 	EMISSION = cor * forte * (1.0 - triste);
 }
 """
-# Chuva de pétalas do desejo atendido: uma malha só, que se mexe no shader.
+# Desejo atendido: chuva de pétalas no bem, fagulhas de brasa subindo no mal. Uma malha só, que se mexe no shader.
 const PETALA := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 uniform float festa = 0.0;
 uniform float noite = 0.0;
 uniform float bem = 0.0;
+uniform float mal = 0.0;
+varying float vida;
 void vertex() {
 	vec4 s = COLOR;
 	float t = fract(TIME * (0.10 + 0.05 * s.y) + s.x);
 	float a = s.z * 6.2832 + t * 1.6;
 	vec3 p = vec3(cos(a), 0.0, sin(a)) * (1.8 + 5.4 * s.w) + vec3(0.0, 9.4 - 8.4 * t, 0.0);
 	p.xz += vec2(sin(TIME * 1.6 + s.x * 40.0), cos(TIME * 1.3 + s.z * 40.0)) * 0.45;
+	if (mal > 0.0) {
+		p = vec3(cos(a), 0.0, sin(a)) * (3.4 + 4.2 * s.w) + vec3(sin(TIME * 1.6 + s.x * 40.0) * 0.45, 2.0 + 11.5 * t, 0.0);
+	}
+	vida = t;
 	float g = TIME * (1.6 + s.y) + s.x * 30.0;
 	vec3 lado = vec3(cos(g), 0.35 * sin(g * 1.3), sin(g));
 	vec3 cima = normalize(vec3(-sin(g) * 0.5, 0.8, cos(g) * 0.5));
-	float tam = 0.27 * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.93, 1.0, t)) * festa * step(s.y, bem * 1.1);
+	float tam = 0.27 * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.93, 1.0, t)) * festa * step(s.y, max(bem, mal * 1.5) * 1.1);
+	tam *= mal > 0.0 ? 1.5 - 0.7 * t : 1.0;
 	VERTEX = p + (lado * (UV.x - 0.5) * 0.7 + cima * (UV.y - 0.5)) * tam;
 }
 void fragment() {
@@ -80,7 +87,16 @@ void fragment() {
 	if (q.x * q.x * (1.6 - 0.7 * q.y) + q.y * q.y > 0.95) {
 		discard;
 	}
-	ALBEDO = mix(vec3(1.0, 0.72, 0.22), vec3(1.0, 0.95, 0.80), smoothstep(-0.9, 0.1, q.y)) * mix(1.0, 0.75, noite);
+	if (mal > 0.0) {
+		// Losango de brasa: miolo amarelo, beira vermelha, que esfria enquanto sobe.
+		float d = abs(q.x) + abs(q.y);
+		if (d > 0.95) {
+			discard;
+		}
+		ALBEDO = mix(mix(vec3(1.0, 0.86, 0.42), vec3(1.0, 0.30, 0.03), smoothstep(0.10, 0.75, d)), vec3(0.75, 0.07, 0.01), smoothstep(0.45, 1.0, vida) * 0.8);
+	} else {
+		ALBEDO = mix(vec3(1.0, 0.72, 0.22), vec3(1.0, 0.95, 0.80), smoothstep(-0.9, 0.1, q.y)) * mix(1.0, 0.75, noite);
+	}
 }
 """
 
@@ -94,7 +110,7 @@ static func vestir(raiz: Node3D) -> void:
 	petalas.name = "Petalas"
 	petalas.mesh = Arvore.malha_das_fagulhas()
 	petalas.material_override = Arvore.do_codigo("petala", PETALA)
-	petalas.custom_aabb = AABB(Vector3(-8, 0, -8), Vector3(16, 11, 16))
+	petalas.custom_aabb = AABB(Vector3(-8, 0, -8), Vector3(16, 14, 16))
 	raiz.add_child(petalas)
 	for n in [flores, sol, veios, petalas]:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
