@@ -49,7 +49,7 @@ func soltar(v) -> void:
 
 func testar() -> void:
 	var args := OS.get_cmdline_user_args()
-	for caso in ["praca", "templo", "relogio", "comida", "casa", "criancas", "mensageiro", "dica", "eclipse", "revisao", "salvar", "antigo"]:
+	for caso in ["praca", "templo", "relogio", "comida", "casa", "criancas", "mensageiro", "dica", "eclipse", "revisao", "cuidar", "salvar", "antigo"]:
 		if args.is_empty() or caso in args:
 			await call("testar_" + caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -210,7 +210,7 @@ class Teimoso:
 		return d.nome not in querendo
 	func faz_sentido(_nome: String) -> bool:
 		return true
-	func resolvendo(d: Desejo, _dt: float, _avancou: bool) -> bool:
+	func resolvendo(d: Desejo, _dt: float) -> bool:
 		return d.nome in resolve
 
 func teimoso(v, nomes: Array):
@@ -256,6 +256,7 @@ func testar_relogio() -> void:
 	var parado: float = d.lista.moradia.ignorado
 	d.resolve = ["moradia"]
 	conferir(ignorar(v, d, 3.0) == 0 and d.lista.moradia.ignorado == parado, "Resolvendo, o relógio para onde estava")
+	conferir(not d.lista.moradia.ativo and d.lista.moradia.cuidando and d.lista.moradia.nivel() == 0.0, "E o pedido sai da árvore")
 	d.resolve = []
 	d.querendo = []
 	d.conferir(5.0)
@@ -318,10 +319,16 @@ func testar_comida() -> void:
 	var parado: float = x.ignorado
 	o.entregue = o.custo.duplicate()
 	v.construcao.trabalhar(o, 5.0)
-	conferencias(v, 120)
-	conferir(x.ignorado == parado and x.cuidando, "Com material e trabalho, para")
-	conferencias(v, 900)
-	conferir(x.ignorado > parado and not x.cuidando, "Obra largada volta a contar")
+	conferencias(v, 5)
+	conferir(not x.ativo and x.cuidando and x.ignorado == parado and v.desejos.festa > 0.0, "Com material e trabalho, conta como atendido: sai e a árvore floresce")
+	v.desejos.festa = 0.0
+	conferencias(v, 580)
+	conferir(not x.ativo and x.ignorado == parado, "Quase 10 min sem ninguém mexer na obra: ainda não volta")
+	conferencias(v, 60)
+	conferir(x.ativo and not x.cuidando and x.ignorado >= parado and x.ignorado < parado + 60.0, "Obra largada: o pedido volta com o tempo que já tinha")
+	v.construcao.trabalhar(o, 5.0)
+	conferencias(v, 5)
+	conferir(not x.ativo and v.desejos.festa == 0.0, "Retomou: sai de novo, sem outra festa")
 	parado = x.ignorado
 	v.construcao.trabalhar(o, o.total)
 	for m in v.rotinas.moradores:
@@ -329,16 +336,32 @@ func testar_comida() -> void:
 			v.oficios.dar(m, "agricultor")
 	conferencias(v, 5)
 	conferir(x.cuidando and x.ignorado == parado and v.campos.sustentam() < 16, "Mais um agricultor num campo que ainda não basta: tempo de uma safra")
-	conferencias(v, 700)
-	conferir(x.ignorado > parado, "Passou a safra e continua faltando: volta a contar")
+	conferencias(v, 580)
+	conferir(x.cuidando and x.ignorado == parado, "Durante a safra, fora da árvore")
+	conferencias(v, 100)
+	conferir(x.ativo and x.ignorado > parado, "Passou a safra e continua faltando: o pedido volta")
 	parado = x.ignorado
 	pronto(v, "Campo")
 	comida(v, 5)
 	conferencias(v, 1500)
-	conferir(v.campos.sustentam() >= 16 and x.ignorado == parado and x.cuidando, "Produção que basta pra todos: espera a colheita o tempo que for (%d)" % v.campos.sustentam())
+	conferir(v.campos.sustentam() >= 16 and x.ignorado == parado and x.cuidando and not x.ativo, "Produção que basta pra todos: espera a colheita o tempo que for (%d)" % v.campos.sustentam())
+	# No papel basta, mas a comida acabou de verdade: a árvore mostra, sem cobrar.
+	v.celeiros.crise = true
+	comida(v, 0)
+	conferencias(v, 1300)
+	conferir(x.ativo and x.ignorado == parado, "Comida em zero com campos que bastam: o pedido aparece, e o relógio não corre")
+	v.celeiros.crise = false
 	comida(v, 150)
 	conferencias(v, 5)
-	conferir(not x.ativo and v.desejos.festa > 0.0, "Celeiro cheio: o enfeite sai e a árvore floresce")
+	conferir(not x.ativo and not x.cuidando and x.ignorado == 0.0 and v.desejos.festa > 0.0, "Comida de volta: o enfeite sai, a árvore floresce e o tempo zera")
+	# Com os campos bastando, a comida baixa sem chegar a zero: a árvore nem pede.
+	v.desejos.festa = 0.0
+	comida(v, 10)
+	var pediu := false
+	for i in 60:
+		conferencias(v, 5)
+		pediu = pediu or x.ativo
+	conferir(not pediu and x.cuidando and v.desejos.festa == 0.0, "Pouca comida com campos e gente que bastam: nem pede nem festeja")
 	await soltar(v)
 
 func testar_casa() -> void:
@@ -365,13 +388,13 @@ func testar_casa() -> void:
 	conferir(x.ignorado >= antes + 355.0, "Riscar e cancelar não segura o relógio")
 	# Entregar material e cancelar segura, mas só até o limite.
 	antes = x.ignorado
-	for i in 20:
+	for i in 40:
 		var o := comecar(v, "Casa")
 		conferencias(v, 5)
 		o.entregue.madeira = 2
 		conferencias(v, 55)
 		demolir(v, o)
-	conferir(x.ignorado >= antes + 1200.0 - Desejos.PAUSA_MAXIMA - 120.0, "Entregar e cancelar 20 vezes só segura %d min (contou %.0f s de 1200)" % [Desejos.PAUSA_MAXIMA / 60, x.ignorado - antes])
+	conferir(x.ativo and x.ignorado >= antes + 2400.0 - Desejos.PAUSA_MAXIMA * 1.1 - 60.0, "Entregar e cancelar 40 vezes só segura %d min (contou %.0f s de 2400)" % [Desejos.PAUSA_MAXIMA / 60, x.ignorado - antes])
 	# De noite a obra dorme com a vila.
 	var o := comecar(v, "Casa")
 	x.pausa = 0.0
@@ -382,13 +405,14 @@ func testar_casa() -> void:
 	antes = x.ignorado
 	r.noite = true
 	conferencias(v, 300)
-	conferir(x.ignorado == antes, "De noite a obra parada não conta como abandonada")
+	conferencias(v, 900)
+	conferir(x.ignorado == antes and not x.ativo, "De noite a obra parada não conta como abandonada")
 	r.noite = false
 	x.pausa = 0.0
 	conferencias(v, 540)
-	conferir(x.ignorado == antes, "De dia, 9 min sem ninguém mexer: ainda não conta")
+	conferir(x.ignorado == antes and not x.ativo, "De dia, 9 min sem ninguém mexer: ainda não conta")
 	conferencias(v, 160)
-	conferir(x.ignorado > antes, "Mais de 10 min parada: conta")
+	conferir(x.ativo and x.ignorado > antes, "Mais de 10 min parada: volta e conta")
 	antes = x.ignorado
 	v.construcao.trabalhar(o, o.total)
 	r.realojar()
@@ -446,15 +470,19 @@ func testar_criancas() -> void:
 	mae.gravida_ate = f.agora() + 100.0
 	mae.pai_do_bebe = pai.id
 	conferencias(v, 600)
-	conferir(x.ignorado == antes and x.cuidando, "Gravidez em curso para o relógio")
+	conferir(x.ignorado == antes and x.cuidando and not x.ativo, "Gravidez em curso: o pedido sai da árvore")
+	var outra = r.moradores.filter(func(m): return m.mulher and not m.crianca and m != mae)[0]
+	outra.gravida_ate = f.agora() + 100.0
+	outra.pai_do_bebe = pai.id
+	x.meta = 5
 	mae.esperar()
 	f.dar_a_luz(mae)
 	conferir(x.nascidas == 1, "A gravidez de antes também conta")
 	conferencias(v, 5)
-	conferir(x.ativo, "Uma não basta")
-	f.dar_a_luz(mae)
+	conferir(x.cuidando and x.folga == 0.0, "Ainda tem uma grávida: espera")
+	outra.gravida_ate = -1.0
 	conferencias(v, 5)
-	conferir(not x.ativo and x.folga > 0.0, "Nasceram as duas: atendido")
+	conferir(not x.ativo and not x.cuidando and x.folga > 0.0, "Nasceu criança e ninguém mais está grávida: atendido")
 	r.moradores.filter(func(m): return m.casa == null).map(func(m): r.moradores.erase(m))
 	conferencias(v, 600)
 	conferir(not x.ativo, "Outro pedido só depois de um dia")
@@ -541,8 +569,7 @@ func testar_dica() -> void:
 	conferir(d.apontado(d.no.position + Vector3(20, 0, 5)) == null, "Longe dela, nada")
 	d.lista.comida.ignorado = 3000.0
 	conferir(d.texto("comida").contains(tr("DESEJO_IGNORADO")), "Desbotando, a dica diz")
-	d.lista.comida.cuidando = true
-	conferir(d.texto("comida").contains(tr("DESEJO_CUIDANDO")) and not d.texto("comida").contains(tr("DESEJO_IGNORADO")), "Resolvendo, também")
+	conferir(tr("DESEJO_CUIDANDO") == "DESEJO_CUIDANDO", "Nenhuma dica diz que ele já está cuidando")
 	var limpo := true
 	for alvo in ["arvore"] + Desejos.TODOS:
 		for i in 10:
@@ -668,10 +695,10 @@ func testar_revisao() -> void:
 	for o in campos:
 		v.construcao.trabalhar(o, o.total)
 	conferencias(v, 5)
-	conferir(y.ativo and y.cuidando, "Campos prontos e com gente: o pedido espera a colheita, sem contar tempo")
+	conferir(not y.ativo and y.cuidando and v.desejos.festa > 0.0, "Campos prontos e com gente: conta como atendido e floresce")
 	comida(v, 150)
 	conferencias(v, 5)
-	conferir(not y.ativo and y.ignorado == 0.0 and v.desejos.festa > 0.0, "Celeiro cheio de novo: atendido, zera e floresce")
+	conferir(not y.ativo and not y.cuidando and y.ignorado == 0.0, "Celeiro cheio de novo: zera")
 	# 60 bocas: 10% duram 3 min e pouco e valem inteiros. A partir de 100, os 2 min vêm antes.
 	while r.moradores.size() < 60:
 		r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
@@ -699,6 +726,66 @@ func testar_revisao() -> void:
 	conferir(not v.celeiros.comida_de_volta(), "420 bocas num celeiro só: 399 ainda não tira")
 	comida(v, 400)
 	conferir(v.celeiros.comida_de_volta(), "Quase cheio tira: os 4 min não caberiam")
+	await soltar(v)
+
+# Começou a resolver: sai da árvore, com uma festa por falta. O pedido volta se a solução parar e a falta continuar.
+func testar_cuidar() -> void:
+	var v = await ilha(16)
+	var r = v.rotinas
+	var x = v.desejos.lista.moradia
+	comida(v, 150)
+	while r.sem_casa().size() < 12:
+		r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
+		v.familias.definir(r.moradores.back(), r.moradores.size() % 2 == 0, 900.0)
+		r.realojar()
+	conferencias(v, 720)
+	conferir(x.ativo and x.pendurado, "Doze sem casa: pede")
+	var ignorado: float = x.ignorado
+	var obras := [comecar(v, "Casa"), comecar(v, "Casa"), comecar(v, "Casa")]
+	var visto := {festas = 0, voltas = 0}
+	var passo := func(segundos: float) -> void:
+		for i in roundi(segundos / 5.0):
+			conferencias(v, 5)
+			visto.festas += int(v.desejos.festa > 0.0)
+			visto.voltas += int(x.ativo)
+			v.desejos.festa = 0.0
+	conferencias(v, 5)
+	v.desejos.festa = 0.0
+	ignorado = x.ignorado
+	for o in obras:
+		# O material demora a chegar em cada uma.
+		passo.call(100.0 if o != obras[0] else 0.0)
+		o.entregue = o.custo.duplicate()
+		for i in 10:
+			v.construcao.trabalhar(o, 1.0)
+			passo.call(10.0)
+		v.construcao.trabalhar(o, o.total)
+		r.realojar()
+	conferir(visto.festas == 1 and visto.voltas == 0 and x.ignorado == ignorado, "Três casas em fila: uma festa só, e o pedido não volta entre elas (%d festas, %d voltas)" % [visto.festas, visto.voltas])
+	conferir(not r.sem_casa().is_empty() and x.cuidando, "Ainda falta casa (%d na praça)" % r.sem_casa().size())
+	passo.call(30.0)
+	conferir(x.ativo and x.ignorado >= ignorado, "Acabaram as obras e a falta continua: o pedido volta com o tempo dele")
+	# Obra largada que esgota o tempo.
+	var o := comecar(v, "Casa")
+	conferencias(v, 5)
+	var minutos := 0.0
+	for i in 400:
+		o.entregue.madeira = 1 if o.entregue.madeira == 0 else 0
+		if i % 2 == 0:
+			v.construcao.trabalhar(o, 0.0)
+		conferencias(v, 5)
+		if x.ativo and i > 5:
+			break
+		minutos += 5.0 / 60.0
+	conferir(minutos > 22.0 and minutos < 24.0, "Obra que anda e nunca termina segura 20 min, e mais 3 da última casa pronta (%.1f)" % minutos)
+	# Uma casa pronta de verdade devolve o tempo das obras, e o pedido some com a falta.
+	for i in 8:
+		if r.sem_casa().is_empty():
+			break
+		pronto(v, "Casa")
+		r.realojar()
+	passo.call(5.0)
+	conferir(r.sem_casa().is_empty() and not x.ativo and not x.cuidando and x.ignorado == 0.0, "Todos com casa: aí sim o tempo zera")
 	await soltar(v)
 
 # --- Save --------------------------------------------------------------------------------------------
@@ -737,7 +824,29 @@ func testar_salvar() -> void:
 	conferencias(w, 5)
 	conferir(y.ignorado == x.ignorado + 5.0, "E o relógio segue")
 	await soltar(w)
-	for ruim in [3, {comida = {}}, {comida = d.cidades[0].desejos.comida.merged({ignorado = NAN}, true)}, {comida = d.cidades[0].desejos.comida.merged({ativo = 1}, true)}, {lugar = "a"}, {moradia = d.cidades[0].desejos.moradia.merged({marca = -1}, true)}]:
+	# Cuidando na hora de salvar: abre fora da árvore, sem festa, e a obra largada continua largada.
+	var campo := comecar(v, "Campo")
+	conferencias(v, 5)
+	campo.entregue = campo.custo.duplicate()
+	conferencias(v, 300)
+	var tinha: float = x.ignorado
+	conferir(x.cuidando and x.festejou and not x.ativo, "Campo em obra: fora da árvore")
+	w = await reabrir(ida_e_volta(v))
+	y = w.desejos.lista.comida
+	conferencias(w, 60)
+	conferir(y.cuidando and y.festejou and not y.ativo and not y.pendurado and y.ignorado == tinha and w.desejos.festa == 0.0, "Aberto o save, continua fora, com o tempo guardado")
+	conferencias(w, 280)
+	conferir(y.ativo and y.ignorado >= tinha, "Os 10 min da obra parada contam desde antes de salvar")
+	await soltar(w)
+	# Save de antes desta regra: o pedido na árvore com a obra andando sai na primeira conferência.
+	var velho := d.duplicate(true)
+	for nome in Desejos.TODOS:
+		velho.cidades[0].desejos[nome].erase("cuidando")
+		velho.cidades[0].desejos[nome].erase("festejou")
+	w = await reabrir(velho)
+	conferir(w.desejos.lista.comida.ativo and not w.desejos.lista.comida.cuidando and w.desejos.lista.comida.ignorado == d.cidades[0].desejos.comida.ignorado, "Save de antes abre com o pedido na árvore")
+	await soltar(w)
+	for ruim in [3, {comida = {}}, {comida = d.cidades[0].desejos.comida.merged({cuidando = 1}, true)}, {comida = d.cidades[0].desejos.comida.merged({festejou = "x"}, true)}, {comida = d.cidades[0].desejos.comida.merged({ignorado = NAN}, true)}, {comida = d.cidades[0].desejos.comida.merged({ativo = 1}, true)}, {lugar = "a"}, {moradia = d.cidades[0].desejos.moradia.merged({marca = -1}, true)}]:
 		var e := d.duplicate(true)
 		e.cidades[0].desejos = ruim
 		Arquivo.gravar(CAMINHO, e)

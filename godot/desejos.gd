@@ -3,7 +3,9 @@ extends RefCounted
 # Árvore dos Desejos (Jean e GPTÉCO, 25 dez, ideia 24): o que a vila mais quer fica pendurado na árvore da praça. Três
 # desejos: comida, casa e crianças. O enfeite só existe enquanto o desejo existe. Não há recompensa nem número na
 # tela: atendido, a árvore floresce; ignorado, o enfeite desbota, as folhas caem e o alinhamento desce bem devagar.
-# Ignorar é ver o pedido e não fazer nada: quem começou a resolver para o relógio (`resolvendo`), e quem resolve zera.
+# Começou a resolver (`resolvendo`), o pedido conta como atendido: floresce e sai da árvore (Jean, 25 dez). A falta
+# continua acompanhada por trás (`cuidando`): se a solução parar e ela não tiver acabado, o pedido volta, com o tempo
+# que já tinha sido ignorado. Esse tempo só zera quando a falta acaba de verdade.
 # Ninguém reza na árvore e o martelo não a derruba. Desenho da árvore: arvore_desejos.gd.
 # Com o alinhamento ruim ela vira a Árvore do Eclipse (arvore_eclipse.gd), aos poucos e só na aparência.
 const Modelo = preload("res://arvore_desejos.gd")
@@ -26,9 +28,11 @@ const MEMORIA := 300.0
 # Obra que não recebeu material nem martelada neste tempo de dia claro está abandonada.
 const OBRA_PARADA := 600.0
 # Quanto as obras seguram o relógio sem que nenhuma fique pronta. Terminar uma devolve tudo.
-const PAUSA_MAXIMA := 600.0
+const PAUSA_MAXIMA := 1200.0
 # Mais campo ou mais agricultor do que já houve neste pedido: tempo de uma safra crescer e chegar ao celeiro.
 const UMA_SAFRA := 600.0
+# Casa pronta com outras riscadas: tempo de dia pro material chegar na próxima, sem o pedido voltar no intervalo.
+const PROXIMA_CASA := 180.0
 # Desejo de crianças: comida garantida e produção que sustenta todos, sem ninguém na rua (só pra nascer o pedido).
 const COMIDA_GARANTIDA := 15.0
 # Vila grande com poucos celeiros nunca guardaria 15 min: 120 em cada celeiro também vale (era 60% dos 200 de antes).
@@ -46,16 +50,19 @@ class Desejo:
 	# Desde o último avanço de obra, e quanto as obras já seguraram.
 	var parado := INF
 	var pausa := 0.0
-	# Comida: a maior produção vista e a folga de uma safra. Casa: quantas de pé.
+	# Comida: a maior produção vista e a folga de uma safra. Casa: quantas de pé e a folga até a próxima obra.
 	var marca := 0
 	var carencia := 0.0
 	# Crianças: nascidas desde o pedido, quantas bastam e o tempo até poder pedir de novo.
 	var nascidas := 0
 	var meta := 0
 	var folga := 0.0
-	# Fez algo que conta desde que o pedido apareceu.
+	# Fez algo que conta desde que a falta apareceu.
 	var resolveu := false
+	# Fora da árvore porque a solução está andando. Nunca junto com `ativo`.
 	var cuidando := false
+	# Uma festa só por falta, pra não repetir a cada obra começada.
+	var festejou := false
 	# Na tela: se já penduraram, o tamanho do enfeite e o quanto desbotou.
 	var pendurado := false
 	var tamanho := 0.0
@@ -67,10 +74,10 @@ class Desejo:
 	func zerar() -> void:
 		ignorado = 0.0
 		ausente = INF
-		parado = INF
 		pausa = 0.0
 		marca = 0
 		resolveu = false
+		festejou = false
 		carencia = 0.0
 		nascidas = 0
 		meta = 0
@@ -85,8 +92,10 @@ var no: Node3D
 var colocada := false
 var lista := {}
 var falta := ENTRE_CONFERENCIAS
-# Avanço de cada obra visto por último.
+# De cada obra, o avanço visto por último e há quanto tempo de dia ela não anda.
 var obras := {}
+# Acabou de abrir um save: as obras continuam paradas pelo tempo que estavam.
+var aberto := false
 var materiais := {}
 var espera := preload("res://espera_de_dica.gd").new()
 
@@ -109,11 +118,13 @@ func atualizar(dt: float) -> void:
 	conferir(passou)
 
 func conferir(dt: float) -> void:
-	var avancou := {COMIDA: ver_obras(v.campos.TIPO), CASA: ver_obras("Casa")}
+	ver_obras(lista[COMIDA], v.campos.TIPO, dt)
+	ver_obras(lista[CASA], "Casa", dt)
+	aberto = false
 	var pena := 0.0
 	for d: Desejo in lista.values():
 		d.folga = maxf(0.0, d.folga - dt)
-		if not d.ativo:
+		if not d.ativo and not d.cuidando:
 			d.ausente += dt
 			if d.ausente >= MEMORIA:
 				d.zerar()
@@ -131,8 +142,19 @@ func conferir(dt: float) -> void:
 		if not faz_sentido(d.nome):
 			tirar(d, false)
 			continue
-		d.cuidando = resolvendo(d, dt, avancou.get(d.nome, false))
+		if resolvendo(d, dt):
+			d.vontade = 0.0
+			if d.ativo:
+				cuidar(d)
+			continue
 		if d.cuidando:
+			# A solução parou e a falta continua. Comida entre o pedido e a folga dele ainda não volta.
+			d.vontade = d.vontade + dt if d.nome == CRIANCAS or quer(d.nome) else 0.0
+			if d.vontade >= VONTADE:
+				pendurar(d)
+			continue
+		if d.nome == COMIDA and basta():
+			# Os campos já sustentam todos, mas a comida acabou: o pedido fica à vista, sem cobrar nada.
 			continue
 		var dias: Array = PENA[d.nome]
 		pena = maxf(pena, dias[mini(int(d.ignorado / DIA), dias.size() - 1)] * dt / DIA)
@@ -163,11 +185,15 @@ func atendido(d: Desejo) -> bool:
 			return v.celeiros.comida_de_volta()
 		CASA:
 			return v.rotinas.sem_casa().is_empty()
-	return d.nascidas >= d.meta
+	# Quem estava grávida já teve, e a vila se deu por satisfeita: não precisa chegar na conta inteira.
+	return d.nascidas >= d.meta or (d.cuidando and d.nascidas > 0 and v.familias.gravidas() == 0)
 
 # Quantos os campos prontos sustentam, sem os em obra.
 func produz() -> int:
 	return mini(v.campos.cabem(false), int(v.oficios.bracos_no_campo() * v.campos.POR_AGRICULTOR))
+
+func basta() -> bool:
+	return produz() >= v.rotinas.moradores.size()
 
 # Casa pronta ou produção maior do que já houve: o que o jogador fez de verdade. Demolir e refazer não passa da marca.
 func creditar(d: Desejo) -> void:
@@ -179,8 +205,7 @@ func creditar(d: Desejo) -> void:
 	d.marca = tem
 	d.pausa = 0.0
 	d.resolveu = true
-	if d.nome == COMIDA:
-		d.carencia = UMA_SAFRA
+	d.carencia = UMA_SAFRA if d.nome == COMIDA else PROXIMA_CASA
 
 # O pedido de crianças some com a comida acabando ou sem quem possa ter filhos, e não volta por falta de casa.
 func faz_sentido(nome: String) -> bool:
@@ -194,10 +219,8 @@ func faz_sentido(nome: String) -> bool:
 			and f.ha_casal_possivel(v.rotinas.moradores.filter(func(m): return not m.crianca and not m.idoso))
 	return true
 
+# A falta começou. Se o jogador já está cuidando dela, a árvore nem chega a pedir.
 func pedir(d: Desejo) -> void:
-	d.ativo = true
-	d.vontade = 0.0
-	d.cuidando = false
 	d.resolveu = false
 	match d.nome:
 		COMIDA:
@@ -207,11 +230,34 @@ func pedir(d: Desejo) -> void:
 		CRIANCAS:
 			d.nascidas = 0
 			d.meta = clampi(ceili(v.rotinas.moradores.size() / GENTE_POR_CRIANCA), 1, 6)
+	if resolvendo(d, 0.0):
+		d.vontade = 0.0
+		d.cuidando = true
+	else:
+		pendurar(d)
+
+func pendurar(d: Desejo) -> void:
+	d.ativo = true
+	d.cuidando = false
+	d.vontade = 0.0
 	mandar_pendurar(d)
 
+# O jogador começou a resolver: conta como atendido, e a falta segue acompanhada fora da árvore.
+func cuidar(d: Desejo) -> void:
+	if d.pendurado and not d.festejou:
+		festejar()
+		d.festejou = true
+	d.cuidando = true
+	despendurar(d)
+
 func tirar(d: Desejo, foi_atendido: bool) -> void:
-	d.ativo = false
+	# Quem nem chegou a ver o enfeite não vê a festa.
+	# Nem festa por casa que sobrou porque alguém morreu.
+	if foi_atendido and d.pendurado and (d.nome != CASA or d.resolveu):
+		festejar()
+	despendurar(d)
 	d.cuidando = false
+	d.vontade = 0.0
 	d.ausente = 0.0
 	if d.nome == CRIANCAS and foi_atendido:
 		d.zerar()
@@ -220,54 +266,63 @@ func tirar(d: Desejo, foi_atendido: bool) -> void:
 		# Resolveu de verdade: zera. A marca fica pela MEMORIA.
 		d.ignorado = 0.0
 		d.pausa = 0.0
+		d.festejou = false
+
+func despendurar(d: Desejo) -> void:
+	d.ativo = false
+	d.pendurado = false
 	if mensageiro != null and mensageiro_de == d:
 		mensageiro.disponivel_em = minf(mensageiro.disponivel_em, v.rotinas.relogio)
 		mensageiro = null
-	# Quem nem chegou a ver o enfeite não vê a festa.
-	# Nem festa por casa que sobrou porque alguém morreu.
-	if foi_atendido and d.pendurado and (d.nome != CASA or d.resolveu):
-		festejar()
-	d.pendurado = false
 
-# O jogador começou a resolver? Enquanto sim, o relógio do pedido fica parado.
-func resolvendo(d: Desejo, dt: float, avancou: bool) -> bool:
+# O jogador começou a resolver? Enquanto sim, o pedido fica fora da árvore e o relógio, parado.
+func resolvendo(d: Desejo, dt: float) -> bool:
 	if d.nome == CRIANCAS:
 		return v.familias.gravidas() > 0
 	if d.nome == COMIDA:
-		if produz() >= v.rotinas.moradores.size():
+		var folga := d.carencia > 0.0
+		d.carencia = maxf(0.0, d.carencia - dt)
+		# Campos e gente bastando no papel, mas a comida chegou a zero: a falta é de verdade.
+		if folga or (basta() and not v.celeiros.crise):
 			return true
-		if d.carencia > 0.0:
+	elif d.carencia > 0.0 and v.construcao.obras.any(func(o): return o.tipo == "Casa"):
+		if not v.rotinas.noite:
 			d.carencia -= dt
-			return true
-	# De noite a obra dorme com a vila: não conta como abandonada nem gasta a pausa.
-	if avancou:
-		d.parado = 0.0
-	elif not v.rotinas.noite:
-		d.parado += dt
+		return true
+	# Sem nenhuma obra de pé, `parado` é infinito.
 	if d.parado >= OBRA_PARADA or d.pausa >= PAUSA_MAXIMA:
 		return false
 	if not v.rotinas.noite:
 		d.pausa += dt
 	return true
 
-# Alguma obra deste tipo recebeu material ou trabalho desde a última conferência?
-func ver_obras(tipo: String) -> bool:
-	var avancou := false
+# Há quanto tempo de dia nenhuma obra deste tipo recebe material ou trabalho. De noite a obra dorme com a vila: não
+# conta como abandonada. Obra que nunca recebeu nada não conta como começada.
+func ver_obras(d: Desejo, tipo: String, dt: float) -> void:
+	var menor := INF
 	for o in v.construcao.obras:
 		if o.tipo != tipo:
 			continue
 		var agora: float = o.feito + o.entregue.madeira + o.entregue.pedra
-		# A primeira vista só anota: assim abrir um save não conta como trabalho.
-		avancou = avancou or agora > obras.get(o.modelo, INF)
-		obras[o.modelo] = agora
+		var visto = obras.get(o.modelo)
+		if visto == null:
+			# A primeira vista só anota: abrir um save não conta como trabalho.
+			visto = [agora, d.parado if aberto and agora > 0.0 else INF]
+			obras[o.modelo] = visto
+		elif agora > visto[0]:
+			visto[1] = 0.0
+		elif not v.rotinas.noite:
+			visto[1] += dt
+		visto[0] = agora
+		menor = minf(menor, visto[1])
+	d.parado = menor
 	for n in obras.keys():
 		if not is_instance_valid(n) or not v.construcao.obras.any(func(o): return o.modelo == n):
 			obras.erase(n)
-	return avancou
 
 # Chamado a cada criança que nasce (familias.dar_a_luz), também das gravidezes de antes do pedido.
 func nasceu() -> void:
-	if lista[CRIANCAS].ativo:
+	if lista[CRIANCAS].ativo or lista[CRIANCAS].cuidando:
 		lista[CRIANCAS].nascidas += 1
 
 func algum() -> bool:
@@ -482,9 +537,7 @@ func texto(alvo: String) -> String:
 		return v.tr("ARVORE_DICA") + "\n" + (v.tr("ARVORE_SEM_DESEJO") if nomes.is_empty() else v.tr("ARVORE_DESEJOS") % ", ".join(nomes))
 	var d: Desejo = lista[alvo]
 	var linhas := v.tr("DESEJO_TITULO") % v.tr(TEXTO[alvo]).to_lower() + "\n" + v.tr(TEXTO[alvo] + "_DESC")
-	if d.cuidando:
-		linhas += "\n" + v.tr("DESEJO_CUIDANDO")
-	elif d.nivel() > 0.0:
+	if d.nivel() > 0.0:
 		linhas += "\n" + v.tr("DESEJO_IGNORADO")
 	return linhas
 
@@ -568,7 +621,7 @@ func dados() -> Dictionary:
 	if colocada and v.has_node("Templo"):
 		d.lugar = no.position
 	for x: Desejo in lista.values():
-		var um := {ativo = x.ativo, resolveu = x.resolveu, marca = x.marca, nascidas = x.nascidas, meta = x.meta}
+		var um := {ativo = x.ativo, cuidando = x.cuidando, festejou = x.festejou, resolveu = x.resolveu, marca = x.marca, nascidas = x.nascidas, meta = x.meta}
 		for chave in NUMEROS:
 			um[chave] = x.get(chave)
 		# INF não vai pro arquivo: sem o campo, nunca aconteceu.
@@ -585,7 +638,7 @@ static func valido(d: Variant) -> bool:
 		if not d.has(nome):
 			continue
 		var um = d[nome]
-		if not um is Dictionary or not um.get("ativo") is bool or not um.get("resolveu", false) is bool or ["marca", "nascidas", "meta"].any(func(chave): return not um.get(chave) is int or um[chave] < 0):
+		if not um is Dictionary or not um.get("ativo") is bool or ["resolveu", "cuidando", "festejou"].any(func(chave): return not um.get(chave, false) is bool) or ["marca", "nascidas", "meta"].any(func(chave): return not um.get(chave) is int or um[chave] < 0):
 			return false
 		if NUMEROS.any(func(chave): return not um.has(chave)) or (NUMEROS + ["ausente", "parado"]).any(func(chave): return um.has(chave) and not (um[chave] is float and um[chave] >= -ENTRE_CRIANCAS and um[chave] <= LIMITE)):
 			return false
@@ -603,14 +656,16 @@ func restaurar(d: Variant) -> void:
 		if not d.has(nome):
 			continue
 		var um: Dictionary = d[nome]
-		for chave in ["ativo", "resolveu", "marca", "nascidas", "meta"] + NUMEROS + ["ausente", "parado"]:
+		for chave in ["ativo", "cuidando", "festejou", "resolveu", "marca", "nascidas", "meta"] + NUMEROS + ["ausente", "parado"]:
 			if um.has(chave):
 				x.set(chave, um[chave])
+		x.cuidando = x.cuidando and not x.ativo
 		x.pendurado = x.ativo
 		x.tamanho = 1.0 if x.ativo else 0.0
 		x.desbote = x.nivel()
 	desbote = lista.values().map(func(x): return x.desbote).max()
 	obras.clear()
+	aberto = true
 	falta = ENTRE_CONFERENCIAS
 	mal = -1.0
 	refazer = true

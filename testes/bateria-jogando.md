@@ -229,19 +229,23 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARV-03 | Menu, aba Fé → templo por 20 madeiras e 12 pedras; pronto, a vila reza nele e ele brilha de noite | Auto OK 25/12 (desejos_test) | Ver a obra subindo |
 | ARV-04 | Tentar um segundo templo → molde vermelho dizendo que já tem um | Auto OK 25/12 (desejos_test) | |
 | ARV-05 | Deixar a comida baixar a menos de 5 min (vila pequena) ou a 10% do que cabe nos celeiros; com mais de 100 moradores num celeiro só, a menos de 2 min → um aldeão vai até a árvore e o feixe de trigo aparece; nada de aviso na tela; sai com 10 min guardados, ou 20% do que cabe e 4 min | Auto OK 25/12 (desejos_test) | Ver se dá pra notar e se dá tempo de agir |
-| ARV-06 | Ter gente sem casa → aparece a casinha; construir → ela sai e a árvore floresce | Auto OK 25/12 (desejos_test) | |
-| ARV-07 | Comida sobrando, campos bastando e todos com casa → aparece o berço; nascem as crianças → floresce | Auto OK 25/12 (desejos_test) | |
+| ARV-06 | Ter gente sem casa → aparece a casinha; a casa em obra recebe o primeiro material → a casinha sai e a árvore floresce | Auto OK 25/12 (desejos_test) | |
+| ARV-07 | Comida sobrando, campos bastando e todos com casa → aparece o berço se ninguém estiver grávida; alguém engravida → floresce | Auto OK 25/12 (desejos_test) | |
 | ARV-08 | Parar a mão em cima de um enfeite → diz o que a vila quer, sem número | Auto OK 25/12 (desejos_test) | |
 | ARV-09 | Câmera alta ou longe → medalhas por cima da copa, com a mesma dica | Auto OK 25/12 (desejos_test) | Ver se atrapalham |
 | ARV-10 | Ignorar um pedido por 2 ou 3 dias → o enfeite desbota e a copa seca; o alinhamento quase não anda | Auto OK 25/12 (desejos_test) | |
-| ARV-11 | Com pedido desbotado, começar a resolver → a dica diz que eles já viram | Auto OK 25/12 (desejos_test) | |
-| ARV-12 | Riscar e cancelar casas sem parar → não segura o tempo ignorado; obra começada e largada segura uns 10 min | Auto OK 25/12 (desejos_test) | |
+| ARV-11 | Com pedido desbotado, começar a resolver → ele sai da árvore e a copa se recupera; nenhuma dica fala em "cuidando" | Auto OK 25/12 (desejos_test) | |
+| ARV-12 | Riscar e cancelar casas sem parar → não segura o tempo ignorado; obra começada e largada segura uns 10 min; várias assim, 20 min ao todo | Auto OK 25/12 (desejos_test) | |
 | ARV-13 | Abrir save de antes → o templo continua e a árvore aparece ao lado da praça, sempre no mesmo lugar | Auto OK 25/12 (desejos_test) | Conferir numa cópia do save do Jean |
 | ARV-14 | Mão passando por cima da árvore → sobe por cima da copa sem atravessar | Auto OK 25/12 (avora_test) | |
 | ARV-15 | Ir pro mal numa partida → a árvore da praça escurece aos poucos: em -25% umas folhas ruivas, em -50% tronco escuro e correntes, em -75% espinhos e rachaduras, em -100% eclipse, garras e braseiros acesos de dia. Voltar pro bem desfaz | Auto OK 25/12 (desejos_test), visual na nuvem | FPS no PC do Jean |
 | ARV-16 | Árvore do mal com desejos → berço de ferro, trigo queimado e casa de carvão, dá pra reconhecer cada um; medalhas com as cores de sempre | Não conferido | |
 | ARV-17 | Ignorar um desejo com a árvore do mal → as folhas desbotam e caem igual; atender → floresce | Não conferido | |
 | ARV-18 | Salvar no mal e abrir → a árvore já abre no estágio certo | Auto OK 25/12 (desejos_test) | |
+| ARV-19 | Largar a obra por 10 min com gente na praça → o pedido volta, já desbotado como estava; retomar → sai sem outra festa | Auto OK 25/12 (desejos_test) | |
+| ARV-20 | Três casas em fila pra muita gente sem casa → uma festa só; se ainda faltar casa no fim, a casinha volta | Auto OK 25/12 (desejos_test) | |
+| ARV-21 | Campos e agricultores bastando e pouca comida → a árvore não pede; se a comida zerar, pede e não desbota | Auto OK 25/12 (desejos_test) | Ver na vila grande se o pedido ainda incomoda |
+| ARV-22 | Salvar com a obra andando e abrir → o pedido continua fora da árvore, sem festa | Auto OK 25/12 (desejos_test) | |
 
 ## Milagres
 
