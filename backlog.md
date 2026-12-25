@@ -287,6 +287,7 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 ### Bugs raros (resolver no balanceamento)
 
+- [ ] 🟡 **Fração da pena por desejo ignorado some ao recarregar** (GPTÉCO, 25 dez, `deus.gd`, `ignorar` e `dados`): o que ainda não virou um centésimo inteiro não vai pro save, no máximo 0,01 ponto de alinhamento. Correção: guardar `ignorado` como campo opcional.
 - [ ] 🔴 montado **Criança sem casa com cama sobrando** (revisão separada dos nascimentos, 25 dez, `familias.vaga_de_crianca` e `quem_se_muda`): se todo adulto com casa mora com o par, ninguém acompanha a criança pra casa vazia, e ela fica na praça até a primeira virar adulta. Não apareceu em 8 partidas sorteadas. Correção: em último caso, o casal (ou um dos pais, com os filhos) muda pra casa vazia.
 - [ ] 🟡 **Abrir o save separa casais no caso de cima** (mesma revisão, `arquivo.gd`): `migrar_moradias` roda antes de os pares voltarem, e um dos dois sai pra acompanhar a criança. Correção: devolver os pares antes.
 - [ ] 🟡 **Sem casa por muito tempo esconde os avisos de crescimento** (mesma revisão, `familias.conferir_aviso`): com o laranja aceso, não aparece que acabaram os reprodutores ou que os casais estão envelhecendo. Correção: revezar os avisos.
