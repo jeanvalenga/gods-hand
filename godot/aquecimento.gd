@@ -65,6 +65,7 @@ func montar(vila: Node3D) -> void:
 	var nuvem = preload("res://nuvem.gd").new()
 	nuvem.scale = Vector3.ONE * 0.01
 	add_child(nuvem)
+	vila.Aparencia.preparar_corpos()
 	guardados = materiais
 
 func _process(_dt: float) -> void:

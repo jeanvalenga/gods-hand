@@ -621,17 +621,19 @@ func testar_aparencia(vila) -> bool:
 				return false
 			var topo := anexo.get_child(0)
 			estilos["palha" if topo.get_child_count() == 3 else topo.get_child(1).mesh.get_class()] = true
-		for parte: MeshInstance3D in corpo.find_children("*", "MeshInstance3D"):
-			for i in parte.mesh.get_surface_count():
-				var base := parte.mesh.surface_get_material(i)
-				var nome := base.resource_name
-				if nome in vila.Aparencia.CORES:
-					var material := parte.get_active_material(i) as StandardMaterial3D
-					if material.albedo_color.to_html(false) not in vila.Aparencia.CORES[nome]:
-						return false
-					if not cores.has(nome):
-						cores[nome] = {}
-					cores[nome][material.albedo_color] = true
+		# 4F: um material por pessoa; a cor de cada parte está na paletinha dele.
+		var parte: MeshInstance3D = vila.Aparencia.corpo_de(corpo)
+		if parte.mesh.get_surface_count() != 1:
+			return false
+		var paleta: Image = (parte.get_active_material(0) as StandardMaterial3D).albedo_texture.get_image()
+		for i in vila.Aparencia.CORES.size():
+			var nome: String = vila.Aparencia.CORES.keys()[i]
+			var cor := paleta.get_pixel(i, 0).to_html(false)
+			if cor not in vila.Aparencia.CORES[nome]:
+				return false
+			if not cores.has(nome):
+				cores[nome] = {}
+			cores[nome][cor] = true
 		vila.caixas.erase(corpo)
 		corpo.free()
 	print("Aparência dos aldeões ", cores.keys(), " ", estilos.keys())

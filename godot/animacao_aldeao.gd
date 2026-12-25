@@ -29,7 +29,7 @@ const ENTRE_BOCEJOS := 14.0
 const BOCEJO := 2.8
 var bocejo := 0.0
 var cochilo := 0.0
-# 4F: as costas curvas do idoso, com a cabeça levantada pra olhar em frente. Provisório até os modelos novos.
+# 4F: as costas curvas do idoso, com a cabeça levantada pra olhar em frente. O corpo dele está em corpos.gd.
 const CURVA_DO_IDOSO := 0.3
 var curva := 0.0
 

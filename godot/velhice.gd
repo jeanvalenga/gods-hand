@@ -91,7 +91,7 @@ func envelhecer(m) -> void:
 		if not m.obra.is_empty() or (m.fonte and m.fonte not in v.lenha.pilhas):
 			m.esperar()
 
-# Só o jeito dele: cabelo branco e costas curvas (animacao_aldeao.gd).
+# Só o jeito dele: o corpo de velho com cabelo branco (corpos.gd) e as costas curvas (animacao_aldeao.gd).
 func virar_idoso(m) -> void:
 	m.idoso = true
 	Aparencia.envelhecer(m.corpo)

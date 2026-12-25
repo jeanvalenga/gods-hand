@@ -3,7 +3,6 @@ extends RefCounted
 # Só a representação visual muda. O corpo original conserva seleção, carga e simulação.
 const Rotinas = preload("res://rotinas.gd")
 const Aparencia = preload("res://aparencia.gd")
-const PARTES = ["Shirt", "Skin", "Hair", "Pants", "Eyes", "Socks"]
 const CLIPES = ["Man_Idle", "Man_Walk", "Man_Run", "Man_Clapping", "Man_Sitting"]
 const TAXA = 16
 const DISTANCIA = 40.0
@@ -13,7 +12,7 @@ var malhas := {}
 var lotes := {}
 var material := ShaderMaterial.new()
 var paleta := Image.create_empty(8, 12, false, Image.FORMAT_RGBA8)
-var base: ArrayMesh
+var pronto := false
 var osso_chapeu: int
 
 func preparar(vila) -> void:
@@ -49,42 +48,64 @@ func preparar(vila) -> void:
 		poses.blit_rect(poses, Rect2i(0, trecho.x, poses.get_width(), 1), Vector2i(0, trecho.x + trecho.y))
 	material.shader = preload("res://multidao.gdshader")
 	material.set_shader_parameter("poses", ImageTexture.create_from_image(poses))
-	base = parte.mesh
-	for linha in 4:
-		var cores: Array = Aparencia.CORES[PARTES[linha]]
+	pronto = true
+	var partes := Aparencia.CORES.keys()
+	for linha in partes.size():
+		var cores: Array = Aparencia.CORES[partes[linha]]
 		for k in cores.size():
 			paleta.set_pixel(k, linha, Color(cores[k]))
-	paleta.set_pixel(Aparencia.COR_GRISALHA, PARTES.find("Hair"), Color(Aparencia.GRISALHO))
+	paleta.set_pixel(Aparencia.COR_GRISALHA, partes.find("Hair"), Color(Aparencia.GRISALHO))
+	paleta.set_pixel(0, Aparencia.Corpos.FIXO, Color.WHITE)
 	modelo.free()
 
 static func gravar(img: Image, y: int, i: int, t: Transform3D) -> void:
 	for j in 3:
 		img.set_pixel(3*i+j, y, Color(t.basis.x[j], t.basis.y[j], t.basis.z[j], t.origin[j]))
 
-# Mesma geometria dos LODs importados. O índice do osso e seu peso vão em CUSTOM0 e CUSTOM1.
+# O corpo mais simples de cada tipo (corpos.gd) e o chapéu numa malha só: um lote desenha a vila misturada. UV.y diz
+# de quem é a peça e o desenho recolhe as dos outros (INSTANCE_CUSTOM.w). A criança é a mesma peça do adulto, menor.
+# O índice do osso e seu peso vão em CUSTOM0 e CUSTOM1; a cor do vértice em CUSTOM2, porque no lote o COLOR é da
+# instância (vazio aqui, sairia preto).
+const CORPOS_DE_LONGE = ["homem", "mulher"]
+const DE_TODOS := 9.0
+const TRAMA_MEDIA := 0.9
+
 func montar(estilo: int, rig: Skeleton3D) -> ArrayMesh:
 	var vertices := PackedVector3Array()
 	var normais := PackedVector3Array()
+	var cores := PackedFloat32Array()
 	var uv := PackedVector2Array()
 	var ids := PackedFloat32Array()
 	var pesos := PackedFloat32Array()
 	var indices := PackedInt32Array()
-	var partes := rig.find_children("*", "BoneAttachment3D", true, false)
+	var nomes := Aparencia.ossos_de((rig.get_node("BaseHuman") as MeshInstance3D).skin)
+	for quem in CORPOS_DE_LONGE.size():
+		var a := Aparencia.Corpos.de_longe(nomes, CORPOS_DE_LONGE[quem])
+		var inicio := vertices.size()
+		for j in a[Mesh.ARRAY_INDEX]:
+			indices.append(inicio + j)
+		vertices.append_array(a[Mesh.ARRAY_VERTEX])
+		normais.append_array(a[Mesh.ARRAY_NORMAL])
+		for j in a[Mesh.ARRAY_COLOR].size():
+			var c: Color = a[Mesh.ARRAY_COLOR][j]
+			# De perto o pano tem o grão da trama, que escurece um pouco; aqui vai a média dele.
+			var pano := 1.0 if int(a[Mesh.ARRAY_TEX_UV][j].x * Aparencia.Corpos.PONTOS_DA_PALETA) == Aparencia.Corpos.PELE else TRAMA_MEDIA
+			cores.append_array(PackedFloat32Array([c.r * pano, c.g * pano, c.b * pano]))
+		ids.append_array(a[Mesh.ARRAY_BONES])
+		pesos.append_array(a[Mesh.ARRAY_WEIGHTS])
+		for p in a[Mesh.ARRAY_TEX_UV]:
+			uv.append(Vector2(floori(p.x * Aparencia.Corpos.PONTOS_DA_PALETA), quem))
 	var chapeu := []
 	if estilo != 0:
-		chapeu = partes[0].find_children("*", "MeshInstance3D", true, false)
-	for i in base.get_surface_count() + chapeu.size():
-		var corpo := i < base.get_surface_count()
-		var k := i - base.get_surface_count()
-		var item: MeshInstance3D = null if corpo else chapeu[k]
-		var malha: Mesh = base if corpo else item.mesh
-		var s := i if corpo else 0
-		var mat: StandardMaterial3D = malha.surface_get_material(s)
-		var linha := PARTES.find(mat.resource_name) if corpo else 6 + (estilo-1)*2 + mini(k,1)
-		if not corpo and estilo == 1:
+		chapeu = rig.find_children("*", "BoneAttachment3D", true, false)[0].find_children("*", "MeshInstance3D", true, false)
+	for k in chapeu.size():
+		var item: MeshInstance3D = chapeu[k]
+		var malha: Mesh = item.mesh
+		var mat: StandardMaterial3D = malha.surface_get_material(0)
+		var linha := 6 + (estilo - 1) * 2 + mini(k, 1)
+		if estilo == 1:
 			linha = 6 if k < 2 else 7
-		if linha >= 4:
-			paleta.set_pixel(0, linha, mat.albedo_color)
+		paleta.set_pixel(0, linha, mat.albedo_color)
 		# As primitivas padrão têm milhares de triângulos mesmo num boné de poucos pixels.
 		if malha is SphereMesh:
 			malha = malha.duplicate()
@@ -94,46 +115,18 @@ func montar(estilo: int, rig: Skeleton3D) -> ArrayMesh:
 			malha = malha.duplicate()
 			malha.radial_segments = 12
 			malha.rings = 0
-		var a := malha.surface_get_arrays(s)
-		var ordem: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-		if corpo and DisplayServer.get_name() != "headless":
-			var lods: Array = RenderingServer.mesh_get_surface(malha.get_rid(), s).get("lods", [])
-			if not lods.is_empty() and a[Mesh.ARRAY_VERTEX].size() < 65536:
-				var dados: PackedByteArray = lods[-1].index_data
-				ordem.resize(dados.size()/2)
-				for j in ordem.size():
-					ordem[j] = dados.decode_u16(2*j)
-		var inicio := vertices.size()
-		for j in ordem:
-			indices.append(inicio+j)
-		if corpo:
-			vertices.append_array(a[Mesh.ARRAY_VERTEX])
-			normais.append_array(a[Mesh.ARRAY_NORMAL])
-			ids.append_array(PackedFloat32Array(Array(a[Mesh.ARRAY_BONES])))
-			pesos.append_array(a[Mesh.ARRAY_WEIGHTS])
-		else:
-			vertices.append_array(item.transform * a[Mesh.ARRAY_VERTEX])
-			var normal := item.basis.inverse().transposed()
-			for n in a[Mesh.ARRAY_NORMAL]:
-				normais.append((normal * n).normalized())
-				ids.append_array(PackedFloat32Array([osso_chapeu,0,0,0]))
-				pesos.append_array(PackedFloat32Array([1,0,0,0]))
-		for j in vertices.size() - inicio:
-			uv.append(Vector2(linha, mat.roughness))
-	# 4B: cabelo comprido e saia vão em todos, no mesmo lote; o desenho os recolhe em quem não é mulher
-	# (UV.y a partir de 10 marca essas peças, INSTANCE_CUSTOM.w diz quem é).
-	var nomes := Aparencia.ossos_de((rig.get_node("BaseHuman") as MeshInstance3D).skin)
-	for extra in [["Hair", Aparencia.cabelo_comprido(nomes, true)], ["Shirt", Aparencia.saia(nomes, true)]]:
-		var a: Array = extra[1]
+		var a := malha.surface_get_arrays(0)
 		var inicio := vertices.size()
 		for j in a[Mesh.ARRAY_INDEX]:
 			indices.append(inicio + j)
-		vertices.append_array(a[Mesh.ARRAY_VERTEX])
-		normais.append_array(a[Mesh.ARRAY_NORMAL])
-		ids.append_array(PackedFloat32Array(Array(a[Mesh.ARRAY_BONES])))
-		pesos.append_array(a[Mesh.ARRAY_WEIGHTS])
-		for j in a[Mesh.ARRAY_VERTEX].size():
-			uv.append(Vector2(PARTES.find(extra[0]), 10.8))
+		vertices.append_array(item.transform * a[Mesh.ARRAY_VERTEX])
+		var normal := item.basis.inverse().transposed()
+		for n in a[Mesh.ARRAY_NORMAL]:
+			normais.append((normal * n).normalized())
+			cores.append_array(PackedFloat32Array([TRAMA_MEDIA, TRAMA_MEDIA, TRAMA_MEDIA]))
+			ids.append_array(PackedFloat32Array([osso_chapeu,0,0,0]))
+			pesos.append_array(PackedFloat32Array([1,0,0,0]))
+			uv.append(Vector2(linha, DE_TODOS))
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = vertices
@@ -141,9 +134,11 @@ func montar(estilo: int, rig: Skeleton3D) -> ArrayMesh:
 	arr[Mesh.ARRAY_TEX_UV] = uv
 	arr[Mesh.ARRAY_CUSTOM0] = ids
 	arr[Mesh.ARRAY_CUSTOM1] = pesos
+	arr[Mesh.ARRAY_CUSTOM2] = cores
 	arr[Mesh.ARRAY_INDEX] = indices
 	var resultado := ArrayMesh.new()
-	var formato := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	var formato := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) \
+		| (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
 	resultado.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, formato)
 	resultado.custom_aabb = AABB(Vector3(-3,-1,-3),Vector3(6,8,6))
 	material.set_shader_parameter("paleta", ImageTexture.create_from_image(paleta))
@@ -200,7 +195,7 @@ func atualizar(vila, dt: float) -> void:
 	var grande: bool = vila.rotinas.moradores.size() > vila.rotinas.MINIMO_PARA_ESPACAR
 	if not grande and lotes.is_empty():
 		return
-	if grande and base == null:
+	if grande and not pronto:
 		preparar(vila)
 	var olho: Vector3 = vila.camera.global_position
 	var iluminado: Node3D = vila.iluminado

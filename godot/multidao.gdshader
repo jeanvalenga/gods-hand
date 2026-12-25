@@ -4,7 +4,6 @@ shader_type spatial;
 uniform sampler2D poses : filter_linear, repeat_disable;
 uniform sampler2D paleta : source_color, filter_nearest, repeat_disable;
 varying vec3 tinta;
-varying float aspereza;
 
 // Centro exato da coluna do osso e linha fracionária para misturar poses na GPU.
 mat4 osso(int i, vec2 quadro) {
@@ -24,17 +23,17 @@ void vertex() {
 	if (CUSTOM1.w > 0.) { pose += osso(ids.w, quadro) * CUSTOM1.w; }
 	VERTEX = (pose * vec4(VERTEX, 1.)).xyz;
 	NORMAL = normalize(mat3(pose) * NORMAL);
-	// 4B: cabelo comprido e saia (UV.y a partir de 10) somem em quem não é mulher.
-	if (UV.y > 5.0 && INSTANCE_CUSTOM.w < 0.5) { VERTEX = vec3(0.0); }
+	// 4F: cada tipo de corpo tem as peças dele na mesma malha (UV.y); as dos outros somem. 9 é de todos (chapéu).
+	if (UV.y < 8.0 && abs(UV.y - INSTANCE_CUSTOM.w) > 0.5) { VERTEX = vec3(0.0); }
 	int parte = int(UV.x + 0.5);
 	// Meia precisão no Compatibility: as cores vêm em dois canais de 6 bits (multidao.gd, dados()).
 	int cores = int(INSTANCE_CUSTOM.y + 0.5) | (int(INSTANCE_CUSTOM.z + 0.5) << 6);
 	int cor = parte < 4 ? ((cores >> (3 * parte)) & 7) : 0;
-	tinta = texelFetch(paleta, ivec2(cor, parte), 0).rgb;
-	aspereza = UV.y > 5.0 ? UV.y - 10.0 : UV.y;
+	tinta = texelFetch(paleta, ivec2(cor, parte), 0).rgb * CUSTOM2.rgb;
 }
 
 void fragment() {
 	ALBEDO = tinta;
-	ROUGHNESS = aspereza;
+	ROUGHNESS = 0.85;
+	SPECULAR = 0.15;
 }

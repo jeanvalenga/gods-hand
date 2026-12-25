@@ -73,9 +73,17 @@ func definir(m, mulher: bool, anos: float) -> void:
 	m.mulher = mulher
 	m.nasceu = v.ciclo.simulado - anos
 	m.crianca = anos < INFANCIA
-	v.Aparencia.vestir_corpo(m.corpo, mulher, m.crianca)
+	vestir(m)
 	v.caixas[m.corpo] = v.CAIXA_CRIANCA if m.crianca else v.CAIXA_ALDEAO
 	medir(m)
+
+# 4F: o corpo de quem ele é agora (homem, mulher, criança ou velho) e o tamanho da barriga.
+func vestir(m) -> void:
+	v.Aparencia.vestir_corpo(m.corpo, m.mulher, m.crianca, m.idoso, barriga(m))
+
+# Três estágios de 2 min. Passou da hora, esperando cama ou presa na mão, fica no último.
+func barriga(m) -> int:
+	return clampi(3 - floori(3.0 * (m.gravida_ate - agora()) / GRAVIDEZ), 1, 3) if m.gravida_ate >= 0.0 else 0
 
 func medir(m) -> void:
 	m.tamanho = lerpf(TAMANHO_BEBE, TAMANHO_JOVEM, clampf(idade(m) / INFANCIA, 0.0, 1.0)) if m.crianca else 1.0
@@ -254,10 +262,14 @@ func engravidar() -> void:
 			continue
 		m.gravida_ate = agora() + GRAVIDEZ
 		m.pai_do_bebe = m.par.id
+		vestir(m)
 		lar.gravidas += 1
 		camas -= 1
 
 func partos() -> void:
+	for m in v.rotinas.moradores:
+		if m.gravida_ate >= 0.0:
+			vestir(m)
 	for m in v.rotinas.moradores.filter(func(x): return x.gravida_ate >= 0.0 and agora() >= x.gravida_ate):
 		# Na mão, no ar, com o Tutu ou no chão: espera a próxima conferência.
 		if not v.oficios.disponivel(m) or m.estado in ["suspenso", "caido", "em_chamas"]:
@@ -270,6 +282,7 @@ func dar_a_luz(m) -> void:
 	var pais: Array[int] = [m.id, m.pai_do_bebe]
 	m.gravida_ate = -1.0
 	m.pai_do_bebe = 0
+	vestir(m)
 	m.pronto_em = agora() + RECUPERAR + FORMAR
 	# Sem cama na vila, o bebê aparece na porta, não dentro da casa onde a mãe dorme.
 	nascer(casa_do_bebe(m), pais, null, v.rotinas.frente_da_casa(m) if m.estado == "em_casa" else m.corpo.position)
@@ -784,6 +797,7 @@ func restaurar_pessoa(m, d: Dictionary) -> void:
 	if d.has("gravidez") and m.mulher and not m.crianca:
 		m.gravida_ate = agora() + d.gravidez.falta
 		m.pai_do_bebe = d.gravidez.pai
+		vestir(m)
 	m.pronto_em = agora() + d.get("pronto", 0.0)
 	m.luto_ate = agora() + d.luto if d.has("luto") else -1.0
 
