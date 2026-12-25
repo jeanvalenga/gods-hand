@@ -209,7 +209,7 @@ CAMPO_DE_TRIGO,Campo de trigo
 CAMPO_BROTO,Broto
 CAMPO_VERDE,Verde
 CAMPO_DOURADO,Dourado
-CAMPO_PRONTO,pronto pra colher
+CAMPO_PRONTO,pronto pra colher (segure o clique)
 CAMPO_RESTOLHO,Colhido
 CAMPO_COLHENDO,colhendo (%d%%)
 CAMPO_ESPERA_PREPARO,esperando o plantio
@@ -350,3 +350,8 @@ REFUGIADOS_CHEGARAM,Chegaram %d refugiados  •  precisam de casa e de comida
 NASCER_FALTA_CASAIS_JOVENS,Os casais estão envelhecendo  •  dê o ofício de reprodutor a gente mais nova
 VILA_SO_IDOSOS,A vila só tem idosos  •  quem procura abrigo ainda pode chegar
 VILA_VAZIA,A vila ficou vazia  •  quem procura abrigo ainda pode chegar
+TRIGO_NA_MAO,Trigo na mão %d/%d
+TRIGO_GUARDAR,clique pra guardar no celeiro
+TRIGO_CELEIRO_CHEIO,celeiro cheio
+TRIGO_MAO_CHEIA,mão cheia: leve pro celeiro
+TRIGO_SEGURE,segure o clique pra colher mais

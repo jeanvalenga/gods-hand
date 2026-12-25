@@ -183,6 +183,16 @@ func total() -> int:
 		soma += locais[n].quantidade
 	return soma
 
+# O celeiro em que se solta o trigo da mão, com o mesmo alcance do armazém.
+func proximo(p: Vector2, alcance := 5.5) -> Node3D:
+	var alvo: Node3D
+	for n in locais:
+		var d := p.distance_to(Vector2(n.position.x, n.position.z))
+		if d < alcance:
+			alvo = n
+			alcance = d
+	return alvo
+
 func capacidade() -> int:
 	return locais.size() * CAPACIDADE
 

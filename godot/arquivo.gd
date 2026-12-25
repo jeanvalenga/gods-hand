@@ -527,7 +527,7 @@ static func ler(caminho: String) -> Dictionary:
 					livre -= qtd
 		var saldos := []
 		for item in c.get("pilhas", []):
-			if not item is Dictionary or item.get("tipo","madeira") not in ["madeira","pedra"] or not item.has_all(["corpo","quantidade","patio"]) or not item.quantidade is int or item.quantidade < 1 or item.quantidade > load("res://madeira.gd").MAX_PILHA:
+			if not item is Dictionary or item.get("tipo","madeira") not in ["madeira","pedra","trigo"] or not item.has_all(["corpo","quantidade","patio"]) or not item.quantidade is int or item.quantidade < 1 or item.quantidade > load("res://madeira.gd").LIMITES[item.get("tipo","madeira")]:
 				return {}
 			if item.has("patio_de") and not item.patio_de is Vector2:
 				return {}

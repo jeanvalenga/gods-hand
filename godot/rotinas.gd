@@ -1609,9 +1609,9 @@ func distribuir() -> void:
 					espaco_madeira -= vila.lenha.rendimento(m.fonte)
 				elif m.oficio != Oficios.LENHADOR:
 					corte_raro = false
-			elif m.saldo:
+			elif m.saldo and m.saldo.tipo == "madeira":
 				espaco_madeira -= m.saldo.reservas.get(m.get_instance_id(), 0)
-		elif m.saldo:
+		elif m.saldo and m.saldo.tipo == "pedra":
 			espaco_pedra -= m.saldo.reservas.get(m.get_instance_id(),0)
 		elif m.fonte:
 			espaco_pedra -= CARGA_DE_PEDRA
@@ -1663,6 +1663,7 @@ func distribuir() -> void:
 		equipes[oficio] = grupo
 	for m in livres:
 		equipes[m.oficio].append(m)
+	vila.campos.recolher_pilhas(equipes[Oficios.AGRICULTOR])
 	vila.campos.convocar(equipes[Oficios.AGRICULTOR])
 	for m in equipes[Oficios.CONSTRUTOR].duplicate():
 		# Solto em cima de uma obra: vai pra ela, se ainda couber.
@@ -2598,7 +2599,7 @@ var ritmo_da_vila := 1.0
 # 4E: o cansaço da própria pessoa (sono.gd) vale pra todos. 4F: a idade também. Os três juntos nunca passam de 40%.
 func folego(m: Morador) -> float:
 	var proprio := m.vigor * Velhice.RITMO if m.idoso else m.vigor
-	if ritmo_da_vila >= 1.0 or m.socorro or (m.oficio == Oficios.AGRICULTOR and (m.campo != null or m.trigo > 0)):
+	if ritmo_da_vila >= 1.0 or m.socorro or (m.oficio == Oficios.AGRICULTOR and (m.campo != null or m.trigo > 0 or (m.saldo != null and m.saldo.tipo == "trigo"))):
 		return proprio
 	return maxf(Sono.PISO, ritmo_da_vila * proprio)
 

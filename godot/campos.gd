@@ -41,6 +41,9 @@ const CONSUMO_POR_MINUTO := 0.25
 # Safras por dia de 20 min com dois agricultores por campo (medido em 25 dez, 6 sementes: 1,47 a 1,55): a noite para a
 # colheita e o plantio. O campo de 86 m² sustenta uns 10,5 moradores; com o terceiro agricultor, uns 13.
 const SAFRAS_POR_DIA := 1.5
+# Colheita com a mão (colheita_mao.gd): segundos de um campo inteiro e quanto cabe na mão, uma safra de 86 m².
+const COM_A_MAO := 15.0
+const SAFRA_NA_MAO := 35
 # Comida que um aldeão leva por viagem: um campo de 86 m² (35 por safra) sai em três. Um feixe vale 3.
 const CARGA := 12
 const POR_FEIXE := 3
@@ -398,6 +401,32 @@ func convocar(livres: Array) -> void:
 			m.posto_no_campo = Vector2.INF
 			tomadas.append(vaga)
 
+# O trigo que a mão largou no chão: já está colhido, então vem antes do campo. Uma carga por agricultor.
+func recolher_pilhas(gente: Array) -> void:
+	var lenha = v.lenha
+	# As vagas dos celeiros, menos o que já vai sair das pilhas.
+	var espaco := 0
+	for s in v.celeiros.locais.values():
+		espaco += s.vagas()
+	for s in lenha.pilhas.values():
+		if s.tipo == "trigo":
+			espaco -= s.reservado
+	for n in lenha.pilhas:
+		if gente.is_empty():
+			return
+		var s = lenha.pilhas[n]
+		if s.tipo != "trigo" or n == v.segurado or n in v.voos:
+			continue
+		while s.quantidade > s.reservado and not gente.is_empty() and v.rotinas.orcamento > 0:
+			var qtd := mini(mini(CARGA, s.quantidade - s.reservado), espaco)
+			if qtd <= 0 or not v.celeiros.aceita(mini(POR_FEIXE, qtd)):
+				break
+			var m = v.rotinas.reservar(gente, n, n.position, "buscar")
+			if m == null:
+				break
+			lenha.atribuir(m, n, qtd)
+			espaco -= qtd
+
 # Crise: um livre por vez vai a um campo maduro sem ninguém e traz trigo, até SOCORRO por crise. É um gesto de
 # socorro; quem resolve é o agricultor.
 func socorrer(livres: Array) -> void:
@@ -495,6 +524,23 @@ func trabalhar(c: Campo, dt: float) -> void:
 		if acabou:
 			mudar(c, PREPARO)
 	mostrar(c)
+
+# A mão colhe do mesmo trabalho e da mesma safra dos agricultores: o que ela tira não vira feixe. `cabe` é o espaço
+# na mão; cheia, o corte para na unidade exata. Devolve quanto foi pra mão.
+func ceifar_com_a_mao(c: Campo, dt: float, cabe: int) -> int:
+	if c.estagio != DOURADO or cabe <= 0 or dt <= 0.0:
+		return 0
+	var total := trabalho_total(c)
+	var safra := comida_da_safra(c.area())
+	var antes := c.ceifado
+	c.trabalho = minf(c.trabalho + total * dt / COM_A_MAO, total * minf(1.0, float(antes + cabe) / safra))
+	contar_ceifado(c, false)
+	var colhido := c.ceifado - antes
+	if c.trabalho >= total:
+		mudar(c, PREPARO)
+	else:
+		mostrar(c)
+	return colhido
 
 # A comida sai aos poucos com o corte e fecha exatamente a safra no fim.
 func contar_ceifado(c: Campo, somar := true) -> void:

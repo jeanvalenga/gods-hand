@@ -96,6 +96,8 @@ var celeiros = preload("res://celeiros.gd").new(self)
 # 3C: campos de trigo (os três do mapa e os construídos).
 var campos = preload("res://campos.gd").new(self)
 var lenha = preload("res://madeira.gd").new(self)
+# Colher o trigo segurando o clique no campo dourado.
+var colheita = preload("res://colheita_mao.gd").new(self)
 # 4A: ofícios, o marco da praça e a cor de cada um no chão.
 var oficios = preload("res://oficios.gd").new(self)
 # 4B: idade, sexo e quem mora onde.
@@ -376,6 +378,7 @@ func interromper_gesto() -> void:
 	construcao.pendente = false
 	construcao.copiando = false
 	milagres.pressionou = false
+	colheita.parar()
 
 func _input(event: InputEvent) -> void:
 	if is_processing_unhandled_input() and event is InputEventMouse and not get_viewport().get_visible_rect().has_point(event.position):
@@ -740,10 +743,11 @@ func remover_arvore(arvore: Node3D) -> void:
 
 # O menu do Tutu não ocupa a mão. A pausa fecha o painel de interação.
 func mao_vazia() -> bool:
-	return segurado == null and construcao.tipo == "" and milagres.escolha == "" and ancora == null
+	return segurado == null and construcao.tipo == "" and milagres.escolha == "" and ancora == null and not colheita.ativa
 
 func cancelar(restaurar := false) -> void:
 	tutu.menu.hide()
+	colheita.parar()
 	milagres.cancelar()
 	construcao.cancelar()
 	eventos.clear()
@@ -865,6 +869,10 @@ func mouse(event: InputEventMouse) -> void:
 	cursor = event.position
 	# Qualquer evento do mouse no mundo (mexer ou clicar) traz a posição de verdade.
 	congelado_ate_mexer = false
+	if colheita.ativa and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		colheita.parar()
+		if not event.pressed:
+			return
 	if not aguardar_pressao and event is InputEventMouseMotion and chacoalhou(event):
 		return
 	if event is InputEventMouseButton and not segurado and ancora == null:
@@ -929,8 +937,11 @@ func mouse(event: InputEventMouse) -> void:
 				vista_no_clique = camera.global_transform
 				historico.clear()
 				amostrar(chao)
-			elif not oficios.clicar(chao) and not construcao.copiar(chao):
-				ancora = chao
+			elif not oficios.clicar(chao):
+				if construcao.copiar(chao):
+					colheita.armar(chao)
+				else:
+					ancora = chao
 		elif not event.pressed:
 			ancora = null
 	elif event.pressed:
@@ -944,7 +955,7 @@ func mouse(event: InputEventMouse) -> void:
 # M4: com a árvore na mão e sem clique, chacoalhar solta a árvore deitada.
 # Girar a câmera (direito ou central) e arrastar o mapa não contam.
 func chacoalhou(event: InputEventMouseMotion) -> bool:
-	var arvore := na_mao and apertou_em < 0
+	var arvore: bool = na_mao and apertou_em < 0 and not colheita.ativa
 	if (construcao.tipo == "" and not arvore) or ancora != null or event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
 		chacoalho.zerar()
 		return false
@@ -977,7 +988,7 @@ func largar(chao: Vector3) -> void:
 	amostrar(chao)
 	var impulso := impulso_do_arrasto()
 	if impulso.is_zero_approx():
-		if suprimentos.entregar_da_mao(chao):
+		if colheita.entregar_da_mao(chao) or suprimentos.entregar_da_mao(chao):
 			return
 		# 4A: só solto com a mão parada ele ganha o ofício do lugar.
 		oficios.soltar(segurado, chao)
@@ -1052,6 +1063,7 @@ func _physics_process(dt: float) -> void:
 	milagres.atualizar(dt)
 	# 3C: o trigo cresce no tempo da simulação, de dia e de noite.
 	campos.atualizar(dt)
+	colheita.colher(dt, chao_do_quadro)
 	# 3E: a vila come do celeiro.
 	celeiros.comer(dt)
 	simular_aldeoes(dt)
@@ -1067,6 +1079,8 @@ func _physics_process(dt: float) -> void:
 		mouse(evento)
 	eventos.clear()
 	plantar_se_segurou()
+	if colheita.armada or apertou_em >= 0:
+		colheita.conferir_gesto(terreno())
 	if com_foco and ancora == null:
 		if construcao.tipo in ["", "Estrada", construcao.MARTELO]:
 			giro += (int(Input.is_key_pressed(KEY_Q)) - int(Input.is_key_pressed(KEY_E))) * real * 1.6 * Opcoes.valor("velocidade_camera")
@@ -1099,7 +1113,7 @@ func _physics_process(dt: float) -> void:
 	# Revisão do GPTÉCO da 3C.1: com o menu de construções aberto, nada do mundo acende nem mostra dica
 	# (o estoque do armazém cobria o custo dos cartões).
 	var catalogo_aberto: bool = construcao.catalogo.aberto()
-	if chao != null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto:
+	if chao != null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto and not colheita.ativa:
 		destacar(escolher(chao))
 	else:
 		destacar(null)
@@ -1130,6 +1144,8 @@ func _physics_process(dt: float) -> void:
 		var dica_oficio: String = oficios.dica(chao if livre else null, iluminado if livre else null, cursor, real)
 		if not dica_oficio.is_empty():
 			texto_casa = dica_oficio
+	if colheita.tem_trigo():
+		texto_casa = colheita.texto(chao)
 	oficios.painel.atualizar()
 	if not texto_casa.is_empty():
 		construcao.aviso.text = texto_casa
@@ -1142,6 +1158,7 @@ func _physics_process(dt: float) -> void:
 		amostrar(chao)
 		chao = destino(chao)
 	mao.atualizar(self,chao,real)
+	colheita.animar(real)
 	milagres.seguir_mao()
 
 func simular_aldeoes(dt: float) -> void:

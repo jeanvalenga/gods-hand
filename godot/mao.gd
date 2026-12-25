@@ -193,6 +193,11 @@ func pegar(objeto: Node3D, fogo: bool, caixa: AABB) -> void:
 	else:
 		altura = {"arvore_b":0.75,"pinheiro":0.85}.get(tipo,0.62) * objeto.scale.y
 
+# A pilha na mão cresceu ou diminuiu: só o peso e a altura mudam, sem pegar de novo.
+func medir(objeto: Node3D, caixa: AABB) -> void:
+	peso = peso_da_pedra(objeto, caixa)
+	altura = caixa.get_center().y * objeto.scale.y
+
 # Item 2: quanto a mão precisa subir, no ponto alvo, pra parte de baixo dela (da ponta ao punho) e do que
 # ela segura ficar acima do chão, dos telhados, das árvores, das pedras e das pilhas. Com algo aceso pra
 # pegar, só o chão conta: ela desce até o objeto como antes. O que ela segura não conta como obstáculo.

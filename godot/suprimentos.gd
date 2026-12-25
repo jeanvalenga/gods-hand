@@ -6,7 +6,8 @@ func _init(vila: Node3D) -> void:
 	v = vila
 
 func falta(o: Dictionary, tipo: String, equipe: Array) -> int:
-	var n: int = o.custo[tipo] - o.entregue[tipo]
+	# Trigo não entra em obra nenhuma: vai inteiro pro lado.
+	var n: int = o.custo.get(tipo, 0) - o.entregue.get(tipo, 0)
 	for m in equipe:
 		if m.frete.get("tipo","") == tipo:
 			n -= m.frete.qtd
@@ -132,7 +133,7 @@ func sobra_ao_lado(o: Dictionary, tipo: String, qtd: int, de: Vector2) -> int:
 		var lado = v.lugar_ao_lado_da_obra(o,de,0.7)
 		if lado == null:
 			break
-		var lote := mini(qtd,v.lenha.MAX_PILHA)
+		var lote := mini(qtd,v.lenha.LIMITES[tipo])
 		v.lenha.criar(lado,lote,false,tipo)
 		qtd -= lote
 	return qtd

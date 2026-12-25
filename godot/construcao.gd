@@ -693,7 +693,10 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 	if i == MOUSE_BUTTON_LEFT and e.pressed and botao == 0:
 		botao = i
 	elif not e.pressed and i == botao:
-		if pendente and pressao.distance_to(e.position) < 4:
+		# No campo dourado segurar colhe (colheita_mao.gd): o clique curto é que copia.
+		if vila.colheita.armada:
+			vila.colheita.parar()
+		elif pendente and pressao.distance_to(e.position) < 4:
 			cancelar()
 			return true
 		var copia := copiando
@@ -2010,7 +2013,7 @@ func atualizar(p: Variant) -> void:
 	local_livre = false
 	valido = false
 	if pendente:
-		if pressao.distance_to(vila.cursor) < 4 and vila.tempo-comeco < 0.3:
+		if pressao.distance_to(vila.cursor) < (vila.colheita.FOLGA if vila.colheita.armada else 4.0) and vila.tempo-comeco < 0.3:
 			return
 		pendente = false
 	molde.visible = p != null and not sobre_os_botoes(vila.cursor)
