@@ -63,7 +63,7 @@ def copa():
         pv=np.concatenate([np.broadcast_to(t.ponto(-.1,0.)-[0,.3,0],V.shape),np.full(V.shape[:2]+(1,),2.),np.zeros(V.shape[:2]+(1,))],-1)
         alvo.add(V.reshape(-1,3),n.reshape(-1,3),np.full((7*27,2),.5),c.reshape(-1,3),orienta(V.reshape(-1,3),n.reshape(-1,3),grade(7,26)),pv.reshape(-1,5))
         U=V.copy();U[...,1]=np.minimum(V[...,1],V[-1:,:,1].mean()+.10+.30*(1-A**2)); nn=np.broadcast_to(np.array([0,-1.,0]),U.shape).reshape(-1,3)
-        U[-1]=V[-1]; alvo.add(U.reshape(-1,3),nn,np.full((7*27,2),.5),VERDE_E*.42,orienta(U.reshape(-1,3),nn,grade(7,26)),pv.reshape(-1,5))
+        U[-1]=V[-1]; alvo.add(U.reshape(-1,3),nn,np.full((7*27,2),.5),VERDE_E*.62,orienta(U.reshape(-1,3),nn,grade(7,26)),pv.reshape(-1,5))
         # Folhas em telhas, da borda para o alto.
         aneis=[(1.02,.95,.10),(1.0,.55,.0)]+[(r,None,0) for r in np.linspace(.92,.12,(4 if t.base else 5) if LONGE else (8 if t.base else 11))]+([] if LONGE else [(.02,None,0)])
         for q,(rho,tomba,dy) in enumerate(aneis[1:] if LONGE else aneis):

@@ -41,6 +41,7 @@ for n in P:
     if n=='sol': ao=.75+.25*ao; br=np.maximum(br,.95)
     if n in('flores','flores_festa','flores_longe'): ao=.6+.4*ao
     if n=='desejo_comida': ao=.55+.45*ao
+    if n.startswith('folhas'): q=a['e'][:,3]>1.5; ao[q]=.55+.45*ao[q]   # miolo da copa: sem buraco preto entre as folhas
     ex=.75 if n.startswith('folhas') else .9
     a['c']=np.clip(a['c']*((.30+.70*np.clip(ao*1.12,0,1)**ex)[:,None]),0,1)
     
