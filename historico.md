@@ -2,6 +2,23 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Quarta vaga por campo (25 dez)
+
+Aprovada pelo Jean. Pelo Claude, sem revisão separada, save igual.
+
+**O que ele viu:** 160 moradores, 16 campos, 70 agricultores e o celeiro sempre no fim. A noite alinha os campos, todos amadurecem juntos e a vila passa 6 a 8 min sem entrega, comendo 40 por minuto. O celeiro de 200 não durava isso, e cheio segurava os feixes no campo. O de 500 já resolveu o zero. Sobravam uns 22 agricultores sem lugar.
+
+**Mudança:** `M2_POR_VAGA` de 28 pra 21. A equipe continua de 2, e a terceira e a quarta vaga só ocupam depois que todo campo com serviço e caminho tem a dele. A animação da colheita não mudou.
+
+| Moradores, campos, agricultores (celeiros de 500) | 3 vagas | 4 vagas |
+|---|---:|---:|
+| 16, 2, 4 (um celeiro) | 136% | 141% |
+| 40, 4, 8 (um celeiro) | 105% | 111 e 112% |
+| 160, 16, 70 (dois celeiros) | 117% | 133% |
+| 300, 30, 130 (dois celeiros) | 115% | 126% |
+
+Quanto a colheita cobre do que a vila come, população fixa, sem contar o primeiro dia. Com 160 moradores e um celeiro só, a quarta vaga quase não ajuda: o celeiro cheio é o limite. Descartados: render 0,44 (a safra de 38 pede quatro viagens) e crescimento variado por campo (não muda nada).
+
 ## Árvore da Aurora (25 dez)
 
 Ideia e arte do GPTÉCO, modelo e ligação pelo Claude. Só aparência, sem mudar o save. Estágios e peso na [ideia 24](ideias/24-arvore-dos-desejos.md#árvore-da-aurora).

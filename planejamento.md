@@ -120,7 +120,7 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 
 **Decidido na 3E (Jean, 23 dez).** Rendimento do trigo fica em 0,30 por m²: 5 campos no limite para 40 moradores e o sexto de folga. O primeiro campo da partida nasce verde, uma vez só. Amarelo com menos de 10 min de comida e produção insuficiente, vermelho ao acabar, os dois com orientação curta.
 
-**Trigo da Fase 4 (Jean e GPTÉCO, 25 dez; substitui o rendimento e os 5 a 6 campos acima).** 0,40 de comida por m² e três vagas por campo. O jogador enfrenta dificuldade por administrar mal a produção, sem transformar metade da ilha em plantação. Meta de 105 a 115% de cobertura com 4 campos e 8 agricultores aos 40.
+**Trigo da Fase 4 (Jean e GPTÉCO, 25 dez; substitui o rendimento e os 5 a 6 campos acima).** 0,40 de comida por m² e quatro vagas por campo (eram três; a quarta foi aprovada pelo Jean na mesma noite, pra dar lugar aos agricultores que sobravam na vila grande). O jogador enfrenta dificuldade por administrar mal a produção, sem transformar metade da ilha em plantação. Meta de 105 a 115% de cobertura com 4 campos e 8 agricultores aos 40. Com gente de sobra no campo a cobertura passa disso, de propósito.
 
 | População | Campos desejáveis |
 |---:|---:|
@@ -361,7 +361,7 @@ Usar população e infraestrutura para evoluir. Os requisitos exatos de infraest
 - [ ] 3.3 **Serviços e objetos.** Organizar praça, taverna, feira, espaços de culto, serviços públicos e mobiliário. Conferir entradas, interação básica e capacidade. Uma banca deve ter local de atendimento e um banco deve permitir sentar.
   - [x] **Recanto do Tutu** (25 dez, [histórico](historico.md#recanto-do-tutu-25-dez)).
   - [ ] **Futuro do recanto** (Jean, 25 dez): presentear o Tutu com brinquedos novos e decorar o recanto.
-    - [ ] **Loja de brinquedos.** O recanto nasce só com a cama; arranhador, novelo e peixe são comprados na loja, aparecem lá e o Tutu passa a brincar com eles. As três peças já estão prontas (`godot/brinquedo.gd`, entram por `recanto.ganhar(id)`). Falta decidir a loja: onde fica, com o que se paga e quanto custa cada um.
+    - [ ] **Loja de brinquedos.** O recanto nasce só com a cama; arranhador, novelo e peixe são comprados na loja, aparecem lá e o Tutu passa a brincar com eles. As três peças já estão prontas (`godot/brinquedo.gd`, entram por `recanto.ganhar(id)`). Falta decidir a loja: onde fica, com o que se paga e quanto custa cada um. Ao fazer a loja (🟡 do GPTÉCO, 25 dez, `recanto.gd:113`): antes de `ganhar` pôr o arranhador, que é sólido, conferir se não tem Tutu nem aldeão no lugar; se tiver, esperar sair.
 - [ ] 3.4 Muralha e portão: desenhar arrastando como estrada, gastando pedra; aldeões só atravessam pelo portão; perde pedaços com pedra jogada ou milagre de fogo; valor de defesa na tela aumenta.
 - [ ] **3.5 · Estruturas especiais.** Preparar por grupo os espaços de defesa, arsenais, monumentos e demais categorias aprovadas. Testar a implantação e a função básica de cada item escolhido. Reservar efeitos políticos, tropas e poderes para as fases correspondentes.
 

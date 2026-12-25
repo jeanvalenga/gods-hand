@@ -342,8 +342,8 @@ Desde a 4A (23/12) só agricultor ceifa o dourado, leva o trigo ao celeiro e pla
 | CMP-22 | Deixar a comida acabar → nenhum aviso na tela, o trigo fica na árvore, nenhuma gravidez começa; com o celeiro enchendo volta ao normal | Auto OK 25/12 (consumo_test, desejos_test) | |
 | CMP-23 | Mouse em cima do painel da cidade → "Comida pra ~N min • Campos alimentam ≈X de Y" (conta também os agricultores), sem ficar por cima do aviso | Auto OK 23/12 (consumo_test) | |
 | CMP-26 | Vila de 40 com 4 campos e 8 agricultores → a comida segura, com pequena sobra | Simulado 25/12 | Ver se ainda precisa cuidar |
-| CMP-27 | Soltar 5 agricultores no mesmo campo, com outro campo pedindo gente → 3 ficam e 2 vão pro outro | Auto OK 25/12 (plantio_test) | |
-| CMP-28 | Mouse no campo → "Trabalhadores 0/3 • Alimenta ≈10" | Auto OK 25/12 (campo_test) | |
+| CMP-27 | Soltar 5 agricultores no mesmo campo, com outro campo pedindo gente → 3 ficam e 2 vão pro outro. Com 8, ficam 4 em cada | Auto OK 25/12 (plantio_test) | |
+| CMP-28 | Mouse no campo → "Trabalhadores 0/4 • Alimenta ≈10" | Auto OK 25/12 (campo_test) | |
 | CMP-29 | Segurar o clique num campo dourado → o trigo voa pra mão, uns 15 s por campo | Auto OK 25/12 (colheita_mao_test) | Ver espigas voando e o feixe crescendo na palma |
 | CMP-30 | Clique curto no dourado copia; arrastar copia; campo verde e restolho como antes | Auto OK 25/12 (colheita_mao_test) |  |
 | CMP-31 | Parar no meio, continuar no mesmo campo e em outro → soma até 35 e para | Auto OK 25/12 (colheita_mao_test) |  |

@@ -89,11 +89,11 @@ func testar() -> void:
 	quit(0 if sucesso else 1)
 
 func testar_contas() -> void:
-	# Campo do mapa: 9,6 × 9 m = 86,4 m². 0,40 por m² e uma vaga por 28 m² (25 dez), 2,7 s por m² no
+	# Campo do mapa: 9,6 × 9 m = 86,4 m². 0,40 por m² e uma vaga por 21 m² (25 dez), 2,7 s por m² no
 	# preparo e na colheita, 0,25 por morador por minuto.
 	var area := 86.4
 	conferir(Campos.comida_da_safra(area) == 35, "Campo do mapa rende 35 por safra")
-	conferir(Campos.vagas(area) == 3 and Campos.vagas(10) == 1 and Campos.vagas(400) == 5, "Uma vaga por 28 m², de 1 a 5")
+	conferir(Campos.vagas(area) == 4 and Campos.vagas(10) == 1 and Campos.vagas(400) == 5, "Uma vaga por 21 m², de 1 a 5")
 	conferir(Campos.alimenta(area) == 10, "Com dois agricultores, alimenta ≈10 (%d)" % Campos.alimenta(area))
 	var c := Campos.Campo.new()
 	c.estagio = Campos.BROTO
@@ -139,7 +139,7 @@ func testar_crescimento() -> void:
 	campos.atualizar(200.0)
 	conferir(broto.estagio == Campos.VERDE and is_equal_approx(broto.tempo, 20.0), "Passo de 200 s: verde com 20 s (sobra passa pro estágio seguinte)")
 	var texto: String = campos.texto(broto)
-	conferir(tr("CAMPO_VERDE") in texto and tr("CAMPO_ALIMENTA") % 10 in texto and tr("CAMPO_TRABALHADORES") % [0, 3] in texto and tr("CAMPO_COLHE_EM") % 3 in texto, "Painel: estágio, colhe em ~3 min, trabalhadores 0/3 e alimenta ≈10 (%s)" % texto)
+	conferir(tr("CAMPO_VERDE") in texto and tr("CAMPO_ALIMENTA") % 10 in texto and tr("CAMPO_TRABALHADORES") % [0, 4] in texto and tr("CAMPO_COLHE_EM") % 3 in texto, "Painel: estágio, colhe em ~3 min, trabalhadores 0/4 e alimenta ≈10 (%s)" % texto)
 	conferir(tr("CAMPO_PRONTO") in campos.texto(dourado), "Painel do dourado: pronto pra colher")
 	v.queue_free()
 	await process_frame

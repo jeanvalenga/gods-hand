@@ -135,6 +135,7 @@ func testar_ciclo() -> void:
 	var tudo := INF
 	var plantado := INF
 	var faixas := false
+	var perto := INF
 	while t < 900.0 and plantado == INF:
 		passo(v)
 		t += DT
@@ -142,6 +143,9 @@ func testar_ciclo() -> void:
 		maximo = maxi(maximo, equipe.size())
 		for m in equipe:
 			repetida = repetida or equipe.any(func(k): return k != m and k.vaga == m.vaga)
+			for k in equipe:
+				if k != m and k.estado == "lavrar" and m.estado == "lavrar":
+					perto = minf(perto, k.corpo.position.distance_to(m.corpo.position))
 		certo = certo and comida(v) == 60 + (c.ceifado if c.estagio == Campos.DOURADO else safra)
 		if c.estagio == Campos.DOURADO and c.trabalho > 60 and not faixas:
 			var total: int = c.plantas.multimesh.instance_count
@@ -158,9 +162,10 @@ func testar_ciclo() -> void:
 			plantado = t
 	print("Celeiro a %.0f m do campo: primeira entrega %.0f s, colhido %.0f s, tudo guardado %.0f s, plantado %.0f s" % [no_mapa, primeira, colhido, tudo, plantado])
 	conferir(primeira < 180.0, "Primeira entrega em menos de 3 min")
-	conferir(plantado < 420.0, "Colheita, entrega e plantio em menos de 7 min com três aldeões")
+	conferir(plantado < 420.0, "Colheita, entrega e plantio em menos de 7 min com quatro aldeões")
 	conferir(certo, "Nenhuma comida perdida nem criada em nenhum passo")
-	conferir(maximo == 3 and not repetida, "Três aldeões no campo, cada um na sua vaga")
+	conferir(maximo == 4 and not repetida, "Quatro aldeões no campo, cada um na sua vaga")
+	conferir(perto > 1.0, "Trabalhando lado a lado sem se encostar (mais perto: %.1f m)" % perto)
 	conferir(faixas, "A ceifa abre faixas de restolho no lugar do trigo")
 	ate(v, 90.0, func(): return v.celeiros.total() == 60 + safra)
 	conferir(v.celeiros.total() == 60 + safra and c.feixes == 0, "A safra inteira (%d) chega ao celeiro" % safra)
@@ -177,19 +182,24 @@ func testar_equipes() -> void:
 	conferir(v.campos.lista.size() == 4, "Quatro campos esperando plantio")
 	var maximo := 0
 	var primeiros_ok := true
-	for i in 600:
+	for i in 2000:
+		# O serviço não acaba, para dar tempo de quem estava rezando chegar.
+		for c in v.campos.lista:
+			c.trabalho = minf(c.trabalho, 1.0)
 		passo(v)
 		var por_campo: Array = v.campos.lista.map(func(c): return v.campos.trabalhadores(c))
 		maximo = maxi(maximo, por_campo.reduce(func(a, b): return a + b, 0))
 		if por_campo.max() - por_campo.min() > 1:
 			primeiros_ok = false
+		if maximo == 16:
+			break
 	# 4A: caiu o teto de 40% da vila; quem limita são os agricultores e as vagas de cada campo.
-	conferir(maximo == 12, "16 agricultores e 4 campos de 3 vagas: 12 nos campos (%d)" % maximo)
+	conferir(maximo == 16, "16 agricultores e 4 campos de 4 vagas: 16 nos campos (%d)" % maximo)
 	conferir(primeiros_ok, "Cada campo ganha o primeiro antes de algum ganhar o segundo, e a equipe antes da folga")
 	v.queue_free()
 	await process_frame
 
-# A terceira vaga é folga: todo campo com serviço e caminho completa os dois dele antes (GPTÉCO e Jean, 25 dez).
+# A terceira e a quarta vaga são folga: todo campo com serviço e caminho completa os dois dele antes (GPTÉCO e Jean, 25 dez).
 func so_agricultores(v, quantos: int, campo_deles = null) -> void:
 	for i in v.rotinas.moradores.size():
 		var m = v.rotinas.moradores[i]
@@ -217,6 +227,18 @@ func testar_folga() -> void:
 		if n[0] + n[1] == 5:
 			break
 	conferir(not furou and quantos_em(v) == [3, 2], "Cinco que preferem o mesmo campo: 2 e 2, e só então o terceiro (%s)" % str(quantos_em(v)))
+	# Oito soltos no mesmo campo: a equipe dos dois primeiro, depois a folga, e cabem quatro em cada.
+	so_agricultores(v, 8, a)
+	furou = false
+	for i in 3000:
+		a.trabalho = minf(a.trabalho, 1.0)
+		b.trabalho = minf(b.trabalho, 1.0)
+		passo(v)
+		var n := quantos_em(v)
+		furou = furou or (n[0] > 2 and n[1] < 2)
+		if n[0] + n[1] == 8:
+			break
+	conferir(not furou and quantos_em(v) == [4, 4], "Oito que preferem o mesmo campo: 2 e 2 antes da folga, e fecham em 4 e 4 (%s)" % str(quantos_em(v)))
 	# Três num campo, e outro amadurece depois: quem é folga vai pra lá ao entregar.
 	v.campos.mudar(b, Campos.BROTO)
 	v.campos.mudar(a, Campos.DOURADO)

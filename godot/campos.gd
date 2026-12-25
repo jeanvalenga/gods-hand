@@ -28,18 +28,18 @@ enum {BROTO, VERDE, DOURADO, PREPARO}
 const NOME_DO_ESTAGIO := ["CAMPO_BROTO", "CAMPO_VERDE", "CAMPO_DOURADO", "CAMPO_RESTOLHO"]
 # Segundos de simulação em cada estágio antes do próximo (ideia 18). Dourado espera a colheita.
 const DURACAO := [180.0, 180.0]
-# Trigo da Fase 4 (GPTÉCO e Jean, 25 dez): 0,40 de comida por m² por safra e três vagas num campo de 86 m² (uma por
-# 28 m², mínimo 1, máximo 5). Meta: 40 moradores com 4 campos e 8 agricultores, com uns 5% de sobra. Preparo e colheita
+# Trigo da Fase 4 (GPTÉCO e Jean, 25 dez): 0,40 de comida por m² por safra e quatro vagas num campo de 86 m² (uma
+# por 21 m², mínimo 1, máximo 5; eram três, a quarta dá lugar a quem sobrava na vila grande). Meta: 40 moradores com 4 campos e 8 agricultores, com uns 5% de sobra. Preparo e colheita
 # levam 2,7 s de trabalho por m² cada (270 s por 100 m²); cada morador come 0,25 por minuto.
 const COMIDA_POR_M2 := 0.40
-const M2_POR_VAGA := 28.0
+const M2_POR_VAGA := 21.0
 const MAX_VAGAS := 5
 # A equipe de cada campo. Da vaga seguinte em diante é folga: só ocupa depois que todo campo com serviço tem a dele.
 const EQUIPE := 2
 const TRABALHO_POR_M2 := 2.7
 const CONSUMO_POR_MINUTO := 0.25
 # Safras por dia de 20 min com dois agricultores por campo (medido em 25 dez, 6 sementes: 1,47 a 1,55): a noite para a
-# colheita e o plantio. O campo de 86 m² sustenta uns 10,5 moradores; com o terceiro agricultor, uns 13.
+# colheita e o plantio. O campo de 86 m² sustenta uns 10,5 moradores; com quatro agricultores, uns 14.
 const SAFRAS_POR_DIA := 1.5
 # Colheita com a mão (colheita_mao.gd): segundos de um campo inteiro e quanto cabe na mão, uma safra de 86 m².
 const COM_A_MAO := 15.0
