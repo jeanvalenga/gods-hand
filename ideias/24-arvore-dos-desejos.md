@@ -26,5 +26,23 @@
 ## Futuro, não implementar agora
 
 - **Rezador** (Jean, 25 dez, nome em aberto): profissão que reza o dia todo; aí quem não tem profissão reza menos.
-- **Árvore do Eclipse** (GPTÉCO), conforme o alinhamento cai: -25 folhas avermelhadas; -50 tronco escuro e correntes nos desejos; -75 espinhos e rachaduras incandescentes; -100 eclipse completo, raízes pontiagudas e braseiros vermelhos. Mesma silhueta, sempre saudável. No bondoso: flores brancas, folhas verde-esmeralda, borboletas e brilho dourado.
+- **Árvore do Eclipse:** modelo pronto, esperando aprovação ([abaixo](#árvore-do-eclipse)). No bondoso, ainda só ideia: folhas verde-esmeralda, borboletas e brilho dourado.
 - Desejos de sol, chuva e proteção, quando houver mecânica.
+
+## Árvore do Eclipse
+
+**Modelo pronto em 25 dez, no branch `modelo/arvore-do-eclipse`, fora do jogo. Falta o Jean e o GPTÉCO aprovarem.**
+
+`godot/arvore_eclipse.gd`: `vestir(raiz)` põe as peças a mais e `escurecer(raiz, mal)` recebe de 0 a 1 (1 = -100%), sem salto entre os estágios. Com zero, a foto sai igual à da árvore aprovada, ponto por ponto.
+
+| Alinhamento | O que se vê |
+|---|---|
+| -25% | Folhas ruivas, uma de cada vez; a lua começa a morder o sol |
+| -50% | Tronco escuro, copa vermelha, correntes no lugar das cordas |
+| -75% | Copa vinho, flores cor de brasa, espinhos, rachaduras acesas, piso e metal escurecendo |
+| -100% | Eclipse inteiro com a coroa, garras nos tufos, raízes pontudas, piso negro, braseiros acesos de dia |
+
+- **Desejo ignorado:** a folha desbota e cai igual em qualquer estágio, e a coroa do eclipse apaga. **Atendido:** floresce, em branco até -50% e cor de brasa depois.
+- **Peso:** as malhas são as mesmas e mudam de cor no shader. A mais, em -100%: 13,7 mil triângulos (+1,6% a +1,9% do quadro) e 11 desenhos. FPS no PC do Jean não medido.
+- **Peças** (`espinhos`, `corrente_*`): cada uma cresce do próprio pé (`CUSTOM0` = pé e hora de nascer). Geração: `eclipse.py` (só numpy) e `eclipse_converter.gd`; fotos com `eclipse_foto.gd`, em `ferramentas/arvore_desejos/`.
+- **Pra ligar no jogo:** `vestir` em `desejos.criar`, `escurecer` com o alinhamento amortecido, materiais novos em `aquecimento.gd`, e as três cópias de material dos desejos já servem como estão.
