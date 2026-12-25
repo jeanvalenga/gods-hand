@@ -120,6 +120,17 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 
 **Decidido na 3E (Jean, 23 dez).** Rendimento do trigo fica em 0,30 por m²: 5 campos no limite para 40 moradores e o sexto de folga. O primeiro campo da partida nasce verde, uma vez só. Amarelo com menos de 10 min de comida e produção insuficiente, vermelho ao acabar, os dois com orientação curta.
 
+**Trigo da Fase 4 (Jean e GPTÉCO, 25 dez; substitui o rendimento e os 5 a 6 campos acima).** 0,40 de comida por m² e três vagas por campo. O jogador enfrenta dificuldade por administrar mal a produção, sem transformar metade da ilha em plantação. Meta de 105 a 115% de cobertura com 4 campos e 8 agricultores aos 40.
+
+| População | Campos desejáveis |
+|---:|---:|
+| 16 | 2 |
+| 40 | 4 |
+| 100 | 10 |
+| 300 | 30 |
+
+**Celeiro nas melhorias (ideia do GPTÉCO, 25 dez, pra 2.6 e 2.7).** Hoje 200 por celeiro, e construir vários resolve. Depois: nível 1 com 200, nível 2 com 400, nível 3 com 800.
+
 **Rever na Fase 4 (Jean, 23 dez).**
 
 - **Primeira noite.** Hoje a vila que cresce rápido fica de 2 a 6 min sem comida na primeira noite, e isso só segura os nascimentos. Resolver **antes** de ligar a lentidão da fome (75% aos 2 min e 40% aos 5 min).
@@ -377,6 +388,8 @@ Ao ativar a economia, testar a primeira oficina sem exigir tábuas que só ela p
 
 - [ ] **7.1 · Memórias.** Prototipar um acontecimento que um morador recorde e que altere uma reação posterior. Conferir que a lembrança sobrevive à recarga. Decidir depois quais histórias passarão entre gerações.
 - [ ] **7.2 · Tutu.** Ampliar o aprendizado por carinho e repreensão com hábitos e preferências. Testar se experiências diferentes produzem comportamentos observáveis e persistentes. Definir os traços com o Jean antes da implementação.
+  - **Pedido do Jean (25 dez), pro futuro:** o Tutu ajuda os aldeões a colher e ganha poderes divinos, como fazer chover, e de vez em quando rega as plantações.
+  - **Sugestões do Claude e do GPTÉCO, ainda sem desenho aprovado:** ele aprende a chuva observando o jogador e com carinho (o Jean gostou de aprender observando); comportamento destrutivo, como usar fogo, depende da personalidade e do que ele aprendeu, nunca ao acaso; a ajuda é ocasional e não substitui os agricultores.
 
 ## Fase 8 — Felicidade, medo e cultura
 

@@ -2,6 +2,40 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Trigo rebalanceado e estradas (25 dez)
+
+Pelo Claude, com a direção aprovada pelo Jean e pelo GPTÉCO. Nada novo no save, sem revisão separada.
+
+**Trigo.** Jogando, a comida acabava rápido mesmo com muito agricultor: um campo só aceitava dois. Medido na Fase 4 sem tela, população fixa, 4 dias, sem contar o primeiro; quanto a colheita cobre do que a vila come:
+
+| Cenário | Antes | 0,35 e carga 10 | 0,40 e carga 12 (ficou) |
+|---|---:|---:|---:|
+| 40 moradores, 4 campos, 8 agricultores | 74 a 76% | 90% | 103 a 107% (6 sementes, média 105%) |
+| 40 moradores, 4 campos, 12 agricultores | 78% | 110 a 115% | 128 a 132% |
+| 16 moradores, 2 campos, 4 agricultores | 93 a 101% | 108 a 112% | 126 a 131% |
+
+As duas opções já com três vagas por campo. Com 7 agricultores, os 40 ficam em 105 a 113%; com 16 moradores, os 3 do começo dão 116 a 131%.
+
+**Partida inteira, 80 min, sementes 17, 42 e 93** (o "antes" de quem segue os avisos e de quem fica com 3 agricultores, só 17 e 42)**:**
+
+| Jogador | Antes | Agora |
+|---|---|---|
+| Segue os avisos | 40 aos 57,7 min; 4,2 a 5,7 min sem comida | 40 aos 57,7 min; nunca falta |
+| Planta conforme a vila cresce | 40 aos 57,7 min; 2 a 2,7 min sem comida | 40 aos 57,7 min; nunca falta |
+| Faz campo, mas fica com 3 agricultores | 26 min sem comida, ritmo cai a 49 a 64% | 16 a 18 min sem comida, ritmo cai a uns 75% |
+| Não planta | para em 22 moradores, 66 min sem comida, ritmo 40% | igual |
+
+- **Distribuição:** a terceira vaga abriu um furo. Quem foi solto num campo enchia ele inteiro antes de o vizinho ter alguém. Agora todo campo com serviço e caminho completa dois antes, e a folga muda de campo ao entregar. Isso tirou uns 5 pontos de cobertura (sem a regra, 111 a 115%).
+- **Painel:** um campo diz "Alimenta ≈10" (era 8) e um agricultor conta 6 (era 5). Medido com campo sobrando: 7 a 9 por agricultor; 6 deixa margem pra campo longe, cansaço e idade.
+
+**Estradas (três pedidos do Jean, prints de 25 dez).**
+
+- **Buraco no cruzamento.** Eram os dois erros juntos: a estrada que passava direto pelo cruzamento ficava com o recorte antigo, e as refeitas saíam e voltavam uma por vez, cada uma cedendo o mesmo pedaço pra outra. Agora o que sobra fica no lugar dela na ordem de construção e cada vizinha é redesenhada contando só as que vieram antes. Reproduzido em T, X, curva, quarteirão e obra em andamento (até 1,3 m² sem calçamento), zero depois.
+- **Saves com buraco:** o save guarda só o traçado e abrir já redesenha na ordem, então o buraco some sozinho ao carregar. Rua certa não muda: malha comparada ponto a ponto antes e depois de salvar, sem martelo e depois de cada martelada.
+- **Clique que copiava o campo.** A obra era procurada pela caixa reta em volta do campo girado, que cobria a rua. Vale também pra casa e celeiro em obra. Com o prédio pronto já estava certo.
+- **Partes.** Cada estrada puxada sai separada; numa puxada só, corta na quina de uns 45° ou mais em 2 m. Shift segue nos 5 m.
+- **Suíte nova:** `calcamento_test`.
+
 ## Rodada 4F, parte 2 · modelos novos dos aldeões (25 dez)
 
 Pelo Claude, com o ok do Jean pra fazer os quatro juntos. Só visual, nada no save, sem revisão separada. Fecha as rodadas da Fase 4.
