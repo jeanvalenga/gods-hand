@@ -23,14 +23,23 @@ func _initialize():
 			a[Mesh.ARRAY_TEX_UV2] = uv2; a[Mesh.ARRAY_CUSTOM0] = e; fl = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 		var im := ImporterMesh.new()
 		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, nome, fl)
-		if not folha: im.generate_lods(60, 25, [])
+		if not folha:
+			# Fica só com os níveis que não estragam a forma: abaixo de um quarto do peso o piso e os desejos somem.
+			im.generate_lods(60, 25, [])
+			var niveis := {}
+			for k in im.get_surface_lod_count(0):
+				if im.get_surface_lod_indices(0, k).size() > idx.size() * (0.1 if nome.begins_with("tronco") else 0.24):
+					niveis[im.get_surface_lod_size(0, k)] = im.get_surface_lod_indices(0, k)
+			im = ImporterMesh.new()
+			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], niveis, null, nome, fl)
 		var m := im.get_mesh()
 		m.resource_name = nome
 		ResourceSaver.save(m, des + nome + ".res", ResourceSaver.FLAG_COMPRESS)
 		var l := []
 		if not folha: for k in im.get_surface_lod_count(0): l.append(im.get_surface_lod_indices(0, k).size() / 3)
 		print(nome, " ", idx.size() / 3, " níveis ", l)
-	for t in ["casca", "pedra", "metal"]:
+	for t in ["casca", "pedra", "metal", "icones"]:
+		if not FileAccess.file_exists(org + "/../" + t + ".png"): continue
 		var i := Image.load_from_file(org + "/../" + t + ".png"); i.generate_mipmaps()
 		var pt := PortableCompressedTexture2D.new(); pt.create_from_image(i, PortableCompressedTexture2D.COMPRESSION_MODE_LOSSLESS)
 		ResourceSaver.save(ImageTexture.create_from_image(i), des + "tex_" + t + ".res", ResourceSaver.FLAG_COMPRESS)

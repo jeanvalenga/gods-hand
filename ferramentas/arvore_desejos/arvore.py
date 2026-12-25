@@ -2,11 +2,11 @@ import numpy as np, json, sys, os
 from geo import *
 R=np.random.default_rng(7)
 SAI=sys.argv[1] if len(sys.argv)>1 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'sai'); os.makedirs(SAI,exist_ok=True)
-VERDE_E,VERDE_C=hx('2a5a45'),hx('a9b85c'); CASCA=hx('bd8a60'); PEDRA=hx('E7D2AD'); BRONZE=hx('997141'); OURO=hx('E4AB3F'); VERM=hx('C8472C'); AZUL=hx('3a9c97'); CREME=hx('FFF0C2')
+VERDE_E,VERDE_C=hx('3b5c3a'),hx('bab862'); CASCA=hx('d0a176'); PEDRA=hx('E7D2AD'); BRONZE=hx('997141'); OURO=hx('E4AB3F'); VERM=hx('C8472C'); AZUL=hx('3a9c97'); CREME=hx('FFF0C2')
 PATINA=hx('5f9682'); PISO=.70   # altura do piso da base
 P={k:Malha() for k in ('tronco','folhas','flores','flores_festa','base','metal','sol','tigelas','desejo_criancas','desejo_comida','desejo_moradia','verde','folhas_longe','flores_longe','tronco_sombra')}
 # ------------------------------------------------ copa: seis tufos em vírgula
-TUFOS=[('D',75,7.35,-42),('C',135,7.75,0),('A',195,8.75,42),('B',255,9.55,138),('E',315,9.05,180),('F',375,8.20,222)]
+TUFOS=[('D',62,7.60,-38),('C',139,7.95,0),('A',197,8.85,38),('B',255,9.60,142),('E',312,9.15,180),('F',367,8.35,218)]
 class Tufo:
     def __init__(s,ang,y,W=1.72,H=1.05,sem=0,esc=1.,rd=0.,base=False):
         s.base=base; s.y=y;s.H=H;s.W=W;s.sem=sem
@@ -25,13 +25,13 @@ class Tufo:
         bossa=1+.13*np.sin(a*5.2+s.f[3])*np.cos(b*3.6+s.f[4])+.07*np.sin(a*10+b*4+s.f[5])
         h=s.H*(.50+.50*smooth(0,.55,t))*cup*bossa
         inc=.30*(1-smooth(0,.55,t))-.22*smooth(.6,1,t)-.10*np.minimum(rho,1.1)**3-.10*b*g
-        p[...,1]=s.y-.45+h+inc
+        p[...,1]=s.y-.45+h+inc*.9
         return p
     def normal(s,a,b,e=.02):
         a,b=np.broadcast_arrays(np.asarray(a,float),np.asarray(b,float)); k=np.minimum(1,.955/np.maximum(np.sqrt(a*a+b*b),1e-6)); a=a*k;b=b*k
         u=s.ponto(a+e,b)-s.ponto(a-e,b);v=s.ponto(a,b+e)-s.ponto(a,b-e);n=nz(np.cross(v,u)); return n*np.sign(n[...,1:2]+1e-9)
-TF=[Tufo(t[1],t[2],W=1.45 if i==0 else 1.80,sem=i,esc=.86 if i==0 else 1.,rd=.12 if i==0 else 0.,H=.92+.1*np.sin(i*2.1)) for i,t in enumerate(TUFOS)]
-TF2=[Tufo(t[1]+(19 if i%2 else -13),t[2]-.62,W=1.12,sem=20+i,H=.62,esc=.60,rd=.95 if i%2 else 1.05,base=True) for i,t in enumerate(TUFOS) if i>0]
+TF=[Tufo(t[1],t[2],W=1.36 if i==0 else 1.62,sem=i,esc=.86 if i==0 else 1.,rd=.12 if i==0 else 0.,H=.78+.08*np.sin(i*2.1)) for i,t in enumerate(TUFOS)]
+TF2=[Tufo(t[1]+(12 if i%2 else -7),t[2]-.58,W=1.0,sem=20+i,H=.52,esc=.60,rd=.95 if i%2 else 1.05,base=True) for i,t in enumerate(TUFOS) if i>0]
 def folha(m,p,dirv,n,comp,larg,cor,ponta,curva,piv_rand,vento,nd):
     x=nz(np.cross(n,dirv)); d=nz(np.cross(x,n))
     def q(l,w,h): return p+d*l*comp+x*w*larg+n*h*comp
@@ -59,7 +59,7 @@ def copa():
         g=np.random.default_rng(40+i); alvo=P['folhas_longe' if LONGE else 'folhas']
         # Miolo escuro fechado: tapa os vãos entre as folhas e dá o fundo por baixo.
         A,B=np.meshgrid(np.linspace(0,.93,7),np.arange(27)/26*2*np.pi,indexing='ij'); a=A*np.cos(B);b=A*np.sin(B); V=t.ponto(a,b); n=t.normal(a,b)
-        V=V-n*.13; h=(V[...,1]-t.y+.6)/1.5; c=VERDE_E*(.62+.35*np.clip(h,0,1))[...,None]*(1-smooth(.55,0,A)[...,None]*0)+(VERDE_C*.55-VERDE_E*.6)*smooth(0,1,1-A/.5)[...,None]
+        V=V-n*.13; h=(V[...,1]-t.y+.6)/1.5; c=VERDE_E*(.62+.35*np.clip(h,0,1))[...,None]*(1-smooth(.55,0,A)[...,None]*0)+(VERDE_C*.80-VERDE_E*.6)*smooth(0,1,1-A/.5)[...,None]
         pv=np.concatenate([np.broadcast_to(t.ponto(-.1,0.)-[0,.3,0],V.shape),np.full(V.shape[:2]+(1,),2.),np.zeros(V.shape[:2]+(1,))],-1)
         alvo.add(V.reshape(-1,3),n.reshape(-1,3),np.full((7*27,2),.5),c.reshape(-1,3),orienta(V.reshape(-1,3),n.reshape(-1,3),grade(7,26)),pv.reshape(-1,5))
         U=V.copy();U[...,1]=np.minimum(V[...,1],V[-1:,:,1].mean()+.10+.30*(1-A**2)); nn=np.broadcast_to(np.array([0,-1.,0]),U.shape).reshape(-1,3)
@@ -95,21 +95,21 @@ def cip(l): return [np.r_[cil(a,r,y),q] for a,r,y,q in l]
 def corda(l,n,seg,lobos=5,amp=.17,giro=.55,tom=1.,sem=0,uvu=2):
     c,_=spline(cip(l) if len(l[0])==4 and not isinstance(l[0],np.ndarray) else l,n); p=c[:,:3].copy(); p[:,1]+=PISO
     al=np.clip((p[:,1]-PISO)/6,0,1)[:,None]; cor=CASCA*tom*(.80+.30*al)
-    tubo(P['tronco'],p,c[:,3],seg,cor,lobos,amp,giro,(uvu,.30),.40,(.055,sem*1.3),fase=sem*.9); k=max(4,n//2); q=np.linspace(0,n-1,k).astype(int); tubo(P['tronco_sombra'],p[q],c[q,3]*.60,max(5,seg//3),CASCA); return p,c[:,3]
+    tubo(P['tronco'],p,c[:,3],seg,cor,lobos,amp,giro,(uvu,.30),.50,(.055,sem*1.3),fase=sem*.9); k=max(4,n//2); q=np.linspace(0,n-1,k).astype(int); tubo(P['tronco_sombra'],p[q],c[q,3]*.60,max(5,seg//3),CASCA); return p,c[:,3]
 BR=[]
 def tronco():
     for i,(nome,T,yt,H) in enumerate(TUFOS):
         yt=yt-PISO; a1=H+38; d=T-a1
-        l=[(H-104,3.55,-.04,.13),(H-97,2.85,.16,.33),(H-84,1.95,.72,.53),(H-58,1.08,1.75,.60),(H-24,1.22,2.55,.55),(H,1.62,3.65,.46),(H+16,1.56,4.55,.44),(a1,1.16,5.35,.43),
-           (a1+.34*d,1.62,5.35+.40*(yt-6.0),.39),(a1+.64*d,2.55,5.35+.74*(yt-6.0),.33),(a1+.86*d,3.35,yt-.72,.25),(T,4.1,yt-.42,.19),(T+9,5.0,yt-.42,.10)]
+        l=[(H-104,3.55,-.04,.13),(H-97,2.85,.16,.33),(H-84,1.95,.72,.53),(H-58,1.08,1.75,.60),(H-22,1.34,2.45,.54),(H-2,1.92,3.50,.45),(H+5,2.0,4.45,.42),(a1,1.42,5.55,.41),
+           (a1+.34*d,1.78,5.55+.40*(yt-6.2),.38),(a1+.64*d,2.6,5.55+.74*(yt-6.2),.32),(a1+.86*d,3.35,yt-.72,.25),(T,4.1,yt-.42,.19),(T+9,5.0,yt-.42,.10)]
         p,r=corda(l,58,20,5,.25,.42,1+.05*np.sin(i*2.4),i); BR.append((p,r))
         g=np.random.default_rng(60+i); t=TF[i]
         for k in range(9):
             s=int(58*(.70+.028*k)); s=min(s,55); o=p[s]; a=g.uniform(-.55,.80); b=(1 if k%2 else -1)*g.uniform(.35,.8); f=t.ponto(a*.9,b*.9); f[1]-=.30
             m=(o+f)/2+np.array([0,-.12,0])+g.normal(0,.08,3); q=[np.r_[o-[0,PISO,0],r[s]*.62],np.r_[m-[0,PISO,0],.085],np.r_[f-[0,PISO,0],.035]]
             corda([np.array(x) for x in q],9,7,3,.10,1.2,.95,k,1)
-    bracos={'D':[(152,3.6,-.04,.15),(141,2.85,.18,.37),(123,2.0,.80,.55),(95,1.42,1.85,.57),(62,1.55,2.85,.54),(38,2.0,3.75,.50),(26,2.95,4.40,.42),(21,4.0,4.62,.34),(18,4.9,4.98,.26),(15,5.55,5.65,.17),(13,5.9,6.6,.07)],
-     'E':[(-42,3.6,-.04,.15),(-54,2.85,.18,.37),(-77,2.0,.80,.55),(-112,1.38,1.85,.57),(-148,1.50,2.85,.54),(-172,2.0,3.75,.50),(-183,2.95,4.45,.42),(-191,4.0,4.62,.34),(-196,4.9,4.86,.27),(-201,5.55,5.4,.17),(-205,5.9,6.2,.07)],
+    bracos={'D':[(152,3.6,-.04,.15),(141,2.85,.18,.37),(123,2.0,.80,.55),(95,1.42,1.85,.57),(60,1.80,2.75,.54),(36,2.35,3.70,.50),(25,3.3,4.55,.43),(20,4.5,4.95,.36),(17,5.7,5.15,.29),(15,6.4,5.55,.18),(14,6.7,6.0,.09),(13,6.75,6.45,.03)],
+     'E':[(-42,3.6,-.04,.15),(-54,2.85,.18,.37),(-77,2.0,.80,.55),(-112,1.38,1.85,.57),(-146,1.80,2.75,.54),(-170,2.35,3.70,.50),(-182,3.3,4.55,.43),(-190,4.5,4.95,.37),(-195,5.7,5.12,.31),(-198,6.6,5.38,.19),(-200,6.95,5.85,.09),(-202,7.05,6.35,.03)],
      'T':[(203,3.6,-.04,.15),(217,2.8,.18,.36),(234,1.95,.80,.52),(258,1.35,1.85,.55),(276,1.50,2.85,.50),(286,2.0,3.75,.45),(289,2.95,4.45,.38),(286,4.0,4.75,.31),(281,5.0,5.05,.24),(276,5.4,6.2,.16),(273,5.4,7.8,.07)]}
     BRA={}
     for i,(k,l) in enumerate(bracos.items()): BRA[k]=corda(l,60,20,5,.25,.42,1.06,10+i)
@@ -117,7 +117,13 @@ def tronco():
         g=np.random.default_rng(ord(k)); 
         tu=TF[{'D':5,'E':1,'T':3}[k]]
         for j in range(6):
-            s=46+2*j; o=p[s]; f=tu.ponto(g.uniform(.15,.85),(1 if j%2 else -1)*g.uniform(.2,.7)); f[1]-=.30; q=[np.r_[o-[0,PISO,0],r[s]*.6],np.r_[(o+f)/2-[0,PISO+.15,0],.075],np.r_[f-[0,PISO,0],.03]]; corda([np.array(x) for x in q],8,7,3,.10,1.2,.95,j,1)
+            s=49+int(1.8*j); o=p[s]; f=tu.ponto(g.uniform(.35,.95),(1 if j%2 else -1)*g.uniform(.2,.7)); f[1]-=.30; q=[np.r_[o-[0,PISO,0],r[s]*.6],np.r_[(o+f)/2-[0,PISO+.15,0],.075],np.r_[f-[0,PISO,0],.03]]; corda([np.array(x) for x in q],8,7,3,.10,1.2,.95,j,1)
+    # Ponta dos braços: um raminho com folhas, para não acabar em toco.
+    for k in 'DE':
+        p=BRA[k][0]; t=nz(p[-1]-p[-4]); g=np.random.default_rng(80+ord(k))
+        for j in range(16):
+            o=p[-1-(j%7)]; a=j*2.4; d=nz(np.array([np.cos(a),.35+.25*(j%3),np.sin(a)])+t*.4); n=nz(np.array([0,1.,0])+d*.2); luz=g.uniform(.45,.95); c=VERDE_E*(1-luz)+VERDE_C*luz; L=g.uniform(.38,.52)
+            for m in (P['folhas'],P['folhas_longe']): folha(m,o+PISO*0,d,n,L,L*.55,c,np.clip(c*1.15,0,1),.12,g.uniform(0,1),.9,n)
     # Raízes soltas entre as principais.
     g=np.random.default_rng(5)
     for k in range(13):
@@ -158,12 +164,12 @@ def bracadeira(p,r,s,desejo):
     return f-np.array([0,.15,0])
 def sol():
     # No vão em gota, pendurado do alto. Origem no gancho, para poder balançar.
-    m=P['sol']; R0=.50; y=-1.05; q=Malha()
+    m=P['sol']; R0=.65; y=-1.10; q=Malha()
     pr=[(0,.0),(R0*.80,.0),(R0*.84,.035),(R0*.93,.055),(R0,.02),(R0,-.02)]
     for sg in (1,-1):
         s=Malha(); torno(s,[(r,abs(h)+.03) for r,h in pr[::-1]],30,np.array([BRONZE,OURO*1.05,OURO*1.15,BRONZE*1.1,OURO*.92,OURO*.86]),uv=.6); G=np.array([[1,0,0],[0,0,1.],[0,1,0]]); G[2]*=sg; q.une(s,G)
         solzinho(q,np.array([0,0,.035*sg]),[0,0,sg],R0*.78,16,esp=.32)
-    tubo(q,np.stack([np.cos(np.linspace(0,6.2832,31))*R0,np.sin(np.linspace(0,6.2832,31))*R0,np.zeros(31)],1),.045,7,OURO*.9,tampa=False)
+    tubo(q,np.stack([np.cos(np.linspace(0,6.2832,31))*R0,np.sin(np.linspace(0,6.2832,31))*R0,np.zeros(31)],1),.055,7,OURO*.9,tampa=False)
     m.une(q,None,(0,y,0)); anel(m,np.array([0,y+R0+.09,0]),[0,0,1],.075,.024,OURO); corrente(m,[0,y+R0+.15,0],[0,.1,0],BRONZE*1.05,.105,.019)
 def tigelas():
     for k in range(6):

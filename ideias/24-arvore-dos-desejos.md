@@ -17,6 +17,10 @@
 - A luz da noite é calculada fora do jogo e gravada no alfa da cor do vértice: nenhuma luz de verdade.
 - De longe (58 m) a copa troca para uma versão leve. Sombra por malhas próprias, mais simples.
 
+- **Ajustes da crítica do GPTÉCO (25 dez):** desejos 50% maiores e mais para fora, vão aberto de lado a lado, sol 30% maior, tufos mais chatos e separados, verde oliva, tronco mais claro, copa com luz suave e fagulhas douradas à noite (uma malha só, animada no shader).
+- `icones(raiz, [nomes])` mostra medalhas flutuantes por cima da copa. Quando mostrar é da rodada da lógica.
+- **Peças pretas:** com suavização de bordas, a cor do vértice passava de zero para negativa na beirada dos triângulos e `pow` dava valor inválido. Todo `pow(COLOR.rgb, ...)` precisa de `max(..., 0.0)`.
+
 ## Futuro, não implementar agora
 
 - **Rezador** (Jean, 25 dez, nome em aberto): profissão que reza o dia todo; aí quem não tem profissão reza menos.

@@ -11,7 +11,7 @@ class Malha:
     def add(s,v,n,uv,c,i,e=None):
         v=np.asarray(v,float);m=len(v)
         c=np.asarray(c,float); c=np.broadcast_to(c,(m,3)) if c.ndim==1 else c
-        s.v.append(v);s.n.append(np.asarray(n,float));s.uv.append(np.asarray(uv,float) if uv is not None else np.zeros((m,2)))
+        s.v.append(v);s.n.append(np.asarray(n,float));s.uv.append(np.asarray(uv,float) if uv is not None else np.stack([v[:,0]+v[:,1]*.37,v[:,2]+v[:,1]*.61],1))
         s.c.append(c);s.i.append(np.asarray(i,int).reshape(-1,3)+s.k);s.e.append(np.zeros((m,5)) if e is None else np.asarray(e,float));s.k+=m
     def junta(s): 
         r=Malha();r.k=s.k

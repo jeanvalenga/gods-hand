@@ -35,6 +35,7 @@ func rodar() -> void:
 	M.anoitecer(ar, smoothstep(0.3, 0.9, v.ceu.escuro))
 	M.estado(ar, float(arg.get("ign","0")), float(arg.get("festa","0")))
 	v.mao.mao.hide()
+	if arg.has("icones"): M.icones(ar, ["criancas","comida","moradia"])
 	var g: float = ar.rotation.y
 	var alvos := {
 		"a_arte": [T+Vector3.UP*4.6, 21.0, g, 0.42],

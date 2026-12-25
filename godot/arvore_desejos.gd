@@ -7,19 +7,22 @@ extends RefCounted
 # Os pontos de encaixe (PONTOS) têm dois ganchos vagos para desejos futuros.
 const PASTA = "res://modelos/arvore_desejos/"
 const PONTOS := {
-	"gancho_criancas": Vector3(-4.771, 5.130, 1.413),
-	"gancho_comida": Vector3(-3.320, 4.617, 0.370),
-	"gancho_moradia": Vector3(4.149, 4.920, 1.480),
+	"gancho_criancas": Vector3(-6.030, 5.508, 1.840),
+	"gancho_comida": Vector3(-4.021, 4.910, 0.533),
+	"gancho_moradia": Vector3(5.437, 5.337, 1.666),
 	"gancho_vago_1": Vector3(1.037, 4.688, -3.124),
 	"gancho_vago_2": Vector3(0.999, 5.187, -4.746),
-	"gancho_sol": Vector3(0.000, 5.620, 0.000),
-	"centro_do_sol": Vector3(0.000, 4.570, 0.000),
+	"gancho_sol": Vector3(0.000, 5.700, 0.000),
+	"centro_do_sol": Vector3(0.000, 4.600, 0.000),
 	"chama_1": Vector3(3.828, 1.000, 2.210),
 	"chama_2": Vector3(0.000, 1.000, 4.420),
 	"chama_3": Vector3(-3.828, 1.000, 2.210),
 	"chama_4": Vector3(-3.828, 1.000, -2.210),
 	"chama_5": Vector3(-0.000, 1.000, -4.420),
 	"chama_6": Vector3(3.828, 1.000, -2.210),
+	"icone_criancas": Vector3(-6.151, 10.400, 1.877),
+	"icone_comida": Vector3(-4.101, 10.400, 0.544),
+	"icone_moradia": Vector3(5.546, 10.400, 1.699),
 }
 const DESEJOS := {"criancas": "gancho_criancas", "comida": "gancho_comida", "moradia": "gancho_moradia"}
 # nome do nó: [malha, textura, relevo, aspereza, brilho, metal]
@@ -67,6 +70,50 @@ void fragment() {
 	ALBEDO = vec3(1.0, 0.70, 0.30) * pow(clamp(1.0 - d, 0.0, 1.0), 2.2) * (0.92 + 0.08 * sin(TIME * 1.7)) * forca;
 }
 """
+# Medalha que flutua por cima da copa, para achar o desejo olhando de cima. Tamanho quase igual em qualquer distância.
+const ICONE := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_test_disabled, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
+uniform sampler2D textura : source_color, filter_linear_mipmap;
+uniform float qual = 0.0;
+void vertex() {
+	float longe = length((VIEW_MATRIX * MODEL_MATRIX[3]).xyz);
+	float tam = clamp(longe / 26.0, 0.75, 2.6);
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * tam, INV_VIEW_MATRIX[1] * tam, INV_VIEW_MATRIX[2] * tam, MODEL_MATRIX[3] + vec4(0.0, 0.18 * sin(TIME * 1.6 + qual * 2.0), 0.0, 0.0));
+}
+void fragment() {
+	vec4 t = texture(textura, vec2((UV.x + qual) / 3.0, UV.y));
+	ALBEDO = t.rgb;
+	ALPHA = t.a;
+}
+"""
+# Fagulhas douradas: uma malha só, que se mexe no próprio shader. Sem partículas de verdade.
+const FAGULHAS := 48
+const FAGULHA := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
+uniform float noite = 0.0;
+varying float vida;
+void vertex() {
+	vec4 s = COLOR;
+	float t = fract(TIME * (0.035 + 0.03 * s.y) + s.x);
+	float a = s.z * 6.2832 + TIME * 0.12 * (s.y - 0.4) + t * 1.4;
+	vec3 p = vec3(cos(a), 0.0, sin(a)) * (2.6 + 4.6 * s.w) + vec3(0.0, 1.4 + 9.6 * t, 0.0);
+	p.xz += vec2(sin(TIME * 0.9 + s.x * 40.0), cos(TIME * 0.7 + s.z * 40.0)) * 0.35;
+	vida = smoothstep(0.0, 0.15, t) * smoothstep(1.0, 0.7, t) * (0.55 + 0.45 * sin(TIME * (2.0 + 2.0 * s.y) + s.x * 60.0));
+	vec3 lado = INV_VIEW_MATRIX[0].xyz;
+	vec3 cima = INV_VIEW_MATRIX[1].xyz;
+	float tam = (0.30 + 0.22 * s.y) * clamp(length((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz + p, 1.0)).xyz) / 24.0, 1.0, 2.2);
+	vec3 q = MODEL_MATRIX[3].xyz + p + (lado * (UV.x - 0.5) + cima * (UV.y - 0.5)) * tam;
+	VERTEX = (VIEW_MATRIX * vec4(q, 1.0)).xyz;
+	MODELVIEW_MATRIX = mat4(1.0);
+	POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
+}
+void fragment() {
+	float d = clamp(1.0 - length(UV - vec2(0.5)) * 2.0, 0.0, 1.0);
+	ALBEDO = vec3(1.0, 0.74, 0.28) * (pow(d, 2.0) * 0.8 + pow(d, 7.0) * 2.4) * vida * noite;
+}
+"""
 static var materiais := {}
 
 static func criar() -> Node3D:
@@ -92,10 +139,15 @@ static func criar() -> Node3D:
 	festa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	festa.visible = false
 	parte(raiz, "Sol", "sol", material("sol", "metal", 0.0, 0.34, 0.6, 0.0), "gancho_sol")
-	materiais["sol"].set_shader_parameter("rebatida", 0.6)
+	materiais["sol"].set_shader_parameter("rebatida", 0.95)
+	materiais["sol"].set_shader_parameter("noturno", 2.2)
 	for nome in DESEJOS:
 		parte(raiz, "Desejo" + nome.capitalize(), "desejo_" + nome, material("desejos", "metal", 0.0, 0.8, 0.2, 0.0), DESEJOS[nome])
+	# Sempre à sombra da copa: precisam de mais claridade própria para saltar da grama.
+	materiais["desejos"].set_shader_parameter("rebatida", 0.8)
 	for nome in PONTOS:
+		if nome.begins_with("icone_"):
+			continue
 		var m := Marker3D.new()
 		m.name = nome.to_pascal_case()
 		m.position = PONTOS[nome]
@@ -107,10 +159,55 @@ static func criar() -> Node3D:
 	for k in 6:
 		luz(raiz, "Chama%d" % (k + 1), fogo, PONTOS["chama_%d" % (k + 1)])
 	var brilho := QuadMesh.new()
-	brilho.size = Vector2.ONE * 4.2
+	brilho.size = Vector2.ONE * 5.4
 	brilho.material = do_codigo("halo", HALO)
 	luz(raiz, "HaloDoSol", brilho, PONTOS.centro_do_sol)
+	var fagulhas := MeshInstance3D.new()
+	fagulhas.name = "Fagulhas"
+	fagulhas.mesh = malha_das_fagulhas()
+	fagulhas.material_override = do_codigo("fagulha", FAGULHA)
+	fagulhas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fagulhas.custom_aabb = AABB(Vector3(-8, 0, -8), Vector3(16, 13, 16))
+	fagulhas.visible = false
+	fagulhas.add_to_group("luz_da_arvore")
+	raiz.add_child(fagulhas)
+	var medalha := QuadMesh.new()
+	medalha.size = Vector2.ONE * 1.5
+	var k := 0
+	for nome in DESEJOS:
+		var n := MeshInstance3D.new()
+		n.name = "Icone" + nome.capitalize()
+		n.mesh = medalha
+		var mat := do_codigo("icone_" + nome, ICONE)
+		if ResourceLoader.exists(PASTA + "tex_icones.res"):
+			mat.set_shader_parameter("textura", load(PASTA + "tex_icones.res"))
+		mat.set_shader_parameter("qual", float(k))
+		mat.render_priority = 10
+		n.material_override = mat
+		n.position = PONTOS["icone_" + nome]
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.visible = false
+		raiz.add_child(n)
+		k += 1
 	return raiz
+
+# Quem liga os desejos decide quais ícones aparecem (por exemplo, com a câmera alta e o desejo atrás da copa).
+static func icones(raiz: Node3D, quais: Array) -> void:
+	for nome in DESEJOS:
+		raiz.get_node("Icone" + nome.capitalize()).visible = nome in quais
+
+static func malha_das_fagulhas() -> ArrayMesh:
+	var sorte := RandomNumberGenerator.new()
+	sorte.seed = 25
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for f in FAGULHAS:
+		var c := Color(sorte.randf(), sorte.randf(), sorte.randf(), sorte.randf())
+		for uv in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			st.set_color(c)
+			st.set_uv(uv)
+			st.add_vertex(Vector3.ZERO)
+	return st.commit()
 
 static func alcance(n: GeometryInstance3D, perto: float, longe: float) -> void:
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
