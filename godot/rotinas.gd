@@ -1665,6 +1665,7 @@ func distribuir() -> void:
 		equipes[m.oficio].append(m)
 	vila.campos.recolher_pilhas(equipes[Oficios.AGRICULTOR])
 	vila.campos.convocar(equipes[Oficios.AGRICULTOR])
+	vila.campos.recolher_pilhas(equipes[Oficios.AGRICULTOR], true)
 	for m in equipes[Oficios.CONSTRUTOR].duplicate():
 		# Solto em cima de uma obra: vai pra ela, se ainda couber.
 		if not m.obra_pedida.is_empty():

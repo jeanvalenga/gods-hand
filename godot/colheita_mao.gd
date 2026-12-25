@@ -65,7 +65,8 @@ func conferir_gesto(chao: Variant) -> void:
 		if v.cursor.distance_to(v.pos_pressao) > FOLGA:
 			v.apertou_em = v.tempo
 			v.pos_pressao = v.cursor
-		elif v.tempo - v.apertou_em >= SEGURAR and maduro(chao) != null:
+		# Mirando o telhado do celeiro, o chão atrás dele pode ser um campo: ali o clique demorado guarda.
+		elif v.tempo - v.apertou_em >= SEGURAR and maduro(chao) != null and v.construcao.predio_no_raio(chao) not in v.celeiros.locais:
 			comecar()
 
 # --- Trigo ------------------------------------------------------------------------------------------

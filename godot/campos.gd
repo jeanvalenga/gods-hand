@@ -401,8 +401,10 @@ func convocar(livres: Array) -> void:
 			m.posto_no_campo = Vector2.INF
 			tomadas.append(vaga)
 
-# O trigo que a mão largou no chão: já está colhido, então vem antes do campo. Uma carga por agricultor.
-func recolher_pilhas(gente: Array) -> void:
+# O trigo que a mão largou no chão. Já está colhido, então vem antes do campo; a pilha longe de todo celeiro só
+# depois, pra não tirar todo mundo da colheita. Uma carga por agricultor.
+const PILHA_PERTO := 60.0
+func recolher_pilhas(gente: Array, longe := false) -> void:
 	var lenha = v.lenha
 	# As vagas dos celeiros, menos o que já vai sair das pilhas.
 	var espaco := 0
@@ -415,7 +417,7 @@ func recolher_pilhas(gente: Array) -> void:
 		if gente.is_empty():
 			return
 		var s = lenha.pilhas[n]
-		if s.tipo != "trigo" or n == v.segurado or n in v.voos:
+		if s.tipo != "trigo" or n == v.segurado or n in v.voos or (v.celeiros.proximo(v.rotinas.plano(n.position), PILHA_PERTO) == null) != longe:
 			continue
 		while s.quantidade > s.reservado and not gente.is_empty() and v.rotinas.orcamento > 0:
 			var qtd := mini(mini(CARGA, s.quantidade - s.reservado), espaco)

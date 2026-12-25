@@ -335,6 +335,31 @@ func testar_celeiro() -> void:
 	botao(v, tela, true)
 	botao(v, tela, false)
 	conferir(s.quantidade == 55 and v.segurado == null, "Clicar no telhado também guarda (%d)" % s.quantidade)
+	# Clique demorado no telhado com um campo maduro atrás: guarda, não começa a colher (revisão separada).
+	v.campos.mudar(c, Campos.DOURADO)
+	colher_tudo(v, c)
+	v.campos.mudar(c, Campos.DOURADO)
+	s.quantidade = 20
+	var rumo: Vector3 = meio(c) - celeiro.position
+	olhar(v, celeiro.position, 18.0)
+	v.giro = atan2(-rumo.x, -rumo.z)
+	var guardou := 0
+	var atras := 0
+	for inclinacao in [0.2, 0.3, 0.4, 0.5, 0.6, 0.7]:
+		v.inclinacao = inclinacao
+		v.atualizar_camera()
+		tela = v.camera.unproject_position(celeiro.position + Vector3.UP * 1.6)
+		mexer(v, tela, false)
+		atras += int(v.colheita.maduro(v.chao_do_quadro) != null)
+		s.quantidade = 200
+		botao(v, tela, true)
+		passos(v, 0.4, 0.0166)
+		s.quantidade = 20
+		botao(v, tela, false)
+		guardou += int(s.quantidade == 55 and v.segurado == null)
+		if v.segurado == null:
+			v.colheita.pegar(v.solo_em(meio(c)), 35)
+	conferir(atras > 0 and guardou == 6, "Clique demorado no telhado guarda, com campo atrás ou não (%d de 6, %d com campo atrás)" % [guardou, atras])
 	# Arremessado, cai dentro do alcance do celeiro e entra; o que não cabe fica ao lado, fora do lote.
 	v.campos.mudar(c, Campos.DOURADO)
 	colher_tudo(v, c)
