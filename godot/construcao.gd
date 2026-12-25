@@ -608,17 +608,36 @@ func mira_no_lote(n: Node3D, h: float, no_chao: bool, p: Vector3) -> Variant:
 		return local if absf(local.x) <= h and absf(local.z) <= h else null
 	return AABB(Vector3(-h,0,-h),Vector3(2*h,4.6,2*h)).intersects_segment(n.to_local(vila.camera.position),local)
 
-# Obra de prédio (não estrada) cujo lote contém o ponto, ou vazio.
-func obra_no_ponto(q: Vector2) -> Dictionary:
+# Obra de prédio (não estrada) com o ponto do chão dentro do lote dela, girado com ela, ou vazio. A caixa alinhada ao
+# mundo (o.lote) sobrava até 2 m por cima da rua ao lado de um campo girado, e o clique copiava o campo (Jean, 25 dez).
+func obra_no_ponto(p: Vector3) -> Dictionary:
 	for o in obras:
-		if o.tipo != "Estrada" and o.lote.has_point(q):
+		if o.tipo != "Estrada" and mira_no_lote(o.modelo, fichas[o.tipo].raio, true, p) != null:
 			return o
 	return {}
+
+# O ponto está em cima do calçamento de uma rua, pronta ou em obra?
+func na_rua(q: Vector2) -> bool:
+	return setores_vias.get(Vector2i((q / SETOR_VIA).floor()), []).any(func(via):
+		return q.distance_to(Geometry2D.get_closest_point_to_segment(q, via.a, via.b)) <= via.raio)
+
+# A linha da câmera até o ponto do chão passa pelo que se vê do prédio, e não só pelo ar em cima do lote?
+func cobre_a_vista(n: Node3D, p: Vector3) -> bool:
+	var olho: Vector3 = vila.camera.global_position
+	for parte: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if parte.is_visible_in_tree() and parte.mesh and parte.get_aabb().intersects_segment(parte.to_local(olho), parte.to_local(p)) != null:
+			return true
+	return false
 
 func copiar(p: Vector3) -> bool:
 	var alvo := predio_no_raio(p)
 	var q := Vector2(p.x,p.z)
-	var obra := obra_no_ponto(q) if not alvo else {}
+	var obra := obra_no_ponto(p) if not alvo else {}
+	# Clique em cima do calçamento puxa a estrada, menos quando é o prédio que aparece na frente dela.
+	if na_rua(q) and origem_do_arrasto(q) != null:
+		obra = {}
+		if alvo and (ficha_de(alvo).mira_no_chao or not cobre_a_vista(alvo, p)):
+			alvo = null
 	if alvo:
 		selecionar(prontos[alvo])
 		angulo = alvo.rotation.y
@@ -2374,25 +2393,6 @@ func avancar_trecho(obra: Dictionary, k: int, dt: float, restaurando: bool) -> f
 
 const ALINHOU_ANTES := {"Casa": 300, "Santuário": 1400, "Totem": -1400}
 
-func restaurar(d: Dictionary) -> void:
-	selecionar(d.tipo)
-	molde.transform = d.transform
-	# Até a 2.2.5 a obra subia achatada e o save guardava essa escala. Agora fica sempre em escala 1.
-	molde.basis = molde.basis.orthonormalized()
-	if tipo != "Estrada":
-		molde.basis = molde.basis.scaled(Vector3.ONE * fichas[tipo].escala)
-	lote = d.lote
-	# Item 13: o chão já voltou aplainado (arquivo.restaurar); só a base de pedra é refeita.
-	corte_pendente = {}
-	base_pendente = d.get("base", []) if d.get("base", []) is Array and d.get("base", []).size() == 5 else []
-	if tipo == "Estrada":
-		trilha = d.pontos if d.has("pontos") else PackedVector2Array([d.a, d.b])
-		inicio = trilha[0]
-		fim = trilha[trilha.size()-1]
-		desenhar_faixa()
-	instalar()
-	cancelar()
-	var obra: Dictionary = historico.back()
 # Refaz a malha de uma estrada já posta, sem mexer no andamento dela. As que vieram depois não contam, como no dia em que
 # ela foi feita e como ao abrir o save: foram recortadas por ela, e se ela também fosse por elas sobraria um buraco.
 func redesenhar_estrada(o: Dictionary) -> void:
@@ -2426,6 +2426,25 @@ func redesenhar_estrada(o: Dictionary) -> void:
 		preload("res://cenario_lotes.gd").unir_estrada(faixa, ladrilho_da_praca())
 	cancelar()
 
+func restaurar(d: Dictionary) -> void:
+	selecionar(d.tipo)
+	molde.transform = d.transform
+	# Até a 2.2.5 a obra subia achatada e o save guardava essa escala. Agora fica sempre em escala 1.
+	molde.basis = molde.basis.orthonormalized()
+	if tipo != "Estrada":
+		molde.basis = molde.basis.scaled(Vector3.ONE * fichas[tipo].escala)
+	lote = d.lote
+	# Item 13: o chão já voltou aplainado (arquivo.restaurar); só a base de pedra é refeita.
+	corte_pendente = {}
+	base_pendente = d.get("base", []) if d.get("base", []) is Array and d.get("base", []).size() == 5 else []
+	if tipo == "Estrada":
+		trilha = d.pontos if d.has("pontos") else PackedVector2Array([d.a, d.b])
+		inicio = trilha[0]
+		fim = trilha[trilha.size()-1]
+		desenhar_faixa()
+	instalar()
+	cancelar()
+	var obra: Dictionary = historico.back()
 	if obra.tipo != "Estrada":
 		# Saves anteriores já cobraram a obra inteira na confirmação.
 		obra.entregue = d.get("entregue",obra.custo).duplicate()
