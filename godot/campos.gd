@@ -447,7 +447,7 @@ func lavrar(m, dt: float) -> void:
 			else:
 				m.esperar()
 		else:
-			trabalhar(c, dt)
+			trabalhar(c, dt * r.folego(m))
 		return
 	# Carga completa, ou o resto da safra quando já não há o que ceifar.
 	if (c.feixes >= CARGA or (c.feixes > 0 and (c.estagio != DOURADO or not tem_trabalho(c)))) and levar(m):
@@ -461,7 +461,7 @@ func lavrar(m, dt: float) -> void:
 		m.posto_no_campo = r.plano(alvo)
 		if r.plano(m.corpo.position).distance_to(m.posto_no_campo) > 1.0 and r.ir(m, alvo, "lavoura"):
 			return
-	trabalhar(c, dt)
+	trabalhar(c, dt * r.folego(m))
 
 func trabalhar(c: Campo, dt: float) -> void:
 	var total := trabalho_total(c)

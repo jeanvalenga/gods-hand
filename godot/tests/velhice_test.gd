@@ -256,13 +256,27 @@ func testar_mao() -> void:
 	v.oficios.soltar(m.corpo, meio)
 	conferir(m.oficio == Oficios.AGRICULTOR and v.oficios.texto_da_pessoa(m) == tr("OFICIO_AGRICULTOR") + "  •  " + tr("IDOSO").to_lower(), "Vira agricultor idoso (%s)" % v.oficios.texto_da_pessoa(m))
 	v.campos.mudar(campo, v.campos.DOURADO)
+	var rendeu := []
+	for quem in [m, g[2]]:
+		v.oficios.dar(quem, Oficios.AGRICULTOR)
+		quem.campo = campo
+		campo.trabalho = 0.0
+		v.campos.trabalhar(campo, 0.0)
+		for i in 10:
+			v.campos.lavrar(quem, DT)
+		rendeu.append(campo.trabalho)
+		quem.campo = null
+		quem.esperar()
+	conferir(is_equal_approx(rendeu[0], rendeu[1] * Velhice.RITMO), "Na lavoura o idoso rende 75%% de um adulto %s" % [rendeu])
+	v.oficios.dar(g[2], Oficios.CONSTRUTOR)
+	campo.trabalho = 0.0
 	por(v, m, meio)
 	m.recem = true
 	var trouxe := false
 	for i in 400:
 		andar(v, 1.0)
 		trouxe = trouxe or m.trigo > 0
-	conferir(trouxe and campo.feixes == 0 or campo.estagio != v.campos.DOURADO, "E colhe")
+	conferir(trouxe, "E leva o trigo pro celeiro")
 	await fim(v)
 
 func testar_morte() -> void:
@@ -467,8 +481,10 @@ func testar_vila_vazia() -> void:
 			break
 	conferir(v.rotinas.moradores.is_empty(), "Todos morrem de velhice")
 	andar(v, 30.0)
+	v.celeiros.saldo(v.celeiros.inicial).quantidade = 0
 	v.rotinas.atualizar_painel()
 	conferir(v.rotinas.aviso_comida.visible and v.rotinas.aviso_comida.text == tr("VILA_VAZIA"), "A vila vazia diz o que esperar (%s)" % v.rotinas.aviso_comida.text)
+	v.celeiros.saldo(v.celeiros.inicial).quantidade = 60
 	var d: Dictionary = Arquivo.capturar(v)
 	Arquivo.gravar("user://vazia.save", d)
 	conferir(not Arquivo.ler("user://vazia.save").is_empty(), "Vila vazia grava e lê")

@@ -3155,9 +3155,11 @@ func mostrar_detalhe(cursor: Vector2) -> void:
 # seguem o guia de estilo (crise). Um aviso só por vez: comida, campo parado, crescimento.
 const CAIXA_DO_ALERTA := {pouca = "CaixaAviso", critica = "CaixaAlerta", acabou = "CaixaRecusa"}
 func mostrar_aviso_comida() -> void:
-	var nivel: String = vila.celeiros.alerta()
+	# 4F: com a vila vazia, só o aviso de que ela esvaziou.
+	var vazia := moradores.is_empty()
+	var nivel: String = "" if vazia else vila.celeiros.alerta()
 	# 4A: trigo pronto (ou campo por plantar) sem agricultor avisa antes de a comida ficar curta.
-	var campo_parado: String = vila.campos.aviso_de_gente() if nivel == "" else ""
+	var campo_parado: String = vila.campos.aviso_de_gente() if nivel == "" and not vazia else ""
 	# 4C: a vila vai parar de crescer e por quê. A comida vem antes.
 	var crescer: String = vila.familias.aviso if nivel == "" and campo_parado == "" else ""
 	aviso_comida.visible = nivel != "" or campo_parado != "" or crescer != ""
