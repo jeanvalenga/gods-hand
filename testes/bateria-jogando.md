@@ -139,6 +139,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | EST-19 | Mão vazia, clicar numa estrada encostada num campo girado, em obra e pronto → puxa a estrada; clicar dentro do campo copia o campo | Auto OK 25/12 (calcamento_test) | Print do Jean de 25/12 |
 | EST-20 | Demolir um braço de um T, de um X e de uma curva, um depois do outro → nenhum buraco no que ficou. Abrir o save que tinha buraco → fechou | Auto OK 25/12 (calcamento_test) | Conferir no save do Jean |
 | EST-21 | Duas estradas puxadas formando um L → o martelo acende e tira uma de cada vez; o mesmo L numa puxada só também separa na quina; curva aberta sai inteira; Shift, 5 m | Auto OK 25/12 (calcamento_test) | Print do Jean de 25/12 |
+| EST-22 | Puxar estrada da rua pro gramado, entre casas e em volta delas → verde, sem faixa vermelha solta; confirma, os aldeões constroem e andam nela, sem grama por cima nem estrada no ar. Morro íngreme e barranco alto (mais de 1,4 m) ao lado de casa → continua vermelho, com "Terreno muito inclinado" | Auto OK 25/12 (inclinacao_test) | Print do Jean de 25/12 |
 
 ## Aldeões
 

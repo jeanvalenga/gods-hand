@@ -27,6 +27,11 @@ const RUAS_DE_TERRA = [
 ]
 const FOLGA_PRACA = 1.0
 const INCLINACAO_MAXIMA = 25.0
+# Jean, 25 dez: a inclinação da estrada é a média de uns 3 m. O chão aplainado das casas deixa barrancos
+# baixos de 1 ou 2 m, e medir ponto a ponto pintava faixas vermelhas em gramado quase plano. Num trecho
+# curto só o degrau de verdade, acima de INCLINACAO_CURTA, recusa.
+const TRECHO_DA_INCLINACAO = 3.0
+const INCLINACAO_CURTA = 40.0
 const AVISO_INCLINACAO = "AVISO_INCLINACAO"
 # Ladrilho por metro das ruas novas, o mesmo da rua de pedra (no mapa novo a rua encolhe e o ladrilho junto).
 var LADRILHO := 0.25
@@ -1475,8 +1480,71 @@ static func amostras(pontos: PackedVector2Array) -> Array:
 			lista[i][1] = a.direction_to(b)
 	return lista
 
-static func inclinado(desnivel: float, distancia: float) -> bool:
-	return absf(desnivel) > distancia * tan(deg_to_rad(INCLINACAO_MAXIMA)) + 0.00001
+static func inclinado(desnivel: float, distancia: float, limite := INCLINACAO_MAXIMA) -> bool:
+	return absf(desnivel) > distancia * tan(deg_to_rad(limite)) + 0.00001
+
+# Quais intervalos do eixo são íngremes (o i termina no ponto i). Recusa a média de TRECHO_DA_INCLINACAO acima
+# do limite, e pinta nela só os intervalos que passam dele; ou um intervalo que sozinho já é degrau.
+# alturas: INF onde não há chão.
+static func rampas_do_eixo(lista: Array, alturas: Array, passo: float) -> Array:
+	var rampas := []
+	rampas.resize(lista.size())
+	rampas.fill(false)
+	var fortes := []
+	var arco := [0.0]
+	for i in lista.size():
+		if i > 0:
+			arco.append(arco[-1] + lista[i-1][0].distance_to(lista[i][0]))
+		var tem: bool = i > 0 and is_finite(alturas[i]) and is_finite(alturas[i-1])
+		fortes.append(tem and inclinado(alturas[i]-alturas[i-1], arco[i]-arco[i-1]))
+		rampas[i] = fortes[i] and inclinado(alturas[i]-alturas[i-1], arco[i]-arco[i-1], INCLINACAO_CURTA)
+	var vao := clampi(roundi(TRECHO_DA_INCLINACAO / maxf(passo, 0.001)), 1, maxi(lista.size()-1, 1))
+	for i in range(vao, lista.size()):
+		var j := i - vao
+		if is_finite(alturas[i]) and is_finite(alturas[j]) and inclinado(alturas[i]-alturas[j], arco[i]-arco[j]):
+			for k in range(j+1, i+1):
+				rampas[k] = rampas[k] or fortes[k]
+	return rampas
+
+# Na crista de um barranco baixo, o chão entre duas amostras pode passar da faixa: as duas sobem o que falta
+# para sobrar FOLGA_NA_CRISTA. Só em volta de intervalo íngreme, o resto das ruas fica como sempre foi. Perto
+# de junção não sobe, para continuar na altura da rua antiga.
+const FOLGA_NA_CRISTA := 0.05
+func erguer_nas_cristas(pontos: Array, margens: Array) -> void:
+	var n := pontos.size()
+	var fortes := range(n).map(func(i): return i > 0 and inclinado(pontos[i].altura-pontos[i-1].altura, pontos[i].c.distance_to(pontos[i-1].c)))
+	var subir := []
+	subir.resize(n)
+	subir.fill(0.0)
+	for i in range(1, n):
+		if not (fortes[i] or fortes[i-1] or (i + 1 < n and fortes[i+1])):
+			continue
+		# No meio de cada coluna e da diagonal de cada quadro.
+		for k in COLUNAS.size() * 2 - 1:
+			var meio: Vector3 = (pontos[i-1].colunas[(k + 1) / 2] + pontos[i].colunas[k / 2]) / 2
+			var s = vila.solo_em(meio)
+			if s != null:
+				for j in [i-1, i]:
+					if margens[j] > RAIO_CANTO + MEIA_LARGURA:
+						subir[j] = maxf(subir[j], s.y + FOLGA_NA_CRISTA - meio.y)
+	for i in n:
+		pontos[i].extra += subir[i]
+		for k in COLUNAS.size():
+			pontos[i].colunas[k].y += subir[i]
+
+# De través a faixa tem 1,3 m: acima do limite, ela só é recusada se a encosta continua dos dois lados
+# (a mesma média de 3 m, com o eixo no meio) ou se é degrau.
+func tombada(ponto: Dictionary) -> bool:
+	var entre: Vector3 = ponto.bordas[1] - ponto.bordas[0]
+	var largura := Vector2(entre.x, entre.z).length()
+	if not inclinado(entre.y, largura):
+		return false
+	if inclinado(entre.y, largura, INCLINACAO_CURTA):
+		return true
+	var lado: Vector2 = ponto.dir.orthogonal() * TRECHO_DA_INCLINACAO * 0.5
+	var a = vila.solo_em(Vector3(ponto.c.x-lado.x, 0, ponto.c.y-lado.y))
+	var b = vila.solo_em(Vector3(ponto.c.x+lado.x, 0, ponto.c.y+lado.y))
+	return a == null or b == null or inclinado(b.y-a.y, TRECHO_DA_INCLINACAO)
 
 # Desenha a faixa do traçado. Devolve se o relevo e as construções deixam fazer, e pinta de vermelho o que não deixa.
 # Onde passa por cima de outra rua ou do próprio traçado, não desenha de novo nem cobra: a faixa é recortada na beira.
@@ -1495,9 +1563,11 @@ func desenhar_faixa(pedras := []) -> bool:
 	var causas := []
 	var ergue := []
 	var bons := []
-	var rampas := []
 	var alturas := []
-	var anterior := INF
+	var solos := []
+	for ponto in lista:
+		solos.append(vila.solo_em(Vector3(ponto[0].x,0,ponto[0].y)))
+	var rampas := rampas_do_eixo(lista, solos.map(func(s): return s.y if s != null else INF), passo)
 	for i in n:
 		var centro: Vector2 = lista[i][0]
 		direcao_atual = lista[i][1]
@@ -1540,17 +1610,14 @@ func desenhar_faixa(pedras := []) -> bool:
 			bom = false
 			if motivo == "":
 				motivo = tr("MOTIVO_PEDRA")
-		var s = vila.solo_em(Vector3(centro.x,0,centro.y))
+		var s = solos[i]
 		# A inclinação pertence ao intervalo que termina aqui, sem pintar o próximo.
-		var rampa: bool = s != null and is_finite(anterior) and inclinado(s.y-anterior, centro.distance_to(lista[i-1][0]))
-		rampas.append(rampa)
-		if rampa:
+		if rampas[i]:
 			ok = false
 			if motivo == "":
 				motivo = tr(AVISO_INCLINACAO)
 		if s == null or s.y < 0.8:
 			bom = false
-		anterior = s.y if s != null else INF
 		alturas.append(s.y if s != null else 0.0)
 		if not bom and motivo == "":
 			motivo = tr("MOTIVO_CHAO")
@@ -1617,12 +1684,12 @@ func desenhar_faixa(pedras := []) -> bool:
 				s = Vector3(q.x, ponto.altura, q.y)
 			ponto.colunas.append(s + Vector3.UP*(0.13 + ALTURA_NIVEL*nivel_novo + ponto.extra))
 		ponto.bordas = [ponto.colunas[0], ponto.colunas[-1]]
-		var entre: Vector3 = ponto.bordas[1] - ponto.bordas[0]
-		if ponto.bom and inclinado(entre.y, Vector2(entre.x, entre.z).length()):
+		if ponto.bom and tombada(ponto):
 			ponto.bom = false
 			ok = false
 			if motivo == "":
 				motivo = tr(AVISO_INCLINACAO)
+	erguer_nas_cristas(pontos, margens)
 	var total_trechos := maxi(1, ceili(comprimento/TRECHO - 0.001))
 	var faixas := []
 	var novo := []

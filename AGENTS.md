@@ -38,6 +38,8 @@ Aprovada pelo Jean em 23 dez, vale pra Claude e GPT. Todo modelo novo (ou refeit
 
 ## Onde paramos
 
+**Faixa vermelha da estrada em gramado (25 dez, pelo Claude, sem revisão separada, save igual; falta o GPTÉCO revisar e o Jean jogar)** · Pedido do Jean (print). A causa é o chão aplainado das casas (`chao.gd`), que deixa barrancos de 1 ou 2 m de comprido. Em `construcao.gd`: `rampas_do_eixo` recusa a **média de 3 m** (`TRECHO_DA_INCLINACAO`) acima de 25°, e pinta só os intervalos que passam disso, ou um intervalo sozinho acima de 40° (`INCLINACAO_CURTA`, degrau). De través (`tombada`), beiras acima de 25° só recusam se a encosta segue por 3 m ou se é degrau. Na prática, desnível de mais ou menos 1,4 m em 3 m continua vermelho. `erguer_nas_cristas` sobe a faixa onde a crista do barranco passaria por cima dela. Molde e clique usam a mesma conta (`desenhar_faixa`). Suíte `inclinacao_test`; EST-22 na [bateria](testes/bateria-jogando.md).
+
 **Avisos na árvore, celeiro de 500 e lenhador perto (25 dez, pelo Claude, com revisão separada da parte que mexe no save; falta o GPTÉCO revisar e o Jean jogar)** · Pedidos do Jean. **Avisos:** comida, casa e cama fora da tela; só a Árvore dos Desejos fala. **Celeiro:** `CAPACIDADE` 500, um grupo de sacos a cada 50. **Pedido de comida** e **pedido atendido ao começar a resolver:** regras nas seções da Árvore dos Desejos e da 4D, abaixo. **Lenhador e pedra** (`rotinas.ir_a_fonte`): vale a menor soma da ida até a fonte com o dobro da distância dela até o armazém que deve receber (`voltas_das_fontes`: o mais perto da fonte com vaga); com peso igual as árvores do caminho empatam. Números no [histórico](historico.md#avisos-na-árvore-celeiro-de-500-e-lenhador-perto-25-dez). Suítes `desejos_test` (casos `cuidar` e `crise`), `celeiro_test` e `armazens_test`; ARV-19 a ARV-22, CEL-10 e ALD-21 na [bateria](testes/bateria-jogando.md).
 
 **Árvore da Aurora (25 dez, pelo Claude, só visual, sem revisão separada; modelo aprovado pelo Jean e pelo GPTÉCO, falta o GPTÉCO revisar a ligação e o Jean jogar)** · `godot/arvore_aurora.gd`: `vestir(raiz)` depois do Eclipse, `clarear(raiz, bem)` de 0 a 1 e `equilibrar(raiz, fracao)`, o zero da arte, que some a 25% de cada lado. `desejos.lado` (-1 a 1) é o alinhamento mostrado; `mal` e `bem` saem dele. Peças de `aurora.py`. Suíte `desejos_test`, caso `aurora`; ARV-23 a 26 na [bateria](testes/bateria-jogando.md).
@@ -257,6 +259,7 @@ godot --headless --path godot --script res://tests/corpo_test.gd
 godot --headless --path godot --script res://tests/menu_construcoes_test.gd
 godot --headless --path godot --script res://tests/ima_test.gd
 godot --headless --fixed-fps 60 --path godot --script res://tests/estrada_test.gd
+godot --headless --fixed-fps 60 --path godot --script res://tests/inclinacao_test.gd
 godot --headless --path godot --script res://tests/paisagem_test.gd
 godot --headless --fixed-fps 30 --path godot --script res://tests/animacao_test.gd
 godot --headless --fixed-fps 144 --path godot --script res://tests/animacao_test.gd

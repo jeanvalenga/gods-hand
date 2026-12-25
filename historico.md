@@ -19,6 +19,17 @@ Aprovada pelo Jean. Pelo Claude, sem revisão separada, save igual.
 
 Quanto a colheita cobre do que a vila come, população fixa, sem contar o primeiro dia. Com 160 moradores e um celeiro só, a quarta vaga quase não ajuda: o celeiro cheio é o limite. Descartados: render 0,44 (a safra de 38 pede quatro viagens) e crescimento variado por campo (não muda nada).
 
+## Faixa vermelha da estrada em gramado (25 dez)
+
+Print do Jean. Pelo Claude, sem mudar o save. A ilha sem casa nova não tem o problema (0 em 18 mil retas suaves); ele nasce do chão aplainado em volta das casas, que faz barrancos de 25 a 50° com 1 ou 2 m de comprido. A inclinação era medida a cada 0,65 m no eixo e nos 1,3 m de través; passou pra média de 3 m, com limite de 40° pra degrau.
+
+| Retas de 9 m em volta das casas, com menos de 12° de ponta a ponta | Medidas | Vermelhas antes | Agora |
+|---|---:|---:|---:|
+| Partida nova com 60 casas espalhadas | 5.084 | 502 | 212 |
+| Save do Jean de 22 dez (casas no morro) | 3.733 | 282 | 227 |
+
+O que sobrou é barranco de mais ou menos 1,4 m ou mais, quase sempre de través, colado na casa. Nenhuma estrada que passava antes deixou de passar.
+
 ## Árvore da Aurora (25 dez)
 
 Ideia e arte do GPTÉCO, modelo e ligação pelo Claude. Só aparência, sem mudar o save. Estágios e peso na [ideia 24](ideias/24-arvore-dos-desejos.md#árvore-da-aurora).

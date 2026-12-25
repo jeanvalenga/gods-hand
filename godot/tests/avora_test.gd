@@ -2202,7 +2202,8 @@ func caminho_terra(s: Vector2, d: Vector2, n: Vector2, raio: float) -> Array:
 	var giro := s3 + d*8 - n*4
 	for i in range(1, 13):
 		lista.append(giro + (s3 + d*8 - giro).rotated(-signf(d.cross(n)) * PI/2 * i/12.0))
-	lista.append_array(reta(s3 + d*12 - n*4, s + d*12 + n*(raio + 0.8)))
+	# O mouse chega quase na beira: a ponta para até 1 m antes dele e ainda assim fica no alcance do grude.
+	lista.append_array(reta(s3 + d*12 - n*4, s + d*12 + n*(raio + 0.3)))
 	return lista
 
 func vertices(c) -> Array:
