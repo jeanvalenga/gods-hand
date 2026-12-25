@@ -1823,13 +1823,33 @@ func fontes_livres(pedra: bool) -> Array[Node3D]:
 		lista.append(n)
 	return lista
 
-# A fonte mais perto do primeiro da fila; o trio mais perto dela compara as rotas (reservar).
-func ir_a_fonte(gente: Array[Morador], fontes: Array[Node3D]) -> Array:
+# De cada fonte até o armazém que deve receber a carga: o mais perto dela com vaga, ou o mais perto se nenhum tem.
+func voltas_das_fontes(fontes: Array[Node3D], tipo: String) -> Dictionary:
+	var locais: Array = vila.armazens.locais.keys()
+	var com_vaga := locais.filter(func(n): return vila.armazens.saldo(n, tipo).vagas() > 0)
+	var destinos := PackedVector2Array((locais if com_vaga.is_empty() else com_vaga).map(func(n): return plano(n.position)))
+	var voltas := {}
+	for n in fontes:
+		var p := plano(n.position)
+		var menor := INF
+		for q in destinos:
+			menor = minf(menor, p.distance_squared_to(q))
+		voltas[n] = sqrt(menor) if menor < INF else 0.0
+	return voltas
+
+# A volta até o armazém pesa o dobro da ida: com peso igual, toda árvore no caminho entre a pessoa e o armazém empata,
+# e quem está longe ainda corta a de longe.
+const PESO_DA_VOLTA := 2.0
+
+# A fonte de menor viagem pro primeiro da fila: dele até ela e dela até o armazém, pra as de perto da vila saírem antes
+# (Jean, 25 dez). Só pela ida, quem já estava longe emendava uma árvore longe na outra. O trio mais perto dela compara
+# as rotas (reservar).
+func ir_a_fonte(gente: Array[Morador], fontes: Array[Node3D], voltas: Dictionary) -> Array:
 	var p := plano(gente[0].corpo.position)
 	var alvo: Node3D
 	var menor := INF
 	for n in fontes:
-		var d := p.distance_squared_to(plano(n.position))
+		var d: float = p.distance_to(plano(n.position)) + PESO_DA_VOLTA * voltas[n]
 		if d < menor:
 			menor = d
 			alvo = n
@@ -1846,11 +1866,12 @@ func buscar_pedra(gente: Array[Morador]) -> void:
 	if gente.is_empty() or espaco_pedra <= 0:
 		return
 	var fontes := fontes_livres(true)
+	var voltas := voltas_das_fontes(fontes, "pedra")
 	while not gente.is_empty() and espaco_pedra > 0 and not fontes.is_empty():
 		if orcamento <= 0:
 			falta_tentar = true
 			return
-		var m: Morador = ir_a_fonte(gente, fontes)[0]
+		var m: Morador = ir_a_fonte(gente, fontes, voltas)[0]
 		if m:
 			m.tipo = "pedra"
 			espaco_pedra -= CARGA_DE_PEDRA
@@ -1860,12 +1881,13 @@ func cortar_arvores(gente: Array[Morador], maximo: int) -> int:
 	if gente.is_empty() or espaco_madeira <= 0:
 		return 0
 	var fontes := fontes_livres(false)
+	var voltas := voltas_das_fontes(fontes, "madeira")
 	var foram := 0
 	while not gente.is_empty() and espaco_madeira > 0 and foram < maximo and not fontes.is_empty():
 		if orcamento <= 0:
 			falta_tentar = true
 			break
-		var ida := ir_a_fonte(gente, fontes)
+		var ida := ir_a_fonte(gente, fontes, voltas)
 		var m: Morador = ida[0]
 		if m:
 			m.tipo = "madeira"

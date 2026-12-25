@@ -2,6 +2,34 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Avisos na árvore, celeiro de 500 e lenhador perto (25 dez)
+
+Pedidos do Jean. Pelo Claude, com revisão separada da parte que mexe no save.
+
+- **Avisos de casa, cama e comida** fora da tela: só a Árvore dos Desejos conta.
+- **Celeiro** de 200 pra 500. Saves de antes abrem com a mesma comida.
+- **Pedido de comida** com menos de 2 min guardados, ou com 10% do que cabe quando isso dá menos de 5 min.
+- **Pedido atendido ao começar a resolver**, com uma festa por falta. Volta se a obra parar 10 min, se as obras segurarem 20 min sem nada pronto, ou se acabarem e a falta continuar. O tempo ignorado só zera quando a falta acaba.
+- **Lenhador e pedra:** ida até a fonte mais o dobro da distância dela até o armazém que deve receber.
+
+| Lenhadores espalhados de 30 a 85 m, armazém com pouca vaga (sementes 5 e 9) | Antes | Soma simples | Volta em dobro (ficou) |
+|---|---:|---:|---:|
+| Árvore escolhida, distância até o armazém | 52 e 54 m | 38 e 40 m | 27 m |
+| Escolhas a mais de 50 m do armazém | 54 e 64% | 22% | 0% |
+| Caminho inteiro (ida e volta) | 63 e 65 m | 56 e 59 m | 52 m |
+| Pedra a mais de 50 m | 27 e 31% | 18 e 25% | 18 e 22% |
+
+Cortando sem parar por 20 min, com 30 lenhadores, a madeira entregue é a mesma. Com 300 moradores, o custo do passo não mudou.
+
+| Partida de 75 min construindo só pelo que a árvore pede (sementes 17 e 42) | Resultado |
+|---|---|
+| 40 moradores | 57 min |
+| Festas | 9 |
+| Tempo com pedido na árvore | 12 e 16 min |
+| Sem comida | 14 a 15 min |
+
+Quem planta antes da falta não passa fome, e a árvore pediu comida por 2 min. Quem espera o pedido passa: um campo novo leva uns 10 min pra dar comida e o pedido aparece uns 5 min antes do zero.
+
 ## Árvore do Eclipse (25 dez)
 
 Ideia e arte do GPTÉCO, modelo e ligação pelo Claude. Só aparência, sem mudar o save. Estágios, enfeites e peso na [ideia 24](ideias/24-arvore-dos-desejos.md#árvore-do-eclipse).

@@ -164,6 +164,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | ALD-12 | (55) Arremessar devagar e forte na grama → cai de frente pro lado do arremesso (cambalhota se forte), levanta e volta à rotina; soltar parado não derruba; salvar com alguém caído volta em pé | OK 21/12 | |
 | ALD-13 | (56) Bola de fogo em aldeão longe da água → zigue-zague com chamas 4–6 s, apaga e volta; perto de poço/lago corre pra água; chuva apaga na hora | OK 21/12 | |
 | ALD-14 | Arremessar um aldeão forte morro acima, contra encosta íngreme, e olhar de lado → no voo não atravessa o morro; deitado, o corpo inclina com a encosta e cabeça, tronco e pés ficam por cima do chão; levanta em pé, em cima da superfície. Repetir com árvore e pedra na mesma encosta → nada entra no chão | Não conferido | P#23 |
+| ALD-21 | Lenhadores passeando longe e o armazém com vaga → vão primeiro nas árvores perto do armazém, não na que está do lado deles; pedra igual | Auto OK 25/12 (armazens_test) | Ver na vila grande |
 
 ## Mão, árvores e pedras
 

@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Arquivo = preload("res://arquivo.gd")
+const Rotinas = preload("res://rotinas.gd")
 var sucesso := true
 
 func conferir(ok: bool, caso: String) -> void:
@@ -186,9 +187,62 @@ func testar() -> void:
 	await testar_tutu_cheio()
 	await testar_tutu_repetindo()
 	await testar_estrada_sem_acesso()
+	await testar_fonte_de_perto()
 	if sucesso:
 		print("TUDO OK")
 	quit(0 if sucesso else 1)
+
+# Jean, 25 dez: a árvore e a pedra de perto do armazém saem antes, mesmo com o lenhador passeando longe.
+func testar_fonte_de_perto() -> void:
+	var v = await ilha()
+	var r = v.rotinas
+	var a = v.armazens
+	var deposito: Vector2 = r.plano(a.inicial.position)
+	var m = r.moradores[0]
+	for pedra in [false, true]:
+		var tipo := "pedra" if pedra else "madeira"
+		var fontes: Array[Node3D] = r.fontes_livres(pedra)
+		# Só as que dão pra alcançar da praça.
+		var praca: Vector3 = v.solo_em(Vector3(v.construcao.CENTRO.x, 0, v.construcao.CENTRO.y))
+		fontes.assign(fontes.filter(func(n): return not r.calcular_rota(praca, n.position, "buscar", 1.0).is_empty()))
+		var ate := func(n): return r.plano(n.position).distance_to(deposito)
+		# Duas do mesmo lado da vila: de lados opostos, atravessar tudo pela de perto não compensa.
+		var perto: Node3D
+		var longe: Node3D
+		var ganho := 0.0
+		for x in fontes:
+			for y in fontes:
+				var g: float = 2.0 * (ate.call(y) - ate.call(x)) - r.plano(x.position).distance_to(r.plano(y.position))
+				if g > ganho:
+					ganho = g
+					perto = x
+					longe = y
+		conferir(ganho > 5.0, "%s: uma a %.0f m do armazém e outra a %.0f" % [tipo.capitalize(), ate.call(perto), ate.call(longe)])
+		# Ao lado da árvore de longe.
+		m.esperar()
+		m.corpo.position = v.solo_em(Vector3(r.perto(r.plano(longe.position), 1.5).x, 0, r.perto(r.plano(longe.position), 1.5).y))
+		var escolha := func() -> Node3D:
+			var duas: Array[Node3D] = [longe, perto]
+			var gente: Array[Rotinas.Morador] = [m]
+			r.orcamento = 10
+			r.tentativas.clear()
+			var ida: Array = r.ir_a_fonte(gente, duas, r.voltas_das_fontes(duas, tipo))
+			m.esperar()
+			r.ocupadas.clear()
+			return ida[1]
+		conferir(escolha.call() == perto, "%s: ao lado da de longe, escolhe a de perto do armazém" % tipo.capitalize())
+		# Um segundo armazém junto da de longe: agora é lá que a carga fica.
+		var outro := Node3D.new()
+		v.add_child(outro)
+		outro.position = longe.position
+		a.locais[outro] = {madeira = preload("res://saldo.gd").new("madeira", 100), pedra = preload("res://saldo.gd").new("pedra", 50)}
+		conferir(escolha.call() == longe, "%s: com um armazém com vaga ao lado dela, vale a de longe" % tipo.capitalize())
+		a.locais[outro][tipo].quantidade = a.locais[outro][tipo].limite
+		conferir(escolha.call() == perto, "%s: esse armazém encheu, volta a valer a de perto do outro" % tipo.capitalize())
+		a.locais.erase(outro)
+		outro.queue_free()
+	v.queue_free()
+	await process_frame
 
 # Item 5 (Rodada D): pátio com no máximo 2 pilhas de cada material por armazém; com tudo cheio
 # ninguém junta pilha; quem está carregando espera ou leva pra uma obra; ao abrir vaga, pátio primeiro.
