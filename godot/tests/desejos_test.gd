@@ -49,7 +49,7 @@ func soltar(v) -> void:
 
 func testar() -> void:
 	var args := OS.get_cmdline_user_args()
-	for caso in ["praca", "templo", "relogio", "comida", "casa", "criancas", "mensageiro", "dica", "eclipse", "aurora", "revisao", "cuidar", "salvar", "antigo"]:
+	for caso in ["praca", "templo", "relogio", "comida", "casa", "criancas", "mensageiro", "dica", "eclipse", "aurora", "revisao", "cuidar", "crise", "salvar", "antigo"]:
 		if args.is_empty() or caso in args:
 			await call("testar_" + caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -861,6 +861,96 @@ func testar_cuidar() -> void:
 		r.realojar()
 	passo.call(5.0)
 	conferir(r.sem_casa().is_empty() and not x.ativo and not x.cuidando and x.ignorado == 0.0, "Todos com casa: aí sim o tempo zera")
+	await soltar(v)
+
+# Achado do GPTÉCO (25 dez), em partida normal: ele esperou o pedido, fez dois campos e deu quatro agricultores. A comida
+# zerou por uns 3 min antes da primeira safra, e a árvore ficou calada.
+func testar_crise() -> void:
+	var v = await ilha(16)
+	var x = v.desejos.lista.comida
+	v.celeiros.consumindo = true
+	v.ciclo.hora = v.ciclo.INICIO
+	for m in v.rotinas.moradores:
+		if m.oficio == "agricultor":
+			v.oficios.dar(m, "")
+	var t := 0.0
+	while not x.ativo and t < 1200.0:
+		passar(v, 5.0, 0.1)
+		t += 5.0
+	conferir(x.ativo and v.celeiros.total() > 0, "Pede antes de a comida acabar (%.1f min, %d guardados)" % [t / 60.0, v.celeiros.total()])
+	for i in 2:
+		pronto(v, "Campo")
+	for m in v.rotinas.moradores.slice(0, 4):
+		v.oficios.dar(m, "agricultor")
+	var antes := 0.0
+	var trocas := 0
+	var estava := false
+	var zerada := 0.0
+	var calada := 0.0
+	var seguidos := 0.0
+	var festas := 0
+	v.desejos.festa = 0.0
+	passar(v, 5.0, 0.1)
+	conferir(not x.ativo and x.cuidando, "Campos e gente que bastam: sai da árvore")
+	antes = x.ignorado
+	# Uns 17 min: depois disso a vila já cresceu além dos dois campos, e o pedido novo é outra falta.
+	for i in 200:
+		passar(v, 5.0, 0.1)
+		festas += int(v.desejos.festa > 0.0)
+		v.desejos.festa = 0.0
+		trocas += int(x.ativo != estava)
+		estava = x.ativo
+		seguidos = seguidos + 5.0 if v.celeiros.total() == 0 else 0.0
+		zerada += 5.0 if v.celeiros.total() == 0 else 0.0
+		calada += 5.0 if seguidos > 30.0 and not x.ativo else 0.0
+	conferir(zerada > 60.0, "A comida zera antes da primeira safra (%.1f min)" % (zerada / 60.0))
+	conferir(calada == 0.0, "Com a comida em zero a árvore não fica calada (%.1f min calada)" % (calada / 60.0))
+	conferir(x.ignorado == antes and v.deus.alinhamento >= 0, "E não cobra nada de quem já resolveu (%d para %d s, alinhamento %d)" % [antes, x.ignorado, v.deus.alinhamento])
+	conferir(trocas == 2 and festas <= 1, "Aparece e sai uma vez só (%d trocas, %d festas)" % [trocas, festas])
+	conferir(not x.ativo and v.celeiros.total() > 0, "A safra chegou: sai (%d guardados)" % v.celeiros.total())
+	await soltar(v)
+	# Produção nova que ainda não basta, e obra andando: em zero, também aparece, sem cobrar enquanto ele age.
+	v = await ilha(16)
+	x = v.desejos.lista.comida
+	comida(v, 10)
+	conferencias(v, 20)
+	pronto(v, "Campo")
+	for m in v.rotinas.moradores:
+		v.oficios.dar(m, "agricultor" if m in v.rotinas.moradores.slice(0, 2) else "lenhador")
+	conferencias(v, 5)
+	conferir(x.cuidando and v.campos.sustentam() < 16, "Um campo que ainda não basta: tempo de uma safra")
+	antes = x.ignorado
+	comida(v, 0)
+	v.celeiros.crise = true
+	conferencias(v, 20)
+	conferir(x.ativo and x.ignorado == antes, "Zerou durante a safra: aparece sem cobrar")
+	conferencias(v, 560)
+	conferir(x.ativo and x.ignorado == antes, "Até o fim da safra, sem cobrar")
+	conferencias(v, 60)
+	conferir(x.ativo and x.ignorado > antes, "Passou a safra e não basta: cobra")
+	var o := comecar(v, "Campo")
+	conferencias(v, 5)
+	o.entregue = o.custo.duplicate()
+	conferencias(v, 5)
+	antes = x.ignorado
+	conferencias(v, 300)
+	conferir(x.ativo and x.ignorado == antes, "Outro campo em obra: continua à vista, sem cobrar")
+	conferencias(v, 400)
+	conferir(x.ativo and x.ignorado > antes, "Obra largada: volta a cobrar")
+	# Entregas pequenas no meio da crise não piscam o enfeite nem repetem a festa.
+	v.construcao.trabalhar(o, o.total)
+	for m in v.rotinas.moradores.slice(0, 4):
+		v.oficios.dar(m, "agricultor")
+	v.desejos.festa = 0.0
+	var sempre := true
+	festas = 0
+	for i in 30:
+		comida(v, 12 if i % 3 == 0 else 0)
+		conferencias(v, 5)
+		sempre = sempre and x.ativo
+		festas += int(v.desejos.festa > 0.0)
+		v.desejos.festa = 0.0
+	conferir(sempre and festas == 0, "Entregas de 12 que acabam logo: o trigo fica firme na árvore")
 	await soltar(v)
 
 # --- Save --------------------------------------------------------------------------------------------

@@ -32,11 +32,13 @@ Cortando sem parar por 20 min, com 30 lenhadores, a madeira entregue é a mesma.
 | Partida de 75 min construindo só pelo que a árvore pede (sementes 17 e 42) | Resultado |
 |---|---|
 | 40 moradores | 57 min |
-| Festas | 9 |
-| Tempo com pedido na árvore | 12 e 16 min |
-| Sem comida | 14 a 15 min |
+| Festas | 8 e 9 |
+| Tempo com pedido na árvore | 22 min |
+| Sem comida | 6,5 a 7 min |
 
-Quem planta antes da falta não passa fome, e a árvore pediu comida por 2 min. Quem espera o pedido passa: um campo novo leva uns 10 min pra dar comida e o pedido aparece uns 5 min antes do zero.
+**Achado do GPTÉCO (🔴, corrigido no mesmo dia):** com dois campos novos crescendo, a comida zerava por uns 4 min com a árvore calada, porque a folga da safra valia mais que a crise. Agora comida em zero sempre aparece. Antes disso, a partida acima passava 14 a 15 min sem comida.
+
+Quem planta antes da falta não passa fome, e a árvore nem pede comida. Quem espera o pedido passa: um campo novo leva uns 10 min pra dar comida e o pedido aparece uns 5 min antes do zero.
 
 ## Árvore do Eclipse (25 dez)
 

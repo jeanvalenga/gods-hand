@@ -12,7 +12,8 @@
 - Dois desejos ignorados não somam: vale só o maior. A árvore não pode ser demolida.
 - **Começou a resolver, conta como atendido (Jean, 25 dez):** obra avançando, produção maior ou gravidez fazem a árvore florescer e o pedido sair. Uma festa por falta. A frase "Eles já viram que você está cuidando disso" saiu.
 - **O pedido volta** se a obra ficar 10 min sem material nem martelada, se as obras já tiverem segurado 20 min ao todo sem nenhuma ficar pronta, ou se elas acabarem e a falta continuar. O tempo ignorado fica guardado e só zera quando a falta acaba de verdade.
-- **Comida com campos e agricultores que bastam:** a árvore não pede, a não ser que o celeiro chegue a zero. Aí o pedido aparece sem contar tempo ignorado.
+- **Comida com campos e agricultores que bastam:** a árvore não pede.
+- **Comida em zero:** o trigo aparece sempre, até haver uns 6 min guardados, mesmo com campo em obra ou safra a caminho. Enquanto o jogador resolve, não conta tempo ignorado.
 
 ## Modelo
 

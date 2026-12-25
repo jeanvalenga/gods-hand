@@ -144,7 +144,8 @@ func conferir(dt: float) -> void:
 		if not faz_sentido(d.nome):
 			tirar(d, false)
 			continue
-		if resolvendo(d, dt):
+		var agindo := resolvendo(d, dt)
+		if agindo and not comida_zerou(d):
 			d.vontade = 0.0
 			if d.ativo:
 				cuidar(d)
@@ -155,8 +156,8 @@ func conferir(dt: float) -> void:
 			if d.vontade >= VONTADE:
 				pendurar(d)
 			continue
-		if d.nome == COMIDA and basta():
-			# Os campos já sustentam todos, mas a comida acabou: o pedido fica à vista, sem cobrar nada.
+		if agindo:
+			# Ele já está resolvendo, mas a comida acabou: o pedido fica à vista, sem cobrar nada.
 			continue
 		var dias: Array = PENA[d.nome]
 		pena = maxf(pena, dias[mini(int(d.ignorado / DIA), dias.size() - 1)] * dt / DIA)
@@ -232,7 +233,7 @@ func pedir(d: Desejo) -> void:
 		CRIANCAS:
 			d.nascidas = 0
 			d.meta = clampi(ceili(v.rotinas.moradores.size() / GENTE_POR_CRIANCA), 1, 6)
-	if resolvendo(d, 0.0):
+	if resolvendo(d, 0.0) and not comida_zerou(d):
 		d.vontade = 0.0
 		d.cuidando = true
 	else:
@@ -278,15 +279,19 @@ func despendurar(d: Desejo) -> void:
 		mensageiro.disponivel_em = minf(mensageiro.disponivel_em, v.rotinas.relogio)
 		mensageiro = null
 
-# O jogador começou a resolver? Enquanto sim, o pedido fica fora da árvore e o relógio, parado.
+# Do primeiro zero até haver uns minutos guardados, a falta aparece mesmo com ele resolvendo (GPTÉCO, 25 dez): nada mais
+# na tela conta que a comida acabou. A `crise` tem folga própria, então o enfeite não pisca a cada entrega.
+func comida_zerou(d: Desejo) -> bool:
+	return d.nome == COMIDA and v.celeiros.crise
+
+# O jogador começou a resolver? Enquanto sim, o relógio fica parado e o pedido, fora da árvore (menos em `comida_zerou`).
 func resolvendo(d: Desejo, dt: float) -> bool:
 	if d.nome == CRIANCAS:
 		return v.familias.gravidas() > 0
 	if d.nome == COMIDA:
 		var folga := d.carencia > 0.0
 		d.carencia = maxf(0.0, d.carencia - dt)
-		# Campos e gente bastando no papel, mas a comida chegou a zero: a falta é de verdade.
-		if folga or (basta() and not v.celeiros.crise):
+		if folga or basta():
 			return true
 	elif d.carencia > 0.0 and v.construcao.obras.any(func(o): return o.tipo == "Casa"):
 		if not v.rotinas.noite:
