@@ -51,6 +51,9 @@ const FOLGA_ACIMA := 0.35
 # Volume da caixa local na escala do mundo. Girar a pedra não altera o peso.
 const VOLUME_MAXIMO := 12.0
 
+# Quanto a base do feixe fica abaixo do meio da palma aberta.
+const NA_PALMA := 0.55
+
 func peso_da_pedra(objeto: Node3D, caixa: AABB) -> float:
 	if objeto.has_meta("peso_lenha"):
 		return objeto.get_meta("peso_lenha")
@@ -177,12 +180,15 @@ func pegar(objeto: Node3D, fogo: bool, caixa: AABB) -> void:
 	var tipo := objeto.scene_file_path.get_file().get_basename()
 	if objeto.has_meta("peso_lenha"):
 		tipo = "pedra"
-	forma = 2 if fogo else (1 if tipo == "pedra" else 0)
+	# O trigo vai em pé na palma aberta, como a chama: por baixo da mão ele nem aparecia.
+	var na_palma := objeto.has_meta("na_palma")
+	forma = 2 if fogo or na_palma else (1 if tipo == "pedra" else 0)
 	largura = [0.65,0.95,1.0][forma]
 	tamanho = objeto.scale.x
 	altura = 0
-	if fogo:
+	if fogo or na_palma:
 		tamanho = 1
+		altura = 0.0 if fogo else NA_PALMA
 	elif tipo == "pedra":
 		altura = caixa.get_center().y * objeto.scale.y
 	elif tipo == "aldeao":
@@ -196,7 +202,7 @@ func pegar(objeto: Node3D, fogo: bool, caixa: AABB) -> void:
 # A pilha na mão cresceu ou diminuiu: só o peso e a altura mudam, sem pegar de novo.
 func medir(objeto: Node3D, caixa: AABB) -> void:
 	peso = peso_da_pedra(objeto, caixa)
-	altura = caixa.get_center().y * objeto.scale.y
+	altura = NA_PALMA if objeto.has_meta("na_palma") else caixa.get_center().y * objeto.scale.y
 
 # Item 2: quanto a mão precisa subir, no ponto alvo, pra parte de baixo dela (da ponta ao punho) e do que
 # ela segura ficar acima do chão, dos telhados, das árvores, das pedras e das pilhas. Com algo aceso pra

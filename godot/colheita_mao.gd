@@ -12,9 +12,9 @@ const Campos = preload("res://campos.gd")
 const SEGURAR := 0.3
 # Até este tanto de tela (pixels) a mão conta como parada. Passou disso antes da hora, é arrasto.
 const FOLGA := 7.0
-const VOO := 0.55
-const ESPIGAS := 40
-const POR_UNIDADE := 3
+const VOO := 0.75
+const ESPIGAS := 64
+const POR_UNIDADE := 8
 
 var v: Node3D
 # Apertou de mão vazia num campo dourado: ainda pode virar cópia (soltou logo ou arrastou) ou colheita (segurou).
@@ -91,7 +91,7 @@ func colher(dt: float, chao: Variant) -> void:
 		medir()
 	for i in mini(colhido * POR_UNIDADE, ESPIGAS - voando.size()):
 		var p: Vector2 = c.centro + Vector2(randf_range(-c.meia.x, c.meia.x), beira).rotated(-c.giro)
-		voando.append({de = Vector3(p.x, c.no.position.y + 0.6, p.y), t = -randf() * 0.25, giro = randf() * TAU})
+		voando.append({de = Vector3(p.x, c.no.position.y + 0.6, p.y), t = -randf() * 0.55, giro = randf() * TAU})
 
 # O primeiro feixe entra na mão como uma pilha pega do chão dali: é pra lá que ela volta se o jogo fechar.
 func pegar(chao: Vector3, qtd: int) -> void:
@@ -177,7 +177,7 @@ func animar(real: float) -> void:
 	if lote == null:
 		var nenhuma: Array[Transform3D] = []
 		nenhuma.resize(ESPIGAS)
-		lote = Campos.lote_de_malhas("EspigasNoAr", Campos.tufo(2, 0.5, 0.035, Color("a07f2e"), Color("d9b44c"), 0.24, 0.08), nenhuma)
+		lote = Campos.lote_de_malhas("EspigasNoAr", Campos.tufo(4, 0.6, 0.04, Color("a07f2e"), Color("d9b44c"), 0.26, 0.22), nenhuma)
 		v.add_child(lote)
 	for e in voando:
 		e.t += real / VOO
@@ -189,7 +189,7 @@ func animar(real: float) -> void:
 		var s: float = e.t * e.t * (3.0 - 2.0 * e.t)
 		var p: Vector3 = e.de.lerp(v.mao.ponto, s) + Vector3.UP * sin(PI * s) * 1.1
 		var b := Basis(Vector3.UP, e.giro + 5.0 * s) * Basis(Vector3.RIGHT, 1.3 * s)
-		lote.multimesh.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * lerpf(1.0, 0.6, s)), p))
+		lote.multimesh.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * lerpf(1.25, 0.8, s)), p))
 		i += 1
 	lote.multimesh.visible_instance_count = i
 	lote.visible = i > 0

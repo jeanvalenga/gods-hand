@@ -116,6 +116,8 @@ func criar(p: Vector3, qtd: int, patio := false, tipo := "madeira") -> MeshInsta
 	n.name = {"madeira": "Lenha", "pedra": "Pedras", "trigo": "Trigo"}[tipo]
 	n.position = p
 	n.set_meta("patio", patio)
+	if tipo == "trigo":
+		n.set_meta("na_palma", true)
 	v.add_child(n)
 	pilhas[n] = Saldo.new(tipo, LIMITES[tipo], {tipo: qtd})
 	atualizar(n)
