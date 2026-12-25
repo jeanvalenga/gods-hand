@@ -253,8 +253,9 @@ func cuidar(d: Desejo) -> void:
 func tirar(d: Desejo, foi_atendido: bool) -> void:
 	# Quem nem chegou a ver o enfeite não vê a festa.
 	# Nem festa por casa que sobrou porque alguém morreu.
-	if foi_atendido and d.pendurado and (d.nome != CASA or d.resolveu):
+	if foi_atendido and d.pendurado and not d.festejou and (d.nome != CASA or d.resolveu):
 		festejar()
+		d.festejou = true
 	despendurar(d)
 	d.cuidando = false
 	d.vontade = 0.0
@@ -660,6 +661,8 @@ func restaurar(d: Variant) -> void:
 			if um.has(chave):
 				x.set(chave, um[chave])
 		x.cuidando = x.cuidando and not x.ativo
+		# Save de antes desta regra: abrir não solta festa por pedido que já estava sendo resolvido.
+		x.festejou = um.get("festejou", x.ativo)
 		x.pendurado = x.ativo
 		x.tamanho = 1.0 if x.ativo else 0.0
 		x.desbote = x.nivel()

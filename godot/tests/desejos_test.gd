@@ -353,7 +353,25 @@ func testar_comida() -> void:
 	v.celeiros.crise = false
 	comida(v, 150)
 	conferencias(v, 5)
-	conferir(not x.ativo and not x.cuidando and x.ignorado == 0.0 and v.desejos.festa > 0.0, "Comida de volta: o enfeite sai, a árvore floresce e o tempo zera")
+	conferir(not x.ativo and not x.cuidando and x.ignorado == 0.0 and v.desejos.festa == 0.0, "Comida de volta: o enfeite sai e o tempo zera, sem outra festa pela mesma falta")
+	# Vila que oscila entre 5 e 10 min de comida: a festa não se repete.
+	for m in v.rotinas.moradores:
+		if m.oficio == "agricultor":
+			v.oficios.dar(m, "lenhador")
+	x.zerar()
+	var festas := 0
+	for i in 5:
+		v.desejos.festa = 0.0
+		comida(v, 19)
+		conferencias(v, 60)
+		conferir(x.ativo, "Oscilou pra baixo: pede")
+		comida(v, 41)
+		conferencias(v, 60)
+		festas += int(v.desejos.festa > 0.0)
+	conferir(festas == 1, "Cinco oscilações em 10 min, uma festa (%d)" % festas)
+	for m in v.rotinas.moradores.slice(0, 4):
+		v.oficios.dar(m, "agricultor")
+	x.zerar()
 	# Com os campos bastando, a comida baixa sem chegar a zero: a árvore nem pede.
 	v.desejos.festa = 0.0
 	comida(v, 10)
@@ -845,6 +863,9 @@ func testar_salvar() -> void:
 		velho.cidades[0].desejos[nome].erase("festejou")
 	w = await reabrir(velho)
 	conferir(w.desejos.lista.comida.ativo and not w.desejos.lista.comida.cuidando and w.desejos.lista.comida.ignorado == d.cidades[0].desejos.comida.ignorado, "Save de antes abre com o pedido na árvore")
+	comida(w, 200)
+	conferencias(w, 5)
+	conferir(not w.desejos.lista.comida.ativo and w.desejos.festa == 0.0, "E ele sai sem festa ao abrir")
 	await soltar(w)
 	for ruim in [3, {comida = {}}, {comida = d.cidades[0].desejos.comida.merged({cuidando = 1}, true)}, {comida = d.cidades[0].desejos.comida.merged({festejou = "x"}, true)}, {comida = d.cidades[0].desejos.comida.merged({ignorado = NAN}, true)}, {comida = d.cidades[0].desejos.comida.merged({ativo = 1}, true)}, {lugar = "a"}, {moradia = d.cidades[0].desejos.moradia.merged({marca = -1}, true)}]:
 		var e := d.duplicate(true)
