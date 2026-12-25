@@ -352,6 +352,9 @@ Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, 
 
 ### Sugestões aguardando aprovação do Jean
 
+- [ ] **Tutu não devia gastar o alinhamento do jogador** (árvore, 25 dez) · Quando o Tutu arremessa alguém por conta própria, `avora.pousar` cobra o ato "arremesso" do deus. Sem o jogador tocar em nada são entre -6 e -14% por hora (medido: -9% em 40 min e -7% em 75), contra -0,6% de ignorar a árvore a partida inteira. Sugestão: não cobrar arremesso do Tutu, ou cobrar um décimo.
+- [ ] **Rezador** (Jean, 25 dez, nome em aberto) · Profissão que reza o dia todo; aí quem não tem profissão reza menos. Futuro, depois da Essência v1.
+- [ ] **Árvore do Eclipse** (GPTÉCO, 25 dez) · A mesma árvore mudando conforme o alinhamento, em [ideias/24](ideias/24-arvore-dos-desejos.md#futuro-não-implementar-agora).
 - [ ] **Despedida de quem morre** (4F, 24 dez) · Hoje quem morre em casa some com um recado. Uma luz pequena subindo do telhado, e um cemitério simples mais pra frente, dariam peso à perda.
 - [ ] **Idoso rezando mais** (4F, 24 dez) · O idoso sem ofício podia ir mais ao templo e render um pouco de fé: dá utilidade a quem não trabalha. Hoje ele reza como os outros.
 - [x] **"Falta casa" menos insistente** (4F, 24 dez) · Quem decide parar de crescer com a vila cheia fica com o aviso aceso uns 60% do tempo. Sugestão: depois dos 40, mostrar de vez em quando, como o "cresce devagar". **Resolvido em 25 dez:** o aviso agora é "mais grávidas que camas", e vila cheia não para mais.

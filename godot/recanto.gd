@@ -98,7 +98,7 @@ func remover(n: Node3D) -> void:
 
 # Já existe um, pronto ou em obra?
 func existe() -> bool:
-	return predio != null or vila.construcao.obras.any(func(o): return o.tipo == TIPO)
+	return vila.construcao.ja_tem(TIPO)
 
 func acender(noite: float) -> void:
 	if predio == null:

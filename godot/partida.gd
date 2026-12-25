@@ -432,11 +432,11 @@ func mostrar_praca(dt: float) -> void:
 	relogio_menu += dt
 	var centro: Vector2 = vila.construcao.CENTRO + vila.construcao.PRACA.get_center().rotated(-0.55)
 	var tamanho: float = vila.construcao.PRACA.size.x / 30.0
-	var foco := Vector3(centro.x, vila.get_node("Templo").position.y + 2, centro.y)
+	var foco := Vector3(centro.x, vila.centro_da_praca().y + 2, centro.y)
 	vila.camera.look_at_from_position(foco + Vector3(34,23,11).rotated(Vector3.UP, relogio_menu * 0.045), foco)
 	for i in passeio.size():
 		var pessoa := passeio[i]
-		# Item 1: na praça de 70% o templo chega mais perto do centro; a roda fica do lado de fora dele.
+		# Item 1: na praça de 70% a árvore (ou o templo) chega mais perto do centro; a roda fica do lado de fora dele.
 		var raio := 12.5 + (i % 2) if tamanho >= 1.0 else 12.3 + 0.4 * (i % 2)
 		var sentido := 1 if i % 2 else -1
 		# Escala B: passada menor, mesma cadência.
@@ -489,7 +489,7 @@ func _physics_process(dt: float) -> void:
 	if falhou:
 		return
 	if not carregado:
-		if vila.solo_em(vila.get_node("Templo").position) == null:
+		if vila.solo_em(vila.centro_da_praca()) == null:
 			# A física responde em um ou dois passos. Sem chão depois de tantos, a ilha veio quebrada.
 			passos_sem_chao += 1
 			if passos_sem_chao > ESPERA_DO_CHAO:

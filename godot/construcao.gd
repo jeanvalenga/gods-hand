@@ -638,7 +638,7 @@ func copiar(p: Vector3) -> bool:
 		obra = {}
 		if alvo and (ficha_de(alvo).mira_no_chao or not cobre_a_vista(alvo, p)):
 			alvo = null
-	# O recanto é um só: clicar nele não copia nada.
+	# Recanto e templo são um só: clicar neles não copia nada.
 	if (alvo and ficha_de(alvo).unico) or (not obra.is_empty() and fichas[obra.tipo].unico):
 		return false
 	if alvo:
@@ -774,7 +774,7 @@ func livre(p: Vector2, margem: float, estrada: bool, com_campos := true) -> bool
 
 # Jean, 23 dez: a caixa de `fixos` é alinhada ao mundo. Com o prédio girado, os cantos dela avançam uns
 # 0,5 m por cima da grama e da rua ao lado, e a estrada era recusada onde não havia nada. A estrada
-# confere o lote quadrado de verdade, girado com o prédio (pronto ou em obra). Templo, poço, depósito
+# confere o lote quadrado de verdade, girado com o prédio (pronto ou em obra). Templo antigo, árvore, poço, depósito
 # inicial e Tutu não têm lote girado: vale a caixa.
 func encosta_no_lote(fixo: Rect2, p: Vector2, margem: float) -> bool:
 	var dono := dono_do_lote(fixo)
@@ -807,6 +807,11 @@ func dono_do_lote(fixo: Rect2) -> Array:
 			return [obra.modelo, fichas[obra.tipo]]
 	return []
 
+# Construção que é uma só por cidade: já existe, pronta ou em obra? O templo do save antigo conta.
+const TEMPLO := "Templo"
+func ja_tem(qual: String) -> bool:
+	return qual in prontos.values() or obras.any(func(o): return o.tipo == qual) or (qual == TEMPLO and vila.templo != null)
+
 func validar_predio(p: Vector3) -> bool:
 	var centro := Vector2(p.x,p.z)
 	var rua := CENTRO
@@ -817,8 +822,8 @@ func validar_predio(p: Vector3) -> bool:
 			rua = q
 			menor = centro.distance_to(q)
 	molde.position = p
-	if fichas[tipo].unico and vila.recanto.existe():
-		motivo_predio = tr("MOTIVO_UM_RECANTO")
+	if fichas[tipo].unico and ja_tem(tipo):
+		motivo_predio = tr("MOTIVO_UM_TEMPLO" if tipo == TEMPLO else "MOTIVO_UM_RECANTO")
 		return false
 	var h: float = fichas[tipo].raio
 	# Escala B: h é o raio no espaço do modelo (o transform do molde já encolhe); hm, no mundo.
@@ -879,7 +884,7 @@ func validar_predio(p: Vector3) -> bool:
 	var alturas := PackedFloat32Array()
 	# 3C: o campo é bem maior que uma casa. Com 7 × 7 pontos, uma estrada de 1,3 m passaria entre eles;
 	# com 13 × 13 (a cada ~0,8 m) ela sempre cai perto de um ponto.
-	var passos := 6 if fichas[tipo].raio_mundo() > 3.0 else 3
+	var passos := maxi(6, ceili(hm / 0.8)) if hm > 3.0 else 3
 	for x in range(-passos,passos+1):
 		for z in range(-passos,passos+1):
 			var q := centro + (Vector2(x,z)*hm/passos).rotated(-molde.rotation.y)
@@ -2324,6 +2329,9 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 				vila.celeiros.registrar(n)
 			elif obra.tipo == vila.recanto.TIPO:
 				vila.recanto.registrar(n, obra.lote)
+			elif obra.tipo == TEMPLO:
+				vila.templo = n
+				vila.ceu.iluminar_templo(n)
 			elif obra.tipo == vila.campos.TIPO:
 				# 3C: pronto, o campo começa no broto (nem a obra nem ele bloqueiam a passagem). 3E: o
 				# primeiro da partida, já verde.

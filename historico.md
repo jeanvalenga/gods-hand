@@ -2,6 +2,24 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Árvore dos Desejos e templo construído (25 dez)
+
+Ideia do Jean, arte e regras fechadas com o GPTÉCO. Pelo Claude, com revisão separada (2 🔴 e 5 🟡, todos corrigidos antes de subir).
+
+- **Praça:** jogo novo começa com a árvore no lugar do templo. O martelo recusa. Save antigo fica com o templo e ganha a árvore ao lado da praça.
+- **Desejos:** comida (o aviso do celeiro aceso), casa (gente sem casa) e crianças (15 min de comida ou celeiro com 60%, produção que sustenta, ninguém sem casa; 1 a 6 nascimentos, um a cada 12 moradores; de novo só depois de um dia). Um aldeão que passeia vai pendurar; se ninguém puder, o enfeite aparece sozinho.
+- **Ignorado:** o enfeite desbota, a copa seca e o alinhamento desce por dia: 0, 0,10, 0,25 e 0,50% (crianças 0, 0 e 0,05%). Só o maior conta. Atendido, floresce por 14 s.
+- **Templo:** 20 madeiras, 12 pedras, um por vila, 0,30 de fé por segundo por pessoa. Santuário e totem, 0,18. Sem nenhum dos três, ninguém reza.
+- **Preto preventivo:** `max` antes do `pow(COLOR.rgb, ...)` em grama, folhagem e chão.
+
+| Partida simulada (75 min, sementes 17 e 42) | 40 moradores | Vitória | Pena da árvore |
+|---|---:|---:|---:|
+| Segue os avisos e faz o templo com 18 moradores | 57 min | 57 min | 0 |
+| Não faz nada (comida ignorada por 69 min) | não chega | não | -0,59% |
+| Só faz filho, nenhuma casa (casa ignorada por 67 min) | 30 a 36 min | não | -0,52% |
+
+**Achado, anterior a esta rodada:** o Tutu arremessando gente por conta própria pesa no alinhamento do jogador. Sem o jogador tocar em nada, -9% em 40 min na e061fea. Está nas [sugestões](backlog.md#sugestões-aguardando-aprovação-do-jean).
+
 ## Nascimento sem limite de casa (25 dez)
 
 Pedido do Jean, regras fechadas com o GPTÉCO. Pelo Claude, com revisão separada (sem 🔴).

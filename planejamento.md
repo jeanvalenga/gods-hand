@@ -213,6 +213,12 @@ Jean decidiu; o GPTÉCO e o Claude propuseram os números. **Provisório** quer 
 
 **Ilha introdutória (Jean, 23 dez).** Ilha 0, O Despertar: prólogo e tutorial dentro do mundo, antes da campanha. Começa com 8 moradores e termina com 10, porque o objetivo é ensinar, não crescer. Entra depois da Fase 4, das construções pendentes da Alpha (2.3 a 2.7) e do balanceamento; narrativa e cinemáticas vêm em seguida. Conteúdo na [ideia 23](ideias/23-ilha-introdutoria.md).
 
+### Árvore dos Desejos e templo (25 dez)
+
+- A praça começa com a Árvore dos Desejos. O templo virou construção básica, liberada desde o começo, fora do Livro da Criação.
+- Fé: templo 0,30 por segundo, santuário e totem 0,18. Sem lugar de oração ninguém reza, e na árvore também não.
+- Desejo ignorado mexe pouco no alinhamento e nunca dá prêmio. Regras em [ideias/24](ideias/24-arvore-dos-desejos.md).
+
 ## Progressão e economia
 
 Decisões aprovadas pelo Jean em 18 dez, discutidas entre ele, o GPT e o Claude. Princípio: **planejar grande, implementar pequeno.**
@@ -421,6 +427,7 @@ Ao ativar a economia, testar a primeira oficina sem exigir tábuas que só ela p
 - [ ] Feature futura (pedido do Jean, 17 dez): ilha inicial com layout aleatório, com posição das casas e direção das estradas sorteadas. Regras: a praça sempre no centro, as estradas sempre ligadas a ela, as casas viradas para a rua. Usar uma semente (código) para dar para repetir uma ilha de que o jogador gostou.
 - [ ] **Mapas aleatórios (decidido com o Jean em 19 dez, depois da Alpha 0.1).** O modo história mantém os mapas feitos à mão. Mapas aleatórios só num modo livre separado, com a ilha gerada por semente. Meio-termo possível na história: o desenho da ilha fixo, com os detalhes variando (árvores, pedras e missões secundárias). A ilha gerada tem que ser jogável: praça plana e caminho até a água. Isto substitui a ideia de 17 dez para a ilha inicial da história.
 - [ ] Publicar na Steam (pedido do Jean, 16 dez; depois das fases): empacotar como instalável (Electron ou Tauri), three.js e arquivos dentro do pacote pra rodar offline, conferir licença de tudo (inclusive o modelo do aldeão), Steamworks (conquistas, save na nuvem) e página da loja. A conta de desenvolvedor e a taxa são do Jean.
+- [ ] **Versão pra celular (Jean, 25 dez) · possibilidade bem remota.** Só segue se o jogo render na Steam. Android primeiro; iPhone precisa de Mac pra gerar. Exige aliviar o peso e o limite de aldeões, trocar mouse e teclado por toque e refazer os menus maiores. Nada pra implementar agora.
 
 
 ## Hipóteses para balancear com o Jean

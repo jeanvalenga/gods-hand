@@ -294,6 +294,7 @@ func dar_a_luz(m) -> void:
 	esperar_por(m, descanso(m.filhos) + FORMAR)
 	# Sem cama na vila, o bebê aparece na porta, não dentro da casa onde a mãe dorme.
 	nascer(casa_do_bebe(m), pais, null, v.rotinas.frente_da_casa(m) if m.estado == "em_casa" else m.corpo.position)
+	v.desejos.nasceu()
 
 # A casa da mãe; cheia (casa demolida, vila lotada), a mais perto com cama e adulto; sem nenhuma, fica sem casa.
 func casa_do_bebe(m) -> Node3D:

@@ -10,7 +10,7 @@ void vertex() {
 	mundo = VERTEX;
 	normal_mundo = NORMAL;
 	// A pintura da ilha está em sRGB.
-	pintura = pow(COLOR.rgb, vec3(2.2));
+	pintura = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 }
 
 void fragment() {

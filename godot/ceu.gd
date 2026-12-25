@@ -157,7 +157,9 @@ func _ready() -> void:
 	sol = vila.get_node("Sol")
 	montar_estrelas()
 	montar_lua()
-	montar_templo()
+	preparar_templo()
+	if vila.templo:
+		iluminar_templo(vila.templo)
 	var shader := Shader.new()
 	shader.code = SHADER_JANELA
 	material_janela.shader = shader
@@ -210,13 +212,24 @@ func montar_lua() -> void:
 	lua.custom_aabb = AABB(Vector3.ONE * -TAMANHO_LUA * 2, Vector3.ONE * TAMANHO_LUA * 4)
 	add_child(lua)
 
-func montar_templo() -> void:
-	var templo: Node3D = vila.get_node_or_null("Templo")
-	if templo == null:
-		return
-	var shader := Shader.new()
-	shader.code = SHADER_TEMPLO
-	brilho_templo.shader = shader
+# Os materiais existem mesmo sem templo: são preparados na abertura (aquecimento.gd).
+func preparar_templo() -> void:
+	brilho_templo.shader = Shader.new()
+	brilho_templo.shader.code = SHADER_TEMPLO
+	material_mancha.shader = Shader.new()
+	material_mancha.shader.code = SHADER_MANCHA
+	var plano := PlaneMesh.new()
+	plano.size = Vector2.ONE * 30.0
+	mancha_templo.name = "LuzDoTemplo"
+	mancha_templo.mesh = plano
+	mancha_templo.material_override = material_mancha
+	mancha_templo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mancha_templo.visible = false
+	add_child(mancha_templo)
+
+# O templo ficou pronto (ou já vinha no save antigo).
+func iluminar_templo(templo: Node3D) -> void:
+	apagar_templo()
 	for parte: MeshInstance3D in templo.find_children("*", "MeshInstance3D", true, false):
 		var copia := MeshInstance3D.new()
 		copia.name = "BrilhoDaNoite"
@@ -226,19 +239,13 @@ func montar_templo() -> void:
 		copia.visible = false
 		parte.add_child(copia)
 		copias_templo.append(copia)
-	var forma := shader.duplicate() as Shader
-	forma.code = SHADER_MANCHA
-	material_mancha.shader = forma
-	var plano := PlaneMesh.new()
-	plano.size = Vector2.ONE * 30.0
-	mancha_templo.name = "LuzDoTemplo"
-	mancha_templo.mesh = plano
-	mancha_templo.material_override = material_mancha
-	mancha_templo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mancha_templo.visible = false
-	add_child(mancha_templo)
 	var chao = vila.solo_em(templo.global_position)
 	mancha_templo.global_position = (chao if chao != null else templo.global_position) + Vector3.UP * 0.08
+
+# Demolido: as cópias afundam com ele e a mancha do chão some.
+func apagar_templo() -> void:
+	copias_templo.clear()
+	mancha_templo.visible = false
 
 func direcao_do_sol(arco: float) -> Vector3:
 	# Nasce de um lado, passa alto ao meio-dia e se põe do outro; no meio da manhã fica como era.
@@ -283,10 +290,11 @@ func atualizar(dt: float) -> void:
 	var templo := smoothstep(0.3, 0.9, escuro)
 	brilho_templo.set_shader_parameter("noite", templo)
 	material_mancha.set_shader_parameter("noite", templo)
-	mancha_templo.visible = templo > 0.001
+	mancha_templo.visible = templo > 0.001 and not copias_templo.is_empty()
 	for copia in copias_templo:
 		copia.visible = templo > 0.001
 	vila.recanto.acender(templo)
+	vila.desejos.anoitecer(templo)
 	vila.paisagem.material_mar.set_shader_parameter("tom", lerpf(1.0, MAR_DE_NOITE, escuro))
 	estrelas.visible = escuro > 0.2
 	lua.visible = escuro > 0.3

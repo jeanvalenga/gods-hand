@@ -93,7 +93,7 @@ func avisar_falta_de_fe() -> void:
 		var b: Button = barra.get_node(nome)
 		sobre = sobre or (b.disabled and b.get_global_rect().has_point(vila.cursor))
 	if sobre and c.tipo == "" and escolha == "":
-		c.aviso.text = tr("DICA_FALTA_FE") % ceili(CUSTO - vila.rotinas.fe)
+		c.aviso.text = tr("DICA_FALTA_FE" if vila.rotinas.tem_oracao() else "DICA_FALTA_FE_SEM_TEMPLO") % ceili(CUSTO - vila.rotinas.fe)
 		avisando_fe = true
 	elif avisando_fe:
 		avisando_fe = false
@@ -120,7 +120,7 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 				c.cancelar()
 				cancelar()
 				if vila.rotinas.fe < CUSTO:
-					c.aviso.text = tr("FALTA_FE_TEMPLO")
+					c.aviso.text = tr("FALTA_FE_TEMPLO" if vila.rotinas.tem_oracao() else "FALTA_FE_SEM_TEMPLO")
 				elif not repetir:
 					escolha = nome
 					c.aviso.text = tr("AVISO_CHUVA" if nome == "Chuva" else "AVISO_FOGO") + "   •   " + tr("ESC_CANCELA")
@@ -235,7 +235,7 @@ func brotar(centro: Vector3) -> bool:
 		var q := Vector2(p.x,p.z)
 		if not vila.chao_de_arvore(p):
 			continue
-		if q.distance_to(vila.rotinas.plano(vila.get_node("Templo").position)) < 9:
+		if [vila.desejos.no, vila.templo].any(func(n): return n != null and n.visible and q.distance_to(vila.rotinas.plano(n.position)) < 9):
 			continue
 		var arvore := ARVORE.instantiate() as Node3D
 		vila.add_child(arvore)

@@ -144,12 +144,12 @@ func sustentam() -> int:
 	return mini(cabem(), int(v.oficios.bracos_no_campo() * POR_AGRICULTOR))
 
 # Só pelos campos, sem contar a gente que trabalha neles.
-func cabem() -> int:
+func cabem(com_obras := true) -> int:
 	var soma := 0
 	for c in lista:
 		if c.alcancavel:
 			soma += alimenta(c.area())
-	for o in v.construcao.obras:
+	for o in (v.construcao.obras if com_obras else []):
 		if o.tipo == TIPO and o.entregue == o.custo:
 			soma += alimenta(em_obra[o.modelo].area())
 	return soma

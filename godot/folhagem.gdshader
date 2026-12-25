@@ -17,7 +17,7 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(textura, UV);
-	ALBEDO = t.rgb * pow(COLOR.rgb, vec3(1.25));
+	ALBEDO = t.rgb * pow(max(COLOR.rgb, vec3(0.0)), vec3(1.25));
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.4;
 	NORMAL = normalize(normal_da_vista);

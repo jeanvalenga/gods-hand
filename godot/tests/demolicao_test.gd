@@ -83,8 +83,8 @@ func testar() -> void:
 	var casas: Array = c.casas_em_ordem()
 
 	# Recusa: depósito inicial, templo e poço.
-	conferir(apontar(v, v.armazens.inicial).has("recusa") and apontar(v, v.get_node("Templo")).has("recusa") \
-		and apontar(v, v.get_node("Poco")).has("recusa"), "Templo, depósito inicial e poço recusam")
+	conferir(apontar(v, v.armazens.inicial).has("recusa") and apontar(v, v.desejos.no).has("recusa") \
+		and apontar(v, v.get_node("Poco")).has("recusa"), "Árvore dos Desejos, depósito inicial e poço recusam")
 
 	# Casa com 3 moradores e só 2 vagas livres nas outras.
 	var alvo: Node3D = casas[1]

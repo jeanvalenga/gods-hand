@@ -17,7 +17,7 @@ func _initialize() -> void:
 
 func ilha():
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 2
+	v.mapa = 3
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
@@ -68,7 +68,7 @@ func testar() -> void:
 	for a in m.abas_visiveis():
 		m.trocar_aba(a)
 		por_aba[a] = m.botoes.keys()
-	conferir(por_aba == {"Vila": ["Casa", "Armazém", "Celeiro", "Recanto do Tutu"], "Vegetação": ["Campo"], "Fé": ["Santuário", "Totem"], "Caminhos": ["Estrada"]}, "Cartões por aba %s" % [por_aba])
+	conferir(por_aba == {"Vila": ["Casa", "Armazém", "Celeiro", "Recanto do Tutu"], "Vegetação": ["Campo"], "Fé": ["Templo", "Santuário", "Totem"], "Caminhos": ["Estrada"]}, "Cartões por aba %s" % [por_aba])
 	tecla(v, KEY_B)
 	conferir(not m.aberto() and not c.barra.get_node("Construir").button_pressed, "B fecha o menu")
 	# Esc fecha sem abrir a pausa.
@@ -94,14 +94,14 @@ func testar() -> void:
 	# Jean, 22 dez: vermelho é só "não dá para construir aqui". Sem recurso o molde fica verde, em todos os tipos.
 	var verdes := []
 	var vermelhos := []
-	var ocupado = v.solo_em(v.get_node("Templo").position)
+	var ocupado = v.solo_em(v.desejos.no.position)
 	for tipo in c.fichas.keys().filter(func(t): return t != "Estrada"):
 		c.selecionar(tipo)
 		c.atualizar(ocupado)
 		if c.tinta.albedo_color.r > c.tinta.albedo_color.g:
 			vermelhos.append(tipo)
 		for k in 400:
-			c.atualizar(v.solo_em(v.get_node("Templo").position + Vector3.RIGHT.rotated(Vector3.UP, k * 2.4) * (18 + k * 0.1)))
+			c.atualizar(v.solo_em(v.desejos.no.position + Vector3.RIGHT.rotated(Vector3.UP, k * 2.4) * (18 + k * 0.1)))
 			if c.local_livre:
 				break
 		if c.local_livre and not c.valido and c.tinta.albedo_color.g > c.tinta.albedo_color.r:
@@ -113,7 +113,7 @@ func testar() -> void:
 	var copiou: bool = c.copiar(c.obras.back().modelo.position)
 	c.pendente = false
 	for k in 400:
-		c.atualizar(v.solo_em(v.get_node("Templo").position + Vector3.RIGHT.rotated(Vector3.UP, k * 2.4) * (18 + k * 0.1)))
+		c.atualizar(v.solo_em(v.desejos.no.position + Vector3.RIGHT.rotated(Vector3.UP, k * 2.4) * (18 + k * 0.1)))
 		if c.local_livre:
 			break
 	conferir(copiou and c.local_livre and c.tinta.albedo_color.g > c.tinta.albedo_color.r, "Cópia sem recurso também fica verde")
@@ -183,7 +183,7 @@ func testar() -> void:
 	conferir(not m.aberto(), "B não abre com algo na mão")
 	v.segurado = null
 	# Progressão: construção sem o conhecimento não aparece e a aba some.
-	for nome in ["Santuário", "Totem"]:
+	for nome in ["Templo", "Santuário", "Totem"]:
 		c.fichas[nome].conhecimento = "Fé antiga"
 	conferir(not "Fé" in m.abas_visiveis() and not "Santuário" in m.itens(), "Sem o conhecimento, Fé some do menu")
 	v.deus.conhecimentos.append("Fé antiga")

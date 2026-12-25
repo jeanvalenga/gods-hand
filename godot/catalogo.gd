@@ -85,6 +85,14 @@ static func predios() -> Dictionary[String, Ficha]:
 	var santuario := Ficha.new(Vector2i(8, 4), 1.8, 120, "santuario", criar_santuario)
 	var totem := Ficha.new(Vector2i(6, 6), 1.1, 90, "totem", criar_totem)
 	santuario.permite_oracao = true
+	# Templo (Jean, 25 dez): básico, liberado desde o começo, um por cidade. Antes já vinha na praça. É o que mais rende fé.
+	var templo := Ficha.new(Vector2i(20, 12), 7.0, 220, "", criar_templo)
+	templo.escala = Escala.TEMPLO
+	templo.permite_oracao = true
+	templo.frente = true
+	templo.unico = true
+	templo.aba = "Fé"
+	templo.descricao = "DESC_TEMPLO"
 	totem.permite_oracao = true
 	var armazem := Ficha.new(Vector2i(10,4),4.2,120,"",criar_armazem)
 	armazem.escala = Escala.ARMAZEM
@@ -121,7 +129,13 @@ static func predios() -> Dictionary[String, Ficha]:
 	campo.cor_da_laje = COR_TERRA
 	campo.mira_no_chao = true
 	campo.etapas = PackedVector2Array([Vector2(0, 0), Vector2(0.5, 0.3), Vector2(1, 1)])
-	return {"Casa": casa, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro, "Recanto do Tutu": recanto, "Campo": campo}
+	return {"Casa": casa, "Templo": templo, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro, "Recanto do Tutu": recanto, "Campo": campo}
+
+static func criar_templo() -> Node3D:
+	var n := escalar(preload("res://modelos/templo.glb").instantiate(), Escala.TEMPLO)
+	# "Templo" é o nome do que já vinha na praça, nos saves antigos.
+	n.name = "TemploConstruido"
+	return n
 
 static func criar_recanto() -> Node3D:
 	return preload("res://recanto_modelo.gd").criar()

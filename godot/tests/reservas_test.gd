@@ -50,7 +50,7 @@ func testar() -> void:
 	print("Sem fonte: descanso em casa ", ok)
 	for outro in r.moradores.slice(1, 14):
 		outro.estado = "rezar"
-		outro.alvo = v.get_node("Templo").position
+		outro.alvo = v.desejos.no.position
 	for i in 220:
 		r.atualizar(0.1)
 		# R4: pode sair para o tempo livre (passeio), nunca para ficar livre ou esperando à toa.

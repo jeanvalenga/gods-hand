@@ -1,5 +1,5 @@
 keys,pt_BR
-ATALHOS,1 Vila   2 Casa   3 Tutu   4 Templo   V Trocar casa   B Construir
+ATALHOS,1 Vila   2 Casa   3 Tutu   4 Árvore   V Trocar casa   B Construir
 CONTROLE_CANCELAR,Cancelar
 MENU_PRINCIPAL,Menu principal
 MENU_PRINCIPAL_TEXTO,A partida fica guardada no salvamento automático.
@@ -24,6 +24,7 @@ OBJ_CONCLUIDO,Concluído
 OBJ_LUME,Lume • %s
 OBJ_BRASA,Brasa • %s
 Casa,Casa
+Templo,Templo
 Santuário,Santuário
 Totem,Totem
 Estrada,Estrada
@@ -63,8 +64,10 @@ AVISO_INCLINACAO,Terreno muito inclinado
 FALTA_MADEIRA_OBRA,Falta madeira
 SEM_ACESSO_OBRA,Sem acesso
 CUSTO_FE,%d fé
-FALTA_FE_TEMPLO,Falta fé. Os aldeões geram fé rezando no templo.
-DICA_FALTA_FE,Falta fé: %d   •   os aldeões geram fé rezando no templo
+FALTA_FE_TEMPLO,Falta fé. Os aldeões geram fé rezando.
+FALTA_FE_SEM_TEMPLO,Falta fé. Construa um templo pros aldeões rezarem.
+DICA_FALTA_FE,Falta fé: %d   •   os aldeões geram fé rezando
+DICA_FALTA_FE_SEM_TEMPLO,Falta fé: %d   •   construa um templo pros aldeões rezarem
 AVISO_CHUVA,Clique onde deve chover
 AVISO_FOGO,Segure e arremesse a bola de fogo
 CRUEL,Cruel
@@ -228,6 +231,20 @@ DESC_ARMAZEM,Guarda madeira e pedra perto das obras.
 Recanto do Tutu,Recanto do Tutu
 DESC_RECANTO,"Onde o Tutu dorme à noite, cochila e brinca. Um por vila."
 MOTIVO_UM_RECANTO,A vila já tem um Recanto do Tutu
+MOTIVO_UM_TEMPLO,A vila já tem um templo
+DESC_TEMPLO,Onde os aldeões mais geram fé. Sem lugar de oração ninguém reza. Um por vila.
+ARVORE_DICA,Árvore dos Desejos
+ARVORE_SEM_DESEJO,A vila pendura aqui o que mais deseja. Agora não falta nada.
+ARVORE_DESEJOS,A vila deseja: %s
+DESEJO_TITULO,A vila deseja %s
+DESEJO_COMIDA,Comida
+DESEJO_COMIDA_DESC,O celeiro está ficando vazio. Mais campos e agricultores resolvem.
+DESEJO_CASA,Casa
+DESEJO_CASA_DESC,Tem gente dormindo na praça. Construa casas.
+DESEJO_CRIANCAS,Crianças
+DESEJO_CRIANCAS_DESC,A mesa está farta e a vila quer ouvir crianças correndo. Dê o ofício de reprodutor a mais gente.
+DESEJO_CUIDANDO,Eles já viram que você está cuidando disso.
+DESEJO_IGNORADO,O enfeite está desbotando. A vila se sente esquecida.
 DESC_CELEIRO,Guarda até 200 de comida. Sem comida ninguém nasce.
 DESC_CAMPO,"Trigo que cresce sozinho até ficar dourado. Agricultores colhem, levam pro celeiro e plantam de novo. Cada chuva adianta um estágio."
 OBRA_CAMPO_ARANDO,Arando a terra

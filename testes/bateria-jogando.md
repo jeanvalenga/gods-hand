@@ -219,6 +219,25 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | REC-09 | Demolir com ele dormindo → sai, a sobra fica e dá pra construir de novo | Auto OK 25/12 (recanto_test) | |
 | REC-10 | Salvar com ele dormindo ou brincando e abrir → continua na mesma pose; save antigo abre igual | Auto OK 25/12 (recanto_test) | |
 
+## Árvore dos Desejos e templo (25/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| ARV-01 | Novo jogo → a árvore no lugar do templo, a tecla 4 vai até ela, e o martelo recusa | Auto OK 25/12 (desejos_test) | Ver se ficou bonita de dia e de noite |
+| ARV-02 | Uns 5 min sem construir templo → ninguém reza | Auto OK 25/12 (desejos_test) | |
+| ARV-03 | Menu, aba Fé → templo por 20 madeiras e 12 pedras; pronto, a vila reza nele e ele brilha de noite | Auto OK 25/12 (desejos_test) | Ver a obra subindo |
+| ARV-04 | Tentar um segundo templo → molde vermelho dizendo que já tem um | Auto OK 25/12 (desejos_test) | |
+| ARV-05 | Deixar a comida baixar → um aldeão vai até a árvore e o feixe de trigo aparece | Auto OK 25/12 (desejos_test) | Ver se dá pra notar |
+| ARV-06 | Ter gente sem casa → aparece a casinha; construir → ela sai e a árvore floresce | Auto OK 25/12 (desejos_test) | |
+| ARV-07 | Comida sobrando, campos bastando e todos com casa → aparece o berço; nascem as crianças → floresce | Auto OK 25/12 (desejos_test) | |
+| ARV-08 | Parar a mão em cima de um enfeite → diz o que a vila quer, sem número | Auto OK 25/12 (desejos_test) | |
+| ARV-09 | Câmera alta ou longe → medalhas por cima da copa, com a mesma dica | Auto OK 25/12 (desejos_test) | Ver se atrapalham |
+| ARV-10 | Ignorar um pedido por 2 ou 3 dias → o enfeite desbota e a copa seca; o alinhamento quase não anda | Auto OK 25/12 (desejos_test) | |
+| ARV-11 | Com pedido desbotado, começar a resolver → a dica diz que eles já viram | Auto OK 25/12 (desejos_test) | |
+| ARV-12 | Riscar e cancelar casas sem parar → não segura o tempo ignorado | Auto OK 25/12 (desejos_test) | |
+| ARV-13 | Abrir save de antes → o templo continua e a árvore aparece ao lado da praça, sempre no mesmo lugar | Auto OK 25/12 (desejos_test) | Conferir numa cópia do save do Jean |
+| ARV-14 | Mão passando por cima da árvore → sobe por cima da copa sem atravessar | Auto OK 25/12 (avora_test) | |
+
 ## Milagres
 
 | ID | Teste | Status | Obs |

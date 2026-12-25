@@ -282,6 +282,8 @@ func proibir_vila() -> void:
 			for parte: MeshInstance3D in no.find_children("*", "MeshInstance3D", true, false):
 				if parte.mesh:
 					proibir(caixa(parte.global_transform, parte.get_aabb()))
+	if vila.desejos.colocada:
+		proibir_lote(vila.desejos.lote())
 
 # --- Grama ---
 

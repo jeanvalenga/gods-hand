@@ -484,11 +484,13 @@ func pontos_de_passeio(origem: Vector2, raio := PASSEIO_RAIO, limite := 8) -> Ar
 					unicas[r] = true
 	var candidatos: Array = unicas.keys()
 	candidatos.append("praca")
-	candidatos.append("templo")
+	candidatos.append("arvore")
+	if vila.templo:
+		candidatos.append("templo")
 	candidatos.shuffle()
 	if raio > PASSEIO_RAIO:
-		for especial in ["praca", "templo"]:
-			if randf() < 0.4:
+		for especial in ["praca", "arvore", "templo"]:
+			if especial in candidatos and randf() < 0.4:
 				candidatos.erase(especial)
 				candidatos.push_front(especial)
 	for candidato in candidatos:
@@ -509,10 +511,13 @@ func ponto_de_passeio(candidato: Variant, origem: Vector2, raio: float) -> Varia
 			return praca
 		return null
 	if candidato is String:
-		# Perto do templo, só o ponto da rede mais próximo dele (nada de grama em volta).
-		var templo := perto(plano(vila.get_node("Templo").position), 0.0, rede, 8)
-		if rede.is_in_boundsv(templo) and conectados.has(templo) and Vector2(templo).distance_to(origem) <= raio:
-			return Vector2(templo)
+		# Perto da árvore ou do templo, só o ponto da rede mais próximo (nada de grama em volta).
+		var marco: Node3D = vila.templo if candidato == "templo" else vila.desejos.no
+		if marco == vila.desejos.no and not vila.desejos.colocada:
+			return null
+		var ali := perto(plano(marco.position), 0.0, rede, 8)
+		if rede.is_in_boundsv(ali) and conectados.has(ali) and Vector2(ali).distance_to(origem) <= raio:
+			return Vector2(ali)
 		return null
 	# Ponto sorteado numa via: perto de origem, ligado à praça (estrada isolada nunca vira destino)
 	# e fora de prédios (o poço no cruzamento, por exemplo). Duas tentativas por via.
@@ -2077,21 +2082,34 @@ func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estad
 	m.distancia_restante = INF
 	m.animar("Man_Run" if estado in ["fugir", "em_chamas"] else "Man_Walk")
 
+# Fé por segundo de quem está rezando (Jean, 25 dez: o templo, que agora é construído, passou a ser o que mais rende).
+const FE_NO_TEMPLO := 0.30
+const FE_FORA_DO_TEMPLO := 0.18
+
+# Há onde rezar? Na Árvore dos Desejos ninguém reza.
+func tem_oracao() -> bool:
+	return vila.templo != null or vila.construcao.prontos.keys().any(func(n): return vila.construcao.ficha_de(n).permite_oracao)
+
+func lugar_de_oracao(p: Vector3) -> bool:
+	return (vila.templo != null and vila.templo.position == p) or vila.construcao.prontos.keys().any(func(n): return n.position == p and vila.construcao.ficha_de(n).permite_oracao)
+
 # Criança não reza (Jean, 23 dez). Todo caminho até a oração passa por aqui.
 func rezar_perto(m: Morador) -> bool:
 	if m.crianca:
 		return false
-	var templo: Node3D = vila.get_node("Templo")
-	var local := templo
+	# O templo rende mais fé: vale andar um pouco mais até ele. Sem lugar de oração, ninguém reza.
+	var local: Node3D = vila.templo
 	var p := plano(m.corpo.position)
-	var melhor := p.distance_to(plano(templo.position)) * 1.5
+	var melhor := p.distance_to(plano(local.position)) / 1.5 if local else INF
 	for n: Node3D in vila.construcao.prontos:
-		if vila.construcao.ficha_de(n).permite_oracao:
+		if n != vila.templo and vila.construcao.ficha_de(n).permite_oracao:
 			var d := p.distance_to(plano(n.position))
 			if d < melhor:
 				local = n
 				melhor = d
-	var minimo := 8.6 * Escala.TEMPLO if local == templo else 2.9 * Escala.CASA
+	if local == null:
+		return false
+	var minimo := 8.6 * Escala.TEMPLO if local == vila.templo else 2.9 * Escala.CASA
 	if m.estado != "em_casa":
 		return ir(m, local.position, "templo", minimo)
 	var porta := frente_da_casa(m)
@@ -2776,6 +2794,9 @@ func andar(m: Morador, dt: float) -> void:
 			# 4E: chegou de noite. Vai pra casa em vez de rezar.
 			if not ir(m, frente_da_casa(m), "voltar"):
 				m.esperar()
+		"templo" when not lugar_de_oracao(m.alvo):
+			# Demoliram enquanto ele vinha.
+			m.esperar()
 		"templo":
 			m.estado = "rezar"
 			m.brilho.emitting = true
@@ -2836,7 +2857,7 @@ func atualizar(dt: float) -> void:
 		return
 	if mapa.region.size == Vector2i.ZERO:
 		# A colisão da ilha pode entrar no mundo físico só no segundo quadro.
-		if vila.solo_em(vila.get_node("Templo").position) == null:
+		if vila.solo_em(vila.centro_da_praca()) == null:
 			return
 		preparar_mapa()
 	relogio += dt
@@ -2885,6 +2906,7 @@ func atualizar(dt: float) -> void:
 	atualizar_valvula(dt)
 	vila.familias.atualizar(dt)
 	vila.sono.atualizar(dt)
+	vila.desejos.atualizar(dt)
 	if relogio >= proxima_rodada:
 		distribuir()
 
@@ -3029,8 +3051,8 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			m.esperar()
 		return
 	if m.estado == "rezar":
-		var templo: bool = m.alvo == vila.get_node("Templo").position
-		fe += minf(dt, m.tempo) * (0.18 if templo else 0.30)
+		var no_templo: bool = vila.templo != null and m.alvo == vila.templo.position
+		fe += minf(dt, m.tempo) * (FE_NO_TEMPLO if no_templo else FE_FORA_DO_TEMPLO)
 	# A fome atrasa o corte e a coleta; descanso, reza e pausa duram o mesmo.
 	m.tempo -= dt * folego(m) if m.estado == "trabalhar" else dt
 	if m.tempo > 0:

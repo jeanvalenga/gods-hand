@@ -4,7 +4,7 @@ extends RefCounted
 # construído, obra em andamento ou um trecho de 5 m de estrada. A construção fica vermelha, a dica mostra
 # o que volta e quem perde a casa, e o clique pede confirmação. Sem equipe de demolição: os dados mudam
 # na hora da confirmação e o prédio só afunda no chão com poeira. O que sobra fica no lote em pilhas,
-# que a mão e os carregadores já pegam. Templo, depósito inicial, celeiro inicial, poço e as ruas de terra
+# que a mão e os carregadores já pegam. Árvore dos Desejos, templo do save antigo, depósito e celeiro iniciais, poço e as ruas de terra
 # ficam de fora.
 #
 # Quanto volta, arredondando para baixo: obra sem início 100% do entregue; obra pela metade o entregue
@@ -55,6 +55,7 @@ func _init(vila: Node3D, construcao) -> void:
 	faixa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	v.add_child(faixa)
 	for nome in ["Templo", "Poco"]:
+		# O templo que já vinha na praça dos saves antigos; o construído é um prédio como os outros.
 		var objeto := v.get_node_or_null(nome) as Node3D
 		if objeto:
 			var limites := AABB(objeto.position, Vector3.ZERO)
@@ -393,7 +394,8 @@ func alvo_em(p: Vector3) -> Dictionary:
 					if so_pedaco():
 						return {obra=o, trecho=k, so_pedaco=true, pedacos=[com_tocos({obra=o, de=k * c.TRECHO, ate=minf((k + 1) * c.TRECHO, c.comprimento_da_trilha(o.trilha))})]}
 					return {obra=o, trecho=k, pedacos=rua_em(o, q)}
-	for area in protegidos:
+	# A árvore da praça é o coração da vila (Jean, 25 dez): nunca cai.
+	for area in protegidos + ([v.desejos.lote()] if v.desejos.colocada else []):
 		if area.has_point(q):
 			return {recusa="NAO_DEMOLIVEL"}
 	return {}
@@ -574,6 +576,9 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 	# 3C: campo de trigo sai da lista (as plantas afundam com ele).
 	v.campos.remover(predio)
 	v.recanto.remover(predio)
+	if predio == v.templo:
+		v.templo = null
+		v.ceu.apagar_templo()
 	c.prontos.erase(predio)
 	if a.obra.is_empty():
 		v.cidade.demolidos.append(String(predio.name))

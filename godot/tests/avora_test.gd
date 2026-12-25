@@ -198,6 +198,8 @@ func testar() -> void:
 	vila.free()
 	seed(42)
 	vila = preload("res://avora.tscn").instantiate()
+	# A rotina inteira, com reza: o templo já de pé dos saves de antes da árvore.
+	vila.mapa = 2
 	root.add_child(vila)
 	await physics_frame
 	await physics_frame
@@ -1116,7 +1118,7 @@ func testar_locais(vila) -> bool:
 			return false
 		var antes: float = r.fe
 		r.atualizar(0.1)
-		if not is_equal_approx(r.fe-antes,0.1 * (0.30 + 0.015 * r.moradores.size())):
+		if not is_equal_approx(r.fe-antes,0.1 * (r.FE_FORA_DO_TEMPLO + 0.015 * r.moradores.size())):
 			return false
 		locais += 1
 	return locais == 2
@@ -1144,7 +1146,8 @@ func testar_milagres(vila) -> bool:
 	ok = ok and dica
 	var m = r.moradores[0]
 	m.esperar()
-	m.alvo = vila.get_node("Templo").position
+	# Fora do templo: 0,18 da reza e 0,015 de cada um dos três.
+	m.alvo = Vector3.ZERO
 	m.estado = "rezar"
 	m.tempo = 10
 	r.fe = 0
@@ -3835,7 +3838,7 @@ func testar_tempo_livre() -> bool:
 	var saindo = r.moradores[0]
 	saindo.esperar()
 	saindo.corpo.position = saindo.casa.global_position
-	r.sair_para(saindo,PackedVector2Array([r.plano(v.get_node("Templo").position)]),v.get_node("Templo").position,"passear")
+	r.sair_para(saindo,PackedVector2Array([r.plano(v.desejos.no.position)]),v.desejos.no.position,"passear")
 	r.passeando = r.moradores.filter(r.em_passeio).size()
 	r.noite = true
 	r.atualizar_valvula(1.1)
@@ -4892,15 +4895,14 @@ func testar_mao_por_cima(vila) -> bool:
 			sobre_casa += 1
 			telhado_puxando = telhado_puxando and q.y > topo + 0.1
 	resultados.puxando_no_telhado = telhado_puxando and sobre_casa > 0 and vila.ancora == chao_casa
-	var templo: Node3D = vila.get_node("Templo")
+	# A árvore da praça, no lugar do templo.
+	var templo: Node3D = vila.desejos.no
 	var chao_templo = vila.solo_em(templo.position)
 	vila.ancora = chao_templo
 	pairar(vila, rig, chao_templo, 150)
-	var cupula := -INF
-	for parte: MeshInstance3D in templo.find_children("*", "MeshInstance3D"):
-		cupula = maxf(cupula, (parte.global_transform * parte.get_aabb()).end.y)
+	var cupula: float = vila.desejos.volume()[1]
 	resultados.puxando_na_cupula = rig.ponto.y > cupula - 0.3
-	print("Puxando no templo: mão ", snappedf(rig.ponto.y - chao_templo.y, 0.01), " m acima do chão, cúpula a ", snappedf(cupula - chao_templo.y, 0.01))
+	print("Puxando na árvore da praça: mão ", snappedf(rig.ponto.y - chao_templo.y, 0.01), " m acima do chão, cúpula a ", snappedf(cupula - chao_templo.y, 0.01))
 	# Terra limpa: nada (árvore, pedra, pilha, prédio) a menos de 9 m.
 	var terra = null
 	for x in range(-120, 120, 7):
@@ -5892,7 +5894,7 @@ func testar_mapa_inicial() -> bool:
 	await physics_frame
 	var c = novo.construcao
 	var malhas: Array = novo.get_node("Vias").get_children().map(func(n): return String(n.name))
-	resultados.sem_terra = novo.mapa == 2 and malhas == ["Mesh", "Mesh8", "Mesh9"] and c.vias.size() == 1
+	resultados.sem_terra = novo.mapa == 3 and malhas == ["Mesh", "Mesh8", "Mesh9"] and c.vias.size() == 1
 	var rua: Dictionary = c.vias[0]
 	resultados.rua_70 = is_equal_approx(rua.raio, 1.75) and is_equal_approx(rua.a.distance_to(rua.b), 92 * 0.7) and rua.primeira and rua.ultima
 	resultados.praca_70 = c.PRACA.is_equal_approx(Rect2(-10.5, -12.6, 21, 21)) and is_equal_approx(c.MEIA_LARGURA, 0.63)
@@ -5916,10 +5918,9 @@ func testar_mapa_inicial() -> bool:
 		casas_ok = casas_ok and Vector2(porta.x, porta.z).distance_to(na_rua) - rua.raio < c.DISTANCIA_PORTA
 	resultados.casas = casas_ok
 	var dentro := true
-	for nome in ["Templo", "Deposito", "Poco"]:
-		var n: Node3D = novo.get_node(nome)
+	for n: Node3D in [novo.desejos.no, novo.get_node("Deposito"), novo.get_node("Poco")]:
 		dentro = dentro and c.na_praca(Vector2(n.position.x, n.position.z), 2.0)
-	resultados.praca_com_templo = dentro
+	resultados.praca_com_arvore = dentro
 	# Assentos dos sem-teto na praça nova: fora das construções e da rua (no mapa antigo eram 46; o templo
 	# ocupa mais da praça de 70%, sobram uns 32).
 	var livres: Array = novo.rotinas.assentos_da_praca().filter(func(uv: Vector2):
@@ -5957,7 +5958,7 @@ func testar_mapa_inicial() -> bool:
 	var dados_novo: Dictionary = Arquivo.capturar(novo)
 	var dados_antigo: Dictionary = Arquivo.capturar(antiga)
 	dados_antigo.erase("mapa")
-	resultados.campo = dados_novo.get("mapa") == 2 and Arquivo.mapa_de({}) == 2 and Arquivo.mapa_de(dados_antigo) == 1
+	resultados.campo = dados_novo.get("mapa") == 3 and Arquivo.mapa_de({}) == 3 and Arquivo.mapa_de(dados_antigo) == 1
 	# Revisão do GPT (22 dez): 45 sem casa. Os que passam dos assentos sentam em volta da praça, cada um
 	# num lugar próprio (1,5 m dos outros), em chão firme, fora de lotes, ruas e árvores.
 	var rn = novo.rotinas
@@ -5988,7 +5989,7 @@ func testar_mapa_inicial() -> bool:
 	antiga.free()
 	var caminho := "user://mapa-%d.save" % Time.get_ticks_usec()
 	var abriu := true
-	for par in [[dados_antigo, 1, 7], [dados_novo, 2, 1]]:
+	for par in [[dados_antigo, 1, 7], [dados_novo, 3, 1]]:
 		Arquivo.gravar(caminho, par[0])
 		var jogo = await abrir_partida(caminho)
 		abriu = abriu and jogo.carregado and jogo.vila.mapa == par[1] and jogo.vila.construcao.vias.size() >= par[2]

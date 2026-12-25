@@ -46,9 +46,11 @@ var chao_do_quadro: Variant = null
 var dt_ceu := 0.0
 var relogio: Control
 # Item 1 (Jean 21 dez): mapa inicial. 1 = o antigo, com as ruas de terra (saves feitos antes ficam nele).
-# 2 = só a praça e a rua de pedra, a 70%, com as casas iniciais encostadas na rua. A partida decide
-# antes de pôr a ilha na árvore, pelo save que vai abrir; partida nova usa o atual.
-const MAPA_ATUAL := 2
+# 2 = só a praça e a rua de pedra, a 70%, com as casas iniciais encostadas na rua. 3 = o 2 com a Árvore dos
+# Desejos no lugar do templo, que virou construção (Jean, 25 dez). A partida decide antes de pôr a ilha na
+# árvore, pelo save que vai abrir; partida nova usa o atual.
+const MAPA_ATUAL := 3
+const MAPA_DA_ARVORE := 3
 var mapa := MAPA_ATUAL
 # Desempenho (20 dez): abaixo de 60 FPS o Godot faz até 3 passos de física por quadro desenhado.
 # A simulação dos aldeões roda uma vez por quadro, com o tempo dos passos somado, em vez de três.
@@ -107,6 +109,10 @@ var familias = preload("res://familias.gd").new(self)
 var sono = preload("res://sono.gd").new(self)
 # 4F: velhice, morte em casa e refugiados.
 var velhice = preload("res://velhice.gd").new(self)
+# Árvore dos Desejos: os pedidos da vila, na praça.
+var desejos = preload("res://desejos.gd").new(self)
+# O templo de pé: o do save antigo ou o que o jogador construiu. Nulo enquanto não houver.
+var templo: Node3D
 var auras: MultiMeshInstance3D
 var arvores = preload("res://arvore_fisica.gd").new(self)
 # Item 13: chão aplainado sob prédios em desnível.
@@ -252,7 +258,7 @@ func _ready() -> void:
 	get_window().focus_entered.connect(foco.bind(true))
 	get_window().mouse_exited.connect(interromper_gesto)
 	vista(1)
-	montada = relevo.pronto and ["Deposito", "Poco", "Templo", "Tutu", "Vias", "Mao"].all(func(nome): return has_node(nome))
+	montada = relevo.pronto and ["Deposito", "Poco", "Tutu", "Vias", "Mao"].all(func(nome): return has_node(nome)) and desejos.no != null
 
 # Traço fino entre os grupos da barra principal.
 func divisoria() -> Control:
@@ -307,15 +313,16 @@ func vista(numero: int) -> void:
 		2:
 			# A casa 1 pode ter sido demolida (2.8): a vista vai para a primeira casa que sobrou.
 			var casas: Array[Node3D] = construcao.casas_em_ordem()
-			var casa: Node3D = $Casa1 if has_node("Casa1") and $Casa1 in construcao.prontos else (casas[0] if not casas.is_empty() else $Templo)
+			var casa: Node3D = $Casa1 if has_node("Casa1") and $Casa1 in construcao.prontos else (casas[0] if not casas.is_empty() else $Deposito)
 			alvo = casa.position + Vector3.UP * 1.75 * Escala.CASA
 			delta = Vector3(7, 3.8, 4) * Escala.CASA
 		3:
 			alvo = $Tutu.position + Vector3(1, 3, 0) * Escala.TUTU
 			delta = Vector3(5, 2, 9) * Escala.TUTU
 		4:
-			alvo = $Templo.position + Vector3.UP * 4.3 * Escala.TEMPLO
-			delta = Vector3(9, 11, 20) * Escala.TEMPLO
+			# De frente pra árvore, na altura dos desejos.
+			alvo = (desejos.no.position if desejos.colocada else centro_da_praca()) + Vector3.UP * 4.4
+			delta = Vector3(3.5, 7.5, 21).rotated(Vector3.UP, desejos.no.rotation.y)
 	altura_vista = alvo.y - 14.4643
 	distancia = delta.length()
 	giro = atan2(delta.x, delta.z)
@@ -453,7 +460,8 @@ func preparar_ilha() -> void:
 		var forma := CollisionShape3D.new()
 		forma.shape = malha.mesh.create_trimesh_shape()
 		corpo.add_child(forma)
-	for objeto in [$Deposito, $Poco, $Templo, $Tutu]:
+	templo = get_node_or_null("Templo")
+	for objeto in [$Deposito, $Poco] + ([templo] if templo else []) + [$Tutu]:
 		var limites := AABB(objeto.position, Vector3.ZERO)
 		for parte: MeshInstance3D in objeto.find_children("*", "MeshInstance3D"):
 			limites = limites.merge(parte.global_transform * parte.get_aabb())
@@ -468,6 +476,7 @@ func preparar_ilha() -> void:
 			fixos.append(projecao(lote.global_transform * AABB(-tamanho / 2, tamanho)))
 		if objeto is Node3D and objeto.scene_file_path.get_file().get_basename() in ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]:
 			registrar(objeto)
+	desejos.criar(lugar_da_arvore)
 	# 3B: o celeiro inicial, pronto, na frente da praça (o lote entra nos fixos).
 	celeiros.criar_inicial()
 	oficios.criar_marco()
@@ -572,6 +581,12 @@ const CASAS_DO_MAPA_NOVO := [
 	Vector3(-19.5, -3.9, 1), Vector3(19.5, -3.9, 1), Vector3(-19.5, 3.9, -1),
 ]
 
+# Fora do alcance no save de antes da árvore: lá o templo continua e ela procura outro lugar (desejos.acomodar).
+var lugar_da_arvore := Vector3.INF
+
+func centro_da_praca() -> Vector3:
+	return Vector3(construcao.CENTRO.x, $Deposito.position.y, construcao.CENTRO.y)
+
 func montar_mapa_novo() -> void:
 	var c := preload("res://construcao.gd")
 	var vias := $Vias as Node3D
@@ -594,6 +609,10 @@ func montar_mapa_novo() -> void:
 	# dos degraus passa um pouco da praça. A praça inteira vai ser refeita depois (Jean, 21 dez).
 	var fundo: Vector2 = c.CENTRO + Vector2(0, -8).rotated(-0.55)
 	$Templo.position = Vector3(fundo.x, $Templo.position.y, fundo.y)
+	if mapa >= MAPA_DA_ARVORE:
+		# A base da árvore tem o tamanho da do templo e fica no mesmo lugar.
+		lugar_da_arvore = $Templo.position
+		$Templo.free()
 	repintar_chao_de_terra(c)
 	for i in CASAS_DO_MAPA_NOVO.size():
 		var casa := get_node("Casa%d" % (i + 1)) as Node3D
@@ -1047,6 +1066,7 @@ func _process(dt: float) -> void:
 	multidao.atualizar(self, dt)
 	auras.atualizar(self, dt)
 	cenario.atualizar(self)
+	desejos.animar(dt)
 
 # 3A: `dt` é o tempo da simulação deste passo (já multiplicado pela velocidade, zero em pausa).
 # A interação usa o tempo real do passo. Em 2× e 3× ela roda uma vez por quadro desenhado, com o
@@ -1145,6 +1165,11 @@ func _physics_process(dt: float) -> void:
 		var dica_oficio: String = oficios.dica(chao if livre else null, iluminado if livre else null, cursor, real)
 		if not dica_oficio.is_empty():
 			texto_casa = dica_oficio
+		# A árvore só fala se não há prédio na frente dela.
+		var atras: bool = predio != null and camera.position.distance_to(predio.position) < camera.position.distance_to(desejos.no.position)
+		var dica_desejo: String = desejos.dica(chao if mao_livre and not atras and dica_oficio.is_empty() else null, cursor, real)
+		if not dica_desejo.is_empty():
+			texto_casa = dica_desejo
 	if colheita.tem_trigo():
 		texto_casa = colheita.texto(chao)
 	oficios.painel.atualizar()

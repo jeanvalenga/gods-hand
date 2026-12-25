@@ -50,7 +50,7 @@ void vertex() {
 	normal_da_vista = (VIEW_MATRIX * vec4(normalize(vec3(-dx, 1.64, -dz)), 0.0)).xyz;
 	vec3 chao = cor_da_grama(lugar, secura(pintada), grande, m.g);
 	vec3 folha = chao * mix(vec3(0.72), mix(vec3(1.5), vec3(0.75, 0.95, 0.80), moita), ponta) * mix(0.85, 1.2, INSTANCE_CUSTOM.y);
-	tom = mix(folha, pow(COLOR.rgb, vec3(1.4)), UV.x * colorido);
+	tom = mix(folha, pow(max(COLOR.rgb, vec3(0.0)), vec3(1.4)), UV.x * colorido);
 }
 
 void fragment() {

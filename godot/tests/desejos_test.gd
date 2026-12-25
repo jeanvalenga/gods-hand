@@ -1,0 +1,674 @@
+extends SceneTree
+
+# Árvore dos Desejos e templo construído (Jean e GPTÉCO, 25 dez): a árvore na praça, os três desejos, o relógio de
+# quem ignora, as pausas de quem resolve, a dica, o templo no menu e os saves de antes.
+# Rodar: godot --headless --path godot --script res://tests/desejos_test.gd [-- nome do caso]
+const Arquivo = preload("res://arquivo.gd")
+const Desejos = preload("res://desejos.gd")
+const PASSO := 1.0 / 20
+const CAMINHO := "user://desejos-teste.save"
+var sucesso := true
+
+func conferir(ok: bool, caso: String) -> void:
+	print(caso, " ", ok)
+	sucesso = sucesso and ok
+
+func _initialize() -> void:
+	testar.call_deferred()
+
+func ilha(gente := 16, mapa := 3):
+	seed(11)
+	var v = preload("res://avora.tscn").instantiate()
+	v.mapa = mapa
+	root.add_child(v)
+	v.set_physics_process(false)
+	v.som.button_pressed = true
+	await physics_frame
+	await physics_frame
+	v.rotinas.preparar_mapa()
+	v.cidade.estoque.madeira = 90
+	v.cidade.estoque.pedra = 60
+	v.celeiros.consumindo = false
+	while v.rotinas.moradores.size() < gente:
+		v.rotinas.nascer(v.rotinas.casa_com_vaga())
+	v.familias.repartir()
+	v.oficios.repartir()
+	v.ciclo.hora = 200.0
+	return v
+
+func passar(v, segundos: float, passo := PASSO) -> void:
+	for i in roundi(segundos / passo):
+		v._physics_process(passo)
+
+func plano(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z)
+
+func soltar(v) -> void:
+	v.queue_free()
+	await process_frame
+
+func testar() -> void:
+	var args := OS.get_cmdline_user_args()
+	for caso in ["praca", "templo", "relogio", "comida", "casa", "criancas", "mensageiro", "dica", "revisao", "salvar", "antigo"]:
+		if args.is_empty() or caso in args:
+			await call("testar_" + caso)
+	print("TUDO OK" if sucesso else "FALHOU")
+	quit(0 if sucesso else 1)
+
+func comecar(v, tipo: String, de := 18) -> Dictionary:
+	var c = v.construcao
+	c.selecionar(tipo)
+	for raio in range(de, 80, 2):
+		for i in 24:
+			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			if p == null:
+				continue
+			c.atualizar(p)
+			if c.local_livre:
+				c.confirmar()
+				return c.obras.back()
+	c.cancelar()
+	return {}
+
+func pronto(v, tipo: String) -> Dictionary:
+	var o := comecar(v, tipo)
+	o.entregue = o.custo.duplicate()
+	v.construcao.trabalhar(o, o.total)
+	return o
+
+func demolir(v, o: Dictionary) -> void:
+	v.construcao.demolicao.demolir({predio = o.modelo, obra = o})
+
+# --- Praça ---------------------------------------------------------------------------------------
+
+func testar_praca() -> void:
+	var v = await ilha()
+	conferir(v.mapa == v.MAPA_ATUAL and not v.has_node("Templo") and v.templo == null and v.desejos.colocada, "Jogo novo: árvore na praça, sem templo")
+	conferir(plano(v.desejos.no.position).distance_to(v.construcao.CENTRO + Vector2(0, -8).rotated(-0.55)) < 0.01, "No lugar exato do templo")
+	conferir(v.fixos.has(v.desejos.lote()) and v.rotinas.mapa.is_point_solid(Vector2i(plano(v.desejos.no.position).round())), "O pé dela fecha a passagem")
+	var alcanca := 0
+	var r = v.rotinas
+	var praca: Vector2i = r.perto(v.construcao.CENTRO, 0)
+	for casa in v.construcao.casas_em_ordem():
+		alcanca += int(not r.mapa.get_id_path(r.perto(plano(v.construcao.ponto_de_uso(casa, "entrada").global_position)), praca).is_empty())
+	conferir(alcanca == v.construcao.casas_em_ordem().size(), "Todas as casas continuam ligadas à praça")
+	v.construcao.selecionar("Demolir")
+	conferir(v.construcao.demolicao.alvo_em(v.solo_em(v.desejos.no.position)).get("recusa", "") == "NAO_DEMOLIVEL", "O martelo recusa a árvore")
+	v.construcao.cancelar()
+	v.vista(4)
+	conferir(plano(v.alvo).distance_to(plano(v.desejos.no.position)) < 0.1, "A tecla 4 mostra a árvore")
+	r.atualizar_rede()
+	var na_praca := false
+	for i in 400:
+		var q = r.ponto_de_passeio("arvore", v.construcao.CENTRO, 40.0)
+		na_praca = na_praca or q != null
+	conferir(na_praca, "O passeio passa pela árvore")
+	v._process(PASSO)
+	conferir(Desejos.TODOS.all(func(nome): return not v.desejos.no.get_node("Desejo" + nome.capitalize()).visible), "Sem desejo, nada pendurado")
+	await soltar(v)
+
+# --- Templo ----------------------------------------------------------------------------------------
+
+func rezando(v) -> int:
+	return v.rotinas.moradores.filter(func(m): return m.estado in ["templo", "rezar"] or m.depois_de_sair.get("estado", "") == "templo").size()
+
+func testar_templo() -> void:
+	var v = await ilha()
+	var c = v.construcao
+	var r = v.rotinas
+	conferir(c.catalogo.aba_de("Templo") == "Fé" and "Templo" in c.catalogo.itens() and c.fichas["Templo"].conhecimento == "", "Templo no menu desde o começo, na aba Fé")
+	conferir(c.preco_base("Templo") == Vector2i(20, 12) and c.fichas["Templo"].ato == "", "Custa 20 madeiras e 12 pedras e não mexe no alinhamento")
+	var viu := 0
+	for i in 600:
+		passar(v, 0.5, 0.1)
+		viu += rezando(v)
+	conferir(viu == 0 and not r.tem_oracao(), "Sem lugar de oração ninguém reza, nem na árvore")
+	conferir(v.deus.fe > 60.0, "E a fé sobe sozinha (%.0f em 5 min)" % v.deus.fe)
+	var o := comecar(v, "Templo")
+	conferir(not o.is_empty() and c.ja_tem("Templo") and v.templo == null and not r.tem_oracao(), "Templo em obra ainda não serve pra rezar")
+	c.selecionar("Templo")
+	var livre := false
+	for i in 24:
+		c.atualizar(v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * 45))
+		livre = livre or c.local_livre
+	conferir(not livre and c.motivo_predio == tr("MOTIVO_UM_TEMPLO"), "Só um por cidade")
+	c.cancelar()
+	for m in r.moradores.slice(0, 5):
+		v.oficios.dar(m, "construtor")
+	var t := 0.0
+	while o in c.obras and t < 900.0:
+		v.ciclo.hora = 300.0
+		passar(v, 5.0, 0.1)
+		t += 5.0
+	conferir(o not in c.obras and v.templo == o.modelo and not v.has_node("Templo"), "Os construtores terminam em %.0f s" % t)
+	conferir(not c.copiar(v.solo_em(o.alvo)) and c.tipo == "", "Clicar no templo não copia")
+	viu = 0
+	for i in 600:
+		v.ciclo.hora = 300.0
+		passar(v, 0.5, 0.1)
+		viu += rezando(v)
+	conferir(viu > 0, "Com templo, eles rezam")
+	# Quanto rende cada lugar.
+	var m = r.moradores[0]
+	var rende := func(onde: Vector3) -> float:
+		m.esperar()
+		m.estado = "rezar"
+		m.alvo = onde
+		m.tempo = 100.0
+		var antes: float = r.fe
+		r.atualizar_morador(m, 1.0, 0.0)
+		m.esperar()
+		return r.fe - antes
+	conferir(is_equal_approx(rende.call(v.templo.position), 0.30), "Templo: 0,30 de fé por segundo")
+	v.ciclo.hora = v.ciclo.FIM_ENTARDECER + 60.0
+	v.ceu.atualizar(0.0)
+	conferir(v.ceu.mancha_templo.visible and not v.ceu.copias_templo.is_empty() and plano(v.ceu.mancha_templo.global_position).distance_to(plano(v.templo.position)) < 0.1, "De noite o templo construído brilha")
+	var s := pronto(v, "Santuário")
+	conferir(is_equal_approx(rende.call(s.modelo.position), 0.18), "Santuário: 0,18")
+	v.ciclo.hora = 300.0
+	v._physics_process(PASSO)
+	# Demolido no meio de uma oração e com alguém a caminho.
+	m.estado = "rezar"
+	m.alvo = v.templo.position
+	m.tempo = 50.0
+	var n = r.moradores[1]
+	n.esperar()
+	n.alvo = v.templo.position
+	n.estado = "templo"
+	n.caminho = PackedVector2Array([plano(n.corpo.position) + Vector2(0.5, 0)])
+	var onde: Vector3 = v.templo.position
+	demolir(v, o)
+	conferir(v.templo == null and m.estado == "espera" and v.ceu.copias_templo.is_empty() and not c.ja_tem("Templo"), "Demolido: param de rezar e dá pra construir outro")
+	n.estado = "templo"
+	n.alvo = onde
+	n.caminho = PackedVector2Array([plano(n.corpo.position) + Vector2(0.5, 0)])
+	var parou := false
+	for i in 60:
+		passar(v, PASSO)
+		parou = parou or n.estado != "templo"
+	conferir(parou and n.estado != "rezar", "Quem vinha não reza no terreno vazio")
+	demolir(v, s)
+	passar(v, 60.0, 0.1)
+	viu = 0
+	for i in 200:
+		v.ciclo.hora = 300.0
+		passar(v, 0.5, 0.1)
+		viu += rezando(v)
+	conferir(viu == 0, "Sem nenhum, a reza para")
+	await soltar(v)
+
+# --- Relógio ---------------------------------------------------------------------------------------
+
+# Liga um desejo à mão, sem que nada o atenda nem o resolva.
+class Teimoso:
+	extends "res://desejos.gd"
+	var querendo := []
+	var resolve := []
+	func quer(nome: String) -> bool:
+		return nome in querendo
+	func atendido(d: Desejo) -> bool:
+		return d.nome not in querendo
+	func faz_sentido(_nome: String) -> bool:
+		return true
+	func resolvendo(d: Desejo, _dt: float, _avancou: bool) -> bool:
+		return d.nome in resolve
+
+func teimoso(v, nomes: Array):
+	var d = Teimoso.new(v)
+	d.no = v.desejos.no
+	d.materiais = v.desejos.materiais
+	d.colocada = true
+	d.querendo = nomes
+	v.desejos = d
+	return d
+
+func ignorar(v, d, dias: float) -> int:
+	var antes: int = v.deus.alinhamento
+	for i in roundi(dias * Desejos.DIA / 5.0):
+		d.conferir(5.0)
+	return v.deus.alinhamento - antes
+
+func testar_relogio() -> void:
+	var v = await ilha()
+	var d = teimoso(v, ["comida"])
+	for i in 2:
+		d.conferir(5.0)
+	conferir(not d.lista.comida.ativo, "Um aperto de 10 s não pendura nada")
+	d.conferir(5.0)
+	conferir(d.lista.comida.ativo, "Com 15 s, o pedido aparece")
+	var dias := range(5).map(func(_i): return ignorar(v, d, 1.0))
+	conferir(dias == [0, -10, -25, -50, -50], "Comida ignorada, por dia, em centésimos de por cento: %s" % [dias])
+	d = teimoso(v, ["criancas"])
+	for i in 3:
+		d.conferir(5.0)
+	dias = range(5).map(func(_i): return ignorar(v, d, 1.0))
+	conferir(dias == [0, 0, -5, -5, -5], "Crianças: %s" % [dias])
+	d = teimoso(v, ["comida", "moradia", "criancas"])
+	for i in 3:
+		d.conferir(5.0)
+	dias = range(4).map(func(_i): return ignorar(v, d, 1.0))
+	conferir(dias == [0, -10, -25, -50], "Os três juntos: vale só o maior %s" % [dias])
+	# Pausa e memória.
+	d = teimoso(v, ["moradia"])
+	for i in 3:
+		d.conferir(5.0)
+	ignorar(v, d, 1.5)
+	var parado: float = d.lista.moradia.ignorado
+	d.resolve = ["moradia"]
+	conferir(ignorar(v, d, 3.0) == 0 and d.lista.moradia.ignorado == parado, "Resolvendo, o relógio para onde estava")
+	d.resolve = []
+	d.querendo = []
+	d.conferir(5.0)
+	conferir(not d.lista.moradia.ativo and d.lista.moradia.ignorado == parado, "Atendido: sai da árvore")
+	d.querendo = ["moradia"]
+	for i in 4:
+		d.conferir(5.0)
+	conferir(d.lista.moradia.ativo and d.lista.moradia.ignorado >= parado, "Voltou logo depois: continua de onde estava")
+	d.querendo = []
+	for i in 70:
+		d.conferir(5.0)
+	conferir(d.lista.moradia.ignorado == 0.0, "Resolvido de verdade: zera")
+	conferir(v.deus.fe < 30.0 and v.deus.essencia == 0, "Nenhum prêmio em fé ou Essência")
+	await soltar(v)
+
+# --- Cada desejo -------------------------------------------------------------------------------------
+
+func comida(v, quanto: int) -> void:
+	for n in v.celeiros.locais:
+		v.celeiros.locais[n].quantidade = 0
+	v.celeiros.guardar(quanto)
+
+func conferencias(v, segundos: float) -> void:
+	for i in roundi(segundos / 5.0):
+		v.familias.conferir_aviso()
+		v.desejos.conferir(5.0)
+
+func testar_comida() -> void:
+	var v = await ilha()
+	var x = v.desejos.lista.comida
+	# Um agricultor só: o que falta depois é gente.
+	for m in v.rotinas.moradores:
+		if m.oficio == "agricultor" and v.oficios.contar().agricultor > 1:
+			v.oficios.dar(m, "lenhador")
+	comida(v, 100)
+	conferencias(v, 60)
+	conferir(not v.desejos.algum(), "Com comida, ninguém pede comida")
+	comida(v, 20)
+	conferencias(v, 20)
+	conferir(x.ativo, "Celeiro acabando e sem campo: pede comida")
+	conferencias(v, 1200)
+	conferir(x.ignorado >= 1200.0, "Sem fazer nada, o relógio corre")
+	var o := comecar(v, "Campo")
+	conferencias(v, 60)
+	conferir(x.ignorado >= 1260.0, "Só riscar o campo no chão não para o relógio")
+	var parado: float = x.ignorado
+	o.entregue = o.custo.duplicate()
+	v.construcao.trabalhar(o, 5.0)
+	conferencias(v, 120)
+	conferir(x.ignorado == parado and x.cuidando, "Com material e trabalho, para")
+	conferencias(v, 900)
+	conferir(x.ignorado > parado and not x.cuidando, "Obra largada volta a contar")
+	parado = x.ignorado
+	v.construcao.trabalhar(o, o.total)
+	for m in v.rotinas.moradores:
+		if m.oficio != "agricultor" and v.oficios.contar().agricultor < 4:
+			v.oficios.dar(m, "agricultor")
+	conferencias(v, 5)
+	conferir(x.cuidando and x.ignorado == parado and v.campos.sustentam() < 16, "Mais um agricultor num campo que ainda não basta: tempo de uma safra")
+	conferencias(v, 700)
+	conferir(x.ignorado > parado, "Passou a safra e continua faltando: volta a contar")
+	parado = x.ignorado
+	pronto(v, "Campo")
+	comida(v, 5)
+	conferencias(v, 1500)
+	conferir(v.campos.sustentam() >= 16 and x.ignorado == parado and x.cuidando, "Produção que basta pra todos: espera a colheita o tempo que for (%d)" % v.campos.sustentam())
+	comida(v, 150)
+	conferencias(v, 5)
+	conferir(not x.ativo and v.desejos.festa > 0.0, "Celeiro cheio: o enfeite sai e a árvore floresce")
+	await soltar(v)
+
+func testar_casa() -> void:
+	var v = await ilha(16)
+	var r = v.rotinas
+	comida(v, 150)
+	var x = v.desejos.lista.moradia
+	conferencias(v, 60)
+	conferir(not x.ativo, "Com casa pra todos, ninguém pede casa")
+	while r.sem_casa().size() < 3:
+		r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
+		v.familias.definir(r.moradores.back(), r.moradores.size() % 2 == 0, 900.0)
+		r.realojar()
+	conferencias(v, 30)
+	conferir(x.ativo, "Gente na praça: pede casa")
+	conferencias(v, 600)
+	conferir(x.ignorado >= 590.0, "O relógio corre")
+	# Riscar e cancelar sem parar não segura o relógio.
+	var antes: float = x.ignorado
+	for i in 6:
+		var o := comecar(v, "Casa")
+		conferencias(v, 60)
+		demolir(v, o)
+	conferir(x.ignorado >= antes + 355.0, "Riscar e cancelar não segura o relógio")
+	# Entregar material e cancelar segura, mas só até o limite.
+	antes = x.ignorado
+	for i in 20:
+		var o := comecar(v, "Casa")
+		conferencias(v, 5)
+		o.entregue.madeira = 2
+		conferencias(v, 55)
+		demolir(v, o)
+	conferir(x.ignorado >= antes + 1200.0 - Desejos.PAUSA_MAXIMA - 120.0, "Entregar e cancelar 20 vezes só segura %d min (contou %.0f s de 1200)" % [Desejos.PAUSA_MAXIMA / 60, x.ignorado - antes])
+	# De noite a obra dorme com a vila.
+	var o := comecar(v, "Casa")
+	x.pausa = 0.0
+	conferencias(v, 5)
+	o.entregue = o.custo.duplicate()
+	v.construcao.trabalhar(o, 10.0)
+	conferencias(v, 5)
+	antes = x.ignorado
+	r.noite = true
+	conferencias(v, 300)
+	conferir(x.ignorado == antes, "De noite a obra parada não conta como abandonada")
+	r.noite = false
+	conferencias(v, 400)
+	conferir(x.ignorado > antes, "De dia, abandonada, conta")
+	antes = x.ignorado
+	v.construcao.trabalhar(o, o.total)
+	r.realojar()
+	conferencias(v, 5)
+	conferir(r.sem_casa().is_empty() and not x.ativo, "Todos com casa: atendido")
+	await soltar(v)
+
+func testar_criancas() -> void:
+	var v = await ilha(16)
+	var r = v.rotinas
+	var f = v.familias
+	var x = v.desejos.lista.criancas
+	comida(v, 150)
+	conferencias(v, 60)
+	conferir(not x.ativo, "Só comida guardada, sem campo que sustente: não pede crianças")
+	pronto(v, "Campo")
+	pronto(v, "Campo")
+	for m in r.moradores:
+		if v.oficios.contar().agricultor < 4:
+			v.oficios.dar(m, "agricultor")
+	conferir(v.campos.sustentam() >= 16, "Produção sustentável")
+	comida(v, 40)
+	v.celeiros.alerta()
+	conferencias(v, 60)
+	conferir(not x.ativo, "Com 10 min de comida, ainda não")
+	comida(v, 70)
+	conferencias(v, 30)
+	conferir(x.ativo and x.meta == 2, "Comida pra 15 min, produção e todos com teto: pede crianças (basta %d)" % x.meta)
+	# Falta de casa depois não derruba o pedido.
+	r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
+	f.definir(r.moradores.back(), true, 900.0)
+	r.moradores.back().casa = null
+	conferencias(v, 30)
+	conferir(x.ativo, "Alguém ficou sem casa: o pedido continua")
+	conferencias(v, 100)
+	var antes: float = x.ignorado
+	var mae = r.moradores.filter(func(m): return m.mulher and not m.crianca)[0]
+	var pai = r.moradores.filter(func(m): return not m.mulher and not m.crianca)[0]
+	mae.gravida_ate = f.agora() + 100.0
+	mae.pai_do_bebe = pai.id
+	conferencias(v, 600)
+	conferir(x.ignorado == antes and x.cuidando, "Gravidez em curso para o relógio")
+	mae.esperar()
+	f.dar_a_luz(mae)
+	conferir(x.nascidas == 1, "A gravidez de antes também conta")
+	conferencias(v, 5)
+	conferir(x.ativo, "Uma não basta")
+	f.dar_a_luz(mae)
+	conferencias(v, 5)
+	conferir(not x.ativo and x.folga > 0.0, "Nasceram as duas: atendido")
+	r.moradores.filter(func(m): return m.casa == null).map(func(m): r.moradores.erase(m))
+	conferencias(v, 600)
+	conferir(not x.ativo, "Outro pedido só depois de um dia")
+	conferencias(v, 700)
+	conferir(x.ativo == v.desejos.prosperidade(), "Depois do dia, pode voltar")
+	x.ativo = true
+	x.pendurado = true
+	v.desejos.festa = 0.0
+	comida(v, 0)
+	conferencias(v, 5)
+	conferir(not x.ativo and v.desejos.festa == 0.0, "Comida acabou: o pedido some sem festa")
+	# Criança secreta: sem casal possível a árvore não pede criança nem casa.
+	comida(v, 150)
+	for m in r.moradores:
+		m.mulher = true
+	x.folga = 0.0
+	conferencias(v, 120)
+	conferir(not x.ativo and not v.desejos.lista.moradia.ativo, "Sem casal possível, a árvore não conta nada")
+	await soltar(v)
+
+func testar_mensageiro() -> void:
+	var v = await ilha(16)
+	var r = v.rotinas
+	comida(v, 20)
+	var m = r.moradores[4]
+	m.esperar()
+	var foi := false
+	for tentativa in 40:
+		if r.iniciar_passeio(m):
+			foi = true
+			break
+	m.corpo.position = v.solo_em(v.desejos.no.position + Vector3(14, 0, 14))
+	conferir(foi, "Alguém passeando perto da praça")
+	v.desejos.pedir(v.desejos.lista.comida)
+	conferir(v.desejos.mensageiro != null and not v.desejos.lista.comida.pendurado, "Ele vai buscar o enfeite")
+	var t := 0.0
+	var perto := INF
+	while not v.desejos.lista.comida.pendurado and t < 60.0:
+		passar(v, PASSO)
+		t += PASSO
+		if v.desejos.maos > 0.0:
+			perto = minf(perto, plano(v.desejos.mensageiro.corpo.position).distance_to(plano(v.desejos.no.position)))
+	conferir(v.desejos.lista.comida.pendurado and t <= Desejos.PRAZO + 4.0, "Pendurado em %.0f s, a %.1f m" % [t, perto])
+	for i in 40:
+		v._process(PASSO)
+	conferir(v.desejos.no.get_node("DesejoComida").visible and v.desejos.no.get_node("DesejoComida").scale.x > 0.99, "O enfeite aparece")
+	# Sem ninguém por perto, aparece sozinho.
+	for outro in r.moradores:
+		outro.esperar()
+	v.desejos.pedir(v.desejos.lista.moradia)
+	conferir(v.desejos.lista.moradia.pendurado, "Sem ninguém passeando, aparece sozinho")
+	# Desbota e festeja.
+	v.desejos.lista.comida.ignorado = 4000.0
+	for i in 400:
+		v._process(PASSO)
+	conferir(v.desejos.desbote > 0.99 and v.desejos.materiais.comida.get_shader_parameter("apagado") > 0.7 and v.desejos.materiais.moradia.get_shader_parameter("apagado") == 0.0, "Só o enfeite ignorado desbota, e a copa inteira sente")
+	v.desejos.tirar(v.desejos.lista.comida, true)
+	for i in 60:
+		v._process(PASSO)
+	conferir(v.desejos.no.get_node("FloresFesta").visible and v.desejos.no.get_node("Fagulhas").visible and not v.desejos.no.get_node("DesejoComida").visible, "Atendido: flores e fagulhas")
+	for i in 400:
+		v._process(PASSO)
+	conferir(not v.desejos.no.get_node("FloresFesta").visible and not v.desejos.no.get_node("Fagulhas").visible and v.desejos.desbote == 0.0, "E volta ao normal")
+	await soltar(v)
+
+func testar_dica() -> void:
+	var v = await ilha()
+	var d = v.desejos
+	for nome in Desejos.TODOS:
+		d.lista[nome].ativo = true
+		d.lista[nome].pendurado = true
+	for i in 40:
+		v._process(PASSO)
+	v.vista(4)
+	v._process(PASSO)
+	conferir(not d.no.get_node("IconeComida").visible, "De perto e de frente, sem medalha")
+	var olho: Vector3 = v.camera.global_position
+	for nome in Desejos.TODOS:
+		var p: Vector3 = d.no.to_global(Desejos.Modelo.PONTOS[Desejos.Modelo.DESEJOS[nome]] + Vector3.DOWN * 0.75)
+		var chao: Vector3 = olho + (p - olho) * 1.8
+		conferir(d.apontado(chao) == nome, "Apontar o enfeite acha: " + nome)
+		conferir(d.dica(chao, Vector2(5, 5), 0.1) == "" and d.dica(chao, Vector2(5, 5), 0.5).contains(tr(Desejos.TEXTO[nome] + "_DESC")), "Com a mão quieta, conta o desejo")
+	conferir(d.apontado(d.no.position) == "arvore" and d.texto("arvore").contains(tr("DESEJO_COMIDA").to_lower()), "Apontar o pé da árvore lista os desejos")
+	conferir(d.apontado(d.no.position + Vector3(20, 0, 5)) == null, "Longe dela, nada")
+	d.lista.comida.ignorado = 3000.0
+	conferir(d.texto("comida").contains(tr("DESEJO_IGNORADO")), "Desbotando, a dica diz")
+	d.lista.comida.cuidando = true
+	conferir(d.texto("comida").contains(tr("DESEJO_CUIDANDO")) and not d.texto("comida").contains(tr("DESEJO_IGNORADO")), "Resolvendo, também")
+	var limpo := true
+	for alvo in ["arvore"] + Desejos.TODOS:
+		for i in 10:
+			limpo = limpo and not d.texto(alvo).contains(str(i))
+	conferir(limpo, "Nenhum número pro jogador")
+	v.inclinacao = 1.2
+	v.atualizar_camera()
+	v._process(PASSO)
+	conferir(Desejos.TODOS.all(func(nome): return d.no.get_node("Icone" + nome.capitalize()).visible), "De cima aparecem as medalhas")
+	var icone: Vector3 = d.no.get_node("IconeMoradia").global_position
+	olho = v.camera.global_position
+	conferir(d.apontado(olho + (icone - olho) * 2.0) == "moradia", "E a medalha também tem dica")
+	await soltar(v)
+
+# Casos da revisão separada.
+func testar_revisao() -> void:
+	var v = await ilha(16)
+	var r = v.rotinas
+	var x = v.desejos.lista.moradia
+	comida(v, 150)
+	# A vila cresce mais que as casas, e o jogador sempre constrói: nunca pesa.
+	var pior := 0.0
+	for ciclo in 8:
+		while r.sem_casa().is_empty():
+			r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
+			v.familias.definir(r.moradores.back(), r.moradores.size() % 2 == 0, 900.0)
+			r.realojar()
+		conferencias(v, 40)
+		var o := comecar(v, "Casa")
+		conferencias(v, 5)
+		o.entregue = o.custo.duplicate()
+		for i in 36:
+			v.construcao.trabalhar(o, 1.0)
+			conferencias(v, 5)
+		v.construcao.trabalhar(o, o.total)
+		r.realojar()
+		conferencias(v, 5)
+		pior = maxf(pior, x.ignorado + x.pausa)
+		conferencias(v, 60)
+	conferir(pior == 0.0, "Oito pedidos seguidos, sempre resolvidos: nada acumula (%.0f s)" % pior)
+	# Sem casa que morre não é casa pronta.
+	r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
+	v.familias.definir(r.moradores.back(), true, 900.0)
+	r.moradores.back().casa = null
+	while r.sem_casa().is_empty() or r.casa_com_vaga() != null:
+		r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
+		r.realojar()
+	conferencias(v, 400)
+	x.pendurado = true
+	v.desejos.festa = 0.0
+	conferir(x.ativo and x.ignorado > 0.0, "Pedido de casa de pé")
+	# Abrir o save no meio do pedido não o derruba.
+	var w = await reabrir(ida_e_volta(v))
+	w.desejos.conferir(5.0)
+	conferir(w.desejos.lista.moradia.ativo, "Aberto o save, o pedido de casa continua")
+	await soltar(w)
+	for m in r.sem_casa():
+		r.moradores.erase(m)
+	conferencias(v, 5)
+	conferir(not x.ativo and x.ignorado > 0.0 and v.desejos.festa == 0.0, "Sem-casa que se foi: o pedido some, sem festa e sem zerar")
+	# Comida entre 10 e 12 min: o aviso amarelo tem folga e ela não vai pro save.
+	var y = v.desejos.lista.comida
+	comida(v, 20)
+	conferencias(v, 900)
+	comida(v, int(11.0 * r.moradores.size() * 0.25))
+	w = await reabrir(ida_e_volta(v))
+	w.desejos.conferir(5.0)
+	conferir(y.ativo and w.desejos.lista.comida.ativo and w.desejos.festa == 0.0, "Com 11 min de comida, abrir o save não atende o pedido")
+	await soltar(w)
+	# Campo que só recebeu material ainda não atende.
+	for m in r.moradores:
+		if v.oficios.contar().agricultor < 8:
+			v.oficios.dar(m, "agricultor")
+	var campos := []
+	for i in 5:
+		campos.append(comecar(v, "Campo"))
+		campos.back().entregue = campos.back().custo.duplicate()
+	comida(v, 45)
+	conferencias(v, 5)
+	conferir(y.ativo and v.celeiros.alerta() == "", "Campo em obra apaga o aviso, mas não o pedido")
+	for o in campos:
+		v.construcao.trabalhar(o, o.total)
+	conferencias(v, 5)
+	conferir(not y.ativo and y.ignorado == 0.0 and v.desejos.festa > 0.0, "Pronto e com gente: atendido, zera e floresce")
+	await soltar(v)
+
+# --- Save --------------------------------------------------------------------------------------------
+
+func reabrir(d: Dictionary):
+	var w = preload("res://avora.tscn").instantiate()
+	w.mapa = Arquivo.mapa_de(d)
+	root.add_child(w)
+	w.set_physics_process(false)
+	w.som.button_pressed = true
+	await physics_frame
+	conferir(Arquivo.restaurar(w, d), "Save abre até o fim")
+	w.rotinas.preparar_mapa()
+	w.celeiros.consumindo = false
+	return w
+
+func ida_e_volta(v) -> Dictionary:
+	conferir(Arquivo.gravar(CAMINHO, Arquivo.capturar(v)), "Grava")
+	return Arquivo.ler(CAMINHO)
+
+func testar_salvar() -> void:
+	var v = await ilha()
+	var o := pronto(v, "Templo")
+	comida(v, 20)
+	conferencias(v, 900)
+	var x = v.desejos.lista.comida
+	x.nascidas = 3
+	v.desejos.lista.criancas.folga = 400.0
+	var d := ida_e_volta(v)
+	conferir(not d.is_empty() and d.mapa == 3 and not d.cidades[0].desejos.has("lugar"), "Salva os pedidos")
+	var w = await reabrir(d)
+	var y = w.desejos.lista.comida
+	conferir(y.ativo and y.pendurado and y.ignorado == x.ignorado and y.marca == x.marca and y.nascidas == 3 and w.desejos.lista.criancas.folga == 400.0, "Volta igual, já pendurado")
+	conferir(w.templo != null and not w.has_node("Templo") and w.templo.position.is_equal_approx(o.modelo.position) and w.rotinas.lugar_de_oracao(w.templo.position) and not w.ceu.copias_templo.is_empty(), "O templo construído volta de pé e serve pra rezar")
+	conferir(w.desejos.colocada and w.fixos.count(w.desejos.lote()) == 1, "Uma árvore só, no lugar dela")
+	conferencias(w, 5)
+	conferir(y.ignorado == x.ignorado + 5.0, "E o relógio segue")
+	await soltar(w)
+	for ruim in [3, {comida = {}}, {comida = d.cidades[0].desejos.comida.merged({ignorado = NAN}, true)}, {comida = d.cidades[0].desejos.comida.merged({ativo = 1}, true)}, {lugar = "a"}, {moradia = d.cidades[0].desejos.moradia.merged({marca = -1}, true)}]:
+		var e := d.duplicate(true)
+		e.cidades[0].desejos = ruim
+		Arquivo.gravar(CAMINHO, e)
+		conferir(Arquivo.ler(CAMINHO).is_empty(), "Campo estragado é recusado")
+	await soltar(v)
+
+# Save de antes da árvore, nos dois mapas: o templo fica, a árvore acha lugar, e tudo continua ligado.
+func testar_antigo() -> void:
+	for mapa in [2, 1]:
+		var v = await ilha(16, mapa)
+		conferir(v.has_node("Templo") and v.templo != null and not v.desejos.colocada, "Mapa %d: com templo" % mapa)
+		for tipo in ["Casa", "Casa", "Campo", "Celeiro", "Santuário", "Casa"]:
+			pronto(v, tipo)
+		var d := ida_e_volta(v)
+		d.cidades[0].erase("desejos")
+		var w = await reabrir(d)
+		conferir(w.has_node("Templo") and w.templo.position.is_equal_approx(v.templo.position) and w.construcao.ja_tem("Templo"), "O templo antigo fica e conta como o único")
+		var lote: Rect2 = w.desejos.lote()
+		var longe: float = plano(w.desejos.no.position).distance_to(w.construcao.CENTRO)
+		conferir(w.desejos.colocada and longe < 45.0, "A árvore entra perto da praça (%.0f m)" % longe)
+		conferir(w.fixos.filter(func(f): return f.intersects(lote)).size() == 1 and not w.campos.invade(lote.get_center(), 0.0, Vector2.ONE * 6.0) and w.construcao.vias.all(func(via): return not Geometry2D.segment_intersects_segment(via.a, via.b, lote.position, lote.end)), "Sem encostar em prédio, campo nem rua")
+		var r = w.rotinas
+		var praca: Vector2i = r.perto(w.construcao.CENTRO, 0)
+		var ligadas: int = w.construcao.casas_em_ordem().filter(func(casa): return not r.mapa.get_id_path(r.perto(plano(w.construcao.ponto_de_uso(casa, "entrada").global_position)), praca).is_empty()).size()
+		conferir(ligadas == w.construcao.casas_em_ordem().size(), "Todas as casas ligadas à praça")
+		conferir(w.construcao.demolicao.alvo_em(w.solo_em(w.desejos.no.position)).has("recusa") and w.construcao.demolicao.alvo_em(w.solo_em(w.templo.position)).has("recusa"), "O martelo recusa a árvore e o templo antigo")
+		w.construcao.cancelar()
+		var piso := 0.0
+		for i in 16:
+			var q: Vector3 = w.desejos.no.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 16) * 5.5
+			piso = maxf(piso, absf(w.solo_em(q).y - w.desejos.no.position.y))
+		conferir(piso < 0.3, "Chão plano debaixo dela (%.2f m)" % piso)
+		passar(w, 60.0, 0.1)
+		var e := ida_e_volta(w)
+		var z = await reabrir(e)
+		conferir(z.desejos.no.position == w.desejos.no.position and z.fixos.count(z.desejos.lote()) == 1, "Salvo de novo, ela fica no mesmo lugar")
+		await soltar(z)
+		await soltar(w)
+		await soltar(v)

@@ -131,7 +131,7 @@ func testar_noite() -> void:
 	passos(v, 3)
 	var acesas_tarde: int = v.ceu.casas_acesas()
 	conferir(acesas_tarde < acesas_cedo, "Casas apagam em horas diferentes (%d → %d)" % [acesas_cedo, acesas_tarde])
-	conferir(v.ceu.material_estrelas.get_shader_parameter("noite") > 0.9 and v.ceu.lua.visible and v.ceu.mancha_templo.visible, "Estrelas, lua e templo dourado de noite")
+	conferir(v.ceu.material_estrelas.get_shader_parameter("noite") > 0.9 and v.ceu.lua.visible and not v.ceu.mancha_templo.visible and v.desejos.noite > 0.9, "Estrelas, lua e árvore acesa de noite")
 	conferir(v.ceu.sol.light_energy > 0.2, "Noite com luz suficiente pra enxergar o chão")
 	# Revisão do GPTÉCO da 3A: o disco da lua a 8° (dentro do campo da câmera), a luz dela dos 26°.
 	v.ceu._process(0.0)

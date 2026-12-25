@@ -8,7 +8,7 @@ var fe := 20.0
 var essencia := 0
 var conhecimentos: Array[String] = []
 # 4B.1 (Jean, 23 dez): bem mais lento, 100% só lá pela terceira ilha. Guardado de -10.000 a +10.000 (centésimos de
-# por cento) e mostrado em por cento. É do deus: passa de uma ilha pra outra. Só muda por agir() e desfazer().
+# por cento) e mostrado em por cento. É do deus: passa de uma ilha pra outra. Só muda por agir(), desfazer() e ignorar().
 const TETO := 10000
 # Quanto cada ato vale na primeira vez, em centésimos de por cento. PROVISÓRIO: ponto de partida do GPTÉCO; fogo,
 # pedrada, chuva, tapa, arremesso e missões ajustados na simulação de tests/alinhamento_test.gd. A missão do mal vale
@@ -52,6 +52,14 @@ func agir_em_parte(ato: String, parte: float) -> int:
 	var inteiro := floori(soma + 0.001)
 	fracoes[ato] = soma - inteiro
 	return mudar(inteiro)
+
+# Desejo da vila ignorado (desejos.gd): desce aos pouquinhos, sem cansaço. Em centésimos de por cento.
+var ignorado := 0.0
+func ignorar(quanto: float) -> void:
+	ignorado += quanto
+	var inteiro := floori(ignorado + 0.0001)
+	ignorado -= inteiro
+	mudar(-inteiro)
 
 # Prédio demolido leva embora exatamente o que deu.
 func desfazer(valor: int) -> void:

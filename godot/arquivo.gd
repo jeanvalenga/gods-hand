@@ -29,6 +29,7 @@ static func capturar(v) -> Dictionary:
 		cidade.celeiro_inicial.pose = v.celeiros.inicial.transform
 	cidade.marco = v.oficios.marco.position
 	cidade.familias = v.familias.dados()
+	cidade.desejos = v.desejos.dados()
 	# 3E: a refeição em andamento.
 	cidade.refeicao = v.celeiros.dados_da_refeicao()
 	# 4D: há quanto tempo a vila passa fome e se a crise já devolveu o jogo a 1×.
@@ -387,9 +388,14 @@ static func restaurar(v, d: Dictionary) -> bool:
 			v.oficios.mover_marco(cidade.marco)
 	else:
 		v.oficios.acomodar_marco()
+	# Árvore dos Desejos: os pedidos e, no save de antes dela, um lugar livre perto da praça.
+	v.desejos.restaurar(cidade.get("desejos"))
 	# Só retomar após remontar a ilha. Se a árvore mudou de lugar ou ficou
 	# indisponível, o aldeão mantém a carga e volta à rotina normal.
 	for n in cortes:
+		# A Árvore dos Desejos pode ter tirado do lugar dela a árvore que ele cortava.
+		if n not in r.reservas:
+			continue
 		var tarefa: Dictionary = cortes[n]
 		var m = r.moradores[tarefa.pessoa]
 		if n in v.voos or n == t.carga or n in v.milagres.incendios or n in v.lenha.caidas \
@@ -492,6 +498,8 @@ static func ler(caminho: String) -> Dictionary:
 		if c.has("socorro") and not (c.socorro is int and c.socorro >= 0 and c.socorro <= load("res://campos.gd").SOCORRO):
 			return {}
 		if c.has("refeicao") and not load("res://celeiros.gd").refeicao_valida(c.refeicao):
+			return {}
+		if c.has("desejos") and not load("res://desejos.gd").valido(c.desejos):
 			return {}
 		if c.has("fome") and not load("res://celeiros.gd").fome_valida(c.fome):
 			return {}

@@ -37,6 +37,9 @@ func jogador(v, pop: int) -> void:
 		pedidos.append("Casa")
 	if pop >= 15 and not c.historico.any(func(o): return o.tipo=="Santuário"):
 		pedidos.append("Santuário")
+	# O templo agora é o jogador que faz.
+	if pop >= 18 and not c.ja_tem("Templo"):
+		pedidos.append("Templo")
 	var capacidade := 0
 	for local in v.armazens.locais.values():
 		capacidade += local.madeira.limite + local.pedra.limite
