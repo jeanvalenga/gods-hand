@@ -98,7 +98,7 @@ func encolher_cartao() -> void:
 
 func clicar(chao: Vector3, objeto: Node3D) -> bool:
 	var olho: Vector3 = vila.camera.position
-	var ponto = vila.limites_tutu.intersects_segment(corpo.to_local(olho), corpo.to_local(chao))
+	var ponto = limites().intersects_segment(corpo.to_local(olho), corpo.to_local(chao))
 	if ponto == null:
 		return false
 	if objeto:
@@ -110,11 +110,16 @@ func clicar(chao: Vector3, objeto: Node3D) -> bool:
 	posicionar_menu()
 	return true
 
+# Caixa dele no espaço do corpo: em pé, a do modelo; dormindo no recanto, baixa e larga.
+const LIMITES_DEITADO := AABB(Vector3(-2.2, 0, -2.0), Vector3(5.0, 2.7, 4.2))
+func limites() -> AABB:
+	return LIMITES_DEITADO if animacao.deitado() else vila.limites_tutu
+
 func posicionar_menu() -> void:
 	if not menu.visible:
 		return
 	var camera: Camera3D = vila.camera
-	var caixa: AABB = vila.limites_tutu
+	var caixa := limites()
 	var centro := corpo.to_global(caixa.get_center())
 	var tela := menu.get_viewport_rect()
 	if camera.is_position_behind(centro):
@@ -157,10 +162,17 @@ func ensinar(carinho: bool) -> void:
 	reagir(carinho)
 
 func reagir(carinho: bool) -> void:
+	vila.recanto.acordar(vila.recanto.AFAGO if carinho else vila.recanto.SUSTO)
 	animacao.reagir("carinho" if carinho else "tapa")
+
+# Ganhou um galho pra roer.
+func comer() -> void:
+	vila.recanto.acordar(vila.recanto.AFAGO)
+	animacao.reagir("comer")
 
 func chamar_tutu() -> void:
 	fechar_menu_pelo_botao()
+	vila.recanto.acordar(vila.recanto.CHAMADO)
 	if carga:
 		vila.voos[carga] = Vector3.ZERO
 	carga = null
@@ -259,7 +271,14 @@ func bloquear(lote: Rect2) -> void:
 	var margem := lote.grow(RAIO)
 	var inicio := Vector2i(margem.position.ceil())
 	var fim := Vector2i(margem.end.floor())
-	mapa.fill_solid_region(Rect2i(inicio, fim - inicio + Vector2i.ONE).intersection(mapa.region))
+	var area := Rect2i(inicio, fim - inicio + Vector2i.ONE).intersection(mapa.region)
+	if vila.recanto.aberto(lote):
+		for x in range(area.position.x, area.end.x):
+			for z in range(area.position.y, area.end.y):
+				if vila.recanto.tampa(lote, RAIO, Vector2(x, z)):
+					mapa.set_point_solid(Vector2i(x, z))
+	else:
+		mapa.fill_solid_region(area)
 	parar()
 
 # Puseram uma obra em cima dele: sai em linha reta até o chão livre mais perto com caminho até a praça (a
@@ -288,6 +307,7 @@ func desocupar(ja: bool) -> void:
 		fora = praca
 	if not mapa.is_in_boundsv(fora):
 		return
+	vila.recanto.acordar(vila.recanto.CHAMADO)
 	parar()
 	arvore = null
 	vitima = null
@@ -297,12 +317,18 @@ func desocupar(ja: bool) -> void:
 		destino = Vector2(fora)
 		return
 	saindo = false
-	var solo = vila.solo_em(Vector3(fora.x, 0, fora.y))
-	if solo != null:
-		corpo.position = solo
-		var area := Rect2(Vector2(fora), Vector2.ZERO).grow(RAIO)
-		vila.fixos[vila.indice_tutu] = area
-		r.mover_tutu(area)
+	por_em(Vector2(fora), corpo.rotation.y)
+
+# Põe ele nesse ponto do chão, com o lugar dele na grade junto.
+func por_em(q: Vector2, giro: float) -> void:
+	var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+	if solo == null:
+		return
+	corpo.position = solo
+	corpo.rotation.y = giro
+	var area := Rect2(q, Vector2.ZERO).grow(RAIO)
+	vila.fixos[vila.indice_tutu] = area
+	vila.rotinas.mover_tutu(area)
 
 func ir(p: Vector2) -> bool:
 	if destino.distance_to(p) < 1:
@@ -359,6 +385,7 @@ func escolher_vitima() -> void:
 func atualizar(dt: float, chao: Variant) -> void:
 	if dt <= 0 or mapa.region.size == Vector2i.ZERO:
 		return
+	vila.recanto.mexer_brinquedos(dt)
 	if menu.visible:
 		animacao.olhar_para(vila.mao.ponto, dt)
 		animacao.atualizar(dt, 0, carga != null)
@@ -374,6 +401,9 @@ func atualizar(dt: float, chao: Variant) -> void:
 	if saindo and caminho.is_empty():
 		saindo = false
 		parar()
+	# Qualquer outra coisa pra fazer tira ele do recanto.
+	if vila.recanto.fazendo != "" and (saindo or seguir > 0 or carga or is_instance_valid(vitima)):
+		vila.recanto.largar()
 	if saindo:
 		velocidade = 4.8
 	elif seguir > 0:
@@ -413,6 +443,8 @@ func atualizar(dt: float, chao: Variant) -> void:
 			largar_tronco()
 		else:
 			levar_madeira(p)
+	elif vila.recanto.cuidar(dt):
+		pass
 	elif is_instance_valid(arvore):
 		velocidade = 4.8
 		if not disponivel(arvore):
@@ -449,7 +481,9 @@ func atualizar(dt: float, chao: Variant) -> void:
 			if passeio <= 0:
 				passeio = randf_range(3,8)
 				ir(Vector2(6,24) + Vector2.RIGHT.rotated(randf()*TAU)*randf_range(16,34))
-	andar(p, velocidade * Escala.TUTU * dt, dt)
+	# Deitado ou agachado, primeiro levanta; só então anda.
+	if animacao.peso < 0.35:
+		andar(p, velocidade * Escala.TUTU * dt, dt)
 	var moveu := not p.is_equal_approx(r.plano(corpo.position))
 	animacao.olhar_para(alvo_do_olhar(), dt)
 	animacao.atualizar(dt, velocidade if moveu else 0.0, carga != null)
@@ -459,6 +493,8 @@ func atualizar(dt: float, chao: Variant) -> void:
 
 func alvo_do_olhar() -> Vector3:
 	var mao: Vector3 = vila.mao.ponto
+	if vila.recanto.dormindo():
+		return Vector3.INF
 	if seguir > 0 or corpo.position.distance_squared_to(mao) < 100.0:
 		return mao
 	# Reaproveita o alvo da tarefa, sem varrer a vila a cada quadro.

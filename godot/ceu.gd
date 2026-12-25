@@ -286,6 +286,7 @@ func atualizar(dt: float) -> void:
 	mancha_templo.visible = templo > 0.001
 	for copia in copias_templo:
 		copia.visible = templo > 0.001
+	vila.recanto.acender(templo)
 	vila.paisagem.material_mar.set_shader_parameter("tom", lerpf(1.0, MAR_DE_NOITE, escuro))
 	estrelas.visible = escuro > 0.2
 	lua.visible = escuro > 0.3

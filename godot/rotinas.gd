@@ -351,7 +351,7 @@ func passa_entre_casas(m: Morador, q: Vector2) -> bool:
 			continue
 		for i in ceili(tamanho / 0.2) + 1:
 			var p := q.move_toward(frente, i * 0.2)
-			if vila.bate_no_lote(lote, Rect2(p - Vector2.ONE * 0.15, Vector2.ONE * 0.3)):
+			if vila.bate_no_lote(lote, Rect2(p - Vector2.ONE * 0.15, Vector2.ONE * 0.3), true):
 				return false
 	return true
 
@@ -595,7 +595,7 @@ func parada_livre(q: Vector2) -> bool:
 				return false
 	for p in onde:
 		for f in vila.fixos:
-			if f.has_point(p):
+			if f.has_point(p) and vila.recanto.tampa(f, 0.0, p):
 				return false
 	return true
 
@@ -612,6 +612,10 @@ func iniciar_passeio(m: Morador) -> bool:
 		# Nunca por último quando há ponto de rua depois: a volta para casa começa na rua, não na grama.
 		if fora != null:
 			pontos.insert(randi_range(0, maxi(0, mini(pontos.size(), quantos - 1) - 1)), fora)
+	# De vez em quando, o passeio passa no recanto do Tutu.
+	var visita = vila.recanto.visita(plano(inicio))
+	if visita != null:
+		pontos.insert(randi_range(0, mini(1, pontos.size())), visita)
 	var destinos: Array[Vector3] = []
 	for q in pontos.slice(0, quantos):
 		var solo = vila.solo_em(Vector3(q.x, 0, q.y))
@@ -1163,8 +1167,8 @@ func liberar_lote(lote: Rect2) -> void:
 			var fixo: bool = solo == null or solo.y < 0.8
 			var largo := fixo
 			for outro in vizinhos:
-				fixo = fixo or cobre(outro.grow(FOLGA_LOTE),p)
-				largo = largo or cobre(outro.grow(vila.tutu.RAIO),p)
+				fixo = fixo or vila.recanto.tampa(outro, FOLGA_LOTE, p)
+				largo = largo or vila.recanto.tampa(outro, vila.tutu.RAIO, p)
 			vila.tutu.mapa.set_point_solid(id,largo)
 			if not cobre(pessoas,p):
 				continue
@@ -1203,8 +1207,11 @@ const FOLGA_LOTE := 0.65 * Escala.ALDEAO
 func marcar(lote: Rect2) -> void:
 	vila.tutu.bloquear(lote)
 	var margem := lote.grow(FOLGA_LOTE)
+	var aberto: bool = vila.recanto.aberto(lote)
 	for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
 		for z in range(ceili(margem.position.y), floori(margem.end.y)+1):
+			if aberto and not vila.recanto.tampa(lote, FOLGA_LOTE, Vector2(x, z)):
+				continue
 			temporarios.erase(Vector2i(x,z))
 			bolsoes.erase(Vector2i(x,z))
 			mapa.set_point_solid(Vector2i(x,z))
@@ -1218,6 +1225,7 @@ func bloquear(lote: Rect2) -> void:
 		return
 	marcar(lote)
 	refazer_bolsoes([lote])
+	vila.recanto.soltar_preso()
 	for m in moradores:
 		if Array(m.caminho).any(func(p): return lote.grow(0.8).has_point(p)):
 			m.esperar()
@@ -1892,7 +1900,7 @@ func calcular_rota(origem: Vector3, local: Vector3, estado: String, minimo: floa
 # longe da rua) vai pela rua até perto dele quando o desvio é aceitável, e pela grama no resto.
 func rota_de_passeio(a: Vector2i, b: Vector2i) -> PackedVector2Array:
 	atualizar_rede()
-	if conectados.has(perto(Vector2(b), 0.0, rede, 3)):
+	if not vila.recanto.dentro(Vector2(b)) and conectados.has(perto(Vector2(b), 0.0, rede, 3)):
 		var so_rua := rota_pela_rede(a, b, true)
 		if not so_rua.is_empty():
 			return so_rua
@@ -2191,7 +2199,7 @@ func derrubar(m: Morador, impacto: Vector3) -> bool:
 	# que não encostava (casas coladas na rua, item 1): acomoda de novo. Vale pra mão, Tutu e pedra.
 	# Só lotes: a pedra que acabou de acertar ele ainda está ali e não conta.
 	var corpo_aqui: Rect2 = vila.area(m.corpo, m.corpo.position)
-	if vila.fixos.any(func(f: Rect2): return vila.bate_no_lote(f, corpo_aqui)):
+	if vila.fixos.any(func(f: Rect2): return vila.bate_no_lote(f, corpo_aqui, true)):
 		vila.acomodar(m.corpo, m.corpo.position)
 		m.chao_queda = m.corpo.position
 	m.deslize = frente * minf(h.length() * 0.22, 4.0)
@@ -2252,7 +2260,7 @@ func atualizar_queda(m: Morador, dt: float) -> void:
 		# ele parava com a beira dentro do lote de uma casa colada na rua (mapa novo, item 1).
 		var em_pe := Transform3D(Basis(Vector3.UP, m.corpo.rotation.y).scaled(m.corpo.scale), Vector3(alvo.x, 0, alvo.y))
 		var corpo_la: Rect2 = vila.projecao(em_pe * vila.caixas.get(m.corpo, AABB()))
-		if solo == null or solo.y < 0.8 or solo.y - m.chao_queda.y > 0.5 or vila.fixos.any(func(f: Rect2): return f.intersects(corpo_la)):
+		if solo == null or solo.y < 0.8 or solo.y - m.chao_queda.y > 0.5 or vila.fixos.any(func(f: Rect2): return f.intersects(corpo_la) and (not vila.recanto.aberto(f) or vila.bate_no_lote(f, corpo_la, true))):
 			m.deslize = Vector2.ZERO
 		else:
 			m.chao_queda = solo
@@ -2745,6 +2753,11 @@ func andar(m: Morador, dt: float) -> void:
 				return
 			m.estado = "passeio_pausa"
 			m.tempo = randf_range(PAUSA_NO_PASSEIO.x, PAUSA_NO_PASSEIO.y)
+			if vila.recanto.dentro(q):
+				# Visita ao Tutu: fica um pouco mais, olhando pra ele.
+				m.tempo *= 2.0
+				var rumo: Vector2 = vila.recanto.olhar_da_visita(q)
+				m.corpo.rotation.y = atan2(rumo.x, rumo.y)
 			# 4B: criança pula na parada. Só de perto: o desenho de longe não tem essa animação.
 			m.animar("Man_Jump" if m.crianca and distancia_olho < 32.0 * 32.0 and randf() < 0.5 else "Man_Idle")
 		"templo" when noite or m.recolhido:

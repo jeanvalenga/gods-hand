@@ -58,6 +58,9 @@ static func capturar(v) -> Dictionary:
 		# 3A: hora do céu e dias do ciclo de 20 min (saves sem o campo começam no dia inicial).
 		ciclo=v.ciclo.dados()
 	}
+	# Recanto do Tutu: o que ele faz lá e as esperas (saves sem o campo abrem com ele à toa).
+	if not v.recanto.dados().is_empty():
+		dados.recanto = v.recanto.dados()
 	for chuva in v.milagres.chuvas:
 		dados.chuvas.append({
 			centro=chuva.centro, tempo=chuva.tempo, espera=chuva.espera, total=chuva.total, limite=chuva.limite,
@@ -371,6 +374,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 	t.seguir = d.tutu[2]
 	t.espera = d.tutu[3]
 	v.fixos[v.indice_tutu] = Rect2(r.plano(t.corpo.position),Vector2.ZERO).grow(t.RAIO)
+	v.recanto.restaurar(d.get("recanto", {}))
 	v.realocar_fontes()
 	for n in r.reservas:
 		# Saves antigos (sem o campo) deixam o tronco disponível na hora, como antes.
@@ -465,6 +469,8 @@ static func ler(caminho: String) -> Dictionary:
 			return {}
 		d = converter_v1(d)
 	if d.get("versao") != VERSAO or not d.has_all(["deus","cidades","camera","tutu","tempo","fontes","chuvas","bolas"]):
+		return {}
+	if d.has("recanto") and not load("res://recanto.gd").valido(d.recanto):
 		return {}
 	if not d.deus is Dictionary or not d.deus.has_all(["fe","alinhamento"]) or not preload("res://deus.gd").valido(d.deus) or not d.cidades is Array or d.cidades.is_empty():
 		return {}

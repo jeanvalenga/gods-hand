@@ -79,7 +79,7 @@ func atualizar(vila, m, dt: float, tempo: float, distancia := -1.0) -> void:
 	var destino := Vector2.ZERO
 	var alvo: Vector3 = vila.mao.ponto if vila.mao.mao.visible else Vector3.INF
 	if corpo.position.distance_squared_to(alvo) > 100:
-		alvo = vila.tutu.corpo.position + Vector3.UP * 4
+		alvo = vila.tutu.corpo.position + Vector3.UP * (1.2 if vila.tutu.animacao.deitado() else 4.0)
 	if corpo.position.distance_squared_to(alvo) < 100:
 		var d := corpo.to_local(alvo) - Vector3.UP * 4.2
 		if d.z > 0.1:
