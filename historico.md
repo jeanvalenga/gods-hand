@@ -45,7 +45,7 @@ Pedido do Jean, regras fechadas com o GPTÉCO. Pelo Claude, com revisão separad
 
 - **Gravidez:** casal com reprodutor e comida. Sem cama, o bebê nasce sem casa, ao lado da mãe, e dorme na praça. Casal que não mora junto leva o dobro pra formar (2 min) e pra descansar; a gravidez é sempre de 6.
 - **Descanso da mãe:** 3, 5, 8, 12, 17, 23 min e segue. Conta os filhos dela, com qualquer par. Entre partos: 10, 12, 15, 19, 24 min.
-- **Avisos:** amarelo com mais grávidas que camas livres; laranja com gente sem casa, contando quantos.
+- **Avisos:** entrou com amarelo (mais grávidas que camas) e laranja (gente sem casa). Os dois saíram no mesmo dia, a pedido do Jean: quem avisa é a casinha na Árvore dos Desejos.
 - **Vitória:** 40 moradores e pelo menos 80% com casa.
 - **Não entrou, porque não precisou:** criança sem casa crescer 25% mais devagar. Sem casa ninguém vence, e quem para e constrói se recupera.
 - **Aviso de crescimento:** passou a cobrar 1 reprodutor a cada 4 adultos. Com o descanso novo, 1 a cada 5 levava aos 40 em 69 min (eram 58 na 4C); encurtar o descanso pra 1, 2, 4, 7, 11, 16 só baixava pra 64. Com 1 a cada 4 dá 57 min e os números do descanso ficaram como o Jean aprovou.

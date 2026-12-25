@@ -621,7 +621,7 @@ func testar_avisos() -> void:
 	conferir(v.campos.cabem() == 20 and v.campos.sustentam() == 0, "Dois campos sem agricultor não sustentam ninguém")
 	v.celeiros.saldo(v.celeiros.inicial).quantidade = 20
 	v.rotinas.atualizar_painel()
-	conferir(v.celeiros.alerta() == "pouca" and tr("COMIDA_FALTAM_AGRICULTORES") in v.rotinas.aviso_comida.text, "Pouca comida e campos sem gente: o aviso pede agricultor")
+	conferir(v.celeiros.alerta() == "pouca" and not v.rotinas.aviso.visible, "Pouca comida: nível amarelo, nada na tela")
 	for i in 2:
 		v.oficios.dar(v.rotinas.moradores[i], Oficios.AGRICULTOR)
 	conferir(v.campos.sustentam() == 12 and v.celeiros.alerta() == "pouca", "Dois agricultores seguram 12 dos 16")
@@ -636,14 +636,14 @@ func testar_avisos() -> void:
 	conferir(v.campos.aviso_de_gente() == "", "Trigo pronto há pouco: ainda não avisa")
 	andar(v, 25.0)
 	v.rotinas.atualizar_painel()
-	conferir(v.campos.aviso_de_gente() == tr("AVISO_SEM_AGRICULTOR") and v.rotinas.aviso_comida.visible and tr("AVISO_SEM_AGRICULTOR") in v.rotinas.aviso_comida.text, "Trigo pronto e ninguém vindo: avisa")
+	conferir(v.campos.aviso_de_gente() == tr("AVISO_SEM_AGRICULTOR") and v.rotinas.aviso.visible and tr("AVISO_SEM_AGRICULTOR") in v.rotinas.aviso.text, "Trigo pronto e ninguém vindo: avisa")
 	parados(v)
 	v.oficios.dar(v.rotinas.moradores[0], Oficios.AGRICULTOR)
 	andar(v, 60.0, func(): return v.rotinas.moradores[0].campo != null)
 	v.rotinas.atualizar_painel()
 	andar(v, 1.0)
 	v.rotinas.atualizar_painel()
-	conferir(v.campos.aviso_de_gente() == "" and tr("AVISO_SEM_AGRICULTOR") not in (v.rotinas.aviso_comida.text if v.rotinas.aviso_comida.visible else ""), "Chegou agricultor: o aviso some")
+	conferir(v.campos.aviso_de_gente() == "" and tr("AVISO_SEM_AGRICULTOR") not in (v.rotinas.aviso.text if v.rotinas.aviso.visible else ""), "Chegou agricultor: o aviso some")
 	await fim(v)
 
 # --- Chapéu e aura ----------------------------------------------------------------------------------

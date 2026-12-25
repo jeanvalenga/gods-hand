@@ -228,14 +228,14 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARV-02 | Uns 5 min sem construir templo → ninguém reza | Auto OK 25/12 (desejos_test) | |
 | ARV-03 | Menu, aba Fé → templo por 20 madeiras e 12 pedras; pronto, a vila reza nele e ele brilha de noite | Auto OK 25/12 (desejos_test) | Ver a obra subindo |
 | ARV-04 | Tentar um segundo templo → molde vermelho dizendo que já tem um | Auto OK 25/12 (desejos_test) | |
-| ARV-05 | Deixar a comida baixar → um aldeão vai até a árvore e o feixe de trigo aparece | Auto OK 25/12 (desejos_test) | Ver se dá pra notar |
+| ARV-05 | Deixar a comida baixar a 10% do que cabe nos celeiros (ou menos de 2 min) → um aldeão vai até a árvore e o feixe de trigo aparece; nada de aviso na tela; sai com 20% e 4 min | Auto OK 25/12 (desejos_test) | Ver se dá pra notar e se dá tempo de agir |
 | ARV-06 | Ter gente sem casa → aparece a casinha; construir → ela sai e a árvore floresce | Auto OK 25/12 (desejos_test) | |
 | ARV-07 | Comida sobrando, campos bastando e todos com casa → aparece o berço; nascem as crianças → floresce | Auto OK 25/12 (desejos_test) | |
 | ARV-08 | Parar a mão em cima de um enfeite → diz o que a vila quer, sem número | Auto OK 25/12 (desejos_test) | |
 | ARV-09 | Câmera alta ou longe → medalhas por cima da copa, com a mesma dica | Auto OK 25/12 (desejos_test) | Ver se atrapalham |
 | ARV-10 | Ignorar um pedido por 2 ou 3 dias → o enfeite desbota e a copa seca; o alinhamento quase não anda | Auto OK 25/12 (desejos_test) | |
 | ARV-11 | Com pedido desbotado, começar a resolver → a dica diz que eles já viram | Auto OK 25/12 (desejos_test) | |
-| ARV-12 | Riscar e cancelar casas sem parar → não segura o tempo ignorado | Auto OK 25/12 (desejos_test) | |
+| ARV-12 | Riscar e cancelar casas sem parar → não segura o tempo ignorado; obra começada e largada segura uns 10 min | Auto OK 25/12 (desejos_test) | |
 | ARV-13 | Abrir save de antes → o templo continua e a árvore aparece ao lado da praça, sempre no mesmo lugar | Auto OK 25/12 (desejos_test) | Conferir numa cópia do save do Jean |
 | ARV-14 | Mão passando por cima da árvore → sobe por cima da copa sem atravessar | Auto OK 25/12 (avora_test) | |
 | ARV-15 | Ir pro mal numa partida → a árvore da praça escurece aos poucos: em -25% umas folhas ruivas, em -50% tronco escuro e correntes, em -75% espinhos e rachaduras, em -100% eclipse, garras e braseiros acesos de dia. Voltar pro bem desfaz | Auto OK 25/12 (desejos_test), visual na nuvem | FPS no PC do Jean |
@@ -295,7 +295,7 @@ Comida fica nos celeiros (200 cada). A ilha começa com um celeiro pronto com 60
 | CEL-05 | Martelo no celeiro construído → a comida vai pro celeiro inicial se couber (a dica diz quanto vai e quanto se perde); o celeiro inicial não pode ser demolido | Auto OK 22/12 (celeiro_test) | |
 | CEL-06 | Salvar e carregar com dois celeiros → mesmos lugares, mesma comida, sacos certos, nada duplicado | Auto OK 22/12 (celeiro_test) | |
 | CEL-07 | Abrir um save de antes da 3B → celeiro aparece com 60; se já tinha casa, obra, estrada ou pilha no lugar, ele vai pro lugar livre mais perto | Auto OK 22/12 (celeiro_test) | Conferir no save de verdade do Jean |
-| CEL-08 | Comida em 0 (teste) → caixa vermelha "A comida acabou • sem gravidez nova", nenhuma gravidez começa; com comida volta ao normal | Auto OK 22/12 (celeiro_test) | |
+| CEL-08 | Comida em 0 (teste) → nenhum aviso na tela, o painel mostra Comida 0, nenhuma gravidez começa; com comida volta ao normal | Auto OK 25/12 (celeiro_test) | |
 | CEL-09 | Barra de baixo → Estrada, Campo de trigo e Demolir na fileira de cima (3C); Casa, Santuário, Totem, Armazém e Celeiro embaixo, sem encostar nos milagres | Não conferido | Conferir em 960×540 e 1920×1080. Sai quando entrar o menu de construções (3C.1) |
 
 ## Campo de trigo (Fase 3 · 3C, 22/12)
@@ -325,8 +325,8 @@ Desde a 4A (23/12) só agricultor ceifa o dourado, leva o trigo ao celeiro e pla
 | CMP-18 | Pegar e arremessar um aldeão com trigo nas costas → levanta e segue pra entregar. Trigo dourado bem de perto → espigas cheias com barbas, não losangos | Não conferido | Arremesso conferido por script na revisão separada |
 | CMP-19 | Deixar a partida andar → a comida do painel cai aos poucos (16 moradores: 4 por minuto), de noite também; em pausa não cai, em 3× cai 3× mais rápido; os sacos do celeiro somem junto | Auto OK 23/12 (consumo_test) | |
 | CMP-20 | Partida nova, construir o primeiro campo → nasce já verde ("colhe em ~3 min"); o segundo nasce broto. Demolir e refazer, ou salvar e carregar → não vem outro verde | Auto OK 23/12 (consumo_test) | |
-| CMP-21 | Crescer sem plantar → abaixo do painel, caixa amarela "Comida só pra ~N min / Construa mais campos de trigo"; some quando há campos e agricultores pra vila toda. Com campo sobrando e gente faltando, diz "Faltam agricultores" | Auto OK 23/12 (consumo_test) | Ver se dá pra notar sem atrapalhar |
-| CMP-22 | Deixar a comida acabar → caixa vermelha "A comida acabou • sem gravidez nova", nenhuma gravidez começa; com a próxima entrega volta ao normal. Com campos bastantes ela diz "Volta com a próxima colheita" | Auto OK 23/12 (consumo_test) | |
+| CMP-21 | Crescer sem plantar → nada na tela; o detalhe do painel diz quantos minutos e quantos os campos alimentam. Campo maduro sem agricultor continua avisando | Auto OK 25/12 (consumo_test) | |
+| CMP-22 | Deixar a comida acabar → nenhum aviso na tela, o trigo fica na árvore, nenhuma gravidez começa; com o celeiro enchendo volta ao normal | Auto OK 25/12 (consumo_test, desejos_test) | |
 | CMP-23 | Mouse em cima do painel da cidade → "Comida pra ~N min • Campos alimentam ≈X de Y" (conta também os agricultores), sem ficar por cima do aviso | Auto OK 23/12 (consumo_test) | |
 | CMP-26 | Vila de 40 com 4 campos e 8 agricultores → a comida segura, com pequena sobra | Simulado 25/12 | Ver se ainda precisa cuidar |
 | CMP-27 | Soltar 5 agricultores no mesmo campo, com outro campo pedindo gente → 3 ficam e 2 vão pro outro | Auto OK 25/12 (plantio_test) | |
@@ -457,8 +457,8 @@ Tempos: 1 min pra formar casal, 6 de gravidez, descanso da mãe de 3, 5, 8, 12, 
 | CAS-13 | Salvar e carregar no meio de uma gravidez e de um luto → mesmos pares, pais e tempos. Save de antes de 24/12 → abre, dois livres viram reprodutores com um recado | Auto OK 24/12 (casais_test) | Conferir numa cópia do save do Jean |
 | CAS-14 | Interno, o jogador não sabe: deixar só homens (ou só mulheres, ou uma família só) → em 3 min aparece uma criança numa casa, **sem aviso, recado nem mudança nos textos**; a vila volta a ter casal quando ela cresce | Auto OK 24/12 (casais_test) | |
 | CAS-15 | Partida inteira seguindo os avisos → 40 moradores entre 40 e 60 min | Simulado 25/12: 57 min com 1 reprodutor a cada 4 adultos, 69 com 1 a cada 5 | Sentir se o meio da partida fica parado |
-| CAS-16 | Vila cheia, casal grávida → aviso amarelo "Mais grávidas que camas livres"; terminou uma casa, some | Auto OK 25/12 (casais_test) | |
-| CAS-17 | Deixar nascer sem cama → o bebê aparece ao lado da mãe, sem casa; aviso laranja com quantos estão sem casa; casa nova recolhe todos e o aviso some na hora | Auto OK 25/12 (casais_test) | Ver a cor e se o laranja incomoda |
+| CAS-16 | Vila cheia, casal grávida → nenhum aviso de cama nem de casa na tela; o bebê nasce sem casa e a casinha aparece na árvore | Auto OK 25/12 (casais_test, desejos_test) | |
+| CAS-17 | Deixar nascer sem cama → o bebê aparece ao lado da mãe, sem casa; o painel conta quantos; casa nova recolhe todos e a casinha sai da árvore | Auto OK 25/12 (casais_test) | Ver se a casinha basta pra lembrar de construir |
 | CAS-18 | Vários filhos da mesma mãe → 10, 12 e 15 min entre um parto e outro; o mouse nela diz quanto ainda descansa | Auto OK 25/12 (casais_test) | |
 | CAS-19 | Casal sem casa ou em casas separadas → a dica diz que o descanso dobra; dando casa, volta ao normal | Auto OK 25/12 (casais_test) | |
 | CAS-20 | Metade da vila reproduzindo e nenhuma casa nova → de noite, 20 ou mais dormindo em volta da praça, cada um no seu lugar | Auto OK 25/12 (300 em lugares separados) | Só na tela: ver se fica bonito e sem gente em cima de gente |
@@ -473,15 +473,15 @@ Sem comida a vila fica lenta aos poucos: 75% com 2 min, 40% com 5 min. Ninguém 
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| FOM-01 | Deixar a comida cair → amarelo, depois laranja (menos de 5 min faltando campo ou agricultor; menos de 2 com a produção bastando), depois vermelho; nunca pula do nada pro vermelho | Auto OK 24/12 (consumo_test) | Ver se o laranja se distingue do amarelo na tela, e se cansa ficar aceso |
-| FOM-02 | Clicar no aviso com um campo maduro sem gente → a câmera desliza até o campo. Sem campo, ou com campos de menos → vai pra praça. Mexer na câmera no meio para o deslize | Auto OK 24/12 (consumo_test) | Sentir a velocidade do deslize |
+| FOM-01 | Deixar a comida cair → nenhum aviso amarelo, laranja ou vermelho na tela, só o trigo na árvore | Auto OK 25/12 (consumo_test) | |
+| FOM-02 | Clicar no aviso de campo maduro sem gente → a câmera desliza até o campo. Mexer na câmera no meio para o deslize | Auto OK 25/12 (consumo_test) | Sentir a velocidade do deslize |
 | FOM-03 | Zerar a comida em 3× → volta a 1× uma vez; acelerar de novo → fica em 3× até outra crise | Auto OK 24/12 (fome_test) | |
-| FOM-04 | Ficar sem comida → o aviso mostra "Vila com fome: N% do ritmo" caindo, e todos andam, constroem e cortam mais devagar | Auto OK 24/12 (fome_test) | Ver se dá pra notar nos 75% e se nos 40% não irrita |
+| FOM-04 | Ficar sem comida → o detalhe do painel mostra "Vila com fome: N% do ritmo" caindo, e todos andam, constroem e cortam mais devagar | Auto OK 25/12 (fome_test) | Ver se dá pra entender por que a vila ficou lenta |
 | FOM-05 | Com a vila a 40%, olhar um agricultor colhendo e entregando → anda no passo normal | Auto OK 24/12 (fome_test) | |
-| FOM-06 | Zerar a comida de noite → aviso vermelho, mas o ritmo não cai até amanhecer | Auto OK 24/12 (fome_test) | |
+| FOM-06 | Zerar a comida de noite → o ritmo não cai até amanhecer | Auto OK 25/12 (fome_test) | |
 | FOM-07 | Depois da fome, chegar trigo → o ritmo volta aos poucos, inteiro em até 1 min | Auto OK 24/12 (fome_test) | |
 | FOM-08 | Um dia inteiro sem comida → ninguém morre, as obras terminam devagar; pondo gente no campo a vila se recupera | Auto OK 24/12 (fome_test) | |
-| FOM-09 | Sem comida com alguém grávida → o bebê nasce no tempo certo; nenhuma gravidez nova; o aviso de reprodutor ou casa espera o da comida | Auto OK 24/12 (fome_test) | |
+| FOM-09 | Sem comida com alguém grávida → o bebê nasce no tempo certo; nenhuma gravidez nova; nenhum aviso de crescimento | Auto OK 25/12 (fome_test) | |
 | FOM-10 | Salvar com a vila lenta e carregar → mesmo ritmo, sem voltar a 1× outra vez. Save de antes de 24/12 à tarde → abre sem fome | Auto OK 24/12 (fome_test) | Conferir numa cópia do save do Jean |
 | FOM-11 | Partida nova reagindo aos avisos → 40 moradores em uns 58 min, sem a vila cair a 40% do ritmo | Simulado 24/12: pior ritmo 80% | Sentir se a comida dá aperto sem virar castigo |
 

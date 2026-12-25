@@ -483,7 +483,7 @@ func testar_vila_vazia() -> void:
 	andar(v, 30.0)
 	v.celeiros.saldo(v.celeiros.inicial).quantidade = 0
 	v.rotinas.atualizar_painel()
-	conferir(v.rotinas.aviso_comida.visible and v.rotinas.aviso_comida.text == tr("VILA_VAZIA"), "A vila vazia diz o que esperar (%s)" % v.rotinas.aviso_comida.text)
+	conferir(v.rotinas.aviso.visible and v.rotinas.aviso.text == tr("VILA_VAZIA"), "A vila vazia diz o que esperar (%s)" % v.rotinas.aviso.text)
 	v.celeiros.saldo(v.celeiros.inicial).quantidade = 60
 	var d: Dictionary = Arquivo.capturar(v)
 	Arquivo.gravar("user://vazia.save", d)

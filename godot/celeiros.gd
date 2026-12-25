@@ -4,7 +4,8 @@ extends RefCounted
 # Cada celeiro guarda até 200 (um Saldo de "comida", como a madeira e a pedra dos armazéns). A ilha
 # começa com um celeiro pronto com 60, na frente da praça. Desde a 3D o trigo chega dos campos nas
 # costas dos aldeões (rota, partir, chegada). Desde a 3E a vila come daqui (comer): sem comida nenhum
-# casal engravida e o HUD avisa (alerta). Desde a 4D a vila fica lenta aos poucos (sentir_fome).
+# casal engravida, e quem avisa é o trigo na Árvore dos Desejos (comida_no_fim).
+# Desde a 4D a vila fica lenta aos poucos (sentir_fome).
 # Na frente de cada celeiro, até 10 grupos de sacos mostram quanto tem guardado (ideia 20): cada grupo
 # vale até 20, arredondando para cima, e só muda ao cruzar uma faixa.
 
@@ -25,13 +26,14 @@ var locais := {}
 var inicial: Node3D
 var espera := preload("res://espera_de_dica.gd").new()
 
-# --- Consumo e aviso (3E) -------------------------------------------------------------------------
+# --- Consumo e nível (3E) -------------------------------------------------------------------------
 
 # Cada morador come 0,25 por minuto (campos.CONSUMO_POR_MINUTO). A vila come junta a cada 5 s: cada um
 # conta 1, e 48 fazem uma unidade. O que sobra da conta fica para a próxima, sem perder nem arredondar.
 const ENTRE_REFEICOES := 5.0
 const POR_UNIDADE := 48
-# Aviso amarelo: menos de 10 min de comida e campos de menos para a vila. Some com 12 min, ou quando os
+# Os níveis não aparecem mais na tela (Jean, 25 dez): só dizem quando a crise acaba e se a vila pode querer crianças.
+# Amarelo: menos de 10 min de comida e campos de menos para a vila. Some com 12 min, ou quando os
 # campos bastam. Só a reserva não serve: com a vila grande ela vive abaixo de 10 min mesmo com sobra.
 const AVISO_ABAIXO := 10.0
 const AVISO_ATE := 12.0
@@ -42,6 +44,13 @@ const AVISO_ATE := 12.0
 const LARANJA_ABAIXO := 5.0
 const LARANJA_BASTANDO := 2.0
 const LARANJA_FOLGA := 1.0
+# O pedido de comida da Árvore dos Desejos (Jean, 25 dez): com 10% ou menos do que cabe nos celeiros ou menos de 2 min
+# guardados, o que vier primeiro. Sai com o dobro dos dois, para não piscar a cada entrega.
+const PEDIDO_PARTE := 0.1
+const PEDIDO_MINUTOS := 2.0
+const PEDIDO_FOLGA := 2.0
+# Gente demais pra pouco celeiro nunca guardaria os 4 min: quase cheio também tira o pedido.
+const PEDIDO_CHEIO := 0.8
 var proxima_refeicao := ENTRE_REFEICOES
 var conta := 0
 var pouca := false
@@ -95,8 +104,10 @@ func comer(dt: float) -> void:
 		conta += v.rotinas.moradores.size()
 		gastar(conta / POR_UNIDADE)
 		conta %= POR_UNIDADE
+		# Os níveis têm folga: precisam ser olhados sempre, mesmo sem ninguém mostrando.
+		var nivel := alerta()
 		# 6 min guardados e nenhum aviso. Só o aviso sumir (3 min) reabria a crise, e o 1×, a cada aperto.
-		if crise and fome <= 0.0 and cobertura() >= LARANJA_ABAIXO + LARANJA_FOLGA and alerta() == "":
+		if crise and fome <= 0.0 and cobertura() >= LARANJA_ABAIXO + LARANJA_FOLGA and nivel == "":
 			crise = false
 
 # Tira do celeiro mais cheio e segue para os outros. O que falta não vira dívida.
@@ -135,21 +146,19 @@ func alerta() -> String:
 	pouca = minutos < (AVISO_ATE if pouca else AVISO_ABAIXO) and not basta
 	return "critica" if critica else "pouca" if pouca else ""
 
+func comida_no_fim() -> bool:
+	return total() <= PEDIDO_PARTE * capacidade() or cobertura() < PEDIDO_MINUTOS
+
+func comida_de_volta() -> bool:
+	if comida_no_fim():
+		return false
+	return total() >= PEDIDO_CHEIO * capacidade() or (total() >= PEDIDO_FOLGA * PEDIDO_PARTE * capacidade() and cobertura() >= PEDIDO_FOLGA * PEDIDO_MINUTOS)
+
 func faltam_campos() -> bool:
 	return v.campos.cabem() < v.rotinas.moradores.size()
 
 func faltam_agricultores() -> bool:
 	return v.campos.sustentam() < mini(v.campos.cabem(), v.rotinas.moradores.size())
-
-func texto_do_alerta(nivel: String) -> String:
-	if nivel == "":
-		return ""
-	var texto := tr("COMIDA_ACABOU") if nivel == "acabou" else tr("COMIDA_POUCA") % ceili(cobertura())
-	# Um passo por vez: com campo sobrando sem gente, primeiro a gente.
-	if ritmo() < 0.995:
-		texto += "\n" + tr("FOME_RITMO") % roundi(ritmo() * 100)
-	var espere := "COMIDA_ESPERE_COLHEITA" if nivel == "acabou" else "COMIDA_COLHEITA_REPOE"
-	return texto + "\n" + tr("COMIDA_FALTAM_AGRICULTORES" if faltam_agricultores() else "COMIDA_FALTAM_CAMPOS" if faltam_campos() else espere)
 
 # 4D: onde está o problema, para o clique no aviso: o campo parado, sem caminho ou que falta colher. Se o que
 # falta é campo, a praça.

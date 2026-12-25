@@ -7,9 +7,10 @@
 - Fica na praça desde o início, no lugar do templo. **Ninguém reza nela.** Saves antigos mantêm o templo.
 - **Templo:** construção básica, liberada desde o começo. Enquanto ele não existe, ninguém reza (santuário ou totem prontos valem). Fé por segundo: templo 0,30, santuário e totem 0,18. Custa 20 madeiras e 12 pedras, um por vila.
 - Desejos da primeira versão: comida, casa e crianças. Sem recompensa, sem número na tela, sem festa com gente reunida.
+- **Só a árvore avisa (Jean, 25 dez):** os avisos de comida e de casa saíram da tela. A comida entra com 10% ou menos do que cabe nos celeiros ou menos de 2 min guardados; sai com o dobro. O trigo aparece uns 280 s antes do zero com 16 moradores e um celeiro, 100 a 220 s com 40 (um ou dois celeiros) e 95 a 115 s com 150 (um ou quatro). Um campo novo leva uns 10 min pra dar comida, então quem só age pelo pedido passa por falta.
 - Ignorar comida ou casa muda o alinhamento por dia: 0, -0,10, -0,25 e -0,50 do quarto em diante. Crianças: -0,05 por dia a partir do terceiro.
 - Dois desejos ignorados não somam: vale só o maior. A árvore não pode ser demolida.
-- Começou a resolver, o relógio para (obra avançando, produção maior, gravidez). Resolveu de verdade, zera. Obra largada volta a contar.
+- Começou a resolver, o relógio para (obra avançando, produção maior, gravidez). Resolveu de verdade, zera. Obra largada volta a contar depois de 10 min sem material nem martelada (Jean, 25 dez; eram 3), ou quando as obras já seguraram 10 min ao todo sem nenhuma ficar pronta.
 
 ## Modelo
 

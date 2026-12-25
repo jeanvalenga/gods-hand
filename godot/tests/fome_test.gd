@@ -82,7 +82,7 @@ func testar_curva() -> void:
 		c.comer(1.0)
 	conferir(perto_de(c.ritmo(), 0.75) and c.crise, "2 min em zero: 75%")
 	v.rotinas.atualizar_painel()
-	conferir(tr("FOME_RITMO") % 75 in v.rotinas.aviso_comida.text and tr("COMIDA_FALTAM_CAMPOS") in v.rotinas.aviso_comida.text, "O aviso diz o ritmo e o que fazer (%s)" % v.rotinas.aviso_comida.text)
+	conferir(not v.rotinas.aviso.visible and tr("FOME_RITMO") % 75 in c.texto_da_cobertura(), "Nada na tela; o detalhe do painel diz o ritmo (%s)" % c.texto_da_cobertura())
 	c.comer(0.0)
 	conferir(perto_de(c.fome, 120.0), "Em pausa a fome não anda")
 	v.ciclo.hora = v.ciclo.FIM_ENTARDECER + 1.0
@@ -254,18 +254,18 @@ func testar_familias() -> void:
 	for i in 1200:
 		v._physics_process(0.1)
 	conferir(v.rotinas.moradores.all(func(m): return m.gravida_ate < 0.0), "Nenhuma gravidez nova sem comida")
-	conferir(f.aviso == "" or f.aviso not in v.rotinas.aviso_comida.text, "Só o aviso de comida na tela")
+	conferir(f.aviso == "", "Com a comida em zero, nenhum aviso de crescimento (%s)" % f.aviso)
 	# Só homens: sem casal possível. Com e sem criança secreta a caminho, os textos são os mesmos.
 	for m in v.rotinas.moradores:
 		if not m.crianca:
 			m.mulher = false
 			m.par = null
 	v.rotinas.atualizar_painel()
-	var texto: String = v.rotinas.aviso_comida.text
+	var texto: String = v.rotinas.aviso.text
 	f.sem_saida_desde = f.agora() - 1000.0
 	f.conferir()
 	v.rotinas.atualizar_painel()
-	conferir(v.rotinas.aviso_comida.text == texto and f.recado == "", "Bloqueio de nascimentos não muda nada na tela")
+	conferir(v.rotinas.aviso.text == texto and f.recado == "", "Bloqueio de nascimentos não muda nada na tela")
 	await soltar([v])
 
 func testar_save() -> void:

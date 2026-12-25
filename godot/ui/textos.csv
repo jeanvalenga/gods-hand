@@ -111,12 +111,7 @@ NIVEL_VILA,Vila
 NIVEL_CIDADE,Cidade
 PAINEL_CIDADE,Madeira  %d    Pedra  %d    Comida  %d    População  %d/%d
 PAINEL_SEM_CASA,Sem casa  %d  •  dormem na praça
-COMIDA_POUCA,Comida só pra ~%d min
-COMIDA_ACABOU,A comida acabou  •  sem gravidez nova
-COMIDA_FALTAM_CAMPOS,Construa mais campos de trigo
-COMIDA_ESPERE_COLHEITA,Volta com a próxima colheita
 FOME_RITMO,Vila com fome: %d%% do ritmo
-COMIDA_COLHEITA_REPOE,A próxima colheita repõe
 DICA_VER_PROBLEMA,Clique pra ver onde é
 COMIDA_DURA,Comida pra ~%d min  •  Campos alimentam ≈%d de %d
 PAINEL_POPULACAO,Adultos  %d    Crianças  %d    Vagas livres  %d
@@ -291,7 +286,6 @@ OFICIOS_AOS_25,"Com %d moradores dá pra dar ofício por aqui. Antes disso, solt
 OFICIOS_SEM_LIVRE,"Ninguém livre agora. Pra trocar alguém, pegue na mão e solte no outro trabalho."
 OFICIOS_DICA_MAIS,Um aldeão livre entra no ofício
 PAINEL_OFICIOS,Agricultores  %d    Lenhadores  %d    Construtores  %d    Reprodutores  %d    Livres  %d
-COMIDA_FALTAM_AGRICULTORES,Faltam agricultores  •  solte um aldeão no campo
 CAMPO_SEM_AGRICULTOR,sem agricultor: solte um aldeão aqui
 AVISO_SEM_AGRICULTOR,"Trigo pronto, sem agricultor  •  solte um aldeão no campo"
 AVISO_SEM_PLANTIO,"Campo parado, sem agricultor  •  solte um aldeão nele"
@@ -341,9 +335,6 @@ MURAL_CASAIS,Casais com reprodutor
 MURAL_GRAVIDAS,Grávidas
 OFICIOS_SEM_PAR,Nenhum adulto livre tem com quem formar par agora
 NASCER_FALTA_REPRODUTOR,Falta reprodutor pra nascer gente  •  solte um adulto em cima de outro
-AVISO_CAMA,Mais grávidas que camas livres  •  construa casas
-AVISO_SEM_CASA_UM,1 morador sem casa  •  construa casas
-AVISO_SEM_CASA,%d moradores sem casa  •  construa casas
 NASCER_FALTA_PAR,Reprodutor sem par possível  •  dê o ofício a alguém que já tem par
 NASCER_DEVAGAR,A vila cresce devagar  •  mais reprodutores aceleram
 VIRARAM_REPRODUTORES,"Agora só nasce gente de casal com reprodutor  •  dois moradores livres viraram"

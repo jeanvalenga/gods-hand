@@ -39,7 +39,6 @@ const ADULTOS_POR_REPRODUTOR := 4
 const AVISO_DEPOIS_DE := 15.0
 const AVISO_DEVAGAR_POR := 40.0
 const AVISO_DEVAGAR_A_CADA := 300.0
-const MORADIA := ["SEM_CASA", "CAMA"]
 
 var v: Node3D
 var proximo := 1
@@ -419,22 +418,25 @@ func casais_envelhecendo() -> bool:
 	var casais: Array = v.rotinas.moradores.filter(func(m): return m.mulher and com_reprodutor(m))
 	return not casais.is_empty() and casais.all(func(m): return minf(v.velhice.falta_pra_velhice(m), v.velhice.falta_pra_velhice(m.par)) < v.velhice.AVISO_ANTES)
 
-# Gente sem casa (laranja), grávidas a mais que as camas (amarelo) e o que vai parar a vila, com a causa. Sem comida já há
-# o aviso vermelho. Sem um casal possível entre os adultos, nada é dito, nem de casa: um aviso que aparecesse com a
-# criança secreta a denunciaria. A linha "Sem casa" do painel continua contando todos.
+# Falta casa? Só a Árvore dos Desejos conta isso ao jogador (Jean, 25 dez; desejos.gd). Sem um casal possível entre os
+# adultos, não: a casinha que aparecesse com a criança secreta a denunciaria.
+func falta_casa() -> bool:
+	return not v.rotinas.sem_casa().is_empty() and not v.velhice.so_idosos() and ha_casal_possivel(quem_pode_ter_filhos())
+
+func quem_pode_ter_filhos() -> Array:
+	return v.rotinas.moradores.filter(func(m): return not m.crianca and not m.idoso)
+
+# O que vai parar a vila, com a causa. Com a comida em zero, nada: o que falta é comida, e a árvore já pede. Sem um casal possível entre os adultos, nada é
+# dito, pelo mesmo motivo. A linha "Sem casa" do painel continua contando todos.
 func conferir_aviso() -> void:
 	var nova := ""
 	if v.velhice.so_idosos():
 		nova = "SO_IDOSOS" if not v.rotinas.moradores.is_empty() else "VAZIA"
-	elif not ha_casal_possivel(v.rotinas.moradores.filter(func(m): return not m.crianca and not m.idoso)):
+	elif not ha_casal_possivel(quem_pode_ter_filhos()):
 		pass
-	elif not v.rotinas.sem_casa().is_empty():
-		nova = "SEM_CASA"
-	elif camas_livres() < 0 and gravidas() > 0:
-		nova = "CAMA"
 	elif v.oficios.liberado() and v.oficios.conhecido("reprodutor") and v.deus.sabe("familias") and v.celeiros.total() > 0:
 		var n: Dictionary = v.oficios.contar()
-		var quantos: int = v.rotinas.moradores.filter(func(m): return not m.crianca and not m.idoso).size()
+		var quantos: int = quem_pode_ter_filhos().size()
 		if n.reprodutor == 0:
 			nova = "REPRODUTOR"
 		elif reprodutores_sem_par():
@@ -444,9 +446,7 @@ func conferir_aviso() -> void:
 		elif n.reprodutor * ADULTOS_POR_REPRODUTOR < quantos and camas_livres() > 0 and v.rotinas.moradores.any(func(m): return not m.pais.is_empty()):
 			nova = "DEVAGAR"
 	if nova != causa:
-		# De um aviso de moradia pro outro, troca na hora.
-		if not (nova in MORADIA and causa in MORADIA):
-			causa_desde = agora()
+		causa_desde = agora()
 		causa = nova
 	var ha := agora() - causa_desde
 	if causa == "DEVAGAR":
@@ -454,17 +454,7 @@ func conferir_aviso() -> void:
 	elif causa in ["SO_IDOSOS", "VAZIA"]:
 		aviso = "VILA_" + causa
 	else:
-		aviso = ("AVISO_" if causa in MORADIA else "NASCER_FALTA_") + causa if causa != "" and ha >= AVISO_DEPOIS_DE else ""
-
-# O aviso é conferido a cada 5 s; a casa nova pode ter recolhido todos antes disso.
-func aviso_na_tela() -> String:
-	return "" if aviso == "AVISO_SEM_CASA" and v.rotinas.sem_casa().is_empty() else aviso
-
-func texto_do_aviso() -> String:
-	if aviso != "AVISO_SEM_CASA":
-		return v.tr(aviso)
-	var n: int = v.rotinas.sem_casa().size()
-	return v.tr("AVISO_SEM_CASA_UM") if n == 1 else v.tr("AVISO_SEM_CASA") % n
+		aviso = "NASCER_FALTA_" + causa if causa != "" and ha >= AVISO_DEPOIS_DE else ""
 
 # --- Nascer e crescer ------------------------------------------------------------------------------
 

@@ -136,14 +136,12 @@ func testar_aviso() -> void:
 	var c = v.celeiros
 	var r = v.rotinas
 	r.atualizar_painel()
-	conferir(c.alerta() == "" and not r.aviso_comida.visible, "Começo com 15 min de comida: sem aviso")
+	conferir(c.alerta() == "" and not r.aviso.visible, "Começo com 15 min de comida: sem aviso")
 	comida(v, 40)
 	conferir(c.alerta() == "", "10 min exatos ainda não avisa")
 	comida(v, 39)
 	r.atualizar_painel()
-	conferir(c.alerta() == "pouca" and r.aviso_comida.visible and tr("COMIDA_FALTAM_CAMPOS") in r.aviso_comida.text and tr("COMIDA_POUCA") % 10 in r.aviso_comida.text, "Menos de 10 min e sem campo: amarelo com a orientação")
-	var amarelo: StyleBoxFlat = r.aviso_comida.get_theme_stylebox("normal")
-	conferir(r.aviso_comida.position.y >= r.painel.position.y + r.painel.get_combined_minimum_size().y, "O aviso fica abaixo do painel da cidade")
+	conferir(c.alerta() == "pouca" and not r.aviso.visible, "Menos de 10 min e sem campo: nível amarelo, nada na tela")
 	comida(v, 44)
 	conferir(c.alerta() == "pouca", "Aos 11 min não pisca: só some com 12")
 	comida(v, 48)
@@ -169,14 +167,11 @@ func testar_aviso() -> void:
 	comida(v, 0)
 	r.atualizar_painel()
 	conferir(c.alerta() == "acabou", "Zerou de repente: vermelho na hora")
-	conferir(tr("COMIDA_ACABOU") in r.aviso_comida.text and tr("COMIDA_ESPERE_COLHEITA") in r.aviso_comida.text and tr("COMIDA_FALTAM_CAMPOS") not in r.aviso_comida.text, "Com campos bastantes, o vermelho manda esperar a colheita")
-	conferir(r.aviso_comida.get_theme_stylebox("normal").border_color != amarelo.border_color, "Vermelho e amarelo têm bordas diferentes")
+	conferir(not r.aviso.visible, "Nem o vermelho aparece na tela")
 	povoar(v, 21)
-	r.atualizar_painel()
-	conferir(tr("COMIDA_FALTAM_CAMPOS") in r.aviso_comida.text, "Faltando campo, o vermelho pede mais campos")
 	comida(v, 9)
 	r.atualizar_painel()
-	conferir(c.alerta() == "critica" and tr("COMIDA_POUCA") % 2 in r.aviso_comida.text, "Chegou uma entrega pequena: laranja")
+	conferir(c.alerta() == "critica" and not r.aviso.visible, "Chegou uma entrega pequena: laranja")
 	conferir(tr("COMIDA_DURA") % [2, 20, 21] in c.texto_da_cobertura(), "Detalhe do painel: minutos e quantos os campos alimentam (%s)" % c.texto_da_cobertura())
 	await soltar([v])
 
@@ -192,12 +187,10 @@ func testar_laranja() -> void:
 		campo.estagio = Campos.VERDE
 	comida(v, 8)
 	r.atualizar_painel()
-	conferir(c.alerta() == "" and not r.aviso_comida.visible, "2 min exatos com campos e gente de sobra: sem aviso")
+	conferir(c.alerta() == "" and not r.aviso.visible, "2 min exatos com campos e gente de sobra: sem aviso")
 	comida(v, 7)
 	r.atualizar_painel()
-	conferir(c.alerta() == "critica" and tr("COMIDA_POUCA") % 2 in r.aviso_comida.text and tr("COMIDA_COLHEITA_REPOE") in r.aviso_comida.text, "Menos de 2 min: laranja mesmo com campos e gente de sobra")
-	var laranja: Color = r.aviso_comida.get_theme_stylebox("normal").border_color
-	conferir(laranja != ThemeDB.get_project_theme().get_stylebox("normal", "CaixaAviso").border_color and laranja != ThemeDB.get_project_theme().get_stylebox("normal", "CaixaRecusa").border_color, "O laranja tem borda própria")
+	conferir(c.alerta() == "critica" and not r.aviso.visible, "Menos de 2 min: laranja mesmo com campos e gente de sobra")
 	comida(v, 11)
 	conferir(c.alerta() == "critica", "Não pisca: só some com 3 min")
 	comida(v, 12)
@@ -238,12 +231,16 @@ func testar_laranja() -> void:
 	var maduro = v.campos.lista[1]
 	maduro.estagio = Campos.DOURADO
 	conferir(v.campos.com_problema() == maduro and c.lugar_do_problema() == maduro.no.position, "O problema é o campo maduro sem ninguém")
+	# 40 s sem agricultor: o aviso de campo parado vale mesmo sem comida nenhuma.
+	maduro.sem_gente = Campos.ESPERA_DE_GENTE
+	comida(v, 0)
 	r.atualizar_painel()
-	conferir(r.aviso_comida.mouse_filter == Control.MOUSE_FILTER_STOP and r.aviso_comida.tooltip_text != "", "O aviso de comida recebe o clique")
+	conferir(r.aviso.visible and r.aviso.text == tr("AVISO_SEM_AGRICULTOR") and r.aviso.position.y >= r.painel.position.y + r.painel.get_combined_minimum_size().y, "Campo maduro parado avisa, abaixo do painel, também sem comida")
+	conferir(r.aviso.mouse_filter == Control.MOUSE_FILTER_STOP and r.aviso.tooltip_text != "", "O aviso de campo parado recebe o clique")
 	var clique := InputEventMouseButton.new()
 	clique.button_index = MOUSE_BUTTON_LEFT
 	clique.pressed = true
-	r.aviso_comida.gui_input.emit(clique)
+	r.aviso.gui_input.emit(clique)
 	for i in 120:
 		v.deslizar_camera(1.0 / 60)
 	conferir(Vector2(v.alvo.x, v.alvo.z).distance_to(Vector2(maduro.no.position.x, maduro.no.position.z)) < 0.5 and v.destino_da_camera == null, "A câmera desliza até o campo e para")
@@ -263,14 +260,11 @@ func testar_laranja() -> void:
 	for campo in v.campos.lista.duplicate():
 		v.construcao.demolicao.demolir(v.construcao.demolicao.alvo_em(campo.no.position))
 	conferir(v.campos.com_problema() == null and c.lugar_do_problema() == v.oficios.marco.position, "Sem campo: leva à praça")
-	# O aviso de crescimento só aparece sem aviso de comida, e o clique passa por ele.
+	# O aviso de crescimento não espera mais pela comida, e o clique passa por ele.
 	v.familias.aviso = "NASCER_FALTA_PAR"
+	comida(v, 5)
 	r.atualizar_painel()
-	conferir(tr("NASCER_FALTA_PAR") not in r.aviso_comida.text, "Com aviso de comida, o de crescimento espera")
-	comida(v, 200)
-	c.alerta()
-	r.atualizar_painel()
-	conferir(r.aviso_comida.text == tr("NASCER_FALTA_PAR") and r.aviso_comida.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Com comida, o de crescimento volta, sem clique")
+	conferir(r.aviso.text == tr("NASCER_FALTA_PAR") and r.aviso.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Com pouca comida, o de crescimento aparece, sem clique")
 	await soltar([v])
 
 func testar_campo_verde() -> void:

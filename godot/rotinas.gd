@@ -258,8 +258,8 @@ var temporarios: Array[Vector2i] = []
 var painel := Label.new()
 # 3B: com o mouse em cima do painel da cidade, adultos, crianças e vagas livres logo abaixo dele.
 var detalhe := Label.new()
-# 3E: aviso de comida logo abaixo do painel da cidade (celeiros.alerta).
-var aviso_comida := Label.new()
+# Aviso logo abaixo do painel da cidade: campo parado ou crescimento. O de comida saiu da tela (Jean, 25 dez).
+var aviso := Label.new()
 # 4B: recado curto da vila (alguém cresceu), no mesmo canto. Dá lugar ao detalhe da cidade.
 var recado := Label.new()
 var porte := ""
@@ -282,18 +282,18 @@ func _init(cena: Node3D) -> void:
 	detalhe.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	detalhe.hide()
 	vila.add_child(detalhe)
-	HUD.legenda(aviso_comida, "CaixaRecusa")
-	aviso_comida.name = "AvisoComida"
-	aviso_comida.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	aviso_comida.grow_horizontal = Control.GROW_DIRECTION_END
-	aviso_comida.hide()
-	# 4D: clicar no aviso de comida leva a câmera ao campo com problema ou à praça.
-	aviso_comida.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	aviso_comida.gui_input.connect(func(evento: InputEvent):
+	HUD.legenda(aviso, "CaixaRecusa")
+	aviso.name = "AvisoDaVila"
+	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	aviso.grow_horizontal = Control.GROW_DIRECTION_END
+	aviso.hide()
+	# 4D: clicar no aviso de campo parado leva a câmera ao campo com problema ou à praça.
+	aviso.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	aviso.gui_input.connect(func(evento: InputEvent):
 		if evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT:
-			aviso_comida.accept_event()
+			aviso.accept_event()
 			vila.levar_camera(vila.celeiros.lugar_do_problema()))
-	vila.add_child(aviso_comida)
+	vila.add_child(aviso)
 	HUD.legenda(recado, "CaixaHUDOuro")
 	recado.name = "RecadoDaVila"
 	recado.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -3193,33 +3193,28 @@ func mostrar_detalhe(cursor: Vector2) -> void:
 	if em_cima:
 		var n: Dictionary = vila.oficios.contar()
 		detalhe.text = texto_populacao() + "\n" + tr("PAINEL_OFICIOS") % [n[Oficios.AGRICULTOR], n[Oficios.LENHADOR], n[Oficios.CONSTRUTOR], n[Oficios.REPRODUTOR], n[Oficios.LIVRE]] + "\n" + vila.celeiros.texto_da_cobertura()
-		var acima: Label = aviso_comida if aviso_comida.visible else painel
+		var acima: Label = aviso if aviso.visible else painel
 		detalhe.position = acima.position + Vector2(0, acima.get_combined_minimum_size().y + 6)
 	detalhe.visible = em_cima
 	recado.visible = not em_cima and not vila.familias.recado.is_empty()
 
-# 3E: amarelo com pouca comida e campos de menos, vermelho sem comida. 4D: laranja abaixo de 5 min. As bordas
-# seguem o guia de estilo (crise). Um aviso só por vez: comida, campo parado, crescimento.
-const CAIXA_DO_ALERTA := {pouca = "CaixaAviso", critica = "CaixaAlerta", acabou = "CaixaRecusa"}
-func mostrar_aviso_comida() -> void:
-	# 4F: com a vila vazia, só o aviso de que ela esvaziou.
-	var vazia := moradores.is_empty()
-	var nivel: String = "" if vazia else vila.celeiros.alerta()
-	# 4A: trigo pronto (ou campo por plantar) sem agricultor avisa antes de a comida ficar curta.
-	var campo_parado: String = vila.campos.aviso_de_gente() if nivel == "" and not vazia else ""
-	# 4C: a vila vai parar de crescer e por quê. A comida vem antes.
-	var crescer: String = vila.familias.aviso_na_tela() if nivel == "" and campo_parado == "" else ""
-	aviso_comida.visible = nivel != "" or campo_parado != "" or crescer != ""
-	if not aviso_comida.visible:
+# Um aviso só por vez: campo parado, depois crescimento. De comida e de casa quem fala é a Árvore dos Desejos.
+func mostrar_aviso() -> void:
+	# 4A: trigo pronto (ou campo por plantar) sem agricultor. 4F: com a vila vazia, só o aviso de que ela esvaziou.
+	var campo_parado: String = "" if moradores.is_empty() else vila.campos.aviso_de_gente()
+	# 4C: a vila vai parar de crescer e por quê.
+	var crescer: String = vila.familias.aviso if campo_parado == "" else ""
+	aviso.visible = campo_parado != "" or crescer != ""
+	if not aviso.visible:
 		return
-	aviso_comida.text = vila.celeiros.texto_do_alerta(nivel) if nivel != "" else (campo_parado if campo_parado != "" else vila.familias.texto_do_aviso())
-	aviso_comida.theme_type_variation = "CaixaAlerta" if crescer == "AVISO_SEM_CASA" else CAIXA_DO_ALERTA.get(nivel, "CaixaAviso")
+	aviso.text = campo_parado if campo_parado != "" else tr(crescer)
+	aviso.theme_type_variation = "CaixaAviso"
 	# O aviso de crescimento não tem lugar para mostrar: o clique passa por ele.
 	# Arrastando ou girando a câmera, ele também não segura o mouse.
-	aviso_comida.mouse_filter = Control.MOUSE_FILTER_STOP if crescer == "" and Input.get_mouse_button_mask() == 0 else Control.MOUSE_FILTER_IGNORE
-	aviso_comida.tooltip_text = tr("DICA_VER_PROBLEMA") if crescer == "" else ""
-	aviso_comida.position = painel.position + Vector2(0, painel.get_combined_minimum_size().y + 6)
-	aviso_comida.reset_size()
+	aviso.mouse_filter = Control.MOUSE_FILTER_STOP if crescer == "" and Input.get_mouse_button_mask() == 0 else Control.MOUSE_FILTER_IGNORE
+	aviso.tooltip_text = tr("DICA_VER_PROBLEMA") if crescer == "" else ""
+	aviso.position = painel.position + Vector2(0, painel.get_combined_minimum_size().y + 6)
+	aviso.reset_size()
 
 # 4B: some sozinho depois de uns segundos.
 func mostrar_recado() -> void:
@@ -3232,7 +3227,7 @@ func mostrar_recado() -> void:
 		recado.hide()
 		return
 	recado.text = f.recado
-	var acima: Label = aviso_comida if aviso_comida.visible else painel
+	var acima: Label = aviso if aviso.visible else painel
 	recado.position = acima.position + Vector2(0, acima.get_combined_minimum_size().y + 6)
 	recado.reset_size()
 
@@ -3251,7 +3246,7 @@ func atualizar_painel() -> void:
 	if sem_teto > 0:
 		cidade += "\n" + tr("PAINEL_SEM_CASA") % sem_teto
 	painel.text = cidade if porte.is_empty() else porte + "\n" + cidade
-	mostrar_aviso_comida()
+	mostrar_aviso()
 	mostrar_recado()
 	fe_texto.text = tr("PAINEL_DEUS") % [floori(fe),
 		em_oracao, vila.deus.texto_alinhamento()]

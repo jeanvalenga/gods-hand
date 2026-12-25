@@ -346,10 +346,10 @@ func testar_dois_e_duas() -> void:
 	w.familias.conferir()
 	conferir(w.familias.juntos(r.moradores[0]) and no_limite(w), "Com as casas cheias, os dois trocam de lugar com alguém")
 	passar(w, 90.0)
-	conferir(gravidas(w).size() == 1 and w.familias.aviso == "AVISO_CAMA", "Sem cama na vila, engravida mesmo assim, e o aviso diz que falta cama")
+	conferir(gravidas(w).size() == 1 and w.familias.camas_livres() < 0, "Sem cama na vila, engravida mesmo assim")
 	casa_nova(w)
 	passar(w, 30.0)
-	conferir(w.familias.aviso != "AVISO_CAMA" and no_limite(w), "Casa nova: o aviso some")
+	conferir(w.familias.camas_livres() >= 0 and no_limite(w), "Casa nova: volta a ter cama")
 	w.queue_free()
 	await fim(v)
 
@@ -483,7 +483,7 @@ func testar_separados() -> void:
 	conferir(f.pronta_para_engravidar(g[1]), "Sem casa: aos 8 min, sim")
 	await fim(v)
 
-# Vila cheia: nasce sem casa, perto da mãe, com aviso amarelo antes e laranja depois. Casa nova recolhe a família.
+# Vila cheia: nasce sem casa, perto da mãe, e nenhum aviso fala de cama nem de casa. Casa nova recolhe a família.
 func testar_sem_teto() -> void:
 	var v = await ilha(21)
 	var f = v.familias
@@ -496,30 +496,33 @@ func testar_sem_teto() -> void:
 	var mae = r.moradores[1]
 	passar(v, 30.0)
 	r.atualizar_painel()
-	conferir(mae.gravida_ate > 0.0 and r.aviso_comida.text == tr("AVISO_CAMA") and r.aviso_comida.theme_type_variation == "CaixaAviso", "Grávida sem cama livre: aviso amarelo (%s)" % r.aviso_comida.text)
+	conferir(mae.gravida_ate > 0.0 and f.camas_livres() < 0 and not f.falta_casa() and not r.aviso.visible, "Grávida sem cama livre: nenhum aviso (%s)" % r.aviso.text)
 	passar(v, 340.0)
 	conferir(criancas(v).size() == 1 and criancas(v)[0].casa == null and mae.casa != null and no_limite(v), "Nasce na hora, sem casa")
 	conferir(criancas(v)[0].corpo.position.distance_to(r.frente_da_casa(mae)) < 6.0 or criancas(v)[0].corpo.position.distance_to(mae.corpo.position) < 6.0, "Perto da mãe")
+	passar(v, 20.0)
 	r.atualizar_painel()
-	conferir(r.aviso_comida.text == tr("AVISO_SEM_CASA_UM") and r.aviso_comida.theme_type_variation == "CaixaAlerta", "Aviso laranja na hora, sem esperar de novo (%s)" % r.aviso_comida.text)
+	conferir(f.falta_casa() and not r.aviso.visible, "Gente sem casa: nenhum aviso na tela, só a árvore sabe (%s)" % r.aviso.text)
+	# Os avisos de crescimento seguem a ordem deles com gente sem casa: antes, o de casa escondia todos.
+	r.moradores[0].oficio = ""
+	passar(v, 20.0)
+	r.atualizar_painel()
+	conferir(f.falta_casa() and r.aviso.visible and r.aviso.text == tr("NASCER_FALTA_REPRODUTOR"), "Sem casa e sem reprodutor: avisa o reprodutor (%s)" % r.aviso.text)
+	r.moradores[0].oficio = Oficios.REPRODUTOR
 	r.moradores[20].casa = null
-	r.atualizar_painel()
-	conferir(r.aviso_comida.text == tr("AVISO_SEM_CASA") % 2, "Com dois, conta (%s)" % r.aviso_comida.text)
 	casa_nova(v)
 	r.realojar()
-	r.atualizar_painel()
-	conferir(f.aviso == "AVISO_SEM_CASA" and not r.aviso_comida.visible, "Todos com casa: o aviso sai na hora, sem dizer 0")
 	passar(v, 10.0)
-	conferir(r.sem_casa().is_empty() and criancas(v)[0].casa != null and f.causa not in f.MORADIA, "Casa nova: todos com casa e o aviso some")
+	conferir(r.sem_casa().is_empty() and criancas(v)[0].casa != null and not f.falta_casa(), "Casa nova: todos com casa")
 	conferir(f.censo()[criancas(v)[0].casa.get_parent()].adultos.size() > 0, "A criança mora com um adulto")
-	# Sem casal possível entre os adultos, nem o aviso de casa aparece: denunciaria a criança secreta.
+	# Sem casal possível entre os adultos, a casinha não aparece na árvore: denunciaria a criança secreta.
 	for m in r.moradores:
 		f.definir(m, false, 1000.0)
 		m.par = null
 		m.gravida_ate = -1.0
 	r.moradores[5].casa = null
 	passar(v, 30.0)
-	conferir(f.aviso == "", "Só homens e um sem casa: aviso calado")
+	conferir(f.aviso == "" and not f.falta_casa() and r.sem_casa().size() == 1, "Só homens e um sem casa: tudo calado")
 	r.sem_teto = 1
 	r.atualizar_painel()
 	conferir(tr("PAINEL_SEM_CASA") % 1 in r.painel.text, "O painel continua contando")
@@ -670,7 +673,7 @@ func testar_criancas_nao_rezam() -> void:
 # Tudo o que a interface mostra e que não pode denunciar a criança.
 func pistas(v) -> Array:
 	v.rotinas.atualizar_painel()
-	return [v.familias.aviso, v.familias.recado, v.rotinas.aviso_comida.visible, v.rotinas.recado.visible]
+	return [v.familias.aviso, v.familias.recado, v.rotinas.aviso.visible, v.rotinas.recado.visible]
 
 func testar_secreta() -> void:
 	var v = await ilha()
@@ -808,21 +811,21 @@ func testar_avisos() -> void:
 	var f = v.familias
 	var r = v.rotinas
 	var g := gente(v, 6, 6)
-	conferir(tr("NASCER_FALTA_REPRODUTOR") != "NASCER_FALTA_REPRODUTOR" and ["AVISO_CAMA", "AVISO_SEM_CASA", "AVISO_SEM_CASA_UM", "NASCER_DEVAGAR", "PAR_DESCANSO", "PAR_SEPARADOS"].all(func(k): return tr(k) != k), "Os avisos têm texto")
+	conferir(tr("NASCER_FALTA_REPRODUTOR") != "NASCER_FALTA_REPRODUTOR" and ["NASCER_DEVAGAR", "PAR_DESCANSO", "PAR_SEPARADOS"].all(func(k): return tr(k) != k), "Os avisos têm texto")
 	passar(v, 10.0)
 	conferir(f.aviso == "", "Sem reprodutor há pouco: ainda não avisa")
 	passar(v, 15.0)
 	r.atualizar_painel()
-	conferir(r.aviso_comida.visible and r.aviso_comida.text == tr("NASCER_FALTA_REPRODUTOR"), "Nenhum reprodutor: avisa e diz como (%s)" % r.aviso_comida.text)
+	conferir(r.aviso.visible and r.aviso.text == tr("NASCER_FALTA_REPRODUTOR"), "Nenhum reprodutor: avisa e diz como (%s)" % r.aviso.text)
 	v.celeiros.saldo(v.celeiros.inicial).quantidade = 0
 	f.conferir()
 	r.atualizar_painel()
-	conferir(tr("COMIDA_ACABOU") in r.aviso_comida.text, "Sem comida, vale o aviso vermelho")
+	conferir(not r.aviso.visible, "Sem comida, o de crescimento cala")
 	v.celeiros.saldo(v.celeiros.inicial).quantidade = 200
 	v.oficios.dar(g[0], Oficios.REPRODUTOR)
 	passar(v, 30.0)
 	r.atualizar_painel()
-	conferir(f.aviso == "" and not r.aviso_comida.visible, "Com um, o aviso some; antes do primeiro bebê não reclama do ritmo")
+	conferir(f.aviso == "" and not r.aviso.visible, "Com um, o aviso some; antes do primeiro bebê não reclama do ritmo")
 	passar(v, 440.0)
 	var visto := 0
 	for i in 60:

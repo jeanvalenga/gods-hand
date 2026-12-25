@@ -24,7 +24,7 @@ const VONTADE := 15.0
 # Pedido que sumiu e volta antes disto continua de onde parou: fazer e desfazer não apaga o tempo ignorado.
 const MEMORIA := 300.0
 # Obra que não recebeu material nem martelada neste tempo de dia claro está abandonada.
-const OBRA_PARADA := 180.0
+const OBRA_PARADA := 600.0
 # Quanto as obras seguram o relógio sem que nenhuma fique pronta. Terminar uma devolve tudo.
 const PAUSA_MAXIMA := 600.0
 # Mais campo ou mais agricultor do que já houve neste pedido: tempo de uma safra crescer e chegar ao celeiro.
@@ -144,16 +144,12 @@ func conferir(dt: float) -> void:
 func quer(nome: String) -> bool:
 	match nome:
 		COMIDA:
-			return not v.rotinas.moradores.is_empty() and v.celeiros.alerta() != ""
+			return not v.rotinas.moradores.is_empty() and v.celeiros.comida_no_fim()
 		CASA:
-			return sem_casa()
+			return v.familias.falta_casa()
 		CRIANCAS:
 			return lista[CRIANCAS].folga <= 0.0 and v.deus.sabe("familias") and v.oficios.conhecido("reprodutor") and prosperidade() and faz_sentido(CRIANCAS)
 	return false
-
-# A mesma regra dos avisos de moradia: sem casal possível entre os adultos, nada é dito (familias.conferir_aviso).
-func sem_casa() -> bool:
-	return v.familias.causa == "SEM_CASA" and not v.rotinas.sem_casa().is_empty()
 
 func prosperidade() -> bool:
 	var gente: int = v.rotinas.moradores.size()
@@ -164,10 +160,7 @@ func prosperidade() -> bool:
 func atendido(d: Desejo) -> bool:
 	match d.nome:
 		COMIDA:
-			# O aviso já some com o campo ainda em obra, e a folga dele não vai pro save: aqui só vale campo pronto.
-			var c = v.celeiros
-			var basta: bool = produz() >= v.rotinas.moradores.size()
-			return c.alerta() == "" and c.cobertura() >= (c.LARANJA_BASTANDO + c.LARANJA_FOLGA if basta else c.AVISO_ATE)
+			return v.celeiros.comida_de_volta()
 		CASA:
 			return v.rotinas.sem_casa().is_empty()
 	return d.nascidas >= d.meta
@@ -194,7 +187,7 @@ func faz_sentido(nome: String) -> bool:
 	if v.rotinas.moradores.is_empty():
 		return false
 	if nome == CASA:
-		return v.familias.causa == "SEM_CASA"
+		return v.familias.falta_casa()
 	if nome == CRIANCAS:
 		var f = v.familias
 		return v.celeiros.alerta() == "" and v.rotinas.moradores.size() < f.MAXIMO_DE_GENTE \
@@ -618,8 +611,6 @@ func restaurar(d: Variant) -> void:
 		x.desbote = x.nivel()
 	desbote = lista.values().map(func(x): return x.desbote).max()
 	obras.clear()
-	# A causa do aviso de moradia não vai no save, e o pedido de casa depende dela.
-	v.familias.conferir_aviso()
 	falta = ENTRE_CONFERENCIAS
 	mal = -1.0
 	refazer = true
