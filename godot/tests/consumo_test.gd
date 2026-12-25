@@ -154,14 +154,14 @@ func testar_aviso() -> void:
 	comida(v, 20)
 	conferir(c.alerta() == "pouca" and v.campos.sustentam() == 0, "Sem campo a produção é zero")
 	terminar(v, comecar(v))
-	conferir(v.campos.sustentam() == 8 and c.alerta() == "pouca", "Um campo sustenta 8: ainda avisa para 16")
+	conferir(v.campos.sustentam() == 10 and c.alerta() == "pouca", "Um campo sustenta 10: ainda avisa para 16")
 	var o := comecar(v)
-	conferir(v.campos.sustentam() == 8, "Campo em obra sem material não conta")
+	conferir(v.campos.sustentam() == 10, "Campo em obra sem material não conta")
 	o.entregue = o.custo.duplicate()
-	conferir(v.campos.sustentam() == 16 and c.alerta() == "", "Com o material entregue conta, e o amarelo apaga")
+	conferir(v.campos.sustentam() == 20 and c.alerta() == "", "Com o material entregue conta, e o amarelo apaga")
 	var segundo = terminar(v, o)
 	segundo.alcancavel = false
-	conferir(v.campos.sustentam() == 8 and c.alerta() == "pouca", "Campo a que ninguém chega não conta")
+	conferir(v.campos.sustentam() == 10 and c.alerta() == "pouca", "Campo a que ninguém chega não conta")
 	segundo.alcancavel = true
 	# Falta de repente: vermelho na hora, mesmo com campos suficientes, e ninguém nasce.
 	comida(v, 200)
@@ -171,13 +171,13 @@ func testar_aviso() -> void:
 	conferir(c.alerta() == "acabou", "Zerou de repente: vermelho na hora")
 	conferir(tr("COMIDA_ACABOU") in r.aviso_comida.text and tr("COMIDA_ESPERE_COLHEITA") in r.aviso_comida.text and tr("COMIDA_FALTAM_CAMPOS") not in r.aviso_comida.text, "Com campos bastantes, o vermelho manda esperar a colheita")
 	conferir(r.aviso_comida.get_theme_stylebox("normal").border_color != amarelo.border_color, "Vermelho e amarelo têm bordas diferentes")
-	povoar(v, 17)
+	povoar(v, 21)
 	r.atualizar_painel()
 	conferir(tr("COMIDA_FALTAM_CAMPOS") in r.aviso_comida.text, "Faltando campo, o vermelho pede mais campos")
 	comida(v, 9)
 	r.atualizar_painel()
-	conferir(c.alerta() == "critica" and tr("COMIDA_POUCA") % 3 in r.aviso_comida.text, "Chegou uma entrega pequena: laranja")
-	conferir(tr("COMIDA_DURA") % [3, 16, 17] in c.texto_da_cobertura(), "Detalhe do painel: minutos e quantos os campos alimentam (%s)" % c.texto_da_cobertura())
+	conferir(c.alerta() == "critica" and tr("COMIDA_POUCA") % 2 in r.aviso_comida.text, "Chegou uma entrega pequena: laranja")
+	conferir(tr("COMIDA_DURA") % [2, 20, 21] in c.texto_da_cobertura(), "Detalhe do painel: minutos e quantos os campos alimentam (%s)" % c.texto_da_cobertura())
 	await soltar([v])
 
 # 4D: laranja abaixo de 5 min, sempre antes do vermelho, e o clique que leva ao problema.

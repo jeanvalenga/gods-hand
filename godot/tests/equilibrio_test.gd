@@ -49,11 +49,11 @@ func jogador(v, pop: int) -> void:
 			construir(v,tipo)
 	# 3E: a vila come. O primeiro campo sai no primeiro minuto e os outros acompanham a população.
 	var campos = v.campos
-	if v.tempo >= 60 and campos.em_obra.is_empty() and campos.lista.size()*8 < pop:
+	if v.tempo >= 60 and campos.em_obra.is_empty() and campos.cabem() < pop:
 		construir(v,"Campo",v.celeiros.inicial.position)
 	# 4A: a partida começa com 3 de cada; daí em diante quem planta é gente que o jogador escolhe.
 	if v.tempo >= 60 and not ("--sem-designar" in OS.get_cmdline_user_args()):
-		designar(v,"agricultor",mini(ceili(pop/5.0),campos.lista.size()*2))
+		designar(v,"agricultor",mini(ceili(pop/float(campos.POR_AGRICULTOR)),campos.lista.size()*2))
 		designar(v,"lenhador",ceili(pop/10.0)+1)
 		designar(v,"construtor",ceili(pop/7.0))
 		# 4C: começa com 2 reprodutores e mantém um a cada cinco adultos, o que o aviso de crescimento pede. REP=4 mede

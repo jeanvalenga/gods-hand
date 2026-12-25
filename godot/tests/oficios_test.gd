@@ -618,16 +618,16 @@ func testar_avisos() -> void:
 	var v = await ilha(16)
 	campo(v, Campos.DOURADO)
 	campo(v, Campos.BROTO, 20)
-	conferir(v.campos.cabem() == 16 and v.campos.sustentam() == 0, "Dois campos sem agricultor não sustentam ninguém")
+	conferir(v.campos.cabem() == 20 and v.campos.sustentam() == 0, "Dois campos sem agricultor não sustentam ninguém")
 	v.celeiros.saldo(v.celeiros.inicial).quantidade = 20
 	v.rotinas.atualizar_painel()
 	conferir(v.celeiros.alerta() == "pouca" and tr("COMIDA_FALTAM_AGRICULTORES") in v.rotinas.aviso_comida.text, "Pouca comida e campos sem gente: o aviso pede agricultor")
 	for i in 2:
 		v.oficios.dar(v.rotinas.moradores[i], Oficios.AGRICULTOR)
-	conferir(v.campos.sustentam() == 10 and v.celeiros.alerta() == "pouca", "Dois agricultores seguram 10 dos 16")
+	conferir(v.campos.sustentam() == 12 and v.celeiros.alerta() == "pouca", "Dois agricultores seguram 12 dos 16")
 	for i in 4:
 		v.oficios.dar(v.rotinas.moradores[i], Oficios.AGRICULTOR)
-	conferir(v.campos.sustentam() == 16 and v.celeiros.alerta() == "", "Com quatro, o aviso apaga")
+	conferir(v.campos.sustentam() == 20 and v.celeiros.alerta() == "", "Com quatro, o aviso apaga")
 	# Trigo pronto sem ninguém, com comida sobrando.
 	todos(v, "")
 	v.celeiros.saldo(v.celeiros.inicial).quantidade = 90

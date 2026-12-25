@@ -113,7 +113,7 @@ func abrir_de_novo(v, lote: Rect2) -> void:
 	v.celeiros.acessos.clear()
 
 func testar() -> void:
-	var casos := {ciclo=testar_ciclo, equipes=testar_equipes, noite=testar_noite, cheio=testar_cheio, cercado=testar_cercado, apertado=testar_apertado, save=testar_save, martelo=testar_martelo}
+	var casos := {ciclo=testar_ciclo, equipes=testar_equipes, folga=testar_folga, noite=testar_noite, cheio=testar_cheio, cercado=testar_cercado, apertado=testar_apertado, save=testar_save, martelo=testar_martelo}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in casos:
 		if pedidos.is_empty() or nome in pedidos:
@@ -140,8 +140,8 @@ func testar_ciclo() -> void:
 		t += DT
 		var equipe: Array = v.rotinas.moradores.filter(func(m): return m.campo == c)
 		maximo = maxi(maximo, equipe.size())
-		if equipe.size() == 2 and equipe[0].vaga == equipe[1].vaga:
-			repetida = true
+		for m in equipe:
+			repetida = repetida or equipe.any(func(k): return k != m and k.vaga == m.vaga)
 		certo = certo and comida(v) == 60 + (c.ceifado if c.estagio == Campos.DOURADO else safra)
 		if c.estagio == Campos.DOURADO and c.trabalho > 60 and not faixas:
 			var total: int = c.plantas.multimesh.instance_count
@@ -158,9 +158,9 @@ func testar_ciclo() -> void:
 			plantado = t
 	print("Celeiro a %.0f m do campo: primeira entrega %.0f s, colhido %.0f s, tudo guardado %.0f s, plantado %.0f s" % [no_mapa, primeira, colhido, tudo, plantado])
 	conferir(primeira < 180.0, "Primeira entrega em menos de 3 min")
-	conferir(plantado < 420.0, "Colheita, entrega e plantio em menos de 7 min com dois aldeões")
+	conferir(plantado < 420.0, "Colheita, entrega e plantio em menos de 7 min com três aldeões")
 	conferir(certo, "Nenhuma comida perdida nem criada em nenhum passo")
-	conferir(maximo == 2 and not repetida, "Dois aldeões no campo, cada um na sua vaga")
+	conferir(maximo == 3 and not repetida, "Três aldeões no campo, cada um na sua vaga")
 	conferir(faixas, "A ceifa abre faixas de restolho no lugar do trigo")
 	ate(v, 90.0, func(): return v.celeiros.total() == 60 + safra)
 	conferir(v.celeiros.total() == 60 + safra and c.feixes == 0, "A safra inteira (%d) chega ao celeiro" % safra)
@@ -181,11 +181,61 @@ func testar_equipes() -> void:
 		passo(v)
 		var por_campo: Array = v.campos.lista.map(func(c): return v.campos.trabalhadores(c))
 		maximo = maxi(maximo, por_campo.reduce(func(a, b): return a + b, 0))
-		if por_campo.max() == 2 and por_campo.min() == 0:
+		if por_campo.max() - por_campo.min() > 1:
 			primeiros_ok = false
 	# 4A: caiu o teto de 40% da vila; quem limita são os agricultores e as vagas de cada campo.
-	conferir(maximo == 8, "16 agricultores e 4 campos de 2 vagas: 8 nos campos (%d)" % maximo)
-	conferir(primeiros_ok, "Cada campo ganha o primeiro antes de algum ganhar o segundo")
+	conferir(maximo == 12, "16 agricultores e 4 campos de 3 vagas: 12 nos campos (%d)" % maximo)
+	conferir(primeiros_ok, "Cada campo ganha o primeiro antes de algum ganhar o segundo, e a equipe antes da folga")
+	v.queue_free()
+	await process_frame
+
+# A terceira vaga é folga: todo campo com serviço e caminho completa os dois dele antes (GPTÉCO e Jean, 25 dez).
+func so_agricultores(v, quantos: int, campo_deles = null) -> void:
+	for i in v.rotinas.moradores.size():
+		var m = v.rotinas.moradores[i]
+		v.oficios.dar(m, "agricultor" if i < quantos else "", campo_deles)
+		m.esperar()
+		m.tempo = 0.0
+
+func quantos_em(v) -> Array:
+	return v.campos.lista.map(func(c): return v.campos.trabalhadores(c))
+
+func testar_folga() -> void:
+	var v = await ilha()
+	var a = campo(v, Campos.PREPARO)
+	var b = campo(v, Campos.PREPARO, 26)
+	# Cinco soltos no mesmo campo: os dois que sobram dele completam o outro antes de alguém virar folga.
+	so_agricultores(v, 5, a)
+	var furou := false
+	for i in 2000:
+		# O serviço não acaba, para dar tempo de quem estava rezando chegar.
+		a.trabalho = minf(a.trabalho, 1.0)
+		b.trabalho = minf(b.trabalho, 1.0)
+		passo(v)
+		var n := quantos_em(v)
+		furou = furou or (n[0] > 2 and n[1] < 2)
+		if n[0] + n[1] == 5:
+			break
+	conferir(not furou and quantos_em(v) == [3, 2], "Cinco que preferem o mesmo campo: 2 e 2, e só então o terceiro (%s)" % str(quantos_em(v)))
+	# Três num campo, e outro amadurece depois: quem é folga vai pra lá ao entregar.
+	v.campos.mudar(b, Campos.BROTO)
+	v.campos.mudar(a, Campos.DOURADO)
+	so_agricultores(v, 3, a)
+	var t := ate(v, 60.0, func(): return quantos_em(v) == [3, 0])
+	conferir(t < 60.0, "Só um campo pede gente: os três vão pra ele")
+	v.campos.mudar(b, Campos.DOURADO)
+	t = ate(v, 200.0, func(): return quantos_em(v)[1] == 1)
+	conferir(t < 200.0 and quantos_em(v)[0] <= 2 and a.estagio == Campos.DOURADO, "O outro amadureceu: a folga vai pra ele ao entregar (%.0f s, %s)" % [t, str(quantos_em(v))])
+	# Campo em que ninguém chega não segura a folga dos outros.
+	v.campos.mudar(a, Campos.PREPARO)
+	v.campos.mudar(b, Campos.PREPARO)
+	var lote := Rect2(b.centro - Vector2.ONE * 9.0, Vector2.ONE * 18.0)
+	fechar(v, lote)
+	b.conferido_em = -INF
+	so_agricultores(v, 3)
+	t = ate(v, 60.0, func(): return quantos_em(v) == [3, 0])
+	conferir(t < 60.0 and not b.alcancavel, "Campo sem caminho não segura os outros: os três ficam no que dá (%s)" % str(quantos_em(v)))
+	conferir(v.campos.andando(a) and v.campos.com_problema() == b, "O problema é o campo sem caminho")
 	v.queue_free()
 	await process_frame
 
@@ -401,7 +451,7 @@ func testar_save() -> void:
 			if o.has("campo"):
 				o.campo[mal[0]] = mal[1]
 		conferir(not valida(ruim), "Save com %s = %s é recusado" % mal)
-	for mal in [0, 10, "9"]:
+	for mal in [0, 13, "9"]:
 		var ruim: Dictionary = lido.duplicate(true)
 		ruim.cidades[0].pessoas[0].trigo = mal
 		conferir(not valida(ruim), "Save com trigo nas costas = %s é recusado" % [mal])

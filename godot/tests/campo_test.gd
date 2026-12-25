@@ -89,12 +89,12 @@ func testar() -> void:
 	quit(0 if sucesso else 1)
 
 func testar_contas() -> void:
-	# Campo do mapa: 9,6 × 9 m = 86,4 m². Ideia 18: 0,30 por m², uma vaga por 30 m², 2,7 s por m² no
+	# Campo do mapa: 9,6 × 9 m = 86,4 m². 0,40 por m² e uma vaga por 28 m² (25 dez), 2,7 s por m² no
 	# preparo e na colheita, 0,25 por morador por minuto.
 	var area := 86.4
-	conferir(Campos.comida_da_safra(area) == 26, "Campo do mapa rende 26 por safra (planejamento: ~26)")
-	conferir(Campos.vagas(area) == 2 and Campos.vagas(10) == 1 and Campos.vagas(400) == 5, "Uma vaga por 30 m², de 1 a 5")
-	conferir(Campos.alimenta(area) == 8, "Com a equipe completa, alimenta ≈8 (%d)" % Campos.alimenta(area))
+	conferir(Campos.comida_da_safra(area) == 35, "Campo do mapa rende 35 por safra")
+	conferir(Campos.vagas(area) == 3 and Campos.vagas(10) == 1 and Campos.vagas(400) == 5, "Uma vaga por 28 m², de 1 a 5")
+	conferir(Campos.alimenta(area) == 10, "Com dois agricultores, alimenta ≈10 (%d)" % Campos.alimenta(area))
 	var c := Campos.Campo.new()
 	c.estagio = Campos.BROTO
 	c.tempo = 60
@@ -139,7 +139,7 @@ func testar_crescimento() -> void:
 	campos.atualizar(200.0)
 	conferir(broto.estagio == Campos.VERDE and is_equal_approx(broto.tempo, 20.0), "Passo de 200 s: verde com 20 s (sobra passa pro estágio seguinte)")
 	var texto: String = campos.texto(broto)
-	conferir(tr("CAMPO_VERDE") in texto and tr("CAMPO_ALIMENTA") % 8 in texto and tr("CAMPO_TRABALHADORES") % [0, 2] in texto and tr("CAMPO_COLHE_EM") % 3 in texto, "Painel: estágio, colhe em ~3 min, trabalhadores 0/2 e alimenta ≈8 (%s)" % texto)
+	conferir(tr("CAMPO_VERDE") in texto and tr("CAMPO_ALIMENTA") % 10 in texto and tr("CAMPO_TRABALHADORES") % [0, 3] in texto and tr("CAMPO_COLHE_EM") % 3 in texto, "Painel: estágio, colhe em ~3 min, trabalhadores 0/3 e alimenta ≈10 (%s)" % texto)
 	conferir(tr("CAMPO_PRONTO") in campos.texto(dourado), "Painel do dourado: pronto pra colher")
 	v.queue_free()
 	await process_frame
@@ -211,7 +211,7 @@ func testar_obra_e_martelo() -> void:
 	var campo = v.campos.de(n)
 	conferir(o not in c.obras and c.prontos.get(n) == "Campo" and campo != null and campo.estagio == Campos.VERDE and campo.tempo == 0.0, "Obra pronta vira campo; o primeiro da partida nasce verde (3E)")
 	conferir(lote not in v.fixos and not v.rotinas.mapa.is_point_solid(Vector2i(roundi(lote.get_center().x), roundi(lote.get_center().y))), "Pronto, o campo não bloqueia a passagem")
-	conferir(absf(campo.area() - 86.49) < 0.1 and Campos.alimenta(campo.area()) == 8, "Do tamanho dos campos do mapa (%.1f m²)" % campo.area())
+	conferir(absf(campo.area() - 86.49) < 0.1 and Campos.alimenta(campo.area()) == 10, "Do tamanho dos campos do mapa (%.1f m²)" % campo.area())
 	conferir(not c.livre(campo.centro, 0, false) and not c.lugar_de_arvore(campo.centro), "Nada de casa, estrada ou árvore em cima do campo")
 	# Casa em cima do campo: recusada.
 	c.selecionar("Casa")

@@ -28,23 +28,25 @@ enum {BROTO, VERDE, DOURADO, PREPARO}
 const NOME_DO_ESTAGIO := ["CAMPO_BROTO", "CAMPO_VERDE", "CAMPO_DOURADO", "CAMPO_RESTOLHO"]
 # Segundos de simulação em cada estágio antes do próximo (ideia 18). Dourado espera a colheita.
 const DURACAO := [180.0, 180.0]
-# Números de referência para o painel (ideia 18, a calibrar na 3D e 3E): 0,30 de comida por m² por
-# safra; uma vaga por 30 m² (mínimo 1, máximo 5); preparo e colheita levam 2,7 s de trabalho por m²
-# cada (270 s por 100 m²); cada morador come 0,25 por minuto.
-const COMIDA_POR_M2 := 0.30
-const M2_POR_VAGA := 30.0
+# Trigo da Fase 4 (GPTÉCO e Jean, 25 dez): 0,40 de comida por m² por safra e três vagas num campo de 86 m² (uma por
+# 28 m², mínimo 1, máximo 5). Meta: 40 moradores com 4 campos e 8 agricultores, com uns 5% de sobra. Preparo e colheita
+# levam 2,7 s de trabalho por m² cada (270 s por 100 m²); cada morador come 0,25 por minuto.
+const COMIDA_POR_M2 := 0.40
+const M2_POR_VAGA := 28.0
 const MAX_VAGAS := 5
+# A equipe de cada campo. Da vaga seguinte em diante é folga: só ocupa depois que todo campo com serviço tem a dele.
+const EQUIPE := 2
 const TRABALHO_POR_M2 := 2.7
 const CONSUMO_POR_MINUTO := 0.25
-# Safras por dia de 20 min medidas na 3E com equipe completa: a noite para a colheita e o plantio, e o
-# campo de 86 m² sustenta perto de 8 moradores, não os 10 da conta sem noite.
+# Safras por dia de 20 min com dois agricultores por campo (medido em 25 dez, 6 sementes: 1,47 a 1,55): a noite para a
+# colheita e o plantio. O campo de 86 m² sustenta uns 10,5 moradores; com o terceiro agricultor, uns 13.
 const SAFRAS_POR_DIA := 1.5
-# Comida que um aldeão leva por viagem: um campo de 86 m² (26 por safra) sai em três. Um feixe vale 3.
-const CARGA := 9
+# Comida que um aldeão leva por viagem: um campo de 86 m² (35 por safra) sai em três. Um feixe vale 3.
+const CARGA := 12
 const POR_FEIXE := 3
-# 4A: quantos moradores um agricultor alimenta, medido com a noite (3 dias, 40 moradores): 2 seguram uns 12, 4 uns 20,
-# 8 uns 37. O campo rende o que tem de gente.
-const POR_AGRICULTOR := 5
+# Quantos moradores um agricultor alimenta quando sobra campo, medido com a noite (4 dias, 25 dez): 2 seguram uns 18,
+# 4 uns 30, 8 em 6 campos uns 58. Fica em 6 por causa de campo longe, cansaço e idade.
+const POR_AGRICULTOR := 6
 # Crise (comida em zero): os livres trazem no máximo isto de trigo maduro, uma vez por crise.
 const SOCORRO := 4
 # Campo pedindo gente há tanto tempo, de dia e sem ninguém nele, vira aviso.
@@ -129,9 +131,9 @@ static func vagas(area: float) -> int:
 static func comida_da_safra(area: float) -> int:
 	return roundi(area * COMIDA_POR_M2)
 
-# Quantos moradores ele sustenta com a equipe completa, dia e noite.
+# Quantos moradores ele sustenta com dois agricultores, dia e noite. Arredonda pra baixo: o painel não promete a mais.
 static func alimenta(area: float) -> int:
-	return roundi(comida_da_safra(area) * SAFRAS_POR_DIA / (Ciclo.DURACAO / 60.0) / CONSUMO_POR_MINUTO)
+	return floori(comida_da_safra(area) * SAFRAS_POR_DIA / (Ciclo.DURACAO / 60.0) / CONSUMO_POR_MINUTO)
 
 # Moradores que os campos da vila sustentam (3E): os prontos a que se chega e os em obra com o material
 # já entregue. É a "produção" do aviso de comida.
@@ -327,18 +329,35 @@ func com_problema() -> Campo:
 			nota = 2.0
 		elif gente == 0 and tem_trabalho(c):
 			nota = 0.0 if c.estagio == DOURADO else 1.0
-		elif gente < pedido(c):
+		elif gente < equipe_de(c):
 			nota = 3.0
 		if nota < menor:
 			menor = nota
 			pior = c
 	return pior
 
+# Quantos bastam pro campo andar: a equipe, sem contar a vaga de folga.
+func equipe_de(c: Campo) -> int:
+	return mini(EQUIPE, pedido(c))
+
 func andando(c: Campo) -> bool:
-	return c.alcancavel and trabalhadores(c) >= pedido(c)
+	return c.alcancavel and trabalhadores(c) >= equipe_de(c)
+
+# Outro campo, com caminho e com quem chegue lá, que ainda não tem a equipe dele: o de menos gente, ou nulo.
+func outro_sem_equipe(c: Campo) -> Campo:
+	var melhor: Campo
+	var menos := EQUIPE
+	for d in lista:
+		var tem := trabalhadores(d)
+		if d != c and tem < mini(menos, equipe_de(d)) and v.rotinas.relogio >= d.sem_resposta and com_caminho(d):
+			melhor = d
+			menos = tem
+	return melhor
 
 # Chama os agricultores à toa, um por vaga: cada campo ganha o primeiro antes de algum ganhar o segundo.
-# Quem tem um campo de preferência (onde foi solto) vai pra ele, e só atende outro quando o dele não precisa.
+# Quem tem um campo de preferência (onde foi solto) vai pra ele, e só atende outro quando o dele já tem a equipe ou não
+# precisa. A vaga de folga vem por último, depois de completar a equipe de todos com quem houver, de qualquer campo.
+const RODADAS := [[0, true], [1, true], [0, false], [1, false], [2, true], [3, true], [4, true]]
 func convocar(livres: Array) -> void:
 	if lista.is_empty() or livres.is_empty():
 		return
@@ -348,7 +367,8 @@ func convocar(livres: Array) -> void:
 		if m.campo != null:
 			ocupadas.get_or_add(m.campo, []).append(m.vaga)
 	var abertos := lista.filter(func(c): return pedido(c) > ocupadas.get(c, []).size() and com_caminho(c))
-	for n in MAX_VAGAS:
+	for rodada in RODADAS:
+		var n: int = rodada[0]
 		for c: Campo in abertos.duplicate():
 			if livres.is_empty() or r.orcamento <= 0:
 				return
@@ -360,7 +380,7 @@ func convocar(livres: Array) -> void:
 				continue
 			var gente := livres.filter(func(m): return m.campo_preferido == c)
 			if gente.is_empty():
-				gente = livres.filter(func(m): return m.campo_preferido == null or m.campo_preferido not in abertos)
+				gente = livres.filter(func(m): return not rodada[1] or m.campo_preferido == null or m.campo_preferido not in abertos)
 			if gente.is_empty():
 				continue
 			var vaga := 0
@@ -503,13 +523,26 @@ func levar(m, maximo := CARGA) -> bool:
 	v.celeiros.partir(m, viagem)
 	return true
 
-# Entregou: volta ao campo se ainda há serviço para ele.
+# Entregou: volta ao campo se ainda há serviço para ele. Quem é a folga do campo vai completar a equipe de outro.
 func voltar(m) -> void:
 	var c: Campo = m.campo
-	if c != null and c in lista and m.oficio == Oficios.AGRICULTOR and not v.rotinas.noite and not m.recolhido and trabalhadores(c) <= pedido(c):
-		m.posto_no_campo = Vector2.INF
-		if v.rotinas.ir(m, posto(c, m.vaga), "lavoura"):
-			return
+	if c != null and c in lista and m.oficio == Oficios.AGRICULTOR and not v.rotinas.noite and not m.recolhido:
+		if trabalhadores(c) > EQUIPE:
+			var outro := outro_sem_equipe(c)
+			if outro != null:
+				var tomadas: Array = v.rotinas.moradores.filter(func(k): return k.campo == outro).map(func(k): return k.vaga)
+				var vaga := 0
+				while vaga in tomadas:
+					vaga += 1
+				if v.rotinas.ir(m, posto(outro, vaga), "lavoura"):
+					m.campo = outro
+					m.vaga = vaga
+					m.posto_no_campo = Vector2.INF
+					return
+		if trabalhadores(c) <= pedido(c):
+			m.posto_no_campo = Vector2.INF
+			if v.rotinas.ir(m, posto(c, m.vaga), "lavoura"):
+				return
 	m.esperar()
 
 # Com trigo nas costas e nenhum celeiro que aceite: devolve em feixes ao campo mais perto. Sem campo
