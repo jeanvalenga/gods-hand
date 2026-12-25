@@ -101,13 +101,13 @@ VITORIA_RESUMO,%d aldeões   •   Alinhamento %s
 TEMPO_DE_JOGO,Tempo de jogo em minutos: %d
 CONTINUAR_JOGANDO,Continuar jogando
 META_ALDEIA,Aldeia  •  %d de 25 para virar Vila
-META_VILA,Vila  •  %d de 40 para virar Cidade
+META_VILA,Vila  •  pra virar Cidade: %d/%d moradores e %d%%/%d%% com casa
 META_CIDADE,Cidade de Ávora  •  %d aldeões
 NIVEL_ALDEIA,Aldeia
 NIVEL_VILA,Vila
 NIVEL_CIDADE,Cidade
 PAINEL_CIDADE,Madeira  %d    Pedra  %d    Comida  %d    População  %d/%d
-PAINEL_SEM_CASA,Sem casa  %d  •  dormem na praça até haver casa
+PAINEL_SEM_CASA,Sem casa  %d  •  dormem na praça
 COMIDA_POUCA,Comida só pra ~%d min
 COMIDA_ACABOU,A comida acabou  •  sem gravidez nova
 COMIDA_FALTAM_CAMPOS,Construa mais campos de trigo
@@ -221,7 +221,7 @@ CAMPO_SEM_CAMINHO,ninguém consegue chegar aqui
 CAMPO_COLHE_EM,colhe em ~%d min
 CAMPO_TRABALHADORES,Trabalhadores %d/%d
 CAMPO_ALIMENTA,Alimenta ≈%d
-DESC_CASA,Moradia para 3 aldeões. A vila só cresce com casas.
+DESC_CASA,Moradia para 3 aldeões. Quem fica sem casa dorme mal na praça.
 DESC_SANTUARIO,Lugar de oração perto das casas. Deixa o deus mais bondoso.
 DESC_TOTEM,Lugar de oração perto das casas. Deixa o deus mais cruel.
 DESC_ARMAZEM,Guarda madeira e pedra perto das obras.
@@ -313,6 +313,8 @@ PAR_NAO_SEXO,"  •  procura outro par (mesmo sexo)"
 PAR_NAO_PAR,"  •  procura outro par (já tem um)"
 PAR_NAO_PARENTE,"  •  procura outro par (é da família)"
 PAR_COM,"  •  tem par"
+PAR_DESCANSO,"  •  descansa mais ~%d min antes do próximo filho"
+PAR_SEPARADOS,"  •  sem morar juntos, o descanso dobra"
 PAR_PROCURA,"  •  procurando par"
 PAR_LUTO,"  •  de luto"
 PAR_GRAVIDA,"  •  grávida, bebê em ~%d min"
@@ -322,7 +324,9 @@ MURAL_CASAIS,Casais com reprodutor
 MURAL_GRAVIDAS,Grávidas
 OFICIOS_SEM_PAR,Nenhum adulto livre tem com quem formar par agora
 NASCER_FALTA_REPRODUTOR,Falta reprodutor pra nascer gente  •  solte um adulto em cima de outro
-NASCER_FALTA_CASA,Falta casa pra nascer mais gente  •  construa casas
+AVISO_CAMA,Mais grávidas que camas livres  •  construa casas
+AVISO_SEM_CASA_UM,1 morador sem casa  •  construa casas
+AVISO_SEM_CASA,%d moradores sem casa  •  construa casas
 NASCER_FALTA_PAR,Reprodutor sem par possível  •  dê o ofício a alguém que já tem par
 NASCER_DEVAGAR,A vila cresce devagar  •  mais reprodutores aceleram
 VIRARAM_REPRODUTORES,"Agora só nasce gente de casal com reprodutor  •  dois moradores livres viraram"

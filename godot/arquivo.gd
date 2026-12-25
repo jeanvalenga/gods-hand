@@ -614,7 +614,10 @@ static func ler(caminho: String) -> Dictionary:
 static func tempo_valido(x, ate: float) -> bool:
 	return x is float and is_finite(x) and x <= ate
 
-# 4C: número, pais, par, gravidez, recuperação e luto de uma pessoa.
+# O descanso da mãe cresce a cada filho (familias.descanso): folga larga, de um dia.
+const ESPERA_MAXIMA := 86400.0
+
+# 4C: número, pais, par, gravidez, descanso, filhos e luto de uma pessoa.
 static func familia_valida(p: Dictionary) -> bool:
 	for chave in ["id", "par"]:
 		if p.has(chave) and not (p[chave] is int and p[chave] > 0):
@@ -623,7 +626,11 @@ static func familia_valida(p: Dictionary) -> bool:
 		return false
 	if p.has("gravidez") and not (p.gravidez is Dictionary and p.gravidez.get("pai") is int and tempo_valido(p.gravidez.get("falta"), 3600.0)):
 		return false
-	return ["pronto", "luto"].all(func(chave): return not p.has(chave) or tempo_valido(p[chave], 3600.0))
+	if p.has("filhos") and not (p.filhos is int and p.filhos >= 0 and p.filhos < 1000):
+		return false
+	if p.has("espera") and not (tempo_valido(p.espera, ESPERA_MAXIMA) and p.espera >= 0.0):
+		return false
+	return (not p.has("pronto") or tempo_valido(p.pronto, ESPERA_MAXIMA)) and (not p.has("luto") or tempo_valido(p.luto, 3600.0))
 
 static func familias_validas(d) -> bool:
 	return d is Dictionary and d.get("proximo") is int and ["sem_saida", "secreta", "saida"].all(func(chave): return d.get(chave) is float and is_finite(d[chave]))

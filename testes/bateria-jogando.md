@@ -144,7 +144,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| ALD-01 | (44) Uma partida até 40 → casa nova não faz aparecer gente (4B); nasce um bebê a cada 30 a 45 s, com comida e vaga; ritmo bom (uns 21 min na simulação) | Não conferido | Mudou na 4B |
+| ALD-01 | (44) Uma partida até 40 → casa nova não faz aparecer gente (4B); só nasce de casal com reprodutor; ritmo bom (uns 57 min na simulação) | Não conferido | Mudou em 25/12 |
 | ALD-02 | (45) Afastar e aproximar numa multidão → passos, chapéu de cada ofício, cores, sombras, pegar e arremessar | OK 21/12 | P#11 teste de escala |
 | ALD-03 | (46) Vila sem tarefa → de rua a rua o passeio fica nas ruas, praça e caminhos das portas; quem coleta ou constrói vai ao campo | Não conferido | Mudou 22/12 (item 32a): o passeio também vai à grama dos arredores (ALD-17) |
 | ALD-04 | (47) Poucas árvores livres → de vez em quando um sai de casa, passeia e volta; soltar árvore perto → ele vai buscar | Não conferido | |
@@ -414,7 +414,7 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 
 ## Casais, gravidez e nascimento (Fase 4 · 4C, 24/12)
 
-Tempos provisórios: 1 min pra formar casal, 6 de gravidez, 3 de recuperação, 10 de infância. Meta de 40 moradores entre 40 e 60 min.
+Tempos: 1 min pra formar casal, 6 de gravidez, descanso da mãe de 3, 5, 8, 12, 17 e 23 min conforme os filhos dela, 10 de infância. Meta de 40 moradores entre 40 e 60 min.
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
@@ -424,15 +424,24 @@ Tempos provisórios: 1 min pra formar casal, 6 de gravidez, 3 de recuperação, 
 | CAS-04 | Perto de campo, árvore ou obra com gente em volta → vale o trabalho, não o reprodutor | Auto OK 24/12 (casais_test) | Sentir no meio da multidão |
 | CAS-05 | Esperar um casal → grávida em 1 min, bebê 6 min depois dentro da casa; mouse nela ou na casa mostra quanto falta | Auto OK 24/12 (casais_test) | |
 | CAS-06 | Trocar o ofício do reprodutor no meio da gravidez → o bebê nasce, o casal continua, e não vem outro filho sem reprodutor | Auto OK 24/12 (casais_test) | |
-| CAS-07 | Sem comida ou sem cama → nenhuma gravidez nova; a que já começou continua | Auto OK 24/12 (casais_test) | |
+| CAS-07 | Sem comida → nenhuma gravidez nova; a que já começou continua. Sem cama → engravida do mesmo jeito | Auto OK 25/12 (casais_test) | Mudou em 25/12 |
 | CAS-08 | Jogar no mar o par do reprodutor → "de luto" por 2 min, depois forma outro par. Se quem ficou é a grávida, o bebê nasce | Auto OK 24/12 (casais_test) | |
 | CAS-09 | Dois homens numa casa e duas mulheres em outra → formam casais e se mudam. Irmãos, pais e filhos nunca formam | Auto OK 24/12 (casais_test) | 🟡 do GPTÉCO na 4B |
-| CAS-10 | Tirar todos os reprodutores → aviso "Falta reprodutor"; sem casa → "Falta casa"; poucos → "A vila cresce devagar", de vez em quando; todos sem par → "Reprodutor sem par possível" | Auto OK 24/12 (casais_test) | Ver se algum incomoda |
+| CAS-10 | Tirar todos os reprodutores → aviso "Falta reprodutor"; poucos → "A vila cresce devagar", de vez em quando; todos sem par → "Reprodutor sem par possível" | Auto OK 24/12 (casais_test) | Ver se algum incomoda |
 | CAS-11 | Acompanhar crianças no templo e na praça → nunca rezam, só passeiam e brincam | Auto OK 24/12 (casais_test) | |
 | CAS-12 | Aba Ofícios e aldeão na mão → aura rosa com coração no reprodutor; o + do reprodutor pega um livre e já dá um par | Auto OK 24/12 (casais_test); imagem da nuvem OK | Conferir a leitura na tela |
 | CAS-13 | Salvar e carregar no meio de uma gravidez e de um luto → mesmos pares, pais e tempos. Save de antes de 24/12 → abre, dois livres viram reprodutores com um recado | Auto OK 24/12 (casais_test) | Conferir numa cópia do save do Jean |
 | CAS-14 | Interno, o jogador não sabe: deixar só homens (ou só mulheres, ou uma família só) → em 3 min aparece uma criança numa casa, **sem aviso, recado nem mudança nos textos**; a vila volta a ter casal quando ela cresce | Auto OK 24/12 (casais_test) | |
-| CAS-15 | Partida inteira seguindo os avisos → 40 moradores entre 40 e 60 min | Simulado: 58 min com 1 reprodutor a cada 5 adultos, 48 com 1 a cada 4 | Sentir se o meio da partida fica parado |
+| CAS-15 | Partida inteira seguindo os avisos → 40 moradores entre 40 e 60 min | Simulado 25/12: 57 min com 1 reprodutor a cada 4 adultos, 69 com 1 a cada 5 | Sentir se o meio da partida fica parado |
+| CAS-16 | Vila cheia, casal grávida → aviso amarelo "Mais grávidas que camas livres"; terminou uma casa, some | Auto OK 25/12 (casais_test) | |
+| CAS-17 | Deixar nascer sem cama → o bebê aparece ao lado da mãe, sem casa; aviso laranja com quantos estão sem casa; casa nova recolhe todos e o aviso some na hora | Auto OK 25/12 (casais_test) | Ver a cor e se o laranja incomoda |
+| CAS-18 | Vários filhos da mesma mãe → 10, 12 e 15 min entre um parto e outro; o mouse nela diz quanto ainda descansa | Auto OK 25/12 (casais_test) | |
+| CAS-19 | Casal sem casa ou em casas separadas → a dica diz que o descanso dobra; dando casa, volta ao normal | Auto OK 25/12 (casais_test) | |
+| CAS-20 | Metade da vila reproduzindo e nenhuma casa nova → de noite, 20 ou mais dormindo em volta da praça, cada um no seu lugar | Auto OK 25/12 (300 em lugares separados) | Só na tela: ver se fica bonito e sem gente em cima de gente |
+| CAS-21 | Depois disso, parar de reproduzir e construir → a vila se ajeita em uns 10 a 15 min | Simulado 25/12 | Sentir se dá tempo de reagir |
+| CAS-22 | Objetivo da Vila no painel → mostra moradores (39/40) e parte com casa (77%/80%); cabe na tela | Auto OK 25/12 (casais_test) | Olhar em janela pequena |
+| CAS-23 | 40 moradores com menos de 80% com casa → não vence; passou de 80%, a tela de vitória aparece | Auto OK 25/12 (casais_test) | |
+| CAS-24 | Abrir um save de antes de 25/12 → abre normal; mãe que já tem filhos na vila descansa conforme quantos são | Auto OK 25/12 (casais_test) | Conferir numa cópia do save do Jean |
 
 ## Fome e avisos de comida (Fase 4 · 4D, 24/12)
 

@@ -2,6 +2,29 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Nascimento sem limite de casa (25 dez)
+
+Pedido do Jean, regras fechadas com o GPTÉCO. Pelo Claude, com revisão separada (sem 🔴).
+
+- **Gravidez:** casal com reprodutor e comida. Sem cama, o bebê nasce sem casa, ao lado da mãe, e dorme na praça. Casal que não mora junto leva o dobro pra formar (2 min) e pra descansar; a gravidez é sempre de 6.
+- **Descanso da mãe:** 3, 5, 8, 12, 17, 23 min e segue. Conta os filhos dela, com qualquer par. Entre partos: 10, 12, 15, 19, 24 min.
+- **Avisos:** amarelo com mais grávidas que camas livres; laranja com gente sem casa, contando quantos.
+- **Vitória:** 40 moradores e pelo menos 80% com casa.
+- **Não entrou, porque não precisou:** criança sem casa crescer 25% mais devagar. Sem casa ninguém vence, e quem para e constrói se recupera.
+- **Aviso de crescimento:** passou a cobrar 1 reprodutor a cada 4 adultos. Com o descanso novo, 1 a cada 5 levava aos 40 em 69 min (eram 58 na 4C); encurtar o descanso pra 1, 2, 4, 7, 11, 16 só baixava pra 64. Com 1 a cada 4 dá 57 min e os números do descanso ficaram como o Jean aprovou.
+- **Simulação** (75 min, sementes 17 e 42):
+
+| Jeito de jogar | 40 moradores | Vitória | Sem casa | Comida |
+|---|---:|---:|---|---|
+| Constrói antes, 1 reprodutor a cada 4 | 57 min | 57 min | 0 | não falta |
+| Só constrói quando o aviso aparece | 57 min | 57 min | até 3, por 1 min | não falta |
+| Metade reproduz, nenhuma casa nova | 30 a 36 min | não vence | 19 a 22 aos 40 min, 65 a 70 aos 75 | não falta, com os campos cuidados |
+| O mesmo até os 50 min, depois para e constrói | 30 a 36 min | 59 a 61 min | 36 a 40 no pico, zera em 11 a 13 min | até 0,6 min de falta |
+| Metade reproduz e ninguém planta até os 40 min | 53 min | não vence | 7 a 9 na fome, 33 a 35 aos 70 | 38 min sem comida, para em 28 a 30 moradores, ritmo de 40%; plantou, voltou a crescer |
+
+- **Praça:** 1.000 sem casa, cada um no seu lugar, a 1,5 m ou mais dos outros e a até 43 m do centro. O primeiro lugar de cada um custa menos de 1 ms com 100 e 5 ms com 300.
+- **Da revisão, corrigido:** aviso dizendo "0 moradores sem casa" por até 5 s depois da casa pronta; par novo apagando o dobro que a mãe ainda devia; busca de vaga criança por criança a cada 3 s com a vila sem vaga (21 ms com 101 crianças sem casa). Partidas sorteadas com nascimento, morte, demolição e casa nova, até 160 moradores e 77 sem casa, com save e volta: nunca mais de 3 por casa, nenhum par torto, nada diferente ao abrir.
+
 ## Colheita com a mão (25 dez)
 
 Pedido do Jean, regras fechadas com o GPTÉCO. Pelo Claude, com revisão separada (sem 🔴; dois 🟡 corrigidos na hora).

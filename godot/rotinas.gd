@@ -33,6 +33,9 @@ class Morador:
 	var gravida_ate := -1.0
 	var pai_do_bebe := 0
 	var pronto_em := 0.0
+	# Tamanho inteiro da espera que acaba em `pronto_em` (conta em dobro com o casal separado) e quantos filhos ela teve.
+	var espera := 0.0
+	var filhos := 0
 	var luto_ate := -1.0
 	# 4E (sono.gd): segundos acordado no instante `sono_em`, se dorme agora e até onde esta cama descansa. `vigor` é o
 	# ritmo que o cansaço deixa (1: descansado). `exausto`: precisa dormir, mesmo de dia.
@@ -745,12 +748,19 @@ func realojar() -> void:
 			return
 		contagem[predio] = contagem.get(predio, 0) + camas
 		dar_casa(m, predio)
+	# Sem vaga nenhuma, não procura criança por criança: com muitas sem casa, isso pesava a cada 3 s.
+	var lares: Dictionary = vila.familias.censo()
+	var ha_vaga := func(): return lares.keys().any(func(predio): return vila.familias.cabe(predio, lares[predio]))
+	if not ha_vaga.call():
+		return
 	for m in fila:
 		if m.crianca:
-			var lares: Dictionary = vila.familias.censo()
 			var predio: Node3D = vila.familias.vaga_de_crianca(m.corpo.position, lares, m)
 			if predio != null and vila.familias.abrir_com_adulto(predio, lares):
 				dar_casa(m, predio)
+				lares = vila.familias.censo()
+				if not ha_vaga.call():
+					return
 
 # Casa perdida (destruída ou removida): quem morava lá fica sem casa. Quem estava dentro sai pela porta.
 func perder_casa(predio: Node3D) -> void:
@@ -3176,12 +3186,12 @@ func mostrar_aviso_comida() -> void:
 	# 4A: trigo pronto (ou campo por plantar) sem agricultor avisa antes de a comida ficar curta.
 	var campo_parado: String = vila.campos.aviso_de_gente() if nivel == "" and not vazia else ""
 	# 4C: a vila vai parar de crescer e por quê. A comida vem antes.
-	var crescer: String = vila.familias.aviso if nivel == "" and campo_parado == "" else ""
+	var crescer: String = vila.familias.aviso_na_tela() if nivel == "" and campo_parado == "" else ""
 	aviso_comida.visible = nivel != "" or campo_parado != "" or crescer != ""
 	if not aviso_comida.visible:
 		return
-	aviso_comida.text = vila.celeiros.texto_do_alerta(nivel) if nivel != "" else (campo_parado if campo_parado != "" else tr(crescer))
-	aviso_comida.theme_type_variation = CAIXA_DO_ALERTA.get(nivel, "CaixaAviso")
+	aviso_comida.text = vila.celeiros.texto_do_alerta(nivel) if nivel != "" else (campo_parado if campo_parado != "" else vila.familias.texto_do_aviso())
+	aviso_comida.theme_type_variation = "CaixaAlerta" if crescer == "AVISO_SEM_CASA" else CAIXA_DO_ALERTA.get(nivel, "CaixaAviso")
 	# O aviso de crescimento não tem lugar para mostrar: o clique passa por ele.
 	# Arrastando ou girando a câmera, ele também não segura o mouse.
 	aviso_comida.mouse_filter = Control.MOUSE_FILTER_STOP if crescer == "" and Input.get_mouse_button_mask() == 0 else Control.MOUSE_FILTER_IGNORE

@@ -56,11 +56,11 @@ func jogador(v, pop: int) -> void:
 		designar(v,"agricultor",mini(ceili(pop/float(campos.POR_AGRICULTOR)),campos.lista.size()*2))
 		designar(v,"lenhador",ceili(pop/10.0)+1)
 		designar(v,"construtor",ceili(pop/7.0))
-		# 4C: começa com 2 reprodutores e mantém um a cada cinco adultos, o que o aviso de crescimento pede. REP=4 mede
+		# 4C: começa com 2 reprodutores e mantém um a cada quatro adultos, o que o aviso de crescimento pede. REP=5 mede
 		# outra proporção.
 		var n: Dictionary = v.familias.contar()
 		var adultos: int = pop - n.criancas - n.idosos
-		var por_adulto := float(OS.get_environment("REP")) if OS.get_environment("REP") != "" else 5.0
+		var por_adulto := float(OS.get_environment("REP")) if OS.get_environment("REP") != "" else 4.0
 		designar(v,"reprodutor",roundi(adultos / por_adulto))
 
 # O jogador solta livres no trabalho até ter essa quantidade.
