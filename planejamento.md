@@ -349,7 +349,9 @@ Usar população e infraestrutura para evoluir. Os requisitos exatos de infraest
 
 - [ ] **3.2 · Abastecimento e trabalho.** Preparar depósito, campo, lago, celeiro, oficina, fundição, posto de prospecção, mina e escavadora. Campo e lago ficam em Vegetação. Conferir limites, locais de trabalho, acesso e entrega. A produção completa entra na Fase 4.
   - [ ] **Campos delimitados por estradas.** Ao arrastar o trigo na aba Vegetação, as fileiras acompanham as curvas até a borda da via. Testar um campo entre duas ruas, sem invadir o piso nem atravessar construções. Preservar o contorno ao recarregar.
-- [ ] 3.3 **Serviços e objetos.** Organizar praça, taverna, feira, espaços de culto, recinto do Tutu, serviços públicos e mobiliário. Conferir entradas, interação básica e capacidade. Uma banca deve ter local de atendimento e um banco deve permitir sentar.
+- [ ] 3.3 **Serviços e objetos.** Organizar praça, taverna, feira, espaços de culto, serviços públicos e mobiliário. Conferir entradas, interação básica e capacidade. Uma banca deve ter local de atendimento e um banco deve permitir sentar.
+  - [x] **Recanto do Tutu** (25 dez, [histórico](historico.md#recanto-do-tutu-25-dez)).
+  - [ ] **Futuro do recanto** (Jean, 25 dez): presentear o Tutu com brinquedos novos e decorar o recanto.
 - [ ] 3.4 Muralha e portão: desenhar arrastando como estrada, gastando pedra; aldeões só atravessam pelo portão; perde pedaços com pedra jogada ou milagre de fogo; valor de defesa na tela aumenta.
 - [ ] **3.5 · Estruturas especiais.** Preparar por grupo os espaços de defesa, arsenais, monumentos e demais categorias aprovadas. Testar a implantação e a função básica de cada item escolhido. Reservar efeitos políticos, tropas e poderes para as fases correspondentes.
 

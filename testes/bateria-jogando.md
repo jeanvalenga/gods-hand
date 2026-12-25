@@ -204,6 +204,21 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-07 | Tutu bem bondoso com armazém e pátio cheios → passeia e brinca, quase nunca arremessa aldeão (antes arremessava toda vez que ia ajudar) | Auto OK 22/12 (armazens_test) | Revisão do GPTÉCO |
 | TUT-08 | Armazém cheio ou com 1 a 3 vagas, uns 10 min com obra gastando madeira → toda viagem do Tutu termina em entrega; ele não larga o tronco do lado das pilhas pra pegar de novo. Com menos de 4 vagas, nem sai atrás de árvore | Auto OK 23/12 (armazens_test, e o save do Jean sem janela) | Print e save do Jean, 23/12 |
 
+## Recanto do Tutu (25/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| REC-01 | Construir na aba Vila sem recurso → molde verde, entrada virada pra rua, obra sobe como as outras | Auto OK 25/12 (recanto_test) | Ver de perto ao lado das casas |
+| REC-02 | Com um pronto, tentar outro ou copiar → não deixa e diz que já existe | Auto OK 25/12 (recanto_test) | |
+| REC-03 | Anoitecer → lampiões acendem aos poucos e o Tutu vai pro feno, enrolado | Auto OK 25/12 (recanto_test); luz vista em imagens da nuvem | Ver se a luz agrada |
+| REC-04 | De dia, esperar uns minutos → usa arranhador, novelo ou peixe, ou cochila | Auto OK 25/12 (recanto_test) | Ver as animações em movimento e se é a frequência certa |
+| REC-05 | Chamar, dar carinho ou tapa com ele dormindo e brincando → levanta na hora | Auto OK 25/12 (recanto_test) | |
+| REC-06 | Soltar uma árvore em cima dele no recanto → come | Auto OK 25/12 (recanto_test) | |
+| REC-07 | Aldeões passeando → entram, olham pro Tutu e saem, até 3 juntos | Auto OK 25/12 (recanto_test) | |
+| REC-08 | Jogar pedra, árvore e aldeão no muro e lá dentro → bate só no que é sólido | Auto OK 25/12 (recanto_test, revisão separada) | Sentir na mão |
+| REC-09 | Demolir com ele dormindo → sai, a sobra fica e dá pra construir de novo | Auto OK 25/12 (recanto_test) | |
+| REC-10 | Salvar com ele dormindo ou brincando e abrir → continua na mesma pose; save antigo abre igual | Auto OK 25/12 (recanto_test) | |
+
 ## Milagres
 
 | ID | Teste | Status | Obs |
