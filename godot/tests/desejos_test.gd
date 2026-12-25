@@ -49,7 +49,7 @@ func soltar(v) -> void:
 
 func testar() -> void:
 	var args := OS.get_cmdline_user_args()
-	for caso in ["praca", "templo", "relogio", "comida", "casa", "criancas", "mensageiro", "dica", "revisao", "salvar", "antigo"]:
+	for caso in ["praca", "templo", "relogio", "comida", "casa", "criancas", "mensageiro", "dica", "eclipse", "revisao", "salvar", "antigo"]:
 		if args.is_empty() or caso in args:
 			await call("testar_" + caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -467,7 +467,7 @@ func testar_mensageiro() -> void:
 	conferir(v.desejos.lista.comida.pendurado and t <= Desejos.PRAZO + 4.0, "Pendurado em %.0f s, a %.1f m" % [t, perto])
 	for i in 40:
 		v._process(PASSO)
-	conferir(v.desejos.no.get_node("DesejoComida").visible and v.desejos.no.get_node("DesejoComida").scale.x > 0.99, "O enfeite aparece")
+	conferir(v.desejos.no.get_node("DesejoComida").visible and v.desejos.no.get_node("DesejoComida").scale.x > 0.69, "O enfeite aparece")
 	# Sem ninguém por perto, aparece sozinho.
 	for outro in r.moradores:
 		outro.esperar()
@@ -500,7 +500,7 @@ func testar_dica() -> void:
 	conferir(not d.no.get_node("IconeComida").visible, "De perto e de frente, sem medalha")
 	var olho: Vector3 = v.camera.global_position
 	for nome in Desejos.TODOS:
-		var p: Vector3 = d.no.to_global(Desejos.Modelo.PONTOS[Desejos.Modelo.DESEJOS[nome]] + Vector3.DOWN * 0.75)
+		var p: Vector3 = d.no.to_global(Desejos.Modelo.PONTOS[Desejos.Modelo.DESEJOS[nome]] + Vector3.DOWN * 0.95)
 		var chao: Vector3 = olho + (p - olho) * 1.8
 		conferir(d.apontado(chao) == nome, "Apontar o enfeite acha: " + nome)
 		conferir(d.dica(chao, Vector2(5, 5), 0.1) == "" and d.dica(chao, Vector2(5, 5), 0.5).contains(tr(Desejos.TEXTO[nome] + "_DESC")), "Com a mão quieta, conta o desejo")
@@ -522,6 +522,51 @@ func testar_dica() -> void:
 	var icone: Vector3 = d.no.get_node("IconeMoradia").global_position
 	olho = v.camera.global_position
 	conferir(d.apontado(olho + (icone - olho) * 2.0) == "moradia", "E a medalha também tem dica")
+	await soltar(v)
+
+# A Árvore do Eclipse segue o alinhamento ruim, devagar; no bom ou no neutro a árvore é a de sempre.
+func testar_eclipse() -> void:
+	var v = await ilha()
+	var d = v.desejos
+	for nome in Desejos.TODOS:
+		d.lista[nome].ativo = true
+		d.lista[nome].pendurado = true
+	v.deus.alinhamento = 0
+	d.animar(PASSO)
+	var pecas: Array = [d.no.get_node("Espinhos"), d.no.get_node("Coroa"), d.no.get_node("DesejoCriancas/Correntes")]
+	var visto := func(): return pecas.map(func(n): return n.visible)
+	var folhas: ShaderMaterial = Desejos.Modelo.materiais.folhas
+	conferir(d.mal == 0.0 and visto.call() == [false, false, false], "Neutro: a árvore de sempre")
+	v.deus.alinhamento = 8000
+	d.animar(60.0)
+	conferir(d.mal == 0.0 and folhas.get_shader_parameter("mal") == 0.0, "Bondoso: também")
+	v.deus.alinhamento = -5000
+	d.animar(PASSO)
+	conferir(d.mal > 0.0 and d.mal < 0.01, "Um ato pesado não muda a árvore de uma vez")
+	d.animar(60.0)
+	conferir(is_equal_approx(d.mal, 0.5) and visto.call() == [false, false, true] and is_equal_approx(folhas.get_shader_parameter("mal"), 0.5), "-50%: correntes, sem espinhos")
+	conferir(Desejos.TODOS.all(func(nome): return is_equal_approx(d.materiais[nome].get_shader_parameter("mal"), 0.5) and d.materiais[nome].get_shader_parameter("papel") >= 7), "Os enfeites mudam junto")
+	v.deus.alinhamento = -10000
+	d.animar(60.0)
+	var acesas := func(n): return d.no.get_children().filter(func(x): return x is MeshInstance3D and x.mesh.surface_get_material(0) == Desejos.Modelo.materiais.chama and x.visible).size() == n
+	d.anoitecer(0.0)
+	conferir(visto.call() == [true, true, true] and acesas.call(6), "-100%: tudo, e os braseiros acesos de dia")
+	d.anoitecer(1.0)
+	d.anoitecer(0.0)
+	conferir(acesas.call(6), "Continuam acesos depois da noite")
+	for i in 40:
+		d.animar(PASSO)
+	conferir(is_equal_approx(d.no.get_node("DesejoComida").scale.x, 0.7), "Enfeites 30% menores")
+	var salvo := ida_e_volta(v)
+	var w = await reabrir(salvo)
+	w.desejos.animar(PASSO)
+	conferir(w.desejos.mal == 1.0 and w.desejos.no.get_node("Espinhos").visible, "O save abre no estágio certo, sem esperar")
+	await soltar(w)
+	v.deus.alinhamento = 0
+	d.animar(30.0)
+	conferir(is_equal_approx(d.mal, 0.5), "Voltar pro bem também é aos poucos")
+	d.animar(60.0)
+	conferir(d.mal == 0.0 and visto.call() == [false, false, false] and acesas.call(0), "E volta a ser a árvore de sempre")
 	await soltar(v)
 
 # Casos da revisão separada.

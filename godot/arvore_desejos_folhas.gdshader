@@ -29,9 +29,9 @@ void fragment() {
 	vec3 noturna = vec3(1.0, 0.70, 0.36);
 	float ponta = 0.0;
 	if (mal > 0.0) {
-		// Uma folha de cada vez: primeiro ruiva, depois vinho.
-		float s = min(sorte, 1.0);
-		float ruiva = smoothstep(0.0, 1.0, (mal - 0.02 - s * 0.20) / 0.14);
+		// Uma folha de cada vez: primeiro ruiva (em -25%, 4 de cada 10; todas em -50%), depois vinho.
+		float s = sorte > 1.5 ? 0.6 : sorte;
+		float ruiva = smoothstep(0.0, 1.0, (mal - 0.067 - s * 0.333) / 0.10);
 		float vinho = smoothstep(0.0, 1.0, (mal - 0.30 - s * 0.16) / 0.40);
 		float luz = smoothstep(0.03, 0.52, cinza);
 		vec3 nova = mix(mix(vec3(0.130, 0.024, 0.014), vec3(0.560, 0.120, 0.050), luz), mix(vec3(0.075, 0.006, 0.030), vec3(0.400, 0.018, 0.098), luz), vinho);

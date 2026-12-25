@@ -24,8 +24,7 @@ func rodar() -> void:
 	var E = load("res://arvore_eclipse.gd")
 	var ar: Node3D = v.desejos.no
 	var T := ar.position
-	if not arg.has("nu"): E.vestir(ar)
-	for nome in M.DESEJOS: ar.get_node("Desejo"+nome.capitalize()).visible = not arg.has("semdesejo"); ar.get_node("Desejo"+nome.capitalize()).scale = Vector3.ONE
+	for nome in M.DESEJOS: ar.get_node("Desejo"+nome.capitalize()).visible = not arg.has("semdesejo"); ar.get_node("Desejo"+nome.capitalize()).scale = Vector3.ONE * M.ESCALA_DOS_DESEJOS
 	if arg.has("hora"):
 		v.ciclo.hora = float(arg.hora); v.ceu.atualizar(0.0)
 		v.camera.environment.background_color = v.ceu.cor_do_ceu; v.camera.environment.fog_light_color = v.ceu.cor_do_ceu
@@ -43,6 +42,8 @@ func rodar() -> void:
 		"g_longe": [T+Vector3.UP*2, 74.0, g+0.3, 0.63],
 		"h_tronco": [T+Vector3.UP*3.6, 10.0, g, 0.16],
 		"i_desejosE": [ar.to_global(M.PONTOS.gancho_criancas*Vector3(.85,1,1)+Vector3.DOWN*.6), 6.0, g, 0.12],
+		"j_desejosD": [ar.to_global(M.PONTOS.gancho_moradia+Vector3.DOWN*.6), 5.0, g+0.2, 0.12],
+		"n_berco": [ar.to_global(M.PONTOS.gancho_criancas+Vector3(.6,-1.0,0)), 3.6, g+0.45, 0.18],
 		"k_base": [ar.to_global(Vector3(2.4,.8,4.6)), 5.5, g+0.35, 0.45],
 		"l_vizinhos": [T.lerp(v.get_node("Poco").position, .45)+Vector3.UP*2.5, 27.0, g-0.5, 0.36],
 		"m_copa": [T+Vector3(0,8.2,0), 11.0, g+.3, 0.5],
@@ -51,7 +52,10 @@ func rodar() -> void:
 	}
 	for mal in arg.get("mal", "0,0.25,0.5,0.75,1").split(","):
 		M.anoitecer(ar, smoothstep(0.3, 0.9, v.ceu.escuro))
-		if not arg.has("nu"): E.escurecer(ar, float(mal))
+		E.escurecer(ar, float(mal))
+		for nome in v.desejos.materiais:
+			v.desejos.materiais[nome].set_shader_parameter("mal", float(mal))
+			v.desejos.materiais[nome].set_shader_parameter("noite", smoothstep(0.3, 0.9, v.ceu.escuro))
 		for nome in alvos:
 			if arg.has("so") and not Array(arg.so.split(",")).any(func(s): return nome.begins_with(s)): continue
 			var a = alvos[nome]

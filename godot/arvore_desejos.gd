@@ -24,6 +24,8 @@ const PONTOS := {
 	"icone_comida": Vector3(-4.101, 10.400, 0.544),
 	"icone_moradia": Vector3(5.546, 10.400, 1.699),
 }
+# Tamanho dos enfeites pendurados: 30% menores que na malha (Jean e GPTÉCO, 25 dez). De longe, valem as medalhas.
+const ESCALA_DOS_DESEJOS := 0.7
 const DESEJOS := {"criancas": "gancho_criancas", "comida": "gancho_comida", "moradia": "gancho_moradia"}
 # nome do nó: [malha, textura, relevo, aspereza, brilho, metal]
 # Distância da câmera em que a copa troca para a versão leve.
@@ -52,12 +54,12 @@ void fragment() {
 	p.x += (sin(t + p.y * 5.0) * 0.10 + sin(t * 1.7 + p.y * 9.0) * 0.05) * p.y;
 	float alto = 0.62 + 0.05 * sin(t * 1.3);
 	float y = (p.y - 0.10) / alto;
-	float larg = 0.30 * sqrt(clamp(y * 3.2, 0.0, 1.0)) * pow(clamp(1.0 - y, 0.0, 1.0), 0.8);
-	float corpo = smoothstep(larg, larg * 0.35, abs(p.x)) * step(0.0, y) * step(y, 1.0);
+	float larg = max(0.30 * sqrt(clamp(y * 3.2, 0.0, 1.0)) * pow(clamp(1.0 - y, 0.0, 1.0), 0.8), 0.001);
+	float corpo = (1.0 - smoothstep(larg * 0.35, larg, abs(p.x))) * step(0.0, y) * step(y, 1.0);
 	float halo = pow(clamp(1.0 - length(vec2(p.x, (p.y - 0.35) * 1.5)), 0.0, 1.0), 2.4);
-	vec3 cor = mix(vec3(1.0, 0.42, 0.08), vec3(1.0, 0.93, 0.62), smoothstep(larg, 0.0, abs(p.x)) * (1.0 - y * 0.6));
+	vec3 cor = mix(vec3(1.0, 0.42, 0.08), vec3(1.0, 0.93, 0.62), (1.0 - smoothstep(0.0, larg, abs(p.x))) * (1.0 - y * 0.6));
 	// Braseiro do Eclipse: chama vermelha, acesa de dia também.
-	cor = mix(cor, mix(vec3(0.95, 0.10, 0.02), vec3(1.0, 0.50, 0.16), smoothstep(larg, 0.0, abs(p.x)) * (1.0 - y * 0.6)), mal);
+	cor = mix(cor, mix(vec3(0.95, 0.10, 0.02), vec3(1.0, 0.50, 0.16), (1.0 - smoothstep(0.0, larg, abs(p.x))) * (1.0 - y * 0.6)), mal);
 	ALBEDO = (cor * corpo * 1.25 + mix(vec3(1.0, 0.55, 0.18), vec3(1.0, 0.20, 0.06), mal) * halo * 0.38) * max(noite, mal);
 }
 """
@@ -107,7 +109,7 @@ void vertex() {
 	float a = s.z * 6.2832 + TIME * 0.12 * (s.y - 0.4) + t * 1.4;
 	vec3 p = vec3(cos(a), 0.0, sin(a)) * (2.6 + 4.6 * s.w) + vec3(0.0, 1.4 + 9.6 * t, 0.0);
 	p.xz += vec2(sin(TIME * 0.9 + s.x * 40.0), cos(TIME * 0.7 + s.z * 40.0)) * 0.35;
-	vida = smoothstep(0.0, 0.15, t) * smoothstep(1.0, 0.7, t) * (0.55 + 0.45 * sin(TIME * (2.0 + 2.0 * s.y) + s.x * 60.0));
+	vida = smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.7, 1.0, t)) * (0.55 + 0.45 * sin(TIME * (2.0 + 2.0 * s.y) + s.x * 60.0));
 	vec3 lado = INV_VIEW_MATRIX[0].xyz;
 	vec3 cima = INV_VIEW_MATRIX[1].xyz;
 	float tam = (0.30 + 0.22 * s.y) * clamp(length((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz + p, 1.0)).xyz) / 24.0, 1.0, 2.2);
@@ -149,7 +151,7 @@ static func criar() -> Node3D:
 	materiais["sol"].set_shader_parameter("rebatida", 0.95)
 	materiais["sol"].set_shader_parameter("noturno", 2.2)
 	for nome in DESEJOS:
-		parte(raiz, "Desejo" + nome.capitalize(), "desejo_" + nome, material("desejos", "metal", 0.0, 0.8, 0.2, 0.0), DESEJOS[nome])
+		parte(raiz, "Desejo" + nome.capitalize(), "desejo_" + nome, material("desejos", "metal", 0.0, 0.8, 0.2, 0.0), DESEJOS[nome]).scale = Vector3.ONE * ESCALA_DOS_DESEJOS
 	# Sempre à sombra da copa: precisam de mais claridade própria para saltar da grama.
 	materiais["desejos"].set_shader_parameter("rebatida", 0.8)
 	for nome in PONTOS:

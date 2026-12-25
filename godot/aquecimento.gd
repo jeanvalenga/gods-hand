@@ -68,12 +68,12 @@ func montar(vila: Node3D) -> void:
 	vila.Aparencia.preparar_corpos()
 	# A árvore entra inteira e pequenina: folhas, flores da festa, fagulhas, chamas e medalhas de uma vez.
 	var arvore: Node3D = preload("res://arvore_desejos.gd").criar()
+	preload("res://arvore_eclipse.gd").vestir(arvore)
 	arvore.scale = Vector3.ONE * 0.002
-	for n in arvore.get_children():
-		if n is GeometryInstance3D:
-			n.visible = true
-			n.visibility_range_begin = 0.0
-			n.visibility_range_end = 0.0
+	for n in arvore.find_children("*", "GeometryInstance3D", true, false):
+		n.visible = true
+		n.visibility_range_begin = 0.0
+		n.visibility_range_end = 0.0
 	add_child(arvore)
 	guardados = materiais
 

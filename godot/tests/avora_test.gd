@@ -1034,7 +1034,8 @@ func testar_obras(vila) -> bool:
 	if populacao >= 16 and equipe != 3:
 		return false
 	vila.tutu.atualizar_painel()
-	if vila.deus.alinhamento != 30 or not is_equal_approx(vila.tutu.barra.value, 0.3):
+	# Casa +0,3%, santuário +2% e totem -3%.
+	if vila.deus.alinhamento != -70 or not is_equal_approx(vila.tutu.barra.value, -0.7):
 		return false
 	if r.moradores.size() != populacao or not interrompeu or c.prontos.size() != antes+3 or not c.vias.back().pronta:
 		return false
@@ -1737,7 +1738,7 @@ func testar_partida() -> bool:
 	jogo.menu.voltar()
 	ok = ok and not jogo.menu.visible and jogo.painel_inicial.visible
 	print("Menu inicial com save ", ok)
-	ok = ok and v.giro == 1.23 and v.tutu.bondade == 0.35 and v.deus.alinhamento == 30
+	ok = ok and v.giro == 1.23 and v.tutu.bondade == 0.35 and v.deus.alinhamento == -70
 	ok = ok and v.milagres.chuvas.size() == 1 and v.milagres.incendios.size() == 1
 	ok = ok and v.milagres.chuvas[0].vapor.flocos.front().modulate.a > 0.9
 	ok = ok and v.milagres.chuvas[0].total_flores == 27 and is_equal_approx(v.milagres.chuvas[0].espera_flor, 0.15)

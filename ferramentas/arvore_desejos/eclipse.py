@@ -57,6 +57,16 @@ for q,(k,a,b) in enumerate(fios):
     for i in range(n):
         c=a+(b-a)*(i+.5)/n; h=L/n*.74; e=x if i%2 else z; w=np.arange(9)/8*6.2832; m=Malha(); tubo(m,c+np.cos(w)[:,None]*e*.042+np.sin(w)[:,None]*d*h,.0165,4,FERRO*1.25,tampa=False); v=m.arr()
         C[k].add(v['v'],v['n'],v['uv']*0,v['c']*(.8+.3*np.clip(v['n'][:,1:2],0,1)),v['i'],np.concatenate([np.tile(c,(len(v['v']),1)),np.full((len(v['v']),1),.34+.12*i/n),np.zeros((len(v['v']),1))],1))
+# Berço de ferro: espinhos pequenos do lado de fora, nas cabeceiras e nas grades.
+def espeto(o,d,L):
+    t=np.linspace(0,1,4); m=Malha(); tubo(m,o+np.outer(t,d*L)+np.outer(t*t,[0,L*.25,0]),.022*(1-t)+.002,5,FERRO*1.15*(1-t[:,None])+hx('b03a2a')*t[:,None],tampa=False); v=m.arr(); q=len(v['v'])
+    C['criancas'].add(v['v'],v['n'],v['uv']*0,v['c'],v['i'],np.concatenate([np.tile(o,(q,1)),np.full((q,1),.46+g.uniform(0,.10)),np.zeros((q,1))],1))
+T=np.array([0,-1.02,0])
+for s in (-1,1):
+    for z,y in ((-.33,.33),(-.20,.42),(-.10,.47),(0,.50),(.10,.47),(.20,.42),(.33,.33)): espeto(T+[s*.5,y-.01,z],nz(np.array([s*.75,1.,z*1.6])),.12)
+    for x in np.linspace(-.36,.36,5): espeto(T+[x,.35,s*.31],nz(np.array([x*.3,.8,s*1.])),.105)
+    for y in (.06,.20): 
+        for z in (-.30,.30): espeto(T+[s*.52,y,z],nz(np.array([s*1.,.15,z*1.2])),.105)
 # ---- luz quente da noite, sem oclusão: do sol e das tigelas.
 SOL=np.array([0,4.6,0]); FO=[(SOL,4.6,1.)]+[(cil(30+60*k,4.42,A.PISO+.62),1.05,.22) for k in range(6)]
 meta={}

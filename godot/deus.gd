@@ -11,11 +11,11 @@ var conhecimentos: Array[String] = []
 # por cento) e mostrado em por cento. É do deus: passa de uma ilha pra outra. Só muda por agir(), desfazer() e ignorar().
 const TETO := 10000
 # Quanto cada ato vale na primeira vez, em centésimos de por cento. PROVISÓRIO: ponto de partida do GPTÉCO; fogo,
-# pedrada, chuva, tapa, arremesso e missões ajustados na simulação de tests/alinhamento_test.gd. A missão do mal vale
+# pedrada, chuva, tapa, arremesso e missões ajustados na simulação de tests/alinhamento_test.gd; totem em -3% (Jean e GPTÉCO, 25 dez). A missão do mal vale
 # menos porque o ato pesado já conta junto.
 const ATOS := {
 	"casa": 30, "colheita": 20, "santuario": 200, "chuva": 30, "carinho": 15, "missao_lume": 160,
-	"totem": -200, "tapa": -20, "fogo": -30, "arremesso": -40, "arremesso_crianca": -150,
+	"totem": -300, "tapa": -20, "fogo": -30, "arremesso": -40, "arremesso_crianca": -150,
 	"pedrada": -40, "pedrada_crianca": -120, "mar": -80, "mar_crianca": -150, "missao_brasa": -60,
 }
 # Repetir o mesmo ato rende cada vez menos; cada repetição é esquecida em DESCANSO segundos de simulação.

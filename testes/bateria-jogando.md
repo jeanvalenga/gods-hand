@@ -238,6 +238,10 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARV-12 | Riscar e cancelar casas sem parar → não segura o tempo ignorado | Auto OK 25/12 (desejos_test) | |
 | ARV-13 | Abrir save de antes → o templo continua e a árvore aparece ao lado da praça, sempre no mesmo lugar | Auto OK 25/12 (desejos_test) | Conferir numa cópia do save do Jean |
 | ARV-14 | Mão passando por cima da árvore → sobe por cima da copa sem atravessar | Auto OK 25/12 (avora_test) | |
+| ARV-15 | Ir pro mal numa partida → a árvore da praça escurece aos poucos: em -25% umas folhas ruivas, em -50% tronco escuro e correntes, em -75% espinhos e rachaduras, em -100% eclipse, garras e braseiros acesos de dia. Voltar pro bem desfaz | Auto OK 25/12 (desejos_test), visual na nuvem | FPS no PC do Jean |
+| ARV-16 | Árvore do mal com desejos → berço de ferro, trigo queimado e casa de carvão, dá pra reconhecer cada um; medalhas com as cores de sempre | Não conferido | |
+| ARV-17 | Ignorar um desejo com a árvore do mal → as folhas desbotam e caem igual; atender → floresce | Não conferido | |
+| ARV-18 | Salvar no mal e abrir → a árvore já abre no estágio certo | Auto OK 25/12 (desejos_test) | |
 
 ## Milagres
 
@@ -542,7 +546,7 @@ Valores provisórios em `godot/deus.gd` (`ATOS`). Meta de quem joga firme de um 
 | ALI-04 | Arremessar criança com força ou jogar no mar → pesa bem mais que com adulto | Auto OK 23/12 (alinhamento_test, valores) | |
 | ALI-05 | Demolir casa, santuário ou totem → desfaz exatamente o que aquele prédio deu, e a confirmação mostra o valor | Auto OK 23/12 (demolicao_test) | |
 | ALI-06 | Abrir save de antes de 23/12 à noite → o mesmo número na tela, agora com %; céu e barra iguais | Auto OK 23/12 (alinhamento_test, demolicao_test) | Conferir numa cópia do save do Jean |
-| ALI-07 | Uma partida inteira só bondosa e outra só cruel → 25 a 35% ao chegar em 40 moradores; o céu muda aos poucos | Não conferido | Na simulação 30% e 29% |
+| ALI-07 | Uma partida inteira só bondosa e outra só cruel → 25 a 35% ao chegar em 40 moradores; o céu muda aos poucos | Não conferido | Na simulação 30% e 33% |
 | ALI-08 | Jogar vários adultos no mar seguidos → o primeiro tira uns 0,8%, cada um tira menos, e depois de uns 3% não muda mais. Nenhum texto fala disso | Auto OK 25/12 (alinhamento_test) | |
 | ALI-09 | Esperar um dia do jogo sem jogar ninguém no mar e jogar de novo → volta a tirar 0,8% | Auto OK 25/12 (alinhamento_test) | |
 | ALI-10 | Deixar o Tutu arremessar aldeões sozinho → a barra não mexe; arremessar com a mão continua tirando | Auto OK 25/12 (alinhamento_test) | |

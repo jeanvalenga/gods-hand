@@ -1,13 +1,15 @@
 extends RefCounted
 
 # Árvore do Eclipse (Jean e GPTÉCO, 25 dez): a mesma Árvore dos Desejos, mudando aos poucos com o alinhamento ruim.
-# Só o modelo: quem liga ao alinhamento é outra rodada. `vestir(raiz)` põe as peças a mais; `escurecer(raiz, mal)` recebe
+# Quem liga ao alinhamento é desejos.gd. `vestir(raiz)` põe as peças a mais; `escurecer(raiz, mal)` recebe
 # de 0 a 1 (-100%) e pode mudar todo quadro. Em zero as peças somem e a árvore é exatamente a de sempre.
 #   -25%: folhas ruivas, a lua morde o sol · -50%: tronco escuro, folhas vinho, correntes · -75%: espinhos e rachaduras
 #   em brasa · -100%: eclipse inteiro, garras, raízes pontudas, piso negro e braseiros acesos de dia.
 # Ela nunca fica doente: murchar e perder folhas continua sendo só do desejo ignorado (Arvore.estado).
 const Arvore = preload("res://arvore_desejos.gd")
-const PAPEIS := {"tronco": 1, "base": 2, "metal": 3, "tigelas": 3, "verde": 4, "sol": 5, "desejos": 7}
+const PAPEIS := {"tronco": 1, "base": 2, "metal": 3, "tigelas": 3, "verde": 4, "sol": 5}
+# Cada desejo tem o material dele (desejos.gd copia um por enfeite).
+const DESEJOS := {"criancas": 7, "comida": 8, "moradia": 9}
 # Alinhamento em que a primeira peça de cada malha começa a crescer.
 const COMECO := {"Espinhos": 0.50, "Correntes": 0.34, "Coroa": 0.55}
 const BRASEIROS := 0.75
@@ -55,7 +57,7 @@ void fragment() {
 	float raio = smoothstep(0.0, 0.10, par - 0.66 - 0.34 * clamp((r - 0.60) / (longe - 0.60), 0.0, 1.0)) * step(r, longe);
 	raio = max(raio, smoothstep(0.0, 0.10, meio - 0.72 - 0.28 * clamp((r - 0.60) / (curto - 0.60), 0.0, 1.0)) * step(r, curto));
 	float borda = exp(-abs(r - 0.66) * 11.0);
-	float fundo = smoothstep(1.45, 0.75, r) * 0.88;
+	float fundo = (1.0 - smoothstep(0.75, 1.45, r)) * 0.88;
 	vec3 cor = vec3(0.16, 0.012, 0.012) * fundo + vec3(1.0, 0.44, 0.10) * raio * 0.95 + vec3(1.0, 0.36, 0.08) * borda * 0.9;
 	float cobre = clamp(fundo + raio, 0.0, 1.0);
 	float vivo = 1.0 - 0.75 * apagado;
@@ -80,8 +82,8 @@ static func vestir(raiz: Node3D) -> void:
 	coroa.mesh = quadro
 	coroa.position = Arvore.PONTOS.centro_do_sol
 	coroa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	coroa.hide()
 	raiz.add_child(coroa)
-	escurecer(raiz, 0.0)
 
 static func peca_nova(pai: Node3D, nome: String, malha: String, mat: Material) -> void:
 	var n := MeshInstance3D.new()
@@ -89,6 +91,7 @@ static func peca_nova(pai: Node3D, nome: String, malha: String, mat: Material) -
 	n.mesh = load(Arvore.PASTA + malha + ".res")
 	n.material_override = mat
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.hide()
 	pai.add_child(n)
 
 # mal: 0 (alinhamento zero ou bom) a 1 (-100%).

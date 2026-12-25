@@ -2,6 +2,14 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Árvore do Eclipse (25 dez)
+
+Ideia e arte do GPTÉCO, modelo e ligação pelo Claude. Só aparência, sem mudar o save. Estágios, enfeites e peso na [ideia 24](ideias/24-arvore-dos-desejos.md#árvore-do-eclipse).
+
+- **Totem** de -200 pra -300 (Jean e GPTÉCO): o mal faz 32,8%, 60,2% e 85,8% nas três ilhas, contra 30,3%, 58,2% e 85,2% do bem. O teste voltou às metas originais.
+- **Enfeites** 30% menores nas duas árvores, a pedido do Jean.
+- **smoothstep com as bordas trocadas** (achado do GPTÉCO, indefinido em GLSL): corrigido em todos os shaders da árvore.
+
 ## Alinhamento: mar, trava e Tutu (25 dez)
 
 Pedidos do Jean. Pelo Claude, com revisão separada da trava e do save (sem 🔴 de jogo normal; o único achado, um contador gigante num save adulterado, foi corrigido).
@@ -11,7 +19,7 @@ Pedidos do Jean. Pelo Claude, com revisão separada da trava e do save (sem 🔴
 - **Tutu:** gente que ele joga por conta própria (chão ou mar) não mexe no alinhamento nem na missão do mar. Pego no ar e jogado pela mão volta a ser do jogador. Sem ninguém jogando, 40 min levavam a -9%; agora ficam parados (-0,07%, dos desejos ignorados).
 - **Alinhamento do Tutu** (`bondade_tutu`): madeira entregue +0,02, gente arremessada -0,02, só entre -0,3 e +0,3. Acima disso, só carinho e tapa mexem.
 - **Medido, 60 min sem jogador:** contando todo arremesso, as 10 partidas acabavam em -0,3, porque com o armazém cheio ele só pode arremessar. Por isso o arremesso só pesa quando havia lugar pra madeira. Com madeira sendo gasta, 8 partidas terminaram entre -0,30 e +0,24, sete delas subindo e descendo.
-- **Simulação do mal:** 28,8%, 52,2% e 73,8% nas três ilhas (era 35% na primeira). A proposta pras ilhas 2 e 3 está nas sugestões do backlog.
+- **Simulação do mal:** 28,8%, 52,2% e 73,8% nas três ilhas (era 35% na primeira). Resolvido no mesmo dia com o totem em -3% ([Eclipse](#árvore-do-eclipse-25-dez)).
 
 ## Árvore dos Desejos e templo construído (25 dez)
 

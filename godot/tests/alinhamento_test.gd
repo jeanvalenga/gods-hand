@@ -250,15 +250,12 @@ func jogar(d, atos: Dictionary, missao: String, missoes: int) -> float:
 
 func partidas() -> void:
 	var metas := [Vector2(25, 35), Vector2(55, 70), Vector2(85, 100)]
-	# Com o mar mais leve (25 dez), o mal chega a 52% e 74% na segunda e na terceira. PROVISÓRIO, até o Jean decidir
-	# se algum ato sobe (backlog, sugestões): a meta dele continua sendo a de cima.
-	var metas_do_mal := [Vector2(25, 35), Vector2(50, 70), Vector2(70, 100)]
-	for lado in [["bem", BEM, "missao_lume", 7, 1.0, metas], ["mal", MAL, "missao_brasa", 6, -1.0, metas_do_mal]]:
+	for lado in [["bem", BEM, "missao_lume", 7, 1.0], ["mal", MAL, "missao_brasa", 6, -1.0]]:
 		var d = Deus.new()
 		var fim := []
 		for ilha in 3:
 			fim.append(snappedf(jogar(d, lado[1], lado[2], lado[3]) * lado[4], 0.1))
-		conferir(range(3).all(func(i): return fim[i] >= lado[5][i].x and fim[i] <= lado[5][i].y), "Firme do %s, três ilhas: %s%%" % [lado[0], fim])
+		conferir(range(3).all(func(i): return fim[i] >= metas[i].x and fim[i] <= metas[i].y), "Firme do %s, três ilhas: %s%%" % [lado[0], fim])
 	var c = Deus.new()
 	var casual := jogar(c, CASUAL, "missao_lume", 5)
 	conferir(casual > 0.0 and casual < 20.0, "Jogando sem escolher lado: %.1f%% na primeira ilha" % casual)

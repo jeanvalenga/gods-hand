@@ -5,7 +5,9 @@ extends RefCounted
 # tela: atendido, a árvore floresce; ignorado, o enfeite desbota, as folhas caem e o alinhamento desce bem devagar.
 # Ignorar é ver o pedido e não fazer nada: quem começou a resolver para o relógio (`resolvendo`), e quem resolve zera.
 # Ninguém reza na árvore e o martelo não a derruba. Desenho da árvore: arvore_desejos.gd.
+# Com o alinhamento ruim ela vira a Árvore do Eclipse (arvore_eclipse.gd), aos poucos e só na aparência.
 const Modelo = preload("res://arvore_desejos.gd")
+const Eclipse = preload("res://arvore_eclipse.gd")
 const Chao = preload("res://chao.gd")
 
 const COMIDA := "comida"
@@ -357,15 +359,20 @@ var festa := 0.0
 var desbote := 0.0
 var noite := -1.0
 var refazer := true
+# Quanto da Árvore do Eclipse aparece, de 0 a 1 (-100%). Segue o alinhamento devagar; -1 = pular direto (ilha nova ou save).
+var mal := -1.0
+const ECLIPSE_INTEIRO_EM := 60.0
 
 func criar(lugar: Vector3) -> void:
 	no = Modelo.criar()
+	Eclipse.vestir(no)
 	v.add_child(no)
 	no.rotation.y = GIRO
 	for nome in TODOS:
 		var enfeite: MeshInstance3D = no.get_node("Desejo" + nome.capitalize())
 		# Cada um desbota no seu tempo.
 		materiais[nome] = enfeite.material_override.duplicate()
+		materiais[nome].set_shader_parameter("papel", Eclipse.DESEJOS[nome])
 		enfeite.material_override = materiais[nome]
 		enfeite.hide()
 	Modelo.estado(no, 0.0, 0.0)
@@ -381,7 +388,7 @@ func lote() -> Rect2:
 
 # A sombra da copa: até onde a mão precisa subir pra passar por cima.
 func volume() -> Array:
-	return [lote().grow(0.9), no.position.y + 10.3]
+	return [lote().grow(0.9), no.position.y + (10.6 if mal > 0.7 else 10.3)]
 
 func festejar() -> void:
 	if festa <= 0.0:
@@ -401,6 +408,7 @@ func anoitecer(valor: float) -> void:
 func animar(dt: float) -> void:
 	if not colocada:
 		return
+	escurecer(dt)
 	var alvo := 0.0
 	var mudou := refazer or festa > 0.0
 	for d: Desejo in lista.values():
@@ -413,7 +421,7 @@ func animar(dt: float) -> void:
 			d.desbote = desbotou
 			var enfeite: MeshInstance3D = no.get_node("Desejo" + d.nome.capitalize())
 			enfeite.visible = tamanho > 0.0
-			enfeite.scale = Vector3.ONE * maxf(0.01, ease(tamanho, 0.4))
+			enfeite.scale = Vector3.ONE * Modelo.ESCALA_DOS_DESEJOS * maxf(0.01, ease(tamanho, 0.4))
 			materiais[d.nome].set_shader_parameter("apagado", desbotou * 0.8)
 	var antes := desbote
 	desbote = move_toward(desbote, alvo, dt / DESBOTA_EM)
@@ -427,6 +435,16 @@ func animar(dt: float) -> void:
 	refazer = false
 	var alto: bool = v.inclinacao > DE_CIMA or v.camera.global_position.distance_to(no.global_position) > DE_LONGE
 	Modelo.icones(no, TODOS.filter(func(nome): return alto and lista[nome].tamanho > 0.5))
+
+# A árvore acompanha o alinhamento sem salto: um ato pesado leva uns segundos pra aparecer nela.
+func escurecer(dt: float) -> void:
+	var alvo := clampf(-v.deus.fracao(), 0.0, 1.0)
+	if mal == alvo:
+		return
+	mal = alvo if mal < 0.0 else move_toward(mal, alvo, dt / ECLIPSE_INTEIRO_EM)
+	Eclipse.escurecer(no, mal)
+	for nome in materiais:
+		materiais[nome].set_shader_parameter("mal", mal)
 
 # --- Dica ------------------------------------------------------------------------------------------
 
@@ -442,7 +460,7 @@ func apontado(chao: Variant) -> Variant:
 	for nome in TODOS:
 		if lista[nome].tamanho < 0.5:
 			continue
-		var alvos := [[no.to_global(Modelo.PONTOS[Modelo.DESEJOS[nome]] + Vector3.DOWN * 0.75), 0.95]]
+		var alvos := [[no.to_global(Modelo.PONTOS[Modelo.DESEJOS[nome]] + Vector3.DOWN * 0.95), 0.80]]
 		var icone: Node3D = no.get_node("Icone" + nome.capitalize())
 		if icone.visible:
 			alvos.append([icone.global_position, 0.75 * clampf(olho.distance_to(icone.global_position) / 26.0, 0.75, 2.6)])
@@ -603,4 +621,5 @@ func restaurar(d: Variant) -> void:
 	# A causa do aviso de moradia não vai no save, e o pedido de casa depende dela.
 	v.familias.conferir_aviso()
 	falta = ENTRE_CONFERENCIAS
+	mal = -1.0
 	refazer = true
