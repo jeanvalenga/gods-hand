@@ -179,7 +179,7 @@ DEMOLIR_CONFIRMA,Demolir
 DEMOLIR_SEM_PERGUNTAR,Demolir sem perguntar nas próximas vezes
 CONFIRMAR_DEMOLICAO,Confirmar demolição
 TRECHO_DE_ESTRADA,Trecho de estrada
-RUA_ATE_CRUZAMENTO,Rua até o cruzamento
+PARTE_DA_RUA,Esta parte da rua
 OBRA_DE,Obra de %s
 DEMOLIR_VOLTA,Volta em pilhas: %d madeira • %d pedra
 DEMOLIR_NADA_VOLTA,Nenhum material volta

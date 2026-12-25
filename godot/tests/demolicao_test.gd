@@ -388,7 +388,7 @@ func testar_rua_inteira(v) -> void:
 	var alvo: Dictionary = d.alvo_em(Vector3(perto.x, v.solo_em(Vector3(perto.x, 0, perto.y)).y, perto.y))
 	var ped: Array = alvo.get("pedacos", [])
 	conferir(ped.size() == 1 and ped[0].obra == principal and ped[0].de < 0.01 and absf(ped[0].ate - 7.5) < 0.3, "Martelo pega a rua até o cruzamento")
-	conferir(tr("RUA_ATE_CRUZAMENTO") == d.nome(alvo), "Dica diz rua até o cruzamento")
+	conferir(tr("PARTE_DA_RUA") == d.nome(alvo), "Dica diz esta parte da rua")
 	# Revisão do GPTÉCO: martelo no lado de baixo, depois devagar pro de cima no mesmo trecho de 5 m (o T fica
 	# no meio dele): o destaque muda de lado, e demolir tira o lado que está marcado.
 	c.selecionar("Demolir")
@@ -427,7 +427,7 @@ func testar_rua_inteira(v) -> void:
 	d.demolir(alvo3)
 	var toco: Vector2 = c.cidade(u, lado * 18.6)
 	conferir(not alvo3.is_empty() and not c.historico.any(func(o): return o.tipo == "Estrada" and c.distancia_da_trilha(toco, o.trilha) < c.MEIA_LARGURA), "Toco que sobra some junto")
-	# Cadeia: duas estradas emendadas pela ponta, sem mais ninguém ali, saem juntas.
+	# Jean, 25 dez: duas estradas emendadas pela ponta são duas partes.
 	var lugar2 = null
 	for u2 in [-36.0, 36.0, -20.0, 20.0, 44.0, -44.0, 12.0, -12.0]:
 		for lado2 in [1.0, -1.0]:
@@ -442,9 +442,9 @@ func testar_rua_inteira(v) -> void:
 		var a2 := nova_estrada(c, c.cidade(lugar2[0], lugar2[1] * 11.0), c.cidade(lugar2[0], lugar2[1] * 19.0))
 		var q1: Vector2 = c.cidade(lugar2[0], lugar2[1] * 6.0)
 		var alvo2: Dictionary = d.alvo_em(Vector3(q1.x, v.solo_em(Vector3(q1.x, 0, q1.y)).y, q1.y))
-		conferir(alvo2.get("pedacos", []).size() == 2, "Rua emendada pela ponta vale como uma")
+		conferir(alvo2.get("pedacos", []).size() == 1 and alvo2.pedacos[0].obra == a1, "Rua emendada pela ponta: só a parte sob o martelo")
 		d.demolir(alvo2)
-		conferir(a1 not in c.historico and a2 not in c.historico and not c.historico.any(func(o): return o.tipo == "Estrada" and c.distancia_da_trilha(c.cidade(lugar2[0], lugar2[1] * 15.0), o.trilha) < 1.0), "As duas saem")
+		conferir(a1 not in c.historico and a2 in c.historico, "Sai só ela, a outra fica")
 	d.so_pedaco_forcado = null
 
 func estrada(v) -> Dictionary:

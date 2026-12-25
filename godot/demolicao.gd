@@ -202,7 +202,7 @@ func confirmar() -> void:
 
 func nome(a: Dictionary) -> String:
 	if a.has("trecho"):
-		return tr("TRECHO_DE_ESTRADA") if a.get("so_pedaco", false) else tr("RUA_ATE_CRUZAMENTO")
+		return tr("TRECHO_DE_ESTRADA") if a.get("so_pedaco", false) else tr("PARTE_DA_RUA")
 	if a.has("obra") and a.obra in c.obras:
 		return tr("OBRA_DE") % tr(a.obra.tipo)
 	return tr(c.prontos[a.predio])
@@ -277,7 +277,7 @@ func faixa_do_pedaco(st: SurfaceTool, o: Dictionary, de: float, ate: float) -> v
 				st.add_vertex(p)
 		anterior = linha
 
-# --- Item 17 · rua de um cruzamento ao próximo ----------------------------------------------------
+# --- Item 17 · a parte da rua que sai -------------------------------------------------------------
 
 # Só os testes forçam (true: só o pedaço; false: a rua inteira); no jogo vem do Shift.
 var so_pedaco_forcado = null
@@ -314,81 +314,58 @@ func encontros(o: Dictionary) -> Array:
 				lista.append(arco_de(o.trilha, ponta))
 	return lista
 
-# Quem chega no ponto: [estrada, qual ponta (0 ou 1)] das que terminam ali, e se alguma passa pelo meio.
-func no_ponto(p: Vector2, menos: Dictionary) -> Dictionary:
-	var pontas := []
-	var meio := false
-	var folga: float = c.MEIA_LARGURA + 0.4
-	for o in estradas():
-		if is_same(o, menos):
-			continue
-		var t: PackedVector2Array = o.trilha
-		if t[0].distance_to(p) <= folga:
-			pontas.append([o, 0])
-		elif t[t.size() - 1].distance_to(p) <= folga:
-			pontas.append([o, 1])
-		elif c.distancia_da_trilha(p, t) <= folga:
-			meio = true
-	# Rua de pedra, rua de terra e praça também contam como cruzamento.
-	for r in c.vias:
-		if r.get("terra", false) and p.distance_to(Geometry2D.get_closest_point_to_segment(p, r.a, r.b)) <= r.raio + 0.4:
-			meio = true
-	if c.na_praca(p, -1.5):
-		meio = true
-	return {pontas = pontas, meio = meio}
+# Quinas fechadas (arcos) da rua: onde ela vira uns 45° ou mais em 2 m. Curva aberta não corta. Sai só do traçado, então
+# é a mesma antes e depois do save.
+const QUINA := deg_to_rad(42.0)
 
-# Pedaços (estrada, de, até) da rua sob o ponto, de um cruzamento ao próximo. Onde uma estrada só
-# continua a outra pela ponta (sem mais ninguém ali), a rua segue pela outra.
+func quinas(o: Dictionary) -> Array:
+	var lista := []
+	var L: float = c.comprimento_da_trilha(o.trilha)
+	var onde := func(s: float) -> Vector2: return c.ponto_da_trilha(o.trilha, s / L)[0]
+	var forte := 0.0
+	var pico := []
+	for i in range(ceili(1.5 / 0.25), floori((L - 1.5) / 0.25) + 2):
+		var s := i * 0.25
+		var giro := 0.0
+		if s <= L - 1.5:
+			var antes: Vector2 = onde.call(s - 0.5) - onde.call(s - 1.5)
+			var depois: Vector2 = onde.call(s + 1.5) - onde.call(s + 0.5)
+			giro = absf(antes.angle_to(depois))
+		if giro >= QUINA:
+			# O meio do pedaço que mais vira.
+			if giro > forte + 0.01:
+				forte = giro
+				pico = [s, s]
+			elif giro > forte - 0.01:
+				pico[1] = s
+		elif not pico.is_empty():
+			lista.append((pico[0] + pico[1]) / 2)
+			forte = 0.0
+			pico = []
+	# Quina colada numa ponta não separa: o pedaço dela sumiria junto (TOCO).
+	return lista.filter(func(s): return s > TOCO and s < L - TOCO)
+
+# A parte da rua sob o ponto (Jean, 25 dez): cada estrada que ele puxou é uma, cortada nos cruzamentos e nas quinas
+# fechadas. Até 24 dez o martelo seguia pela ponta para a estrada que continuava esta, e levava as duas.
 func rua_em(o: Dictionary, q: Vector2) -> Array:
-	var pedacos := []
-	var visitadas := []
 	var s0 := arco_de(o.trilha, q)
-	var comprimento: float = c.comprimento_da_trilha(o.trilha)
-	var corte := encontros(o)
 	var de := 0.0
-	var ate := comprimento
-	for s in corte:
+	var ate: float = c.comprimento_da_trilha(o.trilha)
+	for s in encontros(o) + quinas(o):
 		if s < s0 - 0.01 and s > de:
 			de = s
 		elif s > s0 + 0.01 and s < ate:
 			ate = s
-	pedacos.append({obra = o, de = de, ate = ate})
-	visitadas.append(o)
-	# Seguir pelas pontas livres de cruzamento.
-	for lado in [[de, 0], [ate, 1]]:
-		if (lado[1] == 0 and lado[0] > 0.01) or (lado[1] == 1 and lado[0] < comprimento - 0.01):
-			continue
-		var atual: Dictionary = o
-		var ponta: int = lado[1]
-		for passo in 20:
-			var t: PackedVector2Array = atual.trilha
-			var p: Vector2 = t[0] if ponta == 0 else t[t.size() - 1]
-			var ali := no_ponto(p, atual)
-			if ali.meio or ali.pontas.size() != 1:
-				break
-			var proxima: Dictionary = ali.pontas[0][0]
-			if proxima in visitadas:
-				break
-			var entra: int = ali.pontas[0][1]
-			var L: float = c.comprimento_da_trilha(proxima.trilha)
-			var cortes := encontros(proxima)
-			var pedaco := {obra = proxima, de = 0.0, ate = L}
-			if entra == 0:
-				for s in cortes:
-					if s > 0.5 and s < pedaco.ate:
-						pedaco.ate = s
-			else:
-				for s in cortes:
-					if s < L - 0.5 and s > pedaco.de:
-						pedaco.de = s
-			pedacos.append(pedaco)
-			visitadas.append(proxima)
-			# Continua só se atravessou a estrada inteira.
-			if (entra == 0 and pedaco.ate < L - 0.01) or (entra == 1 and pedaco.de > 0.01):
-				break
-			atual = proxima
-			ponta = 1 - entra
-	return pedacos
+	return [com_tocos({obra = o, de = de, ate = ate})]
+
+# A ponta que ficaria mais curta que TOCO sai junto, e já aparece no destaque.
+func com_tocos(pedaco: Dictionary) -> Dictionary:
+	var L: float = c.comprimento_da_trilha(pedaco.obra.trilha)
+	if pedaco.de < TOCO:
+		pedaco.de = 0.0
+	if L - pedaco.ate < TOCO:
+		pedaco.ate = L
+	return pedaco
 
 # --- O que está sob o martelo ------------------------------------------------------------------
 
@@ -412,9 +389,9 @@ func alvo_em(p: Vector3) -> Dictionary:
 		for k in o.trechos:
 			for via in o.vias[k]:
 				if q.distance_to(Geometry2D.get_closest_point_to_segment(q, via.a, via.b)) <= via.raio:
-					# Item 17: a rua inteira, de cruzamento a cruzamento; com Shift, só o trecho de 5 m.
+					# Item 17: a parte inteira (rua_em); com Shift, só o trecho de 5 m.
 					if so_pedaco():
-						return {obra=o, trecho=k, so_pedaco=true, pedacos=[{obra=o, de=k * c.TRECHO, ate=minf((k + 1) * c.TRECHO, c.comprimento_da_trilha(o.trilha))}]}
+						return {obra=o, trecho=k, so_pedaco=true, pedacos=[com_tocos({obra=o, de=k * c.TRECHO, ate=minf((k + 1) * c.TRECHO, c.comprimento_da_trilha(o.trilha))})]}
 					return {obra=o, trecho=k, pedacos=rua_em(o, q)}
 	for area in protegidos:
 		if area.has_point(q):
@@ -650,8 +627,6 @@ func esvaziar_armazem(n: Node3D) -> void:
 		m.entrega = null
 		if m.carga > 0 or m.madeira > 0:
 			locais.despachar(m)
-		# O que sobra fica no lugar dela na ordem de construção: quem veio depois foi recortado por ela.
-		var vez: int = c.historico.find(o)
 		else:
 			m.esperar()
 
@@ -672,16 +647,11 @@ func demolir_pedacos(pedacos: Array, volta: Dictionary) -> void:
 		var tirado: PackedVector2Array = c.parte_da_trilha(o.trilha, de, ate)
 		if meio == null and tirado.size() >= 1:
 			var centro: Array = c.ponto_da_trilha(tirado, 0.5)
-# A estrada passa perto o bastante do trecho tirado para ter sido recortada por ele, com o canto da junção?
-func encosta_na_trilha(o: Dictionary, tirado: PackedVector2Array) -> bool:
-	if tirado.size() < 2:
-		return false
-	var alcance: float = 2.0 * c.MEIA_LARGURA + c.RAIO_CANTO + 1.0
-	return c.amostras(o.trilha).any(func(a): return c.distancia_da_trilha(a[0], tirado) <= alcance)
-
 			meio = v.solo_em(Vector3(centro[0].x, 0, centro[0].y))
 		tirados.append(tirado)
 		var dados := dados_da_estrada(o)
+		# O que sobra fica no lugar dela na ordem de construção: quem veio depois foi recortado por ela.
+		var vez: int = c.historico.find(o)
 		tirar_estrada(o)
 		for parte in [[0.0, de], [ate, comprimento]]:
 			if parte[1] - parte[0] < TOCO:
@@ -701,6 +671,13 @@ func encosta_na_trilha(o: Dictionary, tirado: PackedVector2Array) -> bool:
 		v.lenha.criar(meio, volta.madeira)
 	if meio != null:
 		poeira(meio, 1.6)
+
+# A estrada passa perto o bastante do trecho tirado para ter sido recortada por ele, com o canto da junção?
+func encosta_na_trilha(o: Dictionary, tirado: PackedVector2Array) -> bool:
+	if tirado.size() < 2:
+		return false
+	var alcance: float = 2.0 * c.MEIA_LARGURA + c.RAIO_CANTO + 1.0
+	return c.amostras(o.trilha).any(func(a): return c.distancia_da_trilha(a[0], tirado) <= alcance)
 
 func dados_da_estrada(o: Dictionary) -> Dictionary:
 	return {trilha=o.trilha.duplicate(), pose=o.modelo.transform, lote=o.lote, feitos=o.feitos.duplicate(), pagos=o.pagos.duplicate()}
