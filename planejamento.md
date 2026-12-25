@@ -195,7 +195,7 @@ Jean decidiu; o GPTÉCO e o Claude propuseram os números. **Provisório** quer 
 | Construção nova | **A que não for básica do começo vai direto pro Livro da Criação**; os custos se regulam com o tempo | |
 | Velhice (4F) | Vida adulta de uns 120 min e velhice de 30; mais devagar, fora do ofício pesado, morre em casa. Só se morre de velhice | **Feito em 24 dez.** Adulta 108 a 132 min, velhice 25 a 35, espalhadas. Ritmo de 75% (com fome e sono, nunca abaixo de 40%). Larga lenhador, construtor e reprodutor com um recado; pode ser agricultor. Casal se desfaz se só um envelhece |
 | Refugiados (4F) | Só sem nenhuma chance de crescer por 30 min, 30 min entre grupos, sem recursos e sem casa | **Feito em 24 dez.** Grupo de 4 (2 homens e 2 mulheres jovens), a pé. Na prática só quando sobram idosos, ou adultos de um sexo só e sem comida: nos outros casos a criança secreta resolve antes |
-| NPCs novos (4F, parte 2) | Refazer os modelos: **homem, mulher, criança e velho** | Os quatro juntos, como uma família só, na rodada da velhice. Ver o plano da 4F |
+| NPCs novos (4F, parte 2) | Refazer os modelos: **homem, mulher, criança e velho** | **Feito em 25 dez.** Os quatro juntos, no mesmo esqueleto e com o mesmo traço, em código (`corpos.gd`): criança em menino e menina, velho nos dois sexos. Barriga em três estágios de 2 min, só de perto |
 
 **Ilha introdutória (Jean, 23 dez).** Ilha 0, O Despertar: prólogo e tutorial dentro do mundo, antes da campanha. Começa com 8 moradores e termina com 10, porque o objetivo é ensinar, não crescer. Entra depois da Fase 4, das construções pendentes da Alpha (2.3 a 2.7) e do balanceamento; narrativa e cinemáticas vêm em seguida. Conteúdo na [ideia 23](ideias/23-ilha-introdutoria.md).
 

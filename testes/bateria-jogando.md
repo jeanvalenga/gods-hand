@@ -457,6 +457,19 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | VEL-11 | Salvar e carregar com idosos → mesma idade e ofício. Save de antes de 24/12 à noite → ninguém abre idoso, nem envelhece nos primeiros 15 min | Auto OK 24/12 (velhice_test, revisão separada) | Conferir numa cópia do save do Jean |
 | VEL-12 | Partida longa, uns 150 min → a vila passa pela troca de geração sem encolher pra quem repõe os reprodutores | Simulado 24/12 | Sentir se é gente demais envelhecendo junto |
 
+## Modelos dos aldeões (Fase 4 · 4F, 25/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| NPC-01 | Câmera perto da praça → homem, mulher, menino, menina, velho e velha se reconhecem na hora e combinam com casas, poço e Tutu | Visto em imagens da nuvem 25/12 | Jean ver no PC, de dia e de noite |
+| NPC-02 | Andar, correr, trabalhar, rezar, sentar e pular → pé no chão, roupa sem furar nem esticar | Visto em imagens da nuvem 25/12 | Ver em movimento |
+| NPC-03 | Pegar com a mão, soltar e arremessar cada tipo → presos pela cintura, caem e levantam como antes | Visto em imagens da nuvem 25/12 (na mão) | Ver a queda |
+| NPC-04 | Grávida → a barriga cresce em 2 e em 4 min e some quando nasce | Auto OK 25/12 (corpo_test) | Ver se dá pra notar na distância normal |
+| NPC-05 | Criança cresce e adulto envelhece → troca de corpo com as mesmas cores; no velho, só o cabelo muda | Auto OK 25/12 (corpo_test) |  |
+| NPC-06 | Chapéu de agricultor, lenhador e construtor em homem, mulher e velho → assenta na cabeça e não cobre os olhos | Visto em imagens da nuvem 25/12 |  |
+| NPC-07 | Afastar e aproximar a câmera com mais de 80 moradores → a troca do corpo de longe (uns 40 m) não chama a atenção; barriga e barba só de perto | Visto em imagens da nuvem 25/12 | Ver em movimento |
+| NPC-08 | FPS com 300 moradores de perto e de longe → igual ou melhor que o de 23/12 (52 na 1050 Ti de perto) | Não conferido | Uma vez, no fim da fase, com o ok do Jean |
+
 ## Alinhamento (4B.1, 23/12)
 
 Valores provisórios em `godot/deus.gd` (`ATOS`). Meta de quem joga firme de um lado: 25 a 35% na primeira ilha, 100% só lá pela terceira.

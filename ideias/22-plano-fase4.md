@@ -229,9 +229,9 @@ Trocar soltando em outro trabalho, sem volta a livre; uma árvore basta; aba Vil
 
 ### 4F · Velhice e fechamento
 
-**Parte 1 (velhice, morte, refugiados, aviso e partida simulada) feita em 24 dez; a parte 2 (modelos novos e barriga) falta.** Números no [histórico](../historico.md#rodada-4f-parte-1--velhice-e-refugiados-24-dez).
+**Parte 1 (velhice, morte, refugiados, aviso e partida simulada) feita em 24 dez, aprovada pelo GPTÉCO em 25 dez; parte 2 (modelos novos e barriga) feita em 25 dez.** Números no histórico: [parte 1](../historico.md#rodada-4f-parte-1--velhice-e-refugiados-24-dez) e [parte 2](../historico.md#rodada-4f-parte-2--modelos-novos-dos-aldeões-25-dez).
 
-**Como ficou o que o plano não dizia:** o idoso larga lenhador, construtor e reprodutor e pode seguir no campo; 75% do ritmo; sem ofício, só pilha solta e trigo de socorro. Só um do casal envelhecendo, o casal se desfaz e o outro procura par. Grávida espera o parto. Refugiados: 2 homens e 2 mulheres jovens. Aviso 15 min antes de todos os casais com filhos envelhecerem.
+**Como ficou o que o plano não dizia:** o idoso larga lenhador, construtor e reprodutor e pode seguir no campo; 75% do ritmo; sem ofício, só pilha solta e trigo de socorro. Só um do casal envelhecendo, o casal se desfaz e o outro procura par. Grávida espera o parto. Refugiados: 2 homens e 2 mulheres jovens. Aviso 15 min antes de todos os casais com filhos envelhecerem. Os modelos são seis malhas (menino e menina, velho e velha), com barba ou coque variando; a barriga muda de 2 em 2 min.
 
 - **Barriga da gravidez** em três estágios, só de perto (veio da 4C): fazer no modelo novo da mulher, não no corpo atual, que vai sair.
 - **NPCs refeitos (Jean, 23 dez): homem, mulher, criança e velho**, quatro modelos de verdade no lugar do corpo único com peças trocadas. Fazer os quatro juntos, com o mesmo traço e o mesmo esqueleto, pra parecerem da mesma vila. Regras: comparar de perto com os vizinhos antes de subir ([regra de modelo 3D](../AGENTS.md#regra-de-modelo-3d-novo)); aldeão perto da câmera é o que mais pesa no FPS hoje, então contar triângulos, ossos e materiais por corpo, manter o lote de longe e medir FPS antes e depois.

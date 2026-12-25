@@ -2,6 +2,31 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Rodada 4F, parte 2 · modelos novos dos aldeões (25 dez)
+
+Pelo Claude, com o ok do Jean pra fazer os quatro juntos. Só visual, nada no save, sem revisão separada. Fecha as rodadas da Fase 4.
+
+- **Corpos:** homem (túnica, cinto, calça na bota), mulher (vestido, avental, trança ou coque), menino, menina, velho (careca, barba comprida) e velha (xale), em código, no esqueleto e nas animações de sempre. Metade dos homens tem barba. As cores de cada pessoa são as mesmas de antes; os dois tons de pele claros e o grisalho desceram um pouco, porque estouravam no sol.
+- **Barriga:** três estágios de 2 min, só de perto; o avental sobe por cima dela.
+- **Comparado na ilha** com casa, poço, mural, celeiro e Tutu, de frente, de lado, por trás, de dia, no entardecer e de noite; andando, correndo, trabalhando, sentado, pulando, caído, com carga e na mão. Refeito por destoar: pano liso (ganhou trama), perna furando a túnica do velho, xale furado no ombro, chapéu cobrindo os olhos, avental piscando com o vestido, corpo de longe sem pescoço.
+
+| Peso | Antes | Agora |
+|---|---:|---:|
+| Superfícies e materiais por corpo | 6 | 1 |
+| Vértices por corpo, de perto | 3.967 | 1.126 a 1.304 |
+| Triângulos por corpo, a menos de uns 12 m | 1.852 (mulher 2.130) | 1.921 a 2.166 |
+| Triângulos por corpo, no meio | 1.141 a 1.852 | 741 a 821 |
+| Trilhas de animação por clipe | 30 | 21 |
+| 120 moradores de perto, desenhos na tela | 2.803 | 1.232 |
+| 300 moradores de perto, desenhos na tela | 3.976 | 1.585 |
+| 300 de perto, triângulos (tela e sombra) | 1,45 milhão | 1,07 milhão |
+| 300 de longe, triângulos (tela e sombra) | 786 mil | 770 mil |
+
+- **Processador, na nuvem, sem tela, vinte medidas de cada (a máquina alterna entre rápida e lenta; vale a rápida):** com 300, passo da simulação de 4,3 pra 4,1 ms, que é empate, porque o código dele não mudou; animação de 2,0 pra 1,6 ms, uns 19% a menos, também na lenta. Com 16, passo igual (0,51) e animação de 0,10 pra 0,09. O acumulado da fase segue nos uns 6%, contra o limite de 15%.
+- **Na tela:** os 60% de desenhos a menos aliviam o processador, que é o gargalo do PC do Jean. Quanto isso dá em FPS só medindo lá, com o ok dele.
+- **Ossos:** os mesmos 31. Os dos dedos ficaram parados.
+- **Suíte nova:** `corpo_test` (3 casos).
+
 ## Rodada 4F, parte 1 · velhice e refugiados (24 dez)
 
 Pelo Claude, com o desenho aprovado pelo Jean ([ideia 22](ideias/22-plano-fase4.md)). Revisão separada sem 🔴: 13 partidas sorteadas (uns 535 min simulados, 650 envelhecimentos e 430 mortes no meio do serviço, com mão, Tutu, fogo e demolição), uns 700 ciclos de salvar e abrir, dois saves da 4E rodando 11 min. Dois 🟡 corrigidos na hora (o idoso colhia a 100%; a vila vazia mostrava o aviso do trigo), outros dois em [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento).
