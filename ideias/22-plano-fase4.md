@@ -219,7 +219,7 @@ Trocar soltando em outro trabalho, sem volta a livre; uma árvore basta; aba Vil
 
 ### 4E · Sono
 
-**Feita em 24 dez.** Números e provisórios no [histórico](../historico.md#rodada-4e--sono-24-dez).
+**Feita em 24 dez, aprovada pelo GPTÉCO no mesmo dia.** Números e provisórios no [histórico](../historico.md#rodada-4e--sono-24-dez).
 
 - Cansaço pela conta de horas acordado, sem contador por quadro. Noite dormida em casa zera; na praça descansa pela metade.
 - Cansado boceja e fica um pouco mais lento. Exausto entrega ou larga a carga em segurança e dorme, até de dia.
@@ -228,6 +228,10 @@ Trocar soltando em outro trabalho, sem volta a livre; uma árvore basta; aba Vil
 - **Pronto quando:** um dia comum não cansa ninguém além do normal, inclusive quem mora longe.
 
 ### 4F · Velhice e fechamento
+
+**Parte 1 (velhice, morte, refugiados, aviso e partida simulada) feita em 24 dez; a parte 2 (modelos novos e barriga) falta.** Números no [histórico](../historico.md#rodada-4f-parte-1--velhice-e-refugiados-24-dez).
+
+**Como ficou o que o plano não dizia:** o idoso larga lenhador, construtor e reprodutor e pode seguir no campo; 75% do ritmo; sem ofício, só pilha solta e trigo de socorro. Só um do casal envelhecendo, o casal se desfaz e o outro procura par. Grávida espera o parto. Refugiados: 2 homens e 2 mulheres jovens. Aviso 15 min antes de todos os casais com filhos envelhecerem.
 
 - **Barriga da gravidez** em três estágios, só de perto (veio da 4C): fazer no modelo novo da mulher, não no corpo atual, que vai sair.
 - **NPCs refeitos (Jean, 23 dez): homem, mulher, criança e velho**, quatro modelos de verdade no lugar do corpo único com peças trocadas. Fazer os quatro juntos, com o mesmo traço e o mesmo esqueleto, pra parecerem da mesma vila. Regras: comparar de perto com os vizinhos antes de subir ([regra de modelo 3D](../AGENTS.md#regra-de-modelo-3d-novo)); aldeão perto da câmera é o que mais pesa no FPS hoje, então contar triângulos, ossos e materiais por corpo, manter o lote de longe e medir FPS antes e depois.

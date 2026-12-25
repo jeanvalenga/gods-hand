@@ -438,6 +438,25 @@ Um dia comum não cansa ninguém. Pra ver o sono sem esperar: segurar um aldeão
 | SON-09 | Pegar quem dorme na praça de noite → acorda na mão; soltando, volta a dormir | Auto OK 24/12 (revisão separada) | |
 | SON-10 | Salvar com gente cansada e dormindo e carregar → mesmo cansaço, dormindo no mesmo lugar. Save de antes de 24/12 à noite → abre com todos descansados | Auto OK 24/12 (sono_test) | Conferir numa cópia do save do Jean |
 
+## Velhice e refugiados (Fase 4 · 4F, 24/12)
+
+Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. Em 3× dá pra ver os primeiros em uns 16 min de relógio.
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| VEL-01 | Alguém chega na idade → cabelo branco, costas curvas, anda mais devagar; a dica diz "Idoso" | Auto OK 24/12 (velhice_test) | Ver se dá pra reconhecer de perto e de longe |
+| VEL-02 | Lenhador, construtor ou reprodutor envelhece → recado "Menos um lenhador" e larga o ofício; agricultor continua no campo | Auto OK 24/12 (velhice_test) | Ver se o recado de 6 s basta |
+| VEL-03 | Soltar um idoso na árvore, na obra ou em alguém → a prévia diz "só pode trabalhar no campo" e nada muda; no campo, vira agricultor | Auto OK 24/12 (velhice_test) | |
+| VEL-04 | Idoso sem ofício → passeia, reza, junta pilha solta; nunca corta, quebra pedra nem constrói | Auto OK 24/12 (velhice_test) | |
+| VEL-05 | Mural → linha Idosos; homens, mulheres, crianças e idosos somam a população | Auto OK 24/12 (velhice_test) | Conferir o aperto das linhas |
+| VEL-06 | Idoso chega na hora → vai pra casa e morre lá, com recado; sem casa, cai na praça | Auto OK 24/12 (velhice_test) | Ver a queda na praça |
+| VEL-07 | Um do casal envelhece → o outro, se é adulto, forma novo par; grávida só envelhece depois do parto | Auto OK 24/12 (velhice_test) | |
+| VEL-08 | Todos os casais com menos de 15 min de vida adulta → aviso "Os casais estão envelhecendo"; dando o ofício a gente nova, some | Auto OK 24/12 (velhice_test) | |
+| VEL-09 | Só idosos na vila → aviso, e em 30 min chegam 4 refugiados a pé; com vaga, ganham casa | Auto OK 24/12 (velhice_test) | Ver a chegada na tela |
+| VEL-10 | Interno: só homens ou só mulheres, com comida → quem resolve é a criança secreta, sem aviso; refugiado não vem | Auto OK 24/12 (velhice_test) | |
+| VEL-11 | Salvar e carregar com idosos → mesma idade e ofício. Save de antes de 24/12 à noite → ninguém abre idoso, nem envelhece nos primeiros 15 min | Auto OK 24/12 (velhice_test, revisão separada) | Conferir numa cópia do save do Jean |
+| VEL-12 | Partida longa, uns 150 min → a vila passa pela troca de geração sem encolher pra quem repõe os reprodutores | Simulado 24/12 | Sentir se é gente demais envelhecendo junto |
+
 ## Alinhamento (4B.1, 23/12)
 
 Valores provisórios em `godot/deus.gd` (`ATOS`). Meta de quem joga firme de um lado: 25 a 35% na primeira ilha, 100% só lá pela terceira.

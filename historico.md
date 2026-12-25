@@ -2,6 +2,27 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Rodada 4F, parte 1 · velhice e refugiados (24 dez)
+
+Pelo Claude, com o desenho aprovado pelo Jean ([ideia 22](ideias/22-plano-fase4.md)). Revisão separada sem 🔴: 13 partidas sorteadas (uns 535 min simulados, 650 envelhecimentos e 430 mortes no meio do serviço, com mão, Tutu, fogo e demolição), uns 700 ciclos de salvar e abrir, dois saves da 4E rodando 11 min. Dois 🟡 corrigidos na hora (o idoso colhia a 100%; a vila vazia mostrava o aviso do trigo), outros dois em [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento).
+
+**Partida de 16 até 40** (jogador que segue os avisos): 57,7 a 57,8 min nas sementes 17, 42 e 93, igual à 4C, 4D e 4E. Só um dos do começo envelhece antes disso.
+
+**Depois dos 40** (230 min, a reage até 150)
+
+| Jogador | População | Idosos no pico | Fim |
+|---|---|---:|---|
+| Continua construindo e repondo (semente 17) | cresce sem parar | 14% | 119 aos 150 min |
+| Para de construir, só repõe ofícios (17 e 93) | de 38 a 45 | 38% | 43 |
+| Larga o jogo aos 40 (17) | 45 até os 160 min, depois cai | 48% | 17 |
+| Não faz nada desde o começo (17, 42 e 93) | 20, sem comida desde os 15 min | 100% | refugiados por volta dos 165 min, 2 idosos ainda vivos |
+
+- **Troca de geração:** dos 80 aos 200 min os do começo e as primeiras levas morrem, no máximo 6 em 5 min. Quem repõe os reprodutores nunca vê a vila encolher de verdade.
+- **Quem larga aos 40** vê "Os casais estão envelhecendo" perto dos 160 min e "Falta reprodutor" em seguida, com uns 30 adultos pra reagir.
+- **Refugiados são raros:** com comida, a criança secreta resolve antes. Só vieram pra quem deixou a vila sem comida até sobrar só idoso.
+- **Desempenho na nuvem, sem tela, 300 moradores, cinco medidas de cada (mediana do passo):** fim da Fase 3 3,54 ms, 4E 3,73, 4F 3,74. A fase inteira custou uns 6%, contra o limite de 15%. FPS de verdade fica pro PC do Jean.
+- **Suíte nova:** `velhice_test` (15 casos). `equilibrio_test` não dá mais ofício a idoso.
+
 ## Rodada 4E · sono (24 dez)
 
 Pelo Claude, com o desenho aprovado pelo Jean ([ideia 22](ideias/22-plano-fase4.md)) e três cuidados dele e do GPTÉCO: descanso progressivo, exausto solta todas as reservas, criança dorme sem atrasar o crescimento. Revisão separada sem 🔴 nem 🟡: 5 partidas sorteadas (20 a 70 moradores, 230 vezes salvando e abrindo, com exaustão forçada, mão, Tutu, fogo e demolição), 163 saves com trigo nas costas, saves da 4D de dia e de noite.
