@@ -11,6 +11,25 @@ const CORES = {
 # Compartilhar cada combinação de material e cor em vez de duplicá-la por morador.
 static var materiais := {}
 
+# 4F: o cabelo do idoso, uma cor fora do sorteio (posição 5 da paleta do cabelo).
+const GRISALHO = "d2cec4"
+const COR_GRISALHA := 5
+
+static func envelhecer(corpo: Node3D) -> void:
+	var parte: MeshInstance3D = corpo.get_node("RootNode/HumanArmature/Skeleton3D/BaseHuman")
+	for i in parte.mesh.get_surface_count():
+		var base := parte.mesh.surface_get_material(i) as StandardMaterial3D
+		if base == null or base.resource_name != "Hair":
+			continue
+		var tons: Dictionary = materiais.get_or_add(base, {})
+		if not tons.has(COR_GRISALHA):
+			var material := base.duplicate() as StandardMaterial3D
+			material.albedo_color = Color(GRISALHO)
+			tons[COR_GRISALHA] = material
+		parte.set_surface_override_material(i, tons[COR_GRISALHA])
+	var desvio := 3 * CORES.keys().find("Hair")
+	corpo.set_meta("cores", (corpo.get_meta("cores", 0) & ~(7 << desvio)) | (COR_GRISALHA << desvio))
+
 # chapeu: -1 sorteia (figurantes da tela inicial). Na vila, o chapéu é o uniforme do ofício (4A, oficios.gd).
 static func aplicar(corpo: Node3D, variante: int, chapeu_fixo := -1) -> void:
 	corpo.set_meta("variante", variante)

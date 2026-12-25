@@ -102,6 +102,8 @@ var oficios = preload("res://oficios.gd").new(self)
 var familias = preload("res://familias.gd").new(self)
 # 4E: cansaço e sono.
 var sono = preload("res://sono.gd").new(self)
+# 4F: velhice, morte em casa e refugiados.
+var velhice = preload("res://velhice.gd").new(self)
 var auras: MultiMeshInstance3D
 var arvores = preload("res://arvore_fisica.gd").new(self)
 # Item 13: chão aplainado sob prédios em desnível.

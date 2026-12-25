@@ -29,6 +29,9 @@ const ENTRE_BOCEJOS := 14.0
 const BOCEJO := 2.8
 var bocejo := 0.0
 var cochilo := 0.0
+# 4F: as costas curvas do idoso, com a cabeça levantada pra olhar em frente. Provisório até os modelos novos.
+const CURVA_DO_IDOSO := 0.3
+var curva := 0.0
 
 func preparar(modelo: Node3D, variacao: float) -> void:
 	corpo = modelo
@@ -88,6 +91,7 @@ func atualizar(vila, m, dt: float, tempo: float, distancia := -1.0) -> void:
 	antecipacao = lerpf(antecipacao, clampf(m.antecipa, -0.6, 0.6) * andar, 1.0 - exp(-4 * dt))
 	var hora := fposmod(tempo + fase * 9.0, ENTRE_BOCEJOS)
 	bocejo = smoothstep(0.0, 0.35, sin(PI * hora / BOCEJO)) if hora < BOCEJO and m.vigor < 1.0 and not m.dormindo else 0.0
+	curva = CURVA_DO_IDOSO if m.idoso else 0.0
 	cochilo = move_toward(cochilo, 1.0 if m.dormindo else 0.0, dt * 0.7)
 	folego = sin(tempo * (2.1 + postura * 5) + fase)
 	livre = move_toward(livre, 1.0 if m.carga == 0 and m.trigo == 0 and m.estado not in ["trabalhar", "rezar", "lavrar"] else 0.0, dt * 6)
@@ -112,9 +116,9 @@ func girar(id: int, ajuste: Basis) -> void:
 
 func _process_modification_with_delta(_dt: float) -> void:
 	# O tronco gira um pouco para o lado da curva que vem (R6).
-	girar(peito, Basis.from_euler(Vector3(inclinacao.x + postura - 0.018 * folego, oscilacao * 0.045 + antecipacao * 0.25, inclinacao.y)))
+	girar(peito, Basis.from_euler(Vector3(inclinacao.x + curva + postura - 0.018 * folego, oscilacao * 0.045 + antecipacao * 0.25, inclinacao.y)))
 	# 4E: no bocejo a cabeça vai pra trás e, de mãos vazias, os braços espreguiçam; dormindo sentado, ela pende.
-	girar(cabeca, Basis.from_euler(Vector3(olhar.x - inclinacao.x * 0.6 - 0.45 * bocejo + 0.55 * cochilo, olhar.y * (1.0 - cochilo), -inclinacao.y * 0.5)))
+	girar(cabeca, Basis.from_euler(Vector3(olhar.x - inclinacao.x * 0.6 - curva * 0.8 - 0.45 * bocejo + 0.55 * cochilo, olhar.y * (1.0 - cochilo), -inclinacao.y * 0.5)))
 	var n := corpo.global_basis.orthonormalized().transposed() * normal
 	var declive := Basis.from_euler(Vector3(clampf(n.z,-0.32,0.32), 0, -clampf(n.x,-0.32,0.32)))
 	for i in 2:

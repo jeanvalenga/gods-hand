@@ -1,7 +1,7 @@
 extends RefCounted
 
 # 4A · Painel do mural da praça. Desde a 4B.1 (Jean, 23 dez) são duas abas. Vila: a gente e o alinhamento, só com o
-# que já existe no jogo (felicidade e idosos entram quando os sistemas existirem). Ofícios, até a Casa de Ofícios
+# que já existe no jogo (a felicidade entra quando o sistema existir). Ofícios, até a Casa de Ofícios
 # existir: quantos há em cada um; o + vale a partir de 25 moradores e só pega gente livre (ninguém volta a livre, a
 # troca é na mão). Abre sempre na aba Vila. Não para o jogo nem ocupa a mão:
 # dá para mexer com os aldeões de painel aberto. Fecha no X, no Esc ou clicando de novo no marco.
@@ -11,8 +11,8 @@ const Oficios = preload("res://oficios.gd")
 const ORDEM := [Oficios.AGRICULTOR, Oficios.LENHADOR, Oficios.CONSTRUTOR, Oficios.REPRODUTOR, Oficios.LIVRE]
 const RECADO_POR := 4.0
 const ABAS := {"vila": "MURAL_ABA_VILA", "oficios": "MURAL_ABA_OFICIOS"}
-# Linhas da aba Vila, na ordem. Homens, mulheres e crianças somam a população.
-const DADOS := {"populacao": "MURAL_POPULACAO", "homens": "MURAL_HOMENS", "mulheres": "MURAL_MULHERES", "criancas": "OFICIOS_CRIANCAS", "livres": "MURAL_LIVRES", "casais": "MURAL_CASAIS", "gravidas": "MURAL_GRAVIDAS", "sem_casa": "MURAL_SEM_CASA", "alinhamento": "MURAL_ALINHAMENTO"}
+# Linhas da aba Vila, na ordem. Homens, mulheres, crianças e idosos somam a população.
+const DADOS := {"populacao": "MURAL_POPULACAO", "homens": "MURAL_HOMENS", "mulheres": "MURAL_MULHERES", "criancas": "OFICIOS_CRIANCAS", "idosos": "MURAL_IDOSOS", "livres": "MURAL_LIVRES", "casais": "MURAL_CASAIS", "gravidas": "MURAL_GRAVIDAS", "sem_casa": "MURAL_SEM_CASA", "alinhamento": "MURAL_ALINHAMENTO"}
 
 var vila: Node3D
 var caixa := PanelContainer.new()
@@ -55,14 +55,14 @@ func _init(cena: Node3D) -> void:
 		abas[aba] = b
 		var pagina := VBoxContainer.new()
 		pagina.name = "Pagina_" + aba
-		pagina.add_theme_constant_override("separation", 6)
+		pagina.add_theme_constant_override("separation", 4 if aba == "vila" else 6)
 		pagina.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		coluna.add_child(pagina)
 		paginas[aba] = pagina
 	for chave in DADOS:
 		var linha := HBoxContainer.new()
 		linha.name = "Dado_" + chave
-		linha.custom_minimum_size.y = 30
+		linha.custom_minimum_size.y = 28
 		linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		paginas.vila.add_child(linha)
 		linha.add_child(texto(vila.tr(DADOS[chave]), true))
@@ -214,7 +214,8 @@ func conferir_vila(livres: int) -> void:
 	dados.populacao.text = "%d / %d" % [todos, vila.construcao.capacidade()]
 	dados.homens.text = str(g.homens)
 	dados.mulheres.text = str(g.mulheres)
-	dados.criancas.text = str(todos - g.homens - g.mulheres)
+	dados.criancas.text = str(todos - g.homens - g.mulheres - g.idosos)
+	dados.idosos.text = str(g.idosos)
 	dados.livres.text = str(livres)
 	dados.casais.text = str(g.casais)
 	dados.gravidas.text = str(g.gravidas)

@@ -58,6 +58,8 @@ func conhecido(oficio: String) -> bool:
 # --- Dar e tirar -----------------------------------------------------------------------------------
 
 func dar(m, oficio: String, campo = null) -> void:
+	if not pode(m, oficio):
+		return
 	m.campo_preferido = campo if oficio == AGRICULTOR else null
 	m.obra_pedida = {}
 	if m.oficio == oficio:
@@ -72,17 +74,36 @@ func dar(m, oficio: String, campo = null) -> void:
 	if oficio == REPRODUTOR and m.carga == 0 and m.madeira == 0 and m.trigo == 0 and not m.frete.get("retirado", false) and (m.fonte or m.campo or not m.obra.is_empty()):
 		m.esperar()
 
-# Só adultos (4B): criança não tem ofício nem conta como livre.
+# 4F: o idoso só fica no campo.
+static func pode(m, oficio: String) -> bool:
+	return not m.idoso or oficio in [LIVRE, AGRICULTOR]
+
+# Só adultos (4B): criança não tem ofício nem conta como livre. Idoso só conta se está no campo (4F).
 func contar() -> Dictionary:
 	var n := {LIVRE: 0, AGRICULTOR: 0, LENHADOR: 0, CONSTRUTOR: 0, REPRODUTOR: 0}
 	for m in v.rotinas.moradores:
-		if not m.crianca:
+		if not m.crianca and (not m.idoso or m.oficio != LIVRE):
 			n[m.oficio] += 1
 	return n
+
+# Quantos agricultores a vila tem, com o idoso valendo o que rende.
+func bracos_no_campo() -> float:
+	var soma := 0.0
+	for m in v.rotinas.moradores:
+		if m.oficio == AGRICULTOR and not m.crianca:
+			soma += v.rotinas.Velhice.RITMO if m.idoso else 1.0
+	return soma
 
 # O nome no feminino quando é mulher (chave com _F). "Livre" serve para os dois.
 func nome(tabela: Dictionary, oficio: String, m) -> String:
 	return tr(tabela[oficio] + ("_F" if m.mulher and oficio != LIVRE else ""))
+
+# Quem é o aldeão apontado: o ofício, e a idade se já é idoso.
+func texto_da_pessoa(m) -> String:
+	if not m.idoso:
+		return nome(NOMES, m.oficio, m)
+	var idoso := tr("IDOSA" if m.mulher else "IDOSO")
+	return idoso if m.oficio == LIVRE else nome(NOMES, m.oficio, m) + "  •  " + idoso.to_lower()
 
 func texto_da_crianca(m) -> String:
 	return tr("CRIANCA_MENINA" if m.mulher else "CRIANCA_MENINO") % v.familias.minutos_ate_crescer(m)
@@ -180,7 +201,9 @@ func previa(corpo: Node3D, chao: Variant) -> String:
 	if m.crianca:
 		return texto_da_crianca(m) + ("" if lugar.is_empty() else tr("CRIANCA_NAO_TRABALHA"))
 	if lugar.is_empty():
-		return nome(NOMES, m.oficio, m)
+		return texto_da_pessoa(m)
+	if not pode(m, lugar.oficio):
+		return texto_da_pessoa(m) + tr("IDOSO_NAO_PODE")
 	if lugar.oficio == REPRODUTOR:
 		return previa_do_par(m, lugar.pessoa)
 	return nome(JA_E if m.oficio == lugar.oficio else VIRA, lugar.oficio, m)
@@ -193,13 +216,13 @@ func previa_do_par(m, outro) -> String:
 	var motivo: String = v.familias.impedimento(m, outro)
 	if motivo == "":
 		return ele + tr("PAR_FORMA_COM_ELA" if outro.mulher else "PAR_FORMA_COM_ELE")
-	return ele + tr({"SEXO": "PAR_NAO_SEXO", "PAR": "PAR_NAO_PAR", "PARENTE": "PAR_NAO_PARENTE"}[motivo])
+	return ele + tr({"SEXO": "PAR_NAO_SEXO", "PAR": "PAR_NAO_PAR", "IDOSO": "PAR_NAO_IDOSO", "PARENTE": "PAR_NAO_PARENTE"}[motivo])
 
 # Solto com a mão parada (avora.largar). O corpo ainda vai pousar; o trabalho começa logo depois.
 func soltar(corpo: Node3D, chao: Variant) -> void:
 	var m = de(corpo)
 	var lugar := lugar_de(chao, m)
-	if m == null or m.crianca or lugar.is_empty():
+	if m == null or m.crianca or lugar.is_empty() or not pode(m, lugar.oficio):
 		return
 	var mudou: bool = m.oficio != lugar.oficio
 	dar(m, lugar.oficio, lugar.get("campo"))
@@ -230,7 +253,7 @@ func mais(oficio: String) -> String:
 	var menor := INF
 	var sem_par := false
 	for m in v.rotinas.moradores:
-		if m.crianca or m.oficio != LIVRE or not disponivel(m):
+		if m.crianca or m.idoso or m.oficio != LIVRE or not disponivel(m):
 			continue
 		# O reprodutor sai já com par: o + só dá esse ofício a quem tem com quem formar um casal novo.
 		if oficio == REPRODUTOR and (v.familias.com_reprodutor(m) or m.luto_ate > v.familias.agora() or (m.par == null and v.familias.melhor_par(m) == null)):
@@ -396,4 +419,4 @@ func dica(chao: Variant, corpo: Node3D, cursor: Vector2, dt: float) -> String:
 	var m = de(alvo)
 	if m == null:
 		return ""
-	return (texto_da_crianca(m) if m.crianca else nome(NOMES, m.oficio, m) + v.familias.texto_do_par(m)) + v.sono.texto(m)
+	return (texto_da_crianca(m) if m.crianca else texto_da_pessoa(m) + v.familias.texto_do_par(m)) + v.sono.texto(m)

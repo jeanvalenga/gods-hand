@@ -16,7 +16,7 @@ const TAMANHO_JOVEM := 0.82
 const ADULTO_ATE := 3600.0
 const MENINO_ENTRE := Vector2(0.35, 0.65)
 const ENTRE_CONFERENCIAS := 5.0
-const ETAPAS := ["conferir_criancas", "conferir_casais", "conferir_moradia"]
+const ETAPAS := ["conferir_criancas", "conferir_velhice", "conferir_casais", "conferir_moradia"]
 const RECADO_POR := 6.0
 # 4C, provisório até o balanceamento da 4F. Formar vale antes de cada gravidez: 1 + 6 + 3 dá os 10 min da infância,
 # então a cama do filho que cresceu serve pro próximo.
@@ -54,6 +54,9 @@ var etapa := ETAPAS.size()
 var volta := 0
 var recado := ""
 var recado_ate := 0.0
+# Recados que esperam o da tela sair (rotinas.mostrar_recado).
+var recados: Array[String] = []
+const RECADOS_NA_FILA := 4
 
 func _init(vila: Node3D) -> void:
 	v = vila
@@ -96,8 +99,9 @@ func repartir() -> void:
 		definir(lista[i], k % 2 == 1, anos_de_adulto(i))
 
 func contar() -> Dictionary:
-	var n := {homens = 0, mulheres = 0, criancas = 0}
+	var n := {homens = 0, mulheres = 0, criancas = 0, idosos = 0}
 	for m in v.rotinas.moradores:
+		n.idosos += int(m.idoso)
 		if m.mulher:
 			n.mulheres += 1
 		else:
@@ -106,11 +110,14 @@ func contar() -> Dictionary:
 			n.criancas += 1
 	return n
 
-# Só os adultos: o mural mostra homens, mulheres e crianças à parte. `casais` só conta os que têm filhos.
+# Só os adultos: o mural mostra homens, mulheres, crianças e idosos (4F) à parte. `casais` só conta os que têm filhos.
 func adultos() -> Dictionary:
-	var n := {homens = 0, mulheres = 0, casais = 0, gravidas = 0}
+	var n := {homens = 0, mulheres = 0, casais = 0, gravidas = 0, idosos = 0}
 	for m in v.rotinas.moradores:
 		if m.crianca:
+			continue
+		if m.idoso:
+			n.idosos += 1
 			continue
 		n["mulheres" if m.mulher else "homens"] += 1
 		if m.mulher and com_reprodutor(m):
@@ -119,11 +126,12 @@ func adultos() -> Dictionary:
 			n.gravidas += 1
 	return n
 
-# Compensa a diferença: a chance de menino acompanha a parte de mulheres na vila, entre 35 e 65%.
+# Compensa a diferença: a chance de menino acompanha a parte de mulheres entre crianças e adultos, entre 35 e 65%.
 func chance_de_menino() -> float:
-	var n := contar()
-	var todos: int = n.homens + n.mulheres
-	return clampf(float(n.mulheres) / todos, MENINO_ENTRE.x, MENINO_ENTRE.y) if todos > 0 else 0.5
+	var jovens := gente_jovem()
+	var todos := jovens.size()
+	var mulheres := jovens.filter(func(m): return m.mulher).size()
+	return clampf(float(mulheres) / todos, MENINO_ENTRE.x, MENINO_ENTRE.y) if todos > 0 else 0.5
 
 # --- Casais e parentesco (4C) ----------------------------------------------------------------------
 
@@ -133,6 +141,11 @@ func agora() -> float:
 func numerar(m) -> void:
 	m.id = proximo
 	proximo += 1
+	v.velhice.sortear(m)
+
+# 4F: quem ainda tem, ou vai ter, idade pra ter filhos.
+func gente_jovem() -> Array:
+	return v.rotinas.moradores.filter(func(m): return not m.idoso)
 
 # Pai ou mãe com filho, e irmãos, também só por um dos pais. Vale depois de mudar de casa e com os pais mortos.
 static func parentes(a, b) -> bool:
@@ -140,6 +153,8 @@ static func parentes(a, b) -> bool:
 
 # Por que estes dois não formam casal ("" se formam). É o fim da chave do texto da prévia.
 func impedimento(a, b) -> String:
+	if a.idoso or b.idoso:
+		return "IDOSO"
 	if a.mulher == b.mulher:
 		return "SEXO"
 	if b.par != null:
@@ -183,7 +198,7 @@ func melhor_par(m):
 	var melhor = null
 	var menor := INF
 	for x in v.rotinas.moradores:
-		if x.crianca or x == m or x.luto_ate > agora() or impedimento(m, x) != "" or not v.oficios.disponivel(x):
+		if x.crianca or x.idoso or x == m or x.luto_ate > agora() or impedimento(m, x) != "" or not v.oficios.disponivel(x):
 			continue
 		var d := onde.distance_to(x.casa.global_position if x.casa else x.corpo.position)
 		d += 10000.0 if x.oficio == "reprodutor" else 0.0
@@ -298,7 +313,7 @@ func texto_do_par(m) -> String:
 # Há como nascer mais alguém: uma gravidez, ou um homem e uma mulher sem parentesco, já crescidos ou crescendo. Casa,
 # comida e ofício o jogador resolve sozinho, então não contam.
 func tem_saida() -> bool:
-	return v.rotinas.moradores.any(func(m): return m.gravida_ate >= 0.0) or ha_casal_possivel(v.rotinas.moradores)
+	return v.rotinas.moradores.any(func(m): return m.gravida_ate >= 0.0) or ha_casal_possivel(gente_jovem())
 
 func ha_casal_possivel(gente: Array) -> bool:
 	var homens := []
@@ -328,9 +343,9 @@ func conferir_saida() -> void:
 		sem_saida_desde = -1.0
 
 func criar_secreta() -> bool:
-	var gente: Array = v.rotinas.moradores
+	var gente := gente_jovem()
 	var adultos_: Array = gente.filter(func(m): return not m.crianca and v.oficios.disponivel(m))
-	# Sem nenhum adulto, só os refugiados (4F).
+	# Sem nenhum adulto que não seja idoso, só os refugiados (velhice.gd).
 	if adultos_.is_empty():
 		return false
 	adultos_.shuffle()
@@ -370,21 +385,28 @@ func reprodutores_sem_par() -> bool:
 		return false
 	return fila.all(func(m): return m.oficio != "reprodutor" or (m.luto_ate <= agora() and melhor_par(m) == null))
 
+# 4F: todos os casais que têm filhos passam da idade em até 15 min. O jogador ainda tem tempo de dar o ofício a outros.
+func casais_envelhecendo() -> bool:
+	var casais: Array = v.rotinas.moradores.filter(func(m): return m.mulher and com_reprodutor(m))
+	return not casais.is_empty() and casais.all(func(m): return minf(v.velhice.falta_pra_velhice(m), v.velhice.falta_pra_velhice(m.par)) < v.velhice.AVISO_ANTES)
+
 # Antes de a vila parar de crescer, com a causa. Sem comida já há o aviso vermelho. Sem um casal possível entre os
 # adultos, nada é dito: não há o que o jogador faça, e um aviso que aparecesse com a criança secreta a denunciaria.
 func conferir_aviso() -> void:
 	var nova := ""
-	if v.oficios.liberado() and v.oficios.conhecido("reprodutor") and v.deus.sabe("familias") and v.celeiros.total() > 0 and ha_casal_possivel(v.rotinas.moradores.filter(func(m): return not m.crianca)):
+	if v.velhice.so_idosos():
+		nova = "SO_IDOSOS" if not v.rotinas.moradores.is_empty() else "VAZIA"
+	elif v.oficios.liberado() and v.oficios.conhecido("reprodutor") and v.deus.sabe("familias") and v.celeiros.total() > 0 and ha_casal_possivel(v.rotinas.moradores.filter(func(m): return not m.crianca and not m.idoso)):
 		var n: Dictionary = v.oficios.contar()
-		var quantos := 0
-		for oficio in n:
-			quantos += n[oficio]
+		var quantos: int = v.rotinas.moradores.filter(func(m): return not m.crianca and not m.idoso).size()
 		if n.reprodutor == 0:
 			nova = "REPRODUTOR"
 		elif reprodutores_sem_par():
 			nova = "PAR"
 		elif falta_cama:
 			nova = "CASA"
+		elif casais_envelhecendo():
+			nova = "CASAIS_JOVENS"
 		elif n.reprodutor * ADULTOS_POR_REPRODUTOR < quantos and camas_livres() > 0 and v.rotinas.moradores.any(func(m): return not m.pais.is_empty()):
 			nova = "DEVAGAR"
 	if nova != causa:
@@ -393,6 +415,8 @@ func conferir_aviso() -> void:
 	var ha := agora() - causa_desde
 	if causa == "DEVAGAR":
 		aviso = "NASCER_DEVAGAR" if ha >= AVISO_DEPOIS_DE and fposmod(ha - AVISO_DEPOIS_DE, AVISO_DEVAGAR_A_CADA) < AVISO_DEVAGAR_POR else ""
+	elif causa in ["SO_IDOSOS", "VAZIA"]:
+		aviso = "VILA_" + causa
 	else:
 		aviso = "NASCER_FALTA_" + causa if causa != "" and ha >= AVISO_DEPOIS_DE else ""
 
@@ -422,7 +446,7 @@ func crescer(m) -> void:
 	m.filho = m.casa != null
 	definir(m, m.mulher, idade(m))
 
-# A cada 5 s, em três passos seguidos da simulação: numa vila grande, tudo no mesmo passo dava um engasgo.
+# A cada 5 s, em quatro passos seguidos da simulação: numa vila grande, tudo no mesmo passo dava um engasgo.
 func atualizar(dt: float) -> void:
 	falta -= dt
 	if falta <= 0:
@@ -455,11 +479,24 @@ func conferir_criancas() -> void:
 			medir(m)
 	if not cresceram.is_empty():
 		if cresceram.size() == 1:
-			recado = v.tr("CRESCEU_F" if cresceram[0].mulher else "CRESCEU")
+			avisar(v.tr("CRESCEU_F" if cresceram[0].mulher else "CRESCEU"))
 		else:
-			recado = v.tr("CRESCERAM") % cresceram.size()
-		recado_ate = v.tempo + RECADO_POR
+			avisar(v.tr("CRESCERAM") % cresceram.size())
 	partos()
+
+func conferir_velhice() -> void:
+	v.velhice.conferir()
+
+# Um recado por vez no canto da cidade; o seguinte espera o de antes sair.
+func avisar(texto: String) -> void:
+	if recados.is_empty() and (recado.is_empty() or v.tempo >= recado_ate):
+		mostrar(texto)
+	elif recados.size() < RECADOS_NA_FILA:
+		recados.append(texto)
+
+func mostrar(texto: String) -> void:
+	recado = texto
+	recado_ate = v.tempo + RECADO_POR
 
 func conferir_casais() -> void:
 	procurar_pares()
@@ -783,7 +820,7 @@ func converter() -> void:
 			m.pais = pais.duplicate()
 	if not v.oficios.liberado() or not v.oficios.conhecido("reprodutor") or v.oficios.contar().reprodutor > 0:
 		return
-	var livres: Array = v.rotinas.moradores.filter(func(m): return not m.crianca and m.oficio == "").slice(0, 2)
+	var livres: Array = v.rotinas.moradores.filter(func(m): return not m.crianca and not m.idoso and m.oficio == "").slice(0, 2)
 	for m in livres:
 		v.oficios.dar(m, "reprodutor")
 	if not livres.is_empty():

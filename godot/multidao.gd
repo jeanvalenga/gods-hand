@@ -54,6 +54,7 @@ func preparar(vila) -> void:
 		var cores: Array = Aparencia.CORES[PARTES[linha]]
 		for k in cores.size():
 			paleta.set_pixel(k, linha, Color(cores[k]))
+	paleta.set_pixel(Aparencia.COR_GRISALHA, PARTES.find("Hair"), Color(Aparencia.GRISALHO))
 	modelo.free()
 
 static func gravar(img: Image, y: int, i: int, t: Transform3D) -> void:

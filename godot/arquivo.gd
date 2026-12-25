@@ -115,6 +115,8 @@ static func capturar(v) -> Dictionary:
 			cidade.pessoas.back().filho = true
 		# 4C: número, pais, par, gravidez, recuperação e luto.
 		cidade.pessoas.back().merge(v.familias.dados_de(m))
+		# 4F: em que idade envelhece e morre, e se já é idoso.
+		cidade.pessoas.back().merge(v.velhice.dados_de(m))
 		# 4E: há quanto está acordado e, dormindo, até onde esta cama descansa.
 		cidade.pessoas.back().sono = v.sono.dados_de(m)
 		if m.campo_preferido:
@@ -261,6 +263,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 			v.familias.definir(m, p.get("mulher", false), p.idade)
 			m.filho = p.get("filho", false) and not m.crianca
 		v.familias.restaurar_pessoa(m, p)
+		v.velhice.restaurar(m, p.get("vida"))
 		if p.get("segurando",false):
 			t.carga = m.corpo
 			t.segurar = 1.3
@@ -542,6 +545,8 @@ static func ler(caminho: String) -> Dictionary:
 			if pessoa.has("oficio") and not (pessoa.oficio is String and load("res://oficios.gd").NOMES.has(pessoa.oficio)):
 				return {}
 			if pessoa.has("idade") and not (pessoa.idade is float and is_finite(pessoa.idade) and pessoa.idade >= 0.0):
+				return {}
+			if pessoa.has("vida") and not load("res://velhice.gd").valido(pessoa.vida):
 				return {}
 			if pessoa.has("sono") and not load("res://sono.gd").valido(pessoa.sono):
 				return {}

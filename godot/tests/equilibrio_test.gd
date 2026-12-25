@@ -58,7 +58,8 @@ func jogador(v, pop: int) -> void:
 		designar(v,"construtor",ceili(pop/7.0))
 		# 4C: começa com 2 reprodutores e mantém um a cada cinco adultos, o que o aviso de crescimento pede. REP=4 mede
 		# outra proporção.
-		var adultos: int = pop - v.familias.contar().criancas
+		var n: Dictionary = v.familias.contar()
+		var adultos: int = pop - n.criancas - n.idosos
 		var por_adulto := float(OS.get_environment("REP")) if OS.get_environment("REP") != "" else 5.0
 		designar(v,"reprodutor",roundi(adultos / por_adulto))
 
@@ -67,7 +68,7 @@ func designar(v, oficio: String, quantos: int) -> void:
 	if v.oficios.contar()[oficio] >= quantos:
 		return
 	for m in v.rotinas.moradores:
-		if m.oficio == "" and not m.crianca and v.oficios.disponivel(m) and (oficio != "reprodutor" or m.par == null):
+		if m.oficio == "" and not m.crianca and not m.idoso and v.oficios.disponivel(m) and (oficio != "reprodutor" or m.par == null):
 			v.oficios.dar(m,oficio)
 			return
 

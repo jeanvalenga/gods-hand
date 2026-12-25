@@ -322,9 +322,9 @@ func testar_mural() -> void:
 	conferir(p.mostrando("vila") and not p.mostrando("oficios") and p.abas.vila.button_pressed, "O mural abre na aba Vila")
 	var g: Dictionary = v.familias.adultos()
 	var d: Dictionary = p.dados
-	conferir(g.homens + g.mulheres == 13 and d.homens.text == str(g.homens) and d.mulheres.text == str(g.mulheres) and d.criancas.text == "3", "Homens, mulheres e crianças somam a população (%s, %s, %s)" % [d.homens.text, d.mulheres.text, d.criancas.text])
+	conferir(g.homens + g.mulheres == 13 and d.homens.text == str(g.homens) and d.mulheres.text == str(g.mulheres) and d.criancas.text == "3" and d.idosos.text == "0", "Homens, mulheres e crianças somam a população (%s, %s, %s)" % [d.homens.text, d.mulheres.text, d.criancas.text])
 	conferir(d.populacao.text == "16 / %d" % v.construcao.capacidade() and d.livres.text == str(v.oficios.contar()[""]), "População, vagas e adultos sem ofício (%s, %s)" % [d.populacao.text, d.livres.text])
-	conferir(d.keys() == ["populacao", "homens", "mulheres", "criancas", "livres", "casais", "gravidas", "sem_casa", "alinhamento"], "Nada de felicidade nem idosos enquanto não existem")
+	conferir(d.keys() == ["populacao", "homens", "mulheres", "criancas", "idosos", "livres", "casais", "gravidas", "sem_casa", "alinhamento"], "Nada de felicidade enquanto não existe")
 	v.rotinas.sem_teto = 0
 	p.conferir()
 	var some: bool = not d.sem_casa.get_parent().visible

@@ -326,3 +326,27 @@ VIRARAM_REPRODUTORES,"Agora só nasce gente de casal com reprodutor  •  dois m
 SONO_CANSADO,"  •  com sono"
 SONO_EXAUSTO,"  •  exausto, indo dormir"
 SONO_DORMINDO,"  •  dormindo"
+MURAL_IDOSOS,Idosos
+PAINEL_IDOSOS,"    Idosos  %d"
+IDOSO,Idoso
+IDOSA,Idosa
+IDOSO_NAO_PODE,"  •  só pode trabalhar no campo"
+PAR_NAO_IDOSO,"  •  procura outro par (é idoso)"
+MENOS_LENHADOR,Menos um lenhador  •  envelheceu e largou o ofício
+MENOS_LENHADOR_F,Menos uma lenhadora  •  envelheceu e largou o ofício
+MENOS_LENHADOR_N,Menos %d lenhadores  •  envelheceram e largaram o ofício
+MENOS_CONSTRUTOR,Menos um construtor  •  envelheceu e largou o ofício
+MENOS_CONSTRUTOR_F,Menos uma construtora  •  envelheceu e largou o ofício
+MENOS_CONSTRUTOR_N,Menos %d construtores  •  envelheceram e largaram o ofício
+MENOS_REPRODUTOR,Menos um reprodutor  •  envelheceu e largou o ofício
+MENOS_REPRODUTOR_F,Menos uma reprodutora  •  envelheceu e largou o ofício
+MENOS_REPRODUTOR_N,Menos %d reprodutores  •  envelheceram e largaram o ofício
+MORREU,Um idoso da vila morreu de velhice
+MORREU_F,Uma idosa da vila morreu de velhice
+MORRERAM,%d idosos da vila morreram de velhice
+MORREU_AGRICULTOR,"  •  menos um no campo"
+MORRERAM_AGRICULTORES,"  •  menos %d no campo"
+REFUGIADOS_CHEGARAM,Chegaram %d refugiados  •  precisam de casa e de comida
+NASCER_FALTA_CASAIS_JOVENS,Os casais estão envelhecendo  •  dê o ofício de reprodutor a gente mais nova
+VILA_SO_IDOSOS,A vila só tem idosos  •  quem procura abrigo ainda pode chegar
+VILA_VAZIA,A vila ficou vazia  •  quem procura abrigo ainda pode chegar

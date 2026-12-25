@@ -136,7 +136,7 @@ static func alimenta(area: float) -> int:
 # Moradores que os campos da vila sustentam (3E): os prontos a que se chega e os em obra com o material
 # já entregue. É a "produção" do aviso de comida.
 func sustentam() -> int:
-	return mini(cabem(), v.oficios.contar()[Oficios.AGRICULTOR] * POR_AGRICULTOR)
+	return mini(cabem(), int(v.oficios.bracos_no_campo() * POR_AGRICULTOR))
 
 # Só pelos campos, sem contar a gente que trabalha neles.
 func cabem() -> int:
@@ -506,7 +506,7 @@ func levar(m, maximo := CARGA) -> bool:
 # Entregou: volta ao campo se ainda há serviço para ele.
 func voltar(m) -> void:
 	var c: Campo = m.campo
-	if c != null and c in lista and m.oficio == Oficios.AGRICULTOR and not v.rotinas.noite and not m.exausto and trabalhadores(c) <= pedido(c):
+	if c != null and c in lista and m.oficio == Oficios.AGRICULTOR and not v.rotinas.noite and not m.recolhido and trabalhadores(c) <= pedido(c):
 		m.posto_no_campo = Vector2.INF
 		if v.rotinas.ir(m, posto(c, m.vaga), "lavoura"):
 			return

@@ -3,6 +3,7 @@ extends RefCounted
 const Escala = preload("res://escala.gd")
 const Oficios = preload("res://oficios.gd")
 const Sono = preload("res://sono.gd")
+const Velhice = preload("res://velhice.gd")
 const HUD = preload("res://hud.gd")
 
 class Morador:
@@ -42,6 +43,14 @@ class Morador:
 	var piso_do_sono := 0.0
 	var vigor := 1.0
 	var exausto := false
+	# 4F (velhice.gd): idade em que envelhece e em que morre, em segundos. `partindo`: chegou a hora, só vai pra casa.
+	var idoso := false
+	var velhice_com := INF
+	var morte_com := INF
+	var partindo := false
+	var recolhido: bool:
+		get:
+			return exausto or partindo
 	var correndo := false
 	# Acabou de ser solto num lugar de trabalho: começa logo, sem descanso nem reza antes.
 	var recem := false
@@ -1473,7 +1482,7 @@ func chamar_parados() -> void:
 # livre; só se uma obra o aceitar ele larga a carga numa pilha perto (nada se perde; ela volta pro
 # armazém quando abrir vaga). Se nenhuma aceitar, continua parado com a carga. Um por obra por rodada.
 func liberar_parados_para_obras() -> void:
-	var parados := moradores.filter(func(m): return m.sem_vaga and m.oficio != Oficios.REPRODUTOR and m.estado == "espera" and m.obra.is_empty() and m.frete.is_empty() and (m.carga > 0 or m.madeira > 0))
+	var parados := moradores.filter(func(m): return m.sem_vaga and m.oficio != Oficios.REPRODUTOR and not m.idoso and m.estado == "espera" and m.obra.is_empty() and m.frete.is_empty() and (m.carga > 0 or m.madeira > 0))
 	if parados.is_empty():
 		return
 	var c = vila.construcao
@@ -1606,7 +1615,7 @@ func distribuir() -> void:
 			espaco_pedra -= m.saldo.reservas.get(m.get_instance_id(),0)
 		elif m.fonte:
 			espaco_pedra -= CARGA_DE_PEDRA
-		if not m.obra.is_empty() or m.campo or m.trigo > 0 or m.exausto or ((m.carga or m.madeira) and not m.fonte):
+		if not m.obra.is_empty() or m.campo or m.trigo > 0 or m.recolhido or ((m.carga or m.madeira) and not m.fonte):
 			continue
 		if m.fonte:
 			ocupadas[m.fonte] = true
@@ -1668,14 +1677,18 @@ func distribuir() -> void:
 	if not equipes[Oficios.LENHADOR].is_empty():
 		buscar_troncos(equipes[Oficios.LENHADOR], false)
 		cortar_arvores(equipes[Oficios.LENHADOR], 1000)
+	# 4F: o idoso à toa só junta pilha solta e traz o trigo de socorro.
 	var ajudantes: Array[Morador] = []
+	var idosos: Array[Morador] = []
 	for oficio in equipes:
-		ajudantes.append_array(equipes[oficio])
+		for m in equipes[oficio]:
+			(idosos if m.idoso else ajudantes).append(m)
 	vila.campos.socorrer(ajudantes)
+	vila.campos.socorrer(idosos)
 	convocar_obras(ajudantes, {}, true)
 	# 3ª revisão do GPT: obra que continuou sem equipe (o livre está longe e não alcança) chama um parado.
 	liberar_parados_para_obras()
-	if ajudantes.is_empty():
+	if ajudantes.is_empty() and idosos.is_empty():
 		return
 	buscar_troncos(ajudantes, true)
 	# Alternar para que a fila de madeira nunca monopolize as buscas.
@@ -1685,13 +1698,14 @@ func distribuir() -> void:
 	primeiro_tipo = tipos[1]
 	for tipo in tipos:
 		recolher_pilhas(ajudantes, tipo)
+		recolher_pilhas(idosos, tipo)
 	buscar_pedra(ajudantes)
 	if corte_raro and cortar_arvores(ajudantes, 1) > 0:
 		proximo_corte_raro = relogio + DESCANSO_DO_CORTE_RARO
 	if falta_tentar:
 		return
 	var voltas := 6
-	for m in ajudantes:
+	for m in ajudantes + idosos:
 		if m.estado != "livre" or voltas <= 0:
 			continue
 		voltas -= 1
@@ -2426,7 +2440,7 @@ func ritmo_da_equipe(obra: Dictionary) -> float:
 # Pega o primeiro trecho livre da estrada. Se ele precisa de madeira e o aldeão não tem, passa no armazém antes.
 # 4A: o ajudante sai quando a obra já tem quem construa, ou quando o campo chama o agricultor à toa.
 func dispensado(m: Morador, obra: Dictionary) -> bool:
-	if m.oficio == Oficios.AGRICULTOR and vila.campos.chamando:
+	if m.idoso or (m.oficio == Oficios.AGRICULTOR and vila.campos.chamando):
 		return true
 	return moradores.any(func(outro): return outro != m and outro.obra == obra and outro.estado == "construir")
 
@@ -2435,7 +2449,7 @@ func pegar_trecho(m: Morador, obra: Dictionary) -> bool:
 	if plano(m.corpo.position).distance_to(plano(obra.alvo)) >= 140:
 		return false
 	# O campo chama: o agricultor à toa larga a estrada no fim do trecho.
-	if m.oficio == Oficios.AGRICULTOR and vila.campos.chamando:
+	if m.idoso or (m.oficio == Oficios.AGRICULTOR and vila.campos.chamando):
 		return false
 	var equipe := moradores.filter(func(outro): return outro != m and outro.obra == obra)
 	if equipe.size() >= EQUIPE_ESTRADA or (not construtor(m) and not equipe.is_empty()):
@@ -2519,8 +2533,8 @@ func decidir(m: Morador) -> void:
 	if m.trigo > 0:
 		vila.celeiros.despachar(m)
 		return
-	if m.exausto:
-		# 4E: solto num trabalho ou no fim de uma viagem, primeiro dorme.
+	if m.recolhido:
+		# 4E: solto num trabalho ou no fim de uma viagem, primeiro dorme. 4F: ou vai pra casa morrer.
 		m.recem = false
 		vila.sono.recolher(m)
 		return
@@ -2581,11 +2595,12 @@ func velocidade_alvo(estado: String, na_via: bool) -> float:
 # 4D: quanto a pessoa rende com a fome da vila, andando e trabalhando (celeiros.ritmo). O agricultor plantando,
 # colhendo ou entregando não perde nada: é ele quem tira a vila da fome. O livre que traz os 4 de socorro também não.
 var ritmo_da_vila := 1.0
-# 4E: o cansaço da própria pessoa (sono.gd) vale pra todos, e os dois juntos nunca passam de 40%.
+# 4E: o cansaço da própria pessoa (sono.gd) vale pra todos. 4F: a idade também. Os três juntos nunca passam de 40%.
 func folego(m: Morador) -> float:
+	var proprio := m.vigor * Velhice.RITMO if m.idoso else m.vigor
 	if ritmo_da_vila >= 1.0 or m.socorro or (m.oficio == Oficios.AGRICULTOR and (m.campo != null or m.trigo > 0)):
-		return m.vigor
-	return maxf(Sono.PISO, ritmo_da_vila * m.vigor)
+		return proprio
+	return maxf(Sono.PISO, ritmo_da_vila * proprio)
 
 # Ir rezar usa o ritmo normal, sem bônus próprio (Jean, 21 dez: antes passava do limite da corrida na rua).
 func velocidade_base(estado: String, na_via: bool) -> float:
@@ -2732,7 +2747,7 @@ func andar(m: Morador, dt: float) -> void:
 			m.tempo = randf_range(PAUSA_NO_PASSEIO.x, PAUSA_NO_PASSEIO.y)
 			# 4B: criança pula na parada. Só de perto: o desenho de longe não tem essa animação.
 			m.animar("Man_Jump" if m.crianca and distancia_olho < 32.0 * 32.0 and randf() < 0.5 else "Man_Idle")
-		"templo" when noite or m.exausto:
+		"templo" when noite or m.recolhido:
 			# 4E: chegou de noite. Vai pra casa em vez de rezar.
 			if not ir(m, frente_da_casa(m), "voltar"):
 				m.esperar()
@@ -2753,7 +2768,7 @@ func andar(m: Morador, dt: float) -> void:
 			var normal_porta := porta - plano(m.casa.get_parent().global_position)
 			if q.distance_to(porta) <= 2.5 and (q - porta).dot(normal_porta) >= 0:
 				atravessar_porta(m, true)
-			elif noite or m.exausto or passa_entre_casas(m, q):
+			elif noite or m.recolhido or passa_entre_casas(m, q):
 				# A porta dá para um bolsão. Entre as casas de verdade (giradas) sobra vão que a grade não vê;
 				# de noite ele entra de qualquer jeito, em vez de dormir em pé na rua.
 				atravessar_porta(m, true)
@@ -2999,7 +3014,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		"em_casa":
 			# R3: só sai de casa com um destino. Carga para entregar, uma oração, ou uma tarefa que
 			# a distribuição der (ela já o tira pela frente da casa). Sem isso, descansa mais um pouco.
-			if m.exausto:
+			if m.recolhido:
 				# 4E: dorme até descansar, de dia também.
 				m.sem_tarefa = true
 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
@@ -3025,7 +3040,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
 		"praca":
 			# Como em casa: só levanta com destino. A carga vai para o depósito.
-			if m.exausto:
+			if m.recolhido:
 				m.sem_tarefa = true
 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
 			elif m.carga > 0 or m.madeira > 0:
@@ -3121,9 +3136,10 @@ func montar_deus() -> void:
 			linha.add_child(barra_alinhamento)
 
 func texto_populacao() -> String:
-	var criancas: int = vila.familias.contar().criancas
+	var n: Dictionary = vila.familias.contar()
 	var vagas: int = maxi(0, vila.construcao.capacidade() - moradores.filter(func(m): return m.casa != null).size() - vila.familias.gravidas())
-	return tr("PAINEL_POPULACAO") % [moradores.size() - criancas, criancas, vagas]
+	var texto: String = tr("PAINEL_POPULACAO") % [moradores.size() - n.criancas - n.idosos, n.criancas, vagas]
+	return texto + (tr("PAINEL_IDOSOS") % n.idosos if n.idosos > 0 else "")
 
 func mostrar_detalhe(cursor: Vector2) -> void:
 	var em_cima := painel.visible and painel.get_global_rect().has_point(cursor)
@@ -3161,6 +3177,8 @@ func mostrar_recado() -> void:
 	var f = vila.familias
 	if vila.tempo >= f.recado_ate:
 		f.recado = ""
+		if not f.recados.is_empty():
+			f.mostrar(f.recados.pop_front())
 	if f.recado.is_empty():
 		recado.hide()
 		return
