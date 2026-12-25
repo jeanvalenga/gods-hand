@@ -247,6 +247,10 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARV-20 | Três casas em fila pra muita gente sem casa → uma festa só; se ainda faltar casa no fim, a casinha volta | Auto OK 25/12 (desejos_test) | |
 | ARV-21 | Campos e agricultores bastando e pouca comida → a árvore não pede; se a comida zerar, pede e não desbota | Auto OK 25/12 (desejos_test) | Ver na vila grande se o pedido ainda incomoda |
 | ARV-22 | Salvar com a obra andando e abrir → o pedido continua fora da árvore, sem festa | Auto OK 25/12 (desejos_test) | |
+| ARV-23 | Jogo novo → a árvore no meio-termo: umas folhas amarelas e ruivas, sem flores, medalhão metade sol, metade lua, inteiro à vista na tecla 4 | Auto OK 25/12 (desejos_test), visual na nuvem | |
+| ARV-24 | Ir pro bem numa partida → em +25% as primeiras flores grandes, em +50% pontas douradas, em +75% veios de luz e braseiros acesos de dia, em +100% copa florida, sol com raios e vaga-lumes. Voltar desfaz | Auto OK 25/12 (desejos_test), visual na nuvem | FPS no PC do Jean |
+| ARV-25 | Árvore do bem: atender um desejo → a copa doura e chove pétala; ignorar → as flores caem e a luz apaga | Auto OK 25/12 (desejos_test), visual na nuvem | |
+| ARV-26 | Do bem pro mal → passa pelo meio-termo, e as flores do mal já nascem em cobre | Auto OK 25/12 (desejos_test), visual na nuvem | |
 
 ## Milagres
 

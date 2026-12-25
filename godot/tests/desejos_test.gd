@@ -49,7 +49,7 @@ func soltar(v) -> void:
 
 func testar() -> void:
 	var args := OS.get_cmdline_user_args()
-	for caso in ["praca", "templo", "relogio", "comida", "casa", "criancas", "mensageiro", "dica", "eclipse", "revisao", "cuidar", "salvar", "antigo"]:
+	for caso in ["praca", "templo", "relogio", "comida", "casa", "criancas", "mensageiro", "dica", "eclipse", "aurora", "revisao", "cuidar", "salvar", "antigo"]:
 		if args.is_empty() or caso in args:
 			await call("testar_" + caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -602,7 +602,7 @@ func testar_dica() -> void:
 	conferir(d.apontado(olho + (icone - olho) * 2.0) == "moradia", "E a medalha também tem dica")
 	await soltar(v)
 
-# A Árvore do Eclipse segue o alinhamento ruim, devagar; no bom ou no neutro a árvore é a de sempre.
+# A Árvore do Eclipse segue o alinhamento ruim, devagar; no bom ou no neutro nada dele aparece.
 func testar_eclipse() -> void:
 	var v = await ilha()
 	var d = v.desejos
@@ -618,6 +618,8 @@ func testar_eclipse() -> void:
 	v.deus.alinhamento = 8000
 	d.animar(60.0)
 	conferir(d.mal == 0.0 and folhas.get_shader_parameter("mal") == 0.0, "Bondoso: também")
+	v.deus.alinhamento = 0
+	d.animar(60.0)
 	v.deus.alinhamento = -5000
 	d.animar(PASSO)
 	conferir(d.mal > 0.0 and d.mal < 0.01, "Um ato pesado não muda a árvore de uma vez")
@@ -645,6 +647,55 @@ func testar_eclipse() -> void:
 	conferir(is_equal_approx(d.mal, 0.5), "Voltar pro bem também é aos poucos")
 	d.animar(60.0)
 	conferir(d.mal == 0.0 and visto.call() == [false, false, false] and acesas.call(0), "E volta a ser a árvore de sempre")
+	await soltar(v)
+
+# A da Aurora é o espelho, no mesmo ritmo; no zero, o equilíbrio da arte.
+func testar_aurora() -> void:
+	var v = await ilha()
+	var d = v.desejos
+	var mat: Dictionary = Desejos.Modelo.materiais
+	var valor := func(nome, qual): return mat[nome].get_shader_parameter(qual)
+	var pecas: Array = [d.no.get_node("FloresAurora"), d.no.get_node("VeiosAurora"), d.no.get_node("SolAurora")]
+	var visto := func(): return pecas.map(func(n): return n.visible)
+	var chamas := func(): return d.no.get_children().filter(func(x): return x is MeshInstance3D and x.mesh.surface_get_material(0) == mat.chama and x.visible).size()
+	v.deus.alinhamento = 0
+	d.animar(PASSO)
+	conferir(visto.call() == [false, false, false] and valor.call("folhas", "meio") == 1.0 and valor.call("flores", "abre") == 0.0, "Zero: folhas de outono, medalhão meio a meio, sem flores")
+	v.deus.alinhamento = 2500
+	d.animar(PASSO)
+	conferir(d.bem > 0.0 and d.bem < 0.01, "Um ato bom não muda a árvore de uma vez")
+	d.animar(15.0)
+	conferir(is_equal_approx(d.bem, 0.25) and visto.call() == [true, false, false] and valor.call("folhas", "meio") == 0.0 and valor.call("flores", "abre") == 1.0, "+25%: as primeiras flores grandes, e nada mais do zero")
+	d.anoitecer(0.0)
+	v.deus.alinhamento = 7000
+	d.animar(60.0)
+	conferir(visto.call() == [true, true, false] and chamas.call() == 6 and not d.no.get_node("Fagulhas").visible, "+70%: veios de luz e braseiros acesos de dia")
+	v.deus.alinhamento = 10000
+	d.animar(60.0)
+	conferir(visto.call() == [true, true, true] and d.no.get_node("Fagulhas").visible and is_equal_approx(valor.call("flores_aurora", "abre"), 1.0), "+100%: sol, copa florida e vaga-lumes de dia")
+	d.anoitecer(1.0)
+	d.anoitecer(0.0)
+	d.animar(PASSO)
+	conferir(chamas.call() == 6 and d.no.get_node("Fagulhas").visible, "Continuam acesos depois da noite")
+	d.festejar()
+	d.animar(2.0)
+	conferir(d.no.get_node("Petalas").visible and valor.call("flores_aurora", "festa") > 0.9, "Atendido: chove pétala")
+	d.animar(20.0)
+	d.animar(PASSO)
+	conferir(not d.no.get_node("Petalas").visible, "E para")
+	d.lista.moradia.ativo = true
+	d.lista.moradia.ignorado = 4.0 * Desejos.DIA
+	d.animar(20.0)
+	conferir(valor.call("flores_aurora", "queda") == 1.0 and valor.call("veios_aurora", "triste") == 1.0, "Ignorado: as flores caem e a luz apaga")
+	var w = await reabrir(ida_e_volta(v))
+	w.desejos.animar(PASSO)
+	conferir(w.desejos.bem == 1.0 and w.desejos.no.get_node("SolAurora").visible, "O save abre no estágio certo, sem esperar")
+	await soltar(w)
+	v.deus.alinhamento = -5000
+	d.animar(60.0)
+	conferir(absf(d.lado) < 0.001, "Do bem pro mal, passa pelo zero")
+	d.animar(60.0)
+	conferir(is_equal_approx(d.mal, 0.5) and d.bem == 0.0 and visto.call() == [false, false, false] and chamas.call() == 0, "E do lado de lá não sobra nada da Aurora")
 	await soltar(v)
 
 # Casos da revisão separada.

@@ -1,5 +1,6 @@
 extends SceneTree
-# Fotos da Árvore do Eclipse na ilha: -- pasta=/x mal=0,0.25,0.5,0.75,1 so=a,p hora=h ign=0 festa=0
+# Fotos da Árvore do Eclipse e da Aurora na ilha: -- pasta=/x mal=0,0.25,0.5,0.75,1 so=a,p hora=h ign=0 festa=0
+# Aurora: mal=-0.25 é +25%; `zero` liga o equilíbrio da arte.
 var arg := {}
 func _initialize() -> void:
 	# Relógio dos shaders parado: duas fotos iguais saem iguais, ponto por ponto.
@@ -23,6 +24,8 @@ func rodar() -> void:
 	var M = load("res://arvore_desejos.gd")
 	var E = load("res://arvore_eclipse.gd")
 	var ar: Node3D = v.desejos.no
+	var A = load("res://arvore_aurora.gd") if ResourceLoader.exists("res://arvore_aurora.gd") else null
+	if A != null and not ar.has_node("FloresAurora"): A.vestir(ar)
 	var T := ar.position
 	for nome in M.DESEJOS: ar.get_node("Desejo"+nome.capitalize()).visible = not arg.has("semdesejo"); ar.get_node("Desejo"+nome.capitalize()).scale = Vector3.ONE * M.ESCALA_DOS_DESEJOS
 	if arg.has("hora"):
@@ -46,15 +49,23 @@ func rodar() -> void:
 		"n_berco": [ar.to_global(M.PONTOS.gancho_criancas+Vector3(.6,-1.0,0)), 3.6, g+0.45, 0.18],
 		"k_base": [ar.to_global(Vector3(2.4,.8,4.6)), 5.5, g+0.35, 0.45],
 		"l_vizinhos": [T.lerp(v.get_node("Poco").position, .45)+Vector3.UP*2.5, 27.0, g-0.5, 0.36],
+		"q_piso": [T+Vector3(0,.7,0), 13.0, g+.2, 1.25],
 		"m_copa": [T+Vector3(0,8.2,0), 11.0, g+.3, 0.5],
 		"p_casas": [T+Vector3.UP*4.2, 25.0, g-0.42, 0.33],
+		"t_tecla4": [T+Vector3.UP*4.4, 22.57, g+0.165, 0.339],
+		"s_alta": [T+Vector3.UP*2.0, 26.0, g, 0.70],
 		"r_perto": [T+Vector3.UP*4.0, 14.0, g-0.25, 0.20],
 	}
 	for mal in arg.get("mal", "0,0.25,0.5,0.75,1").split(","):
 		M.anoitecer(ar, smoothstep(0.3, 0.9, v.ceu.escuro))
-		E.escurecer(ar, float(mal))
+		var t0 := maxf(float(mal), 0.0)
+		E.escurecer(ar, t0)
+		if A != null:
+			A.clarear(ar, maxf(-float(mal), 0.0))
+			A.equilibrar(ar, -float(mal) if arg.has("zero") else 1.0)
+			M.estado(ar, float(arg.get("ign","0")), float(arg.get("festa","0")))
 		for nome in v.desejos.materiais:
-			v.desejos.materiais[nome].set_shader_parameter("mal", float(mal))
+			v.desejos.materiais[nome].set_shader_parameter("mal", t0)
 			v.desejos.materiais[nome].set_shader_parameter("noite", smoothstep(0.3, 0.9, v.ceu.escuro))
 		for nome in alvos:
 			if arg.has("so") and not Array(arg.so.split(",")).any(func(s): return nome.begins_with(s)): continue

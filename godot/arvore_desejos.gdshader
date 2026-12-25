@@ -15,12 +15,31 @@ uniform float rebatida = 0.55;
 // 1 tronco, 2 base de pedra, 3 metal, 4 capim, 5 sol, 7 berço, 8 trigo, 9 casa.
 uniform float mal = 0.0;
 uniform int papel = 0;
+// Árvore da Aurora (arvore_aurora.gd): alinhamento bom, de 0 a 1 (+100%), e o equilíbrio da arte, 1 em zero e 0 a
+// partir de 25% pra qualquer lado. Com os dois em zero nada muda. `triste` = desejo ignorado: a luz dos veios apaga.
+uniform float bem = 0.0;
+uniform float meio = 0.0;
+uniform float triste = 0.0;
 varying float chama;
 varying vec3 lugar;
 
 void vertex() {
 	chama = COLOR.a;
 	lugar = VERTEX;
+}
+
+// A metade da lua no medalhão do equilíbrio: bronze escuro, lua fina e três estrelas em ouro.
+vec3 noite_do_medalhao(vec2 p, float ha) {
+	vec3 fundo = vec3(0.150, 0.080, 0.040) * (1.0 + 0.5 * smoothstep(0.35, 0.56, length(p)));
+	vec2 c = p - vec2(0.275, 0.10);
+	float lua = (1.0 - smoothstep(0.170, 0.182, length(c))) * smoothstep(0.160, 0.172, length(c - vec2(-0.075, 0.045)));
+	float estrelas = 0.0;
+	vec2 onde[3] = { vec2(0.13, 0.37), vec2(0.17, -0.33), vec2(0.35, -0.24) };
+	for (int i = 0; i < 3; i++) {
+		vec2 q = abs(p - onde[i]);
+		estrelas = max(estrelas, 1.0 - smoothstep(0.040, 0.050, sqrt(q.x * q.y) * 1.9 + max(q.x, q.y) * 0.62));
+	}
+	return mix(fundo, vec3(0.72, 0.42, 0.10), max(lua, estrelas) * ha);
 }
 
 void fragment() {
@@ -32,6 +51,7 @@ void fragment() {
 	float aspero = aspereza;
 	float lustro = brilho;
 	vec3 brasa = vec3(0.0);
+	float plano = 0.0;
 	vec3 noturna = vec3(1.0, 0.62, 0.26);
 	if (mal > 0.0) {
 		float luz = dot(cor, vec3(0.3, 0.59, 0.11));
@@ -63,15 +83,27 @@ void fragment() {
 			// O eclipse: a lua entra de lado e cobre o sol até sobrar só a borda acesa.
 			vec2 p = lugar.xy - vec2(0.0, -1.10);
 			vec2 lua = normalize(vec2(1.0, 0.45)) * 1.30 * (1.0 - smoothstep(0.05, 0.98, mal));
+			float raio = 0.60;
+			if (meio > 0.0) {
+				// Do medalhão meio a meio até a mordida da lua: a linha reta se encurva e vira a borda dela.
+				float borda = mix(length(lua) - raio, 0.0, meio);
+				raio = 0.60 / max(1.0 - meio, 0.01);
+				lua = normalize(vec2(1.0, 0.45 * (1.0 - meio))) * (borda + raio);
+			}
 			float d = length(p - lua);
-			float dentro = 1.0 - smoothstep(0.595, 0.612, d);
-			float disco = 1.0 - smoothstep(0.70, 0.72, length(p));
+			float dentro = 1.0 - smoothstep(raio - 0.005, raio + 0.012, d);
+			float disco = 1.0 - smoothstep(mix(0.70, 0.565, meio), mix(0.72, 0.580, meio), length(p));
 			cor = mix(cor, cor * vec3(1.15, 0.62, 0.34), smoothstep(0.2, 0.9, mal));
-			brasa = vec3(1.0, 0.34, 0.06) * exp(-max(d - 0.60, 0.0) * 9.0) * smoothstep(0.1, 1.0, mal) * disco * 1.4;
-			cor = mix(cor, vec3(0.004, 0.002, 0.003), dentro * disco);
+			brasa = vec3(1.0, 0.34, 0.06) * exp(-max(d - raio, 0.0) * 9.0) * smoothstep(0.1, 1.0, mal) * disco * 1.4;
+			cor = mix(cor, mix(vec3(0.004, 0.002, 0.003), noite_do_medalhao(p, meio), meio), dentro * disco);
+			if (meio > 0.0) {
+				float filete = (1.0 - smoothstep(0.012, 0.022, abs(d - raio))) * (1.0 - smoothstep(0.575, 0.59, length(p))) * meio;
+				cor = mix(cor, vec3(0.80, 0.46, 0.09), filete);
+				plano = max(dentro * disco, filete);
+			}
 			brasa *= 1.0 - dentro * disco;
 			lustro *= 1.0 - dentro * disco;
-			chama_do_sol = 1.0 - dentro * disco;
+			chama_do_sol = 1.0 - dentro * disco * (1.0 - 0.75 * meio);
 		} else if (papel >= 7) {
 			// Desejos na árvore do mal: a mesma peça em ferro, palha queimada e carvão. O material sai da cor do vértice.
 			float forte = max(max(COLOR.r, COLOR.g), max(COLOR.b, 0.001));
@@ -107,11 +139,72 @@ void fragment() {
 				brasa = vec3(1.0, 0.26, 0.04) * janela * muda * (0.75 + 0.15 * sin(TIME * 2.1)) * (1.0 - apagado);
 			}
 			nova *= s * 1.25;
+			// O berço de ferro e a casa de carvão sumiam no escuro (GPTÉCO, 25 dez): de noite, um clarão de brasa neles.
+			if (papel != 8) {
+				brasa += nova * vec3(1.0, 0.66, 0.52) * muda * noite * (1.0 - 0.6 * apagado) * 0.55;
+			}
 			nova = mix(nova, vec3(dot(nova, vec3(0.3, 0.59, 0.11))) * vec3(1.0, 0.93, 0.84), apagado * 0.75);
 			cor = mix(cor, nova, muda);
 		}
 	}
+	if (bem > 0.0 || (meio > 0.0 && mal == 0.0)) {
+		float luz = dot(cor, vec3(0.3, 0.59, 0.11));
+		if (papel == 1) {
+			// Tronco: marrom mais quente. Os veios de luz são fitas à parte (arvore_aurora.gd); aqui, só o clarão deles.
+			cor *= mix(vec3(1.0), vec3(1.08, 1.01, 0.90), smoothstep(0.1, 0.8, bem));
+			brasa = cor * vec3(1.0, 0.62, 0.22) * smoothstep(0.55, 1.0, bem) * mix(0.10, 0.30, noite) * (1.0 - triste);
+		} else if (papel == 2) {
+			// Piso: pedra mais clara e uma roda de sol embutida em ouro, do aro pra fora das raízes.
+			float em_cima = smoothstep(0.66, 0.68, lugar.y);
+			float r = length(lugar.xz);
+			cor = mix(cor, cor * vec3(1.10, 1.07, 1.0), smoothstep(0.3, 1.0, bem) * em_cima);
+			float abre = smoothstep(0.76, 1.0, bem);
+			if (abre > 0.0 && r > 2.6) {
+				float setor = atan(lugar.z, lugar.x) / 6.2831853 * 20.0;
+				float longo = 1.0 - mod(floor(setor), 2.0);
+				float a = abs(fract(setor) - 0.5) * 6.2831853 / 20.0 * r;
+				// Um raio cheio no meio de cada laje, um comprido e um curto, e dois aros.
+				float ponta = mix(3.0, mix(4.25, 4.70, longo), abre);
+				float larg = mix(0.17, 0.25, longo) * clamp((ponta - r) / (ponta - 2.9), 0.0, 1.0);
+				float f = fwidth(r) * 0.7 + 0.003;
+				// Distância até a beira do desenho: por dentro é ouro, e um filete escuro o destaca da laje ao sol.
+				float dist = min(mix(9.0, a - larg, step(r, ponta + 0.03)), abs(r - 4.83) - 0.036);
+				float risco = (1.0 - smoothstep(-f, f, dist)) * em_cima * abre;
+				float filete = (1.0 - smoothstep(0.016, 0.022 + 2.0 * f, abs(dist))) * em_cima * abre;
+				cor = mix(cor, vec3(0.90, 0.56, 0.055) * (0.62 + 0.45 * luz), risco);
+				cor = mix(cor, vec3(0.22, 0.105, 0.030), filete * 0.8);
+				aspero = mix(aspero, 0.40, risco);
+				lustro = mix(lustro, 0.6, risco);
+				brasa = vec3(1.0, 0.58, 0.12) * risco * mix(0.05, 0.30, noite) * (1.0 - triste);
+			}
+		} else if (papel == 3) {
+			// Só o ouro clareia; o verde-cobre e o bronze das tigelas ficam.
+			float ouro = smoothstep(0.02, 0.12, cor.r - cor.b) * smoothstep(0.10, 0.35, luz);
+			cor = mix(cor, cor * vec3(1.18, 1.06, 0.80), ouro * smoothstep(0.3, 1.0, bem));
+			brasa = vec3(1.0, 0.58, 0.12) * ouro * smoothstep(0.76, 1.0, bem) * mix(0.03, 0.22, noite) * (1.0 - triste);
+		} else if (papel == 4) {
+			cor = mix(cor, cor * vec3(0.92, 1.25, 0.70), smoothstep(0.0, 0.5, bem));
+		} else if (papel == 5) {
+			vec2 p = lugar.xy - vec2(0.0, -1.10);
+			cor = mix(cor, cor * vec3(1.28, 1.12, 0.72) + vec3(0.03, 0.014, 0.0), smoothstep(0.0, 0.5, bem));
+			brasa = vec3(1.0, 0.60, 0.12) * smoothstep(0.35, 1.0, bem) * luz * 0.45 * (1.0 - apagado);
+			if (meio > 0.0) {
+				// O sol nasce: a linha do meio anda pro lado até o medalhão ficar inteiro, em +25%.
+				float borda = mix(0.64, 0.0, meio);
+				float dentro = smoothstep(borda - 0.006, borda + 0.006, p.x) * (1.0 - smoothstep(0.565, 0.580, length(p)));
+				cor = mix(cor, noite_do_medalhao(p, 1.0), dentro);
+				float filete = (1.0 - smoothstep(0.012, 0.022, abs(p.x - borda))) * (1.0 - smoothstep(0.575, 0.59, length(p)));
+				cor = mix(cor, vec3(0.80, 0.46, 0.09), filete);
+				plano = max(dentro, filete);
+				chama_do_sol = 1.0 - 0.75 * dentro;
+			}
+		}
+	}
 	ALBEDO = cor;
+	if (plano > 0.0) {
+		vec3 frente = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
+		NORMAL = normalize(mix(NORMAL, frente * (dot(NORMAL, frente) < 0.0 ? -1.0 : 1.0), plano));
+	}
 	if (relevo > 0.0) {
 		vec3 dx = dFdx(VERTEX);
 		vec3 dy = dFdy(VERTEX);

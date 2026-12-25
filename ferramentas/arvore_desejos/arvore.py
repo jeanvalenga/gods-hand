@@ -6,7 +6,8 @@ VERDE_E,VERDE_C=hx('3b5c3a'),hx('bab862'); CASCA=hx('d0a176'); PEDRA=hx('E7D2AD'
 PATINA=hx('5f9682'); PISO=.70   # altura do piso da base
 P={k:Malha() for k in ('tronco','folhas','flores','flores_festa','base','metal','sol','tigelas','desejo_criancas','desejo_comida','desejo_moradia','verde','folhas_longe','flores_longe','tronco_sombra')}
 # ------------------------------------------------ copa: seis tufos em vírgula
-TUFOS=[('D',62,7.60,-38),('C',139,7.95,0),('A',197,8.85,38),('B',255,9.60,142),('E',312,9.15,180),('F',367,8.35,218)]
+# O da frente (D) era em 62 graus: 14 a menos deixam o medalhão à vista na câmera normal (GPTÉCO, 25 dez).
+TUFOS=[('D',48,7.60,-38),('C',139,7.95,0),('A',197,8.85,38),('B',255,9.60,142),('E',312,9.15,180),('F',367,8.35,218)]
 class Tufo:
     def __init__(s,ang,y,W=1.72,H=1.05,sem=0,esc=1.,rd=0.,base=False):
         s.base=base; s.y=y;s.H=H;s.W=W;s.sem=sem

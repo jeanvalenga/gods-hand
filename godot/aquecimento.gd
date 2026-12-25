@@ -69,6 +69,7 @@ func montar(vila: Node3D) -> void:
 	# A árvore entra inteira e pequenina: folhas, flores da festa, fagulhas, chamas e medalhas de uma vez.
 	var arvore: Node3D = preload("res://arvore_desejos.gd").criar()
 	preload("res://arvore_eclipse.gd").vestir(arvore)
+	preload("res://arvore_aurora.gd").vestir(arvore)
 	arvore.scale = Vector3.ONE * 0.002
 	for n in arvore.find_children("*", "GeometryInstance3D", true, false):
 		n.visible = true

@@ -2,6 +2,13 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Árvore da Aurora (25 dez)
+
+Ideia e arte do GPTÉCO, modelo e ligação pelo Claude. Só aparência, sem mudar o save. Estágios e peso na [ideia 24](ideias/24-arvore-dos-desejos.md#árvore-da-aurora).
+
+- **Zero da arte** (Jean): meio sol, meio lua, umas folhas de outono, sem flores.
+- **Revisão do GPTÉCO:** 20% mais flores em +100%, tufo da frente fora do medalhão, flores do mal nascendo em cobre, berço e casa do mal mais claros à noite.
+
 ## Avisos na árvore, celeiro de 500 e lenhador perto (25 dez)
 
 Pedidos do Jean. Pelo Claude, com revisão separada da parte que mexe no save.

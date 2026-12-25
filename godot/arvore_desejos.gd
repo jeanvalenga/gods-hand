@@ -42,11 +42,12 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
 uniform float noite = 0.0;
 uniform float mal = 0.0;
+uniform float bem = 0.0;
 varying float fase;
 void vertex() {
 	fase = MODEL_MATRIX[3].x * 1.7 + MODEL_MATRIX[3].z * 2.3;
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(normalize(cross(vec3(0.0, 1.0, 0.0), INV_VIEW_MATRIX[2].xyz)), 0.0), vec4(0.0, 1.0, 0.0, 0.0), vec4(INV_VIEW_MATRIX[2].xyz, 0.0), MODEL_MATRIX[3]);
-	VERTEX *= step(0.01, max(noite, mal));
+	VERTEX *= step(0.01, max(noite, max(mal, bem)));
 }
 void fragment() {
 	vec2 p = vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y);
@@ -60,7 +61,7 @@ void fragment() {
 	vec3 cor = mix(vec3(1.0, 0.42, 0.08), vec3(1.0, 0.93, 0.62), (1.0 - smoothstep(0.0, larg, abs(p.x))) * (1.0 - y * 0.6));
 	// Braseiro do Eclipse: chama vermelha, acesa de dia também.
 	cor = mix(cor, mix(vec3(0.95, 0.10, 0.02), vec3(1.0, 0.50, 0.16), (1.0 - smoothstep(0.0, larg, abs(p.x))) * (1.0 - y * 0.6)), mal);
-	ALBEDO = (cor * corpo * 1.25 + mix(vec3(1.0, 0.55, 0.18), vec3(1.0, 0.20, 0.06), mal) * halo * 0.38) * max(noite, mal);
+	ALBEDO = (cor * corpo * 1.25 + mix(vec3(1.0, 0.55, 0.18), vec3(1.0, 0.20, 0.06), mal) * halo * 0.38) * max(noite, max(mal, bem));
 }
 """
 const HALO := """
@@ -68,6 +69,8 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
 uniform float forca = 0.0;
 uniform float mal = 0.0;
+uniform float bem = 0.0;
+uniform float triste = 0.0;
 void vertex() {
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
 	// No Eclipse o clarão fica atrás da lua.
@@ -75,7 +78,7 @@ void vertex() {
 }
 void fragment() {
 	float d = length(UV - vec2(0.5)) * 2.0;
-	ALBEDO = mix(vec3(1.0, 0.70, 0.30), vec3(1.0, 0.22, 0.08), mal) * pow(clamp(1.0 - d, 0.0, 1.0), 2.2) * (0.92 + 0.08 * sin(TIME * 1.7)) * forca;
+	ALBEDO = mix(vec3(1.0, 0.70, 0.30), vec3(1.0, 0.22, 0.08), mal) * pow(clamp(1.0 - d, 0.0, 1.0), 2.2) * (0.92 + 0.08 * sin(TIME * 1.7)) * (forca + bem) * (1.0 - 0.85 * triste * step(0.001, bem));
 }
 """
 # Medalha que flutua por cima da copa, para achar o desejo olhando de cima. Tamanho quase igual em qualquer distância.
@@ -102,6 +105,8 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
 uniform float noite = 0.0;
 uniform float mal = 0.0;
+uniform float bem = 0.0;
+uniform float triste = 0.0;
 varying float vida;
 void vertex() {
 	vec4 s = COLOR;
@@ -120,7 +125,7 @@ void vertex() {
 }
 void fragment() {
 	float d = clamp(1.0 - length(UV - vec2(0.5)) * 2.0, 0.0, 1.0);
-	ALBEDO = mix(vec3(1.0, 0.74, 0.28), vec3(1.0, 0.30, 0.10), mal) * (pow(d, 2.0) * 0.8 + pow(d, 7.0) * 2.4) * vida * noite;
+	ALBEDO = mix(vec3(1.0, 0.74, 0.28), vec3(1.0, 0.30, 0.10), mal) * (pow(d, 2.0) * 0.8 + pow(d, 7.0) * 2.4) * vida * max(noite, bem * (1.0 - triste));
 }
 """
 static var materiais := {}
@@ -282,11 +287,15 @@ static func anoitecer(raiz: Node3D, valor: float) -> void:
 static func acender(raiz: Node3D) -> void:
 	for n in raiz.get_children():
 		if n.is_in_group("luz_da_arvore"):
-			n.visible = raiz.get_meta("noite", 0.0) > 0.01 or (raiz.get_meta("braseiros", false) and n.mesh.surface_get_material(0) == materiais["chama"])
+			n.visible = raiz.get_meta("noite", 0.0) > 0.01
+			if not n.visible:
+				var chama: bool = n.mesh.surface_get_material(0) == materiais["chama"]
+				# Na Árvore da Aurora (arvore_aurora.gd), o clarão do sol e os vaga-lumes também aparecem de dia.
+				n.visible = raiz.get_meta("braseiros", false) and chama or raiz.get_meta("aurora", false) and not chama
 
 # Estados da arte do GPTÉCO: ignorado de 0 a 1 (desbota e perde folhas) e festa de 0 a 1 (florida e dourada).
 static func estado(raiz: Node3D, ignorado: float, festa: float) -> void:
-	for nome in ["folhas", "flores"]:
+	for nome in ["folhas", "flores", "flores_festa", "flores_aurora"]:
 		if materiais.has(nome):
 			materiais[nome].set_shader_parameter("murcha", ignorado)
 			materiais[nome].set_shader_parameter("queda", ignorado * (0.62 if nome == "folhas" else 1.0))
@@ -294,5 +303,10 @@ static func estado(raiz: Node3D, ignorado: float, festa: float) -> void:
 	raiz.get_node("FloresFesta").visible = festa > 0.0
 	materiais["sol"].set_shader_parameter("apagado", ignorado)
 	materiais["desejos"].set_shader_parameter("apagado", ignorado * 0.8)
+	if materiais.has("sol_aurora"):
+		for nome in ["tronco", "base", "metal", "sol_aurora", "veios_aurora", "halo", "fagulha"]:
+			materiais[nome].set_shader_parameter("triste", ignorado)
+		raiz.get_node("Petalas").visible = festa > 0.0 and raiz.get_meta("bem", 0.0) > 0.1
+		materiais["petala"].set_shader_parameter("festa", festa)
 	if materiais.has("eclipse_coroa"):
 		materiais["eclipse_coroa"].set_shader_parameter("apagado", ignorado)

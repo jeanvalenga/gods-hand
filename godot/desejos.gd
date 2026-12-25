@@ -7,9 +7,11 @@ extends RefCounted
 # continua acompanhada por trás (`cuidando`): se a solução parar e ela não tiver acabado, o pedido volta, com o tempo
 # que já tinha sido ignorado. Esse tempo só zera quando a falta acaba de verdade.
 # Ninguém reza na árvore e o martelo não a derruba. Desenho da árvore: arvore_desejos.gd.
-# Com o alinhamento ruim ela vira a Árvore do Eclipse (arvore_eclipse.gd), aos poucos e só na aparência.
+# Com o alinhamento ruim ela vira a Árvore do Eclipse (arvore_eclipse.gd), com o bom a da Aurora (arvore_aurora.gd), aos
+# poucos e só na aparência. No zero, o equilíbrio da arte.
 const Modelo = preload("res://arvore_desejos.gd")
 const Eclipse = preload("res://arvore_eclipse.gd")
+const Aurora = preload("res://arvore_aurora.gd")
 const Chao = preload("res://chao.gd")
 
 const COMIDA := "comida"
@@ -408,13 +410,17 @@ var festa := 0.0
 var desbote := 0.0
 var noite := -1.0
 var refazer := true
-# Quanto da Árvore do Eclipse aparece, de 0 a 1 (-100%). Segue o alinhamento devagar; -1 = pular direto (ilha nova ou save).
-var mal := -1.0
-const ECLIPSE_INTEIRO_EM := 60.0
+# Alinhamento que a árvore mostra, de -1 a 1. Segue o de verdade devagar; INF = pular direto (ilha nova ou save).
+var lado := INF
+const DE_PONTA_A_PONTA := 120.0
+# Quanto do Eclipse e da Aurora aparece, de 0 a 1: um dos dois é sempre zero.
+var mal := 0.0
+var bem := 0.0
 
 func criar(lugar: Vector3) -> void:
 	no = Modelo.criar()
 	Eclipse.vestir(no)
+	Aurora.vestir(no)
 	v.add_child(no)
 	no.rotation.y = GIRO
 	for nome in TODOS:
@@ -479,7 +485,7 @@ func animar(dt: float) -> void:
 		Modelo.estado(no, desbote, smoothstep(0.0, 1.5, FESTA - festa) * smoothstep(0.0, 3.0, festa))
 		# As fagulhas são da noite; na festa aparecem de dia também.
 		var brilho := maxf(maxf(noite, 0.0), smoothstep(0.0, 3.0, festa))
-		no.get_node("Fagulhas").visible = brilho > 0.01
+		no.get_node("Fagulhas").visible = brilho > 0.01 or bem > Aurora.VAGALUMES
 		Modelo.materiais["fagulha"].set_shader_parameter("noite", brilho)
 	refazer = false
 	var alto: bool = v.inclinacao > DE_CIMA or v.camera.global_position.distance_to(no.global_position) > DE_LONGE
@@ -487,11 +493,16 @@ func animar(dt: float) -> void:
 
 # A árvore acompanha o alinhamento sem salto: um ato pesado leva uns segundos pra aparecer nela.
 func escurecer(dt: float) -> void:
-	var alvo := clampf(-v.deus.fracao(), 0.0, 1.0)
-	if mal == alvo:
+	var alvo := clampf(v.deus.fracao(), -1.0, 1.0)
+	if lado == alvo:
 		return
-	mal = alvo if mal < 0.0 else move_toward(mal, alvo, dt / ECLIPSE_INTEIRO_EM)
+	lado = move_toward(lado, alvo, 2.0 * dt / DE_PONTA_A_PONTA) if is_finite(lado) else alvo
+	mal = maxf(-lado, 0.0)
+	bem = maxf(lado, 0.0)
 	Eclipse.escurecer(no, mal)
+	Aurora.clarear(no, bem)
+	Aurora.equilibrar(no, lado)
+	refazer = true
 	for nome in materiais:
 		materiais[nome].set_shader_parameter("mal", mal)
 
@@ -670,5 +681,5 @@ func restaurar(d: Variant) -> void:
 	obras.clear()
 	aberto = true
 	falta = ENTRE_CONFERENCIAS
-	mal = -1.0
+	lado = INF
 	refazer = true

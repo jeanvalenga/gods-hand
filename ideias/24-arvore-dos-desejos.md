@@ -36,7 +36,7 @@
 
 **Modelo aprovado pelo Jean e pelo GPTÉCO em 25 dez, e no jogo.** Ajustes pedidos por eles: 60% das folhas verdes em -25%, enfeites próprios na árvore do mal e 30% menores nas duas.
 
-`godot/arvore_eclipse.gd`: `vestir(raiz)` põe as peças a mais e `escurecer(raiz, mal)` recebe de 0 a 1 (1 = -100%), sem salto entre os estágios. Com zero, tudo é a árvore aprovada.
+`godot/arvore_eclipse.gd`: `vestir(raiz)` põe as peças a mais e `escurecer(raiz, mal)` recebe de 0 a 1 (1 = -100%), sem salto entre os estágios. Com zero nada do Eclipse aparece; o que se vê ali é o equilíbrio da [Aurora](#árvore-da-aurora).
 
 | Alinhamento | O que se vê |
 |---|---|
@@ -45,8 +45,29 @@
 | -75% | Copa vinho, flores cor de brasa, espinhos, rachaduras acesas, piso e metal escurecendo |
 | -100% | Eclipse inteiro com a coroa, garras nos tufos, raízes pontudas, piso negro, braseiros acesos de dia |
 
-- **Desejo ignorado:** a folha desbota e cai igual em qualquer estágio, e a coroa do eclipse apaga. **Atendido:** floresce, em branco até -50% e cor de brasa depois.
+- **Desejo ignorado:** a folha desbota e cai igual em qualquer estágio, e a coroa do eclipse apaga. **Atendido:** floresce.
+- **Flores:** nascem em cobre logo depois do zero e vão pro laranja até -86%, sem passar pelo branco (GPTÉCO).
 - **Enfeites do mal:** berço de ferro com colchão e sóis vermelhos e espinhos pequenos por fora; trigo de ouro queimado, pontas de carvão e fita preta; casa de carvão, telhado vinho e janela em brasa. As medalhas têm as mesmas cores nas duas versões.
 - **Peso:** as malhas são as mesmas e mudam de cor no shader. A mais, em -100%: uns 14,7 mil triângulos (+1,7% a +2% do quadro) e 11 desenhos. FPS no PC do Jean não medido.
 - **Peças** (`espinhos`, `corrente_*`): cada uma cresce do próprio pé (`CUSTOM0` = pé e hora de nascer). Geração: `eclipse.py` (só numpy) e `eclipse_converter.gd`; fotos com `eclipse_foto.gd`, em `ferramentas/arvore_desejos/`.
-- **No jogo:** `desejos.escurecer` segue `deus.fracao()` devagar (o caminho inteiro leva 60 s) e pula direto ao abrir a ilha ou o save. Nada novo no save.
+- **No jogo:** `desejos.escurecer` segue `deus.fracao()` devagar (de zero a uma ponta leva 60 s, no mal e no bem) e pula direto ao abrir a ilha ou o save. Nada novo no save.
+
+## Árvore da Aurora
+
+**Modelo aprovado pelo Jean e pelo GPTÉCO em 25 dez, e no jogo.** É o espelho do Eclipse, em cima da arte do GPTÉCO.
+
+`godot/arvore_aurora.gd`: `vestir(raiz)` depois do `Eclipse.vestir`; `clarear(raiz, bem)` recebe de 0 a 1 (+100%), sem salto entre os estágios.
+
+| Alinhamento | O que se vê |
+|---|---|
+| +25% | Verde mais vivo, as primeiras flores grandes |
+| +50% | Pontas das folhas douradas, mais flores |
+| +75% | Fios de luz sobem pelo tronco, braseiros acesos de dia |
+| +100% | Copa florida (20% mais flores, que só abrem depois de +75%), sol com coroa de raios, roda de sol em ouro no piso, vaga-lumes |
+
+- **Zero, escolhido pelo Jean:** o da arte, `equilibrar(raiz, fracao)`: folhas amarelas e ruivas, sem flores, medalhão meio sol meio lua. A linha do medalhão anda até o sol inteiro em +25% ou se encurva na mordida da lua em -25%. A 25% de cada lado não sobra nada dele.
+- **Tufo da frente:** girado 14 graus pra direita (`TUFOS` em `arvore.py`), junto com o galho dele. Na câmera da tecla 4 o medalhão aparecia 14% e agora aparece 96%. A sombra cozida na cor das malhas é a de antes.
+- **Desejo atendido:** a copa inteira doura, as flores crescem e chove pétala. **Ignorado:** todas as flores caem, a folha desbota e a luz do sol, dos veios e dos vaga-lumes apaga.
+- **Peso em +100%:** 16,7 mil triângulos e 11 desenhos a mais (o Eclipse: 14,7 mil e 11). FPS no PC do Jean não medido.
+- **Peças** (`flores_aurora`, `veios_aurora`, `sol_aurora`): `aurora.py` (só numpy) e `eclipse_converter.gd`; fotos com `eclipse_foto.gd`, `mal=-0.25` pra +25% e `zero` pro zero da arte.
+- **No jogo:** `desejos.lado` é o alinhamento que a árvore mostra, de -1 a 1; `mal` e `bem` saem dele, e um dos dois é sempre zero.
