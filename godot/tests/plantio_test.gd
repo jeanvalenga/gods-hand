@@ -265,7 +265,7 @@ func testar_cheio() -> void:
 	var c = campo(v, Campos.DOURADO)
 	var safra: int = Campos.comida_da_safra(c.area())
 	var s = v.celeiros.saldo(v.celeiros.inicial)
-	s.quantidade = 200
+	s.quantidade = 500
 	var t := ate(v, 400.0, func(): return c.estagio == Campos.PREPARO)
 	conferir(t < 400.0 and c.feixes == safra and carregando(v).is_empty(), "Celeiro cheio: a safra inteira fica em feixes no campo")
 	conferir(c.montes.multimesh.visible_instance_count == ceili(safra / 3.0), "Um feixe em pé a cada 3 de comida (%d)" % c.montes.multimesh.visible_instance_count)
@@ -281,14 +281,14 @@ func testar_cheio() -> void:
 	conferir(pior_parado < 3.0, "Ninguém parado com trigo (%.1f s)" % pior_parado)
 	# Espaço menor que a carga: leva o que cabe e o resto continua no campo.
 	c.feixes = 20
-	s.quantidade = 195 - v.rotinas.moradores.reduce(func(a, m): return a + m.trigo, 0)
+	s.quantidade = 495 - v.rotinas.moradores.reduce(func(a, m): return a + m.trigo, 0)
 	for m in v.rotinas.moradores:
 		m.trigo = 0
 		m.esperar()
-	s.quantidade = 195
+	s.quantidade = 495
 	v.campos.mudar(c, Campos.BROTO)
-	ate(v, 200.0, func(): return s.quantidade == 200)
-	conferir(s.quantidade == 200 and comida(v) == 215, "Só cabem 5: leva 5 e os outros 15 ficam no campo (%d)" % c.feixes)
+	ate(v, 200.0, func(): return s.quantidade == 500)
+	conferir(s.quantidade == 500 and comida(v) == 515, "Só cabem 5: leva 5 e os outros 15 ficam no campo (%d)" % c.feixes)
 	v.queue_free()
 	await process_frame
 
@@ -471,7 +471,7 @@ func testar_martelo() -> void:
 	var c = v.construcao
 	var alvo = campo(v, Campos.DOURADO, 40)
 	# Celeiro de destino demolido no meio da entrega.
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = 200
+	v.celeiros.saldo(v.celeiros.inicial).quantidade = 500
 	var novo := obra(v, "Celeiro", 14)
 	ate(v, 500.0, func(): return carregando(v).any(func(m): return m.estado == "levar_trigo"))
 	var levava: Array = carregando(v)

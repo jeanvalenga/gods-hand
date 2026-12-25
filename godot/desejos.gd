@@ -31,8 +31,8 @@ const PAUSA_MAXIMA := 600.0
 const UMA_SAFRA := 600.0
 # Desejo de crianças: comida garantida e produção que sustenta todos, sem ninguém na rua (só pra nascer o pedido).
 const COMIDA_GARANTIDA := 15.0
-# Vila grande com poucos celeiros nunca guardaria 15 min: o celeiro bem servido também vale.
-const CELEIRO_SERVIDO := 0.6
+# Vila grande com poucos celeiros nunca guardaria 15 min: 120 em cada celeiro também vale (era 60% dos 200 de antes).
+const CELEIRO_SERVIDO := 120
 const ENTRE_CRIANCAS := 1200.0
 const GENTE_POR_CRIANCA := 12.0
 
@@ -154,7 +154,7 @@ func quer(nome: String) -> bool:
 func prosperidade() -> bool:
 	var gente: int = v.rotinas.moradores.size()
 	var c = v.celeiros
-	var guardada: bool = c.cobertura() >= COMIDA_GARANTIDA or c.total() >= CELEIRO_SERVIDO * c.capacidade()
+	var guardada: bool = c.cobertura() >= COMIDA_GARANTIDA or c.total() >= CELEIRO_SERVIDO * c.locais.size()
 	return gente > 0 and guardada and v.campos.sustentam() >= gente and v.rotinas.sem_casa().is_empty()
 
 func atendido(d: Desejo) -> bool:

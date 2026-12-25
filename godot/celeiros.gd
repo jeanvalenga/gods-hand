@@ -1,21 +1,21 @@
 extends RefCounted
 
 # Fase 3 · Rodada 3B (plano aprovado pelo Jean em 22 dez): a comida da cidade fica nos celeiros.
-# Cada celeiro guarda até 200 (um Saldo de "comida", como a madeira e a pedra dos armazéns). A ilha
+# Cada celeiro guarda até 500 (eram 200 até o Jean pedir em 25 dez; um Saldo de "comida", como a madeira e a pedra dos armazéns). A ilha
 # começa com um celeiro pronto com 60, na frente da praça. Desde a 3D o trigo chega dos campos nas
 # costas dos aldeões (rota, partir, chegada). Desde a 3E a vila come daqui (comer): sem comida nenhum
 # casal engravida, e quem avisa é o trigo na Árvore dos Desejos (comida_no_fim).
 # Desde a 4D a vila fica lenta aos poucos (sentir_fome).
 # Na frente de cada celeiro, até 10 grupos de sacos mostram quanto tem guardado (ideia 20): cada grupo
-# vale até 20, arredondando para cima, e só muda ao cruzar uma faixa.
+# vale até 50, arredondando para cima, e só muda ao cruzar uma faixa.
 
 const Saldo = preload("res://saldo.gd")
 const Catalogo = preload("res://catalogo.gd")
 const Chao = preload("res://chao.gd")
 const TIPO := "Celeiro"
-const CAPACIDADE := 200
+const CAPACIDADE := 500
 const INICIAL := 60
-const POR_GRUPO := 20
+const POR_GRUPO := 50
 # Celeiro inicial no plano da cidade (u ao longo da rua de pedra, v de través, como as casas do mapa
 # novo): logo fora da borda da frente da praça, entre o depósito e o poço, com a porta para a praça.
 # No mapa antigo a praça é maior e uma rua de terra sai do meio da frente, então ele vai um pouco ao lado.
@@ -45,9 +45,11 @@ const LARANJA_ABAIXO := 5.0
 const LARANJA_BASTANDO := 2.0
 const LARANJA_FOLGA := 1.0
 # O pedido de comida da Árvore dos Desejos (Jean, 25 dez): com 10% ou menos do que cabe nos celeiros ou menos de 2 min
-# guardados, o que vier primeiro. Sai com o dobro dos dois, para não piscar a cada entrega.
+# guardados, o que vier primeiro. Com 500 por celeiro, 10% são 12 min pra 16 moradores: os 10% só valem com menos de
+# 5 min. Sai com o dobro de cada um, para não piscar a cada entrega.
 const PEDIDO_PARTE := 0.1
 const PEDIDO_MINUTOS := 2.0
+const PEDIDO_PARTE_ATE := 5.0
 const PEDIDO_FOLGA := 2.0
 # Gente demais pra pouco celeiro nunca guardaria os 4 min: quase cheio também tira o pedido.
 const PEDIDO_CHEIO := 0.8
@@ -147,12 +149,14 @@ func alerta() -> String:
 	return "critica" if critica else "pouca" if pouca else ""
 
 func comida_no_fim() -> bool:
-	return total() <= PEDIDO_PARTE * capacidade() or cobertura() < PEDIDO_MINUTOS
+	return cobertura() < PEDIDO_MINUTOS or (total() <= PEDIDO_PARTE * capacidade() and cobertura() < PEDIDO_PARTE_ATE)
 
 func comida_de_volta() -> bool:
 	if comida_no_fim():
 		return false
-	return total() >= PEDIDO_CHEIO * capacidade() or (total() >= PEDIDO_FOLGA * PEDIDO_PARTE * capacidade() and cobertura() >= PEDIDO_FOLGA * PEDIDO_MINUTOS)
+	if total() >= PEDIDO_CHEIO * capacidade() or cobertura() >= PEDIDO_FOLGA * PEDIDO_PARTE_ATE:
+		return true
+	return total() >= PEDIDO_FOLGA * PEDIDO_PARTE * capacidade() and cobertura() >= PEDIDO_FOLGA * PEDIDO_MINUTOS
 
 func faltam_campos() -> bool:
 	return v.campos.cabem() < v.rotinas.moradores.size()

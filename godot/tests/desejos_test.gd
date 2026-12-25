@@ -292,23 +292,23 @@ func testar_comida() -> void:
 	comida(v, 100)
 	conferencias(v, 60)
 	conferir(not v.desejos.algum(), "Com comida, ninguém pede comida")
-	# Um celeiro cabe 200: 10% são 20. Com 16 bocas, 2 min são 8: vale o que vier primeiro.
-	comida(v, 21)
-	conferencias(v, 60)
-	conferir(v.celeiros.alerta() != "" and not x.ativo, "Acima de 10%, ainda não pede")
+	# Um celeiro cabe 500: 10% são 50, que com 16 bocas duram 12 min. Só vale com menos de 5 min, ou 20.
 	comida(v, 20)
+	conferencias(v, 60)
+	conferir(v.celeiros.alerta() != "" and not x.ativo, "4% guardado, mas são 5 min: ainda não pede")
+	comida(v, 19)
 	conferencias(v, 20)
-	conferir(x.ativo, "Com 10% guardado, pede comida")
+	conferir(x.ativo, "Menos de 5 min, pede comida")
 	comida(v, 32)
 	conferencias(v, 60)
 	conferir(x.ativo, "Uma entrega de 12 não tira o pedido: sem piscar")
 	comida(v, 40)
 	conferencias(v, 5)
-	conferir(not x.ativo, "Com 20%, sai")
+	conferir(not x.ativo, "Com 10 min, sai")
 	comida(v, 0)
 	conferencias(v, 20)
 	conferir(x.ativo, "Zerou: pede")
-	comida(v, 20)
+	comida(v, 19)
 	x.zerar()
 	conferencias(v, 1200)
 	conferir(x.ignorado >= 1200.0, "Sem fazer nada, o relógio corre")
@@ -648,14 +648,14 @@ func testar_revisao() -> void:
 		r.moradores.erase(m)
 	conferencias(v, 5)
 	conferir(not x.ativo and x.ignorado > 0.0 and v.desejos.festa == 0.0, "Sem-casa que se foi: o pedido some, sem festa e sem zerar")
-	# Entre 10 e 20%: o pedido tem folga, e abrir o save não o tira.
+	# Entre 5 e 10 min: o pedido tem folga, e abrir o save não o tira.
 	var y = v.desejos.lista.comida
-	comida(v, 20)
+	comida(v, 19)
 	conferencias(v, 900)
 	comida(v, 30)
 	w = await reabrir(ida_e_volta(v))
 	w.desejos.conferir(5.0)
-	conferir(y.ativo and w.desejos.lista.comida.ativo and w.desejos.festa == 0.0, "Com 15% guardado, abrir o save não atende o pedido")
+	conferir(y.ativo and w.desejos.lista.comida.ativo and w.desejos.festa == 0.0, "Com 7 min guardados, abrir o save não atende o pedido")
 	await soltar(w)
 	# Campo pronto e com gente não atende enquanto o celeiro não encher de novo, mas segura o relógio.
 	for m in r.moradores:
@@ -672,22 +672,32 @@ func testar_revisao() -> void:
 	comida(v, 150)
 	conferencias(v, 5)
 	conferir(not y.ativo and y.ignorado == 0.0 and v.desejos.festa > 0.0, "Celeiro cheio de novo: atendido, zera e floresce")
-	# Vila grande com um celeiro só: 10% dura segundos, então valem os 2 min.
+	# 60 bocas: 10% duram 3 min e pouco e valem inteiros. A partir de 100, os 2 min vêm antes.
 	while r.moradores.size() < 60:
 		r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
-	comida(v, 31)
-	conferir(not v.celeiros.comida_no_fim(), "60 bocas, 31 guardados: 2 min e pouco, ainda não")
-	comida(v, 29)
-	conferir(v.celeiros.comida_no_fim() and v.celeiros.total() > 20, "29 guardados: menos de 2 min, pede antes dos 10%")
-	comida(v, 59)
-	conferir(not v.celeiros.comida_de_volta(), "E só sai com 4 min")
-	comida(v, 60)
-	conferir(v.celeiros.comida_de_volta(), "4 min e 30%: sai")
+	comida(v, 51)
+	conferir(not v.celeiros.comida_no_fim(), "60 bocas, 51 guardados: ainda não")
+	comida(v, 50)
+	conferir(v.celeiros.comida_no_fim(), "Com 10% guardado, pede")
+	comida(v, 99)
+	conferir(not v.celeiros.comida_de_volta(), "E só sai com 20%")
+	comida(v, 100)
+	conferir(v.celeiros.comida_de_volta(), "20% e mais de 4 min: sai")
 	while r.moradores.size() < 260:
 		r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
-	comida(v, 159)
-	conferir(not v.celeiros.comida_de_volta(), "260 bocas num celeiro só: 159 ainda não tira")
-	comida(v, 160)
+	comida(v, 131)
+	conferir(not v.celeiros.comida_no_fim(), "260 bocas, 131 guardados: ainda não")
+	comida(v, 129)
+	conferir(v.celeiros.comida_no_fim() and v.celeiros.total() > 50, "129: menos de 2 min, pede antes dos 10%")
+	comida(v, 259)
+	conferir(not v.celeiros.comida_de_volta(), "259 ainda não tira")
+	comida(v, 260)
+	conferir(v.celeiros.comida_de_volta(), "4 min: sai")
+	while r.moradores.size() < 420:
+		r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
+	comida(v, 399)
+	conferir(not v.celeiros.comida_de_volta(), "420 bocas num celeiro só: 399 ainda não tira")
+	comida(v, 400)
 	conferir(v.celeiros.comida_de_volta(), "Quase cheio tira: os 4 min não caberiam")
 	await soltar(v)
 
@@ -712,7 +722,7 @@ func ida_e_volta(v) -> Dictionary:
 func testar_salvar() -> void:
 	var v = await ilha()
 	var o := pronto(v, "Templo")
-	comida(v, 20)
+	comida(v, 19)
 	conferencias(v, 900)
 	var x = v.desejos.lista.comida
 	x.nascidas = 3

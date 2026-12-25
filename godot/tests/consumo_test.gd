@@ -162,7 +162,7 @@ func testar_aviso() -> void:
 	conferir(v.campos.sustentam() == 10 and c.alerta() == "pouca", "Campo a que ninguém chega não conta")
 	segundo.alcancavel = true
 	# Falta de repente: vermelho na hora, mesmo com campos suficientes, e ninguém nasce.
-	comida(v, 200)
+	comida(v, 500)
 	conferir(c.alerta() == "", "Celeiro cheio: sem aviso")
 	comida(v, 0)
 	r.atualizar_painel()

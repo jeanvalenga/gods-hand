@@ -129,7 +129,7 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | 100 | 10 |
 | 300 | 30 |
 
-**Celeiro nas melhorias (ideia do GPTÉCO, 25 dez, pra 2.6 e 2.7).** Hoje 200 por celeiro, e construir vários resolve. Depois: nível 1 com 200, nível 2 com 400, nível 3 com 800.
+**Celeiro nas melhorias (ideia do GPTÉCO, 25 dez, pra 2.6 e 2.7).** Depois: três níveis de celeiro. **Ponto aberto:** a ideia era 200, 400 e 800, mas o celeiro comum passou a guardar 500 no mesmo dia (o Jean não quer encher a vila de celeiro). Os três valores precisam ser refeitos com ele quando as melhorias entrarem.
 
 **Rever na Fase 4 (Jean, 23 dez).**
 
@@ -181,7 +181,7 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | Painel do mural | Aba Vila: população, homens, mulheres, crianças, adultos sem ofício e alinhamento; idosos desde a 4F; felicidade entra quando existir (Jean, 23 dez à noite). Aba Ofícios, **até a Casa de Ofícios existir**: contadores desde o começo e o + a partir de 25 moradores, só com gente livre. Sem − e sem cotas automáticas |
 | + do reprodutor | O jogo escolhe sozinho um adulto livre e um par compatível, e explica quando não há. **Feito assim na 4C, a confirmar com o Jean:** só o reprodutor precisa ser livre; o par pode ter qualquer ofício e continua trabalhando |
 | Praça | Um marco só (o mural), com ofícios, contadores e a cor da crise. Maquetes de comida e moradia depois da Alpha |
-| Fome | De noite o consumo continua, mas a penalidade não se agrava. Laranja abaixo de 5 min de comida faltando campo ou agricultor e abaixo de 2 com a produção bastando (Jean, 24 dez, no lugar de "sempre abaixo de 5"). O resto como em [crises](#crises-da-alpha). **Feito na 4D (24 dez)**, inclusive o clique no aviso que leva ao campo com problema ou à praça. **Desde 25 dez nenhum nível aparece na tela (Jean):** só o trigo na Árvore dos Desejos, com 10% ou menos da capacidade ou menos de 2 min guardados. |
+| Fome | De noite o consumo continua, mas a penalidade não se agrava. Laranja abaixo de 5 min de comida faltando campo ou agricultor e abaixo de 2 com a produção bastando (Jean, 24 dez, no lugar de "sempre abaixo de 5"). O resto como em [crises](#crises-da-alpha). **Feito na 4D (24 dez)**, inclusive o clique no aviso que leva ao campo com problema ou à praça. **Desde 25 dez nenhum nível aparece na tela (Jean):** só o trigo na Árvore dos Desejos, com menos de 2 min guardados, ou com 10% da capacidade quando isso dá menos de 5 min. |
 | Sono | Cansaço pelas horas acordado. Dormir recupera **aos poucos, pelo tempo dormido**: entrar e sair de casa não zera. Noite em casa zera; na praça, só a metade. Cansado boceja e fica um pouco mais lento; exausto **solta todas as reservas de trabalho** e dorme, até de dia. Criança também cansa e dorme, sem atrasar o crescimento. Fome e sono juntos nunca abaixo de 40% (Jean e GPTÉCO, 24 dez). Um dia comum não cansa ninguém. **Feito na 4E (24 dez).** Provisórios: cansado aos 20 min acordado, exausto aos 27,5; ritmo até 85%; quem dorme de dia em casa levanta com 10 min |
 | Visual | Mulheres, crianças e idosos simples, feitos em código, trocáveis pela arte do Higgsfield |
 | Desempenho | Medir cada rodada e o acumulado contra o fim da Fase 3, com 300 e 1.000 moradores |

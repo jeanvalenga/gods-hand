@@ -306,20 +306,20 @@ func testar_celeiro() -> void:
 	colher_tudo(v, c)
 	var celeiro: Node3D = v.celeiros.inicial
 	var s = v.celeiros.saldo(celeiro)
-	s.quantidade = 180
-	antes += 120
+	s.quantidade = 480
+	antes += 420
 	var tela := olhar(v, celeiro.position)
 	mexer(v, tela, false)
 	passos(v, 0.5)
 	conferir(tr("TRIGO_GUARDAR") in v.construcao.aviso.text, "Em cima do celeiro, o texto diz pra soltar (%s)" % v.construcao.aviso.text)
 	largar_em(v, celeiro.position)
-	conferir(s.quantidade == 200 and v.colheita.na_mao() == 15 and v.na_mao, "Guarda 20 e o que não coube fica na mão (%d)" % v.colheita.na_mao())
+	conferir(s.quantidade == 500 and v.colheita.na_mao() == 15 and v.na_mao, "Guarda 20 e o que não coube fica na mão (%d)" % v.colheita.na_mao())
 	conferir(is_equal_approx(v.segurado.get_meta("peso_lenha"), 0.5 * 15 / 35) and v.segurado.mesh == v.lenha.modelo_trigo(5), "O feixe na mão diminuiu junto")
 	conferir(tr("TRIGO_CELEIRO_CHEIO") in v.construcao.aviso.text, "E o texto avisa que encheu")
 	largar_em(v, celeiro.position)
 	conferir(v.colheita.na_mao() == 15 and trigo(v) == antes, "Celeiro cheio: continua tudo na mão")
 	s.quantidade = 5
-	antes -= 195
+	antes -= 495
 	largar_em(v, celeiro.position)
 	conferir(s.quantidade == 20 and v.segurado == null and no_chao(v).is_empty() and trigo(v) == antes, "Com vaga, guarda o resto e a mão fica livre")
 	conferir(v.deus.repetidos.get("colheita", 0.0) == 0.0, "Sem crise, o alinhamento não muda")
@@ -351,7 +351,7 @@ func testar_celeiro() -> void:
 		tela = v.camera.unproject_position(celeiro.position + Vector3.UP * 1.6)
 		mexer(v, tela, false)
 		atras += int(v.colheita.maduro(v.chao_do_quadro) != null)
-		s.quantidade = 200
+		s.quantidade = 500
 		botao(v, tela, true)
 		passos(v, 0.4, 0.0166)
 		s.quantidade = 20
@@ -363,12 +363,12 @@ func testar_celeiro() -> void:
 	# Arremessado, cai dentro do alcance do celeiro e entra; o que não cabe fica ao lado, fora do lote.
 	v.campos.mudar(c, Campos.DOURADO)
 	colher_tudo(v, c)
-	s.quantidade = 190
+	s.quantidade = 490
 	v.segurado.position = celeiro.position + Vector3(0, 5, 0)
 	v.iniciar_queda(Vector3(0.1, 0, 0))
 	passos(v, 3.0)
 	var pilha: Node3D = no_chao(v)[0] if not no_chao(v).is_empty() else null
-	conferir(s.quantidade == 200 and em_pilhas(v) == 25 and pilha != null and v.predio_embaixo(v.rotinas.plano(pilha.position)) == null, "Jogado no celeiro: guarda 10 e os 25 ficam ao lado dele")
+	conferir(s.quantidade == 500 and em_pilhas(v) == 25 and pilha != null and v.predio_embaixo(v.rotinas.plano(pilha.position)) == null, "Jogado no celeiro: guarda 10 e os 25 ficam ao lado dele")
 	await fechar(v)
 
 func testar_crise() -> void:
@@ -416,7 +416,7 @@ func testar_crise() -> void:
 		botao(v, tela, true)
 		botao(v, tela, false)
 	conferir(v.colheita.na_mao() == 35 and v.deus.alinhamento == 0, "Largar e pegar a pilha não rende alinhamento")
-	s.quantidade = 190
+	s.quantidade = 490
 	largar_em(v, v.celeiros.inicial.position)
 	var parte: int = v.deus.alinhamento
 	largar_em(v, v.celeiros.inicial.position)
@@ -699,7 +699,7 @@ func testar_sorteio() -> void:
 					12:
 						# Esvazia ou enche o celeiro.
 						var s = v.celeiros.saldo(v.celeiros.inicial)
-						var novo := randi_range(0, 200 - s.a_caminho)
+						var novo := randi_range(0, 500 - s.a_caminho)
 						esperado += novo - s.quantidade
 						s.quantidade = novo
 						acao = "celeiro"

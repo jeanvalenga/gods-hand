@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Fase 3 · Rodada 3B: celeiro e comida. Celeiro inicial pronto com 60, sacos na frente conforme a
-# comida, obra do celeiro (12 madeiras e 4 pedras, guarda 200), painel com a comida somada e a
+# comida, obra do celeiro (12 madeiras e 4 pedras, guarda 500), painel com a comida somada e a
 # população, nascimento só com comida, demolição levando a comida pros outros celeiros, save novo e
 # save de antes da 3B (ganha o celeiro com 60, no lugar livre mais perto se o dele estiver ocupado).
 const Arquivo = preload("res://arquivo.gd")
@@ -71,18 +71,18 @@ func testar() -> void:
 	quit(0 if sucesso else 1)
 
 func testar_sacos() -> void:
-	var esperado := {0: 0, 1: 1, 20: 1, 21: 2, 60: 3, 100: 5, 181: 10, 200: 10}
+	var esperado := {0: 0, 1: 1, 50: 1, 51: 2, 60: 2, 250: 5, 451: 10, 500: 10}
 	var ok := true
 	for q in esperado:
 		ok = ok and Celeiros.grupos(q) == esperado[q]
-	conferir(ok, "Um grupo de sacos a cada 20, arredondando pra cima (60 = 3, 100 = 5, 200 = 10)")
+	conferir(ok, "Um grupo de sacos a cada 50, arredondando pra cima (60 = 2, 250 = 5, 500 = 10)")
 
 func testar_inicial(mapa: int) -> void:
 	var v = await ilha(mapa)
 	var n: Node3D = v.celeiros.inicial
 	conferir(n != null and v.construcao.prontos.get(n) == "Celeiro", "Mapa %d: celeiro inicial pronto" % mapa)
-	conferir(v.celeiros.total() == 60 and v.celeiros.capacidade() == 200, "Mapa %d: começa com 60 de 200" % mapa)
-	conferir(visiveis(n) == 3, "Mapa %d: três grupos de sacos com 60" % mapa)
+	conferir(v.celeiros.total() == 60 and v.celeiros.capacidade() == 500, "Mapa %d: começa com 60 de 500" % mapa)
+	conferir(visiveis(n) == 2, "Mapa %d: dois grupos de sacos com 60" % mapa)
 	conferir(v.celeiros.lugar_ok(n.position, n.rotation.y, v.celeiros.lote_de(n)), "Mapa %d: lugar livre, plano, fora da praça e das ruas" % mapa)
 	var para_praca: Vector2 = v.construcao.CENTRO - Vector2(n.position.x, n.position.z)
 	var porta: Vector3 = n.global_basis.z.normalized()
@@ -118,10 +118,10 @@ func testar_obra_save_e_demolicao() -> void:
 	conferir(v.celeiros.saldo(novo).quantidade == 0 and visiveis(novo) == 0, "Celeiro novo começa vazio, sem sacos")
 	v.celeiros.saldo(novo).receber(50)
 	v.celeiros.exibir(novo)
-	conferir(v.celeiros.total() == 110 and v.celeiros.capacidade() == 400 and visiveis(novo) == 3, "Dois celeiros somam 110 de 400")
+	conferir(v.celeiros.total() == 110 and v.celeiros.capacidade() == 1000 and visiveis(novo) == 1, "Dois celeiros somam 110 de 1000")
 	v.rotinas.atualizar_painel()
 	conferir("Comida  110" in v.rotinas.painel.text, "Painel mostra a comida somada")
-	conferir(v.celeiros.saldo(novo).receber(500) == 350 and v.celeiros.saldo(novo).quantidade == 200, "Celeiro guarda no máximo 200")
+	conferir(v.celeiros.saldo(novo).receber(500) == 50 and v.celeiros.saldo(novo).quantidade == 500, "Celeiro guarda no máximo 500")
 	v.celeiros.saldo(novo).quantidade = 50
 	v.celeiros.exibir(novo)
 	# Save: gravar, ler e abrir numa ilha nova, sem duplicar celeiro nem comida.
@@ -138,13 +138,13 @@ func testar_obra_save_e_demolicao() -> void:
 	conferir(w.celeiros.total() == 125 and w.celeiros.saldo(w.celeiros.inicial).quantidade == 75, "Volta com a comida de cada um (75 + 50)")
 	conferir(w.celeiros.inicial.transform.is_equal_approx(v.celeiros.inicial.transform), "Celeiro inicial no mesmo lugar")
 	var outro: Node3D = w.celeiros.locais.keys().filter(func(n): return n != w.celeiros.inicial)[0]
-	conferir(visiveis(outro) == 3 and visiveis(w.celeiros.inicial) == 4, "Sacos certos depois de carregar")
+	conferir(visiveis(outro) == 1 and visiveis(w.celeiros.inicial) == 2, "Sacos certos depois de carregar")
 	# Saves estragados não abrem.
 	var ruim := lido.duplicate(true)
 	Arquivo.cidade_do_jogador(ruim).celeiro_inicial.comida = 999
 	var caminho_ruim := "user://teste-celeiro-ruim-%d.save" % Time.get_ticks_usec()
 	Arquivo.gravar(caminho_ruim, ruim)
-	conferir(Arquivo.ler(caminho_ruim).is_empty(), "Comida acima de 200 no save não abre")
+	conferir(Arquivo.ler(caminho_ruim).is_empty(), "Comida acima de 500 no save não abre")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho_ruim))
 	# Martelo: a comida vai pro celeiro inicial (75 + 50 cabe) e o celeiro sai da lista.
 	var alvo: Dictionary = w.construcao.demolicao.alvo_em(outro.position)

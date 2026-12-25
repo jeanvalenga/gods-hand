@@ -228,7 +228,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARV-02 | Uns 5 min sem construir templo → ninguém reza | Auto OK 25/12 (desejos_test) | |
 | ARV-03 | Menu, aba Fé → templo por 20 madeiras e 12 pedras; pronto, a vila reza nele e ele brilha de noite | Auto OK 25/12 (desejos_test) | Ver a obra subindo |
 | ARV-04 | Tentar um segundo templo → molde vermelho dizendo que já tem um | Auto OK 25/12 (desejos_test) | |
-| ARV-05 | Deixar a comida baixar a 10% do que cabe nos celeiros (ou menos de 2 min) → um aldeão vai até a árvore e o feixe de trigo aparece; nada de aviso na tela; sai com 20% e 4 min | Auto OK 25/12 (desejos_test) | Ver se dá pra notar e se dá tempo de agir |
+| ARV-05 | Deixar a comida baixar a menos de 5 min (vila pequena) ou a 10% do que cabe nos celeiros; com mais de 100 moradores num celeiro só, a menos de 2 min → um aldeão vai até a árvore e o feixe de trigo aparece; nada de aviso na tela; sai com 10 min guardados, ou 20% do que cabe e 4 min | Auto OK 25/12 (desejos_test) | Ver se dá pra notar e se dá tempo de agir |
 | ARV-06 | Ter gente sem casa → aparece a casinha; construir → ela sai e a árvore floresce | Auto OK 25/12 (desejos_test) | |
 | ARV-07 | Comida sobrando, campos bastando e todos com casa → aparece o berço; nascem as crianças → floresce | Auto OK 25/12 (desejos_test) | |
 | ARV-08 | Parar a mão em cima de um enfeite → diz o que a vila quer, sem número | Auto OK 25/12 (desejos_test) | |
@@ -284,19 +284,20 @@ Dia de 20 min em 1×: amanhecer 2, dia 11, entardecer 2, noite 5. Partida nova c
 
 ## Celeiro e comida (Fase 3 · 3B, 22/12)
 
-Comida fica nos celeiros (200 cada). A ilha começa com um celeiro pronto com 60 na frente da praça. Nesta rodada a comida ainda não cai (consumo na 3E).
+Comida fica nos celeiros (500 cada desde 25 dez, eram 200). A ilha começa com um celeiro pronto com 60 na frente da praça. Nesta rodada a comida ainda não cai (consumo na 3E).
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| CEL-01 | Partida nova → celeiro pronto logo fora da frente da praça, porta virada pra ela; galpão mais largo e baixo que as casas, base de pedra, telhado terracota, espiga dourada no frontão; 3 grupos de sacos nas baias da frente | Auto OK 22/12 (celeiro_test) | Conferir na tela se lê como celeiro de longe |
+| CEL-01 | Partida nova → celeiro pronto logo fora da frente da praça, porta virada pra ela; galpão mais largo e baixo que as casas, base de pedra, telhado terracota, espiga dourada no frontão; 2 grupos de sacos nas baias da frente (um a cada 50) | Auto OK 22/12 (celeiro_test) | Conferir na tela se lê como celeiro de longe |
 | CEL-02 | Painel da cidade mostra "Comida 60" e "População X/Y"; mouse em cima do painel → linha com adultos, crianças (0 por enquanto) e vagas livres | Auto OK 22/12 (celeiro_test) | |
-| CEL-03 | Mão em cima do celeiro → dica "Celeiro • Comida 60/200" | Não conferido | |
+| CEL-03 | Mão em cima do celeiro → dica "Celeiro • Comida 60/500" | Não conferido | |
 | CEL-04 | Construir um celeiro (botão Celeiro, 12 madeira · 4 pedra) → obra por estágios como as outras; pronto começa vazio, sem sacos; o painel soma os dois | Auto OK 22/12 (celeiro_test) | Conferir os estágios da obra na tela |
 | CEL-05 | Martelo no celeiro construído → a comida vai pro celeiro inicial se couber (a dica diz quanto vai e quanto se perde); o celeiro inicial não pode ser demolido | Auto OK 22/12 (celeiro_test) | |
 | CEL-06 | Salvar e carregar com dois celeiros → mesmos lugares, mesma comida, sacos certos, nada duplicado | Auto OK 22/12 (celeiro_test) | |
 | CEL-07 | Abrir um save de antes da 3B → celeiro aparece com 60; se já tinha casa, obra, estrada ou pilha no lugar, ele vai pro lugar livre mais perto | Auto OK 22/12 (celeiro_test) | Conferir no save de verdade do Jean |
 | CEL-08 | Comida em 0 (teste) → nenhum aviso na tela, o painel mostra Comida 0, nenhuma gravidez começa; com comida volta ao normal | Auto OK 25/12 (celeiro_test) | |
 | CEL-09 | Barra de baixo → Estrada, Campo de trigo e Demolir na fileira de cima (3C); Casa, Santuário, Totem, Armazém e Celeiro embaixo, sem encostar nos milagres | Não conferido | Conferir em 960×540 e 1920×1080. Sai quando entrar o menu de construções (3C.1) |
+| CEL-10 | Abrir um save de antes dos 500 → a comida de cada celeiro é a mesma, agora com lugar pra mais, e os sacos diminuem na frente porque cada grupo vale 50 | Auto OK 25/12 (celeiro_test) | |
 
 ## Campo de trigo (Fase 3 · 3C, 22/12)
 
@@ -318,7 +319,7 @@ Desde a 4A (23/12) só agricultor ceifa o dourado, leva o trigo ao celeiro e pla
 | CMP-11 | Seguir quem leva trigo → feixes nas costas, vai até a porta do celeiro e entrega de frente pra ela; painel e sacos sobem; 35 por campo no total | Auto OK 23/12 (plantio_test) | Conferir os feixes nas costas de perto e de longe |
 | CMP-12 | Quatro campos maduros com 5 agricultores → cada campo ganha um antes de algum ganhar o segundo; os outros ofícios não vão pro campo | Auto OK 23/12 (plantio_test) | |
 | CMP-13 | Anoitecer com um ceifando e outro levando → quem ceifa para e vai pra casa, quem leva termina a entrega; de manhã a colheita continua de onde parou | Auto OK 23/12 (plantio_test) | |
-| CMP-14 | Celeiro com 200/200 → o trigo fica em feixes no campo e a dica diz "celeiros cheios"; o campo é plantado de novo; com espaço, os feixes vão pro celeiro | Auto OK 23/12 (plantio_test) | |
+| CMP-14 | Celeiro com 500/500 → o trigo fica em feixes no campo e a dica diz "celeiros cheios"; o campo é plantado de novo; com espaço, os feixes vão pro celeiro | Auto OK 23/12 (plantio_test) | |
 | CMP-15 | Cercar a porta do celeiro com casas → a entrega usa outro lado dele; celeiro todo fechado → o trigo volta pro campo, a dica avisa e ninguém fica parado na rua com feixe nas costas; cercar o campo → a dica diz que ninguém chega | Auto OK 23/12 (plantio_test) | Fazer com casas de verdade |
 | CMP-16 | Salvar no meio da colheita com alguém levando trigo e carregar → mesmo ponto da colheita, mesmos feixes, a pessoa volta com o trigo e entrega | Auto OK 23/12 (plantio_test) | |
 | CMP-17 | Martelo no campo com feixes → a dica diz quanto vai pros celeiros; martelo no celeiro de destino → quem levava segue pra outro | Auto OK 23/12 (plantio_test) | |

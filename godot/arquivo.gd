@@ -647,7 +647,7 @@ static func familia_valida(p: Dictionary) -> bool:
 static func familias_validas(d) -> bool:
 	return d is Dictionary and d.get("proximo") is int and ["sem_saida", "secreta", "saida"].all(func(chave): return d.get(chave) is float and is_finite(d[chave]))
 
-# 3B: {comida: int de 0 a 200}.
+# 3B: {comida: int de 0 a 500}.
 static func comida_valida(d) -> bool:
 	return d is Dictionary and d.get("comida") is int and d.comida >= 0 and d.comida <= preload("res://celeiros.gd").CAPACIDADE
 

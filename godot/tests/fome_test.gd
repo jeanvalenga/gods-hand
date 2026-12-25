@@ -227,7 +227,7 @@ func testar_velocidade() -> void:
 	for i in 6:
 		c.comer(1.0)
 	conferir(c.alerta() == "" and c.crise, "Aviso apagado com 5 min guardados: ainda é a mesma crise")
-	comida(v, 200)
+	comida(v, 500)
 	for i in 61:
 		c.comer(1.0)
 	conferir(not c.crise and v.ritmo == 3, "Celeiro cheio: a crise acabou")

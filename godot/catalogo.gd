@@ -96,7 +96,7 @@ static func predios() -> Dictionary[String, Ficha]:
 	totem.permite_oracao = true
 	var armazem := Ficha.new(Vector2i(10,4),4.2,120,"",criar_armazem)
 	armazem.escala = Escala.ARMAZEM
-	# 3B (plano da Fase 3, 22 dez): celeiro por 12 madeiras e 4 pedras, guarda 200 de comida.
+	# 3B (plano da Fase 3, 22 dez): celeiro por 12 madeiras e 4 pedras, guarda 500 de comida.
 	var celeiro := Ficha.new(Vector2i(12, 4), CELEIRO_RAIO, 100, "", criar_celeiro)
 	celeiro.pontos["entrada"] = ^"Entrada"
 	# Recanto do Tutu (Jean, 25 dez): básico, liberado desde o começo, um por cidade. Barato, entre a casa e o celeiro.
