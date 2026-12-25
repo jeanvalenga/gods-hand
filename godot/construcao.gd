@@ -2393,6 +2393,39 @@ func restaurar(d: Dictionary) -> void:
 	instalar()
 	cancelar()
 	var obra: Dictionary = historico.back()
+# Refaz a malha de uma estrada já posta, sem mexer no andamento dela. As que vieram depois não contam, como no dia em que
+# ela foi feita e como ao abrir o save: foram recortadas por ela, e se ela também fosse por elas sobraria um buraco.
+func redesenhar_estrada(o: Dictionary) -> void:
+	var todas := vias
+	# As ruas do mapa (que têm "terra") e as estradas construídas antes desta.
+	var antes: Array[Dictionary] = todas.filter(func(r): return r.has("terra"))
+	for outra in historico:
+		if is_same(outra, o):
+			break
+		for grupo in outra.get("vias", []):
+			antes.append_array(grupo)
+	selecionar("Estrada")
+	trilha = o.trilha.duplicate()
+	inicio = trilha[0]
+	fim = trilha[trilha.size() - 1]
+	vias = antes
+	desenhar_faixa()
+	vias = todas
+	for grupo in o.vias:
+		for via in grupo:
+			via.nivel = nivel_novo
+	o.cobra = cobra.duplicate()
+	o.superficies = superficies.duplicate()
+	var faixa: MeshInstance3D = o.modelo.get_child(0)
+	faixa.mesh = molde.get_child(0).mesh
+	for k in o.trechos:
+		if o.superficies[k] >= 0:
+			faixa.set_surface_override_material(o.superficies[k], o.pisos[k])
+	vila.paisagem.proibir_piso(faixa, o.superficies)
+	if o not in obras:
+		preload("res://cenario_lotes.gd").unir_estrada(faixa, ladrilho_da_praca())
+	cancelar()
+
 	if obra.tipo != "Estrada":
 		# Saves anteriores já cobraram a obra inteira na confirmação.
 		obra.entregue = d.get("entregue",obra.custo).duplicate()

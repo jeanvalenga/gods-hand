@@ -650,6 +650,8 @@ func esvaziar_armazem(n: Node3D) -> void:
 		m.entrega = null
 		if m.carga > 0 or m.madeira > 0:
 			locais.despachar(m)
+		# O que sobra fica no lugar dela na ordem de construção: quem veio depois foi recortado por ela.
+		var vez: int = c.historico.find(o)
 		else:
 			m.esperar()
 
@@ -657,7 +659,8 @@ func esvaziar_armazem(n: Node3D) -> void:
 # TOCO some junto), e as estradas que encostavam nos pontos cortados são refeitas, para o cruzamento
 # que perdeu um braço virar curva ou reta e a ponta cortada ficar com o acabamento de ponta livre.
 func demolir_pedacos(pedacos: Array, volta: Dictionary) -> void:
-	var pontas_cortadas := []
+	var tirados := []
+	var partes := []
 	var meio = null
 	for pedaco in pedacos:
 		var o: Dictionary = pedaco.obra
@@ -669,28 +672,30 @@ func demolir_pedacos(pedacos: Array, volta: Dictionary) -> void:
 		var tirado: PackedVector2Array = c.parte_da_trilha(o.trilha, de, ate)
 		if meio == null and tirado.size() >= 1:
 			var centro: Array = c.ponto_da_trilha(tirado, 0.5)
+# A estrada passa perto o bastante do trecho tirado para ter sido recortada por ele, com o canto da junção?
+func encosta_na_trilha(o: Dictionary, tirado: PackedVector2Array) -> bool:
+	if tirado.size() < 2:
+		return false
+	var alcance: float = 2.0 * c.MEIA_LARGURA + c.RAIO_CANTO + 1.0
+	return c.amostras(o.trilha).any(func(a): return c.distancia_da_trilha(a[0], tirado) <= alcance)
+
 			meio = v.solo_em(Vector3(centro[0].x, 0, centro[0].y))
-		pontas_cortadas.append(tirado)
+		tirados.append(tirado)
 		var dados := dados_da_estrada(o)
 		tirar_estrada(o)
 		for parte in [[0.0, de], [ate, comprimento]]:
 			if parte[1] - parte[0] < TOCO:
 				continue
 			restaurar_parte(dados, parte[0], parte[1])
-	# Quem encostava no que saiu é refeito (recorte e cantos de junção do jeito novo).
-	var refazer := []
+			partes.append(c.historico.pop_back())
+			c.historico.insert(vez, partes.back())
+			vez += 1
+	# Jean, 25 dez: o cruzamento ficava com um buraco. Cada estrada é recortada só pelas que vieram antes dela, então
+	# quem foi recortado pelo que saiu (encostando pela ponta ou passando direto) é redesenhado, e as partes também.
+	# Só a malha muda: progresso, madeira paga, quem trabalha nela e os caminhos das casas ficam como estão.
 	for o in estradas():
-		var t: PackedVector2Array = o.trilha
-		for tirado in pontas_cortadas:
-			if tirado.size() < 2:
-				continue
-			for ponta in [t[0], t[t.size() - 1]]:
-				if c.distancia_da_trilha(ponta, tirado) <= c.MEIA_LARGURA + 0.6 and o not in refazer:
-					refazer.append(o)
-	for o in refazer:
-		var dados := dados_da_estrada(o)
-		tirar_estrada(o)
-		restaurar_parte(dados, 0.0, c.comprimento_da_trilha(dados.trilha))
+		if o in partes or tirados.any(func(t): return encosta_na_trilha(o, t)):
+			c.redesenhar_estrada(o)
 	c.atualizar_caminhos()
 	if meio != null and volta.madeira > 0:
 		v.lenha.criar(meio, volta.madeira)
