@@ -295,7 +295,8 @@ func testar_morte() -> void:
 	g[0].nasceu = v.ciclo.simulado - g[0].morte_com + 2.0
 	var pedra := func(): return v.armazens.total("pedra") + v.lenha.pilhas.values().filter(func(s): return s.tipo == "pedra").reduce(func(a, s): return a + s.quantidade, 0)
 	var tinha: int = pedra.call()
-	var caixas: int = v.caixas.size()
+	var antes: Array = v.caixas.keys()
+	var caixas: int = antes.size()
 	var corpo: Node3D = g[0].corpo
 	var onde := ""
 	for i in 1500:
@@ -307,7 +308,9 @@ func testar_morte() -> void:
 	await process_frame
 	conferir(not is_instance_valid(corpo) and pedra.call() == tinha + 3, "O corpo some e a carga fica na vila")
 	conferir(g[5].par == null and g[5].luto_ate > v.ciclo.simulado and f.recado == tr("MORREU"), "Quem fica está de luto, e a vila avisa (%s)" % f.recado)
-	conferir(r.moradores.size() == 9 and v.caixas.size() == caixas - 1, "Sai de todas as listas")
+	# A carga pode ter virado uma pilha nova no caminho, que também tem caixa.
+	var novas: int = v.caixas.keys().filter(func(n): return n not in antes).size()
+	conferir(r.moradores.size() == 9 and v.caixas.size() - novas == caixas - 1, "Sai de todas as listas")
 	# Agricultor: o aviso diz.
 	v.oficios.dar(g[1], Oficios.AGRICULTOR)
 	idoso(v, g[1], 1.0)
