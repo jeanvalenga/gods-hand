@@ -2,7 +2,7 @@ extends RefCounted
 
 # A praça da vila (ideia 25): onde fica, o giro e a forma. Mora na cidade (cidade.praca), e toda conta que
 # depende da forma dela sai daqui. Nada fora deste arquivo compara com os lados da praça.
-# Quadrada: a dos mapas 1, 2 e 3, com a rua de pedra atravessando. Redonda: a da praça nova, sem uso no jogo ainda.
+# Quadrada: a dos mapas 1, 2 e 3, com a rua de pedra atravessando. Redonda: a do mapa 4 (partida nova), que vai no save.
 # "Plano da praça" (uv) é o chão visto do centro dela, desgirado: u ao longo da rua de pedra, v de través.
 
 const Escala = preload("res://escala.gd")
@@ -18,6 +18,8 @@ const RUA_DE_PEDRA := [-46.0, 46.0, 5.0]
 # Praça redonda: o contorno é um polígono por dentro do círculo (sobra de 2 cm em 9 m de raio), pra estrada
 # recortada por ele entrar por baixo do piso, sem vão.
 const LADOS := 48
+const MAPA_DA_REDONDA := 4
+const RAIO_DA_NOVA := 9.0
 
 var centro := CENTRO_DO_MAPA
 var giro := GIRO_DO_MAPA
@@ -29,6 +31,8 @@ var raio := 0.0
 var rua := 0.0
 
 static func do_mapa(mapa: int) -> RefCounted:
+	if mapa >= MAPA_DA_REDONDA:
+		return redonda(CENTRO_DO_MAPA, RAIO_DA_NOVA)
 	var escala := Escala.PRACA if mapa >= 2 else 1.0
 	var nova: RefCounted = new()
 	nova.area = Rect2(ANTIGA.position * escala, ANTIGA.size * escala)
@@ -42,6 +46,18 @@ static func redonda(onde: Vector2, de_raio: float, girada := GIRO_DO_MAPA) -> Re
 	nova.giro = girada
 	nova.area = Rect2(-Vector2.ONE * de_raio, Vector2.ONE * 2.0 * de_raio)
 	return nova
+
+# --- Save (só a redonda: a quadrada sai do número do mapa) ---------------------------------------------
+
+func dados() -> Dictionary:
+	return {centro = centro, giro = giro, raio = raio} if raio > 0.0 else {}
+
+static func valida(d: Variant) -> bool:
+	return d is Dictionary and d.get("centro") is Vector2 and d.centro.is_finite() and d.centro.length() < 150.0 \
+		and d.get("giro") is float and is_finite(d.giro) and d.get("raio") is float and d.raio >= 6.0 and d.raio <= 20.0
+
+static func de_dados(d: Dictionary) -> RefCounted:
+	return redonda(d.centro, d.raio, d.giro)
 
 # A do mapa 1, no tamanho de antes da escala B: assentos e folgas próprios.
 func antiga() -> bool:
@@ -166,6 +182,21 @@ func contorno() -> PackedVector2Array:
 
 # --- Gente na praça --------------------------------------------------------------------------------
 
+# Onde nascem os três primeiros aldeões, longe da árvore do meio.
+func primeiros() -> Array:
+	if raio > 0.0:
+		return [0.9, 1.6, 2.3].map(func(a): return lugar(a, raio - 2.4))
+	return [Vector2.ZERO, Vector2(3, -2), Vector2(-3, 2)].map(func(q): return centro + q)
+
+# Um ponto no mundo pelo rumo (0 = o +u do plano da praça, crescendo pro +v) e a distância do centro.
+func lugar(rumo: float, longe: float) -> Vector2:
+	return mundo(Vector2.from_angle(rumo) * longe)
+
+# O giro (rotation.y) de um modelo em `p` com a frente (+Z) virada pro centro.
+func virado(p: Vector2) -> float:
+	var d := p.direction_to(centro)
+	return atan2(d.x, d.y)
+
 # Um ponto qualquer dela, a pelo menos `folga` da beira.
 func sorteio(folga: float) -> Vector2:
 	if raio > 0.0:
@@ -186,7 +217,7 @@ func celulas() -> Array[Vector2i]:
 
 # Lugares dos sem-teto, no plano da praça, na ordem em que enchem: os de fora primeiro, a 1,5 m da beira.
 # Mapa 1: 10 por fileira a 2,8 m. Mapas 2 e 3: fileiras a `passo`, fora da rua de pedra, alternando a frente
-# e o fundo. Redonda: rodas a `passo`, da beira pro meio. Quem chama tira os que caem em construção.
+# e o fundo. Redonda: rodas da beira (a 1,1 m dela) pro meio, juntas o bastante pra caberem três em volta da árvore. Quem chama tira os que caem em construção.
 func assentos(passo: float) -> Array[Vector2]:
 	var lista: Array[Vector2] = []
 	if antiga():
@@ -195,12 +226,12 @@ func assentos(passo: float) -> Array[Vector2]:
 				lista.append(Vector2(-12.6 + k * 2.8, v))
 		return lista
 	if raio > 0.0:
-		var r := raio - 1.5
+		var r := raio - 1.1
 		while r >= passo:
 			var gente := int(TAU * r / passo)
 			for k in gente:
 				lista.append(Vector2.from_angle(TAU * k / gente) * r)
-			r -= passo
+			r -= passo - 0.05
 		return lista
 	var miolo := area.grow(-1.5)
 	var linhas := []

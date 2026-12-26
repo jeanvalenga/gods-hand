@@ -361,6 +361,9 @@ func ja_faz(m, oficio: String) -> bool:
 # No plano da cidade: na praça, abaixo da rua de pedra, longe do depósito, do celeiro e do poço nos dois mapas.
 # No mapa novo cai em cima de um assento dos sem-teto (rotinas.assentos_da_praca): assim só toma esse um.
 const LUGAR := Vector2(3.143, 5.286)
+# Na praça redonda: rumo e distância da beira, com um lado virado pra árvore e o outro pra quem chega. Longe da beira o
+# bastante pra não segurar a ponta de uma estrada.
+const LUGAR_NA_REDONDA := Vector2(1.18, -2.1)
 const MEIO_LOTE := 0.45
 const ALCANCE := 1.3
 const ALTURA := Marco.ALTURA
@@ -370,9 +373,10 @@ func criar_marco() -> void:
 	marco.name = "Marco"
 	marco.mesh = Marco.malha()
 	var uv := LUGAR * (Escala.PRACA if v.mapa >= 2 else 1.0)
-	var p: Vector2 = v.cidade.praca.mundo(uv)
+	var praca = v.cidade.praca
+	var p: Vector2 = praca.mundo(uv) if praca.raio == 0.0 else praca.lugar(LUGAR_NA_REDONDA.x, praca.raio + LUGAR_NA_REDONDA.y)
 	marco.position = Vector3(p.x, v.get_node("Deposito").position.y, p.y)
-	marco.rotation.y = v.cidade.praca.giro
+	marco.rotation.y = praca.giro if praca.raio == 0.0 else praca.virado(p) + PI
 	v.add_child(marco)
 	v.fixos.append(lote_do_marco(marco.position))
 

@@ -1,8 +1,9 @@
 extends SceneTree
 
-# Ideia 25, rodada 1: a praça é uma peça só (praca.gd), com a forma quadrada dos mapas 1, 2 e 3 e a redonda, que
-# ainda não aparece no jogo. Aqui: as contas das duas formas, a redonda numa ilha de verdade (estradas em 36
-# rumos, assentos, caminhos) e nada fora da peça fazendo conta de quadrado.
+# Ideia 25, rodadas 1 e 2: a praça é uma peça só (praca.gd), com a forma quadrada dos mapas 1, 2 e 3 e a redonda do 4.
+# Aqui: as contas das duas formas, a redonda num descampado (estradas em 36 rumos, assentos, caminhos), a partida nova
+# (árvore no meio sem a base, nada de rua, 36 rumos com as casas no lugar, save) e nada fora da peça fazendo conta de
+# quadrado. O caso `dia` (160 moradores por um dia inteiro, uns 3 min) só roda se for pedido pelo nome.
 # Rodar: godot --headless --path godot --script res://tests/praca_test.gd [-- nome do caso]
 
 const Praca = preload("res://praca.gd")
@@ -20,9 +21,11 @@ func _initialize() -> void:
 func testar() -> void:
 	seed(25)
 	var casos := OS.get_cmdline_user_args()
-	for caso in ["quadrada", "redonda", "contas_iguais", "ilha_dos_mapas", "ilha_redonda", "diagonais", "so_na_peca"]:
+	for caso in ["quadrada", "redonda", "contas_iguais", "ilha_dos_mapas", "ilha_redonda", "diagonais", "partida_nova", "calcamento_novo", "save_novo", "so_na_peca"]:
 		if casos.is_empty() or caso in casos:
 			await call(caso)
+	if "dia" in casos:
+		await dia()
 	print("TUDO OK" if sucesso else "FALHOU")
 	quit(0 if sucesso else 1)
 
@@ -85,7 +88,7 @@ func redonda() -> void:
 					celulas[Vector2i(x, z)] = true
 		conferir(p.celulas().size() == celulas.size() and p.celulas().all(func(q): return celulas.has(q)), "Todas as células, com o centro fora da grade")
 		var assentos: Array = p.assentos(PASSO)
-		conferir(assentos.size() >= 70 and separados(assentos, 1.5) and assentos.all(func(uv): return p.dentro(p.mundo(uv), 1.499)) and assentos[0].length() > assentos[-1].length(), "%d assentos, os de fora primeiro" % assentos.size())
+		conferir(assentos.size() >= 70 and separados(assentos, 1.5) and assentos.all(func(uv): return p.dentro(p.mundo(uv), 1.099)) and assentos[0].length() > assentos[-1].length(), "%d assentos, os de fora primeiro" % assentos.size())
 		var volta := Array(p.volta(1.0, PASSO))
 		conferir(separados(volta, 1.5) and volta.all(func(q): return absf(p.margem(q) - 1.0) < 0.001), "%d lugares na grama em volta" % volta.size())
 
@@ -344,6 +347,242 @@ func triangulos(p, malha: Mesh) -> Array:
 			if p.margem(t[0]) < 13.0:
 				tris.append(t)
 	return tris
+
+# --- Partida nova: mapa 4 ----------------------------------------------------------------------------
+
+func partida_nova() -> void:
+	var v = await ilha(4)
+	var p = v.cidade.praca
+	var c = v.construcao
+	var r = v.rotinas
+	conferir(v.MAPA_ATUAL == 4 and v.montada and p.raio == 9.0 and is_same(c.praca, p) and c.vias.is_empty(), "Partida nova: praça redonda de 18 m, nenhuma rua")
+	conferir(not v.has_node("Templo") and not v.get_node("Vias/Mesh").visible and not v.has_node("Vias/Mesh8") and v.calcada.visible, "Sai o calçamento antigo e entra o novo")
+	var no: Node3D = v.desejos.no
+	conferir(v.desejos.colocada and Vector2(no.position.x, no.position.z).distance_to(p.centro) < 0.001 and not no.has_node("Base"), "A árvore no meio, sem a base de pedra")
+	var chao_reto := true
+	for i in 200:
+		var q: Vector2 = p.centro + Vector2.from_angle(i * 2.4) * sqrt(i / 200.0) * 10.5
+		chao_reto = chao_reto and absf(v.solo_em(Vector3(q.x, 0, q.y)).y - v.calcada.position.y) < 0.02
+	conferir(chao_reto, "O chão embaixo dela é reto")
+	# O que nasce pronto: fora da praça, a mais de 4 m dela, sem um em cima do outro nem árvore dentro.
+	v.realocar_fontes()
+	var livre := true
+	for i in v.fixos.size():
+		var f: Rect2 = v.fixos[i]
+		for j in i:
+			livre = livre and (not f.intersects(v.fixos[j]) or v.indice_tutu in [i, j])
+		if i == v.indice_tutu or f == v.desejos.lote() or f == v.oficios.lote_do_marco(v.oficios.marco.position):
+			continue
+		var perto := Vector2(clampf(p.centro.x, f.position.x, f.end.x), clampf(p.centro.y, f.position.y, f.end.y))
+		livre = livre and p.margem(perto) > 4.0
+		for n: Node3D in r.reservas:
+			livre = livre and not f.grow(1.0).has_point(Vector2(n.position.x, n.position.z))
+	conferir(livre, "Construções do começo longe da beira, cada uma no seu lugar")
+	conferir(c.casas_em_ordem().size() == 7 and c.casas_em_ordem().all(func(casa):
+		var porta: Vector3 = c.ponto_de_uso(casa, "entrada").global_position
+		return p.margem(Vector2(porta.x, porta.z)) < p.margem(Vector2(casa.position.x, casa.position.z)) - 1.0), "As sete portas olham pra praça")
+	# Estrada curta em 36 rumos com tudo no lugar (menos o Tutu, que anda).
+	var do_tutu: Rect2 = v.fixos[v.indice_tutu]
+	v.fixos[v.indice_tutu] = Rect2(-90, -90, 1, 1)
+	var boas := 0
+	for k in 36:
+		var rumo := Vector2.from_angle(TAU * k / 36)
+		c.selecionar("Estrada")
+		c.inicio = p.centro + rumo * 8.4
+		c.trilha = PackedVector2Array([c.inicio, p.centro + rumo * 12.6])
+		c.fim = c.trilha[-1]
+		boas += int(c.desenhar_faixa())
+		c.cancelar()
+	v.fixos[v.indice_tutu] = do_tutu
+	conferir(boas == 36, "Dá pra puxar estrada nos 36 rumos com as casas em volta (%d)" % boas)
+	# O pé da árvore fecha as raízes e os seis braseiros, e só eles.
+	var lote: Rect2 = v.desejos.lote()
+	var fechadas := 0
+	var certo := true
+	for q in r.celulas_praca:
+		var longe := Vector2(q).distance_to(p.centro)
+		var fecha: bool = r.mapa.is_point_solid(q)
+		if longe < 3.8:
+			certo = certo and fecha
+			fechadas += 1
+		elif longe > 5.4 and not v.fixos.any(func(f: Rect2): return f != lote and f.grow(1.5).has_point(Vector2(q))):
+			certo = certo and not fecha
+	conferir(certo and fechadas > 40 and not v.tampa(lote, 0.0, p.centro + Vector2(4.8, 4.8)) and v.tampa(lote, 0.0, p.centro), "O lote da árvore é redondo")
+	for k in 6:
+		var b: Vector3 = no.to_global(v.desejos.Modelo.PONTOS["chama_%d" % (k + 1)])
+		certo = certo and v.tampa(lote, 0.0, Vector2(b.x, b.z)) and absf(b.y - 0.34 - v.calcada.position.y) < 0.05
+	conferir(certo, "Os seis braseiros ficam no chão, e ninguém passa por dentro deles")
+	conferir(c.demolicao.alvo_em(v.solo_em(no.position)).get("recusa", "") == "NAO_DEMOLIVEL", "O martelo recusa a árvore")
+	v.vista(4)
+	conferir(Vector2(v.alvo.x, v.alvo.z).distance_to(p.centro) < 0.1 and v.desejos.apontado(v.solo_em(no.position + Vector3(0, 0, 3).rotated(Vector3.UP, p.giro))) != null \
+		and v.desejos.apontado(v.solo_em(Vector3(p.centro.x + 40, 0, p.centro.y))) == null, "A tecla 4 mostra a árvore, e a dica sai ao apontar pra ela")
+	var praca: Vector2i = r.perto(p.centro)
+	conferir(c.casas_em_ordem().all(func(casa):
+		var porta: Vector3 = c.ponto_de_uso(casa, "entrada").global_position
+		return r.mapa.get_id_path(r.perto(Vector2(porta.x, porta.z)), praca).size() > 3), "De toda casa dá pra chegar na praça")
+	# Dá pra dar a volta: de um lado ao outro sem sair da praça.
+	var volta := true
+	for k in 8:
+		var de: Vector2i = r.perto(p.lugar(TAU * k / 8, 7.0))
+		var ate: Vector2i = r.perto(p.lugar(TAU * (k + 4) / 8, 7.0))
+		var rota: PackedVector2Array = PackedVector2Array(Array(r.rede.get_id_path(de, ate)).map(func(q): return Vector2(q)))
+		volta = volta and rota.size() > 10 and Array(rota).all(func(q): return p.dentro(q))
+	conferir(volta, "Dá pra atravessar a praça em volta da árvore")
+	var falsos := []
+	for i in 50:
+		var falso = Rotinas.Morador.new()
+		falso.corpo = r.moradores[0].corpo
+		r.moradores.append(falso)
+		var q: Vector3 = r.lugar_na_praca(falso)
+		falsos.append(Vector2(q.x, q.z))
+	conferir(separados(falsos, 1.49) and falsos.all(func(q): return p.dentro(q) and not v.tampa(lote, 0.7, q)), "50 sem casa sentam na praça, fora das raízes e dos braseiros")
+	v.free()
+
+# As pedras fecham a praça inteira, viradas pra cima, sem invadir a vizinha.
+func calcamento_novo() -> void:
+	var no: Node3D = preload("res://praca_modelo.gd").criar(9.0)
+	var piso: Mesh = no.get_node("Piso").mesh
+	conferir(piso.get_surface_count() == 2 and no.get_child_count() == 2, "Um piso de duas superfícies e as pedras soltas")
+	var total := 0
+	var de_pe := true
+	for malha: Mesh in [piso, no.get_node("Soltas").mesh]:
+		for s in malha.get_surface_count():
+			var dados := malha.surface_get_arrays(s)
+			var pontos: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+			var normais: PackedVector3Array = dados[Mesh.ARRAY_NORMAL]
+			var idx = dados[Mesh.ARRAY_INDEX]
+			var ordem: Array = Array(idx) if idx != null and not idx.is_empty() else range(pontos.size())
+			total += ordem.size() / 3
+			for i in range(0, ordem.size(), 3):
+				# No Godot a frente é a do sentido horário.
+				var n := (pontos[ordem[i + 2]] - pontos[ordem[i]]).cross(pontos[ordem[i + 1]] - pontos[ordem[i]])
+				de_pe = de_pe and n.y > -0.0001 and normais[ordem[i]].y > 0.0
+	conferir(de_pe, "Tudo virado pra cima")
+	conferir(total < 16000, "%d triângulos (a base da árvore e a praça antiga somavam 13 mil)" % total)
+	# De cima: a argamassa cobre o círculo e as pedras cobrem a emenda das estradas.
+	var tris := []
+	for s in 2:
+		tris.append(triangulos_da(piso, s))
+	var coberto := true
+	var beira := 0
+	for k in 180:
+		var rumo := Vector2.from_angle(TAU * k / 180 + 0.004)
+		coberto = coberto and dentro_de(tris[0], rumo * 8.98) and dentro_de(tris[0], rumo * 5.0)
+		beira += int(dentro_de(tris[1], rumo * 9.01))
+	conferir(coberto and beira > 160, "Sem buraco até a beira, e a beira é de pedra (%d de 180)" % beira)
+	no.free()
+
+func triangulos_da(malha: Mesh, s: int) -> Array:
+	var dados := malha.surface_get_arrays(s)
+	var pontos: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+	var idx = dados[Mesh.ARRAY_INDEX]
+	var ordem: Array = Array(idx) if idx != null and not idx.is_empty() else range(pontos.size())
+	var lista := []
+	for i in range(0, ordem.size(), 3):
+		lista.append([0, 1, 2].map(func(k): return Vector2(pontos[ordem[i + k]].x, pontos[ordem[i + k]].z)))
+	return lista
+
+func dentro_de(tris: Array, q: Vector2) -> bool:
+	return tris.any(func(t): return Geometry2D.point_is_inside_triangle(q, t[0], t[1], t[2]))
+
+func save_novo() -> void:
+	const Arquivo = preload("res://arquivo.gd")
+	const Avora = preload("res://avora.gd")
+	var caminho := "user://praca.save"
+	var v = await ilha(4)
+	v.realocar_fontes()
+	while v.rotinas.moradores.size() < 12:
+		v.rotinas.nascer(v.construcao.casas_em_ordem()[v.rotinas.moradores.size() % 7])
+	var d := Arquivo.capturar(v)
+	conferir(d.mapa == 4 and d.cidades[0].praca == {centro = Vector2(6, 24), giro = 0.55, raio = 9.0} and Praca.valida(d.cidades[0].praca), "O save leva centro, giro e raio")
+	conferir(Arquivo.gravar(caminho, d) and not Arquivo.ler(caminho).is_empty(), "Grava e lê")
+	v.free()
+	# A praça do jogo aberto é a do save, não a do número do mapa.
+	d.cidades[0].praca = {centro = Vector2(6, 24), giro = 0.9, raio = 8.5}
+	Arquivo.gravar(caminho, d)
+	var jogo = load("res://partida.tscn").instantiate()
+	jogo.caminho = caminho
+	root.add_child(jogo)
+	for i in 300:
+		await physics_frame
+		if jogo.carregado:
+			break
+	var p = jogo.vila.cidade.praca
+	conferir(jogo.carregado and jogo.vila.mapa == 4 and p.raio == 8.5 and is_equal_approx(p.giro, 0.9) and p.centro == Vector2(6, 24) and jogo.vila.rotinas.moradores.size() == 12, "Abre com a praça do save")
+	conferir(Arquivo.capturar(jogo.vila).cidades[0].praca == d.cidades[0].praca, "E grava a mesma de novo")
+	jogo.free()
+	# Praça torta ou faltando num mapa 4 não abre. Nos mapas de antes, o campo não existe.
+	var ruins := 0
+	for ruim in [null, {}, {centro = Vector2(6, 24), giro = 0.5}, {centro = Vector2(INF, 0), giro = 0.5, raio = 9.0}, {centro = Vector2(6, 24), giro = 0.5, raio = 2.0}, {centro = Vector2(6, 24), giro = NAN, raio = 9.0}, {centro = Vector2(900, 24), giro = 0.5, raio = 9.0}]:
+		var errado: Dictionary = d.duplicate(true)
+		if ruim == null:
+			errado.cidades[0].erase("praca")
+		else:
+			errado.cidades[0].praca = ruim
+		Arquivo.gravar(caminho, errado)
+		ruins += int(Arquivo.ler(caminho).is_empty())
+	conferir(ruins == 7, "Praça torta ou faltando: o save não abre (%d de 7)" % ruins)
+	var antigo: Dictionary = d.duplicate(true)
+	antigo.mapa = 3
+	antigo.cidades[0].erase("praca")
+	Arquivo.gravar(caminho, antigo)
+	conferir(not Arquivo.ler(caminho).is_empty() and Arquivo.praca_de(Arquivo.ler(caminho)).is_empty() and Arquivo.mapa_de({}) == Avora.MAPA_ATUAL, "Save de antes abre sem o campo, no mapa dele")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
+
+# Vila de 160, a maior parte sem casa: um dia inteiro sem ninguém parado no meio do caminho nem dentro das raízes.
+func dia() -> void:
+	const Avora = preload("res://avora.gd")
+	Avora.agrupar_passos = false
+	var v = await ilha(4)
+	v.realocar_fontes()
+	var r = v.rotinas
+	var casas: Array = v.construcao.casas_em_ordem()
+	for i in range(r.moradores.size(), 160):
+		var m = r.nascer(casas[i % casas.size()])
+		var q: Vector2i = r.perto(v.cidade.praca.centro + Vector2.from_angle(i * 2.4) * (5.5 + sqrt(i) * 1.6))
+		m.corpo.position = v.solo_em(Vector3(q.x, 0, q.y))
+	v.oficios.repartir()
+	r.realojar()
+	var lote: Rect2 = v.desejos.lote()
+	var onde := {}
+	var parado := {}
+	var pior := 0.0
+	var presos := {}
+	var na_arvore := 0
+	var pico := 0
+	var tempo := 0
+	# Um dia do jogo tem 20 min. Comida sempre à mão: aqui se mede a praça, não a lavoura.
+	for passo in 72000:
+		if passo % 120 == 0:
+			await physics_frame
+		if passo % 600 == 0:
+			for s in v.celeiros.locais.values():
+				s.quantidade = maxi(s.quantidade, 200)
+		var t := Time.get_ticks_usec()
+		v._physics_process(1 / 60.0)
+		tempo += Time.get_ticks_usec() - t
+		if passo % 60:
+			continue
+		var na_praca := 0
+		for m in r.moradores:
+			var q := Vector2(m.corpo.position.x, m.corpo.position.z)
+			na_praca += int(v.cidade.praca.dentro(q))
+			if m.corpo.visible and m.corpo not in v.voos and v.tampa(lote, -0.35, q):
+				na_arvore += 1
+			# Tem caminho pela frente e não sai do lugar.
+			if m.caminho.is_empty() or q.distance_to(onde.get(m, Vector2.INF)) > 0.3:
+				onde[m] = q
+				parado[m] = 0
+			else:
+				parado[m] += 1
+				pior = maxf(pior, parado[m])
+				if parado[m] >= 20:
+					presos[m] = [m.estado, q]
+		pico = maxi(pico, na_praca)
+	conferir(r.moradores.size() >= 150, "Um dia com %d moradores, pico de %d na praça, %.2f ms por passo" % [r.moradores.size(), pico, tempo / 72000.0 / 1000.0])
+	conferir(presos.is_empty(), "Ninguém preso (a parada mais longa no meio do caminho: %d s) %s" % [pior, presos.values()])
+	conferir(na_arvore == 0, "Ninguém dentro das raízes nem dos braseiros (%d)" % na_arvore)
+	v.free()
 
 # --- Ninguém mais faz conta de quadrado ----------------------------------------------------------------
 

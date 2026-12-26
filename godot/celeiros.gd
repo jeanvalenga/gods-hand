@@ -21,6 +21,8 @@ const POR_GRUPO := 50
 # No mapa antigo a praça é maior e uma rua de terra sai do meio da frente, então ele vai um pouco ao lado.
 const LUGAR_MAPA_NOVO := Vector2(1.5, 11.4)
 const LUGAR_MAPA_ANTIGO := Vector2(6.5, 15.3)
+# Na praça redonda: rumo e distância da beira, com a porta pra praça.
+const LUGAR_NA_REDONDA := Vector2(1.28, 8.4)
 var v: Node3D
 var locais := {}
 var inicial: Node3D
@@ -424,9 +426,13 @@ func criar_inicial() -> Node3D:
 	var n := Catalogo.criar_celeiro()
 	n.name = "Celeiro"
 	var uv := LUGAR_MAPA_NOVO if v.mapa >= 2 else LUGAR_MAPA_ANTIGO
-	var p: Vector2 = v.cidade.praca.mundo(uv)
+	var praca = v.cidade.praca
+	var p: Vector2 = praca.mundo(uv)
 	# A porta (+Z do modelo) fica virada para a praça (-v).
-	var porta := Vector2(0, -1).rotated(-v.cidade.praca.giro)
+	var porta := Vector2(0, -1).rotated(-praca.giro)
+	if praca.raio > 0.0:
+		p = praca.lugar(LUGAR_NA_REDONDA.x, praca.raio + LUGAR_NA_REDONDA.y)
+		porta = praca.frente(p)
 	n.transform = Transform3D(Basis(Vector3.UP, atan2(porta.x, porta.y)).scaled(n.scale), Vector3(p.x, v.get_node("Deposito").position.y, p.y))
 	v.add_child(n)
 	v.fixos.append(lote_de(n))

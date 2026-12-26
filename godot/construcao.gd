@@ -200,6 +200,9 @@ func _init(cena: Node3D) -> void:
 	var trechos := [[RUA_DE_PEDRA[0] * escala_praca, 0, RUA_DE_PEDRA[1] * escala_praca, 0, RUA_DE_PEDRA[2] * escala_praca, novo, novo]]
 	if not novo:
 		trechos.append_array(RUAS_DE_TERRA)
+	# Praça redonda (mapa 4): nenhuma rua no começo.
+	if praca.raio > 0.0:
+		trechos.clear()
 	for k in trechos.size():
 		var r: Array = trechos[k]
 		# Item 3: a primeira é a rua de pedra (ladrilho), as outras são de terra.

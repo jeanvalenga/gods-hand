@@ -24,7 +24,7 @@ var vias: Array[Dictionary] = []
 var nivel := 0
 var nascimento := 12.0
 # A praça (praca.gd): centro, giro e forma. Quem põe é a ilha, antes de montar o resto (avora.preparar_ilha).
-# Nos mapas 1, 2 e 3 ela sai do número do mapa e não vai no save.
+# Nos mapas 1, 2 e 3 ela sai do número do mapa e não vai no save. No 4 vai (praca.dados).
 var praca: RefCounted
 # 2.8: casas da ilha inicial que o jogador demoliu (nome do nó). As obras do jogador somem do histórico.
 var demolidos: Array = []
@@ -54,6 +54,8 @@ func dados() -> Dictionary:
 		d.demolidos = demolidos.duplicate()
 	if campo_verde_dado:
 		d.campo_verde_dado = true
+	if praca != null and not praca.dados().is_empty():
+		d.praca = praca.dados()
 	if socorro >= 0:
 		d.socorro = socorro
 	return d

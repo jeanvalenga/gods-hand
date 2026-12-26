@@ -289,6 +289,7 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 ### Bugs raros (resolver no balanceamento)
 
+- [ ] 🟡 **Malha de uma rua vizinha muda ao recarregar depois de demolir** (GPTÉCO, revisão da c2dfc16, 26 dez, `demolicao.gd:678-684`): rua vertical de 18 m com duas transversais aos 12 e 17 m; demolir os primeiros 12 m deixa a última transversal com 900 vértices, e ao abrir o save são 924. Níveis iguais e sem buraco. Correção dele, confirmada nesse caso: redesenhar também as vizinhas da parte que ficou, mesmo quando o nível não muda.
 - [ ] 🟡 **Mira da entrega aceita até 2,83 m na diagonal do lote** (GPTÉCO, revisão da fd49acc, 26 dez, `suprimentos.gd:129`): `lote.grow(2)` cresce em quadrado. Correção: usar a distância real até o retângulo.
 - [ ] 🟡 **Abrir o menu com a árvore esgotada caindo não para a queda** (GPTÉCO, revisão da fd49acc, 26 dez, `avora.gd:773`, `esgotar`): só visual. Correção: pausar o tween junto com a partida.
 - [ ] 🔵 **`suprimentos_test` escreve erros de `demolicao.gd`, `terminar`** (GPTÉCO, revisão da fd49acc, 26 dez): é só do teste, não do jogo. O ajudante `demolir` da suíte chama `terminar` na mão pra não esperar o prédio afundar, e a animação chama de novo depois. Correção: matar o tween no ajudante.

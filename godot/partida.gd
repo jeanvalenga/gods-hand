@@ -98,7 +98,9 @@ func montar_vila() -> void:
 		add_child(vila)
 		return falhar("FALHA_ILHA")
 	# Item 1: a ilha monta o mapa do save que vai abrir (saves de antes ficam no mapa antigo).
-	vila.mapa = Arquivo.mapa_de(dados_pendentes if not dados_pendentes.is_empty() else Arquivo.ler(caminho))
+	var dados := dados_pendentes if not dados_pendentes.is_empty() else Arquivo.ler(caminho)
+	vila.mapa = Arquivo.mapa_de(dados)
+	vila.praca_salva = Arquivo.praca_de(dados)
 	vila.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(vila)
 	move_child(vila, 0)

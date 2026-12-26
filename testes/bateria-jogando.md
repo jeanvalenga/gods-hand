@@ -144,7 +144,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | EST-21 | Duas estradas puxadas formando um L → o martelo acende e tira uma de cada vez; o mesmo L numa puxada só também separa na quina; curva aberta sai inteira; Shift, 5 m | Auto OK 25/12 (calcamento_test) | Print do Jean de 25/12 |
 | EST-22 | Puxar estrada da rua pro gramado, entre casas e em volta delas → verde, sem faixa vermelha solta; confirma, os aldeões constroem e andam nela, sem grama por cima nem estrada no ar. Morro íngreme e barranco alto (mais de 1,4 m) ao lado de casa → continua vermelho, com "Terreno muito inclinado" | Auto OK 25/12 (inclinacao_test) | Print do Jean de 25/12 |
 | EST-23 | Aldeão, criança, idoso e Tutu andando numa estrada bem emendada, longe da praça, com a aba Ofícios aberta → pés à mostra e aura em cima do calçamento | Auto OK 26/12 (calcamento_test, rede) | Print do Jean de 26/12 |
-| EST-24 | Olhar estradas e junções de perto e com o zoom todo afastado, girando a câmera → sem grama furando, sem piscar e sem fresta escura no encontro | Não conferido | A faixa ficou 8 cm mais baixa |
+| EST-24 | Olhar estradas e junções de perto e com o zoom todo afastado, girando a câmera → sem grama furando, sem piscar e sem fresta escura no encontro | Não conferido | A faixa ficou 8 cm mais baixa. O GPTÉCO aprovou a c2dfc16 sem placa de vídeo: piscar só dá pra ver no PC |
 
 ## Aldeões
 
@@ -261,6 +261,18 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARV-25 | Árvore do bem: atender um desejo → a copa doura e chove pétala; ignorar → as flores caem e a luz apaga | Auto OK 25/12 (desejos_test), visual na nuvem | |
 | ARV-26 | Do bem pro mal → passa pelo meio-termo, e as flores do mal já nascem em cobre | Auto OK 25/12 (desejos_test), visual na nuvem | |
 | ARV-27 | Árvore do mal: atender um desejo → a copa acende em brasa e sobem fagulhas; ignorar → fica cinza e sem flores. Dá pra distinguir em cada estágio, de dia e de noite | Auto OK 25/12 (desejos_test), visual na nuvem | |
+
+## Praça redonda (partida nova, 26/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| PRA-01 | Novo jogo → praça redonda de pedras, a árvore no meio com as raízes no chão, seis braseiros e nenhuma rua | Auto OK 26/12 (praca_test), visual na nuvem | |
+| PRA-02 | Puxar estradas da beira pra vários lados, também de lado, quase raspando → encosta sem buraco e as pedrinhas da beira somem embaixo dela | Auto OK 26/12 (praca_test), visual na nuvem | |
+| PRA-03 | Olhar a praça de perto e com o zoom todo afastado, girando a câmera → as pedras não piscam | Não conferido | Só no PC |
+| PRA-04 | Noite → os braseiros acendem e clareiam as pedras em volta | Visual na nuvem 26/12 | |
+| PRA-05 | Vila cheia → gente passeia em volta da árvore sem entrar nas raízes nem ficar presa; quem não tem casa senta na praça | Auto OK 26/12 (praca_test, caso `dia`) | |
+| PRA-06 | Continuar uma partida de antes → a praça quadrada, a rua e a base da árvore como sempre | Auto OK 26/12 (comparação com a c2dfc16) | |
+| PRA-07 | Salvar uma partida nova e abrir → a mesma praça redonda, com as estradas ligadas nela | Auto OK 26/12 (praca_test) | |
 
 ## Milagres
 

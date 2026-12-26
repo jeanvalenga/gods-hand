@@ -83,7 +83,7 @@ func demolir(v, o: Dictionary) -> void:
 
 func testar_praca() -> void:
 	var v = await ilha()
-	conferir(v.mapa == v.MAPA_ATUAL and not v.has_node("Templo") and v.templo == null and v.desejos.colocada, "Jogo novo: árvore na praça, sem templo")
+	conferir(v.mapa == 3 and not v.has_node("Templo") and v.templo == null and v.desejos.colocada, "Jogo novo: árvore na praça, sem templo")
 	conferir(plano(v.desejos.no.position).distance_to(v.construcao.CENTRO + Vector2(0, -8).rotated(-0.55)) < 0.01, "No lugar exato do templo")
 	conferir(v.fixos.has(v.desejos.lote()) and v.rotinas.mapa.is_point_solid(Vector2i(plano(v.desejos.no.position).round())), "O pé dela fecha a passagem")
 	var alcanca := 0

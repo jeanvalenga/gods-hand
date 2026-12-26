@@ -1,6 +1,6 @@
 # 25 · Nova praça: a vila nasce onde a árvore é plantada
 
-**Aprovada em 26 dez**, com as cinco rodadas nesta ordem. Regras fechadas no [planejamento](../planejamento.md#praça-nova-e-começo-do-zero-26-dez); aqui ficam o estudo e as medidas. Proposta trazida pelo Jean, com duas artes do GPTÉCO (vista de cima e perspectiva), analisada sobre a 7078301. **Rodada 1 pronta.**
+**Aprovada em 26 dez**, com as cinco rodadas nesta ordem. Regras fechadas no [planejamento](../planejamento.md#praça-nova-e-começo-do-zero-26-dez); aqui ficam o estudo e as medidas. Proposta trazida pelo Jean, com duas artes do GPTÉCO (vista de cima e perspectiva), analisada sobre a 7078301. **Rodadas 1 e 2 prontas.**
 
 ## Decidido pelo Jean (26 dez)
 
@@ -135,7 +135,7 @@ O serviço dessas obras soma uns 520 s de martelo, fora carregar. A primeira noi
 - **Precisa mudar, armazém:** `armazens.inicial` e `$Deposito` são usados em avora, construcao, rotinas, oficios, madeira, mao, demolicao, celeiros, paisagem e arquivo. O estoque da cidade (4 madeiras e 2 pedras) mora dentro dele: passa a morar no primeiro armazém que o jogador erguer, e começa em zero.
 - **Precisa mudar, corte sem armazém:** hoje ninguém corta árvore nem busca pedra sem vaga pra guardar (`espaco_madeira`). Sem armazém, o lenhador passa a deixar pilha no chão, e o agricultor também, sem celeiro (decidido).
 - **Precisa mudar, comida:** `celeiros.total` e `gastar` só enxergam celeiro. Passam a contar também as pilhas do kit, com o celeiro na frente. Quando ele ficar pronto, os livres levam a pilha pra dentro.
-- **Que trigo no chão vira comida?** As pilhas do kit e, sem celeiro, as do agricultor (decidido). Proposta pra rodada 3: com o celeiro pronto, só o kit que sobrou, senão o celeiro perde a função.
+- **Que trigo no chão vira comida? Decidido em 26 dez** (revisão da rodada 1, trazida pelo Jean): as pilhas do kit sempre e, sem celeiro, as do agricultor. **Com o celeiro pronto, só a comida do kit vale direto no chão**; trigo produzido precisa ser entregue. **A pilha do kit fica identificada no save**, pra ninguém transformar colheita em comida de chão. Caso a testar: a pilha que o agricultor deixou antes do celeiro para de valer no chão quando ele fica pronto, e alguém tem de levá-la pra dentro.
 - **Árvore dos Desejos:** o pedido de casa nasce com 15 s de vontade. Com a carência de um dia, ela espera. O tempo ignorado também só conta depois.
 - **Essência:** os marcos de primeiro prédio e de cinco casas saem logo no começo, umas 15 dos 100 pontos. Conferir se a Casa de Ofícios não chega cedo demais (hoje, uns 24 min).
 - **Ofícios:** começa como hoje, 11 com profissão (3 deles construtores) e 5 livres, que ajudam em obra sem construtor a 40%. Na ilha tutorial, todos livres.
@@ -192,8 +192,8 @@ A troca do lugar pode ser simples: remontar a ilha com o centro escolhido, atrá
 Cada uma termina jogável, com teste próprio e as suítes do sistema tocado.
 
 1. **A praça vira peça única. Pronta em 26 dez** ([detalhes](#rodada-1-pronta-26-dez)). `praca.gd` com as duas formas e o centro guardado na cidade. O jogo fica idêntico. Pronto quando todas as suítes passam nos mapas 1, 2 e 3 sem mudar nenhum número.
-2. **Praça redonda, no lugar de hoje.** Partida nova: árvore no meio, sem a base, sem ruas, calçamento novo e estrada saindo de qualquer direção. As construções do começo ainda nascem prontas. Pronto quando estradas saem em 36 direções sem vão e a vila de 160 passa um dia sem ninguém preso.
-3. **Começar do zero.** Nada pronto, pilhas grátis, comer e construir das pilhas, carência da árvore, poço e mural do jogador. Pronto quando um jogador automático vai do kit até 25 moradores em três sementes, e o save abre antes e depois do primeiro armazém e do primeiro celeiro. **Exigências, cada uma com teste:** sem armazém o lenhador produz pilha no chão; sem celeiro o agricultor também; a comida inicial conta pra gravidez, fome e desejos; gastar toda a madeira do kit não trava a partida; as pilhas do kit não somem sozinhas.
+2. **Praça redonda, no lugar de hoje. Pronta em 26 dez** ([detalhes](#rodada-2-pronta-26-dez)). Partida nova: árvore no meio, sem a base, sem ruas, calçamento novo e estrada saindo de qualquer direção. As construções do começo ainda nascem prontas. Pronto quando estradas saem em 36 direções sem vão e a vila de 160 passa um dia sem ninguém preso.
+3. **Começar do zero.** Nada pronto, pilhas grátis, comer e construir das pilhas, carência da árvore, poço e mural do jogador. Pronto quando um jogador automático vai do kit até 25 moradores em três sementes, e o save abre antes e depois do primeiro armazém e do primeiro celeiro. **Exigências, cada uma com teste:** sem armazém o lenhador produz pilha no chão; sem celeiro o agricultor também; a comida inicial conta pra gravidez, fome e desejos; gastar toda a madeira do kit não trava a partida; as pilhas do kit não somem sozinhas; com o celeiro pronto, só elas valem como comida no chão, e o save diz quais são.
 4. **Plantar a semente.** Região de 40 m marcada, prévia visual da praça, moradores sentados, mundo parado e chão aplainado. Pronto quando qualquer ponto da região passa no teste automático, com terreno pra vila crescer, e nada anda antes de plantar.
 5. **O bonito.** Mosaico mudando com o alinhamento, estradas com a mesma pedra e a **assinatura visual do começo de cada ilha:** a semente faz a árvore crescer do chão, as raízes aparecem e o calçamento surge em volta. Fotos ao lado das casas antes de subir, pela regra de modelo novo.
 
@@ -212,6 +212,28 @@ As rodadas 1, 3 e 4 mexem em save, então passam por revisão separada. A 3 é a
 - Rodada 2: gravar centro, giro e raio no save do mapa 4; o lote redondo da árvore; a malha do piso; ilha sem a rua de pedra.
 - Rodada 3: a altura do centro da praça e do mural, que ainda é a do depósito.
 - Rodada 4: duas alturas fixas em `avora.gd`, a da vista da tecla 1 e a dos três primeiros aldeões.
+
+## Rodada 2, pronta (26 dez)
+
+**O que o jogador vê, só em partida nova:** praça redonda de 18 m de pedras irregulares, a Árvore dos Desejos no meio, com as raízes no calçamento e os seis braseiros no chão, e nenhuma rua. A estrada sai pra qualquer lado. As casas, o armazém, o celeiro e o poço ainda nascem prontos, em volta e a uns 4 m da beira.
+
+**Como ficou:** mapa 4 (`avora.MAPA_ATUAL`). Centro, giro e raio vão em `cidade.praca` no save; mapas 1, 2 e 3 não têm o campo e abrem como sempre. O calçamento é `praca_modelo.gd` com `praca.gdshader`: pedras de verdade, com a cor no vértice e o grão da pedra da árvore, umas 14 mil faces paradas (a base da árvore, o aro dela e o piso antigo somavam 13 mil). As pedras soltas da beira somem debaixo de estrada e de prédio pela máscara da grama.
+
+**Estrada em diagonal (achado do GPTÉCO na rodada 1):** o canto arredondado era calculado na tangente e deixava vão. Agora o centro do arco fica a `RAIO_CANTO` do círculo e da beira da estrada (`praca.canto`). Quase de raspão, a beira de fora passa ao largo da praça e a ponta arredonda até ela. Medido na malha, de 0 a 80°, chegando e saindo: nenhum buraco.
+
+**Medido:**
+
+| O quê | Resultado |
+|---|---|
+| Estradas em 36 rumos, saindo e chegando | Sem vão |
+| Estrada de 4 m nos 36 rumos com as casas no lugar | Todas verdes |
+| Um dia com 160 moradores, a maior parte sem casa | Ninguém preso; parada mais longa no caminho, 2 s; pico de 65 na praça |
+| Lugares de quem não tem casa | 53 na praça, com o Tutu nela. A conta era 78, sem os braseiros fechando passagem. A de hoje tem 30 |
+
+**Ficou diferente do plano:**
+
+- Os raios de sol no piso (Aurora) e o piso negro (Eclipse) eram pintados na base de pedra e saíram com ela na partida nova. O mosaico da rodada 5 é quem traz isso de volta.
+- O mural fica dentro da praça, entre a árvore e a beira. Sai do lugar na rodada 3, quando o jogador passa a pôr.
 
 ## Em aberto
 

@@ -32,6 +32,9 @@ func recarregar(v):
 	return nova
 
 func testar() -> void:
+	# Esta suíte mede coisas nas ruas e nos lugares da praça quadrada: segue nela, que é a dos saves de antes. A redonda
+	# tem a praca_test.
+	preload("res://avora.gd").mapa_de_partida = 3
 	seed(452)
 	var saldo := Saldo.new("madeira",16)
 	saldo.receber(7)

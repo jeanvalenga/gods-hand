@@ -7,6 +7,9 @@ func _initialize() -> void:
 func testar() -> void:
 	# Os testes daqui chamam os passos à mão; o agrupamento por quadro tem teste próprio.
 	preload("res://avora.gd").agrupar_passos = false
+	# Esta suíte mede coisas nas ruas e nos lugares da praça quadrada: segue nela, que é a dos saves de antes. A redonda
+	# tem a praca_test.
+	preload("res://avora.gd").mapa_de_partida = 3
 	# As opções do teste não podem mexer nas opções de quem joga.
 	var opcoes_do_teste := "user://teste-opcoes-%d.cfg" % Time.get_ticks_usec()
 	preload("res://opcoes.gd").caminho = opcoes_do_teste

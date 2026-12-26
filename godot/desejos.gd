@@ -421,8 +421,20 @@ const DE_PONTA_A_PONTA := 120.0
 var mal := 0.0
 var bem := 0.0
 
+# Na praça redonda (mapa 4) a base de pedra sai (Jean, 26 dez): a árvore desce até as raízes tocarem o calçamento, os
+# seis braseiros ficam no chão em volta e o lote só fecha as raízes e eles.
+const DESCE := 0.66
+const MEIO_LOTE_SEM_BASE := 4.9
+const RAIZES := 3.8
+const BRASEIRO := 0.5
+var sem_base := false
+
 func criar(lugar: Vector3) -> void:
+	sem_base = lugar.is_finite() and v.cidade.praca.raio > 0.0
 	no = Modelo.criar()
+	if sem_base:
+		Modelo.tirar_base(no)
+		lugar.y -= DESCE
 	Eclipse.vestir(no)
 	Aurora.vestir(no)
 	v.add_child(no)
@@ -442,12 +454,24 @@ func criar(lugar: Vector3) -> void:
 	else:
 		no.hide()
 
-func lote() -> Rect2:
-	return Rect2(no.position.x - MEIO_LOTE, no.position.z - MEIO_LOTE, 2.0 * MEIO_LOTE, 2.0 * MEIO_LOTE)
+func lote(meio := MEIO_LOTE_SEM_BASE if sem_base else MEIO_LOTE) -> Rect2:
+	return Rect2(no.position.x - meio, no.position.z - meio, 2.0 * meio, 2.0 * meio)
+
+# O lote sem a base não fecha inteiro (avora.lote_aberto): dá pra andar rente às raízes e entre os braseiros.
+func lote_aberto(area: Rect2) -> bool:
+	return sem_base and area.is_equal_approx(lote())
+
+func tampa(area: Rect2, folga: float, p: Vector2) -> bool:
+	if not area.grow(folga).has_point(p):
+		return false
+	var q := (p - Vector2(no.position.x, no.position.z)).rotated(no.rotation.y)
+	return q.length() < RAIZES + folga or range(1, 7).any(func(k):
+		var b: Vector3 = Modelo.PONTOS["chama_%d" % k]
+		return q.distance_to(Vector2(b.x, b.z)) < BRASEIRO + folga)
 
 # A sombra da copa: até onde a mão precisa subir pra passar por cima.
 func volume() -> Array:
-	return [lote().grow(0.9), no.position.y + (10.6 if mal > 0.7 else 10.3)]
+	return [lote(MEIO_LOTE).grow(0.9), no.position.y + (10.6 if mal > 0.7 else 10.3)]
 
 func festejar() -> void:
 	if festa <= 0.0:
@@ -459,6 +483,9 @@ func anoitecer(valor: float) -> void:
 		return
 	noite = valor
 	Modelo.anoitecer(no, valor)
+	if v.calcada:
+		for parte: MeshInstance3D in v.calcada.get_children():
+			parte.material_override.set_shader_parameter("noite", valor)
 	for nome in materiais:
 		materiais[nome].set_shader_parameter("noite", valor)
 	refazer = true
@@ -538,7 +565,9 @@ func apontado(chao: Variant) -> Variant:
 	if melhor != null:
 		return melhor
 	var local := no.global_transform.affine_inverse()
-	for caixa in [AABB(Vector3(-6.3, 5.6, -6.3), Vector3(12.6, 4.3, 12.6)), AABB(Vector3(-1.6, 0, -1.6), Vector3(3.2, 6, 3.2)), AABB(Vector3(-5.6, 0, -5.6), Vector3(11.2, 0.9, 11.2))]:
+	# A copa, o tronco e o pé: a base de pedra ou, sem ela, as raízes.
+	var pe := AABB(Vector3(-RAIZES, DESCE, -RAIZES), Vector3(2.0 * RAIZES, 0.5, 2.0 * RAIZES)) if sem_base else AABB(Vector3(-5.6, 0, -5.6), Vector3(11.2, 0.9, 11.2))
+	for caixa in [AABB(Vector3(-6.3, 5.6, -6.3), Vector3(12.6, 4.3, 12.6)), AABB(Vector3(-1.6, 0, -1.6), Vector3(3.2, 6, 3.2)), pe]:
 		if caixa.intersects_segment(local * olho, local * chao) != null:
 			return "arvore"
 	return null

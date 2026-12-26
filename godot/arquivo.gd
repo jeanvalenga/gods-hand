@@ -2,6 +2,7 @@ extends RefCounted
 
 const MODELOS = ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]
 const Cidade = preload("res://cidade.gd")
+const Praca = preload("res://praca.gd")
 # T1 · Versão 2: o que é do deus fica em "deus" e o que é de cada cidade em "cidades".
 # Saves da versão 1 (tudo no topo) são convertidos ao ler, para a cidade do jogador.
 # 3: escala B (21 dez). Saves 1 e 2 guardam tamanhos e posições da escala antiga e não abrem.
@@ -466,9 +467,13 @@ static func abrir(caminho: String) -> Dictionary:
 # Item 1: mapa inicial do save. Sem save, o atual; save sem o campo é de antes do mapa novo.
 static func mapa_de(d: Dictionary) -> int:
 	if d.is_empty():
-		return load("res://avora.gd").MAPA_ATUAL
+		return load("res://avora.gd").mapa_de_partida
 	var mapa = d.get("mapa", 1)
 	return mapa if mapa is int else 1
+
+# A praça redonda do save (mapa 4 em diante); vazio nos outros, que tiram a deles do número do mapa.
+static func praca_de(d: Dictionary) -> Dictionary:
+	return cidade_do_jogador(d).get("praca", {}) if d.has("cidades") and mapa_de(d) >= Praca.MAPA_DA_REDONDA else {}
 
 # Save íntegro de antes da escala B (versão 1 ou 2): não abre, mas a tela inicial avisa.
 static func antigo(caminho: String) -> bool:
@@ -504,6 +509,9 @@ static func ler(caminho: String) -> Dictionary:
 		if c.has("campo_verde_dado") and not c.campo_verde_dado is bool:
 			return {}
 		if c.has("marco") and not (c.marco is Vector3 and c.marco.is_finite()):
+			return {}
+		# A praça do mapa novo não sai de lugar nenhum além daqui. Nos mapas de antes, um campo desses não é nosso.
+		if (mapa_de(d) >= Praca.MAPA_DA_REDONDA or c.has("praca")) and not Praca.valida(c.get("praca")):
 			return {}
 		if c.has("socorro") and not (c.socorro is int and c.socorro >= 0 and c.socorro <= load("res://campos.gd").SOCORRO):
 			return {}

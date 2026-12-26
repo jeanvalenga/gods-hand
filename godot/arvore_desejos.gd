@@ -205,6 +205,28 @@ static func criar() -> Node3D:
 		k += 1
 	return raiz
 
+# Sem a base (praça redonda, Jean, 26 dez): saem a pedra e a parte do Metal que é o aro e os raios do piso. O que o
+# Metal tem lá em cima (medalhão, ganchos) fica, e o resto da árvore é o mesmo.
+const TOPO_DA_BASE := 0.80
+static var metal_de_cima: ArrayMesh
+
+static func tirar_base(raiz: Node3D) -> void:
+	raiz.get_node("Base").free()
+	var metal: MeshInstance3D = raiz.get_node("Metal")
+	if metal_de_cima == null:
+		var dados := metal.mesh.surface_get_arrays(0)
+		var pontos: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = dados[Mesh.ARRAY_INDEX] if dados[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(pontos.size()))
+		var ficam := PackedInt32Array()
+		for i in range(0, indices.size(), 3):
+			if maxf(pontos[indices[i]].y, maxf(pontos[indices[i + 1]].y, pontos[indices[i + 2]].y)) > TOPO_DA_BASE:
+				ficam.append_array(indices.slice(i, i + 3))
+		dados[Mesh.ARRAY_INDEX] = ficam
+		var st := SurfaceTool.new()
+		st.create_from_arrays(dados)
+		metal_de_cima = st.commit()
+	metal.mesh = metal_de_cima
+
 # Quem liga os desejos decide quais ícones aparecem (por exemplo, com a câmera alta e o desejo atrás da copa).
 static func icones(raiz: Node3D, quais: Array) -> void:
 	for nome in DESEJOS:

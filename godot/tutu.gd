@@ -283,10 +283,10 @@ func bloquear(lote: Rect2) -> void:
 	var inicio := Vector2i(margem.position.ceil())
 	var fim := Vector2i(margem.end.floor())
 	var area := Rect2i(inicio, fim - inicio + Vector2i.ONE).intersection(mapa.region)
-	if vila.recanto.aberto(lote):
+	if vila.lote_aberto(lote):
 		for x in range(area.position.x, area.end.x):
 			for z in range(area.position.y, area.end.y):
-				if vila.recanto.tampa(lote, RAIO, Vector2(x, z)):
+				if vila.tampa(lote, RAIO, Vector2(x, z)):
 					mapa.set_point_solid(Vector2i(x, z))
 	else:
 		mapa.fill_solid_region(area)

@@ -510,7 +510,7 @@ func ponto_de_passeio(candidato: Variant, origem: Vector2, raio: float) -> Varia
 	if candidato is String and candidato == "praca":
 		var praca: Vector2 = c.praca.sorteio(3.0)
 		# Ponto da praça dentro do templo ou de outra construção não serve de destino.
-		if praca.distance_to(origem) <= raio and ligado_a_praca(praca) and not vila.fixos.any(func(f: Rect2): return f.grow(1.0).has_point(praca)):
+		if praca.distance_to(origem) <= raio and ligado_a_praca(praca) and not vila.fixos.any(func(f: Rect2): return f.grow(1.0).has_point(praca) and vila.tampa(f, 1.0, praca)):
 			return praca
 		return null
 	if candidato is String:
@@ -606,7 +606,7 @@ func parada_livre(q: Vector2) -> bool:
 				return false
 	for p in onde:
 		for f in vila.fixos:
-			if f.has_point(p) and vila.recanto.tampa(f, 0.0, p):
+			if f.has_point(p) and vila.tampa(f, 0.0, p):
 				return false
 	return true
 
@@ -827,7 +827,7 @@ func lugar_na_praca(m: Morador) -> Vector3:
 	var folga := folga_do_assento()
 	for uv in assentos_da_praca():
 		var q: Vector2 = c.cidade(uv.x, uv.y)
-		if vila.fixos.any(func(f: Rect2): return f.grow(folga).has_point(q)):
+		if vila.fixos.any(func(f: Rect2): return f.grow(folga).has_point(q) and vila.tampa(f, folga, q)):
 			continue
 		if usados.any(func(u: Vector2): return u.distance_to(q) < 1.5):
 			continue
@@ -1147,8 +1147,8 @@ func liberar_lote(lote: Rect2) -> void:
 			var fixo: bool = solo == null or solo.y < 0.8
 			var largo := fixo
 			for outro in vizinhos:
-				fixo = fixo or vila.recanto.tampa(outro, FOLGA_LOTE, p)
-				largo = largo or vila.recanto.tampa(outro, vila.tutu.RAIO, p)
+				fixo = fixo or vila.tampa(outro, FOLGA_LOTE, p)
+				largo = largo or vila.tampa(outro, vila.tutu.RAIO, p)
 			vila.tutu.mapa.set_point_solid(id,largo)
 			if not cobre(pessoas,p):
 				continue
@@ -1187,10 +1187,10 @@ const FOLGA_LOTE := 0.65 * Escala.ALDEAO
 func marcar(lote: Rect2) -> void:
 	vila.tutu.bloquear(lote)
 	var margem := lote.grow(FOLGA_LOTE)
-	var aberto: bool = vila.recanto.aberto(lote)
+	var aberto: bool = vila.lote_aberto(lote)
 	for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
 		for z in range(ceili(margem.position.y), floori(margem.end.y)+1):
-			if aberto and not vila.recanto.tampa(lote, FOLGA_LOTE, Vector2(x, z)):
+			if aberto and not vila.tampa(lote, FOLGA_LOTE, Vector2(x, z)):
 				continue
 			temporarios.erase(Vector2i(x,z))
 			bolsoes.erase(Vector2i(x,z))
@@ -2277,7 +2277,7 @@ func atualizar_queda(m: Morador, dt: float) -> void:
 		# ele parava com a beira dentro do lote de uma casa colada na rua (mapa novo, item 1).
 		var em_pe := Transform3D(Basis(Vector3.UP, m.corpo.rotation.y).scaled(m.corpo.scale), Vector3(alvo.x, 0, alvo.y))
 		var corpo_la: Rect2 = vila.projecao(em_pe * vila.caixas.get(m.corpo, AABB()))
-		if solo == null or solo.y < 0.8 or solo.y - m.chao_queda.y > 0.5 or vila.fixos.any(func(f: Rect2): return f.intersects(corpo_la) and (not vila.recanto.aberto(f) or vila.bate_no_lote(f, corpo_la, true))):
+		if solo == null or solo.y < 0.8 or solo.y - m.chao_queda.y > 0.5 or vila.fixos.any(func(f: Rect2): return f.intersects(corpo_la) and (not vila.lote_aberto(f) or vila.bate_no_lote(f, corpo_la, true))):
 			m.deslize = Vector2.ZERO
 		else:
 			m.chao_queda = solo

@@ -310,7 +310,7 @@ Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 d
 
 ### Praça nova e começo do zero (26 dez)
 
-Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **Só a rodada 1 está pronta** (o código da praça, sem mudar nada no jogo).
+Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **Rodadas 1 e 2 prontas:** partida nova já abre com a praça redonda, a árvore no meio sem a base e nenhuma rua. As construções do começo ainda nascem prontas, até a rodada 3.
 
 **Plantar a árvore**
 
@@ -340,6 +340,7 @@ Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe
 - Sem armazém, o lenhador corta e deixa a madeira em pilha no chão.
 - Sem celeiro, o agricultor colhe e deixa a comida em pilha no chão.
 - A comida inicial conta pra gravidez, pra fome e pros desejos.
+- **Com o celeiro pronto, só a comida do kit vale direto no chão.** Trigo produzido precisa ser entregue. O save identifica as pilhas do kit (26 dez, revisão da rodada 1).
 - Quem gastar a madeira toda antes do armazém ainda consegue seguir a partida.
 
 ### Deus e cidades

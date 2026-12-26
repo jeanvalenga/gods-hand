@@ -277,6 +277,13 @@ func proibir_vila() -> void:
 	for via: MeshInstance3D in vila.get_node("Vias").find_children("*", "MeshInstance3D", true, false):
 		if via.visible:
 			proibir_piso(via, range(via.mesh.get_surface_count()))
+	if vila.calcada:
+		# Só a argamassa: ela já cobre a praça inteira.
+		proibir_piso(vila.calcada.get_node("Piso"), [0])
+		var soltas: ShaderMaterial = vila.calcada.get_node("Soltas").material_override
+		soltas.set_shader_parameter("mascara", textura_mascara)
+		soltas.set_shader_parameter("inicio_do_mapa", Vector2.ONE * (relevo.inicio - relevo.passo * 0.5))
+		soltas.set_shader_parameter("tamanho_do_mapa", relevo.passo * relevo.lado)
 	for no in vila.get_children():
 		if no.has_meta("tipo_predio") or String(no.name) in ["Deposito", "Poco", "Templo", "Celeiro"]:
 			for parte: MeshInstance3D in no.find_children("*", "MeshInstance3D", true, false):
