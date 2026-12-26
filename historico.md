@@ -2,6 +2,21 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Aldeões afundados na estrada (26 dez)
+
+Print do Jean: três aldeões com as pernas dentro da calçada e a aura aparecendo só fora dela.
+
+- **Causa:** cada estrada puxada de outra ficava um nível acima dela (1,5 cm), sem limite, e a base já eram 13 cm. Aldeões, Tutu e aura pisam no chão embaixo. O aldeão tem 1,2 m.
+- **Descartado:** campo ou casa nova ao lado (o chão embaixo da rua é travado, a faixa não mudou em nenhuma de 180 ruas), abrir o save e a crista de barranco da 28b68d7.
+
+| Rede de 50 estradas, 4 sorteios | Antes | Depois |
+|---|---:|---:|
+| Nível mais alto | 5 a 12 | 3 a 4 |
+| Faixa acima do chão no eixo, comum | 14 a 16 cm | 5 a 6 cm |
+| Pontos com mais de 20 cm | 2 a 23% | 0 a 0,1% |
+
+Numa fila de 30 estradas, uma puxada da outra, chegava a 46 cm. A fresta escura no encontro de duas estradas em terreno torto quase sumiu.
+
 ## Praça nova, rodada 1 (26 dez)
 
 Pelo Claude, com revisão separada. Só código: `praca.gd` no lugar das contas de quadrado espalhadas por 11 arquivos. Save igual.

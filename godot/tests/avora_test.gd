@@ -5487,13 +5487,16 @@ func testar_juncao_continua(vila) -> bool:
 			diferente += 1
 	resultados.ladrilho = continua >= 2 and diferente == 0
 	# A faixa nova não fica por cima dos cantos.
-	var por_cima := 0
+	var por_cima := 0.0
 	for tri in triangulos_do_molde(c):
 		var centro: Vector2 = (tri[0] + tri[1] + tri[2]) / 3.0
 		if Geometry2D.is_point_in_polygon(centro, peca.forma):
-			por_cima += 1
-	# Só os triângulos do próprio canto ficam dentro dele.
-	resultados.sem_sobrepor = por_cima == Geometry2D.triangulate_polygon(peca.forma).size() / 3
+			por_cima += absf((tri[1] - tri[0]).cross(tri[2] - tri[0])) / 2.0
+	var do_canto := 0.0
+	for i in peca.forma.size():
+		do_canto += peca.forma[i].cross(peca.forma[(i + 1) % peca.forma.size()]) / 2.0
+	# Só os triângulos do próprio canto ficam dentro dele: a área deles é a do canto, uma vez.
+	resultados.sem_sobrepor = absf(por_cima - absf(do_canto)) < 0.01
 	# Cancelar: a antiga fica como era.
 	c.cancelar()
 	var vertices_depois: int = 0

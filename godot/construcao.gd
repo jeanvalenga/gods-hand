@@ -1508,31 +1508,51 @@ static func rampas_do_eixo(lista: Array, alturas: Array, passo: float) -> Array:
 				rampas[k] = rampas[k] or fortes[k]
 	return rampas
 
-# Na crista de um barranco baixo, o chão entre duas amostras pode passar da faixa: as duas sobem o que falta
-# para sobrar FOLGA_NA_CRISTA. Só em volta de intervalo íngreme, o resto das ruas fica como sempre foi. Perto
-# de junção não sobe, para continuar na altura da rua antiga.
-const FOLGA_NA_CRISTA := 0.05
-func erguer_nas_cristas(pontos: Array, margens: Array) -> void:
-	var n := pontos.size()
-	var fortes := range(n).map(func(i): return i > 0 and inclinado(pontos[i].altura-pontos[i-1].altura, pontos[i].c.distance_to(pontos[i-1].c)))
+# O chão entre duas amostras pode passar da faixa, um fio no gramado e mais na crista de um barranco baixo: as duas
+# sobem só o que falta para sobrar FOLGA_NA_CRISTA. Pela grade do relevo (altura_em), mais barata que o raio.
+const FOLGA_NA_CRISTA := 0.03
+func erguer_nas_cristas(pontos: Array) -> void:
 	var subir := []
-	subir.resize(n)
+	subir.resize(pontos.size())
 	subir.fill(0.0)
-	for i in range(1, n):
-		if not (fortes[i] or fortes[i-1] or (i + 1 < n and fortes[i+1])):
-			continue
-		# No meio de cada coluna e da diagonal de cada quadro.
-		for k in COLUNAS.size() * 2 - 1:
-			var meio: Vector3 = (pontos[i-1].colunas[(k + 1) / 2] + pontos[i].colunas[k / 2]) / 2
-			var s = vila.solo_em(meio)
-			if s != null:
-				for j in [i-1, i]:
-					if margens[j] > RAIO_CANTO + MEIA_LARGURA:
-						subir[j] = maxf(subir[j], s.y + FOLGA_NA_CRISTA - meio.y)
-	for i in n:
-		pontos[i].extra += subir[i]
-		for k in COLUNAS.size():
-			pontos[i].colunas[k].y += subir[i]
+	for i in range(1, pontos.size()):
+		var a: Array = pontos[i-1].colunas
+		var b: Array = pontos[i].colunas
+		var falta := 0.0
+		# No meio de cada coluna, da diagonal de cada quadro e, de través, entre as colunas.
+		for k in COLUNAS.size() * 3 - 2:
+			var j := k - COLUNAS.size() * 2 + 1
+			var meio: Vector3 = (b[j] + b[j + 1]) / 2 if j >= 0 else (a[(k + 1) / 2] + b[k / 2]) / 2
+			falta = maxf(falta, vila.relevo.altura_em(meio.x, meio.z) + FOLGA_NA_CRISTA - meio.y)
+		subir[i-1] = maxf(subir[i-1], falta)
+		subir[i] = maxf(subir[i], falta)
+	for i in pontos.size():
+		if subir[i] > 0.0:
+			pontos[i].extra += subir[i]
+			for k in COLUNAS.size():
+				pontos[i].colunas[k].y += subir[i]
+
+# Canto de junção e ponta redonda têm triângulos compridos: onde o chão se afasta do meio de um deles, ele é dividido e
+# cada pedaço assenta no chão. Assim nada fura a faixa, e uma camada não encosta na de baixo.
+const DESVIO_DO_CHAO := 0.003
+func assentar_triangulo(st: SurfaceTool, tri: Array, acima: float, vezes := 2) -> void:
+	if vezes > 0:
+		var meios := [(tri[0] + tri[1]) / 2, (tri[1] + tri[2]) / 2, (tri[2] + tri[0]) / 2]
+		var divide := false
+		for q in 3:
+			var y: float = vila.relevo.altura_em(meios[q].x, meios[q].z) + acima
+			# Fora da ilha não há chão: fica como está, na prévia vermelha.
+			if is_finite(y):
+				divide = divide or absf(y - meios[q].y) > DESVIO_DO_CHAO
+				meios[q].y = y
+		if divide:
+			for parte in [[tri[0], meios[0], meios[2]], [meios[0], tri[1], meios[1]], [meios[2], meios[1], tri[2]], meios]:
+				assentar_triangulo(st, parte, acima, vezes - 1)
+			return
+	for q: Vector3 in tri:
+		st.set_normal(Vector3.UP)
+		st.set_uv(uv_mundo(plano3(q)))
+		st.add_vertex(q)
 
 # De través a faixa tem 1,3 m: acima do limite, ela só é recusada se a encosta continua dos dois lados
 # (a mesma média de 3 m, com o eixo no meio) ou se é degrau.
@@ -1559,7 +1579,9 @@ func desenhar_faixa(pedras := []) -> bool:
 	var lista := amostras(trilha)
 	var n := lista.size()
 	var passo := comprimento / maxf(n-1, 1)
-	nivel_novo = 0
+	# O menor nível que nenhuma rua embaixo dela usa. Somar um a cada emenda subia a rua nova sem fim numa rede
+	# grande, e os aldeões andavam com as pernas dentro dela (Jean, 26 dez).
+	var niveis := {}
 	var cobre := []
 	var margens := []
 	var causas := []
@@ -1579,7 +1601,7 @@ func desenhar_faixa(pedras := []) -> bool:
 		for r in vias:
 			var m: float = centro.distance_to(Geometry2D.get_closest_point_to_segment(centro, r.a, r.b)) - r.raio
 			if m < 0 and not r.get("terra", false):
-				nivel_novo = maxi(nivel_novo, r.get("nivel", 0) + 1)
+				niveis[r.get("nivel", 0)] = true
 			if m < margem:
 				margem = m
 				causa = r
@@ -1622,6 +1644,9 @@ func desenhar_faixa(pedras := []) -> bool:
 			motivo = tr("MOTIVO_CHAO")
 		ok = ok and bom
 		bons.append(bom)
+	nivel_novo = 0
+	while niveis.has(nivel_novo):
+		nivel_novo += 1
 	# Estradas 2 (Jean 20 dez): a estrada nova só pode encostar em outra (ou no próprio traçado) na
 	# ligação do começo ou do fim, num trecho curto. Passar por cima no meio, de comprido ou de través,
 	# deixa a prévia inteira vermelha. Conta como em cima quando as faixas se cobrem pela metade.
@@ -1681,14 +1706,14 @@ func desenhar_faixa(pedras := []) -> bool:
 				ponto.bom = false
 			if s == null:
 				s = Vector3(q.x, ponto.altura, q.y)
-			ponto.colunas.append(s + Vector3.UP*(0.13 + ALTURA_NIVEL*nivel_novo + ponto.extra))
+			ponto.colunas.append(s + Vector3.UP*(ALTURA_DA_FAIXA + ALTURA_NIVEL*nivel_novo + ponto.extra))
 		ponto.bordas = [ponto.colunas[0], ponto.colunas[-1]]
 		if ponto.bom and tombada(ponto):
 			ponto.bom = false
 			ok = false
 			if motivo == "":
 				motivo = tr(AVISO_INCLINACAO)
-	erguer_nas_cristas(pontos, margens)
+	erguer_nas_cristas(pontos)
 	var total_trechos := maxi(1, ceili(comprimento/TRECHO - 0.001))
 	var faixas := []
 	var novo := []
@@ -1740,24 +1765,21 @@ func desenhar_faixa(pedras := []) -> bool:
 		var fora: Vector2 = -ponta.dir if fim == 0 else ponta.dir
 		var lado: Vector2 = fora.orthogonal()
 		var k := 0 if fim == 0 else total_trechos - 1
+		var acima: float = ALTURA_DA_FAIXA + ALTURA_NIVEL * nivel_novo + ponta.extra
 		var borda := []
 		for passo_canto in 9:
 			var q: Vector2 = ponta.c + lado.rotated(PI * passo_canto / 8.0) * MEIA_LARGURA
 			var solo = vila.solo_em(Vector3(q.x, 0, q.y))
-			borda.append(Vector3(q.x, (solo.y if solo != null else ponta.altura) + 0.13 + ALTURA_NIVEL * nivel_novo + ponta.extra, q.y))
+			borda.append(Vector3(q.x, (solo.y if solo != null else ponta.altura) + acima, q.y))
 		var centro_3d := Vector3(ponta.c.x, ponta.colunas[2].y, ponta.c.y)
 		for passo_canto in 8:
-			for v3 in [centro_3d, borda[passo_canto], borda[passo_canto + 1]]:
-				faixas[k].set_normal(Vector3.UP)
-				faixas[k].set_uv(uv_mundo(plano3(v3)))
-				faixas[k].add_vertex(v3)
+			assentar_triangulo(faixas[k], [centro_3d, borda[passo_canto], borda[passo_canto + 1]], acima)
 		vazias[k] = false
 	for peca in pecas:
 		var k := mini(int(peca.arco / TRECHO), total_trechos - 1)
-		for idx in Geometry2D.triangulate_polygon(peca.forma):
-			faixas[k].set_normal(Vector3.UP)
-			faixas[k].set_uv(peca.uvs[idx])
-			faixas[k].add_vertex(peca.pontos[idx])
+		var ids := Geometry2D.triangulate_polygon(peca.forma)
+		for t in range(0, ids.size(), 3):
+			assentar_triangulo(faixas[k], [peca.pontos[ids[t]], peca.pontos[ids[t+1]], peca.pontos[ids[t+2]]], peca.acima)
 		vazias[k] = false
 	var malha := ArrayMesh.new()
 	superficies = []
@@ -1780,8 +1802,11 @@ func desenhar_faixa(pedras := []) -> bool:
 # (mesmo arco e mesma lateral), então a antiga parece abrir para a nova, sem a beira atravessando a
 # emenda. Ficam na malha da estrada nova: apagar a nova devolve a antiga inteira.
 const RAIO_CANTO := 0.8
+# Todo mundo pisa no chão (vila.solo_em), não na faixa: a altura dela é o quanto os pés somem dentro do calçamento
+# (Jean, 26 dez). Um pouco menos que a rua de pedra do mapa, que fica a 7 cm.
+const ALTURA_DA_FAIXA := 0.05
 # Item 3: cada nível de rua por cima de outra sobe só um fio (com o ladrilho do mundo não há costura).
-const ALTURA_NIVEL := 0.015
+const ALTURA_NIVEL := 0.01
 var ultimas_pecas: Array = []
 const PONTOS_CANTO := 6
 
@@ -1841,17 +1866,21 @@ func pecas_de_juncao(pontos: Array) -> Array:
 		# Contorno: beira da antiga de um canto ao outro, canto +1, atravessa a nova, canto -1 de volta.
 		var direita: Array = cantos[1.0]
 		var esquerda: Array = cantos[-1.0]
-		var contorno := [direita[0]]
-		contorno.append_array(direita.slice(1))
+		# As duas beiras retas levam pontos no meio, para acompanharem o chão como as faixas que encostam nelas.
+		var contorno := direita.duplicate()
+		for k in range(1, 4):
+			contorno.append(direita[-1].lerp(esquerda[-1], k / 4.0))
 		var volta := esquerda.duplicate()
 		volta.reverse()
 		contorno.append_array(volta)
+		for k in range(1, 4):
+			contorno.append(esquerda[0].lerp(direita[0], k / 4.0))
 		for q in contorno:
 			forma.append(q)
 		if Geometry2D.is_polygon_clockwise(forma):
 			forma.reverse()
 		# Item 3: canto na altura da rua antiga, um fio acima dela (mesmo ladrilho do mundo, sem costura).
-		var acima: float = 0.13 + ALTURA_NIVEL * float(j.via.get("nivel", 0)) + 0.006
+		var acima: float = ALTURA_DA_FAIXA + ALTURA_NIVEL * float(j.via.get("nivel", 0)) + 0.008
 		var pontos3 := []
 		var uvs := []
 		for q in forma:
@@ -1862,7 +1891,7 @@ func pecas_de_juncao(pontos: Array) -> Array:
 		var caixa := Rect2(forma[0], Vector2.ZERO)
 		for q in forma:
 			caixa = caixa.expand(q)
-		pecas.append({forma=forma, pontos=pontos3, uvs=uvs, caixa=caixa, arco=j.arco})
+		pecas.append({forma=forma, pontos=pontos3, uvs=uvs, caixa=caixa, arco=j.arco, acima=acima})
 	return pecas
 
 # O ponto fica além de uma ponta da via que não emenda em outra (fim de rua).

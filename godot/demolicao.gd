@@ -644,6 +644,7 @@ func esvaziar_armazem(n: Node3D) -> void:
 func demolir_pedacos(pedacos: Array, volta: Dictionary) -> void:
 	var tirados := []
 	var partes := []
+	var niveis_de_antes := []
 	var meio = null
 	for pedaco in pedacos:
 		var o: Dictionary = pedaco.obra
@@ -660,25 +661,38 @@ func demolir_pedacos(pedacos: Array, volta: Dictionary) -> void:
 		var dados := dados_da_estrada(o)
 		# O que sobra fica no lugar dela na ordem de construção: quem veio depois foi recortado por ela.
 		var vez: int = c.historico.find(o)
+		var nivel := nivel_de(o)
 		tirar_estrada(o)
 		for parte in [[0.0, de], [ate, comprimento]]:
 			if parte[1] - parte[0] < TOCO:
 				continue
 			restaurar_parte(dados, parte[0], parte[1])
 			partes.append(c.historico.pop_back())
+			niveis_de_antes.append(nivel)
 			c.historico.insert(vez, partes.back())
 			vez += 1
 	# Jean, 25 dez: o cruzamento ficava com um buraco. Cada estrada é recortada só pelas que vieram antes dela, então
 	# quem foi recortado pelo que saiu (encostando pela ponta ou passando direto) é redesenhado, e as partes também.
 	# Só a malha muda: progresso, madeira paga, quem trabalha nela e os caminhos das casas ficam como estão.
+	# A que muda de nível (altura) refaz também as seguintes que encostam nela, como ao abrir o save.
+	var mexidas := tirados.duplicate()
 	for o in estradas():
-		if o in partes or tirados.any(func(t): return encosta_na_trilha(o, t)):
+		if o in partes or mexidas.any(func(t): return encosta_na_trilha(o, t)):
+			var antes: int = niveis_de_antes[partes.find(o)] if o in partes else nivel_de(o)
 			c.redesenhar_estrada(o)
+			if nivel_de(o) != antes:
+				mexidas.append(o.trilha)
 	c.atualizar_caminhos()
 	if meio != null and volta.madeira > 0:
 		v.lenha.criar(meio, volta.madeira)
 	if meio != null:
 		poeira(meio, 1.6)
+
+func nivel_de(o: Dictionary) -> int:
+	for grupo in o.vias:
+		for via in grupo:
+			return via.nivel
+	return 0
 
 # A estrada passa perto o bastante do trecho tirado para ter sido recortada por ele, com o canto da junção?
 func encosta_na_trilha(o: Dictionary, tirado: PackedVector2Array) -> bool:
