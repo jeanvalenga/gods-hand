@@ -370,9 +370,9 @@ func criar_marco() -> void:
 	marco.name = "Marco"
 	marco.mesh = Marco.malha()
 	var uv := LUGAR * (Escala.PRACA if v.mapa >= 2 else 1.0)
-	var p: Vector2 = preload("res://construcao.gd").CENTRO + uv.rotated(-0.55)
+	var p: Vector2 = v.cidade.praca.mundo(uv)
 	marco.position = Vector3(p.x, v.get_node("Deposito").position.y, p.y)
-	marco.rotation.y = 0.55
+	marco.rotation.y = v.cidade.praca.giro
 	v.add_child(marco)
 	v.fixos.append(lote_do_marco(marco.position))
 

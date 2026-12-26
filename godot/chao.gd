@@ -236,7 +236,7 @@ func vertices_presos(corte: Dictionary) -> Dictionary:
 			var v := Vector2(coluna, linha) * passo + Vector2.ONE * inicio
 			for d: Vector2 in volta:
 				var q := v + d
-				if c.na_praca(q) or lotes.any(func(f: Rect2): return f.has_point(q)) or vila.campos.ocupa(q, 0.05) \
+				if c.praca.dentro(q) or lotes.any(func(f: Rect2): return f.has_point(q)) or vila.campos.ocupa(q, 0.05) \
 						or vias.any(func(r): return q.distance_to(Geometry2D.get_closest_point_to_segment(q, r.a, r.b)) < r.raio + 0.05):
 					presos_guardados[grade[linha * lado + coluna]] = true
 					break

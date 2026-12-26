@@ -421,13 +421,12 @@ static func refeicao_valida(d: Variant) -> bool:
 # Cria o celeiro inicial pronto, no lugar do mapa. Chamado pela ilha (avora.preparar_ilha) antes da
 # construção registrar os prédios prontos.
 func criar_inicial() -> Node3D:
-	var c := preload("res://construcao.gd")
 	var n := Catalogo.criar_celeiro()
 	n.name = "Celeiro"
 	var uv := LUGAR_MAPA_NOVO if v.mapa >= 2 else LUGAR_MAPA_ANTIGO
-	var p: Vector2 = c.CENTRO + uv.rotated(-0.55)
+	var p: Vector2 = v.cidade.praca.mundo(uv)
 	# A porta (+Z do modelo) fica virada para a praça (-v).
-	var porta := Vector2(0, -1).rotated(-0.55)
+	var porta := Vector2(0, -1).rotated(-v.cidade.praca.giro)
 	n.transform = Transform3D(Basis(Vector3.UP, atan2(porta.x, porta.y)).scaled(n.scale), Vector3(p.x, v.get_node("Deposito").position.y, p.y))
 	v.add_child(n)
 	v.fixos.append(lote_de(n))

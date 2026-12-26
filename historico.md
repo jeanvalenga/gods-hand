@@ -2,6 +2,14 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Praça nova, rodada 1 (26 dez)
+
+Pelo Claude, com revisão separada. Só código: `praca.gd` no lugar das contas de quadrado espalhadas por 11 arquivos. Save igual.
+
+**Comparação com a d8f3509**, mesma sorte, em ilhas novas dos mapas 1, 2 e 3 e em 5 saves de verdade (todos do mapa 2): ao abrir (nós, lotes, chão, grade, assentos, save), 6.000 pontos perguntando sobre a praça, 300 passeios, 144 estradas (malha, motivo e junções), 80 sem casa e 12 min de jogo com um terço da vila na rua, até o save final. A revisão separada comparou também a partida nova, a tela inicial e saves dos mapas 1 e 3 com os campos da 3C. Tudo igual, byte a byte.
+
+**CPU:** 160 moradores, 5 rodadas alternadas: 1,56 ms por passo antes e 1,54 depois na melhor de cada, a diferença some no ruído. A pergunta "está na praça?" sozinha subiu de 0,12 pra 0,20 µs, por ser uma chamada a mais.
+
 ## Árvore solta na fundação (26 dez)
 
 Relato do Jean: árvore solta com um clique rápido na fundação ia parar ao lado da obra, plantada ou deitada.

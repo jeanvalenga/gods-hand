@@ -508,8 +508,7 @@ func pontos_de_passeio(origem: Vector2, raio := PASSEIO_RAIO, limite := 8) -> Ar
 func ponto_de_passeio(candidato: Variant, origem: Vector2, raio: float) -> Variant:
 	var c = vila.construcao
 	if candidato is String and candidato == "praca":
-		var dentro: Rect2 = c.PRACA.grow(-3)
-		var praca: Vector2 = c.CENTRO + Vector2(randf_range(dentro.position.x, dentro.end.x), randf_range(dentro.position.y, dentro.end.y)).rotated(-0.55)
+		var praca: Vector2 = c.praca.sorteio(3.0)
 		# Ponto da praça dentro do templo ou de outra construção não serve de destino.
 		if praca.distance_to(origem) <= raio and ligado_a_praca(praca) and not vila.fixos.any(func(f: Rect2): return f.grow(1.0).has_point(praca)):
 			return praca
@@ -537,10 +536,10 @@ func raio_da_vila() -> float:
 	var raio := 20.0
 	for via in c.vias:
 		if via.pronta:
-			raio = maxf(raio, maxf(c.CENTRO.distance_to(via.a), c.CENTRO.distance_to(via.b)))
+			raio = maxf(raio, maxf(c.praca.centro.distance_to(via.a), c.praca.centro.distance_to(via.b)))
 	for i in vila.fixos.size():
 		if i != vila.indice_tutu:
-			raio = maxf(raio, c.CENTRO.distance_to(vila.fixos[i].get_center()))
+			raio = maxf(raio, c.praca.centro.distance_to(vila.fixos[i].get_center()))
 	return raio
 
 # Um ponto na grama dos arredores: chão firme longe da água, fora de lotes, ruas, obras, árvores e pedras.
@@ -556,7 +555,7 @@ func ponto_nos_arredores(origem: Vector2) -> Variant:
 	for tentativa in 12:
 		# Raio pela raiz: pontos espalhados por igual na área, não amontoados perto do centro.
 		var distancia := sqrt(randf_range(dentro * dentro, fora * fora))
-		var q: Vector2 = c.CENTRO + Vector2.RIGHT.rotated(randf() * TAU) * distancia
+		var q: Vector2 = c.praca.centro + Vector2.RIGHT.rotated(randf() * TAU) * distancia
 		if q.distance_to(origem) <= PASSEIO_LONGE and not sem_rota.has(Vector2i((q / 4.0).floor())) and livre_para_passeio(q):
 			return q
 	return null
@@ -798,40 +797,17 @@ func migrar_moradias() -> void:
 			tirar_de_casa(m)
 	realojar()
 
-# Fileiras de assentos dos sem-teto na praça, as de fora primeiro. No mapa antigo, 10 por fileira a
-# 2,8 m. Item 1: na praça de 70% o templo toma mais espaço; os assentos ficam a 1,6 m (o aldeão encolheu
-# para 60%), de 1,5 m da borda para dentro e fora da rua de pedra.
+# Assentos dos sem-teto na praça, os de fora primeiro, a 1,6 m um do outro (praca.assentos).
 var assentos: Array[Vector2] = []
 const PASSO_ASSENTO := 1.6
 func assentos_da_praca() -> Array[Vector2]:
-	if not assentos.is_empty():
-		return assentos
-	var c = vila.construcao
-	if c.PRACA == c.PRACA_ANTIGA:
-		for v in [8.0, -15.0, 5.0, -12.0, 2.0, -9.0, -1.0, -6.0]:
-			for k in 10:
-				assentos.append(Vector2(-12.6 + k * 2.8, v))
-		return assentos
-	var dentro: Rect2 = c.PRACA.grow(-1.5)
-	var rua: float = c.vias[0].raio + 0.5
-	var linhas := []
-	var v := dentro.end.y
-	while v >= dentro.position.y:
-		if absf(v) > rua:
-			linhas.append(v)
-		v -= PASSO_ASSENTO
-	# De fora para dentro, alternando a frente e o fundo, como no mapa antigo.
-	var ordem := []
-	while not linhas.is_empty():
-		ordem.append(linhas.pop_front())
-		if not linhas.is_empty():
-			ordem.append(linhas.pop_back())
-	for linha in ordem:
-		var u := dentro.position.x
-		while u <= dentro.end.x:
-			assentos.append(Vector2(u, linha))
-			u += PASSO_ASSENTO
+	if assentos.is_empty():
+		assentos = vila.cidade.praca.assentos(PASSO_ASSENTO)
 	return assentos
+
+# Folga de um assento até as construções: no mapa novo acompanha o aldeão de 60%.
+func folga_do_assento() -> float:
+	return 1.2 if vila.cidade.praca.antiga() else 1.2 * Escala.ALDEAO
 
 # Lugar fixo de cada sem-teto na praça, em fileiras longe do poço e das construções.
 func lugar_na_praca(m: Morador) -> Vector3:
@@ -839,7 +815,7 @@ func lugar_na_praca(m: Morador) -> Vector3:
 	if m in lugares_na_praca:
 		# Lugar em volta da praça é grama: se depois virou lote ou rua, escolhe outro.
 		var guardado: Vector2 = plano(lugares_na_praca[m])
-		if c.na_praca(guardado) or lugar_em_volta_livre(guardado, 1.2 if c.PRACA == c.PRACA_ANTIGA else 1.2 * Escala.ALDEAO):
+		if c.na_praca(guardado) or lugar_em_volta_livre(guardado, folga_do_assento()):
 			return lugares_na_praca[m]
 		lugares_na_praca.erase(m)
 	var usados: Array[Vector2] = []
@@ -848,8 +824,7 @@ func lugar_na_praca(m: Morador) -> Vector3:
 			usados.append(plano(lugares_na_praca[outro]))
 		else:
 			lugares_na_praca.erase(outro)
-	# No mapa novo a folga até as construções acompanha o aldeão de 60%.
-	var folga: float = 1.2 if c.PRACA == c.PRACA_ANTIGA else 1.2 * Escala.ALDEAO
+	var folga := folga_do_assento()
 	for uv in assentos_da_praca():
 		var q: Vector2 = c.cidade(uv.x, uv.y)
 		if vila.fixos.any(func(f: Rect2): return f.grow(folga).has_point(q)):
@@ -866,30 +841,21 @@ func lugar_na_praca(m: Morador) -> Vector3:
 	if fora != null:
 		lugares_na_praca[m] = fora
 		return fora
-	var centro = vila.solo_em(Vector3(c.CENTRO.x, 0, c.CENTRO.y))
+	var centro = vila.solo_em(Vector3(c.praca.centro.x, 0, c.praca.centro.y))
 	return centro if centro != null else m.corpo.position
 
 const ANEIS_EM_VOLTA := 12
 func lugar_em_volta_da_praca(usados: Array[Vector2], folga: float) -> Variant:
-	var c = vila.construcao
 	var fontes: Array = reservas.keys().filter(func(n): return is_instance_valid(n)).map(func(n: Node3D): return plano(n.position))
 	for anel in ANEIS_EM_VOLTA:
-		var borda: Rect2 = c.PRACA.grow(1.0 + anel * PASSO_ASSENTO)
-		var cantos := [borda.position, Vector2(borda.end.x, borda.position.y), borda.end, Vector2(borda.position.x, borda.end.y)]
-		for lado in 4:
-			var de: Vector2 = cantos[lado]
-			var ate: Vector2 = cantos[(lado + 1) % 4]
-			var passos := maxi(1, int(de.distance_to(ate) / PASSO_ASSENTO))
-			for k in passos:
-				var uv := de.lerp(ate, float(k) / passos)
-				var q: Vector2 = c.cidade(uv.x, uv.y)
-				if not lugar_em_volta_livre(q, folga):
-					continue
-				if usados.any(func(u: Vector2): return u.distance_to(q) < 1.5) or fontes.any(func(f: Vector2): return f.distance_to(q) < 1.5):
-					continue
-				var solo = vila.solo_em(Vector3(q.x, 0, q.y))
-				if solo != null and solo.y >= 0.8:
-					return solo
+		for q: Vector2 in vila.cidade.praca.volta(1.0 + anel * PASSO_ASSENTO, PASSO_ASSENTO):
+			if not lugar_em_volta_livre(q, folga):
+				continue
+			if usados.any(func(u: Vector2): return u.distance_to(q) < 1.5) or fontes.any(func(f: Vector2): return f.distance_to(q) < 1.5):
+				continue
+			var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+			if solo != null and solo.y >= 0.8:
+				return solo
 	return null
 
 func lugar_em_volta_livre(q: Vector2, folga: float) -> bool:
@@ -905,7 +871,7 @@ func descansar_na_praca(m: Morador) -> void:
 	m.sem_tarefa = ocioso
 	m.estado = "praca"
 	m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y) if ocioso else 0.5
-	var centro: Vector2 = vila.construcao.CENTRO - plano(m.corpo.position)
+	var centro: Vector2 = vila.cidade.praca.centro - plano(m.corpo.position)
 	if not centro.is_zero_approx():
 		m.direcao_final = atan2(centro.x, centro.y)
 	m.animar("Man_Sitting")
@@ -1020,20 +986,15 @@ func preparar_mapa() -> void:
 	rede.fill_solid_region(rede.region, true)
 	celulas_rede.clear()
 	vias_da_celula.clear()
-	celulas_praca.clear()
 	rede_suja = true
 	# Custo de cada célula para escolher o trajeto.
 	# Pesos >= 1 preservam a estimativa de distância do A*.
 	mapa.fill_weight_scale_region(mapa.region, CUSTO_GRAMA)
 	var c = vila.construcao
-	var raio := ceili(c.PRACA.size.length() * 0.5 + c.PRACA.get_center().length())
-	for x in range(-raio, raio + 1):
-		for z in range(-raio, raio + 1):
-			var ponto := Vector2i(c.CENTRO) + Vector2i(x, z)
-			if c.na_praca(Vector2(ponto)):
-				mapa.set_point_weight_scale(ponto, 1.0)
-				abrir_rede(ponto)
-				celulas_praca.append(ponto)
+	celulas_praca = c.praca.celulas()
+	for ponto in celulas_praca:
+		mapa.set_point_weight_scale(ponto, 1.0)
+		abrir_rede(ponto)
 	for via in c.vias:
 		if via.pronta:
 			marcar_via(via)
@@ -1285,7 +1246,7 @@ func esvaziar_lotes() -> void:
 				continue
 			var fora := perto(plano(m.corpo.position), 0.0, mapa, 60)
 			if not mapa.is_in_boundsv(fora):
-				fora = perto(vila.construcao.CENTRO)
+				fora = perto(vila.cidade.praca.centro)
 			var solo = vila.solo_em(Vector3(fora.x, 0, fora.y)) if mapa.is_in_boundsv(fora) else null
 			if solo == null:
 				continue
@@ -2446,7 +2407,7 @@ func posto_acessivel(p: Vector2) -> bool:
 	return mapa.is_in_boundsv(a) and Vector2(a).distance_to(p) <= 3 and celula_acessivel(a)
 
 func celula_acessivel(a: Vector2i) -> bool:
-	var praca := perto(vila.construcao.CENTRO)
+	var praca := perto(vila.cidade.praca.centro)
 	return mapa.is_in_boundsv(praca) and not mapa.get_id_path(a, praca).is_empty()
 
 # Primeiro trecho por terminar, sem ninguém e com posto acessível: [trecho, posto]. Se sobraram trechos e

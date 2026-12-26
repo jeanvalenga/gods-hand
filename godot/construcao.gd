@@ -7,14 +7,19 @@ const Canteiro = preload("res://canteiro.gd")
 const Catalogo = preload("res://catalogo.gd")
 const Escala = preload("res://escala.gd")
 var fichas := Catalogo.predios()
-# Praça na escala do mapa antigo (saves de antes do item 1). No mapa novo encolhe com Escala.PRACA
-# em volta do cruzamento com a rua de pedra (0, 0), que fica no mesmo lugar.
-const PRACA_ANTIGA = Rect2(-15,-18,30,30)
-var PRACA := PRACA_ANTIGA
-const CENTRO = Vector2(6,24)
+const Praca = preload("res://praca.gd")
+# A mesma de cidade.praca, guardada com tipo porque na_praca é chamada o tempo todo. A praça não muda com a ilha
+# montada: quem trocar uma remonta a ilha.
+var praca: Praca
+# Os três nomes abaixo são da vila dos mapas 1, 2 e 3 e ficaram pras suítes. O jogo pergunta à praça.
+const CENTRO = Praca.CENTRO_DO_MAPA
+const PRACA_ANTIGA = Praca.ANTIGA
+var PRACA: Rect2:
+	get:
+		return praca.area
 # Item 1: rua de pedra que atravessa a praça (u de -46 a 46, 5 m de largura no mapa antigo). No mapa
 # novo a praça e a rua de pedra encolhem juntas, com Escala.PRACA (a malha é uma só).
-const RUA_DE_PEDRA = [-46.0, 46.0, 5.0]
+const RUA_DE_PEDRA = Praca.RUA_DE_PEDRA
 # Ruas e trilhas de terra do mapa antigo [u1, v1, u2, v2, largura, ponta no 1º, ponta no 2º]. As trilhas
 # continuam a rua principal e a rua sul. A emenda não é uma ponta.
 const RUAS_DE_TERRA = [
@@ -176,17 +181,17 @@ const CONSTRUIR := "Construir"
 var catalogo
 
 func cidade(u: float, v: float) -> Vector2:
-	return CENTRO + Vector2(u,v).rotated(-0.55)
+	return praca.mundo(Vector2(u,v))
 
 func _init(cena: Node3D) -> void:
 	vila = cena
+	praca = vila.cidade.praca
 	Canteiro.aquecer(vila.camera)
 	# Item 1 (Jean 21 dez): no mapa novo só ficam a praça e a rua de pedra que a atravessa, as duas a
 	# 70%; as ruas e trilhas de terra saem. Saves do mapa antigo continuam com tudo como era.
 	var novo: bool = vila.mapa >= 2
 	var escala_praca := Escala.PRACA if novo else 1.0
 	var escala_estrada := Escala.ESTRADA if novo else 1.0
-	PRACA = Rect2(PRACA_ANTIGA.position * escala_praca, PRACA_ANTIGA.size * escala_praca)
 	MEIA_LARGURA = 0.9 * escala_estrada
 	COLUNAS = [-MEIA_LARGURA, -MEIA_LARGURA * 0.5, 0.0, MEIA_LARGURA * 0.5, MEIA_LARGURA]
 	# O ladrilho das ruas novas segue o da rua de pedra (a malha da praça encolhe com Escala.PRACA).
@@ -736,7 +741,7 @@ func girar(sentido: int) -> void:
 
 
 func na_praca(p: Vector2, folga := 0.0) -> bool:
-	return PRACA.grow(-folga).has_point((p-CENTRO).rotated(0.55))
+	return praca.dentro(p, folga)
 
 # Árvores e pedras ficam na grama: fora da praça, longe das ruas e das construções.
 # com_tutu = false: o lugar do Tutu não conta (pilha que já está no chão não some quando ele chega perto).
@@ -820,7 +825,7 @@ func ja_tem(qual: String) -> bool:
 
 func validar_predio(p: Vector3) -> bool:
 	var centro := Vector2(p.x,p.z)
-	var rua := CENTRO
+	var rua: Vector2 = praca.centro
 	var menor := INF
 	for r in vias:
 		var q := Geometry2D.get_closest_point_to_segment(centro,r.a,r.b)
@@ -1021,12 +1026,9 @@ func frente_para_rua(centro: Vector2, h: float) -> Variant:
 		# Na ponta da rua, alinhado com ela, vira para a ponta.
 		melhor = (lado if lado.length() > 0.5 else q - centro).normalized()
 		perto = d
-	var uv := (centro - CENTRO).rotated(0.55)
-	var borda := uv.clamp(PRACA.position, PRACA.end) - uv
-	var ate_praca := borda.length()
+	var ate_praca := praca.distancia(centro)
 	if ate_praca > 0.01 and ate_praca <= h + 4.5 and ate_praca < perto:
-		borda = Vector2(signf(borda.x), 0) if absf(borda.x) >= absf(borda.y) else Vector2(0, signf(borda.y))
-		melhor = borda.rotated(-0.55)
+		melhor = praca.frente(centro)
 	return melhor
 
 func validar_estrada(p: Vector3) -> bool:
@@ -1128,9 +1130,9 @@ func modo_do_tracado() -> String:
 
 # Eixo da rua (ou da praça) de onde a estrada sai: base dos encaixes de 45° e 90°.
 func eixo_da_origem() -> Vector2:
-	var melhor := Vector2.RIGHT.rotated(-0.55)
 	var perto := INF
 	var ini: Vector2 = inicio
+	var melhor := praca.eixo(ini)
 	for r in vias:
 		var d := ini.distance_to(Geometry2D.get_closest_point_to_segment(ini, r.a, r.b))
 		if d < r.raio + 1.5 and d < perto and r.a.distance_to(r.b) > 0.01:
@@ -1408,12 +1410,11 @@ func grudar(p: Vector2, total: float) -> Vector2:
 			melhor = q
 			if r.get("terra", false) and d > 0.001:
 				melhor = q + q.direction_to(p) * minf(d, r.raio - 0.4)
-	var uv := (p-CENTRO).rotated(0.55)
-	var borda := Vector2(clampf(uv.x, PRACA.position.x, PRACA.end.x), clampf(uv.y, PRACA.position.y, PRACA.end.y))
-	if not (repetido and is_same("praca", grude_alvo)) and uv != borda and uv.distance_to(borda) < 2.5 and uv.distance_to(borda) < folga:
-		folga = uv.distance_to(borda)
+	var ate_praca := praca.distancia(p)
+	if not (repetido and is_same("praca", grude_alvo)) and ate_praca > 0.0 and ate_praca < 2.5 and ate_praca < folga:
+		folga = ate_praca
 		alvo = "praca"
-		melhor = CENTRO + (borda + uv.direction_to(borda) * 0.5).rotated(-0.55)
+		melhor = praca.encosto(p, 0.5)
 	# Jean (22 dez): perto da entrada de um prédio com frente que ainda não tem rua, a ponta gruda no ponto
 	# de entrega dele (na frente da porta).
 	for predio: Node3D in prontos:
@@ -1582,10 +1583,7 @@ func desenhar_faixa(pedras := []) -> bool:
 			if m < margem:
 				margem = m
 				causa = r
-		var uv := (centro-CENTRO).rotated(0.55)
-		var dentro := PRACA.has_point(uv)
-		var borda := Vector2(clampf(uv.x, PRACA.position.x, PRACA.end.x), clampf(uv.y, PRACA.position.y, PRACA.end.y))
-		var m_praca := -minf(minf(uv.x-PRACA.position.x, PRACA.end.x-uv.x), minf(uv.y-PRACA.position.y, PRACA.end.y-uv.y)) if dentro else uv.distance_to(borda)
+		var m_praca := praca.margem(centro)
 		if m_praca < margem:
 			margem = m_praca
 			causa = "praca"
@@ -1660,7 +1658,7 @@ func desenhar_faixa(pedras := []) -> bool:
 		var centro: Vector2
 		# Item 3: a rua de pedra do mapa e a praça também ganham a peça de junção (cantos arredondados).
 		if causa is String and causa == "praca":
-			causa = beira_da_praca(lista[i][0])
+			causa = praca.beira(lista[i][0])
 		if causa is Dictionary and (not causa.get("terra", false) or causa.get("pedra", false)):
 			centro = Geometry2D.get_closest_point_to_segment(lista[i][0], causa.a, causa.b)
 		elif causa is int:
@@ -1893,15 +1891,10 @@ func encostar_na_praca() -> bool:
 	for i in [0, trilha.size() - 1]:
 		var p: Vector2 = trilha[i]
 		var vizinho: Vector2 = trilha[1] if i == 0 else trilha[trilha.size() - 2]
-		var uv := (p - CENTRO).rotated(0.55)
-		var borda := Vector2(clampf(uv.x, PRACA.position.x, PRACA.end.x), clampf(uv.y, PRACA.position.y, PRACA.end.y))
-		var dist := uv.distance_to(borda)
-		if dist < 0.001 or dist > ENCOSTO_PRACA:
+		var dist := praca.distancia(p)
+		if dist < 0.001 or dist > ENCOSTO_PRACA or praca.mira(p, p - vizinho) < 0.5:
 			continue
-		var fora := (p - vizinho).rotated(0.55).normalized()
-		if fora.dot(uv.direction_to(borda)) < 0.5:
-			continue
-		trilha[i] = CENTRO + (borda + uv.direction_to(borda) * 0.5).rotated(-0.55)
+		trilha[i] = praca.encosto(p, 0.5)
 		mudou = true
 	if mudou:
 		inicio = trilha[0]
@@ -1914,7 +1907,7 @@ func via_do_lado(via: Dictionary, p: Vector2) -> Dictionary:
 	var melhor := via
 	var menor := p.distance_to(Geometry2D.get_closest_point_to_segment(p, via.a, via.b))
 	if via.get("praca", false):
-		return via
+		return praca.beira_do_lado(via, p)
 	for r in vias:
 		if is_same(r, via) or r.get("terra", false) != via.get("terra", false):
 			continue
@@ -1924,20 +1917,6 @@ func via_do_lado(via: Dictionary, p: Vector2) -> Dictionary:
 		if dist < menor:
 			menor = dist
 			melhor = r
-	return melhor
-
-# Item 3: lado da praça mais perto do ponto, como uma via de raio zero (a beira é o próprio lado).
-func beira_da_praca(p: Vector2) -> Dictionary:
-	var cantos := [PRACA.position, Vector2(PRACA.end.x, PRACA.position.y), PRACA.end, Vector2(PRACA.position.x, PRACA.end.y)]
-	var melhor := {}
-	var menor := INF
-	for k in 4:
-		var a := cidade(cantos[k].x, cantos[k].y)
-		var b := cidade(cantos[(k + 1) % 4].x, cantos[(k + 1) % 4].y)
-		var dist := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
-		if dist < menor:
-			menor = dist
-			melhor = {a = a, b = b, raio = 0.0, nivel = 0, praca = true}
 	return melhor
 
 # Item 3 (Jean 21 dez): o ladrilho das ruas novas segue a coordenada do mundo, no mesmo desenho da rua de
@@ -1956,8 +1935,8 @@ func uv_mundo(q: Vector2) -> Vector2:
 func preparar_uv_mundo() -> void:
 	_uv_pronto = true
 	# Sem a malha (testes), o mesmo tamanho de ladrilho alinhado à praça.
-	_uv_x = Vector2(sin(0.55), cos(0.55)) * LADRILHO
-	_uv_y = Vector2(cos(0.55), -sin(0.55)) * LADRILHO
+	_uv_x = Vector2(sin(praca.giro), cos(praca.giro)) * LADRILHO
+	_uv_y = Vector2(cos(praca.giro), -sin(praca.giro)) * LADRILHO
 	var rua := vila.get_node_or_null("Vias")
 	var malha := rua.find_child("Mesh", true, false) as MeshInstance3D if rua else null
 	if malha == null or malha.mesh == null:
@@ -2013,14 +1992,12 @@ func obstaculos_da_faixa(pontos: Array) -> Array:
 				for i in 12:
 					disco.append(q + Vector2.RIGHT.rotated(TAU*i/12) * r.raio / cos(PI/12))
 				lista.append({forma=disco, caixa=Rect2(q, Vector2.ZERO).grow(r.raio * 1.04), arco=-INF})
-	var praca := PackedVector2Array()
-	for canto in [PRACA.position, Vector2(PRACA.end.x, PRACA.position.y), PRACA.end, Vector2(PRACA.position.x, PRACA.end.y)]:
-		praca.append(cidade(canto.x, canto.y))
-	var caixa_praca := Rect2(praca[0], Vector2.ZERO)
-	for q in praca:
+	var calcada := praca.contorno()
+	var caixa_praca := Rect2(calcada[0], Vector2.ZERO)
+	for q in calcada:
 		caixa_praca = caixa_praca.expand(q)
 	if caixa_praca.intersects(area):
-		lista.append({forma=praca, caixa=caixa_praca, arco=-INF})
+		lista.append({forma=calcada, caixa=caixa_praca, arco=-INF})
 	# O próprio traçado: só o que foi desenhado vale como calçado.
 	for j in range(1, pontos.size()):
 		var a: Dictionary = pontos[j-1]
@@ -2264,8 +2241,8 @@ static func simplificar(pontos: PackedVector2Array) -> Array:
 
 func ladrilho_da_praca() -> StandardMaterial3D:
 	if calcamento == null:
-		var praca := vila.get_node("Vias").find_child("Mesh", true, false) as MeshInstance3D
-		calcamento = praca.mesh.surface_get_material(0).duplicate()
+		var rua := vila.get_node("Vias").find_child("Mesh", true, false) as MeshInstance3D
+		calcamento = rua.mesh.surface_get_material(0).duplicate()
 		calcamento.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return calcamento
 

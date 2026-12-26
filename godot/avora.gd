@@ -3,6 +3,7 @@ extends Node3D
 const HUD = preload("res://hud.gd")
 const Opcoes = preload("res://opcoes.gd")
 const Escala = preload("res://escala.gd")
+const Praca = preload("res://praca.gd")
 # M8: Esc com a mão vazia pede o menu de pausa (a partida decide se abre).
 signal pedir_menu
 
@@ -313,7 +314,7 @@ func vista(numero: int) -> void:
 	var delta: Vector3
 	match numero:
 		1:
-			alvo = Vector3(5, 15.36, 22)
+			alvo = Vector3(cidade.praca.centro.x - 1.0, 15.36, cidade.praca.centro.y - 2.0)
 			delta = Vector3(35, 30, 21) * Escala.CAMERA
 		2:
 			# A casa 1 pode ter sido demolida (2.8): a vista vai para a primeira casa que sobrou.
@@ -454,6 +455,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		eventos.append(event)
 
 func preparar_ilha() -> void:
+	cidade.praca = Praca.do_mapa(mapa)
 	if mapa >= 2:
 		montar_mapa_novo()
 	escalar_ilha()
@@ -494,8 +496,8 @@ func preparar_ilha() -> void:
 	# 3B: o celeiro inicial, pronto, na frente da praça (o lote entra nos fixos).
 	celeiros.criar_inicial()
 	oficios.criar_marco()
-	for ponto in [Vector3(6, 14.46, 24), Vector3(9, 14.46, 22), Vector3(3, 14.46, 26)]:
-		criar_aldeao(ponto)
+	for ponto in [Vector2(0, 0), Vector2(3, -2), Vector2(-3, 2)]:
+		criar_aldeao(Vector3(cidade.praca.centro.x + ponto.x, 14.46, cidade.praca.centro.y + ponto.y))
 
 const Aparencia = preload("res://aparencia.gd")
 
@@ -530,8 +532,8 @@ func repintar_chao_de_terra(c: Script) -> void:
 	var cobertos := {}
 	# Só a vizinhança da vila (as ruas antigas iam até uns 80 m do centro).
 	var raio := Vector2.ONE * 115.0
-	var primeira := Vector2i(((c.CENTRO - raio - Vector2.ONE * MALHA_DO_CHAO.inicio) / MALHA_DO_CHAO.passo).floor()).maxi(0)
-	var ultima := Vector2i(((c.CENTRO + raio - Vector2.ONE * MALHA_DO_CHAO.inicio) / MALHA_DO_CHAO.passo).ceil()).mini(lado - 1)
+	var primeira := Vector2i(((Praca.CENTRO_DO_MAPA - raio - Vector2.ONE * MALHA_DO_CHAO.inicio) / MALHA_DO_CHAO.passo).floor()).maxi(0)
+	var ultima := Vector2i(((Praca.CENTRO_DO_MAPA + raio - Vector2.ONE * MALHA_DO_CHAO.inicio) / MALHA_DO_CHAO.passo).ceil()).mini(lado - 1)
 	for linha in range(primeira.y, ultima.y + 1):
 		for coluna in range(primeira.x, ultima.x + 1):
 			var celula := linha * lado + coluna
@@ -568,14 +570,14 @@ func repintar_chao_de_terra(c: Script) -> void:
 
 # Terra embaixo de uma rua antiga ou da praça grande (até 3,5 m além da beira, onde a cor ainda puxa
 # para terra) vira vazio; embaixo da praça e da rua novas fica coberto.
+# A terra pintada na malha é a da vila antiga, então a conta é sempre no plano dela, onde quer que a praça esteja.
 func marcar_celula(c: Script, celula: int, p: Vector2, vazios: Dictionary, cobertos: Dictionary) -> void:
-	var uv: Vector2 = (p - c.CENTRO).rotated(0.55)
-	var praca_nova := Rect2(c.PRACA_ANTIGA.position * Escala.PRACA, c.PRACA_ANTIGA.size * Escala.PRACA)
-	var rua: Array = c.RUA_DE_PEDRA
-	if praca_nova.grow(0.5).has_point(uv) or (absf(uv.y) < rua[2] * 0.5 * Escala.PRACA + 0.5 and absf(uv.x) < rua[1] * Escala.PRACA):
+	var uv := (p - Praca.CENTRO_DO_MAPA).rotated(Praca.GIRO_DO_MAPA)
+	var rua: Array = Praca.RUA_DE_PEDRA
+	if cidade.praca.dentro(p, -0.5) or (absf(uv.y) < rua[2] * 0.5 * Escala.PRACA + 0.5 and absf(uv.x) < rua[1] * Escala.PRACA):
 		cobertos[celula] = true
 		return
-	if c.PRACA_ANTIGA.grow(3.5).has_point(uv) or (absf(uv.y) < rua[2] * 0.5 + 3.5 and absf(uv.x) < rua[1] + 3.0):
+	if Praca.ANTIGA.grow(3.5).has_point(uv) or (absf(uv.y) < rua[2] * 0.5 + 3.5 and absf(uv.x) < rua[1] + 3.0):
 		vazios[celula] = true
 		return
 	for f in c.RUAS_DE_TERRA:
@@ -599,7 +601,7 @@ const CASAS_DO_MAPA_NOVO := [
 var lugar_da_arvore := Vector3.INF
 
 func centro_da_praca() -> Vector3:
-	return Vector3(construcao.CENTRO.x, $Deposito.position.y, construcao.CENTRO.y)
+	return Vector3(cidade.praca.centro.x, $Deposito.position.y, cidade.praca.centro.y)
 
 func montar_mapa_novo() -> void:
 	var c := preload("res://construcao.gd")
@@ -608,7 +610,8 @@ func montar_mapa_novo() -> void:
 		if vias.has_node(nome):
 			vias.get_node(nome).free()
 	# Praça e rua de pedra a 70% em volta do cruzamento (o centro da cidade fica no lugar).
-	var centro := Vector3(c.CENTRO.x, 0, c.CENTRO.y)
+	var praca: Praca = cidade.praca
+	var centro := Vector3(praca.centro.x, 0, praca.centro.y)
 	vias.transform = Transform3D(Basis.from_scale(Vector3(Escala.PRACA, 1, Escala.PRACA)), centro * (1 - Escala.PRACA))
 	# Templo, depósito, poço, Tutu e mão chegam para o centro na mesma proporção.
 	for nome in ["Templo", "Deposito", "Poco", "Tutu", "Mao"]:
@@ -621,7 +624,7 @@ func montar_mapa_novo() -> void:
 	# caixa ainda passa do meio da rua, sem fechar a passagem (a praça em volta é caminho). A base redonda
 	# (11,9 m) não cabe inteira entre a rua e o fundo da praça de 70%: fica a rua livre e a borda de trás
 	# dos degraus passa um pouco da praça. A praça inteira vai ser refeita depois (Jean, 21 dez).
-	var fundo: Vector2 = c.CENTRO + Vector2(0, -8).rotated(-0.55)
+	var fundo: Vector2 = praca.mundo(Vector2(0, -8))
 	$Templo.position = Vector3(fundo.x, $Templo.position.y, fundo.y)
 	if mapa >= MAPA_DA_ARVORE:
 		# A base da árvore tem o tamanho da do templo e fica no mesmo lugar.
@@ -631,9 +634,9 @@ func montar_mapa_novo() -> void:
 	for i in CASAS_DO_MAPA_NOVO.size():
 		var casa := get_node("Casa%d" % (i + 1)) as Node3D
 		var dados: Vector3 = CASAS_DO_MAPA_NOVO[i]
-		var p: Vector2 = c.CENTRO + Vector2(dados.x, dados.y).rotated(-0.55)
+		var p: Vector2 = praca.mundo(Vector2(dados.x, dados.y))
 		# A porta (Entrada) fica no +Z do modelo. dados.z: 1 = porta para +v, -1 = para -v.
-		var porta: Vector2 = Vector2(0, dados.z).rotated(-0.55)
+		var porta: Vector2 = Vector2(0, dados.z).rotated(-praca.giro)
 		casa.transform = Transform3D(Basis(Vector3.UP, atan2(porta.x, porta.y)), Vector3(p.x, casa.position.y, p.y))
 
 # Escala B: prédios, Tutu, árvores e pedras que já vêm na cena da ilha. Cada um encolhe em volta da

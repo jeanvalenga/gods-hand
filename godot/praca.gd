@@ -1,0 +1,230 @@
+extends RefCounted
+
+# A praça da vila (ideia 25): onde fica, o giro e a forma. Mora na cidade (cidade.praca), e toda conta que
+# depende da forma dela sai daqui. Nada fora deste arquivo compara com os lados da praça.
+# Quadrada: a dos mapas 1, 2 e 3, com a rua de pedra atravessando. Redonda: a da praça nova, sem uso no jogo ainda.
+# "Plano da praça" (uv) é o chão visto do centro dela, desgirado: u ao longo da rua de pedra, v de través.
+
+const Escala = preload("res://escala.gd")
+
+# Os mapas 1, 2 e 3 têm a mesma vila: o centro é o cruzamento com a rua de pedra, e no 2 e no 3 ela encolhe
+# em volta dele com Escala.PRACA.
+const CENTRO_DO_MAPA := Vector2(6, 24)
+const GIRO_DO_MAPA := 0.55
+const ANTIGA := Rect2(-15, -18, 30, 30)
+# Rua de pedra no plano da praça, no tamanho do mapa 1: de u a u, e a largura.
+const RUA_DE_PEDRA := [-46.0, 46.0, 5.0]
+
+# Praça redonda: o contorno é um polígono por dentro do círculo (sobra de 2 cm em 9 m de raio), pra estrada
+# recortada por ele entrar por baixo do piso, sem vão.
+const LADOS := 48
+
+var centro := CENTRO_DO_MAPA
+var giro := GIRO_DO_MAPA
+# No plano da praça: o retângulo da quadrada, ou a caixa do círculo.
+var area := ANTIGA
+# Raio da redonda; 0 = quadrada.
+var raio := 0.0
+# Meia largura da rua que atravessa a praça; 0 = nenhuma.
+var rua := 0.0
+
+static func do_mapa(mapa: int) -> RefCounted:
+	var escala := Escala.PRACA if mapa >= 2 else 1.0
+	var nova: RefCounted = new()
+	nova.area = Rect2(ANTIGA.position * escala, ANTIGA.size * escala)
+	nova.rua = RUA_DE_PEDRA[2] * escala * 0.5
+	return nova
+
+static func redonda(onde: Vector2, de_raio: float, girada := GIRO_DO_MAPA) -> RefCounted:
+	var nova: RefCounted = new()
+	nova.centro = onde
+	nova.raio = de_raio
+	nova.giro = girada
+	nova.area = Rect2(-Vector2.ONE * de_raio, Vector2.ONE * 2.0 * de_raio)
+	return nova
+
+# A do mapa 1, no tamanho de antes da escala B: assentos e folgas próprios.
+func antiga() -> bool:
+	return raio == 0.0 and area == ANTIGA
+
+func mundo(uv: Vector2) -> Vector2:
+	return centro + uv.rotated(-giro)
+
+func plano(p: Vector2) -> Vector2:
+	return (p - centro).rotated(giro)
+
+# --- Dentro, fora e a beira ------------------------------------------------------------------------
+
+# folga > 0: tanto pra dentro da beira. folga < 0: até tanto pra fora dela.
+func dentro(p: Vector2, folga := 0.0) -> bool:
+	if raio > 0.0:
+		return p.distance_to(centro) <= raio - folga
+	return area.grow(-folga).has_point((p - centro).rotated(giro))
+
+# Metros de um ponto de fora até a beira; 0 dentro dela.
+func distancia(p: Vector2) -> float:
+	if raio > 0.0:
+		return maxf(p.distance_to(centro) - raio, 0.0)
+	var uv := plano(p)
+	return uv.distance_to(uv.clamp(area.position, area.end))
+
+# Metros até a beira, negativos dentro da praça.
+func margem(p: Vector2) -> float:
+	if raio > 0.0:
+		return p.distance_to(centro) - raio
+	var uv := plano(p)
+	if area.has_point(uv):
+		return -minf(minf(uv.x - area.position.x, area.end.x - uv.x), minf(uv.y - area.position.y, area.end.y - uv.y))
+	return uv.distance_to(uv.clamp(area.position, area.end))
+
+# Onde a estrada que vem de `p`, de fora, para: `entra` metros pra dentro da beira.
+func encosto(p: Vector2, entra: float) -> Vector2:
+	if raio > 0.0:
+		return centro + centro.direction_to(p) * (raio - entra)
+	var uv := plano(p)
+	var beirada := uv.clamp(area.position, area.end)
+	return mundo(beirada + uv.direction_to(beirada) * entra)
+
+# O quanto a direção aponta pra beira, de -1 a 1 (1 = em cheio).
+func mira(p: Vector2, direcao: Vector2) -> float:
+	if raio > 0.0:
+		return direcao.normalized().dot(p.direction_to(centro))
+	var uv := plano(p)
+	return direcao.rotated(giro).normalized().dot(uv.direction_to(uv.clamp(area.position, area.end)))
+
+# Direção da porta de um prédio de fora virado pra praça.
+func frente(p: Vector2) -> Vector2:
+	if raio > 0.0:
+		return p.direction_to(centro)
+	var uv := plano(p)
+	var falta := uv.clamp(area.position, area.end) - uv
+	falta = Vector2(signf(falta.x), 0) if absf(falta.x) >= absf(falta.y) else Vector2(0, signf(falta.y))
+	return falta.rotated(-giro)
+
+# Eixo de que saem os encaixes de 45° e 90° da estrada puxada em `p`.
+func eixo(p: Vector2) -> Vector2:
+	if raio > 0.0 and not p.is_equal_approx(centro):
+		return centro.direction_to(p)
+	return Vector2.RIGHT.rotated(-giro)
+
+# A beira mais perto do ponto, como uma via de raio zero: um lado da quadrada, ou a tangente da redonda.
+func beira(p: Vector2) -> Dictionary:
+	if raio > 0.0:
+		var fora := eixo(p)
+		var ali := centro + fora * raio
+		var ao_longo := fora.orthogonal() * raio
+		return {a = ali - ao_longo, b = ali + ao_longo, raio = 0.0, nivel = 0, praca = true}
+	var melhor := {}
+	var menor := INF
+	var cantos := contorno()
+	for k in 4:
+		var a := cantos[k]
+		var b := cantos[(k + 1) % 4]
+		var dist := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
+		if dist < menor:
+			menor = dist
+			melhor = {a = a, b = b, raio = 0.0, nivel = 0, praca = true}
+	return melhor
+
+# A beira de que sai o canto arredondado de um lado da estrada. Na redonda cada lado tem a sua tangente.
+func beira_do_lado(via: Dictionary, p: Vector2) -> Dictionary:
+	return beira(p) if raio > 0.0 else via
+
+# O contorno no mundo, pra recortar o calçamento das estradas.
+func contorno() -> PackedVector2Array:
+	var pontos := PackedVector2Array()
+	if raio > 0.0:
+		for i in LADOS:
+			pontos.append(mundo(Vector2.from_angle(TAU * i / LADOS) * raio))
+		return pontos
+	for canto in [area.position, Vector2(area.end.x, area.position.y), area.end, Vector2(area.position.x, area.end.y)]:
+		pontos.append(mundo(canto))
+	return pontos
+
+# --- Gente na praça --------------------------------------------------------------------------------
+
+# Um ponto qualquer dela, a pelo menos `folga` da beira.
+func sorteio(folga: float) -> Vector2:
+	if raio > 0.0:
+		return centro + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * maxf(raio - folga, 0.0)
+	var miolo := area.grow(-folga)
+	return mundo(Vector2(randf_range(miolo.position.x, miolo.end.x), randf_range(miolo.position.y, miolo.end.y)))
+
+# Células da grade de caminhos em cima dela.
+func celulas() -> Array[Vector2i]:
+	var lista: Array[Vector2i] = []
+	var alcance := ceili(raio) if raio > 0.0 else ceili(area.size.length() * 0.5 + area.get_center().length())
+	for x in range(-alcance, alcance + 1):
+		for z in range(-alcance, alcance + 1):
+			var ponto := Vector2i(centro) + Vector2i(x, z)
+			if dentro(Vector2(ponto)):
+				lista.append(ponto)
+	return lista
+
+# Lugares dos sem-teto, no plano da praça, na ordem em que enchem: os de fora primeiro, a 1,5 m da beira.
+# Mapa 1: 10 por fileira a 2,8 m. Mapas 2 e 3: fileiras a `passo`, fora da rua de pedra, alternando a frente
+# e o fundo. Redonda: rodas a `passo`, da beira pro meio. Quem chama tira os que caem em construção.
+func assentos(passo: float) -> Array[Vector2]:
+	var lista: Array[Vector2] = []
+	if antiga():
+		for v in [8.0, -15.0, 5.0, -12.0, 2.0, -9.0, -1.0, -6.0]:
+			for k in 10:
+				lista.append(Vector2(-12.6 + k * 2.8, v))
+		return lista
+	if raio > 0.0:
+		var r := raio - 1.5
+		while r >= passo:
+			var gente := int(TAU * r / passo)
+			for k in gente:
+				lista.append(Vector2.from_angle(TAU * k / gente) * r)
+			r -= passo
+		return lista
+	var miolo := area.grow(-1.5)
+	var linhas := []
+	var v := miolo.end.y
+	while v >= miolo.position.y:
+		if absf(v) > rua + 0.5:
+			linhas.append(v)
+		v -= passo
+	var ordem := []
+	while not linhas.is_empty():
+		ordem.append(linhas.pop_front())
+		if not linhas.is_empty():
+			ordem.append(linhas.pop_back())
+	for linha in ordem:
+		var u := miolo.position.x
+		while u <= miolo.end.x:
+			lista.append(Vector2(u, linha))
+			u += passo
+	return lista
+
+# Pontos em volta dela, no mundo, a `fora` metros da beira e a `passo` um do outro.
+func volta(fora: float, passo: float) -> PackedVector2Array:
+	var pontos := PackedVector2Array()
+	if raio > 0.0:
+		var n := maxi(1, int(TAU * (raio + fora) / passo))
+		for k in n:
+			pontos.append(mundo(Vector2.from_angle(TAU * k / n) * (raio + fora)))
+		return pontos
+	var borda := area.grow(fora)
+	var cantos := [borda.position, Vector2(borda.end.x, borda.position.y), borda.end, Vector2(borda.position.x, borda.end.y)]
+	for lado in 4:
+		var de: Vector2 = cantos[lado]
+		var ate: Vector2 = cantos[(lado + 1) % 4]
+		var passos := maxi(1, int(de.distance_to(ate) / passo))
+		for k in passos:
+			pontos.append(mundo(de.lerp(ate, float(k) / passos)))
+	return pontos
+
+# --- Tela inicial ----------------------------------------------------------------------------------
+
+# O meio dela no mundo: na quadrada não é o centro da vila, que fica na rua de pedra.
+func meio() -> Vector2:
+	return mundo(area.get_center())
+
+# Raio da roda dos figurantes em volta do meio, em duas fileiras (0 e 1). Na praça de 70% a árvore (ou o
+# templo) chega mais perto do centro: a roda fica do lado de fora dele.
+func roda(fileira: int) -> float:
+	if raio > 0.0:
+		return raio - 1.4 + 0.4 * fileira
+	return 12.5 + fileira if antiga() else 12.3 + 0.4 * fileira

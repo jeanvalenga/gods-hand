@@ -166,7 +166,7 @@ func chegar_refugiados() -> bool:
 # Um ponto de grama longe do centro, com caminho até a praça: o mais longe que houver.
 func beira_da_vila() -> Variant:
 	var r = v.rotinas
-	var centro: Vector2 = v.construcao.CENTRO
+	var centro: Vector2 = v.cidade.praca.centro
 	var praca: Vector2i = r.perto(centro)
 	var volta := randf() * TAU
 	r.atualizar_rede()

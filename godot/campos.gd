@@ -64,7 +64,6 @@ const ALTURA_DO_TUFO := [0.2, 0.55, 0.95]
 # Campos do mapa no plano da cidade (u, v), só pra converter saves da 3C (converter_do_mapa). Antes da 3C
 # eram só enfeite; desde 22 dez à noite a partida nova não tem campo nenhum.
 const DO_MAPA := [Vector2(-44, -17), Vector2(44, 17), Vector2(-15, 25)]
-const GIRO_DO_MAPA := 0.55
 
 class Campo:
 	var no: Node3D
@@ -625,21 +624,22 @@ func converter_do_mapa(estados: Variant) -> void:
 	if not estados is Array:
 		return
 	var c = v.construcao
+	var praca = v.cidade.praca
 	var h := Catalogo.CAMPO_RAIO
 	for k in mini(estados.size(), DO_MAPA.size()):
-		var centro: Vector2 = c.CENTRO + DO_MAPA[k].rotated(-GIRO_DO_MAPA)
+		var centro: Vector2 = praca.mundo(DO_MAPA[k])
 		var alturas := PackedFloat32Array()
 		for x in range(-3, 4):
 			for z in range(-3, 4):
-				var q := centro + (Vector2(x, z) * h / 3).rotated(-GIRO_DO_MAPA)
+				var q := centro + (Vector2(x, z) * h / 3).rotated(-praca.giro)
 				var s = v.solo_em(Vector3(q.x, 0, q.y))
 				if s != null:
 					alturas.append(s.y)
 		if alturas.is_empty():
 			continue
 		var media: float = preload("res://chao.gd").classificar(alturas, 2.0 * h).altura
-		v.relevo.aplainar({centro = centro, giro = GIRO_DO_MAPA, meio = h, altura = media, medio = false})
-		var pose := Transform3D(Basis(Vector3.UP, GIRO_DO_MAPA), Vector3(centro.x, media, centro.y))
+		v.relevo.aplainar({centro = centro, giro = praca.giro, meio = h, altura = media, medio = false})
+		var pose := Transform3D(Basis(Vector3.UP, praca.giro), Vector3(centro.x, media, centro.y))
 		var lote: Rect2 = v.projecao(pose * AABB(Vector3(-h, 0, -h), Vector3(2 * h, 4, 2 * h)))
 		var ficha = c.fichas[TIPO]
 		c.restaurar({tipo = TIPO, transform = pose, lote = lote, feito = ficha.trabalho, total = ficha.trabalho,

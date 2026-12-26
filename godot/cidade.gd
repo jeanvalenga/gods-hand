@@ -23,6 +23,9 @@ var vias: Array[Dictionary] = []
 # Porte (0 aldeia, 1 vila, 2 cidade) e o tempo até o próximo nascimento.
 var nivel := 0
 var nascimento := 12.0
+# A praça (praca.gd): centro, giro e forma. Quem põe é a ilha, antes de montar o resto (avora.preparar_ilha).
+# Nos mapas 1, 2 e 3 ela sai do número do mapa e não vai no save.
+var praca: RefCounted
 # 2.8: casas da ilha inicial que o jogador demoliu (nome do nó). As obras do jogador somem do histórico.
 var demolidos: Array = []
 # 3E: o primeiro campo da partida nasce verde, uma vez só. Vai no save: demolir, refazer ou carregar não

@@ -98,7 +98,7 @@ func popular(v, total: int) -> void:
 	var casas = v.construcao.casas_em_ordem()
 	for i in range(r.moradores.size(), total):
 		var m = r.nascer(casas[i % casas.size()])
-		var p := Vector2(5,22) + Vector2.from_angle(i*2.39996)*sqrt(i)*2.1
+		var p: Vector2 = v.cidade.praca.centro - Vector2(1, 2) + Vector2.from_angle(i*2.39996)*sqrt(i)*2.1
 		var q: Vector2i = r.perto(p)
 		m.corpo.position = v.solo_em(Vector3(q.x,0,q.y))
 		m.tempo = randf_range(0.1, 4.0)

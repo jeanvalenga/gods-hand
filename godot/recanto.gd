@@ -237,7 +237,7 @@ func soltar_preso() -> void:
 	if not dentro(p):
 		return
 	var a: Vector2i = vila.rotinas.perto(p, 0, t.mapa)
-	var praca: Vector2i = vila.rotinas.perto(vila.construcao.CENTRO, 0, t.mapa)
+	var praca: Vector2i = vila.rotinas.perto(vila.cidade.praca.centro, 0, t.mapa)
 	if t.mapa.is_in_boundsv(a) and t.mapa.is_in_boundsv(praca) and t.mapa.get_id_path(a, praca).is_empty():
 		t.desocupar(false)
 

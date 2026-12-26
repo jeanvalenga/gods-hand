@@ -301,7 +301,7 @@ func desocupar(ja: bool) -> void:
 		return
 	var r = vila.rotinas
 	var p: Vector2 = r.plano(corpo.position)
-	var praca: Vector2i = r.perto(vila.construcao.CENTRO, 0, mapa)
+	var praca: Vector2i = r.perto(vila.cidade.praca.centro, 0, mapa)
 	var fora := Vector2i(999, 999)
 	var minimo := 0.0
 	for vez in 8:
@@ -496,7 +496,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 			passeio -= dt
 			if passeio <= 0:
 				passeio = randf_range(3,8)
-				ir(Vector2(6,24) + Vector2.RIGHT.rotated(randf()*TAU)*randf_range(16,34))
+				ir(vila.cidade.praca.centro + Vector2.RIGHT.rotated(randf()*TAU)*randf_range(16,34))
 	# Deitado ou agachado, primeiro levanta; só então anda.
 	if animacao.peso < 0.35:
 		andar(p, velocidade * Escala.TUTU * dt, dt)

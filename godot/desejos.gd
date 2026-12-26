@@ -405,7 +405,6 @@ func acompanhar_mensageiro(dt: float) -> void:
 # --- A árvore --------------------------------------------------------------------------------------
 
 const MEIO_LOTE := 6.0
-const GIRO := 0.55
 const FESTA := 14.0
 const DESBOTA_EM := 8.0
 # Vista de cima ou de longe a copa tapa os enfeites: entram as medalhas por cima dela.
@@ -427,7 +426,7 @@ func criar(lugar: Vector3) -> void:
 	Eclipse.vestir(no)
 	Aurora.vestir(no)
 	v.add_child(no)
-	no.rotation.y = GIRO
+	no.rotation.y = v.cidade.praca.giro
 	for nome in TODOS:
 		var enfeite: MeshInstance3D = no.get_node("Desejo" + nome.capitalize())
 		# Cada um desbota no seu tempo.
@@ -565,7 +564,7 @@ func texto(alvo: String) -> String:
 func acomodar() -> void:
 	if colocada:
 		return
-	var centro: Vector2 = v.construcao.CENTRO
+	var centro: Vector2 = v.cidade.praca.centro
 	for tirando in [false, true]:
 		for anel in range(8, 64):
 			var raio := anel * 1.5
