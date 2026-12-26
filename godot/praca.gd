@@ -126,9 +126,32 @@ func beira(p: Vector2) -> Dictionary:
 			melhor = {a = a, b = b, raio = 0.0, nivel = 0, praca = true}
 	return melhor
 
-# A beira de que sai o canto arredondado de um lado da estrada. Na redonda cada lado tem a sua tangente.
-func beira_do_lado(via: Dictionary, p: Vector2) -> Dictionary:
-	return beira(p) if raio > 0.0 else via
+# Canto arredondado de um lado da estrada que sai da redonda, da beira da praça até a beira da estrada (GPTÉCO, 26 dez:
+# com a tangente, a saída em diagonal deixava vão). `q`: um ponto da beira da estrada; `rumo`: pra onde ela sai;
+# `lado`: pra fora dela. O centro do arco fica a `r` da praça e a `r` da estrada.
+func canto(q: Vector2, rumo: Vector2, lado: Vector2, r: float, passos: int) -> Array:
+	var pontos := []
+	var beirada := (q - centro).dot(lado)
+	if beirada < raio:
+		var c := centro + lado * (beirada + r) + rumo * sqrt((raio + r) * (raio + r) - (beirada + r) * (beirada + r))
+		var de := c.angle_to_point(centro)
+		var giro_do_arco := angle_difference(de, (-lado).angle())
+		for k in passos + 1:
+			pontos.append(c + Vector2.from_angle(de + giro_do_arco * k / passos) * r)
+		return pontos
+	# Quase de raspão, a beira de fora passa ao largo da praça: a ponta da estrada arredonda até ela.
+	var folga := beirada - raio
+	for k in passos + 1:
+		pontos.append(centro + lado * raio + lado * folga * sin(PI * 0.5 * k / passos) - rumo * folga * cos(PI * 0.5 * k / passos))
+	return pontos
+
+# O pedaço da beira da redonda entre dois pontos dela, um fio pra dentro: é por onde a peça dos cantos encosta na praça.
+func arco_da_beira(de: Vector2, ate: Vector2) -> Array:
+	var pontos := []
+	var passos := maxi(2, ceili(de.distance_to(ate) / 0.8))
+	for k in range(1, passos):
+		pontos.append(centro + centro.direction_to(de.lerp(ate, float(k) / passos)) * (raio - 0.03))
+	return pontos
 
 # O contorno no mundo, pra recortar o calçamento das estradas.
 func contorno() -> PackedVector2Array:

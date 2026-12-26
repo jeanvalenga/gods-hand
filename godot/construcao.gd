@@ -1820,7 +1820,8 @@ func pecas_de_juncao(pontos: Array) -> Array:
 		var lateral := d.orthogonal()
 		var n := lateral if (fora.c - j.c).dot(lateral) >= 0 else -lateral
 		var u: Vector2 = fora.dir if fora.dir.dot(n) >= 0 else -fora.dir
-		if u.dot(n) < 0.3:
+		var redonda: bool = j.via.get("praca", false) and praca.raio > 0.0
+		if u.dot(n) < (0.08 if redonda else 0.3):
 			continue
 		var raio: float = j.via.raio
 		var e: Vector2 = j.c + n * raio
@@ -1834,6 +1835,9 @@ func pecas_de_juncao(pontos: Array) -> Array:
 		for s in [-1.0, 1.0]:
 			# Item 3: cada canto usa o pedaço da rua antiga do seu lado, para a peça seguir a rua curva.
 			var beira_nova: Vector2 = e + m * s * MEIA_LARGURA
+			if redonda:
+				cantos[s] = praca.canto(beira_nova, u, m * s, RAIO_CANTO, PONTOS_CANTO)
+				continue
 			var linha: Vector2 = beira_nova + m * s * RAIO_CANTO
 			var via_lado: Dictionary = via_do_lado(j.via, linha)
 			var d_lado: Vector2 = via_lado.a.direction_to(via_lado.b)
@@ -1863,6 +1867,13 @@ func pecas_de_juncao(pontos: Array) -> Array:
 			cantos[s] = arco
 		if cantos.size() < 2:
 			continue
+		if redonda:
+			# Em diagonal um canto acaba bem antes do outro: a peça segue a beira da nova até os dois ficarem lado a lado.
+			var falta: float = (cantos[1.0][-1] - cantos[-1.0][-1]).dot(u)
+			if absf(falta) > 0.01:
+				var curto: Array = cantos[-1.0 if falta > 0.0 else 1.0]
+				for k in range(1, ceili(absf(falta)) + 1):
+					curto.append(curto[PONTOS_CANTO] + u * absf(falta) * k / ceili(absf(falta)))
 		# Contorno: beira da antiga de um canto ao outro, canto +1, atravessa a nova, canto -1 de volta.
 		var direita: Array = cantos[1.0]
 		var esquerda: Array = cantos[-1.0]
@@ -1873,8 +1884,11 @@ func pecas_de_juncao(pontos: Array) -> Array:
 		var volta := esquerda.duplicate()
 		volta.reverse()
 		contorno.append_array(volta)
-		for k in range(1, 4):
-			contorno.append(esquerda[0].lerp(direita[0], k / 4.0))
+		if redonda:
+			contorno.append_array(praca.arco_da_beira(esquerda[0], direita[0]))
+		else:
+			for k in range(1, 4):
+				contorno.append(esquerda[0].lerp(direita[0], k / 4.0))
 		for q in contorno:
 			forma.append(q)
 		if Geometry2D.is_polygon_clockwise(forma):
@@ -1936,7 +1950,7 @@ func via_do_lado(via: Dictionary, p: Vector2) -> Dictionary:
 	var melhor := via
 	var menor := p.distance_to(Geometry2D.get_closest_point_to_segment(p, via.a, via.b))
 	if via.get("praca", false):
-		return praca.beira_do_lado(via, p)
+		return via
 	for r in vias:
 		if is_same(r, via) or r.get("terra", false) != via.get("terra", false):
 			continue

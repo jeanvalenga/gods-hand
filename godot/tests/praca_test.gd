@@ -20,7 +20,7 @@ func _initialize() -> void:
 func testar() -> void:
 	seed(25)
 	var casos := OS.get_cmdline_user_args()
-	for caso in ["quadrada", "redonda", "contas_iguais", "ilha_dos_mapas", "ilha_redonda", "so_na_peca"]:
+	for caso in ["quadrada", "redonda", "contas_iguais", "ilha_dos_mapas", "ilha_redonda", "diagonais", "so_na_peca"]:
 		if casos.is_empty() or caso in casos:
 			await call(caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -234,18 +234,80 @@ func ilha_redonda() -> void:
 	conferir(alcanca, "Passeio dentro da praça")
 	v.free()
 
+# Achado do GPTÉCO (26 dez): estrada que sai em diagonal deixava vão nos cantos. O buraco é medido na malha: todo
+# ponto de fora da praça, na faixa ou entre ela e os dois cantos arredondados, tem de estar calçado.
+func diagonais() -> void:
+	var v = await ilha(3)
+	var c = v.construcao
+	for n in v.rotinas.reservas.keys():
+		v.remover_arvore(n)
+	for raio: float in [9.0, 8.5]:
+		var p = Praca.redonda(descampado(v), raio)
+		v.cidade.praca = p
+		c.praca = p
+		for graus in [0, 15, 30, 45, 60, 70, 80]:
+			var pior := 0.0
+			var boas := 0
+			for k in 12:
+				var rumo := Vector2.from_angle(TAU * k / 12 + 0.11)
+				var u := rumo.rotated(deg_to_rad(graus) * (1 if k % 2 else -1))
+				c.selecionar("Estrada")
+				# O eixo cruza a beira bem em `rumo`, no ângulo pedido.
+				var cruza: Vector2 = p.centro + rumo * raio
+				var de := cruza
+				while p.margem(de) > -0.5 and de.distance_to(cruza) < 1.4:
+					de -= u * 0.02
+				var traco := PackedVector2Array([de, cruza + u * 14.0])
+				if k % 4 >= 2:
+					traco.reverse()
+				c.trilha = traco
+				c.inicio = traco[0]
+				c.fim = traco[1]
+				boas += int(c.desenhar_faixa() and c.juncoes.size() == 1)
+				pior = maxf(pior, buraco(p, c.molde.get_child(0).mesh, cruza, u, c.MEIA_LARGURA, c.RAIO_CANTO))
+				c.cancelar()
+			conferir(boas == 12 and pior < 0.02, "Raio %.1f, saindo a %d°: buraco de %.3f m (%d de 12 boas)" % [raio, graus, pior, boas])
+	v.free()
+
+# O maior buraco (raio do maior disco descoberto) entre a beira, a faixa e os cantos.
+func buraco(p, malha: Mesh, cruza: Vector2, u: Vector2, meia: float, canto: float) -> float:
+	var tris := triangulos(p, malha)
+	var m := u.orthogonal()
+	var pior := 0.0
+	var eixo: Vector2 = cruza - p.centro
+	for i in range(-60, 61):
+		for j in range(-60, 121):
+			var q: Vector2 = cruza + m * i * 0.05 + u * j * 0.05
+			if p.margem(q) < 0.005 or not esperado(q - p.centro, u, m, eixo.dot(m), p.raio, meia, canto):
+				continue
+			if not tris.any(func(t): return Geometry2D.point_is_inside_triangle(q, t[0], t[1], t[2])):
+				var folga := INF
+				for t in tris:
+					for k in 3:
+						folga = minf(folga, q.distance_to(Geometry2D.get_closest_point_to_segment(q, t[k], t[(k + 1) % 3])))
+				pior = maxf(pior, folga)
+	return pior
+
+# `q` a partir do centro. Dentro da faixa, dali pra fora; ou entre a beira, a faixa e o arco do canto.
+func esperado(q: Vector2, u: Vector2, m: Vector2, eixo: float, raio: float, meia: float, canto: float) -> bool:
+	var de_lado := q.dot(m) - eixo
+	var ao_longo := q.dot(u)
+	if absf(de_lado) <= meia - 0.002:
+		return ao_longo > sqrt(maxf(raio * raio - eixo * eixo, 0.0))
+	var s := signf(de_lado)
+	var beira := (eixo + s * meia) * s
+	if absf(eixo + s * meia) >= raio:
+		return false
+	var fora := eixo + s * (meia + canto)
+	var centro := m * fora + u * sqrt((raio + canto) * (raio + canto) - fora * fora)
+	var na_praca := centro.normalized() * raio
+	var na_rua := centro - m * s * canto
+	var quina := m * s * beira + u * sqrt(raio * raio - beira * beira)
+	return Geometry2D.point_is_inside_triangle(q, na_praca, na_rua, quina) and q.distance_to(centro) > canto + 0.005
+
 # [maior vão entre a faixa e a beira na largura da estrada, maior distância da beira às pontas dos cantos].
 func vaos(p, malha: Mesh, rumo: Vector2, meia: float) -> Array:
-	var tris := []
-	for s in malha.get_surface_count():
-		var dados := malha.surface_get_arrays(s)
-		var pontos: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
-		var indices = dados[Mesh.ARRAY_INDEX]
-		var ordem: Array = Array(indices) if indices != null and not indices.is_empty() else range(pontos.size())
-		for i in range(0, ordem.size() - 2, 3):
-			var t := [pontos[ordem[i]], pontos[ordem[i + 1]], pontos[ordem[i + 2]]].map(func(q): return Vector2(q.x, q.z))
-			if p.margem(t[0]) < 3.0:
-				tris.append(t)
+	var tris := triangulos(p, malha)
 	var vao := 0.0
 	for k in range(-9, 10):
 		var lado: float = meia * k / 10.0
@@ -268,6 +330,20 @@ func vaos(p, malha: Mesh, rumo: Vector2, meia: float) -> Array:
 					ponta = q
 		canto = maxf(canto, absf(p.margem(ponta)) if longe > meia + 0.2 else 1.0)
 	return [vao, canto]
+
+# Os triângulos da estrada perto da beira, vistos de cima.
+func triangulos(p, malha: Mesh) -> Array:
+	var tris := []
+	for s in malha.get_surface_count():
+		var dados := malha.surface_get_arrays(s)
+		var pontos: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+		var indices = dados[Mesh.ARRAY_INDEX]
+		var ordem: Array = Array(indices) if indices != null and not indices.is_empty() else range(pontos.size())
+		for i in range(0, ordem.size() - 2, 3):
+			var t := [pontos[ordem[i]], pontos[ordem[i + 1]], pontos[ordem[i + 2]]].map(func(q): return Vector2(q.x, q.z))
+			if p.margem(t[0]) < 13.0:
+				tris.append(t)
+	return tris
 
 # --- Ninguém mais faz conta de quadrado ----------------------------------------------------------------
 
