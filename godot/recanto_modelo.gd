@@ -75,10 +75,15 @@ func fechar() -> ArrayMesh:
 	poco.free()
 	return m
 
+# O sorteio como estava depois das lajes da frente, que o Jean mandou tirar em 26 dez: sem isso, flores, palha e pedras
+# do modelo aprovado mudariam de lugar.
+const DEPOIS_DA_TERRA := 1322305883939789481
+
 func predio() -> ArrayMesh:
 	comecar(29)
 	terra()
-	lajes()
+	beira_da_frente()
+	sorte.state = DEPOIS_DA_TERRA
 	muro()
 	for lado in [-1.0, 1.0]:
 		poste(lado * POSTES_DE_TRAS, ALTO_DE_TRAS)
@@ -131,27 +136,17 @@ func terra() -> void:
 		var q := no_muro(sorte.randf_range(-1.0, 1.0) * FIM_DO_MURO, -sorte.randf_range(0.22, 0.42))
 		capim(q, sorte.randf_range(0.14, 0.30), varia(VERDE.lightened(0.08), 0.18))
 
+# Tufos na beira da terra, pra ela acabar na grama aos poucos (até 26 dez era aqui que ficavam as lajes).
+func beira_da_frente() -> void:
+	for i in 34:
+		var a := lerpf(-1.25, 1.25, (i + sorte.randf()) / 34.0)
+		var q := MEIO_DO_MURO + Vector2(sin(a), cos(a)) * RAIOS_DO_MURO.x * sorte.randf_range(0.84, 0.93)
+		for k in 5:
+			capim(q + Vector2.from_angle(sorte.randf() * TAU) * sorte.randf() * 0.13, sorte.randf_range(0.10, 0.24), varia(VERDE.lightened(0.10), 0.18))
+
 func tri_cores(p: Array) -> void:
 	for i in [0, 2, 1]:
 		ponto(LISO, p[i][0], Vector3.UP, p[i][1], Vector2.ZERO)
-
-# Passagem de lajes na frente, em duas fiadas que ondulam de leve, como o calçamento da vila.
-func lajes() -> void:
-	for f in 2:
-		var x := -4.05 + (0.0 if f == 0 else 0.0)
-		while x < 4.0:
-			var largo := minf(sorte.randf_range(0.62, 0.95), 4.08 - x)
-			if largo < 0.3:
-				break
-			var z := 3.30 + f * 0.47
-			var onda := func(u: float) -> float: return 0.10 * sin(u * 1.1 + 0.4) - 0.05
-			var g := 0.015
-			var a := Vector3(x + g, 0, z + onda.call(x) + g)
-			var b := Vector3(x + largo - g, 0, z + onda.call(x + largo) + g)
-			var c := b + Vector3(sorte.randf_range(-0.04, 0.02), 0, 0.41)
-			var d := a + Vector3(sorte.randf_range(-0.02, 0.04), 0, 0.41)
-			laje([d, c, b, a], 0.085 + sorte.randf() * 0.015, varia(CALCAMENTO, 0.16))
-			x += largo
 
 # Pedra baixa de quatro cantos com a quina quebrada (cantos no sentido anti-horário visto de cima).
 func laje(p: Array, alto: float, cor: Color) -> void:
