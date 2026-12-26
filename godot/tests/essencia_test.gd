@@ -281,7 +281,7 @@ func testar_livro() -> void:
 	conferir(v.essencia.sabe(SABER) and v.deus.essencia == 5 and b.disabled and b.text == tr("LIVRO_APRENDIDO"), "Aprender gasta 40 e marca como aprendido")
 	b.pressed.emit()
 	conferir(v.deus.essencia == 5 and v.deus.conhecimentos == [SABER], "Não cobra duas vezes")
-	conferir(l.linhas.keys() == Essencia.MARCOS.keys() and l.cartoes.keys() == [SABER], "Só o que existe: os nove marcos e a Casa de Ofícios")
+	conferir(l.linhas.keys() == Essencia.MARCOS.keys() and l.cartoes.keys() == [SABER, "pedreira"], "Só o que existe: os nove marcos, a Casa de Ofícios e a Pedreira")
 	l.fechar()
 	conferir(CASA in catalogo.itens() and catalogo.aba_de(CASA) == "Vila" and v.construcao.preco_base(CASA) == Vector2i(14, 8), "Aprendida, entra na aba Vila por 14 e 8")
 	await fim(v)

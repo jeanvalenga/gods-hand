@@ -397,8 +397,10 @@ LIVRO_FECHAR,Fechar (Esc)
 LIVRO_APRENDER,Aprender  •  %d de Essência
 LIVRO_FALTA,Custa %d de Essência  •  faltam %d
 LIVRO_APRENDIDO,Aprendido
-LIVRO_CONSTRUA,"Já está em Construir, aba Vila: %d madeiras e %d pedras."
-LIVRO_DEPOIS,"Depois de aprender, construa na vila com %d madeiras e %d pedras."
+LIVRO_CONSTRUA,"Já está em Construir, aba Vila: %s."
+LIVRO_DEPOIS,"Depois de aprender, construa na vila com %s."
+LIVRO_MATERIAL,%d madeiras e %d pedras
+LIVRO_SO_MADEIRA,%d madeiras
 RAMO_ENGENHARIA,Engenharia e indústria
 SABER_CASA_DE_OFICIOS,"Dá e troca o ofício de qualquer aldeão por um painel, sem precisar pegar um por um."
 Casa de Ofícios,Casa de Ofícios
@@ -426,3 +428,7 @@ AUTOMATICO_LIGAR,Ligar
 AUTOMATICO_DESLIGAR,Ligado  •  clique pra desligar
 AUTOMATICO_TEXTO,"Quem está livre e a criança que cresce assumem o ofício que mais falta. Quem já tem ofício não é trocado, e reprodutor só você escolhe."
 AUTOMATICO_LIBERADO,Cidade grande  •  a Casa de Ofícios já pode dar os ofícios sozinha
+Pedreira,Pedreira
+SABER_PEDREIRA,"Tira pedra sem parar, mais devagar que nas pedras soltas. Cabem quatro pedreiros."
+DESC_PEDREIRA,"Solte até quatro aldeões nela: viram pedreiros e tiram pedra que nunca acaba."
+PEDREIRA_DICA,Pedreira  •  %d de %d pedreiros trabalhando

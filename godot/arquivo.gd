@@ -127,6 +127,10 @@ static func capturar(v) -> Dictionary:
 			var i := obra_do_campo(v, m.campo_preferido)
 			if i >= 0:
 				cidade.pessoas.back().campo_preferido = i
+		if m.pedreira:
+			for i in v.construcao.historico.size():
+				if v.construcao.historico[i].modelo == m.pedreira:
+					cidade.pessoas.back().pedreira = i
 		if not m.frete.is_empty() or (m.trecho >= 0 and m.madeira > 0 and not m.obra.is_empty()):
 			cidade.pessoas.back().frete = v.suprimentos.dados(m,indices)
 			# Remover a chave transitória. A viagem recria a reserva com o novo id.
@@ -286,6 +290,8 @@ static func restaurar(v, d: Dictionary) -> bool:
 		if p.has("oficio") and not m.crianca:
 			var preferido: int = p.get("campo_preferido", -1)
 			v.oficios.dar(m, p.oficio, v.campos.de(v.construcao.historico[preferido].modelo) if preferido >= 0 else null)
+			if p.has("pedreira") and v.construcao.historico[p.pedreira].modelo in v.pedreiras.locais:
+				m.pedreira = v.construcao.historico[p.pedreira].modelo
 		r.mostrar_pacote(m)
 		if p.has("transporte"):
 			var tarefa = p.transporte
@@ -579,6 +585,8 @@ static func ler(caminho: String) -> Dictionary:
 			if ["mulher", "filho"].any(func(chave): return pessoa.has(chave) and not pessoa[chave] is bool):
 				return {}
 			if pessoa.has("campo_preferido") and not (pessoa.campo_preferido is int and pessoa.campo_preferido >= 0 and pessoa.campo_preferido < c.obras.size()):
+				return {}
+			if pessoa.has("pedreira") and not (pessoa.pedreira is int and pessoa.pedreira >= 0 and pessoa.pedreira < c.obras.size()):
 				return {}
 			if pessoa.has("frete"):
 				var f = pessoa.frete

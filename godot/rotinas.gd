@@ -13,6 +13,8 @@ class Morador:
 	# 4A: "" (livre), "agricultor", "lenhador", "construtor", "pedreiro" ou "reprodutor" (oficios.gd). `tipo` é só o material da tarefa atual.
 	var oficio := ""
 	var campo_preferido: RefCounted
+	# Pedreira onde o pedreiro foi solto (pedreiras.gd).
+	var pedreira: Node3D
 	# 4B (familias.gd): data de nascimento no tempo da simulação; criança não trabalha. `filho`: cresceu na casa onde
 	# mora e se muda quando houver outra. `tamanho` é o do corpo em relação ao adulto.
 	var mulher := false
@@ -1829,10 +1831,13 @@ func ir_a_fonte(gente: Array[Morador], fontes: Array[Node3D], voltas: Dictionary
 		falta_tentar = true
 	return [escolhido, alvo]
 
-# O serviço do pedreiro (Jean, 26 dez): a pedra em pilha primeiro, depois as pedras soltas da ilha.
+# O serviço do pedreiro (Jean, 26 dez): a pedra em pilha primeiro, depois a pedreira de quem foi solto nela, as pedras
+# soltas da ilha e as vagas que sobram nas pedreiras.
 func quebrar_pedra(gente: Array[Morador]) -> void:
 	recolher_pilhas(gente, "pedra")
+	vila.pedreiras.convocar(gente, false)
 	buscar_pedra(gente)
+	vila.pedreiras.convocar(gente, true)
 
 # O livre só busca pedra quando falta pedreiro: a vila não tem nenhum, ou os que tem não dão conta do que as obras ainda
 # esperam e da reserva. Sem a reserva, dar o ofício ao primeiro deixaria a vila com menos pedra do que antes.
@@ -2772,6 +2777,10 @@ func andar(m: Morador, dt: float) -> void:
 			m.direcao_final = atan2(frente.x,frente.y)
 			m.estado = "construir"
 			m.animar("Man_Clapping")
+		"buscar" when m.fonte in vila.pedreiras.locais:
+			vila.pedreiras.encostar(m)
+		"encostar":
+			vila.pedreiras.comecar(m)
 		"buscar":
 			m.estado = "trabalhar"
 			m.tempo = 2
@@ -2988,7 +2997,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		return
 	if m.estado == "suspenso":
 		m.esperar()
-	if m.fonte and (m.fonte == vila.tutu.carga or m.fonte == vila.segurado or m.fonte in vila.voos or m.fonte.position != m.depois_de_sair.get("alvo", m.alvo)):
+	if m.fonte and (m.fonte == vila.tutu.carga or m.fonte == vila.segurado or m.fonte in vila.voos or (m.fonte not in vila.pedreiras.locais and m.fonte.position != m.depois_de_sair.get("alvo", m.alvo))):
 		m.esperar()
 	# O jogador ou o Tutu podem lotar o depósito durante o trajeto.
 	if m.meta_corte > 0 and vila.lenha.cheia():
@@ -3143,6 +3152,15 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				return
 			if m.fonte in vila.lenha.pilhas:
 				vila.lenha.recolher(m)
+				return
+			if m.fonte in vila.pedreiras.locais:
+				m.carga += 1
+				mostrar_pacote(m)
+				m.tempo = vila.pedreiras.SEGUNDOS
+				if m.carga >= CARGA_DE_PEDRA:
+					m.fonte = null
+					m.esperar()
+					decidir(m)
 				return
 			reservas[m.fonte] -= 1
 			m.carga += 1

@@ -16,6 +16,7 @@ const CASAS := 5
 # O que o Livro ensina: preço em Essência, a construção que libera (ou "") e o ramo. Só entra aqui o que já existe no jogo.
 const CONHECIMENTOS := {
 	"casa_de_oficios": {custo = 40, predio = "Casa de Ofícios", ramo = "engenharia"},
+	"pedreira": {custo = 30, predio = "Pedreira", ramo = "engenharia"},
 }
 const CONFERIR := 1.0
 const RECADO_POR := 7.0

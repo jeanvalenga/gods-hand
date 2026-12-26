@@ -332,6 +332,13 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 
 - Partida nova com 12 pedras de 20 (240 unidades), o dobro das 6 da cena. As novas ficam a uns 40 a 60 m do centro, em volta da vila toda, fora da região de plantar da praça nova. Save antigo não muda. O kit de 16 pedras da praça nova continua o mesmo.
 
+**Pedreira** (pronta num branch; só entra na main com o ok do Jean)
+
+- Construção do Livro da Criação, ramo Engenharia, 30 de Essência. 20 madeiras e nenhuma pedra, pra vila sem pedra conseguir erguer. Pode ter mais de uma por cidade.
+- **Até 4 pedreiros.** Soltar o aldeão nela dá o ofício, e ele passa a preferir aquela. Pedreiro sem pedra solta por perto ocupa vaga livre sozinho. Livre não trabalha nela.
+- **Pedra sem fim, devagar:** 35 s por unidade (na pedra solta são 2), leva de 3 em 3 pro armazém. Com 4 pedreiros dá uns 70 por dia; os mesmos 4 nas pedras soltas tiram de 125 a 160. A solta continua valendo mais enquanto houver.
+- Para de noite e com o armazém cheio. O recurso é um dado de cada pedreira (hoje só pedra): **quando os minérios entrarem (4.8 a 4.10), ela pode mudar** (Jean, 26 dez).
+
 ### Praça nova e começo do zero (26 dez)
 
 Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **Só a rodada 1 está pronta** (o código da praça, sem mudar nada no jogo).
@@ -464,6 +471,7 @@ Usar população e infraestrutura para evoluir. Os requisitos exatos de infraest
 - [ ] 4.7 Oficina: construir; aldeão nela transforma madeira em tábuas (contador na tela); casas, celeiro e muralha gastam tábuas além de madeira; com tábua no estoque obras sobem mais rápido.
 - [ ] 4.8 **Recursos finitos.** Manter a coleta simples de superfície. Planejar pedra, ferro e ouro em fontes esgotáveis, com jazidas expostas junto às montanhas e veios subterrâneos com pistas visuais. Sortear por partida, garantir recursos iniciais acessíveis e conservar reservas e descobertas no save. Quantidades a definir.
 - [ ] 4.9 **Especialização posterior.** O pedreiro entrou em 26 dez ([regras](#pedreiro-e-ofícios-automáticos-26-dez)). Introduzir mineiro e prospector. Soltar um aldeão no Posto de Prospecção o torna prospector. Ele explora áreas inéditas e prioriza a região onde o jogador o soltar. Marcar achados com bandeira, tipo e quantidade estimada. O jogador escolhe se abre a mina.
+  - A [Pedreira](#pedreiro-e-ofícios-automáticos-26-dez) já dá pedra sem fim. Rever junto com esta fase: o que ela tira, quanto, e o que sobra pra mina e pra escavadora.
 - [ ] 4.10 **Mina desde Vila.** Instalar sobre jazida, empregar 1 a 5 trabalhadores, produzir bastante sem manutenção e parar ao esgotar a reserva. Conferir que a mesma jazida não se renova ao demolir ou recarregar.
 - [ ] 4.11 **Escavadora desde Cidade Grande.** Máquina medieval de madeira com engrenagens animadas e 1 a 8 trabalhadores. Consome madeira e entrega um fluxo pequeno e contínuo de pedra e ferro, raramente ouro. Produz mais em solo rico. Deve funcionar em terreno livre adequado mesmo sem reservas naturais. Verificar que a construção e o caminho até o desbloqueio não dependem de minério já esgotado. Mostrar cratera 3D progressiva. Testar deformação real do terreno em protótipo separado antes de decidir.
 

@@ -305,7 +305,7 @@ func conferir() -> void:
 		var predio: String = Essencia.CONHECIMENTOS[c].predio
 		var preco: Vector2i = vila.construcao.fichas[predio].custo
 		var falta: int = e.falta(c)
-		cartoes[c].estado.text = vila.tr("LIVRO_CONSTRUA" if e.sabe(c) else "LIVRO_DEPOIS") % [preco.x, preco.y]
+		cartoes[c].estado.text = vila.tr("LIVRO_CONSTRUA" if e.sabe(c) else "LIVRO_DEPOIS") % (vila.tr("LIVRO_MATERIAL") % [preco.x, preco.y] if preco.y > 0 else vila.tr("LIVRO_SO_MADEIRA") % preco.x)
 		cartoes[c].botao.disabled = e.sabe(c) or falta > 0
 		cartoes[c].botao.text = vila.tr("LIVRO_APRENDIDO") if e.sabe(c) else (vila.tr("LIVRO_FALTA") % [e.custo(c), falta] if falta > 0 else vila.tr("LIVRO_APRENDER") % e.custo(c))
 		cartoes[c].foto.texture = Miniaturas.de(predio)

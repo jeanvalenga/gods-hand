@@ -102,6 +102,7 @@ var lenha = preload("res://madeira.gd").new(self)
 # Colher o trigo segurando o clique no campo dourado.
 var colheita = preload("res://colheita_mao.gd").new(self)
 # 4A: ofícios, o marco da praça e a cor de cada um no chão.
+var pedreiras = preload("res://pedreiras.gd").new(self)
 var oficios = preload("res://oficios.gd").new(self)
 # 4B: idade, sexo e quem mora onde.
 var recanto = preload("res://recanto.gd").new(self)
@@ -1207,6 +1208,9 @@ func _physics_process(dt: float) -> void:
 	var dica_celeiro: String = celeiros.dica(predio if predio in celeiros.locais else null,cursor,real)
 	if not dica_celeiro.is_empty():
 		texto_casa = dica_celeiro
+	var dica_pedreira: String = pedreiras.dica(predio if predio in pedreiras.locais else null,cursor,real)
+	if not dica_pedreira.is_empty():
+		texto_casa = dica_pedreira
 	# 3C: campo de trigo sob a mão livre (os do mapa e os construídos): estágio, colheita e quantos alimenta.
 	var dica_campo: String = campos.dica(campos.no_ponto(chao) if mao_livre else null,cursor,real)
 	if not dica_campo.is_empty():

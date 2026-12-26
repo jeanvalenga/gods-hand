@@ -2405,6 +2405,8 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 				vila.recanto.registrar(n, obra.lote)
 			elif obra.tipo == vila.oficios.CASA:
 				vila.oficios.casa = n
+			elif obra.tipo == vila.pedreiras.TIPO:
+				vila.pedreiras.registrar(n, obra.lote)
 			elif obra.tipo == TEMPLO:
 				vila.templo = n
 				vila.ceu.iluminar_templo(n)
