@@ -2,6 +2,21 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Trava na bondade repetida (26 dez)
+
+Relato do Jean: chover em cima dos campos aumentava a bondade bem rápido. Ele aprovou a trava na chuva e no carinho.
+
+- **Causa:** o cansaço comum faz cada repetição valer menos, mas nunca chega a zero, e é esquecido em 3 min. Trinta chuvas seguidas davam 2,7%, trinta carinhos 1,4%, e seguia subindo.
+- **Agora:** a mesma trava do mar, um contador pra cada. Seguidas, a chuva para em 1% e o carinho em 0,5%.
+
+| Simulação, três ilhas | Antes | Com a trava | Com santuário em 3% (não adotado) |
+|---|---:|---:|---:|
+| Firme no bem | 30, 58 e 85% | 25, 49 e 72% | 30, 59 e 87% |
+| Firme no mal | 33, 60 e 86% | igual | igual |
+| Sem escolher lado, primeira ilha | 12,3% | 11,2% | 12,2% |
+
+Quem joga firme no bem sente porque espalha chuva e carinho pela ilha toda, sem nunca passar 20 min parado: o contador não volta mais. O Jean manteve o santuário em 2%: mais missões e mecânicas vão mudar esse ritmo.
+
 ## Aldeões afundados na estrada (26 dez)
 
 Print do Jean: três aldeões com as pernas dentro da calçada e a aura aparecendo só fora dela.

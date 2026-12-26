@@ -590,7 +590,7 @@ Valores provisórios em `godot/deus.gd` (`ATOS`). Meta de quem joga firme de um 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | ALI-01 | Construir uma casa, dar carinho no Tutu, chover num campo → a barra anda pouco (uns 0,3%, 0,15% e 0,3%), com o número em % no alto e no mural | Auto OK 23/12 (alinhamento_test) | Sentir se dá pra notar cada ato |
-| ALI-02 | Vários carinhos ou tapas seguidos → cada um vale menos; parando uns minutos volta a valer tudo | Auto OK 23/12 (alinhamento_test) | |
+| ALI-02 | Vários tapas seguidos → cada um vale menos; parando uns minutos volta a valer tudo | Auto OK 23/12 (alinhamento_test) | |
 | ALI-03 | Chuva que não pega campo nem apaga fogo → não mexe no alinhamento; a que ajuda conta uma vez só | Auto OK 23/12 (avora_test) | |
 | ALI-04 | Arremessar criança com força ou jogar no mar → pesa bem mais que com adulto | Auto OK 23/12 (alinhamento_test, valores) | |
 | ALI-05 | Demolir casa, santuário ou totem → desfaz exatamente o que aquele prédio deu, e a confirmação mostra o valor | Auto OK 23/12 (demolicao_test) | |
@@ -599,6 +599,8 @@ Valores provisórios em `godot/deus.gd` (`ATOS`). Meta de quem joga firme de um 
 | ALI-08 | Jogar vários adultos no mar seguidos → o primeiro tira uns 0,8%, cada um tira menos, e depois de uns 3% não muda mais. Nenhum texto fala disso | Auto OK 25/12 (alinhamento_test) | |
 | ALI-09 | Esperar um dia do jogo sem jogar ninguém no mar e jogar de novo → volta a tirar 0,8% | Auto OK 25/12 (alinhamento_test) | |
 | ALI-10 | Deixar o Tutu arremessar aldeões sozinho → a barra não mexe; arremessar com a mão continua tirando | Auto OK 25/12 (alinhamento_test) | |
+| ALI-11 | Chover várias vezes seguidas nos campos → o trigo cresce igual em todas; a barra sobe cada vez menos e para em 1%. Nenhum texto fala disso | Auto OK 26/12 (alinhamento_test) | |
+| ALI-12 | Carinho seguido no Tutu → ele reage igual em todos; a barra para em 0,5%. Um dia do jogo sem carinho e volta a valer | Auto OK 26/12 (alinhamento_test) | |
 
 ## Desempenho
 

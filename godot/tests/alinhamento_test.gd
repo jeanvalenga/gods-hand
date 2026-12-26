@@ -39,15 +39,15 @@ func contas() -> void:
 
 func repeticao() -> void:
 	var d = Deus.new()
-	var valores := range(6).map(func(_i): return d.agir("carinho"))
-	conferir(valores[0] == 15 and valores[5] < 10 and valores == valores.duplicate().reduce(func(a, x): return a + [x] if a.is_empty() or x <= a[-1] else a, []), "Repetir rende cada vez menos %s" % [valores])
+	var valores := range(6).map(func(_i): return d.agir("tapa"))
+	conferir(valores[0] == -20 and valores[5] > -10 and valores == valores.duplicate().reduce(func(a, x): return a + [x] if a.is_empty() or x >= a[-1] else a, []), "Repetir rende cada vez menos %s" % [valores])
 	conferir(d.agir("casa") == 30, "Um ato não cansa o outro")
 	d.atualizar(Deus.DESCANSO * 7)
-	conferir(d.repetidos.is_empty() and d.agir("carinho") == 15, "Depois de um tempo, volta a valer tudo")
+	conferir(d.repetidos.is_empty() and d.agir("tapa") == -20, "Depois de um tempo, volta a valer tudo")
 	var e = Deus.new()
 	for i in 1000:
-		e.agir("carinho")
-	conferir(e.porcento() < 5.0, "Mil carinhos seguidos não enchem a barra (%.1f%%)" % e.porcento())
+		e.agir("tapa")
+	conferir(e.porcento() > -5.0, "Mil tapas seguidos não enchem a barra (%.1f%%)" % e.porcento())
 
 # Jean, 25 dez: gente no mar e criança machucada perdem o efeito em sequência, em segredo, e voltam depois de 20 min.
 func trava() -> void:
@@ -73,6 +73,22 @@ func trava() -> void:
 	salvo.repetidos = {"mar": 3.0, "casa": 1.0}
 	f.carregar(salvo)
 	conferir(Deus.valido(salvo) and f.travas.is_empty() and f.repetidos == {"casa": 1.0} and f.agir("mar") == -80, "Save de antes da trava abre, sem nada travado")
+	# Jean, 26 dez: chuva no trigo e carinho enchiam a bondade só repetindo. Mesma trava, um contador pra cada.
+	var b = Deus.new()
+	var chuvas := range(30).map(func(_i): return b.agir("chuva"))
+	conferir(chuvas.slice(0, 4) == [30, 21, 15, 10] and chuvas[29] == 0 and b.alinhamento == 99, "Trinta chuvas seguidas param em %s" % b.texto_alinhamento())
+	var carinhos := range(30).map(func(_i): return b.agir("carinho"))
+	conferir(carinhos.slice(0, 4) == [15, 11, 7, 5] and carinhos[29] == 0 and b.alinhamento == 149, "O carinho tem o contador dele e também para")
+	conferir(b.agir("tapa") == -20 and b.agir("casa") == 30 and b.agir("mar") == -80, "Os outros atos não sentem a trava da bondade")
+	var guardado: Dictionary = bytes_to_var(var_to_bytes(b.dados()))
+	f.carregar(guardado)
+	conferir(Deus.valido(guardado) and f.agir("chuva") == 0 and f.agir("carinho") == 0, "Fechar e abrir não destrava a chuva nem o carinho")
+	b.atualizar(1201.0)
+	conferir(b.agir("chuva") == 30 and b.agir("carinho") == 15, "20 min sem nenhum: os dois voltam a valer inteiros")
+	guardado.erase("travas")
+	guardado.repetidos = {"chuva": 7.0, "carinho": 2.5, "casa": 1.0}
+	f.carregar(guardado)
+	conferir(Deus.valido(guardado) and f.repetidos == {"casa": 1.0} and f.agir("chuva") == 30, "Save com chuva e carinho no contador antigo abre normal")
 	for ruim in [3, {"mar": 2}, {"mar": {}}, {"mar": {vezes = -1, resta = 5.0}}, {"mar": {vezes = 1, resta = INF}}, {"mar": {vezes = 1.5, resta = 5.0}}, {"mar": {vezes = 1, resta = 9999.0}}, {"mar": {vezes = 9223372036854775807, resta = 5.0}}]:
 		conferir(not Deus.valido(salvo.merged({travas = ruim}, true)), "Recusa trava %s" % [ruim])
 	salvo.travas = {"outra": {vezes = 1, resta = 5.0}}
@@ -212,8 +228,8 @@ func saves() -> void:
 	d.carregar({fe = 10.0, alinhamento = -100})
 	conferir(d.texto_alinhamento() == "-100%", "E -100 continua -100%")
 	d.alinhamento = 0
-	d.agir("chuva")
-	d.agir("chuva")
+	d.agir("casa")
+	d.agir("casa")
 	var salvo: Dictionary = bytes_to_var(var_to_bytes(d.dados()))
 	var e = Deus.new()
 	e.carregar(salvo)
@@ -250,12 +266,15 @@ func jogar(d, atos: Dictionary, missao: String, missoes: int) -> float:
 
 func partidas() -> void:
 	var metas := [Vector2(25, 35), Vector2(55, 70), Vector2(85, 100)]
-	for lado in [["bem", BEM, "missao_lume", 7, 1.0], ["mal", MAL, "missao_brasa", 6, -1.0]]:
+	# Com a trava na chuva e no carinho (26 dez) o bem cai de 30, 58 e 85% pra 25, 49 e 72%. O Jean manteve o santuário em
+	# 2%: missões e mecânicas novas vão mudar o ritmo. Rever as metas do bem quando elas entrarem.
+	var metas_do_bem := [Vector2(25, 35), Vector2(45, 70), Vector2(70, 100)]
+	for lado in [["bem", BEM, "missao_lume", 7, 1.0, metas_do_bem], ["mal", MAL, "missao_brasa", 6, -1.0, metas]]:
 		var d = Deus.new()
 		var fim := []
 		for ilha in 3:
 			fim.append(snappedf(jogar(d, lado[1], lado[2], lado[3]) * lado[4], 0.1))
-		conferir(range(3).all(func(i): return fim[i] >= metas[i].x and fim[i] <= metas[i].y), "Firme do %s, três ilhas: %s%%" % [lado[0], fim])
+		conferir(range(3).all(func(i): return fim[i] >= lado[5][i].x and fim[i] <= lado[5][i].y), "Firme do %s, três ilhas: %s%%" % [lado[0], fim])
 	var c = Deus.new()
 	var casual := jogar(c, CASUAL, "missao_lume", 5)
 	conferir(casual > 0.0 and casual < 20.0, "Jogando sem escolher lado: %.1f%% na primeira ilha" % casual)

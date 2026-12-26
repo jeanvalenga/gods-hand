@@ -24,10 +24,12 @@ const ATOS := {
 const CANSACO := 0.25
 const DESCANSO := 180.0
 const SEM_CANSACO := ["missao_lume", "missao_brasa"]
-# Jogar gente no mar e machucar criança (Jean, 25 dez): atos da mesma TRAVA dividem um contador só. Cada vez em
+# Jogar gente no mar e machucar criança (Jean, 25 dez), chover e fazer carinho (Jean, 26 dez: dava pra encher a bondade
+# só repetindo): atos da mesma TRAVA dividem um contador só. O efeito no trigo, no fogo e no Tutu não muda. Cada vez em
 # sequência vale TRAVA_QUEDA da anterior, até não mudar mais nada, e só volta a valer inteiro depois de TRAVA_VOLTA
 # segundos de simulação sem nenhum. SEGREDO: nenhum texto, aviso, dica ou número pode contar isso ao jogador.
-const TRAVA := {"mar": "mar", "mar_crianca": "mar", "arremesso_crianca": "crianca", "pedrada_crianca": "crianca"}
+const TRAVA := {"mar": "mar", "mar_crianca": "mar", "arremesso_crianca": "crianca", "pedrada_crianca": "crianca",
+	"chuva": "chuva", "carinho": "carinho"}
 const TRAVA_QUEDA := 0.7
 const TRAVA_VOLTA := 1200.0
 # Trava -> {vezes, resta}: quantas vezes seguidas e quanto falta para esquecer.
