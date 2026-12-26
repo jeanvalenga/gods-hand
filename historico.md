@@ -2,6 +2,14 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Árvore solta na fundação (26 dez)
+
+Relato do Jean: árvore solta com um clique rápido na fundação ia parar ao lado da obra, plantada ou deitada.
+
+- **Causa principal:** a árvore cortada até o fim (`reservas` em 0) ficava de pé, igual às outras, e `suprimentos.entregar_da_mao` a punha ao lado por não ter madeira. Num save do Jean de 23 dez eram 10 de 40, e as seis mais perto da praça.
+- **Segunda causa:** o que está na mão flutua 1,2 m acima do chão. Com a câmera inclinada, aparecia em cima da fundação com o cursor até uns 2 m na frente dela, e a entrega só olhava o cursor.
+- **Partida simulada de 60 min, sem jogador e sem chuva:** sobram de 8 a 12 árvores das 53. Já era assim: quase toda árvore sai inteira, e a esgotada já não rendia nada.
+
 ## Essência v1 e Casa de Ofícios (26 dez)
 
 Liberada pelo Jean. Pelo Claude, com revisão separada. Save na mesma versão, campos opcionais.

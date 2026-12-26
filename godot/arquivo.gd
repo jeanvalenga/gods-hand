@@ -317,6 +317,9 @@ static func restaurar(v, d: Dictionary) -> bool:
 	var cortes := {}
 	var esperas := {}
 	for f in d.fontes:
+		# Jean, 26 dez: árvore e pedra que acabaram somem (`vila.esgotar`). Nos saves de antes elas ficaram de pé.
+		if f.reserva <= 0 and f.broto < 0 and not f.carga:
+			continue
 		var n = load("res://modelos/%s.glb" % f.modelo).instantiate()
 		v.add_child(n)
 		v.registrar(n)

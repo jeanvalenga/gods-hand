@@ -199,6 +199,8 @@ func testar() -> void:
 	await testar_canteiro()
 	await testar_estagios()
 	await testar_mao()
+	await testar_mira()
+	await testar_esgotada()
 	await testar_copiar_obra()
 	await testar_laje()
 	if sucesso:
@@ -578,4 +580,104 @@ func testar_laje() -> void:
 	demolir(v,o)
 	await process_frame
 	conferir(grama_na_laje(v,planta)==0,"Demolir mantém a área limpa")
+	v.queue_free()
+
+func soltar_com_clique(v, n: Node3D, solo: Vector3, cursor: Vector2) -> void:
+	segurar(v, n)
+	v.origem = solo
+	v.clique = Vector2(-99, -99)
+	v.mouse(evento_do_mouse(cursor, true, true))
+	for i in 60:
+		v._physics_process(1.0 / 60)
+	for apertado in [true, false]:
+		v.mouse(evento_do_mouse(cursor, apertado))
+		for i in 3:
+			v._physics_process(1.0 / 60)
+
+func evento_do_mouse(ponto: Vector2, apertado: bool, so_mexer := false) -> InputEventMouse:
+	var e: InputEventMouse = InputEventMouseMotion.new() if so_mexer else InputEventMouseButton.new()
+	e.position = ponto
+	if not so_mexer:
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = apertado
+	return e
+
+# Jean, 26 dez: com a câmera inclinada, a árvore na mão aparece em cima da fundação com o cursor ainda na grama da
+# frente. Caía ao lado da obra. Vale igual pra pedra e pra pilha.
+func testar_mira() -> void:
+	for caso in ["arvore", "pedra", "pilha"]:
+		var v = await ilha()
+		v.ciclo.hora = 1100.0
+		var o = iniciar(v, "Armazém" if caso == "pedra" else "Casa")
+		var r = v.rotinas
+		v.alvo = o.alvo
+		v.distancia = 25.0
+		v.inclinacao = 0.6
+		v.atualizar_camera()
+		var frente: float = o.lote.size.y * 0.5 + 0.7
+		var solo: Vector3 = v.solo_em(o.alvo + Vector3(0, 0, frente).rotated(Vector3.UP, v.giro))
+		var n: Node3D
+		if caso == "pilha":
+			n = v.lenha.criar(v.solo_em(o.alvo + Vector3(14, 0, 0)), 4)
+		else:
+			n = r.reservas.keys().filter(func(q): return q.scene_file_path.ends_with("/pedra.glb") == (caso == "pedra") and not v.pesada_demais(q))[0]
+		soltar_com_clique(v, n, solo, v.camera.unproject_position(solo))
+		var ganho: int = o.entregue.pedra if caso == "pedra" else o.entregue.madeira
+		conferir(not o.lote.has_point(r.plano(solo)) and ganho == (3 if caso == "pedra" else 4) and v.mao_vazia(), "Solta com o desenho em cima da fundação entrega (%s: %d)" % [caso, ganho])
+		v.queue_free()
+		await process_frame
+	# Longe da obra, no cursor e no desenho, continua sendo soltar no chão.
+	var v = await ilha()
+	v.ciclo.hora = 1100.0
+	var o = iniciar(v)
+	v.alvo = o.alvo
+	v.distancia = 25.0
+	v.inclinacao = 0.6
+	v.atualizar_camera()
+	var longe: Vector3 = v.solo_em(o.alvo + Vector3(0, 0, 7).rotated(Vector3.UP, v.giro))
+	var n: Node3D = v.rotinas.reservas.keys().filter(func(q): return not q.scene_file_path.ends_with("/pedra.glb"))[0]
+	soltar_com_clique(v, n, longe, v.camera.unproject_position(longe))
+	conferir(o.entregue.madeira == 0 and n in v.rotinas.reservas and v.mao_vazia(), "Fora da obra a árvore só cai no chão")
+	v.queue_free()
+
+# Jean, 26 dez: a árvore cortada até o fim ficava de pé, com cara de inteira e sem madeira. Agora ela cai e some, e a
+# pedra afunda. Nos saves de antes, as que tinham ficado não voltam.
+func testar_esgotada() -> void:
+	var v = await ilha()
+	var r = v.rotinas
+	v.cidade.estoque.madeira = 0
+	v.cidade.estoque.pedra = 0
+	for pedra in [false, true]:
+		var n: Node3D = r.reservas.keys().filter(func(q): return q.scene_file_path.ends_with("/pedra.glb") == pedra)[0]
+		var m = r.moradores[int(pedra)]
+		r.reservas[n] = 2
+		m.esperar()
+		m.tipo = "pedra" if pedra else "madeira"
+		m.fonte = n
+		m.meta_corte = 4
+		m.alvo = n.position
+		m.depois_de_sair = {}
+		m.estado = "trabalhar"
+		m.tempo = 0.0
+		for i in 600:
+			r.atualizar_morador(m, 0.1, 0.0)
+			if n not in r.reservas:
+				break
+		conferir(n not in r.reservas and n not in v.caixas and m.fonte == null and m.carga == 2, "%s que acabou sai do jogo na hora, e o aldeão leva o que tirou" % ("Pedra" if pedra else "Árvore"))
+		for i in 400:
+			await process_frame
+			if not is_instance_valid(n):
+				break
+		conferir(not is_instance_valid(n), "E some da tela")
+	# Save de antes: uma árvore e uma pedra esgotadas de pé, uma pela metade.
+	var fontes: Array = r.reservas.keys()
+	var arvores := fontes.filter(func(q): return not q.scene_file_path.ends_with("/pedra.glb"))
+	var pedras := fontes.filter(func(q): return q.scene_file_path.ends_with("/pedra.glb"))
+	r.reservas[arvores[0]] = 0
+	r.reservas[pedras[0]] = 0
+	r.reservas[arvores[1]] = 5
+	var d = Arquivo.capturar(v)
+	v.queue_free()
+	v = await carregar(d)
+	conferir(v.rotinas.reservas.size() == fontes.size() - 2 and not v.rotinas.reservas.values().has(0) and v.rotinas.reservas.values().has(5), "Save de antes abre sem as esgotadas, e a cortada pela metade continua")
 	v.queue_free()

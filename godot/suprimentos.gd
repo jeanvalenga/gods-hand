@@ -29,85 +29,102 @@ func entregar_da_mao(chao: Vector3) -> bool:
 	if not pilha and n not in v.rotinas.reservas:
 		return false
 	var ponto := Vector2(chao.x,chao.z)
-	for o in v.construcao.obras:
-		if o.tipo == "Estrada" or not o.lote.has_point(ponto):
-			continue
-		var tipo := "madeira"
-		var qtd: int
-		var rocha := false
-		if pilha:
-			var saldo = v.lenha.pilhas[n]
-			tipo = saldo.tipo
-			qtd = saldo.quantidade - saldo.reservado
-		elif n.scene_file_path.ends_with("/pedra.glb"):
-			tipo = "pedra"
-			rocha = true
-			qtd = mini(3,v.rotinas.reservas[n])
-		else:
-			qtd = v.lenha.rendimento(n)
-		var equipe: Array = v.rotinas.moradores.filter(func(m): return m.obra == o)
-		var unidades := mini(qtd,falta(o,tipo,equipe))
-		# Item 12 (21 dez): a mão passa à frente de quem só reservou o material e ainda não o
-		# retirou. Esses fretes são cancelados (do mais longe para o mais perto da obra) e a
-		# reserva volta ao depósito. Carga já retirada continua contando como a caminho.
-		if unidades < qtd:
-			var pendentes := equipe.filter(func(m): return m.frete.get("tipo","") == tipo and not m.frete.retirado)
-			pendentes.sort_custom(func(a,b): return a.corpo.position.distance_squared_to(o.alvo) > b.corpo.position.distance_squared_to(o.alvo))
-			for m in pendentes:
-				if unidades >= qtd:
-					break
-				m.esperar()
-				unidades = mini(qtd,falta(o,tipo,equipe))
-		unidades = maxi(unidades,0)
-		v.apertou_em = -1
-		v.chacoalho.zerar()
-		if unidades > 0:
-			o.entregue[tipo] += unidades
-		var sobra := qtd - unidades
-		if pilha:
-			v.lenha.pilhas[n].quantidade -= unidades
-			if v.lenha.pilhas[n].quantidade <= 0:
-				v.lenha.atualizar(n)
-				v.segurado = null
-			elif not largar_ao_lado(o,n,ponto):
-				# Sem lugar livre ao lado (raro): a sobra continua na mão, como antes.
-				v.lenha.atualizar(n)
-				v.mao.anterior = null # Recalcular altura e peso da pilha menor.
-		elif rocha and unidades <= 0:
-			# Item 10: pedra em obra que não usa pedra (ou já tem toda) cai inteira ao lado.
-			# Posta direto no lugar (sem pousar), pra um armazém vizinho não engolir (revisão do GPT).
-			var lado = v.lugar_ao_lado_da_obra(o,ponto,1.0,n)
-			if lado == null:
-				v.som.tocar("cancelar")
-				return true
+	var alvo = obra_na_mira(n,ponto)
+	if alvo == null:
+		return false
+	var o: Dictionary = alvo
+	var tipo := "madeira"
+	var qtd: int
+	var rocha := false
+	if pilha:
+		var saldo = v.lenha.pilhas[n]
+		tipo = saldo.tipo
+		qtd = saldo.quantidade - saldo.reservado
+	elif n.scene_file_path.ends_with("/pedra.glb"):
+		tipo = "pedra"
+		rocha = true
+		qtd = mini(3,v.rotinas.reservas[n])
+	else:
+		qtd = v.lenha.rendimento(n)
+	var equipe: Array = v.rotinas.moradores.filter(func(m): return m.obra == o)
+	var unidades := mini(qtd,falta(o,tipo,equipe))
+	# Item 12 (21 dez): a mão passa à frente de quem só reservou o material e ainda não o
+	# retirou. Esses fretes são cancelados (do mais longe para o mais perto da obra) e a
+	# reserva volta ao depósito. Carga já retirada continua contando como a caminho.
+	if unidades < qtd:
+		var pendentes := equipe.filter(func(m): return m.frete.get("tipo","") == tipo and not m.frete.retirado)
+		pendentes.sort_custom(func(a,b): return a.corpo.position.distance_squared_to(o.alvo) > b.corpo.position.distance_squared_to(o.alvo))
+		for m in pendentes:
+			if unidades >= qtd:
+				break
+			m.esperar()
+			unidades = mini(qtd,falta(o,tipo,equipe))
+	unidades = maxi(unidades,0)
+	v.apertou_em = -1
+	v.chacoalho.zerar()
+	if unidades > 0:
+		o.entregue[tipo] += unidades
+	var sobra := qtd - unidades
+	if pilha:
+		v.lenha.pilhas[n].quantidade -= unidades
+		if v.lenha.pilhas[n].quantidade <= 0:
+			v.lenha.atualizar(n)
 			v.segurado = null
-			n.transform.basis = v.pose_original.basis
-			v.som.tocar(v.baque_de(n))
-			v.acomodar(n,lado)
-		elif qtd <= 0:
-			# Árvore sem madeira (já cortada até o fim): só vai pro chão ao lado.
-			var lado = v.lugar_ao_lado_da_obra(o,ponto,1.0,n)
-			if lado == null:
-				v.som.tocar("cancelar")
-				return true
-			v.segurado = null
-			v.pousar(n,lado,Vector3.ZERO)
-		else:
-			v.segurado = null
-			v.remover_arvore(n)
-			var resto := sobra_ao_lado(o,tipo,sobra,ponto) if sobra > 0 else 0
-			if resto > 0:
-				# Sem lugar ao lado: o resto fica na mão como pilha, como antes da Rodada D.
-				var solo = v.solo_em(v.origem)
-				v.segurado = v.lenha.criar(solo if solo != null else chao,resto,false,tipo)
-				v.pose_original = v.segurado.transform
-				v.pego_no_ar = false
-				v.segurado.position = n.position
-		v.na_mao = v.segurado != null
-		v.construcao.conferir(o)
-		v.som.tocar("entrega" if unidades > 0 else "cancelar")
-		return true
-	return false
+		elif not largar_ao_lado(o,n,ponto):
+			# Sem lugar livre ao lado (raro): a sobra continua na mão, como antes.
+			v.lenha.atualizar(n)
+			v.mao.anterior = null # Recalcular altura e peso da pilha menor.
+	elif rocha and unidades <= 0:
+		# Item 10: pedra em obra que não usa pedra (ou já tem toda) cai inteira ao lado.
+		# Posta direto no lugar (sem pousar), pra um armazém vizinho não engolir (revisão do GPT).
+		var lado = v.lugar_ao_lado_da_obra(o,ponto,1.0,n)
+		if lado == null:
+			v.som.tocar("cancelar")
+			return true
+		v.segurado = null
+		n.transform.basis = v.pose_original.basis
+		v.som.tocar(v.baque_de(n))
+		v.acomodar(n,lado)
+	elif qtd <= 0:
+		# Árvore sem madeira (não devia existir: `vila.esgotar` tira a que acabou): só vai pro chão ao lado.
+		var lado = v.lugar_ao_lado_da_obra(o,ponto,1.0,n)
+		if lado == null:
+			v.som.tocar("cancelar")
+			return true
+		v.segurado = null
+		v.pousar(n,lado,Vector3.ZERO)
+	else:
+		v.segurado = null
+		v.remover_arvore(n)
+		var resto := sobra_ao_lado(o,tipo,sobra,ponto) if sobra > 0 else 0
+		if resto > 0:
+			# Sem lugar ao lado: o resto fica na mão como pilha, como antes da Rodada D.
+			var solo = v.solo_em(v.origem)
+			v.segurado = v.lenha.criar(solo if solo != null else chao,resto,false,tipo)
+			v.pose_original = v.segurado.transform
+			v.pego_no_ar = false
+			v.segurado.position = n.position
+	v.na_mao = v.segurado != null
+	v.construcao.conferir(o)
+	v.som.tocar("entrega" if unidades > 0 else "cancelar")
+	return true
+
+# A obra debaixo do cursor. O que está na mão flutua mais de um metro acima do chão: com a câmera inclinada, ele
+# aparece em cima da fundação com o cursor ainda na grama da frente. Vale também a obra que ele cobre na tela.
+func obra_na_mira(n: Node3D, ponto: Vector2) -> Variant:
+	var predios: Array = v.construcao.obras.filter(func(o): return o.tipo != "Estrada")
+	for o in predios:
+		if o.lote.has_point(ponto):
+			return o
+	# Só depois que a mão já desenhou o objeto no lugar dele.
+	if v.mao.anterior != n:
+		return null
+	var raio: Vector3 = v.camera.global_position.direction_to(n.global_position)
+	for o in predios:
+		var visto = Plane(Vector3.UP,o.alvo.y).intersects_ray(v.camera.global_position,raio)
+		if visto != null and o.lote.has_point(v.rotinas.plano(visto)):
+			return o
+	return null
 
 # Pilhas soltas do mesmo material encostadas na obra (até 2 m do lote) recebem primeiro.
 func juntar_ao_lado(o: Dictionary, tipo: String, qtd: int, fora: Node3D = null) -> int:

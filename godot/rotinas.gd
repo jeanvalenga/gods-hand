@@ -3163,8 +3163,12 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			m.carga += 1
 			mostrar_pacote(m)
 			m.tempo = 2
-			if reservas[m.fonte] == 0 or m.carga >= (CARGA_DE_PEDRA if m.tipo == "pedra" else m.meta_corte):
+			var fonte: Node3D = m.fonte
+			var acabou: bool = reservas[fonte] == 0
+			if acabou or m.carga >= (CARGA_DE_PEDRA if m.tipo == "pedra" else m.meta_corte):
 				m.fonte = null
+				if acabou:
+					vila.esgotar(fonte)
 				m.esperar()
 				decidir(m)
 		"rezar":

@@ -760,6 +760,26 @@ func ocupado_lenha(p: Vector3) -> bool:
 	return false
 
 func remover_arvore(arvore: Node3D) -> void:
+	tirar_das_fontes(arvore)
+	arvore.queue_free()
+
+# Jean, 26 dez: saiu a última madeira, a árvore cai e some; saiu a última pedra, a rocha afunda. Antes ficavam de pé
+# com cara de inteiras e sem render nada na mão. Pro jogo elas somem na hora: aqui só sobra o desenho.
+const QUEDA_DA_ESGOTADA := 0.9
+func esgotar(fonte: Node3D) -> void:
+	var em_pe := not fonte.scene_file_path.ends_with("/pedra.glb") and not arvore_deitada(fonte)
+	var fundo: float = caixas[fonte].size.y * fonte.scale.y if fonte.scene_file_path.ends_with("/pedra.glb") else 2.5
+	tirar_das_fontes(fonte)
+	cenario.esquecer(fonte)
+	var fim := fonte.create_tween()
+	if em_pe:
+		var deitada := Basis(Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU), PI * 0.47) * fonte.basis.orthonormalized()
+		fim.tween_property(fonte, "quaternion", deitada.get_rotation_quaternion(), QUEDA_DA_ESGOTADA).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		fim.tween_interval(0.6)
+	fim.tween_property(fonte, "position:y", fonte.position.y - fundo, 1.2)
+	fim.tween_callback(fonte.queue_free)
+
+func tirar_das_fontes(arvore: Node3D) -> void:
 	lenha.liberar(arvore)
 	if tutu.arvore == arvore:
 		tutu.arvore = null
@@ -773,7 +793,6 @@ func remover_arvore(arvore: Node3D) -> void:
 	milagres.brotos.erase(arvore)
 	rotinas.reservas.erase(arvore)
 	caixas.erase(arvore)
-	arvore.queue_free()
 
 # O menu do Tutu não ocupa a mão. A pausa fecha o painel de interação.
 func mao_vazia() -> bool:
