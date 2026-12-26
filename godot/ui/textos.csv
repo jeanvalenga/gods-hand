@@ -262,12 +262,15 @@ OFICIO_LIVRE,Livre
 OFICIO_AGRICULTOR,Agricultor
 OFICIO_LENHADOR,Lenhador
 OFICIO_CONSTRUTOR,Construtor
+OFICIO_PEDREIRO,Pedreiro
 OFICIO_VIRA_AGRICULTOR,Solte aqui: vira agricultor
 OFICIO_VIRA_LENHADOR,Solte aqui: vira lenhador
 OFICIO_VIRA_CONSTRUTOR,Solte aqui: vira construtor
+OFICIO_VIRA_PEDREIRO,Solte aqui: vira pedreiro
 OFICIO_JA_AGRICULTOR,Já é agricultor  •  cuida deste campo primeiro
 OFICIO_JA_LENHADOR,Já é lenhador
 OFICIO_JA_CONSTRUTOR,Já é construtor  •  vai pra esta obra
+OFICIO_JA_PEDREIRO,Já é pedreiro
 MARCO_DICA,Mural da vila  •  clique pra ver a vila e os ofícios
 OFICIO_NAO_LIBERADO,Esse ofício ainda não foi liberado
 MURAL_TITULO,Mural da vila
@@ -280,10 +283,10 @@ MURAL_LIVRES,Adultos sem ofício
 MURAL_SEM_CASA,Sem casa
 MURAL_ALINHAMENTO,Alinhamento
 OFICIOS_FECHAR,Fechar (Esc)
-OFICIOS_DICA,"Pra dar ou trocar um ofício, pegue o aldeão e solte no campo, numa árvore, na obra ou em cima de outro adulto."
+OFICIOS_DICA,"Pra dar ou trocar um ofício, pegue o aldeão e solte no campo, numa árvore, na obra, numa pedra ou em cima de outro adulto."
 OFICIOS_SEM_LIVRE,"Ninguém livre agora."
 OFICIOS_DICA_MAIS,Um aldeão livre entra no ofício
-PAINEL_OFICIOS,Agricultores  %d    Lenhadores  %d    Construtores  %d    Reprodutores  %d    Livres  %d
+PAINEL_OFICIOS,Agricultores  %d    Lenhadores  %d    Construtores  %d    Pedreiros  %d    Reprodutores  %d    Livres  %d
 CAMPO_SEM_AGRICULTOR,sem agricultor: solte um aldeão aqui
 AVISO_SEM_AGRICULTOR,"Trigo pronto, sem agricultor  •  solte um aldeão no campo"
 AVISO_SEM_PLANTIO,"Campo parado, sem agricultor  •  solte um aldeão nele"
@@ -294,12 +297,15 @@ AURAS_DESLIGADAS,Desligada
 OFICIO_AGRICULTOR_F,Agricultora
 OFICIO_LENHADOR_F,Lenhadora
 OFICIO_CONSTRUTOR_F,Construtora
+OFICIO_PEDREIRO_F,Pedreira
 OFICIO_VIRA_AGRICULTOR_F,Solte aqui: vira agricultora
 OFICIO_VIRA_LENHADOR_F,Solte aqui: vira lenhadora
 OFICIO_VIRA_CONSTRUTOR_F,Solte aqui: vira construtora
+OFICIO_VIRA_PEDREIRO_F,Solte aqui: vira pedreira
 OFICIO_JA_AGRICULTOR_F,Já é agricultora  •  cuida deste campo primeiro
 OFICIO_JA_LENHADOR_F,Já é lenhadora
 OFICIO_JA_CONSTRUTOR_F,Já é construtora  •  vai pra esta obra
+OFICIO_JA_PEDREIRO_F,Já é pedreira
 OFICIOS_CRIANCAS,Crianças
 CRIANCA_MENINO,Menino  •  vira adulto em ~%d min
 CRIANCA_MENINA,Menina  •  vira adulta em ~%d min
@@ -351,6 +357,9 @@ MENOS_LENHADOR_N,Menos %d lenhadores  •  envelheceram e largaram o ofício
 MENOS_CONSTRUTOR,Menos um construtor  •  envelheceu e largou o ofício
 MENOS_CONSTRUTOR_F,Menos uma construtora  •  envelheceu e largou o ofício
 MENOS_CONSTRUTOR_N,Menos %d construtores  •  envelheceram e largaram o ofício
+MENOS_PEDREIRO,Menos um pedreiro  •  envelheceu e largou o ofício
+MENOS_PEDREIRO_F,Menos uma pedreira  •  envelheceu e largou o ofício
+MENOS_PEDREIRO_N,Menos %d pedreiros  •  envelheceram e largaram o ofício
 MENOS_REPRODUTOR,Menos um reprodutor  •  envelheceu e largou o ofício
 MENOS_REPRODUTOR_F,Menos uma reprodutora  •  envelheceu e largou o ofício
 MENOS_REPRODUTOR_N,Menos %d reprodutores  •  envelheceram e largaram o ofício
@@ -408,3 +417,12 @@ CASA_NINGUEM,Não há de onde tirar ninguém agora.
 CASA_TIRAR,Tirar daqui
 CASA_CHEGA,Concluir
 CASA_DICA_TIRAR,Um sai deste ofício e entra no que você escolheu
+CASA_ABA_AUTOMATICO,Automático
+AUTOMATICO_SOBRA,Livres e reprodutores
+AUTOMATICO_QUANTOS,%d de %d
+AUTOMATICO_DICA_MENOS,Menos 5% dos adultos
+AUTOMATICO_DICA_MAIS,Mais 5% dos adultos
+AUTOMATICO_LIGAR,Ligar
+AUTOMATICO_DESLIGAR,Ligado  •  clique pra desligar
+AUTOMATICO_TEXTO,"Quem está livre e a criança que cresce assumem o ofício que mais falta. Quem já tem ofício não é trocado, e reprodutor só você escolhe."
+AUTOMATICO_LIBERADO,Cidade grande  •  a Casa de Ofícios já pode dar os ofícios sozinha

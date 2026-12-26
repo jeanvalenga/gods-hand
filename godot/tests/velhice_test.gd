@@ -72,7 +72,7 @@ func testar_envelhecer() -> void:
 	conferir(g[3].par == null and g[6].par == null and g[6].luto_ate < 0.0, "O casal se desfaz: ela, ainda adulta, pode formar outro")
 	conferir(g[0].cores != cor and (g[0].cores >> 6 & 7) == Aparencia.COR_GRISALHA and (g[0].cores & ~(7 << 6)) == (cor & ~(7 << 6)), "Só o cabelo muda de cor")
 	var n: Dictionary = v.oficios.contar()
-	conferir(n == {"": 7, "agricultor": 1, "lenhador": 1, "construtor": 0, "reprodutor": 0}, "O idoso sem ofício não conta como livre %s" % n)
+	conferir(n == {"": 7, "agricultor": 1, "lenhador": 1, "construtor": 0, "pedreiro": 0, "reprodutor": 0}, "O idoso sem ofício não conta como livre %s" % n)
 	var a: Dictionary = f.adultos()
 	conferir(a.idosos == 4 and a.homens == antes.homens - 4 and a.mulheres == antes.mulheres, "O mural separa os idosos dos adultos")
 	v.oficios.painel.abrir()

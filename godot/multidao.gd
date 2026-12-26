@@ -11,7 +11,7 @@ var clipes := {}
 var malhas := {}
 var lotes := {}
 var material := ShaderMaterial.new()
-var paleta := Image.create_empty(8, 12, false, Image.FORMAT_RGBA8)
+var paleta := Image.create_empty(8, 14, false, Image.FORMAT_RGBA8)
 var pronto := false
 var osso_chapeu: int
 

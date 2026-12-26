@@ -378,14 +378,14 @@ func testar_casa() -> void:
 	p.abrir()
 	for i in 5:
 		p.apertar(Oficios.AGRICULTOR)
-	conferir(v.oficios.contar() == {"": 0, "agricultor": 8, "lenhador": 3, "construtor": 3, "reprodutor": 2} and p.destino == "", "Os cinco livres viram agricultores")
+	conferir(v.oficios.contar() == {"": 0, "agricultor": 8, "lenhador": 3, "construtor": 3, "pedreiro": 0, "reprodutor": 2} and p.destino == "", "Os cinco livres viram agricultores")
 	# Sem livre: pergunta de onde sai, e só troca o que o jogador apertar.
 	p.apertar(Oficios.CONSTRUTOR)
 	conferir(p.destino == Oficios.CONSTRUTOR and v.oficios.contar().construtor == 3 and p.recado.text == tr("CASA_DE_ONDE") % "construtor", "Sem livre: pergunta, sem tirar ninguém (%s)" % p.recado.text)
 	conferir(p.botoes.construtor.text == tr("CASA_CHEGA") and p.botoes.agricultor.text == tr("CASA_TIRAR") and p.botoes[""].disabled, "Cada ofício com gente oferece tirar um")
 	p.apertar(Oficios.AGRICULTOR)
 	p.apertar(Oficios.LENHADOR)
-	conferir(v.oficios.contar() == {"": 0, "agricultor": 7, "lenhador": 2, "construtor": 5, "reprodutor": 2} and p.destino == Oficios.CONSTRUTOR, "Troca um de cada e continua até concluir")
+	conferir(v.oficios.contar() == {"": 0, "agricultor": 7, "lenhador": 2, "construtor": 5, "pedreiro": 0, "reprodutor": 2} and p.destino == Oficios.CONSTRUTOR, "Troca um de cada e continua até concluir")
 	p.apertar(Oficios.CONSTRUTOR)
 	conferir(p.destino == "" and p.botoes.construtor.text == "+" and v.oficios.contar().construtor == 5, "Concluir sai da troca sem mexer em ninguém")
 	# Fechar no meio esquece a pergunta.
@@ -469,6 +469,104 @@ func testar_troca() -> void:
 	v.oficios.gestao.abrir()
 	conferir(not v.oficios.gestao.linhas.reprodutor.visible and v.oficios.transferir(Oficios.LENHADOR, Oficios.REPRODUTOR) == tr("OFICIO_NAO_LIBERADO"), "Ofício não liberado fica fora do painel")
 	Oficios.exige.clear()
+	await fim(v)
+
+# Modo automático (Jean, 26 dez): libera com 200 moradores e a Casa de pé, e só dá ofício a quem está livre.
+func testar_automatico() -> void:
+	var v = await ilha(16)
+	var a = v.oficios.automatico
+	var p = v.oficios.gestao
+	v.deus.conhecimentos.append(SABER)
+	v.oficios.repartir()
+	while v.rotinas.moradores.size() < 199:
+		v.rotinas.nascer(v.construcao.casas_em_ordem()[0])
+	var o := obra(v, CASA)
+	a.espera = 0.0
+	a.atualizar(0.1)
+	p.abrir()
+	conferir(not a.liberado() and not p.fileira.visible and p.mostrando("oficios"), "Com 199 moradores a aba nem aparece")
+	p.fechar()
+	var casa = v.oficios.casa
+	v.oficios.casa = null
+	v.rotinas.nascer(v.construcao.casas_em_ordem()[0])
+	a.espera = 0.0
+	a.atualizar(0.1)
+	conferir(not a.liberado(), "Com 200 e sem a Casa, também não")
+	v.oficios.casa = casa
+	a.espera = 0.0
+	a.atualizar(0.1)
+	conferir(a.liberado() and not a.ligado() and v.familias.recado == tr("AUTOMATICO_LIBERADO"), "Com os dois, libera desligado e avisa")
+	conferir(v.cidade.automatico.metas == {"agricultor": 0, "lenhador": 0, "construtor": 0, "pedreiro": 0} and a.sobra() == 100, "Começa com a proporção que a vila tem, de 5 em 5")
+	v.cidade.automatico = {}
+	for m in v.rotinas.moradores.slice(20, 80):
+		v.oficios.dar(m, Oficios.AGRICULTOR)
+	a.liberar()
+	conferir(a.meta(Oficios.AGRICULTOR) == 30, "63 de 200: 30%")
+	# Painel.
+	p.abrir()
+	conferir(p.fileira.visible, "Agora a aba aparece")
+	p.abas.automatico.pressed.emit()
+	for i in 3:
+		p.partes.agricultor.mais.pressed.emit()
+		p.partes.lenhador.mais.pressed.emit()
+	p.partes.pedreiro.mais.pressed.emit()
+	p.partes.construtor.mais.pressed.emit()
+	p.partes.construtor.mais.pressed.emit()
+	conferir(v.cidade.automatico.metas == {"agricultor": 45, "lenhador": 15, "construtor": 10, "pedreiro": 5} and p.sobra.text == "25%" and p.partes.agricultor.meta.text == "45%" and p.partes.agricultor.quantos.text == tr("AUTOMATICO_QUANTOS") % [63, 90], "Os botões mudam de 5 em 5 e mostram quantos são (%s)" % p.partes.agricultor.quantos.text)
+	for i in 6:
+		a.mudar(Oficios.LENHADOR, 5)
+	p.conferir()
+	conferir(a.meta(Oficios.LENHADOR) == 40 and a.sobra() == 0 and p.partes.construtor.mais.disabled, "Nunca passa de 100%")
+	a.mudar(Oficios.LENHADOR, -25)
+	a.mudar(Oficios.PEDREIRO, -50)
+	conferir(a.meta(Oficios.PEDREIRO) == 0, "Nem fica abaixo de zero")
+	a.mudar(Oficios.PEDREIRO, 5)
+	# Desligado não faz nada; ligado, só mexe em livre.
+	var antes := {}
+	for m in v.rotinas.moradores:
+		antes[m] = m.oficio
+	for i in 30:
+		a.atualizar(1.0)
+	conferir(v.rotinas.moradores.all(func(m): return m.oficio == antes[m]), "Desligado, ninguém muda")
+	p.chave.pressed.emit()
+	conferir(a.ligado() and p.chave.text == tr("AUTOMATICO_DESLIGAR"), "O botão liga")
+	a.atualizar(0.0)
+	conferir(v.rotinas.moradores.filter(func(m): return m.oficio != antes[m]).size() == a.POR_VEZ, "Poucos por vez")
+	for i in 60:
+		a.atualizar(1.0)
+	var n: Dictionary = v.oficios.contar()
+	conferir(n == {"": 48, "agricultor": 90, "lenhador": 30, "construtor": 20, "pedreiro": 10, "reprodutor": 2}, "Chega na proporção: %s" % n)
+	conferir(v.rotinas.moradores.all(func(m): return antes[m] == "" or m.oficio == antes[m]), "Quem já tinha ofício continua nele")
+	# Acima da meta fica; quem cresce vai pro que falta; reprodutor nunca.
+	for m in v.rotinas.moradores.filter(func(x): return x.oficio == Oficios.LENHADOR).slice(0, 5):
+		v.oficios.dar(m, Oficios.CONSTRUTOR)
+	a.mudar(Oficios.LENHADOR, 10)
+	var crianca = v.rotinas.moradores.filter(func(x): return x.oficio == "")[0]
+	for m in v.rotinas.moradores.filter(func(x): return x.oficio == ""):
+		m.crianca = true
+	for i in 5:
+		a.atualizar(1.0)
+	conferir(v.oficios.contar().lenhador == 25 and v.oficios.contar().construtor == 25, "Sem ninguém livre, espera; dado na mão, fica")
+	v.familias.crescer(crianca)
+	a.atualizar(1.0)
+	conferir(crianca.oficio == Oficios.LENHADOR, "A criança que cresceu assume o que falta (%s)" % crianca.oficio)
+	conferir(v.oficios.contar().reprodutor == 2, "Reprodutor só o jogador escolhe")
+	# Save, também estragado.
+	var d := gravar_e_ler(Arquivo.capturar(v))
+	conferir(Arquivo.cidade_do_jogador(d).get("automatico") == v.cidade.automatico, "Vai no save")
+	var w = await ilha(3)
+	Arquivo.restaurar(w, d)
+	conferir(w.oficios.automatico.ligado() and w.oficios.automatico.meta(Oficios.AGRICULTOR) == 45 and w.oficios.contar().pedreiro == 10, "E volta ligado, com os pedreiros")
+	await fim(w)
+	for ruim in [3, {ligado = 1, metas = {}}, {ligado = true}, {ligado = true, metas = {"reprodutor": 5}}, {ligado = true, metas = {"lenhador": 60, "agricultor": 60}}, {ligado = true, metas = {"lenhador": -5}}, {ligado = true, metas = {"lenhador": 5.0}}]:
+		d = Arquivo.capturar(v)
+		Arquivo.cidade_do_jogador(d).automatico = ruim
+		conferir(gravar_e_ler(d).is_empty(), "Recusa %s" % [ruim])
+	# Sem a Casa, para; com outra, continua de onde estava.
+	demolir(v, o)
+	crianca.oficio = ""
+	a.atualizar(1.0)
+	conferir(crianca.oficio == "" and a.ligado(), "Sem a Casa ninguém recebe ofício, e a proporção fica guardada")
 	await fim(v)
 
 func testar_modelo() -> void:
@@ -570,7 +668,7 @@ func testar_save_antigo() -> void:
 	await fim(v)
 
 func testar() -> void:
-	var casos := ["testar_marcos", "testar_recados", "testar_livro", "testar_vitoria", "testar_casa", "testar_troca", "testar_modelo", "testar_save", "testar_save_antigo"]
+	var casos := ["testar_marcos", "testar_recados", "testar_livro", "testar_vitoria", "testar_casa", "testar_troca", "testar_automatico", "testar_modelo", "testar_save", "testar_save_antigo"]
 	var pedidos := OS.get_cmdline_user_args()
 	for caso in casos:
 		if pedidos.is_empty() or caso.trim_prefix("testar_") in pedidos:

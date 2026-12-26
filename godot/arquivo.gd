@@ -556,6 +556,8 @@ static func ler(caminho: String) -> Dictionary:
 			if item.has("patio_de") and not item.patio_de is Vector2:
 				return {}
 			saldos.append(item.quantidade)
+		if c.has("automatico") and not load("res://automatico.gd").valido(c.automatico):
+			return {}
 		if c.has("familias") and not familias_validas(c.familias):
 			return {}
 		var ids := {}

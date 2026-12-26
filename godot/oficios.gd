@@ -1,9 +1,9 @@
 extends RefCounted
 
 # Fase 4 · Rodada 4A (desenho aprovado pelo Jean em 23 dez, ideia 22): o ofício de cada aldeão.
-# Agricultor, lenhador e construtor; quem ainda não tem ofício é livre. O jogador dá o ofício soltando o aldeão, com
-# a mão parada, no campo, numa árvore ou na obra. Desde a 4B.1 (Jean, 23 dez) quem tem ofício não volta a livre:
-# soltar em outro lugar troca, sem aviso nem custo. Arremessar nunca muda ofício.
+# Agricultor, lenhador, construtor e pedreiro (Jean, 26 dez); quem ainda não tem ofício é livre. O jogador dá o ofício
+# soltando o aldeão, com a mão parada, no campo, numa árvore, na obra ou numa pedra. Desde a 4B.1 (Jean, 23 dez) quem
+# tem ofício não volta a livre: soltar em outro lugar troca, sem aviso nem custo. Arremessar nunca muda ofício.
 # O ofício é da vila, não do prédio: o agricultor prefere o campo onde foi solto e atende os outros.
 # Quem faz o quê fica em rotinas.distribuir.
 # Reprodutor (4C): não trabalha, e só o casal dele tem filhos (familias.gd). Solto em cima de um adulto qualquer, o da
@@ -15,20 +15,22 @@ const LIVRE := ""
 const AGRICULTOR := "agricultor"
 const LENHADOR := "lenhador"
 const CONSTRUTOR := "construtor"
+const PEDREIRO := "pedreiro"
 const REPRODUTOR := "reprodutor"
-const TODOS := [AGRICULTOR, LENHADOR, CONSTRUTOR, REPRODUTOR]
-const NOMES := {LIVRE: "OFICIO_LIVRE", AGRICULTOR: "OFICIO_AGRICULTOR", LENHADOR: "OFICIO_LENHADOR", CONSTRUTOR: "OFICIO_CONSTRUTOR", REPRODUTOR: "OFICIO_REPRODUTOR"}
-const VIRA := {AGRICULTOR: "OFICIO_VIRA_AGRICULTOR", LENHADOR: "OFICIO_VIRA_LENHADOR", CONSTRUTOR: "OFICIO_VIRA_CONSTRUTOR", REPRODUTOR: "OFICIO_VIRA_REPRODUTOR"}
-const JA_E := {AGRICULTOR: "OFICIO_JA_AGRICULTOR", LENHADOR: "OFICIO_JA_LENHADOR", CONSTRUTOR: "OFICIO_JA_CONSTRUTOR", REPRODUTOR: "OFICIO_JA_REPRODUTOR"}
-# Uniforme (aparencia.gd): palha, gorro, boné; o livre e o reprodutor andam sem chapéu.
-const CHAPEU := {LIVRE: 0, AGRICULTOR: 1, LENHADOR: 3, CONSTRUTOR: 2, REPRODUTOR: 0}
+# Os três primeiros são os da partida nova (repartir).
+const TODOS := [AGRICULTOR, LENHADOR, CONSTRUTOR, PEDREIRO, REPRODUTOR]
+const NOMES := {LIVRE: "OFICIO_LIVRE", AGRICULTOR: "OFICIO_AGRICULTOR", LENHADOR: "OFICIO_LENHADOR", CONSTRUTOR: "OFICIO_CONSTRUTOR", PEDREIRO: "OFICIO_PEDREIRO", REPRODUTOR: "OFICIO_REPRODUTOR"}
+const VIRA := {AGRICULTOR: "OFICIO_VIRA_AGRICULTOR", LENHADOR: "OFICIO_VIRA_LENHADOR", CONSTRUTOR: "OFICIO_VIRA_CONSTRUTOR", PEDREIRO: "OFICIO_VIRA_PEDREIRO", REPRODUTOR: "OFICIO_VIRA_REPRODUTOR"}
+const JA_E := {AGRICULTOR: "OFICIO_JA_AGRICULTOR", LENHADOR: "OFICIO_JA_LENHADOR", CONSTRUTOR: "OFICIO_JA_CONSTRUTOR", PEDREIRO: "OFICIO_JA_PEDREIRO", REPRODUTOR: "OFICIO_JA_REPRODUTOR"}
+# Uniforme (aparencia.gd): palha, gorro, boné, lenço amarrado; o livre e o reprodutor andam sem chapéu.
+const CHAPEU := {LIVRE: 0, AGRICULTOR: 1, LENHADOR: 3, CONSTRUTOR: 2, PEDREIRO: 4, REPRODUTOR: 0}
 # Conhecimento do deus que libera o ofício ("" ou ausente = desde o começo), a mesma regra das fichas de construção.
 # Sem ele o ofício não aparece no painel, nem apagado, e soltar aldeão não o dá (Jean, 23 dez).
 static var exige := {}
-const COR := {AGRICULTOR: "OuroForte", LENHADOR: "Folha", CONSTRUTOR: "Safira", REPRODUTOR: "Rosa"}
+const COR := {AGRICULTOR: "OuroForte", LENHADOR: "Folha", CONSTRUTOR: "Safira", PEDREIRO: "Rocha", REPRODUTOR: "Rosa"}
 # Lenhador (4B.1): basta uma árvore em pé, apontada pela mão ou com o tronco a até 2,5 m do dedo, também na beira da
-# rua. Obra: até 1,5 m do lote (ou do traçado da estrada).
-const PERTO_DA_ARVORE := 2.5
+# rua. Pedreiro: o mesmo, com uma pedra. Obra: até 1,5 m do lote (ou do traçado da estrada).
+const PERTO_DA_FONTE := 2.5
 # Apontando a copa, o chão debaixo do mouse fica atrás da árvore: até esta distância vale conferir a linha da câmera.
 const ATRAS_DA_ARVORE := 16.0
 const FOLGA_DA_OBRA := 1.5
@@ -44,6 +46,7 @@ var marco: Node3D
 # O mural (só mostra) e a Casa de Ofícios (dá e troca), com o prédio dela quando está de pé.
 var painel
 var gestao
+var automatico = preload("res://automatico.gd").new()
 var casa: Node3D
 # As faces do prédio da Casa, pra o clique valer só em cima dela, e não na rua encostada.
 var faces_da_casa: TriangleMesh
@@ -52,6 +55,7 @@ var espera := preload("res://espera_de_dica.gd").new()
 
 func _init(vila: Node3D) -> void:
 	v = vila
+	automatico.v = vila
 
 # Mecânica liberada? Na campanha, sempre. A ilha introdutória ensina aos poucos.
 func liberado() -> bool:
@@ -86,7 +90,7 @@ static func pode(m, oficio: String) -> bool:
 
 # Só adultos (4B): criança não tem ofício nem conta como livre. Idoso só conta se está no campo (4F).
 func contar() -> Dictionary:
-	var n := {LIVRE: 0, AGRICULTOR: 0, LENHADOR: 0, CONSTRUTOR: 0, REPRODUTOR: 0}
+	var n := {LIVRE: 0, AGRICULTOR: 0, LENHADOR: 0, CONSTRUTOR: 0, PEDREIRO: 0, REPRODUTOR: 0}
 	for m in v.rotinas.moradores:
 		if not m.crianca and (not m.idoso or m.oficio != LIVRE):
 			n[m.oficio] += 1
@@ -141,8 +145,12 @@ func lugar_de(chao: Variant, quem = null) -> Dictionary:
 			if d <= 0.5 and d < perto:
 				perto = d
 				melhor = {oficio = AGRICULTOR, campo = c}
-	if conhecido(LENHADOR) and perto > 0.0 and distancia_da_arvore(chao) < perto:
-		melhor = {oficio = LENHADOR}
+	for oficio in [LENHADOR, PEDREIRO]:
+		if conhecido(oficio) and perto > 0.0:
+			var d := distancia_da_fonte(chao, oficio == PEDREIRO)
+			if d < perto:
+				perto = d
+				melhor = {oficio = oficio}
 	if melhor.is_empty() and quem != null and conhecido(REPRODUTOR):
 		var pessoa = pessoa_em(chao, quem)
 		if pessoa != null:
@@ -174,9 +182,9 @@ func distancia_da_obra(o: Dictionary, q: Vector2) -> float:
 		return maxf(0.0, v.construcao.distancia_da_trilha(q, o.trilha) - v.construcao.MEIA_LARGURA)
 	return q.distance_to(q.clamp(o.lote.position, o.lote.end))
 
-# Até a árvore em pé mais perto do dedo: zero se a mão aponta pra ela, INF se não há nenhuma ao alcance. Em cima de
-# prédio, só vale apontar pra árvore mesmo.
-func distancia_da_arvore(chao: Vector3) -> float:
+# Até a árvore em pé (ou a pedra) mais perto do dedo: zero se a mão aponta pra ela, INF se não há nenhuma ao alcance. Em
+# cima de prédio, só vale apontar pra ela mesma.
+func distancia_da_fonte(chao: Vector3, pedra: bool) -> float:
 	var q := Vector2(chao.x, chao.z)
 	var olho: Vector3 = v.camera.global_position
 	var no_predio: bool = v.fixos.any(func(f: Rect2): return f.has_point(q))
@@ -184,7 +192,7 @@ func distancia_da_arvore(chao: Vector3) -> float:
 	for a: Node3D in v.rotinas.reservas:
 		if absf(a.position.x - q.x) > ATRAS_DA_ARVORE or absf(a.position.z - q.y) > ATRAS_DA_ARVORE:
 			continue
-		if a.scene_file_path.ends_with("/pedra.glb") or a in v.lenha.caidas or a in v.voos or a == v.segurado or a == v.tutu.carga:
+		if a.scene_file_path.ends_with("/pedra.glb") != pedra or a in v.lenha.caidas or a in v.voos or a == v.segurado or a == v.tutu.carga:
 			continue
 		var local := a.global_transform.affine_inverse()
 		if a in v.caixas:
@@ -194,7 +202,7 @@ func distancia_da_arvore(chao: Vector3) -> float:
 			if AABB(copa.position + canto, copa.size - canto * 2).intersects_segment(local * olho, local * chao) != null:
 				return 0.0
 		var d := q.distance_to(Vector2(a.position.x, a.position.z))
-		if d <= PERTO_DA_ARVORE and not no_predio:
+		if d <= PERTO_DA_FONTE and not no_predio:
 			perto = minf(perto, d)
 	return perto
 

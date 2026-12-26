@@ -8,7 +8,7 @@ extends RefCounted
 # Cores, fontes e caixas vêm do tema (ui/tema.tres).
 const HUD = preload("res://hud.gd")
 const Oficios = preload("res://oficios.gd")
-const ORDEM := [Oficios.AGRICULTOR, Oficios.LENHADOR, Oficios.CONSTRUTOR, Oficios.REPRODUTOR, Oficios.LIVRE]
+const ORDEM := [Oficios.AGRICULTOR, Oficios.LENHADOR, Oficios.CONSTRUTOR, Oficios.PEDREIRO, Oficios.REPRODUTOR, Oficios.LIVRE]
 const ABAS := {"vila": "MURAL_ABA_VILA", "oficios": "MURAL_ABA_OFICIOS"}
 # Linhas da aba Vila, na ordem. Homens, mulheres, crianças e idosos somam a população.
 const DADOS := {"populacao": "MURAL_POPULACAO", "homens": "MURAL_HOMENS", "mulheres": "MURAL_MULHERES", "criancas": "OFICIOS_CRIANCAS", "idosos": "MURAL_IDOSOS", "livres": "MURAL_LIVRES", "casais": "MURAL_CASAIS", "gravidas": "MURAL_GRAVIDAS", "sem_casa": "MURAL_SEM_CASA", "alinhamento": "MURAL_ALINHAMENTO"}
@@ -51,22 +51,7 @@ func titulo() -> String:
 	return "MURAL_TITULO"
 
 func montar(coluna: Control) -> void:
-	var fileira := HBoxContainer.new()
-	fileira.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	coluna.add_child(fileira)
-	for aba in ABAS:
-		var b := botao("Aba_" + aba, vila.tr(ABAS[aba]), "", mostrar.bind(aba))
-		b.toggle_mode = true
-		b.theme_type_variation = "AbaCatalogo"
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fileira.add_child(b)
-		abas[aba] = b
-		var pagina := VBoxContainer.new()
-		pagina.name = "Pagina_" + aba
-		pagina.add_theme_constant_override("separation", 4 if aba == "vila" else 6)
-		pagina.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		coluna.add_child(pagina)
-		paginas[aba] = pagina
+	montar_abas(coluna, ABAS)
 	for chave in DADOS:
 		var linha := HBoxContainer.new()
 		linha.name = "Dado_" + chave
@@ -80,12 +65,32 @@ func montar(coluna: Control) -> void:
 		linha_do_oficio(paginas.oficios, oficio)
 	rodape(paginas.oficios)
 
+# A fileira de botões e uma página pra cada aba.
+func montar_abas(coluna: Control, nomes: Dictionary) -> HBoxContainer:
+	var fileira := HBoxContainer.new()
+	fileira.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coluna.add_child(fileira)
+	for aba in nomes:
+		var b := botao("Aba_" + aba, vila.tr(nomes[aba]), "", mostrar.bind(aba))
+		b.toggle_mode = true
+		b.theme_type_variation = "AbaCatalogo"
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fileira.add_child(b)
+		abas[aba] = b
+		var pagina := VBoxContainer.new()
+		pagina.name = "Pagina_" + aba
+		pagina.add_theme_constant_override("separation", 4 if aba == "vila" else 6)
+		pagina.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		coluna.add_child(pagina)
+		paginas[aba] = pagina
+	return fileira
+
 # Símbolo, nome e quantos há. Só os ofícios que o jogador já liberou; os outros entram na lista quando chegar a hora.
 func linha_do_oficio(pai: Control, oficio: String) -> HBoxContainer:
 	var linha := HBoxContainer.new()
 	linha.name = "Linha_" + (oficio if oficio != "" else "livre")
 	linha.add_theme_constant_override("separation", 8)
-	linha.custom_minimum_size.y = 36
+	linha.custom_minimum_size.y = 32
 	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	linha.visible = vila.oficios.conhecido(oficio)
 	linhas[oficio] = linha
@@ -127,7 +132,7 @@ func botao(nome: String, t: String, dica: String, acao: Callable) -> Button:
 	b.pressed.connect(acao)
 	return b
 
-# A mesma forma da aura: círculo, triângulo, quadrado e coração; o livre é só um anel.
+# A mesma forma da aura: círculo, triângulo, quadrado, hexágono e coração; o livre é só um anel.
 func simbolo(oficio: String) -> Control:
 	var s := Control.new()
 	s.name = "Simbolo"
@@ -152,8 +157,8 @@ func desenhar(s: Control, oficio: String) -> void:
 		pontos.append(pontos[0])
 		s.draw_polyline(pontos, borda, 2.0, true)
 		return
-	var n: int = {Oficios.AGRICULTOR: 24, Oficios.LENHADOR: 3, Oficios.CONSTRUTOR: 4}[oficio]
-	var raio: float = {Oficios.AGRICULTOR: 9.0, Oficios.LENHADOR: 11.0, Oficios.CONSTRUTOR: 11.0}[oficio]
+	var n: int = {Oficios.AGRICULTOR: 24, Oficios.LENHADOR: 3, Oficios.CONSTRUTOR: 4, Oficios.PEDREIRO: 6}[oficio]
+	var raio: float = {Oficios.AGRICULTOR: 9.0, Oficios.LENHADOR: 11.0, Oficios.CONSTRUTOR: 11.0, Oficios.PEDREIRO: 10.0}[oficio]
 	for i in n:
 		pontos.append(meio + Vector2.UP.rotated(TAU * i / n + (PI / 4 if n == 4 else 0.0)) * raio + (Vector2(0, 2) if n == 3 else Vector2.ZERO))
 	s.draw_colored_polygon(pontos, HUD.cor(Oficios.COR[oficio]))

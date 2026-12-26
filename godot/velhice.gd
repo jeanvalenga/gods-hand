@@ -4,7 +4,7 @@ extends RefCounted
 # Tudo é idade, conta de data como em familias.gd. Cada pessoa tem a idade em que envelhece (`velhice_com`) e a em que
 # morre (`morte_com`), tiradas do número dela: uns 120 min de vida adulta e 30 de velhice, espalhados, para ninguém
 # envelhecer ou morrer em bloco. Só se morre de velhice.
-# O idoso anda e trabalha mais devagar (rotinas.folego), larga lenhador, construtor e reprodutor, e pode seguir no
+# O idoso anda e trabalha mais devagar (rotinas.folego), larga lenhador, construtor, pedreiro e reprodutor, e pode seguir no
 # campo. Sem ofício, junta pilha solta e traz o trigo de socorro. Não tem mais filhos: se o par ainda é adulto, o casal
 # se desfaz e o outro pode formar um novo.
 # Na hora, larga tudo, vai pra casa e morre lá (sem casa, no lugar dele na praça).
@@ -21,8 +21,8 @@ const FOLGA_AO_ABRIR := 900.0
 const ESPALHA_AO_ABRIR := 2700.0
 # Passo e trabalho do idoso. Com fome e sono, nunca abaixo de Sono.PISO.
 const RITMO := 0.75
-const PESADOS := [Oficios.LENHADOR, Oficios.CONSTRUTOR, Oficios.REPRODUTOR]
-const MENOS := {Oficios.LENHADOR: "MENOS_LENHADOR", Oficios.CONSTRUTOR: "MENOS_CONSTRUTOR", Oficios.REPRODUTOR: "MENOS_REPRODUTOR"}
+const PESADOS := [Oficios.LENHADOR, Oficios.CONSTRUTOR, Oficios.PEDREIRO, Oficios.REPRODUTOR]
+const MENOS := {Oficios.LENHADOR: "MENOS_LENHADOR", Oficios.CONSTRUTOR: "MENOS_CONSTRUTOR", Oficios.PEDREIRO: "MENOS_PEDREIRO", Oficios.REPRODUTOR: "MENOS_REPRODUTOR"}
 # Quem não consegue chegar em casa morre onde está depois disto.
 const ESPERA_PELA_CASA := 300.0
 # Os casais que têm filhos vão envelhecer todos dentro deste tempo: avisa antes de a vila parar.
