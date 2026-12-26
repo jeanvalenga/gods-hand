@@ -178,7 +178,7 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | Mural da vila | O marco da praça é um mural de avisos, sem símbolo nem nada contado por ofício (Jean, 23 dez). Ofício novo não mexe no modelo |
 | Ofícios no painel | **Só aparecem os que o jogador já desbloqueou** (Jean, 23 dez). O que falta não aparece nem apagado; entra na lista quando for liberado. Agricultor, lenhador e construtor vêm desde o começo. O que libera cada ofício novo se decide quando ele entrar |
 | Idade, sexo e casa (4B) | Criança come, ocupa vaga, conta pra vitória, brinca e não trabalha; em 10 min vira adulto livre. Pode ser pega e arremessada como qualquer um, não tem aura nem ofício e aparece à parte no painel do mural. Casa nova fica vazia até alguém se mudar. Criança nunca mora sem adulto. Nascimento é o da 4C, abaixo |
-| Painel do mural | Aba Vila: população, homens, mulheres, crianças, adultos sem ofício e alinhamento; idosos desde a 4F; felicidade entra quando existir (Jean, 23 dez à noite). Aba Ofícios, **até a Casa de Ofícios existir**: contadores desde o começo e o + a partir de 25 moradores, só com gente livre. Sem − e sem cotas automáticas |
+| Painel do mural | Aba Vila: população, homens, mulheres, crianças, adultos sem ofício e alinhamento; idosos desde a 4F; felicidade entra quando existir (Jean, 23 dez à noite). Aba Ofícios: só quantos há em cada um. **O + saiu do mural em 26 dez** e mora na Casa de Ofícios. Sem − e sem cotas automáticas |
 | + do reprodutor | O jogo escolhe sozinho um adulto livre e um par compatível, e explica quando não há. **Feito assim na 4C, a confirmar com o Jean:** só o reprodutor precisa ser livre; o par pode ter qualquer ofício e continua trabalhando |
 | Praça | Um marco só (o mural), com ofícios, contadores e a cor da crise. Maquetes de comida e moradia depois da Alpha |
 | Fome | De noite o consumo continua, mas a penalidade não se agrava. Laranja abaixo de 5 min de comida faltando campo ou agricultor e abaixo de 2 com a produção bastando (Jean, 24 dez, no lugar de "sempre abaixo de 5"). O resto como em [crises](#crises-da-alpha). **Feito na 4D (24 dez)**, inclusive o clique no aviso que leva ao campo com problema ou à praça. **Desde 25 dez nenhum nível aparece na tela (Jean):** só o trigo na Árvore dos Desejos, com menos de 2 min guardados, ou com 10% da capacidade quando isso dá menos de 5 min. |
@@ -205,7 +205,7 @@ Jean decidiu; o GPTÉCO e o Claude propuseram os números. **Provisório** quer 
 | Creche e parquinho (depois, sem rodada marcada) | Lugares pras crianças irem | **Proposta, falta o ok do Jean:** creche encurta o intervalo até o próximo filho do casal (3 → 2 min); parquinho é onde brincam de dia |
 | Alinhamento | Muito mais lento: **100% só lá pela terceira ilha**, conforme o ritmo do jogador | 25 a 35% na primeira ilha, 55 a 70% na segunda, 85 a 100% na terceira, sem teto por ilha. Valores em `deus.ATOS` |
 | Preços em Essência | **Na casa dos milhares no fim; pequenos por enquanto, só pra teste** | 100 de Essência por ilha no teste, 10.000 no final, com ganho e preço subindo juntos e os valores num lugar só. Madeira e pedra seguem na escala atual |
-| Casa de Ofícios | Construção que assume o painel de ofícios, liberada com Essência Divina. Antes dela, ofício só na mão e pelo mural | Depois da Fase 4, junto da primeira Essência. 40 de 100 no teste, 4.000 no final. Permite transferir profissional quando não há livre |
+| Casa de Ofícios | Construção que assume o painel de ofícios, liberada com Essência Divina. Antes dela, ofício só na mão | Depois da Fase 4, junto da primeira Essência. 40 de 100 no teste, 4.000 no final. Permite transferir profissional quando não há livre. [Regras da primeira versão](#essência-v1-e-casa-de-ofícios-26-dez) |
 | Construção nova | **A que não for básica do começo vai direto pro Livro da Criação**; os custos se regulam com o tempo | |
 | Velhice (4F) | Vida adulta de uns 120 min e velhice de 30; mais devagar, fora do ofício pesado, morre em casa. Só se morre de velhice | **Feito em 24 dez.** Adulta 108 a 132 min, velhice 25 a 35, espalhadas. Ritmo de 75% (com fome e sono, nunca abaixo de 40%). Larga lenhador, construtor e reprodutor com um recado; pode ser agricultor. Casal se desfaz se só um envelhece |
 | Refugiados (4F) | Só sem nenhuma chance de crescer por 30 min, 30 min entre grupos, sem recursos e sem casa | **Feito em 24 dez.** Grupo de 4 (2 homens e 2 mulheres jovens), a pé. Na prática só quando sobram idosos, ou adultos de um sexo só e sem comida: nos outros casos a criança secreta resolve antes |
@@ -232,7 +232,7 @@ Na Fase 4, o corte é trabalho do lenhador. Aldeões sem profissão ajudam raram
 | Etapa | Objetivo |
 |---|---|
 | Alpha 0.1 | Uma ilha divertida e funcional |
-| Pós-Alpha | Essência Divina e Livro da Criação (a primeira versão, com a Casa de Ofícios, vem logo depois da Fase 4: Jean, 23 dez) |
+| Pós-Alpha | Essência Divina e Livro da Criação completos (a [primeira versão](#essência-v1-e-casa-de-ofícios-26-dez), com a Casa de Ofícios, entrou em 26 dez) |
 | Campanha | Várias ilhas e adversários simples |
 | Evolução | Criaturas rivais e novas estratégias |
 | Acesso Antecipado | Venda na Steam, se estiver pronto |
@@ -279,6 +279,34 @@ Regras:
 - Nada de geração contínua por tempo.
 - No início, só objetivos e marcos comuns (os de "ambos"). Os marcos de cada alinhamento chegam junto com os sistemas de medo, disciplina e território.
 - Alternar entre bondade e tirania não paga duas vezes recompensas equivalentes.
+
+### Essência v1 e Casa de Ofícios (26 dez)
+
+Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 dez):** 100 de Essência por ilha no teste e 10.000 no final, marcos únicos e neutros, Casa de Ofícios por 40 (4.000), painel só com os ofícios liberados, transferência quando não há livre, ofício só na mão antes dela. O resto é escolha do Claude, aberta a ajuste.
+
+**Marcos da ilha.** Cada um paga uma vez por ilha. Perder e recuperar, ou demolir e refazer, não paga de novo. Nada vem por tempo nem depende do alinhamento.
+
+| Marco | Essência | O que mudou da tabela do GPTÉCO |
+|---|---:|---|
+| Primeiro prédio erguido (campo e estrada não contam) | 5 | Era "primeira construção". Sem campos no começo, o primeiro campo seria sempre os dois marcos de uma vez |
+| Primeiro campo de trigo | 5 | |
+| Primeira colheita no celeiro, de agricultor ou da mão | 10 | Conta a colheita com a mão |
+| Primeiro milagre, chuva ou fogo | 5 | |
+| 20 moradores | 10 | |
+| 25 moradores | 15 | |
+| 30 moradores | 15 | |
+| Virar Cidade: 40 moradores e 80% com casa | 25 | Era só "40 moradores". Segue a vitória de 25 dez, porque casa não limita mais nascimento |
+| 5 casas construídas, de pé ao mesmo tempo | 10 | Continua valendo como o marco de quem cuida da moradia |
+| **Total** | **100** | |
+
+- **De quem é:** a Essência, os conhecimentos e os marcos cumpridos são do deus, guardados por ilha, e passam pra ilha seguinte.
+- **Valores num lugar só:** `godot/essencia.gd`. `ESCALA` multiplica ganho e preço juntos (1 no teste, 100 no final).
+- **Save de antes:** ao abrir, recebe uma vez os marcos que a vila já cumpriu. Colheita e milagre não ficavam anotados: vale o que dá pra provar pelo save (vila com 25 ou mais, comida acima da inicial, missões), e o que faltar sai na próxima vez.
+- **Livro da Criação:** abre pela Essência no alto da tela ou pela tecla L, com o jogo em pausa. De um lado os marcos da ilha, do outro os conhecimentos. **Só mostra o que já existe**, sem lista de promessas; hoje, a Casa de Ofícios no ramo Engenharia e indústria. Os outros ramos aparecem quando tiverem o primeiro item.
+- **Casa de Ofícios:** 40 de Essência pra aprender; depois 14 madeiras e 8 pedras, obra de 150 s, uma por cidade, aba Vila. O preço fica entre o celeiro (12 e 4) e o templo (20 e 12): é a primeira construção avançada, e quem chega nela já tem vila formada.
+- **Painel da Casa:** clicar no prédio pronto. O + dá o ofício a um adulto livre, como o do mural fazia. **Sem ninguém livre, o jogador escolhe de qual ofício sai um**, sem sorteio nem cota. Quem leva carga termina a entrega. Reprodutor continua exigindo par possível, e idoso continua fora do ofício pesado.
+- **Mural:** continua com a vila e com quantos há em cada ofício. O + de 25 moradores saiu.
+- **Demolir a Casa** tira o painel e mantém o conhecimento: dá pra construir outra sem pagar Essência de novo.
 
 ### Deus e cidades
 

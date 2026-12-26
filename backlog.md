@@ -288,6 +288,7 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 ### Bugs raros (resolver no balanceamento)
 
+- [ ] 🟡 **Quatro agricultores que preferem o mesmo campo se dividem 2-1-1-0** (GPTÉCO, revisão da quarta vaga, 25 dez, `campos.gd:363`, `convocar` na 28b68d7): com quatro campos livres e os quatro soltos no mesmo, a preferência leva o segundo pra lá antes de os outros campos terem alguém, e o último esperou uns 5 min. Já acontecia antes da quarta vaga. 🔵 Correção dele: um em cada campo antes de honrar a preferência pela segunda vaga.
 - [ ] 🟡 **Fração da pena por desejo ignorado some ao recarregar** (GPTÉCO, 25 dez, `deus.gd`, `ignorar` e `dados`): o que ainda não virou um centésimo inteiro não vai pro save, no máximo 0,01 ponto de alinhamento. Correção: guardar `ignorado` como campo opcional.
 - [ ] 🔴 montado **Criança sem casa com cama sobrando** (revisão separada dos nascimentos, 25 dez, `familias.vaga_de_crianca` e `quem_se_muda`): se todo adulto com casa mora com o par, ninguém acompanha a criança pra casa vazia, e ela fica na praça até a primeira virar adulta. Não apareceu em 8 partidas sorteadas. Correção: em último caso, o casal (ou um dos pais, com os filhos) muda pra casa vazia.
 - [ ] 🟡 **Abrir o save separa casais no caso de cima** (mesma revisão, `arquivo.gd`): `migrar_moradias` roda antes de os pares voltarem, e um dos dois sai pra acompanhar a criança. Correção: devolver os pares antes.
