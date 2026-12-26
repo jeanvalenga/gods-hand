@@ -316,6 +316,75 @@ func testar_em_obra() -> void:
 	v.queue_free()
 	await process_frame
 
+# Altura do calçamento em cima do ponto, INF sem calçamento.
+func faixa_em(tris: Array, q: Vector2) -> float:
+	var alto := -INF
+	for t in tris:
+		if t[1].has_point(q) and Geometry2D.point_is_inside_triangle(q, t[0][0], t[0][1], t[0][2]):
+			alto = maxf(alto, t[2].intersects_ray(Vector3(q.x, 60, q.y), Vector3.DOWN).y)
+	return alto if is_finite(alto) else INF
+
+func niveis(v) -> Array:
+	return estradas(v).map(func(o): return v.construcao.demolicao.nivel_de(o))
+
+# Jean, 26 dez (print): os aldeões andavam com as pernas dentro da estrada. Cada rua saindo de outra subia um fio a mais,
+# sem fim, e eles pisam no chão embaixo dela. Uma rede puxada uma da outra, em ziguezague.
+func testar_rede() -> void:
+	var v = await ilha()
+	var c = v.construcao
+	var base: Vector2 = lugar(v)
+	var fila := [Vector2(-9, 0)]
+	for k in 5:
+		fila.append_array([Vector2(8 if k % 2 == 0 else -8, k * 4), Vector2(8 if k % 2 == 0 else -8, k * 4 + 4)])
+	for k in fila.size() - 1:
+		rua(v, [base + fila[k], base + fila[k + 1]])
+	var tris := triangulos(v)
+	var fundo := 0.0
+	var raso := INF
+	for o in estradas(v):
+		for ponto in c.amostras(o.trilha):
+			for lado in [-0.4, 0.0, 0.4]:
+				var q: Vector2 = ponto[0] + ponto[1].orthogonal() * lado
+				var acima: float = faixa_em(tris, q) - v.solo_em(Vector3(q.x, 0, q.y)).y
+				if is_finite(acima):
+					fundo = maxf(fundo, acima)
+					raso = minf(raso, acima)
+	conferir(estradas(v).size() == 10 and niveis(v).max() <= 2, "Dez ruas, uma saindo da outra, sem subir a cada emenda %s" % [niveis(v)])
+	conferir(fundo < 0.12 and raso > 0.0, "Calçamento rente ao chão, sem grama por cima (de %.3f a %.3f m)" % [raso, fundo])
+	# Quem anda, o Tutu e a aura (que usa a posição do corpo): os pés no máximo uns centímetros dentro da faixa.
+	var r = v.rotinas
+	var m = r.moradores[0]
+	var de: Vector2 = c.cidade(base.x + fila[8].x, base.y + fila[8].y)
+	var ate: Vector2 = c.cidade(base.x + fila[9].x, base.y + fila[9].y)
+	m.corpo.position = v.solo_em(Vector3(de.x, 0, de.y))
+	m.estado = "passear"
+	m.caminho = PackedVector2Array([ate])
+	m.ultimo_ponto = de
+	var pior := 0.0
+	var medidas := 0
+	for i in 60 * 30:
+		if m.caminho.is_empty():
+			break
+		r.andar(m, 1.0 / 60)
+		var y := faixa_em(tris, r.plano(m.corpo.position))
+		if i % 10 == 0 and is_finite(y):
+			medidas += 1
+			pior = maxf(pior, y - m.corpo.position.y)
+	conferir(medidas > 20 and pior < 0.10, "Aldeão atravessa a última rua com os pés à mostra (%.3f m em %d medidas)" % [pior, medidas])
+	var t = v.tutu
+	var meio := de.lerp(ate, 0.5)
+	t.por_em(meio, 0.0)
+	conferir(faixa_em(tris, meio) - t.corpo.position.y < 0.10, "O Tutu também")
+	# Tirar uma do meio refaz a altura das seguintes que mudam junto, igual ao que o save abre.
+	for p in [[Vector2(0, 0), 0], [Vector2(0, 8), 0]]:
+		conferir(martelo(v, base + p[0]), "Martelo na rede")
+		var w = await salvar_e_abrir(v)
+		var agora := calcamento(v)
+		conferir(agora[0] == 0 and agora[1] <= 4 and niveis(v) == niveis(w) and iguais(malhas(v), malhas(w)), "Rede igual depois de salvar e abrir (%s, %s, %s)" % [agora, niveis(v), niveis(w)])
+		w.queue_free()
+	v.queue_free()
+	await process_frame
+
 func testar() -> void:
 	seed(7)
 	var pedidos := OS.get_cmdline_user_args()
@@ -325,6 +394,8 @@ func testar() -> void:
 		await testar_partes()
 	if pedidos.is_empty() or "obra" in pedidos:
 		await testar_em_obra()
+	if pedidos.is_empty() or "rede" in pedidos:
+		await testar_rede()
 	var todos := casos()
 	for nome in todos:
 		if not pedidos.is_empty() and nome not in pedidos:
