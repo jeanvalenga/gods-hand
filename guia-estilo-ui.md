@@ -126,6 +126,8 @@ O cartão do Tutu aparece perto dele, com detalhe na cor Pelo e a barra de apren
 - Conhecimento bloqueado em silhueta em Bronze apagado, disponível com borda na cor do ramo, aprendido cheio na cor do ramo. Ligações entre conhecimentos em linha Bronze.
 - Comprar com Essência usa o botão Principal. Conhecimento aprendido sem infraestrutura na ilha atual (ex.: Escavadora sem oficina) aparece aprendido com o aviso "Precisa de oficina nesta ilha".
 
+**Como ficou (26 dez, primeira versão):** o botão da Essência fica na linha da fé, no alto ao centro, com o sol entre arcos em Centelha. O número do alinhamento desceu pra ponta da barra Cruel/Bondoso. O Livro tem capa Bronze e duas páginas: marcos à esquerda, um cartão por conhecimento à direita com ícone e cor do ramo, miniatura do próprio modelo e o botão Aprender. O vão entre as páginas e as sombras são do tema. **Só entra o que já existe:** ramo vazio não aparece, então a volta com os seis ramos espera eles terem itens.
+
 ## Alinhamento na interface
 
 - Só os **detalhes** mudam: bordas das janelas, ornamentos, cor dos títulos e o brilho dos botões. Fundos e textos ficam sempre iguais, então a leitura não muda.

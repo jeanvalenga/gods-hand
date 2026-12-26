@@ -2,6 +2,26 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Essência v1 e Casa de Ofícios (26 dez)
+
+Liberada pelo Jean. Pelo Claude, com revisão separada. Save na mesma versão, campos opcionais.
+
+**Quando a Essência chega** (`equilibrio_test`, sementes 17, 42 e 93, jogador que segue os avisos e não faz milagre):
+
+| Marco | Minuto | Soma |
+|---|---:|---:|
+| Primeiro prédio e primeiro campo | 2,5 | 10 |
+| Primeira colheita | 7 | 20 |
+| 20 moradores | 8 | 30 |
+| 25 moradores | 24 | **45** |
+| 5 casas | 30 | 55 |
+| 30 moradores | 34 | 70 |
+| 40 moradores com 80% morando | 57 | 95 |
+
+Os 40 da Casa de Ofícios caem junto dos 25 moradores, a mesma hora em que o + do mural abria. O milagre soma 5 e fecha os 100. A população chega a 40 no mesmo minuto de antes (56,6).
+
+**Preço da Casa em material:** 14 madeiras e 8 pedras, entre o celeiro (12 e 4) e o templo (20 e 12). **Modelo:** 7.360 triângulos, num lote um pouco menor que o do celeiro, feito com as pedras, tábuas e telhas dos vizinhos e comparado com casa, celeiro e armazém de dia e de noite.
+
 ## Quarta vaga por campo (25 dez)
 
 Aprovada pelo Jean. Pelo Claude, sem revisão separada, save igual.

@@ -21,7 +21,8 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 ## Controles
 - Mover o mouse: a mão segue, e brilha no que está na ponta dos dedos.
 - Godot · Árvore, pedra e aldeão têm o mesmo gesto. O primeiro clique mantém o objeto na mão, mesmo se demorar para soltar o botão. Pressione de novo e solte. Movimento rápido ao soltar arremessa, lento deixa cair. Esc ou chacoalhar sem clicar também soltam.
-- Godot · Ofícios: solte o aldeão com a mão parada num campo (agricultor), numa árvore em pé (lenhador) ou numa obra (construtor). Pra trocar, é só soltar em outro trabalho; ninguém volta a ficar sem ofício. Clique no mural da praça pra ver a vila e, na aba Ofícios, quantos há de cada; com 25 moradores o + dá ofício a quem ainda não tem. Arremessar não muda nada.
+- Godot · Essência e Livro da Criação: clique na Essência no alto da tela ou aperte **L**; o jogo pausa enquanto o Livro está aberto. À esquerda os marcos da ilha, à direita o que dá pra aprender. A Casa de Ofícios custa 40 de Essência e depois aparece em Construir, aba Vila.
+- Godot · Ofícios: solte o aldeão com a mão parada num campo (agricultor), numa árvore em pé (lenhador) ou numa obra (construtor). Pra trocar, é só soltar em outro trabalho; ninguém volta a ficar sem ofício. Clique no mural da praça pra ver a vila e, na aba Ofícios, quantos há de cada. Na Casa de Ofícios pronta, clique nela: o + dá ofício a quem não tem e, sem ninguém livre, tira um de outro ofício à sua escolha. Arremessar não muda nada.
 - Só árvore planta. Após pegar a árvore, segure novamente por 0,3 s sem mover o mouse. Na rua ou na praça o tronco fica deitado. Ao pegar um tronco deitado ele volta à vertical.
 - Pedras rolam nas encostas e podem derrubar aldeões. Pedras pesadas têm alcance menor e as grandes demais ficam no chão.
 - Alt+Tab mantém a simulação e o objeto na mão. Volte e pressione de novo para retomar o gesto.

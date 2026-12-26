@@ -417,13 +417,13 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | OFI-02 | Arremessar no campo, na árvore, na obra ou no mural → nunca dá nem troca ofício. Tutu carregando também não | Auto OK 23/12 (oficios_test) | |
 | OFI-03 | Soltar quem já tem ofício em outro trabalho → troca na hora, sem aviso; soltar em cima do mural → continua com o ofício que tinha | Auto OK 23/12 (oficios_test) | |
 | OFI-04 | Clicar no mural → abre na aba Vila: população e vagas, homens, mulheres, crianças, casais com reprodutor, grávidas, adultos sem ofício, alinhamento, e sem casa só quando há alguém; clicar de novo, no X ou Esc fecha sem pausar | Auto OK 23/12 (oficios_test) | Ver se não atrapalha a vista |
-| OFI-05 | Com 25 moradores → + pega um livre; sem livre, o + explica que a troca é na mão. Não existe − | Auto OK 23/12 (oficios_test) | |
+| OFI-05 | Casa de Ofícios pronta → + pega um livre; sem livre, escolher de qual ofício sai. Não existe − | Auto OK 26/12 (oficios_test, essencia_test) | Detalhes em ESS-08 e ESS-09 |
 | OFI-06 | Obra sem construtor → um livre trabalha devagar; solte alguém nela → ele assume e o livre sai | Auto OK 23/12 (oficios_test) | |
 | OFI-07 | Livres por uns minutos → carregam material, buscam pedra, juntam pilhas, tiram tronco da rua; árvore em pé, só um de vez em quando | Auto OK 23/12 (oficios_test) | Ver se a vila parece viva |
 | OFI-08 | Campo dourado sem agricultor → depois de uns 40 s aparece "Trigo pronto, sem agricultor"; solte alguém no campo → some | Auto OK 23/12 (oficios_test) | |
 | OFI-09 | Comida em zero, trigo maduro e nenhum agricultor → um livre traz 4 e só; o campo continua esperando agricultor | Auto OK 23/12 (oficios_test) | |
 | OFI-10 | Partida nova → 3 de cada, 2 reprodutores (com pares diferentes) e 5 livres; sem campo, os agricultores ajudam como livres até o primeiro ficar pronto | Auto OK 24/12 (oficios_test) | |
-| OFI-11 | Vila normal ou mural na aba Vila → ninguém com cor no chão. Aba Ofícios aberta → todos com ofício mostram; fechou, some. Aldeão na mão → só o dele, debaixo dos pés. Legíveis na grama, no trigo, na praça, de noite e de longe | Auto OK 23/12 (oficios_test) | Conferir a leitura na tela |
+| OFI-11 | Vila normal ou mural na aba Vila → ninguém com cor no chão. Aba Ofícios ou painel da Casa de Ofícios aberto → todos com ofício mostram; fechou, some. Aldeão na mão → só o dele, debaixo dos pés. Legíveis na grama, no trigo, na praça, de noite e de longe | Auto OK 23/12 (oficios_test) | Conferir a leitura na tela |
 | OFI-12 | Opções → Jogo → Cor do ofício no chão: sempre visível, com o painel ou o aldeão na mão, desligada | Auto OK 23/12 (oficios_test) | |
 | OFI-13 | Mural da vila na praça (é o marco) → combina com o poço e as casas de perto, de longe e de noite; não atrapalha o caminho e o martelo não pega | Auto OK 23/12 (oficios_test, caminho); imagens da nuvem OK | Conferir na tela do Jean |
 | OFI-14 | Mão livre parada em cima de um aldeão → a barra diz o ofício dele | Não conferido | |
@@ -432,7 +432,7 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | OFI-18 | Ofício ainda não liberado → não aparece no painel nem é dado ao soltar; liberou, entra na lista e o painel cresce | Auto OK 23/12 (oficios_test) | Só dá pra ver jogando quando existir um ofício bloqueado |
 | OFI-16 | `Testar-desempenho.cmd` com 300 e 1.000 → comparar com as tabelas de 23/12 | Não conferido | Uma vez no fim da Fase 4 |
 | OFI-19 | Soltar um aldeão em cima de uma árvore sozinha, apontando a copa ou o pé, também na beira da rua → vira lenhador | Auto OK 23/12 (oficios_test) | Pedido do Jean de 23/12 |
-| OFI-20 | Mural, aba Ofícios → quantos há de cada; antes de 25 moradores o + fica apagado. Trocar de aba não faz o painel pular | Auto OK 23/12 (oficios_test) | Fica no mural até existir a Casa de Ofícios |
+| OFI-20 | Mural, aba Ofícios → só quantos há de cada, sem +, e diz onde trocar. Trocar de aba não faz o painel pular | Auto OK 26/12 (oficios_test) | O + mora na Casa de Ofícios desde 26/12 |
 
 ## Idade, sexo e moradia (Fase 4 · 4B, 23/12)
 
@@ -446,7 +446,7 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | FAM-06 | Terminar uma casa → ninguém aparece do nada; quem está sem casa vai pra ela, depois quem sobra numa casa de três adultos ou quem cresceu com os pais | Auto OK 23/12 (familias_test) | |
 | FAM-07 | Pegar uma criança → a barra diz "Menina • vira adulta em ~6 min"; em campo, obra, mata ou marco, "criança não trabalha"; soltar ali não dá ofício | Auto OK 23/12 (familias_test) | Ver se ela é fácil de pegar |
 | FAM-08 | Arremessar criança, Tutu pegar criança, construir em cima dela → igual a um adulto | Auto OK 23/12 (familias_test) | Tutu só na simulação da revisão |
-| FAM-09 | Mural → linha "Crianças" na aba Vila; na aba Ofícios o + nunca pega criança; mulher aparece como agricultora, lenhadora, construtora | Auto OK 23/12 (familias_test) | |
+| FAM-09 | Mural → linha "Crianças" na aba Vila; na Casa de Ofícios o + nunca pega criança; mulher aparece como agricultora, lenhadora, construtora | Auto OK 23/12 (familias_test) | |
 | FAM-10 | Demolir casa com criança ou jogar os adultos dela no mar → em poucos segundos ela está na casa de um adulto | Auto OK 23/12 (familias_test) | |
 | FAM-11 | Salvar e carregar → mesma idade, sexo, tamanho e casa. Save de antes da 4B → todos adultos, metade de cada sexo, sempre iguais | Auto OK 23/12 (familias_test) | Save real de 22/12 abriu e rodou 15 min |
 
@@ -467,7 +467,7 @@ Tempos: 1 min pra formar casal, 6 de gravidez, descanso da mãe de 3, 5, 8, 12, 
 | CAS-09 | Dois homens numa casa e duas mulheres em outra → formam casais e se mudam. Irmãos, pais e filhos nunca formam | Auto OK 24/12 (casais_test) | 🟡 do GPTÉCO na 4B |
 | CAS-10 | Tirar todos os reprodutores → aviso "Falta reprodutor"; poucos → "A vila cresce devagar", de vez em quando; todos sem par → "Reprodutor sem par possível" | Auto OK 24/12 (casais_test) | Ver se algum incomoda |
 | CAS-11 | Acompanhar crianças no templo e na praça → nunca rezam, só passeiam e brincam | Auto OK 24/12 (casais_test) | |
-| CAS-12 | Aba Ofícios e aldeão na mão → aura rosa com coração no reprodutor; o + do reprodutor pega um livre e já dá um par | Auto OK 24/12 (casais_test); imagem da nuvem OK | Conferir a leitura na tela |
+| CAS-12 | Aba Ofícios e aldeão na mão → aura rosa com coração no reprodutor; o + do reprodutor (Casa de Ofícios) pega um livre e já dá um par | Auto OK 24/12 (casais_test); imagem da nuvem OK | Conferir a leitura na tela |
 | CAS-13 | Salvar e carregar no meio de uma gravidez e de um luto → mesmos pares, pais e tempos. Save de antes de 24/12 → abre, dois livres viram reprodutores com um recado | Auto OK 24/12 (casais_test) | Conferir numa cópia do save do Jean |
 | CAS-14 | Interno, o jogador não sabe: deixar só homens (ou só mulheres, ou uma família só) → em 3 min aparece uma criança numa casa, **sem aviso, recado nem mudança nos textos**; a vila volta a ter casal quando ela cresce | Auto OK 24/12 (casais_test) | |
 | CAS-15 | Partida inteira seguindo os avisos → 40 moradores entre 40 e 60 min | Simulado 25/12: 57 min com 1 reprodutor a cada 4 adultos, 69 com 1 a cada 5 | Sentir se o meio da partida fica parado |
@@ -547,6 +547,23 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | NPC-06 | Chapéu de agricultor, lenhador e construtor em homem, mulher e velho → assenta na cabeça e não cobre os olhos | Visto em imagens da nuvem 25/12 |  |
 | NPC-07 | Afastar e aproximar a câmera com mais de 80 moradores → a troca do corpo de longe (uns 40 m) não chama a atenção; barriga e barba só de perto | Visto em imagens da nuvem 25/12 | Ver em movimento |
 | NPC-08 | FPS com 300 moradores de perto e de longe → igual ou melhor que o de 23/12 (52 na 1050 Ti de perto) | Não conferido | Uma vez, no fim da fase, com o ok do Jean |
+
+## Essência, Livro da Criação e Casa de Ofícios (26/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| ESS-01 | Partida nova, erguer o 1º prédio, o 1º campo e colher → Essência 5, 10 e 20 no alto, com recado e brilho | Auto OK 26/12 (essencia_test) | Sentir se dá pra notar |
+| ESS-02 | Demolir e refazer, ou cair pra 19 e voltar a 20 moradores → não paga de novo | Auto OK 26/12 (essencia_test) | |
+| ESS-03 | Clicar na Essência ou apertar L → Livro abre e o jogo pausa; Esc, L ou × fecha e volta na velocidade de antes | Auto OK 26/12 (essencia_test) | |
+| ESS-04 | Livro em janela pequena e tela cheia → texto legível, nada cortado, combina com o resto | Não conferido | Só imagem da nuvem |
+| ESS-05 | Com 40 de Essência → Aprender acende; aprendeu, some 40 e a Casa aparece em Construir, aba Vila | Auto OK 26/12 (essencia_test) | |
+| ESS-06 | Chegar aos 40 de Essência jogando normal → lá pelos 25 moradores (uns 24 min) | Não conferido | Simulação: 24,3 min. Dizer se demora |
+| ESS-07 | Erguer a Casa de Ofícios → só uma por cidade; perto das casas e do celeiro parece do mesmo jogo | Auto OK 26/12 (essencia_test); imagens da nuvem OK | Conferir na tela |
+| ESS-08 | Clicar na Casa → painel com todos os ofícios; + dá a um livre | Auto OK 26/12 (essencia_test) | |
+| ESS-09 | Sem ninguém livre, + e depois "Tirar daqui" em outro ofício → um troca; quem leva carga entrega antes | Auto OK 26/12 (essencia_test) | |
+| ESS-10 | Demolir a Casa com o painel aberto → fecha; dá pra erguer outra sem pagar Essência | Auto OK 26/12 (essencia_test) | |
+| ESS-11 | Salvar e abrir → mesma Essência, marcos e conhecimento; nada paga de novo | Auto OK 26/12 (essencia_test) | |
+| ESS-12 | Abrir save de antes de 26/12 → recebe uma vez os marcos já cumpridos, num recado só | Auto OK 26/12 (essencia_test) | Conferir numa cópia do save do Jean |
 
 ## Alinhamento (4B.1, 23/12)
 
