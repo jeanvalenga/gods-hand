@@ -168,10 +168,10 @@ func texto(t: String, tipo := "TextoPagina", cresce := false) -> Label:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
 
-func paragrafo(t: String, tipo := "TextoPaginaPequeno") -> Label:
+func paragrafo(t: String, tipo := "TextoPaginaPequeno", largura := PAGINA.x - 60) -> Label:
 	var l := texto(t, tipo)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = PAGINA.x - 60
+	l.custom_minimum_size.x = largura
 	return l
 
 func desenho(tamanho: Vector2, desenhar: Callable) -> Control:
@@ -266,21 +266,27 @@ func engrenagem(d: Control, cor: String) -> void:
 
 func montar_cartao(coluna: Control, c: String) -> void:
 	var ficha: Dictionary = Essencia.CONHECIMENTOS[c]
+	# Foto de um lado e texto do outro: a página tem de caber na tela com todos os cartões (essencia_test).
+	var lado := linha(coluna)
 	var moldura := PanelContainer.new()
 	moldura.theme_type_variation = "MolduraDaPagina"
 	moldura.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	coluna.add_child(moldura)
+	moldura.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	lado.add_child(moldura)
 	var foto := TextureRect.new()
-	foto.custom_minimum_size = Vector2(0, 168)
+	foto.custom_minimum_size = Vector2(148, 104)
 	foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	foto.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	moldura.add_child(foto)
-	coluna.add_child(texto(vila.tr(ficha.predio), "TituloPagina"))
+	var dizeres := VBoxContainer.new()
+	dizeres.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lado.add_child(dizeres)
+	dizeres.add_child(texto(vila.tr(ficha.predio), "TituloPagina"))
 	var chave := "SABER_" + c.to_upper()
-	coluna.add_child(paragrafo(vila.tr(chave), "TextoPagina"))
-	var estado := paragrafo("")
-	coluna.add_child(estado)
+	dizeres.add_child(paragrafo(vila.tr(chave), "TextoPagina", 0))
+	var estado := paragrafo("", "TextoPaginaPequeno", 0)
+	dizeres.add_child(estado)
 	var aprender := Button.new()
 	aprender.name = "Aprender_" + c
 	aprender.theme_type_variation = "BotaoAprender"

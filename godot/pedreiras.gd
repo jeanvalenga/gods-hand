@@ -8,8 +8,10 @@ extends RefCounted
 const TIPO := "Pedreira"
 const VAGAS := 4
 const RECURSO := "pedra"
-# Segundos de trabalho por unidade (na pedra solta são 2).
-const SEGUNDOS := 35.0
+# Segundos de trabalho por bloco (na pedra solta são 2) e blocos por viagem. Ritmo do Jean (26 dez): com quatro, uns 20 por
+# dia, menos de meio armazém. Leva um de cada vez: a noite e a fome não acham ninguém com horas de trabalho nas costas.
+const SEGUNDOS := 120.0
+const CARGA := 1
 
 var v: Node3D
 # Prédio pronto -> {recurso, lote}.
@@ -48,7 +50,9 @@ func acesso(n: Node3D, vaga: int) -> Vector3:
 	var fora := (p - n.position).slide(Vector3.UP).normalized() * 0.1
 	while lote.has_point(Vector2(p.x, p.z)):
 		p += fora
-	return p
+	# Prédio colado: a célula livre mais perto pode estar além do vão. O resto é em linha reta, do mesmo jeito.
+	var livre: Vector2i = v.rotinas.perto(v.rotinas.plano(p))
+	return Vector3(livre.x, p.y, livre.y) if v.rotinas.mapa.is_in_boundsv(livre) else p
 
 # Chegou à beira (rotinas.andar): dá os últimos passos até a rocha e começa.
 func encostar(m) -> void:
@@ -83,12 +87,12 @@ func convocar(gente: Array, todos: bool) -> void:
 				return
 			var m = r.reservar(fila, n, acesso(n, vaga), "buscar")
 			if m == null:
-				break
+				continue
 			gente.erase(m)
 			m.fonte = n
 			m.posto = vaga
 			m.tipo = locais[n].recurso
-			r.espaco_pedra -= r.CARGA_DE_PEDRA
+			r.espaco_pedra -= CARGA
 
 # A pedreira apontada pela mão, ou a de até `folga` do dedo: {no, d}.
 func perto_de(chao: Vector3, folga: float) -> Dictionary:

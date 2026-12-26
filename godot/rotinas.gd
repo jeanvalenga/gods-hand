@@ -1604,7 +1604,7 @@ func distribuir() -> void:
 		elif m.saldo and m.saldo.tipo == "pedra":
 			espaco_pedra -= m.saldo.reservas.get(m.get_instance_id(),0)
 		elif m.fonte:
-			espaco_pedra -= CARGA_DE_PEDRA
+			espaco_pedra -= vila.pedreiras.CARGA if m.fonte in vila.pedreiras.locais else CARGA_DE_PEDRA
 		if not m.obra.is_empty() or m.campo or m.trigo > 0 or m.recolhido or ((m.carga or m.madeira) and not m.fonte):
 			continue
 		if m.fonte:
@@ -3075,6 +3075,9 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		fe += minf(dt, m.tempo) * (FE_NO_TEMPLO if no_templo else FE_FORA_DO_TEMPLO)
 	# A fome atrasa o corte e a coleta; descanso, reza e pausa duram o mesmo.
 	m.tempo -= dt * folego(m) if m.estado == "trabalhar" else dt
+	# O bloco da pedreira demora: anoiteceu, larga na hora, como a obra.
+	if noite and m.estado == "trabalhar" and m.fonte in vila.pedreiras.locais:
+		m.tempo = 0.0
 	if m.tempo > 0:
 		return
 	match m.estado:
@@ -3157,7 +3160,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				m.carga += 1
 				mostrar_pacote(m)
 				m.tempo = vila.pedreiras.SEGUNDOS
-				if m.carga >= CARGA_DE_PEDRA:
+				if m.carga >= vila.pedreiras.CARGA:
 					m.fonte = null
 					m.esperar()
 					decidir(m)

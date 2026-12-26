@@ -133,6 +133,61 @@ func testar_trabalho() -> void:
 	conferir(m.pedreira == null and andar(v, 5.0, func(): return m.fonte != n), "Trocou de ofício, larga a pedreira")
 	await fim(v)
 
+# Celeiros colados de verdade, com o vão mínimo do molde e as frentes alinhadas: as quatro vagas continuam valendo.
+func colada(v, lados: Array) -> Dictionary:
+	var c = v.construcao
+	var raio: float = c.fichas["Celeiro"].raio_mundo()
+	var passo: float = 2.7 + raio + 0.55
+	if "pedreira" not in v.deus.conhecimentos:
+		v.deus.conhecimentos.append("pedreira")
+	v.cidade.estoque.madeira = 100
+	for d in range(16, 110, 2):
+		for i in 24:
+			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * d)
+			if p == null:
+				continue
+			var lugares := [[TIPO, p]]
+			for lado in lados:
+				lugares.append(["Celeiro", v.solo_em(p + Vector3(lado * passo, 0, 2.7 - raio))])
+			if lugares.all(func(l):
+				if l[1] == null:
+					return false
+				c.selecionar(l[0])
+				c.angulo = 0.0
+				c.giro_manual = true
+				c.atualizar(l[1])
+				return c.local_livre):
+				var feitas := []
+				for l in lugares:
+					c.selecionar(l[0])
+					c.angulo = 0.0
+					c.giro_manual = true
+					c.atualizar(l[1])
+					if not c.local_livre:
+						break
+					c.confirmar()
+					var o: Dictionary = c.obras.back()
+					o.entregue = o.custo.duplicate()
+					c.trabalhar(o, o.total)
+					feitas.append(o)
+				c.cancelar()
+				return feitas[0] if feitas.size() == lugares.size() else {}
+	c.cancelar()
+	return {}
+
+func testar_vizinhos() -> void:
+	for lados in [[-1], [1], [-1, 1]]:
+		var v = await ilha()
+		var o := colada(v, lados)
+		conferir(not o.is_empty(), "Achou lugar pra celeiro colado em %s" % [lados])
+		if not o.is_empty():
+			var n: Node3D = o.modelo
+			for i in 4:
+				v.oficios.dar(v.rotinas.moradores[i], Oficios.PEDREIRO, null, n)
+			parados(v)
+			conferir(andar(v, 90.0, func(): return v.pedreiras.equipe(n).filter(func(m): return m.estado == "trabalhar").size() == 4), "Quatro trabalham")
+		await fim(v)
+
 func testar_sem_fim() -> void:
 	var v = await ilha()
 	var o := pedreira(v)
@@ -140,18 +195,49 @@ func testar_sem_fim() -> void:
 	for i in 4:
 		v.oficios.dar(v.rotinas.moradores[i], Oficios.PEDREIRO)
 	parados(v)
-	conferir(andar(v, 600.0, func(): return v.cidade.estoque.pedra >= 12), "Sem pedra solta, o pedreiro vai pra pedreira sozinho e entrega (%d)" % v.cidade.estoque.pedra)
+	conferir(andar(v, 600.0, func(): return v.cidade.estoque.pedra >= 6), "Sem pedra solta, o pedreiro vai pra pedreira sozinho e entrega (%d)" % v.cidade.estoque.pedra)
 	conferir(v.rotinas.moradores.slice(4).all(func(m): return m.fonte != o.modelo), "Livre não trabalha nela")
-	v.cidade.estoque.pedra = 50
+	# Faltam dois pra encher: entram dois, e só.
+	v.cidade.estoque.pedra = 48
 	parados(v)
-	andar(v, 20.0)
+	for m in v.rotinas.moradores:
+		m.carga = 0
+	v.lenha.pilhas.clear()
+	andar(v, 400.0)
+	conferir(v.cidade.estoque.pedra == 50, "Enche até a última vaga (%d)" % v.cidade.estoque.pedra)
 	conferir(v.pedreiras.equipe(o.modelo).is_empty(), "Armazém cheio: ninguém quebra à toa")
+	conferir(v.lenha.pilhas.is_empty() and v.rotinas.moradores.slice(0, 4).all(func(m): return m.carga == 0), "Nem larga pilha no chão")
+	# Cheio, o pedreiro ajuda como livre: uma obra que só falta trabalho ganha ajudante.
+	var casa := {}
+	v.construcao.selecionar("Casa")
+	for i in 24 * 12:
+		var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * (14 + 3 * (i / 24)))
+		if p != null and casa.is_empty():
+			v.construcao.atualizar(p)
+			if v.construcao.local_livre:
+				v.construcao.confirmar()
+				casa = v.construcao.obras.back()
+				casa.entregue = casa.custo.duplicate()
+	v.construcao.cancelar()
+	for m in v.rotinas.moradores.slice(4):
+		v.oficios.dar(m, Oficios.AGRICULTOR)
+	parados(v)
+	for m in v.rotinas.moradores.slice(4):
+		m.disponivel_em = INF
+	conferir(not casa.is_empty() and andar(v, 60.0, func(): return v.rotinas.moradores.slice(0, 4).any(func(m): return m.estado == "construir")), "E ajuda na obra como um livre")
+	for m in v.rotinas.moradores.slice(4):
+		m.disponivel_em = 0.0
+	v.construcao.trabalhar(casa, casa.total)
 	v.cidade.estoque.pedra = 0
 	parados(v)
 	andar(v, 40.0)
 	v.ciclo.hora = 900.0
 	v.rotinas.noite = true
 	conferir(not v.pedreiras.equipe(o.modelo).is_empty(), "Havia gente trabalhando")
+	for i in 3:
+		v.rotinas.noite = true
+		v.rotinas.atualizar(DT)
+	conferir(v.pedreiras.equipe(o.modelo).all(func(m): return m.estado != "trabalhar"), "Anoiteceu, larga na hora")
 	for i in 600:
 		v.rotinas.noite = true
 		v.rotinas.atualizar(DT)
@@ -165,11 +251,11 @@ func testar_demolir() -> void:
 	for i in 4:
 		v.oficios.dar(v.rotinas.moradores[i], Oficios.PEDREIRO, null, o.modelo)
 	parados(v)
-	andar(v, 110.0, func(): return v.pedreiras.equipe(o.modelo).any(func(m): return m.carga > 0))
-	var levavam: int = v.rotinas.moradores.reduce(func(s, m): return s + m.carga, 0)
+	andar(v, 220.0, func(): return v.rotinas.moradores.slice(0, 4).any(func(m): return m.carga > 0))
+	var levavam: int = v.rotinas.moradores.slice(0, 4).reduce(func(s, m): return s + m.carga, 0)
 	conferir(levavam > 0, "Já tinham pedra nas costas (%d)" % levavam)
 	v.construcao.demolicao.demolir({predio = o.modelo, obra = o})
-	conferir(v.pedreiras.locais.is_empty() and v.rotinas.moradores.all(func(m): return m.pedreira == null and m.fonte == null), "O martelo solta todo mundo")
+	conferir(v.pedreiras.locais.is_empty() and v.rotinas.moradores.all(func(m): return m.pedreira == null and m.fonte != o.modelo), "O martelo solta todo mundo")
 	andar(v, 120.0)
 	conferir(v.cidade.estoque.pedra >= levavam and v.rotinas.moradores[0].oficio == Oficios.PEDREIRO, "A pedra que levavam chega no armazém, e o ofício fica (%d)" % v.cidade.estoque.pedra)
 	await fim(v)
@@ -210,7 +296,7 @@ func testar_save() -> void:
 
 func testar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["livro", "trabalho", "sem_fim", "demolir", "save"]:
+	for caso in ["livro", "trabalho", "vizinhos", "sem_fim", "demolir", "save"]:
 		if pedidos.is_empty() or caso in pedidos:
 			print("--- ", caso)
 			await call("testar_" + caso)

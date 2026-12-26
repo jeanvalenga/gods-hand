@@ -578,8 +578,9 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ESS-14 | Mudar as proporções e ligar → em menos de um minuto os livres viram o que falta; quem já tinha ofício continua; reprodutor não muda | Auto OK 26/12 (essencia_test) | Sentir se a vila se ajeita bem |
 | ESS-15 | Com ele ligado, uma criança cresce → assume o ofício que mais falta. Demolir a Casa → para; refazer → volta com a mesma proporção | Auto OK 26/12 (essencia_test) | |
 | ESS-16 | Aprender a Pedreira no Livro (30 de Essência), construir (20 madeiras) e soltar 5 aldeões nela → 4 trabalham em volta da rocha, o quinto vai pras pedras soltas; a dica conta quantos | Auto OK 26/12 (pedreira_test) | Olhar o modelo de perto, ao lado das casas, de dia e de noite |
-| ESS-17 | Ilha sem pedra solta → os pedreiros vão sozinhos pra Pedreira, a pedra chega devagar (uns 70 por dia com 4) e nunca acaba; armazém cheio ou noite, param | Auto OK 26/12 (pedreira_test) | Sentir o ritmo |
+| ESS-17 | Ilha sem pedra solta → os pedreiros vão sozinhos pra Pedreira, a pedra chega devagar (uns 20 por dia com 4) e nunca acaba; de noite param; armazém cheio, param e ajudam nas obras | Auto OK 26/12 (pedreira_test) | Sentir o ritmo |
 | ESS-18 | Demolir a Pedreira com gente trabalhando → entregam o que levavam e seguem pedreiros. Salvar e abrir → cada um volta pra dele | Auto OK 26/12 (pedreira_test) | |
+| ESS-19 | Celeiros colados dos dois lados da Pedreira → as quatro vagas continuam ocupadas | Auto OK 26/12 (pedreira_test) | |
 
 ## Alinhamento (4B.1, 23/12)
 

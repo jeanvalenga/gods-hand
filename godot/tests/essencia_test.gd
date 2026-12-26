@@ -215,9 +215,9 @@ func testar_recados() -> void:
 	andar(v, e.RECADO_POR + 0.3)
 	conferir(not v.livro.recado.visible, "E some")
 	e.ganhar(["gente_20", "gente_25", "gente_30"])
-	conferir(e.recados[0] == tr("ESSENCIA_VARIOS") % [3, 40] and e.recados.size() == 2 and e.recados[1] == tr("ESSENCIA_JA_DA") % tr(CASA), "Vários juntos num recado só, e o aviso de que já dá pra aprender")
+	conferir(e.recados[0] == tr("ESSENCIA_VARIOS") % [3, 40] and e.recados.slice(1) == [tr("ESSENCIA_JA_DA") % tr(CASA), tr("ESSENCIA_JA_DA") % tr("Pedreira")], "Vários juntos num recado só, e o aviso de que já dá pra aprender")
 	e.ganhar(["colheita"])
-	conferir(e.recados.size() == 3, "O aviso de aprender não se repete")
+	conferir(e.recados.size() == 4, "O aviso de aprender não se repete")
 	await fim(v)
 	# Ilha que ainda não ensinou.
 	v = await ilha(25)
@@ -269,6 +269,9 @@ func testar_livro() -> void:
 	v.construcao.catalogo.abrir()
 	l.abrir()
 	conferir(l.aberto() and not catalogo.aberto(), "Abrir o Livro fecha o menu de construções")
+	await process_frame
+	await process_frame
+	conferir(l.cartoes.values().all(func(c): return v.get_viewport().get_visible_rect().encloses(c.botao.get_global_rect())), "Todos os botões de aprender cabem na tela (livro com %d de altura)" % l.capa.size.y)
 	# Comprar.
 	var b: Button = l.cartoes[SABER].botao
 	v.deus.essencia = 39
@@ -654,7 +657,7 @@ func testar_save_antigo() -> void:
 	Arquivo.restaurar(w, d)
 	conferir(not w.som.sons.has("vitoria"), "Save antigo não toca a vitória na tela inicial")
 	conferir(w.deus.essencia == 50 and "gente_30" not in w.essencia.cumpridos(), "Recebe o que já fez: 50 (%d, %s)" % [w.deus.essencia, w.essencia.cumpridos()])
-	conferir(w.essencia.recados.size() == 2 and w.essencia.recados[0] == tr("ESSENCIA_VARIOS") % [6, 50], "Num recado só (%s)" % [w.essencia.recados])
+	conferir(w.essencia.recados.size() == 3 and w.essencia.recados[0] == tr("ESSENCIA_VARIOS") % [6, 50], "Num recado só (%s)" % [w.essencia.recados])
 	w.essencia.conferir()
 	var dois := gravar_e_ler(Arquivo.capturar(w))
 	var x = await ilha(3)

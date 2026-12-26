@@ -431,4 +431,4 @@ AUTOMATICO_LIBERADO,Cidade grande  •  a Casa de Ofícios já pode dar os ofíc
 Pedreira,Pedreira
 SABER_PEDREIRA,"Tira pedra sem parar, mais devagar que nas pedras soltas. Cabem quatro pedreiros."
 DESC_PEDREIRA,"Solte até quatro aldeões nela: viram pedreiros e tiram pedra que nunca acaba."
-PEDREIRA_DICA,Pedreira  •  %d de %d pedreiros trabalhando
+PEDREIRA_DICA,Pedreira  •  %d de %d vagas ocupadas
