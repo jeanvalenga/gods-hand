@@ -87,7 +87,7 @@ func testar_envelhecer() -> void:
 	conferir(f.recado == tr("MENOS_CONSTRUTOR") and v.rotinas.recado.text == f.recado, "O segundo entra quando o primeiro sai")
 	# Reprodutor de novo só com gente jovem.
 	conferir(f.impedimento(g[6], g[0]) == "IDOSO" and f.melhor_par(g[6]) in [g[4], g[5]], "Idoso não forma casal")
-	v.cidade.nivel = 1
+	v.oficios.casa = v.oficios.marco
 	for m in v.rotinas.moradores:
 		if not m.idoso:
 			v.oficios.dar(m, Oficios.CONSTRUTOR)

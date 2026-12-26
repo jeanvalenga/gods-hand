@@ -211,6 +211,7 @@ func _ready() -> void:
 	tutu = preload("res://tutu.gd").new(self)
 	mao = preload("res://mao.gd").new($Mao)
 	oficios.painel = preload("res://ui/painel_oficios.gd").new(self)
+	oficios.gestao = preload("res://ui/painel_casa.gd").new(self)
 	oficios.marco.visible = oficios.liberado()
 	auras = preload("res://auras.gd").new()
 	add_child(auras)
@@ -405,9 +406,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			# 3C.1: Esc fecha o menu de construções sem abrir a pausa junto.
 			get_viewport().set_input_as_handled()
 			construcao.catalogo.fechar()
-		elif event.keycode == KEY_ESCAPE and oficios.painel.aberto() and mao_vazia():
+		elif event.keycode == KEY_ESCAPE and (oficios.painel.aberto() or oficios.gestao.aberto()) and mao_vazia():
 			get_viewport().set_input_as_handled()
 			oficios.painel.fechar()
+			oficios.gestao.fechar()
 		elif event.keycode == KEY_B and (mao_vazia() or construcao.tipo != "" or construcao.catalogo.aberto()):
 			construcao.alternar_catalogo()
 		elif event.keycode == KEY_ESCAPE:
@@ -1174,6 +1176,7 @@ func _physics_process(dt: float) -> void:
 	if colheita.tem_trigo():
 		texto_casa = colheita.texto(chao)
 	oficios.painel.atualizar()
+	oficios.gestao.atualizar()
 	if not texto_casa.is_empty():
 		construcao.aviso.text = texto_casa
 	elif not dica_casa.is_empty() and construcao.aviso.text == dica_casa:

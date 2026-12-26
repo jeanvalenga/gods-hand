@@ -12,6 +12,8 @@ const TAMANHO = Vector2i(296, 220)
 const ESTRADA = "Estrada"
 
 static var cache: Dictionary[String, Texture2D] = {}
+# Modelo largo e alto ao mesmo tempo encosta na borda: a câmera recua um pouco.
+const AFASTAR := {"Casa de Ofícios": 1.12}
 # Quantas vezes cada miniatura foi pedida ao desenho (os testes conferem que é uma só).
 static var feitas: Dictionary[String, int] = {}
 
@@ -50,7 +52,7 @@ func tirar(vila: Node, nomes: Array[String]) -> void:
 			modelo = vila.construcao.fichas[nome].criar_modelo.call()
 		if modelo == null:
 			continue
-		telas[nome] = palco(modelo)
+		telas[nome] = palco(modelo, AFASTAR.get(nome, 1.0))
 	# Um quadro desenhado basta para todos os palcos (UPDATE_ONCE).
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
@@ -63,7 +65,7 @@ func tirar(vila: Node, nomes: Array[String]) -> void:
 		tela.queue_free()
 	queue_free()
 
-func palco(modelo: Node3D) -> SubViewport:
+func palco(modelo: Node3D, afastar := 1.0) -> SubViewport:
 	var tela := SubViewport.new()
 	tela.size = TAMANHO
 	tela.own_world_3d = true
@@ -103,7 +105,7 @@ func palco(modelo: Node3D) -> SubViewport:
 	var camera := Camera3D.new()
 	camera.fov = 30
 	var direcao := Vector3(1.0, 0.75, 1.25).normalized()
-	camera.position = centro + direcao * raio / sin(deg_to_rad(camera.fov * 0.5)) * 0.78
+	camera.position = centro + direcao * raio / sin(deg_to_rad(camera.fov * 0.5)) * 0.78 * afastar
 	tela.add_child(camera)
 	camera.look_at(centro)
 	camera.current = true

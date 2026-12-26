@@ -643,7 +643,7 @@ func copiar(p: Vector3) -> bool:
 		obra = {}
 		if alvo and (ficha_de(alvo).mira_no_chao or not cobre_a_vista(alvo, p)):
 			alvo = null
-	# Recanto e templo são um só: clicar neles não copia nada.
+	# Recanto, templo e Casa de Ofícios são um só: clicar neles não copia nada.
 	if (alvo and ficha_de(alvo).unico) or (not obra.is_empty() and fichas[obra.tipo].unico):
 		return false
 	if alvo:
@@ -814,6 +814,7 @@ func dono_do_lote(fixo: Rect2) -> Array:
 
 # Construção que é uma só por cidade: já existe, pronta ou em obra? O templo do save antigo conta.
 const TEMPLO := "Templo"
+const SO_UM := {TEMPLO: "MOTIVO_UM_TEMPLO", "Recanto do Tutu": "MOTIVO_UM_RECANTO", "Casa de Ofícios": "MOTIVO_UMA_CASA_DE_OFICIOS"}
 func ja_tem(qual: String) -> bool:
 	return qual in prontos.values() or obras.any(func(o): return o.tipo == qual) or (qual == TEMPLO and vila.templo != null)
 
@@ -828,7 +829,7 @@ func validar_predio(p: Vector3) -> bool:
 			menor = centro.distance_to(q)
 	molde.position = p
 	if fichas[tipo].unico and ja_tem(tipo):
-		motivo_predio = tr("MOTIVO_UM_TEMPLO" if tipo == TEMPLO else "MOTIVO_UM_RECANTO")
+		motivo_predio = tr(SO_UM[tipo])
 		return false
 	var h: float = fichas[tipo].raio
 	# Escala B: h é o raio no espaço do modelo (o transform do molde já encolhe); hm, no mundo.
@@ -2396,6 +2397,8 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 				vila.celeiros.registrar(n)
 			elif obra.tipo == vila.recanto.TIPO:
 				vila.recanto.registrar(n, obra.lote)
+			elif obra.tipo == vila.oficios.CASA:
+				vila.oficios.casa = n
 			elif obra.tipo == TEMPLO:
 				vila.templo = n
 				vila.ceu.iluminar_templo(n)

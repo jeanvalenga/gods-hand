@@ -576,6 +576,8 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 	# 3C: campo de trigo sai da lista (as plantas afundam com ele).
 	v.campos.remover(predio)
 	v.recanto.remover(predio)
+	if predio == v.oficios.casa:
+		v.oficios.fechar_casa()
 	if predio == v.templo:
 		v.templo = null
 		v.ceu.apagar_templo()

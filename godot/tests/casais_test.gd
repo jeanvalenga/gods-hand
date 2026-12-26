@@ -866,26 +866,25 @@ func testar_avisos() -> void:
 func testar_mais() -> void:
 	var v = await ilha()
 	var p = v.oficios.painel
+	v.oficios.casa = v.oficios.marco
 	var g := gente(v, 4, 4)
-	v.cidade.nivel = 1
 	p.abrir()
-	p.mais(Oficios.REPRODUTOR)
+	v.oficios.mais(Oficios.REPRODUTOR)
+	p.conferir()
 	var reps := reprodutores(v)
 	conferir(reps.size() == 1 and reps[0].par != null and p.numeros.reprodutor.text == "1", "O + cria um reprodutor já com par")
 	conferir(p.dados.casais.text == "1" and p.dados.gravidas.text == "0", "O mural conta os casais e as grávidas")
-	p.mais(Oficios.REPRODUTOR)
+	v.oficios.mais(Oficios.REPRODUTOR)
 	conferir(reprodutores(v).size() == 2 and reprodutores(v).all(func(m): return m.par != null and m.par.oficio == "") and pares_certos(v), "O segundo + não gasta o par do primeiro")
 	# Só sobram homens livres sem par possível.
 	for m in g:
 		if m.par == null and m.mulher:
 			v.rotinas.moradores.erase(m)
-	p.mais(Oficios.REPRODUTOR)
-	conferir(reprodutores(v).size() == 2 and p.recado.text == tr("OFICIOS_SEM_PAR"), "Sem par possível, não gasta ninguém e explica (%s)" % p.recado.text)
+	conferir(v.oficios.mais(Oficios.REPRODUTOR) == tr("OFICIOS_SEM_PAR") and reprodutores(v).size() == 2, "Sem par possível, não gasta ninguém e explica")
 	for m in v.rotinas.moradores:
 		if m.oficio == "":
 			v.oficios.dar(m, Oficios.CONSTRUTOR)
-	p.mais(Oficios.REPRODUTOR)
-	conferir(p.recado.text == tr("OFICIOS_SEM_LIVRE"), "Sem livre, o texto de sempre")
+	conferir(v.oficios.mais(Oficios.REPRODUTOR) == tr("OFICIOS_SEM_LIVRE"), "Sem livre, o texto de sempre")
 	await fim(v)
 
 # --- Save --------------------------------------------------------------------------------------------

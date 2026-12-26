@@ -280,9 +280,8 @@ MURAL_LIVRES,Adultos sem ofício
 MURAL_SEM_CASA,Sem casa
 MURAL_ALINHAMENTO,Alinhamento
 OFICIOS_FECHAR,Fechar (Esc)
-OFICIOS_DICA,O + dá o ofício a um adulto livre. Pra trocar alguém, pegue na mão e solte no outro trabalho.
-OFICIOS_AOS_25,"Com %d moradores dá pra dar ofício por aqui. Antes disso, solte o aldeão no campo, numa árvore, na obra ou em cima de outro adulto."
-OFICIOS_SEM_LIVRE,"Ninguém livre agora. Pra trocar alguém, pegue na mão e solte no outro trabalho."
+OFICIOS_DICA,"Pra dar ou trocar um ofício, pegue o aldeão e solte no campo, numa árvore, na obra ou em cima de outro adulto."
+OFICIOS_SEM_LIVRE,"Ninguém livre agora."
 OFICIOS_DICA_MAIS,Um aldeão livre entra no ofício
 PAINEL_OFICIOS,Agricultores  %d    Lenhadores  %d    Construtores  %d    Reprodutores  %d    Livres  %d
 CAMPO_SEM_AGRICULTOR,sem agricultor: solte um aldeão aqui
@@ -369,3 +368,19 @@ TRIGO_GUARDAR,clique pra guardar no celeiro
 TRIGO_CELEIRO_CHEIO,celeiro cheio
 TRIGO_MAO_CHEIA,mão cheia: leve pro celeiro
 TRIGO_SEGURE,segure o clique pra colher mais
+Casa de Ofícios,Casa de Ofícios
+DESC_CASA_DE_OFICIOS,"Clique nela pronta pra dar e trocar ofícios por um painel. Uma por vila."
+MOTIVO_UMA_CASA_DE_OFICIOS,A vila já tem uma Casa de Ofícios
+OFICIOS_DICA_COM_CASA,"Pra dar ou trocar um ofício, solte o aldeão no trabalho ou use a Casa de Ofícios."
+OFICIOS_SEM_CASA,Só com a Casa de Ofícios construída.
+OFICIOS_TROCA_SEM_GENTE,Ninguém desse ofício pode sair agora.
+OFICIOS_TROCA_SEM_PAR,Ninguém desse ofício tem com quem formar par agora.
+CASA_DE_OFICIOS_DICA,Casa de Ofícios  •  clique pra dar e trocar ofícios
+CASA_TEXTO,O + dá o ofício a um adulto livre. Sem ninguém livre você escolhe de qual ofício ele sai.
+CASA_DE_ONDE,Ninguém livre. Escolha de qual ofício sai um pra virar %s.
+CASA_DE_ONDE_PAR,Nenhum adulto livre tem par possível. Escolha de qual ofício sai um pra virar %s.
+CASA_TROCOU,Pronto: um %s virou %s.
+CASA_NINGUEM,Não há de onde tirar ninguém agora.
+CASA_TIRAR,Tirar daqui
+CASA_CHEGA,Concluir
+CASA_DICA_TIRAR,Um sai deste ofício e entra no que você escolheu

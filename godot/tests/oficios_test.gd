@@ -33,10 +33,13 @@ func ilha(gente := 16, mapa := 2):
 	v.cidade.estoque.pedra = 30
 	v.tutu.espera = 9999.0
 	v.tutu.passeio = 9999.0
+	povoar(v, gente)
+	return v
+
+func povoar(v, gente: int) -> void:
 	while v.rotinas.moradores.size() < gente:
 		var m = v.rotinas.nascer(v.construcao.casas_em_ordem()[0])
 		v.acomodar(m.corpo, m.corpo.position)
-	return v
 
 func fim(v) -> void:
 	casos += 1
@@ -265,13 +268,15 @@ func testar_painel() -> void:
 	var n: Dictionary = v.oficios.contar()
 	conferir(n == {"": 5, "agricultor": 3, "lenhador": 3, "construtor": 3, "reprodutor": 2}, "Partida nova: 3 de cada, 2 reprodutores e 5 livres %s" % n)
 	conferir(not p.aberto() and v.oficios.clicar(v.oficios.marco.position) and p.aberto(), "Clicar no marco abre o painel")
-	conferir(p.numeros[""].text == "5" and p.numeros.agricultor.text == "3" and p.botoes.agricultor.disabled and p.caixa.find_children("Menos", "Button", true, false).is_empty() and "25" in p.recado.text, "Antes dos 25: os contadores aparecem, o + ainda não vale, não há −, e o texto diz quando")
-	conferir(v.oficios.mais(Oficios.AGRICULTOR) != "" and v.oficios.contar() == n, "O + não funciona antes dos 25")
-	while v.rotinas.moradores.size() < 25:
-		v.rotinas.nascer(v.construcao.casas_em_ordem()[0])
+	conferir(p.numeros[""].text == "5" and p.numeros.agricultor.text == "3" and p.caixa.find_children("Mais", "Button", true, false).is_empty() and p.recado.text == tr("OFICIOS_DICA"), "O mural só conta: nenhum botão de dar ofício")
+	povoar(v, 25)
 	p.conferir()
-	conferir(not p.botoes.agricultor.disabled and p.numeros[""].text == "14", "Com 25: liberado, e quem nasceu entrou como livre")
-	p.mais(Oficios.AGRICULTOR)
+	conferir(v.oficios.mais(Oficios.AGRICULTOR) == tr("OFICIOS_SEM_CASA") and v.oficios.contar()[""] == 14, "Com 25 também: sem a Casa de Ofícios, só na mão")
+	# Com a Casa (a construção de verdade está em essencia_test).
+	v.oficios.casa = v.oficios.marco
+	p.conferir()
+	conferir(p.recado.text == tr("OFICIOS_DICA_COM_CASA"), "O mural aponta a Casa")
+	v.oficios.mais(Oficios.AGRICULTOR)
 	conferir(v.oficios.contar() == {"": 13, "agricultor": 4, "lenhador": 3, "construtor": 3, "reprodutor": 2}, "O + tira um livre, de ninguém mais")
 	# O + escolhe quem está à toa.
 	todos(v, "")
@@ -281,8 +286,7 @@ func testar_painel() -> void:
 	v.oficios.mais(Oficios.LENHADOR)
 	conferir(v.rotinas.moradores[0].oficio == Oficios.LENHADOR, "O + prefere quem está de mãos vazias")
 	todos(v, Oficios.CONSTRUTOR)
-	p.mais(Oficios.LENHADOR)
-	conferir(v.oficios.contar().construtor == 25 and p.recado.text == tr("OFICIOS_SEM_LIVRE"), "Sem livre: o + não tira de outro ofício e explica")
+	conferir(v.oficios.mais(Oficios.LENHADOR) == tr("OFICIOS_SEM_LIVRE") and v.oficios.contar().construtor == 25, "Sem livre: o + não tira de outro ofício e explica")
 	# Na mão, no ar ou com o Tutu ninguém é escolhido.
 	todos(v, "")
 	for m in v.rotinas.moradores.slice(1):
@@ -290,11 +294,6 @@ func testar_painel() -> void:
 	v.segurado = v.rotinas.moradores[0].corpo
 	conferir(v.oficios.mais(Oficios.LENHADOR) == tr("OFICIOS_SEM_LIVRE"), "O + não escolhe quem está na mão")
 	v.segurado = null
-	# Uma vez Vila, os botões ficam mesmo se cair abaixo de 25.
-	v.cidade.nivel = 1
-	for m in v.rotinas.moradores.slice(20):
-		v.rotinas.moradores.erase(m)
-	conferir(v.oficios.pode_gerir(), "Vila que cai abaixo de 25 continua com os botões")
 	# Abrir o painel fecha o menu de construções e vice-versa; Esc fecha só ele.
 	v.construcao.catalogo.abrir()
 	conferir(not p.aberto(), "O menu de construções fecha o painel")
@@ -306,7 +305,7 @@ func testar_painel() -> void:
 	v._unhandled_input(esc)
 	conferir(not p.aberto(), "Esc fecha o painel")
 	# Pedreiro ainda não existe.
-	conferir(p.numeros.size() == 5 and p.botoes.size() == 4 and Oficios.TODOS == ["agricultor", "lenhador", "construtor", "reprodutor"], "Só os ofícios que existem aparecem")
+	conferir(p.numeros.size() == 5 and v.oficios.gestao.botoes.size() == 5 and Oficios.TODOS == ["agricultor", "lenhador", "construtor", "reprodutor"], "Só os ofícios que existem aparecem")
 	await fim(v)
 
 # 4B.1 · Aba Vila do mural: a gente de verdade, sem linha do que não existe.
@@ -350,6 +349,7 @@ func testar_liberar() -> void:
 	Oficios.exige[Oficios.LENHADOR] = "Machado"
 	var v = await ilha(16)
 	var p = v.oficios.painel
+	v.oficios.casa = v.oficios.marco
 	p.abrir()
 	p.mostrar("oficios")
 	await process_frame
@@ -362,9 +362,7 @@ func testar_liberar() -> void:
 	v.oficios.migrar(3)
 	conferir(v.oficios.contar().lenhador == 0 and v.oficios.contar().construtor == 3, "Nem a conversão de save antigo")
 	todos(v, "")
-	v.cidade.nivel = 1
 	conferir(v.oficios.mais(Oficios.LENHADOR) == tr("OFICIO_NAO_LIBERADO") and v.oficios.contar().lenhador == 0, "Nem o +")
-	v.cidade.nivel = 0
 	v.deus.conhecimentos.append("Machado")
 	p.conferir()
 	await process_frame
@@ -689,6 +687,11 @@ func testar_auras() -> void:
 	v.oficios.painel.mostrar("oficios")
 	passar.call()
 	conferir(quantas.call() == 11 and auras.forca == 1.0, "Painel aberto: todos com ofício mostram (%d)" % quantas.call())
+	v.oficios.gestao.abrir()
+	passar.call()
+	conferir(quantas.call() == 11 and auras.forca == 1.0, "E com o painel da Casa de Ofícios também")
+	v.oficios.painel.abrir()
+	v.oficios.painel.mostrar("oficios")
 	var indices := {}
 	for i in 11:
 		indices[int(auras.dados[i * auras.PASSO + 12])] = true

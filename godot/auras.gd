@@ -55,7 +55,7 @@ func atualizar(vila, dt: float) -> void:
 		return
 	var segurado: Node3D = vila.segurado
 	var na_mao: bool = segurado != null and vila.caixas.get(segurado) == vila.CAIXA_ALDEAO
-	var geral: bool = modo == 0 or vila.oficios.painel.mostrando("oficios")
+	var geral: bool = modo == 0 or vila.oficios.painel.mostrando("oficios") or vila.oficios.gestao.aberto()
 	if geral or na_mao:
 		todos = geral
 		da_mao = segurado if na_mao else null

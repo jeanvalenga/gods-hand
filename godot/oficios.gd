@@ -36,12 +36,15 @@ const FOLGA_DA_OBRA := 1.5
 const PERTO_DE_ALGUEM := 0.7
 # Quem não é construtor rende 40% numa obra, e só um por obra que não tem construtor.
 const RITMO_DO_AJUDANTE := 0.4
-# Vila (25 moradores) libera o +. Uma vez Vila, a cidade não volta atrás.
-const MORADORES_PARA_GERIR := 25
+# A construção do Livro da Criação que assume o painel (catalogo.gd).
+const CASA := "Casa de Ofícios"
 
 var v: Node3D
 var marco: Node3D
+# O mural (só mostra) e a Casa de Ofícios (dá e troca), com o prédio dela quando está de pé.
 var painel
+var gestao
+var casa: Node3D
 var espera := preload("res://espera_de_dica.gd").new()
 
 func _init(vila: Node3D) -> void:
@@ -234,28 +237,31 @@ func soltar(corpo: Node3D, chao: Variant) -> void:
 	if mudou:
 		v.som.tocar("entrega")
 
-# --- Painel do mural ---------------------------------------------------------------------------
+# --- Casa de Ofícios ---------------------------------------------------------------------------
 
+# Com ela de pé, o painel (ui/painel_casa.gd) dá e troca ofícios de longe. Antes dela, só a mão (Jean, 23 dez).
 func pode_gerir() -> bool:
-	return v.cidade.nivel >= 1 or v.rotinas.moradores.size() >= MORADORES_PARA_GERIR
+	return casa != null and liberado()
+
+# O martelo levou a casa: o painel some; o conhecimento fica.
+func fechar_casa() -> void:
+	gestao.fechar()
+	casa = null
 
 func disponivel(m) -> bool:
 	return m.corpo != v.segurado and m.corpo != v.tutu.carga and m.corpo not in v.voos
 
-# O + só pega gente livre, a mais perto do trabalho, de preferência sem nada nas mãos. Devolve o motivo se não deu.
-func mais(oficio: String) -> String:
-	if not conhecido(oficio):
-		return tr("OFICIO_NAO_LIBERADO")
-	if not pode_gerir():
-		return tr("OFICIOS_AOS_25") % MORADORES_PARA_GERIR
+# Quem sai do ofício `de` pro `oficio`: o mais perto do trabalho novo, de preferência sem nada nas mãos. Sem ninguém, `motivo`
+# diz se faltou gente ou par.
+func candidato(oficio: String, de := LIVRE) -> Dictionary:
 	var onde := onde_trabalha(oficio)
 	var melhor = null
 	var menor := INF
 	var sem_par := false
 	for m in v.rotinas.moradores:
-		if m.crianca or m.idoso or m.oficio != LIVRE or not disponivel(m):
+		if m.crianca or m.idoso or m.oficio != de or not disponivel(m):
 			continue
-		# O reprodutor sai já com par: o + só dá esse ofício a quem tem com quem formar um casal novo.
+		# O reprodutor sai já com par: só ganha esse ofício quem tem com quem formar um casal novo.
 		if oficio == REPRODUTOR and (v.familias.com_reprodutor(m) or m.luto_ate > v.familias.agora() or (m.par == null and v.familias.melhor_par(m) == null)):
 			sem_par = true
 			continue
@@ -263,11 +269,29 @@ func mais(oficio: String) -> String:
 		if d < menor:
 			menor = d
 			melhor = m
-	if melhor == null:
-		return tr("OFICIOS_SEM_PAR" if sem_par else "OFICIOS_SEM_LIVRE")
-	dar(melhor, oficio)
-	if oficio == REPRODUTOR and melhor.par == null:
-		v.familias.formar(melhor, v.familias.melhor_par(melhor))
+	return {quem = melhor, motivo = "" if melhor != null else ("par" if sem_par else "gente")}
+
+# O + do painel: um adulto livre entra no ofício. Devolve o motivo se não deu.
+func mais(oficio: String) -> String:
+	return transferir(LIVRE, oficio)
+
+# Tira um do ofício `de` e põe no `oficio`. Quem leva carga termina a entrega; quem só ia ou trabalhava larga na hora.
+func transferir(de: String, oficio: String) -> String:
+	if not conhecido(oficio):
+		return tr("OFICIO_NAO_LIBERADO")
+	if not pode_gerir():
+		return tr("OFICIOS_SEM_CASA")
+	var c := candidato(oficio, de)
+	if c.quem == null:
+		if de == LIVRE:
+			return tr("OFICIOS_SEM_PAR" if c.motivo == "par" else "OFICIOS_SEM_LIVRE")
+		return tr("OFICIOS_TROCA_SEM_PAR" if c.motivo == "par" else "OFICIOS_TROCA_SEM_GENTE")
+	var m = c.quem
+	if de != LIVRE and servico(m) in [1, 2]:
+		m.esperar()
+	dar(m, oficio)
+	if oficio == REPRODUTOR and m.par == null:
+		v.familias.formar(m, v.familias.melhor_par(m))
 	return ""
 
 # 0 à toa, 1 indo ou esperando, 2 trabalhando, 3 levando carga.
@@ -402,20 +426,35 @@ func no_marco(chao: Variant) -> bool:
 	return caixa.intersects_segment(v.camera.global_position, chao) != null
 
 func clicar(chao: Variant) -> bool:
-	if not liberado() or not no_marco(chao):
+	if not liberado():
 		return false
-	painel.alternar()
+	if no_marco(chao):
+		painel.alternar()
+	elif na_casa(chao):
+		gestao.alternar()
+	else:
+		return false
 	return true
+
+func na_casa(chao: Variant) -> bool:
+	if casa == null or chao == null:
+		return false
+	var c = v.construcao
+	return c.mira_no_lote(casa, c.fichas[CASA].raio, false, chao) != null and c.predio_no_raio(chao) == casa
 
 # Texto do que está sob a mão livre: o marco, ou o ofício do aldeão apontado.
 func dica(chao: Variant, corpo: Node3D, cursor: Vector2, dt: float) -> String:
 	if not liberado():
 		return ""
-	var alvo = corpo if corpo != null and v.e_aldeao(corpo) else (marco if corpo == null and no_marco(chao) else null)
+	var alvo = corpo if corpo != null and v.e_aldeao(corpo) else null
+	if corpo == null:
+		alvo = marco if no_marco(chao) else (casa if na_casa(chao) else null)
 	if not espera.pronta(alvo, cursor, dt):
 		return ""
 	if alvo == marco:
 		return tr("MARCO_DICA")
+	if alvo == casa:
+		return tr("CASA_DE_OFICIOS_DICA")
 	var m = de(alvo)
 	if m == null:
 		return ""

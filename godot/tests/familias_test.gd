@@ -267,8 +267,8 @@ func testar_mao_e_painel() -> void:
 	conferir(v.oficios.contar() == {"": 5, "agricultor": 3, "lenhador": 3, "construtor": 3, "reprodutor": 2}, "Criança não entra nos contadores")
 	v.oficios.painel.abrir()
 	conferir(v.oficios.painel.dados.criancas.text == "1" and v.oficios.painel.numeros[""].text == "5", "O painel mostra as crianças à parte")
-	# + com 25 moradores e só crianças livres: explica, não pega criança.
-	v.cidade.nivel = 1
+	# + com só crianças livres: explica, não pega criança.
+	v.oficios.casa = v.oficios.marco
 	for x in r.moradores:
 		if not x.crianca:
 			v.oficios.dar(x, Oficios.CONSTRUTOR)

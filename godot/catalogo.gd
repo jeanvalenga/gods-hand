@@ -106,6 +106,14 @@ static func predios() -> Dictionary[String, Ficha]:
 	recanto.unico = true
 	recanto.mira_no_chao = true
 	recanto.descricao = "DESC_RECANTO"
+	# Casa de Ofícios (Jean, 23 dez; regras de 26 dez): a primeira do Livro da Criação, uma por cidade. O preço fica entre o
+	# celeiro e o templo.
+	var oficios := Ficha.new(Vector2i(14, 8), OFICIOS_RAIO, 150, "", criar_casa_de_oficios)
+	oficios.escala = 1.0
+	oficios.frente = true
+	oficios.unico = true
+	oficios.conhecimento = "casa_de_oficios"
+	oficios.descricao = "DESC_CASA_DE_OFICIOS"
 	casa.frente = true
 	casa.espacar = true
 	armazem.frente = true
@@ -129,13 +137,17 @@ static func predios() -> Dictionary[String, Ficha]:
 	campo.cor_da_laje = COR_TERRA
 	campo.mira_no_chao = true
 	campo.etapas = PackedVector2Array([Vector2(0, 0), Vector2(0.5, 0.3), Vector2(1, 1)])
-	return {"Casa": casa, "Templo": templo, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro, "Recanto do Tutu": recanto, "Campo": campo}
+	return {"Casa": casa, "Templo": templo, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro, "Recanto do Tutu": recanto, "Casa de Ofícios": oficios, "Campo": campo}
 
 static func criar_templo() -> Node3D:
 	var n := escalar(preload("res://modelos/templo.glb").instantiate(), Escala.TEMPLO)
 	# "Templo" é o nome do que já vinha na praça, nos saves antigos.
 	n.name = "TemploConstruido"
 	return n
+
+const OFICIOS_RAIO := 2.6
+static func criar_casa_de_oficios() -> Node3D:
+	return preload("res://oficina_modelo.gd").criar()
 
 static func criar_recanto() -> Node3D:
 	return preload("res://recanto_modelo.gd").criar()
