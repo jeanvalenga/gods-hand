@@ -209,6 +209,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-07 | Tutu bem bondoso com armazém e pátio cheios → passeia e brinca, quase nunca arremessa aldeão (antes arremessava toda vez que ia ajudar) | Auto OK 22/12 (armazens_test) | Revisão do GPTÉCO |
 | TUT-08 | Armazém cheio ou com 1 a 3 vagas, uns 10 min com obra gastando madeira → toda viagem do Tutu termina em entrega; ele não larga o tronco do lado das pilhas pra pegar de novo. Com menos de 4 vagas, nem sai atrás de árvore | Auto OK 23/12 (armazens_test, e o save do Jean sem janela) | Print e save do Jean, 23/12 |
 | TUT-09 | Jogar uns 30 min sem carinho nem tapa → o Tutu ajuda e apronta meio a meio, sem virar só ajudante nem só peste; nada na tela fala do alinhamento dele. Um tapa ou carinho logo depois do ato muda bem mais | Auto OK 25/12 (alinhamento_test e simulação) | |
+| TUT-10 | Esperar o Tutu dormir ou cochilar no recanto e levantar (sozinho, chamado, com carinho e com tapa) → sai andando de pé, com as quatro patas e a cabeça reta | Auto OK 26/12 (recanto_test) | Ver o levantar, que agora é mais suave |
 
 ## Recanto do Tutu (25/12)
 

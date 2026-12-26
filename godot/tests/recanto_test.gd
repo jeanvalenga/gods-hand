@@ -95,6 +95,17 @@ func levar_ate(v, o_que: String, fase := "nele") -> bool:
 		v.tutu.atualizar(PASSO, null)
 	return false
 
+# De pé de verdade: tronco reto no lugar, cabeça sem tombo e as duas patas de trás no chão (Jean, 26 dez: ele levantava
+# do sono com as pernas dentro do corpo e a cabeça torta, e ficava assim).
+func de_pe(t) -> bool:
+	var a = t.animacao
+	var ok: bool = a.peso == 0.0 and a.mostrada == "" and absf(a.cabeca.rotation.z) < 0.02
+	ok = ok and a.tronco.basis.y.normalized().dot(Vector3.UP) > 0.99 and Vector2(a.tronco.position.x, a.tronco.position.z).length() < 0.01
+	for i in 2:
+		var pe: Vector3 = a.tronco.transform * (a.pernas[i].transform * a.joelhos[i].pata.position)
+		ok = ok and pe.y < a.cabeca.position.y * 0.3 and (a.pernas[i].basis * Vector3.DOWN).dot(Vector3.DOWN) > 0.6
+	return ok
+
 func testar() -> void:
 	var args := OS.get_cmdline_user_args()
 	for caso in ["construir", "grade", "sono", "sem_brinquedo", "ganhar", "brincar", "interromper", "preso", "demolir", "salvar", "visitas", "madeira"]:
@@ -251,6 +262,7 @@ func testar_sono() -> void:
 	v.rotinas.noite = false
 	so_tutu(v, 3.0)
 	conferir(v.recanto.fazendo == "" and not t.animacao.deitado() and t.animacao.olhos.all(func(olho): return olho.visible), "Amanheceu: levanta e abre os olhos")
+	conferir(de_pe(t), "De pé, com as patas no chão e a cabeça reta")
 	t.passeio = 0.0
 	so_tutu(v, 12.0)
 	conferir(plano(t.corpo.position).distance_to(plano(onde)) > 1.0, "E sai passeando")
@@ -351,9 +363,11 @@ func testar_brincar() -> void:
 		conferir(chegou and v.recanto.fase == "nele" and t.animacao.mostrada == caso[0] and mexeu, "%s: ele brinca e o brinquedo mexe" % caso[0])
 		so_tutu(v, 30.0)
 		conferir(v.recanto.fazendo == "" and t.animacao.peso == 0.0 and (no.transform.origin.is_equal_approx(repouso.origin)), "%s: acaba sozinho e o brinquedo volta pro lugar" % caso[0])
+		conferir(de_pe(t), "%s: e ele fica de pé" % caso[0])
 	conferir(levar_ate(v, "cochilar") and t.animacao.pose == "cochilar", "Cochila de dia")
 	so_tutu(v, 60.0)
 	conferir(v.recanto.fazendo == "", "E acorda sozinho em menos de 1 min")
+	conferir(de_pe(t), "Do cochilo também levanta inteiro")
 	# De verdade, à toa: a vontade vem de tempo em tempo e não emenda.
 	v.recanto.proxima = 5.0
 	var vezes := 0
@@ -400,7 +414,7 @@ func testar_interromper() -> void:
 				var saiu: bool = v.recanto.fazendo == "" and t.animacao.pose == ""
 				for i in 40:
 					t.atualizar(PASSO, meio)
-				saiu = saiu and v.recanto.fazendo == "" and t.animacao.peso == 0.0
+				saiu = saiu and v.recanto.fazendo == "" and de_pe(t)
 				if motivo == "chamar":
 					var de: Vector2 = plano(t.corpo.position)
 					for i in 60:
@@ -568,7 +582,7 @@ func testar_salvar() -> void:
 		w.tutu.chamar_tutu()
 		for i in 60:
 			w.tutu.atualizar(PASSO, w.solo_em(Vector3(6, 0, 24)))
-		conferir(w.recanto.fazendo == "" and w.tutu.animacao.peso == 0.0, "Chamado depois de abrir, ele vem")
+		conferir(w.recanto.fazendo == "" and de_pe(w.tutu), "Chamado depois de abrir, ele vem de pé")
 		conferir(w.recanto.tem == v.recanto.tem and w.recanto.postos.size() == 3, "Com os mesmos brinquedos")
 		await soltar(w)
 		if Recanto.Brinquedo.de(o_que) == "":
