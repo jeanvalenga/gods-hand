@@ -266,8 +266,8 @@ func jogar(d, atos: Dictionary, missao: String, missoes: int) -> float:
 
 func partidas() -> void:
 	var metas := [Vector2(25, 35), Vector2(55, 70), Vector2(85, 100)]
-	# PROVISÓRIO (26 dez): com a trava na chuva e no carinho o bem cai de 30, 58 e 85% pra 25, 49 e 72%. Falta o Jean
-	# decidir se o santuário sobe de 2 pra 3%, o espelho do totem, que devolve a meta. Aí as metas voltam a ser as mesmas.
+	# Com a trava na chuva e no carinho (26 dez) o bem cai de 30, 58 e 85% pra 25, 49 e 72%. O Jean manteve o santuário em
+	# 2%: missões e mecânicas novas vão mudar o ritmo. Rever as metas do bem quando elas entrarem.
 	var metas_do_bem := [Vector2(25, 35), Vector2(45, 70), Vector2(70, 100)]
 	for lado in [["bem", BEM, "missao_lume", 7, 1.0, metas_do_bem], ["mal", MAL, "missao_brasa", 6, -1.0, metas]]:
 		var d = Deus.new()
