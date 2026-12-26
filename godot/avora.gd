@@ -111,6 +111,9 @@ var sono = preload("res://sono.gd").new(self)
 var velhice = preload("res://velhice.gd").new(self)
 # Árvore dos Desejos: os pedidos da vila, na praça.
 var desejos = preload("res://desejos.gd").new(self)
+# Essência: os marcos da ilha e o que o Livro da Criação ensina.
+var essencia = preload("res://essencia.gd").new(self)
+var livro: RefCounted
 # O templo de pé: o do save antigo ou o que o jogador construiu. Nulo enquanto não houver.
 var templo: Node3D
 var auras: MultiMeshInstance3D
@@ -213,6 +216,7 @@ func _ready() -> void:
 	oficios.painel = preload("res://ui/painel_oficios.gd").new(self)
 	oficios.gestao = preload("res://ui/painel_casa.gd").new(self)
 	oficios.marco.visible = oficios.liberado()
+	livro = preload("res://ui/livro.gd").new(self)
 	auras = preload("res://auras.gd").new()
 	add_child(auras)
 	# 3C.1 (Jean e GPTÉCO, 22 dez): barra principal embaixo no centro, sempre visível, só com
@@ -401,6 +405,12 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not com_foco:
 		return
+	if livro.aberto():
+		# Com o Livro da Criação aberto, o teclado e o mouse são dele.
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE, KEY_L]:
+			get_viewport().set_input_as_handled()
+			livro.fechar()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE and construcao.catalogo.aberto():
 			# 3C.1: Esc fecha o menu de construções sem abrir a pausa junto.
@@ -412,6 +422,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			oficios.gestao.fechar()
 		elif event.keycode == KEY_B and (mao_vazia() or construcao.tipo != "" or construcao.catalogo.aberto()):
 			construcao.alternar_catalogo()
+		elif event.keycode == KEY_L:
+			livro.abrir()
 		elif event.keycode == KEY_ESCAPE:
 			if mao_vazia() and pedir_menu.get_connections().size() > 0:
 				get_viewport().set_input_as_handled()
@@ -1091,6 +1103,7 @@ func _physics_process(dt: float) -> void:
 	# 3E: a vila come do celeiro.
 	celeiros.comer(dt)
 	simular_aldeoes(dt)
+	essencia.atualizar(dt)
 	real_acumulado += real
 	var quadro := Engine.get_process_frames()
 	if ritmo > 1 and Engine.is_in_physics_frame() and quadro == quadro_interativo:
@@ -1105,7 +1118,7 @@ func _physics_process(dt: float) -> void:
 	plantar_se_segurou()
 	if colheita.armada or apertou_em >= 0:
 		colheita.conferir_gesto(terreno())
-	if com_foco and ancora == null:
+	if com_foco and ancora == null and not livro.aberto():
 		if construcao.tipo in ["", "Estrada", construcao.MARTELO]:
 			giro += (int(Input.is_key_pressed(KEY_Q)) - int(Input.is_key_pressed(KEY_E))) * real * 1.6 * Opcoes.valor("velocidade_camera")
 		var movimento := Vector3(
@@ -1177,6 +1190,9 @@ func _physics_process(dt: float) -> void:
 		texto_casa = colheita.texto(chao)
 	oficios.painel.atualizar()
 	oficios.gestao.atualizar()
+	livro.atualizar()
+	if livro.aberto():
+		livro.acompanhar()
 	if not texto_casa.is_empty():
 		construcao.aviso.text = texto_casa
 	elif not dica_casa.is_empty() and construcao.aviso.text == dica_casa:

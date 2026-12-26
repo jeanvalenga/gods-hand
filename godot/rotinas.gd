@@ -265,6 +265,10 @@ var recado := Label.new()
 var porte := ""
 var deus := PanelContainer.new()
 var fe_texto := Label.new()
+# A fé e, ao lado, a Essência, que abre o Livro da Criação (ui/livro.gd).
+var linha_do_deus := HBoxContainer.new()
+# O número do alinhamento, no fim da barra.
+var alinhamento_texto := Label.new()
 var barra_alinhamento := ProgressBar.new()
 
 func _init(cena: Node3D) -> void:
@@ -3174,13 +3178,17 @@ func montar_deus() -> void:
 	deus.theme_type_variation = "CaixaHUD"
 	deus.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vila.add_child(deus)
-	HUD.canto(deus, Control.PRESET_CENTER_TOP, Vector2(0, 16))
+	HUD.canto(deus, Control.PRESET_CENTER_TOP, Vector2(-8, 16))
 	deus.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	var coluna := VBoxContainer.new()
 	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	deus.add_child(coluna)
 	fe_texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	coluna.add_child(fe_texto)
+	linha_do_deus.add_theme_constant_override("separation", 12)
+	linha_do_deus.alignment = BoxContainer.ALIGNMENT_CENTER
+	linha_do_deus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coluna.add_child(linha_do_deus)
+	linha_do_deus.add_child(fe_texto)
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 10)
 	linha.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -3197,12 +3205,15 @@ func montar_deus() -> void:
 			barra_alinhamento.max_value = 100
 			barra_alinhamento.step = 0.01
 			barra_alinhamento.show_percentage = false
-			barra_alinhamento.custom_minimum_size = Vector2(180, 12)
+			barra_alinhamento.custom_minimum_size = Vector2(150, 12)
 			barra_alinhamento.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			barra_alinhamento.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			barra_alinhamento.theme_type_variation = "BarraAlinhamento"
 			barra_alinhamento.draw.connect(desenhar_marca)
 			linha.add_child(barra_alinhamento)
+	alinhamento_texto.name = "Alinhamento"
+	alinhamento_texto.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	linha.add_child(alinhamento_texto)
 
 func texto_populacao() -> String:
 	var n: Dictionary = vila.familias.contar()
@@ -3270,6 +3281,6 @@ func atualizar_painel() -> void:
 	painel.text = cidade if porte.is_empty() else porte + "\n" + cidade
 	mostrar_aviso()
 	mostrar_recado()
-	fe_texto.text = tr("PAINEL_DEUS") % [floori(fe),
-		em_oracao, vila.deus.texto_alinhamento()]
+	fe_texto.text = tr("PAINEL_DEUS") % [floori(fe), em_oracao]
+	alinhamento_texto.text = vila.deus.texto_alinhamento()
 	barra_alinhamento.value = vila.deus.porcento()

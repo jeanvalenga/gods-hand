@@ -420,6 +420,9 @@ static func restaurar(v, d: Dictionary) -> bool:
 	# 4C: save de antes dos casais.
 	if not cidade.pessoas.any(func(p): return p.has("id")):
 		v.familias.converter()
+	# Save de antes da Essência: os marcos que a vila já cumpriu, uma vez.
+	if not d.deus.has("marcos"):
+		v.essencia.reconhecer()
 	for i in 5:
 		v.set(["alvo","altura_vista","distancia","giro","inclinacao"][i], d.camera[i])
 	v.atualizar_camera()

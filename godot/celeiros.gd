@@ -321,7 +321,10 @@ func chegada(m) -> void:
 	var n = locais.find_key(m.entrega)
 	m.entrega = null
 	if n != null:
+		var trazia: int = m.trigo
 		m.trigo = locais[n].receber(m.trigo)
+		if m.trigo < trazia:
+			v.essencia.acontecer("colheita")
 		exibir(n)
 		v.rotinas.mostrar_pacote(m)
 	if m.trigo > 0:

@@ -144,6 +144,68 @@ func _initialize() -> void:
 	tema.set_stylebox("panel", "Pagina", pagina)
 	variacao("Pagina", "PanelContainer")
 
+	# Livro da Criação (Essência v1): capa de couro e bronze com duas páginas de pergaminho. Texto sempre em Sépia.
+	var capa := caixa("Sepia", "Bronze", 16, 3)
+	capa.set_content_margin_all(10)
+	capa.shadow_color = cor("SombraJanela")
+	capa.shadow_size = 22
+	tema.set_stylebox("panel", "CapaDoLivro", capa)
+	variacao("CapaDoLivro", "PanelContainer")
+	for lado in ["PaginaEsquerda", "PaginaDireita"]:
+		var folha := caixa("Pergaminho", "", 10, 0)
+		folha.content_margin_left = 30
+		folha.content_margin_right = 30
+		folha.content_margin_top = 22
+		folha.content_margin_bottom = 22
+		if lado == "PaginaEsquerda":
+			folha.corner_radius_top_right = 0
+			folha.corner_radius_bottom_right = 0
+		else:
+			folha.corner_radius_top_left = 0
+			folha.corner_radius_bottom_left = 0
+		tema.set_stylebox("panel", lado, folha)
+		variacao(lado, "PanelContainer")
+	variacao("TituloPagina", "Label")
+	tema.set_font("font", "TituloPagina", titulo)
+	tema.set_font_size("font_size", "TituloPagina", TITULO)
+	tema.set_color("font_color", "TituloPagina", cor("Sepia"))
+	variacao("TextoPaginaPequeno", "Label")
+	tema.set_font_size("font_size", "TextoPaginaPequeno", PEQUENO)
+	tema.set_color("font_color", "TextoPaginaPequeno", Color(cor("Sepia"), 0.82))
+	variacao("TextoPaginaClaro", "Label")
+	tema.set_color("font_color", "TextoPaginaClaro", Color(cor("Sepia"), 0.68))
+	var moldura := caixa("Pergaminho", "Bronze", 10)
+	moldura.bg_color = cor("Pergaminho").darkened(0.1)
+	moldura.set_content_margin_all(6)
+	tema.set_stylebox("panel", "MolduraDaPagina", moldura)
+	variacao("MolduraDaPagina", "PanelContainer")
+	variacao("BotaoAprender", "Button")
+	botao("BotaoAprender", "Tinta", caixa("OuroForte", "Bronze"), caixa("OuroForteHover", "Bronze"), caixa("OuroFortePressionado", "Bronze"))
+	var apagado := caixa("Pergaminho", "Bronze")
+	apagado.bg_color = cor("Pergaminho").darkened(0.12)
+	apagado.border_color = Color(cor("Bronze"), 0.45)
+	tema.set_stylebox("disabled", "BotaoAprender", apagado)
+	tema.set_color("font_disabled_color", "BotaoAprender", Color(cor("Sepia"), 0.75))
+	variacao("BotaoDaPagina", "Button")
+	var claro := caixa("Pergaminho", "Bronze")
+	var claro_hover := caixa("Pergaminho", "Bronze")
+	claro_hover.bg_color = cor("OuroForteHover")
+	botao("BotaoDaPagina", "Sepia", claro, claro_hover, claro_hover)
+	# Essência no alto da tela: botão que abre o Livro, na cor Centelha, com lugar pro sol à esquerda. E o recado do ganho.
+	variacao("BotaoEssencia", "Button")
+	var essencia := []
+	for par in [["MarFundo", "Mare"], ["Mar", "Centelha"], ["Noite", "Centelha"]]:
+		var estilo := caixa(par[0], par[1], 10)
+		estilo.content_margin_left = 34
+		estilo.content_margin_right = 12
+		estilo.content_margin_top = 3
+		estilo.content_margin_bottom = 3
+		essencia.append(estilo)
+	botao("BotaoEssencia", "Centelha", essencia[0], essencia[1], essencia[2], "Nevoa", "Nevoa")
+	variacao("CaixaEssencia", "Label")
+	tema.set_stylebox("normal", "CaixaEssencia", caixa_hud("Centelha"))
+	tema.set_color("font_color", "CaixaEssencia", cor("Centelha"))
+
 	# 3C.1 · Menu de construções: placa escura com borda de bronze (o instrumental divino), abas e
 	# cartões frios que acendem em ouro, custo em Bruma e o material que falta em Brasa clara.
 	var catalogo := caixa("Noite", "OuroEscuro", 16)

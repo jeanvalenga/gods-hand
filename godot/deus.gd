@@ -7,6 +7,8 @@ extends RefCounted
 var fe := 20.0
 var essencia := 0
 var conhecimentos: Array[String] = []
+# Essência v1: ilha -> marcos já pagos (essencia.gd). Uma vez por ilha, pra sempre.
+var marcos := {}
 # 4B.1 (Jean, 23 dez): bem mais lento, 100% só lá pela terceira ilha. Guardado de -10.000 a +10.000 (centésimos de
 # por cento) e mostrado em por cento. É do deus: passa de uma ilha pra outra. Só muda por agir(), desfazer() e ignorar().
 const TETO := 10000
@@ -114,7 +116,7 @@ func texto_alinhamento() -> String:
 
 func dados() -> Dictionary:
 	# `alinhamento` segue em por cento, como nos saves antigos; o valor de verdade é o fino.
-	var d := {fe=fe, essencia=essencia, conhecimentos=conhecimentos.duplicate(), alinhamento=roundi(porcento()),
+	var d := {fe=fe, essencia=essencia, conhecimentos=conhecimentos.duplicate(), marcos=marcos.duplicate(true), alinhamento=roundi(porcento()),
 		alinhamento_fino=alinhamento, repetidos=repetidos.duplicate(),
 		milagres=milagres.duplicate(), bondade_tutu=bondade_tutu}
 	if not travas.is_empty():
@@ -128,6 +130,15 @@ static func valido(d: Dictionary) -> bool:
 		return false
 	if d.has("alinhamento_fino") and not (d.alinhamento_fino is int and absi(d.alinhamento_fino) <= TETO):
 		return false
+	if d.has("essencia") and not (d.essencia is int and d.essencia >= 0):
+		return false
+	var c = d.get("conhecimentos", [])
+	if not c is Array or not c.all(func(nome): return nome is String):
+		return false
+	var feitos = d.get("marcos", {})
+	if not feitos is Dictionary or not feitos.keys().all(func(ilha): return ilha is String and feitos[ilha] is Array \
+			and feitos[ilha].all(func(marco): return marco is String)):
+		return false
 	var t = d.get("travas", {})
 	if not t is Dictionary or not t.keys().all(func(k): return k is String and t[k] is Dictionary \
 			and t[k].get("vezes") is int and t[k].vezes >= 0 and t[k].vezes <= 100 \
@@ -140,6 +151,7 @@ func carregar(d: Dictionary) -> void:
 	fe = d.fe
 	essencia = d.get("essencia", 0)
 	conhecimentos.assign(d.get("conhecimentos", []))
+	marcos = d.get("marcos", {}).duplicate(true)
 	# Save de antes da 4B.1: o mesmo valor na tela, na escala nova.
 	alinhamento = clampi(d.get("alinhamento_fino", roundi(d.alinhamento * TETO / 100.0)), -TETO, TETO)
 	repetidos = {}

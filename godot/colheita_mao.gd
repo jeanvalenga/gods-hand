@@ -128,6 +128,7 @@ func entregar(n: MeshInstance3D, celeiro: Node3D) -> int:
 	if guardado > 0:
 		v.celeiros.exibir(celeiro)
 		v.som.tocar("entrega")
+		v.essencia.acontecer("colheita")
 		if v.celeiros.crise or v.celeiros.total() == guardado:
 			v.deus.agir_em_parte("colheita", float(guardado) / Campos.SAFRA_NA_MAO)
 	v.lenha.atualizar(n)

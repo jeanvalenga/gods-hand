@@ -151,6 +151,10 @@ func simular(semente: int, cena: bool) -> void:
 	var pior_ritmo := 1.0
 	var primeira_falta := INF
 	var primeira_entrega := INF
+	# Essência v1: quando cada marco saiu e quando deu pra aprender a Casa de Ofícios. Os do milagre dependem do jogador
+	# (o automático não faz), então ficam 5 abaixo do possível.
+	var pagos := {}
+	var deu_a_casa := INF
 	var inicio: int = r.moradores.size()
 	print("Início ",semente," ",inicio," moradores, capacidade ",c.capacidade()," casal ",r.ocupacoes().values().max()>=2)
 	for i in LIMITE+1:
@@ -195,6 +199,12 @@ func simular(semente: int, cena: bool) -> void:
 		if v.celeiros.total() > guardada and primeira_entrega == INF:
 			primeira_entrega = i*DT
 		pior_ritmo = minf(pior_ritmo, v.celeiros.ritmo())
+		for m in v.essencia.cumpridos():
+			if m not in pagos:
+				pagos[m] = [snappedf(i*DT/60,0.1),pop]
+		if deu_a_casa == INF and v.deus.essencia >= v.essencia.custo("casa_de_oficios"):
+			deu_a_casa = i*DT
+			print("Casa de Ofícios: 40 de Essência aos %.1f min, com %d moradores" % [deu_a_casa/60,pop])
 		if v.celeiros.total() == 0:
 			sem_comida += 1
 			primeira_falta = minf(primeira_falta, i*DT)
@@ -216,6 +226,7 @@ func simular(semente: int, cena: bool) -> void:
 	print("Informativo: espera partida %.2f%% ativa %.2f%% ociosidade %.2f%%" % [100.0*espera/maxi(1,passos),100.0*espera/maxi(1,ativos),100.0*ociosos/vagas])
 	print("RESULTADO ",semente," ",marcos," casas ",casas," população final ",r.moradores.size())
 	print("Comida: primeira entrega %.1f min, primeira falta %.1f min, %.1f min sem comida até os 40, %d campos, ofícios %s" % [primeira_entrega/60,primeira_falta/60,sem_comida*DT/60,v.campos.lista.size(),v.oficios.contar()])
+	print("Essência: ",v.deus.essencia," marcos ",pagos)
 	print("Fome: pior ritmo da vila %d%%" % roundi(pior_ritmo*100))
 	if not cena:
 		# 4C: só casal com reprodutor tem filho. Meta aprovada: 40 moradores entre 40 e 60 min (na 4B, 21 a 22). Faltar uns

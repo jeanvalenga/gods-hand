@@ -1,5 +1,5 @@
 keys,pt_BR
-ATALHOS,1 Vila   2 Casa   3 Tutu   4 Árvore   V Trocar casa   B Construir
+ATALHOS,1 Vila   2 Casa   3 Tutu   4 Árvore   V Trocar casa   B Construir   L Livro
 CONTROLE_CANCELAR,Cancelar
 MENU_PRINCIPAL,Menu principal
 MENU_PRINCIPAL_TEXTO,A partida fica guardada no salvamento automático.
@@ -115,7 +115,7 @@ FOME_RITMO,Vila com fome: %d%% do ritmo
 DICA_VER_PROBLEMA,Clique pra ver onde é
 COMIDA_DURA,Comida pra ~%d min  •  Campos alimentam ≈%d de %d
 PAINEL_POPULACAO,Adultos  %d    Crianças  %d    Vagas livres  %d
-PAINEL_DEUS,✦ Fé %d   Em oração %d   Alinhamento %s
+PAINEL_DEUS,✦ Fé %d   Em oração %d
 BOTAO_MENU,Menu
 PEDRA_PESADA,Pedra pesada demais para levantar.
 DICA_MENU,Pausa e abre o menu (Esc)
@@ -368,6 +368,30 @@ TRIGO_GUARDAR,clique pra guardar no celeiro
 TRIGO_CELEIRO_CHEIO,celeiro cheio
 TRIGO_MAO_CHEIA,mão cheia: leve pro celeiro
 TRIGO_SEGURE,segure o clique pra colher mais
+PAINEL_ESSENCIA,Essência %d
+DICA_ESSENCIA,Livro da Criação: os marcos da ilha e o que dá pra aprender (L)
+ESSENCIA_GANHOU,%s  •  +%d de Essência
+ESSENCIA_VARIOS,A ilha já cumpriu %d marcos  •  +%d de Essência
+ESSENCIA_JA_DA,Já dá pra aprender %s no Livro da Criação (L)
+MARCO_PREDIO,Primeiro prédio erguido
+MARCO_CAMPO,Primeiro campo de trigo
+MARCO_COLHEITA,Primeira colheita no celeiro
+MARCO_MILAGRE,Primeiro milagre
+MARCO_CASAS,%d casas construídas
+MARCO_GENTE,%d moradores
+MARCO_CIDADE,"Virar Cidade: %d moradores, %d%% com casa"
+LIVRO_TITULO,Livro da Criação
+LIVRO_ESSENCIA,Essência Divina
+LIVRO_MARCOS_TEXTO,Vem dos marcos da ilha. Cada um paga uma vez só.
+LIVRO_TEXTO,"O que você aprende aqui é seu pra sempre, em qualquer ilha."
+LIVRO_FECHAR,Fechar (Esc)
+LIVRO_APRENDER,Aprender  •  %d de Essência
+LIVRO_FALTA,Custa %d de Essência  •  faltam %d
+LIVRO_APRENDIDO,Aprendido
+LIVRO_CONSTRUA,"Já está em Construir, aba Vila: %d madeiras e %d pedras."
+LIVRO_DEPOIS,"Depois de aprender, construa na vila com %d madeiras e %d pedras."
+RAMO_ENGENHARIA,Engenharia e indústria
+SABER_CASA_DE_OFICIOS,"Dá e troca o ofício de qualquer aldeão por um painel, sem precisar pegar um por um."
 Casa de Ofícios,Casa de Ofícios
 DESC_CASA_DE_OFICIOS,"Clique nela pronta pra dar e trocar ofícios por um painel. Uma por vila."
 MOTIVO_UMA_CASA_DE_OFICIOS,A vila já tem uma Casa de Ofícios

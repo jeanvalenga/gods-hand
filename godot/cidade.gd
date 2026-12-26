@@ -37,6 +37,10 @@ func _init(identificador := ID_DO_JOGADOR, de_quem := DONO_JOGADOR, nome_da_cida
 	dono = de_quem
 	nome = nome_da_cidade
 
+# A ilha da cidade ("avora-1" fica em "avora"): os marcos da Essência são pagos uma vez por ilha, não por cidade.
+func ilha() -> String:
+	return id.get_slice("-", 0)
+
 func do_jogador() -> bool:
 	return dono == DONO_JOGADOR
 

@@ -151,6 +151,7 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 		else:
 			vila.rotinas.fe -= CUSTO
 			chover(p)
+			vila.essencia.acontecer("milagre")
 			vila.som.tocar("chuva")
 	if not e.pressed:
 		pressionou = false
@@ -160,6 +161,7 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 func lancar(fogo: Node3D) -> void:
 	# Cobrar apenas ao lançar.
 	vila.rotinas.fe -= CUSTO
+	vila.essencia.acontecer("milagre")
 	var rastro := efeitos.particulas("ff7a1c", 0.12, 0.6)
 	rastro.name = "Rastro"
 	rastro.local_coords = false

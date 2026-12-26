@@ -1,0 +1,523 @@
+extends SceneTree
+
+# Essência v1, Livro da Criação e Casa de Ofícios (26 dez): marcos pagos uma vez só, compra no Livro, construção e painel,
+# troca sem ninguém livre, demolir, save novo, save de antes e save estragado.
+# Rodar: godot --headless --path godot --script res://tests/essencia_test.gd [-- nome do caso]
+const Arquivo = preload("res://arquivo.gd")
+const Essencia = preload("res://essencia.gd")
+const Oficios = preload("res://oficios.gd")
+const Catalogo = preload("res://catalogo.gd")
+const CAMINHO := "user://teste-essencia.save"
+const CASA := "Casa de Ofícios"
+const SABER := "casa_de_oficios"
+const DT := 0.1
+var sucesso := true
+
+func conferir(ok: bool, caso: String) -> void:
+	print(caso, " ", ok)
+	sucesso = sucesso and ok
+
+func _initialize() -> void:
+	testar.call_deferred()
+
+func ilha(gente := 16):
+	seed(7)
+	var v = preload("res://avora.tscn").instantiate()
+	v.mapa = 3
+	root.add_child(v)
+	v.set_physics_process(false)
+	v.som.button_pressed = true
+	await physics_frame
+	await physics_frame
+	v.rotinas.preparar_mapa()
+	v.celeiros.consumindo = false
+	v.cidade.estoque.madeira = 60
+	v.cidade.estoque.pedra = 40
+	v.tutu.espera = 9999.0
+	povoar(v, gente)
+	return v
+
+func povoar(v, gente: int) -> void:
+	while v.rotinas.moradores.size() < gente:
+		var m = v.rotinas.nascer(v.construcao.casas_em_ordem()[0])
+		v.acomodar(m.corpo, m.corpo.position)
+
+func fim(v) -> void:
+	v.queue_free()
+	await process_frame
+
+func andar(v, segundos: float) -> void:
+	for i in roundi(segundos / DT):
+		v._physics_process(DT)
+
+func molde(v, tipo: String) -> Variant:
+	var c = v.construcao
+	c.selecionar(tipo)
+	for raio in range(14, 110, 3):
+		for i in 24:
+			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			if p == null:
+				continue
+			c.atualizar(p)
+			if c.local_livre:
+				return p
+	return null
+
+func obra(v, tipo: String, pronta := true) -> Dictionary:
+	var c = v.construcao
+	if molde(v, tipo) == null:
+		c.cancelar()
+		return {}
+	c.confirmar()
+	c.cancelar()
+	var o: Dictionary = c.obras.back()
+	if pronta:
+		o.entregue = o.custo.duplicate()
+		c.trabalhar(o, o.total)
+		v.campos.atualizar(0.0)
+	return o
+
+func demolir(v, o: Dictionary) -> void:
+	v.construcao.demolicao.demolir({predio = o.modelo, obra = o})
+
+func tecla(v, codigo: Key) -> void:
+	var e := InputEventKey.new()
+	e.pressed = true
+	e.keycode = codigo
+	v._unhandled_input(e)
+
+func clicar(v, ponto: Vector2) -> void:
+	for apertado in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = apertado
+		e.position = ponto
+		v.mouse(e)
+
+func todos(v, oficio: String) -> void:
+	for m in v.rotinas.moradores:
+		v.oficios.dar(m, oficio)
+
+func gravar_e_ler(d: Dictionary) -> Dictionary:
+	return Arquivo.ler(CAMINHO) if Arquivo.gravar(CAMINHO, d) else {}
+
+# --- Marcos ------------------------------------------------------------------------------------------
+
+func testar_marcos() -> void:
+	conferir(Essencia.MARCOS.values().reduce(func(a, b): return a + b) * Essencia.ESCALA == 100 and Essencia.custo(SABER) == 40, "Os marcos somam 100 e a Casa custa 40")
+	var v = await ilha(16)
+	var e = v.essencia
+	andar(v, 3.0)
+	conferir(v.deus.essencia == 0 and e.cumpridos().is_empty() and v.rotinas.linha_do_deus.get_node("Essencia").text.contains("0"), "Partida nova: zero, sem vir por tempo")
+	# Campo não é prédio, estrada não é nada.
+	obra(v, "Campo")
+	e.conferir()
+	conferir(e.cumpridos() == ["campo"] and v.deus.essencia == 5, "Campo pronto paga só o marco do campo")
+	var casas := []
+	casas.append(obra(v, "Casa", false))
+	e.conferir()
+	conferir(v.deus.essencia == 5, "Obra riscada não paga")
+	casas[0].entregue = casas[0].custo.duplicate()
+	v.construcao.trabalhar(casas[0], casas[0].total)
+	e.conferir()
+	conferir("predio" in e.cumpridos() and v.deus.essencia == 10 and "+5" in e.recados.back(), "Primeiro prédio pronto paga, e o recado diz quanto")
+	# Refazer não paga de novo; as cinco casas contam só as de pé ao mesmo tempo.
+	demolir(v, casas.pop_back())
+	for i in 4:
+		casas.append(obra(v, "Casa"))
+	e.conferir()
+	var quatro: int = v.deus.essencia
+	demolir(v, casas.pop_back())
+	casas.append(obra(v, "Casa"))
+	e.conferir()
+	conferir(quatro == 10 and v.deus.essencia == 10, "Demolir e refazer não paga de novo nem engorda a conta das casas")
+	casas.append(obra(v, "Casa"))
+	e.conferir()
+	conferir(v.deus.essencia == 20 and "casas" in e.cumpridos(), "Cinco de pé pagam")
+	demolir(v, casas.pop_back())
+	casas.append(obra(v, "Casa"))
+	e.conferir()
+	conferir(v.deus.essencia == 20, "E uma vez só")
+	# Gente.
+	povoar(v, 20)
+	e.conferir()
+	conferir(v.deus.essencia == 30, "20 moradores")
+	for m in v.rotinas.moradores.slice(12):
+		v.rotinas.moradores.erase(m)
+	e.conferir()
+	povoar(v, 25)
+	e.conferir()
+	conferir(v.deus.essencia == 45, "Cair e voltar não repete os 20; 25 pagam (%d)" % v.deus.essencia)
+	povoar(v, 40)
+	e.conferir()
+	conferir(v.deus.essencia == 60 and "cidade" not in e.cumpridos(), "40 moradores sem virar Cidade: só o dos 30")
+	v.cidade.nivel = 2
+	e.conferir()
+	conferir(v.deus.essencia == 85, "Virar Cidade paga")
+	# Colheita pelo agricultor.
+	var m = v.rotinas.moradores[0]
+	var celeiro: Node3D = v.celeiros.inicial
+	m.trigo = 6
+	m.entrega = v.celeiros.saldo(celeiro)
+	v.celeiros.saldo(celeiro).limite = v.celeiros.saldo(celeiro).quantidade
+	v.celeiros.chegada(m)
+	conferir("colheita" not in e.cumpridos(), "Celeiro cheio: nada entrou, nada paga")
+	v.celeiros.saldo(celeiro).limite = 500
+	m.trigo = 6
+	m.entrega = v.celeiros.saldo(celeiro)
+	v.celeiros.chegada(m)
+	conferir(v.deus.essencia == 95 and "colheita" in e.cumpridos(), "Primeira entrega de trigo paga")
+	var ponto: Vector3 = celeiro.position
+	var pilha = v.lenha.criar(ponto + Vector3(3, 0, 3), 5, false, "trigo")
+	v.colheita.entregar(pilha, celeiro)
+	conferir(v.deus.essencia == 95, "A da mão não paga outra vez")
+	# Milagre: o de verdade, com fé, e nunca ao carregar.
+	v.milagres.chover(ponto)
+	conferir("milagre" not in e.cumpridos(), "Chuva refeita (carregar) não conta como milagre novo")
+	v.rotinas.fe = 100.0
+	v.milagres.lancar(v.milagres.bola_de_fogo(ponto))
+	conferir(v.deus.essencia == 100 and e.cumpridos().size() == Essencia.MARCOS.size(), "Fogo paga o primeiro milagre: a ilha fecha em 100")
+	v.milagres.lancar(v.milagres.bola_de_fogo(ponto))
+	andar(v, 2.0)
+	conferir(v.deus.essencia == 100, "Depois disso, nada mais")
+	await fim(v)
+	# Colheita com a mão e chuva pelos gestos de verdade.
+	v = await ilha(16)
+	pilha = v.lenha.criar(v.celeiros.inicial.position + Vector3(3, 0, 3), 5, false, "trigo")
+	v.colheita.entregar(pilha, v.celeiros.inicial)
+	conferir(v.deus.essencia == 10, "Primeira colheita pela mão paga igual")
+	v.rotinas.fe = 100.0
+	v.milagres.escolha = "Chuva"
+	for apertado in [true, false]:
+		var b := InputEventMouseButton.new()
+		b.button_index = MOUSE_BUTTON_LEFT
+		b.pressed = apertado
+		b.position = Vector2(720, 300)
+		v.milagres.mouse(b, v.solo_em(v.centro_da_praca()))
+	conferir(v.deus.essencia == 15 and v.rotinas.fe == 60.0, "Chuva pelo clique paga o milagre")
+	# Bondoso ou cruel, o total é o mesmo: nenhum marco olha o alinhamento.
+	v.deus.alinhamento = -9000
+	povoar(v, 20)
+	v.essencia.conferir()
+	conferir(v.deus.essencia == 25, "Cruel recebe igual")
+	await fim(v)
+
+func testar_recados() -> void:
+	var v = await ilha(16)
+	var e = v.essencia
+	andar(v, 0.2)
+	conferir(not v.livro.recado.visible, "Sem ganho, sem recado")
+	e.ganhar(["predio", "campo"])
+	andar(v, 0.2)
+	conferir(v.livro.recado.visible and v.livro.recado.text == e.recados[0] and tr("MARCO_PREDIO") in v.livro.recado.text, "Um marco por recado (%s)" % v.livro.recado.text)
+	andar(v, e.RECADO_POR + 0.3)
+	conferir(tr("MARCO_CAMPO") in v.livro.recado.text, "Depois o seguinte")
+	andar(v, e.RECADO_POR + 0.3)
+	conferir(not v.livro.recado.visible, "E some")
+	e.ganhar(["gente_20", "gente_25", "gente_30"])
+	conferir(e.recados[0] == tr("ESSENCIA_VARIOS") % [3, 40] and e.recados.size() == 2 and e.recados[1] == tr("ESSENCIA_JA_DA") % tr(CASA), "Vários juntos num recado só, e o aviso de que já dá pra aprender")
+	e.ganhar(["colheita"])
+	conferir(e.recados.size() == 3, "O aviso de aprender não se repete")
+	await fim(v)
+	# Ilha que ainda não ensinou.
+	v = await ilha(25)
+	v.deus.aprendendo = true
+	v.essencia.conferir()
+	andar(v, 0.2)
+	v.livro.abrir()
+	conferir(v.deus.essencia == 0 and not v.livro.botao.visible and not v.livro.aberto(), "Ilha introdutória sem a mecânica: nada aparece nem conta")
+	await fim(v)
+
+# --- Livro --------------------------------------------------------------------------------------------
+
+func testar_livro() -> void:
+	var v = await ilha(16)
+	var l = v.livro
+	var catalogo = v.construcao.catalogo
+	var pausas := [0]
+	v.pedir_menu.connect(func(): pausas[0] += 1)
+	conferir(not CASA in catalogo.itens(), "Sem o conhecimento, a Casa de Ofícios não aparece no menu")
+	v.definir_ritmo(2)
+	tecla(v, KEY_L)
+	conferir(l.aberto() and v.ritmo == 0, "L abre o Livro e pausa")
+	var giro: float = v.giro
+	tecla(v, KEY_SPACE)
+	tecla(v, KEY_B)
+	conferir(v.ritmo == 0 and not catalogo.aberto() and v.giro == giro, "Com o Livro aberto as outras teclas não mexem no jogo")
+	tecla(v, KEY_ESCAPE)
+	conferir(not l.aberto() and v.ritmo == 2 and pausas[0] == 0, "Esc fecha só o Livro e volta a velocidade de antes")
+	v.definir_ritmo(0)
+	l.alternar()
+	l.alternar()
+	conferir(v.ritmo == 0 and not l.aberto(), "Quem estava em pausa continua em pausa")
+	v.definir_ritmo(1)
+	v.segurado = v.rotinas.moradores[0].corpo
+	l.abrir()
+	conferir(not l.aberto(), "Com algo na mão não abre")
+	v.segurado = null
+	v.construcao.catalogo.abrir()
+	l.abrir()
+	conferir(l.aberto() and not catalogo.aberto(), "Abrir o Livro fecha o menu de construções")
+	# Comprar.
+	var b: Button = l.cartoes[SABER].botao
+	v.deus.essencia = 39
+	l.conferir()
+	conferir(b.disabled and "1" in b.text and not v.essencia.aprender(SABER) and v.deus.essencia == 39, "Com 39 não dá, e o botão diz quanto falta (%s)" % b.text)
+	v.deus.essencia = 45
+	l.conferir()
+	conferir(not b.disabled and l.saldo.text == "45", "Com 45 dá")
+	b.pressed.emit()
+	conferir(v.essencia.sabe(SABER) and v.deus.essencia == 5 and b.disabled and b.text == tr("LIVRO_APRENDIDO"), "Aprender gasta 40 e marca como aprendido")
+	b.pressed.emit()
+	conferir(v.deus.essencia == 5 and v.deus.conhecimentos == [SABER], "Não cobra duas vezes")
+	conferir(l.linhas.keys() == Essencia.MARCOS.keys() and l.cartoes.keys() == [SABER], "Só o que existe: os nove marcos e a Casa de Ofícios")
+	l.fechar()
+	conferir(CASA in catalogo.itens() and catalogo.aba_de(CASA) == "Vila" and v.construcao.preco_base(CASA) == Vector2i(14, 8), "Aprendida, entra na aba Vila por 14 e 8")
+	await fim(v)
+
+# --- Casa de Ofícios -------------------------------------------------------------------------------------
+
+func testar_casa() -> void:
+	var v = await ilha(16)
+	v.deus.conhecimentos.append(SABER)
+	v.oficios.repartir()
+	var p = v.oficios.gestao
+	conferir(not v.oficios.pode_gerir() and v.oficios.mais(Oficios.AGRICULTOR) == tr("OFICIOS_SEM_CASA"), "Antes da Casa, ofício só na mão")
+	v.cidade.nivel = 1
+	conferir(not v.oficios.pode_gerir(), "Nem com 25 moradores")
+	v.cidade.nivel = 0
+	var o := obra(v, CASA, false)
+	conferir(v.oficios.casa == null and molde(v, "Casa") != null, "Em obra ainda não vale")
+	v.construcao.cancelar()
+	v.construcao.selecionar(CASA)
+	v.construcao.atualizar(v.solo_em(o.modelo.position + Vector3(12, 0, 0)))
+	conferir(not v.construcao.local_livre and v.construcao.motivo_predio == tr("MOTIVO_UMA_CASA_DE_OFICIOS"), "Uma por vila, também com a primeira em obra")
+	v.construcao.cancelar()
+	o.entregue = o.custo.duplicate()
+	v.construcao.trabalhar(o, o.total)
+	conferir(v.oficios.casa == o.modelo and v.oficios.pode_gerir(), "Pronta, assume o painel")
+	conferir(not v.construcao.copiar(o.modelo.position) and v.construcao.tipo == "", "Clicar nela não copia")
+	# Clique de verdade, pela câmera. A gente e as árvores saem da frente.
+	for m in v.rotinas.moradores:
+		m.corpo.hide()
+	v.alvo = o.modelo.position
+	v.distancia = 14.0
+	v.atualizar_camera()
+	await physics_frame
+	var tela: Vector2 = v.camera.unproject_position(o.modelo.position + Vector3.UP * 0.2)
+	clicar(v, tela)
+	conferir(p.aberto() and not v.oficios.painel.aberto(), "Clicar no prédio abre o painel dele")
+	clicar(v, tela)
+	conferir(not p.aberto(), "Clicar de novo fecha")
+	p.abrir()
+	v.oficios.painel.abrir()
+	conferir(not p.aberto() and v.oficios.painel.aberto(), "Mural e Casa não ficam abertos juntos")
+	p.abrir()
+	conferir(not v.oficios.painel.aberto() and p.botoes.agricultor.text == "+" and p.botoes[""].disabled, "O + só nos ofícios")
+	tecla(v, KEY_ESCAPE)
+	conferir(not p.aberto(), "Esc fecha")
+	# Livre primeiro.
+	p.abrir()
+	for i in 5:
+		p.apertar(Oficios.AGRICULTOR)
+	conferir(v.oficios.contar() == {"": 0, "agricultor": 8, "lenhador": 3, "construtor": 3, "reprodutor": 2} and p.destino == "", "Os cinco livres viram agricultores")
+	# Sem livre: pergunta de onde sai, e só troca o que o jogador apertar.
+	p.apertar(Oficios.CONSTRUTOR)
+	conferir(p.destino == Oficios.CONSTRUTOR and v.oficios.contar().construtor == 3 and p.recado.text == tr("CASA_DE_ONDE") % "construtor", "Sem livre: pergunta, sem tirar ninguém (%s)" % p.recado.text)
+	conferir(p.botoes.construtor.text == tr("CASA_CHEGA") and p.botoes.agricultor.text == tr("CASA_TIRAR") and p.botoes[""].disabled, "Cada ofício com gente oferece tirar um")
+	p.apertar(Oficios.AGRICULTOR)
+	p.apertar(Oficios.LENHADOR)
+	conferir(v.oficios.contar() == {"": 0, "agricultor": 7, "lenhador": 2, "construtor": 5, "reprodutor": 2} and p.destino == Oficios.CONSTRUTOR, "Troca um de cada e continua até concluir")
+	p.apertar(Oficios.CONSTRUTOR)
+	conferir(p.destino == "" and p.botoes.construtor.text == "+" and v.oficios.contar().construtor == 5, "Concluir sai da troca sem mexer em ninguém")
+	# Fechar no meio esquece a pergunta.
+	p.apertar(Oficios.LENHADOR)
+	p.fechar()
+	p.abrir()
+	conferir(p.destino == "", "Reabrir começa do zero")
+	# Só uma linha tem gente: sem gente no ofício ele não é oferecido.
+	todos(v, Oficios.CONSTRUTOR)
+	p.apertar(Oficios.LENHADOR)
+	conferir(p.botoes.agricultor.disabled and not p.botoes.construtor.disabled and p.botoes.reprodutor.disabled, "Ofício vazio não oferece tirar")
+	p.apertar(Oficios.LENHADOR)
+	p.apertar(Oficios.CONSTRUTOR)
+	conferir(p.destino == "" and p.recado.text == tr("CASA_NINGUEM"), "Todos no mesmo ofício e mais um nele: não há de onde (%s)" % p.recado.text)
+	# Demolir.
+	p.abrir()
+	demolir(v, o)
+	conferir(not p.aberto() and not v.oficios.pode_gerir() and v.essencia.sabe(SABER), "Demolir fecha o painel e mantém o conhecimento")
+	var outra := obra(v, CASA)
+	conferir(not outra.is_empty() and v.oficios.casa == outra.modelo and v.deus.essencia == 0, "E dá pra construir outra sem pagar Essência")
+	await fim(v)
+
+# Quem troca larga o serviço na hora; com carga, termina a entrega. Reprodutor só com par; idoso e quem está na mão, nunca.
+func testar_troca() -> void:
+	var v = await ilha(16)
+	v.deus.conhecimentos.append(SABER)
+	obra(v, CASA)
+	v.familias.repartir()
+	todos(v, Oficios.CONSTRUTOR)
+	var o := obra(v, "Armazém", false)
+	o.entregue = o.custo.duplicate()
+	v.construcao.conferir(o)
+	andar(v, 25.0)
+	var na_obra: Array = v.rotinas.moradores.filter(func(m): return is_same(m.obra, o) or m.obra == o)
+	conferir(not na_obra.is_empty(), "Construtores na obra (%d)" % na_obra.size())
+	# Só um disponível: ele está trabalhando.
+	var m = na_obra[0]
+	for outro in v.rotinas.moradores:
+		if outro != m:
+			outro.oficio = Oficios.LENHADOR
+	conferir(v.oficios.transferir(Oficios.CONSTRUTOR, Oficios.AGRICULTOR) == "" and m.oficio == Oficios.AGRICULTOR and m.obra.is_empty(), "Larga a obra na hora")
+	m.madeira = 2
+	m.estado = "entregar"
+	v.oficios.transferir(Oficios.AGRICULTOR, Oficios.LENHADOR)
+	conferir(m.oficio == Oficios.LENHADOR and m.madeira == 2 and m.estado == "entregar", "Com carga, termina a entrega")
+	m.madeira = 0
+	m.esperar()
+	# De mãos vazias antes de quem trabalha.
+	todos(v, Oficios.LENHADOR)
+	for outro in v.rotinas.moradores.slice(1):
+		outro.carga = 1
+	v.oficios.transferir(Oficios.LENHADOR, Oficios.CONSTRUTOR)
+	conferir(v.rotinas.moradores[0].oficio == Oficios.CONSTRUTOR, "Prefere quem está à toa")
+	for outro in v.rotinas.moradores:
+		outro.carga = 0
+	# Na mão.
+	todos(v, Oficios.LENHADOR)
+	v.oficios.dar(v.rotinas.moradores[2], Oficios.CONSTRUTOR)
+	v.segurado = v.rotinas.moradores[2].corpo
+	conferir(v.oficios.transferir(Oficios.CONSTRUTOR, Oficios.AGRICULTOR) == tr("OFICIOS_TROCA_SEM_GENTE") and v.rotinas.moradores[2].oficio == Oficios.CONSTRUTOR, "Quem está na mão não é trocado")
+	v.segurado = null
+	# Idoso agricultor não sai do campo.
+	todos(v, Oficios.CONSTRUTOR)
+	var velho = v.rotinas.moradores[3]
+	v.oficios.dar(velho, Oficios.AGRICULTOR)
+	velho.idoso = true
+	conferir(v.oficios.transferir(Oficios.AGRICULTOR, Oficios.LENHADOR) == tr("OFICIOS_TROCA_SEM_GENTE") and velho.oficio == Oficios.AGRICULTOR, "Idoso fica no campo")
+	velho.idoso = false
+	# Reprodutor sai com par.
+	todos(v, Oficios.LENHADOR)
+	conferir(v.oficios.transferir(Oficios.LENHADOR, Oficios.REPRODUTOR) == "" and v.rotinas.moradores.filter(func(x): return x.oficio == Oficios.REPRODUTOR).all(func(x): return x.par != null), "Lenhador vira reprodutor já com par")
+	for x in v.rotinas.moradores:
+		if x.par != null:
+			v.familias.perder(x)
+		x.mulher = false
+		x.luto_ate = -1.0
+	todos(v, Oficios.LENHADOR)
+	conferir(v.oficios.transferir(Oficios.LENHADOR, Oficios.REPRODUTOR) == tr("OFICIOS_TROCA_SEM_PAR") and v.oficios.contar().reprodutor == 0, "Sem par possível ninguém muda, e o texto diz por quê")
+	# Ofício bloqueado não aparece nem entra.
+	Oficios.exige[Oficios.REPRODUTOR] = "Segredo"
+	v.oficios.gestao.abrir()
+	conferir(not v.oficios.gestao.linhas.reprodutor.visible and v.oficios.transferir(Oficios.LENHADOR, Oficios.REPRODUTOR) == tr("OFICIO_NAO_LIBERADO"), "Ofício não liberado fica fora do painel")
+	Oficios.exige.clear()
+	await fim(v)
+
+func testar_modelo() -> void:
+	var ficha = Catalogo.predios()[CASA]
+	var um: Node3D = ficha.criar_modelo.call()
+	var dois: Node3D = ficha.criar_modelo.call()
+	var malha: ArrayMesh = um.get_node("Predio").mesh
+	var triangulos := 0
+	for i in malha.get_surface_count():
+		triangulos += malha.surface_get_array_index_len(i) / 3
+	var caixa := malha.get_aabb()
+	conferir(malha == dois.get_node("Predio").mesh and malha.get_surface_count() <= 5 and triangulos < 12000, "Uma malha dividida, %d superfícies e %d triângulos" % [malha.get_surface_count(), triangulos])
+	conferir(caixa.position.y > -0.3 and maxf(maxf(-caixa.position.x, caixa.end.x), maxf(-caixa.position.z, caixa.end.z)) <= ficha.raio_mundo(), "Dentro do lote %s" % caixa)
+	um.free()
+	dois.free()
+
+# --- Save -----------------------------------------------------------------------------------------------
+
+func testar_save() -> void:
+	var v = await ilha(16)
+	v.deus.conhecimentos.append(SABER)
+	v.essencia.ganhar(["predio", "colheita"])
+	v.oficios.repartir()
+	var o := obra(v, CASA)
+	var d := gravar_e_ler(Arquivo.capturar(v))
+	conferir(not d.is_empty() and d.versao == 3, "Grava e lê, na mesma versão")
+	var w = await ilha(3)
+	conferir(Arquivo.restaurar(w, d) and w.deus.essencia == 15 and w.essencia.cumpridos() == ["predio", "colheita"] and w.deus.conhecimentos == [SABER], "Essência, marcos e conhecimento voltam")
+	conferir(w.oficios.casa != null and w.oficios.casa.position.is_equal_approx(o.modelo.position) and w.oficios.pode_gerir(), "A Casa volta valendo")
+	w.essencia.conferir()
+	conferir(w.deus.essencia == 15, "Abrir não paga de novo")
+	await fim(w)
+	# Em obra.
+	demolir(v, o)
+	o = obra(v, CASA, false)
+	o.entregue = o.custo.duplicate()
+	v.construcao.trabalhar(o, 40.0)
+	d = gravar_e_ler(Arquivo.capturar(v))
+	w = await ilha(3)
+	Arquivo.restaurar(w, d)
+	conferir(w.oficios.casa == null and w.construcao.obras.size() == 1 and is_equal_approx(w.construcao.obras[0].feito, 40.0), "Em obra volta em obra")
+	await fim(w)
+	# Estragado.
+	for ruim in [{essencia = -1}, {essencia = 2.5}, {essencia = "a"}, {conhecimentos = "a"}, {conhecimentos = [3]}, {marcos = []}, {marcos = {avora = 3}}, {marcos = {avora = [1]}}, {marcos = {3: ["predio"]}}]:
+		d = Arquivo.capturar(v)
+		d.deus.merge(ruim, true)
+		conferir(gravar_e_ler(d).is_empty(), "Recusa %s" % ruim)
+	# Outra ilha: a Essência e o saber vão junto, os marcos recomeçam.
+	v.cidade.id = "brava-1"
+	conferir(v.essencia.cumpridos().is_empty() and v.essencia.sabe(SABER), "Ilha nova começa com os marcos por cumprir e o conhecimento aprendido")
+	var tinha: int = v.deus.essencia
+	v.essencia.conferir()
+	conferir(v.deus.essencia > tinha - 1 and v.deus.marcos.avora.size() == 2, "E não apaga os da primeira")
+	await fim(v)
+
+# Save de antes: sem `marcos`. Recebe uma vez só o que dá pra provar.
+func antigo(d: Dictionary) -> Dictionary:
+	d.deus.erase("marcos")
+	d.deus.essencia = 0
+	return d
+
+func testar_save_antigo() -> void:
+	var v = await ilha(16)
+	v.oficios.repartir()
+	var d := gravar_e_ler(antigo(Arquivo.capturar(v)))
+	var w = await ilha(3)
+	Arquivo.restaurar(w, d)
+	conferir(w.deus.essencia == 0 and w.essencia.recados.is_empty(), "Vila sem nada feito abre com zero e sem recado")
+	await fim(w)
+	# Vila que já passou dos 25, caiu pra 22, choveu e tem campo e casa.
+	obra(v, "Campo")
+	obra(v, "Casa")
+	povoar(v, 22)
+	v.cidade.nivel = 1
+	v.lume = v.LUME.find("Chuva") + 1
+	d = gravar_e_ler(antigo(Arquivo.capturar(v)))
+	w = await ilha(3)
+	Arquivo.restaurar(w, d)
+	conferir(w.deus.essencia == 50 and "gente_30" not in w.essencia.cumpridos(), "Recebe o que já fez: 50 (%d, %s)" % [w.deus.essencia, w.essencia.cumpridos()])
+	conferir(w.essencia.recados.size() == 2 and w.essencia.recados[0] == tr("ESSENCIA_VARIOS") % [6, 50], "Num recado só (%s)" % [w.essencia.recados])
+	w.essencia.conferir()
+	var dois := gravar_e_ler(Arquivo.capturar(w))
+	var x = await ilha(3)
+	Arquivo.restaurar(x, dois)
+	conferir(x.deus.essencia == 50 and x.essencia.recados.is_empty(), "Uma vez só: salvar e abrir de novo não paga")
+	await fim(x)
+	await fim(w)
+	# Comida além da do começo prova a colheita; chuva caindo prova o milagre.
+	v.cidade.nivel = 0
+	v.lume = 0
+	v.celeiros.guardar(50)
+	v.milagres.chover(v.centro_da_praca())
+	d = gravar_e_ler(antigo(Arquivo.capturar(v)))
+	w = await ilha(3)
+	Arquivo.restaurar(w, d)
+	conferir(["colheita", "milagre", "gente_20"].all(func(m): return m in w.essencia.cumpridos()) and "gente_25" not in w.essencia.cumpridos(), "Comida no celeiro e chuva no céu também provam %s" % [w.essencia.cumpridos()])
+	await fim(w)
+	await fim(v)
+
+func testar() -> void:
+	var casos := ["testar_marcos", "testar_recados", "testar_livro", "testar_casa", "testar_troca", "testar_modelo", "testar_save", "testar_save_antigo"]
+	var pedidos := OS.get_cmdline_user_args()
+	for caso in casos:
+		if pedidos.is_empty() or caso.trim_prefix("testar_") in pedidos:
+			print("--- ", caso)
+			await call(caso)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(CAMINHO))
+	if sucesso:
+		print("TUDO OK")
+	quit(0 if sucesso else 1)
