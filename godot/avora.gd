@@ -1147,7 +1147,9 @@ func _physics_process(dt: float) -> void:
 			destino_da_camera = null
 		mover_camera(movimento.rotated(Vector3.UP, giro) * distancia * real * 0.9 * Opcoes.valor("velocidade_camera"))
 		atualizar_camera()
-	deslizar_camera(real)
+	# Com o Livro aberto a câmera espera e termina o deslize depois de fechar (GPTÉCO, 26 dez).
+	if not livro.aberto():
+		deslizar_camera(real)
 	# Revisão 3A: o céu e as janelas mudam uma vez por quadro desenhado, com o tempo somado.
 	ceu.atualizar(dt_ceu)
 	dt_ceu = 0.0

@@ -546,6 +546,8 @@ func atualizar_hud() -> void:
 		if nivel == 1:
 			vila.missao("Vila")
 		if nivel == 2:
+			# Antes da pausa e do save: a Essência da vitória entra na hora, não só ao continuar (GPTÉCO, 26 dez).
+			vila.essencia.conferir()
 			pausar(true)
 			credito.hide()
 

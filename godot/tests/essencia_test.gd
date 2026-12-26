@@ -246,6 +246,17 @@ func testar_livro() -> void:
 	conferir(v.ritmo == 0 and not catalogo.aberto() and v.giro == giro, "Com o Livro aberto as outras teclas não mexem no jogo")
 	tecla(v, KEY_ESCAPE)
 	conferir(not l.aberto() and v.ritmo == 2 and pausas[0] == 0, "Esc fecha só o Livro e volta a velocidade de antes")
+	# GPTÉCO, 26 dez: clicar num aviso e abrir o Livro no meio do deslize deixava a câmera andando atrás dele.
+	v.definir_ritmo(1)
+	v.levar_camera(v.alvo + Vector3(40, 0, 0))
+	andar(v, 0.2)
+	l.abrir()
+	var parada: Vector3 = v.alvo
+	andar(v, 1.0)
+	conferir(l.aberto() and v.alvo == parada, "Com o Livro aberto a câmera para de deslizar")
+	l.fechar()
+	andar(v, 3.0)
+	conferir(v.alvo.x > parada.x and v.destino_da_camera == null, "Fechado o Livro, ela termina o caminho")
 	v.definir_ritmo(0)
 	l.alternar()
 	l.alternar()
@@ -274,6 +285,36 @@ func testar_livro() -> void:
 	l.fechar()
 	conferir(CASA in catalogo.itens() and catalogo.aba_de(CASA) == "Vila" and v.construcao.preco_base(CASA) == Vector2i(14, 8), "Aprendida, entra na aba Vila por 14 e 8")
 	await fim(v)
+
+# GPTÉCO, 26 dez: a vitória pausava e salvava antes de dar os 25 de Essência da Cidade.
+func testar_vitoria() -> void:
+	var j = preload("res://partida.tscn").instantiate()
+	j.caminho = CAMINHO
+	root.add_child(j)
+	for i in 30:
+		await physics_frame
+		if j.carregado:
+			break
+	j.comecar()
+	var v = j.vila
+	v.set_physics_process(false)
+	v.som.button_pressed = true
+	v.cidade.nivel = 1
+	v.essencia.conferir()
+	var antes: int = v.deus.essencia
+	povoar(v, j.CIDADE_MORADORES)
+	var casas: Array = v.construcao.casas_em_ordem()
+	for i in v.rotinas.moradores.size():
+		v.rotinas.moradores[i].casa = casas[i % casas.size()]
+	j.atualizar_hud()
+	var salvo := Arquivo.ler(CAMINHO)
+	conferir(j.nivel == 2 and j.tela.visible and "cidade" in v.essencia.cumpridos() and v.deus.essencia >= antes + 25, "A vitória dá a Essência da Cidade antes de pausar (%d para %d)" % [antes, v.deus.essencia])
+	conferir(not salvo.is_empty() and salvo.deus.essencia == v.deus.essencia, "E o save da vitória já leva ela")
+	var agora: int = v.deus.essencia
+	v.essencia.conferir()
+	conferir(v.deus.essencia == agora, "Sem pagar de novo ao continuar")
+	j.queue_free()
+	await process_frame
 
 # --- Casa de Ofícios -------------------------------------------------------------------------------------
 
@@ -529,7 +570,7 @@ func testar_save_antigo() -> void:
 	await fim(v)
 
 func testar() -> void:
-	var casos := ["testar_marcos", "testar_recados", "testar_livro", "testar_casa", "testar_troca", "testar_modelo", "testar_save", "testar_save_antigo"]
+	var casos := ["testar_marcos", "testar_recados", "testar_livro", "testar_vitoria", "testar_casa", "testar_troca", "testar_modelo", "testar_save", "testar_save_antigo"]
 	var pedidos := OS.get_cmdline_user_args()
 	for caso in casos:
 		if pedidos.is_empty() or caso.trim_prefix("testar_") in pedidos:
