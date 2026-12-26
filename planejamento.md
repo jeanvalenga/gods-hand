@@ -167,8 +167,8 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | Assunto | Decisão |
 |---|---|
 | Ordem | 4A ofícios, marco, auras e painel → 4B idade, sexo e casa → 4C reprodutor e famílias → 4D fome e avisos → 4E sono → 4F velhice, refugiados e fechamento |
-| Ofícios | Agricultor, lenhador, construtor, reprodutor (só a partir da 4C) e livre. Pedreiro depois. Soltar no campo, numa árvore (uma basta) ou na obra define, e soltar em outro trabalho troca, sem aviso, custo nem espera. Ninguém volta a livre. Prévia antes de soltar. Arremessar nunca muda ofício (Jean, 23 dez à noite) |
-| Livre | Carrega material, busca pedra, junta pilhas e desobstrui rua. Ajuda em obra **sem construtor**, um por obra, a 40%. Corta árvore raramente e não planta. Até 4 de trigo maduro por crise de comida. Profissional ocioso ajuda como livre, menos o reprodutor |
+| Ofícios | Agricultor, lenhador, construtor, reprodutor (só a partir da 4C) e livre; **pedreiro desde 26 dez** ([regras](#pedreiro-e-ofícios-automáticos-26-dez)). Soltar no campo, numa árvore (uma basta), na obra ou numa pedra define, e soltar em outro trabalho troca, sem aviso, custo nem espera. Ninguém volta a livre. Prévia antes de soltar. Arremessar nunca muda ofício (Jean, 23 dez à noite) |
+| Livre | Carrega material, busca pedra **só quando falta pedreiro (26 dez)**, junta pilhas e desobstrui rua. Ajuda em obra **sem construtor**, um por obra, a 40%. Corta árvore raramente e não planta. Até 4 de trigo maduro por crise de comida. Profissional ocioso ajuda como livre, menos o reprodutor |
 | Reprodutor | Ofício exclusivo: sem ele, nenhuma gravidez nova. Vale pra homem e mulher, e basta um no casal. Não trabalha; cuida dos filhos, passeia e socializa. Trocar o ofício não interrompe gravidez. Troca o "filho espontâneo" e o "coração que incentiva" de 18 dez; o coração na casa vira só indicador |
 | Casal | Soltar um adulto sobre outro, com a mão parada, dá o ofício ao que estava na mão, **seja qual for o sexo do alvo** (Jean, 23 dez à noite). Se o alvo for adulto, solteiro e compatível, forma casal e mantém o ofício dele; senão o reprodutor procura outro par sozinho |
 | Começo da campanha | 16 adultos, 8 homens e 8 mulheres, **dois reprodutores**. São de propósito insuficientes pra vitória: administrar o crescimento é parte do jogo |
@@ -178,7 +178,7 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | Mural da vila | O marco da praça é um mural de avisos, sem símbolo nem nada contado por ofício (Jean, 23 dez). Ofício novo não mexe no modelo |
 | Ofícios no painel | **Só aparecem os que o jogador já desbloqueou** (Jean, 23 dez). O que falta não aparece nem apagado; entra na lista quando for liberado. Agricultor, lenhador e construtor vêm desde o começo. O que libera cada ofício novo se decide quando ele entrar |
 | Idade, sexo e casa (4B) | Criança come, ocupa vaga, conta pra vitória, brinca e não trabalha; em 10 min vira adulto livre. Pode ser pega e arremessada como qualquer um, não tem aura nem ofício e aparece à parte no painel do mural. Casa nova fica vazia até alguém se mudar. Criança nunca mora sem adulto. Nascimento é o da 4C, abaixo |
-| Painel do mural | Aba Vila: população, homens, mulheres, crianças, adultos sem ofício e alinhamento; idosos desde a 4F; felicidade entra quando existir (Jean, 23 dez à noite). Aba Ofícios: só quantos há em cada um. **O + saiu do mural em 26 dez** e mora na Casa de Ofícios. Sem − e sem cotas automáticas |
+| Painel do mural | Aba Vila: população, homens, mulheres, crianças, adultos sem ofício e alinhamento; idosos desde a 4F; felicidade entra quando existir (Jean, 23 dez à noite). Aba Ofícios: só quantos há em cada um. **O + saiu do mural em 26 dez** e mora na Casa de Ofícios. Sem − e sem cotas automáticas até 200 moradores; daí em diante a Casa tem o [modo automático](#pedreiro-e-ofícios-automáticos-26-dez) |
 | + do reprodutor | O jogo escolhe sozinho um adulto livre e um par compatível, e explica quando não há. **Feito assim na 4C, a confirmar com o Jean:** só o reprodutor precisa ser livre; o par pode ter qualquer ofício e continua trabalhando |
 | Praça | Um marco só (o mural), com ofícios, contadores e a cor da crise. Maquetes de comida e moradia depois da Alpha |
 | Fome | De noite o consumo continua, mas a penalidade não se agrava. Laranja abaixo de 5 min de comida faltando campo ou agricultor e abaixo de 2 com a produção bastando (Jean, 24 dez, no lugar de "sempre abaixo de 5"). O resto como em [crises](#crises-da-alpha). **Feito na 4D (24 dez)**, inclusive o clique no aviso que leva ao campo com problema ou à praça. **Desde 25 dez nenhum nível aparece na tela (Jean):** só o trigo na Árvore dos Desejos, com menos de 2 min guardados, ou com 10% da capacidade quando isso dá menos de 5 min. |
@@ -307,6 +307,30 @@ Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 d
 - **Painel da Casa:** clicar no prédio pronto. O + dá o ofício a um adulto livre, como o do mural fazia. **Sem ninguém livre, o jogador escolhe de qual ofício sai um**, sem sorteio nem cota. Quem leva carga termina a entrega. Reprodutor continua exigindo par possível, e idoso continua fora do ofício pesado.
 - **Mural:** continua com a vila e com quantos há em cada ofício. O + de 25 moradores saiu.
 - **Demolir a Casa** tira o painel e mantém o conhecimento: dá pra construir outra sem pagar Essência de novo.
+
+### Pedreiro e ofícios automáticos (26 dez)
+
+Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
+
+**Pedreiro**
+
+- Existe desde o começo. Soltar o aldeão numa pedra, com a mão parada, dá o ofício, como o lenhador na árvore. As regras são as dos outros: trocável, sem aviso, prévia antes de soltar, arremesso não muda, idoso larga.
+- Junta pilha de pedra e quebra as pedras soltas da ilha. Sem pedra ou sem vaga no armazém, ajuda como livre.
+- **O livre só busca pedra quando falta pedreiro:** a vila não tem nenhum, ou as obras pedem mais pedra do que há guardada.
+- A partida nova continua com 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores e 5 livres: pedreiro, só se o jogador der.
+- Lenço azulado na cabeça, aura cinza em hexágono.
+
+**Modo automático da Casa de Ofícios**
+
+- **Libera quando a cidade, com a Casa de pé, chega a 200 moradores** (crianças contam). Antes disso a aba nem aparece. Se a cidade encolher depois, continua liberado.
+- O jogador escolhe a proporção de agricultor, lenhador, construtor e pedreiro, de 5 em 5% dos adultos, até 100%. **O que sobra é dos livres e reprodutores.** Abre desligado, com a proporção que a vila já tem.
+- Ligado, quem está livre e a criança que cresce assumem o ofício que mais falta, em número de pessoas. Uns 4 por segundo.
+- **Ninguém que já tem ofício é trocado**, nem quando a proporção baixa: aí só sai quem envelhece ou morre. Dar na mão continua valendo. **Reprodutor fica só com o jogador.**
+- Demolir a Casa para o modo e guarda a proporção.
+
+**Mais pedra no começo**
+
+- Partida nova com 12 pedras de 20 (240 unidades), o dobro das 6 da cena. As novas ficam a uns 40 a 60 m do centro, em volta da vila toda, fora da região de plantar da praça nova. Save antigo não muda. O kit de 16 pedras da praça nova continua o mesmo.
 
 ### Praça nova e começo do zero (26 dez)
 
@@ -439,7 +463,7 @@ Usar população e infraestrutura para evoluir. Os requisitos exatos de infraest
 - [ ] 4.6 (Jean 16 dez) Lago de peixes, na aba Vegetação: construir um lago; aldeão solto perto vira pescador e pesca sozinho; o peixe conta como comida. Guardar no depósito/celeiro junto com o resto da comida (APROVADO pelo Jean 16 dez). Regras (aprovadas pelo Jean 16 dez): trigo rende mais mas é por safra (planta, cresce, colhe tudo de uma vez; precisa terreno plano e construtor); peixe rende pouco mas entra todo dia; o lago tem estoque de peixe que baixa com pesca demais e se repõe devagar; aldeão que come trigo e peixe fica mais feliz e reza mais (bônus de variedade, mostrado na tela). Pronto quando: lago construível, pescador visível trabalhando, contador de comida sobe com o peixe, estoque do lago visível e caindo com muitos pescadores e voltando devagar, bônus de variedade aparece quando há os dois tipos de comida.
 - [ ] 4.7 Oficina: construir; aldeão nela transforma madeira em tábuas (contador na tela); casas, celeiro e muralha gastam tábuas além de madeira; com tábua no estoque obras sobem mais rápido.
 - [ ] 4.8 **Recursos finitos.** Manter a coleta simples de superfície. Planejar pedra, ferro e ouro em fontes esgotáveis, com jazidas expostas junto às montanhas e veios subterrâneos com pistas visuais. Sortear por partida, garantir recursos iniciais acessíveis e conservar reservas e descobertas no save. Quantidades a definir.
-- [ ] 4.9 **Especialização posterior.** Introduzir pedreiro, mineiro e prospector. Soltar um aldeão no Posto de Prospecção o torna prospector. Ele explora áreas inéditas e prioriza a região onde o jogador o soltar. Marcar achados com bandeira, tipo e quantidade estimada. O jogador escolhe se abre a mina.
+- [ ] 4.9 **Especialização posterior.** O pedreiro entrou em 26 dez ([regras](#pedreiro-e-ofícios-automáticos-26-dez)). Introduzir mineiro e prospector. Soltar um aldeão no Posto de Prospecção o torna prospector. Ele explora áreas inéditas e prioriza a região onde o jogador o soltar. Marcar achados com bandeira, tipo e quantidade estimada. O jogador escolhe se abre a mina.
 - [ ] 4.10 **Mina desde Vila.** Instalar sobre jazida, empregar 1 a 5 trabalhadores, produzir bastante sem manutenção e parar ao esgotar a reserva. Conferir que a mesma jazida não se renova ao demolir ou recarregar.
 - [ ] 4.11 **Escavadora desde Cidade Grande.** Máquina medieval de madeira com engrenagens animadas e 1 a 8 trabalhadores. Consome madeira e entrega um fluxo pequeno e contínuo de pedra e ferro, raramente ouro. Produz mais em solo rico. Deve funcionar em terreno livre adequado mesmo sem reservas naturais. Verificar que a construção e o caminho até o desbloqueio não dependem de minério já esgotado. Mostrar cratera 3D progressiva. Testar deformação real do terreno em protótipo separado antes de decidir.
 
