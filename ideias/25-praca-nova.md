@@ -1,16 +1,34 @@
-# 25 · Nova praça: o jogador escolhe onde a vila nasce
+# 25 · Nova praça: a vila nasce onde a árvore é plantada
 
-**Em discussão, nada implementado.** Proposta trazida pelo Jean em 26 dez, com duas artes do GPTÉCO (vista de cima e perspectiva). Analisado sobre a 7078301.
+**Em discussão, nada implementado.** Proposta trazida pelo Jean em 26 dez, com duas artes do GPTÉCO (vista de cima e perspectiva). Analisado sobre a 7078301. O Jean vai ouvir o GPTÉCO antes de mandar começar.
 
-**Já decidido pelo Jean (26 dez):** saves antigos ficam com a praça de hoje. Só partida nova usa a nova.
+## Decidido pelo Jean (26 dez)
+
+1. **Saves antigos** ficam com a praça de hoje. Só partida nova usa a nova.
+2. **A base de pedra da árvore sai.** O resto do modelo fica igual.
+3. **A semente só pode ser plantada numa região pequena e fixa**, em toda ilha.
+4. **Nada nasce pronto:** nem casas, nem armazém, nem celeiro. O jogador constrói tudo.
+5. **Pilhas grátis de madeira, pedra e comida**, em boa quantidade, aparecem junto com a árvore, em toda ilha.
+6. **Até plantar, o mundo espera:** moradores sentados no chão, o dia não escurece, ninguém sente fome e nada anda.
+
+## Proposto pelo Claude, ainda não decidido
+
+| O quê | Proposta | Por quê |
+|---|---|---|
+| Região | Círculo de uns 40 m, escolhido e testado antes em cada ilha | A praça de 18 m cabe com folga e a árvore anda até 11 m pra cada lado do meio |
+| Kit | 60 madeiras, 16 pedras, 100 de comida | Paga o começo inteiro ([conta](#4-começar-do-zero)) |
+| Sem celeiro | Os moradores comem da pilha no chão | Senão passam fome com comida do lado |
+| Sem armazém | Construtor pega direto das pilhas | Já funciona assim hoje |
+| Árvore | Um dia de carência antes do primeiro pedido | Todo mundo começa sem casa, e ela pediria casa em 15 s |
+| Poço e mural | De graça, postos pelo jogador | São básicos e o mural é a porta dos ofícios |
 
 ## Conclusão
 
-**Dá pra fazer, em cinco rodadas.** Trocar o lugar é a parte fácil: quase todo o código já pergunta por um centro só (`construcao.CENTRO`). O que pesa são três coisas:
+**Dá pra fazer, em cinco rodadas, e as decisões do Jean simplificam o lugar.** Com região fixa, some o risco de nascer num canto ruim, e cada ilha é testada uma vez. O que pesa agora:
 
 1. **O formato quadrado.** Uns 10 trechos fazem conta de retângulo e precisam aprender o círculo.
-2. **A base de pedra da árvore.** Ela tem 12 m. Numa praça de 17 m sobra um anel de 2,5 m. A arte mostra a árvore sem essa base.
-3. **O lugar.** Só 27% da terra serve pra praça, e só 11% já tem madeira e pedra por perto. O jogo precisa garantir o material.
+2. **Começar sem armazém nem celeiro.** O código conta com os dois existindo desde o primeiro segundo, em uns 10 arquivos.
+3. **O ritmo do começo.** Hoje a partida abre com 21 camas e 60 de comida; vai abrir com 16 pessoas na rua. Os tempos até 25 e 40 moradores precisam ser medidos de novo.
 
 ## Medidas (Godot 4.8 sem tela, 26 dez)
 
@@ -33,19 +51,11 @@ A área livre de hoje é a medida na grade. As do círculo são conta de geometr
 
 Cabe, porque quem passa dos lugares já senta na grama em volta (`lugar_em_volta_da_praca`). **Recomendo 18 m e sem a base.** A copa tem 14 m: de cima ela cobre uns 60% da praça de 18 m e 70% da de 17 m.
 
-**Onde dá pra plantar:** a ilha tem uns 70 mil m² de terra. Testei um ponto a cada 4 m.
-
-| Regra | Parte da terra |
-|---|---:|
-| Desnível de até 2,5 m na praça e metade do chão em 40 m boa pra construir | 27% |
-| O mesmo, com desnível de até 1,5 m | 11% |
-| Desnível de 2,5 m, mais 8 árvores em 45 m e 2 pedras em 60 m | 11% |
-
-A pedra é o que mais falta: são só 6 na ilha, quase todas a oeste do centro de hoje.
+**Região de 40 m:** testei a ilha a cada 4 m, com a praça de 18 m, desnível de até 1,5 m, metade do chão em 40 m boa pra construir, 8 árvores em 45 m e 2 pedras em 60 m. **O centro da vila de hoje passa em todos os pontos**, então a região da ilha 1 pode ser ali mesmo, com as árvores e pedras que já existem. Em outros cantos costuma faltar pedra: são só 6 na ilha, quase todas a oeste.
 
 ## 1. O que depende da praça de hoje
 
-**Só muda de endereço** (já usa `CENTRO`, giro de 0,55 rad ou `centro_da_praca()`): passeio e arredores, rede de caminhos, refugiados (`velhice.beira_da_vila`), Tutu desocupando lote, Recanto, celeiro inicial, mural, casas iniciais, árvore, sono e fome.
+**Só muda de endereço** (já usa `CENTRO`, giro de 0,55 rad ou `centro_da_praca()`): passeio e arredores, rede de caminhos, refugiados (`velhice.beira_da_vila`), Tutu desocupando lote, Recanto, árvore, sono e fome.
 
 `CENTRO` é uma `const` lida em 11 arquivos, alguns antes de a construção existir. Vira dado da **cidade** (`cidade.gd`), que é onde a T1 manda guardar o que cada vila tem. Isso já serve pras cidades vizinhas da Fase 9.
 
@@ -63,33 +73,30 @@ A pedra é o que mais falta: são só 6 na ilha, quase todas a oeste do centro d
 - `avora.gd:316`: a vista da tecla 1 olha pra (5, 22), numa altura fixa.
 - `avora.gd:497`: os três primeiros aldeões nascem em pontos fixos.
 - `rotinas.gd:816`: os assentos leem `vias[0]`, a rua de pedra. **Sem rua inicial, isso quebra.**
-- Depósito, celeiro e mural usam a altura do depósito, porque hoje tudo é plano.
+- O centro da praça e o mural pegam a altura do depósito, que não vai mais existir no começo.
 - `construcao.gd:1961` e `2267`: o ladrilho das ruas sai da malha da rua de pedra. Ela tem que continuar carregada, mesmo escondida.
 - A malha da ilha tem terra pintada embaixo da praça antiga. `repintar_chao_de_terra` já apaga as ruas; passa a apagar a praça também.
 - `desempenho.gd` e `desempenho_cpu.gd` espalham gente em volta de (5, 22).
 
-**Não muda:** limites de caminho e câmera (150 m pra cada lado cobrem 98% da terra), grama (`proibir_piso` lê os triângulos do piso, redondo ou não) e coleta, que mede a partir do depósito.
+**Não muda:** limites de caminho e câmera (150 m pra cada lado cobrem 98% da terra), grama (`proibir_piso` lê os triângulos do piso, redondo ou não).
 
 **Árvore:** `desejos.lote()` é um quadrado de 12 × 12 m, fechado pra todo mundo. No meio de um círculo de 17 m, os cantos dele encostam na borda e cortam a praça em quatro. Precisa de lote redondo, como o Recanto já faz (`recanto.tampa`). Segue sem poder demolir.
 
 **Testes:** umas 24 das 39 suítes usam coordenada da praça. Continuam valendo pros mapas antigos; o mapa novo ganha as dele.
 
-## 2. Escolher o lugar
+## 2. Plantar dentro da região
 
-**Qualquer ponto onde o molde fica verde, com um lugar já sugerido.** Zonas desenhadas dão menos liberdade e teriam que ser refeitas em cada ilha. O molde verde e vermelho o jogador já vai usar em tudo.
+- **A região aparece no chão**, com um contorno suave, e a câmera já começa nela. A semente está na mão.
+- **O molde fica verde na região toda.** Como ela é testada antes, vermelho só aparece fora dela. É o que evita a dúvida de "será que escolhi errado?".
+- Árvore ou pedra no caminho vai pra grama ao lado, como `realocar_fontes` já faz.
+- **O teste de cada ilha é automático:** uma suíte planta em vários pontos da região e confere desnível, saída a pé, material perto e espaço pra crescer. Ilha nova só entra se passar.
+- **A borda aplainada precisa ser mais larga.** `chao.aplainar` suaviza em uns 2 m. Num desnível de 1,5 m isso vira uma rampa de uns 28°, e estrada só sobe 25°. Com 6 m de borda, fica em uns 11°.
 
-O molde fica verde quando:
+**O mundo parado:** a velocidade zero já existe (`definir_ritmo(0)`) e segura dia, fome, idade e rotinas com a mão e a câmera livres. Falta:
 
-- o chão fica 1,9 m ou mais acima do mar em toda a praça;
-- o desnível é de até 2,5 m, e o jogo aplaina ao plantar;
-- pelo menos metade do chão em 40 m dá pra construir;
-- há caminho a pé, sem ficar num pedaço ilhado.
-
-Vermelho sempre diz o motivo. Árvore no meio não impede: ela vai pra grama ao lado, como `realocar_fontes` já faz. A da beira-mar da arte passa na regra se houver terra atrás.
-
-**Nunca nascer sem material:** se faltar, o jogo traz as árvores e pedras mais longe pra perto da vila, até ter 8 árvores e 2 pedras. O total da ilha não muda, então a economia também não.
-
-**A borda aplainada precisa ser mais larga.** `chao.aplainar` suaviza em uns 2 m. Com 1,25 m de corte, isso daria uma rampa de uns 40°, e estrada só sobe 25°: a praça ficaria sem saída por algum lado. Com 6 m de borda dá uns 17°, fora a ladeira que já existir.
+- a pose sentada dos moradores e do Tutu em volta da região;
+- impedir os botões de velocidade, os milagres e a barra de construir até plantar, com a mão só segurando a semente;
+- o save antes de plantar: não gravar nada e recomeçar dali, já que não há o que perder.
 
 ## 3. Estradas em 360°
 
@@ -99,28 +106,42 @@ Vermelho sempre diz o motivo. Árvore no meio não impede: ela vai pra grama ao 
 
 **Emenda natural:** o piso é uma malha de contorno irregular, com pedras soltas por cima da borda, e a estrada entra por baixo. Só que a pedra rosada da arte não é o ladrilho das ruas de hoje. Pra emenda sumir, as estradas da partida nova usam a mesma pedra.
 
-## 4. Construções iniciais
+## 4. Começar do zero
 
-Hoje a partida abre com 16 moradores, 7 casas (21 vagas), depósito, celeiro com 60 de comida, poço, mural, Tutu e a árvore.
+Na ilha 1: 16 moradores, o Tutu, a semente e nada construído. Continua sem campos.
 
-| O quê | Recomendo |
-|---|---|
-| Casas, depósito e celeiro | O jogo põe em volta, com a porta pra praça, em dois grupos, deixando pelo menos três saídas de 6 m |
-| Poço e mural | O jogador põe, de graça, logo depois da árvore. O molde já aparece num lugar bom: um clique confirma |
-| Tutu | Nasce ao lado da praça |
-| Campos | Continua sem nenhum |
+**O kit proposto paga este começo, sem cortar uma árvore:**
 
-- Uma construção de cada vez, sem lista de tarefas. Sete casas na mão do jogador seriam sete cliques antes de o jogo começar.
-- **Fora do Livro da Criação:** poço e mural são básicos, então entram na aba Vila, custo zero, uma de cada por cidade.
-- O mural é a porta dos ofícios e o poço apaga quem pega fogo. Até o jogador pôr os dois, o código tem que aceitar que não existam (o poço é procurado pelo nome em cinco arquivos).
-- Os dois não podem pagar o marco de primeiro prédio da Essência (`essencia.erguidos`).
-- As casas do começo procuram o lugar plano mais perto, como `acomodar_inicial` já faz com o celeiro.
+| Construção | Madeira | Pedra |
+|---|---:|---:|
+| 6 casas (18 camas pra 16 pessoas) | 36 | 0 |
+| Armazém | 10 | 4 |
+| Celeiro | 12 | 4 |
+| 1 campo | 2 | 0 |
+| **Total** | **60** | **8** |
+
+Sobram 8 pedras. A comida, 100, dura uns 25 min pra 16 pessoas (4 por minuto). Um campo novo leva uns 10 min pra dar a primeira safra, e o primeiro da partida já nasce verde.
+
+O serviço dessas obras soma uns 520 s de martelo, fora carregar. A primeira noite cai aos 13 min, então é provável que parte da vila durma na praça na primeira noite. **É conta, não medi.** Na praça nova cabem 78 sentados.
+
+**No código:**
+
+- **Já serve:** construtor buscar material em pilha solta (`suprimentos.fonte` olha armazéns e pilhas) e a mão levar pilha até a obra.
+- **Pilhas:** a de madeira e a de pedra guardam 16, a de trigo 35. O kit vira 4 de madeira, 1 de pedra e 3 de comida.
+- **Precisa mudar, armazém:** `armazens.inicial` e `$Deposito` são usados em avora, construcao, rotinas, oficios, madeira, mao, demolicao, celeiros, paisagem e arquivo. O estoque da cidade (4 madeiras e 2 pedras) mora dentro dele: passa a morar no primeiro armazém que o jogador erguer, e começa em zero.
+- **Sem armazém ninguém corta árvore nem busca pedra**, porque não há vaga pra guardar (`espaco_madeira`). Faz sentido como motivo pra construir, mas o jogo precisa dizer isso.
+- **Precisa mudar, comida:** `celeiros.total` e `gastar` só enxergam celeiro. Passam a contar também as pilhas do kit, com o celeiro na frente. Quando ele ficar pronto, os livres levam a pilha pra dentro.
+- **Trigo caído vira comida só no kit?** Se valer pra qualquer pilha de trigo, o celeiro perde a função. Proponho só as do kit.
+- **Árvore dos Desejos:** o pedido de casa nasce com 15 s de vontade. Com a carência de um dia, ela espera. O tempo ignorado também só conta depois.
+- **Essência:** os marcos de primeiro prédio e de cinco casas saem logo no começo, umas 15 dos 100 pontos. Conferir se a Casa de Ofícios não chega cedo demais (hoje, uns 24 min).
+- **Ofícios:** 3 construtores no começo é pouco pra vila inteira. Livre ajuda em obra sem construtor, a 40%. Talvez valha começar com 5; medir.
+- **Poço e mural:** aba Vila, custo zero, uma de cada por cidade, fora do Livro da Criação e sem pagar marco de Essência. Até serem postos, o código tem que aceitar que não existam (o poço é procurado pelo nome em cinco arquivos).
 
 ## 5. Saves antigos e as duas praças
 
 O save já grava `mapa`. Partida nova passa a ser o mapa 4 e leva o centro, o giro e o raio da praça; os mapas 1, 2 e 3 abrem como hoje.
 
-**Custo de manter as duas: baixo**, desde que toda pergunta sobre a praça passe por um arquivo só (`praca.gd`), com duas formas: quadrada e redonda. O código já convive com três mapas em sete lugares. O que fica pra sempre é testar mudança de praça nas duas formas. A malha antiga (`vias.glb`, 420 KB) continua no jogo.
+**Custo de manter as duas: baixo**, desde que toda pergunta sobre a praça passe por um arquivo só (`praca.gd`), com duas formas: quadrada e redonda. O código já convive com três mapas em sete lugares. O que fica pra sempre é testar mudança de praça nas duas formas. A malha antiga (`vias.glb`, 420 KB) continua no jogo. O mesmo vale pro começo: mapas 1, 2 e 3 abrem com depósito e celeiro, o 4 abre sem.
 
 ## 6. Árvore e mosaico
 
@@ -128,7 +149,7 @@ O modelo aprovado não muda: copa, tronco, medalhão, desejos, Eclipse e Aurora 
 
 **O que a arte mostra diferente, só pra constar:** seis tufos de copa mais separados, menores que a nossa copa, folhas laranja também no neutro e fios dourados no tronco. Eu não mexeria em nada disso.
 
-**A base é a exceção.** Ela é peça separada (`Base`, com `Metal`, `Tigelas` e `Verde`). Tirando, a árvore desce uns 45 cm e as raízes, que já alcançam 3,7 m, tocam o calçamento como na arte. Os seis braseiros saem junto ou vão pro chão: eles acendem de noite, e vale manter no chão.
+**A base sai (decidido).** Ela é peça separada (`Base`, com `Metal`, `Tigelas` e `Verde`). Tirando, a árvore desce uns 45 cm e as raízes, que já alcançam 3,7 m, tocam o calçamento como na arte. Os seis braseiros saem junto ou vão pro chão: eles acendem de noite, e vale manter no chão.
 
 **Mosaico:**
 
@@ -138,7 +159,7 @@ O modelo aprovado não muda: copa, tronco, medalhão, desejos, Eclipse e Aurora 
 
 ## 7. Animação e desempenho
 
-**Ao plantar, uns 6 s, e um clique pula:** a semente cai da mão, a árvore cresce, as raízes correm, as pedras surgem do centro pra fora, as casas levantam poeira e os moradores chegam a pé. O relógio do dia só começa depois, e o save também.
+**Ao plantar, uns 6 s, e um clique pula:** a semente cai da mão, a árvore cresce, as raízes correm, as pedras surgem do centro pra fora, as pilhas aparecem na borda e os moradores se levantam. Aí o dia começa a andar, e o save também.
 
 A troca do lugar pode ser simples: remontar a ilha com o centro escolhido, atrás do clarão. Montar levou uns 0,7 a 0,9 s na nuvem, a grade de caminhos 0,1 s e aplainar 18 m, 25 ms.
 
@@ -146,17 +167,20 @@ A troca do lugar pode ser simples: remontar a ilha com o centro escolhido, atrá
 
 ## 8. Outras ilhas
 
-- **Ilha 0, introdutória ([ideia 23](23-ilha-introdutoria.md)):** lugar fixo. O tutorial precisa saber onde tudo está. Plantar a árvore pode ser o primeiro gesto dela, com um ponto só marcado.
-- **Ilha 1 em diante:** o jogador escolhe em todas. Cada ilha recomeça a infraestrutura, então plantar vira o ritual de chegada, e a semente vem da árvore anterior. Cidades vizinhas usam a mesma praça, com o lugar definido pelo mapa.
+- **Toda ilha começa igual:** região marcada, semente, pilhas grátis e mundo parado até plantar. A semente vem da árvore da ilha anterior.
+- **Ilha 0, introdutória ([ideia 23](23-ilha-introdutoria.md)):** o mesmo gesto, com a região bem menor, porque o tutorial precisa saber onde tudo está. O começo do zero combina com ela: construir a primeira casa é o segundo passo do roteiro.
+- **Kit nas ilhas seguintes:** quantidade própria de cada uma, pra dificuldade subir.
+- Cidades vizinhas usam a mesma praça, com o lugar definido pelo mapa.
 
 ## Riscos
 
 | Risco | Como evitar |
 |---|---|
-| Partida travada num lugar ruim | Teste que funda a vila em 30 pontos sorteados e joga até 25 moradores em cada um |
-| Balanceamento feito no centro de hoje | Comparar o tempo até 25 e até 40 moradores nesses pontos. Diferença acima de 20%: apertar a regra do molde |
+| Gastar o kit em coisa errada e travar | Cortar árvore precisa de armazém. Se faltar madeira pra um e não houver nenhum, deixar a mão levar árvore direto pra obra, que já funciona. Testar esse caso |
+| Primeira noite ruim com todos na rua | Carência da árvore e jogador automático medindo cansaço e fome no primeiro dia |
+| Começo lento demais ou balanceamento torto | Comparar tempo até 25 e 40 moradores com o de hoje, em três sementes. Diferença acima de 20%: mexer no kit |
+| Jogador não sabe o que fazer primeiro | Lume pede a primeira casa, o armazém e o celeiro, nessa ordem |
 | Menu inicial mostra a praça com gente em volta | Sem partida salva, mostrar a ilha vazia de longe |
-| Praça cercada de casas, sem saída | Três saídas reservadas no começo; depois é escolha do jogador |
 | Os testes que o Jean ainda não jogou são na praça antiga | A partida de hoje dele continua abrindo igual, então nada se perde |
 
 ## Rodadas, nesta ordem
@@ -164,27 +188,23 @@ A troca do lugar pode ser simples: remontar a ilha com o centro escolhido, atrá
 Cada uma termina jogável, com teste próprio e as suítes do sistema tocado.
 
 1. **A praça vira peça única.** `praca.gd` com as duas formas e o centro guardado na cidade. O jogo fica idêntico. Pronto quando todas as suítes passam nos mapas 1, 2 e 3 sem mudar nenhum número.
-2. **Praça redonda, no lugar de hoje.** Partida nova: árvore no meio, sem a base, sem ruas, calçamento novo e estrada saindo de qualquer direção. Pronto quando estradas saem em 36 direções sem vão e a vila de 160 passa um dia sem ninguém preso.
-3. **Escolher o lugar.** Semente na mão, molde com motivo, lugar sugerido, chão aplainado e material garantido. Pronto quando os 30 pontos sorteados chegam a 25 moradores e o save reabre no mesmo lugar.
-4. **Poço e mural nas mãos do jogador.** Pronto quando a partida funciona antes, durante e depois de pôr os dois, e o save guarda.
+2. **Praça redonda, no lugar de hoje.** Partida nova: árvore no meio, sem a base, sem ruas, calçamento novo e estrada saindo de qualquer direção. As construções do começo ainda nascem prontas. Pronto quando estradas saem em 36 direções sem vão e a vila de 160 passa um dia sem ninguém preso.
+3. **Começar do zero.** Nada pronto, pilhas grátis, comer e construir das pilhas, carência da árvore, poço e mural do jogador. Pronto quando um jogador automático vai do kit até 25 moradores em três sementes, e o save abre antes e depois do primeiro armazém e do primeiro celeiro.
+4. **Plantar a semente.** Região marcada, moradores sentados, mundo parado e chão aplainado. Pronto quando qualquer ponto da região passa no teste automático e nada anda antes de plantar.
 5. **O bonito.** Mosaico mudando com o alinhamento, animação de fundação e estradas com a mesma pedra. Fotos ao lado das casas antes de subir, pela regra de modelo novo.
 
-As rodadas 1, 3 e 4 mexem em save, então passam por revisão separada. A 1 convém vir antes de novas construções: cada sistema novo que usa a praça aumenta a conta.
+As rodadas 1, 3 e 4 mexem em save, então passam por revisão separada. A 3 é a maior e a que mais muda o jogo; vem antes da semente porque dá pra balancear com o lugar parado.
 
-## Decisões do Jean
+## Em aberto
 
-1. **Tirar a base de pedra da árvore?** Recomendo sim. Com ela, a praça nova fica apertada.
-2. **Plantar em qualquer lugar bom, ou só em zonas marcadas?** Recomendo qualquer lugar, com um sugerido.
-3. **As casas do começo nascem sozinhas em volta?** Recomendo sim. O jogador põe só árvore, poço e mural.
-4. **Escolher o lugar em toda ilha?** Recomendo sim, menos na introdutória.
+- As seis propostas da tabela lá em cima, com a opinião do GPTÉCO.
+- 18 m de diâmetro e braseiros mantidos no chão, se ninguém for contra.
 
-Se ele não disser o contrário: 18 m de diâmetro, material trazido pra perto quando faltar e braseiros mantidos no chão.
-
-**Pergunta pro teste:** quem abre uma partida nova planta a árvore em menos de um minuto, sem medo de escolher errado?
+**Pergunta pro teste:** quem abre uma partida nova planta a árvore em menos de um minuto e sabe o que construir primeiro?
 
 ## Pesquisa (26 dez)
 
 - **Timberborn:** começou com lugar fixo. O pedido pra escolher o lugar do centro juntou 135 votos, com quem defendia rejogar a mesma ilha de outro jeito e quem temia mexer na dificuldade. Também sugeriram um prédio fantasma mostrando um bom começo ([pedido no site de sugestões](https://timberborn.featureupvote.com/suggestions/217057/comment/317188)). O começo livre existe hoje como prêmio de mapa concluído ([notas da 1.1](https://gogdb.org/product/1711765822/releasenotes)).
 - **Farthest Frontier:** o jogador escolhe onde pôr o centro, e o guia oficial manda olhar os recursos em volta ([guia](https://www.farthestfrontier.com/about/basics)). Num fórum, um jogador conta que errava sempre o lugar, ficava sem recursos e abriu umas 30 partidas numa semana testando ([Steam](https://steamcommunity.com/app/1044720/discussions/0/4029096934184778623)). Outro reclama de ter que fundar a vila só pra enxergar o mapa ([fórum da Crate](https://forums.crateentertainment.com/t/need-to-show-full-map-before-placing-towncenter-having-to-suicide-scout-and-explore-potential-maps-is-a-pointless-timesink/121871)).
-- **O que isso muda aqui:** ilha toda à vista antes de plantar, lugar sugerido e material garantido.
+- **O que isso muda aqui:** a região fixa e testada do Jean evita os dois problemas, o de escolher mal e o de precisar explorar antes. Perde a graça de rejogar a mesma ilha noutro canto, que era o pedido do Timberborn.
 - São poucos relatos, lidos em resumo. Não achei fonte boa sobre a escolha do centro em Black & White 2.
