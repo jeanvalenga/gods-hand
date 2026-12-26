@@ -277,7 +277,8 @@ func montar_cartao(coluna: Control, c: String) -> void:
 	foto.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	moldura.add_child(foto)
 	coluna.add_child(texto(vila.tr(ficha.predio), "TituloPagina"))
-	coluna.add_child(paragrafo(vila.tr("SABER_" + c.to_upper()), "TextoPagina"))
+	var chave := "SABER_" + c.to_upper()
+	coluna.add_child(paragrafo(vila.tr(chave), "TextoPagina"))
 	var estado := paragrafo("")
 	coluna.add_child(estado)
 	var aprender := Button.new()

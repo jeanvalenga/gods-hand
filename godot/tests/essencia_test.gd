@@ -309,6 +309,23 @@ func testar_casa() -> void:
 	conferir(p.aberto() and not v.oficios.painel.aberto(), "Clicar no prédio abre o painel dele")
 	clicar(v, tela)
 	conferir(not p.aberto(), "Clicar de novo fecha")
+	var em_volta := 0
+	var pega_fora := 0
+	for i in 40:
+		var fora: Vector3 = v.solo_em(o.modelo.position + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 40.0) * 2.55)
+		if v.construcao.mira_no_lote(v.oficios.casa, 2.6, false, fora) == null:
+			continue
+		em_volta += 1
+		var visto := v.camera.unproject_position(fora) as Vector2
+		var olho: Vector3 = v.camera.project_ray_origin(visto)
+		var ate: Vector3 = fora + (fora - olho).normalized() * 0.3
+		var toca: bool = o.modelo.find_children("*", "MeshInstance3D", true, false).any(func(m):
+			return not m.mesh.generate_triangle_mesh().intersect_segment(m.to_local(olho), m.to_local(ate)).is_empty())
+		if v.oficios.na_casa(fora) != toca:
+			pega_fora = 99
+		elif not toca:
+			pega_fora += 1
+	conferir(em_volta > 20 and pega_fora in range(1, 40), "O clique vale no prédio, não no chão encostado (%d de %d livres)" % [pega_fora, em_volta])
 	p.abrir()
 	v.oficios.painel.abrir()
 	conferir(not p.aberto() and v.oficios.painel.aberto(), "Mural e Casa não ficam abertos juntos")
@@ -489,6 +506,7 @@ func testar_save_antigo() -> void:
 	d = gravar_e_ler(antigo(Arquivo.capturar(v)))
 	w = await ilha(3)
 	Arquivo.restaurar(w, d)
+	conferir(not w.som.sons.has("vitoria"), "Save antigo não toca a vitória na tela inicial")
 	conferir(w.deus.essencia == 50 and "gente_30" not in w.essencia.cumpridos(), "Recebe o que já fez: 50 (%d, %s)" % [w.deus.essencia, w.essencia.cumpridos()])
 	conferir(w.essencia.recados.size() == 2 and w.essencia.recados[0] == tr("ESSENCIA_VARIOS") % [6, 50], "Num recado só (%s)" % [w.essencia.recados])
 	w.essencia.conferir()

@@ -45,6 +45,9 @@ var marco: Node3D
 var painel
 var gestao
 var casa: Node3D
+# As faces do prédio da Casa, pra o clique valer só em cima dela, e não na rua encostada.
+var faces_da_casa: TriangleMesh
+var casa_das_faces: Node3D
 var espera := preload("res://espera_de_dica.gd").new()
 
 func _init(vila: Node3D) -> void:
@@ -247,6 +250,7 @@ func pode_gerir() -> bool:
 func fechar_casa() -> void:
 	gestao.fechar()
 	casa = null
+	casa_das_faces = null
 
 func disponivel(m) -> bool:
 	return m.corpo != v.segurado and m.corpo != v.tutu.carga and m.corpo not in v.voos
@@ -440,7 +444,20 @@ func na_casa(chao: Variant) -> bool:
 	if casa == null or chao == null:
 		return false
 	var c = v.construcao
-	return c.mira_no_lote(casa, c.fichas[CASA].raio, false, chao) != null and c.predio_no_raio(chao) == casa
+	return c.mira_no_lote(casa, c.fichas[CASA].raio, false, chao) != null and c.predio_no_raio(chao) == casa and no_modelo(chao)
+
+func no_modelo(chao: Vector3) -> bool:
+	if casa_das_faces != casa:
+		casa_das_faces = casa
+		var todas := PackedVector3Array()
+		for parte: MeshInstance3D in casa.find_children("*", "MeshInstance3D", true, false):
+			todas.append_array((casa.global_transform.affine_inverse() * parte.global_transform) * parte.mesh.get_faces())
+		faces_da_casa = TriangleMesh.new()
+		faces_da_casa.create_from_faces(todas)
+	var olho := casa.to_local(v.camera.global_position)
+	# Passa um pouco do chão: o ponto apontado pode cair bem na base.
+	var fim := casa.to_local(chao)
+	return not faces_da_casa.intersect_segment(olho, fim + (fim - olho).normalized() * 0.3).is_empty()
 
 # Texto do que está sob a mão livre: o marco, ou o ofício do aldeão apontado.
 func dica(chao: Variant, corpo: Node3D, cursor: Vector2, dt: float) -> String:

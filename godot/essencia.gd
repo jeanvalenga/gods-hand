@@ -82,7 +82,7 @@ func acontecer(marco: String) -> void:
 	if marco not in cumpridos():
 		ganhar([marco])
 
-func ganhar(marcos: Array) -> void:
+func ganhar(marcos: Array, calado := false) -> void:
 	if marcos.is_empty() or not liberada():
 		return
 	var antes: int = v.deus.essencia
@@ -93,7 +93,8 @@ func ganhar(marcos: Array) -> void:
 		soma += valor(m)
 	v.deus.essencia += soma
 	ganhou_em = v.tempo
-	v.som.tocar("vitoria")
+	if not calado:
+		v.som.tocar("vitoria")
 	# Vários de uma vez (save de antes da Essência): um recado só.
 	if marcos.size() > 2:
 		avisar(v.tr("ESSENCIA_VARIOS") % [marcos.size(), soma])
@@ -107,7 +108,8 @@ func ganhar(marcos: Array) -> void:
 func nome(marco: String) -> String:
 	if GENTE.has(marco):
 		return v.tr("MARCO_GENTE") % GENTE[marco]
-	var texto: String = v.tr("MARCO_" + marco.to_upper())
+	var chave := "MARCO_" + marco.to_upper()
+	var texto: String = v.tr(chave)
 	if marco == "casas":
 		return texto % CASAS
 	if marco == "cidade":
@@ -116,6 +118,7 @@ func nome(marco: String) -> String:
 	return texto
 
 # Save de antes da Essência: o que a vila já provou ter feito. Vila (nível 1) já teve 25 moradores e Cidade, 40.
+# Sem som: o save abre com a tela inicial na frente.
 func reconhecer() -> void:
 	var nivel: int = v.cidade.nivel
 	var campos: Array = v.campos.lista
@@ -124,7 +127,7 @@ func reconhecer() -> void:
 		"milagre": v.lume > v.LUME.find("Chuva") or v.brasa > v.BRASA.find("Fogo") or not v.milagres.chuvas.is_empty(),
 		"gente_20": nivel >= 1, "gente_25": nivel >= 1, "gente_30": nivel >= 2,
 	}
-	ganhar(MARCOS.keys().filter(func(m): return m not in cumpridos() and (fez.get(m, false) or cumpriu(m))))
+	ganhar(MARCOS.keys().filter(func(m): return m not in cumpridos() and (fez.get(m, false) or cumpriu(m))), true)
 
 # --- Aprender -----------------------------------------------------------------------------------------
 

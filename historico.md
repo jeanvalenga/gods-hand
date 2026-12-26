@@ -22,6 +22,8 @@ Os 40 da Casa de Ofícios caem junto dos 25 moradores, a mesma hora em que o + d
 
 **Preço da Casa em material:** 14 madeiras e 8 pedras, entre o celeiro (12 e 4) e o templo (20 e 12). **Modelo:** 7.360 triângulos, num lote um pouco menor que o do celeiro, feito com as pedras, tábuas e telhas dos vizinhos e comparado com casa, celeiro e armazém de dia e de noite.
 
+**Revisão separada:** aprovada na primeira volta, sem 🔴. Dois 🟡 corrigidos: o clique da Casa pegava a rua encostada (agora testa as faces do modelo, `oficios.no_modelo`), e save antigo tocava a vitória na tela inicial. Simulou 830 trocas de ofício em 2.553 s sem perder carga nem prender ninguém.
+
 ## Quarta vaga por campo (25 dez)
 
 Aprovada pelo Jean. Pelo Claude, sem revisão separada, save igual.

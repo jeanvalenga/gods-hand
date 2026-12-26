@@ -403,7 +403,7 @@ CASA_DE_OFICIOS_DICA,Casa de Ofícios  •  clique pra dar e trocar ofícios
 CASA_TEXTO,O + dá o ofício a um adulto livre. Sem ninguém livre você escolhe de qual ofício ele sai.
 CASA_DE_ONDE,Ninguém livre. Escolha de qual ofício sai um pra virar %s.
 CASA_DE_ONDE_PAR,Nenhum adulto livre tem par possível. Escolha de qual ofício sai um pra virar %s.
-CASA_TROCOU,Pronto: um %s virou %s.
+CASA_TROCOU,"Pronto: menos um %s, mais um %s."
 CASA_NINGUEM,Não há de onde tirar ninguém agora.
 CASA_TIRAR,Tirar daqui
 CASA_CHEGA,Concluir

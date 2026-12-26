@@ -559,7 +559,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ESS-05 | Com 40 de Essência → Aprender acende; aprendeu, some 40 e a Casa aparece em Construir, aba Vila | Auto OK 26/12 (essencia_test) | |
 | ESS-06 | Chegar aos 40 de Essência jogando normal → lá pelos 25 moradores (uns 24 min) | Não conferido | Simulação: 24,3 min. Dizer se demora |
 | ESS-07 | Erguer a Casa de Ofícios → só uma por cidade; perto das casas e do celeiro parece do mesmo jogo | Auto OK 26/12 (essencia_test); imagens da nuvem OK | Conferir na tela |
-| ESS-08 | Clicar na Casa → painel com todos os ofícios; + dá a um livre | Auto OK 26/12 (essencia_test) | |
+| ESS-08 | Clicar na Casa → painel com todos os ofícios; + dá a um livre. Clicar na rua encostada nela puxa a estrada, sem abrir o painel | Auto OK 26/12 (essencia_test) | |
 | ESS-09 | Sem ninguém livre, + e depois "Tirar daqui" em outro ofício → um troca; quem leva carga entrega antes | Auto OK 26/12 (essencia_test) | |
 | ESS-10 | Demolir a Casa com o painel aberto → fecha; dá pra erguer outra sem pagar Essência | Auto OK 26/12 (essencia_test) | |
 | ESS-11 | Salvar e abrir → mesma Essência, marcos e conhecimento; nada paga de novo | Auto OK 26/12 (essencia_test) | |
