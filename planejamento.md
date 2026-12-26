@@ -308,6 +308,40 @@ Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 d
 - **Mural:** continua com a vila e com quantos há em cada ofício. O + de 25 moradores saiu.
 - **Demolir a Casa** tira o painel e mantém o conhecimento: dá pra construir outra sem pagar Essência de novo.
 
+### Praça nova e começo do zero (26 dez)
+
+Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **Só a rodada 1 está pronta** (o código da praça, sem mudar nada no jogo).
+
+**Plantar a árvore**
+
+- Partida nova começa com a semente da Árvore dos Desejos na mão. Onde ela é plantada vira o centro da vila.
+- Ela só pode ser plantada numa **região fixa de 40 m de diâmetro**, em toda ilha. Antes de plantar, o jogador vê a **prévia da praça** no chão.
+- **Qualquer ponto da região tem de dar terreno pra vila crescer.** Cada ilha é testada antes de entrar no jogo.
+- **Até plantar, o mundo espera:** moradores sentados no chão, o dia não escurece, ninguém sente fome e nada anda.
+- **Saves antigos ficam com a praça de hoje.**
+
+**A praça**
+
+- Redonda, de 18 m, com calçamento irregular emendado na grama. Nenhuma rua no começo: a estrada sai de qualquer direção.
+- A base de pedra da árvore sai. O resto do modelo fica igual.
+- O mosaico acompanha o alinhamento (Aurora e Eclipse).
+- **Assinatura visual do começo de cada ilha:** a semente faz a árvore crescer do chão, as raízes aparecem e o calçamento surge em volta.
+
+**Começar do zero**
+
+- **Nada nasce pronto:** nem casa, nem armazém, nem celeiro. Poço e mural são postos pelo jogador.
+- **Kit de toda ilha:** 60 madeiras, 16 pedras e 100 de comida, em pilhas que aparecem com a árvore. **Ficam lá até serem gastas**, e o jogador escolhe em quê.
+- **Ofícios:** 11 com profissão e 5 livres, a divisão de hoje (`oficios.repartir`). Na **ilha tutorial, todos começam livres**, pra ensinar.
+- **Primeira noite:** cansaço normal. Dormir na praça já é a consequência.
+- **Árvore dos Desejos:** um dia de carência antes do primeiro pedido.
+
+**O começo não pode travar** (exigência da rodada 3, cada linha com teste):
+
+- Sem armazém, o lenhador corta e deixa a madeira em pilha no chão.
+- Sem celeiro, o agricultor colhe e deixa a comida em pilha no chão.
+- A comida inicial conta pra gravidez, pra fome e pros desejos.
+- Quem gastar a madeira toda antes do armazém ainda consegue seguir a partida.
+
 ### Deus e cidades
 
 Preparar desde já os sistemas para várias cidades, implementando só o necessário para os sistemas atuais.

@@ -29,7 +29,7 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 
 - [Como fazer a vila gerar histórias sozinha?](10-historias-emergentes.md)
 - [Árvore dos Desejos na praça](24-arvore-dos-desejos.md) · aprovada em 25 dez, no jogo; Árvore do Eclipse e rezador ficam pro futuro
-- [Nova praça: a vila nasce onde a árvore é plantada](25-praca-nova.md) · em discussão, base decidida pelo Jean em 26 dez, espera a opinião do GPTÉCO
+- [Nova praça: a vila nasce onde a árvore é plantada](25-praca-nova.md) · aprovada em 26 dez, regras no [planejamento](../planejamento.md#praça-nova-e-começo-do-zero-26-dez); rodada 1 de 5 pronta, sem mudar o jogo
 - [Relógio Solar Divino: mexer no horário com a mão](16-relogio-solar-divino.md) · ideia futura, depois do sono da Fase 4
 - [Decorações urbanas e luz da noite](17-decoracoes-urbanas.md) · ideia futura, depois da Fase 3
 - [Varredura do jogo: código, desempenho e modelos](21-varredura-codigo-e-modelos.md) · aprovada em 22 dez, andamento no [backlog](../backlog.md)

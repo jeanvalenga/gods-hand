@@ -1,6 +1,6 @@
 # 25 · Nova praça: a vila nasce onde a árvore é plantada
 
-**Em discussão, nada implementado.** Proposta trazida pelo Jean em 26 dez, com duas artes do GPTÉCO (vista de cima e perspectiva). Analisado sobre a 7078301. O Jean vai ouvir o GPTÉCO antes de mandar começar.
+**Aprovada em 26 dez**, com as cinco rodadas nesta ordem. Regras fechadas no [planejamento](../planejamento.md#praça-nova-e-começo-do-zero-26-dez); aqui ficam o estudo e as medidas. Proposta trazida pelo Jean, com duas artes do GPTÉCO (vista de cima e perspectiva), analisada sobre a 7078301. **Rodada 1 pronta.**
 
 ## Decidido pelo Jean (26 dez)
 
@@ -11,15 +11,17 @@
 5. **Pilhas grátis de madeira, pedra e comida**, em boa quantidade, aparecem junto com a árvore, em toda ilha.
 6. **Até plantar, o mundo espera:** moradores sentados no chão, o dia não escurece, ninguém sente fome e nada anda.
 
-## Proposto pelo Claude, ainda não decidido
+## Propostas do Claude, aprovadas com ajustes (26 dez)
 
-| O quê | Proposta | Por quê |
+| O quê | Decidido | Por quê |
 |---|---|---|
-| Região | Círculo de uns 40 m, escolhido e testado antes em cada ilha | A praça de 18 m cabe com folga e a árvore anda até 11 m pra cada lado do meio |
-| Kit | 60 madeiras, 16 pedras, 100 de comida | Paga o começo inteiro ([conta](#4-começar-do-zero)) |
-| Sem celeiro | Os moradores comem da pilha no chão | Senão passam fome com comida do lado |
-| Sem armazém | Construtor pega direto das pilhas | Já funciona assim hoje |
+| Região | Círculo de 40 m, testado antes em cada ilha. **Ajuste:** prévia visual da praça antes de plantar, e terreno pra vila crescer em qualquer ponto permitido | A praça de 18 m cabe com folga e a árvore anda até 11 m pra cada lado do meio |
+| Kit | 60 madeiras, 16 pedras, 100 de comida. **Ajuste:** as pilhas ficam até serem gastas, e o jogador escolhe em quê | Paga o começo inteiro ([conta](#4-começar-do-zero)) |
+| Sem celeiro | Os moradores comem da pilha no chão, e ela conta pra gravidez, fome e desejos. **Ajuste:** o agricultor produz pilha no chão | Senão passam fome com comida do lado |
+| Sem armazém | Construtor pega direto das pilhas, como hoje. **Ajuste:** o lenhador produz pilha no chão | Gastar a madeira toda antes do armazém não pode travar a partida |
 | Árvore | Um dia de carência antes do primeiro pedido | Todo mundo começa sem casa, e ela pediria casa em 15 s |
+| Ofícios | **Ajuste:** 11 com profissão e 5 livres, como hoje. Na ilha tutorial, todos livres | Ensinar os ofícios |
+| Primeira noite | **Ajuste:** cansaço normal | Dormir na praça já é uma consequência leve |
 | Poço e mural | De graça, postos pelo jogador | São básicos e o mural é a porta dos ofícios |
 
 ## Conclusão
@@ -54,6 +56,8 @@ Cabe, porque quem passa dos lugares já senta na grama em volta (`lugar_em_volta
 **Região de 40 m:** testei a ilha a cada 4 m, com a praça de 18 m, desnível de até 1,5 m, metade do chão em 40 m boa pra construir, 8 árvores em 45 m e 2 pedras em 60 m. **O centro da vila de hoje passa em todos os pontos**, então a região da ilha 1 pode ser ali mesmo, com as árvores e pedras que já existem. Em outros cantos costuma faltar pedra: são só 6 na ilha, quase todas a oeste.
 
 ## 1. O que depende da praça de hoje
+
+*Levantamento de antes da rodada 1. As duas listas de forma e a maior parte dos lugares fixos já passam por `praca.gd`; o que sobrou está na [rodada 1](#rodada-1-pronta-26-dez).*
 
 **Só muda de endereço** (já usa `CENTRO`, giro de 0,55 rad ou `centro_da_praca()`): passeio e arredores, rede de caminhos, refugiados (`velhice.beira_da_vila`), Tutu desocupando lote, Recanto, árvore, sono e fome.
 
@@ -129,12 +133,12 @@ O serviço dessas obras soma uns 520 s de martelo, fora carregar. A primeira noi
 - **Já serve:** construtor buscar material em pilha solta (`suprimentos.fonte` olha armazéns e pilhas) e a mão levar pilha até a obra.
 - **Pilhas:** a de madeira e a de pedra guardam 16, a de trigo 35. O kit vira 4 de madeira, 1 de pedra e 3 de comida.
 - **Precisa mudar, armazém:** `armazens.inicial` e `$Deposito` são usados em avora, construcao, rotinas, oficios, madeira, mao, demolicao, celeiros, paisagem e arquivo. O estoque da cidade (4 madeiras e 2 pedras) mora dentro dele: passa a morar no primeiro armazém que o jogador erguer, e começa em zero.
-- **Sem armazém ninguém corta árvore nem busca pedra**, porque não há vaga pra guardar (`espaco_madeira`). Faz sentido como motivo pra construir, mas o jogo precisa dizer isso.
+- **Precisa mudar, corte sem armazém:** hoje ninguém corta árvore nem busca pedra sem vaga pra guardar (`espaco_madeira`). Sem armazém, o lenhador passa a deixar pilha no chão, e o agricultor também, sem celeiro (decidido).
 - **Precisa mudar, comida:** `celeiros.total` e `gastar` só enxergam celeiro. Passam a contar também as pilhas do kit, com o celeiro na frente. Quando ele ficar pronto, os livres levam a pilha pra dentro.
-- **Trigo caído vira comida só no kit?** Se valer pra qualquer pilha de trigo, o celeiro perde a função. Proponho só as do kit.
+- **Que trigo no chão vira comida?** As pilhas do kit e, sem celeiro, as do agricultor (decidido). Proposta pra rodada 3: com o celeiro pronto, só o kit que sobrou, senão o celeiro perde a função.
 - **Árvore dos Desejos:** o pedido de casa nasce com 15 s de vontade. Com a carência de um dia, ela espera. O tempo ignorado também só conta depois.
 - **Essência:** os marcos de primeiro prédio e de cinco casas saem logo no começo, umas 15 dos 100 pontos. Conferir se a Casa de Ofícios não chega cedo demais (hoje, uns 24 min).
-- **Ofícios:** 3 construtores no começo é pouco pra vila inteira. Livre ajuda em obra sem construtor, a 40%. Talvez valha começar com 5; medir.
+- **Ofícios:** começa como hoje, 11 com profissão (3 deles construtores) e 5 livres, que ajudam em obra sem construtor a 40%. Na ilha tutorial, todos livres.
 - **Poço e mural:** aba Vila, custo zero, uma de cada por cidade, fora do Livro da Criação e sem pagar marco de Essência. Até serem postos, o código tem que aceitar que não existam (o poço é procurado pelo nome em cinco arquivos).
 
 ## 5. Saves antigos e as duas praças
@@ -176,7 +180,7 @@ A troca do lugar pode ser simples: remontar a ilha com o centro escolhido, atrá
 
 | Risco | Como evitar |
 |---|---|
-| Gastar o kit em coisa errada e travar | Cortar árvore precisa de armazém. Se faltar madeira pra um e não houver nenhum, deixar a mão levar árvore direto pra obra, que já funciona. Testar esse caso |
+| Gastar o kit em coisa errada e travar | Sem armazém, o lenhador deixa pilha no chão; sem celeiro, o agricultor também. A mão levar árvore direto pra obra já funciona. Tem teste próprio na rodada 3 |
 | Primeira noite ruim com todos na rua | Carência da árvore e jogador automático medindo cansaço e fome no primeiro dia |
 | Começo lento demais ou balanceamento torto | Comparar tempo até 25 e 40 moradores com o de hoje, em três sementes. Diferença acima de 20%: mexer no kit |
 | Jogador não sabe o que fazer primeiro | Lume pede a primeira casa, o armazém e o celeiro, nessa ordem |
@@ -187,17 +191,30 @@ A troca do lugar pode ser simples: remontar a ilha com o centro escolhido, atrá
 
 Cada uma termina jogável, com teste próprio e as suítes do sistema tocado.
 
-1. **A praça vira peça única.** `praca.gd` com as duas formas e o centro guardado na cidade. O jogo fica idêntico. Pronto quando todas as suítes passam nos mapas 1, 2 e 3 sem mudar nenhum número.
+1. **A praça vira peça única. Pronta em 26 dez** ([detalhes](#rodada-1-pronta-26-dez)). `praca.gd` com as duas formas e o centro guardado na cidade. O jogo fica idêntico. Pronto quando todas as suítes passam nos mapas 1, 2 e 3 sem mudar nenhum número.
 2. **Praça redonda, no lugar de hoje.** Partida nova: árvore no meio, sem a base, sem ruas, calçamento novo e estrada saindo de qualquer direção. As construções do começo ainda nascem prontas. Pronto quando estradas saem em 36 direções sem vão e a vila de 160 passa um dia sem ninguém preso.
-3. **Começar do zero.** Nada pronto, pilhas grátis, comer e construir das pilhas, carência da árvore, poço e mural do jogador. Pronto quando um jogador automático vai do kit até 25 moradores em três sementes, e o save abre antes e depois do primeiro armazém e do primeiro celeiro.
-4. **Plantar a semente.** Região marcada, moradores sentados, mundo parado e chão aplainado. Pronto quando qualquer ponto da região passa no teste automático e nada anda antes de plantar.
-5. **O bonito.** Mosaico mudando com o alinhamento, animação de fundação e estradas com a mesma pedra. Fotos ao lado das casas antes de subir, pela regra de modelo novo.
+3. **Começar do zero.** Nada pronto, pilhas grátis, comer e construir das pilhas, carência da árvore, poço e mural do jogador. Pronto quando um jogador automático vai do kit até 25 moradores em três sementes, e o save abre antes e depois do primeiro armazém e do primeiro celeiro. **Exigências, cada uma com teste:** sem armazém o lenhador produz pilha no chão; sem celeiro o agricultor também; a comida inicial conta pra gravidez, fome e desejos; gastar toda a madeira do kit não trava a partida; as pilhas do kit não somem sozinhas.
+4. **Plantar a semente.** Região de 40 m marcada, prévia visual da praça, moradores sentados, mundo parado e chão aplainado. Pronto quando qualquer ponto da região passa no teste automático, com terreno pra vila crescer, e nada anda antes de plantar.
+5. **O bonito.** Mosaico mudando com o alinhamento, estradas com a mesma pedra e a **assinatura visual do começo de cada ilha:** a semente faz a árvore crescer do chão, as raízes aparecem e o calçamento surge em volta. Fotos ao lado das casas antes de subir, pela regra de modelo novo.
 
 As rodadas 1, 3 e 4 mexem em save, então passam por revisão separada. A 3 é a maior e a que mais muda o jogo; vem antes da semente porque dá pra balancear com o lugar parado.
 
+## Rodada 1, pronta (26 dez)
+
+**O que existe agora:** `godot/praca.gd`, guardada em `cidade.praca`. Responde tudo que depende da forma (dentro, margem, encosto da estrada, porta, tangente, contorno, células, assentos, volta, sorteio), pra quadrada (`Praca.do_mapa(mapa)`) e pra redonda (`Praca.redonda(centro, raio, giro)`). A redonda só roda na suíte: nenhuma partida a usa.
+
+**O jogo ficou idêntico.** Comparado com a d8f3509 nos mapas 1, 2 e 3 e em 5 saves de verdade (do mapa 2), com a mesma sorte: posições, chão, grade de caminhos, assentos, 6.000 pontos perguntando sobre a praça, 144 estradas e 12 minutos de jogo até o save. Nenhum byte de diferença. A praça desses mapas sai do número do mapa e não vai no save.
+
+**Já medido com a redonda de 18 m num descampado da ilha:** estradas em 36 rumos, saindo e chegando, sem vão e com os cantos na beira; 78 assentos, como na conta lá em cima.
+
+**Ficou pra depois, de propósito:**
+
+- Rodada 2: gravar centro, giro e raio no save do mapa 4; o lote redondo da árvore; a malha do piso; ilha sem a rua de pedra.
+- Rodada 3: a altura do centro da praça e do mural, que ainda é a do depósito.
+- Rodada 4: duas alturas fixas em `avora.gd`, a da vista da tecla 1 e a dos três primeiros aldeões.
+
 ## Em aberto
 
-- As seis propostas da tabela lá em cima, com a opinião do GPTÉCO.
 - 18 m de diâmetro e braseiros mantidos no chão, se ninguém for contra.
 
 **Pergunta pro teste:** quem abre uma partida nova planta a árvore em menos de um minuto e sabe o que construir primeiro?
