@@ -521,6 +521,13 @@ func testar_automatico() -> void:
 	a.mudar(Oficios.PEDREIRO, -50)
 	conferir(a.meta(Oficios.PEDREIRO) == 0, "Nem fica abaixo de zero")
 	a.mudar(Oficios.PEDREIRO, 5)
+	await process_frame
+	var larga: float = p.caixa.size.x
+	p.mostrar("oficios")
+	await process_frame
+	await process_frame
+	conferir(p.caixa.size.x < larga, "Voltar pra aba Ofícios encolhe o painel (%d, %d)" % [larga, p.caixa.size.x])
+	p.mostrar("automatico")
 	# Desligado não faz nada; ligado, só mexe em livre.
 	var antes := {}
 	for m in v.rotinas.moradores:

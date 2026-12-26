@@ -1834,14 +1834,20 @@ func quebrar_pedra(gente: Array[Morador]) -> void:
 	recolher_pilhas(gente, "pedra")
 	buscar_pedra(gente)
 
-# O livre só busca pedra quando falta pedreiro: a vila não tem nenhum, ou as obras pedem mais do que há guardado.
+# O livre só busca pedra quando falta pedreiro: a vila não tem nenhum, ou os que tem não dão conta do que as obras ainda
+# esperam e da reserva. Sem a reserva, dar o ofício ao primeiro deixaria a vila com menos pedra do que antes.
+const RESERVA_DE_PEDRA := 12
+
 func falta_pedreiro() -> bool:
 	if not moradores.any(func(m): return m.oficio == Oficios.PEDREIRO):
 		return true
-	var pedem := 0
+	var pedem := RESERVA_DE_PEDRA
 	for obra in vila.construcao.obras:
 		if obra.has("custo"):
 			pedem += obra.custo.get("pedra", 0) - obra.entregue.get("pedra", 0)
+	for m in moradores:
+		if m.frete.get("retirado", false) and m.frete.tipo == "pedra":
+			pedem -= m.frete.qtd
 	return pedem > vila.armazens.total("pedra")
 
 func buscar_pedra(gente: Array[Morador]) -> void:

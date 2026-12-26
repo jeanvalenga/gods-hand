@@ -180,6 +180,7 @@ func mostrar(aba: String) -> void:
 
 # Do tamanho do que mostra, crescendo do meio da tela pros dois lados.
 func centrar() -> void:
+	caixa.offset_right = caixa.offset_left
 	caixa.offset_top = 0
 	caixa.offset_bottom = 0
 

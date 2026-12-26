@@ -316,7 +316,7 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 
 - Existe desde o começo. Soltar o aldeão numa pedra, com a mão parada, dá o ofício, como o lenhador na árvore. As regras são as dos outros: trocável, sem aviso, prévia antes de soltar, arremesso não muda, idoso larga.
 - Junta pilha de pedra e quebra as pedras soltas da ilha. Sem pedra ou sem vaga no armazém, ajuda como livre.
-- **O livre só busca pedra quando falta pedreiro:** a vila não tem nenhum, ou as obras pedem mais pedra do que há guardada.
+- **O livre só busca pedra quando falta pedreiro:** a vila não tem nenhum, ou há menos guardado do que as obras ainda pedem mais uma reserva de 12. Sem a reserva, dar o ofício a um só deixaria a vila com menos pedra do que sem pedreiro.
 - A partida nova continua com 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores e 5 livres: pedreiro, só se o jogador der.
 - Lenço azulado na cabeça, aura cinza em hexágono.
 

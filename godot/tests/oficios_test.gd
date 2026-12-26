@@ -577,7 +577,7 @@ func testar_pedreiro() -> void:
 	soltar_parado(v, m, onde)
 	conferir(m.oficio == Oficios.PEDREIRO, "Solto com calma: pedreiro")
 	# Só eles quebram pedra; o livre deixa.
-	v.cidade.estoque.pedra = 0
+	v.cidade.estoque.pedra = v.rotinas.RESERVA_DE_PEDRA
 	v.cidade.estoque.madeira = 100
 	todos(v, "")
 	for i in 2:
@@ -593,12 +593,14 @@ func testar_pedreiro() -> void:
 					deles += 1
 				else:
 					outros += 1
-	conferir(deles > 0 and outros == 0 and v.cidade.estoque.pedra >= 6, "Dois pedreiros trazem pedra e os livres não (%d)" % v.cidade.estoque.pedra)
+	conferir(deles > 0 and outros == 0 and v.cidade.estoque.pedra >= v.rotinas.RESERVA_DE_PEDRA + 6, "Dois pedreiros trazem pedra e os livres não (%d)" % v.cidade.estoque.pedra)
 	# Pilha de pedra no chão: também é dele.
 	var pilha: Node3D = v.lenha.criar(chao(v, v.construcao.cidade(30, 4)), 3, false, "pedra")
 	parados(v)
 	conferir(andar(v, 90.0, func(): return v.rotinas.moradores.any(func(k): return k.fonte == pilha and k.oficio == Oficios.PEDREIRO)), "E junta a pilha de pedra")
-	# Obra pedindo mais pedra do que há: os livres ajudam.
+	# Abaixo da reserva, ou obra pedindo mais pedra do que há: os livres ajudam.
+	v.cidade.estoque.pedra = v.rotinas.RESERVA_DE_PEDRA - 1
+	conferir(v.rotinas.falta_pedreiro(), "Um pedreiro só não deixa a vila sem pedra: abaixo da reserva, o livre busca")
 	v.cidade.estoque.pedra = 20
 	obra(v, "Totem")
 	v.cidade.estoque.pedra = 0
@@ -606,6 +608,10 @@ func testar_pedreiro() -> void:
 	conferir(v.rotinas.falta_pedreiro() and andar(v, 60.0, func(): return v.rotinas.moradores.any(func(k): return k.oficio == "" and k.fonte in v.rotinas.reservas and k.tipo == "pedra")), "Obra sem pedra: o livre também busca")
 	v.cidade.estoque.pedra = 50
 	conferir(not v.rotinas.falta_pedreiro(), "Com pedra guardada, não")
+	v.cidade.estoque.pedra = 14
+	v.rotinas.moradores[5].frete = {tipo = "pedra", qtd = 4, retirado = true}
+	conferir(not v.rotinas.falta_pedreiro(), "A pedra que já vai pra obra conta")
+	v.rotinas.moradores[5].frete = {}
 	# Velho larga o ofício.
 	v.velhice.envelhecer(m)
 	conferir(m.oficio == "" and not v.oficios.pode(m, Oficios.PEDREIRO), "Idoso larga a pedra")
