@@ -157,9 +157,11 @@ func atualizar(dt: float, velocidade: float, carregando: bool) -> void:
 	var mastigar := intensidade * absf(sin(progresso * TAU * 3)) if gesto == "comer" else 0.0
 	var salto := absf(sin(progresso * TAU)) * (0.85 if gesto == "comer" else 0.65 * feliz)
 
-	tronco.position.y = 0.04 + 0.21 * absf(passo) + salto
-	tronco.rotation.z = passo * 0.075
-	tronco.scale.y = 1.0 + respirar * 0.012 - susto * 0.23
+	# A pose em pé escreve cada peça inteira, todo quadro. As do recanto giram as mesmas peças em todos os eixos: um eixo
+	# que ficasse de fora aqui guardaria o giro do sono depois de ele levantar.
+	tronco.position = Vector3(0, 0.04 + 0.21 * absf(passo) + salto, 0)
+	tronco.rotation = Vector3(0, 0, passo * 0.075)
+	tronco.scale = Vector3(1, 1.0 + respirar * 0.012 - susto * 0.23, 1)
 	var torcao := passo * (1.0 - levantar)
 	coluna.ossos.set_bone_pose_rotation(0, Quaternion(Vector3.UP, -0.10 * torcao))
 	coluna.ossos.set_bone_pose_rotation(1, Quaternion.from_euler(Vector3(0.07 * passada + respirar * 0.02, 0.15 * torcao, 0)))
@@ -176,14 +178,15 @@ func atualizar(dt: float, velocidade: float, carregando: bool) -> void:
 		var rig := auriculares[i].ossos
 		rig.set_bone_pose_rotation(1, dobra)
 		rig.set_bone_pose_rotation(2, Quaternion(Vector3.FORWARD, lado * (0.15 * pulso + 0.16 * susto)))
-	cabeca.rotation.x = olhar.x + respirar * 0.05 + susto * 0.4 + mastigar * 0.3 + feliz * sin(progresso * TAU * 3) * 0.32
-	cabeca.rotation.y = olhar.y + sin(tempo * 1.6) * 0.1 + susto * sin(progresso * TAU * 3) * 0.48
+	cabeca.rotation = Vector3(
+		olhar.x + respirar * 0.05 + susto * 0.4 + mastigar * 0.3 + feliz * sin(progresso * TAU * 3) * 0.32,
+		olhar.y + sin(tempo * 1.6) * 0.1 + susto * sin(progresso * TAU * 3) * 0.48, 0)
 	boca.scale.y = 1.0 + feliz + mastigar * 1.5 - susto * 0.4
 	for i in 2:
 		var lado := -1.0 if i == 0 else 1.0
 		pernas[i].position = coluna.deformacao(0) * quadril[i]
 		bracos[i].position = peito * ombros[i]
-		pernas[i].rotation.x = lado * passo
+		pernas[i].rotation = Vector3(lado * passo, 0, 0)
 		var flexao := maxf(0, -lado * cos(fase)) * passada
 		joelhos[i].dobrar(0.78 * flexao, -lado * passo - 0.55 * flexao)
 		var dobra := (0.18 + 0.34 * maxf(0, lado * passo) + 0.08 * respirar) * (1.0 - levantar)
@@ -200,8 +203,6 @@ func atualizar_pose(dt: float, respirar: float) -> void:
 	if peso <= 0.0:
 		if mostrada != "":
 			mostrada = ""
-			tronco.basis = Basis.from_scale(tronco.scale)
-			tronco.position = Vector3(0, tronco.position.y, 0)
 			for olho in olhos:
 				olho.scale = Vector3.ONE
 				olho.visible = true
