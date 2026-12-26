@@ -200,6 +200,7 @@ func testar() -> void:
 	await testar_estagios()
 	await testar_mao()
 	await testar_mira()
+	await testar_mira_de_outro()
 	await testar_esgotada()
 	await testar_copiar_obra()
 	await testar_laje()
@@ -639,6 +640,48 @@ func testar_mira() -> void:
 	soltar_com_clique(v, n, longe, v.camera.unproject_position(longe))
 	conferir(o.entregue.madeira == 0 and n in v.rotinas.reservas and v.mao_vazia(), "Fora da obra a árvore só cai no chão")
 	v.queue_free()
+
+# Revisão separada, 26 dez: a obra de trás não rouba o que foi solto num armazém, no Tutu ou longe dela.
+func testar_mira_de_outro() -> void:
+	for caso in ["armazém", "tutu", "longe"]:
+		var v = await ilha()
+		v.ciclo.hora = 1100.0
+		var r = v.rotinas
+		var o = iniciar(v)
+		v.distancia = 25.0
+		v.giro = 0.0
+		v.inclinacao = 0.35 if caso == "tutu" else 0.6
+		var solo: Vector3 = v.solo_em(o.alvo + Vector3(0, 0, o.lote.size.y * 0.5 + (0.7 if caso == "tutu" else 3.0)))
+		var n: Node3D = r.reservas.keys().filter(func(q): return not q.scene_file_path.ends_with("/pedra.glb"))[0]
+		var antes: int = r.estoque.madeira
+		if caso == "armazém":
+			solo = v.armazens.inicial.position
+			# A obra do outro lado do armazém, na linha da câmera.
+			var atras := Vector2(solo.x, solo.z - 7.0)
+			o.lote = Rect2(atras - o.lote.size * 0.5, o.lote.size)
+			o.alvo = Vector3(atras.x, solo.y, atras.y)
+		elif caso == "tutu":
+			v.tutu.espera = 9999.0
+			v.tutu.corpo.position = solo
+		v.alvo = solo
+		v.atualizar_camera()
+		segurar(v, n)
+		v.clique = Vector2(-99, -99)
+		v.mao.anterior = n
+		# O objeto desenhado alto o bastante pra cobrir a obra de trás na tela.
+		var raio: Vector3 = v.camera.global_position.direction_to(o.alvo)
+		n.position = v.camera.global_position + raio * v.camera.global_position.distance_to(o.alvo) * 0.85
+		conferir(v.suprimentos.obra_na_mira(n, r.plano(solo)) == null, "Obra atrás não pega o que foi solto em outro lugar (%s)" % caso)
+		if caso == "armazém":
+			v.largar(solo)
+			for i in 200:
+				if v.voos.is_empty():
+					break
+				v.atualizar_voos(1.0 / 60)
+				await physics_frame
+			conferir(r.estoque.madeira == antes + 4 and o.entregue.madeira == 0, "E o armazém recebe as quatro")
+		v.queue_free()
+		await process_frame
 
 # Jean, 26 dez: a árvore cortada até o fim ficava de pé, com cara de inteira e sem madeira. Agora ela cai e some, e a
 # pedra afunda. Nos saves de antes, as que tinham ficado não voltam.
