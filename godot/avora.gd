@@ -703,6 +703,22 @@ func chao_de_arvore(ponto: Vector3, ignorar: Node3D = null) -> bool:
 
 const FONTES = ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]
 
+# Pedras a mais da partida nova (Jean, 26 dez): o dobro das seis da cena. São da ilha, com caminho a pé, e a mais de 38 m do
+# centro, fora da região de plantar da praça nova (ideia 25). Save antigo traz as dele. x, z e tamanho.
+const PEDRAS_A_MAIS := [Vector3(34.4, 49.6, 0.66), Vector3(18.7, -14.3, 0.58), Vector3(-30.2, 38.8, 0.74), Vector3(44.6, 26.5, 0.62), Vector3(-14.3, -32.4, 0.78), Vector3(16.3, 61.8, 0.54)]
+
+func espalhar_pedras() -> void:
+	for i in PEDRAS_A_MAIS.size():
+		var p: Vector3 = PEDRAS_A_MAIS[i]
+		var pedra: Node3D = preload("res://modelos/pedra.glb").instantiate()
+		pedra.name = "PedraNova%d" % (i + 1)
+		add_child(pedra)
+		pedra.basis = Basis.from_euler(Vector3(0.5 * i, 1.7 * i, 0.3 * i)).scaled(Vector3.ONE * p.z)
+		pedra.position = solo_em(Vector3(p.x, 0, p.y))
+		registrar(pedra)
+		apoiar_pedra(pedra)
+		rotinas.reservas[pedra] = 20
+
 # Árvores e pedras que começam na praça, numa rua ou colada numa construção
 # vão para a grama livre mais próxima.
 func realocar_fontes() -> void:
