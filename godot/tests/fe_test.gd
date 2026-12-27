@@ -5,6 +5,7 @@ extends SceneTree
 var falhas := 0
 
 func _initialize() -> void:
+	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; do zero é o caso `fe` da comeco_test
 	executar.call_deferred()
 
 func conferir(ok: bool, nome: String) -> void:

@@ -284,6 +284,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | PRA-14 | Primeiro dia → a árvore não pede nada; depois dele, volta a pedir | Auto OK 27/12 (comeco_test) | |
 | PRA-15 | Salvar e abrir antes e depois do primeiro armazém e do primeiro celeiro → tudo igual | Auto OK 27/12 (comeco_test) | |
 | PRA-16 | Demolir o único celeiro cheio → a comida fica em pilhas no chão | Auto OK 27/12 (comeco_test) | |
+| PRA-17 | Começo sem templo → a fé junta sozinha até 80 e dá pra fazer a primeira chuva cedo | Auto OK 27/12 (comeco_test, caso `fe`) | |
 
 ## Milagres
 

@@ -292,6 +292,7 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 **Depois da praça nova e do ajuste da fé, uma rodada de limpeza** resolve só os 10 a 15 que dá pra notar jogando, família e save primeiro ([plano](planejamento.md#ordem-geral), Jean, 26 dez). O resto espera o balanceamento.
 
+- [ ] 🟡 **Ímã da casa passa dos 3 m por dentro da quina** (GPTÉCO, revisão da 1555991, 27 dez, `fileira.gd:246-253`). **Entra na rodada de limpeza: dá pra notar jogando.** Com o mouse a 30 cm do vértice, o molde verde pula 3,61 m em 90°, 4,46 m em 110° e 5,20 m em 120°. Correção dele: conferir a distância até a fileira depois do recorte.
 - [ ] 🟡 **Primeiro celeiro pronto com o kit já comido e só trigo colhido no chão** (Claude, revisão da rodada 3 da praça, 27 dez, `celeiros.sentir_fome`): a comida que vale cai a zero e a crise abre até o primeiro agricultor entregar, uns 15 a 30 s. Raro: a vila come o colhido antes do kit.
 - [ ] 🔵 **Kit nas costas vira feixe do campo** (mesma revisão, `campos.devolver`): quem leva comida do kit e não acha celeiro que aceite devolve ao campo como colheita. Nenhuma comida some.
 - [ ] 🔵 **Demolir e refazer o celeiro rende bondade** (mesma revisão, `colheita_mao.gd:138`): menos de 1% em 8 vezes, perdendo metade do material em cada.

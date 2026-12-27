@@ -193,7 +193,7 @@ Cada uma termina jogável, com teste próprio e as suítes do sistema tocado.
 
 1. **A praça vira peça única. Pronta em 26 dez** ([detalhes](#rodada-1-pronta-26-dez)). `praca.gd` com as duas formas e o centro guardado na cidade. O jogo fica idêntico. Pronto quando todas as suítes passam nos mapas 1, 2 e 3 sem mudar nenhum número.
 2. **Praça redonda, no lugar de hoje. Pronta em 26 dez** ([detalhes](#rodada-2-pronta-26-dez)). Partida nova: árvore no meio, sem a base, sem ruas, calçamento novo e estrada saindo de qualquer direção. As construções do começo ainda nascem prontas. Pronto quando estradas saem em 36 direções sem vão e a vila de 160 passa um dia sem ninguém preso.
-3. **Começar do zero. Pronta em 27 dez** ([detalhes](#rodada-3-pronta-27-dez)), esperando o ok do Jean pra main. Nada pronto, pilhas grátis, comer e construir das pilhas, carência da árvore, poço e mural do jogador. Pronto quando um jogador automático vai do kit até 25 moradores em três sementes, e o save abre antes e depois do primeiro armazém e do primeiro celeiro. **Exigências, cada uma com teste:** sem armazém o lenhador produz pilha no chão; sem celeiro o agricultor também; a comida inicial conta pra gravidez, fome e desejos; gastar toda a madeira do kit não trava a partida; as pilhas do kit não somem sozinhas; com o celeiro pronto, só elas valem como comida no chão, e o save diz quais são.
+3. **Começar do zero. Pronta em 27 dez** ([detalhes](#rodada-3-pronta-27-dez)). Nada pronto, pilhas grátis, comer e construir das pilhas, carência da árvore, poço e mural do jogador. Pronto quando um jogador automático vai do kit até 25 moradores em três sementes, e o save abre antes e depois do primeiro armazém e do primeiro celeiro. **Exigências, cada uma com teste:** sem armazém o lenhador produz pilha no chão; sem celeiro o agricultor também; a comida inicial conta pra gravidez, fome e desejos; gastar toda a madeira do kit não trava a partida; as pilhas do kit não somem sozinhas; com o celeiro pronto, só elas valem como comida no chão, e o save diz quais são.
 4. **Plantar a semente.** Região de 40 m marcada, prévia visual da praça, moradores sentados, mundo parado e chão aplainado. Pronto quando qualquer ponto da região passa no teste automático, com terreno pra vila crescer, e nada anda antes de plantar.
 5. **O bonito.** Mosaico mudando com o alinhamento, estradas com a mesma pedra e a **assinatura visual do começo de cada ilha:** a semente faz a árvore crescer do chão, as raízes aparecem e o calçamento surge em volta. Fotos ao lado das casas antes de subir, pela regra de modelo novo.
 
@@ -252,6 +252,8 @@ As rodadas 1, 3 e 4 mexem em save, então passam por revisão separada. A 3 é a
 | Ritmo da vila na primeira noite | 100% | 100% |
 
 A diferença ficou bem abaixo dos 20%: **o kit não muda.** Quem joga devagar, uma obra por vez, também chega à primeira noite com todos em casa. Quem não faz nada fica sem comida lá pelos 23 min, já no segundo dia.
+
+**Com a fé nova ([ideia 26](26-fe.md)):** sem templo, o primeiro milagre sai em 2,5 min só com a fé parada, antes com as missões da casa, do armazém e do celeiro. O ritmo da vila não muda.
 
 **Ficou diferente do plano:** o marco de Essência das casas pede 12 em vez de 5. Com 5, a Casa de Ofícios viria aos 9 min; com 12, aos 25, como hoje.
 

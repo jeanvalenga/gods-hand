@@ -20,7 +20,7 @@ func testar() -> void:
 	seed(25)
 	Avora.agrupar_passos = false
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["nada_pronto", "mapas_de_antes", "sem_armazem", "sem_celeiro", "kit_fica", "com_celeiro", "comida_do_chao", "na_mao", "gravidez", "carencia", "poco_e_mural", "lume", "essencia", "sem_mistura", "demolidos", "saves", "save_torto"]:
+	for caso in ["nada_pronto", "mapas_de_antes", "sem_armazem", "sem_celeiro", "kit_fica", "com_celeiro", "comida_do_chao", "na_mao", "gravidez", "carencia", "poco_e_mural", "fe", "lume", "essencia", "sem_mistura", "demolidos", "saves", "save_torto"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await call(caso)
 	if "noite" in pedidos:
@@ -371,6 +371,27 @@ func poco_e_mural() -> void:
 		c.demolicao.demolir({predio = o.modelo, obra = o})
 	conferir(v.oficios.marco == null and v.poco == null and not v.oficios.painel.aberto() and not c.ja_tem("Mural"), "Demolidos: o painel fecha e dá pra pôr outros")
 	andar(v, 5)
+	fechar()
+
+# A fé nova (ideia 26) num começo sem templo, santuário nem totem.
+func fe() -> void:
+	var v = await nova()
+	var r = v.rotinas
+	v.celeiros.consumindo = false
+	var inicio: float = r.fe
+	conferir(r.limite_de_fe() == 120.0 and not r.tem_oracao(), "Sem templo, guarda até 120, e ninguém tem onde rezar")
+	var levou := andar(v, 900, func(): return r.fe >= 40.0)
+	print("  fé no começo %.0f; paga o primeiro milagre (40) em %.1f min" % [inicio, levou / 60])
+	conferir(r.fe >= 40.0 and levou <= 330.0, "Parada, a vila junta o primeiro milagre")
+	andar(v, 600)
+	conferir(is_equal_approx(r.fe, 80.0), "E para em 80 (%.1f)" % r.fe)
+	pronta(v, "Casa")
+	conferir(r.fe > 80.0, "A missão entra inteira, por cima do limite de parada (%.0f)" % r.fe)
+	pronta(v, "Santuário")
+	conferir(r.limite_de_fe() == 220.0 and r.tem_oracao(), "O primeiro santuário abre a oração e sobe o limite pra 220")
+	r.fe = 80.0
+	andar(v, 420)
+	conferir(r.fe > 80.0, "E rezando passa de 80 (%.0f)" % r.fe)
 	fechar()
 
 func lume() -> void:

@@ -219,6 +219,8 @@ Jean decidiu; o GPTÉCO e o Claude propuseram os números. **Provisório** quer 
 - Fé: templo 0,30 por segundo, santuário e totem 0,18 (0,24 [desde 27 dez](#equilíbrio-da-fé-27-dez)). Sem lugar de oração ninguém reza, e na árvore também não.
 - Desejo ignorado mexe pouco no alinhamento e nunca dá prêmio. Regras em [ideias/24](ideias/24-arvore-dos-desejos.md).
 
+- **Medalhão, polimento opcional** (🔵 do GPTÉCO, 27 dez): entre -50% e -70% o contorno da lua mostra um serrilhado pequeno em cima dos raios do sol.
+
 ### Equilíbrio da fé (27 dez)
 
 Aprovado pelo Jean em 27 dez. Contas, simulações e pesquisa em [ideias/26](ideias/26-fe.md).
@@ -351,7 +353,7 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 
 ### Praça nova e começo do zero (26 dez)
 
-Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **Rodadas 1, 2 e 3 prontas** (a 3 espera o ok do Jean pra ir pra main): partida nova abre com a praça redonda, a árvore no meio, nenhuma rua, nada construído e o kit no chão. Falta escolher onde plantar (rodada 4).
+Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **Rodadas 1, 2 e 3 prontas:** partida nova abre com a praça redonda, a árvore no meio, nenhuma rua, nada construído e o kit no chão. Falta escolher onde plantar (rodada 4).
 
 **Plantar a árvore**
 
