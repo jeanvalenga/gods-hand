@@ -1044,11 +1044,12 @@ func mouse(event: InputEventMouse) -> void:
 				som.tocar("cancelar")
 				return
 			# Frutífera carregada: o primeiro clique tira as frutas, o segundo a árvore.
-			if segurado and mata.madura(segurado):
-				var arvore := segurado
-				segurado = null
-				colheita.pegar(chao, mata.colher(arvore), true)
-			elif segurado:
+			var apontada := segurado
+			segurado = null
+			if apontada and mata.madura(apontada):
+				colheita.pegar(chao, mata.colher(apontada), true)
+			elif apontada:
+				segurado = apontada
 				som.tocar("pegar")
 				lenha.cancelar(segurado)
 				pego_no_ar = segurado in voos

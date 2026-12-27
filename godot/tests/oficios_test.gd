@@ -376,6 +376,8 @@ func testar_liberar() -> void:
 func testar_obra() -> void:
 	# Sem construtor: um livre só, a 40%.
 	var v = await ilha(12)
+	# Sem frutas, pra quem vira construtor não estar longe apanhando.
+	v.mata.frutas.clear()
 	var o := obra(v, "Casa")
 	o.entregue = o.custo.duplicate()
 	parados(v)
@@ -646,6 +648,8 @@ func testar_agricultor() -> void:
 
 func testar_socorro() -> void:
 	var v = await ilha(16)
+	# Sem frutas: aqui só conta o trigo do socorro.
+	v.mata.frutas.clear()
 	var c := campo(v, Campos.DOURADO)
 	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 0
 	parados(v)

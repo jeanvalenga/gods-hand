@@ -40,6 +40,8 @@ func ilha(agricultores := 0):
 	await physics_frame
 	v.rotinas.preparar_mapa()
 	v.celeiros.consumindo = false
+	# Aqui a conta é do trigo: sem frutas (mata_test).
+	v.mata.frutas.clear()
 	# O Tutu arremessa gente, e isso mexe no alinhamento.
 	v.tutu.espera = 9999.0
 	Pronta.estoque(v).madeira = 100

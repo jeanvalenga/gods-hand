@@ -43,6 +43,7 @@ func testar() -> void:
 	var r = v.rotinas
 	var l = v.lenha
 	var n = r.reservas.keys().filter(func(a): return v.arvores.usa_corpo(a))[0]
+	var inteira: int = r.reservas[n]
 	var m = r.moradores[0]
 	var feita: Dictionary = Pronta.rua(v)
 	var rua := Vector2i.ZERO
@@ -103,7 +104,10 @@ func testar() -> void:
 		v.rotinas.atualizar_morador(m,0.05,1)
 		if m.carga:
 			break
-	conferir(m.carga==4 and v.lenha.pilhas.is_empty() and m.estado=="entregar","Coleta única")
+	conferir(m.carga==4 and v.lenha.pilhas.values().map(func(s): return s.quantidade) == [inteira-4] and m.estado=="entregar","O tronco vira pilha inteira; ele leva 4 e o resto espera (%d)" % inteira)
+	var resto = v.lenha.pilhas.keys()[0]
+	v.lenha.pilhas[resto].quantidade = 0
+	v.lenha.atualizar(resto)
 	v = await recarregar(v)
 	m = v.rotinas.moradores[0]
 	conferir(m.carga==4 and m.estado=="entregar" and not m.caminho.is_empty(),"Viagem restaurada")
@@ -174,6 +178,7 @@ func testar_cota(v, rua: Vector3) -> void:
 	var r = v.rotinas
 	var l = v.lenha
 	var casa = v.construcao.casas_em_ordem()[0]
+	v.mata.frutas.clear()
 	for i in range(r.moradores.size(),300):
 		r.nascer(casa)
 	for m in r.moradores:
@@ -236,7 +241,7 @@ func testar_cota(v, rua: Vector3) -> void:
 	for i in 12:
 		r.distribuir()
 	ativos = r.moradores.filter(func(m): return m.fonte != null)
-	conferir(ativos.size() > 1 and ativos.all(func(m): return m.fonte in l.caidas) and ativos.map(func(m): return l.rendimento(m.fonte)).reduce(func(a,b): return a+b) <= 100,"Com espaço, caídas primeiro até o espaço ou o limite")
+	conferir(ativos.size() > 1 and ativos.all(func(m): return m.fonte in l.caidas) and ativos.map(func(m): return mini(l.CARGA, l.rendimento(m.fonte))).reduce(func(a,b): return a+b) <= 100,"Com espaço, caídas primeiro até o espaço ou o limite")
 	Pronta.estoque(r.vila).madeira = 100
 	for m in r.moradores:
 		m.esperar()

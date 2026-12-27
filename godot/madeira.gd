@@ -24,15 +24,16 @@ func cheia() -> bool:
 func rendimento(n: Node3D) -> int:
 	return v.rotinas.reservas.get(n, 0)
 
-# Pilhas de até MAX_PILHA a partir deste ponto, uma ao lado da outra.
+# Pilhas de até MAX_PILHA neste ponto ou no chão livre mais perto, uma ao lado da outra.
 func empilhar(p: Vector3, qtd: int, tipo := "madeira") -> void:
 	while qtd > 0:
 		var parte := mini(qtd, LIMITES[tipo])
-		criar(p, parte, false, tipo)
+		var onde := p
+		if v.ocupado_lenha(p) or not v.construcao.lugar_de_arvore(v.rotinas.plano(p), false):
+			var livre := lugar_no_patio(p, 2)
+			onde = livre if livre.is_finite() else p
+		criar(onde, parte, false, tipo)
 		qtd -= parte
-		var outro := lugar_no_patio(p, 2)
-		if outro.is_finite():
-			p = outro
 
 # A malha inteira é compartilhada. Cada grupo de quatro unidades acrescenta
 # uma camada com menos toras. As duas pontas têm madeira clara exposta.

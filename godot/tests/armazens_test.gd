@@ -146,6 +146,7 @@ func testar() -> void:
 	var t = v.tutu
 	var arvore = r.reservas.keys().filter(func(n): return v.arvores.usa_corpo(n))[0]
 	a.saldo(novo,"madeira").quantidade=90
+	r.reservas[arvore] = 4
 	t.carga=arvore
 	t.atualizar(0.05,null)
 	conferir(t.armazem==novo and a.saldo(novo,"madeira").a_caminho==4,"Tutu reserva no acessível com espaço")
@@ -647,6 +648,7 @@ func testar_tutu_cheio() -> void:
 	# Com vaga: chegar na árvore reserva o lugar antes de arrancar.
 	s.quantidade = 50
 	var arvore: Node3D = arvores[0]
+	r.reservas[arvore] = 4
 	t.arvore = arvore
 	t.corpo.position = arvore.position + Vector3(0.5, 0, 0)
 	t.atualizar(0.05, null)
@@ -743,7 +745,7 @@ func testar_tutu_repetindo() -> void:
 	for pilha in do_patio:
 		var antes: int = no_patio.call()
 		var tronco: Node3D = arvores.pop_back()
-		r.reservas[tronco] = 12
+		r.reservas[tronco] = 4
 		t.corpo.position = pilha.position
 		v.fixos[v.indice_tutu] = Rect2(r.plano(pilha.position), Vector2.ZERO).grow(t.RAIO)
 		conferir(v.lenha.cabe_no_patio(dep, "madeira", 4) >= 4, "Tutu em cima da pilha não fecha o pátio")
@@ -780,12 +782,12 @@ func testar_tutu_repetindo() -> void:
 		anterior = t.carga
 	print("Tutu em 10 min: ", viagens, " viagens, ", largadas, " largadas, madeira ", s.quantidade, ", pátio ", no_patio.call())
 	conferir(viagens > 0 and largadas == 0, "Nenhum tronco largado sem entregar")
-	conferir(viagens <= 8 and no_patio.call() == 32, "Só busca quando cabem 4 no armazém; o pátio fica como está")
+	conferir(viagens <= 8 and no_patio.call() == 32, "Só busca quando a árvore cabe inteira no armazém; o pátio fica como está")
 	# Enche com ele no caminho e sem o destino: entrega no pátio uma vez, e não volta a buscar.
 	s.quantidade = 100
 	v.lenha.pilhas[do_patio[0]].quantidade = 8
 	var levado: Node3D = arvores.pop_back()
-	r.reservas[levado] = 12
+	r.reservas[levado] = 4
 	t.carga = levado
 	for i in 60 * 20:
 		t.atualizar(0.05, null)

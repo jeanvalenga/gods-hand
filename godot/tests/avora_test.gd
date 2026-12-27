@@ -1219,7 +1219,7 @@ func testar_milagres(vila) -> bool:
 		if i == 86:
 			ok = ok and base.modulate.a > 0 and base.modulate.a < 0.5 and not gotas.emitting
 	ok = ok and chuva_campo.nuvem.is_queued_for_deletion()
-	ok = ok and magia.chuvas.is_empty() and r.reservas.size() > antes and chuva_campo.limite in [4,5] and chuva_campo.total <= chuva_campo.limite
+	ok = ok and magia.chuvas.is_empty() and r.reservas.size() > antes and chuva_campo.limite == 2 and chuva_campo.total <= chuva_campo.limite
 	magia.explodir(solo)
 	for i in 50:
 		magia.atualizar(0.1)
@@ -2007,12 +2007,12 @@ func testar_arvores(vila) -> bool:
 	var brotos := 0
 	var errados := 0
 	for i in 30:
-		var antes: int = vila.milagres.brotos.size()
+		var antes: int = vila.mata.mudas.size()
 		var centro: Vector3 = vila.solo_em(Vector3(c.praca.centro.x, 0, c.praca.centro.y)) if i % 2 == 0 else original
-		if vila.milagres.brotar(centro):
+		if vila.mata.brotar_na_chuva(centro):
 			brotos += 1
-			var nova: Node3D = vila.milagres.brotos.keys().back()
-			if vila.milagres.brotos.size() == antes or not c.lugar_de_arvore(Vector2(nova.position.x, nova.position.z)):
+			var nova: Node3D = vila.mata.mudas.keys().back()
+			if vila.mata.mudas.size() == antes or not c.lugar_de_arvore(Vector2(nova.position.x, nova.position.z)):
 				errados += 1
 	var ok: bool = na_cena == 0 and movida and brotos > 0 and errados == 0 and arvores == 60
 	print("Árvores fora da praça e das ruas ", [na_cena, movida, brotos, errados, arvores], " ", ok)

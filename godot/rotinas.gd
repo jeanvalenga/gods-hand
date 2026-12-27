@@ -1817,7 +1817,7 @@ func apanhar(m: Morador) -> void:
 		m.trigo_do_kit = false
 		m.fruta = true
 		mostrar_pacote(m)
-	var outra: Node3D = vila.mata.proxima(m) if not noite and m.trigo + vila.mata.FRUTAS <= vila.campos.CARGA and vila.celeiros.aceita(m.trigo + vila.mata.FRUTAS) else null
+	var outra: Node3D = vila.mata.proxima(m) if not noite and m.oficio == Oficios.LIVRE and not m.recolhido and m.trigo + vila.mata.FRUTAS <= vila.campos.CARGA and vila.celeiros.aceita(m.trigo + vila.mata.FRUTAS) else null
 	if outra != null and ir(m, outra.position, "buscar", 1.0):
 		m.fonte = outra
 		return

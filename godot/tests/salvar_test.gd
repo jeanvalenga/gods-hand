@@ -412,7 +412,7 @@ func testar_chuva() -> void:
 		conferir(false, "79 · Lugar pra chover")
 		v.queue_free()
 		return
-	var arvores: int = r.reservas.size() + magia.brotos.size()
+	var arvores: int = r.reservas.size()
 	magia.chover(ponto)
 	var limite: int = magia.chuvas[0].limite
 	for i in 40:
@@ -433,7 +433,7 @@ func testar_chuva() -> void:
 			break
 		flores = magia.chuvas[0].total_flores
 		magia.atualizar(0.1)
-	var novas: int = r.reservas.size() + magia.brotos.size() - arvores
+	var novas: int = r.reservas.size() - arvores
 	conferir(magia.chuvas.is_empty() and novas <= limite and novas >= antes.total, "79 · Chuva termina com %d árvores novas (limite %d)" % [novas, limite])
 	conferir(flores <= magia.MAX_FLORES_POR_CHUVA, "79 · Flores sem passar do limite (%d de %d)" % [flores, magia.MAX_FLORES_POR_CHUVA])
 	v.queue_free()

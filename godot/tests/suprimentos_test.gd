@@ -350,6 +350,9 @@ func testar_mao() -> void:
 	var r = v.rotinas
 	Pronta.guardar(r.vila, 0, 0)
 	var o = iniciar(v,"Armazém")
+	# Quase no fim, pra contar viagem por viagem. A árvore e a pedra inteiras estão na mata_test.
+	for n in r.reservas:
+		r.reservas[n] = 3 if n.scene_file_path.ends_with("/pedra.glb") else 4
 	var arvore = r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb"))[0]
 	var pedra = r.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb"))[0]
 	segurar(v,arvore)
@@ -599,9 +602,10 @@ func testar_mira() -> void:
 			n = v.lenha.criar(v.solo_em(o.alvo + Vector3(14, 0, 0)), 4)
 		else:
 			n = r.reservas.keys().filter(func(q): return q.scene_file_path.ends_with("/pedra.glb") == (caso == "pedra") and not v.pesada_demais(q))[0]
+		var traz: int = 4 if caso == "pilha" else r.reservas[n]
 		soltar_com_clique(v, n, solo, v.camera.unproject_position(solo))
 		var ganho: int = o.entregue.pedra if caso == "pedra" else o.entregue.madeira
-		conferir(not o.lote.has_point(r.plano(solo)) and ganho == (3 if caso == "pedra" else 4) and v.mao_vazia(), "Solta com o desenho em cima da fundação entrega (%s: %d)" % [caso, ganho])
+		conferir(not o.lote.has_point(r.plano(solo)) and ganho > 0 and ganho == mini(traz, o.custo.pedra if caso == "pedra" else o.custo.madeira) and v.mao_vazia(), "Solta com o desenho em cima da fundação entrega (%s: %d)" % [caso, ganho])
 		v.queue_free()
 		await process_frame
 	# Longe da obra, no cursor e no desenho, continua sendo soltar no chão.
@@ -630,6 +634,7 @@ func testar_mira_de_outro() -> void:
 		v.inclinacao = 0.35 if caso == "tutu" else 0.6
 		var solo: Vector3 = v.solo_em(o.alvo + Vector3(0, 0, o.lote.size.y * 0.5 + (0.7 if caso == "tutu" else 3.0)))
 		var n: Node3D = r.reservas.keys().filter(func(q): return not q.scene_file_path.ends_with("/pedra.glb"))[0]
+		r.reservas[n] = 4
 		var antes: int = Pronta.estoque(r.vila).madeira
 		if caso == "armazém":
 			solo = Pronta.armazem(v).position
