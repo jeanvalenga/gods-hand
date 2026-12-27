@@ -1120,9 +1120,9 @@ func testar_locais(vila) -> bool:
 				break
 		if m.estado != "rezar" or not m.brilho.emitting:
 			return false
-		var antes: float = r.fe
+		r.fe = 0
 		r.atualizar(0.1)
-		if not is_equal_approx(r.fe-antes,0.1 * (r.FE_FORA_DO_TEMPLO + 0.015 * r.moradores.size())):
+		if not is_equal_approx(r.fe,0.1 * (r.FE_FORA_DO_TEMPLO + r.FE_PARADA * mini(r.moradores.size(), r.FE_PARADA_GENTE))):
 			return false
 		locais += 1
 	return locais == 2
@@ -1150,13 +1150,13 @@ func testar_milagres(vila) -> bool:
 	ok = ok and dica
 	var m = r.moradores[0]
 	m.esperar()
-	# Fora do templo: 0,18 da reza e 0,015 de cada um dos três.
+	# Fora do templo: 0,24 da reza e a fé parada dos três.
 	m.alvo = Vector3.ZERO
 	m.estado = "rezar"
 	m.tempo = 10
 	r.fe = 0
 	r.atualizar(1)
-	ok = ok and is_equal_approx(r.fe,0.225)
+	ok = ok and is_equal_approx(r.fe,0.265)
 	r.fe = 80
 	clicar(vila,chuva)
 	vila.cancelar()
