@@ -471,32 +471,35 @@ func testar_troca() -> void:
 	Oficios.exige.clear()
 	await fim(v)
 
-# Modo automático (Jean, 26 dez): libera com 200 moradores e a Casa de pé, e só dá ofício a quem está livre.
+# Modo automático (Jean, 26 dez): libera com 100 moradores e a Casa de pé, e só dá ofício a quem está livre.
 func testar_automatico() -> void:
 	var v = await ilha(16)
 	var a = v.oficios.automatico
 	var p = v.oficios.gestao
 	v.deus.conhecimentos.append(SABER)
 	v.oficios.repartir()
-	while v.rotinas.moradores.size() < 199:
+	while v.rotinas.moradores.size() < 99:
 		v.rotinas.nascer(v.construcao.casas_em_ordem()[0])
 	var o := obra(v, CASA)
 	a.espera = 0.0
 	a.atualizar(0.1)
 	p.abrir()
-	conferir(not a.liberado() and not p.fileira.visible and p.mostrando("oficios"), "Com 199 moradores a aba nem aparece")
+	conferir(not a.liberado() and not p.fileira.visible and p.mostrando("oficios"), "Com 99 moradores a aba nem aparece")
 	p.fechar()
 	var casa = v.oficios.casa
 	v.oficios.casa = null
 	v.rotinas.nascer(v.construcao.casas_em_ordem()[0])
 	a.espera = 0.0
 	a.atualizar(0.1)
-	conferir(not a.liberado(), "Com 200 e sem a Casa, também não")
+	conferir(not a.liberado(), "Com 100 e sem a Casa, também não")
 	v.oficios.casa = casa
 	a.espera = 0.0
 	a.atualizar(0.1)
 	conferir(a.liberado() and not a.ligado() and v.familias.recado == tr("AUTOMATICO_LIBERADO"), "Com os dois, libera desligado e avisa")
 	conferir(v.cidade.automatico.metas == {"agricultor": 0, "lenhador": 0, "construtor": 0, "pedreiro": 0} and a.sobra() == 100, "Começa com a proporção que a vila tem, de 5 em 5")
+	# O resto da conta é com 200, pra dar número redondo.
+	while v.rotinas.moradores.size() < 200:
+		v.rotinas.nascer(v.construcao.casas_em_ordem()[0])
 	v.cidade.automatico = {}
 	for m in v.rotinas.moradores.slice(20, 80):
 		v.oficios.dar(m, Oficios.AGRICULTOR)

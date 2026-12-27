@@ -7,7 +7,7 @@ extends RefCounted
 # Guardado na cidade (cidade.automatico): vazio antes de liberar; depois, {ligado, metas = {ofício: %}}.
 
 const Oficios = preload("res://oficios.gd")
-const MORADORES := 200
+const MORADORES := 100
 const PASSO := 5
 const OFICIOS := [Oficios.AGRICULTOR, Oficios.LENHADOR, Oficios.CONSTRUTOR, Oficios.PEDREIRO]
 # Segundos entre as conferências e quantos mudam em cada uma: a vila grande se ajeita em meio minuto, sem tranco.
@@ -67,7 +67,10 @@ func liberar() -> void:
 
 func completar() -> void:
 	for i in POR_VEZ:
-		var oficio := o_que_mais_falta(v.oficios.contar())
+		var n: Dictionary = v.oficios.contar()
+		if n[Oficios.LIVRE] == 0:
+			return
+		var oficio := o_que_mais_falta(n)
 		if oficio == "" or v.oficios.mais(oficio) != "":
 			return
 

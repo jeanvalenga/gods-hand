@@ -319,11 +319,12 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 - **O livre só busca pedra quando falta pedreiro:** a vila não tem nenhum, ou há menos guardado do que as obras ainda pedem mais uma reserva de 12. Sem a reserva, dar o ofício a um só deixaria a vila com menos pedra do que sem pedreiro.
 - A partida nova continua com 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores e 5 livres: pedreiro, só se o jogador der.
 - Lenço azulado na cabeça, aura cinza em hexágono.
+- **Pedreira: pronta e guardada** (Jean, 26 dez) até as melhorias de prédio (2.3 a 2.7) ou os minérios (4.8 a 4.10) gastarem pedra. Hoje a cidade gasta umas 2 por dia depois do começo. É um prédio do Livro (30 de Essência, 20 madeiras) com 4 vagas de pedreiro e pedra sem fim, uns 20 blocos por dia. **Pra retomar:** branch `pedreira` (b5cadcd, no GitHub, revisado e testado em cima da 346bf16). Rebase na main, conferir o ritmo (`SEGUNDOS`, `pedreiras.gd`) contra o gasto novo de pedra, rodar `pedreira_test` e todas as suítes. As regras completas estão neste arquivo, no branch.
 - **Porcentagem no automático** (GPTÉCO, 26 dez): vale a que o jogador escolheu, mesmo sem pedra na ilha; quem sobra ajuda como livre. Sugestão dele, sem aprovação do Jean ainda: avisar quando as pedras soltas acabarem, até a Pedreira entrar. Decidir junto com ela.
 
 **Modo automático da Casa de Ofícios**
 
-- **Libera quando a cidade, com a Casa de pé, chega a 200 moradores** (crianças contam). Antes disso a aba nem aparece. Se a cidade encolher depois, continua liberado.
+- **Libera quando a cidade, com a Casa de pé, chega a 100 moradores** (crianças contam; eram 200, o Jean baixou em 26 dez). Antes disso a aba nem aparece. Se a cidade encolher depois, continua liberado.
 - O jogador escolhe a proporção de agricultor, lenhador, construtor e pedreiro, de 5 em 5% dos adultos, até 100%. **O que sobra é dos livres e reprodutores.** Abre desligado, com a proporção que a vila já tem.
 - Ligado, quem está livre e a criança que cresce assumem o ofício que mais falta, em número de pessoas. Uns 4 por segundo.
 - **Ninguém que já tem ofício é trocado**, nem quando a proporção baixa: aí só sai quem envelhece ou morre. Dar na mão continua valendo. **Reprodutor fica só com o jogador.**

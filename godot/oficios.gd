@@ -266,9 +266,7 @@ func disponivel(m) -> bool:
 # Quem sai do ofício `de` pro `oficio`: o mais perto do trabalho novo, de preferência sem nada nas mãos. Sem ninguém, `motivo`
 # diz se faltou gente ou par.
 func candidato(oficio: String, de := LIVRE) -> Dictionary:
-	var onde := onde_trabalha(oficio)
-	var melhor = null
-	var menor := INF
+	var aptos := []
 	var sem_par := false
 	for m in v.rotinas.moradores:
 		if m.crianca or m.idoso or m.oficio != de or not disponivel(m):
@@ -277,6 +275,11 @@ func candidato(oficio: String, de := LIVRE) -> Dictionary:
 		if oficio == REPRODUTOR and (v.familias.com_reprodutor(m) or m.luto_ate > v.familias.agora() or (m.par == null and v.familias.melhor_par(m) == null)):
 			sem_par = true
 			continue
+		aptos.append(m)
+	var melhor = null
+	var menor := INF
+	var onde := onde_trabalha(oficio) if not aptos.is_empty() else Vector3.ZERO
+	for m in aptos:
 		var d: float = m.corpo.position.distance_to(onde) + 1000.0 * servico(m)
 		if d < menor:
 			menor = d
@@ -318,9 +321,14 @@ func onde_trabalha(oficio: String) -> Vector3:
 	var centro: Vector3 = v.armazens.inicial.position
 	match oficio:
 		AGRICULTOR:
+			# Conta uma vez só: `campos.trabalhadores` passa pela vila inteira a cada campo.
+			var gente := {}
+			for m in v.rotinas.moradores:
+				if m.campo:
+					gente[m.campo] = gente.get(m.campo, 0) + 1
 			var melhor = null
 			for c in v.campos.lista:
-				if melhor == null or v.campos.trabalhadores(c) < v.campos.trabalhadores(melhor):
+				if melhor == null or gente.get(c, 0) < gente.get(melhor, 0):
 					melhor = c
 			if melhor != null:
 				return Vector3(melhor.centro.x, centro.y, melhor.centro.y)
