@@ -90,14 +90,16 @@ func colher(dt: float, chao: Variant) -> void:
 		pegar(chao, colhido)
 	else:
 		v.lenha.pilhas[v.segurado].quantidade += colhido
+		# Trigo por cima das frutas: a pilha vira trigo.
+		v.segurado.remove_meta("fruta")
 		medir()
 	for i in mini(colhido * POR_UNIDADE, ESPIGAS - voando.size()):
 		var p: Vector2 = c.centro + Vector2(randf_range(-c.meia.x, c.meia.x), beira).rotated(-c.giro)
 		voando.append({de = Vector3(p.x, c.no.position.y + 0.6, p.y), t = -randf() * 0.55, giro = randf() * TAU})
 
 # O primeiro feixe entra na mão como uma pilha pega do chão dali: é pra lá que ela volta se o jogo fechar.
-func pegar(chao: Vector3, qtd: int) -> void:
-	var n: MeshInstance3D = v.lenha.criar(chao, qtd, false, "trigo")
+func pegar(chao: Vector3, qtd: int, fruta := false) -> void:
+	var n: MeshInstance3D = v.lenha.criar(chao, qtd, false, "trigo", false, fruta)
 	v.segurado = n
 	v.origem = chao
 	v.pose_original = n.transform
@@ -108,6 +110,23 @@ func pegar(chao: Vector3, qtd: int) -> void:
 	v.historico.clear()
 	v.amostrar(chao)
 	v.som.tocar("pegar")
+
+# Com comida na mão, cada clique numa frutífera madura junta as frutas dela.
+func colher_frutas(chao: Vector3) -> bool:
+	if not tem_trigo() or v.celeiros.do_kit(v.segurado):
+		return false
+	var arvore: Node3D = v.mata.madura_sob_o_cursor(chao)
+	if arvore == null:
+		return false
+	v.apertou_em = -1
+	v.chacoalho.zerar()
+	if na_mao() + v.mata.FRUTAS > Campos.SAFRA_NA_MAO:
+		v.som.tocar("cancelar")
+		return true
+	v.lenha.pilhas[v.segurado].quantidade += v.mata.colher(arvore)
+	medir()
+	v.som.tocar("pegar")
+	return true
 
 func medir() -> void:
 	v.lenha.atualizar(v.segurado)
@@ -131,7 +150,7 @@ func entregar(n: MeshInstance3D, celeiro: Node3D) -> int:
 		v.som.tocar("entrega")
 		# A do kit já era da vila: guardar não é colheita nem socorro.
 		var kit: bool = v.celeiros.do_kit(n)
-		if not kit:
+		if not kit and not n.get_meta("fruta", false):
 			v.essencia.acontecer("colheita")
 		if kit:
 			pass
@@ -166,7 +185,7 @@ func entregar_da_mao(chao: Vector3) -> bool:
 func texto(chao: Variant) -> String:
 	if not tem_trigo():
 		return ""
-	var partes := PackedStringArray([v.tr("TRIGO_NA_MAO") % [na_mao(), Campos.SAFRA_NA_MAO]])
+	var partes := PackedStringArray([v.tr("FRUTAS_NA_MAO" if v.segurado.get_meta("fruta", false) else "TRIGO_NA_MAO") % [na_mao(), Campos.SAFRA_NA_MAO]])
 	var celeiro := celeiro_em(chao) if not ativa else null
 	if celeiro != null:
 		partes.append(v.tr("TRIGO_GUARDAR" if v.celeiros.saldo(celeiro).vagas() > 0 else "TRIGO_CELEIRO_CHEIO"))

@@ -29,8 +29,11 @@ var segurar := 0.0
 var arvore: Node3D
 # Trava contra repetição (23 dez): segundos sem buscar madeira depois de não conseguir entregar, e há
 # quanto tempo ele leva o mesmo tronco (a ilha inteira dá uns 20 s).
+const ALCANCE_DA_BUSCA := 45.0
 const PAUSA_SEM_ENTREGA := 90.0
 const LEVAR_NO_MAXIMO := 90.0
+# Levando a árvore inteira (Jean e GPTÉCO, 27 dez), ele descansa entre uma e outra.
+const PAUSA_DEPOIS_DE_AJUDAR := 150.0
 var sem_buscar := 0.0
 var levando := 0.0
 var armazem: Node3D
@@ -269,6 +272,7 @@ func levar_madeira(p: Vector2) -> void:
 			return
 	vila.remover_arvore(carga)
 	carga = null
+	sem_buscar = PAUSA_DEPOIS_DE_AJUDAR
 	vila.som.tocar("entrega")
 	vila.missao("Madeira")
 	pesar_ato(true)
@@ -365,8 +369,9 @@ func ir(p: Vector2) -> bool:
 	destino = p
 	return true
 
+# Muda ele deixa crescer.
 func disponivel(n: Node3D) -> bool:
-	return (is_instance_valid(n) and vila.rotinas.reservas.get(n,0) > 0
+	return (is_instance_valid(n) and n not in vila.mata.mudas and vila.rotinas.reservas.get(n,0) > 0
 		and not n.scene_file_path.ends_with("/pedra.glb")
 		and (n not in vila.lenha.caidas or not vila.rotinas.moradores.any(func(m): return m.fonte == n))
 		and n != vila.segurado and n not in vila.voos and n not in vila.milagres.incendios)
@@ -374,10 +379,16 @@ func disponivel(n: Node3D) -> bool:
 func buscar() -> void:
 	arvore = null
 	var r = vila.rotinas
-	var menor := 45.0
+	var menor := INF
+	var vagas: int = vila.armazens.vagas("madeira")
 	for n in r.reservas:
-		if disponivel(n):
+		# Só a que cabe inteira. Como o lenhador, frutífera só quando não há outra por perto.
+		if disponivel(n) and r.reservas[n] <= vagas:
 			var d: float = r.plano(n.position).distance_to(r.plano(corpo.position))
+			if d >= ALCANCE_DA_BUSCA:
+				continue
+			if n in vila.mata.frutas:
+				d += ALCANCE_DA_BUSCA
 			if d < menor:
 				arvore = n
 				menor = d

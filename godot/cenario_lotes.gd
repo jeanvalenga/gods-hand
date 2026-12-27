@@ -75,7 +75,7 @@ func atualizar(vila) -> void:
 				continue
 			f.parte = partes[0]
 		if not objeto.visible or objeto == vila.iluminado or objeto == vila.segurado or objeto == vila.tutu.carga \
-				or objeto in vila.voos or objeto in vila.milagres.brotos or objeto in vila.milagres.incendios \
+				or objeto in vila.voos or objeto in vila.milagres.incendios \
 				or f.parte.material_overlay or f.parte.material_override:
 			f.retirar()
 			continue

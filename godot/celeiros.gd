@@ -196,16 +196,17 @@ func recebe(n: Node3D, kit: bool) -> bool:
 	return s.tipo == "trigo" and do_kit(n) == kit and s.quantidade < s.limite and n != v.segurado and n not in v.voos
 
 func empilhar(m, onde: Vector3) -> void:
-	por_no_chao(m.trigo, onde, m.trigo_do_kit)
-	if not m.trigo_do_kit:
+	por_no_chao(m.trigo, onde, m.trigo_do_kit, m.fruta)
+	if not m.trigo_do_kit and not m.fruta:
 		v.essencia.acontecer("colheita")
 	m.trigo = 0
 	m.trigo_do_kit = false
+	m.fruta = false
 	m.viagens += 1
 	v.rotinas.mostrar_pacote(m)
 	v.campos.voltar(m)
 
-func por_no_chao(qtd: int, onde: Vector3, kit := false) -> void:
+func por_no_chao(qtd: int, onde: Vector3, kit := false, fruta := false) -> void:
 	for n in v.lenha.pilhas.keys():
 		if qtd > 0 and recebe(n, kit) and n.position.distance_to(onde) < 3.0:
 			qtd = v.lenha.pilhas[n].receber(qtd)
@@ -217,7 +218,7 @@ func por_no_chao(qtd: int, onde: Vector3, kit := false) -> void:
 			if livre.is_finite():
 				lugar = livre
 		var parte := mini(qtd, v.lenha.LIMITES.trigo)
-		v.lenha.criar(lugar if lugar != null else onde, parte, false, "trigo", kit)
+		v.lenha.criar(lugar if lugar != null else onde, parte, false, "trigo", kit, fruta)
 		qtd -= parte
 
 # O que sobrou de um campo demolido ou das costas de quem morreu: pros celeiros ou, sem nenhum, pro chão.
@@ -435,7 +436,7 @@ func chegada(m) -> void:
 	if n != null:
 		var trazia: int = m.trigo
 		m.trigo = locais[n].receber(m.trigo)
-		if m.trigo < trazia and not m.trigo_do_kit:
+		if m.trigo < trazia and not m.trigo_do_kit and not m.fruta:
 			v.essencia.acontecer("colheita")
 		exibir(n)
 		v.rotinas.mostrar_pacote(m)

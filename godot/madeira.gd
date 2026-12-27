@@ -19,8 +19,20 @@ func cheia() -> bool:
 	# Sem armazém, quem já saiu pra cortar termina; se o monte da vila encheu, ele espera com a carga.
 	return not v.armazens.locais.is_empty() and v.armazens.vagas("madeira",false) == 0
 
+# Tudo o que resta na árvore ou na pedra: é o que a mão e o Tutu entregam (Jean e GPTÉCO, 27 dez), e o que um tronco
+# caído vira ao ser cortado. O lenhador na árvore em pé tira uma CARGA por viagem.
 func rendimento(n: Node3D) -> int:
-	return mini(CARGA, v.rotinas.reservas.get(n, 0))
+	return v.rotinas.reservas.get(n, 0)
+
+# Pilhas de até MAX_PILHA a partir deste ponto, uma ao lado da outra.
+func empilhar(p: Vector3, qtd: int, tipo := "madeira") -> void:
+	while qtd > 0:
+		var parte := mini(qtd, LIMITES[tipo])
+		criar(p, parte, false, tipo)
+		qtd -= parte
+		var outro := lugar_no_patio(p, 2)
+		if outro.is_finite():
+			p = outro
 
 # A malha inteira é compartilhada. Cada grupo de quatro unidades acrescenta
 # uma camada com menos toras. As duas pontas têm madeira clara exposta.
@@ -101,13 +113,14 @@ func atualizar(n: MeshInstance3D) -> void:
 		"pedra":
 			n.mesh = modelo_pedra(nivel)
 		"trigo":
-			n.mesh = modelo_trigo(ceili(float(qtd) / v.campos.POR_FEIXE))
+			n.mesh = v.mata.cestos(qtd) if n.get_meta("fruta", false) else modelo_trigo(ceili(float(qtd) / v.campos.POR_FEIXE))
 	# O trigo pesa a metade.
 	n.set_meta("peso_lenha", float(qtd) / LIMITES[pilhas[n].tipo] * (0.5 if pilhas[n].tipo == "trigo" else 1.0))
 	v.caixas[n] = n.mesh.get_aabb()
 
 # `kit`: a comida de graça do começo. É a única que vale no chão com celeiro pronto (celeiros.vale); a marca vai no save.
-func criar(p: Vector3, qtd: int, patio := false, tipo := "madeira", kit := false) -> MeshInstance3D:
+# `fruta`: comida que veio de frutífera (mata.gd). Vale como a colhida; só muda o desenho e não conta como colheita de trigo.
+func criar(p: Vector3, qtd: int, patio := false, tipo := "madeira", kit := false, fruta := false) -> MeshInstance3D:
 	assert(qtd > 0 and qtd <= LIMITES[tipo])
 	var n := MeshInstance3D.new()
 	n.name = {"madeira": "Lenha", "pedra": "Pedras", "trigo": "Trigo"}[tipo]
@@ -117,6 +130,8 @@ func criar(p: Vector3, qtd: int, patio := false, tipo := "madeira", kit := false
 		n.set_meta("na_palma", true)
 	if kit:
 		n.set_meta("kit", true)
+	if fruta:
+		n.set_meta("fruta", true)
 	v.add_child(n)
 	pilhas[n] = Saldo.new(tipo, LIMITES[tipo], {tipo: qtd})
 	atualizar(n)
@@ -362,7 +377,7 @@ func cortar(m) -> void:
 	m.fonte = null
 	v.remover_arvore(n)
 	if qtd > 0:
-		var pilha := criar(solo if solo != null else m.corpo.position, qtd)
+		var pilha := criar(solo if solo != null else m.corpo.position, mini(qtd, MAX_PILHA))
 		atribuir(m, pilha)
 		m.alvo = pilha.position
 		m.tempo = 0.55
@@ -381,6 +396,7 @@ func recolher(m) -> void:
 	if m.saldo.tipo == "trigo":
 		m.trigo += qtd
 		m.trigo_do_kit = n.get_meta("kit", false)
+		m.fruta = n.get_meta("fruta", false)
 	else:
 		m.carga += qtd
 	m.fonte = null

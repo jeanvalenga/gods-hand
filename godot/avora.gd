@@ -104,6 +104,8 @@ var celeiros = preload("res://celeiros.gd").new(self)
 # 3C: campos de trigo.
 var campos = preload("res://campos.gd").new(self)
 var lenha = preload("res://madeira.gd").new(self)
+# As árvores que crescem, rebrotam e dão fruta.
+var mata = preload("res://mata.gd").new(self)
 # Colher o trigo segurando o clique no campo dourado.
 var colheita = preload("res://colheita_mao.gd").new(self)
 # 4A: ofícios, o marco da praça e a cor de cada um no chão.
@@ -859,7 +861,7 @@ func tirar_das_fontes(arvore: Node3D) -> void:
 	milagres.apagar(arvore)
 	arvores.esquecer(arvore)
 	voos.erase(arvore)
-	milagres.brotos.erase(arvore)
+	mata.esquecer(arvore)
 	rotinas.reservas.erase(arvore)
 	caixas.erase(arvore)
 
@@ -955,7 +957,7 @@ func escolher(chao: Vector3) -> Node3D:
 			var d2 := (objeto.global_position - inicio).cross(raio).length_squared()
 			if d2 > (objeto.global_basis * caixas[objeto].end).length_squared():
 				continue
-		if not objeto.visible or objeto == tutu.carga or objeto in milagres.incendios or objeto in milagres.brotos:
+		if not objeto.visible or objeto == tutu.carga or objeto in milagres.incendios:
 			continue
 		var local := objeto.global_transform.affine_inverse()
 		var ponto = caixas[objeto].intersects_segment(local * inicio, local * chao)
@@ -1041,7 +1043,12 @@ func mouse(event: InputEventMouse) -> void:
 				segurado = null
 				som.tocar("cancelar")
 				return
-			if segurado:
+			# Frutífera carregada: o primeiro clique tira as frutas, o segundo a árvore.
+			if segurado and mata.madura(segurado):
+				var arvore := segurado
+				segurado = null
+				colheita.pegar(chao, mata.colher(arvore), true)
+			elif segurado:
 				som.tocar("pegar")
 				lenha.cancelar(segurado)
 				pego_no_ar = segurado in voos
@@ -1122,7 +1129,7 @@ func largar(chao: Vector3) -> void:
 	amostrar(chao)
 	var impulso := impulso_do_arrasto()
 	if impulso.is_zero_approx():
-		if colheita.entregar_da_mao(chao) or suprimentos.entregar_da_mao(chao):
+		if colheita.entregar_da_mao(chao) or colheita.colher_frutas(chao) or suprimentos.entregar_da_mao(chao):
 			return
 		# 4A: só solto com a mão parada ele ganha o ofício do lugar.
 		oficios.soltar(segurado, chao)
@@ -1203,6 +1210,7 @@ func _physics_process(dt: float) -> void:
 	atualizar_voos(dt)
 	arvores.atualizar(dt)
 	milagres.atualizar(dt)
+	mata.atualizar(dt)
 	# 3C: o trigo cresce no tempo da simulação, de dia e de noite.
 	campos.atualizar(dt)
 	colheita.colher(dt, chao_do_quadro)
@@ -1277,6 +1285,9 @@ func _physics_process(dt: float) -> void:
 		var dica_oficio: String = oficios.dica(chao if livre else null, iluminado if livre else null, cursor, real)
 		if not dica_oficio.is_empty():
 			texto_casa = dica_oficio
+		var dica_mata: String = mata.dica(iluminado if livre else null, cursor, real)
+		if not dica_mata.is_empty():
+			texto_casa = dica_mata
 		# A árvore só fala se não há prédio na frente dela.
 		var atras: bool = predio != null and camera.position.distance_to(predio.position) < camera.position.distance_to(desejos.no.position)
 		var dica_desejo: String = desejos.dica(chao if mao_livre and not atras and dica_oficio.is_empty() else null, cursor, real)
@@ -1476,13 +1487,9 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 	if armazem:
 		som.tocar("entrega")
 		if pedra:
-			var sobra: int = lenha.entregar(3,armazem,"pedra")
-			if sobra>0:
-				lenha.criar(solo,sobra,false,"pedra")
+			lenha.empilhar(solo,lenha.entregar(lenha.rendimento(objeto),armazem,"pedra"),"pedra")
 		else:
-			var sobra: int = lenha.entregar(lenha.rendimento(objeto),armazem)
-			if sobra > 0:
-				lenha.criar(solo, sobra)
+			lenha.empilhar(solo,lenha.entregar(lenha.rendimento(objeto),armazem))
 			missao("Madeira")
 		remover_arvore(objeto)
 		return

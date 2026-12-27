@@ -11,6 +11,8 @@ const ESPECIES := {
 	"pinheiro": {tons = ["2f5c38", "62944c"], raio = 0.0},
 }
 static var feitas := {}
+# Os tufos de cada copa [centro, raio], pra pendurar as frutas (mata.gd).
+static var tufos := {}
 static var textura: ImageTexture
 
 static func refazer_todas() -> void:
@@ -21,9 +23,9 @@ static func refazer_todas() -> void:
 		var malha: ArrayMesh = cena.find_children("*", "MeshInstance3D", true, false)[0].mesh
 		cena.free()
 		feitas[nome] = malha
-		refazer(malha, ESPECIES[nome])
+		refazer(malha, ESPECIES[nome], nome)
 
-static func refazer(malha: ArrayMesh, e: Dictionary) -> void:
+static func refazer(malha: ArrayMesh, e: Dictionary, nome: String) -> void:
 	var a := malha.surface_get_arrays(0)
 	var antigo := malha.surface_get_material(0) as BaseMaterial3D
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -45,6 +47,9 @@ static func refazer(malha: ArrayMesh, e: Dictionary) -> void:
 			recorte = Rect2(uv[i], Vector2.ZERO) if primeira else recorte.expand(uv[i])
 			primeira = false
 	for t in range(0, idx.size(), 3):
+		# O modelo da frutífera vem com frutas vermelhas e laranja fixas: quem mostra fruta é a mata.gd, só quando há.
+		if cor[idx[t]].r > 0.7 and uv[idx[t]].x > 0.94:
+			continue
 		var de_tronco: bool = tronco.call(idx[t])
 		if not de_tronco and e.raio > 0:
 			continue
@@ -67,7 +72,7 @@ static func refazer(malha: ArrayMesh, e: Dictionary) -> void:
 				st.set_normal((v[i] - centro).normalized())
 			st.add_vertex(v[i])
 	if e.raio > 0:
-		copa(st, folhas, recorte, escuro, claro)
+		tufos[nome] = copa(st, folhas, recorte, escuro, claro)
 	st.index()
 	var pronta := st.commit_to_arrays()
 	var material := ShaderMaterial.new()
@@ -83,15 +88,15 @@ static func refazer(malha: ArrayMesh, e: Dictionary) -> void:
 	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, pronta)
 	malha.surface_set_material(0, material)
 
-static func copa(st: SurfaceTool, caixa: AABB, recorte: Rect2, escuro: Color, claro: Color) -> void:
+static func copa(st: SurfaceTool, caixa: AABB, recorte: Rect2, escuro: Color, claro: Color) -> Array:
 	var sorte := RandomNumberGenerator.new()
 	sorte.seed = 11
 	var meio := caixa.get_center()
-	var tufos := [[meio + Vector3(0, 0.45, 0), 1.25]]
+	var partes := [[meio + Vector3(0, 0.45, 0), 1.25]]
 	for k in 5:
 		var g := TAU * k / 5 + 0.4
-		tufos.append([meio + Vector3(cos(g) * 1.12, -0.28 + 0.34 * (k % 2), sin(g) * 1.12), 0.88 + 0.12 * (k % 3)])
-	for t in tufos:
+		partes.append([meio + Vector3(cos(g) * 1.12, -0.28 + 0.34 * (k % 2), sin(g) * 1.12), 0.88 + 0.12 * (k % 3)])
+	for t in partes:
 		var cartoes := 34 if t[1] > 1.1 else 24
 		for i in cartoes:
 			# Espiral de Fibonacci: folhas espalhadas por igual na casca do tufo.
@@ -121,3 +126,4 @@ static func copa(st: SurfaceTool, caixa: AABB, recorte: Rect2, escuro: Color, cl
 				st.set_uv(Vector2(lerpf(recorte.position.x, recorte.end.x, (q[0] + 1) * 0.5), lerpf(recorte.position.y, recorte.end.y, (q[1] + 1) * 0.5)))
 				st.set_normal((de_fora * 0.75 + fora * 0.55).normalized())
 				st.add_vertex(ponto)
+	return partes

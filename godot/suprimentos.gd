@@ -43,7 +43,7 @@ func entregar_da_mao(chao: Vector3) -> bool:
 	elif n.scene_file_path.ends_with("/pedra.glb"):
 		tipo = "pedra"
 		rocha = true
-		qtd = mini(3,v.rotinas.reservas[n])
+		qtd = v.lenha.rendimento(n)
 	else:
 		qtd = v.lenha.rendimento(n)
 	var equipe: Array = v.rotinas.moradores.filter(func(m): return m.obra == o)
@@ -100,7 +100,9 @@ func entregar_da_mao(chao: Vector3) -> bool:
 		if resto > 0:
 			# Sem lugar ao lado: o resto fica na mão como pilha, como antes da Rodada D.
 			var solo = v.solo_em(v.origem)
-			v.segurado = v.lenha.criar(solo if solo != null else chao,resto,false,tipo)
+			var na_mao := mini(resto,v.lenha.MAX_PILHA)
+			v.segurado = v.lenha.criar(solo if solo != null else chao,na_mao,false,tipo)
+			v.lenha.empilhar(chao,resto-na_mao,tipo)
 			v.pose_original = v.segurado.transform
 			v.pego_no_ar = false
 			v.segurado.position = n.position

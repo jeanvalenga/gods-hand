@@ -39,6 +39,8 @@ static func capturar(v) -> Dictionary:
 			cidade.pilhas.back().patio_de = n.get_meta("patio_de")
 		if n.get_meta("kit", false):
 			cidade.pilhas.back().kit = true
+		if n.get_meta("fruta", false):
+			cidade.pilhas.back().fruta = true
 	cidade.obras = []
 	cidade.pessoas = []
 	var dados := {
@@ -46,7 +48,7 @@ static func capturar(v) -> Dictionary:
 		missoes=[v.lume,v.brasa,v.entregas], arremessou=t.arremessou,
 		camera=[v.alvo,v.altura_vista,v.distancia,v.giro,v.inclinacao],
 		tutu=[t.corpo.transform,t.recente,t.seguir,t.espera],
-		tempo=v.tempo, fontes=[], chuvas=[], bolas=[], flores=v.milagres.flores_salvas(),
+		tempo=v.tempo, semente=v.mata.semente, fontes=[], chuvas=[], bolas=[], flores=v.milagres.flores_salvas(),
 		# Item 13: alturas do chão aplainado (só os vértices que mudaram) e os cortes feitos.
 		chao=v.relevo.salvar(),
 		# 3A: hora do céu e dias do ciclo de 20 min.
@@ -111,6 +113,8 @@ static func capturar(v) -> Dictionary:
 			cidade.pessoas.back().trigo = m.trigo
 			if m.trigo_do_kit:
 				cidade.pessoas.back().trigo_do_kit = true
+			if m.fruta:
+				cidade.pessoas.back().fruta = true
 		# 4A: ofício (vazio é livre) e o campo onde o agricultor foi solto, pela obra dele.
 		cidade.pessoas.back().oficio = m.oficio
 		# 4B: a idade (a data de nascimento é refeita ao abrir), o sexo e se ainda mora onde cresceu.
@@ -155,11 +159,12 @@ static func capturar(v) -> Dictionary:
 				saida=m.depois_de_sair.duplicate(true)}
 		if m.estado in ["voltar", "entrar", "em_casa", "sair", "praca"] and m.corpo != v.segurado and m.corpo != t.carga and m.corpo not in v.voos:
 			cidade.pessoas.back().visita = {estado=m.estado, sem_tarefa=m.sem_tarefa, tempo=m.tempo, caminho=m.caminho.duplicate(), alvo=m.alvo}
-	for n in r.reservas.keys() + v.milagres.brotos.keys():
+	for n in r.reservas:
 		dados.fontes.append({modelo=n.scene_file_path.get_file().get_basename(),
 			corpo=corpo(v,n), reserva=r.reservas.get(n,0),
 			fogo=v.milagres.incendios.get(n,{}).get("tempo",0),
-			broto=v.milagres.brotos.get(n,-1.0), carga=n == t.carga})
+			carga=n == t.carga})
+		dados.fontes.back().merge(v.mata.dados(n))
 		if n in cortes:
 			dados.fontes.back().corte = cortes[n]
 		# Revisão do GPT da Rodada D (item 24): o tempo que falta pro tronco caído virar serviço.
@@ -223,7 +228,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 			v.campos.restaurar(v.campos.de(v.construcao.historico.back().modelo),o.campo)
 	var pilhas := []
 	for item in cidade.pilhas:
-		var n = v.lenha.criar(item.corpo.pose.origin,item.quantidade,item.patio,item.tipo,item.get("kit",false))
+		var n = v.lenha.criar(item.corpo.pose.origin,item.quantidade,item.patio,item.tipo,item.get("kit",false),item.get("fruta",false))
 		if item.has("patio_de"):
 			n.set_meta("patio_de", item.patio_de)
 		posicionar(v,n,item.corpo)
@@ -254,6 +259,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		m.material = p.get("material", "madeira")
 		m.trigo = p.get("trigo", 0)
 		m.trigo_do_kit = p.get("trigo_do_kit", false)
+		m.fruta = p.get("fruta", false)
 		m.viagens = p.viagens
 		m.ja_rezou = p.rezou
 		if not m.crianca:
@@ -284,19 +290,18 @@ static func restaurar(v, d: Dictionary) -> bool:
 	v.construcao.atualizar_caminhos()
 	var cortes := {}
 	var esperas := {}
+	v.mata.semente = d.get("semente", 0.0)
 	for f in d.fontes:
 		var n = load("res://modelos/%s.glb" % f.modelo).instantiate()
 		v.add_child(n)
 		v.registrar(n)
 		posicionar(v,n,f.corpo)
-		if f.broto >= 0:
-			v.milagres.brotos[n] = f.broto
-		else:
-			r.reservas[n] = f.reserva
-			if f.has("caida_espera"):
-				esperas[n] = f.caida_espera
-			if f.has("corte"):
-				cortes[n] = f.corte
+		r.reservas[n] = f.reserva
+		v.mata.restaurar(n, f)
+		if f.has("caida_espera"):
+			esperas[n] = f.caida_espera
+		if f.has("corte"):
+			cortes[n] = f.corte
 		if f.fogo > 0:
 			v.milagres.incendiar(n,f.fogo)
 		if f.carga:
@@ -497,7 +502,7 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			if item.has("patio_de") and not item.patio_de is Vector2:
 				return {}
-			if item.has("kit") and not (item.kit is bool and item.tipo == "trigo"):
+			if ["kit", "fruta"].any(func(chave): return item.has(chave) and not (item[chave] is bool and item.tipo == "trigo")):
 				return {}
 			saldos.append(item.quantidade)
 		if c.has("automatico") and not load("res://automatico.gd").valido(c.automatico):
@@ -520,7 +525,7 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			if not load("res://sono.gd").valido(pessoa.sono):
 				return {}
-			if ["mulher", "filho", "trigo_do_kit"].any(func(chave): return pessoa.has(chave) and not pessoa[chave] is bool):
+			if ["mulher", "filho", "trigo_do_kit", "fruta"].any(func(chave): return pessoa.has(chave) and not pessoa[chave] is bool):
 				return {}
 			if pessoa.has("material") and pessoa.material not in ["madeira", "pedra"]:
 				return {}
@@ -561,7 +566,7 @@ static func ler(caminho: String) -> Dictionary:
 	var pessoas: Array = cidade_do_jogador(d).pessoas
 	var ocupados := {}
 	for f in d.fontes:
-		if f.modelo not in MODELOS:
+		if f.modelo not in MODELOS or not f.get("reserva") is int or f.reserva < 0 or not load("res://mata.gd").valida(f):
 			return {}
 		if f.has("caida_espera") and not (f.caida_espera is float and f.caida_espera >= 0.0 and f.caida_espera <= 60.0):
 			return {}

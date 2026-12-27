@@ -5,14 +5,12 @@ const HUD = preload("res://hud.gd")
 
 const NUVEM = preload("res://nuvem.gd")
 const CUSTO = 40
-const ARVORE = preload("res://modelos/arvore.glb")
 var vila: Node3D
 var escolha := ""
 var pressionou := false
 var bola: Node3D
 var chuvas: Array[Dictionary] = []
 var incendios := {}
-var brotos: Dictionary[Node3D, float] = {}
 # U2: os milagres têm barra própria, embaixo à direita, junto dos controles da câmera.
 var barra := HBoxContainer.new()
 var mira := MeshInstance3D.new()
@@ -229,24 +227,7 @@ func chover(p: Vector3) -> void:
 		respingos.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 		respingos.emission_points = pontos
 	nuvem.add_child(respingos)
-	chuvas.append({centro=p, nuvem=nuvem, vapor=vapor, gotas=gotas, respingos=respingos, tempo=NUVEM.DURACAO, espera=0.6, total=0, limite=randi_range(4,5), espera_flor=0.3, total_flores=0, campos=[], util=false})
-
-func brotar(centro: Vector3) -> bool:
-	for tentativa in 8:
-		var p := centro + Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*randf_range(1,9)
-		var q := Vector2(p.x,p.z)
-		if not vila.chao_de_arvore(p):
-			continue
-		if [vila.desejos.no, vila.templo].any(func(n): return n != null and n.visible and q.distance_to(vila.rotinas.plano(n.position)) < 9):
-			continue
-		var arvore := ARVORE.instantiate() as Node3D
-		vila.add_child(arvore)
-		arvore.position = vila.solo_em(p)
-		vila.registrar(arvore)
-		arvore.scale = Vector3.ONE * 0.01
-		brotos[arvore] = 0.0
-		return true
-	return false
+	chuvas.append({centro=p, nuvem=nuvem, vapor=vapor, gotas=gotas, respingos=respingos, tempo=NUVEM.DURACAO, espera=0.6, total=0, limite=vila.mata.MUDAS_POR_CHUVA, espera_flor=0.3, total_flores=0, campos=[], util=false})
 
 func explodir(p: Vector3) -> void:
 	vila.som.tocar("fogo")
@@ -279,7 +260,7 @@ func explodir(p: Vector3) -> void:
 	if centro.distance_to(r.plano(vila.tutu.corpo.position)) < 9:
 		vila.tutu.reagir(false)
 	r.assustar(centro)
-	for n: Node3D in r.reservas.keys() + brotos.keys():
+	for n: Node3D in r.reservas.keys():
 		if n == vila.tutu.carga or n == vila.segurado or n in vila.voos or n in incendios or n.scene_file_path.ends_with("/pedra.glb"):
 			continue
 		if centro.distance_to(r.plano(n.position)) < 7:
@@ -333,12 +314,7 @@ func apagar(n: Node3D) -> void:
 		incendios.erase(n)
 
 func atualizar(dt: float) -> void:
-	for n in brotos.keys():
-		brotos[n] = minf(1, brotos[n] + dt * 0.35)
-		n.scale = Vector3.ONE * maxf(0.01, 1 - pow(1 - brotos[n],3)) * Escala.ARVORE
-		if brotos[n] >= 1:
-			brotos.erase(n)
-			vila.rotinas.reservas[n] = 12
+	var molhando := []
 	for i in range(chuvas.size()-1,-1,-1):
 		var r := chuvas[i]
 		r.tempo -= dt
@@ -354,8 +330,9 @@ func atualizar(dt: float) -> void:
 		r.espera -= dt
 		if r.espera <= 0 and r.total < r.limite:
 			r.espera = 1.35
-			if brotar(r.centro):
+			if vila.mata.brotar_na_chuva(r.centro):
 				r.total += 1
+		molhando.append(r.centro)
 		# A chuva adianta um estágio dos campos de trigo em volta, uma vez por milagre em cada campo.
 		var ajudou: bool = vila.campos.chover(r.centro, r.campos) > 0
 		# M7: flores e mato brotam aos poucos na grama livre em volta.
@@ -375,6 +352,7 @@ func atualizar(dt: float) -> void:
 		if ajudou and not r.util:
 			r.util = true
 			vila.deus.agir("chuva")
+	vila.mata.regar(molhando, dt)
 	for n in incendios.keys():
 		incendios[n].tempo -= dt
 		if incendios[n].tempo <= 0:

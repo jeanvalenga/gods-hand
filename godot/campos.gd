@@ -559,6 +559,7 @@ func levar(m, maximo := CARGA) -> bool:
 	if not v.celeiros.aceita(minimo):
 		return false
 	m.trigo_do_kit = false
+	m.fruta = false
 	if v.celeiros.locais.is_empty():
 		# Sem celeiro, a carga vira pilha no chão ali perto.
 		var qtd := mini(mini(maximo, c.feixes), v.celeiros.vagas_no_chao())

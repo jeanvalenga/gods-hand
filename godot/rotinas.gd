@@ -107,6 +107,8 @@ class Morador:
 	var trigo := 0
 	# Veio da pilha do kit: guardar não conta como colheita, e no chão volta a ser kit.
 	var trigo_do_kit := false
+	# É fruta o que ele leva em `trigo` (mata.gd): só o desenho muda, e não conta como colheita de trigo.
+	var fruta := false
 	var ja_rezou := false
 	var sem_tarefa := false
 	var disponivel_em := 0.0
@@ -316,7 +318,7 @@ func _init(cena: Node3D) -> void:
 	var casas: Array = vila.construcao.casas_em_ordem()
 	for objeto: Node3D in vila.caixas:
 		if objeto.scene_file_path != vila.ALDEAO.resource_path:
-			reservas[objeto] = 20 if objeto.scene_file_path.ends_with("/pedra.glb") else 12
+			reservas[objeto] = 20 if objeto.scene_file_path.ends_with("/pedra.glb") else vila.mata.adulta(objeto)
 			continue
 		registrar(objeto, vila.construcao.ponto_de_uso(casas[moradores.size()], "entrada") if moradores.size() < casas.size() else null)
 
@@ -940,6 +942,8 @@ static func luz_da_reza() -> SphereMesh:
 static func malha_da_carga(tipo: String) -> Mesh:
 	if tipo == "trigo":
 		return preload("res://campos.gd").malha_feixe()
+	if tipo == "fruta":
+		return preload("res://mata.gd").malha_do_cesto()
 	if not malhas_leves.has(tipo):
 		var malha: PrimitiveMesh = SphereMesh.new() if tipo == "pedra" else CylinderMesh.new()
 		malha.radial_segments = 6 if tipo == "pedra" else 8
@@ -952,12 +956,15 @@ static func malha_da_carga(tipo: String) -> Mesh:
 
 func preparar_carga(m: Morador, tipo: String) -> void:
 	m.pacote.set_meta("material",tipo)
-	for i in (4 if tipo == "madeira" else 3):
+	for i in {"madeira": 4, "fruta": 1}.get(tipo, 3):
 		var item := MeshInstance3D.new()
 		item.mesh = malha_da_carga(tipo)
 		if tipo == "pedra":
 			item.scale = Vector3(1, 0.45, 0.9)
 			item.position = Vector3([-0.45, 0.45, 0][i], 0.65 if i == 2 else 0.0, 0)
+		elif tipo == "fruta":
+			item.scale = Vector3.ONE * 2.2
+			item.position = Vector3(0, -0.3, -0.35)
 		elif tipo == "trigo":
 			# Feixes deitados nas costas, espigas alternando os lados.
 			item.rotation.z = PI / 2 if i % 2 == 0 else -PI / 2
@@ -1666,13 +1673,15 @@ func distribuir() -> void:
 			espaco_madeira -= maxi(m.carga, m.meta_corte)
 			if m.fonte and not m.saldo:
 				if m.fonte in vila.lenha.caidas:
-					espaco_madeira -= vila.lenha.rendimento(m.fonte)
+					espaco_madeira -= mini(vila.lenha.CARGA, vila.lenha.rendimento(m.fonte))
 				elif m.oficio != Oficios.LENHADOR:
 					corte_raro = false
 			elif m.saldo and m.saldo.tipo == "madeira":
 				espaco_madeira -= m.saldo.reservas.get(m.get_instance_id(), 0)
 		elif m.saldo and m.saldo.tipo == "pedra":
 			espaco_pedra -= m.saldo.reservas.get(m.get_instance_id(),0)
+		elif m.tipo == "fruta" and m.fonte:
+			ocupadas[m.fonte] = true
 		elif m.fonte:
 			espaco_pedra -= CARGA_DE_PEDRA
 		elif m.carga > 0 and vila.armazens.locais.is_empty():
@@ -1769,6 +1778,7 @@ func distribuir() -> void:
 		buscar_pedra(ajudantes)
 	if corte_raro and cortar_arvores(ajudantes, 1) > 0:
 		proximo_corte_raro = relogio + DESCANSO_DO_CORTE_RARO
+	colher_frutas(ajudantes + idosos)
 	if falta_tentar:
 		return
 	var voltas := 6
@@ -1783,6 +1793,36 @@ func distribuir() -> void:
 		if not ir(m, frente_da_casa(m), "voltar"):
 			m.esperar()
 			m.tempo = PAUSA
+
+# As frutas são serviço de quem está à toa, novo ou velho: depois de tudo, e só com lugar pra guardar.
+func colher_frutas(gente: Array) -> void:
+	var livres: Array[Morador] = []
+	livres.assign(gente.filter(func(m): return m.oficio == Oficios.LIVRE and m.estado != "sair" and m.fonte == null and m.obra.is_empty() and m.campo == null))
+	if livres.is_empty() or not vila.celeiros.aceita(vila.mata.FRUTAS):
+		return
+	for n in vila.mata.maduras():
+		if livres.is_empty() or orcamento <= 0:
+			return
+		var m := reservar(livres, n, n.position, "buscar")
+		if m:
+			m.tipo = "fruta"
+			m.fonte = n
+			ocupadas[n] = true
+
+# Uma frutífera por vez, emendando nas de perto enquanto cabe nas costas.
+func apanhar(m: Morador) -> void:
+	var colhido: int = vila.mata.colher(m.fonte)
+	if colhido > 0:
+		m.trigo += colhido
+		m.trigo_do_kit = false
+		m.fruta = true
+		mostrar_pacote(m)
+	var outra: Node3D = vila.mata.proxima(m) if not noite and m.trigo + vila.mata.FRUTAS <= vila.campos.CARGA and vila.celeiros.aceita(m.trigo + vila.mata.FRUTAS) else null
+	if outra != null and ir(m, outra.position, "buscar", 1.0):
+		m.fonte = outra
+		return
+	m.esperar()
+	decidir(m)
 
 func brincar(m: Morador) -> void:
 	if iniciar_passeio(m):
@@ -1822,7 +1862,7 @@ func buscar_troncos(gente: Array[Morador], so_na_rua: bool) -> void:
 		if coletor:
 			coletor.tipo = "madeira"
 			ocupadas[n] = true
-			espaco_madeira -= lenha.rendimento(n)
+			espaco_madeira -= mini(lenha.CARGA, lenha.rendimento(n))
 			lenha.atribuir(coletor, n)
 
 # Pilhas soltas, as do pátio primeiro (item 5: abriu vaga, elas voltam pro armazém). Cheio, ninguém junta.
@@ -1949,7 +1989,7 @@ func buscar_pedra(gente: Array[Morador]) -> void:
 func cortar_arvores(gente: Array[Morador], maximo: int) -> int:
 	if gente.is_empty() or espaco_madeira <= 0:
 		return 0
-	var fontes := fontes_livres(false)
+	var fontes: Array[Node3D] = vila.mata.pra_cortar(fontes_livres(false))
 	var voltas := voltas_das_fontes(fontes, "madeira")
 	var foram := 0
 	while not gente.is_empty() and espaco_madeira > 0 and foram < maximo and not fontes.is_empty():
@@ -1960,7 +2000,7 @@ func cortar_arvores(gente: Array[Morador], maximo: int) -> int:
 		var m: Morador = ida[0]
 		if m:
 			m.tipo = "madeira"
-			m.meta_corte = mini(espaco_madeira, vila.lenha.rendimento(ida[1]))
+			m.meta_corte = mini(mini(espaco_madeira, vila.lenha.CARGA), vila.lenha.rendimento(ida[1]))
 			espaco_madeira -= m.meta_corte
 			foram += 1
 	return foram
@@ -2634,7 +2674,7 @@ func mostrar_pacote(m: Morador) -> void:
 	if m.trigo > 0:
 		var campos := preload("res://campos.gd")
 		itens = ceili(float(m.trigo) / campos.POR_FEIXE)
-		tipo = "trigo"
+		tipo = "fruta" if m.fruta else "trigo"
 	if itens > 0 and m.pacote.get_meta("material","") != tipo:
 		for anterior in m.pacote.get_children():
 			anterior.free()
@@ -3244,6 +3284,9 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				m.fonte = null
 				m.esperar()
 				decidir(m)
+				return
+			if m.tipo == "fruta":
+				apanhar(m)
 				return
 			if m.fonte in vila.lenha.caidas:
 				vila.lenha.cortar(m)

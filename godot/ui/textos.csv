@@ -453,3 +453,7 @@ AUTOMATICO_LIGAR,Ligar
 AUTOMATICO_DESLIGAR,Ligado  •  clique pra desligar
 AUTOMATICO_TEXTO,"Quem está livre e a criança que cresce assumem o ofício que mais falta. Quem já tem ofício não é trocado, e reprodutor só você escolhe."
 AUTOMATICO_LIBERADO,Cidade grande  •  a Casa de Ofícios já pode dar os ofícios sozinha
+FRUTAS_NA_MAO,Frutas na mão %d/%d
+DICA_MUDA,Muda  •  fica adulta em %d min  •  a chuva adianta
+DICA_FRUTAS,Frutas maduras  •  clique pra colher
+DICA_SEM_FRUTAS,Frutífera  •  frutas em %d min
