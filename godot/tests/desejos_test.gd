@@ -884,6 +884,7 @@ func testar_cuidar() -> void:
 func testar_crise() -> void:
 	var v = await ilha(16)
 	var x = v.desejos.lista.comida
+	v.mata.frutas.clear() # Sem frutas: aqui a comida e quem trabalha são só os do teste.
 	v.celeiros.consumindo = true
 	v.ciclo.hora = v.ciclo.INICIO
 	for m in v.rotinas.moradores:

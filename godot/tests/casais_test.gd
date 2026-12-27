@@ -31,6 +31,7 @@ func ilha(gente := 16) -> Node3D:
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
+	v.mata.frutas.clear() # Sem frutas: aqui a comida e quem trabalha são só os do teste.
 	v.celeiros.consumindo = false
 	v.tutu.espera = 9999.0
 	v.tutu.passeio = 9999.0

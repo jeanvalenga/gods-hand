@@ -27,6 +27,7 @@ func ilha(gente := 16):
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
+	v.mata.frutas.clear() # Sem frutas: aqui a comida e quem trabalha são só os do teste.
 	Pronta.estoque(v).madeira = 100
 	Pronta.estoque(v).pedra = 50
 	while v.rotinas.moradores.size() < gente:

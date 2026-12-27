@@ -293,6 +293,7 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 **Rodada de limpeza feita em 27 dez** ([histórico](historico.md)): 13 corrigidos, os mapas 1 a 4 apagados e os itens sem código fechados com o motivo. O resto espera o balanceamento.
 
 - [x] 🟡 **Rua atrás da copa pegava o clique de arrastar o mapa com a câmera baixa** (GPTÉCO, revisão da f466dc6, 27 dez, `construcao.sob_o_clique`). **Corrigido em 27 dez, rodada de limpeza:** caso na `semente_test` com a rua já pronta.
+- [ ] 🟡 **Fruta guardada antes da primeira colheita volta como comida do kit** (revisão separada das árvores, 27 dez, `celeiros.esvaziar`): só ao demolir o único celeiro. A quantidade fica certa; mudam o desenho e o direito de valer no chão. Correção: guardar no save que já entrou fruta.
 - [ ] 🔵 **Casal sem reprodutor que se separou pra acompanhar uma criança não volta a morar junto** (revisão separada da limpeza, 27 dez, `familias.juntar`): só o casal com reprodutor se junta. Não mexe em nascimento. Correção: juntar também os outros, com prioridade menor.
 
 - [x] **Apagar o código dos mapas 1 a 4** (Jean, 27 dez, aprovado pra rodada de limpeza): praça quadrada, ruas velhas do `vias.glb` como vias, `$Templo`, `$Deposito` e `$Celeiro` de fábrica e tudo que só existe por `mapa < 5`. Abrir save desses mapas mostra um aviso claro, sem travar e sem apagar o arquivo. As suítes que ainda usam `mapa_de_partida` 3 ou 4 passam pra partida do zero. O material da terra e o ladrilho continuam vindo do `vias.glb`. **Feito em 27 dez.** Coberturas que saíram junto: geometria da praça quadrada, emenda da rua larga de pedra com a estreita de terra, conversões de save antigo.
@@ -388,6 +389,7 @@ Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, 
 
 ### Sugestões aguardando aprovação do Jean
 
+- [ ] **Avisar quando a mata está no fim** (Claude, 27 dez) · Sem nenhuma adulta, só a chuva traz árvore de volta, e nada na tela conta isso. Sugestão: uma frase do Lume quando sobrarem umas 5 adultas.
 - [ ] **Desistir de uma troca de piso** (Claude, 27 dez) · Hoje um clique manda trocar a estrada inteira e só o martelo desfaz, tirando a rua junto. Sugestão: outro clique com o ladrilho, mais tarde, cancela enquanto nenhum trecho recebeu pedra.
 - [ ] **Pedra pras casas antes do ladrilho** (Claude, 27 dez) · As obras são atendidas na ordem do pedido, então uma rua comprida em troca leva a pedra antes do templo pedido depois. Sugestão: prédio passa na frente da troca de piso.
 - [ ] **Espalhar quem reza em volta do templo** (Claude, 27 dez) · Hoje todos rezam na mesma célula, sempre do mesmo lado (`perto` começa em +X), um em cima do outro, e com uma rua em volta ela cai no meio da rua. Sugestão: cada um num ponto da volta do templo, virado pra ele.

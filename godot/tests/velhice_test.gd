@@ -192,6 +192,7 @@ func testar_trabalho_leve() -> void:
 		idoso(v, m, 1700.0)
 	Pronta.estoque(v).madeira = 20
 	Pronta.estoque(v).pedra = 0
+	v.mata.semente = -1e9 # Nada nasce: a conta das fontes é só do que tiraram delas.
 	var c = v.construcao
 	var antes: int = r.reservas.values().reduce(func(a, b): return a + b)
 	c.selecionar("Casa")

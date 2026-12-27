@@ -91,10 +91,11 @@ func formar_arvore(corpo: RigidBody3D, caixa: AABB, escala: Vector3) -> void:
 	corpo.mass = 60.0
 	corpo.physics_material_override = material
 	var altura := caixa.end.y * escala.y
-	var raio_copa := minf(caixa.size.x, caixa.size.z) * 0.34 * escala.x
+	# Muda recém-nascida tem corpo mínimo: menor que isso ela atravessava o chão.
+	var raio_copa := maxf(0.25, minf(caixa.size.x, caixa.size.z) * 0.34 * escala.x)
 	var centro_copa := maxf(raio_copa, altura - raio_copa * 1.05)
 	var tronco := CapsuleShape3D.new()
-	tronco.radius = 0.3 * escala.x
+	tronco.radius = maxf(0.12, 0.3 * escala.x)
 	tronco.height = maxf(centro_copa, tronco.radius * 2.0 + 0.01)
 	var forma_tronco := CollisionShape3D.new()
 	forma_tronco.shape = tronco

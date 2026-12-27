@@ -230,6 +230,12 @@ func colher(n: Node3D) -> int:
 	mostrar_frutas(n)
 	return FRUTAS
 
+# O chão ao lado do tronco, do lado da câmera.
+func ao_pe(n: Node3D) -> Vector3:
+	var rumo: Vector3 = v.camera.global_position - n.position
+	var p = v.solo_em(n.position + Vector3(rumo.x, 0, rumo.z).normalized() * 2.0)
+	return p if p != null else n.position
+
 func maduras() -> Array[Node3D]:
 	var lista: Array[Node3D] = []
 	for n in frutas:

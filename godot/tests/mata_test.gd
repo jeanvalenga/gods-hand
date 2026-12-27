@@ -389,6 +389,7 @@ func frutas_na_mao() -> void:
 	var f: Array = arvores(v, "frutifera")
 	clicar(v, olhar(v, f[0]))
 	conferir(v.colheita.na_mao() == 2 and f[0].position.distance_to(v.segurado.position) < 20.0 and f[0] in v.rotinas.reservas, "O primeiro clique tira as frutas, e a árvore fica")
+	conferir(plano(v.origem).distance_to(plano(f[0].position)) < 3.0, "Largada ali mesmo, fica ao pé da árvore")
 	conferir(v.mata.frutas[f[0]] < 1.0 and not f[0].get_node("Frutas").visible, "Elas somem da copa")
 	clicar(v, olhar(v, f[1]))
 	conferir(v.colheita.na_mao() == 4 and v.segurado.get_meta("fruta", false), "Clicando em outra, junta na mão (%d)" % v.colheita.na_mao())
@@ -425,6 +426,15 @@ func aldeao_apanha() -> void:
 			dobrado.n += int(fontes.count(n) > 1)
 		return celeiro.quantidade >= antes + 14)
 	conferir(celeiro.quantidade == antes + 14 and dobrado.n == 0, "Os livres trazem as 14, sem dois na mesma árvore (%d)" % (celeiro.quantidade - antes))
+	# Quem apanhou fruta e virou agricultor recolhe a pilha de trigo (revisão: ficava parado nela pra sempre).
+	todos(v, Oficios.AGRICULTOR)
+	parados(v)
+	var pilha: Node3D = v.lenha.criar(v.solo_em(Pronta.celeiro(v).position + Vector3(9, 0, 9)), 6, false, "trigo")
+	antes = celeiro.quantidade
+	andar(v, 90.0, func(): return celeiro.quantidade >= antes + 6)
+	conferir(pilha not in v.lenha.pilhas and celeiro.quantidade == antes + 6, "Quem apanhava, de agricultor, guarda a pilha de trigo (%d)" % (celeiro.quantidade - antes))
+	todos(v, "")
+	parados(v)
 	# Celeiro cheio: as frutas esperam no pé.
 	for n in v.mata.frutas:
 		v.mata.frutas[n] = Mata.FRUTIFICAR

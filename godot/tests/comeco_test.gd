@@ -46,6 +46,7 @@ func nova():
 	v.set_physics_process(false)
 	v.som.button_pressed = true
 	v.rotinas.preparar_mapa()
+	v.mata.frutas.clear() # Sem frutas: aqui a comida e quem trabalha são só os do teste.
 	return v
 
 func fechar() -> void:

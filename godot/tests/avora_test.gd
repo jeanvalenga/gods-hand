@@ -1336,7 +1336,7 @@ func testar_tutu(vila) -> bool:
 		if t.recente > 0:
 			break
 	ok = ok and levou and t.recente == 14 and fonte not in vila.caixas and fonte not in r.reservas
-	ok = ok and Pronta.estoque(r.vila).madeira == inicial + 4
+	ok = ok and Pronta.estoque(r.vila).madeira == inicial + reserva
 	print("Entrega ",ok," ",t.corpo.position)
 	t.ensinar(true)
 	var mao = vila.mao
@@ -1367,7 +1367,7 @@ func testar_tutu(vila) -> bool:
 	segunda.position = t.corpo.position
 	t.atualizar(0.1,null)
 	t.chamar_tutu()
-	ok = ok and segunda in vila.voos and t.carga == null and Pronta.estoque(r.vila).madeira == inicial + 4
+	ok = ok and segunda in vila.voos and t.carga == null and Pronta.estoque(r.vila).madeira == inicial + reserva
 	vila.deus.mudar(10500)
 	t.atualizar_painel()
 	ok = ok and t.barra.value == 100 and vila.deus.alinhamento == 10000
@@ -1447,11 +1447,14 @@ func testar_revisao() -> bool:
 	var parte = arvores[0].find_children("*","MeshInstance3D")[0]
 	var aceso: bool = parte.material_overlay == v.brilho
 	v.destacar(null)
+	var tem: Dictionary = Pronta.estoque(r.vila).duplicate()
+	tem.pedra += r.reservas[pedras[0]]
 	v.pousar(pedras[0],deposito,Vector3.ZERO)
 	for i in 4:
+		tem.madeira += r.reservas[arvores[i]]
 		v.pousar(arvores[i],deposito,Vector3.ZERO)
 	var ok: bool = mudo and v.som.sons.has("girar") and aceso and parte.material_overlay == null
-	ok = ok and Pronta.estoque(r.vila) == {"madeira":20,"pedra":5} and r.fe == 20 and v.objetivos().contains("4/5")
+	ok = ok and Pronta.estoque(r.vila) == tem and r.fe == 20 and v.objetivos().contains("4/5")
 	v.pousar(arvores[4],deposito,Vector3.ZERO)
 	ok = ok and r.fe == 30 and v.LUME[v.lume] == "Carinho" and v.deus.alinhamento == 160
 	var terra = v.solo_em(Vector3(40,0,75))
@@ -5043,14 +5046,15 @@ func testar_arvore_rigida(vila) -> bool:
 	var corpos_vivos: int = vila.find_children("CorpoDaArvore*", "RigidBody3D", false, false).filter(func(n): return not n.is_queued_for_deletion()).size()
 	resultados.limpo = a not in vila.arvores.corpos and corpos_vivos == vila.arvores.corpos.size() and vila.arvores.corpos.keys().all(func(n): return n in vila.voos)
 	resultados.limpo = resultados.limpo and (vila.arvores.obstaculos == null) == vila.arvores.corpos.is_empty()
-	# Solta em cima do depósito: entrega 4 de madeira.
+	# Solta em cima do depósito: entrega a madeira toda.
 	var b: Node3D = arvores[1]
 	var madeira: int = Pronta.estoque(r.vila).madeira
+	var dela: int = r.reservas[b]
 	b.position = vila.get_node("Deposito").position + Vector3(1.5, 4, 0)
 	b.rotation = Vector3.ZERO
 	vila.voos[b] = Vector3.ZERO
 	await andar_fisica(vila, 600, b)
-	resultados.deposito = Pronta.estoque(r.vila).madeira == madeira + 4 and b not in r.reservas
+	resultados.deposito = Pronta.estoque(r.vila).madeira == madeira + dela and b not in r.reservas
 	# Parada apoiada 4,5 m acima do chão (base para fora de um barranco): sai da física e fica ali.
 	var apoiada: Node3D = r.reservas.keys().filter(func(n): return vila.arvores.usa_corpo(n) and n not in vila.voos and n != a and n != b).front()
 	var chao_dela: Vector3 = apoiada.position

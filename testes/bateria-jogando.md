@@ -210,9 +210,9 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-03 | (74) Tutu andando, correndo, recebendo carinho e levantando tronco → ombros e coxas cheios, cotovelos e joelhos dobram, patas presas ao corpo | OK 21/12 | |
 | TUT-04 | (75) Tutu volta a brincar com moradores sem tarefa; arrastar o mapa fora das ruas → câmera mexe | Não conferido |  |
 | TUT-05 | Tutu no modo Seguir; abrir o menu dele de frente pra câmera e passar o mouse por Carinho, Tapa e Seguir, e por outros botões do HUD → a mão fica parada no último ponto do chão e o Tutu não dispara pro fundo; tirar o mouse do botão → a mão volta a seguir | Não conferido | Item 29, 22/12. Auto OK na suíte avora |
-| TUT-06 | Encher o armazém até 100, com o pátio vazio ou não (com `--madeira-999` ou jogando) → o Tutu não sai mais atrás de árvore e não larga pilha nova na grama; se já estava levando, entrega uma vez (pode ser no pátio) e volta a brincar. Abriu espaço pra 4 em qualquer armazém → volta a buscar. O que você põe com a mão no pátio continua valendo. Mão em cima do armazém → "Madeira 94/100 · 6 a caminho · Sem espaço livre" | Auto OK 23/12 (armazens_test) | Regra "Parar no 100" do Jean, 23/12 (antes ele enchia o pátio) |
+| TUT-06 | Encher o armazém até 100, com o pátio vazio ou não (com `--madeira-999` ou jogando) → o Tutu não sai mais atrás de árvore e não larga pilha nova na grama; se já estava levando, entrega uma vez (pode ser no pátio) e volta a brincar. Abriu espaço pra uma árvore inteira num armazém → volta a buscar. O que você põe com a mão no pátio continua valendo. Mão em cima do armazém → "Madeira 94/100 · 6 a caminho · Sem espaço livre" | Auto OK 23/12 (armazens_test) | Regra "Parar no 100" do Jean, 23/12 (antes ele enchia o pátio) |
 | TUT-07 | Tutu bem bondoso com armazém e pátio cheios → passeia e brinca, quase nunca arremessa aldeão (antes arremessava toda vez que ia ajudar) | Auto OK 22/12 (armazens_test) | Revisão do GPTÉCO |
-| TUT-08 | Armazém cheio ou com 1 a 3 vagas, uns 10 min com obra gastando madeira → toda viagem do Tutu termina em entrega; ele não larga o tronco do lado das pilhas pra pegar de novo. Com menos de 4 vagas, nem sai atrás de árvore | Auto OK 23/12 (armazens_test, e o save do Jean sem janela) | Print e save do Jean, 23/12 |
+| TUT-08 | Armazém cheio ou com 1 a 3 vagas, uns 10 min com obra gastando madeira → toda viagem do Tutu termina em entrega; ele não larga o tronco do lado das pilhas pra pegar de novo. Sem vaga pra árvore inteira, nem sai atrás dela | Auto OK 23/12 (armazens_test, e o save do Jean sem janela) | Print e save do Jean, 23/12 |
 | TUT-09 | Jogar uns 30 min sem carinho nem tapa → o Tutu ajuda e apronta meio a meio, sem virar só ajudante nem só peste; nada na tela fala do alinhamento dele. Um tapa ou carinho logo depois do ato muda bem mais | Auto OK 25/12 (alinhamento_test e simulação) | |
 | TUT-10 | Esperar o Tutu dormir ou cochilar no recanto e levantar (sozinho, chamado, com carinho e com tapa) → sai andando de pé, com as quatro patas e a cabeça reta | Auto OK 26/12 (recanto_test) | Ver o levantar, que agora é mais suave |
 
@@ -334,12 +334,31 @@ Cada um foi reproduzido antes de corrigir.
 | CUR-05 | Alt-tab, sair da janela e voltar, começo da ilha com a semente → sempre tem mão ou cursor na tela | Não conferido | Foco e janela: Auto OK (ponteiro_test) |
 | CUR-06 | Opções → Jogo → "Mostrar a setinha do mouse" → a setinha do sistema volta e fica sempre; desligar → volta ao normal; continua valendo ao reabrir | Auto OK 27/12 (ponteiro_test) | |
 
+## Mata, mudas e frutas (27/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| MAT-01 | Partida nova → pinheiros, comuns, grandes e 7 frutíferas com frutas vermelhas na copa | Auto OK 27/12 (mata_test) | Conferir de perto |
+| MAT-02 | Fazer chover na grama e acelerar → a muda cresce aos poucos e fica adulta em 10 min | Auto OK 27/12 (mata_test) | Conferir se o crescimento não dá saltos |
+| MAT-03 | Fazer chover em cima de uma muda → cresce depressa, sem ficar adulta na hora | Auto OK 27/12 (mata_test) | |
+| MAT-04 | Deixar umas adultas e esperar uns dias → nascem mudas perto delas, longe das casas, campos e ruas | Auto OK 27/12 (mata_test) | |
+| MAT-05 | Mata cheia (80) → a chuva não faz mais mudas | Auto OK 27/12 (mata_test) | |
+| MAT-06 | Soltar uma árvore adulta no armazém → entra toda a madeira dela; o que não cabe vira pilha do lado | Auto OK 27/12 (mata_test) | |
+| MAT-07 | O mesmo com uma pedra | Auto OK 27/12 (mata_test) | |
+| MAT-08 | Tutu leva uma árvore → entrega ela inteira e fica uns minutos sem buscar outra | Auto OK 27/12 (mata_test) | Conferir se ele não parece parado demais |
+| MAT-09 | Lenhadores cortando → deixam mudas e frutíferas de pé enquanto há outra adulta | Auto OK 27/12 (mata_test) | |
+| MAT-10 | Mão vazia, clicar numa frutífera carregada → as frutas vêm num cesto; clicar em outra junta | Auto OK 27/12 (mata_test) | Conferir se dá pra entender |
+| MAT-11 | Clicar numa frutífera sem frutas → pega a árvore | Auto OK 27/12 (mata_test) | |
+| MAT-12 | Soltar o cesto no celeiro → a comida sobe | Auto OK 27/12 (mata_test) | |
+| MAT-13 | Aldeão sem ofício à toa → colhe frutas e leva pro celeiro com o cesto nas costas | Auto OK 27/12 (mata_test) | Conferir o cesto andando |
+| MAT-14 | Salvar com mudas, frutas e cesto no chão e nas costas e abrir → tudo igual | Auto OK 27/12 (mata_test) | |
+
 ## Milagres
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | MIL-01 | (76) Chuva em terreno inclinado, de perto → gotas e respingos no chão certo, sem flutuar nem sumir no morro | OK 21/12 | |
-| MIL-02 | (77) Chuva em área livre → no máximo 4 ou 5 árvores por chuva | OK 21/12 | |
+| MIL-02 | Chuva em área livre → nascem até 2 mudas, nunca árvore pronta | Auto OK 27/12 (mata_test) | Eram 4 ou 5 árvores |
 | MIL-03 | (78) Chuva na grama perto de estrada e praça → grama e flores aos poucos, nunca em estrada, praça, plantação ou perto de construção; estrada por cima apaga as flores; onde um prédio foi demolido a chuva faz a grama voltar | Auto OK 23/12 (avora_test, paisagem_test) | Refeito na rodada 2 da varredura: conferir jogando |
 | MIL-04 | (79) Salvar chovendo e carregar → chuva continua sem flores a mais, Esc funciona | Auto OK 21/12 (salvar_test) | |
 | MIL-05 | (80) Fogo com fé suficiente, de perto → chamas arredondadas, fumaça e rastro; Esc apaga sem gastar fé | OK 21/12 | |

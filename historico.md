@@ -2,6 +2,23 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Rodada das árvores e da mão (27 dez)
+
+Regras no [planejamento](planejamento.md#mata-que-rebrota-27-dez). Simulado antes de fechar: jogador automático, 100 min, três sementes.
+
+| | Antes | Agora |
+|---|---|---|
+| Vitória (40 moradores) | 58,6 min | 57,6 a 58,6 min |
+| Árvores aos 60 min | acabando | umas 58 |
+| Tempo parado por falta de madeira | 0 | 0 |
+| Tutu | 6 viagens de 4 a cada 10 min (2,4/min) | 2,6 viagens de árvore inteira (2,6/min) |
+
+- **O ritmo da semente saiu daí.** Uma a cada 60 min enche a ilha até o teto em 1 h, e cortar deixa de importar. A cada 120 min a mata cai pra 26 aos 100 min. Ficou em 90 min.
+- **Levar tudo na mão zera a mata em 100 min.** Chover o tempo todo para em 80. Muda recém-nascida pede 4 chuvas seguidas (160 de fé) pra ficar adulta.
+- **Fome:** as 7 frutíferas dão no máximo 1,4 de comida por minuto. Vila de 16 sem mais nada fica em 73% do passo, no lugar de 40%.
+- **Custo com 80 árvores:** 0,8 a 0,9 ms por passo da simulação inteira, contra 0,74. Falta medir no PC do Jean.
+- **Revisão separada:** nada se perde nem se duplica (151 idas e voltas no save, 84 arremessos). 1 🔴 corrigido: quem tinha apanhado fruta e virava agricultor travava pra sempre numa pilha de trigo. Dois 🟡 corrigidos: frutas largadas dentro do tronco e muda recém-nascida atravessando o chão. O terceiro está nos bugs raros.
+
 ## Rodada de limpeza (27 dez)
 
 Pedida pelo Jean: os bugs raros que dá pra notar jogando, os mapas antigos fora e só a mão no lugar da setinha.

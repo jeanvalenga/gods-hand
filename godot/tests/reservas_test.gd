@@ -35,6 +35,7 @@ func testar() -> void:
 	r.preparar_mapa()
 	var arvore: Node3D = r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("pedra.glb"))[0]
 	r.reservas.clear()
+	v.mata.frutas.clear()
 	var casas = v.construcao.casas_em_ordem()
 	for i in range(3, 40):
 		r.nascer(casas[i % casas.size()])

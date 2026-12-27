@@ -1048,6 +1048,9 @@ func mouse(event: InputEventMouse) -> void:
 			segurado = null
 			if apontada and mata.madura(apontada):
 				colheita.pegar(chao, mata.colher(apontada), true)
+				# Largada sem arrastar, fica ao pé da árvore e não dentro do tronco nem no chão atrás dela.
+				origem = mata.ao_pe(apontada)
+				pose_original.origin = origem
 			elif apontada:
 				segurado = apontada
 				som.tocar("pegar")

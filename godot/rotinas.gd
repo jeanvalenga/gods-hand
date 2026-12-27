@@ -3285,7 +3285,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				m.esperar()
 				decidir(m)
 				return
-			if m.tipo == "fruta":
+			if m.tipo == "fruta" and m.fonte in vila.mata.frutas:
 				apanhar(m)
 				return
 			if m.fonte in vila.lenha.caidas:

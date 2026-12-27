@@ -370,6 +370,31 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 
 - Partida nova com 12 pedras de 20 (240 unidades), o dobro das 6 da cena. As novas ficam a uns 40 a 60 m do centro, em volta da vila toda, fora da região de plantar da praça nova. Save antigo não muda. O kit de 16 pedras da praça nova continua o mesmo.
 
+### Mata que rebrota (27 dez)
+
+Aprovado pelo Jean com o GPTÉCO. Código em `godot/mata.gd`, com todos os números no topo.
+
+**Árvores**
+
+- 60 na ilha 1: 36 pinheiros (10 de madeira), 12 comuns (16), 5 grandes (16) e 7 frutíferas (12). Total de 716.
+- **Muda leva 10 min pra crescer**, e a madeira acompanha o tamanho. Arrancada, no ar ou pegando fogo, ela não cresce.
+- **Teto de 80 nesta ilha, proporcional à área nas próximas.** No teto ninguém solta semente e a chuva não faz muda.
+- **Rebrota:** cada adulta solta uma semente a cada 4,5 dias (90 min), a até 10 m dela, longe de lote, campo, praça e rua. Nasce do tipo que mais falta entre os que ainda existem. **Sem nenhuma adulta não rebrota:** aí só a chuva.
+- **Chuva:** até 2 mudas por chuva, do tipo da adulta mais perto, e adianta 3 min das mudas molhadas. Duas chuvas juntas no mesmo lugar valem uma.
+
+**Frutíferas**
+
+- 2 de comida a cada 10 min, com as frutas à mostra na copa. Quem colhe é o aldeão sem ofício (idoso também) ou a mão. Vale como comida colhida, mas não paga a primeira colheita.
+- Na mão, o primeiro clique tira as frutas e o seguinte pega a árvore.
+
+**Quem corta e entrega**
+
+- **Mão e Tutu entregam tudo o que resta na árvore ou na pedra**; o que não cabe vira pilha de até 16.
+- O Tutu descansa 2,5 min depois de cada entrega e só busca árvore que cabe inteira. Traz por minuto quase o mesmo de antes.
+- O lenhador deixa mudas e frutíferas por último enquanto houver outra adulta. Muda com menos de 4 de madeira ninguém corta.
+
+O milagre da floresta fica pra depois e precisa de uma vantagem sobre a chuva.
+
 ### Praça nova e começo do zero (26 dez)
 
 Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **As cinco rodadas estão prontas** e na main, aprovadas pelo GPTÉCO.
@@ -706,7 +731,7 @@ Parte 1 aprovada antes da 2.2. Critérios de pronto
 - A árvore só entra na fila ao parar. Marcar o trecho ocupado na rede, contornar localmente e liberar ao mover ou cortar, sem reconstruir o mapa. Atender primeiro ruas, depois a proximidade ao depósito. Um cortador por tronco.
 - Um saldo por recurso em cada local, com quantidade e reservas por responsável. Uma pilha parada tem um único modelo entre quatro tamanhos, sem física individual. O jogador move o conjunto e sente seu peso.
 - Entregar no depósito até o limite. Juntar sobras à pilha próxima que tiver espaço, depois usar o pátio fora da via. Guardar quantidades, reservas e transporte no save. Preservar partidas anteriores.
-- Valores iniciais para teste, ajustáveis após jogar. Até 4 madeiras por tronco arrancado, carga de 4, pilha de 16 e depósito de 100 madeiras. Estoques antigos acima disso permanecem disponíveis.
+- Valores iniciais para teste, ajustáveis após jogar. Tronco arrancado entrega tudo o que resta nele (27 dez; eram até 4), carga de 4, pilha de 16 e depósito de 100 madeiras. Estoques antigos acima disso permanecem disponíveis.
 - Na 2.2 o canteiro poderá usar o mesmo saldo. Adiar viagens à obra, consumo por etapa e novos materiais até concluir esta parte.
 
 ## Armazéns na 2.2
