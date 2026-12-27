@@ -372,7 +372,7 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 
 ### Praça nova e começo do zero (26 dez)
 
-Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **As cinco rodadas estão prontas** (a 5 na branch `praca-rodada-5`, esperando o Jean liberar a main).
+Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **As cinco rodadas estão prontas** e na main (falta o GPTÉCO revisar a 5).
 
 **Plantar a árvore**
 
