@@ -180,6 +180,7 @@ func executar() -> void:
 		if true:
 			seed(42017)
 			var v = ILHA.instantiate()
+			v.mapa = 4 # a vila pronta, pra comparar com as medidas de antes
 			v.script_rotinas = Perfil if perfil else RotinasMedidas
 			root.add_child(v)
 			v.set_physics_process(false)

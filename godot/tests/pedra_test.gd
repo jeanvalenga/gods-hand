@@ -10,6 +10,7 @@ func conferir(ok: bool, caso: String) -> void:
 	print(caso, " ", ok)
 
 func _initialize() -> void:
+	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
 	testar.call_deferred()
 
 func ilha():
@@ -235,7 +236,7 @@ func testar_a_mais() -> void:
 	v.queue_free()
 	await process_frame
 	v = preload("res://avora.tscn").instantiate()
-	v.mapa = v.MAPA_ATUAL
+	v.mapa = 4
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true

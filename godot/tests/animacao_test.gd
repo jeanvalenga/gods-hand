@@ -14,6 +14,7 @@ const QUADROS_CONGELADO := 600
 const QUADROS_GRANDE := 3000
 
 func _initialize() -> void:
+	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
 	testar.call_deferred()
 
 func testar() -> void:

@@ -831,7 +831,8 @@ func dono_do_lote(fixo: Rect2) -> Array:
 
 # Construção que é uma só por cidade: já existe, pronta ou em obra? O templo do save antigo conta.
 const TEMPLO := "Templo"
-const SO_UM := {TEMPLO: "MOTIVO_UM_TEMPLO", "Recanto do Tutu": "MOTIVO_UM_RECANTO", "Casa de Ofícios": "MOTIVO_UMA_CASA_DE_OFICIOS"}
+const SO_UM := {TEMPLO: "MOTIVO_UM_TEMPLO", "Recanto do Tutu": "MOTIVO_UM_RECANTO", "Casa de Ofícios": "MOTIVO_UMA_CASA_DE_OFICIOS",
+	"Poço": "MOTIVO_UM_POCO", "Mural": "MOTIVO_UM_MURAL"}
 func ja_tem(qual: String) -> bool:
 	return qual in prontos.values() or obras.any(func(o): return o.tipo == qual) or (qual == TEMPLO and vila.templo != null)
 

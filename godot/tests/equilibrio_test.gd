@@ -12,7 +12,7 @@ var sucesso := true
 func _initialize() -> void:
 	executar.call_deferred()
 
-func construir(v, tipo: String, centro: Vector3 = v.centro_do_estoque()) -> bool:
+static func construir(v, tipo: String, centro: Vector3 = v.centro_do_estoque()) -> bool:
 	var c = v.construcao
 	c.selecionar(tipo)
 	# Mesma busca em anéis (a partir do armazém inicial, ou do celeiro no caso dos campos) em todas as partidas.
@@ -30,7 +30,7 @@ func construir(v, tipo: String, centro: Vector3 = v.centro_do_estoque()) -> bool
 	c.cancelar()
 	return false
 
-func jogador(v, pop: int) -> void:
+static func jogador(v, pop: int) -> void:
 	var c = v.construcao
 	var pedidos := []
 	# Do zero: o armazém e o celeiro logo depois da primeira casa.
@@ -77,7 +77,7 @@ func jogador(v, pop: int) -> void:
 		designar(v,"reprodutor",roundi(adultos / por_adulto))
 
 # O jogador solta livres no trabalho até ter essa quantidade.
-func designar(v, oficio: String, quantos: int) -> void:
+static func designar(v, oficio: String, quantos: int) -> void:
 	if v.oficios.contar()[oficio] >= quantos:
 		return
 	for m in v.rotinas.moradores:

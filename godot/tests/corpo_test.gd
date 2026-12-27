@@ -10,6 +10,7 @@ var sucesso := true
 var casos := 0
 
 func _initialize() -> void:
+	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
 	executar.call_deferred()
 
 func conferir(condicao: bool, nome: String) -> void:

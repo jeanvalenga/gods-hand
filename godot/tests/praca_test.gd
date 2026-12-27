@@ -16,6 +16,7 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
+	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
 	testar.call_deferred()
 
 func testar() -> void:
@@ -374,14 +375,14 @@ func triangulos(p, malha: Mesh) -> Array:
 				tris.append(t)
 	return tris
 
-# --- Partida nova: mapa 4 ----------------------------------------------------------------------------
+# --- Mapa 4 (a partida nova de 26 dez) ----------------------------------------------------------------------------
 
 func partida_nova() -> void:
 	var v = await ilha(4)
 	var p = v.cidade.praca
 	var c = v.construcao
 	var r = v.rotinas
-	conferir(v.MAPA_ATUAL == 4 and v.montada and p.raio == 9.0 and is_same(c.praca, p) and c.vias.is_empty(), "Partida nova: praça redonda de 18 m, nenhuma rua")
+	conferir(v.montada and p.raio == 9.0 and is_same(c.praca, p) and c.vias.is_empty(), "Mapa 4: praça redonda de 18 m, nenhuma rua")
 	conferir(not v.has_node("Templo") and not v.get_node("Vias/Mesh").visible and not v.has_node("Vias/Mesh8") and v.calcada.visible, "Sai o calçamento antigo e entra o novo")
 	var no: Node3D = v.desejos.no
 	conferir(v.desejos.colocada and Vector2(no.position.x, no.position.z).distance_to(p.centro) < 0.001 and not no.has_node("Base"), "A árvore no meio, sem a base de pedra")
@@ -565,7 +566,7 @@ func save_novo() -> void:
 	jogo.free()
 	# Praça torta ou faltando num mapa 4 não abre. Nos mapas de antes, o campo não existe.
 	var ruins := 0
-	for ruim in [null, {}, {centro = Vector2(6, 24), giro = 0.5}, {centro = Vector2(INF, 0), giro = 0.5, raio = 9.0}, {centro = Vector2(6, 24), giro = 0.5, raio = 2.0}, {centro = Vector2(6, 24), giro = NAN, raio = 9.0}, {centro = Vector2(900, 24), giro = 0.5, raio = 9.0}]:
+	for ruim in [null, {}, {centro = Vector2(6, 24), giro = 0.5}, {centro = Vector2(INF, 0), giro = 0.5, raio = 9.0}, {centro = Vector2(6, 24), giro = 0.5, raio = 2.0}, {centro = Vector2(6, 24), giro = NAN, raio = 9.0}, {centro = Vector2(900, 24), giro = 0.5, raio = 9.0}, {centro = Vector2(149, 0), giro = 0.5, raio = 9.0}]:
 		var errado: Dictionary = d.duplicate(true)
 		if ruim == null:
 			errado.cidades[0].erase("praca")
@@ -573,12 +574,12 @@ func save_novo() -> void:
 			errado.cidades[0].praca = ruim
 		Arquivo.gravar(caminho, errado)
 		ruins += int(Arquivo.ler(caminho).is_empty())
-	conferir(ruins == 7, "Praça torta ou faltando: o save não abre (%d de 7)" % ruins)
+	conferir(ruins == 8, "Praça torta ou faltando: o save não abre (%d de 8)" % ruins)
 	var antigo: Dictionary = d.duplicate(true)
 	antigo.mapa = 3
 	antigo.cidades[0].erase("praca")
 	Arquivo.gravar(caminho, antigo)
-	conferir(not Arquivo.ler(caminho).is_empty() and Arquivo.praca_de(Arquivo.ler(caminho)).is_empty() and Arquivo.mapa_de({}) == Avora.MAPA_ATUAL, "Save de antes abre sem o campo, no mapa dele")
+	conferir(not Arquivo.ler(caminho).is_empty() and Arquivo.praca_de(Arquivo.ler(caminho)).is_empty() and Arquivo.mapa_de({}) == Avora.mapa_de_partida, "Save de antes abre sem o campo, no mapa dele")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
 
 # Vila de 160, a maior parte sem casa: um dia inteiro sem ninguém parado no meio do caminho nem dentro das raízes.

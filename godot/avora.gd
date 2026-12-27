@@ -639,6 +639,7 @@ func centro_da_praca() -> Vector3:
 const KIT := [["madeira", 16], ["madeira", 16], ["madeira", 16], ["madeira", 12], ["pedra", 16], ["trigo", 35], ["trigo", 35], ["trigo", 30]]
 # De frente pra câmera do começo, na grama colada na praça: duas fileiras de quatro.
 const RUMO_DO_KIT := 1.3
+const VAO_DO_KIT := 2.2
 const ADULTOS_NO_COMECO := 16
 
 # Onde fica o monte da vila sem armazém: ao lado do kit, um pouco mais pra fora.
@@ -653,8 +654,8 @@ func centro_do_estoque() -> Vector3:
 func dar_kit() -> void:
 	var praca: Praca = cidade.praca
 	for i in KIT.size():
-		var longe := praca.raio + 1.9 + 1.9 * (i / 4)
-		var p := praca.lugar(RUMO_DO_KIT + (i % 4 - 1.5) * 1.9 / longe, longe)
+		var longe := praca.raio + 1.9 + VAO_DO_KIT * (i / 4)
+		var p := praca.lugar(RUMO_DO_KIT + (i % 4 - 1.5) * VAO_DO_KIT / longe, longe)
 		var lugar = solo_em(Vector3(p.x, 0, p.y))
 		if lugar == null or ocupado_lenha(lugar):
 			lugar = lenha.lugar_no_patio(patio_da_vila(), 2)
