@@ -211,9 +211,14 @@ func _init(cena: Node3D) -> void:
 	for predio in vila.get_children():
 		if predio.has_meta("tipo_predio"):
 			prontos[predio] = predio.get_meta("tipo_predio")
-	var inicial := vila.get_node("Deposito")
-	prontos[inicial] = "Armazém"
-	vila.armazens.registrar(inicial,true)
+	var inicial: Node3D = vila.get_node_or_null("Deposito")
+	if inicial:
+		prontos[inicial] = "Armazém"
+		vila.armazens.registrar(inicial,true)
+	# Nos mapas de antes o poço e o mural já vêm na praça.
+	if not vila.do_zero():
+		fichas.erase("Poço")
+		fichas.erase("Mural")
 	# 3B: celeiro inicial pronto, com 60 de comida.
 	var celeiro: Node3D = vila.get_node_or_null("Celeiro")
 	if celeiro:
@@ -2430,6 +2435,10 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 				vila.recanto.registrar(n, obra.lote)
 			elif obra.tipo == vila.oficios.CASA:
 				vila.oficios.casa = n
+			elif obra.tipo == "Mural":
+				vila.oficios.por_marco(n)
+			elif obra.tipo == "Poço":
+				vila.poco = n
 			elif obra.tipo == TEMPLO:
 				vila.templo = n
 				vila.ceu.iluminar_templo(n)

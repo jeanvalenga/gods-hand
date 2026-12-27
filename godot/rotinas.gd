@@ -103,6 +103,8 @@ class Morador:
 	var vaga := 0
 	var posto_no_campo := Vector2.INF
 	var trigo := 0
+	# Veio da pilha do kit: guardar não conta como colheita, e no chão volta a ser kit.
+	var trigo_do_kit := false
 	var ja_rezou := false
 	var sem_tarefa := false
 	var disponivel_em := 0.0
@@ -310,7 +312,7 @@ func _init(cena: Node3D) -> void:
 		if objeto.scene_file_path != vila.ALDEAO.resource_path:
 			reservas[objeto] = 20 if objeto.scene_file_path.ends_with("/pedra.glb") else 12
 			continue
-		registrar(objeto, vila.construcao.ponto_de_uso(casas[moradores.size()], "entrada"))
+		registrar(objeto, vila.construcao.ponto_de_uso(casas[moradores.size()], "entrada") if moradores.size() < casas.size() else null)
 
 # Um adulto novo na casa (começo da partida e testes). Quem nasce na vila é criança: familias.nascer.
 func nascer(casa: Node3D) -> Morador:
@@ -1587,8 +1589,8 @@ func distribuir() -> void:
 	orcamento = 4
 	falta_tentar = false
 	ocupadas.clear()
-	espaco_madeira = vila.armazens.vagas("madeira",false)
-	espaco_pedra = vila.armazens.vagas("pedra")
+	espaco_madeira = vila.armazens.espaco("madeira",false)
+	espaco_pedra = vila.armazens.espaco("pedra")
 	var livres: Array[Morador] = []
 	var corte_raro := relogio >= proximo_corte_raro
 	for m in moradores:
@@ -1606,6 +1608,9 @@ func distribuir() -> void:
 			espaco_pedra -= m.saldo.reservas.get(m.get_instance_id(),0)
 		elif m.fonte:
 			espaco_pedra -= CARGA_DE_PEDRA
+		elif m.carga > 0 and vila.armazens.locais.is_empty():
+			# Com armazém, quem já vem com a pedra tem vaga reservada nele. No monte da vila não há reserva.
+			espaco_pedra -= m.carga
 		if not m.obra.is_empty() or m.campo or m.trigo > 0 or m.recolhido or ((m.carga or m.madeira) and not m.fonte):
 			continue
 		if m.fonte:
@@ -1732,7 +1737,7 @@ func buscar_troncos(gente: Array[Morador], so_na_rua: bool) -> void:
 	var lenha = vila.lenha
 	if gente.is_empty() or espaco_madeira <= 0 or lenha.caidas.is_empty():
 		return
-	var centro: Vector3 = vila.get_node("Deposito").position
+	var centro: Vector3 = vila.centro_do_estoque()
 	var fila := []
 	for n in lenha.caidas:
 		var rua: bool = lenha.na_rua(n)
@@ -1757,9 +1762,10 @@ func buscar_troncos(gente: Array[Morador], so_na_rua: bool) -> void:
 func recolher_pilhas(gente: Array[Morador], tipo: String) -> void:
 	var lenha = vila.lenha
 	var espaco := espaco_madeira if tipo == "madeira" else espaco_pedra
-	if gente.is_empty() or espaco <= 0 or lenha.pilhas.is_empty():
+	# Sem armazém não há pra onde levar: a pilha já está onde o construtor busca.
+	if gente.is_empty() or espaco <= 0 or lenha.pilhas.is_empty() or vila.armazens.locais.is_empty():
 		return
-	var centro: Vector3 = vila.get_node("Deposito").position
+	var centro: Vector3 = vila.centro_do_estoque()
 	var fila := []
 	for n in lenha.pilhas:
 		if lenha.pilhas[n].tipo == tipo and lenha.pilhas[n].reservado < lenha.pilhas[n].quantidade and not fonte_ocupada(n):
@@ -2168,8 +2174,8 @@ func agua_perto(origem: Vector3) -> Variant:
 	var p := plano(origem)
 	var melhor = null
 	var menor := 14.0
-	var poco: Node3D = vila.get_node("Poco")
-	if p.distance_to(plano(poco.position)) < menor:
+	var poco: Node3D = vila.poco
+	if poco and p.distance_to(plano(poco.position)) < menor:
 		menor = p.distance_to(plano(poco.position))
 		melhor = poco.position
 	# A água mais perto, procurada uma vez só, ao pegar fogo.
@@ -3083,7 +3089,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				atravessar_porta(m, false)
 			elif m.trigo > 0:
 				# 3D: trouxe o trigo pra casa porque nenhum celeiro o aceitava. Só sai com lugar pra ele.
-				if vila.celeiros.rota(frente_da_casa(m)).is_empty():
+				if not vila.celeiros.tem_destino(frente_da_casa(m)):
 					m.tempo = 2.0 * PAUSA
 				else:
 					atravessar_porta(m, false)
@@ -3108,7 +3114,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				m.esperar()
 				decidir(m)
 			elif m.trigo > 0:
-				if vila.celeiros.rota(m.corpo.position).is_empty():
+				if not vila.celeiros.tem_destino(m.corpo.position):
 					m.tempo = 2.0 * PAUSA
 				else:
 					m.esperar()

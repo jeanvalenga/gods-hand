@@ -1,6 +1,7 @@
 extends SceneTree
 
 # godot --headless --fixed-fps 60 --script res://tests/equilibrio_test.gd
+# MAPA=4 mede o começo de antes, com a vila pronta; sem isso, a partida nova (mapa 5, do zero).
 # -- --cena testa os três moradores da cena sem completar a população no menu.
 const Partida = preload("res://partida.tscn")
 const Arquivo = preload("res://arquivo.gd")
@@ -11,7 +12,7 @@ var sucesso := true
 func _initialize() -> void:
 	executar.call_deferred()
 
-func construir(v, tipo: String, centro: Vector3 = v.armazens.inicial.position) -> bool:
+func construir(v, tipo: String, centro: Vector3 = v.centro_do_estoque()) -> bool:
 	var c = v.construcao
 	c.selecionar(tipo)
 	# Mesma busca em anéis (a partir do armazém inicial, ou do celeiro no caso dos campos) em todas as partidas.
@@ -32,6 +33,12 @@ func construir(v, tipo: String, centro: Vector3 = v.armazens.inicial.position) -
 func jogador(v, pop: int) -> void:
 	var c = v.construcao
 	var pedidos := []
+	# Do zero: o armazém e o celeiro logo depois da primeira casa.
+	var comecando: bool = v.do_zero() and (not c.ja_tem("Armazém") or not c.ja_tem("Celeiro") or v.familias.camas_livres() < 0)
+	if v.do_zero() and not c.historico.is_empty():
+		for tipo in ["Armazém","Celeiro"]:
+			if not c.ja_tem(tipo):
+				pedidos.append(tipo)
 	# 4C: a cama do bebê que vem já tem dono (o painel mostra as vagas assim).
 	if v.familias.camas_livres() < 3:
 		pedidos.append("Casa")
@@ -43,17 +50,17 @@ func jogador(v, pop: int) -> void:
 	var capacidade := 0
 	for local in v.armazens.locais.values():
 		capacidade += local.madeira.limite + local.pedra.limite
-	if v.armazens.total("madeira")+v.armazens.total("pedra") > 0.8*capacidade:
+	if capacidade > 0 and v.armazens.total("madeira")+v.armazens.total("pedra") > 0.8*capacidade:
 		pedidos.append("Armazém")
 	for tipo in pedidos:
-		if c.obras.size()>=2:
+		if c.obras.size()>=(3 if comecando else 2):
 			break
 		if not c.obras.any(func(o): return o.tipo==tipo):
 			construir(v,tipo)
 	# 3E: a vila come. O primeiro campo sai no primeiro minuto e os outros acompanham a população.
 	var campos = v.campos
 	if v.tempo >= 60 and campos.em_obra.is_empty() and campos.cabem() < pop:
-		construir(v,"Campo",v.celeiros.inicial.position)
+		construir(v,"Campo",v.celeiros.inicial.position if v.celeiros.inicial else v.centro_do_estoque())
 	# 4A: a partida começa com 3 de cada; daí em diante quem planta é gente que o jogador escolhe.
 	if v.tempo >= 60 and not ("--sem-designar" in OS.get_cmdline_user_args()):
 		designar(v,"agricultor",mini(ceili(pop/float(campos.POR_AGRICULTOR)),campos.lista.size()*2))
@@ -104,6 +111,8 @@ func conferir_save(caminho: String, esperado: Array) -> void:
 		sucesso = false
 		return
 	var v = preload("res://avora.tscn").instantiate()
+	v.mapa = Arquivo.mapa_de(dados)
+	v.praca_salva = Arquivo.praca_de(dados)
 	root.add_child(v)
 	v.set_physics_process(false)
 	await physics_frame
@@ -156,10 +165,10 @@ func simular(semente: int, cena: bool) -> void:
 	var pagos := {}
 	var deu_a_casa := INF
 	var inicio: int = r.moradores.size()
-	print("Início ",semente," ",inicio," moradores, capacidade ",c.capacidade()," casal ",r.ocupacoes().values().max()>=2)
+	print("Início ",semente," ",inicio," moradores, capacidade ",c.capacidade()," casal ",(r.ocupacoes().values()+[0]).max()>=2)
 	for i in LIMITE+1:
 		var pop: int = r.moradores.size()
-		for alvo in [10,20,30,40]:
+		for alvo in [10,20,25,30,40]:
 			if pop>=alvo and alvo not in marcos:
 				marcos[alvo] = i*DT
 		# TRACO=1 conta a partida a cada 3 min.
@@ -297,6 +306,8 @@ func equipe_completa() -> void:
 	await process_frame
 
 func executar() -> void:
+	if OS.get_environment("MAPA") != "":
+		preload("res://avora.gd").mapa_de_partida = int(OS.get_environment("MAPA"))
 	var sementes := [17,42,93]
 	if OS.get_environment("SEMENTE") != "":
 		sementes = [int(OS.get_environment("SEMENTE"))]

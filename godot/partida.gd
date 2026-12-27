@@ -395,6 +395,9 @@ func abrir() -> void:
 			DirAccess.copy_absolute(caminho, caminho + ".invalido")
 		vila.espalhar_pedras()
 		vila.realocar_fontes()
+		if vila.do_zero():
+			vila.dar_kit()
+			vila.povoar_do_zero()
 		if teste_madeira:
 			vila.rotinas.estoque.madeira = 999
 		for i in range(vila.rotinas.moradores.size(),16):

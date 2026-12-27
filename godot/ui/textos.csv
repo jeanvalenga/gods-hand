@@ -9,6 +9,8 @@ DICA_CANCELAR,Cancelar (Esc)
 DICA_GIRAR_DIREITA,Girar à direita
 OBJ_MADEIRA,Leve 5 árvores ao depósito
 OBJ_CASA,Construa uma casa
+OBJ_ARMAZEM,Construa um armazém
+OBJ_CELEIRO,Construa um celeiro
 OBJ_CARINHO,Faça carinho no Tutu
 OBJ_CHUVA,Faça chover
 OBJ_AJUDAR,Faça carinho após Tutu entregar madeira
@@ -213,6 +215,7 @@ CAMPO_COLHENDO,colhendo (%d%%)
 CAMPO_ESPERA_PREPARO,esperando o plantio
 CAMPO_PREPARANDO,plantando (%d%%)
 CAMPO_FEIXES,%d de comida em feixes
+CAMPO_FALTA_CELEIRO," (falta um celeiro)"
 CAMPO_SEM_CELEIRO," (celeiros cheios)"
 CAMPO_SEM_ACESSO," (celeiro sem acesso)"
 CAMPO_SEM_CAMINHO,ninguém consegue chegar aqui
@@ -224,6 +227,10 @@ DESC_SANTUARIO,Lugar de oração perto das casas. Deixa o deus mais bondoso.
 DESC_TOTEM,Lugar de oração perto das casas. Deixa o deus mais cruel.
 DESC_ARMAZEM,Guarda madeira e pedra perto das obras.
 Recanto do Tutu,Recanto do Tutu
+Poço,Poço
+Mural,Mural
+DESC_POCO,"Água perto pra quem pega fogo. De graça, um por vila."
+DESC_MURAL,"Mostra a vila, os ofícios e o alinhamento. De graça, um por vila."
 DESC_RECANTO,"Onde o Tutu dorme à noite e cochila de dia. Um por vila."
 MOTIVO_UM_RECANTO,A vila já tem um Recanto do Tutu
 MOTIVO_UM_TEMPLO,A vila já tem um templo

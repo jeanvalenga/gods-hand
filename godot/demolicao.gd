@@ -521,7 +521,8 @@ func resumo(a: Dictionary) -> PackedStringArray:
 	# 3D: os feixes ceifados de um campo também vão para os celeiros com espaço.
 	var campo = v.campos.de(predio)
 	if campo and campo.feixes > 0:
-		var cabe: int = mini(campo.feixes, v.celeiros.locais.values().reduce(func(soma, s): return soma + s.vagas(), 0))
+		# Sem celeiro nenhum, eles viram pilha no chão.
+		var cabe: int = campo.feixes if v.celeiros.locais.is_empty() else mini(campo.feixes, v.celeiros.locais.values().reduce(func(soma, s): return soma + s.vagas(), 0))
 		linhas.append(tr("DEMOLIR_FEIXES") % [cabe, campo.feixes - cabe])
 	var casa := realojamento(predio)
 	if casa.x + casa.y > 0:
@@ -578,6 +579,10 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 	v.recanto.remover(predio)
 	if predio == v.oficios.casa:
 		v.oficios.fechar_casa()
+	if predio == v.oficios.marco:
+		v.oficios.por_marco(null)
+	if predio == v.poco:
+		v.poco = null
 	if predio == v.templo:
 		v.templo = null
 		v.ceu.apagar_templo()

@@ -114,6 +114,16 @@ static func predios() -> Dictionary[String, Ficha]:
 	oficios.unico = true
 	oficios.conhecimento = "casa_de_oficios"
 	oficios.descricao = "DESC_CASA_DE_OFICIOS"
+	# Poço e mural (ideia 25, rodada 3): na partida que começa do zero o jogador põe os dois, de graça e um de cada por
+	# vila. Básicos, fora do Livro da Criação e sem marco de Essência. Nos mapas de antes já vêm na praça.
+	var poco := Ficha.new(Vector2i.ZERO, POCO_RAIO, 25, "", criar_poco)
+	poco.unico = true
+	poco.descricao = "DESC_POCO"
+	var mural := Ficha.new(Vector2i.ZERO, MURAL_RAIO, 15, "", criar_mural)
+	mural.escala = 1.0
+	mural.unico = true
+	mural.frente = true
+	mural.descricao = "DESC_MURAL"
 	casa.frente = true
 	casa.espacar = true
 	armazem.frente = true
@@ -137,12 +147,25 @@ static func predios() -> Dictionary[String, Ficha]:
 	campo.cor_da_laje = COR_TERRA
 	campo.mira_no_chao = true
 	campo.etapas = PackedVector2Array([Vector2(0, 0), Vector2(0.5, 0.3), Vector2(1, 1)])
-	return {"Casa": casa, "Templo": templo, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro, "Recanto do Tutu": recanto, "Casa de Ofícios": oficios, "Campo": campo}
+	return {"Casa": casa, "Templo": templo, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro, "Recanto do Tutu": recanto, "Poço": poco, "Mural": mural, "Casa de Ofícios": oficios, "Campo": campo}
 
 static func criar_templo() -> Node3D:
 	var n := escalar(preload("res://modelos/templo.glb").instantiate(), Escala.TEMPLO)
 	# "Templo" é o nome do que já vinha na praça, nos saves antigos.
 	n.name = "TemploConstruido"
+	return n
+
+const POCO_RAIO := 1.5
+static func criar_poco() -> Node3D:
+	return escalar(preload("res://modelos/poco.glb").instantiate(), Escala.CASA)
+
+# O mesmo modelo do mural da praça antiga.
+const MURAL_RAIO := 0.9
+static func criar_mural() -> Node3D:
+	var n := Node3D.new()
+	var parte := MeshInstance3D.new()
+	parte.mesh = preload("res://marco.gd").malha()
+	n.add_child(parte)
 	return n
 
 const OFICIOS_RAIO := 2.6

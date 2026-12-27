@@ -64,7 +64,8 @@ func cumpriu(marco: String) -> bool:
 		return v.rotinas.moradores.size() >= GENTE[marco]
 	match marco:
 		"predio":
-			return erguidos(func(tipo): return tipo not in ["Estrada", "Campo"]) > 0
+			# O poço e o mural são de graça: não contam.
+			return erguidos(func(tipo): return tipo not in ["Estrada", "Campo", "Poço", "Mural"]) > 0
 		"campo":
 			return erguidos(func(tipo): return tipo == "Campo") > 0
 		"casas":

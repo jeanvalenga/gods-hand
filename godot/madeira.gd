@@ -21,7 +21,8 @@ func _init(vila: Node3D) -> void:
 	v = vila
 
 func cheia() -> bool:
-	return v.armazens.vagas("madeira",false) == 0
+	# Sem armazém, quem já saiu pra cortar termina; se o monte da vila encheu, ele espera com a carga.
+	return not v.armazens.locais.is_empty() and v.armazens.vagas("madeira",false) == 0
 
 func rendimento(n: Node3D) -> int:
 	return mini(CARGA, v.rotinas.reservas.get(n, 0))
@@ -110,7 +111,8 @@ func atualizar(n: MeshInstance3D) -> void:
 	n.set_meta("peso_lenha", float(qtd) / LIMITES[pilhas[n].tipo] * (0.5 if pilhas[n].tipo == "trigo" else 1.0))
 	v.caixas[n] = n.mesh.get_aabb()
 
-func criar(p: Vector3, qtd: int, patio := false, tipo := "madeira") -> MeshInstance3D:
+# `kit`: a comida de graça do começo. É a única que vale no chão com celeiro pronto (celeiros.vale); a marca vai no save.
+func criar(p: Vector3, qtd: int, patio := false, tipo := "madeira", kit := false) -> MeshInstance3D:
 	assert(qtd > 0 and qtd <= LIMITES[tipo])
 	var n := MeshInstance3D.new()
 	n.name = {"madeira": "Lenha", "pedra": "Pedras", "trigo": "Trigo"}[tipo]
@@ -118,13 +120,15 @@ func criar(p: Vector3, qtd: int, patio := false, tipo := "madeira") -> MeshInsta
 	n.set_meta("patio", patio)
 	if tipo == "trigo":
 		n.set_meta("na_palma", true)
+	if kit:
+		n.set_meta("kit", true)
 	v.add_child(n)
 	pilhas[n] = Saldo.new(tipo, LIMITES[tipo], {tipo: qtd})
 	atualizar(n)
 	return n
 
-func lugar_no_patio(centro: Vector3) -> Vector3:
-	for raio in range(6, int(RAIO_DO_PATIO) + 1, 2):
+func lugar_no_patio(centro: Vector3, de := 6) -> Vector3:
+	for raio in range(de, int(RAIO_DO_PATIO) + 1, 2):
 		for i in raio*3:
 			var p := centro + Vector3.RIGHT.rotated(Vector3.UP, TAU*i/(raio*3))*raio
 			var solo = v.solo_em(p)
@@ -152,6 +156,22 @@ func dono(n: Node3D) -> Node3D:
 				return local
 	return v.armazens.dono_do_patio(n.position)
 
+# Sem armazém nenhum, `local` é nulo e o pátio é o monte da vila, com as mesmas regras.
+func meio_do_patio(local: Node3D) -> Vector3:
+	return local.position if local else v.patio_da_vila()
+
+func lugar_novo(local: Node3D) -> Vector3:
+	return lugar_no_patio(meio_do_patio(local), 6 if local else 2)
+
+# Pra onde levar uma carga com a vila sem armazém: a pilha do monte com lugar pra ela, ou o chão da próxima. INF: cheio.
+func lugar_no_monte(tipo: String, qtd: int) -> Vector3:
+	if cabe_no_patio(null, tipo, qtd) < qtd:
+		return Vector3.INF
+	for n in pilhas:
+		if patio_usavel(n, null, tipo):
+			return n.position
+	return lugar_novo(null)
+
 func do_patio(n: Node3D, local: Node3D, tipo: String) -> bool:
 	return pilhas[n].tipo == tipo and n.get_meta("patio", false) and dono(n) == local
 
@@ -159,7 +179,7 @@ func do_patio(n: Node3D, local: Node3D, tipo: String) -> bool:
 # O Tutu em cima não conta (23 dez): chegando com a madeira ele mesmo "fechava" as pilhas e nunca entregava.
 func patio_usavel(n: Node3D, local: Node3D, tipo: String) -> bool:
 	return do_patio(n, local, tipo) and n != v.segurado and n not in v.voos and pilhas[n].quantidade < MAX_PILHA \
-		and n.position.distance_to(local.position) <= RAIO_DO_PATIO and v.construcao.lugar_de_arvore(v.rotinas.plano(n.position), false)
+		and n.position.distance_to(meio_do_patio(local)) <= RAIO_DO_PATIO and v.construcao.lugar_de_arvore(v.rotinas.plano(n.position), false)
 
 func pilhas_no_patio(local: Node3D, tipo: String) -> int:
 	return pilhas.keys().filter(func(n): return do_patio(n, local, tipo)).size()
@@ -172,7 +192,7 @@ func cabe_no_patio(local: Node3D, tipo: String, precisa := 1) -> int:
 		if patio_usavel(n, local, tipo):
 			cabe += MAX_PILHA - pilhas[n].quantidade
 	var novas := maxi(0, PILHAS_NO_PATIO - pilhas_no_patio(local, tipo))
-	if cabe < precisa and novas > 0 and lugar_no_patio(local.position).is_finite():
+	if cabe < precisa and novas > 0 and lugar_novo(local).is_finite():
 		cabe += novas * MAX_PILHA
 	return cabe
 
@@ -184,7 +204,7 @@ func cabe_tudo(local: Node3D, tipo: String, qtd: int) -> bool:
 func excedente(sobra: int, local: Node3D, tipo: String) -> int:
 	if sobra <= 0:
 		return 0
-	var centro := local.position
+	var centro := meio_do_patio(local)
 	# Item 5: só as pilhas do pátio deste armazém recebem; pilha do jogador ou da demolição fica como está.
 	var candidatas := pilhas.keys().filter(func(n): return patio_usavel(n, local, tipo))
 	candidatas.sort_custom(func(a,b): return a.position.distance_squared_to(centro) < b.position.distance_squared_to(centro))
@@ -194,12 +214,13 @@ func excedente(sobra: int, local: Node3D, tipo: String) -> int:
 		if sobra == 0:
 			return 0
 	while sobra > 0 and pilhas_no_patio(local, tipo) < PILHAS_NO_PATIO:
-		var p := lugar_no_patio(centro)
+		var p := lugar_novo(local)
 		if not p.is_finite():
 			break # Manter a sobra com o transportador.
 		var lote := mini(sobra, MAX_PILHA)
 		var nova := criar(p, lote, true, tipo)
-		nova.set_meta("patio_de", Vector2(centro.x, centro.z))
+		if local:
+			nova.set_meta("patio_de", Vector2(centro.x, centro.z))
 		sobra -= lote
 	return sobra
 
@@ -224,7 +245,7 @@ func soltar(n: MeshInstance3D, solo: Variant) -> void:
 			for outra: MeshInstance3D in pilhas.keys():
 				if saldo.quantidade <= 0:
 					break
-				if outra == n or pilhas[outra].tipo != saldo.tipo or outra in v.voos or outra == v.segurado:
+				if outra == n or pilhas[outra].tipo != saldo.tipo or outra.get_meta("kit", false) != n.get_meta("kit", false) or outra in v.voos or outra == v.segurado:
 					continue
 				if not v.perto_do_predio(lote_embaixo, v.rotinas.plano(outra.position), 2.0):
 					continue
@@ -365,6 +386,7 @@ func recolher(m) -> void:
 	var qtd: int = m.saldo.retirar(m.get_instance_id())
 	if m.saldo.tipo == "trigo":
 		m.trigo += qtd
+		m.trigo_do_kit = n.get_meta("kit", false)
 	else:
 		m.carga += qtd
 	m.fonte = null

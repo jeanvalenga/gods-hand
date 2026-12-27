@@ -405,6 +405,8 @@ func convocar(livres: Array) -> void:
 const PILHA_PERTO := 60.0
 func recolher_pilhas(gente: Array, longe := false) -> void:
 	var lenha = v.lenha
+	if v.celeiros.locais.is_empty():
+		return
 	# As vagas dos celeiros, menos o que já vai sair das pilhas.
 	var espaco := 0
 	for s in v.celeiros.locais.values():
@@ -559,6 +561,16 @@ func levar(m, maximo := CARGA) -> bool:
 	var minimo := mini(POR_FEIXE, c.feixes)
 	if not v.celeiros.aceita(minimo):
 		return false
+	m.trigo_do_kit = false
+	if v.celeiros.locais.is_empty():
+		# Sem celeiro, a carga vira pilha no chão ali perto.
+		var qtd := mini(mini(maximo, c.feixes), v.celeiros.vagas_no_chao())
+		c.feixes -= qtd
+		m.trigo = qtd
+		mostrar(c)
+		v.rotinas.mostrar_pacote(m)
+		v.celeiros.ao_chao(m)
+		return true
 	var viagem: Dictionary = v.celeiros.rota(m.corpo.position, minimo)
 	if viagem.is_empty():
 		c.sem_saida = v.rotinas.relogio + ESPERA_SEM_SAIDA
@@ -678,7 +690,7 @@ func remover(n: Node3D) -> void:
 	if c == null:
 		return
 	lista.erase(c)
-	v.celeiros.guardar(c.feixes, n.position)
+	v.celeiros.guardar_ou_empilhar(c.feixes, n.position)
 	c.feixes = 0
 	for m in v.rotinas.moradores:
 		if m.campo_preferido == c:
@@ -796,7 +808,7 @@ func texto(c: Campo) -> String:
 	if c.feixes > 0:
 		var feixes := tr("CAMPO_FEIXES") % c.feixes
 		if not v.celeiros.aceita(1):
-			feixes += tr("CAMPO_SEM_CELEIRO") if v.celeiros.locais.values().all(func(s): return s.vagas() <= 0) else tr("CAMPO_SEM_ACESSO")
+			feixes += tr("CAMPO_FALTA_CELEIRO") if v.celeiros.locais.is_empty() else tr("CAMPO_SEM_CELEIRO") if v.celeiros.locais.values().all(func(s): return s.vagas() <= 0) else tr("CAMPO_SEM_ACESSO")
 		partes.append(feixes)
 	if c.estagio >= DOURADO and not c.alcancavel:
 		partes.append(tr("CAMPO_SEM_CAMINHO"))

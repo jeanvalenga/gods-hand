@@ -119,13 +119,22 @@ func atualizar(dt: float) -> void:
 	falta = ENTRE_CONFERENCIAS
 	conferir(passou)
 
+# Começando do zero todo mundo está sem casa: a árvore espera um dia antes do primeiro pedido, e o tempo ignorado só conta
+# dali (Jean e GPTÉCO, 26 dez). Comida em zero nunca fica calada, nem nesse dia.
+func em_carencia() -> bool:
+	return v.do_zero() and v.ciclo.simulado < DIA
+
 func conferir(dt: float) -> void:
+	var carencia := em_carencia()
 	ver_obras(lista[COMIDA], v.campos.TIPO, dt)
 	ver_obras(lista[CASA], "Casa", dt)
 	aberto = false
 	var pena := 0.0
 	for d: Desejo in lista.values():
 		d.folga = maxf(0.0, d.folga - dt)
+		if carencia and not comida_zerou(d) and not d.ativo and not d.cuidando:
+			d.vontade = 0.0
+			continue
 		if not d.ativo and not d.cuidando:
 			d.ausente += dt
 			if d.ausente >= MEMORIA:
@@ -159,6 +168,8 @@ func conferir(dt: float) -> void:
 		if agindo:
 			# Ele já está resolvendo, mas a comida acabou: o pedido fica à vista, sem cobrar nada.
 			continue
+		if carencia:
+			continue
 		var dias: Array = PENA[d.nome]
 		pena = maxf(pena, dias[mini(int(d.ignorado / DIA), dias.size() - 1)] * dt / DIA)
 		d.ignorado += dt
@@ -179,7 +190,7 @@ func quer(nome: String) -> bool:
 func prosperidade() -> bool:
 	var gente: int = v.rotinas.moradores.size()
 	var c = v.celeiros
-	var guardada: bool = c.cobertura() >= COMIDA_GARANTIDA or c.total() >= CELEIRO_SERVIDO * c.locais.size()
+	var guardada: bool = c.cobertura() >= COMIDA_GARANTIDA or c.total() >= CELEIRO_SERVIDO * maxi(1, c.locais.size())
 	return gente > 0 and guardada and v.campos.sustentam() >= gente and v.rotinas.sem_casa().is_empty()
 
 func atendido(d: Desejo) -> bool:

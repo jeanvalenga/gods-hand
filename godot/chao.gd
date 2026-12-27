@@ -326,6 +326,33 @@ func altura_em(x: float, z: float) -> float:
 	var d := altura_da_celula(c + 1, l + 1)
 	return d + (1.0 - fx) * (frente - d) + (1.0 - fz) * (direita - d)
 
+# O chão da ilha como veio do modelo, sem nenhuma ilha montada: serve pra conferir um save antes de abrir (praca.cabe).
+# Fora da grade, -INF.
+static var de_fabrica := PackedFloat32Array()
+
+static func altura_de_fabrica(x: float, z: float) -> float:
+	var g: Dictionary = load("res://avora.gd").MALHA_DO_CHAO
+	if de_fabrica.is_empty():
+		var cena: Node = load("res://modelos/ilha.glb").instantiate()
+		var pontos: PackedVector3Array = (cena.find_children("*", "MeshInstance3D")[0] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		cena.free()
+		de_fabrica.resize(g.lado * g.lado)
+		de_fabrica.fill(-INF)
+		for p in pontos:
+			var i := roundi((p.x - g.inicio) / g.passo) + roundi((p.z - g.inicio) / g.passo) * int(g.lado)
+			if i >= 0 and i < de_fabrica.size():
+				de_fabrica[i] = p.y
+	var fx: float = (x - g.inicio) / g.passo
+	var fz: float = (z - g.inicio) / g.passo
+	var c := floori(fx)
+	var l := floori(fz)
+	if c < 0 or l < 0 or c >= g.lado - 1 or l >= g.lado - 1:
+		return -INF
+	fx -= c
+	fz -= l
+	var i: int = l * g.lado + c
+	return lerpf(lerpf(de_fabrica[i], de_fabrica[i + 1], fx), lerpf(de_fabrica[i + g.lado], de_fabrica[i + g.lado + 1], fx), fz)
+
 func altura_da_celula(coluna: int, linha: int) -> float:
 	return vertices[grade[linha * lado + coluna]].y
 

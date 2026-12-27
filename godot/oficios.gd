@@ -318,7 +318,7 @@ func servico(m) -> int:
 	return 1 if m.fonte or m.campo or not m.obra.is_empty() else 0
 
 func onde_trabalha(oficio: String) -> Vector3:
-	var centro: Vector3 = v.armazens.inicial.position
+	var centro: Vector3 = v.centro_do_estoque()
 	match oficio:
 		AGRICULTOR:
 			# Conta uma vez só: `campos.trabalhadores` passa pela vila inteira a cada campo.
@@ -395,6 +395,17 @@ func criar_marco() -> void:
 	marco.rotation.y = praca.giro if praca.raio == 0.0 else praca.virado(p) + PI
 	v.add_child(marco)
 	v.fixos.append(lote_do_marco(marco.position))
+
+# Começando do zero, o mural é uma construção do jogador (catalogo.gd). Nulo quando ele demole.
+func por_marco(n: Node3D) -> void:
+	marco = n
+	if n == null:
+		painel.fechar()
+	mostrar_marco()
+
+func mostrar_marco() -> void:
+	if marco:
+		marco.visible = liberado()
 
 func lote_do_marco(p: Vector3) -> Rect2:
 	return Rect2(p.x - MEIO_LOTE, p.z - MEIO_LOTE, 2 * MEIO_LOTE, 2 * MEIO_LOTE)
@@ -488,7 +499,7 @@ func dica(chao: Variant, corpo: Node3D, cursor: Vector2, dt: float) -> String:
 		alvo = marco if no_marco(chao) else (casa if na_casa(chao) else null)
 	if not espera.pronta(alvo, cursor, dt):
 		return ""
-	if alvo == marco:
+	if marco and alvo == marco:
 		return tr("MARCO_DICA")
 	if alvo == casa:
 		return tr("CASA_DE_OFICIOS_DICA")

@@ -50,8 +50,10 @@ var relogio: Control
 # 2 = só a praça e a rua de pedra, a 70%, com as casas iniciais encostadas na rua. 3 = o 2 com a Árvore dos
 # Desejos no lugar do templo, que virou construção (Jean, 25 dez). A partida decide antes de pôr a ilha na
 # árvore, pelo save que vai abrir; partida nova usa o atual. 4 = praça redonda com a árvore no meio, sem a base de
-# pedra e sem rua de começo (ideia 25, rodada 2): a praça vem do save, em `praca_salva`.
-const MAPA_ATUAL := 4
+# pedra e sem rua de começo (ideia 25, rodada 2): a praça vem do save, em `praca_salva`. 5 = o 4 sem nada construído
+# (rodada 3): o jogador ergue tudo com as pilhas do kit. Pergunta por `do_zero()`, nunca pelo número.
+const MAPA_ATUAL := 5
+const MAPA_DO_ZERO := 5
 const MAPA_DA_ARVORE := 3
 # O mapa da partida nova. Só as suítes trocam (static: vale para toda vila criada), pra seguir testando as praças de antes.
 static var mapa_de_partida := MAPA_ATUAL
@@ -77,7 +79,9 @@ var distancia: float
 var giro: float
 var inclinacao: float
 
+# O que o Lume pede. Começando do zero, a casa, o armazém e o celeiro vêm antes de tudo (lista_do_lume).
 const LUME = ["Madeira","Casa","Carinho","Chuva","Ajudar","Santuário","Vila"]
+const LUME_DO_ZERO = ["Casa","Armazém","Celeiro","Madeira","Carinho","Chuva","Ajudar","Santuário","Vila"]
 const BRASA = ["Mar","Tapa","Pedra","Fogo","Totem","Arremessar"]
 const OBJETIVOS = {
 	"Madeira":"OBJ_MADEIRA", "Casa":"OBJ_CASA", "Carinho":"OBJ_CARINHO",
@@ -85,7 +89,7 @@ const OBJETIVOS = {
 	"Santuário":"OBJ_SANTUARIO", "Vila":"OBJ_VILA",
 	"Mar":"OBJ_MAR", "Tapa":"OBJ_TAPA", "Pedra":"OBJ_PEDRA",
 	"Fogo":"OBJ_FOGO", "Totem":"OBJ_TOTEM",
-	"Arremessar":"OBJ_ARREMESSAR"
+	"Arremessar":"OBJ_ARREMESSAR", "Armazém":"OBJ_ARMAZEM", "Celeiro":"OBJ_CELEIRO"
 }
 var som := preload("res://som.gd").new()
 var chacoalho := preload("res://chacoalho.gd").new()
@@ -137,20 +141,30 @@ var brasa := 0
 var entregas := 0
 
 func objetivos() -> String:
-	var bom: String = tr(OBJETIVOS[LUME[lume]] if lume < LUME.size() else "OBJ_CONCLUIDO")
-	if lume == 0:
+	var lista := lista_do_lume()
+	var bom: String = tr(OBJETIVOS[lista[lume]] if lume < lista.size() else "OBJ_CONCLUIDO")
+	if lume < lista.size() and lista[lume] == "Madeira":
 		bom += "  %d/5" % entregas
 	var mau: String = tr(OBJETIVOS[BRASA[brasa]] if brasa < BRASA.size() else "OBJ_CONCLUIDO")
 	return tr("OBJ_LUME") % bom + "\n" + tr("OBJ_BRASA") % mau
 
+func do_zero() -> bool:
+	return mapa >= MAPA_DO_ZERO
+
+func lista_do_lume() -> Array:
+	return LUME_DO_ZERO if do_zero() else LUME
+
 func missao(acao: String) -> void:
-	if lume < LUME.size() and LUME[lume] == acao:
+	var lista := lista_do_lume()
+	if lume < lista.size() and lista[lume] == acao:
 		if acao == "Madeira":
 			entregas += 1
 			if entregas < 5:
 				return
 		lume += 1
-		deus.agir("missao_lume")
+		# Armazém e celeiro são o começo da vila, não um gesto de bondade: pagam a fé, sem mexer no alinhamento.
+		if acao not in ["Armazém", "Celeiro"]:
+			deus.agir("missao_lume")
 	elif brasa < BRASA.size() and BRASA[brasa] == acao:
 		brasa += 1
 		deus.agir("missao_brasa")
@@ -158,6 +172,9 @@ func missao(acao: String) -> void:
 		return
 	rotinas.fe += 10
 	som.tocar("vitoria")
+	# Começando do zero, quem já ergueu o próximo pedido fora de ordem não precisa erguer outro.
+	if do_zero() and lume < lista.size() and lista[lume] in ["Casa", "Armazém", "Celeiro"] and lista[lume] in construcao.prontos.values():
+		missao(lista[lume])
 
 func _ready() -> void:
 	preload("res://copas.gd").refazer_todas()
@@ -220,7 +237,7 @@ func _ready() -> void:
 	mao = preload("res://mao.gd").new($Mao)
 	oficios.painel = preload("res://ui/painel_oficios.gd").new(self)
 	oficios.gestao = preload("res://ui/painel_casa.gd").new(self)
-	oficios.marco.visible = oficios.liberado()
+	oficios.mostrar_marco()
 	livro = preload("res://ui/livro.gd").new(self)
 	auras = preload("res://auras.gd").new()
 	add_child(auras)
@@ -268,7 +285,7 @@ func _ready() -> void:
 	get_window().focus_entered.connect(foco.bind(true))
 	get_window().mouse_exited.connect(interromper_gesto)
 	vista(1)
-	montada = relevo.pronto and ["Deposito", "Poco", "Tutu", "Vias", "Mao"].all(func(nome): return has_node(nome)) and desejos.no != null
+	montada = relevo.pronto and (["Tutu", "Vias", "Mao"] + ([] if do_zero() else ["Deposito", "Poco"])).all(func(nome): return has_node(nome)) and desejos.no != null
 
 # Traço fino entre os grupos da barra principal.
 func divisoria() -> Control:
@@ -323,8 +340,8 @@ func vista(numero: int) -> void:
 		2:
 			# A casa 1 pode ter sido demolida (2.8): a vista vai para a primeira casa que sobrou.
 			var casas: Array[Node3D] = construcao.casas_em_ordem()
-			var casa: Node3D = $Casa1 if has_node("Casa1") and $Casa1 in construcao.prontos else (casas[0] if not casas.is_empty() else $Deposito)
-			alvo = casa.position + Vector3.UP * 1.75 * Escala.CASA
+			var casa: Vector3 = $Casa1.position if has_node("Casa1") and $Casa1 in construcao.prontos else (casas[0].position if not casas.is_empty() else centro_do_estoque())
+			alvo = casa + Vector3.UP * 1.75 * Escala.CASA
 			delta = Vector3(7, 3.8, 4) * Escala.CASA
 		3:
 			alvo = $Tutu.position + Vector3(1, 3, 0) * Escala.TUTU
@@ -459,6 +476,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		eventos.append(event)
 
 func preparar_ilha() -> void:
+	altura_da_vila = $Deposito.position.y
 	cidade.praca = Praca.do_mapa(mapa) if praca_salva.is_empty() else Praca.de_dados(praca_salva)
 	if mapa >= 2:
 		montar_mapa_novo()
@@ -481,7 +499,8 @@ func preparar_ilha() -> void:
 		forma.shape = malha.mesh.create_trimesh_shape()
 		corpo.add_child(forma)
 	templo = get_node_or_null("Templo")
-	for objeto in [$Deposito, $Poco] + ([templo] if templo else []) + [$Tutu]:
+	poco = get_node_or_null("Poco")
+	for objeto in ([] if do_zero() else [$Deposito, poco]) + ([templo] if templo else []) + [$Tutu]:
 		var limites := AABB(objeto.position, Vector3.ZERO)
 		for parte: MeshInstance3D in objeto.find_children("*", "MeshInstance3D"):
 			limites = limites.merge(parte.global_transform * parte.get_aabb())
@@ -498,8 +517,10 @@ func preparar_ilha() -> void:
 			registrar(objeto)
 	desejos.criar(lugar_da_arvore)
 	# 3B: o celeiro inicial, pronto, na frente da praça (o lote entra nos fixos).
-	celeiros.criar_inicial()
-	oficios.criar_marco()
+	# Começando do zero não há celeiro nem mural: quem põe é o jogador.
+	if not do_zero():
+		celeiros.criar_inicial()
+		oficios.criar_marco()
 	for ponto: Vector2 in cidade.praca.primeiros():
 		criar_aldeao(Vector3(ponto.x, 14.46, ponto.y))
 
@@ -604,8 +625,47 @@ const CASAS_DO_MAPA_NOVO := [
 # Fora do alcance no save de antes da árvore: lá o templo continua e ela procura outro lugar (desejos.acomodar).
 var lugar_da_arvore := Vector3.INF
 
+# Altura do chão da vila, medida no depósito da cena antes de ele sair (ideia 25, rodada 3).
+var altura_da_vila := 0.0
+# O poço de pé: o da cena nos mapas de antes, ou o que o jogador pôs. Nulo enquanto não houver.
+var poco: Node3D
+
 func centro_da_praca() -> Vector3:
-	return Vector3(cidade.praca.centro.x, $Deposito.position.y, cidade.praca.centro.y)
+	return Vector3(cidade.praca.centro.x, altura_da_vila, cidade.praca.centro.y)
+
+# --- Começar do zero (ideia 25, rodada 3) ---------------------------------------------------------------
+
+# As pilhas de graça (Jean e GPTÉCO, 26 dez): 60 madeiras, 16 pedras e 100 de comida. Ficam até serem gastas.
+const KIT := [["madeira", 16], ["madeira", 16], ["madeira", 16], ["madeira", 12], ["pedra", 16], ["trigo", 35], ["trigo", 35], ["trigo", 30]]
+# De frente pra câmera do começo, na grama colada na praça: duas fileiras de quatro.
+const RUMO_DO_KIT := 1.3
+const ADULTOS_NO_COMECO := 16
+
+# Onde fica o monte da vila sem armazém: ao lado do kit, um pouco mais pra fora.
+func patio_da_vila() -> Vector3:
+	var p: Vector2 = cidade.praca.lugar(RUMO_DO_KIT, cidade.praca.raio + 6.0)
+	return Vector3(p.x, altura_da_vila, p.y)
+
+# De onde se mede o que está perto do estoque: o depósito da cena ou, sem ele, o monte da vila.
+func centro_do_estoque() -> Vector3:
+	return $Deposito.position if has_node("Deposito") else patio_da_vila()
+
+func dar_kit() -> void:
+	var praca: Praca = cidade.praca
+	for i in KIT.size():
+		var longe := praca.raio + 1.9 + 1.9 * (i / 4)
+		var p := praca.lugar(RUMO_DO_KIT + (i % 4 - 1.5) * 1.9 / longe, longe)
+		var lugar = solo_em(Vector3(p.x, 0, p.y))
+		if lugar == null or ocupado_lenha(lugar):
+			lugar = lenha.lugar_no_patio(patio_da_vila(), 2)
+		lenha.criar(lugar, KIT[i][1], false, KIT[i][0], KIT[i][0] == "trigo")
+
+# Todos adultos e sem casa, cada um no seu lugar da praça.
+func povoar_do_zero() -> void:
+	while rotinas.moradores.size() < ADULTOS_NO_COMECO:
+		rotinas.registrar(criar_aldeao(centro_da_praca()), null)
+	for m in rotinas.moradores:
+		m.corpo.position = rotinas.lugar_na_praca(m)
 
 func montar_mapa_novo() -> void:
 	var c := preload("res://construcao.gd")
@@ -647,7 +707,7 @@ func montar_mapa_novo() -> void:
 
 # Mapa 4 · O que já nasce pronto, em volta da praça redonda: rumo (praca.lugar), distância da beira e um desvio da
 # porta, que olha pra praça. Nada chega a menos de uns 4 m da beira: dá pra puxar estrada em qualquer direção.
-# Sai quase tudo na rodada 3 (começar do zero).
+# No mapa 5 nada disso existe: saem todos daqui.
 const EM_VOLTA_DA_PRACA := {
 	Casa1 = [2.72, 6.8, 0.10], Casa2 = [3.22, 7.6, -0.12], Casa3 = [3.70, 6.4, 0.06],
 	Casa4 = [5.62, 6.6, -0.10], Casa5 = [6.10, 7.4, 0.08], Casa6 = [0.32, 6.4, -0.05], Casa7 = [5.10, 7.8, 0.12],
@@ -669,9 +729,14 @@ func montar_praca_redonda(vias: Node3D, c: Script) -> void:
 	lugar_da_arvore = centro_da_praca()
 	$Templo.free()
 	repintar_chao_de_terra(c)
+	if do_zero():
+		cidade.estoque = {"madeira": 0, "pedra": 0}
 	for nome: String in EM_VOLTA_DA_PRACA:
 		var dados: Array = EM_VOLTA_DA_PRACA[nome]
 		var no := get_node(nome) as Node3D
+		if do_zero():
+			no.free()
+			continue
 		var p := praca.lugar(dados[0], praca.raio + dados[1])
 		no.transform = Transform3D(Basis(Vector3.UP, praca.virado(p) + dados[2]), Vector3(p.x, no.position.y, p.y))
 	for nome in ["Tutu", "Mao"]:

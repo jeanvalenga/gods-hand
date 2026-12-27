@@ -61,7 +61,8 @@ func conferir_gesto(chao: Variant) -> void:
 		elif v.tempo - c.comeco >= SEGURAR and c.pressao.distance_to(v.cursor) < FOLGA:
 			c.cancelar()
 			comecar()
-	elif not ativa and v.na_mao and v.apertou_em >= 0 and tem_trigo():
+	# A comida do kit na mão não colhe: o trigo novo viraria comida de chão (GPTÉCO, 26 dez).
+	elif not ativa and v.na_mao and v.apertou_em >= 0 and tem_trigo() and not v.celeiros.do_kit(v.segurado):
 		if v.cursor.distance_to(v.pos_pressao) > FOLGA:
 			v.apertou_em = v.tempo
 			v.pos_pressao = v.cursor
@@ -128,8 +129,13 @@ func entregar(n: MeshInstance3D, celeiro: Node3D) -> int:
 	if guardado > 0:
 		v.celeiros.exibir(celeiro)
 		v.som.tocar("entrega")
-		v.essencia.acontecer("colheita")
-		if v.celeiros.crise or v.celeiros.total() == guardado:
+		# A do kit já era da vila: guardar não é colheita nem socorro.
+		var kit: bool = v.celeiros.do_kit(n)
+		if not kit:
+			v.essencia.acontecer("colheita")
+		if kit:
+			pass
+		elif v.celeiros.crise or v.celeiros.total() == guardado:
 			v.deus.agir_em_parte("colheita", float(guardado) / Campos.SAFRA_NA_MAO)
 	v.lenha.atualizar(n)
 	return antes - guardado
@@ -166,7 +172,7 @@ func texto(chao: Variant) -> String:
 		partes.append(v.tr("TRIGO_GUARDAR" if v.celeiros.saldo(celeiro).vagas() > 0 else "TRIGO_CELEIRO_CHEIO"))
 	elif na_mao() >= Campos.SAFRA_NA_MAO:
 		partes.append(v.tr("TRIGO_MAO_CHEIA"))
-	elif not ativa and maduro(chao) != null:
+	elif not ativa and maduro(chao) != null and not v.celeiros.do_kit(v.segurado):
 		partes.append(v.tr("TRIGO_SEGURE"))
 	return "  •  ".join(partes)
 

@@ -23,12 +23,15 @@ static func capturar(v) -> Dictionary:
 	var t = v.tutu
 	var cidade: Dictionary = v.cidade.dados()
 	cidade.estoque = v.cidade.estoque.duplicate()
-	cidade.armazem_inicial = v.armazens.dados(v.armazens.inicial)
+	# Começando do zero (mapa 5) não há armazém, celeiro nem mural de fábrica: o que existir vai nas obras.
+	if v.armazens.inicial:
+		cidade.armazem_inicial = v.armazens.dados(v.armazens.inicial)
 	# 3B: comida e lugar do celeiro inicial (saves sem o campo ganham o celeiro com 60 ao abrir).
 	if v.celeiros.inicial:
 		cidade.celeiro_inicial = v.celeiros.dados(v.celeiros.inicial)
 		cidade.celeiro_inicial.pose = v.celeiros.inicial.transform
-	cidade.marco = v.oficios.marco.position
+	if not v.do_zero():
+		cidade.marco = v.oficios.marco.position
 	cidade.familias = v.familias.dados()
 	cidade.desejos = v.desejos.dados()
 	# 3E: a refeição em andamento.
@@ -47,6 +50,8 @@ static func capturar(v) -> Dictionary:
 		# Revisão do GPT da Rodada D: o dono da pilha do pátio (posição do armazém) volta com o save.
 		if n.has_meta("patio_de"):
 			cidade.pilhas.back().patio_de = n.get_meta("patio_de")
+		if n.get_meta("kit", false):
+			cidade.pilhas.back().kit = true
 	cidade.obras = []
 	cidade.pessoas = []
 	var dados := {
@@ -110,6 +115,8 @@ static func capturar(v) -> Dictionary:
 		# 3D: trigo nas costas. Quem estava no campo ou na entrega volta em pé no lugar e retoma sozinho.
 		if m.trigo > 0:
 			cidade.pessoas.back().trigo = m.trigo
+			if m.trigo_do_kit:
+				cidade.pessoas.back().trigo_do_kit = true
 		# 4A: ofício (vazio é livre) e o campo onde o agricultor foi solto, pela obra dele.
 		cidade.pessoas.back().oficio = m.oficio
 		# 4B: a idade (a data de nascimento é refeita ao abrir), o sexo e se ainda mora onde cresceu.
@@ -132,7 +139,7 @@ static func capturar(v) -> Dictionary:
 			cidade.pessoas.back().frete = v.suprimentos.dados(m,indices)
 			# Remover a chave transitória. A viagem recria a reserva com o novo id.
 			if not m.frete.is_empty() and not m.frete.retirado and m.frete.n in v.armazens.locais:
-				var local = cidade.armazem_inicial
+				var local = cidade.get("armazem_inicial")
 				if m.frete.n != v.armazens.inicial:
 					for obra in cidade.obras:
 						if obra.has("armazem") and obra.transform.origin == m.frete.n.position:
@@ -237,7 +244,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 			v.campos.restaurar(v.campos.de(v.construcao.historico.back().modelo),o.campo)
 	var pilhas := []
 	for item in cidade.get("pilhas", []):
-		var n = v.lenha.criar(item.corpo.pose.origin,item.quantidade,item.patio,item.get("tipo","madeira"))
+		var n = v.lenha.criar(item.corpo.pose.origin,item.quantidade,item.patio,item.get("tipo","madeira"),item.get("kit",false))
 		if item.has("patio_de"):
 			n.set_meta("patio_de", item.patio_de)
 		posicionar(v,n,item.corpo)
@@ -252,7 +259,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 			var p: Transform3D = celeiro.pose
 			v.celeiros.mover_inicial(p.origin, p.basis.orthonormalized().get_euler().y, v.celeiros.lote_de(n))
 		v.celeiros.restaurar(n, celeiro)
-	else:
+	elif v.celeiros.inicial:
 		v.celeiros.restaurar(v.celeiros.inicial, {comida=v.celeiros.INICIAL})
 		v.celeiros.acomodar_inicial()
 	v.celeiros.restaurar_refeicao(cidade.get("refeicao"))
@@ -282,6 +289,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		m.carga = p.carga
 		m.madeira = p.get("madeira", 0)
 		m.trigo = p.get("trigo", 0)
+		m.trigo_do_kit = p.get("trigo_do_kit", false)
 		m.viagens = p.viagens
 		m.ja_rezou = p.rezou
 		if p.has("oficio") and not m.crianca:
@@ -358,7 +366,8 @@ static func restaurar(v, d: Dictionary) -> bool:
 	t.arremessou = d.get("arremessou",false)
 	# Como antes da T1: estoque, fé e alinhamento valem por último, depois de refazer as obras.
 	v.cidade.carregar(cidade)
-	v.armazens.restaurar(v.armazens.inicial,cidade.get("armazem_inicial",{}))
+	if v.armazens.inicial:
+		v.armazens.restaurar(v.armazens.inicial,cidade.get("armazem_inicial",{}))
 	for i in cidade.pessoas.size():
 		var m = r.moradores[i]
 		if cidade.pessoas[i].has("frete"):
@@ -374,7 +383,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		if n:
 			t.reservar_entrega(n,e.vagas,e.caminho.duplicate())
 	v.deus.carregar(d.deus)
-	v.oficios.marco.visible = v.oficios.liberado()
+	v.oficios.mostrar_marco()
 	v.tempo = d.tempo
 	v.rotinas.noite = v.ciclo.noite()
 	v.ceu.atualizar(0.0)
@@ -391,7 +400,9 @@ static func restaurar(v, d: Dictionary) -> bool:
 			n.set_meta("caiu_em", r.relogio - (r.CAIDA_VIRA_SERVICO - esperas[n]))
 		v.lenha.marcar(n, true)
 	# 4A: lugar do marco (saves sem o campo: ponto livre mais perto do lugar dele).
-	if cidade.has("marco"):
+	if v.do_zero():
+		pass
+	elif cidade.has("marco"):
 		if not v.oficios.marco.position.is_equal_approx(cidade.marco):
 			v.oficios.mover_marco(cidade.marco)
 	else:
@@ -511,7 +522,7 @@ static func ler(caminho: String) -> Dictionary:
 		if c.has("marco") and not (c.marco is Vector3 and c.marco.is_finite()):
 			return {}
 		# A praça do mapa novo não sai de lugar nenhum além daqui. Nos mapas de antes, um campo desses não é nosso.
-		if (mapa_de(d) >= Praca.MAPA_DA_REDONDA or c.has("praca")) and not Praca.valida(c.get("praca")):
+		if (mapa_de(d) >= Praca.MAPA_DA_REDONDA or c.has("praca")) and not (Praca.valida(c.get("praca")) and Praca.cabe(c.praca.centro, c.praca.raio, load("res://chao.gd").altura_de_fabrica)):
 			return {}
 		if c.has("socorro") and not (c.socorro is int and c.socorro >= 0 and c.socorro <= load("res://campos.gd").SOCORRO):
 			return {}
@@ -563,6 +574,8 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			if item.has("patio_de") and not item.patio_de is Vector2:
 				return {}
+			if item.has("kit") and not (item.kit is bool and item.get("tipo") == "trigo"):
+				return {}
 			saldos.append(item.quantidade)
 		if c.has("automatico") and not load("res://automatico.gd").valido(c.automatico):
 			return {}
@@ -584,7 +597,7 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			if pessoa.has("sono") and not load("res://sono.gd").valido(pessoa.sono):
 				return {}
-			if ["mulher", "filho"].any(func(chave): return pessoa.has(chave) and not pessoa[chave] is bool):
+			if ["mulher", "filho", "trigo_do_kit"].any(func(chave): return pessoa.has(chave) and not pessoa[chave] is bool):
 				return {}
 			if pessoa.has("campo_preferido") and not (pessoa.campo_preferido is int and pessoa.campo_preferido >= 0 and pessoa.campo_preferido < c.obras.size()):
 				return {}

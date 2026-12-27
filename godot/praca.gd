@@ -56,6 +56,22 @@ static func valida(d: Variant) -> bool:
 	return d is Dictionary and d.get("centro") is Vector2 and d.centro.is_finite() and d.centro.length() < 150.0 \
 		and d.get("giro") is float and is_finite(d.giro) and d.get("raio") is float and d.raio >= 6.0 and d.raio <= 20.0
 
+# A praça cabe ali? O chão inteiro dela na ilha, longe da água e sem barranco. `altura`: (x, z) -> metros. Serve pro
+# save (GPTÉCO, 26 dez: um centro sem terreno passava) e, na rodada 4, pra região de plantar.
+const DESNIVEL := 1.5
+const CHAO_MINIMO := 1.9
+
+static func cabe(onde: Vector2, de_raio: float, altura: Callable) -> bool:
+	var menor := INF
+	var maior := -INF
+	for anel in 5:
+		for i in maxi(1, anel * 8):
+			var q := onde + Vector2.from_angle(TAU * i / maxi(1, anel * 8)) * de_raio * anel / 4.0
+			var y: float = altura.call(q.x, q.y)
+			menor = minf(menor, y)
+			maior = maxf(maior, y)
+	return menor >= CHAO_MINIMO and maior - menor <= DESNIVEL
+
 static func de_dados(d: Dictionary) -> RefCounted:
 	return redonda(d.centro, d.raio, d.giro)
 

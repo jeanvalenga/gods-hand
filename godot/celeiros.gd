@@ -122,11 +122,121 @@ func gastar(qtd: int) -> void:
 			if locais[n].quantidade > 0 and (cheio == null or locais[n].quantidade > locais[cheio].quantidade):
 				cheio = n
 		if cheio == null:
+			comer_do_chao(qtd)
 			return
 		var tirado := mini(qtd, locais[cheio].quantidade)
 		locais[cheio].quantidade -= tirado
 		qtd -= tirado
 		exibir(cheio)
+
+# --- Comida no chão (ideia 25, rodada 3) ------------------------------------------------------------
+
+# Sem celeiro nenhum, o trigo produzido vira pilha no chão, até isto (3 pilhas); o resto da safra espera no campo.
+const NO_CHAO := 105
+# Uma pilha por perto recebe a carga seguinte.
+const PILHA_POR_PERTO := 15.0
+
+func do_kit(n: Node3D) -> bool:
+	return n != null and n.get_meta("kit", false)
+
+# Esta pilha alimenta a vila? A do kit, sempre. As outras, só enquanto não há celeiro (Jean e GPTÉCO, 26 dez): com ele
+# pronto, o trigo colhido precisa ser entregue. Nos mapas de antes sempre há celeiro e nunca há kit: nenhuma vale.
+func vale(n: Node3D) -> bool:
+	return v.lenha.pilhas[n].tipo == "trigo" and (locais.is_empty() or do_kit(n))
+
+func no_chao() -> int:
+	var soma := 0
+	for n in v.lenha.pilhas:
+		if vale(n):
+			soma += v.lenha.pilhas[n].quantidade
+	return soma
+
+# O colhido antes do kit, a menor pilha primeiro. A que está na mão ou no ar fica por último, mas também vale: segurar
+# a comida não pode começar uma crise nem adiar uma.
+func comer_do_chao(qtd: int) -> void:
+	var fila: Array = v.lenha.pilhas.keys().filter(vale)
+	var peso := func(n): return int(do_kit(n)) * 1000 + int(n == v.segurado or n in v.voos) * 2000 + v.lenha.pilhas[n].quantidade
+	fila.sort_custom(func(a, b): return peso.call(a) < peso.call(b))
+	for n in fila:
+		if qtd <= 0:
+			return
+		var s = v.lenha.pilhas[n]
+		var tirado := mini(qtd, s.quantidade)
+		s.quantidade -= tirado
+		qtd -= tirado
+		# Quem vinha buscar o que a vila comeu escolhe outra coisa: uma reserva maior que a pilha não abre no save.
+		if s.reservado > s.quantidade:
+			v.lenha.cancelar(n)
+		if s.quantidade <= 0:
+			v.voos.erase(n)
+			if n == v.segurado:
+				v.colheita.parar()
+				v.segurado = null
+				v.na_mao = false
+				v.apertou_em = -1
+		if n == v.segurado:
+			v.colheita.medir()
+		else:
+			v.lenha.atualizar(n)
+
+func vagas_no_chao() -> int:
+	var soma := NO_CHAO
+	for n in v.lenha.pilhas:
+		if v.lenha.pilhas[n].tipo == "trigo" and not do_kit(n):
+			soma -= v.lenha.pilhas[n].quantidade
+	for m in v.rotinas.moradores:
+		if not m.trigo_do_kit:
+			soma -= m.trigo
+	return maxi(0, soma)
+
+# Leva o trigo das costas pra uma pilha perto, ou pro chão livre mais perto. Sem caminho, larga ali mesmo.
+func ao_chao(m) -> void:
+	var alvo := Vector3.INF
+	var menor := PILHA_POR_PERTO
+	for n in v.lenha.pilhas:
+		if recebe(n, m.trigo_do_kit) and n.position.distance_to(m.corpo.position) < menor:
+			menor = n.position.distance_to(m.corpo.position)
+			alvo = n.position
+	if not alvo.is_finite():
+		alvo = v.lenha.lugar_no_patio(m.corpo.position, 2)
+	if not alvo.is_finite() or not v.rotinas.ir(m, alvo, "levar_trigo"):
+		empilhar(m, m.corpo.position)
+
+func recebe(n: Node3D, kit: bool) -> bool:
+	var s = v.lenha.pilhas[n]
+	return s.tipo == "trigo" and do_kit(n) == kit and s.quantidade < s.limite and n != v.segurado and n not in v.voos
+
+func empilhar(m, onde: Vector3) -> void:
+	por_no_chao(m.trigo, onde, m.trigo_do_kit)
+	if not m.trigo_do_kit:
+		v.essencia.acontecer("colheita")
+	m.trigo = 0
+	m.trigo_do_kit = false
+	m.viagens += 1
+	v.rotinas.mostrar_pacote(m)
+	v.campos.voltar(m)
+
+func por_no_chao(qtd: int, onde: Vector3, kit := false) -> void:
+	for n in v.lenha.pilhas.keys():
+		if qtd > 0 and recebe(n, kit) and n.position.distance_to(onde) < 3.0:
+			qtd = v.lenha.pilhas[n].receber(qtd)
+			v.lenha.atualizar(n)
+	while qtd > 0:
+		var lugar = v.solo_em(onde)
+		if lugar == null or v.ocupado_lenha(lugar) or not v.construcao.lugar_de_arvore(v.rotinas.plano(onde)):
+			var livre: Vector3 = v.lenha.lugar_no_patio(onde, 2)
+			if livre.is_finite():
+				lugar = livre
+		var parte := mini(qtd, v.lenha.LIMITES.trigo)
+		v.lenha.criar(lugar if lugar != null else onde, parte, false, "trigo", kit)
+		qtd -= parte
+
+# O que sobrou de um campo demolido ou das costas de quem morreu: pros celeiros ou, sem nenhum, pro chão.
+func guardar_ou_empilhar(qtd: int, onde: Vector3) -> void:
+	if locais.is_empty():
+		por_no_chao(qtd, onde)
+	else:
+		guardar(qtd, onde)
 
 # Minutos que a comida guardada dura com a vila de agora, sem contar a colheita que ainda vem.
 func cobertura() -> float:
@@ -171,7 +281,7 @@ func faltam_agricultores() -> bool:
 func lugar_do_problema() -> Vector3:
 	var c = v.campos.com_problema()
 	if c == null or (v.campos.andando(c) and faltam_campos() and not faltam_agricultores()):
-		return v.oficios.marco.position
+		return v.oficios.marco.position if v.oficios.marco else v.centro_da_praca()
 	return c.no.position
 
 func texto_da_cobertura() -> String:
@@ -196,7 +306,7 @@ func total() -> int:
 	var soma := 0
 	for n in locais:
 		soma += locais[n].quantidade
-	return soma
+	return soma + no_chao()
 
 # O celeiro em que se solta o trigo da mão, com o mesmo alcance do armazém.
 func proximo(p: Vector2, alcance := 5.5) -> Node3D:
@@ -208,8 +318,9 @@ func proximo(p: Vector2, alcance := 5.5) -> Node3D:
 			alcance = d
 	return alvo
 
+# Sem celeiro, as contas do pedido de comida valem como se houvesse um.
 func capacidade() -> int:
-	return locais.size() * CAPACIDADE
+	return maxi(1, locais.size()) * CAPACIDADE
 
 # Guarda no celeiro com vaga, o mais perto do ponto primeiro. Devolve o que não coube em nenhum.
 func guardar(qtd: int, perto := Vector3.INF) -> int:
@@ -273,8 +384,14 @@ func acesso(n: Node3D) -> Vector2i:
 	acessos[n] = [achado, n.position, r.relogio]
 	return achado
 
+# Quem está com trigo em casa ou parado tem pra onde levar?
+func tem_destino(origem: Vector3) -> bool:
+	return locais.is_empty() or not rota(origem).is_empty()
+
 # Algum celeiro alcançável com espaço para pelo menos isto (descontando o que já vem a caminho)?
 func aceita(minimo: int) -> bool:
+	if locais.is_empty():
+		return vagas_no_chao() >= minimo
 	for n in locais:
 		if locais[n].vagas() >= minimo and acesso(n) != SEM_ACESSO:
 			return true
@@ -313,6 +430,9 @@ func partir(m, viagem: Dictionary) -> void:
 
 # Quem já está com trigo nas costas: para um celeiro, ou de volta a um campo.
 func despachar(m) -> void:
+	if locais.is_empty():
+		ao_chao(m)
+		return
 	var viagem := rota(m.corpo.position)
 	if viagem.is_empty():
 		v.campos.devolver(m)
@@ -322,10 +442,13 @@ func despachar(m) -> void:
 func chegada(m) -> void:
 	var n = locais.find_key(m.entrega)
 	m.entrega = null
+	if locais.is_empty():
+		empilhar(m, m.alvo)
+		return
 	if n != null:
 		var trazia: int = m.trigo
 		m.trigo = locais[n].receber(m.trigo)
-		if m.trigo < trazia:
+		if m.trigo < trazia and not m.trigo_do_kit:
 			v.essencia.acontecer("colheita")
 		exibir(n)
 		v.rotinas.mostrar_pacote(m)

@@ -32,8 +32,14 @@ func saldo(n: Node3D, tipo: String) -> RefCounted:
 		s.estoque = v.cidade.estoque
 	return s
 
+# Começando do zero, as pilhas soltas também contam: é delas que o construtor tira enquanto não há armazém, e um
+# número zerado com 60 madeiras no chão mentiria.
 func total(tipo: String, disponivel := false) -> int:
 	var soma := 0
+	if v.do_zero():
+		for s in v.lenha.pilhas.values():
+			if s.tipo == tipo:
+				soma += s.quantidade - (s.reservado if disponivel else 0)
 	for n in locais:
 		var s = saldo(n,tipo)
 		soma += s.quantidade - (s.reservado if disponivel else 0)
@@ -45,6 +51,13 @@ func vagas(tipo: String, descontar_viagens := true) -> int:
 		var s = saldo(n,tipo)
 		soma += s.vagas() if descontar_viagens else maxi(0,s.limite-s.quantidade)
 	return soma
+
+# Quanto a vila ainda pode juntar. Sem armazém nenhum, o que cabe no monte da vila (as mesmas 2 pilhas do pátio): é o
+# que deixa cortar e quebrar pedra com o kit gasto (ideia 25, rodada 3).
+func espaco(tipo: String, descontar_viagens := true) -> int:
+	if locais.is_empty():
+		return v.lenha.cabe_no_patio(null, tipo, 2 * v.lenha.MAX_PILHA)
+	return vagas(tipo, descontar_viagens)
 
 func proximo(p: Vector2, alcance := 5.5) -> Node3D:
 	var alvo: Node3D
@@ -135,6 +148,8 @@ func despachar(m) -> bool:
 	# Item 5: tudo cheio e o pátio com as 2 pilhas cheias. Fica com a carga parado (tenta de novo
 	# daqui a pouco) ou é chamado pra levar a uma obra que precise. Sem vaga em lugar nenhum, nem calcula rota.
 	var qtd: int = m.carga if m.carga > 0 else m.madeira
+	if locais.is_empty():
+		return despachar_pro_monte(m,tipo,qtd)
 	if vagas(tipo) <= 0 and not locais.keys().any(func(n): return v.lenha.cabe_no_patio(n,tipo,qtd) >= qtd):
 		m.esperar()
 		m.sem_vaga = true
@@ -153,6 +168,15 @@ func despachar(m) -> bool:
 	v.rotinas.iniciar_rota(m,viagem.caminho,viagem.local.position,"entregar")
 	return true
 
+# Sem armazém: a carga vai pro monte da vila. Cheio, ele espera com ela, como no pátio cheio.
+func despachar_pro_monte(m, tipo: String, qtd: int) -> bool:
+	var alvo: Vector3 = v.lenha.lugar_no_monte(tipo,qtd)
+	m.sem_vaga = not alvo.is_finite()
+	if m.sem_vaga or not v.rotinas.ir(m,alvo,"entregar"):
+		m.esperar()
+		return false
+	return true
+
 func receber(n: Node3D, tipo: String, qtd: int) -> int:
 	var sobra: int = saldo(n,tipo).receber(qtd)
 	exibir(n)
@@ -162,11 +186,12 @@ func chegada(m) -> void:
 	var tipo: String = m.tipo if m.carga > 0 else "madeira"
 	var n := proximo(v.rotinas.plano(m.alvo),0.1)
 	m.entrega = null
-	if not n:
+	if not n and not locais.is_empty():
 		m.esperar()
 		return
-	var sobra := receber(n,tipo,m.carga if m.carga>0 else m.madeira)
-	if sobra > 0:
+	var trazia: int = m.carga if m.carga>0 else m.madeira
+	var sobra: int = receber(n,tipo,trazia) if n else v.lenha.excedente(trazia,null,tipo)
+	if n and sobra > 0:
 		var outra := rota(m.corpo.position,tipo) if vagas(tipo)>0 else {}
 		if outra.is_empty() or outra.saldo.vagas()==0:
 			sobra = v.lenha.excedente(sobra,n,tipo)
