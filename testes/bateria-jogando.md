@@ -288,6 +288,16 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | MIL-06 | (81) Arremessar a bola → clarão na mão, rastro e fumaça, explosão com clarão maior; no mar também; ver se pesa | OK 21/12 | |
 | MIL-07 | (82) Com 40+ de fé, segurar a bola, Alt+Tab e voltar → fé igual; ao lançar desconta 40 uma vez | OK 21/12 | |
 
+## Fé (27/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| FE-01 | Partida nova sem mexer → primeiro milagre em uns 2,5 min, e a fé para em 80 | Auto OK 27/12 (fe_test) | Sentir se o começo ficou lento |
+| FE-02 | Alto da tela mostra `Fé 80/120` → 400 com templo, mais 100 por santuário ou totem | Auto OK 27/12 (fe_test) | |
+| FE-03 | Vila de 40 com templo → um milagre a cada 2 min; com 160, a cada 40 s | Simulado 27/12 | Sentir se falta ou sobra |
+| FE-04 | Save com 5 mil → continua com 5 mil e só volta a juntar abaixo do limite | Auto OK 27/12 (fe_test) | |
+| FE-05 | Demolir o templo com fé guardada → a fé fica, o limite cai, sobra um milagre a cada 5 min | Auto OK 27/12 (fe_test, com santuário) | |
+
 ## Menus, HUD e save
 
 | ID | Teste | Status | Obs |

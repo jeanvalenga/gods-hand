@@ -123,7 +123,7 @@ func testar_templo() -> void:
 		passar(v, 0.5, 0.1)
 		viu += rezando(v)
 	conferir(viu == 0 and not r.tem_oracao(), "Sem lugar de oração ninguém reza, nem na árvore")
-	conferir(v.deus.fe > 60.0, "E a fé sobe sozinha (%.0f em 5 min)" % v.deus.fe)
+	conferir(v.deus.fe > 59.0, "E a fé sobe sozinha (%.0f em 5 min)" % v.deus.fe)
 	var o := comecar(v, "Templo")
 	conferir(not o.is_empty() and c.ja_tem("Templo") and v.templo == null and not r.tem_oracao(), "Templo em obra ainda não serve pra rezar")
 	c.selecionar("Templo")
@@ -164,7 +164,7 @@ func testar_templo() -> void:
 	v.ceu.atualizar(0.0)
 	conferir(v.ceu.mancha_templo.visible and not v.ceu.copias_templo.is_empty() and plano(v.ceu.mancha_templo.global_position).distance_to(plano(v.templo.position)) < 0.1, "De noite o templo construído brilha")
 	var s := pronto(v, "Santuário")
-	conferir(is_equal_approx(rende.call(s.modelo.position), 0.18), "Santuário: 0,18")
+	conferir(is_equal_approx(rende.call(s.modelo.position), 0.24), "Santuário: 0,24")
 	v.ciclo.hora = 300.0
 	v._physics_process(PASSO)
 	# Demolido no meio de uma oração e com alguém a caminho.

@@ -24,6 +24,7 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 - [Até onde vai a tecnologia de Ávora?](07-engenharia.md)
 - [Como misturar milagres e engenharia?](08-engenharia-divina.md)
 - [A cidade precisa de dinheiro próprio?](09-dinheiro.md)
+- [Quanta fé a vila deve juntar?](26-fe.md) · aprovada pelo Jean em 27 dez, no jogo ([regras](../planejamento.md#equilíbrio-da-fé-27-dez))
 
 ## Vida da vila e lançamento
 

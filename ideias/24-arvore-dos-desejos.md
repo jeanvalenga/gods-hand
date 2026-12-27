@@ -5,7 +5,7 @@
 ## Decidido
 
 - Fica na praça desde o início, no lugar do templo. **Ninguém reza nela.** Saves antigos mantêm o templo.
-- **Templo:** construção básica, liberada desde o começo. Enquanto ele não existe, ninguém reza (santuário ou totem prontos valem). Fé por segundo: templo 0,30, santuário e totem 0,18. Custa 20 madeiras e 12 pedras, um por vila.
+- **Templo:** construção básica, liberada desde o começo. Enquanto ele não existe, ninguém reza (santuário ou totem prontos valem). Fé por segundo: templo 0,30, santuário e totem 0,24 (0,18 até 27 dez, [equilíbrio da fé](26-fe.md)). Custa 20 madeiras e 12 pedras, um por vila.
 - Desejos da primeira versão: comida, casa e crianças. Sem recompensa, sem número na tela, sem festa com gente reunida.
 - **Só a árvore avisa (Jean, 25 dez):** os avisos de comida e de casa saíram da tela. A comida entra com 10% ou menos do que cabe nos celeiros, desde que dê menos de 5 min, ou com menos de 2 min guardados; sai com o dobro. Com 500 por celeiro, o trigo aparece uns 5 min antes do zero até 40 moradores e 2 min com 150 num celeiro só. Um campo novo leva uns 10 min pra dar comida, então quem só age pelo pedido passa por falta.
 - Ignorar comida ou casa muda o alinhamento por dia: 0, -0,10, -0,25 e -0,50 do quarto em diante. Crianças: -0,05 por dia a partir do terceiro.

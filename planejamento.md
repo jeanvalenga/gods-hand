@@ -216,8 +216,18 @@ Jean decidiu; o GPTÉCO e o Claude propuseram os números. **Provisório** quer 
 ### Árvore dos Desejos e templo (25 dez)
 
 - A praça começa com a Árvore dos Desejos. O templo virou construção básica, liberada desde o começo, fora do Livro da Criação.
-- Fé: templo 0,30 por segundo, santuário e totem 0,18. Sem lugar de oração ninguém reza, e na árvore também não.
+- Fé: templo 0,30 por segundo, santuário e totem 0,18 (0,24 [desde 27 dez](#equilíbrio-da-fé-27-dez)). Sem lugar de oração ninguém reza, e na árvore também não.
 - Desejo ignorado mexe pouco no alinhamento e nunca dá prêmio. Regras em [ideias/24](ideias/24-arvore-dos-desejos.md).
+
+### Equilíbrio da fé (27 dez)
+
+Aprovado pelo Jean em 27 dez. Contas, simulações e pesquisa em [ideias/26](ideias/26-fe.md).
+
+- **Fé parada:** meia por minuto por pessoa, contando até 16 pessoas (8 por minuto no máximo), só até 80.
+- **Reza:** templo 0,30 por segundo, santuário e totem 0,24 (eram 0,18). Inteira até 40 moradores; depois cada reza rende `raiz(40 / moradores)`. O total sempre cresce com a vila.
+- **Cabe guardado:** 120 sem templo, 400 com templo, mais 100 por santuário ou totem, sem máximo.
+- Missão (+10) e virar vila ou cidade (+30) entram inteiras, mesmo no limite. Save com mais que o limite não perde nada, só não junta até gastar.
+- Milagre que custar mais de 120 passa a exigir templo. O rezador, quando vier, precisa de regra própria: dez deles dariam mais fé que uma vila de 160.
 
 ## Progressão e economia
 

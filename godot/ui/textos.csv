@@ -115,7 +115,7 @@ FOME_RITMO,Vila com fome: %d%% do ritmo
 DICA_VER_PROBLEMA,Clique pra ver onde é
 COMIDA_DURA,Comida pra ~%d min  •  Campos alimentam ≈%d de %d
 PAINEL_POPULACAO,Adultos  %d    Crianças  %d    Vagas livres  %d
-PAINEL_DEUS,✦ Fé %d   Em oração %d
+PAINEL_DEUS,✦ Fé %d/%d   Em oração %d
 BOTAO_MENU,Menu
 PEDRA_PESADA,Pedra pesada demais para levantar.
 DICA_MENU,Pausa e abre o menu (Esc)

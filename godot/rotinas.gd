@@ -2147,7 +2147,28 @@ func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estad
 
 # Fé por segundo de quem está rezando (Jean, 25 dez: o templo, que agora é construído, passou a ser o que mais rende).
 const FE_NO_TEMPLO := 0.30
-const FE_FORA_DO_TEMPLO := 0.18
+const FE_FORA_DO_TEMPLO := 0.24
+# Equilíbrio aprovado pelo Jean em 27 dez (ideias/26): cada reza rende inteiro até VILA_INTEIRA moradores e depois cai com
+# a raiz do tamanho da vila. A vila maior sempre junta mais fé que a menor, só que cada vez menos por pessoa.
+const VILA_INTEIRA := 40.0
+# Sem rezar, a vila junta devagar e só até FE_PARADA_ATE (dois milagres): cobre o começo e quem perdeu o templo.
+const FE_PARADA := 0.5 / 60.0
+const FE_PARADA_GENTE := 16
+const FE_PARADA_ATE := 80.0
+# Quanto cabe guardado. Missão e porte da vila entram inteiros, e quem já tem mais (save antigo) não perde nada.
+const FE_SEM_TEMPLO := 120.0
+const FE_COM_TEMPLO := 400.0
+const FE_POR_SANTUARIO := 100.0
+
+func rendimento_da_reza() -> float:
+	return minf(1.0, sqrt(VILA_INTEIRA / maxf(1.0, moradores.size())))
+
+func limite_de_fe() -> float:
+	var predios: Array = vila.construcao.prontos.values()
+	return (FE_COM_TEMPLO if vila.templo != null else FE_SEM_TEMPLO) + FE_POR_SANTUARIO * (predios.count("Santuário") + predios.count("Totem"))
+
+func juntar_fe(quanto: float, ate: float) -> void:
+	fe = maxf(fe, minf(fe + quanto, ate))
 
 # Há onde rezar? Na Árvore dos Desejos ninguém reza.
 func tem_oracao() -> bool:
@@ -2933,6 +2954,7 @@ func atualizar(dt: float) -> void:
 	var contagem := 0
 	var sem := 0
 	var i := 0
+	var na_vila := 0
 	for m in moradores:
 		i += 1
 		if m.casa == null:
@@ -2943,9 +2965,9 @@ func atualizar(dt: float) -> void:
 		var vez := (i + passo) % RITMO_LONGE == 0
 		var distancia2 := m.corpo.position.distance_squared_to(olho)
 		detalhar_animacao(m, dt, distancia2, espacar, vez)
-		# A fé de cada morador conta todo passo, mesmo quando ele é simulado mais devagar.
+		# A fé parada conta todo passo, mesmo quando o morador é simulado mais devagar.
 		if not (m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos):
-			fe += dt * 0.015
+			na_vila += 1
 		# Desempenho (20 dez): fora da tela ou muito longe, a IA e o passo do aldeão rodam a cada
 		# RITMO_FORA passos (o tempo acumulado não se perde). A animação segue o ritmo de antes.
 		var fora := espacar and (distancia2 > DISTANCIA_MUITO_LONGE * DISTANCIA_MUITO_LONGE or not perto_da_tela(tela, m.corpo.position + Vector3.UP))
@@ -2961,6 +2983,7 @@ func atualizar(dt: float) -> void:
 		# Contar depois de atualizar: quem começou um passeio agora já entra na conta da válvula.
 		if em_passeio(m):
 			contagem += 1
+	juntar_fe(dt * FE_PARADA * mini(na_vila, FE_PARADA_GENTE), FE_PARADA_ATE)
 	passeando = contagem
 	sem_teto = sem
 	if sem_teto > 0 and relogio >= proximo_realojamento:
@@ -3116,7 +3139,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		return
 	if m.estado == "rezar":
 		var no_templo: bool = vila.templo != null and m.alvo == vila.templo.position
-		fe += minf(dt, m.tempo) * (FE_NO_TEMPLO if no_templo else FE_FORA_DO_TEMPLO)
+		juntar_fe(minf(dt, m.tempo) * (FE_NO_TEMPLO if no_templo else FE_FORA_DO_TEMPLO) * rendimento_da_reza(), limite_de_fe())
 	# A fome atrasa o corte e a coleta; descanso, reza e pausa duram o mesmo.
 	m.tempo -= dt * folego(m) if m.estado == "trabalhar" else dt
 	if m.tempo > 0:
@@ -3220,7 +3243,7 @@ func montar_deus() -> void:
 	deus.theme_type_variation = "CaixaHUD"
 	deus.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vila.add_child(deus)
-	HUD.canto(deus, Control.PRESET_CENTER_TOP, Vector2(-8, 16))
+	HUD.canto(deus, Control.PRESET_CENTER_TOP, Vector2(-28, 16))
 	deus.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	var coluna := VBoxContainer.new()
 	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3323,6 +3346,6 @@ func atualizar_painel() -> void:
 	painel.text = cidade if porte.is_empty() else porte + "\n" + cidade
 	mostrar_aviso()
 	mostrar_recado()
-	fe_texto.text = tr("PAINEL_DEUS") % [floori(fe), em_oracao]
+	fe_texto.text = tr("PAINEL_DEUS") % [floori(fe), roundi(limite_de_fe()), em_oracao]
 	alinhamento_texto.text = vila.deus.texto_alinhamento()
 	barra_alinhamento.value = vila.deus.porcento()
