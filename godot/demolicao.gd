@@ -516,8 +516,12 @@ func resumo(a: Dictionary) -> PackedStringArray:
 			linhas.append(tr("DEMOLIR_ESTOQUE") % [estoque.x, estoque.y])
 	# 3B: a comida de um celeiro vai para os outros celeiros com vaga; o resto se perde.
 	if predio in v.celeiros.locais and v.celeiros.saldo(predio).quantidade > 0:
-		var levada: int = v.celeiros.cabe_nos_outros(predio)
-		linhas.append(tr("DEMOLIR_COMIDA") % [levada, v.celeiros.saldo(predio).quantidade - levada])
+		var guardada: int = v.celeiros.saldo(predio).quantidade
+		if v.do_zero() and v.celeiros.locais.size() == 1:
+			linhas.append(tr("DEMOLIR_COMIDA_NO_CHAO") % guardada)
+		else:
+			var levada: int = v.celeiros.cabe_nos_outros(predio)
+			linhas.append(tr("DEMOLIR_COMIDA") % [levada, guardada - levada])
 	# 3D: os feixes ceifados de um campo também vão para os celeiros com espaço.
 	var campo = v.campos.de(predio)
 	if campo and campo.feixes > 0:

@@ -20,7 +20,7 @@ func testar() -> void:
 	seed(25)
 	Avora.agrupar_passos = false
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["nada_pronto", "mapas_de_antes", "sem_armazem", "sem_celeiro", "kit_fica", "com_celeiro", "comida_do_chao", "na_mao", "gravidez", "carencia", "poco_e_mural", "lume", "essencia", "saves", "save_torto"]:
+	for caso in ["nada_pronto", "mapas_de_antes", "sem_armazem", "sem_celeiro", "kit_fica", "com_celeiro", "comida_do_chao", "na_mao", "gravidez", "carencia", "poco_e_mural", "lume", "essencia", "sem_mistura", "demolidos", "saves", "save_torto"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await call(caso)
 	if "noite" in pedidos:
@@ -498,6 +498,12 @@ func save_torto() -> void:
 	conferir(not recusou.call(func(_c): pass), "O save certo abre")
 	conferir(recusou.call(func(c): c.pilhas[0].kit = true), "Madeira marcada como kit de comida: não abre")
 	conferir(recusou.call(func(c): c.pilhas[7].kit = 1), "Marca que não é sim ou não: não abre")
+	conferir(["armazem_inicial", "celeiro_inicial", "marco"].all(func(chave): return recusou.call(func(c): c[chave] = Vector3.ZERO if chave == "marco" else {comida = 0, pose = Transform3D.IDENTITY, madeira = 0, pedra = 0})), "Prédio de fábrica num save do zero: não abre")
+	pronta(v, "Mural")
+	var trocado := Arquivo.capturar(v)
+	trocado.mapa = 4
+	Arquivo.gravar(caminho, trocado)
+	conferir(Arquivo.ler(caminho).is_empty(), "Mural num save de mapa antigo: não abre")
 	conferir(recusou.call(func(c): c.praca.centro = Vector2(149, 0)), "Praça em (149, 0), sem terreno: não abre")
 	conferir(recusou.call(func(c): c.praca.centro = Vector2(-60, 90)) == not Praca.cabe(Vector2(-60, 90), 9.0, Chao.altura_de_fabrica), "Noutro ponto, abre se a praça couber no chão")
 	# A altura de fábrica é a do chão da ilha montada.
@@ -514,6 +520,50 @@ func save_torto() -> void:
 	conferir(cabem == 40, "A praça cabe em toda a região de 40 m da rodada 4 (%d de 40)" % cabem)
 	conferir(not Praca.cabe(Vector2(149, 0), 9.0, Chao.altura_de_fabrica) and not Praca.cabe(Vector2(900, 0), 9.0, Chao.altura_de_fabrica), "No mar e fora da ilha, não")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
+	fechar()
+
+# Revisão da rodada: soltar trigo em cima de uma obra juntava com a pilha do lado sem olhar a marca do kit.
+func sem_mistura() -> void:
+	for do_kit in [true, false]:
+		var v = await nova()
+		v.celeiros.consumindo = false
+		for n in v.lenha.pilhas.keys():
+			if v.lenha.pilhas[n].tipo == "trigo":
+				gastar_so(v, n)
+		var o := por(v, "Casa")
+		var beira: Vector2 = o.lote.get_center() + Vector2(o.lote.size.x / 2 + 1.0, 0)
+		var outra: Node3D = v.lenha.criar(Vector3(beira.x, o.alvo.y, beira.y), 5, false, "trigo", not do_kit)
+		var igual: Node3D = v.lenha.criar(Vector3(beira.x, o.alvo.y, beira.y + 1.0), 5, false, "trigo", do_kit)
+		var n: Node3D = v.lenha.criar(o.alvo, 34, false, "trigo", do_kit)
+		v.segurado = n
+		v.na_mao = true
+		v.suprimentos.largar_ao_lado(o, n, v.rotinas.plano(v.centro_da_praca()))
+		conferir(v.lenha.pilhas[outra].quantidade == 5 and v.lenha.pilhas[igual].quantidade > 5 and soma(v, "trigo") == 44 and soma(v, "trigo", v.celeiros.do_kit) == (39 if do_kit else 5), "Trigo %s solto na obra só junta com o igual" % ("do kit" if do_kit else "colhido"))
+		v.segurado = null
+		v.na_mao = false
+		fechar()
+
+func demolidos() -> void:
+	# O último celeiro devolve a comida ao chão, já como colhida; com outro de pé, vale a regra de sempre.
+	var v = await nova()
+	v.celeiros.consumindo = false
+	var celeiro := pronta(v, "Celeiro")
+	v.celeiros.saldo(celeiro).quantidade = 65
+	var alvo := {predio = celeiro, obra = v.construcao.demolicao.obra_de(celeiro)}
+	conferir(Array(v.construcao.demolicao.resumo(alvo)).any(func(l): return "65" in l and "chão" in l), "O martelo diz que a comida fica no chão")
+	v.construcao.demolicao.demolir(alvo)
+	conferir(v.celeiros.locais.is_empty() and v.celeiros.total() == 165 and do_kit(v) == 100, "Último celeiro demolido: os 65 viram pilha colhida")
+	await ida_e_volta(v, "Sem o celeiro de novo")
+	fechar()
+	# Pilhas que sobraram de um armazém longe não tomam a vaga do monte da vila.
+	v = await nova()
+	gastar(v, "madeira")
+	gastar(v, "pedra")
+	var longe: Vector3 = v.patio_da_vila() + Vector3(30, 0, 0)
+	for i in 2:
+		for tipo in ["madeira", "pedra"]:
+			v.lenha.criar(longe + Vector3(0, 0, i * 3 + (8 if tipo == "pedra" else 0)), 1, true, tipo)
+	conferir(v.lenha.cabe_no_patio(null, "madeira") == 32 and v.lenha.cabe_no_patio(null, "pedra") == 32, "Pilha de pátio longe não trava o corte nem a pedra")
 	fechar()
 
 # --- A primeira noite --------------------------------------------------------------------------------------

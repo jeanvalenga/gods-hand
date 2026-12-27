@@ -481,7 +481,7 @@ func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
 	return texto
 
 # Demolição de um celeiro feito pelo jogador: a comida vai para os outros celeiros com vaga, o que não
-# couber se perde (ainda não há saco de comida solto no chão). Devolve (levada, perdida).
+# couber se perde. Do zero, o último celeiro devolve tudo ao chão, como o armazém. Devolve (levada, perdida).
 func esvaziar(n: Node3D) -> Vector2i:
 	if n not in locais:
 		return Vector2i.ZERO
@@ -493,12 +493,20 @@ func esvaziar(n: Node3D) -> Vector2i:
 		var grupo := n.get_node_or_null("Sacos%d" % k) as Node3D
 		if grupo:
 			grupo.hide()
-	var perdida := guardar(comida, n.position)
+	var perdida := 0
+	if volta_ao_chao():
+		por_no_chao(comida, n.position)
+	else:
+		perdida = guardar(comida, n.position)
 	# Quem vinha trazer trigo segue para outro celeiro ou devolve ao campo.
 	for m in chegando:
 		m.entrega = null
 		despachar(m)
 	return Vector2i(comida - perdida, perdida)
+
+# Sem nenhum celeiro de pé, a vila que começou do zero come do chão: a comida não some com o prédio.
+func volta_ao_chao() -> bool:
+	return locais.is_empty() and v.do_zero()
 
 # Quanto da comida dele cabe nos outros celeiros (para a dica do martelo, sem mexer em nada).
 func cabe_nos_outros(n: Node3D) -> int:

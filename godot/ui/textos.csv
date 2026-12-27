@@ -185,6 +185,7 @@ DEMOLIR_VOLTA,Volta em pilhas: %d madeira • %d pedra
 DEMOLIR_NADA_VOLTA,Nenhum material volta
 DEMOLIR_ESTOQUE,O estoque vai pro chão: %d madeira • %d pedra
 DEMOLIR_COMIDA,Comida: %d vai pros outros celeiros • %d se perde
+DEMOLIR_COMIDA_NO_CHAO,Comida: %d fica em pilhas no chão
 DEMOLIR_FEIXES,Feixes: %d de comida vai pros celeiros • %d se perde
 DEMOLIR_MUDANCA,A situação mudou. Confira os novos dados antes de confirmar novamente.
 DEMOLIR_REALOCADO,1 morador vai para outra casa

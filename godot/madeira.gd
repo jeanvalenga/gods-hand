@@ -182,7 +182,8 @@ func patio_usavel(n: Node3D, local: Node3D, tipo: String) -> bool:
 		and n.position.distance_to(meio_do_patio(local)) <= RAIO_DO_PATIO and v.construcao.lugar_de_arvore(v.rotinas.plano(n.position), false)
 
 func pilhas_no_patio(local: Node3D, tipo: String) -> int:
-	return pilhas.keys().filter(func(n): return do_patio(n, local, tipo)).size()
+	# Sem armazém, só contam as do monte da vila: as que sobraram de um armazém demolido longe não ocupam vaga.
+	return pilhas.keys().filter(func(n): return do_patio(n, local, tipo) and (local != null or n.position.distance_to(meio_do_patio(null)) <= RAIO_DO_PATIO)).size()
 
 # Quanto ainda cabe no pátio deste armazém: espaço nas pilhas dele e as pilhas que faltam pra chegar a 2
 # (só se ainda há chão livre perto). Tem que bater com excedente(), senão o carregador vai e volta.

@@ -139,6 +139,9 @@ func juntar_ao_lado(o: Dictionary, tipo: String, qtd: int, fora: Node3D = null) 
 		var s = v.lenha.pilhas[outra]
 		if outra == fora or s.tipo != tipo or outra in v.voos or outra == v.segurado:
 			continue
+		# Trigo do kit e trigo colhido nunca se misturam: só o do kit vale no chão depois do celeiro.
+		if v.celeiros.do_kit(outra) != (fora != null and v.celeiros.do_kit(fora)):
+			continue
 		if not area.has_point(v.rotinas.plano(outra.position)) or o.lote.has_point(v.rotinas.plano(outra.position)):
 			continue
 		var antes := qtd

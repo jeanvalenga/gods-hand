@@ -524,6 +524,12 @@ static func ler(caminho: String) -> Dictionary:
 		# A praça do mapa novo não sai de lugar nenhum além daqui. Nos mapas de antes, um campo desses não é nosso.
 		if (mapa_de(d) >= Praca.MAPA_DA_REDONDA or c.has("praca")) and not (Praca.valida(c.get("praca")) and Praca.cabe(c.praca.centro, c.praca.raio, load("res://chao.gd").altura_de_fabrica)):
 			return {}
+		# Do zero (mapa 5) não existe armazém, celeiro nem mural de fábrica; antes dele, poço e mural não eram obra.
+		var do_zero: bool = mapa_de(d) >= load("res://avora.gd").MAPA_DO_ZERO
+		if do_zero and ["armazem_inicial", "celeiro_inicial", "marco"].any(func(chave): return c.has(chave)):
+			return {}
+		if not do_zero and c.obras is Array and c.obras.any(func(o): return o is Dictionary and o.get("tipo") in ["Poço", "Mural"]):
+			return {}
 		if c.has("socorro") and not (c.socorro is int and c.socorro >= 0 and c.socorro <= load("res://campos.gd").SOCORRO):
 			return {}
 		if c.has("refeicao") and not load("res://celeiros.gd").refeicao_valida(c.refeicao):
@@ -610,6 +616,9 @@ static func ler(caminho: String) -> Dictionary:
 						return {}
 					if not f.retirado:
 						if not f.get("local") is Vector3 or not f.get("pilha") is int or f.pilha < -1 or f.pilha >= saldos.size():
+							return {}
+						# Material de armazém pede um armazém.
+						if f.pilha == -1 and do_zero and locais.is_empty():
 							return {}
 						if f.pilha>=0:
 							saldos[f.pilha] -= f.qtd
