@@ -293,6 +293,8 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 **Rodada de limpeza feita em 27 dez** ([histórico](historico.md)): 13 corrigidos, os mapas 1 a 4 apagados e os itens sem código fechados com o motivo. O resto espera o balanceamento.
 
 - [x] 🟡 **Rua atrás da copa pegava o clique de arrastar o mapa com a câmera baixa** (GPTÉCO, revisão da f466dc6, 27 dez, `construcao.sob_o_clique`). **Corrigido em 27 dez, rodada de limpeza:** caso na `semente_test` com a rua já pronta.
+- [ ] 🟡 **Cortar 5 m de uma estrada de 31 m perde uma pedra** (GPTÉCO, revisão da dcb4934, 27 dez, `construcao.gd:1952` e `2003`): a do último trecho pago e não iniciado, que dava pra recuperar. A `limpeza_test.gd:213` deixa passar porque usa `<=`.
+- [ ] 🟡 **Se a cópia `.antigo` falhar, o próximo save pode gravar por cima do arquivo velho** (GPTÉCO, revisão da dcb4934, 27 dez, `partida.gd:399`).
 - [ ] 🟡 **Fruta guardada antes da primeira colheita volta como comida do kit** (revisão separada das árvores, 27 dez, `celeiros.esvaziar`): só ao demolir o único celeiro. A quantidade fica certa; mudam o desenho e o direito de valer no chão. Correção: guardar no save que já entrou fruta.
 - [ ] 🔵 **Casal sem reprodutor que se separou pra acompanhar uma criança não volta a morar junto** (revisão separada da limpeza, 27 dez, `familias.juntar`): só o casal com reprodutor se junta. Não mexe em nascimento. Correção: juntar também os outros, com prioridade menor.
 
