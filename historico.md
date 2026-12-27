@@ -2,6 +2,17 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Rodada de limpeza (27 dez)
+
+Pedida pelo Jean: os bugs raros que dá pra notar jogando, os mapas antigos fora e só a mão no lugar da setinha.
+
+- **Mapas 1 a 4 apagados.** Save de antes da praça nova é recusado com aviso na tela inicial; o arquivo fica, e a partida nova guarda uma cópia `.antigo`. Save do mapa 5 da 934d21a abre e segue jogando.
+- **13 bugs corrigidos**, todos repetidos antes de mexer (`limpeza_test` e `semente_test`, LIM-01 a 13). Um não se repetiu (queda da árvore com o menu aberto) e fechou com o motivo. Quatro agricultores no mesmo campo ficou de fora: muda regra.
+- **Cursor:** no mundo só a mão. Em menu, painel, botão, céu, mar longe e com a mão tapada, uma mãozinha dourada desenhada por código. Opção pra voltar a setinha.
+- **Revisão separada:** 1 🔴, corrigido: em cima dos botões de baixo e dos painéis o cursor sumia, porque a barra não segura o mouse. Dois 🟡 corrigidos: parede invisível ao demolir rua e templo com o Tutu em cima, e cursor com a mão atrás do Tutu. Os scripts dela passaram de novo depois.
+- **Equilíbrio** (sementes 17, 42 e 93): marcos de população iguais aos da 934d21a. Muda pouco nas médias porque quem ia atravessar a obra agora dá a volta.
+- **Coberturas que saíram:** geometria da praça quadrada, emenda da rua larga de pedra com a de terra e conversões de save.
+
 ## Partida nova com 1 pedreiro (27 dez)
 
 Pedido do Jean: "o jogo ta começando sem pedreiro, tem que ajustar isso, coloca pelo menos 1".

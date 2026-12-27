@@ -244,7 +244,7 @@ Na Fase 4, o corte é trabalho do lenhador. Aldeões sem profissão ajudam raram
 
 **Próximas etapas (Jean, 26 dez):** praça nova, até a última rodada, e ajuste da fé → **limpeza do backlog** → novidades seguintes.
 
-- **Limpeza do backlog, uma rodada só:** os 10 a 15 [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento) que dá pra notar jogando, começando pelos que mexem com família e save. Na mesma rodada, apagar os itens que já não valem, os testes antigos repetidos e **o código que só existe pros mapas 1 a 4** (Jean, 27 dez), com aviso claro ao abrir save deles.
+- **Limpeza do backlog: feita em 27 dez** (13 [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento), mapas 1 a 4 apagados, só a mão no mundo). Save de antes da praça nova não abre mais, com aviso claro.
 - O resto dos bugs raros fica pro balanceamento da Alpha. As 17 sugestões do backlog seguem esperando a decisão do Jean.
 
 | Etapa | Objetivo |
