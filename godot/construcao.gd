@@ -2242,7 +2242,6 @@ func confirmar() -> void:
 
 func instalar() -> void:
 	molde.show()
-	var r = vila.rotinas
 	var obra := {lote=lote, tipo=tipo, modelo=molde, alvo=molde.position, feito=0.0}
 	for parte in molde.find_children("*","MeshInstance3D",true,false):
 		parte.material_override = null
@@ -2312,15 +2311,16 @@ func instalar() -> void:
 		# pode encostar e os construtores andam por cima).
 		if tipo == vila.campos.TIPO:
 			vila.campos.registrar_obra(obra)
-		else:
-			vila.fixos.append(lote)
-			r.bloquear(lote)
 	obra.placa = BARRA_OBRA.instantiate()
 	obra.posicao_placa = vila.solo_em(obra.alvo) + Vector3.UP * 2
 	obra.placa.hide()
 	vila.add_child(obra.placa)
 	historico.append(obra)
 	obras.append(obra)
+	# Depois de entrar nas obras: a grade pergunta de quem é o lote (rotinas.fecha).
+	if tipo not in ["Estrada", vila.campos.TIPO]:
+		vila.fixos.append(lote)
+		vila.rotinas.bloquear(lote)
 	conferir(obra)
 	molde = null
 	var continuar := tipo == "Estrada"

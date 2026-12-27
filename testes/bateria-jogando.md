@@ -145,6 +145,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | EST-22 | Puxar estrada da rua pro gramado, entre casas e em volta delas → verde, sem faixa vermelha solta; confirma, os aldeões constroem e andam nela, sem grama por cima nem estrada no ar. Morro íngreme e barranco alto (mais de 1,4 m) ao lado de casa → continua vermelho, com "Terreno muito inclinado" | Auto OK 25/12 (inclinacao_test) | Print do Jean de 25/12 |
 | EST-23 | Aldeão, criança, idoso e Tutu andando numa estrada bem emendada, longe da praça, com a aba Ofícios aberta → pés à mostra e aura em cima do calçamento | Auto OK 26/12 (calcamento_test, rede) | Print do Jean de 26/12 |
 | EST-24 | Olhar estradas e junções de perto e com o zoom todo afastado, girando a câmera → sem grama furando, sem piscar e sem fresta escura no encontro | Não conferido | A faixa ficou 8 cm mais baixa. O GPTÉCO aprovou a c2dfc16 sem placa de vídeo: piscar só dá pra ver no PC |
+| EST-25 | Templo com uma rua em volta e outra ligando ela à rua das casas → quem vai rezar e quem volta pra casa segue pelas ruas, sem rastro na grama ao lado. Quem busca madeira ou pedra ainda corta reto | Auto OK 27/12 (rua_no_lote_test) | Prints do Jean de 26/12 |
 
 ## Aldeões
 
@@ -295,6 +296,16 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | MIL-05 | (80) Fogo com fé suficiente, de perto → chamas arredondadas, fumaça e rastro; Esc apaga sem gastar fé | OK 21/12 | |
 | MIL-06 | (81) Arremessar a bola → clarão na mão, rastro e fumaça, explosão com clarão maior; no mar também; ver se pesa | OK 21/12 | |
 | MIL-07 | (82) Com 40+ de fé, segurar a bola, Alt+Tab e voltar → fé igual; ao lançar desconta 40 uma vez | OK 21/12 | |
+
+## Fé (27/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| FE-01 | Partida nova sem mexer → primeiro milagre em uns 2,5 min, e a fé para em 80 | Auto OK 27/12 (fe_test) | Sentir se o começo ficou lento |
+| FE-02 | Alto da tela mostra `Fé 80/120` → 400 com templo, mais 100 por santuário ou totem | Auto OK 27/12 (fe_test) | |
+| FE-03 | Vila de 40 com templo → um milagre a cada 2 min; com 160, a cada 40 s | Simulado 27/12 | Sentir se falta ou sobra |
+| FE-04 | Save com 5 mil → continua com 5 mil e só volta a juntar abaixo do limite | Auto OK 27/12 (fe_test) | |
+| FE-05 | Demolir o templo com fé guardada → a fé fica, o limite cai, sobra um milagre a cada 5 min | Auto OK 27/12 (fe_test, com santuário) | |
 
 ## Menus, HUD e save
 

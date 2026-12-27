@@ -12,6 +12,25 @@ Partida nova sem nada pronto, com o kit no chão (mapa 5). Tabelas e regras na [
 - **Revisão separada, duas voltas:** um 🔴 na primeira (trigo colhido solto numa obra virava kit). Junto: o último celeiro demolido devolve a comida ao chão, pilha de armazém demolido longe não trava o corte, e save com o mapa trocado não abre. A segunda aprovou.
 - **Mapas 1 a 4:** 30 min simulados por mapa iguais aos da main, e saves gravados por ela abrem iguais.
 
+## Aldeões na grama ao lado da rua (27 dez)
+
+Prints do Jean: aldeões indo pro templo pela grama, e seguindo no mesmo rastro depois de uma rua nova bem ao lado.
+
+- **Causa:** na grade de caminhos o templo valia uma caixa de 16,4 m, reta no mundo, com ele girado. As quinas dela tapavam a rua em volta, que o traçado deixa construir (ele confere o lote girado). `rota_pela_rede` voltava vazia e todos iam direto.
+- **Agora:** em célula de rua pronta o prédio só fecha o que é dele de verdade.
+
+| 40 moradores, três dias, três sementes, cena do print | Antes | Agora |
+|---|---:|---:|
+| Passos na grama indo rezar | 33% | 4% |
+| Passos na grama voltando pra casa | 22% | 7% |
+| Passos na grama no passeio | 31% | 26% |
+| Ida até a reza | 24,7 s | 21,9 s |
+| Fé por minuto | 54,9 | 56,6 |
+| Material entregue por minuto | 1,82 | 1,82 |
+
+- **CPU com 300 moradores:** passo médio de 2,9 pra 3,0 ms (dentro da variação entre medidas); cada rota até o templo de 87 pra 56 µs.
+- **`plantio_test`, caso `folga`:** o prazo de 60 s dependia do sorteio (falhava em 4 de 16 sementes na main, 1 de 16 com a correção). Agora 150 s.
+
 ## Casas na curva (26 dez)
 
 - Relato do Jean: nas curvas as casas podiam ficar quase coladas. O ímã usava só o pedaço reto mais perto e só via vizinha alinhada nele (até 0,8 m fora da fileira); sem ela, sobrava a folga de 0,5 m.

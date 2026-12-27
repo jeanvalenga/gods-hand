@@ -244,8 +244,9 @@ func testar_folga() -> void:
 	v.campos.mudar(b, Campos.BROTO)
 	v.campos.mudar(a, Campos.DOURADO)
 	so_agricultores(v, 3, a)
-	var t := ate(v, 60.0, func(): return quantos_em(v) == [3, 0])
-	conferir(t < 60.0, "Só um campo pede gente: os três vão pra ele")
+	# Quem saiu pra rezar ou passear termina antes de vir: com 60 s, dependia do sorteio.
+	var t := ate(v, 150.0, func(): return quantos_em(v) == [3, 0])
+	conferir(t < 150.0, "Só um campo pede gente: os três vão pra ele")
 	v.campos.mudar(b, Campos.DOURADO)
 	t = ate(v, 200.0, func(): return quantos_em(v)[1] == 1)
 	conferir(t < 200.0 and quantos_em(v)[0] <= 2 and a.estagio == Campos.DOURADO, "O outro amadureceu: a folga vai pra ele ao entregar (%.0f s, %s)" % [t, str(quantos_em(v))])
@@ -256,8 +257,8 @@ func testar_folga() -> void:
 	fechar(v, lote)
 	b.conferido_em = -INF
 	so_agricultores(v, 3)
-	t = ate(v, 60.0, func(): return quantos_em(v) == [3, 0])
-	conferir(t < 60.0 and not b.alcancavel, "Campo sem caminho não segura os outros: os três ficam no que dá (%s)" % str(quantos_em(v)))
+	t = ate(v, 150.0, func(): return quantos_em(v) == [3, 0])
+	conferir(t < 150.0 and not b.alcancavel, "Campo sem caminho não segura os outros: os três ficam no que dá (%s)" % str(quantos_em(v)))
 	conferir(v.campos.andando(a) and v.campos.com_problema() == b, "O problema é o campo sem caminho")
 	v.queue_free()
 	await process_frame

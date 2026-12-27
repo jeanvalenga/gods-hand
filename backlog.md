@@ -376,6 +376,7 @@ Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, 
 
 ### Sugestões aguardando aprovação do Jean
 
+- [ ] **Espalhar quem reza em volta do templo** (Claude, 27 dez) · Hoje todos rezam na mesma célula, sempre do mesmo lado (`perto` começa em +X), um em cima do outro, e com uma rua em volta ela cai no meio da rua. Sugestão: cada um num ponto da volta do templo, virado pra ele.
 - [ ] **Rezador** (Jean, 25 dez, nome em aberto) · Profissão que reza o dia todo; aí quem não tem profissão reza menos. Futuro, depois da Essência v1.
 - [ ] **Despedida de quem morre** (4F, 24 dez) · Hoje quem morre em casa some com um recado. Uma luz pequena subindo do telhado, e um cemitério simples mais pra frente, dariam peso à perda.
 - [ ] **Idoso rezando mais** (4F, 24 dez) · O idoso sem ofício podia ir mais ao templo e render um pouco de fé: dá utilidade a quem não trabalha. Hoje ele reza como os outros.
