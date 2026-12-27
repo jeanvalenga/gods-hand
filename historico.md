@@ -2,6 +2,16 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Praça nova, rodada 2 (26 dez)
+
+Partida nova com a praça redonda no lugar da antiga, a árvore no meio sem a base de pedra e nenhuma rua. Só em jogo novo (mapa 4).
+
+- **Estrada em diagonal** (🟡 do GPTÉCO na rodada 1): buraco de até 0,16 m a 60° e 0,40 m a 70°. Depois, 0 de 0 a 80°, com raio 9 e 8,5, chegando e saindo.
+- **Um dia de 20 min com 160 moradores** (200 no fim, a maior parte sem casa): ninguém preso, parada mais longa no caminho de 2 s, ninguém dentro das raízes nem dos braseiros, pico de 65 na praça.
+- **Lugares de quem não tem casa:** 53 na praça (a de hoje tem 30; a conta no papel era 78).
+- **Mapas 1, 2 e 3 e três saves antigos:** retrato depois de 3 min simulados igual, byte a byte, ao da main.
+- **Revisão separada:** sem 🔴. Corrigidos: sem ruas, o passeio juntava a vila na mesma célula ao lado da árvore (90 de 135 paradas; agora 2 de 152); os figurantes da tela inicial atravessavam o Tutu; quem era solto no canto do lote da árvore pulava 1,5 m.
+
 ## Trava na bondade repetida (26 dez)
 
 Relato do Jean: chover em cima dos campos aumentava a bondade bem rápido. Ele aprovou a trava na chuva e no carinho.
