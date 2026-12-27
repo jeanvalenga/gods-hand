@@ -592,5 +592,5 @@ func atualizar_hud() -> void:
 	r.porte = tr(["META_ALDEIA","META_VILA","META_CIDADE"][nivel]) % ([p, CIDADE_MORADORES, com_casa(), CIDADE_COM_CASA] if nivel == 1 else p)
 	meta.text = vila.objetivos()
 	# Os atalhos são da vila: com a semente na mão nenhum deles vale.
-	atalhos.visible = not vila.esperando
+	atalhos.visible = not vila.esperando and not vila.nascendo
 	r.atualizar_painel()

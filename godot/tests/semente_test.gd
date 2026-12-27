@@ -29,7 +29,7 @@ func testar() -> void:
 	seed(26)
 	Avora.agrupar_passos = false
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["parado", "roda", "regiao", "clique", "menu", "terreno", "plantada", "igual_ao_save", "ladeira"]:
+	for caso in ["parado", "roda", "regiao", "clique", "nascer", "pular", "largar", "menu", "terreno", "plantada", "igual_ao_save", "ladeira"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await call(caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -206,6 +206,128 @@ func clique() -> void:
 	andar(v, 0.1)
 	conferir(not v.esperando and v.cidade.praca.centro.distance_to(onde) < 0.4, "Um clique planta onde a mão está")
 	conferir(v.desejos.colocada and plano(v.desejos.no.position).is_equal_approx(v.cidade.praca.centro), "A árvore nasce no meio da praça")
+	fechar()
+
+# --- O começo da ilha (rodada 5) ---------------------------------------------------------------------------
+
+# Clica no ponto e devolve com a cena no primeiro passo.
+func clicar_em(v, onde: Vector2) -> void:
+	andar(v, 0.1)
+	var ali := na_tela(v, onde)
+	mexer(v, ali)
+	botao(v, ali, true)
+	botao(v, ali, false)
+	andar(v, DT)
+
+# O que iria pro save, fora a câmera e o relógio do jogo aberto, que seguem.
+func gravaria(v) -> String:
+	var d: Dictionary = Arquivo.capturar(v)
+	d.erase("camera")
+	d.erase("tempo")
+	return var_to_str(d)
+
+func no_lugar(v) -> bool:
+	var limpa = preload("res://arvore_desejos.gd").criar()
+	preload("res://arvore_desejos.gd").tirar_base(limpa)
+	# As peças que o Eclipse e a Aurora põem vêm depois das do modelo.
+	var certo: bool = limpa.get_children().all(func(n): return "Desejo" in n.name or v.desejos.no.get_child(n.get_index()).transform.is_equal_approx(n.transform))
+	limpa.free()
+	var materiais: Dictionary = preload("res://arvore_desejos.gd").materiais
+	return certo and v.lenha.pilhas.keys().all(func(n): return n.visible and n.scale == Vector3.ONE) \
+		and materiais.tronco.get_shader_parameter("raizes") == 1000.0 and materiais.folhas.get_shader_parameter("queda") == 0.0 \
+		and v.calcada.get_node("Piso").material_override.get_shader_parameter("nasce") in [null, 1000.0] \
+		and (v.paisagem.material_chao.get_shader_parameter("aureola") == null or v.paisagem.material_chao.get_shader_parameter("aureola").w == 0.0)
+
+func nascer() -> void:
+	var v = await nova()
+	clicar_em(v, Praca.REGIAO.centro + Vector2(4, -3))
+	conferir(v.nascendo and not v.esperando and v.desejos.colocada and v.segurado == null, "O clique funda a vila e o começo da ilha aparece por cima")
+	conferir(Arquivo.praca_de(Arquivo.ler(jogo.caminho)).get("centro") == v.cidade.praca.centro, "A partida já está gravada")
+	var antes := foto(v)
+	var guardado := gravaria(v)
+	var fila: int = v.get_child_count()
+	andar(v, 2.0)
+	conferir(v.nascendo and not v.get_node("BarraPrincipal").visible and not v.relogio.visible, "Durante a cena a barra e o relógio esperam")
+	conferir(foto(v) == antes and gravaria(v) == guardado, "Nada anda, e gravar no meio dá o mesmo save")
+	for qual in [KEY_SPACE, KEY_EQUAL, KEY_B, KEY_M, KEY_L, KEY_2, KEY_4]:
+		tecla(v, qual)
+	conferir(v.nascendo and v.ritmo == 1 and not v.livro.aberto() and v.construcao.tipo == "", "Nenhum atalho da vila vale no meio")
+	# Pausa: a cena para onde está.
+	var t: float = v.semente.cena.t
+	tecla(v, KEY_ESCAPE)
+	conferir(jogo.menu.visible and paused, "Esc abre o menu")
+	jogo.menu.salvar(1)
+	conferir(not Arquivo.ler(jogo.caminho_do_espaco(1)).is_empty(), "E dá pra salvar num espaço")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(jogo.caminho_do_espaco(1)))
+	jogo.menu.hide()
+	jogo.fechar_menu()
+	v.set_physics_process(false)
+	conferir(v.nascendo and v.semente.cena.t == t, "Fechou, continua de onde parou")
+	# Fora da janela a cena segue e o clique não conta.
+	v.foco(false)
+	andar(v, 0.5)
+	v.foco(true)
+	andar(v, 6.5 - v.semente.cena.t)
+	conferir(not v.nascendo and v.semente.cena == null and no_lugar(v), "Acaba sozinha com tudo no lugar")
+	conferir(v.get_node("BarraPrincipal").visible and v.relogio.visible, "A barra e o relógio voltam")
+	andar(v, 1.5)
+	conferir(v.ciclo.simulado > 1.0, "E o mundo anda")
+	await process_frame
+	conferir(v.get_child_count() <= fila, "As cópias e a semente saem da ilha")
+	fechar()
+
+func pular() -> void:
+	var v = await nova()
+	var onde: Vector2 = Praca.REGIAO.centro + Vector2(-5, 4)
+	clicar_em(v, onde)
+	var ali := na_tela(v, onde)
+	botao(v, ali, true)
+	botao(v, ali, false)
+	andar(v, 0.1)
+	conferir(v.nascendo, "O segundo clique de um clique duplo não pula")
+	for corte in [0.3, 1.0]:
+		andar(v, corte)
+	# Em 3x a cena anda no tempo de verdade.
+	var t: float = v.semente.cena.t
+	Engine.time_scale = 3.0
+	v._physics_process(DT * 3.0)
+	Engine.time_scale = 1.0
+	conferir(absf(v.semente.cena.t - t - DT) < 0.0001, "A cena não depende da velocidade")
+	var pilha: Node3D = v.lenha.pilhas.keys()[0]
+	var em_cima: Vector2 = v.camera.unproject_position(pilha.position + Vector3.UP * 0.3)
+	var alvo: Vector3 = v.alvo
+	mexer(v, em_cima)
+	botao(v, em_cima, true)
+	andar(v, DT)
+	conferir(not v.nascendo and no_lugar(v), "Um clique pula, com tudo no lugar")
+	mexer(v, em_cima + Vector2(40, 0), MOUSE_BUTTON_MASK_LEFT, Vector2(40, 0))
+	botao(v, em_cima + Vector2(40, 0), false)
+	andar(v, 0.3)
+	conferir(v.segurado == null and v.ancora == null and v.alvo.distance_to(alvo) < 0.5 and v.construcao.tipo == "", "O clique que pulou não pega nada nem puxa o mapa")
+	mexer(v, em_cima)
+	andar(v, 0.05)
+	botao(v, em_cima, true)
+	andar(v, 0.05)
+	conferir(v.segurado != null or v.ancora != null, "O próximo clique já é do jogo")
+	fechar()
+
+# Sair no meio: a ilha seguinte não herda a árvore pela metade.
+func largar() -> void:
+	var v = await nova()
+	clicar_em(v, Praca.REGIAO.centro)
+	andar(v, 1.0)
+	conferir(preload("res://arvore_desejos.gd").materiais.folhas.get_shader_parameter("queda") > 0.5, "No meio, sem folhas ainda")
+	var caminho: String = jogo.caminho
+	jogo.salvar()
+	conferir(jogo.carregar(caminho), "Carrega com a cena no meio")
+	jogo.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	jogo.abrir()
+	v = jogo.vila
+	v.set_physics_process(false)
+	andar(v, 0.2)
+	conferir(not v.nascendo and not v.esperando and no_lugar(v) and v.lenha.pilhas.size() == v.KIT.size(), "O save abre direto na vila, sem repetir a cena")
 	fechar()
 
 func menu() -> void:

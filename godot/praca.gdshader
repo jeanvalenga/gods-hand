@@ -14,7 +14,10 @@ uniform float raio_dos_braseiros = 4.42;
 // metade turquesa; no bem o ouro toma a faixa e acende; no mal ela vira pedra negra com um fio de brasa.
 uniform float bem = 0.0;
 uniform float mal = 0.0;
+// O começo da ilha (nascer.gd): até que distância do meio o calçamento já surgiu.
+uniform float nasce = 1000.0;
 varying vec2 lugar;
+varying float acabou_de_subir;
 
 const float SETOR = 1.0471975;
 
@@ -41,6 +44,22 @@ vec3 faixa(vec2 p, float r) {
 
 void vertex() {
 	lugar = VERTEX.xz;
+	acabou_de_subir = 0.0;
+	if (nasce < 100.0) {
+		// CUSTOM0: o meio da pedra e, no y, o atraso dela. A argamassa não tem atraso: o disco dela cresce.
+		float d = length(CUSTOM0.xz);
+		if (CUSTOM0.y > 0.0 || solta) {
+			float k = clamp((nasce - d - CUSTOM0.y * 0.9) / 1.2, 0.0, 1.0);
+			float q = k - 1.0;
+			float sobe = 1.0 + 2.7 * q * q * q + 1.7 * q * q;
+			VERTEX = vec3(CUSTOM0.x, VERTEX.y, CUSTOM0.z) + vec3(VERTEX.x - CUSTOM0.x, 0.0, VERTEX.z - CUSTOM0.z) * (0.25 + 0.75 * k) + vec3(0.0, 0.34 * (sobe - 1.0), 0.0);
+			acabou_de_subir = k * exp(-max(nasce - d - 1.2, 0.0) * 0.9);
+		} else {
+			float r = length(VERTEX.xz);
+			VERTEX.xz *= min(1.0, max(nasce - 0.5, 0.0) / max(r, 0.001));
+			VERTEX.y -= 0.12 * step(nasce, 1.7);
+		}
+	}
 	if (solta) {
 		vec2 pe = (MODEL_MATRIX * vec4(CUSTOM0.xyz, 1.0)).xz;
 		float livre = smoothstep(0.55, 0.75, textureLod(mascara, (pe - inicio_do_mapa) / tamanho_do_mapa, 0.0).r);
@@ -88,7 +107,7 @@ void fragment() {
 		}
 	}
 	ALBEDO = cor;
-	EMISSION = brilho;
+	EMISSION = brilho + cor * vec3(1.0, 0.72, 0.34) * acabou_de_subir * 0.9;
 	if (noite > 0.0) {
 		float a = mod(atan(lugar.y, lugar.x) - SETOR * 0.5, SETOR) - SETOR * 0.5;
 		// Cada braseiro fica a 30°, 90°, 150°... do eixo: o chão se dobra em seis e a conta é uma só.

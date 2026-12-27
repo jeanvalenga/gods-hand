@@ -7,6 +7,7 @@ extends RefCounted
 const Praca = preload("res://praca.gd")
 const PracaModelo = preload("res://praca_modelo.gd")
 const Desejos = preload("res://arvore_desejos.gd")
+const Nascer = preload("res://nascer.gd")
 const VERDE := Color("5cf06e")
 const VERMELHO := Color("ff3b2c")
 # Até aqui o clique ainda é clique; mais que isso, puxa o mapa.
@@ -33,6 +34,8 @@ var apertou: Variant = null
 var onde_apertou := Vector2.ZERO
 var escondidos: Array[Control] = []
 var roda: Array[Vector2] = []
+# O começo da ilha sendo mostrado, logo depois de plantar. Nulo no resto do jogo.
+var cena: RefCounted
 
 func _init(cena) -> void:
 	v = cena
@@ -183,21 +186,19 @@ func clicar(chao: Variant) -> void:
 	if motivo:
 		v.som.tocar("cancelar")
 		return
-	plantar(Vector2(chao.x, chao.z))
+	plantar(Vector2(chao.x, chao.z), true)
 
 # --- Plantar -----------------------------------------------------------------------------------------
 
-func plantar(onde: Vector2) -> void:
+# A vila inteira nasce aqui, de uma vez, e já é gravada. Com `cena` (o clique do jogador), o começo da ilha é mostrado por
+# cima disso (nascer.gd) e só depois o mundo anda.
+func plantar(onde: Vector2, com_cena := false) -> void:
 	guardar_marcas()
 	v.segurado = null
-	no.queue_free()
 	v.eventos.clear()
 	v.historico.clear()
 	v.construcao.aviso.text = ""
 	v.construcao.aviso.hide()
-	for n in escondidos:
-		n.show()
-	escondidos.clear()
 	v.fundar(onde)
 	v.abrindo = true
 	v.realocar_fontes()
@@ -208,27 +209,19 @@ func plantar(onde: Vector2) -> void:
 	v.tutu.animacao.posar("")
 	v.tutu.corpo.position.y += DESCE_O_TUTU
 	v.fixos[v.indice_tutu] = Rect2(v.rotinas.plano(v.tutu.corpo.position), Vector2.ZERO).grow(v.tutu.RAIO)
-	v.som.tocar("vitoria")
-	surgir()
+	if com_cena:
+		cena = Nascer.new(v, no)
+	else:
+		no.queue_free()
+		v.som.tocar("vitoria")
+		mostrar_tela()
 	v.plantou.emit()
 
-# Aparição simples, só no desenho: a árvore sobe do chão e o calçamento abre em volta. A de verdade é da rodada 5.
-func surgir() -> void:
-	var arvore: Node3D = v.desejos.no
-	var fim: Vector3 = arvore.scale
-	arvore.scale = fim * 0.04
-	arvore.create_tween().tween_property(arvore, "scale", fim, 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	v.calcada.scale = Vector3(0.05, 1.0, 0.05)
-	v.calcada.create_tween().tween_property(v.calcada, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	var poeira: CPUParticles3D = preload("res://particulas.gd").new().particulas("d8c39a", 6.0, 2.2)
-	poeira.amount = 48
-	poeira.one_shot = true
-	poeira.explosiveness = 0.9
-	poeira.lifetime = 0.9
-	poeira.spread = 65
-	poeira.position = v.centro_da_praca() + Vector3.UP * 0.2
-	poeira.finished.connect(poeira.queue_free)
-	v.add_child(poeira)
+func mostrar_tela() -> void:
+	for n in escondidos:
+		n.show()
+	escondidos.clear()
+	cena = null
 
 # --- Marcas no chão ----------------------------------------------------------------------------------
 
@@ -289,10 +282,9 @@ func montar_marcas() -> void:
 	v.add_child(previa)
 	acender(1.0)
 
-func acender(forca: float) -> void:
-	var c: Vector2 = Praca.REGIAO.centro
+func acender(forca: float, c: Vector2 = Praca.REGIAO.centro, raio: float = Praca.REGIAO.raio) -> void:
 	for m in materiais_do_chao():
-		m.set_shader_parameter("aureola", Vector4(c.x, c.y, Praca.REGIAO.raio, forca))
+		m.set_shader_parameter("aureola", Vector4(c.x, c.y, raio, forca))
 
 func materiais_do_chao() -> Array:
 	return [v.paisagem.material_chao, v.paisagem.material_grama, v.paisagem.material_flor, v.paisagem.material_moita]

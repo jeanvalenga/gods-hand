@@ -315,6 +315,14 @@ static func acender(raiz: Node3D) -> void:
 				# Na Árvore da Aurora (arvore_aurora.gd), o clarão do sol e os vaga-lumes também aparecem de dia.
 				n.visible = raiz.get_meta("braseiros", false) and chama or raiz.get_meta("aurora", false) and not chama
 
+# O começo da ilha (nascer.gd). `raizes`: até que distância do meio elas já saíram do chão, INF = todas; `folhas`: quanto da
+# copa ainda falta abrir, de 1 a 0, cada folha no pé dela. A forma e a cor não mudam.
+static func brotar(raizes: float, folhas: float) -> void:
+	for nome in ["tronco", "verde"]:
+		materiais[nome].set_shader_parameter("raizes", minf(raizes, 1000.0))
+	for nome in ["folhas", "flores"]:
+		materiais[nome].set_shader_parameter("queda", folhas)
+
 # Estados da arte do GPTÉCO: ignorado de 0 a 1 (desbota e perde folhas) e festa de 0 a 1 (florida e dourada).
 static func estado(raiz: Node3D, ignorado: float, festa: float) -> void:
 	for nome in ["folhas", "flores", "flores_festa", "flores_aurora"]:

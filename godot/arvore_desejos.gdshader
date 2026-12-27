@@ -22,12 +22,18 @@ uniform float bem = 0.0;
 uniform float meio = 0.0;
 uniform float linha = 1.0;
 uniform float triste = 0.0;
+// O começo da ilha (nascer.gd): as raízes saem do chão até esta distância do meio.
+uniform float raizes = 1000.0;
 varying float chama;
 varying vec3 lugar;
 
 void vertex() {
 	chama = COLOR.a;
 	lugar = VERTEX;
+	if (raizes < 100.0) {
+		// O que está além da frente ainda está debaixo da terra.
+		VERTEX.y -= 1.9 * smoothstep(raizes - 0.5, raizes + 0.6, length(lugar.xz)) * (1.0 - smoothstep(1.5, 2.6, lugar.y));
+	}
 }
 
 #include "res://medalhao.gdshaderinc"

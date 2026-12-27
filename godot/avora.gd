@@ -60,6 +60,8 @@ static var mapa_de_partida := MAPA_ATUAL
 # Ideia 25, rodada 4: partida nova começa com a semente na mão (semente.gd) e o mundo parado até ela ser plantada. Quem
 # liga é a partida, antes de pôr a ilha na árvore. As suítes que não testam isso dizem onde plantar, já ao abrir.
 var esperando := false
+# Plantou: o começo da ilha está sendo mostrado (nascer.gd) e o mundo ainda não anda. A vila já é a de verdade.
+var nascendo := false
 static var plantar_em: Variant = null
 signal plantou
 var mapa := mapa_de_partida
@@ -438,7 +440,7 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not com_foco:
 		return
-	if esperando:
+	if esperando or nascendo:
 		# Com a semente na mão: a câmera, plantar e o menu. O resto do jogo ainda não começou.
 		if event is InputEventMouse:
 			eventos.append(event)
@@ -1309,6 +1311,8 @@ func _physics_process(dt: float) -> void:
 	if esperando:
 		# Nada anda antes de plantar: nem dia, nem fome, nem gente, nem bicho.
 		return semente.passo(real)
+	if nascendo:
+		return semente.cena.passo(real)
 	ciclo.avancar(dt)
 	deus.atualizar(dt)
 	if rotinas:

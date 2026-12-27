@@ -457,6 +457,8 @@ func criar(lugar: Vector3) -> void:
 		enfeite.material_override = materiais[nome]
 		enfeite.hide()
 	Modelo.estado(no, 0.0, 0.0)
+	# Os materiais são de todas as ilhas da sessão: a de antes pode ter sido largada no meio do começo.
+	Modelo.brotar(INF, 0.0)
 	no.hide()
 	if lugar.is_finite():
 		por_na_praca(lugar)

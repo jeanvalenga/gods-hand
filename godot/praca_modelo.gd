@@ -2,7 +2,7 @@ extends RefCounted
 
 # Calçamento da praça nova (ideia 25, rodada 2): pedras irregulares em rodas, com a beira torta, a terra em volta das
 # raízes no meio e umas pedras soltas na grama. Tudo malha parada, feita uma vez e guardada: a cor é do vértice e o
-# grão, o da pedra da árvore. O nó fica no centro da praça, na altura do chão. O mosaico entra na rodada 5.
+# grão, o da pedra da árvore. O nó fica no centro da praça, na altura do chão. O mosaico e o surgir são do sombreador.
 # Duas peças: Piso (a argamassa na superfície 0, que tira a grama, e as pedras na 1) e Soltas.
 const TEXTURA := "res://modelos/arvore_desejos/tex_pedra.res"
 # O topo das pedras fica à altura da rua de pedra dos outros mapas, um pouco acima das estradas, que entram por baixo.
@@ -51,9 +51,11 @@ func piso(raio: float) -> ArrayMesh:
 	sorte.seed = 254
 	var m := ArrayMesh.new()
 	var st := comecar()
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGB_FLOAT)
 	chao(st, raio)
 	st.commit(m)
 	st = comecar()
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGB_FLOAT)
 	var fiadas := maxi(3, roundi((raio - MIOLO) / FIADA))
 	# Cada divisa entre duas rodas ondula do seu jeito; as duas rodas usam a mesma, então nenhuma pedra invade outra.
 	for i in fiadas + 1:
@@ -114,7 +116,7 @@ func pedra(st: SurfaceTool, dentro: Callable, fora: Callable, a: float, b: float
 		contorno.append(Vector2.from_angle(p[0]) * lerpf(r0, r1, p[1]))
 	var alto := ALTURA + sorte.randf_range(-0.008, 0.010)
 	var tomba := Vector2(sorte.randf_range(-1, 1), sorte.randf_range(-1, 1)) * 0.012
-	bloco(st, contorno, alto, tomba, CHANFRO, ARGAMASSA - 0.01, cor_da_pedra(), Vector3.INF, false)
+	bloco(st, contorno, alto, tomba, CHANFRO, ARGAMASSA - 0.01, cor_da_pedra(), Vector3.ZERO, false)
 
 func cor_da_pedra() -> Color:
 	var soma := 0.0
@@ -135,6 +137,9 @@ func bloco(st: SurfaceTool, contorno: PackedVector2Array, alto: float, tomba: Ve
 		c += q / contorno.size()
 	var giro := sorte.randf() * TAU
 	var onde := Vector2(sorte.randf(), sorte.randf())
+	if base == Vector3.ZERO:
+		# Pedra do calçamento: o meio dela e o atraso com que surge (nascer.gd).
+		base = Vector3(c.x, 0.1 + 0.9 * onde.x, c.y)
 	var uv := func(q: Vector2) -> Vector2: return (q - c).rotated(giro) * 0.42 + onde
 	var topo := []
 	for q in contorno:
@@ -164,8 +169,7 @@ static func tri(st: SurfaceTool, pontos: Array, normais: Array, cores: Array, uv
 		st.set_normal(normais[k])
 		st.set_color(cores[k])
 		st.set_uv(uv.call(Vector2(pontos[k].x, pontos[k].z)))
-		if base.is_finite():
-			st.set_custom(0, Color(base.x, base.y, base.z, 0.0))
+		st.set_custom(0, Color(base.x, base.y, base.z, 0.0))
 		st.add_vertex(pontos[k])
 
 # Argamassa por baixo das pedras e terra no meio, num disco só, até a sombra das pedras da beira.
@@ -187,7 +191,7 @@ func chao(st: SurfaceTool, raio: float) -> void:
 					var q: Vector2 = Vector2.from_angle(v[0]) * raios[v[1]]
 					pontos.append(Vector3(q.x, ARGAMASSA, q.y))
 					cores.append(tons[v[1]])
-				tri(st, pontos, [Vector3.UP, Vector3.UP, Vector3.UP], cores, func(q): return q * 0.3, Vector3.INF)
+				tri(st, pontos, [Vector3.UP, Vector3.UP, Vector3.UP], cores, func(q): return q * 0.3, Vector3.ZERO)
 
 # --- Pedras soltas ---------------------------------------------------------------------------------
 
