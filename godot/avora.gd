@@ -1375,7 +1375,7 @@ func _physics_process(dt: float) -> void:
 	# R13: apontar uma casa mostra quantos moram nela (ex.: 2/3).
 	var texto_casa := ""
 	var mao_livre: bool = chao != null and iluminado == null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto
-	# R15: a ponta de rua sob a mão ganha um anel; dali o arrasto puxa uma estrada nova.
+	construcao.acender_beira(chao if ancora == null and not segurado and not catalogo_aberto else null, mao_livre, real)
 	var predio: Node3D = construcao.predio_no_raio(chao) if mao_livre else null
 	texto_casa = armazens.dica(predio if predio in armazens.locais else null,cursor,real)
 	var dica_celeiro: String = celeiros.dica(predio if predio in celeiros.locais else null,cursor,real)

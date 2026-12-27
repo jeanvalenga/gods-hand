@@ -2,6 +2,16 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Puxar estrada da praça (27 dez)
+
+Relato do Jean numa partida nova: "não tinha estrada pra eu puxar da árvore pra fora, criou o ladrilho, mas não tinha como eu puxar uma estrada dela".
+
+- **Repetido com cliques de verdade**, em 36 rumos: com a mão vazia, só o último metro da beira soltava estrada (uns 14 pixels no zoom de começo). Bem na linha da beira, ela saía vermelha em 13 dos 36.
+- **Bug no botão Estrada:** clicar na praça a mais de 1 m da beira era aceito, mas o traçado ficava preso, sem estrada e sem motivo. Logo fora da beira, ficava vermelha pedindo pra ligar na praça.
+- **Agora:** faixa de 3 m pra dentro e 1,5 m pra fora, com a beira acesa debaixo da mão; o botão aceita a praça inteira, e a estrada começa onde a mão sai dela.
+- **O anel** que marca o começo da estrada ficava debaixo das pedras da praça nova. Subiu 6 cm em cima dela.
+- **As duas revisões do GPTÉCO na rodada 5** (até d77e797, código e visual), conferidas e corrigidas: riscos finos nas seis divisas do mosaico e um fio curvo depois da ponta de cada faixa (`praca.gdshader`); as pedrinhas mais longe da praça saltavam pro tamanho certo no último quadro da cena (`nascer.gd`: a frente parava em 11,5 m e elas pedem 12,2); e a semente caía da posição anterior da mão quando se movia e clicava no mesmo passo (`semente.gd`). O 🔵 entrou: a `semente_test` abre o save depois de pular a cena.
+
 ## Praça nova, rodada 5: o visual (27 dez)
 
 A última da praça. Detalhes e medidas na [ideia 25](ideias/25-praca-nova.md#rodada-5-pronta-27-dez). Só desenho: save e simulação iguais.

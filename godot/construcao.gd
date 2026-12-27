@@ -32,6 +32,10 @@ const RUAS_DE_TERRA = [
 	[0,31,-4,62,2.4,false,true],
 ]
 const FOLGA_PRACA = 1.0
+# Com a mão vazia, a estrada sai da praça até tantos metros pra dentro e pra fora da beira (Jean, 27 dez: a praça nova não
+# tem rua nenhuma pra puxar, e só o último metro soltava).
+const PUXA_DE_DENTRO = 3.0
+const PUXA_DE_FORA = 1.5
 const INCLINACAO_MAXIMA = 25.0
 # Jean, 25 dez: a inclinação da estrada é a média de uns 3 m. O chão aplainado das casas deixa barrancos
 # baixos de 1 ou 2 m, e medir ponto a ponto pintava faixas vermelhas em gramado quase plano. Num trecho
@@ -152,6 +156,8 @@ var direcao_atual := Vector2.ZERO
 var direcao_inicial := Vector2.ZERO
 var normal_inicial := Vector2.ZERO
 var estrada_copiada := false
+# O ponto da praça em que a mão clicou pra puxar a estrada, ou nulo. O começo corre pela beira até a mão sair da praça.
+var puxada = null
 var ruim := MeshInstance3D.new()
 # Item 22: trecho vermelho da ponta do traçado até a mão quando o traçado trava, e o motivo.
 var cauda := MeshInstance3D.new()
@@ -433,6 +439,7 @@ func cancelar() -> void:
 	tipo = ""
 	acender()
 	inicio = null
+	puxada = null
 	trilha.clear()
 	ruim.mesh = null
 	cauda.mesh = null
@@ -497,12 +504,15 @@ func devolver_grama() -> void:
 	if vila.paisagem:
 		vila.paisagem.devolver()
 
+# Onde começa a estrada do botão Estrada: na beira da praça, no eixo da rua ou ali mesmo.
 func encaixe(p: Vector2) -> Vector2:
+	if na_praca(p):
+		return praca.borda(p)
 	for r in vias:
 		var q := Geometry2D.get_closest_point_to_segment(p,r.a,r.b)
 		if r.pronta and p.distance_to(q) <= r.raio + 0.3:
 			return q
-	return p
+	return praca.borda(p) if na_praca(p, -PUXA_DE_FORA) else p
 
 # Cada setor aponta para as próprias vias da cidade. A conclusão de uma
 # obra altera "pronta" no mesmo dicionário, sem reconstruir o índice.
@@ -571,12 +581,21 @@ func terra_sob(q: Vector2) -> Dictionary:
 	var o := estrada_em(q)
 	return o if not o.is_empty() and o.piso == "terra" else {}
 
-# O atalho de arrastar usa só a borda da praça ou as pontas da via inteira.
-# O botão Estrada continua permitindo ramificações pelo meio de uma via.
+# De onde sai a estrada puxada com a mão vazia: a faixa da beira da praça (`via` nula) ou uma rua. Nulo: o arrasto é da câmera.
+# Na boca de uma rua que já encosta na praça vale a ponta dela, só no último metro.
+func saida_do_arrasto(q: Vector2) -> Variant:
+	if na_praca(q, PUXA_DE_DENTRO):
+		return null
+	if na_praca(q, -PUXA_DE_FORA) and (na_praca(q) or not na_rua(q)):
+		var ali := praca.borda(q)
+		if not na_rua(ali):
+			return {ponto=ali, direcao=Vector2.ZERO, normal=Vector2.ZERO, via=null}
+		if na_praca(q, FOLGA_PRACA):
+			return null
+	return saida_perto(q)
+
 func origem_do_arrasto(q: Vector2) -> Variant:
-	if na_praca(q, -0.01):
-		return null if na_praca(q, FOLGA_PRACA) else q
-	var saida = saida_perto(q)
+	var saida = saida_do_arrasto(q)
 	return null if saida == null else saida.ponto
 
 # Estradas 2 (Jean 20 dez): a estrada nova sai de qualquer ponto de uma estrada, pronta ou em obra.
@@ -653,7 +672,8 @@ func anel_no_chao(centro: Vector2) -> ArrayMesh:
 		for raio in [ANEL_DENTRO, ANEL_FORA]:
 			var q: Vector2 = centro + d * raio
 			var solo = vila.solo_em(Vector3(q.x, 0, q.y))
-			par.append(Vector3(q.x, (solo.y if solo != null else 0.0) + 0.06, q.y))
+			# As pedras da praça nova têm 9 cm: rente ao chão, o anel sumia debaixo delas.
+			par.append(Vector3(q.x, (solo.y if solo != null else 0.0) + (0.12 if na_praca(q) else 0.06), q.y))
 		if not anterior.is_empty():
 			for v3 in [anterior[0], par[0], anterior[1], anterior[1], par[0], par[1]]:
 				st.set_normal(Vector3.UP)
@@ -704,15 +724,54 @@ func cobre_a_vista(n: Node3D, p: Vector3) -> bool:
 			return true
 	return false
 
-func copiar(p: Vector3) -> bool:
+# O que o clique com a mão vazia acha ali: [prédio ou nulo, obra ou vazio, saída de estrada ou nulo].
+func sob_o_clique(p: Vector3) -> Array:
 	var alvo := predio_no_raio(p)
 	var q := Vector2(p.x,p.z)
 	var obra := obra_no_ponto(p) if not alvo else {}
+	var saida = saida_do_arrasto(q)
 	# Clique em cima do calçamento puxa a estrada, menos quando é o prédio que aparece na frente dela.
-	if na_rua(q) and origem_do_arrasto(q) != null:
-		obra = {}
+	if saida != null and (na_rua(q) or na_praca(q)):
+		if na_rua(q):
+			obra = {}
 		if alvo and (ficha_de(alvo).mira_no_chao or not cobre_a_vista(alvo, p)):
 			alvo = null
+	# A Árvore dos Desejos na frente da beira: quem clica na copa não está vendo a praça ali.
+	if saida != null and saida.via == null and vila.desejos.na_frente(p):
+		saida = null
+	return [alvo, obra, saida]
+
+# A beira da praça acende onde dá pra puxar estrada: com a mão vazia, só onde o clique puxaria mesmo; com a estrada na mão,
+# onde ela vai começar. `chao` nulo apaga.
+var beira_acesa := 0.0
+func acender_beira(chao: Variant, mao_vazia: bool, dt: float) -> void:
+	if vila.calcada == null:
+		return
+	var ali = null
+	if chao != null:
+		var q := Vector2(chao.x, chao.z)
+		if na_praca(q, -PUXA_DE_FORA) or puxada != null:
+			if tipo == "Estrada":
+				if troca.is_empty() and (inicio == null or (puxada != null and trilha.size() <= 1)):
+					ali = encaixe(q) if inicio == null else inicio
+			elif mao_vazia and not na_praca(q, PUXA_DE_DENTRO) and not vila.tutu.apontado(chao) and not (vila.oficios.liberado() and vila.oficios.no_marco(chao)):
+				var achado := sob_o_clique(chao)
+				if achado[0] == null and achado[1].is_empty() and achado[2] != null and achado[2].via == null:
+					ali = achado[2].ponto
+	var antes := beira_acesa
+	beira_acesa = move_toward(beira_acesa, 0.0 if ali == null else 1.0, dt / 0.15)
+	if beira_acesa == antes and ali == null:
+		return
+	var piso_da_praca: ShaderMaterial = vila.calcada.get_node("Piso").material_override
+	piso_da_praca.set_shader_parameter("puxar_forca", beira_acesa)
+	if ali != null:
+		piso_da_praca.set_shader_parameter("puxar", praca.plano(ali))
+
+func copiar(p: Vector3) -> bool:
+	var achado := sob_o_clique(p)
+	var alvo: Node3D = achado[0]
+	var obra: Dictionary = achado[1]
+	var q := Vector2(p.x,p.z)
 	# Recanto, templo e Casa de Ofícios são um só: clicar neles não copia nada.
 	if (alvo and ficha_de(alvo).unico) or (not obra.is_empty() and fichas[obra.tipo].unico):
 		return false
@@ -725,19 +784,19 @@ func copiar(p: Vector3) -> bool:
 		selecionar(obra.tipo)
 		angulo = obra.modelo.rotation.y
 	else:
-		var origem = origem_do_arrasto(q)
-		if origem == null:
+		var saida = achado[2]
+		if saida == null:
 			return false
-		var ponta = null if na_praca(q, -0.01) else saida_perto(q)
 		# Puxada de uma rua, sai igual a ela.
 		var de_onde := estrada_em(q)
-		var igual: String = de_onde.piso if not de_onde.is_empty() else (ponta.via.piso if ponta != null else "terra")
+		var igual: String = "terra" if saida.via == null else (de_onde.piso if not de_onde.is_empty() else saida.via.piso)
 		selecionar(ESTRADA_DE_LADRILHO if igual == "ladrilho" and sabe_ladrilho() else "Estrada")
-		inicio = origem
+		inicio = saida.ponto
+		puxada = q if saida.via == null else null
 		# Puxada da ponta de uma rua: a nova sai na direção dela, sem quina na emenda.
 		# Do meio da rua: sai de través, para o lado do mouse.
-		direcao_inicial = ponta.direcao if ponta != null else Vector2.ZERO
-		normal_inicial = ponta.normal if ponta != null else Vector2.ZERO
+		direcao_inicial = saida.direcao
+		normal_inicial = saida.normal
 		estrada_copiada = true
 	pressao = vila.cursor
 	botao = MOUSE_BUTTON_LEFT
@@ -799,7 +858,9 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 						trocou_em = vila.tempo
 						pressao = e.position
 					return true
-				inicio = encaixe(Vector2(solo.x,solo.z))
+				var onde := Vector2(solo.x,solo.z)
+				inicio = encaixe(onde)
+				puxada = onde if na_praca(onde, -PUXA_DE_FORA) and inicio.is_equal_approx(praca.borda(onde)) else null
 				trilha = PackedVector2Array([inicio])
 			atualizar(solo)
 			return true
@@ -1181,6 +1242,9 @@ func validar_estrada(p: Vector3) -> bool:
 		return false
 	visual.position = Vector3.ZERO
 	visual.visible = true
+	# Clicou na praça: enquanto nada foi traçado, o começo é onde a mão deixa a praça.
+	if puxada != null and trilha.size() <= 1:
+		inicio = praca.saida(puxada, Vector2(p.x,p.z))
 	if trilha.is_empty() or trilha[0] != inicio:
 		trilha = PackedVector2Array([inicio])
 	trava = ""
@@ -1191,7 +1255,7 @@ func validar_estrada(p: Vector3) -> bool:
 	var comprimento := comprimento_da_trilha(trilha)
 	if comprimento < 0.1:
 		devolver_grama()
-		visual.mesh = null
+		visual.mesh = anel_no_chao(inicio) if puxada != null else null
 		ruim.mesh = null
 		ultimo_trecho = null
 		motivo = ""
@@ -1218,6 +1282,8 @@ func validar_estrada(p: Vector3) -> bool:
 				limpar.append(n)
 	if pedras:
 		desenhar_faixa(pedras)
+		if motivo == "":
+			motivo = tr("MOTIVO_PEDRA")
 		ultimo_trecho = null
 	if ok and not (ligado(inicio, true) or ligado(fim, true)):
 		ok = false
@@ -2437,7 +2503,8 @@ func atualizar(p: Variant) -> void:
 	valido = ok and falta == Vector2i.ZERO
 	# Jean, 22 dez: vermelho só quando não dá para construir ali. Sem recurso continua verde, e a dica diz o que falta.
 	var rampa_marcada := tipo == "Estrada" and inicio != null and motivo == tr(AVISO_INCLINACAO)
-	var ponta_boa := tipo == "Estrada" and inicio == null and troca.is_empty() and ligado(fim) and not na_praca(fim, FOLGA_PRACA)
+	var ainda_na_praca: bool = tipo == "Estrada" and puxada != null and trilha.size() <= 1
+	var ponta_boa: bool = ainda_na_praca or (tipo == "Estrada" and inicio == null and troca.is_empty() and ligado(fim) and not na_praca(fim, FOLGA_PRACA))
 	tinta.albedo_color = Color("69ff8180") if ok or rampa_marcada or ponta_boa else Color("ff302780")
 	var dica := tr("DICA_ESTRADA_COMECAR") if tipo == "Estrada" else tr("DICA_PREDIO")
 	if ok and falta != Vector2i.ZERO:
@@ -2447,6 +2514,8 @@ func atualizar(p: Variant) -> void:
 		if falta.y > 0:
 			itens.append(tr("FALTA_PEDRA") % falta.y)
 		dica = tr("OBRA_AGUARDA") + "  •  " + "  •  ".join(itens)
+	elif ainda_na_praca:
+		dica = tr("DICA_ESTRADA_PUXAR")
 	elif not ok and (tipo != "Estrada" or inicio != null or not troca.is_empty()):
 		dica = motivo if tipo == "Estrada" and motivo != "" else (motivo_predio if motivo_predio != "" else tr("LOCAL_INVALIDO"))
 	elif valido:

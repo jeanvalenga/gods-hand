@@ -96,6 +96,9 @@ func encolher_cartao() -> void:
 	cartao.offset_left = cartao.offset_right - minimo.x
 	cartao.offset_top = cartao.offset_bottom - minimo.y
 
+func apontado(chao: Vector3) -> bool:
+	return limites().intersects_segment(corpo.to_local(vila.camera.position), corpo.to_local(chao)) != null
+
 func clicar(chao: Vector3, objeto: Node3D) -> bool:
 	var olho: Vector3 = vila.camera.position
 	var ponto = limites().intersects_segment(corpo.to_local(olho), corpo.to_local(chao))

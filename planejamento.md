@@ -372,7 +372,7 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 
 ### Praça nova e começo do zero (26 dez)
 
-Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **As cinco rodadas estão prontas** e na main (falta o GPTÉCO revisar a 5).
+Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **As cinco rodadas estão prontas** e na main, aprovadas pelo GPTÉCO.
 
 **Plantar a árvore**
 
@@ -388,7 +388,7 @@ Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe
 
 **A praça**
 
-- Redonda, de 18 m, com calçamento irregular emendado na grama. Nenhuma rua no começo: a estrada sai de qualquer direção.
+- Redonda, de 18 m, com calçamento irregular emendado na grama. Nenhuma rua no começo: a estrada sai de qualquer direção. Com a mão vazia, puxa-se de uma faixa na beira (3 m pra dentro, 1,5 m pra fora), que acende debaixo da mão. O botão Estrada aceita a praça inteira.
 - A base de pedra da árvore sai. O resto do modelo fica igual.
 - O mosaico acompanha o alinhamento: metade ouro, metade turquesa em zero; no bem o ouro toma a faixa e acende; no mal ela vira pedra negra com um fio de brasa.
 - **Assinatura visual do começo de cada ilha:** a semente faz a árvore crescer do chão, as raízes aparecem e o calçamento surge em volta. Dura 6 s e um clique pula. O dia só anda depois, e a partida já fica gravada no clique que planta.

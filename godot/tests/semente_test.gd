@@ -29,7 +29,7 @@ func testar() -> void:
 	seed(26)
 	Avora.agrupar_passos = false
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["parado", "roda", "regiao", "clique", "nascer", "pular", "largar", "menu", "terreno", "plantada", "igual_ao_save", "ladeira"]:
+	for caso in ["parado", "roda", "regiao", "clique", "nascer", "pular", "largar", "menu", "terreno", "plantada", "puxar", "igual_ao_save", "ladeira"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await call(caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -335,6 +335,162 @@ func pular() -> void:
 	v = await nova(caminho)
 	v.rotinas.preparar_mapa()
 	conferir(not v.esperando and not v.nascendo and no_lugar(v) and retrato(v) == antes, "E abre igual, sem repetir o começo")
+	fechar()
+
+# --- Puxar estrada da praça (Jean, 27 dez: a praça nova não tem rua, e só o último metro soltava) ----------------------
+
+# O que o clique naquele ponto faz, com a mão vazia, arrastando 8 m pra fora. `da_frente`: a câmera do lado da mão, pra
+# copa não ficar na frente da beira.
+func clique_na_beira(v, q: Vector2, da_frente := true) -> Dictionary:
+	var c = v.construcao
+	var P = v.cidade.praca
+	if da_frente:
+		v.giro = Vector2.DOWN.angle_to(P.centro.direction_to(q)) * -1.0
+		v.atualizar_camera()
+	var a := na_tela(v, q)
+	mexer(v, a)
+	for i in 12:
+		v._physics_process(DT)
+	var acesa: float = c.beira_acesa
+	botao(v, a, true)
+	andar(v, DT)
+	var d := {acesa = acesa, estrada = c.tipo == "Estrada", mapa = v.ancora != null, pega = v.segurado, verde = false, motivo = "", inicio = c.inicio}
+	if d.estrada:
+		var b := na_tela(v, P.centro + P.centro.direction_to(q) * (P.raio + 8.0))
+		mexer(v, b, MOUSE_BUTTON_MASK_LEFT, b - a)
+		andar(v, DT)
+		d.verde = c.local_livre
+		d.motivo = c.motivo
+		d.inicio = c.inicio
+		botao(v, b, false)
+	else:
+		botao(v, a, false)
+	andar(v, DT)
+	if v.segurado:
+		v.segurado.transform = v.pose_original
+		v.segurado = null
+		v.na_mao = false
+	v.tutu.menu.hide()
+	v.cancelar()
+	return d
+
+func puxar() -> void:
+	var v = await nova()
+	clicar_em(v, Praca.REGIAO.centro + Vector2(4, -3))
+	while v.nascendo:
+		v._physics_process(DT)
+	var c = v.construcao
+	var P = v.cidade.praca
+	v.destino_da_camera = null
+	v.alvo = v.centro_da_praca()
+	v.inclinacao = 1.0
+	v.distancia = 60.0
+	v.atualizar_camera()
+	var rumos := range(24).map(func(k): return Vector2.from_angle(TAU * k / 24.0 + 0.03))
+	# As pilhas do começo, as pedras da ilha e o Tutu, no caminho da estrada até 9 m da beira.
+	var no_caminho: Array = v.lenha.pilhas.keys() + v.caixas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb")) + [v.tutu.corpo]
+	var ocupado: Callable = func(d: Vector2, folga: float): return no_caminho.any(func(n):
+		return plano(n.position).distance_to(Geometry2D.get_closest_point_to_segment(plano(n.position), P.centro, P.centro + d * (P.raio + 9.0))) < folga + (2.5 if n == v.tutu.corpo else 0.0))
+	var sai := true
+	var na_beira := true
+	var acende := true
+	var quantas := 0
+	for longe in [-2.9, -2.0, -0.5, 0.0, 0.7, 1.4]:
+		for d: Vector2 in rumos:
+			var q: Vector2 = P.centro + d * (P.raio + longe)
+			if ocupado.call(d, 3.5):
+				continue
+			var r := clique_na_beira(v, q)
+			if r.pega != null or (not r.estrada and not r.mapa):
+				continue
+			quantas += 1
+			sai = sai and r.estrada and r.verde
+			na_beira = na_beira and r.inicio != null and absf(r.inicio.distance_to(P.centro) - (P.raio - 0.5)) < 0.05 and P.centro.direction_to(r.inicio).dot(d) > 0.999
+			acende = acende and r.acesa == 1.0
+	conferir(quantas > 90 and sai, "Logo que a praça nasce, o arrasto solta estrada verde de 2,9 m dentro a 1,4 m fora da beira (%d cliques)" % quantas)
+	conferir(na_beira, "Ela sai sempre da beira, no rumo da mão")
+	conferir(acende, "E a beira acende antes do clique")
+	var do_mapa := true
+	for longe in [-4.5, -3.3, 1.8, 3.5]:
+		for d: Vector2 in rumos:
+			var q: Vector2 = P.centro + d * (P.raio + longe)
+			var r := clique_na_beira(v, q)
+			do_mapa = do_mapa and not r.estrada and r.acesa == 0.0 and (r.mapa or r.pega != null or ocupado.call(d, 3.5))
+	conferir(do_mapa, "No meio da praça e na grama o arrasto segue puxando o mapa, com a beira apagada")
+	# Um clique sem arrastar não deixa nada na mão.
+	var livre: Vector2 = rumos.filter(func(d): return not ocupado.call(d, 7.0))[0]
+	var ali := na_tela(v, P.centro + livre * (P.raio - 2.0))
+	mexer(v, ali)
+	botao(v, ali, true)
+	botao(v, ali, false)
+	andar(v, 0.1)
+	conferir(c.tipo == "" and v.ancora == null, "Clique parado na beira não faz nada")
+	# Aldeão, pilha e casa na beira vêm antes.
+	var m = v.rotinas.moradores[0]
+	var onde: Vector2 = P.centro + livre * (P.raio - 1.0)
+	m.corpo.position = v.solo_em(Vector3(onde.x, 0, onde.y))
+	conferir(clique_na_beira(v, onde).pega == m.corpo, "Aldeão em cima da beira é pego")
+	m.corpo.position = v.solo_em(Vector3(P.centro.x + 40.0, 0, P.centro.y))
+	var pilha: Node3D = v.lenha.pilhas.keys()[0]
+	var antes: Vector3 = pilha.position
+	pilha.position = v.solo_em(Vector3(onde.x, 0, onde.y))
+	conferir(clique_na_beira(v, onde).pega == pilha, "Pilha também")
+	pilha.position = antes
+	# A copa entre a câmera e a beira: ali se vê a árvore, e o arrasto é do mapa.
+	v.inclinacao = 0.63
+	v.giro = 0.0
+	v.atualizar_camera()
+	var atras := clique_na_beira(v, P.centro + Vector2(0, -(P.raio - 1.0)), false)
+	conferir(not atras.estrada and atras.acesa == 0.0, "Atrás da copa não puxa")
+	# De mais longe, pra mão não passar por cima dos botões embaixo da tela.
+	v.inclinacao = 1.0
+	v.distancia = 100.0
+	v.atualizar_camera()
+	# Botão Estrada: qualquer ponto da praça serve, até o meio, e a estrada começa onde a mão sai dela.
+	var botao_ok := true
+	var no_rumo := true
+	for k in 12:
+		var sai_por: Vector2 = Vector2.from_angle(TAU * k / 12.0 + 0.1)
+		if ocupado.call(sai_por, 5.0):
+			continue
+		for de: Vector2 in [P.centro, P.centro - sai_por * 5.0, P.centro + sai_por.orthogonal() * 4.0, P.centro + sai_por * (P.raio - 1.5)]:
+			c.selecionar("Estrada")
+			mexer(v, na_tela(v, de))
+			andar(v, DT)
+			botao_ok = botao_ok and c.tinta.albedo_color.g > c.tinta.albedo_color.r
+			botao(v, na_tela(v, de), true)
+			botao(v, na_tela(v, de), false)
+			for passo in 7:
+				mexer(v, na_tela(v, de.lerp(P.centro + sai_por * (P.raio + 9.0), (passo + 1) / 7.0)))
+				andar(v, DT)
+			botao_ok = botao_ok and c.local_livre
+			no_rumo = no_rumo and P.centro.direction_to(c.trilha[0]).dot(sai_por) > 0.85 and c.fim.distance_to(P.centro + sai_por * (P.raio + 9.0)) < 1.6
+			v.cancelar()
+	conferir(botao_ok and no_rumo, "Pelo botão Estrada ela sai clicando em qualquer ponto da praça, até no meio")
+	# Construída de verdade; na boca dela, o meio da praça continua do mapa.
+	c.selecionar("Estrada")
+	for q: Vector2 in [P.centro + livre * 3.0, P.centro + livre * (P.raio + 12.0)]:
+		mexer(v, na_tela(v, q))
+		andar(v, DT)
+		botao(v, na_tela(v, q), true)
+		botao(v, na_tela(v, q), false)
+		andar(v, DT)
+	v.cancelar()
+	conferir(c.obras.size() == 1 and c.ligado(c.obras[0].trilha[0]) and c.na_praca(c.obras[0].trilha[0]), "O segundo clique constrói, ligada na praça")
+	var na_boca := clique_na_beira(v, P.centro + livre * (P.raio - 2.5))
+	conferir(not na_boca.estrada and na_boca.acesa == 0.0, "Na frente da boca de uma rua a beira não acende nem puxa outra por cima")
+	var na_rua = c.saida_do_arrasto(P.centro + livre * (P.raio + 1.2))
+	conferir(na_rua != null and na_rua.via != null, "Clicar na rua, colada na praça, puxa dela")
+	# As contas da borda, nas duas formas.
+	var certo := true
+	for forma in [P, Praca.do_mapa(3)]:
+		for i in 300:
+			var q: Vector2 = forma.centro + Vector2.from_angle(i * 2.4) * (i * 0.06)
+			var ate: Vector2 = forma.centro + Vector2.from_angle(i * 1.7) * 25.0
+			certo = certo and forma.dentro(forma.borda(q), 0.49) and not forma.dentro(forma.borda(q), 0.51)
+			var s: Vector2 = forma.saida(q, ate)
+			certo = certo and forma.dentro(s, 0.49) and not forma.dentro(s, 0.51)
+	conferir(certo, "A saída fica sempre a meio metro da beira, na praça redonda e na quadrada")
 	fechar()
 
 # Sair no meio: a ilha seguinte não herda a árvore pela metade.

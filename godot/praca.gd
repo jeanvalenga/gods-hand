@@ -138,6 +138,29 @@ func encosto(p: Vector2, entra: float) -> Vector2:
 	var beirada := uv.clamp(area.position, area.end)
 	return mundo(beirada + uv.direction_to(beirada) * entra)
 
+# De onde sai a estrada: `ENTRA` metros pra dentro da beira, no ponto dela mais perto de `p`, que pode estar dentro ou fora.
+const ENTRA := 0.5
+func borda(p: Vector2) -> Vector2:
+	if raio > 0.0:
+		return lugar(0.0, raio - ENTRA) if p.is_equal_approx(centro) else encosto(p, ENTRA)
+	var b := beira(p)
+	var miolo := area.grow(-ENTRA)
+	return mundo(plano(Geometry2D.get_closest_point_to_segment(p, b.a, b.b)).clamp(miolo.position, miolo.end))
+
+# Onde a mão que vai de `de` a `ate` deixa a praça. Com ela ainda dentro (ou vindo de fora), a borda mais perto.
+func saida(de: Vector2, ate: Vector2) -> Vector2:
+	if dentro(ate, ENTRA) or not dentro(de, ENTRA):
+		return borda(ate if dentro(ate, ENTRA) else de)
+	var a := 0.0
+	var b := 1.0
+	for i in 16:
+		var meio_termo := (a + b) * 0.5
+		if dentro(de.lerp(ate, meio_termo), ENTRA):
+			a = meio_termo
+		else:
+			b = meio_termo
+	return de.lerp(ate, a)
+
 # O quanto a direção aponta pra beira, de -1 a 1 (1 = em cheio).
 func mira(p: Vector2, direcao: Vector2) -> float:
 	if raio > 0.0:

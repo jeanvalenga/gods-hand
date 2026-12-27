@@ -308,6 +308,9 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | PRA-29 | Alinhamento em zero, bom e mau → faixas ouro e turquesa, ouro aceso, pedra negra com brasa | Visual na nuvem 27/12 | |
 | PRA-30 | Praça de noite, nos três lados → braseiros iluminam as pedras e o mosaico não estoura | Visual na nuvem 27/12 | |
 | PRA-31 | Afastar o zoom todo e girar → praça e estrada não piscam | Medido na nuvem 27/12 | Ver na tela |
+| PRA-32 | Partida nova, assim que a praça termina de nascer, passar a mão vazia perto da beira → as pedras dali acendem em dourado; arrastar pra fora solta uma estrada de terra | Auto OK 27/12 (semente_test, caso `puxar`), visual na nuvem | Ver se a luz chama atenção sem incomodar |
+| PRA-33 | Arrastar o mapa clicando no meio da praça, na copa da árvore e na grama a mais de 1,5 m da beira → o mapa anda e nada acende; na faixa da beira, aldeão, Tutu, pilha e casa vêm antes da estrada | Auto OK 27/12 (semente_test; casa só na conta) | Ver se puxa estrada sem querer |
+| PRA-34 | Construir → Estrada, clicar no meio da praça e levar a mão pra fora → a estrada começa onde a mão sai da praça | Auto OK 27/12 (semente_test) | |
 
 ## Milagres
 

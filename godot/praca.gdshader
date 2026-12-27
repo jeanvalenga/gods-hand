@@ -16,6 +16,9 @@ uniform float bem = 0.0;
 uniform float mal = 0.0;
 // O começo da ilha (nascer.gd): até que distância do meio o calçamento já surgiu.
 uniform float nasce = 1000.0;
+// Onde a mão puxaria uma estrada (construcao.acender_beira): as pedras da beira em volta dali acendem.
+uniform vec2 puxar = vec2(0.0);
+uniform float puxar_forca = 0.0;
 varying vec2 lugar;
 varying float acabou_de_subir;
 
@@ -109,6 +112,11 @@ void fragment() {
 			brilho += vec3(1.0, 0.20, 0.025) * fio * smoothstep(0.35, 0.95, mal) * (0.75 + 0.25 * sin(TIME * 1.3 - r * 1.8)) * mix(1.5, 1.1, noite);
 			brilho *= dentro;
 		}
+	}
+	if (puxar_forca > 0.0) {
+		float na_beira = smoothstep(length(puxar) - 0.65, length(puxar) - 0.25, r);
+		float perto = length(lugar - puxar) / 2.2;
+		brilho += (vec3(0.50, 0.31, 0.07) + cor * vec3(1.4, 1.0, 0.45)) * puxar_forca * na_beira * exp(-perto * perto);
 	}
 	ALBEDO = cor;
 	EMISSION = brilho + cor * vec3(1.0, 0.72, 0.34) * acabou_de_subir * 0.9;

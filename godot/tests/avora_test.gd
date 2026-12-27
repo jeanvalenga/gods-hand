@@ -1969,7 +1969,8 @@ func testar_estrada_proibida(vila) -> bool:
 	var borda := trecho(c, c.cidade(-30 * k, -26 * k), c.cidade(-14.5 * k, -12 * k))
 	c.selecionar("Estrada")
 	c.atualizar(vila.solo_em(Vector3(meio.x, 0, meio.y)))
-	praca = praca and c.tinta.albedo_color.r > c.tinta.albedo_color.g
+	# Com o botão Estrada, apontar o meio da praça marca a beira mais perto, de onde a estrada sai (27 dez).
+	praca = praca and c.tinta.albedo_color.g > c.tinta.albedo_color.r and c.na_praca(c.fim) and not c.na_praca(c.fim, c.FOLGA_PRACA)
 	c.cancelar()
 	var casas := 0
 	for nome in ["Casa1", "Casa2", "Casa3"]:

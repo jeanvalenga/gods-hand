@@ -602,6 +602,19 @@ func apontado(chao: Variant) -> Variant:
 			return "arvore"
 	return null
 
+# A copa ou o tronco entre a câmera e o ponto do chão. A copa é um ovo, não a caixa de `apontado`: as quinas são ar.
+func na_frente(chao: Vector3) -> bool:
+	if not colocada:
+		return false
+	var local := no.global_transform.affine_inverse()
+	var olho: Vector3 = local * v.camera.global_position
+	var ponto := local * chao
+	if AABB(Vector3(-1.6, 0, -1.6), Vector3(3.2, 6, 3.2)).intersects_segment(olho, ponto) != null:
+		return true
+	var achata := Vector3(1.0 / 6.3, 1.0 / 2.6, 1.0 / 6.3)
+	var meio := Vector3(0, 7.7, 0)
+	return not Geometry3D.segment_intersects_sphere((olho - meio) * achata, (ponto - meio) * achata, Vector3.ZERO, 1.0).is_empty()
+
 func dica(chao: Variant, cursor: Vector2, dt: float) -> String:
 	var alvo = apontado(chao)
 	return texto(alvo) if espera.pronta(alvo, cursor, dt) else ""
