@@ -73,11 +73,15 @@ void fragment() {
 	ROUGHNESS = 0.88;
 	SPECULAR = 0.18;
 	float r = length(lugar);
+	// O tamanho do pixel no chão. A conta da faixa pula de uma pra outra na divisa dos seis setores, e o fwidth dela ali
+	// riscava o piso (GPTÉCO, 27 dez): a suavização nunca passa daqui.
+	float pixel = length(dFdx(lugar)) + length(dFdy(lugar));
 	vec3 brilho = vec3(0.0);
 	if (!solta && r > 2.0 && r < 8.4) {
 		vec3 f = faixa(lugar, r);
-		float fino = fwidth(f.x) * 0.75 + 0.002;
-		float dentro = 1.0 - smoothstep(-fino, fino, abs(f.x) - f.y);
+		float fino = min(fwidth(f.x), pixel * 1.5) * 0.75 + 0.002;
+		// Mais fina que o pixel ela some junto com a largura: a suavização sozinha seguia desenhando um fio depois da ponta.
+		float dentro = (1.0 - smoothstep(-fino, fino, abs(f.x) - f.y)) * clamp(f.y / fino, 0.0, 1.0);
 		if (dentro > 0.0) {
 			// Onde o ouro acaba e o turquesa começa, de -1 a 1 na largura.
 			float divisa = f.y * mix(0.0, -0.80, bem);

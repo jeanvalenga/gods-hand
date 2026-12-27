@@ -186,6 +186,10 @@ func clicar(chao: Variant) -> void:
 	if motivo:
 		v.som.tocar("cancelar")
 		return
+	# Moveu e clicou no mesmo passo: a semente cai de onde a mão está agora (GPTÉCO, 27 dez).
+	v.mao.ponto = Vector3.INF
+	v.mao.atualizar(v, ponto, 0.0)
+	animar(0.0)
 	plantar(Vector2(chao.x, chao.z), true)
 
 # --- Plantar -----------------------------------------------------------------------------------------

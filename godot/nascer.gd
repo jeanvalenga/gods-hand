@@ -144,7 +144,9 @@ func mostrar() -> void:
 	var clarao: Node3D = semente.get_node("Clarao")
 	clarao.scale = Vector3.ONE * maxf(1.0 + 0.4 * cai + (3.2 * sqrt(apaga) if cai >= 1.0 else 0.0) - 4.4 * apaga * apaga, 0.01)
 	# A auréola se fecha na semente e, com as pedras, corre de volta pra fora e some.
-	var frente := lerpf(1.6, 11.5, parte(PEDRAS))
+	# Depois da praça ela segue no mesmo passo até o fim da cena: a pedrinha solta mais longe só fica do tamanho certo quando
+	# a frente passa uns 12,3 m, e parando antes ela saltava no último quadro (GPTÉCO, 27 dez).
+	var frente := 1.6 + 9.9 * maxf((t - PEDRAS[0]) / (PEDRAS[1] - PEDRAS[0]), 0.0)
 	if cai < 1.0:
 		var c: Vector2 = preload("res://praca.gd").REGIAO.centro.lerp(Vector2(centro.x, centro.z), cai)
 		v.semente.acender(1.0 + 0.6 * cai, c, lerpf(preload("res://praca.gd").REGIAO.raio, 0.6, cai * cai))

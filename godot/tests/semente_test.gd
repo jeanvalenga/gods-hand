@@ -240,9 +240,14 @@ func no_lugar(v) -> bool:
 
 func nascer() -> void:
 	var v = await nova()
+	# A mão leva um instante pra fechar na semente.
+	andar(v, 0.6)
 	clicar_em(v, Praca.REGIAO.centro + Vector2(4, -3))
 	conferir(v.nascendo and not v.esperando and v.desejos.colocada and v.segurado == null, "O clique funda a vila e o começo da ilha aparece por cima")
 	conferir(Arquivo.praca_de(Arquivo.ler(jogo.caminho)).get("centro") == v.cidade.praca.centro, "A partida já está gravada")
+	# clicar_em move e clica no mesmo passo.
+	var caiu_de: float = plano(v.semente.cena.de).distance_to(Praca.REGIAO.centro + Vector2(4, -3))
+	conferir(caiu_de < 1.0, "A semente cai de onde a mão clicou, mesmo movendo e clicando no mesmo passo (%.1f m)" % caiu_de)
 	var antes := foto(v)
 	var guardado := gravaria(v)
 	var fila: int = v.get_child_count()
@@ -267,7 +272,19 @@ func nascer() -> void:
 	v.foco(false)
 	andar(v, 0.5)
 	v.foco(true)
-	andar(v, 6.5 - v.semente.cena.t)
+	# Até onde a frente das pedras chega antes de a cena acabar, contra o que o sombreador pede pra pedra mais longe.
+	var frente := 0.0
+	while v.nascendo and v.semente.cena.t < 6.5:
+		frente = v.calcada.get_node("Soltas").material_override.get_shader_parameter("nasce")
+		andar(v, DT)
+	var pede := 0.0
+	for nome in ["Piso", "Soltas"]:
+		var malha: Mesh = v.calcada.get_node(nome).mesh
+		for s in malha.get_surface_count():
+			var pe: PackedFloat32Array = malha.surface_get_arrays(s)[Mesh.ARRAY_CUSTOM0]
+			for i in range(0, pe.size(), 3):
+				pede = maxf(pede, Vector2(pe[i], pe[i + 2]).length() + pe[i + 1] * 0.9 + 1.2)
+	conferir(pede > 12.0 and frente < 100.0 and frente > pede, "Todas as pedras chegam ao tamanho certo antes do fim (frente %.1f, a última pede %.1f)" % [frente, pede])
 	conferir(not v.nascendo and v.semente.cena == null and no_lugar(v), "Acaba sozinha com tudo no lugar")
 	conferir(v.get_node("BarraPrincipal").visible and v.relogio.visible, "A barra e o relógio voltam")
 	andar(v, 1.5)
@@ -309,6 +326,15 @@ func pular() -> void:
 	botao(v, em_cima, true)
 	andar(v, 0.05)
 	conferir(v.segurado != null or v.ancora != null, "O próximo clique já é do jogo")
+	# O que se grava depois de pular abre na mesma vila (GPTÉCO, 27 dez).
+	v.cancelar()
+	var caminho := "user://semente-pulou-%d.save" % Time.get_ticks_usec()
+	conferir(Arquivo.gravar(caminho, Arquivo.capturar(v)) and not Arquivo.ler(caminho).is_empty(), "Grava depois de pular")
+	var antes := retrato(v)
+	fechar()
+	v = await nova(caminho)
+	v.rotinas.preparar_mapa()
+	conferir(not v.esperando and not v.nascendo and no_lugar(v) and retrato(v) == antes, "E abre igual, sem repetir o começo")
 	fechar()
 
 # Sair no meio: a ilha seguinte não herda a árvore pela metade.
