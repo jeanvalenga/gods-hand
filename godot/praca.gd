@@ -142,6 +142,12 @@ func beira(p: Vector2) -> Dictionary:
 			melhor = {a = a, b = b, raio = 0.0, nivel = 0, praca = true}
 	return melhor
 
+# Onde a reta por `p` cruza a beira da redonda, do lado pra onde `rumo` sai dela. Nulo se passa ao largo.
+func cruza(p: Vector2, rumo: Vector2) -> Variant:
+	var pe := centro + (p - centro).slide(rumo)
+	var meia_corda := raio * raio - pe.distance_squared_to(centro)
+	return pe + rumo * sqrt(meia_corda) if meia_corda >= 0.0 else null
+
 # Canto arredondado de um lado da estrada que sai da redonda, da beira da praça até a beira da estrada (GPTÉCO, 26 dez:
 # com a tangente, a saída em diagonal deixava vão). `q`: um ponto da beira da estrada; `rumo`: pra onde ela sai;
 # `lado`: pra fora dela. O centro do arco fica a `r` da praça e a `r` da estrada.

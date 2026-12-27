@@ -1824,14 +1824,22 @@ func pecas_de_juncao(pontos: Array) -> Array:
 		var n := lateral if (fora.c - j.c).dot(lateral) >= 0 else -lateral
 		var u: Vector2 = fora.dir if fora.dir.dot(n) >= 0 else -fora.dir
 		var redonda: bool = j.via.get("praca", false) and praca.raio > 0.0
-		if u.dot(n) < (0.08 if redonda else 0.3):
-			continue
 		var raio: float = j.via.raio
 		var e: Vector2 = j.c + n * raio
-		# A nova cruza a beira da antiga no ponto do eixo dela que fica sobre a beira.
-		var cruza = Geometry2D.line_intersects_line(fora.c, u, e, d)
-		if cruza != null:
-			e = cruza
+		if redonda:
+			# A normal é a do ponto em que o eixo cruza o círculo. A da amostra mudava com o sentido do traçado, e quase
+			# de raspão a mesma estrada ganhava canto saindo e perdia chegando (GPTÉCO, 26 dez).
+			var beirada = praca.cruza(fora.c, u)
+			if beirada == null or u.dot(praca.centro.direction_to(beirada)) < 0.08:
+				continue
+			e = beirada
+		elif u.dot(n) < 0.3:
+			continue
+		else:
+			# A nova cruza a beira da antiga no ponto do eixo dela que fica sobre a beira.
+			var cruza = Geometry2D.line_intersects_line(fora.c, u, e, d)
+			if cruza != null:
+				e = cruza
 		var m := u.orthogonal()
 		var forma := PackedVector2Array()
 		var cantos := {}

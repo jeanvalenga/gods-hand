@@ -248,8 +248,9 @@ func diagonais() -> void:
 		var p = Praca.redonda(descampado(v), raio)
 		v.cidade.praca = p
 		c.praca = p
-		for graus in [0, 15, 30, 45, 60, 70, 80]:
+		for graus in [0, 15, 30, 45, 60, 70, 80, 82, 84]:
 			var pior := 0.0
+			var cantos := 0
 			var boas := 0
 			for k in 12:
 				var rumo := Vector2.from_angle(TAU * k / 12 + 0.11)
@@ -267,9 +268,34 @@ func diagonais() -> void:
 				c.inicio = traco[0]
 				c.fim = traco[1]
 				boas += int(c.desenhar_faixa() and c.juncoes.size() == 1)
-				pior = maxf(pior, buraco(p, c.molde.get_child(0).mesh, cruza, u, c.MEIA_LARGURA, c.RAIO_CANTO))
+				cantos += int(c.ultimas_pecas.size() == 1)
+				# Daí pra cima a beira de fora nem encosta na praça: vale só ter a peça dos dois lados.
+				if graus <= 80:
+					pior = maxf(pior, buraco(p, c.molde.get_child(0).mesh, cruza, u, c.MEIA_LARGURA, c.RAIO_CANTO))
 				c.cancelar()
-			conferir(boas == 12 and pior < 0.02, "Raio %.1f, saindo a %d°: buraco de %.3f m (%d de 12 boas)" % [raio, graus, pior, boas])
+			conferir(boas == 12 and cantos == 12 and pior < 0.02, "Raio %.1f, a %d°: buraco de %.3f m, canto em %d de 12, saindo e chegando (%d boas)" % [raio, graus, pior, cantos, boas])
+	# De novo dele: quase de raspão, a mesma estrada tinha canto saindo da praça e não tinha chegando.
+	var iguais := 0
+	var com_canto := 0
+	for graus in [78, 80, 81, 82, 83, 84]:
+		for k in 12:
+			var rumo := Vector2.from_angle(TAU * k / 12 + 0.11)
+			var u := rumo.rotated(deg_to_rad(graus) * (1 if k % 2 else -1))
+			var cruza: Vector2 = c.praca.centro + rumo * c.praca.raio
+			var pecas := []
+			for chegando in [false, true]:
+				c.selecionar("Estrada")
+				c.trilha = PackedVector2Array([cruza - u * 1.1, cruza + u * (9.0 + 0.37 * k)])
+				if chegando:
+					c.trilha.reverse()
+				c.inicio = c.trilha[0]
+				c.fim = c.trilha[1]
+				c.desenhar_faixa()
+				pecas.append(c.ultimas_pecas.size())
+				c.cancelar()
+			iguais += int(pecas[0] == pecas[1])
+			com_canto += int(pecas == [1, 1])
+	conferir(iguais == 72 and com_canto == 72, "De 78 a 84°, saindo e chegando dão o mesmo canto (%d iguais, %d com canto, de 72)" % [iguais, com_canto])
 	v.free()
 
 # O maior buraco (raio do maior disco descoberto) entre a beira, a faixa e os cantos.
