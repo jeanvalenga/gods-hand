@@ -337,6 +337,7 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 - Construção do Livro da Criação, ramo Engenharia, 30 de Essência. 20 madeiras e nenhuma pedra, pra vila sem pedra conseguir erguer. Pode ter mais de uma por cidade.
 - **Até 4 pedreiros.** Soltar o aldeão nela dá o ofício, e ele passa a preferir aquela. Pedreiro sem pedra solta por perto ocupa vaga livre sozinho. Livre não trabalha nela.
 - **Pedra sem fim, bem devagar:** 2 min por bloco (na pedra solta são 2 s), levado de um em um pro armazém. **Com 4 pedreiros, uns 20 por dia**, uns 5 cada (Jean, 26 dez: 70 era demais, um armazém guarda 50). Os mesmos 4 nas pedras soltas tiram de 125 a 160: a solta continua valendo muito mais enquanto houver.
+- **Hoje a cidade quase não gasta pedra:** na partida simulada (sementes 17 e 42), 44 pedras nos primeiros 3 dias e depois umas 2 por dia, dos 40 aos 137 moradores; em 200, estimativa de 2 a 4. Casa e campo não levam pedra. A Pedreira só faz falta quando algo gastar mais (melhorias de prédio 2.3 a 2.7, minérios).
 - Para de noite. Com o armazém cheio, os pedreiros também param, sem largar pilha, e ajudam como os livres. O recurso é um dado de cada pedreira (hoje só pedra): **quando os minérios entrarem (4.8 a 4.10), ela pode mudar** (Jean, 26 dez).
 
 ### Praça nova e começo do zero (26 dez)

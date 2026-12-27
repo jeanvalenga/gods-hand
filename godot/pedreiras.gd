@@ -59,6 +59,8 @@ func encostar(m) -> void:
 	var p := posto(m.fonte, m.posto)
 	m.caminho = PackedVector2Array([Vector2(p.x, p.z)])
 	m.estado = "encostar"
+	# Conta de trava começa de novo: a rota acabou de chegar em zero e nenhum avanço contaria.
+	m.distancia_restante = INF
 
 func comecar(m) -> void:
 	m.estado = "trabalhar"
