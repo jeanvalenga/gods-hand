@@ -68,7 +68,7 @@ func mao_na_tela() -> bool:
 	if not partida.iniciado or partida.falhou or get_tree().paused or partida.tela.visible or partida.menu.visible or not v.is_physics_processing():
 		return false
 	var mao: Node3D = v.get_node_or_null("Mao")
-	if mao == null or not mao.is_visible_in_tree() or v.livro.aberto() or v.mouse_na_interface():
+	if mao == null or not mao.is_visible_in_tree() or v.livro.aberto() or v.mouse_na_interface() or no_painel():
 		return false
 	var ponto: Vector3 = mao.global_position
 	if v.camera.is_position_behind(ponto):
@@ -77,12 +77,38 @@ func mao_na_tela() -> bool:
 	var ali: Vector2 = v.camera.unproject_position(ponto)
 	return Rect2(Vector2.ZERO, tela).has_point(ali) and ali.distance_to(v.cursor) < tela.y * PERTO
 
-# Prédio, árvore ou pedra na frente dela: com a câmera baixa a mão aponta o chão lá atrás.
+# O mouse em cima de botão, caixa ou texto do HUD: a mão segue o chão por trás deles e não dá pra ver onde clica.
+# `mouse_na_interface` não serve sozinha: ela só conta o que segura o clique, e a barra principal deixa passar.
+var conferido_em := Vector2.INF
+var em_cima := false
+func no_painel() -> bool:
+	var v = partida.vila
+	if conferido_em != v.cursor or espera == CONFERIR:
+		conferido_em = v.cursor
+		var tela: Vector2 = v.get_viewport().get_visible_rect().size
+		em_cima = v.get_children().any(func(n): return cobre(n, v.cursor, tela)) \
+			or partida.get_children().any(func(n): return n is CanvasLayer and n.get_children().any(func(k): return cobre(k, v.cursor, tela)))
+	return em_cima
+
+static func cobre(n: Node, p: Vector2, tela: Vector2) -> bool:
+	if not n is Control or not n.visible or n.modulate.a <= 0.05:
+		return false
+	# Quem só arruma os outros não desenha nada; o que ocupa a tela toda também não conta.
+	var so_arruma: bool = (n is Container and not n is PanelContainer) or n.size.x * n.size.y > tela.x * tela.y * 0.5
+	if not so_arruma and n.get_global_rect().has_point(p) and not (n is Label and n.text.is_empty()):
+		return true
+	return n.get_children().any(func(k): return cobre(k, p, tela))
+
+# Prédio, árvore, pedra ou o Tutu na frente dela: com a câmera baixa a mão aponta o chão lá atrás.
 func mao_coberta() -> bool:
 	var v = partida.vila
 	var olho: Vector3 = v.camera.global_position
 	var ponto: Vector3 = v.get_node("Mao").global_position
 	if v.desejos.na_frente(ponto):
+		return true
+	# No carinho e no tapa a mão está nele, à vista.
+	var gato: Transform3D = v.tutu.corpo.global_transform.affine_inverse()
+	if v.mao.gesto <= 0 and v.tutu.limites().intersects_segment(gato * olho, gato * ponto) != null:
 		return true
 	for predio: Node3D in v.construcao.prontos:
 		if is_instance_valid(predio) and na_linha(predio.global_position, olho, ponto) and v.construcao.cobre_a_vista(predio, ponto):

@@ -317,7 +317,7 @@ func mostrar_botoes_iniciais(com_save: bool) -> void:
 	for b in [jogar, carregar_botao, opcoes_botao, sair_botao]:
 		b.show()
 	carregar_botao.disabled = not tem_save_para_carregar()
-	aviso_antigo.visible = tem_save_antigo()
+	aviso_antigo.visible = tem_save_antigo() and not com_save
 	credito.show()
 	jogar.grab_focus()
 

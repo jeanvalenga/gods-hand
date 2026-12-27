@@ -93,18 +93,24 @@ func celula_do_tutu() -> void:
 				na_quina.append(id)
 	conferir(not na_quina.is_empty(), "A rua passa pela quina da caixa (%d células)" % na_quina.size())
 	var solto: Vector2 = plano(v.tutu.corpo.position)
-	v.tutu.por_em(Vector2(na_quina[0]), 0.0)
-	c.demolicao.tirar_estrada(pronta)
-	v.tutu.por_em(solto, 0.0)
-	var agora := fechadas(v)
-	for g in [r.mapa, r.emergencia, r.rede, v.tutu.mapa]:
-		g.region = Rect2i(0, 0, 1, 1)
-		g.update()
-	r.temporarios.clear()
-	r.preparar_mapa()
-	var do_zero := fechadas(v)
-	var diferentes: Array = agora.keys().filter(func(id): return agora[id] != do_zero[id])
-	conferir(diferentes.is_empty(), "Demoliu a rua com o Tutu em cima e ele saiu: a grade é a mesma do zero %s" % [diferentes])
+	for sem_o_templo in [false, true]:
+		if sem_o_templo:
+			pronta = Pronta.rua(v, 3.2, 14.0)
+		v.tutu.por_em(Vector2(na_quina[0]), 0.0)
+		c.demolicao.tirar_estrada(pronta)
+		if sem_o_templo:
+			# Com ele ainda ali, sai o templo também: não pode sobrar parede (revisão separada).
+			c.demolicao.demolir({predio = o.modelo, obra = o})
+		v.tutu.por_em(solto, 0.0)
+		var agora := fechadas(v)
+		for g in [r.mapa, r.emergencia, r.rede, v.tutu.mapa]:
+			g.region = Rect2i(0, 0, 1, 1)
+			g.update()
+		r.temporarios.clear()
+		r.preparar_mapa()
+		var do_zero := fechadas(v)
+		var diferentes: Array = agora.keys().filter(func(id): return agora[id] != do_zero[id])
+		conferir(diferentes.is_empty(), "%s com o Tutu em cima e ele saiu: a grade é a mesma do zero %s" % ["Demoliu a rua e o templo" if sem_o_templo else "Demoliu a rua", diferentes])
 	await fim(v)
 
 func ima_na_quina() -> void:

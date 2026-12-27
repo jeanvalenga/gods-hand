@@ -313,7 +313,7 @@ Cada um foi reproduzido antes de corrigir.
 | LIM-02 | Câmera baixa, uma rua pronta atrás da copa da Árvore dos Desejos → clicar e arrastar na copa puxa o mapa, não a estrada | Auto OK 27/12 (semente_test) | |
 | LIM-03 | Demolir um pedaço do meio de uma estrada em obra ou em troca pra ladrilho → o que estava pronto continua pronto dos dois lados, e não volta mais pedra do que entrou | Auto OK 27/12 (limpeza_test) | |
 | LIM-04 | Mouse por dentro de uma quina fechada da rua, com a casa na mão → o molde não pula longe; perto da fileira gruda como sempre | Auto OK 27/12 (limpeza_test) | |
-| LIM-05 | Demolir uma rua com o Tutu em cima, do lado do templo, e ele sair → ninguém passa por dentro do templo | Auto OK 27/12 (limpeza_test) | |
+| LIM-05 | Demolir uma rua com o Tutu em cima, do lado do templo, e ele sair → ninguém passa por dentro do templo; demolindo o templo também, não sobra parede invisível | Auto OK 27/12 (limpeza_test) | |
 | LIM-06 | Guardar a comida do começo, demolir o único celeiro, fazer outro e deixar levarem → a missão da primeira colheita não paga; só paga com trigo colhido | Auto OK 27/12 (limpeza_test) | |
 | LIM-07 | Todos os casais com filho, uma casa vazia e uma criança na praça → um dos pais muda pra casa vazia com ela; ninguém fica trocando de casa toda hora | Auto OK 27/12 (limpeza_test) | |
 | LIM-08 | Vila cheia, crianças sem adulto numa casa e outra na rua → nenhuma casa passa das camas dela | Auto OK 27/12 (limpeza_test) | |
@@ -328,9 +328,9 @@ Cada um foi reproduzido antes de corrigir.
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | CUR-01 | No mundo, com a mão no chão, arrastando o mapa, segurando algo e construindo → só a mão aparece, sem setinha | Auto OK 27/12 (ponteiro_test) | Conferir se a mão acompanha bem no notebook |
-| CUR-02 | Tela de título, menu, Livro, botões e painéis → mãozinha dourada no lugar da setinha; a ponta do dedo é onde clica | Auto OK 27/12 (ponteiro_test) | Conferir o tamanho e se combina com o jogo |
+| CUR-02 | Tela de título, menu, Livro, botões de baixo (Construir, Demolir, Chuva, Fogo), painel da cidade, missões e dicas → mãozinha dourada no lugar da setinha; a ponta do dedo é onde clica | Auto OK 27/12 (ponteiro_test) | Conferir o tamanho e se combina com o jogo |
 | CUR-03 | Mouse no céu ou no mar longe → a mão some e a mãozinha dourada aparece | Auto OK 27/12 (ponteiro_test) | |
-| CUR-04 | Câmera baixa, mouse na parede de uma casa → se a mão ficar atrás dela, a mãozinha dourada aparece | Auto OK 27/12 (ponteiro_test) | |
+| CUR-04 | Câmera baixa, mouse na parede de uma casa → se a mão ficar atrás dela, a mãozinha dourada aparece; o mesmo com a mão atrás do Tutu | Auto OK 27/12 (ponteiro_test) | |
 | CUR-05 | Alt-tab, sair da janela e voltar, começo da ilha com a semente → sempre tem mão ou cursor na tela | Não conferido | Foco e janela: Auto OK (ponteiro_test) |
 | CUR-06 | Opções → Jogo → "Mostrar a setinha do mouse" → a setinha do sistema volta e fica sempre; desligar → volta ao normal; continua valendo ao reabrir | Auto OK 27/12 (ponteiro_test) | |
 

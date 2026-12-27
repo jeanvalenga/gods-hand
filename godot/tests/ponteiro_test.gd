@@ -137,6 +137,46 @@ func testar() -> void:
 	ponteiro._process(DT)
 	conferir(not ponteiro.escondido, "Mouse num painel: cursor")
 	v.tutu.menu.hide()
+	# Tudo que o HUD desenha: a mão passa por trás, então quem mostra o clique é o cursor (revisão separada).
+	jogo.atualizar_hud()
+	await process_frame
+	await process_frame
+	var no_escuro := []
+	var pontos := 0
+	for vista in [1, 2, 3]:
+		v.vista(vista)
+		for i in 60:
+			v._physics_process(DT)
+		var caixas: Array = v.find_child("BarraPrincipal", true, false).find_children("*", "Button", true, false) + [v.rotinas.painel, jogo.meta, jogo.atalhos]
+		for caixa in caixas:
+			if not caixa.is_visible_in_tree():
+				continue
+			var area: Rect2 = caixa.get_global_rect()
+			for x in [0.1, 0.5, 0.9]:
+				for y in [0.2, 0.8]:
+					pontos += 1
+					if quadro(area.position + area.size * Vector2(x, y)):
+						no_escuro.append([vista, str(caixa.name)])
+	conferir(pontos >= 100 and no_escuro.is_empty(), "Em cima dos botões e das caixas do alto sempre tem cursor (%d pontos) %s" % [pontos, no_escuro])
+	v.vista(1)
+	v.distancia = 60.0
+	v.inclinacao = 1.1
+	v.alvo = v.centro_da_praca()
+	v.giro = 0.0
+	v.atualizar_camera()
+	conferir(quadro(livre), "E fora deles, só a mão")
+	# Câmera baixa, mouse no Tutu: a mão aponta o chão atrás dele.
+	v.tutu.por_em(v.cidade.praca.lugar(3.2, 14.0), 0.0)
+	v.alvo = v.tutu.corpo.position
+	v.distancia = 18.0
+	v.inclinacao = 0.3
+	v.atualizar_camera()
+	quadro(na_tela(v.tutu.corpo.position + Vector3.UP * 1.5))
+	conferir(not ponteiro.escondido, "Com a mão atrás do Tutu, cursor")
+	v.distancia = 60.0
+	v.inclinacao = 1.1
+	v.alvo = v.centro_da_praca()
+	v.atualizar_camera()
 	# A opção.
 	Opcoes.definir("setinha", true)
 	conferir(not quadro(livre), "Com a setinha ligada em Opções, ela fica sempre na tela")

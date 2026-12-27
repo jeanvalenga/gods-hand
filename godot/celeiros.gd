@@ -372,8 +372,8 @@ func acesso(n: Node3D) -> Vector2i:
 	return achado
 
 # Quem está com trigo em casa ou parado tem pra onde levar?
-func tem_destino(origem: Vector3) -> bool:
-	return locais.is_empty() or not rota(origem).is_empty()
+func tem_destino(origem: Vector3, quanto := 1) -> bool:
+	return locais.is_empty() or not rota(origem, quanto).is_empty()
 
 # Algum celeiro alcançável com espaço para pelo menos isto (descontando o que já vem a caminho)?
 func aceita(minimo: int) -> bool:

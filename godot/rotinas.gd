@@ -1209,6 +1209,8 @@ func liberar_lote(lote: Rect2) -> void:
 			var ocupado := not fixo and cobre(gato,p)
 			if ocupado and id not in temporarios:
 				temporarios.append(id)
+			if id in temporarios:
+				embaixo_do_tutu[id] = fixo
 			mapa.set_point_solid(id,fixo or ocupado)
 			emergencia.set_point_solid(id,fixo or ocupado)
 			rede.set_point_solid(id,fixo or ocupado or id not in celulas_rede)
@@ -3174,7 +3176,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		"em_casa":
 			# R3: só sai de casa com um destino. Carga para entregar, uma oração, ou uma tarefa que
 			# a distribuição der (ela já o tira pela frente da casa). Sem isso, descansa mais um pouco.
-			if m.recolhido and m.trigo > 0 and not noite and vila.celeiros.tem_destino(frente_da_casa(m)):
+			if m.recolhido and m.trigo > 0 and not noite and vila.celeiros.tem_destino(frente_da_casa(m), m.trigo):
 				# Abriu lugar no celeiro: entrega antes de voltar pra cama.
 				atravessar_porta(m, false)
 			elif m.recolhido:
@@ -3203,7 +3205,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
 		"praca":
 			# Como em casa: só levanta com destino. A carga vai para o depósito.
-			if m.recolhido and not (m.trigo > 0 and not noite and vila.celeiros.tem_destino(m.corpo.position)):
+			if m.recolhido and not (m.trigo > 0 and not noite and vila.celeiros.tem_destino(m.corpo.position, m.trigo)):
 				m.sem_tarefa = true
 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
 			elif m.carga > 0 or m.madeira > 0:

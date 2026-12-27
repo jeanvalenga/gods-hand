@@ -679,7 +679,9 @@ func testar_rotinas(vila) -> bool:
 					if local.z < m.casa.position.z - 0.01:
 						return false
 					continue
-				if lote.has_point(Vector2(p.x, p.z)):
+				# Pelo que o prédio tampa de verdade: a quina da caixa da árvore dos desejos e a de um prédio
+				# girado são chão livre, com gente passando.
+				if lote.has_point(Vector2(p.x, p.z)) and vila.bate_no_lote(lote, Rect2(Vector2(p.x, p.z), Vector2.ZERO), true):
 					push_error("Dentro do lote %s em %s" % [lote, p])
 					return false
 			if m.carga > (3 if m.tipo == "pedra" else 4) or m.pacote.visible != (m.carga > 0):
@@ -697,8 +699,10 @@ func testar_rotinas(vila) -> bool:
 	var pessoa = r.moradores[0]
 	pessoa.esperar()
 	pessoa.corpo.position = vila.solo_em(Vector3(-9, 0, 15))
-	var destino: Vector2 = vila.cidade.praca.lugar(4.4, 5.0)
+	# A rota termina no meio de uma célula da grade.
+	var destino: Vector2 = vila.cidade.praca.lugar(4.4, 5.0).round()
 	if not r.ir(pessoa, Vector3(destino.x, 0, destino.y), "voltar"):
+		push_error("Sem caminho de volta pra praça")
 		return false
 	for passo in 300:
 		# Chegou ao fim da volta (longe da porta, ela vira passeio): para de conferir aqui.
@@ -707,9 +711,11 @@ func testar_rotinas(vila) -> bool:
 		r.andar(pessoa, 0.1)
 		var atual: Vector2 = r.plano(pessoa.corpo.position)
 		for lote in vila.fixos:
-			if lote.grow(0.3).has_point(atual):
+			if vila.tampa(lote, 0.3, atual):
+				push_error("A volta passou por dentro do lote %s em %s" % [lote, atual])
 				return false
 	if r.plano(pessoa.corpo.position).distance_to(destino) > 0.1:
+		push_error("A volta parou longe da praça: %s, era %s" % [pessoa.corpo.position, destino])
 		return false
 	return (interrompeu and fonte_interrompida and estados.has_all(["trabalhar", "rezar", "voltar"])
 		and r.fe > 30 and Pronta.estoque(r.vila).madeira > 4 and Pronta.estoque(r.vila).pedra > 2)
@@ -1237,7 +1243,7 @@ func testar_milagres(vila) -> bool:
 func fora_dos_lotes(vila) -> bool:
 	var p = vila.rotinas.plano(vila.tutu.corpo.position)
 	for i in vila.fixos.size():
-		if i != vila.indice_tutu and vila.fixos[i].grow(1.0 * Escala.TUTU).has_point(p):
+		if i != vila.indice_tutu and vila.tampa(vila.fixos[i], 1.0 * Escala.TUTU, p):
 			push_error("Tutu entrou no lote %s em %s" % [vila.fixos[i], p])
 			return false
 	return true

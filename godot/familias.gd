@@ -613,7 +613,8 @@ func vaga_de_crianca(perto: Vector3, lares: Dictionary, crianca = null) -> Node3
 
 # Um adulto que pode ir para outra casa: primeiro o filho que cresceu, depois quem sobra numa casa de três adultos,
 # depois quem divide a casa com alguém. Se todo adulto com casa mora com o par, um dos dois vai, pra criança não ficar
-# na rua com cama sobrando: de preferência de um casal sem reprodutor. Eles se juntam de novo quando der (juntar).
+# na rua com cama sobrando: de preferência de um casal sem reprodutor. O casal com reprodutor se junta
+# de novo quando der (juntar).
 func quem_se_muda(para: Node3D, lares: Dictionary):
 	var melhor = null
 	var menor := INF

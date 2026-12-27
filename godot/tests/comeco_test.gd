@@ -545,13 +545,14 @@ func sem_mistura() -> void:
 		fechar()
 
 func demolidos() -> void:
-	# O último celeiro devolve a comida ao chão, já como colhida; com outro de pé, vale a regra de sempre.
+	# Depois da primeira colheita, o último celeiro devolve a comida ao chão como colhida (antes, é a do kit: limpeza_test); com outro de pé, vale a regra de sempre.
 	var v = await nova()
 	v.celeiros.consumindo = false
 	var celeiro := pronta(v, "Celeiro")
 	v.celeiros.saldo(celeiro).quantidade = 65
 	var alvo := {predio = celeiro, obra = v.construcao.demolicao.obra_de(celeiro)}
 	conferir(Array(v.construcao.demolicao.resumo(alvo)).any(func(l): return "65" in l and "chão" in l), "O martelo diz que a comida fica no chão")
+	v.essencia.acontecer("colheita")
 	v.construcao.demolicao.demolir(alvo)
 	conferir(v.celeiros.locais.is_empty() and v.celeiros.total() == 165 and do_kit(v) == 100, "Último celeiro demolido: os 65 viram pilha colhida")
 	await ida_e_volta(v, "Sem o celeiro de novo")
