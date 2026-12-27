@@ -52,7 +52,7 @@ def campo():
     # A pedra não é quadrada na régua: o chão inteiro torce um pouco.
     y0 = y + suave(x, [(0.05, 2, 1.0), (0.035, 5, 4.0)]) + 0.012 * np.sin(2 * np.pi * 9 * x / LADO + 2 * np.pi * 7 * y / LADO)
     x0 = x + suave(y, [(0.05, 1, 2.0), (0.03, 4, 0.5)])
-    ondas = [[(sorte.uniform(0.03, 0.05), sorte.integers(3, 6), sorte.random() * 6.28), (sorte.uniform(0.010, 0.020), sorte.integers(8, 12), sorte.random() * 6.28)] for _ in range(FIADAS)]
+    ondas = [[(sorte.uniform(0.03, 0.055), sorte.integers(2, 4), sorte.random() * 6.28), (sorte.uniform(0.008, 0.016), sorte.integers(5, 9), sorte.random() * 6.28)] for _ in range(FIADAS)]
     passo = LADO / FIADAS
     base = [passo * i + sorte.uniform(-0.05, 0.05) for i in range(FIADAS)]
     divisa = lambda i: base[i % FIADAS] + LADO * (i // FIADAS) + suave(x0, ondas[i % FIADAS])

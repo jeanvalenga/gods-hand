@@ -1,6 +1,6 @@
 # 25 · Nova praça: a vila nasce onde a árvore é plantada
 
-**Aprovada em 26 dez**, com as cinco rodadas nesta ordem. Regras fechadas no [planejamento](../planejamento.md#praça-nova-e-começo-do-zero-26-dez); aqui ficam o estudo e as medidas. Proposta trazida pelo Jean, com duas artes do GPTÉCO (vista de cima e perspectiva), analisada sobre a 7078301. **Rodadas 1 a 4 prontas.**
+**Aprovada em 26 dez**, com as cinco rodadas nesta ordem. Regras fechadas no [planejamento](../planejamento.md#praça-nova-e-começo-do-zero-26-dez); aqui ficam o estudo e as medidas. Proposta trazida pelo Jean, com duas artes do GPTÉCO (vista de cima e perspectiva), analisada sobre a 7078301. **As cinco rodadas prontas.**
 
 ## Decidido pelo Jean (26 dez)
 
@@ -195,7 +195,7 @@ Cada uma termina jogável, com teste próprio e as suítes do sistema tocado.
 2. **Praça redonda, no lugar de hoje. Pronta em 26 dez** ([detalhes](#rodada-2-pronta-26-dez)). Partida nova: árvore no meio, sem a base, sem ruas, calçamento novo e estrada saindo de qualquer direção. As construções do começo ainda nascem prontas. Pronto quando estradas saem em 36 direções sem vão e a vila de 160 passa um dia sem ninguém preso.
 3. **Começar do zero. Pronta em 27 dez** ([detalhes](#rodada-3-pronta-27-dez)). Nada pronto, pilhas grátis, comer e construir das pilhas, carência da árvore, poço e mural do jogador. Pronto quando um jogador automático vai do kit até 25 moradores em três sementes, e o save abre antes e depois do primeiro armazém e do primeiro celeiro. **Exigências, cada uma com teste:** sem armazém o lenhador produz pilha no chão; sem celeiro o agricultor também; a comida inicial conta pra gravidez, fome e desejos; gastar toda a madeira do kit não trava a partida; as pilhas do kit não somem sozinhas; com o celeiro pronto, só elas valem como comida no chão, e o save diz quais são.
 4. **Plantar a semente. Pronta em 27 dez** ([detalhes](#rodada-4-pronta-27-dez)). Região de 40 m marcada, prévia visual da praça, moradores sentados, mundo parado e chão aplainado. Pronto quando qualquer ponto da região passa no teste automático, com terreno pra vila crescer, e nada anda antes de plantar.
-5. **O bonito.** Mosaico mudando com o alinhamento, estradas com a mesma pedra e a **assinatura visual do começo de cada ilha:** a semente faz a árvore crescer do chão, as raízes aparecem e o calçamento surge em volta. Fotos ao lado das casas antes de subir, pela regra de modelo novo.
+5. **O bonito. Pronta em 27 dez** ([detalhes](#rodada-5-pronta-27-dez)). Mosaico mudando com o alinhamento, estradas com a mesma pedra e a **assinatura visual do começo de cada ilha:** a semente faz a árvore crescer do chão, as raízes aparecem e o calçamento surge em volta. Fotos ao lado das casas antes de subir, pela regra de modelo novo.
 
 As rodadas 1, 3 e 4 mexem em save, então passam por revisão separada. A 3 é a maior e a que mais muda o jogo; vem antes da semente porque dá pra balancear com o lugar parado.
 
@@ -282,6 +282,28 @@ A diferença ficou bem abaixo dos 20%: **o kit não muda.** Quem joga devagar, u
 - Não precisou de clarão nem de remontar a ilha: a praça nasce na hora.
 - A borda aplainada ficou nos 6 m do estudo. Mais larga piora numa encosta comprida. Ilha nova precisa ter menos de 16° em volta da região, e a `semente_test` confere.
 - Os aldeões sentavam no ar, como numa cadeira. Agora sentam no chão, na espera e também de noite na praça.
+
+## Rodada 5, pronta (27 dez)
+
+**O começo da ilha (6,2 s, um clique pula):** a semente cai e a auréola se fecha nela; a árvore sobe girando, as raízes saem do chão, as folhas abrem; as pedras surgem do centro pra fora com um anel de luz na frente; os braseiros e as pilhas aparecem; todo mundo se levanta e bate palmas. A câmera desliza até a praça e obedece o tempo todo.
+
+**O mosaico:** seis faixas curvas que saem das raízes, entre os braseiros. É conta no desenho do piso, sem textura nem peça a mais.
+
+**A estrada de ladrilho:** a pedra da praça foi assada numa textura de 8 m que repete, com as mesmas cores, vãos e chanfros. Ela segue a coordenada do mundo, então curva, canto e junção casam sozinhos.
+
+**Medido contra a rodada 4, na nuvem, mesma vila e mesma câmera:**
+
+| O quê | Rodada 4 | Rodada 5 |
+|---|---|---|
+| Triângulos por quadro, de perto / no meio / de longe | 694 / 553 / 226 mil | 693 / 552 / 227 mil |
+| Chamadas de desenho | 433 / 443 / 229 | 431 / 441 / 232 |
+| Oscilação da imagem com a câmera andando, de longe | 3,5 a 4,7 | 3,5 a 4,9 |
+| Clique que planta | 22 a 26 ms | 30 a 33 ms |
+| Grade de caminhos, uma vez | 118 a 157 ms, no passo seguinte ao clique | 116 a 119 ms, no baque da semente |
+
+**FPS em placa de vídeo de verdade não foi medido.** Com o mesmo sorteio, 60 min de vila simulada dão o mesmo resultado, linha por linha.
+
+**Ficou diferente do plano:** a partida é gravada no clique, e não depois da cena. A vila já está inteira ali por baixo, então fechar, salvar ou cair a luz no meio não perde nada. O ladrilho novo vale em todos os mapas, sem adaptar save antigo; a rua de pedra do mapa antigo continua com a dela.
 
 ## Em aberto
 

@@ -372,7 +372,7 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 
 ### Praça nova e começo do zero (26 dez)
 
-Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **Rodadas 1 a 4 prontas:** partida nova abre com a semente na mão, e a praça redonda, a árvore e o kit nascem onde ela é plantada. Falta o bonito (rodada 5).
+Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **As cinco rodadas estão prontas** (a 5 na branch `praca-rodada-5`, esperando o Jean liberar a main).
 
 **Plantar a árvore**
 
@@ -390,8 +390,9 @@ Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe
 
 - Redonda, de 18 m, com calçamento irregular emendado na grama. Nenhuma rua no começo: a estrada sai de qualquer direção.
 - A base de pedra da árvore sai. O resto do modelo fica igual.
-- O mosaico acompanha o alinhamento (Aurora e Eclipse).
-- **Assinatura visual do começo de cada ilha:** a semente faz a árvore crescer do chão, as raízes aparecem e o calçamento surge em volta.
+- O mosaico acompanha o alinhamento: metade ouro, metade turquesa em zero; no bem o ouro toma a faixa e acende; no mal ela vira pedra negra com um fio de brasa.
+- **Assinatura visual do começo de cada ilha:** a semente faz a árvore crescer do chão, as raízes aparecem e o calçamento surge em volta. Dura 6 s e um clique pula. O dia só anda depois, e a partida já fica gravada no clique que planta.
+- **A estrada de ladrilho usa a pedra da praça**, com uma fileira de pedras inteiras na beira. A de terra não muda.
 
 **Começar do zero**
 

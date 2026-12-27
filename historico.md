@@ -2,6 +2,16 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Praça nova, rodada 5: o visual (27 dez)
+
+A última da praça. Detalhes e medidas na [ideia 25](ideias/25-praca-nova.md#rodada-5-pronta-27-dez). Só desenho: save e simulação iguais.
+
+- **Começo da ilha:** a árvore cresce, as raízes correm, o calçamento surge e as pilhas aparecem, em 6 s. Um clique pula. Substitui a aparição simples da rodada 4.
+- **Mosaico** que segue o alinhamento, no lugar dos raios de sol e do piso negro que saíram com a base da árvore.
+- **Estrada de ladrilho** com a pedra da praça e uma fileira de pedras inteiras na beira.
+- **Visual:** comparado na nuvem com casas, templo, árvore, grama e terra, de dia e de noite, nos três alinhamentos. A primeira pedra da estrada saiu clara demais e com cantos redondos; foi refeita com a cor e o corte da praça.
+- **Travada:** o único momento pesado do começo, a grade de caminhos, agora roda no baque da semente. O desenho da praça e o do ladrilho entraram no aquecimento.
+
 ## Correções da revisão da rodada 4 (27 dez)
 
 Os dois 🟡 do GPTÉCO, que aprovou até a 80b0083.

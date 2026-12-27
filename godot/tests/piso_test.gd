@@ -188,7 +188,7 @@ func obra_de_ladrilho() -> void:
 	o = c.obras.filter(func(x): return x.tipo == "Estrada")[0]
 	conferir(tudo(v, "pedra") == total and o.pagos.count(true) == pagos and nas_costas("pedra") > 0 and o.piso == "ladrilho", "Abrir com a pedra nas costas: nada some nem vira madeira")
 	construir(v, o)
-	conferir(o not in c.obras and tudo(v, "pedra") == 5 and tudo(v, "madeira") == 6 and not o.modelo.get_child(0).has_node("Beira"), "4 trechos gastam 4 de pedra")
+	conferir(o not in c.obras and tudo(v, "pedra") == 5 and tudo(v, "madeira") == 6 and not o.modelo.get_child(0).has_node("Beira") and o.modelo.get_child(0).get_node("BeiraDePedra").visible, "4 trechos gastam 4 de pedra")
 	fechar()
 
 func recarregar(v):
@@ -297,7 +297,7 @@ func trocar() -> void:
 	conferir(pisos(o).all(func(p): return p == "ladrilho") and not o.has("sobre_terra"), "Fica toda de ladrilho")
 	conferir(vertices(o) == antes and vertices(ruas[1]) == outras[0] and vertices(ruas[2]) == outras[1] and o.vias.map(func(g): return g.map(func(via): return [via.a, via.b, via.nivel])) == trecho, "Traçado, curvas e junções iguais, dela e das vizinhas")
 	var faixa: MeshInstance3D = o.modelo.get_child(0)
-	conferir(faixa.mesh.get_surface_count() == 1 and faixa.get_surface_override_material(0) == c.ladrilho_da_praca() and not faixa.get_node("Beira").visible, "Com o ladrilho da praça e sem a beira de terra")
+	conferir(faixa.mesh.get_surface_count() == 1 and faixa.get_surface_override_material(0) == c.ladrilho_da_praca() and not faixa.get_node("Beira").visible and faixa.get_node("BeiraDePedra").visible, "Com o ladrilho da praça, sem a beira de terra e com a de pedra")
 	# Agora o ladrilho emenda nela.
 	puxar_de(v, LADRILHO, [onde, onde + Vector2(0, -6), onde + Vector2(0, -14)])
 	conferir(c.local_livre, "Trocada, o ladrilho sai dela (%s)" % c.motivo)

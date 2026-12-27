@@ -152,6 +152,9 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | EST-29 | Puxar ladrilho do meio, da ponta ou até uma estrada de terra → vermelho, com o aviso de trocar primeiro. Terra saindo de ladrilho → pode | Auto OK 27/12 (piso_test) | |
 | EST-30 | Trocar sem pedra → "Falta pedra" na placa, e todos seguem andando na terra | Auto OK 27/12 (piso_test) | |
 | EST-31 | Salvar e abrir no meio de uma troca → cada pedaço volta com o piso dele, e a obra continua | Auto OK 27/12 (piso_test) | |
+| EST-32 | Estrada de ladrilho saindo da praça → a mesma pedra, sem emenda | Visual na nuvem 27/12 | |
+| EST-33 | Curva, T e ponta de ladrilho → o desenho casa e a beira é de pedras inteiras | Visual na nuvem 27/12 | |
+| EST-34 | Trocar terra por ladrilho → a beira de terra some e a de pedra aparece quando termina | Auto OK 27/12 (piso_test) | |
 
 ## Aldeões
 
@@ -298,6 +301,13 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | PRA-22 | Plantar encostado na beira da auréola → árvore, praça e as 8 pilhas ali, e todo mundo vem a pé | Auto OK 27/12 (semente_test) | Ver a árvore subindo |
 | PRA-23 | Fechar antes de plantar → abre de novo na semente; plantar, fechar e continuar → a vila no lugar escolhido | Auto OK 27/12 (semente_test) | |
 | PRA-24 | Gente sem casa de noite na praça → sentada no chão, não no ar | Visual na nuvem 27/12 | |
+| PRA-25 | Partida nova, plantar → a semente cai, a árvore cresce, o calçamento surge, as pilhas aparecem e todos se levantam, em uns 6 s | Auto OK 27/12 (semente_test) | Ver se é bonito e se não engasga |
+| PRA-26 | Clicar no meio da cena → pula pro fim, sem pegar nada nem puxar o mapa | Auto OK 27/12 (semente_test) | |
+| PRA-27 | Durante a cena: girar, zoom, Esc, trocar de janela → a câmera obedece, o menu pausa e ela continua de onde parou | Auto OK 27/12 (semente_test) | |
+| PRA-28 | Fechar o jogo no meio da cena e continuar → a vila já de pé, sem repetir | Auto OK 27/12 (semente_test) | |
+| PRA-29 | Alinhamento em zero, bom e mau → faixas ouro e turquesa, ouro aceso, pedra negra com brasa | Visual na nuvem 27/12 | |
+| PRA-30 | Praça de noite, nos três lados → braseiros iluminam as pedras e o mosaico não estoura | Visual na nuvem 27/12 | |
+| PRA-31 | Afastar o zoom todo e girar → praça e estrada não piscam | Medido na nuvem 27/12 | Ver na tela |
 
 ## Milagres
 
