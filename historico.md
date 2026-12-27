@@ -2,6 +2,25 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Aldeões na grama ao lado da rua (27 dez)
+
+Prints do Jean: aldeões indo pro templo pela grama, e seguindo no mesmo rastro depois de uma rua nova bem ao lado.
+
+- **Causa:** na grade de caminhos o templo valia uma caixa de 16,4 m, reta no mundo, com ele girado. As quinas dela tapavam a rua em volta, que o traçado deixa construir (ele confere o lote girado). `rota_pela_rede` voltava vazia e todos iam direto.
+- **Agora:** em célula de rua pronta o prédio só fecha o que é dele de verdade.
+
+| 40 moradores, três dias, três sementes, cena do print | Antes | Agora |
+|---|---:|---:|
+| Passos na grama indo rezar | 33% | 4% |
+| Passos na grama voltando pra casa | 22% | 7% |
+| Passos na grama no passeio | 31% | 26% |
+| Ida até a reza | 24,7 s | 21,9 s |
+| Fé por minuto | 54,9 | 56,6 |
+| Material entregue por minuto | 1,82 | 1,82 |
+
+- **CPU com 300 moradores:** passo médio de 2,9 pra 3,0 ms (dentro da variação entre medidas); cada rota até o templo de 87 pra 56 µs.
+- **`plantio_test`, caso `folga`:** o prazo de 60 s dependia do sorteio (falhava em 4 de 16 sementes na main, 1 de 16 com a correção). Agora 150 s.
+
 ## Praça nova, rodada 2 (26 dez)
 
 Partida nova com a praça redonda no lugar da antiga, a árvore no meio sem a base de pedra e nenhuma rua. Só em jogo novo (mapa 4).

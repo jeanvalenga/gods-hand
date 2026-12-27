@@ -145,6 +145,7 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | EST-22 | Puxar estrada da rua pro gramado, entre casas e em volta delas → verde, sem faixa vermelha solta; confirma, os aldeões constroem e andam nela, sem grama por cima nem estrada no ar. Morro íngreme e barranco alto (mais de 1,4 m) ao lado de casa → continua vermelho, com "Terreno muito inclinado" | Auto OK 25/12 (inclinacao_test) | Print do Jean de 25/12 |
 | EST-23 | Aldeão, criança, idoso e Tutu andando numa estrada bem emendada, longe da praça, com a aba Ofícios aberta → pés à mostra e aura em cima do calçamento | Auto OK 26/12 (calcamento_test, rede) | Print do Jean de 26/12 |
 | EST-24 | Olhar estradas e junções de perto e com o zoom todo afastado, girando a câmera → sem grama furando, sem piscar e sem fresta escura no encontro | Não conferido | A faixa ficou 8 cm mais baixa. O GPTÉCO aprovou a c2dfc16 sem placa de vídeo: piscar só dá pra ver no PC |
+| EST-25 | Templo com uma rua em volta e outra ligando ela à rua das casas → quem vai rezar e quem volta pra casa segue pelas ruas, sem rastro na grama ao lado. Quem busca madeira ou pedra ainda corta reto | Auto OK 27/12 (rua_no_lote_test) | Prints do Jean de 26/12 |
 
 ## Aldeões
 

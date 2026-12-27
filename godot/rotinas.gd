@@ -1078,7 +1078,51 @@ func refazer_bolsoes(lotes: Array) -> void:
 		mapa.set_point_solid(id)
 		rede.set_point_solid(id)
 
-# Um trecho concluído muda só as células da sua faixa. Não libera lotes nem água.
+# Jean, 26 dez (print): aldeões na grama, do lado da rua nova. O lote de `fixos` é uma caixa reta no mundo, e a de um
+# prédio girado avança por cima da rua ao lado (a do templo, uns 2 m em cada quina). A rua ficava cortada na grade, sem
+# rota por ela. Em célula de rua pronta o prédio fecha só o que é dele de verdade, girado e sem folga, a mesma conta
+# que deixa construir a rua ali. No resto do chão continua a caixa.
+func rua_pronta(id: Vector2i) -> bool:
+	for via in vias_da_celula.get(id, []):
+		if via.get("pronta", false):
+			return true
+	return false
+
+func fecha(lote: Rect2, p: Vector2) -> bool:
+	if not vila.tampa(lote, FOLGA_LOTE, p):
+		return false
+	if vila.lote_aberto(lote) or not rua_pronta(Vector2i(p)):
+		return true
+	var dono: Array = vila.construcao.dono_do_lote(lote)
+	# Caixa maior que a do prédio girado não é a dele: fecha inteira.
+	if dono.is_empty() or lote.size.x > dono[1].raio_mundo() * 2.0 * sqrt(2.0) + 0.1:
+		return true
+	return vila.construcao.no_lote_girado(dono[0], dono[1], p, 0.0)
+
+# A rua ficou pronta ou saiu: as células dela dentro da caixa de um prédio abrem ou voltam a fechar.
+func conferir_lotes_da_via(ids: Array[Vector2i], faixa: Rect2) -> void:
+	if ids.is_empty():
+		return
+	var perto_daqui: Array = vila.fixos.filter(func(f: Rect2): return f != vila.fixos[vila.indice_tutu] and f.grow(FOLGA_LOTE).intersects(faixa, true))
+	if perto_daqui.is_empty():
+		return
+	var mudou := false
+	for id in ids:
+		var p := Vector2(id)
+		if bolsoes.has(id) or id in temporarios or vila.relevo.altura_em(p.x, p.y) < 0.8 or not perto_daqui.any(func(f): return cobre(f.grow(FOLGA_LOTE), p)):
+			continue
+		var fechada: bool = perto_daqui.any(func(f): return fecha(f, p))
+		if fechada == mapa.is_point_solid(id):
+			continue
+		mudou = true
+		mapa.set_point_solid(id, fechada)
+		emergencia.set_point_solid(id, fechada)
+		rede.set_point_solid(id, fechada or id not in celulas_rede)
+	if mudou:
+		rede_suja = true
+		refazer_bolsoes([faixa])
+
+# Um trecho concluído muda só as células da sua faixa. Não libera água, nem o que é do prédio.
 func marcar_via(via: Dictionary, remover := false) -> void:
 	if mapa.region.size == Vector2i.ZERO:
 		return
@@ -1086,12 +1130,14 @@ func marcar_via(via: Dictionary, remover := false) -> void:
 	var b: Vector2 = via.b
 	var raio_rede := maxf(via.raio, RAIO_MINIMO_REDE)
 	var faixa := Rect2(a, Vector2.ZERO).expand(b).grow(raio_rede)
+	var ids: Array[Vector2i] = []
 	for x in range(ceili(faixa.position.x), floori(faixa.end.x) + 1):
 		for z in range(ceili(faixa.position.y), floori(faixa.end.y) + 1):
 			var p := Vector2(x, z)
 			var distancia := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
 			if mapa.is_in_bounds(x, z) and distancia <= raio_rede:
 				var id := Vector2i(x,z)
+				ids.append(id)
 				if remover:
 					remover_cobertura(id,via)
 					continue
@@ -1100,6 +1146,8 @@ func marcar_via(via: Dictionary, remover := false) -> void:
 					lista.append(via)
 				aplicar_peso(id,distancia,via.raio)
 				abrir_rede(id)
+	if via.get("pronta", false):
+		conferir_lotes_da_via(ids, faixa)
 
 func aplicar_peso(id: Vector2i, distancia: float, raio: float) -> void:
 	if distancia <= raio:
@@ -1150,7 +1198,7 @@ func liberar_lote(lote: Rect2) -> void:
 			var fixo: bool = solo == null or solo.y < 0.8
 			var largo := fixo
 			for outro in vizinhos:
-				fixo = fixo or vila.tampa(outro, FOLGA_LOTE, p)
+				fixo = fixo or fecha(outro, p)
 				largo = largo or vila.tampa(outro, vila.tutu.RAIO, p)
 			vila.tutu.mapa.set_point_solid(id,largo)
 			if not cobre(pessoas,p):
@@ -1193,7 +1241,7 @@ func marcar(lote: Rect2) -> void:
 	var aberto: bool = vila.lote_aberto(lote)
 	for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
 		for z in range(ceili(margem.position.y), floori(margem.end.y)+1):
-			if aberto and not vila.tampa(lote, FOLGA_LOTE, Vector2(x, z)):
+			if (aberto or rua_pronta(Vector2i(x, z))) and not fecha(lote, Vector2(x, z)):
 				continue
 			temporarios.erase(Vector2i(x,z))
 			bolsoes.erase(Vector2i(x,z))
@@ -1241,7 +1289,9 @@ func esvaziar_lotes() -> void:
 			# Dentro de casa, entrando nela, na mão, com o Tutu ou no ar: não está no chão do lote.
 			if m.estado in ["em_casa", "entrar"] or m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos:
 				continue
-			if not no_lote_da_obra(obra, plano(m.corpo.position), FOLGA_LOTE):
+			# Na rua ao lado vale a mesma conta da grade: só está no lote quem está dentro dele.
+			var aqui := plano(m.corpo.position)
+			if not no_lote_da_obra(obra, aqui, 0.0 if rua_pronta(Vector2i(aqui.round())) else FOLGA_LOTE):
 				continue
 			ocupado = true
 			# Caído, cambaleando, pegando fogo, fugindo ou já de saída: termina primeiro (tudo isso acaba sozinho).
