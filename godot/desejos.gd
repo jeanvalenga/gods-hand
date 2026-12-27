@@ -557,6 +557,10 @@ func escurecer(dt: float) -> void:
 	Eclipse.escurecer(no, mal)
 	Aurora.clarear(no, bem)
 	Aurora.equilibrar(no, lado)
+	if v.calcada:
+		var piso: ShaderMaterial = v.calcada.get_node("Piso").material_override
+		piso.set_shader_parameter("mal", mal)
+		piso.set_shader_parameter("bem", bem)
 	refazer = true
 	for nome in materiais:
 		materiais[nome].set_shader_parameter("mal", mal)
