@@ -128,7 +128,7 @@ func testar_comeco() -> void:
 	var v = await ilha()
 	var f = v.familias
 	v.oficios.repartir()
-	conferir(v.oficios.contar() == {"": 5, "agricultor": 3, "lenhador": 3, "construtor": 3, "reprodutor": 2}, "Partida nova: 3 de cada, 2 reprodutores e 5 livres")
+	conferir(v.oficios.contar() == {"": 5, "agricultor": 3, "lenhador": 3, "construtor": 3, "pedreiro": 0, "reprodutor": 2}, "Partida nova: 3 de cada, 2 reprodutores e 5 livres")
 	var ids := {}
 	for m in v.rotinas.moradores:
 		ids[m.id] = true

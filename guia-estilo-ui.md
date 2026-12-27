@@ -39,6 +39,7 @@ Parte das cores que já existem no jogo. A lista toda mora num arquivo só (o te
 | Alerta (crises, laranja) | Fogo | `e8833a` | novo; texto em Fogo claro `ffc08a` (4D) |
 | Calor, tirano, Engenharia | Telha | `c9774a` | novo, das telhas |
 | Essência Divina | Centelha | `cdbbff` com brilho | novo |
+| Pedreiro (aura e painel) | Rocha | `aeb6c6` | novo, 26 dez |
 | Tutu (cartão, aprendizado) | Pelo | `f0a050` | novo, cor do gato |
 | Página do Livro (fundo) | Pergaminho | `f3e6c8` | novo |
 | Texto na página | Sépia | `3a2a1c` | novo |

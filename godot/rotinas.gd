@@ -10,7 +10,7 @@ class Morador:
 	var corpo: Node3D
 	# Entrada da casa onde mora (R13). Nulo: sem casa, descansa na praça.
 	var casa: Node3D
-	# 4A: "" (livre), "agricultor", "lenhador", "construtor" ou "reprodutor" (oficios.gd). `tipo` é só o material da tarefa atual.
+	# 4A: "" (livre), "agricultor", "lenhador", "construtor", "pedreiro" ou "reprodutor" (oficios.gd). `tipo` é só o material da tarefa atual.
 	var oficio := ""
 	var campo_preferido: RefCounted
 	# 4B (familias.gd): data de nascimento no tempo da simulação; criança não trabalha. `filho`: cresceu na casa onde
@@ -1667,6 +1667,7 @@ func distribuir() -> void:
 	if not equipes[Oficios.LENHADOR].is_empty():
 		buscar_troncos(equipes[Oficios.LENHADOR], false)
 		cortar_arvores(equipes[Oficios.LENHADOR], 1000)
+	quebrar_pedra(equipes[Oficios.PEDREIRO])
 	# 4F: o idoso à toa só junta pilha solta e traz o trigo de socorro.
 	var ajudantes: Array[Morador] = []
 	var idosos: Array[Morador] = []
@@ -1689,7 +1690,8 @@ func distribuir() -> void:
 	for tipo in tipos:
 		recolher_pilhas(ajudantes, tipo)
 		recolher_pilhas(idosos, tipo)
-	buscar_pedra(ajudantes)
+	if falta_pedreiro():
+		buscar_pedra(ajudantes)
 	if corte_raro and cortar_arvores(ajudantes, 1) > 0:
 		proximo_corte_raro = relogio + DESCANSO_DO_CORTE_RARO
 	if falta_tentar:
@@ -1826,6 +1828,27 @@ func ir_a_fonte(gente: Array[Morador], fontes: Array[Node3D], voltas: Dictionary
 	elif tentativas.get(alvo.get_instance_id(), {rodadas = 0}).rodadas > 0:
 		falta_tentar = true
 	return [escolhido, alvo]
+
+# O serviço do pedreiro (Jean, 26 dez): a pedra em pilha primeiro, depois as pedras soltas da ilha.
+func quebrar_pedra(gente: Array[Morador]) -> void:
+	recolher_pilhas(gente, "pedra")
+	buscar_pedra(gente)
+
+# O livre só busca pedra quando falta pedreiro: a vila não tem nenhum, ou os que tem não dão conta do que as obras ainda
+# esperam e da reserva. Sem a reserva, dar o ofício ao primeiro deixaria a vila com menos pedra do que antes.
+const RESERVA_DE_PEDRA := 12
+
+func falta_pedreiro() -> bool:
+	if not moradores.any(func(m): return m.oficio == Oficios.PEDREIRO):
+		return true
+	var pedem := RESERVA_DE_PEDRA
+	for obra in vila.construcao.obras:
+		if obra.has("custo"):
+			pedem += obra.custo.get("pedra", 0) - obra.entregue.get("pedra", 0)
+	for m in moradores:
+		if m.frete.get("retirado", false) and m.frete.tipo == "pedra":
+			pedem -= m.frete.qtd
+	return pedem > vila.armazens.total("pedra")
 
 func buscar_pedra(gente: Array[Morador]) -> void:
 	if gente.is_empty() or espaco_pedra <= 0:
@@ -2892,6 +2915,7 @@ func atualizar(dt: float) -> void:
 		realojar()
 	atualizar_valvula(dt)
 	vila.familias.atualizar(dt)
+	vila.oficios.automatico.atualizar(dt)
 	vila.sono.atualizar(dt)
 	vila.desejos.atualizar(dt)
 	if relogio >= proxima_rodada:
@@ -3190,7 +3214,7 @@ func mostrar_detalhe(cursor: Vector2) -> void:
 	var em_cima := painel.visible and painel.get_global_rect().has_point(cursor)
 	if em_cima:
 		var n: Dictionary = vila.oficios.contar()
-		detalhe.text = texto_populacao() + "\n" + tr("PAINEL_OFICIOS") % [n[Oficios.AGRICULTOR], n[Oficios.LENHADOR], n[Oficios.CONSTRUTOR], n[Oficios.REPRODUTOR], n[Oficios.LIVRE]] + "\n" + vila.celeiros.texto_da_cobertura()
+		detalhe.text = texto_populacao() + "\n" + tr("PAINEL_OFICIOS") % [n[Oficios.AGRICULTOR], n[Oficios.LENHADOR], n[Oficios.CONSTRUTOR], n[Oficios.PEDREIRO], n[Oficios.REPRODUTOR], n[Oficios.LIVRE]] + "\n" + vila.celeiros.texto_da_cobertura()
 		var acima: Label = aviso if aviso.visible else painel
 		detalhe.position = acima.position + Vector2(0, acima.get_combined_minimum_size().y + 6)
 	detalhe.visible = em_cima

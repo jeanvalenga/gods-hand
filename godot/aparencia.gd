@@ -147,7 +147,7 @@ static func ossos_de(skin: Skin) -> Dictionary:
 		ossos[String(skin.get_bind_name(i))] = i
 	return ossos
 
-# 0 sem chapéu, 1 palha, 2 boné, 3 gorro. Troca o que estava na cabeça.
+# 0 sem chapéu, 1 palha, 2 boné, 3 gorro, 4 lenço amarrado. Troca o que estava na cabeça.
 static func vestir(corpo: Node3D, estilo: int) -> void:
 	if corpo.get_meta("estilo", 0) != 0:
 		for encaixe in corpo.find_children("Chapeu", "BoneAttachment3D", true, false):
@@ -200,6 +200,25 @@ static func chapeu(corpo: Node3D, esqueleto: Skeleton3D, estilo: int) -> void:
 		parte(topo, cilindro(0.82,0.86,0.07), "d8b86a", Vector3(0,0.58,0.04))
 		parte(topo, cilindro(0.4,0.46,0.42), "d8b86a", Vector3(0,0.8,0.02))
 		parte(topo, cilindro(0.47,0.47,0.1), "8a3a2a", Vector3(0,0.64,0.02))
+		return
+	if estilo == 4:
+		# Lenço do pedreiro: pano justo na cabeça, faixa na testa e o nó atrás com duas pontas.
+		if not pecas.has("lenco"):
+			pecas.lenco = SphereMesh.new()
+			pecas.lenco.is_hemisphere = true
+			pecas.lenco.radial_segments = 14
+			pecas.lenco.rings = 6
+			pecas.lenco.radius = 0.53
+			pecas.lenco.height = 0.44
+		parte(topo, pecas.lenco, "6d7a8c", Vector3(0,0.50,-0.02))
+		topo.get_child(0).scale = Vector3(1,1,1.08)
+		parte(topo, cilindro(0.535,0.545,0.13), "4d586a", Vector3(0,0.50,-0.02))
+		topo.get_child(1).scale = Vector3(1,1,1.08)
+		parte(topo, cilindro(0.09,0.09,0.16), "4d586a", Vector3(0,0.47,-0.62))
+		topo.get_child(2).rotation.z = PI / 2
+		for lado in [-1.0, 1.0]:
+			parte(topo, cilindro(0.05,0.14,0.36), "4d586a", Vector3(0.09 * lado,0.30,-0.66))
+			topo.get_child(topo.get_child_count() - 1).rotation = Vector3(-0.25, 0, 0.30 * lado)
 		return
 	var bone := estilo == 2
 	if not pecas.has(bone):

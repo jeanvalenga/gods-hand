@@ -34,6 +34,8 @@ var campo_verde_dado := false
 # 4A: trigo que os livres já trouxeram nesta crise de comida (-1 sem crise). A crise começa com a comida em zero
 # e só acaba com 10 min guardados, para a ajuda não virar rotina.
 var socorro := -1
+# A proporção de ofícios que a vila segue sozinha (automatico.gd). Vazio: ainda não liberada.
+var automatico := {}
 
 func _init(identificador := ID_DO_JOGADOR, de_quem := DONO_JOGADOR, nome_da_cidade := NOME_PADRAO) -> void:
 	id = identificador
@@ -58,6 +60,8 @@ func dados() -> Dictionary:
 		d.praca = praca.dados()
 	if socorro >= 0:
 		d.socorro = socorro
+	if not automatico.is_empty():
+		d.automatico = automatico.duplicate(true)
 	return d
 
 func carregar(d: Dictionary) -> void:
@@ -69,6 +73,7 @@ func carregar(d: Dictionary) -> void:
 	nascimento = d.get("nascimento", 12.0)
 	demolidos = d.get("demolidos", []).duplicate()
 	socorro = d.get("socorro", -1)
+	automatico = d.get("automatico", {}).duplicate(true)
 	# Save de antes da 3E: quem já tem campo pronto (os da 3C guardavam os do mapa à parte) já usou o dele.
 	campo_verde_dado = d.get("campo_verde_dado", d.has("campos_iniciais") \
 		or d.get("obras", []).any(func(o): return o.has("campo")))

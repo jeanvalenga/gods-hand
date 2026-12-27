@@ -393,6 +393,7 @@ func abrir() -> void:
 		if FileAccess.file_exists(caminho):
 			# Não deu para ler: guarda antes de a partida nova gravar por cima.
 			DirAccess.copy_absolute(caminho, caminho + ".invalido")
+		vila.espalhar_pedras()
 		vila.realocar_fontes()
 		if teste_madeira:
 			vila.rotinas.estoque.madeira = 999

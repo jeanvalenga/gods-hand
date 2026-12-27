@@ -222,8 +222,41 @@ func testar() -> void:
 		pior = maxi(pior, Time.get_ticks_usec() - t)
 	conferir(varias.all(func(n): return n not in v.voos) and v.arvores.corpos.is_empty() and v.arvores.obstaculos == null, "%d pedras juntas param e não sobra corpo (pior passo %.1f ms)" % [varias.size(), pior / 1000.0])
 	v.free()
+	await testar_a_mais()
 	if sucesso:
 		print("TUDO OK")
 	else:
 		push_error("Falha na suíte da pedra")
 	quit(0 if sucesso else 1)
+
+# Partida nova com o dobro de pedras (Jean, 26 dez): em chão livre, com caminho e longe da praça. Save antigo fica como era.
+func testar_a_mais() -> void:
+	var v = await ilha()
+	v.queue_free()
+	await process_frame
+	v = preload("res://avora.tscn").instantiate()
+	v.mapa = v.MAPA_ATUAL
+	root.add_child(v)
+	v.set_physics_process(false)
+	v.som.button_pressed = true
+	await physics_frame
+	await physics_frame
+	v.rotinas.preparar_mapa()
+	var antigo := Arquivo.capturar(v)
+	v.espalhar_pedras()
+	var antes := {}
+	for n in pedras(v):
+		antes[n] = n.position
+	v.realocar_fontes()
+	var todas := pedras(v)
+	var novas := todas.slice(6)
+	conferir(todas.size() == 12 and todas.all(func(n): return v.rotinas.reservas[n] == 20), "Partida nova: 12 pedras de 20 (%d)" % todas.size())
+	conferir(novas.all(func(n): return n.position == antes[n] and v.chao_de_arvore(n.position, n) and v.rotinas.posto_acessivel(v.rotinas.plano(n.position))), "As novas ficam em chão livre, com caminho")
+	conferir(novas.all(func(n): return v.rotinas.plano(n.position).distance_to(v.cidade.praca.centro) >= 38.0 and not v.construcao.ligado(v.rotinas.plano(n.position), true)), "Longe da praça e fora das ruas")
+	conferir(novas.all(func(n): return absf(meio(v, n).y - v.solo_em(n.position).y) < 1.0), "Apoiadas no chão")
+	var novo := Arquivo.capturar(v)
+	Arquivo.restaurar(v, antigo)
+	conferir(pedras(v).size() == 6, "Save de antes continua com as seis")
+	Arquivo.restaurar(v, novo)
+	conferir(pedras(v).size() == 12, "E o novo volta com as doze")
+	v.free()

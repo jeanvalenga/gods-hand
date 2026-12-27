@@ -451,6 +451,10 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | OFI-16 | `Testar-desempenho.cmd` com 300 e 1.000 → comparar com as tabelas de 23/12 | Não conferido | Uma vez no fim da Fase 4 |
 | OFI-19 | Soltar um aldeão em cima de uma árvore sozinha, apontando a copa ou o pé, também na beira da rua → vira lenhador | Auto OK 23/12 (oficios_test) | Pedido do Jean de 23/12 |
 | OFI-20 | Mural, aba Ofícios → só quantos há de cada, sem +, e diz onde trocar. Trocar de aba não faz o painel pular | Auto OK 26/12 (oficios_test) | O + mora na Casa de Ofícios desde 26/12 |
+| OFI-21 | Soltar um aldeão, com a mão parada, em cima de uma pedra ou ao lado dela → vira pedreiro, ganha lenço na cabeça e quebra pedra; arremessar nela não dá ofício | Auto OK 26/12 (oficios_test) | Conferir a prévia e o lenço na tela |
+| OFI-22 | Vila com um ou dois pedreiros → os livres param de buscar pedra; obra pedindo pedra que não há → eles ajudam | Auto OK 26/12 (oficios_test) | |
+| OFI-23 | Aura do pedreiro (aba Ofícios aberta ou ele na mão) → hexágono cinza, legível na grama e na praça | Imagem da nuvem OK | Conferir na tela |
+| OFI-24 | Partida nova → 12 pedras na ilha, umas perto de cada lado da vila; save antigo continua com as dele | Auto OK 26/12 (pedra_test) | |
 
 ## Idade, sexo e moradia (Fase 4 · 4B, 23/12)
 
@@ -582,6 +586,9 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ESS-10 | Demolir a Casa com o painel aberto → fecha; dá pra erguer outra sem pagar Essência | Auto OK 26/12 (essencia_test) | |
 | ESS-11 | Salvar e abrir → mesma Essência, marcos e conhecimento; nada paga de novo | Auto OK 26/12 (essencia_test) | |
 | ESS-12 | Abrir save de antes de 26/12 → recebe uma vez os marcos já cumpridos, num recado só | Auto OK 26/12 (essencia_test) | Conferir numa cópia do save do Jean |
+| ESS-13 | Chegar a 200 moradores com a Casa de Ofícios de pé → recado, e o painel ganha a aba Automático, desligada, com a proporção de agora | Auto OK 26/12 (essencia_test) | |
+| ESS-14 | Mudar as proporções e ligar → em menos de um minuto os livres viram o que falta; quem já tinha ofício continua; reprodutor não muda | Auto OK 26/12 (essencia_test) | Sentir se a vila se ajeita bem |
+| ESS-15 | Com ele ligado, uma criança cresce → assume o ofício que mais falta. Demolir a Casa → para; refazer → volta com a mesma proporção | Auto OK 26/12 (essencia_test) | |
 
 ## Alinhamento (4B.1, 23/12)
 

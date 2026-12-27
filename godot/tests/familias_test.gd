@@ -264,7 +264,7 @@ func testar_mao_e_painel() -> void:
 	v.segurado = null
 	v.oficios.soltar(m.corpo, arvore)
 	conferir(m.oficio == "" and not m.recem, "Soltar em lugar de trabalho não dá ofício")
-	conferir(v.oficios.contar() == {"": 5, "agricultor": 3, "lenhador": 3, "construtor": 3, "reprodutor": 2}, "Criança não entra nos contadores")
+	conferir(v.oficios.contar() == {"": 5, "agricultor": 3, "lenhador": 3, "construtor": 3, "pedreiro": 0, "reprodutor": 2}, "Criança não entra nos contadores")
 	v.oficios.painel.abrir()
 	conferir(v.oficios.painel.dados.criancas.text == "1" and v.oficios.painel.numeros[""].text == "5", "O painel mostra as crianças à parte")
 	# + com só crianças livres: explica, não pega criança.
