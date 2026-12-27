@@ -306,6 +306,9 @@ func fechar() -> void:
 	partida.fechar_menu()
 
 func salvar(espaco: int) -> void:
+	if partida.vila.esperando:
+		aviso.text = tr("SEM_NADA_PRA_SALVAR")
+		return
 	var caminho: String = partida.caminho_do_espaco(espaco)
 	if not Arquivo.ler(caminho).is_empty():
 		espaco_a_sobrescrever = espaco

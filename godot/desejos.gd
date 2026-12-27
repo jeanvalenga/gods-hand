@@ -441,11 +441,10 @@ const BRASEIRO := 0.5
 var sem_base := false
 
 func criar(lugar: Vector3) -> void:
-	sem_base = lugar.is_finite() and v.cidade.praca.raio > 0.0
+	sem_base = v.cidade.praca.raio > 0.0
 	no = Modelo.criar()
 	if sem_base:
 		Modelo.tirar_base(no)
-		lugar.y -= DESCE
 	Eclipse.vestir(no)
 	Aurora.vestir(no)
 	v.add_child(no)
@@ -458,12 +457,18 @@ func criar(lugar: Vector3) -> void:
 		enfeite.material_override = materiais[nome]
 		enfeite.hide()
 	Modelo.estado(no, 0.0, 0.0)
+	no.hide()
 	if lugar.is_finite():
-		no.position = lugar
-		colocada = true
-		v.fixos.append(lote())
-	else:
-		no.hide()
+		por_na_praca(lugar)
+
+# De pé no meio da praça, com o lote dela. Partida nova: só depois de a semente ser plantada (avora.fundar).
+func por_na_praca(lugar: Vector3) -> void:
+	no.position = lugar + Vector3.DOWN * (DESCE if sem_base else 0.0)
+	no.show()
+	colocada = true
+	v.fixos.append(lote())
+	noite = -1.0
+	refazer = true
 
 func lote(meio := MEIO_LOTE_SEM_BASE if sem_base else MEIO_LOTE) -> Rect2:
 	return Rect2(no.position.x - meio, no.position.z - meio, 2.0 * meio, 2.0 * meio)

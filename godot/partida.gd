@@ -101,6 +101,9 @@ func montar_vila() -> void:
 	var dados := dados_pendentes if not dados_pendentes.is_empty() else Arquivo.ler(caminho)
 	vila.mapa = Arquivo.mapa_de(dados)
 	vila.praca_salva = Arquivo.praca_de(dados)
+	# Sem save, a partida nova espera o jogador plantar a semente. Nada é gravado antes disso.
+	vila.esperando = dados.is_empty()
+	vila.plantou.connect(salvar_ja)
 	vila.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(vila)
 	move_child(vila, 0)
@@ -193,13 +196,15 @@ func dados_da_partida() -> Dictionary:
 	return Arquivo.capturar(vila)
 
 func salvar_espaco(espaco: int) -> bool:
+	if vila.esperando:
+		return false
 	var ok := Arquivo.gravar(caminho_do_espaco(espaco), dados_da_partida())
 	if ok:
 		tempo_salvo = vila.tempo
 	return ok
 
 func progresso_sem_salvar() -> bool:
-	return iniciado and vila.tempo - tempo_salvo > 0.5
+	return iniciado and not vila.esperando and vila.tempo - tempo_salvo > 0.5
 
 # Carregar troca a ilha inteira por uma nova, lida do arquivo escolhido, e continua o jogo.
 func carregar(arquivo: String) -> bool:
@@ -394,10 +399,13 @@ func abrir() -> void:
 			# Não deu para ler: guarda antes de a partida nova gravar por cima.
 			DirAccess.copy_absolute(caminho, caminho + ".invalido")
 		vila.espalhar_pedras()
-		vila.realocar_fontes()
-		if vila.do_zero():
-			vila.dar_kit()
+		if vila.esperando:
 			vila.povoar_do_zero()
+		else:
+			vila.realocar_fontes()
+			if vila.do_zero():
+				vila.dar_kit()
+				vila.povoar_do_zero()
 		if teste_madeira:
 			vila.rotinas.estoque.madeira = 999
 		for i in range(vila.rotinas.moradores.size(),16):
@@ -409,6 +417,10 @@ func abrir() -> void:
 		# 4B: 8 homens e 8 mulheres adultos. 4A e 4C: 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores e 5 livres.
 		vila.familias.repartir()
 		vila.oficios.repartir()
+		if vila.esperando:
+			vila.semente.comecar()
+			if vila.plantar_em != null:
+				vila.semente.plantar(vila.plantar_em)
 	# Só um aviso curto quando o save não abriu; o objetivo fica no painel de missões.
 	resumo.text = tr("SAVE_INVALIDO") if d.is_empty() and FileAccess.file_exists(caminho) else ""
 	resumo.visible = not resumo.text.is_empty()
@@ -426,6 +438,12 @@ var passeio: Array[Node3D] = []
 var relogio_menu := 0.0
 
 func mostrar_praca(dt: float) -> void:
+	if vila.esperando:
+		# Ainda sem praça: a ilha vista de longe, com a gente sentada em volta do lugar.
+		relogio_menu += dt
+		var meio: Vector3 = vila.centro_da_praca()
+		vila.camera.look_at_from_position(meio + Vector3(52, 30, 17).rotated(Vector3.UP, relogio_menu * 0.045), meio)
+		return
 	if passeio.is_empty():
 		for i in 5:
 			var pessoa: Node3D = vila.ALDEAO.instantiate()
@@ -461,7 +479,7 @@ func tirar_figurantes() -> void:
 	passeio.clear()
 
 func comecar() -> void:
-	if not passeio.is_empty():
+	if not passeio.is_empty() or vila.esperando:
 		tirar_figurantes()
 		vila.atualizar_camera()
 	iniciado = true
@@ -479,8 +497,13 @@ func reiniciar() -> void:
 	iniciado = false
 	get_tree().reload_current_scene()
 
+func salvar_ja() -> void:
+	intervalo = 0.0
+	salvar()
+	atualizar_hud()
+
 func salvar() -> void:
-	if not iniciado or falhou:
+	if not iniciado or falhou or vila.esperando:
 		return
 	var gravou := Arquivo.gravar(caminho, dados_da_partida())
 	if gravou:
@@ -568,4 +591,6 @@ func atualizar_hud() -> void:
 			salvar()
 	r.porte = tr(["META_ALDEIA","META_VILA","META_CIDADE"][nivel]) % ([p, CIDADE_MORADORES, com_casa(), CIDADE_COM_CASA] if nivel == 1 else p)
 	meta.text = vila.objetivos()
+	# Os atalhos são da vila: com a semente na mão nenhum deles vale.
+	atalhos.visible = not vila.esperando
 	r.atualizar_painel()

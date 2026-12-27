@@ -1,5 +1,6 @@
 shader_type spatial;
 #include "chao_cor.gdshaderinc"
+#include "aureola.gdshaderinc"
 
 // Grama, terra, areia e rocha misturadas pela inclinação, pela altura e pela pintura original da ilha.
 varying vec3 mundo;
@@ -42,4 +43,7 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.08;
+	if (aureola.w > 0.0) {
+		EMISSION = luz_da_aureola(mundo.xz);
+	}
 }

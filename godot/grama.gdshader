@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "chao_cor.gdshaderinc"
+#include "aureola.gdshaderinc"
 
 // Um mesmo canteiro de tufos serve para a ilha inteira: a altura, a pintura e a máscara do lugar vêm de
 // texturas. Aplainar o chão ou construir só muda um pedaço da textura, sem refazer malha.
@@ -14,8 +15,11 @@ uniform float some_em = 80.0;
 // Flores: a cor vem da malha e da instância. Moitas: poucas, com densidade própria e folha mais escura.
 uniform float colorido = 0.0;
 uniform float moita = 0.0;
+// A prévia da praça na mão (semente.gd): centro x, centro z e raio. A grama some debaixo dela e volta quando ela anda.
+uniform vec3 previa = vec3(0.0);
 varying vec3 tom;
 varying vec3 normal_da_vista;
+varying vec3 luz;
 
 void vertex() {
 	vec2 lugar = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz;
@@ -36,6 +40,7 @@ void vertex() {
 	float denso = mix(smoothstep(0.18, 0.62, m.g), smoothstep(0.60, 0.72, grupo), max(colorido, moita));
 	float natural = step(cabe, denso) * step(2.3, y) * step(inclinado, 0.62) * step(marrom, 0.55) * step(y, 24.0);
 	float vivo = max(natural, step(cabe, -0.5)) * step(0.6, textureLod(mascara, uv, 0.0).r);
+	vivo *= step(previa.z, distance(lugar, previa.xy) + 0.001);
 	float longe = distance(CAMERA_POSITION_WORLD, vec3(lugar.x, y, lugar.y));
 	float tamanho = vivo * smoothstep(some_em, some_em * 0.62, longe) * mix(0.72, 1.22, m.r);
 	float ponta = UV.y;
@@ -50,6 +55,7 @@ void vertex() {
 	normal_da_vista = (VIEW_MATRIX * vec4(normalize(vec3(-dx, 1.64, -dz)), 0.0)).xyz;
 	vec3 chao = cor_da_grama(lugar, secura(pintada), grande, m.g);
 	vec3 folha = chao * mix(vec3(0.72), mix(vec3(1.5), vec3(0.75, 0.95, 0.80), moita), ponta) * mix(0.85, 1.2, INSTANCE_CUSTOM.y);
+	luz = aureola.w > 0.0 ? luz_da_aureola(lugar) * mix(0.55, 1.0, ponta) : vec3(0.0);
 	tom = mix(folha, pow(max(COLOR.rgb, vec3(0.0)), vec3(1.4)), UV.x * colorido);
 }
 
@@ -58,4 +64,5 @@ void fragment() {
 	NORMAL = normalize(normal_da_vista);
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.05;
+	EMISSION = luz;
 }

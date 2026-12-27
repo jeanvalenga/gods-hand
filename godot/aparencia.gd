@@ -90,6 +90,57 @@ static func aplicar(corpo: Node3D, variante: int, chapeu_fixo := -1) -> void:
 	player.play("Man_Idle")
 	player.seek(sorte.randf_range(0, 2), true)
 
+# O clipe de sentar é o de uma cadeira, e não há cadeira: na praça e em volta da auréola todo mundo parecia sentado no ar
+# (rodada 4 da praça nova). O corpo desce até o chão, os joelhos sobem e os pés vão pra frente. O clipe começa em pé e
+# repete a cada 8 s: o começo dele fica com a pose já sentada, senão a pessoa levantava e sentava de novo a cada volta.
+const JA_SENTADO := 0.5
+const DESCE_SENTADO := 0.96
+const COXA := 20.0
+const CANELA := -69.0
+const PE_SENTADO := Vector3(0.30, 0.054, 1.28)
+
+static func sentar_no_chao(player: AnimationPlayer) -> void:
+	var clipe := player.get_animation("Man_Sitting")
+	for t in clipe.get_track_count():
+		var sentado: Variant = clipe.position_track_interpolate(t, JA_SENTADO) if clipe.track_get_type(t) == Animation.TYPE_POSITION_3D else clipe.rotation_track_interpolate(t, JA_SENTADO)
+		for k in clipe.track_get_key_count(t):
+			if clipe.track_get_key_time(t, k) < JA_SENTADO:
+				clipe.track_set_key_value(t, k, sentado)
+	var ossos: Skeleton3D = player.get_node(player.root_node).find_children("*", "Skeleton3D", true, false)[0]
+	# As contas são no espaço do modelo (Y pra cima, Z pra frente), nas medidas do glb.
+	var no_modelo := Transform3D()
+	var no: Node = ossos
+	while no != player.get_parent():
+		if no is Node3D:
+			no_modelo = no.transform * no_modelo
+		no = no.get_parent()
+	var do_modelo := no_modelo.affine_inverse()
+	var raiz := ossos.get_bone_rest(0)
+	var trilha := func(osso: String, tipo: int) -> int:
+		for t in clipe.get_track_count():
+			if clipe.track_get_type(t) == tipo and clipe.track_get_path(t).get_concatenated_subnames() == osso:
+				return t
+		return -1
+	var no_osso := func(d: Vector3) -> Vector3: return raiz.basis.inverse() * (do_modelo.basis * d)
+	var corpo: int = trilha.call("Body", Animation.TYPE_POSITION_3D)
+	for k in clipe.track_get_key_count(corpo):
+		clipe.track_set_key_value(corpo, k, clipe.track_get_key_value(corpo, k) + no_osso.call(Vector3.DOWN * DESCE_SENTADO))
+	var eixo := do_modelo.basis.orthonormalized() * Vector3.RIGHT
+	var tronco := raiz.basis.get_rotation_quaternion() * (clipe.track_get_key_value(trilha.call("Body", Animation.TYPE_ROTATION_3D), 0) as Quaternion)
+	for lado in [".L", ".R"]:
+		var coxa: int = trilha.call("UpperLeg" + lado, Animation.TYPE_ROTATION_3D)
+		var canela: int = trilha.call("LowerLeg" + lado, Animation.TYPE_ROTATION_3D)
+		var coxa_antes: Quaternion = tronco * (clipe.track_get_key_value(coxa, 0) as Quaternion)
+		var canela_antes: Quaternion = coxa_antes * (clipe.track_get_key_value(canela, 0) as Quaternion)
+		var coxa_nova := Quaternion(eixo, deg_to_rad(-COXA)) * coxa_antes
+		var canela_nova := Quaternion(eixo, deg_to_rad(CANELA)) * canela_antes
+		for par in [[coxa, tronco.inverse() * coxa_nova], [canela, coxa_nova.inverse() * canela_nova]]:
+			while clipe.track_get_key_count(par[0]) > 1:
+				clipe.track_remove_key(par[0], 1)
+			clipe.track_set_key_value(par[0], 0, par[1])
+		var pe: int = trilha.call("Foot" + lado, Animation.TYPE_POSITION_3D)
+		clipe.track_set_key_value(pe, 0, no_osso.call(PE_SENTADO * Vector3(1.0 if lado == ".L" else -1.0, 1, 1)))
+
 # As mãos novas são uma peça só, presa na palma: as trilhas dos dedos e dos alvos dos joelhos não mexem em nada, e o
 # processador fazia essa conta por pessoa em todo quadro. Os clipes são divididos por todos; sai uma vez só.
 const SEM_USO := ["MiddleHand", "Fingers", "Thumb1", "Thumb2", "PoleTarget"]
@@ -99,6 +150,7 @@ static func aliviar(player: AnimationPlayer) -> void:
 	if aliviado:
 		return
 	aliviado = true
+	sentar_no_chao(player)
 	for nome in player.get_animation_list():
 		var clipe := player.get_animation(nome)
 		for i in range(clipe.get_track_count() - 1, -1, -1):

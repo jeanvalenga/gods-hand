@@ -21,6 +21,11 @@ const LADOS := 48
 const MAPA_DA_REDONDA := 4
 const RAIO_DA_NOVA := 9.0
 
+# Rodada 4: onde a semente pode ser plantada (Jean, 26 e 27 dez), um círculo no meio da ilha. A praça tem de caber
+# inteira nele, então a árvore anda até 11 m pra cada lado do meio. Ilha nova põe a dela, e só entra no jogo se todos os
+# pontos passarem na semente_test.
+const REGIAO := {centro = CENTRO_DO_MAPA, raio = 20.0}
+
 var centro := CENTRO_DO_MAPA
 var giro := GIRO_DO_MAPA
 # No plano da praça: o retângulo da quadrada, ou a caixa do círculo.
@@ -57,7 +62,7 @@ static func valida(d: Variant) -> bool:
 		and d.get("giro") is float and is_finite(d.giro) and d.get("raio") is float and d.raio >= 6.0 and d.raio <= 20.0
 
 # A praça cabe ali? O chão inteiro dela na ilha, longe da água e sem barranco. `altura`: (x, z) -> metros. Serve pro
-# save (GPTÉCO, 26 dez: um centro sem terreno passava) e, na rodada 4, pra região de plantar.
+# save (GPTÉCO, 26 dez: um centro sem terreno passava) e pra semente (rodada 4).
 const DESNIVEL := 1.5
 const CHAO_MINIMO := 1.9
 
@@ -71,6 +76,22 @@ static func cabe(onde: Vector2, de_raio: float, altura: Callable) -> bool:
 			menor = minf(menor, y)
 			maior = maxf(maior, y)
 	return menor >= CHAO_MINIMO and maior - menor <= DESNIVEL
+
+# A praça daqui fica inteira na região de plantar?
+static func na_regiao(onde: Vector2, de_raio := RAIO_DA_NOVA) -> bool:
+	return onde.distance_to(REGIAO.centro) + de_raio <= REGIAO.raio + 0.001
+
+# A altura do chão aplainado: a média de como a ilha veio. Sai do lugar, então não vai no save.
+func nivel() -> float:
+	var altura: Callable = load("res://chao.gd").altura_de_fabrica
+	var soma := 0.0
+	var pontos := 0
+	for anel in 10:
+		for i in maxi(1, anel * 6):
+			var q := centro + Vector2.from_angle(TAU * i / maxi(1, anel * 6)) * raio * anel / 9.0
+			soma += altura.call(q.x, q.y)
+			pontos += 1
+	return soma / pontos
 
 static func de_dados(d: Dictionary) -> RefCounted:
 	return redonda(d.centro, d.raio, d.giro)

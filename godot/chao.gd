@@ -15,6 +15,10 @@ const FUNDO_DA_BASE := 0.35
 # Folgas em volta do lote, em passos da grade: plano até 1,2 passo, borda suavizada até 2,5.
 const PLANO := 1.2
 const BORDA := 2.5
+# Praça nova (ideia 25, rodada 4): o corte redondo, com `raio`. Plano até um pouco além da beira e uma borda bem mais larga
+# que a dos prédios: estrada só sobe 25°, e com 6 m um desnível de 1,5 m fica em uns 20° no ponto mais íngreme.
+const PLANO_DA_PRACA := 1.0
+const BORDA_DA_PRACA := 6.0
 const COR_DA_BASE := Color("8b8378")
 
 var vila
@@ -116,6 +120,23 @@ func aplainar(corte: Dictionary) -> void:
 	acomodar_objetos(antes)
 	refazer_caminhos(corte)
 
+# O chão da praça nova, na altura `altura`. Antes de existir qualquer obra ou rua: nada prende.
+func aplainar_praca(praca: RefCounted, altura: float) -> void:
+	aplainar({centro = praca.centro, giro = 0.0, meio = praca.raio, raio = praca.raio, altura = altura, medio = false})
+
+# Até onde o corte é plano e onde ele acaba, do centro.
+func faixas(corte: Dictionary) -> Vector2:
+	if corte.has("raio"):
+		return Vector2(corte.raio + PLANO_DA_PRACA, corte.raio + PLANO_DA_PRACA + BORDA_DA_PRACA)
+	return Vector2(corte.meio + PLANO * passo, corte.meio + BORDA * passo)
+
+# Distância do centro na forma do corte: quadrado girado ou círculo.
+static func ate_o_corte(corte: Dictionary, p: Vector2) -> float:
+	if corte.has("raio"):
+		return p.distance_to(corte.centro)
+	var local: Vector2 = (p - corte.centro).rotated(corte.giro)
+	return maxf(absf(local.x), absf(local.y))
+
 # Ao carregar: as alturas salvas voltam direto, e a malha e a colisão são refeitas uma vez só.
 func restaurar(salvo: Variant) -> void:
 	cortes.clear()
@@ -163,14 +184,12 @@ func refazer_caminhos(corte: Dictionary) -> void:
 
 # Muda as alturas dos vértices em volta do lote. Devolve {vertice: quanto mudou} dos que mudaram.
 func aplicar(corte: Dictionary) -> Dictionary:
-	var presos := vertices_presos(corte)
+	var presos := {} if corte.has("raio") else vertices_presos(corte)
 	var centro: Vector2 = corte.centro
-	var giro: float = corte.giro
-	var meio: float = corte.meio
 	var h: float = corte.altura
 	var medio: bool = corte.medio
-	var plano := meio + PLANO * passo
-	var borda := meio + BORDA * passo
+	var plano := faixas(corte).x
+	var borda := faixas(corte).y
 	var alcance := borda * 1.42
 	var primeira := Vector2i(((centro - Vector2.ONE * alcance - Vector2.ONE * inicio) / passo).floor()).maxi(0)
 	var ultima := Vector2i(((centro + Vector2.ONE * alcance - Vector2.ONE * inicio) / passo).ceil()).mini(lado - 1)
@@ -179,9 +198,7 @@ func aplicar(corte: Dictionary) -> Dictionary:
 		for coluna in range(primeira.x, ultima.x + 1):
 			var i := grade[linha * lado + coluna]
 			var v := vertices[i]
-			# Coordenadas no lote (girado como o prédio): o lote é um quadrado de meio lado "meio".
-			var local := (Vector2(v.x, v.z) - centro).rotated(giro)
-			var d := maxf(absf(local.x), absf(local.y))
+			var d := ate_o_corte(corte, Vector2(v.x, v.z))
 			if d >= borda:
 				continue
 			var peso := 1.0
@@ -411,15 +428,12 @@ func montar_colisao(corpo: StaticBody3D) -> bool:
 # Árvores, pedras e pilhas paradas na borda acompanham o chão novo.
 func alturas_dos_objetos(corte: Dictionary) -> Array:
 	var lista := []
-	var borda: float = corte.meio + BORDA * passo
-	var centro: Vector2 = corte.centro
-	var giro: float = corte.giro
+	var borda := faixas(corte).y
 	# O Tutu também: agora dá pra construir em cima dele.
 	for n: Node3D in vila.caixas.keys() + [vila.tutu.corpo]:
 		if not is_instance_valid(n) or n in vila.voos or n == vila.tutu.carga:
 			continue
-		var local := (Vector2(n.position.x, n.position.z) - centro).rotated(giro)
-		if maxf(absf(local.x), absf(local.y)) >= borda:
+		if ate_o_corte(corte, Vector2(n.position.x, n.position.z)) >= borda:
 			continue
 		var s = vila.solo_em(n.position)
 		if s != null:

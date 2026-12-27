@@ -9,6 +9,11 @@ DICA_CANCELAR,Cancelar (Esc)
 DICA_GIRAR_DIREITA,Girar à direita
 OBJ_MADEIRA,Leve 5 árvores ao depósito
 OBJ_CASA,Construa uma casa
+OBJ_PLANTAR,Plante a semente dentro da auréola
+SEMENTE_PLANTE,"Clique pra plantar a Árvore dos Desejos: a vila nasce aqui"
+SEMENTE_FORA,A praça precisa caber inteira na auréola verde
+SEMENTE_CHAO,O chão aqui não serve pra praça
+SEM_NADA_PRA_SALVAR,Plante a semente antes de salvar
 OBJ_ARMAZEM,Construa um armazém
 OBJ_CELEIRO,Construa um celeiro
 OBJ_CARINHO,Faça carinho no Tutu

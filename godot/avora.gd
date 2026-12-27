@@ -57,6 +57,11 @@ const MAPA_DO_ZERO := 5
 const MAPA_DA_ARVORE := 3
 # O mapa da partida nova. Só as suítes trocam (static: vale para toda vila criada), pra seguir testando as praças de antes.
 static var mapa_de_partida := MAPA_ATUAL
+# Ideia 25, rodada 4: partida nova começa com a semente na mão (semente.gd) e o mundo parado até ela ser plantada. Quem
+# liga é a partida, antes de pôr a ilha na árvore. As suítes que não testam isso dizem onde plantar, já ao abrir.
+var esperando := false
+static var plantar_em: Variant = null
+signal plantou
 var mapa := mapa_de_partida
 var praca_salva := {}
 # Desempenho (20 dez): abaixo de 60 FPS o Godot faz até 3 passos de física por quadro desenhado.
@@ -120,6 +125,7 @@ var sono = preload("res://sono.gd").new(self)
 var velhice = preload("res://velhice.gd").new(self)
 # Árvore dos Desejos: os pedidos da vila, na praça.
 var desejos = preload("res://desejos.gd").new(self)
+var semente = preload("res://semente.gd").new(self)
 # Essência: os marcos da ilha e o que o Livro da Criação ensina.
 var essencia = preload("res://essencia.gd").new(self)
 var livro: RefCounted
@@ -141,6 +147,8 @@ var brasa := 0
 var entregas := 0
 
 func objetivos() -> String:
+	if esperando:
+		return tr("OBJ_LUME") % tr("OBJ_PLANTAR")
 	var lista := lista_do_lume()
 	var bom: String = tr(OBJETIVOS[lista[lume]] if lume < lista.size() else "OBJ_CONCLUIDO")
 	if lume < lista.size() and lista[lume] == "Madeira":
@@ -335,7 +343,7 @@ func vista(numero: int) -> void:
 	var delta: Vector3
 	match numero:
 		1:
-			alvo = Vector3(cidade.praca.centro.x - 1.0, 15.36, cidade.praca.centro.y - 2.0)
+			alvo = centro_da_praca() + Vector3(-1.0, 0.9, -2.0)
 			delta = Vector3(35, 30, 21) * Escala.CAMERA
 		2:
 			# A casa 1 pode ter sido demolida (2.8): a vista vai para a primeira casa que sobrou.
@@ -350,7 +358,7 @@ func vista(numero: int) -> void:
 			# De frente pra árvore, na altura dos desejos.
 			alvo = (desejos.no.position if desejos.colocada else centro_da_praca()) + Vector3.UP * 4.4
 			delta = Vector3(3.5, 7.5, 21).rotated(Vector3.UP, desejos.no.rotation.y)
-	altura_vista = alvo.y - 14.4643
+	altura_vista = alvo.y - altura_da_vila
 	distancia = delta.length()
 	giro = atan2(delta.x, delta.z)
 	inclinacao = asin(delta.y / distancia)
@@ -404,6 +412,9 @@ func interromper_gesto() -> void:
 	eventos.clear()
 	historico.clear()
 	chacoalho.zerar()
+	if esperando:
+		semente.soltar_clique()
+		return
 	if segurado and segurado != milagres.bola:
 		na_mao = true
 	ancora = null
@@ -426,6 +437,17 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not com_foco:
+		return
+	if esperando:
+		# Com a semente na mão: a câmera, plantar e o menu. O resto do jogo ainda não começou.
+		if event is InputEventMouse:
+			eventos.append(event)
+		elif event is InputEventKey and event.pressed and not event.echo:
+			if event.keycode == KEY_1:
+				vista(1)
+			elif event.keycode == KEY_ESCAPE and pedir_menu.get_connections().size() > 0:
+				get_viewport().set_input_as_handled()
+				pedir_menu.emit()
 		return
 	if livro.aberto():
 		# Com o Livro da Criação aberto, o teclado e o mouse são dele.
@@ -478,6 +500,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func preparar_ilha() -> void:
 	altura_da_vila = $Deposito.position.y
 	cidade.praca = Praca.do_mapa(mapa) if praca_salva.is_empty() else Praca.de_dados(praca_salva)
+	if do_zero():
+		altura_da_vila = cidade.praca.nivel()
+	else:
+		esperando = false
 	if mapa >= 2:
 		montar_mapa_novo()
 	escalar_ilha()
@@ -522,7 +548,7 @@ func preparar_ilha() -> void:
 		celeiros.criar_inicial()
 		oficios.criar_marco()
 	for ponto: Vector2 in cidade.praca.primeiros():
-		criar_aldeao(Vector3(ponto.x, 14.46, ponto.y))
+		criar_aldeao(Vector3(ponto.x, altura_da_vila, ponto.y))
 
 const Aparencia = preload("res://aparencia.gd")
 
@@ -599,7 +625,7 @@ func repintar_chao_de_terra(c: Script) -> void:
 func marcar_celula(c: Script, celula: int, p: Vector2, vazios: Dictionary, cobertos: Dictionary) -> void:
 	var uv := (p - Praca.CENTRO_DO_MAPA).rotated(Praca.GIRO_DO_MAPA)
 	var rua: Array = Praca.RUA_DE_PEDRA
-	if cidade.praca.dentro(p, -0.5 if cidade.praca.raio == 0.0 else 1.8) or (cidade.praca.raio == 0.0 and absf(uv.y) < rua[2] * 0.5 * Escala.PRACA + 0.5 and absf(uv.x) < rua[1] * Escala.PRACA):
+	if (not esperando and cidade.praca.dentro(p, -0.5 if cidade.praca.raio == 0.0 else 1.8)) or (cidade.praca.raio == 0.0 and absf(uv.y) < rua[2] * 0.5 * Escala.PRACA + 0.5 and absf(uv.x) < rua[1] * Escala.PRACA):
 		cobertos[celula] = true
 		return
 	if Praca.ANTIGA.grow(3.5).has_point(uv) or (absf(uv.y) < rua[2] * 0.5 + 3.5 and absf(uv.x) < rua[1] + 3.0):
@@ -625,7 +651,7 @@ const CASAS_DO_MAPA_NOVO := [
 # Fora do alcance no save de antes da árvore: lá o templo continua e ela procura outro lugar (desejos.acomodar).
 var lugar_da_arvore := Vector3.INF
 
-# Altura do chão da vila, medida no depósito da cena antes de ele sair (ideia 25, rodada 3).
+# Altura do chão da vila: a do depósito da cena ou, na praça redonda, a do chão onde ela fica (praca.nivel).
 var altura_da_vila := 0.0
 # O poço de pé: o da cena nos mapas de antes, ou o que o jogador pôs. Nulo enquanto não houver.
 var poco: Node3D
@@ -650,6 +676,11 @@ func patio_da_vila() -> Vector3:
 # De onde se mede o que está perto do estoque: o depósito da cena ou, sem ele, o monte da vila.
 func centro_do_estoque() -> Vector3:
 	return $Deposito.position if has_node("Deposito") else patio_da_vila()
+
+# Árvore e pedra saem de onde caem as pilhas, com folga pra andar em volta. Só na partida nova: depois o lugar é de todos.
+var abrindo := false
+func no_kit(q: Vector2) -> bool:
+	return abrindo and q.distance_to(cidade.praca.lugar(RUMO_DO_KIT, cidade.praca.raio + 1.9 + VAO_DO_KIT * 0.5)) < VAO_DO_KIT * 2.5
 
 func dar_kit() -> void:
 	var praca: Praca = cidade.praca
@@ -722,12 +753,9 @@ func montar_praca_redonda(vias: Node3D, c: Script) -> void:
 	for nome in ["Mesh8", "Mesh9"]:
 		vias.get_node(nome).free()
 	vias.get_node("Mesh").hide()
-	# O calçamento e a árvore ficam na altura do chão da vila (a do depósito, até a rodada 3).
-	calcada = preload("res://praca_modelo.gd").criar(praca.raio)
-	add_child(calcada)
-	calcada.position = centro_da_praca()
-	calcada.rotation.y = praca.giro
-	lugar_da_arvore = centro_da_praca()
+	if not esperando:
+		calcar()
+		lugar_da_arvore = centro_da_praca()
 	$Templo.free()
 	repintar_chao_de_terra(c)
 	if do_zero():
@@ -740,11 +768,34 @@ func montar_praca_redonda(vias: Node3D, c: Script) -> void:
 			continue
 		var p := praca.lugar(dados[0], praca.raio + dados[1])
 		no.transform = Transform3D(Basis(Vector3.UP, praca.virado(p) + dados[2]), Vector3(p.x, no.position.y, p.y))
+	if esperando:
+		return semente.acomodar_tutu()
 	for nome in ["Tutu", "Mao"]:
 		var no := get_node(nome) as Node3D
 		var p := praca.lugar(0.42, praca.raio - 1.9 if nome == "Tutu" else praca.raio + 1.0)
 		no.position = Vector3(p.x, no.position.y, p.y)
 	$Tutu.rotation.y = 0.45
+
+# O calçamento da praça redonda e a árvore ficam na altura do chão da vila.
+func calcar() -> void:
+	calcada = preload("res://praca_modelo.gd").criar(cidade.praca.raio)
+	add_child(calcada)
+	calcada.position = centro_da_praca()
+	calcada.rotation.y = cidade.praca.giro
+
+# Plantou (semente.gd): a praça nasce aqui, na ilha que já está montada. Nada da simulação rodou antes, e a grade de
+# caminhos só é feita no primeiro passo dela; por isso o resultado é o mesmo de abrir um save com a praça neste lugar.
+func fundar(onde: Vector2) -> void:
+	esperando = false
+	cidade.praca = Praca.redonda(onde, Praca.RAIO_DA_NOVA)
+	construcao.praca = cidade.praca
+	altura_da_vila = cidade.praca.nivel()
+	relevo.aplainar_praca(cidade.praca, altura_da_vila)
+	calcar()
+	desejos.por_na_praca(centro_da_praca())
+	paisagem.proibir_praca()
+	rotinas.assentos.clear()
+	rotinas.lugares_na_praca.clear()
 
 # Lote que não fecha inteiro (o recanto do Tutu e o pé da árvore na praça redonda): quem marca caminho, assento ou
 # parada pergunta por aqui, com a folga de quem anda.
@@ -842,13 +893,13 @@ func realocar_fontes() -> void:
 			continue
 		var q := Vector2(objeto.position.x, objeto.position.z)
 		# Ao continuar a partida, preservar o tronco solto que aguarda o Tutu.
-		if arvore_deitada(objeto) or construcao.lugar_de_arvore(q):
+		if arvore_deitada(objeto) or (construcao.lugar_de_arvore(q) and not no_kit(q)):
 			continue
 		var achou := false
 		for anel in range(1, 40):
 			for i in anel * 6:
 				var candidato := objeto.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / (anel * 6)) * anel
-				if chao_de_arvore(candidato, objeto):
+				if chao_de_arvore(candidato, objeto) and not no_kit(Vector2(candidato.x, candidato.z)):
 					objeto.position = solo_em(candidato)
 					achou = true
 					break
@@ -933,6 +984,10 @@ func mao_vazia() -> bool:
 	return segurado == null and construcao.tipo == "" and milagres.escolha == "" and ancora == null and not colheita.ativa
 
 func cancelar(restaurar := false) -> void:
+	# A semente não sai da mão sem ser plantada.
+	if esperando:
+		semente.soltar_clique()
+		return
 	tutu.menu.hide()
 	colheita.parar()
 	milagres.cancelar()
@@ -1069,15 +1124,7 @@ func mouse(event: InputEventMouse) -> void:
 		if milagres.mouse(event, solo) or construcao.mouse(event, solo):
 			return
 	if event is InputEventMouseMotion:
-		if ancora != null:
-			var plano := Plane(Vector3.UP, ancora.y)
-			var ponto = plano.intersects_ray(camera.position, camera.project_ray_normal(cursor))
-			if ponto != null:
-				mover_camera(ancora - ponto)
-		elif event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
-			var ajuste: float = Opcoes.valor("velocidade_camera") * (-1.0 if Opcoes.valor("inverter_camera") else 1.0)
-			giro -= event.relative.x * 0.008 * ajuste
-			inclinacao = clampf(inclinacao + event.relative.y * 0.005 * ajuste, 0.12, 1.4)
+		camera_pelo_mouse(event)
 	elif event.button_index == MOUSE_BUTTON_LEFT and segurado:
 		if segurado == milagres.bola:
 			if not event.pressed and terreno() != null:
@@ -1131,12 +1178,26 @@ func mouse(event: InputEventMouse) -> void:
 					ancora = chao
 		elif not event.pressed:
 			ancora = null
-	elif event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			distancia = maxf(3.5, distancia * exp(-0.12))
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			distancia = minf(175, distancia * exp(0.12))
+	else:
+		camera_pelo_mouse(event)
 	atualizar_camera()
+
+# Arrastar puxa o mapa, o botão direito ou o do meio gira, e a roda aproxima.
+func camera_pelo_mouse(event: InputEventMouse) -> void:
+	if event is InputEventMouseMotion:
+		if ancora != null:
+			var plano := Plane(Vector3.UP, ancora.y)
+			var ponto = plano.intersects_ray(camera.position, camera.project_ray_normal(cursor))
+			if ponto != null:
+				mover_camera(ancora - ponto)
+		elif event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
+			var ajuste: float = Opcoes.valor("velocidade_camera") * (-1.0 if Opcoes.valor("inverter_camera") else 1.0)
+			giro -= event.relative.x * 0.008 * ajuste
+			inclinacao = clampf(inclinacao + event.relative.y * 0.005 * ajuste, 0.12, 1.4)
+	elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+		distancia = maxf(3.5, distancia * exp(-0.12))
+	elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		distancia = minf(175, distancia * exp(0.12))
 
 # M3: chacoalhar a mão com um molde na mão cancela, sem precisar do Esc.
 # M4: com a árvore na mão e sem clique, chacoalhar solta a árvore deitada.
@@ -1232,7 +1293,8 @@ var multidao := preload("res://multidao.gd").new()
 
 func _process(dt: float) -> void:
 	multidao.atualizar(self, dt)
-	auras.atualizar(self, dt)
+	if not esperando:
+		auras.atualizar(self, dt)
 	cenario.atualizar(self)
 	desejos.animar(dt)
 
@@ -1242,6 +1304,9 @@ func _process(dt: float) -> void:
 func _physics_process(dt: float) -> void:
 	var real := dt / Engine.time_scale if Engine.time_scale > 0.0 else 1.0 / Engine.physics_ticks_per_second
 	tempo += real
+	if esperando:
+		# Nada anda antes de plantar: nem dia, nem fome, nem gente, nem bicho.
+		return semente.passo(real)
 	ciclo.avancar(dt)
 	deus.atualizar(dt)
 	if rotinas:
@@ -1272,15 +1337,7 @@ func _physics_process(dt: float) -> void:
 	if colheita.armada or apertou_em >= 0:
 		colheita.conferir_gesto(terreno())
 	if com_foco and ancora == null and not livro.aberto():
-		if construcao.tipo in ["", "Estrada", construcao.MARTELO]:
-			giro += (int(Input.is_key_pressed(KEY_Q)) - int(Input.is_key_pressed(KEY_E))) * real * 1.6 * Opcoes.valor("velocidade_camera")
-		var movimento := Vector3(
-			eixo(KEY_D, KEY_A, KEY_RIGHT, KEY_LEFT), 0,
-			eixo(KEY_S, KEY_W, KEY_DOWN, KEY_UP))
-		if not movimento.is_zero_approx():
-			destino_da_camera = null
-		mover_camera(movimento.rotated(Vector3.UP, giro) * distancia * real * 0.9 * Opcoes.valor("velocidade_camera"))
-		atualizar_camera()
+		camera_pelo_teclado(real)
 	# Com o Livro aberto a câmera espera e termina o deslize depois de fechar (GPTÉCO, 26 dez).
 	if not livro.aberto():
 		deslizar_camera(real)
@@ -1290,11 +1347,7 @@ func _physics_process(dt: float) -> void:
 	var chao = terreno()
 	chao_do_quadro = chao
 	tutu.atualizar(dt, chao)
-	var cor := Color("65c9ff") if deus.alinhamento >= 0 else Color("b84c36")
-	# 3A: o céu do ciclo, com o tom do alinhamento mais fraco de noite.
-	cor = ceu.cor_do_ceu.lerp(cor, lerpf(0.35, 1.0, 1.0 - ceu.escuro))
-	camera.environment.background_color = ceu.cor_do_ceu.lerp(cor,absf(deus.fracao()))
-	camera.environment.fog_light_color = camera.environment.background_color
+	pintar_ceu()
 	if molde_mudou(chao):
 		construcao.atualizar(chao)
 		texto_do_molde = construcao.aviso.text
@@ -1361,6 +1414,24 @@ func _physics_process(dt: float) -> void:
 	mao.atualizar(self,chao,real)
 	colheita.animar(real)
 	milagres.seguir_mao()
+
+func camera_pelo_teclado(real: float) -> void:
+	if construcao.tipo in ["", "Estrada", construcao.MARTELO]:
+		giro += (int(Input.is_key_pressed(KEY_Q)) - int(Input.is_key_pressed(KEY_E))) * real * 1.6 * Opcoes.valor("velocidade_camera")
+	var movimento := Vector3(
+		eixo(KEY_D, KEY_A, KEY_RIGHT, KEY_LEFT), 0,
+		eixo(KEY_S, KEY_W, KEY_DOWN, KEY_UP))
+	if not movimento.is_zero_approx():
+		destino_da_camera = null
+	mover_camera(movimento.rotated(Vector3.UP, giro) * distancia * real * 0.9 * Opcoes.valor("velocidade_camera"))
+	atualizar_camera()
+
+func pintar_ceu() -> void:
+	var cor := Color("65c9ff") if deus.alinhamento >= 0 else Color("b84c36")
+	# 3A: o céu do ciclo, com o tom do alinhamento mais fraco de noite.
+	cor = ceu.cor_do_ceu.lerp(cor, lerpf(0.35, 1.0, 1.0 - ceu.escuro))
+	camera.environment.background_color = ceu.cor_do_ceu.lerp(cor,absf(deus.fracao()))
+	camera.environment.fog_light_color = camera.environment.background_color
 
 func simular_aldeoes(dt: float) -> void:
 	# Só os passos novos do motor são agrupados. Uma chamada a mais no mesmo passo (testes) simula sempre.

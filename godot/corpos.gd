@@ -193,8 +193,9 @@ func vestido(barra: float, largura: float, avental := false) -> void:
 		[meio, 0.012, 0.214, 0.182, de_saia(0.78, 0.21), 1.0, 1, 0.05],
 		[barra + 0.10, 0.010, 0.242, 0.210, de_barra(0.6, 0.4, 0.25), 0.95, 2 if avental else 0, 0.07],
 		[barra, 0.010, 0.254, 0.222, de_barra(0.5, 0.5, 0.25), 0.62, 2, 0.08],
-		[barra + 0.015, 0.010, 0.232, 0.2, de_barra(0.5, 0.5, 0.25), 0.28, 1, 0.08],
-		[barra + 0.20, 0.0, 0.02, 0.02, de_saia(1.0, 0.25), 0.15, 1, 0.0]]
+		[barra + 0.015, 0.010, 0.232, 0.2, de_barra(0.5, 0.5, 0.25), 0.55, 1, 0.08],
+		# O fundo é pano, não um buraco: sentada no chão, é ele que aparece entre os joelhos.
+		[barra + 0.07, 0.0, 0.001, 0.001, de_barra(0.5, 0.5, 0.25), 0.62, 1, 0.0]]
 	if barriga > 0.0:
 		# Mais anéis onde a barriga cresce, pra ela sair redonda.
 		saia.insert(3, [-0.180, 0.018, 0.190, 0.157, de_saia(0.35, 0.19), 0.94, 1, 0.03])
