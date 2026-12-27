@@ -353,7 +353,7 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 - Existe desde o começo. Soltar o aldeão numa pedra, com a mão parada, dá o ofício, como o lenhador na árvore. As regras são as dos outros: trocável, sem aviso, prévia antes de soltar, arremesso não muda, idoso larga.
 - Junta pilha de pedra e quebra as pedras soltas da ilha. Sem pedra ou sem vaga no armazém, ajuda como livre.
 - **O livre só busca pedra quando falta pedreiro:** a vila não tem nenhum, ou há menos guardado do que as obras ainda pedem mais uma reserva de 12. Sem a reserva, dar o ofício a um só deixaria a vila com menos pedra do que sem pedreiro.
-- A partida nova continua com 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores e 5 livres: pedreiro, só se o jogador der.
+- **A partida nova começa com 1 pedreiro** (Jean, 27 dez), tirado dos livres: 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores, 1 pedreiro e 4 livres. Como já há pedreiro, os livres só buscam pedra abaixo da reserva desde o primeiro minuto: a vila junta bem menos (53 no lugar de 193 aos 50 min), sem obra nenhuma esperando por ela.
 - Lenço azulado na cabeça, aura cinza em hexágono.
 - **Pedreira: pronta e guardada** (Jean, 26 dez) até as melhorias de prédio (2.3 a 2.7) ou os minérios (4.8 a 4.10) gastarem pedra. Hoje a cidade gasta umas 2 por dia depois do começo. É um prédio do Livro (30 de Essência, 20 madeiras) com 4 vagas de pedreiro e pedra sem fim, uns 20 blocos por dia. **Pra retomar:** branch `pedreira` (b5cadcd, no GitHub, revisado e testado em cima da 346bf16). Rebase na main, conferir o ritmo (`SEGUNDOS`, `pedreiras.gd`) contra o gasto novo de pedra, rodar `pedreira_test` e todas as suítes. As regras completas estão neste arquivo, no branch.
 - **Porcentagem no automático** (GPTÉCO, 26 dez): vale a que o jogador escolheu, mesmo sem pedra na ilha; quem sobra ajuda como livre. Sugestão dele, sem aprovação do Jean ainda: avisar quando as pedras soltas acabarem, até a Pedreira entrar. Decidir junto com ela.
@@ -398,7 +398,7 @@ Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe
 
 - **Nada nasce pronto:** nem casa, nem armazém, nem celeiro. Poço e mural são postos pelo jogador.
 - **Kit de toda ilha:** 60 madeiras, 16 pedras e 100 de comida, em pilhas que aparecem com a árvore. **Ficam lá até serem gastas**, e o jogador escolhe em quê.
-- **Ofícios:** 11 com profissão e 5 livres, a divisão de hoje (`oficios.repartir`). Na **ilha tutorial, todos começam livres**, pra ensinar.
+- **Ofícios:** 12 com profissão (1 pedreiro desde 27 dez) e 4 livres (`oficios.repartir`). Na **ilha tutorial, todos começam livres**, pra ensinar.
 - **Primeira noite:** cansaço normal. Dormir na praça já é a consequência.
 - **Árvore dos Desejos:** um dia de carência antes do primeiro pedido.
 - **Poço e mural:** de graça, um de cada por vila. Sem eles tudo funciona; o mural é onde se vê a conta dos ofícios.

@@ -377,16 +377,16 @@ func testar_casa() -> void:
 	conferir(not p.aberto(), "Esc fecha")
 	# Livre primeiro.
 	p.abrir()
-	for i in 5:
+	for i in 4:
 		p.apertar(Oficios.AGRICULTOR)
-	conferir(v.oficios.contar() == {"": 0, "agricultor": 8, "lenhador": 3, "construtor": 3, "pedreiro": 0, "reprodutor": 2} and p.destino == "", "Os cinco livres viram agricultores")
+	conferir(v.oficios.contar() == {"": 0, "agricultor": 7, "lenhador": 3, "construtor": 3, "pedreiro": 1, "reprodutor": 2} and p.destino == "", "Os quatro livres viram agricultores")
 	# Sem livre: pergunta de onde sai, e só troca o que o jogador apertar.
 	p.apertar(Oficios.CONSTRUTOR)
 	conferir(p.destino == Oficios.CONSTRUTOR and v.oficios.contar().construtor == 3 and p.recado.text == tr("CASA_DE_ONDE") % "construtor", "Sem livre: pergunta, sem tirar ninguém (%s)" % p.recado.text)
 	conferir(p.botoes.construtor.text == tr("CASA_CHEGA") and p.botoes.agricultor.text == tr("CASA_TIRAR") and p.botoes[""].disabled, "Cada ofício com gente oferece tirar um")
 	p.apertar(Oficios.AGRICULTOR)
 	p.apertar(Oficios.LENHADOR)
-	conferir(v.oficios.contar() == {"": 0, "agricultor": 7, "lenhador": 2, "construtor": 5, "pedreiro": 0, "reprodutor": 2} and p.destino == Oficios.CONSTRUTOR, "Troca um de cada e continua até concluir")
+	conferir(v.oficios.contar() == {"": 0, "agricultor": 6, "lenhador": 2, "construtor": 5, "pedreiro": 1, "reprodutor": 2} and p.destino == Oficios.CONSTRUTOR, "Troca um de cada e continua até concluir")
 	p.apertar(Oficios.CONSTRUTOR)
 	conferir(p.destino == "" and p.botoes.construtor.text == "+" and v.oficios.contar().construtor == 5, "Concluir sai da troca sem mexer em ninguém")
 	# Fechar no meio esquece a pergunta.

@@ -298,7 +298,8 @@ func trocar() -> void:
 	conferir(vertices(o) == antes and vertices(ruas[1]) == outras[0] and vertices(ruas[2]) == outras[1] and o.vias.map(func(g): return g.map(func(via): return [via.a, via.b, via.nivel])) == trecho, "Traçado, curvas e junções iguais, dela e das vizinhas")
 	var faixa: MeshInstance3D = o.modelo.get_child(0)
 	conferir(faixa.mesh.get_surface_count() == 1 and faixa.get_surface_override_material(0) == c.ladrilho_da_praca() and not faixa.get_node("Beira").visible and faixa.get_node("BeiraDePedra").visible, "Com o ladrilho da praça, sem a beira de terra e com a de pedra")
-	# Agora o ladrilho emenda nela.
+	# Agora o ladrilho emenda nela. O Tutu pode ter parado bem ali, e em cima dele a estrada não passa.
+	v.fixos[v.indice_tutu] = Rect2(-500, -500, 1, 1)
 	puxar_de(v, LADRILHO, [onde, onde + Vector2(0, -6), onde + Vector2(0, -14)])
 	conferir(c.local_livre, "Trocada, o ladrilho sai dela (%s)" % c.motivo)
 	c.cancelar()

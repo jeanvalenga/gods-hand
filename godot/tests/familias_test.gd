@@ -147,7 +147,7 @@ func testar_nascer_e_crescer() -> void:
 	conferir(absf(meio - 0.66) < 0.02 and m.tamanho > 0.8 and m.tamanho <= 0.82, "Cresce aos poucos (%.2f no meio, %.2f no fim)" % [meio, m.tamanho])
 	andar(v, 8.0)
 	conferir(not m.crianca and m.filho and m.tamanho == 1.0 and m.corpo.scale.is_equal_approx(m.corpo.get_meta("adulto")), "Com 10 min vira adulto, ainda na casa dos pais")
-	conferir(v.caixas[m.corpo] == v.CAIXA_ALDEAO and m.oficio == "" and v.oficios.contar()[""] == 6, "Adulto livre, na conta dos livres")
+	conferir(v.caixas[m.corpo] == v.CAIXA_ALDEAO and m.oficio == "" and v.oficios.contar()[""] == 5, "Adulto livre, na conta dos livres")
 	r.atualizar_painel()
 	r.mostrar_detalhe(Vector2(900, 500))
 	conferir(r.recado.visible and "cresceu" in r.recado.text, "Recado discreto (%s)" % r.recado.text)
@@ -265,9 +265,9 @@ func testar_mao_e_painel() -> void:
 	v.segurado = null
 	v.oficios.soltar(m.corpo, arvore)
 	conferir(m.oficio == "" and not m.recem, "Soltar em lugar de trabalho não dá ofício")
-	conferir(v.oficios.contar() == {"": 5, "agricultor": 3, "lenhador": 3, "construtor": 3, "pedreiro": 0, "reprodutor": 2}, "Criança não entra nos contadores")
+	conferir(v.oficios.contar() == {"": 4, "agricultor": 3, "lenhador": 3, "construtor": 3, "pedreiro": 1, "reprodutor": 2}, "Criança não entra nos contadores")
 	v.oficios.painel.abrir()
-	conferir(v.oficios.painel.dados.criancas.text == "1" and v.oficios.painel.numeros[""].text == "5", "O painel mostra as crianças à parte")
+	conferir(v.oficios.painel.dados.criancas.text == "1" and v.oficios.painel.numeros[""].text == "4", "O painel mostra as crianças à parte")
 	# + com só crianças livres: explica, não pega criança.
 	v.oficios.casa = v.oficios.marco
 	for x in r.moradores:

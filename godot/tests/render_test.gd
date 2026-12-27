@@ -58,7 +58,7 @@ func testar() -> void:
 	m.corpo.position = pos
 	v.camera.position = pos + Vector3.UP * 100
 	grupo.atualizar(v, 0.1)
-	conferir(contar(v) == 100 and grupo.malhas.size() == 4 and not m.postura.ossos.visible, "100 moradores e quatro estilos distantes")
+	conferir(contar(v) == 100 and grupo.malhas.size() == 5 and not m.postura.ossos.visible, "100 moradores e cinco estilos distantes, o pedreiro também")
 	var poses: Image = grupo.material.get_shader_parameter("poses").get_image()
 	var andar: Vector2i = grupo.clipes.Man_Walk
 	var diferem := false

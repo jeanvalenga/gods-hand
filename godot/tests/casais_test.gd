@@ -129,7 +129,7 @@ func testar_comeco() -> void:
 	var v = await ilha()
 	var f = v.familias
 	v.oficios.repartir()
-	conferir(v.oficios.contar() == {"": 5, "agricultor": 3, "lenhador": 3, "construtor": 3, "pedreiro": 0, "reprodutor": 2}, "Partida nova: 3 de cada, 2 reprodutores e 5 livres")
+	conferir(v.oficios.contar() == {"": 4, "agricultor": 3, "lenhador": 3, "construtor": 3, "pedreiro": 1, "reprodutor": 2}, "Partida nova: 3 de cada, 1 pedreiro, 2 reprodutores e 4 livres")
 	var ids := {}
 	for m in v.rotinas.moradores:
 		ids[m.id] = true
@@ -965,7 +965,7 @@ func testar_save_antigo() -> void:
 	var d := envelhecer(Arquivo.capturar(v))
 	var w = await ilha(0)
 	conferir(Arquivo.restaurar(w, d), "Save da 4B.1 abre")
-	conferir(w.oficios.contar().reprodutor == 2 and w.oficios.contar()[""] == 5, "Dois livres viram reprodutores")
+	conferir(w.oficios.contar().reprodutor == 2 and w.oficios.contar()[""] == 4, "Dois livres viram reprodutores")
 	w.rotinas.atualizar_painel()
 	w.rotinas.mostrar_detalhe(Vector2(900, 500))
 	conferir(w.rotinas.recado.visible and w.familias.recado == tr("VIRARAM_REPRODUTORES"), "Com um recado (%s)" % w.familias.recado)

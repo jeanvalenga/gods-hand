@@ -17,8 +17,9 @@ const LENHADOR := "lenhador"
 const CONSTRUTOR := "construtor"
 const PEDREIRO := "pedreiro"
 const REPRODUTOR := "reprodutor"
-# Os três primeiros são os da partida nova (repartir).
 const TODOS := [AGRICULTOR, LENHADOR, CONSTRUTOR, PEDREIRO, REPRODUTOR]
+# A partida nova, na ordem dos moradores (repartir). Quem passa daqui, até 16, começa livre.
+const NO_COMECO := [AGRICULTOR, LENHADOR, CONSTRUTOR, AGRICULTOR, LENHADOR, CONSTRUTOR, AGRICULTOR, LENHADOR, CONSTRUTOR, REPRODUTOR, REPRODUTOR, PEDREIRO]
 const NOMES := {LIVRE: "OFICIO_LIVRE", AGRICULTOR: "OFICIO_AGRICULTOR", LENHADOR: "OFICIO_LENHADOR", CONSTRUTOR: "OFICIO_CONSTRUTOR", PEDREIRO: "OFICIO_PEDREIRO", REPRODUTOR: "OFICIO_REPRODUTOR"}
 const VIRA := {AGRICULTOR: "OFICIO_VIRA_AGRICULTOR", LENHADOR: "OFICIO_VIRA_LENHADOR", CONSTRUTOR: "OFICIO_VIRA_CONSTRUTOR", PEDREIRO: "OFICIO_VIRA_PEDREIRO", REPRODUTOR: "OFICIO_VIRA_REPRODUTOR"}
 const JA_E := {AGRICULTOR: "OFICIO_JA_AGRICULTOR", LENHADOR: "OFICIO_JA_LENHADOR", CONSTRUTOR: "OFICIO_JA_CONSTRUTOR", PEDREIRO: "OFICIO_JA_PEDREIRO", REPRODUTOR: "OFICIO_JA_REPRODUTOR"}
@@ -339,13 +340,13 @@ func onde_trabalha(oficio: String) -> Vector3:
 
 # --- Começo e saves antigos --------------------------------------------------------------------------
 
-# Partida nova com 16: 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores e 5 livres. Com mais gente (testador
-# de FPS), a mesma proporção. Ofício ainda não liberado não é dado: a parte dele fica livre.
+# Partida nova com 16: 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores, 1 pedreiro (Jean, 27 dez) e 4 livres.
+# Com mais gente (testador de FPS), a mesma proporção. Ofício ainda não liberado não é dado: a parte dele fica livre.
 func repartir() -> void:
 	var lista: Array = v.rotinas.moradores.filter(func(m): return not m.crianca)
 	for i in lista.size():
 		var k := i % 16
-		var oficio: String = TODOS[k % 3] if k < 9 else (REPRODUTOR if k < 11 else LIVRE)
+		var oficio: String = NO_COMECO[k] if k < NO_COMECO.size() else LIVRE
 		dar(lista[i], oficio if conhecido(oficio) else LIVRE)
 
 # Save de antes da 4A: ninguém tem ofício. Um agricultor por campo e mais um em cada campo enquanto houver gente

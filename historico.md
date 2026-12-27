@@ -2,6 +2,16 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Partida nova com 1 pedreiro (27 dez)
+
+Pedido do Jean: "o jogo ta começando sem pedreiro, tem que ajustar isso, coloca pelo menos 1".
+
+- **Agora:** 1 dos 5 livres já nasce pedreiro, de lenço. Os outros ofícios ficam iguais e sobram 4 livres. Só em partida nova.
+- **Ritmo igual**, em 9 sementes antes e depois: primeira casa 1,1 min; primeiro celeiro 5,2 → 5,0; 25 moradores aos 25,3; 40 aos 58,4 → 58,5.
+- **Menos pedra guardada:** 28 → 19 aos 3 min, 29 → 19 aos 10, 193 → 53 aos 50. Com um pedreiro na vila, os livres só ajudam abaixo da reserva de 12 ou com obra pedindo pedra. Nenhuma obra esperou por pedra (sementes 17, 42 e 93).
+- **Suítes:** todas ok. Seis contavam 5 livres ou dependiam de onde a gente e o Tutu paravam (`piso_test`, `semente_test`), e foram ajustadas; `comeco_test` confere o lenço e que nada dispara cedo.
+- Nada dispara antes da hora: marcos da Essência, avisos e modo automático não olham pedreiro.
+
 ## Puxar estrada da praça (27 dez)
 
 Relato do Jean numa partida nova: "não tinha estrada pra eu puxar da árvore pra fora, criou o ladrilho, mas não tinha como eu puxar uma estrada dela".

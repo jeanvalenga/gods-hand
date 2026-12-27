@@ -120,7 +120,10 @@ func nada_pronto() -> void:
 	conferir(v.lenha.pilhas.keys().all(func(n): return p.margem(plano(n.position)) > 1.5 and p.margem(plano(n.position)) < 5.0), "As pilhas ficam na grama, coladas na praça")
 	conferir(v.armazens.total("madeira") == 60 and v.armazens.total("pedra") == 16 and v.celeiros.total() == 100, "O painel conta as pilhas")
 	var n: Dictionary = v.oficios.contar()
-	conferir(v.rotinas.moradores.size() == 16 and n[""] == 5 and n.agricultor == 3 and n.lenhador == 3 and n.construtor == 3 and n.reprodutor == 2, "16 moradores: 11 com ofício e 5 livres")
+	conferir(v.rotinas.moradores.size() == 16 and n[""] == 4 and n.agricultor == 3 and n.lenhador == 3 and n.construtor == 3 and n.pedreiro == 1 and n.reprodutor == 2, "16 moradores: 12 com ofício, 1 deles pedreiro, e 4 livres")
+	var pedreiro = v.rotinas.moradores.filter(func(m): return m.oficio == "pedreiro")[0]
+	conferir(pedreiro.estilo == 4 and pedreiro.corpo.find_child("Chapeu", true, false) != null, "Ele já começa de lenço")
+	conferir(v.essencia.cumpridos().is_empty() and v.cidade.automatico.is_empty() and v.familias.aviso == "", "Pedreiro no começo não paga marco, não libera o automático nem dá aviso")
 	conferir(v.rotinas.moradores.all(func(m): return m.casa == null and p.distancia(plano(m.corpo.position)) < 16.0), "Todos sem casa, em volta da praça")
 	conferir(v.familias.contar().mulheres == 8, "Metade mulheres")
 	var pedras: Array = v.rotinas.reservas.keys().filter(func(f): return f.scene_file_path.ends_with("/pedra.glb"))

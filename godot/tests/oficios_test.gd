@@ -268,18 +268,18 @@ func testar_painel() -> void:
 	var p = v.oficios.painel
 	v.oficios.repartir()
 	var n: Dictionary = v.oficios.contar()
-	conferir(n == {"": 5, "agricultor": 3, "lenhador": 3, "construtor": 3, "pedreiro": 0, "reprodutor": 2}, "Partida nova: 3 de cada, 2 reprodutores e 5 livres %s" % n)
+	conferir(n == {"": 4, "agricultor": 3, "lenhador": 3, "construtor": 3, "pedreiro": 1, "reprodutor": 2}, "Partida nova: 3 de cada, 1 pedreiro, 2 reprodutores e 4 livres %s" % n)
 	conferir(not p.aberto() and v.oficios.clicar(v.oficios.marco.position) and p.aberto(), "Clicar no marco abre o painel")
-	conferir(p.numeros[""].text == "5" and p.numeros.agricultor.text == "3" and p.caixa.find_children("Mais", "Button", true, false).is_empty() and p.recado.text == tr("OFICIOS_DICA"), "O mural só conta: nenhum botão de dar ofício")
+	conferir(p.numeros[""].text == "4" and p.numeros.agricultor.text == "3" and p.numeros.pedreiro.text == "1" and p.caixa.find_children("Mais", "Button", true, false).is_empty() and p.recado.text == tr("OFICIOS_DICA"), "O mural só conta: nenhum botão de dar ofício")
 	povoar(v, 25)
 	p.conferir()
-	conferir(v.oficios.mais(Oficios.AGRICULTOR) == tr("OFICIOS_SEM_CASA") and v.oficios.contar()[""] == 14, "Com 25 também: sem a Casa de Ofícios, só na mão")
+	conferir(v.oficios.mais(Oficios.AGRICULTOR) == tr("OFICIOS_SEM_CASA") and v.oficios.contar()[""] == 13, "Com 25 também: sem a Casa de Ofícios, só na mão")
 	# Com a Casa (a construção de verdade está em essencia_test).
 	v.oficios.casa = v.oficios.marco
 	p.conferir()
 	conferir(p.recado.text == tr("OFICIOS_DICA_COM_CASA"), "O mural aponta a Casa")
 	v.oficios.mais(Oficios.AGRICULTOR)
-	conferir(v.oficios.contar() == {"": 13, "agricultor": 4, "lenhador": 3, "construtor": 3, "pedreiro": 0, "reprodutor": 2}, "O + tira um livre, de ninguém mais")
+	conferir(v.oficios.contar() == {"": 12, "agricultor": 4, "lenhador": 3, "construtor": 3, "pedreiro": 1, "reprodutor": 2}, "O + tira um livre, de ninguém mais")
 	# O + escolhe quem está à toa.
 	todos(v, "")
 	parados(v)
@@ -358,7 +358,7 @@ func testar_liberar() -> void:
 	conferir(not p.linhas.lenhador.visible and p.linhas.agricultor.visible and p.linhas.construtor.visible and p.linhas[""].visible, "Ofício não liberado não aparece no painel")
 	conferir(v.oficios.lugar_de(mata(v)).is_empty(), "E soltar na árvore não dá o ofício")
 	v.oficios.repartir()
-	conferir(v.oficios.contar() == {"": 8, "agricultor": 3, "lenhador": 0, "construtor": 3, "pedreiro": 0, "reprodutor": 2}, "A divisão do começo não dá ofício não liberado")
+	conferir(v.oficios.contar() == {"": 7, "agricultor": 3, "lenhador": 0, "construtor": 3, "pedreiro": 1, "reprodutor": 2}, "A divisão do começo não dá ofício não liberado")
 	todos(v, "")
 	v.oficios.migrar(3)
 	conferir(v.oficios.contar().lenhador == 0 and v.oficios.contar().construtor == 3, "Nem a conversão de save antigo")
@@ -729,7 +729,7 @@ func testar_aparencia() -> void:
 	await fim(v)
 
 func testar_auras() -> void:
-	var v = await ilha(12)
+	var v = await ilha(13)
 	var auras = v.auras
 	Opcoes.valores.auras = 1
 	var passar := func():
@@ -752,30 +752,30 @@ func testar_auras() -> void:
 	v.oficios.painel.abrir()
 	v.oficios.painel.mostrar("oficios")
 	passar.call()
-	conferir(quantas.call() == 11 and auras.forca == 1.0, "Painel aberto: todos com ofício mostram (%d)" % quantas.call())
+	conferir(quantas.call() == 12 and auras.forca == 1.0, "Painel aberto: todos com ofício mostram (%d)" % quantas.call())
 	v.oficios.gestao.abrir()
 	passar.call()
-	conferir(quantas.call() == 11 and auras.forca == 1.0, "E com o painel da Casa de Ofícios também")
+	conferir(quantas.call() == 12 and auras.forca == 1.0, "E com o painel da Casa de Ofícios também")
 	v.oficios.painel.abrir()
 	v.oficios.painel.mostrar("oficios")
 	var indices := {}
-	for i in 11:
+	for i in 12:
 		indices[int(auras.dados[i * auras.PASSO + 12])] = true
-	conferir(indices.keys().size() == 4 and 0 not in indices, "Uma forma para cada ofício")
+	conferir(indices.keys().size() == 5 and 0 not in indices, "Uma forma para cada ofício")
 	v.rotinas.moradores[0].corpo.hide()
 	v.voos[v.rotinas.moradores[1].corpo] = Vector3.ZERO
 	passar.call()
-	conferir(quantas.call() == 9, "Em casa ou no ar, sem aura")
+	conferir(quantas.call() == 10, "Em casa ou no ar, sem aura")
 	v.segurado = v.rotinas.moradores[2].corpo
 	passar.call()
-	conferir(quantas.call() == 9, "Painel aberto e aldeão na mão: os outros e ele")
+	conferir(quantas.call() == 10, "Painel aberto e aldeão na mão: os outros e ele")
 	v.oficios.painel.fechar()
 	passar.call()
 	var dele: Vector3 = v.segurado.position
 	conferir(quantas.call() == 1 and is_equal_approx(auras.dados[3], dele.x) and is_equal_approx(auras.dados[11], dele.z), "Só o aldeão na mão: só a dele, nos pés dele")
-	v.segurado = v.rotinas.moradores[11].corpo
+	v.segurado = v.rotinas.moradores[12].corpo
 	passar.call()
-	conferir(v.rotinas.moradores[11].oficio == "" and quantas.call() <= 0, "Livre na mão: nenhuma")
+	conferir(v.rotinas.moradores[12].oficio == "" and quantas.call() <= 0, "Livre na mão: nenhuma")
 	v.segurado = v.get_node("Pedra52") if v.has_node("Pedra52") else null
 	v.voos.clear()
 	passar.call()

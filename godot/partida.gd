@@ -414,7 +414,7 @@ func abrir() -> void:
 				break
 			var m = vila.rotinas.nascer(casa)
 			vila.acomodar(m.corpo,m.corpo.position)
-		# 4B: 8 homens e 8 mulheres adultos. 4A e 4C: 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores e 5 livres.
+		# 4B: 8 homens e 8 mulheres adultos. 4A e 4C: 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores, 1 pedreiro e 4 livres.
 		vila.familias.repartir()
 		vila.oficios.repartir()
 		if vila.esperando:

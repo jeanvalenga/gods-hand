@@ -386,6 +386,11 @@ func puxar() -> void:
 	v.inclinacao = 1.0
 	v.distancia = 60.0
 	v.atualizar_camera()
+	# Ninguém passeando: quem cruza a frente do dedo é pego no lugar da beira.
+	for m in v.rotinas.moradores:
+		m.esperar()
+		m.tempo = 9999.0
+		m.corpo.position = v.solo_em(Vector3(P.centro.x + 30.0, 0, P.centro.y))
 	var rumos := range(24).map(func(k): return Vector2.from_angle(TAU * k / 24.0 + 0.03))
 	# As pilhas do começo, as pedras da ilha e o Tutu, no caminho da estrada até 9 m da beira.
 	var no_caminho: Array = v.lenha.pilhas.keys() + v.caixas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb")) + [v.tutu.corpo]
@@ -418,7 +423,8 @@ func puxar() -> void:
 			do_mapa = do_mapa and not r.estrada and r.acesa == 0.0 and (r.mapa or r.pega != null or ocupado.call(d, 3.5))
 	conferir(do_mapa, "No meio da praça e na grama o arrasto segue puxando o mapa, com a beira apagada")
 	# Um clique sem arrastar não deixa nada na mão.
-	var livre: Vector2 = rumos.filter(func(d): return not ocupado.call(d, 7.0))[0]
+	var folga: Callable = func(d: Vector2) -> float: return no_caminho.map(func(n): return plano(n.position).distance_to(P.centro + d * P.raio)).min()
+	var livre: Vector2 = rumos.reduce(func(a, b): return b if folga.call(b) > folga.call(a) else a)
 	var ali := na_tela(v, P.centro + livre * (P.raio - 2.0))
 	mexer(v, ali)
 	botao(v, ali, true)
