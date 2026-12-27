@@ -400,9 +400,12 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| IMA-01 | Casa perto de uma rua reta e de uma curva, chegando mais perto e mais longe → gruda com a porta pra rua, sempre na mesma distância da beirada; longe (mais de 3 m) fica onde a mão está; com Shift fica solta | Auto OK 22/12 (ima_test, rua reta) | Curva: conferir jogando |
+| IMA-01 | Casa perto de uma rua reta e de uma curva, chegando mais perto e mais longe → gruda com a porta pra rua, sempre na mesma distância da beirada; longe (mais de 3 m) fica onde a mão está; com Shift fica solta | Auto OK 27/12 (ima_test, fileira_test) | Conferir jogando |
 | IMA-02 | Segunda casa ao lado de uma pronta ou em obra na mesma rua → mesmo espaço entre elas e mesma frente; armazém e celeiro grudam na rua sem esse espaço; santuário e totem ficam livres | Auto OK 22/12 (ima_test) | |
 | IMA-03 | Casa longe de rua; puxar estrada até perto da porta → a ponta gruda na frente da porta e a casa ganha o caminho | Auto OK 22/12 (ima_test) | |
+| IMA-04 | Casas em fila numa curva aberta e numa fechada, por dentro e por fora → mesmo vão da rua reta entre as quinas, portas pra rua, nenhuma casa colada; por dentro da curva fechada cabem menos | Auto OK 27/12 (fileira_test) | Conferir jogando |
+| IMA-05 | Passear com o molde da casa devagar pela curva, perto e longe da rua → ele desliza e gira junto, sem tremer nem ficar pulando entre dois lugares; muda de lado só quando o mouse atravessa a rua | Auto OK 27/12 (fileira_test) | Conferir jogando |
+| IMA-06 | Molde em cima ou colado numa casa da curva, sem lugar perto → vermelho, "Muito perto de uma construção"; com Shift fica onde a mão está | Auto OK 27/12 (fileira_test) | |
 
 ## Paisagem (varredura, rodada 2, 23/12)
 
