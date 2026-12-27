@@ -2,6 +2,15 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Casas na curva (26 dez)
+
+- Relato do Jean: nas curvas as casas podiam ficar quase coladas. O ímã usava só o pedaço reto mais perto e só via vizinha alinhada nele (até 0,8 m fora da fileira); sem ela, sobrava a folga de 0,5 m.
+- `fileira.gd`, com a rua emendada e suavizada. Vão de 2,87 a 2,88 m em curvas de raio 4, 6, 10, 20, 25 e 40, por dentro e por fora, esse, quinas de 45° e 90° e zigue-zague de 60°. Frente a 0,69 a 0,99 m da beirada na curva (0,84 na reta).
+- Rua reta, cruzamento em T e ponta: 6.400 pontos do mouse com o mesmo lugar, giro e cor de antes.
+- Molde tremendo 2 cm numa linha reta qualquer, em 40 trajetos por rua: nas curvas de raio 4 a 40 ele ia e voltava entre dois lugares de 21 a 53 vezes (em 60 trajetos) e agora nenhuma. Em quinas de 60° e 90° sobram poucas, com o mouse em cima do eixo da rua.
+- Custo com 400 casas e 370 vias, no processador da nuvem: prévia inteira de 4,9 pra 4,8 ms; só o ímã de 0,67 pra 0,60 (p95 de 0,69 pra 1,05).
+- Junto: na rua reta a 41° a 49° do eixo do mundo o lugar do ímã saía vermelho, porque a folga era medida nas caixas alinhadas ao mundo.
+
 ## Praça nova, rodada 2 (26 dez)
 
 Partida nova com a praça redonda no lugar da antiga, a árvore no meio sem a base de pedra e nenhuma rua. Só em jogo novo (mapa 4).

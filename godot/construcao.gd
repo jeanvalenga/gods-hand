@@ -117,6 +117,8 @@ const AFASTAMENTO_DA_RUA := 0.84
 const ESPACO_ENTRE_CASAS := 5.5
 const ALCANCE_DO_IMA := 3.0
 var sem_ima := false
+# Na curva quem acha o lugar é a fileira.
+var fileira := preload("res://fileira.gd").new(self)
 # Estrada atraída pela entrada de um prédio sem rua: a ponta gruda no ponto de entrega a até isso.
 const IMA_DA_ENTRADA := 2.5
 # Item 21 (Jean 21 dez): o encaixe mede a distância do mouse à linha reta, não o ângulo, e vale igual
@@ -438,6 +440,7 @@ func selecionar(nome: String) -> void:
 	if catalogo:
 		catalogo.fechar()
 	tipo = nome
+	fileira.esquecer()
 	acender()
 	if nome == MARTELO:
 		return
@@ -483,6 +486,7 @@ func registrar_via(via: Dictionary) -> void:
 	indexar_via(via)
 
 func indexar_via(via: Dictionary, remover := false) -> void:
+	fileira.mudou()
 	var a: Vector2 = via.a
 	var b: Vector2 = via.b
 	var margem: Vector2 = Vector2.ONE * via.raio
@@ -848,11 +852,15 @@ func validar_predio(p: Vector3) -> bool:
 	else:
 		molde.rotation.y = atan2(rua.x-p.x,rua.y-p.z) if angulo == null else angulo
 	# Ímã da rua: prédio com frente, perto de uma rua, gruda com a porta pra ela.
+	var vizinhas := []
+	var apertado := false
 	if fichas[tipo].frente and not giro_manual and ima_ligado():
 		var ima = ima_da_rua(centro, hm, fichas[tipo].espacar)
 		if ima != null:
 			var solo = vila.solo_em(Vector3(ima[0].x, 0, ima[0].y))
 			if solo != null:
+				vizinhas = ima[2]
+				apertado = ima[3]
 				centro = ima[0]
 				p = solo
 				molde.position = p
@@ -870,6 +878,10 @@ func validar_predio(p: Vector3) -> bool:
 				molde.rotation.y = encaixe[1]
 				altura_do_vizinho = encaixe[2]
 	lote = vila.projecao(molde.transform * AABB(Vector3(-h,0,-h),Vector3(2*h,4,2*h)))
+	# Na curva, colada na vizinha e sem lugar com o vão certo por perto.
+	if apertado:
+		motivo_predio = tr("MOTIVO_PREDIO")
+		return false
 	# Jean, 23 dez (print e save): o canto livre entre dois campos ficava vermelho. `lote` é a caixa alinhada
 	# ao mundo; num campo girado ela passa uns 2 m do campo de verdade, e pegava quem trabalha no campo ao
 	# lado e a casa ou o celeiro vizinhos. O campo confere o próprio quadrado, girado.
@@ -878,7 +890,7 @@ func validar_predio(p: Vector3) -> bool:
 		var fixo: Rect2 = vila.fixos[i]
 		# Gente e o Tutu não impedem (Jean, 23 dez): quem estiver no lugar sai antes de a obra começar
 		# (rotinas.esvaziar_lotes).
-		if i != vila.indice_tutu and lote.grow(0.5).intersects(fixo) and (not campo or lote_no_campo(fixo, centro, molde.rotation.y, hm + 0.5)):
+		if i != vila.indice_tutu and lote.grow(0.5).intersects(fixo) and (not campo or lote_no_campo(fixo, centro, molde.rotation.y, hm + 0.5)) and not longe_da_vizinha(fixo, centro, molde.rotation.y, hm, vizinhas):
 			motivo_predio = tr("MOTIVO_PREDIO")
 			return false
 	# Nenhum prédio entra em campo; campo encosta em campo sem folga (pronto ou em obra).
@@ -940,12 +952,36 @@ func validar_predio(p: Vector3) -> bool:
 func ima_ligado() -> bool:
 	return not sem_ima and not Input.is_key_pressed(KEY_SHIFT)
 
+# As caixas alinhadas ao mundo de duas casas giradas se tocam antes das casas. Pra vizinha da mesma fileira, que o ímã
+# espaçou, vale o vão de verdade entre os dois lotes girados.
+func longe_da_vizinha(fixo: Rect2, centro: Vector2, giro: float, hm: float, vizinhas: Array) -> bool:
+	var meio := fixo.get_center()
+	for v in vizinhas:
+		if meio.distance_to(v.pos) < 0.05:
+			return fileira.vao(centro, Vector2(sin(giro), cos(giro)), hm, v.pos, v.porta, v.meio) >= 0.5
+	return false
+
+# A casa cabe aqui, sem encostar em construção, rua, praça ou campo? O chão fica pro validar_predio.
+func cabe_na_rua(centro: Vector2, giro: float, hm: float, vizinhas: Array) -> bool:
+	var caixa := Rect2(centro, Vector2.ZERO).grow(hm * (absf(cos(giro)) + absf(sin(giro))) + 0.5)
+	for i in vila.fixos.size():
+		if i != vila.indice_tutu and caixa.intersects(vila.fixos[i]) and not longe_da_vizinha(vila.fixos[i], centro, giro, hm, vizinhas):
+			return false
+	for x in range(-2, 3):
+		for z in range(-2, 3):
+			var q := centro + (Vector2(x, z) * hm * 0.5).rotated(-giro)
+			if na_praca(q) or setores_vias.get(Vector2i((q / SETOR_VIA).floor()), []).any(func(r): return q.distance_to(Geometry2D.get_closest_point_to_segment(q, r.a, r.b)) < r.raio + 0.15):
+				return false
+	return not vila.campos.invade(centro, giro, Vector2.ONE * hm)
+
 # Rua mais perto do centro (eixo, sem as de terra do mapa antigo largas demais? todas valem) e o lugar
-# certo na frente dela: [centro, giro] ou null se o molde está longe disso. Na casa, se há outra casa
-# na mesma rua e do mesmo lado perto de ESPACO_ENTRE_CASAS, acerta o espaçamento com ela.
+# certo na frente dela: [centro, giro, vizinhas, apertado] ou null se o molde está longe disso. Na casa, se há outra
+# casa na mesma rua e do mesmo lado perto de ESPACO_ENTRE_CASAS, acerta o espaçamento com ela. Com uma curva por perto,
+# a conta é a da fileira.gd.
 func ima_da_rua(centro: Vector2, hm: float, espacar: bool) -> Variant:
 	var melhor = null
 	var perto := INF
+	var em_cima := {}
 	for r in vias:
 		if r.a.distance_to(r.b) < 0.3:
 			continue
@@ -958,12 +994,24 @@ func ima_da_rua(centro: Vector2, hm: float, espacar: bool) -> Variant:
 		var normal := (centro - q) - eixo * eixo.dot(centro - q)
 		# Bem em cima do eixo ou além da ponta, alinhado com ela: sem lado definido, sem ímã.
 		if normal.length() < 0.05:
+			if em_cima.is_empty() or d < em_cima.d:
+				em_cima = {via = r, q = q, d = d, certo = certo}
 			continue
 		normal = normal.normalized()
 		perto = d
-		melhor = {q = q, eixo = eixo, normal = normal, certo = certo}
+		melhor = {q = q, eixo = eixo, normal = normal, certo = certo, via = r}
+	if espacar:
+		# Numa curva o pedaço ao lado não serve no lugar deste: o molde pularia pra ele.
+		var daqui = em_cima if not em_cima.is_empty() and em_cima.d < perto else melhor
+		if daqui != null and fileira.curva_perto(daqui.via, daqui.q):
+			var lugar = fileira.lugar(daqui.via, centro, hm, daqui.certo)
+			if lugar == null:
+				fileira.esquecer()
+			return lugar
+	fileira.esquecer()
 	if melhor == null:
 		return null
+	var vizinhas := []
 	var novo: Vector2 = melhor.q + melhor.normal * melhor.certo
 	if espacar:
 		var vizinho = null
@@ -977,12 +1025,13 @@ func ima_da_rua(centro: Vector2, hm: float, espacar: bool) -> Variant:
 			if absf(lado - melhor.certo) > 0.8 or absf(absf(ao_longo) - ESPACO_ENTRE_CASAS) > ALCANCE_DO_IMA or absf(ao_longo) >= menor:
 				continue
 			menor = absf(ao_longo)
+			vizinhas = [fileira.casa(casa, ficha_de(casa) if casa in prontos else fichas[tipo])]
 			vizinho = c2 - melhor.eixo * signf(ao_longo) * ESPACO_ENTRE_CASAS
 		if vizinho != null:
 			# Na fileira do vizinho, mas na mesma distância da beirada (o vizinho pode estar um pouco fora).
 			novo = vizinho + melhor.normal * (melhor.certo - (vizinho - melhor.q).dot(melhor.normal))
 	var porta: Vector2 = -melhor.normal
-	return [novo, atan2(porta.x, porta.y)]
+	return [novo, atan2(porta.x, porta.y), vizinhas, false]
 
 # Ponto de entrega na frente da porta (do lado de fora do lote, acessível): a estrada desenhada perto é
 # atraída pra ele, e a 3D usa o mesmo pra entregar trigo no celeiro.
