@@ -136,13 +136,15 @@ func trigo(campo: Node3D) -> void:
 	campo.add_child(no)
 
 # A estrada não tem modelo: um trecho curvo, com o piso dela, sobre um quadrado de grama.
-func estrada(piso: StandardMaterial3D) -> Node3D:
+func estrada(piso: Material) -> Node3D:
 	var n := Node3D.new()
 	piso = piso.duplicate()
-	piso.uv1_triplanar = true
-	piso.uv1_world_triplanar = true
-	piso.uv1_scale = Vector3.ONE * 0.3
-	piso.vertex_color_use_as_albedo = false
+	# O ladrilho já segue a coordenada do mundo.
+	if piso is StandardMaterial3D:
+		piso.uv1_triplanar = true
+		piso.uv1_world_triplanar = true
+		piso.uv1_scale = Vector3.ONE * 0.3
+		piso.vertex_color_use_as_albedo = false
 	var grama := MeshInstance3D.new()
 	var chao := BoxMesh.new()
 	chao.size = Vector3(6, 0.2, 6)

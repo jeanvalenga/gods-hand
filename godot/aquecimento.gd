@@ -27,7 +27,7 @@ func montar(vila: Node3D) -> void:
 	clarao.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var guia: StandardMaterial3D = Particulas.tinta_efeito("ffffff")
 	guia.no_depth_test = true
-	var materiais := [c.tinta, c.cauda.material_override, guia, clarao, c.ladrilho_da_praca(), c.terra_batida(), c.terra_da_beira(), vila.milagres.plasma,
+	var materiais := [c.tinta, c.cauda.material_override, guia, clarao, c.ladrilho_da_praca(), c.pedras_da_beira(), c.terra_batida(), c.terra_da_beira(), vila.milagres.plasma,
 		vila.milagres.mira.material_override, preload("res://canteiro.gd").material_de_corte(guia),
 		ceu.brilho_templo, ceu.material_mancha, ceu.material_lua, vila.recanto.material_luz]
 	for modelo in [preload("res://catalogo.gd").criar_totem(), preload("res://catalogo.gd").criar_campo()]:

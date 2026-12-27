@@ -4,6 +4,7 @@ const BARRA_OBRA = preload("res://ui/barra_obra.tscn")
 const HUD = preload("res://hud.gd")
 
 const Canteiro = preload("res://canteiro.gd")
+const Ladrilho = preload("res://ladrilho.gd")
 const Catalogo = preload("res://catalogo.gd")
 const Escala = preload("res://escala.gd")
 var fichas := Catalogo.predios()
@@ -41,7 +42,8 @@ const AVISO_INCLINACAO = "AVISO_INCLINACAO"
 # Ladrilho por metro das ruas novas, o mesmo da rua de pedra (no mapa novo a rua encolhe e o ladrilho junto).
 var LADRILHO := 0.25
 const OBRA_ESTRADA = Color("8f7f6c")
-var calcamento: StandardMaterial3D
+var calcamento: ShaderMaterial
+var beira_de_pedra: ShaderMaterial
 var terra: StandardMaterial3D
 var vila: Node3D
 # T1: vias, prédios prontos e obras são da cidade do jogador.
@@ -1280,7 +1282,11 @@ func pintar_trecho(o: Dictionary, k: int) -> void:
 		o.pisos[k].set_meta("piso", qual)
 		if o.superficies[k] >= 0 and o.superficies[k] < o.modelo.get_child(0).mesh.get_surface_count():
 			o.modelo.get_child(0).set_surface_override_material(o.superficies[k], o.pisos[k])
-	o.pisos[k].albedo_color = Color.WHITE if intocado else OBRA_ESTRADA.lerp(Color.WHITE, clampf(o.feitos[k] / TRABALHO_TRECHO, 0, 1))
+	var cor := Color.WHITE if intocado else OBRA_ESTRADA.lerp(Color.WHITE, clampf(o.feitos[k] / TRABALHO_TRECHO, 0, 1))
+	if o.pisos[k] is ShaderMaterial:
+		o.pisos[k].set_shader_parameter("tinta", cor)
+	else:
+		o.pisos[k].albedo_color = cor
 
 # Item 22: a estrada nunca para em silêncio. Do ponto onde o traçado travou até a mão, uma faixa
 # vermelha fina colada no chão; o motivo vai para o aviso. O trecho verde continua valendo.
@@ -2002,13 +2008,13 @@ func desenhar_faixa(pedras := []) -> bool:
 	ruim.mesh = vermelho.commit() if tem_vermelho else null
 	return ok
 
-# A terra não acaba numa linha: por fora da faixa vai uma beira que some na grama, rente ao chão. Fica numa malha à parte,
-# que não tira a grama. Não sobe em nada calçado.
+# A estrada não acaba numa linha: por fora da faixa vai uma beira rente ao chão, terra que some na grama ou, no ladrilho,
+# uma fileira de pedras inteiras. Fica numa malha à parte, que não tira a grama. Não sobe em nada calçado.
 const LARGURA_DA_BEIRA := 0.34
 # O que a última faixa desenhada deixou pra beira dela, feita só quando a rua fica: o molde não tem beira.
 var ultima_faixa := []
 
-func desenhar_beira(pontos: Array, obstaculos: Array, pecas: Array, redondas: Array) -> ArrayMesh:
+func desenhar_beira(qual: String, pontos: Array, obstaculos: Array, pecas: Array, redondas: Array) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tem := false
@@ -2036,39 +2042,51 @@ func desenhar_beira(pontos: Array, obstaculos: Array, pecas: Array, redondas: Ar
 				if solo != null:
 					linha.append([solo + Vector3.UP * peca.acima, fora if fora.dot(canto.fora) > 0 else -fora, -INF])
 			linhas.append(linha)
+	var de_pedra := qual == "ladrilho"
 	for linha in linhas:
 		var antes := []
+		var andou := 0.0
 		for item in linha:
 			var longe: Vector2 = plano3(item[0]) + item[1] * LARGURA_DA_BEIRA
 			var solo = vila.solo_em(Vector3(longe.x, 0, longe.y))
+			if not antes.is_empty():
+				andou += plano3(item[0]).distance_to(plano3(antes[0].p)) / Ladrilho.LADO
 			var agora := [
-				{p=item[0], uv=uv_mundo(plano3(item[0])), cor=Color.WHITE},
-				{p=Vector3(longe.x, (solo.y if solo != null else item[0].y) + 0.015, longe.y), uv=uv_mundo(longe), cor=Color(1, 1, 1, 0)}]
+				{p=item[0], uv=Vector2(andou, 0) if de_pedra else uv_mundo(plano3(item[0])), cor=Color.WHITE},
+				{p=Vector3(longe.x, (solo.y if solo != null else item[0].y) + 0.015, longe.y), uv=Vector2(andou, 1) if de_pedra else uv_mundo(longe),
+					cor=Color.WHITE if de_pedra else Color(1, 1, 1, 0)}]
 			if not antes.is_empty():
 				for tri in [[antes[0], antes[1], agora[0]], [agora[0], antes[1], agora[1]]]:
 					tem = recortar_triangulo(st, tri, obstaculos, item[2] if item[2] > -INF else 0.0) or tem
 			antes = agora
 	return st.commit() if tem else null
 
+const BEIRAS := {"terra": "Beira", "ladrilho": "BeiraDePedra"}
+
+# As duas, na troca: a de terra até a pedra assentar, a de pedra dali em diante.
 func por_beira(o: Dictionary) -> void:
-	var faixa: Node3D = o.modelo.get_child(0)
-	var no := faixa.get_node_or_null("Beira") as MeshInstance3D
-	if no == null:
-		no = MeshInstance3D.new()
-		no.name = "Beira"
-		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		no.material_override = terra_da_beira()
-		faixa.add_child(no)
-	no.mesh = desenhar_beira.callv(ultima_faixa)
+	for qual: String in (["terra", "ladrilho"] if o.get("sobre_terra", false) else [o.piso]):
+		var faixa: Node3D = o.modelo.get_child(0)
+		var no := faixa.get_node_or_null(BEIRAS[qual]) as MeshInstance3D
+		if no == null:
+			no = MeshInstance3D.new()
+			no.name = BEIRAS[qual]
+			no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			no.material_override = terra_da_beira() if qual == "terra" else pedras_da_beira()
+			faixa.add_child(no)
+		no.mesh = desenhar_beira.callv([qual] + ultima_faixa)
 	mostrar_beira(o)
 
-# Aparece com a rua de terra pronta e, na troca, fica até o ladrilho ficar pronto.
+# Cada uma aparece com a rua dela pronta; a de terra, também durante a troca, até o ladrilho ficar pronto.
 func mostrar_beira(o: Dictionary) -> void:
-	var no := o.modelo.get_child(0).get_node_or_null("Beira") as MeshInstance3D
-	if no:
-		no.visible = (o.piso == "terra" and o not in obras) or o.get("sobre_terra", false)
-		# A sombra fina da faixa marcava um risco escuro nas falhas da beira.
-		no.get_parent().cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if no.visible else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var faixa: Node3D = o.modelo.get_child(0)
+	for qual: String in BEIRAS:
+		var no := faixa.get_node_or_null(BEIRAS[qual]) as MeshInstance3D
+		if no:
+			no.visible = (o.piso == qual and o not in obras) or (qual == "terra" and o.get("sobre_terra", false))
+	# A sombra fina da faixa marcava um risco escuro nas falhas da beira.
+	var com_beira := BEIRAS.values().any(func(nome): return faixa.has_node(nome) and faixa.get_node(nome).visible)
+	faixa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if com_beira else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 # Junção em T contínua (Jean 20 dez). Onde a estrada nova sai de (ou chega em) uma estrada construída,
 # dois cantos arredondados ligam a beira da antiga às beiras da nova. Eles usam o ladrilho da antiga
@@ -2539,7 +2557,7 @@ func instalar() -> void:
 	if tipo not in ["Estrada", vila.campos.TIPO]:
 		vila.fixos.append(lote)
 		vila.rotinas.bloquear(lote)
-	if tipo == "Estrada" and piso == "terra":
+	if tipo == "Estrada":
 		por_beira(obra)
 	conferir(obra)
 	molde = null
@@ -2568,12 +2586,16 @@ static func simplificar(pontos: PackedVector2Array) -> Array:
 		i += 1
 	return trechos
 
-func ladrilho_da_praca() -> StandardMaterial3D:
+# A mesma pedra do calçamento da praça nova (ladrilho.gd). A rua de pedra dos mapas 1 a 3 continua com a dela.
+func ladrilho_da_praca() -> ShaderMaterial:
 	if calcamento == null:
-		var rua := vila.get_node("Vias").find_child("Mesh", true, false) as MeshInstance3D
-		calcamento = rua.mesh.surface_get_material(0).duplicate()
-		calcamento.cull_mode = BaseMaterial3D.CULL_DISABLED
+		calcamento = Ladrilho.faixa()
 	return calcamento
+
+func pedras_da_beira() -> ShaderMaterial:
+	if beira_de_pedra == null:
+		beira_de_pedra = Ladrilho.beira()
+	return beira_de_pedra
 
 # A terra das ruas do mapa antigo, da mesma malha. Partida nova não tem essas ruas, então ela vem direto do arquivo.
 func terra_batida() -> StandardMaterial3D:
@@ -2614,7 +2636,7 @@ func terra_da_beira() -> StandardMaterial3D:
 		beira_da_terra.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	return beira_da_terra
 
-func material_do_piso(qual: String) -> StandardMaterial3D:
+func material_do_piso(qual: String) -> Material:
 	return terra_batida() if qual == "terra" else ladrilho_da_praca()
 
 # Pedaço do traçado entre dois comprimentos.
@@ -2870,8 +2892,7 @@ func redesenhar_estrada(o: Dictionary) -> void:
 		if o.superficies[k] >= 0:
 			faixa.set_surface_override_material(o.superficies[k], o.pisos[k])
 	vila.paisagem.proibir_piso(faixa, o.superficies)
-	if o.piso == "terra" or o.get("sobre_terra", false):
-		por_beira(o)
+	por_beira(o)
 	if o not in obras:
 		preload("res://cenario_lotes.gd").unir_estrada(faixa, material_do_piso(o.piso))
 	cancelar()
