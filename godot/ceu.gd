@@ -92,10 +92,10 @@ void vertex() {
 void fragment() {
 	vec2 p = (UV - vec2(0.5)) * 2.0;
 	float d = length(p);
-	float disco = smoothstep(0.52, 0.48, d);
+	float disco = 1.0 - smoothstep(0.48, 0.52, d);
 	float halo = pow(clamp(1.0 - d, 0.0, 1.0), 3.0) * 0.35;
 	// Manchas suaves no disco.
-	float manchas = 0.9 - 0.12 * smoothstep(0.18, 0.0, length(p - vec2(-0.14, 0.1))) - 0.08 * smoothstep(0.12, 0.0, length(p - vec2(0.16, -0.12)));
+	float manchas = 0.9 - 0.12 * (1.0 - smoothstep(0.0, 0.18, length(p - vec2(-0.14, 0.1)))) - 0.08 * (1.0 - smoothstep(0.0, 0.12, length(p - vec2(0.16, -0.12))));
 	vec3 cor = mix(vec3(0.72, 0.8, 1.0), vec3(0.97, 0.96, 0.9) * manchas, disco);
 	ALBEDO = cor;
 	ALPHA = clamp(disco + halo, 0.0, 1.0) * noite;
@@ -114,7 +114,7 @@ void vertex() {
 }
 void fragment() {
 	float borda = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
-	float base = 0.10 + 0.06 * smoothstep(8.0, 0.0, altura);
+	float base = 0.10 + 0.06 * (1.0 - smoothstep(0.0, 8.0, altura));
 	ALBEDO = vec3(1.0, 0.72, 0.3) * (base + borda * 0.22) * noite;
 }
 """

@@ -29,8 +29,8 @@ void fragment() {
 	// Areia aparecendo no rasinho e duas linhas de espuma que vão e voltam.
 	c = mix(vec3(0.55, 0.50, 0.33), c, smoothstep(0.0, 0.9, fundo));
 	float vai = sin(TIME * 0.7 + n1 * 9.0) * 0.16;
-	float espuma = smoothstep(0.42, 0.18, fundo + vai + (n2 - 0.5) * 0.9);
-	espuma = max(espuma, smoothstep(0.16, 0.0, abs(fundo - 1.35 - vai * 2.0 + (n1 - 0.5) * 2.4)) * smoothstep(0.42, 0.6, n2) * 0.7);
+	float espuma = 1.0 - smoothstep(0.18, 0.42, fundo + vai + (n2 - 0.5) * 0.9);
+	espuma = max(espuma, (1.0 - smoothstep(0.0, 0.16, abs(fundo - 1.35 - vai * 2.0 + (n1 - 0.5) * 2.4))) * smoothstep(0.42, 0.6, n2) * 0.7);
 	ALBEDO = mix(c, vec3(0.92, 0.96, 0.95), clamp(espuma, 0.0, 1.0) * 0.85) * tom;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3((n1 - 0.5) * 0.55, 1.0, (n2 - 0.5) * 0.55)), 0.0)).xyz);
 	ROUGHNESS = mix(0.22, 0.9, espuma);

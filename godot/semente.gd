@@ -318,7 +318,7 @@ void fragment() {
 	float g = texture(textura, UV * vec2(2.0, 1.0)).r;
 	// Veios em espiral, do pé até a ponta.
 	float f = abs(fract(UV.x * 4.0 + UV.y * 0.9 + (g - 0.5) * 0.10) - 0.5);
-	float veio = smoothstep(0.075, 0.03, f) * smoothstep(0.02, 0.2, UV.y) * smoothstep(1.0, 0.8, UV.y);
+	float veio = (1.0 - smoothstep(0.03, 0.075, f)) * smoothstep(0.02, 0.2, UV.y) * (1.0 - smoothstep(0.8, 1.0, UV.y));
 	vec3 madeira = mix(vec3(0.20, 0.095, 0.045), vec3(0.50, 0.28, 0.13), g);
 	ALBEDO = mix(madeira, vec3(0.85, 0.55, 0.16), veio);
 	ROUGHNESS = mix(0.75, 0.35, veio);
@@ -330,7 +330,7 @@ const FOLHA := """
 shader_type spatial;
 render_mode cull_disabled;
 void fragment() {
-	float nervura = smoothstep(0.10, 0.0, abs(UV.x - 0.5));
+	float nervura = 1.0 - smoothstep(0.0, 0.10, abs(UV.x - 0.5));
 	ALBEDO = mix(vec3(0.16, 0.42, 0.08), vec3(0.46, 0.66, 0.20), max(nervura, UV.y * 0.5));
 	EMISSION = ALBEDO * 0.25;
 	ROUGHNESS = 0.7;

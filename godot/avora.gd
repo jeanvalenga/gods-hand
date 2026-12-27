@@ -984,8 +984,10 @@ func mao_vazia() -> bool:
 	return segurado == null and construcao.tipo == "" and milagres.escolha == "" and ancora == null and not colheita.ativa
 
 func cancelar(restaurar := false) -> void:
-	# A semente não sai da mão sem ser plantada.
+	# A semente não sai da mão sem ser plantada. O clique que ainda não foi lido também morre aqui (GPTÉCO, 27 dez):
+	# senão ele plantava, ou puxava a câmera sem botão, ao fechar o menu.
 	if esperando:
+		eventos.clear()
 		semente.soltar_clique()
 		return
 	tutu.menu.hide()

@@ -34,8 +34,8 @@ void fragment() {
 	c = mix(c, AREIA * (0.82 + 0.34 * perto.a) * mix(0.62, 1.0, smoothstep(0.05, 0.75, mundo.y)), areia);
 
 	// Rocha nas encostas, com camadas na horizontal.
-	float pedra = smoothstep(0.80, 0.66, plano + (medio.b - 0.5) * 0.26);
-	pedra = max(pedra, smoothstep(19.0, 27.0, mundo.y + (medio.g - 0.5) * 9.0) * smoothstep(0.97, 0.80, plano));
+	float pedra = 1.0 - smoothstep(0.66, 0.80, plano + (medio.b - 0.5) * 0.26);
+	pedra = max(pedra, smoothstep(19.0, 27.0, mundo.y + (medio.g - 0.5) * 9.0) * (1.0 - smoothstep(0.80, 0.97, plano)));
 	vec2 lado = abs(normal_mundo.x) > abs(normal_mundo.z) ? mundo.zy : mundo.xy;
 	float camada = mix(texture(detalhe, lado * vec2(0.09, 0.16)).b, medio.b, 0.35);
 	c = mix(c, mix(ROCHA, ROCHA_CLARA, smoothstep(0.3, 0.75, camada)) * (0.75 + 0.5 * perto.a), pedra);

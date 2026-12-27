@@ -220,6 +220,25 @@ func menu() -> void:
 	v.set_physics_process(false)
 	andar(v, 0.2)
 	conferir(v.esperando and v.semente.no.visible == (v.semente.ponto != null), "Fechou, continua esperando")
+	# Clique e Esc antes do próximo passo (GPTÉCO, 27 dez): o clique não pode esperar o menu fechar.
+	var dentro := na_tela(v, Praca.REGIAO.centro + Vector2(3, 2))
+	for solta in [true, false]:
+		botao(v, dentro, true)
+		if solta:
+			botao(v, dentro, false)
+		else:
+			# Apertou, puxou e o menu abriu: o soltar se perde na pausa.
+			mexer(v, dentro + Vector2(30, 10), MOUSE_BUTTON_MASK_LEFT, Vector2(30, 10))
+		tecla(v, KEY_ESCAPE)
+		conferir(jogo.menu.visible, "Esc abre o menu com o clique ainda por ler")
+		jogo.menu.hide()
+		jogo.fechar_menu()
+		v.set_physics_process(false)
+		var alvo: Vector3 = v.alvo
+		andar(v, 0.1)
+		mexer(v, dentro + Vector2(90, 40), 0, Vector2(60, 30))
+		andar(v, 0.1)
+		conferir(v.esperando and v.ancora == null and v.semente.apertou == null and v.alvo.is_equal_approx(alvo), "Clique e Esc não plantam" if solta else "Esc no meio do arrasto: a câmera não anda sem botão")
 	# Uma partida de verdade carregada por cima da espera, e de volta ao menu.
 	v.semente.plantar(Praca.REGIAO.centro + Vector2(5, 5))
 	var guardado: String = jogo.caminho + ".outro"

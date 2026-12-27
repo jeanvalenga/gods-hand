@@ -13,6 +13,6 @@ vec3 luz_da_aureola(vec2 p) {
 	float fio = exp(-d * d / 0.1764);
 	float brilho = exp(-abs(d) / (d > 0.0 ? 0.85 : 2.3)) * (0.55 + 0.45 * onda);
 	// Dentro, um véu bem leve que diz "aqui pode".
-	float dentro = smoothstep(0.0, -2.0, d) * 0.055;
+	float dentro = (1.0 - smoothstep(-2.0, 0.0, d)) * 0.055;
 	return (vec3(0.62, 1.0, 0.42) * fio * 0.75 + vec3(0.16, 0.85, 0.22) * (brilho * 0.62 + dentro)) * aureola.w;
 }

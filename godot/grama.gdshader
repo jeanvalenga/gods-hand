@@ -42,7 +42,7 @@ void vertex() {
 	float vivo = max(natural, step(cabe, -0.5)) * step(0.6, textureLod(mascara, uv, 0.0).r);
 	vivo *= step(previa.z, distance(lugar, previa.xy) + 0.001);
 	float longe = distance(CAMERA_POSITION_WORLD, vec3(lugar.x, y, lugar.y));
-	float tamanho = vivo * smoothstep(some_em, some_em * 0.62, longe) * mix(0.72, 1.22, m.r);
+	float tamanho = vivo * (1.0 - smoothstep(some_em * 0.62, some_em, longe)) * mix(0.72, 1.22, m.r);
 	float ponta = UV.y;
 	vec3 p = mat3(MODEL_MATRIX) * VERTEX * tamanho;
 	float vento = sin(TIME * 1.7 + lugar.x * 0.23 + lugar.y * 0.17) + 0.5 * sin(TIME * 3.9 + lugar.x * 0.9);

@@ -2,6 +2,13 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Correções da revisão da rodada 4 (27 dez)
+
+Os dois 🟡 do GPTÉCO, que aprovou até a 80b0083.
+
+- **Clique e Esc com a semente na mão:** `cancelar` durante a espera agora joga fora o clique que ainda não foi lido. Antes ele plantava, ou puxava a câmera sem botão, ao fechar o menu. Dois casos novos na `semente_test` (menu).
+- **`smoothstep` invertido:** trocado por `1.0 - smoothstep(menor, maior, x)` na auréola, na semente e também no céu, no chão, na grama e no mar, que tinham o mesmo. A imagem não muda (comparada de dia e de noite).
+
 ## Praça nova, rodada 4: plantar a semente (27 dez)
 
 Partida nova começa com a semente na mão e o mundo parado. Tabelas e regras na [ideia 25](ideias/25-praca-nova.md#rodada-4-pronta-27-dez).
