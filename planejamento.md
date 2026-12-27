@@ -229,6 +229,11 @@ Decisões aprovadas pelo Jean em 18 dez, discutidas entre ele, o GPT e o Claude.
 
 Na Fase 4, o corte é trabalho do lenhador. Aldeões sem profissão ajudam raramente. Substituir a cota temporária como descrito na 4.2. Jean revisa cada etapa que alterar aldeões, física ou salvamento antes da próxima.
 
+**Próximas etapas (Jean, 26 dez):** praça nova, até a última rodada, e ajuste da fé → **limpeza do backlog** → novidades seguintes.
+
+- **Limpeza do backlog, uma rodada só:** os 10 a 15 [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento) que dá pra notar jogando, começando pelos que mexem com família e save. Na mesma rodada, apagar os itens que já não valem e os testes antigos repetidos.
+- O resto dos bugs raros fica pro balanceamento da Alpha. As 17 sugestões do backlog seguem esperando a decisão do Jean.
+
 | Etapa | Objetivo |
 |---|---|
 | Alpha 0.1 | Uma ilha divertida e funcional |
