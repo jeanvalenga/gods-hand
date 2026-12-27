@@ -243,7 +243,7 @@ Na Fase 4, o corte é trabalho do lenhador. Aldeões sem profissão ajudam raram
 
 **Próximas etapas (Jean, 26 dez):** praça nova, até a última rodada, e ajuste da fé → **limpeza do backlog** → novidades seguintes.
 
-- **Limpeza do backlog, uma rodada só:** os 10 a 15 [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento) que dá pra notar jogando, começando pelos que mexem com família e save. Na mesma rodada, apagar os itens que já não valem e os testes antigos repetidos.
+- **Limpeza do backlog, uma rodada só:** os 10 a 15 [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento) que dá pra notar jogando, começando pelos que mexem com família e save. Na mesma rodada, apagar os itens que já não valem, os testes antigos repetidos e **o código que só existe pros mapas 1 a 4** (Jean, 27 dez), com aviso claro ao abrir save deles.
 - O resto dos bugs raros fica pro balanceamento da Alpha. As 17 sugestões do backlog seguem esperando a decisão do Jean.
 
 | Etapa | Objetivo |
@@ -319,11 +319,29 @@ Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 d
 - **De quem é:** a Essência, os conhecimentos e os marcos cumpridos são do deus, guardados por ilha, e passam pra ilha seguinte.
 - **Valores num lugar só:** `godot/essencia.gd`. `ESCALA` multiplica ganho e preço juntos (1 no teste, 100 no final).
 - **Save de antes:** ao abrir, recebe uma vez os marcos que a vila já cumpriu. Colheita e milagre não ficavam anotados: vale o que dá pra provar pelo save (vila com 25 ou mais, comida acima da inicial, missões), e o que faltar sai na próxima vez.
-- **Livro da Criação:** abre pela Essência no alto da tela ou pela tecla L, com o jogo em pausa. De um lado os marcos da ilha, do outro os conhecimentos. **Só mostra o que já existe**, sem lista de promessas; hoje, a Casa de Ofícios no ramo Engenharia e indústria. Os outros ramos aparecem quando tiverem o primeiro item.
+- **Livro da Criação:** abre pela Essência no alto da tela ou pela tecla L, com o jogo em pausa. De um lado os marcos da ilha, do outro os conhecimentos. **Só mostra o que já existe**, sem lista de promessas; hoje, a Casa de Ofícios e a estrada de ladrilho no ramo Engenharia e indústria. Os outros ramos aparecem quando tiverem o primeiro item.
 - **Casa de Ofícios:** 40 de Essência pra aprender; depois 14 madeiras e 8 pedras, obra de 150 s, uma por cidade, aba Vila. O preço fica entre o celeiro (12 e 4) e o templo (20 e 12): é a primeira construção avançada, e quem chega nela já tem vila formada.
 - **Painel da Casa:** clicar no prédio pronto. O + dá o ofício a um adulto livre, como o do mural fazia. **Sem ninguém livre, o jogador escolhe de qual ofício sai um**, sem sorteio nem cota. Quem leva carga termina a entrega. Reprodutor continua exigindo par possível, e idoso continua fora do ofício pesado.
 - **Mural:** continua com a vila e com quantos há em cada ofício. O + de 25 moradores saiu.
 - **Demolir a Casa** tira o painel e mantém o conhecimento: dá pra construir outra sem pagar Essência de novo.
+
+### Estrada de terra e de ladrilho (27 dez)
+
+Pedido do Jean: a partida começa com a terra, e o ladrilho se aprende no Livro da Criação.
+
+| | Terra | Ladrilho |
+|---|---|---|
+| Quando | Desde o começo | 30 de Essência no Livro |
+| Custo | 1 madeira a cada 5 m | 1 pedra a cada 5 m |
+| Passo dos aldeões | +20% | +40% (Jean; a proposta era 50%) |
+
+- **Trocar terra por ladrilho:** com o ladrilho na mão, clicar numa estrada de terra pronta. Troca a estrada inteira, como foi puxada, e o traçado, as curvas e as junções ficam iguais. Ela segue servindo de rua, e cada 5 m vira ladrilho quando a pedra chega. A madeira da terra não volta.
+- **Emenda (Jean):** ladrilho não sai de estrada de terra nem chega nela; o jogo recusa e diz pra trocar aquela primeiro. Terra sai de ladrilho e da praça, senão trocar uma rua obrigaria a trocar todas as que encostam nela.
+- **Mão vazia:** puxar de uma rua faz outra igual a ela. Da praça sai terra.
+- **A praça** continua dando 25%, como antes.
+- **Pedreiro:** o ladrilho pedido conta como pedra que falta.
+- **Essência da ilha:** 100, das quais 40 da Casa de Ofícios e 30 do ladrilho. Sobram 30, o preço da Pedreira quando ela voltar. O Jean vai rebalancear conforme o Livro encher.
+- **Medido:** partida nova com 120 m de rua desde o começo, duas sementes: 25 moradores aos 25,3 min com a rua antiga, com terra e com ladrilho, porque quem segura o crescimento é o nascimento. Esses 120 m gastam umas 25 pedras em ladrilho; a ilha tem de 126 a 161 soltas, e a cidade usa umas 44 nos três primeiros dias.
 
 ### Pedreiro e ofícios automáticos (26 dez)
 
@@ -433,8 +451,8 @@ O Modo Conquista ([Fase 9](#fase-9--conquista-guerras-e-ilhas)) usa essa estrutu
 
 Estrada mantém 1 madeira e 1,5 s de trabalho por trecho de 5 m. **Metas cumpridas nas três sementes.** Novo jogo começa com 16 moradores em 21 vagas. A meta é chegar a 40 entre 9 e 13 minutos em 1×. A falta de madeira disponível deve ficar abaixo de 15% dos passos com obra aberta. Os resultados foram de 10min01s a 10min21s e de 5,30% a 9,28%. A espera total inclui transporte e é apenas informativa. O ritmo mais lento fica para a Fase 4, com alimentação e reprodução. [Resultados](historico.md#227--ritmo-das-obras).
 
-- [ ] 2.3 **Estradas disponíveis desde o início.** Cada 5 m de terra custa 1 madeira e dá +20% de velocidade. Cada 5 m de calçada custa 1 pedra e dá +50%. Permitir pavimentar a terra preservando traçado, curvas e junções. Conferir custo e velocidade após salvar e carregar.
-- [ ] 2.4 Reduzir a caminhada de 1,70 para 1,45 m/s na grama. Esperado 1,74 m/s na terra e cerca de 2,18 m/s na pedra. Ajustar a ida à oração na mesma proporção, sincronizar a passada e manter a fuga a 5 m/s.
+- [x] 2.3 **Estrada de terra desde o início, ladrilho no Livro** (Jean, 27 dez) · Terra: 1 madeira a cada 5 m, +20%. Ladrilho: 1 pedra a cada 5 m, +40% (era +50% no plano), 30 de Essência. Troca por cima da rua pronta. Falta o Jean jogar. [Regras](#estrada-de-terra-e-de-ladrilho-27-dez).
+- [ ] 2.4 Reduzir a caminhada de 1,70 para 1,45 m/s na grama. Esperado 1,74 m/s na terra e cerca de 2,03 m/s no ladrilho. Ajustar a ida à oração na mesma proporção, sincronizar a passada e manter a fuga a 5 m/s.
 - [x] 2.5 (antecipada na R11) · Aldeões preferem ruas prontas e a praça para coleta, construção, entregas e passeios. Podem sair pela grama para chegar ao destino ou evitar uma volta desproporcional. Conferir em jogo as curvas e a preferência quando houver pavimentação.
 - [ ] 2.6 **Reforma ou obra nova.** Construir diretamente qualquer modelo liberado, manter bairros antigos ou reformar com construtores e economia de materiais. Permitir visualizar o espaço de futuras ampliações ao posicionar. Mostrar em vermelho o lote inválido e destacar os obstáculos. Testar a ampliação vertical de casa melhorada para sobrado entre vizinhos colados.
 - [ ] 2.7 **Efeitos das reformas.** Conferir avisos de lotação e a distribuição dos moradores ao trocar de modelo. Efeitos de felicidade e gestação dependem das fases correspondentes.

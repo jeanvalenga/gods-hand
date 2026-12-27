@@ -10,6 +10,7 @@ const Catalogo = preload("res://catalogo.gd")
 const Campos = preload("res://campos.gd")
 const TAMANHO = Vector2i(296, 220)
 const ESTRADA = "Estrada"
+const ESTRADA_DE_LADRILHO = "Estrada de ladrilho"
 
 static var cache: Dictionary[String, Texture2D] = {}
 # Modelo largo e alto ao mesmo tempo encosta na borda: a câmera recua um pouco.
@@ -43,7 +44,9 @@ func tirar(vila: Node, nomes: Array[String]) -> void:
 	for nome in nomes:
 		var modelo: Node3D
 		if nome == ESTRADA:
-			modelo = estrada()
+			modelo = estrada(vila.construcao.material_do_piso("terra"))
+		elif nome == ESTRADA_DE_LADRILHO:
+			modelo = estrada(vila.construcao.material_do_piso("ladrilho"))
 		elif nome in fichas:
 			modelo = fichas[nome].criar_modelo.call()
 			if nome == "Campo":
@@ -132,9 +135,14 @@ func trigo(campo: Node3D) -> void:
 	no.multimesh = mm
 	campo.add_child(no)
 
-# A estrada não tem modelo: um trecho curvo de terra batida sobre um quadrado de grama.
-func estrada() -> Node3D:
+# A estrada não tem modelo: um trecho curvo, com o piso dela, sobre um quadrado de grama.
+func estrada(piso: StandardMaterial3D) -> Node3D:
 	var n := Node3D.new()
+	piso = piso.duplicate()
+	piso.uv1_triplanar = true
+	piso.uv1_world_triplanar = true
+	piso.uv1_scale = Vector3.ONE * 0.3
+	piso.vertex_color_use_as_albedo = false
 	var grama := MeshInstance3D.new()
 	var chao := BoxMesh.new()
 	chao.size = Vector3(6, 0.2, 6)
@@ -147,7 +155,7 @@ func estrada() -> Node3D:
 		var faixa := BoxMesh.new()
 		faixa.size = Vector3(1.9, 0.06, 1.1)
 		pedaco.mesh = faixa
-		pedaco.material_override = Catalogo.tinta("8f7f6c")
+		pedaco.material_override = piso
 		var t := (k - 3) / 3.0
 		pedaco.position = Vector3(sin(t * 1.1) * 1.4, 0.03, t * 2.6)
 		pedaco.rotation.y = cos(t * 1.1) * 0.5 - 0.5 + t * 0.4

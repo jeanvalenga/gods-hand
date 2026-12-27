@@ -231,7 +231,7 @@ func ilha_redonda() -> void:
 	r.lugares_na_praca.clear()
 	conferir(separados(lugares, 1.49) and na_praca >= 70, "100 sem casa: %d na praça e o resto na grama em volta" % na_praca)
 	r.atualizar_rede()
-	conferir(r.celulas_praca.size() > 240 and r.celulas_praca.all(func(q): return r.conectados.has(q) and r.mapa.get_point_weight_scale(q) == 1.0), "A praça inteira é caminho (%d células)" % r.celulas_praca.size())
+	conferir(r.celulas_praca.size() > 240 and r.celulas_praca.all(func(q): return r.conectados.has(q) and is_equal_approx(r.mapa.get_point_weight_scale(q), r.PESO_DO_PISO.praca)), "A praça inteira é caminho (%d células)" % r.celulas_praca.size())
 	for i in 40:
 		var q = r.ponto_de_passeio("praca", p.centro, 25.0)
 		alcanca = alcanca and q != null and p.dentro(q, 0.999) and r.pisa_na_rede(q)

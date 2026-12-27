@@ -97,7 +97,9 @@ class Morador:
 	var suprimentos: RefCounted
 	var posto := 0
 	var trecho := -1
+	# O que ele leva pra estrada: madeira na de terra, pedra na de ladrilho (`material`).
 	var madeira := 0
+	var material := "madeira"
 	# 3D: campo em que trabalha (e a vaga dele), o último posto e a comida em trigo nas costas.
 	var campo: RefCounted
 	var vaga := 0
@@ -180,6 +182,10 @@ class Morador:
 			if absf(angle_difference(corpo.rotation.y, direcao_final)) < 0.001:
 				direcao_final = INF
 
+	# O material nas costas, do corte ou da estrada.
+	func leva() -> String:
+		return tipo if carga > 0 else material
+
 	func esperar() -> void:
 		cambaleio = 0.0
 		if not frete.is_empty():
@@ -233,9 +239,13 @@ var mapa := AStarGrid2D.new()
 # A grade de emergência mantém as distâncias originais, mesmo depois de abrir uma rua.
 var emergencia := AStarGrid2D.new()
 # O custo da grama preserva a preferência de trajeto mesmo com o novo ritmo.
+# O ladrilho leva a diferença de passo dos dois pisos (1,2 / 1,4). Abaixo de 1 a estimativa do A* passa do custo em até 17%:
+# só pode errar entre caminhos quase iguais. Subir a terra, a praça e a grama no lugar dele mudava os empates na grama
+# inteira, e as obras demoravam 1% a mais mesmo sem ladrilho nenhum.
+const PESO_DO_PISO := {"praca": 1.0, "terra": 1.0, "ladrilho": 0.86}
 const CUSTO_GRAMA := 1.6
-const BONUS_VIA := 1.25
-const PESO_LIMITE_VIA := 1.5
+# Quanto se anda mais depressa em cada chão (construcao.piso_em).
+const RITMO_DO_PISO := {"": 1.0, "praca": 1.25, "terra": 1.2, "ladrilho": 1.4}
 # Rotas por atividade (Jean 20 dez): todo aldeão no campo precisa de motivo para estar lá.
 # A grade `rede` só tem abertas as células de rua pronta, praça e caminho da porta (o resto é sólido).
 # Passear anda só nela. Voltar, trabalhar e rezar vão pela rua até perto do destino, se o desvio
@@ -998,7 +1008,7 @@ func preparar_mapa() -> void:
 	var c = vila.construcao
 	celulas_praca = c.praca.celulas()
 	for ponto in celulas_praca:
-		mapa.set_point_weight_scale(ponto, 1.0)
+		mapa.set_point_weight_scale(ponto, PESO_DO_PISO.praca)
 		abrir_rede(ponto)
 	for via in c.vias:
 		if via.pronta:
@@ -1146,14 +1156,16 @@ func marcar_via(via: Dictionary, remover := false) -> void:
 				var lista: Array = vias_da_celula.get_or_add(id, [])
 				if via not in lista:
 					lista.append(via)
-				aplicar_peso(id,distancia,via.raio)
+				aplicar_peso(id,distancia,via)
 				abrir_rede(id)
 	if via.get("pronta", false):
 		conferir_lotes_da_via(ids, faixa)
 
-func aplicar_peso(id: Vector2i, distancia: float, raio: float) -> void:
-	if distancia <= raio:
-		var peso := 1.0 + 0.48 * minf(distancia, 1.0)
+# O caminho da porta (sem `piso`) é de terra, e o trecho em troca também, até ficar pronto.
+func aplicar_peso(id: Vector2i, distancia: float, via: Dictionary) -> void:
+	if distancia <= via.raio:
+		var piso: String = "terra" if via.get("sobre_terra", false) else via.get("piso", "terra")
+		var peso: float = PESO_DO_PISO[piso] * (1.0 + 0.48 * minf(distancia, 1.0))
 		mapa.set_point_weight_scale(id, minf(peso, mapa.get_point_weight_scale(id)))
 
 # Uma junção pode pertencer à praça, a outras ruas e ao caminho de uma porta.
@@ -1163,7 +1175,7 @@ func remover_cobertura(id: Vector2i, via: Dictionary) -> void:
 	if lista.is_empty():
 		vias_da_celula.erase(id)
 	var praca := id in celulas_praca
-	mapa.set_point_weight_scale(id,1.0 if praca else CUSTO_GRAMA)
+	mapa.set_point_weight_scale(id,PESO_DO_PISO.praca if praca else CUSTO_GRAMA)
 	if lista.is_empty() and not praca:
 		celulas_rede.erase(id)
 		rede.set_point_solid(id)
@@ -1172,7 +1184,7 @@ func remover_cobertura(id: Vector2i, via: Dictionary) -> void:
 		return
 	var p := Vector2(id)
 	for outra in lista:
-		aplicar_peso(id,p.distance_to(Geometry2D.get_closest_point_to_segment(p,outra.a,outra.b)),outra.raio)
+		aplicar_peso(id,p.distance_to(Geometry2D.get_closest_point_to_segment(p,outra.a,outra.b)),outra)
 	abrir_rede(id)
 
 # A margem do Tutu é maior. Verificar apenas os vizinhos que tocam a área
@@ -1429,7 +1441,7 @@ func convocar_obras(livres: Array[Morador], so := {}, ajuda := false) -> void:
 				if vaga < 0:
 					break
 				destino = achado[1]
-				if c.trecho_precisa_madeira(obra, vaga):
+				if c.trecho_precisa_material(obra, vaga):
 					pedido = logistica.pedido_estrada(obra,equipe,destino)
 					if pedido.is_empty():
 						if equipe.is_empty() and not obra.parada:
@@ -1437,7 +1449,7 @@ func convocar_obras(livres: Array[Morador], so := {}, ajuda := false) -> void:
 							c.conferir(obra)
 						break
 					if obra.parada:
-						# Achou madeira de novo: o aviso some na hora, sem esperar o trecho ser pago.
+						# Achou material de novo: o aviso some na hora, sem esperar o trecho ser pago.
 						obra.parada = false
 						c.conferir(obra)
 			else:
@@ -1480,7 +1492,7 @@ func levar_carga_parada(obra: Dictionary, equipe: Array, vaga: int, destino: Vec
 		var leva: int = m.carga if m.carga > 0 else m.madeira
 		if not m.sem_vaga or leva <= 0 or m.estado != "espera" or not m.obra.is_empty() or not m.frete.is_empty():
 			continue
-		var tipo: String = m.tipo if m.carga > 0 else "madeira"
+		var tipo: String = m.leva()
 		var falta: int = vila.suprimentos.falta(obra,tipo,equipe)
 		if falta <= 0:
 			continue
@@ -1549,12 +1561,14 @@ func liberar_parados_para_obras() -> void:
 			if d < menor:
 				menor = d
 				m = p
-		# Estrada: a madeira que ele já segura serve pro trecho; vai direto, sem largar nada.
-		if obra.tipo == "Estrada" and (m.madeira > 0 or (m.carga > 0 and m.tipo == "madeira")):
-			var antes := [m.carga, m.madeira]
-			if m.tipo == "madeira":
+		# Estrada: o material que ele já segura serve pro trecho; vai direto, sem largar nada.
+		var usa: String = c.material_da_estrada(obra) if obra.tipo == "Estrada" else ""
+		if usa != "" and ((m.madeira > 0 and m.material == usa) or (m.carga > 0 and m.tipo == usa and (m.madeira == 0 or m.material == usa))):
+			var antes := [m.carga, m.madeira, m.material]
+			if m.tipo == usa:
 				m.madeira += m.carga
 				m.carga = 0
+			m.material = usa
 			m.estado = "livre"
 			if pegar_trecho(m, obra):
 				parados.erase(m)
@@ -1566,6 +1580,7 @@ func liberar_parados_para_obras() -> void:
 				continue
 			m.carga = antes[0]
 			m.madeira = antes[1]
+			m.material = antes[2]
 			m.estado = "espera"
 			mostrar_pacote(m)
 			continue
@@ -1587,7 +1602,7 @@ func largar_carga(m: Morador, so_carga := false) -> void:
 	if m.carga > 0:
 		cargas[m.tipo] = cargas.get(m.tipo, 0) + m.carga
 	if m.madeira > 0 and not so_carga:
-		cargas["madeira"] = cargas.get("madeira", 0) + m.madeira
+		cargas[m.material] = cargas.get(m.material, 0) + m.madeira
 		m.madeira = 0
 	m.carga = 0
 	var lenha = vila.lenha
@@ -1904,9 +1919,14 @@ func falta_pedreiro() -> bool:
 	for obra in vila.construcao.obras:
 		if obra.has("custo"):
 			pedem += obra.custo.get("pedra", 0) - obra.entregue.get("pedra", 0)
+		elif vila.construcao.material_da_estrada(obra) == "pedra":
+			for k in obra.trechos:
+				pedem += int(vila.construcao.trecho_precisa_material(obra, k))
 	for m in moradores:
 		if m.frete.get("retirado", false) and m.frete.tipo == "pedra":
 			pedem -= m.frete.qtd
+		elif m.trecho >= 0 and m.material == "pedra":
+			pedem -= m.madeira
 	return pedem > vila.armazens.total("pedra")
 
 func buscar_pedra(gente: Array[Morador]) -> void:
@@ -2586,7 +2606,7 @@ func pegar_trecho(m: Morador, obra: Dictionary) -> bool:
 	var k: int = achado[0]
 	if k < 0:
 		return false
-	if c.trecho_precisa_madeira(obra, k) and m.madeira < 1:
+	if c.trecho_precisa_material(obra, k) and m.madeira < 1:
 		var pedido: Dictionary = vila.suprimentos.pedido_estrada(obra,equipe,achado[1])
 		if pedido.is_empty():
 			if equipe.is_empty():
@@ -2605,7 +2625,7 @@ func pegar_trecho(m: Morador, obra: Dictionary) -> bool:
 
 func mostrar_pacote(m: Morador) -> void:
 	var itens := m.carga if m.carga > 0 else m.madeira
-	var tipo := m.tipo if m.carga > 0 else "madeira"
+	var tipo := m.leva()
 	if m.frete.get("retirado",false):
 		itens = m.frete.qtd
 		tipo = m.frete.tipo
@@ -2670,7 +2690,7 @@ func decidir(m: Morador) -> void:
 		vila.armazens.despachar(m)
 		return
 	if m.madeira > 0:
-		# Sobrou madeira da estrada: devolve no armazém.
+		# Sobrou material da estrada: devolve no armazém.
 		vila.armazens.despachar(m)
 		return
 	if m.recem:
@@ -2717,8 +2737,8 @@ func expirou(m: Morador, dt: float) -> bool:
 	return true
 
 # Escala B: o passo encolhe junto com o aldeão (mesma cadência, passada menor).
-func velocidade_alvo(estado: String, na_via: bool) -> float:
-	return velocidade_base(estado, na_via) * Escala.ALDEAO
+func velocidade_alvo(estado: String, piso: String) -> float:
+	return velocidade_base(estado, piso) * Escala.ALDEAO
 
 # 4D: quanto a pessoa rende com a fome da vila, andando e trabalhando (celeiros.ritmo). O agricultor plantando,
 # colhendo ou entregando não perde nada: é ele quem tira a vila da fome. O livre que traz os 4 de socorro também não.
@@ -2731,14 +2751,14 @@ func folego(m: Morador) -> float:
 	return maxf(Sono.PISO, ritmo_da_vila * proprio)
 
 # Ir rezar usa o ritmo normal, sem bônus próprio (Jean, 21 dez: antes passava do limite da corrida na rua).
-func velocidade_base(estado: String, na_via: bool) -> float:
+func velocidade_base(estado: String, piso: String) -> float:
 	match estado:
 		"fugir":
 			return 5.0
 		"em_chamas":
 			return 5.5
 	var ritmo := 1.7 if estado == "passear" else 1.9
-	return ritmo * BONUS_VIA if na_via else ritmo
+	return ritmo * RITMO_DO_PISO[piso]
 
 # 4B: a criança anda um pouco mais devagar e, brincando, corre em metade dos trechos.
 const PASSO_DE_CRIANCA := 0.85
@@ -2751,7 +2771,7 @@ func andar(m: Morador, dt: float) -> void:
 		vila.lenha.contornar(m,p)
 		if m.caminho.is_empty():
 			return
-	var velocidade := velocidade_alvo(m.estado, vila.construcao.ligado(p))
+	var velocidade := velocidade_alvo(m.estado, vila.construcao.piso_em(p))
 	if m.crianca:
 		velocidade = CORRIDA_DE_CRIANCA if m.correndo else velocidade * PASSO_DE_CRIANCA
 	# Fugir do perigo e correr em chamas não ficam lentos.

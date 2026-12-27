@@ -292,6 +292,9 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 **Depois da praça nova e do ajuste da fé, uma rodada de limpeza** resolve só os 10 a 15 que dá pra notar jogando, família e save primeiro ([plano](planejamento.md#ordem-geral), Jean, 26 dez). O resto espera o balanceamento.
 
+- [ ] **Apagar o código dos mapas 1 a 4** (Jean, 27 dez, aprovado pra rodada de limpeza): praça quadrada, ruas velhas do `vias.glb` como vias, `$Templo`, `$Deposito` e `$Celeiro` de fábrica e tudo que só existe por `mapa < 5`. Abrir save desses mapas mostra um aviso claro, sem travar e sem apagar o arquivo. As suítes que ainda usam `mapa_de_partida` 3 ou 4 passam pra partida do zero. O material da terra e o ladrilho continuam vindo do `vias.glb`.
+- [ ] 🟡 **Demolir parte de uma estrada em troca pode desfazer um trecho já de ladrilho** (Claude, revisão da estrada de terra, 27 dez, `demolicao.restaurar_parte`): o corte fora do múltiplo de 5 m realinha os trechos, e o que mistura feito e por fazer volta a ser terra, com 1 pedra perdida por corte. Já era assim com a madeira de estrada em obra.
+
 - [ ] 🟡 **Ímã da casa passa dos 3 m por dentro da quina** (GPTÉCO, revisão da 1555991, 27 dez, `fileira.gd:246-253`). **Entra na rodada de limpeza: dá pra notar jogando.** Com o mouse a 30 cm do vértice, o molde verde pula 3,61 m em 90°, 4,46 m em 110° e 5,20 m em 120°. Correção dele: conferir a distância até a fileira depois do recorte.
 - [ ] 🟡 **Primeiro celeiro pronto com o kit já comido e só trigo colhido no chão** (Claude, revisão da rodada 3 da praça, 27 dez, `celeiros.sentir_fome`): a comida que vale cai a zero e a crise abre até o primeiro agricultor entregar, uns 15 a 30 s. Raro: a vila come o colhido antes do kit.
 - [ ] 🔵 **Kit nas costas vira feixe do campo** (mesma revisão, `campos.devolver`): quem leva comida do kit e não acha celeiro que aceite devolve ao campo como colheita. Nenhuma comida some.
@@ -377,6 +380,8 @@ Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, 
 
 ### Sugestões aguardando aprovação do Jean
 
+- [ ] **Desistir de uma troca de piso** (Claude, 27 dez) · Hoje um clique manda trocar a estrada inteira e só o martelo desfaz, tirando a rua junto. Sugestão: outro clique com o ladrilho, mais tarde, cancela enquanto nenhum trecho recebeu pedra.
+- [ ] **Pedra pras casas antes do ladrilho** (Claude, 27 dez) · As obras são atendidas na ordem do pedido, então uma rua comprida em troca leva a pedra antes do templo pedido depois. Sugestão: prédio passa na frente da troca de piso.
 - [ ] **Espalhar quem reza em volta do templo** (Claude, 27 dez) · Hoje todos rezam na mesma célula, sempre do mesmo lado (`perto` começa em +X), um em cima do outro, e com uma rua em volta ela cai no meio da rua. Sugestão: cada um num ponto da volta do templo, virado pra ele.
 - [ ] **Rezador** (Jean, 25 dez, nome em aberto) · Profissão que reza o dia todo; aí quem não tem profissão reza menos. Futuro, depois da Essência v1.
 - [ ] **Despedida de quem morre** (4F, 24 dez) · Hoje quem morre em casa some com um recado. Uma luz pequena subindo do telhado, e um cemitério simples mais pra frente, dariam peso à perda.

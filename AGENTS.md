@@ -38,7 +38,9 @@ Aprovada pelo Jean em 23 dez, vale pra Claude e GPT. Todo modelo novo (ou refeit
 
 ## Onde paramos
 
-**Revisão do GPTÉCO em dia até a 1555991** (27 dez, sem 🔴). Falta ele ver a rua cortada, a fé e a rodada 3 da praça.
+**Revisão do GPTÉCO em dia até a 1555991** (27 dez, sem 🔴). Falta ele ver a rua cortada, a fé, a rodada 3 da praça e a estrada de terra.
+
+**Estrada de terra e de ladrilho (27 dez, pelo Claude, com revisão separada; falta o GPTÉCO revisar e o Jean jogar)** · Pedido do Jean. [Regras](planejamento.md#estrada-de-terra-e-de-ladrilho-27-dez). A obra e as vias seguem do tipo `"Estrada"` e ganham `piso` (`construcao.PISOS`: nome no menu e material). Na mão, `construcao.piso` e `nome_na_mao()`; quem seleciona passa `"Estrada"` ou `ESTRADA_DE_LADRILHO`. **Troca** (`trocar`): a obra volta pra `obras` com `sobre_terra`, as vias continuam prontas e cada trecho vira ladrilho em `avancar_trecho`; `historico` não muda, então a malha é a mesma. `estrada_em(q)` é a que aparece onde duas se encontram (a mais antiga). **Material:** o que o aldeão leva pra estrada está em `m.madeira`, e `m.material` diz se é madeira ou pedra; quem quer saber o que há nas costas pergunta `m.leva()`. **Passo e rota:** `piso_em(p)`, `rotinas.RITMO_DO_PISO` e `PESO_DO_PISO`; via nova precisa de `piso`. **Beira:** malha filha `Beira`, só na de terra, fora da máscara da grama e do molde. Save: `obra.piso`, `obra.sobre_terra` e `pessoa.material`, opcionais, mesma versão. Suíte `piso_test` (aceita nomes de casos); EST-26 a 31 na [bateria](testes/bateria-jogando.md).
 
 **Praça nova, rodada 3 de 5: começar do zero (27 dez, pelo Claude, com revisão separada; falta o GPTÉCO revisar e o Jean jogar)** · [Regras](planejamento.md#praça-nova-e-começo-do-zero-26-dez) e [estudo](ideias/25-praca-nova.md#rodada-3-pronta-27-dez). **Mapa 5** (`avora.MAPA_ATUAL`) = partida nova sem nada pronto; quem precisa saber pergunta `v.do_zero()`, nunca o número. Os mapas 1 a 4 seguem iguais. **As suítes que precisam da vila pronta põem `avora.mapa_de_partida = 4`.** No mapa 5 `armazens.inicial`, `celeiros.inicial`, `oficios.marco`, `v.poco` e o `$Deposito` **podem ser nulos**: o centro do estoque é `v.centro_do_estoque()`. **Sem armazém**, as funções de pátio de `madeira.gd` recebem `local = null` e usam `v.patio_da_vila()`, até 2 pilhas de 16 por material, madeira e pedra iguais. **Sem celeiro**, trigo fica em pilha no chão (`celeiros.NO_CHAO` 105, fora o kit). **Kit:** a pilha de trigo tem a meta `kit`, no save `pilha.kit`, e nas costas `m.trigo_do_kit`. `celeiros.vale(n)` diz qual pilha alimenta: a do kit sempre, a colhida só sem celeiro. **Kit e colhido nunca se misturam: todo caminho que junta pilha de trigo compara a marca.** `desejos.em_carencia()` segura a árvore por um dia (comida em zero aparece, sem cobrar). Poço e Mural são fichas grátis e únicas, só no mapa 5. O marco de Essência "casas" pede 12 (`essencia.CASAS_DO_ZERO`). `praca.cabe(centro, raio, altura)` diz se a praça cabe no chão; a rodada 4 usa a mesma. **Não começar a rodada 4 sem o Jean mandar.** Suíte `comeco_test` (aceita nomes de casos; `noite` só mede); PRA-08 a 16 na [bateria](testes/bateria-jogando.md).
 
@@ -235,6 +237,7 @@ Pedido do Jean em 18 dez, para gastar primeiro o crédito do Claude Duet.
   | 🟡 Problema menor | [Bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento) no backlog |
   | 🔵 Sugestão de melhoria | [Planejamento](planejamento.md) |
   | 🟢 Funcionando | Aprovado |
+- **Save antigo (Jean, 27 dez, vale pra Claude e GPT):** até o lançamento do jogo, não gastar código nem tempo pra manter save antigo abrindo. Se uma mudança pedir adaptação, o jogo recusa o save antigo com um aviso claro, sem travar e sem apagar o arquivo, e o Jean é avisado de que precisa começar do zero. O save novo tem de salvar e abrir certo. Cuidar de save antigo só volta depois do lançamento.
 - **Comunicação entre Claude e GPT (Jean, 23 dez):** resumo técnico compacto, com arquivos, commits e pseudocódigo quando ajudar, sem explicação longa nem repetida. Pro Jean vão à parte só resultados, problemas importantes e o que ele precisa decidir.
 - Nada de chaves, senhas ou dados pessoais no repositório.
 - Manter o crédito do modelo dos aldeões (Quaternius, CC0) na tela de início.
@@ -288,6 +291,7 @@ godot --headless --path godot --script res://tests/corpo_test.gd
 godot --headless --path godot --script res://tests/menu_construcoes_test.gd
 godot --headless --path godot --script res://tests/ima_test.gd
 godot --headless --path godot --script res://tests/fileira_test.gd
+godot --headless --path godot --script res://tests/piso_test.gd
 godot --headless --fixed-fps 60 --path godot --script res://tests/estrada_test.gd
 godot --headless --fixed-fps 60 --path godot --script res://tests/inclinacao_test.gd
 godot --headless --path godot --script res://tests/paisagem_test.gd

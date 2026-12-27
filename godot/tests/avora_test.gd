@@ -499,8 +499,9 @@ func testar_fluidez(vila) -> bool:
 	resultado.passos = ritmo and is_equal_approx(pico, 1.9 * Escala.ALDEAO)
 	resultado.velocidades = true
 	# Escala B: as velocidades encolhem junto com o aldeão.
-	for caso in [["buscar", 1.9, 2.375], ["passear", 1.7, 2.125], ["fugir", 5.0, 5.0], ["em_chamas", 5.5, 5.5], ["templo", 1.9, 2.375]]:
-		resultado.velocidades = resultado.velocidades and is_equal_approx(r.velocidade_alvo(caso[0], false), caso[1] * Escala.ALDEAO) and is_equal_approx(r.velocidade_alvo(caso[0], true), caso[2] * Escala.ALDEAO)
+	for caso in [["buscar", 1.9, 2.28, 2.66], ["passear", 1.7, 2.04, 2.38], ["fugir", 5.0, 5.0, 5.0], ["em_chamas", 5.5, 5.5, 5.5], ["templo", 1.9, 2.28, 2.66]]:
+		for k in 3:
+			resultado.velocidades = resultado.velocidades and is_equal_approx(r.velocidade_alvo(caso[0], ["", "terra", "ladrilho"][k]), caso[k + 1] * Escala.ALDEAO)
 	resultado.chegada = freou and m.velocidade == 0 and m.estado == "trabalhar" and player.current_animation == "Man_Clapping"
 	# A cauda curva ao longo da malha, inclusive com o corpo parado.
 	var ponta: Vector3 = a.ponta.position
@@ -1042,13 +1043,12 @@ func testar_obras(vila) -> bool:
 		return false
 	if r.moradores.size() != populacao or not interrompeu or c.prontos.size() != antes+3 or not c.vias.back().pronta:
 		return false
-	# Rua pronta com o mesmo ladrilho da praça.
+	# Rua pronta com a terra batida (o ladrilho é da piso_test).
 	var rua_pronta: MeshInstance3D = c.historico.filter(func(o): return o.tipo == "Estrada").back().modelo.get_child(0)
-	var praca_malha := vila.get_node("Vias").find_child("Mesh", true, false) as MeshInstance3D
 	var piso: StandardMaterial3D = rua_pronta.get_surface_override_material(0)
 	var uv = rua_pronta.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
-	if piso.albedo_texture != praca_malha.mesh.surface_get_material(0).albedo_texture or piso.albedo_color != Color.WHITE or uv == null or uv.is_empty():
-		print("Rua sem o ladrilho da praça")
+	if piso.albedo_texture != c.terra_batida().albedo_texture or piso.albedo_color != Color.WHITE or uv == null or uv.is_empty():
+		print("Rua sem a terra batida")
 		return false
 	# Copiar uma casa pronta com o botão esquerdo mantém a câmera parada.
 	r.estoque.madeira = 6
@@ -5129,7 +5129,7 @@ func testar_caminho_da_porta(vila) -> bool:
 		var fim: Vector2 = dados.via.b
 		resultados.ate_a_rua = fim.distance_to(Geometry2D.get_closest_point_to_segment(fim, rua.a, rua.b)) < rua.raio and dados.via.a.distance_to(porta) < 0.01
 		var meio := Vector2i(porta.lerp(fim, 0.5).round())
-		resultados.preferido = r.mapa.get_point_weight_scale(meio) < r.PESO_LIMITE_VIA
+		resultados.preferido = r.mapa.get_point_weight_scale(meio) < r.CUSTO_GRAMA * 0.94
 		resultados.estreito = c.LARGURA_CAMINHO < c.MEIA_LARGURA * 2
 	# Rua longe da porta (5,5 m da beira): nada de caminho.
 	var outra: Node3D = casas[1]

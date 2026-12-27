@@ -2,6 +2,15 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Estrada de terra no começo e ladrilho no Livro (27 dez)
+
+Pedido do Jean. [Regras](planejamento.md#estrada-de-terra-e-de-ladrilho-27-dez).
+
+- **Visual:** terra das ruas do mapa antigo, mais escura e menos laranja, com uma beira que some na grama. O caminho da porta das casas usa a mesma terra. Comparada na nuvem com ladrilho, praça, casa e grama, de dia e de noite.
+- **Livro:** o cartão ficou deitado (foto à esquerda), porque dois não cabiam na página, e a lista rola quando encher.
+- **Medido:** partida nova com 120 m de rua desde o começo, duas sementes: 25 moradores aos 25,3 min com a rua antiga, com terra e com ladrilho, porque quem segura o crescimento é o nascimento. Esses 120 m gastam umas 25 pedras em ladrilho; a ilha tem de 126 a 161 soltas, e a cidade usa umas 44 nos três primeiros dias.
+- **Revisão separada:** aprovada, sem 🔴. 30 partidas sorteadas com obras dos dois pisos e troca ao mesmo tempo, sem madeira nem pedra sumir. Corrigidos: clique duplo na troca começava outra estrada; ladrilho saía da terra em frente a um ramo de ladrilho.
+
 ## Praça nova, rodada 3: começar do zero (27 dez)
 
 Partida nova sem nada pronto, com o kit no chão (mapa 5). Tabelas e regras na [ideia 25](ideias/25-praca-nova.md#rodada-3-pronta-27-dez).

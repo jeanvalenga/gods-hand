@@ -144,7 +144,7 @@ func rota(origem: Vector3, tipo: String, gato := false, com_patio := 0) -> Dicti
 	return melhor
 
 func despachar(m) -> bool:
-	var tipo: String = m.tipo if m.carga > 0 else "madeira"
+	var tipo: String = m.leva()
 	# Item 5: tudo cheio e o pátio com as 2 pilhas cheias. Fica com a carga parado (tenta de novo
 	# daqui a pouco) ou é chamado pra levar a uma obra que precise. Sem vaga em lugar nenhum, nem calcula rota.
 	var qtd: int = m.carga if m.carga > 0 else m.madeira
@@ -183,7 +183,7 @@ func receber(n: Node3D, tipo: String, qtd: int) -> int:
 	return sobra
 
 func chegada(m) -> void:
-	var tipo: String = m.tipo if m.carga > 0 else "madeira"
+	var tipo: String = m.leva()
 	var n := proximo(v.rotinas.plano(m.alvo),0.1)
 	m.entrega = null
 	if not n and not locais.is_empty():

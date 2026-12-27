@@ -12,6 +12,7 @@ const RAMOS := {
 	"engenharia": ["RAMO_ENGENHARIA", "Telha", "engrenagem"],
 }
 const PAGINA := Vector2(500, 560)
+const FOTO := Vector2(150, 116)
 const BRILHO := 1.4
 
 var vila: Node3D
@@ -168,10 +169,10 @@ func texto(t: String, tipo := "TextoPagina", cresce := false) -> Label:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
 
-func paragrafo(t: String, tipo := "TextoPaginaPequeno") -> Label:
+func paragrafo(t: String, tipo := "TextoPaginaPequeno", largura := PAGINA.x - 60) -> Label:
 	var l := texto(t, tipo)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = PAGINA.x - 60
+	l.custom_minimum_size.x = largura
 	return l
 
 func desenho(tamanho: Vector2, desenhar: Callable) -> Control:
@@ -244,6 +245,17 @@ func montar_conhecimentos(coluna: Control) -> void:
 	topo.add_child(x)
 	coluna.add_child(paragrafo(vila.tr("LIVRO_TEXTO")))
 	traco(coluna)
+	# A lista rola quando passa da página.
+	var rolagem := ScrollContainer.new()
+	rolagem.name = "Conhecimentos"
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	coluna.add_child(rolagem)
+	coluna = VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 10)
+	coluna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coluna.mouse_filter = Control.MOUSE_FILTER_PASS
+	rolagem.add_child(coluna)
 	for ramo in RAMOS:
 		var dele := Essencia.CONHECIMENTOS.keys().filter(func(c): return Essencia.CONHECIMENTOS[c].ramo == ramo)
 		if dele.is_empty():
@@ -266,20 +278,28 @@ func engrenagem(d: Control, cor: String) -> void:
 
 func montar_cartao(coluna: Control, c: String) -> void:
 	var ficha: Dictionary = Essencia.CONHECIMENTOS[c]
+	# A foto à esquerda; o nome, o que faz e o botão à direita.
+	var cartao := linha(coluna, 14)
 	var moldura := PanelContainer.new()
 	moldura.theme_type_variation = "MolduraDaPagina"
+	moldura.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	moldura.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	coluna.add_child(moldura)
+	cartao.add_child(moldura)
+	coluna = VBoxContainer.new()
+	coluna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cartao.add_child(coluna)
 	var foto := TextureRect.new()
-	foto.custom_minimum_size = Vector2(0, 168)
+	foto.custom_minimum_size = FOTO
 	foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	foto.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	moldura.add_child(foto)
 	coluna.add_child(texto(vila.tr(ficha.predio), "TituloPagina"))
 	var chave := "SABER_" + c.to_upper()
-	coluna.add_child(paragrafo(vila.tr(chave), "TextoPagina"))
-	var estado := paragrafo("")
+	var largura := PAGINA.x - 60 - FOTO.x - 50
+	coluna.add_child(paragrafo(vila.tr(chave), "TextoPagina", largura))
+	var estado := paragrafo("", "TextoPaginaPequeno", largura)
 	coluna.add_child(estado)
 	var aprender := Button.new()
 	aprender.name = "Aprender_" + c
@@ -303,9 +323,12 @@ func conferir() -> void:
 		linhas[m].marca.queue_redraw()
 	for c in cartoes:
 		var predio: String = Essencia.CONHECIMENTOS[c].predio
-		var preco: Vector2i = vila.construcao.fichas[predio].custo
+		var preco: Vector2i = vila.construcao.preco_base(predio)
+		# A estrada custa por trecho e fica em outra aba.
+		var rua: bool = not vila.construcao.fichas.has(predio)
 		var falta: int = e.falta(c)
-		cartoes[c].estado.text = vila.tr("LIVRO_CONSTRUA" if e.sabe(c) else "LIVRO_DEPOIS") % [preco.x, preco.y]
+		var chave := ("LIVRO_CONSTRUA" if e.sabe(c) else "LIVRO_DEPOIS") + ("_RUA" if rua else "")
+		cartoes[c].estado.text = vila.tr(chave) % (preco.y if rua else [preco.x, preco.y])
 		cartoes[c].botao.disabled = e.sabe(c) or falta > 0
 		cartoes[c].botao.text = vila.tr("LIVRO_APRENDIDO") if e.sabe(c) else (vila.tr("LIVRO_FALTA") % [e.custo(c), falta] if falta > 0 else vila.tr("LIVRO_APRENDER") % e.custo(c))
 		cartoes[c].foto.texture = Miniaturas.de(predio)

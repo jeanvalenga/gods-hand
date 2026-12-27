@@ -181,16 +181,16 @@ func largar_ao_lado(o: Dictionary, n: MeshInstance3D, de: Vector2) -> bool:
 	v.lenha.atualizar(n)
 	return true
 
-# Uma madeira por trecho cobrado, até quatro por viagem. Não contar duas
+# Uma madeira (ou pedra, no ladrilho) por trecho cobrado, até quatro por viagem (três de pedra). Não contar duas
 # vezes a carga que outro construtor já reservou ou carrega nesta rua.
 func pedido_estrada(o: Dictionary, equipe: Array, destino: Vector3) -> Dictionary:
 	var unidades := 0
 	for k in o.trechos:
-		if v.construcao.trecho_precisa_madeira(o,k):
+		if v.construcao.trecho_precisa_material(o,k):
 			unidades += 1
 	for colega in equipe:
 		unidades -= colega.madeira + colega.frete.get("qtd",0)
-	return fonte(destino,"madeira",unidades) if unidades > 0 else {}
+	return fonte(destino,v.construcao.material_da_estrada(o),unidades) if unidades > 0 else {}
 
 func fonte(destino: Vector3, tipo: String, qtd: int) -> Dictionary:
 	var r = v.rotinas
@@ -258,6 +258,7 @@ func retirar(m) -> void:
 	f.retirado = true
 	if estrada:
 		m.madeira += f.qtd
+		m.material = f.tipo
 		m.frete = {}
 	v.rotinas.mostrar_pacote(m)
 	if not v.rotinas.ir(m,f.destino,"canteiro"):

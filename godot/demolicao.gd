@@ -427,13 +427,13 @@ func tirar_dos_fixos(lote: Rect2) -> void:
 func recuperavel(a: Dictionary) -> Dictionary:
 	var volta := {madeira=0, pedra=0}
 	if a.has("trecho"):
-		# A madeira do trecho foi entregue e nada foi feito: volta inteira. Começado ou pronto, 75% ou 50% de 1 é 0.
+		# O material do trecho foi entregue e nada foi feito: volta inteiro. Começado ou pronto, 75% ou 50% de 1 é 0.
 		for pedaco in a.pedacos:
 			var o: Dictionary = pedaco.obra
 			for k in o.trechos:
 				var meio_k: float = (k + 0.5) * c.TRECHO
 				if meio_k >= pedaco.de and meio_k <= pedaco.ate and o.cobra[k] and o.pagos[k] and o.feitos[k] <= 0.0:
-					volta.madeira += 1
+					volta[c.material_da_estrada(o)] += 1
 		return volta
 	if a.obra in c.obras:
 		var o: Dictionary = a.obra
@@ -692,8 +692,10 @@ func demolir_pedacos(pedacos: Array, volta: Dictionary) -> void:
 			if nivel_de(o) != antes:
 				mexidas.append(o.trilha)
 	c.atualizar_caminhos()
-	if meio != null and volta.madeira > 0:
-		v.lenha.criar(meio, volta.madeira)
+	if meio != null:
+		for tipo in volta:
+			if volta[tipo] > 0:
+				v.lenha.criar(meio, volta[tipo], false, tipo)
 	if meio != null:
 		poeira(meio, 1.6)
 
@@ -711,7 +713,8 @@ func encosta_na_trilha(o: Dictionary, tirado: PackedVector2Array) -> bool:
 	return c.amostras(o.trilha).any(func(a): return c.distancia_da_trilha(a[0], tirado) <= alcance)
 
 func dados_da_estrada(o: Dictionary) -> Dictionary:
-	return {trilha=o.trilha.duplicate(), pose=o.modelo.transform, lote=o.lote, feitos=o.feitos.duplicate(), pagos=o.pagos.duplicate()}
+	return {trilha=o.trilha.duplicate(), pose=o.modelo.transform, lote=o.lote, feitos=o.feitos.duplicate(), pagos=o.pagos.duplicate(),
+		piso=o.piso, sobre_terra=o.get("sobre_terra", false)}
 
 func tirar_estrada(o: Dictionary) -> void:
 	var r = v.rotinas
@@ -758,7 +761,7 @@ func restaurar_parte(dados: Dictionary, de: float, ate: float) -> void:
 		pagos.append(pago or pronto)
 		feito += feitos.back()
 	c.restaurar({tipo="Estrada", transform=dados.pose, lote=dados.lote, feito=feito, feitos=feitos, pagos=pagos,
-		pontos=c.parte_da_trilha(dados.trilha, de, ate)})
+		pontos=c.parte_da_trilha(dados.trilha, de, ate), piso=dados.piso, sobre_terra=dados.sobre_terra})
 
 # Pilhas de até 16 dentro do lote: madeira de um lado, pedra do outro. Lote pequeno: em volta dele.
 func colocar_pilhas(centro: Vector3, lote: Rect2, volta: Dictionary) -> Array:

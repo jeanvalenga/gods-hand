@@ -42,6 +42,7 @@ const AVISO_INCLINACAO = "AVISO_INCLINACAO"
 var LADRILHO := 0.25
 const OBRA_ESTRADA = Color("8f7f6c")
 var calcamento: StandardMaterial3D
+var terra: StandardMaterial3D
 var vila: Node3D
 # T1: vias, prédios prontos e obras são da cidade do jogador.
 var vias: Array[Dictionary]:
@@ -156,6 +157,18 @@ var trava := ""
 # A estrada é feita e cobrada em trechos de 5 m: 1 madeira e 1,5 de trabalho por trecho.
 const TRECHO = 5.0
 const TRABALHO_TRECHO = 1.5
+# Dois pisos (Jean, 27 dez). A partida começa com a estrada de terra; a de ladrilho se aprende no Livro. A obra é a mesma
+# ("Estrada") com o campo `piso`, que também vai em cada via. `material`: o que um trecho gasta.
+const ESTRADA_DE_LADRILHO := "Estrada de ladrilho"
+const PISOS := {
+	"terra": {nome = "Estrada", material = "madeira"},
+	"ladrilho": {nome = ESTRADA_DE_LADRILHO, material = "pedra"},
+}
+# Piso da estrada que está na mão.
+var piso := "terra"
+# Estrada de terra embaixo do cursor com o ladrilho na mão: o clique troca o piso dela inteira.
+var troca := {}
+var trocou_em := -INF
 var cobra: Array = []
 var superficies: Array = []
 var nivel_novo := 0
@@ -209,7 +222,7 @@ func _init(cena: Node3D) -> void:
 		var r: Array = trechos[k]
 		# Item 3: a primeira é a rua de pedra (ladrilho), as outras são de terra.
 		registrar_via({a=cidade(r[0],r[1]), b=cidade(r[2],r[3]), raio=r[4]*0.5,
-			pronta=true, terra=true, pedra=k == 0, primeira=r[5], ultima=r[6]})
+			pronta=true, terra=true, pedra=k == 0, piso="ladrilho", primeira=r[5], ultima=r[6]})
 	for predio in vila.get_children():
 		if predio.has_meta("tipo_predio"):
 			prontos[predio] = predio.get_meta("tipo_predio")
@@ -292,7 +305,16 @@ func acender() -> void:
 func preco_base(nome: String) -> Vector2i:
 	if nome == MARTELO:
 		return Vector2i.ZERO
-	return Vector2i(1, 0) if nome == "Estrada" else fichas[nome].custo
+	for p in PISOS:
+		if PISOS[p].nome == nome:
+			return Vector2i(1, 0) if PISOS[p].material == "madeira" else Vector2i(0, 1)
+	return fichas[nome].custo
+
+func nome_na_mao() -> String:
+	return PISOS[piso].nome if tipo == "Estrada" else tipo
+
+func sabe_ladrilho() -> bool:
+	return vila.essencia.sabe("ladrilho")
 
 func ficha_de(predio: Node3D) -> Catalogo.Ficha:
 	return fichas[prontos[predio]]
@@ -315,7 +337,6 @@ func casas_em_ordem() -> Array[Node3D]:
 const DISTANCIA_PORTA := 2.5
 const LARGURA_CAMINHO := 0.7
 var caminhos := {}
-var terra_do_caminho: StandardMaterial3D
 
 func atualizar_caminhos() -> void:
 	for predio in casas_em_ordem():
@@ -370,17 +391,13 @@ func criar_caminho(predio: Node3D) -> bool:
 			for j in 2:
 				for v in [anterior[j], anterior[j + 1], linha[j], linha[j], anterior[j + 1], linha[j + 1]]:
 					st.set_normal(Vector3.UP)
+					st.set_uv(uv_mundo(plano3(v)))
 					st.add_vertex(v)
 		anterior = linha
-	if terra_do_caminho == null:
-		terra_do_caminho = StandardMaterial3D.new()
-		terra_do_caminho.albedo_color = Color("9a7b55")
-		terra_do_caminho.roughness = 1.0
-		terra_do_caminho.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var malha := MeshInstance3D.new()
 	malha.name = "CaminhoDaPorta"
 	malha.mesh = st.commit()
-	malha.material_override = terra_do_caminho
+	malha.material_override = terra_batida()
 	malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	vila.add_child(malha)
 	if vila.paisagem:
@@ -420,6 +437,7 @@ func cancelar() -> void:
 	trava = ""
 	esconder_guia()
 	estrada_copiada = false
+	troca = {}
 	direcao_inicial = Vector2.ZERO
 	normal_inicial = Vector2.ZERO
 	grude_alvo = null
@@ -444,6 +462,9 @@ func selecionar(nome: String) -> void:
 	cancelar()
 	if catalogo:
 		catalogo.fechar()
+	piso = "ladrilho" if nome == ESTRADA_DE_LADRILHO else "terra"
+	if nome == ESTRADA_DE_LADRILHO:
+		nome = "Estrada"
 	tipo = nome
 	fileira.esquecer()
 	acender()
@@ -487,6 +508,7 @@ const SETOR_VIA := 8.0
 var setores_vias := {}
 
 func registrar_via(via: Dictionary) -> void:
+	via.get_or_add("piso", "terra")
 	vias.append(via)
 	indexar_via(via)
 
@@ -517,6 +539,35 @@ func ligado(p: Vector2, incluir_obras := false) -> bool:
 		if (r.pronta or incluir_obras) and p.distance_to(Geometry2D.get_closest_point_to_segment(p,r.a,r.b)) <= r.raio:
 			return true
 	return false
+
+# O chão em que se pisa ali: "praca", o piso da rua pronta (o melhor, onde duas se encontram) ou "" fora delas.
+# Trecho em troca ainda é terra.
+func piso_em(p: Vector2) -> String:
+	if na_praca(p):
+		return "praca"
+	var achado := ""
+	for r in setores_vias.get(Vector2i((p / SETOR_VIA).floor()), []):
+		if r.pronta and achado != "ladrilho" and p.distance_to(Geometry2D.get_closest_point_to_segment(p, r.a, r.b)) <= r.raio:
+			achado = "terra" if r.get("sobre_terra", false) else r.piso
+	return achado
+
+# A estrada que aparece embaixo do ponto, ou vazio (na praça e nas ruas do mapa também). Onde duas se encontram é a mais
+# antiga: as outras são recortadas por ela.
+func estrada_em(q: Vector2) -> Dictionary:
+	if na_praca(q):
+		return {}
+	var perto: Array = setores_vias.get(Vector2i((q / SETOR_VIA).floor()), []).filter(func(via):
+		return q.distance_to(Geometry2D.get_closest_point_to_segment(q, via.a, via.b)) <= via.raio)
+	if perto.is_empty() or perto.any(func(via): return via.has("terra")):
+		return {}
+	for o in historico:
+		if o.tipo == "Estrada" and o.vias.any(func(grupo): return grupo.any(func(via): return perto.any(func(r): return is_same(r, via)))):
+			return o
+	return {}
+
+func terra_sob(q: Vector2) -> Dictionary:
+	var o := estrada_em(q)
+	return o if not o.is_empty() and o.piso == "terra" else {}
 
 # O atalho de arrastar usa só a borda da praça ou as pontas da via inteira.
 # O botão Estrada continua permitindo ramificações pelo meio de uma via.
@@ -676,7 +727,10 @@ func copiar(p: Vector3) -> bool:
 		if origem == null:
 			return false
 		var ponta = null if na_praca(q, -0.01) else saida_perto(q)
-		selecionar("Estrada")
+		# Puxada de uma rua, sai igual a ela.
+		var de_onde := estrada_em(q)
+		var igual: String = de_onde.piso if not de_onde.is_empty() else (ponta.via.piso if ponta != null else "terra")
+		selecionar(ESTRADA_DE_LADRILHO if igual == "ladrilho" and sabe_ladrilho() else "Estrada")
 		inicio = origem
 		# Puxada da ponta de uma rua: a nova sai na direção dela, sem quina na emenda.
 		# Do meio da rua: sai de través, para o lado do mouse.
@@ -730,7 +784,19 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 		botao = 0
 		# Estrada: um clique começa o traçado, o mouse desenha e outro clique constrói.
 		if tipo == "Estrada" and inicio == null:
+			# O segundo clique de um clique duplo não começa um traçado em cima da que acabou de mandar trocar.
+			if vila.tempo - trocou_em < 0.4 and pressao.distance_to(e.position) < 6:
+				return true
 			if solo != null:
+				var de_terra := terra_sob(Vector2(solo.x,solo.z)) if piso == "ladrilho" else {}
+				if not de_terra.is_empty():
+					if de_terra in obras:
+						vila.som.tocar("cancelar")
+					else:
+						trocar(de_terra)
+						trocou_em = vila.tempo
+						pressao = e.position
+					return true
 				inicio = encaixe(Vector2(solo.x,solo.z))
 				trilha = PackedVector2Array([inicio])
 			atualizar(solo)
@@ -1091,6 +1157,11 @@ func frente_para_rua(centro: Vector2, h: float) -> Variant:
 
 func validar_estrada(p: Vector3) -> bool:
 	var visual: MeshInstance3D = molde.get_child(0)
+	troca = {}
+	if inicio == null and piso == "ladrilho":
+		troca = terra_sob(Vector2(p.x,p.z))
+	if not troca.is_empty():
+		return mostrar_troca(visual)
 	if inicio == null:
 		fim = encaixe(Vector2(p.x,p.z))
 		# Item 28: marca de começo pintada no chão (anel fino, meio transparente, rente ao relevo), sem
@@ -1130,7 +1201,7 @@ func validar_estrada(p: Vector3) -> bool:
 		esconder_grama()
 	elif grama_pendente:
 		esconder_grama()
-	custo.x = custo_trilha
+	custo = preco_base(nome_na_mao()) * custo_trilha
 	var ok := relevo_ok
 	var pedras := []
 	for n in vila.caixas:
@@ -1150,6 +1221,66 @@ func validar_estrada(p: Vector3) -> bool:
 		ok = false
 		motivo = tr("MOTIVO_LIGUE")
 	return ok
+
+# A estrada de terra inteira acende no molde, com o preço de trocar o piso. Em obra ainda não dá.
+func mostrar_troca(visual: MeshInstance3D) -> bool:
+	var faixa: MeshInstance3D = troca.modelo.get_child(0)
+	visual.mesh = faixa.mesh
+	visual.position = troca.modelo.position + Vector3.UP * 0.05
+	visual.visible = true
+	anel_feito_em = null
+	esconder_guia()
+	cauda.mesh = null
+	ruim.mesh = null
+	trava = ""
+	ultimo_trecho = null
+	devolver_grama()
+	custo = preco_base(ESTRADA_DE_LADRILHO) * troca.cobra.count(true)
+	motivo = tr("MOTIVO_TERRA_EM_OBRA") if troca in obras else ""
+	return motivo == ""
+
+# Troca o piso de uma estrada de terra pronta, por cima dela: o traçado, as curvas e as junções são os mesmos, e ela segue
+# servindo de rua. Cada trecho vira ladrilho quando os aldeões trazem a pedra e assentam.
+func trocar(o: Dictionary) -> void:
+	o.piso = "ladrilho"
+	o.feito = 0.0
+	o.feitos.fill(0.0)
+	o.pagos.fill(false)
+	marcar_sobre_terra(o)
+	o.parada = false
+	o.erase("postos")
+	o.alvo = alvo_do_trecho(o, 0)
+	o.placa = BARRA_OBRA.instantiate()
+	o.posicao_placa = vila.solo_em(o.alvo) + Vector3.UP * 2
+	o.placa.hide()
+	vila.add_child(o.placa)
+	obras.append(o)
+	# A malha volta a ter uma superfície por trecho.
+	redesenhar_estrada(o)
+	conferir(o)
+	vila.som.tocar("obra")
+	selecionar(ESTRADA_DE_LADRILHO)
+
+func marcar_sobre_terra(o: Dictionary) -> void:
+	o.sobre_terra = true
+	for k in o.trechos:
+		for via in o.vias[k]:
+			via.piso = o.piso
+			via.pronta = true
+			via.sobre_terra = true
+			vila.rotinas.marcar_via(via)
+		pintar_trecho(o, k)
+
+# O material de cada trecho: escuro enquanto está em obra, clareia até ficar pronto. Na troca, terra até alguém assentar.
+func pintar_trecho(o: Dictionary, k: int) -> void:
+	var intocado: bool = o.get("sobre_terra", false) and o.feitos[k] <= 0.0
+	var qual: String = "terra" if intocado else o.piso
+	if o.pisos[k] == null or o.pisos[k].get_meta("piso") != qual:
+		o.pisos[k] = material_do_piso(qual).duplicate()
+		o.pisos[k].set_meta("piso", qual)
+		if o.superficies[k] >= 0 and o.superficies[k] < o.modelo.get_child(0).mesh.get_surface_count():
+			o.modelo.get_child(0).set_surface_override_material(o.superficies[k], o.pisos[k])
+	o.pisos[k].albedo_color = Color.WHITE if intocado else OBRA_ESTRADA.lerp(Color.WHITE, clampf(o.feitos[k] / TRABALHO_TRECHO, 0, 1))
 
 # Item 22: a estrada nunca para em silêncio. Do ponto onde o traçado travou até a mão, uma faixa
 # vermelha fina colada no chão; o motivo vai para o aviso. O trecho verde continua valendo.
@@ -1647,6 +1778,7 @@ func desenhar_faixa(pedras := []) -> bool:
 	var bons := []
 	var alturas := []
 	var solos := []
+	var na_terra := false
 	for ponto in lista:
 		solos.append(vila.solo_em(Vector3(ponto[0].x,0,ponto[0].y)))
 	var rampas := rampas_do_eixo(lista, solos.map(func(s): return s.y if s != null else INF), passo)
@@ -1656,14 +1788,22 @@ func desenhar_faixa(pedras := []) -> bool:
 		# Margem até a borda do que está embaixo (negativa: está em cima): rua, rua de terra, praça ou o próprio traçado.
 		var margem := INF
 		var causa = null
+		var margem_da_terra := INF
+		var margem_calcada := INF
 		for r in vias:
 			var m: float = centro.distance_to(Geometry2D.get_closest_point_to_segment(centro, r.a, r.b)) - r.raio
 			if m < 0 and not r.get("terra", false):
 				niveis[r.get("nivel", 0)] = true
+			if r.piso == "terra":
+				margem_da_terra = minf(margem_da_terra, m)
+			else:
+				margem_calcada = minf(margem_calcada, m)
 			if m < margem:
 				margem = m
 				causa = r
 		var m_praca := praca.margem(centro)
+		if margem_da_terra < 0.0 and minf(margem_calcada, m_praca) >= 0.0:
+			na_terra = true
 		if m_praca < margem:
 			margem = m_praca
 			causa = "praca"
@@ -1728,6 +1868,10 @@ func desenhar_faixa(pedras := []) -> bool:
 	if sobre:
 		ok = false
 		motivo = tr("MOTIVO_SOBRE")
+	# Jean, 27 dez: ladrilho não emenda em estrada de terra; primeiro se troca o piso dela. Terra saindo de ladrilho pode.
+	elif piso == "ladrilho" and (na_terra or not terra_sob(trilha[0]).is_empty() or not terra_sob(trilha[-1]).is_empty()):
+		ok = false
+		motivo = tr("MOTIVO_LADRILHO_NA_TERRA")
 	# Pontos da faixa. O encontro com outra rua não ganha peça própria: a faixa nova é recortada
 	# rente à beira do que já existe (rua, rua de terra, praça ou o próprio traçado), em T ou em X.
 	var pontos := []
@@ -1815,6 +1959,7 @@ func desenhar_faixa(pedras := []) -> bool:
 			if vermelha:
 				for v in quadro:
 					vermelho.add_vertex(v[0].colunas[v[1]] + Vector3.UP*0.03)
+	var bordas_redondas := []
 	# Item 17: ponta livre (sem rua, praça ou o próprio traçado encostando) ganha acabamento redondo.
 	for fim in [0, n - 1]:
 		if n < 2 or not pontos[fim].desenha or margens[fim] < 0.3:
@@ -1829,10 +1974,12 @@ func desenhar_faixa(pedras := []) -> bool:
 			var q: Vector2 = ponta.c + lado.rotated(PI * passo_canto / 8.0) * MEIA_LARGURA
 			var solo = vila.solo_em(Vector3(q.x, 0, q.y))
 			borda.append(Vector3(q.x, (solo.y if solo != null else ponta.altura) + acima, q.y))
+		bordas_redondas.append(borda)
 		var centro_3d := Vector3(ponta.c.x, ponta.colunas[2].y, ponta.c.y)
 		for passo_canto in 8:
 			assentar_triangulo(faixas[k], [centro_3d, borda[passo_canto], borda[passo_canto + 1]], acima)
 		vazias[k] = false
+	ultima_faixa = [pontos, obstaculos, pecas, bordas_redondas]
 	for peca in pecas:
 		var k := mini(int(peca.arco / TRECHO), total_trechos - 1)
 		var ids := Geometry2D.triangulate_polygon(peca.forma)
@@ -1854,6 +2001,74 @@ func desenhar_faixa(pedras := []) -> bool:
 	molde.get_child(0).mesh = malha
 	ruim.mesh = vermelho.commit() if tem_vermelho else null
 	return ok
+
+# A terra não acaba numa linha: por fora da faixa vai uma beira que some na grama, rente ao chão. Fica numa malha à parte,
+# que não tira a grama. Não sobe em nada calçado.
+const LARGURA_DA_BEIRA := 0.34
+# O que a última faixa desenhada deixou pra beira dela, feita só quando a rua fica: o molde não tem beira.
+var ultima_faixa := []
+
+func desenhar_beira(pontos: Array, obstaculos: Array, pecas: Array, redondas: Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tem := false
+	# Cada linha: pontos da borda (3D), pra onde é fora e o quanto já andou (o próprio traçado só recorta mais atrás).
+	var linhas := []
+	for lado in [0, 1]:
+		var linha := []
+		for ponto in pontos:
+			if ponto.desenha:
+				linha.append([ponto.bordas[lado], ponto.dir.orthogonal() * (-1.0 if lado == 0 else 1.0), ponto.arco])
+			if (not ponto.desenha or ponto == pontos[-1]) and not linha.is_empty():
+				linhas.append(linha)
+				linha = []
+	for borda in redondas:
+		var meio := (plano3(borda[0]) + plano3(borda[-1])) * 0.5
+		linhas.append(borda.map(func(q): return [q, meio.direction_to(plano3(q)), -INF]))
+	for peca in pecas:
+		for canto in peca.cantos:
+			var linha := []
+			for i in canto.linha.size():
+				var ao_longo: Vector2 = canto.linha[mini(i + 1, canto.linha.size() - 1)] - canto.linha[maxi(i - 1, 0)]
+				var fora := ao_longo.orthogonal().normalized()
+				var q: Vector2 = canto.linha[i]
+				var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+				if solo != null:
+					linha.append([solo + Vector3.UP * peca.acima, fora if fora.dot(canto.fora) > 0 else -fora, -INF])
+			linhas.append(linha)
+	for linha in linhas:
+		var antes := []
+		for item in linha:
+			var longe: Vector2 = plano3(item[0]) + item[1] * LARGURA_DA_BEIRA
+			var solo = vila.solo_em(Vector3(longe.x, 0, longe.y))
+			var agora := [
+				{p=item[0], uv=uv_mundo(plano3(item[0])), cor=Color.WHITE},
+				{p=Vector3(longe.x, (solo.y if solo != null else item[0].y) + 0.015, longe.y), uv=uv_mundo(longe), cor=Color(1, 1, 1, 0)}]
+			if not antes.is_empty():
+				for tri in [[antes[0], antes[1], agora[0]], [agora[0], antes[1], agora[1]]]:
+					tem = recortar_triangulo(st, tri, obstaculos, item[2] if item[2] > -INF else 0.0) or tem
+			antes = agora
+	return st.commit() if tem else null
+
+func por_beira(o: Dictionary) -> void:
+	var faixa: Node3D = o.modelo.get_child(0)
+	var no := faixa.get_node_or_null("Beira") as MeshInstance3D
+	if no == null:
+		no = MeshInstance3D.new()
+		no.name = "Beira"
+		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		no.material_override = terra_da_beira()
+		faixa.add_child(no)
+	no.mesh = desenhar_beira.callv(ultima_faixa)
+	mostrar_beira(o)
+
+# Aparece com a rua de terra pronta e, na troca, fica até o ladrilho ficar pronto.
+func mostrar_beira(o: Dictionary) -> void:
+	var no := o.modelo.get_child(0).get_node_or_null("Beira") as MeshInstance3D
+	if no:
+		no.visible = (o.piso == "terra" and o not in obras) or o.get("sobre_terra", false)
+		# A sombra fina da faixa marcava um risco escuro nas falhas da beira.
+		no.get_parent().cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if no.visible else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 # Junção em T contínua (Jean 20 dez). Onde a estrada nova sai de (ou chega em) uma estrada construída,
 # dois cantos arredondados ligam a beira da antiga às beiras da nova. Eles usam o ladrilho da antiga
@@ -1971,7 +2186,8 @@ func pecas_de_juncao(pontos: Array) -> Array:
 		var caixa := Rect2(forma[0], Vector2.ZERO)
 		for q in forma:
 			caixa = caixa.expand(q)
-		pecas.append({forma=forma, pontos=pontos3, uvs=uvs, caixa=caixa, arco=j.arco, acima=acima})
+		pecas.append({forma=forma, pontos=pontos3, uvs=uvs, caixa=caixa, arco=j.arco, acima=acima,
+			cantos=[{linha=direita, fora=n + m}, {linha=esquerda, fora=n - m}].filter(func(canto): return canto.linha.size() > 1)})
 	return pecas
 
 # O ponto fica além de uma ponta da via que não emenda em outra (fim de rua).
@@ -2153,6 +2369,8 @@ func recortar_triangulo(st: SurfaceTool, tri: Array, obstaculos: Array, arco: fl
 		for idx in ([0, 1, 2] if area_total > 0 else [0, 2, 1]):
 			st.set_normal(Vector3.UP)
 			st.set_uv(tri[idx].uv)
+			if tri[idx].has("cor"):
+				st.set_color(tri[idx].cor)
 			st.add_vertex(tri[idx].p)
 		return true
 	var desenhou := false
@@ -2165,6 +2383,8 @@ func recortar_triangulo(st: SurfaceTool, tri: Array, obstaculos: Array, arco: fl
 			var w0 := 1.0 - w1 - w2
 			st.set_normal(Vector3.UP)
 			st.set_uv(tri[0].uv*w0 + tri[1].uv*w1 + tri[2].uv*w2)
+			if tri[0].has("cor"):
+				st.set_color(tri[0].cor*w0 + tri[1].cor*w1 + tri[2].cor*w2)
 			st.add_vertex(tri[0].p*w0 + tri[1].p*w1 + tri[2].p*w2)
 			desenhou = true
 	return desenhou
@@ -2184,22 +2404,22 @@ func atualizar(p: Variant) -> void:
 	molde.visible = p != null and not sobre_os_botoes(vila.cursor)
 	if not molde.visible:
 		cauda.mesh = null
-		aviso.text = tr(tipo) + "   •   " + tr("ESC_CANCELA")
+		aviso.text = tr(nome_na_mao()) + "   •   " + tr("ESC_CANCELA")
 		return
 	limpar.clear()
 	motivo_predio = ""
 	corte_pendente = {}
-	custo = preco_base(tipo)
+	custo = preco_base(nome_na_mao())
 	var ok := validar_estrada(p) if tipo == "Estrada" else validar_predio(p)
 	var armazens = vila.armazens
 	# A prévia da estrada informa o material para o primeiro trecho.
-	var preciso := Vector2i(mini(custo.x,1),0) if tipo == "Estrada" else custo
+	var preciso := custo.min(Vector2i.ONE) if tipo == "Estrada" else custo
 	var falta := (preciso-Vector2i(armazens.total("madeira",true),armazens.total("pedra",true))).max(Vector2i.ZERO)
 	local_livre = ok
 	valido = ok and falta == Vector2i.ZERO
 	# Jean, 22 dez: vermelho só quando não dá para construir ali. Sem recurso continua verde, e a dica diz o que falta.
 	var rampa_marcada := tipo == "Estrada" and inicio != null and motivo == tr(AVISO_INCLINACAO)
-	var ponta_boa := tipo == "Estrada" and inicio == null and ligado(fim) and not na_praca(fim, FOLGA_PRACA)
+	var ponta_boa := tipo == "Estrada" and inicio == null and troca.is_empty() and ligado(fim) and not na_praca(fim, FOLGA_PRACA)
 	tinta.albedo_color = Color("69ff8180") if ok or rampa_marcada or ponta_boa else Color("ff302780")
 	var dica := tr("DICA_ESTRADA_COMECAR") if tipo == "Estrada" else tr("DICA_PREDIO")
 	if ok and falta != Vector2i.ZERO:
@@ -2209,19 +2429,21 @@ func atualizar(p: Variant) -> void:
 		if falta.y > 0:
 			itens.append(tr("FALTA_PEDRA") % falta.y)
 		dica = tr("OBRA_AGUARDA") + "  •  " + "  •  ".join(itens)
-	elif not ok and (tipo != "Estrada" or inicio != null):
+	elif not ok and (tipo != "Estrada" or inicio != null or not troca.is_empty()):
 		dica = motivo if tipo == "Estrada" and motivo != "" else (motivo_predio if motivo_predio != "" else tr("LOCAL_INVALIDO"))
 	elif valido:
 		dica = tr("PRECO_PREDIO") % [custo.x,custo.y]
 		if corte_pendente.get("medio", false):
 			dica += "  •  " + tr("BASE_DE_PEDRA")
 	# Enquanto desenha a estrada, mostra sempre o custo e o tamanho.
-	if tipo == "Estrada" and inicio != null:
-		var tamanho := tr("TAMANHO_ESTRADA") % [custo.x, roundi(comprimento_da_trilha(trilha))]
+	if not troca.is_empty() and ok:
+		dica = tr("TROCA_ESTRADA") % [custo.y, roundi(comprimento_da_trilha(troca.trilha))] + "   •   " + (tr("CLIQUE_TROCAR") if valido else dica)
+	elif tipo == "Estrada" and inicio != null:
+		var tamanho := tr("TAMANHO_ESTRADA" if piso == "terra" else "TAMANHO_LADRILHO") % [custo.x + custo.y, roundi(comprimento_da_trilha(trilha))]
 		dica = tamanho + "   •   " + (tr("CLIQUE_CONSTRUIR") if valido else dica)
 		if trava != "":
 			dica = tamanho + "   •   " + trava + ("   •   " + tr("CLIQUE_CONSTRUIR") if valido else "")
-	aviso.text = tr(tipo) + "   •   " + dica + "   •   " + tr("ESC_CANCELA")
+	aviso.text = tr(nome_na_mao()) + "   •   " + dica + "   •   " + tr("ESC_CANCELA")
 
 func confirmar() -> void:
 	if not local_livre:
@@ -2247,6 +2469,7 @@ func instalar() -> void:
 		parte.material_override = null
 		parte.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if tipo == "Estrada":
+		obra.piso = piso
 		obra.trilha = trilha.duplicate()
 		obra.trechos = cobra.size()
 		obra.cobra = cobra.duplicate()
@@ -2265,7 +2488,7 @@ func instalar() -> void:
 		for k in obra.trechos:
 			var vias_do_trecho := []
 			for pedaco in simplificar(parte_da_trilha(trilha, k*TRECHO, minf((k+1)*TRECHO, comprimento))):
-				var via := {a=pedaco[0],b=pedaco[1],raio=MEIA_LARGURA,pronta=false,nivel=nivel_novo,primeira=false,ultima=false}
+				var via := {a=pedaco[0],b=pedaco[1],raio=MEIA_LARGURA,pronta=false,piso=piso,nivel=nivel_novo,primeira=false,ultima=false}
 				vias_do_trecho.append(via)
 				registrar_via(via)
 			obra.vias.append(vias_do_trecho)
@@ -2277,15 +2500,10 @@ func instalar() -> void:
 		trava = ""
 		# A grama some do traçado inteiro ao confirmar e não volta: a obra ocupa a faixa.
 		vila.paisagem.proibir_piso(molde.get_child(0), obra.superficies)
-		# A rua nova usa o mesmo ladrilho da praça. Escura enquanto está em obra, cada trecho clareia até ficar pronto.
 		obra.pisos = []
-		var faixa: MeshInstance3D = molde.get_child(0)
+		obra.pisos.resize(obra.trechos)
 		for k in obra.trechos:
-			var piso := ladrilho_da_praca().duplicate() as StandardMaterial3D
-			piso.albedo_color = OBRA_ESTRADA
-			obra.pisos.append(piso)
-			if obra.superficies[k] >= 0:
-				faixa.set_surface_override_material(obra.superficies[k], piso)
+			pintar_trecho(obra, k)
 	else:
 		var preco := preco_base(tipo)
 		obra.custo = {madeira=preco.x,pedra=preco.y}
@@ -2321,12 +2539,14 @@ func instalar() -> void:
 	if tipo not in ["Estrada", vila.campos.TIPO]:
 		vila.fixos.append(lote)
 		vila.rotinas.bloquear(lote)
+	if tipo == "Estrada" and piso == "terra":
+		por_beira(obra)
 	conferir(obra)
 	molde = null
-	var continuar := tipo == "Estrada"
+	var seguir := nome_na_mao() if tipo == "Estrada" else ""
 	cancelar()
-	if continuar:
-		selecionar("Estrada")
+	if seguir != "":
+		selecionar(seguir)
 
 # Junta passos quase retos do traçado em trechos maiores (tolerância de 15 cm).
 static func simplificar(pontos: PackedVector2Array) -> Array:
@@ -2354,6 +2574,48 @@ func ladrilho_da_praca() -> StandardMaterial3D:
 		calcamento = rua.mesh.surface_get_material(0).duplicate()
 		calcamento.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return calcamento
+
+# A terra das ruas do mapa antigo, da mesma malha. Partida nova não tem essas ruas, então ela vem direto do arquivo.
+func terra_batida() -> StandardMaterial3D:
+	if terra == null:
+		var ruas := (load("res://modelos/vias.glb") as PackedScene).instantiate()
+		terra = (ruas.find_child("Mesh2", true, false) as MeshInstance3D).mesh.surface_get_material(0).duplicate()
+		ruas.free()
+		terra.cull_mode = BaseMaterial3D.CULL_DISABLED
+		terra.roughness = 1.0
+		terra.uv1_scale = Vector3.ONE * 0.75
+		# Mais escura e menos laranja que no mapa antigo, pra ficar abaixo do ladrilho e da praça na vista.
+		var imagem := terra.albedo_texture.get_image()
+		if imagem.is_compressed():
+			imagem.decompress()
+		imagem.convert(Image.FORMAT_RGBA8)
+		imagem.clear_mipmaps()
+		var falhas := FastNoiseLite.new()
+		falhas.seed = 7
+		falhas.frequency = 0.045
+		var ruido := falhas.get_seamless_image(imagem.get_width(), imagem.get_height())
+		for x in imagem.get_width():
+			for y in imagem.get_height():
+				var cor := imagem.get_pixel(x, y) * TOM_DA_TERRA
+				cor.a = clampf(ruido.get_pixel(x, y).r * 2.2 - 0.2, 0.0, 1.0)
+				imagem.set_pixel(x, y, cor)
+		imagem.generate_mipmaps()
+		terra.albedo_texture = ImageTexture.create_from_image(imagem)
+	return terra
+
+const TOM_DA_TERRA := Color(0.80, 0.84, 0.86)
+var beira_da_terra: StandardMaterial3D
+
+# O mesmo chão, com o alfa: a cor do vértice (1 na faixa, 0 por fora) vezes as falhas da textura.
+func terra_da_beira() -> StandardMaterial3D:
+	if beira_da_terra == null:
+		beira_da_terra = terra_batida().duplicate()
+		beira_da_terra.vertex_color_use_as_albedo = true
+		beira_da_terra.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return beira_da_terra
+
+func material_do_piso(qual: String) -> StandardMaterial3D:
+	return terra_batida() if qual == "terra" else ladrilho_da_praca()
 
 # Pedaço do traçado entre dois comprimentos.
 static func parte_da_trilha(pontos: PackedVector2Array, de: float, ate: float) -> PackedVector2Array:
@@ -2452,7 +2714,7 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 	var aviso: Label = obra.placa.get_node("FaltaMadeira")
 	if obra.tipo == "Estrada":
 		aviso.visible = obra.parada
-		aviso.text = "SEM_ACESSO_OBRA" if obra.get("sem_acesso", false) else "FALTA_MADEIRA_OBRA"
+		aviso.text = "SEM_ACESSO_OBRA" if obra.get("sem_acesso", false) else ("FALTA_MADEIRA_OBRA" if obra.piso == "terra" else "FALTA_PEDRA_OBRA")
 	else:
 		# Instalação e entregas ocorrem antes do primeiro avanço do prédio.
 		if restaurando or obra.feito == 0 or obra.feito >= obra.canteiro.proximo_consumo:
@@ -2508,9 +2770,12 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 				obra.alinhou = vila.deus.agir(ficha_de(n).ato)
 				vila.missao(obra.tipo)
 		else:
-			preload("res://cenario_lotes.gd").unir_estrada(n.get_child(0), ladrilho_da_praca())
+			obra.erase("sobre_terra")
+			preload("res://cenario_lotes.gd").unir_estrada(n.get_child(0), material_do_piso(obra.piso))
 		obra.placa.queue_free()
 		obras.erase(obra)
+		if obra.tipo == "Estrada":
+			mostrar_beira(obra)
 
 const PERTO_DO_TRECHO = 4.5
 
@@ -2521,10 +2786,14 @@ func trecho_livre(obra: Dictionary, ocupados: Array) -> int:
 			return k
 	return -1
 
-func trecho_precisa_madeira(obra: Dictionary, k: int) -> bool:
+func trecho_precisa_material(obra: Dictionary, k: int) -> bool:
 	return obra.cobra[k] and not obra.pagos[k]
 
-# A madeira do trecho já foi entregue: ele pode começar.
+# Madeira na de terra, pedra na de ladrilho.
+func material_da_estrada(obra: Dictionary) -> String:
+	return PISOS[obra.piso].material
+
+# O material do trecho já foi entregue: ele pode começar.
 func pagar_trecho(obra: Dictionary, k: int) -> void:
 	obra.pagos[k] = true
 	obra.parada = false
@@ -2549,13 +2818,12 @@ func avancar_trecho(obra: Dictionary, k: int, dt: float, restaurando: bool) -> f
 	if avanco <= 0.0:
 		return 0.0
 	obra.feitos[k] += avanco
-	obra.pisos[k].albedo_color = OBRA_ESTRADA.lerp(Color.WHITE, clampf(obra.feitos[k] / TRABALHO_TRECHO, 0, 1))
 	# Fecha o trecho sem deixar sobra de arredondamento: com dt pequeno a soma parava em 99,99%.
 	if TRABALHO_TRECHO - obra.feitos[k] < 0.001:
 		obra.feitos[k] = TRABALHO_TRECHO
-		obra.pisos[k].albedo_color = Color.WHITE
 		for via in obra.vias[k]:
 			via.pronta = true
+			via.erase("sobre_terra")
 			vila.rotinas.marcar_via(via)
 		if not restaurando:
 			atualizar_caminhos()
@@ -2564,6 +2832,7 @@ func avancar_trecho(obra: Dictionary, k: int, dt: float, restaurando: bool) -> f
 			obra.alvo = alvo_do_trecho(obra, falta)
 			if not restaurando:
 				vila.som.tocar("obra")
+	pintar_trecho(obra, k)
 	var soma := 0.0
 	for f in obra.feitos:
 		soma += f
@@ -2601,12 +2870,14 @@ func redesenhar_estrada(o: Dictionary) -> void:
 		if o.superficies[k] >= 0:
 			faixa.set_surface_override_material(o.superficies[k], o.pisos[k])
 	vila.paisagem.proibir_piso(faixa, o.superficies)
+	if o.piso == "terra" or o.get("sobre_terra", false):
+		por_beira(o)
 	if o not in obras:
-		preload("res://cenario_lotes.gd").unir_estrada(faixa, ladrilho_da_praca())
+		preload("res://cenario_lotes.gd").unir_estrada(faixa, material_do_piso(o.piso))
 	cancelar()
 
 func restaurar(d: Dictionary) -> void:
-	selecionar(d.tipo)
+	selecionar(PISOS[d.get("piso", "terra")].nome if d.tipo == "Estrada" else d.tipo)
 	molde.transform = d.transform
 	# Até a 2.2.5 a obra subia achatada e o save guardava essa escala. Agora fica sempre em escala 1.
 	molde.basis = molde.basis.orthonormalized()
@@ -2627,6 +2898,9 @@ func restaurar(d: Dictionary) -> void:
 	if obra.tipo != "Estrada":
 		# Saves anteriores já cobraram a obra inteira na confirmação.
 		obra.entregue = d.get("entregue",obra.custo).duplicate()
+	elif d.get("sobre_terra", false):
+		marcar_sobre_terra(obra)
+		por_beira(obra)
 	if d.has("feitos") and obra.tipo == "Estrada" and d.feitos.size() == obra.trechos:
 		# Trechos feitos fora de ordem (vários aldeões) voltam cada um no seu lugar.
 		for k in obra.trechos:

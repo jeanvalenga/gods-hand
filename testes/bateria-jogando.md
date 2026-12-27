@@ -146,6 +146,12 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | EST-23 | Aldeão, criança, idoso e Tutu andando numa estrada bem emendada, longe da praça, com a aba Ofícios aberta → pés à mostra e aura em cima do calçamento | Auto OK 26/12 (calcamento_test, rede) | Print do Jean de 26/12 |
 | EST-24 | Olhar estradas e junções de perto e com o zoom todo afastado, girando a câmera → sem grama furando, sem piscar e sem fresta escura no encontro | Não conferido | A faixa ficou 8 cm mais baixa. O GPTÉCO aprovou a c2dfc16 sem placa de vídeo: piscar só dá pra ver no PC |
 | EST-25 | Templo com uma rua em volta e outra ligando ela à rua das casas → quem vai rezar e quem volta pra casa segue pelas ruas, sem rastro na grama ao lado. Quem busca madeira ou pedra ainda corta reto | Auto OK 27/12 (rua_no_lote_test) | Prints do Jean de 26/12 |
+| EST-26 | Partida nova, puxar uma estrada → sai de terra, 1 madeira a cada 5 m, com a beira sumindo na grama; combina com a praça e as casas, de dia e de noite | Auto OK 27/12 (piso_test); imagens da nuvem OK | Conferir na tela |
+| EST-27 | Aprender o ladrilho no Livro (30) → aparece em Construir, aba Caminhos, por pedra | Auto OK 27/12 (piso_test) | |
+| EST-28 | Ladrilho na mão, clicar numa estrada de terra com curva e ramos → ela acende inteira com o preço, e vira ladrilho aos poucos, no mesmo traçado, com gente andando nela | Auto OK 27/12 (piso_test) | Conferir na tela |
+| EST-29 | Puxar ladrilho do meio, da ponta ou até uma estrada de terra → vermelho, com o aviso de trocar primeiro. Terra saindo de ladrilho → pode | Auto OK 27/12 (piso_test) | |
+| EST-30 | Trocar sem pedra → "Falta pedra" na placa, e todos seguem andando na terra | Auto OK 27/12 (piso_test) | |
+| EST-31 | Salvar e abrir no meio de uma troca → cada pedaço volta com o piso dele, e a obra continua | Auto OK 27/12 (piso_test) | |
 
 ## Aldeões
 

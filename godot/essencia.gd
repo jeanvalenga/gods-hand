@@ -19,6 +19,7 @@ const CASAS_DO_ZERO := 12
 # O que o Livro ensina: preço em Essência, a construção que libera (ou "") e o ramo. Só entra aqui o que já existe no jogo.
 const CONHECIMENTOS := {
 	"casa_de_oficios": {custo = 40, predio = "Casa de Ofícios", ramo = "engenharia"},
+	"ladrilho": {custo = 30, predio = "Estrada de ladrilho", ramo = "engenharia"},
 }
 const CONFERIR := 1.0
 const RECADO_POR := 7.0

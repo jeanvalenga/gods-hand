@@ -29,10 +29,10 @@ Casa,Casa
 Templo,Templo
 Santuário,Santuário
 Totem,Totem
-Estrada,Estrada
+Estrada,Estrada de terra
+Estrada de ladrilho,Estrada de ladrilho
 Chuva,Chuva
 Fogo,Fogo
-PRECO_ESTRADA,1 madeira / 5 m
 PRECO_PREDIO,%d madeira • %d pedra
 ESC_CANCELA,Esc cancela
 DICA_ESTRADA_COMECAR,Clique numa rua ou na praça para começar
@@ -52,6 +52,11 @@ MOTIVO_RUA,Em cima de rua ou da praça
 BASE_DE_PEDRA,Desnível: o prédio ganha base de pedra
 TAMANHO_ESTRADA,"%d madeira no total, 1 por trecho de 5 m • %d m"
 CLIQUE_CONSTRUIR,clique para construir
+TAMANHO_LADRILHO,"%d de pedra no total, 1 por trecho de 5 m • %d m"
+TROCA_ESTRADA,"Trocar esta estrada por ladrilho • %d de pedra no total • %d m"
+CLIQUE_TROCAR,clique para trocar
+MOTIVO_LADRILHO_NA_TERRA,Ladrilho não emenda em estrada de terra: troque ela por ladrilho primeiro
+MOTIVO_TERRA_EM_OBRA,Espere a estrada de terra ficar pronta pra trocar
 MOTIVO_LIGUE,Ligue numa rua ou na praça
 MOTIVO_CURTA,Estrada curta demais
 MOTIVO_PRACA,Não dá para fazer estrada na praça
@@ -64,6 +69,7 @@ MOTIVO_COMPRIDA,Comprida demais: no máximo %d m por vez
 MOTIVO_CURVA,Curva fechada demais: abra mais a curva
 AVISO_INCLINACAO,Terreno muito inclinado
 FALTA_MADEIRA_OBRA,Falta madeira
+FALTA_PEDRA_OBRA,Falta pedra
 SEM_ACESSO_OBRA,Sem acesso
 CUSTO_FE,%d fé
 FALTA_FE_TEMPLO,Falta fé. Os aldeões geram fé rezando.
@@ -260,7 +266,8 @@ ABA_VEGETACAO,Vegetação
 ABA_FE,Fé
 ABA_CAMINHOS,Caminhos
 DICA_CATALOGO,Escolha uma construção. B ou Esc fecha o menu.
-DESC_ESTRADA,Liga as casas à praça. Os aldeões andam mais rápido nas ruas.
+DESC_ESTRADA,Terra batida. Liga as casas à praça e os aldeões andam mais rápido nela.
+DESC_ESTRADA_DE_LADRILHO,Mais rápida que a de terra. Clique numa estrada de terra pronta pra trocar o piso dela.
 PRECO_ESTRADA_CARTAO,%d / 5 m
 SALDO_MATERIAL,%s %d/%d
 MATERIAL_MADEIRA,Madeira
@@ -410,6 +417,9 @@ LIVRO_APRENDIDO,Aprendido
 LIVRO_CONSTRUA,"Já está em Construir, aba Vila: %d madeiras e %d pedras."
 LIVRO_DEPOIS,"Depois de aprender, construa na vila com %d madeiras e %d pedras."
 RAMO_ENGENHARIA,Engenharia e indústria
+LIVRO_CONSTRUA_RUA,"Já está em Construir, aba Caminhos: %d de pedra a cada 5 m."
+LIVRO_DEPOIS_RUA,"Depois de aprender, custa %d de pedra a cada 5 m."
+SABER_LADRILHO,"Ruas de pedra, 40% mais rápidas que o chão. As de terra (20%) podem ser trocadas sem demolir."
 SABER_CASA_DE_OFICIOS,"Dá e troca o ofício de qualquer aldeão por um painel, sem precisar pegar um por um."
 Casa de Ofícios,Casa de Ofícios
 DESC_CASA_DE_OFICIOS,"Clique nela pronta pra dar e trocar ofícios por um painel. Uma por vila."

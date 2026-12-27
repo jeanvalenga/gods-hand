@@ -13,7 +13,9 @@ const Miniaturas = preload("res://miniaturas.gd")
 
 const ABAS = ["Vila", "Vegetação", "Fé", "Caminhos"]
 const TEXTO_DA_ABA = {"Vila": "ABA_VILA", "Vegetação": "ABA_VEGETACAO", "Fé": "ABA_FE", "Caminhos": "ABA_CAMINHOS"}
+# As duas estradas não têm ficha: a de ladrilho aparece depois de aprendida no Livro.
 const ESTRADA = "Estrada"
+const ESTRADA_DE_LADRILHO = "Estrada de ladrilho"
 const ALTURA = 0.3
 const CARTAO = Vector2(160, 150)
 const FOTO = Vector2(126, 78)
@@ -72,23 +74,30 @@ func _init(cena: Node3D, construcao) -> void:
 	painel.hide()
 	Miniaturas.preparar(vila, itens())
 
-# Construções desbloqueadas, na ordem do catálogo, com a estrada por último (aba Caminhos).
+func rua(nome: String) -> bool:
+	return nome in [ESTRADA, ESTRADA_DE_LADRILHO]
+
+# Construções desbloqueadas, na ordem do catálogo, com as estradas por último (aba Caminhos).
 func itens() -> Array[String]:
 	var lista: Array[String] = []
 	for nome in c.fichas:
 		if desbloqueado(nome):
 			lista.append(nome)
 	lista.append(ESTRADA)
+	if desbloqueado(ESTRADA_DE_LADRILHO):
+		lista.append(ESTRADA_DE_LADRILHO)
 	return lista
 
 func desbloqueado(nome: String) -> bool:
 	if nome == ESTRADA:
 		return true
+	if nome == ESTRADA_DE_LADRILHO:
+		return "ladrilho" in vila.deus.conhecimentos
 	var exige: String = c.fichas[nome].conhecimento
 	return exige == "" or exige in vila.deus.conhecimentos
 
 func aba_de(nome: String) -> String:
-	return "Caminhos" if nome == ESTRADA else c.fichas[nome].aba
+	return "Caminhos" if rua(nome) else c.fichas[nome].aba
 
 func abas_visiveis() -> Array[String]:
 	var lista: Array[String] = []
@@ -208,7 +217,7 @@ func cartao(nome: String) -> Button:
 		n.name = material
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		n.theme_type_variation = "CustoObra"
-		n.text = tr("PRECO_ESTRADA_CARTAO") % quanto if nome == ESTRADA else str(quanto)
+		n.text = tr("PRECO_ESTRADA_CARTAO") % quanto if rua(nome) else str(quanto)
 		linha.add_child(n)
 		numeros[material] = n
 	custos[nome] = numeros
@@ -238,7 +247,7 @@ func desenhar_icone(i: Control, material: String) -> void:
 		i.draw_polyline(pontos + PackedVector2Array([pontos[0]]), HUD.cor("Mare"), 1.5)
 
 func mostrar_descricao(nome: String) -> void:
-	var chave: String = "DESC_ESTRADA" if nome == ESTRADA else c.fichas[nome].descricao
+	var chave: String = c.fichas[nome].descricao if not rua(nome) else ("DESC_ESTRADA" if nome == ESTRADA else "DESC_ESTRADA_DE_LADRILHO")
 	descricao.text = tr(nome) + ": " + tr(chave)
 
 func escolher(nome: String) -> void:

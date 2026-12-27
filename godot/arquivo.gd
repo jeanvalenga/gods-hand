@@ -85,6 +85,9 @@ static func capturar(v) -> Dictionary:
 			d.pontos = o.trilha
 			d.feitos = o.feitos.duplicate()
 			d.pagos = o.pagos.duplicate()
+			d.piso = o.piso
+			if o.get("sobre_terra", false):
+				d.sobre_terra = true
 		else:
 			d.total = o.total
 			d.entregue = o.entregue.duplicate()
@@ -112,6 +115,8 @@ static func capturar(v) -> Dictionary:
 		# R13: índice da casa onde mora; -1 sem casa.
 		cidade.pessoas.append({casa=casas.find(m.casa.get_parent()) if m.casa else -1, corpo=dados_corpo,
 			variante=m.corpo.get_meta("variante"), tipo=m.tipo, segurando=m.corpo == t.carga, carga=m.carga, madeira=m.madeira, viagens=m.viagens, rezou=m.ja_rezou})
+		if m.madeira > 0 and m.material != "madeira":
+			cidade.pessoas.back().material = m.material
 		# 3D: trigo nas costas. Quem estava no campo ou na entrega volta em pé no lugar e retoma sozinho.
 		if m.trigo > 0:
 			cidade.pessoas.back().trigo = m.trigo
@@ -235,6 +240,9 @@ static func restaurar(v, d: Dictionary) -> bool:
 			if anterior != total:
 				o = o.duplicate()
 				o.feito = clampf(o.feito / anterior,0.0,1.0) * total
+		elif o.tipo == "Estrada" and not o.has("piso"):
+			# Save de antes da estrada de terra: tudo era de ladrilho.
+			o = o.merged({piso = "ladrilho"})
 		v.construcao.restaurar(o)
 		if o.has("armazem"):
 			v.armazens.restaurar(v.construcao.historico.back().modelo,o.armazem)
@@ -288,6 +296,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		m.corpo.scale = escala
 		m.carga = p.carga
 		m.madeira = p.get("madeira", 0)
+		m.material = p.get("material", "madeira")
 		m.trigo = p.get("trigo", 0)
 		m.trigo_do_kit = p.get("trigo_do_kit", false)
 		m.viagens = p.viagens
@@ -375,7 +384,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		elif m.estado == "entregar":
 			var n = v.armazens.proximo(r.plano(m.alvo),0.1)
 			if n:
-				m.entrega = v.armazens.saldo(n,m.tipo if m.carga>0 else "madeira")
+				m.entrega = v.armazens.saldo(n,m.leva())
 				m.entrega.reservar_entrada(m.get_instance_id(),cidade.pessoas[i].transporte.get("vagas",m.carga))
 	if cidade.has("entrega_tutu") and t.carga in r.reservas:
 		var e = cidade.entrega_tutu
@@ -548,6 +557,10 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			if obra.has("pagos") and (not obra.pagos is Array or obra.pagos.size()!=obra.feitos.size()):
 				return {}
+			if obra.has("piso") and not load("res://construcao.gd").PISOS.has(obra.piso):
+				return {}
+			if obra.has("sobre_terra") and not (obra.sobre_terra is bool and obra.get("piso") == "ladrilho"):
+				return {}
 			if obra.has("entregue"):
 				for tipo in ["madeira","pedra"]:
 					if not obra.entregue is Dictionary or not obra.entregue.get(tipo) is int or obra.entregue[tipo]<0:
@@ -604,6 +617,8 @@ static func ler(caminho: String) -> Dictionary:
 			if pessoa.has("sono") and not load("res://sono.gd").valido(pessoa.sono):
 				return {}
 			if ["mulher", "filho", "trigo_do_kit"].any(func(chave): return pessoa.has(chave) and not pessoa[chave] is bool):
+				return {}
+			if pessoa.has("material") and pessoa.material not in ["madeira", "pedra"]:
 				return {}
 			if pessoa.has("campo_preferido") and not (pessoa.campo_preferido is int and pessoa.campo_preferido >= 0 and pessoa.campo_preferido < c.obras.size()):
 				return {}
