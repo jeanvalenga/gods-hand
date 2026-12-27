@@ -2,6 +2,16 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Praça nova, rodada 3: começar do zero (27 dez)
+
+Partida nova sem nada pronto, com o kit no chão (mapa 5). Tabelas e regras na [ideia 25](ideias/25-praca-nova.md#rodada-3-pronta-27-dez).
+
+- **Ritmo, sementes 17, 42 e 93:** 25 moradores aos 25,3 min (hoje 24,3), 40 aos 57,6 (hoje 56,6). Sem falta de comida nem de madeira. O kit ficou como estava.
+- **Primeira noite:** ninguém sem casa nem cansado, com jogador rápido ou calmo. Parado, a comida acaba aos 23 min.
+- **Os dois 🟡 da rodada 2:** o canto da estrada usa o ponto em que ela cruza o círculo (78 a 84°, 72 de 72 nos dois sentidos; antes 24), e save com a praça fora de chão firme não abre.
+- **Revisão separada, duas voltas:** um 🔴 na primeira (trigo colhido solto numa obra virava kit). Junto: o último celeiro demolido devolve a comida ao chão, pilha de armazém demolido longe não trava o corte, e save com o mapa trocado não abre. A segunda aprovou.
+- **Mapas 1 a 4:** 30 min simulados por mapa iguais aos da main, e saves gravados por ela abrem iguais.
+
 ## Casas na curva (26 dez)
 
 - Relato do Jean: nas curvas as casas podiam ficar quase coladas. O ímã usava só o pedaço reto mais perto e só via vizinha alinhada nele (até 0,8 m fora da fileira); sem ela, sobrava a folga de 0,5 m.

@@ -341,7 +341,7 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 
 ### Praça nova e começo do zero (26 dez)
 
-Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **Rodadas 1 e 2 prontas:** partida nova já abre com a praça redonda, a árvore no meio sem a base e nenhuma rua. As construções do começo ainda nascem prontas, até a rodada 3.
+Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **Rodadas 1, 2 e 3 prontas** (a 3 espera o ok do Jean pra ir pra main): partida nova abre com a praça redonda, a árvore no meio, nenhuma rua, nada construído e o kit no chão. Falta escolher onde plantar (rodada 4).
 
 **Plantar a árvore**
 
@@ -365,6 +365,9 @@ Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe
 - **Ofícios:** 11 com profissão e 5 livres, a divisão de hoje (`oficios.repartir`). Na **ilha tutorial, todos começam livres**, pra ensinar.
 - **Primeira noite:** cansaço normal. Dormir na praça já é a consequência.
 - **Árvore dos Desejos:** um dia de carência antes do primeiro pedido.
+- **Poço e mural:** de graça, um de cada por vila. Sem eles tudo funciona; o mural é onde se vê a conta dos ofícios.
+- **Lume:** pede a primeira casa, o armazém e o celeiro, nessa ordem. Os dois últimos pagam fé e não mexem no alinhamento.
+- **Essência:** o marco das casas pede 12 em vez de 5. Antes as 7 do começo não contavam, e a Casa de Ofícios viria aos 9 min em vez de 25.
 
 **O começo não pode travar** (exigência da rodada 3, cada linha com teste):
 
@@ -373,6 +376,7 @@ Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe
 - A comida inicial conta pra gravidez, pra fome e pros desejos.
 - **Com o celeiro pronto, só a comida do kit vale direto no chão.** Trigo produzido precisa ser entregue. O save identifica as pilhas do kit (26 dez, revisão da rodada 1).
 - Quem gastar a madeira toda antes do armazém ainda consegue seguir a partida.
+- O último celeiro demolido devolve a comida em pilhas, já como colhida (27 dez).
 
 ### Deus e cidades
 

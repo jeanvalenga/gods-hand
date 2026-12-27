@@ -232,9 +232,9 @@ func por_no_chao(qtd: int, onde: Vector3, kit := false) -> void:
 		qtd -= parte
 
 # O que sobrou de um campo demolido ou das costas de quem morreu: pros celeiros ou, sem nenhum, pro chão.
-func guardar_ou_empilhar(qtd: int, onde: Vector3) -> void:
+func guardar_ou_empilhar(qtd: int, onde: Vector3, kit := false) -> void:
 	if locais.is_empty():
-		por_no_chao(qtd, onde)
+		por_no_chao(qtd, onde, kit)
 	else:
 		guardar(qtd, onde)
 

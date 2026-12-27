@@ -274,6 +274,15 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | PRA-05 | Vila cheia → gente passeia em volta da árvore sem entrar nas raízes nem ficar presa; quem não tem casa senta na praça | Auto OK 26/12 (praca_test, caso `dia`) | |
 | PRA-06 | Continuar uma partida de antes → a praça quadrada, a rua e a base da árvore como sempre | Auto OK 26/12 (comparação com a c2dfc16) | |
 | PRA-07 | Salvar uma partida nova e abrir → a mesma praça redonda, com as estradas ligadas nela | Auto OK 26/12 (praca_test) | |
+| PRA-08 | Novo jogo → nada construído, 8 pilhas ao lado da praça e 16 moradores sem casa | Auto OK 27/12 (comeco_test) | Ver se as pilhas estão bonitas |
+| PRA-09 | Gastar toda a madeira antes do armazém → os lenhadores deixam pilhas perto da praça e a obra anda | Auto OK 27/12 (comeco_test) | Igual com pedra e pedreiro |
+| PRA-10 | Colher antes do celeiro → pilhas de trigo do lado do campo, e a vila come delas | Auto OK 27/12 (comeco_test) | |
+| PRA-11 | Celeiro pronto → os agricultores levam as pilhas pra dentro | Auto OK 27/12 (comeco_test) | |
+| PRA-12 | Poço e Mural na aba Vila → de graça, um de cada; clicar no mural abre o painel | Auto OK 27/12 (comeco_test) | Ver o tamanho dos dois perto das casas |
+| PRA-13 | Primeira noite com umas 7 casas → todo mundo dorme em casa, sem fome | Auto OK 27/12 (comeco_test, caso `noite`) | |
+| PRA-14 | Primeiro dia → a árvore não pede nada; depois dele, volta a pedir | Auto OK 27/12 (comeco_test) | |
+| PRA-15 | Salvar e abrir antes e depois do primeiro armazém e do primeiro celeiro → tudo igual | Auto OK 27/12 (comeco_test) | |
+| PRA-16 | Demolir o único celeiro cheio → a comida fica em pilhas no chão | Auto OK 27/12 (comeco_test) | |
 
 ## Milagres
 
