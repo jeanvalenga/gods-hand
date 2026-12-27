@@ -85,6 +85,7 @@ func _ready() -> void:
 	montar_abertura()
 	menu = MenuPausa.new(self)
 	camada.add_child(menu)
+	add_child(preload("res://ponteiro.gd").new(self))
 	if falhou:
 		mostrar_falha()
 

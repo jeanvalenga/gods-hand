@@ -323,6 +323,17 @@ Cada um foi reproduzido antes de corrigir.
 | LIM-12 | Aplainar o chão embaixo de alguém caído → ele desce junto, sem flutuar | Auto OK 27/12 (limpeza_test) | |
 | LIM-13 | Primeira vez que o mouse passa no painel da cidade → o detalhe já abre no lugar | Auto OK 27/12 (limpeza_test) | |
 
+## Cursor do mouse (27/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| CUR-01 | No mundo, com a mão no chão, arrastando o mapa, segurando algo e construindo → só a mão aparece, sem setinha | Auto OK 27/12 (ponteiro_test) | Conferir se a mão acompanha bem no notebook |
+| CUR-02 | Tela de título, menu, Livro, botões e painéis → mãozinha dourada no lugar da setinha; a ponta do dedo é onde clica | Auto OK 27/12 (ponteiro_test) | Conferir o tamanho e se combina com o jogo |
+| CUR-03 | Mouse no céu ou no mar longe → a mão some e a mãozinha dourada aparece | Auto OK 27/12 (ponteiro_test) | |
+| CUR-04 | Câmera baixa, mouse na parede de uma casa → se a mão ficar atrás dela, a mãozinha dourada aparece | Auto OK 27/12 (ponteiro_test) | |
+| CUR-05 | Alt-tab, sair da janela e voltar, começo da ilha com a semente → sempre tem mão ou cursor na tela | Não conferido | Foco e janela: Auto OK (ponteiro_test) |
+| CUR-06 | Opções → Jogo → "Mostrar a setinha do mouse" → a setinha do sistema volta e fica sempre; desligar → volta ao normal; continua valendo ao reabrir | Auto OK 27/12 (ponteiro_test) | |
+
 ## Milagres
 
 | ID | Teste | Status | Obs |

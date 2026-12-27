@@ -1,0 +1,164 @@
+extends Node
+
+# Jean, 27 dez: no mundo só a mão aparece. Em menu, painel e onde a mão não chega, um cursor do jogo (uma mãozinha
+# dourada, desenhada aqui) no lugar da setinha. Em Opções dá pra ter a setinha do sistema de volta, sempre na tela: a mão
+# anda no ritmo dos quadros, e num PC lento o ponteiro do sistema responde melhor.
+# Na dúvida o cursor aparece: ele só some com a mão comprovadamente à vista, perto do ponto do mouse.
+
+const Opcoes = preload("res://opcoes.gd")
+const HUD = preload("res://hud.gd")
+const LADO := 40
+const PONTA := Vector2(6, 4)
+# Da mão até o ponto do mouse, em fração da altura da tela. Mais que isso, ela está parada em outro lugar.
+const PERTO := 0.2
+const CONFERIR := 0.1
+
+var partida: Node
+var escondido := false
+var com_foco := true
+var na_janela := true
+var espera := 0.0
+var coberta := false
+static var imagem: ImageTexture
+
+func _init(jogo: Node) -> void:
+	partida = jogo
+	name = "Ponteiro"
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Depois da ilha: a mão já está no lugar deste quadro.
+	process_priority = 100
+
+func _ready() -> void:
+	trocar_desenho()
+
+func _exit_tree() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+			com_foco = false
+			mostrar()
+		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_IN:
+			com_foco = true
+		NOTIFICATION_WM_MOUSE_EXIT:
+			na_janela = false
+			mostrar()
+		NOTIFICATION_WM_MOUSE_ENTER:
+			na_janela = true
+
+func _process(dt: float) -> void:
+	espera -= dt
+	if espera <= 0.0:
+		espera = CONFERIR
+		trocar_desenho()
+		coberta = mao_na_tela() and mao_coberta()
+	var esconder: bool = com_foco and na_janela and not Opcoes.valor("setinha") and not coberta and mao_na_tela()
+	if esconder != escondido:
+		escondido = esconder
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if esconder else Input.MOUSE_MODE_VISIBLE
+
+func mostrar() -> void:
+	escondido = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+# A mão está andando no mundo, à vista e embaixo do mouse?
+func mao_na_tela() -> bool:
+	var v = partida.vila
+	if not partida.iniciado or partida.falhou or get_tree().paused or partida.tela.visible or partida.menu.visible or not v.is_physics_processing():
+		return false
+	var mao: Node3D = v.get_node_or_null("Mao")
+	if mao == null or not mao.is_visible_in_tree() or v.livro.aberto() or v.mouse_na_interface():
+		return false
+	var ponto: Vector3 = mao.global_position
+	if v.camera.is_position_behind(ponto):
+		return false
+	var tela: Vector2 = v.get_viewport().get_visible_rect().size
+	var ali: Vector2 = v.camera.unproject_position(ponto)
+	return Rect2(Vector2.ZERO, tela).has_point(ali) and ali.distance_to(v.cursor) < tela.y * PERTO
+
+# Prédio, árvore ou pedra na frente dela: com a câmera baixa a mão aponta o chão lá atrás.
+func mao_coberta() -> bool:
+	var v = partida.vila
+	var olho: Vector3 = v.camera.global_position
+	var ponto: Vector3 = v.get_node("Mao").global_position
+	if v.desejos.na_frente(ponto):
+		return true
+	for predio: Node3D in v.construcao.prontos:
+		if is_instance_valid(predio) and na_linha(predio.global_position, olho, ponto) and v.construcao.cobre_a_vista(predio, ponto):
+			return true
+	for obra in v.construcao.obras:
+		if obra.tipo != "Estrada" and na_linha(obra.modelo.global_position, olho, ponto) and v.construcao.cobre_a_vista(obra.modelo, ponto):
+			return true
+	for n: Node3D in v.rotinas.reservas:
+		if n == v.segurado or not is_instance_valid(n) or not v.caixas.has(n) or not na_linha(n.global_position, olho, ponto):
+			continue
+		var local := n.global_transform.affine_inverse()
+		if v.caixas[n].intersects_segment(local * olho, local * ponto) != null:
+			return true
+	return false
+
+static func na_linha(centro: Vector3, olho: Vector3, ponto: Vector3) -> bool:
+	return centro.distance_to(Geometry3D.get_closest_point_to_segment(centro, olho, ponto)) < 12.0
+
+var com_setinha: Variant = null
+func trocar_desenho() -> void:
+	if com_setinha == Opcoes.valor("setinha"):
+		return
+	com_setinha = Opcoes.valor("setinha")
+	if DisplayServer.get_name() == "headless":
+		return
+	for forma in [Input.CURSOR_ARROW, Input.CURSOR_POINTING_HAND]:
+		Input.set_custom_mouse_cursor(null if com_setinha else desenho(), forma, Vector2.ZERO if com_setinha else PONTA)
+
+# --- O desenho -------------------------------------------------------------------------------------
+
+# Traços arredondados [de, até, raio]: o indicador, três dedos dobrados, a palma, o polegar e o punho.
+const TRACOS := [
+	[Vector2(7.5, 5.5), Vector2(15.5, 20.0), 2.7],
+	[Vector2(18.0, 14.5), Vector2(20.0, 19.0), 2.7],
+	[Vector2(22.7, 15.0), Vector2(24.3, 19.0), 2.6],
+	[Vector2(27.0, 17.0), Vector2(27.8, 20.0), 2.3],
+	[Vector2(18.5, 23.0), Vector2(24.5, 23.5), 5.8],
+	[Vector2(9.5, 20.5), Vector2(17.5, 26.5), 2.6],
+]
+const PUNHO := [Vector2(19.5, 32.0), Vector2(28.5, 29.5), 2.5]
+
+static func ate_o_traco(p: Vector2, traco: Array) -> float:
+	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, traco[0], traco[1])) - traco[2]
+
+static func desenho() -> ImageTexture:
+	if imagem == null:
+		imagem = ImageTexture.create_from_image(pintar())
+	return imagem
+
+static func pintar() -> Image:
+	var folha := Image.create(LADO, LADO, false, Image.FORMAT_RGBA8)
+	var contorno := HUD.cor("Sepia")
+	var claro := HUD.cor("OuroClaro")
+	var ouro := HUD.cor("OuroForte")
+	var escuro := HUD.cor("Bronze")
+	for y in LADO:
+		for x in LADO:
+			var p := Vector2(x + 0.5, y + 0.5)
+			var distancias := TRACOS.map(func(t): return ate_o_traco(p, t))
+			var mao: float = distancias.min()
+			var punho := ate_o_traco(p, PUNHO)
+			var fora := minf(mao, punho)
+			var opaco := clampf(1.4 - fora, 0.0, 1.0)
+			if opaco <= 0.0:
+				continue
+			# A luz vem do alto à esquerda.
+			var luz := clampf((p.x + p.y - 14.0) / 38.0, 0.0, 1.0)
+			var cor := claro.lerp(ouro, smoothstep(0.0, 0.45, luz)).lerp(escuro, smoothstep(0.55, 1.0, luz) * 0.7)
+			# Um risco entre os dedos dobrados e na borda do punho.
+			var dedos := distancias.slice(0, 4)
+			dedos.sort()
+			if punho < mao:
+				cor = HUD.cor("BrasaEscura").lerp(contorno, 0.15 + 0.35 * luz)
+			elif dedos[0] < 0.0 and distancias[4] > -2.0:
+				cor = cor.lerp(contorno, 0.55 * clampf(1.6 - (dedos[1] - dedos[0]), 0.0, 1.0))
+			cor = cor.lerp(contorno, clampf(fora + 0.9, 0.0, 1.0))
+			cor.a = opaco
+			folha.set_pixel(x, y, cor)
+	return folha

@@ -15,6 +15,8 @@ const PADRAO := {
 	confirmar_demolicao = true,
 	# 4A: cor do ofício no chão. 0 sempre, 1 só com o painel aberto ou o aldeão na mão, 2 desligada.
 	auras = 1,
+	# 27 dez: a setinha do sistema de volta, no lugar da mãozinha dourada (ponteiro.gd).
+	setinha = false,
 }
 const RESOLUCOES := [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1440, 810), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 const LIMITES_FPS := [0, 30, 60, 120, 144]
