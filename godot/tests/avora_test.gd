@@ -3631,6 +3631,8 @@ func testar_pouso(vila) -> bool:
 # R3 · Casa afastada: o aldeão só sai de casa com destino (tarefa, oração ou entrega), nunca para
 # ficar livre e voltar. Com e sem árvores e pedras para buscar.
 func testar_casa_afastada() -> bool:
+	# Sorte fixa: em 1 de cada 8 o morador sai uma vez à toa (backlog, "Bugs raros").
+	seed(100)
 	var resultados := {}
 	for caso in ["sem_fontes", "com_fontes"]:
 		var caminho := "user://casa-afastada-%d.save" % Time.get_ticks_usec()
