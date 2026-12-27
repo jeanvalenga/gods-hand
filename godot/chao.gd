@@ -16,7 +16,7 @@ const FUNDO_DA_BASE := 0.35
 const PLANO := 1.2
 const BORDA := 2.5
 # Praça nova (ideia 25, rodada 4): o corte redondo, com `raio`. Plano até um pouco além da beira e uma borda bem mais larga
-# que a dos prédios: estrada só sobe 25°, e com 6 m um desnível de 1,5 m fica em uns 20° no ponto mais íngreme.
+# que a dos prédios, porque estrada só sobe 25°. Borda maior não ajuda: numa encosta comprida ela sobe mais no fim (8 m, 28°).
 const PLANO_DA_PRACA := 1.0
 const BORDA_DA_PRACA := 6.0
 const COR_DA_BASE := Color("8b8378")

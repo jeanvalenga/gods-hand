@@ -238,6 +238,7 @@ func menu() -> void:
 func terreno() -> void:
 	var altura := Callable(Chao, "altura_de_fabrica")
 	var pior := 0.0
+	var encosta := 0.0
 	var cabe := true
 	for x in range(-11, 12):
 		for z in range(-11, 12):
@@ -250,7 +251,9 @@ func terreno() -> void:
 				var q := c + Vector2.from_angle(TAU * k / 12) * (1 + k / 12) * 1.8
 				e = Vector2(minf(e.x, altura.call(q.x, q.y)), maxf(e.y, altura.call(q.x, q.y)))
 			pior = maxf(pior, e.y - e.x)
-	print("  desnível da praça no pior ponto: ", snappedf(pior, 0.01), " m")
+			encosta = maxf(encosta, mais_ingreme(c, altura))
+	print("  no pior ponto: desnível da praça ", snappedf(pior, 0.01), " m, encosta em volta ", snappedf(encosta, 0.1), "°")
+	conferir(encosta < 16.0, "Chão manso em volta: a borda aplainada não passa dos 25° da estrada (caso `ladeira`)")
 	conferir(cabe, "A praça cabe em toda a região, de metro em metro")
 	for d: Vector2 in pontos:
 		var v = await nova()
@@ -365,7 +368,7 @@ func ladeira() -> void:
 			for k in 60:
 				var y: float = altura.call(c.x + cos(TAU * k / 12) * 1.8 * (1 + k / 12), c.y + sin(TAU * k / 12) * 1.8 * (1 + k / 12))
 				e = Vector2(minf(e.x, y), maxf(e.y, y))
-			if e.y - e.x > maior and mais_ingreme(c, altura) < 20.0:
+			if e.y - e.x > maior and mais_ingreme(c, altura) < 16.0:
 				maior = e.y - e.x
 				achou = c
 	var v = await nova()

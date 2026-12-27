@@ -35,6 +35,10 @@ func montar(vila: Node3D) -> void:
 			for i in parte.mesh.get_surface_count():
 				materiais.append(parte.get_active_material(i))
 		modelo.free()
+	if vila.esperando:
+		var semente := preload("res://semente.gd")
+		for codigo in [semente.PREVIA, semente.CASCA, semente.FOLHA, semente.CLARAO]:
+			materiais.append(semente.material_de(codigo))
 	var caixa := BoxMesh.new()
 	caixa.size = Vector3.ONE * 0.02
 	for material in materiais:
