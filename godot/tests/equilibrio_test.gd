@@ -42,6 +42,8 @@ func jogador(v, pop: int) -> void:
 	# 4C: a cama do bebê que vem já tem dono (o painel mostra as vagas assim).
 	if v.familias.camas_livres() < 3:
 		pedidos.append("Casa")
+		if comecando:
+			pedidos.append("Casa")
 	if pop >= 15 and not c.historico.any(func(o): return o.tipo=="Santuário"):
 		pedidos.append("Santuário")
 	# O templo agora é o jogador que faz.
@@ -55,7 +57,8 @@ func jogador(v, pop: int) -> void:
 	for tipo in pedidos:
 		if c.obras.size()>=(3 if comecando else 2):
 			break
-		if not c.obras.any(func(o): return o.tipo==tipo):
+		# Com gente na rua, ele põe duas casas de uma vez.
+		if c.obras.filter(func(o): return o.tipo==tipo).size() < (2 if comecando and tipo == "Casa" else 1):
 			construir(v,tipo)
 	# 3E: a vila come. O primeiro campo sai no primeiro minuto e os outros acompanham a população.
 	var campos = v.campos

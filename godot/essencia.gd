@@ -13,6 +13,9 @@ const MARCOS := {
 }
 const GENTE := {"gente_20": 20, "gente_25": 25, "gente_30": 30}
 const CASAS := 5
+# Começando do zero as primeiras casas são só pra todo mundo ter cama: o marco pede as 7 que antes vinham prontas e mais
+# as 5. Com 5 no total, a Casa de Ofícios chegava aos 9 min em vez de uns 25.
+const CASAS_DO_ZERO := 12
 # O que o Livro ensina: preço em Essência, a construção que libera (ou "") e o ramo. Só entra aqui o que já existe no jogo.
 const CONHECIMENTOS := {
 	"casa_de_oficios": {custo = 40, predio = "Casa de Ofícios", ramo = "engenharia"},
@@ -69,10 +72,13 @@ func cumpriu(marco: String) -> bool:
 		"campo":
 			return erguidos(func(tipo): return tipo == "Campo") > 0
 		"casas":
-			return erguidos(func(tipo): return tipo == "Casa") >= CASAS
+			return erguidos(func(tipo): return tipo == "Casa") >= casas_do_marco()
 		"cidade":
 			return v.cidade.nivel >= 2
 	return false
+
+func casas_do_marco() -> int:
+	return CASAS_DO_ZERO if v.do_zero() else CASAS
 
 # Obras do jogador já prontas e de pé.
 func erguidos(serve: Callable) -> int:
@@ -112,7 +118,7 @@ func nome(marco: String) -> String:
 	var chave := "MARCO_" + marco.to_upper()
 	var texto: String = v.tr(chave)
 	if marco == "casas":
-		return texto % CASAS
+		return texto % casas_do_marco()
 	if marco == "cidade":
 		var partida = load("res://partida.gd")
 		return texto % [partida.CIDADE_MORADORES, partida.CIDADE_COM_CASA]
