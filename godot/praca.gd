@@ -280,5 +280,5 @@ func meio() -> Vector2:
 # templo) chega mais perto do centro: a roda fica do lado de fora dele.
 func roda(fileira: int) -> float:
 	if raio > 0.0:
-		return raio - 1.4 + 0.4 * fileira
+		return raio + 1.2 + 0.4 * fileira
 	return 12.5 + fileira if antiga() else 12.3 + 0.4 * fileira

@@ -1583,6 +1583,8 @@ func bate_no_lote(lote: Rect2, area: Rect2, gente := false) -> bool:
 	if not lote.intersects(area):
 		return false
 	var s = solidos_dos_lotes().get(lote)
+	if gente and desejos.lote_aberto(lote):
+		return desejos.bate(area)
 	if s == null:
 		return true
 	if gente and s.has("partes"):

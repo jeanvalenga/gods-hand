@@ -78,7 +78,7 @@ func redonda() -> void:
 		for i in 2000:
 			no_miolo += int(p.sorteio(0.0).distance_to(p.centro) < raio * 0.5)
 		conferir(absf(no_miolo / 2000.0 - 0.25) < 0.05, "Sorteio espalhado por igual: %d%% na metade de dentro" % (no_miolo / 20))
-		conferir(p.roda(0) < p.roda(1) and p.roda(1) < raio and p.meio().is_equal_approx(p.centro), "Os figurantes andam dentro da praça")
+		conferir(p.roda(0) < p.roda(1) and p.roda(0) > raio and p.meio().is_equal_approx(p.centro), "Os figurantes andam em volta da praça, por fora do Tutu e do mural")
 		var c: PackedVector2Array = p.contorno()
 		conferir(c.size() == 48 and range(48).all(func(k): return absf(c[k].distance_to(p.centro) - raio) < 0.001 and p.margem((c[k] + c[(k + 1) % 48]) / 2) > -0.03), "O contorno passa por dentro da beira, a menos de 3 cm")
 		var celulas := {}
@@ -233,7 +233,7 @@ func ilha_redonda() -> void:
 	conferir(r.celulas_praca.size() > 240 and r.celulas_praca.all(func(q): return r.conectados.has(q) and r.mapa.get_point_weight_scale(q) == 1.0), "A praça inteira é caminho (%d células)" % r.celulas_praca.size())
 	for i in 40:
 		var q = r.ponto_de_passeio("praca", p.centro, 25.0)
-		alcanca = alcanca and q != null and p.dentro(q, 2.999) and r.pisa_na_rede(q)
+		alcanca = alcanca and q != null and p.dentro(q, 0.999) and r.pisa_na_rede(q)
 	conferir(alcanca, "Passeio dentro da praça")
 	v.free()
 
@@ -366,6 +366,7 @@ func partida_nova() -> void:
 	conferir(chao_reto, "O chão embaixo dela é reto")
 	# O que nasce pronto: fora da praça, a mais de 4 m dela, sem um em cima do outro nem árvore dentro.
 	v.realocar_fontes()
+	v.espalhar_pedras()
 	var livre := true
 	for i in v.fixos.size():
 		var f: Rect2 = v.fixos[i]
@@ -412,6 +413,31 @@ func partida_nova() -> void:
 		var b: Vector3 = no.to_global(v.desejos.Modelo.PONTOS["chama_%d" % (k + 1)])
 		certo = certo and v.tampa(lote, 0.0, Vector2(b.x, b.z)) and absf(b.y - 0.34 - v.calcada.position.y) < 0.05
 	conferir(certo, "Os seis braseiros ficam no chão, e ninguém passa por dentro deles")
+	# Solto no canto do lote ou derrubado ali, ninguém pula; em cima da raiz ou do braseiro, sim.
+	var corpo := func(q: Vector2, gente: bool) -> bool: return v.bate_no_lote(lote, Rect2(q - Vector2.ONE * 0.15, Vector2.ONE * 0.3), gente)
+	var chama: Vector3 = no.to_global(v.desejos.Modelo.PONTOS["chama_3"])
+	certo = corpo.call(Vector2(chama.x, chama.z), true) and corpo.call(p.centro + Vector2(0, 3.7), true)
+	for q: Vector2 in [Vector2(4.4, 4.4), Vector2(-4.4, 4.4), Vector2(4.4, -4.4), Vector2(-4.4, -4.4)]:
+		certo = certo and not corpo.call(p.centro + q, true) and corpo.call(p.centro + q, false)
+	conferir(certo, "Nos cantos do lote da árvore cabe gente, mas não pedra nem pilha")
+	# Sem rua nenhuma, o passeio não junta a vila num ponto só.
+	r.atualizar_rede()
+	var paradas := {}
+	var achou := 0
+	for i in 200:
+		for lugar in ["arvore", "praca"]:
+			var q = r.ponto_de_passeio(lugar, p.centro, 90.0)
+			if q != null:
+				achou += 1
+				paradas[Vector2i(q.round())] = paradas.get(Vector2i(q.round()), 0) + 1
+	conferir(achou > 240 and paradas.size() > 50 and paradas.values().max() < 20, "Passeio espalhado pela praça: %d de 400, em %d lugares, no máximo %d no mesmo" % [achou, paradas.size(), paradas.values().max()])
+	# Tela inicial: a roda dos figurantes não atravessa nada.
+	var solta := true
+	for fileira in 2:
+		for k in 180:
+			var q: Vector2 = p.meio() + Vector2.from_angle(TAU * k / 180) * p.roda(fileira)
+			solta = solta and not v.fixos.any(func(f: Rect2): return f.grow(0.5).has_point(q))
+	conferir(solta, "Tela inicial: a roda dos figurantes passa longe do Tutu, do mural e das casas")
 	conferir(c.demolicao.alvo_em(v.solo_em(no.position)).get("recusa", "") == "NAO_DEMOLIVEL", "O martelo recusa a árvore")
 	v.vista(4)
 	conferir(Vector2(v.alvo.x, v.alvo.z).distance_to(p.centro) < 0.1 and v.desejos.apontado(v.solo_em(no.position + Vector3(0, 0, 3).rotated(Vector3.UP, p.giro))) != null \

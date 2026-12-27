@@ -469,6 +469,14 @@ func tampa(area: Rect2, folga: float, p: Vector2) -> bool:
 		var b: Vector3 = Modelo.PONTOS["chama_%d" % k]
 		return q.distance_to(Vector2(b.x, b.z)) < BRASEIRO + folga)
 
+# O mesmo pra um retângulo no mundo (o corpo de quem é solto ou derrubado ali).
+func bate(area: Rect2) -> bool:
+	var meio := Vector2(no.position.x, no.position.z)
+	var toca := func(p: Vector2, raio: float) -> bool: return p.clamp(area.position, area.end).distance_to(p) < raio
+	return toca.call(meio, RAIZES) or range(1, 7).any(func(k):
+		var b: Vector3 = Modelo.PONTOS["chama_%d" % k]
+		return toca.call(meio + Vector2(b.x, b.z).rotated(-no.rotation.y), BRASEIRO))
+
 # A sombra da copa: até onde a mão precisa subir pra passar por cima.
 func volume() -> Array:
 	return [lote(MEIO_LOTE).grow(0.9), no.position.y + (10.6 if mal > 0.7 else 10.3)]

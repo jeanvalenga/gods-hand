@@ -508,7 +508,7 @@ func pontos_de_passeio(origem: Vector2, raio := PASSEIO_RAIO, limite := 8) -> Ar
 func ponto_de_passeio(candidato: Variant, origem: Vector2, raio: float) -> Variant:
 	var c = vila.construcao
 	if candidato is String and candidato == "praca":
-		var praca: Vector2 = c.praca.sorteio(3.0)
+		var praca: Vector2 = c.praca.sorteio(1.0 if c.praca.raio > 0.0 else 3.0)
 		# Ponto da praça dentro do templo ou de outra construção não serve de destino.
 		if praca.distance_to(origem) <= raio and ligado_a_praca(praca) and not vila.fixos.any(func(f: Rect2): return f.grow(1.0).has_point(praca) and vila.tampa(f, 1.0, praca)):
 			return praca
@@ -519,6 +519,9 @@ func ponto_de_passeio(candidato: Variant, origem: Vector2, raio: float) -> Varia
 		if marco == vila.desejos.no and not vila.desejos.colocada:
 			return null
 		var ali := perto(plano(marco.position), 0.0, rede, 8)
+		# Na praça redonda dá a volta nela inteira: sem isso a vila toda parava na mesma célula.
+		if marco == vila.desejos.no and vila.desejos.sem_base:
+			ali = perto(plano(marco.position) + Vector2.from_angle(randf() * TAU) * randf_range(5.0, 7.5), 0.0, rede, 3)
 		if rede.is_in_boundsv(ali) and conectados.has(ali) and Vector2(ali).distance_to(origem) <= raio:
 			return Vector2(ali)
 		return null
