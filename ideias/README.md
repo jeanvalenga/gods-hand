@@ -25,6 +25,7 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 - [Como misturar milagres e engenharia?](08-engenharia-divina.md)
 - [A cidade precisa de dinheiro próprio?](09-dinheiro.md)
 - [Quanta fé a vila deve juntar?](26-fe.md) · aprovada pelo Jean em 27 dez, no jogo ([regras](../planejamento.md#equilíbrio-da-fé-27-dez))
+- [O que os dois Black & White fazem e o que serve pra Ávora?](27-wiki-black-white.md) · leitura da wiki em 27 dez, em discussão
 
 ## Vida da vila e lançamento
 
