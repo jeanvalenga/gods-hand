@@ -5,7 +5,8 @@ extends RefCounted
 #   +25%: verde mais vivo e as primeiras flores grandes · +50%: pontas das folhas douradas · +75%: fios de luz sobem pelo
 #   tronco e braseiros acesos de dia · +100%: copa florida, sol com raios, roda de sol no piso, vaga-lumes.
 # `equilibrar(raiz, fracao)` é o zero da arte: folhas amarelas e ruivas, sem flores, medalhão meio sol meio lua.
-# A 25% de qualquer lado não sobra nada dele, então os estágios não mudam.
+# A 25% de qualquer lado não sobra nada dele nas folhas e nas flores, então os estágios não mudam.
+# O medalhão é o medidor do alinhamento (Jean, 26 dez): a divisa anda até o sol inteiro em +100% ou a lua inteira em -100%.
 # Desejo ignorado: as flores caem todas, a folha desbota e a luz apaga. Atendido: a copa doura e chove pétala.
 const Arvore = preload("res://arvore_desejos.gd")
 const EQUILIBRIO := 0.25
@@ -16,13 +17,18 @@ const FLORADA := [0.0, 0.13, 0.36, 0.66, 1.0]
 const SOL := """
 shader_type spatial;
 render_mode cull_disabled;
-// Abóbada, aro e raios do sol. CUSTOM0 = pé da peça e a hora em que ela nasce.
+#include "res://medalhao.gdshaderinc"
+// Abóbada, aro e raios do sol. CUSTOM0 = pé da peça e a hora em que ela nasce. A abóbada nasce antes do +100%, então
+// a lua que ainda falta sair do medalhão passa por cima dela também.
+uniform float linha = 1.0;
+varying vec3 lugar;
 uniform float bem = 0.0;
 uniform float noite = 0.0;
 uniform float apagado = 0.0;
 uniform float triste = 0.0;
 void vertex() {
 	VERTEX = mix(CUSTOM0.xyz, VERTEX, smoothstep(0.0, 1.0, (bem - CUSTOM0.w) / 0.14));
+	lugar = VERTEX;
 }
 void fragment() {
 	vec3 cor = pow(max(COLOR.rgb, vec3(0.0)), vec3(1.35)) * 1.1;
@@ -32,6 +38,14 @@ void fragment() {
 	ROUGHNESS = 0.34;
 	SPECULAR = 0.6;
 	EMISSION = cor * mix(0.95, 1.05, noite) * vec3(1.0, 0.86, 0.55) * (1.0 - 0.8 * triste);
+	if (bem < 1.0) {
+		vec2 p = lugar.xy - vec2(0.0, -1.10);
+		vec2 lua = lua_do_bem(p, linha, 1.0 - bem, 0.605);
+		vec3 escuro = noite_do_medalhao(p, 1.0);
+		ALBEDO = mix(ALBEDO, escuro, lua.x);
+		EMISSION = mix(EMISSION, escuro * mix(0.55, 0.28, noite), lua.x);
+		SPECULAR *= 1.0 - 0.75 * lua.x;
+	}
 }
 """
 # Fitas de luz no tronco: a cor é quase toda própria, sem luz de verdade. UV.x = 0 na beira, 1 no meio.
@@ -139,10 +153,26 @@ static func clarear(raiz: Node3D, bem: float) -> void:
 	raiz.set_meta("aurora", bem > 0.6)
 	Arvore.acender(raiz)
 
-# O zero da arte. `fracao` é o alinhamento de -1 a 1; a 25% de qualquer lado não sobra nada dele.
+# Onde a divisa do medalhão fica pra que a área conquistada acompanhe o alinhamento: 0 no centro, 1 na beira.
+# Metade do caminho é três quartos do disco; andando reto, o medalhão pareceria cheio bem antes de 100%.
+static func divisa(quanto: float) -> float:
+	var de := 0.0
+	var ate := 1.0
+	for i in 16:
+		var x := (de + ate) * 0.5
+		if (asin(x) + x * sqrt(1.0 - x * x)) * 2.0 / PI < quanto:
+			de = x
+		else:
+			ate = x
+	return ate
+
+# O zero da arte. `fracao` é o alinhamento de -1 a 1. Folhas e flores: a 25% de qualquer lado não sobra nada dele.
+# O medalhão vai até 100%.
 static func equilibrar(raiz: Node3D, fracao: float) -> void:
 	var meio := clampf(1.0 - absf(fracao) / EQUILIBRIO, 0.0, 1.0)
-	for nome in ["folhas", "sol"]:
-		Arvore.materiais[nome].set_shader_parameter("meio", meio)
+	Arvore.materiais["folhas"].set_shader_parameter("meio", meio)
+	Arvore.materiais["sol"].set_shader_parameter("meio", 1.0 - minf(absf(fracao), 1.0))
+	for nome in ["sol", "sol_aurora"]:
+		Arvore.materiais[nome].set_shader_parameter("linha", divisa(absf(fracao)))
 	Arvore.materiais["flores"].set_shader_parameter("abre", 1.0 - meio)
 	raiz.set_meta("meio", meio)

@@ -41,7 +41,7 @@
 
 | Alinhamento | O que se vê |
 |---|---|
-| -25% | 4 de cada 10 folhas ruivas; a lua começa a morder o sol |
+| -25% | 4 de cada 10 folhas ruivas; a lua passa um pouco do meio do medalhão |
 | -50% | Tronco escuro, copa toda vermelha, correntes no lugar das cordas, enfeites escurecendo |
 | -75% | Copa vinho, flores cor de brasa, espinhos, rachaduras acesas, piso e metal escurecendo |
 | -100% | Eclipse inteiro com a coroa, garras nos tufos, raízes pontudas, piso negro, braseiros acesos de dia |
@@ -66,9 +66,10 @@
 | +75% | Fios de luz sobem pelo tronco, braseiros acesos de dia |
 | +100% | Copa florida (20% mais flores, que só abrem depois de +75%), sol com coroa de raios, roda de sol em ouro no piso, vaga-lumes |
 
-- **Zero, escolhido pelo Jean:** o da arte, `equilibrar(raiz, fracao)`: folhas amarelas e ruivas, sem flores, medalhão meio sol meio lua. A linha do medalhão anda até o sol inteiro em +25% ou se encurva na mordida da lua em -25%. A 25% de cada lado não sobra nada dele.
+- **Zero, escolhido pelo Jean:** o da arte, `equilibrar(raiz, fracao)`: folhas amarelas e ruivas, sem flores, medalhão meio sol meio lua. A 25% de cada lado não sobra nada dele nas folhas e nas flores.
+- **Medalhão, medidor do alinhamento (Jean, 26 dez):** a divisa sai do centro no zero e só chega na beira em 100%. No bem ela se inclina e a lua se põe pra baixo e pra direita, onde o tufo da frente não a esconde na tecla 4. No mal a linha se encurva, a lua avança, a lua fina e as estrelas apagam e em -100% é o eclipse de sempre. A área acompanha o número: em 50% são três quartos do disco. Zero, +100% e -100% iguais aos aprovados.
 - **Tufo da frente:** girado 14 graus pra direita (`TUFOS` em `arvore.py`), junto com o galho dele. Na câmera da tecla 4 o medalhão aparecia 14% e agora aparece 96%. A sombra cozida na cor das malhas é a de antes.
 - **Desejo atendido:** a copa inteira doura, as flores crescem e chove pétala. **Ignorado:** todas as flores caem, a folha desbota e a luz do sol, dos veios e dos vaga-lumes apaga.
 - **Peso em +100%:** 16,7 mil triângulos e 11 desenhos a mais (o Eclipse: 14,7 mil e 11). FPS no PC do Jean não medido.
-- **Peças** (`flores_aurora`, `veios_aurora`, `sol_aurora`): `aurora.py` (só numpy) e `eclipse_converter.gd`; fotos com `eclipse_foto.gd`, `mal=-0.25` pra +25% e `zero` pro zero da arte.
+- **Peças** (`flores_aurora`, `veios_aurora`, `sol_aurora`): `aurora.py` (só numpy) e `eclipse_converter.gd`; fotos com `eclipse_foto.gd`, `mal=-0.25` pra +25%.
 - **No jogo:** `desejos.lado` é o alinhamento que a árvore mostra, de -1 a 1; `mal` e `bem` saem dele, e um dos dois é sempre zero.

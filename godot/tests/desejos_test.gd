@@ -667,11 +667,26 @@ func testar_aurora() -> void:
 	v.deus.alinhamento = 0
 	d.animar(PASSO)
 	conferir(visto.call() == [false, false, false] and valor.call("folhas", "meio") == 1.0 and valor.call("flores", "abre") == 0.0, "Zero: folhas de outono, medalhão meio a meio, sem flores")
+	conferir(valor.call("sol", "meio") == 1.0 and valor.call("sol", "linha") < 0.001, "A divisa do medalhão começa no centro")
 	v.deus.alinhamento = 2500
 	d.animar(PASSO)
 	conferir(d.bem > 0.0 and d.bem < 0.01, "Um ato bom não muda a árvore de uma vez")
 	d.animar(15.0)
 	conferir(is_equal_approx(d.bem, 0.25) and visto.call() == [true, false, false] and valor.call("folhas", "meio") == 0.0 and valor.call("flores", "abre") == 1.0, "+25%: as primeiras flores grandes, e nada mais do zero")
+	conferir(is_equal_approx(valor.call("sol", "meio"), 0.75) and valor.call("sol", "linha") > 0.15 and valor.call("sol", "linha") < 0.25, "O medalhão ainda está longe de cheio em +25%")
+	# O medidor: a divisa anda pros dois lados sem salto nem volta, e só chega na beira em 100%.
+	var antes := 0.0
+	var medidor := true
+	for i in 101:
+		var f := i / 100.0
+		Desejos.Aurora.equilibrar(d.no, f)
+		var linha: float = valor.call("sol", "linha")
+		medidor = medidor and linha >= antes and linha - antes < 0.05 and (linha < 0.99 or i > 99) and valor.call("sol_aurora", "linha") == linha
+		antes = linha
+		Desejos.Aurora.equilibrar(d.no, -f)
+		medidor = medidor and valor.call("sol", "linha") == linha
+	conferir(medidor and antes == 1.0 and valor.call("sol", "meio") == 0.0, "Medalhão contínuo e igual dos dois lados, inteiro só em 100%")
+	Desejos.Aurora.equilibrar(d.no, d.lado)
 	d.anoitecer(0.0)
 	v.deus.alinhamento = 7000
 	d.animar(60.0)

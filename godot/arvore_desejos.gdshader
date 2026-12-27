@@ -15,10 +15,12 @@ uniform float rebatida = 0.55;
 // 1 tronco, 2 base de pedra, 3 metal, 4 capim, 5 sol, 7 berço, 8 trigo, 9 casa.
 uniform float mal = 0.0;
 uniform int papel = 0;
-// Árvore da Aurora (arvore_aurora.gd): alinhamento bom, de 0 a 1 (+100%), e o equilíbrio da arte, 1 em zero e 0 a
-// partir de 25% pra qualquer lado. Com os dois em zero nada muda. `triste` = desejo ignorado: a luz dos veios apaga.
+// Árvore da Aurora (arvore_aurora.gd): alinhamento bom, de 0 a 1 (+100%), e o medidor do medalhão (só o sol
+// usa): `meio` é 1 em zero e chega a 0 só em 100% de qualquer lado; `linha` é onde a divisa está, de 0 a 1.
+// `triste` = desejo ignorado: a luz dos veios apaga.
 uniform float bem = 0.0;
 uniform float meio = 0.0;
+uniform float linha = 1.0;
 uniform float triste = 0.0;
 varying float chama;
 varying vec3 lugar;
@@ -28,19 +30,7 @@ void vertex() {
 	lugar = VERTEX;
 }
 
-// A metade da lua no medalhão do equilíbrio: bronze escuro, lua fina e três estrelas em ouro.
-vec3 noite_do_medalhao(vec2 p, float ha) {
-	vec3 fundo = vec3(0.150, 0.080, 0.040) * (1.0 + 0.5 * smoothstep(0.35, 0.56, length(p)));
-	vec2 c = p - vec2(0.275, 0.10);
-	float lua = (1.0 - smoothstep(0.170, 0.182, length(c))) * smoothstep(0.160, 0.172, length(c - vec2(-0.075, 0.045)));
-	float estrelas = 0.0;
-	vec2 onde[3] = { vec2(0.13, 0.37), vec2(0.17, -0.33), vec2(0.35, -0.24) };
-	for (int i = 0; i < 3; i++) {
-		vec2 q = abs(p - onde[i]);
-		estrelas = max(estrelas, 1.0 - smoothstep(0.040, 0.050, sqrt(q.x * q.y) * 1.9 + max(q.x, q.y) * 0.62));
-	}
-	return mix(fundo, vec3(0.72, 0.42, 0.10), max(lua, estrelas) * ha);
-}
+#include "res://medalhao.gdshaderinc"
 
 void fragment() {
 	vec4 t = texture(textura, UV);
@@ -80,30 +70,27 @@ void fragment() {
 		} else if (papel == 4) {
 			cor = mix(cor, vec3(0.34, 0.085, 0.13) * (0.15 + luz * 2.2), smoothstep(0.3, 0.8, mal));
 		} else if (papel == 5) {
-			// O eclipse: a lua entra de lado e cobre o sol até sobrar só a borda acesa.
+			// O eclipse: do medalhão meio a meio, a linha reta se encurva na borda da lua e avança até, em -100%, sobrar
+			// só a borda acesa.
 			vec2 p = lugar.xy - vec2(0.0, -1.10);
-			vec2 lua = normalize(vec2(1.0, 0.45)) * 1.30 * (1.0 - smoothstep(0.05, 0.98, mal));
-			float raio = 0.60;
-			if (meio > 0.0) {
-				// Do medalhão meio a meio até a mordida da lua: a linha reta se encurva e vira a borda dela.
-				float borda = mix(length(lua) - raio, 0.0, meio);
-				raio = 0.60 / max(1.0 - meio, 0.01);
-				lua = normalize(vec2(1.0, 0.45 * (1.0 - meio))) * (borda + raio);
-			}
+			float raio = 0.60 / max(1.0 - meio, 0.01);
+			vec2 lua = normalize(vec2(1.0, 0.45 * (1.0 - meio) * (1.0 - meio))) * (raio - 0.60 * linha);
 			float d = length(p - lua);
 			float dentro = 1.0 - smoothstep(raio - 0.005, raio + 0.012, d);
 			float disco = 1.0 - smoothstep(mix(0.70, 0.565, meio), mix(0.72, 0.580, meio), length(p));
+			// A lua não passa da moldura: em -100% quem dá o contorno é ela mesma.
+			dentro *= 1.0 - smoothstep(mix(0.62, 0.565, meio), mix(0.635, 0.580, meio), length(p));
 			cor = mix(cor, cor * vec3(1.15, 0.62, 0.34), smoothstep(0.2, 0.9, mal));
 			brasa = vec3(1.0, 0.34, 0.06) * exp(-max(d - raio, 0.0) * 9.0) * smoothstep(0.1, 1.0, mal) * disco * 1.4;
-			cor = mix(cor, mix(vec3(0.004, 0.002, 0.003), noite_do_medalhao(p, meio), meio), dentro * disco);
+			cor = mix(cor, mix(vec3(0.004, 0.002, 0.003), noite_do_medalhao(p, meio), meio), dentro);
 			if (meio > 0.0) {
 				float filete = (1.0 - smoothstep(0.012, 0.022, abs(d - raio))) * (1.0 - smoothstep(0.575, 0.59, length(p))) * meio;
 				cor = mix(cor, vec3(0.80, 0.46, 0.09), filete);
-				plano = max(dentro * disco, filete);
+				plano = max(dentro * smoothstep(0.0, 0.1, meio), filete);
 			}
-			brasa *= 1.0 - dentro * disco;
-			lustro *= 1.0 - dentro * disco;
-			chama_do_sol = 1.0 - dentro * disco * (1.0 - 0.75 * meio);
+			brasa *= 1.0 - dentro;
+			lustro *= 1.0 - dentro * (1.0 - meio);
+			chama_do_sol = 1.0 - dentro * (1.0 - 0.25 * meio);
 		} else if (papel >= 7) {
 			// Desejos na árvore do mal: a mesma peça em ferro, palha queimada e carvão. O material sai da cor do vértice.
 			float forte = max(max(COLOR.r, COLOR.g), max(COLOR.b, 0.001));
@@ -189,14 +176,13 @@ void fragment() {
 			cor = mix(cor, cor * vec3(1.28, 1.12, 0.72) + vec3(0.03, 0.014, 0.0), smoothstep(0.0, 0.5, bem));
 			brasa = vec3(1.0, 0.60, 0.12) * smoothstep(0.35, 1.0, bem) * luz * 0.45 * (1.0 - apagado);
 			if (meio > 0.0) {
-				// O sol nasce: a linha do meio anda pro lado até o medalhão ficar inteiro, em +25%.
-				float borda = mix(0.64, 0.0, meio);
-				float dentro = smoothstep(borda - 0.006, borda + 0.006, p.x) * (1.0 - smoothstep(0.565, 0.580, length(p)));
-				cor = mix(cor, noite_do_medalhao(p, 1.0), dentro);
-				float filete = (1.0 - smoothstep(0.012, 0.022, abs(p.x - borda))) * (1.0 - smoothstep(0.575, 0.59, length(p)));
-				cor = mix(cor, vec3(0.80, 0.46, 0.09), filete);
-				plano = max(dentro, filete);
-				chama_do_sol = 1.0 - 0.75 * dentro;
+				// O sol nasce: a linha do meio anda pro lado até o medalhão ficar inteiro, em +100%.
+				vec2 lua = lua_do_bem(p, linha, meio, 0.565);
+				cor = mix(cor, noite_do_medalhao(p, 1.0), lua.x);
+				cor = mix(cor, vec3(0.80, 0.46, 0.09), lua.y);
+				plano = max(lua.x, lua.y);
+				chama_do_sol = 1.0 - 0.75 * lua.x;
+				brasa *= 1.0 - lua.x;
 			}
 		}
 	}

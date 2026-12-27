@@ -1,6 +1,6 @@
 extends SceneTree
 # Fotos da Árvore do Eclipse e da Aurora na ilha: -- pasta=/x mal=0,0.25,0.5,0.75,1 so=a,p hora=h ign=0 festa=0
-# Aurora: mal=-0.25 é +25%; `zero` liga o equilíbrio da arte.
+# Aurora: mal=-0.25 é +25%.
 var arg := {}
 func _initialize() -> void:
 	# Relógio dos shaders parado: duas fotos iguais saem iguais, ponto por ponto.
@@ -54,6 +54,7 @@ func rodar() -> void:
 		"p_casas": [T+Vector3.UP*4.2, 25.0, g-0.42, 0.33],
 		"t_tecla4": [T+Vector3.UP*4.4, 22.57, g+0.165, 0.339],
 		"s_alta": [T+Vector3.UP*2.0, 26.0, g, 0.70],
+		"c_medalhao": [ar.to_global(M.PONTOS.centro_do_sol), 3.4, g, 0.12],
 		"r_perto": [T+Vector3.UP*4.0, 14.0, g-0.25, 0.20],
 	}
 	for mal in arg.get("mal", "0,0.25,0.5,0.75,1").split(","):
@@ -62,7 +63,7 @@ func rodar() -> void:
 		E.escurecer(ar, t0)
 		if A != null:
 			A.clarear(ar, maxf(-float(mal), 0.0))
-			A.equilibrar(ar, -float(mal) if arg.has("zero") else 1.0)
+			A.equilibrar(ar, -float(mal))
 			M.estado(ar, float(arg.get("ign","0")), float(arg.get("festa","0")))
 		for nome in v.desejos.materiais:
 			v.desejos.materiais[nome].set_shader_parameter("mal", t0)

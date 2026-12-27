@@ -12,6 +12,14 @@ Partida nova com a praça redonda no lugar da antiga, a árvore no meio sem a ba
 - **Mapas 1, 2 e 3 e três saves antigos:** retrato depois de 3 min simulados igual, byte a byte, ao da main.
 - **Revisão separada:** sem 🔴. Corrigidos: sem ruas, o passeio juntava a vila na mesma célula ao lado da árvore (90 de 135 paradas; agora 2 de 152); os figurantes da tela inicial atravessavam o Tutu; quem era solto no canto do lote da árvore pulava 1,5 m.
 
+## Medalhão como medidor do alinhamento (26 dez)
+
+Ideia do Jean: o medalhão da Árvore dos Desejos só fica cheio em 100%. Antes o sol já estava inteiro em +25%.
+
+- **Agora:** a divisa anda de 0 a 100% dos dois lados, pela área do disco. Regras na [ideia 24](ideias/24-arvore-dos-desejos.md#árvore-da-aurora).
+- **Abóbada do sol:** nasce entre +72 e +86%, antes do fim, então a lua que falta também é desenhada por cima dela.
+- **Salto corrigido junto:** de noite, ao sair do zero pro mal, a metade da lua clareava de uma vez. Já era assim desde a Aurora.
+
 ## Trava na bondade repetida (26 dez)
 
 Relato do Jean: chover em cima dos campos aumentava a bondade bem rápido. Ele aprovou a trava na chuva e no carinho.
