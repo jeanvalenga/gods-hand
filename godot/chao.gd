@@ -441,6 +441,11 @@ func alturas_dos_objetos(corte: Dictionary) -> Array:
 	return lista
 
 func acomodar_objetos(antes: Array) -> void:
+	# Quem está caído segue a altura guardada na queda, não a posição.
+	var caidos := {}
+	for m in vila.rotinas.moradores:
+		if m.estado == "caido":
+			caidos[m.corpo] = m
 	for item in antes:
 		var n: Node3D = item[0]
 		if not is_instance_valid(n):
@@ -448,6 +453,8 @@ func acomodar_objetos(antes: Array) -> void:
 		var s = vila.solo_em(n.position)
 		if s != null:
 			n.position.y += s.y - item[1]
+			if caidos.has(n):
+				caidos[n].chao_queda.y += s.y - item[1]
 
 # --- Base de pedra do desnível médio ----------------------------------------------------------------
 

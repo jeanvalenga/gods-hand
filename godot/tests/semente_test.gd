@@ -448,6 +448,22 @@ func puxar() -> void:
 	v.atualizar_camera()
 	var atras := clique_na_beira(v, P.centro + Vector2(0, -(P.raio - 1.0)), false)
 	conferir(not atras.estrada and atras.acesa == 0.0, "Atrás da copa não puxa")
+	# Uma rua já feita atrás da copa (GPTÉCO, 27 dez): com a câmera baixa, o clique nela também é do mapa.
+	var linha := PackedVector2Array()
+	for passo in 12:
+		linha.append(P.centro + Vector2(0, -(P.raio - 0.5 + passo)))
+	c.restaurar({tipo = "Estrada", piso = "terra", transform = Transform3D(), lote = Rect2(), pontos = linha, feitos = [99.0, 99.0, 99.0], pagos = [true, true, true]})
+	var nova_rua: Dictionary = c.historico.back()
+	var onde_passa: Vector2 = P.centro + Vector2(0, -(P.raio + 4.0))
+	v.inclinacao = 0.45
+	v.atualizar_camera()
+	conferir(v.desejos.na_frente(v.solo_em(Vector3(onde_passa.x, 0, onde_passa.y))) and c.saida_do_arrasto(onde_passa) != null, "Uma rua pronta passa atrás da copa")
+	atras = clique_na_beira(v, onde_passa, false)
+	conferir(not atras.estrada and atras.mapa, "Clicar na copa com a rua atrás puxa o mapa, não a estrada")
+	v.inclinacao = 1.3
+	v.atualizar_camera()
+	conferir(clique_na_beira(v, onde_passa, false).estrada, "De cima, sem a copa na frente, a mesma rua puxa")
+	c.demolicao.tirar_estrada(nova_rua)
 	# De mais longe, pra mão não passar por cima dos botões embaixo da tela.
 	v.inclinacao = 1.0
 	v.distancia = 100.0

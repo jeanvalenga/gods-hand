@@ -73,6 +73,8 @@ static func capturar(v) -> Dictionary:
 			d.feitos = o.feitos.duplicate()
 			d.pagos = o.pagos.duplicate()
 			d.piso = o.piso
+			if o.fase > 0.0:
+				d.fase = o.fase
 			if o.get("sobre_terra", false):
 				d.sobre_terra = true
 		else:
@@ -456,6 +458,8 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			if obra.tipo == "Estrada" and not (obra.get("pontos") is PackedVector2Array and obra.pontos.size() > 1 and obra.get("feitos") is Array \
 					and obra.get("pagos") is Array and obra.pagos.size() == obra.feitos.size() and load("res://construcao.gd").PISOS.has(obra.get("piso"))):
+				return {}
+			if obra.has("fase") and not (obra.fase is float and obra.fase >= 0.0 and obra.fase < load("res://construcao.gd").TRECHO):
 				return {}
 			if obra.tipo != "Estrada" and not (obra.has("total") and obra.has("entregue")):
 				return {}

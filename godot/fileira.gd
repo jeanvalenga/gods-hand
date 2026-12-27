@@ -250,6 +250,9 @@ func lugar(via: Dictionary, mouse: Vector2, hm: float, certo: float) -> Variant:
 		var ali := achar(f, mouse, livre_antes)
 		if not ali.is_empty() and ali.longe < livre.longe + TEIMOSIA:
 			livre = ali
+	# Por dentro de uma quina a fileira começa longe do vértice: além do alcance do ímã, o molde fica solto.
+	if livre.longe > c.ALCANCE_DO_IMA:
+		return null
 	livre_antes = livre.pos
 	var vizinhas := []
 	for v in casas_perto(livre.pos, c.ESPACO_ENTRE_CASAS + c.ALCANCE_DO_IMA + 4.0):

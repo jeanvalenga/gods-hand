@@ -144,6 +144,8 @@ var cauda := MeshInstance3D.new()
 var trava := ""
 # A estrada é feita e cobrada em trechos de 5 m: 1 madeira e 1,5 de trabalho por trecho.
 const TRECHO = 5.0
+# Quanto do primeiro trecho já não está ali: a parte que sobra de um corte guarda os trechos nos mesmos lugares.
+var fase := 0.0
 const TRABALHO_TRECHO = 1.5
 # Dois pisos (Jean, 27 dez). A partida começa com a estrada de terra; a de ladrilho se aprende no Livro. A obra é a mesma
 # ("Estrada") com o campo `piso`, que também vai em cada via. `material`: o que um trecho gasta.
@@ -376,6 +378,7 @@ func cancelar() -> void:
 	if demolicao:
 		demolicao.desativar()
 	devolver_grama()
+	fase = 0.0
 	if molde:
 		molde.queue_free()
 		molde = null
@@ -679,8 +682,8 @@ func sob_o_clique(p: Vector3) -> Array:
 			obra = {}
 		if alvo and (ficha_de(alvo).mira_no_chao or not cobre_a_vista(alvo, p)):
 			alvo = null
-	# A Árvore dos Desejos na frente da beira: quem clica na copa não está vendo a praça ali.
-	if saida != null and saida.via == null and vila.desejos.na_frente(p):
+	# A Árvore dos Desejos na frente da beira: quem clica na copa não está vendo a praça nem a rua ali.
+	if saida != null and vila.desejos.na_frente(p):
 		saida = null
 	return [alvo, obra, saida]
 
@@ -848,8 +851,10 @@ func livre(p: Vector2, margem: float, estrada: bool, com_campos := true) -> bool
 	if com_campos and vila.campos.ocupa(p, margem):
 		return false
 	if estrada:
-		for fixo: Rect2 in vila.fixos:
-			if fixo.grow(margem).has_point(p) and encosta_no_lote(fixo, p, margem):
+		for i in vila.fixos.size():
+			var fixo: Rect2 = vila.fixos[i]
+			# O Tutu parado não segura a estrada: ela é chão, e ele continua andando por cima.
+			if i != vila.indice_tutu and fixo.grow(margem).has_point(p) and encosta_no_lote(fixo, p, margem):
 				return false
 	for r in vias:
 		var distancia := p.distance_to(Geometry2D.get_closest_point_to_segment(p,r.a,r.b))
@@ -1918,7 +1923,7 @@ func desenhar_faixa(pedras := []) -> bool:
 			if motivo == "":
 				motivo = tr(AVISO_INCLINACAO)
 	erguer_nas_cristas(pontos)
-	var total_trechos := maxi(1, ceili(comprimento/TRECHO - 0.001))
+	var total_trechos := quantos_trechos(comprimento, fase)
 	var faixas := []
 	var novo := []
 	for k in total_trechos:
@@ -1942,7 +1947,7 @@ func desenhar_faixa(pedras := []) -> bool:
 	for i in range(1, pontos.size()):
 		var a: Dictionary = pontos[i-1]
 		var b: Dictionary = pontos[i]
-		var k := mini(int((a.arco+b.arco)/2/TRECHO), total_trechos-1)
+		var k := mini(int(((a.arco+b.arco)/2 + fase)/TRECHO), total_trechos-1)
 		if a.desenha and b.desenha:
 			novo[k] += b.arco - a.arco
 		var vermelha: bool = b.rampa or not a.bom or not b.bom
@@ -1983,7 +1988,7 @@ func desenhar_faixa(pedras := []) -> bool:
 		vazias[k] = false
 	ultima_faixa = [pontos, obstaculos, pecas, bordas_redondas]
 	for peca in pecas:
-		var k := mini(int(peca.arco / TRECHO), total_trechos - 1)
+		var k := clampi(int((peca.arco + fase) / TRECHO), 0, total_trechos - 1)
 		var ids := Geometry2D.triangulate_polygon(peca.forma)
 		for t in range(0, ids.size(), 3):
 			assentar_triangulo(faixas[k], [peca.pontos[ids[t]], peca.pontos[ids[t+1]], peca.pontos[ids[t+2]]], peca.acima)
@@ -2447,6 +2452,7 @@ func instalar() -> void:
 		parte.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if tipo == "Estrada":
 		obra.piso = piso
+		obra.fase = fase
 		obra.trilha = trilha.duplicate()
 		obra.trechos = cobra.size()
 		obra.cobra = cobra.duplicate()
@@ -2464,7 +2470,7 @@ func instalar() -> void:
 		var comprimento := comprimento_da_trilha(trilha)
 		for k in obra.trechos:
 			var vias_do_trecho := []
-			for pedaco in simplificar(parte_da_trilha(trilha, k*TRECHO, minf((k+1)*TRECHO, comprimento))):
+			for pedaco in simplificar(parte_da_trilha(trilha, maxf(0.0, k*TRECHO - fase), minf((k+1)*TRECHO - fase, comprimento))):
 				var via := {a=pedaco[0],b=pedaco[1],raio=MEIA_LARGURA,pronta=false,piso=piso,nivel=nivel_novo,primeira=false,ultima=false}
 				vias_do_trecho.append(via)
 				registrar_via(via)
@@ -2662,9 +2668,16 @@ func posicionar_barras(chao: Variant = null) -> void:
 		barra.position = posicao + (area.position - origem)
 		ocupadas.append(area)
 
+static func quantos_trechos(comprimento: float, corte: float) -> int:
+	return maxi(1, ceili((comprimento + corte) / TRECHO - 0.001))
+
+# Onde fica o meio do trecho, em metros desde o começo da estrada.
+func meio_do_trecho(obra: Dictionary, k: int, comprimento: float) -> float:
+	return clampf((k + 0.5) * TRECHO - obra.fase, 0.0, comprimento)
+
 func alvo_do_trecho(obra: Dictionary, k: int) -> Vector3:
 	var comprimento := comprimento_da_trilha(obra.trilha)
-	var meio: Vector2 = ponto_da_trilha(obra.trilha, minf((k+0.5)*TRECHO, comprimento)/maxf(comprimento,0.001))[0]
+	var meio: Vector2 = ponto_da_trilha(obra.trilha, meio_do_trecho(obra, k, comprimento)/maxf(comprimento,0.001))[0]
 	return Vector3(meio.x,0,meio.y)
 
 func trabalhar(obra: Dictionary, dt: float, restaurando := false) -> void:
@@ -2825,6 +2838,7 @@ func redesenhar_estrada(o: Dictionary) -> void:
 	trilha = o.trilha.duplicate()
 	inicio = trilha[0]
 	fim = trilha[trilha.size() - 1]
+	fase = o.fase
 	vias = antes
 	desenhar_faixa()
 	vias = todas
@@ -2852,6 +2866,7 @@ func restaurar(d: Dictionary) -> void:
 	corte_pendente = {}
 	base_pendente = d.get("base", []) if d.get("base", []) is Array and d.get("base", []).size() == 5 else []
 	if tipo == "Estrada":
+		fase = d.get("fase", 0.0)
 		trilha = d.pontos
 		inicio = trilha[0]
 		fim = trilha[trilha.size()-1]

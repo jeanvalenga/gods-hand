@@ -379,7 +379,7 @@ func alvo_em(p: Vector3) -> Dictionary:
 				if q.distance_to(Geometry2D.get_closest_point_to_segment(q, via.a, via.b)) <= via.raio:
 					# Item 17: a parte inteira (rua_em); com Shift, só o trecho de 5 m.
 					if so_pedaco():
-						return {obra=o, trecho=k, so_pedaco=true, pedacos=[com_tocos({obra=o, de=k * c.TRECHO, ate=minf((k + 1) * c.TRECHO, c.comprimento_da_trilha(o.trilha))})]}
+						return {obra=o, trecho=k, so_pedaco=true, pedacos=[com_tocos({obra=o, de=maxf(0.0, k * c.TRECHO - o.fase), ate=minf((k + 1) * c.TRECHO - o.fase, c.comprimento_da_trilha(o.trilha))})]}
 					return {obra=o, trecho=k, pedacos=rua_em(o, q)}
 	# A árvore da praça é o coração da vila (Jean, 25 dez): nunca cai.
 	if v.desejos.colocada and v.desejos.lote().has_point(q):
@@ -411,8 +411,9 @@ func recuperavel(a: Dictionary) -> Dictionary:
 		# O material do trecho foi entregue e nada foi feito: volta inteiro. Começado ou pronto, 75% ou 50% de 1 é 0.
 		for pedaco in a.pedacos:
 			var o: Dictionary = pedaco.obra
+			var comprimento: float = c.comprimento_da_trilha(o.trilha)
 			for k in o.trechos:
-				var meio_k: float = (k + 0.5) * c.TRECHO
+				var meio_k: float = c.meio_do_trecho(o, k, comprimento)
 				if meio_k >= pedaco.de and meio_k <= pedaco.ate and o.cobra[k] and o.pagos[k] and o.feitos[k] <= 0.0:
 					volta[c.material_da_estrada(o)] += 1
 		return volta
@@ -653,7 +654,7 @@ func demolir_pedacos(pedacos: Array, volta: Dictionary) -> void:
 		for parte in [[0.0, de], [ate, comprimento]]:
 			if parte[1] - parte[0] < TOCO:
 				continue
-			restaurar_parte(dados, parte[0], parte[1])
+			restaurar_parte(dados, parte[0], parte[1], Vector2(de, ate))
 			partes.append(c.historico.pop_back())
 			niveis_de_antes.append(nivel)
 			c.historico.insert(vez, partes.back())
@@ -692,7 +693,7 @@ func encosta_na_trilha(o: Dictionary, tirado: PackedVector2Array) -> bool:
 
 func dados_da_estrada(o: Dictionary) -> Dictionary:
 	return {trilha=o.trilha.duplicate(), pose=o.modelo.transform, lote=o.lote, feitos=o.feitos.duplicate(), pagos=o.pagos.duplicate(),
-		piso=o.piso, sobre_terra=o.get("sobre_terra", false)}
+		piso=o.piso, fase=o.fase, sobre_terra=o.get("sobre_terra", false)}
 
 func tirar_estrada(o: Dictionary) -> void:
 	var r = v.rotinas
@@ -716,29 +717,24 @@ func tirar_estrada(o: Dictionary) -> void:
 	if is_instance_valid(o.placa):
 		o.placa.queue_free()
 
-# Parte [de, até] de uma estrada que saiu volta como obra própria. Cada trecho novo de 5 m fica pronto
-# (ou pago) só se todos os trechos antigos que ele cobre estavam prontos (ou pagos).
-func restaurar_parte(dados: Dictionary, de: float, ate: float) -> void:
-	var trechos := maxi(1, ceili((ate - de) / c.TRECHO - 0.001))
+# Parte [de, até] de uma estrada que saiu volta como obra própria, com os trechos de 5 m nos mesmos lugares: o que estava
+# feito continua feito, e o cortado no meio também. O material de um trecho pago e nem começado fica de um lado só: no
+# pedaço que sai (e volta ao chão, `recuperavel`) ou na parte que tem o meio dele.
+func restaurar_parte(dados: Dictionary, de: float, ate: float, saiu: Vector2) -> void:
+	var comprimento: float = c.comprimento_da_trilha(dados.trilha)
+	var primeiro := floori((de + dados.fase) / c.TRECHO + 0.002)
+	var fase := maxf(0.0, de + dados.fase - primeiro * c.TRECHO)
 	var feitos := []
 	var pagos := []
 	var feito := 0.0
-	for j in trechos:
-		var a: float = de + j * c.TRECHO
-		var b: float = minf(de + (j + 1) * c.TRECHO, ate)
-		var pronto := true
-		var pago := true
-		for k in dados.feitos.size():
-			var ka: float = k * c.TRECHO
-			var kb: float = (k + 1) * c.TRECHO
-			if kb <= a + 0.01 or ka >= b - 0.01:
-				continue
-			pronto = pronto and dados.feitos[k] >= c.TRABALHO_TRECHO - 0.001
-			pago = pago and dados.pagos[k]
-		feitos.append(c.TRABALHO_TRECHO if pronto else 0.0)
-		pagos.append(pago or pronto)
+	for j in c.quantos_trechos(ate - de, fase):
+		var k := mini(primeiro + j, dados.feitos.size() - 1)
+		var meio: float = c.meio_do_trecho(dados, k, comprimento)
+		var daqui: bool = meio >= de and meio <= ate and not (meio >= saiu.x and meio <= saiu.y)
+		feitos.append(dados.feitos[k])
+		pagos.append(dados.pagos[k] and (dados.feitos[k] > 0.0 or daqui))
 		feito += feitos.back()
-	c.restaurar({tipo="Estrada", transform=dados.pose, lote=dados.lote, feito=feito, feitos=feitos, pagos=pagos,
+	c.restaurar({tipo="Estrada", transform=dados.pose, lote=dados.lote, feito=feito, feitos=feitos, pagos=pagos, fase=fase,
 		pontos=c.parte_da_trilha(dados.trilha, de, ate), piso=dados.piso, sobre_terra=dados.sobre_terra})
 
 # Pilhas de até 16 dentro do lote: madeira de um lado, pedra do outro. Lote pequeno: em volta dele.

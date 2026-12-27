@@ -17,11 +17,10 @@ Base: checklist de 21/12, versão main d01e4b4 (mesma do .exe de 21/12). Número
 
 ## Escala B (branch escala-b, 21/12)
 
-Aldeões 60%, casas, santuário, totem, armazéns e poço 70%, templo 85%, Tutu 80%, árvores 85%, pedras 80%, mão 85%, câmera inicial 45% mais longe. Praça, rua de pedra e estradas novas a 70% vieram com o mapa inicial novo (área abaixo).
+Aldeões 60%, casas, santuário, totem, armazéns e poço 70%, templo 85%, Tutu 80%, árvores 85%, pedras 80%, mão 85%, câmera inicial 45% mais longe. Estradas a 70%.
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| ESC-01 | Tela inicial com save de antes da escala B → aviso de que saves antigos não abrem; Continuar vira Novo jogo; Carregar não oferece o save antigo | Auto OK 21/12 (avora_test) | Conferir o texto na tela |
 | ESC-02 | Novo jogo → câmera começa mais longe; aldeões, casas, templo e Tutu em proporção boa; zoom aproxima até ver o aldeão de perto e afasta até a vista larga sem engasgar | Não conferido | Medir FPS perto e longe na 1050 Ti |
 | ESC-03 | Aldeões andando e correndo (fuga, fogo) → passos batem com o chão, sem patinar nem deslizar; ir rezar anda normal, sem correr na rua; aldeão pegando fogo correndo → chamas e fumaça do tamanho do corpo, com rastro | Não conferido | Templo sem bônus próprio (Jean 21/12). Chamas em 60% (revisão do GPT) |
 | ESC-04 | Pegar aldeão parado e andando, de perto e de longe → pega fácil; clicar no telhado de uma casa com aldeão na frente copia a casa, não pega o aldeão | Não conferido | Caixa de pegar: largura de antes, altura do corpo |
@@ -30,29 +29,25 @@ Aldeões 60%, casas, santuário, totem, armazéns e poço 70%, templo 85%, Tutu 
 | ESC-07 | Tutu: seguir a mão, pegar árvore e aldeão, entregar no depósito → anda com passada certa e não entra nos lotes | Não conferido | |
 | ESC-08 | Mão segurando aldeão, árvore e pedra → dedos fecham em volta, sem atravessar nem ficar longe | Não conferido | Aldeão menor: dedos fecham mais |
 
-## Mapa inicial novo (item 1, 22/12)
+## Mapa (o da praça nova é o único desde 27/12)
 
-Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedra, as duas a 70%. Casas iniciais encostadas na rua de pedra com o caminho da porta. Estradas novas 70% mais estreitas. Saves de antes abrem com o mapa antigo, como estavam.
+Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) saíram do jogo em 27/12. Save de antes da praça nova não abre.
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| MAP-01 | Novo jogo → sem ruas e trilhas de terra nem a terra pintada no chão onde elas passavam; praça menor com o templo maior proporcionalmente; 7 casas dos dois lados da rua de pedra, cada uma com o caminho de terra da porta até a rua | Auto OK 22/12 (avora_test) | Conferir a cor do chão onde ficavam as ruas e a borda de trás dos degraus do templo (passa um pouco da praça) |
-| MAP-02 | Continuar ou carregar um save de antes desta versão → mapa antigo inteiro (ruas de terra, praça grande, casas onde estavam, estradas construídas na largura antiga) | Auto OK 22/12 (avora_test) | Usar uma cópia do save |
-| MAP-03 | Puxar estrada da ponta da rua de pedra, do meio dela e da borda da praça → sai certinho; continuar reto pela ponta funciona; estrada nova mais estreita, ladrilho do mesmo tamanho da rua de pedra | Auto OK 22/12 (avora_test) | Ver a emenda na ponta da rua de pedra |
-| MAP-04 | Sem casa sobrando → sem-teto sentam na praça, fora do templo, do depósito, do poço e da rua de pedra | Auto OK 22/12 (avora_test) | Na praça menor cabem uns 32 |
-| MAP-05 | Aldeões passeando, voltando pra casa e indo rezar → usam a rua de pedra e a praça; ninguém trava entre as casas e a rua nem atrás do templo | Não conferido | Do campo até a vila andam mais na grama (só há a rua de pedra) |
-| MAP-06 | Arremessar aldeão perto das casas da rua de pedra → cai, desliza e levanta fora do lote das casas | Auto OK 22/12 (avora_test) | |
+| MAP-02 | Continuar ou carregar um save de antes da praça nova → recado de que é de uma versão antiga e precisa começar do zero; o jogo não trava, o arquivo não é apagado (o salvamento automático fica guardado em `avora.save.antigo`) e Novo jogo funciona | Auto OK 27/12 (avora_test) | Conferir o texto na tela |
+| MAP-04 | Sem casa sobrando → sem-teto sentam na praça, fora da árvore e dos prédios em volta | Auto OK 27/12 (avora_test) | Cabem 70; o resto senta na grama (ALD-18) |
 | MAP-07 | Tela inicial → os figurantes dão a volta na praça por fora do templo | Não conferido | |
 
 ## Demolição
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| DEM-01 | (1) Demolir (M) e passar sobre casa, santuário, totem, armazém, obra e estrada → ficam vermelhos com dica; templo, depósito inicial e poço recusam | OK 21/12 | |
+| DEM-01 | (1) Demolir (M) e passar sobre casa, santuário, totem, armazém, obra e estrada → ficam vermelhos com dica; a Árvore dos Desejos recusa | OK 21/12 | |
 | DEM-02 | (2) Abrir a confirmação numa casa quase pronta e esperar ela terminar → aviso atualiza materiais e moradores e pede confirmação de novo | OK 21/12 | |
 | DEM-03 | (3) Demolir casa com moradores → janela, casa afunda com poeira, pilhas no lote, moradores vão pra outra casa ou pra praça | OK 21/12 | |
 | DEM-04 | (4) Demolir armazém cheio → pilhas que os aldeões levam | OK 21/12 | |
-| DEM-06 | Martelo sobre uma rua com cruzamentos → acende só aquela parte: a estrada que você puxou, até o cruzamento ou a quina fechada (mudou em 25/12, ver EST-21); um clique tira ela; o cruzamento que perdeu um braço fica reto ou em curva, sem buraco; ponta curtinha que sobra some; dica avisa "N casas perdem o caminho" quando a porta fica sem rua; rua de pedra do mapa não demole. Com Shift, só o trecho de 5 m; as pontas cortadas ficam redondas e limpas | Não conferido | Item 17 (Rodada E, 22/12) |
+| DEM-06 | Martelo sobre uma rua com cruzamentos → acende só aquela parte: a estrada que você puxou, até o cruzamento ou a quina fechada (mudou em 25/12, ver EST-21); um clique tira ela; o cruzamento que perdeu um braço fica reto ou em curva, sem buraco; ponta curtinha que sobra some; dica avisa "N casas perdem o caminho" quando a porta fica sem rua. Com Shift, só o trecho de 5 m; as pontas cortadas ficam redondas e limpas | Não conferido | Item 17 (Rodada E, 22/12) |
 | DEM-07 | Apertar M ou o botão Demolir → a mão fecha segurando um martelinho (cabo de madeira, cabeça de ferro); confirmar uma demolição → a mão dá uma martelada rápida e só então o prédio afunda; Esc ou outro botão → o martelo some e a mão volta ao normal | Não conferido | Item 6 (Rodada F, 22/12). Martelo provisório, feito no Godot; conferir se ele fica bem no punho |
 | DEM-08 | Na janela de demolir, marcar "Demolir sem perguntar nas próximas vezes" e confirmar → o próximo clique do martelo demole direto, com a dica do que volta e de quem perde a casa ainda aparecendo com a mão em cima; Opções → Jogo → "Confirmar demolição" volta a ligar a janela (vale pra todos os saves) | Não conferido | Item 7 (Rodada F, 22/12) |
 | DEM-05 | (5) Confirmar demolição, salvar na hora e carregar → nada volta nem duplica; botão Demolir na barra principal, dica em várias linhas | Não conferido | 3C.1: Demolir mudou pra barra principal (OK 21/12 antes) |
@@ -79,7 +74,6 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | OBR-01 | (10) Construir casa, santuário, totem e armazém → base de pedra, prédio sobe do chão com andaime, telhado só no fim | OK 21/12 | |
 | OBR-02 | (11) Placa da obra (com a mão em cima) → mostra fase (Fundação, Paredes, Acabamento) ou contador se faltar material; ao terminar base e andaime somem, cor normal | Não conferido | Item 4 (Rodada D, 22/12): placa só com a mão em cima |
 | OBR-03 | (12) Câmera bem perto de obra na fase Paredes, girando → sem buraco nem sombra estranha; a 1ª obra da partida não trava | OK 21/12 | |
-| OBR-04 | (13) Carregar save antigo (antes das obras subirem) com obra pela metade → prédio em tamanho normal, cortado na altura certa | OK 21/12 | Só com save antigo |
 | OBR-05 | (14) Casa e armazém em obra, girar câmera → casa só toras, armazém toras e pedras; pilhas crescem com entregas e diminuem construindo; mão não pega; estrada sem pilhas | OK 21/12 | |
 | OBR-06 | (15) Armazém em obra pela metade, demolir com martelo e recolher → volta o que estava no lote + 75% do usado | OK 21/12 | |
 | OBR-07 | (16) Rua comprida → aldeão usa a mesma carga em vários pedaços; tronco na emenda de extensão meio pronta e demolir a extensão → rua antiga usável, aldeões desviam; demolir obra de casa entre outras não engasga | OK 21/12 |  |
@@ -99,7 +93,6 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | OBR-22 | Pôr casa, armazém, celeiro e santuário, girados, em cima de vários aldeões (um levando material, um sentado) e do Tutu → molde verde; ao confirmar, todos saem andando pro lado mais perto, a obra só chama construtor com o lugar vazio, e ninguém fica dentro do prédio nem material embaixo dele. Com o menu do Tutu aberto, ele é posto do lado depois de uns 12 s | Auto OK 23/12 (lote_ocupado_test) | Ideia do Jean de 23/12. Ver se a saída fica natural na tela, em 1× e 3× |
 | OBR-23 | Pôr uma casa, pegar uma árvore e dar um clique rápido em cima da fundação, com a câmera bem inclinada e de cima → vira madeira da obra, nunca cai ou é plantada ao lado; igual com pedra num armazém e com pilha | Auto OK 26/12 (suprimentos_test) | Relato do Jean de 26/12 |
 | OBR-24 | Lenhador tira a última madeira de uma árvore → ela cai e some; pedra que acabou afunda e some | Auto OK 26/12 (suprimentos_test) | Conferir como fica na tela |
-| OBR-25 | Abrir save de antes de 26/12 → as árvores e pedras que já tinham acabado não aparecem mais | Auto OK 26/12 (suprimentos_test) | |
 | OBR-18 | Casa e armazém em encosta leve → molde verde, ao confirmar o chão sob o lote fica plano (sem degrau, borda suave, sem morrinho de grama atravessando a laje), grama da borda acompanha o chão novo; encosta média → dica "base de pedra", o alto é cortado e o prédio fica sobre uma base de pedra aparente do lado de baixo; encosta íngreme ou buraco → vermelho com "Terreno muito inclinado"; salvar e carregar → chão e base iguais; demolir → base afunda junto, chão fica plano; aldeões andam e entram normal | Não conferido | Item 13 (Rodada E, 22/12) |
 | OBR-16 | (25) Obra de casa sem madeira por 1 min → ninguém anda sem rumo; soltar árvore → só um vai buscar | OK 21/12 | |
 
@@ -121,14 +114,14 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| EST-01 | (32) Estrada nova do meio de uma pronta, de uma curva e do meio da rua de pedra → emenda com cantos arredondados na mesma altura, tijolos continuando de uma rua pra outra (mesmo desenho), sem rasgo nem ponta fina saindo no canto, beirada da antiga não atravessa | Não conferido | Item 3 (Rodada E, 22/12): ladrilho pelo mundo, cantos seguem a curva |
+| EST-01 | (32) Estrada nova do meio de uma pronta, de uma curva e do meio de uma rua de ladrilho → emenda com cantos arredondados na mesma altura, tijolos continuando de uma rua pra outra (mesmo desenho), sem rasgo nem ponta fina saindo no canto, beirada da antiga não atravessa | Não conferido | Item 3 (Rodada E, 22/12): ladrilho pelo mundo, cantos seguem a curva |
 | EST-02 | (33) Puxar do meio de outra e Esc antes de confirmar → cantos somem, rua original como era | OK 21/12 | |
 | EST-03 | (34) Puxar tremendo a mão e por cima de morro, em rua curta e comprida → sai reta e não solta com uma mexida pequena (só afastando ~1,5 m da linha); continuação reta, 90° e 45° da rua de origem grudam com a guia dourada; curva e volta seguem o mouse sem virar quadrado; Shift traço livre, Ctrl reta perfeita | Não conferido | Item 21 (Rodada E, 22/12): encaixe por distância com histerese |
 | EST-04 | (35) Estrada quase paralela a outra → encaixa com guia dourada pontilhada, que some ao sair ou com Shift; não aparece em ponta reta sem vizinha | OK 21/12 | |
 | EST-05 | (36) Puxar do meio de rua pronta e em obra → anel no ponto de saída, largura certa; passar por cima ou cruzar no meio fica vermelho | OK 21/12 | |
 | EST-06 | (37) Puxar da ponta de rua pronta e em obra, chegando de lado → anel e curva sem quina; em morro e beira d'água prévia colada no chão; arrastar perto da rua longe da ponta mexe a câmera | OK 21/12 | |
-| EST-07 | (38) Caminho de terra das casas do mapa e de casa nova colada na rua → não largo demais, não aparece em casa longe da rua | Não conferido | OK 21/12 no mapa antigo; no mapa novo as 7 casas iniciais têm caminho (MAP-01) |
-| EST-08 | (39) Várias estradas da mesma rua de pedra, dos dois lados, e uma atravessando → T ou X reto, sem peça redonda, sem ponta esticada, sem piso piscando | OK 21/12 | P#3 |
+| EST-07 | (38) Caminho de terra de casa colada na rua → não largo demais, não aparece em casa longe da rua | Não conferido |  |
+| EST-08 | (39) Várias estradas da mesma rua, dos dois lados, e uma atravessando → T ou X reto, sem peça redonda, sem ponta esticada, sem piso piscando | OK 21/12 | P#3 |
 | EST-09 | (40) Molde da estrada sobre a grama → a grama some conforme avança, volta ao recuar e toda com Esc | Auto OK 23/12 (avora_test) | Refeito na rodada 2 da varredura: conferir jogando |
 | EST-10 | (41) Curva e cruzamento com pouca madeira → a grama da faixa some ao confirmar, laterais ficam, não volta após salvar/carregar | Auto OK 23/12 (paisagem_test) | Refeito na rodada 2 da varredura: conferir jogando |
 | EST-11 | (42) Do plano até encosta íngreme → trecho vermelho com "Terreno muito inclinado", clicar não começa obra | OK 21/12 | |
@@ -167,8 +160,8 @@ Só saves novos. Sem as ruas e trilhas de terra; fica a praça com a rua de pedr
 | ALD-05 | (48) Mão sobre casas mostra "3/3"; mais gente que vagas → sem casa senta na praça com aviso; casa nova → vão pra ela | OK 21/12 | |
 | ALD-06 | (49) Aldeão coletando e outro passeando, grama e rua → pés acompanham velocidade e curvas, sem deslizar | Não conferido | |
 | ALD-15 | Vila com mais de 60 moradores; afastar a câmera uns 35–50 m e acompanhar quem sai de casa, passeia e volta, por uns 10 min → ninguém anda com a pose parada; se vir, apertar F8 no build de diagnóstico | Não conferido | P#25, corrigido 21/12 (animacao_test e render_test cobrem sem tela) |
-| ALD-17 | Vila sem tarefa, uns 10 min com 20 a 40 moradores. Acompanhar alguns passeios → uns ficam perto, outros vão até o fim das ruas e outros a pontos de grama em volta da vila (até uns 75 m do centro); a caminho, usam a rua de pedra e as estradas enquanto dá e só saem pra grama perto do destino; ninguém entra na água, em lote, no templo nem sai da ilha; ninguém para em cima de árvore ou pedra | Não conferido | Item 32a, 22/12. Revisão do GPT 22/12: perto é até 25 m e longe até 90 m também pra praça e templo; jogar uma pedra no ponto onde alguém vai parar → ele não para em cima, segue. Paradas, conversas e reza espaçada ficam pra parte (b) |
-| ALD-18 | Mais de 32 sem casa no mapa novo (demolir casas cheias) → os que não cabem na praça sentam na grama em volta dela, cada um no seu lugar, fora de rua, lote e água; construir casa ou estrada em cima de um desses lugares → ele vai pra outro | Não conferido | Revisão do GPT, 22/12 |
+| ALD-17 | Vila sem tarefa, uns 10 min com 20 a 40 moradores. Acompanhar alguns passeios → uns ficam perto, outros vão até o fim das ruas e outros a pontos de grama em volta da vila (até uns 75 m do centro); a caminho, usam as estradas enquanto dá e só saem pra grama perto do destino; ninguém entra na água, em lote, no templo nem sai da ilha; ninguém para em cima de árvore ou pedra | Não conferido | Item 32a, 22/12. Revisão do GPT 22/12: perto é até 25 m e longe até 90 m também pra praça e templo; jogar uma pedra no ponto onde alguém vai parar → ele não para em cima, segue. Paradas, conversas e reza espaçada ficam pra parte (b) |
+| ALD-18 | Mais gente sem casa que lugares na praça (demolir casas cheias) → os que não cabem na praça sentam na grama em volta dela, cada um no seu lugar, fora de rua, lote e água; construir casa ou estrada em cima de um desses lugares → ele vai pra outro | Não conferido | Revisão do GPT, 22/12 |
 | ALD-19 | Aldeão parado colado numa casa; acertar com pedra vindo de vários lados (e arremessar ele contra a casa) → cai pra fora, nunca fica dentro da casa | Não conferido | Revisão do GPT, 22/12 |
 | ALD-16 | Com mais de 60 moradores, seguir alguém carregando madeira. Afastar aos poucos até o máximo, apontar para ele e aproximar de novo. Conferir se passos e curvas seguem fluidos, a carga acompanha, a roupa não muda de cor ao afastar e a mão seleciona o aldeão certo | Não conferido | P#25, fluidez no zoom |
 | ALD-07 | (50) Entregas entre casas e depósito, estrada em L e incompleta → usam a rua, saem só pra chegar na árvore, sem volta enorme | OK 21/12 | |
@@ -201,7 +194,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | MAO-11 | (67) Pedra na mão mesmo segurando o clique; 2º clique parado solta, mexendo arremessa; acertar aldeão derruba e conta; chacoalhar sem clicar solta | OK 21/12 | |
 | MAO-12 | (68) Árvore na mão andando, girando e aproximando; segurar na grama planta (na estrada fica deitada); curto parado cai deitada, mexendo arremessa | OK 21/12 | |
 | MAO-13 | (69) Molde de casa, santuário, totem ou estrada, chacoalhar rápido ~3 vezes → some com som e poeira; mexer normal, girar câmera e arrastar mapa não cancelam | OK 21/12 | |
-| MAO-14 | (70) Soltar árvore parada na praça, rua de pedra e estrada → fica deitada, continua lá após salvar/carregar, Tutu leva ao depósito | OK 21/12 | No mapa novo não há rua de terra (Auto OK 22/12 na rua de pedra) |
+| MAO-14 | (70) Soltar árvore parada na praça e na estrada → fica deitada, continua lá após salvar/carregar, Tutu leva ao depósito | OK 21/12 |  |
 | MAO-15 | Mão vazia passando devagar e rápido sobre telhados, templo, árvores altas, pedras e numa encosta íngreme (olhar de lado) → a mão inteira, até o punho, passa por cima, sobe e desce suave, sem pulo nas quinas; apontando pra pegar uma árvore no meio de outras, ela desce até ela; segurando pedra ou árvore, o que está na mão também passa por cima do telhado; a bola de fogo sai de onde a mão está | Não conferido | Item 2, 22/12. Auto OK na suíte avora (testar_mao_por_cima) |
 | MAO-19 | Arrastar o mapa com a mão em cima de uma casa, do templo e de uma árvore → a mão fecha apoiada no telhado, na cúpula e na copa, sem atravessar; na grama ela agarra a terra como antes; a câmera não dá salto | Auto OK 22/12 (avora_test, mão por cima) | Revisão do GPTÉCO, 22/12 |
 | MAO-17 | Arremessar pedra e árvore contra uma casa: baixo, pelo canto (na diagonal da casa girada) e por cima do telhado → baixo bate na parede e volta; no canto só bate onde tem parede; por cima do telhado passa; pedra que cai no telhado escorrega pra fora e para no chão, nunca dentro da casa; parada colada na parede não pula pra longe | Não conferido | Item 19, 22/12. Auto OK na suíte avora (testar_parede_das_casas) |
@@ -215,7 +208,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-01 | (72) Clicar no Tutu andando, escolher carinho, tapa e seguir → menu não corre atrás dele; clicar fora libera | OK 21/12 | |
 | TUT-02 | (73) Bem perto do Tutu olhando, recebendo carinho e levando susto → orelhas presas na cabeça, ponta mexendo, pelo por fora | OK 21/12 | |
 | TUT-03 | (74) Tutu andando, correndo, recebendo carinho e levantando tronco → ombros e coxas cheios, cotovelos e joelhos dobram, patas presas ao corpo | OK 21/12 | |
-| TUT-04 | (75) Tutu volta a brincar com moradores sem tarefa; arrastar o mapa fora das ruas → câmera mexe | Não conferido | OK 21/12 no mapa antigo; no mapa novo não há trilhas |
+| TUT-04 | (75) Tutu volta a brincar com moradores sem tarefa; arrastar o mapa fora das ruas → câmera mexe | Não conferido |  |
 | TUT-05 | Tutu no modo Seguir; abrir o menu dele de frente pra câmera e passar o mouse por Carinho, Tapa e Seguir, e por outros botões do HUD → a mão fica parada no último ponto do chão e o Tutu não dispara pro fundo; tirar o mouse do botão → a mão volta a seguir | Não conferido | Item 29, 22/12. Auto OK na suíte avora |
 | TUT-06 | Encher o armazém até 100, com o pátio vazio ou não (com `--madeira-999` ou jogando) → o Tutu não sai mais atrás de árvore e não larga pilha nova na grama; se já estava levando, entrega uma vez (pode ser no pátio) e volta a brincar. Abriu espaço pra 4 em qualquer armazém → volta a buscar. O que você põe com a mão no pátio continua valendo. Mão em cima do armazém → "Madeira 94/100 · 6 a caminho · Sem espaço livre" | Auto OK 23/12 (armazens_test) | Regra "Parar no 100" do Jean, 23/12 (antes ele enchia o pátio) |
 | TUT-07 | Tutu bem bondoso com armazém e pátio cheios → passeia e brinca, quase nunca arremessa aldeão (antes arremessava toda vez que ia ajudar) | Auto OK 22/12 (armazens_test) | Revisão do GPTÉCO |
@@ -256,7 +249,6 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARV-10 | Ignorar um pedido por 2 ou 3 dias → o enfeite desbota e a copa seca; o alinhamento quase não anda | Auto OK 25/12 (desejos_test) | |
 | ARV-11 | Com pedido desbotado, começar a resolver → ele sai da árvore e a copa se recupera; nenhuma dica fala em "cuidando" | Auto OK 25/12 (desejos_test) | |
 | ARV-12 | Riscar e cancelar casas sem parar → não segura o tempo ignorado; obra começada e largada segura uns 10 min; várias assim, 20 min ao todo | Auto OK 25/12 (desejos_test) | |
-| ARV-13 | Abrir save de antes → o templo continua e a árvore aparece ao lado da praça, sempre no mesmo lugar | Auto OK 25/12 (desejos_test) | Conferir numa cópia do save do Jean |
 | ARV-14 | Mão passando por cima da árvore → sobe por cima da copa sem atravessar | Auto OK 25/12 (avora_test) | |
 | ARV-15 | Ir pro mal numa partida → a árvore da praça escurece aos poucos: em -25% umas folhas ruivas, em -50% tronco escuro e correntes, em -75% espinhos e rachaduras, em -100% eclipse, garras e braseiros acesos de dia. Voltar pro bem desfaz | Auto OK 25/12 (desejos_test), visual na nuvem | FPS no PC do Jean |
 | ARV-16 | Árvore do mal com desejos → berço de ferro, trigo queimado e casa de carvão, dá pra reconhecer cada um; medalhas com as cores de sempre | Não conferido | |
@@ -282,7 +274,6 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | PRA-03 | Olhar a praça de perto e com o zoom todo afastado, girando a câmera → as pedras não piscam | Não conferido | Só no PC |
 | PRA-04 | Noite → os braseiros acendem e clareiam as pedras em volta | Visual na nuvem 26/12 | |
 | PRA-05 | Vila cheia → gente passeia em volta da árvore sem entrar nas raízes nem ficar presa; quem não tem casa senta na praça | Auto OK 26/12 (praca_test, caso `dia`) | |
-| PRA-06 | Continuar uma partida de antes → a praça quadrada, a rua e a base da árvore como sempre | Auto OK 26/12 (comparação com a c2dfc16) | |
 | PRA-07 | Salvar uma partida nova e abrir → a mesma praça redonda, com as estradas ligadas nela | Auto OK 26/12 (praca_test) | |
 | PRA-08 | Novo jogo → nada construído, 8 pilhas ao lado da praça e 16 moradores sem casa | Auto OK 27/12 (comeco_test) | Ver se as pilhas estão bonitas |
 | PRA-09 | Gastar toda a madeira antes do armazém → os lenhadores deixam pilhas perto da praça e a obra anda | Auto OK 27/12 (comeco_test) | Igual com pedra e pedreiro |
@@ -311,6 +302,26 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | PRA-32 | Partida nova, assim que a praça termina de nascer, passar a mão vazia perto da beira → as pedras dali acendem em dourado; arrastar pra fora solta uma estrada de terra | Auto OK 27/12 (semente_test, caso `puxar`), visual na nuvem | Ver se a luz chama atenção sem incomodar |
 | PRA-33 | Arrastar o mapa clicando no meio da praça, na copa da árvore e na grama a mais de 1,5 m da beira → o mapa anda e nada acende; na faixa da beira, aldeão, Tutu, pilha e casa vêm antes da estrada | Auto OK 27/12 (semente_test; casa só na conta) | Ver se puxa estrada sem querer |
 | PRA-34 | Construir → Estrada, clicar no meio da praça e levar a mão pra fora → a estrada começa onde a mão sai da praça | Auto OK 27/12 (semente_test) | |
+
+## Limpeza de bugs (27/12)
+
+Cada um foi reproduzido antes de corrigir.
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| LIM-01 | Puxar estrada passando por baixo do Tutu parado → fica verde e constrói; ele sai andando | Auto OK 27/12 (limpeza_test) | |
+| LIM-02 | Câmera baixa, uma rua pronta atrás da copa da Árvore dos Desejos → clicar e arrastar na copa puxa o mapa, não a estrada | Auto OK 27/12 (semente_test) | |
+| LIM-03 | Demolir um pedaço do meio de uma estrada em obra ou em troca pra ladrilho → o que estava pronto continua pronto dos dois lados, e não volta mais pedra do que entrou | Auto OK 27/12 (limpeza_test) | |
+| LIM-04 | Mouse por dentro de uma quina fechada da rua, com a casa na mão → o molde não pula longe; perto da fileira gruda como sempre | Auto OK 27/12 (limpeza_test) | |
+| LIM-05 | Demolir uma rua com o Tutu em cima, do lado do templo, e ele sair → ninguém passa por dentro do templo | Auto OK 27/12 (limpeza_test) | |
+| LIM-06 | Guardar a comida do começo, demolir o único celeiro, fazer outro e deixar levarem → a missão da primeira colheita não paga; só paga com trigo colhido | Auto OK 27/12 (limpeza_test) | |
+| LIM-07 | Todos os casais com filho, uma casa vazia e uma criança na praça → um dos pais muda pra casa vazia com ela; ninguém fica trocando de casa toda hora | Auto OK 27/12 (limpeza_test) | |
+| LIM-08 | Vila cheia, crianças sem adulto numa casa e outra na rua → nenhuma casa passa das camas dela | Auto OK 27/12 (limpeza_test) | |
+| LIM-09 | Celeiros cheios e um idoso com trigo em casa → abriu espaço, ele leva; se morrer antes, o trigo fica no chão e alguém guarda | Auto OK 27/12 (limpeza_test) | |
+| LIM-10 | Pôr uma construção no caminho de quem vem em linha reta → ele para e dá a volta, não atravessa a obra | Auto OK 27/12 (limpeza_test) | |
+| LIM-11 | Soltar alguém em cima de dois aldeões alinhados com a câmera → vale o da frente | Auto OK 27/12 (limpeza_test) | |
+| LIM-12 | Aplainar o chão embaixo de alguém caído → ele desce junto, sem flutuar | Auto OK 27/12 (limpeza_test) | |
+| LIM-13 | Primeira vez que o mouse passa no painel da cidade → o detalhe já abre no lugar | Auto OK 27/12 (limpeza_test) | |
 
 ## Milagres
 
@@ -373,10 +384,8 @@ Comida fica nos celeiros (500 cada desde 25 dez, eram 200). A ilha começa com u
 | CEL-04 | Construir um celeiro (botão Celeiro, 12 madeira · 4 pedra) → obra por estágios como as outras; pronto começa vazio, sem sacos; o painel soma os dois | Auto OK 22/12 (celeiro_test) | Conferir os estágios da obra na tela |
 | CEL-05 | Martelo no celeiro construído → a comida vai pro celeiro inicial se couber (a dica diz quanto vai e quanto se perde); o celeiro inicial não pode ser demolido | Auto OK 22/12 (celeiro_test) | |
 | CEL-06 | Salvar e carregar com dois celeiros → mesmos lugares, mesma comida, sacos certos, nada duplicado | Auto OK 22/12 (celeiro_test) | |
-| CEL-07 | Abrir um save de antes da 3B → celeiro aparece com 60; se já tinha casa, obra, estrada ou pilha no lugar, ele vai pro lugar livre mais perto | Auto OK 22/12 (celeiro_test) | Conferir no save de verdade do Jean |
 | CEL-08 | Comida em 0 (teste) → nenhum aviso na tela, o painel mostra Comida 0, nenhuma gravidez começa; com comida volta ao normal | Auto OK 25/12 (celeiro_test) | |
 | CEL-09 | Barra de baixo → Estrada, Campo de trigo e Demolir na fileira de cima (3C); Casa, Santuário, Totem, Armazém e Celeiro embaixo, sem encostar nos milagres | Não conferido | Conferir em 960×540 e 1920×1080. Sai quando entrar o menu de construções (3C.1) |
-| CEL-10 | Abrir um save de antes dos 500 → a comida de cada celeiro é a mesma, agora com lugar pra mais, e os sacos diminuem na frente porque cada grupo vale 50 | Auto OK 25/12 (celeiro_test) | |
 
 ## Campo de trigo (Fase 3 · 3C, 22/12)
 
@@ -384,7 +393,7 @@ Desde a 4A (23/12) só agricultor ceifa o dourado, leva o trigo ao celeiro e pla
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| CMP-01 | Partida nova (mapa novo e antigo) → nenhum campo de trigo; o lugar dos campos antigos fica livre (grama) | Auto OK 22/12 (campo_test) | Jean, 22/12 à noite: campos iniciais saem; voltam fixos na futura ilha introdutória |
+| CMP-01 | Partida nova → nenhum campo de trigo; o lugar dos campos antigos fica livre (grama) | Auto OK 22/12 (campo_test) | Jean, 22/12 à noite: campos iniciais saem; voltam fixos na futura ilha introdutória |
 | CMP-02 | Construir um campo e pôr a mão livre em cima dele → dica "Campo de trigo • estágio • colhe em ~N min • Trabalhadores 0/3 • Alimenta ≈10"; o dourado diz "pronto pra colher" e depois "colhendo (N%)"; colhido, "plantando (N%)"; com feixes no chão, quanto de comida espera | Auto OK 23/12 (campo_test e plantio_test, texto) | Conferir a dica na tela |
 | CMP-03 | Esperar ~3 min em 1× → broto vira verde; mais ~3 min → verde vira dourado. Em pausa não cresce; em 3× cresce 3× mais rápido; de noite continua crescendo | Auto OK 22/12 (campo_test) | |
 | CMP-04 | Chuva (milagre) em cima de um campo broto ou verde → ele passa pro próximo estágio quando as gotas começam, com o trigo subindo à vista em ~1,6 s e pontos dourados; a mesma chuva só conta uma vez, outra chuva adianta de novo, sem limite por safra; no dourado não faz nada; chuva longe não pega | Auto OK 23/12 (campo_test); crescimento visto em imagem da nuvem | Sentir se dá pra notar com a chuva caindo |
@@ -393,7 +402,7 @@ Desde a 4A (23/12) só agricultor ceifa o dourado, leva o trigo ao celeiro e pla
 | CMP-07 | Martelo no campo construído → afunda e devolve 1 madeira. Com o martelo (e com a mão vazia, copiando) mirando uma estrada logo atrás de um campo, com a câmera baixa, pega a estrada e não o campo | Auto OK 22/12 (campo_test) | Conferir a mira com a câmera baixa |
 | CMP-09 | Construir um campo colado em outro, com o vizinho ainda em obra e depois pronto → fica verde; perto da borda (até 1,5 m) o molde gruda nela com o mesmo giro e, perto da fileira, alinhado. Em ladeira, os dois ficam na mesma altura, sem faixa de grama subindo por cima da terra. Casa e estrada continuam sem entrar em campo nenhum | Auto OK 22/12 (campo_test) | Conferir o encaixe e a ladeira na tela |
 | CMP-24 | Campo novo no canto entre dois campos, com gente trabalhando nos vizinhos, e ao lado do celeiro → fica verde sem piscar e constrói. Em cima de pedra, casa, rua, praça, água ou ladeira → vermelho, e a barra diz qual é o motivo (nunca "Local inválido") | Auto OK 23/12 (campo_test) | Print do Jean de 23/12. Conferir no canto da partida dele |
-| CMP-08 | Salvar com campos em estágios diferentes e carregar → mesmo estágio, mesmo tempo. Save de antes desta mudança, com os três campos do mapa → eles continuam lá, mas como campos normais (martelo tira, mão copia), no mesmo estágio, com o chão aplainado embaixo | Auto OK 22/12 (campo_test) | Conferir no save de verdade do Jean |
+| CMP-08 | Salvar com campos em estágios diferentes e carregar → mesmo estágio, mesmo tempo | Auto OK 22/12 (campo_test) |  |
 | CMP-10 | Campo dourado de dia, com três agricultores → os três vão, o trigo some em faixas deixando restolho, aparecem feixes em pé na borda; depois a terra é preparada e os brotos nascem. Perto do celeiro, primeira entrega em menos de 2 min | Auto OK 23/12 (plantio_test) | Ver se a colheita se lê bem na câmera normal |
 | CMP-11 | Seguir quem leva trigo → feixes nas costas, vai até a porta do celeiro e entrega de frente pra ela; painel e sacos sobem; 35 por campo no total | Auto OK 23/12 (plantio_test) | Conferir os feixes nas costas de perto e de longe |
 | CMP-12 | Quatro campos maduros com 5 agricultores → cada campo ganha um antes de algum ganhar o segundo; os outros ofícios não vão pro campo | Auto OK 23/12 (plantio_test) | |
@@ -463,7 +472,6 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 | PAI-04 | Praia → água clara no raso, espuma na beira, sem tremular de longe | Não conferido | |
 | PAI-05 | Arrancar, carregar e arremessar cada uma das quatro árvores → copa nova inteira, mesma física | Auto OK 23/12 (avora_test) | Conferir jogando |
 | PAI-06 | Prédio em ladeira → chão plano sem emenda de luz ou buraco em volta | Não conferido | |
-| PAI-07 | Abrir um save antigo com estradas e casas → sem grama atravessando pisos | Auto OK 23/12 (paisagem_test) | Conferir jogando |
 | PAI-09 | Abrir pelo atalho logo depois de uma atualização, sem importar → sai do "Carregando a ilha" e mostra os botões | Auto OK 23/12 (testes/atualizar-sem-importar.sh) | Parou no PC com Radeon em 23/12 |
 | PAI-10 | Se a ilha não montar → aviso na tela com Sair, sem erro repetindo; save que não abre inteiro → aviso, sem Continuar; nos dois casos o arquivo do save não muda | Auto OK 23/12 (salvar_test) | |
 | PAI-11 | Construir santuário, totem e celeiro → modelos novos (cúpula verde, fera com chifres, celeiro com telhas e vigas); de noite a chama do santuário e as brasas do totem brilham; em obra o fogo não aparece; os sacos continuam nas baias | Auto OK 23/12 (menu_construcoes_test, fotos na nuvem) | Conferir na tela do Jean |
@@ -505,7 +513,7 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | OFI-21 | Soltar um aldeão, com a mão parada, em cima de uma pedra ou ao lado dela → vira pedreiro, ganha lenço na cabeça e quebra pedra; arremessar nela não dá ofício | Auto OK 26/12 (oficios_test) | Conferir a prévia e o lenço na tela |
 | OFI-22 | Vila com um ou dois pedreiros → os livres param de buscar pedra; obra pedindo pedra que não há → eles ajudam | Auto OK 26/12 (oficios_test) | |
 | OFI-23 | Aura do pedreiro (aba Ofícios aberta ou ele na mão) → hexágono cinza, legível na grama e na praça | Imagem da nuvem OK | Conferir na tela |
-| OFI-24 | Partida nova → 12 pedras na ilha, umas perto de cada lado da vila; save antigo continua com as dele | Auto OK 26/12 (pedra_test) | |
+| OFI-24 | Partida nova → 12 pedras na ilha, umas perto de cada lado da vila | Auto OK 26/12 (pedra_test) | |
 
 ## Idade, sexo e moradia (Fase 4 · 4B, 23/12)
 
@@ -521,7 +529,7 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | FAM-08 | Arremessar criança, Tutu pegar criança, construir em cima dela → igual a um adulto | Auto OK 23/12 (familias_test) | Tutu só na simulação da revisão |
 | FAM-09 | Mural → linha "Crianças" na aba Vila; na Casa de Ofícios o + nunca pega criança; mulher aparece como agricultora, lenhadora, construtora | Auto OK 23/12 (familias_test) | |
 | FAM-10 | Demolir casa com criança ou jogar os adultos dela no mar → em poucos segundos ela está na casa de um adulto | Auto OK 23/12 (familias_test) | |
-| FAM-11 | Salvar e carregar → mesma idade, sexo, tamanho e casa. Save de antes da 4B → todos adultos, metade de cada sexo, sempre iguais | Auto OK 23/12 (familias_test) | Save real de 22/12 abriu e rodou 15 min |
+| FAM-11 | Salvar e carregar → mesma idade, sexo, tamanho e casa | Auto OK 23/12 (familias_test) | Save real de 22/12 abriu e rodou 15 min |
 
 ## Casais, gravidez e nascimento (Fase 4 · 4C, 24/12)
 
@@ -541,7 +549,7 @@ Tempos: 1 min pra formar casal, 6 de gravidez, descanso da mãe de 3, 5, 8, 12, 
 | CAS-10 | Tirar todos os reprodutores → aviso "Falta reprodutor"; poucos → "A vila cresce devagar", de vez em quando; todos sem par → "Reprodutor sem par possível" | Auto OK 24/12 (casais_test) | Ver se algum incomoda |
 | CAS-11 | Acompanhar crianças no templo e na praça → nunca rezam, só passeiam e brincam | Auto OK 24/12 (casais_test) | |
 | CAS-12 | Aba Ofícios e aldeão na mão → aura rosa com coração no reprodutor; o + do reprodutor (Casa de Ofícios) pega um livre e já dá um par | Auto OK 24/12 (casais_test); imagem da nuvem OK | Conferir a leitura na tela |
-| CAS-13 | Salvar e carregar no meio de uma gravidez e de um luto → mesmos pares, pais e tempos. Save de antes de 24/12 → abre, dois livres viram reprodutores com um recado | Auto OK 24/12 (casais_test) | Conferir numa cópia do save do Jean |
+| CAS-13 | Salvar e carregar no meio de uma gravidez e de um luto → mesmos pares, pais e tempos | Auto OK 24/12 (casais_test) |  |
 | CAS-14 | Interno, o jogador não sabe: deixar só homens (ou só mulheres, ou uma família só) → em 3 min aparece uma criança numa casa, **sem aviso, recado nem mudança nos textos**; a vila volta a ter casal quando ela cresce | Auto OK 24/12 (casais_test) | |
 | CAS-15 | Partida inteira seguindo os avisos → 40 moradores entre 40 e 60 min | Simulado 25/12: 57 min com 1 reprodutor a cada 4 adultos, 69 com 1 a cada 5 | Sentir se o meio da partida fica parado |
 | CAS-16 | Vila cheia, casal grávida → nenhum aviso de cama nem de casa na tela; o bebê nasce sem casa e a casinha aparece na árvore | Auto OK 25/12 (casais_test, desejos_test) | |
@@ -552,7 +560,6 @@ Tempos: 1 min pra formar casal, 6 de gravidez, descanso da mãe de 3, 5, 8, 12, 
 | CAS-21 | Depois disso, parar de reproduzir e construir → a vila se ajeita em uns 10 a 15 min | Simulado 25/12 | Sentir se dá tempo de reagir |
 | CAS-22 | Objetivo da Vila no painel → mostra moradores (39/40) e parte com casa (77%/80%); cabe na tela | Auto OK 25/12 (casais_test) | Olhar em janela pequena |
 | CAS-23 | 40 moradores com menos de 80% com casa → não vence; passou de 80%, a tela de vitória aparece | Auto OK 25/12 (casais_test) | |
-| CAS-24 | Abrir um save de antes de 25/12 → abre normal; mãe que já tem filhos na vila descansa conforme quantos são | Auto OK 25/12 (casais_test) | Conferir numa cópia do save do Jean |
 
 ## Fome e avisos de comida (Fase 4 · 4D, 24/12)
 
@@ -569,7 +576,7 @@ Sem comida a vila fica lenta aos poucos: 75% com 2 min, 40% com 5 min. Ninguém 
 | FOM-07 | Depois da fome, chegar trigo → o ritmo volta aos poucos, inteiro em até 1 min | Auto OK 24/12 (fome_test) | |
 | FOM-08 | Um dia inteiro sem comida → ninguém morre, as obras terminam devagar; pondo gente no campo a vila se recupera | Auto OK 24/12 (fome_test) | |
 | FOM-09 | Sem comida com alguém grávida → o bebê nasce no tempo certo; nenhuma gravidez nova; nenhum aviso de crescimento | Auto OK 25/12 (fome_test) | |
-| FOM-10 | Salvar com a vila lenta e carregar → mesmo ritmo, sem voltar a 1× outra vez. Save de antes de 24/12 à tarde → abre sem fome | Auto OK 24/12 (fome_test) | Conferir numa cópia do save do Jean |
+| FOM-10 | Salvar com a vila lenta e carregar → mesmo ritmo, sem voltar a 1× outra vez | Auto OK 24/12 (fome_test) |  |
 | FOM-11 | Partida nova reagindo aos avisos → 40 moradores em uns 58 min, sem a vila cair a 40% do ritmo | Simulado 24/12: pior ritmo 80% | Sentir se a comida dá aperto sem virar castigo |
 
 ## Sono (Fase 4 · 4E, 24/12)
@@ -587,7 +594,7 @@ Um dia comum não cansa ninguém. Pra ver o sono sem esperar: segurar um aldeão
 | SON-07 | Criança acordada até tarde → também cansa e dorme de dia; vira adulta nos mesmos 10 min | Auto OK 24/12 (sono_test) | |
 | SON-08 | Anoitecer com gente a caminho do templo → chega e volta pra casa sem rezar | Auto OK 24/12 (sono_test) | |
 | SON-09 | Pegar quem dorme na praça de noite → acorda na mão; soltando, volta a dormir | Auto OK 24/12 (revisão separada) | |
-| SON-10 | Salvar com gente cansada e dormindo e carregar → mesmo cansaço, dormindo no mesmo lugar. Save de antes de 24/12 à noite → abre com todos descansados | Auto OK 24/12 (sono_test) | Conferir numa cópia do save do Jean |
+| SON-10 | Salvar com gente cansada e dormindo e carregar → mesmo cansaço, dormindo no mesmo lugar | Auto OK 24/12 (sono_test) |  |
 
 ## Velhice e refugiados (Fase 4 · 4F, 24/12)
 
@@ -605,7 +612,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | VEL-08 | Todos os casais com menos de 15 min de vida adulta → aviso "Os casais estão envelhecendo"; dando o ofício a gente nova, some | Auto OK 24/12 (velhice_test) | |
 | VEL-09 | Só idosos na vila → aviso, e em 30 min chegam 4 refugiados a pé; com vaga, ganham casa | Auto OK 24/12 (velhice_test) | Ver a chegada na tela |
 | VEL-10 | Interno: só homens ou só mulheres, com comida → quem resolve é a criança secreta, sem aviso; refugiado não vem | Auto OK 24/12 (velhice_test) | |
-| VEL-11 | Salvar e carregar com idosos → mesma idade e ofício. Save de antes de 24/12 à noite → ninguém abre idoso, nem envelhece nos primeiros 15 min | Auto OK 24/12 (velhice_test, revisão separada) | Conferir numa cópia do save do Jean |
+| VEL-11 | Salvar e carregar com idosos → mesma idade e ofício | Auto OK 24/12 (velhice_test, revisão separada) |  |
 | VEL-12 | Partida longa, uns 150 min → a vila passa pela troca de geração sem encolher pra quem repõe os reprodutores | Simulado 24/12 | Sentir se é gente demais envelhecendo junto |
 
 ## Modelos dos aldeões (Fase 4 · 4F, 25/12)
@@ -636,7 +643,6 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ESS-09 | Sem ninguém livre, + e depois "Tirar daqui" em outro ofício → um troca; quem leva carga entrega antes | Auto OK 26/12 (essencia_test) | |
 | ESS-10 | Demolir a Casa com o painel aberto → fecha; dá pra erguer outra sem pagar Essência | Auto OK 26/12 (essencia_test) | |
 | ESS-11 | Salvar e abrir → mesma Essência, marcos e conhecimento; nada paga de novo | Auto OK 26/12 (essencia_test) | |
-| ESS-12 | Abrir save de antes de 26/12 → recebe uma vez os marcos já cumpridos, num recado só | Auto OK 26/12 (essencia_test) | Conferir numa cópia do save do Jean |
 | ESS-13 | Chegar a 100 moradores com a Casa de Ofícios de pé → recado, e o painel ganha a aba Automático, desligada, com a proporção de agora | Auto OK 26/12 (essencia_test) | |
 | ESS-14 | Mudar as proporções e ligar → em menos de um minuto os livres viram o que falta; quem já tinha ofício continua; reprodutor não muda | Auto OK 26/12 (essencia_test) | Sentir se a vila se ajeita bem |
 | ESS-15 | Com ele ligado, uma criança cresce → assume o ofício que mais falta. Demolir a Casa → para; refazer → volta com a mesma proporção | Auto OK 26/12 (essencia_test) | |
@@ -652,7 +658,6 @@ Valores provisórios em `godot/deus.gd` (`ATOS`). Meta de quem joga firme de um 
 | ALI-03 | Chuva que não pega campo nem apaga fogo → não mexe no alinhamento; a que ajuda conta uma vez só | Auto OK 23/12 (avora_test) | |
 | ALI-04 | Arremessar criança com força ou jogar no mar → pesa bem mais que com adulto | Auto OK 23/12 (alinhamento_test, valores) | |
 | ALI-05 | Demolir casa, santuário ou totem → desfaz exatamente o que aquele prédio deu, e a confirmação mostra o valor | Auto OK 23/12 (demolicao_test) | |
-| ALI-06 | Abrir save de antes de 23/12 à noite → o mesmo número na tela, agora com %; céu e barra iguais | Auto OK 23/12 (alinhamento_test, demolicao_test) | Conferir numa cópia do save do Jean |
 | ALI-07 | Uma partida inteira só bondosa e outra só cruel → 25 a 35% ao chegar em 40 moradores; o céu muda aos poucos | Não conferido | Na simulação 30% e 33% |
 | ALI-08 | Jogar vários adultos no mar seguidos → o primeiro tira uns 0,8%, cada um tira menos, e depois de uns 3% não muda mais. Nenhum texto fala disso | Auto OK 25/12 (alinhamento_test) | |
 | ALI-09 | Esperar um dia do jogo sem jogar ninguém no mar e jogar de novo → volta a tirar 0,8% | Auto OK 25/12 (alinhamento_test) | |

@@ -105,7 +105,7 @@ func recolher(m) -> void:
 		# A vaga no campo já fica pra outro.
 		m.campo = null
 		m.socorro = false
-		if m.estado in ["levar_trigo", "devolver_trigo"] or (m.estado == "espera" and v.celeiros.aceita(1)):
+		if m.estado in ["levar_trigo", "devolver_trigo"] or (m.estado in ["espera", "sair"] and v.celeiros.aceita(1)):
 			return
 	elif m.estado == "entregar" and r.comprimento_da_rota(m.caminho, r.plano(m.corpo.position)) <= ENTREGA_PERTO:
 		return

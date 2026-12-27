@@ -569,8 +569,8 @@ func censo() -> Dictionary:
 				lar.casal = true
 	return lares
 
-func cabe(predio: Node3D, lar: Dictionary) -> bool:
-	return lar.adultos.size() + lar.criancas.size() + lar.gravidas < v.rotinas.vagas_de(predio)
+func cabe(predio: Node3D, lar: Dictionary, quantos := 1) -> bool:
+	return lar.adultos.size() + lar.criancas.size() + lar.gravidas + quantos <= v.rotinas.vagas_de(predio)
 
 # Sair desta casa não separa um casal nem deixa um filho, ou uma criança sem outro adulto.
 func pode_sair(m, lar: Dictionary) -> bool:
@@ -591,7 +591,8 @@ func vaga_de_crianca(perto: Vector3, lares: Dictionary, crianca = null) -> Node3
 	var menor_vazia := INF
 	for predio in lares:
 		var lar: Dictionary = lares[predio]
-		if not cabe(predio, lar):
+		# Sem adulto lá, são duas camas: a dela e a de quem vai junto.
+		if not cabe(predio, lar, 1 + int(lar.adultos.is_empty())):
 			continue
 		var d: float = predio.global_position.distance_to(perto)
 		if lar.adultos.is_empty():
@@ -611,7 +612,8 @@ func vaga_de_crianca(perto: Vector3, lares: Dictionary, crianca = null) -> Node3
 	return vazia if quem_se_muda(vazia, lares) != null else null
 
 # Um adulto que pode ir para outra casa: primeiro o filho que cresceu, depois quem sobra numa casa de três adultos,
-# depois quem divide a casa com alguém.
+# depois quem divide a casa com alguém. Se todo adulto com casa mora com o par, um dos dois vai, pra criança não ficar
+# na rua com cama sobrando: de preferência de um casal sem reprodutor. Eles se juntam de novo quando der (juntar).
 func quem_se_muda(para: Node3D, lares: Dictionary):
 	var melhor = null
 	var menor := INF
@@ -620,9 +622,11 @@ func quem_se_muda(para: Node3D, lares: Dictionary):
 		if predio == para or lar.adultos.size() < 2:
 			continue
 		for m in lar.adultos:
-			if m.estado == "sair" or not pode_sair(m, lar):
+			if m.estado == "sair" or m.gravida_ate >= 0.0 or not (pode_sair(m, lar) or juntos(m)):
 				continue
 			var d: float = predio.global_position.distance_to(para.global_position)
+			if juntos(m):
+				d += 10000.0 + (10000.0 if com_reprodutor(m) else 0.0)
 			d += (0.0 if m.filho else 1000.0) + (0.0 if lar.adultos.size() > 2 else 2000.0)
 			if d < menor:
 				menor = d
@@ -635,9 +639,9 @@ func mudar(m, predio: Node3D) -> void:
 		v.rotinas.tirar_de_casa(m)
 	v.rotinas.dar_casa(m, predio)
 
-# Garante um adulto na casa que vai receber uma criança.
-func abrir_com_adulto(predio: Node3D, lares: Dictionary) -> bool:
-	if not lares.has(predio) or not cabe(predio, lares[predio]):
+# Garante um adulto na casa que vai receber `chegando` crianças, com cama pra todos.
+func abrir_com_adulto(predio: Node3D, lares: Dictionary, chegando := 1) -> bool:
+	if not lares.has(predio) or not cabe(predio, lares[predio], chegando + int(lares[predio].adultos.is_empty())):
 		return false
 	if lares[predio].adultos.is_empty():
 		var quem = quem_se_muda(predio, lares)
@@ -654,7 +658,7 @@ func amparar() -> bool:
 		var lar: Dictionary = lares[predio]
 		if lar.criancas.is_empty() or not lar.adultos.is_empty():
 			continue
-		var mudou := abrir_com_adulto(predio, lares)
+		var mudou := abrir_com_adulto(predio, lares, 0)
 		if not mudou:
 			for m in lar.criancas:
 				var outra := vaga_de_crianca(predio.global_position, censo(), m)

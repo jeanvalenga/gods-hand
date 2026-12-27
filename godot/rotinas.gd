@@ -289,6 +289,7 @@ func _init(cena: Node3D) -> void:
 	painel.position = Vector2(18, 16)
 	vila.add_child(painel)
 	HUD.legenda(detalhe, "CaixaHUDOuro")
+	detalhe.grow_horizontal = Control.GROW_DIRECTION_END
 	detalhe.name = "DetalheCidade"
 	detalhe.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	detalhe.hide()
@@ -1092,6 +1093,9 @@ func fecha(lote: Rect2, p: Vector2) -> bool:
 		return true
 	return vila.construcao.no_lote_girado(dono[0], dono[1], p, 0.0)
 
+# Célula ocupada pelo Tutu que mudou enquanto ele estava lá -> fechada ou não quando ele sair.
+var embaixo_do_tutu := {}
+
 # A rua ficou pronta ou saiu: as células dela dentro da caixa de um prédio abrem ou voltam a fechar.
 func conferir_lotes_da_via(ids: Array[Vector2i], faixa: Rect2) -> void:
 	if ids.is_empty():
@@ -1102,9 +1106,13 @@ func conferir_lotes_da_via(ids: Array[Vector2i], faixa: Rect2) -> void:
 	var mudou := false
 	for id in ids:
 		var p := Vector2(id)
-		if bolsoes.has(id) or id in temporarios or vila.relevo.altura_em(p.x, p.y) < 0.8 or not perto_daqui.any(func(f): return cobre(f.grow(FOLGA_LOTE), p)):
+		if bolsoes.has(id) or vila.relevo.altura_em(p.x, p.y) < 0.8 or not perto_daqui.any(func(f): return cobre(f.grow(FOLGA_LOTE), p)):
 			continue
 		var fechada: bool = perto_daqui.any(func(f): return fecha(f, p))
+		if id in temporarios:
+			# O Tutu está em cima: fica pra quando ele sair (mover_tutu).
+			embaixo_do_tutu[id] = fechada
+			continue
 		if fechada == mapa.is_point_solid(id):
 			continue
 		mudou = true
@@ -1210,6 +1218,8 @@ func liberar_lote(lote: Rect2) -> void:
 # Desmarcar somente as células que o gato ocupou sobre terreno livre.
 func mover_tutu(lote: Rect2) -> void:
 	for p in temporarios:
+		if embaixo_do_tutu.get(p, false):
+			continue
 		emergencia.set_point_solid(p, false)
 		if bolsoes.has(p):
 			continue
@@ -1217,6 +1227,7 @@ func mover_tutu(lote: Rect2) -> void:
 		if celulas_rede.has(p):
 			rede.set_point_solid(p, false)
 	temporarios.clear()
+	embaixo_do_tutu.clear()
 	var margem := lote.grow(FOLGA_LOTE)
 	for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
 		for z in range(ceili(margem.position.y), floori(margem.end.y)+1):
@@ -1252,9 +1263,17 @@ func bloquear(lote: Rect2) -> void:
 	marcar(lote)
 	refazer_bolsoes([lote])
 	vila.recanto.soltar_preso()
+	# Pelos trechos da rota, e não só pelos pontos dela: em linha reta, os dois podem ficar fora do lote.
+	var area := lote.grow(0.8)
+	var caixa := AABB(Vector3(area.position.x, -1, area.position.y), Vector3(area.size.x, 2, area.size.y))
 	for m in moradores:
-		if Array(m.caminho).any(func(p): return lote.grow(0.8).has_point(p)):
-			m.esperar()
+		var de := Vector3(m.corpo.position.x, 0, m.corpo.position.z)
+		for q in m.caminho:
+			var ate := Vector3(q.x, 0, q.y)
+			if caixa.intersects_segment(de, ate) != null:
+				m.esperar()
+				break
+			de = ate
 
 # Jean, 23 dez: dá pra pôr construção em cima de gente. A grade fecha na hora (ninguém novo entra) e quem
 # ficou dentro do lote sai em linha reta pela borda mais perto; a obra só chama construtores com o lote
@@ -2493,7 +2512,7 @@ func posto_de_trecho(obra: Dictionary, k: int) -> Variant:
 		return guardado[0]
 	var c = vila.construcao
 	var comprimento: float = c.comprimento_da_trilha(obra.trilha)
-	var ponto: Array = c.ponto_da_trilha(obra.trilha, minf((k+0.5)*c.TRECHO, comprimento)/maxf(comprimento,0.001))
+	var ponto: Array = c.ponto_da_trilha(obra.trilha, c.meio_do_trecho(obra, k, comprimento)/maxf(comprimento,0.001))
 	var lado := 1.8 if k % 2 == 0 else -1.8
 	var achado = null
 	for desvio in [lado, -lado, 0.0]:
@@ -3155,7 +3174,10 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		"em_casa":
 			# R3: só sai de casa com um destino. Carga para entregar, uma oração, ou uma tarefa que
 			# a distribuição der (ela já o tira pela frente da casa). Sem isso, descansa mais um pouco.
-			if m.recolhido:
+			if m.recolhido and m.trigo > 0 and not noite and vila.celeiros.tem_destino(frente_da_casa(m)):
+				# Abriu lugar no celeiro: entrega antes de voltar pra cama.
+				atravessar_porta(m, false)
+			elif m.recolhido:
 				# 4E: dorme até descansar, de dia também.
 				m.sem_tarefa = true
 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
@@ -3181,7 +3203,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
 		"praca":
 			# Como em casa: só levanta com destino. A carga vai para o depósito.
-			if m.recolhido:
+			if m.recolhido and not (m.trigo > 0 and not noite and vila.celeiros.tem_destino(m.corpo.position)):
 				m.sem_tarefa = true
 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
 			elif m.carga > 0 or m.madeira > 0:

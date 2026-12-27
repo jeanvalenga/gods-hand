@@ -171,8 +171,10 @@ func pessoa_em(chao: Vector3, quem):
 			continue
 		var d := Vector2(p.x - chao.x, p.z - chao.z).length()
 		var local: Transform3D = m.corpo.global_transform.affine_inverse()
-		if v.caixas[m.corpo].intersects_segment(local * olho, local * chao) != null:
-			d = minf(d, 0.0)
+		var toque = v.caixas[m.corpo].intersects_segment(local * olho, local * chao)
+		if toque != null:
+			# Dois na mesma linha da câmera: vale o da frente, que é o que se vê.
+			d = (m.corpo.global_transform * toque).distance_to(olho) - 100000.0
 		if d < perto:
 			perto = d
 			melhor = m

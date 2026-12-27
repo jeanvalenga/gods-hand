@@ -482,7 +482,9 @@ func esvaziar(n: Node3D) -> Vector2i:
 			grupo.hide()
 	var perdida := 0
 	if volta_ao_chao():
-		por_no_chao(comida, n.position)
+		# Antes da primeira colheita, o que estava guardado só pode ser o do kit: volta como kit, senão levar de novo
+		# pra um celeiro contava como colher.
+		por_no_chao(comida, n.position, v.essencia.liberada() and "colheita" not in v.essencia.cumpridos())
 	else:
 		perdida = guardar(comida, n.position)
 	# Quem vinha trazer trigo segue para outro celeiro ou devolve ao campo.

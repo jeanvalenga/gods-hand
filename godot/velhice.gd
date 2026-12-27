@@ -114,7 +114,8 @@ func morrer(m) -> void:
 	var corpo: Node3D = m.corpo
 	if m.carga > 0 or m.madeira > 0:
 		r.largar_carga(m)
-	v.celeiros.guardar_ou_empilhar(m.trigo, corpo.position, m.trigo_do_kit)
+	# O que não couber nos celeiros fica no chão, em feixe: os agricultores levam quando abrir espaço.
+	v.celeiros.por_no_chao(v.celeiros.guardar(m.trigo, corpo.position), corpo.position, m.trigo_do_kit)
 	m.trigo = 0
 	var a_vista: bool = m.estado != "em_casa" and corpo.visible and not m.em_lote
 	m.esperar()
