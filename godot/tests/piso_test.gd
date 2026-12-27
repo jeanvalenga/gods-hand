@@ -10,6 +10,7 @@ var r
 func testar() -> void:
 	seed(27)
 	Avora.agrupar_passos = false
+	Avora.plantar_em = preload("res://praca.gd").REGIAO.centro
 	var pedidos := OS.get_cmdline_user_args()
 	for caso in ["livro", "ritmo", "obra_de_terra", "obra_de_ladrilho", "emenda", "puxar", "trocar", "troca_sem_pedra", "troca_no_save", "troca_e_martelo", "saves"]:
 		if pedidos.is_empty() or caso in pedidos:

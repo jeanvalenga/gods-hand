@@ -57,6 +57,7 @@ Jean encerrou a rodada de desempenho em 20/12. A próxima começa após o balanc
 
 Com 1.500 moradores de longe, as chamadas de desenho caíram de cerca de 12.400 para 700. Na GTX, com 1.000 a 1.500 de perto, a física chegou a três passos por quadro e 17–24 ms. Na RX, quadros isolados de 818 ms com 300 e 308 ms com 1.500 de perto exigem investigação. Compilação de shaders é uma hipótese.
 
+- 🔵 O A* pode escolher rota até 8,5% mais cara num cenário montado, com os pesos de piso abaixo de 1 (GPTÉCO, revisão da 2836f02, 27 dez). Aceitável pelo desempenho de hoje; rever junto com a rede de ruas.
 - Sorteio de passeio na grama (`livre_para_passeio` e `parada_livre` em `rotinas.gd`) varre todas as árvores e pedras. Trocar por consulta por setores (GPT, 22 dez: 0,06 ms com 66 recursos, 0,52 ms com 1.566).
 - Comparar limites de passos de física sem desacelerar a simulação. Testar qualidade com sombras de 2.048 ou 1.024 px, alcance ajustável e MSAA desligável.
 - Medir o primeiro desenho e o aquecimento de shaders. Comparar Compatibility e Forward+ na GTX 1050 Ti antes de decidir a migração. Repetir nas mesmas condições da tabela.
@@ -371,12 +372,16 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 
 ### Praça nova e começo do zero (26 dez)
 
-Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **Rodadas 1, 2 e 3 prontas:** partida nova abre com a praça redonda, a árvore no meio, nenhuma rua, nada construído e o kit no chão. Falta escolher onde plantar (rodada 4).
+Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe. O estudo, as medidas e as cinco rodadas estão na [ideia 25](ideias/25-praca-nova.md). **Rodadas 1 a 4 prontas:** partida nova abre com a semente na mão, e a praça redonda, a árvore e o kit nascem onde ela é plantada. Falta o bonito (rodada 5).
 
 **Plantar a árvore**
 
 - Partida nova começa com a semente da Árvore dos Desejos na mão. Onde ela é plantada vira o centro da vila.
 - Ela só pode ser plantada numa **região fixa de 40 m de diâmetro**, em toda ilha. Antes de plantar, o jogador vê a **prévia da praça** no chão.
+- **A praça tem de caber inteira na região**, então a árvore anda até 11 m pra cada lado do meio. Na ilha 1 o meio é o centro de sempre (Jean, 27 dez).
+- **A região é marcada por uma auréola verde no chão** (Jean, 27 dez), que aparece com a semente na mão e some ao plantar. A prévia do calçamento é verde onde vale e vermelha, com o motivo, onde não dá.
+- **Clique curto planta**, e não tem volta. Arrastar puxa o mapa.
+- **Antes de plantar não existe save:** fechar o jogo é recomeçar dali. Ao plantar, grava na hora.
 - **Qualquer ponto da região tem de dar terreno pra vila crescer.** Cada ilha é testada antes de entrar no jogo.
 - **Até plantar, o mundo espera:** moradores sentados no chão, o dia não escurece, ninguém sente fome e nada anda.
 - **Saves antigos ficam com a praça de hoje.**

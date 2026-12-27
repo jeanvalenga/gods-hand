@@ -10,7 +10,7 @@ vec3 luz_da_aureola(vec2 p) {
 	}
 	float a = atan(q.y, q.x);
 	float onda = 0.5 + 0.5 * sin(a * 9.0 - TIME * 0.7) * sin(a * 5.0 + TIME * 0.45);
-	float fio = exp(-pow(d / 0.42, 2.0));
+	float fio = exp(-d * d / 0.1764);
 	float brilho = exp(-abs(d) / (d > 0.0 ? 0.85 : 2.3)) * (0.55 + 0.45 * onda);
 	// Dentro, um véu bem leve que diz "aqui pode".
 	float dentro = smoothstep(0.0, -2.0, d) * 0.055;

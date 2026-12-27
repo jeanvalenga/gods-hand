@@ -177,6 +177,11 @@ func clique() -> void:
 	botao(v, dentro + Vector2(60, 30), false)
 	andar(v, 0.1)
 	conferir(v.esperando and v.alvo.distance_to(alvo) > 1.0 and v.ancora == null, "Arrastar puxa o mapa e não planta")
+	# Soltar longe sem movimento no meio (a mão passou por cima de um botão) também não.
+	botao(v, dentro, true)
+	botao(v, dentro + Vector2(60, 30), false)
+	andar(v, 0.1)
+	conferir(v.esperando and v.ancora == null, "Soltar longe de onde apertou não planta")
 	# Girar, aproximar, perder o foco, cancelar: nada solta a semente.
 	var giro: float = v.giro
 	mexer(v, dentro, MOUSE_BUTTON_MASK_RIGHT, Vector2(40, 0))

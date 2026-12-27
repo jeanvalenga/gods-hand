@@ -149,7 +149,7 @@ func mouse(evento: InputEventMouse) -> void:
 			apertou = v.terreno()
 			onde_apertou = evento.position
 		else:
-			var clicou: bool = apertou != null and v.ancora == null
+			var clicou: bool = apertou != null and v.ancora == null and evento.position.distance_to(onde_apertou) <= ARRASTO
 			soltar_clique()
 			if clicou:
 				clicar(v.terreno())

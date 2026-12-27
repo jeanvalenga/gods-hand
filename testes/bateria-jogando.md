@@ -291,6 +291,13 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | PRA-15 | Salvar e abrir antes e depois do primeiro armazém e do primeiro celeiro → tudo igual | Auto OK 27/12 (comeco_test) | |
 | PRA-16 | Demolir o único celeiro cheio → a comida fica em pilhas no chão | Auto OK 27/12 (comeco_test) | |
 | PRA-17 | Começo sem templo → a fé junta sozinha até 80 e dá pra fazer a primeira chuva cedo | Auto OK 27/12 (comeco_test, caso `fe`) | |
+| PRA-18 | Novo jogo → semente na mão, auréola verde no meio da ilha e os 16 sentados em volta, com o Tutu cochilando | Auto OK 27/12 (semente_test), visual na nuvem | Ver se a semente aparece bem na mão |
+| PRA-19 | Passear com a prévia → verde dentro da auréola; saindo dela, vermelha com o motivo, e o clique não planta | Auto OK 27/12 (semente_test) | |
+| PRA-20 | Esperar uns minutos sem plantar → não escurece, a comida não cai e ninguém se mexe | Auto OK 27/12 (semente_test) | |
+| PRA-21 | Arrastar, girar, dar zoom e abrir o menu com a semente → a câmera obedece e ela não cai | Auto OK 27/12 (semente_test) | Ver se um arrasto curto não planta sem querer |
+| PRA-22 | Plantar encostado na beira da auréola → árvore, praça e as 8 pilhas ali, e todo mundo vem a pé | Auto OK 27/12 (semente_test) | Ver a árvore subindo |
+| PRA-23 | Fechar antes de plantar → abre de novo na semente; plantar, fechar e continuar → a vila no lugar escolhido | Auto OK 27/12 (semente_test) | |
+| PRA-24 | Gente sem casa de noite na praça → sentada no chão, não no ar | Visual na nuvem 27/12 | |
 
 ## Milagres
 

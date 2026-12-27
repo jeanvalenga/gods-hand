@@ -2,6 +2,16 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Praça nova, rodada 4: plantar a semente (27 dez)
+
+Partida nova começa com a semente na mão e o mundo parado. Tabelas e regras na [ideia 25](ideias/25-praca-nova.md#rodada-4-pronta-27-dez).
+
+- **Pedido do Jean no meio da rodada:** a região marcada por uma auréola verde, na área central de sempre.
+- **Ritmo:** 27 partidas simuladas (9 lugares, sementes 17, 42 e 93): 25 moradores aos 25,3 min em todas, 40 aos 57,6 ou 58,6 (antes, 57,6). Sem falta de comida nem de madeira.
+- **Sentar no chão:** o clipe do modelo é o de uma cadeira e começava em pé, então quem dormia na praça parecia sentado no ar e levantava a cada 8 s. As pernas e a altura foram refeitas em código (`aparencia.sentar_no_chao`), e o fundo da saia virou pano.
+- **Visual:** auréola, prévia e semente comparadas na nuvem com grama, casas de dia e de noite. Uma cortina de luz em volta da auréola foi testada e saiu: não acrescentava nada.
+- **Revisão separada:** aprovada na 1ª volta, sem 🔴. Corrigidos na hora os três 🟡: soltar o clique longe de onde apertou não planta mais, o fio da auréola não depende de potência de número negativo, e a `piso_test` planta no centro antes de testar. O 🔵 também: a semente entra no aquecimento mesmo quando a sessão abre num save.
+
 ## Estrada de terra no começo e ladrilho no Livro (27 dez)
 
 Pedido do Jean. [Regras](planejamento.md#estrada-de-terra-e-de-ladrilho-27-dez).
