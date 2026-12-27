@@ -13,7 +13,7 @@ var sucesso := true
 func _initialize() -> void:
 	executar.call_deferred()
 
-static func construir(v, tipo: String, centro: Vector3 = v.centro_do_estoque()) -> bool:
+static func construir(v, tipo: String, centro: Vector3 = v.patio_da_vila()) -> bool:
 	var c = v.construcao
 	c.selecionar(tipo)
 	# Mesma busca em anéis (a partir do armazém inicial, ou do celeiro no caso dos campos) em todas as partidas.
@@ -35,8 +35,8 @@ static func jogador(v, pop: int) -> void:
 	var c = v.construcao
 	var pedidos := []
 	# Do zero: o armazém e o celeiro logo depois da primeira casa.
-	var comecando: bool = v.do_zero() and (not c.ja_tem("Armazém") or not c.ja_tem("Celeiro") or v.familias.camas_livres() < 0)
-	if v.do_zero() and not c.historico.is_empty():
+	var comecando: bool = (not c.ja_tem("Armazém") or not c.ja_tem("Celeiro") or v.familias.camas_livres() < 0)
+	if not c.historico.is_empty():
 		for tipo in ["Armazém","Celeiro"]:
 			if not c.ja_tem(tipo):
 				pedidos.append(tipo)
@@ -64,7 +64,7 @@ static func jogador(v, pop: int) -> void:
 	# 3E: a vila come. O primeiro campo sai no primeiro minuto e os outros acompanham a população.
 	var campos = v.campos
 	if v.tempo >= 60 and campos.em_obra.is_empty() and campos.cabem() < pop:
-		construir(v,"Campo",v.celeiros.inicial.position if v.celeiros.inicial else v.centro_do_estoque())
+		construir(v,"Campo")
 	# 4A: a partida começa com 3 de cada; daí em diante quem planta é gente que o jogador escolhe.
 	if v.tempo >= 60 and not ("--sem-designar" in OS.get_cmdline_user_args()):
 		designar(v,"agricultor",mini(ceili(pop/float(campos.POR_AGRICULTOR)),campos.lista.size()*2))
@@ -115,7 +115,6 @@ func conferir_save(caminho: String, esperado: Array) -> void:
 		sucesso = false
 		return
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = Arquivo.mapa_de(dados)
 	v.praca_salva = Arquivo.praca_de(dados)
 	root.add_child(v)
 	v.set_physics_process(false)
@@ -310,8 +309,6 @@ func equipe_completa() -> void:
 	await process_frame
 
 func executar() -> void:
-	if OS.get_environment("MAPA") != "":
-		preload("res://avora.gd").mapa_de_partida = int(OS.get_environment("MAPA"))
 	# Onde plantar, em metros do meio da região: LUGAR=11,0. Sem isso, no meio.
 	var lugar := OS.get_environment("LUGAR").split_floats(",", false)
 	preload("res://avora.gd").plantar_em = preload("res://praca.gd").REGIAO.centro + (Vector2(lugar[0], lugar[1]) if lugar.size() == 2 else Vector2.ZERO)

@@ -3,6 +3,7 @@ extends SceneTree
 # Fase 4 · Rodada 4E: o sono. Cansaço é conta de horas acordado; dormir devolve aos poucos (casa zera, praça só a
 # metade); cansado fica um pouco lento; exausto solta todas as reservas e dorme, até de dia; criança dorme e cresce
 # no mesmo tempo; fome e sono juntos param em 40%; vai no save.
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Celeiros = preload("res://celeiros.gd")
 const Oficios = preload("res://oficios.gd")
@@ -15,21 +16,20 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha(gente := 16):
 	seed(7)
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 2
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
-	v.cidade.estoque.madeira = 100
-	v.cidade.estoque.pedra = 50
+	Pronta.estoque(v).madeira = 100
+	Pronta.estoque(v).pedra = 50
 	v.celeiros.consumindo = false
 	while v.rotinas.moradores.size() < gente:
 		v.rotinas.nascer(v.rotinas.casa_com_vaga())
@@ -53,7 +53,7 @@ func erguer(v, tipo: String) -> Dictionary:
 	c.selecionar(tipo)
 	for raio in range(14, 110, 3):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p == null:
 				continue
 			c.atualizar(p)
@@ -187,8 +187,6 @@ func livre_de_tudo(v, m) -> bool:
 
 func material(v) -> int:
 	var soma: int = v.armazens.total("madeira") + v.armazens.total("pedra")
-	for n in v.lenha.pilhas:
-		soma += v.lenha.pilhas[n].quantidade
 	for m in v.rotinas.moradores:
 		soma += m.carga + m.madeira + (m.frete.qtd if m.frete.get("retirado", false) else 0)
 	for o in v.construcao.obras:
@@ -202,17 +200,18 @@ func testar_reservas() -> void:
 	var r = v.rotinas
 	erguer(v, "Casa")
 	erguer(v, "Armazém")
+	Pronta.por(v, "Templo", v.cidade.praca.lugar(4.41, 34.0))
 	var campo_ = erguer(v, "Campo")
 	campo_.entregue = campo_.custo.duplicate()
 	v.construcao.trabalhar(campo_, campo_.total)
 	v.campos.mudar(v.campos.de(campo_.modelo), v.campos.DOURADO)
 	for k in 3:
-		v.lenha.criar(v.solo_em(v.armazens.inicial.position + Vector3(9 + 3 * k, 0, 9)), 8, false)
+		v.lenha.criar(v.solo_em(Pronta.armazem(v).position + Vector3(9 + 3 * k, 0, 9)), 8, false)
 	# Uma estrada curta, que leva a madeira de outro jeito.
 	var c = v.construcao
 	var a: Vector2 = c.cidade(-20, 3.0)
 	var b: Vector2 = c.cidade(-20, 18.0)
-	c.restaurar({tipo = "Estrada", transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = [0.0, 0.0, 0.0], pagos = [false, false, false], pontos = PackedVector2Array([a, b])})
+	c.restaurar({tipo = "Estrada", piso = "terra", transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = [0.0, 0.0, 0.0], pagos = [false, false, false], pontos = PackedVector2Array([a, b])})
 	c.atualizar_caminhos()
 	for k in 9:
 		v.oficios.dar(r.moradores[k], Oficios.TODOS[k % 3])
@@ -357,12 +356,13 @@ func testar_crianca() -> void:
 
 func testar_reza() -> void:
 	var v = await ilha()
+	var templo: Node3D = Pronta.por(v, "Templo", v.cidade.praca.lugar(4.41, 34.0))
 	var r = v.rotinas
 	var m = r.moradores[3]
 	for noite in [false, true]:
 		m.esperar()
 		m.corpo.show()
-		var q: Vector2i = r.perto(r.plano(v.get_node("Templo").position), 14.0)
+		var q: Vector2i = r.perto(r.plano(templo.position), 14.0)
 		m.corpo.position = v.solo_em(Vector3(q.x, 0, q.y))
 		v.ciclo.hora = v.ciclo.FIM_ENTARDECER + 1.0 if noite else v.ciclo.INICIO
 		r.noite = noite
@@ -397,7 +397,7 @@ func testar_save() -> void:
 	conferir(Arquivo.gravar(CAMINHO, Arquivo.capturar(v)), "Grava")
 	var lido := Arquivo.ler(CAMINHO)
 	var w = await ilha(0)
-	conferir(not lido.is_empty() and Arquivo.restaurar(w, lido), "Abre")
+	conferir(not lido.is_empty() and Pronta.restaurar(w, lido), "Abre")
 	var igual := true
 	for i in gente.size():
 		var a = gente[i]
@@ -407,11 +407,6 @@ func testar_save() -> void:
 	v.ciclo.simulado += 1000.0
 	w.ciclo.simulado += 1000.0
 	conferir(perto_de(w.sono.cansaco(w.rotinas.moradores[4]), 500.0) and perto_de(v.sono.cansaco(gente[4]), 500.0), "Salvar no meio do sono não muda até onde a praça descansa")
-	for p in Arquivo.cidade_do_jogador(lido).pessoas:
-		p.erase("sono")
-	Arquivo.gravar(CAMINHO, lido)
-	lido = Arquivo.ler(CAMINHO)
-	conferir(not lido.is_empty() and Arquivo.restaurar(w, lido) and w.rotinas.moradores.all(func(m): return w.sono.cansaco(m) == 0.0 and not m.exausto), "Save de antes da 4E abre, com todos descansados")
 	for ruim in [1, {}, {cansaco = -1.0, exausto = false}, {cansaco = 1651.0, exausto = false}, {cansaco = NAN, exausto = false}, {cansaco = 10, exausto = false}, {cansaco = 10.0, exausto = 1}, {cansaco = 10.0, exausto = false, cama = INF}, {cansaco = 10.0, exausto = false, cama = 20.0}]:
 		var d := Arquivo.capturar(v)
 		Arquivo.cidade_do_jogador(d).pessoas[2].sono = ruim

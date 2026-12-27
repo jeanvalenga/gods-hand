@@ -487,16 +487,16 @@ func puxar() -> void:
 	conferir(not na_boca.estrada and na_boca.acesa == 0.0, "Na frente da boca de uma rua a beira não acende nem puxa outra por cima")
 	var na_rua = c.saida_do_arrasto(P.centro + livre * (P.raio + 1.2))
 	conferir(na_rua != null and na_rua.via != null, "Clicar na rua, colada na praça, puxa dela")
-	# As contas da borda, nas duas formas.
+	# As contas da borda.
 	var certo := true
-	for forma in [P, Praca.do_mapa(3)]:
+	for forma in [P, Praca.redonda(Vector2(20.4, -31.2), 8.5, 0.9)]:
 		for i in 300:
 			var q: Vector2 = forma.centro + Vector2.from_angle(i * 2.4) * (i * 0.06)
 			var ate: Vector2 = forma.centro + Vector2.from_angle(i * 1.7) * 25.0
 			certo = certo and forma.dentro(forma.borda(q), 0.49) and not forma.dentro(forma.borda(q), 0.51)
 			var s: Vector2 = forma.saida(q, ate)
 			certo = certo and forma.dentro(s, 0.49) and not forma.dentro(s, 0.51)
-	conferir(certo, "A saída fica sempre a meio metro da beira, na praça redonda e na quadrada")
+	conferir(certo, "A saída fica sempre a meio metro da beira, em qualquer praça")
 	fechar()
 
 # Sair no meio: a ilha seguinte não herda a árvore pela metade.

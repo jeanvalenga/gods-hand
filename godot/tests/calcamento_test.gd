@@ -4,6 +4,7 @@ extends SceneTree
 # todo ponto das estradas que ficaram tem calçamento, sem ladrilho dobrado, e a malha é a mesma que sai do save.
 # Rodar: godot --headless --path godot --script res://tests/calcamento_test.gd [-- nome do caso]
 
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const PASSO := 0.1
 var sucesso := true
@@ -13,12 +14,11 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha():
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 2
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
@@ -43,7 +43,7 @@ func rua(v, pontos: Array, prontos := 99) -> Dictionary:
 	for k in n:
 		feitos.append(c.TRABALHO_TRECHO if k < prontos else 0.0)
 		pagos.append(k <= prontos)
-	c.restaurar({tipo = "Estrada", transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = feitos, pagos = pagos, pontos = trilha})
+	c.restaurar({tipo = "Estrada", piso = "terra", transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = feitos, pagos = pagos, pontos = trilha})
 	return c.historico.back()
 
 # Um quarto de volta de (0, 0) subindo até (raio, raio).
@@ -140,7 +140,7 @@ func iguais(a: Array, b: Array) -> bool:
 func salvar_e_abrir(v):
 	var dados = str_to_var(var_to_str(Arquivo.capturar(v)))
 	var w = await ilha()
-	Arquivo.restaurar(w, dados)
+	Pronta.restaurar(w, dados)
 	return w
 
 # Cada caso: as ruas, na ordem em que foram feitas, e as marteladas.
@@ -183,8 +183,8 @@ func testar_clique() -> void:
 	var v = await ilha()
 	var c = v.construcao
 	var base: Vector2 = lugar(v)
-	v.cidade.estoque.madeira = 200
-	v.cidade.estoque.pedra = 100
+	Pronta.estoque(v).madeira = 200
+	Pronta.estoque(v).pedra = 100
 	rua(v, [base, base + Vector2(0, 18)])
 	# Tipo, lado da rua e altura dela.
 	for item in [["Campo", 1.0, 14.0], ["Casa", -1.0, 15.0], ["Celeiro", -1.0, 6.0]]:
@@ -312,8 +312,8 @@ func testar_em_obra() -> void:
 	conferir(is_same(m.obra, o) and m.estado == "construir" and m.trecho == 1, "Quem trabalhava nela continua")
 	var faixa: MeshInstance3D = o.modelo.get_child(0)
 	conferir(range(o.trechos).all(func(k): return o.superficies[k] < 0 or faixa.get_surface_override_material(o.superficies[k]) == o.pisos[k]), "Cada trecho com a cor do andamento dele")
-	v.construcao.trabalhar(o, o.total, true)
-	conferir(o not in v.construcao.obras and faixa.mesh.get_surface_count() == 1 and calcamento(v)[0] == 0, "E termina normalmente")
+	Pronta.terminar_rua(v, o)
+	conferir(o not in v.construcao.obras and faixa.mesh.get_surface_count() == 1 and calcamento(v)[0] == 0, "E termina normalmente (%d superfícies, %s)" % [faixa.mesh.get_surface_count(), calcamento(v)])
 	v.queue_free()
 	await process_frame
 

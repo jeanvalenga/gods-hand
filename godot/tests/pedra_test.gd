@@ -2,6 +2,7 @@ extends SceneTree
 
 # Varredura, rodada 5 · a pedra com o corpo rígido da árvore: alcance, parada na encosta, casa, aldeão,
 # armazém, mar, save no meio do voo, velocidades e muitas de uma vez.
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 var sucesso := true
 
@@ -10,12 +11,11 @@ func conferir(ok: bool, caso: String) -> void:
 	print(caso, " ", ok)
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha():
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 2
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
@@ -135,11 +135,11 @@ func testar() -> void:
 	await voar(v, pedra)
 	conferir(pedra not in v.voos and pedra not in v.arvores.corpos, "Save antigo, sem giro: cai e para")
 	# Armazém: caindo nele, vira pedra guardada.
-	var guardada: int = v.cidade.estoque.pedra
-	var deposito: Vector3 = v.armazens.inicial.position
+	var guardada: int = Pronta.estoque(v).pedra
+	var deposito: Vector3 = Pronta.armazem(v).position
 	jogar(v, pedra, deposito + Vector3.UP * 5, Vector3.ZERO)
 	await voar(v, pedra)
-	conferir(v.cidade.estoque.pedra > guardada and (not is_instance_valid(pedra) or pedra.is_queued_for_deletion()), "Armazém recebe a pedra que cai nele")
+	conferir(Pronta.estoque(v).pedra > guardada and (not is_instance_valid(pedra) or pedra.is_queued_for_deletion()), "Armazém recebe a pedra que cai nele")
 	# Mar: some, e nenhum corpo sobra.
 	pedra = pedras(v)[0]
 	jogar(v, pedra, Vector3(190, 6, 0), Vector3(20, 0, 0))
@@ -236,7 +236,6 @@ func testar_a_mais() -> void:
 	v.queue_free()
 	await process_frame
 	v = preload("res://avora.tscn").instantiate()
-	v.mapa = 4
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
@@ -256,8 +255,8 @@ func testar_a_mais() -> void:
 	conferir(novas.all(func(n): return v.rotinas.plano(n.position).distance_to(v.cidade.praca.centro) >= 38.0 and not v.construcao.ligado(v.rotinas.plano(n.position), true)), "Longe da praça e fora das ruas")
 	conferir(novas.all(func(n): return absf(meio(v, n).y - v.solo_em(n.position).y) < 1.0), "Apoiadas no chão")
 	var novo := Arquivo.capturar(v)
-	Arquivo.restaurar(v, antigo)
+	Pronta.restaurar(v, antigo)
 	conferir(pedras(v).size() == 6, "Save de antes continua com as seis")
-	Arquivo.restaurar(v, novo)
+	Pronta.restaurar(v, novo)
 	conferir(pedras(v).size() == 12, "E o novo volta com as doze")
 	v.free()

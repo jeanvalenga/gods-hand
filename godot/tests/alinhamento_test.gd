@@ -3,6 +3,7 @@ extends SceneTree
 # 4B.1 · Alinhamento mais lento. godot --headless --script res://tests/alinhamento_test.gd
 # Contas do deus (valores, repetição, texto, save antigo) e a simulação de quem joga firme de um lado: 25 a 35% na
 # primeira ilha, 55 a 70% na segunda e 85 a 100% na terceira.
+const Pronta = preload("res://vila_pronta.gd")
 const Deus = preload("res://deus.gd")
 var sucesso := true
 
@@ -11,7 +12,7 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func testar() -> void:
@@ -143,7 +144,7 @@ func tutu_sozinho() -> void:
 	v.segurado = m.corpo
 	v.iniciar_queda(Vector3(20, 5, 0))
 	pousar(v, m)
-	conferir(v.deus.alinhamento == antes - 80 - 60 and v.brasa == brasa + 1, "O jogador no mar: conta e faz a missão")
+	conferir(v.deus.alinhamento == antes - 80 - 60 and v.brasa == brasa + 1, "O jogador no mar: conta e faz a missão (%d, %d)" % [v.deus.alinhamento - antes, v.brasa - brasa])
 	bondade_do_tutu(v)
 	j.free()
 	DirAccess.remove_absolute(caminho)
@@ -157,12 +158,12 @@ func bondade_do_tutu(v) -> void:
 	jogar_pelo_tutu(v, m)
 	pousar(v, m)
 	conferir(is_equal_approx(t.bondade, -0.02) and v.deus.alinhamento == antes, "Arremessou sozinho: um pouco mais malvado, e só ele")
-	var estoque: int = v.cidade.estoque.madeira
-	v.cidade.estoque.madeira = 100
+	var estoque: int = Pronta.estoque(v).madeira
+	Pronta.estoque(v).madeira = 100
 	jogar_pelo_tutu(v, m)
 	pousar(v, m)
 	conferir(not t.tem_lugar(v.lenha.CARGA) and is_equal_approx(t.bondade, -0.02), "Armazém cheio: arremessar não pesa, ele não tinha como ajudar")
-	v.cidade.estoque.madeira = estoque
+	Pronta.estoque(v).madeira = estoque
 	t.ensinar(false)
 	conferir(is_equal_approx(t.bondade, 0.28), "Tapa logo depois ensina 0,30, uns 15 atos")
 	for i in 40:
@@ -184,7 +185,7 @@ func bondade_do_tutu(v) -> void:
 	t.vitima = null
 	t.carga = arvore
 	t.armazem = null
-	v.lume = 1
+	v.lume = v.LUME.find("Carinho")
 	for i in 3000:
 		if t.carga == null:
 			break

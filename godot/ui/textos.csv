@@ -108,7 +108,8 @@ SAVE_INVALIDO,Arquivo inválido. Uma nova partida substituirá o save.
 CASA_OCUPACAO,Casa  •  %d/%d moradores
 NOVO_JOGO,Novo jogo
 CONTINUAR,Continuar
-SAVE_ESCALA_ANTIGA,"Os saves de antes da nova escala do mundo não abrem nesta versão. Comece um jogo novo."
+SAVE_ANTIGO,"Os saves de antes da praça nova não abrem nesta versão. Os arquivos continuam guardados. Comece um jogo novo."
+ESPACO_ANTIGO,"de uma versão antiga, não abre"
 CONFIRMAR_APAGAR,Confirmar e apagar partida
 FALHA_APAGAR,Falha ao apagar. Tentar novamente
 FALHA_CARREGAR,Não foi possível carregar. Verifique o arquivo da partida.
@@ -364,7 +365,6 @@ OFICIOS_SEM_PAR,Nenhum adulto livre tem com quem formar par agora
 NASCER_FALTA_REPRODUTOR,Falta reprodutor pra nascer gente  •  solte um adulto em cima de outro
 NASCER_FALTA_PAR,Reprodutor sem par possível  •  dê o ofício a alguém que já tem par
 NASCER_DEVAGAR,A vila cresce devagar  •  mais reprodutores aceleram
-VIRARAM_REPRODUTORES,"Agora só nasce gente de casal com reprodutor  •  dois moradores livres viraram"
 SONO_CANSADO,"  •  com sono"
 SONO_EXAUSTO,"  •  exausto, indo dormir"
 SONO_DORMINDO,"  •  dormindo"

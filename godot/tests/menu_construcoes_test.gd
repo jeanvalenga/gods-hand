@@ -5,6 +5,7 @@ extends SceneTree
 # molde na mão, clicar no mundo fecha. Abas Vila, Vegetação, Fé e Caminhos com os cartões certos;
 # faltar material não bloqueia, só pinta o número de vermelho. Construção sem o conhecimento some
 # com a aba. Miniaturas pedidas uma vez só, também numa segunda partida.
+const Pronta = preload("res://vila_pronta.gd")
 const Miniaturas = preload("res://miniaturas.gd")
 var sucesso := true
 
@@ -13,12 +14,11 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha():
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 3
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
@@ -69,7 +69,7 @@ func testar() -> void:
 	for a in m.abas_visiveis():
 		m.trocar_aba(a)
 		por_aba[a] = m.botoes.keys()
-	conferir(por_aba == {"Vila": ["Casa", "Armazém", "Celeiro", "Recanto do Tutu"], "Vegetação": ["Campo"], "Fé": ["Templo", "Santuário", "Totem"], "Caminhos": ["Estrada"]}, "Cartões por aba %s" % [por_aba])
+	conferir(por_aba == {"Vila": ["Casa", "Armazém", "Celeiro", "Recanto do Tutu", "Poço", "Mural"], "Vegetação": ["Campo"], "Fé": ["Templo", "Santuário", "Totem"], "Caminhos": ["Estrada"]}, "Cartões por aba %s" % [por_aba])
 	tecla(v, KEY_B)
 	conferir(not m.aberto() and not c.barra.get_node("Construir").button_pressed, "B fecha o menu")
 	# Esc fecha sem abrir a pausa.
@@ -81,8 +81,8 @@ func testar() -> void:
 	tecla(v, KEY_ESCAPE)
 	conferir(pausas[0] == 1, "Esc com o menu fechado e a mão vazia continua abrindo a pausa")
 	# Sem material: cartão vermelho, mas a escolha funciona.
-	v.cidade.estoque.madeira = 0
-	v.cidade.estoque.pedra = 0
+	Pronta.estoque(v).madeira = 0
+	Pronta.estoque(v).pedra = 0
 	m.aba = "Vila"
 	m.abrir()
 	var numero: Label = m.custos["Celeiro"].madeira
@@ -96,7 +96,9 @@ func testar() -> void:
 	var verdes := []
 	var vermelhos := []
 	var ocupado = v.solo_em(v.desejos.no.position)
-	for tipo in c.fichas.keys().filter(func(t): return t != "Estrada"):
+	# O poço e o mural já estão de pé, e são um só.
+	var tipos: Array = c.fichas.keys().filter(func(t): return t != "Estrada" and not (c.fichas[t].unico and c.ja_tem(t)))
+	for tipo in tipos:
 		c.selecionar(tipo)
 		c.atualizar(ocupado)
 		if c.tinta.albedo_color.r > c.tinta.albedo_color.g:
@@ -107,7 +109,7 @@ func testar() -> void:
 				break
 		if c.local_livre and not c.valido and c.tinta.albedo_color.g > c.tinta.albedo_color.r:
 			verdes.append(tipo)
-	conferir(verdes.size() == c.fichas.size() - int(c.fichas.has("Estrada")) and vermelhos == verdes, "Sem recurso o molde fica verde onde dá para construir e vermelho onde não dá %s" % [verdes])
+	conferir(verdes == tipos and vermelhos == verdes, "Sem recurso o molde fica verde onde dá para construir e vermelho onde não dá %s" % [verdes])
 	var obras_antes: int = c.obras.size()
 	c.confirmar()
 	conferir(c.obras.size() == obras_antes + 1 and c.obras.back().entregue.madeira == 0, "Confirmar sem recurso deixa a obra esperando material")
@@ -119,20 +121,21 @@ func testar() -> void:
 			break
 	conferir(copiou and c.local_livre and c.tinta.albedo_color.g > c.tinta.albedo_color.r, "Cópia sem recurso também fica verde")
 	# Estrada: puxando sem madeira continua verde.
+	Pronta.rua(v)
 	c.selecionar("Estrada")
-	var saida: Vector2 = c.cidade(25, 0)
+	var saida: Vector2 = c.cidade(28, 0)
 	c.inicio = saida
 	c.trilha = PackedVector2Array([saida])
 	for k in 12:
-		var q: Vector2 = c.cidade(25, -k * 0.7)
+		var q: Vector2 = c.cidade(28, k * 0.7)
 		c.atualizar(v.solo_em(Vector3(q.x, 0, q.y)))
 	conferir(c.local_livre and not c.valido and c.tinta.albedo_color.g > c.tinta.albedo_color.r, "Estrada sem madeira fica verde")
 	c.cancelar()
 	c.selecionar("Celeiro")
 	# Com material, o número volta ao normal enquanto o menu está aberto.
 	c.cancelar()
-	v.cidade.estoque.madeira = 50
-	v.cidade.estoque.pedra = 50
+	Pronta.estoque(v).madeira = 50
+	Pronta.estoque(v).pedra = 50
 	m.abrir()
 	v.tempo += 1.0
 	m.atualizar()

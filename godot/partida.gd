@@ -97,9 +97,7 @@ func montar_vila() -> void:
 	if not "montada" in vila:
 		add_child(vila)
 		return falhar("FALHA_ILHA")
-	# Item 1: a ilha monta o mapa do save que vai abrir (saves de antes ficam no mapa antigo).
 	var dados := dados_pendentes if not dados_pendentes.is_empty() else Arquivo.ler(caminho)
-	vila.mapa = Arquivo.mapa_de(dados)
 	vila.praca_salva = Arquivo.praca_de(dados)
 	# Sem save, a partida nova espera o jogador plantar a semente. Nada é gravado antes disso.
 	vila.esperando = dados.is_empty()
@@ -258,8 +256,8 @@ func montar_abertura() -> void:
 	acoes.add_theme_constant_override("separation", 10)
 	acoes.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	acoes.custom_minimum_size.x = 320
-	# Escala B: aviso de que os saves antigos não abrem.
-	aviso_antigo.text = tr("SAVE_ESCALA_ANTIGA")
+	# Aviso de que os saves de outra versão da ilha não abrem.
+	aviso_antigo.text = tr("SAVE_ANTIGO")
 	aviso_antigo.theme_type_variation = "TextoPequeno"
 	aviso_antigo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	aviso_antigo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -396,24 +394,16 @@ func abrir() -> void:
 			DirAccess.copy_absolute(caminho, caminho + ".bak")
 	else:
 		if FileAccess.file_exists(caminho):
-			# Não deu para ler: guarda antes de a partida nova gravar por cima.
-			DirAccess.copy_absolute(caminho, caminho + ".invalido")
+			# Estragado ou de uma versão antiga: guarda antes de a partida nova gravar por cima.
+			DirAccess.copy_absolute(caminho, caminho + (".antigo" if Arquivo.antigo(caminho) else ".invalido"))
 		vila.espalhar_pedras()
-		if vila.esperando:
-			vila.povoar_do_zero()
-		else:
+		if vila.pronta:
 			vila.realocar_fontes()
-			if vila.do_zero():
-				vila.dar_kit()
-				vila.povoar_do_zero()
+			vila.pronta.povoar(vila)
+		else:
+			vila.povoar()
 		if teste_madeira:
-			vila.rotinas.estoque.madeira = 999
-		for i in range(vila.rotinas.moradores.size(),16):
-			var casa = vila.rotinas.casa_com_vaga()
-			if casa == null:
-				break
-			var m = vila.rotinas.nascer(casa)
-			vila.acomodar(m.corpo,m.corpo.position)
+			vila.armazens.madeira_de_teste = 999
 		# 4B: 8 homens e 8 mulheres adultos. 4A e 4C: 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores, 1 pedreiro e 4 livres.
 		vila.familias.repartir()
 		vila.oficios.repartir()
@@ -422,7 +412,7 @@ func abrir() -> void:
 			if vila.plantar_em != null:
 				vila.semente.plantar(vila.plantar_em)
 	# Só um aviso curto quando o save não abriu; o objetivo fica no painel de missões.
-	resumo.text = tr("SAVE_INVALIDO") if d.is_empty() and FileAccess.file_exists(caminho) else ""
+	resumo.text = tr("SAVE_INVALIDO") if d.is_empty() and FileAccess.file_exists(caminho) and not Arquivo.antigo(caminho) else ""
 	resumo.visible = not resumo.text.is_empty()
 	mostrar_botoes_iniciais(not d.is_empty())
 	carregado = true
@@ -457,7 +447,7 @@ func mostrar_praca(dt: float) -> void:
 			player.seek(i * 0.17)
 			passeio.append(pessoa)
 	relogio_menu += dt
-	var centro: Vector2 = vila.cidade.praca.meio()
+	var centro: Vector2 = vila.cidade.praca.centro
 	var foco := Vector3(centro.x, vila.centro_da_praca().y + 2, centro.y)
 	vila.camera.look_at_from_position(foco + Vector3(34,23,11).rotated(Vector3.UP, relogio_menu * 0.045), foco)
 	for i in passeio.size():

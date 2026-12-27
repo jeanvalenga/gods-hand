@@ -5,6 +5,7 @@ extends SceneTree
 # e o canto dessa caixa chegava no eixo da rua. Agora vale o lote de verdade, girado com a casa.
 # Rodar: godot --headless --path godot --script res://tests/estrada_test.gd
 
+const Pronta = preload("res://vila_pronta.gd")
 var sucesso := true
 
 func conferir(ok: bool, caso: String) -> void:
@@ -12,7 +13,7 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func p3(v, q: Vector2):
@@ -75,7 +76,6 @@ func terminar(v, o: Dictionary) -> void:
 func testar() -> void:
 	seed(7)
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 2
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
@@ -83,19 +83,20 @@ func testar() -> void:
 	await physics_frame
 	var c = v.construcao
 	v.rotinas.preparar_mapa()
-	v.cidade.estoque.madeira = 200
-	v.cidade.estoque.pedra = 100
-	# A rua estreita emendada na ponta da rua larga de pedra, como no print.
-	var pedra: Dictionary = c.vias[0]
-	var eixo: Vector2 = pedra.b.direction_to(pedra.a)
+	Pronta.estoque(v).madeira = 200
+	Pronta.estoque(v).pedra = 100
+	# Uma rua emendada na ponta de outra pronta, como no print.
+	var pronta: Dictionary = Pronta.rua(v, 3.2, 14.0) # o lado mais plano da ilha
+	var ponta: Vector2 = pronta.trilha[-1]
+	var eixo: Vector2 = pronta.trilha[0].direction_to(ponta)
 	var n := eixo.orthogonal()
-	puxar(v, pedra.a, [pedra.a + eixo * 5, pedra.a + eixo * 15.3])
-	conferir(c.local_livre, "Rua estreita sai da ponta da rua larga")
+	puxar(v, ponta, [ponta + eixo * 5, ponta + eixo * 15.3])
+	conferir(c.local_livre, "Rua nova sai da ponta da outra")
 	c.confirmar()
 	c.cancelar()
 	var rua: Dictionary = c.obras.back()
 	var fim: Vector2 = rua.trilha[-1]
-	c.trabalhar(rua, rua.total, true)
+	Pronta.terminar_rua(v, rua)
 	var hm: float = c.fichas["Casa"].raio_mundo()
 	var d: float = c.MEIA_LARGURA + c.AFASTAMENTO_DA_RUA + hm
 	# 1. Obras dos dois lados, do meio da rua até passando da ponta: prolongar reto sempre passa.
@@ -176,6 +177,7 @@ func testar() -> void:
 	for o in c.obras.duplicate():
 		terminar(v, o)
 	puxar(v, fim, [fim + eixo * 2.0, fim + eixo * 10.3])
+	conferir(c.valido, "Prolongamento verde (%s)" % c.aviso.text)
 	c.confirmar()
 	c.cancelar()
 	var nova: Dictionary = c.obras.back()

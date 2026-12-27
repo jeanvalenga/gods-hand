@@ -16,7 +16,7 @@ func rua(pontos: Array) -> Dictionary:
 	for k in maxi(1, ceili(c.comprimento_da_trilha(trilha) / c.TRECHO - 0.001)):
 		feitos.append(c.TRABALHO_TRECHO)
 		pagos.append(true)
-	c.restaurar({tipo = "Estrada", transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = feitos, pagos = pagos, pontos = trilha})
+	c.restaurar({tipo = "Estrada", piso = "terra", transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = feitos, pagos = pagos, pontos = trilha})
 	return c.historico.back()
 
 # Prédio no ponto (u, v) da cidade ou no lugar livre mais perto. Sem o ímã, pra ficar onde a cena pede.
@@ -58,6 +58,11 @@ func ligacao() -> Dictionary:
 func limpar(v) -> void:
 	c = v.construcao
 	r = v.rotinas
+	# A rua da vila, que passa ao lado, e o lugar do templo vago.
+	Pronta.rua(v)
+	for nome in ["Casa4", "Casa5"]:
+		var n: Node3D = v.get_node(nome)
+		c.demolicao.demolir({predio = n, obra = c.demolicao.obra_de(n)})
 	for n in v.caixas.duplicate():
 		var p: Vector2 = c.praca.plano(plano(n.position))
 		if n in r.reservas and Rect2(6, -36, 34, 42).has_point(p):
@@ -74,9 +79,10 @@ func fora_da_rua(rota: PackedVector2Array, de: Vector2) -> float:
 		de = q
 	return fora
 
+# De mais perto da praça que isso, o atalho de 10 m pela grama é mesmo o caminho mais curto.
 func vai_pela_rua(v, caso: String) -> void:
 	var piores := []
-	for u in [14.0, 18.0, 21.75, 26.0, 32.0]:
+	for u in [18.0, 21.75, 26.0, 32.0]:
 		var de := chao(v, c.cidade(u, 0))
 		var rota: PackedVector2Array = r.calcular_rota(de, v.templo.position, "templo", MINIMO)
 		piores.append(snappedf(fora_da_rua(r.suavizar(rota, plano(de)), plano(de)), 0.1) if rota.size() else INF)
@@ -118,7 +124,7 @@ func dentro_de_predio(v) -> int:
 
 func testar() -> void:
 	# Templo primeiro, ruas depois, como no print.
-	var v = await ilha(16, 3)
+	var v = await ilha(16)
 	limpar(v)
 	conferir(not predio(v, "Templo", Vector2(18, -18.8)).is_empty(), "Templo no lugar")
 	var volta := anel()
@@ -139,7 +145,7 @@ func testar() -> void:
 	conferir(r.mapa.is_point_solid(Vector2i((plano(v.templo.position) + Vector2(8, 8)).round())), "Quina da caixa fechada na grama")
 	await fim(v)
 	# Rua primeiro, templo depois.
-	v = await ilha(16, 3)
+	v = await ilha(16)
 	limpar(v)
 	anel()
 	ligacao()

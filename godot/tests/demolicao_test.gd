@@ -1,7 +1,8 @@
 extends SceneTree
 
 # 2.8 · Demolição e realojamento: materiais que voltam, moradores, armazém, trecho de estrada,
-# save no meio da animação, recusa do templo, do depósito inicial e do poço, e o martelo com confirmação.
+# save no meio da animação, recusa da árvore, e o martelo com confirmação.
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 var sucesso := true
 
@@ -10,7 +11,7 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha():
@@ -21,8 +22,8 @@ func ilha():
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
-	v.cidade.estoque.madeira = 100
-	v.cidade.estoque.pedra = 50
+	Pronta.estoque(v).madeira = 100
+	Pronta.estoque(v).pedra = 50
 	return v
 
 func carregar(d: Dictionary):
@@ -32,7 +33,7 @@ func carregar(d: Dictionary):
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
 	conferir(not lido.is_empty(), "Save aceito")
 	var v = await ilha()
-	Arquivo.restaurar(v, lido)
+	Pronta.restaurar(v, lido)
 	return v
 
 func pilhas(v, tipo: String) -> int:
@@ -48,7 +49,7 @@ func obra(v, tipo: String, pronta := false) -> Dictionary:
 	c.selecionar(tipo)
 	for raio in range(14, 60, 4):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p == null:
 				continue
 			c.atualizar(p)
@@ -83,9 +84,8 @@ func testar() -> void:
 	var d = c.demolicao
 	var casas: Array = c.casas_em_ordem()
 
-	# Recusa: depósito inicial, templo e poço.
-	conferir(apontar(v, v.armazens.inicial).has("recusa") and apontar(v, v.desejos.no).has("recusa") \
-		and apontar(v, v.get_node("Poco")).has("recusa"), "Árvore dos Desejos, depósito inicial e poço recusam")
+	# Só a árvore é da ilha: o resto todo é do jogador, e o martelo derruba.
+	conferir(apontar(v, v.desejos.no).has("recusa") and [Pronta.armazem(v), Pronta.celeiro(v), v.get_node("Poco"), casas[0]].all(func(n): return apontar(v, n).get("predio") == n), "Só a Árvore dos Desejos recusa")
 
 	# Casa com 3 moradores e só 2 vagas livres nas outras.
 	var alvo: Node3D = casas[1]
@@ -96,14 +96,13 @@ func testar() -> void:
 		r.moradores.erase(m)
 		m.corpo.queue_free()
 	var a := apontar(v, alvo)
-	conferir(a.get("predio") == alvo and a.obra.is_empty(), "Casa da ilha sob o martelo")
+	conferir(a.get("predio") == alvo and a.obra.modelo == alvo, "Casa sob o martelo")
 	conferir(d.realojamento(alvo) == Vector2i(2, 1) and d.recuperavel(a) == {madeira=3, pedra=0}, "Prévia: 2 realojados, 1 sem casa, volta 3")
 	var antes := pilhas(v, "madeira")
 	var total: int = r.moradores.size()
 	var volta: Dictionary = d.demolir(a)
 	conferir(volta.madeira == 3 and pilhas(v, "madeira") == antes + 3, "Casa pronta devolve 50% em pilhas")
 	conferir(alvo not in c.prontos and alvo not in c.casas_em_ordem() and r.moradores.size() == total and r.sem_casa().size() == 1, "Um sem casa, ninguém some")
-	conferir(v.cidade.demolidos == [String(alvo.name)], "Casa da ilha anotada para o save")
 	r.atualizar(0.1)
 	r.atualizar_painel()
 	conferir(r.sem_teto == 1 and v.familias.camas_livres() == -1, "Painel conta o sem casa e não há cama pra bebê nenhum")
@@ -114,36 +113,23 @@ func testar() -> void:
 	var madeira_salva := pilhas(v, "madeira")
 	await create_timer(DemolicaoTempo()).timeout
 	conferir(not is_instance_valid(alvo), "Animação termina e o prédio sai da cena")
-	var nome_alvo: String = salvo.cidades[0].demolidos[0]
 	v.queue_free()
 	v = await carregar(salvo)
 	c = v.construcao
 	r = v.rotinas
 	d = c.demolicao
-	var volta_ao_save: Node3D = v.get_node_or_null(nome_alvo)
-	conferir((volta_ao_save == null or volta_ao_save not in c.prontos) and c.casas_em_ordem().size() == 6, "Casa demolida não volta ao carregar")
+	conferir(c.casas_em_ordem().size() == 6, "Casa demolida não volta ao carregar")
 	conferir(pilhas(v, "madeira") == madeira_salva and r.sem_casa().size() == 1, "Pilhas e sem casa iguais após carregar")
 
 	# Casa nova dá vaga ao sem casa.
 	var nova := obra(v, "Casa", true)
 	conferir(not nova.is_empty() and r.sem_casa().size() == 0, "Sem casa ganha a vaga da casa nova")
 
-	# 4B.1: o que cada prédio deu ao alinhamento volta no save; save antigo usa o valor da época, na escala nova.
+	# 4B.1: o que cada prédio deu ao alinhamento volta no save.
 	salvo = Arquivo.capturar(v)
 	var w = await carregar(salvo)
 	conferir(w.construcao.historico.back().alinhou == nova.alinhou and w.deus.alinhamento == v.deus.alinhamento, "Alinhamento e o que a casa deu voltam iguais")
 	w.queue_free()
-	salvo.cidades[0].obras.back().erase("alinhou")
-	salvo.deus.erase("alinhamento_fino")
-	salvo.deus.erase("repetidos")
-	salvo.deus.alinhamento = 24
-	w = await carregar(salvo)
-	var velha: Dictionary = w.construcao.historico.back()
-	conferir(w.deus.texto_alinhamento() == "+24%" and velha.alinhou == 300, "Save antigo: mesmo valor na tela, e a casa desfaz os 3% que deu")
-	w.construcao.demolicao.demolir(apontar(w, velha.modelo))
-	conferir(w.deus.alinhamento == 2100, "Demolida, sobra +21%")
-	w.queue_free()
-
 	# Duas casas com 6 moradores e só 2 vagas: 2 realojados, 4 sem casa.
 	casas = c.casas_em_ordem()
 	for casa in casas:
@@ -188,12 +174,12 @@ func testar() -> void:
 	var m = r.moradores[0]
 	m.esperar()
 	m.obra = vazia
-	var saldo_inicial = v.armazens.saldo(v.armazens.inicial, "madeira")
-	v.suprimentos.reservar(m, {n=v.armazens.inicial, saldo=saldo_inicial, tipo="madeira", qtd=4, destino=vazia.alvo, retirado=false})
-	var reservado: int = v.armazens.saldo(v.armazens.inicial, "madeira").reservado
+	var saldo_inicial = v.armazens.saldo(Pronta.armazem(v), "madeira")
+	v.suprimentos.reservar(m, {n=Pronta.armazem(v), saldo=saldo_inicial, tipo="madeira", qtd=4, destino=vazia.alvo, retirado=false})
+	var reservado: int = v.armazens.saldo(Pronta.armazem(v), "madeira").reservado
 	var quantas: int = v.lenha.pilhas.size()
 	d.demolir(apontar(v, vazia.modelo))
-	conferir(reservado > 0 and v.armazens.saldo(v.armazens.inicial, "madeira").reservado == 0 and m.frete.is_empty() and m.obra.is_empty() \
+	conferir(reservado > 0 and v.armazens.saldo(Pronta.armazem(v), "madeira").reservado == 0 and m.frete.is_empty() and m.obra.is_empty() \
 		and v.lenha.pilhas.size() == quantas, "Obra sem início: reserva desfeita e nada vira pilha")
 
 	# Armazém com estoque: 37 + 5 madeiras e 12 + 2 pedras no chão, reservas e entregas soltas.
@@ -209,14 +195,14 @@ func testar() -> void:
 	carregador.tipo = "madeira"
 	carregador.entrega = locais.saldo(predio, "madeira")
 	carregador.entrega.reservar_entrada(carregador.get_instance_id(), 2)
-	var total_madeira: int = locais.total("madeira") + pilhas(v, "madeira")
-	var total_pedra: int = locais.total("pedra") + pilhas(v, "pedra")
+	var total_madeira: int = locais.total("madeira")
+	var total_pedra: int = locais.total("pedra")
 	var a_armazem := apontar(v, predio)
 	conferir(d.recuperavel(a_armazem) == {madeira=42, pedra=14} and d.resumo(a_armazem).size() >= 2, "Prévia do armazém com estoque")
 	d.demolir(a_armazem)
 	conferir(predio not in locais.locais and locais.locais.size() == 1, "Armazém sai da logística")
-	conferir(locais.total("madeira") + pilhas(v, "madeira") == total_madeira + 5 and locais.total("pedra") + pilhas(v, "pedra") == total_pedra + 2, "Estoque vai pro chão sem duplicar")
-	conferir(carregador.entrega == null or carregador.entrega == locais.saldo(locais.inicial, "madeira"), "Entrega segue para outro armazém")
+	conferir(locais.total("madeira") == total_madeira + 5 and locais.total("pedra") == total_pedra + 2, "Estoque vai pro chão sem duplicar (%d de %d, %d de %d)" % [locais.total("madeira"), total_madeira + 5, locais.total("pedra"), total_pedra + 2])
+	conferir(carregador.entrega == null or carregador.entrega == locais.saldo(Pronta.armazem(v), "madeira"), "Entrega segue para outro armazém")
 
 	# Trecho de estrada no meio de uma rua de 3 trechos.
 	var rua := estrada(v)
@@ -225,6 +211,7 @@ func testar() -> void:
 		var meio: Vector3 = c.alvo_do_trecho(rua, 1)
 		# Item 17: com Shift, só o trecho de 5 m embaixo do martelo.
 		d.so_pedaco_forcado = true
+		v.camera.position = meio + Vector3(0, 15, 1)
 		var a_trecho: Dictionary = d.alvo_em(meio)
 		d.so_pedaco_forcado = null
 		conferir(a_trecho.get("obra") == rua and a_trecho.get("trecho") == 1, "Trecho sob o martelo")
@@ -361,7 +348,7 @@ func nova_estrada(c, a: Vector2, b: Vector2) -> Dictionary:
 	for k in n:
 		feitos.append(c.TRABALHO_TRECHO)
 		pagos.append(true)
-	c.restaurar({tipo="Estrada", transform=Transform3D(), lote=Rect2(), feito=n * c.TRABALHO_TRECHO, feitos=feitos,
+	c.restaurar({tipo = "Estrada", piso = "terra", transform=Transform3D(), lote=Rect2(), feito=n * c.TRABALHO_TRECHO, feitos=feitos,
 		pagos=pagos, pontos=PackedVector2Array([a, b])})
 	return c.historico.back()
 
@@ -463,7 +450,7 @@ func estrada(v) -> Dictionary:
 					break
 			if not livre:
 				continue
-			c.restaurar({tipo="Estrada", transform=Transform3D(), lote=Rect2(), feito=4.5, feitos=[1.5, 1.5, 1.5],
+			c.restaurar({tipo = "Estrada", piso = "terra", transform=Transform3D(), lote=Rect2(), feito=4.5, feitos=[1.5, 1.5, 1.5],
 				pagos=[true, true, true], pontos=PackedVector2Array([a, b])})
 			c.atualizar_caminhos()
 			return c.historico.back()

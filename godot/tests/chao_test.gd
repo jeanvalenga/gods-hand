@@ -2,6 +2,7 @@ extends SceneTree
 
 # Item 13 · Construir em desnível: faixas (leve aplaina, médio corta e ganha base de pedra, íngreme recusa),
 # colisão junto com a malha, save que refaz o chão e a base, e demolição levando a base junto.
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Chao = preload("res://chao.gd")
 var sucesso := true
@@ -11,7 +12,7 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha():
@@ -22,8 +23,8 @@ func ilha():
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
-	v.cidade.estoque.madeira = 200
-	v.cidade.estoque.pedra = 100
+	Pronta.estoque(v).madeira = 200
+	Pronta.estoque(v).pedra = 100
 	return v
 
 # Alturas do chão no lote do molde (mesma grade da validação).
@@ -42,7 +43,7 @@ func procurar(v, faixa: String) -> Variant:
 	c.selecionar("Casa")
 	for raio in range(12, 90, 3):
 		for i in 36:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 36) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 36) * raio)
 			if p == null:
 				continue
 			c.atualizar(p)
@@ -134,7 +135,7 @@ func testar() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
 	conferir(not lido.is_empty(), "Save aceito")
 	var w = await ilha()
-	Arquivo.restaurar(w, lido)
+	Pronta.restaurar(w, lido)
 	await physics_frame
 	var iguais: bool = w.relevo.cortes.size() == cortes.size()
 	for k in cortes.size():
@@ -162,13 +163,6 @@ func testar() -> void:
 		if is_instance_valid(o.get("base_no")):
 			bases += 1
 	conferir(bases == (1 if not medio_obra.is_empty() else 0), "Save: base de pedra refeita")
-	# Save sem o campo abre com o chão original.
-	var sem := lido.duplicate(true)
-	sem.erase("chao")
-	var x = await ilha()
-	Arquivo.restaurar(x, sem)
-	conferir(x.relevo.cortes.is_empty(), "Save antigo: chão original")
-
 	# Demolir o prédio com base: a base afunda junto.
 	if not medio_obra.is_empty():
 		var alvo: Dictionary = c.demolicao.alvo_em(medio_obra.modelo.position + Vector3.UP * 0.5)
@@ -207,8 +201,8 @@ func laje_coberta(v, o: Dictionary) -> bool:
 func testar_vizinhos_na_ladeira() -> void:
 	seed(9)
 	var v = await ilha()
-	v.cidade.estoque.madeira = 9999
-	v.cidade.estoque.pedra = 999
+	Pronta.estoque(v).madeira = 9999
+	Pronta.estoque(v).pedra = 999
 	var c = v.construcao
 	var ruas := []
 	var casas := []
@@ -259,7 +253,7 @@ func testar_vizinhos_na_ladeira() -> void:
 	var salvo := Arquivo.capturar(v)
 	v.queue_free()
 	var w = await ilha()
-	Arquivo.restaurar(w, salvo)
+	Pronta.restaurar(w, salvo)
 	await physics_frame
 	var enterrados := 0
 	var voltaram: Array = w.construcao.historico.filter(func(o): return o.tipo == "Estrada")

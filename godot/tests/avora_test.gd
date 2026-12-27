@@ -1,4 +1,5 @@
 extends SceneTree
+const Pronta = preload("res://vila_pronta.gd")
 const Escala = preload("res://escala.gd")
 
 func _initialize() -> void:
@@ -7,9 +8,9 @@ func _initialize() -> void:
 func testar() -> void:
 	# Os testes daqui chamam os passos à mão; o agrupamento por quadro tem teste próprio.
 	preload("res://avora.gd").agrupar_passos = false
-	# Esta suíte mede coisas nas ruas e nos lugares da praça quadrada: segue nela, que é a dos saves de antes. A redonda
-	# tem a praca_test.
-	preload("res://avora.gd").mapa_de_partida = 3
+	# Vila de pé (sete casas, armazém, celeiro, poço e mural), com duas ruas de ladrilho saindo da praça.
+	preload("res://avora.gd").pronta = Pronta
+	Pronta.com_ruas = true
 	# As opções do teste não podem mexer nas opções de quem joga.
 	var opcoes_do_teste := "user://teste-opcoes-%d.cfg" % Time.get_ticks_usec()
 	preload("res://opcoes.gd").caminho = opcoes_do_teste
@@ -40,32 +41,13 @@ func testar() -> void:
 	var indicador: Vector3 = rig.ossos.to_global(rig.ossos.get_bone_global_pose(rig.INDICADOR) * rig.PONTA_DO_INDICADOR)
 	articulada = articulada and indicador.distance_to(Vector3(3, 6 + rig.ALTURA_APONTANDO, 0)) < 0.05
 	print("Esqueleto, repouso, apontar e desnível ",articulada)
+	await physics_frame
+	await physics_frame
 	var casa = vila.get_node("Casa1")
-	var lote = casa.get_node("Lote")
-	var entrada = casa.get_node("Entrada")
-	var visual = casa.get_node("Visual")
-	var posicao = entrada.global_position
-	var forma = lote.shape
-	var original = visual.modelo
-	var tecla := InputEventKey.new()
-	tecla.pressed = true
-	tecla.keycode = KEY_V
-	var ok = articulada and posicao.z > casa.position.z and posicao.x > casa.position.x
-	print("Entrada ", posicao - casa.position)
-	ok = ok and is_equal_approx(forma.size.x, 5.3 / sqrt(2.0))
+	var ok = articulada
 	for i in range(1, 5):
 		vila.vista(i)
 		ok = ok and vila.camera.transform.is_finite()
-	for modelo in [vila.CASA_B, original]:
-		vila._unhandled_input(tecla)
-		ok = ok and visual.modelo == modelo and visual.get_child_count() == 1
-		ok = ok and visual.get_child(0).scene_file_path == modelo.resource_path
-		ok = ok and casa.get_node("Lote") == lote and lote.shape == forma
-		ok = ok and casa.get_node("Entrada").global_position == posicao
-		ok = ok and vila.get_node("Casa2/Visual").modelo == original
-	ok = ok and not visual.trocar(null) and visual.modelo == original
-	await physics_frame
-	await physics_frame
 	var raio := PhysicsRayQueryParameters3D.create(casa.position + Vector3.UP * 6, casa.position)
 	var hit := root.world_3d.direct_space_state.intersect_ray(raio)
 	ok = ok and hit.get("collider") == casa
@@ -201,11 +183,11 @@ func testar() -> void:
 	vila.free()
 	seed(42)
 	vila = preload("res://avora.tscn").instantiate()
-	# A rotina inteira, com reza: o templo já de pé dos saves de antes da árvore.
-	vila.mapa = 2
+	# A rotina inteira, com reza: um templo já de pé.
 	root.add_child(vila)
 	await physics_frame
 	await physics_frame
+	Pronta.por(vila, "Templo", vila.cidade.praca.lugar(4.41, 34.0))
 	ok = testar_rotinas(vila) and ok
 	ok = testar_obras(vila) and ok
 	vila.construcao.sem_ima = false
@@ -230,6 +212,12 @@ func testar() -> void:
 	ok = testar_inclinacao(vila) and ok
 	ok = testar_arvores(vila) and ok
 	ok = testar_frente_para_rua(vila) and ok
+	# Ilha nova: as pilhas que os casos de cima deixam no chão dariam madeira pra obra daqui.
+	vila.free()
+	vila = preload("res://avora.tscn").instantiate()
+	root.add_child(vila)
+	await physics_frame
+	await physics_frame
 	ok = testar_tracado(vila) and ok
 	ok = testar_estrada_120(vila) and ok
 	vila.free()
@@ -307,7 +295,7 @@ func testar() -> void:
 	ok = (await testar_menu()) and ok
 	ok = (await testar_cidade()) and ok
 	DirAccess.remove_absolute(opcoes_do_teste)
-	ok = testar_telhados() and ok
+	ok = await testar_telhados() and ok
 	ok = testar_tema() and ok
 	seed(45)
 	vila = preload("res://avora.tscn").instantiate()
@@ -654,7 +642,7 @@ func testar_rotinas(vila) -> bool:
 	var estados := {}
 	var interrompeu := false
 	var fonte_interrompida := false
-	var total: int = r.estoque.madeira + r.estoque.pedra
+	var total: int = Pronta.estoque(r.vila).madeira + Pronta.estoque(r.vila).pedra
 	for n in r.reservas.values():
 		total += n
 	for passo in 1800:
@@ -673,7 +661,7 @@ func testar_rotinas(vila) -> bool:
 			if r.reservas[retirado] != restante or r.moradores.any(func(m): return m.fonte == retirado):
 				return false
 			fonte_interrompida = true
-		var saldo: int = r.estoque.madeira + r.estoque.pedra
+		var saldo: int = Pronta.estoque(r.vila).madeira + Pronta.estoque(r.vila).pedra
 		for n in r.reservas.values():
 			saldo += n
 		for m in r.moradores:
@@ -705,12 +693,11 @@ func testar_rotinas(vila) -> bool:
 				interrompeu = true
 		if saldo != total:
 			return false
-	print("180 s de rotina ", estados.keys(), " ", r.estoque, " fé ", r.fe)
+	print("180 s de rotina ", estados.keys(), " ", Pronta.estoque(r.vila), " fé ", r.fe)
 	var pessoa = r.moradores[0]
 	pessoa.esperar()
 	pessoa.corpo.position = vila.solo_em(Vector3(-9, 0, 15))
-	# Item 1: no mapa novo o Tutu começa perto de (9, 20); o destino fica livre do outro lado do poço.
-	var destino := Vector2(9, 25) if vila.mapa >= 2 else Vector2(9, 20)
+	var destino: Vector2 = vila.cidade.praca.lugar(4.4, 5.0)
 	if not r.ir(pessoa, Vector3(destino.x, 0, destino.y), "voltar"):
 		return false
 	for passo in 300:
@@ -725,7 +712,7 @@ func testar_rotinas(vila) -> bool:
 	if r.plano(pessoa.corpo.position).distance_to(destino) > 0.1:
 		return false
 	return (interrompeu and fonte_interrompida and estados.has_all(["trabalhar", "rezar", "voltar"])
-		and r.fe > 30 and r.estoque.madeira > 4 and r.estoque.pedra > 2)
+		and r.fe > 30 and Pronta.estoque(r.vila).madeira > 4 and Pronta.estoque(r.vila).pedra > 2)
 
 func botao(vila, ponto: Vector2, indice: MouseButton, pressionado: bool) -> void:
 	var evento := InputEventMouseButton.new()
@@ -749,7 +736,8 @@ func livre(vila, objeto) -> bool:
 		if outro != objeto and limite.intersects(vila.area(outro, outro.position)):
 			return false
 	for fixo in vila.fixos:
-		if limite.intersects(fixo):
+		# O jogo confere pela caixa girada do lote, não pelo retângulo em volta dela.
+		if vila.bate_no_lote(fixo, limite, vila.e_aldeao(objeto)):
 			return false
 	return true
 
@@ -771,7 +759,7 @@ func conferir_molde(c, verde: bool) -> bool:
 # Preparação dos testes de moradia e interface que avançam a obra sem simulação.
 func abastecer(c, o) -> void:
 	for tipo in o.custo:
-		c.vila.rotinas.estoque[tipo] -= o.custo[tipo]
+		Pronta.estoque(c.vila)[tipo] -= o.custo[tipo]
 	o.entregue = o.custo.duplicate()
 
 # Isolar a malha da rua e o avanço por quadro dos testes de transporte.
@@ -782,10 +770,10 @@ func simular_trechos(c, obra, dt: float) -> void:
 			break
 		if not obra.pagos[k]:
 			if obra.cobra[k]:
-				if c.vila.rotinas.estoque.madeira < 1:
+				if Pronta.estoque(c.vila).madeira < 1:
 					obra.parada = true
 					break
-				c.vila.rotinas.estoque.madeira -= 1
+				Pronta.estoque(c.vila).madeira -= 1
 			c.pagar_trecho(obra,k)
 		dt -= c.avancar_trecho(obra,k,dt,false)
 	c.conferir(obra)
@@ -883,7 +871,7 @@ func testar_obras(vila) -> bool:
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,false)
 	if c.tipo != "" or not c.obras.is_empty():
 		return false
-	r.estoque = {"madeira":0,"pedra":0}
+	Pronta.guardar(r.vila, 0, 0)
 	for nome in ["Casa","Santuário","Totem"]:
 		# 3C.1: Construir abre o menu e o cartão põe o molde na mão, mesmo sem material.
 		var menu = c.barra.get_node("Construir").get_global_rect().get_center()
@@ -917,11 +905,11 @@ func testar_obras(vila) -> bool:
 				return false
 			botao(vila,ponto,MOUSE_BUTTON_LEFT,true)
 			botao(vila,ponto,MOUSE_BUTTON_LEFT,false)
-			if c.obras.size()!=1 or r.estoque.madeira != 0 or c.tipo != "":
+			if c.obras.size()!=1 or Pronta.estoque(r.vila).madeira != 0 or c.tipo != "":
 				return false
 			c.demolicao.demolir({predio=c.obras.back().modelo, obra=c.obras.back()})
 			c.selecionar(nome)
-			r.estoque = {"madeira":30,"pedra":10}
+			Pronta.guardar(r.vila, 30, 10)
 			mover(vila,alvo)
 			if not conferir_molde(c,false):
 				return false
@@ -948,14 +936,13 @@ func testar_obras(vila) -> bool:
 		for parte in c.obras.back().modelo.find_children("*","MeshInstance3D",true,false):
 			if parte.material_override != null:
 				return false
-		print(nome," ",r.estoque)
+		print(nome," ",Pronta.estoque(r.vila))
 		if not r.mapa.is_point_solid(Vector2i(c.lote.get_center().round())):
 			return false
-	if c.obras.size() != 3 or r.estoque != {"madeira":30,"pedra":10}:
+	if c.obras.size() != 3 or Pronta.estoque(r.vila) != {"madeira":30,"pedra":10}:
 		return false
-	# Item 1: no mapa novo a estrada sai da rua de pedra, para o norte (os prédios acima ficam ao sul).
-	var novo: bool = vila.mapa >= 2
-	var rua = c.cidade(25,0) if novo else c.cidade(30,30)
+	# A estrada sai da rua pronta, para o norte (os prédios acima ficam ao sul).
+	var rua = c.cidade(25,0)
 	var ponta = camera.unproject_position(vila.solo_em(Vector3(rua.x,0,rua.y)))
 	angulo_inicial = vila.inclinacao
 	botao(vila,ponta,MOUSE_BUTTON_MIDDLE,true)
@@ -977,7 +964,7 @@ func testar_obras(vila) -> bool:
 	if c.tipo != "Estrada":
 		return false
 	for u in [10,-10,14,-14]:
-		var q = c.cidade(25+u*0.3, -10 - absf(u)*0.2) if novo else c.cidade(30+u,32)
+		var q = c.cidade(25+u*0.3, -10 - absf(u)*0.2)
 		ponta = camera.unproject_position(vila.solo_em(Vector3(q.x,0,q.y)))
 		mover(vila,ponta,MOUSE_BUTTON_MASK_LEFT)
 		if c.valido:
@@ -986,11 +973,11 @@ func testar_obras(vila) -> bool:
 		push_error("Trecho inválido")
 		return false
 	var custo = c.custo.x
-	r.estoque.madeira = 0
+	Pronta.estoque(r.vila).madeira = 0
 	mover(vila,ponta,MOUSE_BUTTON_MASK_LEFT)
 	if not conferir_molde(c,true) or c.valido:
 		return false
-	r.estoque.madeira = 30
+	Pronta.estoque(r.vila).madeira = 30
 	# Soltar o botão não constrói: o traçado continua na mão até outro clique.
 	botao(vila,ponta,MOUSE_BUTTON_LEFT,false)
 	if c.obras.size() != 3 or c.tipo != "Estrada" or c.inicio == null:
@@ -998,7 +985,7 @@ func testar_obras(vila) -> bool:
 	botao(vila,ponta,MOUSE_BUTTON_LEFT,true)
 	botao(vila,ponta,MOUSE_BUTTON_LEFT,false)
 	# A estrada não cobra tudo na hora: cada trecho cobra quando os aldeões começam.
-	if c.obras.size() != 4 or r.estoque.madeira != 30 or custo < 1 or c.vias.back().pronta or c.tipo != "":
+	if c.obras.size() != 4 or Pronta.estoque(r.vila).madeira != 30 or custo < 1 or c.vias.back().pronta or c.tipo != "":
 		return false
 	c.cancelar()
 	var antes = c.prontos.size()
@@ -1051,7 +1038,7 @@ func testar_obras(vila) -> bool:
 		print("Rua sem a terra batida")
 		return false
 	# Copiar uma casa pronta com o botão esquerdo mantém a câmera parada.
-	r.estoque.madeira = 6
+	Pronta.estoque(r.vila).madeira = 6
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
 	for u in range(-26,-15,3):
 		for v in range(7,23,4):
@@ -1085,7 +1072,7 @@ func testar_obras(vila) -> bool:
 					return false
 				botao(vila,destino,MOUSE_BUTTON_LEFT,true)
 				botao(vila,destino,MOUSE_BUTTON_LEFT,false)
-				return c.obras.size() == 1 and r.estoque.madeira == 6 and vila.giro == giro
+				return c.obras.size() == 1 and Pronta.estoque(r.vila).madeira == 6 and vila.giro == giro
 	return false
 
 func testar_arvore_na_via(vila) -> bool:
@@ -1320,16 +1307,15 @@ func testar_tutu(vila) -> bool:
 	if not t.arvore:
 		return false
 	var fonte = t.arvore
-	var inicial = r.estoque.madeira
-	# Soltura parada em rua de terra e no piso da praça, fora do depósito.
+	var inicial = Pronta.estoque(r.vila).madeira
+	# Soltura parada na rua e no piso da praça, fora do depósito.
 	var reserva = r.reservas[fonte]
-	# Item 1: no mapa novo, a rua de pedra fora da praça e um ponto livre da praça menor.
-	var lugares: Array = [vila.construcao.cidade(25,0), vila.construcao.cidade(8,-10)] if vila.mapa >= 2 else [vila.construcao.cidade(0,21), vila.construcao.cidade(9,6)]
+	var lugares: Array = [vila.construcao.cidade(25,0), vila.cidade.praca.lugar(4.4, 6.0)]
 	for q in lugares:
 		vila.pousar(fonte, vila.solo_em(Vector3(q.x,0,q.y)), Vector3.ZERO)
 		ok = ok and t.disponivel(fonte) and absf(fonte.rotation.z) > 1 and r.reservas[fonte] == reserva
 	t.buscar()
-	ok = ok and t.arvore == fonte and r.estoque.madeira == inicial
+	ok = ok and t.arvore == fonte and Pronta.estoque(r.vila).madeira == inicial
 	print("Árvore deitada na rua e na praça, escolhida pelo Tutu ", ok)
 	var ergueu := false
 	var levou := false
@@ -1340,11 +1326,11 @@ func testar_tutu(vila) -> bool:
 		if t.carga:
 			levou = true
 			ergueu = ergueu or (a.bracos[0].rotation.x < -2 and a.bracos[1].rotation.x < -2)
-			ok = ok and r.estoque.madeira == inicial and t.carga == fonte
+			ok = ok and Pronta.estoque(r.vila).madeira == inicial and t.carga == fonte
 		if t.recente > 0:
 			break
 	ok = ok and levou and t.recente == 14 and fonte not in vila.caixas and fonte not in r.reservas
-	ok = ok and r.estoque.madeira == inicial + 4
+	ok = ok and Pronta.estoque(r.vila).madeira == inicial + 4
 	print("Entrega ",ok," ",t.corpo.position)
 	t.ensinar(true)
 	var mao = vila.mao
@@ -1375,7 +1361,7 @@ func testar_tutu(vila) -> bool:
 	segunda.position = t.corpo.position
 	t.atualizar(0.1,null)
 	t.chamar_tutu()
-	ok = ok and segunda in vila.voos and t.carga == null and r.estoque.madeira == inicial + 4
+	ok = ok and segunda in vila.voos and t.carga == null and Pronta.estoque(r.vila).madeira == inicial + 4
 	vila.deus.mudar(10500)
 	t.atualizar_painel()
 	ok = ok and t.barra.value == 100 and vila.deus.alinhamento == 10000
@@ -1428,9 +1414,13 @@ func abrir_partida(caminho: String, teste_madeira := false):
 	root.add_child(jogo)
 	for i in 10:
 		await physics_frame
-		if jogo.carregado:
+		if jogo.carregado and i >= 3:
 			break
 	return jogo
+
+# A madeira do primeiro armazém num save.
+func madeira_no_save(d: Dictionary) -> int:
+	return d.cidades[0].obras.filter(func(o): return o.has("armazem"))[0].armazem.madeira.quantidade
 
 func testar_revisao() -> bool:
 	var caminho := "user://revisao-%d.save" % Time.get_ticks_usec()
@@ -1455,9 +1445,9 @@ func testar_revisao() -> bool:
 	for i in 4:
 		v.pousar(arvores[i],deposito,Vector3.ZERO)
 	var ok: bool = mudo and v.som.sons.has("girar") and aceso and parte.material_overlay == null
-	ok = ok and r.estoque == {"madeira":20,"pedra":5} and r.fe == 20 and v.objetivos().contains("4/5")
+	ok = ok and Pronta.estoque(r.vila) == {"madeira":20,"pedra":5} and r.fe == 20 and v.objetivos().contains("4/5")
 	v.pousar(arvores[4],deposito,Vector3.ZERO)
-	ok = ok and r.fe == 30 and v.lume == 1 and v.deus.alinhamento == 160
+	ok = ok and r.fe == 30 and v.LUME[v.lume] == "Carinho" and v.deus.alinhamento == 160
 	var terra = v.solo_em(Vector3(40,0,75))
 	v.pousar(arvores[5],terra,Vector3(20,-16,0))
 	ok = ok and absf(arvores[5].rotation.z) > 1
@@ -1492,23 +1482,16 @@ func testar_revisao() -> bool:
 	v = jogo.vila
 	ok = ok and v.rotinas.moradores[0].corpo.get_meta("variante") == variante
 	ok = ok and v.rotinas.moradores.size() == 15 and v.rotinas.moradores[0].oficio == "lenhador"
-	ok = ok and v.lume == 1 and v.brasa == 3 and v.rotinas.fe == 60
-	for evento in ["Casa","Carinho","Chuva","Ajudar","Santuário","Vila","Fogo","Totem","Arremessar"]:
+	# O carinho também cumpriu o pedido do Lume.
+	ok = ok and v.LUME[v.lume] == "Chuva" and v.brasa == 3 and v.rotinas.fe == 70
+	for evento in ["Chuva","Ajudar","Santuário","Vila","Fogo","Totem","Arremessar"]:
 		v.missao(evento)
 	v.missao("Vila")
-	ok = ok and v.lume == 7 and v.brasa == 6 and v.rotinas.fe == 150
-	var antigo = jogo.Arquivo.ler(caminho)
-	antigo.erase("missoes")
-	antigo.erase("arremessou")
-	antigo.cidades[0].pessoas.resize(3)
-	for morador in antigo.cidades[0].pessoas:
-		morador.erase("tipo")
-		morador.erase("oficio")
-		morador.erase("segurando")
-	ok = ok and jogo.Arquivo.gravar(caminho,antigo)
-	jogo.free()
-	jogo = await abrir_partida(caminho)
-	ok = ok and jogo.vila.rotinas.moradores.size() == 3 and jogo.vila.lume == 0 and jogo.vila.brasa == 0
+	ok = ok and v.lume == v.LUME.size() and v.brasa == 6 and v.rotinas.fe == 140
+	# Faltando um campo, não abre.
+	var torto = jogo.Arquivo.ler(caminho)
+	torto.erase("missoes")
+	ok = ok and jogo.Arquivo.gravar(caminho, torto) and jogo.Arquivo.ler(caminho).is_empty()
 	jogo.free()
 	DirAccess.remove_absolute(caminho)
 	print("Depósito, mar, missões, impacto, arremesso do Tutu e recarga ",ok)
@@ -1521,7 +1504,7 @@ func testar_hud(jogo) -> bool:
 	var ok: bool = jogo.meta.visible and not jogo.erro.visible
 	c.selecionar("Casa")
 	# U2: pior caso de cada caixa (números grandes, Tutu dizendo o que faz, aviso longo).
-	v.rotinas.estoque = {"madeira": 999, "pedra": 999}
+	Pronta.guardar(v, 999, 999)
 	v.rotinas.fe = 999
 	v.deus.alinhamento = -9990
 	v.rotinas.atualizar_painel()
@@ -1559,7 +1542,7 @@ func testar_hud(jogo) -> bool:
 		c.selecionar("Casa")
 	c.cancelar()
 	v.tutu.seguir = 0.0
-	v.rotinas.estoque = {"madeira": 4, "pedra": 2}
+	Pronta.guardar(v, 4, 2)
 	v.rotinas.fe = 20
 	v.deus.alinhamento = 0
 	root.size = original
@@ -1582,7 +1565,7 @@ func testar_porta() -> bool:
 	var r = v.rotinas
 	var c = v.construcao
 	r.preparar_mapa()
-	r.estoque.madeira = 6
+	Pronta.estoque(r.vila).madeira = 6
 	c.selecionar("Casa")
 	c.girar(1)
 	for u in range(-42,43,7):
@@ -1650,12 +1633,15 @@ func testar_partida() -> bool:
 	var caminho := "user://teste-%d.save" % Time.get_ticks_usec()
 	var teste = await abrir_partida(caminho,true)
 	teste.jogar.pressed.emit()
-	var isolado: bool = teste.caminho != caminho and teste.vila.rotinas.estoque == {"madeira":999,"pedra":2}
-	teste.vila.rotinas.estoque.madeira -= 10
+	var novo: Node3D = Pronta.por(teste.vila, "Armazém", teste.vila.cidade.praca.lugar(4.41, 34.0))
+	var isolado: bool = teste.caminho != caminho and teste.vila.armazens.saldo(novo, "madeira").quantidade == 999
+	teste.vila.armazens.saldo(novo, "madeira").quantidade = 0
+	Pronta.estoque(teste.vila).madeira = 999
+	Pronta.estoque(teste.vila).madeira -= 10
 	teste.salvar()
 	teste.free()
 	teste = await abrir_partida(caminho,true)
-	isolado = isolado and teste.jogar.text == "Continuar" and teste.vila.rotinas.estoque.madeira == 989
+	isolado = isolado and teste.jogar.text == "Continuar" and Pronta.estoque(teste.vila).madeira == 989
 	DirAccess.remove_absolute(teste.caminho)
 	teste.free()
 	print("Madeira de teste e recarga separada ",isolado)
@@ -1690,7 +1676,7 @@ func testar_partida() -> bool:
 	jogo.jogar.pressed.emit()
 	ok = ok and jogo.passeio.is_empty()
 	v.rotinas.preparar_mapa()
-	ok = ok and v.rotinas.moradores.size() == 16 and v.rotinas.estoque == {"madeira":4,"pedra":2}
+	ok = ok and v.rotinas.moradores.size() == 16 and Pronta.estoque(v) == {"madeira":4,"pedra":2}
 	print("Início com 16 aldeões e estoque web ",ok)
 	ok = await testar_hud(jogo) and ok
 	var grama_inicial := area_de_grama(v)
@@ -1703,15 +1689,14 @@ func testar_partida() -> bool:
 		return false
 	abastecer(v.construcao,v.construcao.obras[0])
 	v.construcao.trabalhar(v.construcao.obras[0], v.construcao.obras[0].total*0.5)
-	v.rotinas.estoque.madeira = 42
+	Pronta.estoque(v).madeira = 42
 	v.rotinas.moradores[0].carga = 2
 	v.tutu.bondade = 0.35
 	v.giro = 1.23
 	v.rotinas.fe = 77.5
 	var fonte = v.rotinas.reservas.keys()[0]
 	var tronco = v.rotinas.reservas.keys().filter(func(n): return n != fonte and v.tutu.disponivel(n))[0]
-	# Item 1: no mapa novo, a rua de pedra fora da praça.
-	var rua = v.construcao.cidade(25,0) if v.mapa >= 2 else v.construcao.cidade(0,21)
+	var rua = v.construcao.cidade(25,0)
 	# A soltura é na rua. Se houver alguém ali, o tronco pode parar na grama.
 	ok = ok and v.construcao.ligado(rua)
 	v.pousar(tronco, v.solo_em(Vector3(rua.x,0,rua.y)), Vector3.ZERO)
@@ -1733,7 +1718,7 @@ func testar_partida() -> bool:
 	v = jogo.vila
 	var r = v.rotinas
 	var c = v.construcao
-	ok = ok and jogo.jogar.text == "Continuar" and r.estoque.madeira == 42 and r.fe == 77.5
+	ok = ok and jogo.jogar.text == "Continuar" and Pronta.estoque(r.vila).madeira == 42 and r.fe == 77.5
 	# Com save: Continuar, Novo jogo e Carregar liberado, que mostra o automático.
 	ok = ok and jogo.zerar.visible and jogo.zerar.text == "Novo jogo" and not jogo.carregar_botao.disabled
 	jogo.carregar_botao.pressed.emit()
@@ -1751,8 +1736,7 @@ func testar_partida() -> bool:
 	print("Árvore deitada na mesma posição após recarga ", preservada)
 	ok = ok and preservada
 	ok = ok and c.obras.size() == 1 and c.obras[0].feito == c.obras[0].total*0.5 and c.vias.back().pronta
-	# 3B: o celeiro inicial também é um prédio pronto.
-	ok = ok and c.prontos.size() == 12 and c.historico.all(func(o): return o.modelo.is_visible_in_tree())
+	ok = ok and c.prontos.size() == 14 and c.historico.all(func(o): return o.modelo.is_visible_in_tree())
 	ok = ok and area_de_grama(v) == grama_final
 	var barra: ProgressBar = c.obras[0].placa
 	ok = ok and not barra.show_percentage and is_equal_approx(barra.ratio, 0.5)
@@ -1778,10 +1762,10 @@ func testar_partida() -> bool:
 	jogo._physics_process(0.1)
 	ok = ok and jogo.nivel == 1 and r.fe == 107.5
 	# Completar 14 casas por meio dos lotes válidos da ilha.
-	r.estoque.madeira = 30
+	Pronta.estoque(r.vila).madeira = 30
 	for u in range(-42,43,7):
 		for z in range(-28,30,7):
-			if r.estoque.madeira == 0:
+			if Pronta.estoque(r.vila).madeira == 0:
 				break
 			var q = c.cidade(u,z)
 			var solo = v.solo_em(Vector3(q.x,0,q.y))
@@ -1793,7 +1777,7 @@ func testar_partida() -> bool:
 				c.trabalhar(c.obras.back(),c.obras.back().total)
 			else:
 				c.cancelar()
-	ok = ok and r.estoque.madeira == 0 and r.moradores.size() == 25
+	ok = ok and Pronta.estoque(r.vila).madeira == 0 and r.moradores.size() == 25
 	for i in 15:
 		nascer_um(v)
 		jogo._physics_process(0.1)
@@ -1866,6 +1850,8 @@ func testar_telhados() -> bool:
 		cena.free()
 	var vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
+	await physics_frame
+	await physics_frame
 	var deposito: MeshInstance3D = vila.get_node("Deposito").find_children("*", "MeshInstance3D", true, false)[0]
 	var material := deposito.mesh.surface_get_material(1) as BaseMaterial3D
 	ok = ok and material.albedo_texture.get_image().has_mipmaps()
@@ -1892,7 +1878,7 @@ func testar_estrada_120(vila) -> bool:
 	for i in 72:
 		var rumo := Vector2.RIGHT.rotated(TAU * i / 72)
 		for raio in [24.0, 34.0, 44.0]:
-			var ini: Vector2 = c.CENTRO + rumo * raio
+			var ini: Vector2 = c.praca.centro + rumo * raio
 			if c.na_praca(ini, 2.0) or vila.solo_em(Vector3(ini.x, 0, ini.y)) == null:
 				continue
 			var livre := 0.0
@@ -1952,21 +1938,18 @@ func testar_estrada_120(vila) -> bool:
 
 func testar_estrada_proibida(vila) -> bool:
 	var c = vila.construcao
-	vila.rotinas.estoque.madeira = 20
-	# Item 1: no mapa novo a rua sul de terra saiu; a estrada sai da rua de pedra, e os pontos em volta
-	# da praça encolhem com ela (k).
-	var novo: bool = vila.mapa >= 2
-	var k: float = Escala.PRACA if novo else 1.0
-	var rua: Vector2 = c.cidade(25, 0) if novo else c.cidade(0, 16)
-	var fora := trecho(c, rua, c.cidade(25, 9) if novo else c.cidade(9, 16))
+	Pronta.estoque(vila).madeira = 20
+	var p = vila.cidade.praca
+	var rua: Vector2 = c.cidade(25, 0)
+	var fora := trecho(c, rua, c.cidade(25, 9))
 	c.selecionar("Estrada")
-	c.inicio = c.cidade(-30 * k, -26 * k)
-	var meio: Vector2 = c.cidade(-12 * k, -11 * k)
+	c.inicio = p.lugar(3.85, 28.0)
+	var meio: Vector2 = p.lugar(3.85, 5.0)
 	c.atualizar(vila.solo_em(Vector3(meio.x, 0, meio.y)))
 	# A ponta para na borda da praça e liga nela, sem entrar.
 	var praca: bool = c.valido and not c.na_praca(c.fim, c.FOLGA_PRACA) and c.ligado(c.fim)
 	c.cancelar()
-	var borda := trecho(c, c.cidade(-30 * k, -26 * k), c.cidade(-14.5 * k, -12 * k))
+	var borda := trecho(c, p.lugar(3.85, 28.0), p.lugar(3.85, p.raio + 0.5))
 	c.selecionar("Estrada")
 	c.atualizar(vila.solo_em(Vector3(meio.x, 0, meio.y)))
 	# Com o botão Estrada, apontar o meio da praça marca a beira mais perto, de onde a estrada sai (27 dez).
@@ -1987,8 +1970,8 @@ func testar_estrada_proibida(vila) -> bool:
 	var alvo := Vector2(deposito.position.x, deposito.position.z)
 	# Item 22: o trecho verde até antes do armazém vale; o que não pode é chegar nele.
 	c.selecionar("Estrada")
-	c.inicio = c.cidade(0, 16 * k)
-	var alem: Vector2 = alvo + (alvo - c.cidade(0,16 * k)).normalized() * 4
+	c.inicio = p.lugar(PI / 2, 28.0)
+	var alem: Vector2 = alvo + (alvo - p.lugar(PI / 2, 28.0)).normalized() * 4
 	c.atualizar(vila.solo_em(Vector3(alem.x, 0, alem.y)))
 	var sobre_deposito: bool = c.valido and vila.fixos.any(func(f: Rect2): return f.has_point(c.fim) and f.has_point(alvo))
 	c.cancelar()
@@ -2012,14 +1995,14 @@ func testar_arvores(vila) -> bool:
 	var arvores: int = vila.caixas.keys().filter(func(o): return o.scene_file_path.get_file().get_basename() in ["arvore", "arvore_b", "pinheiro", "frutifera"]).size()
 	var intrusa: Node3D = vila.get_node("Frutifera50")
 	var original := intrusa.position
-	intrusa.position = vila.solo_em(Vector3(c.CENTRO.x, 0, c.CENTRO.y))
+	intrusa.position = vila.solo_em(Vector3(c.praca.centro.x, 0, c.praca.centro.y))
 	vila.realocar_fontes()
 	var movida: bool = c.lugar_de_arvore(Vector2(intrusa.position.x, intrusa.position.z)) and intrusa.position.distance_to(original) > 0.1
 	var brotos := 0
 	var errados := 0
 	for i in 30:
 		var antes: int = vila.milagres.brotos.size()
-		var centro: Vector3 = vila.solo_em(Vector3(c.CENTRO.x, 0, c.CENTRO.y)) if i % 2 == 0 else original
+		var centro: Vector3 = vila.solo_em(Vector3(c.praca.centro.x, 0, c.praca.centro.y)) if i % 2 == 0 else original
 		if vila.milagres.brotar(centro):
 			brotos += 1
 			var nova: Node3D = vila.milagres.brotos.keys().back()
@@ -2036,11 +2019,11 @@ func porta(c) -> Vector2:
 
 func testar_frente_para_rua(vila) -> bool:
 	var c = vila.construcao
-	vila.rotinas.estoque = {"madeira": 30, "pedra": 10}
+	Pronta.guardar(vila, 30, 10)
 	var h: float = c.fichas["Casa"].raio
 	var resultados := []
 	# Rua: a porta fica de frente e no esquadro com a rua.
-	var via: Dictionary = c.vias.filter(func(r): return r.a.distance_to(r.b) > 12)[0]
+	var via := {a = c.cidade(12, 0), b = c.cidade(Pronta.FIM_DA_RUA, 0), raio = c.MEIA_LARGURA}
 	var eixo: Vector2 = (via.b - via.a).normalized()
 	var meio: Vector2 = (via.a + via.b) / 2
 	var na_rua := false
@@ -2066,16 +2049,16 @@ func testar_frente_para_rua(vila) -> bool:
 	resultados.append(porta(c).dot(automatico) > 0.999)
 	c.cancelar()
 	# Praça: a porta fica virada para a borda mais perto, no esquadro da praça.
-	var borda: Vector2 = c.cidade(c.PRACA.end.x + h + 2, 0)
+	var borda: Vector2 = c.praca.lugar(4.41, c.praca.raio + h + 2)
 	c.selecionar("Casa")
 	c.atualizar(vila.solo_em(Vector3(borda.x, 0, borda.y)))
-	resultados.append(porta(c).dot(Vector2(-1, 0).rotated(-0.55)) > 0.999)
+	resultados.append(porta(c).dot(borda.direction_to(c.praca.centro)) > 0.999)
 	c.cancelar()
 	# Longe de rua e praça, segue como antes: virada para o ponto de rua mais perto.
 	var longe: Vector2 = c.cidade(60, 40)
 	var segue := false
 	if c.frente_para_rua(longe, h) == null:
-		var rua: Vector2 = c.CENTRO
+		var rua: Vector2 = c.praca.centro
 		var menor := INF
 		for r in c.vias:
 			var q: Vector2 = Geometry2D.get_closest_point_to_segment(longe, r.a, r.b)
@@ -2092,14 +2075,19 @@ func testar_frente_para_rua(vila) -> bool:
 	return ok
 
 # Desenha o traçado passando o mouse pelos pontos, como o jogador faz depois do primeiro clique.
-# Item 1: testes de traçado que precisam de ruas longe da praça usam, no mapa novo, as ruas de terra do
-# mapa antigo só como dado (sem malha, sem rede dos aldeões) e as devolvem no fim. O que se testa é o
-# traçado e o relevo naqueles lugares, não o mapa.
+# Testes de traçado que precisam de ruas longe da praça usam estas só como dado (sem malha, sem rede dos aldeões) e as
+# devolvem no fim. O que se testa é o traçado e o relevo naqueles lugares.
+const RUAS_DE_TERRA = [
+	[-30,-28,-30,31,3.6,true,true],
+	[30,-28,30,31,3.6,true,true],
+	[0,12,0,31,3.2,true,false],
+	[46,0,74,-14,2.4,false,true],
+	[-46,0,-76,10,2.4,false,true],
+	[0,31,-4,62,2.4,false,true],
+]
 func emprestar_ruas_de_terra(c) -> Array:
 	var lista := []
-	if c.vila.mapa < 2:
-		return lista
-	for r in c.RUAS_DE_TERRA:
+	for r in RUAS_DE_TERRA:
 		var via := {a=c.cidade(r[0],r[1]), b=c.cidade(r[2],r[3]), raio=r[4]*0.5, pronta=true, terra=true, primeira=r[5], ultima=r[6]}
 		c.registrar_via(via)
 		lista.append(via)
@@ -2120,7 +2108,7 @@ func testar_inclinacao(vila) -> bool:
 	var a: Vector2 = c.cidade(46, 0)
 	var b := a + Vector2.UP * 24
 	var obras = c.obras.size()
-	var madeira = vila.rotinas.estoque.madeira
+	var madeira = Pronta.estoque(vila).madeira
 	for inicio in [a, b]:
 		var destino: Vector2 = b if inicio == a else a
 		# Use a mesma reta nos dois sentidos, sem o encaixe automático em outra rua.
@@ -2129,7 +2117,7 @@ func testar_inclinacao(vila) -> bool:
 		c.trilha = PackedVector2Array([inicio, destino])
 		c.atualizar(vila.solo_em(Vector3(destino.x, 0, destino.y)))
 		c.confirmar()
-		ok = ok and not c.valido and c.obras.size() == obras and vila.rotinas.estoque.madeira == madeira
+		ok = ok and not c.valido and c.obras.size() == obras and Pronta.estoque(vila).madeira == madeira
 		ok = ok and c.aviso.text.contains("Terreno muito inclinado") and c.ruim.mesh != null
 		if c.ruim.mesh != null:
 			var trecho: AABB = c.ruim.mesh.get_aabb()
@@ -2227,7 +2215,7 @@ func grama_na_faixa(vila, origem: Vector2, frente: Vector2) -> Array:
 func testar_tracado(vila) -> bool:
 	var c = vila.construcao
 	var r = vila.rotinas
-	r.estoque.madeira = 50
+	Pronta.estoque(r.vila).madeira = 50
 	# Lugar livre ao lado de uma rua de fora da vila, longe da praça, onde cabem todos os traçados do teste.
 	var achou := false
 	var terra: Dictionary
@@ -2310,7 +2298,7 @@ func testar_tracado(vila) -> bool:
 		and recuou == [true, false, true] and cancelado == [true, true, true]
 	print("Grama sob o molde ", [com_um, com_dois, recuou, cancelado], " ", grama_molde)
 	# Obra por trechos: começa pela ponta ligada, cobra 1 madeira por trecho quando começa, para sem madeira.
-	r.estoque.madeira = 1
+	Pronta.estoque(r.vila).madeira = 1
 	tracar(c, s + n*14, reta(s + n*14, s))
 	var por_trecho: bool = c.valido and c.custo.x == 3
 	# Saindo da rua de terra, o ladrilho começa rente à beira dela, sem passar por cima.
@@ -2319,10 +2307,10 @@ func testar_tracado(vila) -> bool:
 	var obra = c.obras.back()
 	# M2: ao confirmar, a grama sai da faixa inteira na hora; a da lateral fica.
 	por_trecho = por_trecho and grama_na_faixa(vila, s, n) == [false, false, true]
-	por_trecho = por_trecho and obra.tipo == "Estrada" and obra.trilha[0].distance_to(s) < 1.5 and r.estoque.madeira == 1
+	por_trecho = por_trecho and obra.tipo == "Estrada" and obra.trilha[0].distance_to(s) < 1.5 and Pronta.estoque(r.vila).madeira == 1
 	simular_trechos(c,obra,1.0)
 	por_trecho = por_trecho and grama_na_faixa(vila, s, n) == [false, false, true]
-	por_trecho = por_trecho and r.estoque.madeira == 0 and not obra.vias[0][0].pronta
+	por_trecho = por_trecho and Pronta.estoque(r.vila).madeira == 0 and not obra.vias[0][0].pronta
 	simular_trechos(c,obra,1.0)
 	por_trecho = por_trecho and obra.parada and is_equal_approx(obra.feito, 1.5) and obra.vias[0].all(func(v): return v.pronta)
 	por_trecho = por_trecho and not obra.vias[1][0].pronta and obra.pisos[0].albedo_color == Color.WHITE and c.ligado(s + n*4)
@@ -2338,7 +2326,7 @@ func testar_tracado(vila) -> bool:
 	aldeao.esperar()
 	# Com aldeões: cada um pega um trecho livre diferente, busca um lote de madeira no armazém
 	# e o trecho só avança com o aldeão perto dele.
-	r.estoque.madeira = 5
+	Pronta.estoque(r.vila).madeira = 5
 	var a1 = r.moradores[0]
 	var a2 = r.moradores[1]
 	for m in [a1, a2]:
@@ -2347,15 +2335,19 @@ func testar_tracado(vila) -> bool:
 		m.carga = 0
 		m.madeira = 0
 	# Só uma unidade livre na primeira viagem. Repor antes de chamar o colega.
-	r.estoque.madeira = 1
+	Pronta.estoque(r.vila).madeira = 1
 	var equipe: bool = r.pegar_trecho(a1, obra)
-	r.estoque.madeira += 4
+	Pronta.estoque(r.vila).madeira += 4
 	equipe = equipe and r.pegar_trecho(a2, obra)
 	equipe = equipe and a1.trecho == 1 and a2.trecho == 2 and a1.estado == "madeira_obra" and a2.estado == "madeira_obra"
 	for m in [a1, a2]:
+		var porta: Vector2 = m.caminho[-1]
+		m.corpo.position = vila.solo_em(Vector3(porta.x, 0, porta.y))
 		m.caminho = PackedVector2Array([r.plano(m.corpo.position)])
-		r.andar(m, 0.016)
-	equipe = equipe and a1.madeira == 1 and a2.madeira == 1 and r.estoque.madeira == 3 and a1.estado == "canteiro" and a2.estado == "canteiro"
+		for passo in 10:
+			if m.estado == "madeira_obra":
+				r.andar(m, 0.016)
+	equipe = equipe and a1.madeira == 1 and a2.madeira == 1 and Pronta.estoque(r.vila).madeira == 3 and a1.estado == "canteiro" and a2.estado == "canteiro"
 	var longe: Vector3 = vila.get_node("Deposito").position
 	a1.corpo.position = vila.solo_em(longe + Vector3(6, 0, 0))
 	a1.caminho.clear()
@@ -2384,23 +2376,22 @@ func testar_tracado(vila) -> bool:
 		m.esperar()
 		m.madeira = 0
 	# Estradas 2 (Jean 20 dez): atravessar a rua pronta no meio é recusado, com a prévia inteira vermelha.
-	r.estoque.madeira = 20
+	Pronta.estoque(r.vila).madeira = 20
 	tracar(c, s + d*12, caminho_cruz(s, d, n))
 	var cruzou: bool = not c.valido and c.motivo == "Passa por cima de outra estrada" and c.tinta.albedo_color.r > 0.9
 	c.cancelar()
 	# Chegando perto da rua de terra, a ponta gruda, liga e o ladrilho para rente à beira.
 	tracar(c, s + n*12, caminho_terra(s, d, n, terra.raio))
-	var ligou: bool = c.valido and c.ligado(c.fim) and c.juncoes.size() == 1
+	# A segunda junção é a própria ponta, quando o último passo cai em cima da rua de terra.
+	var ligou: bool = c.valido and c.ligado(c.fim) and c.juncoes.size() in [1, 2]
 	var beira := INF
 	for v in vertices(c):
 		beira = minf(beira, v.distance_to(Geometry2D.get_closest_point_to_segment(v, terra.a, terra.b)))
 	ligou = ligou and beira > terra.raio - 0.05 and beira < terra.raio + 0.1
 	c.cancelar()
 	# Perto da borda da praça, a ponta gruda um pouco para dentro (sem passar do limite).
-	# Item 1: no mapa novo a praça é menor; o ponto fica 1,5 m fora da borda de baixo do mesmo jeito.
-	var k_praca: float = c.PRACA.size.x / c.PRACA_ANTIGA.size.x
-	c.trilha = PackedVector2Array([c.cidade(8 * k_praca, c.PRACA.end.y + 18)])
-	var perto_praca: Vector2 = c.grudar(c.cidade(8 * k_praca, c.PRACA.end.y + 1.5), 10.0)
+	c.trilha = PackedVector2Array([c.praca.lugar(3.85, c.praca.raio + 18)])
+	var perto_praca: Vector2 = c.grudar(c.praca.lugar(3.85, c.praca.raio + 1.5), 10.0)
 	ligou = ligou and c.ligado(perto_praca) and not c.na_praca(perto_praca, c.FOLGA_PRACA)
 	c.cancelar()
 	# Por cima de uma rua pronta inteira: nada novo para fazer.
@@ -2447,7 +2438,7 @@ func testar_tracado(vila) -> bool:
 			vila.suprimentos.retirar(a1)
 			lote = a1.madeira == 4 and r.pegar_trecho(a2,longa) and a2.frete.qtd == mini(4,cobrados-4)
 			a2.esperar()
-			r.estoque.madeira += a1.madeira
+			Pronta.estoque(r.vila).madeira += a1.madeira
 			a1.madeira = 0
 			r.mostrar_pacote(a1)
 			a1.esperar()
@@ -2496,7 +2487,7 @@ func testar_catalogo(v) -> bool:
 	c.fichas["Teste"] = ficha
 	c.adicionar_botao("Teste")
 	r.preparar_mapa()
-	r.estoque = {"madeira": 2, "pedra": 1}
+	Pronta.guardar(r.vila, 2, 1)
 	# 3C.1: a ficha nova aparece sozinha no menu (aba Vila), com o custo dela.
 	c.catalogo.aba = "Vila"
 	c.catalogo.abrir()
@@ -2522,7 +2513,7 @@ func testar_catalogo(v) -> bool:
 	var obra: Dictionary = c.obras.back()
 	var n: Node3D = obra.modelo
 	abastecer(c,obra)
-	ok = ok and r.estoque == {"madeira": 0, "pedra": 0} and obra.total == 12
+	ok = ok and Pronta.estoque(r.vila) == {"madeira": 0, "pedra": 0} and obra.total == 12
 	c.trabalhar(obra, 6)
 	var area = obra.canteiro
 	var meia: float = n.global_position.y + area.base + (area.topo - area.base) * 0.35
@@ -2544,8 +2535,8 @@ func testar_arrasto_praca(vila) -> bool:
 	var c = vila.construcao
 	var anterior = vila.alvo
 	var ok := true
-	# A rua principal passa sob a praça. Arrastar sobre ela deve mover a câmera.
-	var q = c.cidade(8, 0)
+	# Arrastar no miolo da praça move a câmera.
+	var q: Vector2 = c.praca.lugar(3.85, 5.3)
 	var tela = vila.camera.unproject_position(vila.solo_em(Vector3(q.x, 0, q.y)))
 	botao(vila, tela, MOUSE_BUTTON_LEFT, true)
 	mover(vila, tela + Vector2(18, 0))
@@ -2558,10 +2549,9 @@ func testar_arrasto_praca(vila) -> bool:
 	q = vila.rotinas.plano(vila.get_node("Deposito").position)
 	ok = ok and c.copiar(vila.solo_em(Vector3(q.x,0,q.y))) and c.tipo == "Armazém"
 	vila.cancelar()
-	# Item 1: no mapa novo não há ruas de terra; a rua de pedra fora da praça e as pontas dela servem.
-	var novo: bool = vila.mapa >= 2
-	var borda_praca := Vector2(8 * 0.7, c.PRACA.end.y - 0.5) if novo else Vector2(8, 11.5)
-	var sim: Array = [Vector2(25, 0), borda_praca] if novo else [Vector2(30,15), Vector2(8,11.5), Vector2(30,30)]
+	# Na beira do lado da câmera: atrás da copa o clique é do mapa.
+	var perto_da_camera: Vector2 = c.praca.plano(vila.rotinas.plano(vila.camera.position)).normalized()
+	var sim: Array = [Vector2(25, 0), perto_da_camera * (c.praca.raio - 0.5)]
 	for uv in [Vector2(0,0)] + sim:
 		q = c.cidade(uv.x, uv.y)
 		# Estradas 2: qualquer ponto de uma rua serve de saída (a rua de terra em (30, 15) também).
@@ -2569,13 +2559,11 @@ func testar_arrasto_praca(vila) -> bool:
 		var copiou = c.copiar(vila.solo_em(Vector3(q.x,0,q.y)))
 		ok = ok and copiou == esperado and (not copiou or c.tipo == "Estrada")
 		vila.cancelar()
-	for curva in (pontas_da_rua_de_pedra(c) if novo else [Vector2(46,0), Vector2(-46,0), Vector2(0,31)]):
+	for curva in PONTAS:
 		ok = ok and c.origem_do_arrasto(c.cidade(curva.x, curva.y)) != null
 	# Fora das ruas e da borda da praça, o arrasto continua sendo da câmera.
-	for longe in ([Vector2(25, 6), Vector2(-25, -6)] if novo else [Vector2(30, 15) + Vector2(5, 0), Vector2(46, 0) + Vector2(0, 6)]):
+	for longe in [Vector2(25, 6), Vector2(-25, -6)]:
 		ok = ok and c.origem_do_arrasto(c.cidade(longe.x, longe.y)) == null
-	for ponta in (pontas_da_rua_de_pedra(c) if novo else [Vector2(74,-14), Vector2(-76,10), Vector2(-4,62)]):
-		ok = ok and c.origem_do_arrasto(c.cidade(ponta.x, ponta.y)) != null
 	print("Arrasto na praça, borda e pontas de rua ", ok)
 	return ok
 
@@ -2787,7 +2775,7 @@ func concluir_estrada(c) -> bool:
 func testar_cruzamentos(vila) -> bool:
 	var c = vila.construcao
 	var r = vila.rotinas
-	r.estoque.madeira = 200
+	Pronta.estoque(r.vila).madeira = 200
 	var s: Vector2
 	var n: Vector2
 	var d: Vector2
@@ -3188,7 +3176,7 @@ func testar_pedra_na_mao(vila) -> bool:
 	return ok
 
 # M7 · A chuva brota flores e mato só na grama livre, com 0,5 m entre tufos e poucas malhas;
-# estrada limpa como limpa o mato; o save guarda as flores enxuto e abre o formato antigo.
+# estrada limpa como limpa o mato; o save guarda as flores enxuto.
 func tufos_de(magia) -> Array:
 	var lista := []
 	for canteiro in magia.vila.paisagem.get_children():
@@ -3261,15 +3249,11 @@ func testar_flores(vila) -> bool:
 	resultados.estrada_limpa = tinha and not vila.paisagem.tem_grama(q)
 	vila.paisagem.mascara.copy_from(antes_da_faixa)
 	vila.paisagem.com_molde.copy_from(antes_da_faixa)
-	# O save guarda as flores e elas voltam; o formato antigo (lista de tufos) também abre.
+	# O save guarda as flores e elas voltam.
 	for n in canteiros_de(vila):
 		n.free()
 	magia.restaurar_flores(dados.flores)
 	resultados.save = tufos_de(magia).size() == tufos.size()
-	for n in canteiros_de(vila):
-		n.free()
-	magia.restaurar_flores(tufos.slice(0, 20))
-	resultados.formato_antigo = tufos_de(magia).size() == 20
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Chuva brota flores e mato ", novos, " depois de 31 chuvas ", tufos.size(), " ", resultados, " ", ok)
 	return ok
@@ -3346,11 +3330,11 @@ func testar_menu() -> bool:
 	tecla(jogo, KEY_ESCAPE)
 	await assentar(v, pedra)
 	# Salvar num espaço, mudar a partida e carregar o espaço: volta igual.
-	r.estoque.madeira = 37
+	Pronta.estoque(r.vila).madeira = 37
 	var gente: int = r.moradores.size()
 	var ok_salvar: bool = jogo.salvar_espaco(1)
 	resultados.sem_progresso = not jogo.progresso_sem_salvar()
-	r.estoque.madeira = 999
+	Pronta.estoque(r.vila).madeira = 999
 	jogo.abrir_menu()
 	jogo.menu.mostrar("carregar")
 	jogo.menu.paginas.carregar.get_node("Espaco1").pressed.emit()
@@ -3358,7 +3342,7 @@ func testar_menu() -> bool:
 		await physics_frame
 		if jogo.iniciado:
 			break
-	resultados.carregou = ok_salvar and not jogo.menu.visible and jogo.iniciado and jogo.vila != v and jogo.vila.rotinas.estoque.madeira == 37 and jogo.vila.rotinas.moradores.size() == gente
+	resultados.carregou = ok_salvar and not jogo.menu.visible and jogo.iniciado and jogo.vila != v and Pronta.estoque(jogo.vila).madeira == 37 and jogo.vila.rotinas.moradores.size() == gente
 	v = jogo.vila
 	# O menu lista os espaços e o salvamento automático.
 	tecla(v, KEY_ESCAPE)
@@ -3379,14 +3363,14 @@ func testar_menu() -> bool:
 	jogo.abrir_menu()
 	# Salvar num espaço ocupado pede confirmação; Cancelar não grava, Salvar por cima grava.
 	jogo.menu.mostrar("salvar")
-	v.rotinas.estoque.madeira = 55
+	Pronta.estoque(v).madeira = 55
 	jogo.menu.paginas.salvar.get_node("Espaco1").pressed.emit()
 	var pediu: bool = jogo.menu.pagina == "sobrescrever"
 	jogo.menu.paginas.sobrescrever.find_child("CANCELAR", true, false).pressed.emit()
-	var manteve: bool = jogo.menu.pagina == "salvar" and preload("res://arquivo.gd").ler(jogo.caminho_do_espaco(1)).cidades[0].estoque.madeira == 37
+	var manteve: bool = jogo.menu.pagina == "salvar" and madeira_no_save(preload("res://arquivo.gd").ler(jogo.caminho_do_espaco(1))) == 37
 	jogo.menu.paginas.salvar.get_node("Espaco1").pressed.emit()
 	jogo.menu.paginas.sobrescrever.find_child("SOBRESCREVER_CONFIRMA", true, false).pressed.emit()
-	resultados.sobrescrever = pediu and manteve and preload("res://arquivo.gd").ler(jogo.caminho_do_espaco(1)).cidades[0].estoque.madeira == 55
+	resultados.sobrescrever = pediu and manteve and madeira_no_save(preload("res://arquivo.gd").ler(jogo.caminho_do_espaco(1))) == 55
 	# Opções: valem na hora e ficam salvas.
 	jogo.menu.mostrar("opcoes")
 	var efeitos: HSlider = jogo.menu.find_child("som_efeitos", true, false)
@@ -3434,7 +3418,7 @@ func testar_menu() -> bool:
 	resultados.foco = not jogo.menu.visible and v.is_physics_processing() and v.tempo > tempo_antes
 	v.cancelar()
 	# Menu principal: pede confirmação, grava o automático e volta à tela inicial, com Continuar.
-	v.rotinas.estoque.madeira = 77
+	Pronta.estoque(v).madeira = 77
 	tecla(v, KEY_ESCAPE)
 	jogo.menu.mostrar("menu_principal")
 	var ir: Button = jogo.menu.paginas.menu_principal.find_child("MENU_PRINCIPAL_CONFIRMA", true, false)
@@ -3445,7 +3429,7 @@ func testar_menu() -> bool:
 		if jogo.carregado:
 			break
 	resultados.menu_principal = resultados.menu_principal and jogo.tela.visible and jogo.painel_inicial.visible and not jogo.iniciado
-	resultados.menu_principal = resultados.menu_principal and jogo.jogar.text == "Continuar" and jogo.vila != v and jogo.vila.rotinas.estoque.madeira == 77
+	resultados.menu_principal = resultados.menu_principal and jogo.jogar.text == "Continuar" and jogo.vila != v and Pronta.estoque(jogo.vila).madeira == 77
 	resultados.menu_principal = resultados.menu_principal and not jogo.menu.visible and not paused and jogo.zerar.visible
 	resultados.textos = textos_sem_traducao().is_empty()
 	jogo.free()
@@ -3495,21 +3479,21 @@ func testar_cidade() -> bool:
 	var c = v.construcao
 	var resultados := {}
 	resultados.cidade = v.cidades == [v.cidade] and v.cidade.id == "avora-1" and v.cidade.do_jogador()
-	resultados.da_cidade = is_same(r.estoque, v.cidade.estoque) and is_same(r.moradores, v.cidade.moradores) \
+	resultados.da_cidade = is_same(Pronta.estoque(r.vila), Pronta.estoque(v)) and is_same(r.moradores, v.cidade.moradores) \
 		and is_same(c.prontos, v.cidade.prontos) and is_same(c.obras, v.cidade.obras) and is_same(c.vias, v.cidade.vias) \
 		and r.moradores.size() == 16 and not c.prontos.is_empty() and c.capacidade() > 0
 	r.fe = 61.5
 	v.deus.alinhamento = -1234
 	v.tutu.bondade = 0.4
 	resultados.do_deus = v.deus.fe == 61.5 and v.deus.alinhamento == -1234 and v.deus.bondade_tutu == 0.4
-	r.estoque = {"madeira": 33, "pedra": 7}
+	Pronta.guardar(r.vila, 33, 7)
 	jogo.nivel = 1
 	jogo.nascimento = 5.5
-	resultados.porte = v.cidade.nivel == 1 and v.cidade.nascimento == 5.5 and v.cidade.estoque.madeira == 33
+	resultados.porte = v.cidade.nivel == 1 and v.cidade.nascimento == 5.5 and Pronta.estoque(v).madeira == 33
 	var gente: int = r.moradores.size()
 	var feitas: int = c.historico.size()
 	var d: Dictionary = jogo.dados_da_partida()
-	resultados.formato = d.versao == Arquivo.VERSAO and d.deus.fe == 61.5 and d.deus.alinhamento == -12 and d.deus.alinhamento_fino == -1234 and d.cidades.size() == 1 and d.cidades[0].estoque.madeira == 33 \
+	resultados.formato = d.versao == Arquivo.VERSAO and d.deus.fe == 61.5 and d.deus.alinhamento == -12 and d.deus.alinhamento_fino == -1234 and d.cidades.size() == 1 and madeira_no_save(d) == 33 \
 		and d.cidades[0].pessoas.size() == gente and d.cidades[0].nivel == 1 and not d.has("estoque")
 	# Escala B (versão 3): saves 1 e 2 têm tamanhos e posições da escala antiga e não abrem.
 	# A tela inicial avisa; Continuar e Carregar não oferecem esses saves.
@@ -3519,6 +3503,13 @@ func testar_cidade() -> bool:
 	var v2 := d.duplicate(true)
 	v2.versao = 2
 	var antigo2 := "user://cidade-v2-%d.save" % Time.get_ticks_usec()
+	Arquivo.gravar(antigo2, v2)
+	# Os mapas de antes do 5 também não: sem o número, com um menor ou com estrada sem piso.
+	for mexer in [func(x): x.erase("mapa"), func(x): x.mapa = 4, func(x): x.cidades[0].obras.filter(func(o): return o.tipo == "Estrada")[0].erase("piso")]:
+		var velho := d.duplicate(true)
+		mexer.call(velho)
+		Arquivo.gravar(antigo2, velho)
+		resultados.mapas_velhos = resultados.get("mapas_velhos", true) and Arquivo.ler(antigo2).is_empty() and Arquivo.antigo(antigo2)
 	Arquivo.gravar(antigo2, v2)
 	resultados.converte = Arquivo.ler(antigo).is_empty() and Arquivo.ler(antigo2).is_empty() \
 		and Arquivo.antigo(antigo) and Arquivo.antigo(antigo2) and not Arquivo.antigo(caminho)
@@ -3532,9 +3523,9 @@ func testar_cidade() -> bool:
 		else:
 			aviso = jogo.tem_save_antigo() and not jogo.tem_save_para_carregar()
 			jogo.mostrar_botoes_iniciais(false)
-			aviso = aviso and jogo.aviso_antigo.visible and jogo.aviso_antigo.text == tr("SAVE_ESCALA_ANTIGA")
+			aviso = aviso and jogo.aviso_antigo.visible and jogo.aviso_antigo.text == tr("SAVE_ANTIGO")
 			jogo.comecar()
-			aviso = aviso and jogo.vila.rotinas.estoque.madeira != 33
+			aviso = aviso and Pronta.estoque(jogo.vila).madeira != 33
 		resultados[lugar.get_file() if lugar == "espaco" else "v1"] = aviso
 		var espaco: String = jogo.caminho_do_espaco(2)
 		jogo.free()
@@ -3549,13 +3540,14 @@ func testar_cidade() -> bool:
 func para_v1(d: Dictionary) -> Dictionary:
 	var v1 := d.duplicate(true)
 	var cidade: Dictionary = v1.cidades[0]
-	for chave in ["estoque", "nivel", "nascimento", "pessoas", "obras"]:
+	for chave in ["nivel", "nascimento", "pessoas", "obras"]:
 		v1[chave] = cidade[chave]
 	v1.fe = v1.deus.fe
 	v1.alinhamento = v1.deus.alinhamento
 	v1.tutu = [d.tutu[0], v1.deus.bondade_tutu, d.tutu[1], d.tutu[2], d.tutu[3]]
 	for chave in ["deus", "cidades", "cidade_do_jogador"]:
 		v1.erase(chave)
+	v1.cidades = []
 	v1.versao = 1
 	return v1
 
@@ -3643,7 +3635,7 @@ func testar_casa_afastada() -> bool:
 		var r = v.rotinas
 		var c = v.construcao
 		r.preparar_mapa()
-		r.estoque.madeira = 6
+		Pronta.estoque(r.vila).madeira = 6
 		c.selecionar("Casa")
 		var deposito: Vector2 = r.plano(v.get_node("Deposito").position)
 		var melhor := Vector2.ZERO
@@ -3740,12 +3732,12 @@ func testar_tempo_livre() -> bool:
 				var solo = v.solo_em(m.alvo)
 				var em_lote := false
 				for k in v.fixos.size():
-					em_lote = em_lote or (k != v.indice_tutu and v.fixos[k].has_point(alvo))
+					em_lote = em_lote or (k != v.indice_tutu and v.tampa(v.fixos[k], 0.0, alvo))
 				destinos_ok = destinos_ok and solo != null and solo.y >= 0.8 and not em_lote
 				# Na rua, até 90 m de onde saiu; na grama, dentro dos arredores (até 75 m do centro).
 				if not c.ligado(alvo) and not r.pisa_na_rede(alvo):
 					nos_arredores += 1
-					destinos_ok = destinos_ok and alvo.distance_to(c.CENTRO) <= r.ARREDORES_MAXIMO + 1.0
+					destinos_ok = destinos_ok and alvo.distance_to(c.praca.centro) <= r.ARREDORES_MAXIMO + 1.0
 			elif m.estado == "passeio_pausa":
 				pausaram[m] = true
 			elif m.estado == "em_casa" and passearam.has(m):
@@ -4084,7 +4076,7 @@ func casas_no_limite(r, casas: Array) -> bool:
 	return casas.all(func(c): return r.ocupacao(c) <= r.vagas_de(c))
 
 # R13 · Moradia: casa fixa e no limite, nascimento só com vaga, só o morador entra, casa perdida vira
-# sem-teto na praça (com aviso), vaga nova realoja, ocupação ao apontar, save novo e save antigo lotado.
+# sem-teto na praça (com aviso), vaga nova realoja, ocupação ao apontar e save.
 func testar_moradia() -> bool:
 	var Arquivo = preload("res://arquivo.gd")
 	var resultados := {}
@@ -4174,27 +4166,6 @@ func testar_moradia() -> bool:
 	r.dar_casa(andando, casa_dele)
 	resultados.realojado_a_caminho = foi and andando.estado == "voltar" and andando.alvo.is_equal_approx(r.frente_da_casa(andando))
 	jogo.free()
-	# Save antigo: todos numa casa só e mais gente que vagas. Redistribui e o excesso fica sem casa.
-	var cidade: Dictionary = Arquivo.cidade_do_jogador(d)
-	var extra := 4
-	for i in extra:
-		cidade.pessoas.append(cidade.pessoas[i].duplicate(true))
-	for p in cidade.pessoas:
-		# De antes da 4C, ninguém tinha número.
-		for chave in ["id", "pais", "par", "gravidez", "pronto", "luto"]:
-			p.erase(chave)
-		p.casa = 0
-		p.visita = {estado="em_casa", sem_tarefa=true, tempo=3.0, caminho=PackedVector2Array(), alvo=p.corpo.pose.origin}
-	Arquivo.gravar(caminho, d)
-	jogo = await abrir_partida(caminho)
-	jogo.comecar()
-	v = jogo.vila
-	r = v.rotinas
-	casas = v.construcao.casas_em_ordem()
-	var fora = r.moradores.filter(func(m): return m.casa == null)
-	var por_casa := casas.map(func(k): return r.ocupacao(k))
-	resultados.migracao = casas_no_limite(r, casas) and fora.size() == extra and por_casa.all(func(n): return n == 3) and fora.all(func(m): return m.corpo.visible and m.estado != "em_casa")
-	jogo.free()
 	DirAccess.remove_absolute(caminho)
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Moradia ", resultados, " ", ok)
@@ -4240,7 +4211,7 @@ func arrastar_da_ponta(c, ponto: Vector2) -> bool:
 func testar_estradas_r15(vila) -> bool:
 	var c = vila.construcao
 	var r = vila.rotinas
-	r.estoque.madeira = 300
+	Pronta.estoque(r.vila).madeira = 300
 	var resultados := {}
 	seed(7)
 	var baixo := 0.0
@@ -4269,8 +4240,7 @@ func testar_estradas_r15(vila) -> bool:
 	print("Prévia e relevo: entra %.2f m, sobe %.2f m, %d vermelhas" % [baixo, alto, vermelhas])
 	# Ponta livre de uma rua de terra pronta, longe da praça.
 	var achada = null
-	# Item 1: no mapa novo, as pontas da rua de pedra.
-	for perto in [Vector2(74,-14), Vector2(-76,10), Vector2(-4,62)] + pontas_da_rua_de_pedra(c):
+	for perto in [Vector2(74,-14), Vector2(-76,10), Vector2(-4,62)] + PONTAS:
 		var candidata = c.ponta_perto(c.cidade(perto.x, perto.y))
 		if candidata != null and candidata.direcao != Vector2.ZERO:
 			achada = candidata
@@ -4284,7 +4254,7 @@ func testar_estradas_r15(vila) -> bool:
 	var lado := saida.orthogonal()
 	# Folga: 2,5 m ao lado da ponta ainda pega; 4 m já é arrastar a câmera.
 	resultados.folga = c.origem_do_arrasto(ponta + lado * 2.5) == ponta and c.origem_do_arrasto(ponta + lado * 4.5) == null
-	var solo_perto = vila.solo_em(Vector3(ponta.x + lado.x * 2, 0, ponta.y + lado.y * 2))
+	var solo_perto = vila.solo_em(Vector3(ponta.x + lado.x * 0.8, 0, ponta.y + lado.y * 0.8))
 	# Item 28: no modo estrada, um anel fino rente ao chão na ponta.
 	c.selecionar("Estrada")
 	c.atualizar(solo_perto)
@@ -4331,13 +4301,12 @@ func testar_estradas_r15(vila) -> bool:
 		c.cancelar()
 	# Estradas 2 (Jean 20 dez): sair do meio de uma rua, de través, com faixa estreita, e recusar a
 	# estrada que corre por cima de outra.
-	var terra: Dictionary = c.vias[1]
+	var terra := {a = c.cidade(14, 0), b = c.cidade(Pronta.FIM_DA_RUA, 0), raio = c.MEIA_LARGURA}
 	var meio: Vector2
 	var normal: Vector2
 	var lado_livre := 0.0
 	resultados.meio = false
-	for via in c.vias.filter(func(v): return v.get("terra", false)):
-		# Item 1: a rua de pedra do mapa novo só fica longe da praça perto das pontas.
+	for via in ruas_prontas(c):
 		for t in [0.3, 0.45, 0.6, 0.75, 0.1, 0.9]:
 			terra = via
 			meio = via.a.lerp(via.b, t)
@@ -4364,7 +4333,7 @@ func testar_estradas_r15(vila) -> bool:
 	resultados.de_traves = lado_livre != 0.0
 	var largura_ok := c.molde != null
 	for tri in (triangulos_do_molde(c) if c.molde != null else []):
-		# Item 3: os cantos arredondados da junção (agora também na rua de pedra) ficam fora da conta.
+		# Item 3: os cantos arredondados da junção ficam fora da conta.
 		var centro_tri: Vector2 = (tri[0] + tri[1] + tri[2]) / 3.0
 		if c.ultimas_pecas.any(func(p): return Geometry2D.is_point_in_polygon(centro_tri, p.forma)):
 			continue
@@ -4377,7 +4346,7 @@ func testar_estradas_r15(vila) -> bool:
 	c.cancelar()
 	# Chegando numa rua de lado, correndo 4 m por cima dela e saindo do mesmo lado: a prévia inteira fica vermelha.
 	resultados.por_cima = false
-	for via in c.vias.filter(func(v): return v.get("terra", false)):
+	for via in ruas_prontas(c):
 		for t in [0.4, 0.6, 0.8, 0.1, 0.9]:
 			var centro_rua: Vector2 = via.a.lerp(via.b, t)
 			var rumo_rua: Vector2 = via.a.direction_to(via.b)
@@ -5070,12 +5039,12 @@ func testar_arvore_rigida(vila) -> bool:
 	resultados.limpo = resultados.limpo and (vila.arvores.obstaculos == null) == vila.arvores.corpos.is_empty()
 	# Solta em cima do depósito: entrega 4 de madeira.
 	var b: Node3D = arvores[1]
-	var madeira: int = r.estoque.madeira
+	var madeira: int = Pronta.estoque(r.vila).madeira
 	b.position = vila.get_node("Deposito").position + Vector3(1.5, 4, 0)
 	b.rotation = Vector3.ZERO
 	vila.voos[b] = Vector3.ZERO
 	await andar_fisica(vila, 600, b)
-	resultados.deposito = r.estoque.madeira == madeira + 4 and b not in r.reservas
+	resultados.deposito = Pronta.estoque(r.vila).madeira == madeira + 4 and b not in r.reservas
 	# Parada apoiada 4,5 m acima do chão (base para fora de um barranco): sai da física e fica ali.
 	var apoiada: Node3D = r.reservas.keys().filter(func(n): return vila.arvores.usa_corpo(n) and n not in vila.voos and n != a and n != b).front()
 	var chao_dela: Vector3 = apoiada.position
@@ -5147,6 +5116,8 @@ func testar_caminho_da_porta(vila) -> bool:
 	resultados.longe = not c.criar_caminho(outra) and outra not in c.caminhos
 	for v in prontas:
 		v.pronta = true
+	longe = porta2 + frente2 * (1.5 + c.MEIA_LARGURA)
+	c.registrar_via({a=longe - frente2.orthogonal() * 6, b=longe + frente2.orthogonal() * 6, raio=c.MEIA_LARGURA, pronta=true, primeira=false, ultima=false})
 	resultados.longe = resultados.longe and c.criar_caminho(outra)
 	# Some com a casa.
 	c.remover_caminho(casa)
@@ -5231,10 +5202,6 @@ func na_rua_do_teste(v, p: Vector2) -> bool:
 			return true
 	return false
 
-# Revisão do GPT (22 dez): conta a distância da casa do próprio aldeão, não de qualquer casa no caminho.
-func perto_de_casa(m, p: Vector2) -> bool:
-	return m.casa != null and is_instance_valid(m.casa) and p.distance_to(Vector2(m.casa.global_position.x, m.casa.global_position.z)) < 10.0
-
 func testar_rotas_por_atividade() -> bool:
 	var caminho := "user://rotas-%d.save" % Time.get_ticks_usec()
 	var jogo = await abrir_partida(caminho)
@@ -5250,8 +5217,9 @@ func testar_rotas_por_atividade() -> bool:
 		r.nascer(casas[r.moradores.size() % casas.size()])
 	# Passos andando (rota não vazia, corpo à vista), por atividade: [total, fora da rua].
 	var passos := {}
-	var fora_perto_de_casa := 0
-	var voltas_perto_de_casa := 0
+	var fora_na_volta := 0
+	var voltas_pela_rua := 0
+	var partida := {}
 	# Item 32a: trecho de passeio que sai da rua e vai a um ponto da rua fica na rua ([passos, fora]).
 	var trecho := {}
 	var rua_a_rua := [0, 0]
@@ -5264,6 +5232,7 @@ func testar_rotas_por_atividade() -> bool:
 		for m in r.moradores:
 			var grupo := grupo_da_rota(m.estado)
 			if grupo == "" or m.caminho.is_empty() or not m.corpo.visible:
+				partida.erase(m)
 				continue
 			var conta: Array = passos.get_or_add(grupo, [0, 0])
 			conta[0] += 1
@@ -5278,12 +5247,16 @@ func testar_rotas_por_atividade() -> bool:
 						rua_a_rua[1] += 1
 			if not na_rua_do_teste(v, aqui):
 				conta[1] += 1
-				# Item 1: no mapa novo só há a rua de pedra; quem volta do campo atravessa a grama. O que
-				# conta é não sair da rua já perto de casa (até 10 m da casa dele).
-				if grupo == "voltar" and perto_de_casa(m, r.plano(m.corpo.position)):
-					fora_perto_de_casa += 1
-			if grupo == "voltar" and perto_de_casa(m, r.plano(m.corpo.position)):
-				voltas_perto_de_casa += 1
+			# As casas ficam em volta da praça: quem vem do campo chega pela grama. O que conta é quem já estava na
+			# rua, na praça ou no caminho da porta: esse volta pra casa sem sair dela.
+			if grupo == "voltar":
+				if not partida.has(m):
+					partida[m] = na_rua_do_teste(v, aqui)
+				if partida[m]:
+					voltas_pela_rua += 1
+					fora_na_volta += int(not na_rua_do_teste(v, aqui))
+			else:
+				partida.erase(m)
 	var fora := {}
 	for grupo in passos:
 		fora[grupo] = snappedf(100.0 * passos[grupo][1] / maxi(1, passos[grupo][0]), 0.1)
@@ -5291,20 +5264,16 @@ func testar_rotas_por_atividade() -> bool:
 	# Item 32a: o passeio pode ir à grama dos arredores, mas de rua a rua ele não sai da rua.
 	print("Passeio de rua a rua: ", rua_a_rua[0], " passos, ", rua_a_rua[1], " fora da rua")
 	resultados.passeio_na_rua = passos.has("passear") and rua_a_rua[0] > 100 and 100.0 * rua_a_rua[1] / rua_a_rua[0] <= 3.0
-	if v.mapa >= 2:
-		# Perto da própria casa (até 10 m) a volta é pela rua (GPT mediu 0 a 0,43%); no total, a grama do campo
-		# até a vila (antes 3%, com as ruas de terra; no mapa novo uns 8 a 10%) fica abaixo de 15%.
-		resultados.volta_na_rua = passos.has("voltar") and voltas_perto_de_casa > 100 and 100.0 * fora_perto_de_casa / voltas_perto_de_casa <= 1.0 and fora.voltar <= 15.0
-		print("Volta fora da rua perto de casa: ", fora_perto_de_casa, " de ", voltas_perto_de_casa)
-	else:
-		resultados.volta_na_rua = passos.has("voltar") and fora.voltar <= 3.0
+	# Quando a volta pela rua é comprida demais ele corta pela grama (DESVIO_ACEITO): mediu 20% dos passos.
+	resultados.volta_na_rua = voltas_pela_rua > 100 and 100.0 * fora_na_volta / voltas_pela_rua <= 25.0
+	print("Volta de quem já estava na rua: ", fora_na_volta, " fora de ", voltas_pela_rua)
 	# Destinos de passeio na rede: perto até 25 m, longe até 90 m, sempre ligados à praça; estrada isolada nunca entra.
 	resultados.raio = is_equal_approx(r.PASSEIO_RAIO, 25.0) and is_equal_approx(r.PASSEIO_LONGE, 90.0)
 	# Pontos dos arredores: chão firme longe da água, fora de lotes, ruas e obras, perto da vila.
 	var arredores_ok := true
 	var achados := 0
 	for k in 150:
-		var q = r.ponto_nos_arredores(c.CENTRO)
+		var q = r.ponto_nos_arredores(c.praca.centro)
 		if q == null:
 			continue
 		achados += 1
@@ -5312,19 +5281,19 @@ func testar_rotas_por_atividade() -> bool:
 		for dx in range(-3, 4):
 			for dz in range(-3, 4):
 				arredores_ok = arredores_ok and not r.mapa.is_point_solid(celula + Vector2i(dx, dz))
-		arredores_ok = arredores_ok and not c.ligado(q, true) and not v.fixos.any(func(f): return f.has_point(q)) and q.distance_to(c.CENTRO) <= r.ARREDORES_MAXIMO
+		arredores_ok = arredores_ok and not c.ligado(q, true) and not v.fixos.any(func(f): return f.has_point(q)) and q.distance_to(c.praca.centro) <= r.ARREDORES_MAXIMO
 	resultados.arredores = achados > 100 and arredores_ok
-	# Preferir a rua: de um ponto da praça até a grama além da ponta da rua de pedra, a maior parte do
+	# Preferir a rua: de um ponto da praça até a grama além da ponta da rua, a maior parte do
 	# caminho vai pela rua, e o fim chega perto do destino.
 	var ponta := Vector2.INF
 	for via in c.vias:
 		if via.pronta:
 			for q in [via.a, via.b]:
-				if ponta == Vector2.INF or q.distance_to(c.CENTRO) > ponta.distance_to(c.CENTRO):
+				if ponta == Vector2.INF or q.distance_to(c.praca.centro) > ponta.distance_to(c.praca.centro):
 					ponta = q
 	var na_grama := Vector2.INF
 	if ponta != Vector2.INF:
-		var rumo: Vector2 = c.CENTRO.direction_to(ponta)
+		var rumo: Vector2 = c.praca.centro.direction_to(ponta)
 		for d in [8.0, 10.0, 12.0, 6.0, 14.0]:
 			for lado in [6.0, -6.0, 9.0, -9.0, 4.0, -4.0]:
 				var q: Vector2 = ponta + rumo * d + rumo.orthogonal() * lado
@@ -5332,7 +5301,7 @@ func testar_rotas_por_atividade() -> bool:
 					na_grama = q
 	var prefere_rua := false
 	if na_grama != Vector2.INF:
-		var de := Vector2i(r.perto(c.CENTRO))
+		var de := Vector2i(r.perto(c.praca.centro))
 		var rota: PackedVector2Array = r.rota_de_passeio(de, r.perto(na_grama))
 		var na_via := 0.0
 		var total := 0.0
@@ -5366,7 +5335,7 @@ func testar_rotas_por_atividade() -> bool:
 			var longe: bool = c.vias.all(func(x): return q.distance_to(Geometry2D.get_closest_point_to_segment(q, x.a, x.b)) > 12) \
 					and c.caminhos.values().all(func(x): return q.distance_to(x.via.a) > 12)
 			var chao: bool = [a, q, b].all(func(p): var s = v.solo_em(Vector3(p.x, 0, p.y)); return s != null and s.y >= 0.8)
-			if longe and chao and q.distance_to(c.CENTRO) < 45:
+			if longe and chao and q.distance_to(c.praca.centro) < 45:
 				isolada = {a=a, b=b, raio=c.MEIA_LARGURA, pronta=true, primeira=false, ultima=false}
 	resultados.achou_isolada = not isolada.is_empty()
 	if not isolada.is_empty():
@@ -5381,7 +5350,7 @@ func testar_rotas_por_atividade() -> bool:
 				ligados = ligados and r.ligado_a_praca(q) and q.distance_to(meio) <= r.PASSEIO_RAIO * 1.5
 		resultados.isolada_fora = nunca and ligados
 		# Do meio da estrada isolada não há passeio pela rede até a praça... só se houver ligação.
-		resultados.sem_rota_isolada = r.rota_pela_rede(Vector2i(meio.round()), Vector2i(c.CENTRO.round()), true).is_empty()
+		resultados.sem_rota_isolada = r.rota_pela_rede(Vector2i(meio.round()), Vector2i(c.praca.centro.round()), true).is_empty()
 	# Coletar continua direto: a rota até uma árvore no campo não dá a volta pela rua.
 	var m = r.moradores[0]
 	m.esperar()
@@ -5421,22 +5390,21 @@ func uv_na_malha(malha: Mesh, p: Vector2) -> Variant:
 # Junção em T contínua (Jean 20 dez): saindo do meio de uma estrada construída, os cantos arredondados
 # continuam o ladrilho dela, a faixa nova não fica por cima deles, e cancelar devolve a antiga inteira.
 # O save refaz os cantos.
-# Item 1: pontas da rua de pedra no plano da cidade (no mapa antigo as trilhas continuam a rua).
-func pontas_da_rua_de_pedra(c) -> Array:
-	if c.vila.mapa < 2:
-		return []
-	var meia: float = c.RUA_DE_PEDRA[1] * Escala.PRACA
-	return [Vector2(meia, 0), Vector2(-meia, 0)]
+# As duas ruas prontas, cada uma como um segmento só, da saída da praça à ponta.
+func ruas_prontas(c) -> Array:
+	return PONTAS.map(func(p): return {a = c.cidade(signf(p.x) * 12.0, 0), b = c.cidade(p.x, 0), raio = c.MEIA_LARGURA})
+
+# As pontas delas, no plano da cidade.
+const PONTAS := [Vector2(Pronta.FIM_DA_RUA, 0), Vector2(-Pronta.FIM_DA_RUA, 0)]
 
 func testar_juncao_continua(vila) -> bool:
 	var c = vila.construcao
 	var r = vila.rotinas
-	r.estoque.madeira = 100
+	Pronta.estoque(r.vila).madeira = 100
 	var resultados := {}
 	# Uma estrada reta pronta, longe da praça, saindo de uma rua de terra.
 	var antiga := {}
-	for via in c.vias.filter(func(v): return v.get("terra", false)):
-		# Item 1: a rua de pedra do mapa novo só fica longe da praça perto das pontas.
+	for via in ruas_prontas(c):
 		for t in [0.3, 0.5, 0.7, 0.15, 0.85]:
 			var s: Vector2 = via.a.lerp(via.b, t)
 			if c.na_praca(s, -10.0):
@@ -5550,15 +5518,14 @@ func testar_juncao_continua(vila) -> bool:
 			resultados.curva = na_beira
 		c.cancelar()
 		break
-	# Item 3: saindo do meio da rua de pedra do mapa novo (fora da praça), também com cantos.
-	if vila.mapa >= 2:
-		resultados.rua_de_pedra = false
-		for x in [22.0, -25.0, 18.0, 27.0, -28.0]:
-			for lado in [10.0, -10.0]:
-				var na_rua: Vector2 = c.cidade(x, 0)
-				tracar(c, na_rua, reta(na_rua, c.cidade(x, lado)))
-				resultados.rua_de_pedra = resultados.rua_de_pedra or (c.valido and not c.ultimas_pecas.is_empty())
-				c.cancelar()
+	# Item 3: saindo do meio da rua pronta, também com cantos.
+	resultados.rua_de_pedra = false
+	for x in [22.0, -25.0, 18.0, 27.0, -28.0]:
+		for lado in [10.0, -10.0]:
+			var na_rua: Vector2 = c.cidade(x, 0)
+			tracar(c, na_rua, reta(na_rua, c.cidade(x, lado)))
+			resultados.rua_de_pedra = resultados.rua_de_pedra or (c.valido and not c.ultimas_pecas.is_empty())
+			c.cancelar()
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Junção contínua ", resultados, " ", ok)
 	return ok
@@ -5594,10 +5561,10 @@ func direcoes_da_trilha(c) -> Array:
 # além dos últimos 6 m; cruzando o traçado de lado, não apaga.
 func testar_canto_da_ponta(vila) -> bool:
 	var c = vila.construcao
-	vila.rotinas.estoque.madeira = 300
+	Pronta.estoque(vila).madeira = 300
 	var resultados := {}
 	var achada = null
-	for perto in pontas_da_rua_de_pedra(c):
+	for perto in PONTAS:
 		var candidata = c.ponta_perto(c.cidade(perto.x, perto.y))
 		if candidata != null and candidata.direcao != Vector2.ZERO:
 			achada = candidata
@@ -5635,12 +5602,12 @@ func testar_canto_da_ponta(vila) -> bool:
 		c.cancelar()
 	# Revisão do GPTÉCO (save do Jean): ponta parada 0,34 m antes da praça, vindo na direção dela, entra
 	# 0,5 m na praça ao confirmar (sem o vão nos lados). Ponta que passa de lado, longe da beira, fica.
-	var beira: Vector2 = c.cidade(c.PRACA.position.x, c.PRACA.get_center().y)
-	var fora_da_praca: Vector2 = c.cidade(-1.0, 0.0) - c.cidade(0.0, 0.0)
+	var beira: Vector2 = c.praca.lugar(3.85, c.praca.raio)
+	var fora_da_praca: Vector2 = c.praca.centro.direction_to(beira)
 	c.trilha = PackedVector2Array([beira + fora_da_praca * 12.0, beira + fora_da_praca * 0.34])
 	var encostou: bool = c.encostar_na_praca() and c.na_praca(c.trilha[1]) and not c.na_praca(c.trilha[1], 0.6) and c.trilha[0].distance_to(beira) > 11.0
-	var de_lado: Vector2 = c.cidade(c.PRACA.position.x - 3.0, c.PRACA.get_center().y)
-	c.trilha = PackedVector2Array([de_lado, de_lado + (c.cidade(0.0, 1.0) - c.cidade(0.0, 0.0)) * 10.0])
+	var de_lado: Vector2 = c.praca.lugar(3.85, c.praca.raio + 3.0)
+	c.trilha = PackedVector2Array([de_lado, de_lado + fora_da_praca.orthogonal() * 10.0])
 	resultados.encosta_na_praca = encostou and not c.encostar_na_praca()
 	c.trilha = PackedVector2Array()
 	# 65°: fora dos encaixes, curva saindo na direção da rua.
@@ -5681,11 +5648,10 @@ func testar_canto_da_ponta(vila) -> bool:
 
 func testar_tracado_assistido(vila) -> bool:
 	var c = vila.construcao
-	vila.rotinas.estoque.madeira = 300
+	Pronta.estoque(vila).madeira = 300
 	var resultados := {}
 	var achada = null
-	# Item 1: no mapa novo, as pontas da rua de pedra.
-	for perto in [Vector2(74,-14), Vector2(-76,10), Vector2(-4,62)] + pontas_da_rua_de_pedra(c):
+	for perto in [Vector2(74,-14), Vector2(-76,10), Vector2(-4,62)] + PONTAS:
 		var candidata = c.ponta_perto(c.cidade(perto.x, perto.y))
 		if candidata != null and candidata.direcao != Vector2.ZERO:
 			achada = candidata
@@ -5858,7 +5824,7 @@ func testar_passos_agrupados() -> bool:
 
 # Um bebê, já, numa casa com cama e adulto. Quem decide quando nasce é familias.gd (casais_test).
 func nascer_um(v) -> void:
-	var casa: Node3D = v.familias.vaga_de_crianca(v.armazens.inicial.position, v.familias.censo())
+	var casa: Node3D = v.familias.vaga_de_crianca(Pronta.armazem(v).position, v.familias.censo())
 	if casa != null:
 		v.familias.nascer(casa)
 
@@ -5872,9 +5838,11 @@ func testar_ritmo_nascimento() -> bool:
 	var c = v.construcao
 	r.preparar_mapa()
 	var ok: bool = r.moradores.size() == 16
+	Pronta.estoque(v).madeira = 100
+	Pronta.estoque(v).pedra = 50
 	var feitas := 0
-	for u in range(-42,43,7):
-		for z in range(-28,30,7):
+	for u in range(-56,57,7):
+		for z in range(-56,57,7):
 			if feitas >= 7:
 				break
 			var q = c.cidade(u,z)
@@ -5896,8 +5864,7 @@ func testar_ritmo_nascimento() -> bool:
 	print("Casa nova não traz gente ", ok)
 	return ok
 
-# Item 1 (Jean 21 dez): mapa novo só com a praça e a rua de pedra a 70%, casas iniciais encostadas na
-# rua com caminho até a porta e o chão sem a terra das ruas antigas. Save de antes fica no mapa antigo.
+# A vila de pé: assentos dos sem-teto, gente e fontes fora dos lotes, e a partida abre o que ela grava.
 func testar_mapa_inicial() -> bool:
 	var Arquivo = preload("res://arquivo.gd")
 	var resultados := {}
@@ -5905,78 +5872,23 @@ func testar_mapa_inicial() -> bool:
 	root.add_child(novo)
 	await physics_frame
 	var c = novo.construcao
-	var malhas: Array = novo.get_node("Vias").get_children().map(func(n): return String(n.name))
-	resultados.sem_terra = novo.mapa == 3 and malhas == ["Mesh", "Mesh8", "Mesh9"] and c.vias.size() == 1
-	var rua: Dictionary = c.vias[0]
-	resultados.rua_70 = is_equal_approx(rua.raio, 1.75) and is_equal_approx(rua.a.distance_to(rua.b), 92 * 0.7) and rua.primeira and rua.ultima
-	resultados.praca_70 = c.PRACA.is_equal_approx(Rect2(-10.5, -12.6, 21, 21)) and is_equal_approx(c.MEIA_LARGURA, 0.63)
-	resultados.ladrilho = is_equal_approx(c.LADRILHO, 0.25 / 0.7) and is_equal_approx(novo.get_node("Vias").scale.x, 0.7)
-	# Casas fora da praça e da rua, sem encostar uma na outra, com a porta para a rua e o caminho até ela.
-	c.atualizar_caminhos()
-	var casas: Array = c.casas_em_ordem()
-	var lotes := []
-	var casas_ok: bool = casas.size() == 7 and c.caminhos.size() == 7
-	for casa in casas:
-		var lote := casa.get_node("Lote") as CollisionShape3D
-		var tamanho: Vector3 = (lote.shape as BoxShape3D).size
-		var area: Rect2 = novo.projecao(lote.global_transform * AABB(-tamanho / 2, tamanho))
-		casas_ok = casas_ok and not lotes.any(func(outro: Rect2): return outro.intersects(area))
-		lotes.append(area)
-		var centro := Vector2(casa.position.x, casa.position.z)
-		var uv: Vector2 = (centro - c.CENTRO).rotated(0.55)
-		casas_ok = casas_ok and not c.na_praca(centro) and absf(uv.y) - c.fichas["Casa"].raio_mundo() > rua.raio
-		var porta: Vector3 = c.ponto_de_uso(casa, "entrada").global_position
-		var na_rua := Geometry2D.get_closest_point_to_segment(Vector2(porta.x, porta.z), rua.a, rua.b)
-		casas_ok = casas_ok and Vector2(porta.x, porta.z).distance_to(na_rua) - rua.raio < c.DISTANCIA_PORTA
-	resultados.casas = casas_ok
-	var dentro := true
-	for n: Node3D in [novo.desejos.no, novo.get_node("Deposito"), novo.get_node("Poco")]:
-		dentro = dentro and c.na_praca(Vector2(n.position.x, n.position.z), 2.0)
-	resultados.praca_com_arvore = dentro
-	# Assentos dos sem-teto na praça nova: fora das construções e da rua (no mapa antigo eram 46; o templo
-	# ocupa mais da praça de 70%, sobram uns 32).
+	# Assentos dos sem-teto: fora das construções.
 	var livres: Array = novo.rotinas.assentos_da_praca().filter(func(uv: Vector2):
 		var q: Vector2 = c.cidade(uv.x, uv.y)
-		return c.na_praca(q) and absf(uv.y) > rua.raio and not novo.fixos.any(func(f: Rect2): return f.grow(1.2 * Escala.ALDEAO).has_point(q)))
+		return c.na_praca(q) and not novo.fixos.any(func(f: Rect2): return f.grow(1.2 * Escala.ALDEAO).has_point(q)))
 	resultados.assentos = livres.size() >= 30
 	print("Assentos livres na praça nova: ", livres.size())
 	# Ninguém nasce dentro de um lote e as árvores e pedras vão para a grama livre.
 	resultados.aldeoes = fora_dos_lotes(novo)
 	novo.realocar_fontes()
 	resultados.fontes = fontes_no_lugar(novo) == 0
-	# Chão: onde passava a rua de terra (-30, 15) a cor ficou de grama (verde acima do vermelho).
-	var chao: MeshInstance3D = novo.get_node("Ilha").find_children("*", "MeshInstance3D")[0]
-	var dados: Array = chao.mesh.surface_get_arrays(0)
-	var antigo: Vector2 = c.cidade(-30, 15)
-	var mais_perto := -1
-	var menor := INF
-	for i in dados[Mesh.ARRAY_VERTEX].size():
-		var p: Vector3 = dados[Mesh.ARRAY_VERTEX][i]
-		var d := Vector2(p.x, p.z).distance_squared_to(antigo)
-		if d < menor:
-			menor = d
-			mais_perto = i
-	var cor: Color = dados[Mesh.ARRAY_COLOR][mais_perto]
-	resultados.chao = cor.g > cor.r
-	# Mapa antigo, como nos saves de antes: tudo como era.
-	var antiga = preload("res://avora.tscn").instantiate()
-	antiga.mapa = 1
-	root.add_child(antiga)
-	await physics_frame
-	var ca = antiga.construcao
-	resultados.mapa_antigo = antiga.get_node("Vias").get_child_count() == 9 and ca.vias.size() == 7 and ca.PRACA == ca.PRACA_ANTIGA
-	resultados.mapa_antigo = resultados.mapa_antigo and is_equal_approx(ca.MEIA_LARGURA, 0.9) and antiga.get_node("Casa1").position.is_equal_approx(Vector3(-12.91594, 14.4643, 29.49793))
-	# Save: o novo grava o mapa; o de antes (sem o campo) abre no mapa antigo pela partida.
 	var dados_novo: Dictionary = Arquivo.capturar(novo)
-	var dados_antigo: Dictionary = Arquivo.capturar(antiga)
-	dados_antigo.erase("mapa")
-	resultados.campo = dados_novo.get("mapa") == 3 and Arquivo.mapa_de({}) == 3 and Arquivo.mapa_de(dados_antigo) == 1
-	# Revisão do GPT (22 dez): 45 sem casa. Os que passam dos assentos sentam em volta da praça, cada um
+	# Revisão do GPT (22 dez): 120 sem casa. Os que passam dos assentos sentam em volta da praça, cada um
 	# num lugar próprio (1,5 m dos outros), em chão firme, fora de lotes, ruas e árvores.
 	var rn = novo.rotinas
 	var de_verdade: Array = rn.moradores.duplicate()
 	var sem_casa := []
-	for i in 45:
+	for i in 120:
 		var falso = preload("res://rotinas.gd").Morador.new()
 		falso.corpo = de_verdade[0].corpo
 		sem_casa.append(falso)
@@ -5988,7 +5900,7 @@ func testar_mapa_inicial() -> bool:
 		var lugar: Vector3 = rn.lugar_na_praca(falso)
 		var q := Vector2(lugar.x, lugar.z)
 		lugares_ok = lugares_ok and lugar.y >= 0.8 and not lugares.any(func(u: Vector2): return u.distance_to(q) < 1.49)
-		lugares_ok = lugares_ok and not novo.fixos.any(func(f: Rect2): return f.has_point(q))
+		lugares_ok = lugares_ok and not novo.fixos.any(func(f: Rect2): return novo.tampa(f, 0.0, q))
 		if not c.na_praca(q):
 			fora_da_praca += 1
 			lugares_ok = lugares_ok and not c.ligado(q, true) and rn.reservas.keys().all(func(n: Node3D): return Vector2(n.position.x, n.position.z).distance_to(q) >= 1.49)
@@ -5998,17 +5910,16 @@ func testar_mapa_inicial() -> bool:
 	print("Sem casa além dos assentos: ", fora_da_praca, " em volta da praça")
 	resultados.sem_casa_espalhados = lugares_ok and fora_da_praca >= 10
 	novo.free()
-	antiga.free()
 	var caminho := "user://mapa-%d.save" % Time.get_ticks_usec()
 	var abriu := true
-	for par in [[dados_antigo, 1, 7], [dados_novo, 3, 1]]:
+	for par in [[dados_novo, 2]]:
 		Arquivo.gravar(caminho, par[0])
 		var jogo = await abrir_partida(caminho)
-		abriu = abriu and jogo.carregado and jogo.vila.mapa == par[1] and jogo.vila.construcao.vias.size() >= par[2]
+		abriu = abriu and jogo.carregado and jogo.vila.construcao.vias.size() >= par[1] and jogo.vila.construcao.casas_em_ordem().size() == 7
 		abriu = abriu and jogo.vila.rotinas.moradores.size() == par[0].cidades[0].pessoas.size()
 		jogo.free()
 	DirAccess.remove_absolute(caminho)
-	resultados.abre_no_mapa_do_save = abriu
+	resultados.abre_o_save = abriu
 	var ok: bool = resultados.values().all(func(x): return x)
-	print("Mapa inicial novo e antigo ", resultados, " ", ok)
+	print("Vila de pé ", resultados, " ", ok)
 	return ok

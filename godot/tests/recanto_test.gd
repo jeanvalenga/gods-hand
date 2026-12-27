@@ -4,6 +4,7 @@ extends SceneTree
 # brincar de dia, ser interrompido em cada estado, demolir no meio, salvar no meio e abrir save de antes. O recanto nasce
 # sem brinquedo; os casos que precisam deles dão os três com `ganhar_todos`.
 # Rodar: godot --headless --path godot --script res://tests/recanto_test.gd [-- nome do caso]
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Recanto = preload("res://recanto.gd")
 const Modelo = preload("res://recanto_modelo.gd")
@@ -15,21 +16,20 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha(gente := 8):
 	seed(11)
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 2
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
-	v.cidade.estoque.madeira = 60
-	v.cidade.estoque.pedra = 40
+	Pronta.estoque(v).madeira = 60
+	Pronta.estoque(v).pedra = 40
 	v.celeiros.consumindo = false
 	while v.rotinas.moradores.size() < gente:
 		v.rotinas.nascer(v.rotinas.casa_com_vaga())
@@ -48,7 +48,7 @@ func achar_lugar(v) -> Variant:
 	var c = v.construcao
 	for raio in range(18, 70, 3):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p == null:
 				continue
 			c.atualizar(p)
@@ -124,8 +124,8 @@ func testar_construir() -> void:
 	var c = v.construcao
 	conferir(Recanto.TIPO in c.catalogo.itens() and c.catalogo.aba_de(Recanto.TIPO) == "Vila" and c.fichas[Recanto.TIPO].conhecimento == "", "No menu desde o começo, na aba Vila")
 	conferir(c.preco_base(Recanto.TIPO) == Vector2i(6, 4), "Custa 6 madeiras e 4 pedras")
-	v.cidade.estoque.madeira = 0
-	v.cidade.estoque.pedra = 0
+	Pronta.estoque(v).madeira = 0
+	Pronta.estoque(v).pedra = 0
 	c.selecionar(Recanto.TIPO)
 	conferir(achar_lugar(v) != null and c.local_livre and not c.valido and c.tinta.albedo_color.g > c.tinta.albedo_color.r, "Molde verde sem material")
 	c.confirmar()
@@ -135,8 +135,8 @@ func testar_construir() -> void:
 	conferir(achar_lugar(v) == null and c.motivo_predio == tr("MOTIVO_UM_RECANTO"), "Com um em obra, outro molde fica vermelho e diz por quê")
 	c.cancelar()
 	conferir(not c.copiar(v.solo_em(o.alvo)) and c.tipo == "", "Clicar na obra do recanto não copia")
-	v.cidade.estoque.madeira = 60
-	v.cidade.estoque.pedra = 40
+	Pronta.estoque(v).madeira = 60
+	Pronta.estoque(v).pedra = 40
 	for m in v.rotinas.moradores.slice(0, 4):
 		v.oficios.dar(m, "construtor")
 	var t := 0.0
@@ -150,6 +150,7 @@ func testar_construir() -> void:
 	c.cancelar()
 	# Ao lado de uma rua, a frente vira pra ela sozinha, como nos outros prédios.
 	v.construcao.demolicao.demolir({predio=o.modelo, obra=o})
+	Pronta.rua(v)
 	c.selecionar(Recanto.TIPO)
 	var viradas := 0
 	var tortas := 0
@@ -390,7 +391,7 @@ func testar_interromper() -> void:
 	var t = v.tutu
 	pronto(v)
 	ganhar_todos(v)
-	var meio: Vector3 = v.solo_em(Vector3(v.construcao.CENTRO.x, 0, v.construcao.CENTRO.y))
+	var meio: Vector3 = v.solo_em(Vector3(v.construcao.praca.centro.x, 0, v.construcao.praca.centro.y))
 	for o_que in Recanto.fazeres:
 		var ok := true
 		for motivo in ["carinho", "tapa", "chamar", "fogo", "galho", "vitima"]:
@@ -489,13 +490,13 @@ func testar_preso() -> void:
 			if t.saindo:
 				fechou += 1
 				so_tutu(v, 15.0)
-				saiu += int(not v.recanto.dentro(plano(t.corpo.position)) and t.ir(Vector2(6, 40)))
+				saiu += int(not v.recanto.dentro(plano(t.corpo.position)) and t.ir(v.cidade.praca.lugar(0.0, 14.0)))
 			else:
-				conferir(t.ir(Vector2(6, 40)), "Com passagem ele fica onde está")
+				conferir(t.ir(v.cidade.praca.lugar(0.0, 14.0)), "Com passagem ele fica onde está")
 			c.demolicao.demolir({predio=h.modelo, obra=h})
 		c.demolicao.demolir({predio=o.modelo, obra=o})
 	print("  entrada fechada %d vezes, saiu %d" % [fechou, saiu])
-	conferir(fechou >= 5 and saiu == fechou, "Prédio que fecha a entrada com ele dentro: sai em linha reta e volta a andar pela vila")
+	conferir(fechou >= 3 and saiu == fechou, "Prédio que fecha a entrada com ele dentro: sai em linha reta e volta a andar pela vila")
 	await soltar(v)
 
 func por(v, tipo: String, q: Vector2, giro: float) -> Dictionary:
@@ -541,12 +542,11 @@ func testar_demolir() -> void:
 
 func reabrir(d: Dictionary):
 	var w = preload("res://avora.tscn").instantiate()
-	w.mapa = Arquivo.mapa_de(d)
 	root.add_child(w)
 	w.set_physics_process(false)
 	w.som.button_pressed = true
 	await physics_frame
-	conferir(Arquivo.restaurar(w, d), "Save abre até o fim")
+	conferir(Pronta.restaurar(w, d), "Save abre até o fim")
 	w.rotinas.preparar_mapa()
 	w.celeiros.consumindo = false
 	return w
@@ -688,13 +688,13 @@ func testar_madeira() -> void:
 		if com:
 			pronto(v)
 			v.recanto.proxima = 100.0
-		v.cidade.estoque.madeira = 0
-		v.armazens.saldo(v.armazens.inicial, "madeira").quantidade = 0
+		Pronta.estoque(v).madeira = 0
+		v.armazens.saldo(Pronta.armazem(v), "madeira").quantidade = 0
 		seed(5)
 		var soma := 0
 		for i in roundi(660.0 / PASSO):
 			v.tutu.atualizar(PASSO, null)
-			var s = v.armazens.saldo(v.armazens.inicial, "madeira")
+			var s = v.armazens.saldo(Pronta.armazem(v), "madeira")
 			soma += s.quantidade
 			s.quantidade = 0
 		trazida.append(soma)

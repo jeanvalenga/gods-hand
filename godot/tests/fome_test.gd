@@ -2,6 +2,7 @@ extends SceneTree
 
 # Fase 4 · Rodada 4D: a fome. Sem comida a vila fica lenta aos poucos (75% aos 2 min, 40% aos 5 min), menos o
 # agricultor no campo; de noite não piora; volta em até 1 min; uma volta a 1× por crise; ninguém morre; vai no save.
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Campos = preload("res://campos.gd")
 const Celeiros = preload("res://celeiros.gd")
@@ -14,35 +15,34 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha(gente := 16):
 	seed(7)
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 2
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
-	v.cidade.estoque.madeira = 100
-	v.cidade.estoque.pedra = 50
+	Pronta.estoque(v).madeira = 100
+	Pronta.estoque(v).pedra = 50
 	while v.rotinas.moradores.size() < gente:
 		v.rotinas.nascer(v.construcao.casas_em_ordem()[0])
 	v.ciclo.hora = v.ciclo.INICIO
 	return v
 
 func comida(v, qtd: int) -> void:
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = qtd
+	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = qtd
 
 func erguer(v, tipo: String) -> Dictionary:
 	var c = v.construcao
 	c.selecionar(tipo)
 	for raio in range(14, 110, 3):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p == null:
 				continue
 			c.atualizar(p)
@@ -279,14 +279,11 @@ func testar_save() -> void:
 	conferir(Arquivo.gravar(CAMINHO, Arquivo.capturar(v)), "Grava com fome")
 	var lido := Arquivo.ler(CAMINHO)
 	var w = await ilha(0)
-	conferir(not lido.is_empty() and Arquivo.restaurar(w, lido) and perto_de(w.celeiros.fome, 150.0) and w.celeiros.crise, "Carrega com a mesma fome, na mesma crise")
+	conferir(not lido.is_empty() and Pronta.restaurar(w, lido) and perto_de(w.celeiros.fome, 150.0) and w.celeiros.crise, "Carrega com a mesma fome, na mesma crise")
 	w.definir_ritmo(3)
 	w.celeiros.comer(1.0)
 	conferir(w.ritmo == 3, "Continuar a partida não volta a 1× na mesma crise")
 	w.definir_ritmo(1)
-	Arquivo.cidade_do_jogador(lido).erase("fome")
-	conferir(Arquivo.gravar(CAMINHO, lido) and not Arquivo.ler(CAMINHO).is_empty(), "Save de antes da 4D abre")
-	conferir(Arquivo.restaurar(w, lido) and w.celeiros.fome == 0.0 and not w.celeiros.crise, "E começa sem fome")
 	for ruim in [1, {}, {tempo = -1.0, crise = true}, {tempo = 301.0, crise = true}, {tempo = NAN, crise = true}, {tempo = 10, crise = true}, {tempo = 10.0, crise = 1}]:
 		var d := Arquivo.capturar(v)
 		Arquivo.cidade_do_jogador(d).fome = ruim

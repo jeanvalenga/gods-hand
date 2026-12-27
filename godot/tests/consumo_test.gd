@@ -3,6 +3,7 @@ extends SceneTree
 # Fase 3 · Rodada 3E: a vila come do celeiro (0,25 por morador por minuto, a cada 5 s, do mais cheio),
 # os minutos de comida, o aviso amarelo e o vermelho, e o primeiro campo da partida, que nasce verde uma
 # vez só (demolir, refazer, copiar ou carregar o save não dá outro).
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Campos = preload("res://campos.gd")
 const Celeiros = preload("res://celeiros.gd")
@@ -14,21 +15,20 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha(gente := 16):
 	seed(7)
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 2
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
-	v.cidade.estoque.madeira = 100
-	v.cidade.estoque.pedra = 50
+	Pronta.estoque(v).madeira = 100
+	Pronta.estoque(v).pedra = 50
 	povoar(v, gente)
 	return v
 
@@ -40,14 +40,14 @@ func povoar(v, gente: int) -> void:
 		v.oficios.dar(m, "agricultor")
 
 func comida(v, qtd: int) -> void:
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = qtd
+	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = qtd
 
 func comecar(v, tipo := "Campo") -> Dictionary:
 	var c = v.construcao
 	c.selecionar(tipo)
 	for raio in range(14, 110, 3):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p == null:
 				continue
 			c.atualizar(p)
@@ -68,7 +68,7 @@ func recarregar(v):
 	var lido := Arquivo.ler(CAMINHO)
 	conferir(not lido.is_empty(), "Lê o que gravou")
 	var w = await ilha(0)
-	conferir(Arquivo.restaurar(w, lido), "Restaura")
+	conferir(Pronta.restaurar(w, lido), "Restaura")
 	return w
 
 func soltar(lista: Array) -> void:
@@ -116,7 +116,7 @@ func testar_consumo() -> void:
 	c.saldo(outro).quantidade = 50
 	comida(v, 20)
 	c.gastar(3)
-	conferir(c.saldo(outro).quantidade == 47 and c.saldo(c.inicial).quantidade == 20, "Come do celeiro mais cheio")
+	conferir(c.saldo(outro).quantidade == 47 and c.saldo(Pronta.celeiro(c.v)).quantidade == 20, "Come do celeiro mais cheio")
 	c.gastar(60)
 	conferir(c.total() == 7, "Passa de um celeiro para o outro (%d)" % c.total())
 	c.gastar(100)
@@ -307,25 +307,10 @@ func testar_saves() -> void:
 	var w = await recarregar(v)
 	conferir(w.celeiros.total() == 33 and w.celeiros.conta == 16 and is_equal_approx(w.celeiros.proxima_refeicao, 3.0), "Carregar volta no meio da mesma refeição")
 	conferir(w.campos.lista.size() == 1 and w.campos.lista[0].estagio == Campos.VERDE and is_equal_approx(w.campos.lista[0].tempo, 50.0), "Carregar não adianta o campo que já existe")
-	# Save de antes da 3E com campo pronto: benefício usado. Sem campo: ainda vale.
-	var antigo := Arquivo.capturar(v)
-	var cidade: Dictionary = Arquivo.cidade_do_jogador(antigo)
-	cidade.erase("campo_verde_dado")
-	cidade.erase("refeicao")
-	conferir(Arquivo.gravar(CAMINHO, antigo) and not Arquivo.ler(CAMINHO).is_empty(), "Save de antes da 3E abre")
-	var x = await ilha(0)
-	Arquivo.restaurar(x, antigo)
-	conferir(x.cidade.campo_verde_dado and x.celeiros.conta == 0 and terminar(x, comecar(x)).estagio == Campos.BROTO, "Save antigo com campo: o próximo nasce broto")
-	var y = await ilha(16)
-	var sem_campo := Arquivo.capturar(y)
-	Arquivo.cidade_do_jogador(sem_campo).erase("refeicao")
-	var z = await ilha(0)
-	Arquivo.restaurar(z, sem_campo)
-	conferir(terminar(z, comecar(z)).estagio == Campos.VERDE, "Save antigo sem campo: o primeiro nasce verde")
 	# Valores estragados não abrem.
 	for ruim in [{campo_verde_dado = 1}, {refeicao = 3}, {refeicao = {falta = 9.0, conta = 0}}, {refeicao = {falta = 1.0, conta = 48}}, {refeicao = {falta = NAN, conta = 0}}]:
 		var d := Arquivo.capturar(v)
 		Arquivo.cidade_do_jogador(d).merge(ruim, true)
 		Arquivo.gravar(CAMINHO, d)
 		conferir(Arquivo.ler(CAMINHO).is_empty(), "Recusa %s" % ruim)
-	await soltar([v, w, x, y, z])
+	await soltar([v, w])

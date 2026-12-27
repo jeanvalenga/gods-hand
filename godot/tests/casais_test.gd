@@ -3,18 +3,19 @@ extends SceneTree
 # 4C · Casais: reprodutor pela mão, par, moradia do casal, gravidez e cama guardada, parentesco, viúvo, crianças sem
 # reza, criança secreta, aviso de crescimento, o + do mural, save novo e save de antes.
 # godot --headless --path godot --script res://tests/casais_test.gd [-- testar_caso]
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Oficios = preload("res://oficios.gd")
 const DT := 0.1
 const CASOS := ["testar_comeco", "testar_soltar", "testar_parentesco", "testar_dois_e_duas", "testar_viuvo", "testar_camas",
 	"testar_descanso", "testar_separados", "testar_sem_teto", "testar_teto_de_gente", "testar_vitoria", "testar_save_do_descanso",
 	"testar_criancas_nao_rezam", "testar_secreta", "testar_secreta_na_vida", "testar_secreta_familia", "testar_secreta_espera", "testar_avisos",
-	"testar_mais", "testar_save", "testar_save_antigo"]
+	"testar_mais", "testar_save"]
 var sucesso := true
 var casos := 0
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	executar.call_deferred()
 
 func conferir(condicao: bool, nome: String) -> void:
@@ -83,11 +84,11 @@ func morar(v, m, casa: Node3D) -> void:
 
 func casa_nova(v) -> Node3D:
 	var c = v.construcao
-	v.cidade.estoque.madeira = 60
+	Pronta.estoque(v).madeira = 60
 	c.selecionar("Casa")
 	for raio in range(14, 110, 3):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p == null:
 				continue
 			c.atualizar(p)
@@ -240,13 +241,13 @@ func testar_soltar() -> void:
 	conferir(bebe.oficio == "" and bebe.par == null, "Criança solta em cima de alguém continua criança")
 	v.voos.clear()
 	# O lugar de trabalho vence: numa obra há sempre gente embaixo da mão.
-	v.cidade.estoque.madeira = 60
+	Pronta.estoque(v).madeira = 60
 	var c = v.construcao
 	c.selecionar("Casa")
 	var obra := {}
 	for raio in range(14, 90, 3):
 		for i in 24:
-			var q = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var q = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if q == null or not obra.is_empty():
 				continue
 			c.atualizar(q)
@@ -311,7 +312,7 @@ func testar_parentesco() -> void:
 	passar(v, 60.0)
 	var d: Dictionary = Arquivo.capturar(v)
 	var w = await ilha(0)
-	conferir(Arquivo.restaurar(w, d), "Abre")
+	conferir(Pronta.restaurar(w, d), "Abre")
 	var a = w.rotinas.moradores[0]
 	var b = w.rotinas.moradores[1]
 	conferir(g[5].par == null and w.familias.parentes(a, b) and [a, b].map(ids) == [g[1], g[5]].map(ids), "Com o pai morto e depois de salvar, os irmãos ainda são irmãos")
@@ -404,7 +405,7 @@ func testar_camas() -> void:
 	conferir(not v.familias.cabe(dela, v.familias.censo()[dela]) and r.texto_populacao().contains("1"), "A cama guardada não é vaga")
 	# A casa é demolida com ela grávida: o bebê nasce, com cama ou esperando uma na praça.
 	var mae = gravidas(v)[0]
-	v.construcao.demolicao.demolir({predio = dela, obra = {}})
+	v.construcao.demolicao.demolir({predio = dela, obra = v.construcao.demolicao.obra_de(dela)})
 	passar(v, 440.0)
 	conferir(mae.gravida_ate < 0.0 and criancas(v).size() >= 1 and criancas(v)[0].pais[0] == mae.id and no_limite(v), "Casa demolida: o parto acontece mesmo assim, sem passar do limite de casa nenhuma")
 	for i in 3:
@@ -578,7 +579,7 @@ func testar_vitoria() -> void:
 	v.som.button_pressed = true
 	var r = v.rotinas
 	r.preparar_mapa()
-	var mais_um := func(): r.registrar(v.criar_aldeao(v.armazens.inicial.position), null)
+	var mais_um := func(): r.registrar(v.criar_aldeao(Pronta.armazem(v).position), null)
 	while r.moradores.size() < 39:
 		mais_um.call()
 	var com := func(n: int):
@@ -606,7 +607,7 @@ func testar_vitoria() -> void:
 	await process_frame
 	casos += 1
 
-# Descanso em dobro e número de filhos sobrevivem ao save; no save antigo, valem os filhos vivos.
+# Descanso em dobro e número de filhos sobrevivem ao save.
 func testar_save_do_descanso() -> void:
 	var v = await ilha()
 	var f = v.familias
@@ -621,7 +622,7 @@ func testar_save_do_descanso() -> void:
 	v.ciclo.simulado += 7 * 60.0
 	var d := Arquivo.capturar(v)
 	var w = await ilha(0)
-	conferir(Arquivo.restaurar(w, d) and retrato(w).map(func(x): return x.slice(0, 8)) == retrato(v).map(func(x): return x.slice(0, 8)), "Descanso, dobro e filhos iguais ao abrir")
+	conferir(Pronta.restaurar(w, d) and retrato(w).map(func(x): return x.slice(0, 8)) == retrato(v).map(func(x): return x.slice(0, 8)), "Descanso, dobro e filhos iguais ao abrir")
 	var mae = w.rotinas.moradores[1]
 	var pai = w.rotinas.moradores[0]
 	mae.casa = null
@@ -630,12 +631,6 @@ func testar_save_do_descanso() -> void:
 	conferir(mae.filhos == 2 and not w.familias.pronta_para_engravidar(mae), "Aos 11 min, sem casa, ainda não")
 	w.ciclo.simulado += 61.0
 	conferir(w.familias.pronta_para_engravidar(mae), "Aos 12, sim")
-	for p in d.cidades[0].pessoas:
-		for chave in ["filhos", "espera", "pronto"]:
-			p.erase(chave)
-	var x = await ilha(0)
-	conferir(Arquivo.restaurar(x, d) and x.rotinas.moradores[1].filhos == 2 and x.rotinas.moradores[2].filhos == 0, "Save antigo: conta os filhos que ela tem na vila")
-	x.queue_free()
 	w.queue_free()
 	await fim(v)
 
@@ -711,7 +706,7 @@ func testar_secreta() -> void:
 	passar(w, 120.0)
 	var d: Dictionary = Arquivo.capturar(w)
 	var x = await ilha(0)
-	Arquivo.restaurar(x, d)
+	Pronta.restaurar(x, d)
 	passar(x, 60.0)
 	conferir(criancas(x).is_empty(), "Aberto com 2 min de espera: 1 min depois ainda não")
 	passar(x, 45.0)
@@ -774,12 +769,12 @@ func testar_secreta_espera() -> void:
 			"sem comida":
 				# Só homens, mas a vila sem comida: espera o jogador produzir.
 				so_estes(v, g.slice(0, 3))
-				v.celeiros.saldo(v.celeiros.inicial).quantidade = 0
+				v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 0
 			"sem casa":
 				var casas: Array = v.construcao.casas_em_ordem()
 				for casa in casas:
 					if casa != casas[0]:
-						v.construcao.demolicao.demolir({predio = casa, obra = {}})
+						v.construcao.demolicao.demolir({predio = casa, obra = v.construcao.demolicao.obra_de(casa)})
 			"crescendo":
 				v.familias.definir(g[3], true, 0.0)
 			"grávida":
@@ -798,7 +793,7 @@ func testar_secreta_espera() -> void:
 		passar(v, 560.0)
 		conferir(v.rotinas.moradores.size() == antes, "Vila %s: a criança secreta não vem" % caso)
 		if caso == "sem comida":
-			v.celeiros.saldo(v.celeiros.inicial).quantidade = 60
+			v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 60
 			passar(v, 35.0)
 			conferir(criancas(v).size() == 1, "Voltou a comida, vem")
 		v.queue_free()
@@ -818,11 +813,11 @@ func testar_avisos() -> void:
 	passar(v, 15.0)
 	r.atualizar_painel()
 	conferir(r.aviso.visible and r.aviso.text == tr("NASCER_FALTA_REPRODUTOR"), "Nenhum reprodutor: avisa e diz como (%s)" % r.aviso.text)
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = 0
+	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 0
 	f.conferir()
 	r.atualizar_painel()
 	conferir(not r.aviso.visible, "Sem comida, o de crescimento cala")
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = 200
+	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 200
 	v.oficios.dar(g[0], Oficios.REPRODUTOR)
 	passar(v, 30.0)
 	r.atualizar_painel()
@@ -909,14 +904,14 @@ func testar_save() -> void:
 	var d := Arquivo.ler(caminho)
 	conferir(not d.is_empty(), "Lê de volta")
 	var w = await ilha(0)
-	conferir(Arquivo.restaurar(w, d) and retrato(w) == retrato(v), "Par, pais, gravidez, recuperação e luto iguais")
+	conferir(Pronta.restaurar(w, d) and retrato(w) == retrato(v), "Par, pais, gravidez, recuperação e luto iguais")
 	conferir(w.familias.proximo == v.familias.proximo, "O próximo número também")
 	passar(v, 280.0)
 	passar(w, 280.0)
 	conferir(criancas(w).size() == 1 and criancas(v).size() == 1 and criancas(w)[0].pais == criancas(v)[0].pais, "O bebê nasce na hora certa, dos mesmos pais")
 	# Salvo logo depois do parto: não repete.
 	var x = await ilha(0)
-	Arquivo.restaurar(x, Arquivo.capturar(w))
+	Pronta.restaurar(x, Arquivo.capturar(w))
 	passar(x, 20.0)
 	conferir(criancas(x).size() == 1 and x.rotinas.moradores.size() == w.rotinas.moradores.size(), "Reabrir não repete o parto")
 	x.queue_free()
@@ -938,48 +933,10 @@ func testar_save() -> void:
 			p.erase("par")
 			break
 	x = await ilha(0)
-	conferir(Arquivo.restaurar(x, torto) and pares_certos(x), "Par só de um lado: abre sem ele")
+	conferir(Pronta.restaurar(x, torto) and pares_certos(x), "Par só de um lado: abre sem ele")
 	x.queue_free()
 	w.queue_free()
 	DirAccess.remove_absolute(caminho)
-	await fim(v)
-
-func envelhecer(d: Dictionary) -> Dictionary:
-	d.cidades[0].erase("familias")
-	for p in d.cidades[0].pessoas:
-		for chave in ["id", "pais", "par", "gravidez", "pronto", "luto"]:
-			p.erase(chave)
-		if p.oficio == "reprodutor":
-			p.oficio = ""
-	return d
-
-func testar_save_antigo() -> void:
-	var v = await ilha()
-	v.oficios.repartir()
-	for i in 5:
-		casa_nova(v)
-	andar(v, 30.0)
-	var casa: Node3D = v.construcao.casas_em_ordem()[0]
-	for i in 2:
-		v.familias.nascer(casa)
-	var d := envelhecer(Arquivo.capturar(v))
-	var w = await ilha(0)
-	conferir(Arquivo.restaurar(w, d), "Save da 4B.1 abre")
-	conferir(w.oficios.contar().reprodutor == 2 and w.oficios.contar()[""] == 4, "Dois livres viram reprodutores")
-	w.rotinas.atualizar_painel()
-	w.rotinas.mostrar_detalhe(Vector2(900, 500))
-	conferir(w.rotinas.recado.visible and w.familias.recado == tr("VIRARAM_REPRODUTORES"), "Com um recado (%s)" % w.familias.recado)
-	conferir(criancas(w).all(func(m): return m.pais.size() == 2 or w.familias.censo()[m.casa.get_parent()].adultos.size() < 2), "A criança é filha de quem mora com ela")
-	var quantos: int = w.rotinas.moradores.size()
-	passar(w, 900.0)
-	conferir(w.rotinas.moradores.size() >= quantos + 2 and pares_certos(w) and no_limite(w), "E a vila continua crescendo (%d)" % w.rotinas.moradores.size())
-	for m in w.rotinas.moradores:
-		w.oficios.dar(m, "")
-	var x = await ilha(0)
-	Arquivo.restaurar(x, Arquivo.capturar(w))
-	conferir(x.oficios.contar().reprodutor == 0, "Só na primeira vez: sem reprodutor de propósito continua sem")
-	x.queue_free()
-	w.queue_free()
 	await fim(v)
 
 func executar() -> void:

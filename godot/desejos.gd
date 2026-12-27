@@ -90,7 +90,7 @@ class Desejo:
 
 var v: Node3D
 var no: Node3D
-# Num save de antes da árvore ela só entra depois de achar um lugar livre.
+# Só entra depois de a semente ser plantada.
 var colocada := false
 var lista := {}
 var falta := ENTRE_CONFERENCIAS
@@ -119,10 +119,10 @@ func atualizar(dt: float) -> void:
 	falta = ENTRE_CONFERENCIAS
 	conferir(passou)
 
-# Começando do zero todo mundo está sem casa: a árvore espera um dia antes do primeiro pedido, e o tempo ignorado só conta
+# No começo todo mundo está sem casa: a árvore espera um dia antes do primeiro pedido, e o tempo ignorado só conta
 # dali (Jean e GPTÉCO, 26 dez). Comida em zero nunca fica calada, nem nesse dia.
 func em_carencia() -> bool:
-	return v.do_zero() and v.ciclo.simulado < DIA
+	return v.ciclo.simulado < DIA
 
 func conferir(dt: float) -> void:
 	var carencia := em_carencia()
@@ -415,7 +415,6 @@ func acompanhar_mensageiro(dt: float) -> void:
 
 # --- A árvore --------------------------------------------------------------------------------------
 
-const MEIO_LOTE := 6.0
 const FESTA := 14.0
 const DESBOTA_EM := 8.0
 # Vista de cima ou de longe a copa tapa os enfeites: entram as medalhas por cima dela.
@@ -432,19 +431,18 @@ const DE_PONTA_A_PONTA := 120.0
 var mal := 0.0
 var bem := 0.0
 
-# Na praça redonda (mapa 4) a base de pedra sai (Jean, 26 dez): a árvore desce até as raízes tocarem o calçamento, os
+# A base de pedra do modelo sai (Jean, 26 dez): a árvore desce até as raízes tocarem o calçamento, os
 # seis braseiros ficam no chão em volta e o lote só fecha as raízes e eles.
 const DESCE := 0.66
-const MEIO_LOTE_SEM_BASE := 4.9
+const MEIO_LOTE := 4.9
+# A copa passa do lote.
+const MEIA_COPA := 6.9
 const RAIZES := 3.8
 const BRASEIRO := 0.5
-var sem_base := false
 
 func criar(lugar: Vector3) -> void:
-	sem_base = v.cidade.praca.raio > 0.0
 	no = Modelo.criar()
-	if sem_base:
-		Modelo.tirar_base(no)
+	Modelo.tirar_base(no)
 	Eclipse.vestir(no)
 	Aurora.vestir(no)
 	v.add_child(no)
@@ -465,19 +463,19 @@ func criar(lugar: Vector3) -> void:
 
 # De pé no meio da praça, com o lote dela. Partida nova: só depois de a semente ser plantada (avora.fundar).
 func por_na_praca(lugar: Vector3) -> void:
-	no.position = lugar + Vector3.DOWN * (DESCE if sem_base else 0.0)
+	no.position = lugar + Vector3.DOWN * DESCE
 	no.show()
 	colocada = true
 	v.fixos.append(lote())
 	noite = -1.0
 	refazer = true
 
-func lote(meio := MEIO_LOTE_SEM_BASE if sem_base else MEIO_LOTE) -> Rect2:
+func lote(meio := MEIO_LOTE) -> Rect2:
 	return Rect2(no.position.x - meio, no.position.z - meio, 2.0 * meio, 2.0 * meio)
 
-# O lote sem a base não fecha inteiro (avora.lote_aberto): dá pra andar rente às raízes e entre os braseiros.
+# O lote não fecha inteiro (avora.lote_aberto): dá pra andar rente às raízes e entre os braseiros.
 func lote_aberto(area: Rect2) -> bool:
-	return sem_base and area.is_equal_approx(lote())
+	return colocada and area.is_equal_approx(lote())
 
 func tampa(area: Rect2, folga: float, p: Vector2) -> bool:
 	if not area.grow(folga).has_point(p):
@@ -497,7 +495,7 @@ func bate(area: Rect2) -> bool:
 
 # A sombra da copa: até onde a mão precisa subir pra passar por cima.
 func volume() -> Array:
-	return [lote(MEIO_LOTE).grow(0.9), no.position.y + (10.6 if mal > 0.7 else 10.3)]
+	return [lote(MEIA_COPA), no.position.y + (10.6 if mal > 0.7 else 10.3)]
 
 func festejar() -> void:
 	if festa <= 0.0:
@@ -595,8 +593,8 @@ func apontado(chao: Variant) -> Variant:
 	if melhor != null:
 		return melhor
 	var local := no.global_transform.affine_inverse()
-	# A copa, o tronco e o pé: a base de pedra ou, sem ela, as raízes.
-	var pe := AABB(Vector3(-RAIZES, DESCE, -RAIZES), Vector3(2.0 * RAIZES, 0.5, 2.0 * RAIZES)) if sem_base else AABB(Vector3(-5.6, 0, -5.6), Vector3(11.2, 0.9, 11.2))
+	# A copa, o tronco e as raízes.
+	var pe := AABB(Vector3(-RAIZES, DESCE, -RAIZES), Vector3(2.0 * RAIZES, 0.5, 2.0 * RAIZES))
 	for caixa in [AABB(Vector3(-6.3, 5.6, -6.3), Vector3(12.6, 4.3, 12.6)), AABB(Vector3(-1.6, 0, -1.6), Vector3(3.2, 6, 3.2)), pe]:
 		if caixa.intersects_segment(local * olho, local * chao) != null:
 			return "arvore"
@@ -629,75 +627,6 @@ func texto(alvo: String) -> String:
 		linhas += "\n" + v.tr("DESEJO_IGNORADO")
 	return linhas
 
-# --- Save antigo: um lugar pra árvore ----------------------------------------------------------------
-
-# O templo do save fica onde está. A árvore vai pro lugar livre mais perto da praça: primeiro sem mexer em nada; se a
-# vila cresceu demais em volta, tira as árvores do mato que estiverem no lugar.
-func acomodar() -> void:
-	if colocada:
-		return
-	var centro: Vector2 = v.cidade.praca.centro
-	for tirando in [false, true]:
-		for anel in range(8, 64):
-			var raio := anel * 1.5
-			var passos := ceili(TAU * raio / 2.0)
-			for i in passos:
-				var q := centro + Vector2.from_angle(TAU * i / passos) * raio
-				var corte = lugar_livre(q, tirando)
-				if corte != null:
-					plantar(corte)
-					return
-	push_warning("Árvore dos Desejos: nenhum lugar livre perto da praça.")
-
-func lugar_livre(q: Vector2, tirando: bool) -> Variant:
-	var c = v.construcao
-	var meio = v.solo_em(Vector3(q.x, 0, q.y))
-	if meio == null or meio.y < 1.3 or not c.livre(q, 0.0, false):
-		return null
-	var area := Rect2(q - Vector2.ONE * MEIO_LOTE, Vector2.ONE * 2.0 * MEIO_LOTE)
-	if v.fixos.any(func(f: Rect2): return area.grow(1.8).intersects(f)):
-		return null
-	if v.campos.invade(q, 0.0, Vector2.ONE * (MEIO_LOTE + 1.0)):
-		return null
-	for n: Node3D in v.caixas:
-		if v.e_aldeao(n) or n == v.tutu.carga or n in v.voos or not area.grow(1.5).has_point(Vector2(n.position.x, n.position.z)):
-			continue
-		if not tirando or n not in v.rotinas.reservas:
-			return null
-	var alturas := PackedFloat32Array()
-	for x in range(-6, 7):
-		for z in range(-6, 7):
-			var p := q + Vector2(x, z)
-			if not c.livre(p, 0.0, false):
-				return null
-			var s = v.solo_em(Vector3(p.x, 0, p.y))
-			if s == null or s.y < 1.3 or s.y > 40.0:
-				return null
-			alturas.append(s.y)
-	var medida: Dictionary = Chao.classificar(alturas, 2.0 * MEIO_LOTE)
-	if medida.faixa != "leve":
-		return null
-	return {centro = q, giro = 0.0, meio = MEIO_LOTE, altura = medida.altura, medio = false}
-
-func plantar(corte: Dictionary) -> void:
-	var q: Vector2 = corte.centro
-	var area := Rect2(q - Vector2.ONE * MEIO_LOTE, Vector2.ONE * 2.0 * MEIO_LOTE).grow(1.5)
-	for n: Node3D in v.rotinas.reservas.keys():
-		if area.has_point(Vector2(n.position.x, n.position.z)):
-			v.remover_arvore(n)
-	v.relevo.assentar(corte, false)
-	v.relevo.aplainar(corte)
-	colocar(Vector3(q.x, corte.altura, q.y))
-
-func colocar(p: Vector3) -> void:
-	no.position = p
-	no.show()
-	colocada = true
-	refazer = true
-	v.fixos.append(lote())
-	v.rotinas.bloquear(lote())
-	v.paisagem.proibir_lote(lote())
-
 # --- Save ------------------------------------------------------------------------------------------
 
 const NUMEROS := ["vontade", "ignorado", "pausa", "carencia", "folga"]
@@ -705,9 +634,6 @@ const LIMITE := 1.0e7
 
 func dados() -> Dictionary:
 	var d := {}
-	# No mapa da árvore o lugar é sempre o mesmo.
-	if colocada and v.has_node("Templo"):
-		d.lugar = no.position
 	for x: Desejo in lista.values():
 		var um := {ativo = x.ativo, cuidando = x.cuidando, festejou = x.festejou, resolveu = x.resolveu, marca = x.marca, nascidas = x.nascidas, meta = x.meta}
 		for chave in NUMEROS:
@@ -720,7 +646,7 @@ func dados() -> Dictionary:
 	return d
 
 static func valido(d: Variant) -> bool:
-	if not d is Dictionary or (d.has("lugar") and not (d.lugar is Vector3 and d.lugar.is_finite())):
+	if not d is Dictionary:
 		return false
 	for nome in TODOS:
 		if not d.has(nome):
@@ -735,9 +661,6 @@ static func valido(d: Variant) -> bool:
 func restaurar(d: Variant) -> void:
 	if not d is Dictionary:
 		d = {}
-	if d.has("lugar") and not colocada:
-		colocar(d.lugar)
-	acomodar()
 	for nome in TODOS:
 		var x := Desejo.new(nome)
 		lista[nome] = x
@@ -748,8 +671,6 @@ func restaurar(d: Variant) -> void:
 			if um.has(chave):
 				x.set(chave, um[chave])
 		x.cuidando = x.cuidando and not x.ativo
-		# Save de antes desta regra: abrir não solta festa por pedido que já estava sendo resolvido.
-		x.festejou = um.get("festejou", x.ativo)
 		x.pendurado = x.ativo
 		x.tamanho = 1.0 if x.ativo else 0.0
 		x.desbote = x.nivel()

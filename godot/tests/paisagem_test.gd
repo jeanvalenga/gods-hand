@@ -4,6 +4,7 @@ extends SceneTree
 # construções (também depois de carregar) e as copas trocadas não mudam o tronco.
 # Rodar: godot --headless --path godot --script res://tests/paisagem_test.gd
 
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 var sucesso := true
 
@@ -12,7 +13,7 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha():
@@ -23,7 +24,7 @@ func ilha():
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
-	v.cidade.estoque.madeira = 200
+	Pronta.estoque(v).madeira = 200
 	return v
 
 func testar() -> void:
@@ -145,14 +146,5 @@ func testar_estrada_salva(v) -> void:
 	v.queue_free()
 	var w = await ilha()
 	var antes: bool = na_faixa.all(func(p): return w.paisagem.tem_grama(p))
-	Arquivo.restaurar(w, lido)
+	Pronta.restaurar(w, lido)
 	conferir(gravou and antes and na_faixa.all(func(p): return not w.paisagem.tem_grama(p)), "Carregar o save tira a grama da faixa de novo")
-	# O save pode trazer casa do começo demolida e o celeiro em outro lugar: a grama acompanha.
-	var casa: Node3D = w.construcao.casas_em_ordem()[0]
-	var da_casa := Vector2(casa.position.x, casa.position.z)
-	var celeiro: Node3D = w.celeiros.inicial
-	var novo: Vector3 = w.solo_em(Vector3(da_casa.x + 60, 0, da_casa.y))
-	var tinha: bool = not w.paisagem.tem_grama(da_casa) and w.paisagem.tem_grama(Vector2(novo.x, novo.z))
-	w.construcao.demolicao.tirar_do_cenario(casa.name)
-	w.celeiros.mover_inicial(novo, 0.0, w.celeiros.lote_de(celeiro))
-	conferir(tinha and w.paisagem.tem_grama(da_casa) and not w.paisagem.tem_grama(Vector2(novo.x, novo.z)), "Casa do começo demolida devolve a grama; celeiro mudado de lugar tira")

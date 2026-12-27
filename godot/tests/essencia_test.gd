@@ -1,8 +1,9 @@
 extends SceneTree
 
 # Essência v1, Livro da Criação e Casa de Ofícios (26 dez): marcos pagos uma vez só, compra no Livro, construção e painel,
-# troca sem ninguém livre, demolir, save novo, save de antes e save estragado.
+# troca sem ninguém livre, demolir, save e save estragado.
 # Rodar: godot --headless --path godot --script res://tests/essencia_test.gd [-- nome do caso]
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Essencia = preload("res://essencia.gd")
 const Oficios = preload("res://oficios.gd")
@@ -18,22 +19,23 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha(gente := 16):
 	seed(7)
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 3
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
+	# O que a vila pronta já tem não rende nada aqui: o marco do primeiro prédio começa pago.
+	v.deus.marcos[v.essencia.ilha()] = ["predio"]
 	v.celeiros.consumindo = false
-	v.cidade.estoque.madeira = 60
-	v.cidade.estoque.pedra = 40
+	Pronta.estoque(v).madeira = 60
+	Pronta.estoque(v).pedra = 40
 	v.tutu.espera = 9999.0
 	povoar(v, gente)
 	return v
@@ -56,7 +58,7 @@ func molde(v, tipo: String) -> Variant:
 	c.selecionar(tipo)
 	for raio in range(14, 110, 3):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p == null:
 				continue
 			c.atualizar(p)
@@ -109,15 +111,16 @@ func testar_marcos() -> void:
 	var v = await ilha(16)
 	var e = v.essencia
 	andar(v, 3.0)
-	conferir(v.deus.essencia == 0 and e.cumpridos().is_empty() and v.rotinas.linha_do_deus.get_node("Essencia").text.contains("0"), "Partida nova: zero, sem vir por tempo")
+	conferir(v.deus.essencia == 0 and e.cumpridos() == ["predio"] and v.rotinas.linha_do_deus.get_node("Essencia").text.contains("0"), "Partida nova: zero, sem vir por tempo")
 	# Campo não é prédio, estrada não é nada.
 	obra(v, "Campo")
 	e.conferir()
-	conferir(e.cumpridos() == ["campo"] and v.deus.essencia == 5, "Campo pronto paga só o marco do campo")
+	conferir(e.cumpridos() == ["predio", "campo"] and v.deus.essencia == 5, "Campo pronto paga só o marco do campo")
 	var casas := []
 	casas.append(obra(v, "Casa", false))
 	e.conferir()
 	conferir(v.deus.essencia == 5, "Obra riscada não paga")
+	v.deus.marcos[e.ilha()].erase("predio")
 	casas[0].entregue = casas[0].custo.duplicate()
 	v.construcao.trabalhar(casas[0], casas[0].total)
 	e.conferir()
@@ -157,7 +160,7 @@ func testar_marcos() -> void:
 	conferir(v.deus.essencia == 85, "Virar Cidade paga")
 	# Colheita pelo agricultor.
 	var m = v.rotinas.moradores[0]
-	var celeiro: Node3D = v.celeiros.inicial
+	var celeiro: Node3D = Pronta.celeiro(v)
 	m.trigo = 6
 	m.entrega = v.celeiros.saldo(celeiro)
 	v.celeiros.saldo(celeiro).limite = v.celeiros.saldo(celeiro).quantidade
@@ -184,8 +187,8 @@ func testar_marcos() -> void:
 	await fim(v)
 	# Colheita com a mão e chuva pelos gestos de verdade.
 	v = await ilha(16)
-	pilha = v.lenha.criar(v.celeiros.inicial.position + Vector3(3, 0, 3), 5, false, "trigo")
-	v.colheita.entregar(pilha, v.celeiros.inicial)
+	pilha = v.lenha.criar(Pronta.celeiro(v).position + Vector3(3, 0, 3), 5, false, "trigo")
+	v.colheita.entregar(pilha, Pronta.celeiro(v))
 	conferir(v.deus.essencia == 10, "Primeira colheita pela mão paga igual")
 	v.rotinas.fe = 100.0
 	v.milagres.escolha = "Chuva"
@@ -208,6 +211,7 @@ func testar_recados() -> void:
 	var e = v.essencia
 	andar(v, 0.2)
 	conferir(not v.livro.recado.visible, "Sem ganho, sem recado")
+	v.deus.marcos.clear()
 	e.ganhar(["predio", "campo"])
 	andar(v, 0.2)
 	conferir(v.livro.recado.visible and v.livro.recado.text == e.recados[0] and tr("MARCO_PREDIO") in v.livro.recado.text, "Um marco por recado (%s)" % v.livro.recado.text)
@@ -566,7 +570,7 @@ func testar_automatico() -> void:
 	var d := gravar_e_ler(Arquivo.capturar(v))
 	conferir(Arquivo.cidade_do_jogador(d).get("automatico") == v.cidade.automatico, "Vai no save")
 	var w = await ilha(3)
-	Arquivo.restaurar(w, d)
+	Pronta.restaurar(w, d)
 	conferir(w.oficios.automatico.ligado() and w.oficios.automatico.meta(Oficios.AGRICULTOR) == 45 and w.oficios.contar().pedreiro == 10, "E volta ligado, com os pedreiros")
 	await fim(w)
 	for ruim in [3, {ligado = 1, metas = {}}, {ligado = true}, {ligado = true, metas = {"reprodutor": 5}}, {ligado = true, metas = {"lenhador": 60, "agricultor": 60}}, {ligado = true, metas = {"lenhador": -5}}, {ligado = true, metas = {"lenhador": 5.0}}]:
@@ -599,13 +603,14 @@ func testar_modelo() -> void:
 func testar_save() -> void:
 	var v = await ilha(16)
 	v.deus.conhecimentos.append(SABER)
+	v.deus.marcos.clear()
 	v.essencia.ganhar(["predio", "colheita"])
 	v.oficios.repartir()
 	var o := obra(v, CASA)
 	var d := gravar_e_ler(Arquivo.capturar(v))
 	conferir(not d.is_empty() and d.versao == 3, "Grava e lê, na mesma versão")
 	var w = await ilha(3)
-	conferir(Arquivo.restaurar(w, d) and w.deus.essencia == 15 and w.essencia.cumpridos() == ["predio", "colheita"] and w.deus.conhecimentos == [SABER], "Essência, marcos e conhecimento voltam")
+	conferir(Pronta.restaurar(w, d) and w.deus.essencia == 15 and w.essencia.cumpridos() == ["predio", "colheita"] and w.deus.conhecimentos == [SABER], "Essência, marcos e conhecimento voltam")
 	conferir(w.oficios.casa != null and w.oficios.casa.position.is_equal_approx(o.modelo.position) and w.oficios.pode_gerir(), "A Casa volta valendo")
 	w.essencia.conferir()
 	conferir(w.deus.essencia == 15, "Abrir não paga de novo")
@@ -617,7 +622,7 @@ func testar_save() -> void:
 	v.construcao.trabalhar(o, 40.0)
 	d = gravar_e_ler(Arquivo.capturar(v))
 	w = await ilha(3)
-	Arquivo.restaurar(w, d)
+	Pronta.restaurar(w, d)
 	conferir(w.oficios.casa == null and w.construcao.obras.size() == 1 and is_equal_approx(w.construcao.obras[0].feito, 40.0), "Em obra volta em obra")
 	await fim(w)
 	# Estragado.
@@ -633,53 +638,8 @@ func testar_save() -> void:
 	conferir(v.deus.essencia > tinha - 1 and v.deus.marcos.avora.size() == 2, "E não apaga os da primeira")
 	await fim(v)
 
-# Save de antes: sem `marcos`. Recebe uma vez só o que dá pra provar.
-func antigo(d: Dictionary) -> Dictionary:
-	d.deus.erase("marcos")
-	d.deus.essencia = 0
-	return d
-
-func testar_save_antigo() -> void:
-	var v = await ilha(16)
-	v.oficios.repartir()
-	var d := gravar_e_ler(antigo(Arquivo.capturar(v)))
-	var w = await ilha(3)
-	Arquivo.restaurar(w, d)
-	conferir(w.deus.essencia == 0 and w.essencia.recados.is_empty(), "Vila sem nada feito abre com zero e sem recado")
-	await fim(w)
-	# Vila que já passou dos 25, caiu pra 22, choveu e tem campo e casa.
-	obra(v, "Campo")
-	obra(v, "Casa")
-	povoar(v, 22)
-	v.cidade.nivel = 1
-	v.lume = v.LUME.find("Chuva") + 1
-	d = gravar_e_ler(antigo(Arquivo.capturar(v)))
-	w = await ilha(3)
-	Arquivo.restaurar(w, d)
-	conferir(not w.som.sons.has("vitoria"), "Save antigo não toca a vitória na tela inicial")
-	conferir(w.deus.essencia == 50 and "gente_30" not in w.essencia.cumpridos(), "Recebe o que já fez: 50 (%d, %s)" % [w.deus.essencia, w.essencia.cumpridos()])
-	conferir(w.essencia.recados.size() == 3 and w.essencia.recados[0] == tr("ESSENCIA_VARIOS") % [6, 50], "Num recado só (%s)" % [w.essencia.recados])
-	w.essencia.conferir()
-	var dois := gravar_e_ler(Arquivo.capturar(w))
-	var x = await ilha(3)
-	Arquivo.restaurar(x, dois)
-	conferir(x.deus.essencia == 50 and x.essencia.recados.is_empty(), "Uma vez só: salvar e abrir de novo não paga")
-	await fim(x)
-	await fim(w)
-	# Comida além da do começo prova a colheita; chuva caindo prova o milagre.
-	v.cidade.nivel = 0
-	v.lume = 0
-	v.celeiros.guardar(50)
-	v.milagres.chover(v.centro_da_praca())
-	d = gravar_e_ler(antigo(Arquivo.capturar(v)))
-	w = await ilha(3)
-	Arquivo.restaurar(w, d)
-	conferir(["colheita", "milagre", "gente_20"].all(func(m): return m in w.essencia.cumpridos()) and "gente_25" not in w.essencia.cumpridos(), "Comida no celeiro e chuva no céu também provam %s" % [w.essencia.cumpridos()])
-	await fim(w)
-	await fim(v)
-
 func testar() -> void:
-	var casos := ["testar_marcos", "testar_recados", "testar_livro", "testar_vitoria", "testar_casa", "testar_troca", "testar_automatico", "testar_modelo", "testar_save", "testar_save_antigo"]
+	var casos := ["testar_marcos", "testar_recados", "testar_livro", "testar_vitoria", "testar_casa", "testar_troca", "testar_automatico", "testar_modelo", "testar_save"]
 	var pedidos := OS.get_cmdline_user_args()
 	for caso in casos:
 		if pedidos.is_empty() or caso.trim_prefix("testar_") in pedidos:

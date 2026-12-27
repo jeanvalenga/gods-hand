@@ -12,10 +12,9 @@ const MARCOS := {
 	"gente_20": 10, "gente_25": 15, "gente_30": 15, "cidade": 25,
 }
 const GENTE := {"gente_20": 20, "gente_25": 25, "gente_30": 30}
-const CASAS := 5
-# Começando do zero as primeiras casas são só pra todo mundo ter cama: o marco pede as 7 que antes vinham prontas e mais
-# as 5. Com 5 no total, a Casa de Ofícios chegava aos 9 min em vez de uns 25.
-const CASAS_DO_ZERO := 12
+# As primeiras casas são só pra todo mundo ter cama. Com 5 em vez de 12, a Casa de Ofícios chegava aos 9 min em vez de
+# uns 25.
+const CASAS := 12
 # O que o Livro ensina: preço em Essência, a construção que libera (ou "") e o ramo. Só entra aqui o que já existe no jogo.
 const CONHECIMENTOS := {
 	"casa_de_oficios": {custo = 40, predio = "Casa de Ofícios", ramo = "engenharia"},
@@ -79,7 +78,7 @@ func cumpriu(marco: String) -> bool:
 	return false
 
 func casas_do_marco() -> int:
-	return CASAS_DO_ZERO if v.do_zero() else CASAS
+	return CASAS
 
 # Obras do jogador já prontas e de pé.
 func erguidos(serve: Callable) -> int:
@@ -103,7 +102,7 @@ func ganhar(marcos: Array, calado := false) -> void:
 	ganhou_em = v.tempo
 	if not calado:
 		v.som.tocar("vitoria")
-	# Vários de uma vez (save de antes da Essência): um recado só.
+	# Vários de uma vez: um recado só.
 	if marcos.size() > 2:
 		avisar(v.tr("ESSENCIA_VARIOS") % [marcos.size(), soma])
 	else:
@@ -124,18 +123,6 @@ func nome(marco: String) -> String:
 		var partida = load("res://partida.gd")
 		return texto % [partida.CIDADE_MORADORES, partida.CIDADE_COM_CASA]
 	return texto
-
-# Save de antes da Essência: o que a vila já provou ter feito. Vila (nível 1) já teve 25 moradores e Cidade, 40.
-# Sem som: o save abre com a tela inicial na frente.
-func reconhecer() -> void:
-	var nivel: int = v.cidade.nivel
-	var campos: Array = v.campos.lista
-	var fez := {
-		"colheita": nivel >= 1 or v.celeiros.total() > v.celeiros.INICIAL or campos.any(func(c): return c.estagio == v.campos.PREPARO),
-		"milagre": v.lume > v.LUME.find("Chuva") or v.brasa > v.BRASA.find("Fogo") or not v.milagres.chuvas.is_empty(),
-		"gente_20": nivel >= 1, "gente_25": nivel >= 1, "gente_30": nivel >= 2,
-	}
-	ganhar(MARCOS.keys().filter(func(m): return m not in cumpridos() and (fez.get(m, false) or cumpriu(m))), true)
 
 # --- Aprender -----------------------------------------------------------------------------------------
 

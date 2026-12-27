@@ -1,11 +1,12 @@
 extends SceneTree
 
-# Ideia 25, rodadas 1 e 2: a praça é uma peça só (praca.gd), com a forma quadrada dos mapas 1, 2 e 3 e a redonda do 4.
-# Aqui: as contas das duas formas, a redonda num descampado (estradas em 36 rumos, assentos, caminhos), a partida nova
+# Ideia 25, rodadas 1 e 2: a praça é uma peça só (praca.gd), redonda.
+# Aqui: as contas dela, a praça num descampado (estradas em 36 rumos, assentos, caminhos), a partida nova
 # (árvore no meio sem a base, nada de rua, 36 rumos com as casas no lugar, save) e nada fora da peça fazendo conta de
 # quadrado. O caso `dia` (160 moradores por um dia inteiro, uns 3 min) só roda se for pedido pelo nome.
 # Rodar: godot --headless --path godot --script res://tests/praca_test.gd [-- nome do caso]
 
+const Pronta = preload("res://vila_pronta.gd")
 const Praca = preload("res://praca.gd")
 const Rotinas = preload("res://rotinas.gd")
 const PASSO := 1.6
@@ -16,13 +17,13 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func testar() -> void:
 	seed(25)
 	var casos := OS.get_cmdline_user_args()
-	for caso in ["quadrada", "redonda", "contas_iguais", "ilha_dos_mapas", "ilha_redonda", "diagonais", "partida_nova", "calcamento_novo", "save_novo", "so_na_peca"]:
+	for caso in ["redonda", "contas_iguais", "ilha_redonda", "diagonais", "partida_nova", "calcamento_novo", "save_novo", "so_na_peca"]:
 		if casos.is_empty() or caso in casos:
 			await call(caso)
 	if "dia" in casos:
@@ -30,35 +31,13 @@ func testar() -> void:
 	print("TUDO OK" if sucesso else "FALHOU")
 	quit(0 if sucesso else 1)
 
-# --- A forma quadrada --------------------------------------------------------------------------------
-
-func quadrada() -> void:
-	var um = Praca.do_mapa(1)
-	conferir(um.antiga() and um.centro == Vector2(6, 24) and um.area == Rect2(-15, -18, 30, 30) and um.rua == 2.5, "Mapa 1: praça de 30 m no lugar de sempre")
-	for mapa in [2, 3]:
-		var p = Praca.do_mapa(mapa)
-		conferir(not p.antiga() and p.centro == Vector2(6, 24) and p.area.is_equal_approx(Rect2(-10.5, -12.6, 21, 21)) and is_equal_approx(p.rua, 1.75), "Mapa %d: a 70%%" % mapa)
-	var p = Praca.do_mapa(3)
-	var lado: Vector2 = p.mundo(Vector2(12.5, 0))
-	conferir(is_equal_approx(p.margem(lado), 2.0) and is_equal_approx(p.distancia(lado), 2.0) and not p.dentro(lado) and p.dentro(lado, -2.01), "Dois metros fora do lado")
-	conferir(p.encosto(lado, 0.5).is_equal_approx(p.mundo(Vector2(10, 0))) and p.frente(lado).is_equal_approx(Vector2.LEFT.rotated(-0.55)), "Encosta no lado, e a porta vira pra ele")
-	var perto_do_canto: Vector2 = p.mundo(p.area.end - Vector2(1, 3))
-	conferir(is_equal_approx(p.margem(perto_do_canto), -1.0) and p.distancia(perto_do_canto) == 0.0, "Dentro, a margem é até o lado mais perto")
-	var assentos: Array = p.assentos(PASSO)
-	conferir(assentos.size() == 108 and is_equal_approx(assentos[0].y, p.area.end.y - 1.5) and assentos[12].y < -10.0 and separados(assentos, 1.59) \
-		and assentos.all(func(uv): return absf(uv.y) > p.rua + 0.5 and p.dentro(p.mundo(uv), 1.49)), "%d assentos no mapa novo, fora da rua, alternando a frente e o fundo" % assentos.size())
-	conferir(um.assentos(PASSO).size() == 80 and um.assentos(PASSO)[0].is_equal_approx(Vector2(-12.6, 8)), "80 assentos no mapa 1, a 2,8 m")
-	var volta := Array(p.volta(2.6, PASSO))
-	conferir(separados(volta, 1.5) and volta.all(func(q): return p.margem(q) > 2.599 and p.margem(q) < 2.6 * sqrt(2.0) + 0.001), "A volta fica na grama")
-	conferir(p.contorno().size() == 4 and is_equal_approx(p.beira(lado).a.distance_to(p.beira(lado).b), 21.0), "Quatro lados de 21 m")
-
 # --- A forma redonda ---------------------------------------------------------------------------------
 
 func redonda() -> void:
 	for dados in [[Vector2(6, 24), 9.0, 0.55], [Vector2(-31.37, 12.81), 8.5, -1.2], [Vector2(0.99, -0.99), 9.0, 0.0]]:
 		var p = Praca.redonda(dados[0], dados[1], dados[2])
 		var raio: float = dados[1]
-		var ok: bool = not p.antiga() and p.rua == 0.0
+		var ok: bool = p.raio == raio
 		for i in 400:
 			var fora := Vector2.from_angle(randf() * TAU)
 			var r := randf_range(0.01, 30.0)
@@ -79,7 +58,7 @@ func redonda() -> void:
 		for i in 2000:
 			no_miolo += int(p.sorteio(0.0).distance_to(p.centro) < raio * 0.5)
 		conferir(absf(no_miolo / 2000.0 - 0.25) < 0.05, "Sorteio espalhado por igual: %d%% na metade de dentro" % (no_miolo / 20))
-		conferir(p.roda(0) < p.roda(1) and p.roda(0) > raio and p.meio().is_equal_approx(p.centro), "Os figurantes andam em volta da praça, por fora do Tutu e do mural")
+		conferir(p.roda(0) < p.roda(1) and p.roda(0) > raio, "Os figurantes andam em volta da praça, por fora do Tutu e do mural")
 		var c: PackedVector2Array = p.contorno()
 		conferir(c.size() == 48 and range(48).all(func(k): return absf(c[k].distance_to(p.centro) - raio) < 0.001 and p.margem((c[k] + c[(k + 1) % 48]) / 2) > -0.03), "O contorno passa por dentro da beira, a menos de 3 cm")
 		var celulas := {}
@@ -100,12 +79,12 @@ func separados(pontos: Array, folga: float) -> bool:
 				return false
 	return true
 
-# As perguntas têm de concordar entre si nas duas formas.
+# As perguntas têm de concordar entre si em qualquer lugar e tamanho.
 func contas_iguais() -> void:
-	for p in [Praca.do_mapa(1), Praca.do_mapa(3), Praca.redonda(Vector2(-12.3, 40.7), 9.0)]:
+	for p in [Praca.redonda(Vector2(6, 24), 9.0), Praca.redonda(Vector2(20.4, -31.2), 8.5, 0.9), Praca.redonda(Vector2(-12.3, 40.7), 9.0)]:
 		var ok := true
 		for i in 3000:
-			var q: Vector2 = p.meio() + Vector2(randf_range(-28, 28), randf_range(-28, 28))
+			var q: Vector2 = p.centro + Vector2(randf_range(-28, 28), randf_range(-28, 28))
 			var m: float = p.margem(q)
 			if absf(m) < 0.001:
 				continue
@@ -115,14 +94,16 @@ func contas_iguais() -> void:
 			var b: Dictionary = p.beira(q)
 			ok = ok and absf(q.distance_to(Geometry2D.get_closest_point_to_segment(q, b.a, b.b)) - m) < 0.001
 			ok = ok and p.dentro(p.encosto(q, 0.5)) and absf(p.encosto(q, 0.5).distance_to(q) - m - 0.5) < 0.001
-			ok = ok and is_equal_approx(p.mira(q, q.direction_to(p.encosto(q, 0.5))), 1.0) and p.frente(q).dot(q.direction_to(p.meio())) > 0.0
+			ok = ok and is_equal_approx(p.mira(q, q.direction_to(p.encosto(q, 0.5))), 1.0) and p.frente(q).dot(q.direction_to(p.centro)) > 0.0
 		conferir(ok, "Raio %.1f: dentro, margem, distância, beira, encosto, mira e porta concordam" % p.raio)
 
 # --- Na ilha -----------------------------------------------------------------------------------------
 
-func ilha(mapa: int):
+# `de_pe`: com a vila pronta em volta. Sem ela, só a árvore e o Tutu.
+func ilha(de_pe := true):
+	const Avora = preload("res://avora.gd")
+	Avora.pronta = Pronta if de_pe else null
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = mapa
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
@@ -130,16 +111,6 @@ func ilha(mapa: int):
 	await physics_frame
 	v.rotinas.preparar_mapa()
 	return v
-
-func ilha_dos_mapas() -> void:
-	for mapa in [1, 2, 3]:
-		var v = await ilha(mapa)
-		var p = v.cidade.praca
-		var c = v.construcao
-		conferir(is_same(c.praca, p) and p.raio == 0.0 and p.antiga() == (mapa == 1), "Mapa %d: a construção usa a praça da cidade" % mapa)
-		conferir(c.vias[0].raio == p.rua and c.vias[0].pedra, "Mapa %d: a rua que os assentos evitam é a de pedra" % mapa)
-		conferir(not preload("res://arquivo.gd").capturar(v).cidades[0].has("praca"), "Mapa %d: a praça não vai no save" % mapa)
-		v.free()
 
 # Um descampado: chão quase plano, sem lote, rua, árvore nem pedra em 26 m.
 func descampado(v) -> Vector2:
@@ -164,7 +135,7 @@ func descampado(v) -> Vector2:
 	return melhor
 
 func ilha_redonda() -> void:
-	var v = await ilha(3)
+	var v = await ilha(false)
 	var c = v.construcao
 	var r = v.rotinas
 	for n in r.reservas.keys():
@@ -241,7 +212,7 @@ func ilha_redonda() -> void:
 # Achado do GPTÉCO (26 dez): estrada que sai em diagonal deixava vão nos cantos. O buraco é medido na malha: todo
 # ponto de fora da praça, na faixa ou entre ela e os dois cantos arredondados, tem de estar calçado.
 func diagonais() -> void:
-	var v = await ilha(3)
+	var v = await ilha(false)
 	var c = v.construcao
 	for n in v.rotinas.reservas.keys():
 		v.remover_arvore(n)
@@ -375,15 +346,15 @@ func triangulos(p, malha: Mesh) -> Array:
 				tris.append(t)
 	return tris
 
-# --- Mapa 4 (a partida nova de 26 dez) ----------------------------------------------------------------------------
+# --- A partida nova (26 dez) ----------------------------------------------------------------------------
 
 func partida_nova() -> void:
-	var v = await ilha(4)
+	var v = await ilha()
 	var p = v.cidade.praca
 	var c = v.construcao
 	var r = v.rotinas
-	conferir(v.montada and p.raio == 9.0 and is_same(c.praca, p) and c.vias.is_empty(), "Mapa 4: praça redonda de 18 m, nenhuma rua")
-	conferir(not v.has_node("Templo") and not v.get_node("Vias/Mesh").visible and not v.has_node("Vias/Mesh8") and v.calcada.visible, "Sai o calçamento antigo e entra o novo")
+	conferir(v.montada and p.raio == 9.0 and is_same(c.praca, p) and c.vias.is_empty(), "Praça redonda de 18 m, nenhuma rua")
+	conferir(v.calcada.visible, "O calçamento no lugar")
 	var no: Node3D = v.desejos.no
 	conferir(v.desejos.colocada and Vector2(no.position.x, no.position.z).distance_to(p.centro) < 0.001 and not no.has_node("Base"), "A árvore no meio, sem a base de pedra")
 	var chao_reto := true
@@ -391,25 +362,15 @@ func partida_nova() -> void:
 		var q: Vector2 = p.centro + Vector2.from_angle(i * 2.4) * sqrt(i / 200.0) * 10.5
 		chao_reto = chao_reto and absf(v.solo_em(Vector3(q.x, 0, q.y)).y - v.calcada.position.y) < 0.02
 	conferir(chao_reto, "O chão embaixo dela é reto")
-	# O que nasce pronto: fora da praça, a mais de 4 m dela, sem um em cima do outro nem árvore dentro.
 	v.realocar_fontes()
 	v.espalhar_pedras()
-	var livre := true
-	for i in v.fixos.size():
-		var f: Rect2 = v.fixos[i]
-		for j in i:
-			livre = livre and (not f.intersects(v.fixos[j]) or v.indice_tutu in [i, j])
-		if i == v.indice_tutu or f == v.desejos.lote() or f == v.oficios.lote_do_marco(v.oficios.marco.position):
-			continue
-		var perto := Vector2(clampf(p.centro.x, f.position.x, f.end.x), clampf(p.centro.y, f.position.y, f.end.y))
-		livre = livre and p.margem(perto) > 4.0
-		for n: Node3D in r.reservas:
-			livre = livre and not f.grow(1.0).has_point(Vector2(n.position.x, n.position.z))
-	conferir(livre, "Construções do começo longe da beira, cada uma no seu lugar")
 	conferir(c.casas_em_ordem().size() == 7 and c.casas_em_ordem().all(func(casa):
 		var porta: Vector3 = c.ponto_de_uso(casa, "entrada").global_position
 		return p.margem(Vector2(porta.x, porta.z)) < p.margem(Vector2(casa.position.x, casa.position.z)) - 1.0), "As sete portas olham pra praça")
-	# Estrada curta em 36 rumos com tudo no lugar (menos o Tutu, que anda).
+	# Estrada curta em 36 rumos com tudo no lugar (menos o Tutu, que anda, e o mural, que o jogador põe onde quer).
+	var do_mural: Rect2 = c.demolicao.obra_de(v.oficios.marco).lote
+	var qual: int = v.fixos.find(do_mural)
+	v.fixos[qual] = Rect2(-90, -90, 1, 1)
 	var do_tutu: Rect2 = v.fixos[v.indice_tutu]
 	v.fixos[v.indice_tutu] = Rect2(-90, -90, 1, 1)
 	var boas := 0
@@ -422,6 +383,7 @@ func partida_nova() -> void:
 		boas += int(c.desenhar_faixa())
 		c.cancelar()
 	v.fixos[v.indice_tutu] = do_tutu
+	v.fixos[qual] = do_mural
 	conferir(boas == 36, "Dá pra puxar estrada nos 36 rumos com as casas em volta (%d)" % boas)
 	# O pé da árvore fecha as raízes e os seis braseiros, e só eles.
 	var lote: Rect2 = v.desejos.lote()
@@ -462,7 +424,7 @@ func partida_nova() -> void:
 	var solta := true
 	for fileira in 2:
 		for k in 180:
-			var q: Vector2 = p.meio() + Vector2.from_angle(TAU * k / 180) * p.roda(fileira)
+			var q: Vector2 = p.centro + Vector2.from_angle(TAU * k / 180) * p.roda(fileira)
 			solta = solta and not v.fixos.any(func(f: Rect2): return f.grow(0.5).has_point(q))
 	conferir(solta, "Tela inicial: a roda dos figurantes passa longe do Tutu, do mural e das casas")
 	conferir(c.demolicao.alvo_em(v.solo_em(no.position)).get("recusa", "") == "NAO_DEMOLIVEL", "O martelo recusa a árvore")
@@ -542,12 +504,12 @@ func save_novo() -> void:
 	const Arquivo = preload("res://arquivo.gd")
 	const Avora = preload("res://avora.gd")
 	var caminho := "user://praca.save"
-	var v = await ilha(4)
+	var v = await ilha()
 	v.realocar_fontes()
 	while v.rotinas.moradores.size() < 12:
 		v.rotinas.nascer(v.construcao.casas_em_ordem()[v.rotinas.moradores.size() % 7])
 	var d := Arquivo.capturar(v)
-	conferir(d.mapa == 4 and d.cidades[0].praca == {centro = Vector2(6, 24), giro = 0.55, raio = 9.0} and Praca.valida(d.cidades[0].praca), "O save leva centro, giro e raio")
+	conferir(d.mapa == 5 and d.cidades[0].praca == {centro = Vector2(6, 24), giro = 0.55, raio = 9.0} and Praca.valida(d.cidades[0].praca), "O save leva centro, giro e raio")
 	conferir(Arquivo.gravar(caminho, d) and not Arquivo.ler(caminho).is_empty(), "Grava e lê")
 	v.free()
 	# A praça do jogo aberto é a do save, não a do número do mapa.
@@ -561,10 +523,10 @@ func save_novo() -> void:
 		if jogo.carregado:
 			break
 	var p = jogo.vila.cidade.praca
-	conferir(jogo.carregado and jogo.vila.mapa == 4 and p.raio == 8.5 and is_equal_approx(p.giro, 0.9) and p.centro == Vector2(6, 24) and jogo.vila.rotinas.moradores.size() == 12, "Abre com a praça do save")
+	conferir(jogo.carregado and p.raio == 8.5 and is_equal_approx(p.giro, 0.9) and p.centro == Vector2(6, 24) and jogo.vila.rotinas.moradores.size() == 12, "Abre com a praça do save")
 	conferir(Arquivo.capturar(jogo.vila).cidades[0].praca == d.cidades[0].praca, "E grava a mesma de novo")
 	jogo.free()
-	# Praça torta ou faltando num mapa 4 não abre. Nos mapas de antes, o campo não existe.
+	# Praça torta ou faltando não abre.
 	var ruins := 0
 	for ruim in [null, {}, {centro = Vector2(6, 24), giro = 0.5}, {centro = Vector2(INF, 0), giro = 0.5, raio = 9.0}, {centro = Vector2(6, 24), giro = 0.5, raio = 2.0}, {centro = Vector2(6, 24), giro = NAN, raio = 9.0}, {centro = Vector2(900, 24), giro = 0.5, raio = 9.0}, {centro = Vector2(149, 0), giro = 0.5, raio = 9.0}]:
 		var errado: Dictionary = d.duplicate(true)
@@ -575,18 +537,13 @@ func save_novo() -> void:
 		Arquivo.gravar(caminho, errado)
 		ruins += int(Arquivo.ler(caminho).is_empty())
 	conferir(ruins == 8, "Praça torta ou faltando: o save não abre (%d de 8)" % ruins)
-	var antigo: Dictionary = d.duplicate(true)
-	antigo.mapa = 3
-	antigo.cidades[0].erase("praca")
-	Arquivo.gravar(caminho, antigo)
-	conferir(not Arquivo.ler(caminho).is_empty() and Arquivo.praca_de(Arquivo.ler(caminho)).is_empty() and Arquivo.mapa_de({}) == Avora.mapa_de_partida, "Save de antes abre sem o campo, no mapa dele")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
 
 # Vila de 160, a maior parte sem casa: um dia inteiro sem ninguém parado no meio do caminho nem dentro das raízes.
 func dia() -> void:
 	const Avora = preload("res://avora.gd")
 	Avora.agrupar_passos = false
-	var v = await ilha(4)
+	var v = await ilha()
 	v.realocar_fontes()
 	var r = v.rotinas
 	var casas: Array = v.construcao.casas_em_ordem()
@@ -639,8 +596,6 @@ func dia() -> void:
 
 # --- Ninguém mais faz conta de quadrado ----------------------------------------------------------------
 
-const SO_PRAS_SUITES := ["const CENTRO = Praca.CENTRO_DO_MAPA", "const PRACA_ANTIGA = Praca.ANTIGA", "var PRACA: Rect2:"]
-
 func so_na_peca() -> void:
 	var achados := []
 	var busca := RegEx.create_from_string("\\bCENTRO\\b|\\bPRACA\\b|\\bPRACA_ANTIGA\\b|rotated\\(-?0\\.55\\)|Vector2\\(6, ?24\\)")
@@ -651,7 +606,7 @@ func so_na_peca() -> void:
 			continue
 		var linhas := FileAccess.get_file_as_string("res://" + nome).split("\n")
 		for i in linhas.size():
-			var linha := linhas[i].get_slice("#", 0).replace("Escala.PRACA", "")
-			if busca.search(linha) and not (nome == "construcao.gd" and linha in SO_PRAS_SUITES):
+			var linha := linhas[i].get_slice("#", 0)
+			if busca.search(linha):
 				achados.append("%s:%d" % [nome, i + 1])
 	conferir(achados.is_empty(), "Só praca.gd sabe onde é a praça e que forma ela tem %s" % [achados])

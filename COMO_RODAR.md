@@ -114,7 +114,6 @@ Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js
 1. No PC de desenvolvimento, use a cópia existente em `C:\Projetos\gods-hand`. Com a outra IA parada e as mudanças dela já enviadas, rode `git pull --ff-only origin main` na branch `main` antes de abrir.
 2. No gerenciador do Godot 4, escolha **Importar** e selecione `godot/project.godot`. Aguarde a importação dos modelos. A versão testada foi a 4.8.
 3. Aperte **F5** e escolha **Começar** ou **Continuar**. Use **1** para a vila, **2** para a casa, **3** para o Tutu e **4** para o templo. Arraste com o botão direito ou com o botão central (rodinha pressionada) para girar e inclinar a câmera, inclusive com um molde na mão. Rolar a roda dá zoom quando não há molde de prédio.
-4. Aperte **V** duas vezes. Confira a janela no telhado e as floreiras. A casa deve mudar de aparência e voltar sem sair do lote.
 
 Arraste o chão com o esquerdo para mover a câmera. Os dedos agarram o terreno e o pulso inclina ao puxar ou empurrar. WASD e setas também movem, e Q/E giram. A mão segue o mouse sobre a ilha. Clique com o esquerdo para pegar uma árvore, pedra ou aldeão. No segundo clique, solte devagar para deixar cair ou em movimento rápido para arremessar. Para plantar uma árvore na grama, mantenha o segundo clique parado por 0,3 s. Na praça e nas vias, inclusive em obra, fica deitada e o Tutu pode recolhê-la. O Godot funciona offline e salva em user://avora.save, separado da partida do navegador.
 

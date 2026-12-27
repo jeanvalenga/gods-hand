@@ -70,7 +70,7 @@ class Ficha:
 				return lerpf(a.y, b.y, clampf(inverse_lerp(a.x, b.x, progresso), 0, 1))
 		return etapas[-1].y
 
-	# O estágio sai só do andamento, sem campo no save: saves antigos caem no estágio certo.
+	# O estágio sai só do andamento, sem campo no save.
 	static func estagio(progresso: float) -> int:
 		if progresso < FIM_DA_FUNDACAO:
 			return FUNDACAO
@@ -85,7 +85,7 @@ static func predios() -> Dictionary[String, Ficha]:
 	var santuario := Ficha.new(Vector2i(8, 4), 1.8, 120, "santuario", criar_santuario)
 	var totem := Ficha.new(Vector2i(6, 6), 1.1, 90, "totem", criar_totem)
 	santuario.permite_oracao = true
-	# Templo (Jean, 25 dez): básico, liberado desde o começo, um por cidade. Antes já vinha na praça. É o que mais rende fé.
+	# Templo (Jean, 25 dez): básico, liberado desde o começo, um por cidade. É o que mais rende fé.
 	var templo := Ficha.new(Vector2i(20, 12), 7.0, 220, "", criar_templo)
 	templo.escala = Escala.TEMPLO
 	templo.permite_oracao = true
@@ -114,8 +114,8 @@ static func predios() -> Dictionary[String, Ficha]:
 	oficios.unico = true
 	oficios.conhecimento = "casa_de_oficios"
 	oficios.descricao = "DESC_CASA_DE_OFICIOS"
-	# Poço e mural (ideia 25, rodada 3): na partida que começa do zero o jogador põe os dois, de graça e um de cada por
-	# vila. Básicos, fora do Livro da Criação e sem marco de Essência. Nos mapas de antes já vêm na praça.
+	# Poço e mural (ideia 25, rodada 3): o jogador põe os dois, de graça e um de cada por
+	# vila. Básicos, fora do Livro da Criação e sem marco de Essência.
 	var poco := Ficha.new(Vector2i.ZERO, POCO_RAIO, 25, "", criar_poco)
 	poco.unico = true
 	poco.descricao = "DESC_POCO"
@@ -150,16 +150,12 @@ static func predios() -> Dictionary[String, Ficha]:
 	return {"Casa": casa, "Templo": templo, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro, "Recanto do Tutu": recanto, "Poço": poco, "Mural": mural, "Casa de Ofícios": oficios, "Campo": campo}
 
 static func criar_templo() -> Node3D:
-	var n := escalar(preload("res://modelos/templo.glb").instantiate(), Escala.TEMPLO)
-	# "Templo" é o nome do que já vinha na praça, nos saves antigos.
-	n.name = "TemploConstruido"
-	return n
+	return escalar(preload("res://modelos/templo.glb").instantiate(), Escala.TEMPLO)
 
 const POCO_RAIO := 1.5
 static func criar_poco() -> Node3D:
 	return escalar(preload("res://modelos/poco.glb").instantiate(), Escala.CASA)
 
-# O mesmo modelo do mural da praça antiga.
 const MURAL_RAIO := 0.9
 static func criar_mural() -> Node3D:
 	var n := Node3D.new()

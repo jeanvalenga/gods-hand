@@ -510,14 +510,11 @@ func flores_salvas() -> PackedFloat32Array:
 			lista.append_array([t.p.x, t.p.y, t.p.z, 1.0 if t.flor else 0.0, t.cor, t.altura, t.giro])
 	return lista
 
-# Aceita o formato enxuto e a lista de dicionários dos saves da primeira versão da M7.
 func restaurar_flores(dados: Variant) -> void:
 	var lista := []
 	if dados is PackedFloat32Array:
 		for i in range(0, dados.size() - 6, 7):
 			lista.append({p=Vector3(dados[i], dados[i+1], dados[i+2]), flor=dados[i+3] > 0.5, cor=int(dados[i+4]), altura=dados[i+5], giro=dados[i+6]})
-	elif dados is Array:
-		lista = dados.duplicate(true)
 	remarcar_flores()
 	var mudou := {}
 	for t in lista:

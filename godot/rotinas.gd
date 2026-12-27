@@ -224,11 +224,6 @@ var moradores: Array[Morador]:
 		return vila.cidade.moradores
 	set(valor):
 		vila.cidade.moradores = valor
-var estoque: Dictionary:
-	get:
-		return vila.cidade.estoque
-	set(valor):
-		vila.cidade.estoque = valor
 var reservas: Dictionary[Node3D, int] = {}
 var fe: float:
 	get:
@@ -520,7 +515,7 @@ func pontos_de_passeio(origem: Vector2, raio := PASSEIO_RAIO, limite := 8) -> Ar
 func ponto_de_passeio(candidato: Variant, origem: Vector2, raio: float) -> Variant:
 	var c = vila.construcao
 	if candidato is String and candidato == "praca":
-		var praca: Vector2 = c.praca.sorteio(1.0 if c.praca.raio > 0.0 else 3.0)
+		var praca: Vector2 = c.praca.sorteio(1.0)
 		# Ponto da praça dentro do templo ou de outra construção não serve de destino.
 		if praca.distance_to(origem) <= raio and ligado_a_praca(praca) and not vila.fixos.any(func(f: Rect2): return f.grow(1.0).has_point(praca) and vila.tampa(f, 1.0, praca)):
 			return praca
@@ -531,8 +526,8 @@ func ponto_de_passeio(candidato: Variant, origem: Vector2, raio: float) -> Varia
 		if marco == vila.desejos.no and not vila.desejos.colocada:
 			return null
 		var ali := perto(plano(marco.position), 0.0, rede, 8)
-		# Na praça redonda dá a volta nela inteira: sem isso a vila toda parava na mesma célula.
-		if marco == vila.desejos.no and vila.desejos.sem_base:
+		# Dá a volta na praça inteira: sem isso a vila toda parava na mesma célula.
+		if marco == vila.desejos.no:
 			ali = perto(plano(marco.position) + Vector2.from_angle(randf() * TAU) * randf_range(5.0, 7.5), 0.0, rede, 3)
 		if rede.is_in_boundsv(ali) and conectados.has(ali) and Vector2(ali).distance_to(origem) <= raio:
 			return Vector2(ali)
@@ -693,7 +688,7 @@ func ocupar_casa(_casa: Node3D) -> void:
 
 # R13 · Moradia. Cada aldeão tem uma casa fixa (m.casa é a entrada dela) e cada casa abriga até
 # `vagas` moradores (3). Só os moradores entram, inclusive no descanso, no passeio e na noite.
-# Quem fica sem vaga (save antigo, casa perdida) fica sem casa: descansa sentado na praça, aparece
+# Quem fica sem vaga (casa perdida) fica sem casa: descansa sentado na praça, aparece
 # no painel e ganha casa sozinho quando surgir vaga, a mais perto de onde estiver.
 # Os refugiados do planejamento chegam por este mesmo caminho.
 const REALOJAR_A_CADA := 3.0
@@ -799,19 +794,6 @@ func tirar_de_casa(m: Morador) -> void:
 		m.esperar()
 		m.animar("Man_Idle")
 
-# Save antigo: casas com mais moradores que vagas. Os que sobram (na ordem do save) vão para a
-# casa com vaga mais perto; sem vaga, ficam sem casa.
-func migrar_moradias() -> void:
-	var contagem := {}
-	for m in moradores:
-		if m.casa == null:
-			continue
-		var predio := m.casa.get_parent()
-		contagem[predio] = contagem.get(predio, 0) + 1
-		if contagem[predio] > vagas_de(predio):
-			tirar_de_casa(m)
-	realojar()
-
 # Assentos dos sem-teto na praça, os de fora primeiro, a 1,6 m um do outro (praca.assentos).
 var assentos: Array[Vector2] = []
 const PASSO_ASSENTO := 1.6
@@ -820,9 +802,8 @@ func assentos_da_praca() -> Array[Vector2]:
 		assentos = vila.cidade.praca.assentos(PASSO_ASSENTO)
 	return assentos
 
-# Folga de um assento até as construções: no mapa novo acompanha o aldeão de 60%.
-func folga_do_assento() -> float:
-	return 1.2 if vila.cidade.praca.antiga() else 1.2 * Escala.ALDEAO
+# Folga de um assento até as construções.
+const FOLGA_DO_ASSENTO := 1.2 * Escala.ALDEAO
 
 # Lugar fixo de cada sem-teto na praça, em fileiras longe do poço e das construções.
 func lugar_na_praca(m: Morador) -> Vector3:
@@ -830,7 +811,7 @@ func lugar_na_praca(m: Morador) -> Vector3:
 	if m in lugares_na_praca:
 		# Lugar em volta da praça é grama: se depois virou lote ou rua, escolhe outro.
 		var guardado: Vector2 = plano(lugares_na_praca[m])
-		if c.na_praca(guardado) or lugar_em_volta_livre(guardado, folga_do_assento()):
+		if c.na_praca(guardado) or lugar_em_volta_livre(guardado, FOLGA_DO_ASSENTO):
 			return lugares_na_praca[m]
 		lugares_na_praca.erase(m)
 	var usados: Array[Vector2] = []
@@ -839,7 +820,7 @@ func lugar_na_praca(m: Morador) -> Vector3:
 			usados.append(plano(lugares_na_praca[outro]))
 		else:
 			lugares_na_praca.erase(outro)
-	var folga := folga_do_assento()
+	var folga := FOLGA_DO_ASSENTO
 	for uv in assentos_da_praca():
 		var q: Vector2 = c.cidade(uv.x, uv.y)
 		if vila.fixos.any(func(f: Rect2): return f.grow(folga).has_point(q) and vila.tampa(f, folga, q)):
@@ -850,7 +831,7 @@ func lugar_na_praca(m: Morador) -> Vector3:
 		if solo != null:
 			lugares_na_praca[m] = solo
 			return solo
-	# Revisão do GPT (22 dez): acabaram os assentos (32 no mapa novo). Os de fora sentam na grama em volta
+	# Revisão do GPT (22 dez): acabaram os assentos . Os de fora sentam na grama em volta
 	# da praça, em anéis cada vez mais largos, em vez de todos no mesmo ponto do centro.
 	var fora = lugar_em_volta_da_praca(usados, folga)
 	if fora != null:
@@ -1802,7 +1783,7 @@ func buscar_troncos(gente: Array[Morador], so_na_rua: bool) -> void:
 	var lenha = vila.lenha
 	if gente.is_empty() or espaco_madeira <= 0 or lenha.caidas.is_empty():
 		return
-	var centro: Vector3 = vila.centro_do_estoque()
+	var centro: Vector3 = vila.patio_da_vila()
 	var fila := []
 	for n in lenha.caidas:
 		var rua: bool = lenha.na_rua(n)
@@ -1830,7 +1811,7 @@ func recolher_pilhas(gente: Array[Morador], tipo: String) -> void:
 	# Sem armazém não há pra onde levar: a pilha já está onde o construtor busca.
 	if gente.is_empty() or espaco <= 0 or lenha.pilhas.is_empty() or vila.armazens.locais.is_empty():
 		return
-	var centro: Vector3 = vila.centro_do_estoque()
+	var centro: Vector3 = vila.patio_da_vila()
 	var fila := []
 	for n in lenha.pilhas:
 		if lenha.pilhas[n].tipo == tipo and lenha.pilhas[n].reservado < lenha.pilhas[n].quantidade and not fonte_ocupada(n):
@@ -2181,7 +2162,7 @@ const VILA_INTEIRA := 40.0
 const FE_PARADA := 0.5 / 60.0
 const FE_PARADA_GENTE := 16
 const FE_PARADA_ATE := 80.0
-# Quanto cabe guardado. Missão e porte da vila entram inteiros, e quem já tem mais (save antigo) não perde nada.
+# Quanto cabe guardado. Missão e porte da vila entram inteiros, e quem já tem mais não perde nada.
 const FE_SEM_TEMPLO := 120.0
 const FE_COM_TEMPLO := 400.0
 const FE_POR_SANTUARIO := 100.0
@@ -2397,7 +2378,7 @@ func atualizar_queda(m: Morador, dt: float) -> void:
 		var alvo := plano(m.chao_queda) + m.deslize * dt
 		var solo = vila.solo_em(Vector3(alvo.x, 0, alvo.y))
 		# O deslize para antes de o corpo em pé (a área dele, como no pouso) encostar num lote. Com o centro só,
-		# ele parava com a beira dentro do lote de uma casa colada na rua (mapa novo, item 1).
+		# ele parava com a beira dentro do lote de uma casa colada na rua (item 1).
 		var em_pe := Transform3D(Basis(Vector3.UP, m.corpo.rotation.y).scaled(m.corpo.scale), Vector3(alvo.x, 0, alvo.y))
 		var corpo_la: Rect2 = vila.projecao(em_pe * vila.caixas.get(m.corpo, AABB()))
 		if solo == null or solo.y < 0.8 or solo.y - m.chao_queda.y > 0.5 or vila.fixos.any(func(f: Rect2): return f.intersects(corpo_la) and (not vila.lote_aberto(f) or vila.bate_no_lote(f, corpo_la, true))):

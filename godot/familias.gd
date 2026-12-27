@@ -92,7 +92,7 @@ func medir(m) -> void:
 static func anos_de_adulto(i: int) -> float:
 	return INFANCIA + fposmod(i * 0.618034, 1.0) * ADULTO_ATE
 
-# Partida nova e save de antes da 4B: metade homens, metade mulheres, alternando dentro de cada casa para as casas
+# Partida nova: metade homens, metade mulheres, alternando dentro de cada casa para as casas
 # terem os dois. Sempre igual para a mesma lista. Todos adultos.
 func repartir() -> void:
 	var casas: Array = v.construcao.casas_em_ordem()
@@ -844,39 +844,6 @@ func carregar(d: Dictionary, pessoas: Array) -> void:
 			continue
 		if pessoas[v.rotinas.moradores.find(outro)].get("par", 0) == m.id:
 			m.par = outro
-	# Save de antes do descanso crescente.
-	for i in pessoas.size():
-		if not pessoas[i].has("filhos"):
-			contar_filhos(v.rotinas.moradores[i])
 	sem_saida_desde = agora() - d.sem_saida if d.get("sem_saida", -1.0) >= 0.0 else -1.0
 	proxima_secreta = agora() + d.get("secreta", 0.0)
 	proxima_saida = agora() + d.get("saida", 0.0)
-
-# Quando o save não diz: valem os filhos dela que ainda vivem na vila.
-func contar_filhos(m) -> void:
-	if m.mulher:
-		m.filhos = v.rotinas.moradores.filter(func(c): return m.id in c.pais).size()
-
-# Save de antes da 4C: quem cresce ou cresceu numa casa é filho do homem e da mulher que moram nela. Sem reprodutor a
-# vila pararia de crescer, então dois adultos livres viram, com recado.
-func converter() -> void:
-	var lares := censo()
-	for predio in lares:
-		var lar: Dictionary = lares[predio]
-		var pais: Array[int] = []
-		for mulher in [true, false]:
-			var achado: Array = lar.adultos.filter(func(m): return m.mulher == mulher and not m.filho)
-			if not achado.is_empty():
-				pais.append(achado[0].id)
-		for m in lar.criancas + lar.adultos.filter(func(x): return x.filho):
-			m.pais = pais.duplicate()
-	for m in v.rotinas.moradores:
-		contar_filhos(m)
-	if not v.oficios.liberado() or not v.oficios.conhecido("reprodutor") or v.oficios.contar().reprodutor > 0:
-		return
-	var livres: Array = v.rotinas.moradores.filter(func(m): return not m.crianca and not m.idoso and m.oficio == "").slice(0, 2)
-	for m in livres:
-		v.oficios.dar(m, "reprodutor")
-	if not livres.is_empty():
-		recado = v.tr("VIRARAM_REPRODUTORES")
-		recado_ate = v.tempo + 3 * RECADO_POR

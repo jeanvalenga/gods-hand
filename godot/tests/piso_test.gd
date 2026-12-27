@@ -371,7 +371,7 @@ func troca_e_martelo() -> void:
 	conferir(partes[1] in c.obras and pisos(partes[1]).all(func(p): return p == "terra"), "O que faltava segue em troca, servindo de rua")
 	fechar()
 
-# Save de antes do campo: ruas de ladrilho. Campo estranho não abre.
+# Campo estranho ou faltando não abre.
 func saves() -> void:
 	var v = await ilha()
 	bairro()
@@ -384,11 +384,4 @@ func saves() -> void:
 		return Arquivo.ler("user://piso-x.save")
 	conferir(not ler.call(func(_x): pass).is_empty(), "O save novo é válido")
 	conferir(ler.call(func(x): x.obras[0].piso = "ouro").is_empty() and ler.call(func(x): x.obras[0].sobre_terra = true).is_empty() and ler.call(func(x): x.pessoas[0].material = "trigo").is_empty(), "Piso, troca ou material estranho: save inválido")
-	var velho: Dictionary = ler.call(func(x):
-		for o in x.obras:
-			o.erase("piso"))
-	v = await nova()
-	c = v.construcao
-	r = v.rotinas
-	conferir(Arquivo.restaurar(v, velho) and c.historico.all(func(o): return o.piso == "ladrilho") and c.obras.is_empty(), "Save sem o campo abre com as ruas de ladrilho")
-	fechar()
+	conferir(ler.call(func(x): x.obras[0].erase("piso")).is_empty() and Arquivo.antigo("user://piso-x.save"), "Estrada sem piso é de versão antiga: não abre")

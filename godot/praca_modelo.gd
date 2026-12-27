@@ -5,7 +5,7 @@ extends RefCounted
 # grão, o da pedra da árvore. O nó fica no centro da praça, na altura do chão. O mosaico e o surgir são do sombreador.
 # Duas peças: Piso (a argamassa na superfície 0, que tira a grama, e as pedras na 1) e Soltas.
 const TEXTURA := "res://modelos/arvore_desejos/tex_pedra.res"
-# O topo das pedras fica à altura da rua de pedra dos outros mapas, um pouco acima das estradas, que entram por baixo.
+# O topo das pedras fica a 7 cm do chão, um pouco acima das estradas, que entram por baixo.
 const ALTURA := 0.075
 const ARGAMASSA := 0.032
 # Onde as pedras começam: mais pra dentro é terra, debaixo das raízes.

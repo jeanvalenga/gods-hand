@@ -2,6 +2,7 @@ extends SceneTree
 
 # 4A · Ofícios: dar e trocar pela mão, marco e painel, o que cada um faz, ajuda de emergência, avisos, chapéus,
 # auras e save. godot --headless --script res://tests/oficios_test.gd
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Oficios = preload("res://oficios.gd")
 const Campos = preload("res://campos.gd")
@@ -16,13 +17,12 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
-func ilha(gente := 16, mapa := 2):
+func ilha(gente := 16):
 	seed(7)
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = mapa
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
@@ -30,8 +30,8 @@ func ilha(gente := 16, mapa := 2):
 	await physics_frame
 	v.rotinas.preparar_mapa()
 	v.celeiros.consumindo = false
-	v.cidade.estoque.madeira = 60
-	v.cidade.estoque.pedra = 30
+	Pronta.estoque(v).madeira = 60
+	Pronta.estoque(v).pedra = 30
 	v.tutu.espera = 9999.0
 	v.tutu.passeio = 9999.0
 	povoar(v, gente)
@@ -53,7 +53,7 @@ func obra(v, tipo: String, pronta := false, de := 14) -> Dictionary:
 	c.selecionar(tipo)
 	for raio in range(de, 110, 3):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p == null:
 				continue
 			c.atualizar(p)
@@ -145,11 +145,10 @@ func testar() -> void:
 	await testar_aparencia()
 	await testar_auras()
 	await testar_save()
-	await testar_save_antigo()
 	await testar_marco()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(CAMINHO))
 	# Um erro de script no meio pula o resto do caso: sem todos os casos, não vale.
-	conferir(casos == 19, "Todos os casos foram até o fim (%d)" % casos)
+	conferir(casos == 18, "Todos os casos foram até o fim (%d)" % casos)
 	print("TUDO OK" if sucesso else "FALHOU")
 	quit(0 if sucesso else 1)
 
@@ -249,8 +248,9 @@ func testar_lugares() -> void:
 	conferir(v.oficios.lugar_de(a.position).is_empty(), "Tronco caído não conta")
 	v.lenha.caidas.erase(a)
 	# Na beira da rua também.
-	var rua: Vector2 = v.construcao.cidade(25, 0)
-	a.position = chao(v, rua + Vector2(2, 0))
+	var feita: Dictionary = Pronta.rua(v)
+	var rua: Vector2 = feita.trilha[feita.trilha.size() / 2]
+	a.position = chao(v, rua + feita.trilha[0].direction_to(rua).orthogonal() * 2)
 	conferir(v.construcao.ligado(rua, true) and v.oficios.lugar_de(chao(v, rua)).get("oficio") == Oficios.LENHADOR, "Árvore na beira da rua, solto na rua: lenhador")
 	# Dois sentidos no mesmo lugar: vale o mais perto do dedo.
 	for i in 3:
@@ -360,9 +360,6 @@ func testar_liberar() -> void:
 	v.oficios.repartir()
 	conferir(v.oficios.contar() == {"": 7, "agricultor": 3, "lenhador": 0, "construtor": 3, "pedreiro": 1, "reprodutor": 2}, "A divisão do começo não dá ofício não liberado")
 	todos(v, "")
-	v.oficios.migrar(3)
-	conferir(v.oficios.contar().lenhador == 0 and v.oficios.contar().construtor == 3, "Nem a conversão de save antigo")
-	todos(v, "")
 	conferir(v.oficios.mais(Oficios.LENHADOR) == tr("OFICIO_NAO_LIBERADO") and v.oficios.contar().lenhador == 0, "Nem o +")
 	v.deus.conhecimentos.append("Machado")
 	p.conferir()
@@ -424,14 +421,14 @@ func testar_obra() -> void:
 	conferir(ele.obra.is_empty(), "Sem material a caminho, o construtor não fica esperando à toa")
 	conferir(andar(v, 200.0, func(): return q not in v.construcao.obras), "E a casa sai mesmo assim")
 	# Revisão da 4A: três construtores viram livres no meio da obra. Fica um só, a 40%.
-	v.cidade.estoque.madeira = 100
+	Pronta.estoque(v).madeira = 100
 	todos(v, "")
 	var t := obra(v, "Santuário")
 	t.entregue = t.custo.duplicate()
 	for i in 3:
 		v.oficios.dar(v.rotinas.moradores[i], Oficios.CONSTRUTOR)
 	parados(v)
-	andar(v, 60.0, func(): return v.rotinas.moradores.filter(func(m): return m.obra == t and m.estado == "construir").size() == 3)
+	andar(v, 200.0, func(): return v.rotinas.moradores.filter(func(m): return m.obra == t and m.estado == "construir").size() == 3)
 	todos(v, "")
 	andar(v, 0.3)
 	antes = t.feito
@@ -494,8 +491,8 @@ func testar_obra() -> void:
 func testar_livres() -> void:
 	var v = await ilha(16)
 	campo(v, Campos.DOURADO)
-	v.cidade.estoque.madeira = 20
-	v.cidade.estoque.pedra = 5
+	Pronta.estoque(v).madeira = 20
+	Pronta.estoque(v).pedra = 5
 	parados(v)
 	var cortes := 0
 	var juntos := 0
@@ -514,14 +511,15 @@ func testar_livres() -> void:
 				cortes += 1
 			cortando[m] = corta
 		juntos = maxi(juntos, agora)
-	conferir(pedra and v.cidade.estoque.pedra > 5, "Livre busca pedra (%d)" % v.cidade.estoque.pedra)
+	conferir(pedra and Pronta.estoque(v).pedra > 5, "Livre busca pedra (%d)" % Pronta.estoque(v).pedra)
 	conferir(cortes >= 1 and cortes <= 4 and juntos == 1, "Em 4 min, só livres: poucos cortes (%d), um por vez" % cortes)
 	conferir(not campo_deles, "Com comida no celeiro, livre não colhe nem planta")
 	# Tronco caído na rua: o livre desobstrui.
 	todos(v, "")
 	parados(v)
 	var tronco: Node3D = v.rotinas.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb") and v.rotinas.reservas[n] > 3 and n not in v.lenha.caidas)[0]
-	var rua: Vector2 = v.construcao.cidade(25, 0)
+	var feita: Dictionary = Pronta.rua(v)
+	var rua: Vector2 = feita.trilha[feita.trilha.size() / 2]
 	tronco.position = chao(v, rua)
 	tronco.rotation.z = PI / 2
 	v.lenha.marcar(tronco)
@@ -535,8 +533,8 @@ func testar_livres() -> void:
 
 func testar_lenhador() -> void:
 	var v = await ilha(12)
-	v.cidade.estoque.madeira = 0
-	v.cidade.estoque.pedra = 5
+	Pronta.estoque(v).madeira = 0
+	Pronta.estoque(v).pedra = 5
 	for i in 4:
 		v.oficios.dar(v.rotinas.moradores[i], Oficios.LENHADOR)
 	parados(v)
@@ -544,11 +542,11 @@ func testar_lenhador() -> void:
 	for i in 1200:
 		v._physics_process(DT)
 		maximo = maxi(maximo, v.rotinas.moradores.filter(func(m): return m.oficio == Oficios.LENHADOR and m.fonte != null and m.meta_corte > 0).size())
-	conferir(maximo >= 3 and v.cidade.estoque.madeira >= 16, "Lenhadores cortam juntos (%d) e a madeira entra (%d)" % [maximo, v.cidade.estoque.madeira])
+	conferir(maximo >= 3 and Pronta.estoque(v).madeira >= 16, "Lenhadores cortam juntos (%d) e a madeira entra (%d)" % [maximo, Pronta.estoque(v).madeira])
 	# Armazém cheio: lenhador à toa ajuda como livre.
 	todos(v, Oficios.LENHADOR)
-	v.cidade.estoque.madeira = 100
-	v.cidade.estoque.pedra = 5
+	Pronta.estoque(v).madeira = 100
+	Pronta.estoque(v).pedra = 5
 	parados(v)
 	conferir(andar(v, 40.0, func(): return v.rotinas.moradores.any(func(m): return m.tipo == "pedra" and m.fonte != null)), "Profissional à toa ajuda como livre")
 	await fim(v)
@@ -578,8 +576,8 @@ func testar_pedreiro() -> void:
 	soltar_parado(v, m, onde)
 	conferir(m.oficio == Oficios.PEDREIRO, "Solto com calma: pedreiro")
 	# Só eles quebram pedra; o livre deixa.
-	v.cidade.estoque.pedra = v.rotinas.RESERVA_DE_PEDRA
-	v.cidade.estoque.madeira = 100
+	Pronta.estoque(v).pedra = v.rotinas.RESERVA_DE_PEDRA
+	Pronta.estoque(v).madeira = 100
 	todos(v, "")
 	for i in 2:
 		v.oficios.dar(v.rotinas.moradores[i], Oficios.PEDREIRO)
@@ -594,22 +592,22 @@ func testar_pedreiro() -> void:
 					deles += 1
 				else:
 					outros += 1
-	conferir(deles > 0 and outros == 0 and v.cidade.estoque.pedra >= v.rotinas.RESERVA_DE_PEDRA + 6, "Dois pedreiros trazem pedra e os livres não (%d)" % v.cidade.estoque.pedra)
+	conferir(deles > 0 and outros == 0 and Pronta.estoque(v).pedra >= v.rotinas.RESERVA_DE_PEDRA + 6, "Dois pedreiros trazem pedra e os livres não (%d)" % Pronta.estoque(v).pedra)
 	# Pilha de pedra no chão: também é dele.
 	var pilha: Node3D = v.lenha.criar(chao(v, v.construcao.cidade(30, 4)), 3, false, "pedra")
 	parados(v)
 	conferir(andar(v, 90.0, func(): return v.rotinas.moradores.any(func(k): return k.fonte == pilha and k.oficio == Oficios.PEDREIRO)), "E junta a pilha de pedra")
 	# Abaixo da reserva, ou obra pedindo mais pedra do que há: os livres ajudam.
-	v.cidade.estoque.pedra = v.rotinas.RESERVA_DE_PEDRA - 1
-	conferir(v.rotinas.falta_pedreiro(), "Um pedreiro só não deixa a vila sem pedra: abaixo da reserva, o livre busca")
-	v.cidade.estoque.pedra = 20
+	Pronta.estoque(v).pedra -= v.armazens.total("pedra") - (v.rotinas.RESERVA_DE_PEDRA - 1)
+	conferir(v.rotinas.falta_pedreiro(), "Um pedreiro só não deixa a vila sem pedra: abaixo da reserva, o livre busca (%d)" % v.armazens.total("pedra"))
+	Pronta.estoque(v).pedra = 20
 	obra(v, "Totem")
-	v.cidade.estoque.pedra = 0
+	Pronta.estoque(v).pedra = 0
 	parados(v)
 	conferir(v.rotinas.falta_pedreiro() and andar(v, 60.0, func(): return v.rotinas.moradores.any(func(k): return k.oficio == "" and k.fonte in v.rotinas.reservas and k.tipo == "pedra")), "Obra sem pedra: o livre também busca")
-	v.cidade.estoque.pedra = 50
+	Pronta.estoque(v).pedra = 50
 	conferir(not v.rotinas.falta_pedreiro(), "Com pedra guardada, não")
-	v.cidade.estoque.pedra = 14
+	Pronta.estoque(v).pedra = 14
 	v.rotinas.moradores[5].frete = {tipo = "pedra", qtd = 4, retirado = true}
 	conferir(not v.rotinas.falta_pedreiro(), "A pedra que já vai pra obra conta")
 	v.rotinas.moradores[5].frete = {}
@@ -627,7 +625,9 @@ func testar_agricultor() -> void:
 	parados(v)
 	conferir(andar(v, 30.0, func(): return m.campo != null) and m.campo == b, "O agricultor vai primeiro ao campo onde foi solto")
 	var so_ele := true
-	for i in 1200:
+	for i in 3000:
+		if v.celeiros.total() > 60:
+			break
 		v._physics_process(DT)
 		so_ele = so_ele and v.rotinas.moradores.all(func(x): return x == m or x.campo == null)
 	conferir(so_ele and v.celeiros.total() > 60, "Um agricultor: só ele no campo, e o trigo chega (%d)" % v.celeiros.total())
@@ -647,7 +647,7 @@ func testar_agricultor() -> void:
 func testar_socorro() -> void:
 	var v = await ilha(16)
 	var c := campo(v, Campos.DOURADO)
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = 0
+	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 0
 	parados(v)
 	var visto := {maximo = 0}
 	var chegou: bool = andar(v, 120.0, func():
@@ -656,20 +656,20 @@ func testar_socorro() -> void:
 	andar(v, 60.0)
 	conferir(chegou and visto.maximo == 1 and v.celeiros.total() == Campos.SOCORRO, "Sem comida e sem agricultor: um livre por vez traz 4 de trigo (%d, %d)" % [v.celeiros.total(), visto.maximo])
 	conferir(c.estagio == Campos.DOURADO and v.cidade.socorro == Campos.SOCORRO, "O campo continua esperando agricultor")
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = 0
+	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 0
 	andar(v, 90.0)
 	conferir(v.celeiros.total() == 0, "Zerou de novo na mesma crise: não repete")
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = 45
+	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 45
 	v._physics_process(DT)
 	andar(v, 1.0)
 	conferir(v.cidade.socorro == -1, "Com 10 min guardados a crise acabou")
 	# Metade da ajuda feita: o save guarda e completa só o que falta.
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = 0
+	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 0
 	v.cidade.socorro = 3
 	parados(v)
 	conferir(andar(v, 120.0, func(): return v.celeiros.total() > 0) and v.celeiros.total() == 1, "Com 3 já trazidos, só mais 1")
 	# Campo verde ou no restolho não serve.
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = 0
+	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 0
 	v.cidade.socorro = 0
 	c.feixes = 0
 	v.campos.mudar(c, Campos.PREPARO)
@@ -683,7 +683,7 @@ func testar_avisos() -> void:
 	campo(v, Campos.DOURADO)
 	campo(v, Campos.BROTO, 20)
 	conferir(v.campos.cabem() == 20 and v.campos.sustentam() == 0, "Dois campos sem agricultor não sustentam ninguém")
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = 20
+	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 20
 	v.rotinas.atualizar_painel()
 	conferir(v.celeiros.alerta() == "pouca" and not v.rotinas.aviso.visible, "Pouca comida: nível amarelo, nada na tela")
 	for i in 2:
@@ -694,7 +694,7 @@ func testar_avisos() -> void:
 	conferir(v.campos.sustentam() == 20 and v.celeiros.alerta() == "", "Com quatro, o aviso apaga")
 	# Trigo pronto sem ninguém, com comida sobrando.
 	todos(v, "")
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = 90
+	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 90
 	parados(v)
 	andar(v, 20.0)
 	conferir(v.campos.aviso_de_gente() == "", "Trigo pronto há pouco: ainda não avisa")
@@ -817,30 +817,29 @@ func testar_save() -> void:
 	v.oficios.dar(v.rotinas.moradores[0], Oficios.AGRICULTOR, b)
 	v.oficios.dar(v.rotinas.moradores[1], Oficios.PEDREIRO)
 	v.cidade.socorro = 2
-	v.oficios.mover_marco(v.oficios.marco.position + Vector3(0.7, 0, 0.7))
 	var d := gravar_e_ler(Arquivo.capturar(v))
 	conferir(not d.is_empty() and d.versao == 3, "Grava e lê, na mesma versão de save")
 	var w = await ilha(3)
-	conferir(Arquivo.restaurar(w, d), "Restaura")
+	conferir(Pronta.restaurar(w, d), "Restaura")
 	var iguais := true
 	for i in 16:
 		iguais = iguais and w.rotinas.moradores[i].oficio == v.rotinas.moradores[i].oficio and chapeus(w.rotinas.moradores[i].corpo) == chapeus(v.rotinas.moradores[i].corpo)
 	conferir(iguais, "Cada um volta com o ofício e o chapéu dele")
 	var volta = w.rotinas.moradores[0].campo_preferido
 	conferir(volta != null and volta.centro.is_equal_approx(b.centro), "E o agricultor com o campo dele")
-	conferir(w.cidade.socorro == 2 and w.oficios.marco.position.is_equal_approx(v.oficios.marco.position), "Ajuda já dada e lugar do marco voltam")
+	conferir(w.cidade.socorro == 2 and w.oficios.marco.position.is_equal_approx(v.oficios.marco.position), "Ajuda já dada e o mural voltam")
 	# Todos livres de propósito não é save antigo.
 	todos(v, "")
 	d = gravar_e_ler(Arquivo.capturar(v))
 	var x = await ilha(3)
-	Arquivo.restaurar(x, d)
+	Pronta.restaurar(x, d)
 	conferir(x.oficios.contar()[""] == 16, "Vila toda livre continua livre ao abrir")
 	# Valores estragados.
 	for ruim in [{oficio = "padeiro"}, {oficio = 3}, {campo_preferido = 999}, {campo_preferido = -1}, {campo_preferido = "a"}]:
 		d = Arquivo.capturar(v)
 		Arquivo.cidade_do_jogador(d).pessoas[0].merge(ruim, true)
 		conferir(gravar_e_ler(d).is_empty(), "Recusa %s" % ruim)
-	for ruim in [{marco = 3}, {marco = Vector3(NAN, 0, 0)}, {socorro = 5}, {socorro = -2}, {socorro = 1.0}]:
+	for ruim in [{socorro = 5}, {socorro = -2}, {socorro = 1.0}]:
 		d = Arquivo.capturar(v)
 		Arquivo.cidade_do_jogador(d).merge(ruim, true)
 		conferir(gravar_e_ler(d).is_empty(), "Recusa %s" % ruim)
@@ -848,74 +847,19 @@ func testar_save() -> void:
 	x.queue_free()
 	await fim(v)
 
-# Como a Fase 3 gravava: sem ofício, sem marco, sem ajuda.
-func envelhecer(d: Dictionary) -> Dictionary:
-	var c: Dictionary = Arquivo.cidade_do_jogador(d)
-	c.erase("marco")
-	c.erase("socorro")
-	c.erase("familias")
-	for p in c.pessoas:
-		for chave in ["id", "pais", "par", "gravidez", "pronto", "luto"]:
-			p.erase(chave)
-		p.erase("oficio")
-		p.erase("campo_preferido")
-	return d
-
-func testar_save_antigo() -> void:
-	var v = await ilha(40)
-	for i in 3:
-		campo(v, Campos.BROTO, 14 + 6 * i)
-	v.rotinas.moradores[30].trigo = 5
-	var d := gravar_e_ler(envelhecer(Arquivo.capturar(v)))
-	var w = await ilha(3)
-	conferir(not d.is_empty() and Arquivo.restaurar(w, d), "Save da Fase 3 abre")
-	var n: Dictionary = w.oficios.contar()
-	conferir(n == {"": 25, "agricultor": 6, "lenhador": 4, "construtor": 3, "pedreiro": 0, "reprodutor": 2}, "40 com 3 campos: 6 agricultores, 4 lenhadores, 3 construtores, 2 reprodutores e 25 livres %s" % n)
-	conferir(w.rotinas.moradores[30].oficio == Oficios.AGRICULTOR and w.rotinas.moradores[30].trigo == 5, "Quem levava trigo fica agricultor, com o trigo")
-	conferir(w.oficios.marco.position.is_equal_approx(v.oficios.marco.position), "Marco no lugar de sempre")
-	w.queue_free()
-	# Vila pequena com campos demais: no máximo um terço planta.
-	var x = await ilha(12)
-	for i in 5:
-		campo(x, Campos.BROTO, 14 + 6 * i)
-	d = gravar_e_ler(envelhecer(Arquivo.capturar(x)))
-	w = await ilha(3)
-	Arquivo.restaurar(w, d)
-	conferir(w.oficios.contar() == {"": 1, "agricultor": 4, "lenhador": 2, "construtor": 3, "pedreiro": 0, "reprodutor": 2}, "12 com 5 campos: um terço planta %s" % w.oficios.contar())
-	w.queue_free()
-	# Lugar do marco ocupado por uma pilha antiga: vai para o ponto livre mais perto.
-	var lugar: Vector3 = x.oficios.marco.position
-	d = envelhecer(Arquivo.capturar(x))
-	x.lenha.criar(lugar, 3)
-	d = gravar_e_ler(envelhecer(Arquivo.capturar(x)))
-	w = await ilha(3)
-	conferir(Arquivo.restaurar(w, d) and w.lenha.pilhas.size() == x.lenha.pilhas.size(), "Abre com pilha no lugar do marco, sem perder a pilha")
-	var anda: float = w.oficios.marco.position.distance_to(lugar)
-	conferir(anda > 0.8 and anda < 8.0 and w.oficios.lugar_ok(w.oficios.marco.position), "O marco vai para o lado (%.1f m)" % anda)
-	x.queue_free()
-	w.queue_free()
-	await fim(v)
-
 func testar_marco() -> void:
-	for mapa in [1, 2]:
-		var v = await ilha(3, mapa)
-		var p: Vector3 = v.oficios.marco.position
-		var livre: bool = v.oficios.lugar_ok(p)
-		conferir(livre and v.construcao.na_praca(plano(p), 0.8), "Mapa %d: marco na praça, em lugar livre" % mapa)
-		conferir(v.rotinas.mapa.is_point_solid(Vector2i(plano(p).round())) and v.construcao.demolicao.alvo_em(p) == null or v.construcao.demolicao.alvo_em(p) == {}, "Mapa %d: os aldeões desviam e o martelo não pega" % mapa)
-		# O modelo usa os materiais do poço e a mão sabe que ele está ali.
-		var poco: Mesh = v.get_node("Poco").find_children("*", "MeshInstance3D", true, false)[0].mesh
-		var iguais := range(5).all(func(i): return v.oficios.marco.mesh.surface_get_material(i) == poco.surface_get_material(i))
-		var extras: Array = v.mao.predios_sem_caixa(v).filter(func(e): return e[0].has_point(plano(p)) and absf(e[1] - p.y - v.oficios.marco.mesh.get_aabb().end.y) < 0.01)
-		conferir(iguais and extras.size() == 1, "Mapa %d: mesmo material do poço, e a mão passa por cima" % mapa)
-		# Ninguém fica preso em volta: dos quatro lados há caminho até o depósito.
-		var lados := 0
-		for i in 4:
-			var q := p + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 4) * 2.0
-			lados += int(not v.rotinas.calcular_rota(q, v.get_node("Deposito").position, "entregar", 1.0).is_empty())
-		conferir(lados == 4, "Mapa %d: passagem livre dos quatro lados (%d)" % [mapa, lados])
-		if mapa == 2:
-			await fim(v)
-		else:
-			v.queue_free()
-			await process_frame
+	var v = await ilha(3)
+	var p: Vector3 = v.oficios.marco.position
+	var livre: bool = v.fixos.filter(func(q): return q.has_point(plano(p))).size() == 1
+	conferir(livre and v.construcao.na_praca(plano(p), 0.8), "Mural na praça, em lugar livre")
+	conferir(v.rotinas.mapa.is_point_solid(Vector2i(plano(p).round())), "Os aldeões desviam")
+	var poco: Mesh = v.get_node("Poco").find_children("*", "MeshInstance3D", true, false)[0].mesh
+	var mural: Mesh = v.oficios.marco.find_children("*", "MeshInstance3D", true, false)[0].mesh
+	conferir(range(5).all(func(i): return mural.surface_get_material(i) == poco.surface_get_material(i)), "Mesmo material do poço")
+	# Ninguém fica preso em volta: dos quatro lados há caminho até o depósito.
+	var lados := 0
+	for i in 4:
+		var q := p + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 4) * 2.0
+		lados += int(not v.rotinas.calcular_rota(q, v.get_node("Deposito").position, "entregar", 1.0).is_empty())
+	conferir(lados == 4, "Passagem livre dos quatro lados (%d)" % lados)
+	await fim(v)

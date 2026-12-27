@@ -215,7 +215,7 @@ func area_de_grama(v) -> int:
 func montar(n: int):
 	seed(42017)
 	var v = ILHA.instantiate()
-	v.mapa = 4 # a vila pronta, pra comparar com as medidas de antes
+	v.pronta = preload("res://vila_pronta.gd") # a vila de pé, pra comparar com as medidas de antes
 	v.script_rotinas = RotinasMedidas
 	root.add_child(v)
 	v.set_process_unhandled_input(false)

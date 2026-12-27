@@ -4,6 +4,7 @@ extends SceneTree
 # Começar do zero (ideia 25, rodada 3; mapa 5): nada pronto, o kit, a vila sem armazém e sem celeiro, a comida no chão,
 # poço e mural do jogador, a carência da árvore, o marco das casas, o Lume e o save antes e depois do primeiro armazém e
 # do primeiro celeiro. O caso `noite`, só pelo nome, mede a primeira noite. O ritmo até 40 moradores é da equilibrio_test.
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Avora = preload("res://avora.gd")
 const DT := 0.1
@@ -22,7 +23,7 @@ func testar() -> void:
 	# Aqui a semente já vem plantada no meio da região; plantar é da semente_test.
 	Avora.plantar_em = preload("res://praca.gd").REGIAO.centro
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["nada_pronto", "mapas_de_antes", "sem_armazem", "sem_celeiro", "kit_fica", "com_celeiro", "comida_do_chao", "na_mao", "gravidez", "carencia", "poco_e_mural", "fe", "lume", "essencia", "sem_mistura", "demolidos", "saves", "save_torto"]:
+	for caso in ["nada_pronto", "sem_armazem", "sem_celeiro", "kit_fica", "com_celeiro", "comida_do_chao", "na_mao", "gravidez", "carencia", "poco_e_mural", "fe", "lume", "essencia", "sem_mistura", "demolidos", "saves", "save_torto"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await call(caso)
 	if "noite" in pedidos:
@@ -32,8 +33,7 @@ func testar() -> void:
 
 # Uma partida nova de verdade, já começada, andando só quando a suíte manda.
 var jogo
-func nova(mapa := 5):
-	Avora.mapa_de_partida = mapa
+func nova():
 	jogo = preload("res://partida.tscn").instantiate()
 	jogo.caminho = "user://comeco-%d.save" % Time.get_ticks_usec()
 	root.add_child(jogo)
@@ -46,7 +46,6 @@ func nova(mapa := 5):
 	v.set_physics_process(false)
 	v.som.button_pressed = true
 	v.rotinas.preparar_mapa()
-	Avora.mapa_de_partida = Avora.MAPA_ATUAL
 	return v
 
 func fechar() -> void:
@@ -108,7 +107,7 @@ func plano(p: Vector3) -> Vector2:
 func nada_pronto() -> void:
 	var v = await nova()
 	var c = v.construcao
-	conferir(v.mapa == 5 and v.montada and v.do_zero(), "Partida nova monta no mapa 5")
+	conferir(v.MAPA == 5 and v.montada and Avora.pronta == null, "Partida nova monta no mapa 5, sem a vila pronta das suítes")
 	conferir(c.prontos.is_empty() and c.obras.is_empty() and c.vias.is_empty() and c.capacidade() == 0, "Nenhum prédio, obra ou rua")
 	conferir(["Casa1", "Casa7", "Deposito", "Poco", "Celeiro", "Marco", "Templo"].all(func(n): return not v.has_node(n)), "Nada da vila antiga na cena")
 	conferir(v.armazens.locais.is_empty() and v.celeiros.locais.is_empty() and v.oficios.marco == null and v.poco == null, "Sem armazém, celeiro, mural nem poço")
@@ -138,22 +137,6 @@ func nada_pronto() -> void:
 	conferir(v.rotinas.moradores.size() == 16, "Um minuto sem nada construído")
 	fechar()
 
-func mapas_de_antes() -> void:
-	for mapa in [1, 2, 3, 4]:
-		var v = preload("res://avora.tscn").instantiate()
-		v.mapa = mapa
-		root.add_child(v)
-		v.set_physics_process(false)
-		await physics_frame
-		await physics_frame
-		var c = v.construcao
-		conferir(not v.do_zero() and c.casas_em_ordem().size() == 7 and v.armazens.inicial == v.get_node("Deposito") and v.celeiros.total() == 60 and v.armazens.total("madeira") == 4 \
-			and v.poco == v.get_node("Poco") and v.oficios.marco != null and not c.fichas.has("Poço") and not c.fichas.has("Mural"), "Mapa %d: tudo pronto como antes, sem poço nem mural no menu" % mapa)
-		v.lenha.criar(v.centro_da_praca() + Vector3(12, 0, 0), 10, false, "trigo")
-		v.lenha.criar(v.centro_da_praca() + Vector3(14, 0, 0), 10)
-		conferir(v.celeiros.total() == 60 and v.armazens.total("madeira") == 4 and not v.desejos.em_carencia() and v.lista_do_lume() == v.LUME and v.essencia.casas_do_marco() == 5, "Mapa %d: pilha no chão não conta, e as regras são as de sempre" % mapa)
-		v.free()
-
 # --- Sem armazém ---------------------------------------------------------------------------------------
 
 func sem_armazem() -> void:
@@ -179,7 +162,6 @@ func sem_armazem() -> void:
 	por(v, "Armazém")
 	var levou := andar(v, 780, func(): return not v.armazens.locais.is_empty())
 	conferir(v.armazens.locais.size() == 1, "Sem madeira nem pedra, o armazém sai do mesmo jeito (%.1f min)" % (levou / 60))
-	conferir(v.armazens.inicial == null and v.cidade.estoque == {"madeira": 0, "pedra": 0}, "Ele é um armazém comum, com o estoque dele")
 	var local: Node3D = v.armazens.locais.keys()[0]
 	v.lenha.criar(v.lenha.lugar_no_patio(v.patio_da_vila(), 2), 12)
 	andar(v, 240, func(): return v.armazens.saldo(local, "madeira").quantidade >= 12)
@@ -424,7 +406,7 @@ func essencia() -> void:
 		pronta(v, "Casa")
 	v.essencia.conferir()
 	conferir("casas" in v.essencia.cumpridos(), "Doze pagam o marco")
-	conferir(v.oficios.onde_trabalha("lenhador") == v.centro_do_estoque(), "O painel da Casa de Ofícios acha o centro sem depósito")
+	conferir(v.oficios.onde_trabalha("lenhador") == v.patio_da_vila(), "O painel da Casa de Ofícios acha o centro sem depósito")
 	fechar()
 
 # --- Save ------------------------------------------------------------------------------------------------
@@ -451,7 +433,6 @@ func ida_e_volta(v, quando: String) -> void:
 	if lido.is_empty():
 		return
 	var w = preload("res://avora.tscn").instantiate()
-	w.mapa = Arquivo.mapa_de(lido)
 	w.praca_salva = Arquivo.praca_de(lido)
 	root.add_child(w)
 	w.set_physics_process(false)
@@ -524,12 +505,6 @@ func save_torto() -> void:
 	conferir(not recusou.call(func(_c): pass), "O save certo abre")
 	conferir(recusou.call(func(c): c.pilhas[0].kit = true), "Madeira marcada como kit de comida: não abre")
 	conferir(recusou.call(func(c): c.pilhas[7].kit = 1), "Marca que não é sim ou não: não abre")
-	conferir(["armazem_inicial", "celeiro_inicial", "marco"].all(func(chave): return recusou.call(func(c): c[chave] = Vector3.ZERO if chave == "marco" else {comida = 0, pose = Transform3D.IDENTITY, madeira = 0, pedra = 0})), "Prédio de fábrica num save do zero: não abre")
-	pronta(v, "Mural")
-	var trocado := Arquivo.capturar(v)
-	trocado.mapa = 4
-	Arquivo.gravar(caminho, trocado)
-	conferir(Arquivo.ler(caminho).is_empty(), "Mural num save de mapa antigo: não abre")
 	conferir(recusou.call(func(c): c.praca.centro = Vector2(149, 0)), "Praça em (149, 0), sem terreno: não abre")
 	conferir(recusou.call(func(c): c.praca.centro = Vector2(-60, 90)) == not Praca.cabe(Vector2(-60, 90), 9.0, Chao.altura_de_fabrica), "Noutro ponto, abre se a praça couber no chão")
 	# A altura de fábrica é a do chão da ilha montada.
@@ -594,19 +569,19 @@ func demolidos() -> void:
 
 # --- A primeira noite --------------------------------------------------------------------------------------
 
-# Só mede e imprime: JEITO = hoje (mapa 4), rapido (o jogador da equilibrio_test), calmo (uma obra por vez, sem
+# Só mede e imprime: JEITO = rapido (o jogador da equilibrio_test), calmo (uma obra por vez, sem
 # designar ninguém) ou parado (não mexe em nada). SEMENTE muda a partida.
 func noite() -> void:
 	var jeito := OS.get_environment("JEITO") if OS.get_environment("JEITO") != "" else "rapido"
 	seed(int(OS.get_environment("SEMENTE")) if OS.get_environment("SEMENTE") != "" else 17)
-	var v = await nova(4 if jeito == "hoje" else 5)
+	var v = await nova()
 	var equilibrio = load("res://tests/equilibrio_test.gd")
 	var primeira := {}
 	var instantes := {900.0: "anoitece", 1200.0: "amanhece", 1440.0: "manhã seguinte", 2100.0: "2ª noite", 2400.0: "2º amanhecer"}
 	var andou: float = v.ciclo.hora
 	for i in 24000:
 		if i % 10 == 0:
-			if jeito in ["hoje", "rapido"]:
+			if jeito == "rapido":
 				equilibrio.jogador(v, v.rotinas.moradores.size())
 			elif jeito == "calmo" and v.construcao.obras.is_empty():
 				for tipo in ["Casa", "Armazém", "Campo", "Celeiro", "Casa", "Casa", "Casa", "Casa", "Casa", "Casa", "Campo", "Casa"].slice(v.construcao.historico.size()).slice(0, 1):

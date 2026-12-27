@@ -3,6 +3,7 @@ extends SceneTree
 # Árvore dos Desejos e templo construído (Jean e GPTÉCO, 25 dez): a árvore na praça, os três desejos, o relógio de
 # quem ignora, as pausas de quem resolve, a dica, o templo no menu e os saves de antes.
 # Rodar: godot --headless --path godot --script res://tests/desejos_test.gd [-- nome do caso]
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Desejos = preload("res://desejos.gd")
 const PASSO := 1.0 / 20
@@ -14,21 +15,20 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha(gente := 16, mapa := 3):
 	seed(11)
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = mapa
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
-	v.cidade.estoque.madeira = 90
-	v.cidade.estoque.pedra = 60
+	Pronta.estoque(v).madeira = 90
+	Pronta.estoque(v).pedra = 60
 	v.celeiros.consumindo = false
 	while v.rotinas.moradores.size() < gente:
 		v.rotinas.nascer(v.rotinas.casa_com_vaga())
@@ -50,7 +50,7 @@ func soltar(v) -> void:
 
 func testar() -> void:
 	var args := OS.get_cmdline_user_args()
-	for caso in ["praca", "templo", "relogio", "comida", "casa", "criancas", "mensageiro", "dica", "eclipse", "aurora", "revisao", "cuidar", "crise", "salvar", "antigo"]:
+	for caso in ["praca", "templo", "relogio", "comida", "casa", "criancas", "mensageiro", "dica", "eclipse", "aurora", "revisao", "cuidar", "crise", "salvar"]:
 		if args.is_empty() or caso in args:
 			await call("testar_" + caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -61,7 +61,7 @@ func comecar(v, tipo: String, de := 18) -> Dictionary:
 	c.selecionar(tipo)
 	for raio in range(de, 80, 2):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p == null:
 				continue
 			c.atualizar(p)
@@ -84,12 +84,12 @@ func demolir(v, o: Dictionary) -> void:
 
 func testar_praca() -> void:
 	var v = await ilha()
-	conferir(v.mapa == 3 and not v.has_node("Templo") and v.templo == null and v.desejos.colocada, "Jogo novo: árvore na praça, sem templo")
-	conferir(plano(v.desejos.no.position).distance_to(v.construcao.CENTRO + Vector2(0, -8).rotated(-0.55)) < 0.01, "No lugar exato do templo")
+	conferir(v.templo == null and v.desejos.colocada, "Jogo novo: árvore na praça, sem templo")
+	conferir(plano(v.desejos.no.position).distance_to(v.construcao.praca.centro) < 0.01, "Bem no meio da praça")
 	conferir(v.fixos.has(v.desejos.lote()) and v.rotinas.mapa.is_point_solid(Vector2i(plano(v.desejos.no.position).round())), "O pé dela fecha a passagem")
 	var alcanca := 0
 	var r = v.rotinas
-	var praca: Vector2i = r.perto(v.construcao.CENTRO, 0)
+	var praca: Vector2i = r.perto(v.construcao.praca.centro, 0)
 	for casa in v.construcao.casas_em_ordem():
 		alcanca += int(not r.mapa.get_id_path(r.perto(plano(v.construcao.ponto_de_uso(casa, "entrada").global_position)), praca).is_empty())
 	conferir(alcanca == v.construcao.casas_em_ordem().size(), "Todas as casas continuam ligadas à praça")
@@ -101,7 +101,7 @@ func testar_praca() -> void:
 	r.atualizar_rede()
 	var na_praca := false
 	for i in 400:
-		var q = r.ponto_de_passeio("arvore", v.construcao.CENTRO, 40.0)
+		var q = r.ponto_de_passeio("arvore", v.construcao.praca.centro, 40.0)
 		na_praca = na_praca or q != null
 	conferir(na_praca, "O passeio passa pela árvore")
 	v._process(PASSO)
@@ -130,7 +130,7 @@ func testar_templo() -> void:
 	c.selecionar("Templo")
 	var livre := false
 	for i in 24:
-		c.atualizar(v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * 45))
+		c.atualizar(v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * 45))
 		livre = livre or c.local_livre
 	conferir(not livre and c.motivo_predio == tr("MOTIVO_UM_TEMPLO"), "Só um por cidade")
 	c.cancelar()
@@ -391,7 +391,7 @@ func testar_casa() -> void:
 	conferencias(v, 60)
 	conferir(not x.ativo, "Com casa pra todos, ninguém pede casa")
 	while r.sem_casa().size() < 3:
-		r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
+		r.registrar(v.criar_aldeao(Pronta.armazem(v).position + Vector3(3, 0, 3)), null)
 		v.familias.definir(r.moradores.back(), r.moradores.size() % 2 == 0, 900.0)
 		r.realojar()
 	conferencias(v, 30)
@@ -477,7 +477,7 @@ func testar_criancas() -> void:
 	conferencias(v, 30)
 	conferir(x.ativo and x.meta == 2, "Comida pra 15 min, produção e todos com teto: pede crianças (basta %d)" % x.meta)
 	# Falta de casa depois não derruba o pedido.
-	r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
+	r.registrar(v.criar_aldeao(Pronta.armazem(v).position + Vector3(3, 0, 3)), null)
 	f.definir(r.moradores.back(), true, 900.0)
 	r.moradores.back().casa = null
 	conferencias(v, 30)
@@ -730,7 +730,7 @@ func testar_revisao() -> void:
 	var pior := 0.0
 	for ciclo in 8:
 		while r.sem_casa().is_empty():
-			r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
+			r.registrar(v.criar_aldeao(Pronta.armazem(v).position + Vector3(3, 0, 3)), null)
 			v.familias.definir(r.moradores.back(), r.moradores.size() % 2 == 0, 900.0)
 			r.realojar()
 		conferencias(v, 40)
@@ -747,11 +747,11 @@ func testar_revisao() -> void:
 		conferencias(v, 60)
 	conferir(pior == 0.0, "Oito pedidos seguidos, sempre resolvidos: nada acumula (%.0f s)" % pior)
 	# Sem casa que morre não é casa pronta.
-	r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
+	r.registrar(v.criar_aldeao(Pronta.armazem(v).position + Vector3(3, 0, 3)), null)
 	v.familias.definir(r.moradores.back(), true, 900.0)
 	r.moradores.back().casa = null
 	while r.sem_casa().is_empty() or r.casa_com_vaga() != null:
-		r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
+		r.registrar(v.criar_aldeao(Pronta.armazem(v).position + Vector3(3, 0, 3)), null)
 		r.realojar()
 	conferencias(v, 700)
 	x.pendurado = true
@@ -792,7 +792,7 @@ func testar_revisao() -> void:
 	conferir(not y.ativo and not y.cuidando and y.ignorado == 0.0, "Celeiro cheio de novo: zera")
 	# 60 bocas: 10% duram 3 min e pouco e valem inteiros. A partir de 100, os 2 min vêm antes.
 	while r.moradores.size() < 60:
-		r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
+		r.registrar(v.criar_aldeao(Pronta.armazem(v).position + Vector3(3, 0, 3)), null)
 	comida(v, 51)
 	conferir(not v.celeiros.comida_no_fim(), "60 bocas, 51 guardados: ainda não")
 	comida(v, 50)
@@ -802,7 +802,7 @@ func testar_revisao() -> void:
 	comida(v, 100)
 	conferir(v.celeiros.comida_de_volta(), "20% e mais de 4 min: sai")
 	while r.moradores.size() < 260:
-		r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
+		r.registrar(v.criar_aldeao(Pronta.armazem(v).position + Vector3(3, 0, 3)), null)
 	comida(v, 131)
 	conferir(not v.celeiros.comida_no_fim(), "260 bocas, 131 guardados: ainda não")
 	comida(v, 129)
@@ -812,7 +812,7 @@ func testar_revisao() -> void:
 	comida(v, 260)
 	conferir(v.celeiros.comida_de_volta(), "4 min: sai")
 	while r.moradores.size() < 420:
-		r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
+		r.registrar(v.criar_aldeao(Pronta.armazem(v).position + Vector3(3, 0, 3)), null)
 	comida(v, 399)
 	conferir(not v.celeiros.comida_de_volta(), "420 bocas num celeiro só: 399 ainda não tira")
 	comida(v, 400)
@@ -826,7 +826,7 @@ func testar_cuidar() -> void:
 	var x = v.desejos.lista.moradia
 	comida(v, 150)
 	while r.sem_casa().size() < 12:
-		r.registrar(v.criar_aldeao(v.armazens.inicial.position + Vector3(3, 0, 3)), null)
+		r.registrar(v.criar_aldeao(Pronta.armazem(v).position + Vector3(3, 0, 3)), null)
 		v.familias.definir(r.moradores.back(), r.moradores.size() % 2 == 0, 900.0)
 		r.realojar()
 	conferencias(v, 720)
@@ -973,12 +973,11 @@ func testar_crise() -> void:
 
 func reabrir(d: Dictionary):
 	var w = preload("res://avora.tscn").instantiate()
-	w.mapa = Arquivo.mapa_de(d)
 	root.add_child(w)
 	w.set_physics_process(false)
 	w.som.button_pressed = true
 	await physics_frame
-	conferir(Arquivo.restaurar(w, d), "Save abre até o fim")
+	conferir(Pronta.restaurar(w, d), "Save abre até o fim")
 	w.rotinas.preparar_mapa()
 	w.celeiros.consumindo = false
 	return w
@@ -996,7 +995,7 @@ func testar_salvar() -> void:
 	x.nascidas = 3
 	v.desejos.lista.criancas.folga = 400.0
 	var d := ida_e_volta(v)
-	conferir(not d.is_empty() and d.mapa == 3 and not d.cidades[0].desejos.has("lugar"), "Salva os pedidos")
+	conferir(not d.is_empty() and d.mapa == 5, "Salva os pedidos")
 	var w = await reabrir(d)
 	var y = w.desejos.lista.comida
 	conferir(y.ativo and y.pendurado and y.ignorado == x.ignorado and y.marca == x.marca and y.nascidas == 3 and w.desejos.lista.criancas.folga == 400.0, "Volta igual, já pendurado")
@@ -1019,54 +1018,9 @@ func testar_salvar() -> void:
 	conferencias(w, 280)
 	conferir(y.ativo and y.ignorado >= tinha, "Os 10 min da obra parada contam desde antes de salvar")
 	await soltar(w)
-	# Save de antes desta regra: o pedido na árvore com a obra andando sai na primeira conferência.
-	var velho := d.duplicate(true)
-	for nome in Desejos.TODOS:
-		velho.cidades[0].desejos[nome].erase("cuidando")
-		velho.cidades[0].desejos[nome].erase("festejou")
-	w = await reabrir(velho)
-	conferir(w.desejos.lista.comida.ativo and not w.desejos.lista.comida.cuidando and w.desejos.lista.comida.ignorado == d.cidades[0].desejos.comida.ignorado, "Save de antes abre com o pedido na árvore")
-	comida(w, 200)
-	conferencias(w, 5)
-	conferir(not w.desejos.lista.comida.ativo and w.desejos.festa == 0.0, "E ele sai sem festa ao abrir")
-	await soltar(w)
-	for ruim in [3, {comida = {}}, {comida = d.cidades[0].desejos.comida.merged({cuidando = 1}, true)}, {comida = d.cidades[0].desejos.comida.merged({festejou = "x"}, true)}, {comida = d.cidades[0].desejos.comida.merged({ignorado = NAN}, true)}, {comida = d.cidades[0].desejos.comida.merged({ativo = 1}, true)}, {lugar = "a"}, {moradia = d.cidades[0].desejos.moradia.merged({marca = -1}, true)}]:
+	for ruim in [3, {comida = {}}, {comida = d.cidades[0].desejos.comida.merged({cuidando = 1}, true)}, {comida = d.cidades[0].desejos.comida.merged({festejou = "x"}, true)}, {comida = d.cidades[0].desejos.comida.merged({ignorado = NAN}, true)}, {comida = d.cidades[0].desejos.comida.merged({ativo = 1}, true)}, {moradia = d.cidades[0].desejos.moradia.merged({marca = -1}, true)}]:
 		var e := d.duplicate(true)
 		e.cidades[0].desejos = ruim
 		Arquivo.gravar(CAMINHO, e)
 		conferir(Arquivo.ler(CAMINHO).is_empty(), "Campo estragado é recusado")
 	await soltar(v)
-
-# Save de antes da árvore, nos dois mapas: o templo fica, a árvore acha lugar, e tudo continua ligado.
-func testar_antigo() -> void:
-	for mapa in [2, 1]:
-		var v = await ilha(16, mapa)
-		conferir(v.has_node("Templo") and v.templo != null and not v.desejos.colocada, "Mapa %d: com templo" % mapa)
-		for tipo in ["Casa", "Casa", "Campo", "Celeiro", "Santuário", "Casa"]:
-			pronto(v, tipo)
-		var d := ida_e_volta(v)
-		d.cidades[0].erase("desejos")
-		var w = await reabrir(d)
-		conferir(w.has_node("Templo") and w.templo.position.is_equal_approx(v.templo.position) and w.construcao.ja_tem("Templo"), "O templo antigo fica e conta como o único")
-		var lote: Rect2 = w.desejos.lote()
-		var longe: float = plano(w.desejos.no.position).distance_to(w.construcao.CENTRO)
-		conferir(w.desejos.colocada and longe < 45.0, "A árvore entra perto da praça (%.0f m)" % longe)
-		conferir(w.fixos.filter(func(f): return f.intersects(lote)).size() == 1 and not w.campos.invade(lote.get_center(), 0.0, Vector2.ONE * 6.0) and w.construcao.vias.all(func(via): return not Geometry2D.segment_intersects_segment(via.a, via.b, lote.position, lote.end)), "Sem encostar em prédio, campo nem rua")
-		var r = w.rotinas
-		var praca: Vector2i = r.perto(w.construcao.CENTRO, 0)
-		var ligadas: int = w.construcao.casas_em_ordem().filter(func(casa): return not r.mapa.get_id_path(r.perto(plano(w.construcao.ponto_de_uso(casa, "entrada").global_position)), praca).is_empty()).size()
-		conferir(ligadas == w.construcao.casas_em_ordem().size(), "Todas as casas ligadas à praça")
-		conferir(w.construcao.demolicao.alvo_em(w.solo_em(w.desejos.no.position)).has("recusa") and w.construcao.demolicao.alvo_em(w.solo_em(w.templo.position)).has("recusa"), "O martelo recusa a árvore e o templo antigo")
-		w.construcao.cancelar()
-		var piso := 0.0
-		for i in 16:
-			var q: Vector3 = w.desejos.no.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 16) * 5.5
-			piso = maxf(piso, absf(w.solo_em(q).y - w.desejos.no.position.y))
-		conferir(piso < 0.3, "Chão plano debaixo dela (%.2f m)" % piso)
-		passar(w, 60.0, 0.1)
-		var e := ida_e_volta(w)
-		var z = await reabrir(e)
-		conferir(z.desejos.no.position == w.desejos.no.position and z.fixos.count(z.desejos.lote()) == 1, "Salvo de novo, ela fica no mesmo lugar")
-		await soltar(z)
-		await soltar(w)
-		await soltar(v)

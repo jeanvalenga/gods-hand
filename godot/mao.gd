@@ -255,14 +255,11 @@ func folga_embaixo(vila: Node3D, alvo: Vector3, sem_chao := false) -> float:
 			falta = maxf(falta, topo + FOLGA_ACIMA - (alvo.y + desvio.y))
 	return falta
 
-# Árvore dos Desejos, templo antigo, poço, marco dos ofícios, depósito e armazéns (fora da caixa girada do item 19): caixa do modelo no mundo.
+# Árvore dos Desejos e armazéns (fora da caixa girada do item 19): caixa do modelo no mundo.
 var _predios_extras := []
 var _predios_extras_conta := -1
 func predios_sem_caixa(vila: Node3D) -> Array:
 	var nos: Array = []
-	for nome in ["Templo", "Poco", "Deposito", "Marco"]:
-		if vila.has_node(nome) and vila.get_node(nome).visible:
-			nos.append(vila.get_node(nome))
 	for local in vila.armazens.locais:
 		if is_instance_valid(local) and local not in nos:
 			nos.append(local)

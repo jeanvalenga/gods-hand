@@ -239,8 +239,7 @@ func proibir(pontos: PackedVector2Array) -> void:
 	com_molde.blit_rect(mascara, area, area.position)
 	mascara_mudou = true
 
-# A grama volta a poder crescer: prédio do começo que o save já traz demolido ou em outro lugar, e onde a
-# chuva planta (só em lugar livre) depois de uma demolição.
+# A grama volta a poder crescer: onde a chuva planta (só em lugar livre) depois de uma demolição.
 func liberar(lote: Rect2) -> void:
 	var de := Vector2i(pixel(lote.position))
 	var area := Rect2i(de, Vector2i(pixel(lote.end)) - de + Vector2i.ONE).intersection(Rect2i(0, 0, LADO_MASCARA, LADO_MASCARA))
@@ -271,18 +270,6 @@ func devolver() -> void:
 		com_molde.blit_rect(mascara, area_do_molde, area_do_molde.position)
 		area_do_molde = Rect2i()
 		mascara_mudou = true
-
-# O que já está de pé no começo da partida. As ruas e lajes do save passam por proibir_piso ao voltar.
-func proibir_vila() -> void:
-	for via: MeshInstance3D in vila.get_node("Vias").find_children("*", "MeshInstance3D", true, false):
-		if via.visible:
-			proibir_piso(via, range(via.mesh.get_surface_count()))
-	for no in vila.get_children():
-		if no.has_meta("tipo_predio") or String(no.name) in ["Deposito", "Poco", "Templo", "Celeiro"]:
-			for parte: MeshInstance3D in no.find_children("*", "MeshInstance3D", true, false):
-				if parte.mesh:
-					proibir(caixa(parte.global_transform, parte.get_aabb()))
-	proibir_praca()
 
 # O calçamento da praça redonda e o pé da árvore.
 func proibir_praca() -> void:

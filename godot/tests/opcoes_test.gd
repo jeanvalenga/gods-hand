@@ -9,14 +9,13 @@ func conferir(ok: bool, caso: String) -> void:
 	print(caso, " ", ok)
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func testar() -> void:
 	Opcoes.caminho = "user://teste-opcoes-video-%d.cfg" % Time.get_ticks_usec()
 	Opcoes.valores = {}
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 2
 	root.add_child(v)
 	v.som.button_pressed = true
 	await physics_frame

@@ -5,6 +5,7 @@ extends SceneTree
 # crescimento de 3 + 3 min de dia e de noite (parado em pausa), a chuva adiantando um estágio por
 # milagre, a obra do campo por 2 madeiras (não bloqueia a passagem pronta, impede casa e estrada em
 # cima), o martelo, o save e o save de antes da 3C.
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Campos = preload("res://campos.gd")
 var sucesso := true
@@ -14,20 +15,19 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha(mapa := 2):
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = mapa
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
-	v.cidade.estoque.madeira = 100
-	v.cidade.estoque.pedra = 50
+	Pronta.estoque(v).madeira = 100
+	Pronta.estoque(v).pedra = 50
 	# Primeiros passos: as plantas e a terra no relevo são montadas, um campo por passo.
 	for i in 3:
 		v.campos.atualizar(0.0)
@@ -39,7 +39,7 @@ func obra(v, tipo := "Campo", de := 14, ate := 70) -> Dictionary:
 	c.selecionar(tipo)
 	for raio in range(de, ate, 3):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p == null:
 				continue
 			c.atualizar(p)
@@ -76,8 +76,6 @@ func perto_do_celeiro(v) -> Array:
 
 func testar() -> void:
 	testar_contas()
-	await testar_iniciais(2)
-	await testar_iniciais(1)
 	await testar_crescimento()
 	await testar_chuva()
 	await testar_obra_e_martelo()
@@ -102,16 +100,6 @@ func testar_contas() -> void:
 	conferir(is_equal_approx(Campos.falta_para_colher(c), 300.0), "Broto com 1 min: faltam 5 min pra colher")
 	c.estagio = Campos.DOURADO
 	conferir(Campos.falta_para_colher(c) == 0.0, "Dourado: pronto")
-
-# Jean (22 dez à noite): partida nova sem campos; o enfeite antigo do mapa saiu e o lugar fica livre.
-func testar_iniciais(mapa: int) -> void:
-	var v = await ilha(mapa)
-	conferir(v.campos.lista.is_empty() and not v.has_node("Campo"), "Mapa %d: partida nova sem campos, sem o enfeite antigo" % mapa)
-	var c = preload("res://construcao.gd")
-	var lugar: Vector2 = c.CENTRO + Campos.DO_MAPA[2].rotated(-0.55)
-	conferir(not v.campos.ocupa(lugar), "Mapa %d: o lugar dos campos antigos fica livre" % mapa)
-	v.queue_free()
-	await process_frame
 
 func testar_crescimento() -> void:
 	var v = await ilha()
@@ -255,7 +243,7 @@ func testar_mira() -> void:
 	var eixo: Vector2 = campo.centro + lado * (campo.meia.x + 2.35 + c.MEIA_LARGURA)
 	var a: Vector2 = eixo - ao_longo * 5.0
 	var b: Vector2 = eixo + ao_longo * 5.0
-	c.restaurar({tipo="Estrada", transform=Transform3D(), lote=Rect2(), feito=3.0, feitos=[1.5, 1.5], pagos=[true, true], pontos=PackedVector2Array([a, b])})
+	c.restaurar({tipo = "Estrada", piso = "terra", transform=Transform3D(), lote=Rect2(), feito=3.0, feitos=[1.5, 1.5], pagos=[true, true], pontos=PackedVector2Array([a, b])})
 	var rua: Dictionary = c.historico.back()
 	var mira = v.solo_em(Vector3(eixo.x, 0, eixo.y))
 	var de_frente: Vector2 = (campo.centro - eixo).normalized()
@@ -390,7 +378,7 @@ func testar_colado() -> void:
 # caixa alinhada ao mundo do campo girado pegava quem trabalha no campo ao lado (e o prédio vizinho).
 func testar_canto() -> void:
 	var v = await ilha()
-	v.cidade.estoque.madeira = 300
+	Pronta.estoque(v).madeira = 300
 	var c = v.construcao
 	var hm: float = c.fichas["Campo"].raio_mundo()
 	var gente: Array = v.rotinas.moradores.map(func(m): return m.corpo)
@@ -398,12 +386,12 @@ func testar_canto() -> void:
 	var pedra: Node3D = pedras[0]
 	# Nada mais por perto além do que o caso põe.
 	for n: Node3D in v.caixas.keys():
-		if n not in gente and n != pedra and Vector2(n.position.x, n.position.z).distance_to(Vector2(34, 37)) < 25:
+		if n not in gente and n != pedra and Vector2(n.position.x, n.position.z).distance_to(Vector2(44, 37)) < 25:
 			v.remover_arvore(n)
 	var recusas := []
 	var sem_motivo := []
 	for giro in [0.0, 0.3, 0.55, PI / 4, 1.0, deg_to_rad(-148.487)]:
-		var meio := Vector2(34, 37)
+		var meio := Vector2(44, 37)
 		var em := func(x: float, z: float) -> Vector2: return meio + Vector2(x, z).rotated(-giro)
 		var longe = v.solo_em(Vector3(0, 0, 20))
 		for n: Node3D in gente + [pedra]:
@@ -519,7 +507,7 @@ func chao_acima_da_terra(v, campo) -> float:
 
 func testar_colado_em_ladeira() -> void:
 	var v = await ilha()
-	v.cidade.estoque.madeira = 300
+	Pronta.estoque(v).madeira = 300
 	var c = v.construcao
 	var pares := 0
 	var pior := 0.0
@@ -582,7 +570,7 @@ func testar_save() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
 	conferir(not lido.is_empty(), "Save com campos abre")
 	var w = await ilha()
-	Arquivo.restaurar(w, lido)
+	Pronta.restaurar(w, lido)
 	for i in 3:
 		w.campos.atualizar(0.0)
 	var voltou := []
@@ -595,78 +583,18 @@ func testar_save() -> void:
 	while not w.milagres.chuvas.is_empty():
 		w.milagres.atualizar(0.1)
 	conferir(estagio == Campos.VERDE and molhado.estagio == estagio, "A chuva que voltou do save não adianta o mesmo campo outra vez")
-	# Save de antes da 4B.1 no meio da chuva: o campo com a marca antiga também não avança outra vez.
-	var velho := capturado.duplicate(true)
-	for ch in velho.chuvas:
-		ch.erase("campos")
-		ch.erase("util")
-	for o in Arquivo.cidade_do_jogador(velho).obras:
-		if o.has("campo"):
-			o.campo.chuva = o.campo.estagio == Campos.VERDE and o.campo.tempo == 0.0
-	var antiga = await ilha()
-	Arquivo.restaurar(antiga, velho)
-	var antes_da_chuva: Array = antiga.campos.lista.map(func(c): return c.estagio)
-	while not antiga.milagres.chuvas.is_empty():
-		antiga.milagres.atualizar(0.1)
-	conferir(antiga.campos.lista.map(func(c): return c.estagio) == antes_da_chuva and antiga.deus.alinhamento == v.deus.alinhamento, "Nem a do save antigo")
-	antiga.queue_free()
 	conferir(str(voltou) == str(esperado), "Estágio, tempo e chuva de cada campo voltam iguais (%s)" % str(voltou))
 	conferir(w.campos.lista.all(func(c): return c.plantas and c.plantas.multimesh.mesh == Campos.malha(c.estagio)), "Plantas com a malha certa depois de carregar")
 	var novo: Node3D = w.construcao.prontos.keys().filter(func(k): return w.construcao.prontos[k] == "Campo")[0]
 	var lote_novo: Rect2 = w.construcao.historico.filter(func(h): return h.modelo == novo)[0].lote
 	conferir(not w.fixos.has(lote_novo) and not w.rotinas.mapa.is_point_solid(Vector2i(roundi(lote_novo.get_center().x), roundi(lote_novo.get_center().y))), "Campo carregado não volta a bloquear a passagem")
-	# Save da 3C com os três campos do mapa à parte: viram campos normais, no lugar e no estágio deles,
-	# que o martelo tira e a mão copia.
-	var da_3c := Arquivo.capturar(await ilha())
-	var estados := [{estagio = Campos.DOURADO, tempo = 0.0, chuva = false}, {estagio = Campos.VERDE, tempo = 30.0, chuva = true}, {estagio = Campos.BROTO, tempo = 10.0, chuva = false}]
-	Arquivo.cidade_do_jogador(da_3c).campos_iniciais = estados
-	var caminho_3c := "user://teste-campo-3c-%d.save" % Time.get_ticks_usec()
-	Arquivo.gravar(caminho_3c, da_3c)
-	var lido_3c := Arquivo.ler(caminho_3c)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho_3c))
-	conferir(not lido_3c.is_empty(), "Save da 3C com os campos do mapa abre")
-	var x = await ilha()
-	Arquivo.restaurar(x, lido_3c)
-	for i in 3:
-		x.campos.atualizar(0.0)
-	var cs = preload("res://construcao.gd")
-	var convertidos := []
-	for k in 3:
-		var lugar: Vector2 = cs.CENTRO + Campos.DO_MAPA[k].rotated(-0.55)
-		var achado = null
-		for campo in x.campos.lista:
-			if campo.centro.distance_to(lugar) < 0.01:
-				achado = campo
-		convertidos.append(achado)
-	conferir(convertidos.all(func(f): return f != null) and x.construcao.prontos.values().count("Campo") == 3, "Os três campos do mapa voltam como campos normais, no mesmo lugar")
-	if convertidos.all(func(f): return f != null):
-		conferir(range(3).all(func(i): return convertidos[i].estagio == estados[i].estagio and convertidos[i].tempo == estados[i].tempo), "Com o estágio e o tempo do save")
-		var alvo: Dictionary = x.construcao.demolicao.alvo_em(convertidos[0].no.position)
-		conferir(alvo.get("predio") == convertidos[0].no, "O martelo pega o campo convertido")
-		x.construcao.copiar(convertidos[1].no.position)
-		conferir(x.construcao.tipo == "Campo", "A mão copia o campo convertido")
-		x.construcao.cancelar()
-		# O chão embaixo foi aplainado: a terra do campo fica rente ao chão.
-		var f = convertidos[2]
-		var rente := true
-		for canto in [Vector2(-3, -3), Vector2(3, 3), Vector2(3, -3), Vector2(-3, 3)]:
-			var q: Vector2 = f.centro + canto.rotated(-f.giro)
-			var s2 = x.solo_em(Vector3(q.x, 0, q.y))
-			rente = rente and s2 != null and absf(s2.y - f.no.position.y) < 0.05
-		conferir(rente, "Chão aplainado embaixo do campo convertido")
-		# Salvando de novo, já não tem campos à parte e não duplica.
-		var de_novo := Arquivo.capturar(x)
-		var y = await ilha()
-		Arquivo.restaurar(y, de_novo)
-		conferir(not Arquivo.cidade_do_jogador(de_novo).has("campos_iniciais") and y.campos.lista.size() == 3, "Salvando de novo, ficam 3 campos normais")
-		y.queue_free()
-	# Saves estragados não abrem.
-	var ruim := da_3c.duplicate(true)
-	Arquivo.cidade_do_jogador(ruim).campos_iniciais[0].estagio = 7
-	var caminho_ruim := "user://teste-campo-ruim-%d.save" % Time.get_ticks_usec()
-	Arquivo.gravar(caminho_ruim, ruim)
-	conferir(Arquivo.ler(caminho_ruim).is_empty(), "Estágio inválido no save não abre")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho_ruim))
-	for k in [v, w, x]:
-		k.queue_free()
+	# Estágio estragado não abre.
+	var ruim := capturado.duplicate(true)
+	Arquivo.cidade_do_jogador(ruim).obras.filter(func(o): return o.has("campo"))[0].campo.estagio = 7
+	Arquivo.gravar(caminho, ruim)
+	conferir(Arquivo.ler(caminho).is_empty(), "Estágio inválido no save não abre")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
+	v.queue_free()
+	w.queue_free()
 	await process_frame
+

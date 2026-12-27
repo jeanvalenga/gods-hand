@@ -13,7 +13,7 @@ extends RefCounted
 #
 # Partida nova sem campos (Jean, 22 dez à noite; os fixos voltam na futura ilha introdutória). Os campos
 # são prédios do catálogo ("Campo", aba Vegetação): obra de 2 madeiras, salvam pela obra e saem com o
-# martelo. Saves da 3C com os três campos do mapa os ganham como campos normais (converter_do_mapa).
+# martelo.
 #
 # O campo não bloqueia a passagem (aldeões, Tutu, árvores e pedras passam por cima, como antes) e não é
 # sólido para a física. Ele só impede casas, estradas e árvores novas em cima (construcao.livre).
@@ -61,9 +61,6 @@ const ALCANCE_DA_CHUVA := 10.0
 # Depois da chuva o trigo sobe à vista, em segundos de simulação, da altura do estágio antigo até a do novo.
 const CRESCE_EM := 1.6
 const ALTURA_DO_TUFO := [0.2, 0.55, 0.95]
-# Campos do mapa no plano da cidade (u, v), só pra converter saves da 3C (converter_do_mapa). Antes da 3C
-# eram só enfeite; desde 22 dez à noite a partida nova não tem campo nenhum.
-const DO_MAPA := [Vector2(-44, -17), Vector2(44, 17), Vector2(-15, 25)]
 
 class Campo:
 	var no: Node3D
@@ -91,7 +88,7 @@ class Campo:
 	var sem_resposta := 0.0
 	var restolho: MultiMeshInstance3D
 	var montes: MultiMeshInstance3D
-	# Altura do chão no espaço do campo (x, z -> y). As plantas (e a terra dos campos do mapa) são
+	# Altura do chão no espaço do campo (x, z -> y). As plantas são
 	# montadas no primeiro passo da simulação, quando o chão já responde ao raio.
 	var relevo: Callable
 
@@ -628,35 +625,7 @@ func devolver(m) -> void:
 		m.esperar()
 		m.tempo = r.PAUSA
 
-# --- Campos do mapa e construídos -----------------------------------------------------------------
-
-# Save da 3C (campo "campos_iniciais"): os três campos do mapa viram campos normais do catálogo, que o
-# martelo tira e a mão copia, no mesmo lugar e com o mesmo estágio. O chão embaixo é aplainado uma vez.
-func converter_do_mapa(estados: Variant) -> void:
-	if not estados is Array:
-		return
-	var c = v.construcao
-	var praca = v.cidade.praca
-	var h := Catalogo.CAMPO_RAIO
-	for k in mini(estados.size(), DO_MAPA.size()):
-		var centro: Vector2 = praca.mundo(DO_MAPA[k])
-		var alturas := PackedFloat32Array()
-		for x in range(-3, 4):
-			for z in range(-3, 4):
-				var q := centro + (Vector2(x, z) * h / 3).rotated(-praca.giro)
-				var s = v.solo_em(Vector3(q.x, 0, q.y))
-				if s != null:
-					alturas.append(s.y)
-		if alturas.is_empty():
-			continue
-		var media: float = preload("res://chao.gd").classificar(alturas, 2.0 * h).altura
-		v.relevo.aplainar({centro = centro, giro = praca.giro, meio = h, altura = media, medio = false})
-		var pose := Transform3D(Basis(Vector3.UP, praca.giro), Vector3(centro.x, media, centro.y))
-		var lote: Rect2 = v.projecao(pose * AABB(Vector3(-h, 0, -h), Vector3(2 * h, 4, 2 * h)))
-		var ficha = c.fichas[TIPO]
-		c.restaurar({tipo = TIPO, transform = pose, lote = lote, feito = ficha.trabalho, total = ficha.trabalho,
-			entregue = {madeira = ficha.custo.x, pedra = ficha.custo.y}})
-		restaurar(de(c.historico.back().modelo), estados[k])
+# --- Campos construídos ---------------------------------------------------------------------------
 
 # Campo construído: a obra terminou (construcao.conferir). Nasce semeado, no começo do broto.
 func registrar_construido(n: Node3D) -> Campo:
@@ -844,7 +813,7 @@ static func valido(d: Variant) -> bool:
 
 # --- Plantas --------------------------------------------------------------------------------------
 
-# Terra no relevo (campos do mapa) e plantas, uma vez. Espera o chão responder ao raio.
+# As plantas, uma vez. Espera o chão responder ao raio.
 func montar(c: Campo) -> void:
 	if v.solo_em(Vector3(c.centro.x, 0, c.centro.y)) == null:
 		return

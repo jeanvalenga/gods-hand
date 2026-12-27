@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 var sucesso := true
 
@@ -8,7 +9,7 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha():
@@ -34,7 +35,7 @@ func carregar(d: Dictionary):
 		quit(1)
 		return
 	var v = await ilha()
-	Arquivo.restaurar(v,lido)
+	Pronta.restaurar(v,lido)
 	return v
 
 # Tirar uma obra é sempre pelo martelo. Sem esperar o prédio terminar de afundar.
@@ -79,7 +80,7 @@ func testar() -> void:
 	var r = v.rotinas
 	for n in r.reservas:
 		r.reservas[n] = 0
-	r.estoque = {"madeira":0,"pedra":0}
+	Pronta.guardar(r.vila, 0, 0)
 	var primeira = iniciar(v)
 	var segunda = iniciar(v)
 	livres(v)
@@ -89,22 +90,22 @@ func testar() -> void:
 	entregador.carga = 4
 	r.decidir(entregador)
 	r.atualizar(0.3)
-	conferir(v.lenha.deposito.a_caminho==4 and v.lenha.deposito.reservado==0,"Entrega futura não pode ser retirada")
+	conferir(v.armazens.saldo(Pronta.armazem(v), "madeira").a_caminho==4 and v.armazens.saldo(Pronta.armazem(v), "madeira").reservado==0,"Entrega futura não pode ser retirada")
 	for i in 2000:
 		r.atualizar(0.1)
-		if v.lenha.deposito.reservado>0:
+		if v.armazens.saldo(Pronta.armazem(v), "madeira").reservado>0:
 			break
-	conferir(v.lenha.deposito.reservado==4 and r.estoque.madeira==4 and r.moradores.any(func(m):return m.obra==primeira) and r.moradores.all(func(m):return m.obra!=segunda),"Obra antiga tem prioridade e reserva sem descontar")
+	conferir(v.armazens.saldo(Pronta.armazem(v), "madeira").reservado==4 and Pronta.estoque(r.vila).madeira==4 and r.moradores.any(func(m):return m.obra==primeira) and r.moradores.all(func(m):return m.obra!=segunda),"Obra antiga tem prioridade e reserva sem descontar")
 	var d = Arquivo.capturar(v)
 	v.queue_free()
 	v = await carregar(d)
 	r = v.rotinas
-	conferir(v.lenha.deposito.reservado==4 and v.lenha.deposito.a_caminho==0,"Reserva retomada antes da retirada")
+	conferir(v.armazens.saldo(Pronta.armazem(v), "madeira").reservado==4 and v.armazens.saldo(Pronta.armazem(v), "madeira").a_caminho==0,"Reserva retomada antes da retirada")
 	for i in 2000:
 		r.atualizar(0.1)
 		if r.moradores.any(func(m):return m.frete.get("retirado",false)):
 			break
-	conferir(r.estoque.madeira==0 and zerou(v),"Desconta na retirada")
+	conferir(Pronta.estoque(r.vila).madeira==0 and zerou(v),"Desconta na retirada")
 	d = Arquivo.capturar(v)
 	v.queue_free()
 	v = await carregar(d)
@@ -117,25 +118,25 @@ func testar() -> void:
 			break
 	conferir(primeira.canteiro.quantidade=={madeira=4} and segunda.canteiro.quantidade=={madeira=0},"Frete atualiza só o canteiro de destino")
 	conferir(primeira.entregue.madeira==4 and segunda.entregue.madeira==0 and zerou(v) and r.moradores.all(func(m):return m.obra.is_empty()),"Carga retomada uma vez e equipe liberada")
-	v.armazens.receber(v.armazens.inicial,"madeira",8)
+	v.armazens.receber(Pronta.armazem(v),"madeira",8)
 	for i in 3000:
 		r.atualizar(0.1)
 		if v.construcao.obras.is_empty():
 			break
-	conferir(v.construcao.obras.is_empty() and zerou(v) and r.estoque.madeira==0,"Duas obras retomam e terminam sem reservas")
+	conferir(v.construcao.obras.is_empty() and zerou(v) and Pronta.estoque(r.vila).madeira==0,"Duas obras retomam e terminam sem reservas")
 	var o = iniciar(v)
-	v.armazens.receber(v.armazens.inicial,"madeira",3)
+	v.armazens.receber(Pronta.armazem(v),"madeira",3)
 	livres(v)
 	for i in 2000:
 		r.atualizar(0.1)
 		if o.entregue.madeira==3:
 			break
-	v.armazens.receber(v.armazens.inicial,"madeira",3)
+	v.armazens.receber(Pronta.armazem(v),"madeira",3)
 	livres(v)
 	r.atualizar(0.3)
-	conferir(v.lenha.deposito.reservado==3,"Cancelamento durante a busca")
+	conferir(v.armazens.saldo(Pronta.armazem(v), "madeira").reservado==3,"Cancelamento durante a busca")
 	demolir(v,o)
-	conferir(zerou(v) and r.estoque.madeira==3 and v.lenha.pilhas.size()==1 and v.lenha.pilhas.values()[0].quantidade==3 and o not in v.construcao.historico,"Cancelamento devolve material no lote")
+	conferir(zerou(v) and Pronta.estoque(r.vila).madeira==3 and v.lenha.pilhas.size()==1 and v.lenha.pilhas.values()[0].quantidade==3 and o not in v.construcao.historico,"Cancelamento devolve material no lote")
 	var nova = iniciar(v)
 	var pilha = v.lenha.pilhas.keys()[0]
 	var fonte = v.suprimentos.fonte(pilha.position,"madeira",4)
@@ -161,20 +162,6 @@ func testar() -> void:
 		if v.construcao.obras.is_empty():
 			break
 	conferir(zerou(v) and v.construcao.obras.is_empty() and v.lenha.pilhas.is_empty(),"Pilha esgotada sem reservar em dobro")
-	iniciar(v)
-	d = Arquivo.capturar(v)
-	d.cidades[0].obras.back().erase("entregue")
-	d.cidades[0].obras.back().erase("total")
-	d.cidades[0].obras.back().feito = 2.0
-	v.queue_free()
-	v = await carregar(d)
-	r = v.rotinas
-	conferir(v.construcao.obras[0].canteiro.quantidade=={madeira=5},"Save antigo desconta o consumo já feito")
-	for i in 3000:
-		r.atualizar(0.1)
-		if v.construcao.obras.is_empty():
-			break
-	conferir(v.construcao.obras.is_empty() and r.estoque.madeira==0 and zerou(v),"Obra paga no save antigo termina sem cobrar outra vez")
 	# As quatro grades devem voltar às mesmas condições, inclusive nas bordas.
 	var antes := {}
 	for x in range(-40,41):
@@ -211,7 +198,7 @@ func testar() -> void:
 
 func testar_canteiro() -> void:
 	var v = await ilha()
-	v.rotinas.estoque = {madeira=0,pedra=0}
+	Pronta.guardar(v, 0, 0)
 	var c = v.construcao
 	var o = iniciar(v,"Armazém")
 	var area = o.canteiro
@@ -276,7 +263,7 @@ func cortado(o) -> bool:
 func testar_estagios() -> void:
 	const Catalogo = preload("res://catalogo.gd")
 	var v = await ilha()
-	v.rotinas.estoque = {madeira=0,pedra=0}
+	Pronta.guardar(v, 0, 0)
 	var c = v.construcao
 	var o = iniciar(v)
 	var ficha = c.fichas[o.tipo]
@@ -309,11 +296,6 @@ func testar_estagios() -> void:
 	conferir(area.estagio == Catalogo.PAREDES and aviso.text == tr("OBRA_PAREDES"),"Volta de estágio (só em teste) também atualiza")
 	var d = Arquivo.capturar(v)
 	conferir(not d.cidades[0].obras.back().has("estagio") and not d.cidades[0].obras.back().has("aviso"),"Save sem campo novo")
-	# Save de antes da 2.2.5: a obra subia achatada e a escala ia junto no transform.
-	var antigo: Dictionary = d.duplicate(true)
-	var t: Transform3D = antigo.cidades[0].obras.back().transform
-	t.basis = t.basis.scaled_local(Vector3(1, 0.35, 1))
-	antigo.cidades[0].obras.back().transform = t
 	v.queue_free()
 	v = await carregar(d)
 	c = v.construcao
@@ -321,12 +303,6 @@ func testar_estagios() -> void:
 	area = o.canteiro
 	conferir(area.estagio == Catalogo.PAREDES and cortado(o) and absf(area.corte - corte_esperado(o,ficha,0.5)) < 0.01 and area.andaime.visible
 			and o.placa.get_node("FaltaMadeira").text == tr("OBRA_PAREDES"),"Save no meio volta em Paredes com o mesmo corte")
-	v.queue_free()
-	v = await carregar(antigo)
-	c = v.construcao
-	o = c.obras[0]
-	area = o.canteiro
-	conferir(o.modelo.scale.is_equal_approx(Vector3.ONE * ficha.escala) and is_equal_approx(o.modelo.rotation.y, t.basis.get_euler().y) and area.estagio == Catalogo.PAREDES and cortado(o),"Save com a obra achatada (antes da 2.2.5) volta na escala do catálogo no estágio certo")
 	var partes: Array = area.partes.duplicate()
 	c.trabalhar(o, o.total - o.feito)
 	await process_frame
@@ -372,7 +348,7 @@ func clicar_em(v, alvo: Vector3) -> void:
 func testar_mao() -> void:
 	var v = await ilha()
 	var r = v.rotinas
-	r.estoque = {madeira=0,pedra=0}
+	Pronta.guardar(r.vila, 0, 0)
 	var o = iniciar(v,"Armazém")
 	var arvore = r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb"))[0]
 	var pedra = r.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb"))[0]
@@ -392,7 +368,7 @@ func testar_mao() -> void:
 	segurar(v,r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb"))[0])
 	v.largar(o.alvo)
 	var ao_lado = v.lenha.pilhas.keys().filter(func(p): return v.lenha.pilhas[p].tipo == "madeira")
-	conferir(o.entregue==o.custo and o.aviso==0 and v.mao_vazia() and ao_lado.size()==1 and v.lenha.pilhas[ao_lado[0]].quantidade==2 and fora_do_lote(v,o,ao_lado[0]) and r.estoque.madeira==0,"Última árvore abastece a fundação e a sobra vira pilha ao lado (item 9)")
+	conferir(o.entregue==o.custo and o.aviso==0 and v.mao_vazia() and ao_lado.size()==1 and v.lenha.pilhas[ao_lado[0]].quantidade==2 and fora_do_lote(v,o,ao_lado[0]) and Pronta.estoque(r.vila).madeira==0,"Última árvore abastece a fundação e a sobra vira pilha ao lado (item 9)")
 	# Árvore sobre obra que não precisa de mais madeira vira pilha inteira ao lado, junto da sobra.
 	var mais = r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb"))[0]
 	var rende_mais: int = v.lenha.rendimento(mais)
@@ -410,7 +386,7 @@ func testar_mao() -> void:
 
 	v = await ilha()
 	r = v.rotinas
-	r.estoque = {madeira=4,pedra=0}
+	Pronta.guardar(r.vila, 4, 0)
 	for n in r.reservas:
 		r.reservas[n] = 0
 	o = iniciar(v)
@@ -421,7 +397,7 @@ func testar_mao() -> void:
 	clicar_em(v,pilha.to_global(pilha.mesh.get_aabb().get_center()))
 	conferir(v.segurado==pilha and v.na_mao,"Primeiro clique pega a pilha inteira")
 	clicar_em(v,o.alvo)
-	conferir(v.lenha.deposito.reservado==0 and o.entregue.madeira==o.custo.madeira and v.mao_vazia() and v.lenha.pilhas[pilha].quantidade==7-o.custo.madeira and fora_do_lote(v,o,pilha),"Mão passa à frente do frete só reservado e o excedente fica ao lado (itens 9 e 12)")
+	conferir(v.armazens.saldo(Pronta.armazem(v), "madeira").reservado==0 and o.entregue.madeira==o.custo.madeira and v.mao_vazia() and v.lenha.pilhas[pilha].quantidade==7-o.custo.madeira and fora_do_lote(v,o,pilha),"Mão passa à frente do frete só reservado e o excedente fica ao lado (itens 9 e 12)")
 	conferir(not r.moradores.any(func(m): return m.obra == o and not m.frete.is_empty()),"Frete cancelado devolve a reserva")
 	v.segurado = null
 	v.na_mao = false
@@ -442,7 +418,7 @@ func testar_mao() -> void:
 	conferir(em_viagem > 0 and o2.entregue.madeira==cabe and v.mao_vazia() and (rende == cabe or v.lenha.pilhas.keys().any(func(p): return v.lenha.pilhas[p].quantidade==rende-cabe and fora_do_lote(v,o2,p))),"Árvore inteira entrega e carga em trânsito também conta")
 	if v.segurado:
 		v.largar_deitada()
-	r.estoque = {madeira=r.estoque.madeira+6,pedra=0}
+	Pronta.guardar(r.vila, Pronta.estoque(r.vila).madeira + 6)
 	for i in 2400:
 		r.atualizar(0.1)
 		if v.construcao.obras.is_empty():
@@ -654,9 +630,9 @@ func testar_mira_de_outro() -> void:
 		v.inclinacao = 0.35 if caso == "tutu" else 0.6
 		var solo: Vector3 = v.solo_em(o.alvo + Vector3(0, 0, o.lote.size.y * 0.5 + (0.7 if caso == "tutu" else 3.0)))
 		var n: Node3D = r.reservas.keys().filter(func(q): return not q.scene_file_path.ends_with("/pedra.glb"))[0]
-		var antes: int = r.estoque.madeira
+		var antes: int = Pronta.estoque(r.vila).madeira
 		if caso == "armazém":
-			solo = v.armazens.inicial.position
+			solo = Pronta.armazem(v).position
 			# A obra do outro lado do armazém, na linha da câmera.
 			var atras := Vector2(solo.x, solo.z - 7.0)
 			o.lote = Rect2(atras - o.lote.size * 0.5, o.lote.size)
@@ -680,7 +656,7 @@ func testar_mira_de_outro() -> void:
 					break
 				v.atualizar_voos(1.0 / 60)
 				await physics_frame
-			conferir(r.estoque.madeira == antes + 4 and o.entregue.madeira == 0, "E o armazém recebe as quatro")
+			conferir(Pronta.estoque(r.vila).madeira == antes + 4 and o.entregue.madeira == 0, "E o armazém recebe as quatro")
 		v.queue_free()
 		await process_frame
 
@@ -689,8 +665,8 @@ func testar_mira_de_outro() -> void:
 func testar_esgotada() -> void:
 	var v = await ilha()
 	var r = v.rotinas
-	v.cidade.estoque.madeira = 0
-	v.cidade.estoque.pedra = 0
+	Pronta.estoque(v).madeira = 0
+	Pronta.estoque(v).pedra = 0
 	for pedra in [false, true]:
 		var n: Node3D = r.reservas.keys().filter(func(q): return q.scene_file_path.ends_with("/pedra.glb") == pedra)[0]
 		var m = r.moradores[int(pedra)]
@@ -713,15 +689,4 @@ func testar_esgotada() -> void:
 			if not is_instance_valid(n):
 				break
 		conferir(not is_instance_valid(n), "E some da tela")
-	# Save de antes: uma árvore e uma pedra esgotadas de pé, uma pela metade.
-	var fontes: Array = r.reservas.keys()
-	var arvores := fontes.filter(func(q): return not q.scene_file_path.ends_with("/pedra.glb"))
-	var pedras := fontes.filter(func(q): return q.scene_file_path.ends_with("/pedra.glb"))
-	r.reservas[arvores[0]] = 0
-	r.reservas[pedras[0]] = 0
-	r.reservas[arvores[1]] = 5
-	var d = Arquivo.capturar(v)
-	v.queue_free()
-	v = await carregar(d)
-	conferir(v.rotinas.reservas.size() == fontes.size() - 2 and not v.rotinas.reservas.values().has(0) and v.rotinas.reservas.values().has(5), "Save de antes abre sem as esgotadas, e a cortada pela metade continua")
 	v.queue_free()

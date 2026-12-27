@@ -1,6 +1,7 @@
 extends SceneTree
 
 # 4F, parte 2: os quatro modelos da vila (corpos.gd) e a barriga em três estágios.
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Aparencia = preload("res://aparencia.gd")
 const Corpos = preload("res://corpos.gd")
@@ -10,7 +11,7 @@ var sucesso := true
 var casos := 0
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	executar.call_deferred()
 
 func conferir(condicao: bool, nome: String) -> void:
@@ -136,7 +137,7 @@ func testar_barriga() -> void:
 	f.vestir(m)
 	var i: int = v.rotinas.moradores.find(m)
 	var w = await ilha()
-	conferir(Arquivo.restaurar(w, Arquivo.capturar(v)) and w.familias.barriga(w.rotinas.moradores[i]) == 2 and malha(w.rotinas.moradores[i]) == malha(m), "Reabrir mantém a barriga")
+	conferir(Pronta.restaurar(w, Arquivo.capturar(v)) and w.familias.barriga(w.rotinas.moradores[i]) == 2 and malha(w.rotinas.moradores[i]) == malha(m), "Reabrir mantém a barriga")
 	w.queue_free()
 	v.ciclo.simulado = m.gravida_ate + 1.0
 	conferir(f.barriga(m) == 3, "Passou da hora: fica no último")

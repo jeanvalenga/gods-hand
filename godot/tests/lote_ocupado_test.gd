@@ -4,6 +4,7 @@ extends SceneTree
 # pela borda mais perto, a obra só começa com o lote vazio e, passado o prazo, o jogo põe quem sobrou do
 # lado de fora. Ninguém fica preso, nem perde a carga, nem ao salvar no meio.
 # Rodar: godot --headless --path godot --script res://tests/lote_ocupado_test.gd
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const PASSO := 1.0 / 60
 var sucesso := true
@@ -14,26 +15,25 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha():
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 2
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
-	v.cidade.estoque.madeira = 100
-	v.cidade.estoque.pedra = 100
+	Pronta.estoque(v).madeira = 100
+	Pronta.estoque(v).pedra = 100
 	v.ciclo.hora = 200.0
 	v.tutu.espera = 9999.0
 	v.tutu.passeio = 9999.0
 	# Gente bastante pra encher um lote e ainda sobrar construtor.
 	while v.rotinas.moradores.size() < 14:
-		v.rotinas.registrar(v.criar_aldeao(chao(v, v.construcao.CENTRO + Vector2.from_angle(v.rotinas.moradores.size()) * 3)), null)
+		v.rotinas.registrar(v.criar_aldeao(chao(v, v.construcao.praca.centro + Vector2.from_angle(v.rotinas.moradores.size()) * 3)), null)
 	v.rotinas.realojar()
 	for m in v.rotinas.moradores:
 		v.oficios.dar(m, "construtor")
@@ -189,7 +189,7 @@ func testar_tutu() -> void:
 	conferir(t.saiu, "O Tutu sai andando do lote")
 	await andar(v, 1.0)
 	conferir(o.get("vazio", false), "A obra libera depois que ele sai")
-	conferir(v.tutu.ir(plano(v.get_node("Templo").position) + Vector2(12, 0)) and not v.tutu.caminho.is_empty(), "E ele continua com caminho pela vila")
+	conferir(v.tutu.ir(v.cidade.praca.lugar(0.0, 14.0)) and not v.tutu.caminho.is_empty(), "E ele continua com caminho pela vila")
 	# Com o menu dele aberto ele não anda: o prazo resolve.
 	var outro := meio + Vector2(0, 9)
 	limpar_perto(v, outro)
@@ -217,16 +217,17 @@ func testar_tutu() -> void:
 	c.atualizar(chao(v, terceiro))
 	conferir(c.tipo == "Casa" and c.local_livre, "Casa copiada em cima de gente fica verde")
 	c.cancelar()
-	var ponta: Dictionary = c.vias[0]
-	var eixo: Vector2 = ponta.b.direction_to(ponta.a)
-	limpar_perto(v, ponta.a + eixo * 6)
-	gente.corpo.position = chao(v, ponta.a + eixo * 4)
+	Pronta.rua(v)
+	var ponta: Dictionary = c.vias.back()
+	var eixo: Vector2 = ponta.a.direction_to(ponta.b)
+	limpar_perto(v, ponta.b + eixo * 6)
+	gente.corpo.position = chao(v, ponta.b + eixo * 4)
 	c.selecionar("Estrada")
-	c.inicio = ponta.a
+	c.inicio = ponta.b
 	c.direcao_inicial = eixo
-	c.trilha = PackedVector2Array([ponta.a])
-	c.atualizar(chao(v, ponta.a + eixo * 5))
-	c.atualizar(chao(v, ponta.a + eixo * 10))
+	c.trilha = PackedVector2Array([ponta.b])
+	c.atualizar(chao(v, ponta.b + eixo * 5))
+	c.atualizar(chao(v, ponta.b + eixo * 10))
 	conferir(c.local_livre, "Estrada em cima de gente fica verde")
 	c.cancelar()
 	casos += 1
@@ -316,7 +317,7 @@ func testar_save() -> void:
 	v.queue_free()
 	await process_frame
 	v = await ilha()
-	conferir(Arquivo.restaurar(v, Arquivo.ler(caminho)), "Carrega")
+	conferir(Pronta.restaurar(v, Arquivo.ler(caminho)), "Carrega")
 	DirAccess.remove_absolute(caminho)
 	v.tutu.espera = 9999.0
 	c = v.construcao
@@ -463,7 +464,7 @@ func testar_frete() -> void:
 		m.esperar()
 		m.corpo.position = chao(v, meio + Vector2(0.4, 0.2))
 		m.obra = outra
-		m.frete = {n = v.armazens.inicial, saldo = v.armazens.saldo(v.armazens.inicial, "madeira"), tipo = "madeira", qtd = 4, retirado = true, destino = outra.alvo}
+		m.frete = {n = Pronta.armazem(v), saldo = v.armazens.saldo(Pronta.armazem(v), "madeira"), tipo = "madeira", qtd = 4, retirado = true, destino = outra.alvo}
 		# Com rota (cai no `bloquear`) e parado (cai no `esvaziar_lotes`).
 		if k % 2 == 0:
 			r.ir(m, outra.alvo, "canteiro")

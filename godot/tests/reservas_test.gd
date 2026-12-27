@@ -20,7 +20,7 @@ class RotinasTeste extends "res://rotinas.gd":
 			super.andar(m, dt)
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func testar() -> void:

@@ -7,8 +7,6 @@ const Praca = preload("res://praca.gd")
 # M8: Esc com a mão vazia pede o menu de pausa (a partida decide se abre).
 signal pedir_menu
 
-const CASA_A = preload("res://modelos/casa.glb")
-const CASA_B = preload("res://modelos/casa_b.glb")
 @onready var camera: Camera3D = $Camera
 const ALDEAO = preload("res://modelos/aldeao.glb")
 var caixas: Dictionary[Node3D, AABB] = {}
@@ -46,25 +44,18 @@ var quadro_interativo := -1
 var chao_do_quadro: Variant = null
 var dt_ceu := 0.0
 var relogio: Control
-# Item 1 (Jean 21 dez): mapa inicial. 1 = o antigo, com as ruas de terra (saves feitos antes ficam nele).
-# 2 = só a praça e a rua de pedra, a 70%, com as casas iniciais encostadas na rua. 3 = o 2 com a Árvore dos
-# Desejos no lugar do templo, que virou construção (Jean, 25 dez). A partida decide antes de pôr a ilha na
-# árvore, pelo save que vai abrir; partida nova usa o atual. 4 = praça redonda com a árvore no meio, sem a base de
-# pedra e sem rua de começo (ideia 25, rodada 2): a praça vem do save, em `praca_salva`. 5 = o 4 sem nada construído
-# (rodada 3): o jogador ergue tudo com as pilhas do kit. Pergunta por `do_zero()`, nunca pelo número.
-const MAPA_ATUAL := 5
-const MAPA_DO_ZERO := 5
-const MAPA_DA_ARVORE := 3
-# O mapa da partida nova. Só as suítes trocam (static: vale para toda vila criada), pra seguir testando as praças de antes.
-static var mapa_de_partida := MAPA_ATUAL
+# O número do mapa, no save. Mudou a ilha de um jeito que o save não serve mais: sobe aqui, e o arquivo.gd recusa os de
+# antes com um aviso. O 5 é a praça redonda sem nada construído (ideia 25); os mapas 1 a 4 saíram em 27 dez.
+const MAPA := 5
 # Ideia 25, rodada 4: partida nova começa com a semente na mão (semente.gd) e o mundo parado até ela ser plantada. Quem
 # liga é a partida, antes de pôr a ilha na árvore. As suítes que não testam isso dizem onde plantar, já ao abrir.
 var esperando := false
 # Plantou: o começo da ilha está sendo mostrado (nascer.gd) e o mundo ainda não anda. A vila já é a de verdade.
 var nascendo := false
 static var plantar_em: Variant = null
+# Só as suítes e o testador de FPS: quem ergue uma vila pronta no lugar do começo do zero (vila_pronta.gd). O jogo nunca põe.
+static var pronta: Script = null
 signal plantou
-var mapa := mapa_de_partida
 var praca_salva := {}
 # Desempenho (20 dez): abaixo de 60 FPS o Godot faz até 3 passos de física por quadro desenhado.
 # A simulação dos aldeões roda uma vez por quadro, com o tempo dos passos somado, em vez de três.
@@ -86,9 +77,8 @@ var distancia: float
 var giro: float
 var inclinacao: float
 
-# O que o Lume pede. Começando do zero, a casa, o armazém e o celeiro vêm antes de tudo (lista_do_lume).
-const LUME = ["Madeira","Casa","Carinho","Chuva","Ajudar","Santuário","Vila"]
-const LUME_DO_ZERO = ["Casa","Armazém","Celeiro","Madeira","Carinho","Chuva","Ajudar","Santuário","Vila"]
+# O que o Lume pede. A casa, o armazém e o celeiro vêm antes de tudo.
+const LUME = ["Casa","Armazém","Celeiro","Madeira","Carinho","Chuva","Ajudar","Santuário","Vila"]
 const BRASA = ["Mar","Tapa","Pedra","Fogo","Totem","Arremessar"]
 const OBJETIVOS = {
 	"Madeira":"OBJ_MADEIRA", "Casa":"OBJ_CASA", "Carinho":"OBJ_CARINHO",
@@ -111,7 +101,7 @@ var suprimentos = preload("res://suprimentos.gd").new(self)
 var armazens = preload("res://armazens.gd").new(self)
 # 3B: celeiros e a comida da cidade.
 var celeiros = preload("res://celeiros.gd").new(self)
-# 3C: campos de trigo (os três do mapa e os construídos).
+# 3C: campos de trigo.
 var campos = preload("res://campos.gd").new(self)
 var lenha = preload("res://madeira.gd").new(self)
 # Colher o trigo segurando o clique no campo dourado.
@@ -131,7 +121,7 @@ var semente = preload("res://semente.gd").new(self)
 # Essência: os marcos da ilha e o que o Livro da Criação ensina.
 var essencia = preload("res://essencia.gd").new(self)
 var livro: RefCounted
-# O templo de pé: o do save antigo ou o que o jogador construiu. Nulo enquanto não houver.
+# O templo que o jogador construiu. Nulo enquanto não houver.
 var templo: Node3D
 var auras: MultiMeshInstance3D
 var arvores = preload("res://arvore_fisica.gd").new(self)
@@ -151,21 +141,15 @@ var entregas := 0
 func objetivos() -> String:
 	if esperando:
 		return tr("OBJ_LUME") % tr("OBJ_PLANTAR")
-	var lista := lista_do_lume()
+	var lista := LUME
 	var bom: String = tr(OBJETIVOS[lista[lume]] if lume < lista.size() else "OBJ_CONCLUIDO")
 	if lume < lista.size() and lista[lume] == "Madeira":
 		bom += "  %d/5" % entregas
 	var mau: String = tr(OBJETIVOS[BRASA[brasa]] if brasa < BRASA.size() else "OBJ_CONCLUIDO")
 	return tr("OBJ_LUME") % bom + "\n" + tr("OBJ_BRASA") % mau
 
-func do_zero() -> bool:
-	return mapa >= MAPA_DO_ZERO
-
-func lista_do_lume() -> Array:
-	return LUME_DO_ZERO if do_zero() else LUME
-
 func missao(acao: String) -> void:
-	var lista := lista_do_lume()
+	var lista := LUME
 	if lume < lista.size() and lista[lume] == acao:
 		if acao == "Madeira":
 			entregas += 1
@@ -182,8 +166,8 @@ func missao(acao: String) -> void:
 		return
 	rotinas.fe += 10
 	som.tocar("vitoria")
-	# Começando do zero, quem já ergueu o próximo pedido fora de ordem não precisa erguer outro.
-	if do_zero() and lume < lista.size() and lista[lume] in ["Casa", "Armazém", "Celeiro"] and lista[lume] in construcao.prontos.values():
+	# Quem já ergueu o próximo pedido fora de ordem não precisa erguer outro.
+	if lume < lista.size() and lista[lume] in ["Casa", "Armazém", "Celeiro"] and lista[lume] in construcao.prontos.values():
 		missao(lista[lume])
 
 func _ready() -> void:
@@ -234,7 +218,7 @@ func _ready() -> void:
 	paisagem.montar()
 	add_to_group("graficos")
 	aplicar_graficos(Opcoes.graficos())
-	paisagem.proibir_vila()
+	paisagem.proibir_praca()
 	rotinas = script_rotinas.new(self)
 	ceu = preload("res://ceu.gd").new(self, ciclo)
 	add_child(ceu)
@@ -247,7 +231,6 @@ func _ready() -> void:
 	mao = preload("res://mao.gd").new($Mao)
 	oficios.painel = preload("res://ui/painel_oficios.gd").new(self)
 	oficios.gestao = preload("res://ui/painel_casa.gd").new(self)
-	oficios.mostrar_marco()
 	livro = preload("res://ui/livro.gd").new(self)
 	auras = preload("res://auras.gd").new()
 	add_child(auras)
@@ -295,7 +278,9 @@ func _ready() -> void:
 	get_window().focus_entered.connect(foco.bind(true))
 	get_window().mouse_exited.connect(interromper_gesto)
 	vista(1)
-	montada = relevo.pronto and (["Tutu", "Vias", "Mao"] + ([] if do_zero() else ["Deposito", "Poco"])).all(func(nome): return has_node(nome)) and desejos.no != null
+	if pronta:
+		pronta.montar(self)
+	montada = relevo.pronto and ["Tutu", "Mao"].all(func(nome): return has_node(nome)) and desejos.no != null
 
 # Traço fino entre os grupos da barra principal.
 func divisoria() -> Control:
@@ -348,9 +333,8 @@ func vista(numero: int) -> void:
 			alvo = centro_da_praca() + Vector3(-1.0, 0.9, -2.0)
 			delta = Vector3(35, 30, 21) * Escala.CAMERA
 		2:
-			# A casa 1 pode ter sido demolida (2.8): a vista vai para a primeira casa que sobrou.
 			var casas: Array[Node3D] = construcao.casas_em_ordem()
-			var casa: Vector3 = $Casa1.position if has_node("Casa1") and $Casa1 in construcao.prontos else (casas[0].position if not casas.is_empty() else centro_do_estoque())
+			var casa: Vector3 = casas[0].position if not casas.is_empty() else patio_da_vila()
 			alvo = casa + Vector3.UP * 1.75 * Escala.CASA
 			delta = Vector3(7, 3.8, 4) * Escala.CASA
 		3:
@@ -491,23 +475,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			definir_ritmo(ritmo + 1)
 		elif event.keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
 			definir_ritmo(ritmo - 1)
-		elif event.keycode == KEY_V and has_node("Casa1") and $Casa1 in construcao.prontos:
-			vista(2)
-			$Casa1/Visual.trocar(CASA_B if $Casa1/Visual.modelo == CASA_A else CASA_A)
-			$Casa1.remove_meta("caixa_do_modelo")
-			_solidos_chave = 0
 	elif event is InputEventMouse:
 		eventos.append(event)
 
 func preparar_ilha() -> void:
-	altura_da_vila = $Deposito.position.y
-	cidade.praca = Praca.do_mapa(mapa) if praca_salva.is_empty() else Praca.de_dados(praca_salva)
-	if do_zero():
-		altura_da_vila = cidade.praca.nivel()
-	else:
+	cidade.praca = Praca.redonda(Praca.REGIAO.centro, Praca.RAIO_DA_NOVA) if praca_salva.is_empty() else Praca.de_dados(praca_salva)
+	altura_da_vila = cidade.praca.nivel()
+	if pronta:
 		esperando = false
-	if mapa >= 2:
-		montar_mapa_novo()
+	repintar_chao_de_terra()
+	if not esperando:
+		calcar()
+		lugar_da_arvore = centro_da_praca()
+		for nome in ["Tutu", "Mao"]:
+			var no := get_node(nome) as Node3D
+			var p: Vector2 = cidade.praca.lugar(0.42, cidade.praca.raio - 1.9 if nome == "Tutu" else cidade.praca.raio + 1.0)
+			no.position = Vector3(p.x, no.position.y, p.y)
+		$Tutu.rotation.y = 0.45
+	else:
+		semente.acomodar_tutu()
 	escalar_ilha()
 	# A ilha inclui uma segunda malha para o mar.
 	var malhas := $Ilha.find_children("*", "MeshInstance3D")
@@ -526,40 +512,34 @@ func preparar_ilha() -> void:
 		var forma := CollisionShape3D.new()
 		forma.shape = malha.mesh.create_trimesh_shape()
 		corpo.add_child(forma)
-	templo = get_node_or_null("Templo")
-	poco = get_node_or_null("Poco")
-	for objeto in ([] if do_zero() else [$Deposito, poco]) + ([templo] if templo else []) + [$Tutu]:
-		var limites := AABB(objeto.position, Vector3.ZERO)
-		for parte: MeshInstance3D in objeto.find_children("*", "MeshInstance3D"):
-			limites = limites.merge(parte.global_transform * parte.get_aabb())
-		if objeto == $Tutu:
-			indice_tutu = fixos.size()
-			limites_tutu = caixa_local(objeto)
-		fixos.append(projecao(limites))
+	var limites := AABB($Tutu.position, Vector3.ZERO)
+	for parte: MeshInstance3D in $Tutu.find_children("*", "MeshInstance3D"):
+		limites = limites.merge(parte.global_transform * parte.get_aabb())
+	indice_tutu = fixos.size()
+	limites_tutu = caixa_local($Tutu)
+	fixos.append(projecao(limites))
 	for objeto: Node in get_children():
-		if objeto.has_node("Lote"):
-			var lote := objeto.get_node("Lote") as CollisionShape3D
-			var tamanho := (lote.shape as BoxShape3D).size
-			fixos.append(projecao(lote.global_transform * AABB(-tamanho / 2, tamanho)))
 		if objeto is Node3D and objeto.scene_file_path.get_file().get_basename() in ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]:
 			registrar(objeto)
 	desejos.criar(lugar_da_arvore)
-	# 3B: o celeiro inicial, pronto, na frente da praça (o lote entra nos fixos).
-	# Começando do zero não há celeiro nem mural: quem põe é o jogador.
-	if not do_zero():
-		celeiros.criar_inicial()
-		oficios.criar_marco()
 	for ponto: Vector2 in cidade.praca.primeiros():
 		criar_aldeao(Vector3(ponto.x, altura_da_vila, ponto.y))
 
 const Aparencia = preload("res://aparencia.gd")
 
-# Item 1 · O chão da ilha vem pintado de terra (cor por vértice) embaixo das ruas antigas e da praça
-# grande. No mapa novo esses vértices (fora da praça e da rua de pedra novas) recebem a cor da grama
-# em volta: cada um vazio pega a média dos vizinhos já pintados, de fora para dentro.
+# O chão da ilha (ilha.glb) vem pintado de terra, cor por vértice, embaixo das ruas e da praça de uma vila que não
+# existe mais. Fora da praça esses vértices recebem a cor da grama em volta: cada um vazio pega a média dos vizinhos já
+# pintados, de fora para dentro.
 const MALHA_DO_CHAO := {inicio = -230.0, passo = 460.0 / 280.0, lado = 281}
 
-func repintar_chao_de_terra(c: Script) -> void:
+# Onde está essa terra, no plano da vila antiga: a praça, a rua de pedra e as de terra [u1, v1, u2, v2, largura].
+const TERRA_PINTADA := {
+	praca = Rect2(-15, -18, 30, 30),
+	ruas = [[-46, 0, 46, 0, 5.0], [-30, -28, -30, 31, 3.6], [30, -28, 30, 31, 3.6], [0, 12, 0, 31, 3.2],
+		[46, 0, 74, -14, 2.4], [-46, 0, -76, 10, 2.4], [0, 31, -4, 62, 2.4]],
+}
+
+func repintar_chao_de_terra() -> void:
 	var malha := $Ilha.find_children("*", "MeshInstance3D")[0] as MeshInstance3D
 	var original := malha.mesh as ArrayMesh
 	var dados := original.surface_get_arrays(0)
@@ -567,7 +547,7 @@ func repintar_chao_de_terra(c: Script) -> void:
 	var cores: PackedColorArray = dados[Mesh.ARRAY_COLOR]
 	var lado: int = MALHA_DO_CHAO.lado
 	if cores.is_empty() or vertices.size() != lado * lado:
-		push_warning("Mapa novo: o chão da ilha mudou e a terra das ruas antigas não foi repintada.")
+		push_warning("O chão da ilha mudou e a terra das ruas antigas não foi repintada.")
 		return
 	# Os vértices não vêm em ordem de grade: cada um vai para a célula (coluna, linha) da grade.
 	var grade := PackedInt32Array()
@@ -577,21 +557,21 @@ func repintar_chao_de_terra(c: Script) -> void:
 		var coluna := roundi((vertices[i].x - MALHA_DO_CHAO.inicio) / MALHA_DO_CHAO.passo)
 		var linha := roundi((vertices[i].z - MALHA_DO_CHAO.inicio) / MALHA_DO_CHAO.passo)
 		if coluna < 0 or linha < 0 or coluna >= lado or linha >= lado:
-			push_warning("Mapa novo: o chão da ilha mudou e a terra das ruas antigas não foi repintada.")
+			push_warning("O chão da ilha mudou e a terra das ruas antigas não foi repintada.")
 			return
 		grade[linha * lado + coluna] = i
-	# Células da grade a repintar. As que ficam embaixo da praça e da rua novas nem pintam nem servem de cor.
+	# Células da grade a repintar. As que ficam embaixo da praça nem pintam nem servem de cor.
 	var vazios := {}
 	var cobertos := {}
 	# Só a vizinhança da vila (as ruas antigas iam até uns 80 m do centro).
 	var raio := Vector2.ONE * 115.0
-	var primeira := Vector2i(((Praca.CENTRO_DO_MAPA - raio - Vector2.ONE * MALHA_DO_CHAO.inicio) / MALHA_DO_CHAO.passo).floor()).maxi(0)
-	var ultima := Vector2i(((Praca.CENTRO_DO_MAPA + raio - Vector2.ONE * MALHA_DO_CHAO.inicio) / MALHA_DO_CHAO.passo).ceil()).mini(lado - 1)
+	var primeira := Vector2i(((Praca.REGIAO.centro - raio - Vector2.ONE * MALHA_DO_CHAO.inicio) / MALHA_DO_CHAO.passo).floor()).maxi(0)
+	var ultima := Vector2i(((Praca.REGIAO.centro + raio - Vector2.ONE * MALHA_DO_CHAO.inicio) / MALHA_DO_CHAO.passo).ceil()).mini(lado - 1)
 	for linha in range(primeira.y, ultima.y + 1):
 		for coluna in range(primeira.x, ultima.x + 1):
 			var celula := linha * lado + coluna
 			if grade[celula] >= 0:
-				marcar_celula(c, celula, Vector2(vertices[grade[celula]].x, vertices[grade[celula]].z), vazios, cobertos)
+				marcar_celula(celula, Vector2(vertices[grade[celula]].x, vertices[grade[celula]].z), vazios, cobertos)
 	while not vazios.is_empty():
 		var prontos := {}
 		for celula: int in vazios:
@@ -622,40 +602,27 @@ func repintar_chao_de_terra(c: Script) -> void:
 	malha.mesh = nova
 
 # Terra embaixo de uma rua antiga ou da praça grande (até 3,5 m além da beira, onde a cor ainda puxa
-# para terra) vira vazio; embaixo da praça e da rua novas fica coberto.
-# A terra pintada na malha é a da vila antiga, então a conta é sempre no plano dela, onde quer que a praça esteja.
-func marcar_celula(c: Script, celula: int, p: Vector2, vazios: Dictionary, cobertos: Dictionary) -> void:
-	var uv := (p - Praca.CENTRO_DO_MAPA).rotated(Praca.GIRO_DO_MAPA)
-	var rua: Array = Praca.RUA_DE_PEDRA
-	if (not esperando and cidade.praca.dentro(p, -0.5 if cidade.praca.raio == 0.0 else 1.8)) or (cidade.praca.raio == 0.0 and absf(uv.y) < rua[2] * 0.5 * Escala.PRACA + 0.5 and absf(uv.x) < rua[1] * Escala.PRACA):
+# para terra) vira vazio; embaixo da praça nova fica coberto.
+func marcar_celula(celula: int, p: Vector2, vazios: Dictionary, cobertos: Dictionary) -> void:
+	if not esperando and cidade.praca.dentro(p, 1.8):
 		cobertos[celula] = true
 		return
-	if Praca.ANTIGA.grow(3.5).has_point(uv) or (absf(uv.y) < rua[2] * 0.5 + 3.5 and absf(uv.x) < rua[1] + 3.0):
+	var uv := (p - Praca.REGIAO.centro).rotated(Praca.GIRO)
+	if TERRA_PINTADA.praca.grow(3.5).has_point(uv):
 		vazios[celula] = true
 		return
-	for f in c.RUAS_DE_TERRA:
+	for f in TERRA_PINTADA.ruas:
 		var q := Geometry2D.get_closest_point_to_segment(uv, Vector2(f[0], f[1]), Vector2(f[2], f[3]))
 		if uv.distance_to(q) < f[4] * 0.5 + 3.5:
 			vazios[celula] = true
 			return
 
-# Item 1 · Mapa novo. Malhas de terra do vias.glb: as quatro ruas compridas (Mesh2 a Mesh4, a do meio
-# cruza a rua de pedra) e as trilhas das pontas (Mesh5 a Mesh7). Ficam a rua de pedra (Mesh), a praça
-# (Mesh8) e a borda dela (Mesh9).
-const MALHAS_DE_TERRA := ["Mesh2", "Mesh3", "Mesh4", "Mesh5", "Mesh6", "Mesh7"]
-# Casas iniciais no mapa novo, no plano da cidade (u ao longo da rua de pedra, v de través), com a
-# porta virada para a rua. A frente fica a 0,6 m da beira, o caminho de terra da porta liga sozinho.
-const CASAS_DO_MAPA_NOVO := [
-	Vector3(-14.0, -3.9, 1), Vector3(14.0, -3.9, 1), Vector3(-14.0, 3.9, -1), Vector3(14.0, 3.9, -1),
-	Vector3(-19.5, -3.9, 1), Vector3(19.5, -3.9, 1), Vector3(-19.5, 3.9, -1),
-]
-
-# Fora do alcance no save de antes da árvore: lá o templo continua e ela procura outro lugar (desejos.acomodar).
+# Fora do alcance enquanto a semente não foi plantada.
 var lugar_da_arvore := Vector3.INF
 
-# Altura do chão da vila: a do depósito da cena ou, na praça redonda, a do chão onde ela fica (praca.nivel).
+# Altura do chão da vila: a do chão onde a praça fica (praca.nivel).
 var altura_da_vila := 0.0
-# O poço de pé: o da cena nos mapas de antes, ou o que o jogador pôs. Nulo enquanto não houver.
+# O poço que o jogador pôs. Nulo enquanto não houver.
 var poco: Node3D
 
 func centro_da_praca() -> Vector3:
@@ -675,10 +642,6 @@ func patio_da_vila() -> Vector3:
 	var p: Vector2 = cidade.praca.lugar(RUMO_DO_KIT, cidade.praca.raio + 6.0)
 	return Vector3(p.x, altura_da_vila, p.y)
 
-# De onde se mede o que está perto do estoque: o depósito da cena ou, sem ele, o monte da vila.
-func centro_do_estoque() -> Vector3:
-	return $Deposito.position if has_node("Deposito") else patio_da_vila()
-
 # Árvore e pedra saem de onde caem as pilhas, com folga pra andar em volta. Só na partida nova: depois o lugar é de todos.
 var abrindo := false
 func no_kit(q: Vector2) -> bool:
@@ -695,88 +658,13 @@ func dar_kit() -> void:
 		lenha.criar(lugar, KIT[i][1], false, KIT[i][0], KIT[i][0] == "trigo")
 
 # Todos adultos e sem casa, cada um no seu lugar da praça.
-func povoar_do_zero() -> void:
+func povoar() -> void:
 	while rotinas.moradores.size() < ADULTOS_NO_COMECO:
 		rotinas.registrar(criar_aldeao(centro_da_praca()), null)
 	for m in rotinas.moradores:
 		m.corpo.position = rotinas.lugar_na_praca(m)
 
-func montar_mapa_novo() -> void:
-	var c := preload("res://construcao.gd")
-	var vias := $Vias as Node3D
-	for nome in MALHAS_DE_TERRA:
-		if vias.has_node(nome):
-			vias.get_node(nome).free()
-	# Praça e rua de pedra a 70% em volta do cruzamento (o centro da cidade fica no lugar).
-	var praca: Praca = cidade.praca
-	var centro := Vector3(praca.centro.x, 0, praca.centro.y)
-	vias.transform = Transform3D(Basis.from_scale(Vector3(Escala.PRACA, 1, Escala.PRACA)), centro * (1 - Escala.PRACA))
-	if praca.raio > 0.0:
-		return montar_praca_redonda(vias, c)
-	# Templo, depósito, poço, Tutu e mão chegam para o centro na mesma proporção.
-	for nome in ["Templo", "Deposito", "Poco", "Tutu", "Mao"]:
-		var objeto := get_node(nome) as Node3D
-		var plano := Vector3(objeto.position.x, 0, objeto.position.z)
-		var novo := centro + (plano - centro) * Escala.PRACA
-		objeto.position = Vector3(novo.x, objeto.position.y, novo.z)
-	# O templo vai um pouco mais para o fundo da praça (v -8 em vez de -7): a caixa dele no mapa dos
-	# aldeões é alinhada ao mundo e, em -7, cobria o ponto onde nascem os primeiros aldeões. A quina dessa
-	# caixa ainda passa do meio da rua, sem fechar a passagem (a praça em volta é caminho). A base redonda
-	# (11,9 m) não cabe inteira entre a rua e o fundo da praça de 70%: fica a rua livre e a borda de trás
-	# dos degraus passa um pouco da praça. A praça inteira vai ser refeita depois (Jean, 21 dez).
-	var fundo: Vector2 = praca.mundo(Vector2(0, -8))
-	$Templo.position = Vector3(fundo.x, $Templo.position.y, fundo.y)
-	if mapa >= MAPA_DA_ARVORE:
-		# A base da árvore tem o tamanho da do templo e fica no mesmo lugar.
-		lugar_da_arvore = $Templo.position
-		$Templo.free()
-	repintar_chao_de_terra(c)
-	for i in CASAS_DO_MAPA_NOVO.size():
-		var casa := get_node("Casa%d" % (i + 1)) as Node3D
-		var dados: Vector3 = CASAS_DO_MAPA_NOVO[i]
-		var p: Vector2 = praca.mundo(Vector2(dados.x, dados.y))
-		# A porta (Entrada) fica no +Z do modelo. dados.z: 1 = porta para +v, -1 = para -v.
-		var porta: Vector2 = Vector2(0, dados.z).rotated(-praca.giro)
-		casa.transform = Transform3D(Basis(Vector3.UP, atan2(porta.x, porta.y)), Vector3(p.x, casa.position.y, p.y))
-
-# Mapa 4 · O que já nasce pronto, em volta da praça redonda: rumo (praca.lugar), distância da beira e um desvio da
-# porta, que olha pra praça. Nada chega a menos de uns 4 m da beira: dá pra puxar estrada em qualquer direção.
-# No mapa 5 nada disso existe: saem todos daqui.
-const EM_VOLTA_DA_PRACA := {
-	Casa1 = [2.72, 6.8, 0.10], Casa2 = [3.22, 7.6, -0.12], Casa3 = [3.70, 6.4, 0.06],
-	Casa4 = [5.62, 6.6, -0.10], Casa5 = [6.10, 7.4, 0.08], Casa6 = [0.32, 6.4, -0.05], Casa7 = [5.10, 7.8, 0.12],
-	Deposito = [1.95, 7.6, 0.0], Poco = [2.40, 5.4, 0.0],
-}
 var calcada: Node3D
-
-func montar_praca_redonda(vias: Node3D, c: Script) -> void:
-	var praca: Praca = cidade.praca
-	# A rua de pedra fica escondida: o ladrilho das estradas novas sai da malha dela.
-	for nome in ["Mesh8", "Mesh9"]:
-		vias.get_node(nome).free()
-	vias.get_node("Mesh").hide()
-	if not esperando:
-		calcar()
-		lugar_da_arvore = centro_da_praca()
-	$Templo.free()
-	repintar_chao_de_terra(c)
-	if do_zero():
-		cidade.estoque = {"madeira": 0, "pedra": 0}
-	for nome: String in EM_VOLTA_DA_PRACA:
-		var dados: Array = EM_VOLTA_DA_PRACA[nome]
-		var no := get_node(nome) as Node3D
-		if do_zero():
-			no.free()
-			continue
-		var p := praca.lugar(dados[0], praca.raio + dados[1])
-		no.transform = Transform3D(Basis(Vector3.UP, praca.virado(p) + dados[2]), Vector3(p.x, no.position.y, p.y))
-	if esperando:
-		return semente.acomodar_tutu()
-	for nome in ["Tutu", "Mao"]:
-		var no := get_node(nome) as Node3D
-		var p := praca.lugar(0.42, praca.raio - 1.9 if nome == "Tutu" else praca.raio + 1.0)
-		no.position = Vector3(p.x, no.position.y, p.y)
-	$Tutu.rotation.y = 0.45
 
 # O calçamento da praça redonda e a árvore ficam na altura do chão da vila.
 func calcar() -> void:
@@ -807,7 +695,7 @@ func lote_aberto(area: Rect2) -> bool:
 func tampa(area: Rect2, folga: float, p: Vector2) -> bool:
 	return desejos.tampa(area, folga, p) if desejos.lote_aberto(area) else recanto.tampa(area, folga, p)
 
-# Escala B: prédios, Tutu, árvores e pedras que já vêm na cena da ilha. Cada um encolhe em volta da
+# Escala B: Tutu, árvores e pedras que já vêm na cena da ilha. Cada um encolhe em volta da
 # própria origem (no chão); a posição não muda. Os criados depois já nascem na escala.
 func escalar_ilha() -> void:
 	for objeto: Node in get_children():
@@ -815,13 +703,7 @@ func escalar_ilha() -> void:
 			continue
 		var fator := 1.0
 		var nome := objeto.scene_file_path.get_file().get_basename()
-		if objeto.has_meta("tipo_predio") or objeto.name == "Poco":
-			fator = Escala.CASA
-		elif objeto.name == "Deposito":
-			fator = Escala.ARMAZEM
-		elif objeto.name == "Templo":
-			fator = Escala.TEMPLO
-		elif objeto.name == "Tutu":
+		if objeto.name == "Tutu":
 			fator = Escala.TUTU
 		elif nome in ["arvore", "arvore_b", "pinheiro", "frutifera"]:
 			fator = Escala.ARVORE
@@ -872,7 +754,7 @@ func chao_de_arvore(ponto: Vector3, ignorar: Node3D = null) -> bool:
 const FONTES = ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]
 
 # Pedras a mais da partida nova (Jean, 26 dez): o dobro das seis da cena. São da ilha, com caminho a pé, e a mais de 38 m do
-# centro, fora da região de plantar da praça nova (ideia 25). Save antigo traz as dele. x, z e tamanho.
+# centro, fora da região de plantar da praça nova (ideia 25). x, z e tamanho.
 const PEDRAS_A_MAIS := [Vector3(34.4, 49.6, 0.66), Vector3(18.7, -14.3, 0.58), Vector3(-30.2, 38.8, 0.74), Vector3(44.6, 26.5, 0.62), Vector3(-14.3, -32.4, 0.78), Vector3(16.3, 61.8, 0.54)]
 
 func espalhar_pedras() -> void:

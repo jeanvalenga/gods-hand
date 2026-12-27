@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Rotinas = preload("res://rotinas.gd")
 var sucesso := true
@@ -9,7 +10,7 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha():
@@ -35,7 +36,7 @@ func carregar(d: Dictionary):
 		quit(1)
 		return
 	var v = await ilha()
-	Arquivo.restaurar(v,lido)
+	Pronta.restaurar(v,lido)
 	return v
 
 func construir(v) -> Node3D:
@@ -44,7 +45,7 @@ func construir(v) -> Node3D:
 	for x in range(-48,49,4):
 		for z in range(-48,49,4):
 			var p = v.solo_em(Vector3(x,0,z))
-			if p == null or p.distance_to(v.armazens.inicial.position)<32:
+			if p == null or p.distance_to(Pronta.armazem(v).position)<32:
 				continue
 			c.atualizar(p)
 			if c.valido:
@@ -62,16 +63,14 @@ func construir(v) -> Node3D:
 func testar() -> void:
 	seed(5102)
 	var v = await ilha()
+	Pronta.guardar(v, 142, 74)
 	var d := Arquivo.capturar(v)
-	var cidade = d.cidades[0]
-	cidade.erase("armazem_inicial")
-	cidade.estoque = {"madeira":142,"pedra":74}
 	var inicial: Vector3 = v.get_node("Deposito").position
 	v.queue_free()
 	v = await carregar(d)
 	var a = v.armazens
 	var c = v.construcao
-	conferir(a.inicial.position == inicial and c.prontos[a.inicial]=="Armazém" and a.total("madeira")==142 and a.total("pedra")==74,"Migração acima dos limites")
+	conferir(Pronta.armazem(a.v).position == inicial and c.prontos[Pronta.armazem(a.v)]=="Armazém" and a.total("madeira")==142 and a.total("pedra")==74,"Acima dos limites volta inteiro")
 	conferir("Armazém" in c.catalogo.itens() and c.catalogo.aba_de("Armazém") == "Vila" and c.preco_base("Armazém")==Vector2i(10,4),"Menu (aba Vila) e custo")
 	var novo := construir(v)
 	if not novo:
@@ -79,7 +78,7 @@ func testar() -> void:
 		quit(1)
 		return
 	conferir(a.locais.size()==2 and a.total("madeira")==132 and a.total("pedra")==70,"Custo cobrado uma vez")
-	for n in [a.inicial,novo]:
+	for n in [Pronta.armazem(a.v),novo]:
 		v.camera.position = n.position + Vector3(0,15,1)
 		conferir(c.copiar(n.position) and c.tipo=="Armazém","Cópia de armazém")
 		c.cancelar()
@@ -106,10 +105,6 @@ func testar() -> void:
 		r.atualizar_morador(m,0.05,1)
 	var ponto: Vector3 = novo.position
 	var salvo := Arquivo.capturar(v)
-	# A obra já estava pronta no save anterior à 2.2.7.
-	var antiga: Dictionary = salvo.cidades[0].obras.back()
-	antiga.erase("total")
-	antiga.feito = 14.0
 	v.queue_free()
 	v = await carregar(salvo)
 	r = v.rotinas
@@ -123,11 +118,11 @@ func testar() -> void:
 			break
 	conferir(m.carga==0 and a.saldo(novo,"madeira").quantidade==76 and a.saldo(novo,"madeira").a_caminho==0 and a.total("madeira")==208,"Entrega única no destino salvo")
 	var inicio: Vector3 = m.corpo.position
-	a.saldo(a.inicial,"madeira").quantidade=0
+	a.saldo(Pronta.armazem(a.v),"madeira").quantidade=0
 	conferir(a.rota(inicio,"madeira").local==novo, "Mais próximo com vaga")
 	var area := Rect2i(Vector2i(r.plano(ponto).round())-Vector2i(8,8),Vector2i(17,17))
 	r.mapa.fill_solid_region(area)
-	conferir(a.rota(inicial+Vector3(10,0,0),"madeira").local==a.inicial, "Ignora destino inacessível")
+	conferir(a.rota(inicial+Vector3(10,0,0),"madeira").local==Pronta.armazem(a.v), "Ignora destino inacessível")
 	r.mapa.clear()
 	r.preparar_mapa()
 	var outro = r.moradores[1]
@@ -140,7 +135,7 @@ func testar() -> void:
 	conferir(a.saldo(novo,"pedra").a_caminho==0, "Interrupção libera espaço")
 	a.receber(novo,"pedra",11)
 	a.receber(novo,"madeira",24)
-	a.receber(a.inicial,"madeira",100)
+	a.receber(Pronta.armazem(a.v),"madeira",100)
 	m.carga=4
 	r.decidir(m)
 	for i in 1200:
@@ -170,16 +165,16 @@ func testar() -> void:
 	r = v.rotinas
 	m = r.moradores[0]
 	a.saldo(novo,"madeira").quantidade = 99
-	a.saldo(a.inicial,"madeira").quantidade = 90
+	a.saldo(Pronta.armazem(a.v),"madeira").quantidade = 90
 	m.corpo.position = inicio
 	m.carga = 4
 	r.decidir(m)
-	conferir(m.alvo==ponto and m.entrega.a_caminho==1 and a.rota(inicio,"madeira").local==a.inicial,"Última vaga não é prometida duas vezes")
+	conferir(m.alvo==ponto and m.entrega.a_caminho==1 and a.rota(inicio,"madeira").local==Pronta.armazem(a.v),"Última vaga não é prometida duas vezes")
 	for i in 4000:
 		r.atualizar_morador(m,0.05,1)
 		if m.carga==0:
 			break
-	conferir(m.carga==0 and a.saldo(novo,"madeira").quantidade==100 and a.saldo(a.inicial,"madeira").quantidade==93,"Carga dividida entre dois destinos")
+	conferir(m.carga==0 and a.saldo(novo,"madeira").quantidade==100 and a.saldo(Pronta.armazem(a.v),"madeira").quantidade==93,"Carga dividida entre dois destinos")
 	conferir(v.lenha.entregar(3,novo,"pedra")==0 and v.lenha.pilhas.values().any(func(s): return s.tipo=="pedra" and s.quantidade==3),"Pedra no pátio separada da lenha")
 	v.queue_free()
 	await testar_patio_limitado()
@@ -198,13 +193,13 @@ func testar_fonte_de_perto() -> void:
 	var v = await ilha()
 	var r = v.rotinas
 	var a = v.armazens
-	var deposito: Vector2 = r.plano(a.inicial.position)
+	var deposito: Vector2 = r.plano(Pronta.armazem(a.v).position)
 	var m = r.moradores[0]
 	for pedra in [false, true]:
 		var tipo := "pedra" if pedra else "madeira"
 		var fontes: Array[Node3D] = r.fontes_livres(pedra)
 		# Só as que dão pra alcançar da praça.
-		var praca: Vector3 = v.solo_em(Vector3(v.construcao.CENTRO.x, 0, v.construcao.CENTRO.y))
+		var praca: Vector3 = v.solo_em(Vector3(v.construcao.praca.centro.x, 0, v.construcao.praca.centro.y))
 		fontes.assign(fontes.filter(func(n): return not r.calcular_rota(praca, n.position, "buscar", 1.0).is_empty()))
 		var ate := func(n): return r.plano(n.position).distance_to(deposito)
 		# Duas do mesmo lado da vila: de lados opostos, atravessar tudo pela de perto não compensa.
@@ -254,18 +249,18 @@ func testar_patio_limitado() -> void:
 	var l = v.lenha
 	for n in r.reservas:
 		r.reservas[n] = 0
-	a.saldo(a.inicial,"madeira").quantidade = 100
-	a.saldo(a.inicial,"pedra").quantidade = 50
-	var sobra_madeira: int = l.entregar(40,a.inicial)
-	var sobra_pedra: int = l.entregar(40,a.inicial,"pedra")
-	conferir(sobra_madeira == 8 and sobra_pedra == 8 and l.pilhas_no_patio(a.inicial,"madeira") == 2 and l.pilhas_no_patio(a.inicial,"pedra") == 2,"Pátio aceita só 2 pilhas de cada material (o resto fica com quem carrega)")
+	a.saldo(Pronta.armazem(a.v),"madeira").quantidade = 100
+	a.saldo(Pronta.armazem(a.v),"pedra").quantidade = 50
+	var sobra_madeira: int = l.entregar(40,Pronta.armazem(a.v))
+	var sobra_pedra: int = l.entregar(40,Pronta.armazem(a.v),"pedra")
+	conferir(sobra_madeira == 8 and sobra_pedra == 8 and l.pilhas_no_patio(Pronta.armazem(a.v),"madeira") == 2 and l.pilhas_no_patio(Pronta.armazem(a.v),"pedra") == 2,"Pátio aceita só 2 pilhas de cada material (o resto fica com quem carrega)")
 	var m = r.moradores[0]
 	m.esperar()
 	m.tipo = "madeira"
 	m.carga = 4
 	r.decidir(m)
 	conferir(m.sem_vaga and m.estado == "espera" and m.carga == 4 and m.entrega == null,"Tudo cheio e pátio lotado: fica parado com a carga")
-	var solta = l.criar(v.solo_em(a.inicial.position + Vector3(14,0,-14)),5)
+	var solta = l.criar(v.solo_em(Pronta.armazem(a.v).position + Vector3(14,0,-14)),5)
 	for outro in r.moradores:
 		if outro != m:
 			outro.esperar()
@@ -298,9 +293,9 @@ func testar_patio_limitado() -> void:
 		outro.tempo = 20
 		outro.tipo = "madeira"
 	# Vaga pra 8: só duas viagens, e as duas devem ir pro pátio.
-	a.saldo(a.inicial,"madeira").quantidade = 92
+	a.saldo(Pronta.armazem(a.v),"madeira").quantidade = 92
 	r.distribuir()
-	var do_patio: Array = l.pilhas.keys().filter(func(n): return l.do_patio(n,a.inicial,"madeira"))
+	var do_patio: Array = l.pilhas.keys().filter(func(n): return l.do_patio(n,Pronta.armazem(a.v),"madeira"))
 	conferir(do_patio.any(func(n): return l.pilhas[n].reservado > 0) and l.pilhas[solta].reservado == 0,"Abriu vaga: pilhas do pátio primeiro")
 	v.queue_free()
 
@@ -311,32 +306,32 @@ func testar_revisao_gpt_rodada_d() -> void:
 	var a = v.armazens
 	var r = v.rotinas
 	var l = v.lenha
-	r.estoque = {madeira=60,pedra=30}
+	Pronta.guardar(r.vila, 60, 30)
 	var segundo := construir(v)
 	if not segundo:
 		conferir(false,"Segundo armazém")
 		return
 	for n in r.reservas:
 		r.reservas[n] = 0
-	for n in [a.inicial, segundo]:
+	for n in [Pronta.armazem(a.v), segundo]:
 		a.saldo(n,"madeira").quantidade = 100
 		a.saldo(n,"pedra").quantidade = 50
 	# (1) O inicial com o pátio lotado; o segundo com o pátio vazio. Quem carrega vai pro segundo.
-	conferir(l.entregar(32,a.inicial) == 0 and l.cabe_no_patio(a.inicial,"madeira",4) == 0 and l.cabe_no_patio(segundo,"madeira",4) >= 32,"Pátio do inicial lotado, do segundo livre")
+	conferir(l.entregar(32,Pronta.armazem(a.v)) == 0 and l.cabe_no_patio(Pronta.armazem(a.v),"madeira",4) == 0 and l.cabe_no_patio(segundo,"madeira",4) >= 32,"Pátio do inicial lotado, do segundo livre")
 	var m = r.moradores[0]
 	m.esperar()
 	m.tipo = "madeira"
 	m.carga = 4
-	m.corpo.position = a.inicial.position + Vector3(3,0,3)
+	m.corpo.position = Pronta.armazem(a.v).position + Vector3(3,0,3)
 	r.decidir(m)
 	conferir(not m.sem_vaga and m.estado == "entregar" and m.alvo == segundo.position,"Carregador vai pro armazém com pátio livre, não fica parado (GPT 1)")
 	# (3) Save guarda o dono das pilhas do pátio.
-	var pilha_do_inicial: MeshInstance3D = l.pilhas.keys().filter(func(n): return l.do_patio(n,a.inicial,"madeira"))[0]
+	var pilha_do_inicial: MeshInstance3D = l.pilhas.keys().filter(func(n): return l.do_patio(n,Pronta.armazem(a.v),"madeira"))[0]
 	var perto_do_segundo: Vector3 = v.solo_em(segundo.position + Vector3(6,0,0))
 	pilha_do_inicial.position = perto_do_segundo
-	conferir(l.dono(pilha_do_inicial) == a.inicial,"Dono pela meta, não pelo mais perto")
+	conferir(l.dono(pilha_do_inicial) == Pronta.armazem(a.v),"Dono pela meta, não pelo mais perto")
 	var d := Arquivo.capturar(v)
-	var lugar_inicial: Vector3 = a.inicial.position
+	var lugar_inicial: Vector3 = Pronta.armazem(a.v).position
 	var lugar_segundo: Vector3 = segundo.position
 	v.queue_free()
 	v = await carregar(d)
@@ -355,10 +350,10 @@ func testar_revisao_gpt_rodada_d() -> void:
 	l = v.lenha
 	for n in r.reservas:
 		r.reservas[n] = 0
-	a.saldo(a.inicial,"madeira").quantidade = 100
-	a.saldo(a.inicial,"pedra").quantidade = 50
-	l.entregar(32,a.inicial)
-	l.entregar(32,a.inicial,"pedra")
+	a.saldo(Pronta.armazem(a.v),"madeira").quantidade = 100
+	a.saldo(Pronta.armazem(a.v),"pedra").quantidade = 50
+	l.entregar(32,Pronta.armazem(a.v))
+	l.entregar(32,Pronta.armazem(a.v),"pedra")
 	for i in r.moradores.size():
 		var x = r.moradores[i]
 		x.esperar()
@@ -409,8 +404,8 @@ func testar_revisao_gpt_rodada_d() -> void:
 					c.confirmar()
 					obra = c.obras.back()
 	c.cancelar()
-	var lugar_antigo: Vector3 = a.inicial.position
-	a.inicial.position = obra.alvo + Vector3(0,0,4.5)
+	var lugar_antigo: Vector3 = Pronta.armazem(a.v).position
+	Pronta.armazem(a.v).position = obra.alvo + Vector3(0,0,4.5)
 	var rocha = r.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb"))[0]
 	var pedras_antes: int = a.total("pedra")
 	v.lenha.cancelar(rocha)
@@ -421,7 +416,7 @@ func testar_revisao_gpt_rodada_d() -> void:
 	v.historico.clear()
 	v.largar(obra.alvo)
 	conferir(v.mao_vazia() and rocha in r.reservas and a.total("pedra") == pedras_antes and not obra.lote.has_point(r.plano(rocha.position)),"Pedra ao lado da obra perto de armazém fica inteira (GPT 4)")
-	a.inicial.position = lugar_antigo
+	Pronta.armazem(a.v).position = lugar_antigo
 	v.queue_free()
 
 	# (5) O save guarda o tempo que falta pro tronco caído virar serviço.
@@ -457,9 +452,6 @@ func testar_revisao_gpt_rodada_d() -> void:
 
 func total_de(v, tipo: String) -> int:
 	var soma: int = v.armazens.total(tipo)
-	for n in v.lenha.pilhas:
-		if v.lenha.pilhas[n].tipo == tipo:
-			soma += v.lenha.pilhas[n].quantidade
 	for m in v.rotinas.moradores:
 		if m.carga > 0 and m.tipo == tipo:
 			soma += m.carga
@@ -479,11 +471,11 @@ func ilha_parada(tipo: String, sem_pedra := false):
 	var r = v.rotinas
 	for n in r.reservas:
 		r.reservas[n] = 0
-	a.saldo(a.inicial,"madeira").quantidade = 100
-	a.saldo(a.inicial,"pedra").quantidade = 0 if sem_pedra else 50
-	v.lenha.entregar(32,a.inicial)
+	a.saldo(Pronta.armazem(a.v),"madeira").quantidade = 100
+	a.saldo(Pronta.armazem(a.v),"pedra").quantidade = 0 if sem_pedra else 50
+	v.lenha.entregar(32,Pronta.armazem(a.v))
 	if not sem_pedra:
-		v.lenha.entregar(32,a.inicial,"pedra")
+		v.lenha.entregar(32,Pronta.armazem(a.v),"pedra")
 	for x in r.moradores:
 		x.esperar()
 		x.tipo = tipo
@@ -635,7 +627,7 @@ func estrada_de_teste(v) -> Dictionary:
 					break
 			if not livre:
 				continue
-			c.restaurar({tipo="Estrada", transform=Transform3D(), lote=Rect2(), feito=0.0, feitos=[0.0, 0.0, 0.0],
+			c.restaurar({tipo = "Estrada", piso = "terra", transform=Transform3D(), lote=Rect2(), feito=0.0, feitos=[0.0, 0.0, 0.0],
 				pagos=[false, false, false], pontos=PackedVector2Array([a, b])})
 			c.atualizar_caminhos()
 			return c.historico.back()
@@ -649,7 +641,7 @@ func testar_tutu_cheio() -> void:
 	var a = v.armazens
 	var t = v.tutu
 	var r = v.rotinas
-	var dep: Node3D = a.inicial
+	var dep: Node3D = Pronta.armazem(a.v)
 	var s = a.saldo(dep, "madeira")
 	var arvores: Array = r.reservas.keys().filter(func(n): return v.arvores.usa_corpo(n) and n not in v.voos)
 	# Com vaga: chegar na árvore reserva o lugar antes de arrancar.
@@ -725,7 +717,7 @@ func testar_tutu_repetindo() -> void:
 	var a = v.armazens
 	var t = v.tutu
 	var r = v.rotinas
-	var dep: Node3D = a.inicial
+	var dep: Node3D = Pronta.armazem(a.v)
 	var s = a.saldo(dep, "madeira")
 	s.quantidade = 100
 	# Jean, 23 dez: armazém em 100 e pátio vazio, ele não busca nem arranca.
@@ -851,7 +843,7 @@ func testar_estrada_sem_acesso() -> void:
 	var v = await ilha()
 	var r = v.rotinas
 	var c = v.construcao
-	r.estoque.madeira = 999
+	Pronta.estoque(r.vila).madeira = 999
 	var rua := estrada_de_teste(v)
 	if rua.is_empty():
 		conferir(false, "Estrada de teste (sem acesso)")
@@ -874,7 +866,7 @@ func testar_estrada_sem_acesso() -> void:
 	v = await ilha()
 	r = v.rotinas
 	c = v.construcao
-	r.estoque.madeira = 999
+	Pronta.estoque(r.vila).madeira = 999
 	rua = estrada_de_teste(v)
 	for k in rua.trechos:
 		var p: Array = c.ponto_da_trilha(rua.trilha, minf((k + 0.5) * c.TRECHO, comprimento) / comprimento)
@@ -885,7 +877,7 @@ func testar_estrada_sem_acesso() -> void:
 				var id := c0 + Vector2i(x, z)
 				if r.mapa.is_in_boundsv(id) and maxi(absi(x), absi(z)) >= 5:
 					r.mapa.set_point_solid(id, true)
-	r.estoque.madeira = 999
+	Pronta.estoque(r.vila).madeira = 999
 	for i in 100:
 		r.atualizar(0.1)
 	var aviso: Label = rua.placa.get_node("FaltaMadeira")

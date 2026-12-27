@@ -3,15 +3,16 @@ extends SceneTree
 # 4B · Idade, sexo e moradia: começo 8 e 8, bebê criança que come e não trabalha, crescer em 10 min, casa nova
 # vazia, quem se muda, criança nunca sozinha, mão e painel, save novo e save de antes.
 # godot --headless --path godot --script res://tests/familias_test.gd
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Oficios = preload("res://oficios.gd")
 const DT := 0.1
-const CASOS := 10
+const CASOS := 9
 var sucesso := true
 var casos := 0
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	executar.call_deferred()
 
 func conferir(condicao: bool, nome: String) -> void:
@@ -48,11 +49,11 @@ func andar(v, segundos: float) -> void:
 
 func casa_nova(v) -> Node3D:
 	var c = v.construcao
-	v.cidade.estoque.madeira = 60
+	Pronta.estoque(v).madeira = 60
 	c.selecionar("Casa")
 	for raio in range(14, 110, 3):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p == null:
 				continue
 			c.atualizar(p)
@@ -134,7 +135,7 @@ func testar_nascer_e_crescer() -> void:
 	var brincou := false
 	var correu := false
 	var meio := 0.0
-	v.cidade.estoque.madeira = 40
+	Pronta.estoque(v).madeira = 40
 	for i in 5990:
 		v._physics_process(DT)
 		trabalhou = trabalhou or not m.obra.is_empty() or m.fonte != null or m.campo != null or m.carga > 0 or m.oficio != ""
@@ -255,7 +256,7 @@ func testar_mao_e_painel() -> void:
 	var m = v.familias.nascer(casa_com_cama(v))
 	m.corpo.show()
 	m.esperar()
-	m.corpo.position = v.solo_em(v.armazens.inicial.position + Vector3(6, 0, 6))
+	m.corpo.position = v.solo_em(Pronta.armazem(v).position + Vector3(6, 0, 6))
 	var arvore: Vector3 = v.rotinas.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb"))[0].position
 	v.segurado = m.corpo
 	v.historico.clear()
@@ -280,15 +281,15 @@ func testar_mao_e_painel() -> void:
 	conferir(m.corpo not in v.voos and m in r.moradores and m.estado not in ["suspenso", "caido"], "Arremessada, cai, levanta e segue (%s)" % m.estado)
 	# Em cima do lote de uma obra: sai como os outros.
 	var c = v.construcao
-	v.cidade.estoque.madeira = 60
+	Pronta.estoque(v).madeira = 60
 	for x in r.moradores:
 		if x != m:
-			x.corpo.position = v.solo_em(v.armazens.inicial.position + Vector3(3, 0, 8))
+			x.corpo.position = v.solo_em(Pronta.armazem(v).position + Vector3(3, 0, 8))
 	c.selecionar("Casa")
 	var o := {}
 	for raio in range(14, 60, 3):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p == null or not o.is_empty():
 				continue
 			m.esperar()
@@ -344,7 +345,7 @@ func testar_save() -> void:
 	var d := Arquivo.ler(caminho)
 	conferir(not d.is_empty(), "Lê de volta")
 	var w = await ilha()
-	conferir(Arquivo.restaurar(w, d), "Abre")
+	conferir(Pronta.restaurar(w, d), "Abre")
 	conferir(retrato(w) == esperado, "Idade, sexo, tamanho, casa e ofício iguais")
 	conferir(criancas(w).all(func(m): return w.caixas[m.corpo] == w.CAIXA_CRIANCA and malha(m) != malha(w.rotinas.moradores[0])), "Criança volta com corpo e caixa de criança")
 	w.rotinas.noite = false
@@ -369,27 +370,6 @@ func retrato(v) -> Array:
 		v.familias.medir(m)
 	return v.rotinas.moradores.map(func(m): return [roundi(v.familias.idade(m) * 10), m.mulher, m.crianca, m.filho, snappedf(m.corpo.scale.x, 0.001), casas.find(m.casa.get_parent()) if m.casa else -1, m.oficio])
 
-func testar_save_antigo() -> void:
-	var v = await ilha(16)
-	v.oficios.repartir()
-	andar(v, 60.0)
-	var d: Dictionary = Arquivo.capturar(v)
-	for p in d.cidades[0].pessoas:
-		for chave in ["idade", "mulher", "filho"]:
-			p.erase(chave)
-	var retratos := []
-	for i in 2:
-		var w = await ilha()
-		conferir(Arquivo.restaurar(w, d.duplicate(true)), "Save de antes da 4B abre")
-		var n: Dictionary = w.familias.contar()
-		conferir(n == {homens = 8, mulheres = 8, criancas = 0, idosos = 0}, "Todos adultos, 8 e 8 %s" % n)
-		conferir(w.oficios.contar() == v.oficios.contar(), "Com os ofícios que tinham")
-		retratos.append(retrato(w))
-		w.queue_free()
-		await process_frame
-	conferir(retratos[0] == retratos[1], "O mesmo save abre sempre com a mesma gente")
-	await fim(v)
-
 func testar_ilha_que_ensina() -> void:
 	var v = await ilha(16)
 	v.oficios.repartir()
@@ -402,7 +382,7 @@ func testar_ilha_que_ensina() -> void:
 	await fim(v)
 
 func executar() -> void:
-	for caso in ["testar_comeco", "testar_nascer_e_crescer", "testar_pausa_e_ritmo", "testar_casa_nova", "testar_criancas_com_adulto", "testar_mao_e_painel", "testar_revisao", "testar_save", "testar_save_antigo", "testar_ilha_que_ensina"]:
+	for caso in ["testar_comeco", "testar_nascer_e_crescer", "testar_pausa_e_ritmo", "testar_casa_nova", "testar_criancas_com_adulto", "testar_mao_e_painel", "testar_revisao", "testar_save", "testar_ilha_que_ensina"]:
 		var pedido := OS.get_cmdline_user_args()
 		if pedido.is_empty() or caso in pedido:
 			await call(caso)

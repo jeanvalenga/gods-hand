@@ -3,6 +3,7 @@ extends SceneTree
 # Casas numa rua com curva (relato do Jean, 26 dez): o mesmo vão da reta entre as quinas mais próximas, dos dois lados,
 # com a porta pra rua, e o molde sem ficar pulando. Rua reta é da ima_test.
 
+const Pronta = preload("res://vila_pronta.gd")
 const Fileira = preload("res://fileira.gd")
 var sucesso := true
 var v
@@ -15,7 +16,7 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func testar() -> void:
@@ -25,7 +26,7 @@ func testar() -> void:
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
-	v.rotinas.estoque.madeira = 500
+	Pronta.estoque(v).madeira = 500
 	c = v.construcao
 	hm = c.fichas["Casa"].raio_mundo()
 	vao_da_reta = c.ESPACO_ENTRE_CASAS - 2 * hm
@@ -63,7 +64,7 @@ func fazer_rua(pontos: PackedVector2Array) -> void:
 	for k in n:
 		feitos.append(c.TRABALHO_TRECHO)
 		pagos.append(true)
-	c.restaurar({tipo = "Estrada", transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = feitos, pagos = pagos, pontos = pontos.duplicate()})
+	c.restaurar({tipo = "Estrada", piso = "terra", transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = feitos, pagos = pagos, pontos = pontos.duplicate()})
 	c.atualizar_caminhos()
 
 func gramado(pontos: PackedVector2Array) -> bool:

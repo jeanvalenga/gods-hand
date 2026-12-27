@@ -5,6 +5,7 @@ extends SceneTree
 # média de uns 3 m, com um limite à parte para degrau.
 # Rodar: godot --headless --path godot --fixed-fps 60 --script res://tests/inclinacao_test.gd
 
+const Pronta = preload("res://vila_pronta.gd")
 const Construcao = preload("res://construcao.gd")
 var sucesso := true
 
@@ -13,7 +14,7 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func alt(v, q: Vector2) -> float:
@@ -48,15 +49,14 @@ func contas() -> void:
 
 func ilha():
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 2
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
-	v.cidade.estoque.madeira = 5000
-	v.cidade.estoque.pedra = 5000
+	Pronta.estoque(v).madeira = 5000
+	Pronta.estoque(v).pedra = 5000
 	return v
 
 # O que a regra tem de dizer, medido de novo no chão, sem usar as contas do jogo.
@@ -115,7 +115,7 @@ func espalhar_casas(v, quantas: int) -> Array:
 	var c = v.construcao
 	var casas := []
 	for k in 1500:
-		var q: Vector2 = c.CENTRO + Vector2.from_angle(randf() * TAU) * randf_range(15, 70)
+		var q: Vector2 = c.praca.centro + Vector2.from_angle(randf() * TAU) * randf_range(15, 70)
 		c.cancelar()
 		c.selecionar("Casa")
 		c.sem_ima = true
@@ -179,7 +179,8 @@ func testar() -> void:
 	v.free()
 	v = await ilha()
 	c = v.construcao
-	var rua: Dictionary = c.vias[0]
+	var pronta: Dictionary = Pronta.rua(v)
+	var rua := {a = pronta.trilha[0], b = pronta.trilha[-1]}
 	var eixo: Vector2 = rua.a.direction_to(rua.b)
 	var fora := Vector2.ZERO
 	var saida := Vector2.ZERO
@@ -217,7 +218,8 @@ func testar() -> void:
 	v.free()
 	v = await ilha()
 	c = v.construcao
-	v.relevo.aplainar({centro = meio, giro = -fora.angle(), meio = 4.0, altura = natural - 1.0, medio = false})
+	Pronta.rua(v)
+	v.relevo.aplainar({centro = meio, giro = -fora.angle(), meio = 4.0, altura = natural - 1.2, medio = false})
 	await physics_frame
 	await physics_frame
 	puxar(v, saida, [saida + fora * 3, saida + fora * 10, saida + fora * 14, saida + fora * 17 + eixo * 3])

@@ -3,6 +3,7 @@ extends SceneTree
 # Fase 3 · Rodada 3A: dia de 20 min (amanhecer 2, dia 11, entardecer 2, noite 5), céu da noite,
 # janelas, regras da noite (ninguém pega tarefa nova, entrega em andamento termina, obra espera o
 # dia), velocidades (pausa, 1×, 2× e 3×) e o relógio no save.
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Ciclo = preload("res://ciclo.gd")
 var sucesso := true
@@ -12,7 +13,7 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha():
@@ -23,8 +24,8 @@ func ilha():
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
-	v.cidade.estoque.madeira = 100
-	v.cidade.estoque.pedra = 50
+	Pronta.estoque(v).madeira = 100
+	Pronta.estoque(v).pedra = 50
 	for i in range(v.rotinas.moradores.size(), 16):
 		var casa = v.rotinas.casa_com_vaga()
 		if casa == null:
@@ -42,7 +43,7 @@ func obra(v, tipo: String) -> Dictionary:
 	c.selecionar(tipo)
 	for raio in range(14, 60, 4):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p == null:
 				continue
 			c.atualizar(p)
@@ -161,15 +162,9 @@ func testar_save() -> void:
 	v.queue_free()
 	await process_frame
 	var w = await ilha()
-	Arquivo.restaurar(w, lido)
+	Pronta.restaurar(w, lido)
 	conferir(is_equal_approx(w.ciclo.hora, 1050.0) and w.ciclo.dias == 2 and w.rotinas.noite, "Salvar de noite volta de noite, no mesmo dia")
-	var antigo := lido.duplicate(true)
-	antigo.erase("ciclo")
-	var x = await ilha()
-	Arquivo.restaurar(x, antigo)
-	conferir(x.ciclo.hora == Ciclo.INICIO and not x.rotinas.noite, "Save de antes da 3A abre de dia")
-	for n in [w, x]:
-		n.queue_free()
+	w.queue_free()
 	await process_frame
 
 func testar_ritmo() -> void:

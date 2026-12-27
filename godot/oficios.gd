@@ -319,7 +319,7 @@ func servico(m) -> int:
 	return 1 if m.fonte or m.campo or not m.obra.is_empty() else 0
 
 func onde_trabalha(oficio: String) -> Vector3:
-	var centro: Vector3 = v.centro_do_estoque()
+	var centro: Vector3 = v.patio_da_vila()
 	match oficio:
 		AGRICULTOR:
 			# Conta uma vez só: `campos.trabalhadores` passa pela vila inteira a cada campo.
@@ -338,7 +338,7 @@ func onde_trabalha(oficio: String) -> Vector3:
 				return v.construcao.obras[0].alvo
 	return centro
 
-# --- Começo e saves antigos --------------------------------------------------------------------------
+# --- Começo ------------------------------------------------------------------------------------------
 
 # Partida nova com 16: 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores, 1 pedreiro (Jean, 27 dez) e 4 livres.
 # Com mais gente (testador de FPS), a mesma proporção. Ofício ainda não liberado não é dado: a parte dele fica livre.
@@ -349,108 +349,20 @@ func repartir() -> void:
 		var oficio: String = NO_COMECO[k] if k < NO_COMECO.size() else LIVRE
 		dar(lista[i], oficio if conhecido(oficio) else LIVRE)
 
-# Save de antes da 4A: ninguém tem ofício. Um agricultor por campo e mais um em cada campo enquanto houver gente
-# (até um terço da vila), lenhadores no limite antigo (1 a cada 10, mínimo 2), 3 construtores e o resto livre.
-# Quem estava num serviço segue nele.
-func migrar(campos: int) -> void:
-	var lista: Array = v.rotinas.moradores.duplicate()
-	var n := lista.size()
-	var quantos := {AGRICULTOR: mini(2 * campos, n / 3), LENHADOR: maxi(2, n / 10), CONSTRUTOR: 3}
-	for oficio in quantos.keys().filter(conhecido):
-		var fila := lista.filter(func(m): return ja_faz(m, oficio)) + lista.filter(func(m): return not ja_faz(m, oficio))
-		for m in fila.slice(0, quantos[oficio]):
-			dar(m, oficio)
-			lista.erase(m)
-	for m in lista:
-		dar(m, LIVRE)
-
-func ja_faz(m, oficio: String) -> bool:
-	match oficio:
-		AGRICULTOR:
-			return m.trigo > 0
-		LENHADOR:
-			return m.meta_corte > 0
-	return not m.obra.is_empty()
-
 # --- Marco da praça ----------------------------------------------------------------------------------
 # Na tela ele é o mural da vila (modelo em marco.gd).
 
-# No plano da cidade: na praça, abaixo da rua de pedra, longe do depósito, do celeiro e do poço nos dois mapas.
-# No mapa novo cai em cima de um assento dos sem-teto (rotinas.assentos_da_praca): assim só toma esse um.
-const LUGAR := Vector2(3.143, 5.286)
-# Na praça redonda: rumo e distância da beira, com um lado virado pra árvore e o outro pra quem chega. Longe da beira o
-# bastante pra não segurar a ponta de uma estrada.
-const LUGAR_NA_REDONDA := Vector2(1.18, -2.1)
 const MEIO_LOTE := 0.45
 const ALCANCE := 1.3
 const ALTURA := Marco.ALTURA
 
-func criar_marco() -> void:
-	marco = MeshInstance3D.new()
-	marco.name = "Marco"
-	marco.mesh = Marco.malha()
-	var uv := LUGAR * (Escala.PRACA if v.mapa >= 2 else 1.0)
-	var praca = v.cidade.praca
-	var p: Vector2 = praca.mundo(uv) if praca.raio == 0.0 else praca.lugar(LUGAR_NA_REDONDA.x, praca.raio + LUGAR_NA_REDONDA.y)
-	marco.position = Vector3(p.x, v.get_node("Deposito").position.y, p.y)
-	marco.rotation.y = praca.giro if praca.raio == 0.0 else praca.virado(p) + PI
-	v.add_child(marco)
-	v.fixos.append(lote_do_marco(marco.position))
-
-# Começando do zero, o mural é uma construção do jogador (catalogo.gd). Nulo quando ele demole.
+# O mural é uma construção do jogador (catalogo.gd). Nulo enquanto não houver.
 func por_marco(n: Node3D) -> void:
 	marco = n
 	if n == null:
 		painel.fechar()
-	mostrar_marco()
-
-func mostrar_marco() -> void:
-	if marco:
+	elif marco:
 		marco.visible = liberado()
-
-func lote_do_marco(p: Vector3) -> Rect2:
-	return Rect2(p.x - MEIO_LOTE, p.z - MEIO_LOTE, 2 * MEIO_LOTE, 2 * MEIO_LOTE)
-
-func mover_marco(p: Vector3) -> void:
-	var antigo := lote_do_marco(marco.position)
-	marco.position = p
-	v.mao._predios_extras_conta = -1
-	var novo := lote_do_marco(p)
-	var i: int = v.fixos.find(antigo)
-	if i >= 0:
-		v.fixos[i] = novo
-	var r = v.rotinas
-	if r.mapa.region.size != Vector2i.ZERO:
-		r.liberar_lote(antigo)
-		r.bloquear(novo)
-
-# Save de antes da 4A: se o jogador deixou pilha, pedra, árvore ou o Tutu no lugar, vai pro ponto livre mais perto.
-func acomodar_marco() -> void:
-	var origem := marco.position
-	for anel in range(0, 12):
-		for i in maxi(1, anel * 6):
-			var p := origem + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / maxi(1, anel * 6)) * anel
-			if lugar_ok(p):
-				if anel > 0:
-					mover_marco(v.solo_em(p))
-				return
-
-func lugar_ok(p: Vector3) -> bool:
-	var q := Vector2(p.x, p.z)
-	var c = v.construcao
-	if v.solo_em(p) == null or not c.na_praca(q, 0.8):
-		return false
-	for via in c.vias:
-		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, via.a, via.b)) < via.raio + MEIO_LOTE:
-			return false
-	var lote := lote_do_marco(p).grow(0.4)
-	var proprio := lote_do_marco(marco.position)
-	if v.fixos.any(func(f: Rect2): return f != proprio and f.intersects(lote)):
-		return false
-	for n: Node3D in v.lenha.pilhas.keys() + v.rotinas.reservas.keys():
-		if Vector2(n.position.x, n.position.z).distance_to(q) < 1.6:
-			return false
-	return true
 
 # O dedo aponta para o marco (o mural na linha da câmera) ou para o chão junto dele.
 func no_marco(chao: Variant) -> bool:

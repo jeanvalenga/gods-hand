@@ -3,12 +3,9 @@ extends RefCounted
 const MODELOS = ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]
 const Cidade = preload("res://cidade.gd")
 const Praca = preload("res://praca.gd")
-# T1 · Versão 2: o que é do deus fica em "deus" e o que é de cada cidade em "cidades".
-# Saves da versão 1 (tudo no topo) são convertidos ao ler, para a cidade do jogador.
-# 3: escala B (21 dez). Saves 1 e 2 guardam tamanhos e posições da escala antiga e não abrem.
+# O que é do deus fica em "deus" e o que é de cada cidade em "cidades". Save de outra versão, ou de outro mapa (avora.MAPA),
+# não abre: `antigo` diz isso pra tela inicial avisar. Até o lançamento nada aqui adapta save de antes (Jean, 27 dez).
 const VERSAO = 3
-# Antes da 2.2.7 só o trabalho feito era gravado.
-const TRABALHO_ANTIGO = {"Casa":9.0, "Santuário":10.0, "Totem":8.0, "Armazém":14.0}
 
 # Índice da obra do campo no histórico, ou -1 se ele já saiu.
 static func obra_do_campo(v, campo) -> int:
@@ -22,16 +19,6 @@ static func capturar(v) -> Dictionary:
 	var r = v.rotinas
 	var t = v.tutu
 	var cidade: Dictionary = v.cidade.dados()
-	cidade.estoque = v.cidade.estoque.duplicate()
-	# Começando do zero (mapa 5) não há armazém, celeiro nem mural de fábrica: o que existir vai nas obras.
-	if v.armazens.inicial:
-		cidade.armazem_inicial = v.armazens.dados(v.armazens.inicial)
-	# 3B: comida e lugar do celeiro inicial (saves sem o campo ganham o celeiro com 60 ao abrir).
-	if v.celeiros.inicial:
-		cidade.celeiro_inicial = v.celeiros.dados(v.celeiros.inicial)
-		cidade.celeiro_inicial.pose = v.celeiros.inicial.transform
-	if not v.do_zero():
-		cidade.marco = v.oficios.marco.position
 	cidade.familias = v.familias.dados()
 	cidade.desejos = v.desejos.dados()
 	# 3E: a refeição em andamento.
@@ -55,14 +42,14 @@ static func capturar(v) -> Dictionary:
 	cidade.obras = []
 	cidade.pessoas = []
 	var dados := {
-		versao=VERSAO, mapa=v.mapa, deus=v.deus.dados(), cidades=[cidade], cidade_do_jogador=v.cidade.id,
+		versao=VERSAO, mapa=v.MAPA, deus=v.deus.dados(), cidades=[cidade], cidade_do_jogador=v.cidade.id,
 		missoes=[v.lume,v.brasa,v.entregas], arremessou=t.arremessou,
 		camera=[v.alvo,v.altura_vista,v.distancia,v.giro,v.inclinacao],
 		tutu=[t.corpo.transform,t.recente,t.seguir,t.espera],
 		tempo=v.tempo, fontes=[], chuvas=[], bolas=[], flores=v.milagres.flores_salvas(),
 		# Item 13: alturas do chão aplainado (só os vértices que mudaram) e os cortes feitos.
 		chao=v.relevo.salvar(),
-		# 3A: hora do céu e dias do ciclo de 20 min (saves sem o campo começam no dia inicial).
+		# 3A: hora do céu e dias do ciclo de 20 min.
 		ciclo=v.ciclo.dados()
 	}
 	# Recanto do Tutu: o que ele faz lá e as esperas (saves sem o campo abrem com ele à toa).
@@ -144,13 +131,10 @@ static func capturar(v) -> Dictionary:
 			cidade.pessoas.back().frete = v.suprimentos.dados(m,indices)
 			# Remover a chave transitória. A viagem recria a reserva com o novo id.
 			if not m.frete.is_empty() and not m.frete.retirado and m.frete.n in v.armazens.locais:
-				var local = cidade.get("armazem_inicial")
-				if m.frete.n != v.armazens.inicial:
-					for obra in cidade.obras:
-						if obra.has("armazem") and obra.transform.origin == m.frete.n.position:
-							local = obra.armazem
-							break
-				local[m.frete.tipo].reservas.erase(m.get_instance_id())
+				for obra in cidade.obras:
+					if obra.has("armazem") and obra.transform.origin == m.frete.n.position:
+						obra.armazem[m.frete.tipo].reservas.erase(m.get_instance_id())
+						break
 			continue
 		# Uma reserva por árvore. O índice da pessoa vale apenas neste save.
 		if m.meta_corte > 0 and m.fonte in r.reservas and m.estado in ["sair", "buscar", "trabalhar"] \
@@ -220,29 +204,14 @@ static func restaurar(v, d: Dictionary) -> bool:
 	var t = v.tutu
 	var cidade := cidade_do_jogador(d)
 	# 4B: o relógio volta antes das pessoas, porque a idade é contada por ele.
-	v.ciclo.carregar(d.get("ciclo"))
-	# Save de antes da 3A: o tempo de jogo era o da simulação.
-	if not d.has("ciclo"):
-		v.ciclo.simulado = d.tempo
+	v.ciclo.carregar(d.ciclo)
 	for n in r.reservas.keys():
 		v.remover_arvore(n)
-	# Item 13: o chão aplainado volta antes de tudo (obras, pilhas e aldeões pousam nele). Saves sem o campo: chão original.
+	# Item 13: o chão aplainado volta antes de tudo (obras, pilhas e aldeões pousam nele).
 	v.relevo.restaurar(d.get("chao"))
-	# 2.8: casas iniciais demolidas saem antes das obras e dos moradores (índice das casas).
-	for nome in cidade.get("demolidos", []):
-		v.construcao.demolicao.tirar_do_cenario(nome)
 	# As flores da chuva voltam antes das obras, para as estradas limparem as que ficaram embaixo.
 	v.milagres.restaurar_flores(d.get("flores", []))
 	for o in cidade.obras:
-		if o.tipo in TRABALHO_ANTIGO:
-			var total: float = v.construcao.fichas[o.tipo].trabalho
-			var anterior: float = o.get("total",TRABALHO_ANTIGO[o.tipo])
-			if anterior != total:
-				o = o.duplicate()
-				o.feito = clampf(o.feito / anterior,0.0,1.0) * total
-		elif o.tipo == "Estrada" and not o.has("piso"):
-			# Save de antes da estrada de terra: tudo era de ladrilho.
-			o = o.merged({piso = "ladrilho"})
 		v.construcao.restaurar(o)
 		if o.has("armazem"):
 			v.armazens.restaurar(v.construcao.historico.back().modelo,o.armazem)
@@ -251,29 +220,14 @@ static func restaurar(v, d: Dictionary) -> bool:
 		if o.has("campo"):
 			v.campos.restaurar(v.campos.de(v.construcao.historico.back().modelo),o.campo)
 	var pilhas := []
-	for item in cidade.get("pilhas", []):
-		var n = v.lenha.criar(item.corpo.pose.origin,item.quantidade,item.patio,item.get("tipo","madeira"),item.get("kit",false))
+	for item in cidade.pilhas:
+		var n = v.lenha.criar(item.corpo.pose.origin,item.quantidade,item.patio,item.tipo,item.get("kit",false))
 		if item.has("patio_de"):
 			n.set_meta("patio_de", item.patio_de)
 		posicionar(v,n,item.corpo)
 		pilhas.append(n)
-	# 3B: o celeiro inicial volta no lugar e com a comida do save. Save de antes da 3B: ganha o celeiro
-	# com 60; se o lugar dele já tem prédio, obra, estrada ou pilha, ele vai pro lugar livre mais perto
-	# (depois das pilhas do save, para enxergar as do pátio).
-	if cidade.has("celeiro_inicial"):
-		var celeiro = cidade.celeiro_inicial
-		var n: Node3D = v.celeiros.inicial
-		if not n.transform.is_equal_approx(celeiro.pose):
-			var p: Transform3D = celeiro.pose
-			v.celeiros.mover_inicial(p.origin, p.basis.orthonormalized().get_euler().y, v.celeiros.lote_de(n))
-		v.celeiros.restaurar(n, celeiro)
-	elif v.celeiros.inicial:
-		v.celeiros.restaurar(v.celeiros.inicial, {comida=v.celeiros.INICIAL})
-		v.celeiros.acomodar_inicial()
 	v.celeiros.restaurar_refeicao(cidade.get("refeicao"))
 	v.celeiros.restaurar_fome(cidade.get("fome"))
-	# Saves da 3C guardavam os três campos do mapa à parte: viram campos normais (Jean, 22 dez à noite).
-	v.campos.converter_do_mapa(cidade.get("campos_iniciais"))
 	var casas: Array = v.construcao.casas_em_ordem()
 	for antigo in r.moradores:
 		v.caixas.erase(antigo.corpo)
@@ -282,12 +236,11 @@ static func restaurar(v, d: Dictionary) -> bool:
 	for i in cidade.pessoas.size():
 		var p = cidade.pessoas[i]
 		var entrada = v.construcao.ponto_de_uso(casas[p.casa], "entrada") if p.casa >= 0 and p.casa < casas.size() else null
-		var m = r.registrar(v.criar_aldeao(p.corpo.pose.origin, p.get("variante", i)), entrada, p.get("tipo",""))
-		if p.has("idade"):
-			v.familias.definir(m, p.get("mulher", false), p.idade)
-			m.filho = p.get("filho", false) and not m.crianca
+		var m = r.registrar(v.criar_aldeao(p.corpo.pose.origin, p.variante), entrada, p.tipo)
+		v.familias.definir(m, p.mulher, p.idade)
+		m.filho = p.get("filho", false) and not m.crianca
 		v.familias.restaurar_pessoa(m, p)
-		v.velhice.restaurar(m, p.get("vida"))
+		v.velhice.restaurar(m, p.vida)
 		if p.get("segurando",false):
 			t.carga = m.corpo
 			t.segurar = 1.3
@@ -295,13 +248,13 @@ static func restaurar(v, d: Dictionary) -> bool:
 		posicionar(v,m.corpo,p.corpo)
 		m.corpo.scale = escala
 		m.carga = p.carga
-		m.madeira = p.get("madeira", 0)
+		m.madeira = p.madeira
 		m.material = p.get("material", "madeira")
 		m.trigo = p.get("trigo", 0)
 		m.trigo_do_kit = p.get("trigo_do_kit", false)
 		m.viagens = p.viagens
 		m.ja_rezou = p.rezou
-		if p.has("oficio") and not m.crianca:
+		if not m.crianca:
 			var preferido: int = p.get("campo_preferido", -1)
 			v.oficios.dar(m, p.oficio, v.campos.de(v.construcao.historico[preferido].modelo) if preferido >= 0 else null)
 		r.mostrar_pacote(m)
@@ -323,21 +276,13 @@ static func restaurar(v, d: Dictionary) -> bool:
 			m.alvo = p.visita.alvo
 			m.corpo.visible = m.estado != "em_casa"
 			m.animar("Man_Sitting" if m.estado == "praca" else "Man_Walk" if m.corpo.visible else "Man_Idle")
-		v.sono.restaurar(m, p.get("sono"))
-	# R13: saves antigos punham mais de três numa casa (nascimento em casa sorteada). Redistribuir.
-	r.migrar_moradias()
-	# 4B: save sem idades. Todos adultos, homens e mulheres alternados, sempre do mesmo jeito.
-	if not cidade.pessoas.any(func(p): return p.has("idade")):
-		v.familias.repartir()
-	v.familias.carregar(cidade.get("familias", {}), cidade.pessoas)
+		v.sono.restaurar(m, p.sono)
+	v.familias.carregar(cidade.familias, cidade.pessoas)
 	# R17: o caminho da porta é refeito a partir das casas e das ruas do save.
 	v.construcao.atualizar_caminhos()
 	var cortes := {}
 	var esperas := {}
 	for f in d.fontes:
-		# Jean, 26 dez: árvore e pedra que acabaram somem (`vila.esgotar`). Nos saves de antes elas ficaram de pé.
-		if f.reserva <= 0 and f.broto < 0 and not f.carga:
-			continue
 		var n = load("res://modelos/%s.glb" % f.modelo).instantiate()
 		v.add_child(n)
 		v.registrar(n)
@@ -357,26 +302,18 @@ static func restaurar(v, d: Dictionary) -> bool:
 	for chuva in d.chuvas:
 		v.milagres.chover(chuva.centro)
 		v.milagres.chuvas.back().merge(chuva,true)
-		var molhados: Array = chuva.get("campos",[]).map(func(i): return v.construcao.historico[i].modelo)
-		if not chuva.has("campos"):
-			# Save de antes da 4B.1 com a chuva caindo: o campo marcado já tinha avançado e a chuva já tinha contado.
-			for i in cidade.obras.size():
-				if cidade.obras[i].get("campo",{}).get("chuva",false):
-					molhados.append(v.construcao.historico[i].modelo)
-			v.milagres.chuvas.back().util = true
+		var molhados: Array = chuva.campos.map(func(i): return v.construcao.historico[i].modelo)
 		v.milagres.chuvas.back().campos = molhados.map(func(n): return v.campos.de(n)).filter(func(c): return c != null)
 		v.milagres.chuvas.back().vapor.atualizar(chuva.tempo)
 	for bola in d.bolas:
 		posicionar(v,v.milagres.bola_de_fogo(bola.pose.origin),bola)
-	var progresso = d.get("missoes",[0,0,0])
+	var progresso = d.missoes
 	v.lume = progresso[0]
 	v.brasa = progresso[1]
 	v.entregas = progresso[2]
 	t.arremessou = d.get("arremessou",false)
-	# Como antes da T1: estoque, fé e alinhamento valem por último, depois de refazer as obras.
+	# Fé, alinhamento e o que é da cidade valem por último, depois de refazer as obras.
 	v.cidade.carregar(cidade)
-	if v.armazens.inicial:
-		v.armazens.restaurar(v.armazens.inicial,cidade.get("armazem_inicial",{}))
 	for i in cidade.pessoas.size():
 		var m = r.moradores[i]
 		if cidade.pessoas[i].has("frete"):
@@ -392,7 +329,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		if n:
 			t.reservar_entrega(n,e.vagas,e.caminho.duplicate())
 	v.deus.carregar(d.deus)
-	v.oficios.mostrar_marco()
+	v.oficios.por_marco(v.oficios.marco)
 	v.tempo = d.tempo
 	v.rotinas.noite = v.ciclo.noite()
 	v.ceu.atualizar(0.0)
@@ -404,24 +341,14 @@ static func restaurar(v, d: Dictionary) -> bool:
 	v.recanto.restaurar(d.get("recanto", {}))
 	v.realocar_fontes()
 	for n in r.reservas:
-		# Saves antigos (sem o campo) deixam o tronco disponível na hora, como antes.
 		if n in esperas:
 			n.set_meta("caiu_em", r.relogio - (r.CAIDA_VIRA_SERVICO - esperas[n]))
 		v.lenha.marcar(n, true)
-	# 4A: lugar do marco (saves sem o campo: ponto livre mais perto do lugar dele).
-	if v.do_zero():
-		pass
-	elif cidade.has("marco"):
-		if not v.oficios.marco.position.is_equal_approx(cidade.marco):
-			v.oficios.mover_marco(cidade.marco)
-	else:
-		v.oficios.acomodar_marco()
-	# Árvore dos Desejos: os pedidos e, no save de antes dela, um lugar livre perto da praça.
-	v.desejos.restaurar(cidade.get("desejos"))
+	# Árvore dos Desejos: os pedidos.
+	v.desejos.restaurar(cidade.desejos)
 	# Só retomar após remontar a ilha. Se a árvore mudou de lugar ou ficou
 	# indisponível, o aldeão mantém a carga e volta à rotina normal.
 	for n in cortes:
-		# A Árvore dos Desejos pode ter tirado do lugar dela a árvore que ele cortava.
 		if n not in r.reservas:
 			continue
 		var tarefa: Dictionary = cortes[n]
@@ -438,15 +365,6 @@ static func restaurar(v, d: Dictionary) -> bool:
 		m.alvo = tarefa.alvo
 		m.depois_de_sair = tarefa.saida.duplicate(true)
 		m.animar("Man_Clapping" if m.estado == "trabalhar" else "Man_Walk")
-	# 4A: save de antes dos ofícios. Depois das tarefas, para quem já estava num serviço ficar nele.
-	if not cidade.pessoas.any(func(p): return p.has("oficio")):
-		v.oficios.migrar(v.campos.lista.size())
-	# 4C: save de antes dos casais.
-	if not cidade.pessoas.any(func(p): return p.has("id")):
-		v.familias.converter()
-	# Save de antes da Essência: os marcos que a vila já cumpriu, uma vez.
-	if not d.deus.has("marcos"):
-		v.essencia.reconhecer()
 	for i in 5:
 		v.set(["alvo","altura_vista","distancia","giro","inclinacao"][i], d.camera[i])
 	v.atualizar_camera()
@@ -455,7 +373,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 
 static func gravar(caminho: String, dados: Dictionary) -> bool:
 	# Um erro em capturar() devolve um dicionário vazio: nunca trocar um save bom por ele.
-	if not dados.has("versao") or (dados.versao > 1 and not dados.has("cidades")):
+	if not dados.has("versao") or not dados.has("cidades"):
 		return false
 	var arquivo := FileAccess.open(caminho + ".tmp", FileAccess.WRITE)
 	if not arquivo:
@@ -484,80 +402,62 @@ static func abrir(caminho: String) -> Dictionary:
 	var d = bytes_to_var(bytes)
 	return d if d is Dictionary else {}
 
-# Item 1: mapa inicial do save. Sem save, o atual; save sem o campo é de antes do mapa novo.
-static func mapa_de(d: Dictionary) -> int:
-	if d.is_empty():
-		return load("res://avora.gd").mapa_de_partida
-	var mapa = d.get("mapa", 1)
-	return mapa if mapa is int else 1
-
-# A praça redonda do save (mapa 4 em diante); vazio nos outros, que tiram a deles do número do mapa.
+# A praça do save; vazio sem save.
 static func praca_de(d: Dictionary) -> Dictionary:
-	return cidade_do_jogador(d).get("praca", {}) if d.has("cidades") and mapa_de(d) >= Praca.MAPA_DA_REDONDA else {}
+	return cidade_do_jogador(d).get("praca", {}) if d.has("cidades") else {}
 
-# Save íntegro de antes da escala B (versão 1 ou 2): não abre, mas a tela inicial avisa.
+# Save íntegro de um jogo mais velho (versão, mapa ou estrada sem piso): não abre, mas a tela inicial avisa.
 static func antigo(caminho: String) -> bool:
-	var versao = abrir(caminho).get("versao")
-	return versao is int and versao < VERSAO
+	return de_antes(abrir(caminho))
+
+static func de_antes(d: Dictionary) -> bool:
+	if not d.get("versao") is int:
+		return false
+	return d.versao < VERSAO or (d.versao == VERSAO and (not d.get("mapa") is int or d.mapa < load("res://avora.gd").MAPA or sem_piso(d)))
+
+# A praça nova passou uma hora sem os dois pisos (27 dez).
+static func sem_piso(d: Dictionary) -> bool:
+	return d.get("cidades") is Array and d.cidades.any(func(c): return c is Dictionary and c.get("obras") is Array \
+		and c.obras.any(func(o): return o is Dictionary and o.get("tipo") == "Estrada" and not o.has("piso")))
 
 static func ler(caminho: String) -> Dictionary:
 	var d := abrir(caminho)
-	if d.is_empty():
+	if d.is_empty() or de_antes(d):
 		return {}
-	if d.get("versao") == 1:
-		if not d.has_all(["estoque","fe","alinhamento","camera","tutu","tempo","obras","fontes",
-				"pessoas","nivel","nascimento","chuvas","bolas"]):
-			return {}
-		d = converter_v1(d)
-	if d.get("versao") != VERSAO or not d.has_all(["deus","cidades","camera","tutu","tempo","fontes","chuvas","bolas"]):
+	if d.get("versao") != VERSAO or d.get("mapa") != load("res://avora.gd").MAPA or not d.has_all(["deus","cidades","camera","tutu","tempo","ciclo","missoes","fontes","chuvas","bolas"]):
 		return {}
 	if d.has("recanto") and not load("res://recanto.gd").valido(d.recanto):
 		return {}
 	if not d.deus is Dictionary or not d.deus.has_all(["fe","alinhamento"]) or not preload("res://deus.gd").valido(d.deus) or not d.cidades is Array or d.cidades.is_empty():
 		return {}
 	for c in d.cidades:
-		if not c is Dictionary or not c.has_all(["id","dono","estoque","pessoas","obras","nivel","nascimento"]):
+		if not c is Dictionary or not c.has_all(["id","dono","pessoas","obras","pilhas","familias","desejos","nivel","nascimento"]):
 			return {}
 		if c.has("entrega_tutu"):
 			var e = c.entrega_tutu
 			if not e is Dictionary or not e.get("alvo") is Vector3 or not e.get("caminho") is PackedVector2Array or not e.get("vagas") is int:
 				return {}
-		if c.has("demolidos") and (not c.demolidos is Array or c.demolidos.any(func(nome): return not nome is String)):
-			return {}
-		if c.has("celeiro_inicial") and (not comida_valida(c.celeiro_inicial) or not c.celeiro_inicial.get("pose") is Transform3D):
-			return {}
 		if c.has("campo_verde_dado") and not c.campo_verde_dado is bool:
 			return {}
-		if c.has("marco") and not (c.marco is Vector3 and c.marco.is_finite()):
-			return {}
-		# A praça do mapa novo não sai de lugar nenhum além daqui. Nos mapas de antes, um campo desses não é nosso.
-		if (mapa_de(d) >= Praca.MAPA_DA_REDONDA or c.has("praca")) and not (Praca.valida(c.get("praca")) and Praca.cabe(c.praca.centro, c.praca.raio, load("res://chao.gd").altura_de_fabrica)):
-			return {}
-		# Do zero (mapa 5) não existe armazém, celeiro nem mural de fábrica; antes dele, poço e mural não eram obra.
-		var do_zero: bool = mapa_de(d) >= load("res://avora.gd").MAPA_DO_ZERO
-		if do_zero and ["armazem_inicial", "celeiro_inicial", "marco"].any(func(chave): return c.has(chave)):
-			return {}
-		if not do_zero and c.obras is Array and c.obras.any(func(o): return o is Dictionary and o.get("tipo") in ["Poço", "Mural"]):
+		# A praça não sai de lugar nenhum além daqui.
+		if not (Praca.valida(c.get("praca")) and Praca.cabe(c.praca.centro, c.praca.raio, load("res://chao.gd").altura_de_fabrica)):
 			return {}
 		if c.has("socorro") and not (c.socorro is int and c.socorro >= 0 and c.socorro <= load("res://campos.gd").SOCORRO):
 			return {}
 		if c.has("refeicao") and not load("res://celeiros.gd").refeicao_valida(c.refeicao):
 			return {}
-		if c.has("desejos") and not load("res://desejos.gd").valido(c.desejos):
+		if not load("res://desejos.gd").valido(c.desejos):
 			return {}
 		if c.has("fome") and not load("res://celeiros.gd").fome_valida(c.fome):
 			return {}
-		if c.has("campos_iniciais") and (not c.campos_iniciais is Array or c.campos_iniciais.any(func(x): return not load("res://campos.gd").valido(x))):
-			return {}
 		var locais := []
-		if c.has("armazem_inicial"):
-			locais.append(c.armazem_inicial)
 		for obra in c.obras:
 			if obra.has("total") and (typeof(obra.total) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(obra.total) or obra.total<=0):
 				return {}
-			if obra.has("pagos") and (not obra.pagos is Array or obra.pagos.size()!=obra.feitos.size()):
+			if obra.tipo == "Estrada" and not (obra.get("pontos") is PackedVector2Array and obra.pontos.size() > 1 and obra.get("feitos") is Array \
+					and obra.get("pagos") is Array and obra.pagos.size() == obra.feitos.size() and load("res://construcao.gd").PISOS.has(obra.get("piso"))):
 				return {}
-			if obra.has("piso") and not load("res://construcao.gd").PISOS.has(obra.piso):
+			if obra.tipo != "Estrada" and not (obra.has("total") and obra.has("entregue")):
 				return {}
 			if obra.has("sobre_terra") and not (obra.sobre_terra is bool and obra.get("piso") == "ladrilho"):
 				return {}
@@ -568,12 +468,12 @@ static func ler(caminho: String) -> Dictionary:
 			if obra.has("alinhou") and not obra.alinhou is int:
 				return {}
 			if obra.has("armazem"):
-				if obra.tipo != "Armazém" or obra.feito < obra.get("total",TRABALHO_ANTIGO["Armazém"]):
+				if obra.tipo != "Armazém" or obra.feito < obra.total:
 					return {}
 				locais.append(obra.armazem)
-			if obra.has("celeiro") and (obra.tipo != "Celeiro" or not obra.has("total") or obra.feito < obra.total or not comida_valida(obra.celeiro)):
+			if obra.has("celeiro") and (obra.tipo != "Celeiro" or obra.feito < obra.total or not comida_valida(obra.celeiro)):
 				return {}
-			if obra.has("campo") and (obra.tipo != "Campo" or not obra.has("total") or obra.feito < obra.total or not load("res://campos.gd").valido(obra.campo)):
+			if obra.has("campo") and (obra.tipo != "Campo" or obra.feito < obra.total or not load("res://campos.gd").valido(obra.campo)):
 				return {}
 		for local in locais:
 			if not local is Dictionary:
@@ -588,33 +488,33 @@ static func ler(caminho: String) -> Dictionary:
 						return {}
 					livre -= qtd
 		var saldos := []
-		for item in c.get("pilhas", []):
-			if not item is Dictionary or item.get("tipo","madeira") not in ["madeira","pedra","trigo"] or not item.has_all(["corpo","quantidade","patio"]) or not item.quantidade is int or item.quantidade < 1 or item.quantidade > load("res://madeira.gd").LIMITES[item.get("tipo","madeira")]:
+		for item in c.pilhas:
+			if not item is Dictionary or item.get("tipo") not in ["madeira","pedra","trigo"] or not item.has_all(["corpo","quantidade","patio"]) or not item.quantidade is int or item.quantidade < 1 or item.quantidade > load("res://madeira.gd").LIMITES[item.tipo]:
 				return {}
 			if item.has("patio_de") and not item.patio_de is Vector2:
 				return {}
-			if item.has("kit") and not (item.kit is bool and item.get("tipo") == "trigo"):
+			if item.has("kit") and not (item.kit is bool and item.tipo == "trigo"):
 				return {}
 			saldos.append(item.quantidade)
 		if c.has("automatico") and not load("res://automatico.gd").valido(c.automatico):
 			return {}
-		if c.has("familias") and not familias_validas(c.familias):
+		if not familias_validas(c.familias):
 			return {}
 		var ids := {}
 		for pessoa in c.pessoas:
-			# 4C: ou todos têm número, sem repetir, ou ninguém tem.
-			if not familia_valida(pessoa) or (pessoa.has("id") != c.pessoas[0].has("id")) or ids.has(pessoa.get("id")) and pessoa.has("id"):
+			# 4C: todos têm número, sem repetir.
+			if not pessoa.has_all(["id", "idade", "mulher", "vida", "sono", "oficio", "variante", "tipo", "casa", "corpo"]) or not familia_valida(pessoa) or ids.has(pessoa.id):
 				return {}
-			ids[pessoa.get("id")] = true
+			ids[pessoa.id] = true
 			if pessoa.has("trigo") and (not pessoa.trigo is int or pessoa.trigo < 1 or pessoa.trigo > load("res://campos.gd").CARGA):
 				return {}
-			if pessoa.has("oficio") and not (pessoa.oficio is String and load("res://oficios.gd").NOMES.has(pessoa.oficio)):
+			if not (pessoa.oficio is String and load("res://oficios.gd").NOMES.has(pessoa.oficio)):
 				return {}
-			if pessoa.has("idade") and not (pessoa.idade is float and is_finite(pessoa.idade) and pessoa.idade >= 0.0):
+			if not (pessoa.idade is float and is_finite(pessoa.idade) and pessoa.idade >= 0.0):
 				return {}
-			if pessoa.has("vida") and not load("res://velhice.gd").valido(pessoa.vida):
+			if not load("res://velhice.gd").valido(pessoa.vida):
 				return {}
-			if pessoa.has("sono") and not load("res://sono.gd").valido(pessoa.sono):
+			if not load("res://sono.gd").valido(pessoa.sono):
 				return {}
 			if ["mulher", "filho", "trigo_do_kit"].any(func(chave): return pessoa.has(chave) and not pessoa[chave] is bool):
 				return {}
@@ -633,7 +533,7 @@ static func ler(caminho: String) -> Dictionary:
 						if not f.get("local") is Vector3 or not f.get("pilha") is int or f.pilha < -1 or f.pilha >= saldos.size():
 							return {}
 						# Material de armazém pede um armazém.
-						if f.pilha == -1 and do_zero and locais.is_empty():
+						if f.pilha == -1 and locais.is_empty():
 							return {}
 						if f.pilha>=0:
 							saldos[f.pilha] -= f.qtd
@@ -652,7 +552,7 @@ static func ler(caminho: String) -> Dictionary:
 	for chuva in d.chuvas:
 		if not chuva.get("util", false) is bool:
 			return {}
-		if chuva.has("campos") and (not chuva.campos is Array or chuva.campos.any(func(i): return not i is int or i < 0 or i >= cidade_do_jogador(d).obras.size())):
+		if (not chuva.get("campos") is Array or chuva.campos.any(func(i): return not i is int or i < 0 or i >= cidade_do_jogador(d).obras.size())):
 			return {}
 	var pessoas: Array = cidade_do_jogador(d).pessoas
 	var ocupados := {}
@@ -703,18 +603,3 @@ static func familias_validas(d) -> bool:
 # 3B: {comida: int de 0 a 500}.
 static func comida_valida(d) -> bool:
 	return d is Dictionary and d.get("comida") is int and d.comida >= 0 and d.comida <= preload("res://celeiros.gd").CAPACIDADE
-
-# Versão 1 → 2: estoques, pessoas, obras, porte e nascimento vão para a cidade do jogador;
-# fé, alinhamento e o aprendizado do Tutu vão para o deus. Nada se perde.
-static func converter_v1(antigo: Dictionary) -> Dictionary:
-	var d := antigo.duplicate()
-	var cidade := {id=Cidade.ID_DO_JOGADOR, dono=Cidade.DONO_JOGADOR, nome=Cidade.NOME_PADRAO,
-		estoque=d.estoque, nivel=d.nivel, nascimento=d.nascimento, pessoas=d.pessoas, obras=d.obras}
-	d.deus = {fe=d.fe, alinhamento=d.alinhamento, bondade_tutu=d.tutu[1]}
-	d.tutu = [d.tutu[0], d.tutu[2], d.tutu[3], d.tutu[4]]
-	for chave in ["estoque","fe","alinhamento","nivel","nascimento","pessoas","obras"]:
-		d.erase(chave)
-	d.cidades = [cidade]
-	d.cidade_do_jogador = Cidade.ID_DO_JOGADOR
-	d.versao = 2
-	return d

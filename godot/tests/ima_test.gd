@@ -4,6 +4,7 @@ extends SceneTree
 # espaço da casa do lado. Armazém e celeiro (têm frente): só a rua. Santuário e totem: livres.
 # Shift solta. Estrada desenhada perto da entrada de um prédio sem rua gruda no ponto de entrega.
 
+const Pronta = preload("res://vila_pronta.gd")
 var sucesso := true
 
 func conferir(ok: bool, caso: String) -> void:
@@ -11,7 +12,7 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha():
@@ -21,8 +22,8 @@ func ilha():
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
-	v.rotinas.estoque.madeira = 500
-	v.rotinas.estoque.pedra = 200
+	Pronta.estoque(v).madeira = 500
+	Pronta.estoque(v).pedra = 200
 	return v
 
 func p3(v, q: Vector2):
@@ -51,7 +52,7 @@ func rua_reta(v) -> void:
 			for k in trechos:
 				feitos.append(c.TRABALHO_TRECHO)
 				pagos.append(true)
-			c.restaurar({tipo="Estrada", transform=Transform3D(), lote=Rect2(), feito=0.0, feitos=feitos, pagos=pagos, pontos=PackedVector2Array([a, b])})
+			c.restaurar({tipo = "Estrada", piso = "terra", transform=Transform3D(), lote=Rect2(), feito=0.0, feitos=feitos, pagos=pagos, pontos=PackedVector2Array([a, b])})
 			c.atualizar_caminhos()
 			return
 
@@ -98,7 +99,7 @@ func testar() -> void:
 	print("vias ", c.vias.size(), " prontas ", c.vias.filter(func(x): return x.get("pronta", false)).size())
 	var lugar := lugar_na_rua(v, "Casa")
 	if lugar.is_empty():
-		conferir(false, "Lugar livre perto da rua de pedra")
+		conferir(false, "Lugar livre perto da rua")
 		quit(1)
 		return
 	var r: Dictionary = lugar[0]

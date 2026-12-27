@@ -106,7 +106,7 @@ func montar_estagios(vila: Node3D, n: Node3D, ficha: Catalogo.Ficha) -> void:
 		if solo != null:
 			minimo = minf(minimo, solo.y)
 			maximo = maxf(maximo, solo.y)
-	# Um save antigo pode apontar para fora do terreno atual.
+	# Sem chão embaixo, vale a altura do próprio canteiro.
 	var alto := (maximo if maximo != -INF else position.y) + 0.08
 	var fundo := (minimo if minimo != INF else position.y) - 0.10
 	laje.scale = Vector3(lado.x, alto - fundo, lado.y)

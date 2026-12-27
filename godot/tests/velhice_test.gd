@@ -8,7 +8,7 @@ const Sono = preload("res://sono.gd")
 const Aparencia = preload("res://aparencia.gd")
 const MEUS := ["testar_datas", "testar_envelhecer", "testar_ritmo", "testar_largar", "testar_trabalho_leve", "testar_mao", "testar_morte",
 	"testar_ocupado", "testar_refugiados", "testar_refugiados_cancelados", "testar_vila_vazia", "testar_avisos_da_velhice",
-	"testar_vida", "testar_save_da_velhice", "testar_save_de_antes"]
+	"testar_vida", "testar_save_da_velhice"]
 
 # Põe a idade de alguém a `falta` segundos da velhice (ou, idoso, da morte).
 func quase_idoso(v, m, falta := 1.0) -> void:
@@ -128,9 +128,9 @@ func testar_ritmo() -> void:
 	so_estes(v, [m, r.moradores[2]])
 	for quem in [m, r.moradores[1]]:
 		quem.esperar()
-		quem.corpo.position = v.solo_em(v.armazens.inicial.position + Vector3(4, 0, 6))
+		quem.corpo.position = v.solo_em(Pronta.armazem(v).position + Vector3(4, 0, 6))
 		quem.corpo.show()
-		r.ir(quem, v.solo_em(v.armazens.inicial.position + Vector3(4, 0, 30)), "voltar")
+		r.ir(quem, v.solo_em(Pronta.armazem(v).position + Vector3(4, 0, 30)), "voltar")
 		var t := 0.0
 		while not quem.caminho.is_empty() and t < 120.0 and quem.estado == "voltar":
 			r.andar(quem, DT)
@@ -146,13 +146,13 @@ func testar_largar() -> void:
 	var v = await ilha()
 	var r = v.rotinas
 	v.oficios.repartir()
-	v.cidade.estoque.madeira = 60
-	v.cidade.estoque.pedra = 30
+	Pronta.estoque(v).madeira = 60
+	Pronta.estoque(v).pedra = 30
 	var c = v.construcao
 	c.selecionar("Armazém")
 	for raio in range(14, 60, 3):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p != null and c.obras.is_empty():
 				c.atualizar(p)
 				if c.valido:
@@ -190,15 +190,15 @@ func testar_trabalho_leve() -> void:
 	var r = v.rotinas
 	for m in r.moradores:
 		idoso(v, m, 1700.0)
-	v.cidade.estoque.madeira = 20
-	v.cidade.estoque.pedra = 0
+	Pronta.estoque(v).madeira = 20
+	Pronta.estoque(v).pedra = 0
 	var c = v.construcao
 	var antes: int = r.reservas.values().reduce(func(a, b): return a + b)
 	c.selecionar("Casa")
 	var obra := {}
 	for raio in range(14, 60, 3):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p != null and obra.is_empty():
 				c.atualizar(p)
 				if c.valido:
@@ -206,7 +206,7 @@ func testar_trabalho_leve() -> void:
 					obra = c.obras.back()
 	c.cancelar()
 	obra.entregue = obra.custo.duplicate()
-	v.lenha.criar(v.solo_em(v.armazens.inicial.position + Vector3(9, 0, 9)), 3, false, "pedra")
+	v.lenha.criar(v.solo_em(Pronta.armazem(v).position + Vector3(9, 0, 9)), 3, false, "pedra")
 	var pesado := false
 	for i in 240:
 		andar(v, 1.0)
@@ -236,12 +236,12 @@ func testar_mao() -> void:
 	v.oficios.soltar(g[1].corpo, p)
 	conferir(g[1].oficio == Oficios.REPRODUTOR and g[1].par == null, "E é o que acontece")
 	# No campo, pode.
-	v.cidade.estoque.madeira = 60
+	Pronta.estoque(v).madeira = 60
 	var c = v.construcao
 	c.selecionar("Campo")
 	for raio in range(14, 90, 3):
 		for i in 24:
-			var q = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var q = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if q != null and v.campos.lista.is_empty() and c.obras.is_empty():
 				c.atualizar(q)
 				if c.valido:
@@ -289,7 +289,7 @@ func testar_morte() -> void:
 		morar(v, m, v.construcao.casas_em_ordem()[0])
 		idoso(v, m, 2000.0)
 	f.formar(g[0], g[5])
-	por(v, g[0], v.solo_em(v.armazens.inicial.position + Vector3(10, 0, 10)))
+	por(v, g[0], v.solo_em(Pronta.armazem(v).position + Vector3(10, 0, 10)))
 	g[0].tipo = "pedra"
 	g[0].carga = 3
 	g[0].nasceu = v.ciclo.simulado - g[0].morte_com + 2.0
@@ -322,24 +322,25 @@ func testar_morte() -> void:
 	r.tirar_de_casa(g[2])
 	for casa in v.construcao.casas_em_ordem():
 		if r.moradores_da_casa(casa).is_empty():
-			v.construcao.demolicao.demolir({predio = casa, obra = {}})
+			v.construcao.demolicao.demolir({predio = casa, obra = v.construcao.demolicao.obra_de(casa)})
 	for m in r.moradores:
 		if m != g[2] and m.casa == null:
 			m.casa = g[5].casa
 	g[2].casa = null
 	r.proximo_realojamento = INF
 	corpo = g[2].corpo
-	por(v, g[2], v.solo_em(v.armazens.inicial.position + Vector3(5, 0, 9)))
+	por(v, g[2], v.solo_em(Pronta.armazem(v).position + Vector3(5, 0, 9)))
 	onde = ""
 	for i in 1500:
 		andar(v, DT)
 		if not na_vila(v, g[2]):
 			break
 		onde = g[2].estado
-	conferir(onde == "praca" and is_instance_valid(corpo) and corpo.get_node("AnimationPlayer").current_animation == "Man_Death", "Sem casa, cai no lugar dele na praça (%s)" % onde)
+	# Pode chegar e morrer no mesmo passo: vale também o lugar onde ele caiu.
+	conferir((onde == "praca" or v.construcao.na_praca(v.rotinas.plano(corpo.position))) and is_instance_valid(corpo) and corpo.get_node("AnimationPlayer").current_animation == "Man_Death", "Sem casa, cai no lugar dele na praça (%s)" % onde)
 	# Ninguém morre de fome nem de cansaço: só de idade.
 	v.celeiros.consumindo = true
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = 0
+	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 0
 	var vivos: int = r.moradores.size()
 	andar(v, 600.0)
 	conferir(r.moradores.size() == vivos, "Dez minutos sem comida: ninguém morre")
@@ -400,7 +401,7 @@ func testar_refugiados() -> void:
 	# Salvar e abrir no meio da espera não zera nem adianta.
 	var d: Dictionary = Arquivo.capturar(v)
 	var w = await ilha(0)
-	conferir(Arquivo.restaurar(w, d) and velhos(w).size() == 6, "Abre com os seis idosos")
+	conferir(Pronta.restaurar(w, d) and velhos(w).size() == 6, "Abre com os seis idosos")
 	passar(w, 5.0)
 	conferir(w.rotinas.moradores.size() == 6, "Aberto: ainda não")
 	passar(w, 60.0)
@@ -411,7 +412,7 @@ func testar_refugiados() -> void:
 	var novos: Array = r.moradores.filter(func(m): return m not in g)
 	conferir(novos.size() == Velhice.REFUGIADOS and novos.filter(func(m): return m.mulher).size() == 2, "Aos 30 min chegam %d, dois homens e duas mulheres" % novos.size())
 	conferir(novos.all(func(m): return not m.crianca and not m.idoso and m.oficio == "" and m.casa == null and m.carga == 0 and m.pais.is_empty() and v.velhice.falta_pra_velhice(m) > 80 * 60), "Adultos jovens, sem ofício, sem casa, sem carga e sem parentesco")
-	conferir(novos.all(func(m): return r.plano(m.corpo.position).distance_to(v.construcao.CENTRO) > 15.0 and m.estado == "voltar"), "Vêm a pé, de fora da vila")
+	conferir(novos.all(func(m): return r.plano(m.corpo.position).distance_to(v.construcao.praca.centro) > 15.0 and m.estado == "voltar"), "Vêm a pé, de fora da vila")
 	conferir(v.celeiros.total() == comida and f.recado == tr("REFUGIADOS_CHEGARAM") % 4 and f.tem_saida(), "Não trazem comida, e a vila avisa (%s)" % f.recado)
 	# Com vaga, ganham casa pelo caminho de sempre.
 	andar(v, 90.0)
@@ -427,9 +428,9 @@ func testar_refugiados() -> void:
 	conferir(r.moradores.size() == 10, "E aí vem")
 	# Casas cheias: ficam na praça.
 	w = await ilha(0)
-	Arquivo.restaurar(w, d)
+	Pronta.restaurar(w, d)
 	for casa in w.construcao.casas_em_ordem().slice(2):
-		w.construcao.demolicao.demolir({predio = casa, obra = {}})
+		w.construcao.demolicao.demolir({predio = casa, obra = w.construcao.demolicao.obra_de(casa)})
 	passar(w, 60.0)
 	andar(w, 150.0)
 	conferir(w.rotinas.moradores.size() == 10 and w.rotinas.moradores.filter(func(m): return m.casa == null).size() == 4 and w.rotinas.sem_teto == 4, "Sem vaga, ficam na vila sem casa, trabalhando e passeando")
@@ -446,18 +447,18 @@ func testar_refugiados_cancelados() -> void:
 	# Sem comida, ela não vem: 30 min e chegam os refugiados.
 	var w = await ilha()
 	gente(w, 5, 0)
-	w.celeiros.saldo(w.celeiros.inicial).quantidade = 0
+	w.celeiros.saldo(Pronta.celeiro(w)).quantidade = 0
 	passar(w, 1500.0)
 	conferir(w.rotinas.moradores.size() == 5, "Só homens e sem comida: espera")
 	conferir(w.familias.aviso == "" and w.familias.recado == "", "Sem dizer nada")
 	# A comida volta aos 25 min: a criança secreta vem, e os refugiados não.
-	w.celeiros.saldo(w.celeiros.inicial).quantidade = 60
+	w.celeiros.saldo(Pronta.celeiro(w)).quantidade = 60
 	passar(w, 900.0)
 	conferir(w.rotinas.moradores.size() == 6 and criancas(w).size() + w.rotinas.moradores.filter(func(m): return m.mulher and not m.crianca).size() == 1, "Voltou a comida antes da hora: cancela os refugiados")
 	w.queue_free()
 	w = await ilha()
 	gente(w, 5, 0)
-	w.celeiros.saldo(w.celeiros.inicial).quantidade = 0
+	w.celeiros.saldo(Pronta.celeiro(w)).quantidade = 0
 	passar(w, 1900.0)
 	conferir(w.rotinas.moradores.size() == 9, "Sem comida os 30 min inteiros: chegam")
 	w.queue_free()
@@ -484,10 +485,10 @@ func testar_vila_vazia() -> void:
 			break
 	conferir(v.rotinas.moradores.is_empty(), "Todos morrem de velhice")
 	andar(v, 30.0)
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = 0
+	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 0
 	v.rotinas.atualizar_painel()
 	conferir(v.rotinas.aviso.visible and v.rotinas.aviso.text == tr("VILA_VAZIA"), "A vila vazia diz o que esperar (%s)" % v.rotinas.aviso.text)
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = 60
+	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 60
 	var d: Dictionary = Arquivo.capturar(v)
 	Arquivo.gravar("user://vazia.save", d)
 	conferir(not Arquivo.ler("user://vazia.save").is_empty(), "Vila vazia grava e lê")
@@ -572,7 +573,7 @@ func testar_save_da_velhice() -> void:
 	conferir(Arquivo.gravar(caminho, Arquivo.capturar(v)), "Grava")
 	var d := Arquivo.ler(caminho)
 	var w = await ilha(0)
-	conferir(not d.is_empty() and Arquivo.restaurar(w, d) and retrato_de_vida(w) == retrato_de_vida(v), "Idade, velhice, morte, ofício e cabelo iguais")
+	conferir(not d.is_empty() and Pronta.restaurar(w, d) and retrato_de_vida(w) == retrato_de_vida(v), "Idade, velhice, morte, ofício e cabelo iguais")
 	conferir(velhos(w).filter(func(m): return m.oficio == Oficios.AGRICULTOR).size() == velhos(v).filter(func(m): return m.oficio == Oficios.AGRICULTOR).size(), "O agricultor idoso continua no campo")
 	andar(v, 180.0)
 	andar(w, 180.0)
@@ -589,29 +590,10 @@ func testar_save_da_velhice() -> void:
 		if p.vida.idoso:
 			p.oficio = Oficios.LENHADOR
 	var x = await ilha(0)
-	conferir(Arquivo.restaurar(x, torto) and velhos(x).size() == 4 and velhos(x).all(func(m): return m.oficio == ""), "Idoso lenhador no arquivo: abre sem ofício")
+	conferir(Pronta.restaurar(x, torto) and velhos(x).size() == 4 and velhos(x).all(func(m): return m.oficio == ""), "Idoso lenhador no arquivo: abre sem ofício")
 	x.queue_free()
 	w.queue_free()
 	DirAccess.remove_absolute(caminho)
-	await fim(v)
-
-# Save da 4E ou de antes, com uma vila que já jogou muitas horas.
-func testar_save_de_antes() -> void:
-	var v = await ilha()
-	v.oficios.repartir()
-	for i in v.rotinas.moradores.size():
-		v.rotinas.moradores[i].nasceu = v.ciclo.simulado - 600.0 - i * 1500.0
-	var d: Dictionary = Arquivo.capturar(v)
-	for p in d.cidades[0].pessoas:
-		p.erase("vida")
-	var w = await ilha(0)
-	conferir(Arquivo.restaurar(w, d) and velhos(w).is_empty() and criancas(w).is_empty(), "Gente de até 6 h de idade: ninguém abre idoso nem criança")
-	passar(w, 890.0)
-	conferir(velhos(w).is_empty() and w.rotinas.moradores.filter(func(m): return not m.crianca).size() == 16, "Nem nos primeiros 15 min")
-	var faltas: Array = w.rotinas.moradores.filter(func(m): return not m.crianca and m.id <= 16).map(func(m): return w.velhice.falta_pra_velhice(m) / 60)
-	faltas.sort()
-	conferir(faltas[8] - faltas[0] > 10, "Os mais velhos se espalham (%.0f a %.0f min)" % [faltas[0], faltas[-1]])
-	w.queue_free()
 	await fim(v)
 
 func executar() -> void:

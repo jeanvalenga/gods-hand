@@ -3,7 +3,7 @@ extends SceneTree
 var falhas := 0
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func conferir(ok: bool, nome: String) -> void:
@@ -148,7 +148,7 @@ func testar() -> void:
 		cenario.atualizar(v)
 		conferir(grupo_original.itens.size() == n-1, "Recurso removido sai do lote")
 	var casa = casas.front()
-	casa.get_node("Visual").trocar(v.CASA_B)
+	casa.get_node("Visual").trocar(preload("res://modelos/casa_b.glb"))
 	cenario.atualizar(v)
 	conferir(is_instance_valid(cenario.fontes[casa].parte), "Troca do visual da casa")
 	v.free()

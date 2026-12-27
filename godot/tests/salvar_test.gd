@@ -5,6 +5,7 @@ extends SceneTree
 # some, nada duplica e nada fica travado depois de carregar.
 # Rodar: godot --headless --path godot --script res://tests/salvar_test.gd
 
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 var sucesso := true
 
@@ -13,7 +14,7 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha():
@@ -37,7 +38,7 @@ func recarregar(v):
 		conferir(false, "Gravação e leitura do save")
 		return null
 	var nova = await ilha()
-	Arquivo.restaurar(nova, lido)
+	Pronta.restaurar(nova, lido)
 	return nova
 
 func iniciar(v, tipo := "Casa") -> Dictionary:
@@ -79,7 +80,7 @@ func pilhas(v, tipo: String) -> int:
 
 # Toda a madeira da ilha fora das árvores: armazéns, pilhas, mão dos aldeões e obras.
 func madeira_total(v) -> int:
-	var soma: int = v.armazens.total("madeira") + pilhas(v, "madeira")
+	var soma: int = v.armazens.total("madeira")
 	for m in v.rotinas.moradores:
 		soma += m.madeira
 		if m.tipo == "madeira" or m.carga == 0:
@@ -123,7 +124,7 @@ func testar_mao_e_aldeao() -> void:
 	var r = v.rotinas
 	for n in r.reservas:
 		r.reservas[n] = 0
-	r.estoque = {madeira=4, pedra=0}
+	Pronta.guardar(r.vila, 4, 0)
 	var o := iniciar(v)
 	if o.is_empty():
 		conferir(false, "7 · Lote da casa")
@@ -132,17 +133,17 @@ func testar_mao_e_aldeao() -> void:
 	var custo: int = o.custo.madeira
 	livres(v)
 	r.atualizar(0.3)
-	conferir(v.lenha.deposito.reservado == 4, "7 · Aldeão reserva 4 madeiras pra obra")
+	conferir(v.armazens.saldo(Pronta.armazem(v), "madeira").reservado == 4, "7 · Aldeão reserva 4 madeiras pra obra")
 	# Item 12 (21 dez): a mão passa à frente de frete só reservado. Por isso a mão entra
 	# depois da retirada; antes dela, salvar e carregar só com a reserva.
-	var pilha = v.lenha.criar(v.solo_em(v.armazens.inicial.position + Vector3(6, 0, 6)), 7)
+	var pilha = v.lenha.criar(v.solo_em(Pronta.armazem(v).position + Vector3(6, 0, 6)), 7)
 	var total := madeira_total(v)
 	v = await recarregar(v)
 	if v == null:
 		return
 	r = v.rotinas
 	o = v.construcao.obras[0]
-	conferir(o.entregue.madeira == 0 and v.lenha.deposito.reservado == 4 and pilhas(v, "madeira") == 7 and madeira_total(v) == total,
+	conferir(o.entregue.madeira == 0 and v.armazens.saldo(Pronta.armazem(v), "madeira").reservado == 4 and pilhas(v, "madeira") == 7 and madeira_total(v) == total,
 		"7 · Carregar com o aldeão indo buscar: contador, canteiro e reserva batem")
 	var retirou := false
 	for i in 2000:
@@ -150,7 +151,7 @@ func testar_mao_e_aldeao() -> void:
 		if r.moradores.any(func(m): return m.frete.get("retirado", false)):
 			retirou = true
 			break
-	conferir(retirou and r.estoque.madeira == 0, "7 · Aldeão retira a madeira")
+	conferir(retirou and Pronta.estoque(r.vila).madeira == 0, "7 · Aldeão retira a madeira")
 	pilha = v.lenha.pilhas.keys().filter(func(n): return v.lenha.pilhas[n].tipo == "madeira")[0]
 	segurar(v, pilha)
 	v.largar(o.alvo)
@@ -191,7 +192,7 @@ func testar_armazem_pela_metade() -> void:
 	var c = v.construcao
 	for n in r.reservas:
 		r.reservas[n] = 0
-	r.estoque = {madeira=0, pedra=0}
+	Pronta.guardar(r.vila, 0, 0)
 	var o := iniciar(v, "Armazém")
 	if o.is_empty():
 		conferir(false, "15 · Lote do armazém")
@@ -220,12 +221,12 @@ func testar_armazem_pela_metade() -> void:
 	c.demolicao.demolir(alvo)
 	var sobra := {madeira=pilhas(v, "madeira") - antes.madeira, pedra=pilhas(v, "pedra") - antes.pedra}
 	conferir(o not in c.obras and sobra == esperado, "15 · Demolir deixa %s no chão" % str(sobra))
-	var estoque: Dictionary = r.estoque.duplicate()
+	var estoque: Dictionary = Pronta.estoque(r.vila).duplicate()
 	for i in 6000:
 		r.atualizar(0.1)
 		if v.lenha.pilhas.is_empty() and ninguem_preso(v):
 			break
-	conferir(v.lenha.pilhas.is_empty() and ninguem_preso(v) and r.estoque.madeira == estoque.madeira + esperado.madeira and r.estoque.pedra == estoque.pedra + esperado.pedra
+	conferir(v.lenha.pilhas.is_empty() and ninguem_preso(v) and Pronta.estoque(r.vila).madeira == estoque.madeira + esperado.madeira and Pronta.estoque(r.vila).pedra == estoque.pedra + esperado.pedra
 		and zerou(v), "15 · Aldeões recolhem a sobra pro depósito sem perder nem duplicar")
 	v.queue_free()
 
@@ -242,16 +243,16 @@ func testar_estrada_no_meio() -> void:
 		v.queue_free()
 		return
 	var cobrados: int = rua.cobra.count(true)
-	r.estoque = {madeira=cobrados, pedra=0}
+	Pronta.guardar(r.vila, cobrados)
 	livres(v)
 	var reservou := false
 	for i in 200:
 		r.atualizar(0.1)
-		if v.lenha.deposito.reservado > 0 and not r.moradores.any(func(m): return m.frete.get("retirado", false)):
+		if v.armazens.saldo(Pronta.armazem(v), "madeira").reservado > 0 and not r.moradores.any(func(m): return m.frete.get("retirado", false)):
 			reservou = true
 			break
 	conferir(cobrados > 0 and reservou, "18 · Estrada com %d trechos pagos: aldeão vai buscar" % cobrados)
-	var reservado: int = v.lenha.deposito.reservado
+	var reservado: int = v.armazens.saldo(Pronta.armazem(v), "madeira").reservado
 	var total := madeira_total(v)
 	v = await recarregar(v)
 	if v == null:
@@ -259,7 +260,7 @@ func testar_estrada_no_meio() -> void:
 	r = v.rotinas
 	c = v.construcao
 	rua = c.obras.filter(func(o): return o.tipo == "Estrada")[0]
-	conferir(v.lenha.deposito.reservado == reservado and madeira_total(v) == total, "18 · Estrada: carregar indo buscar mantém a reserva")
+	conferir(v.armazens.saldo(Pronta.armazem(v), "madeira").reservado == reservado and madeira_total(v) == total, "18 · Estrada: carregar indo buscar mantém a reserva")
 	var carregou := false
 	for i in 3000:
 		r.atualizar(0.1)
@@ -280,7 +281,7 @@ func testar_estrada_no_meio() -> void:
 		r.atualizar(0.1)
 		if rua not in c.obras:
 			break
-	conferir(rua not in c.obras and rua.feitos.all(func(f): return f >= c.TRABALHO_TRECHO - 0.0001) and r.estoque.madeira == 0
+	conferir(rua not in c.obras and rua.feitos.all(func(f): return f >= c.TRABALHO_TRECHO - 0.0001) and Pronta.estoque(r.vila).madeira == 0
 		and pilhas(v, "madeira") == 0, "18 · Estrada termina gastando exatamente %d madeiras" % cobrados)
 	conferir(zerou(v) and ninguem_preso(v), "18 · Estrada: ninguém fica travado")
 	v.queue_free()
@@ -301,7 +302,7 @@ func estrada_nova(v) -> Dictionary:
 					break
 			if not livre:
 				continue
-			c.restaurar({tipo="Estrada", transform=Transform3D(), lote=Rect2(), feito=0.0, feitos=[0.0, 0.0, 0.0],
+			c.restaurar({tipo = "Estrada", piso = "terra", transform=Transform3D(), lote=Rect2(), feito=0.0, feitos=[0.0, 0.0, 0.0],
 				pagos=[false, false, false], pontos=PackedVector2Array([a, b])})
 			c.atualizar_caminhos()
 			var o: Dictionary = c.historico.back()
@@ -316,7 +317,7 @@ func testar_patio_no_caminho() -> void:
 	var a = v.armazens
 	for n in r.reservas:
 		r.reservas[n] = 0
-	var saldo = a.saldo(a.inicial, "madeira")
+	var saldo = a.saldo(Pronta.armazem(a.v), "madeira")
 	saldo.quantidade = saldo.limite
 	var m = r.moradores[0]
 	m.esperar()
@@ -340,8 +341,8 @@ func testar_patio_no_caminho() -> void:
 		r.atualizar_morador(m, 0.05, 1)
 		if m.carga == 0:
 			break
-	conferir(m.carga == 0 and pilhas(v, "madeira") == 4 and a.saldo(a.inicial, "madeira").quantidade == cheio and madeira_total(v) == total
-		and a.saldo(a.inicial, "madeira").a_caminho == 0, "21 · Carga chega no pátio uma vez só")
+	conferir(m.carga == 0 and pilhas(v, "madeira") == 4 and a.saldo(Pronta.armazem(a.v), "madeira").quantidade == cheio and madeira_total(v) == total
+		and a.saldo(Pronta.armazem(a.v), "madeira").a_caminho == 0, "21 · Carga chega no pátio uma vez só")
 	v.queue_free()
 
 # Item 59: tronco rolando na encosta, salvar, carregar e pegar de novo com a mão.
@@ -456,7 +457,7 @@ func testar_falha_ao_abrir() -> void:
 	sem_ilha.iniciado = false
 	sem_ilha.free()
 	# Revisão do GPTÉCO (23 dez): um modelo que ainda não foi importado some da cena sem derrubar a ilha.
-	for modelo in ["ilha", "templo", "poco"]:
+	for modelo in ["ilha", "tutu", "mao"]:
 		var cena := "user://teste-sem-%s.tscn" % modelo
 		var texto := FileAccess.get_file_as_string("res://avora.tscn")
 		conferir("modelos/%s.glb" % modelo in texto, "Cenário: a cena usa %s.glb" % modelo)

@@ -117,7 +117,6 @@ func texto_alinhamento() -> String:
 	return em_porcento(alinhamento)
 
 func dados() -> Dictionary:
-	# `alinhamento` segue em por cento, como nos saves antigos; o valor de verdade é o fino.
 	var d := {fe=fe, essencia=essencia, conhecimentos=conhecimentos.duplicate(), marcos=marcos.duplicate(true), alinhamento=roundi(porcento()),
 		alinhamento_fino=alinhamento, repetidos=repetidos.duplicate(),
 		milagres=milagres.duplicate(), bondade_tutu=bondade_tutu}

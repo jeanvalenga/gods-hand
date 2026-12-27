@@ -3,6 +3,7 @@ extends SceneTree
 # Colheita com a mão (25 dez): o gesto (clique curto copia, arrasto copia, segurar colhe), os 15 s por campo, a safra
 # dividida com os agricultores, o celeiro (inteiro, em parte, cheio), o alinhamento só na crise, o chão, a água, o
 # prédio e a obra, o save com trigo na mão e partidas sorteadas somando todo o trigo da ilha a cada passo.
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Campos = preload("res://campos.gd")
 const DT := 0.1
@@ -13,7 +14,7 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func testar() -> void:
@@ -32,7 +33,6 @@ func ilha(agricultores := 0):
 		base = int(OS.get_environment("BASE"))
 	seed(base)
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 2
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
@@ -42,8 +42,8 @@ func ilha(agricultores := 0):
 	v.celeiros.consumindo = false
 	# O Tutu arremessa gente, e isso mexe no alinhamento.
 	v.tutu.espera = 9999.0
-	v.cidade.estoque.madeira = 100
-	v.cidade.estoque.pedra = 50
+	Pronta.estoque(v).madeira = 100
+	Pronta.estoque(v).pedra = 50
 	for i in range(v.rotinas.moradores.size(), 10):
 		var casa = v.rotinas.casa_com_vaga()
 		if casa:
@@ -62,7 +62,7 @@ func obra(v, tipo: String, de := 14, ate := 110, pronta := true) -> Node3D:
 	c.selecionar(tipo)
 	for raio in range(de, ate, 3):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p == null:
 				continue
 			c.atualizar(p)
@@ -305,7 +305,7 @@ func testar_celeiro() -> void:
 	var c = campo(v)
 	var antes := trigo(v)
 	colher_tudo(v, c)
-	var celeiro: Node3D = v.celeiros.inicial
+	var celeiro: Node3D = Pronta.celeiro(v)
 	var s = v.celeiros.saldo(celeiro)
 	s.quantidade = 480
 	antes += 420
@@ -349,7 +349,7 @@ func testar_celeiro() -> void:
 	for inclinacao in [0.2, 0.3, 0.4, 0.5, 0.6, 0.7]:
 		v.inclinacao = inclinacao
 		v.atualizar_camera()
-		tela = v.camera.unproject_position(celeiro.position + Vector3.UP * 1.6)
+		tela = v.camera.unproject_position(celeiro.position + Vector3.UP * 2.0)
 		mexer(v, tela, false)
 		atras += int(v.colheita.maduro(v.chao_do_quadro) != null)
 		s.quantidade = 500
@@ -376,10 +376,10 @@ func testar_crise() -> void:
 	var v = await ilha()
 	afastar(v)
 	var c = campo(v)
-	var s = v.celeiros.saldo(v.celeiros.inicial)
+	var s = v.celeiros.saldo(Pronta.celeiro(v))
 	# Fora da crise, nada.
 	colher_tudo(v, c)
-	largar_em(v, v.celeiros.inicial.position)
+	largar_em(v, Pronta.celeiro(v).position)
 	conferir(s.quantidade == 95 and v.deus.alinhamento == 0, "Fora da crise: guardou 35 e o alinhamento não mudou")
 	# Crise: uma safra completa vale +0,2.
 	v.campos.mudar(c, Campos.DOURADO)
@@ -387,7 +387,7 @@ func testar_crise() -> void:
 	s.quantidade = 0
 	v.celeiros.crise = true
 	conferir(v.deus.alinhamento == 0, "Colher não conta, só entregar")
-	largar_em(v, v.celeiros.inicial.position)
+	largar_em(v, Pronta.celeiro(v).position)
 	conferir(v.deus.alinhamento == 20 and v.deus.texto_alinhamento() == "+0,2%", "Safra completa na crise: +0,2 (%s)" % v.deus.texto_alinhamento())
 	# Em partes: proporcional, e entregar de um em um não rende mais.
 	v.deus.alinhamento = 0
@@ -395,7 +395,7 @@ func testar_crise() -> void:
 	v.campos.mudar(c, Campos.DOURADO)
 	colher_tudo(v, c, 8.0)
 	var levou: int = v.colheita.na_mao()
-	largar_em(v, v.celeiros.inicial.position)
+	largar_em(v, Pronta.celeiro(v).position)
 	conferir(levou > 10 and levou < 25 and absi(v.deus.alinhamento - roundi(20.0 * levou / 35)) <= 1, "Meia safra vale metade (%d de trigo, %d)" % [levou, v.deus.alinhamento])
 	v.deus.alinhamento = 0
 	v.deus.repetidos.clear()
@@ -418,9 +418,9 @@ func testar_crise() -> void:
 		botao(v, tela, false)
 	conferir(v.colheita.na_mao() == 35 and v.deus.alinhamento == 0, "Largar e pegar a pilha não rende alinhamento")
 	s.quantidade = 490
-	largar_em(v, v.celeiros.inicial.position)
+	largar_em(v, Pronta.celeiro(v).position)
 	var parte: int = v.deus.alinhamento
-	largar_em(v, v.celeiros.inicial.position)
+	largar_em(v, Pronta.celeiro(v).position)
 	conferir(v.colheita.na_mao() == 25 and parte in [5, 6] and v.deus.alinhamento == parte, "Só o que coube conta, uma vez (%d)" % parte)
 	# Entregue pelo agricultor não conta.
 	largar_em(v, chao)
@@ -480,9 +480,9 @@ func testar_chao() -> void:
 	v.lenha.soltar(outra, v.solo_em(casa.position))
 	conferir(v.lenha.pilhas[pilha].quantidade == 35 and v.lenha.pilhas[outra].quantidade == 10, "Junta na pilha encostada até uma safra e o resto fica em outra")
 	# Em cima do armazém: não vira madeira nem entra nele.
-	var estoque: Dictionary = v.cidade.estoque.duplicate()
-	v.lenha.soltar(outra, v.solo_em(v.armazens.inicial.position))
-	conferir(v.cidade.estoque == estoque and v.lenha.pilhas.has(outra) and v.lenha.pilhas[outra].quantidade == 10, "Solta no armazém: continua trigo, no chão")
+	var estoque: Dictionary = Pronta.estoque(v).duplicate()
+	v.lenha.soltar(outra, v.solo_em(Pronta.armazem(v).position))
+	conferir(Pronta.estoque(v) == estoque and v.lenha.pilhas.has(outra) and v.lenha.pilhas[outra].quantidade == 10, "Solta no armazém: continua trigo, no chão")
 	# Em cima de uma obra: vai inteira pro lado.
 	var n: Node3D = obra(v, "Casa", 20, 110, false)
 	var o: Dictionary = v.construcao.obras.back()
@@ -548,7 +548,7 @@ func testar_martelo() -> void:
 	passos(v, 3.0)
 	conferir(levou > 8 and v.colheita.na_mao() == levou and v.celeiros.total() == 66 and v.campos.lista.is_empty(), "Campo demolido no meio: o que está na mão fica, os feixes vão pro celeiro")
 	botao(v, tela, false)
-	largar_em(v, v.celeiros.inicial.position)
+	largar_em(v, Pronta.celeiro(v).position)
 	conferir(v.celeiros.total() == 66 + levou, "E dá pra guardar normalmente")
 	await fechar(v)
 
@@ -564,7 +564,7 @@ func reabrir(v):
 	if lido.is_empty():
 		return null
 	var w = await ilha()
-	Arquivo.restaurar(w, lido)
+	Pronta.restaurar(w, lido)
 	w.celeiros.consumindo = false
 	w.campos.atualizar(0.0)
 	return w
@@ -659,7 +659,8 @@ func testar_sorteio() -> void:
 					5, 6:
 						if v.colheita.tem_trigo():
 							v.colheita.parar()
-							var onde: Vector3 = [v.celeiros.inicial.position, v.armazens.inicial.position, v.get_node("Casa3").position, v.oficios.marco.position + Vector3(randf_range(-30, 30), 0, randf_range(-30, 30))].pick_random()
+							var de_pe: Array = v.construcao.prontos.keys()
+							var onde: Vector3 = [Pronta.celeiro(v).position, Pronta.armazem(v).position, de_pe.pick_random().position, v.centro_da_praca() + Vector3(randf_range(-30, 30), 0, randf_range(-30, 30))].pick_random()
 							var solo = v.solo_em(onde)
 							if solo != null and solo.y > 1.0:
 								v.historico.clear()
@@ -687,7 +688,7 @@ func testar_sorteio() -> void:
 							estagios.erase(c)
 							v.construcao.demolicao.demolir(v.construcao.demolicao.alvo_em(c.no.position))
 							# Feixes que não couberam em celeiro nenhum se perdem, como antes.
-							if trigo(v) < esperado and v.celeiros.saldo(v.celeiros.inicial).vagas() == 0:
+							if trigo(v) < esperado and v.celeiros.saldo(Pronta.celeiro(v)).vagas() == 0:
 								esperado = trigo(v)
 							acao = "demolir"
 					10:
@@ -699,7 +700,7 @@ func testar_sorteio() -> void:
 						acao = "hora"
 					12:
 						# Esvazia ou enche o celeiro.
-						var s = v.celeiros.saldo(v.celeiros.inicial)
+						var s = v.celeiros.saldo(Pronta.celeiro(v))
 						var novo := randi_range(0, 500 - s.a_caminho)
 						esperado += novo - s.quantidade
 						s.quantidade = novo

@@ -4,8 +4,7 @@ extends RefCounted
 # construído, obra em andamento ou um trecho de 5 m de estrada. A construção fica vermelha, a dica mostra
 # o que volta e quem perde a casa, e o clique pede confirmação. Sem equipe de demolição: os dados mudam
 # na hora da confirmação e o prédio só afunda no chão com poeira. O que sobra fica no lote em pilhas,
-# que a mão e os carregadores já pegam. Árvore dos Desejos, templo do save antigo, depósito e celeiro iniciais, poço e as ruas de terra
-# ficam de fora.
+# que a mão e os carregadores já pegam. Só a Árvore dos Desejos fica de fora.
 #
 # Quanto volta, arredondando para baixo: obra sem início 100% do entregue; obra pela metade o entregue
 # que sobrou mais 75% do consumido; pronto 50% do custo. Armazém: o estoque também vai para o chão.
@@ -40,8 +39,6 @@ var confirmando := false
 var texto_salvo := ""
 var pressionado := false
 var pressao := Vector2.ZERO
-# Templo e poço não estão entre os prédios. O martelo só avisa que não pode.
-var protegidos: Array[Rect2] = []
 
 func _init(vila: Node3D, construcao) -> void:
 	v = vila
@@ -54,14 +51,6 @@ func _init(vila: Node3D, construcao) -> void:
 	faixa.material_override = vermelho
 	faixa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	v.add_child(faixa)
-	for nome in ["Templo", "Poco"]:
-		# O templo que já vinha na praça dos saves antigos; o construído é um prédio como os outros.
-		var objeto := v.get_node_or_null(nome) as Node3D
-		if objeto:
-			var limites := AABB(objeto.position, Vector3.ZERO)
-			for parte: MeshInstance3D in objeto.find_children("*", "MeshInstance3D"):
-				limites = limites.merge(parte.global_transform * parte.get_aabb())
-			protegidos.append(v.projecao(limites))
 	montar_painel()
 
 func montar_painel() -> void:
@@ -373,8 +362,6 @@ func com_tocos(pedaco: Dictionary) -> Dictionary:
 func alvo_em(p: Vector3) -> Dictionary:
 	var predio: Node3D = c.predio_no_raio(p)
 	if predio:
-		if predio == v.armazens.inicial or predio == v.celeiros.inicial:
-			return {recusa="NAO_DEMOLIVEL"}
 		return {predio=predio, obra=obra_de(predio)}
 	for o in c.obras:
 		if o.tipo == "Estrada":
@@ -395,9 +382,8 @@ func alvo_em(p: Vector3) -> Dictionary:
 						return {obra=o, trecho=k, so_pedaco=true, pedacos=[com_tocos({obra=o, de=k * c.TRECHO, ate=minf((k + 1) * c.TRECHO, c.comprimento_da_trilha(o.trilha))})]}
 					return {obra=o, trecho=k, pedacos=rua_em(o, q)}
 	# A árvore da praça é o coração da vila (Jean, 25 dez): nunca cai.
-	for area in protegidos + ([v.desejos.lote()] if v.desejos.colocada else []):
-		if area.has_point(q):
-			return {recusa="NAO_DEMOLIVEL"}
+	if v.desejos.colocada and v.desejos.lote().has_point(q):
+		return {recusa="NAO_DEMOLIVEL"}
 	return {}
 
 func obra_de(predio: Node3D) -> Dictionary:
@@ -408,12 +394,7 @@ func obra_de(predio: Node3D) -> Dictionary:
 
 # Lote do prédio no mapa (o mesmo retângulo de vila.fixos).
 func lote_de(a: Dictionary) -> Rect2:
-	if not a.obra.is_empty():
-		return a.obra.lote
-	var n: Node3D = a.predio
-	var forma := n.get_node("Lote") as CollisionShape3D
-	var tamanho := (forma.shape as BoxShape3D).size
-	return v.projecao(forma.global_transform * AABB(-tamanho / 2, tamanho))
+	return a.obra.lote
 
 func tirar_dos_fixos(lote: Rect2) -> void:
 	for i in v.fixos.size():
@@ -517,7 +498,7 @@ func resumo(a: Dictionary) -> PackedStringArray:
 	# 3B: a comida de um celeiro vai para os outros celeiros com vaga; o resto se perde.
 	if predio in v.celeiros.locais and v.celeiros.saldo(predio).quantidade > 0:
 		var guardada: int = v.celeiros.saldo(predio).quantidade
-		if v.do_zero() and v.celeiros.locais.size() == 1:
+		if v.celeiros.locais.size() == 1:
 			linhas.append(tr("DEMOLIR_COMIDA_NO_CHAO") % guardada)
 		else:
 			var levada: int = v.celeiros.cabe_nos_outros(predio)
@@ -591,11 +572,8 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 		v.templo = null
 		v.ceu.apagar_templo()
 	c.prontos.erase(predio)
-	if a.obra.is_empty():
-		v.cidade.demolidos.append(String(predio.name))
-	else:
-		c.historico.erase(a.obra)
-		v.deus.desfazer(a.obra.get("alinhou", 0))
+	c.historico.erase(a.obra)
+	v.deus.desfazer(a.obra.get("alinhou", 0))
 	if ficha.permite_oracao:
 		for m in r.moradores:
 			if m.estado in ["templo", "rezar"] and r.plano(m.alvo).distance_to(r.plano(centro)) < 4.0:
@@ -828,8 +806,8 @@ func afundar(nos: Array) -> void:
 
 func terminar(nos: Array) -> void:
 	for no in nos:
-		afundando.erase(no)
 		if is_instance_valid(no):
+			afundando.erase(no)
 			no.queue_free()
 
 func poeira(ponto: Vector3, raio: float) -> void:
@@ -843,22 +821,3 @@ func poeira(ponto: Vector3, raio: float) -> void:
 	nuvem.finished.connect(nuvem.queue_free)
 	v.add_child(nuvem)
 	nuvem.emitting = true
-
-# --- Save: casas do cenário já demolidas -------------------------------------------------------
-
-# Ao carregar, as casas iniciais demolidas saem da ilha sem pilhas nem animação.
-func tirar_do_cenario(nome_do_no: String) -> void:
-	var predio := v.get_node_or_null(nome_do_no) as Node3D
-	if predio == null or predio not in c.prontos or predio == v.armazens.inicial or predio == v.celeiros.inicial:
-		return
-	var lote := lote_de({predio=predio, obra={}})
-	c.remover_caminho(predio)
-	c.prontos.erase(predio)
-	v.cenario.esquecer(predio)
-	tirar_dos_fixos(lote)
-	v.rotinas.liberar_lote(lote)
-	v.paisagem.liberar(lote)
-	if predio.has_node("Lote"):
-		predio.get_node("Lote").disabled = true
-	predio.hide()
-	predio.queue_free()

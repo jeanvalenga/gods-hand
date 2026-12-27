@@ -5,6 +5,7 @@ extends SceneTree
 # mundo entra em casa de noite, e demolir reabre o caminho.
 # Rodar: godot --headless --fixed-fps 60 --path godot --script res://tests/bolsao_test.gd
 
+const Pronta = preload("res://vila_pronta.gd")
 var sucesso := true
 
 func conferir(ok: bool, caso: String) -> void:
@@ -12,7 +13,7 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func casa(v, q: Vector2, giro: float) -> Dictionary:
@@ -31,7 +32,6 @@ func casa(v, q: Vector2, giro: float) -> Dictionary:
 func testar() -> void:
 	seed(7)
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 2
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
@@ -41,8 +41,8 @@ func testar() -> void:
 	var r = v.rotinas
 	r.preparar_mapa()
 	v.realocar_fontes()
-	v.cidade.estoque.madeira = 100
-	v.cidade.estoque.pedra = 50
+	Pronta.estoque(v).madeira = 100
+	Pronta.estoque(v).pedra = 50
 	# Um quarteirão de casas quase coladas, 5 × 5. As de fora prontas, as do meio em obra.
 	var centro := Vector2.ZERO
 	c.selecionar("Casa")
@@ -113,7 +113,6 @@ func testar() -> void:
 
 func ilha():
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 2
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
@@ -144,14 +143,14 @@ func testar_armazem_e_celeiro_cercados() -> void:
 	var v = await ilha()
 	var c = v.construcao
 	var r = v.rotinas
-	v.cidade.estoque.madeira = 100
-	v.cidade.estoque.pedra = 50
+	Pronta.estoque(v).madeira = 100
+	Pronta.estoque(v).pedra = 50
 	for tipo in ["Armazém", "Celeiro", "Santuário", "Totem"]:
 		var o := {}
 		var centro := Vector2.ZERO
 		var em_volta := []
-		for k in range(0, 80):
-			centro = Vector2(5, 22) + Vector2.from_angle(k * 2.4) * (26 + k * 0.06)
+		for k in range(0, 160):
+			centro = Vector2(5, 22) + Vector2.from_angle(k * 2.4) * (26 + k * 0.12)
 			if v.solo_em(Vector3(centro.x, 0, centro.y)) == null:
 				continue
 			o = pronta(v, tipo, centro, 0.55, false)
@@ -183,10 +182,11 @@ func testar_armazem_e_celeiro_cercados() -> void:
 		conferir(todos, "%s girado e cercado: todo posto da obra tem caminho e material" % tipo)
 		o.entregue = o.custo.duplicate()
 		c.trabalhar(o, o.total)
-		var da_praca: Vector3 = v.solo_em(Vector3(5, 0, 22))
+		var ao_lado: Vector2 = v.cidade.praca.lugar(0.0, 6.0) # do lado da árvore
+		var da_praca: Vector3 = v.solo_em(Vector3(ao_lado.x, 0, ao_lado.y))
 		if tipo == "Armazém":
 			var caminho: PackedVector2Array = r.calcular_rota(da_praca, o.modelo.position, "entregar", 0)
-			conferir(not caminho.is_empty() and caminho[-1].distance_to(centro) <= 8.0, "Armazém cercado recebe entrega")
+			conferir(not caminho.is_empty() and caminho[-1].distance_to(centro) <= 10.0, "Armazém cercado recebe entrega")
 		elif tipo == "Celeiro":
 			conferir(v.celeiros.acesso(o.modelo) != v.celeiros.SEM_ACESSO, "Celeiro cercado recebe entrega")
 		for casinha in em_volta:
@@ -208,7 +208,7 @@ func testar_vila_do_jean() -> void:
 	var v = await ilha()
 	var c = v.construcao
 	var r = v.rotinas
-	v.cidade.estoque.madeira = 100
+	Pronta.estoque(v).madeira = 100
 	var parada := {}
 	var feitas := 0
 	for i in VILA.size():

@@ -2,10 +2,11 @@ extends SceneTree
 
 # godot --headless --fixed-fps 60 --path . --script res://tests/fe_test.gd
 # Equilíbrio da fé (ideias/26): parada, reza por tamanho de vila, limite guardado, save antigo e missão.
+const Pronta = preload("res://vila_pronta.gd")
 var falhas := 0
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; do zero é o caso `fe` da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	executar.call_deferred()
 
 func conferir(ok: bool, nome: String) -> void:
@@ -18,7 +19,7 @@ func erguer(v, tipo: String) -> Node3D:
 	c.selecionar(tipo)
 	for raio in range(14, 120, 2):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p == null:
 				continue
 			c.atualizar(p)
@@ -46,7 +47,6 @@ func reza(v, onde: Node3D) -> float:
 func executar() -> void:
 	seed(5)
 	var v = load("res://avora.tscn").instantiate()
-	v.mapa = 3
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true

@@ -227,7 +227,7 @@ func preparar_templo() -> void:
 	mancha_templo.visible = false
 	add_child(mancha_templo)
 
-# O templo ficou pronto (ou já vinha no save antigo).
+# O templo ficou pronto (ou já vinha no save).
 func iluminar_templo(templo: Node3D) -> void:
 	apagar_templo()
 	for parte: MeshInstance3D in templo.find_children("*", "MeshInstance3D", true, false):

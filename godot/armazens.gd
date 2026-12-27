@@ -4,20 +4,18 @@ const Saldo = preload("res://saldo.gd")
 const TIPO := "Armazém"
 var v: Node3D
 var locais := {}
-var inicial: Node3D
+# Só no modo de teste (--madeira-999): o primeiro armazém pronto já vem com isto.
+var madeira_de_teste := 0
 var espera := preload("res://espera_de_dica.gd").new()
 
 func _init(vila: Node3D) -> void:
 	v = vila
 
-func registrar(n: Node3D, primeiro := false) -> void:
-	if primeiro:
-		inicial = n
-	var madeira = v.lenha.deposito if primeiro else Saldo.new("madeira",100)
-	var pedra := Saldo.new("pedra",50)
-	if primeiro:
-		pedra.estoque = v.cidade.estoque
-	locais[n] = {madeira=madeira, pedra=pedra}
+func registrar(n: Node3D) -> void:
+	locais[n] = {madeira=Saldo.new("madeira",100), pedra=Saldo.new("pedra",50)}
+	if madeira_de_teste > 0:
+		locais[n].madeira.quantidade = madeira_de_teste
+		madeira_de_teste = 0
 	for tipo in locais[n]:
 		var monte := MeshInstance3D.new()
 		monte.name = tipo
@@ -27,19 +25,15 @@ func registrar(n: Node3D, primeiro := false) -> void:
 	exibir(n)
 
 func saldo(n: Node3D, tipo: String) -> RefCounted:
-	var s = locais[n][tipo]
-	if n == inicial:
-		s.estoque = v.cidade.estoque
-	return s
+	return locais[n][tipo]
 
-# Começando do zero, as pilhas soltas também contam: é delas que o construtor tira enquanto não há armazém, e um
+# As pilhas soltas também contam: é delas que o construtor tira enquanto não há armazém, e um
 # número zerado com 60 madeiras no chão mentiria.
 func total(tipo: String, disponivel := false) -> int:
 	var soma := 0
-	if v.do_zero():
-		for s in v.lenha.pilhas.values():
-			if s.tipo == tipo:
-				soma += s.quantidade - (s.reservado if disponivel else 0)
+	for s in v.lenha.pilhas.values():
+		if s.tipo == tipo:
+			soma += s.quantidade - (s.reservado if disponivel else 0)
 	for n in locais:
 		var s = saldo(n,tipo)
 		soma += s.quantidade - (s.reservado if disponivel else 0)
@@ -219,7 +213,6 @@ func restaurar(n: Node3D, d: Dictionary) -> void:
 	for tipo in locais[n]:
 		var s = saldo(n,tipo)
 		if d.has(tipo):
-			if n != inicial:
-				s.quantidade = d[tipo].quantidade
+			s.quantidade = d[tipo].quantidade
 			s.reservas = d[tipo].reservas.duplicate()
 	exibir(n)

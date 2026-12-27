@@ -12,25 +12,6 @@ const Praca = preload("res://praca.gd")
 # A mesma de cidade.praca, guardada com tipo porque na_praca é chamada o tempo todo. A praça não muda com a ilha
 # montada: quem trocar uma remonta a ilha.
 var praca: Praca
-# Os três nomes abaixo são da vila dos mapas 1, 2 e 3 e ficaram pras suítes. O jogo pergunta à praça.
-const CENTRO = Praca.CENTRO_DO_MAPA
-const PRACA_ANTIGA = Praca.ANTIGA
-var PRACA: Rect2:
-	get:
-		return praca.area
-# Item 1: rua de pedra que atravessa a praça (u de -46 a 46, 5 m de largura no mapa antigo). No mapa
-# novo a praça e a rua de pedra encolhem juntas, com Escala.PRACA (a malha é uma só).
-const RUA_DE_PEDRA = Praca.RUA_DE_PEDRA
-# Ruas e trilhas de terra do mapa antigo [u1, v1, u2, v2, largura, ponta no 1º, ponta no 2º]. As trilhas
-# continuam a rua principal e a rua sul. A emenda não é uma ponta.
-const RUAS_DE_TERRA = [
-	[-30,-28,-30,31,3.6,true,true],
-	[30,-28,30,31,3.6,true,true],
-	[0,12,0,31,3.2,true,false],
-	[46,0,74,-14,2.4,false,true],
-	[-46,0,-76,10,2.4,false,true],
-	[0,31,-4,62,2.4,false,true],
-]
 const FOLGA_PRACA = 1.0
 # Com a mão vazia, a estrada sai da praça até tantos metros pra dentro e pra fora da beira (Jean, 27 dez: a praça nova não
 # tem rua nenhuma pra puxar, e só o último metro soltava).
@@ -43,8 +24,8 @@ const INCLINACAO_MAXIMA = 25.0
 const TRECHO_DA_INCLINACAO = 3.0
 const INCLINACAO_CURTA = 40.0
 const AVISO_INCLINACAO = "AVISO_INCLINACAO"
-# Ladrilho por metro das ruas novas, o mesmo da rua de pedra (no mapa novo a rua encolhe e o ladrilho junto).
-var LADRILHO := 0.25
+# Quanto do desenho do piso cabe num metro.
+const LADRILHO := 0.25 / Escala.ESTRADA
 const OBRA_ESTRADA = Color("8f7f6c")
 var calcamento: ShaderMaterial
 var beira_de_pedra: ShaderMaterial
@@ -96,10 +77,9 @@ var giro_manual := false
 const PASSO = 1.0
 # Posições de través das colunas da faixa (3 m de largura).
 # Estradas 2 (Jean 20 dez): estradas construídas 40% mais estreitas que as antigas de 3 m.
-# Vale também para as dos saves, que são refeitas pelo traçado ao carregar.
-# Item 1 / escala B: no mapa novo, estradas a Escala.ESTRADA (0,9 x 0,7). Saves do mapa antigo ficam com 0,9.
-var MEIA_LARGURA := 0.9
-var COLUNAS: Array[float] = []
+# Vale também para as dos saves, que são refeitas pelo traçado ao carregar. Escala B: a Escala.ESTRADA.
+const MEIA_LARGURA := 0.9 * Escala.ESTRADA
+const COLUNAS: Array[float] = [-MEIA_LARGURA, -MEIA_LARGURA * 0.5, 0.0, MEIA_LARGURA * 0.5, MEIA_LARGURA]
 # Ligação no começo ou no fim: até este trecho da estrada nova pode passar sobre a outra.
 const MAX_LIGACAO = 5.0
 const GIRO_MAX = PI/12
@@ -117,8 +97,8 @@ const ENCAIXE_SAIDA = deg_to_rad(12.0)
 # inteiro, só voltando contra o sentido do traçado (senão uma curva que cruza o próprio traçado apagaria).
 const RECUO_PERTO = 6.0
 var mouse_anterior := Vector2.INF
-# Ímã da rua (Jean, 22 dez): a frente do prédio fica a AFASTAMENTO_DA_RUA da beirada (a das casas da rua
-# de pedra do mapa novo) e as casas da mesma rua a ESPACO_ENTRE_CASAS de centro a centro. Puxa até
+# Ímã da rua (Jean, 22 dez): a frente do prédio fica a AFASTAMENTO_DA_RUA da beirada
+# e as casas da mesma rua a ESPACO_ENTRE_CASAS de centro a centro. Puxa até
 # ALCANCE_DO_IMA m do lugar certo. Shift solta (sem_ima, pros testes).
 const AFASTAMENTO_DA_RUA := 0.84
 const ESPACO_ENTRE_CASAS := 5.5
@@ -210,43 +190,6 @@ func _init(cena: Node3D) -> void:
 	vila = cena
 	praca = vila.cidade.praca
 	Canteiro.aquecer(vila.camera)
-	# Item 1 (Jean 21 dez): no mapa novo só ficam a praça e a rua de pedra que a atravessa, as duas a
-	# 70%; as ruas e trilhas de terra saem. Saves do mapa antigo continuam com tudo como era.
-	var novo: bool = vila.mapa >= 2
-	var escala_praca := Escala.PRACA if novo else 1.0
-	var escala_estrada := Escala.ESTRADA if novo else 1.0
-	MEIA_LARGURA = 0.9 * escala_estrada
-	COLUNAS = [-MEIA_LARGURA, -MEIA_LARGURA * 0.5, 0.0, MEIA_LARGURA * 0.5, MEIA_LARGURA]
-	# O ladrilho das ruas novas segue o da rua de pedra (a malha da praça encolhe com Escala.PRACA).
-	LADRILHO = 0.25 / escala_praca
-	# No mapa novo as pontas da rua de pedra ficam livres: dá para continuar a rua por elas.
-	var trechos := [[RUA_DE_PEDRA[0] * escala_praca, 0, RUA_DE_PEDRA[1] * escala_praca, 0, RUA_DE_PEDRA[2] * escala_praca, novo, novo]]
-	if not novo:
-		trechos.append_array(RUAS_DE_TERRA)
-	# Praça redonda (mapa 4): nenhuma rua no começo.
-	if praca.raio > 0.0:
-		trechos.clear()
-	for k in trechos.size():
-		var r: Array = trechos[k]
-		# Item 3: a primeira é a rua de pedra (ladrilho), as outras são de terra.
-		registrar_via({a=cidade(r[0],r[1]), b=cidade(r[2],r[3]), raio=r[4]*0.5,
-			pronta=true, terra=true, pedra=k == 0, piso="ladrilho", primeira=r[5], ultima=r[6]})
-	for predio in vila.get_children():
-		if predio.has_meta("tipo_predio"):
-			prontos[predio] = predio.get_meta("tipo_predio")
-	var inicial: Node3D = vila.get_node_or_null("Deposito")
-	if inicial:
-		prontos[inicial] = "Armazém"
-		vila.armazens.registrar(inicial,true)
-	# Nos mapas de antes o poço e o mural já vêm na praça.
-	if not vila.do_zero():
-		fichas.erase("Poço")
-		fichas.erase("Mural")
-	# 3B: celeiro inicial pronto, com 60 de comida.
-	var celeiro: Node3D = vila.get_node_or_null("Celeiro")
-	if celeiro:
-		prontos[celeiro] = "Celeiro"
-		vila.celeiros.registrar(celeiro, true, vila.celeiros.INICIAL)
 	tinta.cull_mode = BaseMaterial3D.CULL_DISABLED
 	tinta.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	tinta.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -330,7 +273,7 @@ func ficha_de(predio: Node3D) -> Catalogo.Ficha:
 func ponto_de_uso(predio: Node3D, uso: String) -> Node3D:
 	return predio.get_node(ficha_de(predio).pontos[uso]) as Node3D
 
-# O save v1 usa a ordem na cena, mesmo quando as obras terminam fora de ordem.
+# O save guarda a casa de cada um por esta ordem, a da cena, mesmo quando as obras terminam fora de ordem.
 func casas_em_ordem() -> Array[Node3D]:
 	var casas: Array[Node3D] = []
 	for n in vila.get_children():
@@ -563,14 +506,14 @@ func piso_em(p: Vector2) -> String:
 			achado = "terra" if r.get("sobre_terra", false) else r.piso
 	return achado
 
-# A estrada que aparece embaixo do ponto, ou vazio (na praça e nas ruas do mapa também). Onde duas se encontram é a mais
+# A estrada que aparece embaixo do ponto, ou vazio (na praça também). Onde duas se encontram é a mais
 # antiga: as outras são recortadas por ela.
 func estrada_em(q: Vector2) -> Dictionary:
 	if na_praca(q):
 		return {}
 	var perto: Array = setores_vias.get(Vector2i((q / SETOR_VIA).floor()), []).filter(func(via):
 		return q.distance_to(Geometry2D.get_closest_point_to_segment(q, via.a, via.b)) <= via.raio)
-	if perto.is_empty() or perto.any(func(via): return via.has("terra")):
+	if perto.is_empty():
 		return {}
 	for o in historico:
 		if o.tipo == "Estrada" and o.vias.any(func(grupo): return grupo.any(func(via): return perto.any(func(r): return is_same(r, via)))):
@@ -901,8 +844,7 @@ func livre(p: Vector2, margem: float, estrada: bool, com_campos := true) -> bool
 	# A estrada pode encostar na borda da praça para ligar nela, mas não entrar.
 	if na_praca(p, FOLGA_PRACA if estrada else 0.0):
 		return false
-	# 3C: campos de trigo (os do mapa, os construídos e os em obra) no lugar do retângulo fixo dos três
-	# do mapa. O molde de prédio confere os campos pelo retângulo inteiro (campos.invade).
+	# 3C: campos de trigo, prontos e em obra. O molde de prédio confere os campos pelo retângulo inteiro (campos.invade).
 	if com_campos and vila.campos.ocupa(p, margem):
 		return false
 	if estrada:
@@ -913,20 +855,12 @@ func livre(p: Vector2, margem: float, estrada: bool, com_campos := true) -> bool
 		var distancia := p.distance_to(Geometry2D.get_closest_point_to_segment(p,r.a,r.b))
 		if not estrada and distancia < r.raio + 0.15:
 			return false
-		# Estrada de terra antiga não pode ser coberta de comprido. Rua de ladrilho pode: o trecho em cima vira ligação.
-		# Além de uma ponta livre não há o que cobrir: a estrada que continua a rua por ela passa (item 1,
-		# a rua de pedra do mapa novo tem pontas livres e é mais larga que o 1 m de folga da ponta).
-		if estrada and r.get("terra", false) and distancia < r.raio and absf((r.b-r.a).normalized().dot(direcao_atual)) > 0.94:
-			var ao_longo: float = (p - r.a).dot(r.b - r.a) / (r.b - r.a).length_squared()
-			var alem_da_ponta: bool = (ao_longo <= 0.0 and r.get("primeira", false)) or (ao_longo >= 1.0 and r.get("ultima", false))
-			if not alem_da_ponta and p.distance_to(inicio)>1 and p.distance_to(fim)>1:
-				return false
 	return true
 
 # Jean, 23 dez: a caixa de `fixos` é alinhada ao mundo. Com o prédio girado, os cantos dela avançam uns
 # 0,5 m por cima da grama e da rua ao lado, e a estrada era recusada onde não havia nada. A estrada
-# confere o lote quadrado de verdade, girado com o prédio (pronto ou em obra). Templo antigo, árvore, poço, depósito
-# inicial e Tutu não têm lote girado: vale a caixa.
+# confere o lote quadrado de verdade, girado com o prédio (pronto ou em obra). Árvore
+# e Tutu não têm lote girado: vale a caixa.
 func encosta_no_lote(fixo: Rect2, p: Vector2, margem: float) -> bool:
 	var dono := dono_do_lote(fixo)
 	return dono.is_empty() or no_lote_girado(dono[0], dono[1], p, margem)
@@ -936,7 +870,7 @@ func no_lote_girado(predio: Node3D, ficha: Catalogo.Ficha, p: Vector2, margem: f
 	return maxf(local.x, local.y) <= ficha.raio_mundo() + margem
 
 # O lote de `fixos` encosta mesmo no quadrado girado do campo (centro, giro, meio lado)? Prédio e obra
-# pelo lote girado deles; templo, poço, depósito inicial e Tutu pela própria caixa.
+# pelo lote girado deles; árvore e Tutu pela própria caixa.
 func lote_no_campo(fixo: Rect2, centro: Vector2, giro: float, meio: float) -> bool:
 	var dele := fixo.get_center()
 	var giro_dele := 0.0
@@ -958,12 +892,12 @@ func dono_do_lote(fixo: Rect2) -> Array:
 			return [obra.modelo, fichas[obra.tipo]]
 	return []
 
-# Construção que é uma só por cidade: já existe, pronta ou em obra? O templo do save antigo conta.
+# Construção que é uma só por cidade: já existe, pronta ou em obra?
 const TEMPLO := "Templo"
 const SO_UM := {TEMPLO: "MOTIVO_UM_TEMPLO", "Recanto do Tutu": "MOTIVO_UM_RECANTO", "Casa de Ofícios": "MOTIVO_UMA_CASA_DE_OFICIOS",
 	"Poço": "MOTIVO_UM_POCO", "Mural": "MOTIVO_UM_MURAL"}
 func ja_tem(qual: String) -> bool:
-	return qual in prontos.values() or obras.any(func(o): return o.tipo == qual) or (qual == TEMPLO and vila.templo != null)
+	return qual in prontos.values() or obras.any(func(o): return o.tipo == qual)
 
 func validar_predio(p: Vector3) -> bool:
 	var centro := Vector2(p.x,p.z)
@@ -1109,8 +1043,7 @@ func cabe_na_rua(centro: Vector2, giro: float, hm: float, vizinhas: Array) -> bo
 				return false
 	return not vila.campos.invade(centro, giro, Vector2.ONE * hm)
 
-# Rua mais perto do centro (eixo, sem as de terra do mapa antigo largas demais? todas valem) e o lugar
-# certo na frente dela: [centro, giro, vizinhas, apertado] ou null se o molde está longe disso. Na casa, se há outra
+# Rua mais perto do centro (eixo) e o lugar certo na frente dela: [centro, giro, vizinhas, apertado] ou null se o molde está longe disso. Na casa, se há outra
 # casa na mesma rua e do mesmo lado perto de ESPACO_ENTRE_CASAS, acerta o espaçamento com ela. Com uma curva por perto,
 # a conta é a da fileira.gd.
 func ima_da_rua(centro: Vector2, hm: float, espacar: bool) -> Variant:
@@ -1651,8 +1584,7 @@ func seguir_mouse(c: Vector2) -> void:
 		total += PASSO
 
 # Chegou perto de uma rua, da praça ou do próprio traçado (longe da ponta): gruda para ligar certinho.
-# Rua de ladrilho e o próprio traçado: no meio (a parte em cima vira junção e não é desenhada).
-# Rua de terra: um pouco para dentro da beira. Praça: meio metro para dentro da borda.
+# Rua e o próprio traçado: no meio (a parte em cima vira junção e não é desenhada). Praça: meio metro para dentro da borda.
 func grudar(p: Vector2, total: float) -> Vector2:
 	if total < 5.0:
 		return p
@@ -1669,8 +1601,6 @@ func grudar(p: Vector2, total: float) -> Vector2:
 			folga = d - r.raio
 			alvo = r
 			melhor = q
-			if r.get("terra", false) and d > 0.001:
-				melhor = q + q.direction_to(p) * minf(d, r.raio - 0.4)
 	var ate_praca := praca.distancia(p)
 	if not (repetido and is_same("praca", grude_alvo)) and ate_praca > 0.0 and ate_praca < 2.5 and ate_praca < folga:
 		folga = ate_praca
@@ -1857,14 +1787,14 @@ func desenhar_faixa(pedras := []) -> bool:
 	for i in n:
 		var centro: Vector2 = lista[i][0]
 		direcao_atual = lista[i][1]
-		# Margem até a borda do que está embaixo (negativa: está em cima): rua, rua de terra, praça ou o próprio traçado.
+		# Margem até a borda do que está embaixo (negativa: está em cima): rua, praça ou o próprio traçado.
 		var margem := INF
 		var causa = null
 		var margem_da_terra := INF
 		var margem_calcada := INF
 		for r in vias:
 			var m: float = centro.distance_to(Geometry2D.get_closest_point_to_segment(centro, r.a, r.b)) - r.raio
-			if m < 0 and not r.get("terra", false):
+			if m < 0:
 				niveis[r.get("nivel", 0)] = true
 			if r.piso == "terra":
 				margem_da_terra = minf(margem_da_terra, m)
@@ -1945,7 +1875,7 @@ func desenhar_faixa(pedras := []) -> bool:
 		ok = false
 		motivo = tr("MOTIVO_LADRILHO_NA_TERRA")
 	# Pontos da faixa. O encontro com outra rua não ganha peça própria: a faixa nova é recortada
-	# rente à beira do que já existe (rua, rua de terra, praça ou o próprio traçado), em T ou em X.
+	# rente à beira do que já existe (rua, praça ou o próprio traçado), em T ou em X.
 	var pontos := []
 	for i in n:
 		pontos.append({c=lista[i][0], dir=lista[i][1], arco=i*passo, altura=alturas[i], desenha=not cobre[i], rampa=rampas[i], bom=bons[i], extra=ergue[i], cobre=cobre[i]})
@@ -1955,10 +1885,10 @@ func desenhar_faixa(pedras := []) -> bool:
 			continue
 		var causa = causas[i] if cobre[i] else causas[i-1]
 		var centro: Vector2
-		# Item 3: a rua de pedra do mapa e a praça também ganham a peça de junção (cantos arredondados).
+		# Item 3: a praça também ganha a peça de junção (cantos arredondados).
 		if causa is String and causa == "praca":
 			causa = praca.beira(lista[i][0])
-		if causa is Dictionary and (not causa.get("terra", false) or causa.get("pedra", false)):
+		if causa is Dictionary:
 			centro = Geometry2D.get_closest_point_to_segment(lista[i][0], causa.a, causa.b)
 		elif causa is int:
 			centro = lista[causa][0]
@@ -2160,7 +2090,7 @@ func mostrar_beira(o: Dictionary) -> void:
 # emenda. Ficam na malha da estrada nova: apagar a nova devolve a antiga inteira.
 const RAIO_CANTO := 0.8
 # Todo mundo pisa no chão (vila.solo_em), não na faixa: a altura dela é o quanto os pés somem dentro do calçamento
-# (Jean, 26 dez). Um pouco menos que a rua de pedra do mapa, que fica a 7 cm.
+# (Jean, 26 dez). Um pouco menos que os 7 cm do calçamento.
 const ALTURA_DA_FAIXA := 0.05
 # Item 3: cada nível de rua por cima de outra sobe só um fio (com o ladrilho do mundo não há costura).
 const ALTURA_NIVEL := 0.01
@@ -2177,7 +2107,7 @@ func pecas_de_juncao(pontos: Array) -> Array:
 		var lateral := d.orthogonal()
 		var n := lateral if (fora.c - j.c).dot(lateral) >= 0 else -lateral
 		var u: Vector2 = fora.dir if fora.dir.dot(n) >= 0 else -fora.dir
-		var redonda: bool = j.via.get("praca", false) and praca.raio > 0.0
+		var redonda: bool = j.via.get("praca", false)
 		var raio: float = j.via.raio
 		var e: Vector2 = j.c + n * raio
 		if redonda:
@@ -2282,7 +2212,7 @@ func alem_da_ponta(via: Dictionary, q: Vector2) -> bool:
 		return false
 	var ponta: Vector2 = via.a if t < 0.0 else via.b
 	for r in vias:
-		if is_same(r, via) or r.get("terra", false) != via.get("terra", false):
+		if is_same(r, via):
 			continue
 		if r.a.distance_to(ponta) < 0.05 or r.b.distance_to(ponta) < 0.05:
 			return false
@@ -2318,7 +2248,7 @@ func via_do_lado(via: Dictionary, p: Vector2) -> Dictionary:
 	if via.get("praca", false):
 		return via
 	for r in vias:
-		if is_same(r, via) or r.get("terra", false) != via.get("terra", false):
+		if is_same(r, via):
 			continue
 		if not (r.a.distance_to(via.a) < 0.05 or r.a.distance_to(via.b) < 0.05 or r.b.distance_to(via.a) < 0.05 or r.b.distance_to(via.b) < 0.05):
 			continue
@@ -2328,50 +2258,10 @@ func via_do_lado(via: Dictionary, p: Vector2) -> Dictionary:
 			melhor = r
 	return melhor
 
-# Item 3 (Jean 21 dez): o ladrilho das ruas novas segue a coordenada do mundo, no mesmo desenho da rua de
-# pedra do mapa: ruas que se encontram mostram os mesmos tijolos, inclusive em curva. A conta sai da
-# própria malha da rua (três vértices dão a relação entre o chão e o ladrilho).
-var _uv_x := Vector2.ZERO
-var _uv_y := Vector2.ZERO
-var _uv_o := Vector2.ZERO
-var _uv_pronto := false
-
+# Item 3 (Jean 21 dez): o desenho do piso segue a coordenada do mundo, alinhado à praça: ruas que se encontram mostram
+# o mesmo desenho, inclusive em curva.
 func uv_mundo(q: Vector2) -> Vector2:
-	if not _uv_pronto:
-		preparar_uv_mundo()
-	return _uv_o + _uv_x * q.x + _uv_y * q.y
-
-func preparar_uv_mundo() -> void:
-	_uv_pronto = true
-	# Sem a malha (testes), o mesmo tamanho de ladrilho alinhado à praça.
-	_uv_x = Vector2(sin(praca.giro), cos(praca.giro)) * LADRILHO
-	_uv_y = Vector2(cos(praca.giro), -sin(praca.giro)) * LADRILHO
-	var rua := vila.get_node_or_null("Vias")
-	var malha := rua.find_child("Mesh", true, false) as MeshInstance3D if rua else null
-	if malha == null or malha.mesh == null:
-		return
-	var dados := malha.mesh.surface_get_arrays(0)
-	var vertices: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
-	var uvs = dados[Mesh.ARRAY_TEX_UV]
-	if uvs == null or vertices.size() < 3:
-		return
-	var p0 := plano3(malha.global_transform * vertices[0])
-	for i in range(1, vertices.size()):
-		var p1 := plano3(malha.global_transform * vertices[i])
-		for k in range(i + 1, mini(vertices.size(), i + 40)):
-			var p2 := plano3(malha.global_transform * vertices[k])
-			var e1 := p1 - p0
-			var e2 := p2 - p0
-			var det := e1.cross(e2)
-			if absf(det) < 0.05:
-				continue
-			# uv = o + X·x + Y·y: resolve as duas colunas pelo par de arestas.
-			var f1: Vector2 = uvs[i] - uvs[0]
-			var f2: Vector2 = uvs[k] - uvs[0]
-			_uv_x = (f1 * e2.y - f2 * e1.y) / det
-			_uv_y = (f2 * e1.x - f1 * e2.x) / det
-			_uv_o = uvs[0] - _uv_x * p0.x - _uv_y * p0.y
-			return
+	return Vector2(sin(praca.giro) * q.x + cos(praca.giro) * q.y, cos(praca.giro) * q.x - sin(praca.giro) * q.y) * LADRILHO
 
 # Áreas já calçadas perto do traçado: ruas (retângulo por pedaço e disco nas emendas), praça
 # e o próprio traçado mais de 4 m para trás. A faixa nova é recortada fora delas.
@@ -2655,7 +2545,7 @@ static func simplificar(pontos: PackedVector2Array) -> Array:
 		i += 1
 	return trechos
 
-# A mesma pedra do calçamento da praça nova (ladrilho.gd). A rua de pedra dos mapas 1 a 3 continua com a dela.
+# A mesma pedra do calçamento da praça (ladrilho.gd).
 func ladrilho_da_praca() -> ShaderMaterial:
 	if calcamento == null:
 		calcamento = Ladrilho.faixa()
@@ -2666,7 +2556,7 @@ func pedras_da_beira() -> ShaderMaterial:
 		beira_de_pedra = Ladrilho.beira()
 	return beira_de_pedra
 
-# A terra das ruas do mapa antigo, da mesma malha. Partida nova não tem essas ruas, então ela vem direto do arquivo.
+# A terra é uma textura do vias.glb, direto do arquivo.
 func terra_batida() -> StandardMaterial3D:
 	if terra == null:
 		var ruas := (load("res://modelos/vias.glb") as PackedScene).instantiate()
@@ -2675,7 +2565,7 @@ func terra_batida() -> StandardMaterial3D:
 		terra.cull_mode = BaseMaterial3D.CULL_DISABLED
 		terra.roughness = 1.0
 		terra.uv1_scale = Vector3.ONE * 0.75
-		# Mais escura e menos laranja que no mapa antigo, pra ficar abaixo do ladrilho e da praça na vista.
+		# Mais escura e menos laranja que a do arquivo, pra ficar abaixo do ladrilho e da praça na vista.
 		var imagem := terra.albedo_texture.get_image()
 		if imagem.is_compressed():
 			imagem.decompress()
@@ -2778,21 +2668,11 @@ func alvo_do_trecho(obra: Dictionary, k: int) -> Vector3:
 	return Vector3(meio.x,0,meio.y)
 
 func trabalhar(obra: Dictionary, dt: float, restaurando := false) -> void:
-	if obra.tipo == "Estrada":
-		if not restaurando:
-			return
-		# Saves antigos sem o avanço de cada trecho já consumiram a madeira.
-		while dt > 0.0001:
-			var k := trecho_livre(obra,[])
-			if k < 0:
-				break
-			pagar_trecho(obra,k)
-			dt -= avancar_trecho(obra,k,dt,true)
-	else:
-		if not restaurando and obra.entregue != obra.custo:
-			return
-		obra.feito += dt
-		obra.canteiro.avancar(fichas[obra.tipo], obra.feito / obra.total)
+	# A estrada anda por trecho (trabalhar_trecho).
+	if obra.tipo == "Estrada" or (not restaurando and obra.entregue != obra.custo):
+		return
+	obra.feito += dt
+	obra.canteiro.avancar(fichas[obra.tipo], obra.feito / obra.total)
 	conferir(obra, restaurando)
 
 # Atualiza a placa e fecha a obra quando chega em 100%.
@@ -2930,14 +2810,12 @@ func avancar_trecho(obra: Dictionary, k: int, dt: float, restaurando: bool) -> f
 	obra.feito = soma
 	return avanco
 
-const ALINHOU_ANTES := {"Casa": 300, "Santuário": 1400, "Totem": -1400}
-
 # Refaz a malha de uma estrada já posta, sem mexer no andamento dela. As que vieram depois não contam, como no dia em que
 # ela foi feita e como ao abrir o save: foram recortadas por ela, e se ela também fosse por elas sobraria um buraco.
 func redesenhar_estrada(o: Dictionary) -> void:
 	var todas := vias
-	# As ruas do mapa (que têm "terra") e as estradas construídas antes desta.
-	var antes: Array[Dictionary] = todas.filter(func(r): return r.has("terra"))
+	# Só as estradas construídas antes desta.
+	var antes: Array[Dictionary] = []
 	for outra in historico:
 		if is_same(outra, o):
 			break
@@ -2967,39 +2845,33 @@ func redesenhar_estrada(o: Dictionary) -> void:
 	cancelar()
 
 func restaurar(d: Dictionary) -> void:
-	selecionar(PISOS[d.get("piso", "terra")].nome if d.tipo == "Estrada" else d.tipo)
+	selecionar(PISOS[d.piso].nome if d.tipo == "Estrada" else d.tipo)
 	molde.transform = d.transform
-	# Até a 2.2.5 a obra subia achatada e o save guardava essa escala. Agora fica sempre em escala 1.
-	molde.basis = molde.basis.orthonormalized()
-	if tipo != "Estrada":
-		molde.basis = molde.basis.scaled(Vector3.ONE * fichas[tipo].escala)
 	lote = d.lote
 	# Item 13: o chão já voltou aplainado (arquivo.restaurar); só a base de pedra é refeita.
 	corte_pendente = {}
 	base_pendente = d.get("base", []) if d.get("base", []) is Array and d.get("base", []).size() == 5 else []
 	if tipo == "Estrada":
-		trilha = d.pontos if d.has("pontos") else PackedVector2Array([d.a, d.b])
+		trilha = d.pontos
 		inicio = trilha[0]
 		fim = trilha[trilha.size()-1]
 		desenhar_faixa()
 	instalar()
 	cancelar()
 	var obra: Dictionary = historico.back()
-	if obra.tipo != "Estrada":
-		# Saves anteriores já cobraram a obra inteira na confirmação.
-		obra.entregue = d.get("entregue",obra.custo).duplicate()
-	elif d.get("sobre_terra", false):
-		marcar_sobre_terra(obra)
-		por_beira(obra)
-	if d.has("feitos") and obra.tipo == "Estrada" and d.feitos.size() == obra.trechos:
+	if obra.tipo == "Estrada":
+		if d.get("sobre_terra", false):
+			marcar_sobre_terra(obra)
+			por_beira(obra)
 		# Trechos feitos fora de ordem (vários aldeões) voltam cada um no seu lugar.
-		for k in obra.trechos:
-			if d.feitos[k] > 0 or d.get("pagos",obra.pagos)[k]:
+		for k in mini(obra.trechos, d.feitos.size()):
+			if d.feitos[k] > 0 or d.pagos[k]:
 				pagar_trecho(obra, k)
 				avancar_trecho(obra, k, d.feitos[k], true)
 		conferir(obra, true)
 	else:
+		obra.entregue = d.entregue.duplicate()
 		trabalhar(obra, d.feito, true)
-		# 4B.1: o que ela deu ao alinhamento, pro martelo desfazer. Save antigo: o valor da época, na escala nova.
+		# 4B.1: o que ela deu ao alinhamento, pro martelo desfazer.
 		if obra not in obras:
-			obra.alinhou = d.get("alinhou", ALINHOU_ANTES.get(d.tipo, 0))
+			obra.alinhou = d.get("alinhou", 0)

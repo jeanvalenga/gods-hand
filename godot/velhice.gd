@@ -16,9 +16,6 @@ const Oficios = preload("res://oficios.gd")
 # Idade adulta e velhice, em segundos: de tanto a tanto.
 const VIDA_ADULTA := Vector2(6480, 7920)
 const VELHICE := Vector2(1500, 2100)
-# Save de antes da 4F: ninguém envelhece antes disto, e os que já passariam da idade se espalham neste tempo.
-const FOLGA_AO_ABRIR := 900.0
-const ESPALHA_AO_ABRIR := 2700.0
 # Passo e trabalho do idoso. Com fome e sono, nunca abaixo de Sono.PISO.
 const RITMO := 0.75
 const PESADOS := [Oficios.LENHADOR, Oficios.CONSTRUTOR, Oficios.PEDREIRO, Oficios.REPRODUTOR]
@@ -205,17 +202,11 @@ func dados_de(m) -> Dictionary:
 	return {vida = {velhice = m.velhice_com, morte = m.morte_com, idoso = m.idoso}}
 
 # Save sem o campo: vale a idade natural, mas ninguém abre idoso nem envelhece logo, e os mais velhos se espalham.
-func restaurar(m, d: Variant) -> void:
-	if d is Dictionary:
-		m.velhice_com = d.velhice
-		m.morte_com = d.morte
-		if d.idoso and not m.crianca:
-			virar_idoso(m)
-		return
-	sortear(m)
-	var velhice: float = m.morte_com - m.velhice_com
-	m.velhice_com = maxf(m.velhice_com, v.familias.idade(m) + FOLGA_AO_ABRIR + ESPALHA_AO_ABRIR * fposmod(m.id * 0.618034, 1.0))
-	m.morte_com = m.velhice_com + velhice
+func restaurar(m, d: Dictionary) -> void:
+	m.velhice_com = d.velhice
+	m.morte_com = d.morte
+	if d.idoso and not m.crianca:
+		virar_idoso(m)
 
 static func valido(d: Variant) -> bool:
 	return d is Dictionary and d.get("idoso") is bool and ["velhice", "morte"].all(func(chave): return d.get(chave) is float and is_finite(d[chave])) \

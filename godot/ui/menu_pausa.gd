@@ -120,7 +120,7 @@ func montar_espacos() -> void:
 func resumo_do_save(caminho: String) -> String:
 	var d := Arquivo.ler(caminho)
 	if d.is_empty():
-		return tr("VAZIO")
+		return tr("ESPACO_ANTIGO" if Arquivo.antigo(caminho) else "VAZIO")
 	var cidade := Arquivo.cidade_do_jogador(d)
 	var nivel := tr(["NIVEL_ALDEIA", "NIVEL_VILA", "NIVEL_CIDADE"][clampi(cidade.get("nivel", 0), 0, 2)])
 	var quando := Time.get_datetime_dict_from_unix_time(FileAccess.get_modified_time(caminho) + Time.get_time_zone_from_system().bias * 60)
@@ -310,7 +310,8 @@ func salvar(espaco: int) -> void:
 		aviso.text = tr("SEM_NADA_PRA_SALVAR")
 		return
 	var caminho: String = partida.caminho_do_espaco(espaco)
-	if not Arquivo.ler(caminho).is_empty():
+	# O de uma versão antiga não abre, mas também não some sem perguntar.
+	if not Arquivo.ler(caminho).is_empty() or Arquivo.antigo(caminho):
 		espaco_a_sobrescrever = espaco
 		texto_sobrescrever.text = tr("SOBRESCREVER_TEXTO") % [espaco, resumo_do_save(caminho)]
 		mostrar("sobrescrever")

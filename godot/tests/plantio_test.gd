@@ -5,6 +5,7 @@ extends SceneTree
 # o teto da vila, a noite, celeiros cheios, celeiro com a porta fechada por casas (lição da estrada
 # travada: ninguém fica parado com trigo nas costas), save no meio da colheita e da entrega, martelo no
 # campo e no celeiro de destino.
+const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Campos = preload("res://campos.gd")
 const Celeiros = preload("res://celeiros.gd")
@@ -19,13 +20,12 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
-	preload("res://avora.gd").mapa_de_partida = 4 # a vila que nasce pronta; começar do zero é da comeco_test
+	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 
 func ilha():
 	seed(7)
 	var v = preload("res://avora.tscn").instantiate()
-	v.mapa = 2
 	root.add_child(v)
 	v.set_physics_process(false)
 	v.som.button_pressed = true
@@ -34,8 +34,8 @@ func ilha():
 	v.rotinas.preparar_mapa()
 	# Aqui cada feixe é contado: a vila não come (o consumo tem a suíte dele, consumo_test).
 	v.celeiros.consumindo = false
-	v.cidade.estoque.madeira = 100
-	v.cidade.estoque.pedra = 50
+	Pronta.estoque(v).madeira = 100
+	Pronta.estoque(v).pedra = 50
 	for i in range(v.rotinas.moradores.size(), 16):
 		var casa = v.rotinas.casa_com_vaga()
 		if casa == null:
@@ -54,7 +54,7 @@ func obra(v, tipo: String, de := 14, ate := 110) -> Node3D:
 	c.selecionar(tipo)
 	for raio in range(de, ate, 3):
 		for i in 24:
-			var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 			if p == null:
 				continue
 			c.atualizar(p)
@@ -126,7 +126,7 @@ func testar_ciclo() -> void:
 	var v = await ilha()
 	var c = campo(v, Campos.DOURADO)
 	var safra: int = Campos.comida_da_safra(c.area())
-	var no_mapa: float = c.centro.distance_to(v.rotinas.plano(v.celeiros.inicial.position))
+	var no_mapa: float = c.centro.distance_to(v.rotinas.plano(Pronta.celeiro(v).position))
 	var maximo := 0
 	var repetida := false
 	var certo := true
@@ -288,7 +288,7 @@ func testar_cheio() -> void:
 	var v = await ilha()
 	var c = campo(v, Campos.DOURADO)
 	var safra: int = Campos.comida_da_safra(c.area())
-	var s = v.celeiros.saldo(v.celeiros.inicial)
+	var s = v.celeiros.saldo(Pronta.celeiro(v))
 	s.quantidade = 500
 	var t := ate(v, 400.0, func(): return c.estagio == Campos.PREPARO)
 	conferir(t < 400.0 and c.feixes == safra and carregando(v).is_empty(), "Celeiro cheio: a safra inteira fica em feixes no campo")
@@ -342,7 +342,7 @@ func testar_cercado() -> void:
 func testar_apertado() -> void:
 	var v = await ilha()
 	var r = v.rotinas
-	var n: Node3D = v.celeiros.inicial
+	var n: Node3D = Pronta.celeiro(v)
 	var livre: Vector2i = v.celeiros.acesso(n)
 	var porta: Vector2 = v.construcao.ponto_de_entrega(n)
 	conferir(livre != Celeiros.SEM_ACESSO and r.celula_acessivel(livre) and Vector2(livre).distance_to(porta) < 2.0, "Celeiro inicial: entrega numa célula livre ao lado da porta (%.2f m do ponto)" % Vector2(livre).distance_to(porta))
@@ -357,7 +357,7 @@ func testar_apertado() -> void:
 		var posto = null
 		for raio in range(20, 90, 4):
 			for i in 24:
-				var p = v.solo_em(v.armazens.inicial.position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+				var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
 				if p == null:
 					continue
 				c.atualizar(p)
@@ -448,7 +448,7 @@ func testar_save() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
 	conferir(not lido.is_empty(), "O save abre")
 	var w = await ilha()
-	Arquivo.restaurar(w, lido)
+	Pronta.restaurar(w, lido)
 	w.campos.atualizar(0.0)
 	w.campos.atualizar(0.0)
 	var d = w.campos.lista[0]
@@ -495,16 +495,16 @@ func testar_martelo() -> void:
 	var c = v.construcao
 	var alvo = campo(v, Campos.DOURADO, 40)
 	# Celeiro de destino demolido no meio da entrega.
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = 500
+	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 500
 	var novo := obra(v, "Celeiro", 14)
 	ate(v, 500.0, func(): return carregando(v).any(func(m): return m.estado == "levar_trigo"))
 	var levava: Array = carregando(v)
 	conferir(not levava.is_empty(), "Trigo a caminho do celeiro novo")
 	conferir(tr("SALDO_A_CAMINHO") % levava.reduce(func(a, m): return a + m.trigo, 0) in dica_de(v, novo), "A dica do celeiro mostra o que vem a caminho")
-	v.celeiros.saldo(v.celeiros.inicial).quantidade = 150
+	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 150
 	var soma := comida(v)
 	c.demolicao.demolir(c.demolicao.alvo_em(novo.position))
-	conferir(levava.all(func(m): return m.estado == "levar_trigo" and m.entrega == v.celeiros.saldo(v.celeiros.inicial)), "Destino demolido: a entrega segue pro outro celeiro")
+	conferir(levava.all(func(m): return m.estado == "levar_trigo" and m.entrega == v.celeiros.saldo(Pronta.celeiro(v))), "Destino demolido: a entrega segue pro outro celeiro")
 	ate(v, 200.0, func(): return levava.all(func(m): return m.trigo == 0))
 	conferir(comida(v) >= soma and v.celeiros.total() > 150, "Nada se perde no desvio")
 	# Campo demolido com feixes e gente trabalhando.

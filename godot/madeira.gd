@@ -6,11 +6,6 @@ const CARGA := 4
 # O trigo colhido com a mão (colheita_mao.gd) é uma pilha como as outras, só que vai pro celeiro. Todo trigo em
 # pilha saiu do campo pela mão e, guardado, não sai mais do celeiro: por isso a entrega nunca conta duas vezes.
 const LIMITES := {"madeira": MAX_PILHA, "pedra": MAX_PILHA, "trigo": preload("res://campos.gd").SAFRA_NA_MAO}
-var deposito := Saldo.new("madeira", 100):
-	get:
-		# A restauração da cidade pode substituir o dicionário inteiro.
-		deposito.estoque = v.cidade.estoque
-		return deposito
 var v: Node3D
 var pilhas := {}
 var caidas := {}
@@ -136,9 +131,7 @@ func lugar_no_patio(centro: Vector3, de := 6) -> Vector3:
 				return solo
 	return Vector3.INF
 
-func entregar(qtd: int, local: Node3D = null, tipo := "madeira") -> int:
-	if not local:
-		local = v.armazens.inicial
+func entregar(qtd: int, local: Node3D, tipo := "madeira") -> int:
 	return excedente(v.armazens.receber(local,tipo,qtd),local,tipo)
 
 # Item 5 (Jean 21 dez): o pátio de cada armazém aceita no máximo 2 pilhas de cada material.
