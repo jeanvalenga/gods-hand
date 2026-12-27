@@ -290,6 +290,7 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 ### Bugs raros (resolver no balanceamento)
 
+- [ ] 🟡 **Modo automático da Casa de Ofícios pesa ao preencher agricultores** (GPTÉCO, revisão da 346bf16, 26 dez, `oficios.gd:323`): com 300 moradores e 30 campos, 9,9 ms por conferência preenchendo e 2,2 ms mesmo sem livres. Correção: contar os trabalhadores por campo uma vez por rodada e sair cedo quando não houver candidato.
 - [ ] 🟡 **Mira da entrega aceita até 2,83 m na diagonal do lote** (GPTÉCO, revisão da fd49acc, 26 dez, `suprimentos.gd:129`): `lote.grow(2)` cresce em quadrado. Correção: usar a distância real até o retângulo.
 - [ ] 🟡 **Abrir o menu com a árvore esgotada caindo não para a queda** (GPTÉCO, revisão da fd49acc, 26 dez, `avora.gd:773`, `esgotar`): só visual. Correção: pausar o tween junto com a partida.
 - [ ] 🔵 **`suprimentos_test` escreve erros de `demolicao.gd`, `terminar`** (GPTÉCO, revisão da fd49acc, 26 dez): é só do teste, não do jogo. O ajudante `demolir` da suíte chama `terminar` na mão pra não esperar o prédio afundar, e a animação chama de novo depois. Correção: matar o tween no ajudante.

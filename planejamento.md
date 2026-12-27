@@ -319,6 +319,7 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 - **O livre só busca pedra quando falta pedreiro:** a vila não tem nenhum, ou há menos guardado do que as obras ainda pedem mais uma reserva de 12. Sem a reserva, dar o ofício a um só deixaria a vila com menos pedra do que sem pedreiro.
 - A partida nova continua com 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores e 5 livres: pedreiro, só se o jogador der.
 - Lenço azulado na cabeça, aura cinza em hexágono.
+- **Porcentagem no automático** (GPTÉCO, 26 dez): vale a que o jogador escolheu, mesmo sem pedra na ilha; quem sobra ajuda como livre. Sugestão dele, sem aprovação do Jean ainda: avisar quando as pedras soltas acabarem, até a Pedreira entrar. Decidir junto com ela.
 
 **Modo automático da Casa de Ofícios**
 
