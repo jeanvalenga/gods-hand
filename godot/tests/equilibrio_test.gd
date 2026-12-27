@@ -2,6 +2,7 @@ extends SceneTree
 
 # godot --headless --fixed-fps 60 --script res://tests/equilibrio_test.gd
 # MAPA=4 mede o começo de antes, com a vila pronta; sem isso, a partida nova (mapa 5, do zero).
+# LUGAR=x,z planta a semente a tantos metros do meio da região (ideia 25, rodada 4).
 # -- --cena testa os três moradores da cena sem completar a população no menu.
 const Partida = preload("res://partida.tscn")
 const Arquivo = preload("res://arquivo.gd")
@@ -311,6 +312,9 @@ func equipe_completa() -> void:
 func executar() -> void:
 	if OS.get_environment("MAPA") != "":
 		preload("res://avora.gd").mapa_de_partida = int(OS.get_environment("MAPA"))
+	# Onde plantar, em metros do meio da região: LUGAR=11,0. Sem isso, no meio.
+	var lugar := OS.get_environment("LUGAR").split_floats(",", false)
+	preload("res://avora.gd").plantar_em = preload("res://praca.gd").REGIAO.centro + (Vector2(lugar[0], lugar[1]) if lugar.size() == 2 else Vector2.ZERO)
 	var sementes := [17,42,93]
 	if OS.get_environment("SEMENTE") != "":
 		sementes = [int(OS.get_environment("SEMENTE"))]

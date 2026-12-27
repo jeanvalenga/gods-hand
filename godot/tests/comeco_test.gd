@@ -19,6 +19,8 @@ func conferir(ok: bool, nome: String) -> void:
 func testar() -> void:
 	seed(25)
 	Avora.agrupar_passos = false
+	# Aqui a semente já vem plantada no meio da região; plantar é da semente_test.
+	Avora.plantar_em = preload("res://praca.gd").REGIAO.centro
 	var pedidos := OS.get_cmdline_user_args()
 	for caso in ["nada_pronto", "mapas_de_antes", "sem_armazem", "sem_celeiro", "kit_fica", "com_celeiro", "comida_do_chao", "na_mao", "gravidez", "carencia", "poco_e_mural", "fe", "lume", "essencia", "sem_mistura", "demolidos", "saves", "save_torto"]:
 		if pedidos.is_empty() or caso in pedidos:
@@ -119,7 +121,7 @@ func nada_pronto() -> void:
 	conferir(v.armazens.total("madeira") == 60 and v.armazens.total("pedra") == 16 and v.celeiros.total() == 100, "O painel conta as pilhas")
 	var n: Dictionary = v.oficios.contar()
 	conferir(v.rotinas.moradores.size() == 16 and n[""] == 5 and n.agricultor == 3 and n.lenhador == 3 and n.construtor == 3 and n.reprodutor == 2, "16 moradores: 11 com ofício e 5 livres")
-	conferir(v.rotinas.moradores.all(func(m): return m.casa == null and p.dentro(plano(m.corpo.position))), "Todos sem casa, na praça")
+	conferir(v.rotinas.moradores.all(func(m): return m.casa == null and p.distancia(plano(m.corpo.position)) < 16.0), "Todos sem casa, em volta da praça")
 	conferir(v.familias.contar().mulheres == 8, "Metade mulheres")
 	var pedras: Array = v.rotinas.reservas.keys().filter(func(f): return f.scene_file_path.ends_with("/pedra.glb"))
 	conferir(pedras.size() == 12 and pedras.all(func(f): return plano(f.position).distance_to(p.centro) >= 25.0), "As 12 pedras soltas pela ilha (%d)" % pedras.size())

@@ -1,0 +1,395 @@
+extends SceneTree
+
+# godot --headless --path . --script res://tests/semente_test.gd -- [casos]
+# Plantar a semente (ideia 25, rodada 4): o mundo parado, a região, a prévia, o clique e a praça nascendo em qualquer ponto
+# dela, igual ao que o save abre. Ilha nova: a região dela tem de passar em `terreno` antes de entrar no jogo.
+const Arquivo = preload("res://arquivo.gd")
+const Avora = preload("res://avora.gd")
+const Praca = preload("res://praca.gd")
+const Semente = preload("res://semente.gd")
+const Chao = preload("res://chao.gd")
+const DT := 1.0 / 60.0
+var sucesso := true
+var jogo
+# O meio, a beira em oito rumos e quatro pontos no caminho.
+var pontos := [Vector2.ZERO]
+
+func _initialize() -> void:
+	for k in 8:
+		pontos.append(Vector2.from_angle(TAU * k / 8) * 11.0)
+	for k in 4:
+		pontos.append(Vector2.from_angle(TAU * (k + 0.5) / 4) * 6.0)
+	testar.call_deferred()
+
+func conferir(ok: bool, nome: String) -> void:
+	print(nome, " ", ok)
+	sucesso = sucesso and ok
+
+func testar() -> void:
+	seed(26)
+	Avora.agrupar_passos = false
+	var pedidos := OS.get_cmdline_user_args()
+	for caso in ["parado", "roda", "regiao", "clique", "menu", "terreno", "plantada", "igual_ao_save", "ladeira"]:
+		if pedidos.is_empty() or caso in pedidos:
+			await call(caso)
+	print("TUDO OK" if sucesso else "FALHOU")
+	quit(0 if sucesso else 1)
+
+func nova(caminho := ""):
+	jogo = preload("res://partida.tscn").instantiate()
+	jogo.caminho = caminho if caminho else "user://semente-%d.save" % Time.get_ticks_usec()
+	root.add_child(jogo)
+	jogo.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	jogo.abrir()
+	jogo.comecar()
+	var v = jogo.vila
+	v.set_physics_process(false)
+	v.som.button_pressed = true
+	return v
+
+func fechar() -> void:
+	if FileAccess.file_exists(jogo.caminho):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(jogo.caminho))
+	jogo.free()
+
+func plano(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z)
+
+func andar(v, segundos: float, passo := DT) -> void:
+	for i in int(segundos / passo):
+		v._physics_process(passo)
+
+func tecla(v, qual: Key) -> void:
+	var e := InputEventKey.new()
+	e.keycode = qual
+	e.pressed = true
+	v._unhandled_input(e)
+
+func botao(v, onde: Vector2, apertado: bool, qual := MOUSE_BUTTON_LEFT) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = qual
+	e.pressed = apertado
+	e.position = onde
+	v._unhandled_input(e)
+
+func mexer(v, onde: Vector2, mascara := 0, quanto := Vector2.ZERO) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = onde
+	e.relative = quanto
+	e.button_mask = mascara
+	v._unhandled_input(e)
+
+func na_tela(v, p: Vector2) -> Vector2:
+	return v.camera.unproject_position(v.solo_em(Vector3(p.x, 0, p.y)))
+
+# --- Esperando -----------------------------------------------------------------------------------------
+
+func foto(v) -> Array:
+	return [v.ciclo.hora, v.ciclo.simulado, v.ciclo.dias, v.rotinas.fe, v.rotinas.relogio, v.deus.alinhamento, v.lume, v.brasa, v.construcao.obras.size(),
+		v.lenha.pilhas.size(), v.rotinas.reservas.values(), v.rotinas.moradores.map(func(m): return [m.corpo.position, m.estado, m.cansaco if "cansaco" in m else 0, v.familias.idade(m)]),
+		v.tutu.corpo.position, v.essencia.v.deus.dados()]
+
+func parado() -> void:
+	var v = await nova()
+	conferir(v.esperando and v.montada and not v.desejos.colocada and v.calcada == null, "Partida nova espera a semente, sem praça nem árvore")
+	conferir(v.lenha.pilhas.is_empty() and v.rotinas.moradores.size() == 16, "Sem pilhas ainda, com os 16 moradores")
+	andar(v, 1)
+	var antes := foto(v)
+	# Um dia inteiro de relógio de verdade, tentando de tudo.
+	for k in 40:
+		andar(v, 30, 0.1)
+		for qual in [KEY_SPACE, KEY_EQUAL, KEY_B, KEY_M, KEY_L, KEY_V, KEY_2, KEY_3, KEY_4, KEY_ESCAPE]:
+			tecla(v, qual)
+		if jogo.menu.visible:
+			jogo.menu.fechar()
+			v.set_physics_process(false)
+	conferir(foto(v) == antes, "Vinte minutos de espera e nada andou: hora, fome, fé, idade, gente e Tutu")
+	conferir(v.esperando and v.segurado == v.semente.no and is_instance_valid(v.semente.no), "A semente continua na mão")
+	conferir(v.ritmo == 1 and not v.livro.aberto() and not v.construcao.catalogo.aberto() and v.construcao.tipo == "", "Nenhum atalho da vila vale antes de plantar")
+	conferir(not v.get_node("BarraPrincipal").visible and not v.relogio.visible and v.construcao.aviso.visible, "Barra e relógio escondidos, com o recado do que fazer")
+	conferir(tr("OBJ_PLANTAR") in v.objetivos(), "O Lume pede pra plantar")
+	jogo.salvar()
+	for i in 2000:
+		jogo._physics_process(DT)
+	conferir(not FileAccess.file_exists(jogo.caminho) and not jogo.salvar_espaco(1) and not jogo.progresso_sem_salvar(), "Nada é gravado antes de plantar")
+	v.semente.plantar(Praca.REGIAO.centro)
+	conferir(not v.esperando and FileAccess.file_exists(jogo.caminho) and not Arquivo.ler(jogo.caminho).is_empty(), "Plantou, gravou na hora")
+	conferir(v.get_node("BarraPrincipal").visible and v.relogio.visible and v.segurado == null, "A barra e o relógio voltam, e a mão fica livre")
+	conferir(v._physics_process(0.1) == null and v.paisagem.material_chao.get_shader_parameter("aureola").w == 0.0 and v.paisagem.material_grama.get_shader_parameter("previa").z == 0.0, "A auréola e a prévia somem")
+	andar(v, 60, 0.1)
+	conferir(v.ciclo.simulado > 59.0 and v.rotinas.moradores.any(func(m): return m.estado != "espera"), "Dali em diante o mundo anda")
+	fechar()
+
+func roda() -> void:
+	var v = await nova()
+	var gente: Array = v.rotinas.moradores.map(func(m): return plano(m.corpo.position))
+	var r: Dictionary = Praca.REGIAO
+	conferir(gente.all(func(p): return p.distance_to(r.centro) > r.raio + 1.0 and p.distance_to(r.centro) < r.raio + 4.0), "Todos em volta, do lado de fora da auréola")
+	conferir(v.rotinas.moradores.all(func(m): return m.player.current_animation == "Man_Sitting" and absf(m.corpo.position.y - v.solo_em(m.corpo.position).y) < 0.02), "Sentados no chão")
+	var juntos := INF
+	var fonte := INF
+	var fontes: Array = v.rotinas.reservas.keys().map(func(n): return plano(n.position))
+	for i in gente.size():
+		for j in i:
+			juntos = minf(juntos, gente[i].distance_to(gente[j]))
+		for f in fontes:
+			fonte = minf(fonte, gente[i].distance_to(f))
+	var gato := plano(v.tutu.corpo.position)
+	var do_gato: float = (gente + fontes).map(func(p): return p.distance_to(gato)).min()
+	print("  mais juntos ", snappedf(juntos, 0.01), "  da árvore ", snappedf(fonte, 0.01), "  do Tutu ", snappedf(do_gato, 0.01))
+	conferir(juntos > 1.5 and fonte > 1.7 and do_gato > 2.5, "Ninguém em cima do outro, de árvore, de pedra nem do Tutu")
+	conferir(v.fixos[v.indice_tutu].has_point(gato), "O lugar do Tutu na grade é onde ele está")
+	fechar()
+
+# --- Onde pode --------------------------------------------------------------------------------------------
+
+func regiao() -> void:
+	var r: Dictionary = Praca.REGIAO
+	var certo := true
+	for x in range(-24, 25):
+		for z in range(-24, 25):
+			var d := Vector2(x, z)
+			certo = certo and (Semente.recusa(r.centro + d) == "") == (d.length() + Praca.RAIO_DA_NOVA <= r.raio + 0.001)
+	conferir(certo, "Verde onde a praça cabe inteira na auréola, vermelho no resto")
+	conferir(Semente.recusa(r.centro + Vector2(14, 0)) == "SEMENTE_FORA" and tr("SEMENTE_FORA") != "SEMENTE_FORA" and tr("SEMENTE_CHAO") != "SEMENTE_CHAO", "Com o motivo escrito")
+
+func clique() -> void:
+	var v = await nova()
+	andar(v, 0.2)
+	var c: Vector2 = Praca.REGIAO.centro
+	# Fora: recusa e segue esperando.
+	var fora := na_tela(v, c + Vector2(15, 6))
+	mexer(v, fora)
+	andar(v, 0.1)
+	conferir(v.semente.motivo == "SEMENTE_FORA" and v.semente.previa.visible and v.construcao.aviso.text == tr("SEMENTE_FORA"), "Fora da auréola a prévia recusa e diz por quê")
+	botao(v, fora, true)
+	botao(v, fora, false)
+	andar(v, 0.1)
+	conferir(v.esperando, "Clique fora não planta")
+	# Arrastar puxa o mapa.
+	var dentro := na_tela(v, c + Vector2(4, -3))
+	var alvo: Vector3 = v.alvo
+	botao(v, dentro, true)
+	for k in 6:
+		mexer(v, dentro + Vector2(12, 6) * k, MOUSE_BUTTON_MASK_LEFT, Vector2(12, 6))
+	botao(v, dentro + Vector2(60, 30), false)
+	andar(v, 0.1)
+	conferir(v.esperando and v.alvo.distance_to(alvo) > 1.0 and v.ancora == null, "Arrastar puxa o mapa e não planta")
+	# Girar, aproximar, perder o foco, cancelar: nada solta a semente.
+	var giro: float = v.giro
+	mexer(v, dentro, MOUSE_BUTTON_MASK_RIGHT, Vector2(40, 0))
+	botao(v, dentro, true, MOUSE_BUTTON_WHEEL_UP)
+	botao(v, dentro, true)
+	andar(v, 0.05)
+	v.foco(false)
+	v.foco(true)
+	botao(v, dentro, false)
+	v.cancelar()
+	v.cancelar(true)
+	andar(v, 0.1)
+	conferir(v.esperando and v.segurado == v.semente.no and not is_equal_approx(v.giro, giro), "Girar, aproximar, perder o foco e cancelar não plantam nem soltam")
+	tecla(v, KEY_1)
+	var onde := c + Vector2(4, -3)
+	var na_mira := na_tela(v, onde)
+	mexer(v, na_mira)
+	andar(v, 0.1)
+	conferir(v.semente.motivo == "" and v.construcao.aviso.text == tr("SEMENTE_PLANTE"), "Dentro, a prévia aceita")
+	botao(v, na_mira, true)
+	botao(v, na_mira + Vector2(2, 1), false)
+	andar(v, 0.1)
+	conferir(not v.esperando and v.cidade.praca.centro.distance_to(onde) < 0.4, "Um clique planta onde a mão está")
+	conferir(v.desejos.colocada and plano(v.desejos.no.position).is_equal_approx(v.cidade.praca.centro), "A árvore nasce no meio da praça")
+	fechar()
+
+func menu() -> void:
+	var v = await nova()
+	andar(v, 0.2)
+	jogo.abrir_menu()
+	conferir(jogo.menu.visible and v.esperando, "O menu de pausa abre com a semente na mão")
+	jogo.menu.salvar(1)
+	conferir(jogo.menu.aviso.text == tr("SEM_NADA_PRA_SALVAR"), "Salvar avisa que falta plantar")
+	jogo.menu.hide()
+	jogo.fechar_menu()
+	v.set_physics_process(false)
+	andar(v, 0.2)
+	conferir(v.esperando and v.semente.no.visible == (v.semente.ponto != null), "Fechou, continua esperando")
+	# Uma partida de verdade carregada por cima da espera, e de volta ao menu.
+	v.semente.plantar(Praca.REGIAO.centro + Vector2(5, 5))
+	var guardado: String = jogo.caminho + ".outro"
+	conferir(Arquivo.gravar(guardado, Arquivo.capturar(v)), "Grava")
+	fechar()
+	v = await nova()
+	conferir(v.esperando and jogo.carregar(guardado), "Carrega um save com a semente ainda na mão")
+	jogo.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	jogo.abrir()
+	v = jogo.vila
+	v.set_physics_process(false)
+	conferir(not v.esperando and v.desejos.colocada and v.cidade.praca.centro.is_equal_approx(Praca.REGIAO.centro + Vector2(5, 5)), "O save abre com a praça dele")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(guardado))
+	fechar()
+
+# --- Plantada em cada ponto -------------------------------------------------------------------------------
+
+# O teste de toda ilha: qualquer ponto da região tem chão firme, saída a pé, madeira e pedra perto e terreno pra crescer.
+func terreno() -> void:
+	var altura := Callable(Chao, "altura_de_fabrica")
+	var pior := 0.0
+	var cabe := true
+	for x in range(-11, 12):
+		for z in range(-11, 12):
+			if Vector2(x, z).length() > 11.0:
+				continue
+			var c: Vector2 = Praca.REGIAO.centro + Vector2(x, z)
+			cabe = cabe and Praca.cabe(c, Praca.RAIO_DA_NOVA, altura)
+			var e := Vector2(INF, -INF)
+			for k in 60:
+				var q := c + Vector2.from_angle(TAU * k / 12) * (1 + k / 12) * 1.8
+				e = Vector2(minf(e.x, altura.call(q.x, q.y)), maxf(e.y, altura.call(q.x, q.y)))
+			pior = maxf(pior, e.y - e.x)
+	print("  desnível da praça no pior ponto: ", snappedf(pior, 0.01), " m")
+	conferir(cabe, "A praça cabe em toda a região, de metro em metro")
+	for d: Vector2 in pontos:
+		var v = await nova()
+		v.semente.plantar(Praca.REGIAO.centro + d)
+		v._physics_process(0.1)
+		var c: Vector2 = v.cidade.praca.centro
+		var r = v.rotinas
+		var madeira := 0
+		var pedra := 0
+		var perto_m := INF
+		var perto_p := INF
+		for n in r.reservas:
+			var longe := plano(n.position).distance_to(c)
+			if n.scene_file_path.ends_with("/pedra.glb"):
+				pedra += int(longe < 60.0)
+				perto_p = minf(perto_p, longe)
+			else:
+				madeira += int(longe < 45.0)
+				perto_m = minf(perto_m, longe)
+		var bom := 0
+		var total := 0
+		for x in range(-40, 41, 4):
+			for z in range(-40, 41, 4):
+				var q := c + Vector2(x, z)
+				if Vector2(x, z).length() > 40.0 or v.cidade.praca.dentro(q, -4.0):
+					continue
+				total += 1
+				var alturas := PackedFloat32Array()
+				for k in 9:
+					alturas.append(v.relevo.altura_em(q.x + (k % 3 - 1) * 2.5, q.y + (k / 3 - 1) * 2.5))
+				var medida: Dictionary = Chao.classificar(alturas, 5.0)
+				bom += int(medida.faixa != "ingreme" and medida.altura > 1.9)
+		# A pé, até a beira em 12 rumos e até as fontes mais perto.
+		var saidas := 0
+		for k in 12:
+			var q := c + Vector2.from_angle(TAU * k / 12) * 36.0
+			var fim: Vector2i = r.perto(q)
+			saidas += int(not r.mapa.get_id_path(r.perto(c + Vector2.from_angle(TAU * k / 12) * 7.0), fim).is_empty())
+		print("  ", d.round(), "  árvores em 45 m ", madeira, " (", snappedf(perto_m, 0.1), ")  pedras em 60 m ", pedra, " (", snappedf(perto_p, 0.1), ")  chão bom ", 100 * bom / total, "%  saídas ", saidas)
+		conferir(madeira >= 8 and pedra >= 2 and bom * 2 > total and saidas >= 10, "Terreno pra vila crescer")
+		fechar()
+
+func plantada() -> void:
+	for d: Vector2 in pontos:
+		var v = await nova()
+		var onde: Vector2 = Praca.REGIAO.centro + d
+		v.semente.plantar(onde)
+		var p = v.cidade.praca
+		var ok: bool = p.centro.is_equal_approx(onde) and v.construcao.praca == p and v.fixos.size() == 2
+		conferir(ok and is_equal_approx(v.calcada.position.y, v.altura_da_vila) and absf(v.relevo.altura_em(onde.x, onde.y) - v.altura_da_vila) < 0.02, "%s: praça no lugar e no chão" % d.round())
+		var pilhas: Array = v.lenha.pilhas.keys()
+		var quanto := {}
+		for n in pilhas:
+			quanto[v.lenha.pilhas[n].tipo] = quanto.get(v.lenha.pilhas[n].tipo, 0) + v.lenha.pilhas[n].quantidade
+		var margens: Array = pilhas.map(func(n): return p.margem(plano(n.position)))
+		conferir(pilhas.size() == 8 and quanto == {madeira = 60, pedra = 16, trigo = 100} and margens.min() > 1.5 and margens.max() < 5.0, "  O kit inteiro, colado na praça")
+		var fontes: Array = v.rotinas.reservas.keys()
+		conferir(fontes.all(func(n): return p.margem(plano(n.position)) > 1.4 and pilhas.all(func(k): return plano(k.position).distance_to(plano(n.position)) > 1.5)), "  Nenhuma árvore ou pedra na praça nem nas pilhas")
+		v._physics_process(0.1)
+		var r = v.rotinas
+		conferir(r.moradores.all(func(m): return r.ligado_a_praca(plano(m.corpo.position)) or not r.calcular_rota(m.corpo.position, Vector3(onde.x, 0, onde.y + 7.0), "voltar", 0.0).is_empty()), "  Todo mundo chega na praça a pé")
+		fechar()
+
+# Plantar na ilha montada tem de dar o mesmo que abrir um save com a praça ali.
+func igual_ao_save() -> void:
+	for d: Vector2 in [Vector2.ZERO, Vector2(11, 0), Vector2(-7, -8)]:
+		var v = await nova()
+		v.semente.plantar(Praca.REGIAO.centro + d)
+		v.rotinas.preparar_mapa()
+		var caminho := "user://semente-igual-%d.save" % Time.get_ticks_usec()
+		conferir(Arquivo.gravar(caminho, Arquivo.capturar(v)) and not Arquivo.ler(caminho).is_empty(), "%s: grava e lê" % d)
+		var antes := retrato(v)
+		fechar()
+		v = await nova(caminho)
+		v.rotinas.preparar_mapa()
+		var depois := retrato(v)
+		for chave in antes:
+			conferir(antes[chave] == depois[chave], "  %s igual ao save aberto" % chave)
+		fechar()
+
+func retrato(v) -> Dictionary:
+	var r = v.rotinas
+	var grade := PackedFloat32Array()
+	var gato := PackedByteArray()
+	var grama := PackedByteArray()
+	for x in range(-60, 73):
+		for z in range(-42, 91):
+			var id := Vector2i(x, z)
+			grade.append(-1.0 if r.mapa.is_point_solid(id) else r.mapa.get_point_weight_scale(id))
+			gato.append(int(v.tutu.mapa.is_point_solid(id)))
+			grama.append(int(v.paisagem.tem_grama(Vector2(id))))
+	return {
+		praca = v.cidade.praca.dados(), altura = v.altura_da_vila, calcada = [v.calcada.position, v.calcada.rotation], arvore = [v.desejos.no.position, v.desejos.no.rotation],
+		lotes = v.fixos.map(func(f): return [f.position.snapped(Vector2.ONE * 0.001), f.size.snapped(Vector2.ONE * 0.001)]),
+		grade = grade, grade_do_tutu = gato, celulas = r.celulas_praca, assentos = r.assentos_da_praca(), grama = grama, chao = v.relevo.salvar().alturas,
+		patio = v.patio_da_vila(), kit = v.lenha.pilhas.keys().map(func(n): return [n.position.snapped(Vector3.ONE * 0.01), v.lenha.pilhas[n].quantidade, n.get_meta("kit", false)]),
+	}
+
+# A ilha 1 é plana na região inteira. O corte redondo é pras próximas: num chão torto, a praça fica plana e a borda sobe
+# menos que os 25° que a estrada aceita.
+func ladeira() -> void:
+	var altura := Callable(Chao, "altura_de_fabrica")
+	var achou := Vector2.INF
+	var maior := 0.0
+	# O lugar mais torto em que a praça ainda cabe, fora de penhasco e de água.
+	for x in range(-90, 91, 3):
+		for z in range(-90, 91, 3):
+			var c := Vector2(x, z)
+			if not Praca.cabe(c, Praca.RAIO_DA_NOVA, altura):
+				continue
+			var e := Vector2(INF, -INF)
+			for k in 60:
+				var y: float = altura.call(c.x + cos(TAU * k / 12) * 1.8 * (1 + k / 12), c.y + sin(TAU * k / 12) * 1.8 * (1 + k / 12))
+				e = Vector2(minf(e.x, y), maxf(e.y, y))
+			if e.y - e.x > maior and mais_ingreme(c, altura) < 20.0:
+				maior = e.y - e.x
+				achou = c
+	var v = await nova()
+	v.semente.plantar(achou)
+	var p = v.cidade.praca
+	var plana := 0.0
+	for k in 72:
+		for i in 19:
+			var q: Vector2 = achou + Vector2.from_angle(TAU * k / 72) * i * 0.5
+			plana = maxf(plana, absf(v.relevo.altura_em(q.x, q.y) - v.altura_da_vila))
+	var sobe := mais_ingreme(achou, v.relevo.altura_em)
+	print("  em ", achou, ": desnível de ", snappedf(maior, 0.01), " m; borda até ", snappedf(sobe, 0.1), "° (antes, ", snappedf(mais_ingreme(achou, altura), 0.1), "°)")
+	conferir(plana < 0.02, "A praça fica plana")
+	conferir(maior > 0.8 and sobe < 25.0, "Num chão torto, a estrada ainda sobe a borda")
+	conferir(p.nivel() == v.altura_da_vila, "A altura sai do lugar, sem ir no save")
+	fechar()
+
+# A subida mais forte em volta da praça, na média de 3 m, como a estrada mede.
+func mais_ingreme(c: Vector2, altura: Callable) -> float:
+	var pior := 0.0
+	for k in 36:
+		var u := Vector2.from_angle(TAU * k / 36)
+		for i in range(9, 17):
+			var a := c + u * i
+			var b := c + u * (i + 3)
+			pior = maxf(pior, absf(altura.call(b.x, b.y) - altura.call(a.x, a.y)) / 3.0)
+	return rad_to_deg(atan(pior))

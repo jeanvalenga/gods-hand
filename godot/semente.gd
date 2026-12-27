@@ -207,6 +207,7 @@ func plantar(onde: Vector2) -> void:
 		m.esperar()
 	v.tutu.animacao.posar("")
 	v.tutu.corpo.position.y += DESCE_O_TUTU
+	v.fixos[v.indice_tutu] = Rect2(v.rotinas.plano(v.tutu.corpo.position), Vector2.ZERO).grow(v.tutu.RAIO)
 	v.som.tocar("vitoria")
 	surgir()
 	v.plantou.emit()
