@@ -206,25 +206,30 @@ static func aproximar(m, alcance: float) -> void:
 
 # A rota de todo mundo que vem do mesmo lado acaba na mesma célula em volta do templo, e eles rezavam um dentro do outro.
 # Quem chega dá uns passos até o primeiro lugar vago dos lados e só então reza.
-const LUGARES_DA_REZA := 14
+const LUGARES_DA_REZA := 21
+const ENTRE_QUEM_REZA := 0.95
+
+# Sete por fila, a de trás no vão da frente.
+static func lugar_da_reza(k: int) -> Vector3:
+	var fila := k / 7
+	var passos := ceili(k % 7 / 2.0) + 0.5 * (fila % 2)
+	return Vector3(passos * 4.2 * (1.0 if k % 2 == 0 else -1.0), 0, -0.15 * passos * passos - 3.6 * fila)
 
 static func rezar(m, gente: Array) -> void:
-	var usados := {}
-	for o in gente:
-		if o != m and o.estado == "rezar" and o.corpo.position.distance_squared_to(m.corpo.position) < 1.0:
-			usados[o.lugar_da_reza] = true
+	var usados: Array = gente.filter(func(o): return o != m and o.estado == "rezar").map(func(o): return o.corpo.transform * Vector3(o.lado_alvo, 0, o.avanco_alvo))
 	m.lugar_da_reza = 0
-	while usados.has(m.lugar_da_reza) and m.lugar_da_reza < LUGARES_DA_REZA:
+	while m.lugar_da_reza < LUGARES_DA_REZA:
+		var onde: Vector3 = m.corpo.transform * lugar_da_reza(m.lugar_da_reza)
+		if not usados.any(func(p): return Vector2(p.x - onde.x, p.z - onde.z).length() < ENTRE_QUEM_REZA):
+			break
 		m.lugar_da_reza += 1
 	if m.lugar_da_reza == 0:
 		trabalhar(m, 0.0, 1.0)
 		return
-	# Sete por fila, a de trás no vão da frente.
-	var fila: int = m.lugar_da_reza / 7
-	var passos := ceili(m.lugar_da_reza % 7 / 2.0) + 0.5 * fila
+	var onde := lugar_da_reza(m.lugar_da_reza)
 	m.animar("Man_Walk")
-	m.lado_alvo = passos * 3.4 * (1.0 if m.lugar_da_reza % 2 == 0 else -1.0)
-	m.avanco_alvo = -0.15 * passos * passos - 3.6 * fila
+	m.lado_alvo = onde.x
+	m.avanco_alvo = onde.z
 	m.giro_alvo = atan2(m.lado_alvo, m.avanco_alvo)
 	m.fora_do_lugar = true
 
@@ -244,10 +249,18 @@ static func voltar_pro_lugar(m, ja := false) -> void:
 		acomodar(m, INF)
 
 static func acomodar(m, dt: float) -> void:
+	# Quase sempre já está no lugar.
+	if m.giro_visual == m.giro_alvo and m.lado == m.lado_alvo and m.avanco == m.avanco_alvo and m.giro_alvo + m.lado_alvo + m.avanco_alvo != 0.0:
+		return
 	m.giro_visual = rotate_toward(m.giro_visual, m.giro_alvo, 7.0 * dt) if is_finite(dt) else m.giro_alvo
 	var onde := Vector2(m.lado, m.avanco).move_toward(Vector2(m.lado_alvo, m.avanco_alvo), 4.0 * dt) if is_finite(dt) else Vector2(m.lado_alvo, m.avanco_alvo)
-	m.lado = onde.x
-	m.avanco = onde.y
+	# O Vector2 guarda menos casas: sem isto o lugar nunca bate com o alvo.
+	if onde.is_equal_approx(Vector2(m.lado_alvo, m.avanco_alvo)):
+		m.lado = m.lado_alvo
+		m.avanco = m.avanco_alvo
+	else:
+		m.lado = onde.x
+		m.avanco = onde.y
 	m.fora_do_lugar = m.giro_visual != 0.0 or onde != Vector2.ZERO or m.giro_alvo != 0.0 or m.avanco_alvo != 0.0 or m.lado_alvo != 0.0
 	m.desvio = Transform3D(Basis(Vector3.UP, m.giro_visual), Vector3(onde.x, 0, onde.y))
 	m.figura.transform = m.desvio

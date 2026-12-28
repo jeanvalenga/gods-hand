@@ -9,6 +9,8 @@ const TAXA = 16
 const DISTANCIA = 40.0
 const SETOR = 20.0
 var clipes := {}
+# De cada clipe, a ordem dele em CLIPES.
+var numero := {}
 var malhas := {}
 var lotes := {}
 var material := ShaderMaterial.new()
@@ -40,6 +42,7 @@ func preparar(vila) -> void:
 	for nome in CLIPES:
 		var n := ceili(player.get_animation(nome).length * TAXA)
 		clipes[nome] = Vector2i(linhas, n)
+		numero[nome] = numero.size()
 		linhas += n + 1 # Repetir a primeira pose no fim para interpolar sem misturar clipes.
 	var poses := Image.create_empty(3 * (osso_chapeu + 3), linhas, false, Image.FORMAT_RGBAF)
 	for nome in CLIPES:
@@ -313,11 +316,11 @@ func atualizar(vila, dt: float) -> void:
 			vila.add_child(no)
 		var desenho := interpolar(m, corpo.transform, dt)
 		if m.carregando:
-			m.pacote.transform = corpo.transform.affine_inverse() * desenho
+			m.pacote.transform = corpo.transform.affine_inverse() * desenho if m.restante_visual > 0.0 else Transform3D.IDENTITY
 		if m.fora_do_lugar:
 			desenho = desenho * m.desvio
 		lote.posicoes.append(desenho)
-		var clipe := CLIPES.find(player.current_animation)
+		var clipe: int = numero[player.current_animation]
 		lote.fila.append(dados(quadro, m.cores, m.mulher, clipe))
 		var ferramenta: Lote = ferramentas.get(player.current_animation)
 		if ferramenta:

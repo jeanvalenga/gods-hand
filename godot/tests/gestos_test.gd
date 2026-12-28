@@ -259,8 +259,10 @@ func reza() -> void:
 	for m in v.rotinas.moradores:
 		m.esperar()
 		Gestos.voltar_pro_lugar(m, true)
+	var centro: Vector3 = dez[0].corpo.position
 	for m in dez:
-		m.corpo.position = dez[0].corpo.position
+		m.corpo.position = centro + Vector3(dez.find(m) % 2, 0, 0) * 0.9
+		m.corpo.rotation = Vector3.ZERO
 		m.estado = "rezar"
 		m.tempo = 99.0
 		Gestos.rezar(m, dez)
@@ -271,8 +273,8 @@ func reza() -> void:
 	var separados := true
 	for i in 10:
 		for j in i:
-			separados = separados and dez[i].desvio.origin.distance_to(dez[j].desvio.origin) > 2.5
-	conferir(separados and dez.all(func(m): return m.armado and m.giro_visual == 0.0 and m.corpo.position == dez[0].corpo.position), "Dez no mesmo lugar rezam lado a lado, e a simulação não muda")
+			separados = separados and (dez[i].corpo.transform * dez[i].desvio.origin).distance_to(dez[j].corpo.transform * dez[j].desvio.origin) > 0.7
+	conferir(separados and dez.all(func(m): return m.armado and m.giro_visual == 0.0 and absf(m.corpo.position.x - centro.x) < 1.0), "Dez em duas células vizinhas rezam lado a lado, e a simulação não muda")
 	await fim(v)
 
 func folga() -> void:
