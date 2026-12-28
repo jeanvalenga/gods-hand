@@ -38,7 +38,7 @@ Estrada,Estrada de terra
 Estrada de ladrilho,Estrada de ladrilho
 Chuva,Chuva
 Fogo,Fogo
-PRECO_PREDIO,%d madeira • %d pedra
+PRECO_PREDIO,"%d madeira • %d pedra   •   roda, Q ou E giram"
 ESC_CANCELA,Esc cancela
 DICA_ESTRADA_COMECAR,Clique numa rua ou na praça para começar
 DICA_ESTRADA_PUXAR,Leve a mão pra fora da praça
