@@ -296,6 +296,8 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 **Rodada de limpeza feita em 27 dez** ([histórico](historico.md)): 13 corrigidos, os mapas 1 a 4 apagados e os itens sem código fechados com o motivo. O resto espera o balanceamento.
 
+- [ ] 🟡 **Reza sobreposta com mais de 21 no mesmo templo** (GPTÉCO, revisão da 934f6bf, 28 dez, `gestos.gd:234-254`): acabadas as 21 vagas de `lugar_da_reza`, os seguintes recebem a mesma posição. Visto com 100 moradores e 28 rezando juntos num templo. Sugestão dele: criar fileiras conforme a demanda e guardar a posição escolhida.
+- [ ] 🟡 **Grávida com a carga no colo** (GPTÉCO, revisão da 934f6bf, 28 dez, `gestos.gd:308` e `familias.gd:270`): a restrição vale ao pegar a carga; quem engravida já carregando segue com `Colo_Andando`. Sugestão dele: rever o jeito de carregar quando a gravidez começa.
 - [ ] 🟡 **Pedreiro atravessa a quina do prédio em frente à Pedreira** (GPTÉCO, revisão da 81946b1, 28 dez, `pedreiras.gd:52-98`): com um celeiro a 0,55 m da boca, deslocado 1 m pro lado, a entrada penetra até 60 cm na caixa dele e a saída até 35 cm. Os quatro entregam normalmente; só visual. Correção: a ligação entre a célula livre (`acesso`) e a boca precisa considerar o obstáculo no meio.
 - [ ] 🔵 **Ordem das reformas simultâneas não vai no save** (GPTÉCO, revisão da 41a219e, 28 dez): duas casas em reforma podem trocar de prioridade ao abrir. O andamento e o material de cada uma ficam certos.
 - [x] 🟡 **Rua atrás da copa pegava o clique de arrastar o mapa com a câmera baixa** (GPTÉCO, revisão da f466dc6, 27 dez, `construcao.sob_o_clique`). **Corrigido em 27 dez, rodada de limpeza:** caso na `semente_test` com a rua já pronta.
