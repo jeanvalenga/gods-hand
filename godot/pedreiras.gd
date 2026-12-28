@@ -8,7 +8,8 @@ extends RefCounted
 const Modelo = preload("res://pedreira_modelo.gd")
 const Gestos = preload("res://gestos.gd")
 const TIPO := "Pedreira"
-const VAGAS := 4
+# Só na simulação (ideias/31): 8 com a Pedreira nível 2. Os quatro postos do desenho servem pra dois cada um.
+static var VAGAS := 4
 const RECURSO := "pedra"
 # Segundos de trabalho por bloco (na pedra solta são 2) e blocos por viagem. Ritmo do Jean (26 dez): com quatro, uns 20 por
 # dia, menos de meio armazém. Leva um de cada vez: a noite e a fome não acham ninguém com horas de trabalho nas costas.
@@ -45,13 +46,13 @@ func no_mundo(n: Node3D, q: Vector2) -> Vector2:
 	return v.rotinas.plano(n.to_global(Vector3(q.x, 0, q.y)))
 
 func posto(n: Node3D, vaga: int) -> Vector2:
-	return no_mundo(n, Modelo.posto(vaga))
+	return no_mundo(n, Modelo.posto(vaga % 4))
 
 # A grade fecha a caixa inteira em volta do prédio girado: a rota vai até a célula livre em frente à boca, e o pátio se anda
 # pelo caminho do desenho (encostar e sair_do_patio).
 func acesso(n: Node3D, vaga: int) -> Vector3:
 	var lote: Rect2 = locais[n].lote
-	var p := no_mundo(n, Modelo.entrada(vaga)[0])
+	var p := no_mundo(n, Modelo.entrada(vaga % 4)[0])
 	var fora := no_mundo(n, Vector2(0, 0.1)) - no_mundo(n, Vector2.ZERO)
 	while lote.has_point(p):
 		p += fora
@@ -61,7 +62,7 @@ func acesso(n: Node3D, vaga: int) -> Vector3:
 
 # Chegou em frente à boca (rotinas.andar): entra pelo pátio até o posto dele e começa.
 func encostar(m) -> void:
-	m.caminho = PackedVector2Array(Array(Modelo.entrada(m.posto)).map(func(q): return no_mundo(m.fonte, q)))
+	m.caminho = PackedVector2Array(Array(Modelo.entrada(m.posto % 4)).map(func(q): return no_mundo(m.fonte, q)))
 	m.ultimo_ponto = v.rotinas.plano(m.corpo.position)
 	m.estado = "encostar"
 	# Conta de trava começa de novo: a rota acabou de chegar em zero e nenhum avanço contaria.
@@ -79,7 +80,7 @@ func dentro(p: Vector3) -> Node3D:
 func vaga_perto(n: Node3D, p: Vector3) -> int:
 	var q: Vector3 = n.to_local(p)
 	var xis: Array = Modelo.EIXOS if q.z > Modelo.LEQUE else Modelo.POSTOS.map(func(c): return c.x)
-	return range(VAGAS).reduce(func(a, b): return b if absf(xis[b] - q.x) < absf(xis[a] - q.x) else a)
+	return range(4).reduce(func(a, b): return b if absf(xis[b] - q.x) < absf(xis[a] - q.x) else a)
 
 # Quem está no pátio parte da boca, seja qual for o destino: a rota é calculada de lá (rotinas.calcular_rota)...
 func origem(p: Vector3) -> Vector3:
@@ -116,7 +117,7 @@ func comecar(m, tempo := SEGUNDOS) -> void:
 # Quando a picareta encosta no corte, pó e lascas, só perto da câmera: de longe não se vê.
 func bater(m, distancia2: float) -> void:
 	if distancia2 < GOLPE_ATE * GOLPE_ATE and Gestos.bateu(m):
-		Modelo.golpe(m.fonte, m.posto, v.milagres.efeitos)
+		Modelo.golpe(m.fonte, m.posto % 4, v.milagres.efeitos)
 
 # Um bloco pronto: vai pras costas de quem cortou, e a grua sobe o dela.
 func bloco(m) -> void:

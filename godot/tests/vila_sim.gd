@@ -1,7 +1,7 @@
 extends "res://tests/animo_sim.gd"
 # Uma vila pronta, parada, melhorando casa inicial pra confortável (ideias/31).
 # VILA=/caminho/copia.save abre um save; sem isso, monta GENTE moradores como cidade_sim. MELHORAR=25 casas; FRENTES=3 ao mesmo tempo.
-# PEDRA_CASA=6 pedra de cada melhoria. SEGUNDOS=120 por bloco na Pedreira, BLOCOS=1 por viagem. Os números de lenha e ofício são os de lenha_medidas.gd.
+# PEDRA_CASA=6 pedra de cada melhoria. SEGUNDOS=120 por bloco na Pedreira, BLOCOS=1 por viagem, VAGAS=4. Os números de lenha e ofício são os de lenha_medidas.gd.
 # SOLTAS=0 tira as pedras soltas da ilha antes de começar. ESTOQUE=pedra guardada no começo.
 const Cidade = preload("res://tests/cidade_sim.gd")
 const Pedreiras = preload("res://pedreiras.gd")
@@ -20,7 +20,7 @@ func niveis(v) -> Dictionary:
 func resumo(v) -> Dictionary:
 	return {pop = v.rotinas.moradores.size(), gente = v.familias.contar(), oficios = v.oficios.contar(), sem_casa = v.rotinas.sem_casa().size(), casas = niveis(v), obras = v.construcao.obras.map(func(o): return o.tipo + (":" + o.reforma if o.has("reforma") else "")),
 		madeira = v.armazens.total("madeira"), pedra = v.armazens.total("pedra"), limite = v.armazens.locais.values().map(func(l): return [l.madeira.limite, l.pedra.limite]), soltas = pedras(v), arvores = [v.mata.arvores().size() - v.mata.mudas.size(), v.mata.mudas.size()],
-		comida = v.celeiros.total(), campos = v.campos.lista.size(), pedreiras = v.pedreiras.locais.size(), predios = contar_predios(v), minuto = v.ciclo.simulado / 60.0, dia = v.ciclo.dias, hora = v.ciclo.hora, bem = v.animo.bem, tutu = v.deus.bondade_tutu, conhecimentos = v.deus.conhecimentos}
+		comida = v.celeiros.total(), campos = v.campos.lista.size(), pedreiras = v.pedreiras.locais.size(), predios = contar_predios(v), minuto = v.ciclo.simulado / 60.0, dia = v.ciclo.dias, hora = v.ciclo.hora, bem = v.animo.bem, tutu = v.deus.bondade_tutu, automatico = v.cidade.automatico, conhecimentos = v.deus.conhecimentos}
 
 func contar_predios(v) -> Dictionary:
 	var d := {}
@@ -58,6 +58,11 @@ func executar() -> void:
 		return
 	Pedreiras.SEGUNDOS = medidas.numero("SEGUNDOS", 120.0)
 	Pedreiras.CARGA = int(medidas.numero("BLOCOS", 1))
+	Pedreiras.VAGAS = int(medidas.numero("VAGAS", 4))
+	# Número fixo de um ofício: o automático da vila para de mexer nele.
+	for par in [["LENHADORES", "lenhador"], ["PEDREIROS", "pedreiro"]]:
+		if OS.get_environment(par[0]) != "" and v.oficios.automatico.liberado():
+			v.cidade.automatico.metas[par[1]] = 0
 	if medidas.numero("SOLTAS", 1.0) == 0.0:
 		for n in r.reservas.keys():
 			if n.scene_file_path.ends_with("/pedra.glb"):
