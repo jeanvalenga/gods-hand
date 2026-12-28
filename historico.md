@@ -18,7 +18,7 @@ O Jean jogou uma partida nova e mandou prints e pedidos. O save dele (135 morado
 
 **Reprodutor em 30% na vila do Jean** (30 min, sem o jogador mexer em nada, com campos pra 120): de 135 a 191 moradores, contra 167 em 0%. Comida guardada de 10 pra 5,8 min, nenhum segundo de fome.
 
-**CPU com 300 moradores**, na nuvem: 4,1 ms por passo antes e depois; alisar todas as rotas custa 0,05 ms.
+**CPU com 300 moradores**, na nuvem: 4,1 ms por passo antes e depois; alisar todas as rotas custa 0,05 ms. Vitória no mesmo tempo da main (46,4 min no `equilibrio_test`).
 
 ## Obra com o material que chegou (28 dez)
 
