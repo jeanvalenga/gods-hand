@@ -602,6 +602,7 @@ Ao ativar a economia, testar a primeira oficina sem exigir tábuas que só ela p
 - [ ] **9.8 · Guerras.** Integrar defesa, recrutamento, cerco e poderes aprovados às cidades da campanha. Testar a conclusão de uma ilha por força e por admiração em partidas separadas.
 
 ## Fora das fases
+- **Animações ambientais:** nessa rodada o GPTÉCO faz a peça do fole da forja da Casa de Ofícios, com as faíscas e o movimento (28 dez). Até lá, a forja fica sem.
 - Casas/telhados/paredes mais caprichados. (O dia e a noite entraram na Fase 3, com o ciclo de 20 min decidido em 22 dez.)
 - A ideia das duas ruas de 17 dez entrou no planejamento da 2.3.
 - Pedidos do Jean na checklist de 18 dez, sem prioridade agora: refazer a praça inteira no visual; aba de compras no HUD, prevista para chegar com o Livro da Criação; música de fundo; fogo queimando coisas de verdade (árvores, casas, mato); aldeão atingido pelo milagre do fogo pega fogo ou morre, quando existir o sistema de morte.

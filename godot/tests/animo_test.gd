@@ -204,6 +204,19 @@ func mao(v, a) -> void:
 	a.correr_da_mao(0.1)
 	conferir(m.estado == "espera" and a.susto_em(onde) == 0.0, "Mão escondida não assusta")
 	v.mao.mao.visible = true
+	# O alcance é redondo (GPTÉCO, 28 dez): 3,39 m na diagonal são 2,4 em cada eixo.
+	v.mao.ponto = onde + Vector3(1, 0, 1).normalized() * 3.39
+	a.olhada = 0.0
+	a.correr_da_mao(0.1)
+	conferir(m.estado == "espera", "A 3,39 m na diagonal não corre")
+	v.mao.ponto = onde + Vector3(1, 0, 1).normalized() * 2.4
+	a.olhada = 0.0
+	a.correr_da_mao(0.1)
+	conferir(m.estado == "fugir", "A 2,4 m na diagonal corre")
+	m.esperar()
+	m.corre_em = 0.0
+	m.corpo.position = onde
+	v.mao.ponto = onde + Vector3(1, 0, 0)
 	a.olhada = 0.0
 	a.correr_da_mao(0.1)
 	conferir(m.estado == "fugir", "Com medo 90, quem está à toa corre")

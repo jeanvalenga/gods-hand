@@ -170,7 +170,7 @@ func correr_da_mao(dt: float) -> void:
 		return
 	var mao := Vector2(v.mao.ponto.x, v.mao.ponto.z)
 	for m in v.rotinas.moradores:
-		if absf(m.corpo.position.x - mao.x) < CORRE_A and absf(m.corpo.position.z - mao.y) < CORRE_A and m.corpo.visible and v.rotinas.relogio >= m.corre_em \
+		if Vector2(m.corpo.position.x, m.corpo.position.z).distance_squared_to(mao) < CORRE_A * CORRE_A and m.corpo.visible and v.rotinas.relogio >= m.corre_em \
 				and v.rotinas.correr_da_mao(m, mao):
 			m.corre_em = v.rotinas.relogio + CORRE_DE_NOVO
 
