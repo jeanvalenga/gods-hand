@@ -214,13 +214,17 @@ func testar_meia_precisao(grupo) -> void:
 	var cores_ok := true
 	var canal_unico_falha := false
 	for cores in maximo + 1:
-		var c: Color = grupo.dados(0.0, cores)
-		cores_ok = cores_ok and (int(meia(c.g) + 0.5) | (int(meia(c.b) + 0.5) << 6)) == cores
+		# O clipe vai no mesmo canal que as primeiras cores (gestos do trabalho): o último é o pior caso.
+		for clipe in [0, grupo.MAX_CLIPES - 1]:
+			var c: Color = grupo.dados(0.0, cores, true, clipe)
+			var junto := int(meia(c.g) + 0.5)
+			cores_ok = cores_ok and ((junto & 63) | (int(meia(c.b) + 0.5) << 6)) == cores and junto >> 6 == clipe
 		canal_unico_falha = canal_unico_falha or int(meia(cores) + 0.5) != cores
 	conferir(cores_ok and canal_unico_falha, "Cores do lote resistem à meia precisão (até %d; num canal só falhavam)" % maximo)
 	var quadros_ok := true
 	for trecho: Vector2i in grupo.clipes.values():
 		for i in 400:
-			var q: float = meia(grupo.dados(trecho.x + trecho.y * i / 400.0, 0).r)
-			quadros_ok = quadros_ok and q >= trecho.x and q <= trecho.x + trecho.y and absf(q - (trecho.x + trecho.y * i / 400.0)) <= 0.25
+			# Contado do começo do clipe.
+			var q: float = meia(grupo.dados(trecho.y * i / 400.0, 0).r)
+			quadros_ok = quadros_ok and q >= 0.0 and q <= trecho.y and absf(q - trecho.y * i / 400.0) <= 0.13
 	conferir(quadros_ok, "Quadro fracionário fica no próprio clipe em meia precisão")

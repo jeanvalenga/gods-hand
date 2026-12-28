@@ -2,6 +2,23 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Gestos do trabalho, parte 1 (28 dez)
+
+Pedido do Jean: "os npc só tem 1 animação pra tudo, que é bater palma". Obra (5), árvore (3), pedra (3) e, de quebra, o pilão da estrada. No ramo `gestos`.
+
+| 300 aldeões trabalhando ao mesmo tempo (nuvem, sem placa) | Antes | Depois |
+|---|---|---|
+| Todos na frente da câmera: rotina, por passo | 3,2 ms | 3,6 ms |
+| Todos na frente: animação e esqueletos, por quadro | 5,5 ms | 6,3 ms |
+| Todos na frente: chamadas de desenho e triângulos | 4.441 e 1,60 mi | 5.462 e 1,64 mi |
+| Todos longe, no lote: rotina e lote, por passo | 1,2 e 0,9 ms | 1,3 e 1,2 ms |
+| Todos longe: chamadas de desenho e triângulos | 552 e 1,36 mi | 556 e 1,37 mi |
+
+- **Simulação igual:** `equilibrio_test` nas sementes 17 e 42 dá a mesma saída da main, linha por linha.
+- **Trocado em relação à lista:** a tábua no ombro virou tábua erguida com as duas mãos, porque quem constrói fica parado no posto; o ombro fica pra parte de carregar.
+- **De cima, a copa tapa o lenhador.** Ele corta a 1,1 a 1,5 m do tronco, e a copa tem uns 2 m de raio. Já era assim com a palma; aparece de lado.
+- **Alcance:** a distância até o tronco e a pedra muda de um pro outro (a rota acaba na célula mais perto), então a lâmina às vezes para um palmo antes ou entra um pouco.
+
 ## Rodada da família (27 dez)
 
 Regras no [planejamento](planejamento.md#rodada-da-família-27-dez). Jogador automático, partida nova, 9 sementes, 90 min. "Só os números" é sem a regra de um casal por casa.

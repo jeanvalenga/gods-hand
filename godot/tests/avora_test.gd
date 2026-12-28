@@ -1,6 +1,7 @@
 extends SceneTree
 const Pronta = preload("res://vila_pronta.gd")
 const Escala = preload("res://escala.gd")
+const Gestos = preload("res://gestos.gd")
 
 func _initialize() -> void:
 	testar.call_deferred()
@@ -490,7 +491,7 @@ func testar_fluidez(vila) -> bool:
 	for caso in [["buscar", 1.9, 2.28, 2.66], ["passear", 1.7, 2.04, 2.38], ["fugir", 5.0, 5.0, 5.0], ["em_chamas", 5.5, 5.5, 5.5], ["templo", 1.9, 2.28, 2.66]]:
 		for k in 3:
 			resultado.velocidades = resultado.velocidades and is_equal_approx(r.velocidade_alvo(caso[0], ["", "terra", "ladrilho"][k]), caso[k + 1] * Escala.ALDEAO)
-	resultado.chegada = freou and m.velocidade == 0 and m.estado == "trabalhar" and player.current_animation == "Man_Clapping"
+	resultado.chegada = freou and m.velocidade == 0 and m.estado == "trabalhar" and Gestos.SERVICOS.arvore.has(player.current_animation)
 	# A cauda curva ao longo da malha, inclusive com o corpo parado.
 	var ponta: Vector3 = a.ponta.position
 	var inicio_orelha: Basis = a.auriculares[0].ossos.get_bone_global_pose(2).basis
@@ -666,7 +667,7 @@ func testar_rotinas(vila) -> bool:
 			saldo += n
 		for m in r.moradores:
 			var player: AnimationPlayer = m.corpo.get_node("AnimationPlayer")
-			if m.estado in ["trabalhar", "rezar", "construir"] and player.current_animation != "Man_Clapping":
+			if m.estado in ["trabalhar", "rezar", "construir"] and player.current_animation != "Man_Clapping" and not Gestos.GESTOS.has(player.current_animation):
 				return false
 			if m.estado == "entregar" and player.current_animation != "Man_Walk":
 				return false

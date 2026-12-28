@@ -3,7 +3,8 @@ extends RefCounted
 # Só a representação visual muda. O corpo original conserva seleção, carga e simulação.
 const Rotinas = preload("res://rotinas.gd")
 const Aparencia = preload("res://aparencia.gd")
-const CLIPES = ["Man_Idle", "Man_Walk", "Man_Run", "Man_Clapping", "Man_Sitting"]
+const Gestos = preload("res://gestos.gd")
+static var CLIPES: Array = ["Man_Idle", "Man_Walk", "Man_Run", "Man_Clapping", "Man_Sitting"] + Gestos.GESTOS.keys()
 const TAXA = 16
 const DISTANCIA = 40.0
 const SETOR = 20.0
@@ -14,6 +15,10 @@ var material := ShaderMaterial.new()
 var paleta := Image.create_empty(8, 14, false, Image.FORMAT_RGBA8)
 var pronto := false
 var osso_chapeu: int
+# As ferramentas de quem trabalha longe: um lote por ferramenta (com o apoio dela) pra ilha toda, na mesma pose do corpo.
+# Gestos com a mesma ferramenta e o mesmo apoio dividem o lote.
+var ferramentas := {}
+var lotes_de_ferramenta: Array[Lote] = []
 
 func preparar(vila) -> void:
 	# Amostrar uma única cópia, sem alterar o relógio de nenhum aldeão.
@@ -36,7 +41,7 @@ func preparar(vila) -> void:
 		var n := ceili(player.get_animation(nome).length * TAXA)
 		clipes[nome] = Vector2i(linhas, n)
 		linhas += n + 1 # Repetir a primeira pose no fim para interpolar sem misturar clipes.
-	var poses := Image.create_empty(3 * (osso_chapeu + 1), linhas, false, Image.FORMAT_RGBAF)
+	var poses := Image.create_empty(3 * (osso_chapeu + 3), linhas, false, Image.FORMAT_RGBAF)
 	for nome in CLIPES:
 		player.play(nome)
 		var trecho: Vector2i = clipes[nome]
@@ -45,9 +50,20 @@ func preparar(vila) -> void:
 			for i in ossos.size():
 				gravar(poses, trecho.x+k, i, local * rig.get_bone_global_pose(ossos[i]) * skin.get_bind_pose(i))
 			gravar(poses, trecho.x+k, osso_chapeu, local * rig.get_bone_global_pose(cabeca) * ajuste)
+			# A ferramenta (na mão) e o apoio (no chão, parado).
+			if Gestos.GESTOS.has(nome):
+				var mao := local * rig.get_bone_global_pose(Gestos.empunhar(rig, nome))
+				gravar(poses, trecho.x+k, osso_chapeu + 1, mao.scaled_local(Vector3.ONE / Gestos.ESCALA))
+			gravar(poses, trecho.x+k, osso_chapeu + 2, Transform3D.IDENTITY)
 		poses.blit_rect(poses, Rect2i(0, trecho.x, poses.get_width(), 1), Vector2i(0, trecho.x + trecho.y))
 	material.shader = preload("res://multidao.gdshader")
 	material.set_shader_parameter("poses", ImageTexture.create_from_image(poses))
+	var inicio := PackedInt32Array()
+	for nome in CLIPES:
+		inicio.append(clipes[nome].x)
+	inicio.resize(MAX_CLIPES)
+	material.set_shader_parameter("inicio", inicio)
+	montar_ferramentas(vila)
 	pronto = true
 	var partes := Aparencia.CORES.keys()
 	for linha in partes.size():
@@ -61,6 +77,56 @@ func preparar(vila) -> void:
 static func gravar(img: Image, y: int, i: int, t: Transform3D) -> void:
 	for j in 3:
 		img.set_pixel(3*i+j, y, Color(t.basis.x[j], t.basis.y[j], t.basis.z[j], t.origin[j]))
+
+const MAX_CLIPES := 32
+
+func montar_ferramentas(vila) -> void:
+	var iguais := {}
+	for nome in Gestos.GESTOS:
+		var chave := [Gestos.GESTOS[nome].ferramenta, Gestos.GESTOS[nome].get("apoio", "")]
+		if not iguais.has(chave):
+			iguais[chave] = Lote.new()
+			var mm: MultiMesh = iguais[chave].mm
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_custom_data = true
+			mm.mesh = malha_da_ferramenta(chave)
+			var no := MultiMeshInstance3D.new()
+			no.multimesh = mm
+			# A sombra de um martelo a mais de 40 m não aparece e dobrava a conta.
+			no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			vila.add_child(no)
+			lotes_de_ferramenta.append(iguais[chave])
+		ferramentas[nome] = iguais[chave]
+
+func malha_da_ferramenta(chave: Array) -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+	a[Mesh.ARRAY_NORMAL] = PackedVector3Array()
+	a[Mesh.ARRAY_TEX_UV] = PackedVector2Array()
+	for t in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2]:
+		a[t] = PackedFloat32Array()
+	for k in 2:
+		if chave[k] == "":
+			continue
+		var m: Gestos.Molde = Gestos.molde(chave[k])
+		a[Mesh.ARRAY_VERTEX].append_array(m.pontos)
+		a[Mesh.ARRAY_NORMAL].append_array(m.normais)
+		for cor in m.cores:
+			a[Mesh.ARRAY_TEX_UV].append(Vector2(Aparencia.Corpos.FIXO, DE_TODOS))
+			a[Mesh.ARRAY_CUSTOM0].append_array(PackedFloat32Array([osso_chapeu + 1 + k, 0, 0, 0]))
+			a[Mesh.ARRAY_CUSTOM1].append_array(PackedFloat32Array([1, 0, 0, 0]))
+			a[Mesh.ARRAY_CUSTOM2].append_array(PackedFloat32Array([cor.r * TRAMA_MEDIA, cor.g * TRAMA_MEDIA, cor.b * TRAMA_MEDIA]))
+	return fechar(a)
+
+func fechar(a: Array) -> ArrayMesh:
+	var malha := ArrayMesh.new()
+	var formato := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) \
+		| (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
+	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, formato)
+	malha.custom_aabb = AABB(Vector3(-3,-1,-3),Vector3(6,8,6))
+	malha.surface_set_material(0, material)
+	return malha
 
 # O corpo mais simples de cada tipo (corpos.gd) e o chapéu numa malha só: um lote desenha a vila misturada. UV.y diz
 # de quem é a peça e o desenho recolhe as dos outros (INSTANCE_CUSTOM.w). A criança é a mesma peça do adulto, menor.
@@ -136,14 +202,8 @@ func montar(estilo: int, rig: Skeleton3D) -> ArrayMesh:
 	arr[Mesh.ARRAY_CUSTOM1] = pesos
 	arr[Mesh.ARRAY_CUSTOM2] = cores
 	arr[Mesh.ARRAY_INDEX] = indices
-	var resultado := ArrayMesh.new()
-	var formato := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) \
-		| (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
-	resultado.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, formato)
-	resultado.custom_aabb = AABB(Vector3(-3,-1,-3),Vector3(6,8,6))
 	material.set_shader_parameter("paleta", ImageTexture.create_from_image(paleta))
-	resultado.surface_set_material(0, material)
-	return resultado
+	return fechar(arr)
 
 class Lote:
 	var mm := MultiMesh.new()
@@ -164,9 +224,10 @@ class Lote:
 
 # No Compatibility o INSTANCE_CUSTOM chega à GPU em meia precisão (16 bits): inteiros só são
 # exatos até 2048. As cores vão em dois canais de 6 bits; com um só, quem tinha a calça 4 e a
-# camisa ímpar mudava de camisa ao entrar no lote. O quadro fica abaixo de 300, com sobra de fração.
-static func dados(quadro: float, cores: int, mulher := false) -> Color:
-	return Color(quadro, cores & 63, cores >> 6, 1 if mulher else 0)
+# camisa ímpar mudava de camisa ao entrar no lote. O quadro é contado dentro do clipe, abaixo de 140, com sobra de fração;
+# qual é o clipe vai junto das cores, em 5 bits (MAX_CLIPES).
+static func dados(quadro: float, cores: int, mulher := false, clipe := 0) -> Color:
+	return Color(quadro, (cores & 63) | (clipe << 6), cores >> 6, 1 if mulher else 0)
 
 # A IA distante avança a cada três ou seis passos. Percorrer só o trecho já validado
 # pela simulação, inclusive a rotação, sem extrapolar a rota ou arrastar teleportes.
@@ -234,7 +295,7 @@ func atualizar(vila, dt: float) -> void:
 		var t := fposmod(player.current_animation_position + dt * player.speed_scale, duracao)
 		player.seek(t, false)
 		var trecho: Vector2i = clipes[player.current_animation]
-		var quadro := trecho.x + t / duracao * trecho.y
+		var quadro := t / duracao * trecho.y
 		var chave := Vector3i(floori(pos.x / SETOR), m.estilo, floori(pos.z / SETOR))
 		var lote: Lote = lotes.get(chave)
 		if lote == null:
@@ -252,6 +313,13 @@ func atualizar(vila, dt: float) -> void:
 		if m.pacote.visible:
 			m.pacote.position = corpo.to_local(desenho * Rotinas.Morador.PACOTE_LOCAL)
 		lote.posicoes.append(desenho)
-		lote.fila.append(dados(quadro, m.cores, m.mulher))
+		var clipe := CLIPES.find(player.current_animation)
+		lote.fila.append(dados(quadro, m.cores, m.mulher, clipe))
+		var ferramenta: Lote = ferramentas.get(player.current_animation)
+		if ferramenta:
+			ferramenta.posicoes.append(desenho)
+			ferramenta.fila.append(dados(quadro, 0, false, clipe))
 	for lote in lotes.values():
+		lote.enviar()
+	for lote in lotes_de_ferramenta:
 		lote.enviar()

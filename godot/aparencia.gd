@@ -9,6 +9,7 @@ const CORES = {
 }
 
 const Corpos = preload("res://corpos.gd")
+const Gestos = preload("res://gestos.gd")
 
 # 4F: o cabelo do idoso, uma cor fora do sorteio (posição 5 da paleta do cabelo).
 const GRISALHO = "b8b3a8"
@@ -156,6 +157,7 @@ static func aliviar(player: AnimationPlayer) -> void:
 		for i in range(clipe.get_track_count() - 1, -1, -1):
 			if clipe.track_get_path(i).get_concatenated_subnames().get_slice(".", 0) in SEM_USO:
 				clipe.remove_track(i)
+	Gestos.criar(player)
 
 # --- 4F · Homem, mulher, criança e velho -----------------------------------------------------------
 

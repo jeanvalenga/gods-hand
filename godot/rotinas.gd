@@ -5,6 +5,7 @@ const Oficios = preload("res://oficios.gd")
 const Sono = preload("res://sono.gd")
 const Velhice = preload("res://velhice.gd")
 const HUD = preload("res://hud.gd")
+const Gestos = preload("res://gestos.gd")
 
 class Morador:
 	var corpo: Node3D
@@ -162,9 +163,15 @@ class Morador:
 	var chamas: Node3D
 	var para_agua := false
 
+	# Gestos do trabalho (gestos.gd): o que ele tem na mão e quanto falta pra trocar de gesto. Só desenho.
+	var ferramenta: BoneAttachment3D
+	var armado := false
+	var gesto_resta := 0.0
+
 	func animar(nome: String, ritmo := 1.0) -> void:
 		player.speed_scale = ritmo
 		if player.current_animation != nome and player.has_animation(nome):
+			Gestos.equipar(self, nome)
 			# Desempenho (20 dez): a animação é um recurso compartilhado por todos os aldeões. Mudar
 			# loop_mode avisa todos os AnimationPlayer (≈0,35 ms por chamada com 1.500); só muda se precisar.
 			var animacao := player.get_animation(nome)
@@ -2696,6 +2703,7 @@ func construir_estrada(m: Morador, dt: float) -> void:
 			m.madeira -= 1
 			mostrar_pacote(m)
 		c.pagar_trecho(obra, k)
+	Gestos.trabalhar(m, dt, folego(m))
 	if c.trabalhar_trecho(obra, k, dt * folego(m) * (1.0 if construtor(m) else Oficios.RITMO_DO_AJUDANTE), m.corpo.position) <= 0.0 and obra.feitos[k] < c.TRABALHO_TRECHO:
 		# Ficou longe do trecho (desvio no caminho): chega mais perto.
 		if not ir(m, c.alvo_do_trecho(obra, k), "canteiro") or m.caminho.size() <= 1:
@@ -2913,11 +2921,14 @@ func andar(m: Morador, dt: float) -> void:
 			frente = plano(m.obra.alvo if m.trecho < 0 else vila.construcao.alvo_do_trecho(m.obra, m.trecho)) - q
 			m.direcao_final = atan2(frente.x,frente.y)
 			m.estado = "construir"
-			m.animar("Man_Clapping")
+			if m.trecho >= 0 or m.obra.entregue == m.obra.custo:
+				Gestos.trabalhar(m, 0.0, folego(m))
+			else:
+				m.animar("Man_Idle")
 		"buscar":
 			m.estado = "trabalhar"
 			m.tempo = 2
-			m.animar("Man_Clapping", folego(m))
+			Gestos.trabalhar(m, 0.0, folego(m))
 		"madeira_obra", "retirar":
 			vila.suprimentos.retirar(m)
 		"entregar":
@@ -3200,7 +3211,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			else:
 				m.animar("Man_Idle")
 			return
-		m.animar("Man_Clapping", folego(m))
+		Gestos.trabalhar(m, dt, folego(m))
 		vila.construcao.trabalhar(m.obra,dt * ritmo * folego(m))
 		if m.obra.feito >= m.obra.total or m.obra.get("parada", false):
 			m.esperar()
@@ -3209,7 +3220,12 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		var no_templo: bool = vila.templo != null and m.alvo == vila.templo.position
 		juntar_fe(minf(dt, m.tempo) * (FE_NO_TEMPLO if no_templo else FE_FORA_DO_TEMPLO) * rendimento_da_reza(), limite_de_fe())
 	# A fome atrasa o corte e a coleta; descanso, reza e pausa duram o mesmo.
-	m.tempo -= dt * folego(m) if m.estado == "trabalhar" else dt
+	if m.estado == "trabalhar":
+		var ritmo := folego(m)
+		m.tempo -= dt * ritmo
+		Gestos.trabalhar(m, dt, ritmo)
+	else:
+		m.tempo -= dt
 	if m.tempo > 0:
 		return
 	match m.estado:

@@ -189,6 +189,13 @@ static func corpo(v, n: Node3D) -> Dictionary:
 		dados.do_tutu = true
 	return dados
 
+# Quem salvou no meio do serviço volta com um gesto do serviço certo.
+static func retomar_gesto(m) -> void:
+	if m.estado == "trabalhar":
+		preload("res://gestos.gd").trabalhar(m, 0.0, 1.0)
+	else:
+		m.animar("Man_Walk")
+
 static func posicionar(v, n: Node3D, d: Dictionary) -> void:
 	n.transform = d.pose
 	if d.voo != null:
@@ -275,7 +282,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 			m.alvo = tarefa.alvo
 			m.tempo = tarefa.tempo
 			m.depois_de_sair = tarefa.saida.duplicate(true)
-			m.animar("Man_Clapping" if m.estado == "trabalhar" else "Man_Walk")
+			retomar_gesto(m)
 		elif p.has("visita"):
 			m.estado = p.visita.estado
 			m.sem_tarefa = p.visita.get("sem_tarefa",false)
@@ -371,7 +378,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		m.caminho = tarefa.caminho.duplicate()
 		m.alvo = tarefa.alvo
 		m.depois_de_sair = tarefa.saida.duplicate(true)
-		m.animar("Man_Clapping" if m.estado == "trabalhar" else "Man_Walk")
+		retomar_gesto(m)
 	for i in 5:
 		v.set(["alvo","altura_vista","distancia","giro","inclinacao"][i], d.camera[i])
 	v.atualizar_camera()
