@@ -2,6 +2,40 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Creche (28 dez)
+
+Jogador automático (`animo_sim`), partida nova, deus bom com casa confortável, 160 min. Ele aprende a creche assim que tem 15 de Essência (aos 9 min) e ergue uma onde houver 3 crianças ou mais sem vaga por perto. Média de 3 sementes (17, 42 e 93); a vitória é de 9.
+
+| | Sem creche | Com creche |
+|---|---:|---:|
+| Vitória, deus bom | 46,0 min | 46,3 min |
+| Vitória, deus mau | 48,0 min | 47,6 min |
+| Moradores aos 60 / 90 min | 47 / 76 | 47 / 80 |
+| Moradores aos 120 / 160 min | 117 / 207 | 120 / 220 |
+| Partos até 160 min | 224 | 237 |
+| Comida consumida até 160 min (morador × minuto) | 12.724 | 13.209 |
+| Aviso de comida e fome | 0 min | 0 min |
+| Crianças sem vaga | | 6% |
+| Creches aos 160 min | | 14 |
+
+O pior caso, com metade dos adultos de reprodutor e casas confortáveis:
+
+| | Sem creche | Com creche |
+|---|---:|---:|
+| Vitória | 35,4 min | 36,2 min |
+| Moradores aos 90 / 160 min | 115 / 438 | 121 / 463 |
+| Aviso de comida, média (maior) | 22 (22) min | 23 (42) min |
+| Fome até 160 min | 4,2 min | 6,1 min |
+| Crianças sem vaga | | 62% |
+
+O preço no Livro não atrasa a vitória: 46,0 min sem creche, 46,3 com ela, 46,3 aprendendo a creche antes de tudo e 46,4 com a creche sem dar desconto nenhum (9 sementes). No neutro, 46,4 sem e 46,3 com.
+
+**Leitura:** a creche soma uns 6% de gente em 160 min nos dois casos. A explosão do segundo vem dos reprodutores, com ou sem ela, e a comida é quem segura. **Recomendação: manter os 20% e os preços.** Com 40% de desconto, só pra comparar (3 sementes, casas confortáveis), seriam 81 moradores aos 90 min e 249 aos 160, também sem faltar comida.
+
+Peso: 5.100 triângulos, sem malha de longe, porque são poucas por cidade. Conferir as vagas com 303 moradores, 100 crianças e 10 creches leva 0,2 ms a cada 5 s. O testador de FPS ganhou 3 creches: os números de antes de 28 dez à tarde são sem elas.
+
+As simulações rodaram antes dos três ajustes da revisão, que só mexem em caminho e demolição. A revisão do save à parte não achou nada grave (12 sementes de 15 min com ações sorteadas). Três detalhes corrigidos: creche demolida com a criança ainda na porta de casa, a saída por um portão com acesso de lado e o tronco caído perto do portão. Dois casos raros ficaram no [backlog](backlog.md).
+
 ## Testador de FPS com cidade cheia (28 dez)
 
 Notebook do Jean (RTX 3050 Laptop, 1280 × 720), 300 moradores, Alta: 54,9 FPS de perto e 92,6 de longe, 1% pior 40,6 e 44,6. Baixa e Média ficam perto disso: quem limita é o processador, não a placa.
