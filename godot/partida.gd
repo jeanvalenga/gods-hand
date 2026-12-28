@@ -170,6 +170,7 @@ func abrir_menu() -> void:
 	if not iniciado or tela.visible or menu.visible:
 		return
 	vila.livro.fechar()
+	vila.melhoria.apontar(null, false, 0.0)
 	vila.cancelar(true)
 	vila.suspender_ritmo(true)
 	vila.set_physics_process(false)

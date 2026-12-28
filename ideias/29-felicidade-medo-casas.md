@@ -1,6 +1,6 @@
 # Felicidade, medo e dois caminhos de casa
 
-**Só simulação, em discussão (28 dez).** Está no ramo `felicidade-medo`, nada na main. Desenho do Jean com o GPTÉCO, regras e números do Claude. Não tem tela, botão, modelo nem reação dos aldeões: quem joga é o `godot/tests/animo_sim.gd`.
+**Aprovada pelo Jean em 28 dez e na main.** Desenho do Jean com o GPTÉCO, regras e números do Claude, modelos das casas do GPTÉCO. Os números saíram do jogador automático (`godot/tests/animo_sim.gd` e `cidade_sim.gd`).
 
 ## Regras simuladas (`godot/animo.gd`)
 
@@ -106,13 +106,16 @@ Medo mantido sem matar ninguém: um ato a cada 2 min segura 90; um a cada 4 min,
 | Erguer e derrubar o mesmo totem | **Segurava 83, sem fé e sem pesar no alinhamento. Fechado:** derrubar totem não assusta, e erguer só assusta se a vila nunca teve tantos |
 | Só matar (mar) | Não vence em 90 min, 33 moradores |
 
-## Em aberto
+## Na tela
 
-Entra no jogo agora, sabendo que o ganho é mais o que se vê (mural, aldeões com medo) do que tempo de vitória, ou espera?
+- **Mural, aba Vila:** felicidade e medo em %, com a explicação na dica.
+- **Casa:** com a mão livre parada nela aparece o botão Melhorar, que abre os dois caminhos com vagas, felicidade e custo. Uma escolha por casa, sem volta. A casa troca de modelo quando a reforma acaba. O clique continua copiando a casa. Demolir devolve metade da casa e da melhoria, e o que já chegou pra uma reforma em andamento.
+- **Medo perto da mão:** a partir de 25%, quem está a até 7 m se encolhe pra longe dela e treme, cada vez mais. A partir de 60%, quem está à toa a até 2,5 m corre uns 5 a 7 m, e só de novo depois de 8 s. Quem trabalha, leva carga ou está grávida não corre: a vila não para por causa da mão.
+- **CPU por quadro** (nuvem, 300 moradores de perto): 3,1 ms antes, 3,4 depois, dentro da variação entre medições.
 
 ## Não conferido
 
-Nada visto na tela. Jogador automático não tem erro de mira nem distração, e o medo dele vem de chamada direta, menos a pedra jogada, que foi testada com a física. Passo no chão, trocar o caminho depois, trabalho à noite, vizinhança, casa de repouso, armazém 2, creche, revolta e fuga ficaram de fora.
+FPS em placa de vídeo. Jogador automático não tem erro de mira nem distração, e o medo dele vem de chamada direta, menos a pedra jogada, que foi testada com a física. Passo no chão, trocar o caminho depois, trabalho à noite, vizinhança, casa de repouso, armazém 2, creche, revolta e fuga ficaram de fora.
 
 ## Repetir
 
