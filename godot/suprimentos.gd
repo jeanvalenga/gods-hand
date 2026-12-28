@@ -13,10 +13,6 @@ func falta(o: Dictionary, tipo: String, equipe: Array) -> int:
 			n -= m.frete.qtd
 	return maxi(n,0)
 
-# Tudo o que falta já está com alguém da equipe (ou já chegou).
-func a_caminho(o: Dictionary, equipe: Array) -> bool:
-	return falta(o,"madeira",equipe) == 0 and falta(o,"pedra",equipe) == 0
-
 # Primeiro o material que segura a obra: o de menor proporção, contando o que já vem.
 func na_ordem(o: Dictionary, equipe: Array) -> Array:
 	var parte := func(tipo): return 1.0 - float(falta(o,tipo,equipe)) / maxi(o.custo[tipo],1)
