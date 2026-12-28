@@ -238,8 +238,8 @@ func vertices_presos(corte: Dictionary) -> Dictionary:
 	var lotes := []
 	for k in vila.fixos.size():
 		# O lote do Tutu anda com ele: não trava o chão.
-		if k != vila.indice_tutu and vila.fixos[k].grow(alcance).has_point(corte.centro) and not vila.fixos[k].has_point(corte.centro):
-			lotes.append(vila.fixos[k].grow(0.05))
+		if k != vila.indice_tutu and vila.fixos[k].grow(alcance).has_point(corte.centro) and vila.fixos[k].get_center().distance_to(corte.centro) > 0.05:
+			lotes.append([vila.fixos[k].grow(0.05), c.dono_do_lote(vila.fixos[k])])
 	# Os seis triângulos em volta de um vértice (diagonal da malha), nas pontas e no meio das arestas.
 	var volta := [Vector2.ZERO]
 	for d in [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 1), Vector2(-1, 0), Vector2(0, -1), Vector2(1, -1)]:
@@ -253,7 +253,7 @@ func vertices_presos(corte: Dictionary) -> Dictionary:
 			var v := Vector2(coluna, linha) * passo + Vector2.ONE * inicio
 			for d: Vector2 in volta:
 				var q := v + d
-				if c.praca.dentro(q) or lotes.any(func(f: Rect2): return f.has_point(q)) or vila.campos.ocupa(q, 0.05) \
+				if c.praca.dentro(q) or lotes.any(func(f): return f[0].has_point(q) and (f[1].is_empty() or c.no_lote_girado(f[1][0], f[1][1], q, 0.05))) or vila.campos.ocupa(q, 0.05) \
 						or vias.any(func(r): return q.distance_to(Geometry2D.get_closest_point_to_segment(q, r.a, r.b)) < r.raio + 0.05):
 					presos_guardados[grade[linha * lado + coluna]] = true
 					break
@@ -459,17 +459,24 @@ func acomodar_objetos(antes: Array) -> void:
 # --- Base de pedra do desnível médio ----------------------------------------------------------------
 
 # Caixa do tamanho do lote, do chão do prédio até um pouco abaixo do chão mais baixo.
-static func criar_base(centro: Vector2, giro: float, meio: float, altura: float, fundo: float) -> MeshInstance3D:
+static func criar_base(centro: Vector2, giro: float, meio: float, altura: float, fundo: float, redondo := false) -> MeshInstance3D:
 	if tinta_base == null:
 		tinta_base = StandardMaterial3D.new()
 		tinta_base.albedo_color = COR_DA_BASE
 		tinta_base.roughness = 1.0
 	var base := MeshInstance3D.new()
 	base.name = "BaseDePedra"
-	var caixa := BoxMesh.new()
 	var alto := altura - 0.02
-	caixa.size = Vector3(meio * 2.0 * 0.96, maxf(alto - fundo, 0.1), meio * 2.0 * 0.96)
-	base.mesh = caixa
+	if redondo:
+		var disco := CylinderMesh.new()
+		disco.top_radius = meio * 0.96
+		disco.bottom_radius = disco.top_radius
+		disco.height = maxf(alto - fundo, 0.1)
+		base.mesh = disco
+	else:
+		var caixa := BoxMesh.new()
+		caixa.size = Vector3(meio * 2.0 * 0.96, maxf(alto - fundo, 0.1), meio * 2.0 * 0.96)
+		base.mesh = caixa
 	base.material_override = tinta_base
 	base.position = Vector3(centro.x, (alto + fundo) * 0.5, centro.y)
 	base.rotation.y = giro

@@ -14,6 +14,7 @@ var montes := {}
 # Um material de corte por material original, compartilhado por todas as obras.
 static var cortes := {}
 static var caixa_unitaria: BoxMesh
+static var disco_unitario: CylinderMesh
 static var tinta_laje: StandardMaterial3D
 static var tinta_andaime: StandardMaterial3D
 var modelo: Node3D
@@ -73,7 +74,7 @@ func montar_estagios(vila: Node3D, n: Node3D, ficha: Catalogo.Ficha) -> void:
 	centro = centro.clamp(-Vector2.ONE * raio + lado * 0.5, Vector2.ONE * raio - lado * 0.5)
 	laje = MeshInstance3D.new()
 	laje.name = "Laje"
-	laje.mesh = caixa_unitaria
+	laje.mesh = disco_unitario if ficha.redondo else caixa_unitaria
 	laje.material_override = tinta_laje
 	if ficha.cor_da_laje != COR_LAJE:
 		# 3C: o campo em obra é terra arada, não laje.
@@ -99,7 +100,10 @@ func montar_estagios(vila: Node3D, n: Node3D, ficha: Catalogo.Ficha) -> void:
 	add_child(laje)
 	# Andaime: postes finos nos cantos (e no meio dos lados compridos), um pouco acima das paredes.
 	var pontos := CANTOS.duplicate()
-	if maxf(lado.x, lado.y) > 5.0:
+	if ficha.redondo:
+		# Em volta do prédio, sem passar do lote.
+		pontos = range(8).map(func(k): return Vector2.from_angle(TAU * (k + 0.5) / 8))
+	elif maxf(lado.x, lado.y) > 5.0:
 		pontos += [Vector2(0, -1), Vector2(0, 1)] if lado.x > lado.y else [Vector2(-1, 0), Vector2(1, 0)]
 	andaime = postes(centro, lado, base + (topo - base) * ficha.altura(Catalogo.FIM_DAS_PAREDES) + 0.6, pontos)
 	andaime.visible = false
@@ -127,6 +131,10 @@ static func preparar_tintas() -> void:
 	if caixa_unitaria != null:
 		return
 	caixa_unitaria = BoxMesh.new()
+	disco_unitario = CylinderMesh.new()
+	disco_unitario.top_radius = 0.5
+	disco_unitario.bottom_radius = 0.5
+	disco_unitario.height = 1.0
 	tinta_laje = StandardMaterial3D.new()
 	tinta_laje.albedo_color = COR_LAJE
 	tinta_laje.roughness = 1.0

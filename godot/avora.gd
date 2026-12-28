@@ -420,6 +420,7 @@ func interromper_gesto() -> void:
 	construcao.pendente = false
 	construcao.copiando = false
 	toque.largar()
+	construcao.tecla_do_giro = 0
 	milagres.pressionou = false
 	colheita.parar()
 
@@ -481,7 +482,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				construcao.selecionar(construcao.MARTELO)
 		elif event.keycode in [KEY_Q, KEY_E, KEY_R] and construcao.tipo not in ["", "Estrada", construcao.MARTELO]:
-			construcao.girar(1 if event.keycode == KEY_Q else -1)
+			construcao.apertar_giro(event.keycode, 1 if event.keycode == KEY_Q else -1)
 		elif event.keycode >= KEY_1 and event.keycode <= KEY_4:
 			vista(event.keycode - KEY_0)
 		elif event.keycode == KEY_SPACE:
@@ -490,6 +491,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			definir_ritmo(ritmo + 1)
 		elif event.keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
 			definir_ritmo(ritmo - 1)
+	elif event is InputEventKey and not event.pressed:
+		construcao.soltar_giro(event.keycode)
 	elif event is InputEventMouse:
 		eventos.append(event)
 
@@ -1275,6 +1278,7 @@ func _physics_process(dt: float) -> void:
 	chao_do_quadro = chao
 	tutu.atualizar(dt, chao)
 	pintar_ceu()
+	construcao.girar_liso(real)
 	if molde_mudou(chao):
 		construcao.atualizar(chao)
 		texto_do_molde = construcao.aviso.text
@@ -1668,7 +1672,7 @@ func bate_no_lote(lote: Rect2, area: Rect2, gente := false) -> bool:
 	if gente and desejos.lote_aberto(lote):
 		return desejos.bate(area)
 	if s == null:
-		return true
+		return construcao.lote_encosta(lote, area.get_center(), 0.0, maxf(area.size.x, area.size.y) * 0.5, false, 0.0)
 	if gente and s.has("partes"):
 		return s.partes.any(func(parte): return bate_na_caixa(parte, area))
 	return bate_na_caixa(s, area)

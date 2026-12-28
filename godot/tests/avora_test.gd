@@ -927,16 +927,19 @@ func testar_obras(vila) -> bool:
 			mover(vila,ponto)
 		var distancia = vila.distancia
 		var angulo = c.molde.rotation.y
-		# Roda e R giram 45°. A roda não mexe no zoom com prédio na mão.
+		# A roda gira 5° e o R, 45. A roda não mexe no zoom com prédio na mão.
 		botao(vila,ponto,MOUSE_BUTTON_WHEEL_UP,true)
-		if not is_equal_approx(c.molde.rotation.y,wrapf(angulo+PI/4,-PI,PI)) or vila.distancia != distancia:
+		if not is_equal_approx(c.molde.rotation.y,wrapf(angulo+deg_to_rad(5),-PI,PI)) or vila.distancia != distancia:
 			return false
 		var tecla_r := InputEventKey.new()
 		tecla_r.pressed = true
 		tecla_r.keycode = KEY_R
 		vila._unhandled_input(tecla_r)
+		tecla_r = tecla_r.duplicate()
+		tecla_r.pressed = false
+		vila._unhandled_input(tecla_r)
 		vila._physics_process(0)
-		if not is_equal_approx(c.molde.rotation.y,wrapf(angulo,-PI,PI)):
+		if not is_equal_approx(c.molde.rotation.y,wrapf(angulo+deg_to_rad(5)-PI/4,-PI,PI)):
 			return false
 		botao(vila,ponto,MOUSE_BUTTON_WHEEL_UP,true)
 		botao(vila,ponto,MOUSE_BUTTON_WHEEL_DOWN,true)
@@ -1051,6 +1054,7 @@ func testar_obras(vila) -> bool:
 	# Copiar uma casa pronta com o botão esquerdo mantém a câmera parada.
 	Pronta.estoque(r.vila).madeira = 10
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
+	segurar(vila)
 	for u in range(-26,-15,3):
 		for v in range(7,23,4):
 			var q = c.cidade(u,v)

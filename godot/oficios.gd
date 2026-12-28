@@ -192,7 +192,9 @@ func pessoa_em(chao: Vector3, quem):
 func distancia_da_obra(o: Dictionary, q: Vector2) -> float:
 	if o.tipo == "Estrada":
 		return maxf(0.0, v.construcao.distancia_da_trilha(q, o.trilha) - v.construcao.MEIA_LARGURA)
-	return q.distance_to(q.clamp(o.lote.position, o.lote.end))
+	var ficha = v.construcao.fichas[o.tipo]
+	var ate: float = v.construcao.ate_o_quadrado(q, v.rotinas.plano(o.modelo.position), o.modelo.rotation.y, Vector2.ZERO if ficha.redondo else Vector2.ONE * ficha.raio_mundo())
+	return maxf(0.0, ate - ficha.raio_mundo()) if ficha.redondo else ate
 
 # Até a árvore em pé (ou a pedra) mais perto do dedo: zero se a mão aponta pra ela, INF se não há nenhuma ao alcance. Em
 # cima de prédio, só vale apontar pra ela mesma.

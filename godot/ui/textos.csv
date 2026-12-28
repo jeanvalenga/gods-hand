@@ -42,7 +42,7 @@ PRECO_PREDIO,%d madeira • %d pedra
 ESC_CANCELA,Esc cancela
 DICA_ESTRADA_COMECAR,Clique numa rua ou na praça para começar
 DICA_ESTRADA_PUXAR,Leve a mão pra fora da praça
-DICA_PREDIO,Roda ou R gira • clique para construir
+DICA_PREDIO,"Roda gira aos poucos, Q e E giram 45° (segure pra girar liso) • clique para construir"
 FALTA_MADEIRA,Madeira −%d
 FALTA_PEDRA,Pedra −%d
 EM_FALTA,Em falta

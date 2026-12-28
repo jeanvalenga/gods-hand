@@ -417,7 +417,7 @@ func criar_caminho(predio: Node3D) -> bool:
 	# Não passa por outro lote (o da própria casa fica atrás da porta).
 	for i in passos + 1:
 		var q := porta.lerp(fim, float(i) / passos)
-		if vila.fixos.any(func(f: Rect2): return not f.has_point(centro) and f.has_point(q)):
+		if vila.fixos.any(func(f: Rect2): return no_lote(f, q) and not no_lote(f, centro)):
 			return false
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -492,6 +492,7 @@ func cancelar() -> void:
 	ultimo_trecho = null
 	angulo = null
 	giro_manual = false
+	tecla_do_giro = 0
 	botao = 0
 	pendente = false
 	copiando = false
@@ -867,7 +868,7 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 		return demolicao.mouse(e, solo)
 	if i in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and tipo != "Estrada":
 		if e.pressed:
-			girar(1 if i == MOUSE_BUTTON_WHEEL_UP else -1)
+			girar(1 if i == MOUSE_BUTTON_WHEEL_UP else -1, GIRO_DA_RODA)
 		return true
 	if i == MOUSE_BUTTON_LEFT and e.pressed and botao == 0:
 		botao = i
@@ -911,10 +912,43 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 				cancelar()
 	return i == MOUSE_BUTTON_LEFT
 
-func girar(sentido: int) -> void:
+# O molde gira pra qualquer ângulo (Jean, 28 dez): a roda de 5 em 5 graus, um toque no Q, E ou R (e as setas da tela) pula
+# 45, e segurar a tecla gira liso até soltar.
+const GIRO_DO_TOQUE := PI / 4
+const GIRO_DA_RODA := deg_to_rad(5.0)
+const GIRO_LISO := deg_to_rad(80.0)
+# Até este tempo, em segundos, é toque.
+const TOQUE_DO_GIRO := 0.2
+# Tecla do giro apertada agora (0 = nenhuma), pra que lado e desde quando.
+var tecla_do_giro := 0
+var sentido_do_giro := 0
+var giro_desde := 0.0
+
+func girar(sentido: int, quanto := GIRO_DO_TOQUE) -> void:
 	vila.som.tocar("girar")
-	angulo = molde.rotation.y + sentido * PI/4
+	virar(sentido * quanto)
+
+func virar(quanto: float) -> void:
+	# Dois passos da roda no mesmo quadro somam: o molde só vira no próximo `atualizar`.
+	angulo = wrapf((angulo if giro_manual else molde.rotation.y) + quanto, -PI, PI)
 	giro_manual = true
+
+func apertar_giro(tecla: int, sentido: int) -> void:
+	tecla_do_giro = tecla
+	sentido_do_giro = sentido
+	giro_desde = vila.tempo
+
+func soltar_giro(tecla: int) -> void:
+	if tecla != tecla_do_giro:
+		return
+	tecla_do_giro = 0
+	if molde and vila.tempo - giro_desde < TOQUE_DO_GIRO:
+		girar(sentido_do_giro)
+
+# A cada quadro, com a tecla ainda apertada.
+func girar_liso(real: float) -> void:
+	if tecla_do_giro != 0 and molde and vila.tempo - giro_desde >= TOQUE_DO_GIRO:
+		virar(sentido_do_giro * GIRO_LISO * real)
 
 
 func na_praca(p: Vector2, folga := 0.0) -> bool:
@@ -961,12 +995,20 @@ func encosta_no_lote(fixo: Rect2, p: Vector2, margem: float) -> bool:
 	return dono.is_empty() or no_lote_girado(dono[0], dono[1], p, margem)
 
 func no_lote_girado(predio: Node3D, ficha: Catalogo.Ficha, p: Vector2, margem: float) -> bool:
-	var local := (p - plano3(predio.position)).rotated(predio.rotation.y).abs()
+	var local := p - plano3(predio.position)
+	if ficha.redondo:
+		return local.length() <= ficha.raio_mundo() + margem
+	local = local.rotated(predio.rotation.y).abs()
 	return maxf(local.x, local.y) <= ficha.raio_mundo() + margem
 
-# O lote de `fixos` encosta mesmo no quadrado girado do campo (centro, giro, meio lado)? Prédio e obra
-# pelo lote girado deles; árvore e Tutu pela própria caixa.
-func lote_no_campo(fixo: Rect2, centro: Vector2, giro: float, meio: float) -> bool:
+# O ponto está no lote de verdade de `fixos`, com esta margem em volta?
+func no_lote(fixo: Rect2, p: Vector2, margem := 0.0) -> bool:
+	return fixo.grow(margem * 1.5).has_point(p) and encosta_no_lote(fixo, p, margem)
+
+# Jean, 28 dez (dois prints): "Muito perto de uma construção" longe de tudo. As caixas alinhadas ao mundo de dois prédios
+# girados se tocam bem antes deles, e o templo é redondo. Vale a forma de verdade dos dois lotes, com `folga` entre eles;
+# árvore e Tutu, que não têm lote girado, pela caixa.
+func lote_encosta(fixo: Rect2, centro: Vector2, giro: float, meio: float, redondo: bool, folga: float) -> bool:
 	var dele := fixo.get_center()
 	var giro_dele := 0.0
 	var meia := fixo.size / 2
@@ -974,7 +1016,14 @@ func lote_no_campo(fixo: Rect2, centro: Vector2, giro: float, meio: float) -> bo
 	if not dono.is_empty():
 		giro_dele = dono[0].rotation.y
 		meia = Vector2.ONE * dono[1].raio_mundo()
-	return vila.campos.sobrepoe(centro, giro, Vector2.ONE * meio, dele, giro_dele, meia)
+		if dono[1].redondo:
+			return ate_o_quadrado(dele, centro, giro, Vector2.ZERO if redondo else Vector2.ONE * meio) < meia.x + folga + (meio if redondo else 0.0)
+	if redondo:
+		return ate_o_quadrado(centro, dele, giro_dele, meia) < meio + folga
+	return vila.campos.sobrepoe(centro, giro, Vector2.ONE * (meio + folga), dele, giro_dele, meia)
+
+static func ate_o_quadrado(p: Vector2, centro: Vector2, giro: float, meia: Vector2) -> float:
+	return ((p - centro).rotated(giro).abs() - meia).max(Vector2.ZERO).length()
 
 # [nó, ficha] do prédio pronto ou em obra dono da caixa de `fixos`, ou vazio.
 func dono_do_lote(fixo: Rect2) -> Array:
@@ -994,6 +1043,7 @@ const SO_UM := {TEMPLO: "MOTIVO_UM_TEMPLO", "Recanto do Tutu": "MOTIVO_UM_RECANT
 func ja_tem(qual: String) -> bool:
 	return qual in prontos.values() or obras.any(func(o): return o.tipo == qual)
 
+const FOLGA_ENTRE_LOTES := 0.5
 func validar_predio(p: Vector3) -> bool:
 	var centro := Vector2(p.x,p.z)
 	var rua: Vector2 = praca.centro
@@ -1046,15 +1096,14 @@ func validar_predio(p: Vector3) -> bool:
 	if apertado:
 		motivo_predio = tr("MOTIVO_PREDIO")
 		return false
-	# Jean, 23 dez (print e save): o canto livre entre dois campos ficava vermelho. `lote` é a caixa alinhada
-	# ao mundo; num campo girado ela passa uns 2 m do campo de verdade, e pegava quem trabalha no campo ao
-	# lado e a casa ou o celeiro vizinhos. O campo confere o próprio quadrado, girado.
+	# `lote` é a caixa alinhada ao mundo; girado, o prédio é menor que ela: ela só separa quem está por perto, e quem
+	# decide é a forma de verdade (campo, Jean, 23 dez; o resto, 28 dez).
 	var campo: bool = tipo == vila.campos.TIPO
 	for i in vila.fixos.size():
 		var fixo: Rect2 = vila.fixos[i]
 		# Gente e o Tutu não impedem (Jean, 23 dez): quem estiver no lugar sai antes de a obra começar
 		# (rotinas.esvaziar_lotes).
-		if i != vila.indice_tutu and lote.grow(0.5).intersects(fixo) and (not campo or lote_no_campo(fixo, centro, molde.rotation.y, hm + 0.5)) and not longe_da_vizinha(fixo, centro, molde.rotation.y, hm, vizinhas):
+		if i != vila.indice_tutu and lote.grow(0.8).intersects(fixo) and lote_encosta(fixo, centro, molde.rotation.y, hm, fichas[tipo].redondo, FOLGA_ENTRE_LOTES) and not longe_da_vizinha(fixo, centro, molde.rotation.y, hm, vizinhas):
 			motivo_predio = tr("MOTIVO_PREDIO")
 			return false
 	# Nenhum prédio entra em campo; campo encosta em campo sem folga (pronto ou em obra).
@@ -1127,9 +1176,9 @@ func longe_da_vizinha(fixo: Rect2, centro: Vector2, giro: float, hm: float, vizi
 
 # A casa cabe aqui, sem encostar em construção, rua, praça ou campo? O chão fica pro validar_predio.
 func cabe_na_rua(centro: Vector2, giro: float, hm: float, vizinhas: Array) -> bool:
-	var caixa := Rect2(centro, Vector2.ZERO).grow(hm * (absf(cos(giro)) + absf(sin(giro))) + 0.5)
+	var caixa := Rect2(centro, Vector2.ZERO).grow(hm * (absf(cos(giro)) + absf(sin(giro))) + 0.8)
 	for i in vila.fixos.size():
-		if i != vila.indice_tutu and caixa.intersects(vila.fixos[i]) and not longe_da_vizinha(vila.fixos[i], centro, giro, hm, vizinhas):
+		if i != vila.indice_tutu and caixa.intersects(vila.fixos[i]) and lote_encosta(vila.fixos[i], centro, giro, hm, false, FOLGA_ENTRE_LOTES) and not longe_da_vizinha(vila.fixos[i], centro, giro, hm, vizinhas):
 			return false
 	for x in range(-2, 3):
 		for z in range(-2, 3):
@@ -2594,7 +2643,7 @@ func instalar() -> void:
 		molde.get_parent().add_child(obra.canteiro,true)
 		if not base_pendente.is_empty():
 			obra.base = base_pendente.duplicate()
-			obra.base_no = Chao.criar_base(base_pendente[0], base_pendente[1], base_pendente[2], base_pendente[3], base_pendente[4])
+			obra.base_no = Chao.criar_base(base_pendente[0], base_pendente[1], base_pendente[2], base_pendente[3], base_pendente[4], fichas[tipo].redondo)
 			molde.get_parent().add_child(obra.base_no)
 		vila.paisagem.proibir_piso(obra.canteiro.laje, [0])
 		obra.canteiro.avancar(fichas[tipo], 0.0)
@@ -2722,7 +2771,7 @@ func mao_em_cima(obra: Dictionary, chao: Variant) -> bool:
 		return false
 	var q := Vector2(chao.x, chao.z)
 	if obra.tipo != "Estrada":
-		return obra.lote.has_point(q)
+		return no_lote(obra.lote, q)
 	var trilha = obra.trilha
 	for i in range(1, trilha.size()):
 		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, trilha[i - 1], trilha[i])) <= MEIA_LARGURA + 0.8:

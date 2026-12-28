@@ -45,6 +45,8 @@ class Ficha:
 	# distância da beirada. A casa também acerta o espaçamento com a casa do lado.
 	var frente := false
 	var espacar := false
+	# O lote é o círculo de raio `raio`, e não o quadrado (o templo): as quinas são chão livre.
+	var redondo := false
 	# Recanto do Tutu: só um por cidade. Não dá pra copiar, e com ele de pé ou em obra o molde fica vermelho.
 	var unico := false
 	# 3C.1: conhecimento do deus que libera a construção no menu ("" = desde o começo). Sem o
@@ -90,6 +92,7 @@ static func predios() -> Dictionary[String, Ficha]:
 	templo.escala = Escala.TEMPLO
 	templo.permite_oracao = true
 	templo.frente = true
+	templo.redondo = true
 	templo.unico = true
 	templo.aba = "Fé"
 	templo.descricao = "DESC_TEMPLO"

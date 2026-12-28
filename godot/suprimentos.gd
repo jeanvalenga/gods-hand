@@ -118,7 +118,7 @@ func obra_na_mira(n: Node3D, ponto: Vector2) -> Variant:
 	# Armazém em reforma segue recebendo: o que a mão solta nele entra no estoque, e a equipe tira dali.
 	var predios: Array = v.construcao.obras.filter(func(o): return o.tipo != "Estrada" and not o.modelo in v.armazens.locais)
 	for o in predios:
-		if o.lote.has_point(ponto):
+		if v.construcao.no_lote(o.lote, ponto):
 			return o
 	# Só depois que a mão já desenhou o objeto no lugar dele, e nunca no lugar do que está debaixo do cursor
 	# (armazém, prédio pronto, Tutu). Trigo não serve pra obra.
@@ -129,7 +129,7 @@ func obra_na_mira(n: Node3D, ponto: Vector2) -> Variant:
 	var raio: Vector3 = v.camera.global_position.direction_to(n.global_position)
 	for o in predios:
 		var visto = Plane(Vector3.UP,o.alvo.y).intersects_ray(v.camera.global_position,raio)
-		if visto != null and o.lote.grow(ALCANCE_DA_MIRA).has_point(ponto) and o.lote.has_point(v.rotinas.plano(visto)):
+		if visto != null and v.construcao.no_lote(o.lote, ponto, ALCANCE_DA_MIRA) and v.construcao.no_lote(o.lote, v.rotinas.plano(visto)):
 			return o
 	return null
 
@@ -238,7 +238,7 @@ func interromper(m) -> void:
 		# Puseram uma construção em cima dele: a pilha fica ao lado do lote, não embaixo do prédio.
 		var p: Vector2 = v.rotinas.plano(m.corpo.position)
 		for i in v.fixos.size():
-			if i != v.indice_tutu and v.fixos[i].has_point(p):
+			if i != v.indice_tutu and v.construcao.no_lote(v.fixos[i], p):
 				var lado = v.lugar_ao_lado_da_obra({lote=v.fixos[i]}, p, 1.0)
 				if lado != null:
 					solo = lado

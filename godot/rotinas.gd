@@ -381,7 +381,7 @@ func frente_da_casa(m: Morador) -> Vector3:
 		var direcao := frente.rotated(Vector3.UP, angulo)
 		for distancia in [1.7, 1.2, 0.7]:
 			var ponto := porta + direcao * float(distancia)
-			if vila.fixos.any(func(lote): return lote.has_point(plano(ponto))):
+			if vila.fixos.any(func(lote): return vila.construcao.no_lote(lote, plano(ponto))):
 				continue
 			var solo = vila.solo_em(ponto)
 			if solo != null:
@@ -1080,26 +1080,28 @@ func refazer_bolsoes(lotes: Array) -> void:
 		mapa.set_point_solid(id)
 		rede.set_point_solid(id)
 
-# Jean, 26 dez (print): aldeões na grama, do lado da rua nova. O lote de `fixos` é uma caixa reta no mundo, e a de um
-# prédio girado avança por cima da rua ao lado (a do templo, uns 2 m em cada quina). A rua ficava cortada na grade, sem
-# rota por ela. Em célula de rua pronta o prédio fecha só o que é dele de verdade, girado e sem folga, a mesma conta
-# que deixa construir a rua ali. No resto do chão continua a caixa.
+# O lote de `fixos` é uma caixa reta no mundo, e a de um prédio girado passa bem dele. Pra quem anda, o prédio fecha a forma
+# de verdade (quadrado girado, ou círculo no templo) com a folga do corpo; em célula de rua pronta, sem folga nenhuma, a
+# mesma conta que deixa construir a rua ali (Jean, 26 dez: a rua ao lado do templo ficava cortada). Desde 28 dez os
+# prédios também se encostam pela forma de verdade, então a caixa de um pode cobrir a porta do vizinho.
 func rua_pronta(id: Vector2i) -> bool:
 	for via in vias_da_celula.get(id, []):
 		if via.get("pronta", false):
 			return true
 	return false
 
-func fecha(lote: Rect2, p: Vector2) -> bool:
-	if not vila.tampa(lote, FOLGA_LOTE, p):
-		return false
-	if vila.lote_aberto(lote) or not rua_pronta(Vector2i(p)):
-		return true
+# [prédio, ficha] de quem tem o lote girado, ou vazio: aí vale a caixa. Uma vez por lote, antes de olhar as células.
+func forma_do_lote(lote: Rect2) -> Array:
+	if vila.lote_aberto(lote):
+		return []
 	var dono: Array = vila.construcao.dono_do_lote(lote)
 	# Caixa maior que a do prédio girado não é a dele: fecha inteira.
-	if dono.is_empty() or lote.size.x > dono[1].raio_mundo() * 2.0 * sqrt(2.0) + 0.1:
-		return true
-	return vila.construcao.no_lote_girado(dono[0], dono[1], p, 0.0)
+	return [] if dono.is_empty() or lote.size.x > dono[1].raio_mundo() * 2.0 * sqrt(2.0) + 0.1 else dono
+
+func fecha(lote: Rect2, p: Vector2, forma: Array) -> bool:
+	if not vila.tampa(lote, FOLGA_LOTE, p):
+		return false
+	return forma.is_empty() or vila.construcao.no_lote_girado(forma[0], forma[1], p, 0.0 if rua_pronta(Vector2i(p)) else FOLGA_LOTE)
 
 # Célula ocupada pelo Tutu que mudou enquanto ele estava lá -> fechada ou não quando ele sair.
 var embaixo_do_tutu := {}
@@ -1112,11 +1114,12 @@ func conferir_lotes_da_via(ids: Array[Vector2i], faixa: Rect2) -> void:
 	if perto_daqui.is_empty():
 		return
 	var mudou := false
+	var formas := perto_daqui.map(func(f): return [f, forma_do_lote(f)])
 	for id in ids:
 		var p := Vector2(id)
 		if bolsoes.has(id) or vila.relevo.altura_em(p.x, p.y) < 0.8 or not perto_daqui.any(func(f): return cobre(f.grow(FOLGA_LOTE), p)):
 			continue
-		var fechada: bool = perto_daqui.any(func(f): return fecha(f, p))
+		var fechada: bool = formas.any(func(f): return fecha(f[0], p, f[1]))
 		if id in temporarios:
 			# O Tutu está em cima: fica pra quando ele sair (mover_tutu).
 			embaixo_do_tutu[id] = fechada
@@ -1197,6 +1200,7 @@ func liberar_lote(lote: Rect2) -> void:
 	for i in vila.fixos.size():
 		if i != vila.indice_tutu and area.intersects(vila.fixos[i].grow(vila.tutu.RAIO),true):
 			vizinhos.append(vila.fixos[i])
+	var formas := vizinhos.map(forma_do_lote)
 	var pessoas := lote.grow(FOLGA_LOTE)
 	var gato: Rect2 = vila.fixos[vila.indice_tutu].grow(FOLGA_LOTE)
 	for x in range(ceili(area.position.x),floori(area.end.x)+1):
@@ -1208,9 +1212,9 @@ func liberar_lote(lote: Rect2) -> void:
 			var solo = vila.solo_em(Vector3(x,0,z))
 			var fixo: bool = solo == null or solo.y < 0.8
 			var largo := fixo
-			for outro in vizinhos:
-				fixo = fixo or fecha(outro, p)
-				largo = largo or vila.tampa(outro, vila.tutu.RAIO, p)
+			for i in vizinhos.size():
+				fixo = fixo or fecha(vizinhos[i], p, formas[i])
+				largo = largo or vila.tampa(vizinhos[i], vila.tutu.RAIO, p)
 			vila.tutu.mapa.set_point_solid(id,largo)
 			if not cobre(pessoas,p):
 				continue
@@ -1254,10 +1258,10 @@ const FOLGA_LOTE := 0.65 * Escala.ALDEAO
 func marcar(lote: Rect2) -> void:
 	vila.tutu.bloquear(lote)
 	var margem := lote.grow(FOLGA_LOTE)
-	var aberto: bool = vila.lote_aberto(lote)
+	var forma := forma_do_lote(lote)
 	for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
 		for z in range(ceili(margem.position.y), floori(margem.end.y)+1):
-			if (aberto or rua_pronta(Vector2i(x, z))) and not fecha(lote, Vector2(x, z)):
+			if not fecha(lote, Vector2(x, z), forma):
 				continue
 			temporarios.erase(Vector2i(x,z))
 			bolsoes.erase(Vector2i(x,z))
@@ -1297,7 +1301,10 @@ func esperando_sair(obra: Dictionary) -> bool:
 # Distância reta até o quadrado girado. Somar a folga em cada eixo fazia a quina passar da área que a grade
 # fecha: uma célula livre ali contava como dentro do lote, e a obra girada podia nunca começar (revisão).
 func no_lote_da_obra(obra: Dictionary, p: Vector2, folga: float) -> bool:
-	var meio: float = vila.construcao.fichas[obra.tipo].raio_mundo()
+	var ficha = vila.construcao.fichas[obra.tipo]
+	var meio: float = ficha.raio_mundo()
+	if ficha.redondo:
+		return p.distance_to(plano(obra.modelo.position)) <= meio + folga
 	var fora: Vector2 = (p - plano(obra.modelo.position)).rotated(obra.modelo.rotation.y).abs() - Vector2.ONE * meio
 	return fora.max(Vector2.ZERO).length() <= folga
 

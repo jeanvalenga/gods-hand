@@ -599,17 +599,20 @@ func testar_dica() -> void:
 	conferir(Desejos.TODOS.all(func(nome): return d.no.get_node("Icone" + nome.capitalize()).visible), "De cima aparecem as medalhas")
 	var icone: Vector3 = d.no.get_node("IconeMoradia").global_position
 	conferir(d.no_mouse(v.camera.unproject_position(icone)) == "moradia", "E a medalha também tem dica")
-	testar_dica_de_todo_lado(v)
+	await testar_dica_de_todo_lado(v)
 	await soltar(v)
 
 # Jean, 28 dez: com céu, mar, árvore, gente ou casa atrás do ícone, a dica não abria. Agora vale o que está na tela. Enquanto
 # isso a mão se recolhe, nada atrás acende e o clique só puxa o mapa.
 func testar_dica_de_todo_lado(v) -> void:
 	var d = v.desejos
+	var antes := root.size
+	root.size = Vector2i(1440, 810)
+	await physics_frame
 	var tela := Rect2(Vector2.ZERO, Vector2(root.size)).grow(-4)
 	v.tutu.menu.hide()
 	var m: Node3D = v.rotinas.moradores[0].corpo
-	var conta := {casos = 0, sem_dica = 0, com_mao = 0, acesos = 0, sem_chao = 0, em_cima_de_algo = 0, pegou = 0}
+	var conta := {casos = 0, nao_achou = 0, sem_dica = 0, com_mao = 0, acesos = 0, sem_chao = 0, em_cima_de_algo = 0, pegou = 0}
 	for longe in [70.0, 40.0, 20.0]:
 		for altura in [1.25, 0.8, 0.45, 0.2]:
 			for giro in 8:
@@ -619,6 +622,9 @@ func testar_dica_de_todo_lado(v) -> void:
 					v.inclinacao = altura
 					v.giro = TAU * giro / 8
 					v.atualizar_camera()
+					for outro in Desejos.TODOS:
+						d.lista[outro].pendurado = true
+						d.lista[outro].tamanho = 1.0
 					v._process(PASSO)
 					var a: Array = d.alvos_de(nome).back()
 					var p: Vector2 = v.camera.unproject_position(a[0])
@@ -636,6 +642,7 @@ func testar_dica_de_todo_lado(v) -> void:
 					v.cursor = p
 					v._physics_process(0.5)
 					if v.lendo == null:
+						conta.nao_achou += int(not v.mouse_na_interface())
 						continue
 					conta.casos += 1
 					var certo: String = d.texto(v.lendo)
@@ -649,7 +656,8 @@ func testar_dica_de_todo_lado(v) -> void:
 					v.mouse(e)
 					conta.pegou += int(v.segurado != null or v.construcao.tipo != "")
 					v.cancelar()
-	conferir(conta.casos > 200 and conta.sem_dica == 0 and conta.sem_chao > 5 and conta.em_cima_de_algo > 20, "A dica do ícone abre de qualquer lado, com céu ou gente atrás %s" % conta)
+	conferir(conta.casos > 200 and conta.nao_achou == 0 and conta.sem_dica == 0 and conta.sem_chao > 5 and conta.em_cima_de_algo > 20, "A dica do ícone abre de qualquer lado, com céu ou gente atrás %s" % conta)
+	root.size = antes
 	conferir(conta.com_mao == 0 and conta.acesos == 0 and conta.pegou == 0, "E a mão se recolhe, sem acender nem pegar o que está atrás")
 
 # A Árvore do Eclipse segue o alinhamento ruim, devagar; no bom ou no neutro nada dele aparece.
