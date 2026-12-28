@@ -13,6 +13,7 @@ extends RefCounted
 
 const Aparencia = preload("res://aparencia.gd")
 const Oficios = preload("res://oficios.gd")
+const Familias = preload("res://familias.gd")
 # Idade adulta e velhice, em segundos: de tanto a tanto.
 const VIDA_ADULTA := Vector2(6480, 7920)
 const VELHICE := Vector2(1500, 2100)
@@ -27,7 +28,8 @@ const AVISO_ANTES := 900.0
 const ESPERA_DOS_REFUGIADOS := 1800.0
 # Dois homens e duas mulheres, sem parentesco, com a vida adulta quase toda pela frente.
 const REFUGIADOS := 4
-const IDADE_DO_REFUGIADO := Vector2(900, 2100)
+# De 5 a 25 min de vida adulta: a infância entra na conta, pra nenhum chegar criança.
+const IDADE_DO_REFUGIADO := Vector2(Familias.INFANCIA + 300.0, Familias.INFANCIA + 1500.0)
 const FORA_DE_ALCANCE := ["suspenso", "caido", "em_chamas", "sair", "entrar"]
 
 var v: Node3D

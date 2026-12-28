@@ -7,7 +7,7 @@ const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Oficios = preload("res://oficios.gd")
 const DT := 0.1
-const CASOS := ["testar_comeco", "testar_soltar", "testar_parentesco", "testar_dois_e_duas", "testar_viuvo", "testar_camas",
+const CASOS := ["testar_comeco", "testar_soltar", "testar_parentesco", "testar_dois_e_duas", "testar_viuvo", "testar_camas", "testar_irmaos", "testar_dois_casais",
 	"testar_descanso", "testar_separados", "testar_sem_teto", "testar_teto_de_gente", "testar_vitoria", "testar_save_do_descanso",
 	"testar_criancas_nao_rezam", "testar_secreta", "testar_secreta_na_vida", "testar_secreta_familia", "testar_secreta_espera", "testar_avisos",
 	"testar_mais", "testar_save"]
@@ -75,7 +75,7 @@ func so_estes(v, gente: Array) -> void:
 func gente(v, homens: int, mulheres: int) -> Array:
 	so_estes(v, v.rotinas.moradores.slice(0, homens + mulheres))
 	for i in homens + mulheres:
-		v.familias.definir(v.rotinas.moradores[i], i >= homens, 1000.0)
+		v.familias.definir(v.rotinas.moradores[i], i >= homens, v.familias.INFANCIA + 400.0)
 		v.oficios.dar(v.rotinas.moradores[i], "")
 	return v.rotinas.moradores.duplicate()
 
@@ -155,15 +155,17 @@ func testar_comeco() -> void:
 	passar(v, 30.0)
 	conferir(criancas(v).size() == 2 and gravidas(v).is_empty(), "Com 6 min, dois bebês")
 	conferir(criancas(v).all(func(b): return b.pais.size() == 2 and gr.any(func(m): return b.pais == [m.id, m.par.id] and b.casa == m.casa)), "Filhos dos dois, na casa deles")
-	# Recuperação: 3 min, mais 1 pra formar de novo. O segundo nasce quando o primeiro cresce.
+	# Recuperação: 3 min, mais 1 pra formar de novo. O segundo nasce com o primeiro ainda pequeno.
 	passar(v, 210.0)
 	conferir(gravidas(v).is_empty(), "Nos 4 min seguintes, nenhuma gravidez nova")
 	for i in 3:
 		casa_nova(v)
 	passar(v, 40.0)
-	conferir(gravidas(v).size() == 2, "Depois deles, sim: a cama do que vai crescer já conta")
+	conferir(gravidas(v).size() == 2, "Depois deles, sim")
 	passar(v, 375.0)
-	conferir(criancas(v).size() == 2 and v.rotinas.moradores.size() == 20 and no_limite(v), "Dez minutos entre um filho e o outro, e o que cresceu dá a cama")
+	conferir(criancas(v).size() == 4 and v.rotinas.moradores.size() == 20 and no_limite(v), "Dez minutos entre um filho e o outro, e ninguém cresceu ainda")
+	conferir(gr.all(func(m): return criancas(v).filter(func(b): return m.id in b.pais and b.casa == m.casa).size() == 2), "Os dois irmãos pequenos na casa dos pais")
+	passar(v, 600.0)
 	conferir(v.rotinas.moradores.filter(func(m): return not m.crianca and not m.pais.is_empty()).size() == 2 and pares_certos(v), "Os primeiros viraram adultos")
 	await fim(v)
 
@@ -338,12 +340,13 @@ func testar_dois_e_duas() -> void:
 	conferir(g[0].par != null and v.familias.juntos(g[0]) and gravidas(v).size() == 1 and no_limite(v), "Um vira reprodutor: escolhe uma delas, moram juntos e ela engravida")
 	# Todas as casas cheias de três: troca de lugar com quem mora com o outro.
 	var w = await ilha(21)
+	w.construcao.fichas["Casa"].vagas = 3
 	var r = w.rotinas
 	w.familias.repartir()
 	casas = w.construcao.casas_em_ordem()
 	for i in 21:
 		morar(w, r.moradores[i], casas[i / 3])
-		w.familias.definir(r.moradores[i], (i / 3) % 2 == 0, 1000.0)
+		w.familias.definir(r.moradores[i], (i / 3) % 2 == 0, v.familias.INFANCIA + 400.0)
 	w.oficios.dar(r.moradores[0], Oficios.REPRODUTOR)
 	w.familias.conferir()
 	w.familias.conferir()
@@ -365,9 +368,9 @@ func testar_viuvo() -> void:
 	morar(v, g[3], casas[2])
 	v.oficios.dar(g[1], Oficios.LENHADOR)
 	v.familias.engravidar()
-	conferir(g[2].gravida_ate > 0.0 and v.familias.camas_livres() == 16, "Grávida, com a cama guardada")
+	conferir(g[2].gravida_ate > 0.0 and v.familias.camas_livres() == 30, "Grávida, com a cama guardada")
 	matar(v, g[2])
-	conferir(g[0].oficio == Oficios.REPRODUTOR and g[0].par == null and v.familias.camas_livres() == 18, "Ela cai no mar: a gravidez acaba, a cama volta, ele continua reprodutor")
+	conferir(g[0].oficio == Oficios.REPRODUTOR and g[0].par == null and v.familias.camas_livres() == 32, "Ela cai no mar: a gravidez acaba, a cama volta, ele continua reprodutor")
 	conferir("luto" in v.oficios.nome(Oficios.NOMES, g[0].oficio, g[0]) + v.familias.texto_do_par(g[0]), "A dica diz que está de luto")
 	passar(v, 110.0)
 	conferir(g[0].par == null, "Menos de 2 min de luto: sem par")
@@ -383,14 +386,95 @@ func testar_viuvo() -> void:
 	conferir(criancas(v).size() == 1 and criancas(v)[0].pais == [g[3].id, pai] and criancas(v)[0].casa == g[3].casa, "O bebê nasce com a mãe e guarda quem era o pai")
 	await fim(v)
 
+# Casa cheia: o filho que nasceu longe troca de lugar com um adulto avulso que mora com os pais dele.
+func testar_irmaos() -> void:
+	var v = await ilha(16)
+	var f = v.familias
+	var r = v.rotinas
+	conferir(v.construcao.fichas["Casa"].vagas == 5 and v.construcao.fichas["Casa"].custo == Vector2i(10, 0), "Casa: 5 vagas por 10 madeiras")
+	var g := gente(v, 5, 4)
+	var casas: Array = v.construcao.casas_em_ordem()
+	for x in casas.slice(2):
+		v.construcao.demolicao.demolir({predio = x, obra = v.construcao.demolicao.obra_de(x)})
+	# Pais (0 e 5), dois avulsos e o caçula numa; quatro adultos na outra, com o mais velho.
+	casal(v, g[0], g[5], casas[0])
+	f.esperar_por(g[5], 9000.0)
+	for i in [1, 2]:
+		morar(v, g[i], casas[0])
+	for m in [g[3], g[4], g[6], g[7]]:
+		morar(v, m, casas[1])
+	r.moradores.erase(g[8])
+	var filhos := []
+	for casa in [casas[0], casas[1]]:
+		var m = r.nascer(casa)
+		f.definir(m, true, 0.0)
+		m.pais.assign([g[5].id, g[0].id])
+		filhos.append(m)
+	conferir(r.ocupacoes().values() == [5, 5], "As duas casas cheias (%s)" % str(r.ocupacoes().values()))
+	f.conferir()
+	conferir(filhos.all(func(m): return m.casa == g[5].casa) and f.juntos(g[5]), "Os dois irmãos ficam com os pais")
+	conferir(r.ocupacoes().values() == [5, 5] and r.sem_casa().is_empty() and no_limite(v), "E o avulso foi pra cama que era dela")
+	var antes: Array = r.moradores.map(func(m): return m.casa)
+	passar(v, 60.0)
+	conferir(antes == r.moradores.map(func(m): return m.casa), "Depois disso ninguém fica trocando de casa")
+	# Só pais e irmãos na casa: ninguém sai, o que sobra espera.
+	for m in [g[1], g[2]]:
+		if m.casa == g[5].casa:
+			m.casa = null
+			r.moradores.erase(m)
+	while r.ocupacao(casas[0]) < 5:
+		var m = r.nascer(casas[0])
+		f.definir(m, true, 0.0)
+		m.pais.assign([g[5].id, g[0].id])
+	f.conferir()
+	conferir(no_limite(v) and r.ocupacao(casas[0]) == 5, "Três filhos com os pais cabem na mesma casa")
+	await fim(v)
+
+# Dois casais com filhos na mesma casa: um deles vai com os filhos pra outra, e os avulsos de lá vêm pro lugar.
+func testar_dois_casais() -> void:
+	for caso in ["casa com vaga", "casa cheia", "sem outra casa"]:
+		var v = await ilha(16)
+		var f = v.familias
+		var r = v.rotinas
+		var g := gente(v, 5, 4)
+		var casas: Array = v.construcao.casas_em_ordem()
+		for x in casas.slice(1 if caso == "sem outra casa" else 2):
+			v.construcao.demolicao.demolir({predio = x, obra = v.construcao.demolicao.obra_de(x)})
+		casal(v, g[0], g[5], casas[0])
+		casal(v, g[1], g[6], casas[0])
+		for m in [g[5], g[6]]:
+			f.esperar_por(m, 9000.0)
+		var filha = r.nascer(casas[0])
+		f.definir(filha, true, 0.0)
+		filha.pais.assign([g[5].id, g[0].id])
+		var fora := [g[2], g[3], g[4], g[7], g[8]]
+		for m in fora:
+			if caso == "sem outra casa" or (caso == "casa com vaga" and m not in [g[2], g[7]]):
+				r.moradores.erase(m)
+			else:
+				morar(v, m, casas[1])
+		f.conferir()
+		if caso == "sem outra casa":
+			conferir(r.moradores.all(func(m): return m.casa == g[0].casa), "%s: todos ficam onde estão" % caso)
+		else:
+			conferir(f.juntos(g[5]) and f.juntos(g[6]) and g[0].casa != g[1].casa and filha.casa == g[0].casa and no_limite(v) and r.sem_casa().is_empty(), "%s: um casal em cada, a filha com os pais dela" % caso)
+			conferir(r.ocupacao(casas[0]) + r.ocupacao(casas[1]) == r.moradores.size(), "%s: ninguém perde a cama (%d e %d)" % [caso, r.ocupacao(casas[0]), r.ocupacao(casas[1])])
+		var antes: Array = r.moradores.map(func(m): return m.casa)
+		passar(v, 60.0)
+		conferir(antes == r.moradores.map(func(m): return m.casa), "%s: e ninguém fica trocando de casa" % caso)
+		v.queue_free()
+		await process_frame
+	casos += 1
+
 func testar_camas() -> void:
 	var v = await ilha(21)
+	v.construcao.fichas["Casa"].vagas = 3 # A conta das camas é a mesma com qualquer número.
 	var r = v.rotinas
 	var g: Array = r.moradores.duplicate()
 	var casas: Array = v.construcao.casas_em_ordem()
 	for i in 21:
 		morar(v, g[i], casas[i / 3])
-		v.familias.definir(g[i], i % 3 == 1, 1000.0)
+		v.familias.definir(g[i], i % 3 == 1, v.familias.INFANCIA + 400.0)
 	# Sobra uma cama na vila, em casa de casal, e nascem dois.
 	so_estes(v, g.filter(func(m): return m != g[2] and m != g[5]))
 	casal(v, g[0], g[1], casas[0])
@@ -489,12 +573,13 @@ func testar_separados() -> void:
 # Vila cheia: nasce sem casa, perto da mãe, e nenhum aviso fala de cama nem de casa. Casa nova recolhe a família.
 func testar_sem_teto() -> void:
 	var v = await ilha(21)
+	v.construcao.fichas["Casa"].vagas = 3
 	var f = v.familias
 	var r = v.rotinas
 	var casas: Array = v.construcao.casas_em_ordem()
 	for i in 21:
 		morar(v, r.moradores[i], casas[i / 3])
-		f.definir(r.moradores[i], i % 3 == 1, 1000.0)
+		f.definir(r.moradores[i], i % 3 == 1, v.familias.INFANCIA + 400.0)
 	casal(v, r.moradores[0], r.moradores[1], casas[0])
 	var mae = r.moradores[1]
 	passar(v, 30.0)
@@ -520,7 +605,7 @@ func testar_sem_teto() -> void:
 	conferir(f.censo()[criancas(v)[0].casa.get_parent()].adultos.size() > 0, "A criança mora com um adulto")
 	# Sem casal possível entre os adultos, a casinha não aparece na árvore: denunciaria a criança secreta.
 	for m in r.moradores:
-		f.definir(m, false, 1000.0)
+		f.definir(m, false, v.familias.INFANCIA + 400.0)
 		m.par = null
 		m.gravida_ate = -1.0
 	r.moradores[5].casa = null
@@ -722,7 +807,7 @@ func testar_secreta_na_vida() -> void:
 		var v = await ilha()
 		seed(100 + semente)
 		var g := gente(v, 3 if semente % 2 == 0 else 0, 0 if semente % 2 == 0 else 3)
-		passar(v, 215.0 + 610.0)
+		passar(v, 215.0 + v.familias.INFANCIA + 10.0)
 		var jovem = v.rotinas.moradores.filter(func(m): return m not in g)[0]
 		v.oficios.dar(jovem, Oficios.REPRODUTOR)
 		passar(v, 480.0)
@@ -832,7 +917,10 @@ func testar_avisos() -> void:
 	for k in [1, 2]:
 		v.oficios.dar(g[k], Oficios.REPRODUTOR)
 	passar(v, 60.0)
-	conferir(f.causa != "DEVAGAR", "Com 3 pra 12, não avisa")
+	conferir(f.causa == "DEVAGAR", "Com 3 pra 12, ainda é pouco")
+	v.oficios.dar(g[3], Oficios.REPRODUTOR)
+	passar(v, 60.0)
+	conferir(f.causa != "DEVAGAR", "Com 4 pra 12, um a cada três, não avisa")
 	conferir("procurando" not in f.texto_do_par(g[1]) and f.texto_do_par(g[1]) == tr("PAR_COM"), "A dica do reprodutor diz que tem par")
 	# Um reprodutor, e todas as mulheres já casadas com outros: diz o que falta. Dando o ofício a um casado, resolve.
 	for k in 6:

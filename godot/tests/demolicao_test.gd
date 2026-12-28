@@ -87,25 +87,25 @@ func testar() -> void:
 	# Só a árvore é da ilha: o resto todo é do jogador, e o martelo derruba.
 	conferir(apontar(v, v.desejos.no).has("recusa") and [Pronta.armazem(v), Pronta.celeiro(v), v.get_node("Poco"), casas[0]].all(func(n): return apontar(v, n).get("predio") == n), "Só a Árvore dos Desejos recusa")
 
-	# Casa com 3 moradores e só 2 vagas livres nas outras.
+	# Casa com 5 moradores e só 2 vagas livres nas outras.
 	var alvo: Node3D = casas[1]
 	for casa in casas:
-		encher(v, casa, 3)
+		encher(v, casa, 5)
 	for m in r.moradores_da_casa(casas[2]).slice(0, 2):
 		r.tirar_de_casa(m)
 		r.moradores.erase(m)
 		m.corpo.queue_free()
 	var a := apontar(v, alvo)
 	conferir(a.get("predio") == alvo and a.obra.modelo == alvo, "Casa sob o martelo")
-	conferir(d.realojamento(alvo) == Vector2i(2, 1) and d.recuperavel(a) == {madeira=3, pedra=0}, "Prévia: 2 realojados, 1 sem casa, volta 3")
+	conferir(d.realojamento(alvo) == Vector2i(2, 3) and d.recuperavel(a) == {madeira=5, pedra=0}, "Prévia: 2 realojados, 3 sem casa, volta 5")
 	var antes := pilhas(v, "madeira")
 	var total: int = r.moradores.size()
 	var volta: Dictionary = d.demolir(a)
-	conferir(volta.madeira == 3 and pilhas(v, "madeira") == antes + 3, "Casa pronta devolve 50% em pilhas")
-	conferir(alvo not in c.prontos and alvo not in c.casas_em_ordem() and r.moradores.size() == total and r.sem_casa().size() == 1, "Um sem casa, ninguém some")
+	conferir(volta.madeira == 5 and pilhas(v, "madeira") == antes + 5, "Casa pronta devolve 50% em pilhas")
+	conferir(alvo not in c.prontos and alvo not in c.casas_em_ordem() and r.moradores.size() == total and r.sem_casa().size() == 3, "Três sem casa, ninguém some")
 	r.atualizar(0.1)
 	r.atualizar_painel()
-	conferir(r.sem_teto == 1 and v.familias.camas_livres() == -1, "Painel conta o sem casa e não há cama pra bebê nenhum")
+	conferir(r.sem_teto == 3 and v.familias.camas_livres() == -3, "Painel conta os sem casa e não há cama pra bebê nenhum")
 	conferir(d.afundando.has(alvo) and alvo.get_node("Lote").disabled, "Prédio afundando sem colisão")
 
 	# Save no meio da animação.
@@ -119,7 +119,7 @@ func testar() -> void:
 	r = v.rotinas
 	d = c.demolicao
 	conferir(c.casas_em_ordem().size() == 6, "Casa demolida não volta ao carregar")
-	conferir(pilhas(v, "madeira") == madeira_salva and r.sem_casa().size() == 1, "Pilhas e sem casa iguais após carregar")
+	conferir(pilhas(v, "madeira") == madeira_salva and r.sem_casa().size() == 3, "Pilhas e sem casa iguais após carregar")
 
 	# Casa nova dá vaga ao sem casa.
 	var nova := obra(v, "Casa", true)
@@ -130,10 +130,10 @@ func testar() -> void:
 	var w = await carregar(salvo)
 	conferir(w.construcao.historico.back().alinhou == nova.alinhou and w.deus.alinhamento == v.deus.alinhamento, "Alinhamento e o que a casa deu voltam iguais")
 	w.queue_free()
-	# Duas casas com 6 moradores e só 2 vagas: 2 realojados, 4 sem casa.
+	# Duas casas com 10 moradores e só 2 vagas: 2 realojados, 8 sem casa.
 	casas = c.casas_em_ordem()
 	for casa in casas:
-		encher(v, casa, 3)
+		encher(v, casa, 5)
 	for m in r.moradores_da_casa(casas[0]).slice(0, 2):
 		r.tirar_de_casa(m)
 		r.moradores.erase(m)
@@ -141,15 +141,15 @@ func testar() -> void:
 	d.demolir(apontar(v, casas[1]))
 	d.demolir(apontar(v, casas[2]))
 	r.atualizar(0.1)
-	conferir(r.sem_casa().size() == 4 and v.familias.camas_livres() == -4, "Seis moradores e duas vagas: 4 sem casa e nenhuma cama")
+	conferir(r.sem_casa().size() == 8 and v.familias.camas_livres() == -8, "Dez moradores e duas vagas: 8 sem casa e nenhuma cama")
 
-	# Casa feita pelo jogador: desfaz o alinhamento e devolve 3 madeiras.
+	# Casa feita pelo jogador: desfaz o alinhamento e devolve 5 madeiras.
 	var alinhamento: int = v.deus.alinhamento
 	antes = pilhas(v, "madeira")
 	var a_nova := apontar(v, nova.modelo)
-	conferir(nova.alinhou > 0 and a_nova.obra == nova and d.recuperavel(a_nova) == {madeira=3, pedra=0}, "Casa do jogador sob o martelo")
+	conferir(nova.alinhou > 0 and a_nova.obra == nova and d.recuperavel(a_nova) == {madeira=5, pedra=0}, "Casa do jogador sob o martelo")
 	d.demolir(a_nova)
-	conferir(nova not in c.historico and v.deus.alinhamento == alinhamento - nova.alinhou and pilhas(v, "madeira") == antes + 3, "Casa do jogador sai do histórico e desfaz o alinhamento")
+	conferir(nova not in c.historico and v.deus.alinhamento == alinhamento - nova.alinhou and pilhas(v, "madeira") == antes + 5, "Casa do jogador sai do histórico e desfaz o alinhamento")
 
 	# Santuário pronto: 50% de 8 madeiras e 4 pedras, alinhamento desfeito.
 	var santuario := obra(v, "Santuário", true)
@@ -165,9 +165,9 @@ func testar() -> void:
 	c.trabalhar(parcial, parcial.total * 0.5)
 	antes = pilhas(v, "madeira")
 	var a_parcial := apontar(v, parcial.modelo)
-	conferir(a_parcial.obra == parcial and d.recuperavel(a_parcial).madeira == 5, "Obra pela metade: 3 sobrando + 75% de 3")
+	conferir(a_parcial.obra == parcial and d.recuperavel(a_parcial).madeira == 8, "Obra pela metade: 5 sobrando + 75% de 5")
 	d.demolir(a_parcial)
-	conferir(parcial not in c.obras and parcial not in c.historico and pilhas(v, "madeira") == antes + 5 and not v.fixos.has(parcial.lote), "Obra parcial sai do mapa com 5 madeiras")
+	conferir(parcial not in c.obras and parcial not in c.historico and pilhas(v, "madeira") == antes + 8 and not v.fixos.has(parcial.lote), "Obra parcial sai do mapa com 8 madeiras")
 
 	# Obra sem entrega: nenhuma pilha e a reserva no armazém desfeita.
 	var vazia := obra(v, "Casa")
@@ -320,7 +320,7 @@ func testar() -> void:
 	conferir(d.confirmando and fim.modelo in c.prontos and d.detalhes.text.contains(tr("DEMOLIR_SEM_CASA_UM")), "Nova mudança de ocupação avisa no singular")
 	antes = pilhas(v, "madeira")
 	d.confirmar()
-	conferir(not d.confirmando and fim.modelo not in c.prontos and pilhas(v, "madeira") == antes + 3, "Confirmação atualizada devolve três madeiras uma vez")
+	conferir(not d.confirmando and fim.modelo not in c.prontos and pilhas(v, "madeira") == antes + 5, "Confirmação atualizada devolve cinco madeiras uma vez")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(preload("res://opcoes.gd").caminho))
 	if sucesso:
 		print("TUDO OK")

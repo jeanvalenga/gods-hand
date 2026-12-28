@@ -1,6 +1,6 @@
 extends SceneTree
 
-# 4B · Idade, sexo e moradia: começo 8 e 8, bebê criança que come e não trabalha, crescer em 10 min, casa nova
+# 4B · Idade, sexo e moradia: começo 8 e 8, bebê criança que come e não trabalha, crescer em 20 min, casa nova
 # vazia, quem se muda, criança nunca sozinha, mão e painel, save novo e save de antes.
 # godot --headless --path godot --script res://tests/familias_test.gd
 const Pronta = preload("res://vila_pronta.gd")
@@ -93,7 +93,7 @@ func testar_comeco() -> void:
 	conferir(v.familias.censo().values().all(func(l): return l.adultos.size() < 2 or dois_sexos(l)), "Casa com dois ou mais tem os dois sexos")
 	var idades: Array = v.rotinas.moradores.map(func(m): return v.familias.idade(m))
 	idades.sort()
-	conferir(idades[0] >= 600.0 and idades[-1] <= 4200.0 and idades[-1] - idades[0] > 2400.0, "Idades espalhadas, todos adultos")
+	conferir(idades[0] >= v.familias.INFANCIA and idades[-1] <= v.familias.INFANCIA + 3600.0 and idades[-1] - idades[0] > 2400.0, "Idades espalhadas, todos adultos")
 	var homem = v.rotinas.moradores.filter(func(m): return not m.mulher)[0]
 	var mulher = v.rotinas.moradores.filter(func(m): return m.mulher)[0]
 	conferir(malha(homem) != malha(mulher) and mulher.corpo.find_children("*", "", true, false).size() - mulher.corpo.find_children("Chapeu", "", true, false).size() * 4 <= homem.corpo.find_children("*", "", true, false).size() + 4, "Mulher tem outra malha")
@@ -130,24 +130,24 @@ func testar_nascer_e_crescer() -> void:
 	v.celeiros.comer(0.01)
 	conferir(v.celeiros.conta == 17, "A criança come como um adulto")
 	v.celeiros.consumindo = false
-	# Dez minutos de vida: nunca trabalha, sai de casa, brinca, cresce aos poucos.
+	# Vinte minutos de vida: nunca trabalha, sai de casa, brinca, cresce aos poucos.
 	var trabalhou := false
 	var brincou := false
 	var correu := false
 	var meio := 0.0
 	Pronta.estoque(v).madeira = 40
-	for i in 5990:
+	for i in 11990:
 		v._physics_process(DT)
 		trabalhou = trabalhou or not m.obra.is_empty() or m.fonte != null or m.campo != null or m.carga > 0 or m.oficio != ""
 		brincou = brincou or r.em_passeio(m)
 		correu = correu or (m.correndo and m.velocidade > 1.7)
-		if i == 3000:
+		if i == 6000:
 			meio = m.tamanho
-	conferir(m.crianca and not trabalhou, "Em 10 min a criança não pega serviço nenhum")
+	conferir(m.crianca and not trabalhou, "Em 20 min a criança não pega serviço nenhum")
 	conferir(brincou and correu, "Ela sai pra brincar e corre")
 	conferir(absf(meio - 0.66) < 0.02 and m.tamanho > 0.8 and m.tamanho <= 0.82, "Cresce aos poucos (%.2f no meio, %.2f no fim)" % [meio, m.tamanho])
 	andar(v, 8.0)
-	conferir(not m.crianca and m.filho and m.tamanho == 1.0 and m.corpo.scale.is_equal_approx(m.corpo.get_meta("adulto")), "Com 10 min vira adulto, ainda na casa dos pais")
+	conferir(not m.crianca and m.filho and m.tamanho == 1.0 and m.corpo.scale.is_equal_approx(m.corpo.get_meta("adulto")), "Com 20 min vira adulto, ainda na casa dos pais")
 	conferir(v.caixas[m.corpo] == v.CAIXA_ALDEAO and m.oficio == "" and v.oficios.contar()[""] == 5, "Adulto livre, na conta dos livres")
 	r.atualizar_painel()
 	r.mostrar_detalhe(Vector2(900, 500))
@@ -171,7 +171,7 @@ func testar_pausa_e_ritmo() -> void:
 	v.ciclo.hora = 5.0
 	conferir(is_equal_approx(v.familias.idade(m), antes), "Mexer na hora do céu não envelhece ninguém")
 	# Crescer na mão ou no ar espera ela pousar.
-	m.nasceu = v.ciclo.simulado - 700.0
+	m.nasceu = v.ciclo.simulado - v.familias.INFANCIA - 100.0
 	v.segurado = m.corpo
 	v.familias.conferir()
 	conferir(m.crianca, "Na mão ela não cresce")
@@ -196,7 +196,7 @@ func testar_casa_nova() -> void:
 	var m = v.familias.nascer(casa_com_cama(v))
 	var pais: Node3D = m.casa.get_parent()
 	conferir(pais != outra, "Com vaga na casa dos pais, o bebê fica nela")
-	m.nasceu = v.ciclo.simulado - 600.0
+	m.nasceu = v.ciclo.simulado - v.familias.INFANCIA
 	v.familias.conferir()
 	conferir(not m.crianca and m.casa.get_parent() == outra and not m.filho, "O jovem adulto se muda para a casa vazia")
 	conferir(not v.familias.censo()[pais].adultos.is_empty(), "E os pais ficam")
@@ -260,7 +260,7 @@ func testar_mao_e_painel() -> void:
 	var arvore: Vector3 = v.rotinas.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb"))[0].position
 	v.segurado = m.corpo
 	v.historico.clear()
-	conferir(v.oficios.previa(m.corpo, arvore) == tr("CRIANCA_MENINA" if m.mulher else "CRIANCA_MENINO") % 10 + tr("CRIANCA_NAO_TRABALHA"), "Prévia na árvore: criança não trabalha (%s)" % v.oficios.previa(m.corpo, arvore))
+	conferir(v.oficios.previa(m.corpo, arvore) == tr("CRIANCA_MENINA" if m.mulher else "CRIANCA_MENINO") % 20 + tr("CRIANCA_NAO_TRABALHA"), "Prévia na árvore: criança não trabalha (%s)" % v.oficios.previa(m.corpo, arvore))
 	v.auras.atualizar(v, 0.5)
 	conferir(not v.auras.visible, "Criança na mão não tem aura: não tem ofício")
 	v.segurado = null
@@ -308,8 +308,8 @@ func testar_revisao() -> void:
 	var v = await ilha(16)
 	var r = v.rotinas
 	var m = v.familias.nascer(casa_com_cama(v))
-	# Salvo logo depois dos 10 min, antes da conferência: abre como o jovem que mora com os pais.
-	m.nasceu = v.ciclo.simulado - 602.0
+	# Salvo logo depois dos 20 min, antes da conferência: abre como o jovem que mora com os pais.
+	m.nasceu = v.ciclo.simulado - v.familias.INFANCIA - 2.0
 	var d: Dictionary = Arquivo.capturar(v)
 	conferir(m.crianca and d.cidades[0].pessoas.back().get("filho", false), "Save na hora de crescer guarda o filho")
 	v.rotinas.noite = true
@@ -334,7 +334,7 @@ func testar_save() -> void:
 		v.familias.nascer(casa_com_cama(v))
 		andar(v, 40.0)
 	var jovem = criancas(v)[0]
-	jovem.nasceu = v.ciclo.simulado - 650.0
+	jovem.nasceu = v.ciclo.simulado - v.familias.INFANCIA - 50.0
 	v.rotinas.noite = true
 	v.ciclo.hora = 1000.0
 	v.familias.conferir()
@@ -351,7 +351,7 @@ func testar_save() -> void:
 	w.rotinas.noite = false
 	w.ciclo.hora = 200.0
 	var pequenos := criancas(w)
-	andar(w, 650.0)
+	andar(w, v.familias.INFANCIA + 50.0)
 	conferir(pequenos.size() == 3 and pequenos.all(func(m): return not m.crianca), "Depois de abrir elas crescem na hora certa")
 	# Campo ruim não abre.
 	for mudanca in [{idade = -1.0}, {idade = "velho"}, {idade = NAN}, {mulher = 1}, {filho = "sim"}]:

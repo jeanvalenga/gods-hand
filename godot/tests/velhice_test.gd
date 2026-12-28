@@ -412,6 +412,7 @@ func testar_refugiados() -> void:
 	passar(v, 60.0, func(): return r.moradores.size() > 6)
 	var novos: Array = r.moradores.filter(func(m): return m not in g)
 	conferir(novos.size() == Velhice.REFUGIADOS and novos.filter(func(m): return m.mulher).size() == 2, "Aos 30 min chegam %d, dois homens e duas mulheres" % novos.size())
+	conferir(Velhice.IDADE_DO_REFUGIADO.x > f.INFANCIA and range(1, 400).all(func(i): return lerpf(Velhice.IDADE_DO_REFUGIADO.x, Velhice.IDADE_DO_REFUGIADO.y, fposmod(i * 0.618034, 1.0)) >= f.INFANCIA + 300.0), "Nenhum refugiado chega criança")
 	conferir(novos.all(func(m): return not m.crianca and not m.idoso and m.oficio == "" and m.casa == null and m.carga == 0 and m.pais.is_empty() and v.velhice.falta_pra_velhice(m) > 80 * 60), "Adultos jovens, sem ofício, sem casa, sem carga e sem parentesco")
 	conferir(novos.all(func(m): return r.plano(m.corpo.position).distance_to(v.construcao.praca.centro) > 15.0 and m.estado == "voltar"), "Vêm a pé, de fora da vila")
 	conferir(v.celeiros.total() == comida and f.recado == tr("REFUGIADOS_CHEGARAM") % 4 and f.tem_saida(), "Não trazem comida, e a vila avisa (%s)" % f.recado)
@@ -430,6 +431,7 @@ func testar_refugiados() -> void:
 	# Casas cheias: ficam na praça.
 	w = await ilha(0)
 	Pronta.restaurar(w, d)
+	w.construcao.fichas["Casa"].vagas = 3
 	for casa in w.construcao.casas_em_ordem().slice(2):
 		w.construcao.demolicao.demolir({predio = casa, obra = w.construcao.demolicao.obra_de(casa)})
 	passar(w, 60.0)
@@ -555,7 +557,7 @@ func testar_vida() -> void:
 			break
 		if bebe.idoso:
 			bebe.estado = "em_casa"
-	conferir(absf(cresceu - 600) <= 5 and velho >= 118 * 60 and velho <= 142 * 60 + 5 and morreu - velho >= 25 * 60 - 5 and morreu - velho <= 35 * 60 + 5, "Cresce aos %.0f, envelhece aos %.0f e morre aos %.0f min" % [cresceu / 60, velho / 60, morreu / 60])
+	conferir(absf(cresceu - 1200) <= 5 and velho >= 128 * 60 and velho <= 152 * 60 + 5 and morreu - velho >= 25 * 60 - 5 and morreu - velho <= 35 * 60 + 5, "Cresce aos %.0f, envelhece aos %.0f e morre aos %.0f min" % [cresceu / 60, velho / 60, morreu / 60])
 	await fim(v)
 
 # --- Save --------------------------------------------------------------------------------------------

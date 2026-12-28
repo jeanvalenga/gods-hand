@@ -112,6 +112,10 @@ func testar_marcos() -> void:
 	var e = v.essencia
 	andar(v, 3.0)
 	conferir(v.deus.essencia == 0 and e.cumpridos() == ["predio"] and v.rotinas.linha_do_deus.get_node("Essencia").text.contains("0"), "Partida nova: zero, sem vir por tempo")
+	# Das sete casas da vila pronta ficam três: o marco pede oito.
+	conferir(e.CASAS == 8, "O marco pede 8 casas")
+	for o in v.construcao.historico.filter(func(o): return o.tipo == "Casa").slice(3):
+		demolir(v, o)
 	# Campo não é prédio, estrada não é nada.
 	obra(v, "Campo")
 	e.conferir()
@@ -125,7 +129,7 @@ func testar_marcos() -> void:
 	v.construcao.trabalhar(casas[0], casas[0].total)
 	e.conferir()
 	conferir("predio" in e.cumpridos() and v.deus.essencia == 10 and "+5" in e.recados.back(), "Primeiro prédio pronto paga, e o recado diz quanto")
-	# Refazer não paga de novo; as cinco casas contam só as de pé ao mesmo tempo.
+	# Refazer não paga de novo; o marco das casas conta só as de pé ao mesmo tempo.
 	demolir(v, casas.pop_back())
 	for i in 4:
 		casas.append(obra(v, "Casa"))
@@ -137,7 +141,7 @@ func testar_marcos() -> void:
 	conferir(quatro == 10 and v.deus.essencia == 10, "Demolir e refazer não paga de novo nem engorda a conta das casas")
 	casas.append(obra(v, "Casa"))
 	e.conferir()
-	conferir(v.deus.essencia == 20 and "casas" in e.cumpridos(), "Cinco de pé pagam")
+	conferir(v.deus.essencia == 20 and "casas" in e.cumpridos(), "A oitava de pé paga")
 	demolir(v, casas.pop_back())
 	casas.append(obra(v, "Casa"))
 	e.conferir()

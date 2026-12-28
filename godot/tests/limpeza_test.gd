@@ -260,7 +260,7 @@ func crianca_sem_casa() -> void:
 		var adultos: Array = v.rotinas.moradores.slice(0, 4)
 		for i in 4:
 			por_na_casa(v, adultos[i], casas[i / 2])
-			f.definir(adultos[i], i % 2 == 1, 1500.0)
+			f.definir(adultos[i], i % 2 == 1, f.INFANCIA + 900.0)
 			adultos[i].crianca = false
 			v.oficios.dar(adultos[i], Oficios.REPRODUTOR if com_reprodutor and i % 2 == 0 else Oficios.LIVRE)
 		for i in 2:
@@ -293,7 +293,7 @@ func realojar_na_casa_cheia() -> void:
 	var casas := casas_com(v, 2)
 	var adultos: Array = v.rotinas.moradores.slice(0, 3)
 	for i in 3:
-		f.definir(adultos[i], i == 1, 1500.0)
+		f.definir(adultos[i], i == 1, f.INFANCIA + 900.0)
 		por_na_casa(v, adultos[i], casas[0])
 	# Duas crianças sozinhas na outra casa e uma na rua.
 	for i in 2:

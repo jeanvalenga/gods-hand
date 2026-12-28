@@ -3,13 +3,14 @@ extends RefCounted
 # Fase 4 · Rodadas 4B e 4C (desenho aprovado pelo Jean em 23 dez, ideia 22): idade, sexo, quem mora onde, casais,
 # parentesco, gravidez e a criança secreta.
 # Tudo é data no tempo da simulação (ciclo.simulado, que só anda pra frente): idade, gravidez, recuperação e luto são
-# contas, não contadores. A criança come, ocupa vaga e conta pra cidade, mas não trabalha; em 10 min vira adulto
+# contas, não contadores. A criança come, ocupa vaga e conta pra cidade, mas não trabalha; em 20 min vira adulto
 # livre. Casa nova fica vazia até alguém se mudar.
 # Só nasce gente de um casal com um reprodutor (oficios.gd). O par é fixo: espera 1 min, 6 de gravidez, e o descanso da
 # mãe cresce a cada filho dela. Casa não segura nascimento (Jean, 25 dez): só comida e casal. Sem cama, o bebê nasce sem
 # casa; casal que não mora junto espera o dobro. A cama que houver fica guardada desde o começo da gravidez.
 
-const INFANCIA := 600.0
+# Um dia inteiro (Jean, 27 dez). Era 10 min: a criança crescia rápido demais pro dia de 20.
+const INFANCIA := 1200.0
 # Tamanho do recém-nascido e de quem está quase adulto; o último pulo é virar adulto.
 const TAMANHO_BEBE := 0.5
 const TAMANHO_JOVEM := 0.82
@@ -27,15 +28,15 @@ const MAXIMO_DE_GENTE := 1000
 const LUTO := 120.0
 # Quanto o parto espera uma cama na casa dos pais antes de o bebê ir pra outra casa.
 const PARTO_ESPERA := 60.0
-# Reprodutores que procuram par e casais que tentam se juntar em cada conferência.
+# Reprodutores que procuram par, casais que tentam se juntar e casas de dois casais em cada conferência.
 const TENTATIVAS := 3
 # Criança secreta (Jean, 23 dez): só com zero alternativas, e o jogador nunca é informado.
 const ENTRE_CONFERENCIAS_DE_SAIDA := 30.0
 const ESPERA_SECRETA := 180.0
 const ENTRE_SECRETAS := 300.0
-# Aviso de crescimento: abaixo de um reprodutor a cada tantos adultos a vila anda devagar. Era 5; com o descanso da mãe
-# crescendo, 5 levaria aos 40 moradores em 69 min, e 4 leva em 57 (na 4C, eram 58).
-const ADULTOS_POR_REPRODUTOR := 4
+# Aviso de crescimento: abaixo de um reprodutor a cada tantos adultos a vila anda devagar. Com a infância de 20 min, 4
+# levaria aos 40 moradores em 68 min, e 3 leva em uns 50 (Jean, 27 dez).
+const ADULTOS_POR_REPRODUTOR := 3
 const AVISO_DEPOIS_DE := 15.0
 const AVISO_DEVAGAR_POR := 40.0
 const AVISO_DEVAGAR_A_CADA := 300.0
@@ -670,8 +671,55 @@ func amparar() -> bool:
 			return true
 	return false
 
-# De dia, uma mudança por conferência: o casal se junta, a criança volta pra casa dos pais, quem ocupa a cama do casal
-# sai, e o filho que cresceu, ou quem sobra numa casa com três adultos, vai pra junto de alguém sozinho ou pra uma vazia.
+# Dois casais com filhos na mesma casa: as 5 camas não dão pros filhos dos dois. Um deles, com os filhos que moram ali, vai
+# pra uma casa sem casal; se faltar cama lá, os avulsos de lá vêm pro lugar deles.
+func dividir_casais(lares: Dictionary) -> bool:
+	var sem_casal := {}
+	var apertadas := []
+	for predio in lares:
+		if not lares[predio].casal:
+			sem_casal[predio] = lares[predio]
+		elif lares[predio].adultos.size() >= 4:
+			apertadas.append(predio)
+	if sem_casal.is_empty():
+		return false
+	for k in mini(TENTATIVAS, apertadas.size()):
+		var predio: Node3D = apertadas[(volta + k) % apertadas.size()]
+		var lar: Dictionary = lares[predio]
+		var maes: Array = lar.adultos.filter(func(m): return m.mulher and juntos(m) and com_reprodutor(m))
+		if maes.size() < 2:
+			continue
+		var filhos := func(mae) -> Array: return lar.criancas.filter(func(c): return mae.id in c.pais or mae.par.id in c.pais)
+		maes.sort_custom(func(a, b): return filhos.call(a).size() < filhos.call(b).size())
+		for mae in maes:
+			var familia: Array = [mae, mae.par] + filhos.call(mae)
+			if not familia.all(func(m): return v.oficios.disponivel(m) and m.estado != "sair"):
+				continue
+			var para: Node3D
+			var saem := []
+			var menor := INF
+			for outro in sem_casal:
+				var la: Dictionary = sem_casal[outro]
+				var faltam: int = maxi(0, familia.size() + int(mae.gravida_ate >= 0.0) + la.adultos.size() + la.criancas.size() + la.gravidas - v.rotinas.vagas_de(outro))
+				var d: float = faltam * 1000.0 + outro.global_position.distance_to(predio.global_position)
+				if d >= menor:
+					continue
+				var avulsos := de_saida(la).filter(func(m): return m.par == null) if faltam > 0 else []
+				if avulsos.size() >= faltam:
+					menor = d
+					para = outro
+					saem = avulsos.slice(0, faltam)
+			if para != null:
+				for m in saem:
+					mudar(m, predio)
+				for m in familia:
+					mudar(m, para)
+				return true
+	return false
+
+# De dia, uma mudança por conferência: o casal se junta, dois casais com filhos na mesma casa se separam, a criança volta
+# pra casa dos pais (cheia, troca de lugar com um adulto avulso de lá), quem ocupa a cama do casal sai, e o filho que
+# cresceu, ou quem sobra numa casa com três adultos, vai pra junto de alguém sozinho ou pra uma vazia.
 func mudar_alguem() -> bool:
 	var separados := []
 	var longe_dos_pais := []
@@ -685,6 +733,8 @@ func mudar_alguem() -> bool:
 		if juntar(separados[(volta + k) % separados.size()]):
 			return true
 	var lares := censo()
+	if dividir_casais(lares):
+		return true
 	var mora := {}
 	for predio in lares:
 		for m in lares[predio].adultos:
@@ -697,6 +747,16 @@ func mudar_alguem() -> bool:
 			if cabe(predio, lares[predio]):
 				mudar(c, predio)
 				return true
+		# Cheia: quem mora lá sem par nem filho troca de casa com ela. Ninguém perde a cama.
+		if c.casa == null:
+			continue
+		for predio in com_eles:
+			for m in de_saida(lares[predio]):
+				if m.par == null:
+					var dela: Node3D = c.casa.get_parent()
+					mudar(c, predio)
+					mudar(m, dela)
+					return true
 	# Só procura quem sai se há pra onde: a vila cheia não paga a busca.
 	var abertas := {}
 	var quase_vazias := {}
@@ -754,7 +814,7 @@ func outro_lar(m, lares: Dictionary, no_aperto: bool) -> Node3D:
 			melhor = predio
 	return melhor
 
-# Os dois na mesma casa, a que tiver mais lugar (a cama do bebê), de preferência a de um deles. Se nenhuma comporta os
+# Os dois na mesma casa, a que tiver mais lugar (a cama do bebê), de preferência sem outro casal e a de um deles. Se nenhuma comporta os
 # dois, um troca de lugar com quem mora com o outro.
 func juntar(a) -> bool:
 	var b = a.par
@@ -774,7 +834,7 @@ func juntar(a) -> bool:
 			outros -= 1 + int(m.gravida_ate >= 0.0)
 		if outros + camas > v.rotinas.vagas_de(predio) or not [a, b].all(func(m): return m in aqui or solto.call(m)):
 			continue
-		var d: float = outros * 1000.0 - aqui.size() * 500.0 + predio.global_position.distance_to(a.corpo.position)
+		var d: float = outros * 1000.0 - aqui.size() * 500.0 + (10000.0 if lar.casal else 0.0) + predio.global_position.distance_to(a.corpo.position)
 		if d < menor:
 			menor = d
 			melhor = predio

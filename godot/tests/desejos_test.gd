@@ -392,7 +392,7 @@ func testar_casa() -> void:
 	conferir(not x.ativo, "Com casa pra todos, ninguém pede casa")
 	while r.sem_casa().size() < 3:
 		r.registrar(v.criar_aldeao(Pronta.armazem(v).position + Vector3(3, 0, 3)), null)
-		v.familias.definir(r.moradores.back(), r.moradores.size() % 2 == 0, 900.0)
+		v.familias.definir(r.moradores.back(), r.moradores.size() % 2 == 0, v.familias.INFANCIA + 300.0)
 		r.realojar()
 	conferencias(v, 30)
 	conferir(x.ativo, "Gente na praça: pede casa")
@@ -478,7 +478,7 @@ func testar_criancas() -> void:
 	conferir(x.ativo and x.meta == 2, "Comida pra 15 min, produção e todos com teto: pede crianças (basta %d)" % x.meta)
 	# Falta de casa depois não derruba o pedido.
 	r.registrar(v.criar_aldeao(Pronta.armazem(v).position + Vector3(3, 0, 3)), null)
-	f.definir(r.moradores.back(), true, 900.0)
+	f.definir(r.moradores.back(), true, v.familias.INFANCIA + 300.0)
 	r.moradores.back().casa = null
 	conferencias(v, 30)
 	conferir(x.ativo, "Alguém ficou sem casa: o pedido continua")
@@ -731,7 +731,7 @@ func testar_revisao() -> void:
 	for ciclo in 8:
 		while r.sem_casa().is_empty():
 			r.registrar(v.criar_aldeao(Pronta.armazem(v).position + Vector3(3, 0, 3)), null)
-			v.familias.definir(r.moradores.back(), r.moradores.size() % 2 == 0, 900.0)
+			v.familias.definir(r.moradores.back(), r.moradores.size() % 2 == 0, v.familias.INFANCIA + 300.0)
 			r.realojar()
 		conferencias(v, 40)
 		var o := comecar(v, "Casa")
@@ -748,7 +748,7 @@ func testar_revisao() -> void:
 	conferir(pior == 0.0, "Oito pedidos seguidos, sempre resolvidos: nada acumula (%.0f s)" % pior)
 	# Sem casa que morre não é casa pronta.
 	r.registrar(v.criar_aldeao(Pronta.armazem(v).position + Vector3(3, 0, 3)), null)
-	v.familias.definir(r.moradores.back(), true, 900.0)
+	v.familias.definir(r.moradores.back(), true, v.familias.INFANCIA + 300.0)
 	r.moradores.back().casa = null
 	while r.sem_casa().is_empty() or r.casa_com_vaga() != null:
 		r.registrar(v.criar_aldeao(Pronta.armazem(v).position + Vector3(3, 0, 3)), null)
@@ -822,12 +822,13 @@ func testar_revisao() -> void:
 # Começou a resolver: sai da árvore, com uma festa por falta. O pedido volta se a solução parar e a falta continuar.
 func testar_cuidar() -> void:
 	var v = await ilha(16)
+	v.construcao.fichas["Casa"].vagas = 3
 	var r = v.rotinas
 	var x = v.desejos.lista.moradia
 	comida(v, 150)
 	while r.sem_casa().size() < 12:
 		r.registrar(v.criar_aldeao(Pronta.armazem(v).position + Vector3(3, 0, 3)), null)
-		v.familias.definir(r.moradores.back(), r.moradores.size() % 2 == 0, 900.0)
+		v.familias.definir(r.moradores.back(), r.moradores.size() % 2 == 0, v.familias.INFANCIA + 300.0)
 		r.realojar()
 	conferencias(v, 720)
 	conferir(x.ativo and x.pendurado, "Doze sem casa: pede")

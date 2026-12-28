@@ -303,7 +303,7 @@ func testar_exausto() -> void:
 	conferir(m.estado == "praca" and m.dormindo and perto_de(m.piso_do_sono, Sono.EXAUSTO / 2, 1.0), "Sem casa, dorme sentado na praça")
 	passar(v, 175)
 	conferir(not m.exausto and s.cansaco(m) >= Sono.EXAUSTO / 2, "E levanta com metade do cansaço")
-	v.construcao.fichas["Casa"].vagas = 3
+	v.construcao.fichas["Casa"].vagas = 5
 	# Sem caminho até a cama, dorme ali mesmo em vez de ficar tentando.
 	m = r.moradores[6]
 	m.esperar()
@@ -348,10 +348,10 @@ func testar_crianca() -> void:
 	conferir(filhos[0].dormindo and filhos[0].estado in ["em_casa", "praca"], "Criança exausta também dorme de dia")
 	passar(v, 90)
 	conferir(mae.gravida_ate < 0.0 and r.moradores.size() == 19, "A mãe dormindo tem o bebê no tempo de sempre")
-	passar(v, 380)
-	conferir(filhos.all(func(m): return m.crianca), "Aos 9 min e 50 s, ainda crianças")
+	passar(v, 980)
+	conferir(filhos.all(func(m): return m.crianca), "Aos 19 min e 50 s, ainda crianças")
 	passar(v, 20)
-	conferir(filhos.all(func(m): return not m.crianca) and filhos.map(func(m): return m.nasceu) == nasceu, "Quem dormiu e quem não dormiu crescem juntos, aos 10 min")
+	conferir(filhos.all(func(m): return not m.crianca) and filhos.map(func(m): return m.nasceu) == nasceu, "Quem dormiu e quem não dormiu crescem juntos, aos 20 min")
 	await soltar([v])
 
 func testar_reza() -> void:

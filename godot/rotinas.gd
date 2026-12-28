@@ -690,7 +690,7 @@ func ocupar_casa(_casa: Node3D) -> void:
 		vila.familias.mudar_alguem()
 
 # R13 · Moradia. Cada aldeão tem uma casa fixa (m.casa é a entrada dela) e cada casa abriga até
-# `vagas` moradores (3). Só os moradores entram, inclusive no descanso, no passeio e na noite.
+# `vagas` moradores (5). Só os moradores entram, inclusive no descanso, no passeio e na noite.
 # Quem fica sem vaga (casa perdida) fica sem casa: descansa sentado na praça, aparece
 # no painel e ganha casa sozinho quando surgir vaga, a mais perto de onde estiver.
 # Os refugiados do planejamento chegam por este mesmo caminho.
