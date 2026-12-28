@@ -7,26 +7,21 @@ const POPULACOES = [40, 75, 150, 300]
 const RELATORIO = "user://desempenho.txt"
 const Opcoes = preload("res://opcoes.gd")
 const NOMES_GRAFICOS = ["Baixa", "Média", "Alta"]
-# Teste de desempenho exportado (.exe com a etiqueta teste_desempenho): roda sozinho em modo
-# diagnóstico com 300, 600, 1.000 e 1.500 aldeões, na Baixa, na Média e na Alta (a dos testes de 20 dez),
-# grava o resultado ao lado do .exe a cada vista medida: Esc ou fechar a janela não perde o que já saiu.
-# O teste de 20 dez abria também a tela inicial: desenhava duas ilhas juntas, pela câmera dela, de perto e de longe.
-# Aqui ela sai antes de medir; a última etapa (COMO_ANTES) a põe de volta só para comparar com aqueles números.
-const COMO_ANTES = "Alta*"
-const NOTA_COMO_ANTES = "* Como no teste de 20 dez, que desenhava a tela inicial e outra ilha junto. Só para comparar com ele."
+# Teste de desempenho exportado (.exe com a etiqueta teste_desempenho): roda sozinho em modo diagnóstico uma cidade cheia
+# (cidade_cheia.gd), de perto e de longe, na Baixa, na Média e na Alta, e grava o resultado ao lado do .exe a cada vista
+# medida: Esc ou fechar a janela não perde o que já saiu.
+const Cidade = preload("res://cidade_cheia.gd")
 # Usa uma pasta própria do usuário (Avora-teste-desempenho): não lê nem grava a partida nem as opções do jogo.
 var exportado := OS.has_feature("teste_desempenho")
 var diagnostico := exportado or "--diagnostico" in OS.get_cmdline_user_args()
-var populacoes: Array = [300, 600, 1000, 1500] if exportado else POPULACOES
+var populacoes: Array = POPULACOES
 var resumo := PackedStringArray()
 var duracao := 8.0
 var aquecimento := 2.0
 var cabecalho := PackedStringArray()
 var linhas := PackedStringArray()
 var qualidades := [0, 1, 2]
-# Só no exportado. Etapas em ordem: [nome, gráficos, aldeões]. Medidas: "nome/aldeões/vista" -> [média,
-# 1% pior, mínimo] em FPS.
-var etapas := []
+# Só no exportado. Medidas: "qualidade/vista" -> [média, 1% pior, mínimo] em FPS.
 var etapa := ""
 var medidas := {}
 var descricao_graficos := PackedStringArray()
@@ -34,6 +29,9 @@ var minimizadas := PackedStringArray()
 var destino := ""
 var situacao := "completo"
 var mostrando := false
+var conteudo := ""
+var placar: Label
+var placar_em := 0
 
 class RotinasMedidas extends "res://rotinas.gd":
 	var passos_us := 0
@@ -140,7 +138,7 @@ func medir(v, obra: Dictionary, vista: int) -> bool:
 	var nome := "%d moradores | %s" % [n, "perto" if vista == 0 else "longe"]
 	if exportado:
 		nome = "%s | %s" % [etapa, nome]
-		root.title = "Ávora | teste de FPS, etapa %d de %d | %s | Esc para e guarda o que já mediu" % [medidas.size() + 1, etapas.size() * 2, nome]
+		root.title = "Ávora | teste de FPS, etapa %d de %d | %s | Esc para e guarda o que já mediu" % [medidas.size() + 1, qualidades.size() * 2, nome]
 	else:
 		root.title = "Ávora | " + nome + " | Esc para sair"
 	print(nome)
@@ -163,9 +161,11 @@ func medir(v, obra: Dictionary, vista: int) -> bool:
 	var agora := inicio
 	var alvo := duracao * 1000000
 	var minimizada := false
-	while agora - inicio < alvo or cortes.size() < 4 or comuns.size() < 2:
+	# A cidade cheia não tem trecho de estrada pra abrir.
+	var quantos_cortes := 0 if obra.is_empty() else 4
+	while agora - inicio < alvo or cortes.size() < quantos_cortes or comuns.size() < 2:
 		var anterior := agora
-		var cortar := cortes.size() < 4 and agora-inicio >= alvo*(cortes.size()+1)/5
+		var cortar := cortes.size() < quantos_cortes and agora-inicio >= alvo*(cortes.size()+1)/5
 		if cortar:
 			var t := Time.get_ticks_usec()
 			v.construcao.avancar_trecho(obra, 4*vista+cortes.size(), 0.1, false)
@@ -192,15 +192,18 @@ func medir(v, obra: Dictionary, vista: int) -> bool:
 	resumo.append("%s: média %.1f FPS | 1%% pior %.1f FPS | mínimo %.1f FPS" % [nome, fps[0], fps[1], fps[2]])
 	linhas.append("%s | %d quadros | %.1f FPS | p95 %.2f ms | pior %.2f ms | %.1f MiB" % [
 		nome, quadros, quadros*1000000.0/(agora-inicio), p95, todos.back(), OS.get_static_memory_usage()/1048576.0])
+	if cortes.is_empty():
+		cortes.append(0.0)
+		trechos.append(0.0)
 	linhas.append("  Média por quadro em ms | andar %.3f | rotas %.3f (%d pedidos) | comum %.2f | com corte %.2f (pior %.2f) | trecho com limpeza %.2f (pior %.2f) | %.2f atualizações de física/quadro | %.2f µs/passo (%d passos)" % [
 		r.passos_us/1000.0/quadros, r.rotas_us/1000.0/quadros, r.rotas, comuns.reduce(somar)/comuns.size(),
-		cortes.reduce(somar)/4, cortes.max(), trechos.reduce(somar)/4, trechos.max(),
+		cortes.reduce(somar)/cortes.size(), cortes.max(), trechos.reduce(somar)/trechos.size(), trechos.max(),
 		float(Engine.get_physics_frames() - fisica) / quadros, float(r.passos_us) / maxi(1,r.passos), r.passos])
 	linhas.append("  Custo por quadro em ms | processo (animações e scripts) %.2f | física (simulação) %.2f | render CPU %.2f | render GPU %.2f" % [
 		custo.processo/quadros, custo.fisica/quadros, custo.render_cpu/quadros, custo.render_gpu/quadros])
 	RenderingServer.viewport_set_measure_render_time(viewport, false)
 	if exportado:
-		medidas["%s/%d/%d" % [etapa, n, vista]] = fps
+		medidas["%s/%d" % [etapa, vista]] = fps
 		if minimizada:
 			minimizadas.append(nome)
 		gravar_exportado()
@@ -212,10 +215,10 @@ func somar(a: float, b: float) -> float:
 func area_de_grama(v) -> int:
 	return v.paisagem.mascara.get_data().count(255)
 
-func montar(n: int):
+func montar(n: int, vila_de_pe: Script = preload("res://vila_pronta.gd")):
 	seed(42017)
 	var v = ILHA.instantiate()
-	v.pronta = preload("res://vila_pronta.gd") # a vila de pé, pra comparar com as medidas de antes
+	v.pronta = vila_de_pe # a vila de pé, pra comparar com as medidas de antes
 	v.script_rotinas = RotinasMedidas
 	root.add_child(v)
 	v.set_process_unhandled_input(false)
@@ -223,30 +226,14 @@ func montar(n: int):
 	await physics_frame
 	if v.rotinas.mapa.region.size == Vector2i.ZERO:
 		v.rotinas.preparar_mapa()
-	popular(v, n)
+	if n > 0:
+		popular(v, n)
 	return v
-
-# Cada qualidade desenha sombra e serrilhado por outro caminho, que a placa prepara na primeira vez. Uma ilha
-# fora da conta, nas duas vistas e com um trecho de estrada, tira esse engasgo da primeira medida.
-func preparar_placa() -> void:
-	root.title = "Ávora | teste de FPS | preparando a qualidade %s" % NOMES_GRAFICOS[Opcoes.valor("graficos")]
-	var v = await montar(populacoes[0])
-	var obra := preparar_estrada(v.construcao)
-	for vista in 2:
-		apontar(v, vista)
-		if not obra.is_empty():
-			v.construcao.avancar_trecho(obra, vista, 0.1, false)
-		await create_timer(aquecimento).timeout
-	v.free()
-	await process_frame
 
 func rodada(n: int) -> bool:
 	var v = await montar(n)
 	if cabecalho.is_empty():
 		cabecalho = configuracao(v)
-	if exportado and n == populacoes[0] and etapa != COMO_ANTES:
-		var linhas_config := configuracao(v)
-		descricao_graficos.append(linhas_config[4].get_slice(" | SSAO", 0) + " | " + linhas_config[5])
 	# Desde a M2 a grama sai da faixa inteira ao confirmar a estrada.
 	var antes := area_de_grama(v)
 	var obra := preparar_estrada(v.construcao)
@@ -297,63 +284,85 @@ func escrever(caminho: String, texto: String) -> bool:
 	arquivo.close()
 	return erro == OK
 
+# A mesma cidade serve às três qualidades: antes de cada uma, tudo volta ao mesmo ponto.
 func executar_exportado() -> void:
 	var quando := Time.get_datetime_string_from_system().replace("T", "-").replace(":", "").left(15)
 	destino = OS.get_executable_path().get_base_dir().path_join("resultado-desempenho-%s.txt" % quando)
+	criar_placar()
+	placar.text = "Montando a cidade..."
+	await process_frame
+	await process_frame
+	var v = await montar(0, Cidade)
+	v.set_physics_process(false)
+	var cidade := Cidade.new(v)
+	cidade.erguer()
+	cidade.arrumar()
+	cidade.passar(cidade.ACOMODAR)
+	v.set_physics_process(true)
+	var n := cidade.contar()
+	conteudo = "Cidade com %d moradores, %d casas, %d outros prédios, %d campos e %d obras ou reformas" % [n.moradores, n.casas, n.predios - n.casas, n.campos, n.obras]
 	for qual in qualidades:
-		for n in populacoes:
-			etapas.append([NOMES_GRAFICOS[qual], qual, n])
-	if 2 in qualidades:
-		etapas.append([COMO_ANTES, 2, populacoes[0]])
-	var junto: Node
-	for e in etapas:
-		var trocou: bool = e[0] != etapa
-		etapa = e[0]
-		if etapa == COMO_ANTES:
-			junto = load("res://partida.tscn").instantiate()
-			root.add_child(junto)
+		etapa = NOMES_GRAFICOS[qual]
+		usar_graficos(qual)
+		cidade.arrumar()
+		var linhas_config := configuracao(v)
+		if cabecalho.is_empty():
+			cabecalho = linhas_config
+		descricao_graficos.append(linhas_config[4].get_slice(" | SSAO", 0) + " | " + linhas_config[5])
+		# Cada qualidade desenha sombra e serrilhado por outro caminho, que a placa prepara na primeira vez: fora da conta.
+		root.title = "Ávora | teste de FPS | preparando a qualidade %s" % etapa
+		for vista in [1, 0]:
+			apontar(v, vista)
 			await create_timer(aquecimento).timeout
-		elif trocou:
-			usar_graficos(e[1])
-			await preparar_placa()
-		if not await rodada(e[2]):
-			situacao = "parou: cenário inválido com %d moradores na %s" % [e[2], etapa]
+		for vista in 2:
+			if not await medir(v, {}, vista):
+				situacao = "parou: a cidade mudou na qualidade %s" % etapa
+				break
+		if situacao != "completo":
 			break
-	if junto:
-		junto.queue_free()
+	v.free()
 	gravar_exportado()
 	print(destino)
 	mostrar_tabela()
-	OS.shell_open(destino)
 
-# Uma linha por qualidade e quantidade. Vista que não foi medida fica com traço.
+func criar_placar() -> void:
+	var camada := CanvasLayer.new()
+	camada.layer = 100
+	root.add_child(camada)
+	placar = letreiro("", 26)
+	placar.add_theme_color_override("font_outline_color", Color("1d2430"))
+	placar.add_theme_constant_override("outline_size", 10)
+	placar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 92)
+	placar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	placar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	camada.add_child(placar)
+
+# Uma linha por qualidade. Vista que não foi medida fica com traço.
 func tabela() -> Array:
-	var t := [["Qualidade", "Aldeões", "Perto média", "1% pior", "mínimo", "Longe média", "1% pior", "mínimo"]]
-	for e in etapas:
-		var linha := [e[0], str(e[2])]
+	var t := [["Qualidade", "Perto média", "1% pior", "mínimo", "Longe média", "1% pior", "mínimo"]]
+	for qual in qualidades:
+		var linha := [NOMES_GRAFICOS[qual]]
 		for vista in 2:
-			for valor in medidas.get("%s/%d/%d" % [e[0], e[2], vista], [null, null, null]):
+			for valor in medidas.get("%s/%d" % [NOMES_GRAFICOS[qual], vista], [null, null, null]):
 				linha.append("-" if valor == null else "%.1f" % valor)
 		t.append(linha)
 	return t
 
 func texto_situacao() -> String:
-	var parcial := medidas.size() < etapas.size() * 2
-	return "Teste %s | %d de %d medidas | FPS" % ["parcial" if parcial and situacao == "completo" else situacao, medidas.size(), etapas.size() * 2]
+	var parcial := medidas.size() < qualidades.size() * 2
+	return "Teste %s | %d de %d medidas | FPS" % ["parcial" if parcial and situacao == "completo" else situacao, medidas.size(), qualidades.size() * 2]
 
 func gravar_exportado() -> void:
 	var partes := PackedStringArray([
 		"Ávora | teste de FPS | versão %s | %s" % [ProjectSettings.get_setting("application/config/version", "sem número"), Time.get_datetime_string_from_system(false, true)],
 		"Processador %s | placa %s | %s" % [OS.get_processor_name(), RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version()],
 		cabecalho[3] if cabecalho.size() > 3 else "",
-		texto_situacao(), ""])
+		conteudo, texto_situacao(), ""])
 	for linha in tabela():
 		var texto := ""
 		for i in linha.size():
-			texto += (linha[i] as String).rpad(11) if i == 0 else (linha[i] as String).lpad(13 if i in [2, 5] else 9)
+			texto += (linha[i] as String).rpad(11) if i == 0 else (linha[i] as String).lpad(13 if i in [1, 4] else 9)
 		partes.append(texto)
-	if etapas.back()[0] == COMO_ANTES:
-		partes.append(NOTA_COMO_ANTES)
 	if not minimizadas.is_empty():
 		partes.append_array(["", "Janela minimizada durante a medida (não vale): " + "; ".join(minimizadas)])
 	partes.append_array(["", "Detalhes"])
@@ -368,6 +377,7 @@ func gravar_exportado() -> void:
 
 func mostrar_tabela() -> void:
 	mostrando = true
+	placar.hide()
 	Engine.max_fps = 30
 	root.title = "Ávora | teste de FPS terminado | Esc para fechar"
 	var fundo := ColorRect.new()
@@ -381,8 +391,9 @@ func mostrar_tabela() -> void:
 	coluna.add_theme_constant_override("separation", 18)
 	centro.add_child(coluna)
 	coluna.add_child(letreiro("%s · %s" % [RenderingServer.get_video_adapter_name(), texto_situacao()], 24))
+	coluna.add_child(letreiro(conteudo, 20))
 	var grade := GridContainer.new()
-	grade.columns = 8
+	grade.columns = 7
 	grade.add_theme_constant_override("h_separation", 34)
 	grade.add_theme_constant_override("v_separation", 7)
 	coluna.add_child(grade)
@@ -392,9 +403,8 @@ func mostrar_tabela() -> void:
 			if i > 0:
 				celula.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			grade.add_child(celula)
-	if etapas.back()[0] == COMO_ANTES:
-		coluna.add_child(letreiro(NOTA_COMO_ANTES, 16))
 	coluna.add_child(letreiro("Mande o arquivo %s, que está ao lado do programa. Esc fecha." % destino.get_file(), 20))
+	OS.shell_open(destino)
 
 func letreiro(texto: String, tamanho: int) -> Label:
 	var l := Label.new()
@@ -404,6 +414,9 @@ func letreiro(texto: String, tamanho: int) -> Label:
 	return l
 
 func _process(_dt: float) -> bool:
+	if placar and etapa != "" and Time.get_ticks_msec() - placar_em > 250:
+		placar_em = Time.get_ticks_msec()
+		placar.text = "%d FPS  •  qualidade %s  •  %d de %d  •  Esc para e guarda" % [Engine.get_frames_per_second(), etapa, mini(medidas.size() + 1, qualidades.size() * 2), qualidades.size() * 2]
 	if not Input.is_key_pressed(KEY_ESCAPE):
 		return false
 	if exportado and not mostrando and not destino.is_empty():

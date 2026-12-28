@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Testador de FPS com cidade cheia (28 dez)
+
+Notebook do Jean (RTX 3050 Laptop, 1280 × 720), 300 moradores, Alta: 54,9 FPS de perto e 92,6 de longe, 1% pior 40,6 e 44,6. Baixa e Média ficam perto disso: quem limita é o processador, não a placa.
+
 ## Armazém nível 2 e as casas no Livro (28 dez)
 
 Jogador automático (`animo_sim`), partida nova, minutos até a vitória, média de 6 sementes. No Livro, ele aprende a casa do perfil assim que tem 15.
