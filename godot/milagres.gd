@@ -254,6 +254,7 @@ func explodir(p: Vector3) -> void:
 		vila.missao("Fogo")
 		return
 	vila.deus.agir("fogo")
+	vila.animo.assustar("fogo", p)
 	var r = vila.rotinas
 	var centro := Vector2(p.x,p.z)
 	vila.missao("Fogo")

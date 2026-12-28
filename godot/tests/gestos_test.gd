@@ -6,7 +6,7 @@ const Gestos = preload("res://gestos.gd")
 const Multidao = preload("res://multidao.gd")
 
 func testar() -> void:
-	var lista := {clipes = clipes, sorteio = sorteio, vila = vila_trabalhando, estrada = estrada, some = ferramenta_some, campo = lavoura, reza = reza, folga = folga, carga = carga, lugar = no_lugar, guardado = save, longe = lote_de_longe}
+	var lista := {clipes = clipes, sorteio = sorteio, vila = vila_trabalhando, estrada = estrada, some = ferramenta_some, campo = lavoura, reza = reza, folga = folga, carga = carga, lugar = no_lugar, susto = susto, guardado = save, longe = lote_de_longe}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -386,6 +386,41 @@ func no_lugar() -> void:
 			vistos += 1
 			pior = maxf(pior, absf(d - m.avanco - g.alcance - m.fonte.scale.x * 0.18 / m.corpo.scale.x))
 	conferir(vistos > 50 and pior < 0.3, "A lâmina chega na casca (%d vezes, pior %.2f)" % [vistos, pior])
+	await fim(v)
+
+# Com medo e a mão do deus em cima, o golpe quase para e os braços sobem com a ferramenta; a mão foi embora, o serviço volta.
+func susto() -> void:
+	var v = await ilha(8)
+	todos(v, Oficios.LENHADOR)
+	parados(v)
+	andar(v, 200.0, func(): return trabalhando(v).any(func(m): return Gestos.servico(m) == "arvore"))
+	var m = trabalhando(v).filter(func(n): return Gestos.servico(n) == "arvore")[0]
+	v.camera.position = m.corpo.position + Vector3(0, 6, 8)
+	m.tempo = 1e6
+	var falta: float = m.tempo
+	var passo := func(n: int):
+		for i in n:
+			m.postura.atualizar(v, m, DT, i * DT)
+			Gestos.trabalhar(m, DT, 1.0)
+	v.animo.medo = 100.0
+	v.mao.mao.show()
+	v.mao.ponto = m.corpo.position + Vector3(0.5, 0, 0.5)
+	passo.call(120)
+	conferir(m.postura.susto > 0.95 and m.player.speed_scale < 0.2 and na_mao_certa(m) and gesto_de(m) != "" and m.tempo == falta, "O susto segura o golpe, com a ferramenta na mão e sem mexer no serviço")
+	v.mao.ponto += Vector3(60, 0, 0)
+	passo.call(240)
+	conferir(m.postura.susto < 0.01 and m.player.speed_scale > 0.99 and na_mao_certa(m), "A mão foi embora, volta a bater")
+	v.mao.ponto = m.corpo.position
+	passo.call(60)
+	v.camera.position += Vector3(0, 200, 0)
+	passo.call(2)
+	conferir(m.player.speed_scale == 1.0, "Longe da câmera não fica preso no susto")
+	# À toa, com um gesto do tempo livre: corre e larga o gesto.
+	m.esperar()
+	m.estado = "passeio_pausa"
+	m.tempo = 5.0
+	Gestos.comecar_folga(m, "Sentar")
+	conferir(v.rotinas.correr_da_mao(m, plano(m.corpo.position) + Vector2(0.5, 0)) and m.estado == "fugir" and m.player.current_animation == "Man_Run", "Sentado, levanta e corre da mão")
 	await fim(v)
 
 func save() -> void:

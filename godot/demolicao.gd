@@ -423,11 +423,18 @@ func recuperavel(a: Dictionary) -> Dictionary:
 			volta[tipo] = Canteiro.restante(o, tipo) + floori(Canteiro.consumido(o, tipo) * VOLTA_OBRA)
 		return volta
 	var custo: Vector2i = c.fichas[c.prontos[a.predio]].custo
+	if a.predio.has_meta("nivel"):
+		custo += c.MELHORIAS[a.predio.get_meta("nivel")].custo
 	volta.madeira = floori(custo.x * VOLTA_PRONTO)
 	volta.pedra = floori(custo.y * VOLTA_PRONTO)
 	if a.predio in v.armazens.locais:
 		for tipo in volta:
 			volta[tipo] += v.armazens.saldo(a.predio, tipo).quantidade
+	# E o que já chegou pra uma reforma, pela mesma conta da obra pela metade.
+	var reforma: Dictionary = c.reforma_de(a.predio)
+	if not reforma.is_empty():
+		for tipo in volta:
+			volta[tipo] += Canteiro.restante(reforma, tipo) + floori(Canteiro.consumido(reforma, tipo) * VOLTA_OBRA)
 	return volta
 
 # Quem mora na casa: quantos ganham outra vaga e quantos ficam sem casa.
@@ -572,6 +579,13 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 	if predio == v.templo:
 		v.templo = null
 		v.ceu.apagar_templo()
+	v.animo.demoliu(c.prontos[predio], centro)
+	for o in c.obras.filter(func(x): return x.modelo == predio):
+		# Já, e não no próximo passo: na pausa não há passo, e o save sairia com gente presa a uma obra que não existe.
+		for m in r.moradores:
+			if m.obra == o:
+				m.esperar()
+		c.parar_reforma(o)
 	c.prontos.erase(predio)
 	c.historico.erase(a.obra)
 	v.deus.desfazer(a.obra.get("alinhou", 0))

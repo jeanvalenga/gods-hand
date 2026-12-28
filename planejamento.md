@@ -314,7 +314,7 @@ Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 d
 | 25 moradores | 15 | |
 | 30 moradores | 15 | |
 | Virar Cidade: 40 moradores e 80% com casa | 25 | Era só "40 moradores". Segue a vitória de 25 dez, porque casa não limita mais nascimento |
-| 8 casas construídas, de pé ao mesmo tempo (5 no começo, 12 com a partida do zero, 8 desde 27 dez) | 10 | Continua valendo como o marco de quem cuida da moradia |
+| Camas pra 40 moradores nas casas de pé (era por casa até 28 dez: 5, 12 e 8) | 10 | Continua valendo como o marco de quem cuida da moradia |
 | **Total** | **100** | |
 
 - **De quem é:** a Essência, os conhecimentos e os marcos cumpridos são do deus, guardados por ilha, e passam pra ilha seguinte.

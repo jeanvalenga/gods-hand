@@ -23,6 +23,7 @@ var oscilacao := 0.0
 var folego := 0.0
 var postura := 0.0
 var livre := 0.0
+var protege := 1.0
 var giro_visual := 0.0
 var eixos: Basis
 var antecipacao := 0.0
@@ -34,6 +35,12 @@ var cochilo := 0.0
 # 4F: as costas curvas do idoso, com a cabeça levantada pra olhar em frente. O corpo dele está em corpos.gd.
 const CURVA_DO_IDOSO := 0.3
 var curva := 0.0
+# Com medo (animo.gd), perto da mão: se encolhe pra longe dela, protege o corpo com os braços e treme. De 0 a 1.
+const ENCOLHE := 0.3
+const TREMOR := 0.035
+var susto := 0.0
+var da_mao := Vector2.ZERO
+var tremor := 0.0
 
 func preparar(modelo: Node3D, variacao: float) -> void:
 	corpo = modelo
@@ -99,9 +106,16 @@ func atualizar(vila, m, dt: float, tempo: float, distancia := -1.0) -> void:
 	bocejo = smoothstep(0.0, 0.35, sin(PI * hora / BOCEJO)) if hora < BOCEJO and m.vigor < 1.0 and not m.dormindo else 0.0
 	curva = CURVA_DO_IDOSO if m.idoso else 0.0
 	cochilo = move_toward(cochilo, 1.0 if m.dormindo else 0.0, dt * 0.7)
-	folego = sin(tempo * (2.1 + postura * 5) + fase)
 	giro_visual = m.giro_visual
+	susto = lerpf(susto, vila.animo.susto_em(corpo.position), 1.0 - exp(-7 * dt))
+	if susto > 0.01 and vila.mao.mao.visible:
+		var rumo_dela: Vector3 = corpo.to_local(Vector3(vila.mao.ponto.x, corpo.position.y, vila.mao.ponto.z))
+		da_mao = da_mao.lerp(Vector2(rumo_dela.x, rumo_dela.z).normalized().rotated(giro_visual), 1.0 - exp(-6 * dt))
+	tremor = TREMOR * susto * sin(tempo * 41.0 + fase * 3.0)
+	folego = sin(tempo * (2.1 + postura * 5) + fase)
 	livre = move_toward(livre, 0.0 if m.armado or m.carregando else 1.0, dt * 6)
+	# O susto levanta os dois braços juntos, com a ferramenta neles; quem leva carga não larga dela.
+	protege = move_toward(protege, 0.0 if m.carregando and not m.armado else 1.0, dt * 6)
 	var player: AnimationPlayer = corpo.get_node("AnimationPlayer")
 	oscilacao = 0
 	if andar > 0 and player.is_playing() and player.current_animation_length > 0:
@@ -123,13 +137,14 @@ func girar(id: int, ajuste: Basis) -> void:
 
 func _process_modification_with_delta(_dt: float) -> void:
 	# O tronco gira um pouco para o lado da curva que vem (R6).
-	girar(peito, Basis.from_euler(Vector3(inclinacao.x + curva + postura - 0.018 * folego, oscilacao * 0.045 + antecipacao * 0.25, inclinacao.y)))
+	var encolhe := da_mao * ENCOLHE * susto * (0.5 + 0.5 * protege)
+	girar(peito, Basis.from_euler(Vector3(inclinacao.x + curva + postura - 0.018 * folego - encolhe.y, oscilacao * 0.045 + antecipacao * 0.25 + tremor, inclinacao.y + encolhe.x + tremor)))
 	# 4E: no bocejo a cabeça vai pra trás e, de mãos vazias, os braços espreguiçam; dormindo sentado, ela pende.
 	girar(cabeca, Basis.from_euler(Vector3(olhar.x - inclinacao.x * 0.6 - curva * 0.8 - 0.45 * bocejo + 0.55 * cochilo, olhar.y * (1.0 - cochilo), -inclinacao.y * 0.5)))
 	var n := (corpo.global_basis.orthonormalized() * Basis(Vector3.UP, giro_visual)).transposed() * normal
 	var declive := Basis.from_euler(Vector3(clampf(n.z,-0.32,0.32), 0, -clampf(n.x,-0.32,0.32)))
 	for i in 2:
 		var lado := 1.0 if i == 0 else -1.0
-		girar(bracos[i], Basis.from_euler(Vector3(livre * (lado * oscilacao * 0.07 + postura - 2.5 * bocejo), 0, lado * folego * 0.022)))
+		girar(bracos[i], Basis.from_euler(Vector3(livre * (lado * oscilacao * 0.07 + postura - 2.5 * bocejo) - 0.9 * susto * protege + tremor * (0.6 + 1.4 * protege), 0, lado * folego * 0.022)))
 		girar(pernas[i], Basis(Vector3.RIGHT, maxf(0, lado * oscilacao) * 0.06))
 		girar(pes[i], declive)

@@ -21,6 +21,7 @@ static func capturar(v) -> Dictionary:
 	var cidade: Dictionary = v.cidade.dados()
 	cidade.familias = v.familias.dados()
 	cidade.desejos = v.desejos.dados()
+	cidade.animo = v.animo.dados()
 	# 3E: a refeição em andamento.
 	cidade.refeicao = v.celeiros.dados_da_refeicao()
 	# 4D: há quanto tempo a vila passa fome e se a crise já devolveu o jogo a 1×.
@@ -90,6 +91,12 @@ static func capturar(v) -> Dictionary:
 			d.celeiro = v.celeiros.dados(o.modelo)
 		if v.campos.de(o.modelo):
 			d.campo = v.campos.dados(v.campos.de(o.modelo))
+		if o.modelo.has_meta("nivel"):
+			d.nivel = o.modelo.get_meta("nivel")
+		# A reforma vai junto da casa: ela não tem lugar próprio no histórico.
+		var reforma: Dictionary = v.construcao.reforma_de(o.modelo)
+		if not reforma.is_empty():
+			d.reforma = {nivel=reforma.reforma, feito=reforma.feito, entregue=reforma.entregue.duplicate()}
 		if o.has("base"):
 			d.base = o.base.duplicate()
 		cidade.obras.append(d)
@@ -363,6 +370,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		v.lenha.marcar(n, true)
 	# Árvore dos Desejos: os pedidos.
 	v.desejos.restaurar(cidade.desejos)
+	v.animo.carregar(cidade.get("animo", {}))
 	# Só retomar após remontar a ilha. Se a árvore mudou de lugar ou ficou
 	# indisponível, o aldeão mantém a carga e volta à rotina normal.
 	for n in cortes:
@@ -463,6 +471,8 @@ static func ler(caminho: String) -> Dictionary:
 			return {}
 		if c.has("refeicao") and not load("res://celeiros.gd").refeicao_valida(c.refeicao):
 			return {}
+		if c.has("animo") and not load("res://animo.gd").valido(c.animo):
+			return {}
 		if not load("res://desejos.gd").valido(c.desejos):
 			return {}
 		if c.has("fome") and not load("res://celeiros.gd").fome_valida(c.fome):
@@ -484,6 +494,8 @@ static func ler(caminho: String) -> Dictionary:
 				for tipo in ["madeira","pedra"]:
 					if not obra.entregue is Dictionary or not obra.entregue.get(tipo) is int or obra.entregue[tipo]<0:
 						return {}
+			if not preload("res://construcao.gd").nivel_valido(obra):
+				return {}
 			if obra.has("alinhou") and not obra.alinhou is int:
 				return {}
 			if obra.has("armazem"):

@@ -12,9 +12,8 @@ const MARCOS := {
 	"gente_20": 10, "gente_25": 15, "gente_30": 15, "cidade": 25,
 }
 const GENTE := {"gente_20": 20, "gente_25": 25, "gente_30": 30}
-# As primeiras 4 casas são só pra todo mundo ter cama: o marco não pode sair com elas, senão a Casa de Ofícios chega aos
-# 9 min. Com 8 casas de 5 vagas ele sai perto dos 30, como saía com 12 de 3.
-const CASAS := 8
+# Camas, e não casas: a casa popular dá 8 numa só, e quem escolhe esse caminho não pode ficar pra trás no marco.
+static var CAMAS := 40
 # O que o Livro ensina: preço em Essência, a construção que libera (ou "") e o ramo. Só entra aqui o que já existe no jogo.
 const CONHECIMENTOS := {
 	"casa_de_oficios": {custo = 40, predio = "Casa de Ofícios", ramo = "engenharia"},
@@ -72,13 +71,10 @@ func cumpriu(marco: String) -> bool:
 		"campo":
 			return erguidos(func(tipo): return tipo == "Campo") > 0
 		"casas":
-			return erguidos(func(tipo): return tipo == "Casa") >= casas_do_marco()
+			return v.construcao.capacidade() >= CAMAS
 		"cidade":
 			return v.cidade.nivel >= 2
 	return false
-
-func casas_do_marco() -> int:
-	return CASAS
 
 # Obras do jogador já prontas e de pé.
 func erguidos(serve: Callable) -> int:
@@ -118,7 +114,7 @@ func nome(marco: String) -> String:
 	var chave := "MARCO_" + marco.to_upper()
 	var texto: String = v.tr(chave)
 	if marco == "casas":
-		return texto % casas_do_marco()
+		return texto % CAMAS
 	if marco == "cidade":
 		var partida = load("res://partida.gd")
 		return texto % [partida.CIDADE_MORADORES, partida.CIDADE_COM_CASA]

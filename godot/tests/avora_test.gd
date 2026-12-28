@@ -4,6 +4,7 @@ const Escala = preload("res://escala.gd")
 const Gestos = preload("res://gestos.gd")
 
 func _initialize() -> void:
+	preload("res://animo.gd").ligado = false # Aqui o ritmo é medido: a vila fica no neutro.
 	testar.call_deferred()
 
 func testar() -> void:

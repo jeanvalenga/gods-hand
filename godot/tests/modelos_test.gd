@@ -1,0 +1,203 @@
+extends "res://tests/oficios_test.gd"
+
+# Construções desenhadas pelo GPTÉCO (28 dez): os quatro modelos com os materiais do poço e dentro do lote, a casa que troca de modelo
+# no lugar, o que acende de noite, a Casa de Ofícios da obra à demolição e a pedreira com os postos e a grua.
+# Rodar: godot --headless --path godot --script res://tests/modelos_test.gd [-- nome do caso]
+const Catalogo = preload("res://catalogo.gd")
+const Modelos = preload("res://construcoes_modelo.gd")
+const Oficina = preload("res://oficina_modelo.gd")
+const Pedreira = preload("res://pedreira_modelo.gd")
+const Ceu = preload("res://ceu.gd")
+const Canteiro = preload("res://canteiro.gd")
+const CASA := "Casa de Ofícios"
+
+func caixa(n: Node3D) -> AABB:
+	var r := AABB()
+	var primeira := true
+	for parte: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		var local := parte.transform
+		var pai := parte.get_parent()
+		while pai != n:
+			local = pai.transform * local
+			pai = pai.get_parent()
+		var dela := Transform3D(Basis.from_scale(n.scale)) * local * parte.mesh.get_aabb()
+		r = dela if primeira else r.merge(dela)
+		primeira = false
+	return r
+
+func triangulos(malha: Mesh) -> int:
+	var t := 0
+	for s in malha.get_surface_count():
+		t += malha.surface_get_array_index_len(s) / 3
+	return t
+
+func testar_arte() -> void:
+	var poco: Node = preload("res://modelos/poco.glb").instantiate()
+	var do_poco := []
+	var origem: Mesh = poco.find_children("*", "MeshInstance3D", true, false)[0].mesh
+	for s in origem.get_surface_count():
+		do_poco.append(origem.surface_get_material(s))
+	poco.free()
+	# Medidas da arte, em metros, e a metade do lote.
+	var esperado := {popular = [Vector3(2.595, 3.43, 2.51), 1.3125], confortavel = [Vector3(2.575, 3.12, 2.575), 1.3125], pedreira = [Vector3(6.73, 4.43, 5.61), 3.4], casa_de_oficios = [Vector3(5.13, 4.08, 4.61), 2.6]}
+	for nome: String in esperado:
+		var n := Modelos.criar(nome)
+		var a := caixa(n)
+		conferir((a.size - esperado[nome][0]).length() < 0.05, "%s no tamanho da arte %s" % [nome, a.size])
+		conferir(a.position.y > -0.3 and maxf(maxf(-a.position.x, a.end.x), maxf(-a.position.z, a.end.z)) <= esperado[nome][1], "%s dentro do lote" % nome)
+		var malha: Mesh = n.get_node("Predio").mesh
+		var so_do_poco := true
+		for parte: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			for s in parte.mesh.get_surface_count():
+				var m := parte.mesh.surface_get_material(s)
+				so_do_poco = so_do_poco and (m in do_poco or m == Modelos.tinta("vento"))
+		conferir(so_do_poco, "%s com os materiais do poço" % nome)
+		var outro := Modelos.criar(nome)
+		conferir(outro.get_node("Predio").mesh == malha, "%s: uma malha pra todos" % nome)
+		n.free()
+		outro.free()
+	for nome in Modelos.CASAS:
+		var malha: Mesh = Modelos.malhas(nome).Predio
+		var longe := 0
+		for s in malha.get_surface_count():
+			var lods: Array = RenderingServer.mesh_get_surface(malha.get_rid(), s).get("lods", [])
+			longe += triangulos_do_nivel(lods[0], malha, s) if not lods.is_empty() else malha.surface_get_array_index_len(s) / 3
+		conferir(triangulos(malha) < 8000 and (DisplayServer.get_name() == "headless" or longe < 2500), "%s: %d triângulos de perto, %d de longe" % [nome, triangulos(malha), longe])
+
+func triangulos_do_nivel(nivel: Dictionary, malha: Mesh, s: int) -> int:
+	return nivel.index_data.size() / (2 if malha.surface_get_array_len(s) <= 65536 else 4) / 3
+
+# A casa muda no lugar: mesma porta, mesmo lote, a colisão pela forma nova e as janelas de cada modelo.
+func testar_casa() -> void:
+	var v = await ilha()
+	var casa: Node3D = v.get_node("Casa1")
+	var c = v.construcao
+	var entrada: Vector3 = c.ponto_de_uso(casa, "entrada").global_position
+	var antes: Dictionary = solido_da(v, casa)
+	var altos := {"": antes.meia.y * 2.0}
+	for nivel in ["popular", "confortavel", ""]:
+		Modelos.vestir_casa(casa, nivel)
+		v._solidos_chave = 0
+		v._solidos_quadro = -1
+		var s: Dictionary = solido_da(v, casa)
+		altos[nivel] = s.meia.y * 2.0
+		conferir(c.ponto_de_uso(casa, "entrada").global_position == entrada and maxf(s.meia.x, s.meia.z) <= maxf(c.ficha_de(casa).raio_mundo(), maxf(antes.meia.x, antes.meia.z)) + 0.001, "Casa %s: mesma porta e dentro do lote (%s)" % [nivel, s.meia])
+		var porta: Vector3 = s.inversa * (entrada - s.centro)
+		conferir(absf(porta.z) > s.meia.z, "Casa %s: a porta fica do lado de fora (%.2f de %.2f)" % [nivel, absf(porta.z), s.meia.z])
+		conferir(v.ceu.modelo_da_casa(casa) != null and v.ceu.janelas_de(v.ceu.modelo_da_casa(casa).mesh) != null, "Casa %s: tem o que acender" % nivel)
+	conferir(is_equal_approx(altos[""], antes.meia.y * 2.0) and absf(altos.popular - 3.43) < 0.05 and absf(altos.confortavel - 3.12) < 0.05, "A altura segue o modelo %s" % altos)
+	# Noite: dono em casa, as três formas acendem juntas.
+	var casas: Array = c.casas_em_ordem()
+	Modelos.vestir_casa(casas[0], "popular")
+	Modelos.vestir_casa(casas[1], "confortavel")
+	for i in 3:
+		var m = v.rotinas.moradores[i]
+		v.rotinas.dar_casa(m, casas[i])
+		m.estado = "em_casa"
+	v.ciclo.hora = 905.0
+	for i in 6:
+		v.ceu.atualizar(0.3)
+	var acesos := 0
+	for malha in v.ceu.janelas:
+		acesos += int(v.ceu.janelas[malha].no.multimesh.visible_instance_count > 0)
+	conferir(acesos == 3, "De noite acendem as três formas de casa (%d)" % acesos)
+	# Popular: em cada um dos quatro jeitos, duas janelas de cima e sempre uma na frente.
+	Modelos.malhas("popular")
+	var vidro: Mesh = Modelos.vidros[Modelos.malhas("popular").Predio]
+	var d := vidro.surface_get_arrays(0)
+	for jeito in 4:
+		var faces := {}
+		for i in d[Mesh.ARRAY_VERTEX].size():
+			var uv: Vector2 = d[Mesh.ARRAY_TEX_UV][i] if jeito < 2 else d[Mesh.ARRAY_TEX_UV2][i]
+			if uv[jeito % 2] > 0.5:
+				var p: Vector3 = d[Mesh.ARRAY_VERTEX][i]
+				var n: Vector3 = d[Mesh.ARRAY_NORMAL][i]
+				faces[[n.round(), signf(p.x if absf(n.z) > 0.5 else p.z)]] = true
+		conferir(faces.size() == 2 and faces.keys().any(func(f): return f[0].z > 0.5), "Jeito %d: duas janelas, uma na frente" % jeito)
+	# O martelo leva a casa trocada como qualquer outra.
+	var quantas: int = c.prontos.size()
+	c.demolicao.demolir({predio = casas[0], obra = c.demolicao.obra_de(casas[0])})
+	conferir(c.prontos.size() == quantas - 1, "O martelo leva a casa popular")
+	await fim(v)
+
+func solido_da(v, n: Node3D) -> Dictionary:
+	for s in v.solidos_dos_lotes().values():
+		if Vector2(s.centro.x - n.position.x, s.centro.z - n.position.z).length() < 0.8:
+			return s
+	return {}
+
+func testar_oficina() -> void:
+	var v = await ilha()
+	var c = v.construcao
+	v.deus.conhecimentos.append("casa_de_oficios")
+	var o := obra(v, CASA)
+	conferir(not o.is_empty() and not o.modelo.has_node("Luzes"), "Em obra não brilha")
+	o.entregue = o.custo.duplicate()
+	c.trabalhar(o, o.total * 0.5)
+	var parte: MeshInstance3D = o.modelo.get_node("Predio")
+	conferir(parte.get_surface_override_material(0) is ShaderMaterial, "A obra mostra o modelo até a altura do andamento")
+	c.trabalhar(o, o.total * 0.5)
+	conferir(v.oficios.casa == o.modelo and parte.get_surface_override_material(0) == null and o.modelo.has_node("Luzes"), "Pronta, com os materiais dela e a luz posta")
+	v.ciclo.hora = 400.0
+	v.ceu.atualizar(0.1)
+	conferir(not o.modelo.get_node("Luzes").visible, "De dia a luz não aparece")
+	v.ciclo.hora = 1000.0
+	v.ceu.atualizar(0.1)
+	conferir(o.modelo.get_node("Luzes").visible, "De noite aparece")
+	await process_frame
+	var s := solido_da(v, o.modelo)
+	conferir(not s.is_empty() and absf(s.meia.y * 2.0 - 4.08) < 0.05, "A luz não entra na caixa do prédio %s" % s)
+	c.demolicao.demolir({predio = o.modelo, obra = o})
+	v.ceu.atualizar(0.1)
+	conferir(v.oficios.casa == null, "O martelo leva, e o céu segue sem ela")
+	conferir(Canteiro.material_de_corte(Modelos.tinta("vento")) == Canteiro.material_de_corte(Modelos.tinta("liso")), "Pano e flor entram na obra como o liso parado")
+	await fim(v)
+
+func testar_pedreira() -> void:
+	var n := Pedreira.criar()
+	root.add_child(n)
+	for vaga in 4:
+		var p := Pedreira.posto(vaga)
+		conferir(not Pedreira.solido(p, 0.44) and not (vaga > 0 and p.distance_to(Pedreira.posto(vaga - 1)) < 0.9), "Posto %d com 0,45 m livres em volta" % vaga)
+		var rota := Pedreira.entrada(vaga)
+		var livre := true
+		for i in rota.size() - 1:
+			for k in 20:
+				livre = livre and not Pedreira.solido(rota[i].lerp(rota[i + 1], k / 19.0), 0.2)
+		conferir(livre and is_equal_approx(rota[0].y, Pedreira.BOCA) and rota[2] == p, "A rota %d não passa por pedra" % vaga)
+		# No golpe tem rocha: a face do corte está ao alcance da picareta.
+		conferir(Pedreira.solido(p - Vector2(0, Pedreira.GOLPE + 0.02)), "A picareta do posto %d alcança o corte" % vaga)
+	var roda: Node3D = n.get_node("Roda")
+	var meio: Vector3 = roda.mesh.get_aabb().get_center()
+	Pedreira.grua(1.0, n)
+	conferir((roda.transform * meio).distance_to(meio) < 0.02 and is_equal_approx(n.get_node("Carga").position.y, 0.2), "A roda gira no eixo e o bloco sobe 0,20")
+	var corda: AABB = n.get_node("Corda").transform * n.get_node("Corda").mesh.get_aabb()
+	conferir(absf(corda.end.y - n.get_node("Corda").mesh.get_aabb().end.y) < 0.01 and absf(corda.position.y - n.get_node("Corda").mesh.get_aabb().position.y - 0.2) < 0.02, "A corda encurta presa na roldana")
+	Pedreira.grua(0.0, n)
+	conferir(roda.transform.is_equal_approx(Transform3D.IDENTITY) and n.get_node("Corda").transform.is_equal_approx(Transform3D.IDENTITY), "Parada, igual ao desenho")
+	Pedreira.icar(n)
+	Pedreira.icar(n)
+	var alto := 0.0
+	var passou := 0.0
+	while n.has_meta("icando") and passou < 6.0:
+		await process_frame
+		passou += root.get_process_delta_time()
+		alto = maxf(alto, n.get_node("Carga").position.y)
+	conferir(alto > 0.19 and absf(n.get_node("Carga").position.y) < 0.001 and passou < 5.0, "Bloco pronto: sobe e volta uma vez (%.1f s)" % passou)
+	var efeitos = preload("res://particulas.gd").new()
+	for i in 3:
+		Pedreira.golpe(n, 2, efeitos)
+	conferir(n.find_children("Golpe*", "", false, false).size() == 1 and n.get_node("Golpe2").get_child_count() == 2, "Golpe repetido reaproveita a mesma poeira")
+	n.queue_free()
+	await process_frame
+
+func testar() -> void:
+	var casos := ["testar_arte", "testar_casa", "testar_oficina", "testar_pedreira"]
+	var pedidos := OS.get_cmdline_user_args()
+	for caso in casos:
+		if pedidos.is_empty() or caso.trim_prefix("testar_") in pedidos:
+			print("--- ", caso)
+			await call(caso)
+	if sucesso:
+		print("TUDO OK")
+	quit(0 if sucesso else 1)

@@ -86,6 +86,9 @@ static func servico(m) -> String:
 
 # Chamado a cada passo de quem está trabalhando parado. Troca de gesto no fim de umas voltas do clipe.
 static func trabalhar(m, dt: float, ritmo: float) -> void:
+	# Com a mão do deus em cima e medo dela, o golpe quase para: ele se encolhe e treme com a ferramenta (animacao_aldeao.gd).
+	if m.postura.active and m.postura.susto > 0.01:
+		ritmo *= 1.0 - 0.85 * m.postura.susto
 	m.gesto_resta -= dt * ritmo
 	# Quase todo passo é este: no meio do gesto, só o ritmo pode mudar.
 	if m.armado and m.gesto_resta > 0.0:
@@ -170,6 +173,7 @@ static func folga(vila, m) -> void:
 
 static func comecar_folga(m, nome: String, com = null) -> void:
 	m.animar(nome)
+	m.conversa_com = com if nome == "Conversar" else null
 	# Sentar e conversar vão até ele levantar pra ir embora.
 	m.gesto_resta = {Espreguicar = 1.0, Acenar = 2.0}.get(nome, INF) * m.player.current_animation_length
 	if com != null:
@@ -180,7 +184,9 @@ static func comecar_folga(m, nome: String, com = null) -> void:
 # A cada passo de quem está parado no passeio com um gesto.
 static func folgar(m, dt: float) -> void:
 	m.gesto_resta -= dt
-	if m.gesto_resta <= 0.0:
+	# O outro foi embora: não fica falando sozinho.
+	if m.gesto_resta <= 0.0 or (m.conversa_com != null and m.conversa_com.player.current_animation != "Conversar"):
+		m.conversa_com = null
 		m.animar("Man_Idle")
 
 # --- Só o desenho sai do lugar ---------------------------------------------------------------------

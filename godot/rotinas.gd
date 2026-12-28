@@ -132,6 +132,8 @@ class Morador:
 	# Item 5: carregando, sem vaga nos armazéns nem no pátio. Pode ser chamado pra uma obra.
 	var sem_vaga := false
 	var cambaleio := 0.0
+	# Quando pode correr da mão de novo (animo.gd).
+	var corre_em := 0.0
 	var tranco := Vector2.ZERO
 	var anim_antes := ""
 	var ritmo_antes := 1.0
@@ -182,6 +184,7 @@ class Morador:
 	var lado := 0.0
 	var lado_alvo := 0.0
 	var lugar_da_reza := 0
+	var conversa_com: Morador
 	var desvio := Transform3D.IDENTITY
 
 	func animar(nome: String, ritmo := 1.0) -> void:
@@ -728,7 +731,7 @@ var sem_teto := 0
 var lugares_na_praca := {}
 
 func vagas_de(predio: Node3D) -> int:
-	return vila.construcao.ficha_de(predio).vagas
+	return vila.construcao.vagas_de(predio)
 
 # Quantas camas estão tomadas em cada casa, com a guardada pro bebê de quem está grávida.
 func ocupacoes() -> Dictionary:
@@ -906,7 +909,7 @@ func descansar_na_praca(m: Morador) -> void:
 func texto_ocupacao(predio: Node3D) -> String:
 	var gente := moradores_da_casa(predio)
 	var criancas := gente.filter(func(m): return m.crianca).size()
-	var texto: String = tr("CASA_OCUPACAO") % [gente.size(), vagas_de(predio)]
+	var texto: String = tr("CASA_OCUPACAO") % [vila.construcao.nome_da_casa(predio), gente.size(), vagas_de(predio)]
 	if criancas > 0:
 		texto += tr("CASA_UMA_CRIANCA") if criancas == 1 else tr("CASA_CRIANCAS") % criancas
 	# 4C: onde há um casal com reprodutor e o bebê que vem.
@@ -2292,6 +2295,28 @@ func pegar_fogo(m: Morador) -> void:
 	else:
 		correr_em_panico(m)
 
+# Medo alto (animo.gd): quem está à toa corre uns passos pra longe da mão. Quem trabalha só treme (animacao_aldeao.gd).
+const PARADO_A_TOA := ["espera", "livre", "passear", "passeio_pausa"]
+func correr_da_mao(m: Morador, mao: Vector2) -> bool:
+	if m.estado not in PARADO_A_TOA or m.fonte or m.campo or not m.obra.is_empty() or m.carga > 0 or m.madeira > 0 or m.trigo > 0 \
+			or m.dormindo or m.gravida_ate >= 0.0 or m.cambaleio > 0 or m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos:
+		return false
+	var p := plano(m.corpo.position)
+	var longe := mao.direction_to(p) if mao.distance_to(p) > 0.05 else Vector2.RIGHT.rotated(randf() * TAU)
+	for desvio in [0.0, 0.7, -0.7, 1.4, -1.4]:
+		var q := p + longe.rotated(desvio) * randf_range(5.0, 7.0)
+		var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+		if solo == null or solo.y < 0.8:
+			continue
+		var caminho := calcular_rota(m.corpo.position, solo, "fugir", 0.0)
+		if caminho.is_empty():
+			continue
+		m.esperar()
+		iniciar_rota(m, caminho, solo, "fugir")
+		m.tempo = 3.0
+		return true
+	return false
+
 func agua_perto(origem: Vector3) -> Variant:
 	var p := plano(origem)
 	var melhor = null
@@ -2680,7 +2705,7 @@ func construir_estrada(m: Morador, dt: float) -> void:
 			mostrar_pacote(m)
 		c.pagar_trecho(obra, k)
 	Gestos.trabalhar(m, dt, folego(m))
-	if c.trabalhar_trecho(obra, k, dt * folego(m) * (1.0 if construtor(m) else Oficios.RITMO_DO_AJUDANTE), m.corpo.position) <= 0.0 and obra.feitos[k] < c.TRABALHO_TRECHO:
+	if c.trabalhar_trecho(obra, k, dt * folego_na_obra(m) * (1.0 if construtor(m) else Oficios.RITMO_DO_AJUDANTE), m.corpo.position) <= 0.0 and obra.feitos[k] < c.TRABALHO_TRECHO:
 		# Ficou longe do trecho (desvio no caminho): chega mais perto.
 		if not ir(m, c.alvo_do_trecho(obra, k), "canteiro") or m.caminho.size() <= 1:
 			m.esperar()
@@ -2770,11 +2795,16 @@ func velocidade_alvo(estado: String, piso: String) -> float:
 # colhendo ou entregando não perde nada: é ele quem tira a vila da fome. O livre que traz os 4 de socorro também não.
 var ritmo_da_vila := 1.0
 # 4E: o cansaço da própria pessoa (sono.gd) vale pra todos. 4F: a idade também. Os três juntos nunca passam de 40%.
-func folego(m: Morador) -> float:
+# Felicidade e medo (animo.gd) entram no `animo` e também não furam o piso.
+func folego(m: Morador, animo: float = vila.animo.ritmo) -> float:
 	var proprio := m.vigor * Velhice.RITMO if m.idoso else m.vigor
 	if ritmo_da_vila >= 1.0 or m.socorro or (m.oficio == Oficios.AGRICULTOR and (m.campo != null or m.trigo > 0 or (m.saldo != null and m.saldo.tipo == "trigo"))):
-		return proprio
-	return maxf(Sono.PISO, ritmo_da_vila * proprio)
+		return proprio * animo
+	return maxf(Sono.PISO, ritmo_da_vila * proprio * animo)
+
+# Erguendo (a obra, não o caminho até ela), o bônus é o da obra no lugar do comum.
+func folego_na_obra(m: Morador) -> float:
+	return folego(m, vila.animo.ritmo_da_obra)
 
 # Ir rezar usa o ritmo normal, sem bônus próprio (Jean, 21 dez: antes passava do limite da corrida na rua).
 func velocidade_base(estado: String, piso: String) -> float:
@@ -3193,14 +3223,14 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				m.animar("Man_Idle")
 			return
 		Gestos.trabalhar(m, dt, folego(m))
-		vila.construcao.trabalhar(m.obra,dt * ritmo * folego(m))
+		vila.construcao.trabalhar(m.obra,dt * ritmo * folego_na_obra(m))
 		if m.obra.feito >= m.obra.total or m.obra.get("parada", false):
 			m.esperar()
 		return
 	if m.estado == "rezar":
 		var no_templo: bool = vila.templo != null and m.alvo == vila.templo.position
 		Gestos.rezando(m)
-		juntar_fe(minf(dt, m.tempo) * (FE_NO_TEMPLO if no_templo else FE_FORA_DO_TEMPLO) * rendimento_da_reza(), limite_de_fe())
+		juntar_fe(minf(dt, m.tempo) * (FE_NO_TEMPLO if no_templo else FE_FORA_DO_TEMPLO) * rendimento_da_reza() * vila.animo.ritmo_da_fe, limite_de_fe())
 	# A fome atrasa o corte e a coleta; descanso, reza e pausa duram o mesmo.
 	if m.estado == "trabalhar":
 		var ritmo := folego(m)

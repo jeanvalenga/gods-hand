@@ -112,8 +112,8 @@ func testar_marcos() -> void:
 	var e = v.essencia
 	andar(v, 3.0)
 	conferir(v.deus.essencia == 0 and e.cumpridos() == ["predio"] and v.rotinas.linha_do_deus.get_node("Essencia").text.contains("0"), "Partida nova: zero, sem vir por tempo")
-	# Das sete casas da vila pronta ficam três: o marco pede oito.
-	conferir(e.CASAS == 8, "O marco pede 8 casas")
+	# Das sete casas da vila pronta ficam três: o marco pede 40 camas, oito casas de 5.
+	conferir(e.CAMAS == 40 and e.nome("casas") == "Camas pra 40 moradores", "O marco pede 40 camas")
 	for o in v.construcao.historico.filter(func(o): return o.tipo == "Casa").slice(3):
 		demolir(v, o)
 	# Campo não é prédio, estrada não é nada.
@@ -146,6 +146,19 @@ func testar_marcos() -> void:
 	casas.append(obra(v, "Casa"))
 	e.conferir()
 	conferir(v.deus.essencia == 20, "E uma vez só")
+	# Cama é cama: três populares e quatro comuns dão 44.
+	v.deus.marcos[e.ilha()].erase("casas")
+	while v.construcao.casas_em_ordem().size() > 7:
+		demolir(v, casas.pop_back())
+	e.conferir()
+	conferir("casas" not in e.cumpridos(), "Sete casas comuns não chegam")
+	for casa in v.construcao.casas_em_ordem().slice(0, 3):
+		casa.set_meta("nivel", "popular")
+	e.conferir()
+	conferir("casas" in e.cumpridos() and v.deus.essencia == 30, "Com três populares, sete casas já pagam")
+	for casa in v.construcao.casas_em_ordem():
+		casa.remove_meta("nivel")
+	v.deus.essencia = 20
 	# Gente.
 	povoar(v, 20)
 	e.conferir()

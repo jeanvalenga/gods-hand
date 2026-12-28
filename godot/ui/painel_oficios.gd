@@ -1,7 +1,7 @@
 extends RefCounted
 
 # 4A · Painel do mural da praça. Desde a 4B.1 (Jean, 23 dez) são duas abas. Vila: a gente e o alinhamento, só com o
-# que já existe no jogo (a felicidade entra quando o sistema existir). Ofícios: quantos há em cada um. Dar e trocar
+# que já existe no jogo (a felicidade e o medo entraram em 28 dez, animo.gd). Ofícios: quantos há em cada um. Dar e trocar
 # é na mão ou, com ela construída, na Casa de Ofícios (painel_casa.gd, que aproveita a moldura e os símbolos daqui).
 # Abre sempre na aba Vila. Não para o jogo nem ocupa a mão: dá para mexer com os aldeões de painel aberto. Fecha no X,
 # no Esc ou clicando de novo no marco.
@@ -11,7 +11,9 @@ const Oficios = preload("res://oficios.gd")
 const ORDEM := [Oficios.AGRICULTOR, Oficios.LENHADOR, Oficios.CONSTRUTOR, Oficios.PEDREIRO, Oficios.REPRODUTOR, Oficios.LIVRE]
 const ABAS := {"vila": "MURAL_ABA_VILA", "oficios": "MURAL_ABA_OFICIOS"}
 # Linhas da aba Vila, na ordem. Homens, mulheres, crianças e idosos somam a população.
-const DADOS := {"populacao": "MURAL_POPULACAO", "homens": "MURAL_HOMENS", "mulheres": "MURAL_MULHERES", "criancas": "OFICIOS_CRIANCAS", "idosos": "MURAL_IDOSOS", "livres": "MURAL_LIVRES", "casais": "MURAL_CASAIS", "gravidas": "MURAL_GRAVIDAS", "sem_casa": "MURAL_SEM_CASA", "alinhamento": "MURAL_ALINHAMENTO"}
+# Felicidade e medo explicam o que são com a mão parada em cima (MURAL_DICA_...).
+const COM_DICA := ["felicidade", "medo"]
+const DADOS := {"populacao": "MURAL_POPULACAO", "homens": "MURAL_HOMENS", "mulheres": "MURAL_MULHERES", "criancas": "OFICIOS_CRIANCAS", "idosos": "MURAL_IDOSOS", "livres": "MURAL_LIVRES", "casais": "MURAL_CASAIS", "gravidas": "MURAL_GRAVIDAS", "sem_casa": "MURAL_SEM_CASA", "felicidade": "MURAL_FELICIDADE", "medo": "MURAL_MEDO", "alinhamento": "MURAL_ALINHAMENTO"}
 
 var vila: Node3D
 var caixa := PanelContainer.new()
@@ -61,6 +63,9 @@ func montar(coluna: Control) -> void:
 		linha.add_child(texto(vila.tr(DADOS[chave]), true))
 		dados[chave] = texto("", false)
 		linha.add_child(dados[chave])
+		if chave in COM_DICA:
+			linha.mouse_filter = Control.MOUSE_FILTER_PASS
+			linha.tooltip_text = vila.tr("MURAL_DICA_%s" % chave.to_upper())
 	for oficio in ORDEM:
 		linha_do_oficio(paginas.oficios, oficio)
 	rodape(paginas.oficios)
@@ -176,6 +181,9 @@ func mostrar(aba: String) -> void:
 		paginas[nome].visible = nome == aba
 		abas[nome].set_pressed_no_signal(nome == aba)
 	conferir()
+	# As duas abas do mural com a mesma altura: sem isso o painel pula ao trocar.
+	if "vila" in paginas:
+		paginas.oficios.custom_minimum_size.y = paginas.vila.get_combined_minimum_size().y
 	centrar()
 
 # Do tamanho do que mostra, crescendo do meio da tela pros dois lados.
@@ -188,6 +196,7 @@ func abrir() -> void:
 	vila.construcao.catalogo.fechar()
 	vila.oficios.painel.fechar()
 	vila.oficios.gestao.fechar()
+	vila.melhoria.fechar()
 	caixa.show()
 	comecar()
 
@@ -228,6 +237,8 @@ func conferir_vila(livres: int) -> void:
 	dados.gravidas.text = str(g.gravidas)
 	dados.sem_casa.text = str(vila.rotinas.sem_teto)
 	dados.sem_casa.get_parent().visible = vila.rotinas.sem_teto > 0
+	dados.felicidade.text = "%d%%" % roundi(vila.animo.felicidade())
+	dados.medo.text = "%d%%" % roundi(vila.animo.medo)
 	dados.alinhamento.text = vila.deus.texto_alinhamento()
 
 func atualizar() -> void:

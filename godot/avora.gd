@@ -110,6 +110,8 @@ var mata = preload("res://mata.gd").new(self)
 var colheita = preload("res://colheita_mao.gd").new(self)
 # 4A: ofícios, o marco da praça e a cor de cada um no chão.
 var oficios = preload("res://oficios.gd").new(self)
+# O botão Melhorar na casa e o painel dos dois caminhos.
+var melhoria
 # 4B: idade, sexo e quem mora onde.
 var recanto = preload("res://recanto.gd").new(self)
 var familias = preload("res://familias.gd").new(self)
@@ -120,6 +122,8 @@ var velhice = preload("res://velhice.gd").new(self)
 # Árvore dos Desejos: os pedidos da vila, na praça.
 var desejos = preload("res://desejos.gd").new(self)
 var semente = preload("res://semente.gd").new(self)
+# Simulação: felicidade e medo (ideia 29).
+var animo = preload("res://animo.gd").new(self)
 # Essência: os marcos da ilha e o que o Livro da Criação ensina.
 var essencia = preload("res://essencia.gd").new(self)
 var livro: RefCounted
@@ -233,6 +237,7 @@ func _ready() -> void:
 	mao = preload("res://mao.gd").new($Mao)
 	oficios.painel = preload("res://ui/painel_oficios.gd").new(self)
 	oficios.gestao = preload("res://ui/painel_casa.gd").new(self)
+	melhoria = preload("res://ui/painel_melhoria.gd").new(self)
 	livro = preload("res://ui/livro.gd").new(self)
 	auras = preload("res://auras.gd").new()
 	add_child(auras)
@@ -448,10 +453,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			# 3C.1: Esc fecha o menu de construções sem abrir a pausa junto.
 			get_viewport().set_input_as_handled()
 			construcao.catalogo.fechar()
-		elif event.keycode == KEY_ESCAPE and (oficios.painel.aberto() or oficios.gestao.aberto()) and mao_vazia():
+		elif event.keycode == KEY_ESCAPE and (oficios.painel.aberto() or oficios.gestao.aberto() or melhoria.aberto()) and mao_vazia():
 			get_viewport().set_input_as_handled()
 			oficios.painel.fechar()
 			oficios.gestao.fechar()
+			melhoria.fechar()
 		elif event.keycode == KEY_B and (mao_vazia() or construcao.tipo != "" or construcao.catalogo.aberto()):
 			construcao.alternar_catalogo()
 		elif event.keycode == KEY_L:
@@ -1220,6 +1226,7 @@ func _physics_process(dt: float) -> void:
 	colheita.colher(dt, chao_do_quadro)
 	# 3E: a vila come do celeiro.
 	celeiros.comer(dt)
+	animo.atualizar(dt)
 	simular_aldeoes(dt)
 	essencia.atualizar(dt)
 	real_acumulado += real
@@ -1301,6 +1308,9 @@ func _physics_process(dt: float) -> void:
 		texto_casa = colheita.texto(chao)
 	oficios.painel.atualizar()
 	oficios.gestao.atualizar()
+	melhoria.atualizar()
+	# Com a mão no botão da casa não há chão sob o cursor; o resto (algo na mão, molde, milagre) tira o botão na hora.
+	melhoria.apontar(predio, not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto and not livro.aberto(), real)
 	livro.atualizar()
 	if livro.aberto():
 		livro.acompanhar()
@@ -1464,6 +1474,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			player.animation_finished.connect(func(_nome): objeto.queue_free(), CONNECT_ONE_SHOT)
 			if not do_tutu:
 				deus.agir(ato)
+				animo.assustar(ato)
 				missao("Mar")
 		return
 	var pedra := objeto.scene_file_path.ends_with("/pedra.glb")
@@ -1522,6 +1533,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			# distância de onde pousou.
 			if m.corpo == objeto and -impacto.y > 14 and not do_tutu:
 				deus.agir("arremesso_crianca" if m.crianca else "arremesso")
+				animo.assustar("arremesso_crianca" if m.crianca else "arremesso", solo)
 				break
 	acomodar(objeto, solo, assentado)
 	if fonte and not pedra:
@@ -1551,6 +1563,7 @@ func impacto_de_pedra(m, vel: Vector3, peso: float) -> String:
 
 func pedrada(m, impacto: Vector3) -> void:
 	deus.agir("pedrada_crianca" if m.crianca else "pedrada")
+	animo.assustar("pedrada_crianca" if m.crianca else "pedrada", m.corpo.position)
 	missao("Pedra")
 	rotinas.derrubar(m, Vector3(impacto.x, minf(impacto.y, -rotinas.QUEDA_MINIMA), impacto.z))
 

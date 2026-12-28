@@ -15,6 +15,7 @@ var sucesso := true
 var casos := 0
 
 func _initialize() -> void:
+	preload("res://animo.gd").ligado = false # Aqui o ritmo é medido: a vila fica no neutro.
 	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	executar.call_deferred()
 
@@ -487,6 +488,7 @@ func testar_lotacao() -> void:
 		todos[x + 1].gravida_ate = f.agora() + 90000.0
 	for i in 120:
 		v.ciclo.simulado += 5.0
+		f.volta += 1 # O rodízio de quem é visto primeiro, como em conferir_criancas.
 		f.conferir_moradia()
 	conferir(r.ocupacao(casas[0]) == 5 and r.ocupacao(casas[1]) == 5, "Duas casas de 5 cheias, com grávidas: seguem 5 e 5 (%d e %d)" % [r.ocupacao(casas[0]), r.ocupacao(casas[1])])
 	var passou := 0
@@ -533,6 +535,7 @@ func testar_lotacao() -> void:
 		var ruim := [0, 0, 0]
 		for i in 60:
 			v.ciclo.simulado += 5.0
+			f.volta += 1
 			f.conferir_moradia()
 			ruim[0] += int(not no_limite(v))
 			ruim[1] += int(not r.sem_casa().is_empty())
