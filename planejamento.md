@@ -330,7 +330,7 @@ Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 d
 
 Pedido do Jean, com os números aprovados pelo GPTÉCO.
 
-- **Armazém nível 2:** pelo botão Melhorar, no lugar do inicial. De 100 madeiras e 50 pedras pra 250 e 150, por 20 madeiras e 15 pedras. Um nível só. Ele recebe e entrega durante a obra, e nada do estoque se perde. Desenho do GPTÉCO: duas pilhas de cada material na frente, que enchem de fora pra dentro, e janelas que acendem de noite.
+- **Armazém nível 2:** pelo botão Melhorar, no lugar do inicial. De 100 madeiras e 50 pedras pra 250 e 150, por 20 madeiras e 8 pedras (eram 15 pedras até 28 dez; GPTÉCO e Jean). Um nível só. Ele recebe e entrega durante a obra, e nada do estoque se perde. Desenho do GPTÉCO: duas pilhas de cada material na frente, que enchem de fora pra dentro, com duas camadas cheias a mais na base que as comuns (6 no total, na mesma largura), e janelas que acendem de noite.
 - **No Livro, 15 de Essência cada:** casa popular, casa confortável e armazém nível 2, separados. Sem aprender, o botão Melhorar não aparece; na casa, só o caminho aprendido.
 - **Os preços do Livro vão mudar mais pra frente**, no balanceamento geral (Jean, 28 dez: "Pode deixar esse preço por enquanto").
 - **A conta de hoje:** tudo junto custa 145, e a ilha rende 100 (75 até a vitória e 25 com ela). Vencer não depende de nada do Livro. Mas quem gastar mais de 60 em outras coisas só chega na Casa de Ofícios (40) na ilha seguinte.

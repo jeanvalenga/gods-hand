@@ -6,10 +6,11 @@ const TIPO := "Armazém"
 const LIMITE := Vector2i(100, 50)
 const Escala = preload("res://escala.gd")
 # As pilhas à mostra na frente, em metros a partir do meio do lote: a escala e o lugar de cada uma, na ordem em que enchem.
-# As do nível 2 são do desenho do GPTÉCO, da mais longe do portão pra mais perto. Cada pilha tem até 4 camadas.
+# As do nível 2 são do desenho do GPTÉCO, da mais longe do portão pra mais perto. Cada pilha tem 4 camadas, mais as
+# da `base`, cheias, embaixo.
 const PILHAS := {
-	"": {escala = 0.84, madeira = [Vector3(-1.505, 0.028, 2.254)], pedra = [Vector3(1.505, 0.028, 2.254)]},
-	"armazem_2": {escala = 0.535, madeira = [Vector3(-2.49, 0.015, 2.16), Vector3(-1.65, 0.015, 2.16)], pedra = [Vector3(2.49, 0.015, 2.16), Vector3(1.65, 0.015, 2.16)]},
+	"": {escala = 0.84, base = 0, madeira = [Vector3(-1.505, 0.028, 2.254)], pedra = [Vector3(1.505, 0.028, 2.254)]},
+	"armazem_2": {escala = 0.535, base = 2, madeira = [Vector3(-2.49, 0.015, 2.16), Vector3(-1.65, 0.015, 2.16)], pedra = [Vector3(2.49, 0.015, 2.16), Vector3(1.65, 0.015, 2.16)]},
 }
 const CAMADAS := 4
 var v: Node3D
@@ -108,16 +109,18 @@ func dono_do_patio(p: Vector3) -> Node3D:
 	return dono
 
 func exibir(n: Node3D) -> void:
+	var base: int = pilhas_de(n).base
+	var altas := CAMADAS + base
 	for tipo in locais[n]:
 		var s = saldo(n,tipo)
 		var quantas: int = pilhas_de(n)[tipo].size()
-		var camadas := clampi(ceili(float(CAMADAS * quantas) * s.quantidade / s.limite), 0, CAMADAS * quantas)
+		var camadas := clampi(ceili(float(altas * quantas) * s.quantidade / s.limite), 0, altas * quantas)
 		for k in quantas:
 			var monte := n.get_node(nome_da_pilha(tipo, k)) as MeshInstance3D
-			var desta := clampi(camadas - CAMADAS * k, 0, CAMADAS)
+			var desta := clampi(camadas - altas * k, 0, altas)
 			monte.visible = desta > 0
 			if desta > 0:
-				monte.mesh = v.lenha.modelo(desta) if tipo == "madeira" else v.lenha.modelo_pedra(desta)
+				monte.mesh = v.lenha.modelo(desta, base) if tipo == "madeira" else v.lenha.modelo_pedra(desta, base)
 
 func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
 	if not espera.pronta(n, cursor, dt):

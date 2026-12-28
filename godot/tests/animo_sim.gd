@@ -84,7 +84,7 @@ func estudar(v) -> void:
 
 func melhorar_armazem(v) -> bool:
 	for n in v.armazens.locais:
-		if "armazem_2" in v.construcao.melhorias_de(n) and v.armazens.total("madeira") >= 20 and v.armazens.total("pedra") >= 15:
+		if "armazem_2" in v.construcao.melhorias_de(n) and v.armazens.total("madeira") >= 20 and v.armazens.total("pedra") >= 8:
 			v.construcao.reformar(n, "armazem_2")
 			return true
 	return v.construcao.obras.any(func(o): return o.get("reforma", "") == "armazem_2")

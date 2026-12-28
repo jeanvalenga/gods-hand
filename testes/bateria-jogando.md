@@ -719,11 +719,11 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| ARZ-01 | Armazém sem ter aprendido → não aparece Melhorar. Aprender no Livro (15 de Essência) → com a mão parada nele aparece o botão, e o painel diz 250 e 150 por 20 madeiras e 15 pedras | Auto OK 28/12 (melhoria_armazem_test); imagem da nuvem OK | |
+| ARZ-01 | Armazém sem ter aprendido → não aparece Melhorar. Aprender no Livro (15 de Essência) → com a mão parada nele aparece o botão, e o painel diz 250 e 150 por 20 madeiras e 8 pedras | Auto OK 28/12 (melhoria_armazem_test); imagem da nuvem OK | |
 | ARZ-02 | Durante a obra → andaime em volta das paredes, e aldeões e Tutu seguem trazendo e tirando material | Auto OK 28/12 (melhoria_armazem_test); imagem da nuvem OK | Ver em movimento |
 | ARZ-03 | Soltar pilha, árvore ou pedra com a mão no armazém em obra → entra no estoque | Auto OK 28/12 (melhoria_armazem_test, com pilha) | |
 | ARZ-04 | Pronto → modelo novo, a dica diz Armazém nível 2 com /250 e /150, e o estoque de antes continua lá | Auto OK 28/12 (melhoria_armazem_test); imagem da nuvem OK | |
-| ARZ-05 | Encher → a primeira pilha de cada material cresce até o alto e só então nasce a segunda; ninguém fica preso entre elas e o portão | Auto OK 28/12 (melhoria_armazem_test) | Ver a entrega na tela |
+| ARZ-05 | Encher → a primeira pilha de cada material cresce até o alto (6 camadas, da altura da pilha do armazém comum) e só então nasce a segunda; ninguém fica preso entre elas e o portão | Auto OK 28/12 (melhoria_armazem_test) | Ver a entrega na tela |
 | ARZ-06 | Ao lado do armazém comum, das casas e da Casa de Ofícios, de dia e de noite → parece do mesmo jogo; as janelas acendem e apagam como as das casas | Imagens da nuvem OK 28/12 | Conferir na tela |
 | ARZ-07 | Passar a mão por cima → ela sobe o telhado novo sem entrar nele | Auto OK 28/12 (melhoria_armazem_test) | |
 | ARZ-08 | Demolir no meio da obra e depois de pronto → o estoque e a metade do que custou ficam no chão, e as pilhas da frente somem na hora | Auto OK 28/12 (melhoria_armazem_test) | |

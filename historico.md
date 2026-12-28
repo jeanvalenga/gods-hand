@@ -25,7 +25,7 @@ O neutro não melhora casa, então o Livro não muda nada nele: 46,4 (3 sementes
 | Um nível 2 | 20 | 15 | 15 | nenhum |
 | Dois armazéns iniciais (dão 200 e 100) | 20 | 8 | 0 | dois lotes de 5,9 m |
 
-Por vaga, o nível 2 sai mais caro: paga pelo terreno e por entregar tudo num lugar só. Anotado pro balanceamento.
+Por vaga, o nível 2 saía mais caro. **Ajuste do mesmo dia (GPTÉCO e Jean):** custa 20 madeiras e 8 pedras, o mesmo que dois iniciais, e poupa dois terrenos. As simulações acima são com 15 pedras. As pilhas do nível 2 ganharam duas camadas cheias na base: 0,96 m de alto (eram 0,62; as do inicial têm 0,97), na mesma largura.
 
 Pôr 4 pedreiros na Pedreira assim que dá pra aprender (19 min, uns 25 moradores) levou a vitória de 46 pra 58,5 min nas três sementes: são quatro adultos a menos pra formar casal naquela hora. Aprendida aos 31 min, não atrasou.
 

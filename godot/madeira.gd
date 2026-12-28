@@ -37,14 +37,18 @@ func empilhar(p: Vector3, qtd: int, tipo := "madeira") -> void:
 
 # A malha inteira é compartilhada. Cada grupo de quatro unidades acrescenta
 # uma camada com menos toras. As duas pontas têm madeira clara exposta.
-func modelo(camadas: int) -> ArrayMesh:
-	if modelos.has(camadas):
-		return modelos[camadas]
+# `base`: quantas camadas cheias, da largura da primeira, vão embaixo do monte de sempre (armazém nível 2).
+func modelo(camadas: int, base := 0) -> ArrayMesh:
+	var chave := Vector2i(camadas, base)
+	if modelos.has(chave):
+		return modelos[chave]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in camadas:
-		for i in 4-j:
-			var centro := Vector3((i - (3-j)*0.5)*0.32, 0.16+j*0.28, 0)
+		var acima := maxi(0, j-base)
+		for i in 4-acima:
+			# Tora em cima de tora sobe um diâmetro inteiro; no vão entre duas, menos.
+			var centro := Vector3((i - (3-acima)*0.5)*0.32, 0.16+(j-acima)*0.32+acima*0.28, 0)
 			var ponta := Vector3.BACK * (0.68 + 0.04*((i+j)%3))
 			for k in 10:
 				var a := Vector3.RIGHT.rotated(Vector3.BACK, TAU*k/10) * 0.16
@@ -59,12 +63,13 @@ func modelo(camadas: int) -> ArrayMesh:
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	st.set_material(material)
-	modelos[camadas] = st.commit()
-	return modelos[camadas]
+	modelos[chave] = st.commit()
+	return modelos[chave]
 
-func modelo_pedra(nivel: int) -> ArrayMesh:
-	if modelos.has(-nivel):
-		return modelos[-nivel]
+func modelo_pedra(nivel: int, base := 0) -> ArrayMesh:
+	var chave := Vector2i(-nivel, base)
+	if modelos.has(chave):
+		return modelos[chave]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rocha := SphereMesh.new()
@@ -72,16 +77,17 @@ func modelo_pedra(nivel: int) -> ArrayMesh:
 	rocha.rings = 3
 	rocha.height = 0.72
 	for j in nivel:
-		for i in 5-j:
-			var angulo := TAU*i/(5-j) + j
-			var centro := Vector3(0,0.17+j*0.29,0)+Vector3.RIGHT.rotated(Vector3.UP,angulo)*(0.46-0.11*j)
+		var acima := maxi(0, j-base)
+		for i in 5-acima:
+			var angulo := TAU*i/(5-acima) + j
+			var centro := Vector3(0,0.17+j*0.29,0)+Vector3.RIGHT.rotated(Vector3.UP,angulo)*(0.46-0.11*acima)
 			var forma := Basis(Vector3.UP,angulo).scaled(Vector3(0.64,0.54,0.67))
 			st.append_from(rocha,0,Transform3D(forma,centro))
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color("878b93")
 	st.set_material(material)
-	modelos[-nivel] = st.commit()
-	return modelos[-nivel]
+	modelos[chave] = st.commit()
+	return modelos[chave]
 
 # Feixes em pé, um a cada POR_FEIXE de comida: um no meio, cinco em volta e o resto por fora, inclinados pro meio.
 func modelo_trigo(feixes: int) -> ArrayMesh:

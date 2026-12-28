@@ -128,7 +128,7 @@ func livro() -> void:
 	v.deus.essencia = 15
 	l.abrir()
 	var cartao: Dictionary = l.cartoes[SABER]
-	conferir("20 madeiras e 15 pedras" in cartao.estado.text and not cartao.botao.disabled, "O cartão do Livro: %s" % cartao.estado.text)
+	conferir("20 madeiras e 8 pedras" in cartao.estado.text and not cartao.botao.disabled, "O cartão do Livro: %s" % cartao.estado.text)
 	cartao.botao.pressed.emit()
 	conferir(v.essencia.sabe(SABER) and v.deus.essencia == 0 and "Melhorar" in cartao.estado.text, "15 de Essência ensina: %s" % cartao.estado.text)
 	l.fechar()
@@ -138,7 +138,7 @@ func livro() -> void:
 	p.no_alto.pressed.emit()
 	var vistas: Array = p.caixa.find_children("Opcao_*", "HBoxContainer", true, false).filter(func(x): return x.visible)
 	var textos: Array = vistas[0].get_child(0).get_children().map(func(x): return x.text)
-	conferir(p.aberto() and vistas.size() == 1 and p.cabeca.text == "Melhorar o armazém" and textos == ["Armazém nível 2", "Guarda 250 madeiras e 150 pedras", "Custa 20 madeiras e 15 pedras"], "O painel mostra só ele: %s" % [textos])
+	conferir(p.aberto() and vistas.size() == 1 and p.cabeca.text == "Melhorar o armazém" and textos == ["Armazém nível 2", "Guarda 250 madeiras e 150 pedras", "Custa 20 madeiras e 8 pedras"], "O painel mostra só ele: %s" % [textos])
 	conferir("recebendo" in p.recado.text, "E diz que ele segue funcionando")
 	p.escolher("popular")
 	conferir(v.construcao.obras.is_empty(), "Caminho de casa não serve em armazém")
@@ -212,7 +212,7 @@ func gente() -> void:
 	conferir(andar_ate(v, func(): return not fretes(v, true).is_empty()), "O construtor tira do próprio armazém")
 	var comeco: float = v.ciclo.simulado
 	conferir(andar_ate(v, func(): return v.construcao.obras.is_empty(), 900.0), "E a equipe termina (%d s)" % (v.ciclo.simulado - comeco))
-	conferir(limites(v) == [250, 150] and material(v) == [havia[0] - 20, havia[1] - 15], "Gastou 20 e 15, e mais nada %s %s" % [havia, material(v)])
+	conferir(limites(v) == [250, 150] and material(v) == [havia[0] - 20, havia[1] - 8], "Gastou 20 e 8, e mais nada %s %s" % [havia, material(v)])
 	conferir(v.armazens.saldo(predio(v), "madeira").reservado == 0 and v.armazens.saldo(predio(v), "pedra").reservado == 0, "Sem reserva esquecida")
 	await fim(v)
 
@@ -241,14 +241,17 @@ func modelo() -> void:
 			var p: MeshInstance3D = n.get_node(nome)
 			if not p.visible:
 				return 0
-			return range(1, 5).filter(func(k): return p.mesh == (v.lenha.modelo(k) if tipo == "madeira" else v.lenha.modelo_pedra(k)))[0])
-	conferir(camadas.call("madeira") == [4, 0] and camadas.call("pedra") == [3, 0], "100 de 250 e 50 de 150: %s e %s camadas" % [camadas.call("madeira"), camadas.call("pedra")])
+			return range(1, 7).filter(func(k): return p.mesh == (v.lenha.modelo(k, 2) if tipo == "madeira" else v.lenha.modelo_pedra(k, 2)))[0])
+	conferir(camadas.call("madeira") == [5, 0] and camadas.call("pedra") == [4, 0], "100 de 250 e 50 de 150: %s e %s camadas" % [camadas.call("madeira"), camadas.call("pedra")])
 	var ok := true
-	for caso in [[0, 0, [0, 0], [0, 0]], [1, 1, [1, 0], [1, 0]], [126, 76, [4, 1], [4, 1]], [250, 150, [4, 4], [4, 4]]]:
+	for caso in [[0, 0, [0, 0], [0, 0]], [1, 1, [1, 0], [1, 0]], [126, 76, [6, 1], [6, 1]], [250, 150, [6, 6], [6, 6]]]:
 		Pronta.guardar(v, caso[0], caso[1])
 		v.armazens.exibir(n)
 		ok = ok and camadas.call("madeira") == caso[2] and camadas.call("pedra") == caso[3]
 	conferir(ok, "Vazio, uma unidade, metade e cheio mostram as camadas certas")
+	var cheia: AABB = v.lenha.modelo(6, 2).get_aabb()
+	var comum: AABB = v.lenha.modelo(4).get_aabb()
+	conferir(is_equal_approx(cheia.size.x, comum.size.x) and is_equal_approx(cheia.size.z, comum.size.z) and cheia.size.y > comum.size.y + 0.6, "A pilha cresce pra cima, sem alargar: %s, era %s" % [cheia.size, comum.size])
 	var onde: Vector3 = v.global_transform.affine_inverse() * n.get_node("madeira_2").global_position
 	conferir(onde.distance_to(n.transform.orthonormalized() * Vector3(-1.65, 0.015, 2.16)) < 0.01 and absf(n.get_node("pedra").global_basis.get_scale().x - 0.535) < 0.001, "No lugar e no tamanho do desenho, em metros")
 	conferir(v.ceu.modelo_da_casa(n) == n.get_node("Visual/Predio") and n.find_children("*", "MeshInstance3D", true, false).size() == 5, "Só o desenho novo e as quatro pilhas")
@@ -279,13 +282,13 @@ func demolir_pronto() -> void:
 	terminar(v, melhorar(v))
 	Pronta.guardar(v, 200, 120)
 	var volta: Dictionary = v.construcao.demolicao.recuperavel({predio = predio(v), obra = v.construcao.demolicao.obra_de(predio(v))})
-	conferir(volta == {madeira = 215, pedra = 129}, "Demolir pronto devolve o estoque e metade do armazém e da melhoria %s" % volta)
+	conferir(volta == {madeira = 215, pedra = 126}, "Demolir pronto devolve o estoque e metade do armazém e da melhoria %s" % volta)
 	v.armazens.exibir(predio(v))
 	var pilhas: Array = predio(v).get_children().filter(func(p): return p.has_meta("estoque"))
 	var cheias: bool = pilhas.size() == 4 and pilhas.all(func(p): return p.visible)
 	demolir(v)
 	conferir(cheias and pilhas.all(func(p): return not p.visible), "As quatro pilhas da frente somem na hora")
-	conferir(material(v) == [215, 129], "E tudo cabe no chão %s" % [material(v)])
+	conferir(material(v) == [215, 126], "E tudo cabe no chão %s" % [material(v)])
 	await fim(v)
 
 func salvar() -> void:
@@ -320,7 +323,7 @@ func salvar() -> void:
 		v = await reabrir(v)
 		sem_fontes(v)
 		conferir(retrato(v) == antes, "Salvar assim volta igual %s %s" % [antes, retrato(v)])
-	conferir(andar_ate(v, func(): return v.construcao.obras.is_empty(), 900.0) and limites(v) == [250, 150] and material(v) == [40, 25], "E a equipe termina depois de abrir %s" % [material(v)])
+	conferir(andar_ate(v, func(): return v.construcao.obras.is_empty(), 900.0) and limites(v) == [250, 150] and material(v) == [40, 32], "E a equipe termina depois de abrir %s" % [material(v)])
 	await fim(v)
 
 func retrato(v) -> Array:
@@ -329,7 +332,7 @@ func retrato(v) -> Array:
 	return [o.reforma, snappedf(o.feito, 0.01), o.entregue, limites(v), fretes(v, false), fretes(v, true), material(v), a.saldo(predio(v), "madeira").reservado, a.saldo(predio(v), "pedra").reservado]
 
 func estragado() -> void:
-	var boa := {tipo = "Armazém", feito = 9.0, total = 9.0, reforma = {nivel = SABER, feito = 3.0, entregue = {madeira = 20, pedra = 15}}}
+	var boa := {tipo = "Armazém", feito = 9.0, total = 9.0, reforma = {nivel = SABER, feito = 3.0, entregue = {madeira = 20, pedra = 8}}}
 	var trocada := boa.duplicate(true)
 	trocada.reforma.nivel = "popular"
 	var demais := boa.duplicate(true)
