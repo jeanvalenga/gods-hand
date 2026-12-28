@@ -2731,6 +2731,7 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 				vila.recanto.registrar(n, obra.lote)
 			elif obra.tipo == vila.oficios.CASA:
 				vila.oficios.casa = n
+				preload("res://oficina_modelo.gd").acender(n)
 			elif obra.tipo == "Mural":
 				vila.oficios.por_marco(n)
 			elif obra.tipo == "Poço":

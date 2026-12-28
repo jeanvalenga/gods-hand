@@ -7,6 +7,8 @@ extends Node3D
 # para ver o terreno e construir. A única luz é o próprio Sol, que de noite vira a luz da lua.
 
 const Ciclo = preload("res://ciclo.gd")
+const Construcoes = preload("res://construcoes_modelo.gd")
+const Oficina = preload("res://oficina_modelo.gd")
 
 # Sol do dia como era antes da 3A (avora.tscn): cor, força e direção do meio da manhã.
 const COR_SOL := Color(1, 0.882, 0.714)
@@ -131,20 +133,25 @@ void fragment() {
 }
 """
 
+# A cor da luz vem no vértice (sRGB). UV e UV2 dizem em quais dos quatro jeitos de acender aquela janela entra: cada casa tem o dela,
+# pelo sorteio, e vizinhas não acendem iguais. Na casa inicial todas entram em todos.
 const SHADER_JANELA := """
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_back, fog_disabled, shadows_disabled;
-uniform vec3 cor : source_color = vec3(1.0, 0.74, 0.36);
 varying float aceso;
 varying float fase;
 void vertex() {
-	aceso = INSTANCE_CUSTOM.x;
+	vec4 jeitos = vec4(UV, UV2);
 	fase = INSTANCE_CUSTOM.y;
+	aceso = INSTANCE_CUSTOM.x * jeitos[int(clamp(fase * 4.0, 0.0, 3.0))];
+	if (!OUTPUT_IS_SRGB) {
+		COLOR.rgb = mix(pow((COLOR.rgb + vec3(0.055)) / 1.055, vec3(2.4)), COLOR.rgb / 12.92, lessThan(COLOR.rgb, vec3(0.04045)));
+	}
 }
 void fragment() {
 	// Leve tremor de vela, diferente em cada casa.
 	float vela = 0.92 + 0.08 * sin(TIME * 7.0 + fase * 50.0);
-	ALBEDO = cor * aceso * vela * 1.15;
+	ALBEDO = COLOR.rgb * aceso * vela * 1.15;
 }
 """
 
@@ -163,7 +170,6 @@ func _ready() -> void:
 	var shader := Shader.new()
 	shader.code = SHADER_JANELA
 	material_janela.shader = shader
-	material_janela.set_shader_parameter("cor", COR_JANELA)
 	ambiente = vila.camera.environment
 	atualizar(0.0)
 
@@ -294,6 +300,7 @@ func atualizar(dt: float) -> void:
 	for copia in copias_templo:
 		copia.visible = templo > 0.001
 	vila.recanto.acender(templo)
+	Oficina.anoitecer(vila.oficios.casa, templo)
 	vila.desejos.anoitecer(templo)
 	vila.paisagem.material_mar.set_shader_parameter("tom", lerpf(1.0, MAR_DE_NOITE, escuro))
 	estrelas.visible = escuro > 0.2
@@ -372,6 +379,7 @@ func atualizar_janelas(dt: float) -> void:
 		var inversa: Transform3D = vila.global_transform.affine_inverse()
 		for i in lista.size():
 			mm.set_instance_transform(i, inversa * lista[i][0])
+			mm.set_instance_color(i, Color.WHITE)
 			mm.set_instance_custom_data(i, Color(lista[i][1], lista[i][2], 0, 0))
 
 func modelo_da_casa(predio: Node3D) -> MeshInstance3D:
@@ -384,12 +392,15 @@ func modelo_da_casa(predio: Node3D) -> MeshInstance3D:
 func janelas_de(malha: Mesh) -> Variant:
 	if janelas.has(malha):
 		return janelas[malha]
-	var vidro := vidro_de(malha)
+	# Os modelos do GPTÉCO dizem o que acende neles; nos outros, é a cor do vidro.
+	var vidro: Mesh = Construcoes.vidros[malha] if Construcoes.vidros.has(malha) else vidro_de(malha)
 	if vidro == null:
 		janelas[malha] = null
 		return null
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	# Sem cor por cópia, o modo Compatibilidade zera a cor do vértice de um lote com `custom`.
+	mm.use_colors = true
 	mm.use_custom_data = true
 	mm.mesh = vidro
 	mm.instance_count = 16
@@ -431,6 +442,15 @@ static func vidro_de(malha: Mesh) -> Mesh:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normais
+	var tons := PackedColorArray()
+	tons.resize(vertices.size())
+	tons.fill(COR_JANELA)
+	arrays[Mesh.ARRAY_COLOR] = tons
+	var todos := PackedVector2Array()
+	todos.resize(vertices.size())
+	todos.fill(Vector2.ONE)
+	arrays[Mesh.ARRAY_TEX_UV] = todos
+	arrays[Mesh.ARRAY_TEX_UV2] = todos
 	var nova := ArrayMesh.new()
 	nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return nova

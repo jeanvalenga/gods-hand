@@ -30,6 +30,9 @@ func montar(vila: Node3D) -> void:
 	var materiais := [c.tinta, c.cauda.material_override, guia, clarao, c.ladrilho_da_praca(), c.pedras_da_beira(), c.terra_batida(), c.terra_da_beira(), vila.milagres.plasma,
 		vila.milagres.mira.material_override, preload("res://canteiro.gd").material_de_corte(guia),
 		ceu.brilho_templo, ceu.material_mancha, ceu.material_lua, vila.recanto.material_luz]
+	var oficina := preload("res://oficina_modelo.gd")
+	oficina.preparar()
+	materiais.append_array([oficina.material_luz, oficina.Construcoes.tinta("vento")])
 	for modelo in [preload("res://catalogo.gd").criar_totem(), preload("res://catalogo.gd").criar_campo()]:
 		for parte: MeshInstance3D in modelo.find_children("*", "MeshInstance3D", true, false):
 			for i in parte.mesh.get_surface_count():
