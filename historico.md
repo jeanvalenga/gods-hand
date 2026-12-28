@@ -36,9 +36,13 @@ Peso: 5.100 triângulos, sem malha de longe, porque são poucas por cidade. Conf
 
 As simulações rodaram antes dos três ajustes da revisão, que só mexem em caminho e demolição. A revisão do save à parte não achou nada grave (12 sementes de 15 min com ações sorteadas). Três detalhes corrigidos: creche demolida com a criança ainda na porta de casa, a saída por um portão com acesso de lado e o tronco caído perto do portão. Dois casos raros ficaram no [backlog](backlog.md).
 
+**Revisão do GPTÉCO (28 dez, de19902..cb0895c, creche e testador):** aprovada, sem 🔴. Três 🟡 no [backlog](backlog.md), dois da creche e um do testador. Ele também manteria os 20% e o pátio sem pergolado.
+
 ## Testador de FPS com cidade cheia (28 dez)
 
 Notebook do Jean (RTX 3050 Laptop, 1280 × 720), 300 moradores, Alta: 54,9 FPS de perto e 92,6 de longe, 1% pior 40,6 e 44,6. Baixa e Média ficam perto disso: quem limita é o processador, não a placa.
+
+**Cuidado ao comparar:** a cidade continua vivendo entre as qualidades, então Baixa, Média e Alta desta medição não se comparam com precisão entre si (GPTÉCO, 28 dez). O [ajuste do testador](backlog.md) vem antes da próxima medição.
 
 ## Armazém nível 2 e as casas no Livro (28 dez)
 
