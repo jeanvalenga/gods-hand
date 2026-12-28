@@ -100,9 +100,9 @@ func medo(v, a) -> void:
 	conferir(a.assustar("pedra_perto", p + Vector3(0, 0, 500)) == 0.0, "O que ninguém vê não assusta")
 	conferir(v.deus.alinhamento == alin, "Medo não mexe no alinhamento")
 	a.medo = 100.0
-	for i in 1200:
+	for i in 1500:
 		a.atualizar(1.0)
-	conferir(perto(a.medo, 0.0, 0.01) and a.vezes.is_empty(), "Some sozinho em um dia, e a repetição é esquecida")
+	conferir(perto(a.medo, 0.0, 0.01) and a.vezes.is_empty(), "Some sozinho em 25 min, e a repetição é esquecida")
 	por(a, 60, 0)
 	m.corpo.position = v.poco.global_position + Vector3(3, 0, 0)
 	var c = v.construcao

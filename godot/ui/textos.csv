@@ -410,7 +410,7 @@ MARCO_PREDIO,Primeiro prédio erguido
 MARCO_CAMPO,Primeiro campo de trigo
 MARCO_COLHEITA,Primeira colheita no celeiro
 MARCO_MILAGRE,Primeiro milagre
-MARCO_CASAS,%d casas construídas
+MARCO_CASAS,Camas pra %d moradores
 MARCO_GENTE,%d moradores
 MARCO_CIDADE,"Virar Cidade: %d moradores, %d%% com casa"
 LIVRO_TITULO,Livro da Criação

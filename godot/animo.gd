@@ -14,7 +14,7 @@ static var n := {
 	# As contas de cada morador: a vila bem cuidada, em casa inicial, fica em 60.
 	cama = 20.0, comida = 25.0, descanso = 15.0, comida_minutos = 6.0,
 	# Pontos por minuto: quanto a felicidade anda até o valor de agora, e quanto do medo some.
-	anda = 5.0, some = 5.0,
+	anda = 5.0, some = 4.0,
 	# Felicidade que o medo em 100 tira.
 	tira = 30.0,
 	# Repetir o mesmo ato assusta menos; cada repetição é esquecida em `esquece` segundos. No alinhamento é 0,7 e só volta

@@ -8,7 +8,7 @@ const FIM := 90.0
 var perfil := OS.get_environment("PERFIL")
 # matar: assusta só jogando no mar. so_pedra: só pedra perto. refazer: demole e refaz casa. refazer_totem: idem com totem.
 # puro: medo sempre em 100, sem ato nenhum (só pra medir o efeito). sem_casa: não reforma. ousado: metade dos adultos vira
-# reprodutor já no começo. projeto: aos 21 min encomenda sete prédios de uma vez, com material sobrando, e mede quanto levam.
+# reprodutor já no começo. corrida: só faz casa até ter 40 camas. projeto: aos 21 min encomenda sete prédios de uma vez, com material sobrando, e mede quanto levam.
 var jeito := OS.get_environment("JEITO").split(",", false)
 var ultimo_ato := -INF
 var ultima_chuva := -INF
@@ -72,9 +72,10 @@ func administrar(v, pop: int) -> void:
 		for tipo in ["Armazém", "Celeiro"]:
 			if not c.ja_tem(tipo):
 				pedidos.append(tipo)
-	if v.familias.camas_livres() < 3:
+	correndo = tem("corrida") and c.capacidade() + 5 * novas.filter(func(o): return o.tipo == "Casa").size() < 40
+	if v.familias.camas_livres() < folga(pop) or correndo:
 		# Quem vai de popular aumenta uma casa pronta em vez de erguer outra.
-		if not (melhoria() == "popular" and reformar_uma(v, "popular", 2)):
+		if not (melhoria() == "popular" and reformar_uma(v, "popular", frentes(pop))):
 			pedidos.append("Casa")
 			if comecando:
 				pedidos.append("Casa")
@@ -89,14 +90,14 @@ func administrar(v, pop: int) -> void:
 	if cabe > 0 and v.armazens.total("madeira") + v.armazens.total("pedra") > 0.8 * cabe:
 		pedidos.append("Armazém")
 	for tipo in pedidos:
-		if novas.size() >= (3 if comecando else 2):
+		if novas.size() >= (3 if comecando else frentes(pop)):
 			break
-		if novas.filter(func(o): return o.tipo == tipo).size() < (2 if comecando and tipo == "Casa" else 1):
+		if novas.filter(func(o): return o.tipo == tipo).size() < (2 if comecando and tipo == "Casa" else frentes(pop) / 2):
 			construir(v, tipo)
 			novas = c.obras.filter(func(o): return not o.has("reforma"))
 	# A confortável vem no tempo livre: ninguém na rua e nenhuma obra esperando.
 	if melhoria() == "confortavel" and novas.is_empty() and v.rotinas.sem_casa().is_empty():
-		reformar_uma(v, "confortavel", 1)
+		reformar_uma(v, "confortavel", frentes(pop) / 2)
 	if v.tempo < 60:
 		return
 	if v.campos.em_obra.is_empty() and v.campos.cabem() < pop:
@@ -124,7 +125,17 @@ func administrar(v, pop: int) -> void:
 # Um reprodutor a cada tantos adultos.
 static var REP := float(OS.get_environment("REP")) if OS.get_environment("REP") != "" else 3.0
 
+# Camas de sobra e obras ao mesmo tempo: a vila grande cresce mais depressa (cidade_sim.gd troca).
+func folga(_pop: int) -> int:
+	return 3
+
+var correndo := false
+func frentes(_pop: int) -> int:
+	return 6 if correndo else 2
+
 func melhoria() -> String:
+	if tem("confortavel"):
+		return "confortavel"
 	if tem("sem_casa") or perfil == "neutro":
 		return ""
 	return "popular" if perfil == "mau" or tem("popular") else "confortavel"
@@ -144,14 +155,15 @@ func reformar_uma(v, nivel: String, ao_mesmo_tempo: int) -> bool:
 	return false
 
 # Uma encomenda grande, com o material todo no estoque: quanto tempo a vila leva pra erguer.
-const PROJETO := ["Casa", "Casa", "Santuário", "Armazém", "Casa", "Celeiro", "Casa"]
+static var projeto_em := 1260.0
+static var PROJETO := ["Casa", "Casa", "Santuário", "Armazém", "Casa", "Celeiro", "Casa"]
 var projeto_desde := -1.0
 var projeto_de_dia := 0.0
 
 func encomendar(v, res: Dictionary) -> bool:
 	var c = v.construcao
 	if projeto_desde < 0.0:
-		if v.ciclo.simulado < 1260.0 or not c.obras.is_empty():
+		if v.ciclo.simulado < projeto_em or not c.obras.is_empty():
 			return false
 		projeto_desde = v.ciclo.simulado
 		for tipo in PROJETO:
@@ -279,7 +291,7 @@ func executar() -> void:
 	v.som.button_pressed = true
 	r.preparar_mapa()
 	var minimo := float(OS.get_environment("MINUTOS")) if OS.get_environment("MINUTOS") != "" else 60.0
-	var res := {perfil = perfil, vitoria = -1.0, marcos = {}, linhas = [], crise = 0.0, seco = 0.0, com_obra = 0.0, na_rua = 0.0, feliz = 0.0, bem = 0.0, medo = 0.0, medidos = 0, pior = 1.0}
+	var res := {perfil = perfil, vitoria = -1.0, marcos = {}, linhas = [], crise = 0.0, seco = 0.0, com_obra = 0.0, na_rua = 0.0, feliz = 0.0, bem = 0.0, medo = 0.0, medidos = 0, pior = 1.0, camas = {}, essencia = {}}
 	for i in int(FIM * 600) + 1:
 		var pop: int = r.moradores.size()
 		var t := i * DT / 60.0
@@ -287,6 +299,15 @@ func executar() -> void:
 			for a in [20, 25, 30, 40, 50, 60]:
 				if pop >= a and not res.marcos.has(str(a)):
 					res.marcos[str(a)] = snappedf(t, 0.1)
+			for m in v.essencia.cumpridos():
+				if not res.essencia.has(m):
+					res.essencia[m] = snappedf(t, 0.1)
+			var camas: int = v.construcao.capacidade()
+			for a in range(40, 90, 5):
+				if camas >= a and not res.camas.has(str(a)):
+					res.camas[str(a)] = snappedf(t, 0.1)
+			if not res.has("casas_8") and v.construcao.casas_em_ordem().size() >= 8:
+				res.casas_8 = snappedf(t, 0.1)
 			if res.vitoria < 0.0 and j.virou_cidade():
 				res.vitoria = t
 				res.pop_na_vitoria = pop

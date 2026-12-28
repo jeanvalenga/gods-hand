@@ -398,7 +398,7 @@ func lume() -> void:
 
 func essencia() -> void:
 	var v = await nova()
-	conferir("8" in v.essencia.nome("casas"), "O marco pede 8 casas")
+	conferir("40" in v.essencia.nome("casas"), "O marco pede 40 camas")
 	for i in 5:
 		pronta(v, "Casa")
 	v.essencia.conferir()
