@@ -2,7 +2,7 @@ extends RefCounted
 
 # Colheita com a mão (Jean e GPTÉCO, 25 dez). Segurar o clique parado num campo dourado faz o trigo voar pra mão:
 # 15 s de simulação por campo, da mesma safra em que os agricultores trabalham (campos.ceifar_com_a_mao). Depois de
-# começar, a mão pode passear pelo campo ou ir pra outro. Clique curto e arrasto continuam copiando o campo.
+# começar, a mão pode passear pelo campo ou ir pra outro. O clique curto copia o campo e o arrasto puxa o mapa (toque.gd).
 #
 # O trigo na mão é uma pilha de madeira.gd do tipo "trigo", de até uma safra: solta, arremessa, cai na água e salva
 # como a madeira e a pedra. Solto num celeiro, guarda o que cabe e o resto fica na mão; no chão, os agricultores
@@ -17,8 +17,6 @@ const ESPIGAS := 64
 const POR_UNIDADE := 8
 
 var v: Node3D
-# Apertou de mão vazia num campo dourado: ainda pode virar cópia (soltou logo ou arrastou) ou colheita (segurou).
-var armada := false
 var ativa := false
 var lote: MultiMeshInstance3D
 var voando := []
@@ -38,31 +36,19 @@ func maduro(chao: Variant) -> Campos.Campo:
 
 # --- Gesto ------------------------------------------------------------------------------------------
 
-# Logo depois de construcao.copiar pegar o campo.
-func armar(chao: Variant) -> void:
-	armada = v.construcao.copiando and v.construcao.tipo == Campos.TIPO and maduro(chao) != null
-
 func parar() -> void:
-	armada = false
 	ativa = false
 
+# De mão vazia, quem conta o tempo do clique é toque.gd.
 func comecar() -> void:
-	armada = false
 	ativa = true
 	v.apertou_em = -1
 	v.chacoalho.zerar()
 
-# Uma vez por quadro, depois dos cliques.
+# Com trigo na mão e o clique apertado, uma vez por quadro, depois dos cliques.
 func conferir_gesto(chao: Variant) -> void:
-	var c = v.construcao
-	if armada:
-		if not c.pendente or c.tipo != Campos.TIPO:
-			armada = false
-		elif v.tempo - c.comeco >= SEGURAR and c.pressao.distance_to(v.cursor) < FOLGA:
-			c.cancelar()
-			comecar()
 	# A comida do kit na mão não colhe: o trigo novo viraria comida de chão (GPTÉCO, 26 dez).
-	elif not ativa and v.na_mao and v.apertou_em >= 0 and tem_trigo() and not v.celeiros.do_kit(v.segurado):
+	if not ativa and v.na_mao and v.apertou_em >= 0 and tem_trigo() and not v.celeiros.do_kit(v.segurado):
 		if v.cursor.distance_to(v.pos_pressao) > FOLGA:
 			v.apertou_em = v.tempo
 			v.pos_pressao = v.cursor

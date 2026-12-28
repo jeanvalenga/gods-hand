@@ -4,6 +4,7 @@ extends SceneTree
 # Regras da simulação da ideia 29: felicidade, medo e os dois caminhos da casa.
 const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
+const Opcoes = preload("res://opcoes.gd")
 var falhas := 0
 
 func _initialize() -> void:
@@ -34,6 +35,8 @@ func ilha():
 
 func executar() -> void:
 	seed(29)
+	Opcoes.caminho = "user://teste-animo.cfg"
+	Opcoes.valores = {}
 	var v = await ilha()
 	var a = v.animo
 	efeitos(v, a)
@@ -244,8 +247,8 @@ func telas(v, a) -> void:
 	v.alvo = casa.position
 	v.atualizar_camera()
 	p.abrir_da(casa)
-	p.apontar(casa, true, 0.1)
-	p.apontar(casa, true, 0.5)
+	p.mostrar(casa)
+	p.acompanhar(true)
 	conferir(not p.aberto() and not p.no_alto.visible, "Sem aprender nenhum caminho no Livro, a casa não oferece Melhorar")
 	var vistas := func(): return p.caixa.find_children("Opcao_*", "HBoxContainer", true, false).filter(func(l): return l.visible).map(func(l): return l.name)
 	v.deus.conhecimentos.append("confortavel")
@@ -254,27 +257,49 @@ func telas(v, a) -> void:
 	p.escolher("popular")
 	conferir(not p.aberto() and c.reforma_de(casa).is_empty(), "E o outro não começa")
 	v.deus.conhecimentos.append("popular")
-	p.solta_em = 0.0
-	p.apontar(null, true, 0.1)
-	p.apontar(casa, true, 0.1)
-	conferir(not p.no_alto.visible, "O botão Melhorar espera a mão parar")
-	p.apontar(casa, true, 0.5)
-	conferir(p.no_alto.visible, "E aparece em cima da casa")
-	p.apontar(null, true, 0.3)
-	var segurou: bool = p.no_alto.visible
-	p.apontar(null, true, 0.5)
-	conferir(segurou and not p.no_alto.visible, "Dá tempo de chegar nele, e some depois")
-	p.apontar(casa, true, 0.5)
-	p.apontar(casa, true, 0.5)
-	p.apontar(casa, false, 0.1)
-	conferir(not p.no_alto.visible, "Com algo na mão, some na hora")
+	p.fechar()
+	p.acompanhar(true)
+	conferir(not p.no_alto.visible, "Sem clicar, o botão Melhorar não aparece")
+	p.mostrar(casa)
+	p.acompanhar(true)
+	conferir(p.no_alto.visible, "O clique curto mostra o botão em cima da casa")
+	p.acompanhar(false)
+	p.acompanhar(true)
+	conferir(not p.no_alto.visible, "Com algo na mão, some na hora e não volta sozinho")
+	Opcoes.definir("confirmar_melhoria_casa", false)
+	p.mostrar(casa)
+	p.no_alto.pressed.emit()
+	conferir(p.aberto() and not p.sem_perguntar.visible and c.reforma_de(casa).is_empty(), "Com os dois caminhos aprendidos, sempre pergunta")
+	p.fechar()
+	v.deus.conhecimentos.erase("popular")
+	var outra: Node3D = c.casas_em_ordem()[3]
+	Opcoes.definir("confirmar_melhoria_casa", true)
+	p.mostrar(outra)
+	p.no_alto.pressed.emit()
+	conferir(p.aberto() and p.sem_perguntar.visible and not p.sem_perguntar.button_pressed, "Com um só, o painel oferece não perguntar novamente")
+	p.sem_perguntar.button_pressed = true
+	p.fechar()
+	conferir(Opcoes.valor("confirmar_melhoria_casa"), "Fechar sem escolher não muda nada")
+	p.mostrar(outra)
+	p.no_alto.pressed.emit()
+	p.sem_perguntar.button_pressed = true
+	p.escolher("confortavel")
+	var terceira: Node3D = c.casas_em_ordem()[2]
+	conferir(not Opcoes.valor("confirmar_melhoria_casa") and Opcoes.valor("confirmar_melhoria_armazem"), "Marcado: vale só pra casa")
+	p.mostrar(terceira)
+	p.no_alto.pressed.emit()
+	conferir(not p.aberto() and c.reforma_de(terceira).get("reforma") == "confortavel", "Na próxima casa o botão já faz a melhoria")
+	for n in [outra, terceira]:
+		c.parar_reforma(c.reforma_de(n))
+	Opcoes.definir("confirmar_melhoria_casa", true)
+	v.deus.conhecimentos.append("popular")
 	p.abrir_da(casa)
 	conferir(p.aberto() and not v.oficios.painel.aberto() and vistas.call().size() == 2, "O painel abre com os dois caminhos e fecha o mural")
 	p.escolher("popular")
 	conferir(not p.aberto() and c.reforma_de(casa).get("reforma") == "popular", "Escolher começa a reforma")
 	p.abrir_da(casa)
-	p.apontar(casa, true, 0.5)
-	p.apontar(casa, true, 0.5)
+	p.mostrar(casa)
+	p.acompanhar(true)
 	conferir(not p.aberto() and not p.no_alto.visible, "Em reforma, não oferece de novo")
 	var o: Dictionary = c.reforma_de(casa)
 	o.entregue = o.custo.duplicate()

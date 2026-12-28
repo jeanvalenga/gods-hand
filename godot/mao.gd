@@ -376,7 +376,8 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	var alvo := Vector3.ZERO
 	var giro_gesto := 0.0
 	chao = solo
-	mao.visible = solo != null or gesto > 0
+	# Em cima do ícone de um desejo ela se recolhe, e quem aponta é o cursor (ponteiro.gd).
+	mao.visible = (solo != null and vila.lendo == null) or gesto > 0
 	if not mao.visible:
 		ponto = Vector3.INF
 		return

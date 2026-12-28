@@ -578,14 +578,13 @@ func testar_dica() -> void:
 	v.vista(4)
 	v._process(PASSO)
 	conferir(not d.no.get_node("IconeComida").visible, "De perto e de frente, sem medalha")
-	var olho: Vector3 = v.camera.global_position
 	for nome in Desejos.TODOS:
 		var p: Vector3 = d.no.to_global(Desejos.Modelo.PONTOS[Desejos.Modelo.DESEJOS[nome]] + Vector3.DOWN * 0.95)
-		var chao: Vector3 = olho + (p - olho) * 1.8
-		conferir(d.apontado(chao) == nome, "Apontar o enfeite acha: " + nome)
-		conferir(d.dica(chao, Vector2(5, 5), 0.1) == "" and d.dica(chao, Vector2(5, 5), 0.5).contains(tr(Desejos.TEXTO[nome] + "_DESC")), "Com a mão quieta, conta o desejo")
-	conferir(d.apontado(d.no.position) == "arvore" and d.texto("arvore").contains(tr("DESEJO_COMIDA").to_lower()), "Apontar o pé da árvore lista os desejos")
-	conferir(d.apontado(d.no.position + Vector3(20, 0, 5)) == null, "Longe dela, nada")
+		var mouse: Vector2 = v.camera.unproject_position(p)
+		conferir(d.no_mouse(mouse) == nome, "Apontar o enfeite acha: " + nome)
+		conferir(d.dica(nome, null, Vector2(5, 5), 0.1) == "" and d.dica(nome, null, Vector2(5, 5), 0.5).contains(tr(Desejos.TEXTO[nome] + "_DESC")), "Com a mão quieta, conta o desejo")
+	conferir(d.na_arvore(d.no.position) and d.texto("arvore").contains(tr("DESEJO_COMIDA").to_lower()), "Apontar o pé da árvore lista os desejos")
+	conferir(not d.na_arvore(d.no.position + Vector3(20, 0, 5)), "Longe dela, nada")
 	d.lista.comida.ignorado = 3000.0
 	conferir(d.texto("comida").contains(tr("DESEJO_IGNORADO")), "Desbotando, a dica diz")
 	conferir(tr("DESEJO_CUIDANDO") == "DESEJO_CUIDANDO", "Nenhuma dica diz que ele já está cuidando")
@@ -599,9 +598,59 @@ func testar_dica() -> void:
 	v._process(PASSO)
 	conferir(Desejos.TODOS.all(func(nome): return d.no.get_node("Icone" + nome.capitalize()).visible), "De cima aparecem as medalhas")
 	var icone: Vector3 = d.no.get_node("IconeMoradia").global_position
-	olho = v.camera.global_position
-	conferir(d.apontado(olho + (icone - olho) * 2.0) == "moradia", "E a medalha também tem dica")
+	conferir(d.no_mouse(v.camera.unproject_position(icone)) == "moradia", "E a medalha também tem dica")
+	testar_dica_de_todo_lado(v)
 	await soltar(v)
+
+# Jean, 28 dez: com céu, mar, árvore, gente ou casa atrás do ícone, a dica não abria. Agora vale o que está na tela. Enquanto
+# isso a mão se recolhe, nada atrás acende e o clique só puxa o mapa.
+func testar_dica_de_todo_lado(v) -> void:
+	var d = v.desejos
+	var tela := Rect2(Vector2.ZERO, Vector2(root.size)).grow(-4)
+	v.tutu.menu.hide()
+	var m: Node3D = v.rotinas.moradores[0].corpo
+	var conta := {casos = 0, sem_dica = 0, com_mao = 0, acesos = 0, sem_chao = 0, em_cima_de_algo = 0, pegou = 0}
+	for longe in [70.0, 40.0, 20.0]:
+		for altura in [1.25, 0.8, 0.45, 0.2]:
+			for giro in 8:
+				for nome in Desejos.TODOS:
+					v.alvo = v.centro_da_praca() + Vector3.UP * 4.0
+					v.distancia = longe
+					v.inclinacao = altura
+					v.giro = TAU * giro / 8
+					v.atualizar_camera()
+					v._process(PASSO)
+					var a: Array = d.alvos_de(nome).back()
+					var p: Vector2 = v.camera.unproject_position(a[0])
+					if not tela.has_point(p) or d.atras_de_predio(a[0]):
+						continue
+					v.cursor = p
+					v.congelado_ate_mexer = false
+					# Gente bem atrás do ícone, na linha do mouse.
+					var chao = v.terreno()
+					if chao != null and giro % 2 == 0:
+						m.position = chao
+						conta.em_cima_de_algo += int(v.escolher(chao) != null)
+					conta.sem_chao += int(chao == null)
+					v._physics_process(PASSO)
+					v.cursor = p
+					v._physics_process(0.5)
+					if v.lendo == null:
+						continue
+					conta.casos += 1
+					var certo: String = d.texto(v.lendo)
+					conta.sem_dica += int(v.construcao.aviso.text != certo)
+					conta.com_mao += int(v.get_node("Mao").visible)
+					conta.acesos += int(v.iluminado != null)
+					var e := InputEventMouseButton.new()
+					e.button_index = MOUSE_BUTTON_LEFT
+					e.pressed = true
+					e.position = p
+					v.mouse(e)
+					conta.pegou += int(v.segurado != null or v.construcao.tipo != "")
+					v.cancelar()
+	conferir(conta.casos > 200 and conta.sem_dica == 0 and conta.sem_chao > 5 and conta.em_cima_de_algo > 20, "A dica do ícone abre de qualquer lado, com céu ou gente atrás %s" % conta)
+	conferir(conta.com_mao == 0 and conta.acesos == 0 and conta.pegou == 0, "E a mão se recolhe, sem acender nem pegar o que está atrás")
 
 # A Árvore do Eclipse segue o alinhamento ruim, devagar; no bom ou no neutro nada dele aparece.
 func testar_eclipse() -> void:

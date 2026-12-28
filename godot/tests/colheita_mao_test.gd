@@ -193,21 +193,22 @@ func testar_gesto() -> void:
 	var tela := olhar(v, meio(c))
 	# Clique curto copia e deixa o molde na mão.
 	botao(v, tela, true)
-	conferir(v.colheita.armada and not v.colheita.ativa, "Apertou no dourado: ainda pode ser cópia ou colheita")
+	conferir(v.toque.ativo and v.toque.colhe and not v.colheita.ativa, "Apertou no dourado: ainda pode ser cópia ou colheita")
 	passos(v, 0.1, 0.0166)
 	botao(v, tela, false)
 	passos(v, 0.6)
 	conferir(k.tipo == "Campo" and k.molde.visible and v.segurado == null and c.trabalho == 0.0, "Clique curto copia o campo")
 	v.cancelar()
-	# Arrastar copia, com o molde seguindo o mouse.
+	# Arrastar puxa o mapa, como em qualquer lugar (28 dez).
+	var antes_do_mapa: Vector3 = v.alvo
 	botao(v, tela, true)
 	mexer(v, tela + Vector2(12, 0))
 	mexer(v, tela + Vector2(60, 0))
 	passos(v, 1.0)
-	conferir(k.tipo == "Campo" and k.molde.visible and not v.colheita.ativa and c.trabalho == 0.0, "Arrastar copia o campo e não colhe")
+	conferir(k.tipo == "" and v.ancora != null and v.alvo.distance_to(antes_do_mapa) > 0.5 and not v.colheita.ativa and c.trabalho == 0.0, "Arrastar puxa o mapa: não copia nem colhe")
 	botao(v, tela + Vector2(60, 0), false)
-	conferir(k.tipo == "Campo" and k.copiando == false, "Soltou o arrasto: o molde fica na mão")
-	v.cancelar()
+	conferir(k.tipo == "" and v.ancora == null, "Soltou o arrasto: nada na mão")
+	tela = olhar(v, meio(c))
 	# Tremida pequena não vira arrasto. Segurar colhe.
 	botao(v, tela, true)
 	mexer(v, tela + Vector2(5, 0))

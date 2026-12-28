@@ -1,21 +1,22 @@
 extends "res://ui/painel_oficios.gd"
 
-# Melhorar um prédio (casas: ideia 29, Jean e GPTÉCO; armazém: Jean; 28 dez). Com a mão livre parada em cima de um que
-# tenha melhoria pra fazer, aparece o botão Melhorar no alto dele; ele abre este painel, com as opções daquele tipo. É uma
-# escolha só por prédio. O clique no prédio continua copiando ele.
-# Tipo -> altura do botão, título e aviso.
+# Melhorar um prédio (casas: ideia 29, Jean e GPTÉCO; armazém: Jean; 28 dez). O clique curto num que tenha melhoria pra
+# fazer mostra o botão Melhorar no alto dele (toque.gd); o botão abre este painel, com as opções daquele tipo. É uma
+# escolha só por prédio.
+# "Não perguntar de novo" (Jean, 28 dez), uma por tipo de prédio: enquanto o tipo só tem uma melhoria aprendida, o botão
+# já faz ela. Na casa, aprendido o segundo caminho no Livro, volta a perguntar.
+# Tipo -> altura do botão, título, aviso e a opção que diz se pergunta (opcoes.gd).
 const TIPOS := {
-	"Casa": [3.2, "MELHORIA_TITULO_CASA", "MELHORIA_AVISO_CASA"],
-	"Armazém": [3.8, "MELHORIA_TITULO_ARMAZEM", "MELHORIA_AVISO_ARMAZEM"],
+	"Casa": [3.2, "MELHORIA_TITULO_CASA", "MELHORIA_AVISO_CASA", "confirmar_melhoria_casa"],
+	"Armazém": [3.8, "MELHORIA_TITULO_ARMAZEM", "MELHORIA_AVISO_ARMAZEM", "confirmar_melhoria_armazem"],
 }
-# Quanto o botão espera a mão sair do prédio e chegar nele.
-const SEGURA := 0.6
+const Opcoes = preload("res://opcoes.gd")
 var alvo: Node3D
 var opcoes := {}
 var no_alto := Button.new()
+# De quem é o botão à mostra.
 var dona: Node3D
-var solta_em := 0.0
-var parada := preload("res://espera_de_dica.gd").new()
+var sem_perguntar := CheckBox.new()
 
 func _init(cena: Node3D) -> void:
 	super(cena)
@@ -23,7 +24,7 @@ func _init(cena: Node3D) -> void:
 	no_alto.text = vila.tr("MELHORIA_BOTAO")
 	no_alto.theme_type_variation = "BotaoPrincipal"
 	no_alto.focus_mode = Control.FOCUS_NONE
-	no_alto.pressed.connect(func(): abrir_da(dona))
+	no_alto.pressed.connect(melhorar)
 	no_alto.hide()
 	vila.add_child(no_alto)
 
@@ -56,6 +57,10 @@ func montar(coluna: Control) -> void:
 		var b := botao("Fazer", vila.tr("MELHORIA_FAZER"), "", escolher.bind(nivel))
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		linha.add_child(b)
+	sem_perguntar.name = "SemPerguntar"
+	sem_perguntar.text = vila.tr("MELHORIA_SEM_PERGUNTAR")
+	sem_perguntar.focus_mode = Control.FOCUS_NONE
+	coluna.add_child(sem_perguntar)
 	rodape(coluna)
 
 func efeito(m: Dictionary) -> String:
@@ -69,13 +74,15 @@ func custo(m: Dictionary) -> String:
 func abrir_da(predio: Node3D) -> void:
 	if not serve(predio):
 		return
-	no_alto.hide()
+	esconder()
 	var textos: Array = TIPOS[vila.construcao.prontos[predio]]
 	cabeca.text = vila.tr(textos[1])
 	recado.text = vila.tr(textos[2])
 	var pode: Array = vila.construcao.melhorias_de(predio)
 	for nivel in opcoes:
 		opcoes[nivel].visible = nivel in pode
+	sem_perguntar.visible = pode.size() == 1
+	sem_perguntar.button_pressed = false
 	abrir()
 	alvo = predio
 
@@ -94,32 +101,49 @@ func serve(predio) -> bool:
 
 func escolher(nivel: String) -> void:
 	if serve(alvo) and nivel in vila.construcao.melhorias_de(alvo):
-		vila.construcao.reformar(alvo, nivel)
-		vila.som.tocar("entrega")
+		if sem_perguntar.visible and sem_perguntar.button_pressed:
+			Opcoes.definir(TIPOS[vila.construcao.prontos[alvo]][3], false)
+		fazer(alvo, nivel)
 	fechar()
+
+func fazer(predio: Node3D, nivel: String) -> void:
+	vila.construcao.reformar(predio, nivel)
+	vila.som.tocar("entrega")
 
 func fechar() -> void:
 	alvo = null
 	super()
 
-# A cada quadro. `predio` é o que está sob a mão livre, ou nulo.
-func apontar(predio: Node3D, livre: bool, real: float) -> void:
-	if not livre:
-		no_alto.hide()
+# O botão Melhorar: faz direto o que não precisa mais perguntar, ou abre o painel.
+func melhorar() -> void:
+	var predio := dona
+	esconder()
+	if not serve(predio):
 		return
-	var sob: Node3D = predio if serve(predio) and not aberto() else null
-	if parada.pronta(sob, vila.cursor, real):
-		dona = sob
-		solta_em = SEGURA
-	elif sob != null and sob == dona:
-		solta_em = SEGURA
-	elif no_alto.visible and no_alto.get_global_rect().grow(8).has_point(vila.cursor):
-		solta_em = SEGURA
+	var pode: Array = vila.construcao.melhorias_de(predio)
+	if pode.size() == 1 and not Opcoes.valor(TIPOS[vila.construcao.prontos[predio]][3]):
+		fazer(predio, pode[0])
 	else:
-		solta_em -= real
-	no_alto.visible = solta_em > 0.0 and serve(dona) and not aberto()
-	if not no_alto.visible:
+		abrir_da(predio)
+
+# Clique curto num prédio.
+func mostrar(predio) -> void:
+	esconder()
+	if serve(predio) and not (aberto() and predio == alvo):
+		if aberto():
+			fechar()
+		dona = predio
+
+func esconder() -> void:
+	dona = null
+	no_alto.hide()
+
+# A cada quadro: o botão segue o prédio na tela até outro clique, Esc ou a mão pegar alguma coisa.
+func acompanhar(livre: bool) -> void:
+	if dona == null:
 		return
+	if not livre or not serve(dona):
+		return esconder()
 	var alto: Vector3 = dona.global_position + Vector3.UP * TIPOS[vila.construcao.prontos[dona]][0]
 	no_alto.visible = vila.camera.is_position_in_frustum(alto)
 	no_alto.position = (vila.camera.unproject_position(alto) - no_alto.size * Vector2(0.5, 1.0)).round()

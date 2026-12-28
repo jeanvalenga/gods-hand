@@ -75,6 +75,7 @@ func desenhos(nos: Array) -> Array:
 func levar(p: Vector2, passos := 40) -> void:
 	v.cursor = p
 	v.congelado_ate_mexer = false
+	v.lendo = v.lendo_desejo()
 	for i in passos:
 		v.mao.atualizar(v, v.terreno(), DT)
 
@@ -166,7 +167,7 @@ func em_cima_das_coisas() -> void:
 			trocas.append(quantas)
 	conferir(trocas.max() <= 4 and ligeiras == 0, "Passando pela beira não pisca (trocas por passada %s, rápidas %d)" % [trocas, ligeiras])
 
-# Jean, 28 dez: com a mão subindo pela copa, só o cursor mostra que o mouse está no ícone do desejo.
+# Jean, 28 dez: em cima do ícone de um desejo a mão se recolhe e fica só o cursor.
 func nos_desejos() -> void:
 	var d = v.desejos
 	var fora := 0
@@ -199,10 +200,10 @@ func nos_desejos() -> void:
 						if lado.length() < 1.0:
 							sem += int(ponteiro.escondido)
 							junto += 1
-							lidos += int(d.apontado(v.terreno()) == nome)
-						elif not ponteiro.escondido and ponteiro.mao_na_tela() and not ponteiro.coberta:
+							lidos += int(v.lendo == nome and not v.get_node("Mao").visible)
+						elif v.lendo == null and not ponteiro.escondido and ponteiro.mao_na_tela() and not ponteiro.coberta:
 							fora += 1
-	conferir(junto > 300 and sem == 0, "Mouse em cima do ícone de um desejo: o cursor aparece (%d sem, de %d; a dica sabe qual é em %d)" % [sem, junto, lidos])
+	conferir(junto > 300 and sem == 0 and lidos == junto, "Mouse em cima do ícone de um desejo: só o cursor (%d sem, de %d; a mão recolhida e o desejo certo em %d)" % [sem, junto, lidos])
 	conferir(fora == 0, "Ao lado do ícone, só a mão")
 	d.Modelo.icones(d.no, [])
 	for nome in d.TODOS:

@@ -808,8 +808,7 @@ func testar_copiar_com_aldeao(vila) -> bool:
 			outro.corpo.position = vila.solo_em(m.corpo.position + frente * 8.0 + Vector3.RIGHT * 6.0)
 	var telhado: Vector2 = vila.camera.unproject_position(casa.position + Vector3.UP * 2.4 * Escala.CASA)
 	botao(vila, telhado, MOUSE_BUTTON_LEFT, true)
-	vila.tempo += 0.31
-	c.atualizar(vila.terreno())
+	segurar(vila)
 	var copiou: bool = c.tipo == "Casa" and vila.segurado == null
 	vila.cancelar()
 	var corpo_na_tela: Vector2 = vila.camera.unproject_position(m.corpo.position + Vector3.UP * 0.5)
@@ -820,6 +819,12 @@ func testar_copiar_com_aldeao(vila) -> bool:
 	m.esperar()
 	print("Copiar casa com aldeão na frente ", {copiou=copiou, pegou=pegou})
 	return copiou and pegou
+
+# Segurar o clique parado em cima de um prédio copia ele (toque.gd).
+func segurar(vila) -> void:
+	vila.tempo += 0.41
+	vila.toque.conferir()
+	vila.construcao.atualizar(vila.terreno())
 
 func testar_obras(vila) -> bool:
 	vila.vista(1)
@@ -843,16 +848,15 @@ func testar_obras(vila) -> bool:
 	vila.inclinacao = angulo_inicial
 	vila.atualizar_camera()
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
-	vila.tempo += 0.31
-	c.atualizar(vila.terreno())
+	segurar(vila)
 	if c.tipo != "Casa" or c.pendente:
 		return false
 	vila.cancelar()
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
-	if c.tipo != "Casa" or c.molde.visible or vila.giro != giro:
+	if c.tipo != "" or vila.giro != giro:
 		return false
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,false)
-	if c.tipo != "":
+	if c.tipo != "" or vila.ancora != null:
 		return false
 	var toque := InputEventMouseButton.new()
 	toque.device = -1
@@ -860,8 +864,7 @@ func testar_obras(vila) -> bool:
 	toque.button_index = MOUSE_BUTTON_LEFT
 	toque.pressed = true
 	vila.mouse(toque)
-	vila.tempo += 0.31
-	c.atualizar(vila.terreno())
+	segurar(vila)
 	if c.tipo != "Casa" or not c.molde.visible:
 		return false
 	var inicial_toque = c.molde.rotation.y
@@ -870,7 +873,7 @@ func testar_obras(vila) -> bool:
 		return false
 	vila.cancelar()
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
-	if c.tipo != "Casa" or vila.giro != giro:
+	if not vila.toque.ativo or vila.giro != giro:
 		return false
 	var esc := InputEventKey.new()
 	esc.pressed = true

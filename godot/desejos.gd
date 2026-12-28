@@ -569,55 +569,53 @@ func escurecer(dt: float) -> void:
 
 const TEXTO := {COMIDA: "DESEJO_COMIDA", CASA: "DESEJO_CASA", CRIANCAS: "DESEJO_CRIANCAS"}
 
-# O que a mão aponta: o nome de um desejo, "arvore" ou null.
-func apontado(chao: Variant) -> Variant:
+# O mouse está em cima da árvore (copa, tronco ou raízes)? O desejo em si é com `no_mouse`.
+func na_arvore(chao: Variant) -> bool:
 	if chao == null or not colocada:
-		return null
+		return false
 	var olho: Vector3 = v.camera.global_position
+	var local := no.global_transform.affine_inverse()
+	# A copa, o tronco e as raízes.
+	var pe := AABB(Vector3(-RAIZES, DESCE, -RAIZES), Vector3(2.0 * RAIZES, 0.5, 2.0 * RAIZES))
+	for caixa in [AABB(Vector3(-6.3, 5.6, -6.3), Vector3(12.6, 4.3, 12.6)), AABB(Vector3(-1.6, 0, -1.6), Vector3(3.2, 6, 3.2)), pe]:
+		if caixa.intersects_segment(local * olho, local * chao) != null:
+			return true
+	return false
+
+# Onde o desejo se mostra, [centro, raio, é a medalha]: o enfeite pendurado e, de cima ou de longe, a medalha. Com a câmera
+# alta o enfeite está debaixo das folhas, e só a medalha vale.
+func alvos_de(nome: String) -> Array:
+	var alvos := []
+	if v.inclinacao <= DE_CIMA:
+		alvos.append([no.to_global(Modelo.PONTOS[Modelo.DESEJOS[nome]] + Vector3.DOWN * 0.95), 0.80, false])
+	var icone: Node3D = no.get_node("Icone" + nome.capitalize())
+	if icone.visible:
+		alvos.append([icone.global_position, 0.75 * clampf(v.camera.global_position.distance_to(icone.global_position) / 26.0, 0.75, 2.6), true])
+	return alvos
+
+# O desejo cujo desenho está debaixo do mouse, ou null. Medido só na tela (Jean, 28 dez): o que tem atrás dele (céu, mar,
+# árvore, gente) não importa, e a medalha é desenhada por cima de tudo. O enfeite perde pro prédio que está na frente.
+func no_mouse(cursor: Vector2) -> Variant:
+	if not colocada:
+		return null
 	var melhor = null
 	var menor := 1.0
 	for nome in TODOS:
 		if lista[nome].tamanho < 0.5:
 			continue
 		for a in alvos_de(nome):
-			# A medalha fica acima da copa, longe do chão: a linha segue depois do ponto apontado.
-			var perto := Geometry3D.get_closest_point_to_segment(a[0], olho, chao)
-			var d: float = perto.distance_to(a[0]) / a[1]
-			if d < menor:
+			if v.camera.is_position_behind(a[0]):
+				continue
+			var centro: Vector2 = v.camera.unproject_position(a[0])
+			var d: float = centro.distance_to(cursor) / maxf(1.0, centro.distance_to(v.camera.unproject_position(a[0] + v.camera.global_basis.x * a[1] * 1.15)))
+			if d < menor and (a[2] or not atras_de_predio(a[0])):
 				menor = d
 				melhor = nome
-	if melhor != null:
-		return melhor
-	var local := no.global_transform.affine_inverse()
-	# A copa, o tronco e as raízes.
-	var pe := AABB(Vector3(-RAIZES, DESCE, -RAIZES), Vector3(2.0 * RAIZES, 0.5, 2.0 * RAIZES))
-	for caixa in [AABB(Vector3(-6.3, 5.6, -6.3), Vector3(12.6, 4.3, 12.6)), AABB(Vector3(-1.6, 0, -1.6), Vector3(3.2, 6, 3.2)), pe]:
-		if caixa.intersects_segment(local * olho, local * chao) != null:
-			return "arvore"
-	return null
+	return melhor
 
-# Onde o desejo se mostra, [centro, raio]: o enfeite pendurado e, de cima ou de longe, a medalha.
-func alvos_de(nome: String) -> Array:
-	var alvos := [[no.to_global(Modelo.PONTOS[Modelo.DESEJOS[nome]] + Vector3.DOWN * 0.95), 0.80]]
-	var icone: Node3D = no.get_node("Icone" + nome.capitalize())
-	if icone.visible:
-		alvos.append([icone.global_position, 0.75 * clampf(v.camera.global_position.distance_to(icone.global_position) / 26.0, 0.75, 2.6)])
-	return alvos
-
-# O mouse está em cima do desenho de um desejo, medido na tela? Vale a medalha; sem ela, o enfeite.
-func no_mouse(cursor: Vector2) -> bool:
-	if not colocada:
-		return false
-	for nome in TODOS:
-		if lista[nome].tamanho < 0.5:
-			continue
-		var a: Array = alvos_de(nome).back()
-		if v.camera.is_position_behind(a[0]):
-			continue
-		var centro: Vector2 = v.camera.unproject_position(a[0])
-		if centro.distance_to(cursor) <= centro.distance_to(v.camera.unproject_position(a[0] + v.camera.global_basis.x * a[1] * 1.15)):
-			return true
-	return false
+func atras_de_predio(p: Vector3) -> bool:
+	var olho: Vector3 = v.camera.global_position
+	return v.construcao.prontos.keys().any(func(n): return n.global_position.distance_squared_to(olho) < p.distance_squared_to(olho) and v.construcao.cobre_a_vista(n, p))
 
 # A copa ou o tronco entre a câmera e o ponto do chão. A copa é um ovo, não a caixa de `apontado`: as quinas são ar.
 func na_frente(chao: Vector3) -> bool:
@@ -632,8 +630,9 @@ func na_frente(chao: Vector3) -> bool:
 	var meio := Vector3(0, 7.7, 0)
 	return not Geometry3D.segment_intersects_sphere((olho - meio) * achata, (ponto - meio) * achata, Vector3.ZERO, 1.0).is_empty()
 
-func dica(chao: Variant, cursor: Vector2, dt: float) -> String:
-	var alvo = apontado(chao)
+# `desejo` é o que está debaixo do mouse; sem nenhum, vale a árvore apontada pelo chão.
+func dica(desejo: Variant, chao: Variant, cursor: Vector2, dt: float) -> String:
+	var alvo = desejo if desejo != null else ("arvore" if na_arvore(chao) else null)
 	return texto(alvo) if espera.pronta(alvo, cursor, dt) else ""
 
 func texto(alvo: String) -> String:

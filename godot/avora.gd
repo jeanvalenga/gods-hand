@@ -108,6 +108,7 @@ var lenha = preload("res://madeira.gd").new(self)
 var mata = preload("res://mata.gd").new(self)
 # Colher o trigo segurando o clique no campo dourado.
 var colheita = preload("res://colheita_mao.gd").new(self)
+var toque = preload("res://toque.gd").new(self)
 # 4A: ofícios, o marco da praça e a cor de cada um no chão.
 var pedreiras = preload("res://pedreiras.gd").new(self)
 var creches = preload("res://creches.gd").new(self)
@@ -418,6 +419,7 @@ func interromper_gesto() -> void:
 	construcao.botao = 0
 	construcao.pendente = false
 	construcao.copiando = false
+	toque.largar()
 	milagres.pressionou = false
 	colheita.parar()
 
@@ -460,6 +462,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			oficios.painel.fechar()
 			oficios.gestao.fechar()
 			melhoria.fechar()
+		elif event.keycode == KEY_ESCAPE and melhoria.no_alto.visible and mao_vazia():
+			get_viewport().set_input_as_handled()
+			melhoria.esconder()
 		elif event.keycode == KEY_B and (mao_vazia() or construcao.tipo != "" or construcao.catalogo.aberto()):
 			construcao.alternar_catalogo()
 		elif event.keycode == KEY_L:
@@ -875,7 +880,7 @@ func tirar_das_fontes(arvore: Node3D) -> void:
 
 # O menu do Tutu não ocupa a mão. A pausa fecha o painel de interação.
 func mao_vazia() -> bool:
-	return segurado == null and construcao.tipo == "" and milagres.escolha == "" and ancora == null and not colheita.ativa
+	return segurado == null and construcao.tipo == "" and milagres.escolha == "" and ancora == null and not colheita.ativa and not toque.ativo
 
 func cancelar(restaurar := false) -> void:
 	# A semente não sai da mão sem ser plantada. O clique que ainda não foi lido também morre aqui (GPTÉCO, 27 dez):
@@ -885,6 +890,7 @@ func cancelar(restaurar := false) -> void:
 		semente.soltar_clique()
 		return
 	tutu.menu.hide()
+	toque.largar()
 	colheita.parar()
 	milagres.cancelar()
 	construcao.cancelar()
@@ -1020,6 +1026,7 @@ func mouse(event: InputEventMouse) -> void:
 		if milagres.mouse(event, solo) or construcao.mouse(event, solo):
 			return
 	if event is InputEventMouseMotion:
+		toque.mover()
 		camera_pelo_mouse(event)
 	elif event.button_index == MOUSE_BUTTON_LEFT and segurado:
 		if segurado == milagres.bola:
@@ -1042,7 +1049,11 @@ func mouse(event: InputEventMouse) -> void:
 				largar(terreno())
 	elif event.button_index == MOUSE_BUTTON_LEFT:
 		var chao = terreno()
-		if event.pressed and chao != null:
+		if event.pressed:
+			melhoria.esconder()
+		if event.pressed and lendo_desejo() != null:
+			ancora = chao
+		elif event.pressed and chao != null:
 			segurado = escolher(chao)
 			if tutu.clicar(chao, segurado):
 				segurado = null
@@ -1076,12 +1087,10 @@ func mouse(event: InputEventMouse) -> void:
 				vista_no_clique = camera.global_transform
 				historico.clear()
 				amostrar(chao)
-			elif not oficios.clicar(chao):
-				if construcao.copiar(chao):
-					colheita.armar(chao)
-				else:
-					ancora = chao
+			elif not oficios.clicar(chao) and not toque.apertar(chao) and not construcao.copiar(chao):
+				ancora = chao
 		elif not event.pressed:
+			toque.soltar()
 			ancora = null
 	else:
 		camera_pelo_mouse(event)
@@ -1188,6 +1197,14 @@ func destino(chao: Variant) -> Vector3:
 		return origem
 	return chao
 
+# O desejo que o mouse aponta com a mão livre, ou null. Enquanto isso a mão se recolhe e fica só o cursor, pra não tapar o
+# ícone, e o clique ali só puxa o mapa: não pega nem copia o que está escondido atrás dele (Jean, 28 dez).
+var lendo: Variant = null
+func lendo_desejo() -> Variant:
+	if segurado or ancora != null or construcao.tipo != "" or milagres.escolha != "" or colheita.ativa or construcao.catalogo.aberto() or livro.aberto() or mouse_na_interface():
+		return null
+	return desejos.no_mouse(cursor)
+
 func eixo(positivo: Key, negativo: Key, seta_pos: Key, seta_neg: Key) -> int:
 	var frente := Input.is_key_pressed(positivo) or Input.is_key_pressed(seta_pos)
 	var tras := Input.is_key_pressed(negativo) or Input.is_key_pressed(seta_neg)
@@ -1243,7 +1260,8 @@ func _physics_process(dt: float) -> void:
 		mouse(evento)
 	eventos.clear()
 	plantar_se_segurou()
-	if colheita.armada or apertou_em >= 0:
+	toque.conferir()
+	if apertou_em >= 0:
 		colheita.conferir_gesto(terreno())
 	if com_foco and ancora == null and not livro.aberto():
 		camera_pelo_teclado(real)
@@ -1267,7 +1285,8 @@ func _physics_process(dt: float) -> void:
 	# Revisão do GPTÉCO da 3C.1: com o menu de construções aberto, nada do mundo acende nem mostra dica
 	# (o estoque do armazém cobria o custo dos cartões).
 	var catalogo_aberto: bool = construcao.catalogo.aberto()
-	if chao != null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto and not colheita.ativa:
+	lendo = lendo_desejo()
+	if chao != null and lendo == null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto and not colheita.ativa:
 		destacar(escolher(chao))
 	else:
 		destacar(null)
@@ -1277,7 +1296,7 @@ func _physics_process(dt: float) -> void:
 		construcao.aviso.text = ""
 	# R13: apontar uma casa mostra quantos moram nela (ex.: 2/3).
 	var texto_casa := ""
-	var mao_livre: bool = chao != null and iluminado == null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto
+	var mao_livre: bool = chao != null and lendo == null and iluminado == null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto
 	construcao.acender_beira(chao if ancora == null and not segurado and not catalogo_aberto else null, mao_livre, real)
 	var predio: Node3D = construcao.predio_no_raio(chao) if mao_livre else null
 	texto_casa = armazens.dica(predio if predio in armazens.locais else null,cursor,real)
@@ -1296,11 +1315,13 @@ func _physics_process(dt: float) -> void:
 		texto_casa = dica_campo
 	if predio and construcao.ficha_de(predio).vagas > 0:
 		texto_casa = rotinas.texto_ocupacao(predio)
+	if predio and not texto_casa.is_empty() and melhoria.serve(predio) and melhoria.dona != predio:
+		texto_casa += tr("MELHORIA_DICA")
 	# 4A: com um aldeão na mão, o que ele vira se for solto ali; com a mão livre, o ofício dele ou o marco.
 	if segurado and e_aldeao(segurado):
 		texto_casa = oficios.previa(segurado, chao)
 	else:
-		var livre: bool = chao != null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto
+		var livre: bool = chao != null and lendo == null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto
 		var dica_oficio: String = oficios.dica(chao if livre else null, iluminado if livre else null, cursor, real)
 		if not dica_oficio.is_empty():
 			texto_casa = dica_oficio
@@ -1309,7 +1330,7 @@ func _physics_process(dt: float) -> void:
 			texto_casa = dica_mata
 		# A árvore só fala se não há prédio na frente dela.
 		var atras: bool = predio != null and camera.position.distance_to(predio.position) < camera.position.distance_to(desejos.no.position)
-		var dica_desejo: String = desejos.dica(chao if mao_livre and not atras and dica_oficio.is_empty() else null, cursor, real)
+		var dica_desejo: String = desejos.dica(lendo, chao if mao_livre and not atras and dica_oficio.is_empty() else null, cursor, real)
 		if not dica_desejo.is_empty():
 			texto_casa = dica_desejo
 	if colheita.tem_trigo():
@@ -1317,8 +1338,8 @@ func _physics_process(dt: float) -> void:
 	oficios.painel.atualizar()
 	oficios.gestao.atualizar()
 	melhoria.atualizar()
-	# Com a mão no botão da casa não há chão sob o cursor; o resto (algo na mão, molde, milagre) tira o botão na hora.
-	melhoria.apontar(predio, not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto and not livro.aberto(), real)
+	# Algo na mão, molde ou milagre tiram o botão Melhorar na hora. Arrastar o mapa não: ele segue o prédio.
+	melhoria.acompanhar(not segurado and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto and not livro.aberto())
 	livro.atualizar()
 	if livro.aberto():
 		livro.acompanhar()

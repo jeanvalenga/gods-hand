@@ -805,10 +805,12 @@ func acender_beira(chao: Variant, mao_vazia: bool, dt: float) -> void:
 		piso_da_praca.set_shader_parameter("puxar", praca.plano(ali))
 
 func copiar(p: Vector3) -> bool:
-	var achado := sob_o_clique(p)
+	return copiar_o_que(sob_o_clique(p), Vector2(p.x, p.z))
+
+# `achado` vem de `sob_o_clique`. O jogador copia prédio e obra segurando o clique (toque.gd); a estrada, puxando.
+func copiar_o_que(achado: Array, q: Vector2) -> bool:
 	var alvo: Node3D = achado[0]
 	var obra: Dictionary = achado[1]
-	var q := Vector2(p.x,p.z)
 	# Recanto, templo e Casa de Ofícios são um só: clicar neles não copia nada.
 	if (alvo and ficha_de(alvo).unico) or (not obra.is_empty() and fichas[obra.tipo].unico):
 		return false
@@ -870,10 +872,7 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 	if i == MOUSE_BUTTON_LEFT and e.pressed and botao == 0:
 		botao = i
 	elif not e.pressed and i == botao:
-		# No campo dourado segurar colhe (colheita_mao.gd): o clique curto é que copia.
-		if vila.colheita.armada:
-			vila.colheita.parar()
-		elif pendente and pressao.distance_to(e.position) < 4:
+		if pendente and pressao.distance_to(e.position) < 4:
 			cancelar()
 			return true
 		var copia := copiando
@@ -2468,7 +2467,7 @@ func atualizar(p: Variant) -> void:
 	local_livre = false
 	valido = false
 	if pendente:
-		if pressao.distance_to(vila.cursor) < (vila.colheita.FOLGA if vila.colheita.armada else 4.0) and vila.tempo-comeco < 0.3:
+		if pressao.distance_to(vila.cursor) < 4.0 and vila.tempo-comeco < 0.3:
 			return
 		pendente = false
 	molde.visible = p != null and not sobre_os_botoes(vila.cursor)

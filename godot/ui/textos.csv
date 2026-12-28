@@ -191,6 +191,8 @@ DEMOLIR_PERGUNTA,Demolir %s?
 DEMOLIR_CONFIRMA,Demolir
 DEMOLIR_SEM_PERGUNTAR,Demolir sem perguntar nas próximas vezes
 CONFIRMAR_DEMOLICAO,Confirmar demolição
+CONFIRMAR_MELHORIA_CASA,Perguntar ao melhorar casa
+CONFIRMAR_MELHORIA_ARMAZEM,Perguntar ao melhorar armazém
 SETINHA,Mostrar a setinha do mouse
 TRECHO_DE_ESTRADA,Trecho de estrada
 PARTE_DA_RUA,Esta parte da rua
@@ -424,8 +426,8 @@ LIVRO_FALTA,Custa %d de Essência  •  faltam %d
 LIVRO_APRENDIDO,Aprendido
 LIVRO_CONSTRUA,"Já está em Construir, aba Vila: %s."
 LIVRO_DEPOIS,"Depois de aprender, construa na vila com %s."
-LIVRO_CONSTRUA_MELHORIA,"Já dá pra fazer: pare a mão em cima do prédio e clique em Melhorar. Custa %s."
-LIVRO_DEPOIS_MELHORIA,"Depois de aprender, pare a mão em cima do prédio e clique em Melhorar. Custa %s."
+LIVRO_CONSTRUA_MELHORIA,"Já dá pra fazer: clique no prédio e depois em Melhorar. Custa %s."
+LIVRO_DEPOIS_MELHORIA,"Depois de aprender, clique no prédio e depois em Melhorar. Custa %s."
 LIVRO_MATERIAL,%d madeiras e %d pedras
 LIVRO_SO_MADEIRA,%d madeiras
 RAMO_ENGENHARIA,Engenharia e indústria
@@ -478,6 +480,8 @@ MELHORIA_EFEITO,"Cabem %d  •  felicidade de quem mora: %s"
 MELHORIA_CUSTO,Custa %d madeiras
 MELHORIA_CUSTO_PEDRA,Custa %d madeiras e %d pedras
 MELHORIA_FAZER,Fazer
+MELHORIA_SEM_PERGUNTAR,Não perguntar novamente
+MELHORIA_DICA,"  •  clique pra melhorar"
 MELHORIA_AVISO_ARMAZEM,"Ele continua recebendo e entregando durante a obra."
 MELHORIA_AVISO_CASA,"Quem mora continua dentro durante a obra. Depois de pronta, a escolha não muda."
 REFORMA_ANDANDO,Virando %s

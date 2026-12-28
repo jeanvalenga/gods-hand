@@ -122,8 +122,8 @@ func livro() -> void:
 	v.alvo = n.position
 	v.atualizar_camera()
 	p.abrir_da(n)
-	p.apontar(n, true, 0.1)
-	p.apontar(n, true, 0.5)
+	p.mostrar(n)
+	p.acompanhar(true)
 	conferir(not p.aberto() and not p.no_alto.visible, "Sem aprender, o armazém não oferece Melhorar")
 	v.deus.essencia = 15
 	l.abrir()
@@ -132,8 +132,8 @@ func livro() -> void:
 	cartao.botao.pressed.emit()
 	conferir(v.essencia.sabe(SABER) and v.deus.essencia == 0 and "Melhorar" in cartao.estado.text, "15 de Essência ensina: %s" % cartao.estado.text)
 	l.fechar()
-	p.apontar(n, true, 0.1)
-	p.apontar(n, true, 0.5)
+	p.mostrar(n)
+	p.acompanhar(true)
 	conferir(p.no_alto.visible, "Aprendido, o botão aparece em cima do armazém")
 	p.no_alto.pressed.emit()
 	var vistas: Array = p.caixa.find_children("Opcao_*", "HBoxContainer", true, false).filter(func(x): return x.visible)

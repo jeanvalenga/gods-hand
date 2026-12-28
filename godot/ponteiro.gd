@@ -4,7 +4,8 @@ extends Node
 # dourada, desenhada aqui) no lugar da setinha. Em Opções dá pra ter a setinha do sistema de volta, sempre na tela: a mão
 # anda no ritmo dos quadros, e num PC lento o ponteiro do sistema responde melhor.
 # O cursor só some com a mão à vista, seguindo o chão embaixo do mouse. Em cima de árvore e prédio ela sobe e se afasta do
-# mouse na tela: continua só ela (Jean, 28 dez). Quem decide é o que se vê da mão, conferido em 12 pontos dela.
+# mouse na tela: continua só ela (Jean, 28 dez). Quem decide é o que se vê da mão, conferido em 12 pontos dela. Em cima do
+# ícone de um desejo é a mão que se recolhe (avora.lendo_desejo), e fica só o cursor.
 
 const Opcoes = preload("res://opcoes.gd")
 const HUD = preload("res://hud.gd")
@@ -61,7 +62,7 @@ func _process(dt: float) -> void:
 		espera = CONFERIR
 		trocar_desenho()
 		conferir_mao()
-	var esconder: bool = com_foco and na_janela and not Opcoes.valor("setinha") and not coberta and mao_na_tela() and not no_desejo()
+	var esconder: bool = com_foco and na_janela and not Opcoes.valor("setinha") and not coberta and mao_na_tela()
 	if esconder != escondido:
 		escondido = esconder
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if esconder else Input.MOUSE_MODE_VISIBLE
@@ -91,12 +92,6 @@ func mao_na_tela() -> bool:
 	# No carinho e no tapa sem chão embaixo do mouse, vale o ponto da própria mão.
 	var ponto: Vector3 = v.mao.ponto if v.mao.chao == null else v.mao.chao
 	return not v.camera.is_position_behind(ponto) and v.camera.unproject_position(ponto).distance_to(v.cursor) < v.get_viewport().get_visible_rect().size.y * PERTO
-
-# Pra ler um desejo da árvore é preciso apontar o ícone, e a mão sobe pela copa e sai de cima dele (Jean, 28 dez).
-# Com algo na mão, arrastando ou construindo, o ícone não responde e continua só a mão.
-func no_desejo() -> bool:
-	var v = partida.vila
-	return v.segurado == null and v.ancora == null and v.construcao.tipo == "" and v.milagres.escolha == "" and v.desejos.no_mouse(v.cursor)
 
 # O mouse em cima de botão, caixa ou texto do HUD: a mão segue o chão por trás deles e não dá pra ver onde clica.
 # `mouse_na_interface` não serve sozinha: ela só conta o que segura o clique, e a barra principal deixa passar.
