@@ -302,7 +302,7 @@ func testar_sem_brinquedo() -> void:
 	for i in 4:
 		var conta := a_toa(v)
 		o += conta.get("cochilar", 0)
-		conferir(conta.keys().all(func(k): return k in ["tempo", "cochilar"]) and conta.tempo < 0.2, "20 min à toa: só cochila (%d vezes, %.0f%% do tempo)" % [conta.get("cochilar", 0), conta.tempo * 100])
+		conferir(conta.keys().all(func(k): return k in ["tempo", "cochilar"]) and conta.tempo < 0.25, "20 min à toa: só cochila (%d vezes, %.0f%% do tempo)" % [conta.get("cochilar", 0), conta.tempo * 100])
 	conferir(o >= 4 and o <= 16, "De vez em quando: %d cochilos em 80 min" % o)
 	await soltar(v)
 

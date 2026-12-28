@@ -779,23 +779,36 @@ func sob_o_clique(p: Vector3) -> Array:
 		saida = null
 	return [alvo, obra, saida]
 
-# A beira da praça acende onde dá pra puxar estrada: com a mão vazia, só onde o clique puxaria mesmo; com a estrada na mão,
-# onde ela vai começar. `chao` nulo apaga.
+# A beira da praça e as ruas, prontas ou em obra, acendem onde dá pra puxar estrada: com a mão vazia, só onde o clique
+# puxaria mesmo; com a estrada na mão, onde o começo vai encaixar.
 var beira_acesa := 0.0
+# O mesmo nas ruas (Jean, 28 dez): a faixa que está acesa, o ponto dela e o material que vai por cima.
+var rua_acesa: MeshInstance3D
+var via_acesa = null
+var rua_forca := 0.0
+var brilho_da_rua := ShaderMaterial.new()
+
 func acender_beira(chao: Variant, mao_vazia: bool, dt: float) -> void:
-	if vila.calcada == null:
-		return
 	var ali = null
+	var rua = null
 	if chao != null:
 		var q := Vector2(chao.x, chao.z)
-		if na_praca(q, -PUXA_DE_FORA) or puxada != null:
-			if tipo == "Estrada":
-				if troca.is_empty() and (inicio == null or (puxada != null and trilha.size() <= 1)):
-					ali = encaixe(q) if inicio == null else inicio
-			elif mao_vazia and not na_praca(q, PUXA_DE_DENTRO) and not vila.tutu.apontado(chao) and not (vila.oficios.liberado() and vila.oficios.no_marco(chao)):
-				var achado := sob_o_clique(chao)
-				if achado[0] == null and achado[1].is_empty() and achado[2] != null and achado[2].via == null:
+		if tipo == "Estrada":
+			if troca.is_empty() and (inicio == null or (puxada != null and trilha.size() <= 1)):
+				ali = encaixe(q) if inicio == null else inicio
+				if not (na_praca(q, -PUXA_DE_FORA) or puxada != null):
+					rua = ali if ligado(ali) else null
+					ali = null
+		elif mao_vazia and saida_do_arrasto(q) != null and not vila.tutu.apontado(chao) and not (vila.oficios.liberado() and vila.oficios.no_marco(chao)):
+			var achado := sob_o_clique(chao)
+			if achado[0] == null and achado[1].is_empty() and achado[2] != null:
+				if achado[2].via == null:
 					ali = achado[2].ponto
+				else:
+					rua = achado[2].ponto
+	acender_rua(rua, dt)
+	if vila.calcada == null:
+		return
 	var antes := beira_acesa
 	beira_acesa = move_toward(beira_acesa, 0.0 if ali == null else 1.0, dt / 0.15)
 	if beira_acesa == antes and ali == null:
@@ -804,6 +817,51 @@ func acender_beira(chao: Variant, mao_vazia: bool, dt: float) -> void:
 	piso_da_praca.set_shader_parameter("puxar_forca", beira_acesa)
 	if ali != null:
 		piso_da_praca.set_shader_parameter("puxar", praca.plano(ali))
+
+func acender_rua(ali: Variant, dt: float) -> void:
+	if not is_instance_valid(rua_acesa):
+		rua_acesa = null
+	if ali == null and rua_acesa == null:
+		return
+	rua_forca = move_toward(rua_forca, 0.0 if ali == null else 1.0, dt / 0.15)
+	if ali != null:
+		var nova := faixa_no_ponto(ali)
+		if nova != rua_acesa:
+			apagar_rua()
+			rua_acesa = nova
+			if nova != null:
+				if brilho_da_rua.shader == null:
+					brilho_da_rua.shader = preload("res://rua_brilho.gdshader")
+				nova.material_overlay = brilho_da_rua
+		brilho_da_rua.set_shader_parameter("puxar", ali)
+	elif rua_forca <= 0.0:
+		apagar_rua()
+	brilho_da_rua.set_shader_parameter("puxar_forca", rua_forca)
+
+func apagar_rua() -> void:
+	if is_instance_valid(rua_acesa) and rua_acesa.material_overlay == brilho_da_rua:
+		rua_acesa.material_overlay = null
+	rua_acesa = null
+	via_acesa = null
+
+# A faixa desenhada da rua que passa ali. A procura pelo histórico só roda quando a mão troca de pedaço.
+func faixa_no_ponto(q: Vector2) -> MeshInstance3D:
+	var melhor = null
+	var menor := INF
+	for via in setores_vias.get(Vector2i((q / SETOR_VIA).floor()), []):
+		var d := q.distance_to(Geometry2D.get_closest_point_to_segment(q, via.a, via.b))
+		if d < menor:
+			menor = d
+			melhor = via
+	if melhor == null:
+		return null
+	if rua_acesa != null and is_same(melhor, via_acesa):
+		return rua_acesa
+	via_acesa = melhor
+	for o in historico:
+		if o.tipo == "Estrada" and o.vias.any(func(grupo): return grupo.any(func(via): return is_same(via, melhor))):
+			return o.modelo.get_child(0) as MeshInstance3D
+	return null
 
 func copiar(p: Vector3) -> bool:
 	return copiar_o_que(sob_o_clique(p), Vector2(p.x, p.z))

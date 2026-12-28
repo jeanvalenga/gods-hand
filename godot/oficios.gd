@@ -17,10 +17,12 @@ const LENHADOR := "lenhador"
 const CONSTRUTOR := "construtor"
 const PEDREIRO := "pedreiro"
 const REPRODUTOR := "reprodutor"
-const TODOS := [AGRICULTOR, LENHADOR, CONSTRUTOR, PEDREIRO, REPRODUTOR]
+# A lista de ofícios do jogo. Os painéis, a conta e o modo automático saem dela: um ofício novo entra aqui e nas tabelas
+# de baixo e aparece sozinho, em 0%, quando o conhecimento dele (`exige`) for liberado (Jean, 28 dez).
+static var TODOS := [AGRICULTOR, LENHADOR, CONSTRUTOR, PEDREIRO, REPRODUTOR]
 # A partida nova, na ordem dos moradores (repartir). Quem passa daqui, até 16, começa livre.
 const NO_COMECO := [AGRICULTOR, LENHADOR, CONSTRUTOR, AGRICULTOR, LENHADOR, CONSTRUTOR, AGRICULTOR, LENHADOR, CONSTRUTOR, REPRODUTOR, REPRODUTOR, PEDREIRO]
-const NOMES := {LIVRE: "OFICIO_LIVRE", AGRICULTOR: "OFICIO_AGRICULTOR", LENHADOR: "OFICIO_LENHADOR", CONSTRUTOR: "OFICIO_CONSTRUTOR", PEDREIRO: "OFICIO_PEDREIRO", REPRODUTOR: "OFICIO_REPRODUTOR"}
+static var NOMES := {LIVRE: "OFICIO_LIVRE", AGRICULTOR: "OFICIO_AGRICULTOR", LENHADOR: "OFICIO_LENHADOR", CONSTRUTOR: "OFICIO_CONSTRUTOR", PEDREIRO: "OFICIO_PEDREIRO", REPRODUTOR: "OFICIO_REPRODUTOR"}
 const VIRA := {AGRICULTOR: "OFICIO_VIRA_AGRICULTOR", LENHADOR: "OFICIO_VIRA_LENHADOR", CONSTRUTOR: "OFICIO_VIRA_CONSTRUTOR", PEDREIRO: "OFICIO_VIRA_PEDREIRO", REPRODUTOR: "OFICIO_VIRA_REPRODUTOR"}
 const JA_E := {AGRICULTOR: "OFICIO_JA_AGRICULTOR", LENHADOR: "OFICIO_JA_LENHADOR", CONSTRUTOR: "OFICIO_JA_CONSTRUTOR", PEDREIRO: "OFICIO_JA_PEDREIRO", REPRODUTOR: "OFICIO_JA_REPRODUTOR"}
 # Uniforme (aparencia.gd): palha, gorro, boné, lenço amarrado; o livre e o reprodutor andam sem chapéu.
@@ -28,7 +30,9 @@ const CHAPEU := {LIVRE: 0, AGRICULTOR: 1, LENHADOR: 3, CONSTRUTOR: 2, PEDREIRO: 
 # Conhecimento do deus que libera o ofício ("" ou ausente = desde o começo), a mesma regra das fichas de construção.
 # Sem ele o ofício não aparece no painel, nem apagado, e soltar aldeão não o dá (Jean, 23 dez).
 static var exige := {}
-const COR := {AGRICULTOR: "OuroForte", LENHADOR: "Folha", CONSTRUTOR: "Safira", PEDREIRO: "Rocha", REPRODUTOR: "Rosa"}
+static var COR := {AGRICULTOR: "OuroForte", LENHADOR: "Folha", CONSTRUTOR: "Safira", PEDREIRO: "Rocha", REPRODUTOR: "Rosa"}
+# Símbolo nos painéis: lados e raio do polígono (24 lados é o círculo). O do reprodutor é um coração.
+static var FORMA := {AGRICULTOR: [24, 9.0], LENHADOR: [3, 11.0], CONSTRUTOR: [4, 11.0], PEDREIRO: [6, 10.0]}
 # Lenhador (4B.1): basta uma árvore em pé, apontada pela mão ou com o tronco a até 2,5 m do dedo, também na beira da
 # rua. Pedreiro: o mesmo, com uma pedra. Obra: até 1,5 m do lote (ou do traçado da estrada).
 const PERTO_DA_FONTE := 2.5
@@ -95,7 +99,9 @@ static func pode(m, oficio: String) -> bool:
 
 # Só adultos (4B): criança não tem ofício nem conta como livre. Idoso só conta se está no campo (4F).
 func contar() -> Dictionary:
-	var n := {LIVRE: 0, AGRICULTOR: 0, LENHADOR: 0, CONSTRUTOR: 0, PEDREIRO: 0, REPRODUTOR: 0}
+	var n := {LIVRE: 0}
+	for oficio in TODOS:
+		n[oficio] = 0
 	for m in v.rotinas.moradores:
 		if not m.crianca and (not m.idoso or m.oficio != LIVRE):
 			n[m.oficio] += 1
@@ -278,18 +284,20 @@ func disponivel(m) -> bool:
 	return m.corpo != v.segurado and m.corpo != v.tutu.carga and m.corpo not in v.voos
 
 # Quem sai do ofício `de` pro `oficio`: o mais perto do trabalho novo, de preferência sem nada nas mãos. Sem ninguém, `motivo`
-# diz se faltou gente ou par.
+# diz se faltou gente ou par, e `fora`, por que cada um que é desse ofício não serve: {motivo: quantos} (nao_serve).
 func candidato(oficio: String, de := LIVRE) -> Dictionary:
 	var aptos := []
 	var sem_par := false
+	var fora := {}
 	for m in v.rotinas.moradores:
-		if m.crianca or m.idoso or m.oficio != de or not disponivel(m):
+		if m.crianca or m.idoso or m.oficio != de:
 			continue
-		# O reprodutor sai já com par: só ganha esse ofício quem tem com quem formar um casal novo.
-		if oficio == REPRODUTOR and (v.familias.com_reprodutor(m) or m.luto_ate > v.familias.agora() or (m.par == null and v.familias.melhor_par(m) == null)):
-			sem_par = true
+		var porque := nao_serve(m, oficio)
+		if porque == "":
+			aptos.append(m)
 			continue
-		aptos.append(m)
+		fora[porque] = fora.get(porque, 0) + 1
+		sem_par = sem_par or porque not in ["MAO", "TUTU", "AR"]
 	var melhor = null
 	var menor := INF
 	var onde := onde_trabalha(oficio) if not aptos.is_empty() else Vector3.ZERO
@@ -298,7 +306,29 @@ func candidato(oficio: String, de := LIVRE) -> Dictionary:
 		if d < menor:
 			menor = d
 			melhor = m
-	return {quem = melhor, motivo = "" if melhor != null else ("par" if sem_par else "gente")}
+	return {quem = melhor, motivo = "" if melhor != null else ("par" if sem_par else "gente"), fora = fora}
+
+# Por que este adulto não pode entrar no ofício agora ("" = pode). Os textos são CASA_LIVRE_... (ui/textos.csv).
+func nao_serve(m, oficio: String) -> String:
+	if m.corpo == v.segurado:
+		return "MAO"
+	if m.corpo == v.tutu.carga:
+		return "TUTU"
+	if m.corpo in v.voos:
+		return "AR"
+	if oficio != REPRODUTOR:
+		return ""
+	# O reprodutor sai já com par: só ganha esse ofício quem tem com quem formar um casal novo.
+	if v.familias.com_reprodutor(m):
+		return "CASAL"
+	if m.luto_ate > v.familias.agora():
+		return "LUTO"
+	if m.par != null or v.familias.melhor_par(m) != null:
+		return ""
+	var solteiros: Array = v.rotinas.moradores.filter(func(x): return x != m and not x.crianca and not x.idoso and x.mulher != m.mulher and x.par == null)
+	if solteiros.is_empty():
+		return "SOLTEIRO"
+	return "PARENTE" if solteiros.all(func(x): return v.familias.parentes(m, x)) else "ESPERA"
 
 # O + do painel: um adulto livre entra no ofício. Devolve o motivo se não deu.
 func mais(oficio: String) -> String:

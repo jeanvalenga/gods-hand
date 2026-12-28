@@ -443,7 +443,7 @@ func testar_casa() -> void:
 	conferir(v.oficios.contar() == {"": 0, "agricultor": 7, "lenhador": 3, "construtor": 3, "pedreiro": 1, "reprodutor": 2} and p.destino == "", "Os quatro livres viram agricultores")
 	# Sem livre: pergunta de onde sai, e só troca o que o jogador apertar.
 	p.apertar(Oficios.CONSTRUTOR)
-	conferir(p.destino == Oficios.CONSTRUTOR and v.oficios.contar().construtor == 3 and p.recado.text == tr("CASA_DE_ONDE") % "construtor", "Sem livre: pergunta, sem tirar ninguém (%s)" % p.recado.text)
+	conferir(p.destino == Oficios.CONSTRUTOR and v.oficios.contar().construtor == 3 and p.recado.text == tr("CASA_NINGUEM_LIVRE") + " " + tr("CASA_DE_ONDE") % "construtor", "Sem livre: pergunta, sem tirar ninguém (%s)" % p.recado.text)
 	conferir(p.botoes.construtor.text == tr("CASA_CHEGA") and p.botoes.agricultor.text == tr("CASA_TIRAR") and p.botoes[""].disabled, "Cada ofício com gente oferece tirar um")
 	p.apertar(Oficios.AGRICULTOR)
 	p.apertar(Oficios.LENHADOR)
@@ -533,6 +533,146 @@ func testar_troca() -> void:
 	Oficios.exige.clear()
 	await fim(v)
 
+# "Livre 1" e o + pedia pra tirar de outro ofício (Jean, 28 dez): o painel diz por que aquele livre não serve.
+func testar_porque() -> void:
+	var v = await ilha(12)
+	var p = v.oficios.gestao
+	obra(v, CASA)
+	todos(v, Oficios.LENHADOR)
+	var gente: Array = v.rotinas.moradores
+	for x in gente:
+		if x.par != null:
+			v.familias.perder(x)
+		x.luto_ate = -1.0
+		x.pais = [] as Array[int]
+	var livre = gente[0]
+	livre.oficio = ""
+	for x in gente:
+		x.mulher = x != livre
+	var casos := {
+		"MAO": func(): v.segurado = livre.corpo,
+		"TUTU": func():
+			v.segurado = null
+			v.tutu.carga = livre.corpo,
+		"AR": func():
+			v.tutu.carga = null
+			v.voos[livre.corpo] = Vector3.ZERO,
+		"CASAL": func():
+			v.voos.erase(livre.corpo)
+			gente[1].oficio = Oficios.REPRODUTOR
+			v.familias.formar(gente[1], livre),
+		"LUTO": func():
+			v.familias.perder(livre)
+			livre.luto_ate = v.familias.agora() + 100.0,
+		"ESPERA": func():
+			livre.luto_ate = -1.0
+			for x in gente.slice(1):
+				x.luto_ate = v.familias.agora() + 100.0,
+		"PARENTE": func():
+			for x in gente.slice(1):
+				x.luto_ate = -1.0
+				x.pais = [900, 901] as Array[int]
+			livre.pais = [900, 901] as Array[int],
+		"SOLTEIRO": func():
+			for x in gente:
+				x.mulher = false,
+	}
+	for porque in casos:
+		casos[porque].call()
+		p.abrir()
+		p.apertar(Oficios.REPRODUTOR)
+		var certo: String = tr("CASA_UM_LIVRE") % tr("CASA_LIVRE_" + porque) + " " + tr("CASA_DE_ONDE") % "reprodutor"
+		conferir(tr("CASA_LIVRE_" + porque) != "CASA_LIVRE_" + porque and p.destino == Oficios.REPRODUTOR and p.recado.text == certo, "%s: %s" % [porque, p.recado.text])
+		p.fechar()
+	gente[2].oficio = ""
+	v.segurado = livre.corpo
+	p.abrir()
+	p.apertar(Oficios.REPRODUTOR)
+	conferir(tr("CASA_LIVRE_MAO") + " (1)" in p.recado.text and tr("CASA_LIVRE_SOLTEIRO") + " (1)" in p.recado.text, "Dois livres, um motivo cada: %s" % p.recado.text)
+	v.segurado = null
+	await fim(v)
+
+# Reprodutor no automático (Jean, 28 dez): só quem forma casal novo, senão o próximo ofício; com pouca comida, espera.
+# E um ofício que ainda não existe entra sozinho no painel e na conta, em 0% e só depois de liberado.
+func testar_automatico_novo() -> void:
+	var v = await ilha(40)
+	var a = v.oficios.automatico
+	var p = v.oficios.gestao
+	obra(v, CASA)
+	todos(v, Oficios.LIVRE)
+	for x in v.rotinas.moradores:
+		if x.par != null:
+			v.familias.perder(x)
+		x.luto_ate = -1.0
+	a.liberar()
+	conferir(a.meta(Oficios.REPRODUTOR) == 0, "Começa em 0%")
+	a.ligar(true)
+	a.mudar(Oficios.REPRODUTOR, 30)
+	a.mudar(Oficios.LENHADOR, 10)
+	var comida := func(minutos: float) -> void:
+		v.celeiros.saldo(Pronta.celeiro(v)).quantidade = ceili(minutos * v.rotinas.moradores.size() * v.campos.CONSUMO_POR_MINUTO)
+	comida.call(9.0)
+	for i in 10:
+		a.atualizar(1.0)
+	conferir(a.comida_pouca and v.oficios.contar().reprodutor == 0 and v.oficios.contar().lenhador == 4, "Comida pra %.1f min: nenhum reprodutor, e o resto segue" % v.celeiros.cobertura())
+	p.abrir()
+	p.mostrar("automatico")
+	conferir(p.explica.text == tr("AUTOMATICO_POUCA_COMIDA"), "O painel diz que é a comida")
+	comida.call(12.0)
+	for i in 10:
+		a.atualizar(1.0)
+	conferir(a.comida_pouca and v.oficios.contar().reprodutor == 0, "Com 12 min ainda espera: não fica ligando e desligando")
+	comida.call(30.0)
+	for i in 10:
+		a.atualizar(1.0)
+	var reps: Array = v.rotinas.moradores.filter(func(m): return m.oficio == Oficios.REPRODUTOR)
+	conferir(reps.size() == 12 and reps.all(func(m): return m.par != null and m.par.oficio != Oficios.REPRODUTOR), "Com comida, 30%% e todos com par (%d)" % reps.size())
+	p.conferir()
+	conferir(p.explica.text == tr("AUTOMATICO_TEXTO"), "E o texto volta")
+	# Ninguém pode formar casal: a vaga espera e os livres vão pro que falta em seguida.
+	for x in v.rotinas.moradores:
+		if x.par != null:
+			v.familias.perder(x)
+		x.mulher = false
+		x.luto_ate = -1.0
+	todos(v, Oficios.LIVRE)
+	for i in 10:
+		a.atualizar(1.0)
+	conferir(v.oficios.contar().reprodutor == 0 and v.oficios.contar().lenhador == 4, "Sem par possível, o livre vai pro outro ofício")
+	await fim(v)
+	# Ofícios de mentira.
+	for i in 12:
+		var nome := "teste%d" % i
+		Oficios.TODOS.append(nome)
+		Oficios.NOMES[nome] = "OFICIO_AGRICULTOR"
+		Oficios.COR[nome] = "Rosa"
+	Oficios.exige.teste0 = "Segredo"
+	v = await ilha(20)
+	p = v.oficios.gestao
+	a = v.oficios.automatico
+	obra(v, CASA)
+	todos(v, Oficios.LIVRE)
+	a.liberar()
+	a.ligar(true)
+	p.abrir()
+	p.mostrar("automatico")
+	await process_frame
+	await process_frame
+	conferir(a.meta("teste1") == 0 and p.partes.teste1.linha.visible and p.partes.teste1.meta.text == "0%" and not p.partes.teste0.linha.visible, "Ofício novo aparece sozinho em 0%; o bloqueado, não")
+	var rolagem: ScrollContainer = p.partes.teste1.linha.get_parent().get_parent()
+	var tela: Vector2 = root.get_visible_rect().size
+	conferir(rolagem.get_v_scroll_bar().max_value > rolagem.size.y + 1.0 and p.caixa.size.y <= tela.y and p.caixa.position.y >= 0.0, "Lista maior que o painel rola (%d de %d, painel %d de %d)" % [rolagem.size.y, rolagem.get_v_scroll_bar().max_value, p.caixa.size.y, tela.y])
+	v.deus.conhecimentos.append("Segredo")
+	p.conferir()
+	conferir(p.partes.teste0.linha.visible and a.meta("teste0") == 0, "Liberado, entra")
+	await fim(v)
+	Oficios.exige.clear()
+	for i in 12:
+		var nome := "teste%d" % i
+		Oficios.TODOS.erase(nome)
+		Oficios.NOMES.erase(nome)
+		Oficios.COR.erase(nome)
+
 # Modo automático (Jean, 26 dez): libera com 100 moradores e a Casa de pé, e só dá ofício a quem está livre.
 func testar_automatico() -> void:
 	var v = await ilha(16)
@@ -558,7 +698,7 @@ func testar_automatico() -> void:
 	a.espera = 0.0
 	a.atualizar(0.1)
 	conferir(a.liberado() and not a.ligado() and v.familias.recado == tr("AUTOMATICO_LIBERADO"), "Com os dois, libera desligado e avisa")
-	conferir(v.cidade.automatico.metas == {"agricultor": 0, "lenhador": 0, "construtor": 0, "pedreiro": 0} and a.sobra() == 100, "Começa com a proporção que a vila tem, de 5 em 5")
+	conferir(v.cidade.automatico.metas == {"agricultor": 0, "lenhador": 0, "construtor": 0, "pedreiro": 0, "reprodutor": 0} and a.sobra() == 100, "Começa com a proporção que a vila tem, de 5 em 5")
 	# O resto da conta é com 200, pra dar número redondo.
 	while v.rotinas.moradores.size() < 200:
 		v.rotinas.nascer(v.construcao.casas_em_ordem()[0])
@@ -577,7 +717,7 @@ func testar_automatico() -> void:
 	p.partes.pedreiro.mais.pressed.emit()
 	p.partes.construtor.mais.pressed.emit()
 	p.partes.construtor.mais.pressed.emit()
-	conferir(v.cidade.automatico.metas == {"agricultor": 45, "lenhador": 15, "construtor": 10, "pedreiro": 5} and p.sobra.text == "25%" and p.partes.agricultor.meta.text == "45%" and p.partes.agricultor.quantos.text == tr("AUTOMATICO_QUANTOS") % [63, 90], "Os botões mudam de 5 em 5 e mostram quantos são (%s)" % p.partes.agricultor.quantos.text)
+	conferir(v.cidade.automatico.metas == {"agricultor": 45, "lenhador": 15, "construtor": 10, "pedreiro": 5, "reprodutor": 0} and p.sobra.text == "25%" and p.partes.agricultor.meta.text == "45%" and p.partes.agricultor.quantos.text == tr("AUTOMATICO_QUANTOS") % [63, 90], "Os botões mudam de 5 em 5 e mostram quantos são (%s)" % p.partes.agricultor.quantos.text)
 	for i in 6:
 		a.mudar(Oficios.LENHADOR, 5)
 	p.conferir()
@@ -622,7 +762,7 @@ func testar_automatico() -> void:
 	v.familias.crescer(crianca)
 	a.atualizar(1.0)
 	conferir(crianca.oficio == Oficios.LENHADOR, "A criança que cresceu assume o que falta (%s)" % crianca.oficio)
-	conferir(v.oficios.contar().reprodutor == 2, "Reprodutor só o jogador escolhe")
+	conferir(v.oficios.contar().reprodutor == 2, "Em 0%, nenhum reprodutor novo")
 	# Save, também estragado.
 	var d := gravar_e_ler(Arquivo.capturar(v))
 	conferir(Arquivo.cidade_do_jogador(d).get("automatico") == v.cidade.automatico, "Vai no save")
@@ -630,7 +770,7 @@ func testar_automatico() -> void:
 	Pronta.restaurar(w, d)
 	conferir(w.oficios.automatico.ligado() and w.oficios.automatico.meta(Oficios.AGRICULTOR) == 45 and w.oficios.contar().pedreiro == 10, "E volta ligado, com os pedreiros")
 	await fim(w)
-	for ruim in [3, {ligado = 1, metas = {}}, {ligado = true}, {ligado = true, metas = {"reprodutor": 5}}, {ligado = true, metas = {"lenhador": 60, "agricultor": 60}}, {ligado = true, metas = {"lenhador": -5}}, {ligado = true, metas = {"lenhador": 5.0}}]:
+	for ruim in [3, {ligado = 1, metas = {}}, {ligado = true}, {ligado = true, metas = {"padeiro": 5}}, {ligado = true, metas = {"lenhador": 60, "agricultor": 60}}, {ligado = true, metas = {"lenhador": -5}}, {ligado = true, metas = {"lenhador": 5.0}}]:
 		d = Arquivo.capturar(v)
 		Arquivo.cidade_do_jogador(d).automatico = ruim
 		conferir(gravar_e_ler(d).is_empty(), "Recusa %s" % [ruim])
@@ -696,7 +836,7 @@ func testar_save() -> void:
 	await fim(v)
 
 func testar() -> void:
-	var casos := ["testar_marcos", "testar_recados", "testar_livro", "testar_encher", "testar_vitoria", "testar_casa", "testar_troca", "testar_automatico", "testar_modelo", "testar_save"]
+	var casos := ["testar_marcos", "testar_recados", "testar_livro", "testar_encher", "testar_vitoria", "testar_casa", "testar_troca", "testar_porque", "testar_automatico_novo", "testar_automatico", "testar_modelo", "testar_save"]
 	var pedidos := OS.get_cmdline_user_args()
 	for caso in casos:
 		if pedidos.is_empty() or caso.trim_prefix("testar_") in pedidos:

@@ -8,7 +8,6 @@ extends RefCounted
 # Cores, fontes e caixas vêm do tema (ui/tema.tres).
 const HUD = preload("res://hud.gd")
 const Oficios = preload("res://oficios.gd")
-const ORDEM := [Oficios.AGRICULTOR, Oficios.LENHADOR, Oficios.CONSTRUTOR, Oficios.PEDREIRO, Oficios.REPRODUTOR, Oficios.LIVRE]
 const ABAS := {"vila": "MURAL_ABA_VILA", "oficios": "MURAL_ABA_OFICIOS"}
 # Linhas da aba Vila, na ordem. Homens, mulheres, crianças e idosos somam a população.
 # Felicidade e medo explicam o que são com a mão parada em cima (MURAL_DICA_...).
@@ -25,6 +24,8 @@ var dados := {}
 var recado := Label.new()
 var cabeca: Label
 var proxima := 0.0
+# Caixas com rolagem: a lista de ofícios pode crescer mais que a tela.
+var listas: Array[ScrollContainer] = []
 
 func _init(cena: Node3D) -> void:
 	vila = cena
@@ -68,9 +69,36 @@ func montar(coluna: Control) -> void:
 		if chave in COM_DICA:
 			linha.mouse_filter = Control.MOUSE_FILTER_PASS
 			linha.tooltip_text = vila.tr("MURAL_DICA_%s" % chave.to_upper())
-	for oficio in ORDEM:
-		linha_do_oficio(paginas.oficios, oficio)
+	var lista := lista_rolavel(paginas.oficios)
+	for oficio in ordem():
+		linha_do_oficio(lista, oficio)
 	rodape(paginas.oficios)
+
+# Todo ofício do jogo e, no fim, os livres.
+static func ordem() -> Array:
+	return Oficios.TODOS + [Oficios.LIVRE]
+
+func lista_rolavel(pai: Control) -> VBoxContainer:
+	var rolagem := ScrollContainer.new()
+	rolagem.name = "Lista"
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolagem.mouse_filter = Control.MOUSE_FILTER_PASS
+	pai.add_child(rolagem)
+	var linhas_da_lista := VBoxContainer.new()
+	linhas_da_lista.add_theme_constant_override("separation", 6)
+	linhas_da_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	linhas_da_lista.mouse_filter = Control.MOUSE_FILTER_PASS
+	rolagem.add_child(linhas_da_lista)
+	listas.append(rolagem)
+	return linhas_da_lista
+
+# Do tamanho das linhas até onde cabe na tela, com a moldura, as abas e o rodapé (FORA_DA_LISTA); daí em diante, rola.
+const FORA_DA_LISTA := 300.0
+
+func medir_listas() -> void:
+	var cabe := maxf(120.0, vila.get_viewport().get_visible_rect().size.y - FORA_DA_LISTA)
+	for rolagem in listas:
+		rolagem.custom_minimum_size.y = minf(rolagem.get_child(0).get_combined_minimum_size().y, cabe)
 
 # A fileira de botões e uma página pra cada aba.
 func montar_abas(coluna: Control, nomes: Dictionary) -> HBoxContainer:
@@ -164,8 +192,9 @@ func desenhar(s: Control, oficio: String) -> void:
 		pontos.append(pontos[0])
 		s.draw_polyline(pontos, borda, 2.0, true)
 		return
-	var n: int = {Oficios.AGRICULTOR: 24, Oficios.LENHADOR: 3, Oficios.CONSTRUTOR: 4, Oficios.PEDREIRO: 6}[oficio]
-	var raio: float = {Oficios.AGRICULTOR: 9.0, Oficios.LENHADOR: 11.0, Oficios.CONSTRUTOR: 11.0, Oficios.PEDREIRO: 10.0}[oficio]
+	var forma: Array = Oficios.FORMA.get(oficio, [5, 10.0])
+	var n: int = forma[0]
+	var raio: float = forma[1]
 	for i in n:
 		pontos.append(meio + Vector2.UP.rotated(TAU * i / n + (PI / 4 if n == 4 else 0.0)) * raio + (Vector2(0, 2) if n == 3 else Vector2.ZERO))
 	s.draw_colored_polygon(pontos, HUD.cor(Oficios.COR[oficio]))
@@ -216,9 +245,10 @@ func alternar() -> void:
 
 func contar_oficios() -> Dictionary:
 	var n: Dictionary = vila.oficios.contar()
-	for oficio in ORDEM:
+	for oficio in ordem():
 		linhas[oficio].visible = vila.oficios.conhecido(oficio)
 		numeros[oficio].text = str(n[oficio])
+	medir_listas()
 	return n
 
 func conferir() -> void:

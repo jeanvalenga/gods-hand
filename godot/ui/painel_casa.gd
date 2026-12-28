@@ -17,6 +17,7 @@ var fileira: Control
 var partes := {}
 var sobra: Label
 var chave: Button
+var explica := Label.new()
 
 func nome_da_caixa() -> String:
 	return "PainelCasaDeOficios"
@@ -26,8 +27,9 @@ func titulo() -> String:
 
 func montar(coluna: Control) -> void:
 	fileira = montar_abas(coluna, ABAS_DA_CASA)
-	for oficio in ORDEM:
-		var linha := linha_do_oficio(paginas.oficios, oficio)
+	var lista := lista_rolavel(paginas.oficios)
+	for oficio in ordem():
+		var linha := linha_do_oficio(lista, oficio)
 		# A linha dos livres também guarda o lugar do botão, pra os números ficarem alinhados.
 		var b := botao("Mais", "+", "OFICIOS_DICA_MAIS", apertar.bind(oficio))
 		b.custom_minimum_size.x = 112
@@ -37,8 +39,9 @@ func montar(coluna: Control) -> void:
 	montar_automatico(paginas.automatico)
 
 func montar_automatico(pagina: Control) -> void:
-	for oficio in Automatico.OFICIOS:
-		var linha := linha_de_meta(pagina, oficio)
+	var lista := lista_rolavel(pagina)
+	for oficio in Oficios.TODOS:
+		var linha := linha_de_meta(lista, oficio)
 		var p := {linha = linha, quantos = texto("", false), meta = texto("", false),
 			menos = botao("Menos", "−", "AUTOMATICO_DICA_MENOS", mudar_meta.bind(oficio, -Automatico.PASSO)),
 			mais = botao("Mais", "+", "AUTOMATICO_DICA_MAIS", mudar_meta.bind(oficio, Automatico.PASSO))}
@@ -49,14 +52,12 @@ func montar_automatico(pagina: Control) -> void:
 		for parte in [p.quantos, p.menos, p.meta, p.mais]:
 			linha.add_child(parte)
 		partes[oficio] = p
-	var resto := linha_de_meta(pagina, Oficios.LIVRE)
+	var resto := linha_de_meta(lista, Oficios.LIVRE)
 	sobra = texto("", false)
 	sobra.name = "Sobra"
 	resto.add_child(sobra)
 	chave = botao("Chave", "", "", trocar_chave)
 	pagina.add_child(chave)
-	var explica := Label.new()
-	explica.text = vila.tr("AUTOMATICO_TEXTO")
 	explica.theme_type_variation = "TextoPequeno"
 	explica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	explica.custom_minimum_size.x = 292
@@ -118,8 +119,17 @@ func dar_a_um_livre(oficio: String) -> void:
 		dizer(vila.tr("CASA_NINGUEM"))
 		vila.som.tocar("cancelar")
 		return
-	pergunta = vila.tr("CASA_DE_ONDE_PAR" if livre.motivo == "par" else "CASA_DE_ONDE") % nome(oficio)
+	pergunta = "%s %s" % [por_que_nenhum(livre.fora), vila.tr("CASA_DE_ONDE") % nome(oficio)]
 	vila.som.tocar("girar")
+
+# O painel mostra "Livre 1" e mesmo assim nenhum serve: diz por quê (Jean, 28 dez).
+func por_que_nenhum(fora: Dictionary) -> String:
+	if fora.is_empty():
+		return vila.tr("CASA_NINGUEM_LIVRE")
+	if fora.values() == [1]:
+		return vila.tr("CASA_UM_LIVRE") % vila.tr("CASA_LIVRE_" + fora.keys()[0])
+	var partes_do_texto := fora.keys().map(func(k): return vila.tr("CASA_LIVRES_CADA") % [vila.tr("CASA_LIVRE_" + k), fora[k]])
+	return vila.tr("CASA_VARIOS_LIVRES") % ", ".join(partes_do_texto)
 
 func trazer(de: String) -> void:
 	var motivo: String = vila.oficios.transferir(de, destino)
@@ -145,7 +155,7 @@ func conferir() -> void:
 	if fileira.visible:
 		conferir_metas(n)
 	var saem := de_onde() if destino != "" else []
-	for oficio in ORDEM:
+	for oficio in ordem():
 		var b: Button = botoes[oficio]
 		var mostra: bool = oficio != Oficios.LIVRE and (destino == "" or oficio == destino or oficio in saem)
 		b.text = "+" if destino == "" else vila.tr("CASA_CHEGA" if oficio == destino else "CASA_TIRAR")
@@ -166,5 +176,6 @@ func conferir_metas(n: Dictionary) -> void:
 		p.menos.disabled = a.meta(oficio) == 0
 		p.mais.disabled = a.sobra() == 0
 	sobra.text = "%d%%" % a.sobra()
+	explica.text = vila.tr("AUTOMATICO_POUCA_COMIDA" if a.comida_pouca and a.ligado() and a.meta(Oficios.REPRODUTOR) > 0 else "AUTOMATICO_TEXTO")
 	chave.text = vila.tr("AUTOMATICO_DESLIGAR" if a.ligado() else "AUTOMATICO_LIGAR")
 	chave.theme_type_variation = "BotaoFrio" if a.ligado() else "BotaoPrincipal"

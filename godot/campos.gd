@@ -309,13 +309,11 @@ func conferir_gente() -> void:
 func aviso_de_gente() -> String:
 	if v.rotinas.noite:
 		return ""
-	var plantio := false
 	for c in lista:
 		if c.sem_gente >= ESPERA_DE_GENTE:
 			if c.estagio == DOURADO:
 				return tr("AVISO_SEM_AGRICULTOR")
-			plantio = true
-	return tr("AVISO_SEM_PLANTIO") if plantio else ""
+	return ""
 
 # 4D: o campo que mais explica a falta de comida: maduro sem ninguém, terra por plantar sem ninguém, sem
 # caminho, com gente de menos ou, se todos andam bem, o que colhe primeiro. Nulo sem campos.

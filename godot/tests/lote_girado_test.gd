@@ -181,7 +181,7 @@ func igual_a_refazer(v, quando: String) -> void:
 
 func salvar(v) -> void:
 	var c = v.construcao
-	var antes: Array = c.prontos.keys().map(func(n): return [c.prontos[n], n.position.snappedf(0.01), snappedf(n.rotation.y, 0.001)])
+	var antes: Array = c.prontos.keys().map(func(n): return [c.prontos[n], n.position.snappedf(0.01), Vector2.from_angle(n.rotation.y).snappedf(0.01)])
 	var caminho := "user://lote-girado.save"
 	var dados: Dictionary = Arquivo.capturar(v)
 	Arquivo.gravar(caminho, dados)
@@ -198,7 +198,7 @@ func salvar(v) -> void:
 		await physics_frame
 	Pronta.restaurar(outra, lido)
 	var d = outra.construcao
-	var depois: Array = d.prontos.keys().map(func(n): return [d.prontos[n], n.position.snappedf(0.01), snappedf(n.rotation.y, 0.001)])
+	var depois: Array = d.prontos.keys().map(func(n): return [d.prontos[n], n.position.snappedf(0.01), Vector2.from_angle(n.rotation.y).snappedf(0.01)])
 	conferir(antes.size() == depois.size() and antes.all(func(x): return x in depois), "Todos no mesmo lugar e no mesmo ângulo (%d)" % depois.size())
 	outra.queue_free()
 	await process_frame
