@@ -405,6 +405,7 @@ PAINEL_ESSENCIA,Essência %d
 DICA_ESSENCIA,Livro da Criação: os marcos da ilha e o que dá pra aprender (L)
 ESSENCIA_GANHOU,%s  •  +%d de Essência
 ESSENCIA_VARIOS,A ilha já cumpriu %d marcos  •  +%d de Essência
+ESSENCIA_JA_DA_VARIOS,Já dá pra aprender %d coisas novas no Livro da Criação (L)
 ESSENCIA_JA_DA,Já dá pra aprender %s no Livro da Criação (L)
 MARCO_PREDIO,Primeiro prédio erguido
 MARCO_CAMPO,Primeiro campo de trigo
@@ -423,6 +424,8 @@ LIVRO_FALTA,Custa %d de Essência  •  faltam %d
 LIVRO_APRENDIDO,Aprendido
 LIVRO_CONSTRUA,"Já está em Construir, aba Vila: %s."
 LIVRO_DEPOIS,"Depois de aprender, construa na vila com %s."
+LIVRO_CONSTRUA_MELHORIA,"Já dá pra fazer: pare a mão em cima do prédio e clique em Melhorar. Custa %s."
+LIVRO_DEPOIS_MELHORIA,"Depois de aprender, pare a mão em cima do prédio e clique em Melhorar. Custa %s."
 LIVRO_MATERIAL,%d madeiras e %d pedras
 LIVRO_SO_MADEIRA,%d madeiras
 RAMO_ENGENHARIA,Engenharia e indústria
@@ -464,18 +467,24 @@ MURAL_FELICIDADE,Felicidade
 MURAL_MEDO,Medo
 MURAL_DICA_FELICIDADE,"Cama, comida, descanso e o conforto da casa. Vila feliz trabalha e reza melhor e tem mais filhos. O medo tira um pouco."
 MURAL_DICA_MEDO,"Sobe quando a vila vê teus atos terríveis e some aos poucos. Com medo, ela trabalha e constrói mais rápido."
-CASA_NIVEL_INICIAL,Casa
-CASA_NIVEL_POPULAR,Casa popular
-CASA_NIVEL_CONFORTAVEL,Casa confortável
+MELHORIA_NOME_POPULAR,Casa popular
+MELHORIA_NOME_CONFORTAVEL,Casa confortável
+MELHORIA_NOME_ARMAZEM_2,Armazém nível 2
 MELHORIA_BOTAO,Melhorar
-MELHORIA_TITULO,Melhorar a casa
+MELHORIA_TITULO_CASA,Melhorar a casa
+MELHORIA_TITULO_ARMAZEM,Melhorar o armazém
+MELHORIA_GUARDA,Guarda %d madeiras e %d pedras
 MELHORIA_EFEITO,"Cabem %d  •  felicidade de quem mora: %s"
 MELHORIA_CUSTO,Custa %d madeiras
 MELHORIA_CUSTO_PEDRA,Custa %d madeiras e %d pedras
 MELHORIA_FAZER,Fazer
-MELHORIA_AVISO,"Quem mora continua dentro durante a obra. Depois de pronta, a escolha não muda."
+MELHORIA_AVISO_ARMAZEM,"Ele continua recebendo e entregando durante a obra."
+MELHORIA_AVISO_CASA,"Quem mora continua dentro durante a obra. Depois de pronta, a escolha não muda."
 REFORMA_ANDANDO,Virando %s
 Pedreira,Pedreira
 SABER_PEDREIRA,"Tira pedra sem parar, mais devagar que nas pedras soltas. Cabem quatro pedreiros."
 DESC_PEDREIRA,"Solte até quatro aldeões nela: viram pedreiros e tiram pedra que nunca acaba."
 PEDREIRA_DICA,Pedreira  •  %d de %d vagas ocupadas
+SABER_ARMAZEM_2,"Aumenta um armazém no lugar: de 100 madeiras e 50 pedras pra 250 e 150."
+SABER_POPULAR,"Um dos caminhos da casa: cabem 8 pessoas, mas quem mora nela fica menos feliz."
+SABER_CONFORTAVEL,"O outro caminho da casa: cabem 5 pessoas, e quem mora nela fica mais feliz."

@@ -23,6 +23,7 @@ var abas := {}
 var paginas := {}
 var dados := {}
 var recado := Label.new()
+var cabeca: Label
 var proxima := 0.0
 
 func _init(cena: Node3D) -> void:
@@ -39,7 +40,8 @@ func _init(cena: Node3D) -> void:
 	var topo := HBoxContainer.new()
 	topo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coluna.add_child(topo)
-	topo.add_child(texto(vila.tr(titulo()), true))
+	cabeca = texto(vila.tr(titulo()), true)
+	topo.add_child(cabeca)
 	topo.add_child(botao("X", "✕", "OFICIOS_FECHAR", fechar))
 	montar(coluna)
 	HUD.canto(caixa, Control.PRESET_CENTER_LEFT, Vector2(18, 0))

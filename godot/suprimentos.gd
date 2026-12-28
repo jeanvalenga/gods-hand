@@ -115,7 +115,8 @@ func entregar_da_mao(chao: Vector3) -> bool:
 # aparece em cima da fundação com o cursor ainda na grama da frente. Vale também a obra que ele cobre na tela.
 const ALCANCE_DA_MIRA := 2.0
 func obra_na_mira(n: Node3D, ponto: Vector2) -> Variant:
-	var predios: Array = v.construcao.obras.filter(func(o): return o.tipo != "Estrada")
+	# Armazém em reforma segue recebendo: o que a mão solta nele entra no estoque, e a equipe tira dali.
+	var predios: Array = v.construcao.obras.filter(func(o): return o.tipo != "Estrada" and not o.modelo in v.armazens.locais)
 	for o in predios:
 		if o.lote.has_point(ponto):
 			return o

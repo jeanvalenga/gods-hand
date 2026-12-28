@@ -94,7 +94,7 @@ static func capturar(v) -> Dictionary:
 			d.campo = v.campos.dados(v.campos.de(o.modelo))
 		if o.modelo.has_meta("nivel"):
 			d.nivel = o.modelo.get_meta("nivel")
-		# A reforma vai junto da casa: ela não tem lugar próprio no histórico.
+		# A reforma vai junto do prédio: ela não tem lugar próprio no histórico.
 		var reforma: Dictionary = v.construcao.reforma_de(o.modelo)
 		if not reforma.is_empty():
 			d.reforma = {nivel=reforma.reforma, feito=reforma.feito, entregue=reforma.entregue.duplicate()}

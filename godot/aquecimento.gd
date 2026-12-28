@@ -30,9 +30,9 @@ func montar(vila: Node3D) -> void:
 	var materiais := [c.tinta, c.cauda.material_override, guia, clarao, c.ladrilho_da_praca(), c.pedras_da_beira(), c.terra_batida(), c.terra_da_beira(), vila.milagres.plasma,
 		vila.milagres.mira.material_override, preload("res://canteiro.gd").material_de_corte(guia),
 		ceu.brilho_templo, ceu.material_mancha, ceu.material_lua, vila.recanto.material_luz]
-	# As duas casas melhoradas já ficam prontas aqui: montar a malha na primeira reforma daria um tranco.
+	# Os modelos das melhorias já ficam prontos aqui: montar a malha na primeira reforma daria um tranco.
 	var construcoes := preload("res://construcoes_modelo.gd")
-	for nome in construcoes.CASAS.values():
+	for nome in construcoes.MELHORADOS:
 		construcoes.malhas(nome)
 	var oficina := preload("res://oficina_modelo.gd")
 	oficina.preparar()

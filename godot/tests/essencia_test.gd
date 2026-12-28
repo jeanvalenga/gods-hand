@@ -237,9 +237,14 @@ func testar_recados() -> void:
 	andar(v, e.RECADO_POR + 0.3)
 	conferir(not v.livro.recado.visible, "E some")
 	e.ganhar(["gente_20", "gente_25", "gente_30"])
-	conferir(e.recados[0] == tr("ESSENCIA_VARIOS") % [3, 40] and e.recados.slice(1) == [CASA, "Estrada de ladrilho", "Pedreira"].map(func(x): return tr("ESSENCIA_JA_DA") % tr(x)), "Vários juntos num recado só, e o aviso de que já dá pra aprender")
+	conferir(e.recados[0] == tr("ESSENCIA_VARIOS") % [3, 40] and e.recados.slice(1) == [tr("ESSENCIA_JA_DA_VARIOS") % 6], "Vários juntos num recado só, e o que já dá pra aprender em outro %s" % [e.recados])
 	e.ganhar(["colheita"])
-	conferir(e.recados.size() == 5, "O aviso de aprender não se repete")
+	conferir(e.recados.size() == 3, "O aviso de aprender não se repete")
+	v.deus.essencia = 29
+	v.deus.conhecimentos.assign(["ladrilho"])
+	e.recados.clear()
+	e.ganhar(["predio"])
+	conferir(e.recados.back() == tr("ESSENCIA_JA_DA") % "Pedreira", "Um só vem com o nome (%s)" % e.recados.back())
 	await fim(v)
 	# Ilha que ainda não ensinou.
 	v = await ilha(25)
@@ -293,7 +298,14 @@ func testar_livro() -> void:
 	conferir(l.aberto() and not catalogo.aberto(), "Abrir o Livro fecha o menu de construções")
 	await process_frame
 	await process_frame
-	conferir(l.cartoes.values().all(func(c): return v.get_viewport().get_visible_rect().encloses(c.botao.get_global_rect())), "Todos os botões de aprender cabem na tela (livro com %d de altura)" % l.capa.size.y)
+	var rolagem: ScrollContainer = l.capa.find_child("Conhecimentos", true, false)
+	var alcanca := true
+	for c in l.cartoes.values():
+		rolagem.ensure_control_visible(c.botao)
+		await process_frame
+		alcanca = alcanca and rolagem.get_global_rect().encloses(c.botao.get_global_rect())
+	rolagem.scroll_vertical = 0
+	conferir(alcanca and v.get_viewport().get_visible_rect().encloses(l.capa.get_global_rect()), "O Livro cabe na tela, e rolando se chega em todos os botões (%d de altura)" % l.capa.size.y)
 	# Comprar.
 	var b: Button = l.cartoes[SABER].botao
 	v.deus.essencia = 39
@@ -306,7 +318,7 @@ func testar_livro() -> void:
 	conferir(v.essencia.sabe(SABER) and v.deus.essencia == 5 and b.disabled and b.text == tr("LIVRO_APRENDIDO"), "Aprender gasta 40 e marca como aprendido")
 	b.pressed.emit()
 	conferir(v.deus.essencia == 5 and v.deus.conhecimentos == [SABER], "Não cobra duas vezes")
-	conferir(l.linhas.keys() == Essencia.MARCOS.keys() and l.cartoes.keys() == [SABER, "ladrilho", "pedreira"], "Só o que existe: os nove marcos, a Casa de Ofícios, o ladrilho e a Pedreira")
+	conferir(l.linhas.keys() == Essencia.MARCOS.keys() and l.cartoes.keys() == [SABER, "ladrilho", "pedreira", "popular", "confortavel", "armazem_2"], "Só o que existe: os nove marcos, a Casa de Ofícios, o ladrilho, a Pedreira e as três melhorias")
 	l.fechar()
 	conferir(CASA in catalogo.itens() and catalogo.aba_de(CASA) == "Vila" and v.construcao.preco_base(CASA) == Vector2i(14, 8), "Aprendida, entra na aba Vila por 14 e 8")
 	await fim(v)

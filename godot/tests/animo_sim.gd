@@ -8,6 +8,8 @@ const FIM := 90.0
 var perfil := OS.get_environment("PERFIL")
 # matar: assusta só jogando no mar. so_pedra: só pedra perto. refazer: demole e refaz casa. refazer_totem: idem com totem.
 # puro: medo sempre em 100, sem ato nenhum (só pra medir o efeito). sem_casa: não reforma. ousado: metade dos adultos vira
+# Livro: a casa do perfil é a primeira coisa que ele aprende. livre: já sabe tudo. oficios_antes: junta 40 pra Casa de Ofícios
+# primeiro. pedreira: depois aprende e ergue uma, com 4 pedreiros. armazem2: cheio, melhora o armazém em vez de erguer outro.
 # reprodutor já no começo. corrida: só faz casa até ter 40 camas. projeto: aos 21 min encomenda sete prédios de uma vez, com material sobrando, e mede quanto levam.
 var jeito := OS.get_environment("JEITO").split(",", false)
 var ultimo_ato := -INF
@@ -55,7 +57,7 @@ func trocar_numeros() -> void:
 			Animo.n[nome] = valor
 	for casa in OS.get_environment("CASA").split(",", false):
 		var p := casa.split(":")
-		preload("res://construcao.gd").MELHORIAS[p[0]] = {vagas = int(p[1]), conforto = float(p[2]), custo = Vector2i(int(p[3]), int(p[4])), trabalho = float(p[5])}
+		preload("res://construcao.gd").MELHORIAS[p[0]].merge({vagas = int(p[1]), conforto = float(p[2]), custo = Vector2i(int(p[3]), int(p[4])), trabalho = float(p[5])}, true)
 
 func tem(o_que: String) -> bool:
 	return o_que in jeito
@@ -63,7 +65,32 @@ func tem(o_que: String) -> bool:
 # --- O jogador -----------------------------------------------------------------------------------------
 
 # O mesmo de equilibrio_test, com as casas e o prédio de reza do perfil.
+func estudar(v) -> void:
+	var ordem := []
+	if tem("oficios_antes"):
+		ordem.append("casa_de_oficios")
+	if melhoria() != "":
+		ordem.append(melhoria())
+	for c in ["armazem2", "pedreira"]:
+		if tem(c):
+			ordem.append("armazem_2" if c == "armazem2" else c)
+	for c in ordem:
+		if tem("livre"):
+			if not v.essencia.sabe(c):
+				v.deus.conhecimentos.append(c)
+		elif not v.essencia.sabe(c):
+			v.essencia.aprender(c)
+			return
+
+func melhorar_armazem(v) -> bool:
+	for n in v.armazens.locais:
+		if "armazem_2" in v.construcao.melhorias_de(n) and v.armazens.total("madeira") >= 20 and v.armazens.total("pedra") >= 15:
+			v.construcao.reformar(n, "armazem_2")
+			return true
+	return v.construcao.obras.any(func(o): return o.get("reforma", "") == "armazem_2")
+
 func administrar(v, pop: int) -> void:
+	estudar(v)
 	var c = v.construcao
 	var novas: Array = c.obras.filter(func(o): return not o.has("reforma"))
 	var comecando: bool = not c.ja_tem("Armazém") or not c.ja_tem("Celeiro") or v.familias.camas_livres() < 0
@@ -87,8 +114,10 @@ func administrar(v, pop: int) -> void:
 	var cabe := 0
 	for local in v.armazens.locais.values():
 		cabe += local.madeira.limite + local.pedra.limite
-	if cabe > 0 and v.armazens.total("madeira") + v.armazens.total("pedra") > 0.8 * cabe:
+	if cabe > 0 and v.armazens.total("madeira") + v.armazens.total("pedra") > 0.8 * cabe and not melhorar_armazem(v):
 		pedidos.append("Armazém")
+	if v.essencia.sabe("pedreira") and not c.ja_tem("Pedreira"):
+		pedidos.append("Pedreira")
 	for tipo in pedidos:
 		if novas.size() >= (3 if comecando else frentes(pop)):
 			break
@@ -120,6 +149,8 @@ func administrar(v, pop: int) -> void:
 	designar(v, "agricultor", mini(ceili(pop / float(v.campos.POR_AGRICULTOR)), v.campos.lista.size() * 2))
 	designar(v, "lenhador", ceili(pop / 10.0) + 1)
 	designar(v, "construtor", ceili(pop / 7.0))
+	if "Pedreira" in c.prontos.values():
+		designar(v, "pedreiro", 4)
 	designar(v, "reprodutor", roundi(adultos / REP))
 
 # Um reprodutor a cada tantos adultos.
@@ -149,7 +180,7 @@ func reformar_uma(v, nivel: String, ao_mesmo_tempo: int) -> bool:
 	if v.armazens.total("pedra") < custo.y or (nivel == "confortavel" and v.armazens.total("madeira") < custo.x + 10):
 		return false
 	for o in c.historico:
-		if o.tipo == "Casa" and o not in c.obras and c.pode_reformar(o.modelo):
+		if o.tipo == "Casa" and o not in c.obras and nivel in c.melhorias_de(o.modelo):
 			c.reformar(o.modelo, nivel)
 			return true
 	return false
@@ -291,7 +322,7 @@ func executar() -> void:
 	v.som.button_pressed = true
 	r.preparar_mapa()
 	var minimo := float(OS.get_environment("MINUTOS")) if OS.get_environment("MINUTOS") != "" else 60.0
-	var res := {perfil = perfil, vitoria = -1.0, marcos = {}, linhas = [], crise = 0.0, seco = 0.0, com_obra = 0.0, na_rua = 0.0, feliz = 0.0, bem = 0.0, medo = 0.0, medidos = 0, pior = 1.0, camas = {}, essencia = {}}
+	var res := {perfil = perfil, vitoria = -1.0, marcos = {}, linhas = [], crise = 0.0, seco = 0.0, com_obra = 0.0, na_rua = 0.0, feliz = 0.0, bem = 0.0, medo = 0.0, medidos = 0, pior = 1.0, camas = {}, essencia = {}, aprendeu = {}, armazens = []}
 	for i in int(FIM * 600) + 1:
 		var pop: int = r.moradores.size()
 		var t := i * DT / 60.0
@@ -299,6 +330,12 @@ func executar() -> void:
 			for a in [20, 25, 30, 40, 50, 60]:
 				if pop >= a and not res.marcos.has(str(a)):
 					res.marcos[str(a)] = snappedf(t, 0.1)
+			for tipo in ["madeira", "pedra"]:
+				if not v.armazens.locais.is_empty() and not res.has("cheio_" + tipo) and v.armazens.vagas(tipo, false) == 0:
+					res["cheio_" + tipo] = snappedf(t, 0.1)
+			for c in v.deus.conhecimentos:
+				if not res.aprendeu.has(c):
+					res.aprendeu[c] = snappedf(t, 0.1)
 			for m in v.essencia.cumpridos():
 				if not res.essencia.has(m):
 					res.essencia[m] = snappedf(t, 0.1)
@@ -330,6 +367,7 @@ func executar() -> void:
 				res["pop_%d" % (i / 600)] = pop
 				res["juntou_%d" % (i / 600)] = juntou(v)
 			if i % 3000 == 0:
+				res.armazens.append([roundi(t), v.armazens.locais.size(), v.armazens.locais.keys().filter(func(n): return n.has_meta("nivel")).size(), v.armazens.total("madeira"), v.armazens.total("pedra")])
 				var of: Dictionary = v.oficios.contar()
 				var niveis: Array = v.construcao.casas_em_ordem().map(func(p): return p.get_meta("nivel", "inicial"))
 				res.linhas.append([roundi(t), pop, v.familias.contar().criancas, r.sem_casa().size(), v.familias.camas_livres(), roundi(v.animo.felicidade()), roundi(v.animo.bem), roundi(v.animo.medo),

@@ -882,7 +882,7 @@ func descansar_na_praca(m: Morador) -> void:
 func texto_ocupacao(predio: Node3D) -> String:
 	var gente := moradores_da_casa(predio)
 	var criancas := gente.filter(func(m): return m.crianca).size()
-	var texto: String = tr("CASA_OCUPACAO") % [vila.construcao.nome_da_casa(predio), gente.size(), vagas_de(predio)]
+	var texto: String = tr("CASA_OCUPACAO") % [vila.construcao.nome_do_predio(predio), gente.size(), vagas_de(predio)]
 	if criancas > 0:
 		texto += tr("CASA_UMA_CRIANCA") if criancas == 1 else tr("CASA_CRIANCAS") % criancas
 	# 4C: onde há um casal com reprodutor e o bebê que vem.

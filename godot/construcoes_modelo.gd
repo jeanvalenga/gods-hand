@@ -9,6 +9,8 @@ const VENTO := preload("res://vento.gdshader")
 const Escala = preload("res://escala.gd")
 # Os dois caminhos da casa e o modelo de cada um ("" = a casa inicial).
 const CASAS := {popular = "popular", confortavel = "confortavel"}
+# As melhorias com modelo próprio (construcao.MELHORIAS). O arquivo tem o nome da chave.
+const MELHORADOS := ["popular", "confortavel", "armazem_2"]
 
 # As casas são muitas: longe da câmera a placa troca sozinha pra versão de uns 1.900 triângulos (a de perto tem 7.900 e a inicial, 4.500).
 # É o tamanho, em metros, do que some nela; a troca vem quando isso dá menos de um ponto de tela, uns 38 m em 1080p.
@@ -21,7 +23,7 @@ static var tintas := {}
 
 # Modelo que chegou no pull e ainda não foi importado: a partida importa e reabre (partida.gd), senão a construção ficaria sem desenho.
 static func falta() -> bool:
-	return (CASAS.values() + ["casa_de_oficios"]).any(func(nome): return load(PASTA % nome) == null)
+	return (MELHORADOS + ["casa_de_oficios", "pedreira"]).any(func(nome): return load(PASTA % nome) == null)
 
 static func malhas(nome: String) -> Dictionary:
 	if not prontos.has(nome):
@@ -111,3 +113,14 @@ static func vestir_casa(casa: Node3D, nivel: String) -> void:
 	# A cena da casa tem a escala dela; o desenho novo já veio em metros.
 	n.scale = Vector3.ONE / Escala.CASA
 	visual.add_child(n)
+
+# O armazém melhorado: sai o desenho antigo, fica o nó dele com as pilhas (armazens.gd).
+static func vestir_armazem(n: Node3D, nivel: String) -> void:
+	n.remove_meta("caixa_do_modelo")
+	for antes in n.get_children():
+		if not antes.has_meta("estoque"):
+			antes.free()
+	var novo := criar(nivel)
+	novo.name = "Visual"
+	novo.scale = Vector3.ONE / Escala.ARMAZEM
+	n.add_child(novo)

@@ -1,8 +1,8 @@
-"""Traz pro jogo os modelos das construções desenhados pelo GPTÉCO (ramo arte/construcoes-avora), sem mudar o desenho.
+"""Traz pro jogo os modelos das construções desenhados pelo GPTÉCO (ramos arte/...), sem mudar o desenho.
 
     python3 ferramentas/construcoes/trazer.py PASTA_DA_ARTE      (a pasta referencias/construcoes-avora)
 
-Lê os quatro GLB e grava em godot/modelos/construcoes/ só a geometria: as texturas são as do poco.glb e entram em
+Lê os GLB que a pasta tiver e grava em godot/modelos/construcoes/ só a geometria: as texturas são as do poco.glb e entram em
 construcoes_modelo.gd. Trocar um modelo = trocar o GLB da arte e rodar de novo. Só precisa de numpy.
 Nós de cada arquivo: Predio (perto), Longe (o que troca à distância), Vidro (o que acende de noite) e, na pedreira, as
 peças que se mexem. A cor do vértice é sRGB, como nos outros modelos. Na superfície lisa a UV não serve pra textura:
@@ -460,9 +460,23 @@ def casa_de_oficios(m):
     return dict(Predio=m)
 
 
+def armazem_2(m):
+    vidros = [p for p in pecas(m) if p.sup == 'liso' and p.tom(*VIDRO, 0.02)]
+    assert len(vidros) == 8
+    # Acendem as duas da frente e a mais da frente de cada lado.
+    acesas = [(p, (0, 0, 1), MEL, (0, 1, 2, 3)) for p in vidros if p.c[2] > 0.7]
+    acesas += [(p, (np.sign(p.c[0]), 0, 0), MEL, (0, 1, 2, 3)) for p in vidros if abs(p.c[0]) > 2 and p.c[2] > 0]
+    assert len(acesas) == 4
+    return dict(Predio=m, Vidro=vidro(m, acesas))
+
+
 if __name__ == '__main__':
-    for pasta, faz in [('01-Casa-popular', popular), ('02-Casa-confortavel', confortavel), ('03-Pedreira', pedreira), ('04-Casa-de-Oficios', casa_de_oficios)]:
-        nos = faz(ler(os.path.join(sys.argv[1], pasta, pasta + '.glb')))
+    for pasta, faz in [('01-Casa-popular', popular), ('02-Casa-confortavel', confortavel), ('03-Pedreira', pedreira), ('04-Casa-de-Oficios', casa_de_oficios),
+                       ('05-Armazem-2', armazem_2)]:
+        arte = next((c for c in (os.path.join(sys.argv[1], pasta, n + '.glb') for n in (pasta, pasta[3:])) if os.path.exists(c)), None)
+        if arte is None:
+            continue
+        nos = faz(ler(arte))
         for no in nos:
             if no != 'Vidro' and 'liso' in nos[no]:
                 segurar_claros(nos[no]['liso'])

@@ -348,10 +348,14 @@ func atualizar_janelas(dt: float) -> void:
 	var por_malha := {}
 	var vistas := {}
 	for predio: Node3D in c.prontos:
-		if not is_instance_valid(predio) or c.ficha_de(predio).vagas <= 0:
+		if not is_instance_valid(predio):
+			continue
+		# O armazém nível 2 tem janelas: acende e apaga como uma casa com gente.
+		var armazem: bool = predio in vila.armazens.locais and predio.has_meta("nivel")
+		if c.ficha_de(predio).vagas <= 0 and not armazem:
 			continue
 		vistas[predio] = true
-		var alvo := 1.0 if casa_quer_luz(predio, em_casa.get(predio, 0)) else 0.0
+		var alvo := 1.0 if casa_quer_luz(predio, 1 if armazem else em_casa.get(predio, 0)) else 0.0
 		var atual: float = acesas.get(predio, 0.0)
 		atual = move_toward(atual, alvo, dt / ACENDER_EM)
 		acesas[predio] = atual
@@ -384,7 +388,7 @@ func atualizar_janelas(dt: float) -> void:
 
 func modelo_da_casa(predio: Node3D) -> MeshInstance3D:
 	for parte: MeshInstance3D in predio.find_children("*", "MeshInstance3D", true, false):
-		if parte.name != "BrilhoDaNoite" and parte.mesh is ArrayMesh:
+		if parte.name != "BrilhoDaNoite" and not parte.has_meta("estoque") and parte.mesh is ArrayMesh:
 			return parte
 	return null
 

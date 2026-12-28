@@ -110,7 +110,8 @@ static func caixa_de(n: Node3D) -> AABB:
 	var caixa := AABB()
 	var primeira := true
 	for parte: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-		if parte.mesh == null:
+		# O estoque na frente do armazém não é o prédio.
+		if parte.mesh == null or parte.has_meta("estoque"):
 			continue
 		var local := parte.transform
 		var pai := parte.get_parent()

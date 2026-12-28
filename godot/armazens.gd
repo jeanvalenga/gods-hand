@@ -2,6 +2,16 @@ extends RefCounted
 
 const Saldo = preload("res://saldo.gd")
 const TIPO := "Armazém"
+# Madeira e pedra que cabem no armazém inicial. O nível 2 está em construcao.MELHORIAS.
+const LIMITE := Vector2i(100, 50)
+const Escala = preload("res://escala.gd")
+# As pilhas à mostra na frente, em metros a partir do meio do lote: a escala e o lugar de cada uma, na ordem em que enchem.
+# As do nível 2 são do desenho do GPTÉCO, da mais longe do portão pra mais perto. Cada pilha tem até 4 camadas.
+const PILHAS := {
+	"": {escala = 0.84, madeira = [Vector3(-1.505, 0.028, 2.254)], pedra = [Vector3(1.505, 0.028, 2.254)]},
+	"armazem_2": {escala = 0.535, madeira = [Vector3(-2.49, 0.015, 2.16), Vector3(-1.65, 0.015, 2.16)], pedra = [Vector3(2.49, 0.015, 2.16), Vector3(1.65, 0.015, 2.16)]},
+}
+const CAMADAS := 4
 var v: Node3D
 var locais := {}
 # Só no modo de teste (--madeira-999): o primeiro armazém pronto já vem com isto.
@@ -12,17 +22,41 @@ func _init(vila: Node3D) -> void:
 	v = vila
 
 func registrar(n: Node3D) -> void:
-	locais[n] = {madeira=Saldo.new("madeira",100), pedra=Saldo.new("pedra",50)}
+	locais[n] = {madeira=Saldo.new("madeira",LIMITE.x), pedra=Saldo.new("pedra",LIMITE.y)}
 	if madeira_de_teste > 0:
 		locais[n].madeira.quantidade = madeira_de_teste
 		madeira_de_teste = 0
+	por_pilhas(n)
+
+func pilhas_de(n: Node3D) -> Dictionary:
+	return PILHAS[n.get_meta("nivel", "")]
+
+# A primeira pilha de cada material tem o nome dele; as outras, o nome e o número.
+func por_pilhas(n: Node3D) -> void:
+	for antes in n.get_children():
+		if antes.has_meta("estoque"):
+			antes.free()
+	var delas := pilhas_de(n)
 	for tipo in locais[n]:
-		var monte := MeshInstance3D.new()
-		monte.name = tipo
-		monte.position = Vector3(-2.15 if tipo == "madeira" else 2.15, 0.04, 3.22)
-		monte.scale = Vector3.ONE * 1.2
-		n.add_child(monte)
+		for k in delas[tipo].size():
+			var monte := MeshInstance3D.new()
+			monte.name = nome_da_pilha(tipo, k)
+			monte.set_meta("estoque", true)
+			monte.position = delas[tipo][k] / Escala.ARMAZEM
+			monte.scale = Vector3.ONE * delas.escala / Escala.ARMAZEM
+			n.add_child(monte)
 	exibir(n)
+
+func nome_da_pilha(tipo: String, k: int) -> String:
+	return tipo if k == 0 else "%s_%d" % [tipo, k + 1]
+
+# Só o limite muda: o estoque, o que está reservado e o que vem a caminho são os mesmos saldos.
+func por_nivel(n: Node3D, nivel: String) -> void:
+	var cabe: Vector2i = v.construcao.MELHORIAS[nivel].limite
+	locais[n].madeira.limite = cabe.x
+	locais[n].pedra.limite = cabe.y
+	preload("res://construcoes_modelo.gd").vestir_armazem(n, nivel)
+	por_pilhas(n)
 
 func saldo(n: Node3D, tipo: String) -> RefCounted:
 	return locais[n][tipo]
@@ -76,11 +110,14 @@ func dono_do_patio(p: Vector3) -> Node3D:
 func exibir(n: Node3D) -> void:
 	for tipo in locais[n]:
 		var s = saldo(n,tipo)
-		var monte := n.get_node(NodePath(String(tipo))) as MeshInstance3D
-		var nivel := clampi(ceili(4.0*s.quantidade/s.limite),0,4)
-		monte.visible = nivel > 0
-		if nivel > 0:
-			monte.mesh = v.lenha.modelo(nivel) if tipo == "madeira" else v.lenha.modelo_pedra(nivel)
+		var quantas: int = pilhas_de(n)[tipo].size()
+		var camadas := clampi(ceili(float(CAMADAS * quantas) * s.quantidade / s.limite), 0, CAMADAS * quantas)
+		for k in quantas:
+			var monte := n.get_node(nome_da_pilha(tipo, k)) as MeshInstance3D
+			var desta := clampi(camadas - CAMADAS * k, 0, CAMADAS)
+			monte.visible = desta > 0
+			if desta > 0:
+				monte.mesh = v.lenha.modelo(desta) if tipo == "madeira" else v.lenha.modelo_pedra(desta)
 
 func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
 	if not espera.pronta(n, cursor, dt):
@@ -98,7 +135,7 @@ func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
 		if s.vagas() <= 0:
 			linha.append(tr("SALDO_SEM_ESPACO"))
 		partes.append("  ·  ".join(linha))
-	return tr("Armazém") + "  •  " + "     |     ".join(partes)
+	return v.construcao.nome_do_predio(n) + "  •  " + "     |     ".join(partes)
 
 # Mede o caminho até a borda livre do lote. A grade do Tutu tem folga maior.
 # Só faz a busca quando começa uma entrega ou perde o destino.

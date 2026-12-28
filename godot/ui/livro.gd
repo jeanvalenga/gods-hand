@@ -132,10 +132,14 @@ func fechar() -> void:
 
 func predios() -> Array[String]:
 	var lista: Array[String] = []
-	for c in Essencia.CONHECIMENTOS.values():
-		if c.predio != "":
-			lista.append(c.predio)
+	for c in Essencia.CONHECIMENTOS:
+		if Essencia.CONHECIMENTOS[c].predio != "":
+			lista.append(foto(c))
 	return lista
+
+# A melhoria com modelo próprio mostra ele; o resto, a construção.
+static func foto(c: String) -> String:
+	return c if c in Miniaturas.Modelos.MELHORADOS else Essencia.CONHECIMENTOS[c].predio
 
 # --- Páginas ------------------------------------------------------------------------------------------
 
@@ -283,7 +287,6 @@ func engrenagem(d: Control, cor: String) -> void:
 	d.draw_circle(meio, 4.2, HUD.cor("Pergaminho"))
 
 func montar_cartao(coluna: Control, c: String) -> void:
-	var ficha: Dictionary = Essencia.CONHECIMENTOS[c]
 	# A foto à esquerda; o nome, o que faz e o botão à direita.
 	var cartao := linha(coluna, 14)
 	var moldura := PanelContainer.new()
@@ -295,13 +298,13 @@ func montar_cartao(coluna: Control, c: String) -> void:
 	coluna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cartao.add_child(coluna)
-	var foto := TextureRect.new()
-	foto.custom_minimum_size = FOTO
-	foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	foto.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	moldura.add_child(foto)
-	coluna.add_child(texto(vila.tr(ficha.predio), "TituloPagina"))
+	var retrato := TextureRect.new()
+	retrato.custom_minimum_size = FOTO
+	retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	retrato.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	moldura.add_child(retrato)
+	coluna.add_child(texto(vila.essencia.nome_do_saber(c), "TituloPagina"))
 	var chave := "SABER_" + c.to_upper()
 	var largura := PAGINA.x - 60 - FOTO.x - 70
 	coluna.add_child(paragrafo(vila.tr(chave), "TextoPagina", largura))
@@ -316,7 +319,7 @@ func montar_cartao(coluna: Control, c: String) -> void:
 		if vila.essencia.aprender(c):
 			conferir())
 	coluna.add_child(aprender)
-	cartoes[c] = {foto = foto, estado = estado, botao = aprender}
+	cartoes[c] = {foto = retrato, estado = estado, botao = aprender}
 
 # Números, vistos e botões de agora.
 func conferir() -> void:
@@ -329,19 +332,20 @@ func conferir() -> void:
 		linhas[m].marca.queue_redraw()
 	for c in cartoes:
 		var predio: String = Essencia.CONHECIMENTOS[c].predio
-		var preco: Vector2i = vila.construcao.preco_base(predio)
+		var melhoria: Dictionary = vila.construcao.MELHORIAS.get(c, {})
+		var preco: Vector2i = melhoria.custo if not melhoria.is_empty() else vila.construcao.preco_base(predio)
 		# A estrada custa por trecho e fica em outra aba.
 		var rua: bool = not vila.construcao.fichas.has(predio)
 		var falta: int = e.falta(c)
-		var chave := ("LIVRO_CONSTRUA" if e.sabe(c) else "LIVRO_DEPOIS") + ("_RUA" if rua else "")
+		var chave := ("LIVRO_CONSTRUA" if e.sabe(c) else "LIVRO_DEPOIS") + ("_RUA" if rua else ("_MELHORIA" if not melhoria.is_empty() else ""))
 		var material = vila.tr("LIVRO_MATERIAL") % [preco.x, preco.y] if preco.y > 0 else vila.tr("LIVRO_SO_MADEIRA") % preco.x
 		cartoes[c].estado.text = vila.tr(chave) % (preco.y if rua else material)
 		cartoes[c].botao.disabled = e.sabe(c) or falta > 0
 		cartoes[c].botao.text = vila.tr("LIVRO_APRENDIDO") if e.sabe(c) else (vila.tr("LIVRO_FALTA") % [e.custo(c), falta] if falta > 0 else vila.tr("LIVRO_APRENDER") % e.custo(c))
-		cartoes[c].foto.texture = Miniaturas.de(predio)
+		cartoes[c].foto.texture = Miniaturas.de(foto(c))
 
 # A miniatura fica pronta uns quadros depois da primeira abertura.
 func acompanhar() -> void:
 	for c in cartoes:
 		if cartoes[c].foto.texture == null:
-			cartoes[c].foto.texture = Miniaturas.de(Essencia.CONHECIMENTOS[c].predio)
+			cartoes[c].foto.texture = Miniaturas.de(foto(c))

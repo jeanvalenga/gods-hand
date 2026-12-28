@@ -15,10 +15,14 @@ const GENTE := {"gente_20": 20, "gente_25": 25, "gente_30": 30}
 # Camas, e não casas: a casa popular dá 8 numa só, e quem escolhe esse caminho não pode ficar pra trás no marco.
 static var CAMAS := 40
 # O que o Livro ensina: preço em Essência, a construção que libera (ou "") e o ramo. Só entra aqui o que já existe no jogo.
+# Com a mesma chave de construcao.MELHORIAS, ensina a melhoria do `predio`, e não o prédio.
 const CONHECIMENTOS := {
 	"casa_de_oficios": {custo = 40, predio = "Casa de Ofícios", ramo = "engenharia"},
 	"ladrilho": {custo = 30, predio = "Estrada de ladrilho", ramo = "engenharia"},
 	"pedreira": {custo = 30, predio = "Pedreira", ramo = "engenharia"},
+	"popular": {custo = 15, predio = "Casa", ramo = "engenharia"},
+	"confortavel": {custo = 15, predio = "Casa", ramo = "engenharia"},
+	"armazem_2": {custo = 15, predio = "Armazém", ramo = "engenharia"},
 }
 const CONFERIR := 1.0
 const RECADO_POR := 7.0
@@ -105,9 +109,12 @@ func ganhar(marcos: Array, calado := false) -> void:
 	else:
 		for m in marcos:
 			avisar(v.tr("ESSENCIA_GANHOU") % [nome(m), valor(m)])
-	for c in CONHECIMENTOS:
-		if not sabe(c) and antes < custo(c) and v.deus.essencia >= custo(c):
-			avisar(v.tr("ESSENCIA_JA_DA") % v.tr(CONHECIMENTOS[c].predio))
+	# Mais de um de uma vez: um recado só também.
+	var agora := CONHECIMENTOS.keys().filter(func(c): return not sabe(c) and antes < custo(c) and v.deus.essencia >= custo(c))
+	if agora.size() > 1:
+		avisar(v.tr("ESSENCIA_JA_DA_VARIOS") % agora.size())
+	elif agora.size() == 1:
+		avisar(v.tr("ESSENCIA_JA_DA") % nome_do_saber(agora[0]))
 
 func nome(marco: String) -> String:
 	if GENTE.has(marco):
@@ -125,6 +132,10 @@ func nome(marco: String) -> String:
 
 func sabe(conhecimento: String) -> bool:
 	return conhecimento in v.deus.conhecimentos
+
+func nome_do_saber(conhecimento: String) -> String:
+	var c = v.construcao
+	return c.nome_da_melhoria(conhecimento) if c.MELHORIAS.has(conhecimento) else v.tr(CONHECIMENTOS[conhecimento].predio)
 
 func falta(conhecimento: String) -> int:
 	return maxi(0, custo(conhecimento) - v.deus.essencia)

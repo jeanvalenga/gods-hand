@@ -272,68 +272,85 @@ func sabe_ladrilho() -> bool:
 func ficha_de(predio: Node3D) -> Catalogo.Ficha:
 	return fichas[prontos[predio]]
 
-# --- Os dois caminhos da casa (ideia 29; o painel é ui/painel_melhoria.gd) ---
-# Melhora a casa inicial no lugar, com os moradores dentro. `conforto` entra na felicidade de quem mora nela (animo.gd).
+# --- Melhorias: os dois caminhos da casa (ideia 29) e o armazém nível 2; o painel é ui/painel_melhoria.gd ---
+# Melhora o prédio no lugar, uma vez só, com ele funcionando durante a obra. `conforto` entra na felicidade de quem mora
+# na casa (animo.gd); `limite` é o que o armazém passa a guardar (madeira, pedra). A que tem a mesma chave em
+# essencia.CONHECIMENTOS só aparece depois de aprendida no Livro.
 static var MELHORIAS := {
-	popular = {vagas = 8, conforto = -10.0, custo = Vector2i(4, 0), trabalho = 30.0},
-	confortavel = {vagas = 5, conforto = 15.0, custo = Vector2i(4, 6), trabalho = 40.0},
+	popular = {tipo = "Casa", vagas = 8, conforto = -10.0, custo = Vector2i(4, 0), trabalho = 30.0},
+	confortavel = {tipo = "Casa", vagas = 5, conforto = 15.0, custo = Vector2i(4, 6), trabalho = 40.0},
+	armazem_2 = {tipo = "Armazém", limite = Vector2i(250, 150), custo = Vector2i(20, 15), trabalho = 100.0},
 }
 
 func vagas_de(predio: Node3D) -> int:
 	var nivel: String = predio.get_meta("nivel", "")
-	return MELHORIAS[nivel].vagas if nivel != "" else ficha_de(predio).vagas
+	return MELHORIAS[nivel].get("vagas", 0) if nivel != "" else ficha_de(predio).vagas
 
 func conforto_de(predio: Node3D) -> float:
 	var nivel: String = predio.get_meta("nivel", "")
-	return MELHORIAS[nivel].conforto if nivel != "" else 0.0
+	return MELHORIAS[nivel].get("conforto", 0.0) if nivel != "" else 0.0
 
-# Única porta de entrada do nível de uma casa: no fim da reforma e ao abrir o save.
+# Única porta de entrada do nível de um prédio: no fim da reforma e ao abrir o save.
 func por_nivel(predio: Node3D, nivel: String) -> void:
 	predio.set_meta("nivel", nivel)
-	preload("res://construcoes_modelo.gd").vestir_casa(predio, nivel)
+	if predio in vila.armazens.locais:
+		vila.armazens.por_nivel(predio, nivel)
+	else:
+		preload("res://construcoes_modelo.gd").vestir_casa(predio, nivel)
 	# A colisão da pedra e da árvore segue a forma nova.
 	vila._solidos_chave = 0
 
-func nome_da_casa(predio: Node3D) -> String:
-	return tr("CASA_NIVEL_%s" % String(predio.get_meta("nivel", "inicial")).to_upper())
+func nome_do_predio(predio: Node3D) -> String:
+	return nome_da_melhoria(predio.get_meta("nivel")) if predio.get_meta("nivel", "") != "" else tr(prontos[predio])
+
+func nome_da_melhoria(nivel: String) -> String:
+	return tr("MELHORIA_NOME_%s" % nivel.to_upper())
 
 func pode_reformar(predio: Node3D) -> bool:
-	return prontos.get(predio, "") == "Casa" and not predio.has_meta("nivel") and not obras.any(func(o): return o.modelo == predio)
+	return prontos.has(predio) and not predio.has_meta("nivel") and MELHORIAS.values().any(func(m): return m.tipo == prontos[predio]) \
+		and not obras.any(func(o): return o.modelo == predio)
 
-# Uma obra à parte, fora do histórico: a casa continua pronta enquanto os construtores trabalham nela.
-func reformar(predio: Node3D, nivel: String) -> void:
+# As melhorias que o jogador já pode escolher pra este prédio.
+func melhorias_de(predio: Node3D) -> Array:
 	if not pode_reformar(predio):
-		return
-	var casa: Dictionary = demolicao.obra_de(predio)
+		return []
+	var e = vila.essencia
+	return MELHORIAS.keys().filter(func(nivel): return MELHORIAS[nivel].tipo == prontos[predio] and (not e.CONHECIMENTOS.has(nivel) or e.sabe(nivel)))
+
+# Uma obra à parte, fora do histórico: o prédio continua pronto enquanto os construtores trabalham nele.
+func reformar(predio: Node3D, nivel: String) -> void:
 	var m: Dictionary = MELHORIAS[nivel]
-	var obra := {tipo="Casa", reforma=nivel, modelo=predio, lote=casa.lote, alvo=casa.alvo, feito=0.0, total=m.trabalho,
+	if not pode_reformar(predio) or m.tipo != prontos[predio]:
+		return
+	var de_pe: Dictionary = demolicao.obra_de(predio)
+	var obra := {tipo=m.tipo, reforma=nivel, modelo=predio, lote=de_pe.lote, alvo=de_pe.alvo, feito=0.0, total=m.trabalho,
 		custo={madeira=m.custo.x, pedra=m.custo.y}, entregue={madeira=0, pedra=0}}
 	obra.placa = BARRA_OBRA.instantiate()
 	obra.posicao_placa = vila.solo_em(obra.alvo) + Vector3.UP * 2
 	obra.placa.hide()
 	vila.add_child(obra.placa)
-	obra.andaime = Canteiro.andaime_da_reforma(predio, fichas.Casa)
+	obra.andaime = Canteiro.andaime_da_reforma(predio, ficha_de(predio))
 	vila.add_child(obra.andaime, true)
 	obras.append(obra)
 	conferir(obra)
 
-# Vazio se a casa não está em reforma.
+# Vazio se o prédio não está em reforma.
 func reforma_de(predio: Node3D) -> Dictionary:
 	for o in obras:
 		if o.modelo == predio and o.has("reforma"):
 			return o
 	return {}
 
-# O nível pronto e a reforma pela metade que o save guarda na casa: só um dos dois, e só em casa pronta.
+# O nível pronto e a reforma pela metade que o save guarda no prédio: só um dos dois, e só com ele pronto.
 static func nivel_valido(d: Dictionary) -> bool:
 	if not d.has("nivel") and not d.has("reforma"):
 		return true
-	if d.tipo != "Casa" or d.feito < d.total or (d.has("nivel") and d.has("reforma")):
+	if d.feito < d.total or (d.has("nivel") and d.has("reforma")):
 		return false
 	if d.has("nivel"):
-		return MELHORIAS.has(d.nivel)
+		return MELHORIAS.has(d.nivel) and MELHORIAS[d.nivel].tipo == d.tipo
 	var r = d.reforma
-	if not r is Dictionary or not MELHORIAS.has(r.get("nivel")) or typeof(r.get("feito")) not in [TYPE_INT, TYPE_FLOAT] or not r.get("entregue") is Dictionary:
+	if not r is Dictionary or not MELHORIAS.has(r.get("nivel")) or MELHORIAS[r.nivel].tipo != d.tipo or typeof(r.get("feito")) not in [TYPE_INT, TYPE_FLOAT] or not r.get("entregue") is Dictionary:
 		return false
 	var m: Dictionary = MELHORIAS[r.nivel]
 	var pedra = r.entregue.get("pedra")
@@ -2779,7 +2796,7 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 			return
 		var falta: Label = obra.placa.get_node("FaltaMadeira")
 		falta.show()
-		falta.text = tr("REFORMA_ANDANDO") % tr("CASA_NIVEL_%s" % obra.reforma.to_upper()).to_lower() if obra.entregue == obra.custo \
+		falta.text = tr("REFORMA_ANDANDO") % nome_da_melhoria(obra.reforma).to_lower() if obra.entregue == obra.custo \
 			else tr("OBRA_CONTADOR") % [obra.entregue.madeira, obra.custo.madeira, obra.entregue.pedra, obra.custo.pedra]
 		return
 	var aviso: Label = obra.placa.get_node("FaltaMadeira")
