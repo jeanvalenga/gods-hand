@@ -281,11 +281,14 @@ func reforma(v, a) -> void:
 	c.reformar(casas[0], "popular")
 	var o: Dictionary = c.obras.back()
 	conferir(o.has("reforma") and v.rotinas.vagas_de(casas[0]) == 5 and v.rotinas.ocupacao(casas[0]) == moram, "Em reforma, segue com 5 vagas e com os moradores dentro")
+	conferir(andaimes_certos(v, 1) and o.andaime.get_parent() == v and not o.andaime.find_children("*", "CollisionObject3D", true, false), "Com andaime em volta dela, sem colisão")
+	conferir(o.andaime.get_children().all(func(p): return p.position.z < 0 or absf(p.position.x) > 1.0), "E sem poste na frente da porta")
 	c.trabalhar(o, 100.0)
 	conferir(o.feito == 0.0, "Sem material não anda")
 	o.entregue = o.custo.duplicate()
 	c.trabalhar(o, o.total)
 	conferir(o not in c.obras and v.rotinas.vagas_de(casas[0]) == 8 and c.capacidade() == cabem + 3, "Popular: 8 vagas")
+	conferir(andaimes_certos(v, 0), "Pronta, o andaime sai")
 	c.reformar(casas[0], "confortavel")
 	conferir(c.obras.is_empty(), "Um caminho por casa")
 	c.reformar(casas[1], "confortavel")
@@ -298,6 +301,7 @@ func reforma(v, a) -> void:
 	c.reformar(casas[2], "popular")
 	v.construcao.demolicao.demolir({predio = casas[2], obra = v.construcao.demolicao.obra_de(casas[2])})
 	conferir(c.obras.is_empty() and casas[2] not in c.prontos, "Demolir no meio da reforma leva a obra junto")
+	conferir(andaimes_certos(v, 0), "E o andaime também")
 	c.reformar(casas[3], "confortavel")
 	o = c.obras.back()
 	o.entregue = o.custo.duplicate()
@@ -306,6 +310,7 @@ func reforma(v, a) -> void:
 	c.trabalhar(o, 20.0)
 	var metade: Dictionary = c.demolicao.recuperavel(a_casa)
 	c.parar_reforma(o)
+	conferir(andaimes_certos(v, 0), "Cancelar tira o andaime")
 	var sem: Dictionary = c.demolicao.recuperavel(a_casa)
 	conferir([inteira.madeira - sem.madeira, inteira.pedra - sem.pedra] == [4, 6] and [metade.madeira - sem.madeira, metade.pedra - sem.pedra] == [3, 5], "Demolir devolve o material da reforma: tudo antes de começar, 3 e 5 na metade")
 
@@ -359,6 +364,12 @@ func reabrir(v):
 func reformas(v) -> Array:
 	return v.construcao.obras.filter(func(o): return o.has("reforma"))
 
+# Um andaime por reforma, no lugar e no giro da casa dela, e nenhum sobrando.
+func andaimes_certos(v, quantos: int) -> bool:
+	var na_ilha: Array = v.get_children().filter(func(n): return n.name.begins_with("Andaime") and not n.is_queued_for_deletion())
+	return na_ilha.size() == quantos and reformas(v).size() == quantos and reformas(v).all(func(o):
+		return o.andaime in na_ilha and o.andaime.global_position.is_equal_approx(o.modelo.global_position) and is_equal_approx(o.andaime.rotation.y, o.modelo.rotation.y))
+
 # Tudo que existe de madeira e pedra: guardado, no chão, nas costas e já entregue pra reforma.
 func material(v) -> Array:
 	var soma := [v.armazens.total("madeira"), v.armazens.total("pedra")]
@@ -402,6 +413,7 @@ func salvar_reforma() -> void:
 	var havia := material(v)
 	v = await reabrir(v)
 	conferir(retrato(v) == antes and material(v) == havia, "A reforma volta com o tempo e o material %s %s" % [retrato(v), material(v)])
+	conferir(andaimes_certos(v, 2), "Cada casa volta com o seu andaime")
 	for o in reformas(v):
 		v.construcao.parar_reforma(o)
 	# Agora com gente: salva com o material só reservado e depois com ele nas costas.

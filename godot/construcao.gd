@@ -312,6 +312,8 @@ func reformar(predio: Node3D, nivel: String) -> void:
 	obra.posicao_placa = vila.solo_em(obra.alvo) + Vector3.UP * 2
 	obra.placa.hide()
 	vila.add_child(obra.placa)
+	obra.andaime = Canteiro.andaime_da_reforma(predio, fichas.Casa)
+	vila.add_child(obra.andaime, true)
 	obras.append(obra)
 	conferir(obra)
 
@@ -341,6 +343,7 @@ static func nivel_valido(d: Dictionary) -> bool:
 
 func parar_reforma(obra: Dictionary) -> void:
 	obra.placa.queue_free()
+	obra.andaime.queue_free()
 	obras.erase(obra)
 
 func ponto_de_uso(predio: Node3D, uso: String) -> Node3D:
