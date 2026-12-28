@@ -716,6 +716,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ESS-17 | Ilha sem pedra solta → os pedreiros vão sozinhos pra Pedreira, a pedra chega devagar (uns 20 por dia com 4) e nunca acaba; de noite param; armazém cheio, param e ajudam nas obras | Auto OK 28/12 (pedreira_test) | Sentir o ritmo |
 | ESS-18 | Demolir a Pedreira com gente trabalhando → entregam o que levavam e seguem pedreiros. Salvar e abrir → cada um segue no posto dele, com o bloco pela metade | Auto OK 28/12 (pedreira_test) | |
 | ESS-19 | Celeiros colados dos dois lados da Pedreira → as quatro vagas continuam ocupadas | Auto OK 28/12 (pedreira_test) | |
+| ESS-20 | Rodando pelo Godot, abrir o Livro e clicar em "Teste · encher Essência" → dá pra aprender tudo; nenhum marco fica marcado por isso. No jogo exportado como versão final o botão não aparece | Auto OK 28/12 (essencia_test) | |
 
 ## Armazém nível 2 (28/12)
 
