@@ -280,7 +280,9 @@ func entregar(m) -> void:
 # Os ids do motor não sobrevivem ao save. Guardar o índice da fonte e da obra.
 func dados(m, indices: Dictionary) -> Dictionary:
 	var f: Dictionary = m.frete
-	var d := {obra=v.construcao.historico.find(m.obra),posto=m.posto,trecho=m.trecho,
+	# A reforma vai pelo índice da casa dela.
+	var obra: Dictionary = v.construcao.demolicao.obra_de(m.obra.modelo) if m.obra.has("reforma") else m.obra
+	var d := {obra=v.construcao.historico.find(obra),posto=m.posto,trecho=m.trecho,
 		caminho=m.caminho.duplicate(),alvo=m.alvo,estado=m.estado,saida=m.depois_de_sair.duplicate(true)}
 	if not f.is_empty():
 		d.tipo = f.tipo
@@ -294,6 +296,9 @@ func dados(m, indices: Dictionary) -> Dictionary:
 
 func restaurar(m, d: Dictionary, pilhas: Array) -> void:
 	m.obra = v.construcao.historico[d.obra]
+	var reforma: Dictionary = v.construcao.reforma_de(m.obra.modelo)
+	if not reforma.is_empty():
+		m.obra = reforma
 	m.posto = d.posto
 	m.trecho = d.trecho
 	m.caminho = d.caminho.duplicate()

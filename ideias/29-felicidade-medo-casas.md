@@ -57,9 +57,12 @@ Oito casas comuns são 40 camas, então o marco sai na mesma hora de hoje. "Corr
 - **Quem ganha material é quem faz chover** (+14 a 19%), porque a chuva faz nascer árvore.
 - **Obra grande:** 14 prédios de uma vez, com material sobrando, em 3,9 min no neutro e 3,5 com medo 100 (6 sementes): 10% mais rápido, perto dos 12% da vila pequena.
 - **A popular deixa de atrasar:** cresce igual às outras e usa um terço a menos de terreno. A madeira poupada é pouca, e terreno não faltou.
+- **Acompanhar no balanceamento:** o misto liderou trigo e material nos três tipos de casa (3 a 6% de trigo e 1 a 4% de material acima do bom), com só 2 sementes. Ele não pode virar a escolha óbvia (GPTÉCO, 28 dez).
 - A felicidade cai pra perto de 50 no neutro porque a comida guardada não acompanha tanta gente.
 
 **O que eu usaria:** popular em -10, medo caindo 4 por minuto, 40 camas. Nenhum outro número muda.
+
+**Revisão do GPTÉCO até a439db6:** equilíbrio aprovado sem mudar número. Corrigido no ramo: a reforma pela metade agora vai no save com tempo, material entregue e fretes; demolir a casa devolve o material da reforma em andamento; o piso de 40% de ritmo vale depois da felicidade e do medo; tradução reimportada.
 
 ## Números da primeira rodada (medo caindo 5 por minuto)
 

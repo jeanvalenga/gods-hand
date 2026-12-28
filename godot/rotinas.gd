@@ -2786,15 +2786,16 @@ func velocidade_alvo(estado: String, piso: String) -> float:
 # colhendo ou entregando não perde nada: é ele quem tira a vila da fome. O livre que traz os 4 de socorro também não.
 var ritmo_da_vila := 1.0
 # 4E: o cansaço da própria pessoa (sono.gd) vale pra todos. 4F: a idade também. Os três juntos nunca passam de 40%.
-func folego(m: Morador) -> float:
+# Felicidade e medo (animo.gd) entram no `animo` e também não furam o piso.
+func folego(m: Morador, animo: float = vila.animo.ritmo) -> float:
 	var proprio := m.vigor * Velhice.RITMO if m.idoso else m.vigor
 	if ritmo_da_vila >= 1.0 or m.socorro or (m.oficio == Oficios.AGRICULTOR and (m.campo != null or m.trigo > 0 or (m.saldo != null and m.saldo.tipo == "trigo"))):
-		return proprio * vila.animo.ritmo
-	return maxf(Sono.PISO, ritmo_da_vila * proprio) * vila.animo.ritmo
+		return proprio * animo
+	return maxf(Sono.PISO, ritmo_da_vila * proprio * animo)
 
 # Erguendo (a obra, não o caminho até ela), o bônus é o da obra no lugar do comum.
 func folego_na_obra(m: Morador) -> float:
-	return folego(m) / vila.animo.ritmo * vila.animo.ritmo_da_obra
+	return folego(m, vila.animo.ritmo_da_obra)
 
 # Ir rezar usa o ritmo normal, sem bônus próprio (Jean, 21 dez: antes passava do limite da corrida na rua).
 func velocidade_base(estado: String, piso: String) -> float:

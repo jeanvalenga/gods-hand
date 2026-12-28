@@ -305,6 +305,30 @@ func reformar(predio: Node3D, nivel: String) -> void:
 	obras.append(obra)
 	conferir(obra)
 
+# Vazio se a casa não está em reforma.
+func reforma_de(predio: Node3D) -> Dictionary:
+	for o in obras:
+		if o.modelo == predio and o.has("reforma"):
+			return o
+	return {}
+
+# O nível pronto e a reforma pela metade que o save guarda na casa: só um dos dois, e só em casa pronta.
+static func nivel_valido(d: Dictionary) -> bool:
+	if not d.has("nivel") and not d.has("reforma"):
+		return true
+	if d.tipo != "Casa" or d.feito < d.total or (d.has("nivel") and d.has("reforma")):
+		return false
+	if d.has("nivel"):
+		return MELHORIAS.has(d.nivel)
+	var r = d.reforma
+	if not r is Dictionary or not MELHORIAS.has(r.get("nivel")) or typeof(r.get("feito")) not in [TYPE_INT, TYPE_FLOAT] or not r.get("entregue") is Dictionary:
+		return false
+	var m: Dictionary = MELHORIAS[r.nivel]
+	var pedra = r.entregue.get("pedra")
+	var madeira = r.entregue.get("madeira")
+	return is_finite(r.feito) and r.feito >= 0 and r.feito < m.trabalho and madeira is int and pedra is int \
+		and madeira >= 0 and madeira <= m.custo.x and pedra >= 0 and pedra <= m.custo.y
+
 func parar_reforma(obra: Dictionary) -> void:
 	obra.placa.queue_free()
 	obras.erase(obra)
@@ -2934,6 +2958,12 @@ func restaurar(d: Dictionary) -> void:
 		trabalhar(obra, d.feito, true)
 		if d.has("nivel"):
 			obra.modelo.set_meta("nivel", d.nivel)
+		elif d.has("reforma"):
+			reformar(obra.modelo, d.reforma.nivel)
+			var reforma := reforma_de(obra.modelo)
+			reforma.entregue = d.reforma.entregue.duplicate()
+			reforma.feito = d.reforma.feito
+			conferir(reforma)
 		# 4B.1: o que ela deu ao alinhamento, pro martelo desfazer.
 		if obra not in obras:
 			obra.alinhou = d.get("alinhou", 0)

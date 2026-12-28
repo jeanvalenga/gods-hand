@@ -428,6 +428,11 @@ func recuperavel(a: Dictionary) -> Dictionary:
 	if a.predio in v.armazens.locais:
 		for tipo in volta:
 			volta[tipo] += v.armazens.saldo(a.predio, tipo).quantidade
+	# E o que já chegou pra uma reforma, pela mesma conta da obra pela metade.
+	var reforma: Dictionary = c.reforma_de(a.predio)
+	if not reforma.is_empty():
+		for tipo in volta:
+			volta[tipo] += Canteiro.restante(reforma, tipo) + floori(Canteiro.consumido(reforma, tipo) * VOLTA_OBRA)
 	return volta
 
 # Quem mora na casa: quantos ganham outra vaga e quantos ficam sem casa.

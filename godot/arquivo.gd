@@ -93,6 +93,10 @@ static func capturar(v) -> Dictionary:
 			d.campo = v.campos.dados(v.campos.de(o.modelo))
 		if o.modelo.has_meta("nivel"):
 			d.nivel = o.modelo.get_meta("nivel")
+		# A reforma vai junto da casa: ela não tem lugar próprio no histórico.
+		var reforma: Dictionary = v.construcao.reforma_de(o.modelo)
+		if not reforma.is_empty():
+			d.reforma = {nivel=reforma.reforma, feito=reforma.feito, entregue=reforma.entregue.duplicate()}
 		if o.has("base"):
 			d.base = o.base.duplicate()
 		cidade.obras.append(d)
@@ -136,7 +140,7 @@ static func capturar(v) -> Dictionary:
 			var i := obra_do_campo(v, m.campo_preferido)
 			if i >= 0:
 				cidade.pessoas.back().campo_preferido = i
-		if not m.obra.has("reforma") and (not m.frete.is_empty() or (m.trecho >= 0 and m.madeira > 0 and not m.obra.is_empty())):
+		if not m.frete.is_empty() or (m.trecho >= 0 and m.madeira > 0 and not m.obra.is_empty()):
 			cidade.pessoas.back().frete = v.suprimentos.dados(m,indices)
 			# Remover a chave transitória. A viagem recria a reserva com o novo id.
 			if not m.frete.is_empty() and not m.frete.retirado and m.frete.n in v.armazens.locais:
@@ -478,6 +482,8 @@ static func ler(caminho: String) -> Dictionary:
 				for tipo in ["madeira","pedra"]:
 					if not obra.entregue is Dictionary or not obra.entregue.get(tipo) is int or obra.entregue[tipo]<0:
 						return {}
+			if not preload("res://construcao.gd").nivel_valido(obra):
+				return {}
 			if obra.has("alinhou") and not obra.alinhou is int:
 				return {}
 			if obra.has("armazem"):

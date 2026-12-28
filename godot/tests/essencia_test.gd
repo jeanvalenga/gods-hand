@@ -113,7 +113,7 @@ func testar_marcos() -> void:
 	andar(v, 3.0)
 	conferir(v.deus.essencia == 0 and e.cumpridos() == ["predio"] and v.rotinas.linha_do_deus.get_node("Essencia").text.contains("0"), "Partida nova: zero, sem vir por tempo")
 	# Das sete casas da vila pronta ficam três: o marco pede 40 camas, oito casas de 5.
-	conferir(e.CAMAS == 40 and "40" in e.nome("casas"), "O marco pede 40 camas")
+	conferir(e.CAMAS == 40 and e.nome("casas") == "Camas pra 40 moradores", "O marco pede 40 camas")
 	for o in v.construcao.historico.filter(func(o): return o.tipo == "Casa").slice(3):
 		demolir(v, o)
 	# Campo não é prédio, estrada não é nada.

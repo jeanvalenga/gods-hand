@@ -42,6 +42,7 @@ func executar() -> void:
 	await pedra(v, a)
 	reforma(v, a)
 	await salvar(v, a)
+	await salvar_reforma()
 	if falhas == 0:
 		print("TUDO OK")
 	quit(mini(falhas, 1))
@@ -62,6 +63,17 @@ func efeitos(v, a) -> void:
 	conferir(perto(a.ritmo, 1.10) and perto(a.ritmo_da_obra, 1.20) and perto(a.ritmo_da_fe, 1.15), "Com medo: 10% de trabalho, 20% de obra e 15% de fé")
 	var m = v.rotinas.moradores[0]
 	conferir(perto(v.rotinas.folego_na_obra(m) / v.rotinas.folego(m), 1.2 / 1.1), "Quem constrói recebe só os 20%")
+	# Fome, sono e felicidade juntos não furam os 40%.
+	var da_vila: float = v.rotinas.ritmo_da_vila
+	var oficio: String = m.oficio
+	m.oficio = "construtor"
+	v.rotinas.ritmo_da_vila = 0.4
+	por(a, 0, 0)
+	conferir(perto(v.rotinas.folego(m), 0.4) and perto(v.rotinas.folego_na_obra(m), 0.4), "Infeliz e com fome: para nos 40%%, andando e na obra (%.4f)" % v.rotinas.folego(m))
+	por(a, 100, 100)
+	conferir(v.rotinas.folego_na_obra(m) > 0.4, "O bônus ainda ajuda quem está no piso")
+	v.rotinas.ritmo_da_vila = da_vila
+	m.oficio = oficio
 	por(a, 100, 100)
 	conferir(perto(a.ritmo_da_fe, 1.15), "A fé dos dois não se soma")
 	a.bem = 80.0
@@ -185,6 +197,16 @@ func reforma(v, a) -> void:
 	c.reformar(casas[2], "popular")
 	v.construcao.demolicao.demolir({predio = casas[2], obra = v.construcao.demolicao.obra_de(casas[2])})
 	conferir(c.obras.is_empty() and casas[2] not in c.prontos, "Demolir no meio da reforma leva a obra junto")
+	c.reformar(casas[3], "confortavel")
+	o = c.obras.back()
+	o.entregue = o.custo.duplicate()
+	var a_casa := {predio = casas[3], obra = c.demolicao.obra_de(casas[3])}
+	var inteira: Dictionary = c.demolicao.recuperavel(a_casa)
+	c.trabalhar(o, 20.0)
+	var metade: Dictionary = c.demolicao.recuperavel(a_casa)
+	c.parar_reforma(o)
+	var sem: Dictionary = c.demolicao.recuperavel(a_casa)
+	conferir([inteira.madeira - sem.madeira, inteira.pedra - sem.pedra] == [4, 6] and [metade.madeira - sem.madeira, metade.pedra - sem.pedra] == [3, 5], "Demolir devolve o material da reforma: tudo antes de começar, 3 e 5 na metade")
 
 func salvar(v, a) -> void:
 	por(a, 40, 33)
@@ -210,4 +232,102 @@ func salvar(v, a) -> void:
 	conferir(niveis.count("popular") == 1 and niveis.count("confortavel") == 1, "As casas melhoradas voltam %s" % [niveis])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
 	w.queue_free()
+	await process_frame
+
+# Fecha a ilha e abre de novo pelo arquivo, como o jogo.
+func reabrir(v):
+	var caminho := "user://animo_reforma.save"
+	conferir(Arquivo.gravar(caminho, Arquivo.capturar(v)), "Grava")
+	v.queue_free()
+	await process_frame
+	var dados := Arquivo.ler(caminho)
+	conferir(not dados.is_empty(), "E o save abre")
+	var w = load("res://avora.tscn").instantiate()
+	w.praca_salva = Arquivo.praca_de(dados)
+	root.add_child(w)
+	w.set_physics_process(false)
+	w.som.button_pressed = true
+	await physics_frame
+	await physics_frame
+	w.rotinas.preparar_mapa()
+	conferir(Arquivo.restaurar(w, dados), "A ilha volta")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
+	return w
+
+func reformas(v) -> Array:
+	return v.construcao.obras.filter(func(o): return o.has("reforma"))
+
+# Tudo que existe de madeira e pedra: guardado, no chão, nas costas e já entregue pra reforma.
+func material(v) -> Array:
+	var soma := [v.armazens.total("madeira"), v.armazens.total("pedra")]
+	for s in v.lenha.pilhas.values():
+		if s.tipo != "trigo":
+			soma[int(s.tipo == "pedra")] += s.quantidade
+	for m in v.rotinas.moradores:
+		if m.frete.get("retirado", false):
+			soma[int(m.frete.tipo == "pedra")] += m.frete.qtd
+		soma[int(m.material == "pedra")] += m.madeira
+	for o in reformas(v):
+		soma[0] += o.entregue.madeira
+		soma[1] += o.entregue.pedra
+	return soma
+
+func reservado(v) -> int:
+	return v.armazens.saldo(Pronta.armazem(v), "madeira").reservado + v.armazens.saldo(Pronta.armazem(v), "pedra").reservado
+
+func retrato(v) -> Array:
+	var casas: Array = v.construcao.casas_em_ordem()
+	return reformas(v).map(func(o): return [casas.find(o.modelo), o.reforma, snappedf(o.feito, 0.01), o.entregue])
+
+func fretes(v, retirado: bool) -> Array:
+	return v.rotinas.moradores.filter(func(m): return m.obra.has("reforma") and not m.frete.is_empty() and m.frete.retirado == retirado) \
+		.map(func(m): return [m.frete.tipo, m.frete.qtd, v.construcao.casas_em_ordem().find(m.obra.modelo)])
+
+func salvar_reforma() -> void:
+	var v = await ilha()
+	v.mata.frutas.clear()
+	Pronta.guardar(v, 30, 30)
+	for m in v.rotinas.moradores:
+		v.oficios.dar(m, "construtor" if v.rotinas.moradores.find(m) < 6 else "")
+	# Aos 20 de 40 s, com tudo entregue (o caso do GPTÉCO), e outra com parte do material.
+	var casas: Array = v.construcao.casas_em_ordem()
+	v.construcao.reformar(casas[0], "confortavel")
+	v.construcao.obras.back().entregue = {madeira = 4, pedra = 6}
+	v.construcao.trabalhar(v.construcao.obras.back(), 20.0)
+	v.construcao.reformar(casas[1], "popular")
+	v.construcao.obras.back().entregue = {madeira = 1, pedra = 0}
+	var antes := retrato(v)
+	var havia := material(v)
+	v = await reabrir(v)
+	conferir(retrato(v) == antes and material(v) == havia, "A reforma volta com o tempo e o material %s %s" % [retrato(v), material(v)])
+	for o in reformas(v):
+		v.construcao.parar_reforma(o)
+	# Agora com gente: salva com o material só reservado e depois com ele nas costas.
+	v.mata.frutas.clear()
+	v.construcao.reformar(v.construcao.casas_em_ordem()[2], "confortavel")
+	for retirado in [false, true]:
+		var passos := 0
+		while fretes(v, retirado).is_empty() and passos < 3000:
+			v._physics_process(0.1)
+			passos += 1
+		antes = [retrato(v), fretes(v, false), fretes(v, true), reservado(v)]
+		havia = material(v)
+		conferir(not fretes(v, retirado).is_empty(), "Construtor com o material %s" % ("nas costas" if retirado else "reservado"))
+		v = await reabrir(v)
+		v.mata.frutas.clear()
+		conferir([retrato(v), fretes(v, false), fretes(v, true), reservado(v)] == antes and material(v) == havia, "Salvar assim não perde nem dobra nada %s %s" % [antes, havia])
+	var passos := 0
+	while not reformas(v).is_empty() and passos < 6000:
+		v._physics_process(0.1)
+		passos += 1
+	conferir(v.construcao.casas_em_ordem()[2].get_meta("nivel", "") == "confortavel", "E os construtores terminam a reforma (%d s)" % (passos / 10))
+	# Save estragado não abre.
+	var boa := {tipo = "Casa", feito = 9.0, total = 9.0, reforma = {nivel = "popular", feito = 3.0, entregue = {madeira = 4, pedra = 0}}}
+	var C = preload("res://construcao.gd")
+	var ruins := [{nivel = "palacio"}, {feito = 30.0}, {feito = NAN}, {entregue = {madeira = 5, pedra = 0}}, {entregue = {madeira = 1}}].map(func(troca):
+		var d := boa.duplicate(true)
+		d.reforma.merge(troca, true)
+		return d)
+	conferir(C.nivel_valido(boa) and ruins.all(func(d): return not C.nivel_valido(d)) and not C.nivel_valido({tipo = "Templo", feito = 1, total = 1, nivel = "popular"}), "Reforma estragada no save é recusada")
+	v.queue_free()
 	await process_frame
