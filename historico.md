@@ -2,6 +2,15 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Cursor junto com a mão (28 dez)
+
+- **Relato do Jean (foto):** com a mão em cima da árvore da praça, a mãozinha dourada aparecia junto.
+- **Causa:** a mão sobe por cima do que tem embaixo e, na tela, se afasta do mouse. A regra media essa distância e achava que ela estava parada em outro lugar. A conferência de "tapada" usava caixas e um elipsoide no lugar do desenho.
+- **Antes e depois** (`ponteiro_test`, 48 câmeras por objeto): mão à vista com o cursor junto em 385 de 2.154 casos; agora em nenhum. Mão tapada sem cursor: 2 casos antes, nenhum agora. Passando pela beira, no máximo 3 trocas por passada, nunca seguidas.
+- **Na imagem** (66 câmeras sorteadas, contando os pontos da mão no render): nunca sem mão e sem cursor. Em 3 os dois aparecem, com a mão saindo pela borda ou atrás das caixas do alto, de propósito.
+- **Ícones dos desejos** (relato do Jean no mesmo dia): sem o cursor não dava pra saber se o mouse estava neles. Com o mouse em cima do ícone, medido na tela, o cursor aparece (621 casos, nenhum sem). A dica não abre em 155 deles: 99 com céu ou mar atrás, 56 com árvore, pedra ou aldeão. Está nas sugestões do backlog.
+- **Custo** (300 moradores, na nuvem): 0,6 ms por conferência, 10 por segundo; era 0,15. O preparo dos desenhos soma 0,25 s à abertura do jogo, uma vez.
+
 ## Creche (28 dez)
 
 Jogador automático (`animo_sim`), partida nova, deus bom com casa confortável, 160 min. Ele aprende a creche assim que tem 15 de Essência (aos 9 min) e ergue uma onde houver 3 crianças ou mais sem vaga por perto. Média de 3 sementes (17, 42 e 93); a vitória é de 9.

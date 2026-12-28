@@ -90,6 +90,18 @@ func montar(vila: Node3D) -> void:
 		n.visibility_range_begin = 0.0
 		n.visibility_range_end = 0.0
 	add_child(arvore)
+	# O cursor pergunta o que tapa a mão pelos triângulos: a busca de cada desenho fica pronta aqui, e não na primeira vez
+	# que a mão passa por ele (o templo leva uns 20 ms).
+	var ponteiro := preload("res://ponteiro.gd")
+	ponteiro.preparar(arvore)
+	ponteiro.preparar(vila.tutu.corpo)
+	for ficha in c.fichas.values():
+		var modelo: Node3D = ficha.criar_modelo.call()
+		ponteiro.preparar(modelo)
+		modelo.free()
+	for nome in construcoes.MELHORADOS:
+		for malha in construcoes.malhas(nome).values():
+			malha.generate_triangle_mesh()
 	guardados = materiais
 
 func _process(_dt: float) -> void:

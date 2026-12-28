@@ -412,6 +412,7 @@ Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, 
 
 ### Sugestões aguardando aprovação do Jean
 
+- [ ] **Ler o desejo pelo ícone, de qualquer lado** (relato do Jean, 28 dez, falta o ok) · A dica depende do ponto do chão embaixo do mouse: não abre com céu ou mar atrás do ícone, nem com árvore, pedra ou aldeão atrás dele (155 de 621 casos na `ponteiro_test`). Sugestão: com o mouse em cima do ícone na tela (`desejos.no_mouse` já mede), vale o desejo e ele passa na frente do que estiver atrás.
 - [ ] **Avisar quando a mata está no fim** (Claude, 27 dez) · Sem nenhuma adulta, só a chuva traz árvore de volta, e nada na tela conta isso. Sugestão: uma frase do Lume quando sobrarem umas 5 adultas.
 - [ ] **Sair de casa um por vez** (Claude, 27 dez) · Quando amanhece, os 5 da casa saem pela porta no mesmo instante e ficam um dentro do outro por menos de 1 s (com 3 já acontecia, com 5 é o dobro). Dormindo não: quem está em casa fica escondido. Sugestão: cada um espera uns 0,7 s pelo da frente (`rotinas.atravessar_porta`).
 - [ ] **Desistir de uma troca de piso** (Claude, 27 dez) · Hoje um clique manda trocar a estrada inteira e só o martelo desfaz, tirando a rua junto. Sugestão: outro clique com o ladrilho, mais tarde, cancela enquanto nenhum trecho recebeu pedra.

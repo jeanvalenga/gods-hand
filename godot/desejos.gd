@@ -579,11 +579,7 @@ func apontado(chao: Variant) -> Variant:
 	for nome in TODOS:
 		if lista[nome].tamanho < 0.5:
 			continue
-		var alvos := [[no.to_global(Modelo.PONTOS[Modelo.DESEJOS[nome]] + Vector3.DOWN * 0.95), 0.80]]
-		var icone: Node3D = no.get_node("Icone" + nome.capitalize())
-		if icone.visible:
-			alvos.append([icone.global_position, 0.75 * clampf(olho.distance_to(icone.global_position) / 26.0, 0.75, 2.6)])
-		for a in alvos:
+		for a in alvos_de(nome):
 			# A medalha fica acima da copa, longe do chão: a linha segue depois do ponto apontado.
 			var perto := Geometry3D.get_closest_point_to_segment(a[0], olho, chao)
 			var d: float = perto.distance_to(a[0]) / a[1]
@@ -599,6 +595,29 @@ func apontado(chao: Variant) -> Variant:
 		if caixa.intersects_segment(local * olho, local * chao) != null:
 			return "arvore"
 	return null
+
+# Onde o desejo se mostra, [centro, raio]: o enfeite pendurado e, de cima ou de longe, a medalha.
+func alvos_de(nome: String) -> Array:
+	var alvos := [[no.to_global(Modelo.PONTOS[Modelo.DESEJOS[nome]] + Vector3.DOWN * 0.95), 0.80]]
+	var icone: Node3D = no.get_node("Icone" + nome.capitalize())
+	if icone.visible:
+		alvos.append([icone.global_position, 0.75 * clampf(v.camera.global_position.distance_to(icone.global_position) / 26.0, 0.75, 2.6)])
+	return alvos
+
+# O mouse está em cima do desenho de um desejo, medido na tela? Vale a medalha; sem ela, o enfeite.
+func no_mouse(cursor: Vector2) -> bool:
+	if not colocada:
+		return false
+	for nome in TODOS:
+		if lista[nome].tamanho < 0.5:
+			continue
+		var a: Array = alvos_de(nome).back()
+		if v.camera.is_position_behind(a[0]):
+			continue
+		var centro: Vector2 = v.camera.unproject_position(a[0])
+		if centro.distance_to(cursor) <= centro.distance_to(v.camera.unproject_position(a[0] + v.camera.global_basis.x * a[1] * 1.15)):
+			return true
+	return false
 
 # A copa ou o tronco entre a câmera e o ponto do chão. A copa é um ovo, não a caixa de `apontado`: as quinas são ar.
 func na_frente(chao: Vector3) -> bool:

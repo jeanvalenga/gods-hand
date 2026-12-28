@@ -359,6 +359,8 @@ Cada um foi reproduzido antes de corrigir.
 | CUR-04 | Câmera baixa, mouse na parede de uma casa → se a mão ficar atrás dela, a mãozinha dourada aparece; o mesmo com a mão atrás do Tutu | Auto OK 27/12 (ponteiro_test) | |
 | CUR-05 | Alt-tab, sair da janela e voltar, começo da ilha com a semente → sempre tem mão ou cursor na tela | Não conferido | Foco e janela: Auto OK (ponteiro_test) |
 | CUR-06 | Opções → Jogo → "Mostrar a setinha do mouse" → a setinha do sistema volta e fica sempre; desligar → volta ao normal; continua valendo ao reabrir | Auto OK 27/12 (ponteiro_test) | |
+| CUR-07 | Passar a mão por cima da árvore da praça, de árvore, casa, armazém, obra, pedra e Tutu, de cima e de lado → só a mão, sem a mãozinha dourada junto e sem piscar | Auto OK 28/12 (ponteiro_test) | Se a mão sair pela borda da tela ou ficar atrás das caixas do alto, a mãozinha volta |
+| CUR-08 | Mouse em cima do ícone de um desejo na Árvore, de cima e de lado → a mãozinha dourada aparece ali; saiu do ícone, só a mão | Auto OK 28/12 (ponteiro_test) | A dica ainda não abre com céu, mar, árvore, pedra ou gente atrás do ícone (backlog) |
 
 ## Mata, mudas e frutas (27/12)
 
