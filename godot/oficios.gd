@@ -2,7 +2,7 @@ extends RefCounted
 
 # Fase 4 · Rodada 4A (desenho aprovado pelo Jean em 23 dez, ideia 22): o ofício de cada aldeão.
 # Agricultor, lenhador, construtor e pedreiro (Jean, 26 dez); quem ainda não tem ofício é livre. O jogador dá o ofício
-# soltando o aldeão, com a mão parada, no campo, numa árvore, na obra ou numa pedra. Desde a 4B.1 (Jean, 23 dez) quem
+# soltando o aldeão, com a mão parada, no campo, numa árvore, na obra, numa pedra ou na pedreira. Desde a 4B.1 (Jean, 23 dez) quem
 # tem ofício não volta a livre: soltar em outro lugar troca, sem aviso nem custo. Arremessar nunca muda ofício.
 # O ofício é da vila, não do prédio: o agricultor prefere o campo onde foi solto e atende os outros.
 # Quem faz o quê fica em rotinas.distribuir.
@@ -68,11 +68,12 @@ func conhecido(oficio: String) -> bool:
 
 # --- Dar e tirar -----------------------------------------------------------------------------------
 
-func dar(m, oficio: String, campo = null) -> void:
+func dar(m, oficio: String, campo = null, pedreira = null) -> void:
 	if not pode(m, oficio):
 		return
 	m.campo_preferido = campo if oficio == AGRICULTOR else null
 	m.obra_pedida = {}
+	m.pedreira = pedreira if oficio == PEDREIRO else null
 	if m.oficio == oficio:
 		return
 	m.oficio = oficio
@@ -80,6 +81,9 @@ func dar(m, oficio: String, campo = null) -> void:
 	m.estilo = CHAPEU[oficio]
 	# Só agricultor planta: larga o campo na hora. Quem já leva trigo, madeira ou pedra termina a entrega.
 	if m.campo and oficio != AGRICULTOR and not m.socorro and m.trigo == 0 and m.estado in ["lavoura", "lavrar"]:
+		m.esperar()
+	# Só pedreiro trabalha na pedreira: quem já tem pedra nas costas entrega.
+	if oficio != PEDREIRO and m.fonte in v.pedreiras.locais:
 		m.esperar()
 	# O reprodutor larga o serviço na hora; com carga, termina a entrega.
 	if oficio == REPRODUTOR and m.carga == 0 and m.madeira == 0 and m.trigo == 0 and not m.frete.get("retirado", false) and (m.fonte or m.campo or not m.obra.is_empty()):
@@ -152,6 +156,11 @@ func lugar_de(chao: Variant, quem = null) -> Dictionary:
 			if d < perto:
 				perto = d
 				melhor = {oficio = oficio}
+	if conhecido(PEDREIRO) and perto > 0.0:
+		var p: Dictionary = v.pedreiras.perto_de(chao, FOLGA_DA_OBRA)
+		if not p.is_empty() and p.d < perto:
+			perto = p.d
+			melhor = {oficio = PEDREIRO, pedreira = p.no}
 	if melhor.is_empty() and quem != null and conhecido(REPRODUTOR):
 		var pessoa = pessoa_em(chao, quem)
 		if pessoa != null:
@@ -242,7 +251,7 @@ func soltar(corpo: Node3D, chao: Variant) -> void:
 	if m == null or m.crianca or lugar.is_empty() or not pode(m, lugar.oficio):
 		return
 	var mudou: bool = m.oficio != lugar.oficio
-	dar(m, lugar.oficio, lugar.get("campo"))
+	dar(m, lugar.oficio, lugar.get("campo"), lugar.get("pedreira"))
 	if lugar.has("pessoa") and m.par == null and v.familias.impedimento(m, lugar.pessoa) == "":
 		v.familias.formar(m, lugar.pessoa)
 		mudou = true

@@ -237,9 +237,9 @@ func testar_recados() -> void:
 	andar(v, e.RECADO_POR + 0.3)
 	conferir(not v.livro.recado.visible, "E some")
 	e.ganhar(["gente_20", "gente_25", "gente_30"])
-	conferir(e.recados[0] == tr("ESSENCIA_VARIOS") % [3, 40] and e.recados.slice(1) == [tr("ESSENCIA_JA_DA") % tr(CASA), tr("ESSENCIA_JA_DA") % tr("Estrada de ladrilho")], "Vários juntos num recado só, e o aviso de que já dá pra aprender")
+	conferir(e.recados[0] == tr("ESSENCIA_VARIOS") % [3, 40] and e.recados.slice(1) == [CASA, "Estrada de ladrilho", "Pedreira"].map(func(x): return tr("ESSENCIA_JA_DA") % tr(x)), "Vários juntos num recado só, e o aviso de que já dá pra aprender")
 	e.ganhar(["colheita"])
-	conferir(e.recados.size() == 4, "O aviso de aprender não se repete")
+	conferir(e.recados.size() == 5, "O aviso de aprender não se repete")
 	await fim(v)
 	# Ilha que ainda não ensinou.
 	v = await ilha(25)
@@ -291,6 +291,9 @@ func testar_livro() -> void:
 	v.construcao.catalogo.abrir()
 	l.abrir()
 	conferir(l.aberto() and not catalogo.aberto(), "Abrir o Livro fecha o menu de construções")
+	await process_frame
+	await process_frame
+	conferir(l.cartoes.values().all(func(c): return v.get_viewport().get_visible_rect().encloses(c.botao.get_global_rect())), "Todos os botões de aprender cabem na tela (livro com %d de altura)" % l.capa.size.y)
 	# Comprar.
 	var b: Button = l.cartoes[SABER].botao
 	v.deus.essencia = 39
@@ -303,7 +306,7 @@ func testar_livro() -> void:
 	conferir(v.essencia.sabe(SABER) and v.deus.essencia == 5 and b.disabled and b.text == tr("LIVRO_APRENDIDO"), "Aprender gasta 40 e marca como aprendido")
 	b.pressed.emit()
 	conferir(v.deus.essencia == 5 and v.deus.conhecimentos == [SABER], "Não cobra duas vezes")
-	conferir(l.linhas.keys() == Essencia.MARCOS.keys() and l.cartoes.keys() == [SABER, "ladrilho"], "Só o que existe: os nove marcos, a Casa de Ofícios e o ladrilho")
+	conferir(l.linhas.keys() == Essencia.MARCOS.keys() and l.cartoes.keys() == [SABER, "ladrilho", "pedreira"], "Só o que existe: os nove marcos, a Casa de Ofícios, o ladrilho e a Pedreira")
 	l.fechar()
 	conferir(CASA in catalogo.itens() and catalogo.aba_de(CASA) == "Vila" and v.construcao.preco_base(CASA) == Vector2i(14, 8), "Aprendida, entra na aba Vila por 14 e 8")
 	await fim(v)

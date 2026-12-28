@@ -14,6 +14,8 @@ class Morador:
 	# 4A: "" (livre), "agricultor", "lenhador", "construtor", "pedreiro" ou "reprodutor" (oficios.gd). `tipo` é só o material da tarefa atual.
 	var oficio := ""
 	var campo_preferido: RefCounted
+	# Pedreira onde o pedreiro foi solto (pedreiras.gd).
+	var pedreira: Node3D
 	# 4B (familias.gd): data de nascimento no tempo da simulação; criança não trabalha. `filho`: cresceu na casa onde
 	# mora e se muda quando houver outra. `tamanho` é o do corpo em relação ao adulto.
 	var mulher := false
@@ -185,6 +187,7 @@ class Morador:
 	var lado_alvo := 0.0
 	var lugar_da_reza := 0
 	var conversa_com: Morador
+	var golpe_antes := 0.0
 	var desvio := Transform3D.IDENTITY
 
 	func animar(nome: String, ritmo := 1.0) -> void:
@@ -1675,7 +1678,7 @@ func distribuir() -> void:
 		elif m.tipo == "fruta" and m.fonte:
 			ocupadas[m.fonte] = true
 		elif m.fonte:
-			espaco_pedra -= CARGA_DE_PEDRA
+			espaco_pedra -= vila.pedreiras.CARGA if m.fonte in vila.pedreiras.locais else CARGA_DE_PEDRA
 		elif m.carga > 0 and vila.armazens.locais.is_empty():
 			# Com armazém, quem já vem com a pedra tem vaga reservada nele. No monte da vila não há reserva.
 			espaco_pedra -= m.carga
@@ -1937,10 +1940,13 @@ func ir_a_fonte(gente: Array[Morador], fontes: Array[Node3D], voltas: Dictionary
 		falta_tentar = true
 	return [escolhido, alvo]
 
-# O serviço do pedreiro (Jean, 26 dez): a pedra em pilha primeiro, depois as pedras soltas da ilha.
+# O serviço do pedreiro (Jean, 26 dez): a pedra em pilha primeiro, depois a pedreira de quem foi solto nela, as pedras
+# soltas da ilha e as vagas que sobram nas pedreiras.
 func quebrar_pedra(gente: Array[Morador]) -> void:
 	recolher_pilhas(gente, "pedra")
+	vila.pedreiras.convocar(gente, false)
 	buscar_pedra(gente)
+	vila.pedreiras.convocar(gente, true)
 
 # O livre só busca pedra quando falta pedreiro: a vila não tem nenhum, ou os que tem não dão conta do que as obras ainda
 # esperam e da reserva. Sem a reserva, dar o ofício ao primeiro deixaria a vila com menos pedra do que antes.
@@ -2017,7 +2023,7 @@ func ir(m: Morador, local: Vector3, estado: String, minimo := 0.0) -> bool:
 	return true
 
 func calcular_rota(origem: Vector3, local: Vector3, estado: String, minimo: float) -> PackedVector2Array:
-	var a := perto(plano(origem))
+	var a := perto(plano(vila.pedreiras.origem(origem)))
 	var b := perto(plano(local), minimo)
 	if estado == "buscar" and Vector2(b).distance_to(plano(local)) > 2.5:
 		return PackedVector2Array()
@@ -2189,7 +2195,9 @@ func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estad
 	# Em cidade grande, só quem está à vista da câmera ganha a rota suavizada (custo de CPU).
 	var visivel := moradores.size() <= MINIMO_PARA_ESPACAR or m.corpo.position.distance_squared_to(vila.camera.position) < 60.0 * 60.0
 	if estado not in ["em_chamas"] and visivel:
-		caminho = suavizar(caminho, p, emergencia if estado == "fugir" else mapa)
+		caminho = suavizar(caminho, plano(vila.pedreiras.origem(m.corpo.position)), emergencia if estado == "fugir" else mapa)
+	if not caminho.is_empty():
+		caminho = vila.pedreiras.sair_do_patio(m.corpo.position) + caminho
 	# Meia-volta: se a rota começa para trás, gira no lugar com passinhos antes de andar.
 	if not caminho.is_empty() and p.distance_to(caminho[0]) > 0.3 and estado not in ["fugir", "em_chamas"]:
 		var rumo := p.direction_to(caminho[0])
@@ -2770,7 +2778,7 @@ func expirou(m: Morador, dt: float) -> bool:
 		m.sem_progresso += dt * folego(m)
 	# Uma curva muito fechada pode fazer o alvo voltar ao próprio aldeão.
 	# Refazer uma vez até o destino já reservado, sem renovar o prazo.
-	if m.sem_progresso >= 1.5 and not m.retomando and not m.caminho.is_empty() and m.estado not in ["entrar", "sair"]:
+	if m.sem_progresso >= 1.5 and not m.retomando and not m.caminho.is_empty() and m.estado not in ["entrar", "sair", "encostar"] and vila.pedreiras.dentro(m.corpo.position) == null:
 		m.retomando = true
 		var fim := Vector2i(m.caminho[-1].round())
 		var de := perto(plano(m.corpo.position))
@@ -2931,6 +2939,10 @@ func andar(m: Morador, dt: float) -> void:
 				Gestos.trabalhar(m, 0.0, folego(m))
 			else:
 				m.animar("Man_Idle")
+		"buscar" when m.fonte in vila.pedreiras.locais:
+			vila.pedreiras.encostar(m)
+		"encostar":
+			vila.pedreiras.comecar(m)
 		"buscar":
 			m.estado = "trabalhar"
 			m.tempo = 2
@@ -3154,7 +3166,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		return
 	if m.estado == "suspenso":
 		m.esperar()
-	if m.fonte and (m.fonte == vila.tutu.carga or m.fonte == vila.segurado or m.fonte in vila.voos or m.fonte.position != m.depois_de_sair.get("alvo", m.alvo)):
+	if m.fonte and (m.fonte == vila.tutu.carga or m.fonte == vila.segurado or m.fonte in vila.voos or (m.fonte not in vila.pedreiras.locais and m.fonte.position != m.depois_de_sair.get("alvo", m.alvo))):
 		m.esperar()
 	# O jogador ou o Tutu podem lotar o depósito durante o trajeto.
 	if m.meta_corte > 0 and vila.lenha.cheia():
@@ -3236,6 +3248,11 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		var ritmo := folego(m)
 		m.tempo -= dt * ritmo
 		Gestos.trabalhar(m, dt, ritmo)
+		if m.fonte in vila.pedreiras.locais:
+			vila.pedreiras.bater(m, distancia2)
+			# O bloco da pedreira demora: anoiteceu, larga na hora, como a obra.
+			if noite:
+				m.tempo = 0.0
 	else:
 		m.tempo -= dt
 		if m.armado and m.estado == "passeio_pausa":
@@ -3323,6 +3340,9 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				return
 			if m.fonte in vila.lenha.pilhas:
 				vila.lenha.recolher(m)
+				return
+			if m.fonte in vila.pedreiras.locais:
+				vila.pedreiras.bloco(m)
 				return
 			reservas[m.fonte] -= 1
 			m.carga += 1

@@ -6,7 +6,7 @@ const Gestos = preload("res://gestos.gd")
 const Multidao = preload("res://multidao.gd")
 
 func testar() -> void:
-	var lista := {clipes = clipes, sorteio = sorteio, vila = vila_trabalhando, estrada = estrada, some = ferramenta_some, campo = lavoura, reza = reza, folga = folga, carga = carga, lugar = no_lugar, susto = susto, guardado = save, longe = lote_de_longe}
+	var lista := {clipes = clipes, sorteio = sorteio, vila = vila_trabalhando, estrada = estrada, some = ferramenta_some, campo = lavoura, reza = reza, folga = folga, carga = carga, lugar = no_lugar, susto = susto, pedreira = pedreira, guardado = save, longe = lote_de_longe}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -388,6 +388,59 @@ func no_lugar() -> void:
 			vistos += 1
 			pior = maxf(pior, absf(d - m.avanco - g.alcance - m.fonte.scale.x * 0.18 / m.corpo.scale.x))
 	conferir(vistos > 50 and pior < 0.3, "A lâmina chega na casca (%d vezes, pior %.2f)" % [vistos, pior])
+	await fim(v)
+
+# Na pedreira, contra o corte em pé: a ferramenta encosta e não atravessa a rocha, e o pó sai na batida.
+func pedreira() -> void:
+	var v = await ilha(8)
+	todos(v, Oficios.PEDREIRO)
+	parados(v)
+	obra(v, "Pedreira", true)
+	var n: Node3D = v.pedreiras.locais.keys()[0]
+	var m = v.rotinas.moradores[0]
+	v.camera.position = n.global_position + Vector3(0, 8, 8)
+	m.esperar()
+	m.fonte = n
+	m.posto = 1
+	m.tipo = "pedra"
+	var p: Vector2 = v.pedreiras.posto(n, 1)
+	m.corpo.position = v.solo_em(Vector3(p.x, 0, p.y))
+	v.pedreiras.comecar(m)
+	var frente: Vector3 = -n.global_basis.z.normalized()
+	m.corpo.rotation.y = atan2(frente.x, frente.z)
+	conferir(Gestos.servico(m) == "pedreira" and Gestos.SERVICOS.pedreira.has(gesto_de(m)) and na_mao_certa(m), "Pedreiro na pedreira com a picareta")
+	var ossos: Skeleton3D = m.postura.ossos
+	var golpe: float = preload("res://pedreira_modelo.gd").GOLPE
+	for nome in Gestos.SERVICOS.pedreira:
+		m.animar(nome)
+		if Gestos.GESTOS[nome].has("alcance"):
+			Gestos.aproximar(m, Gestos.GESTOS[nome].alcance)
+		Gestos.acomodar(m, INF)
+		m.player.advance(0.5)
+		var fundo := -INF
+		for k in 40:
+			m.player.seek(m.player.current_animation_length * k / 40.0, true)
+			var mao: Transform3D = m.corpo.global_transform.affine_inverse() * ossos.global_transform * ossos.get_bone_global_pose(ossos.find_bone(Gestos.osso_da_ferramenta(nome)))
+			mao.basis = mao.basis.orthonormalized()
+			for q in Gestos.molde(Gestos.GESTOS[nome].ferramenta).pontos:
+				fundo = maxf(fundo, (mao * q).z * m.corpo.scale.x)
+		if nome == "Talhadeira":
+			for q in Gestos.molde("talhadeira").pontos:
+				fundo = maxf(fundo, (m.desvio * q).z * m.corpo.scale.x)
+		conferir(fundo < golpe + 0.1 and (not Gestos.GESTOS[nome].has("bate") or fundo > golpe - 0.1), "%s: chega a %.2f m, a rocha está a %.2f" % [nome, fundo, golpe])
+	# Uma batida por volta do clipe, no instante em que encosta, em qualquer ritmo.
+	m.animar("Picareta_Na_Parede")
+	m.player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	m.player.seek(0.0, true)
+	Gestos.bateu(m)
+	var batidas := 0
+	var na_hora := true
+	for i in 380:
+		m.player.advance(0.05)
+		if Gestos.bateu(m):
+			batidas += 1
+			na_hora = na_hora and absf(m.player.current_animation_position / m.player.current_animation_length - 0.36) < 0.04
+	conferir(batidas == 10 and na_hora, "O pó sai na batida (%d em 10 voltas)" % batidas)
 	await fim(v)
 
 # Com medo e a mão do deus em cima, o golpe quase para e os braços sobem com a ferramenta; a mão foi embora, o serviço volta.

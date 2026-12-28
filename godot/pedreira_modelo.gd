@@ -2,7 +2,7 @@ extends RefCounted
 
 # Pedreira do GPTÉCO (construcoes_modelo.gd): quatro frentes de corte sob uma grua, com a boca no +Z. Aqui fica o que o jogo precisa
 # saber do desenho: os postos, por onde se entra, o que é sólido e os dois movimentos. As medidas são as da planta dele
-# (Pedreira.json), no plano (x, z) do prédio, em metros. Quem trabalha nela e quanto rende é a mecânica (pedreiras.gd, outra rodada).
+# (Pedreira.json), no plano (x, z) do prédio, em metros. Quem trabalha nela e quanto rende é a mecânica (pedreiras.gd).
 const Construcoes = preload("res://construcoes_modelo.gd")
 const Particulas = preload("res://particulas.gd")
 # O lote do jogo é quadrado; o desenho ocupa 6,8 x 5,8 no meio dele, e a rota vai até a beira.
@@ -16,6 +16,8 @@ const LEQUE := 1.11
 const GOLPE := 0.63
 # A rocha e as duas pilhas de blocos. O resto do pátio é livre.
 const SOLIDOS: Array[Rect2] = [Rect2(-3.3, -2.70, 6.6, 2.25), Rect2(-3.23, 1.18, 1.22, 1.5), Rect2(2.01, 1.18, 1.22, 1.5)]
+const ALTO_DA_ROCHA := 2.4
+const ALTO_DA_PILHA := 0.95
 const EIXO_DA_RODA := Vector3(-2.37, 2.59, 0)
 const ALTO_DA_CORDA := 3.875
 const COMPRIMENTO_DA_CORDA := 0.61

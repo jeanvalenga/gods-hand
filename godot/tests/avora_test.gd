@@ -668,9 +668,9 @@ func testar_rotinas(vila) -> bool:
 			saldo += n
 		for m in r.moradores:
 			var player: AnimationPlayer = m.corpo.get_node("AnimationPlayer")
-			if m.estado in ["trabalhar", "rezar", "construir"] and player.current_animation != "Man_Clapping" and not Gestos.GESTOS.has(player.current_animation):
+			if m.estado in ["trabalhar", "rezar", "construir"] and not Gestos.GESTOS.has(player.current_animation) and not (m.estado == "rezar" and player.current_animation == "Man_Walk"):
 				return false
-			if m.estado == "entregar" and player.current_animation != "Man_Walk":
+			if m.estado == "entregar" and player.current_animation != Gestos.COM_CARGA[m.jeito].Man_Walk:
 				return false
 			estados[m.estado] = true
 			saldo += m.carga

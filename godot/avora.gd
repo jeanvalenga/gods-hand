@@ -109,6 +109,7 @@ var mata = preload("res://mata.gd").new(self)
 # Colher o trigo segurando o clique no campo dourado.
 var colheita = preload("res://colheita_mao.gd").new(self)
 # 4A: ofícios, o marco da praça e a cor de cada um no chão.
+var pedreiras = preload("res://pedreiras.gd").new(self)
 var oficios = preload("res://oficios.gd").new(self)
 # O botão Melhorar na casa e o painel dos dois caminhos.
 var melhoria
@@ -1282,6 +1283,9 @@ func _physics_process(dt: float) -> void:
 	var dica_celeiro: String = celeiros.dica(predio if predio in celeiros.locais else null,cursor,real)
 	if not dica_celeiro.is_empty():
 		texto_casa = dica_celeiro
+	var dica_pedreira: String = pedreiras.dica(predio if predio in pedreiras.locais else null,cursor,real)
+	if not dica_pedreira.is_empty():
+		texto_casa = dica_pedreira
 	# 3C: campo de trigo sob a mão livre (os do mapa e os construídos): estágio, colheita e quantos alimenta.
 	var dica_campo: String = campos.dica(campos.no_ponto(chao) if mao_livre else null,cursor,real)
 	if not dica_campo.is_empty():
@@ -1623,6 +1627,8 @@ func solidos_dos_lotes() -> Dictionary:
 		# Lote aberto: além da caixa inteira (nada fica largado lá dentro), as coisas sólidas uma a uma.
 		if recanto.aberto(lote_dele):
 			_solidos[lote_dele].partes = recanto.partes()
+		elif predio in pedreiras.locais:
+			_solidos[lote_dele].partes = pedreiras.partes(predio)
 	return _solidos
 
 # Item 19: o retângulo (de uma caixa, alinhado ao mundo) encosta no prédio de verdade? Prédio pronto vale

@@ -14,7 +14,7 @@ extends RefCounted
 const Campos = preload("res://campos.gd")
 
 # O que cada gesto segura. `apoio` é o que fica parado no chão, na frente. `esquerda`: a ferramenta vai na outra mão.
-# `alcance`: até onde a lâmina chega, pra pessoa se acertar com o tronco ou a pedra. `baixo`: levanta e abaixa mais devagar.
+# `alcance`: até onde a lâmina chega, pra pessoa se acertar com o tronco ou a pedra. `bate`: em que ponto do clipe ela encosta. `baixo`: levanta e abaixa mais devagar.
 const GESTOS := {
 	Martelo_Joelhos = {ferramenta = "martelo", apoio = "tabua_no_chao", baixo = true},
 	Martelo_Em_Pe = {ferramenta = "martelo", apoio = "armacao"},
@@ -28,6 +28,9 @@ const GESTOS := {
 	Marreta = {ferramenta = "marreta", alcance = 3.15},
 	Alavanca = {ferramenta = "alavanca", alcance = 3.0},
 	Soquete = {ferramenta = "soquete"},
+	Picareta_Na_Parede = {ferramenta = "picareta", alcance = 2.55, bate = 0.36},
+	Talhadeira = {ferramenta = "martelo", apoio = "talhadeira", alcance = 2.45, bate = 0.2},
+	Suor_Da_Picareta = {ferramenta = "picareta", esquerda = true},
 	Foice = {ferramenta = "foice"},
 	Enxada = {ferramenta = "enxada"},
 	Semear = {ferramenta = "sementes", esquerda = true},
@@ -51,6 +54,7 @@ const SERVICOS := {
 	arvore = {Machado_De_Lado = 3, Machado_De_Cima = 3, Suor = 1},
 	tora = {Machado_De_Cima = 4, Suor = 1},
 	pedra = {Picareta = 3, Marreta = 3, Alavanca = 2},
+	pedreira = {Picareta_Na_Parede = 3, Talhadeira = 3, Suor_Da_Picareta = 1},
 	ceifa = {Foice = 4, Amarrar = 2},
 	plantio = {Enxada = 3, Semear = 3},
 	fruta = {Fruta_Do_Alto = 1, Fruta_Do_Galho = 1},
@@ -60,7 +64,7 @@ const SERVICOS := {
 	conversa = {Conversar = 1},
 	recado = {Pendurar = 1},
 }
-const PAUSAS := ["Conferir", "Suor"]
+const PAUSAS := ["Conferir", "Suor", "Suor_Da_Picareta"]
 # Quantas voltas do clipe antes de trocar de gesto.
 const VOLTAS := Vector2i(2, 4)
 
@@ -78,6 +82,8 @@ static func servico(m) -> String:
 		"rezar":
 			return "reza"
 	var lenha = m.sono.v.lenha
+	if m.fonte in m.sono.v.pedreiras.locais:
+		return "pedreira"
 	if m.fonte in lenha.pilhas:
 		return "pilha"
 	if m.tipo == "fruta" and m.fonte in m.sono.v.mata.frutas:
@@ -104,7 +110,7 @@ static func trabalhar(m, dt: float, ritmo: float) -> void:
 	if novo != atual and qual != "pilha":
 		m.player.seek(sorte.randf() * volta)
 	m.gesto_resta = volta * sorte.randi_range(VOLTAS.x, VOLTAS.y) * (0.5 if novo in PAUSAS else 1.0)
-	if m.fonte != null and GESTOS[novo].has("alcance") and qual in ["arvore", "pedra"]:
+	if m.fonte != null and GESTOS[novo].has("alcance") and qual in ["arvore", "pedra", "pedreira"]:
 		aproximar(m, GESTOS[novo].alcance)
 
 # Os dois últimos sorteados de cada serviço saem da roda enquanto sobrar outro: a equipe da mesma obra não repete. Com dois
@@ -135,6 +141,14 @@ static func sortear(qual: String, atual: String) -> String:
 				ultimos.pop_front()
 			return nome
 	return roda[0]
+
+# A ferramenta acabou de encostar? Pra soltar pó na hora certa, no ritmo que for.
+static func bateu(m) -> bool:
+	var agora: float = m.player.current_animation_position / maxf(m.player.current_animation_length, 0.01)
+	var antes: float = m.golpe_antes
+	m.golpe_antes = agora
+	var ponto: float = GESTOS.get(m.player.current_animation, {}).get("bate", -1.0)
+	return antes < ponto and agora >= ponto and agora - antes < 0.5
 
 # --- Tempo livre -----------------------------------------------------------------------------------
 
@@ -194,14 +208,16 @@ static func folgar(m, dt: float) -> void:
 # A pessoa da simulação fica onde está. O desenho vira pra quem conversa com ela e chega mais perto (ou se afasta) do tronco
 # e da pedra: a rota acaba na célula livre mais próxima, que cada vez fica a uma distância.
 
-const PASSO_MAIOR := Vector2(-0.6, 1.7)
+const PASSO_MAIOR := Vector2(-1.2, 1.7)
 
 static func aproximar(m, alcance: float) -> void:
 	var escala: float = m.corpo.scale.x
 	var p: Vector3 = m.fonte.position - m.corpo.position
 	# O raio do tronco na altura do machado e o da pedra na altura dela, nas medidas dos modelos.
 	var raio: float = m.fonte.scale.x * (0.7 if m.tipo == "pedra" else 0.18)
-	m.avanco_alvo = clampf((Vector2(p.x, p.z).length() - raio) / escala - alcance, PASSO_MAIOR.x, PASSO_MAIOR.y)
+	# Na pedreira ele já está de frente pro corte, à distância do desenho.
+	var falta: float = preload("res://pedreira_modelo.gd").GOLPE if m.fonte in m.sono.v.pedreiras.locais else Vector2(p.x, p.z).length() - raio
+	m.avanco_alvo = clampf(falta / escala - alcance, PASSO_MAIOR.x, PASSO_MAIOR.y)
 	m.fora_do_lugar = true
 
 # A rota de todo mundo que vem do mesmo lado acaba na mesma célula em volta do templo, e eles rezavam um dentro do outro.
@@ -536,6 +552,20 @@ static func desenhos() -> Dictionary:
 			[0.58, {mao = Vector3(-0.18, 2.95, 1.25), cabo = Vector3(0, 0.3, 0.95), gume = Vector3(0, -0.95, 0.3), dobra = Vector3(24, 0, 0)}, "bate"],
 			[0.82, {mao = Vector3(-0.4, 4.2, 1.0), cabo = Vector3(-0.1, 0.98, 0.1), gume = Vector3(0, -0.1, 1), dobra = Vector3(2, -4, 0), corpo = Vector3(0, -0.12, 0.2)}],
 			[1.0, {mao = Vector3(-0.25, 4.95, 0.35), cabo = Vector3(-0.05, 0.6, -0.8), gume = Vector3(0, 0.8, 0.6), dobra = Vector3(-10, 0, 0)}]]},
+		# Na pedreira, contra o corte em pé: a ponta entra de frente e não de cima.
+		Picareta_Na_Parede = {dura = 1.9, base = golpe.merged({pega_em = -0.62, olha = Vector3(0, 2.6, 4), corpo = Vector3(0, -0.12, 0.0), pe_e = Vector3(0.62, 0.054, 0.55), pe_d = Vector3(-0.68, 0.054, -0.55)}), poses = [
+			[0.0, {mao = Vector3(-0.5, 3.3, 0.3), cabo = Vector3(-0.15, 0.75, -0.65), gume = Vector3(0, 0.65, 0.75), dobra = Vector3(-8, -14, 0), corpo = Vector3(0, -0.1, -0.15)}],
+			[0.14, {mao = Vector3(-0.5, 3.35, 0.25)}],
+			[0.27, {mao = Vector3(-0.42, 2.9, 0.45), cabo = Vector3(-0.05, 1, 0.0), gume = Vector3(0, 0, 1), dobra = Vector3(4, -4, 0)}, "bate"],
+			[0.36, {mao = Vector3(-0.25, 2.15, 0.78), cabo = Vector3(0, 0.78, 0.6), gume = Vector3(0, -0.6, 0.78), dobra = Vector3(25, 6, 0), corpo = Vector3(0, -0.3, 0.05)}, "reto"],
+			[0.50, {}],
+			[0.60, {mao = Vector3(-0.3, 2.4, 0.55), cabo = Vector3(0, 0.9, 0.4), gume = Vector3(0, -0.4, 0.9), dobra = Vector3(14, 0, 0)}, "bate"],
+			[1.0, {mao = Vector3(-0.5, 3.3, 0.3), cabo = Vector3(-0.15, 0.75, -0.65), gume = Vector3(0, 0.65, 0.75), dobra = Vector3(-8, -14, 0), corpo = Vector3(0, -0.1, -0.15)}]]},
+		# A esquerda firma a talhadeira na rocha, a direita bate nela.
+		Talhadeira = {dura = 2.2, base = {livre = Vector3(-0.05, 3.1, 1.62), dedos = Vector3(-0.7, 0.1, 0.6), olha = Vector3(-0.15, 3.0, 2.2), dobra = Vector3(9, 0, 0), pe_e = Vector3(0.5, 0.054, 0.45), pe_d = Vector3(-0.55, 0.054, -0.4), corpo = Vector3(0, -0.08, 0.05)}, poses = bater([
+			{mao = Vector3(-0.95, 2.45, 0.45), cabo = Vector3(0.05, 0.95, -0.35), gume = Vector3(0.1, 0.35, 0.95), dobra = Vector3(3, -14, 0)},
+			{mao = Vector3(-0.42, 2.2, 0.88), cabo = Vector3(0.16, 0.98, 0.08), gume = Vector3(0, -0.08, 1), dobra = Vector3(12, 4, 0)}],
+			[0.2, 0.42, 0.64], {mao = Vector3(-0.85, 2.3, 0.75), cabo = Vector3(0, 0.9, 0.3), olha = Vector3(-0.1, 2.9, 1.8)}, 0.82)},
 		# A marreta dá a volta inteira: bate, desce pelo lado, sobe por trás e cai de novo.
 		Marreta = {dura = 2.2, base = golpe.merged({olha = Vector3(0, 1.9, 3.5), corpo = Vector3(0, -0.15, 0.2), pe_e = Vector3(0.62, 0.054, 0.7), pe_d = Vector3(-0.72, 0.054, -0.4)}), poses = [
 			[0.0, {mao = Vector3(-0.12, 2.75, 1.6), cabo = Vector3(0.05, 0.05, 1), gume = Vector3(0.1, -1, 0.05), dobra = Vector3(30, 8, 0), corpo = Vector3(0, -0.32, 0.25)}],
@@ -711,6 +741,7 @@ static func criar(player: AnimationPlayer) -> void:
 		return
 	medir(player)
 	var lista := desenhos()
+	lista.Suor_Da_Picareta = lista.Suor
 	for nome in lista:
 		biblioteca.add_animation(nome, clipe(nome, lista[nome], player))
 	for jeito in COM_CARGA:
@@ -1182,6 +1213,9 @@ static func molde(nome: String) -> Molde:
 			m.caixa(Vector3(0.05, 2.72, 1.86), Vector3(2.9, 0.2, 0.34), MADEIRA_CLARA)
 			for x in [-1.1, 1.2]:
 				m.caixa(Vector3(x, 1.31, 1.86), Vector3(0.24, 2.62, 0.24), MADEIRA)
+		"talhadeira":
+			m.vara(Vector3(-0.25, 3.16, 1.36), Vector3(-0.25, 3.16, 2.2), Vector2(0.075, 0.075), Vector2(0.07, 0.07), FERRO, 6)
+			m.vara(Vector3(-0.25, 3.16, 2.2), Vector3(-0.25, 3.16, 2.5), Vector2(0.09, 0.07), Vector2(0.13, 0.015), ACO, 4)
 		"cavalete":
 			m.caixa(Vector3(0.15, 1.88, 1.86), Vector3(3.5, 0.13, 0.62), MADEIRA_CLARA)
 			for x in [-1.0, 1.25]:

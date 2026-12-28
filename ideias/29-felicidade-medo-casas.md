@@ -109,7 +109,7 @@ Medo mantido sem matar ninguém: um ato a cada 2 min segura 90; um a cada 4 min,
 ## Na tela
 
 - **Mural, aba Vila:** felicidade e medo em %, com a explicação na dica.
-- **Casa:** com a mão livre parada nela aparece o botão Melhorar, que abre os dois caminhos com vagas, felicidade e custo. Uma escolha por casa, sem volta. A casa troca de modelo quando a reforma acaba. O clique continua copiando a casa. Demolir devolve metade da casa e da melhoria, e o que já chegou pra uma reforma em andamento.
+- **Casa:** com a mão livre parada nela aparece o botão Melhorar, que abre os dois caminhos com vagas, felicidade e custo. Uma escolha por casa, sem volta. Durante a reforma ela ganha o andaime de postes das obras, sem tapar a porta. A casa troca de modelo quando a reforma acaba. O clique continua copiando a casa. Demolir devolve metade da casa e da melhoria, e o que já chegou pra uma reforma em andamento.
 - **Medo perto da mão:** a partir de 25%, quem está a até 7 m se encolhe pra longe dela e treme, cada vez mais. A partir de 60%, quem está à toa a até 2,5 m corre uns 5 a 7 m, e só de novo depois de 8 s. Quem trabalha, leva carga ou está grávida não corre: a vila não para por causa da mão.
 - **CPU por quadro** (nuvem, 300 moradores de perto): 3,1 ms antes, 3,4 depois, dentro da variação entre medições.
 

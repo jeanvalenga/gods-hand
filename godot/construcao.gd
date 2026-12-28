@@ -312,6 +312,8 @@ func reformar(predio: Node3D, nivel: String) -> void:
 	obra.posicao_placa = vila.solo_em(obra.alvo) + Vector3.UP * 2
 	obra.placa.hide()
 	vila.add_child(obra.placa)
+	obra.andaime = Canteiro.andaime_da_reforma(predio, fichas.Casa)
+	vila.add_child(obra.andaime, true)
 	obras.append(obra)
 	conferir(obra)
 
@@ -341,6 +343,7 @@ static func nivel_valido(d: Dictionary) -> bool:
 
 func parar_reforma(obra: Dictionary) -> void:
 	obra.placa.queue_free()
+	obra.andaime.queue_free()
 	obras.erase(obra)
 
 func ponto_de_uso(predio: Node3D, uso: String) -> Node3D:
@@ -970,7 +973,7 @@ func dono_do_lote(fixo: Rect2) -> Array:
 
 # Construção que é uma só por cidade: já existe, pronta ou em obra?
 const TEMPLO := "Templo"
-const SO_UM := {TEMPLO: "MOTIVO_UM_TEMPLO", "Recanto do Tutu": "MOTIVO_UM_RECANTO", "Casa de Ofícios": "MOTIVO_UMA_CASA_DE_OFICIOS",
+const SO_UM := {TEMPLO: "MOTIVO_UM_TEMPLO", "Recanto do Tutu": "MOTIVO_UM_RECANTO", "Casa de Ofícios": "MOTIVO_UMA_CASA_DE_OFICIOS", "Pedreira": "MOTIVO_UMA_PEDREIRA",
 	"Poço": "MOTIVO_UM_POCO", "Mural": "MOTIVO_UM_MURAL"}
 func ja_tem(qual: String) -> bool:
 	return qual in prontos.values() or obras.any(func(o): return o.tipo == qual)
@@ -2820,6 +2823,8 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 				vila.oficios.por_marco(n)
 			elif obra.tipo == "Poço":
 				vila.poco = n
+			elif obra.tipo == vila.pedreiras.TIPO:
+				vila.pedreiras.registrar(n, obra.lote)
 			elif obra.tipo == TEMPLO:
 				vila.templo = n
 				vila.ceu.iluminar_templo(n)

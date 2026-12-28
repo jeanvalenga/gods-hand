@@ -124,6 +124,14 @@ static func predios() -> Dictionary[String, Ficha]:
 	mural.unico = true
 	mural.frente = true
 	mural.descricao = "DESC_MURAL"
+	# Pedreira (Jean, 26 dez), no Livro da Criação: quatro vagas de pedreiro (pedreiras.gd). Custa só madeira, pra vila que gastou
+	# toda a pedra da ilha ainda poder erguer uma.
+	var pedreira := Ficha.new(Vector2i(20, 0), PEDREIRA_RAIO, 150, "", criar_pedreira)
+	pedreira.escala = 1.0
+	pedreira.unico = true
+	pedreira.frente = true
+	pedreira.conhecimento = "pedreira"
+	pedreira.descricao = "DESC_PEDREIRA"
 	casa.frente = true
 	casa.espacar = true
 	armazem.frente = true
@@ -147,7 +155,7 @@ static func predios() -> Dictionary[String, Ficha]:
 	campo.cor_da_laje = COR_TERRA
 	campo.mira_no_chao = true
 	campo.etapas = PackedVector2Array([Vector2(0, 0), Vector2(0.5, 0.3), Vector2(1, 1)])
-	return {"Casa": casa, "Templo": templo, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro, "Recanto do Tutu": recanto, "Poço": poco, "Mural": mural, "Casa de Ofícios": oficios, "Campo": campo}
+	return {"Casa": casa, "Templo": templo, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro, "Recanto do Tutu": recanto, "Poço": poco, "Mural": mural, "Casa de Ofícios": oficios, "Pedreira": pedreira, "Campo": campo}
 
 static func criar_templo() -> Node3D:
 	return escalar(preload("res://modelos/templo.glb").instantiate(), Escala.TEMPLO)
@@ -167,6 +175,10 @@ static func criar_mural() -> Node3D:
 const OFICIOS_RAIO := 2.6
 static func criar_casa_de_oficios() -> Node3D:
 	return preload("res://oficina_modelo.gd").criar()
+
+const PEDREIRA_RAIO := 3.4
+static func criar_pedreira() -> Node3D:
+	return preload("res://pedreira_modelo.gd").criar()
 
 static func criar_recanto() -> Node3D:
 	return preload("res://recanto_modelo.gd").criar()

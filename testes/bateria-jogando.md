@@ -199,6 +199,7 @@ Só desenho: tempo, custo e rota não mudam. Suíte `gestos_test`.
 | GES-16 | Medo alto e a mão em cima de quem trabalha → o golpe quase para, ele se encolhe com a ferramenta na mão; tirou a mão, volta a bater | Auto OK 28/12 (gestos_test) | Ver na tela |
 | GES-17 | Lenhador em várias árvores → a lâmina encosta na casca, sem parar no ar nem atravessar o tronco | Auto OK 28/12 (gestos_test) | Ver na tela |
 | GES-18 | Recado da Árvore dos Desejos → quem leva pendura com as duas mãos no alto | Não conferido | |
+| GES-19 | Pedreira com 4 pedreiros → picareta de frente, talhadeira com martelo e a pausa do suor; nada entra na rocha e o pó sai na batida | Auto OK 28/12 (gestos_test) | Ver na tela |
 
 ## Mão, árvores e pedras
 
@@ -709,6 +710,10 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ESS-13 | Chegar a 100 moradores com a Casa de Ofícios de pé → recado, e o painel ganha a aba Automático, desligada, com a proporção de agora | Auto OK 26/12 (essencia_test) | |
 | ESS-14 | Mudar as proporções e ligar → em menos de um minuto os livres viram o que falta; quem já tinha ofício continua; reprodutor não muda | Auto OK 26/12 (essencia_test) | Sentir se a vila se ajeita bem |
 | ESS-15 | Com ele ligado, uma criança cresce → assume o ofício que mais falta. Demolir a Casa → para; refazer → volta com a mesma proporção | Auto OK 26/12 (essencia_test) | |
+| ESS-16 | Aprender a Pedreira no Livro (30 de Essência), construir (20 madeiras) e soltar 5 aldeões nela → entram pela frente e 4 cortam nos postos do desenho, com pó e lascas, o quinto vai pras pedras soltas; a dica conta quantos | Auto OK 28/12 (pedreira_test); imagens da nuvem OK | Olhar de perto e de noite |
+| ESS-17 | Ilha sem pedra solta → os pedreiros vão sozinhos pra Pedreira, a pedra chega devagar (uns 20 por dia com 4) e nunca acaba; de noite param; armazém cheio, param e ajudam nas obras | Auto OK 28/12 (pedreira_test) | Sentir o ritmo |
+| ESS-18 | Demolir a Pedreira com gente trabalhando → entregam o que levavam e seguem pedreiros. Salvar e abrir → cada um segue no posto dele, com o bloco pela metade | Auto OK 28/12 (pedreira_test) | |
+| ESS-19 | Celeiros colados dos dois lados da Pedreira → as quatro vagas continuam ocupadas | Auto OK 28/12 (pedreira_test) | |
 
 ## Felicidade, medo e as duas casas (28/12)
 
@@ -718,6 +723,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ANI-02 | Parar a mão numa casa comum → aparece Melhorar em cima dela e dá tempo de chegar nele; com algo na mão não aparece | Auto OK 28/12 (animo_test); imagem da nuvem OK | Sentir se atrapalha pra copiar a casa |
 | ANI-03 | Clicar em Melhorar → popular (8 vagas, −10) e confortável (5 vagas, +15) com o custo; escolher começa a obra com a família dentro | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
 | ANI-04 | Mão em cima da casa em reforma → a placa mostra o material e depois "Virando casa popular", com a barra | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
+| ANI-13 | Casa em reforma → postes de madeira nos cantos e nos fundos, sem tapar a porta; o clique e o martelo pegam a casa igual; some quando fica pronta ou é demolida e volta ao abrir o save | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
 | ANI-05 | Reforma pronta → a casa troca de modelo com um pouco de poeira; a dica diz Casa popular 5/8 ou Casa confortável | Auto OK 28/12 (animo_test); imagem da nuvem OK | Ver a troca em movimento |
 | ANI-06 | Salvar e abrir com a reforma na metade, com o construtor indo buscar e com ele carregando → tudo volta igual | Auto OK 28/12 (animo_test) | |
 | ANI-07 | Pausar, demolir uma casa em reforma e fechar o jogo → abre normal, com o material no chão | Auto OK 28/12 (animo_test) | |
@@ -737,7 +743,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | MOD-04 | Mão e pedra em cima dela → batem na forma nova; clicar abre o painel | Auto OK 28/12 (modelos_test, essencia_test) | |
 | MOD-05 | Casa que vira popular ou confortável (com a rodada delas) → mesma porta, janelas certas de noite, floreira e cortina balançando | Auto OK 28/12 (modelos_test); imagens da nuvem OK | Jogar quando entrar |
 | MOD-06 | Afastar e aproximar a câmera com casas novas → a troca pra malha de longe não se nota | Visto em imagens da nuvem 28/12 | Ver em movimento |
-| MOD-07 | Pedreira (com a rodada dela) → quatro pedreiros de frente pro corte, ninguém atravessa pedra, bloco pronto sobe na grua uma vez | Auto OK 28/12 (modelos_test); imagens da nuvem OK | Jogar quando entrar |
+| MOD-07 | Pedreira → quatro pedreiros de frente pro corte, ninguém atravessa pedra, bloco pronto sobe na grua uma vez | Auto OK 28/12 (modelos_test); imagens da nuvem OK | Conferir na tela |
 
 ## Alinhamento (4B.1, 23/12)
 

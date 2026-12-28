@@ -144,7 +144,8 @@ func testar_oficina() -> void:
 	v.ciclo.hora = 1000.0
 	v.ceu.atualizar(0.1)
 	conferir(o.modelo.get_node("Luzes").visible, "De noite aparece")
-	await process_frame
+	# As caixas são refeitas uma vez por quadro de física.
+	await physics_frame
 	var s := solido_da(v, o.modelo)
 	conferir(not s.is_empty() and absf(s.meia.y * 2.0 - 4.08) < 0.05, "A luz não entra na caixa do prédio %s" % s)
 	c.demolicao.demolir({predio = o.modelo, obra = o})
