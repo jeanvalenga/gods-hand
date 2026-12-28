@@ -17,6 +17,28 @@ func falta(o: Dictionary, tipo: String, equipe: Array) -> int:
 func a_caminho(o: Dictionary, equipe: Array) -> bool:
 	return falta(o,"madeira",equipe) == 0 and falta(o,"pedra",equipe) == 0
 
+# Primeiro o material que segura a obra: o de menor proporção, contando o que já vem.
+func na_ordem(o: Dictionary, equipe: Array) -> Array:
+	var parte := func(tipo): return 1.0 - float(falta(o,tipo,equipe)) / maxi(o.custo[tipo],1)
+	return ["pedra","madeira"] if parte.call("pedra") < parte.call("madeira") else ["madeira","pedra"]
+
+# Quantos metros a próxima carga ainda anda até a obra (INF: ninguém vem).
+func proxima_carga(equipe: Array) -> float:
+	var r = v.rotinas
+	var menor := INF
+	for m in equipe:
+		var f: Dictionary = m.frete
+		if f.is_empty():
+			continue
+		var d: float = r.comprimento_da_rota(m.caminho,r.plano(m.corpo.position))
+		var depois: PackedVector2Array = m.depois_de_sair.get("caminho",PackedVector2Array())
+		if not depois.is_empty():
+			d += r.comprimento_da_rota(depois,depois[0])
+		if not f.retirado and is_instance_valid(f.n):
+			d += r.plano(f.n.position).distance_to(r.plano(f.destino))
+		menor = minf(menor,d)
+	return menor
+
 # Só o gesto deliberado sobre o lote fornece material. Fretes já retirados
 # continuam com seus construtores até a entrega; os só reservados cedem à mão.
 # Itens 9, 10 e 12 (Jean 21 dez): soltar sobre a obra entrega na hora o que ela ainda precisa
@@ -275,7 +297,8 @@ func entregar(m) -> void:
 	m.frete = {}
 	v.rotinas.mostrar_pacote(m)
 	v.construcao.conferir(m.obra)
-	if m.obra.entregue != m.obra.custo:
+	# O construtor já fica erguendo com o que trouxe. Os outros voltam a carregar até chegar tudo.
+	if m.obra.entregue != m.obra.custo and not (v.rotinas.construtor(m) and v.construcao.tem_servico(m.obra)):
 		m.esperar()
 
 # Os ids do motor não sobrevivem ao save. Guardar o índice da fonte e da obra.
