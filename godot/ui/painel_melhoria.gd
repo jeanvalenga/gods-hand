@@ -42,7 +42,7 @@ func montar(coluna: Control) -> void:
 		textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		textos.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		linha.add_child(textos)
-		textos.add_child(texto(vila.tr("CASA_NIVEL_" + nivel.to_upper()), true))
+		textos.add_child(texto(vila.tr("CASA_NIVEL_%s" % nivel.to_upper()), true))
 		for t in [efeito(m), custo(m)]:
 			var l := texto(t, true)
 			l.theme_type_variation = "TextoPequeno"

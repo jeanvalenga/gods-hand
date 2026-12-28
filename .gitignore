@@ -1,3 +1,4 @@
 node_modules/
 /tests/game.js
 /godot/.godot/
+__pycache__/

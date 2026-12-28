@@ -65,7 +65,7 @@ func montar(coluna: Control) -> void:
 		linha.add_child(dados[chave])
 		if chave in COM_DICA:
 			linha.mouse_filter = Control.MOUSE_FILTER_PASS
-			linha.tooltip_text = vila.tr("MURAL_DICA_" + chave.to_upper())
+			linha.tooltip_text = vila.tr("MURAL_DICA_%s" % chave.to_upper())
 	for oficio in ORDEM:
 		linha_do_oficio(paginas.oficios, oficio)
 	rodape(paginas.oficios)
@@ -181,6 +181,9 @@ func mostrar(aba: String) -> void:
 		paginas[nome].visible = nome == aba
 		abas[nome].set_pressed_no_signal(nome == aba)
 	conferir()
+	# As duas abas do mural com a mesma altura: sem isso o painel pula ao trocar.
+	if "vila" in paginas:
+		paginas.oficios.custom_minimum_size.y = paginas.vila.get_combined_minimum_size().y
 	centrar()
 
 # Do tamanho do que mostra, crescendo do meio da tela pros dois lados.

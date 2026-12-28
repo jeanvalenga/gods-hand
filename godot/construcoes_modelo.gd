@@ -19,9 +19,9 @@ static var prontos := {}
 static var vidros := {}
 static var tintas := {}
 
-# Modelo que chegou no pull e ainda não foi importado: a partida importa e reabre (partida.gd), senão a casa ficaria sem desenho.
+# Modelo que chegou no pull e ainda não foi importado: a partida importa e reabre (partida.gd), senão a construção ficaria sem desenho.
 static func falta() -> bool:
-	return CASAS.values().any(func(nome): return load(PASTA % nome) == null)
+	return (CASAS.values() + ["casa_de_oficios"]).any(func(nome): return load(PASTA % nome) == null)
 
 static func malhas(nome: String) -> Dictionary:
 	if not prontos.has(nome):

@@ -34,7 +34,9 @@ func montar(vila: Node3D) -> void:
 	var construcoes := preload("res://construcoes_modelo.gd")
 	for nome in construcoes.CASAS.values():
 		construcoes.malhas(nome)
-	materiais.append(construcoes.tinta("vento"))
+	var oficina := preload("res://oficina_modelo.gd")
+	oficina.preparar()
+	materiais.append_array([oficina.material_luz, oficina.Construcoes.tinta("vento")])
 	for modelo in [preload("res://catalogo.gd").criar_totem(), preload("res://catalogo.gd").criar_campo()]:
 		for parte: MeshInstance3D in modelo.find_children("*", "MeshInstance3D", true, false):
 			for i in parte.mesh.get_surface_count():

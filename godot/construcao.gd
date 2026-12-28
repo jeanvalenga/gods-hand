@@ -295,7 +295,7 @@ func por_nivel(predio: Node3D, nivel: String) -> void:
 	vila._solidos_chave = 0
 
 func nome_da_casa(predio: Node3D) -> String:
-	return tr("CASA_NIVEL_" + String(predio.get_meta("nivel", "inicial")).to_upper())
+	return tr("CASA_NIVEL_%s" % String(predio.get_meta("nivel", "inicial")).to_upper())
 
 func pode_reformar(predio: Node3D) -> bool:
 	return prontos.get(predio, "") == "Casa" and not predio.has_meta("nivel") and not obras.any(func(o): return o.modelo == predio)
@@ -2776,7 +2776,7 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 			return
 		var falta: Label = obra.placa.get_node("FaltaMadeira")
 		falta.show()
-		falta.text = tr("REFORMA_ANDANDO") % tr("CASA_NIVEL_" + obra.reforma.to_upper()).to_lower() if obra.entregue == obra.custo \
+		falta.text = tr("REFORMA_ANDANDO") % tr("CASA_NIVEL_%s" % obra.reforma.to_upper()).to_lower() if obra.entregue == obra.custo \
 			else tr("OBRA_CONTADOR") % [obra.entregue.madeira, obra.custo.madeira, obra.entregue.pedra, obra.custo.pedra]
 		return
 	var aviso: Label = obra.placa.get_node("FaltaMadeira")
@@ -2815,6 +2815,7 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 				vila.recanto.registrar(n, obra.lote)
 			elif obra.tipo == vila.oficios.CASA:
 				vila.oficios.casa = n
+				preload("res://oficina_modelo.gd").acender(n)
 			elif obra.tipo == "Mural":
 				vila.oficios.por_marco(n)
 			elif obra.tipo == "Poço":

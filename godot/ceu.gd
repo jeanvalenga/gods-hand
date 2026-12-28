@@ -8,6 +8,7 @@ extends Node3D
 
 const Ciclo = preload("res://ciclo.gd")
 const Construcoes = preload("res://construcoes_modelo.gd")
+const Oficina = preload("res://oficina_modelo.gd")
 
 # Sol do dia como era antes da 3A (avora.tscn): cor, força e direção do meio da manhã.
 const COR_SOL := Color(1, 0.882, 0.714)
@@ -299,6 +300,7 @@ func atualizar(dt: float) -> void:
 	for copia in copias_templo:
 		copia.visible = templo > 0.001
 	vila.recanto.acender(templo)
+	Oficina.anoitecer(vila.oficios.casa, templo)
 	vila.desejos.anoitecer(templo)
 	vila.paisagem.material_mar.set_shader_parameter("tom", lerpf(1.0, MAR_DE_NOITE, escuro))
 	estrelas.visible = escuro > 0.2

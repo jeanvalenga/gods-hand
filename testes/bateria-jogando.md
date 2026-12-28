@@ -702,6 +702,18 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ANI-11 | Medo acima de 60% e a mão em cima de quem está à toa → ele corre; quem trabalha fica tremendo no serviço | Auto OK 28/12 (animo_test); imagem da nuvem OK | Sentir se ainda dá pra pegar gente |
 | ANI-12 | Camas pra 40 moradores → sai o marco de Essência, com casa comum, popular ou misturadas | Auto OK 28/12 (essencia_test) | |
 
+## Construções do GPTÉCO (28/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| MOD-01 | Erguer a Casa de Ofícios → a obra sobe com o modelo novo, pronta fica igual ao desenho e combina com as casas do lado | Auto OK 28/12 (modelos_test); imagens da nuvem OK | Conferir na tela |
+| MOD-02 | De noite → brasa na forja e fresta de luz na porta, só com ela pronta; de dia, nada aceso | Auto OK 28/12 (modelos_test); imagens da nuvem OK | |
+| MOD-03 | Martelo em cima dela → fica toda vermelha e, demolida, afunda; a miniatura do menu mostra o modelo novo inteiro | Auto OK 28/12 (modelos_test); imagens da nuvem OK | |
+| MOD-04 | Mão e pedra em cima dela → batem na forma nova; clicar abre o painel | Auto OK 28/12 (modelos_test, essencia_test) | |
+| MOD-05 | Casa que vira popular ou confortável (com a rodada delas) → mesma porta, janelas certas de noite, floreira e cortina balançando | Auto OK 28/12 (modelos_test); imagens da nuvem OK | Jogar quando entrar |
+| MOD-06 | Afastar e aproximar a câmera com casas novas → a troca pra malha de longe não se nota | Visto em imagens da nuvem 28/12 | Ver em movimento |
+| MOD-07 | Pedreira (com a rodada dela) → quatro pedreiros de frente pro corte, ninguém atravessa pedra, bloco pronto sobe na grua uma vez | Auto OK 28/12 (modelos_test); imagens da nuvem OK | Jogar quando entrar |
+
 ## Alinhamento (4B.1, 23/12)
 
 Valores provisórios em `godot/deus.gd` (`ATOS`). Meta de quem joga firme de um lado: 25 a 35% na primeira ilha, 100% só lá pela terceira.
