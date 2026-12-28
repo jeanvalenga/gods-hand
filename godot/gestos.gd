@@ -232,10 +232,13 @@ static func lugar_da_reza(k: int) -> Vector3:
 	return Vector3(passos * 4.2 * (1.0 if k % 2 == 0 else -1.0), 0, -0.15 * passos * passos - 3.6 * fila)
 
 static func rezar(m, gente: Array) -> void:
-	var usados: Array = gente.filter(func(o): return o != m and o.estado == "rezar").map(func(o): return o.corpo.transform * Vector3(o.lado_alvo, 0, o.avanco_alvo))
+	var usados: Array = gente.filter(func(o): return o != m and o.estado == "rezar").map(func(o): return o.onde_reza)
+	# Ele ainda está acabando de se virar pro templo.
+	var virado := Basis(Vector3.UP, m.direcao_final if is_finite(m.direcao_final) else m.corpo.rotation.y).scaled(m.corpo.scale)
 	m.lugar_da_reza = 0
 	while m.lugar_da_reza < LUGARES_DA_REZA:
-		var onde: Vector3 = m.corpo.transform * lugar_da_reza(m.lugar_da_reza)
+		var onde: Vector3 = m.corpo.position + virado * lugar_da_reza(m.lugar_da_reza)
+		m.onde_reza = onde
 		if not usados.any(func(p): return Vector2(p.x - onde.x, p.z - onde.z).length() < ENTRE_QUEM_REZA):
 			break
 		m.lugar_da_reza += 1
@@ -280,6 +283,8 @@ static func acomodar(m, dt: float) -> void:
 	m.fora_do_lugar = m.giro_visual != 0.0 or onde != Vector2.ZERO or m.giro_alvo != 0.0 or m.avanco_alvo != 0.0 or m.lado_alvo != 0.0
 	m.desvio = Transform3D(Basis(Vector3.UP, m.giro_visual), Vector3(onde.x, 0, onde.y))
 	m.figura.transform = m.desvio
+	# A luz da reza sobe de onde ele aparece.
+	m.brilho.position = Vector3(onde.x, 6, onde.y)
 
 # --- O que ele leva --------------------------------------------------------------------------------
 #

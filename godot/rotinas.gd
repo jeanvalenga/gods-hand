@@ -186,6 +186,7 @@ class Morador:
 	var lado := 0.0
 	var lado_alvo := 0.0
 	var lugar_da_reza := 0
+	var onde_reza := Vector3.ZERO
 	var conversa_com: Morador
 	var golpe_antes := 0.0
 	var desvio := Transform3D.IDENTITY

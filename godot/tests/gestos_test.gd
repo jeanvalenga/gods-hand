@@ -262,12 +262,16 @@ func reza() -> void:
 	var centro: Vector3 = dez[0].corpo.position
 	for m in dez:
 		m.corpo.position = centro + Vector3(dez.find(m) % 2, 0, 0) * 0.9
-		m.corpo.rotation = Vector3.ZERO
+		# Chegam olhando cada um pra um lado e se viram pro templo rezando.
+		m.corpo.rotation = Vector3(0, dez.find(m) * 0.8, 0)
+		m.direcao_final = 0.0
 		m.estado = "rezar"
 		m.tempo = 99.0
 		Gestos.rezar(m, dez)
 	for i in 400:
 		for m in dez:
+			if is_finite(m.direcao_final):
+				m.virar(Vector2.ZERO, DT)
 			Gestos.acomodar(m, DT)
 			Gestos.rezando(m)
 	var separados := true
