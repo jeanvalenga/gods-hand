@@ -76,7 +76,7 @@ func fora_da_rua(rota: PackedVector2Array, de: Vector2) -> float:
 		var n := maxi(1, ceili(de.distance_to(q) / 0.1))
 		for k in n:
 			var p := de.lerp(q, (k + 0.5) / n)
-			if not c.ligado(p) and p.distance_to(plano(r.vila.templo.position)) > PERTO_DO_TEMPLO:
+			if not c.ligado(p) and (r.vila.templo == null or p.distance_to(plano(r.vila.templo.position)) > PERTO_DO_TEMPLO):
 				fora += de.distance_to(q) / n
 		de = q
 	return fora

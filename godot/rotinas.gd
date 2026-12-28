@@ -281,6 +281,10 @@ var emergencia := AStarGrid2D.new()
 # inteira, e as obras demoravam 1% a mais mesmo sem ladrilho nenhum.
 const PESO_DO_PISO := {"praca": 1.0, "terra": 1.0, "ladrilho": 0.86}
 const CUSTO_GRAMA := 1.6
+# Grama colada num prédio torto, dentro da caixa dele e fora da parede. Fica aberta pra ninguém se prender, mas o
+# aldeão só corta pelo quintal dos outros quando a rua dá uma volta grande.
+const CUSTO_QUINTAL := 9.0
+var quintais := {}
 # Quanto se anda mais depressa em cada chão (construcao.piso_em).
 const RITMO_DO_PISO := {"": 1.0, "praca": 1.25, "terra": 1.2, "ladrilho": 1.4}
 # Rotas por atividade (Jean 20 dez): todo aldeão no campo precisa de motivo para estar lá.
@@ -995,6 +999,7 @@ func preparar_mapa() -> void:
 	# Custo de cada célula para escolher o trajeto.
 	# Pesos >= 1 preservam a estimativa de distância do A*.
 	mapa.fill_weight_scale_region(mapa.region, CUSTO_GRAMA)
+	quintais.clear()
 	var c = vila.construcao
 	celulas_praca = c.praca.celulas()
 	for ponto in celulas_praca:
@@ -1175,7 +1180,7 @@ func remover_cobertura(id: Vector2i, via: Dictionary) -> void:
 	if lista.is_empty():
 		vias_da_celula.erase(id)
 	var praca := id in celulas_praca
-	mapa.set_point_weight_scale(id,PESO_DO_PISO.praca if praca else CUSTO_GRAMA)
+	mapa.set_point_weight_scale(id,PESO_DO_PISO.praca if praca else CUSTO_QUINTAL if quintais.has(id) else CUSTO_GRAMA)
 	if lista.is_empty() and not praca:
 		celulas_rede.erase(id)
 		rede.set_point_solid(id)
@@ -1218,6 +1223,7 @@ func liberar_lote(lote: Rect2) -> void:
 			vila.tutu.mapa.set_point_solid(id,largo)
 			if not cobre(pessoas,p):
 				continue
+			marcar_quintal(id, range(vizinhos.size()).any(func(i): return not formas[i].is_empty() and cobre(vizinhos[i].grow(FOLGA_LOTE), p) and not fecha(vizinhos[i], p, formas[i])))
 			var ocupado := not fixo and cobre(gato,p)
 			if ocupado and id not in temporarios:
 				temporarios.append(id)
@@ -1262,6 +1268,8 @@ func marcar(lote: Rect2) -> void:
 	for x in range(ceili(margem.position.x), floori(margem.end.x)+1):
 		for z in range(ceili(margem.position.y), floori(margem.end.y)+1):
 			if not fecha(lote, Vector2(x, z), forma):
+				if not forma.is_empty():
+					marcar_quintal(Vector2i(x, z), true)
 				continue
 			temporarios.erase(Vector2i(x,z))
 			bolsoes.erase(Vector2i(x,z))
@@ -1270,6 +1278,16 @@ func marcar(lote: Rect2) -> void:
 			if rede.is_in_bounds(x, z):
 				rede.set_point_solid(Vector2i(x,z))
 				rede_suja = true
+
+func marcar_quintal(id: Vector2i, sim: bool) -> void:
+	if sim == quintais.has(id) or not mapa.is_in_boundsv(id):
+		return
+	if sim:
+		quintais[id] = true
+	else:
+		quintais.erase(id)
+	if not celulas_rede.has(id):
+		mapa.set_point_weight_scale(id, CUSTO_QUINTAL if sim else CUSTO_GRAMA)
 
 func bloquear(lote: Rect2) -> void:
 	if mapa.region.size == Vector2i.ZERO:
@@ -2160,11 +2178,79 @@ func pisa_na_rede(s: Vector2) -> bool:
 # R6: a grade dá rotas em 8 direções, em zigue-zague. Ao começar uma rota, os pontos intermediários
 # que se enxergam em linha reta saem (uma vez por rota, não a cada quadro). A linha só vale se
 # passar longe de células bloqueadas e dos lotes, então desvios e portas continuam iguais.
-const OLHAR_ADIANTE := 12
+const OLHAR_ADIANTE := 6
 
 func suavizar(caminho: PackedVector2Array, origem: Vector2, grade: AStarGrid2D = mapa) -> PackedVector2Array:
 	if caminho.size() < 3:
 		return caminho
+	if grade != mapa:
+		return encurtar(caminho, origem, grade, PackedByteArray())
+	var ruas := PackedByteArray()
+	ruas.resize(caminho.size())
+	var puxado := caminho.duplicate()
+	for i in caminho.size():
+		var id := Vector2i(caminho[i].round())
+		if celulas_rede.has(id):
+			ruas[i] = 1
+			puxado[i] = dentro_da_faixa(id)
+	# O fim da rota é de quem pediu: porta, posto, banco.
+	puxado[-1] = caminho[-1]
+	# Quem já está na beira da rua não volta até o meio da célula dele antes de seguir.
+	if ruas[0] == 0 and ruas[1] == 1 and linha_livre(origem, puxado[1], grade):
+		puxado.remove_at(0)
+		ruas.remove_at(0)
+	# Segunda passada: com poucos pontos, a mesma conta enxerga a rua reta inteira.
+	var curto := encurtar(puxado, origem, grade, ruas)
+	if curto.size() < 3:
+		return curto
+	return esticar(encurtar(curto, origem, grade, na_rede(curto)), origem, grade)
+
+func na_faixa(p: Vector2) -> bool:
+	return celulas_rede.has(Vector2i(p.round())) or pisa_na_rede(p)
+
+func na_rede(pontos: PackedVector2Array) -> PackedByteArray:
+	var ruas := PackedByteArray()
+	ruas.resize(pontos.size())
+	for i in pontos.size():
+		ruas[i] = int(na_faixa(pontos[i]))
+	return ruas
+
+# Puxa cada quina do meio da rua pra perto da reta entre a anterior e a seguinte, como um barbante esticado.
+func esticar(caminho: PackedVector2Array, origem: Vector2, grade: AStarGrid2D) -> PackedVector2Array:
+	for i in caminho.size() - 1:
+		var antes := origem if i == 0 else caminho[i - 1]
+		var depois := caminho[i + 1]
+		if not na_faixa(caminho[i]) or not na_faixa(antes) or not na_faixa(depois):
+			continue
+		var reta := Geometry2D.get_closest_point_to_segment(caminho[i], antes, depois)
+		for quanto in [0.75, 0.4]:
+			var q: Vector2 = caminho[i].lerp(reta, quanto)
+			if pisa_na_rede(q) and linha_livre(antes, q, grade) and linha_livre(q, depois, grade):
+				caminho[i] = q
+				break
+	return caminho
+
+# Jean, 28 dez: numa rua torta em relação à grade, os aldeões iam em zigue-zague. A rede abre células um pouco pra
+# fora da faixa (RAIO_MINIMO_REDE) e, de uma delas, nenhuma linha reta "anda só na rua". O ponto vai pra dentro da faixa.
+const FOLGA_DA_FAIXA := 0.35
+
+func dentro_da_faixa(id: Vector2i) -> Vector2:
+	var p := Vector2(id)
+	if vila.construcao.na_praca(p):
+		return p
+	var melhor := p
+	var sobra := INF
+	for via in vias_da_celula.get(id, []):
+		var eixo := Geometry2D.get_closest_point_to_segment(p, via.a, via.b)
+		var falta: float = p.distance_to(eixo) - maxf(via.raio - FOLGA_DA_FAIXA, 0.0)
+		if falta <= 0.0:
+			return p
+		if falta < sobra:
+			sobra = falta
+			melhor = p.move_toward(eixo, falta)
+	return melhor
+
+func encurtar(caminho: PackedVector2Array, origem: Vector2, grade: AStarGrid2D, ruas: PackedByteArray) -> PackedVector2Array:
 	var saida := PackedVector2Array()
 	var de := origem
 	var i := 0
@@ -2173,10 +2259,9 @@ func suavizar(caminho: PackedVector2Array, origem: Vector2, grade: AStarGrid2D =
 		var melhor := i
 		var limite := mini(caminho.size() - 1, i + OLHAR_ADIANTE)
 		# Preservar a entrada e a saída da rua ao retirar o zigue-zague.
-		if grade == mapa:
-			var rua := celulas_rede.has(Vector2i(caminho[i]))
+		if not ruas.is_empty():
 			for k in range(i + 1, limite + 1):
-				if celulas_rede.has(Vector2i(caminho[k])) != rua:
+				if ruas[k] != ruas[i]:
 					limite = k - 1
 					break
 		for j in range(limite, i, -1):
@@ -2188,31 +2273,33 @@ func suavizar(caminho: PackedVector2Array, origem: Vector2, grade: AStarGrid2D =
 		i = melhor + 1
 	return saida
 
-# A grade já tem os lotes com 0,65 m de margem. Exigir os quatro cantos livres em volta de cada
-# amostra mantém a linha longe deles, sem consultar os lotes um por um.
+# A grade já tem os lotes com FOLGA_LOTE de margem. Exigir chão livre dos dois lados de cada amostra mantém a linha
+# longe deles, sem consultar os lotes um por um, e ainda deixa passar reto entre dois prédios tortos.
+const VAO_DO_ALDEAO := 0.45
+
 func linha_livre(a: Vector2, b: Vector2, grade: AStarGrid2D = mapa) -> bool:
-	var inicio := Vector2i(a.round())
 	# Um trecho que começa e termina na rede não pode cortar pela grama: cada amostra fica dentro da faixa.
-	var pela_rua := grade == mapa and celulas_rede.has(inicio) and celulas_rede.has(Vector2i(b.round()))
+	var pela_rua := grade == mapa and na_faixa(a) and na_faixa(b)
 	var passos := ceili(a.distance_to(b) / 0.4)
+	var lado := a.direction_to(b).orthogonal() * VAO_DO_ALDEAO
+	if not grade.is_in_boundsv(Vector2i((a + lado).round())) or not grade.is_in_boundsv(Vector2i((b + lado).round())) or not grade.is_in_boundsv(Vector2i((a - lado).round())) or not grade.is_in_boundsv(Vector2i((b - lado).round())):
+		return false
 	for k in range(1, passos):
 		var s := a.lerp(b, float(k) / passos)
-		var x := floori(s.x)
-		var z := floori(s.y)
-		if not grade.is_in_bounds(x, z) or not grade.is_in_bounds(x + 1, z + 1):
-			return false
-		if pela_rua and not pisa_na_rede(s):
-			return false
-		if grade.is_point_solid(Vector2i(x, z)) or grade.is_point_solid(Vector2i(x + 1, z)) \
-				or grade.is_point_solid(Vector2i(x, z + 1)) or grade.is_point_solid(Vector2i(x + 1, z + 1)):
+		if pela_rua:
+			if not pisa_na_rede(s) or grade.is_point_solid(Vector2i(s.round())):
+				return false
+			# A rua já passa por fora dos lotes: ali não precisa de vão dos lados. Na praça precisa (totem, bancos).
+			if not vila.construcao.na_praca(s):
+				continue
+		if grade.is_point_solid(Vector2i((s + lado).round())) or grade.is_point_solid(Vector2i((s - lado).round())):
 			return false
 	return true
 
 func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estado: String) -> void:
 	var p := plano(m.corpo.position)
-	# Em cidade grande, só quem está à vista da câmera ganha a rota suavizada (custo de CPU).
-	var visivel := moradores.size() <= MINIMO_PARA_ESPACAR or m.corpo.position.distance_squared_to(vila.camera.position) < 60.0 * 60.0
-	if estado not in ["em_chamas"] and visivel:
+	# Todo mundo, perto ou longe da câmera: quem saía de longe chegava à vista andando de célula em célula (28 dez).
+	if estado != "em_chamas":
 		caminho = suavizar(caminho, plano(origem_da_rota(m.corpo.position)), emergencia if estado == "fugir" else mapa)
 	if not caminho.is_empty():
 		caminho = vila.pedreiras.sair_do_patio(m.corpo.position) + vila.creches.sair_do_patio(m.corpo.position) + caminho
