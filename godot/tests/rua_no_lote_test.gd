@@ -6,6 +6,7 @@ extends "res://tests/oficios_test.gd"
 var c
 var r
 const MINIMO := 8.6 * 0.85
+const PERTO_DO_TEMPLO := 9.5
 
 func rua(pontos: Array) -> Dictionary:
 	var trilha := PackedVector2Array()
@@ -74,15 +75,17 @@ func fora_da_rua(rota: PackedVector2Array, de: Vector2) -> float:
 	for q in rota:
 		var n := maxi(1, ceili(de.distance_to(q) / 0.1))
 		for k in n:
-			if not c.ligado(de.lerp(q, (k + 0.5) / n)):
+			var p := de.lerp(q, (k + 0.5) / n)
+			if not c.ligado(p) and p.distance_to(plano(r.vila.templo.position)) > PERTO_DO_TEMPLO:
 				fora += de.distance_to(q) / n
 		de = q
 	return fora
 
-# De mais perto da praça que isso, o atalho de 10 m pela grama é mesmo o caminho mais curto.
+# De mais perto da praça ou de mais longe da ligação que isso, o atalho pela grama é mesmo o caminho mais curto. A
+# chegada, já do lado do templo, não conta: o lugar de rezar fica na grama.
 func vai_pela_rua(v, caso: String) -> void:
 	var piores := []
-	for u in [18.0, 21.75, 26.0, 32.0]:
+	for u in [18.0, 21.75, 26.0]:
 		var de := chao(v, c.cidade(u, 0))
 		var rota: PackedVector2Array = r.calcular_rota(de, v.templo.position, "templo", MINIMO)
 		piores.append(snappedf(fora_da_rua(r.suavizar(rota, plano(de)), plano(de)), 0.1) if rota.size() else INF)
@@ -119,7 +122,8 @@ func dentro_de_predio(v) -> int:
 			for z in range(-9, 10):
 				var id := Vector2i((plano(o.modelo.position) + Vector2(x, z)).round())
 				var local := (Vector2(id) - plano(o.modelo.position)).rotated(o.modelo.rotation.y).abs()
-				n += int(maxf(local.x, local.y) <= meio and not r.mapa.is_point_solid(id))
+				var fora: float = Vector2(local).length() if c.fichas[o.tipo].redondo else maxf(local.x, local.y)
+				n += int(fora <= meio and not r.mapa.is_point_solid(id))
 	return n
 
 func testar() -> void:
@@ -142,7 +146,7 @@ func testar() -> void:
 	c.demolicao.tirar_estrada(liga)
 	c.demolicao.tirar_estrada(volta)
 	igual_ao_zero("Ruas demolidas")
-	conferir(r.mapa.is_point_solid(Vector2i((plano(v.templo.position) + Vector2(8, 8)).round())), "Quina da caixa fechada na grama")
+	conferir(not r.mapa.is_point_solid(Vector2i((plano(v.templo.position) + Vector2(8, 8)).round())), "A quina da caixa não fecha a grama")
 	await fim(v)
 	# Rua primeiro, templo depois.
 	v = await ilha(16)
@@ -151,14 +155,12 @@ func testar() -> void:
 	ligacao()
 	var o := predio(v, "Templo", Vector2(18, -18.8), false)
 	conferir(not o.is_empty(), "Templo entre as ruas")
-	# Gente parada na rua ao lado não segura a obra.
+	# Gente parada na rua ao lado, no ponto mais perto do lote, não segura a obra.
 	var m = r.moradores[0]
 	var na_beira = null
-	for id in r.vias_da_celula:
-		for k in 25:
-			var p := Vector2(id) + Vector2(k % 5 - 2, k / 5 - 2) * 0.24
-			if r.rua_pronta(id) and not r.mapa.is_point_solid(id) and r.no_lote_da_obra(o, p, r.FOLGA_LOTE) and not r.no_lote_da_obra(o, p, 0.0):
-				na_beira = p
+	for id: Vector2i in r.vias_da_celula:
+		if r.rua_pronta(id) and not r.mapa.is_point_solid(id) and (na_beira == null or plano(o.alvo).distance_to(id) < plano(o.alvo).distance_to(na_beira)):
+			na_beira = Vector2(id)
 	if na_beira != null:
 		for outro in r.moradores:
 			outro.esperar()

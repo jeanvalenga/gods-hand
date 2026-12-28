@@ -597,8 +597,12 @@ func testar_mira() -> void:
 		v.distancia = 25.0
 		v.inclinacao = 0.6
 		v.atualizar_camera()
-		var frente: float = o.lote.size.y * 0.5 + 0.7
-		var solo: Vector3 = v.solo_em(o.alvo + Vector3(0, 0, frente).rotated(Vector3.UP, v.giro))
+		# 0,7 m pra fora da fundação, que está girada, no lado da câmera.
+		var solo: Vector3 = o.alvo
+		var frente := 0.0
+		while v.construcao.no_lote(o.lote, r.plano(solo), 0.7):
+			frente += 0.1
+			solo = v.solo_em(o.alvo + Vector3(0, 0, frente).rotated(Vector3.UP, v.giro))
 		var n: Node3D
 		if caso == "pilha":
 			n = v.lenha.criar(v.solo_em(o.alvo + Vector3(14, 0, 0)), 4)
@@ -607,7 +611,7 @@ func testar_mira() -> void:
 		var traz: int = 4 if caso == "pilha" else r.reservas[n]
 		soltar_com_clique(v, n, solo, v.camera.unproject_position(solo))
 		var ganho: int = o.entregue.pedra if caso == "pedra" else o.entregue.madeira
-		conferir(not o.lote.has_point(r.plano(solo)) and ganho > 0 and ganho == mini(traz, o.custo.pedra if caso == "pedra" else o.custo.madeira) and v.mao_vazia(), "Solta com o desenho em cima da fundação entrega (%s: %d)" % [caso, ganho])
+		conferir(not v.construcao.no_lote(o.lote, r.plano(solo)) and ganho > 0 and ganho == mini(traz, o.custo.pedra if caso == "pedra" else o.custo.madeira) and v.mao_vazia(), "Solta com o desenho em cima da fundação entrega (%s: %d)" % [caso, ganho])
 		v.queue_free()
 		await process_frame
 	# Longe da obra, no cursor e no desenho, continua sendo soltar no chão.
