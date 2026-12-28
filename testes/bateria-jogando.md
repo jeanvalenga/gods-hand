@@ -697,6 +697,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ANI-02 | Parar a mão numa casa comum → aparece Melhorar em cima dela e dá tempo de chegar nele; com algo na mão não aparece | Auto OK 28/12 (animo_test); imagem da nuvem OK | Sentir se atrapalha pra copiar a casa |
 | ANI-03 | Clicar em Melhorar → popular (8 vagas, −10) e confortável (5 vagas, +15) com o custo; escolher começa a obra com a família dentro | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
 | ANI-04 | Mão em cima da casa em reforma → a placa mostra o material e depois "Virando casa popular", com a barra | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
+| ANI-13 | Casa em reforma → postes de madeira nos cantos e nos fundos, sem tapar a porta; o clique e o martelo pegam a casa igual; some quando fica pronta ou é demolida e volta ao abrir o save | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
 | ANI-05 | Reforma pronta → a casa troca de modelo com um pouco de poeira; a dica diz Casa popular 5/8 ou Casa confortável | Auto OK 28/12 (animo_test); imagem da nuvem OK | Ver a troca em movimento |
 | ANI-06 | Salvar e abrir com a reforma na metade, com o construtor indo buscar e com ele carregando → tudo volta igual | Auto OK 28/12 (animo_test) | |
 | ANI-07 | Pausar, demolir uma casa em reforma e fechar o jogo → abre normal, com o material no chão | Auto OK 28/12 (animo_test) | |

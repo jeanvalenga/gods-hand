@@ -405,7 +405,7 @@ Aprovado pelo Jean com o GPTÉCO. Código em `godot/mata.gd`, com todos os núme
 
 O milagre da floresta fica pra depois e precisa de uma vantagem sobre a chuva.
 
-**Pedreira** (28 dez, com o modelo do GPTÉCO; espera o ok do Jean pra main)
+**Pedreira** (28 dez, com o modelo do GPTÉCO; na main com o ok do Jean)
 
 - Construção do Livro da Criação, ramo Engenharia, 30 de Essência. 20 madeiras e nenhuma pedra, pra vila sem pedra conseguir erguer. Uma por cidade.
 - **Até 4 pedreiros.** Soltar o aldeão nela dá o ofício, e ele passa a preferir aquela. Pedreiro sem pedra solta por perto ocupa vaga livre sozinho. Livre não trabalha nela.

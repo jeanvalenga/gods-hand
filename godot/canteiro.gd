@@ -6,6 +6,7 @@ const CORTE = preload("res://obra_corte.gdshader")
 const COR_LAJE = Color("8f7f6c")
 const COR_ANDAIME = Color("8a6a45")
 const POSTE = 0.09
+const CANTOS := [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]
 var quantidade := {}
 var proximo_consumo := INF
 var montes := {}
@@ -54,34 +55,18 @@ func montar_estagios(vila: Node3D, n: Node3D, ficha: Catalogo.Ficha) -> void:
 	# Escala B: o canteiro fica no mundo (sem a escala do prédio); medidas em metros do mundo.
 	var raio := ficha.raio_mundo()
 	modelo = n
-	var caixa := AABB()
-	var primeira := true
+	var caixa := caixa_de(n)
 	for parte: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		if parte.mesh == null:
 			continue
 		partes.append(parte)
-		var local := parte.transform
-		var pai := parte.get_parent()
-		while pai != n:
-			local = pai.transform * local
-			pai = pai.get_parent()
-		local = Transform3D(Basis.from_scale(n.scale), Vector3.ZERO) * local
-		caixa = local * parte.get_aabb() if primeira else caixa.merge(local * parte.get_aabb())
-		primeira = false
 		for i in parte.mesh.get_surface_count():
 			var antes := parte.get_surface_override_material(i)
 			trocas.append([parte, i, antes])
 			parte.set_surface_override_material(i, material_de_corte(parte.get_active_material(i)))
 	base = caixa.position.y
 	topo = caixa.end.y
-	if caixa_unitaria == null:
-		caixa_unitaria = BoxMesh.new()
-		tinta_laje = StandardMaterial3D.new()
-		tinta_laje.albedo_color = COR_LAJE
-		tinta_laje.roughness = 1.0
-		tinta_andaime = StandardMaterial3D.new()
-		tinta_andaime.albedo_color = COR_ANDAIME
-		tinta_andaime.roughness = 0.9
+	preparar_tintas()
 	# Laje do tamanho da planta do prédio, sem passar do lote. Medir a planta já girada, antes de entrar na árvore.
 	var lado := Vector2(minf(caixa.size.x + 0.3, raio * 2), minf(caixa.size.z + 0.3, raio * 2))
 	var centro := Vector2(caixa.get_center().x, caixa.get_center().z)
@@ -113,22 +98,65 @@ func montar_estagios(vila: Node3D, n: Node3D, ficha: Catalogo.Ficha) -> void:
 	laje.position = Vector3(centro.x, (alto + fundo) * 0.5 - position.y, centro.y)
 	add_child(laje)
 	# Andaime: postes finos nos cantos (e no meio dos lados compridos), um pouco acima das paredes.
-	andaime = Node3D.new()
-	andaime.name = "Andaime"
-	andaime.visible = false
-	add_child(andaime)
-	var altura := base + (topo - base) * ficha.altura(Catalogo.FIM_DAS_PAREDES) + 0.6
-	var meio := lado * 0.5 + Vector2.ONE * 0.12
-	var pontos := [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]
+	var pontos := CANTOS.duplicate()
 	if maxf(lado.x, lado.y) > 5.0:
 		pontos += [Vector2(0, -1), Vector2(0, 1)] if lado.x > lado.y else [Vector2(-1, 0), Vector2(1, 0)]
+	andaime = postes(centro, lado, base + (topo - base) * ficha.altura(Catalogo.FIM_DAS_PAREDES) + 0.6, pontos)
+	andaime.visible = false
+	add_child(andaime)
+
+# A caixa do modelo em metros do mundo, sem o giro dele.
+static func caixa_de(n: Node3D) -> AABB:
+	var caixa := AABB()
+	var primeira := true
+	for parte: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if parte.mesh == null:
+			continue
+		var local := parte.transform
+		var pai := parte.get_parent()
+		while pai != n:
+			local = pai.transform * local
+			pai = pai.get_parent()
+		local = Transform3D(Basis.from_scale(n.scale), Vector3.ZERO) * local
+		caixa = local * parte.get_aabb() if primeira else caixa.merge(local * parte.get_aabb())
+		primeira = false
+	return caixa
+
+static func preparar_tintas() -> void:
+	if caixa_unitaria != null:
+		return
+	caixa_unitaria = BoxMesh.new()
+	tinta_laje = StandardMaterial3D.new()
+	tinta_laje.albedo_color = COR_LAJE
+	tinta_laje.roughness = 1.0
+	tinta_andaime = StandardMaterial3D.new()
+	tinta_andaime.albedo_color = COR_ANDAIME
+	tinta_andaime.roughness = 0.9
+
+static func postes(centro: Vector2, lado: Vector2, altura: float, pontos: Array) -> Node3D:
+	var andaime_novo := Node3D.new()
+	andaime_novo.name = "Andaime"
+	var meio := lado * 0.5 + Vector2.ONE * 0.12
 	for p in pontos:
 		var poste := MeshInstance3D.new()
 		poste.mesh = caixa_unitaria
 		poste.material_override = tinta_andaime
 		poste.scale = Vector3(POSTE, altura + 0.3, POSTE)
 		poste.position = Vector3(centro.x + p.x * meio.x, (altura - 0.3) * 0.5, centro.y + p.y * meio.y)
-		andaime.add_child(poste)
+		andaime_novo.add_child(poste)
+	return andaime_novo
+
+# Os mesmos postes em volta de uma casa pronta em reforma: nos cantos e no meio dos fundos (a porta é no +Z).
+# Fica fora do nó da casa: não entra na colisão, no clique nem no realce dela.
+static func andaime_da_reforma(casa: Node3D, ficha: Catalogo.Ficha) -> Node3D:
+	preparar_tintas()
+	var caixa := caixa_de(casa)
+	var meio := caixa.get_center()
+	var novo := postes(Vector2(meio.x, meio.z), Vector2(caixa.size.x, caixa.size.z),
+		caixa.position.y + caixa.size.y * ficha.altura(Catalogo.FIM_DAS_PAREDES) + 0.6, CANTOS + [Vector2(0, -1)])
+	novo.position = casa.position
+	novo.rotation.y = casa.rotation.y
+	return novo
 
 # Mesma cor, textura e acabamento do material do modelo, com o corte de altura.
 static func material_de_corte(original: Material) -> Material:
