@@ -596,6 +596,7 @@ Tempos: 1 min pra formar casal, 6 de gravidez, descanso da mãe de 3, 5, 8, 12, 
 | CAS-25 | Casal com dois filhos pequenos → os dois moram com os pais; a dica da casa mostra 2 crianças | Auto OK 27/12 (casais_test) | |
 | CAS-26 | Dois casais com filhos na mesma casa e outra sem casal → de dia um deles se muda com os filhos; ninguém fica sem cama nem trocando de casa | Auto OK 27/12 (casais_test) | Ver se a mudança parece natural |
 | CAS-27 | Acompanhar uma criança por um dia inteiro → cresce aos poucos e vira adulta em 20 min | Auto OK 27/12 (familias_test) | Sentir se a infância ficou longa demais |
+| CAS-28 | Vila lotada com grávidas → nenhuma casa mostra mais de 5/5 | Auto OK 27/12 (casais_test, 500 vilas sorteadas) | |
 
 ## Fome e avisos de comida (Fase 4 · 4D, 24/12)
 

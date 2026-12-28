@@ -25,6 +25,7 @@ Regras no [planejamento](planejamento.md#rodada-da-família-27-dez). Jogador aut
 - **Irmãos separados:** com 5 camas, dois casais com filhos iam pra mesma casa e as camas não davam pros filhos dos dois. `dividir_casais` põe um casal por casa.
 - **Vila longa:** em 160 min (3 sementes) a vila troca de geração sem encolher e chega a 170 a 191 moradores, com 0 a 2,6 min de crise de comida e irmãos separados de 1 a 4% do tempo.
 - **Mata:** umas 60 árvores até os 80 min, como antes, já com os três ajustes. Com 170 a 190 moradores e o jogador automático estocando 900 de madeira, caem pra 15 a 31 aos 160.
+- **Revisão do GPTÉCO na edff086:** 1 🔴 corrigido: com grávida na conta, três avulsos voltavam no lugar de dois e a casa de 5 ficava com 6. `dividir_casais` agora confere as vagas da origem também; repetido antes de mexer (20 de 500 vilas sorteadas) e zerado depois, com o mesmo ritmo (17, 42 e 7: 46,4, 46,4 e 58,5 min; irmãos separados 1 a 2%). 1 🟡 corrigido: trigo solto numa obra com um cesto ao lado (`suprimentos.juntar_ao_lado`).
 - **Custo:** a conferência de moradia com 300 moradores ficou em 2,4 ms em média (era 1,9), uma vez a cada 5 s, na nuvem.
 - **Suítes:** todas ok. As que contavam 3 vagas, 6 madeiras ou 10 min de infância foram ajustadas.
 
