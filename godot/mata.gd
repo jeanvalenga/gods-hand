@@ -217,7 +217,7 @@ func brotar_na_chuva(centro: Vector3) -> bool:
 func pra_cortar(fontes: Array[Node3D]) -> Array[Node3D]:
 	var comuns := fontes.filter(func(n): return n not in mudas and tipo(n) != FRUTIFERA)
 	if comuns.is_empty():
-		comuns = fontes.filter(func(n): return n not in mudas or v.rotinas.reservas[n] >= v.lenha.CARGA)
+		comuns = fontes.filter(func(n): return n not in mudas or (not v.lareira.REPLANTIO and v.rotinas.reservas[n] >= v.lenha.CARGA))
 	return comuns
 
 # --- Frutas -----------------------------------------------------------------------------------------

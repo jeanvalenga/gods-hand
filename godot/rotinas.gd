@@ -1647,6 +1647,7 @@ func chao_perto(centro: Vector3) -> Vector3:
 # 4A: o corte é do lenhador. Quem não é corta raramente: um por vez na vila, com este descanso (segundos).
 const DESCANSO_DO_CORTE_RARO := 90.0
 var proximo_corte_raro := DESCANSO_DO_CORTE_RARO
+var proxima_pedra_rara := 0.0
 
 # Item 24: segundos de chão até a árvore solta virar serviço de corte.
 const CAIDA_VIRA_SERVICO := 20.0
@@ -1777,7 +1778,11 @@ func distribuir() -> void:
 		recolher_pilhas(ajudantes, tipo)
 		recolher_pilhas(idosos, tipo)
 	if falta_pedreiro():
-		buscar_pedra(ajudantes)
+		if not vila.lareira.PEDRA_RARA:
+			buscar_pedra(ajudantes)
+		elif relogio >= proxima_pedra_rara and not moradores.any(func(m): return m.oficio != Oficios.PEDREIRO and m.tipo == "pedra" and m.fonte != null and m.saldo == null):
+			if buscar_pedra(ajudantes, 1) > 0:
+				proxima_pedra_rara = relogio + DESCANSO_DO_CORTE_RARO
 	if corte_raro and cortar_arvores(ajudantes, 1) > 0:
 		proximo_corte_raro = relogio + DESCANSO_DO_CORTE_RARO
 	colher_frutas(ajudantes + idosos)
@@ -1976,19 +1981,22 @@ func falta_pedreiro() -> bool:
 			pedem -= m.madeira
 	return pedem > vila.armazens.total("pedra")
 
-func buscar_pedra(gente: Array[Morador]) -> void:
+func buscar_pedra(gente: Array[Morador], maximo := 1000) -> int:
 	if gente.is_empty() or espaco_pedra <= 0:
-		return
+		return 0
 	var fontes := fontes_livres(true)
 	var voltas := voltas_das_fontes(fontes, "pedra")
-	while not gente.is_empty() and espaco_pedra > 0 and not fontes.is_empty():
+	var foram := 0
+	while foram < maximo and not gente.is_empty() and espaco_pedra > 0 and not fontes.is_empty():
 		if orcamento <= 0:
 			falta_tentar = true
-			return
+			return foram
 		var m: Morador = ir_a_fonte(gente, fontes, voltas)[0]
 		if m:
 			m.tipo = "pedra"
 			espaco_pedra -= CARGA_DE_PEDRA
+			foram += 1
+	return foram
 
 # Árvores em pé. Devolve quantos foram cortar.
 func cortar_arvores(gente: Array[Morador], maximo: int) -> int:
@@ -3362,6 +3370,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				return
 			reservas[m.fonte] -= 1
 			m.carga += 1
+			vila.lareira.contar(m, m.tipo)
 			mostrar_pacote(m)
 			m.tempo = 2
 			var fonte: Node3D = m.fonte
@@ -3369,7 +3378,11 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			if acabou or m.carga >= (CARGA_DE_PEDRA if m.tipo == "pedra" else m.meta_corte):
 				m.fonte = null
 				if acabou:
+					var era: String = vila.mata.tipo(fonte) if vila.lareira.REPLANTIO and m.oficio == Oficios.LENHADOR and vila.mata.e_arvore(fonte) and fonte not in vila.mata.mudas else ""
+					var onde := fonte.position
 					vila.esgotar(fonte)
+					if era != "":
+						vila.lareira.plantar(era, onde)
 				m.esperar()
 				decidir(m)
 		"rezar":

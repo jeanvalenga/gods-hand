@@ -2,8 +2,8 @@ extends "res://tests/animo_sim.gd"
 # A cidade de 150 da ideia 29: já começa de pé, com tudo que uma vila desse tamanho tem, e roda MINUTOS com o mesmo jogador
 # automático de animo_sim. As camas são as mesmas em todo caso; o que muda é o tipo de casa.
 # PERFIL=... CASAS=inicial|popular|confortavel SEMENTE=17 MINUTOS=60 SAIDA=arquivo.json
-const GENTE := 150
-const CAMAS := 160
+static var GENTE := int(OS.get_environment("GENTE")) if OS.get_environment("GENTE") != "" else 150
+static var CAMAS := ceili(GENTE * 1.07)
 var casas_de := OS.get_environment("CASAS")
 var gasto := 0
 var colhido := 0
@@ -106,7 +106,7 @@ func executar() -> void:
 	v.tempo += 600
 	# A mesma repartição do jogador automático; sobram uns livres, como na vila que cresceu.
 	var adultos: int = GENTE - v.familias.contar().criancas
-	for alvo in [["agricultor", ceili(GENTE / float(v.campos.POR_AGRICULTOR))], ["lenhador", ceili(GENTE / 10.0) + 1], ["construtor", ceili(GENTE / 7.0)], ["pedreiro", GENTE / 16], ["reprodutor", roundi(adultos / REP)]]:
+	for alvo in [["agricultor", ceili(GENTE / float(v.campos.POR_AGRICULTOR))], ["lenhador", lenhadores(GENTE)], ["construtor", ceili(GENTE / 7.0)], ["pedreiro", GENTE / 16], ["reprodutor", roundi(adultos / REP)]]:
 		for k in alvo[1]:
 			designar(v, alvo[0], alvo[1])
 	v.animo.medo = 60.0 if perfil in ["mau", "misto"] else 0.0
@@ -166,6 +166,7 @@ func executar() -> void:
 	res.atos = atos
 	res.duracoes = duracoes
 	res.fim = r.moradores.size()
+	extra(v, res)
 	var arq := FileAccess.open(OS.get_environment("SAIDA"), FileAccess.WRITE)
 	arq.store_string(JSON.stringify(res))
 	arq.close()

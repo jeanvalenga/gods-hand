@@ -53,7 +53,7 @@ func deitar(m) -> void:
 	var c := cansaco(m)
 	m.cansaco = c
 	m.sono_em = agora()
-	m.piso_do_sono = 0.0 if m.estado == "em_casa" else c * 0.5
+	m.piso_do_sono = (c * (1.0 - v.lareira.DESCANSO) if v.lareira.fria(m) else 0.0) if m.estado == "em_casa" else c * 0.5
 	m.dormindo = true
 
 func acordar(m) -> void:

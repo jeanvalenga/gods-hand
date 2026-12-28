@@ -33,7 +33,8 @@ const ALCANCE_DA_BUSCA := 45.0
 const PAUSA_SEM_ENTREGA := 90.0
 const LEVAR_NO_MAXIMO := 90.0
 # Levando a árvore inteira (Jean e GPTÉCO, 27 dez), ele descansa entre uma e outra.
-const PAUSA_DEPOIS_DE_AJUDAR := 150.0
+static var PAUSA_DEPOIS_DE_AJUDAR := 150.0
+static var TRAZ_MADEIRA := true
 var sem_buscar := 0.0
 var levando := 0.0
 var armazem: Node3D
@@ -256,9 +257,11 @@ func levar_madeira(p: Vector2) -> void:
 		return
 	var n := armazem
 	liberar_entrega()
+	vila.lareira.saiu.tutu += qtd
 	var sobra: int = vila.armazens.receber(n,"madeira",qtd)
 	if sobra > 0:
 		vila.rotinas.reservas[carga] = sobra
+		vila.lareira.saiu.tutu -= sobra
 		var outra := onde_guardar(sobra, true)
 		if not outra.is_empty() and outra.local != n:
 			reservar_entrega(outra.local,sobra,outra.caminho)
@@ -502,7 +505,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 			# (22 dez): a vontade de ajudar e o lugar pra guardar são decisões separadas. Quis ajudar e não
 			# tem lugar: só passeia e brinca (antes caía em escolher_vitima e o Tutu bondoso arremessava).
 			if randf() < chance():
-				if sem_buscar <= 0 and tem_lugar(vila.lenha.CARGA):
+				if TRAZ_MADEIRA and sem_buscar <= 0 and tem_lugar(vila.lenha.CARGA):
 					buscar()
 			else:
 				escolher_vitima()

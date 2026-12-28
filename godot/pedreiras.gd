@@ -122,6 +122,7 @@ func bater(m, distancia2: float) -> void:
 func bloco(m) -> void:
 	Modelo.icar(m.fonte)
 	m.carga += 1
+	v.lareira.contar(m, "pedra")
 	v.rotinas.mostrar_pacote(m)
 	m.tempo = SEGUNDOS
 	if m.carga >= CARGA:

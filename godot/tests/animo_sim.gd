@@ -158,11 +158,17 @@ func administrar(v, pop: int) -> void:
 		if v.oficios.contar()[""] == 0:
 			return
 	designar(v, "agricultor", mini(ceili(pop / float(v.campos.POR_AGRICULTOR)), v.campos.lista.size() * 2))
-	designar(v, "lenhador", ceili(pop / 10.0) + 1)
+	designar(v, "lenhador", lenhadores(pop))
 	designar(v, "construtor", ceili(pop / 7.0))
 	if "Pedreira" in c.prontos.values():
 		designar(v, "pedreiro", 4)
 	designar(v, "reprodutor", roundi(adultos / REP))
+
+func lenhadores(pop: int) -> int:
+	return ceili(pop / 10.0) + 1
+
+func extra(_v, _res: Dictionary) -> void:
+	pass
 
 # Um reprodutor a cada tantos adultos.
 static var REP := float(OS.get_environment("REP")) if OS.get_environment("REP") != "" else 3.0
@@ -440,6 +446,7 @@ func executar() -> void:
 	res.somou = v.animo.somou
 	for k in ["feliz", "bem", "medo"]:
 		res[k] /= maxi(1, res.medidos)
+	extra(v, res)
 	var arq := FileAccess.open(OS.get_environment("SAIDA"), FileAccess.WRITE)
 	arq.store_string(JSON.stringify(res))
 	arq.close()
