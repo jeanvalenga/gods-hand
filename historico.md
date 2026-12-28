@@ -28,6 +28,15 @@ Jogador automático (`obras_sim`, sobre `animo_sim`), mesmas sementes antes (fa7
 - **Revisão separada do save e do material:** nada grave. 9 sementes com 90 passos sorteados e 35 saves no meio, mais 136 entregas da mão, sem perder nem criar material. Um 🟡 antigo foi pro [backlog](backlog.md#bugs-raros-resolver-no-balanceamento).
 - **Peso** (300 moradores, 45 construtores, 12 obras pedindo material, na nuvem): igual, 4,6 ms por passo dos aldeões, com os passos mais caros (5%) de 7,6 pra 6,8 ms.
 
+## Aldeão que sumia de longe e deixava a carga (28 dez)
+
+- **Relato do Jean (foto):** câmera longe, a madeira andava sozinha na praça.
+- **Causa:** o molde de longe de cada chapéu (`multidao.montar`) pegava a primeira peça presa no esqueleto. Desde os gestos, a ferramenta também fica presa ali, e vem antes do chapéu em quem trocou de ofício depois de trabalhar. A conta parava no erro, o molde ficava vazio até fechar o jogo, e todo mundo com aquele chapéu sumia além de 40 m. Com ou sem carga: a carga só denunciava.
+- **Conserto:** o chapéu é achado pelo nome (`Chapeu`). Suíte `gestos_test`, caso `chapeu_longe`.
+- **Na imagem** (160 pessoas, todos os clipes de carga, corpos e chapéus, a 60 m): sem corpo eram 128; agora nenhuma, de 30 a 170 m e nas bordas da tela.
+- **No save dele** (135 moradores): o Jean só tinha visto embaixo da Árvore dos Desejos, mas não depende do lugar. Com 93 adultos levando carga em volta da árvore e no gramado, antes o molde do pedreiro ficava vazio depois da troca de ofício, nos dois lugares; agora corpo e carga juntos.
+- **Custo** (300 moradores, na nuvem): igual, 1,4 a 1,6 ms por quadro.
+
 ## Botão de teste da Essência (28 dez)
 
 - Pedido do Jean, pra testar as construções novas. `essencia.encher()` põe a Essência no valor que paga tudo o que o Livro ainda oferece, sem cumprir marco. O botão só é criado com `OS.is_debug_build()` (`ui/livro.gd`, `de_teste`).

@@ -179,6 +179,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | ALD-13 | (56) Bola de fogo em aldeão longe da água → zigue-zague com chamas 4–6 s, apaga e volta; perto de poço/lago corre pra água; chuva apaga na hora | OK 21/12 | |
 | ALD-14 | Arremessar um aldeão forte morro acima, contra encosta íngreme, e olhar de lado → no voo não atravessa o morro; deitado, o corpo inclina com a encosta e cabeça, tronco e pés ficam por cima do chão; levanta em pé, em cima da superfície. Repetir com árvore e pedra na mesma encosta → nada entra no chão | Não conferido | P#23 |
 | ALD-21 | Lenhadores passeando longe e o armazém com vaga → vão primeiro nas árvores perto do armazém, não na que está do lado deles; pedra igual | Auto OK 25/12 (armazens_test) | Ver na vila grande |
+| ALD-22 | Vila com mais de 60, trocar o ofício de gente que já trabalhou e afastar a câmera → quem leva carga aparece inteiro, com chapéu, de perto e de longe | Auto OK 28/12 (gestos_test, `chapeu_longe`; imagem na nuvem) | Ver na tela |
 
 ## Gestos dos aldeões (28/12)
 
