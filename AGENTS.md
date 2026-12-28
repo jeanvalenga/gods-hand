@@ -286,6 +286,7 @@ godot --headless --path godot --import
 godot --headless --path godot --script res://tests/avora_test.gd
 godot --headless --path godot --script res://tests/reservas_test.gd
 godot --headless --path godot --script res://tests/desempenho_test.gd
+godot --headless --path godot --script res://tests/desempenho_cidade_test.gd
 godot --headless --path godot --script res://tests/render_test.gd
 godot --headless --path godot --script res://tests/lenha_test.gd
 godot --headless --path godot --script res://tests/mata_test.gd
