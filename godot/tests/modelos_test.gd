@@ -39,7 +39,7 @@ func testar_arte() -> void:
 		do_poco.append(origem.surface_get_material(s))
 	poco.free()
 	# Medidas da arte, em metros, e a metade do lote.
-	var esperado := {popular = [Vector3(2.595, 3.43, 2.51), 1.3125], confortavel = [Vector3(2.575, 3.12, 2.575), 1.3125], pedreira = [Vector3(6.73, 4.43, 5.61), 3.4], casa_de_oficios = [Vector3(5.13, 4.08, 4.61), 2.6], armazem_2 = [Vector3(5.153, 4.26, 5.13), 2.94]}
+	var esperado := {popular = [Vector3(2.595, 3.43, 2.51), 1.3125], confortavel = [Vector3(2.575, 3.12, 2.575), 1.3125], pedreira = [Vector3(6.73, 4.43, 5.61), 3.4], casa_de_oficios = [Vector3(5.13, 4.08, 4.61), 2.6], armazem_2 = [Vector3(5.153, 4.26, 5.13), 2.94], creche = [Vector3(5.447, 3.106, 5.498), 2.8]}
 	for nome: String in esperado:
 		var n := Modelos.criar(nome)
 		var a := caixa(n)

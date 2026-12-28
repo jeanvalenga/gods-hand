@@ -66,6 +66,8 @@ const SERVICOS := {
 	folga = {Espreguicar = 2, Sentar = 3, Acenar = 2},
 	conversa = {Conversar = 1},
 	recado = {Pendurar = 1},
+	# No pátio da creche quem escolhe o gesto é o lugar (brincar), e não o sorteio.
+	creche = {Pular = 1, Dancar = 1, Apontar = 1},
 }
 const PAUSAS := ["Conferir", "Suor", "Suor_Da_Picareta"]
 # Quantas voltas do clipe antes de trocar de gesto.

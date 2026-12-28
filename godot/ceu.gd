@@ -350,8 +350,8 @@ func atualizar_janelas(dt: float) -> void:
 	for predio: Node3D in c.prontos:
 		if not is_instance_valid(predio):
 			continue
-		# O armazém nível 2 tem janelas: acende e apaga como uma casa com gente.
-		var armazem: bool = predio in vila.armazens.locais and predio.has_meta("nivel")
+		# O armazém nível 2 e a creche têm janelas: acendem e apagam como uma casa com gente.
+		var armazem: bool = (predio in vila.armazens.locais and predio.has_meta("nivel")) or predio in vila.creches.locais
 		if c.ficha_de(predio).vagas <= 0 and not armazem:
 			continue
 		vistas[predio] = true

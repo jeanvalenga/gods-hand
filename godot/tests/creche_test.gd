@@ -100,6 +100,12 @@ func testar_livro() -> void:
 	var a := erguer(v, TIPO, perto)
 	var b := erguer(v, TIPO, perto)
 	conferir(not a.is_empty() and not b.is_empty() and v.creches.locais.size() == 2, "Pode ter mais de uma")
+	# De noite acendem só as duas janelas do pátio.
+	v.ciclo.hora = 1000.0
+	for i in 20:
+		v.ceu.atualizar(0.5)
+	var malha: Mesh = a.modelo.get_node("Predio").mesh
+	conferir(v.ceu.janelas.has(malha) and v.ceu.janelas[malha].no.multimesh.visible_instance_count == 2 and preload("res://construcoes_modelo.gd").vidros[malha].get_aabb().size.z < 0.01, "De noite, as janelas do pátio das duas acendem")
 	conferir(v.rotinas.moradores.all(func(m): return m.crianca or v.oficios.lugar_de(a.modelo.position).get("creche") == null) and not v.oficios.NOMES.has("creche"), "Sem ofício novo")
 	await fim(v)
 
