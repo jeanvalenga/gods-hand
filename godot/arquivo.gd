@@ -191,7 +191,7 @@ static func corpo(v, n: Node3D) -> Dictionary:
 
 # Quem salvou no meio do serviço volta com um gesto do serviço certo.
 static func retomar_gesto(m) -> void:
-	if m.estado == "trabalhar":
+	if m.estado in ["trabalhar", "rezar"]:
 		preload("res://gestos.gd").trabalhar(m, 0.0, 1.0)
 	else:
 		m.animar("Man_Walk")
@@ -290,7 +290,10 @@ static func restaurar(v, d: Dictionary) -> bool:
 			m.caminho = p.visita.caminho
 			m.alvo = p.visita.alvo
 			m.corpo.visible = m.estado != "em_casa"
-			m.animar("Man_Sitting" if m.estado == "praca" else "Man_Walk" if m.corpo.visible else "Man_Idle")
+			if m.estado == "praca" or not m.corpo.visible:
+				m.animar("Man_Sitting" if m.estado == "praca" else "Man_Idle")
+			else:
+				retomar_gesto(m)
 		v.sono.restaurar(m, p.sono)
 	v.familias.carregar(cidade.familias, cidade.pessoas)
 	# R17: o caminho da porta é refeito a partir das casas e das ruas do save.

@@ -4,7 +4,7 @@ extends RefCounted
 const Rotinas = preload("res://rotinas.gd")
 const Aparencia = preload("res://aparencia.gd")
 const Gestos = preload("res://gestos.gd")
-static var CLIPES: Array = ["Man_Idle", "Man_Walk", "Man_Run", "Man_Clapping", "Man_Sitting"] + Gestos.GESTOS.keys()
+static var CLIPES: Array = ["Man_Idle", "Man_Walk", "Man_Run", "Man_Clapping", "Man_Sitting"] + Gestos.nomes()
 const TAXA = 16
 const DISTANCIA = 40.0
 const SETOR = 20.0
@@ -51,7 +51,7 @@ func preparar(vila) -> void:
 				gravar(poses, trecho.x+k, i, local * rig.get_bone_global_pose(ossos[i]) * skin.get_bind_pose(i))
 			gravar(poses, trecho.x+k, osso_chapeu, local * rig.get_bone_global_pose(cabeca) * ajuste)
 			# A ferramenta (na mão) e o apoio (no chão, parado).
-			if Gestos.GESTOS.has(nome):
+			if Gestos.GESTOS.get(nome, {}).has("ferramenta"):
 				var mao := local * rig.get_bone_global_pose(Gestos.empunhar(rig, nome))
 				gravar(poses, trecho.x+k, osso_chapeu + 1, mao.scaled_local(Vector3.ONE / Gestos.ESCALA))
 			gravar(poses, trecho.x+k, osso_chapeu + 2, Transform3D.IDENTITY)
@@ -78,11 +78,13 @@ static func gravar(img: Image, y: int, i: int, t: Transform3D) -> void:
 	for j in 3:
 		img.set_pixel(3*i+j, y, Color(t.basis.x[j], t.basis.y[j], t.basis.z[j], t.origin[j]))
 
-const MAX_CLIPES := 32
+const MAX_CLIPES := 64
 
 func montar_ferramentas(vila) -> void:
 	var iguais := {}
 	for nome in Gestos.GESTOS:
+		if not Gestos.GESTOS[nome].has("ferramenta"):
+			continue
 		var chave := [Gestos.GESTOS[nome].ferramenta, Gestos.GESTOS[nome].get("apoio", "")]
 		if not iguais.has(chave):
 			iguais[chave] = Lote.new()
@@ -225,9 +227,9 @@ class Lote:
 # No Compatibility o INSTANCE_CUSTOM chega à GPU em meia precisão (16 bits): inteiros só são
 # exatos até 2048. As cores vão em dois canais de 6 bits; com um só, quem tinha a calça 4 e a
 # camisa ímpar mudava de camisa ao entrar no lote. O quadro é contado dentro do clipe, abaixo de 140, com sobra de fração;
-# qual é o clipe vai junto das cores, em 5 bits (MAX_CLIPES).
+# qual é o clipe vai em 6 bits (MAX_CLIPES): cinco junto das cores e o último junto do corpo.
 static func dados(quadro: float, cores: int, mulher := false, clipe := 0) -> Color:
-	return Color(quadro, (cores & 63) | (clipe << 6), cores >> 6, 1 if mulher else 0)
+	return Color(quadro, (cores & 63) | ((clipe & 31) << 6), cores >> 6, (1 if mulher else 0) | (clipe >> 5) << 1)
 
 # A IA distante avança a cada três ou seis passos. Percorrer só o trecho já validado
 # pela simulação, inclusive a rotação, sem extrapolar a rota ou arrastar teleportes.
@@ -277,7 +279,7 @@ func atualizar(vila, dt: float) -> void:
 			m.destino_visual = m.pose_visual
 			m.restante_visual = 0.0
 			if not longe:
-				m.pacote.position = Rotinas.Morador.PACOTE_LOCAL
+				m.pacote.transform = Transform3D.IDENTITY
 			m.postura.ossos.visible = not longe
 			m.postura.ossos.process_mode = Node.PROCESS_MODE_DISABLED if longe else Node.PROCESS_MODE_INHERIT
 			m.anim_pendente = 0.0
@@ -310,8 +312,10 @@ func atualizar(vila, dt: float) -> void:
 			no.multimesh = lote.mm
 			vila.add_child(no)
 		var desenho := interpolar(m, corpo.transform, dt)
-		if m.pacote.visible:
-			m.pacote.position = corpo.to_local(desenho * Rotinas.Morador.PACOTE_LOCAL)
+		if m.carregando:
+			m.pacote.transform = corpo.transform.affine_inverse() * desenho
+		if m.fora_do_lugar:
+			desenho = desenho * m.desvio
 		lote.posicoes.append(desenho)
 		var clipe := CLIPES.find(player.current_animation)
 		lote.fila.append(dados(quadro, m.cores, m.mulher, clipe))

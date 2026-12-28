@@ -1,5 +1,6 @@
 extends SkeletonModifier3D
 const Escala = preload("res://escala.gd")
+const Gestos = preload("res://gestos.gd")
 
 # O Godot aplica esta camada depois do AnimationPlayer e restaura a pose
 # original ao terminar o quadro. Não altera o corpo que segue o caminho.
@@ -22,6 +23,7 @@ var oscilacao := 0.0
 var folego := 0.0
 var postura := 0.0
 var livre := 0.0
+var giro_visual := 0.0
 var eixos: Basis
 var antecipacao := 0.0
 # 4E: cansado, boceja de tempos em tempos, cada um na sua hora. De 0 a 1.
@@ -55,6 +57,8 @@ func atualizar(vila, m, dt: float, tempo: float, distancia := -1.0) -> void:
 	# Desempenho 3: a camada procedural vale até 32 m (antes 48 m), sumindo aos poucos dos 24 aos 32 m.
 	var perto: bool = distancia < 32.0 * 32.0 and corpo.visible and m.estado not in ["suspenso", "caido", "em_casa"]
 	if not perto:
+		if m.sombra:
+			Gestos.sombrear(m, false)
 		if active:
 			active = false
 			influence = 0
@@ -63,6 +67,8 @@ func atualizar(vila, m, dt: float, tempo: float, distancia := -1.0) -> void:
 			inclinacao = Vector2.ZERO
 			olhar = Vector2.ZERO
 		return
+	if m.sombra != (distancia < Gestos.SOMBRA_ATE * Gestos.SOMBRA_ATE):
+		Gestos.sombrear(m, not m.sombra)
 	if not active:
 		rumo = corpo.rotation.y
 		velocidade = m.velocidade
@@ -81,7 +87,7 @@ func atualizar(vila, m, dt: float, tempo: float, distancia := -1.0) -> void:
 	if corpo.position.distance_squared_to(alvo) > 100:
 		alvo = vila.tutu.corpo.position + Vector3.UP * (1.2 if vila.tutu.animacao.deitado() else 4.0)
 	if corpo.position.distance_squared_to(alvo) < 100:
-		var d := corpo.to_local(alvo) - Vector3.UP * 4.2
+		var d: Vector3 = m.desvio.affine_inverse() * corpo.to_local(alvo) - Vector3.UP * 4.2
 		if d.z > 0.1:
 			destino = Vector2(clampf(-atan2(d.y, Vector2(d.x,d.z).length()), -0.35, 0.25), clampf(atan2(d.x,d.z), -0.58, 0.58))
 	# R6: sem mão ou Tutu por perto, a cabeça antecipa a curva da rota.
@@ -94,7 +100,8 @@ func atualizar(vila, m, dt: float, tempo: float, distancia := -1.0) -> void:
 	curva = CURVA_DO_IDOSO if m.idoso else 0.0
 	cochilo = move_toward(cochilo, 1.0 if m.dormindo else 0.0, dt * 0.7)
 	folego = sin(tempo * (2.1 + postura * 5) + fase)
-	livre = move_toward(livre, 1.0 if m.carga == 0 and m.trigo == 0 and m.estado not in ["trabalhar", "rezar", "lavrar"] else 0.0, dt * 6)
+	giro_visual = m.giro_visual
+	livre = move_toward(livre, 0.0 if m.armado or m.carregando else 1.0, dt * 6)
 	var player: AnimationPlayer = corpo.get_node("AnimationPlayer")
 	oscilacao = 0
 	if andar > 0 and player.is_playing() and player.current_animation_length > 0:
@@ -119,7 +126,7 @@ func _process_modification_with_delta(_dt: float) -> void:
 	girar(peito, Basis.from_euler(Vector3(inclinacao.x + curva + postura - 0.018 * folego, oscilacao * 0.045 + antecipacao * 0.25, inclinacao.y)))
 	# 4E: no bocejo a cabeça vai pra trás e, de mãos vazias, os braços espreguiçam; dormindo sentado, ela pende.
 	girar(cabeca, Basis.from_euler(Vector3(olhar.x - inclinacao.x * 0.6 - curva * 0.8 - 0.45 * bocejo + 0.55 * cochilo, olhar.y * (1.0 - cochilo), -inclinacao.y * 0.5)))
-	var n := corpo.global_basis.orthonormalized().transposed() * normal
+	var n := (corpo.global_basis.orthonormalized() * Basis(Vector3.UP, giro_visual)).transposed() * normal
 	var declive := Basis.from_euler(Vector3(clampf(n.z,-0.32,0.32), 0, -clampf(n.x,-0.32,0.32)))
 	for i in 2:
 		var lado := 1.0 if i == 0 else -1.0

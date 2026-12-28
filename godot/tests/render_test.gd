@@ -183,7 +183,7 @@ func testar_zoom(v, m, poses: Image) -> void:
 			var antes: Transform3D = m.pose_visual
 			grupo.atualizar(v, dt)
 			suave = suave and m.em_lote and m.corpo.transform == real and absf(m.pose_visual.origin.x - antes.origin.x - passo) < 0.0001
-			carga = carga and m.pacote.global_position.distance_to(m.pose_visual * m.PACOTE_LOCAL) < 0.0001
+			carga = carga and m.pacote.global_position.distance_to(m.pose_visual.origin) < 0.0001
 		conferir(suave and carga, "Passos uniformes e carga acompanha a cada %d quadros" % periodo)
 	m.corpo.position.x += 5
 	grupo.atualizar(v, dt)
@@ -192,7 +192,7 @@ func testar_zoom(v, m, poses: Image) -> void:
 	grupo.atualizar(v, dt)
 	v.camera.position = m.corpo.position + Vector3.UP * 10
 	grupo.atualizar(v, dt)
-	conferir(not m.em_lote and m.restante_visual == 0 and m.pacote.position == m.PACOTE_LOCAL, "Zoom próximo restaura a carga e descarta o trecho anterior")
+	conferir(not m.em_lote and m.restante_visual == 0 and m.pacote.transform == Transform3D.IDENTITY, "Zoom próximo restaura a carga e descarta o trecho anterior")
 	m.corpo.transform = inicio
 	m.carga = 0
 	v.rotinas.mostrar_pacote(m)
@@ -214,11 +214,11 @@ func testar_meia_precisao(grupo) -> void:
 	var cores_ok := true
 	var canal_unico_falha := false
 	for cores in maximo + 1:
-		# O clipe vai no mesmo canal que as primeiras cores (gestos do trabalho): o último é o pior caso.
-		for clipe in [0, grupo.MAX_CLIPES - 1]:
+		# O clipe vai junto das primeiras cores e do corpo (gestos do trabalho): 31 e o último são os piores casos.
+		for clipe in [0, 31, grupo.MAX_CLIPES - 1]:
 			var c: Color = grupo.dados(0.0, cores, true, clipe)
 			var junto := int(meia(c.g) + 0.5)
-			cores_ok = cores_ok and ((junto & 63) | (int(meia(c.b) + 0.5) << 6)) == cores and junto >> 6 == clipe
+			cores_ok = cores_ok and ((junto & 63) | (int(meia(c.b) + 0.5) << 6)) == cores and (junto >> 6) | (int(meia(c.a) + 0.5) >> 1) << 5 == clipe and int(meia(c.a) + 0.5) & 1 == 1
 		canal_unico_falha = canal_unico_falha or int(meia(cores) + 0.5) != cores
 	conferir(cores_ok and canal_unico_falha, "Cores do lote resistem à meia precisão (até %d; num canal só falhavam)" % maximo)
 	var quadros_ok := true

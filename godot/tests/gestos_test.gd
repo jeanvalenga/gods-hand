@@ -6,7 +6,7 @@ const Gestos = preload("res://gestos.gd")
 const Multidao = preload("res://multidao.gd")
 
 func testar() -> void:
-	var lista := {clipes = clipes, sorteio = sorteio, vila = vila_trabalhando, estrada = estrada, some = ferramenta_some, guardado = save, longe = lote_de_longe}
+	var lista := {clipes = clipes, sorteio = sorteio, vila = vila_trabalhando, estrada = estrada, some = ferramenta_some, campo = lavoura, reza = reza, folga = folga, carga = carga, lugar = no_lugar, guardado = save, longe = lote_de_longe}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -24,7 +24,7 @@ func gesto_de(m) -> String:
 # O que ele tem na mão combina com o clipe?
 func na_mao_certa(m) -> bool:
 	var g: String = gesto_de(m)
-	if g == "":
+	if g == "" or not Gestos.GESTOS[g].has("ferramenta"):
 		return m.ferramenta == null or (not m.ferramenta.visible and not m.ferramenta.get_meta("apoio").visible)
 	var apoio: MeshInstance3D = m.ferramenta.get_meta("apoio")
 	return m.ferramenta.visible and m.ferramenta.get_child(0).mesh == Gestos.malha(Gestos.GESTOS[g].ferramenta) \
@@ -51,21 +51,47 @@ func clipes() -> void:
 		var pe := INF
 		var antes := Vector3.INF
 		var palma := ossos.find_bone("Palm.L" if Gestos.GESTOS[nome].get("esquerda", false) else "Palm.R")
-		var osso := ossos.find_bone(Gestos.osso_da_ferramenta(nome))
+		var osso := ossos.find_bone(Gestos.osso_da_ferramenta(nome)) if Gestos.GESTOS[nome].has("ferramenta") else palma
+		var livre := ossos.find_bone("Palm.R" if Gestos.GESTOS[nome].get("esquerda", false) else "Palm.L")
+		var livre_antes := Vector3.INF
 		for k in 24:
 			m.player.seek(a.length * k / 24.0, true)
 			var mao := ossos.get_bone_global_pose(osso).origin * 100.0
 			solta = maxf(solta, mao.distance_to(ossos.get_bone_global_pose(palma).origin * 100.0))
 			mexe += mao.distance_to(antes) if antes.is_finite() else 0.0
 			antes = mao
+			var outra := ossos.get_bone_global_pose(livre).origin * 100.0
+			mexe += outra.distance_to(livre_antes) if livre_antes.is_finite() else 0.0
+			livre_antes = outra
 			for s in ["Foot.L", "Foot.R"]:
 				pe = minf(pe, ossos.get_bone_global_pose(ossos.find_bone(s)).origin.z * 100.0)
 		m.player.seek(0.0, true)
 		var comeco := ossos.get_bone_global_pose(palma)
 		m.player.seek(a.length - 0.001, true)
 		var emenda := comeco.origin.distance_to(ossos.get_bone_global_pose(palma).origin) * 100.0
-		conferir(a.loop_mode == Animation.LOOP_LINEAR and Gestos.sobra[nome] < 0.45 and solta < 0.6 and pe > -0.05 and emenda < 0.1 and (mexe > 0.5 or nome in Gestos.PAUSAS) and na_mao_certa(m),
+		conferir(a.loop_mode == Animation.LOOP_LINEAR and Gestos.sobra[nome] < 0.45 and solta < 0.6 and pe > -0.05 and emenda < 0.1 and (mexe > 0.5 or nome in Gestos.PAUSAS or nome == "Sentar") and na_mao_certa(m),
 			"%s: ferramenta na mão, pé no chão e volta sem tranco (sobra %.2f)" % [nome, Gestos.sobra[nome]])
+	# Com carga: as pernas do clipe de fábrica, as mãos paradas nela.
+	for jeito in Gestos.COM_CARGA:
+		for de in Gestos.COM_CARGA[jeito]:
+			var nome: String = Gestos.COM_CARGA[jeito][de]
+			var a: Animation = m.player.get_animation(nome)
+			var firme := 0.0
+			var pernas := 0.0
+			var primeira := Vector3.INF
+			for k in 12:
+				var t := a.length * k / 12.0
+				m.player.play(de, 0.0)
+				m.player.seek(t, true)
+				var pe := ossos.get_bone_global_pose(ossos.find_bone("Foot.L")).origin
+				var joelho := ossos.get_bone_global_pose(ossos.find_bone("LowerLeg.R")).origin
+				m.player.play(nome, 0.0)
+				m.player.seek(t, true)
+				pernas = maxf(pernas, maxf(pe.distance_to(ossos.get_bone_global_pose(ossos.find_bone("Foot.L")).origin), joelho.distance_to(ossos.get_bone_global_pose(ossos.find_bone("LowerLeg.R")).origin)) * 100.0)
+				var mao := ossos.get_bone_global_pose(ossos.find_bone("Palm.R")).origin * 100.0
+				primeira = mao if k == 0 else primeira
+				firme = maxf(firme, mao.distance_to(primeira))
+			conferir(is_equal_approx(a.length, m.player.get_animation(de).length) and pernas < 0.01 and firme < 0.75 and Gestos.sobra[nome] < 0.6, "%s: o passo é o mesmo e as mãos não largam a carga (%.2f, sobra %.2f)" % [nome, firme, Gestos.sobra[nome]])
 	# Depois de um gesto o punho volta ao normal no passo.
 	var punho := ossos.find_bone("Palm.R")
 	m.animar("Man_Walk")
@@ -110,9 +136,8 @@ func vila_trabalhando() -> void:
 		for m in trabalhando(v):
 			var s := Gestos.servico(m)
 			var g := gesto_de(m)
-			certos = certos and na_mao_certa(m) and (s == "" or Gestos.SERVICOS[s].has(g))
-			if s != "":
-				vistos.get_or_add(s, {})[g] = true
+			certos = certos and na_mao_certa(m) and Gestos.SERVICOS[s].has(g)
+			vistos.get_or_add(s, {})[g] = true
 			if s in ["arvore", "pedra"] and not is_finite(m.direcao_final):
 				var d: Vector2 = plano(m.fonte.position) - plano(m.corpo.position)
 				de_frente = de_frente and absf(angle_difference(m.corpo.rotation.y, atan2(d.x, d.y))) < 0.1
@@ -179,14 +204,188 @@ func ferramenta_some() -> void:
 	var vazia := na_mao_certa(m) and gesto_de(m) == ""
 	m.animar(m.anim_antes, 1.0)
 	conferir(vazia and gesto_de(m) == g and na_mao_certa(m), "E volta com o gesto depois do tranco")
-	# Fruta e pilha continuam com a palma, até a parte do campo.
+	# A fruta vai pro cesto.
 	m.esperar()
 	m.fonte = v.mata.frutas.keys()[0]
 	m.tipo = "fruta"
 	m.estado = "trabalhar"
 	Gestos.trabalhar(m, 0.0, 1.0)
-	conferir(m.player.current_animation == Gestos.PALMA and na_mao_certa(m), "Fruta não se apanha com machado")
+	conferir(Gestos.SERVICOS.fruta.has(gesto_de(m)) and na_mao_certa(m), "Fruta não se apanha com machado")
 	m.esperar()
+	await fim(v)
+
+# O campo inteiro com quatro agricultores: ceifa e plantio, cada um com os dele.
+func lavoura() -> void:
+	var v = await ilha(8)
+	todos(v, Oficios.AGRICULTOR)
+	parados(v)
+	var c := campo(v, v.campos.DOURADO)
+	var vistos := {}
+	var certos := true
+	for i in 60 * 60 * 6:
+		v._physics_process(DT)
+		for m in v.rotinas.moradores:
+			certos = certos and na_mao_certa(m)
+			if m.estado == "lavrar" and m.caminho.is_empty():
+				var s := Gestos.servico(m)
+				certos = certos and (gesto_de(m) == "" or Gestos.SERVICOS.ceifa.has(gesto_de(m)) or Gestos.SERVICOS.plantio.has(gesto_de(m)))
+				vistos.get_or_add(s, {})[gesto_de(m)] = true
+		if vistos.has("plantio") and c.estagio == v.campos.BROTO:
+			break
+	conferir(certos and vistos.get("ceifa", {}).has("Foice") and vistos.ceifa.has("Amarrar"), "Ceifa com foice e amarra o feixe (%s)" % str(vistos.get("ceifa", {}).keys()))
+	conferir(vistos.get("plantio", {}).has("Enxada") and vistos.plantio.has("Semear"), "Prepara com enxada e semeia (%s)" % str(vistos.get("plantio", {}).keys()))
+	await fim(v)
+
+func reza() -> void:
+	var v = await ilha(12)
+	parados(v)
+	obra(v, "Templo", true)
+	var vistos := {}
+	var certos := true
+	for m in v.rotinas.moradores:
+		m.esperar()
+		if not m.crianca:
+			v.rotinas.rezar_perto(m)
+	andar(v, 60.0, func():
+		for m in v.rotinas.moradores:
+			if m.estado == "rezar":
+				vistos[gesto_de(m)] = true
+				certos = certos and na_mao_certa(m) and m.brilho.emitting
+		return vistos.has("Reza_De_Joelhos") and vistos.has("Reza_Ao_Ceu"))
+	vistos.erase("")
+	conferir(certos and vistos.size() == 2 and vistos.keys().all(func(g): return Gestos.SERVICOS.reza.has(g)), "Reza de joelhos ou de braços pro céu (%s)" % str(vistos.keys()))
+	# Dez na mesma célula: cada um no lugar dele, virado pro templo.
+	var dez: Array = v.rotinas.moradores.slice(0, 10)
+	for m in v.rotinas.moradores:
+		m.esperar()
+		Gestos.voltar_pro_lugar(m, true)
+	for m in dez:
+		m.corpo.position = dez[0].corpo.position
+		m.estado = "rezar"
+		m.tempo = 99.0
+		Gestos.rezar(m, dez)
+	for i in 400:
+		for m in dez:
+			Gestos.acomodar(m, DT)
+			Gestos.rezando(m)
+	var separados := true
+	for i in 10:
+		for j in i:
+			separados = separados and dez[i].desvio.origin.distance_to(dez[j].desvio.origin) > 2.5
+	conferir(separados and dez.all(func(m): return m.armado and m.giro_visual == 0.0 and m.corpo.position == dez[0].corpo.position), "Dez no mesmo lugar rezam lado a lado, e a simulação não muda")
+	await fim(v)
+
+func folga() -> void:
+	var v = await ilha(6)
+	parados(v)
+	var a = v.rotinas.moradores[0]
+	var b = v.rotinas.moradores[1]
+	for m in v.rotinas.moradores:
+		m.esperar()
+		m.corpo.position += Vector3(30, 0, 0) * int(m not in [a, b])
+	b.corpo.position = a.corpo.position + Vector3(1.4, 0, 0.3)
+	for m in [a, b]:
+		m.estado = "passeio_pausa"
+		m.tempo = 4.0
+	var giro: float = a.corpo.rotation.y
+	Gestos.folga(v, a)
+	conferir(gesto_de(a) == "Conversar" and gesto_de(b) == "Conversar", "Dois parados juntos conversam")
+	for i in 60:
+		Gestos.acomodar(a, DT)
+		Gestos.acomodar(b, DT)
+	var frente := func(m) -> Vector3: return (m.corpo.basis * m.figura.basis * Vector3.BACK).normalized()
+	conferir(frente.call(a).dot((b.corpo.position - a.corpo.position).normalized()) > 0.99 and frente.call(b).dot((a.corpo.position - b.corpo.position).normalized()) > 0.99 and a.corpo.rotation.y == giro, "Virados um pro outro, sem girar a pessoa da simulação")
+	var meio: float = absf(fposmod(a.player.current_animation_position - b.player.current_animation_position, 6.0) - 3.0)
+	conferir(meio < 0.1, "Um fala enquanto o outro escuta")
+	a.animar("Man_Walk")
+	for i in 60:
+		Gestos.acomodar(a, DT)
+	conferir(not a.fora_do_lugar and a.figura.transform.is_equal_approx(Transform3D.IDENTITY), "Andando, volta pro lugar")
+	# Sozinho: senta, se espreguiça, acena pra alguém ou fica quieto.
+	var vistos := {}
+	b.estado = "espera"
+	for i in 80:
+		a.animar("Man_Idle")
+		a.tempo = 4.0
+		Gestos.folga(v, a)
+		vistos[gesto_de(a)] = true
+	conferir(vistos.size() == 4 and vistos.has("") and vistos.has("Sentar") and vistos.has("Acenar") and vistos.has("Espreguicar"), "Sozinho, varia (%s)" % str(vistos.keys()))
+	a.animar("Man_Idle")
+	Gestos.comecar_folga(a, "Acenar")
+	for i in 400:
+		if a.armado:
+			Gestos.folgar(a, DT)
+	conferir(a.player.current_animation == "Man_Idle", "O aceno acaba")
+	seed(9)
+	var x := randf()
+	seed(9)
+	Gestos.folga(v, a)
+	conferir(x == randf(), "E não gasta o sorteio da simulação")
+	await fim(v)
+
+func carga() -> void:
+	var v = await ilha(6)
+	parados(v)
+	var r = v.rotinas
+	var m = r.moradores[0]
+	m.esperar()
+	var certo := true
+	var jeitos := {}
+	for tipo in ["madeira", "pedra", "trigo", "fruta"]:
+		for i in 12:
+			m.tipo = tipo if tipo in ["madeira", "pedra"] else "madeira"
+			m.carga = 2 if tipo in ["madeira", "pedra"] else 0
+			m.trigo = 6 if tipo in ["trigo", "fruta"] else 0
+			m.fruta = tipo == "fruta"
+			m.animar("Man_Walk")
+			r.mostrar_pacote(m)
+			jeitos.get_or_add(tipo, {})[m.jeito] = true
+			certo = certo and m.pacote.visible and m.player.current_animation == Gestos.COM_CARGA[m.jeito].Man_Walk
+			m.animar("Man_Idle")
+			certo = certo and m.player.current_animation == Gestos.COM_CARGA[m.jeito].Man_Idle
+			m.animar("Man_Run")
+			certo = certo and m.player.current_animation == Gestos.COM_CARGA[m.jeito].Man_Run
+			var nas_maos: Mesh = m.pacote.get_child(0).mesh
+			m.animar("Machado_De_Lado")
+			certo = certo and m.pacote.get_child(0).mesh != nas_maos and m.pacote.get_child(0).mesh.get_aabb().position.y < 0.3
+			m.animar("Man_Walk")
+			certo = certo and m.pacote.get_child(0).mesh == nas_maos
+			m.carga = 0
+			m.trigo = 0
+			r.mostrar_pacote(m)
+			certo = certo and not m.pacote.visible and m.player.current_animation == "Man_Walk"
+	conferir(certo, "Anda, corre e espera segurando a carga; trabalhando, ela fica no chão; entregou, os braços soltam")
+	conferir(jeitos.keys().all(func(tipo): return jeitos[tipo].size() == 2), "Dois jeitos pra cada carga (%s)" % str(jeitos.values().map(func(d): return d.keys())))
+	m.gravida_ate = 1e9
+	var no_colo := false
+	for i in 20:
+		m.carga = 1
+		m.tipo = "pedra"
+		r.mostrar_pacote(m)
+		no_colo = no_colo or m.jeito == "colo"
+		m.carga = 0
+		r.mostrar_pacote(m)
+	conferir(not no_colo, "Grávida não leva nada na frente da barriga")
+	m.gravida_ate = -1.0
+	await fim(v)
+
+# O machado chega no tronco: o desenho dá o passo que falta e a pessoa da simulação não sai do lugar.
+func no_lugar() -> void:
+	var v = await ilha(16)
+	todos(v, Oficios.LENHADOR)
+	parados(v)
+	var pior := 0.0
+	var vistos := 0
+	for i in 2400:
+		v._physics_process(DT)
+		for m in trabalhando(v):
+			var g: Dictionary = Gestos.GESTOS[gesto_de(m)]
+			if Gestos.servico(m) != "arvore" or not g.has("alcance") or not is_equal_approx(m.avanco, m.avanco_alvo) or is_finite(m.direcao_final):
+				continue
+			var d: float = plano(m.fonte.position).distance_to(plano(m.corpo.position)) / m.corpo.scale.x
+			vistos += 1
+			pior = maxf(pior, absf(d - m.avanco - g.alcance - m.fonte.scale.x * 0.18 / m.corpo.scale.x))
+	conferir(vistos > 50 and pior < 0.3, "A lâmina chega na casca (%d vezes, pior %.2f)" % [vistos, pior])
 	await fim(v)
 
 func save() -> void:
@@ -227,7 +426,7 @@ func lote_de_longe() -> void:
 	var certo := true
 	for k in Multidao.CLIPES.size():
 		var c := Multidao.dados(v.multidao.clipes[Multidao.CLIPES[k]].y, 4095, true, k)
-		certo = certo and c.g < 2048 and c.r < 256 and int(c.g) >> 6 == k and (int(c.g) & 63) | (int(c.b) << 6) == 4095
+		certo = certo and c.g < 2048 and c.r < 256 and (int(c.g) >> 6) | (int(c.a) >> 1) << 5 == k and int(c.a) & 1 == 1 and (int(c.g) & 63) | (int(c.b) << 6) == 4095
 	conferir(certo, "Clipe, cores e quadro voltam inteiros")
 	v.camera.position = gente[0].corpo.position + Vector3.UP * 8
 	v.multidao.atualizar(v, 0.1)
