@@ -320,11 +320,21 @@ Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 d
 - **De quem é:** a Essência, os conhecimentos e os marcos cumpridos são do deus, guardados por ilha, e passam pra ilha seguinte.
 - **Valores num lugar só:** `godot/essencia.gd`. `ESCALA` multiplica ganho e preço juntos (1 no teste, 100 no final).
 - **Save de antes:** ao abrir, recebe uma vez os marcos que a vila já cumpriu. Colheita e milagre não ficavam anotados: vale o que dá pra provar pelo save (vila com 25 ou mais, comida acima da inicial, missões), e o que faltar sai na próxima vez.
-- **Livro da Criação:** abre pela Essência no alto da tela ou pela tecla L, com o jogo em pausa. De um lado os marcos da ilha, do outro os conhecimentos. **Só mostra o que já existe**, sem lista de promessas; hoje, a Casa de Ofícios e a estrada de ladrilho no ramo Engenharia e indústria. Os outros ramos aparecem quando tiverem o primeiro item.
+- **Livro da Criação:** abre pela Essência no alto da tela ou pela tecla L, com o jogo em pausa. De um lado os marcos da ilha, do outro os conhecimentos. **Só mostra o que já existe**, sem lista de promessas; hoje, a Casa de Ofícios, a estrada de ladrilho, a Pedreira e as três [melhorias](#melhorias-no-livro-28-dez), no ramo Engenharia e indústria. Os outros ramos aparecem quando tiverem o primeiro item.
 - **Casa de Ofícios:** 40 de Essência pra aprender; depois 14 madeiras e 8 pedras, obra de 150 s, uma por cidade, aba Vila. O preço fica entre o celeiro (12 e 4) e o templo (20 e 12): é a primeira construção avançada, e quem chega nela já tem vila formada.
 - **Painel da Casa:** clicar no prédio pronto. O + dá o ofício a um adulto livre, como o do mural fazia. **Sem ninguém livre, o jogador escolhe de qual ofício sai um**, sem sorteio nem cota. Quem leva carga termina a entrega. Reprodutor continua exigindo par possível, e idoso continua fora do ofício pesado.
 - **Mural:** continua com a vila e com quantos há em cada ofício. O + de 25 moradores saiu.
 - **Demolir a Casa** tira o painel e mantém o conhecimento: dá pra construir outra sem pagar Essência de novo.
+
+### Melhorias no Livro (28 dez)
+
+Pedido do Jean, com os números aprovados pelo GPTÉCO.
+
+- **Armazém nível 2:** pelo botão Melhorar, no lugar do inicial. De 100 madeiras e 50 pedras pra 250 e 150, por 20 madeiras e 15 pedras. Um nível só. Ele recebe e entrega durante a obra, e nada do estoque se perde. Desenho do GPTÉCO: duas pilhas de cada material na frente, que enchem de fora pra dentro, e janelas que acendem de noite.
+- **No Livro, 15 de Essência cada:** casa popular, casa confortável e armazém nível 2, separados. Sem aprender, o botão Melhorar não aparece; na casa, só o caminho aprendido.
+- **Os preços do Livro vão mudar mais pra frente**, no balanceamento geral (Jean, 28 dez: "Pode deixar esse preço por enquanto").
+- **A conta de hoje:** tudo junto custa 145, e a ilha rende 100 (75 até a vitória e 25 com ela). Vencer não depende de nada do Livro. Mas quem gastar mais de 60 em outras coisas só chega na Casa de Ofícios (40) na ilha seguinte.
+- Números da simulação no [histórico](historico.md#armazém-nível-2-e-as-casas-no-livro-28-dez).
 
 ### Estrada de terra e de ladrilho (27 dez)
 
@@ -341,7 +351,7 @@ Pedido do Jean: a partida começa com a terra, e o ladrilho se aprende no Livro 
 - **Mão vazia:** puxar de uma rua faz outra igual a ela. Da praça sai terra.
 - **A praça** continua dando 25%, como antes.
 - **Pedreiro:** o ladrilho pedido conta como pedra que falta.
-- **Essência da ilha:** 100, das quais 40 da Casa de Ofícios e 30 do ladrilho. Os outros 30 são o preço da Pedreira. O Jean vai rebalancear conforme o Livro encher.
+- **Essência da ilha:** 100, das quais 40 da Casa de Ofícios e 30 do ladrilho. Os outros 30 são o preço da Pedreira. Desde 28 dez há também três [melhorias](#melhorias-no-livro-28-dez) de 15, e o Livro passou do que a ilha rende. O Jean vai rebalancear.
 - **Medido:** partida nova com 120 m de rua desde o começo, duas sementes: 25 moradores aos 25,3 min com a rua antiga, com terra e com ladrilho, porque quem segura o crescimento é o nascimento. Esses 120 m gastam umas 25 pedras em ladrilho; a ilha tem de 126 a 161 soltas, e a cidade usa umas 44 nos três primeiros dias.
 
 ### Pedreiro e ofícios automáticos (26 dez)

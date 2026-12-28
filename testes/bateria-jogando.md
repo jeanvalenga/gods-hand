@@ -689,13 +689,28 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ESS-18 | Demolir a Pedreira com gente trabalhando → entregam o que levavam e seguem pedreiros. Salvar e abrir → cada um segue no posto dele, com o bloco pela metade | Auto OK 28/12 (pedreira_test) | |
 | ESS-19 | Celeiros colados dos dois lados da Pedreira → as quatro vagas continuam ocupadas | Auto OK 28/12 (pedreira_test) | |
 
+## Armazém nível 2 (28/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| ARZ-01 | Armazém sem ter aprendido → não aparece Melhorar. Aprender no Livro (15 de Essência) → com a mão parada nele aparece o botão, e o painel diz 250 e 150 por 20 madeiras e 15 pedras | Auto OK 28/12 (melhoria_armazem_test); imagem da nuvem OK | |
+| ARZ-02 | Durante a obra → andaime em volta das paredes, e aldeões e Tutu seguem trazendo e tirando material | Auto OK 28/12 (melhoria_armazem_test); imagem da nuvem OK | Ver em movimento |
+| ARZ-03 | Soltar pilha, árvore ou pedra com a mão no armazém em obra → entra no estoque | Auto OK 28/12 (melhoria_armazem_test, com pilha) | |
+| ARZ-04 | Pronto → modelo novo, a dica diz Armazém nível 2 com /250 e /150, e o estoque de antes continua lá | Auto OK 28/12 (melhoria_armazem_test); imagem da nuvem OK | |
+| ARZ-05 | Encher → a primeira pilha de cada material cresce até o alto e só então nasce a segunda; ninguém fica preso entre elas e o portão | Auto OK 28/12 (melhoria_armazem_test) | Ver a entrega na tela |
+| ARZ-06 | Ao lado do armazém comum, das casas e da Casa de Ofícios, de dia e de noite → parece do mesmo jogo; as janelas acendem e apagam como as das casas | Imagens da nuvem OK 28/12 | Conferir na tela |
+| ARZ-07 | Passar a mão por cima → ela sobe o telhado novo sem entrar nele | Auto OK 28/12 (melhoria_armazem_test) | |
+| ARZ-08 | Demolir no meio da obra e depois de pronto → o estoque e a metade do que custou ficam no chão, e as pilhas da frente somem na hora | Auto OK 28/12 (melhoria_armazem_test) | |
+| ARZ-09 | Salvar e abrir com a obra no começo, na metade e pronta → tudo volta igual, e a equipe termina | Auto OK 28/12 (melhoria_armazem_test) | |
+
 ## Felicidade, medo e as duas casas (28/12)
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | ANI-01 | Clicar no mural → a aba Vila mostra Felicidade e Medo em %; parar o mouse em cada um explica | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
-| ANI-02 | Parar a mão numa casa comum → aparece Melhorar em cima dela e dá tempo de chegar nele; com algo na mão não aparece | Auto OK 28/12 (animo_test); imagem da nuvem OK | Sentir se atrapalha pra copiar a casa |
-| ANI-03 | Clicar em Melhorar → popular (8 vagas, −10) e confortável (5 vagas, +15) com o custo; escolher começa a obra com a família dentro | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
+| ANI-14 | Casa popular e casa confortável → uma página cada no Livro, 15 de Essência; sem nenhuma, a casa não mostra Melhorar; com uma, o painel só mostra ela | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
+| ANI-02 | Com um caminho aprendido, parar a mão numa casa comum → aparece Melhorar em cima dela e dá tempo de chegar nele; com algo na mão não aparece | Auto OK 28/12 (animo_test); imagem da nuvem OK | Sentir se atrapalha pra copiar a casa |
+| ANI-03 | Com os dois aprendidos, clicar em Melhorar → popular (8 vagas, −10) e confortável (5 vagas, +15) com o custo; escolher começa a obra com a família dentro | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
 | ANI-04 | Mão em cima da casa em reforma → a placa mostra o material e depois "Virando casa popular", com a barra | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
 | ANI-13 | Casa em reforma → postes de madeira nos cantos e nos fundos, sem tapar a porta; o clique e o martelo pegam a casa igual; some quando fica pronta ou é demolida e volta ao abrir o save | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
 | ANI-05 | Reforma pronta → a casa troca de modelo com um pouco de poeira; a dica diz Casa popular 5/8 ou Casa confortável | Auto OK 28/12 (animo_test); imagem da nuvem OK | Ver a troca em movimento |

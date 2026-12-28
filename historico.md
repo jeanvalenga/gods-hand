@@ -2,6 +2,37 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Armazém nível 2 e as casas no Livro (28 dez)
+
+Jogador automático (`animo_sim`), partida nova, minutos até a vitória, média de 6 sementes. No Livro, ele aprende a casa do perfil assim que tem 15.
+
+| | Bom (confortável) | Mau (popular e medo) |
+|---|---:|---:|
+| Casas liberadas, como antes | 46,0 | 47,4 |
+| Aprende a casa primeiro | 46,0 | 46,6 |
+| Junta 40 pra Casa de Ofícios primeiro | 46,3 | 46,4 |
+| Aprende a casa aos | 4 min | 9 min |
+| Se a Casa de Ofícios vem antes, aprende a casa aos | 29 min | 28 min |
+| 40 camas (casa primeiro / Casa de Ofícios primeiro) | 31 / 29 | 41 / 27 |
+| Felicidade e medo até a vitória, casa primeiro | 65 e 0 | 29 e 92 |
+
+O neutro não melhora casa, então o Livro não muda nada nele: 46,4 (3 sementes).
+
+**O armazém:** a madeira enche o primeiro lá pelos 20 a 27 min. A pedra não encheu nenhum antes da vitória. Com a Pedreira e 4 pedreiros (20 por dia), sem gastar nada, os 50 enchem em 2,5 dias e os 150 em 7,5.
+
+| Guardar mais 150 madeiras e 100 pedras | Madeira | Pedra | Essência | Terreno |
+|---|---:|---:|---:|---:|
+| Um nível 2 | 20 | 15 | 15 | nenhum |
+| Dois armazéns iniciais (dão 200 e 100) | 20 | 8 | 0 | dois lotes de 5,9 m |
+
+Por vaga, o nível 2 sai mais caro: paga pelo terreno e por entregar tudo num lugar só. Anotado pro balanceamento.
+
+Pôr 4 pedreiros na Pedreira assim que dá pra aprender (19 min, uns 25 moradores) levou a vitória de 46 pra 58,5 min nas três sementes: são quatro adultos a menos pra formar casal naquela hora. Aprendida aos 31 min, não atrasou.
+
+Peso: 5.216 triângulos (o inicial tem 2.226), sem malha de longe, porque são poucos por cidade.
+
+A revisão do save à parte não achou nada grave. Dois detalhes corrigidos com teste: a mão media o telhado antigo depois da melhoria, e a segunda pilha afundava junto ao demolir.
+
 ## Felicidade, medo e as duas casas (28 dez)
 
 Regras, simulações e motivos em [ideias/29](ideias/29-felicidade-medo-casas.md). CPU por quadro na nuvem, ms, antes e depois (`desempenho_cpu`; repetir a mesma medição varia uns 0,3):
