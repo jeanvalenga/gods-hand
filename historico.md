@@ -2,6 +2,32 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Obra com o material que chegou (28 dez)
+
+Pedido do Jean, jogando: construtores parados na frente de uma casa sem material. Era a regra da 4A, em que a obra só começava com tudo entregue e o construtor ia na frente pra não perder tempo. [Regras novas](planejamento.md#obra-e-construtores-28-dez).
+
+Jogador automático (`obras_sim`, sobre `animo_sim`), mesmas sementes antes (fa75560) e depois. 12 partidas de 60 min (6 do deus bom, 6 do mau) e 3 do bom de 160 min.
+
+| | Antes | Depois |
+|---|---:|---:|
+| Vitória, deus bom / mau | 47,7 / 48,5 min | 47,6 / 48,5 min |
+| Casa, da confirmação ao fim, bom / mau (segundos de dia) | 130 / 106 | 108 / 94 |
+| Armazém, bom | 182 | 154 |
+| Celeiro, bom | 185 | 155 |
+| Templo, bom | 405 | 352 |
+| Construtor parado na obra, com obra aberta (do tempo de dia) | 6,1% | 0,5% |
+| Paradas de 10 s ou mais, por partida de 60 min | 17 | 0,2 |
+| As mesmas, por partida de 160 min | 85 | 0 |
+| Moradores aos 90 / 160 min | 76 / 203 | 76 / 200 |
+| Obra começada e sem ninguém nela (do tempo de obra aberta) | 1% | 7% |
+
+- **A vitória não muda** porque quem a segura é a população (40 moradores), não a obra. As construções saem de 10 a 20% mais cedo.
+- **Mais obra pela metade na vila:** é a troca pedida. A mais antiga continua terminando primeiro.
+- **Cuidado ao comparar partidas:** a vitória cai aos 46 ou aos 58 min conforme a vila começa com cinco ou quatro reprodutores. No jogador de `animo_sim`, o segundo campo ficar pronto uns segundos antes já rouba o último livre e muda isso. Com a ordem de ofícios dele, 7 de 21 partidas caíram nos 58 depois da mudança, contra 3 antes. `obras_sim` escolhe os casais primeiro, e aí as duas versões dão o mesmo (2 de 12).
+- **Achado no caminho:** com o andamento a menos de um milésimo do fim, a obra ficava sem serviço e nunca terminava. `trabalhar` agora fecha a conta no limite.
+- **Revisão separada do save e do material:** nada grave. 9 sementes com 90 passos sorteados e 35 saves no meio, mais 136 entregas da mão, sem perder nem criar material. Um 🟡 antigo foi pro [backlog](backlog.md#bugs-raros-resolver-no-balanceamento).
+- **Peso** (300 moradores, 45 construtores, 12 obras pedindo material, na nuvem): igual, 4,6 ms por passo dos aldeões, com os passos mais caros (5%) de 7,6 pra 6,8 ms.
+
 ## Botão de teste da Essência (28 dez)
 
 - Pedido do Jean, pra testar as construções novas. `essencia.encher()` põe a Essência no valor que paga tudo o que o Livro ainda oferece, sem cumprir marco. O botão só é criado com `OS.is_debug_build()` (`ui/livro.gd`, `de_teste`).
