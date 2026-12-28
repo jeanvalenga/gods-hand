@@ -631,9 +631,9 @@ func esvaziar_armazem(n: Node3D) -> void:
 	if v.tutu.armazem == n:
 		v.tutu.liberar_entrega()
 	locais.locais.erase(n)
-	for tipo in ["madeira", "pedra"]:
-		if n.has_node(tipo):
-			n.get_node(tipo).hide()
+	for pilha in n.get_children():
+		if pilha.has_meta("estoque"):
+			pilha.hide()
 	for m in entregando:
 		m.entrega = null
 		if m.carga > 0 or m.madeira > 0:

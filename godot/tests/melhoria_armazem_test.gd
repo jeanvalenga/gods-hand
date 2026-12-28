@@ -232,7 +232,10 @@ func modelo() -> void:
 	var o := melhorar(v)
 	var sem: Vector3 = o.andaime.find_children("*", "MeshInstance3D", true, false).map(func(p): return p.position).reduce(func(a, b): return a if a.z > b.z else b)
 	conferir(sem.z < 2.2, "O andaime fica nas paredes, não nas pilhas (%.2f)" % sem.z)
+	var teto := func() -> float: return v.mao.predios_sem_caixa(v).filter(func(x): return x[0].has_point(Vector2(n.position.x, n.position.z)))[0][1]
+	var antes: float = teto.call()
 	terminar(v, o)
+	conferir(teto.call() > antes + 0.8, "A mão passa por cima do telhado novo (%.2f, era %.2f)" % [teto.call(), antes])
 	var camadas := func(tipo: String) -> Array:
 		return [tipo, tipo + "_2"].map(func(nome):
 			var p: MeshInstance3D = n.get_node(nome)
@@ -277,7 +280,11 @@ func demolir_pronto() -> void:
 	Pronta.guardar(v, 200, 120)
 	var volta: Dictionary = v.construcao.demolicao.recuperavel({predio = predio(v), obra = v.construcao.demolicao.obra_de(predio(v))})
 	conferir(volta == {madeira = 215, pedra = 129}, "Demolir pronto devolve o estoque e metade do armazém e da melhoria %s" % volta)
+	v.armazens.exibir(predio(v))
+	var pilhas: Array = predio(v).get_children().filter(func(p): return p.has_meta("estoque"))
+	var cheias: bool = pilhas.size() == 4 and pilhas.all(func(p): return p.visible)
 	demolir(v)
+	conferir(cheias and pilhas.all(func(p): return not p.visible), "As quatro pilhas da frente somem na hora")
 	conferir(material(v) == [215, 129], "E tudo cabe no chão %s" % [material(v)])
 	await fim(v)
 

@@ -263,7 +263,8 @@ func predios_sem_caixa(vila: Node3D) -> Array:
 	for local in vila.armazens.locais:
 		if is_instance_valid(local) and local not in nos:
 			nos.append(local)
-	var conta: int = nos.size() + int(vila.desejos.colocada)
+	# Muda também quando um armazém ganha o modelo novo, mais alto.
+	var conta: int = hash([nos.size(), nos.filter(func(n): return n.has_meta("nivel")).size(), vila.desejos.colocada])
 	if conta == _predios_extras_conta:
 		return _predios_extras
 	_predios_extras_conta = conta
