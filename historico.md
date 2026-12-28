@@ -2,6 +2,18 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Felicidade, medo e as duas casas (28 dez)
+
+Regras, simulações e motivos em [ideias/29](ideias/29-felicidade-medo-casas.md). CPU por quadro na nuvem, ms, antes e depois (`desempenho_cpu`; repetir a mesma medição varia uns 0,3):
+
+| Moradores | Perto | Longe |
+|---|---:|---:|
+| 75 | 1,85 → 1,97 | 0,87 → 0,84 |
+| 150 | 2,78 → 2,86 | 1,23 → 1,23 |
+| 300 | 3,09 → 3,39 | 1,96 → 1,77 |
+
+A revisão do save à parte achou um erro grave, corrigido com teste: demolir, com o jogo pausado, uma casa em reforma deixava os construtores presos a uma obra que não existia mais, e o save daquele momento não abria.
+
 ## Construções do GPTÉCO (28 dez)
 
 Triângulos desenhados (vista e sombra) numa cidade de 60 casas com a Casa de Ofícios e a pedreira, na nuvem. "Hoje" é a main; "sem malha de longe" é a mistura das três casas com o desenho inteiro em toda distância. As chamadas de desenho são as mesmas nas três colunas. FPS em placa de vídeo não medido.
