@@ -1036,7 +1036,8 @@ func testar_obras(vila) -> bool:
 		if c.obras.is_empty():
 			break
 	print("Obras restantes ",c.obras.size()," • maior equipe ",equipe)
-	if populacao >= 16 and equipe != 3:
+	# Desde 28 dez os três se espalham pelas obras que dá pra erguer: os três juntos numa só, quem confere é a oficios_test.
+	if populacao >= 16 and equipe < 2:
 		return false
 	vila.tutu.atualizar_painel()
 	# Casa +0,3%, santuário +2% e totem -3%.

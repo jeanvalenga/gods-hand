@@ -326,6 +326,17 @@ Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 d
 - **Mural:** continua com a vila e com quantos há em cada ofício. O + de 25 moradores saiu.
 - **Demolir a Casa** tira o painel e mantém o conhecimento: dá pra construir outra sem pagar Essência de novo.
 
+### Obra e construtores (28 dez)
+
+Pedido do Jean: construtor não fica parado na frente de uma casa sem material. Aprovado por ele no mesmo dia.
+
+- **A obra anda com o que chegou.** Vai até a menor proporção entregue entre madeira e pedra: metade da pedra e toda a madeira dão metade do prédio. É a mesma conta em que o canteiro gasta as pilhas e o martelo devolve material. Vale pra prédio novo e reforma; a estrada segue por trecho.
+- **Quem entrega, ergue.** O construtor que traz uma carga já trabalha com ela. Os livres seguem carregando.
+- **Acabou o material:** ele vai pra outra obra que já dê pra erguer (um construtor em cada, antes de buscar material). Sem nenhuma, busca ele mesmo, primeiro o material que segura a obra.
+- **Espera curta:** só fica na obra se a próxima carga está a uns 10 m.
+- **Sem construtor na vila**, um livre ergue sozinho, a 40%, quando não há mais o que buscar.
+- **Prioridade igual:** o material vai primeiro pra obra mais antiga, então pouca madeira termina uma casa em vez de deixar três pela metade.
+
 ### Melhorias no Livro (28 dez)
 
 Pedido do Jean, com os números aprovados pelo GPTÉCO.

@@ -119,7 +119,7 @@ func testar() -> void:
 		if primeira.entregue.madeira==4:
 			break
 	conferir(primeira.canteiro.quantidade=={madeira=4} and segunda.canteiro.quantidade=={madeira=0},"Frete atualiza só o canteiro de destino")
-	conferir(primeira.entregue.madeira==4 and segunda.entregue.madeira==0 and zerou(v) and r.moradores.all(func(m):return m.obra.is_empty()),"Carga retomada uma vez e equipe liberada")
+	conferir(primeira.entregue.madeira==4 and segunda.entregue.madeira==0 and zerou(v) and r.moradores.all(func(m):return m.obra.is_empty() or (m.obra==primeira and m.frete.is_empty())),"Carga retomada uma vez, e só fica quem ergue com ela")
 	v.armazens.receber(Pronta.armazem(v),"madeira",8)
 	for i in 3000:
 		r.atualizar(0.1)

@@ -299,6 +299,7 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 **Rodada de limpeza feita em 27 dez** ([histórico](historico.md)): 13 corrigidos, os mapas 1 a 4 apagados e os itens sem código fechados com o motivo. O resto espera o balanceamento.
 
+- [ ] 🟡 **Ordem das obras muda ao abrir o save com reforma** (revisão separada, 28 dez, já era assim antes, `construcao.gd`, `restaurar`): a reforma volta logo depois do prédio dela, na frente de uma obra mais antiga. Nada se perde; só a prioridade dos construtores muda. Sugestão: gravar a posição de cada uma em `obras`.
 - [ ] 🟡 **Vaga na creche sem caminho ainda dá o desconto** (GPTÉCO, revisão da cb0895c, 28 dez, `creches.gd:98-109`): o resultado de `ha_caminho` fica guardado por 60 s. Com a rota fechada nesse meio-tempo, o bebê ganha vaga e o descanso da mãe cai (240 pra 204 s no caso dele), e a vaga continua depois. Correção dele: esquecer o guardado quando a grade de caminhos mudar.
 - [ ] 🟡 **Criança sai e entra de novo na creche ao abrir o save** (GPTÉCO, revisão da cb0895c, 28 dez, `creches.gd:277-291`): salva em `patio_creche`, volta em `espera`, sai pelo portão e entra outra vez. Chega ao lugar certo e não perde a vaga; só visual.
 - [ ] 🟡 **Criança atravessa a quina do prédio em frente à creche** (revisão separada, 28 dez, `creches.gd`, `acesso`): com uma casa a 4,7 m do centro da creche, na frente do portão, o trecho entre a célula livre e o portão corta a quina dela. Todas chegam e voltam; só visual. É o mesmo da Pedreira, logo abaixo: resolver os dois juntos.
@@ -436,7 +437,7 @@ Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, 
 - [ ] **Rosto distante** · Ampliando a vista de perfil a 55 m no Compatibility, faltou parte do rosto sob o chapéu, inclusive em b772d5a. O penúltimo LOD da pele resolveu na captura, mas passou de 158 para 446 triângulos só nessa superfície. Conferir em zoom normal antes de trocar ou simplificar a malha.
 
 
-- [ ] **Material por estágio (opção 2 da 2.2.5)** · A obra começa com o material da fundação e pede o resto por estágio. Mexe na rotina dos construtores e pede revisão completa. Jean escolheu a opção 1 em 21 dez e deixou esta para um passo próprio.
+- [x] **Material por estágio (opção 2 da 2.2.5)** · Resolvido em 28 dez de outro jeito: a obra anda com o que chegou, sem esperar por estágio ([regras](planejamento.md#obra-e-construtores-28-dez)).
 - [ ] **Coluna en nos textos** · `godot/ui/textos.csv` só tem pt_BR. Os nomes dos estágios entraram só em português. Criar a coluna en quando o jogo for traduzido.
 
 - [ ] Comparar sombras de 2.048 px e menor alcance para a última faixa em perfil de qualidade separado. Conferir degraus, telhados e transição de sombras ao dar zoom.

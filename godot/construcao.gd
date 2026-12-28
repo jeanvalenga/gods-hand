@@ -2877,11 +2877,27 @@ func alvo_do_trecho(obra: Dictionary, k: int) -> Vector3:
 	var meio: Vector2 = ponto_da_trilha(obra.trilha, meio_do_trecho(obra, k, comprimento)/maxf(comprimento,0.001))[0]
 	return Vector3(meio.x,0,meio.y)
 
+# Até onde o material que já chegou leva a obra. Os dois se gastam por igual do começo ao fim (canteiro.consumido), então
+# manda o que chegou em menor proporção: com metade da madeira e toda a pedra, ela vai até a metade.
+func coberto(obra: Dictionary) -> float:
+	var parte := 1.0
+	for tipo in obra.custo:
+		if obra.entregue[tipo] < obra.custo[tipo]:
+			parte = minf(parte, float(obra.entregue[tipo]) / obra.custo[tipo])
+	return obra.total * parte
+
+# Dá pra trabalhar agora no prédio (ou na reforma) com o que está no canteiro.
+func tem_servico(obra: Dictionary) -> bool:
+	return obra.feito < coberto(obra)
+
 func trabalhar(obra: Dictionary, dt: float, restaurando := false) -> void:
 	# A estrada anda por trecho (trabalhar_trecho).
-	if obra.tipo == "Estrada" or (not restaurando and obra.entregue != obra.custo):
+	if obra.tipo == "Estrada" or (not restaurando and not tem_servico(obra)):
 		return
 	obra.feito += dt
+	# Fecha sem sobra de arredondamento: a um fio do fim do material ninguém mais teria serviço nela.
+	if not restaurando and coberto(obra) - obra.feito < 0.001:
+		obra.feito = coberto(obra)
 	if not obra.has("reforma"):
 		obra.canteiro.avancar(fichas[obra.tipo], obra.feito / obra.total)
 	conferir(obra, restaurando)
@@ -2910,13 +2926,15 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 		aviso.visible = obra.parada
 		aviso.text = "SEM_ACESSO_OBRA" if obra.get("sem_acesso", false) else ("FALTA_MADEIRA_OBRA" if obra.piso == "terra" else "FALTA_PEDRA_OBRA")
 	else:
-		# Instalação e entregas ocorrem antes do primeiro avanço do prédio.
-		if restaurando or obra.feito == 0 or obra.feito >= obra.canteiro.proximo_consumo:
+		# O material chega com a obra já andando: as pilhas do canteiro mudam na entrega e no consumo.
+		var chegou: int = obra.entregue.madeira * 1000 + obra.entregue.pedra
+		if restaurando or chegou != obra.canteiro.chegou or obra.feito >= obra.canteiro.proximo_consumo:
+			obra.canteiro.chegou = chegou
 			obra.canteiro.atualizar(obra,vila.lenha)
 		# Com o material todo entregue, o aviso mostra o estágio (2.2.5). O texto só é refeito quando muda.
 		var estado := Catalogo.Ficha.estagio(progresso)
 		if obra.entregue != obra.custo:
-			estado = -1 - obra.entregue.madeira * 1000 - obra.entregue.pedra
+			estado = -1 - chegou
 		if obra.get("aviso") != estado:
 			obra.aviso = estado
 			aviso.visible = true

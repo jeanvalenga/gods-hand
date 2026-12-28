@@ -6,7 +6,7 @@ const Gestos = preload("res://gestos.gd")
 const Multidao = preload("res://multidao.gd")
 
 func testar() -> void:
-	var lista := {clipes = clipes, sorteio = sorteio, vila = vila_trabalhando, estrada = estrada, some = ferramenta_some, campo = lavoura, reza = reza, folga = folga, carga = carga, lugar = no_lugar, susto = susto, pedreira = pedreira, guardado = save, longe = lote_de_longe}
+	var lista := {clipes = clipes, sorteio = sorteio, vila = vila_trabalhando, estrada = estrada, some = ferramenta_some, campo = lavoura, reza = reza, folga = folga, carga = carga, lugar = no_lugar, susto = susto, pedreira = pedreira, guardado = save, longe = lote_de_longe, chapeu_longe = chapeu_de_longe}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -552,3 +552,36 @@ func lote_de_longe() -> void:
 	v.multidao.atualizar(v, 0.1)
 	conferir(na_ilha.call() == 0, "Sem serviço o lote de ferramentas fica vazio")
 	await fim(v)
+
+# Jean, 28 dez: de longe sumia o corpo e ficava só a carga. Quem trabalhou e depois trocou de ofício tem a ferramenta presa no
+# esqueleto antes do chapéu, e era ela que entrava no molde: a malha saía vazia pra todo mundo com aquele chapéu.
+func chapeu_de_longe() -> void:
+	var pontos := []
+	for trabalhou in [false, true]:
+		var v = await ilha(80)
+		parados(v)
+		var gente: Array = v.rotinas.moradores
+		var lista := Oficios.CHAPEU.keys()
+		for i in gente.size():
+			var m = gente[i]
+			m.corpo.show()
+			if trabalhou:
+				m.animar("Machado_De_Lado")
+				m.animar("Man_Idle")
+			m.oficio = lista[i % lista.size()]
+			m.estilo = Oficios.CHAPEU[m.oficio]
+			v.Aparencia.vestir(m.corpo, m.estilo)
+			m.carga = 1 + i % 3
+			v.rotinas.mostrar_pacote(m)
+		v.camera.position = gente[0].corpo.position + Vector3.UP * 300
+		v.multidao.atualizar(v, 0.1)
+		var malhas: Dictionary = v.multidao.malhas
+		conferir(gente.all(func(m): return m.em_lote and m.pacote.is_visible_in_tree() and malhas.get(m.estilo) != null) \
+			and v.multidao.lotes.values().all(func(l): return l.mm.mesh != null), "De longe, quem leva carga tem corpo, com os %d chapéus%s" % [malhas.size(), " postos depois da ferramenta" if trabalhou else ""])
+		var estilos := malhas.keys()
+		estilos.sort()
+		pontos.append(estilos.map(func(e): return malhas[e].surface_get_array_len(0) if malhas[e] else 0))
+		v.queue_free()
+		await process_frame
+	casos += 1
+	conferir(pontos[0] == pontos[1] and pontos[0].size() == 5, "O chapéu de longe é o mesmo, com ou sem ferramenta no corpo")

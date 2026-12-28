@@ -1450,12 +1450,42 @@ func reservar(livres: Array[Morador], tarefa: Node3D, alvo: Vector3, estado: Str
 func construtor(m: Morador) -> bool:
 	return m.oficio == Oficios.CONSTRUTOR
 
+# Metros que faltam pra uma carga estar chegando: por tão pouco o construtor espera na obra, em vez de ir e voltar.
+const CARGA_PERTO := 7.0
+
+func mais_perto(gente: Array[Morador], p: Vector3) -> float:
+	var menor := INF
+	for m in gente:
+		menor = minf(menor, plano(m.corpo.position).distance_to(plano(p)))
+	return menor
+
+# Antes de buscar material: um construtor em cada obra que já dá pra erguer e não tem nenhum nela.
+func erguer_com_o_que_tem(livres: Array[Morador], so: Dictionary) -> void:
+	var c = vila.construcao
+	for obra in c.obras:
+		if livres.is_empty() or orcamento <= 0:
+			return
+		if (not so.is_empty() and obra != so) or obra.tipo == "Estrada" or not c.tem_servico(obra) or esperando_sair(obra):
+			continue
+		var equipe := moradores.filter(func(m): return m.obra == obra)
+		if equipe.any(func(m): return construtor(m) and m.frete.is_empty()):
+			continue
+		var vaga := 0
+		while equipe.any(func(m): return m.posto == vaga):
+			vaga += 1
+		var escolhido := reservar(livres, obra.modelo, posto_de_obra(obra, vaga), "canteiro")
+		if escolhido:
+			escolhido.obra = obra
+			escolhido.posto = vaga
+
 # so: só essa obra (o parado testado pra uma obra sem ninguém não vai completar outra).
 # ajuda (4A): quem chama não é construtor. Leva o material que falta e, numa obra sem construtor, um só
 # trabalha, a 40% (Oficios.RITMO_DO_AJUDANTE). Construtor que chega manda o ajudante embora.
 func convocar_obras(livres: Array[Morador], so := {}, ajuda := false) -> void:
 	var c = vila.construcao
 	var logistica = vila.suprimentos
+	if not ajuda:
+		erguer_com_o_que_tem(livres, so)
 	# Ordem de confirmação. Cada vaga reserva no máximo uma carga real.
 	for obra in c.obras:
 		if livres.is_empty() or orcamento <= 0:
@@ -1493,15 +1523,19 @@ func convocar_obras(livres: Array[Morador], so := {}, ajuda := false) -> void:
 					vaga += 1
 				destino = posto_de_obra(obra,vaga)
 				if obra.entregue != obra.custo:
-					for tipo in ["madeira","pedra"]:
+					for tipo in logistica.na_ordem(obra,equipe):
 						var falta: int = logistica.falta(obra,tipo,equipe)
 						if falta > 0:
 							pedido = logistica.fonte(destino,tipo,falta)
 							if not pedido.is_empty():
 								break
 					if pedido.is_empty():
-						# 4A: o que falta já vem com os outros. O construtor vai na frente e espera na obra.
-						if ajuda or not logistica.a_caminho(obra, equipe):
+						# Não há mais o que buscar. O livre ergue sozinho o que o material der; o construtor vai se já
+						# der pra trabalhar ou se a carga chegar mais ou menos junto com ele. Senão fica pra outra obra.
+						if c.tem_servico(obra):
+							if ajuda and not equipe.is_empty():
+								break
+						elif ajuda or logistica.proxima_carga(equipe) > mais_perto(livres, destino) + CARGA_PERTO:
 							break
 				elif ajuda and not equipe.is_empty():
 					break
@@ -2747,7 +2781,7 @@ func ritmo_da_equipe(obra: Dictionary) -> float:
 					elif obra.ajudante == 0:
 						obra.ajudante = outro.get_instance_id()
 		obra.no_posto = n
-		obra.sem_frete = not vila.suprimentos.a_caminho(obra, equipe)
+		obra.carga_longe = vila.suprimentos.proxima_carga(equipe) > CARGA_PERTO * 1.5
 		n = maxi(n, 1)
 		var soma := 0.0
 		for i in n:
@@ -3042,7 +3076,7 @@ func andar(m: Morador, dt: float) -> void:
 			frente = plano(m.obra.alvo if m.trecho < 0 else vila.construcao.alvo_do_trecho(m.obra, m.trecho)) - q
 			m.direcao_final = atan2(frente.x,frente.y)
 			m.estado = "construir"
-			if m.trecho >= 0 or m.obra.entregue == m.obra.custo:
+			if m.trecho >= 0 or vila.construcao.tem_servico(m.obra):
 				Gestos.trabalhar(m, 0.0, folego(m))
 			else:
 				m.animar("Man_Idle")
@@ -3343,15 +3377,18 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		return
 	if m.estado == "construir":
 		var ritmo := ritmo_da_equipe(m.obra)
+		var servico: bool = vila.construcao.tem_servico(m.obra)
 		if not construtor(m):
 			ritmo = Oficios.RITMO_DO_AJUDANTE
-			# Um só, com o material todo ali. Vale também pra quem deixou de ser construtor no meio da obra.
-			if m.obra.no_posto > 0 or m.obra.ajudante != m.get_instance_id() or m.obra.entregue != m.obra.custo or (m.oficio == Oficios.AGRICULTOR and vila.campos.chamando):
+			# Um só, enquanto houver material ali. Vale também pra quem deixou de ser construtor no meio da obra.
+			if m.obra.no_posto > 0 or m.obra.ajudante != m.get_instance_id() or not servico or (m.oficio == Oficios.AGRICULTOR and vila.campos.chamando):
 				m.esperar()
 				return
-		elif m.obra.entregue != m.obra.custo:
-			# Chegou antes do material. Se o frete se perdeu no caminho, volta pra fila e busca ele mesmo.
-			if m.obra.sem_frete:
+		elif not servico:
+			# O material acabou antes da obra. Com a próxima carga chegando, espera; senão volta logo pra fila, que o
+			# manda pra outra obra ou buscar o que falta.
+			if m.obra.carga_longe:
+				m.recem = true
 				m.esperar()
 			else:
 				m.animar("Man_Idle")
