@@ -571,6 +571,7 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 	v.campos.remover(predio)
 	v.recanto.remover(predio)
 	v.pedreiras.remover(predio)
+	v.creches.remover(predio)
 	if predio == v.oficios.casa:
 		v.oficios.fechar_casa()
 	if predio == v.oficios.marco:

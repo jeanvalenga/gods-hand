@@ -470,9 +470,18 @@ def armazem_2(m):
     return dict(Predio=m, Vidro=vidro(m, acesas))
 
 
+def creche(m):
+    vidros = [p for p in pecas(m) if p.sup == 'liso' and p.tom(*VIDRO, 0.02)]
+    assert len(vidros) == 4
+    # Só as duas janelas que dão pro pátio; os fundos ficam escuros.
+    acesas = [(p, (0, 0, 1), MEL, (0, 1, 2, 3)) for p in vidros if p.c[2] > -1]
+    assert len(acesas) == 2
+    return dict(Predio=m, Vidro=vidro(m, acesas))
+
+
 if __name__ == '__main__':
     for pasta, faz in [('01-Casa-popular', popular), ('02-Casa-confortavel', confortavel), ('03-Pedreira', pedreira), ('04-Casa-de-Oficios', casa_de_oficios),
-                       ('05-Armazem-2', armazem_2)]:
+                       ('05-Armazem-2', armazem_2), ('06-Creche', creche)]:
         arte = next((c for c in (os.path.join(sys.argv[1], pasta, n + '.glb') for n in (pasta, pasta[3:])) if os.path.exists(c)), None)
         if arte is None:
             continue

@@ -485,6 +485,11 @@ Pedreira,Pedreira
 SABER_PEDREIRA,"Tira pedra sem parar, mais devagar que nas pedras soltas. Cabem quatro pedreiros."
 DESC_PEDREIRA,"Solte até quatro aldeões nela: viram pedreiros e tiram pedra que nunca acaba."
 PEDREIRA_DICA,Pedreira  •  %d de %d vagas ocupadas
+Creche,Creche
+SABER_CRECHE,"Dez crianças que moram perto brincam nela de dia. A mãe descansa 20% menos até o próximo filho."
+DESC_CRECHE,"Recebe dez crianças que moram a até 30 metros. A mãe descansa menos até o próximo filho."
+CRECHE_DICA,Creche  •  %d de %d vagas ocupadas
+CRECHE_DICA_FILA,"  •  %d por perto esperando vaga"
 SABER_ARMAZEM_2,"Aumenta um armazém no lugar: de 100 madeiras e 50 pedras pra 250 e 150."
 SABER_POPULAR,"Um dos caminhos da casa: cabem 8 pessoas, mas quem mora nela fica menos feliz."
 SABER_CONFORTAVEL,"O outro caminho da casa: cabem 5 pessoas, e quem mora nela fica mais feliz."

@@ -4,12 +4,15 @@ extends "res://tests/equilibrio_test.gd"
 # ANIMO=nome=valor,...  troca números de animo.gd e dos atos; "feliz=0" e "medo=0" desligam os efeitos de cada um.
 # CASA=popular:8:-10:4:0:30,...  troca vagas, conforto, custo e trabalho.  JEITO=nome,... liga manias do jogador (veja `jeito`).
 const Animo = preload("res://animo.gd")
-const FIM := 90.0
+# FIM_EM=160 vai além dos 90 min, pra ver a vila grande.
+static var FIM := maxf(90.0, float(OS.get_environment("FIM_EM")))
 var perfil := OS.get_environment("PERFIL")
 # matar: assusta só jogando no mar. so_pedra: só pedra perto. refazer: demole e refaz casa. refazer_totem: idem com totem.
 # puro: medo sempre em 100, sem ato nenhum (só pra medir o efeito). sem_casa: não reforma. ousado: metade dos adultos vira
 # Livro: a casa do perfil é a primeira coisa que ele aprende. livre: já sabe tudo. oficios_antes: junta 40 pra Casa de Ofícios
 # primeiro. pedreira: depois aprende e ergue uma, com 4 pedreiros. armazem2: cheio, melhora o armazém em vez de erguer outro.
+# reprodutor já no começo. creche: aprende depois da casa do perfil e ergue uma quando há 3 crianças ou mais de um bairro sem vaga;
+# creche_primeiro: antes de tudo. sem_desconto: a creche existe, mas não encurta nada (mede só o preço dela).
 # reprodutor já no começo. corrida: só faz casa até ter 40 camas. projeto: aos 21 min encomenda sete prédios de uma vez, com material sobrando, e mede quanto levam.
 var jeito := OS.get_environment("JEITO").split(",", false)
 var ultimo_ato := -INF
@@ -71,6 +74,8 @@ func estudar(v) -> void:
 		ordem.append("casa_de_oficios")
 	if melhoria() != "":
 		ordem.append(melhoria())
+	if tem("creche"):
+		ordem.insert(0 if tem("creche_primeiro") else ordem.size(), "creche")
 	for c in ["armazem2", "pedreira"]:
 		if tem(c):
 			ordem.append("armazem_2" if c == "armazem2" else c)
@@ -118,11 +123,17 @@ func administrar(v, pop: int) -> void:
 		pedidos.append("Armazém")
 	if v.essencia.sabe("pedreira") and not c.ja_tem("Pedreira"):
 		pedidos.append("Pedreira")
+	if v.essencia.sabe("creche") and not v.construcao.obras.any(func(o): return o.tipo == "Creche") and sem_vaga(v) != null:
+		# Vai na frente da casa: é o que o jogador que aprendeu quer ver de pé.
+		pedidos.push_front("Creche")
 	for tipo in pedidos:
 		if novas.size() >= (3 if comecando else frentes(pop)):
 			break
 		if novas.filter(func(o): return o.tipo == tipo).size() < (2 if comecando and tipo == "Casa" else frentes(pop) / 2):
-			construir(v, tipo)
+			if tipo == "Creche":
+				construir(v, tipo, onde_da_creche(v))
+			else:
+				construir(v, tipo)
 			novas = c.obras.filter(func(o): return not o.has("reforma"))
 	# A confortável vem no tempo livre: ninguém na rua e nenhuma obra esperando.
 	if melhoria() == "confortavel" and novas.is_empty() and v.rotinas.sem_casa().is_empty():
@@ -157,12 +168,27 @@ func administrar(v, pop: int) -> void:
 static var REP := float(OS.get_environment("REP")) if OS.get_environment("REP") != "" else 3.0
 
 # Camas de sobra e obras ao mesmo tempo: a vila grande cresce mais depressa (cidade_sim.gd troca).
-func folga(_pop: int) -> int:
-	return 3
+func folga(pop: int) -> int:
+	return maxi(3, pop / 12) if FIM > 90.0 else 3
+
+# A casa com mais crianças sem vaga em volta (3 ou mais), que é onde a creche faz falta.
+func sem_vaga(v) -> Variant:
+	var melhor = null
+	var mais := 2
+	for casa in v.construcao.casas_em_ordem():
+		var quantas: int = v.creches.esperando(casa)
+		if quantas > mais:
+			mais = quantas
+			melhor = casa
+	return melhor
+
+func onde_da_creche(v) -> Vector3:
+	var casa = sem_vaga(v)
+	return casa.position if casa != null else v.patio_da_vila()
 
 var correndo := false
-func frentes(_pop: int) -> int:
-	return 6 if correndo else 2
+func frentes(pop: int) -> int:
+	return 6 if correndo else maxi(2, pop / 25) if FIM > 90.0 else 2
 
 func melhoria() -> String:
 	if tem("confortavel"):
@@ -306,6 +332,8 @@ func espera_de(a, ato: String) -> float:
 
 func executar() -> void:
 	trocar_numeros()
+	if tem("sem_desconto"):
+		preload("res://creches.gd").DESCANSO = 1.0
 	preload("res://avora.gd").plantar_em = preload("res://praca.gd").REGIAO.centro
 	seed(int(OS.get_environment("SEMENTE")))
 	var j = Partida.instantiate()
@@ -322,7 +350,7 @@ func executar() -> void:
 	v.som.button_pressed = true
 	r.preparar_mapa()
 	var minimo := float(OS.get_environment("MINUTOS")) if OS.get_environment("MINUTOS") != "" else 60.0
-	var res := {perfil = perfil, vitoria = -1.0, marcos = {}, linhas = [], crise = 0.0, seco = 0.0, com_obra = 0.0, na_rua = 0.0, feliz = 0.0, bem = 0.0, medo = 0.0, medidos = 0, pior = 1.0, camas = {}, essencia = {}, aprendeu = {}, armazens = []}
+	var res := {perfil = perfil, comeu = 0.0, fome_total = 0.0, crise_total = 0.0, creche_medidos = 0, dia_medidos = 0, criancas = 0, sem_vaga = 0, brincando = 0, curva = [], vitoria = -1.0, marcos = {}, linhas = [], crise = 0.0, seco = 0.0, com_obra = 0.0, na_rua = 0.0, feliz = 0.0, bem = 0.0, medo = 0.0, medidos = 0, pior = 1.0, camas = {}, essencia = {}, aprendeu = {}, armazens = []}
 	for i in int(FIM * 600) + 1:
 		var pop: int = r.moradores.size()
 		var t := i * DT / 60.0
@@ -363,7 +391,20 @@ func executar() -> void:
 					if v.armazens.total("madeira", true) == 0 and v.construcao.obras.any(func(o): return v.suprimentos.falta(o, "madeira", r.moradores.filter(func(m): return m.obra == o)) > 0):
 						res.seco += 1.0 / 60
 			medir_obras(v)
-			if i in [18000, 27000, 36000, 45000, 54000]:
+			# A partida inteira, também depois da vitória.
+			var kids: Array = r.moradores.filter(func(m): return m.crianca)
+			res.comeu += pop / 60.0
+			res.fome_total += (1.0 / 60) if v.celeiros.total() <= 0 and t > 10.0 else 0.0
+			res.crise_total += (1.0 / 60) if v.celeiros.crise else 0.0
+			if not v.creches.locais.is_empty():
+				res.creche_medidos += 1
+				res.criancas += kids.size()
+				res.sem_vaga += kids.filter(func(m): return m.creche == null).size()
+				res.brincando += kids.filter(func(m): return m.estado == "creche").size() if not r.noite else 0
+				res.dia_medidos += 0 if r.noite else 1
+			if i % 6000 == 0:
+				res.curva.append([roundi(t), pop, kids.size(), v.creches.locais.size(), kids.filter(func(m): return m.creche == null).size(), v.celeiros.total(), snappedf(v.celeiros.cobertura(), 0.1), v.campos.lista.size(), r.sem_casa().size()])
+			if i in [18000, 27000, 36000, 45000, 54000, 72000, 96000]:
 				res["pop_%d" % (i / 600)] = pop
 				res["juntou_%d" % (i / 600)] = juntou(v)
 			if i % 3000 == 0:
@@ -388,6 +429,8 @@ func executar() -> void:
 		if paused:
 			paused = false
 	res.fim = r.moradores.size()
+	res.creches = v.creches.locais.size()
+	res.partos = v.familias.proximo
 	res.alinhamento = v.deus.porcento()
 	res.atos = atos
 	res.duracoes = duracoes

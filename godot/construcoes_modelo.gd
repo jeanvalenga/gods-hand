@@ -23,7 +23,7 @@ static var tintas := {}
 
 # Modelo que chegou no pull e ainda não foi importado: a partida importa e reabre (partida.gd), senão a construção ficaria sem desenho.
 static func falta() -> bool:
-	return (MELHORADOS + ["casa_de_oficios", "pedreira"]).any(func(nome): return load(PASTA % nome) == null)
+	return (MELHORADOS + ["casa_de_oficios", "pedreira", "creche"]).any(func(nome): return load(PASTA % nome) == null)
 
 static func malhas(nome: String) -> Dictionary:
 	if not prontos.has(nome):

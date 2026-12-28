@@ -20,6 +20,7 @@ const CONHECIMENTOS := {
 	"casa_de_oficios": {custo = 40, predio = "Casa de Ofícios", ramo = "engenharia"},
 	"ladrilho": {custo = 30, predio = "Estrada de ladrilho", ramo = "engenharia"},
 	"pedreira": {custo = 30, predio = "Pedreira", ramo = "engenharia"},
+	"creche": {custo = 15, predio = "Creche", ramo = "engenharia"},
 	"popular": {custo = 15, predio = "Casa", ramo = "engenharia"},
 	"confortavel": {custo = 15, predio = "Casa", ramo = "engenharia"},
 	"armazem_2": {custo = 15, predio = "Armazém", ramo = "engenharia"},

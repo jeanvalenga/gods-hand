@@ -132,6 +132,12 @@ static func predios() -> Dictionary[String, Ficha]:
 	pedreira.frente = true
 	pedreira.conhecimento = "pedreira"
 	pedreira.descricao = "DESC_PEDREIRA"
+	# Creche (Jean, 28 dez), no Livro da Criação: quantas quiser, sem funcionário (creches.gd).
+	var creche := Ficha.new(Vector2i(12, 4), CRECHE_RAIO, 110, "", criar_creche)
+	creche.escala = 1.0
+	creche.frente = true
+	creche.conhecimento = "creche"
+	creche.descricao = "DESC_CRECHE"
 	casa.frente = true
 	casa.espacar = true
 	armazem.frente = true
@@ -155,7 +161,7 @@ static func predios() -> Dictionary[String, Ficha]:
 	campo.cor_da_laje = COR_TERRA
 	campo.mira_no_chao = true
 	campo.etapas = PackedVector2Array([Vector2(0, 0), Vector2(0.5, 0.3), Vector2(1, 1)])
-	return {"Casa": casa, "Templo": templo, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro, "Recanto do Tutu": recanto, "Poço": poco, "Mural": mural, "Casa de Ofícios": oficios, "Pedreira": pedreira, "Campo": campo}
+	return {"Casa": casa, "Templo": templo, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro, "Recanto do Tutu": recanto, "Poço": poco, "Mural": mural, "Casa de Ofícios": oficios, "Pedreira": pedreira, "Creche": creche, "Campo": campo}
 
 static func criar_templo() -> Node3D:
 	return escalar(preload("res://modelos/templo.glb").instantiate(), Escala.TEMPLO)
@@ -179,6 +185,10 @@ static func criar_casa_de_oficios() -> Node3D:
 const PEDREIRA_RAIO := 3.4
 static func criar_pedreira() -> Node3D:
 	return preload("res://pedreira_modelo.gd").criar()
+
+const CRECHE_RAIO := 2.8
+static func criar_creche() -> Node3D:
+	return preload("res://creche_modelo.gd").criar()
 
 static func criar_recanto() -> Node3D:
 	return preload("res://recanto_modelo.gd").criar()

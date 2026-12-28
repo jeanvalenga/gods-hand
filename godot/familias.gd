@@ -18,7 +18,7 @@ const TAMANHO_JOVEM := 0.82
 const ADULTO_ATE := 3600.0
 const MENINO_ENTRE := Vector2(0.35, 0.65)
 const ENTRE_CONFERENCIAS := 5.0
-const ETAPAS := ["conferir_criancas", "conferir_velhice", "conferir_casais", "conferir_moradia"]
+const ETAPAS := ["conferir_criancas", "conferir_creches", "conferir_velhice", "conferir_casais", "conferir_moradia"]
 const RECADO_POR := 6.0
 # Formar vale antes de cada gravidez, somado ao descanso (veja descanso()).
 const FORMAR := 60.0
@@ -291,6 +291,7 @@ func dar_a_luz(m) -> void:
 	m.pai_do_bebe = 0
 	vestir(m)
 	m.filhos += 1
+	m.descontou = false
 	esperar_por(m, v.animo.entre_filhos(descanso(m.filhos) + FORMAR, GRAVIDEZ))
 	# Sem cama na vila, o bebê aparece na porta, não dentro da casa onde a mãe dorme.
 	nascer(casa_do_bebe(m), pais, null, v.rotinas.frente_da_casa(m) if m.estado == "em_casa" else m.corpo.position)
@@ -483,7 +484,7 @@ func crescer(m) -> void:
 	m.filho = m.casa != null
 	definir(m, m.mulher, idade(m))
 
-# A cada 5 s, em quatro passos seguidos da simulação: numa vila grande, tudo no mesmo passo dava um engasgo.
+# A cada 5 s, em passos seguidos da simulação: numa vila grande, tudo no mesmo passo dava um engasgo.
 func atualizar(dt: float) -> void:
 	falta -= dt
 	if falta <= 0:
@@ -520,6 +521,9 @@ func conferir_criancas() -> void:
 		else:
 			avisar(v.tr("CRESCERAM") % cresceram.size())
 	partos()
+
+func conferir_creches() -> void:
+	v.creches.conferir()
 
 func conferir_velhice() -> void:
 	v.velhice.conferir()

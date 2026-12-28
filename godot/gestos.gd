@@ -46,6 +46,9 @@ const GESTOS := {
 	Sentar = {baixo = true},
 	Acenar = {},
 	Pendurar = {},
+	Pular = {},
+	Dancar = {},
+	Apontar = {},
 }
 # Serviço → gesto → peso no sorteio. O último de cada um é pausa: nunca é o primeiro gesto de quem chega.
 const SERVICOS := {
@@ -202,6 +205,29 @@ static func folgar(m, dt: float) -> void:
 	if m.gesto_resta <= 0.0 or (m.conversa_com != null and m.conversa_com.player.current_animation != "Conversar"):
 		m.conversa_com = null
 		m.animar("Man_Idle")
+
+# --- No pátio da creche ----------------------------------------------------------------------------
+
+# Cada lugar tem o gesto dele (creche_modelo.LUGARES): palmas, dançar, pular ou apontar. Brinca um pouco, para e recomeça, cada
+# criança no seu tempo e num ponto diferente do gesto.
+const VOLTAS_DA_BRINCADEIRA := Vector2i(3, 7)
+
+static func brincar(m, dt: float) -> void:
+	m.gesto_resta -= dt
+	var nome: String = preload("res://creche_modelo.gd").LUGARES[m.posto].gesto
+	var atual: String = m.player.current_animation
+	if m.gesto_resta > 0.0 and atual in [nome, "Man_Idle"]:
+		return
+	if atual == nome:
+		m.animar("Man_Idle")
+		m.gesto_resta = sorte.randf_range(0.8, 3.0)
+		return
+	m.animar(nome, sorte.randf_range(0.88, 1.12))
+	var volta: float = m.player.current_animation_length
+	# Quem chega parado começa do começo; os outros ficam desencontrados pela pausa, que é sorteada.
+	if atual != "Man_Idle":
+		m.player.seek(sorte.randf() * volta)
+	m.gesto_resta = volta * sorte.randi_range(VOLTAS_DA_BRINCADEIRA.x, VOLTAS_DA_BRINCADEIRA.y) / m.player.speed_scale
 
 # --- Só o desenho sai do lugar ---------------------------------------------------------------------
 #
@@ -692,6 +718,28 @@ static func desenhos() -> Dictionary:
 		Acenar = {dura = 2.4, base = {solta = 1.0, livre = Vector3(0.78, 2.05, 0.25), dobra = Vector3(-2, 0, 3), olha = Vector3(0, 4.9, 4), cotovelo_d = Vector3(-1, -0.6, 0.2)}, poses = [
 			[0.0, {mao = Vector3(-1.45, 5.0, 0.55), dedos_d = Vector3(-0.35, 1, 0.1)}], [0.17, {mao = Vector3(-0.85, 5.2, 0.6), dedos_d = Vector3(0.35, 1, 0.1)}], [0.34, {mao = Vector3(-1.45, 5.0, 0.55), dedos_d = Vector3(-0.35, 1, 0.1)}],
 			[0.51, {mao = Vector3(-0.85, 5.2, 0.6), dedos_d = Vector3(0.35, 1, 0.1)}], [0.68, {mao = Vector3(-1.45, 5.0, 0.55), dedos_d = Vector3(-0.35, 1, 0.1), dobra = Vector3(0, 0, -2)}], [0.84, {mao = Vector3(-0.85, 5.2, 0.6), dedos_d = Vector3(0.35, 1, 0.1)}], [1.0, {mao = Vector3(-1.45, 5.0, 0.55), dedos_d = Vector3(-0.35, 1, 0.1), dobra = Vector3(-2, 0, 3)}]]},
+		# Os três da creche. Pular: agacha, sobe com os joelhos dobrados e cai macio.
+		Pular = {dura = 1.1, base = {solta = 1.0, olha = Vector3(0, 4.6, 4), dedos_d = Vector3(-0.3, -0.6, 0.5), dedos = Vector3(0.3, -0.6, 0.5)}, poses = [
+			[0.0, {mao = Vector3(-1.0, 2.1, -0.2), livre = Vector3(1.0, 2.1, -0.2), corpo = Vector3(0, -0.45, 0), dobra = Vector3(14, 0, 0)}],
+			[0.12, {mao = Vector3(-1.05, 2.0, -0.35), livre = Vector3(1.05, 2.0, -0.35), corpo = Vector3(0, -0.6, 0), dobra = Vector3(18, 0, 0)}],
+			[0.42, {mao = Vector3(-1.35, 5.5, 0.4), livre = Vector3(1.35, 5.5, 0.4), dedos_d = Vector3(-0.3, 1, 0.1), dedos = Vector3(0.3, 1, 0.1), corpo = Vector3(0, 1.0, 0), dobra = Vector3(-4, 0, 0),
+				pe_e = Vector3(0.5, 1.25, -0.35), pe_d = Vector3(-0.5, 1.25, -0.35), ponta_e = Vector3(30, 14, 0), ponta_d = Vector3(30, -14, 0)}],
+			[0.72, {mao = Vector3(-1.4, 3.4, 0.3), livre = Vector3(1.4, 3.4, 0.3), dedos_d = Vector3(-0.8, -0.3, 0.2), dedos = Vector3(0.8, -0.3, 0.2), corpo = Vector3(0, -0.1, 0), dobra = Vector3(4, 0, 0),
+				pe_e = Vector3(0.45, 0.054, -0.1), pe_d = Vector3(-0.45, 0.054, -0.1), ponta_e = Vector3(0, 14, 0), ponta_d = Vector3(0, -14, 0)}, "bate"],
+			[1.0, {mao = Vector3(-1.0, 2.1, -0.2), livre = Vector3(1.0, 2.1, -0.2), dedos_d = Vector3(-0.3, -0.6, 0.5), dedos = Vector3(0.3, -0.6, 0.5), corpo = Vector3(0, -0.45, 0), dobra = Vector3(14, 0, 0)}]]},
+		# Balança o quadril de um lado pro outro, com um braço no alto de cada vez.
+		Dancar = {dura = 1.8, base = {solta = 1.0, olha = Vector3(0, 4.7, 4), pe_e = Vector3(0.55, 0.054, 0.0), pe_d = Vector3(-0.55, 0.054, 0.0), cotovelo_e = Vector3(1, -0.3, 0.1), cotovelo_d = Vector3(-1, -0.3, 0.1)}, poses = [
+			[0.0, {mao = Vector3(-1.3, 5.2, 0.4), livre = Vector3(1.15, 2.5, 0.7), dedos_d = Vector3(-0.2, 1, 0.2), dedos = Vector3(0.7, 0.2, 0.5), corpo = Vector3(0.32, -0.12, 0), dobra = Vector3(0, 8, -9), bacia = Vector3(0, -8, 6), pe_d = Vector3(-0.55, 0.3, 0.0), ponta_d = Vector3(28, -14, 0)}],
+			[0.25, {mao = Vector3(-1.35, 3.9, 0.8), livre = Vector3(1.35, 3.9, 0.8), corpo = Vector3(0, -0.32, 0), dobra = Vector3(4, 0, 0), bacia = Vector3.ZERO, pe_d = Vector3(-0.55, 0.054, 0.0), ponta_d = Vector3(0, -14, 0)}],
+			[0.5, {mao = Vector3(-1.15, 2.5, 0.7), livre = Vector3(1.3, 5.2, 0.4), dedos_d = Vector3(-0.7, 0.2, 0.5), dedos = Vector3(0.2, 1, 0.2), corpo = Vector3(-0.32, -0.12, 0), dobra = Vector3(0, -8, 9), bacia = Vector3(0, 8, -6), pe_e = Vector3(0.55, 0.3, 0.0), ponta_e = Vector3(28, 14, 0)}],
+			[0.75, {mao = Vector3(-1.35, 3.9, 0.8), livre = Vector3(1.35, 3.9, 0.8), corpo = Vector3(0, -0.32, 0), dobra = Vector3(4, 0, 0), bacia = Vector3.ZERO, pe_e = Vector3(0.55, 0.054, 0.0), ponta_e = Vector3(0, 14, 0)}],
+			[1.0, {mao = Vector3(-1.3, 5.2, 0.4), livre = Vector3(1.15, 2.5, 0.7), dedos_d = Vector3(-0.2, 1, 0.2), dedos = Vector3(0.7, 0.2, 0.5), corpo = Vector3(0.32, -0.12, 0), dobra = Vector3(0, 8, -9), bacia = Vector3(0, -8, 6), pe_d = Vector3(-0.55, 0.3, 0.0), ponta_d = Vector3(28, -14, 0)}]]},
+		# Mostra uma coisa, depois outra, e olha pra cada uma.
+		Apontar = {dura = 3.2, base = {solta = 1.0, livre = Vector3(0.85, 2.6, 0.75), dedos = Vector3(-0.3, 0.2, 0.9), cotovelo_d = Vector3(-0.9, -0.6, 0.1)}, poses = [
+			[0.0, {mao = Vector3(-0.55, 3.7, 1.75), dedos_d = Vector3(0, 0.05, 1), dobra = Vector3(8, 6, 0), olha = Vector3(-0.3, 3.4, 4)}], [0.10, {mao = Vector3(-0.55, 3.75, 1.85)}, "bate"], [0.28, {}],
+			[0.42, {mao = Vector3(-0.05, 3.1, 1.75), dedos_d = Vector3(0.15, -0.25, 1), dobra = Vector3(14, 12, 0), olha = Vector3(0.6, 2.4, 4)}, "bate"], [0.60, {}],
+			[0.74, {mao = Vector3(-0.95, 4.3, 1.55), dedos_d = Vector3(-0.15, 0.3, 1), dobra = Vector3(2, -6, 0), olha = Vector3(-1.0, 4.6, 4)}, "bate"], [0.90, {}],
+			[1.0, {mao = Vector3(-0.55, 3.7, 1.75), dedos_d = Vector3(0, 0.05, 1), dobra = Vector3(8, 6, 0), olha = Vector3(-0.3, 3.4, 4)}]]},
 		# O recado na Árvore dos Desejos: as duas mãos no alto, dando o nó.
 		Pendurar = {dura = 3.0, base = {solta = 1.0, olha = Vector3(0, 6, 2.4), dobra = Vector3(-6, 0, 0), dedos = Vector3(-0.3, 1, 0.2), dedos_d = Vector3(0.3, 1, 0.2)}, poses = [
 			[0.0, {mao = Vector3(-0.3, 5.05, 1.0), livre = Vector3(0.3, 5.05, 1.0)}], [0.22, {mao = Vector3(-0.1, 5.2, 0.95), livre = Vector3(0.12, 4.95, 1.05)}], [0.42, {mao = Vector3(-0.12, 4.95, 1.05), livre = Vector3(0.1, 5.2, 0.95)}],

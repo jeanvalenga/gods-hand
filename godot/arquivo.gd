@@ -4,6 +4,7 @@ const MODELOS = ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]
 const Cidade = preload("res://cidade.gd")
 const Praca = preload("res://praca.gd")
 const Pedreiras = preload("res://pedreiras.gd")
+const Creches = preload("res://creches.gd")
 # O que é do deus fica em "deus" e o que é de cada cidade em "cidades". Save de outra versão, ou de outro mapa (avora.MAPA),
 # não abre: `antigo` diz isso pra tela inicial avisar. Até o lançamento nada aqui adapta save de antes (Jean, 27 dez).
 const VERSAO = 3
@@ -150,6 +151,13 @@ static func capturar(v) -> Dictionary:
 		if not bloco.is_empty():
 			bloco.obra = v.construcao.historico.find_custom(func(o): return o.modelo == m.fonte)
 			cidade.pessoas.back().bloco = bloco
+		# A vaga na creche da criança; na mãe, se o desconto do último parto já foi.
+		var creche: Dictionary = v.creches.dados_de(m)
+		if not creche.is_empty():
+			creche.obra = v.construcao.historico.find_custom(func(o): return o.modelo == m.creche)
+			cidade.pessoas.back().creche = creche
+		if m.descontou:
+			cidade.pessoas.back().descontou = true
 		if not m.frete.is_empty() or (m.trecho >= 0 and m.madeira > 0 and not m.obra.is_empty()):
 			cidade.pessoas.back().frete = v.suprimentos.dados(m,indices)
 			# Remover a chave transitória. A viagem recria a reserva com o novo id.
@@ -315,6 +323,9 @@ static func restaurar(v, d: Dictionary) -> bool:
 				retomar_gesto(m)
 		elif p.has("bloco") and not m.crianca and v.construcao.historico[p.bloco.obra].modelo in v.pedreiras.locais:
 			v.pedreiras.restaurar(m, v.construcao.historico[p.bloco.obra].modelo, p.bloco)
+		if p.has("creche"):
+			v.creches.restaurar(m, v.construcao.historico[p.creche.obra].modelo, p.creche)
+		m.descontou = p.get("descontou", false)
 		v.sono.restaurar(m, p.sono)
 	v.familias.carregar(cidade.familias, cidade.pessoas)
 	# R17: o caminho da porta é refeito a partir das casas e das ruas do save.
@@ -561,7 +572,7 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			if not load("res://sono.gd").valido(pessoa.sono):
 				return {}
-			if ["mulher", "filho", "trigo_do_kit", "fruta"].any(func(chave): return pessoa.has(chave) and not pessoa[chave] is bool):
+			if ["mulher", "filho", "trigo_do_kit", "fruta", "descontou"].any(func(chave): return pessoa.has(chave) and not pessoa[chave] is bool):
 				return {}
 			if pessoa.has("material") and pessoa.material not in ["madeira", "pedra"]:
 				return {}
@@ -570,6 +581,8 @@ static func ler(caminho: String) -> Dictionary:
 			if pessoa.has("pedreira") and not (pessoa.pedreira is int and pessoa.pedreira >= 0 and pessoa.pedreira < c.obras.size()):
 				return {}
 			if pessoa.has("bloco") and not (Pedreiras.valido(pessoa.bloco) and pessoa.bloco.get("obra") is int and pessoa.bloco.obra >= 0 and pessoa.bloco.obra < c.obras.size()):
+				return {}
+			if pessoa.has("creche") and not (Creches.valido(pessoa.creche) and pessoa.creche.get("obra") is int and pessoa.creche.obra >= 0 and pessoa.creche.obra < c.obras.size()):
 				return {}
 			if pessoa.has("frete"):
 				var f = pessoa.frete

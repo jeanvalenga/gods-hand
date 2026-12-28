@@ -1,0 +1,285 @@
+extends RefCounted
+
+# Creche (Jean e GPTÉCO, 28 dez): construção do Livro da Criação, quantas o jogador quiser, sem funcionário. Dez crianças que
+# moram perto passam o dia no pátio e voltam pra casa à noite. O que ela dá: a mãe descansa 20% menos até o próximo filho.
+# Vaga (`m.creche`, e o lugar do pátio em `m.posto`): a creche mais perto com lugar, a até PERTO metros da casa e com caminho,
+# as mais novas primeiro. Quem já tem fica até crescer ou se mudar pra longe; perder a casa não tira a vaga.
+# Desconto: um por parto, na hora em que o recém-nascido ou um irmão tem vaga, sobre o descanso que ainda falta. Quem marca é
+# `m.descontou`, que só zera no parto seguinte: demolir e refazer a creche não vale de novo.
+# A creche nunca segura ninguém: tudo o que chama a criança (mão, susto, sono, obra em cima) vem antes.
+
+const Modelo = preload("res://creche_modelo.gd")
+const Gestos = preload("res://gestos.gd")
+const TIPO := "Creche"
+const VAGAS := 10
+const PERTO := 30.0
+static var DESCANSO := 0.8
+# Rotas por conferência de vaga (5 s) e por rodada (0,25 s): numa vila grande, tudo de uma vez dava engasgo.
+const ROTAS := 6
+const SAIDAS := 2
+# Sem caminho até ela, tenta de novo depois deste tempo.
+const SEM_CAMINHO := 60.0
+# O recém-nascido fica um pouco em casa antes de sair pela primeira vez.
+const PRIMEIROS := 40.0
+# De noite saem um de cada vez pelo portão.
+const ENTRE_SAIDAS := 0.9
+const NA_CRECHE := ["ir_creche", "patio_creche", "creche"]
+
+var v: Node3D
+# Prédio pronto -> {lote}.
+var locais := {}
+# [casa, creche] (ids) -> [tem caminho, até quando vale a resposta].
+var caminhos := {}
+var espera := preload("res://espera_de_dica.gd").new()
+
+func _init(vila: Node3D) -> void:
+	v = vila
+
+func registrar(n: Node3D, lote: Rect2) -> void:
+	locais[n] = {lote = lote}
+
+func remover(n: Node3D) -> void:
+	if not locais.erase(n):
+		return
+	for m in v.rotinas.moradores:
+		if m.creche == n:
+			sair(m)
+	caminhos.clear()
+
+# Perdeu a vaga (cresceu, mudou, demoliram): quem estava lá ou a caminho procura outra coisa.
+func sair(m) -> void:
+	m.creche = null
+	if m.estado in NA_CRECHE:
+		m.esperar()
+
+# --- Vagas -------------------------------------------------------------------------------------------
+
+func matriculados(n: Node3D) -> Array:
+	return v.rotinas.moradores.filter(func(m): return m.creche == n)
+
+func casa_de(m) -> Vector2:
+	return v.rotinas.plano(m.casa.get_parent().global_position)
+
+func perto_de_casa(m, n: Node3D) -> bool:
+	return casa_de(m).distance_to(v.rotinas.plano(n.position)) <= PERTO
+
+# A cada 5 s (familias.ETAPAS), depois dos partos.
+func conferir() -> void:
+	if locais.is_empty():
+		return
+	var livres := {}
+	for n in locais:
+		livres[n] = range(VAGAS)
+	var fila := []
+	for m in v.rotinas.moradores:
+		if m.creche != null and (not m.crianca or (m.casa != null and not perto_de_casa(m, m.creche))):
+			sair(m)
+		if m.creche != null:
+			livres[m.creche].erase(m.posto)
+		elif m.crianca and m.casa != null:
+			fila.append(m)
+	for n in locais:
+		if livres[n].is_empty():
+			livres.erase(n)
+	if not livres.is_empty():
+		matricular(fila, livres)
+	descontar()
+
+func matricular(fila: Array, livres: Dictionary) -> void:
+	fila.sort_custom(func(a, b): return a.nasceu > b.nasceu)
+	var rotas := ROTAS
+	for m in fila:
+		var perto := livres.keys().filter(func(n): return perto_de_casa(m, n))
+		var de := casa_de(m)
+		perto.sort_custom(func(a, b): return de.distance_squared_to(v.rotinas.plano(a.position)) < de.distance_squared_to(v.rotinas.plano(b.position)))
+		for n in perto:
+			var par := [m.casa.get_instance_id(), n.get_instance_id()]
+			if v.rotinas.relogio >= caminhos.get(par, [false, 0.0])[1]:
+				if rotas <= 0:
+					# Fica pra próxima conferência: quem é mais velho não passa na frente.
+					return
+				rotas -= 1
+				caminhos[par] = [ha_caminho(m, n), v.rotinas.relogio + SEM_CAMINHO]
+			if not caminhos[par][0]:
+				continue
+			m.creche = n
+			m.posto = livres[n].pop_front()
+			if livres[n].is_empty():
+				livres.erase(n)
+			break
+
+func ha_caminho(m, n: Node3D) -> bool:
+	return not v.rotinas.calcular_rota(v.rotinas.frente_da_casa(m), acesso(n), "buscar", 0.0).is_empty()
+
+# Crianças que moram perto e não têm vaga em nenhuma.
+func esperando(n: Node3D) -> int:
+	return v.rotinas.moradores.filter(func(m): return m.crianca and m.creche == null and m.casa != null and perto_de_casa(m, n)).size()
+
+# --- O descanso da mãe --------------------------------------------------------------------------------
+
+func descontar() -> void:
+	var maes := {}
+	for m in v.rotinas.moradores:
+		if m.creche != null:
+			for p in m.pais:
+				maes[p] = true
+	if maes.is_empty():
+		return
+	for m in v.rotinas.moradores:
+		if m.mulher and m.filhos > 0 and not m.descontou and m.gravida_ate < 0.0 and maes.has(m.id):
+			encurtar(m)
+
+# O minuto de formar o casal fica inteiro. `espera` é o que conta de novo com o casal separado (familias.proxima_gravidez): o
+# desconto vale sobre o que falta nos dois casos.
+func encurtar(m) -> void:
+	var agora: float = v.familias.agora()
+	var junto: float = m.pronto_em - agora
+	var separado: float = junto + m.espera
+	if separado <= v.familias.FORMAR:
+		return
+	var novo := com_creche(junto)
+	m.pronto_em = agora + novo
+	m.espera = com_creche(separado) - novo
+	m.descontou = true
+
+func com_creche(falta: float) -> float:
+	var formar: float = v.familias.FORMAR
+	return formar + (falta - formar) * DESCANSO if falta > formar else falta
+
+# --- Ir, brincar e voltar ------------------------------------------------------------------------------
+
+func no_mundo(n: Node3D, q: Vector2) -> Vector2:
+	return v.rotinas.plano(n.to_global(Vector3(q.x, 0, q.y)))
+
+# Como na pedreira: a grade fecha o lote inteiro. A rota vai até a célula livre em frente ao portão, e o pátio se anda pelo
+# caminho do desenho.
+func acesso(n: Node3D) -> Vector3:
+	var lote: Rect2 = locais[n].lote
+	var p := no_mundo(n, Vector2(0, Modelo.BOCA))
+	var fora := no_mundo(n, Vector2(0, 0.1)) - no_mundo(n, Vector2.ZERO)
+	while lote.has_point(p):
+		p += fora
+	var livre: Vector2i = v.rotinas.perto(p)
+	return Vector3(livre.x, n.position.y, livre.y) if v.rotinas.mapa.is_in_boundsv(livre) else Vector3(p.x, n.position.y, p.y)
+
+# De dia, quem tem vaga e está à toa vai pra lá. Tira da lista quem foi (rotinas.distribuir).
+func levar(gente: Array) -> void:
+	if locais.is_empty():
+		return
+	var r = v.rotinas
+	var saidas := SAIDAS
+	for i in range(gente.size() - 1, -1, -1):
+		var m = gente[i]
+		if m.creche == null or m.recolhido or v.familias.idade(m) < PRIMEIROS or r.relogio < m.creche_em or not v.oficios.disponivel(m):
+			continue
+		if saidas <= 0:
+			return
+		saidas -= 1
+		var alvo := acesso(m.creche)
+		var origem: Vector3 = r.frente_da_casa(m) if m.estado == "em_casa" else m.corpo.position
+		var rota: PackedVector2Array = r.calcular_rota(origem, alvo, "ir_creche", 0.0)
+		if rota.is_empty():
+			# Fechada por uma obra, por exemplo: brinca por aí e tenta mais tarde. A vaga continua dela.
+			m.creche_em = r.relogio + SEM_CAMINHO
+			continue
+		m.sem_tarefa = false
+		m.passeio.clear()
+		gente.remove_at(i)
+		if m.estado == "em_casa":
+			r.sair_para(m, rota, alvo, "ir_creche")
+		else:
+			r.iniciar_rota(m, rota, alvo, "ir_creche")
+
+# Fim da rota (rotinas.andar): em frente ao portão, entra; no lugar, brinca.
+func chegar(m) -> void:
+	if m.creche == null or v.rotinas.noite or m.recolhido:
+		pra_casa(m)
+		return
+	if m.estado == "ir_creche":
+		m.caminho = PackedVector2Array(Modelo.entrada(m.posto).map(func(q): return no_mundo(m.creche, q)))
+		m.ultimo_ponto = v.rotinas.plano(m.corpo.position)
+		m.estado = "patio_creche"
+		m.pontos_restantes = m.caminho.size()
+		m.distancia_restante = INF
+		return
+	comecar(m)
+
+func comecar(m) -> void:
+	m.estado = "creche"
+	m.tempo = 0.3 + m.posto * ENTRE_SAIDAS
+	var olha: Vector2 = Modelo.LUGARES[m.posto].olha
+	var frente: Vector3 = m.creche.global_transform.basis * Vector3(olha.x, 0, olha.y)
+	m.direcao_final = atan2(frente.x, frente.z)
+	Gestos.brincar(m, 0.0)
+
+# A cada passo de quem está no pátio.
+func brincar(m, dt: float) -> void:
+	if v.rotinas.noite or m.creche == null:
+		m.tempo -= dt
+		if m.tempo <= 0.0:
+			pra_casa(m)
+			return
+	Gestos.brincar(m, dt)
+
+func pra_casa(m) -> void:
+	if not v.rotinas.ir(m, v.rotinas.frente_da_casa(m), "voltar"):
+		m.esperar()
+	m.sem_tarefa = true
+
+# A creche em cujo pátio (ou casinha) o ponto do mundo está, ou null.
+func dentro(p: Vector3) -> Node3D:
+	for n in locais:
+		var q: Vector3 = n.to_local(p)
+		if maxf(absf(q.x), absf(q.z)) < Modelo.BOCA - 0.01:
+			return n
+	return null
+
+# Quem está no pátio parte do portão (rotinas.calcular_rota), e o caminho até ele vem antes da rota (rotinas.iniciar_rota).
+func origem(p: Vector3) -> Vector3:
+	var n := dentro(p)
+	return p if n == null else acesso(n)
+
+func sair_do_patio(p: Vector3) -> PackedVector2Array:
+	var n := dentro(p)
+	if n == null:
+		return PackedVector2Array()
+	var q := Vector2(n.to_local(p).x, n.to_local(p).z)
+	# Do lugar mais perto, o caminho de volta dele.
+	var vaga: int = range(VAGAS).reduce(func(a, b): return b if q.distance_squared_to(Modelo.LUGARES[b].onde) < q.distance_squared_to(Modelo.LUGARES[a].onde) else a)
+	var volta := Modelo.entrada(vaga)
+	volta.pop_back()
+	volta.reverse()
+	if q.y > Modelo.PORTAO[-1].y and absf(q.x) < 0.76:
+		volta = [Modelo.PORTAO[1], Modelo.PORTAO[0]]
+	return PackedVector2Array(volta.map(func(x): return no_mundo(n, x)))
+
+# Uma pessoa lá dentro só bate no que é sólido; o pátio é livre (avora.bate_no_lote).
+func partes(n: Node3D) -> Array:
+	var giro := n.global_transform.basis.orthonormalized()
+	return Modelo.SOLIDOS.map(func(s):
+		var q: Vector2 = s[0].get_center()
+		return {giro = giro, inversa = giro.transposed(), centro = n.to_global(Vector3(q.x, s[1] * 0.5, q.y)), meia = Vector3(s[0].size.x, s[1], s[0].size.y) * 0.5})
+
+func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
+	if not espera.pronta(n, cursor, dt):
+		return ""
+	var fora := esperando(n)
+	return v.tr("CRECHE_DICA") % [matriculados(n).size(), VAGAS] + (v.tr("CRECHE_DICA_FILA") % fora if fora > 0 else "")
+
+# --- Save: a vaga, o lugar e se estava brincando; na mãe, se o desconto deste parto já foi ---------------
+
+func dados_de(m) -> Dictionary:
+	if m.creche == null:
+		return {}
+	return {lugar = m.posto, brinca = m.estado == "creche"}
+
+static func valido(d: Variant) -> bool:
+	return d is Dictionary and d.get("lugar") is int and d.lugar >= 0 and d.lugar < VAGAS and d.get("brinca") is bool
+
+func restaurar(m, n: Node3D, d: Dictionary) -> void:
+	if n not in locais or not m.crianca or v.rotinas.moradores.any(func(o): return o != m and o.creche == n and o.posto == d.lugar):
+		return
+	m.creche = n
+	m.posto = d.lugar
+	if d.brinca:
+		comecar(m)

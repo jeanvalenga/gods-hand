@@ -16,6 +16,11 @@ class Morador:
 	var campo_preferido: RefCounted
 	# Pedreira onde o pedreiro foi solto (pedreiras.gd).
 	var pedreira: Node3D
+	# Creche em que a criança tem vaga (o lugar do pátio é o `posto`) e quando tentar ir de novo se não achou caminho. Na mãe,
+	# se o último parto já teve o desconto (creches.gd).
+	var creche: Node3D
+	var creche_em := 0.0
+	var descontou := false
 	# 4B (familias.gd): data de nascimento no tempo da simulação; criança não trabalha. `filho`: cresceu na casa onde
 	# mora e se muda quando houver outra. `tamanho` é o do corpo em relação ao adulto.
 	var mulher := false
@@ -1712,6 +1717,7 @@ func distribuir() -> void:
 					m.tempo = PAUSA
 		return
 	chamar_parados()
+	vila.creches.levar(livres)
 	# 4B: criança não trabalha. Quem está à toa vai brincar perto de casa. 4C: o reprodutor também só passeia.
 	var rodinha := 3
 	for i in range(livres.size() - 1, -1, -1):
@@ -2023,8 +2029,12 @@ func ir(m: Morador, local: Vector3, estado: String, minimo := 0.0) -> bool:
 	iniciar_rota(m, caminho, local, estado)
 	return true
 
+# Quem está num pátio (pedreira ou creche) parte da boca dele.
+func origem_da_rota(p: Vector3) -> Vector3:
+	return vila.creches.origem(vila.pedreiras.origem(p))
+
 func calcular_rota(origem: Vector3, local: Vector3, estado: String, minimo: float) -> PackedVector2Array:
-	var a := perto(plano(vila.pedreiras.origem(origem)))
+	var a := perto(plano(origem_da_rota(origem)))
 	var b := perto(plano(local), minimo)
 	if estado == "buscar" and Vector2(b).distance_to(plano(local)) > 2.5:
 		return PackedVector2Array()
@@ -2196,9 +2206,9 @@ func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estad
 	# Em cidade grande, só quem está à vista da câmera ganha a rota suavizada (custo de CPU).
 	var visivel := moradores.size() <= MINIMO_PARA_ESPACAR or m.corpo.position.distance_squared_to(vila.camera.position) < 60.0 * 60.0
 	if estado not in ["em_chamas"] and visivel:
-		caminho = suavizar(caminho, plano(vila.pedreiras.origem(m.corpo.position)), emergencia if estado == "fugir" else mapa)
+		caminho = suavizar(caminho, plano(origem_da_rota(m.corpo.position)), emergencia if estado == "fugir" else mapa)
 	if not caminho.is_empty():
-		caminho = vila.pedreiras.sair_do_patio(m.corpo.position) + caminho
+		caminho = vila.pedreiras.sair_do_patio(m.corpo.position) + vila.creches.sair_do_patio(m.corpo.position) + caminho
 	# Meia-volta: se a rota começa para trás, gira no lugar com passinhos antes de andar.
 	if not caminho.is_empty() and p.distance_to(caminho[0]) > 0.3 and estado not in ["fugir", "em_chamas"]:
 		var rumo := p.direction_to(caminho[0])
@@ -2305,7 +2315,7 @@ func pegar_fogo(m: Morador) -> void:
 		correr_em_panico(m)
 
 # Medo alto (animo.gd): quem está à toa corre uns passos pra longe da mão. Quem trabalha só treme (animacao_aldeao.gd).
-const PARADO_A_TOA := ["espera", "livre", "passear", "passeio_pausa"]
+const PARADO_A_TOA := ["espera", "livre", "passear", "passeio_pausa", "ir_creche", "creche"]
 func correr_da_mao(m: Morador, mao: Vector2) -> bool:
 	if m.estado not in PARADO_A_TOA or m.fonte or m.campo or not m.obra.is_empty() or m.carga > 0 or m.madeira > 0 or m.trigo > 0 \
 			or m.dormindo or m.gravida_ate >= 0.0 or m.cambaleio > 0 or m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos:
@@ -2779,7 +2789,7 @@ func expirou(m: Morador, dt: float) -> bool:
 		m.sem_progresso += dt * folego(m)
 	# Uma curva muito fechada pode fazer o alvo voltar ao próprio aldeão.
 	# Refazer uma vez até o destino já reservado, sem renovar o prazo.
-	if m.sem_progresso >= 1.5 and not m.retomando and not m.caminho.is_empty() and m.estado not in ["entrar", "sair", "encostar"] and vila.pedreiras.dentro(m.corpo.position) == null:
+	if m.sem_progresso >= 1.5 and not m.retomando and not m.caminho.is_empty() and m.estado not in ["entrar", "sair", "encostar", "patio_creche"] and vila.pedreiras.dentro(m.corpo.position) == null and vila.creches.dentro(m.corpo.position) == null:
 		m.retomando = true
 		var fim := Vector2i(m.caminho[-1].round())
 		var de := perto(plano(m.corpo.position))
@@ -2944,6 +2954,8 @@ func andar(m: Morador, dt: float) -> void:
 			vila.pedreiras.encostar(m)
 		"encostar":
 			vila.pedreiras.comecar(m)
+		"ir_creche", "patio_creche":
+			vila.creches.chegar(m)
 		"buscar":
 			m.estado = "trabalhar"
 			m.tempo = 2
@@ -3212,6 +3224,9 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		m.virar(Vector2.ZERO, dt)
 	if m.estado == "lavrar":
 		vila.campos.lavrar(m, dt)
+		return
+	if m.estado == "creche":
+		vila.creches.brincar(m, dt)
 		return
 	if m.estado == "construir" and noite:
 		# 3A: a obra espera o dia. A equipe solta a vaga e vai dormir; o andamento fica na obra.

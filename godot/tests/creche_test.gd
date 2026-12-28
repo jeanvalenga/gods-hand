@@ -1,0 +1,365 @@
+extends SceneTree
+
+# Creche (Jean e GPTÉCO, 28 dez): do Livro ao molde, as dez vagas por bairro, o dia no pátio, o que chama a criança de lá, o
+# desconto da mãe (um por parto), martelo e save.
+# Rodar: godot --headless --path godot --script res://tests/creche_test.gd [-- nome do caso]
+const Pronta = preload("res://vila_pronta.gd")
+const Modelo = preload("res://creche_modelo.gd")
+const Arquivo = preload("res://arquivo.gd")
+const CAMINHO := "user://teste-creche.save"
+const TIPO := "Creche"
+const DT := 0.1
+var sucesso := true
+
+func conferir(ok: bool, caso: String) -> void:
+	print(caso, " ", ok)
+	sucesso = sucesso and ok
+
+func _initialize() -> void:
+	preload("res://avora.gd").pronta = Pronta
+	preload("res://animo.gd").ligado = false
+	testar.call_deferred()
+
+func ilha():
+	seed(7)
+	var v = preload("res://avora.tscn").instantiate()
+	root.add_child(v)
+	v.set_physics_process(false)
+	v.som.button_pressed = true
+	await physics_frame
+	await physics_frame
+	v.rotinas.preparar_mapa()
+	v.construcao.fichas["Casa"].vagas = 30
+	v.celeiros.consumindo = false
+	v.mata.frutas.clear()
+	v.tutu.espera = 9999.0
+	v.tutu.passeio = 9999.0
+	v.ciclo.hora = 120.0
+	return v
+
+func fim(v) -> void:
+	v.queue_free()
+	await process_frame
+
+func andar(v, segundos: float, pronto := Callable()) -> bool:
+	for i in roundi(segundos / DT):
+		v._physics_process(DT)
+		if pronto.is_valid() and pronto.call():
+			return true
+	return false
+
+# Um prédio pronto, o mais perto que der de `perto` e a pelo menos `longe` metros.
+func erguer(v, tipo: String, perto: Vector3, longe := 7.0, giro = null, pronta := true) -> Dictionary:
+	var c = v.construcao
+	if tipo == TIPO and "creche" not in v.deus.conhecimentos:
+		v.deus.conhecimentos.append("creche")
+	c.selecionar(tipo)
+	if giro != null:
+		c.angulo = giro
+		c.giro_manual = true
+	for k in 40:
+		for i in 24:
+			var p = v.solo_em(perto + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * (longe + 1.5 * k))
+			if p == null:
+				continue
+			c.atualizar(p)
+			if c.local_livre:
+				c.confirmar()
+				c.cancelar()
+				var o: Dictionary = c.obras.back()
+				if pronta:
+					o.entregue = o.custo.duplicate()
+					c.trabalhar(o, o.total)
+				return o
+	c.cancelar()
+	return {}
+
+# Uma criança com tantos segundos de vida; `pais` são números de gente.
+func crianca(v, casa: Node3D, anos: float, pais: Array[int] = []):
+	var m = v.familias.nascer(casa, pais, null, v.centro_da_praca())
+	v.familias.definir(m, m.mulher, anos)
+	m.tempo = 0.0
+	return m
+
+func casa_do_teste(v) -> Node3D:
+	return v.construcao.casas_em_ordem()[0]
+
+func criancas(v) -> Array:
+	return v.rotinas.moradores.filter(func(m): return m.crianca)
+
+func no_patio(v) -> int:
+	return v.rotinas.moradores.filter(func(m): return m.estado == "creche").size()
+
+func testar_livro() -> void:
+	var v = await ilha()
+	conferir(not TIPO in v.construcao.catalogo.itens(), "Sem aprender, não aparece no menu")
+	v.deus.essencia = 15
+	conferir(v.essencia.aprender("creche") and v.deus.essencia == 0 and TIPO in v.construcao.catalogo.itens(), "15 de Essência ensina")
+	conferir(v.construcao.fichas[TIPO].custo == Vector2i(12, 4), "12 madeiras e 4 pedras")
+	var perto: Vector3 = casa_do_teste(v).position
+	var a := erguer(v, TIPO, perto)
+	var b := erguer(v, TIPO, perto)
+	conferir(not a.is_empty() and not b.is_empty() and v.creches.locais.size() == 2, "Pode ter mais de uma")
+	conferir(v.rotinas.moradores.all(func(m): return m.crianca or v.oficios.lugar_de(a.modelo.position).get("creche") == null) and not v.oficios.NOMES.has("creche"), "Sem ofício novo")
+	await fim(v)
+
+func testar_vagas() -> void:
+	var v = await ilha()
+	var casa := casa_do_teste(v)
+	var n: Node3D = erguer(v, TIPO, casa.position).modelo
+	var todas := []
+	for i in 14:
+		todas.append(crianca(v, casa, 100.0 + 40.0 * i))
+	# As rotas vão aos poucos.
+	for k in 5:
+		v.creches.conferir()
+	conferir(range(14).all(func(i): return (todas[i].creche == n) == (i < 10)), "Dez vagas, das mais novas")
+	conferir(range(10).map(func(i): return todas[i].posto).reduce(func(s, x): return s + [x] if x not in s else s, []).size() == 10, "Um lugar pra cada")
+	conferir(v.creches.esperando(n) == 4, "Quatro esperando por perto")
+	v.creches.dica(n, Vector2.ZERO, 9.0)
+	conferir(v.creches.dica(n, Vector2.ZERO, 9.0) == tr("CRECHE_DICA") % [10, 10] + tr("CRECHE_DICA_FILA") % 4, "A dica conta matriculadas e quem espera")
+	var bebe = crianca(v, casa, 0.0)
+	v.creches.conferir()
+	conferir(bebe.creche == null and todas[9].creche == n, "Bebê novo não tira a vaga de ninguém")
+	v.familias.definir(todas[3], todas[3].mulher, v.familias.INFANCIA + 1.0)
+	v.creches.conferir()
+	conferir(todas[3].creche == null and bebe.creche == n, "Cresceu, sai; entra a mais nova da fila")
+	# Perder a casa não tira a vaga, e quem não tem casa não entra.
+	todas[0].casa = null
+	todas[10].casa = null
+	v.creches.conferir()
+	conferir(todas[0].creche == n, "Sem casa, continua com a vaga que tinha")
+	# A mais perto com vaga: uma segunda creche recebe as que sobraram.
+	var outra: Node3D = erguer(v, TIPO, casa.position, 12.0).modelo
+	for k in 5:
+		v.creches.conferir()
+	conferir(v.creches.matriculados(outra).size() == 3 and todas[10].creche == null, "A segunda recebe quem esperava, menos quem não tem casa")
+	# Mudou pra longe: perde. A casa nova fica a mais de 30 m das duas.
+	var longe := {}
+	for d in range(38, 90, 6):
+		longe = erguer(v, "Casa", casa.position, d)
+		if longe.is_empty() or [n, outra].all(func(x): return v.rotinas.plano(longe.modelo.position).distance_to(v.rotinas.plano(x.position)) > v.creches.PERTO):
+			break
+	v.familias.mudar(todas[1], longe.modelo)
+	v.creches.conferir()
+	conferir(todas[1].creche == null and v.creches.esperando(n) == 0, "Mudou pra longe, perde a vaga e não conta como de perto")
+	await fim(v)
+
+# Vão de dia, cada uma no lugar e no gesto dela, sem atravessar cerca, brinquedo nem casinha; à noite voltam; de manhã, de novo.
+func testar_dia() -> void:
+	for giro in [0.0, 0.8, 2.4, -1.9]:
+		var v = await ilha()
+		var casa := casa_do_teste(v)
+		var n: Node3D = erguer(v, TIPO, casa.position, 9.0, giro).modelo
+		for i in 10:
+			crianca(v, casa, 100.0 + 40.0 * i)
+		var batidas := {}
+		var olhar := func():
+			for m in criancas(v):
+				var l: Vector3 = n.to_local(m.corpo.position)
+				if m.corpo.visible and Modelo.solido(Vector2(l.x, l.z), 0.12):
+					batidas[Vector2(l.x, l.z)] = m.estado
+			return false
+		var chegaram := andar(v, 150.0, func(): return olhar.call() or no_patio(v) == 10)
+		conferir(chegaram, "Giro %.1f: as dez no pátio (%d)" % [giro, no_patio(v)])
+		andar(v, 1.0)
+		conferir(criancas(v).all(func(m): return v.rotinas.plano(m.corpo.position).distance_to(v.creches.no_mundo(n, Modelo.LUGARES[m.posto].onde)) < 0.05), "Cada uma no lugar dela")
+		conferir(criancas(v).all(func(m): return m.player.current_animation in [Modelo.LUGARES[m.posto].gesto, "Man_Idle"]), "E no gesto dele")
+		andar(v, 20.0, olhar)
+		conferir(no_patio(v) == 10, "Ficam lá")
+		v.ciclo.hora = 905.0
+		conferir(andar(v, 120.0, func(): return olhar.call() or criancas(v).all(func(m): return m.estado == "em_casa")), "De noite, todas em casa")
+		conferir(criancas(v).all(func(m): return m.creche == n), "Com a vaga guardada")
+		v.ciclo.hora = 60.0
+		conferir(andar(v, 150.0, func(): return olhar.call() or no_patio(v) == 10), "De manhã, voltam")
+		conferir(batidas.is_empty(), "Ninguém atravessa nada %s" % [batidas])
+		await fim(v)
+
+# O pátio no papel: ninguém passa a menos de 32 cm de quem já está no lugar, nem encosta no que é sólido (medidas do GPTÉCO).
+func testar_planta() -> void:
+	var perto := INF
+	var bate := false
+	for vaga in v_lugares():
+		var rota := Modelo.entrada(vaga)
+		for i in rota.size() - 1:
+			for k in 41:
+				var q: Vector2 = rota[i].lerp(rota[i + 1], k / 40.0)
+				bate = bate or Modelo.solido(q, 0.25)
+				for outra in v_lugares():
+					if outra != vaga:
+						perto = minf(perto, q.distance_to(Modelo.LUGARES[outra].onde))
+	conferir(not bate, "Os dez caminhos passam livres")
+	conferir(perto >= 0.32, "O mais apertado passa a %.2f m de uma criança" % perto)
+	conferir(Modelo.LUGARES.map(func(l): return l.gesto).reduce(func(s, x): return s + [x] if x not in s else s, []).size() == 4, "Quatro gestos")
+
+func v_lugares() -> Array:
+	return range(Modelo.LUGARES.size())
+
+# Tudo o que chama a criança vem antes.
+func testar_chamadas() -> void:
+	var v = await ilha()
+	var casa := casa_do_teste(v)
+	var n: Node3D = erguer(v, TIPO, casa.position).modelo
+	for i in 5:
+		crianca(v, casa, 100.0 + 40.0 * i)
+	conferir(andar(v, 150.0, func(): return no_patio(v) == 5), "Cinco no pátio")
+	var ms := criancas(v)
+	# A mão pega e solta lá fora: volta sozinha.
+	v.segurado = ms[0].corpo
+	v._physics_process(DT)
+	conferir(ms[0].estado == "suspenso", "A mão leva")
+	v.segurado = null
+	ms[0].corpo.position = v.rotinas.frente_da_casa(ms[0])
+	conferir(andar(v, 90.0, func(): return ms[0].estado == "creche"), "Solta, volta pra creche")
+	v.rotinas.assustar(v.rotinas.plano(ms[1].corpo.position))
+	conferir(ms.any(func(m): return m.estado == "em_chamas") and ms.all(func(m): return m.estado in ["em_chamas", "olhar"]), "O fogo assusta e queima ali também")
+	conferir(andar(v, 120.0, func(): return no_patio(v) == 5), "Passou, voltam")
+	ms[2].cansaco = v.sono.EXAUSTO
+	ms[2].sono_em = v.sono.agora()
+	conferir(andar(v, 60.0, func(): return ms[2].estado == "em_casa"), "Exausta, vai dormir em casa")
+	conferir(v.rotinas.correr_da_mao(ms[3], v.rotinas.plano(ms[3].corpo.position) + Vector2(0.3, 0)) and ms[3].estado == "fugir", "Com medo, corre da mão")
+	conferir(ms.all(func(m): return m.creche == n), "E ninguém perde a vaga")
+	# Um adulto solto no pátio sai pelo portão.
+	var a = v.rotinas.moradores.filter(func(m): return not m.crianca)[0]
+	a.esperar()
+	var q: Vector2 = v.creches.no_mundo(n, Vector2(-1.4, 1.4))
+	a.corpo.position = v.solo_em(Vector3(q.x, 0, q.y))
+	a.corpo.show()
+	conferir(v.rotinas.ir(a, v.centro_da_praca(), "voltar"), "Adulto no pátio acha saída")
+	var bateu := [false]
+	andar(v, 6.0, func():
+		var l: Vector3 = n.to_local(a.corpo.position)
+		bateu[0] = bateu[0] or Modelo.solido(Vector2(l.x, l.z), 0.1)
+		return false)
+	conferir(not bateu[0] and v.creches.dentro(a.corpo.position) == null, "E não atravessa a cerca")
+	await fim(v)
+
+func testar_desconto() -> void:
+	var v = await ilha()
+	var f = v.familias
+	var casa := casa_do_teste(v)
+	var n: Node3D = erguer(v, TIPO, casa.position).modelo
+	var mae = v.rotinas.moradores.filter(func(m): return m.mulher and not m.crianca)[0]
+	var pai = v.rotinas.moradores.filter(func(m): return not m.mulher and not m.crianca)[0]
+	for m in [mae, pai]:
+		m.casa = null
+		v.rotinas.dar_casa(m, casa)
+	f.formar(mae, pai)
+	var falta := func(): return mae.pronto_em - f.agora()
+	var parir := func():
+		f.dar_a_luz(mae)
+		return v.rotinas.moradores.back()
+	# Parto com vaga: 3 min viram 2,4, e o minuto de formar fica inteiro.
+	mae.pai_do_bebe = pai.id
+	var um = parir.call()
+	conferir(is_equal_approx(falta.call(), 240.0) and not mae.descontou, "Sem creche ainda, 3 min mais o de formar")
+	v.creches.conferir()
+	conferir(um.creche == n and is_equal_approx(falta.call(), 60.0 + 180.0 * 0.8) and mae.descontou, "O bebê ganhou vaga: 20%% a menos do descanso (%.0f s)" % falta.call())
+	conferir(is_equal_approx(mae.espera, 240.0 * 0.8), "Separados, o dobro também encurta")
+	for k in 3:
+		v.creches.conferir()
+	conferir(is_equal_approx(falta.call(), 204.0), "Só uma vez")
+	# Demolir e erguer outra não reaplica.
+	var outra: Node3D = erguer(v, TIPO, casa.position, 12.0).modelo
+	v.construcao.demolicao.demolir({predio = n, obra = v.construcao.historico.filter(func(o): return o.modelo == n)[0]})
+	conferir(um.creche == null, "Demolida, a criança fica sem vaga")
+	for k in 3:
+		v.creches.conferir()
+	conferir(um.creche == outra and is_equal_approx(falta.call(), 204.0), "Outra creche: vaga nova, sem desconto de novo")
+	# Segundo parto com as vagas cheias: vale o irmão já matriculado.
+	for i in 9:
+		crianca(v, casa, 1.0)
+	for k in 3:
+		v.creches.conferir()
+	conferir(v.creches.matriculados(outra).size() == 10, "Cheia")
+	mae.pai_do_bebe = pai.id
+	var dois = parir.call()
+	v.creches.conferir()
+	conferir(dois.creche == null and is_equal_approx(falta.call(), 60.0 + 300.0 * 0.8), "Irmão matriculado vale pro parto novo, um desconto só")
+	# Sem ninguém com vaga, nada; a vaga que vem depois vale sobre o que falta.
+	for m in criancas(v):
+		if m.creche == outra:
+			f.definir(m, m.mulher, f.INFANCIA + 1.0)
+	f.definir(dois, dois.mulher, f.INFANCIA + 1.0)
+	v.creches.conferir()
+	for i in 10:
+		crianca(v, casa, 1.0)
+	for k in 3:
+		v.creches.conferir()
+	mae.pai_do_bebe = pai.id
+	var tres = parir.call()
+	for k in 3:
+		v.creches.conferir()
+	conferir(tres.creche == null and is_equal_approx(falta.call(), 60.0 + 480.0) and not mae.descontou, "Sem vaga, o descanso inteiro")
+	f.esperar_por(mae, 200.0)
+	for m in v.creches.matriculados(outra).slice(0, 1):
+		f.definir(m, m.mulher, f.INFANCIA + 1.0)
+	v.creches.conferir()
+	conferir(tres.creche == outra and is_equal_approx(falta.call(), 60.0 + 140.0 * 0.8), "Vaga depois: 20%% do que ainda falta (%.0f s)" % falta.call())
+	# Descanso quase no fim: não há o que descontar.
+	mae.descontou = false
+	f.esperar_por(mae, 40.0)
+	v.creches.conferir()
+	conferir(is_equal_approx(falta.call(), 40.0) and is_equal_approx(mae.espera, 60.0 - 40.0 + 20.0 * 0.8), "No último minuto, junto não muda; separado, só o que passa dele")
+	# A gravidez não muda.
+	mae.pronto_em = f.agora() - 1.0
+	pai.pronto_em = f.agora() - 1.0
+	mae.oficio = "reprodutor"
+	v.celeiros.locais.values()[0].quantidade = 100
+	f.engravidar()
+	conferir(is_equal_approx(mae.gravida_ate - f.agora(), 360.0), "Gravidez de 6 min")
+	await fim(v)
+
+func gravar_e_ler(d: Dictionary) -> Dictionary:
+	return Arquivo.ler(CAMINHO) if Arquivo.gravar(CAMINHO, d) else {}
+
+func testar_save() -> void:
+	var v = await ilha()
+	var casa := casa_do_teste(v)
+	var n: Node3D = erguer(v, TIPO, casa.position).modelo
+	for i in 12:
+		crianca(v, casa, 100.0 + 20.0 * i)
+	var mae = v.rotinas.moradores.filter(func(m): return m.mulher and not m.crianca)[0]
+	mae.descontou = true
+	conferir(andar(v, 200.0, func(): return no_patio(v) >= 6), "Seis brincando, as outras a caminho")
+	var d := gravar_e_ler(Arquivo.capturar(v))
+	conferir(not d.is_empty() and d.versao == 3, "Grava na mesma versão")
+	var w = await ilha()
+	conferir(Pronta.restaurar(w, d) and w.creches.locais.size() == 1, "Volta com a creche")
+	var dela: Node3D = w.creches.locais.keys()[0]
+	conferir(range(v.rotinas.moradores.size()).all(func(i):
+		var a = v.rotinas.moradores[i]
+		var b = w.rotinas.moradores[i]
+		return (b.creche == dela) == (a.creche == n) and b.descontou == a.descontou and (a.creche == null or b.posto == a.posto) and (a.estado == "creche") == (b.estado == "creche")), "Cada uma com a vaga e o lugar dela, e a mãe com a marca")
+	conferir(andar(w, 150.0, func(): return no_patio(w) == 10), "As dez continuam (%d)" % no_patio(w))
+	await fim(w)
+	var i: int = v.rotinas.moradores.find_custom(func(m): return m.creche == n)
+	for ruim in [{lugar = 10}, {lugar = "a"}, {brinca = 1}, {obra = 999}, {obra = 0.5}]:
+		d = Arquivo.capturar(v)
+		Arquivo.cidade_do_jogador(d).pessoas[i].creche.merge(ruim, true)
+		conferir(gravar_e_ler(d).is_empty(), "Recusa creche %s" % [ruim])
+	d = Arquivo.capturar(v)
+	Arquivo.cidade_do_jogador(d).pessoas[0].descontou = 1
+	conferir(gravar_e_ler(d).is_empty(), "Recusa marca torta")
+	d = Arquivo.capturar(v)
+	Arquivo.cidade_do_jogador(d).pessoas[i].creche.obra = 0
+	w = await ilha()
+	conferir(Pronta.restaurar(w, gravar_e_ler(d)) and w.rotinas.moradores[i].creche == null and w.rotinas.moradores[i].estado != "creche", "Obra que não é creche não conta")
+	await fim(w)
+	# Demolida com gente dentro: todo mundo sai andando.
+	v.construcao.demolicao.demolir({predio = n, obra = v.construcao.historico.filter(func(o): return o.modelo == n)[0]})
+	conferir(v.creches.locais.is_empty() and v.rotinas.moradores.all(func(m): return m.creche == null and m.estado not in v.creches.NA_CRECHE), "O martelo solta todas")
+	andar(v, 20.0)
+	d = gravar_e_ler(Arquivo.capturar(v))
+	conferir(not d.is_empty(), "E o save segue inteiro")
+	await fim(v)
+
+func testar() -> void:
+	var pedidos := OS.get_cmdline_user_args()
+	for caso in ["livro", "planta", "vagas", "dia", "chamadas", "desconto", "save"]:
+		if pedidos.is_empty() or caso in pedidos:
+			print("--- ", caso)
+			await call("testar_" + caso)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(CAMINHO))
+	print("TUDO OK" if sucesso else "FALHOU")
+	quit(0 if sucesso else 1)
