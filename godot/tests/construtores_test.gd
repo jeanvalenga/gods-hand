@@ -53,6 +53,10 @@ func ilha(gente := 6, dados := {}):
 # Só o material do estoque: a conta fica exata.
 func sem_fontes(v) -> void:
 	v.mata.frutas.clear()
+	# Quem já corta uma árvore que cresceu agora larga antes de ela zerar.
+	for m in v.rotinas.moradores:
+		if v.rotinas.reservas.get(m.fonte, 0) > 0:
+			m.esperar()
 	for n in v.rotinas.reservas:
 		v.rotinas.reservas[n] = 0
 

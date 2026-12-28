@@ -1425,7 +1425,7 @@ func construtor(m: Morador) -> bool:
 	return m.oficio == Oficios.CONSTRUTOR
 
 # Metros que faltam pra uma carga estar chegando: por tão pouco o construtor espera na obra, em vez de ir e voltar.
-const CARGA_PERTO := 12.0
+const CARGA_PERTO := 7.0
 
 func mais_perto(gente: Array[Morador], p: Vector3) -> float:
 	var menor := INF
