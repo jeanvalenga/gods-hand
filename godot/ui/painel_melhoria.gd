@@ -3,8 +3,11 @@ extends "res://ui/painel_oficios.gd"
 # Melhorar um prédio (casas: ideia 29, Jean e GPTÉCO; armazém: Jean; 28 dez). Com a mão livre parada em cima de um que
 # tenha melhoria pra fazer, aparece o botão Melhorar no alto dele; ele abre este painel, com as opções daquele tipo. É uma
 # escolha só por prédio. O clique no prédio continua copiando ele.
-# Tipo -> altura do botão e o fim da chave dos textos.
-const TIPOS := {"Casa": [3.2, "CASA"], "Armazém": [3.8, "ARMAZEM"]}
+# Tipo -> altura do botão, título e aviso.
+const TIPOS := {
+	"Casa": [3.2, "MELHORIA_TITULO_CASA", "MELHORIA_AVISO_CASA"],
+	"Armazém": [3.8, "MELHORIA_TITULO_ARMAZEM", "MELHORIA_AVISO_ARMAZEM"],
+}
 # Quanto o botão espera a mão sair do prédio e chegar nele.
 const SEGURA := 0.6
 var alvo: Node3D
@@ -67,9 +70,9 @@ func abrir_da(predio: Node3D) -> void:
 	if not serve(predio):
 		return
 	no_alto.hide()
-	var tipo: String = TIPOS[vila.construcao.prontos[predio]][1]
-	cabeca.text = vila.tr("MELHORIA_TITULO_" + tipo)
-	recado.text = vila.tr("MELHORIA_AVISO_" + tipo)
+	var textos: Array = TIPOS[vila.construcao.prontos[predio]]
+	cabeca.text = vila.tr(textos[1])
+	recado.text = vila.tr(textos[2])
 	var pode: Array = vila.construcao.melhorias_de(predio)
 	for nivel in opcoes:
 		opcoes[nivel].visible = nivel in pode
