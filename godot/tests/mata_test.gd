@@ -442,7 +442,7 @@ func frutas_na_mao() -> void:
 
 # Trigo e fruta na mesma pilha: vale como trigo, e guardar paga a primeira colheita (GPTÉCO, 27 dez).
 func trigo_no_cesto() -> void:
-	for caso in ["trigo no cesto", "cesto no trigo", "só fruta", "trigo das costas no cesto"]:
+	for caso in ["trigo no cesto", "cesto no trigo", "só fruta", "trigo das costas no cesto", "trigo na obra"]:
 		var v = await ilha()
 		for m in v.rotinas.moradores:
 			m.esperar()
@@ -453,6 +453,14 @@ func trigo_no_cesto() -> void:
 		var pilha: Node3D = v.lenha.criar(ao_lado, 2 if de_fruta else 12, false, "trigo", false, de_fruta)
 		if caso == "trigo das costas no cesto":
 			v.celeiros.por_no_chao(12, pilha.position)
+		elif caso == "trigo na obra":
+			# Solto no lote de uma obra, o trigo vai pro cesto que está do lado dela.
+			var o := obra(v, "Casa")
+			var de := plano(o.alvo)
+			pilha.position = v.lugar_ao_lado_da_obra(o, de, 0.7)
+			var solta: Node3D = v.lenha.criar(o.alvo, 12, false, "trigo")
+			v.segurado = solta
+			v.suprimentos.largar_ao_lado(o, solta, de)
 		else:
 			var solta: Node3D = v.lenha.criar(v.solo_em(casa.position), 12 if caso == "trigo no cesto" else 2, false, "trigo", false, caso != "trigo no cesto")
 			v.lenha.soltar(solta, v.solo_em(casa.position))

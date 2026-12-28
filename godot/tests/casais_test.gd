@@ -7,7 +7,7 @@ const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Oficios = preload("res://oficios.gd")
 const DT := 0.1
-const CASOS := ["testar_comeco", "testar_soltar", "testar_parentesco", "testar_dois_e_duas", "testar_viuvo", "testar_camas", "testar_irmaos", "testar_dois_casais",
+const CASOS := ["testar_comeco", "testar_soltar", "testar_parentesco", "testar_dois_e_duas", "testar_viuvo", "testar_camas", "testar_irmaos", "testar_dois_casais", "testar_lotacao",
 	"testar_descanso", "testar_separados", "testar_sem_teto", "testar_teto_de_gente", "testar_vitoria", "testar_save_do_descanso",
 	"testar_criancas_nao_rezam", "testar_secreta", "testar_secreta_na_vida", "testar_secreta_familia", "testar_secreta_espera", "testar_avisos",
 	"testar_mais", "testar_save"]
@@ -465,6 +465,117 @@ func testar_dois_casais() -> void:
 		v.queue_free()
 		await process_frame
 	casos += 1
+
+# Vilas sorteadas, cheias ou quase, com grávidas: ninguém passa das vagas, perde a cama ou fica sem adulto, e todos sossegam
+# (GPTÉCO, 27 dez: a reserva do bebê fazia três voltarem no lugar de dois).
+func testar_lotacao() -> void:
+	var v = await ilha(35)
+	var f = v.familias
+	var r = v.rotinas
+	var casas: Array = v.construcao.casas_em_ordem()
+	var todos: Array = r.moradores.duplicate()
+	conferir(todos.size() == 35 and casas.size() == 7, "Sete casas pra 35")
+	# O caso do achado: casal grávida sem filhos numa casa cheia com outro casal, e outra casa cheia de avulsos.
+	limpar(v, todos)
+	so_as_casas(v, casas, 2)
+	r.moradores.assign(todos.slice(0, 10))
+	for i in 10:
+		f.definir(todos[i], i % 2 == 1, f.INFANCIA + 400.0)
+		morar(v, todos[i], casas[0] if i < 5 else casas[1])
+	for x in [0, 2]:
+		casal(v, todos[x], todos[x + 1], casas[0])
+		todos[x + 1].gravida_ate = f.agora() + 90000.0
+	for i in 120:
+		v.ciclo.simulado += 5.0
+		f.conferir_moradia()
+	conferir(r.ocupacao(casas[0]) == 5 and r.ocupacao(casas[1]) == 5, "Duas casas de 5 cheias, com grávidas: seguem 5 e 5 (%d e %d)" % [r.ocupacao(casas[0]), r.ocupacao(casas[1])])
+	var passou := 0
+	var sem_cama := 0
+	var sozinha := 0
+	var inquietas := 0
+	var divididas := 0
+	seed(2712)
+	for vez in 500:
+		limpar(v, todos)
+		var usados := 0
+		var quantas := randi_range(2, 7)
+		so_as_casas(v, casas, quantas)
+		for casa in casas.slice(0, quantas):
+			var cabem := 5 if randf() < 0.7 else randi_range(3, 4)
+			var nesta := 0
+			while nesta < cabem:
+				var a = todos[usados]
+				var com_par := cabem - nesta >= 2 and randf() < 0.6
+				f.definir(a, false if com_par else randf() < 0.5, f.INFANCIA + 400.0)
+				morar(v, a, casa)
+				if com_par:
+					var b = todos[usados + 1]
+					f.definir(b, true, f.INFANCIA + 400.0)
+					if randf() < 0.8:
+						casal(v, a, b, casa)
+					else:
+						f.formar(a, b)
+						morar(v, b, casa)
+					if randf() < 0.5:
+						b.gravida_ate = f.agora() + 90000.0
+				nesta += 1 + int(com_par)
+				usados += 1 + int(com_par)
+		var gente_: Array = todos.slice(0, usados)
+		r.moradores.assign(gente_)
+		# Parte dos avulsos vira criança, de um casal qualquer, em casa que tenha adulto.
+		var maes := gente_.filter(func(m): return m.mulher and m.par != null)
+		for m in gente_:
+			if not maes.is_empty() and m.par == null and randf() < 0.5 and gente_.any(func(x): return x != m and x.casa == m.casa and not x.crianca):
+				var mae = maes.pick_random()
+				f.definir(m, m.mulher, 0.0)
+				m.pais.assign([mae.id, mae.par.id])
+		var antes := casas_de_dois(v)
+		var ruim := [0, 0, 0]
+		for i in 60:
+			v.ciclo.simulado += 5.0
+			f.conferir_moradia()
+			ruim[0] += int(not no_limite(v))
+			ruim[1] += int(not r.sem_casa().is_empty())
+			ruim[2] += int(f.censo().values().any(func(l): return not l.criancas.is_empty() and l.adultos.is_empty()))
+		passou += int(ruim[0] > 0)
+		sem_cama += int(ruim[1] > 0)
+		sozinha += int(ruim[2] > 0)
+		divididas += int(casas_de_dois(v) < antes)
+		var parado: Array = r.moradores.map(func(m): return m.casa)
+		for i in 10:
+			v.ciclo.simulado += 5.0
+			f.conferir_moradia()
+		inquietas += int(parado != r.moradores.map(func(m): return m.casa))
+	conferir(passou == 0, "500 vilas sorteadas: nenhuma casa passa das vagas (%d)" % passou)
+	conferir(sem_cama == 0 and sozinha == 0, "Ninguém perde a cama nem fica criança sem adulto (%d e %d)" % [sem_cama, sozinha])
+	conferir(inquietas == 0, "E ninguém fica trocando de casa (%d)" % inquietas)
+	conferir(divididas > 50, "Os casais continuam se separando quando dá (%d)" % divididas)
+	so_as_casas(v, casas, 7)
+	r.moradores.assign(todos)
+	await fim(v)
+
+# Só as primeiras contam como prontas.
+func so_as_casas(v, casas: Array, quantas: int) -> void:
+	for i in casas.size():
+		if i < quantas:
+			v.construcao.prontos[casas[i]] = "Casa"
+		else:
+			v.construcao.prontos.erase(casas[i])
+
+func limpar(v, todos: Array) -> void:
+	v.rotinas.moradores.assign(todos)
+	for m in todos:
+		m.par = null
+		m.gravida_ate = -1.0
+		m.luto_ate = -1.0
+		m.pais.clear()
+		m.oficio = ""
+		m.casa = null
+		m.filho = false
+		m.estado = "livre"
+
+func casas_de_dois(v) -> int:
+	return v.familias.censo().values().filter(func(l): return l.adultos.filter(func(m): return m.mulher and v.familias.juntos(m) and v.familias.com_reprodutor(m)).size() > 1).size()
 
 func testar_camas() -> void:
 	var v = await ilha(21)

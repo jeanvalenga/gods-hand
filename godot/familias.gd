@@ -698,11 +698,14 @@ func dividir_casais(lares: Dictionary) -> bool:
 			var para: Node3D
 			var saem := []
 			var menor := INF
+			var levam: int = familia.size() + int(mae.gravida_ate >= 0.0)
+			# Quantos podem vir pra cá quando eles saírem: a cama guardada do bebê vai com a mãe, e quem fica guarda as suas.
+			var voltam: int = v.rotinas.vagas_de(predio) - (lar.adultos.size() + lar.criancas.size() + lar.gravidas - levam)
 			for outro in sem_casal:
 				var la: Dictionary = sem_casal[outro]
-				var faltam: int = maxi(0, familia.size() + int(mae.gravida_ate >= 0.0) + la.adultos.size() + la.criancas.size() + la.gravidas - v.rotinas.vagas_de(outro))
+				var faltam: int = maxi(0, levam + la.adultos.size() + la.criancas.size() + la.gravidas - v.rotinas.vagas_de(outro))
 				var d: float = faltam * 1000.0 + outro.global_position.distance_to(predio.global_position)
-				if d >= menor:
+				if d >= menor or faltam > maxi(0, voltam):
 					continue
 				var avulsos := de_saida(la).filter(func(m): return m.par == null) if faltam > 0 else []
 				if avulsos.size() >= faltam:

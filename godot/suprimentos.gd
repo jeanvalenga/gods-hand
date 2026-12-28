@@ -149,6 +149,8 @@ func juntar_ao_lado(o: Dictionary, tipo: String, qtd: int, fora: Node3D = null) 
 		var antes := qtd
 		qtd = s.receber(qtd)
 		if qtd != antes:
+			if tipo == "trigo":
+				v.lenha.misturar(outra, fora != null and fora.get_meta("fruta", false))
 			v.lenha.atualizar(outra)
 	return qtd
 
