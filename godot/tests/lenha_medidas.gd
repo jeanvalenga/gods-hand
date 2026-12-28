@@ -1,7 +1,7 @@
 extends RefCounted
 # O que lenha_sim.gd e lenha_cidade_sim.gd têm em comum (ideias/31). Tudo por ambiente:
 # LENHA=consumo=2,reserva=12,descanso=0.85,replantio=1,pedra_rara=1  TUTU=1|0.7|0 (madeira que ele traz)  MAO=120 (uma árvore a cada tantos s)
-# LENHADORES=2 PEDREIROS=1 (número fixo; sem isso, o de sempre)  PEDRA=1 (custos novos)
+# LENHADORES=2 PEDREIROS=1 (número fixo; sem isso, o de sempre)  PEDRA=1 (custos novos; a confortável segue em 6, ou PEDRA_CASA=10)
 # CORTE_EM=90: daí em diante nenhum lenhador, nenhuma obra nova e nenhum reprodutor.
 const Lareira = preload("res://lareira.gd")
 const Tutu = preload("res://tutu.gd")
@@ -39,7 +39,7 @@ func preparar(v) -> void:
 		Tutu.PAUSA_DEPOIS_DE_AJUDAR = numero("PAUSA_TUTU", 260.0)
 	if numero("PEDRA", 0.0) > 0.0:
 		var c = v.construcao
-		c.MELHORIAS.confortavel.custo = Vector2i(4, 10)
+		c.MELHORIAS.confortavel.custo = Vector2i(4, int(numero("PEDRA_CASA", 6)))
 		c.fichas["Creche"].custo = Vector2i(12, 6)
 		c.fichas["Templo"].custo = Vector2i(20, 18)
 		c.fichas["Casa de Ofícios"].custo = Vector2i(14, 12)

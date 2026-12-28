@@ -12,8 +12,8 @@ const VAGAS := 4
 const RECURSO := "pedra"
 # Segundos de trabalho por bloco (na pedra solta são 2) e blocos por viagem. Ritmo do Jean (26 dez): com quatro, uns 20 por
 # dia, menos de meio armazém. Leva um de cada vez: a noite e a fome não acham ninguém com horas de trabalho nas costas.
-const SEGUNDOS := 120.0
-const CARGA := 1
+static var SEGUNDOS := 120.0
+static var CARGA := 1
 const GOLPE_ATE := 32.0
 
 var v: Node3D
