@@ -1,0 +1,16 @@
+ÁVORA • Proposta de cinco expressões
+Atlas RGBA 640 × 128. Cinco células de 128 px. Índices de 0 a 4, da esquerda para a direita.
+Mural — média dos moradores da casa, com os mesmos arredondamentos do valor exibido. Omitir casas vazias.
+0 Furiosa   0–29%
+1 Triste    30–49%
+2 Neutra    50–69%
+3 Feliz     70–84%
+4 Radiante  85–100%
+
+Molde — usar a diferença entre o conforto de vizinhança depois e antes, já aplicados os limites de −15 e +15 e a regra de não acumular o mesmo tipo.
+0 Furiosa   −6 ou menos
+1 Triste    −5 até −1
+2 Neutra    0 (mostrar só no próprio molde de casa)
+3 Feliz     +1 até +5
+4 Radiante  +6 ou mais
+No próprio molde de casa, usar o saldo local de vizinhança no lugar da diferença. Nas demais casas, ocultar se a diferença for zero.

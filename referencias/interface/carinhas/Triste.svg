@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">
+<defs>
+<linearGradient id="bronze" x2="0" y2="1"><stop stop-color="#ffe1a0"/><stop offset=".55" stop-color="#f5bc58"/><stop offset="1" stop-color="#99522d"/></linearGradient>
+<linearGradient id="face" x2="0" y2="1"><stop stop-color="#ffbfaa"/><stop offset="1" stop-color="#eb7857"/></linearGradient></defs>
+<circle cx="32" cy="32" r="31" fill="#082032"/>
+<circle cx="32" cy="32" r="28.5" fill="url(#bronze)"/>
+<circle cx="32" cy="32" r="24.5" fill="url(#face)" stroke="#6c422d" stroke-width="1.6"/>
+<path d="M14 21 Q32 -2 50 21 Q32 3 14 21" fill="#ffffff" opacity=".44"/>
+<path d="M32 2 L36 6 L32 10 L28 6Z M32 54 L36 58 L32 62 L28 58Z" fill="#ffe1a0" stroke="#94512a" stroke-width="1"/>
+<path d="M19 27 L26 23 M38 23 L45 27 M22 43 Q32 31 42 43" fill="none" stroke="#102739" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
