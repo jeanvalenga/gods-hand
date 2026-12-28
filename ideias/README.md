@@ -27,6 +27,7 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 - [Quanta fé a vila deve juntar?](26-fe.md) · aprovada pelo Jean em 27 dez, no jogo ([regras](../planejamento.md#equilíbrio-da-fé-27-dez))
 - [O que os dois Black & White fazem e o que serve pra Ávora?](27-wiki-black-white.md) · leitura da wiki em 27 dez, em discussão; a parte das árvores foi aprovada ([planejamento](../planejamento.md#mata-que-rebrota-27-dez))
 - [O que mais da lista do GPTÉCO entra no Ávora?](28-ideias-gpteco-27-dez.md) · registro de 27 dez, nada aprovado; a cidade mudando com o alinhamento fica pro futuro
+- [Felicidade, medo e dois caminhos de casa](29-felicidade-medo-casas.md) · só simulação, em discussão em 28 dez
 
 ## Vida da vila e lançamento
 

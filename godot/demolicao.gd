@@ -572,6 +572,9 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 	if predio == v.templo:
 		v.templo = null
 		v.ceu.apagar_templo()
+	v.animo.demoliu(c.prontos[predio], centro)
+	for o in c.obras.filter(func(x): return x.modelo == predio):
+		c.parar_reforma(o)
 	c.prontos.erase(predio)
 	c.historico.erase(a.obra)
 	v.deus.desfazer(a.obra.get("alinhou", 0))

@@ -120,6 +120,8 @@ var velhice = preload("res://velhice.gd").new(self)
 # Árvore dos Desejos: os pedidos da vila, na praça.
 var desejos = preload("res://desejos.gd").new(self)
 var semente = preload("res://semente.gd").new(self)
+# Simulação: felicidade e medo (ideia 29).
+var animo = preload("res://animo.gd").new(self)
 # Essência: os marcos da ilha e o que o Livro da Criação ensina.
 var essencia = preload("res://essencia.gd").new(self)
 var livro: RefCounted
@@ -1220,6 +1222,7 @@ func _physics_process(dt: float) -> void:
 	colheita.colher(dt, chao_do_quadro)
 	# 3E: a vila come do celeiro.
 	celeiros.comer(dt)
+	animo.atualizar(dt)
 	simular_aldeoes(dt)
 	essencia.atualizar(dt)
 	real_acumulado += real
@@ -1464,6 +1467,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			player.animation_finished.connect(func(_nome): objeto.queue_free(), CONNECT_ONE_SHOT)
 			if not do_tutu:
 				deus.agir(ato)
+				animo.assustar(ato)
 				missao("Mar")
 		return
 	var pedra := objeto.scene_file_path.ends_with("/pedra.glb")
@@ -1522,6 +1526,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			# distância de onde pousou.
 			if m.corpo == objeto and -impacto.y > 14 and not do_tutu:
 				deus.agir("arremesso_crianca" if m.crianca else "arremesso")
+				animo.assustar("arremesso_crianca" if m.crianca else "arremesso", solo)
 				break
 	acomodar(objeto, solo, assentado)
 	if fonte and not pedra:
@@ -1551,6 +1556,7 @@ func impacto_de_pedra(m, vel: Vector3, peso: float) -> String:
 
 func pedrada(m, impacto: Vector3) -> void:
 	deus.agir("pedrada_crianca" if m.crianca else "pedrada")
+	animo.assustar("pedrada_crianca" if m.crianca else "pedrada", m.corpo.position)
 	missao("Pedra")
 	rotinas.derrubar(m, Vector3(impacto.x, minf(impacto.y, -rotinas.QUEDA_MINIMA), impacto.z))
 

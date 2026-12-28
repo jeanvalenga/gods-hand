@@ -272,6 +272,43 @@ func sabe_ladrilho() -> bool:
 func ficha_de(predio: Node3D) -> Catalogo.Ficha:
 	return fichas[prontos[predio]]
 
+# --- Simulação: os dois caminhos da casa (ideia 29) ---
+# Melhora a casa inicial no lugar, com os moradores dentro. `conforto` entra na felicidade de quem mora nela (animo.gd).
+static var MELHORIAS := {
+	popular = {vagas = 8, conforto = -10.0, custo = Vector2i(4, 0), trabalho = 30.0},
+	confortavel = {vagas = 5, conforto = 15.0, custo = Vector2i(4, 6), trabalho = 40.0},
+}
+
+func vagas_de(predio: Node3D) -> int:
+	var nivel: String = predio.get_meta("nivel", "")
+	return MELHORIAS[nivel].vagas if nivel != "" else ficha_de(predio).vagas
+
+func conforto_de(predio: Node3D) -> float:
+	var nivel: String = predio.get_meta("nivel", "")
+	return MELHORIAS[nivel].conforto if nivel != "" else 0.0
+
+func pode_reformar(predio: Node3D) -> bool:
+	return prontos.get(predio, "") == "Casa" and not predio.has_meta("nivel") and not obras.any(func(o): return o.modelo == predio)
+
+# Uma obra à parte, fora do histórico: a casa continua pronta enquanto os construtores trabalham nela.
+func reformar(predio: Node3D, nivel: String) -> void:
+	if not pode_reformar(predio):
+		return
+	var casa: Dictionary = demolicao.obra_de(predio)
+	var m: Dictionary = MELHORIAS[nivel]
+	var obra := {tipo="Casa", reforma=nivel, modelo=predio, lote=casa.lote, alvo=casa.alvo, feito=0.0, total=m.trabalho,
+		custo={madeira=m.custo.x, pedra=m.custo.y}, entregue={madeira=0, pedra=0}}
+	obra.placa = BARRA_OBRA.instantiate()
+	obra.posicao_placa = vila.solo_em(obra.alvo) + Vector3.UP * 2
+	obra.placa.hide()
+	vila.add_child(obra.placa)
+	obras.append(obra)
+	conferir(obra)
+
+func parar_reforma(obra: Dictionary) -> void:
+	obra.placa.queue_free()
+	obras.erase(obra)
+
 func ponto_de_uso(predio: Node3D, uso: String) -> Node3D:
 	return predio.get_node(ficha_de(predio).pontos[uso]) as Node3D
 
@@ -369,7 +406,7 @@ func remover_caminho(predio: Node3D) -> void:
 func capacidade() -> int:
 	var total := 0
 	for predio in prontos:
-		total += ficha_de(predio).vagas
+		total += vagas_de(predio)
 	return total
 
 func cancelar() -> void:
@@ -2685,7 +2722,8 @@ func trabalhar(obra: Dictionary, dt: float, restaurando := false) -> void:
 	if obra.tipo == "Estrada" or (not restaurando and obra.entregue != obra.custo):
 		return
 	obra.feito += dt
-	obra.canteiro.avancar(fichas[obra.tipo], obra.feito / obra.total)
+	if not obra.has("reforma"):
+		obra.canteiro.avancar(fichas[obra.tipo], obra.feito / obra.total)
 	conferir(obra, restaurando)
 
 # Atualiza a placa e fecha a obra quando chega em 100%.
@@ -2695,6 +2733,11 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 	var n: Node3D = obra.modelo
 	var progresso := clampf(obra.feito/obra.total,0,1)
 	obra.placa.value = progresso
+	if obra.has("reforma"):
+		if progresso >= 1:
+			n.set_meta("nivel", obra.reforma)
+			parar_reforma(obra)
+		return
 	var aviso: Label = obra.placa.get_node("FaltaMadeira")
 	if obra.tipo == "Estrada":
 		aviso.visible = obra.parada
@@ -2752,6 +2795,8 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 					vila.rotinas.ocupar_casa(n)
 					criar_caminho(n)
 				obra.alinhou = vila.deus.agir(ficha_de(n).ato)
+				if obra.tipo == "Totem":
+					vila.animo.ergueu_totem(obra.alvo)
 				vila.missao(obra.tipo)
 		else:
 			obra.erase("sobre_terra")
@@ -2887,6 +2932,8 @@ func restaurar(d: Dictionary) -> void:
 	else:
 		obra.entregue = d.entregue.duplicate()
 		trabalhar(obra, d.feito, true)
+		if d.has("nivel"):
+			obra.modelo.set_meta("nivel", d.nivel)
 		# 4B.1: o que ela deu ao alinhamento, pro martelo desfazer.
 		if obra not in obras:
 			obra.alinhou = d.get("alinhou", 0)

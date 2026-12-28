@@ -304,7 +304,7 @@ func resolvendo(d: Desejo, dt: float) -> bool:
 		d.carencia = maxf(0.0, d.carencia - dt)
 		if folga or basta():
 			return true
-	elif d.carencia > 0.0 and v.construcao.obras.any(func(o): return o.tipo == "Casa"):
+	elif d.carencia > 0.0 and v.construcao.obras.any(func(o): return o.tipo == "Casa" and o.get("reforma", "") != "confortavel"):
 		if not v.rotinas.noite:
 			d.carencia -= dt
 		return true
@@ -320,7 +320,7 @@ func resolvendo(d: Desejo, dt: float) -> bool:
 func ver_obras(d: Desejo, tipo: String, dt: float) -> void:
 	var menor := INF
 	for o in v.construcao.obras:
-		if o.tipo != tipo:
+		if o.tipo != tipo or o.get("reforma", "") == "confortavel":
 			continue
 		var agora: float = o.feito + o.entregue.madeira + o.entregue.pedra
 		var visto = obras.get(o.modelo)

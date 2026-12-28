@@ -6,6 +6,7 @@ const Pronta = preload("res://vila_pronta.gd")
 var falhas := 0
 
 func _initialize() -> void:
+	preload("res://animo.gd").ligado = false # Aqui o ritmo é medido: a vila fica no neutro.
 	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	executar.call_deferred()
 

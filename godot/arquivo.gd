@@ -21,6 +21,7 @@ static func capturar(v) -> Dictionary:
 	var cidade: Dictionary = v.cidade.dados()
 	cidade.familias = v.familias.dados()
 	cidade.desejos = v.desejos.dados()
+	cidade.animo = v.animo.dados()
 	# 3E: a refeição em andamento.
 	cidade.refeicao = v.celeiros.dados_da_refeicao()
 	# 4D: há quanto tempo a vila passa fome e se a crise já devolveu o jogo a 1×.
@@ -90,6 +91,8 @@ static func capturar(v) -> Dictionary:
 			d.celeiro = v.celeiros.dados(o.modelo)
 		if v.campos.de(o.modelo):
 			d.campo = v.campos.dados(v.campos.de(o.modelo))
+		if o.modelo.has_meta("nivel"):
+			d.nivel = o.modelo.get_meta("nivel")
 		if o.has("base"):
 			d.base = o.base.duplicate()
 		cidade.obras.append(d)
@@ -133,7 +136,7 @@ static func capturar(v) -> Dictionary:
 			var i := obra_do_campo(v, m.campo_preferido)
 			if i >= 0:
 				cidade.pessoas.back().campo_preferido = i
-		if not m.frete.is_empty() or (m.trecho >= 0 and m.madeira > 0 and not m.obra.is_empty()):
+		if not m.obra.has("reforma") and (not m.frete.is_empty() or (m.trecho >= 0 and m.madeira > 0 and not m.obra.is_empty())):
 			cidade.pessoas.back().frete = v.suprimentos.dados(m,indices)
 			# Remover a chave transitória. A viagem recria a reserva com o novo id.
 			if not m.frete.is_empty() and not m.frete.retirado and m.frete.n in v.armazens.locais:
@@ -353,6 +356,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		v.lenha.marcar(n, true)
 	# Árvore dos Desejos: os pedidos.
 	v.desejos.restaurar(cidade.desejos)
+	v.animo.carregar(cidade.get("animo", {}))
 	# Só retomar após remontar a ilha. Se a árvore mudou de lugar ou ficou
 	# indisponível, o aldeão mantém a carga e volta à rotina normal.
 	for n in cortes:

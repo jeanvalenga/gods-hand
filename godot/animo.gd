@@ -1,0 +1,155 @@
+extends RefCounted
+
+# SIMULAÇÃO (ideia 29, 28 dez): felicidade, medo e os dois caminhos da casa. Só regra e número; nada disso tem tela nem
+# botão ainda. Quem joga é o simulador (tests/animo_sim.gd).
+# Felicidade: média da vila, de 0 a 100, com quatro contas por morador (cama, comida, descanso e o conforto da casa dele).
+# 60 é o neutro. Medo: de 0 a 100, é da vila inteira, não tem nada a ver com o alinhamento e some sozinho.
+# O medo tira felicidade, mas o que ele tira não conta nos nascimentos: pra isso vale `bem`, a felicidade sem o medo.
+
+# Os números num lugar só, pro simulador trocar (ANIMO=nome=valor,...).
+static var n := {
+	# Efeito com a felicidade em 100 (em 0, o contrário) e com o medo em 100.
+	trabalho_feliz = 0.05, obra_feliz = 0.05, filhos_feliz = 0.20, fe_feliz = 0.15,
+	trabalho_medo = 0.10, obra_medo = 0.20, fe_medo = 0.15,
+	# As contas de cada morador: a vila bem cuidada, em casa inicial, fica em 60.
+	cama = 20.0, comida = 25.0, descanso = 15.0, comida_minutos = 6.0,
+	# Pontos por minuto: quanto a felicidade anda até o valor de agora, e quanto do medo some.
+	anda = 5.0, some = 5.0,
+	# Felicidade que o medo em 100 tira.
+	tira = 30.0,
+	# Repetir o mesmo ato assusta menos; cada repetição é esquecida em `esquece` segundos. No alinhamento é 0,7 e só volta
+	# depois de 20 min sem nenhum.
+	queda = 0.85, esquece = 240.0,
+}
+# Quanto cada ato assusta na primeira vez. Demolir vale pelo que o prédio custou: o de graça não assusta ninguém.
+static var ATOS := {
+	pedra_perto = 10.0, pedrada = 14.0, pedrada_crianca = 20.0, arremesso = 16.0, arremesso_crianca = 24.0,
+	demolir = 20.0, fogo = 25.0, totem = 30.0, mar = 30.0, mar_crianca = 40.0,
+}
+const CUSTO_CHEIO := 16.0
+# Só assusta o que alguém vê: um morador acordado e na rua a até tantos metros.
+const VISTO_A := 15.0
+# Onde nada muda: a vila bem cuidada, em casa inicial. Acima, o efeito cresce até 100; abaixo, ao contrário até 0.
+static var NEUTRO := 60.0
+const ENTRE_CONTAS := 1.0
+
+# As suítes que medem tempo de trabalho, reza ou nascimento desligam: a vila delas fica sempre no neutro.
+static var ligado := true
+
+var v: Node3D
+var medo := 0.0
+var bem := 50.0
+var vezes := {}
+var falta := 0.0
+# Contas de cada segundo: quanto rende o trabalho comum, a obra e a reza.
+var ritmo := 1.0
+var ritmo_da_obra := 1.0
+var ritmo_da_fe := 1.0
+# Só pro simulador: quanto cada ato já somou.
+var somou := {}
+
+func _init(vila: Node3D) -> void:
+	v = vila
+
+func felicidade() -> float:
+	return maxf(0.0, bem - n.tira * medo / 100.0)
+
+# -1 em 0, 0 no neutro e 1 em 100.
+static func lado(x: float) -> float:
+	return (x - NEUTRO) / (100.0 - NEUTRO if x > NEUTRO else NEUTRO)
+
+# --- Efeitos -----------------------------------------------------------------------------------------
+
+func fazer_contas() -> void:
+	var f := lado(felicidade())
+	var m := medo / 100.0
+	ritmo = (1.0 + n.trabalho_feliz * f) * (1.0 + n.trabalho_medo * m)
+	# Quem constrói recebe só o bônus da obra, não os dois do medo.
+	ritmo_da_obra = (1.0 + n.obra_feliz * f) * (1.0 + n.obra_medo * m)
+	# Os dois de fé não se somam: vale o maior. Vila infeliz perde, e o medo cobre a falta aos poucos.
+	var feliz: float = n.fe_feliz * f
+	ritmo_da_fe = 1.0 + (maxf(feliz, n.fe_medo * m) if f >= 0.0 else lerpf(feliz, n.fe_medo, m))
+
+# A espera da mãe depois de um parto. A felicidade encurta ou estica o intervalo inteiro, de um parto ao outro, e tudo sai
+# da espera: a gravidez dura sempre o mesmo. O medo não entra aqui.
+func entre_filhos(espera: float, gravidez: float) -> float:
+	return maxf(0.0, espera - (espera + gravidez) * n.filhos_feliz * lado(bem)) if ligado else espera
+
+# --- Felicidade --------------------------------------------------------------------------------------
+
+func comida() -> float:
+	return n.comida * clampf(v.celeiros.cobertura() / n.comida_minutos, 0.0, 1.0)
+
+# Um dia inteiro acordado é o normal. Daí até a exaustão, perde tudo.
+func descansado(m) -> float:
+	return n.descanso * (1.0 - clampf(inverse_lerp(v.sono.CANSADO, v.sono.EXAUSTO, v.sono.cansaco(m)), 0.0, 1.0))
+
+func de(m, comida_: float) -> float:
+	var soma := comida_ + descansado(m)
+	if m.casa != null:
+		soma += n.cama + v.construcao.conforto_de(m.casa.get_parent())
+	return clampf(soma, 0.0, 100.0)
+
+func media() -> float:
+	var gente: Array = v.rotinas.moradores
+	if gente.is_empty():
+		return NEUTRO
+	var comida_ := comida()
+	return gente.reduce(func(soma, m): return soma + de(m, comida_), 0.0) / gente.size()
+
+func atualizar(dt: float) -> void:
+	if not ligado:
+		return
+	medo = maxf(0.0, medo - n.some * dt / 60.0)
+	for ato in vezes.keys():
+		vezes[ato] -= dt / n.esquece
+		if vezes[ato] <= 0.0:
+			vezes.erase(ato)
+	falta -= dt
+	if falta <= 0.0:
+		bem = move_toward(bem, media(), n.anda * (ENTRE_CONTAS - falta) / 60.0)
+		falta = ENTRE_CONTAS
+		fazer_contas()
+
+# --- Medo --------------------------------------------------------------------------------------------
+
+func alguem_viu(onde: Vector3) -> bool:
+	return v.rotinas.moradores.any(func(m): return m.corpo.visible and not m.dormindo and m.corpo.position.distance_to(onde) <= VISTO_A)
+
+# `onde` nulo: a vila inteira fica sabendo. Devolve quanto o medo subiu.
+func assustar(ato: String, onde: Variant = null, parte := 1.0) -> float:
+	if not ligado or parte <= 0.0 or (onde != null and not alguem_viu(onde)):
+		return 0.0
+	var antes := medo
+	medo = minf(100.0, medo + ATOS[ato] * parte * pow(n.queda, vezes.get(ato, 0.0)))
+	vezes[ato] = vezes.get(ato, 0.0) + 1.0
+	somou[ato] = somou.get(ato, 0.0) + medo - antes
+	fazer_contas()
+	return medo - antes
+
+# Derrubar o totem não assusta, e levantar outro só assusta se a vila nunca teve tantos: senão erguer e derrubar o mesmo
+# segurava o medo em 83 sem fé e sem pesar no alinhamento.
+var totens := 0
+
+func ergueu_totem(onde: Vector3) -> void:
+	var de_pe: int = v.construcao.prontos.values().count("Totem")
+	if de_pe > totens:
+		totens = de_pe
+		assustar("totem", onde)
+
+func demoliu(tipo: String, onde: Vector3) -> void:
+	var custo: Vector2i = v.construcao.fichas[tipo].custo
+	if tipo != "Totem":
+		assustar("demolir", onde, minf(1.0, (custo.x + custo.y) / CUSTO_CHEIO))
+
+# --- Save ----------------------------------------------------------------------------------------------
+
+func dados() -> Dictionary:
+	return {medo = medo, bem = bem, vezes = vezes.duplicate(), totens = totens}
+
+func carregar(d: Dictionary) -> void:
+	medo = d.get("medo", 0.0)
+	bem = d.get("bem", NEUTRO)
+	vezes = d.get("vezes", {}).duplicate()
+	totens = d.get("totens", 0)
+	fazer_contas()

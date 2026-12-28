@@ -291,7 +291,7 @@ func dar_a_luz(m) -> void:
 	m.pai_do_bebe = 0
 	vestir(m)
 	m.filhos += 1
-	esperar_por(m, descanso(m.filhos) + FORMAR)
+	esperar_por(m, v.animo.entre_filhos(descanso(m.filhos) + FORMAR, GRAVIDEZ))
 	# Sem cama na vila, o bebê aparece na porta, não dentro da casa onde a mãe dorme.
 	nascer(casa_do_bebe(m), pais, null, v.rotinas.frente_da_casa(m) if m.estado == "em_casa" else m.corpo.position)
 	v.desejos.nasceu()

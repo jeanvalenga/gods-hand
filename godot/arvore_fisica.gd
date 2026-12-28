@@ -22,6 +22,8 @@ const PARADA_S := 0.45
 const MINIMO_QUADROS := 8
 const PARADA_APOIADA := 1.5
 const LENTO := 0.25
+# Mais rápido que isto (m/s) foi jogada, não solta: assusta quem está perto (animo.gd).
+const SUSTO := 10.0
 const GIRO_LENTO := 0.35
 # Espécies que já usam o corpo rígido (prova com uma espécie antes de ampliar).
 const ESPECIES := ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]
@@ -163,6 +165,9 @@ func avancar(arvore: Node3D, dt: float) -> bool:
 	var antes: Vector3 = d.get("vel", corpo.linear_velocity)
 	if (antes - corpo.linear_velocity).length() > 5.0 and v.relogio_baque(arvore):
 		v.som.tocar(v.baque_de(arvore))
+	# Simulação (animo.gd): pedra ou árvore jogada com força perto de alguém. Uma vez por voo; soltar devagar não conta.
+	if not d.has("assustou") and antes.length() >= SUSTO and (antes - corpo.linear_velocity).length() > 5.0 and not arvore.has_meta("do_tutu"):
+		d.assustou = v.animo.assustar("pedra_perto", base)
 	d.vel = corpo.linear_velocity
 	var lento := corpo.linear_velocity.length() < LENTO and corpo.angular_velocity.length() < GIRO_LENTO
 	d.devagar = d.devagar + dt if lento else 0.0
@@ -212,7 +217,8 @@ func bater_em_pessoas(pedra: Node3D, d: Dictionary) -> void:
 		var contra := -vel.dot(normal)
 		if contra <= 0:
 			continue
-		v.impacto_de_pedra(m, normal * -contra, v.mao.peso_da_pedra(pedra, v.caixas[pedra]))
+		if v.impacto_de_pedra(m, normal * -contra, v.mao.peso_da_pedra(pedra, v.caixas[pedra])) == "queda":
+			d.assustou = true # A pedrada já assustou.
 		for id in batidas.keys():
 			if v.tempo - batidas[id] >= INTERVALO_BATIDA:
 				batidas.erase(id)

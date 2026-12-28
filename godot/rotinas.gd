@@ -700,7 +700,7 @@ var sem_teto := 0
 var lugares_na_praca := {}
 
 func vagas_de(predio: Node3D) -> int:
-	return vila.construcao.ficha_de(predio).vagas
+	return vila.construcao.vagas_de(predio)
 
 # Quantas camas estão tomadas em cada casa, com a guardada pro bebê de quem está grávida.
 func ocupacoes() -> Dictionary:
@@ -2696,7 +2696,7 @@ func construir_estrada(m: Morador, dt: float) -> void:
 			m.madeira -= 1
 			mostrar_pacote(m)
 		c.pagar_trecho(obra, k)
-	if c.trabalhar_trecho(obra, k, dt * folego(m) * (1.0 if construtor(m) else Oficios.RITMO_DO_AJUDANTE), m.corpo.position) <= 0.0 and obra.feitos[k] < c.TRABALHO_TRECHO:
+	if c.trabalhar_trecho(obra, k, dt * folego_na_obra(m) * (1.0 if construtor(m) else Oficios.RITMO_DO_AJUDANTE), m.corpo.position) <= 0.0 and obra.feitos[k] < c.TRABALHO_TRECHO:
 		# Ficou longe do trecho (desvio no caminho): chega mais perto.
 		if not ir(m, c.alvo_do_trecho(obra, k), "canteiro") or m.caminho.size() <= 1:
 			m.esperar()
@@ -2789,8 +2789,12 @@ var ritmo_da_vila := 1.0
 func folego(m: Morador) -> float:
 	var proprio := m.vigor * Velhice.RITMO if m.idoso else m.vigor
 	if ritmo_da_vila >= 1.0 or m.socorro or (m.oficio == Oficios.AGRICULTOR and (m.campo != null or m.trigo > 0 or (m.saldo != null and m.saldo.tipo == "trigo"))):
-		return proprio
-	return maxf(Sono.PISO, ritmo_da_vila * proprio)
+		return proprio * vila.animo.ritmo
+	return maxf(Sono.PISO, ritmo_da_vila * proprio) * vila.animo.ritmo
+
+# Erguendo (a obra, não o caminho até ela), o bônus é o da obra no lugar do comum.
+func folego_na_obra(m: Morador) -> float:
+	return folego(m) / vila.animo.ritmo * vila.animo.ritmo_da_obra
 
 # Ir rezar usa o ritmo normal, sem bônus próprio (Jean, 21 dez: antes passava do limite da corrida na rua).
 func velocidade_base(estado: String, piso: String) -> float:
@@ -3201,13 +3205,13 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				m.animar("Man_Idle")
 			return
 		m.animar("Man_Clapping", folego(m))
-		vila.construcao.trabalhar(m.obra,dt * ritmo * folego(m))
+		vila.construcao.trabalhar(m.obra,dt * ritmo * folego_na_obra(m))
 		if m.obra.feito >= m.obra.total or m.obra.get("parada", false):
 			m.esperar()
 		return
 	if m.estado == "rezar":
 		var no_templo: bool = vila.templo != null and m.alvo == vila.templo.position
-		juntar_fe(minf(dt, m.tempo) * (FE_NO_TEMPLO if no_templo else FE_FORA_DO_TEMPLO) * rendimento_da_reza(), limite_de_fe())
+		juntar_fe(minf(dt, m.tempo) * (FE_NO_TEMPLO if no_templo else FE_FORA_DO_TEMPLO) * rendimento_da_reza() * vila.animo.ritmo_da_fe, limite_de_fe())
 	# A fome atrasa o corte e a coleta; descanso, reza e pausa duram o mesmo.
 	m.tempo -= dt * folego(m) if m.estado == "trabalhar" else dt
 	if m.tempo > 0:
