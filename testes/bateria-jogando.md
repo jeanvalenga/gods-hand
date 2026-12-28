@@ -83,7 +83,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | OBR-11 | (20) Armazém pelo menu de construções, aba Vila (10 madeiras, 4 pedras), copiar e girar um pronto → pilhas no lote, dica com a mão parada, estoque somando no topo | OK 21/12 | Save antigo: sobra no depósito inicial (opcional) |
 | OBR-12 | (21) Encher um armazém → aldeões e Tutu levam pro próximo; todos cheios, o Tutu para e os aldeões que já vinham largam no pátio do mais perto (até 2 pilhas de madeira e 2 de pedra por armazém); salvar com alguém no caminho → carga chega uma vez | Não conferido | Item 5 (Rodada D, 22/12) |
 | OBR-13 | (22) Casa e estrada em obra → sem a mão em cima nada aparece; mão parada sobre o lote (ou sobre a estrada em obra) → barra, estágio/contador e "Falta madeira" aparecem e somem ao tirar a mão; na estrada comprida a placa aparece onde a mão está; barra some ao concluir; Tutu e vitória sem porcentagem | Não conferido | Item 4 (Rodada D, 22/12) |
-| OBR-14 | (23) Copiar casa pronta, girar e construir; sem madeira molde continua verde e a dica diz o que falta; pronta ganha 3 vagas e morador entra pela porta; salvar com ele dentro → sai pela mesma porta, sem duplicar | OK 21/12 | |
+| OBR-14 | (23) Copiar casa pronta, girar e construir; sem madeira molde continua verde e a dica diz o que falta; pronta ganha 5 vagas e morador entra pela porta; salvar com ele dentro → sai pela mesma porta, sem duplicar | OK 21/12 | |
 | OBR-16 | Mão vazia, clicar numa obra (fundação ou no meio) girada → vira molde do mesmo tipo e rotação; construir → obra nova do zero (contador 0); com madeira ou pedra na mão o clique na obra continua sendo entrega | Não conferido | Item 15 (Rodada D, 22/12) |
 | OBR-15 | (24) Sem árvores livres → aldeões parados 10–20 s (normal 1–5 s); soltar árvore → depois de uns 20 s só um vai buscar; casa, santuário, totem e armazém com até 3 construtores; pegar um com a mão → outro assume | Não conferido | Itens 18 e 24 (Rodada D, 22/12) |
 | OBR-17 | Obra com 1, 2 e 3 construtores → com mais gente termina mais rápido, mas cada um a mais ajuda menos (1; 1,8; 2,4 vezes); estrada continua por trecho | Não conferido | Item 18 (Rodada D, 22/12). Números provisórios até o balanceamento |
@@ -157,7 +157,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | ALD-02 | (45) Afastar e aproximar numa multidão → passos, chapéu de cada ofício, cores, sombras, pegar e arremessar | OK 21/12 | P#11 teste de escala |
 | ALD-03 | (46) Vila sem tarefa → de rua a rua o passeio fica nas ruas, praça e caminhos das portas; quem coleta ou constrói vai ao campo | Não conferido | Mudou 22/12 (item 32a): o passeio também vai à grama dos arredores (ALD-17) |
 | ALD-04 | (47) Poucas árvores livres → de vez em quando um sai de casa, passeia e volta; soltar árvore perto → ele vai buscar | Não conferido | |
-| ALD-05 | (48) Mão sobre casas mostra "3/3"; mais gente que vagas → sem casa senta na praça com aviso; casa nova → vão pra ela | OK 21/12 | |
+| ALD-05 | (48) Mão sobre casas mostra "5/5"; mais gente que vagas → sem casa senta na praça com aviso; casa nova → vão pra ela | OK 21/12 | |
 | ALD-06 | (49) Aldeão coletando e outro passeando, grama e rua → pés acompanham velocidade e curvas, sem deslizar | Não conferido | |
 | ALD-15 | Vila com mais de 60 moradores; afastar a câmera uns 35–50 m e acompanhar quem sai de casa, passeia e volta, por uns 10 min → ninguém anda com a pose parada; se vir, apertar F8 no build de diagnóstico | Não conferido | P#25, corrigido 21/12 (animacao_test e render_test cobrem sem tela) |
 | ALD-17 | Vila sem tarefa, uns 10 min com 20 a 40 moradores. Acompanhar alguns passeios → uns ficam perto, outros vão até o fim das ruas e outros a pontos de grama em volta da vila (até uns 75 m do centro); a caminho, usam as estradas enquanto dá e só saem pra grama perto do destino; ninguém entra na água, em lote, no templo nem sai da ilha; ninguém para em cima de árvore ou pedra | Não conferido | Item 32a, 22/12. Revisão do GPT 22/12: perto é até 25 m e longe até 90 m também pra praça e templo; jogar uma pedra no ponto onde alguém vai parar → ele não para em cima, segue. Paradas, conversas e reza espaçada ficam pra parte (b) |
@@ -352,6 +352,8 @@ Cada um foi reproduzido antes de corrigir.
 | MAT-12 | Soltar o cesto no celeiro → a comida sobe | Auto OK 27/12 (mata_test) | |
 | MAT-13 | Aldeão sem ofício à toa → colhe frutas e leva pro celeiro com o cesto nas costas | Auto OK 27/12 (mata_test) | Conferir o cesto andando |
 | MAT-14 | Salvar com mudas, frutas e cesto no chão e nas costas e abrir → tudo igual | Auto OK 27/12 (mata_test) | |
+| MAT-15 | Soltar trigo em cima de um cesto de frutas do lado de um prédio e guardar → vira uma pilha de trigo e paga a primeira colheita | Auto OK 27/12 (mata_test) | |
+| MAT-16 | Deixar uma árvore só de um tipo, cercada → a mata continua rebrotando com as outras; nada nasce a menos de 8 m da praça | Auto OK 27/12 (mata_test) | |
 
 ## Milagres
 
@@ -553,7 +555,7 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | FAM-02 | Afastar a câmera com mais de 60 moradores → mulher continua de cabelo e vestido, criança continua pequena, sem trocar de cor nem pular | Não conferido | Visto numa imagem da nuvem com 74 |
 | FAM-03 | Esperar nascer → o bebê fica dentro da casa e sai pequeno depois de uns 30 s; o mouse no painel da cidade mostra crianças e a dica da casa diz "1 criança" | Auto OK 23/12 (familias_test) | |
 | FAM-04 | Acompanhar uma criança → anda, corre, pula e volta pra casa, sempre perto dela; nunca pega serviço | Auto OK 23/12 (familias_test) | Ver se a corrida e o pulo ficam naturais |
-| FAM-05 | 10 min depois de nascer → vira adulto livre, aparece o recado "Um menino da vila cresceu" embaixo do painel e some em uns 6 s | Auto OK 23/12 (familias_test) | Conferir o pulo de tamanho |
+| FAM-05 | 20 min depois de nascer → vira adulto livre, aparece o recado "Um menino da vila cresceu" embaixo do painel e some em uns 6 s | Auto OK 23/12 (familias_test) | Conferir o pulo de tamanho |
 | FAM-06 | Terminar uma casa → ninguém aparece do nada; quem está sem casa vai pra ela, depois quem sobra numa casa de três adultos ou quem cresceu com os pais | Auto OK 23/12 (familias_test) | |
 | FAM-07 | Pegar uma criança → a barra diz "Menina • vira adulta em ~6 min"; em campo, obra, mata ou marco, "criança não trabalha"; soltar ali não dá ofício | Auto OK 23/12 (familias_test) | Ver se ela é fácil de pegar |
 | FAM-08 | Arremessar criança, Tutu pegar criança, construir em cima dela → igual a um adulto | Auto OK 23/12 (familias_test) | Tutu só na simulação da revisão |
@@ -581,7 +583,7 @@ Tempos: 1 min pra formar casal, 6 de gravidez, descanso da mãe de 3, 5, 8, 12, 
 | CAS-12 | Aba Ofícios e aldeão na mão → aura rosa com coração no reprodutor; o + do reprodutor (Casa de Ofícios) pega um livre e já dá um par | Auto OK 24/12 (casais_test); imagem da nuvem OK | Conferir a leitura na tela |
 | CAS-13 | Salvar e carregar no meio de uma gravidez e de um luto → mesmos pares, pais e tempos | Auto OK 24/12 (casais_test) |  |
 | CAS-14 | Interno, o jogador não sabe: deixar só homens (ou só mulheres, ou uma família só) → em 3 min aparece uma criança numa casa, **sem aviso, recado nem mudança nos textos**; a vila volta a ter casal quando ela cresce | Auto OK 24/12 (casais_test) | |
-| CAS-15 | Partida inteira seguindo os avisos → 40 moradores entre 40 e 60 min | Simulado 25/12: 57 min com 1 reprodutor a cada 4 adultos, 69 com 1 a cada 5 | Sentir se o meio da partida fica parado |
+| CAS-15 | Partida inteira seguindo os avisos → 40 moradores entre 40 e 60 min | Simulado 27/12: 48 min com 1 reprodutor a cada 3 adultos, 65 com 1 a cada 4 | Sentir se o meio da partida fica parado |
 | CAS-16 | Vila cheia, casal grávida → nenhum aviso de cama nem de casa na tela; o bebê nasce sem casa e a casinha aparece na árvore | Auto OK 25/12 (casais_test, desejos_test) | |
 | CAS-17 | Deixar nascer sem cama → o bebê aparece ao lado da mãe, sem casa; o painel conta quantos; casa nova recolhe todos e a casinha sai da árvore | Auto OK 25/12 (casais_test) | Ver se a casinha basta pra lembrar de construir |
 | CAS-18 | Vários filhos da mesma mãe → 10, 12 e 15 min entre um parto e outro; o mouse nela diz quanto ainda descansa | Auto OK 25/12 (casais_test) | |
@@ -590,6 +592,10 @@ Tempos: 1 min pra formar casal, 6 de gravidez, descanso da mãe de 3, 5, 8, 12, 
 | CAS-21 | Depois disso, parar de reproduzir e construir → a vila se ajeita em uns 10 a 15 min | Simulado 25/12 | Sentir se dá tempo de reagir |
 | CAS-22 | Objetivo da Vila no painel → mostra moradores (39/40) e parte com casa (77%/80%); cabe na tela | Auto OK 25/12 (casais_test) | Olhar em janela pequena |
 | CAS-23 | 40 moradores com menos de 80% com casa → não vence; passou de 80%, a tela de vitória aparece | Auto OK 25/12 (casais_test) | |
+| CAS-24 | Partida nova → a casa custa 10 madeiras, o cartão diz "Moradia para 5 aldeões" e a dica mostra até 5/5 | Auto OK 27/12 (casais_test) | Sentir se 10 madeiras pesa no começo |
+| CAS-25 | Casal com dois filhos pequenos → os dois moram com os pais; a dica da casa mostra 2 crianças | Auto OK 27/12 (casais_test) | |
+| CAS-26 | Dois casais com filhos na mesma casa e outra sem casal → de dia um deles se muda com os filhos; ninguém fica sem cama nem trocando de casa | Auto OK 27/12 (casais_test) | Ver se a mudança parece natural |
+| CAS-27 | Acompanhar uma criança por um dia inteiro → cresce aos poucos e vira adulta em 20 min | Auto OK 27/12 (familias_test) | Sentir se a infância ficou longa demais |
 
 ## Fome e avisos de comida (Fase 4 · 4D, 24/12)
 
@@ -621,7 +627,7 @@ Um dia comum não cansa ninguém. Pra ver o sono sem esperar: segurar um aldeão
 | SON-04 | Exausto com trigo nas costas → entrega no celeiro e só depois vai dormir | Auto OK 24/12 (sono_test) | |
 | SON-05 | Soltar um exausto num campo, árvore ou obra → ganha o ofício, dorme primeiro e trabalha depois | Auto OK 24/12 (sono_test) | |
 | SON-06 | Deixar gente sem casa por uns 3 dias → dormem sentados na praça com a cabeça baixa, e no 3º dia bocejam desde cedo; dando casa, na manhã seguinte estão bem | Simulado 24/12 | Sentir se pesa demais |
-| SON-07 | Criança acordada até tarde → também cansa e dorme de dia; vira adulta nos mesmos 10 min | Auto OK 24/12 (sono_test) | |
+| SON-07 | Criança acordada até tarde → também cansa e dorme de dia; vira adulta nos mesmos 20 min | Auto OK 24/12 (sono_test) | |
 | SON-08 | Anoitecer com gente a caminho do templo → chega e volta pra casa sem rezar | Auto OK 24/12 (sono_test) | |
 | SON-09 | Pegar quem dorme na praça de noite → acorda na mão; soltando, volta a dormir | Auto OK 24/12 (revisão separada) | |
 | SON-10 | Salvar com gente cansada e dormindo e carregar → mesmo cansaço, dormindo no mesmo lugar | Auto OK 24/12 (sono_test) |  |
@@ -644,6 +650,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | VEL-10 | Interno: só homens ou só mulheres, com comida → quem resolve é a criança secreta, sem aviso; refugiado não vem | Auto OK 24/12 (velhice_test) | |
 | VEL-11 | Salvar e carregar com idosos → mesma idade e ofício | Auto OK 24/12 (velhice_test, revisão separada) |  |
 | VEL-12 | Partida longa, uns 150 min → a vila passa pela troca de geração sem encolher pra quem repõe os reprodutores | Simulado 24/12 | Sentir se é gente demais envelhecendo junto |
+| VEL-13 | Refugiados chegam → os quatro são adultos | Auto OK 27/12 (velhice_test) | |
 
 ## Modelos dos aldeões (Fase 4 · 4F, 25/12)
 

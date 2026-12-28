@@ -35,7 +35,7 @@ const ENTRE_CONFERENCIAS_DE_SAIDA := 30.0
 const ESPERA_SECRETA := 180.0
 const ENTRE_SECRETAS := 300.0
 # Aviso de crescimento: abaixo de um reprodutor a cada tantos adultos a vila anda devagar. Com a infância de 20 min, 4
-# levaria aos 40 moradores em 68 min, e 3 leva em uns 50 (Jean, 27 dez).
+# levaria aos 40 moradores em 68 min, e 3 leva em 48 (Jean, 27 dez).
 const ADULTOS_POR_REPRODUTOR := 3
 const AVISO_DEPOIS_DE := 15.0
 const AVISO_DEVAGAR_POR := 40.0

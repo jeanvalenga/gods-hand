@@ -93,7 +93,7 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | 2. Custo do campo | **2 madeiras.** Custo baixo para facilitar a produção de comida, a expansão agrícola e a saída de crises alimentares. |
 | 3. Meta de 40 | **Adultos e crianças contam igualmente.** Os dois ocupam vaga e comem. Criança não trabalha até virar adulta. O HUD continua com população total e capacidade (ex.: 👥 32/45) e, com o mouse em cima, mostra adultos, crianças e vagas livres. |
 | 4. Criança que cresce | **Vira aldeão livre.** Sem herdar a profissão dos pais e sem profissão obrigatória. Pode ajudar a cidade pelas regras de autonomia. |
-| 5. Casa de 6 vagas | **Não entra agora.** Casas continuam com 3 vagas. Casas maiores vêm nas melhorias das construções (2.3 a 2.7). |
+| 5. Casa de 6 vagas | **Não entra agora.** Casas maiores vêm nas melhorias das construções (2.3 a 2.7). **Desde 27 dez a casa inicial tem 5 vagas por 10 madeiras** (eram 3 por 6). |
 | 6. Chuva e fogo na economia | **Chuva sim, desde a agricultura:** beneficia as plantações. **Fogo depois:** destruição de plantações, perda de estoque e dano à produção ficam para uma etapa posterior. O fogo atual continua como está. |
 | 7. Fome dos fazendeiros | **Isentos só da queda de produtividade da fome.** Continuam comendo e sofrem as demais consequências. Evita o ciclo em que a falta de comida trava quem produz comida. Conferir nas simulações de equilíbrio. |
 
@@ -174,11 +174,11 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | Casal | Soltar um adulto sobre outro, com a mão parada, dá o ofício ao que estava na mão, **seja qual for o sexo do alvo** (Jean, 23 dez à noite). Se o alvo for adulto, solteiro e compatível, forma casal e mantém o ofício dele; senão o reprodutor procura outro par sozinho |
 | Começo da campanha | 16 adultos, 8 homens e 8 mulheres, **dois reprodutores**. São de propósito insuficientes pra vitória: administrar o crescimento é parte do jogo |
 | Aviso de crescimento | Aparece **antes de a população estagnar**, com tempo de reagir, e diz a causa (falta reprodutor, casa ou comida) |
-| Tempos | 1 min pra formar casal, 6 de gravidez, 3 de recuperação, **10 de infância**. Meta de 40 moradores entre 40 e 60 min **Desde 25 dez a recuperação cresce a cada filho da mãe: 3, 5, 8, 12, 17, 23 min** |
+| Tempos | 1 min pra formar casal, 6 de gravidez, 3 de recuperação, **20 de infância** (Jean, 27 dez; eram 10). Meta de 40 moradores entre 40 e 60 min **Desde 25 dez a recuperação cresce a cada filho da mãe: 3, 5, 8, 12, 17, 23 min** |
 | Auras | Cor suave no chão: rosa reprodutor, amarelo agricultor, verde lenhador, azul construtor, livre sem aura. **Só aparece quando precisa (Jean, 23 dez, no lugar de "fraca no resto"):** em todos com o painel do marco aberto e só no aldeão que está na mão; no resto do tempo, nenhuma. Com a mão parada em cima, continua só o nome do ofício. Opção de desligar. Borda clara e um símbolo ou desenho por ofício. Chapéus continuam. Um lote só, sem luz nem partícula por pessoa |
 | Mural da vila | O marco da praça é um mural de avisos, sem símbolo nem nada contado por ofício (Jean, 23 dez). Ofício novo não mexe no modelo |
 | Ofícios no painel | **Só aparecem os que o jogador já desbloqueou** (Jean, 23 dez). O que falta não aparece nem apagado; entra na lista quando for liberado. Agricultor, lenhador e construtor vêm desde o começo. O que libera cada ofício novo se decide quando ele entrar |
-| Idade, sexo e casa (4B) | Criança come, ocupa vaga, conta pra vitória, brinca e não trabalha; em 10 min vira adulto livre. Pode ser pega e arremessada como qualquer um, não tem aura nem ofício e aparece à parte no painel do mural. Casa nova fica vazia até alguém se mudar. Criança nunca mora sem adulto. Nascimento é o da 4C, abaixo |
+| Idade, sexo e casa (4B) | Criança come, ocupa vaga, conta pra vitória, brinca e não trabalha; em 20 min (um dia inteiro) vira adulto livre. Pode ser pega e arremessada como qualquer um, não tem aura nem ofício e aparece à parte no painel do mural. Casa nova fica vazia até alguém se mudar. Criança nunca mora sem adulto. Nascimento é o da 4C, abaixo |
 | Painel do mural | Aba Vila: população, homens, mulheres, crianças, adultos sem ofício e alinhamento; idosos desde a 4F; felicidade entra quando existir (Jean, 23 dez à noite). Aba Ofícios: só quantos há em cada um. **O + saiu do mural em 26 dez** e mora na Casa de Ofícios. Sem − e sem cotas automáticas até 200 moradores; daí em diante a Casa tem o [modo automático](#pedreiro-e-ofícios-automáticos-26-dez) |
 | + do reprodutor | O jogo escolhe sozinho um adulto livre e um par compatível, e explica quando não há. **Feito assim na 4C, a confirmar com o Jean:** só o reprodutor precisa ser livre; o par pode ter qualquer ofício e continua trabalhando |
 | Praça | Um marco só (o mural), com ofícios, contadores e a cor da crise. Maquetes de comida e moradia depois da Alpha |
@@ -198,7 +198,7 @@ Jean decidiu; o GPTÉCO e o Claude propuseram os números. **Provisório** quer 
 | Criança secreta (4C) | Se o jogador ficar com **zero** alternativas de crescer, um ou alguns NPCs geram uma criança. **O jogador nunca é informado** | **Feito na 4C:** só sem nenhum casal possível entre os adultos (sexo, parentesco), nem gravidez ou criança crescendo que resolva. Espera de 3 min de bloqueio seguido, uma por vez, 5 min entre elas, sexo e família que garantam casal futuro, estado no save. Não conta na tela nem por um aviso que se cala ou aparece na hora errada. Refugiados como último recurso (4F) |
 | Reprodutor viúvo (4C) | | **Feito:** mantém o ofício e forma outro casal depois de 2 min de luto; se era ele o pai, a gravidez da viúva continua. Soltar um viúvo em cima de alguém forma par na hora, porque a escolha foi do jogador |
 | Parentesco (4C) | | **Feito:** pais e filhos, e irmãos por parte de pai ou de mãe, nunca formam casal, mesmo morando em casas diferentes |
-| Tempos do casal (4C) | | 1 min até a gravidez, 6 min grávida, 3 de recuperação e mais 1 até a próxima: um filho a cada 10 min, que é a infância. O próximo espera o anterior crescer se a casa não tiver cama |
+| Tempos do casal (4C) | | 1 min até a gravidez, 6 min grávida, 3 de recuperação e mais 1 até a próxima: um filho a cada 10 min no começo. **Com a infância de 20 min (27 dez), dois irmãos pequenos moram juntos com os pais** |
 | Nascer sem casa (Jean e GPTÉCO, 25 dez) | Casa deixa de limitar nascimento: o desafio é cuidar de gente demais. Casal sem casa ou em casas separadas também tem filhos, com o dobro pra formar e descansar (gravidez sempre 6 min). Sem penalidade de alinhamento. Criança secreta e refugiados não mudam | **Feito em 25 dez.** Teto escondido de 1000. Criança sem casa crescer 25% mais devagar ficou de fora: a simulação não pediu. Perda de felicidade quando o sistema existir |
 | Descanso da mãe (Jean, 25 dez) | Cada filho faz a mãe descansar mais | **Feito em 25 dez:** 3, 5, 8, 12, 17, 23 min e segue, por mãe; uns 6 a 7 filhos na vida, no lugar de 12 |
 | Vitória da Alpha (Jean, 25 dez) | 40 moradores **e pelo menos 80% com casa** | **Feito em 25 dez,** com as duas partes no objetivo |
@@ -314,7 +314,7 @@ Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 d
 | 25 moradores | 15 | |
 | 30 moradores | 15 | |
 | Virar Cidade: 40 moradores e 80% com casa | 25 | Era só "40 moradores". Segue a vitória de 25 dez, porque casa não limita mais nascimento |
-| 5 casas construídas, de pé ao mesmo tempo | 10 | Continua valendo como o marco de quem cuida da moradia |
+| 8 casas construídas, de pé ao mesmo tempo (5 no começo, 12 com a partida do zero, 8 desde 27 dez) | 10 | Continua valendo como o marco de quem cuida da moradia |
 | **Total** | **100** | |
 
 - **De quem é:** a Essência, os conhecimentos e os marcos cumpridos são do deus, guardados por ilha, e passam pra ilha seguinte.
@@ -370,6 +370,17 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 
 - Partida nova com 12 pedras de 20 (240 unidades), o dobro das 6 da cena. As novas ficam a uns 40 a 60 m do centro, em volta da vila toda, fora da região de plantar da praça nova. Save antigo não muda. O kit de 16 pedras da praça nova continua o mesmo.
 
+### Rodada da família (27 dez)
+
+Aprovado pelo Jean com o GPTÉCO. Números da [simulação](historico.md#rodada-da-família-27-dez).
+
+- **Casa inicial:** 5 vagas por 10 madeiras (2 por morador, como antes). Popular e confortável ficam pra rodada das casas.
+- **Infância de 20 min**, um dia inteiro. A vida adulta e a velhice não mudam.
+- **Aviso de crescimento:** 1 reprodutor a cada 3 adultos (eram 4). É o que devolve os 40 moradores pra dentro da meta de 40 a 60 min.
+- **Refugiados** chegam com 5 a 25 min de vida adulta, contados depois da infância.
+- **Marco de Essência das casas:** 8 de pé (eram 12). Sai na mesma hora de antes.
+- **Quem mora com quem:** um casal com filhos por casa, sempre que houver outra. Dois na mesma casa se separam, e o que sai leva os filhos que moram ali. A criança que nasceu longe volta pros pais; com a casa deles cheia, troca de lugar com um adulto avulso. Ninguém perde a cama nessas trocas.
+
 ### Mata que rebrota (27 dez)
 
 Aprovado pelo Jean com o GPTÉCO. Código em `godot/mata.gd`, com todos os números no topo.
@@ -379,7 +390,7 @@ Aprovado pelo Jean com o GPTÉCO. Código em `godot/mata.gd`, com todos os núme
 - 60 na ilha 1: 36 pinheiros (10 de madeira), 12 comuns (16), 5 grandes (16) e 7 frutíferas (12). Total de 716.
 - **Muda leva 10 min pra crescer**, e a madeira acompanha o tamanho. Arrancada, no ar ou pegando fogo, ela não cresce.
 - **Teto de 80 nesta ilha, proporcional à área nas próximas.** No teto ninguém solta semente e a chuva não faz muda.
-- **Rebrota:** cada adulta solta uma semente a cada 4,5 dias (90 min), a até 10 m dela, longe de lote, campo, praça e rua. Nasce do tipo que mais falta entre os que ainda existem. **Sem nenhuma adulta não rebrota:** aí só a chuva.
+- **Rebrota:** cada adulta solta uma semente a cada 4,5 dias (90 min), a até 10 m dela, longe de lote, campo, praça e rua. Nasce do tipo que mais falta entre os que ainda existem; sem lugar em volta da mãe, tenta o tipo seguinte. **Sem nenhuma adulta não rebrota:** aí só a chuva.
 - **Chuva:** até 2 mudas por chuva, do tipo da adulta mais perto, e adianta 3 min das mudas molhadas. Duas chuvas juntas no mesmo lugar valem uma.
 
 **Frutíferas**
@@ -498,7 +509,7 @@ Trabalhar em um item por vez dentro de cada grupo. As [43 referências](referenc
 **Critério comum de pronto.** Cada item tem modelo provisório, custo, implantação, etapas de obra, função básica, salvamento e demolição. Quando aplicável, conferir acesso pela entrada, lotação e pontos de interação mesmo após girar, reformar e recarregar. Ao demolir, liberar o terreno e os pontos ocupados. Uma taverna, por exemplo, já recebe aldeões e reserva assentos. Conversas e amizades entram depois.
 
 - [ ] **3.1 · Moradias.** Integrar as sete opções abaixo, uma por vez. Testar construção direta após a liberação, ampliação com vizinhos e capacidade por modelo. Validar os requisitos econômicos e familiares à medida que esses sistemas entrarem.
-  - Decisão do Jean (20 dez): a casa básica continua com 3 moradores. Casas melhores liberadas depois aumentam a capacidade. A vaga já é propriedade da ficha de cada tipo de casa (`vagas` no catálogo), então cada modelo novo só declara o seu número.
+  - Decisão do Jean (20 dez): a casa básica continua com 3 moradores (**5 desde 27 dez**). Casas melhores liberadas depois aumentam a capacidade. A vaga já é propriedade da ficha de cada tipo de casa (`vagas` no catálogo), então cada modelo novo só declara o seu número.
   - Sem casa (R13): a praça tem cerca de 36 lugares para quem fica sem vaga. Além disso, o excedente se amontoa no centro da praça. Resolver quando entrarem refugiados ou demolição, com mais lugares ou abrigos provisórios.
 
 Usar população e infraestrutura para evoluir. Os requisitos exatos de infraestrutura por nível continuam em aberto. Felicidade e medo ficam fora dos requisitos por enquanto. Os marcos contam os moradores de cada cidade. Ao atingir Império com 1.500 habitantes, a cidade pode continuar crescendo conforme o espaço e o desempenho permitirem. Os números abaixo substituem os marcos atuais apenas quando a progressão for implementada.
@@ -546,7 +557,7 @@ Ao ativar a economia, testar a primeira oficina sem exigir tábuas que só ela p
 
 - [ ] 5.1 **Famílias.** Começar com 16 adultos de idades variadas, oito homens e oito mulheres. Qualquer profissão serve para ambos. Para formar um casal, exigir dois adultos de sexos diferentes, comida e vaga reservada para a criança. O parceiro volta ao trabalho. Aplicar a compensação aprovada e salvar o casal e a vaga reservada. (23 dez: um dos dois precisa ser reprodutor; ver [decisões da Fase 4](#decisões-da-fase-4-23-dez).)
 - [ ] 5.2 **Gestação e idade.** A mulher pode engravidar em qualquer profissão. Mostrar três estágios de barriga no modelo, reduzir a produtividade no fim e voltar para casa para o parto. Salvar casal, vaga, gestação, idade e recuperação. Conferir que retomar uma partida não duplica nascimentos. Variar idades e longevidade para evitar mortes em bloco.
-- [ ] 5.3 **Tempo de simulação.** (Tempos novos em 23 dez.) Em 1×, contar 1 min para formar o casal, 6 min de gestação e 3 min de recuperação da mãe após o parto. A infância inteira, com a fase de bebê, dura 10 min. A vida adulta dura em média 120 min e a velhice 30 min. Total aproximado desde o nascimento de 2h40.
+- [ ] 5.3 **Tempo de simulação.** (Tempos novos em 23 dez.) Em 1×, contar 1 min para formar o casal, 6 min de gestação e 3 min de recuperação da mãe após o parto. A infância inteira, com a fase de bebê, dura 20 min (eram 10 até 27 dez). A vida adulta dura em média 120 min e a velhice 30 min. Total aproximado desde o nascimento de 2h50.
 - [ ] **5.4 · Integração.** Acompanhar uma família da gestação à velhice, incluindo troca de moradia, demolição e recarga. Conferir que a mesma vaga não recebe duas crianças.
 
 ## Fase 6 — Rotinas sociais e interação com objetos

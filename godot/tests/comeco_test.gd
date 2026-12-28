@@ -398,15 +398,15 @@ func lume() -> void:
 
 func essencia() -> void:
 	var v = await nova()
-	conferir("12" in v.essencia.nome("casas"), "O marco pede 12 casas")
+	conferir("8" in v.essencia.nome("casas"), "O marco pede 8 casas")
 	for i in 5:
 		pronta(v, "Casa")
 	v.essencia.conferir()
 	conferir(v.essencia.cumpridos() == ["predio"], "Cinco casas só pagam o primeiro prédio")
-	for i in 7:
+	for i in 3:
 		pronta(v, "Casa")
 	v.essencia.conferir()
-	conferir("casas" in v.essencia.cumpridos(), "Doze pagam o marco")
+	conferir("casas" in v.essencia.cumpridos(), "Oito pagam o marco")
 	conferir(v.oficios.onde_trabalha("lenhador") == v.patio_da_vila(), "O painel da Casa de Ofícios acha o centro sem depósito")
 	fechar()
 

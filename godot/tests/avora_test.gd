@@ -1044,7 +1044,7 @@ func testar_obras(vila) -> bool:
 		print("Rua sem a terra batida")
 		return false
 	# Copiar uma casa pronta com o botão esquerdo mantém a câmera parada.
-	Pronta.estoque(r.vila).madeira = 6
+	Pronta.estoque(r.vila).madeira = 10
 	botao(vila,alvo,MOUSE_BUTTON_LEFT,true)
 	for u in range(-26,-15,3):
 		for v in range(7,23,4):
@@ -1078,7 +1078,7 @@ func testar_obras(vila) -> bool:
 					return false
 				botao(vila,destino,MOUSE_BUTTON_LEFT,true)
 				botao(vila,destino,MOUSE_BUTTON_LEFT,false)
-				return c.obras.size() == 1 and Pronta.estoque(r.vila).madeira == 6 and vila.giro == giro
+				return c.obras.size() == 1 and Pronta.estoque(r.vila).madeira == 10 and vila.giro == giro
 	return false
 
 func testar_arvore_na_via(vila) -> bool:
@@ -1574,7 +1574,7 @@ func testar_porta() -> bool:
 	var r = v.rotinas
 	var c = v.construcao
 	r.preparar_mapa()
-	Pronta.estoque(r.vila).madeira = 6
+	Pronta.estoque(r.vila).madeira = 10
 	c.selecionar("Casa")
 	c.girar(1)
 	for u in range(-42,43,7):
@@ -1739,7 +1739,7 @@ func testar_partida() -> bool:
 	ok = ok and v.milagres.chuvas.size() == 1 and v.milagres.incendios.size() == 1
 	ok = ok and v.milagres.chuvas[0].vapor.flocos.front().modulate.a > 0.9
 	ok = ok and v.milagres.chuvas[0].total_flores == 27 and is_equal_approx(v.milagres.chuvas[0].espera_flor, 0.15)
-	ok = ok and r.moradores.size() == 17 and r.moradores[0].carga == 2 and r.painel.text.contains("17/24")
+	ok = ok and r.moradores.size() == 17 and r.moradores[0].carga == 2 and r.painel.text.contains("17/40")
 	ok = ok and r.reservas.keys().any(func(n): return n.position == ponto and r.reservas[n] == 7)
 	var preservada: bool = r.reservas.keys().any(func(n): return n.position == queda and absf(n.rotation.z) > 1 and v.tutu.disponivel(n))
 	print("Árvore deitada na mesma posição após recarga ", preservada)
@@ -1799,7 +1799,7 @@ func testar_partida() -> bool:
 	ok = ok and r.fe_texto.text.contains("777")
 	r.fe = fe_antes
 	jogo.tela.show()
-	ok = ok and r.painel.text.contains("40/42")
+	ok = ok and r.painel.text.contains("40/60")
 	ok = ok and jogo.nivel == 2 and jogo.tela.visible and jogo.titulo.text.contains("Cidade") and not (jogo.resumo.text.contains("%d") or jogo.resumo.text.contains("%s"))
 	# U1: o título da vitória cabe numa linha no painel.
 	await process_frame
@@ -1809,7 +1809,7 @@ func testar_partida() -> bool:
 	ok = ok and not jogo.tela.visible and r.fe == 137.5 and jogo.erro.text == ""
 	jogo.free()
 	jogo = await abrir_partida(caminho)
-	ok = ok and jogo.nivel == 2 and jogo.vila.rotinas.fe == 137.5 and jogo.vila.rotinas.painel.text.contains("40/42")
+	ok = ok and jogo.nivel == 2 and jogo.vila.rotinas.fe == 137.5 and jogo.vila.rotinas.painel.text.contains("40/60")
 	ok = ok and jogo.jogar.text == "Continuar"
 	jogo.free()
 	var truncado := FileAccess.open(caminho, FileAccess.WRITE)
@@ -2501,7 +2501,7 @@ func testar_catalogo(v) -> bool:
 	c.catalogo.aba = "Vila"
 	c.catalogo.abrir()
 	var cartao = c.catalogo.botoes.get("Teste")
-	var ok: bool = c.capacidade() == 21 and cartao != null and c.catalogo.custos["Teste"].madeira.text == "2" and c.catalogo.custos["Teste"].pedra.text == "1"
+	var ok: bool = c.capacidade() == 35 and cartao != null and c.catalogo.custos["Teste"].madeira.text == "2" and c.catalogo.custos["Teste"].pedra.text == "1"
 	c.catalogo.fechar()
 	c.selecionar("Teste")
 	c.girar(1)
@@ -2526,10 +2526,10 @@ func testar_catalogo(v) -> bool:
 	c.trabalhar(obra, 6)
 	var area = obra.canteiro
 	var meia: float = n.global_position.y + area.base + (area.topo - area.base) * 0.35
-	ok = ok and n.scale == Vector3.ONE and absf(area.corte - meia) < 0.01 and c.capacidade() == 21
+	ok = ok and n.scale == Vector3.ONE and absf(area.corte - meia) < 0.01 and c.capacidade() == 35
 	ok = ok and n.get_node("Lote").disabled
 	c.trabalhar(obra, 6)
-	ok = ok and not n.get_node("Lote").disabled and c.capacidade() == 26
+	ok = ok and not n.get_node("Lote").disabled and c.capacidade() == 40
 	r.nascer(n)
 	ok = ok and r.moradores.back().casa == n.get_node("Porta")
 	var dados := preload("res://arquivo.gd").capturar(v)
@@ -3644,7 +3644,7 @@ func testar_casa_afastada() -> bool:
 		var r = v.rotinas
 		var c = v.construcao
 		r.preparar_mapa()
-		Pronta.estoque(r.vila).madeira = 6
+		Pronta.estoque(r.vila).madeira = 10
 		c.selecionar("Casa")
 		var deposito: Vector2 = r.plano(v.get_node("Deposito").position)
 		var melhor := Vector2.ZERO
@@ -4118,8 +4118,8 @@ func testar_moradia() -> bool:
 	var casa: Node3D = casas[1]
 	var pequenos: int = r.moradores_da_casa(casa).filter(func(m): return m.crianca).size()
 	# Depois disso pode vir o casal ou o bebê que mora nela, conforme o sorteio.
-	resultados.apontar = r.texto_ocupacao(casa).begins_with("Casa  •  3/3 moradores" + ["", "  •  1 criança", "  •  2 crianças"][pequenos])
-	# Casa perdida: os três ficam sem casa, saem para a praça e o painel avisa. Ninguém nasce.
+	resultados.apontar = r.texto_ocupacao(casa).begins_with("Casa  •  5/5 moradores" + ["", "  •  1 criança", "  •  2 crianças", "  •  3 crianças", "  •  4 crianças"][pequenos])
+	# Casa perdida: os cinco ficam sem casa, saem para a praça e o painel avisa. Ninguém nasce.
 	var antigos: Array = r.moradores_da_casa(casa)
 	var dentro = antigos.filter(func(m): return m.estado == "em_casa")
 	if dentro.is_empty():
@@ -4131,16 +4131,16 @@ func testar_moradia() -> bool:
 	r.perder_casa(casa)
 	var total: int = r.moradores.size()
 	resultados.saiu_de_casa = dentro.all(func(m): return m.corpo.visible and m.estado != "em_casa")
-	# Sem fontes para colher, os ociosos descansam e passeiam: dá para ver os três sentarem na praça.
+	# Sem fontes para colher, os ociosos descansam e passeiam: dá para ver os cinco sentarem na praça.
 	var guardadas: Dictionary = r.reservas.duplicate()
 	for n in r.reservas:
 		r.reservas[n] = 0
 	var sentaram := {}
 	var fora_da_praca := 0
 	# Escala B: andando a 60%, quem estava rezando (9 a 16 s) pode chegar depois de 90 s. Espera
-	# até os três sentarem, com limite de 180 s.
+	# até os cinco sentarem, com limite de 180 s.
 	for i in 1800:
-		if sentaram.size() == 3 and i >= 900:
+		if sentaram.size() == 5 and i >= 900:
 			break
 		r.atualizar(0.1)
 		for m in antigos:
@@ -4152,19 +4152,19 @@ func testar_moradia() -> bool:
 		if i % 50 == 0:
 			jogo._physics_process(0.1)
 	var na_praca = antigos.filter(func(m): return m.casa == null and (m.estado == "praca" or em_passeio_ou_tarefa(m)))
-	resultados.sem_casa = na_praca.size() == 3 and r.sem_teto == 3 and r.moradores.size() == total and r.painel.text.contains("Sem casa  3")
+	resultados.sem_casa = na_praca.size() == 5 and r.sem_teto == 5 and r.moradores.size() == total and r.painel.text.contains("Sem casa  5")
 	r.reservas.merge(guardadas, true)
-	resultados.praca = sentaram.size() == 3 and fora_da_praca == 0
+	resultados.praca = sentaram.size() == 5 and fora_da_praca == 0
 	# Save novo: guarda a residência (-1 sem casa) e o descanso na praça.
 	jogo.salvar()
 	var d := Arquivo.ler(caminho)
 	var pessoas: Array = Arquivo.cidade_do_jogador(d).pessoas
-	resultados.save_novo = pessoas.filter(func(p): return p.casa == -1).size() == 3 and pessoas.filter(func(p): return p.casa >= 0).size() == total - 3
+	resultados.save_novo = pessoas.filter(func(p): return p.casa == -1).size() == 5 and pessoas.filter(func(p): return p.casa >= 0).size() == total - 5
 	# Vaga nova: ganham casa sozinhos e voltam para ela.
 	c.prontos[casa] = "Casa"
 	for i in 600:
 		r.atualizar(0.1)
-	# Um dos três pode já ter ido morar com o par em outra casa.
+	# Um dos cinco pode já ter ido morar com o par em outra casa.
 	resultados.realojados = r.sem_teto == 0 and antigos.all(func(m): return m.casa and m.estado != "praca") and r.ocupacao(casa) > 0 and casas_no_limite(r, casas)
 	# Ganhou casa ainda a caminho da praça: troca o destino na hora, sem ir à praça primeiro.
 	var andando = antigos[0]

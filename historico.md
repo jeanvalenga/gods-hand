@@ -2,6 +2,30 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Rodada da família (27 dez)
+
+Regras no [planejamento](planejamento.md#rodada-da-família-27-dez). Jogador automático, partida nova, 9 sementes, 90 min. "Só os números" é sem a regra de um casal por casa.
+
+| | Antes (3 vagas, 10 min, 1/4) | Só os números | Como ficou |
+|---|---|---|---|
+| Cidade (40 moradores, 80% com casa) | 58,3 min (57,6 a 58,6) | 48,7 (47,4 a 58,5) | @V@ |
+| Adultos e crianças nessa hora | 36 e 4 | 26 e 14 | 26 e 14 |
+| Moradores aos 90 min | 62 | 71 | @P@ |
+| Falta de comida, crise, obra sem madeira | 0 | 0 | 0 |
+| Menor sobra de comida na vitória | 143 | 98 | 78 |
+| Todos com casa pela 1ª vez | 9,0 min | 7,2 | 7,1 |
+| Marco das casas | 31,3 min (12 casas) | 29,9 (8 casas) | 29,5 |
+| 40 de Essência (Casa de Ofícios) | 25,4 min | 20,7 | 20,6 |
+| Irmãos pequenos morando separados | 0% (nunca dois ao mesmo tempo) | 27% do tempo | 1% |
+
+- **Quem segue 1 reprodutor pra cada 4 adultos** chega em 65 min, fora da meta. Por isso o aviso passou a pedir 1 pra 3.
+- **Uma semente em cada 9 chega em 58,5 min**, perto do teto de 60: os primeiros casais demoram mais a se formar.
+- **Menos braços na vitória** (26 adultos no lugar de 36) e quase ninguém livre dos 30 min em diante. É o custo da infância longa.
+- **Madeira no começo:** a menor média foi de 36 guardadas, aos 4 min. Nenhuma obra parou.
+- **Irmãos separados:** com 5 camas, dois casais com filhos iam pra mesma casa e as camas não davam pros filhos dos dois. `dividir_casais` põe um casal por casa.
+- **Vila longa:** @L@
+- **Mata:** @M@
+
 ## Rodada das árvores e da mão (27 dez)
 
 Regras no [planejamento](planejamento.md#mata-que-rebrota-27-dez). Simulado antes de fechar: jogador automático, 100 min, três sementes.

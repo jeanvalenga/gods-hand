@@ -537,7 +537,8 @@ func testar_obra_sem_ninguem() -> void:
 	c = v.construcao
 	casa = casa_nova(v)
 	var pedra_antes := total_de(v,"pedra")
-	for i in 2400:
+	# Dez madeiras são três viagens.
+	for i in 3600:
 		r.atualizar(0.1)
 		if casa not in c.obras:
 			break
