@@ -3461,9 +3461,10 @@ func textos_sem_traducao() -> Array:
 	var atribuicao := RegEx.create_from_string("(text|tooltip_text|motivo|dica|aviso)\\s*\\+?=\\s*(\"[^\"]*\")")
 	var chave := RegEx.create_from_string("tr\\(\"([A-Z_]+)\"")
 	var arquivos := []
+	# Como no tema: desempenho.gd é o testador de FPS, um programa à parte, sem tela do jogo.
 	for pasta in ["res://", "res://ui/"]:
 		for arquivo in DirAccess.get_files_at(pasta):
-			if arquivo.ends_with(".gd") and arquivo != "gerar_tema.gd":
+			if arquivo.ends_with(".gd") and arquivo not in ["gerar_tema.gd", "desempenho.gd"]:
 				arquivos.append(pasta + arquivo)
 	for caminho in arquivos:
 		var linhas := FileAccess.get_file_as_string(caminho).split("\n")
