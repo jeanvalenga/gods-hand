@@ -8,23 +8,25 @@ Regras no [planejamento](planejamento.md#rodada-da-família-27-dez). Jogador aut
 
 | | Antes (3 vagas, 10 min, 1/4) | Só os números | Como ficou |
 |---|---|---|---|
-| Cidade (40 moradores, 80% com casa) | 58,3 min (57,6 a 58,6) | 48,7 (47,4 a 58,5) | @V@ |
+| Cidade (40 moradores, 80% com casa) | 58,3 min (57,6 a 58,6) | 48,7 (47,4 a 58,5) | 47,8 (46,4 a 58,5) |
 | Adultos e crianças nessa hora | 36 e 4 | 26 e 14 | 26 e 14 |
-| Moradores aos 90 min | 62 | 71 | @P@ |
+| Moradores aos 90 min | 62 | 71 | 74 |
 | Falta de comida, crise, obra sem madeira | 0 | 0 | 0 |
 | Menor sobra de comida na vitória | 143 | 98 | 78 |
 | Todos com casa pela 1ª vez | 9,0 min | 7,2 | 7,1 |
-| Marco das casas | 31,3 min (12 casas) | 29,9 (8 casas) | 29,5 |
-| 40 de Essência (Casa de Ofícios) | 25,4 min | 20,7 | 20,6 |
+| Marco das casas | 31,3 min (12 casas) | 29,9 (8 casas) | 29,4 |
+| 40 de Essência (Casa de Ofícios) | 25,4 min | 20,7 | 20,5 |
 | Irmãos pequenos morando separados | 0% (nunca dois ao mesmo tempo) | 27% do tempo | 1% |
 
 - **Quem segue 1 reprodutor pra cada 4 adultos** chega em 65 min, fora da meta. Por isso o aviso passou a pedir 1 pra 3.
 - **Uma semente em cada 9 chega em 58,5 min**, perto do teto de 60: os primeiros casais demoram mais a se formar.
 - **Menos braços na vitória** (26 adultos no lugar de 36) e quase ninguém livre dos 30 min em diante. É o custo da infância longa.
-- **Madeira no começo:** a menor média foi de 36 guardadas, aos 4 min. Nenhuma obra parou.
+- **Madeira no começo:** a menor média foi de 35 guardadas, aos 4 min. Nenhuma obra parou.
 - **Irmãos separados:** com 5 camas, dois casais com filhos iam pra mesma casa e as camas não davam pros filhos dos dois. `dividir_casais` põe um casal por casa.
-- **Vila longa:** @L@
-- **Mata:** @M@
+- **Vila longa:** em 160 min (3 sementes) a vila troca de geração sem encolher e chega a 170 a 191 moradores, com 0 a 2,6 min de crise de comida e irmãos separados de 1 a 4% do tempo.
+- **Mata:** umas 60 árvores até os 80 min, como antes, já com os três ajustes. Com 170 a 190 moradores e o jogador automático estocando 900 de madeira, caem pra 15 a 31 aos 160.
+- **Custo:** a conferência de moradia com 300 moradores ficou em 2,4 ms em média (era 1,9), uma vez a cada 5 s, na nuvem.
+- **Suítes:** todas ok. As que contavam 3 vagas, 6 madeiras ou 10 min de infância foram ajustadas.
 
 ## Rodada das árvores e da mão (27 dez)
 

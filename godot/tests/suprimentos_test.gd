@@ -20,6 +20,8 @@ func ilha():
 	await physics_frame
 	await physics_frame
 	v.rotinas.preparar_mapa()
+	# As contas de viagem e de pilha daqui são de uma obra de 6 madeiras, qualquer que seja o preço da casa no jogo.
+	v.construcao.fichas["Casa"].custo = Vector2i(6, 0)
 	# 4A: aqui se conta entrega e obra; quem constrói é construtor.
 	for m in v.rotinas.moradores:
 		v.oficios.dar(m, "construtor")

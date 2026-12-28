@@ -78,8 +78,8 @@ class Ficha:
 
 static func predios() -> Dictionary[String, Ficha]:
 	var casa := Ficha.new(Vector2i(10, 0), 1.875, 45, "casa", criar_casa)
-	# Moradores por casa vêm da ficha de cada tipo (R13). A casa básica abriga 5 desde 27 dez (eram 3, por 6 madeiras); as moradias
-	# melhores do planejamento (3.1) terão fichas próprias com mais vagas.
+	# Moradores por casa vêm da ficha de cada tipo (R13). A casa básica abriga 5 desde 27 dez (eram 3, por 6 madeiras); as
+	# moradias melhores do planejamento (3.1) terão fichas próprias.
 	casa.vagas = 5
 	casa.pontos["entrada"] = ^"Entrada"
 	var santuario := Ficha.new(Vector2i(8, 4), 1.8, 120, "santuario", criar_santuario)

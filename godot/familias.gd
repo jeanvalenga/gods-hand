@@ -35,7 +35,7 @@ const ENTRE_CONFERENCIAS_DE_SAIDA := 30.0
 const ESPERA_SECRETA := 180.0
 const ENTRE_SECRETAS := 300.0
 # Aviso de crescimento: abaixo de um reprodutor a cada tantos adultos a vila anda devagar. Com a infância de 20 min, 4
-# levaria aos 40 moradores em 68 min, e 3 leva em 48 (Jean, 27 dez).
+# levaria aos 40 moradores em 65 min, e 3 leva em 48 (Jean, 27 dez).
 const ADULTOS_POR_REPRODUTOR := 3
 const AVISO_DEPOIS_DE := 15.0
 const AVISO_DEVAGAR_POR := 40.0
@@ -814,8 +814,8 @@ func outro_lar(m, lares: Dictionary, no_aperto: bool) -> Node3D:
 			melhor = predio
 	return melhor
 
-# Os dois na mesma casa, a que tiver mais lugar (a cama do bebê), de preferência sem outro casal e a de um deles. Se nenhuma comporta os
-# dois, um troca de lugar com quem mora com o outro.
+# Os dois na mesma casa, a que tiver mais lugar (a cama do bebê), de preferência sem outro casal e a de um deles. Se
+# nenhuma comporta os dois, um troca de lugar com quem mora com o outro.
 func juntar(a) -> bool:
 	var b = a.par
 	if not [a, b].all(func(m): return v.oficios.disponivel(m) and m.estado != "sair"):
