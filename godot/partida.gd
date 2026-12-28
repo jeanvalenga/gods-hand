@@ -6,6 +6,7 @@ const Arquivo = preload("res://arquivo.gd")
 const Opcoes = preload("res://opcoes.gd")
 const MenuPausa = preload("res://ui/menu_pausa.gd")
 const Aquecimento = preload("res://aquecimento.gd")
+const Construcoes = preload("res://construcoes_modelo.gd")
 var teste_madeira := OS.is_debug_build() and OS.get_cmdline_user_args().has("--madeira-999")
 var caminho := "user://avora.save"
 var vila: Node3D
@@ -93,7 +94,7 @@ func montar_vila() -> void:
 	falha = ""
 	# Carrega na hora, sem preload: se faltar um arquivo, só a ilha falha e esta tela ainda abre.
 	var cena := load(cena_da_ilha) as PackedScene
-	vila = cena.instantiate() if cena and not falta_arquivo(cena_da_ilha) else Node3D.new()
+	vila = cena.instantiate() if cena and not falta_arquivo(cena_da_ilha) and not Construcoes.falta() else Node3D.new()
 	passos_sem_chao = 0
 	if not "montada" in vila:
 		add_child(vila)
