@@ -254,32 +254,53 @@ func reza() -> void:
 		return vistos.has("Reza_De_Joelhos") and vistos.has("Reza_Ao_Ceu"))
 	vistos.erase("")
 	conferir(certos and vistos.size() == 2 and vistos.keys().all(func(g): return Gestos.SERVICOS.reza.has(g)), "Reza de joelhos ou de braços pro céu (%s)" % str(vistos.keys()))
-	# Dez na mesma célula: cada um no lugar dele, virado pro templo.
-	var dez: Array = v.rotinas.moradores.slice(0, 10)
-	for m in v.rotinas.moradores:
-		m.esperar()
-		Gestos.voltar_pro_lugar(m, true)
-	var centro: Vector3 = dez[0].corpo.position
-	for m in dez:
-		m.corpo.position = centro + Vector3(dez.find(m) % 2, 0, 0) * 0.9
-		# Chegam olhando cada um pra um lado e se viram pro templo rezando.
-		m.corpo.rotation = Vector3(0, dez.find(m) * 0.8, 0)
-		m.direcao_final = 0.0
-		m.estado = "rezar"
-		m.tempo = 99.0
-		Gestos.rezar(m, dez)
-	for i in 400:
-		for m in dez:
-			if is_finite(m.direcao_final):
-				m.virar(Vector2.ZERO, DT)
-			Gestos.acomodar(m, DT)
-			Gestos.rezando(m)
-	var separados := true
-	for i in 10:
-		for j in i:
-			separados = separados and (dez[i].corpo.transform * dez[i].desvio.origin).distance_to(dez[j].corpo.transform * dez[j].desvio.origin) > 0.7
-	conferir(separados and dez.all(func(m): return m.armado and m.giro_visual == 0.0 and absf(m.corpo.position.x - centro.x) < 1.0), "Dez em duas células vizinhas rezam lado a lado, e a simulação não muda")
 	await fim(v)
+	# Jean, 28 dez: ao acabar de rezar, o aldeão deslizava rápido pro lado. Chegam oito no mesmo ponto de cada lugar de
+	# oração, rezam lado a lado e vão embora. Em nenhum passo o desenho anda de lado.
+	for tipo in ["Templo", "Santuário", "Totem"]:
+		v = await ilha(12)
+		parados(v)
+		var predio: Node3D = obra(v, tipo, true).modelo
+		var r = v.rotinas
+		var oito: Array = r.moradores.filter(func(m): return not m.crianca).slice(0, 8)
+		for m in oito:
+			m.esperar()
+		r.rezar_perto(oito[0])
+		var chegada: Vector2 = r.plano(oito[0].corpo.position) if oito[0].caminho.is_empty() else oito[0].caminho[-1]
+		for m in oito:
+			m.esperar()
+			var fora: Vector2 = r.plano(predio.position).direction_to(chegada)
+			m.corpo.position = v.solo_em(Vector3(chegada.x + fora.x, 0, chegada.y + fora.y))
+			r.iniciar_rota(m, PackedVector2Array([chegada]), predio.position, "templo")
+			m.recolhido = false
+		var antes := {}
+		var de_lado := 0.0
+		var rezaram := {}
+		var juntos := 0
+		for i in 1500:
+			v.tempo += DT
+			r.atualizar(DT)
+			var rezando: Array = oito.filter(func(m): return m.estado == "rezar")
+			for m in oito:
+				if m.estado == "rezar":
+					rezaram[m] = true
+				# O desenho, com o que ele sai do lugar da pessoa.
+				var onde: Vector3 = m.corpo.transform * m.desvio.origin
+				if antes.has(m) and m.corpo.visible and m.estado in ["voltar", "rezar", "templo"]:
+					var frente: Vector3 = (m.corpo.global_basis * m.desvio.basis.z).normalized()
+					var anda: Vector3 = (onde - antes[m]) / DT
+					anda.y = 0.0
+					if anda.length() > 0.4 and absf(anda.normalized().dot(frente)) < 0.5:
+						de_lado = maxf(de_lado, anda.length())
+				antes[m] = onde
+			for a in rezando:
+				for b in rezando:
+					if a != b and r.plano(a.corpo.transform * a.desvio.origin).distance_to(r.plano(b.corpo.transform * b.desvio.origin)) < 0.6 and a.armado and b.armado:
+						juntos += 1
+			if rezaram.size() == 8 and oito.all(func(m): return m.estado not in ["templo", "rezar"]) and i > 300:
+				break
+		conferir(rezaram.size() == 8 and juntos == 0 and de_lado < 1.0, "%s: %d rezaram, %d um em cima do outro, deslizada de lado de até %.1f m/s" % [tipo, rezaram.size(), juntos, de_lado])
+		await fim(v)
 
 func folga() -> void:
 	var v = await ilha(6)

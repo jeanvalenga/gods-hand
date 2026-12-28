@@ -12,6 +12,6 @@ void vertex() {
 }
 
 void fragment() {
-	float perto = length(lugar - puxar) / 1.5;
+	float perto = length(lugar - puxar) / 2.2;
 	ALBEDO = vec3(0.62, 0.40, 0.12) * puxar_forca * exp(-perto * perto);
 }

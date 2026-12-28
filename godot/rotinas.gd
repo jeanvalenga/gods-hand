@@ -190,7 +190,8 @@ class Morador:
 	var avanco_alvo := 0.0
 	var lado := 0.0
 	var lado_alvo := 0.0
-	var lugar_da_reza := 0
+	# Já está indo pro lugar vago onde vai rezar (`onde_reza`), do lado de quem chegou antes.
+	var lugar_certo := false
 	var onde_reza := Vector3.ZERO
 	var conversa_com: Morador
 	var golpe_antes := 0.0
@@ -2311,6 +2312,7 @@ func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estad
 	m.ultimo_ponto = p
 	m.estado = estado
 	m.alvo = local
+	m.lugar_certo = false
 	m.correndo = m.crianca and estado == "passear" and randf() < CHANCE_DE_CORRER
 	m.sem_progresso = 0
 	m.retomando = false
@@ -3089,10 +3091,20 @@ func andar(m: Morador, dt: float) -> void:
 			# Demoliram enquanto ele vinha.
 			m.esperar()
 		"templo":
+			if not m.lugar_certo:
+				var vago = Gestos.lugar_vago(m, moradores, func(onde): return not mapa.is_point_solid(Vector2i(plano(onde).round())) and linha_livre(q, plano(onde)))
+				if vago != null:
+					m.lugar_certo = true
+					m.caminho = PackedVector2Array([plano(vago)])
+					m.pontos_restantes = 1
+					m.distancia_restante = INF
+					m.sem_progresso = 0
+					return
+			m.lugar_certo = false
 			m.estado = "rezar"
 			m.brilho.emitting = true
 			m.tempo = randf_range(9,16)
-			Gestos.rezar(m, moradores)
+			Gestos.trabalhar(m, 0.0, 1.0)
 		"voltar" when m.casa == null:
 			# R13: sem casa, descansa no seu lugar da praça (ou onde a rota terminou, se não chegar lá).
 			var lugar := lugar_na_praca(m)
@@ -3351,7 +3363,6 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		return
 	if m.estado == "rezar":
 		var no_templo: bool = vila.templo != null and m.alvo == vila.templo.position
-		Gestos.rezando(m)
 		juntar_fe(minf(dt, m.tempo) * (FE_NO_TEMPLO if no_templo else FE_FORA_DO_TEMPLO) * rendimento_da_reza() * vila.animo.ritmo_da_fe, limite_de_fe())
 	# A fome atrasa o corte e a coleta; descanso, reza e pausa duram o mesmo.
 	if m.estado == "trabalhar":

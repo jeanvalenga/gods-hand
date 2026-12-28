@@ -259,34 +259,21 @@ static func lugar_da_reza(k: int) -> Vector3:
 	var passos := ceili(k % 7 / 2.0) + 0.5 * (fila % 2)
 	return Vector3(passos * 4.2 * (1.0 if k % 2 == 0 else -1.0), 0, -0.15 * passos * passos - 3.6 * fila)
 
-static func rezar(m, gente: Array) -> void:
-	var usados: Array = gente.filter(func(o): return o != m and o.estado == "rezar").map(func(o): return o.onde_reza)
+# Onde ele vai rezar: aqui mesmo (nulo) ou o primeiro lugar vago dos lados, que `livre` aceite. Quem vai pra um lugar já o
+# guarda. O corpo vai andando até lá (rotinas.andar): quando só o desenho ia, na saída ele voltava deslizando de lado até
+# onde a pessoa da simulação estava (Jean, 28 dez).
+static func lugar_vago(m, gente: Array, livre: Callable) -> Variant:
+	var usados: Array = gente.filter(func(o): return o != m and (o.estado == "rezar" or (o.estado == "templo" and o.lugar_certo))).map(func(o): return o.onde_reza)
 	# Ele ainda está acabando de se virar pro templo.
 	var virado := Basis(Vector3.UP, m.direcao_final if is_finite(m.direcao_final) else m.corpo.rotation.y).scaled(m.corpo.scale)
-	m.lugar_da_reza = 0
-	while m.lugar_da_reza < LUGARES_DA_REZA:
-		var onde: Vector3 = m.corpo.position + virado * lugar_da_reza(m.lugar_da_reza)
+	m.onde_reza = m.corpo.position
+	for k in LUGARES_DA_REZA:
+		var onde: Vector3 = m.corpo.position + virado * lugar_da_reza(k)
+		if usados.any(func(p): return Vector2(p.x - onde.x, p.z - onde.z).length() < ENTRE_QUEM_REZA) or (k > 0 and not livre.call(onde)):
+			continue
 		m.onde_reza = onde
-		if not usados.any(func(p): return Vector2(p.x - onde.x, p.z - onde.z).length() < ENTRE_QUEM_REZA):
-			break
-		m.lugar_da_reza += 1
-	if m.lugar_da_reza == 0:
-		trabalhar(m, 0.0, 1.0)
-		return
-	var onde := lugar_da_reza(m.lugar_da_reza)
-	m.animar("Man_Walk")
-	m.lado_alvo = onde.x
-	m.avanco_alvo = onde.z
-	m.giro_alvo = atan2(m.lado_alvo, m.avanco_alvo)
-	m.fora_do_lugar = true
-
-# A cada passo de quem reza: chegou no lugar, ajoelha ou levanta os braços.
-static func rezando(m) -> void:
-	var onde := Vector2(m.lado_alvo, m.avanco_alvo)
-	if not m.armado and Vector2(m.lado, m.avanco).is_equal_approx(onde):
-		trabalhar(m, 0.0, 1.0)
-		m.lado_alvo = onde.x
-		m.avanco_alvo = onde.y
+		return onde if k > 0 else null
+	return null
 
 static func voltar_pro_lugar(m, ja := false) -> void:
 	m.giro_alvo = 0.0
