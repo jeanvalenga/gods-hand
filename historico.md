@@ -32,6 +32,7 @@ Pôr 4 pedreiros na Pedreira assim que dá pra aprender (19 min, uns 25 moradore
 Peso: 5.216 triângulos (o inicial tem 2.226), sem malha de longe, porque são poucos por cidade.
 
 A revisão do save à parte não achou nada grave. Dois detalhes corrigidos com teste: a mão media o telhado antigo depois da melhoria, e a segunda pilha afundava junto ao demolir.
+
 ## Gestos dos aldeões (28 dez)
 
 Pedido do Jean: "os npc só tem 1 animação pra tudo, que é bater palma". Parte 1: obra (5), árvore (3), pedra (3) e o pilão da estrada. Parte 2: campo (4), fruta (2), pilha (2), reza (2), tempo livre (4), o recado da árvore e três jeitos de carregar (parado, andando e correndo) e a Pedreira (3). Na main em 28 dez, com o ok dele.
