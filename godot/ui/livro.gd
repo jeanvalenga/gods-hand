@@ -12,7 +12,7 @@ const RAMOS := {
 	"engenharia": ["RAMO_ENGENHARIA", "Telha", "engrenagem"],
 }
 const PAGINA := Vector2(500, 560)
-const FOTO := Vector2(150, 116)
+const FOTO := Vector2(130, 102)
 const BRILHO := 1.4
 
 var vila: Node3D
@@ -252,11 +252,16 @@ func montar_conhecimentos(coluna: Control) -> void:
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	coluna.add_child(rolagem)
+	# Folga entre os cartões e a barra de rolar.
+	var folga := MarginContainer.new()
+	folga.add_theme_constant_override("margin_right", 12)
+	folga.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	folga.mouse_filter = Control.MOUSE_FILTER_PASS
+	rolagem.add_child(folga)
 	coluna = VBoxContainer.new()
 	coluna.add_theme_constant_override("separation", 10)
-	coluna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	coluna.mouse_filter = Control.MOUSE_FILTER_PASS
-	rolagem.add_child(coluna)
+	folga.add_child(coluna)
 	for ramo in RAMOS:
 		var dele := Essencia.CONHECIMENTOS.keys().filter(func(c): return Essencia.CONHECIMENTOS[c].ramo == ramo)
 		if dele.is_empty():
@@ -298,7 +303,7 @@ func montar_cartao(coluna: Control, c: String) -> void:
 	moldura.add_child(foto)
 	coluna.add_child(texto(vila.tr(ficha.predio), "TituloPagina"))
 	var chave := "SABER_" + c.to_upper()
-	var largura := PAGINA.x - 60 - FOTO.x - 50
+	var largura := PAGINA.x - 60 - FOTO.x - 70
 	coluna.add_child(paragrafo(vila.tr(chave), "TextoPagina", largura))
 	var estado := paragrafo("", "TextoPaginaPequeno", largura)
 	coluna.add_child(estado)
