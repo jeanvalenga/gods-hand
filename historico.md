@@ -4,7 +4,7 @@ Registros das entregas e revisões nas respectivas datas. Os números antigos e 
 
 ## Gestos dos aldeões (28 dez)
 
-Pedido do Jean: "os npc só tem 1 animação pra tudo, que é bater palma". Parte 1: obra (5), árvore (3), pedra (3) e o pilão da estrada. Parte 2: campo (4), fruta (2), pilha (2), reza (2), tempo livre (4), o recado da árvore e três jeitos de carregar (parado, andando e correndo) e a Pedreira (3). No ramo `gestos`.
+Pedido do Jean: "os npc só tem 1 animação pra tudo, que é bater palma". Parte 1: obra (5), árvore (3), pedra (3) e o pilão da estrada. Parte 2: campo (4), fruta (2), pilha (2), reza (2), tempo livre (4), o recado da árvore e três jeitos de carregar (parado, andando e correndo) e a Pedreira (3). Na main em 28 dez, com o ok dele.
 
 300 aldeões na nuvem, sem placa, contra a main 41a219e. "Misturados": árvore, pedra, reza, parados no passeio e andando com 4 madeiras. Tempos: o menor de cinco medidas.
 
