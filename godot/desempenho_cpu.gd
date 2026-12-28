@@ -57,9 +57,9 @@ class Perfil extends RotinasMedidas:
 		registrar_tempo(&"suavizar", inicio)
 		return resultado
 
-	func linha_livre(a: Vector2, b: Vector2, grade: AStarGrid2D = mapa) -> bool:
+	func linha_livre(a: Vector2, b: Vector2, grade: AStarGrid2D = mapa, folga := 0.0) -> bool:
 		var inicio := Time.get_ticks_usec()
-		var resultado := super.linha_livre(a, b, grade)
+		var resultado := super.linha_livre(a, b, grade, folga)
 		registrar_tempo(&"linha_livre", inicio)
 		return resultado
 

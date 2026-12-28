@@ -2202,11 +2202,11 @@ func ligado_a_praca(q: Vector2) -> bool:
 	return conectados.has(vizinha)
 
 # Dentro da faixa de verdade (rua pronta, praça ou caminho da porta), não só numa célula tocada.
-func pisa_na_rede(s: Vector2) -> bool:
+func pisa_na_rede(s: Vector2, folga := 0.0) -> bool:
 	if vila.construcao.na_praca(s):
 		return true
 	for via in vias_da_celula.get(Vector2i(s.round()), []):
-		if s.distance_to(Geometry2D.get_closest_point_to_segment(s, via.a, via.b)) <= via.raio:
+		if s.distance_to(Geometry2D.get_closest_point_to_segment(s, via.a, via.b)) <= via.raio - folga:
 			return true
 	return false
 
@@ -2250,17 +2250,23 @@ func na_rede(pontos: PackedVector2Array) -> PackedByteArray:
 		ruas[i] = int(na_faixa(pontos[i]))
 	return ruas
 
-# Puxa cada quina do meio da rua pra perto da reta entre a anterior e a seguinte, como um barbante esticado.
+# Puxa cada curva suave do meio da rua pra perto da reta entre a anterior e a seguinte, como um barbante esticado. Esquina
+# fechada fica no meio da faixa: rente à quina de dentro, o corpo cortaria pela grama ao virar.
+const CURVA_SUAVE := PI / 4
+# O corpo vira em arco e passa uns centímetros por dentro da rota.
+const FOLGA_AO_VIRAR := 0.15
 func esticar(caminho: PackedVector2Array, origem: Vector2, grade: AStarGrid2D) -> PackedVector2Array:
 	for i in caminho.size() - 1:
 		var antes := origem if i == 0 else caminho[i - 1]
 		var depois := caminho[i + 1]
 		if not na_faixa(caminho[i]) or not na_faixa(antes) or not na_faixa(depois):
 			continue
+		if absf((caminho[i] - antes).angle_to(depois - caminho[i])) > CURVA_SUAVE:
+			continue
 		var reta := Geometry2D.get_closest_point_to_segment(caminho[i], antes, depois)
 		for quanto in [0.75, 0.4]:
 			var q: Vector2 = caminho[i].lerp(reta, quanto)
-			if pisa_na_rede(q) and linha_livre(antes, q, grade) and linha_livre(q, depois, grade):
+			if pisa_na_rede(q) and linha_livre(antes, q, grade, FOLGA_AO_VIRAR) and linha_livre(q, depois, grade, FOLGA_AO_VIRAR):
 				caminho[i] = q
 				break
 	return caminho
@@ -2312,7 +2318,7 @@ func encurtar(caminho: PackedVector2Array, origem: Vector2, grade: AStarGrid2D, 
 # longe deles, sem consultar os lotes um por um, e ainda deixa passar reto entre dois prédios tortos.
 const VAO_DO_ALDEAO := 0.45
 
-func linha_livre(a: Vector2, b: Vector2, grade: AStarGrid2D = mapa) -> bool:
+func linha_livre(a: Vector2, b: Vector2, grade: AStarGrid2D = mapa, folga := 0.0) -> bool:
 	# Um trecho que começa e termina na rede não pode cortar pela grama: cada amostra fica dentro da faixa.
 	var pela_rua := grade == mapa and na_faixa(a) and na_faixa(b)
 	var passos := ceili(a.distance_to(b) / 0.4)
@@ -2322,7 +2328,7 @@ func linha_livre(a: Vector2, b: Vector2, grade: AStarGrid2D = mapa) -> bool:
 	for k in range(1, passos):
 		var s := a.lerp(b, float(k) / passos)
 		if pela_rua:
-			if not pisa_na_rede(s) or grade.is_point_solid(Vector2i(s.round())):
+			if not pisa_na_rede(s, folga) or grade.is_point_solid(Vector2i(s.round())):
 				return false
 			# A rua já passa por fora dos lotes: ali não precisa de vão dos lados. Na praça precisa (totem, bancos).
 			if not vila.construcao.na_praca(s):

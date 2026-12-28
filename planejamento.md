@@ -368,6 +368,7 @@ Anotado em 28 dez, pra quando o Higgsfield vier. **O redesenho ainda não foi ap
 - **Ordem:** primeiro um guia de estilo com umas 5 referências. Depois, a revisão de todas as construções juntas, inclusive as já aprovadas, com a creche na frente da fila.
 - **Ideias pra creche, do GPTÉCO e do Claude:** cerca baixa de pedra com trepadeiras e flores; pilares de madeira trabalhada e arcos de pedra; telhado de barro levemente irregular; cata-vento de madeira, bronze e tecido envelhecido; bandeirinhas menos saturadas; chão de mosaico de pedra, como o medalhão da praça; brinquedos de madeira e tecido, talvez um Tutu no lugar do cavalo.
 - **Sem pergolado:** a vila é vista de cima, e ele taparia as crianças brincando.
+- **Corpos dos aldeões:** no gesto da colheita o braço entra no corpo. Acertar quando os corpos forem refeitos.
 
 ### Estrada de terra e de ladrilho (27 dez)
 
@@ -391,7 +392,7 @@ Pedido do Jean: a partida começa com a terra, e o ladrilho se aprende no Livro 
 
 Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 
-**Pedreiro**
+**Pedreiro** (desde 28 dez o jogador lê **mineiro**; pedido do Jean, porque pedreiro é quem constrói casa. Na chave interna, no save e nestes documentos continua `pedreiro`, e o prédio, Pedreira)
 
 - Existe desde o começo. Soltar o aldeão numa pedra, com a mão parada, dá o ofício, como o lenhador na árvore. As regras são as dos outros: trocável, sem aviso, prévia antes de soltar, arremesso não muda, idoso larga.
 - Junta pilha de pedra e quebra as pedras soltas da ilha. Sem pedra ou sem vaga no armazém, ajuda como livre.
@@ -403,9 +404,10 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 **Modo automático da Casa de Ofícios**
 
 - **Libera quando a cidade, com a Casa de pé, chega a 100 moradores** (crianças contam; eram 200, o Jean baixou em 26 dez). Antes disso a aba nem aparece. Se a cidade encolher depois, continua liberado.
-- O jogador escolhe a proporção de agricultor, lenhador, construtor e pedreiro, de 5 em 5% dos adultos, até 100%. **O que sobra é dos livres e reprodutores.** Abre desligado, com a proporção que a vila já tem.
+- O jogador escolhe a proporção de cada ofício, de 5 em 5% dos adultos, até 100%. **O que sobra é dos livres.** Abre desligado, com a proporção que a vila já tem, e o reprodutor em 0%. A lista sai dos ofícios do jogo: um novo entra sozinho, em 0%, quando for liberado (Jean, 28 dez).
 - Ligado, quem está livre e a criança que cresce assumem o ofício que mais falta, em número de pessoas. Uns 4 por segundo.
-- **Ninguém que já tem ofício é trocado**, nem quando a proporção baixa: aí só sai quem envelhece ou morre. Dar na mão continua valendo. **Reprodutor fica só com o jogador.**
+- **Ninguém que já tem ofício é trocado**, nem quando a proporção baixa: aí só sai quem envelhece ou morre. Dar na mão continua valendo. 
+- **Reprodutor no automático** (Jean, 28 dez): só vira um quem forma casal novo na hora; sem ninguém assim, o livre vai pro ofício que falta em seguida. Com menos de 10 min de comida guardada (o aviso amarelo), nenhum novo até ela voltar a 15.
 - Demolir a Casa para o modo e guarda a proporção.
 
 **Mais pedra no começo**
@@ -598,7 +600,7 @@ Usar população e infraestrutura para evoluir. Os requisitos exatos de infraest
 - [ ] 4.6 (Jean 16 dez) Lago de peixes, na aba Vegetação: construir um lago; aldeão solto perto vira pescador e pesca sozinho; o peixe conta como comida. Guardar no depósito/celeiro junto com o resto da comida (APROVADO pelo Jean 16 dez). Regras (aprovadas pelo Jean 16 dez): trigo rende mais mas é por safra (planta, cresce, colhe tudo de uma vez; precisa terreno plano e construtor); peixe rende pouco mas entra todo dia; o lago tem estoque de peixe que baixa com pesca demais e se repõe devagar; aldeão que come trigo e peixe fica mais feliz e reza mais (bônus de variedade, mostrado na tela). Pronto quando: lago construível, pescador visível trabalhando, contador de comida sobe com o peixe, estoque do lago visível e caindo com muitos pescadores e voltando devagar, bônus de variedade aparece quando há os dois tipos de comida.
 - [ ] 4.7 Oficina: construir; aldeão nela transforma madeira em tábuas (contador na tela); casas, celeiro e muralha gastam tábuas além de madeira; com tábua no estoque obras sobem mais rápido.
 - [ ] 4.8 **Recursos finitos.** Manter a coleta simples de superfície. Planejar pedra, ferro e ouro em fontes esgotáveis, com jazidas expostas junto às montanhas e veios subterrâneos com pistas visuais. Sortear por partida, garantir recursos iniciais acessíveis e conservar reservas e descobertas no save. Quantidades a definir.
-- [ ] 4.9 **Especialização posterior.** O pedreiro entrou em 26 dez ([regras](#pedreiro-e-ofícios-automáticos-26-dez)). Introduzir mineiro e prospector. Soltar um aldeão no Posto de Prospecção o torna prospector. Ele explora áreas inéditas e prioriza a região onde o jogador o soltar. Marcar achados com bandeira, tipo e quantidade estimada. O jogador escolhe se abre a mina.
+- [ ] 4.9 **Especialização posterior.** O pedreiro entrou em 26 dez ([regras](#pedreiro-e-ofícios-automáticos-26-dez)). O nome mineiro já é o do antigo pedreiro (28 dez). Introduzir o prospector. Soltar um aldeão no Posto de Prospecção o torna prospector. Ele explora áreas inéditas e prioriza a região onde o jogador o soltar. Marcar achados com bandeira, tipo e quantidade estimada. O jogador escolhe se abre a mina.
   - A [Pedreira](#pedreiro-e-ofícios-automáticos-26-dez) já dá pedra sem fim. Rever junto com esta fase: o que ela tira, quanto, e o que sobra pra mina e pra escavadora.
 - [ ] 4.10 **Mina desde Vila.** Instalar sobre jazida, empregar 1 a 5 trabalhadores, produzir bastante sem manutenção e parar ao esgotar a reserva. Conferir que a mesma jazida não se renova ao demolir ou recarregar.
 - [ ] 4.11 **Escavadora desde Cidade Grande.** Máquina medieval de madeira com engrenagens animadas e 1 a 8 trabalhadores. Consome madeira e entrega um fluxo pequeno e contínuo de pedra e ferro, raramente ouro. Produz mais em solo rico. Deve funcionar em terreno livre adequado mesmo sem reservas naturais. Verificar que a construção e o caminho até o desbloqueio não dependem de minério já esgotado. Mostrar cratera 3D progressiva. Testar deformação real do terreno em protótipo separado antes de decidir.

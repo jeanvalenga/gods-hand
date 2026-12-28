@@ -299,6 +299,7 @@ func reza() -> void:
 						juntos += 1
 			if rezaram.size() == 8 and oito.all(func(m): return m.estado not in ["templo", "rezar"]) and i > 300:
 				break
+		casos -= 1
 		conferir(rezaram.size() == 8 and juntos == 0 and de_lado < 1.0, "%s: %d rezaram, %d um em cima do outro, deslizada de lado de até %.1f m/s" % [tipo, rezaram.size(), juntos, de_lado])
 		await fim(v)
 

@@ -421,7 +421,8 @@ func chegou_na(v, etapa: int) -> bool:
 	var o: Dictionary = v.construcao.obras[0]
 	if etapa == 0:
 		return o.feito > 0.0 and o.entregue != o.custo and v.rotinas.moradores.any(func(m): return m.frete.get("retirado", false))
-	return o.feito > 0.3 * o.total and o.entregue != o.custo if etapa == 1 else o.feito > 0.8 * o.total
+	# O resto do material pode já ter chegado todo nas outras duas.
+	return o.feito > (0.3 if etapa == 1 else 0.8) * o.total
 
 func oficios_de(v) -> void:
 	for m in v.rotinas.moradores:

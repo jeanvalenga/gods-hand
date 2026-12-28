@@ -2,6 +2,24 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Consertos da partida de teste (28 dez)
+
+O Jean jogou uma partida nova e mandou prints e pedidos. O save dele (135 moradores) serviu pra reproduzir.
+
+| O que ele viu | Causa | Conserto |
+|---|---|---|
+| Dica do ícone de desejo só abria em certos ângulos | O ícone era procurado pelo chão atrás dele: com céu, mar, casa, árvore ou gente ali, falhava | Medido na tela; em cima dele a mão sai da frente e fica só o cursor. 282 vistas, 0 falhas |
+| Molde vermelho "muito perto" sem nada perto | Cada lote contava como a caixa reta no mundo em volta do prédio girado, e o templo redondo ganhava quatro quinas | Forma de verdade, com meio metro entre prédios. 1.871 tentativas em ângulos sorteados: 0 recusas à toa (antes, 80 em 2.099) |
+| Aldeão em zigue-zague em rua inclinada | A rota vem em passos de 8 direções, e a reta entre dois pontos era recusada quando um deles caía na célula da beira, um pouco fora da faixa. Com mais de 60 moradores, quem começava a andar a mais de 60 m da câmera nem passava pelo alisamento | Pontos puxados pra dentro da faixa, duas passadas e um esticão, pra todos. Na vila dele, de 24 pra 3 trocas de lado por 100 m, com a mesma parte na grama (2%) |
+| Deslizada depois de rezar | Quem achava o lugar ocupado rezava até 5 m pro lado só no desenho; na saída, o desenho voltava deslizando enquanto a pessoa já andava. Templo, santuário (até 7,3 m/s de lado) e totem | A pessoa anda de verdade até o lugar vago |
+| "Livre 1" e o + do Reprodutor pedindo de outro ofício | A regra estava certa (só entra quem forma casal novo), mas o painel não dizia o motivo | O texto diz: já é par, luto, só parentes, na mão, com o Tutu, no ar |
+
+**Escolhas do Claude.** Segurar 0,4 s copia e 7 px já é arrastar (tabela do GPTÉCO). No campo dourado o arrasto passou a puxar o mapa, como em todo prédio. Q/E: toque curto 45°, segurar gira a 80° por segundo. Quintal entre prédios tortos ficou aberto, mas custa 9 vezes a rua, senão os aldeões cortavam por ele. Freio do reprodutor no automático: para abaixo de 10 min de comida e volta em 15.
+
+**Reprodutor em 30% na vila do Jean** (30 min, sem o jogador mexer em nada, com campos pra 120): de 135 a 191 moradores, contra 167 em 0%. Comida guardada de 10 pra 5,8 min, nenhum segundo de fome.
+
+**CPU com 300 moradores**, na nuvem: 4,1 ms por passo antes e depois; alisar todas as rotas custa 0,05 ms.
+
 ## Obra com o material que chegou (28 dez)
 
 Pedido do Jean, jogando: construtores parados na frente de uma casa sem material. Era a regra da 4A, em que a obra só começava com tudo entregue e o construtor ia na frente pra não perder tempo. [Regras novas](planejamento.md#obra-e-construtores-28-dez).

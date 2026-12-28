@@ -23,7 +23,7 @@ Aldeões 60%, casas, santuário, totem, armazéns e poço 70%, templo 85%, Tutu 
 |---|---|---|---|
 | ESC-02 | Novo jogo → câmera começa mais longe; aldeões, casas, templo e Tutu em proporção boa; zoom aproxima até ver o aldeão de perto e afasta até a vista larga sem engasgar | Não conferido | Medir FPS perto e longe na 1050 Ti |
 | ESC-03 | Aldeões andando e correndo (fuga, fogo) → passos batem com o chão, sem patinar nem deslizar; ir rezar anda normal, sem correr na rua; aldeão pegando fogo correndo → chamas e fumaça do tamanho do corpo, com rastro | Não conferido | Templo sem bônus próprio (Jean 21/12). Chamas em 60% (revisão do GPT) |
-| ESC-04 | Pegar aldeão parado e andando, de perto e de longe → pega fácil; clicar no telhado de uma casa com aldeão na frente copia a casa, não pega o aldeão | Não conferido | Caixa de pegar: largura de antes, altura do corpo |
+| ESC-04 | Pegar aldeão parado e andando, de perto e de longe → pega fácil; segurar no telhado de uma casa com aldeão na frente copia a casa, não pega o aldeão | Não conferido | Caixa de pegar: largura de antes, altura do corpo |
 | ESC-05 | Pegar, soltar e arremessar árvore e pedra → peso, voo e rolagem parecidos com antes; pedra grande continua pesada demais | Não conferido | Pedra pesa o mesmo de antes no tamanho novo |
 | ESC-06 | Construir casa, santuário, totem e armazém (girados também) → molde, lote, laje, andaime e corte da obra do tamanho do prédio; moradores entram pela porta | Não conferido | |
 | ESC-07 | Tutu: seguir a mão, pegar árvore e aldeão, entregar no depósito → anda com passada certa e não entra nos lotes | Não conferido | |
@@ -100,6 +100,9 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | OBR-27 | Armazém com toda a madeira e sem pedra → não anda; chegou metade da pedra, vai até a metade | Auto OK 28/12 (construtores_test) | |
 | OBR-28 | Demolir uma obra parada pela metade; salvar e abrir com ela assim → volta o que sobrou mais 75% do gasto; abre no mesmo ponto e termina | Auto OK 28/12 (construtores_test) | |
 | OBR-29 | Melhorar casa e armazém com pouco material → a reforma anda até onde dá, com gente morando e o armazém funcionando | Auto OK 28/12 (construtores_test) | |
+| OBR-30 | Casa, armazém ou obra: segurar parado uns 0,4 s → copia, com um brilho e um som curtos; mexer antes disso → arrasta o mapa; Esc ou alt-tab no meio → nada. Mural e Casa de Ofícios abrem no clique | Auto OK 28/12 (toque_test) | Sentir se 0,4 s está bom |
+| OBR-31 | Molde na mão: roda gira de 5 em 5°, segurar Q ou E gira liso, toque curto em Q ou E gira 45°. Sem girar, a frente vira pra rua sozinha. Campo também | Auto OK 28/12 (lote_girado_test) | Pedido do Jean de 28/12 |
+| OBR-32 | Prédio girado em qualquer ângulo, perto de templo, casa e rua inclinada → vermelho só quando encosta de verdade (menos de meio metro); toda porta com caminho até a praça; demolir e salvar funcionam igual | Auto OK 28/12 (lote_girado_test, 1.871 tentativas) | Os dois prints do Jean de 28/12 |
 
 ## Madeira e corte
 
@@ -153,6 +156,8 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | EST-32 | Estrada de ladrilho saindo da praça → a mesma pedra, sem emenda | Visual na nuvem 27/12 | |
 | EST-33 | Curva, T e ponta de ladrilho → o desenho casa e a beira é de pedras inteiras | Visual na nuvem 27/12 | |
 | EST-34 | Trocar terra por ladrilho → a beira de terra some e a de pedra aparece quando termina | Auto OK 27/12 (piso_test) | |
+| EST-35 | Passar a mão vazia em qualquer rua, de terra ou de ladrilho, pronta ou em obra → o pedaço perto da mão acende em dourado, só onde o clique puxaria estrada; na grama e com algo na mão, não | Auto OK 28/12 (brilho_da_rua_test); imagem da nuvem OK | |
+| EST-36 | Rua inclinada, em qualquer ângulo → quem passeia, reza ou carrega anda reto por ela, sem zigue-zague e sem cortar pela grama, de perto e de longe | Auto OK 28/12 (rua_torta_test) e na vila do Jean | Relato do Jean de 28/12 |
 
 ## Aldeões
 
@@ -206,6 +211,7 @@ Só desenho: tempo, custo e rota não mudam. Suíte `gestos_test`.
 | GES-17 | Lenhador em várias árvores → a lâmina encosta na casca, sem parar no ar nem atravessar o tronco | Auto OK 28/12 (gestos_test) | Ver na tela |
 | GES-18 | Recado da Árvore dos Desejos → quem leva pendura com as duas mãos no alto | Não conferido | |
 | GES-19 | Pedreira com 4 pedreiros → picareta de frente, talhadeira com martelo e a pausa do suor; nada entra na rocha e o pó sai na batida | Auto OK 28/12 (gestos_test) | Ver na tela |
+| GES-20 | Vários rezando no templo, no santuário e no totem → quem chega depois anda até um lugar vago; ao acabar, levanta e sai andando de onde está, sem deslizar pro lado | Auto OK 28/12 (gestos_test, caso reza) | Relato do Jean de 28/12 |
 
 ## Mão, árvores e pedras
 
@@ -296,6 +302,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARV-26 | Do bem pro mal → passa pelo meio-termo, e as flores do mal já nascem em cobre | Auto OK 25/12 (desejos_test), visual na nuvem | |
 | ARV-27 | Árvore do mal: atender um desejo → a copa acende em brasa e sobem fagulhas; ignorar → fica cinza e sem flores. Dá pra distinguir em cada estágio, de dia e de noite | Auto OK 25/12 (desejos_test), visual na nuvem | |
 | ARV-28 | Medalhão da árvore indo pro bem ou pro mal → o sol (ou a lua) vai tomando o disco aos poucos e só fica inteiro em 100%. Em +75% ainda sobra lua embaixo à direita, em -75% ainda sobra sol à esquerda | Auto OK 26/12 (desejos_test), visual na nuvem | |
+| ARV-29 | Ícone de um desejo, de cima, de lado e com a câmera baixa, com céu, mar, casa, árvore ou gente atrás → a dica abre sempre que a ponta do cursor está nele, a mão sai da frente, e o clique ali só arrasta o mapa | Auto OK 28/12 (desejos_test, 282 vistas) | Relato do Jean de 28/12 |
 
 ## Praça redonda (partida nova, 26/12)
 
@@ -366,7 +373,7 @@ Cada um foi reproduzido antes de corrigir.
 | CUR-05 | Alt-tab, sair da janela e voltar, começo da ilha com a semente → sempre tem mão ou cursor na tela | Não conferido | Foco e janela: Auto OK (ponteiro_test) |
 | CUR-06 | Opções → Jogo → "Mostrar a setinha do mouse" → a setinha do sistema volta e fica sempre; desligar → volta ao normal; continua valendo ao reabrir | Auto OK 27/12 (ponteiro_test) | |
 | CUR-07 | Passar a mão por cima da árvore da praça, de árvore, casa, armazém, obra, pedra e Tutu, de cima e de lado → só a mão, sem a mãozinha dourada junto e sem piscar | Auto OK 28/12 (ponteiro_test) | Se a mão sair pela borda da tela ou ficar atrás das caixas do alto, a mãozinha volta |
-| CUR-08 | Mouse em cima do ícone de um desejo na Árvore, de cima e de lado → a mãozinha dourada aparece ali; saiu do ícone, só a mão | Auto OK 28/12 (ponteiro_test) | A dica ainda não abre com céu, mar, árvore, pedra ou gente atrás do ícone (backlog) |
+| CUR-08 | Mouse em cima do ícone de um desejo na Árvore, de cima e de lado → a mãozinha dourada aparece ali; saiu do ícone, só a mão | Auto OK 28/12 (ponteiro_test) | Junto com ARV-29 |
 
 ## Mata, mudas e frutas (27/12)
 
@@ -487,7 +494,7 @@ Desde a 4A (23/12) só agricultor ceifa o dourado, leva o trigo ao celeiro e pla
 | CMP-27 | Soltar 5 agricultores no mesmo campo, com outro campo pedindo gente → 3 ficam e 2 vão pro outro. Com 8, ficam 4 em cada | Auto OK 25/12 (plantio_test) | |
 | CMP-28 | Mouse no campo → "Trabalhadores 0/4 • Alimenta ≈10" | Auto OK 25/12 (campo_test) | |
 | CMP-29 | Segurar o clique num campo dourado → o trigo voa pra mão, uns 15 s por campo | Auto OK 25/12 (colheita_mao_test) | Ver espigas voando e o feixe crescendo na palma |
-| CMP-30 | Clique curto no dourado copia; arrastar copia; campo verde e restolho como antes | Auto OK 25/12 (colheita_mao_test) |  |
+| CMP-30 | Clique curto no dourado copia; arrastar puxa o mapa; campo verde e restolho como os outros prédios (segurar copia) | Auto OK 28/12 (colheita_mao_test, toque_test) | O arrasto copiava até 28/12 |
 | CMP-31 | Parar no meio, continuar no mesmo campo e em outro → soma até 35 e para | Auto OK 25/12 (colheita_mao_test) |  |
 | CMP-32 | Soltar no celeiro, inclusive clicando no telhado → guarda; quase cheio, o resto fica na mão | Auto OK 25/12 (colheita_mao_test) |  |
 | CMP-33 | Soltar no chão → pilha de feixes; agricultores buscam e levam ao celeiro | Auto OK 25/12 (colheita_mao_test) | Comparar o tamanho com as pilhas de madeira e pedra |
@@ -580,6 +587,7 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | OFI-22 | Vila com um ou dois pedreiros → os livres param de buscar pedra; obra pedindo pedra que não há → eles ajudam | Auto OK 26/12 (oficios_test) | |
 | OFI-23 | Aura do pedreiro (aba Ofícios aberta ou ele na mão) → hexágono cinza, legível na grama e na praça | Imagem da nuvem OK | Conferir na tela |
 | OFI-24 | Partida nova → 12 pedras na ilha, umas perto de cada lado da vila | Auto OK 26/12 (pedra_test) | |
+| OFI-25 | Mural, Casa de Ofícios, dicas e Livro → Mineiro no lugar de Pedreiro; o prédio segue Pedreira | Textos trocados 28/12 | Pedido do Jean |
 
 ## Idade, sexo e moradia (Fase 4 · 4B, 23/12)
 
@@ -716,19 +724,21 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ESS-10 | Demolir a Casa com o painel aberto → fecha; dá pra erguer outra sem pagar Essência | Auto OK 26/12 (essencia_test) | |
 | ESS-11 | Salvar e abrir → mesma Essência, marcos e conhecimento; nada paga de novo | Auto OK 26/12 (essencia_test) | |
 | ESS-13 | Chegar a 100 moradores com a Casa de Ofícios de pé → recado, e o painel ganha a aba Automático, desligada, com a proporção de agora | Auto OK 26/12 (essencia_test) | |
-| ESS-14 | Mudar as proporções e ligar → em menos de um minuto os livres viram o que falta; quem já tinha ofício continua; reprodutor não muda | Auto OK 26/12 (essencia_test) | Sentir se a vila se ajeita bem |
+| ESS-14 | Mudar as proporções e ligar → em menos de um minuto os livres viram o que falta; quem já tinha ofício continua | Auto OK 28/12 (essencia_test) | Sentir se a vila se ajeita bem |
 | ESS-15 | Com ele ligado, uma criança cresce → assume o ofício que mais falta. Demolir a Casa → para; refazer → volta com a mesma proporção | Auto OK 26/12 (essencia_test) | |
 | ESS-16 | Aprender a Pedreira no Livro (30 de Essência), construir (20 madeiras) e soltar 5 aldeões nela → entram pela frente e 4 cortam nos postos do desenho, com pó e lascas, o quinto vai pras pedras soltas; a dica conta quantos | Auto OK 28/12 (pedreira_test); imagens da nuvem OK | Olhar de perto e de noite |
 | ESS-17 | Ilha sem pedra solta → os pedreiros vão sozinhos pra Pedreira, a pedra chega devagar (uns 20 por dia com 4) e nunca acaba; de noite param; armazém cheio, param e ajudam nas obras | Auto OK 28/12 (pedreira_test) | Sentir o ritmo |
 | ESS-18 | Demolir a Pedreira com gente trabalhando → entregam o que levavam e seguem pedreiros. Salvar e abrir → cada um segue no posto dele, com o bloco pela metade | Auto OK 28/12 (pedreira_test) | |
 | ESS-19 | Celeiros colados dos dois lados da Pedreira → as quatro vagas continuam ocupadas | Auto OK 28/12 (pedreira_test) | |
 | ESS-20 | Rodando pelo Godot, abrir o Livro e clicar em "Teste · encher Essência" → dá pra aprender tudo; nenhum marco fica marcado por isso. No jogo exportado como versão final o botão não aparece | Auto OK 28/12 (essencia_test) | |
+| ESS-21 | Casa de Ofícios com livre sobrando e o + do Reprodutor pedindo de outro ofício → o texto diz por que aquele livre não serve (já é par, luto, só parentes, na mão, com o Tutu, no ar) | Auto OK 28/12 (essencia_test) | |
+| ESS-22 | Automático: Reprodutor começa em 0%; subindo, só vira quem forma casal novo, e com menos de 10 min de comida nenhum novo até voltar a 15 | Auto OK 28/12 (essencia_test) | Na vila do Jean, 30% por 30 min: ninguém passou fome |
 
 ## Armazém nível 2 (28/12)
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| ARZ-01 | Armazém sem ter aprendido → não aparece Melhorar. Aprender no Livro (15 de Essência) → com a mão parada nele aparece o botão, e o painel diz 250 e 150 por 20 madeiras e 8 pedras | Auto OK 28/12 (melhoria_armazem_test); imagem da nuvem OK | |
+| ARZ-01 | Armazém sem ter aprendido → não aparece Melhorar. Aprender no Livro (15 de Essência) → com um clique curto nele aparece o botão, e o painel diz 250 e 150 por 20 madeiras e 8 pedras | Auto OK 28/12 (melhoria_armazem_test); imagem da nuvem OK | |
 | ARZ-02 | Durante a obra → andaime em volta das paredes, e aldeões e Tutu seguem trazendo e tirando material | Auto OK 28/12 (melhoria_armazem_test); imagem da nuvem OK | Ver em movimento |
 | ARZ-03 | Soltar pilha, árvore ou pedra com a mão no armazém em obra → entra no estoque | Auto OK 28/12 (melhoria_armazem_test, com pilha) | |
 | ARZ-04 | Pronto → modelo novo, a dica diz Armazém nível 2 com /250 e /150, e o estoque de antes continua lá | Auto OK 28/12 (melhoria_armazem_test); imagem da nuvem OK | |
@@ -758,7 +768,8 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 |---|---|---|---|
 | ANI-01 | Clicar no mural → a aba Vila mostra Felicidade e Medo em %; parar o mouse em cada um explica | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
 | ANI-14 | Casa popular e casa confortável → uma página cada no Livro, 15 de Essência; sem nenhuma, a casa não mostra Melhorar; com uma, o painel só mostra ela | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
-| ANI-02 | Com um caminho aprendido, parar a mão numa casa comum → aparece Melhorar em cima dela e dá tempo de chegar nele; com algo na mão não aparece | Auto OK 28/12 (animo_test); imagem da nuvem OK | Sentir se atrapalha pra copiar a casa |
+| ANI-02 | Com um caminho aprendido, clique curto numa casa comum → aparece Melhorar em cima dela; passar a mão por cima não mostra nada; clicar fora ou Esc some com ele | Auto OK 28/12 (toque_test, animo_test) | Trocou de passar a mão pra clicar em 28/12 |
+| ANI-15 | No painel do Melhorar, marcar "Não perguntar novamente" → da próxima, o botão já faz a mesma melhoria. Com os dois caminhos da casa aprendidos, a casa volta a perguntar. Desligar em Opções → volta a perguntar | Auto OK 28/12 (toque_test) | |
 | ANI-03 | Com os dois aprendidos, clicar em Melhorar → popular (8 vagas, −10) e confortável (5 vagas, +15) com o custo; escolher começa a obra com a família dentro | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
 | ANI-04 | Mão em cima da casa em reforma → a placa mostra o material e depois "Virando casa popular", com a barra | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
 | ANI-13 | Casa em reforma → postes de madeira nos cantos e nos fundos, sem tapar a porta; o clique e o martelo pegam a casa igual; some quando fica pronta ou é demolida e volta ao abrir o save | Auto OK 28/12 (animo_test); imagem da nuvem OK | |

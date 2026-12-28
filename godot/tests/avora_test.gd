@@ -903,6 +903,9 @@ func testar_obras(vila) -> bool:
 				var q = c.cidade(u,v)
 				ponto = camera.unproject_position(vila.solo_em(Vector3(q.x,0,q.y)))
 				mover(vila,ponto)
+				# Longe dos outros: o teste gira o molde no lugar, e a quina não pode encostar neles.
+				if c.obras.any(func(o): return Vector2(o.alvo.x, o.alvo.z).distance_to(q) < 8.0):
+					continue
 				if c.molde.visible and c.validar_predio(vila.terreno()):
 					achou = true
 					break
