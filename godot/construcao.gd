@@ -2782,13 +2782,16 @@ func coberto(obra: Dictionary) -> float:
 
 # Dá pra trabalhar agora no prédio (ou na reforma) com o que está no canteiro.
 func tem_servico(obra: Dictionary) -> bool:
-	return coberto(obra) - obra.feito > 0.001
+	return obra.feito < coberto(obra)
 
 func trabalhar(obra: Dictionary, dt: float, restaurando := false) -> void:
 	# A estrada anda por trecho (trabalhar_trecho).
 	if obra.tipo == "Estrada" or (not restaurando and not tem_servico(obra)):
 		return
-	obra.feito = obra.feito + dt if restaurando else minf(obra.feito + dt, coberto(obra))
+	obra.feito += dt
+	# Fecha sem sobra de arredondamento: a um fio do fim do material ninguém mais teria serviço nela.
+	if not restaurando and coberto(obra) - obra.feito < 0.001:
+		obra.feito = coberto(obra)
 	if not obra.has("reforma"):
 		obra.canteiro.avancar(fichas[obra.tipo], obra.feito / obra.total)
 	conferir(obra, restaurando)

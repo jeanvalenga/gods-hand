@@ -8,10 +8,17 @@ var feitos := {}
 var casos := {trabalha = 0, parado = 0, carrega = 0, a_caminho = 0, sem_obra = 0}
 var pior_parado := {}
 
+# Os casais do começo vêm antes dos outros ofícios. Na ordem de animo_sim, o segundo campo ficar pronto uns segundos antes ou
+# depois decide se sobra gente pro terceiro casal, e a vitória pula entre 46 e 58 min só por isso.
+func administrar(v, pop: int) -> void:
+	if v.tempo >= 60 and v.tempo < 600:
+		designar(v, "reprodutor", roundi((pop - v.familias.contar().criancas) / REP))
+	super(v, pop)
+
 func medir_obras(v) -> void:
 	super(v)
 	if not duracoes.has("obras"):
-		duracoes.merge({obras = {}, construtor = casos, pela_metade = 0, abertas = 0, trocas = 0, paradas_longas = 0})
+		duracoes.merge({obras = {}, construtor = casos, pela_metade = 0, abertas = 0, paradas_longas = 0})
 	if v.rotinas.noite:
 		return
 	var predios: Array = v.construcao.obras.filter(func(o): return o.tipo != "Estrada" and not v.rotinas.esperando_sair(o))
