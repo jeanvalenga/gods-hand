@@ -17,7 +17,7 @@ Ordem definida pelo Jean em 18 dez e revista no mesmo dia, depois de ele analisa
    - Manter repouso com dedos independentes, pulso inclinado e preparação da pegada. Para pedras, estimar o peso pelo volume da caixa local multiplicado pelo fator de escala de volume. Limite experimental de 12 m³ de caixa. Acima disso, avisar e impedir a pegada. A coleta dos aldeões continua igual.
    - Conferir as pegadas do terreno e da bola de fogo e a flexão dos membros do Tutu no jogo.
 4. **Retomar a Alpha 0.1** pelo [backlog](backlog.md), a partir da checklist e da 2.2.
-5. **Renovação visual geral com o Higgsfield,** no futuro, quando o Jean tiver acesso.
+5. **Renovação visual geral com o Higgsfield,** no futuro, quando o Jean tiver acesso. Ver a [revisão de arte das construções](#revisão-de-arte-das-construções-com-o-higgsfield).
 
 ### Renderização
 
@@ -348,6 +348,15 @@ Aprovada pelo Jean com o GPTÉCO, que desenhou o prédio. Só ajuda, não castig
 - **Dica:** vagas ocupadas e quantas crianças de perto esperam. Nada além disso.
 - **Fora:** criança crescendo mais rápido, mãe rendendo menos sem creche, "famílias beneficiadas" na dica, dez gestos diferentes (são quatro: palmas, dançar, pular e apontar).
 - Números no [histórico](historico.md#creche-28-dez).
+
+#### Revisão de arte das construções, com o Higgsfield
+
+Anotado em 28 dez, pra quando o Higgsfield vier. **O redesenho ainda não foi aprovado, e nada muda agora.**
+
+- **Por quê:** o Jean achou a creche "meio deslocada" no mundo de fantasia, e GPTÉCO e Claude concordaram. A casa combina com as vizinhas; o pátio, com cores vivas e lisas, parece uma escolinha de hoje.
+- **Ordem:** primeiro um guia de estilo com umas 5 referências. Depois, a revisão de todas as construções juntas, inclusive as já aprovadas, com a creche na frente da fila.
+- **Ideias pra creche, do GPTÉCO e do Claude:** cerca baixa de pedra com trepadeiras e flores; pilares de madeira trabalhada e arcos de pedra; telhado de barro levemente irregular; cata-vento de madeira, bronze e tecido envelhecido; bandeirinhas menos saturadas; chão de mosaico de pedra, como o medalhão da praça; brinquedos de madeira e tecido, talvez um Tutu no lugar do cavalo.
+- **Sem pergolado:** a vila é vista de cima, e ele taparia as crianças brincando.
 
 ### Estrada de terra e de ladrilho (27 dez)
 
