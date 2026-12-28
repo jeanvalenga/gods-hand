@@ -33,12 +33,15 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 Aprovada pelo Jean em 23 dez, vale pra Claude e GPT. Todo modelo novo (ou refeito) só sobe na main **depois de comparado de perto com os vizinhos dele na cena**, mesmo quando entra no meio de uma rodada de mecânica.
 
 1. Antes de modelar, olhar como os vizinhos são feitos (textura, espessura das peças, fiadas de pedra, telhas, escala) e usar os mesmos materiais. Os do `poco.glb` (pedra, madeira, telha, reboco) dá pra pegar em código, sem textura nova: ver `godot/marco.gd`.
-2. Fotografar dentro da ilha com um vizinho no quadro: de perto, na distância normal de jogo, por trás e de lado, e de noite. Na nuvem dá com `xvfb-run` e `--rendering-driver opengl3`.
-3. Olhar as imagens. Peça lisa sem textura, faceta aparente, símbolo que some, tamanho ou cor fora do conjunto: refazer antes de mostrar ao Jean. Nada de subir o primeiro jeito que funcionou.
+2. Prédio desenhado pelo GPTÉCO chega em GLB e entra pelo `ferramentas/construcoes/trazer.py`, sem redesenhar.
+3. Fotografar dentro da ilha com um vizinho no quadro: de perto, na distância normal de jogo, por trás e de lado, e de noite. Na nuvem dá com `xvfb-run` e `--rendering-driver opengl3`.
+4. Olhar as imagens. Peça lisa sem textura, faceta aparente, símbolo que some, tamanho ou cor fora do conjunto: refazer antes de mostrar ao Jean. Nada de subir o primeiro jeito que funcionou.
 
 ## Onde paramos
 
 **Revisão do GPTÉCO em dia até a 5e6aa7a** (27 dez, sem 🔴; os 🟡 abertos em [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento)). **`smoothstep` em sombreador: sempre do menor pro maior; pra cair, `1.0 - smoothstep(menor, maior, x)`** (invertido não tem resultado definido entre placas).
+
+**Construções do GPTÉCO (28 dez, pelo Claude, sem revisão separada, save igual; no branch `construcoes-gpteco`, esperando o ok do Jean)** · O desenho das construções é dele: forma, cor e proporção não se mexem aqui, e mudança vira pergunta pra ele. Entra pelo `ferramentas/construcoes/trazer.py` (GLB da arte → `godot/modelos/construcoes/`, só malha e nós; **os materiais são os do `poco.glb`**) e se usa por `construcoes_modelo.gd`: `criar(nome)` e `vestir_casa(casa, nivel)` (`""`, `popular`, `confortavel`), que troca só o desenho. **Quem trocar o modelo de uma casa de pé zera `vila._solidos_chave`**, senão a colisão fica com a forma antiga. Janela acesa é o nó `Vidro` do modelo, com cor por vértice e quatro jeitos de acender (`ceu.gd`); **`MultiMesh` com dado por cópia e cor por vértice precisa de `use_colors` ligado e cópia branca**, senão a cor zera no Compatibility. Pano e flor balançam no `vento.gdshader` (peso em UV.x). As casas têm uma malha de longe dentro da própria malha (a partir de uns 38 m). **No jogo, só a Casa de Ofícios trocou** (`oficina_modelo.gd`, luz da forja em `Luzes`, só com o prédio pronto). Casa popular e confortável esperam a rodada delas (branch `felicidade-medo`) e a pedreira a dela (branch `pedreira`), com postos, rota, grua e golpe em `pedreira_modelo.gd`. Suíte `modelos_test` (aceita nomes de casos); MOD-01 a 07 na [bateria](testes/bateria-jogando.md); [peso](historico.md#construções-do-gptéco-28-dez).
 
 **Rodada da família (27 dez, pelo Claude, sem revisão separada; na main com o ok do Jean; revisada pelo GPTÉCO, com os dois achados corrigidos (falta ele conferir a correção); falta o Jean jogar)** · [Regras](planejamento.md#rodada-da-família-27-dez) e [simulação](historico.md#rodada-da-família-27-dez). Casa de 5 vagas por 10 madeiras (`catalogo.gd`), `familias.INFANCIA` 1200, `ADULTOS_POR_REPRODUTOR` 3, `essencia.CASAS` 8. **Tempo que depende de alguém ser adulto sai de `INFANCIA`** (`velhice.IDADE_DO_REFUGIADO` também), nas suítes inclusive. **Um casal com reprodutor por casa:** `familias.dividir_casais`, uma mudança por conferência, só de dia, conferindo as vagas das duas casas com a cama guardada das grávidas; `mudar_alguem` troca a criança longe dos pais por um avulso da casa deles. Sem isso, com 5 camas, dois casais dividiam a casa e irmãos pequenos passavam uns 30% do tempo separados. **Suíte que conta cama** fixa `fichas["Casa"].vagas`. **Pilha de trigo que recebe outra** passa por `madeira.misturar`: entrou trigo, sai a marca de fruta. Save na mesma versão. CAS-24 a 28, MAT-15, MAT-16 e VEL-13 na [bateria](testes/bateria-jogando.md).
 
@@ -286,6 +289,7 @@ godot --headless --path godot --script res://tests/familias_test.gd
 godot --headless --path godot --script res://tests/casais_test.gd
 godot --headless --path godot --script res://tests/alinhamento_test.gd
 godot --headless --path godot --script res://tests/demolicao_test.gd
+godot --headless --path godot --script res://tests/modelos_test.gd
 godot --headless --path godot --script res://tests/calcamento_test.gd
 godot --headless --path godot --script res://tests/recanto_test.gd
 godot --headless --path godot --script res://tests/salvar_test.gd

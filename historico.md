@@ -2,6 +2,21 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Construções do GPTÉCO (28 dez)
+
+Triângulos desenhados (vista e sombra) numa cidade de 60 casas com a Casa de Ofícios e a pedreira, na nuvem. "Hoje" é a main; "sem malha de longe" é a mistura das três casas com o desenho inteiro em toda distância. As chamadas de desenho são as mesmas nas três colunas. FPS em placa de vídeo não medido.
+
+| Câmera | Hoje | Sem malha de longe | Como ficou |
+|---|---:|---:|---:|
+| Perto | 965 mil | 1.129 mil | 837 mil |
+| Média | 1.164 mil | 1.394 mil | 985 mil |
+| Longe | 1.007 mil | 1.270 mil | 802 mil |
+| Alto | 471 mil | 602 mil | 369 mil |
+
+Uma casa: 7.918 (popular) e 7.684 (confortável) triângulos de perto, 1.994 e 1.928 de longe. Casa de Ofícios 7.388 e pedreira 7.352, sem malha de longe (uma por cidade).
+
+Ficaram diferentes do desenho: os cremes um pouco mais escuros (estouravam em branco no sol da ilha), a fumaça da chaminé da confortável (o jogo não tem dia frio), e as faíscas e o fole da forja (ninguém trabalha ali, e não se vê na distância de jogo).
+
 ## Rodada da família (27 dez)
 
 Regras no [planejamento](planejamento.md#rodada-da-família-27-dez). Jogador automático, partida nova, 9 sementes, 90 min. "Só os números" é sem a regra de um casal por casa.
