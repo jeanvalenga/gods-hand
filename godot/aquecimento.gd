@@ -79,6 +79,7 @@ func montar(vila: Node3D) -> void:
 	nuvem.scale = Vector3.ONE * 0.01
 	add_child(nuvem)
 	vila.Aparencia.preparar_corpos()
+	vila.Aparencia.Gestos.preparar()
 	# A árvore entra inteira e pequenina: folhas, flores da festa, fagulhas, chamas e medalhas de uma vez.
 	var arvore: Node3D = preload("res://arvore_desejos.gd").criar()
 	preload("res://arvore_eclipse.gd").vestir(arvore)

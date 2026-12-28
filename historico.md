@@ -32,6 +32,26 @@ Pôr 4 pedreiros na Pedreira assim que dá pra aprender (19 min, uns 25 moradore
 Peso: 5.216 triângulos (o inicial tem 2.226), sem malha de longe, porque são poucos por cidade.
 
 A revisão do save à parte não achou nada grave. Dois detalhes corrigidos com teste: a mão media o telhado antigo depois da melhoria, e a segunda pilha afundava junto ao demolir.
+## Gestos dos aldeões (28 dez)
+
+Pedido do Jean: "os npc só tem 1 animação pra tudo, que é bater palma". Parte 1: obra (5), árvore (3), pedra (3) e o pilão da estrada. Parte 2: campo (4), fruta (2), pilha (2), reza (2), tempo livre (4), o recado da árvore e três jeitos de carregar (parado, andando e correndo) e a Pedreira (3). Na main em 28 dez, com o ok dele.
+
+300 aldeões na nuvem, sem placa, contra a main 41a219e. "Misturados": árvore, pedra, reza, parados no passeio e andando com 4 madeiras. Tempos: o menor de cinco medidas.
+
+| | Main | Gestos |
+|---|---:|---:|
+| Misturados, perto: chamadas de desenho | 5.261 | 4.780 |
+| Misturados, perto: triângulos | 1,63 mi | 1,64 mi |
+| Misturados, perto: rotina, por passo | 5,9 ms | 6,3 ms |
+| Misturados, longe: chamadas de desenho | 1.044 | 679 |
+| Misturados, longe: rotina, por passo | 1,5 ms | 2,0 ms |
+| Misturados, longe: lote, por passo | 0,9 ms | 1,2 ms |
+| Todos cortando ou quebrando, perto: chamadas de desenho | 4.446 | 4.737 |
+
+- **De perto a parte 1 tinha custado 1.021 chamadas a mais** (4.441 → 5.462). Caiu porque a ferramenta só faz sombra até 16 m e a carga virou uma malha só (eram até 4).
+- **Simulação igual:** `equilibrio_test` nas sementes 17 e 42 dá a mesma saída da main, linha por linha.
+- **Trocado em relação à lista:** a tábua no ombro virou tábua erguida com as duas mãos, porque quem constrói fica parado no posto.
+- **De cima, a copa tapa o lenhador**, e o trigo alto tapa quem amarra o feixe. Aparece de lado.
 
 ## Felicidade, medo e as duas casas (28 dez)
 

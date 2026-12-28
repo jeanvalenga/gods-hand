@@ -22,6 +22,7 @@ extends RefCounted
 const Catalogo = preload("res://catalogo.gd")
 const Ciclo = preload("res://ciclo.gd")
 const Oficios = preload("res://oficios.gd")
+const Gestos = preload("res://gestos.gd")
 const TIPO := "Campo"
 # PREPARO: ceifado, só restolho, esperando preparo e semeadura.
 enum {BROTO, VERDE, DOURADO, PREPARO}
@@ -476,7 +477,7 @@ func comecar(m) -> void:
 	m.estado = "lavrar"
 	var frente := Vector2(0, -1 if c.estagio == DOURADO else 1).rotated(-c.giro)
 	m.direcao_final = atan2(frente.x, frente.y)
-	m.animar("Man_Clapping")
+	Gestos.trabalhar(m, 0.0, v.rotinas.folego(m))
 
 # Um passo de quem está no campo: leva uma carga pronta, acompanha a beira ou trabalha.
 func lavrar(m, dt: float) -> void:
@@ -496,6 +497,7 @@ func lavrar(m, dt: float) -> void:
 			else:
 				m.esperar()
 		else:
+			Gestos.trabalhar(m, dt, r.folego(m))
 			trabalhar(c, dt * r.folego(m))
 		return
 	# Carga completa, ou o resto da safra quando já não há o que ceifar.
@@ -510,6 +512,7 @@ func lavrar(m, dt: float) -> void:
 		m.posto_no_campo = r.plano(alvo)
 		if r.plano(m.corpo.position).distance_to(m.posto_no_campo) > 1.0 and r.ir(m, alvo, "lavoura"):
 			return
+	Gestos.trabalhar(m, dt, r.folego(m))
 	trabalhar(c, dt * r.folego(m))
 
 func trabalhar(c: Campo, dt: float) -> void:

@@ -77,7 +77,10 @@ func testar_malhas() -> void:
 		var clipe := player.get_animation(nome)
 		trilhas = maxi(trilhas, clipe.get_track_count())
 		for i in clipe.get_track_count():
-			sobra = sobra or clipe.track_get_path(i).get_concatenated_subnames().get_slice(".", 0) in Aparencia.SEM_USO
+			var osso := clipe.track_get_path(i).get_concatenated_subnames()
+			# Nos gestos do trabalho, um osso da mão que o corpo não usa é a ferramenta (gestos.gd).
+			if not (Aparencia.Gestos.GESTOS.has(nome) and osso == Aparencia.Gestos.osso_da_ferramenta(nome)):
+				sobra = sobra or osso.get_slice(".", 0) in Aparencia.SEM_USO
 	conferir(not sobra and trilhas >= 18, "Clipes sem as trilhas dos dedos (%d por clipe)" % trilhas)
 	modelo.free()
 	casos += 1

@@ -403,7 +403,7 @@ func acompanhar_mensageiro(dt: float) -> void:
 		m.tempo = maxf(m.tempo, PENDURANDO + 2.0)
 		var rumo: Vector2 = v.rotinas.plano(m.corpo.position).direction_to(v.rotinas.plano(no.position))
 		m.corpo.rotation.y = atan2(rumo.x, rumo.y)
-		m.animar("Man_Clapping")
+		m.animar("Pendurar")
 		return
 	# Ganhou um ofício no caminho: vai trabalhar já.
 	elif prazo > 0.0 and m.oficio == oficio_dele and m.estado in ["passear", "passeio_pausa"]:

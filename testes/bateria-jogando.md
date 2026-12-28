@@ -175,6 +175,32 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | ALD-14 | Arremessar um aldeão forte morro acima, contra encosta íngreme, e olhar de lado → no voo não atravessa o morro; deitado, o corpo inclina com a encosta e cabeça, tronco e pés ficam por cima do chão; levanta em pé, em cima da superfície. Repetir com árvore e pedra na mesma encosta → nada entra no chão | Não conferido | P#23 |
 | ALD-21 | Lenhadores passeando longe e o armazém com vaga → vão primeiro nas árvores perto do armazém, não na que está do lado deles; pedra igual | Auto OK 25/12 (armazens_test) | Ver na vila grande |
 
+## Gestos dos aldeões (28/12)
+
+Só desenho: tempo, custo e rota não mudam. Suíte `gestos_test`.
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| GES-01 | Obra com 3 construtores, câmera perto → martelo de joelhos, martelo em pé, serrote, tábua erguida e conferindo a obra; cada um num gesto e trocando de vez em quando | Não conferido | |
+| GES-02 | Lenhador na árvore → machado de lado, machado de cima e, às vezes, a pausa pra enxugar a testa; árvore caída no chão → machado de cima | Não conferido | De cima a copa tapa: olhar de lado |
+| GES-03 | Pedreiro na pedra solta → picareta, marreta dando a volta e alavanca | Não conferido | |
+| GES-04 | Estrada em obra → martelo de joelhos, pilão socando o chão e conferir | Não conferido | |
+| GES-05 | Pegar, assustar e pôr fogo em quem trabalha; deixar o serviço acabar → a ferramenta some na hora, junto com a tábua ou o cavalete do chão | Auto OK 28/12 (gestos_test) | Ver na tela |
+| GES-06 | Afastar e aproximar a câmera de uma obra em vila com mais de 60 → o gesto e a ferramenta continuam iguais na troca, uns 40 m | Não conferido | |
+| GES-07 | Pausa, 1×, 2× e 3× → os gestos param e aceleram junto | Não conferido | |
+| GES-08 | Salvar com alguém cortando e carregar → volta com o machado na mão | Auto OK 28/12 (gestos_test) | |
+| GES-09 | Mulher de vestido e homem → braço, mão e ferramenta certos, sem a mão soltar do cabo | Não conferido | |
+| GES-10 | Campo dourado com 4 agricultores → foice e amarrar o feixe; depois do corte, enxada e semear | Não conferido | |
+| GES-11 | Livre na árvore de fruta → apanha e põe no cesto; qualquer um numa pilha do chão → abaixa e cata | Não conferido | |
+| GES-12 | Vários rezando no templo → de joelhos ou de braços pro céu, lado a lado e não um dentro do outro; criança não reza | Não conferido | |
+| GES-13 | Levar madeira, pedra, trigo e fruta → no ombro, no colo ou nas costas, com as mãos na carga andando, parado e correndo | Não conferido | |
+| GES-14 | Cortar com carga já feita → a carga fica no chão do lado dele e sobe quando ele anda | Não conferido | Em ladeira ela pode afundar ou flutuar um pouco |
+| GES-15 | Passeio de dia → param pra conversar de frente um pro outro, sentam, se espreguiçam e acenam; perto do Tutu, acenam pra ele | Não conferido | |
+| GES-16 | Medo alto e a mão em cima de quem trabalha → o golpe quase para, ele se encolhe com a ferramenta na mão; tirou a mão, volta a bater | Auto OK 28/12 (gestos_test) | Ver na tela |
+| GES-17 | Lenhador em várias árvores → a lâmina encosta na casca, sem parar no ar nem atravessar o tronco | Auto OK 28/12 (gestos_test) | Ver na tela |
+| GES-18 | Recado da Árvore dos Desejos → quem leva pendura com as duas mãos no alto | Não conferido | |
+| GES-19 | Pedreira com 4 pedreiros → picareta de frente, talhadeira com martelo e a pausa do suor; nada entra na rocha e o pó sai na batida | Auto OK 28/12 (gestos_test) | Ver na tela |
+
 ## Mão, árvores e pedras
 
 Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de madeira entra com o par de pedra.

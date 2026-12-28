@@ -5,6 +5,7 @@ const Oficios = preload("res://oficios.gd")
 const Sono = preload("res://sono.gd")
 const Velhice = preload("res://velhice.gd")
 const HUD = preload("res://hud.gd")
+const Gestos = preload("res://gestos.gd")
 
 class Morador:
 	var corpo: Node3D
@@ -153,7 +154,6 @@ class Morador:
 	var restante_visual := 0.0
 	var pose_visual := Transform3D.IDENTITY
 	var destino_visual := Transform3D.IDENTITY
-	const PACOTE_LOCAL := Vector3(0, 3, -1)
 	var estilo: int
 	var cores: int
 	# R6 · Movimento natural: quanto a curva à frente pede de giro (a cabeça e o tronco antecipam),
@@ -166,19 +166,50 @@ class Morador:
 	var chamas: Node3D
 	var para_agua := false
 
+	# Gestos do trabalho (gestos.gd): o que ele tem na mão e quanto falta pra trocar de gesto. Só desenho.
+	var ferramenta: BoneAttachment3D
+	var armado := false
+	var gesto_resta := 0.0
+	var sombra := true
+	# O que leva e como (ombro, colo ou costas).
+	var carregando := false
+	var jeito := ""
+	var leva_tipo := ""
+	var leva_itens := 0
+	# O desenho fora do lugar: virado pra quem conversa com ele ou mais perto do tronco. A simulação não vê nada disto.
+	var figura: Node3D
+	var fora_do_lugar := false
+	var giro_visual := 0.0
+	var giro_alvo := 0.0
+	var avanco := 0.0
+	var avanco_alvo := 0.0
+	var lado := 0.0
+	var lado_alvo := 0.0
+	var lugar_da_reza := 0
+	var onde_reza := Vector3.ZERO
+	var conversa_com: Morador
+	var golpe_antes := 0.0
+	var desvio := Transform3D.IDENTITY
+
 	func animar(nome: String, ritmo := 1.0) -> void:
+		var andando := nome in ["Man_Walk", "Man_Run"]
+		if carregando:
+			nome = Gestos.COM_CARGA[jeito].get(nome, nome)
 		player.speed_scale = ritmo
 		if player.current_animation != nome and player.has_animation(nome):
+			var devagar: bool = Gestos.GESTOS.get(nome, {}).has("baixo") or Gestos.GESTOS.get(player.current_animation, {}).has("baixo")
+			Gestos.equipar(self, nome)
 			# Desempenho (20 dez): a animação é um recurso compartilhado por todos os aldeões. Mudar
 			# loop_mode avisa todos os AnimationPlayer (≈0,35 ms por chamada com 1.500); só muda se precisar.
 			var animacao := player.get_animation(nome)
 			var repeticao := Animation.LOOP_NONE if nome == "Man_Death" else Animation.LOOP_LINEAR
 			if animacao.loop_mode != repeticao:
 				animacao.loop_mode = repeticao
-			var andando := nome in ["Man_Walk", "Man_Run"]
-			player.play(nome, 0.14 if andando else 0.2)
+			player.play(nome, 0.4 if devagar else 0.14 if andando else 0.2)
 			if andando:
 				player.seek(fase_passo * player.current_animation_length)
+			if carregando:
+				Gestos.arrumar(self)
 
 	func virar(frente: Vector2, dt: float) -> void:
 		if not frente.is_zero_approx():
@@ -921,7 +952,7 @@ func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	m.casa = entrada
 	m.tipo = tipo if not tipo.is_empty() else "madeira"
 	m.tempo = (moradores.size() % 3) * 0.5 + 0.3
-	m.pacote.position = Morador.PACOTE_LOCAL
+	m.figura = objeto.get_node("RootNode")
 	m.pacote.hide()
 	m.corpo.add_child(m.pacote)
 	# 4B: adulto, homem e mulher alternados; quem sabe melhor (partida nova, save, bebê) define de novo.
@@ -930,8 +961,7 @@ func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	moradores.append(m)
 	return m
 
-# Só cria as três pedras ou quatro toras ao carregar o primeiro item.
-# Malhas divididas por todos os aldeões: a luz da reza e as peças da carga.
+# A luz da reza, dividida por todos os aldeões.
 static var malhas_leves := {}
 
 static func luz_da_reza() -> SphereMesh:
@@ -942,44 +972,6 @@ static func luz_da_reza() -> SphereMesh:
 		luz.material = preload("res://particulas.gd").tinta_efeito("ffe39a")
 		malhas_leves.luz = luz
 	return malhas_leves.luz
-
-static func malha_da_carga(tipo: String) -> Mesh:
-	if tipo == "trigo":
-		return preload("res://campos.gd").malha_feixe()
-	if tipo == "fruta":
-		return preload("res://mata.gd").malha_do_cesto()
-	if not malhas_leves.has(tipo):
-		var malha: PrimitiveMesh = SphereMesh.new() if tipo == "pedra" else CylinderMesh.new()
-		malha.radial_segments = 6 if tipo == "pedra" else 8
-		malha.rings = 3 if tipo == "pedra" else 0
-		var material := StandardMaterial3D.new()
-		material.albedo_color = Color("87909e" if tipo == "pedra" else "95532c")
-		malha.material = material
-		malhas_leves[tipo] = malha
-	return malhas_leves[tipo]
-
-func preparar_carga(m: Morador, tipo: String) -> void:
-	m.pacote.set_meta("material",tipo)
-	for i in {"madeira": 4, "fruta": 1}.get(tipo, 3):
-		var item := MeshInstance3D.new()
-		item.mesh = malha_da_carga(tipo)
-		if tipo == "pedra":
-			item.scale = Vector3(1, 0.45, 0.9)
-			item.position = Vector3([-0.45, 0.45, 0][i], 0.65 if i == 2 else 0.0, 0)
-		elif tipo == "fruta":
-			item.scale = Vector3.ONE * 2.2
-			item.position = Vector3(0, -0.3, -0.35)
-		elif tipo == "trigo":
-			# Feixes deitados nas costas, espigas alternando os lados.
-			item.rotation.z = PI / 2 if i % 2 == 0 else -PI / 2
-			item.scale = Vector3.ONE * 2.6
-			item.position = Vector3(1.0 if i % 2 == 0 else -1.0, 0.75 if i == 2 else 0.0, -0.8 if i == 1 else 0.0)
-		else:
-			item.rotation.z = PI / 2
-			item.scale = Vector3(0.56, 1.25, 0.56)
-			item.position = Vector3(0, floori(i / 2.0) * 0.56, -(i % 2) * 0.56)
-		item.hide()
-		m.pacote.add_child(item)
 
 func preparar_mapa() -> void:
 	mapa.region = Rect2i(-150, -150, 301, 301)
@@ -2706,13 +2698,7 @@ func mostrar_pacote(m: Morador) -> void:
 		var campos := preload("res://campos.gd")
 		itens = ceili(float(m.trigo) / campos.POR_FEIXE)
 		tipo = "fruta" if m.fruta else "trigo"
-	if itens > 0 and m.pacote.get_meta("material","") != tipo:
-		for anterior in m.pacote.get_children():
-			anterior.free()
-		preparar_carga(m,tipo)
-	m.pacote.visible = itens > 0
-	for item in m.pacote.get_children():
-		item.visible = item.get_index() < itens
+	Gestos.carregar(m, tipo, itens)
 
 # Trabalho na estrada: só no trecho dele. Terminou, segue pro próximo livre.
 func construir_estrada(m: Morador, dt: float) -> void:
@@ -2727,6 +2713,7 @@ func construir_estrada(m: Morador, dt: float) -> void:
 			m.madeira -= 1
 			mostrar_pacote(m)
 		c.pagar_trecho(obra, k)
+	Gestos.trabalhar(m, dt, folego(m))
 	if c.trabalhar_trecho(obra, k, dt * folego_na_obra(m) * (1.0 if construtor(m) else Oficios.RITMO_DO_AJUDANTE), m.corpo.position) <= 0.0 and obra.feitos[k] < c.TRABALHO_TRECHO:
 		# Ficou longe do trecho (desvio no caminho): chega mais perto.
 		if not ir(m, c.alvo_do_trecho(obra, k), "canteiro") or m.caminho.size() <= 1:
@@ -2949,7 +2936,10 @@ func andar(m: Morador, dt: float) -> void:
 			frente = plano(m.obra.alvo if m.trecho < 0 else vila.construcao.alvo_do_trecho(m.obra, m.trecho)) - q
 			m.direcao_final = atan2(frente.x,frente.y)
 			m.estado = "construir"
-			m.animar("Man_Clapping")
+			if m.trecho >= 0 or m.obra.entregue == m.obra.custo:
+				Gestos.trabalhar(m, 0.0, folego(m))
+			else:
+				m.animar("Man_Idle")
 		"buscar" when m.fonte in vila.pedreiras.locais:
 			vila.pedreiras.encostar(m)
 		"encostar":
@@ -2957,7 +2947,7 @@ func andar(m: Morador, dt: float) -> void:
 		"buscar":
 			m.estado = "trabalhar"
 			m.tempo = 2
-			m.animar("Man_Clapping", folego(m))
+			Gestos.trabalhar(m, 0.0, folego(m))
 		"madeira_obra", "retirar":
 			vila.suprimentos.retirar(m)
 		"entregar":
@@ -2981,7 +2971,10 @@ func andar(m: Morador, dt: float) -> void:
 				var rumo: Vector2 = vila.recanto.olhar_da_visita(q)
 				m.corpo.rotation.y = atan2(rumo.x, rumo.y)
 			# 4B: criança pula na parada. Só de perto: o desenho de longe não tem essa animação.
-			m.animar("Man_Jump" if m.crianca and distancia_olho < 32.0 * 32.0 and randf() < 0.5 else "Man_Idle")
+			var pula: bool = m.crianca and distancia_olho < 32.0 * 32.0 and randf() < 0.5
+			m.animar("Man_Jump" if pula else "Man_Idle")
+			if not pula:
+				Gestos.folga(vila, m)
 		"templo" when noite or m.recolhido:
 			# 4E: chegou de noite. Vai pra casa em vez de rezar.
 			if not ir(m, frente_da_casa(m), "voltar"):
@@ -2993,7 +2986,7 @@ func andar(m: Morador, dt: float) -> void:
 			m.estado = "rezar"
 			m.brilho.emitting = true
 			m.tempo = randf_range(9,16)
-			m.animar("Man_Clapping")
+			Gestos.rezar(m, moradores)
 		"voltar" when m.casa == null:
 			# R13: sem casa, descansa no seu lugar da praça (ou onde a rota terminou, se não chegar lá).
 			var lugar := lugar_na_praca(m)
@@ -3163,6 +3156,8 @@ func longe_do_olhar(m: Morador, distancia2: float, fora := false) -> bool:
 	return fora or distancia2 > DISTANCIA_LONGE * DISTANCIA_LONGE
 
 func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
+	if m.fora_do_lugar:
+		Gestos.acomodar(m, dt)
 	m.postura.atualizar(vila, m, dt, relogio, distancia2)
 	if m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos:
 		if m.estado != "suspenso":
@@ -3240,22 +3235,29 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			else:
 				m.animar("Man_Idle")
 			return
-		m.animar("Man_Clapping", folego(m))
+		Gestos.trabalhar(m, dt, folego(m))
 		vila.construcao.trabalhar(m.obra,dt * ritmo * folego_na_obra(m))
 		if m.obra.feito >= m.obra.total or m.obra.get("parada", false):
 			m.esperar()
 		return
 	if m.estado == "rezar":
 		var no_templo: bool = vila.templo != null and m.alvo == vila.templo.position
+		Gestos.rezando(m)
 		juntar_fe(minf(dt, m.tempo) * (FE_NO_TEMPLO if no_templo else FE_FORA_DO_TEMPLO) * rendimento_da_reza() * vila.animo.ritmo_da_fe, limite_de_fe())
 	# A fome atrasa o corte e a coleta; descanso, reza e pausa duram o mesmo.
-	var antes := m.tempo
-	m.tempo -= dt * folego(m) if m.estado == "trabalhar" else dt
-	if m.estado == "trabalhar" and m.fonte in vila.pedreiras.locais:
-		vila.pedreiras.bater(m, antes, distancia2)
-		# O bloco da pedreira demora: anoiteceu, larga na hora, como a obra.
-		if noite:
-			m.tempo = 0.0
+	if m.estado == "trabalhar":
+		var ritmo := folego(m)
+		m.tempo -= dt * ritmo
+		Gestos.trabalhar(m, dt, ritmo)
+		if m.fonte in vila.pedreiras.locais:
+			vila.pedreiras.bater(m, distancia2)
+			# O bloco da pedreira demora: anoiteceu, larga na hora, como a obra.
+			if noite:
+				m.tempo = 0.0
+	else:
+		m.tempo -= dt
+		if m.armado and m.estado == "passeio_pausa":
+			Gestos.folgar(m, dt)
 	if m.tempo > 0:
 		return
 	match m.estado:

@@ -6,6 +6,7 @@ extends RefCounted
 # `recurso` é um dado de cada uma: hoje só pedra. Os minérios (planejamento 4.8 a 4.10) entram por aí.
 
 const Modelo = preload("res://pedreira_modelo.gd")
+const Gestos = preload("res://gestos.gd")
 const TIPO := "Pedreira"
 const VAGAS := 4
 const RECURSO := "pedra"
@@ -13,7 +14,6 @@ const RECURSO := "pedra"
 # dia, menos de meio armazém. Leva um de cada vez: a noite e a fome não acham ninguém com horas de trabalho nas costas.
 const SEGUNDOS := 120.0
 const CARGA := 1
-const GOLPE_CADA := 1.2
 const GOLPE_ATE := 32.0
 
 var v: Node3D
@@ -111,11 +111,11 @@ func comecar(m, tempo := SEGUNDOS) -> void:
 	m.tempo = tempo
 	var frente: Vector3 = -m.fonte.global_transform.basis.z
 	m.direcao_final = atan2(frente.x, frente.z)
-	m.animar("Man_Clapping", v.rotinas.folego(m))
+	Gestos.trabalhar(m, 0.0, v.rotinas.folego(m))
 
-# A cada golpe, pó e lascas no corte, só perto da câmera: de longe não se vê. `antes` é o m.tempo do quadro passado.
-func bater(m, antes: float, distancia2: float) -> void:
-	if distancia2 < GOLPE_ATE * GOLPE_ATE and floorf(antes / GOLPE_CADA) != floorf(m.tempo / GOLPE_CADA):
+# Quando a picareta encosta no corte, pó e lascas, só perto da câmera: de longe não se vê.
+func bater(m, distancia2: float) -> void:
+	if distancia2 < GOLPE_ATE * GOLPE_ATE and Gestos.bateu(m):
 		Modelo.golpe(m.fonte, m.posto, v.milagres.efeitos)
 
 # Um bloco pronto: vai pras costas de quem cortou, e a grua sobe o dela.
