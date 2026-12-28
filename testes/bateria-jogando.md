@@ -95,6 +95,11 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | OBR-24 | Lenhador tira a última madeira de uma árvore → ela cai e some; pedra que acabou afunda e some | Auto OK 26/12 (suprimentos_test) | Conferir como fica na tela |
 | OBR-18 | Casa e armazém em encosta leve → molde verde, ao confirmar o chão sob o lote fica plano (sem degrau, borda suave, sem morrinho de grama atravessando a laje), grama da borda acompanha o chão novo; encosta média → dica "base de pedra", o alto é cortado e o prédio fica sobre uma base de pedra aparente do lado de baixo; encosta íngreme ou buraco → vermelho com "Terreno muito inclinado"; salvar e carregar → chão e base iguais; demolir → base afunda junto, chão fica plano; aldeões andam e entram normal | Não conferido | Item 13 (Rodada E, 22/12) |
 | OBR-16 | (25) Obra de casa sem madeira por 1 min → ninguém anda sem rumo; soltar árvore → só um vai buscar | OK 21/12 | |
+| OBR-25 | Casa com parte da madeira entregue → ela sobe até onde a madeira dá, a pilha do canteiro some junto e a placa mostra quanto falta; chegou mais, continua | Auto OK 28/12 (construtores_test) | Relato do Jean de 28/12. Ver a casa parada pela metade |
+| OBR-26 | Duas obras com material faltando → construtor sem serviço vai pra outra que dá pra erguer ou busca ele mesmo; ninguém fica parado na frente da casa, só uns segundos se a carga já está chegando | Auto OK 28/12 (construtores_test) | |
+| OBR-27 | Armazém com toda a madeira e sem pedra → não anda; chegou metade da pedra, vai até a metade | Auto OK 28/12 (construtores_test) | |
+| OBR-28 | Demolir uma obra parada pela metade; salvar e abrir com ela assim → volta o que sobrou mais 75% do gasto; abre no mesmo ponto e termina | Auto OK 28/12 (construtores_test) | |
+| OBR-29 | Melhorar casa e armazém com pouco material → a reforma anda até onde dá, com gente morando e o armazém funcionando | Auto OK 28/12 (construtores_test) | |
 
 ## Madeira e corte
 
@@ -174,6 +179,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | ALD-13 | (56) Bola de fogo em aldeão longe da água → zigue-zague com chamas 4–6 s, apaga e volta; perto de poço/lago corre pra água; chuva apaga na hora | OK 21/12 | |
 | ALD-14 | Arremessar um aldeão forte morro acima, contra encosta íngreme, e olhar de lado → no voo não atravessa o morro; deitado, o corpo inclina com a encosta e cabeça, tronco e pés ficam por cima do chão; levanta em pé, em cima da superfície. Repetir com árvore e pedra na mesma encosta → nada entra no chão | Não conferido | P#23 |
 | ALD-21 | Lenhadores passeando longe e o armazém com vaga → vão primeiro nas árvores perto do armazém, não na que está do lado deles; pedra igual | Auto OK 25/12 (armazens_test) | Ver na vila grande |
+| ALD-22 | Vila com mais de 60, trocar o ofício de gente que já trabalhou e afastar a câmera → quem leva carga aparece inteiro, com chapéu, de perto e de longe | Auto OK 28/12 (gestos_test, `chapeu_longe`; imagem na nuvem) | Ver na tela |
 
 ## Gestos dos aldeões (28/12)
 

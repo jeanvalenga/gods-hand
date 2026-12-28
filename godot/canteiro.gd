@@ -9,6 +9,8 @@ const POSTE = 0.09
 const CANTOS := [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]
 var quantidade := {}
 var proximo_consumo := INF
+# O entregue na última conferência (construcao.conferir).
+var chegou := -1
 var montes := {}
 
 # Um material de corte por material original, compartilhado por todas as obras.
@@ -225,7 +227,8 @@ static func aquecer(camera: Camera3D) -> void:
 		ponto.queue_free()
 
 static func consumido(o: Dictionary, tipo: String) -> int:
-	return floori(o.custo[tipo] * o.feito / o.total)
+	# A folga é do arredondamento: parada no fim do material, a obra gastou a última unidade inteira.
+	return floori(o.custo[tipo] * o.feito / o.total + 0.0001)
 
 static func restante(o: Dictionary, tipo: String) -> int:
 	return maxi(0, o.entregue[tipo] - consumido(o,tipo))
@@ -237,7 +240,7 @@ func atualizar(o: Dictionary, lenha) -> void:
 		var custo: int = o.custo[tipo]
 		var usado := consumido(o,tipo)
 		if usado < custo:
-			proximo_consumo = minf(proximo_consumo, (usado+1)*o.total/custo)
+			proximo_consumo = minf(proximo_consumo, (usado + 1 - 0.0001) * o.total / custo)
 		var qtd := restante(o,tipo)
 		if quantidade.get(tipo,-1) == qtd:
 			continue

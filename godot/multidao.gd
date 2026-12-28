@@ -168,7 +168,8 @@ func montar(estilo: int, rig: Skeleton3D) -> ArrayMesh:
 			uv.append(Vector2(floori(p.x * Aparencia.Corpos.PONTOS_DA_PALETA), quem))
 	var chapeu := []
 	if estilo != 0:
-		chapeu = rig.find_children("*", "BoneAttachment3D", true, false)[0].find_children("*", "MeshInstance3D", true, false)
+		# Pelo nome: a ferramenta também fica presa no esqueleto, e vem antes do chapéu em quem trocou de ofício depois de trabalhar.
+		chapeu = rig.get_node("Chapeu").find_children("*", "MeshInstance3D", true, false)
 	for k in chapeu.size():
 		var item: MeshInstance3D = chapeu[k]
 		var malha: Mesh = item.mesh
