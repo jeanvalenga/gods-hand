@@ -581,6 +581,10 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 		v.ceu.apagar_templo()
 	v.animo.demoliu(c.prontos[predio], centro)
 	for o in c.obras.filter(func(x): return x.modelo == predio):
+		# Já, e não no próximo passo: na pausa não há passo, e o save sairia com gente presa a uma obra que não existe.
+		for m in r.moradores:
+			if m.obra == o:
+				m.esperar()
 		c.parar_reforma(o)
 	c.prontos.erase(predio)
 	c.historico.erase(a.obra)

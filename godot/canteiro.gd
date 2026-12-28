@@ -132,6 +132,9 @@ func montar_estagios(vila: Node3D, n: Node3D, ficha: Catalogo.Ficha) -> void:
 
 # Mesma cor, textura e acabamento do material do modelo, com o corte de altura.
 static func material_de_corte(original: Material) -> Material:
+	# O que balança no prédio pronto (construcoes_modelo.gd) fica parado na obra.
+	if original != null and original.has_meta("parado"):
+		original = original.get_meta("parado")
 	if not original is BaseMaterial3D:
 		return original
 	var m := original as BaseMaterial3D

@@ -179,6 +179,13 @@ func correr_da_mao(dt: float) -> void:
 func dados() -> Dictionary:
 	return {medo = medo, bem = bem, vezes = vezes.duplicate(), totens = totens}
 
+static func valido(d) -> bool:
+	if not d is Dictionary or not d.get("vezes") is Dictionary or not d.get("totens") is int or d.totens < 0:
+		return false
+	if ["medo", "bem"].any(func(k): return not d.get(k) is float or not is_finite(d[k]) or d[k] < 0.0 or d[k] > 100.0):
+		return false
+	return d.vezes.keys().all(func(ato): return ATOS.has(ato) and d.vezes[ato] is float and is_finite(d.vezes[ato]) and d.vezes[ato] >= 0.0)
+
 func carregar(d: Dictionary) -> void:
 	medo = d.get("medo", 0.0)
 	bem = d.get("bem", NEUTRO)

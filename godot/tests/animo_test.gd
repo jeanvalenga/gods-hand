@@ -255,6 +255,7 @@ func telas(v, a) -> void:
 	c.conferir(o)
 	conferir(o.placa.get_node("FaltaMadeira").text == "Virando casa popular", "A placa diz no que ela está virando")
 	c.trabalhar(o, o.total)
+	conferir(altura(casa) > 3.3 and altura(casa) < 3.6 and v.ceu.janelas_de(v.ceu.modelo_da_casa(casa).mesh) != null, "A casa ganha o modelo da popular (%.2f m), com janela que acende" % altura(casa))
 	conferir(v.rotinas.texto_ocupacao(casa).begins_with("Casa popular") and v.rotinas.texto_ocupacao(casa).contains("/8"), "Pronta: %s" % v.rotinas.texto_ocupacao(casa))
 	p.abrir_da(casa)
 	conferir(not p.aberto(), "Casa melhorada não escolhe de novo")
@@ -263,7 +264,14 @@ func telas(v, a) -> void:
 	p.conferir()
 	conferir(not p.aberto(), "Se a casa some, o painel fecha")
 	# As contas de reforma() e salvar() partem da casa inicial.
+	c.por_nivel(casa, "")
 	casa.remove_meta("nivel")
+
+func altura(casa: Node3D) -> float:
+	var r := AABB()
+	for parte: MeshInstance3D in casa.get_node("Visual").find_children("*", "MeshInstance3D", true, false):
+		r = r.merge(casa.global_transform.affine_inverse() * parte.global_transform * parte.mesh.get_aabb())
+	return r.end.y * casa.scale.y
 
 func reforma(v, a) -> void:
 	var c = v.construcao
@@ -323,6 +331,7 @@ func salvar(v, a) -> void:
 	var niveis: Array = w.construcao.casas_em_ordem().map(func(p): return p.get_meta("nivel", ""))
 	conferir(perto(w.animo.medo, 33) and perto(w.animo.bem, bem) and perto(w.animo.vezes.fogo, 1.5), "Medo, felicidade e repetição voltam")
 	conferir(niveis.count("popular") == 1 and niveis.count("confortavel") == 1, "As casas melhoradas voltam %s" % [niveis])
+	conferir(w.construcao.casas_em_ordem().slice(0, 3).map(func(casa): return snappedf(altura(casa), 0.1))[0] > 3.3, "Com o modelo delas")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
 	w.queue_free()
 	await process_frame
@@ -414,7 +423,25 @@ func salvar_reforma() -> void:
 		v._physics_process(0.1)
 		passos += 1
 	conferir(v.construcao.casas_em_ordem()[2].get_meta("nivel", "") == "confortavel", "E os construtores terminam a reforma (%d s)" % (passos / 10))
+	# Demolir na pausa, com o construtor a caminho: ninguém pode ficar preso a uma reforma que não existe mais.
+	v.mata.frutas.clear()
+	var a_casa: Node3D = v.construcao.casas_em_ordem()[3]
+	v.construcao.reformar(a_casa, "confortavel")
+	passos = 0
+	while fretes(v, true).is_empty() and passos < 3000:
+		v._physics_process(0.1)
+		passos += 1
+	conferir(not fretes(v, true).is_empty(), "Construtor levando material pra casa que vai cair")
+	havia = material(v)
+	v.construcao.demolicao.demolir({predio = a_casa, obra = v.construcao.demolicao.obra_de(a_casa)})
+	conferir(v.rotinas.moradores.all(func(m): return m.obra.is_empty() or m.obra in v.construcao.obras) and reservado(v) == 0, "Demolida, a equipe larga a reforma e a reserva")
+	v = await reabrir(v)
+	conferir(reformas(v).is_empty() and material(v)[0] >= havia[0], "O material fica no chão %s %s" % [havia, material(v)])
 	# Save estragado não abre.
+	var A = preload("res://animo.gd")
+	var certo := {medo = 3.0, bem = 60.0, vezes = {fogo = 1.5}, totens = 1}
+	conferir(A.valido(certo) and A.valido(v.animo.dados()) and [{medo = NAN}, {medo = 101.0}, {bem = 1e9}, {bem = "a"}, {vezes = {fogo = "a"}}, {vezes = {nada = 1.0}}, {vezes = null}, {totens = -1}].all(func(troca):
+		return not A.valido(certo.merged(troca, true))) and not A.valido(null), "Medo e felicidade estragados no save são recusados")
 	var boa := {tipo = "Casa", feito = 9.0, total = 9.0, reforma = {nivel = "popular", feito = 3.0, entregue = {madeira = 4, pedra = 0}}}
 	var C = preload("res://construcao.gd")
 	var ruins := [{nivel = "palacio"}, {feito = 30.0}, {feito = NAN}, {entregue = {madeira = 5, pedra = 0}}, {entregue = {madeira = 1}}].map(func(troca):

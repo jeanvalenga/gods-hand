@@ -290,6 +290,9 @@ func conforto_de(predio: Node3D) -> float:
 # Única porta de entrada do nível de uma casa: no fim da reforma e ao abrir o save.
 func por_nivel(predio: Node3D, nivel: String) -> void:
 	predio.set_meta("nivel", nivel)
+	preload("res://construcoes_modelo.gd").vestir_casa(predio, nivel)
+	# A colisão da pedra e da árvore segue a forma nova.
+	vila._solidos_chave = 0
 
 func nome_da_casa(predio: Node3D) -> String:
 	return tr("CASA_NIVEL_" + String(predio.get_meta("nivel", "inicial")).to_upper())
@@ -2769,6 +2772,7 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 			por_nivel(n, obra.reforma)
 			parar_reforma(obra)
 			vila.som.tocar("obra")
+			demolicao.poeira(n.global_position, 2.0)
 			return
 		var falta: Label = obra.placa.get_node("FaltaMadeira")
 		falta.show()

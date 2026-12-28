@@ -461,6 +461,8 @@ static func ler(caminho: String) -> Dictionary:
 			return {}
 		if c.has("refeicao") and not load("res://celeiros.gd").refeicao_valida(c.refeicao):
 			return {}
+		if c.has("animo") and not load("res://animo.gd").valido(c.animo):
+			return {}
 		if not load("res://desejos.gd").valido(c.desejos):
 			return {}
 		if c.has("fome") and not load("res://celeiros.gd").fome_valida(c.fome):
