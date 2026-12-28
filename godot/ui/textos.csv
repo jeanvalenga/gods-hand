@@ -424,6 +424,7 @@ LIVRO_FECHAR,Fechar (Esc)
 LIVRO_APRENDER,Aprender  •  %d de Essência
 LIVRO_FALTA,Custa %d de Essência  •  faltam %d
 LIVRO_APRENDIDO,Aprendido
+LIVRO_ENCHER,Teste  •  encher Essência
 LIVRO_CONSTRUA,"Já está em Construir, aba Vila: %s."
 LIVRO_DEPOIS,"Depois de aprender, construa na vila com %s."
 LIVRO_CONSTRUA_MELHORIA,"Já dá pra fazer: clique no prédio e depois em Melhorar. Custa %s."

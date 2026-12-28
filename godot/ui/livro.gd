@@ -15,6 +15,8 @@ const PAGINA := Vector2(500, 560)
 const FOTO := Vector2(130, 102)
 const BRILHO := 1.4
 
+# O botão de encher a Essência é só pra testar: no jogo exportado como versão final ele nem é criado.
+static var de_teste := OS.is_debug_build()
 var vila: Node3D
 var camada := CanvasLayer.new()
 var fundo := ColorRect.new()
@@ -225,6 +227,17 @@ func montar_marcos(coluna: Control) -> void:
 		valor.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		l.add_child(valor)
 		linhas[m] = {marca = marca, nome = nome, valor = valor}
+	if de_teste:
+		var encher := Button.new()
+		encher.name = "EncherEssencia"
+		encher.text = vila.tr("LIVRO_ENCHER")
+		encher.theme_type_variation = "BotaoAprender"
+		encher.focus_mode = Control.FOCUS_NONE
+		encher.custom_minimum_size.y = 40
+		encher.pressed.connect(func():
+			vila.essencia.encher()
+			conferir())
+		coluna.add_child(encher)
 
 # Cumprido: sol cheio com o visto. Falta: só o anel.
 func desenhar_marca(d: Control, marco: String) -> void:

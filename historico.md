@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Botão de teste da Essência (28 dez)
+
+- Pedido do Jean, pra testar as construções novas. `essencia.encher()` põe a Essência no valor que paga tudo o que o Livro ainda oferece, sem cumprir marco. O botão só é criado com `OS.is_debug_build()` (`ui/livro.gd`, `de_teste`).
+
 ## Cursor junto com a mão (28 dez)
 
 - **Relato do Jean (foto):** com a mão em cima da árvore da praça, a mãozinha dourada aparecia junto.

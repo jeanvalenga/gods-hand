@@ -323,6 +323,31 @@ func testar_livro() -> void:
 	conferir(CASA in catalogo.itens() and catalogo.aba_de(CASA) == "Vila" and v.construcao.preco_base(CASA) == Vector2i(14, 8), "Aprendida, entra na aba Vila por 14 e 8")
 	await fim(v)
 
+# O botão de teste do Livro (Jean, 28 dez): paga tudo que falta, não cumpre marco nenhum e não existe na versão final.
+func testar_encher() -> void:
+	var v = await ilha()
+	var e = v.essencia
+	var antes: Array = e.cumpridos().duplicate()
+	v.livro.abrir()
+	var botao: Button = v.livro.camada.find_child("EncherEssencia", true, false)
+	conferir(botao != null and v.livro.cartoes[SABER].botao.disabled, "Em teste, o Livro tem o botão de encher")
+	botao.pressed.emit()
+	conferir(v.livro.saldo.text == str(v.deus.essencia) and e.cumpridos() == antes, "Encheu (%d) sem cumprir marco nenhum" % v.deus.essencia)
+	for c in v.livro.cartoes:
+		v.livro.cartoes[c].botao.pressed.emit()
+	conferir(Essencia.CONHECIMENTOS.keys().all(func(c): return e.sabe(c)) and v.deus.essencia == 0, "Dá pra aprender tudo, e não sobra nem falta")
+	v.deus.essencia = 30
+	botao.pressed.emit()
+	conferir(v.deus.essencia == 30, "Com tudo aprendido, não muda")
+	v.livro.fechar()
+	await fim(v)
+	var Livro = preload("res://ui/livro.gd")
+	Livro.de_teste = false
+	v = await ilha()
+	conferir(v.livro.camada.find_child("EncherEssencia", true, false) == null, "Na versão final o botão não existe")
+	Livro.de_teste = true
+	await fim(v)
+
 # GPTÉCO, 26 dez: a vitória pausava e salvava antes de dar os 25 de Essência da Cidade.
 func testar_vitoria() -> void:
 	var j = preload("res://partida.tscn").instantiate()
@@ -671,7 +696,7 @@ func testar_save() -> void:
 	await fim(v)
 
 func testar() -> void:
-	var casos := ["testar_marcos", "testar_recados", "testar_livro", "testar_vitoria", "testar_casa", "testar_troca", "testar_automatico", "testar_modelo", "testar_save"]
+	var casos := ["testar_marcos", "testar_recados", "testar_livro", "testar_encher", "testar_vitoria", "testar_casa", "testar_troca", "testar_automatico", "testar_modelo", "testar_save"]
 	var pedidos := OS.get_cmdline_user_args()
 	for caso in casos:
 		if pedidos.is_empty() or caso.trim_prefix("testar_") in pedidos:

@@ -159,6 +159,8 @@ Uma barra dourada mostra o andamento de cada obra e desaparece na conclusão. Se
 
 Na depuração, rode `godot --path godot -- --madeira-999` na raiz para começar com 999 madeiras. O modo usa `user://avora.save.teste` e preserva o estoque ao continuar.
 
+Pra testar o Livro da Criação: rodando pelo Godot, a página da esquerda tem o botão **Teste · encher Essência**, que paga tudo o que falta aprender. Ele não cumpre marcos e não existe no jogo exportado como versão final (`OS.is_debug_build()`).
+
 ### Tutu e milagres no Godot
 
 Clique em **Chamar Tutu** ou clique no gato e escolha **Seguir**. A tecla **3** só muda o enquadramento. Ele segue a mão por 18 s. Se estiver carregando uma árvore, ele a solta. Deixe o Tutu passear para que procure árvores e leve cada uma ao depósito por 4 madeiras.
