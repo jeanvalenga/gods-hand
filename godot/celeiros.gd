@@ -210,6 +210,7 @@ func por_no_chao(qtd: int, onde: Vector3, kit := false, fruta := false) -> void:
 	for n in v.lenha.pilhas.keys():
 		if qtd > 0 and recebe(n, kit) and n.position.distance_to(onde) < 3.0:
 			qtd = v.lenha.pilhas[n].receber(qtd)
+			v.lenha.misturar(n, fruta)
 			v.lenha.atualizar(n)
 	while qtd > 0:
 		var lugar = v.solo_em(onde)

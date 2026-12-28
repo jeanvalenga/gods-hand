@@ -234,6 +234,11 @@ func excedente(sobra: int, local: Node3D, tipo: String) -> int:
 		sobra -= lote
 	return sobra
 
+# Trigo que entra num cesto de frutas faz dele uma pilha de trigo: guardada, conta como colheita.
+func misturar(n: Node3D, fruta: bool) -> void:
+	if not fruta:
+		n.remove_meta("fruta")
+
 func soltar(n: MeshInstance3D, solo: Variant) -> void:
 	if solo == null:
 		pilhas[n].quantidade = 0
@@ -262,6 +267,8 @@ func soltar(n: MeshInstance3D, solo: Variant) -> void:
 				var antes: int = saldo.quantidade
 				saldo.quantidade = pilhas[outra].receber(antes)
 				if saldo.quantidade != antes:
+					if trigo:
+						misturar(outra, n.get_meta("fruta", false))
 					atualizar(outra)
 			if saldo.quantidade > 0:
 				var lado = v.lugar_ao_lado(lote_embaixo, v.rotinas.plano(solo), 0.7, n)

@@ -9,7 +9,7 @@ func testar() -> void:
 	var lista := {comeco = comeco, crescer = crescer, parada = so_cresce_plantada, chuva = chuva, juntas = chuvas_juntas, teto = teto,
 		rebrota = rebrota, longe = longe_da_vila, mao = mao_entrega_tudo, sobra = sobra_vira_pilha, obra = obra_recebe_tudo, tutu = tutu_leva_tudo,
 		lenhador = lenhador_deixa_por_ultimo, tronco = tronco_vira_pilha, frutas = frutas_na_mao, apanhar = aldeao_apanha, guardado = save, fogo = fogo,
-		fisica = muda_arremessada, conta = conta_da_madeira}
+		fisica = muda_arremessada, cercada = cercada_nao_trava, mistura = trigo_no_cesto, conta = conta_da_madeira}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -181,12 +181,44 @@ func longe_da_vila() -> void:
 	var v = await ilha()
 	var casa: Node3D = v.construcao.casas_em_ordem()[0]
 	conferir(not v.mata.longe_da_vila(plano(casa.position) + Vector2(6, 0)) and not v.mata.longe_da_vila(v.cidade.praca.centro), "Do lado de casa e da praça, não")
+	var praca = v.cidade.praca
+	var beira := func(longe): return range(24).filter(func(i): return v.construcao.na_praca(praca.centro + Vector2.from_angle(TAU * i / 24) * (praca.raio + longe), -Mata.LONGE_DO_LOTE)).size()
+	conferir(beira.call(6.0) == 24 and beira.call(8.5) == 0, "A folga da praça vai pra fora da beira")
+	# Só a praça: sem os prédios e as ruas, que também afastam a mata.
+	var guardados := [v.fixos.duplicate(), v.construcao.vias.duplicate()]
+	v.fixos.clear()
+	v.construcao.vias.clear()
+	conferir(range(24).all(func(i): return not v.mata.longe_da_vila(praca.centro + Vector2.from_angle(TAU * i / 24) * (praca.raio + 6.0))), "A 6 m da beira da praça, em volta toda, não nasce")
+	v.fixos.assign(guardados[0])
+	v.construcao.vias.assign(guardados[1])
 	Pronta.rua(v, 3.2, 14.0)
 	var via = v.construcao.vias.back()
 	conferir(not v.mata.longe_da_vila((via.a + via.b) * 0.5 + (via.b - via.a).orthogonal().normalized() * 4.0), "Do lado da rua, não")
 	var n: Node3D = v.mata.criar("pinheiro", v.solo_em(casa.position + Vector3(8, 0, 0)), 0.0)
 	passar(v, 30)
 	conferir(v.mata.mudas[n] == 30.0, "Plantada perto de casa, cresce do mesmo jeito")
+	await fim(v)
+
+# A única adulta do tipo que mais falta, cercada, não segura a mata (GPTÉCO, 27 dez).
+func cercada_nao_trava() -> void:
+	var v = await ilha()
+	var raras: Array = arvores(v, "arvore_b")
+	for n in raras.slice(1):
+		v.remover_arvore(n)
+	var unica: Node3D = raras[0]
+	for n in arvores(v, "pinheiro"):
+		v.remover_arvore(n)
+	var recusas := 0
+	while recusas < 60:
+		var onde = v.mata.lugar(unica.position, Mata.ALCANCE_DA_SEMENTE, true)
+		recusas = recusas + 1 if onde == null else 0
+		if onde != null:
+			v.mata.criar("pinheiro", onde)
+	var antes := arvores(v).size()
+	for i in 12:
+		v.mata.semente = 1.0
+		v.mata.semear(0.0)
+	conferir(arvores(v, "arvore_b").size() == 1 and arvores(v).size() >= antes + 9, "Cercada, a semente vai pra outro tipo (%d de 12)" % (arvores(v).size() - antes))
 	await fim(v)
 
 # --- Entregar tudo -----------------------------------------------------------------------------------
@@ -407,6 +439,30 @@ func frutas_na_mao() -> void:
 	passar(v, 2)
 	conferir(v.mata.madura(f[0]) and f[0].get_node("Frutas").visible, "Com 10 min, carregada de novo")
 	await fim(v)
+
+# Trigo e fruta na mesma pilha: vale como trigo, e guardar paga a primeira colheita (GPTÉCO, 27 dez).
+func trigo_no_cesto() -> void:
+	for caso in ["trigo no cesto", "cesto no trigo", "só fruta", "trigo das costas no cesto"]:
+		var v = await ilha()
+		for m in v.rotinas.moradores:
+			m.esperar()
+			m.disponivel_em = INF
+		var casa: Node3D = v.construcao.casas_em_ordem().filter(func(n): return v.celeiros.proximo(plano(n.position)) == null)[0]
+		var ao_lado = v.lugar_ao_lado(v.predio_embaixo(plano(casa.position), 0.7), plano(casa.position), 0.7, casa)
+		var de_fruta: bool = caso != "cesto no trigo"
+		var pilha: Node3D = v.lenha.criar(ao_lado, 2 if de_fruta else 12, false, "trigo", false, de_fruta)
+		if caso == "trigo das costas no cesto":
+			v.celeiros.por_no_chao(12, pilha.position)
+		else:
+			var solta: Node3D = v.lenha.criar(v.solo_em(casa.position), 12 if caso == "trigo no cesto" else 2, false, "trigo", false, caso != "trigo no cesto")
+			v.lenha.soltar(solta, v.solo_em(casa.position))
+		conferir(em_pilhas(v, "trigo") == (4 if caso == "só fruta" else 14) and v.lenha.pilhas[pilha].quantidade == em_pilhas(v, "trigo"), "%s: junta numa pilha só" % caso)
+		conferir(pilha.get_meta("fruta", false) == (caso == "só fruta"), "%s: a marca de fruta %s" % [caso, "fica" if caso == "só fruta" else "não fica"])
+		v.colheita.entregar(pilha, Pronta.celeiro(v))
+		conferir(("colheita" in v.essencia.cumpridos()) == (caso != "só fruta"), "%s: a primeira colheita %s" % [caso, "não conta" if caso == "só fruta" else "conta"])
+		v.queue_free()
+		await process_frame
+	casos += 1
 
 func aldeao_apanha() -> void:
 	var v = await ilha(8)

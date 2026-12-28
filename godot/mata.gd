@@ -160,7 +160,7 @@ func lugar(centro: Vector3, alcance: Vector2, longe := false) -> Variant:
 	return null
 
 func longe_da_vila(q: Vector2) -> bool:
-	if v.construcao.na_praca(q, LONGE_DO_LOTE) or v.campos.ocupa(q, LONGE_DO_LOTE):
+	if v.construcao.na_praca(q, -LONGE_DO_LOTE) or v.campos.ocupa(q, LONGE_DO_LOTE):
 		return false
 	for i in v.fixos.size():
 		if i != v.indice_tutu and v.fixos[i].grow(LONGE_DO_LOTE).has_point(q):
@@ -170,7 +170,8 @@ func longe_da_vila(q: Vector2) -> bool:
 			return false
 	return true
 
-# A mata rebrota sozinha: quanto mais adultas, mais depressa. A mãe é do tipo que mais falta entre os que ainda há.
+# A mata rebrota sozinha: quanto mais adultas, mais depressa. A mãe é do tipo que mais falta entre os que ainda há; se em
+# volta dela não couber, tenta uma do tipo seguinte. Senão uma árvore cercada, a única do tipo, parava a mata toda.
 func semear(dt: float) -> void:
 	var todas := arvores()
 	if todas.size() >= TETO:
@@ -183,12 +184,14 @@ func semear(dt: float) -> void:
 	var tem := {}
 	for n in todas:
 		tem[tipo(n)] = tem.get(tipo(n), 0) + 1
-	var falta := func(n): return tem[tipo(n)] / MISTURA[tipo(n)]
-	var menor: float = maes.map(falta).min()
-	var mae: Node3D = maes.filter(func(n): return falta.call(n) == menor).pick_random()
-	var onde = lugar(mae.position, ALCANCE_DA_SEMENTE, true)
-	if onde != null:
-		criar(tipo(mae), onde)
+	var tipos: Array = tem.keys().filter(func(t): return maes.any(func(n): return tipo(n) == t))
+	tipos.sort_custom(func(a, b): return tem[a] / MISTURA[a] < tem[b] / MISTURA[b])
+	for t in tipos:
+		var mae: Node3D = maes.filter(func(n): return tipo(n) == t).pick_random()
+		var onde = lugar(mae.position, ALCANCE_DA_SEMENTE, true)
+		if onde != null:
+			criar(t, onde)
+			return
 
 # A muda da chuva é do tipo da árvore adulta mais perto. Sem nenhuma por perto, a comum.
 func brotar_na_chuva(centro: Vector3) -> bool:
