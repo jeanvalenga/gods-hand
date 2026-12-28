@@ -203,7 +203,7 @@ Jean decidiu; o GPTÉCO e o Claude propuseram os números. **Provisório** quer 
 | Descanso da mãe (Jean, 25 dez) | Cada filho faz a mãe descansar mais | **Feito em 25 dez:** 3, 5, 8, 12, 17, 23 min e segue, por mãe; uns 6 a 7 filhos na vida, no lugar de 12 |
 | Vitória da Alpha (Jean, 25 dez) | 40 moradores **e pelo menos 80% com casa** | **Feito em 25 dez,** com as duas partes no objetivo |
 | Crianças (4C) | **Feito:** não rezam; só passeiam e brincam. Arremessar criança pesa mais no alinhamento | |
-| Creche e parquinho (depois, sem rodada marcada) | Lugares pras crianças irem | **Proposta, falta o ok do Jean:** creche encurta o intervalo até o próximo filho do casal (3 → 2 min); parquinho é onde brincam de dia |
+| Creche e parquinho (depois, sem rodada marcada) | Lugares pras crianças irem | A creche saiu em 28 dez, com [regras próprias](#creche-28-dez); o parquinho segue sem ok |
 | Alinhamento | Muito mais lento: **100% só lá pela terceira ilha**, conforme o ritmo do jogador | 25 a 35% na primeira ilha, 55 a 70% na segunda, 85 a 100% na terceira, sem teto por ilha. Valores em `deus.ATOS`. **Desde 26 dez o bem fica abaixo (25, 49 e 72%)** por causa da trava na chuva e no carinho; o Jean manteve o santuário em 2%, rever quando entrarem mais missões e mecânicas |
 | Preços em Essência | **Na casa dos milhares no fim; pequenos por enquanto, só pra teste** | 100 de Essência por ilha no teste, 10.000 no final, com ganho e preço subindo juntos e os valores num lugar só. Madeira e pedra seguem na escala atual |
 | Casa de Ofícios | Construção que assume o painel de ofícios, liberada com Essência Divina. Antes dela, ofício só na mão | Depois da Fase 4, junto da primeira Essência. 40 de 100 no teste, 4.000 no final. Permite transferir profissional quando não há livre. [Regras da primeira versão](#essência-v1-e-casa-de-ofícios-26-dez) |
@@ -333,8 +333,21 @@ Pedido do Jean, com os números aprovados pelo GPTÉCO.
 - **Armazém nível 2:** pelo botão Melhorar, no lugar do inicial. De 100 madeiras e 50 pedras pra 250 e 150, por 20 madeiras e 8 pedras (eram 15 pedras até 28 dez; GPTÉCO e Jean). Um nível só. Ele recebe e entrega durante a obra, e nada do estoque se perde. Desenho do GPTÉCO: duas pilhas de cada material na frente, que enchem de fora pra dentro, com duas camadas cheias a mais na base que as comuns (6 no total, na mesma largura), e janelas que acendem de noite.
 - **No Livro, 15 de Essência cada:** casa popular, casa confortável e armazém nível 2, separados. Sem aprender, o botão Melhorar não aparece; na casa, só o caminho aprendido.
 - **Os preços do Livro vão mudar mais pra frente**, no balanceamento geral (Jean, 28 dez: "Pode deixar esse preço por enquanto").
-- **A conta de hoje:** tudo junto custa 145, e a ilha rende 100 (75 até a vitória e 25 com ela). Vencer não depende de nada do Livro. Mas quem gastar mais de 60 em outras coisas só chega na Casa de Ofícios (40) na ilha seguinte.
+- **A conta de hoje:** tudo junto custa 160 com a creche, e a ilha rende 100 (75 até a vitória e 25 com ela). Vencer não depende de nada do Livro. Mas quem gastar mais de 60 em outras coisas só chega na Casa de Ofícios (40) na ilha seguinte.
 - Números da simulação no [histórico](historico.md#armazém-nível-2-e-as-casas-no-livro-28-dez).
+
+### Creche (28 dez)
+
+Aprovada pelo Jean com o GPTÉCO, que desenhou o prédio. Só ajuda, não castiga ninguém.
+
+- **Construção:** 15 de Essência no Livro, 12 madeiras e 4 pedras, quantas quiser por vila. Sem funcionário nem ofício. Igual pro deus bom e pro mau.
+- **Vagas:** 10. A criança vai pra creche mais perto com vaga, a até 30 m da casa dela e com caminho. As mais novas entram primeiro nas vagas livres; quem já tem fica até crescer ou mudar pra longe, e um bebê novo não tira ninguém.
+- **Sem casa:** não ganha vaga (escolha do Claude: a creche é do bairro). Quem perde a casa mantém a que tinha.
+- **Rotina:** de dia no pátio, de noite em casa. Mão, arremesso, medo, fogo, sono e Tutu vêm antes.
+- **Mãe:** o descanso que sobra depois da felicidade cai 20%. Um desconto por parto, se o recém-nascido ou um irmão tem vaga. Vaga que vem depois vale uma vez, sobre o que ainda falta. O minuto de formar o casal e os 6 min de gravidez não mudam. Não conta presença, e demolir e refazer não vale de novo.
+- **Dica:** vagas ocupadas e quantas crianças de perto esperam. Nada além disso.
+- **Fora:** criança crescendo mais rápido, mãe rendendo menos sem creche, "famílias beneficiadas" na dica, dez gestos diferentes (são quatro: palmas, dançar, pular e apontar).
+- Números no [histórico](historico.md#creche-28-dez).
 
 ### Estrada de terra e de ladrilho (27 dez)
 

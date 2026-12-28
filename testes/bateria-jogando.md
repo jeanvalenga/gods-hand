@@ -729,6 +729,20 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ARZ-08 | Demolir no meio da obra e depois de pronto → o estoque e a metade do que custou ficam no chão, e as pilhas da frente somem na hora | Auto OK 28/12 (melhoria_armazem_test) | |
 | ARZ-09 | Salvar e abrir com a obra no começo, na metade e pronta → tudo volta igual, e a equipe termina | Auto OK 28/12 (melhoria_armazem_test) | |
 
+## Creche (28/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| CRE-01 | Sem aprender → não aparece no menu. Aprender no Livro (15 de Essência) → cartão na aba Vila, 12 madeiras e 4 pedras, e dá pra ter mais de uma | Auto OK 28/12 (creche_test); imagem da nuvem OK | |
+| CRE-02 | Pronta perto das casas, de dia → até dez crianças saem de casa, entram pelo portão e brincam no pátio (palmas, dançar, pular, apontar), cada uma no seu tempo | Auto OK 28/12 (creche_test); imagem da nuvem OK | Ver em movimento |
+| CRE-03 | Anoitece → saem uma de cada vez pelo portão e vão dormir em casa; de manhã voltam | Auto OK 28/12 (creche_test) | |
+| CRE-04 | Mão parada em cima dela → vagas ocupadas e, se houver, quantas crianças de perto esperam | Auto OK 28/12 (creche_test) | |
+| CRE-05 | Mais de dez crianças por perto → erguer outra; as que esperavam vão pra nova e ninguém perde a vaga | Auto OK 28/12 (creche_test) | |
+| CRE-06 | Pegar uma criança do pátio, jogar pedra ou fogo → ela reage como na rua e depois volta | Auto OK 28/12 (creche_test) | |
+| CRE-07 | Demolir com o pátio cheio → todas saem andando, nenhuma fica presa | Auto OK 28/12 (creche_test) | |
+| CRE-08 | Salvar e abrir com o pátio cheio → cada uma volta no mesmo lugar, brincando | Auto OK 28/12 (creche_test) | |
+| CRE-09 | Ao lado das casas e da Casa de Ofícios, de dia e de noite → parece do mesmo jogo; só as duas janelas do pátio acendem | Imagens da nuvem OK 28/12 | Conferir na tela |
+
 ## Felicidade, medo e as duas casas (28/12)
 
 | ID | Teste | Status | Obs |

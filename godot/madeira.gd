@@ -337,7 +337,8 @@ func na_rua(n: Node3D) -> bool:
 # O trecho restante é reaproveitado, sem atualizar o mapa da ilha.
 func contornar(m, p: Vector2) -> void:
 	var inicio := Vector2i(p.round())
-	if inicio in bloqueios or m.estado in ["entrar","sair"]:
+	# No pátio da creche o caminho é o do desenho: a grade ali é toda fechada, e a criança ficava presa.
+	if inicio in bloqueios or m.estado in ["entrar","sair"] or v.creches.dentro(m.corpo.position) != null:
 		return
 	var frente := Vector2i(p.move_toward(m.caminho[0], 1.2).round())
 	if frente not in bloqueios:

@@ -49,7 +49,8 @@ func remover(n: Node3D) -> void:
 # Perdeu a vaga (cresceu, mudou, demoliram): quem estava lá ou a caminho procura outra coisa.
 func sair(m) -> void:
 	m.creche = null
-	if m.estado in NA_CRECHE:
+	# Também quem ainda sai pela porta de casa pra ir até ela.
+	if m.estado in NA_CRECHE or (m.estado == "sair" and m.depois_de_sair.get("estado") == "ir_creche"):
 		m.esperar()
 
 # --- Vagas -------------------------------------------------------------------------------------------
@@ -251,7 +252,12 @@ func sair_do_patio(p: Vector3) -> PackedVector2Array:
 	volta.reverse()
 	if q.y > Modelo.PORTAO[-1].y and absf(q.x) < 0.76:
 		volta = [Modelo.PORTAO[1], Modelo.PORTAO[0]]
-	return PackedVector2Array(volta.map(func(x): return no_mundo(n, x)))
+	var caminho := PackedVector2Array(volta.map(func(x): return no_mundo(n, x)))
+	# Com um prédio colado na frente, a rota começa de lado: sem passar por ela, a volta cortava a própria cerca.
+	var livre: Vector3 = acesso(n)
+	if absf(n.to_local(livre).x) > 1.0:
+		caminho.append(v.rotinas.plano(livre))
+	return caminho
 
 # Uma pessoa lá dentro só bate no que é sólido; o pátio é livre (avora.bate_no_lote).
 func partes(n: Node3D) -> Array:

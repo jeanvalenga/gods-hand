@@ -358,6 +358,17 @@ func testar_save() -> void:
 	andar(v, 20.0)
 	d = gravar_e_ler(Arquivo.capturar(v))
 	conferir(not d.is_empty(), "E o save segue inteiro")
+	# Demolida bem quando ela sai pela porta de casa: não segue pro lugar vazio.
+	n = erguer(v, TIPO, casa.position).modelo
+	for m in criancas(v):
+		m.esperar()
+		m.estado = "em_casa"
+		m.sem_tarefa = true
+		m.tempo = 60.0
+		m.corpo.position = casa.position
+	conferir(andar(v, 30.0, func(): return criancas(v).any(func(m): return m.estado == "sair" and m.depois_de_sair.get("estado") == "ir_creche")), "Saindo de casa pra creche")
+	v.construcao.demolicao.demolir({predio = n, obra = v.construcao.historico.filter(func(o): return o.modelo == n)[0]})
+	conferir(criancas(v).all(func(m): return m.depois_de_sair.get("estado") != "ir_creche"), "Demoliram: ninguém segue pra lá")
 	await fim(v)
 
 func testar() -> void:
