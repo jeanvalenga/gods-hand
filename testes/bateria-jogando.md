@@ -684,6 +684,10 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ESS-13 | Chegar a 100 moradores com a Casa de Ofícios de pé → recado, e o painel ganha a aba Automático, desligada, com a proporção de agora | Auto OK 26/12 (essencia_test) | |
 | ESS-14 | Mudar as proporções e ligar → em menos de um minuto os livres viram o que falta; quem já tinha ofício continua; reprodutor não muda | Auto OK 26/12 (essencia_test) | Sentir se a vila se ajeita bem |
 | ESS-15 | Com ele ligado, uma criança cresce → assume o ofício que mais falta. Demolir a Casa → para; refazer → volta com a mesma proporção | Auto OK 26/12 (essencia_test) | |
+| ESS-16 | Aprender a Pedreira no Livro (30 de Essência), construir (20 madeiras) e soltar 5 aldeões nela → entram pela frente e 4 cortam nos postos do desenho, com pó e lascas, o quinto vai pras pedras soltas; a dica conta quantos | Auto OK 28/12 (pedreira_test); imagens da nuvem OK | Olhar de perto e de noite |
+| ESS-17 | Ilha sem pedra solta → os pedreiros vão sozinhos pra Pedreira, a pedra chega devagar (uns 20 por dia com 4) e nunca acaba; de noite param; armazém cheio, param e ajudam nas obras | Auto OK 28/12 (pedreira_test) | Sentir o ritmo |
+| ESS-18 | Demolir a Pedreira com gente trabalhando → entregam o que levavam e seguem pedreiros. Salvar e abrir → cada um segue no posto dele, com o bloco pela metade | Auto OK 28/12 (pedreira_test) | |
+| ESS-19 | Celeiros colados dos dois lados da Pedreira → as quatro vagas continuam ocupadas | Auto OK 28/12 (pedreira_test) | |
 
 ## Felicidade, medo e as duas casas (28/12)
 
@@ -712,7 +716,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | MOD-04 | Mão e pedra em cima dela → batem na forma nova; clicar abre o painel | Auto OK 28/12 (modelos_test, essencia_test) | |
 | MOD-05 | Casa que vira popular ou confortável (com a rodada delas) → mesma porta, janelas certas de noite, floreira e cortina balançando | Auto OK 28/12 (modelos_test); imagens da nuvem OK | Jogar quando entrar |
 | MOD-06 | Afastar e aproximar a câmera com casas novas → a troca pra malha de longe não se nota | Visto em imagens da nuvem 28/12 | Ver em movimento |
-| MOD-07 | Pedreira (com a rodada dela) → quatro pedreiros de frente pro corte, ninguém atravessa pedra, bloco pronto sobe na grua uma vez | Auto OK 28/12 (modelos_test); imagens da nuvem OK | Jogar quando entrar |
+| MOD-07 | Pedreira → quatro pedreiros de frente pro corte, ninguém atravessa pedra, bloco pronto sobe na grua uma vez | Auto OK 28/12 (modelos_test); imagens da nuvem OK | Conferir na tela |
 
 ## Alinhamento (4B.1, 23/12)
 

@@ -970,7 +970,7 @@ func dono_do_lote(fixo: Rect2) -> Array:
 
 # Construção que é uma só por cidade: já existe, pronta ou em obra?
 const TEMPLO := "Templo"
-const SO_UM := {TEMPLO: "MOTIVO_UM_TEMPLO", "Recanto do Tutu": "MOTIVO_UM_RECANTO", "Casa de Ofícios": "MOTIVO_UMA_CASA_DE_OFICIOS",
+const SO_UM := {TEMPLO: "MOTIVO_UM_TEMPLO", "Recanto do Tutu": "MOTIVO_UM_RECANTO", "Casa de Ofícios": "MOTIVO_UMA_CASA_DE_OFICIOS", "Pedreira": "MOTIVO_UMA_PEDREIRA",
 	"Poço": "MOTIVO_UM_POCO", "Mural": "MOTIVO_UM_MURAL"}
 func ja_tem(qual: String) -> bool:
 	return qual in prontos.values() or obras.any(func(o): return o.tipo == qual)
@@ -2820,6 +2820,8 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 				vila.oficios.por_marco(n)
 			elif obra.tipo == "Poço":
 				vila.poco = n
+			elif obra.tipo == vila.pedreiras.TIPO:
+				vila.pedreiras.registrar(n, obra.lote)
 			elif obra.tipo == TEMPLO:
 				vila.templo = n
 				vila.ceu.iluminar_templo(n)

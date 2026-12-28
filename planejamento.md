@@ -341,7 +341,7 @@ Pedido do Jean: a partida começa com a terra, e o ladrilho se aprende no Livro 
 - **Mão vazia:** puxar de uma rua faz outra igual a ela. Da praça sai terra.
 - **A praça** continua dando 25%, como antes.
 - **Pedreiro:** o ladrilho pedido conta como pedra que falta.
-- **Essência da ilha:** 100, das quais 40 da Casa de Ofícios e 30 do ladrilho. Sobram 30, o preço da Pedreira quando ela voltar. O Jean vai rebalancear conforme o Livro encher.
+- **Essência da ilha:** 100, das quais 40 da Casa de Ofícios e 30 do ladrilho. Os outros 30 são o preço da Pedreira. O Jean vai rebalancear conforme o Livro encher.
 - **Medido:** partida nova com 120 m de rua desde o começo, duas sementes: 25 moradores aos 25,3 min com a rua antiga, com terra e com ladrilho, porque quem segura o crescimento é o nascimento. Esses 120 m gastam umas 25 pedras em ladrilho; a ilha tem de 126 a 161 soltas, e a cidade usa umas 44 nos três primeiros dias.
 
 ### Pedreiro e ofícios automáticos (26 dez)
@@ -355,7 +355,6 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 - **O livre só busca pedra quando falta pedreiro:** a vila não tem nenhum, ou há menos guardado do que as obras ainda pedem mais uma reserva de 12. Sem a reserva, dar o ofício a um só deixaria a vila com menos pedra do que sem pedreiro.
 - **A partida nova começa com 1 pedreiro** (Jean, 27 dez), tirado dos livres: 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores, 1 pedreiro e 4 livres. Como já há pedreiro, os livres só buscam pedra abaixo da reserva desde o primeiro minuto: a vila junta bem menos (53 no lugar de 193 aos 50 min), sem obra nenhuma esperando por ela.
 - Lenço azulado na cabeça, aura cinza em hexágono.
-- **Pedreira: pronta e guardada** (Jean, 26 dez) até as melhorias de prédio (2.3 a 2.7) ou os minérios (4.8 a 4.10) gastarem pedra. Hoje a cidade gasta umas 2 por dia depois do começo. É um prédio do Livro (30 de Essência, 20 madeiras) com 4 vagas de pedreiro e pedra sem fim, uns 20 blocos por dia. **Pra retomar:** branch `pedreira` (b5cadcd, no GitHub, revisado e testado em cima da 346bf16). Rebase na main, conferir o ritmo (`SEGUNDOS`, `pedreiras.gd`) contra o gasto novo de pedra, rodar `pedreira_test` e todas as suítes. As regras completas estão neste arquivo, no branch.
 - **Porcentagem no automático** (GPTÉCO, 26 dez): vale a que o jogador escolheu, mesmo sem pedra na ilha; quem sobra ajuda como livre. Sugestão dele, sem aprovação do Jean ainda: avisar quando as pedras soltas acabarem, até a Pedreira entrar. Decidir junto com ela.
 
 **Modo automático da Casa de Ofícios**
@@ -405,6 +404,15 @@ Aprovado pelo Jean com o GPTÉCO. Código em `godot/mata.gd`, com todos os núme
 - O lenhador deixa mudas e frutíferas por último enquanto houver outra adulta. Muda com menos de 4 de madeira ninguém corta.
 
 O milagre da floresta fica pra depois e precisa de uma vantagem sobre a chuva.
+
+**Pedreira** (28 dez, com o modelo do GPTÉCO; espera o ok do Jean pra main)
+
+- Construção do Livro da Criação, ramo Engenharia, 30 de Essência. 20 madeiras e nenhuma pedra, pra vila sem pedra conseguir erguer. Uma por cidade.
+- **Até 4 pedreiros.** Soltar o aldeão nela dá o ofício, e ele passa a preferir aquela. Pedreiro sem pedra solta por perto ocupa vaga livre sozinho. Livre não trabalha nela.
+- **Pedra sem fim, bem devagar:** 2 min por bloco (na pedra solta são 2 s), levado de um em um pro armazém. **Com 4 pedreiros, uns 20 por dia**, uns 5 cada (Jean, 26 dez: 70 era demais, um armazém guarda 50). Os mesmos 4 nas pedras soltas tiram de 125 a 160: a solta continua valendo muito mais enquanto houver.
+- **Preço bem mais alto no Livro só no balanceamento geral**, quando houver mais ilhas e missões dando Essência (Jean, 28 dez). Sem trava por pedra restante.
+- **Só pro futuro, sem aprovação ainda** (GPTÉCO, 28 dez): melhorias da pedreira, e barulho e poeira baixando a felicidade de quem mora perto.
+- Para de noite. Com o armazém cheio, os pedreiros também param, sem largar pilha, e ajudam como os livres. O recurso é um dado de cada pedreira (hoje só pedra): **quando os minérios entrarem (4.8 a 4.10), ela pode mudar** (Jean, 26 dez).
 
 ### Praça nova e começo do zero (26 dez)
 
@@ -548,6 +556,7 @@ Usar população e infraestrutura para evoluir. Os requisitos exatos de infraest
 - [ ] 4.7 Oficina: construir; aldeão nela transforma madeira em tábuas (contador na tela); casas, celeiro e muralha gastam tábuas além de madeira; com tábua no estoque obras sobem mais rápido.
 - [ ] 4.8 **Recursos finitos.** Manter a coleta simples de superfície. Planejar pedra, ferro e ouro em fontes esgotáveis, com jazidas expostas junto às montanhas e veios subterrâneos com pistas visuais. Sortear por partida, garantir recursos iniciais acessíveis e conservar reservas e descobertas no save. Quantidades a definir.
 - [ ] 4.9 **Especialização posterior.** O pedreiro entrou em 26 dez ([regras](#pedreiro-e-ofícios-automáticos-26-dez)). Introduzir mineiro e prospector. Soltar um aldeão no Posto de Prospecção o torna prospector. Ele explora áreas inéditas e prioriza a região onde o jogador o soltar. Marcar achados com bandeira, tipo e quantidade estimada. O jogador escolhe se abre a mina.
+  - A [Pedreira](#pedreiro-e-ofícios-automáticos-26-dez) já dá pedra sem fim. Rever junto com esta fase: o que ela tira, quanto, e o que sobra pra mina e pra escavadora.
 - [ ] 4.10 **Mina desde Vila.** Instalar sobre jazida, empregar 1 a 5 trabalhadores, produzir bastante sem manutenção e parar ao esgotar a reserva. Conferir que a mesma jazida não se renova ao demolir ou recarregar.
 - [ ] 4.11 **Escavadora desde Cidade Grande.** Máquina medieval de madeira com engrenagens animadas e 1 a 8 trabalhadores. Consome madeira e entrega um fluxo pequeno e contínuo de pedra e ferro, raramente ouro. Produz mais em solo rico. Deve funcionar em terreno livre adequado mesmo sem reservas naturais. Verificar que a construção e o caminho até o desbloqueio não dependem de minério já esgotado. Mostrar cratera 3D progressiva. Testar deformação real do terreno em protótipo separado antes de decidir.
 

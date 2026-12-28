@@ -18,6 +18,7 @@ static var CAMAS := 40
 const CONHECIMENTOS := {
 	"casa_de_oficios": {custo = 40, predio = "Casa de Ofícios", ramo = "engenharia"},
 	"ladrilho": {custo = 30, predio = "Estrada de ladrilho", ramo = "engenharia"},
+	"pedreira": {custo = 30, predio = "Pedreira", ramo = "engenharia"},
 }
 const CONFERIR := 1.0
 const RECADO_POR := 7.0

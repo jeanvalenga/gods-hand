@@ -421,8 +421,10 @@ LIVRO_FECHAR,Fechar (Esc)
 LIVRO_APRENDER,Aprender  •  %d de Essência
 LIVRO_FALTA,Custa %d de Essência  •  faltam %d
 LIVRO_APRENDIDO,Aprendido
-LIVRO_CONSTRUA,"Já está em Construir, aba Vila: %d madeiras e %d pedras."
-LIVRO_DEPOIS,"Depois de aprender, construa na vila com %d madeiras e %d pedras."
+LIVRO_CONSTRUA,"Já está em Construir, aba Vila: %s."
+LIVRO_DEPOIS,"Depois de aprender, construa na vila com %s."
+LIVRO_MATERIAL,%d madeiras e %d pedras
+LIVRO_SO_MADEIRA,%d madeiras
 RAMO_ENGENHARIA,Engenharia e indústria
 LIVRO_CONSTRUA_RUA,"Já está em Construir, aba Caminhos: %d de pedra a cada 5 m."
 LIVRO_DEPOIS_RUA,"Depois de aprender, custa %d de pedra a cada 5 m."
@@ -431,6 +433,7 @@ SABER_CASA_DE_OFICIOS,"Dá e troca o ofício de qualquer aldeão por um painel, 
 Casa de Ofícios,Casa de Ofícios
 DESC_CASA_DE_OFICIOS,"Clique nela pronta pra dar e trocar ofícios por um painel. Uma por vila."
 MOTIVO_UMA_CASA_DE_OFICIOS,A vila já tem uma Casa de Ofícios
+MOTIVO_UMA_PEDREIRA,A vila já tem uma Pedreira
 OFICIOS_DICA_COM_CASA,"Pra dar ou trocar um ofício, solte o aldeão no trabalho ou use a Casa de Ofícios."
 OFICIOS_SEM_CASA,Só com a Casa de Ofícios construída.
 OFICIOS_TROCA_SEM_GENTE,Ninguém desse ofício pode sair agora.
@@ -472,3 +475,7 @@ MELHORIA_CUSTO_PEDRA,Custa %d madeiras e %d pedras
 MELHORIA_FAZER,Fazer
 MELHORIA_AVISO,"Quem mora continua dentro durante a obra. Depois de pronta, a escolha não muda."
 REFORMA_ANDANDO,Virando %s
+Pedreira,Pedreira
+SABER_PEDREIRA,"Tira pedra sem parar, mais devagar que nas pedras soltas. Cabem quatro pedreiros."
+DESC_PEDREIRA,"Solte até quatro aldeões nela: viram pedreiros e tiram pedra que nunca acaba."
+PEDREIRA_DICA,Pedreira  •  %d de %d vagas ocupadas

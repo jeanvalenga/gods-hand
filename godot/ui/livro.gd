@@ -329,7 +329,8 @@ func conferir() -> void:
 		var rua: bool = not vila.construcao.fichas.has(predio)
 		var falta: int = e.falta(c)
 		var chave := ("LIVRO_CONSTRUA" if e.sabe(c) else "LIVRO_DEPOIS") + ("_RUA" if rua else "")
-		cartoes[c].estado.text = vila.tr(chave) % (preco.y if rua else [preco.x, preco.y])
+		var material = vila.tr("LIVRO_MATERIAL") % [preco.x, preco.y] if preco.y > 0 else vila.tr("LIVRO_SO_MADEIRA") % preco.x
+		cartoes[c].estado.text = vila.tr(chave) % (preco.y if rua else material)
 		cartoes[c].botao.disabled = e.sabe(c) or falta > 0
 		cartoes[c].botao.text = vila.tr("LIVRO_APRENDIDO") if e.sabe(c) else (vila.tr("LIVRO_FALTA") % [e.custo(c), falta] if falta > 0 else vila.tr("LIVRO_APRENDER") % e.custo(c))
 		cartoes[c].foto.texture = Miniaturas.de(predio)
