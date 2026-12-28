@@ -1,7 +1,7 @@
 extends RefCounted
 
-# SIMULAÇÃO (ideia 29, 28 dez): felicidade, medo e os dois caminhos da casa. Só regra e número; nada disso tem tela nem
-# botão ainda. Quem joga é o simulador (tests/animo_sim.gd).
+# Felicidade e medo da vila (ideia 29, Jean e GPTÉCO, 28 dez). Os dois aparecem no mural (ui/painel_oficios.gd); os números
+# saíram do simulador (tests/animo_sim.gd e cidade_sim.gd).
 # Felicidade: média da vila, de 0 a 100, com quatro contas por morador (cama, comida, descanso e o conforto da casa dele).
 # 60 é o neutro. Medo: de 0 a 100, é da vila inteira, não tem nada a ver com o alinhamento e some sozinho.
 # O medo tira felicidade, mas o que ele tira não conta nos nascimentos: pra isso vale `bem`, a felicidade sem o medo.
@@ -105,6 +105,7 @@ func atualizar(dt: float) -> void:
 		vezes[ato] -= dt / n.esquece
 		if vezes[ato] <= 0.0:
 			vezes.erase(ato)
+	correr_da_mao(dt)
 	falta -= dt
 	if falta <= 0.0:
 		bem = move_toward(bem, media(), n.anda * (ENTRE_CONTAS - falta) / 60.0)
@@ -141,6 +142,37 @@ func demoliu(tipo: String, onde: Vector3) -> void:
 	var custo: Vector2i = v.construcao.fichas[tipo].custo
 	if tipo != "Totem":
 		assustar("demolir", onde, minf(1.0, (custo.x + custo.y) / CUSTO_CHEIO))
+
+# --- A mão perto de quem tem medo ----------------------------------------------------------------------
+
+# A partir de TREME_DESDE quem está perto da mão se encolhe pra longe dela e treme, cada vez mais (animacao_aldeao.gd).
+# A partir de CORRE_DESDE, quem está à toa também corre, e só de novo depois de CORRE_DE_NOVO segundos.
+const TREME_DESDE := 25.0
+const TREME_A := 7.0
+const CORRE_DESDE := 60.0
+const CORRE_A := 2.5
+const CORRE_DE_NOVO := 8.0
+var olhada := 0.0
+
+# De 0 a 1: quanto alguém ali se assusta com a mão.
+func susto_em(p: Vector3) -> float:
+	if medo <= TREME_DESDE or not v.mao.mao.visible:
+		return 0.0
+	var d := Vector2(p.x - v.mao.ponto.x, p.z - v.mao.ponto.z).length()
+	return smoothstep(TREME_DESDE, 85.0, medo) * (1.0 - smoothstep(CORRE_A, TREME_A, d))
+
+func correr_da_mao(dt: float) -> void:
+	olhada -= dt
+	if olhada > 0.0:
+		return
+	olhada = 0.25
+	if medo < CORRE_DESDE or not v.mao.mao.visible:
+		return
+	var mao := Vector2(v.mao.ponto.x, v.mao.ponto.z)
+	for m in v.rotinas.moradores:
+		if absf(m.corpo.position.x - mao.x) < CORRE_A and absf(m.corpo.position.z - mao.y) < CORRE_A and m.corpo.visible and v.rotinas.relogio >= m.corre_em \
+				and v.rotinas.correr_da_mao(m, mao):
+			m.corre_em = v.rotinas.relogio + CORRE_DE_NOVO
 
 # --- Save ----------------------------------------------------------------------------------------------
 

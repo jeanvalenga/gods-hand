@@ -110,6 +110,8 @@ var mata = preload("res://mata.gd").new(self)
 var colheita = preload("res://colheita_mao.gd").new(self)
 # 4A: ofícios, o marco da praça e a cor de cada um no chão.
 var oficios = preload("res://oficios.gd").new(self)
+# O botão Melhorar na casa e o painel dos dois caminhos.
+var melhoria
 # 4B: idade, sexo e quem mora onde.
 var recanto = preload("res://recanto.gd").new(self)
 var familias = preload("res://familias.gd").new(self)
@@ -235,6 +237,7 @@ func _ready() -> void:
 	mao = preload("res://mao.gd").new($Mao)
 	oficios.painel = preload("res://ui/painel_oficios.gd").new(self)
 	oficios.gestao = preload("res://ui/painel_casa.gd").new(self)
+	melhoria = preload("res://ui/painel_melhoria.gd").new(self)
 	livro = preload("res://ui/livro.gd").new(self)
 	auras = preload("res://auras.gd").new()
 	add_child(auras)
@@ -450,10 +453,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			# 3C.1: Esc fecha o menu de construções sem abrir a pausa junto.
 			get_viewport().set_input_as_handled()
 			construcao.catalogo.fechar()
-		elif event.keycode == KEY_ESCAPE and (oficios.painel.aberto() or oficios.gestao.aberto()) and mao_vazia():
+		elif event.keycode == KEY_ESCAPE and (oficios.painel.aberto() or oficios.gestao.aberto() or melhoria.aberto()) and mao_vazia():
 			get_viewport().set_input_as_handled()
 			oficios.painel.fechar()
 			oficios.gestao.fechar()
+			melhoria.fechar()
 		elif event.keycode == KEY_B and (mao_vazia() or construcao.tipo != "" or construcao.catalogo.aberto()):
 			construcao.alternar_catalogo()
 		elif event.keycode == KEY_L:
@@ -1304,6 +1308,9 @@ func _physics_process(dt: float) -> void:
 		texto_casa = colheita.texto(chao)
 	oficios.painel.atualizar()
 	oficios.gestao.atualizar()
+	melhoria.atualizar()
+	# Com a mão no botão da casa não há chão sob o cursor; o resto (algo na mão, molde, milagre) tira o botão na hora.
+	melhoria.apontar(predio, not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto and not livro.aberto(), real)
 	livro.atualizar()
 	if livro.aberto():
 		livro.acompanhar()

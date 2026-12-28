@@ -131,6 +131,8 @@ class Morador:
 	# Item 5: carregando, sem vaga nos armazéns nem no pátio. Pode ser chamado pra uma obra.
 	var sem_vaga := false
 	var cambaleio := 0.0
+	# Quando pode correr da mão de novo (animo.gd).
+	var corre_em := 0.0
 	var tranco := Vector2.ZERO
 	var anim_antes := ""
 	var ritmo_antes := 1.0
@@ -878,7 +880,7 @@ func descansar_na_praca(m: Morador) -> void:
 func texto_ocupacao(predio: Node3D) -> String:
 	var gente := moradores_da_casa(predio)
 	var criancas := gente.filter(func(m): return m.crianca).size()
-	var texto: String = tr("CASA_OCUPACAO") % [gente.size(), vagas_de(predio)]
+	var texto: String = tr("CASA_OCUPACAO") % [vila.construcao.nome_da_casa(predio), gente.size(), vagas_de(predio)]
 	if criancas > 0:
 		texto += tr("CASA_UMA_CRIANCA") if criancas == 1 else tr("CASA_CRIANCAS") % criancas
 	# 4C: onde há um casal com reprodutor e o bebê que vem.
@@ -2302,6 +2304,28 @@ func pegar_fogo(m: Morador) -> void:
 		m.para_agua = true
 	else:
 		correr_em_panico(m)
+
+# Medo alto (animo.gd): quem está à toa corre uns passos pra longe da mão. Quem trabalha só treme (animacao_aldeao.gd).
+const PARADO_A_TOA := ["espera", "livre", "passear", "passeio_pausa"]
+func correr_da_mao(m: Morador, mao: Vector2) -> bool:
+	if m.estado not in PARADO_A_TOA or m.fonte or m.campo or not m.obra.is_empty() or m.carga > 0 or m.madeira > 0 or m.trigo > 0 \
+			or m.dormindo or m.gravida_ate >= 0.0 or m.cambaleio > 0 or m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos:
+		return false
+	var p := plano(m.corpo.position)
+	var longe := mao.direction_to(p) if mao.distance_to(p) > 0.05 else Vector2.RIGHT.rotated(randf() * TAU)
+	for desvio in [0.0, 0.7, -0.7, 1.4, -1.4]:
+		var q := p + longe.rotated(desvio) * randf_range(5.0, 7.0)
+		var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+		if solo == null or solo.y < 0.8:
+			continue
+		var caminho := calcular_rota(m.corpo.position, solo, "fugir", 0.0)
+		if caminho.is_empty():
+			continue
+		m.esperar()
+		iniciar_rota(m, caminho, solo, "fugir")
+		m.tempo = 3.0
+		return true
+	return false
 
 func agua_perto(origem: Vector3) -> Variant:
 	var p := plano(origem)

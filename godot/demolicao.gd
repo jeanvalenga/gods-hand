@@ -423,6 +423,8 @@ func recuperavel(a: Dictionary) -> Dictionary:
 			volta[tipo] = Canteiro.restante(o, tipo) + floori(Canteiro.consumido(o, tipo) * VOLTA_OBRA)
 		return volta
 	var custo: Vector2i = c.fichas[c.prontos[a.predio]].custo
+	if a.predio.has_meta("nivel"):
+		custo += c.MELHORIAS[a.predio.get_meta("nivel")].custo
 	volta.madeira = floori(custo.x * VOLTA_PRONTO)
 	volta.pedra = floori(custo.y * VOLTA_PRONTO)
 	if a.predio in v.armazens.locais:

@@ -105,7 +105,7 @@ PREPARANDO_ARQUIVOS,"Preparando os arquivos novos da atualização. O jogo reabr
 CREDITO_MODELO,Modelo dos aldeões por Quaternius (CC0)
 CREDITO_FONTES,Fontes Cinzel e Alegreya Sans (SIL Open Font License)
 SAVE_INVALIDO,Arquivo inválido. Uma nova partida substituirá o save.
-CASA_OCUPACAO,Casa  •  %d/%d moradores
+CASA_OCUPACAO,%s  •  %d/%d moradores
 NOVO_JOGO,Novo jogo
 CONTINUAR,Continuar
 SAVE_ANTIGO,"Os saves de antes da praça nova não abrem nesta versão. Os arquivos continuam guardados. Comece um jogo novo."
@@ -457,3 +457,18 @@ FRUTAS_NA_MAO,Frutas na mão %d/%d
 DICA_MUDA,Muda  •  fica adulta em %d min  •  a chuva adianta
 DICA_FRUTAS,Frutas maduras  •  clique pra colher
 DICA_SEM_FRUTAS,Frutífera  •  frutas em %d min
+MURAL_FELICIDADE,Felicidade
+MURAL_MEDO,Medo
+MURAL_DICA_FELICIDADE,"Cama, comida, descanso e o conforto da casa. Vila feliz trabalha e reza melhor e tem mais filhos. O medo tira um pouco."
+MURAL_DICA_MEDO,"Sobe quando a vila vê teus atos terríveis e some aos poucos. Com medo, ela trabalha e constrói mais rápido."
+CASA_NIVEL_INICIAL,Casa
+CASA_NIVEL_POPULAR,Casa popular
+CASA_NIVEL_CONFORTAVEL,Casa confortável
+MELHORIA_BOTAO,Melhorar
+MELHORIA_TITULO,Melhorar a casa
+MELHORIA_EFEITO,"Cabem %d  •  felicidade de quem mora: %s"
+MELHORIA_CUSTO,Custa %d madeiras
+MELHORIA_CUSTO_PEDRA,Custa %d madeiras e %d pedras
+MELHORIA_FAZER,Fazer
+MELHORIA_AVISO,"Quem mora continua dentro durante a obra. Depois de pronta, a escolha não muda."
+REFORMA_ANDANDO,Virando %s

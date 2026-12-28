@@ -272,7 +272,7 @@ func sabe_ladrilho() -> bool:
 func ficha_de(predio: Node3D) -> Catalogo.Ficha:
 	return fichas[prontos[predio]]
 
-# --- Simulação: os dois caminhos da casa (ideia 29) ---
+# --- Os dois caminhos da casa (ideia 29; o painel é ui/painel_melhoria.gd) ---
 # Melhora a casa inicial no lugar, com os moradores dentro. `conforto` entra na felicidade de quem mora nela (animo.gd).
 static var MELHORIAS := {
 	popular = {vagas = 8, conforto = -10.0, custo = Vector2i(4, 0), trabalho = 30.0},
@@ -286,6 +286,13 @@ func vagas_de(predio: Node3D) -> int:
 func conforto_de(predio: Node3D) -> float:
 	var nivel: String = predio.get_meta("nivel", "")
 	return MELHORIAS[nivel].conforto if nivel != "" else 0.0
+
+# Única porta de entrada do nível de uma casa: no fim da reforma e ao abrir o save.
+func por_nivel(predio: Node3D, nivel: String) -> void:
+	predio.set_meta("nivel", nivel)
+
+func nome_da_casa(predio: Node3D) -> String:
+	return tr("CASA_NIVEL_" + String(predio.get_meta("nivel", "inicial")).to_upper())
 
 func pode_reformar(predio: Node3D) -> bool:
 	return prontos.get(predio, "") == "Casa" and not predio.has_meta("nivel") and not obras.any(func(o): return o.modelo == predio)
@@ -2759,8 +2766,14 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 	obra.placa.value = progresso
 	if obra.has("reforma"):
 		if progresso >= 1:
-			n.set_meta("nivel", obra.reforma)
+			por_nivel(n, obra.reforma)
 			parar_reforma(obra)
+			vila.som.tocar("obra")
+			return
+		var falta: Label = obra.placa.get_node("FaltaMadeira")
+		falta.show()
+		falta.text = tr("REFORMA_ANDANDO") % tr("CASA_NIVEL_" + obra.reforma.to_upper()).to_lower() if obra.entregue == obra.custo \
+			else tr("OBRA_CONTADOR") % [obra.entregue.madeira, obra.custo.madeira, obra.entregue.pedra, obra.custo.pedra]
 		return
 	var aviso: Label = obra.placa.get_node("FaltaMadeira")
 	if obra.tipo == "Estrada":
@@ -2957,7 +2970,7 @@ func restaurar(d: Dictionary) -> void:
 		obra.entregue = d.entregue.duplicate()
 		trabalhar(obra, d.feito, true)
 		if d.has("nivel"):
-			obra.modelo.set_meta("nivel", d.nivel)
+			por_nivel(obra.modelo, d.nivel)
 		elif d.has("reforma"):
 			reformar(obra.modelo, d.reforma.nivel)
 			var reforma := reforma_de(obra.modelo)

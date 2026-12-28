@@ -40,6 +40,8 @@ func executar() -> void:
 	contas(v, a)
 	medo(v, a)
 	await pedra(v, a)
+	mao(v, a)
+	telas(v, a)
 	reforma(v, a)
 	await salvar(v, a)
 	await salvar_reforma()
@@ -174,6 +176,95 @@ func pedra(v, a) -> void:
 	await voar(v, n)
 	conferir(perto(a.medo, 10.0), "Pedra jogada perto assusta uma vez: %.1f" % a.medo)
 
+# Quem está à toa corre da mão; quem trabalha só se encolhe e treme.
+func mao(v, a) -> void:
+	var r = v.rotinas
+	var m = r.moradores.filter(func(x): return not x.crianca and x.gravida_ate < 0.0)[0]
+	for x in r.moradores:
+		x.esperar()
+		x.corre_em = INF if x != m else 0.0
+	m.corpo.position = v.solo_em(v.patio_da_vila())
+	var onde: Vector3 = m.corpo.position
+	v.mao.mao.visible = true
+	v.mao.ponto = onde + Vector3(1, 0, 0)
+	por(a, 60, 40)
+	a.olhada = 0.0
+	a.correr_da_mao(0.1)
+	conferir(m.estado == "espera" and a.susto_em(onde) > 0.0 and a.susto_em(onde + Vector3(20, 0, 0)) == 0.0, "Com medo 40 treme perto da mão, sem correr")
+	por(a, 60, 20)
+	conferir(a.susto_em(onde) == 0.0, "Com medo 20 nem liga")
+	por(a, 60, 90)
+	m.carga = 1
+	a.olhada = 0.0
+	a.correr_da_mao(0.1)
+	conferir(m.estado == "espera", "Quem leva carga fica no serviço")
+	m.carga = 0
+	v.mao.mao.visible = false
+	a.olhada = 0.0
+	a.correr_da_mao(0.1)
+	conferir(m.estado == "espera" and a.susto_em(onde) == 0.0, "Mão escondida não assusta")
+	v.mao.mao.visible = true
+	a.olhada = 0.0
+	a.correr_da_mao(0.1)
+	conferir(m.estado == "fugir", "Com medo 90, quem está à toa corre")
+	for i in 40:
+		r.atualizar_morador(m, 0.1, 100.0)
+	conferir(m.estado != "fugir" and m.corpo.position.distance_to(onde) > 3.0 and m.corpo.position.distance_to(v.mao.ponto) > m.corpo.position.distance_to(onde) - 0.5, "Para mais longe dela (%.1f m) e volta à rotina" % m.corpo.position.distance_to(onde))
+	v.mao.ponto = m.corpo.position
+	m.esperar()
+	a.olhada = 0.0
+	a.correr_da_mao(0.1)
+	conferir(m.estado == "espera", "E não corre outra vez logo em seguida")
+	v.mao.mao.visible = false
+	for x in r.moradores:
+		x.corre_em = 0.0
+
+func telas(v, a) -> void:
+	por(a, 47, 62)
+	v.oficios.painel.abrir()
+	var d: Dictionary = v.oficios.painel.dados
+	conferir(d.felicidade.text == "47%" and d.medo.text == "62%" and d.medo.get_parent().tooltip_text != "MURAL_DICA_MEDO", "O mural mostra os dois (%s e %s)" % [d.felicidade.text, d.medo.text])
+	por(a, 60, 0)
+	var c = v.construcao
+	var p = v.melhoria
+	var casa: Node3D = c.casas_em_ordem()[4]
+	v.alvo = casa.position
+	v.atualizar_camera()
+	p.apontar(casa, true, 0.1)
+	conferir(not p.na_casa.visible, "O botão Melhorar espera a mão parar")
+	p.apontar(casa, true, 0.5)
+	conferir(p.na_casa.visible, "E aparece em cima da casa")
+	p.apontar(null, true, 0.3)
+	var segurou: bool = p.na_casa.visible
+	p.apontar(null, true, 0.5)
+	conferir(segurou and not p.na_casa.visible, "Dá tempo de chegar nele, e some depois")
+	p.apontar(casa, true, 0.5)
+	p.apontar(casa, true, 0.5)
+	p.apontar(casa, false, 0.1)
+	conferir(not p.na_casa.visible, "Com algo na mão, some na hora")
+	p.abrir_da(casa)
+	conferir(p.aberto() and not v.oficios.painel.aberto() and p.caixa.find_children("Opcao_*", "HBoxContainer", true, false).size() == 2, "O painel abre com os dois caminhos e fecha o mural")
+	p.escolher("popular")
+	conferir(not p.aberto() and c.reforma_de(casa).get("reforma") == "popular", "Escolher começa a reforma")
+	p.abrir_da(casa)
+	p.apontar(casa, true, 0.5)
+	p.apontar(casa, true, 0.5)
+	conferir(not p.aberto() and not p.na_casa.visible, "Em reforma, não oferece de novo")
+	var o: Dictionary = c.reforma_de(casa)
+	o.entregue = o.custo.duplicate()
+	c.conferir(o)
+	conferir(o.placa.get_node("FaltaMadeira").text == "Virando casa popular", "A placa diz no que ela está virando")
+	c.trabalhar(o, o.total)
+	conferir(v.rotinas.texto_ocupacao(casa).begins_with("Casa popular") and v.rotinas.texto_ocupacao(casa).contains("/8"), "Pronta: %s" % v.rotinas.texto_ocupacao(casa))
+	p.abrir_da(casa)
+	conferir(not p.aberto(), "Casa melhorada não escolhe de novo")
+	p.abrir_da(c.casas_em_ordem()[0])
+	p.casa = null
+	p.conferir()
+	conferir(not p.aberto(), "Se a casa some, o painel fecha")
+	# As contas de reforma() e salvar() partem da casa inicial.
+	casa.remove_meta("nivel")
+
 func reforma(v, a) -> void:
 	var c = v.construcao
 	var casas: Array = c.casas_em_ordem()
@@ -194,6 +285,8 @@ func reforma(v, a) -> void:
 	o.entregue = o.custo.duplicate()
 	c.trabalhar(o, o.total)
 	conferir(v.rotinas.vagas_de(casas[1]) == 5 and perto(c.conforto_de(casas[1]), 15) and perto(c.conforto_de(casas[0]), -10), "Confortável: 5 vagas e +15; popular: -10")
+	var melhor: Dictionary = c.demolicao.recuperavel({predio = casas[1], obra = c.demolicao.obra_de(casas[1])})
+	conferir(melhor == {madeira = 7, pedra = 3}, "Demolir a confortável devolve metade da casa e da melhoria %s" % melhor)
 	c.reformar(casas[2], "popular")
 	v.construcao.demolicao.demolir({predio = casas[2], obra = v.construcao.demolicao.obra_de(casas[2])})
 	conferir(c.obras.is_empty() and casas[2] not in c.prontos, "Demolir no meio da reforma leva a obra junto")
