@@ -127,8 +127,8 @@ func por_que_nenhum(fora: Dictionary) -> String:
 	if fora.is_empty():
 		return vila.tr("CASA_NINGUEM_LIVRE")
 	if fora.values() == [1]:
-		return vila.tr("CASA_UM_LIVRE") % vila.tr("CASA_LIVRE_" + fora.keys()[0])
-	var partes_do_texto := fora.keys().map(func(k): return vila.tr("CASA_LIVRES_CADA") % [vila.tr("CASA_LIVRE_" + k), fora[k]])
+		return vila.tr("CASA_UM_LIVRE") % vila.tr("CASA_LIVRE_%s" % fora.keys()[0])
+	var partes_do_texto := fora.keys().map(func(k): return vila.tr("CASA_LIVRES_CADA") % [vila.tr("CASA_LIVRE_%s" % k), fora[k]])
 	return vila.tr("CASA_VARIOS_LIVRES") % ", ".join(partes_do_texto)
 
 func trazer(de: String) -> void:
