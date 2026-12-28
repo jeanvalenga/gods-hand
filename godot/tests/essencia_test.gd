@@ -237,7 +237,7 @@ func testar_recados() -> void:
 	andar(v, e.RECADO_POR + 0.3)
 	conferir(not v.livro.recado.visible, "E some")
 	e.ganhar(["gente_20", "gente_25", "gente_30"])
-	conferir(e.recados[0] == tr("ESSENCIA_VARIOS") % [3, 40] and e.recados.slice(1) == [tr("ESSENCIA_JA_DA_VARIOS") % 6], "Vários juntos num recado só, e o que já dá pra aprender em outro %s" % [e.recados])
+	conferir(e.recados[0] == tr("ESSENCIA_VARIOS") % [3, 40] and e.recados.slice(1) == [tr("ESSENCIA_JA_DA_VARIOS") % 7], "Vários juntos num recado só, e o que já dá pra aprender em outro %s" % [e.recados])
 	e.ganhar(["colheita"])
 	conferir(e.recados.size() == 3, "O aviso de aprender não se repete")
 	v.deus.essencia = 29

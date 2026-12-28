@@ -54,6 +54,7 @@ func erguer() -> void:
 	for i in range(1, armazens.size(), 2):
 		melhorar(armazens[i], "armazem_2")
 	moradias()
+	varios("Creche", 3)
 	varios("Campo", 27, 20.0)
 	povoar()
 	obras()
