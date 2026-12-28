@@ -35,6 +35,8 @@ var embaixo_da_mao: Array[Vector3] = []
 # Quanto a mão está subindo por cima do que tem embaixo (suavizado).
 var acima := 0.0
 var caixa_da_mao := AABB()
+# O ponto do chão que ela segue neste quadro, antes de subir pelo que tem embaixo (nulo fora da ilha).
+var chao: Variant = null
 # Item 20 (Jean 21 dez): apontando (obras, estrada, martelo), a ponta do indicador fica no ponto do mouse.
 # 0 = mão normal, 1 = apontando (suavizado).
 var aponta := 0.0
@@ -64,6 +66,7 @@ func peso_da_pedra(objeto: Node3D, caixa: AABB) -> float:
 
 # Cada cadeia começa no nó do dedo. As medidas seguem os anéis da malha de Ávora.
 const POLEGAR := 4
+const PUNHO := 2.0
 const BASE_POLEGAR := Vector3(-0.69, -0.095, 0.11)
 const ARCO := [0.015, 0.075, 0.035, -0.055]
 
@@ -308,6 +311,14 @@ func medir_embaixo(objeto: Node3D, caixa_objeto: AABB) -> void:
 			var g := Vector3(dele.position.x + dele.size.x * canto.x, dele.position.y, dele.position.z + dele.size.z * canto.y)
 			embaixo_da_mao.append(g - ponto)
 
+# Onde ela está desenhada: raiz e ponta de cada dedo, a palma e o punho. Pra saber se dá pra vê-la (ponteiro.gd).
+func pontos_da_mao() -> PackedVector3Array:
+	var pontos := PackedVector3Array([ossos.global_transform * Vector3(0, 0, -0.55), ossos.global_transform * Vector3(0, 0, PUNHO)])
+	for i in 5:
+		pontos.append(ossos.global_transform * ossos.get_bone_global_pose(3 * i).origin)
+		pontos.append(ossos.global_transform * ossos.get_bone_global_pose(3 * i + 2).origin)
+	return pontos
+
 func ensinar(afago: bool) -> void:
 	carinho = afago
 	gesto = 0.85 if carinho else 0.44
@@ -364,6 +375,7 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 		destino = CURVAS[1]
 	var alvo := Vector3.ZERO
 	var giro_gesto := 0.0
+	chao = solo
 	mao.visible = solo != null or gesto > 0
 	if not mao.visible:
 		ponto = Vector3.INF

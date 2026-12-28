@@ -149,6 +149,16 @@ func aprender(conhecimento: String) -> bool:
 	v.som.tocar("vitoria")
 	return true
 
+# Só pra testar (Jean, 28 dez): Essência que paga tudo o que o Livro ainda oferece. Não mexe nos marcos, e o botão não
+# existe no jogo exportado pra valer (ui/livro.gd).
+func encher() -> void:
+	var soma := 0
+	for c in CONHECIMENTOS:
+		soma += 0 if sabe(c) else custo(c)
+	v.deus.essencia = maxi(v.deus.essencia, soma)
+	ganhou_em = v.tempo
+	v.som.tocar("vitoria")
+
 # --- Recado do alto -------------------------------------------------------------------------------------
 
 func avisar(texto: String) -> void:

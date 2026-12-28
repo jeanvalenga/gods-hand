@@ -3,15 +3,22 @@ extends Node
 # Jean, 27 dez: no mundo só a mão aparece. Em menu, painel e onde a mão não chega, um cursor do jogo (uma mãozinha
 # dourada, desenhada aqui) no lugar da setinha. Em Opções dá pra ter a setinha do sistema de volta, sempre na tela: a mão
 # anda no ritmo dos quadros, e num PC lento o ponteiro do sistema responde melhor.
-# Na dúvida o cursor aparece: ele só some com a mão comprovadamente à vista, perto do ponto do mouse.
+# O cursor só some com a mão à vista, seguindo o chão embaixo do mouse. Em cima de árvore e prédio ela sobe e se afasta do
+# mouse na tela: continua só ela (Jean, 28 dez). Quem decide é o que se vê da mão, conferido em 12 pontos dela.
 
 const Opcoes = preload("res://opcoes.gd")
 const HUD = preload("res://hud.gd")
 const LADO := 40
 const PONTA := Vector2(6, 4)
-# Da mão até o ponto do mouse, em fração da altura da tela. Mais que isso, ela está parada em outro lugar.
+# Do chão que a mão segue até o ponto do mouse, em fração da altura da tela. Mais que isso, ela está parada em outro lugar.
 const PERTO := 0.2
 const CONFERIR := 0.1
+# Quantos dos 12 pontos da mão precisam estar à vista pro cursor sumir, e abaixo de quantos ele volta. A folga entre os
+# dois não deixa piscar na beira de um telhado.
+const PRA_SUMIR := 4
+const PRA_VOLTAR := 2
+# Tapada, o cursor aparece na hora; pra ele sumir de novo, a mão precisa ficar à vista por este tempo.
+const FIRME := 0.3
 
 var partida: Node
 var escondido := false
@@ -19,6 +26,7 @@ var com_foco := true
 var na_janela := true
 var espera := 0.0
 var coberta := false
+var desde := INF
 static var imagem: ImageTexture
 
 func _init(jogo: Node) -> void:
@@ -52,11 +60,21 @@ func _process(dt: float) -> void:
 	if espera <= 0.0:
 		espera = CONFERIR
 		trocar_desenho()
-		coberta = mao_na_tela() and mao_coberta()
-	var esconder: bool = com_foco and na_janela and not Opcoes.valor("setinha") and not coberta and mao_na_tela()
+		conferir_mao()
+	var esconder: bool = com_foco and na_janela and not Opcoes.valor("setinha") and not coberta and mao_na_tela() and not no_desejo()
 	if esconder != escondido:
 		escondido = esconder
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if esconder else Input.MOUSE_MODE_VISIBLE
+
+func conferir_mao() -> void:
+	desde += CONFERIR
+	if not mao_na_tela():
+		coberta = false
+	elif pontos_a_vista() < (PRA_VOLTAR if escondido else PRA_SUMIR):
+		coberta = true
+		desde = 0.0
+	elif desde >= FIRME - 0.01:
+		coberta = false
 
 func mostrar() -> void:
 	escondido = false
@@ -70,12 +88,15 @@ func mao_na_tela() -> bool:
 	var mao: Node3D = v.get_node_or_null("Mao")
 	if mao == null or not mao.is_visible_in_tree() or v.livro.aberto() or v.mouse_na_interface() or no_painel():
 		return false
-	var ponto: Vector3 = mao.global_position
-	if v.camera.is_position_behind(ponto):
-		return false
-	var tela: Vector2 = v.get_viewport().get_visible_rect().size
-	var ali: Vector2 = v.camera.unproject_position(ponto)
-	return Rect2(Vector2.ZERO, tela).has_point(ali) and ali.distance_to(v.cursor) < tela.y * PERTO
+	# No carinho e no tapa sem chão embaixo do mouse, vale o ponto da própria mão.
+	var ponto: Vector3 = v.mao.ponto if v.mao.chao == null else v.mao.chao
+	return not v.camera.is_position_behind(ponto) and v.camera.unproject_position(ponto).distance_to(v.cursor) < v.get_viewport().get_visible_rect().size.y * PERTO
+
+# Pra ler um desejo da árvore é preciso apontar o ícone, e a mão sobe pela copa e sai de cima dele (Jean, 28 dez).
+# Com algo na mão, arrastando ou construindo, o ícone não responde e continua só a mão.
+func no_desejo() -> bool:
+	var v = partida.vila
+	return v.segurado == null and v.ancora == null and v.construcao.tipo == "" and v.milagres.escolha == "" and v.desejos.no_mouse(v.cursor)
 
 # O mouse em cima de botão, caixa ou texto do HUD: a mão segue o chão por trás deles e não dá pra ver onde clica.
 # `mouse_na_interface` não serve sozinha: ela só conta o que segura o clique, e a barra principal deixa passar.
@@ -86,46 +107,106 @@ func no_painel() -> bool:
 	if conferido_em != v.cursor or espera == CONFERIR:
 		conferido_em = v.cursor
 		var tela: Vector2 = v.get_viewport().get_visible_rect().size
-		em_cima = v.get_children().any(func(n): return cobre(n, v.cursor, tela)) \
-			or partida.get_children().any(func(n): return n is CanvasLayer and n.get_children().any(func(k): return cobre(k, v.cursor, tela)))
+		em_cima = raizes_do_hud().any(func(n): return cobre(n, v.cursor, tela))
 	return em_cima
+
+# Filtrado pelo motor: a ilha tem mais de mil filhos com a cidade cheia, e só uma dúzia é HUD.
+func raizes_do_hud() -> Array:
+	var raizes: Array = partida.vila.find_children("*", "Control", false, false)
+	for camada in partida.find_children("*", "CanvasLayer", false, false):
+		raizes += camada.find_children("*", "Control", false, false)
+	return raizes
 
 static func cobre(n: Node, p: Vector2, tela: Vector2) -> bool:
 	if not n is Control or not n.visible or n.modulate.a <= 0.05:
 		return false
-	# Quem só arruma os outros não desenha nada; o que ocupa a tela toda também não conta.
-	var so_arruma: bool = (n is Container and not n is PanelContainer) or n.size.x * n.size.y > tela.x * tela.y * 0.5
-	if not so_arruma and n.get_global_rect().has_point(p) and not (n is Label and n.text.is_empty()):
-		return true
-	return n.get_children().any(func(k): return cobre(k, p, tela))
+	return (desenha(n, tela) and n.get_global_rect().has_point(p)) or n.get_children().any(func(k): return cobre(k, p, tela))
 
-# Prédio, árvore, pedra ou o Tutu na frente dela: com a câmera baixa a mão aponta o chão lá atrás.
-func mao_coberta() -> bool:
+# Quem só arruma os outros não desenha nada; o que ocupa a tela toda também não conta.
+static func desenha(n: Control, tela: Vector2) -> bool:
+	var so_arruma: bool = (n is Container and not n is PanelContainer) or n.size.x * n.size.y > tela.x * tela.y * 0.5
+	return not so_arruma and not (n is Label and n.text.is_empty())
+
+static func juntar_caixas(n: Node, tela: Vector2, caixas: Array[Rect2]) -> void:
+	if not n is Control or not n.visible or n.modulate.a <= 0.05:
+		return
+	if desenha(n, tela):
+		caixas.append(n.get_global_rect())
+	for k in n.get_children():
+		juntar_caixas(k, tela, caixas)
+
+# Quantos pontos da mão aparecem na tela, fora das caixas do HUD e sem prédio, obra, árvore, pedra ou o Tutu na frente.
+func pontos_a_vista() -> int:
 	var v = partida.vila
-	var olho: Vector3 = v.camera.global_position
-	var ponto: Vector3 = v.get_node("Mao").global_position
-	if v.desejos.na_frente(ponto):
-		return true
-	# No carinho e no tapa a mão está nele, à vista.
-	var gato: Transform3D = v.tutu.corpo.global_transform.affine_inverse()
-	if v.mao.gesto <= 0 and v.tutu.limites().intersects_segment(gato * olho, gato * ponto) != null:
-		return true
-	for predio: Node3D in v.construcao.prontos:
-		if is_instance_valid(predio) and na_linha(predio.global_position, olho, ponto) and v.construcao.cobre_a_vista(predio, ponto):
-			return true
-	for obra in v.construcao.obras:
-		if obra.tipo != "Estrada" and na_linha(obra.modelo.global_position, olho, ponto) and v.construcao.cobre_a_vista(obra.modelo, ponto):
-			return true
-	for n: Node3D in v.rotinas.reservas:
-		if n == v.segurado or not is_instance_valid(n) or not v.caixas.has(n) or not na_linha(n.global_position, olho, ponto):
+	var tela: Vector2 = v.get_viewport().get_visible_rect().size
+	var area := Rect2(Vector2.ZERO, tela)
+	var hud: Array[Rect2] = []
+	for n in raizes_do_hud():
+		juntar_caixas(n, tela, hud)
+	var pontos: Array[Vector3] = []
+	for p: Vector3 in v.mao.pontos_da_mao():
+		if v.camera.is_position_behind(p):
 			continue
-		var local := n.global_transform.affine_inverse()
-		if v.caixas[n].intersects_segment(local * olho, local * ponto) != null:
+		var q: Vector2 = v.camera.unproject_position(p)
+		if area.has_point(q) and not hud.any(func(r): return r.has_point(q)):
+			pontos.append(p)
+	if pontos.is_empty():
+		return 0
+	var olho: Vector3 = v.camera.global_position
+	var meio: Vector3 = v.mao.mao.global_position
+	# No carinho e no tapa a mão está nele, à vista.
+	if v.mao.gesto <= 0 and na_linha(v.tutu.corpo.global_position, olho, meio):
+		pontos = sem_tampa(v.tutu.corpo, olho, pontos)
+	if v.desejos.colocada:
+		pontos = sem_tampa(v.desejos.no, olho, pontos)
+	for predio: Node3D in v.construcao.prontos:
+		if is_instance_valid(predio) and na_linha(predio.global_position, olho, meio):
+			pontos = sem_tampa(predio, olho, pontos)
+	for obra in v.construcao.obras:
+		if obra.tipo != "Estrada" and na_linha(obra.modelo.global_position, olho, meio):
+			pontos = sem_tampa(obra.modelo, olho, pontos)
+	for n: Node3D in v.rotinas.reservas:
+		if n != v.segurado and is_instance_valid(n) and na_linha(n.global_position, olho, meio):
+			pontos = sem_tampa(n, olho, pontos)
+	return pontos.size()
+
+# Dos pontos, os que a câmera vê sem o desenho de `n` na frente. Vale o triângulo desenhado, não a caixa: entre dois
+# galhos ou por cima do telhado a mão está à vista. O Godot guarda a busca de cada malha, então só a primeira custa.
+static func sem_tampa(n: Node3D, olho: Vector3, pontos: Array[Vector3]) -> Array[Vector3]:
+	if pontos.is_empty():
+		return pontos
+	var restam := pontos
+	for parte: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
+		if parte.mesh == null or not parte.is_visible_in_tree() or parte.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue
+		var local := parte.global_transform.affine_inverse()
+		var caixa := parte.get_aabb()
+		var de := local * olho
+		# Na obra, o que passa do corte ainda não aparece (canteiro.gd).
+		var corte = parte.get_instance_shader_parameter("corte")
+		restam = restam.filter(func(p): return caixa.intersects_segment(de, local * p) == null or not tapa(parte, de, local * p, corte))
+	return restam
+
+static func preparar(n: Node) -> void:
+	for parte: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if parte.mesh != null and parte.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			parte.mesh.generate_triangle_mesh()
+
+static func tapa(parte: MeshInstance3D, de: Vector3, ate: Vector3, corte: Variant) -> bool:
+	var malha := parte.mesh.generate_triangle_mesh()
+	if malha == null:
+		return false
+	for i in 6:
+		var bate := malha.intersect_segment(de, ate)
+		if bate.is_empty():
+			return false
+		if corte == null or (parte.global_transform * bate.position).y <= corte:
 			return true
+		de = bate.position + (ate - de).normalized() * 0.02
 	return false
 
 static func na_linha(centro: Vector3, olho: Vector3, ponto: Vector3) -> bool:
-	return centro.distance_to(Geometry3D.get_closest_point_to_segment(centro, olho, ponto)) < 12.0
+	return centro.distance_to(Geometry3D.get_closest_point_to_segment(centro, olho, ponto)) < 16.0
 
 var com_setinha: Variant = null
 func trocar_desenho() -> void:

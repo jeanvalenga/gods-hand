@@ -29,11 +29,184 @@ func quadro(p = null) -> bool:
 	for i in 3:
 		v._physics_process(DT)
 	ponteiro.espera = 0.0
+	ponteiro.desde = INF
 	ponteiro._process(DT)
 	return ponteiro.escondido
 
 func na_tela(q: Vector3) -> Vector2:
 	return v.camera.unproject_position(q)
+
+# --- A mão em cima das coisas (Jean, 28 dez: o cursor aparecia junto com a mão por cima da árvore da praça) ---
+
+# Quanto da mão se vê de verdade, de 0 a 1: muitos pontos ao longo dos dedos e da palma contra todos os triângulos
+# desenhados em volta, sem os atalhos do jogo.
+func a_vista(tampas: Array) -> float:
+	var ossos: Skeleton3D = v.mao.ossos
+	var pontos := []
+	for i in 5:
+		for k in 5:
+			pontos.append(ossos.get_bone_global_pose(3 * i).origin.lerp(ossos.get_bone_global_pose(3 * i + 2).origin, k / 4.0))
+			pontos.append(Vector3(-0.8 + 0.4 * k, 0, -0.8 + 0.7 * i))
+	var olho: Vector3 = v.camera.global_position
+	var tela := Rect2(Vector2.ZERO, Vector2(root.size))
+	# Atrás das caixas do alto ela também não se vê.
+	var hud: Array[Rect2] = []
+	for no in v.get_children():
+		Ponteiro.juntar_caixas(no, tela.size, hud)
+	var vistos := 0
+	for p in pontos:
+		var q: Vector3 = ossos.global_transform * p
+		if v.camera.is_position_behind(q) or not tela.has_point(na_tela(q)) or hud.any(func(r): return r.has_point(na_tela(q))):
+			continue
+		vistos += int(not tampas.any(func(t): return bate(t, olho, q)))
+	return vistos / float(pontos.size())
+
+func bate(parte: MeshInstance3D, olho: Vector3, q: Vector3) -> bool:
+	var local := parte.global_transform.affine_inverse()
+	return parte.get_aabb().intersects_segment(local * olho, local * q) != null and not parte.mesh.generate_triangle_mesh().intersect_segment(local * olho, local * q).is_empty()
+
+func desenhos(nos: Array) -> Array:
+	var partes := []
+	for n in nos:
+		partes += n.find_children("*", "MeshInstance3D", true, false).filter(func(p): return p.mesh != null and p.is_visible_in_tree() and p.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	return partes
+
+# A mão chega no lugar do mouse com o resto do mundo parado.
+func levar(p: Vector2, passos := 40) -> void:
+	v.cursor = p
+	v.congelado_ate_mexer = false
+	for i in passos:
+		v.mao.atualizar(v, v.terreno(), DT)
+
+func em_cima_das_coisas() -> void:
+	v.tutu.por_em(v.cidade.praca.lugar(3.2, 14.0), 0.0)
+	var reservas: Array = v.rotinas.reservas.keys()
+	var praca: Vector3 = v.centro_da_praca()
+	var perto := func(nome: String) -> Node3D:
+		var iguais := reservas.filter(func(n): return nome in n.scene_file_path)
+		iguais.sort_custom(func(a, b): return a.position.distance_squared_to(praca) < b.position.distance_squared_to(praca))
+		return iguais[0]
+	var alvos := {
+		"árvore da praça": [v.desejos.no, 6.0, 9.0], "árvore": [perto.call("arvore.glb"), 1.5, 4.0],
+		"pinheiro": [perto.call("pinheiro.glb"), 1.2, 4.0], "pedra": [perto.call("pedra.glb"), 0.6, 0.6],
+		"casa": [v.construcao.casas_em_ordem()[0], 2.0, 3.0], "armazém": [v.armazens.locais.keys()[0], 2.5, 3.0], "Tutu": [v.tutu.corpo, 1.0, 3.0],
+	}
+	var tudo := desenhos(v.construcao.prontos.keys() + reservas + [v.desejos.no, v.tutu.corpo])
+	# Uma obra no começo: o que passa do corte ainda não aparece, então não tapa a mão.
+	var c = v.construcao
+	c.selecionar("Casa")
+	for k in 900:
+		var q: Vector2 = v.cidade.praca.centro + Vector2.from_angle(k * 2.4) * (16.0 + k * 0.05)
+		c.atualizar(v.solo_em(Vector3(q.x, 0, q.y)))
+		if c.local_livre:
+			c.confirmar()
+			break
+	c.cancelar()
+	var obra: Dictionary = c.obras.back()
+	obra.canteiro.avancar(c.fichas.Casa, 0.05)
+	alvos["obra no começo"] = [obra.modelo, 1.5, 1.5]
+	tudo += desenhos([obra.modelo]).filter(func(p): return p.get_instance_shader_parameter("corte") == null)
+	for nome in alvos:
+		var n: Node3D = alvos[nome][0]
+		var conta := {vistas = 0, juntos = 0, tapadas = 0, sem_nada = 0}
+		for longe in [70.0, 40.0, 20.0]:
+			for altura in [1.25, 0.8, 0.45, 0.2]:
+				for giro in 4:
+					v.alvo = n.global_position
+					v.distancia = longe
+					v.inclinacao = altura
+					v.giro = TAU * giro / 4 + 0.3
+					v.atualizar_camera()
+					for lado in [Vector3.ZERO, Vector3(alvos[nome][1], 0, 0), Vector3(0, 0, alvos[nome][1]), Vector3(-alvos[nome][1], 0, 0) * 1.4]:
+						for alto in [0.0, alvos[nome][2]]:
+							var p := na_tela(n.global_position + lado + Vector3.UP * alto)
+							if not Rect2(Vector2.ZERO, Vector2(root.size)).has_point(p):
+								continue
+							levar(p)
+							ponteiro.espera = 0.0
+							ponteiro.desde = INF
+							ponteiro._process(DT)
+							if not v.get_node("Mao").visible or ponteiro.no_painel():
+								conta.sem_nada += int(ponteiro.escondido)
+								continue
+							var parte := a_vista(tudo)
+							if parte >= 0.6:
+								conta.vistas += 1
+								conta.juntos += int(not ponteiro.escondido)
+							elif parte <= 0.04:
+								conta.tapadas += 1
+								conta.sem_nada += int(ponteiro.escondido)
+		conferir(conta.vistas > 40 and conta.juntos == 0, "Mão à vista em cima de %s: só ela (%d de %d com o cursor junto)" % [nome, conta.juntos, conta.vistas])
+		conferir(conta.sem_nada == 0, "Mão tapada por %s: cursor (%d de %d sem nada)" % [nome, conta.sem_nada, conta.tapadas])
+	# O mouse passando pela beira, com a câmera girando de lugar em lugar: troca pouco, e nunca duas vezes seguidas.
+	var trocas := []
+	var ligeiras := 0
+	for nome in alvos:
+		var n: Node3D = alvos[nome][0]
+		for altura in [1.25, 0.6, 0.3]:
+			v.alvo = n.global_position
+			v.distancia = 40.0
+			v.inclinacao = altura
+			v.atualizar_camera()
+			var meio := na_tela(n.global_position + Vector3.UP * alvos[nome][2] * 0.5)
+			levar(meio - Vector2(250, 0))
+			ponteiro.espera = 0.0
+			ponteiro._process(DT)
+			var antes: bool = ponteiro.escondido
+			var ultima := -100
+			var quantas := 0
+			for i in 250:
+				levar(meio + Vector2(-250 + 2 * i, 0), 1)
+				ponteiro._process(DT)
+				if ponteiro.escondido != antes:
+					antes = ponteiro.escondido
+					quantas += 1
+					ligeiras += int(i - ultima < 15 and ponteiro.escondido)
+					ultima = i
+			trocas.append(quantas)
+	conferir(trocas.max() <= 4 and ligeiras == 0, "Passando pela beira não pisca (trocas por passada %s, rápidas %d)" % [trocas, ligeiras])
+
+# Jean, 28 dez: com a mão subindo pela copa, só o cursor mostra que o mouse está no ícone do desejo.
+func nos_desejos() -> void:
+	var d = v.desejos
+	var fora := 0
+	var junto := 0
+	var sem := 0
+	var lidos := 0
+	for nome in d.TODOS:
+		for outro in d.TODOS:
+			d.lista[outro].tamanho = float(outro == nome)
+		for longe in [70.0, 40.0, 20.0]:
+			for altura in [1.25, 0.8, 0.45, 0.25]:
+				for giro in 6:
+					v.alvo = v.centro_da_praca()
+					v.distancia = longe
+					v.inclinacao = altura
+					v.giro = TAU * giro / 6
+					v.atualizar_camera()
+					d.Modelo.icones(d.no, [nome] if altura > d.DE_CIMA or longe > d.DE_LONGE else [])
+					var a: Array = d.alvos_de(nome).back()
+					var meio := na_tela(a[0])
+					var raio := meio.distance_to(na_tela(a[0] + v.camera.global_basis.x * a[1]))
+					for lado in [Vector2.ZERO, Vector2(0.9, 0), Vector2(-0.6, 0.6), Vector2(0, 2.2), Vector2(-2.2, 0)]:
+						var p: Vector2 = meio + lado * raio
+						if not Rect2(Vector2.ZERO, Vector2(root.size)).has_point(p):
+							continue
+						levar(p)
+						ponteiro.espera = 0.0
+						ponteiro.desde = INF
+						ponteiro._process(DT)
+						if lado.length() < 1.0:
+							sem += int(ponteiro.escondido)
+							junto += 1
+							lidos += int(d.apontado(v.terreno()) == nome)
+						elif not ponteiro.escondido and ponteiro.mao_na_tela() and not ponteiro.coberta:
+							fora += 1
+	conferir(junto > 300 and sem == 0, "Mouse em cima do ícone de um desejo: o cursor aparece (%d sem, de %d; a dica sabe qual é em %d)" % [sem, junto, lidos])
+	conferir(fora == 0, "Ao lado do ícone, só a mão")
+	d.Modelo.icones(d.no, [])
+	for nome in d.TODOS:
+		d.lista[nome].tamanho = 0.0
 
 func testar() -> void:
 	root.size = Vector2i(1440, 810)
@@ -91,6 +264,7 @@ func testar() -> void:
 	v.alvo = casa.position
 	v.distancia = 18.0
 	v.inclinacao = 0.2
+	var da_casa := desenhos([casa])
 	var atras := 0
 	var cegos := 0
 	for k in 8:
@@ -100,7 +274,7 @@ func testar() -> void:
 			quadro(na_tela(casa.position + Vector3.UP * alto))
 			for i in 30:
 				v._physics_process(DT)
-			if v.construcao.cobre_a_vista(casa, v.get_node("Mao").global_position):
+			if v.get_node("Mao").visible and a_vista(da_casa) <= 0.04:
 				atras += 1
 				cegos += int(quadro())
 	conferir(cegos == 0, "Com a mão atrás da casa o cursor aparece (%d de %d sem)" % [cegos, atras])
@@ -177,6 +351,14 @@ func testar() -> void:
 	v.inclinacao = 1.1
 	v.alvo = v.centro_da_praca()
 	v.atualizar_camera()
+	em_cima_das_coisas()
+	nos_desejos()
+	v.distancia = 60.0
+	v.inclinacao = 1.1
+	v.alvo = v.centro_da_praca()
+	v.giro = 0.0
+	v.atualizar_camera()
+	levar(livre)
 	# A opção.
 	Opcoes.definir("setinha", true)
 	conferir(not quadro(livre), "Com a setinha ligada em Opções, ela fica sempre na tela")
