@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Felicidade gradual e ajuda do deus
+
+Começa em 30. Proteção até 60 ou 30 minutos simulados, salva com a vila. A ajuda fica em deus.gd. A chuva útil conta uma vez por sequência, a colheita de socorro por fração e as obras pelo maior total já alcançado.
+
 ## Flâmula da obra prioritária
 
 Bandeira do ramo arte/bandeira em escala 1. Pano separado, vento preso na costura. Posição no canto da frente ou na margem da estrada. A escolha de prioridade não mudou.

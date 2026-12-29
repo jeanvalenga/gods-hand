@@ -2,7 +2,7 @@ extends RefCounted
 
 # Felicidade e medo da vila (ideia 29, Jean e GPTÉCO, 28 dez). Os dois aparecem no mural (ui/painel_oficios.gd); os números
 # saíram do simulador (tests/animo_sim.gd e cidade_sim.gd).
-# Felicidade: média da vila, de 0 a 100, com quatro contas por morador (cama, comida, descanso e o conforto da casa dele).
+# Felicidade: média da vila, de 0 a 100, por morador, incluindo a ajuda do deus.
 # 60 é o neutro. Medo: de 0 a 100, é da vila inteira, não tem nada a ver com o alinhamento e some sozinho.
 # O medo tira felicidade, mas o que ele tira não conta nos nascimentos: pra isso vale `bem`, a felicidade sem o medo.
 
@@ -14,7 +14,7 @@ static var n := {
 	# As contas de cada morador: a vila bem cuidada, em casa inicial, fica em 60.
 	cama = 20.0, comida = 25.0, descanso = 15.0, comida_minutos = 6.0,
 	# Pontos por minuto: quanto a felicidade anda até o valor de agora, e quanto do medo some.
-	anda = 5.0, some = 4.0,
+	anda = 1.5, acima = 0.75, queda_feliz = 2.0, some = 4.0,
 	# Felicidade que o medo em 100 tira.
 	tira = 30.0,
 	# Repetir o mesmo ato assusta menos; cada repetição é esquecida em `esquece` segundos. No alinhamento é 0,7 e só volta
@@ -38,9 +38,22 @@ static var ligado := true
 
 var v: Node3D
 var medo := 0.0
-var bem := 50.0
+var bem := 30.0
+# Tempo de simulação que ainda protege a vila das desvantagens. Zero é definitivo.
+var protecao := 1800.0
+# Demolir e reconstruir não repete a ajuda.
+var maximos := {}
+
+func nova_obra(tipo: String) -> void:
+	if tipo not in ["Casa", "Santuário"]:
+		return
+	var quantidade: int = v.construcao.prontos.values().count(tipo)
+	if quantidade > maximos.get(tipo, 0):
+		maximos[tipo] = quantidade
+		v.deus.ajudar(0.3 if tipo == "Santuário" else 0.1)
+
 var vezes := {}
-var falta := 0.0
+var falta := ENTRE_CONTAS
 # Contas de cada segundo: quanto rende o trabalho comum, a obra e a reza.
 var ritmo := 1.0
 var ritmo_da_obra := 1.0
@@ -60,8 +73,11 @@ static func lado(x: float) -> float:
 
 # --- Efeitos -----------------------------------------------------------------------------------------
 
+func efeito(valor: float) -> float:
+	return lado(maxf(NEUTRO, valor) if protecao > 0 else valor)
+
 func fazer_contas() -> void:
-	var f := lado(felicidade())
+	var f := efeito(felicidade())
 	var m := medo / 100.0
 	ritmo = (1.0 + n.trabalho_feliz * f) * (1.0 + n.trabalho_medo * m)
 	# Quem constrói recebe só o bônus da obra, não os dois do medo.
@@ -73,7 +89,7 @@ func fazer_contas() -> void:
 # A espera da mãe depois de um parto. A felicidade encurta ou estica o intervalo inteiro, de um parto ao outro, e tudo sai
 # da espera: a gravidez dura sempre o mesmo. O medo não entra aqui.
 func entre_filhos(espera: float, gravidez: float) -> float:
-	return maxf(0.0, espera - (espera + gravidez) * n.filhos_feliz * lado(bem)) if ligado else espera
+	return maxf(0.0, espera - (espera + gravidez) * n.filhos_feliz * efeito(bem)) if ligado else espera
 
 # --- Felicidade --------------------------------------------------------------------------------------
 
@@ -85,7 +101,7 @@ func descansado(m) -> float:
 	return n.descanso * (1.0 - clampf(inverse_lerp(v.sono.CANSADO, v.sono.EXAUSTO, v.sono.cansaco(m)), 0.0, 1.0))
 
 func de(m, comida_: float) -> float:
-	var soma := comida_ + descansado(m)
+	var soma: float = comida_ + descansado(m) + v.deus.ajuda
 	if m.casa != null:
 		soma += n.cama + v.construcao.conforto_de(m.casa.get_parent())
 	return clampf(soma, 0.0, 100.0)
@@ -97,9 +113,23 @@ func media() -> float:
 	var comida_ := comida()
 	return gente.reduce(func(soma, m): return soma + de(m, comida_), 0.0) / gente.size()
 
+func aproximar(meta: float, minutos: float) -> void:
+	if meta < bem:
+		bem = move_toward(bem, meta, n.queda_feliz * minutos)
+	else:
+		if bem < NEUTRO:
+			var antes := bem
+			bem = move_toward(bem, minf(meta, NEUTRO), n.anda * minutos)
+			minutos = maxf(0.0, minutos - (bem - antes) / n.anda)
+		if bem >= NEUTRO:
+			bem = move_toward(bem, meta, n.acima * minutos)
+	if felicidade() >= NEUTRO:
+		protecao = 0.0
+
 func atualizar(dt: float) -> void:
 	if not ligado:
 		return
+	protecao = maxf(0.0, protecao - dt)
 	medo = maxf(0.0, medo - n.some * dt / 60.0)
 	for ato in vezes.keys():
 		vezes[ato] -= dt / n.esquece
@@ -108,7 +138,7 @@ func atualizar(dt: float) -> void:
 	correr_da_mao(dt)
 	falta -= dt
 	if falta <= 0.0:
-		bem = move_toward(bem, media(), n.anda * (ENTRE_CONTAS - falta) / 60.0)
+		aproximar(media(), (ENTRE_CONTAS - falta) / 60.0)
 		falta = ENTRE_CONTAS
 		fazer_contas()
 
@@ -177,16 +207,24 @@ func correr_da_mao(dt: float) -> void:
 # --- Save ----------------------------------------------------------------------------------------------
 
 func dados() -> Dictionary:
-	return {medo = medo, bem = bem, vezes = vezes.duplicate(), totens = totens}
+	return {medo = medo, bem = bem, vezes = vezes.duplicate(), totens = totens, protecao = protecao, maximos = maximos.duplicate()}
 
 static func valido(d) -> bool:
 	if not d is Dictionary or not d.get("vezes") is Dictionary or not d.get("totens") is int or d.totens < 0:
+		return false
+	var p = d.get("maximos", {})
+	if not p is Dictionary or not p.keys().all(func(k): return k in ["Casa", "Santuário"] and p[k] is int and p[k] >= 0):
+		return false
+	var resta = d.get("protecao", 0.0)
+	if not resta is float or not is_finite(resta) or resta < 0 or resta > 1800:
 		return false
 	if ["medo", "bem"].any(func(k): return not d.get(k) is float or not is_finite(d[k]) or d[k] < 0.0 or d[k] > 100.0):
 		return false
 	return d.vezes.keys().all(func(ato): return ATOS.has(ato) and d.vezes[ato] is float and is_finite(d.vezes[ato]) and d.vezes[ato] >= 0.0)
 
 func carregar(d: Dictionary) -> void:
+	maximos = d.get("maximos", {}).duplicate()
+	protecao = d.get("protecao", 0.0)
 	medo = d.get("medo", 0.0)
 	bem = d.get("bem", NEUTRO)
 	vezes = d.get("vezes", {}).duplicate()

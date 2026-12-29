@@ -265,6 +265,8 @@ func cuidar(d: Desejo) -> void:
 	despendurar(d)
 
 func tirar(d: Desejo, foi_atendido: bool) -> void:
+	if foi_atendido and (d.pendurado or d.festejou) and (d.nome != CASA or d.resolveu):
+		v.deus.ajudar()
 	# Quem nem chegou a ver o enfeite não vê a festa.
 	# Nem festa por casa que sobrou porque alguém morreu.
 	if foi_atendido and d.pendurado and not d.festejou and (d.nome != CASA or d.resolveu):

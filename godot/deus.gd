@@ -39,6 +39,12 @@ var milagres: Array[String] = ["Chuva", "Fogo"]
 # Alinhamento do Tutu, de -1 a 1: a chance de ajudar. Muda com carinho e tapa e, de leve, com o que ele mesmo faz
 # (tutu.pesar_ato). O jogador nunca vê número nem aviso dele.
 var bondade_tutu := 0.0
+# Benefício permanente para os moradores. Não gera fé, Essência ou alinhamento extra.
+var ajuda := 0.0
+
+func ajudar(pontos := 0.1) -> void:
+	ajuda = minf(10.0, ajuda + pontos)
+
 # 4A: na campanha tudo vem liberado. Só a ilha introdutória liga o aprendizado aos poucos.
 var aprendendo := false
 
@@ -51,6 +57,8 @@ func agir(ato: String) -> int:
 		return 0
 	if TRAVA.has(ato):
 		var vezes: int = travas.get(TRAVA[ato], {vezes = 0}).vezes
+		if ato == "chuva" and vezes == 0:
+			ajudar()
 		travas[TRAVA[ato]] = {vezes = mini(vezes + 1, 100), resta = TRAVA_VOLTA}
 		return mudar(roundi(ATOS[ato] * pow(TRAVA_QUEDA, vezes)))
 	var n: float = repetidos.get(ato, 0.0)
@@ -60,6 +68,8 @@ func agir(ato: String) -> int:
 # Ato que chega aos pedaços: `parte` do valor e do cansaço de uma vez inteira. A fração de ponto fica pra próxima.
 var fracoes := {}
 func agir_em_parte(ato: String, parte: float) -> int:
+	if ato == "colheita":
+		ajudar(0.3 * parte)
 	var n: float = repetidos.get(ato, 0.0)
 	repetidos[ato] = n + parte
 	var soma: float = fracoes.get(ato, 0.0) + ATOS[ato] * parte / (1.0 + CANSACO * n)
@@ -114,7 +124,7 @@ func texto_alinhamento() -> String:
 	return em_porcento(alinhamento)
 
 func dados() -> Dictionary:
-	var d := {fe=fe, essencia=essencia, conhecimentos=conhecimentos.duplicate(), marcos=marcos.duplicate(true), alinhamento=roundi(porcento()),
+	var d := {ajuda=ajuda, fe=fe, essencia=essencia, conhecimentos=conhecimentos.duplicate(), marcos=marcos.duplicate(true), alinhamento=roundi(porcento()),
 		alinhamento_fino=alinhamento, repetidos=repetidos.duplicate(),
 		milagres=milagres.duplicate(), bondade_tutu=bondade_tutu}
 	if not travas.is_empty():
@@ -124,6 +134,9 @@ func dados() -> Dictionary:
 	return d
 
 static func valido(d: Dictionary) -> bool:
+	var beneficio = d.get("ajuda", 0.0)
+	if not beneficio is float or not is_finite(beneficio) or beneficio < 0 or beneficio > 10:
+		return false
 	if typeof(d.alinhamento) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(d.alinhamento):
 		return false
 	if d.has("alinhamento_fino") and not (d.alinhamento_fino is int and absi(d.alinhamento_fino) <= TETO):
@@ -146,6 +159,7 @@ static func valido(d: Dictionary) -> bool:
 	return r is Dictionary and r.keys().all(func(ato): return ato is String and r[ato] is float and is_finite(r[ato]) and r[ato] >= 0.0)
 
 func carregar(d: Dictionary) -> void:
+	ajuda = d.get("ajuda", 0.0)
 	fe = d.fe
 	essencia = d.get("essencia", 0)
 	conhecimentos.assign(d.get("conhecimentos", []))

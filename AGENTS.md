@@ -39,6 +39,8 @@ Aprovada pelo Jean em 23 dez, vale pra Claude e GPT. Todo modelo novo (ou refeit
 
 ## Onde paramos
 
+**Felicidade gradual e ajuda do deus** · Começa em 30. Proteção até 60 ou 30 minutos simulados, salva com a vila. A ajuda fica em deus.gd. A chuva útil conta uma vez por sequência, a colheita de socorro por fração e as obras pelo maior total já alcançado.
+
 **Flâmula da obra prioritária** · Bandeira do ramo arte/bandeira em escala 1. Pano separado, vento preso na costura. Posição no canto da frente ou na margem da estrada. A escolha de prioridade não mudou.
 
 **Revisão do GPTÉCO em dia até a 46aee56** (28 dez, sem 🔴; os 🟡 abertos em [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento)). **`smoothstep` em sombreador: sempre do menor pro maior; pra cair, `1.0 - smoothstep(menor, maior, x)`** (invertido não tem resultado definido entre placas).

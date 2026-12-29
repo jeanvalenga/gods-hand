@@ -108,6 +108,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | OBR-35 | Copiar uma casa em reforma, ou a obra dela → vem o que ela vai ser. Salvar no meio e abrir → continua igual | Auto OK 28/12 (copia_melhorada_test) | |
 | OBR-36 | Várias reformas abertas e pouca pedra → enche uma de cada vez, na ordem em que foram mandadas, também depois de abrir o save | Auto OK 28/12 (carregadores_test) | Visto na foto do Jean de 28/12 |
 | OBR-38 | Priorizar obra, reforma, estrada e trocar entre elas. Conferir mastro, pano, porta, andaime e circulação também de noite. | Não conferido | Jean |
+| ANI-16 | Salvar antes e depois da proteção. Verificar crescimento, desejo resolvido e queda após falta de comida. | Não conferido | Jean |
 | OBR-37 | Clique curto numa obra, casa em reforma ou estrada em andamento → "Priorizar esta construção"; ela ganha a bandeirinha e recebe antes o material e a gente. Clicar nela de novo tira; outra toma o lugar; pronta, some. Segurar segue copiando e arrastar segue movendo o mapa ou puxando rua | Auto OK 28/12 (prioridade_test); imagem da nuvem OK | Pedido do Jean de 28/12. Testar no segundo celeiro dele |
 
 ## Madeira e corte

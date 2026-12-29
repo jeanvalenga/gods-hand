@@ -4,6 +4,10 @@ O [backlog](backlog.md) define a entrega da Alpha 0.1 e acompanha o andamento. A
 
 **Depois da Alpha.** Rever os resultados de uma partida completa antes de ampliar as fases 2 a 4 ou abrir as fases 5 a 9. Usar modelos substituíveis. Ver [direção visual e referências](referencias.md).
 
+## Felicidade gradual
+
+A vila começa em 30 e vai em direção às condições reais. Sobe 1,5 por minuto até 60 e 0,75 acima, cai 2. Até alcançar 60 ou completar meia hora, ignorar os efeitos negativos. Comida 25, cama 20, descanso 15, conforto até 15, vizinhança até 15 e ajuda permanente até 10. Ajuda de 0,1 por desejo visto e atendido, casa adicional ou primeira chuva útil de uma sequência. Santuário adicional ou safra inteira entregue na crise rendem 0,3. A ajuda não gera Fé ou Essência.
+
 ## Antes de retomar a Alpha
 
 Ordem definida pelo Jean em 18 dez e revista no mesmo dia, depois de ele analisar os prints da comparação. Cada etapa precisa de proposta e aprovação antes de implementar, como as demais. **Nenhuma funcionalidade nova começa sem aprovação do Jean.**

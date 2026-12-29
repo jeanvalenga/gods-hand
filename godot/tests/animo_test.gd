@@ -39,6 +39,25 @@ func executar() -> void:
 	Opcoes.valores = {}
 	var v = await ilha()
 	var a = v.animo
+	conferir(perto(a.bem, 30) and perto(a.entre_filhos(240, 360), 240), "Começa protegida")
+	a.aproximar(90, 21)
+	conferir(perto(a.bem, 60.75) and a.protecao == 0, "Muda de ritmo ao cruzar 60")
+	a.aproximar(0, 1)
+	conferir(perto(a.bem, 58.75) and a.efeito(a.bem) < 0, "Proteção não volta na queda")
+	a.protecao = 1.0
+	var salvo = a.dados()
+	a.carregar(salvo)
+	a.atualizar(1.0)
+	conferir(a.protecao == 0, "Tempo restante salvo e encerrado")
+	var deus = preload("res://deus.gd").new()
+	deus.agir("chuva")
+	deus.agir("chuva")
+	deus.agir_em_parte("colheita", 0.5)
+	deus.carregar(deus.dados())
+	conferir(perto(deus.ajuda, 0.25), "Chuva repetida e fração de socorro")
+	for i in 110:
+		deus.ajudar()
+	conferir(deus.ajuda == 10, "Teto do benefício")
 	efeitos(v, a)
 	contas(v, a)
 	medo(v, a)
@@ -93,7 +112,7 @@ func contas(v, a) -> void:
 		m.sono_em = v.ciclo.simulado
 	v.celeiros.saldo(v.celeiros.locais.keys()[0]).quantidade = 200
 	conferir(perto(a.media(), 60.0), "Vila bem cuidada em casa inicial: 60 (%.0f)" % a.media())
-	a.falta = 0.0
+	a.falta = 1.0
 	a.atualizar(1.0)
 	conferir(a.bem > 50.0 and a.bem < 50.2, "Muda devagar, sem salto")
 	v.rotinas.moradores[0].casa = null

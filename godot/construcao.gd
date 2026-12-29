@@ -3099,6 +3099,7 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 				if ficha_de(n).vagas > 0:
 					vila.rotinas.ocupar_casa(n)
 					criar_caminho(n)
+				vila.animo.nova_obra(obra.tipo)
 				obra.alinhou = vila.deus.agir(ficha_de(n).ato)
 				if obra.tipo == "Totem":
 					vila.animo.ergueu_totem(obra.alvo)
