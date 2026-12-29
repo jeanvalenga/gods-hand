@@ -251,6 +251,25 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | MAO-18 | Modo estrada, casa, santuário e martelo: mexer a mão devagar e parar → a ponta do dedo indicador fica exatamente no ponto do mouse (onde a rua termina ou o molde está), com o punho para cima, em grama, encosta e perto de casas; sair do modo → a mão volta ao normal sem pulo | Não conferido | Item 20, 22/12. Auto OK na suíte avora |
 | MAO-16 | Soltar pilha de madeira, pilha de pedra, árvore e pedra em cima de uma casa pronta (e arremessar uma árvore pra parar no telhado) → vai pro chão encostado nela, do lado de onde veio a mão, nunca dentro nem em cima; em obra e armazém continua sendo entrega | Não conferido | Item 8, 22/12 (Falhou 21/12 antes da correção). Auto OK na suíte avora |
 
+## Área de influência da mão (29/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| ARE-01 | Partida nova, plantar → a borda dourada sai da praça e se abre em 2 s, depois apaga | Auto OK 29/12 (alcance_test) e imagem | Ver em movimento |
+| ARE-02 | Passar a mão vazia perto da borda → acende só o pedaço em volta dela, e apaga ao sair | Auto OK 29/12 (alcance_test) e imagem | |
+| ARE-03 | Clicar numa árvore, pedra, pilha ou pessoa fora da área → não pega: som curto e "A mão não alcança aqui"; arrastar dali puxa o mapa | Auto OK 29/12 (alcance_test) | |
+| ARE-04 | Com uma árvore na mão, levar o mouse pra longe → a mão para na borda e corre por ela sem tremer nem pular | Auto OK 29/12 (alcance_test) | Sentir na mão |
+| ARE-05 | Arremessar pedra, árvore e pessoa pra fora → voa e cai lá | Auto OK 29/12 (alcance_test) | Pessoa no teste |
+| ARE-06 | Casa e campo com o centro fora → molde vermelho com o motivo; com o centro dentro vale, mesmo passando da borda | Auto OK 29/12 (alcance_test) | |
+| ARE-07 | Puxar estrada pra longe → ela para na borda e diz por quê; de uma rua lá de fora não sai outra | Auto OK 29/12 (alcance_test) | |
+| ARE-08 | Chuva mirando longe → a mira para na borda, cai ali e apaga fogo um pouco além | Auto OK 29/12 (alcance_test) | |
+| ARE-09 | Bola de fogo jogada pra fora → some numa fumacinha ao passar da borda, sem queimar; a fé foi gasta | Auto OK 29/12 (alcance_test) | |
+| ARE-10 | Casas em fila pra fora → a área vai junto; martelo na do meio mostra em vermelho o que se perde; demolir solta as de fora, e refazer a do meio devolve tudo | Auto OK 29/12 (alcance_test) e imagem | |
+| ARE-11 | Segurar uma casa que ficou fora → não copia; clique curto abre o Melhorar, e o martelo derruba | Auto OK 29/12 (alcance_test) | |
+| ARE-12 | Obra terminar na beira da vila → a borda cresce em 2 s; no meio da vila, nada acende | Auto OK 29/12 (alcance_test) e imagem | Ver em movimento |
+| ARE-13 | Deus bom, neutro e mau → borda dourada, suave e avermelhada, mudando aos poucos; de noite não ofusca | Imagens da nuvem 29/12 | Conferir na tela |
+| ARE-14 | Carinho e tapa no Tutu fora da área → funcionam; ele e os aldeões trabalham lá normal | Auto OK 29/12 (alcance_test) | |
+
 ## Tutu
 
 | ID | Teste | Status | Obs |

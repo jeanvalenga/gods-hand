@@ -2,6 +2,17 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Área de influência da mão (29 dez)
+
+Pedido do Jean: a mão pegava coisa e lançava milagre na ilha inteira. Regras fechadas com o GPTÉCO e com o Jean no mesmo dia. Como funciona, no [guia](guia-sistemas.md#área-de-influência); a decisão, no [planejamento](planejamento.md).
+
+- **Tamanhos aprovados, mantidos:** praça 55 m, construção pronta 18, santuário e totem 24, templo 28. Só vale o que encosta na praça, direto ou por outra construção.
+- **Começo medido** com a praça em 18 pontos e 17 pedras: 22 a 31 árvores e 10 a 14 pedras ao alcance, com mais de 130 lugares livres pra qualquer prédio. Nenhum começo trava.
+- **Simulado** (`equilibrio_test`, praça em 8 lugares): todas as partidas chegam a 40 moradores, em 46 a 58 min. Em 4 desses lugares a mesma partida sem o limite deu números iguais.
+- **Custo** com 72 círculos, no processador da nuvem: 0,17 ms por quadro enquanto a borda muda, no pior quadro 1,8 ms. Falta a placa de vídeo.
+- **Escolhas do Claude:** a fé da bola que passa da borda é gasta; árvore de fora vira arrasto do mapa e só o clique parado avisa; estrada para na borda em vez de ficar vermelha; a borda acende por uns 2 s quando cresce; canto entre dois círculos enche até 2,5 m, na regra e no desenho.
+- Save igual: a área é refeita das construções ao abrir.
+
 ## Livro em abas, marco das cargas e 17 pedras (29 dez)
 
 Pedidos do Jean jogando: a Pedreira nível 2 aparecia à venda sem a Pedreira, a lista de compras estava bagunçada, plantar 5 árvores não ajudava em nada e faltava pedra na ilha.

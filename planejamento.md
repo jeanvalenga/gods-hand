@@ -4,6 +4,24 @@ O [backlog](backlog.md) define a entrega da Alpha 0.1 e acompanha o andamento. A
 
 **Depois da Alpha.** Rever os resultados de uma partida completa antes de ampliar as fases 2 a 4 ou abrir as fases 5 a 9. Usar modelos substituíveis. Ver [direção visual e referências](referencias.md).
 
+## Área de influência da mão (29 dez)
+
+Ideia do Jean, fechada com o GPTÉCO e aprovada no mesmo dia. A mão só age perto da cidade, e a área cresce com ela: construir passa a ser também ganhar espaço.
+
+| Origem | Raio |
+|---|---:|
+| Praça | 55 m |
+| Construção pronta | 18 m |
+| Santuário e totem | 24 m |
+| Templo | 28 m |
+
+- **União de círculos ligados à praça**, direto ou uns pelos outros, sem mudar com o nível do prédio. Não contam estrada, campo, poço, mural nem obra inacabada. Pedaço que se solta da praça perde a área, os prédios dele seguem funcionando, e religando ela volta sozinha.
+- **Fora dela a mão não** pega, copia, constrói (vale o centro do lote; estrada e campo também) nem lança milagre. A chuva cai no máximo na borda e molha um pouco além; a bola de fogo que passa da borda se apaga sem efeito. Objeto e pessoa podem ser arremessados pra fora.
+- **Segurando algo**, a mão para na borda. Se a área encolher, ela volta com a carga.
+- **Livres em qualquer lugar:** câmera, martelo, cartões, painéis, carinho e tapa no Tutu. Aldeões e Tutu trabalham fora, e os milagres dele também.
+- **Borda no chão**, dourada no bem, suave no neutro e avermelhada no mal. Aparece com a mão perto dela ou com algo na mão, e cresce em 2 s quando uma obra termina. Com o martelo em cima de um prédio, o que se perderia fica em vermelho suave.
+- **Negado:** resgatar aldeão de fora (ninguém morre lá hoje). **Mais pra frente:** disputa de espaço com outras vilas; a conta já é por cidade.
+
 ## Felicidade gradual
 
 A vila começa em 30 e vai em direção às condições reais. Sobe 1,5 por minuto até 60 e 0,75 acima, cai 2. Até alcançar 60 ou completar meia hora, ignorar os efeitos negativos. Comida 25, cama 20, descanso 15, conforto até 15, vizinhança até 15 e ajuda permanente até 10. Ajuda de 0,1 por desejo visto e atendido, casa adicional ou primeira chuva útil de uma sequência. Santuário adicional ou safra inteira entregue na crise rendem 0,3. A ajuda não gera Fé ou Essência.

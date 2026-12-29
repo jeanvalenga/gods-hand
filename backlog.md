@@ -308,6 +308,8 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 ### Bugs raros (resolver no balanceamento)
 
+- [ ] 🟡 **C e T com a copa na frente do Tutu** (GPTÉCO, revisão da afd0b35, `ponteiro.gd:168`): `na_tela()` ignora a árvore que está na mão, então a tecla ensina com a copa tapando ele.
+- [ ] 🟡 **Cartão do Tutu com dois botões do mouse** (GPTÉCO, revisão da afd0b35, `tutu.gd:212-216`, `deixar_passar()`): com dois apertados, soltar um devolve o cartão ao mouse com o outro ainda arrastando.
 - [ ] 🟡 Ponteiro atrás da casa com câmera baixa. Em uma rodada de ponteiro_test houve 1 ocultação indevida em 6 posições. A repetição passou. Em outra rodada falhou atrás do Tutu e passou na repetição isolada (29 dez: falha uma em cada quatro, com e sem o cartão novo). Conferir no PC.
 - [ ] 🟡 **Tutu e save** (revisão da rodada 1, 29 dez): reabrir o jogo pula o descanso de 110 s depois da entrega (`tutu.sem_buscar`, já era assim), e salvar no meio de uma brincadeira perde só aquela brincadeira. A lista `tutu` do save não é conferida campo a campo; só arquivo feito à mão chega torto.
 - [ ] 🟡 **Lição repetida com o mesmo cocô** (revisão do save, 29 dez): carinho no meio do ato, depois Chamar Tutu ou reabrir o save, e o mesmo cocô rende outra lição. Sem ganho de jogo.

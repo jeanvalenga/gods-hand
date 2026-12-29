@@ -77,6 +77,15 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 - O primeiro clique mantém árvore, pedra ou aldeão na mão até o segundo gesto. Esc solta ou cancela sem pausar; com a mão vazia, abre a pausa. Chacoalhar a mão também cancela. Dano estrutural por pedra fica pra depois.
 
+### Área de influência
+
+- [Regras](planejamento.md#área-de-influência-da-mão-29-dez). **A conta** é de `influencia.gd`, uma por cidade: `cidade.area()` dá a área em dia, com `tem(p)`, `perto(p)` e `distancia(lista, p)`, a mesma pra regra e pro desenho. Sai de `prontos` e `praca`, então não vai no save: **quem mexer em `cidade.prontos` ou na praça chama `cidade.influencia.mudou()`**.
+- **A mão** é de `alcance.gd` (`v.alcance`). Ação nova do jogador no mundo pergunta `tem(p)` ou `tem_o(n)`; se for recusada, `sinal()` (som e recado de 1,8 s). O que a mão cheia faz usa `prender(chao)` ou `da_mao(chao)`, nunca `terreno()` cru; só o gesto do arremesso (`amostrar`) usa o mouse de verdade, senão não dava pra jogar pra fora.
+- **Quem anda sozinho não pergunta nada** (aldeões, Tutu, milagres do Tutu), nem câmera, martelo e painéis.
+- **Prédio novo** entra com 18 m; outro raio em `RAIOS`, de graça ou barato demais em `NAO_CONTAM`.
+- **O desenho** (`influencia.gdshaderinc`, incluído em `chao` e `grama`) lê a distância até a borda de imagens de 128 × 128, refeitas só no pedaço em volta do que entrou ou saiu, no máximo 0,9 ms por quadro (`adiantar`). Apagada, `area_liga` é 0 e não custa nada.
+- **Suíte que constrói ou pega longe da praça** liga `alcance.gd.livre`; o jogo nunca liga. Suíte `alcance_test` (aceita nomes de casos); ARE-01 a ARE-14 na [bateria](testes/bateria-jogando.md).
+
 ### Cursor
 
 - **Cursor:** `godot/ponteiro.gd` esconde o do sistema só com a mão 3D à vista perto do mouse; em cima de qualquer coisa que o HUD desenhe (`no_painel`), a mãozinha dourada volta. `mouse_na_interface` não serve pra isso: a barra de baixo deixa o clique passar. Opção `setinha`. Suítes `limpeza_test` (aceita nomes de casos) e `ponteiro_test`; LIM-01 a 13 e CUR-01 a 06 na [bateria](testes/bateria-jogando.md).
