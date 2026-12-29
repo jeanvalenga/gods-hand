@@ -129,6 +129,8 @@ O cartão do Tutu é fixo no canto, sem número: a carinha, o que ele faz e, abe
 
 **Como ficou (26 dez, primeira versão):** o botão da Essência fica na linha da fé, no alto ao centro, com o sol entre arcos em Centelha. O número do alinhamento desceu pra ponta da barra Cruel/Bondoso. O Livro tem capa Bronze e duas páginas: marcos à esquerda, um cartão por conhecimento à direita com ícone e cor do ramo, miniatura do próprio modelo e o botão Aprender. O vão entre as páginas e as sombras são do tema. **Só entra o que já existe:** ramo vazio não aparece, então a volta com os seis ramos espera eles terem itens.
 
+**Abas (29 dez, Jean):** a página da direita tem Construções (engrenagem, Telha), Melhorias (seta, Folha) e Tutu (pata, Pelo), no tema `AbaDaPagina`: a aberta é clara, as outras escurecem. Bolinha Brasa no canto quando a Essência já paga algo dali.
+
 ## Alinhamento na interface
 
 - Só os **detalhes** mudam: bordas das janelas, ornamentos, cor dos títulos e o brilho dos botões. Fundos e textos ficam sempre iguais, então a leitura não muda.

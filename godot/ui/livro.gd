@@ -2,15 +2,18 @@ extends "res://ui/paginas.gd"
 
 # Essência v1 · A Essência no alto da tela, o recado de cada marco e o Livro da Criação (guia da interface): capa de bronze
 # e duas páginas claras por cima do jogo escurecido e em pausa. À esquerda os marcos da ilha; à direita o que dá pra aprender,
-# por ramo. Só aparece o que já existe no jogo: item novo entra em essencia.CONHECIMENTOS e o ramo dele nasce junto.
+# uma aba por ramo. Só aparece o que já existe no jogo: item novo entra em essencia.CONHECIMENTOS, e a aba nasce do ramo dele.
 # Abre pelo botão da Essência ou pela tecla L; fecha no X, no Esc, no L ou clicando fora.
 const Essencia = preload("res://essencia.gd")
 const Miniaturas = preload("res://miniaturas.gd")
-# Ramo -> nome, cor e desenho.
+# Ramo -> nome, cor e desenho da aba, na ordem delas.
 const RAMOS := {
-	"engenharia": ["RAMO_ENGENHARIA", "Telha", "engrenagem"],
+	"construcoes": ["RAMO_CONSTRUCOES", "Telha", "engrenagem"],
+	"melhorias": ["RAMO_MELHORIAS", "Folha", "seta"],
 	"tutu": ["RAMO_TUTU", "Pelo", "pata"],
 }
+# Depois de comprar, o cartão de baixo sobe pra debaixo do cursor: por este tempo (ms) o clique seguinte não compra.
+const RESPIRO := 400
 const PAGINA := Vector2(500, 560)
 const FOTO := Vector2(130, 102)
 const BRILHO := 1.4
@@ -22,6 +25,12 @@ var recado := Label.new()
 var saldo := Label.new()
 var linhas := {}
 var cartoes := {}
+# Ramo -> {botao, lista}. A aba aberta vale até fechar o jogo e não vai no save.
+var abas := {}
+var aba := ""
+var rolagem := ScrollContainer.new()
+var folga := MarginContainer.new()
+var comprou_em := -RESPIRO
 
 func _init(cena: Node3D) -> void:
 	vila = cena
@@ -153,34 +162,85 @@ func montar_conhecimentos(coluna: Control) -> void:
 	topo.add_child(texto(vila.tr("LIVRO_TITULO"), "TituloPagina", true))
 	topo.add_child(botao_de_fechar())
 	coluna.add_child(paragrafo(vila.tr("LIVRO_TEXTO"), "TextoPaginaPequeno", PAGINA.x - 60))
-	traco(coluna, PAGINA.x - 60)
+	var fileira := linha(coluna, 6)
+	fileira.name = "Abas"
+	fileira.draw.connect(func():
+		fileira.draw_line(Vector2(0, fileira.size.y), fileira.size, HUD.cor("Bronze"), 2.0))
 	# A lista rola quando passa da página.
-	var rolagem := ScrollContainer.new()
 	rolagem.name = "Conhecimentos"
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	coluna.add_child(rolagem)
 	# Folga entre os cartões e a barra de rolar.
-	var folga := MarginContainer.new()
 	folga.add_theme_constant_override("margin_right", 12)
 	folga.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	folga.mouse_filter = Control.MOUSE_FILTER_PASS
 	rolagem.add_child(folga)
-	coluna = VBoxContainer.new()
-	coluna.add_theme_constant_override("separation", 10)
-	coluna.mouse_filter = Control.MOUSE_FILTER_PASS
-	folga.add_child(coluna)
 	for ramo in RAMOS:
 		var dele := Essencia.CONHECIMENTOS.keys().filter(func(c): return Essencia.CONHECIMENTOS[c].ramo == ramo)
 		if dele.is_empty():
 			continue
-		var titulo := linha(coluna)
-		titulo.add_child(desenho(Vector2(30, 30), desenhar_pata.bind(0.2) if RAMOS[ramo][2] == "pata" else engrenagem.bind(RAMOS[ramo][1])))
-		var nome := texto(vila.tr(RAMOS[ramo][0]))
-		nome.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		titulo.add_child(nome)
+		var lista := VBoxContainer.new()
+		lista.add_theme_constant_override("separation", 10)
+		lista.mouse_filter = Control.MOUSE_FILTER_PASS
+		folga.add_child(lista)
 		for c in dele:
-			montar_cartao(coluna, c)
+			montar_cartao(lista, c)
+		abas[ramo] = {botao = montar_aba(ramo), lista = lista}
+		fileira.add_child(abas[ramo].botao)
+	abrir_aba(abas.keys()[0])
+
+func montar_aba(ramo: String) -> Button:
+	var b := Button.new()
+	b.name = "Aba_" + ramo
+	b.text = vila.tr(RAMOS[ramo][0])
+	b.toggle_mode = true
+	b.theme_type_variation = "AbaDaPagina"
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(func():
+		if ramo != aba:
+			vila.som.tocar("girar")
+		abrir_aba(ramo))
+	var desenhos := {"pata": desenhar_pata.bind(0.17), "engrenagem": engrenagem.bind(RAMOS[ramo][1]), "seta": seta.bind(RAMOS[ramo][1])}
+	var figura := desenho(Vector2(28, 28), desenhos[RAMOS[ramo][2]])
+	b.add_child(figura)
+	figura.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 8)
+	b.draw.connect(func():
+		if tem_novidade(ramo):
+			var canto := Vector2(b.size.x - 9, 9)
+			b.draw_circle(canto, 7.5, HUD.cor("Pergaminho"), true, -1.0, true)
+			b.draw_circle(canto, 5.5, HUD.cor("Brasa"), true, -1.0, true))
+	return b
+
+func abrir_aba(ramo: String) -> void:
+	if ramo != aba:
+		rolagem.scroll_vertical = 0
+	aba = ramo
+	for r in abas:
+		abas[r].lista.visible = r == aba
+		abas[r].botao.set_pressed_no_signal(r == aba)
+
+func do_ramo(ramo: String) -> Array:
+	return cartoes.keys().filter(func(c): return Essencia.CONHECIMENTOS[c].ramo == ramo)
+
+# Tem ali algo que a Essência de agora já paga: acende a bolinha.
+func tem_novidade(ramo: String) -> bool:
+	return do_ramo(ramo).any(vila.essencia.da_pra_aprender)
+
+# O que falta aprender em cima, na ordem dos dados; o aprendido desce pro fim. A rolagem fica onde está.
+func ordenar(ramo: String) -> void:
+	var dele := do_ramo(ramo)
+	var sabe := dele.filter(vila.essencia.sabe)
+	var ordem := dele.filter(func(c): return c not in sabe) + sabe
+	for i in ordem.size():
+		abas[ramo].lista.move_child(cartoes[ordem[i]].linha, i)
+
+# Uma seta pra cima, de pé num traço: melhorar o que já existe.
+func seta(d: Control, cor: String) -> void:
+	var m := d.size / 2
+	d.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -12), m + Vector2(10, -1), m + Vector2(4.5, -1), m + Vector2(4.5, 6), m + Vector2(-4.5, 6), m + Vector2(-4.5, -1), m + Vector2(-10, -1)]), HUD.cor(cor))
+	d.draw_rect(Rect2(m + Vector2(-9, 8.5), Vector2(18, 3.5)), HUD.cor(cor))
 
 func engrenagem(d: Control, cor: String) -> void:
 	var meio := d.size / 2
@@ -224,7 +284,8 @@ func montar_cartao(coluna: Control, c: String) -> void:
 	aprender.focus_mode = Control.FOCUS_NONE
 	aprender.custom_minimum_size.y = 46
 	aprender.pressed.connect(func():
-		if vila.essencia.aprender(c):
+		if Time.get_ticks_msec() - comprou_em >= RESPIRO and vila.essencia.aprender(c):
+			comprou_em = Time.get_ticks_msec()
 			conferir())
 	coluna.add_child(aprender)
 	cartoes[c] = {linha = cartao, foto = retrato, estado = estado, botao = aprender}
@@ -239,10 +300,14 @@ func conferir() -> void:
 		linhas[m].nome.theme_type_variation = "TextoPagina" if fez else "TextoPaginaClaro"
 		linhas[m].valor.theme_type_variation = linhas[m].nome.theme_type_variation
 		linhas[m].marca.queue_redraw()
+	for r in abas:
+		ordenar(r)
+		abas[r].botao.visible = do_ramo(r).any(e.aparece)
+		abas[r].botao.queue_redraw()
 	for c in cartoes:
 		cartoes[c].linha.visible = e.aparece(c)
 		var falta: int = e.falta(c)
-		cartoes[c].botao.disabled = e.sabe(c) or falta > 0 or not e.tem_onde(c)
+		cartoes[c].botao.disabled = not e.da_pra_aprender(c)
 		cartoes[c].botao.text = vila.tr("LIVRO_APRENDIDO") if e.sabe(c) else (vila.tr("LIVRO_FALTA") % [e.custo(c), falta] if falta > 0 else vila.tr("LIVRO_APRENDER") % e.custo(c))
 		var predio: String = Essencia.CONHECIMENTOS[c].predio
 		if Essencia.CONHECIMENTOS[c].has("brinquedo"):
@@ -263,6 +328,8 @@ func conferir() -> void:
 		var material = vila.tr("LIVRO_MATERIAL") % [preco.x, preco.y] if preco.y > 0 else vila.tr("LIVRO_SO_MADEIRA") % preco.x
 		cartoes[c].estado.text = vila.tr(chave) % (preco.y if rua else material)
 		cartoes[c].foto.texture = Miniaturas.de(foto(c))
+	# A página tem a largura da aba mais larga: trocar de aba não mexe no tamanho do Livro.
+	folga.custom_minimum_size.x = 12.0 + abas.values().map(func(a): return a.lista.get_combined_minimum_size().x).max()
 
 # A miniatura fica pronta uns quadros depois da primeira abertura.
 func acompanhar() -> void:

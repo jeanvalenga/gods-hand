@@ -1445,7 +1445,7 @@ func testar_revisao() -> bool:
 	ok = ok and Pronta.estoque(r.vila) == tem and r.fe == 20 and v.dica_do_comeco() == ""
 	v.pousar(arvores[4],deposito,Vector3.ZERO)
 	# Entregar madeira não rende fé nem mexe no alinhamento.
-	ok = ok and r.fe == 20 and v.deus.alinhamento == 0 and v.cidade.plantadas == 0
+	ok = ok and r.fe == 20 and v.deus.alinhamento == 0 and v.cidade.cargas == 0
 	var terra = v.solo_em(Vector3(40,0,75))
 	v.pousar(arvores[5],terra,Vector3(20,-16,0))
 	ok = ok and absf(arvores[5].rotation.z) > 1

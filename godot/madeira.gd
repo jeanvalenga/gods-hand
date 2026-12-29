@@ -246,6 +246,8 @@ func misturar(n: Node3D, fruta: bool) -> void:
 		n.remove_meta("fruta")
 
 func soltar(n: MeshInstance3D, solo: Variant) -> void:
+	var da_mao := n.has_meta("da_mao")
+	n.remove_meta("da_mao")
 	if solo == null:
 		pilhas[n].quantidade = 0
 	else:
@@ -257,7 +259,7 @@ func soltar(n: MeshInstance3D, solo: Variant) -> void:
 		# No alcance de um armazém (ou, com trigo, de um celeiro), a entrega vale antes (abaixo).
 		var trigo: bool = pilhas[n].tipo == "trigo"
 		var celeiro: Node3D = v.celeiros.proximo(v.rotinas.plano(solo)) if trigo else null
-		if celeiro and v.colheita.entregar(n, celeiro) <= 0:
+		if celeiro and v.colheita.entregar(n, celeiro, da_mao) <= 0:
 			return
 		if lote_embaixo != null and (trigo or v.armazens.proximo(v.rotinas.plano(solo)) == null):
 			# Revisão do GPT (22 dez): junta primeiro com pilha do mesmo material já encostada nesse prédio,

@@ -126,7 +126,9 @@ func celeiro_em(chao: Variant) -> Node3D:
 	return predio if predio in v.celeiros.locais else v.celeiros.proximo(v.rotinas.plano(chao))
 
 # Guarda o que couber e devolve o que sobrou na pilha. O alinhamento só conta o que entrou no celeiro numa crise de comida.
-func entregar(n: MeshInstance3D, celeiro: Node3D) -> int:
+# `da_mao`: quem trouxe foi o jogador. Cada pilha conta uma vez pro marco das cargas, e nunca a que já esteve guardada
+# (marca `levada`, que vai no save).
+func entregar(n: MeshInstance3D, celeiro: Node3D, da_mao := false) -> int:
 	var pilha = v.lenha.pilhas[n]
 	var antes: int = pilha.quantidade
 	pilha.quantidade = v.celeiros.saldo(celeiro).receber(antes)
@@ -138,6 +140,9 @@ func entregar(n: MeshInstance3D, celeiro: Node3D) -> int:
 		var kit: bool = v.celeiros.do_kit(n)
 		if not kit and not n.get_meta("fruta", false):
 			v.essencia.acontecer("colheita")
+		if da_mao and not kit and not n.has_meta("levada"):
+			n.set_meta("levada", true)
+			v.essencia.levou()
 		if kit:
 			pass
 		elif v.celeiros.crise or v.celeiros.total() == guardado:
@@ -154,7 +159,7 @@ func entregar_da_mao(chao: Vector3) -> bool:
 		return false
 	var n: MeshInstance3D = v.segurado
 	var antes := na_mao()
-	var resto := entregar(n, celeiro)
+	var resto := entregar(n, celeiro, true)
 	v.apertou_em = -1
 	v.chacoalho.zerar()
 	if resto <= 0:

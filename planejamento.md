@@ -312,7 +312,7 @@ Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 d
 | Marco | Essência | O que mudou da tabela do GPTÉCO |
 |---|---:|---|
 | Casa, armazém e celeiro de pé | 5 | Jean e GPTÉCO, 28 dez, no lugar de "primeiro prédio erguido" |
-| 5 árvores plantadas com a mão (segurar o clique parado; a mesma de novo não conta) | 5 | 28 dez, era do Lume |
+| 3 cargas levadas com a mão pro estoque: árvore ou pedra no armazém, trigo no celeiro | 5 | Jean, 29 dez, no lugar de "plantar 5 árvores", que não ajudava a vila. Só conta o que entrou |
 | Primeiro campo de trigo | 5 | |
 | Primeira colheita no celeiro, de agricultor ou da mão | 10 | Conta a colheita com a mão |
 | Primeiro milagre, chuva ou fogo | 5 | |
@@ -328,7 +328,7 @@ Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 d
 - **De quem é:** a Essência, os conhecimentos e os marcos cumpridos são do deus, guardados por ilha, e passam pra ilha seguinte.
 - **Valores num lugar só:** `godot/essencia.gd`. `ESCALA` multiplica ganho e preço juntos (1 no teste, 100 no final).
 - **Save de antes:** ao abrir, recebe uma vez os marcos que a vila já cumpriu. Colheita e milagre não ficavam anotados: vale o que dá pra provar pelo save (vila com 25 ou mais, comida acima da inicial), e o que faltar sai na próxima vez.
-- **Livro da Criação:** abre pela Essência no alto da tela ou pela tecla L, com o jogo em pausa. De um lado os marcos da ilha, do outro os conhecimentos. **Só mostra o que já existe**, sem lista de promessas; hoje, a Casa de Ofícios, a estrada de ladrilho, a Pedreira e as três [melhorias](#melhorias-no-livro-28-dez), no ramo Engenharia e indústria. Os outros ramos aparecem quando tiverem o primeiro item.
+- **Livro da Criação:** abre pela Essência no alto da tela ou pela tecla L, com o jogo em pausa. De um lado os marcos da ilha, do outro os conhecimentos. **Abas (Jean, 29 dez):** Construções, Melhorias e Tutu, com o aprendido no fim e uma bolinha onde a Essência já paga algo. Melhoria de prédio que se aprende só aparece depois dele (a Pedreira nível 2 espera a Pedreira). **Só mostra o que já existe**, sem lista de promessas; hoje, a Casa de Ofícios, a estrada de ladrilho, a Pedreira e as três [melhorias](#melhorias-no-livro-28-dez). Aba nova aparece quando tiver o primeiro item.
 - **Casa de Ofícios:** 60 de Essência pra aprender (Jean, 29 dez; era 40, e com os marcos novos ela saía aos 4 a 10 min); depois 14 madeiras e 12 pedras (eram 8 até 28 dez), obra de 150 s, uma por cidade, aba Vila. O preço fica entre o celeiro (12 e 4) e o templo (20 e 18): é a primeira construção avançada, e quem chega nela já tem vila formada.
 - **Painel da Casa:** clicar no prédio pronto. O + dá o ofício a um adulto livre, como o do mural fazia. **Sem ninguém livre, o jogador escolhe de qual ofício sai um**, sem sorteio nem cota. Quem leva carga termina a entrega. Reprodutor continua exigindo par possível, e idoso continua fora do ofício pesado.
 - **Mural:** continua com a vila e com quantos há em cada ofício. O + de 25 moradores saiu.
@@ -513,7 +513,7 @@ O milagre da floresta fica pra depois e precisa de uma vantagem sobre a chuva.
 
 **Pedreira** (28 dez, com o modelo do GPTÉCO; na main com o ok do Jean)
 
-- Construção do Livro da Criação, ramo Engenharia, 30 de Essência. 20 madeiras e nenhuma pedra, pra vila sem pedra conseguir erguer. Uma por cidade.
+- Construção do Livro da Criação, 30 de Essência. 20 madeiras e nenhuma pedra, pra vila sem pedra conseguir erguer. Uma por cidade.
 - **Até 4 pedreiros.** Soltar o aldeão nela dá o ofício, e ele passa a preferir aquela. Pedreiro sem pedra solta por perto ocupa vaga livre sozinho. Livre não trabalha nela.
 - **Pedra sem fim, bem devagar:** 2 min por bloco (na pedra solta são 2 s), levado de um em um pro armazém. **Com 4 pedreiros, uns 20 por dia**, uns 5 cada (Jean, 26 dez: 70 era demais, um armazém guarda 50). Os mesmos 4 nas pedras soltas tiram de 125 a 160: a solta continua valendo muito mais enquanto houver.
 - **Preço bem mais alto no Livro só no balanceamento geral**, quando houver mais ilhas e missões dando Essência (Jean, 28 dez). Sem trava por pedra restante.

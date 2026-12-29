@@ -46,6 +46,8 @@ static func capturar(v) -> Dictionary:
 			cidade.pilhas.back().kit = true
 		if n.get_meta("fruta", false):
 			cidade.pilhas.back().fruta = true
+		if n.get_meta("levada", false):
+			cidade.pilhas.back().levada = true
 		if t.coletor.voando(n) and not t.coletor.dados(n).is_empty():
 			cidade.pilhas.back().jogada = t.coletor.dados(n)
 	var ajuda: Dictionary = t.ajuda.dados(indices)
@@ -294,6 +296,8 @@ static func restaurar(v, d: Dictionary) -> bool:
 		var n = v.lenha.criar(item.corpo.pose.origin,item.quantidade,item.patio,item.tipo,item.get("kit",false),item.get("fruta",false))
 		if item.has("patio_de"):
 			n.set_meta("patio_de", item.patio_de)
+		if item.get("levada", false):
+			n.set_meta("levada", true)
 		posicionar(v,n,item.corpo)
 		if item.has("jogada"):
 			t.coletor.restaurar(n, item.jogada)
@@ -527,7 +531,7 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 		if c.has("vida") and not (c.vida is float and is_finite(c.vida) and absf(c.vida) <= preload("res://deus.gd").TETO_DO_VIVER):
 			return {}
-		if c.has("plantadas") and not (c.plantadas is int and c.plantadas >= 0):
+		if c.has("cargas") and not (c.cargas is int and c.cargas >= 0):
 			return {}
 		if c.has("campo_verde_dado") and not c.campo_verde_dado is bool:
 			return {}
@@ -595,7 +599,7 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			if item.has("patio_de") and not item.patio_de is Vector2:
 				return {}
-			if ["kit", "fruta"].any(func(chave): return item.has(chave) and not (item[chave] is bool and item.tipo == "trigo")):
+			if ["kit", "fruta", "levada"].any(func(chave): return item.has(chave) and not (item[chave] is bool and item.tipo == "trigo")):
 				return {}
 			# No ar, a pilha é toda do arremesso.
 			if item.has("jogada") and not load("res://tutu_coletor.gd").valido(item.jogada):

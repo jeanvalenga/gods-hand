@@ -206,11 +206,14 @@ func empilhar(m, onde: Vector3) -> void:
 	v.rotinas.mostrar_pacote(m)
 	v.campos.voltar(m)
 
-func por_no_chao(qtd: int, onde: Vector3, kit := false, fruta := false) -> void:
+# `levada`: já esteve no celeiro, e devolver com a mão não é carga nova (essencia.levou).
+func por_no_chao(qtd: int, onde: Vector3, kit := false, fruta := false, levada := false) -> void:
 	for n in v.lenha.pilhas.keys():
 		if qtd > 0 and recebe(n, kit) and n.position.distance_to(onde) < 3.0:
 			qtd = v.lenha.pilhas[n].receber(qtd)
 			v.lenha.misturar(n, fruta)
+			if levada:
+				n.set_meta("levada", true)
 			v.lenha.atualizar(n)
 	while qtd > 0:
 		var lugar = v.solo_em(onde)
@@ -219,7 +222,9 @@ func por_no_chao(qtd: int, onde: Vector3, kit := false, fruta := false) -> void:
 			if livre.is_finite():
 				lugar = livre
 		var parte := mini(qtd, v.lenha.LIMITES.trigo)
-		v.lenha.criar(lugar if lugar != null else onde, parte, false, "trigo", kit, fruta)
+		var nova: MeshInstance3D = v.lenha.criar(lugar if lugar != null else onde, parte, false, "trigo", kit, fruta)
+		if levada:
+			nova.set_meta("levada", true)
 		qtd -= parte
 
 # O que sobrou de um campo demolido ou das costas de quem morreu: pros celeiros ou, sem nenhum, pro chão.
@@ -486,7 +491,7 @@ func esvaziar(n: Node3D) -> Vector2i:
 	if volta_ao_chao():
 		# Antes da primeira colheita, o que estava guardado só pode ser o do kit: volta como kit, senão levar de novo
 		# pra um celeiro contava como colher.
-		por_no_chao(comida, n.position, v.essencia.liberada() and "colheita" not in v.essencia.cumpridos())
+		por_no_chao(comida, n.position, v.essencia.liberada() and "colheita" not in v.essencia.cumpridos(), false, true)
 	else:
 		perdida = guardar(comida, n.position)
 	# Quem vinha trazer trigo segue para outro celeiro ou devolve ao campo.

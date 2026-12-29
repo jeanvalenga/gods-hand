@@ -2,6 +2,15 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Livro em abas, marco das cargas e 17 pedras (29 dez)
+
+Pedidos do Jean jogando: a Pedreira nível 2 aparecia à venda sem a Pedreira, a lista de compras estava bagunçada, plantar 5 árvores não ajudava em nada e faltava pedra na ilha.
+
+- **Livro:** abas Construções, Melhorias e Tutu, aprendido no fim, bolinha onde dá pra gastar. Melhoria espera o prédio dela, por regra tirada dos dados. [Guia](guia-sistemas.md#essência-marcos-e-livro).
+- **Marco:** "Levar 3 cargas pro estoque com a mão" no lugar de "Plantar 5 árvores", mesmos 5 de Essência; o total segue 120. Num save de antes, o marco novo aparece por cumprir.
+- **Pedras:** partida nova com 17 (340 unidades), eram 12. Conferidas com a praça em cinco lugares: apoiadas e com caminho (`comeco_test`, caso `pedras_da_ilha`).
+- Save: `cidade.cargas` no lugar de `cidade.plantadas`, e a marca `levada` na pilha de comida que já esteve no celeiro.
+
 ## Cartão do Tutu (29 dez)
 
 Pedido do Jean jogando: o menu em cima do Tutu ficava ruim de clicar em vários ângulos, e "Só ajudar" não dizia nada pra quem começa. Fechado com o GPTÉCO e aprovado pelo Jean no mesmo dia. As regras, no [guia](guia-sistemas.md#cartão-do-tutu).

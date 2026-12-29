@@ -277,7 +277,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-21 | Confirmar várias obras de uma vez, com material no armazém → de vez em quando ele leva uma carga até uma delas; a obra nunca recebe mais do que pede | Auto OK 29/12 (ajuda_tutu_test) | Ver a cena |
 | TUT-22 | Tapa com ele carregado → a carga cai ali e vira pilha comum, que qualquer um pega. Chamar o Tutu também faz ele largar | Auto OK 29/12 (ajuda_tutu_test) | |
 | TUT-23 | Demolir a obra pra onde ele vai, ou completar ela com a mão, com ele carregado → ele guarda no armazém; nada some | Auto OK 29/12 (ajuda_tutu_test) | |
-| TUT-24 | Livro da Criação, ramo Tutu, Construtor avançado por 15 → antes de aprender, o livrinho não fala dele; depois, aparece como ??? até ele construir a primeira | Auto OK 29/12 (ajuda_tutu_test) e imagem | |
+| TUT-24 | Livro da Criação, aba Tutu, Construtor avançado por 15 → antes de aprender, o livrinho não fala dele; depois, aparece como ??? até ele construir a primeira | Auto OK 29/12 (ajuda_tutu_test) e imagem | |
 | TUT-25 | Com ele aprendido, fazer casas → quando o material de uma já chegou todo, às vezes ele corre até ela e ergue em poucos segundos, batendo com as patas e levantando poeira; o construtor que está lá continua | Auto OK 29/12 (ajuda_tutu_test) | Ver a cena |
 | TUT-26 | Tapa com ele construindo → para na hora, e a casa fica como está. Carinho → ensina, e ele continua | Auto OK 29/12 (ajuda_tutu_test) | |
 | TUT-27 | Salvar com ele carregado e com ele construindo, fechar e abrir → continua de onde parou, sem perder nem ganhar material | Auto OK 29/12 (ajuda_tutu_test) | |
@@ -287,7 +287,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-31 | Clicar no Tutu → **Pôr pra trabalhar**. Ele emenda um serviço no outro, não joga ninguém longe, e o cartão mostra a carinha e o modo, sem número. **Dar folga** → termina o que leva, se espreguiça e sai correndo | Auto OK 29/12 (tutu_ajudar_test) e imagem | Ver a cena em movimento |
 | TUT-32 | Deixar trabalhando uns 5 a 10 min → cansa: anda devagar, orelha caída, cauda arrastando, para pra respirar e boceja. Mais tempo → irrita: cauda chicoteando, vira a cara pra mão e às vezes larga a carga no caminho; a árvore largada fica lá | Auto OK 29/12 (tutu_ajudar_test) e imagem | Ver se dá pra notar sem olhar o cartão |
 | TUT-33 | Não soltar nunca (uns 20 min) → birra: larga tudo e corre pro mato, Chamar Tutu não adianta e o botão trava; no outro dia ele volta, e o botão só libera quando ele se alegra | Auto OK 29/12 (tutu_ajudar_test) | Ver a cena |
-| TUT-34 | Livro, ramo Tutu: sem Recanto os brinquedos não podem ser aprendidos; com ele, 5 de Essência cada e o brinquedo aparece lá. Ficar com o Tutu ou um aldeão no lugar do arranhador → ele só aparece quando saírem | Auto OK 29/12 (tutu_ajudar_test, essencia_test) | |
+| TUT-34 | Livro, aba Tutu: sem Recanto os brinquedos não podem ser aprendidos; com ele, 5 de Essência cada e o brinquedo aparece lá. Ficar com o Tutu ou um aldeão no lugar do arranhador → ele só aparece quando saírem | Auto OK 29/12 (tutu_ajudar_test, essencia_test) | |
 | TUT-35 | Olhar ele com o novelo e o peixe → às vezes faz carinho, às vezes bate, às vezes joga longe, corre atrás, brinca lá e traz na boca. Caiu no mar ou em cima de prédio → reaparece no Recanto. O arranhador ele só arranha | Auto OK 29/12 (tutu_ajudar_test) e imagem | Ver a cena em movimento |
 | TUT-36 | Aprender o Coletor avançado → de longe ele mira e joga madeira, pedra e comida, que cai certinho no armazém ou no celeiro sem acertar ninguém. Demolir o destino com a carga no ar, ou salvar e abrir → ela cai no chão ou chega; nada some | Auto OK 29/12 (tutu_ajudar_test) e imagem | Ver a cena em movimento |
 | TUT-37 | Deixar o Tutu livre um dia → uma vez ele procura um canto de grama, se agacha e faz um cocô, cheira e resolve o que fazer | Auto OK 29/12 (tutu_coco_test) e imagem | Ver a cena em movimento |
@@ -823,8 +823,11 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ESS-22 | Automático, crescimento no Manual → nenhum reprodutor novo. No Automático → entram aos poucos, sempre em casal, param com pouca comida e voltam, também numa vila de 200 com um celeiro só | Auto OK 28/12 (automatico_test) | |
 | ESS-23 | Passar a mão no armazém com obra esperando material → uma linha diz quanto falta de madeira e de pedra; sem faltar nada, ela não aparece | Auto OK 28/12 (prioridade_test) | |
 | ESS-24 | Partida nova → no canto só a dica de plantar a semente; plantou, some, e nada de Lume nem Brasa na tela | Auto OK 29/12 (semente_test, avora_test) | |
+| ESS-28 | Livro, página da direita → abas Construções, Melhorias e Tutu; reabrir volta na última; bolinha só na aba onde a Essência já paga algo | Auto OK 29/12 (essencia_test) e imagem | Pedido do Jean |
+| ESS-29 | Sem aprender a Pedreira → a nível 2 não aparece em Melhorias nem dá aviso; aprendeu, aparece na hora. Casa popular, confortável e Armazém nível 2 sempre aparecem | Auto OK 29/12 (essencia_test) | Pedido do Jean |
+| ESS-30 | Aprender algo no meio da lista → vai pro fim da aba sem a página pular, e clique dobrado não compra o de baixo | Auto OK 29/12 (essencia_test) | Sentir jogando |
 | ESS-25 | Livro (L), página da esquerda → 12 marcos que dizem o que fazer; passar o mouse mostra como, em uma linha | Auto OK 29/12 (essencia_test) | Conferir se dá pra ler |
-| ESS-26 | Pegar 5 árvores diferentes e plantar segurando o clique → o marco conta 1/5, 2/5... e paga 5; a mesma árvore de novo, ou jogada, não conta | Auto OK 29/12 (essencia_test) | |
+| ESS-26 | Levar com a mão uma árvore e uma pedra pro armazém e trigo pro celeiro (soltando, segurando o clique ou jogando) → o marco conta 1/3, 2/3 e paga 5. Só mudar a árvore de lugar, monte já juntado, kit ou estoque cheio não conta | Auto OK 29/12 (essencia_test) | Era plantar 5 árvores |
 | ESS-27 | Carinho ou tapa no Tutu logo depois de ele trazer madeira ou jogar alguém → paga 5; à toa, não. Santuário ou totem → paga 10, um dos dois só | Auto OK 29/12 (essencia_test) | |
 
 ## Armazém nível 2 (28/12)

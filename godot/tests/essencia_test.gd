@@ -224,7 +224,7 @@ func testar_marcos() -> void:
 	v.tutu.recente = 5.0
 	v.tutu.ensinar(true)
 	conferir(v.deus.essencia == 115, "Uma vez só")
-	v.cidade.plantadas = Essencia.ARVORES
+	v.cidade.cargas = Essencia.CARGAS
 	e.conferir()
 	conferir(v.deus.essencia == 120 and e.cumpridos().size() == Essencia.MARCOS.size(), "A ilha fecha em 120")
 	await fim(v)
@@ -255,58 +255,120 @@ func testar_marcos() -> void:
 	conferir(v.deus.essencia == 25, "Cruel recebe igual")
 	await fim(v)
 
-# Pega e planta como o jogador: segurar o clique parado, sem armazém nem rua embaixo.
-func plantar(v, arvore: Node3D, p: Vector3) -> void:
-	v.segurado = arvore
+# Na mão, como o jogador deixa: `jeito` é solta (clique), segura (clique demorado) ou joga (arrasto).
+func levar(v, n: Node3D, p: Vector3, jeito := "solta") -> void:
+	n.position = p + Vector3.UP * 2.0
+	v.segurado = n
 	v.na_mao = true
-	v.cursor = v.camera.unproject_position(p)
-	v.pos_pressao = v.cursor
-	v.tempo += 5.0
-	v.apertou_em = v.tempo - 1.0
-	v.plantar_se_segurou()
+	match jeito:
+		"solta":
+			v.historico.clear()
+			v.largar(p)
+		"segura":
+			v.cursor = v.camera.unproject_position(p)
+			v.pos_pressao = v.cursor
+			v.tempo += 5.0
+			v.apertou_em = v.tempo - 1.0
+			v.plantar_se_segurou()
+		"joga":
+			n.position += Vector3(0, 0, 4)
+			v.iniciar_queda(Vector3(0, 3, -9))
+	for i in 80:
+		if v.voos.is_empty():
+			break
+		v.atualizar_voos(0.05)
 
-func testar_arvores() -> void:
+func testar_cargas() -> void:
 	var v = await ilha(16)
 	var e = v.essencia
 	for m in v.rotinas.moradores:
 		m.corpo.hide()
+	v.tutu.corpo.position = v.solo_em(v.centro_da_praca())
+	var armazem: Node3D = Pronta.armazem(v)
+	var celeiro: Node3D = Pronta.celeiro(v)
+	var estoque = Pronta.estoque(v)
+	v.alvo = armazem.position
+	v.distancia = 25.0
+	v.atualizar_camera()
+	await physics_frame
+	var arvores: Array = v.mata.arvores()
+	var pedras: Array = v.rotinas.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb"))
+	var no_armazem: Vector3 = v.solo_em(armazem.position)
+	var conta := func(n: int, caso: String): conferir(v.cidade.cargas == n and v.voos.is_empty() and v.segurado == null, "%s (%d)" % [caso, v.cidade.cargas])
+	# O que não conta.
+	v.pousar(arvores.pop_back(), no_armazem, Vector3.ZERO)
+	conta.call(0, "Árvore que ninguém da mão trouxe não conta")
+	var dele: Node3D = arvores.pop_back()
+	dele.position = no_armazem + Vector3.UP * 2
+	v.voos[dele] = Vector3.ZERO
+	dele.set_meta("do_tutu", true)
+	for i in 80:
+		v.atualizar_voos(0.05)
+	conta.call(0, "Nem a do Tutu")
+	estoque.pedra = v.armazens.LIMITE.y
+	levar(v, pedras.pop_back(), no_armazem)
+	conta.call(0, "Armazém cheio: nada entrou, nada conta")
+	estoque.pedra = 0
+	estoque.madeira = 0
+	levar(v, v.lenha.criar(no_armazem, 8), no_armazem)
+	conferir(estoque.madeira == 8, "O monte de madeira entrou")
+	conta.call(0, "Mas monte já juntado não conta")
 	var chao = null
 	for i in 200:
 		var p = v.solo_em(v.centro_da_praca() + Vector3.RIGHT.rotated(Vector3.UP, i * 0.7) * (30.0 + i * 0.2))
 		if p != null and p.y > 1 and v.mata.longe_da_vila(Vector2(p.x, p.z)):
 			chao = p
 			break
-	v.alvo = chao
-	v.distancia = 25.0
-	v.atualizar_camera()
-	await physics_frame
-	var arvores: Array = v.mata.arvores()
-	plantar(v, arvores[0], chao)
-	conferir(v.segurado == null and v.mata.plantada(arvores[0]) and v.cidade.plantadas == 1, "Plantada pela mão conta (%d)" % v.cidade.plantadas)
-	plantar(v, arvores[0], chao + Vector3(3, 0, 0))
-	conferir(v.cidade.plantadas == 1, "A mesma de novo, não")
-	v.segurado = arvores[1]
-	v.iniciar_queda(Vector3(5, 5, 5))
-	conferir(v.cidade.plantadas == 1, "Jogada também não")
-	v.voos.erase(arvores[1])
+	levar(v, arvores.pop_back(), chao, "segura")
+	conta.call(0, "Mudar a árvore de lugar não conta mais")
+	# As três maneiras de soltar no armazém.
+	estoque.madeira = 0
+	levar(v, arvores.pop_back(), no_armazem)
+	conta.call(1, "Árvore solta no armazém")
 	v.livro.conferir()
-	conferir(v.livro.linhas.arvores.nome.text == "Plantar 5 árvores com a mão  •  1/5", "O Livro mostra quanto falta (%s)" % v.livro.linhas.arvores.nome.text)
-	for k in range(2, 5):
-		plantar(v, arvores[k], chao + Vector3(0, 0, 3 * k))
-	e.conferir()
-	conferir(v.cidade.plantadas == 4 and "arvores" not in e.cumpridos(), "Quatro ainda não")
+	conferir(v.livro.linhas.cargas.nome.text == "Levar 3 cargas pro estoque com a mão  •  1/3", "O Livro mostra quanto falta (%s)" % v.livro.linhas.cargas.nome.text)
+	v.cidade.cargas = 0
+	levar(v, arvores.pop_back(), no_armazem, "segura")
+	conta.call(1, "Segurando o clique")
+	v.cidade.cargas = 0
+	levar(v, pedras.pop_back(), no_armazem, "joga")
+	conta.call(1, "Pedra jogada")
+	# Trigo e fruta no celeiro, cada pilha uma vez.
+	var no_celeiro: Vector3 = v.solo_em(celeiro.position)
+	var saldo = v.celeiros.saldo(celeiro)
+	saldo.quantidade = 0
+	levar(v, v.lenha.criar(no_celeiro, 5, false, "trigo", true), no_celeiro)
+	conta.call(1, "Comida do kit já era da vila")
+	saldo.quantidade = saldo.limite - 3
+	levar(v, v.lenha.criar(no_celeiro, 10, false, "trigo"), no_celeiro)
+	conferir(v.cidade.cargas == 2 and v.colheita.na_mao() == 7, "Trigo que coube em parte conta (%d)" % v.cidade.cargas)
+	saldo.quantidade = 0
+	v.largar(no_celeiro)
+	conta.call(2, "O resto da mesma pilha, não")
+	# Último celeiro no chão: a comida que estava guardada volta marcada, também no save.
+	saldo.quantidade = 20
+	v.essencia.acontecer("colheita")
+	v.deus.essencia = 0
+	demolir(v, v.construcao.demolicao.obra_de(celeiro))
+	var guardada: Array = v.lenha.pilhas.keys().filter(func(n): return v.lenha.pilhas[n].tipo == "trigo")
+	conferir(not guardada.is_empty() and guardada.all(func(n): return n.has_meta("levada")), "Celeiro demolido: a pilha sabe que já esteve guardada")
 	var salvo := gravar_e_ler(Arquivo.capturar(v))
-	conferir(not salvo.is_empty() and salvo.cidades[0].plantadas == 4 and not salvo.has("missoes"), "O save guarda a conta, sem as missões")
+	conferir(not salvo.is_empty() and salvo.cidades[0].cargas == 2 and not salvo.cidades[0].has("plantadas"), "O save guarda a conta")
 	for ruim in [-1, "4", 2.5]:
 		var torto := salvo.duplicate(true)
-		torto.cidades[0].plantadas = ruim
+		torto.cidades[0].cargas = ruim
 		conferir(gravar_e_ler(torto).is_empty(), "Conta torta (%s) não abre" % ruim)
-	plantar(v, arvores[5], chao + Vector3(-4, 0, 0))
-	e.conferir()
+	await fim(v)
+	v = await ilha(3)
+	conferir(Pronta.restaurar(v, salvo) and v.cidade.cargas == 2, "E volta")
+	guardada = v.lenha.pilhas.keys().filter(func(n): return v.lenha.pilhas[n].tipo == "trigo")
+	conferir(not guardada.is_empty() and guardada.all(func(n): return n.has_meta("levada")), "Com a marca da comida guardada")
+	v.essencia.levou()
+	v.essencia.conferir()
 	v.livro.conferir()
-	conferir("arvores" in e.cumpridos() and v.deus.essencia == 5 and v.livro.linhas.arvores.nome.text == "Plantar 5 árvores com a mão", "A quinta paga")
-	plantar(v, arvores[6], chao + Vector3(-8, 0, 0))
-	conferir(v.cidade.plantadas == 5, "Pago, para de contar")
+	conferir("cargas" in v.essencia.cumpridos() and v.livro.linhas.cargas.nome.text == "Levar 3 cargas pro estoque com a mão", "A terceira paga (%d)" % v.cidade.cargas)
+	v.essencia.levou()
+	conferir(v.cidade.cargas == 3, "Pago, para de contar")
 	await fim(v)
 
 func testar_recados() -> void:
@@ -323,8 +385,8 @@ func testar_recados() -> void:
 	andar(v, e.RECADO_POR + 0.3)
 	conferir(not v.livro.recado.visible, "E some")
 	e.ganhar(["gente_20", "gente_25", "gente_30"])
-	conferir(e.recados[0] == tr("ESSENCIA_VARIOS") % [3, 40] and e.recados.slice(1) == [tr("ESSENCIA_JA_DA_VARIOS") % 9], "Vários juntos num recado só, e o que já dá pra aprender em outro %s" % [e.recados])
-	e.ganhar(["arvores"])
+	conferir(e.recados[0] == tr("ESSENCIA_VARIOS") % [3, 40] and e.recados.slice(1) == [tr("ESSENCIA_JA_DA_VARIOS") % 8], "Vários juntos num recado só, e o que já dá pra aprender em outro %s" % [e.recados])
+	e.ganhar(["cargas"])
 	conferir(e.recados.size() == 3, "O aviso de aprender não se repete")
 	e.ganhar(["milagre"])
 	conferir(e.recados.back() == tr("ESSENCIA_JA_DA") % CASA, "Chegou a 60: avisa a Casa de Ofícios (%s)" % e.recados.back())
@@ -388,10 +450,14 @@ func testar_livro() -> void:
 	await process_frame
 	var rolagem: ScrollContainer = l.capa.find_child("Conhecimentos", true, false)
 	var alcanca := true
-	for c in l.cartoes.values():
-		rolagem.ensure_control_visible(c.botao)
+	for ramo in l.abas:
+		l.abrir_aba(ramo)
 		await process_frame
-		alcanca = alcanca and rolagem.get_global_rect().encloses(c.botao.get_global_rect())
+		for c in l.do_ramo(ramo).filter(v.essencia.aparece):
+			rolagem.ensure_control_visible(l.cartoes[c].botao)
+			await process_frame
+			alcanca = alcanca and rolagem.get_global_rect().encloses(l.cartoes[c].botao.get_global_rect())
+		alcanca = alcanca and l.capa.get_global_rect().encloses(l.abas[ramo].botao.get_global_rect())
 	rolagem.scroll_vertical = 0
 	conferir(alcanca and v.get_viewport().get_visible_rect().encloses(l.capa.get_global_rect()), "O Livro cabe na tela, e rolando se chega em todos os botões (%d de altura)" % l.capa.size.y)
 	# Comprar.
@@ -412,6 +478,71 @@ func testar_livro() -> void:
 	conferir(CASA in catalogo.itens() and catalogo.aba_de(CASA) == "Vila" and v.construcao.preco_base(CASA) == Vector2i(14, 12), "Aprendida, entra na aba Vila por 14 e 12")
 	await fim(v)
 
+# Abas (Jean, 29 dez): a melhoria espera o prédio dela, o aprendido desce, a bolinha diz onde dá pra gastar.
+func testar_abas() -> void:
+	var v = await ilha()
+	var e = v.essencia
+	var l = v.livro
+	conferir(l.abas.keys() == ["construcoes", "melhorias", "tutu"] and Essencia.CONHECIMENTOS.values().all(func(c): return c.ramo in l.RAMOS), "Três abas, e todo conhecimento tem a dele")
+	conferir(Essencia.CONHECIMENTOS.keys().all(func(c): return (Essencia.CONHECIMENTOS[c].ramo == "melhorias") == v.construcao.MELHORIAS.has(c)), "Melhoria de prédio fica em Melhorias, e só ela")
+	# Melhoria de prédio que se aprende.
+	conferir(Essencia.CONHECIMENTOS.keys().filter(func(c): return e.pede(c) != "") == ["pedreira_2"] and e.pede("pedreira_2") == "pedreira", "Casa e Armazém são básicos; a Pedreira 2 pede a Pedreira")
+	v.deus.essencia = 15
+	l.abrir()
+	conferir(not l.cartoes.pedreira_2.linha.visible and not e.tem_onde("pedreira_2") and not e.aprender("pedreira_2") and v.deus.essencia == 15, "Sem a Pedreira, o nível 2 não aparece nem se compra")
+	conferir(["popular", "confortavel", "armazem_2"].all(func(c): return l.cartoes[c].linha.visible), "Casa popular, confortável e Armazém 2 aparecem desde o começo")
+	# Bolinha: 15 pagam a creche, as melhorias e as habilidades; 5, só brinquedo, que pede o Recanto.
+	conferir(l.abas.keys().all(l.tem_novidade), "Com 15, tem o que comprar nas três")
+	v.deus.essencia = 5
+	conferir(not l.abas.keys().any(l.tem_novidade), "Com 5 e sem Recanto, em nenhuma")
+	# Trocar de aba.
+	conferir(l.aba == "construcoes" and l.abas.construcoes.lista.visible and not l.abas.tutu.lista.visible, "Abre em Construções")
+	l.abas.melhorias.botao.pressed.emit()
+	conferir(l.aba == "melhorias" and l.abas.melhorias.lista.visible and not l.abas.construcoes.lista.visible and l.abas.melhorias.botao.button_pressed and not l.abas.construcoes.botao.button_pressed, "Clicar na aba troca a lista")
+	l.fechar()
+	l.abrir()
+	conferir(l.aba == "melhorias", "Reabrir volta nela")
+	var larguras := {}
+	for ramo in l.abas:
+		l.abrir_aba(ramo)
+		await process_frame
+		await process_frame
+		larguras[l.capa.size] = ramo
+	conferir(larguras.size() == 1, "O Livro não muda de tamanho entre as abas %s" % [larguras.keys()])
+	# Comprar: desce pro fim, a rolagem fica, e o clique seguinte não leva o vizinho que subiu.
+	v.deus.essencia = 100
+	l.conferir()
+	l.abrir_aba("construcoes")
+	await process_frame
+	l.rolagem.scroll_vertical = 120
+	var ordem := func(ramo): return l.abas[ramo].lista.get_children().map(func(n): return l.cartoes.find_key(l.cartoes.values().filter(func(c): return c.linha == n)[0]))
+	l.cartoes.pedreira.botao.pressed.emit()
+	l.cartoes.creche.botao.pressed.emit()
+	await process_frame
+	conferir(ordem.call("construcoes") == ["casa_de_oficios", "ladrilho", "creche", "pedreira"] and l.rolagem.scroll_vertical == 120, "Aprendida, a Pedreira desce pro fim e a página não pula %s" % [ordem.call("construcoes")])
+	conferir(v.deus.essencia == 70 and not e.sabe("creche"), "Clique dobrado não compra o que subiu pro lugar")
+	conferir(l.cartoes.pedreira_2.linha.visible and l.tem_novidade("melhorias"), "Com a Pedreira aprendida, o nível 2 aparece na hora")
+	l.comprou_em = -l.RESPIRO
+	l.cartoes.ladrilho.botao.pressed.emit()
+	conferir(ordem.call("construcoes") == ["casa_de_oficios", "creche", "ladrilho", "pedreira"], "Os aprendidos ficam embaixo, na ordem do Livro")
+	conferir(e.aprender("pedreira_2"), "E dá pra aprender")
+	l.fechar()
+	# O aviso de "já dá pra aprender" também espera.
+	for c in ["casa_de_oficios", "creche", "popular", "confortavel", "armazem_2", "tutu_construtor", "tutu_coletor"]:
+		v.deus.conhecimentos.append(c)
+	v.deus.conhecimentos.erase("pedreira")
+	v.deus.conhecimentos.erase("pedreira_2")
+	v.deus.essencia = 10
+	e.recados.clear()
+	e.ganhar(["campo"])
+	conferir(e.recados.size() == 1, "Com 15 e sem a Pedreira, nenhum aviso do nível 2 %s" % [e.recados])
+	v.deus.conhecimentos.append("pedreira")
+	v.deus.essencia = 10
+	e.recados.clear()
+	e.ganhar(["cargas"])
+	conferir(e.recados.back() == tr("ESSENCIA_JA_DA") % e.nome_do_saber("pedreira_2"), "Com ela, avisa (%s)" % e.recados.back())
+	await fim(v)
+
 # O botão de teste do Livro (Jean, 28 dez): paga tudo que falta, não cumpre marco nenhum e não existe na versão final.
 func testar_encher() -> void:
 	var v = await ilha()
@@ -422,14 +553,16 @@ func testar_encher() -> void:
 	conferir(botao != null and v.livro.cartoes[SABER].botao.disabled, "Em teste, o Livro tem o botão de encher")
 	botao.pressed.emit()
 	conferir(v.livro.saldo.text == str(v.deus.essencia) and e.cumpridos() == antes, "Encheu (%d) sem cumprir marco nenhum" % v.deus.essencia)
+	var conta: int = Essencia.CONHECIMENTOS.keys().filter(func(c): return e.tem_onde(c)).reduce(func(soma, c): return soma + Essencia.custo(c), 0)
+	conferir(v.deus.essencia == conta and not e.tem_onde("pedreira_2"), "A Pedreira nível 2 não entra na conta antes da Pedreira (%d)" % conta)
 	for c in v.livro.cartoes:
-		v.livro.cartoes[c].botao.pressed.emit()
+		e.aprender(c)
 	conferir(not e.sabe("tutu_chuva") and not e.sabe("tutu_fogo") and v.deus.essencia == 0, "Os milagres do Tutu esperam os do jogador")
 	for nome in ["Chuva", "Fogo"]:
 		e.lancou(nome)
 	botao.pressed.emit()
 	for c in v.livro.cartoes:
-		v.livro.cartoes[c].botao.pressed.emit()
+		e.aprender(c)
 	conferir(Essencia.CONHECIMENTOS.keys().all(func(c): return e.sabe(c) != Essencia.CONHECIMENTOS[c].has("brinquedo")) and v.deus.essencia == 0, "Dá pra aprender tudo menos os brinquedos, que pedem o Recanto, e não sobra nem falta")
 	v.deus.essencia = 30
 	botao.pressed.emit()
@@ -742,7 +875,7 @@ func testar_save() -> void:
 	await fim(v)
 
 func testar() -> void:
-	var casos := ["testar_marcos", "testar_arvores", "testar_recados", "testar_livro", "testar_encher", "testar_vitoria", "testar_casa", "testar_troca", "testar_porque", "testar_modelo", "testar_save"]
+	var casos := ["testar_marcos", "testar_cargas", "testar_recados", "testar_livro", "testar_abas", "testar_encher", "testar_vitoria", "testar_casa", "testar_troca", "testar_porque", "testar_modelo", "testar_save"]
 	var pedidos := OS.get_cmdline_user_args()
 	for caso in casos:
 		if pedidos.is_empty() or caso.trim_prefix("testar_") in pedidos:

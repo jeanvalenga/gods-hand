@@ -26,7 +26,7 @@ func sabendo(v) -> void:
 func jogador(v) -> Array:
 	v.essencia.conferir()
 	# A fé sobe sozinha devagar; um milagre pago tiraria 40.
-	return [v.deus.alinhamento, v.rotinas.fe > 15.0, v.deus.essencia, v.deus.ajuda, v.animo.medo, v.deus.marcos.duplicate(true), v.cidade.plantadas, v.deus.lancados.duplicate()]
+	return [v.deus.alinhamento, v.rotinas.fe > 15.0, v.deus.essencia, v.deus.ajuda, v.animo.medo, v.deus.marcos.duplicate(true), v.cidade.cargas, v.deus.lancados.duplicate()]
 
 func ensinado(v) -> void:
 	v.animo.protecao = 0.0

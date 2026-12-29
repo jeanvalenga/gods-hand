@@ -196,6 +196,20 @@ func _initialize() -> void:
 	var claro_hover := caixa("Pergaminho", "Bronze")
 	claro_hover.bg_color = cor("OuroForteHover")
 	botao("BotaoDaPagina", "Sepia", claro, claro_hover, claro_hover)
+	# Abas da página: a aberta é da cor do papel, com texto cheio; as outras, mais escuras. Lugar pro desenho à esquerda.
+	variacao("AbaDaPagina", "Button")
+	var abas: Array[StyleBoxFlat] = []
+	for escuro in [0.14, 0.07, 0.0]:
+		var aba := caixa("Pergaminho", "Bronze", 10)
+		aba.bg_color = cor("Pergaminho").darkened(escuro) if escuro > 0.0 else cor("Pergaminho").lightened(0.35)
+		aba.border_color = Color(cor("Bronze"), 1.0 - 3.5 * escuro)
+		aba.corner_radius_bottom_left = 0
+		aba.corner_radius_bottom_right = 0
+		aba.content_margin_left = 40
+		aba.content_margin_right = 16
+		abas.append(aba)
+	botao("AbaDaPagina", "Sepia", abas[0], abas[1], abas[2])
+	tema.set_color("font_color", "AbaDaPagina", Color(cor("Sepia"), 0.8))
 	# Essência no alto da tela: botão que abre o Livro, na cor Centelha, com lugar pro sol à esquerda. E o recado do ganho.
 	variacao("BotaoEssencia", "Button")
 	var essencia := []

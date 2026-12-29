@@ -1127,6 +1127,7 @@ func largar_deitada() -> void:
 func iniciar_queda(impulso: Vector3) -> void:
 	voos[segurado] = impulso
 	segurado.remove_meta("do_tutu")
+	segurado.set_meta("da_mao", true)
 	segurado = null
 	na_mao = false
 	apertou_em = -1
@@ -1153,10 +1154,8 @@ func plantar_se_segurou() -> void:
 	segurado = null
 	na_mao = false
 	apertou_em = -1
+	objeto.set_meta("da_mao", true)
 	pousar(objeto, chao, Vector3.ZERO)
-	# Solta num armazém ela vira madeira; na boca do Tutu, some. Só a que ficou de pé conta.
-	if objeto in rotinas.reservas and mata.plantada(objeto):
-		essencia.plantou(objeto)
 
 func destino(chao: Variant) -> Vector3:
 	# Clicar na copa sem arrastar deve manter a base da árvore onde estava.
@@ -1484,6 +1483,8 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 	# O que o Tutu joga por conta própria não é ato do jogador: nem alinhamento nem medo (Jean, 25 dez).
 	var do_tutu: bool = objeto.has_meta("do_tutu")
 	objeto.remove_meta("do_tutu")
+	var da_mao: bool = objeto.has_meta("da_mao") and not do_tutu
+	objeto.remove_meta("da_mao")
 	# A árvore do corpo rígido já fez o baque nas pancadas; parar não faz barulho.
 	if solo != null and not fisica:
 		som.tocar(baque_de(objeto))
@@ -1532,6 +1533,8 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 	var armazem: Node3D = armazens.proximo(p) if fonte else null
 	if armazem:
 		som.tocar("entrega")
+		if da_mao and lenha.rendimento(objeto) > 0 and armazens.saldo(armazem, "pedra" if pedra else "madeira").vagas() > 0:
+			essencia.levou()
 		if pedra:
 			lenha.empilhar(solo,lenha.entregar(lenha.rendimento(objeto),armazem,"pedra"),"pedra")
 		else:

@@ -454,7 +454,7 @@ ESSENCIA_PAGINA_NOVA,Página nova no Livro da Criação (L): %s
 ESSENCIA_JA_DA_VARIOS,Já dá pra aprender %d coisas novas no Livro da Criação (L)
 ESSENCIA_JA_DA,Já dá pra aprender %s no Livro da Criação (L)
 MARCO_BASE,"Casa, armazém e celeiro de pé"
-MARCO_ARVORES,Plantar %d árvores com a mão
+MARCO_CARGAS,Levar %d cargas pro estoque com a mão
 MARCO_CAMPO,Fazer um campo de trigo
 MARCO_COLHEITA,Guardar a primeira colheita no celeiro
 MARCO_MILAGRE,"Lançar um milagre, chuva ou fogo"
@@ -464,7 +464,7 @@ MARCO_GENTE,Chegar a %d moradores
 MARCO_CASAS,Ter camas pra %d moradores
 MARCO_CIDADE,"Virar Cidade: %d moradores, %d%% com casa"
 MARCO_DICA_BASE,"Construa os três: uma casa, um armazém e um celeiro."
-MARCO_DICA_ARVORES,"Pegue uma árvore com um clique, leve pra outro lugar e segure o clique parado: ela planta."
+MARCO_DICA_CARGAS,"Solte árvore ou pedra no armazém, ou trigo no celeiro. Monte de madeira ou de pedra não conta."
 MARCO_DICA_CAMPO,"Abra Construir, risque um campo e espere ele ficar pronto."
 MARCO_DICA_COLHEITA,"Deixe um agricultor levar o trigo pro celeiro, ou colha e entregue você com a mão."
 MARCO_DICA_MILAGRE,"Escolha Chuva ou Fogo e lance na ilha. Custa fé."
@@ -498,7 +498,8 @@ LIVRO_CONSTRUA_MELHORIA,"Já dá pra fazer: clique no prédio e depois em Melhor
 LIVRO_DEPOIS_MELHORIA,"Depois de aprender, clique no prédio e depois em Melhorar. Custa %s."
 LIVRO_MATERIAL,%d madeiras e %d pedras
 LIVRO_SO_MADEIRA,%d madeiras
-RAMO_ENGENHARIA,Engenharia e indústria
+RAMO_CONSTRUCOES,Construções
+RAMO_MELHORIAS,Melhorias
 RAMO_TUTU,Tutu
 TUTU_CONSTRUTOR,Construtor avançado
 TUTU_COLETOR,Coletor avançado

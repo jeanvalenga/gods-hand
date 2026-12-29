@@ -8,27 +8,28 @@ extends RefCounted
 const ESCALA := 1
 # Marco -> Essência, na ordem do Livro: primeiro os que se faz no começo. Somam 120 (Jean e GPTÉCO, 28 dez).
 const MARCOS := {
-	"base": 5, "arvores": 5, "campo": 5, "colheita": 10, "milagre": 5, "tutu": 5, "lado": 10,
+	"base": 5, "cargas": 5, "campo": 5, "colheita": 10, "milagre": 5, "tutu": 5, "lado": 10,
 	"gente_20": 10, "gente_25": 15, "gente_30": 15, "casas": 10, "cidade": 25,
 }
 const BASE := ["Casa", "Armazém", "Celeiro"]
-const ARVORES := 5
+const CARGAS := 3
 const GENTE := {"gente_20": 20, "gente_25": 25, "gente_30": 30}
 # Camas, e não casas: a casa popular dá 8 numa só, e quem escolhe esse caminho não pode ficar pra trás no marco.
 static var CAMAS := 40
 # O que o Livro ensina: preço em Essência, a construção que libera (ou "") e o ramo. Só entra aqui o que já existe no jogo.
-# Com a mesma chave de construcao.MELHORIAS, ensina a melhoria do `predio`, e não o prédio. Sem `predio` é habilidade do Tutu, com
+# O ramo é a aba dele (livro.RAMOS). Com a mesma chave de construcao.MELHORIAS, ensina a melhoria do `predio`, e não o prédio:
+# se o prédio também se aprende aqui, ela só existe depois dele (`pede`). Sem `predio` é habilidade do Tutu, com
 # `nome` próprio (tutu_habitos.gd, `saber`). Com `brinquedo` é um item do Recanto (brinquedo.gd), e pede o Recanto pronto.
 # Com `milagre`, o cartão só existe depois que o jogador lançar aquele milagre uma vez (milagres.gd, gastar).
 const CONHECIMENTOS := {
-	"casa_de_oficios": {custo = 60, predio = "Casa de Ofícios", ramo = "engenharia"},
-	"ladrilho": {custo = 30, predio = "Estrada de ladrilho", ramo = "engenharia"},
-	"pedreira": {custo = 30, predio = "Pedreira", ramo = "engenharia"},
-	"creche": {custo = 15, predio = "Creche", ramo = "engenharia"},
-	"popular": {custo = 15, predio = "Casa", ramo = "engenharia"},
-	"confortavel": {custo = 15, predio = "Casa", ramo = "engenharia"},
-	"armazem_2": {custo = 15, predio = "Armazém", ramo = "engenharia"},
-	"pedreira_2": {custo = 15, predio = "Pedreira", ramo = "engenharia"},
+	"casa_de_oficios": {custo = 60, predio = "Casa de Ofícios", ramo = "construcoes"},
+	"ladrilho": {custo = 30, predio = "Estrada de ladrilho", ramo = "construcoes"},
+	"pedreira": {custo = 30, predio = "Pedreira", ramo = "construcoes"},
+	"creche": {custo = 15, predio = "Creche", ramo = "construcoes"},
+	"popular": {custo = 15, predio = "Casa", ramo = "melhorias"},
+	"confortavel": {custo = 15, predio = "Casa", ramo = "melhorias"},
+	"armazem_2": {custo = 15, predio = "Armazém", ramo = "melhorias"},
+	"pedreira_2": {custo = 15, predio = "Pedreira", ramo = "melhorias"},
 	"tutu_construtor": {custo = 15, predio = "", nome = "TUTU_CONSTRUTOR", ramo = "tutu"},
 	"tutu_coletor": {custo = 15, predio = "", nome = "TUTU_COLETOR", ramo = "tutu"},
 	"tutu_chuva": {custo = 10, predio = "", nome = "TUTU_CHUVA", ramo = "tutu", milagre = "Chuva"},
@@ -85,8 +86,8 @@ func cumpriu(marco: String) -> bool:
 	match marco:
 		"base":
 			return BASE.all(func(t): return erguidos(func(tipo): return tipo == t) > 0)
-		"arvores":
-			return v.cidade.plantadas >= ARVORES
+		"cargas":
+			return v.cidade.cargas >= CARGAS
 		"campo":
 			return erguidos(func(tipo): return tipo == "Campo") > 0
 		"lado":
@@ -107,12 +108,10 @@ func acontecer(marco: String) -> void:
 	if marco not in cumpridos():
 		ganhar([marco])
 
-# A mesma árvore plantada de novo não conta outra vez.
-func plantou(arvore: Node3D) -> void:
-	if "arvores" in cumpridos() or arvore.has_meta("plantada"):
-		return
-	arvore.set_meta("plantada", true)
-	v.cidade.plantadas += 1
+# A mão pôs no estoque uma árvore ou pedra (avora.pousar) ou comida do campo ou do pé (colheita_mao.entregar).
+func levou() -> void:
+	if "cargas" not in cumpridos():
+		v.cidade.cargas += 1
 
 func ganhar(marcos: Array, calado := false) -> void:
 	if marcos.is_empty() or not liberada():
@@ -145,8 +144,8 @@ func nome(marco: String) -> String:
 		return v.tr("MARCO_GENTE") % GENTE[marco]
 	var chave := "MARCO_" + marco.to_upper()
 	var texto: String = v.tr(chave)
-	if marco == "arvores":
-		return texto % ARVORES
+	if marco == "cargas":
+		return texto % CARGAS
 	if marco == "casas":
 		return texto % CAMAS
 	if marco == "cidade":
@@ -156,8 +155,8 @@ func nome(marco: String) -> String:
 
 # O nome no Livro, com o quanto já andou.
 func no_livro(marco: String) -> String:
-	if marco == "arvores" and v.cidade.plantadas > 0 and marco not in cumpridos():
-		return "%s  •  %d/%d" % [nome(marco), v.cidade.plantadas, ARVORES]
+	if marco == "cargas" and v.cidade.cargas > 0 and marco not in cumpridos():
+		return "%s  •  %d/%d" % [nome(marco), mini(v.cidade.cargas, CARGAS), CARGAS]
 	return nome(marco)
 
 # Como se faz, numa linha: aparece ao passar o mouse no marco.
@@ -177,9 +176,19 @@ func nome_do_saber(conhecimento: String) -> String:
 func falta(conhecimento: String) -> int:
 	return maxi(0, custo(conhecimento) - v.deus.essencia)
 
-# O milagre do Tutu só entra no Livro depois que o jogador lançou o dele.
+# O conhecimento do prédio que esta melhoria melhora, ou "": não é melhoria, ou o prédio é básico e a vila já sabe fazer.
+func pede(conhecimento: String) -> String:
+	var melhorias: Dictionary = v.construcao.MELHORIAS
+	if not melhorias.has(conhecimento):
+		return ""
+	for outro in CONHECIMENTOS:
+		if not melhorias.has(outro) and CONHECIMENTOS[outro].predio == CONHECIMENTOS[conhecimento].predio:
+			return outro
+	return ""
+
+# O milagre do Tutu só entra no Livro depois que o jogador lançou o dele; a melhoria, depois de aprender o prédio dela.
 func aparece(conhecimento: String) -> bool:
-	return CONHECIMENTOS[conhecimento].get("milagre", "") in [""] + v.deus.lancados or sabe(conhecimento)
+	return sabe(conhecimento) or CONHECIMENTOS[conhecimento].get("milagre", "") in [""] + v.deus.lancados and (pede(conhecimento) == "" or sabe(pede(conhecimento)))
 
 func lancou(milagre: String) -> void:
 	if milagre in v.deus.lancados:
@@ -195,8 +204,12 @@ func lancou(milagre: String) -> void:
 func tem_onde(conhecimento: String) -> bool:
 	return aparece(conhecimento) and (not CONHECIMENTOS[conhecimento].has("brinquedo") or v.recanto.predio != null)
 
+# Dá pra comprar agora: é o que acende o botão e a bolinha da aba.
+func da_pra_aprender(conhecimento: String) -> bool:
+	return not sabe(conhecimento) and falta(conhecimento) == 0 and tem_onde(conhecimento)
+
 func aprender(conhecimento: String) -> bool:
-	if not CONHECIMENTOS.has(conhecimento) or sabe(conhecimento) or falta(conhecimento) > 0 or not tem_onde(conhecimento):
+	if not CONHECIMENTOS.has(conhecimento) or not da_pra_aprender(conhecimento):
 		return false
 	v.deus.essencia -= custo(conhecimento)
 	if CONHECIMENTOS[conhecimento].has("brinquedo"):

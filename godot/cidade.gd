@@ -27,8 +27,8 @@ var praca: RefCounted
 # 3E: o primeiro campo da partida nasce verde, uma vez só. Vai no save: demolir, refazer ou carregar não
 # dá outro.
 var campo_verde_dado := false
-# Árvores que o jogador plantou com a mão, até o marco do Livro sair (essencia.plantou).
-var plantadas := 0
+# Cargas que a mão já pôs no estoque, até o marco do Livro sair (essencia.levou).
+var cargas := 0
 # 4A: trigo que os livres já trouxeram nesta crise de comida (-1 sem crise). A crise começa com a comida em zero
 # e só acaba com 10 min guardados, para a ajuda não virar rotina.
 var socorro := -1
@@ -54,8 +54,8 @@ func dados() -> Dictionary:
 	var d := {id=id, dono=dono, nome=nome, nivel=nivel, nascimento=nascimento}
 	if campo_verde_dado:
 		d.campo_verde_dado = true
-	if plantadas > 0:
-		d.plantadas = plantadas
+	if cargas > 0:
+		d.cargas = cargas
 	if praca != null:
 		d.praca = praca.dados()
 	if socorro >= 0:
@@ -75,5 +75,5 @@ func carregar(d: Dictionary) -> void:
 	socorro = d.get("socorro", -1)
 	automatico = load("res://automatico.gd").lido(d.get("automatico", {}))
 	campo_verde_dado = d.get("campo_verde_dado", false)
-	plantadas = d.get("plantadas", 0)
+	cargas = d.get("cargas", 0)
 	vida = d.get("vida", 0.0)
