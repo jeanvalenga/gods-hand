@@ -77,3 +77,7 @@ func conforto(casa: Node3D) -> int:
 func diferenca(casa: Node3D, tipo: String, onde: Vector2) -> int:
 	var p := Vector2(casa.position.x, casa.position.z)
 	return saldo(p, com_crianca.has(casa), tipo, onde) - conforto(casa)
+
+# A mesma conta pra uma casa em obra, sem criança e fora do cache: só a prévia usa, a obra não dá conforto a ninguém.
+func diferenca_vazia(p: Vector2, tipo: String, onde: Vector2) -> int:
+	return saldo(p, false, tipo, onde) - saldo(p, false)

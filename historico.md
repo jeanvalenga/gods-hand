@@ -178,6 +178,8 @@ Revisão dirigida de fa75560 até ec84e85, sem bloqueio confirmado em partida no
 
 Atlas ce5d5a1. O molde mostra só mudanças efetivas. A casa nova mostra o saldo local. Com o Mural, média dos moradores com a defasagem da vila e o medo, omitindo casas vazias.
 
+29 dez: a prévia vale também pra casa em obra, com a carinha meio transparente (Jean: a dica só aparecia com a casa em pé). Teste em `animo_test`, imagem da nuvem conferida.
+
 ## Vizinhança e oração no templo
 
 Conforto por tipo em vizinhanca.gd, limitado a ±15. Creche exige criança na casa. Totem acelera trabalho no raio. Só templo recebe oração. Os dois primeiros santuários e totens de cada tipo dão 1 de Fé por minuto cada.

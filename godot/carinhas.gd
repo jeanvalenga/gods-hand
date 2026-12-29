@@ -3,7 +3,11 @@ extends Node2D
 # Um atlas, sem controles por casa nem captura de clique.
 const ATLAS := preload("res://ui/carinhas.png")
 const LADO := 28
+# Na casa em obra ainda não mora ninguém: é o que quem morar ali vai achar.
+const EM_OBRA := Color(1, 1, 1, 0.6)
 var pontos := {}
+# Lugar das casas em obra. A reforma fica de fora: é casa pronta, com gente.
+var obras := PackedVector3Array()
 var modo := ""
 var onde := Vector3.INF
 var revisao := -1
@@ -40,6 +44,17 @@ func previa(v) -> void:
 		var delta: int = z.diferenca(casa, modo, p)
 		if delta != 0:
 			pontos[casa.position] = efeito(delta)
+	for lugar in obras:
+		var delta: int = z.diferenca_vazia(Vector2(lugar.x, lugar.z), modo, p)
+		if delta != 0:
+			pontos[lugar] = efeito(delta)
+
+func casas_em_obra(c) -> PackedVector3Array:
+	var lugares := PackedVector3Array()
+	for o in c.obras:
+		if o.tipo == "Casa" and not o.has("reforma"):
+			lugares.append(o.modelo.position)
+	return lugares
 
 func atualizar(v) -> void:
 	var c = v.construcao
@@ -54,9 +69,11 @@ func atualizar(v) -> void:
 		atual = "painel"
 	if atual == "" and modo == "":
 		return
-	if atual != modo or p != onde or revisao != z.revisao or (atual == "painel" and v.tempo >= proxima):
+	var em_obra := casas_em_obra(c) if atual in z.EFEITOS else PackedVector3Array()
+	if atual != modo or p != onde or em_obra != obras or revisao != z.revisao or (atual == "painel" and v.tempo >= proxima):
 		modo = atual
 		onde = p
+		obras = em_obra
 		pontos.clear()
 		if modo == "painel":
 			mural(v)
@@ -77,4 +94,4 @@ func _draw() -> void:
 			continue
 		var tela := cam.unproject_position(topo).round() - Vector2(LADO / 2, LADO)
 		if area.has_point(tela):
-			draw_texture_rect_region(ATLAS, Rect2(tela, Vector2.ONE * LADO), Rect2(pontos[p] * 128, 0, 128, 128))
+			draw_texture_rect_region(ATLAS, Rect2(tela, Vector2.ONE * LADO), Rect2(pontos[p] * 128, 0, 128, 128), EM_OBRA if p in obras else Color.WHITE)

@@ -501,6 +501,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 ### Carinhas nas casas
 
 - Atlas do commit ce5d5a1. O molde mostra só mudanças efetivas. A casa nova mostra o saldo local. Com o Mural, média dos moradores com a defasagem da vila e o medo, omitindo casas vazias.
+- Casa em obra: com o molde na mão, a mesma conta pelo lugar dela, sem criança, com a carinha a 60% (`EM_OBRA`). É só prévia: a obra não entra no conforto nem no cache de `vizinhanca.gd`. Reforma conta como casa pronta.
 
 ## Fé, milagres e alinhamento
 

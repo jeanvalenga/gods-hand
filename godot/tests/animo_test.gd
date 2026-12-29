@@ -537,6 +537,7 @@ func salvar_reforma() -> void:
 		d.reforma.merge(troca, true)
 		return d)
 	conferir(C.nivel_valido(boa) and ruins.all(func(d): return not C.nivel_valido(d)) and not C.nivel_valido({tipo = "Templo", feito = 1, total = 1, nivel = "popular"}), "Reforma estragada no save é recusada")
+	carinha_em_obra(v)
 	v.queue_free()
 	await process_frame
 
@@ -554,3 +555,53 @@ func testar_carinhas(v) -> void:
 	v.oficios.painel.fechar()
 	car.atualizar(v)
 	conferir(car.pontos.is_empty(), "Fecha sem sobra")
+
+# Com o molde na mão, a casa em obra também mostra a carinha, e a conta segue a obra que nasce, some ou fica pronta.
+func carinha_em_obra(v) -> void:
+	var c = v.construcao
+	var car = v.carinhas
+	var z = v.vizinhanca
+	var por_casa := func():
+		c.selecionar("Casa")
+		for i in 400:
+			var q = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, i * 0.5) * (14 + i * 0.2))
+			if q != null:
+				c.atualizar(q)
+				if c.local_livre:
+					break
+		c.confirmar()
+		return c.obras.back()
+	var segurar := func(o: Dictionary):
+		c.selecionar("Totem")
+		c.molde.position = o.modelo.position + Vector3(4, 0, 0)
+		c.molde.show()
+		car.atualizar(v)
+	var o: Dictionary = por_casa.call()
+	var p: Vector3 = o.modelo.position
+	segurar.call(o)
+	conferir(car.pontos.get(p) == 0 and p in car.obras and o.modelo not in z.casas, "A casa em obra reclama do totem, sem entrar no conforto")
+	var reformada: Node3D = c.casas_em_ordem()[0]
+	c.reformar(reformada, "popular")
+	car.atualizar(v)
+	conferir(not c.reforma_de(reformada).is_empty() and car.obras == PackedVector3Array([p]), "Casa em reforma segue como casa pronta")
+	# Some com o molde parado na mão.
+	c.demolicao.demolir_obra(o, {})
+	car.atualizar(v)
+	conferir(not car.pontos.has(p) and car.obras.is_empty(), "Obra cancelada: a carinha some")
+	c.cancelar()
+	car.atualizar(v)
+	conferir(car.pontos.is_empty(), "Sem molde, sem carinha")
+	o = por_casa.call()
+	p = o.modelo.position
+	segurar.call(o)
+	o.entregue = o.custo.duplicate()
+	c.trabalhar(o, o.total)
+	car.atualizar(v)
+	conferir(car.pontos.get(p) == 0 and car.obras.is_empty(), "Casa pronta: a mesma carinha, já cheia")
+	c.cancelar()
+	o = por_casa.call()
+	v.oficios.painel.alternar()
+	car.atualizar(v)
+	conferir(car.modo == "painel" and not car.pontos.has(o.modelo.position), "O Mural ignora a casa em obra")
+	v.oficios.painel.fechar()
+	car.atualizar(v)
