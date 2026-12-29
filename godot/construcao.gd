@@ -432,7 +432,8 @@ static func nivel_valido(d: Dictionary) -> bool:
 	if (d.feito < d.total and not d.has("direto")) or (d.has("nivel") and d.has("reforma")):
 		return false
 	if d.has("nivel"):
-		return MELHORIAS.has(d.nivel) and MELHORIAS[d.nivel].tipo == d.tipo
+		# A Pedreira é única: não se copia, então nunca nasce melhorada.
+		return MELHORIAS.has(d.nivel) and MELHORIAS[d.nivel].tipo == d.tipo and not (d.has("direto") and MELHORIAS[d.nivel].has("postos"))
 	var r = d.reforma
 	if not r is Dictionary or not MELHORIAS.has(r.get("nivel")) or MELHORIAS[r.nivel].tipo != d.tipo or typeof(r.get("feito")) not in [TYPE_INT, TYPE_FLOAT] or not r.get("entregue") is Dictionary:
 		return false

@@ -758,8 +758,8 @@ func criar_aldeao(ponto: Vector3, variante: int = randi()) -> Node3D:
 	caixas[pessoa] = CAIXA_ALDEAO
 	return pessoa
 
-# Chão bom para árvore ou pedra: grama plana, fora da praça, das ruas e das construções.
-func chao_de_arvore(ponto: Vector3, ignorar: Node3D = null) -> bool:
+# Chão bom para árvore ou pedra: grama plana, fora da praça, das ruas e das construções. `com_gente`: quem está em cima sai andando.
+func chao_de_arvore(ponto: Vector3, ignorar: Node3D = null, com_gente := false) -> bool:
 	var q := Vector2(ponto.x, ponto.z)
 	var solo = solo_em(ponto)
 	if solo == null or solo.y <= 1.9 or solo.y >= 21 or not construcao.lugar_de_arvore(q):
@@ -769,7 +769,7 @@ func chao_de_arvore(ponto: Vector3, ignorar: Node3D = null) -> bool:
 		if vizinho == null or absf(vizinho.y - solo.y) >= 1.1:
 			return false
 	for n in caixas:
-		if n != ignorar and area(n, n.position).grow(1).has_point(q):
+		if n != ignorar and not (com_gente and n.has_meta("adulto")) and area(n, n.position).grow(1).has_point(q):
 			return false
 	return true
 

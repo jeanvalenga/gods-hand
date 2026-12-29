@@ -261,9 +261,10 @@ func replantio() -> void:
 	var onde: Vector3 = n.position
 	var mudas: int = v.mata.mudas.size()
 	na_ultima(v, m, n)
+	m.corpo.position = v.solo_em(onde + Vector3(0.6, 0, 0)) # encostado no tronco, como na vila
 	v.rotinas.atualizar_morador(m, 0.1, 0.0)
 	conferir(m.estado == "plantar" and v.mata.mudas.size() == mudas + 1, "Derrubou a adulta, planta outra")
-	var nova = v.mata.mudas.keys().filter(func(x): return x.position.distance_to(onde) < 12.0 and Mata.tipo(x) == "pinheiro") if v.mata.mudas is Dictionary else v.mata.mudas.filter(func(x): return x.position.distance_to(onde) < 12.0 and Mata.tipo(x) == "pinheiro")
+	var nova = v.mata.mudas.keys().filter(func(x): return x.position.distance_to(onde) < 0.3 and Mata.tipo(x) == "pinheiro") if v.mata.mudas is Dictionary else v.mata.mudas.filter(func(x): return x.position.distance_to(onde) < 0.3 and Mata.tipo(x) == "pinheiro")
 	conferir(nova.size() == 1 and v.rotinas.reservas[nova[0]] < 5, "Do mesmo tipo, ali onde caiu, começando do zero")
 	conferir(preload("res://gestos.gd").servico(m) == "muda", "E se abaixa pra plantar")
 	conferir(m.carga == 1, "Sem largar a madeira que tem")

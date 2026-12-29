@@ -119,6 +119,8 @@ func preco() -> void:
 	var c = v.construcao
 	for nivel in Construcao.MELHORIAS:
 		var m: Dictionary = Construcao.MELHORIAS[nivel]
+		if c.fichas[m.tipo].unico:
+			continue # a Pedreira não se copia
 		var dois: Vector2i = c.fichas[m.tipo].custo + m.custo
 		var direto: Vector2i = c.preco_direto(nivel)
 		conferir(PRECO.get(nivel) == direto and direto.x >= dois.x and direto.y >= dois.y and direto != dois, "%s: direto %s, reformando %s" % [nivel, direto, dois])

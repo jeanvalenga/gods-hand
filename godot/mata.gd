@@ -215,7 +215,7 @@ func replantar(modelo: String, onde: Vector3) -> bool:
 	if cheia():
 		return false
 	var p: Variant = onde
-	if not v.chao_de_arvore(onde) or v.rotinas.reservas.keys().any(func(n): return is_instance_valid(n) and v.rotinas.plano(onde).distance_to(v.rotinas.plano(n.position)) < 2.0):
+	if not v.chao_de_arvore(onde, null, true) or v.rotinas.reservas.keys().any(func(n): return is_instance_valid(n) and v.rotinas.plano(onde).distance_to(v.rotinas.plano(n.position)) < 2.0):
 		p = lugar(onde, Vector2(2, 10))
 	if p == null:
 		return false

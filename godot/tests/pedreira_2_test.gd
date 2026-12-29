@@ -199,6 +199,11 @@ func guardado() -> void:
 	w = await ilha(3)
 	conferir(not e.is_empty() and Pronta.restaurar(w, e) and w.pedreiras.equipe(w.pedreiras.locais.keys()[0]).size() == 4, "Sem o nível no save, só os quatro primeiros ficam")
 	await fim(w)
+	e = d.duplicate(true)
+	for o in Arquivo.cidade_do_jogador(e).obras:
+		if o.has("nivel"):
+			o.direto = true
+	conferir(gravar_e_ler(e).is_empty(), "Recusa Pedreira que já nasceu melhorada")
 	for ruim in [{blocos = 0}, {blocos = "a"}, {blocos = 50}]:
 		e = d.duplicate(true)
 		Arquivo.cidade_do_jogador(e).pessoas[0].bloco.merge(ruim, true)

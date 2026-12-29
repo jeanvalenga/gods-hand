@@ -1840,7 +1840,7 @@ func chao_perto(centro: Vector3) -> Vector3:
 const DESCANSO_DO_CORTE_RARO := 90.0
 var proximo_corte_raro := DESCANSO_DO_CORTE_RARO
 # A pedra solta, igual (28 dez): sem isso a vila sem mineiro juntava mais pedra do que com ele. Pedra pra obra não entra aqui.
-var proxima_pedra_rara := 0.0
+var proxima_pedra_rara := DESCANSO_DO_CORTE_RARO
 # Segundos abaixado plantando.
 const PLANTAR := 2.4
 
