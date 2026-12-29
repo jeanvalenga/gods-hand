@@ -3064,6 +3064,7 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 			if obra.has("nivel"):
 				n.set_meta("nivel", obra.nivel)
 			prontos[n] = obra.tipo
+			vila.vizinhanca.registrar(n, obra.tipo)
 			if obra.tipo == "Armazém":
 				vila.armazens.registrar(n)
 				if obra.has("nivel"):

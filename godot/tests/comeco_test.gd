@@ -376,10 +376,10 @@ func fe() -> void:
 	pronta(v, "Casa")
 	conferir(is_equal_approx(r.fe, 80.0), "Casa pronta não dá fé (%.1f)" % r.fe)
 	pronta(v, "Santuário")
-	conferir(r.limite_de_fe() == 220.0 and r.tem_oracao(), "O primeiro santuário abre a oração e sobe o limite pra 220")
+	conferir(r.limite_de_fe() == 220.0 and not r.tem_oracao(), "O primeiro santuário mantém a oração fechada e sobe o limite pra 220")
 	r.fe = 80.0
 	andar(v, 420)
-	conferir(r.fe > 80.0, "E rezando passa de 80 (%.0f)" % r.fe)
+	conferir(absf(r.fe - 87.0) < 0.02, "Sem reza, em sete minutos soma sete (%.0f)" % r.fe)
 	fechar()
 
 func essencia() -> void:

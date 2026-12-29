@@ -165,7 +165,7 @@ func testar_templo() -> void:
 	v.ceu.atualizar(0.0)
 	conferir(v.ceu.mancha_templo.visible and not v.ceu.copias_templo.is_empty() and plano(v.ceu.mancha_templo.global_position).distance_to(plano(v.templo.position)) < 0.1, "De noite o templo construído brilha")
 	var s := pronto(v, "Santuário")
-	conferir(is_equal_approx(rende.call(s.modelo.position), 0.24), "Santuário: 0,24")
+	conferir(is_equal_approx(rende.call(s.modelo.position), 0.0), "Santuário sem reza")
 	v.ciclo.hora = 300.0
 	v._physics_process(PASSO)
 	# Demolido no meio de uma oração e com alguém a caminho.

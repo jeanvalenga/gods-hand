@@ -874,3 +874,7 @@ Decisões aprovadas pelo Jean. Revisão aprovada até a 2.2.6 e correção da la
 - **Leitura do estoque.** Toras e pedras visíveis dentro do lote crescem com o estoque local, sem contar o recurso duas vezes. Ao manter a mão parada por um instante sobre o armazém, mostrar armazenado, reservado e capacidade por material. Passar rapidamente não abre o painel.
 - **Obra.** Cada pilha do canteiro representa a quantidade entregue menos o consumo, calculado por material com `floor(custo × feito / total)`. As pilhas são apenas visuais e não fornecem material para outras obras. A mão entrega material ao lote até o limite que falta, descontando fretes reservados e já retirados. O excedente permanece na mão. A equipe continua responsável pelo trabalho. Quando a obra parar, indicar se o recurso está em trânsito, reservado ou inacessível.
 - **Validação.** Testar dois bairros com depósitos a distâncias distintas, um cheio ou isolado, duas obras disputando o mesmo material e recarga no meio de uma viagem. Conferir saldos locais, reservas, soma no HUD e ausência de aviso em passagem rápida.
+
+## Vizinhança em simulação
+
+Raio e conforto por casa, uma vez por tipo. Santuário 18 m +6, templo 22 m +4, creche 30 m +4 com criança, poço 14 m +3, Recanto 18 m +3, totem 18 m −6 e trabalho +10%, Pedreira 20 m −8. Limite ±15. Até dois de cada tipo religioso menor dão 1 Fé/min cada. Todos ainda ampliam o teto em 100.

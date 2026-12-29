@@ -1118,9 +1118,9 @@ func testar_locais(vila) -> bool:
 		for pessoa in r.moradores:
 			pessoa.esperar()
 		m.corpo.position = n.position
-		if not r.rezar_perto(m) or m.alvo != n.position:
+		if not r.rezar_perto(m) or m.alvo != vila.templo.position or r.lugar_de_oracao(n.position):
 			return false
-		for i in 200:
+		for i in 1200:
 			r.andar(m,0.1)
 			if m.estado == "rezar":
 				break
@@ -1128,7 +1128,7 @@ func testar_locais(vila) -> bool:
 			return false
 		r.fe = 0
 		r.atualizar(0.1)
-		if not is_equal_approx(r.fe,0.1 * (r.FE_FORA_DO_TEMPLO + r.FE_PARADA * mini(r.moradores.size(), r.FE_PARADA_GENTE))):
+		if not is_equal_approx(r.fe,0.1 * (r.FE_NO_TEMPLO + 2.0 / 60.0 + r.FE_PARADA * mini(r.moradores.size(), r.FE_PARADA_GENTE))):
 			return false
 		locais += 1
 	return locais == 2
@@ -1156,13 +1156,13 @@ func testar_milagres(vila) -> bool:
 	ok = ok and dica
 	var m = r.moradores[0]
 	m.esperar()
-	# Fora do templo: 0,24 da reza e a fé parada dos três.
+	# Fora do templo só há a fé parada dos três.
 	m.alvo = Vector3.ZERO
 	m.estado = "rezar"
 	m.tempo = 10
 	r.fe = 0
 	r.atualizar(1)
-	ok = ok and is_equal_approx(r.fe,0.265)
+	ok = ok and is_equal_approx(r.fe,0.025)
 	r.fe = 80
 	clicar(vila,chuva)
 	vila.cancelar()

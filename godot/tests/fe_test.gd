@@ -45,7 +45,32 @@ func reza(v, onde: Node3D) -> float:
 	r.atualizar_morador(m, 1.0, 0.0)
 	return r.fe - 80.0
 
+func vizinhos() -> void:
+	var z = preload("res://vizinhanca.gd").new()
+	var casa := Node3D.new()
+	var nos := []
+	for tipo in ["Santuário", "Santuário", "Santuário", "Poço", "Creche", "Templo"]:
+		var n := Node3D.new()
+		nos.append(n)
+		z.registrar(n, tipo)
+	conferir(z.conforto(casa) == 13 and z.diferenca(casa, "Santuário", Vector2.ZERO) == 0, "Sem duplicar e sem creche")
+	conferir(z.diferenca(casa,"Recanto do Tutu", Vector2.ZERO) == 2, "Prévia respeita teto")
+	conferir(z.saldo(Vector2.ZERO, true) == 15 and is_equal_approx(z.devocao * 60, 2), "Com criança e três santuários")
+	for i in 3:
+		var n := Node3D.new()
+		nos.append(n)
+		z.registrar(n, "Totem")
+	conferir(z.conforto(casa) == 7 and is_equal_approx(z.devocao * 60, 4), "Fé dos dois primeiros de cada tipo")
+	conferir(z.trabalho(Vector3.RIGHT * 18) == 1.1 and z.trabalho(Vector3.RIGHT * 18.1) == 1, "Borda do bônus sem somar")
+	for no in nos.slice(6):
+		z.remover(no, "Totem")
+	conferir(z.conforto(casa) == 13 and is_equal_approx(z.devocao * 60, 2), "Demolir atualiza o conforto e a fé")
+	for n in nos:
+		n.free()
+	casa.free()
+
 func executar() -> void:
+	vizinhos()
 	seed(5)
 	var v = load("res://avora.tscn").instantiate()
 	root.add_child(v)
@@ -74,7 +99,7 @@ func executar() -> void:
 	erguer(v, "Totem")
 	conferir(r.limite_de_fe() == 600.0, "Santuário e totem, mais 100 cada")
 	conferir(is_equal_approx(reza(v, templo), 0.30), "Vila pequena: reza inteira no templo")
-	conferir(is_equal_approx(reza(v, santuario), 0.24), "E no santuário")
+	conferir(is_equal_approx(reza(v, santuario), 0.0), "Santuário sem reza")
 	while r.moradores.size() < 160:
 		r.nascer(v.construcao.casas_em_ordem()[0])
 	conferir(is_equal_approx(reza(v, templo), 0.15), "Com 160, cada reza vale metade")
@@ -82,7 +107,7 @@ func executar() -> void:
 	r.moradores[0].esperar()
 	r.moradores[0].tempo = 100.0
 	r.atualizar(1.0)
-	conferir(is_equal_approx(r.fe, 8.0 / 60.0), "Vila grande não acelera a fé parada")
+	conferir(is_equal_approx(r.fe, 10.0 / 60.0), "Oito da vila e dois dos prédios")
 	r.fe = 599.9
 	r.juntar_fe(1.0, r.limite_de_fe())
 	conferir(r.fe == 600.0, "A reza para no limite")

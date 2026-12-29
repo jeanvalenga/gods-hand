@@ -2525,7 +2525,6 @@ func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estad
 
 # Fé por segundo de quem está rezando (Jean, 25 dez: o templo, que agora é construído, passou a ser o que mais rende).
 const FE_NO_TEMPLO := 0.30
-const FE_FORA_DO_TEMPLO := 0.24
 # Equilíbrio aprovado pelo Jean em 27 dez (ideias/26): cada reza rende inteiro até VILA_INTEIRA moradores e depois cai com
 # a raiz do tamanho da vila. A vila maior sempre junta mais fé que a menor, só que cada vez menos por pessoa.
 const VILA_INTEIRA := 40.0
@@ -2550,28 +2549,16 @@ func juntar_fe(quanto: float, ate: float) -> void:
 
 # Há onde rezar? Na Árvore dos Desejos ninguém reza.
 func tem_oracao() -> bool:
-	return vila.templo != null or vila.construcao.prontos.keys().any(func(n): return vila.construcao.ficha_de(n).permite_oracao)
+	return vila.templo != null
 
 func lugar_de_oracao(p: Vector3) -> bool:
-	return (vila.templo != null and vila.templo.position == p) or vila.construcao.prontos.keys().any(func(n): return n.position == p and vila.construcao.ficha_de(n).permite_oracao)
+	return tem_oracao() and vila.templo.position == p
 
-# Criança não reza (Jean, 23 dez). Todo caminho até a oração passa por aqui.
 func rezar_perto(m: Morador) -> bool:
-	if m.crianca:
+	if m.crianca or not tem_oracao():
 		return false
-	# O templo rende mais fé: vale andar um pouco mais até ele. Sem lugar de oração, ninguém reza.
 	var local: Node3D = vila.templo
-	var p := plano(m.corpo.position)
-	var melhor := p.distance_to(plano(local.position)) / 1.5 if local else INF
-	for n: Node3D in vila.construcao.prontos:
-		if n != vila.templo and vila.construcao.ficha_de(n).permite_oracao:
-			var d := p.distance_to(plano(n.position))
-			if d < melhor:
-				local = n
-				melhor = d
-	if local == null:
-		return false
-	var minimo := 8.6 * Escala.TEMPLO if local == vila.templo else 2.9 * Escala.CASA
+	var minimo := 8.6 * Escala.TEMPLO
 	if m.estado != "em_casa":
 		return ir(m, local.position, "templo", minimo)
 	var porta := frente_da_casa(m)
@@ -3156,7 +3143,7 @@ func folego(m: Morador, animo: float = vila.animo.ritmo) -> float:
 
 # Erguendo (a obra, não o caminho até ela), o bônus é o da obra no lugar do comum.
 func folego_na_obra(m: Morador) -> float:
-	return folego(m, vila.animo.ritmo_da_obra)
+	return folego(m, vila.animo.ritmo_da_obra) * vila.vizinhanca.trabalho(m.corpo.position)
 
 # Ir rezar usa o ritmo normal, sem bônus próprio (Jean, 21 dez: antes passava do limite da corrida na rua).
 func velocidade_base(estado: String, piso: String) -> float:
@@ -3440,6 +3427,8 @@ func atualizar(dt: float) -> void:
 		if em_passeio(m):
 			contagem += 1
 	juntar_fe(dt * FE_PARADA * mini(na_vila, FE_PARADA_GENTE), FE_PARADA_ATE)
+	if vila.vizinhanca.devocao > 0.0:
+		juntar_fe(dt * vila.vizinhanca.devocao, limite_de_fe())
 	passeando = contagem
 	sem_teto = sem
 	if sem_teto > 0 and relogio >= proximo_realojamento:
@@ -3602,11 +3591,13 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			m.esperar()
 		return
 	if m.estado == "rezar":
-		var no_templo: bool = vila.templo != null and m.alvo == vila.templo.position
-		juntar_fe(minf(dt, m.tempo) * (FE_NO_TEMPLO if no_templo else FE_FORA_DO_TEMPLO) * rendimento_da_reza() * vila.animo.ritmo_da_fe, limite_de_fe())
+		if not lugar_de_oracao(m.alvo):
+			m.esperar()
+			return
+		juntar_fe(minf(dt, m.tempo) * FE_NO_TEMPLO * rendimento_da_reza() * vila.animo.ritmo_da_fe, limite_de_fe())
 	# A fome atrasa o corte e a coleta; descanso, reza e pausa duram o mesmo.
 	if m.estado == "trabalhar":
-		var ritmo := folego(m)
+		var ritmo: float = folego(m) * vila.vizinhanca.trabalho(m.corpo.position)
 		m.tempo -= dt * ritmo
 		Gestos.trabalhar(m, dt, ritmo)
 		if m.fonte in vila.pedreiras.locais:

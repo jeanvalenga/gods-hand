@@ -109,6 +109,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | OBR-36 | Várias reformas abertas e pouca pedra → enche uma de cada vez, na ordem em que foram mandadas, também depois de abrir o save | Auto OK 28/12 (carregadores_test) | Visto na foto do Jean de 28/12 |
 | OBR-38 | Priorizar obra, reforma, estrada e trocar entre elas. Conferir mastro, pano, porta, andaime e circulação também de noite. | Não conferido | Jean |
 | ANI-16 | Salvar antes e depois da proteção. Verificar crescimento, desejo resolvido e queda após falta de comida. | Não conferido | Jean |
+| VIZ-01 | Comparar a Fé sem templo, com um e com três santuários. Mandar rezar, erguer templo e demolir. Conferir trabalho perto e fora do totem. | Não conferido | Jean |
 | OBR-37 | Clique curto numa obra, casa em reforma ou estrada em andamento → "Priorizar esta construção"; ela ganha a bandeirinha e recebe antes o material e a gente. Clicar nela de novo tira; outra toma o lugar; pronta, some. Segurar segue copiando e arrastar segue movendo o mapa ou puxando rua | Auto OK 28/12 (prioridade_test); imagem da nuvem OK | Pedido do Jean de 28/12. Testar no segundo celeiro dele |
 
 ## Madeira e corte
@@ -219,7 +220,7 @@ Só desenho: tempo, custo e rota não mudam. Suíte `gestos_test`.
 | GES-17 | Lenhador em várias árvores → a lâmina encosta na casca, sem parar no ar nem atravessar o tronco | Auto OK 28/12 (gestos_test) | Ver na tela |
 | GES-18 | Recado da Árvore dos Desejos → quem leva pendura com as duas mãos no alto | Não conferido | |
 | GES-19 | Pedreira com 4 pedreiros → picareta de frente, talhadeira com martelo e a pausa do suor; nada entra na rocha e o pó sai na batida | Auto OK 28/12 (gestos_test) | Ver na tela |
-| GES-20 | Vários rezando no templo, no santuário e no totem → quem chega depois anda até um lugar vago; ao acabar, levanta e sai andando de onde está, sem deslizar pro lado | Auto OK 28/12 (gestos_test, caso reza) | Relato do Jean de 28/12 |
+| GES-20 | Vários rezando só no templo → quem chega depois anda até um lugar vago; ao acabar, levanta e sai andando de onde está, sem deslizar pro lado | Auto OK 28/12 (gestos_test, caso reza) | Relato do Jean de 28/12 |
 
 ## Mão, árvores e pedras
 

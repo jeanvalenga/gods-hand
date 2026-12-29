@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Vizinhança e oração no templo
+
+Conforto por tipo em vizinhanca.gd, limitado a ±15. Creche exige criança na casa. Totem acelera trabalho no raio. Só templo recebe oração. Os dois primeiros santuários e totens de cada tipo dão 1 de Fé por minuto cada.
+
 ## Felicidade gradual e ajuda do deus
 
 Começa em 30. Proteção até 60 ou 30 minutos simulados, salva com a vila. A ajuda fica em deus.gd. A chuva útil conta uma vez por sequência, a colheita de socorro por fração e as obras pelo maior total já alcançado.

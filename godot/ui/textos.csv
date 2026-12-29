@@ -224,8 +224,8 @@ CAMPO_COLHE_EM,colhe em ~%d min
 CAMPO_TRABALHADORES,Trabalhadores %d/%d
 CAMPO_ALIMENTA,Alimenta ≈%d
 DESC_CASA,Moradia para 5 aldeões. Quem fica sem casa dorme mal na praça.
-DESC_SANTUARIO,Lugar de oração perto das casas. Deixa o deus mais bondoso.
-DESC_TOTEM,Lugar de oração perto das casas. Deixa o deus mais cruel.
+DESC_SANTUARIO,Alegra os vizinhos e aumenta a bondade. Os dois primeiros geram fé.
+DESC_TOTEM,Acelera o trabalho próximo e entristece os vizinhos. Os dois primeiros geram fé.
 DESC_ARMAZEM,Guarda madeira e pedra perto das obras.
 Recanto do Tutu,Recanto do Tutu
 Poço,Poço
@@ -237,7 +237,7 @@ MOTIVO_UM_RECANTO,A vila já tem um Recanto do Tutu
 MOTIVO_UM_POCO,A vila já tem um poço
 MOTIVO_UM_MURAL,A vila já tem um mural
 MOTIVO_UM_TEMPLO,A vila já tem um templo
-DESC_TEMPLO,Onde os aldeões mais geram fé. Sem lugar de oração ninguém reza. Um por vila.
+DESC_TEMPLO,O único lugar onde os aldeões rezam para gerar fé. Um por vila.
 ARVORE_DICA,Árvore dos Desejos
 ARVORE_SEM_DESEJO,A vila pendura aqui o que mais deseja. Agora não falta nada.
 ARVORE_DESEJOS,A vila deseja: %s
@@ -497,7 +497,7 @@ DICA_FRUTAS,Frutas maduras  •  clique pra colher
 DICA_SEM_FRUTAS,Frutífera  •  frutas em %d min
 MURAL_FELICIDADE,Felicidade
 MURAL_MEDO,Medo
-MURAL_DICA_FELICIDADE,"Cama, comida, descanso, conforto e ajuda do deus. Vila feliz trabalha e reza melhor e tem mais filhos. O medo tira um pouco."
+MURAL_DICA_FELICIDADE,"Cama, comida, descanso, conforto, vizinhança e ajuda do deus. Vila feliz trabalha e reza melhor e tem mais filhos. O medo tira um pouco."
 MURAL_DICA_MEDO,"Sobe quando a vila vê teus atos terríveis e some aos poucos. Com medo, ela trabalha e constrói mais rápido."
 MELHORIA_NOME_POPULAR,Casa popular
 MELHORIA_NOME_CONFORTAVEL,Casa confortável

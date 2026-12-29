@@ -117,6 +117,7 @@ var velhice = preload("res://velhice.gd").new(self)
 var desejos = preload("res://desejos.gd").new(self)
 var semente = preload("res://semente.gd").new(self)
 # Simulação: felicidade e medo (ideia 29).
+var vizinhanca = preload("res://vizinhanca.gd").new()
 var animo = preload("res://animo.gd").new(self)
 # Essência: os marcos da ilha e o que o Livro da Criação ensina.
 var essencia = preload("res://essencia.gd").new(self)

@@ -106,6 +106,9 @@ func efeitos(v, a) -> void:
 	conferir(perto(a.entre_filhos(240, 360), antes) and perto(a.felicidade(), 50.0), "O medo tira 30 de felicidade e nada dos nascimentos")
 
 func contas(v, a) -> void:
+	# Isolar a contribuição da cama mesmo na vila de teste com poço.
+	var vizinhanca = v.vizinhanca
+	v.vizinhanca = preload("res://vizinhanca.gd").new()
 	por(a, 50, 0)
 	for m in v.rotinas.moradores:
 		m.cansaco = 0.0
@@ -121,6 +124,7 @@ func contas(v, a) -> void:
 	v.celeiros.saldo(v.celeiros.locais.keys()[0]).quantidade = 0
 	conferir(perto(a.media(), 35.0), "Sem comida: 35")
 	v.celeiros.saldo(v.celeiros.locais.keys()[0]).quantidade = 200
+	v.vizinhanca = vizinhanca
 
 func medo(v, a) -> void:
 	por(a, 60, 0)

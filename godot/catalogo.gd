@@ -86,7 +86,6 @@ static func predios() -> Dictionary[String, Ficha]:
 	casa.pontos["entrada"] = ^"Entrada"
 	var santuario := Ficha.new(Vector2i(8, 4), 1.8, 120, "santuario", criar_santuario)
 	var totem := Ficha.new(Vector2i(6, 6), 1.1, 90, "totem", criar_totem)
-	santuario.permite_oracao = true
 	# Templo (Jean, 25 dez): básico, liberado desde o começo, um por cidade. É o que mais rende fé.
 	var templo := Ficha.new(Vector2i(20, 18), 7.0, 220, "", criar_templo)
 	templo.escala = Escala.TEMPLO
@@ -96,7 +95,6 @@ static func predios() -> Dictionary[String, Ficha]:
 	templo.unico = true
 	templo.aba = "Fé"
 	templo.descricao = "DESC_TEMPLO"
-	totem.permite_oracao = true
 	var armazem := Ficha.new(Vector2i(10,4),4.2,120,"",criar_armazem)
 	armazem.escala = Escala.ARMAZEM
 	# 3B (plano da Fase 3, 22 dez): celeiro por 12 madeiras e 4 pedras, guarda 500 de comida.

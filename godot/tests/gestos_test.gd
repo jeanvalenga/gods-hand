@@ -257,7 +257,7 @@ func reza() -> void:
 	await fim(v)
 	# Jean, 28 dez: ao acabar de rezar, o aldeão deslizava rápido pro lado. Chegam oito no mesmo ponto de cada lugar de
 	# oração, rezam lado a lado e vão embora. Em nenhum passo o desenho anda de lado.
-	for tipo in ["Templo", "Santuário", "Totem"]:
+	for tipo in ["Templo"]:
 		v = await ilha(12)
 		parados(v)
 		var predio: Node3D = obra(v, tipo, true).modelo
