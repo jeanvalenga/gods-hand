@@ -24,6 +24,8 @@ static func capturar(v) -> Dictionary:
 	cidade.familias = v.familias.dados()
 	cidade.desejos = v.desejos.dados()
 	cidade.animo = v.animo.dados()
+	if v.lareira.comecou:
+		cidade.lareira = v.lareira.dados()
 	# 3E: a refeição em andamento.
 	cidade.refeicao = v.celeiros.dados_da_refeicao()
 	# 4D: há quanto tempo a vila passa fome e se a crise já devolveu o jogo a 1×.
@@ -266,6 +268,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 			v.celeiros.restaurar(v.construcao.historico.back().modelo,o.celeiro)
 		if o.has("campo"):
 			v.campos.restaurar(v.campos.de(v.construcao.historico.back().modelo),o.campo)
+	v.lareira.carregar(cidade.get("lareira"))
 	var pilhas := []
 	for item in cidade.pilhas:
 		var n = v.lenha.criar(item.corpo.pose.origin,item.quantidade,item.patio,item.tipo,item.get("kit",false),item.get("fruta",false))
@@ -503,6 +506,8 @@ static func ler(caminho: String) -> Dictionary:
 		if c.has("socorro") and not (c.socorro is int and c.socorro >= 0 and c.socorro <= load("res://campos.gd").SOCORRO):
 			return {}
 		if c.has("refeicao") and not load("res://celeiros.gd").refeicao_valida(c.refeicao):
+			return {}
+		if c.has("lareira") and not load("res://lareira.gd").valida(c.lareira):
 			return {}
 		if c.has("animo") and not load("res://animo.gd").valido(c.animo):
 			return {}

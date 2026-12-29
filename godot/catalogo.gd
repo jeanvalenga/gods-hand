@@ -88,7 +88,7 @@ static func predios() -> Dictionary[String, Ficha]:
 	var totem := Ficha.new(Vector2i(6, 6), 1.1, 90, "totem", criar_totem)
 	santuario.permite_oracao = true
 	# Templo (Jean, 25 dez): básico, liberado desde o começo, um por cidade. É o que mais rende fé.
-	var templo := Ficha.new(Vector2i(20, 12), 7.0, 220, "", criar_templo)
+	var templo := Ficha.new(Vector2i(20, 18), 7.0, 220, "", criar_templo)
 	templo.escala = Escala.TEMPLO
 	templo.permite_oracao = true
 	templo.frente = true
@@ -111,7 +111,7 @@ static func predios() -> Dictionary[String, Ficha]:
 	recanto.descricao = "DESC_RECANTO"
 	# Casa de Ofícios (Jean, 23 dez; regras de 26 dez): a primeira do Livro da Criação, uma por cidade. O preço fica entre o
 	# celeiro e o templo.
-	var oficios := Ficha.new(Vector2i(14, 8), OFICIOS_RAIO, 150, "", criar_casa_de_oficios)
+	var oficios := Ficha.new(Vector2i(14, 12), OFICIOS_RAIO, 150, "", criar_casa_de_oficios)
 	oficios.escala = 1.0
 	oficios.frente = true
 	oficios.unico = true
@@ -136,7 +136,7 @@ static func predios() -> Dictionary[String, Ficha]:
 	pedreira.conhecimento = "pedreira"
 	pedreira.descricao = "DESC_PEDREIRA"
 	# Creche (Jean, 28 dez), no Livro da Criação: quantas quiser, sem funcionário (creches.gd).
-	var creche := Ficha.new(Vector2i(12, 4), CRECHE_RAIO, 110, "", criar_creche)
+	var creche := Ficha.new(Vector2i(12, 6), CRECHE_RAIO, 110, "", criar_creche)
 	creche.escala = 1.0
 	creche.frente = true
 	creche.conhecimento = "creche"

@@ -106,6 +106,8 @@ var campos = preload("res://campos.gd").new(self)
 var lenha = preload("res://madeira.gd").new(self)
 # As árvores que crescem, rebrotam e dão fruta.
 var mata = preload("res://mata.gd").new(self)
+# A lenha das casas, toda noite.
+var lareira = preload("res://lareira.gd").new(self)
 # Colher o trigo segurando o clique no campo dourado.
 var colheita = preload("res://colheita_mao.gd").new(self)
 var toque = preload("res://toque.gd").new(self)
@@ -1245,6 +1247,7 @@ func _physics_process(dt: float) -> void:
 	arvores.atualizar(dt)
 	milagres.atualizar(dt)
 	mata.atualizar(dt)
+	lareira.atualizar()
 	# 3C: o trigo cresce no tempo da simulação, de dia e de noite.
 	campos.atualizar(dt)
 	colheita.colher(dt, chao_do_quadro)

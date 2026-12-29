@@ -156,9 +156,12 @@ func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
 			linha.append(tr("SALDO_SEM_ESPACO"))
 		partes.append("  ·  ".join(linha))
 	var texto: String = v.construcao.nome_do_predio(n) + "  •  " + "     |     ".join(partes)
-	# Jean e GPTÉCO, 28 dez: uma linha só, com o que a vila ainda precisa juntar pras obras abertas.
+	# Jean e GPTÉCO, 28 dez: o que a vila ainda precisa juntar pras obras abertas e, embaixo, a lenha da noite.
 	var faltam := ["madeira", "pedra"].map(func(tipo): return maxi(0, pedem(tipo) - total(tipo)))
-	return texto if faltam == [0, 0] else texto + "\n" + tr("SALDO_FALTAM") % faltam
+	if faltam != [0, 0]:
+		texto += "\n" + tr("SALDO_FALTAM") % faltam
+	var lenha: String = v.lareira.dica_do_armazem()
+	return texto if lenha.is_empty() else texto + "\n" + lenha
 
 # Mede o caminho até a borda livre do lote. A grade do Tutu tem folga maior.
 # Só faz a busca quando começa uma entrega ou perde o destino.

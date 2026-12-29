@@ -210,14 +210,25 @@ func brotar_na_chuva(centro: Vector3) -> bool:
 	criar(modelo, onde)
 	return true
 
+# Onde o lenhador derrubou uma adulta nasce outra igual, do zero; ocupado o lugar, ali perto. Mão, Tutu e livres não plantam.
+func replantar(modelo: String, onde: Vector3) -> bool:
+	if cheia():
+		return false
+	var p: Variant = onde
+	if not v.chao_de_arvore(onde) or v.rotinas.reservas.keys().any(func(n): return is_instance_valid(n) and v.rotinas.plano(onde).distance_to(v.rotinas.plano(n.position)) < 2.0):
+		p = lugar(onde, Vector2(2, 10))
+	if p == null:
+		return false
+	criar(modelo, p)
+	return true
+
 # --- Cortar -----------------------------------------------------------------------------------------
 
-# O lenhador deixa mudas e frutíferas por último: enquanto há árvore comum adulta livre, só ela. Muda que não enche uma
-# viagem ninguém corta.
+# O lenhador deixa as frutíferas por último, enquanto há outra adulta livre. Muda ninguém corta.
 func pra_cortar(fontes: Array[Node3D]) -> Array[Node3D]:
 	var comuns := fontes.filter(func(n): return n not in mudas and tipo(n) != FRUTIFERA)
 	if comuns.is_empty():
-		comuns = fontes.filter(func(n): return n not in mudas or v.rotinas.reservas[n] >= v.lenha.CARGA)
+		comuns = fontes.filter(func(n): return n not in mudas)
 	return comuns
 
 # --- Frutas -----------------------------------------------------------------------------------------

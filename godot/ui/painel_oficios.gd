@@ -11,8 +11,8 @@ const Oficios = preload("res://oficios.gd")
 const ABAS := {"vila": "MURAL_ABA_VILA", "oficios": "MURAL_ABA_OFICIOS"}
 # Linhas da aba Vila, na ordem. Homens, mulheres, crianças e idosos somam a população.
 # Felicidade e medo explicam o que são com a mão parada em cima (MURAL_DICA_...).
-const COM_DICA := ["felicidade", "medo"]
-const DADOS := {"populacao": "MURAL_POPULACAO", "homens": "MURAL_HOMENS", "mulheres": "MURAL_MULHERES", "criancas": "OFICIOS_CRIANCAS", "idosos": "MURAL_IDOSOS", "livres": "MURAL_LIVRES", "casais": "MURAL_CASAIS", "gravidas": "MURAL_GRAVIDAS", "sem_casa": "MURAL_SEM_CASA", "felicidade": "MURAL_FELICIDADE", "medo": "MURAL_MEDO", "alinhamento": "MURAL_ALINHAMENTO"}
+const COM_DICA := ["sem_lenha", "felicidade", "medo"]
+const DADOS := {"populacao": "MURAL_POPULACAO", "homens": "MURAL_HOMENS", "mulheres": "MURAL_MULHERES", "criancas": "OFICIOS_CRIANCAS", "idosos": "MURAL_IDOSOS", "livres": "MURAL_LIVRES", "casais": "MURAL_CASAIS", "gravidas": "MURAL_GRAVIDAS", "sem_casa": "MURAL_SEM_CASA", "sem_lenha": "MURAL_SEM_LENHA", "felicidade": "MURAL_FELICIDADE", "medo": "MURAL_MEDO", "alinhamento": "MURAL_ALINHAMENTO"}
 
 var vila: Node3D
 var caixa := PanelContainer.new()
@@ -269,6 +269,9 @@ func conferir_vila(livres: int) -> void:
 	dados.gravidas.text = str(g.gravidas)
 	dados.sem_casa.text = str(vila.rotinas.sem_teto)
 	dados.sem_casa.get_parent().visible = vila.rotinas.sem_teto > 0
+	var no_frio: int = vila.lareira.no_frio()
+	dados.sem_lenha.text = str(no_frio)
+	dados.sem_lenha.get_parent().visible = no_frio > 0
 	dados.felicidade.text = "%d%%" % roundi(vila.animo.felicidade())
 	dados.medo.text = "%d%%" % roundi(vila.animo.medo)
 	dados.alinhamento.text = vila.deus.texto_alinhamento()

@@ -33,7 +33,7 @@ const ALCANCE_DA_BUSCA := 45.0
 const PAUSA_SEM_ENTREGA := 90.0
 const LEVAR_NO_MAXIMO := 90.0
 # Levando a árvore inteira (Jean e GPTÉCO, 27 dez), ele descansa entre uma e outra.
-const PAUSA_DEPOIS_DE_AJUDAR := 150.0
+static var PAUSA_DEPOIS_DE_AJUDAR := 150.0
 var sem_buscar := 0.0
 var levando := 0.0
 var armazem: Node3D

@@ -129,19 +129,20 @@ func agricultores() -> Dictionary:
 
 func lenhadores() -> Dictionary:
 	var arvores: int = v.mata.arvores().size() - v.mata.mudas.size()
-	return pela_falta("madeira", POR_LENHADOR, arvores)
+	return pela_falta("madeira", POR_LENHADOR, arvores, v.lareira.por_noite())
 
 func mineiros() -> Dictionary:
 	var soltas: int = v.rotinas.reservas.keys().filter(func(n): return v.rotinas.reservas[n] > 0 and n.scene_file_path.ends_with("/pedra.glb")).size()
 	return pela_falta("pedra", POR_MINEIRO, soltas + v.pedreiras.VAGAS * v.pedreiras.locais.size())
 
-func pela_falta(tipo: String, por_pessoa: float, lugares: int) -> Dictionary:
+# `gasto`: o que sai do estoque todo dia, fora as obras.
+func pela_falta(tipo: String, por_pessoa: float, lugares: int, gasto := 0) -> Dictionary:
 	if lugares <= 0:
 		return {minimo = 0, quer = 0, vagas = 0}
 	var cabe := 0
 	for local in v.armazens.locais.values():
 		cabe += local[tipo].limite
-	var falta: float = v.armazens.pedem(tipo) + RESERVA[tipo] * cabe - v.armazens.total(tipo)
+	var falta: float = v.armazens.pedem(tipo) + gasto + RESERVA[tipo] * cabe - v.armazens.total(tipo)
 	return {minimo = 1, quer = clampi(ceili(falta / por_pessoa), 1, lugares), vagas = lugares}
 
 # Só conta a obra que anda: com serviço agora, com material vindo, ou com o que falta à disposição no estoque.

@@ -106,6 +106,7 @@ CREDITO_MODELO,Modelo dos aldeões por Quaternius (CC0)
 CREDITO_FONTES,Fontes Cinzel e Alegreya Sans (SIL Open Font License)
 SAVE_INVALIDO,Arquivo inválido. Uma nova partida substituirá o save.
 CASA_OCUPACAO,%s  •  %d/%d moradores
+CASA_SEM_LENHA,"  •  sem lenha, dormem mal"
 NOVO_JOGO,Novo jogo
 CONTINUAR,Continuar
 SAVE_ANTIGO,"Os saves de antes da praça nova não abrem nesta versão. Os arquivos continuam guardados. Comece um jogo novo."
@@ -286,6 +287,8 @@ SALDO_A_CAMINHO,%d a caminho
 SALDO_RESERVADO,%d separada pra obras
 SALDO_SEM_ESPACO,Sem espaço livre
 SALDO_FALTAM,"Ainda faltam pras obras: madeira %d, pedra %d"
+SALDO_LENHA,Lenha desta noite: %d
+SALDO_LENHA_PROXIMA,Lenha da próxima noite: %d
 OFICIO_LIVRE,Livre
 OFICIO_AGRICULTOR,Agricultor
 OFICIO_LENHADOR,Lenhador
@@ -309,6 +312,8 @@ MURAL_HOMENS,Homens
 MURAL_MULHERES,Mulheres
 MURAL_LIVRES,Adultos sem ofício
 MURAL_SEM_CASA,Sem casa
+MURAL_SEM_LENHA,Casas no frio
+MURAL_DICA_SEM_LENHA,"Ficaram sem lenha na última noite. Cada casa com gente gasta 2 madeiras do armazém ao entardecer; sem ela, quem mora ali dorme mal."
 MURAL_ALINHAMENTO,Alinhamento
 OFICIOS_FECHAR,Fechar (Esc)
 OFICIOS_DICA,"Pra dar ou trocar um ofício, pegue o aldeão e solte no campo, numa árvore, na obra, numa pedra ou em cima de outro adulto."

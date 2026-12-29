@@ -927,6 +927,8 @@ func texto_ocupacao(predio: Node3D) -> String:
 	var gente := moradores_da_casa(predio)
 	var criancas := gente.filter(func(m): return m.crianca).size()
 	var texto: String = tr("CASA_OCUPACAO") % [vila.construcao.nome_do_predio(predio), gente.size(), vagas_de(predio)]
+	if not gente.is_empty() and vila.lareira.fria(predio):
+		texto += tr("CASA_SEM_LENHA")
 	if criancas > 0:
 		texto += tr("CASA_UMA_CRIANCA") if criancas == 1 else tr("CASA_CRIANCAS") % criancas
 	# 4C: onde há um casal com reprodutor e o bebê que vem.
@@ -1710,6 +1712,10 @@ func chao_perto(centro: Vector3) -> Vector3:
 # 4A: o corte é do lenhador. Quem não é corta raramente: um por vez na vila, com este descanso (segundos).
 const DESCANSO_DO_CORTE_RARO := 90.0
 var proximo_corte_raro := DESCANSO_DO_CORTE_RARO
+# A pedra solta, igual (28 dez): sem isso a vila sem mineiro juntava mais pedra do que com ele. Pedra pra obra não entra aqui.
+var proxima_pedra_rara := 0.0
+# Segundos abaixado plantando.
+const PLANTAR := 2.4
 
 # Item 24: segundos de chão até a árvore solta virar serviço de corte.
 const CAIDA_VIRA_SERVICO := 20.0
@@ -1840,8 +1846,8 @@ func distribuir() -> void:
 	for tipo in tipos:
 		recolher_pilhas(ajudantes, tipo)
 		recolher_pilhas(idosos, tipo)
-	if falta_pedreiro():
-		buscar_pedra(ajudantes)
+	if relogio >= proxima_pedra_rara and falta_pedreiro() and not moradores.any(func(m): return m.oficio != Oficios.PEDREIRO and m.tipo == "pedra" and m.fonte in reservas) and buscar_pedra(ajudantes, 1) > 0:
+		proxima_pedra_rara = relogio + DESCANSO_DO_CORTE_RARO
 	if corte_raro and cortar_arvores(ajudantes, 1) > 0:
 		proximo_corte_raro = relogio + DESCANSO_DO_CORTE_RARO
 	colher_frutas(ajudantes + idosos)
@@ -2040,19 +2046,22 @@ func falta_pedreiro() -> bool:
 			pedem -= m.madeira
 	return pedem > vila.armazens.total("pedra")
 
-func buscar_pedra(gente: Array[Morador]) -> void:
+func buscar_pedra(gente: Array[Morador], maximo := 1000) -> int:
 	if gente.is_empty() or espaco_pedra <= 0:
-		return
+		return 0
 	var fontes := fontes_livres(true)
 	var voltas := voltas_das_fontes(fontes, "pedra")
-	while not gente.is_empty() and espaco_pedra > 0 and not fontes.is_empty():
+	var foram := 0
+	while foram < maximo and not gente.is_empty() and espaco_pedra > 0 and not fontes.is_empty():
 		if orcamento <= 0:
 			falta_tentar = true
-			return
+			return foram
 		var m: Morador = ir_a_fonte(gente, fontes, voltas)[0]
 		if m:
 			m.tipo = "pedra"
 			espaco_pedra -= CARGA_DE_PEDRA
+			foram += 1
+	return foram
 
 # Árvores em pé. Devolve quantos foram cortar.
 func cortar_arvores(gente: Array[Morador], maximo: int) -> int:
@@ -3423,7 +3432,9 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				m.tempo = 0.0
 	else:
 		m.tempo -= dt
-		if m.armado and m.estado == "passeio_pausa":
+		if m.estado == "plantar":
+			Gestos.trabalhar(m, dt, 1.0)
+		elif m.armado and m.estado == "passeio_pausa":
 			Gestos.folgar(m, dt)
 	if m.tempo > 0:
 		return
@@ -3521,9 +3532,18 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			if acabou or m.carga >= (CARGA_DE_PEDRA if m.tipo == "pedra" else m.meta_corte):
 				m.fonte = null
 				if acabou:
+					# O lenhador planta outra onde derrubou uma adulta (mata.replantar) e se abaixa um pouco ali.
+					var replanta: bool = m.oficio == Oficios.LENHADOR and vila.mata.e_arvore(fonte) and fonte not in vila.mata.mudas
 					vila.esgotar(fonte)
+					if replanta and vila.mata.replantar(vila.mata.tipo(fonte), fonte.position):
+						m.estado = "plantar"
+						m.tempo = PLANTAR
+						return
 				m.esperar()
 				decidir(m)
+		"plantar":
+			m.esperar()
+			decidir(m)
 		"rezar":
 			m.esperar()
 			ir(m, frente_da_casa(m), "voltar")

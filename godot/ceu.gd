@@ -40,6 +40,7 @@ const COR_DO_VIDRO := Color("394249")
 const AFASTAR_VIDRO := 0.012
 const COR_JANELA := Color(1.0, 0.74, 0.36)
 const ACENDER_EM := 0.8
+const ACENDER_DEVAGAR := 8.0
 const RITMO_JANELAS := 0.25
 
 var vila: Node3D
@@ -355,9 +356,10 @@ func atualizar_janelas(dt: float) -> void:
 		if c.ficha_de(predio).vagas <= 0 and not armazem:
 			continue
 		vistas[predio] = true
-		var alvo := 1.0 if casa_quer_luz(predio, 1 if armazem else em_casa.get(predio, 0)) else 0.0
+		# Casa sem lenha fica no escuro. No dia em que ela volta, a luz sobe devagar.
+		var alvo := 1.0 if casa_quer_luz(predio, 1 if armazem else em_casa.get(predio, 0)) and not vila.lareira.fria(predio) else 0.0
 		var atual: float = acesas.get(predio, 0.0)
-		atual = move_toward(atual, alvo, dt / ACENDER_EM)
+		atual = move_toward(atual, alvo, dt / (ACENDER_DEVAGAR if vila.lareira.voltaram.has(predio) else ACENDER_EM))
 		acesas[predio] = atual
 		if atual <= 0.001:
 			continue

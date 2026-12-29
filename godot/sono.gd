@@ -53,8 +53,15 @@ func deitar(m) -> void:
 	var c := cansaco(m)
 	m.cansaco = c
 	m.sono_em = agora()
-	m.piso_do_sono = 0.0 if m.estado == "em_casa" else c * 0.5
+	m.piso_do_sono = piso(m, c)
 	m.dormindo = true
+
+# Até onde esta cama descansa: a de casa zera, a do frio deixa uma parte (lareira.gd) e a da praça, a metade. De dia o frio
+# da noite passada não conta.
+func piso(m, c: float) -> float:
+	if m.estado != "em_casa":
+		return c * 0.5
+	return c * (1.0 - v.lareira.DESCANSO) if v.rotinas.noite and m.casa != null and v.lareira.fria(m.casa.get_parent()) else 0.0
 
 func acordar(m) -> void:
 	var c := cansaco(m)

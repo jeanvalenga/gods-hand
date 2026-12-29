@@ -66,6 +66,8 @@ const SERVICOS := {
 	folga = {Espreguicar = 2, Sentar = 3, Acenar = 2},
 	conversa = {Conversar = 1},
 	recado = {Pendurar = 1},
+	# O lenhador plantando a muda onde derrubou.
+	muda = {Catar = 1},
 	# No pátio da creche quem escolhe o gesto é o lugar (brincar), e não o sorteio.
 	creche = {Pular = 1, Dancar = 1, Apontar = 1},
 }
@@ -86,6 +88,8 @@ static func servico(m) -> String:
 			return "ceifa" if m.campo != null and m.campo.estagio == Campos.DOURADO else "plantio"
 		"rezar":
 			return "reza"
+		"plantar":
+			return "muda"
 	var lenha = m.sono.v.lenha
 	if m.fonte in m.sono.v.pedreiras.locais:
 		return "pedreira"
