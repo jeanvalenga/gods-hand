@@ -2,6 +2,7 @@ extends "res://tests/animo_sim.gd"
 # Uma vila pronta, parada, melhorando casa inicial pra confortável (ideias/31).
 # VILA=/caminho/copia.save abre um save; sem isso, monta GENTE moradores como cidade_sim. MELHORAR=25 casas; FRENTES=3 ao mesmo tempo.
 # Lenha, Tutu e ofício fixo: lenha_medidas.gd. Sem ofício fixo, quem distribui é o automático da Casa de Ofícios.
+# PED2=1 manda melhorar a Pedreira logo no começo, com a bandeira de prioridade.
 # SOLTAS=0 tira as pedras soltas da ilha antes de começar. ESTOQUE=pedra guardada no começo.
 const Cidade = preload("res://tests/cidade_sim.gd")
 var medidas = preload("res://tests/lenha_medidas.gd").new()
@@ -64,6 +65,11 @@ func executar() -> void:
 			if n.scene_file_path.ends_with("/pedra.glb"):
 				v.remover_arvore(n)
 	var comeco: float = v.ciclo.simulado
+	var pedreira = v.pedreiras.locais.keys()[0] if not v.pedreiras.locais.is_empty() else null
+	if medidas.numero("PED2", 0.0) > 0.0:
+		v.deus.conhecimentos.append("pedreira_2")
+		v.construcao.reformar(pedreira, "pedreira_2")
+		v.construcao.priorizar(v.construcao.reforma_de(pedreira))
 	var tinha: int = niveis(v).confortavel
 	var espera := 0.0
 	for i in int(medidas.numero("MINUTOS", 100) * 600) + 1:
@@ -74,6 +80,8 @@ func executar() -> void:
 			var feitas: int = niveis(v).confortavel - tinha
 			while res.prontas.size() < feitas:
 				res.prontas.append(snappedf((v.ciclo.simulado - comeco) / 60.0, 0.1))
+			if pedreira != null and pedreira.get_meta("nivel", "") != "" and not res.has("melhorou"):
+				res.melhorou = (v.ciclo.simulado - comeco) / 60.0
 			if feitas < alvo and v.construcao.obras.filter(func(o): return o.get("reforma", "") == "confortavel").size() + feitas < alvo:
 				pedir(v)
 			var falta_material: bool = v.construcao.obras.any(func(o): return o.get("reforma", "") == "confortavel" and o.entregue.pedra < o.custo.pedra)

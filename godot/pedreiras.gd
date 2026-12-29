@@ -156,14 +156,14 @@ func dados_de(m) -> Dictionary:
 	return {posto = m.posto, tempo = m.tempo, blocos = m.blocos} if m.estado == "trabalhar" and m.fonte in locais else {}
 
 static func valido(d: Variant) -> bool:
-	return d is Dictionary and d.get("posto") is int and d.posto >= 0 and d.get("blocos") is int and d.blocos >= 1 and d.blocos <= 9 and d.get("tempo") is float and d.tempo > 0.0 and d.tempo <= SEGUNDOS
+	return d is Dictionary and d.get("posto") is int and d.posto >= 0 and d.get("blocos", 1) is int and d.get("blocos", 1) in range(1, 10) and d.get("tempo") is float and d.tempo > 0.0 and d.tempo <= SEGUNDOS
 
 func restaurar(m, n: Node3D, d: Dictionary) -> void:
 	if d.posto >= vagas(n) or equipe(n).any(func(x): return x.posto == d.posto):
 		return
 	m.fonte = n
 	m.posto = d.posto
-	m.blocos = mini(d.blocos, blocos(n))
+	m.blocos = mini(d.get("blocos", 1), blocos(n))
 	m.tipo = locais[n].recurso
 	comecar(m, d.tempo)
 
