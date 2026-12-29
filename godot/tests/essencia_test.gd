@@ -107,7 +107,7 @@ func gravar_e_ler(d: Dictionary) -> Dictionary:
 # --- Marcos ------------------------------------------------------------------------------------------
 
 func testar_marcos() -> void:
-	conferir(Essencia.MARCOS.values().reduce(func(a, b): return a + b) * Essencia.ESCALA == 120 and Essencia.custo(SABER) == 40, "Os marcos somam 120 e a Casa custa 40")
+	conferir(Essencia.MARCOS.values().reduce(func(a, b): return a + b) * Essencia.ESCALA == 120 and Essencia.custo(SABER) == 60, "Os marcos somam 120 e a Casa custa 60")
 	var v = await ilha(16)
 	var e = v.essencia
 	andar(v, 3.0)
@@ -321,9 +321,11 @@ func testar_recados() -> void:
 	andar(v, e.RECADO_POR + 0.3)
 	conferir(not v.livro.recado.visible, "E some")
 	e.ganhar(["gente_20", "gente_25", "gente_30"])
-	conferir(e.recados[0] == tr("ESSENCIA_VARIOS") % [3, 40] and e.recados.slice(1) == [tr("ESSENCIA_JA_DA_VARIOS") % 7], "Vários juntos num recado só, e o que já dá pra aprender em outro %s" % [e.recados])
-	e.ganhar(["colheita"])
+	conferir(e.recados[0] == tr("ESSENCIA_VARIOS") % [3, 40] and e.recados.slice(1) == [tr("ESSENCIA_JA_DA_VARIOS") % 6], "Vários juntos num recado só, e o que já dá pra aprender em outro %s" % [e.recados])
+	e.ganhar(["arvores"])
 	conferir(e.recados.size() == 3, "O aviso de aprender não se repete")
+	e.ganhar(["milagre"])
+	conferir(e.recados.back() == tr("ESSENCIA_JA_DA") % CASA, "Chegou a 60: avisa a Casa de Ofícios (%s)" % e.recados.back())
 	v.deus.essencia = 29
 	v.deus.conhecimentos.assign(["ladrilho"])
 	e.recados.clear()
@@ -392,14 +394,14 @@ func testar_livro() -> void:
 	conferir(alcanca and v.get_viewport().get_visible_rect().encloses(l.capa.get_global_rect()), "O Livro cabe na tela, e rolando se chega em todos os botões (%d de altura)" % l.capa.size.y)
 	# Comprar.
 	var b: Button = l.cartoes[SABER].botao
-	v.deus.essencia = 39
+	v.deus.essencia = 59
 	l.conferir()
-	conferir(b.disabled and "1" in b.text and not v.essencia.aprender(SABER) and v.deus.essencia == 39, "Com 39 não dá, e o botão diz quanto falta (%s)" % b.text)
-	v.deus.essencia = 45
+	conferir(b.disabled and "1" in b.text and not v.essencia.aprender(SABER) and v.deus.essencia == 59, "Com 59 não dá, e o botão diz quanto falta (%s)" % b.text)
+	v.deus.essencia = 65
 	l.conferir()
-	conferir(not b.disabled and l.saldo.text == "45", "Com 45 dá")
+	conferir(not b.disabled and l.saldo.text == "65", "Com 65 dá")
 	b.pressed.emit()
-	conferir(v.essencia.sabe(SABER) and v.deus.essencia == 5 and b.disabled and b.text == tr("LIVRO_APRENDIDO"), "Aprender gasta 40 e marca como aprendido")
+	conferir(v.essencia.sabe(SABER) and v.deus.essencia == 5 and b.disabled and b.text == tr("LIVRO_APRENDIDO"), "Aprender gasta 60 e marca como aprendido")
 	b.pressed.emit()
 	conferir(v.deus.essencia == 5 and v.deus.conhecimentos == [SABER], "Não cobra duas vezes")
 	conferir(l.linhas.keys() == Essencia.MARCOS.keys() and l.cartoes.keys() == [SABER, "ladrilho", "pedreira", "creche", "popular", "confortavel", "armazem_2"], "Só o que existe: os doze marcos, a Casa de Ofícios, o ladrilho, a Pedreira e as três melhorias")

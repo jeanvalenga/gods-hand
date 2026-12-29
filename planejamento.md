@@ -300,7 +300,7 @@ Regras:
 
 ### Essência v1 e Casa de Ofícios (26 dez)
 
-Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 dez):** 100 de Essência por ilha no teste e 10.000 no final (120 e 12.000 desde 28 dez), marcos únicos e neutros, Casa de Ofícios por 40 (4.000), painel só com os ofícios liberados, transferência quando não há livre, ofício só na mão antes dela. O resto é escolha do Claude, aberta a ajuste.
+Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 dez):** 100 de Essência por ilha no teste e 10.000 no final (120 e 12.000 desde 28 dez), marcos únicos e neutros, Casa de Ofícios por 40 (4.000; 60 e 6.000 desde 29 dez), painel só com os ofícios liberados, transferência quando não há livre, ofício só na mão antes dela. O resto é escolha do Claude, aberta a ajuste.
 
 **Marcos da ilha.** Cada um paga uma vez por ilha. Perder e recuperar, ou demolir e refazer, não paga de novo. Nada vem por tempo nem depende do alinhamento.
 
@@ -324,7 +324,7 @@ Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 d
 - **Valores num lugar só:** `godot/essencia.gd`. `ESCALA` multiplica ganho e preço juntos (1 no teste, 100 no final).
 - **Save de antes:** ao abrir, recebe uma vez os marcos que a vila já cumpriu. Colheita e milagre não ficavam anotados: vale o que dá pra provar pelo save (vila com 25 ou mais, comida acima da inicial), e o que faltar sai na próxima vez.
 - **Livro da Criação:** abre pela Essência no alto da tela ou pela tecla L, com o jogo em pausa. De um lado os marcos da ilha, do outro os conhecimentos. **Só mostra o que já existe**, sem lista de promessas; hoje, a Casa de Ofícios, a estrada de ladrilho, a Pedreira e as três [melhorias](#melhorias-no-livro-28-dez), no ramo Engenharia e indústria. Os outros ramos aparecem quando tiverem o primeiro item.
-- **Casa de Ofícios:** 40 de Essência pra aprender; depois 14 madeiras e 8 pedras, obra de 150 s, uma por cidade, aba Vila. O preço fica entre o celeiro (12 e 4) e o templo (20 e 12): é a primeira construção avançada, e quem chega nela já tem vila formada.
+- **Casa de Ofícios:** 60 de Essência pra aprender (Jean, 29 dez; era 40, e com os marcos novos ela saía aos 4 a 10 min); depois 14 madeiras e 8 pedras, obra de 150 s, uma por cidade, aba Vila. O preço fica entre o celeiro (12 e 4) e o templo (20 e 12): é a primeira construção avançada, e quem chega nela já tem vila formada.
 - **Painel da Casa:** clicar no prédio pronto. O + dá o ofício a um adulto livre, como o do mural fazia. **Sem ninguém livre, o jogador escolhe de qual ofício sai um**, sem sorteio nem cota. Quem leva carga termina a entrega. Reprodutor continua exigindo par possível, e idoso continua fora do ofício pesado.
 - **Mural:** continua com a vila e com quantos há em cada ofício. O + de 25 moradores saiu.
 - **Demolir a Casa** tira o painel e mantém o conhecimento: dá pra construir outra sem pagar Essência de novo.
