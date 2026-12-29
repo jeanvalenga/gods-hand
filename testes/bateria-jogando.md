@@ -9,7 +9,7 @@ Bateria de regressão feita jogando de verdade. Junta tudo que o Jean conferiu n
 - **Funcionalidade nova entra com seus testes** na área certa (ou numa área nova), com status `Não conferido`.
 - **Status:** `OK dd/mm` (Jean conferiu jogando) · `Auto OK dd/mm (suíte)` (coberto por teste headless) · `Falhou dd/mm` · `Parcial` · `Não conferido` · `Opcional` (só com save antigo ou PC específico). Ao mudar o comportamento de um teste já OK, voltar pra `Não conferido`.
 - **Obs:** `P#n` aponta pro item n da próxima rodada de pedidos de 21/12 (`/mnt/project-files/mao-divina/proxima-rodada-2026-12-21.md`, no projeto do Claude). Quando o pedido for implementado, ajustar o teste e tirar a referência.
-- **Bateria final no PC do Jean:** abrir o jogo pelo `Avora.bat`, nunca no save real (`AppData\Godot\app_userdata\Ávora`); fazer backup do save antes e usar partida nova ou espaço de teste. Rodar todas as áreas, depois as suítes headless do [AGENTS.md](../AGENTS.md#rodar-e-testar-no-godot), e entregar um resumo por área.
+- **Bateria final no PC do Jean:** abrir o jogo pelo `Avora.bat`, nunca no save real (`AppData\Godot\app_userdata\Ávora`); fazer backup do save antes e usar partida nova ou espaço de teste. Rodar todas as áreas, depois as [suítes headless](como-testar.md), e entregar um resumo por área.
 
 **Mão:** o 1º clique pega e o objeto fica na mão. Com ele na mão: clique curto parado solta, clique curto mexendo arremessa, segurar ~0,3 s planta (só árvore). **Salvar:** Esc → Salvar → Espaço 1. **Carregar:** Esc → Carregar → Espaço 1. **Martelo:** botão Demolir (tecla M). **Pátio:** chão ao lado do depósito/armazém onde largam pilhas quando tudo está cheio.
 

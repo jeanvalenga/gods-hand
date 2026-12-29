@@ -630,7 +630,7 @@ Complementar com o encaixe dos dedos, chapéus e cargas em movimento, carinho e 
 
 1. Seguir a ordem do backlog, uma tarefa por vez. Ao terminar cada fase, esperar o Jean jogar e aprovar antes de começar a próxima.
 2. Analisar a solicitação, apresentar a recomendação e esperar a aprovação do Jean antes de implementar uma mudança ou correção. Anotar sugestões em [ideias/](ideias/README.md), um arquivo por tópico; só as aprovadas vão para o planejamento.
-3. Ajustar o teste da mudança em `godot/tests/` ou `tests/`, rodar as suítes e conferir os critérios de pronto e a regressão. Atualizar o backlog e “Onde paramos” no [guia](AGENTS.md). Guardar entregas antigas no [histórico](historico.md).
+3. Ajustar o teste da mudança em `godot/tests/` ou `tests/`, rodar as suítes e conferir os critérios de pronto e a regressão. Atualizar o backlog, trocar o texto de “Onde paramos” no [guia](AGENTS.md#onde-paramos) e pôr as regras do sistema no [guia por sistema](guia-sistemas.md). Guardar entregas antigas no [histórico](historico.md).
 4. Subir direto na `main` em commits pequenos, com mensagens claras. Entregar ao Jean um resumo curto das mudanças, dos resultados e do que ele precisa conferir jogando. Se a revisão apontar falha, corrigir e testar de novo. Depois de duas tentativas sem resolver, parar e explicar o problema ao Jean.
 
 ## Lista de regressão (o que já funciona e não pode quebrar)

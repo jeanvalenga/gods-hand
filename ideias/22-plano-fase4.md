@@ -5,7 +5,7 @@
 ## Os três cuidados do GPTÉCO, já dentro do plano
 
 1. A prévia mostra o motivo quando o casal não serve ("já tem par", "ainda é criança", "é do mesmo sexo"). Entra na 4C.
-2. O aviso de mais reprodutores vem antes de a vila estagnar. Entra na 4C; proposta de como detectar em [4C](#4c--famílias).
+2. O aviso de mais reprodutores vem antes de a vila estagnar. Entra na 4C; proposta de como detectar em [4C](#4c--famílias-feita-em-24-dez).
 3. O + do reprodutor escolhe sozinho um adulto livre e um par compatível, e explica quando não há. Entra na 4C. **A confirmar com o Jean:** só o reprodutor precisa ser livre; o par pode ter qualquer ofício e continua trabalhando.
 
 ## Resumo

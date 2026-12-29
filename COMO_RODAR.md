@@ -227,6 +227,9 @@ UVX --isolated --no-config --no-env-file --no-sources --no-build --index-strateg
 3. `project_run` abre a partida. `game_manage get_ui_elements` mostra botões e textos. `editor_screenshot` com `source: "game"` tira o print do jogo. `logs_read` com `source: "game"` ou `"editor"` traz erros e avisos.
 4. Mouse e teclado entram direto no jogo, mesmo em segundo plano, sem mover o cursor real. `input_mouse` usa coordenadas da janela do jogo, não do viewport 1440 × 810. Exemplo: o botão em (720, 508) no viewport fica em (494, 348) numa janela de 988 px.
 5. Para print de um modelo, use `editor_screenshot` com `view_target` num nó instanciado, como `/Avora/Templo`. As casas de `avora.tscn` só ganham o visual durante a execução. Abrir um `.glb` direto deixa um diálogo de confirmação aberto no editor.
+6. A execução de código (`editor_manage game_eval`) vem no mesmo grupo dos prints e dos logs, e não dá para desligar só ela. Usar `game_eval` apenas para ler estado ou em partidas de teste, nunca no save do Jean.
+7. Depois de ativar, reinicie o Claude Code. Um agente por vez também aqui: não abrir o editor nem o servidor enquanto outro agente estiver trabalhando.
+8. **Nunca commitar `godot/project.godot` com o plugin ativo.** Ativo, ele grava `[editor_plugins]` e o autoload `_mcp_game_helper`, que também carrega fora do editor.
 
 ### Desativar e remover
 

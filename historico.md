@@ -1770,3 +1770,101 @@ Windows, AMD Radeon integrada, 1280 × 720, Compatibility, MSAA 4×, sem VSync. 
 | 300 | 14,7 | 14,8 |
 
 Com 300 perto houve 3 passos de física por quadro, 22,69 ms de física e 42,59 ms de GPU. Longe, 18,59 e 61,33 ms. Os tempos podem se sobrepor. Limpeza por trecho até 0,10 ms no pior caso das oito vistas. Repetir na mesma máquina para acompanhar a queda com 40 (antes 44,2 e 41,5 FPS) e o ganho com 300 (antes 9,3 e 11,9 FPS).
+
+## Situação das rodadas até 28 dez
+
+Saiu do “Onde paramos” do AGENTS.md em 29 dez, quando as regras de cada sistema foram pro [guia por sistema](guia-sistemas.md). É a situação daquele dia, da rodada mais nova pra mais antiga; não atualizar. “Na main com o ok do Jean” e “falta o Jean jogar” valem pra data. O que falta conferir hoje está na [bateria](testes/bateria-jogando.md).
+
+- Lenha, replantio, pedra e Pedreira nível 2 (28 dez, pelo Claude, com o save revisado à parte; na main com o ok do Jean; revisado até ec84e85, falta o Jean jogar).
+- Lume e Brasa fora da tela, marcos no Livro (29 dez, pelo Claude, sem revisão separada; na main com o ok do Jean; revisado até ec84e85, falta o Jean jogar).
+- Automático pela necessidade e bandeira de prioridade (28 dez, pelo Claude, com o save revisado à parte; na main com o ok do Jean; revisado até ec84e85, falta o Jean jogar).
+- Cópia melhorada, carregadores e barranco (28 dez, pelo Claude, com o save revisado à parte; na main com o ok do Jean; revisado até ec84e85, falta o Jean jogar).
+- Consertos da partida de teste (28 dez, pelo Claude, sem revisão separada, save igual; na main com o ok do Jean; revisado até ec84e85, falta o Jean jogar).
+- Aldeão que sumia de longe (28 dez, pelo Claude, só desenho, sem revisão separada, save igual; na main com o ok do Jean; revisado até ec84e85, falta o Jean conferir).
+- Cursor e mão juntos (28 dez, pelo Claude, sem revisão separada, save igual; na main com o ok do Jean; revisado até ec84e85, falta o Jean conferir). Relato do Jean (foto): a mãozinha dourada aparecia junto com a mão em cima da árvore.
+- Obra que sobe com o material que chegou (28 dez, pelo Claude, com o save e a conta do material revisados à parte; na main com o ok do Jean; revisado até ec84e85, falta o Jean jogar). Relato do Jean: construtores parados na frente da casa sem material.
+- Creche (28 dez, pelo Claude, com o save revisado à parte; na main com o ok do Jean, aprovada pelo GPTÉCO em 28 dez até a cb0895c, sem 🔴).
+- Armazém nível 2 e as casas no Livro (28 dez, pelo Claude, com o save revisado à parte; na main com o ok do Jean, aprovado pelo GPTÉCO; falta o Jean jogar).
+- Gestos dos aldeões (28 dez, pelo Claude, na main com o ok do Jean; só desenho, sem revisão separada, save igual; aprovada pelo GPTÉCO, com dois 🟡 no backlog; falta o Jean jogar). Pedido do Jean: cada serviço com os gestos dele no lugar da palma, que ficou só na festa do nascimento.
+- Pedreira (28 dez, pelo Claude, sobre o ramo de 26 dez; na main com o ok do Jean; aprovada pelo GPTÉCO; falta o Jean jogar).
+- Felicidade, medo e os dois caminhos da casa (28 dez, pelo Claude, com o save revisado à parte; na main com o ok do Jean; aprovada pelo GPTÉCO até a 41a219e; falta o Jean jogar).
+- Construções do GPTÉCO (28 dez, pelo Claude, sem revisão separada, save igual; na main com o ok do Jean; aprovada pelo GPTÉCO; falta o Jean jogar).
+- Rodada da família (27 dez, pelo Claude, sem revisão separada; na main com o ok do Jean; revisada pelo GPTÉCO, com os dois achados corrigidos (falta ele conferir a correção); falta o Jean jogar).
+- Rodada das árvores e da mão (27 dez, pelo Claude, com revisão separada; na main com o ok do Jean; aprovada pelo GPTÉCO; falta o Jean jogar).
+- Rodada de limpeza (27 dez, pelo Claude, com revisão separada; na main com o ok do Jean; aprovada pelo GPTÉCO; falta o Jean jogar). saíram `mapa_de_partida`, `do_zero()`, a praça quadrada e as construções de fábrica.
+- Partida nova com 1 pedreiro (27 dez, pelo Claude, sem revisão separada, save igual; na main a pedido do Jean; aprovada pelo GPTÉCO).
+- Puxar estrada da praça (27 dez, pelo Claude, sem revisão separada, save igual; na main com o ok do Jean; aprovada pelo GPTÉCO; falta o Jean jogar). Relato do Jean: na praça nova não achou como puxar estrada. Só o último metro soltava, e pelo botão Estrada um clique mais pra dentro travava calado.
+- Praça nova, rodada 5 de 5: o visual (27 dez, pelo Claude, na main com o ok do Jean; só desenho, save igual; aprovada pelo GPTÉCO; falta o Jean jogar).
+- Praça nova, rodada 4 de 5: plantar a semente (27 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO; falta o Jean jogar).
+- Estrada de terra e de ladrilho (27 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO; falta o Jean jogar).
+- Praça nova, rodada 3 de 5: começar do zero (27 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO; falta o Jean jogar).
+- Rua cortada pela caixa do prédio (27 dez, pelo Claude, sem revisão separada, save igual; aprovada pelo GPTÉCO; falta o Jean jogar). Relato do Jean (prints): aldeões na grama ao lado da rua.
+- Equilíbrio da fé (27 dez, pelo Claude, sem revisão separada, formato do save igual; aprovada pelo GPTÉCO; falta o Jean jogar). Relato do Jean: 5 mil de fé em 40 min.
+- Casas na curva (26 dez, pelo Claude, sem revisão separada, save igual; aprovada pelo GPTÉCO; falta o Jean jogar). Relato do Jean (print): na curva o espaçamento desligava e as casas ficavam quase coladas.
+- Trava na bondade repetida (26 dez, pelo Claude, sem revisão separada, formato do save igual; aprovada pelo GPTÉCO; falta o Jean jogar). Relato do Jean: chover nos campos enchia a bondade · Quem joga firme no bem cai de 85 pra 72% na terceira ilha; o Jean manteve o santuário em 2%, e o ritmo do bem se revê quando entrarem mais missões e mecânicas (`metas_do_bem` na `alinhamento_test`).
+- Praça nova, rodada 2 de 5 (26 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO; falta o Jean jogar).
+- Pedreiro, ofícios automáticos e mais pedras (26 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO em 26 dez; falta o Jean jogar).
+- Aldeões afundados na estrada (26 dez, pelo Claude, sem revisão separada, save igual; aprovada pelo GPTÉCO em 26 dez; falta o Jean jogar). Relato do Jean (print).
+- Tutu de pé depois do sono (26 dez, pelo Claude, só visual, sem revisão separada; aprovada pelo GPTÉCO em 26 dez; falta o Jean jogar). Relato do Jean (prints): Tutu meio enterrado e de cabeça torta. Não era o chão nem a árvore: a pose em pé só escrevia `rotation.x` das pernas e `x`/`y` da cabeça, e o giro da pose de dormir ou cochilar ficava nos outros eixos (pernas viradas pra dentro do corpo).
+- Praça nova, rodada 1 de 5 (26 dez, pelo Claude, com revisão separada, jogo e saves iguais; aprovada pelo GPTÉCO em 26 dez).
+- Árvore solta na fundação (26 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO; falta o Jean jogar).
+- Essência v1 e Casa de Ofícios (26 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO; falta o Jean jogar).
+- Faixa vermelha da estrada em gramado (25 dez, pelo Claude, sem revisão separada, save igual; aprovada pelo GPTÉCO; falta o Jean jogar). Pedido do Jean (print). A causa é o chão aplainado das casas (`chao.gd`), que deixa barrancos de 1 ou 2 m de comprido.
+- Avisos na árvore, celeiro de 500 e lenhador perto (25 dez, pelo Claude, com revisão separada da parte que mexe no save; aprovada pelo GPTÉCO; falta o Jean jogar).
+- Árvore da Aurora (25 dez, pelo Claude, só visual, sem revisão separada; modelo aprovado pelo Jean e pelo GPTÉCO; ligação aprovada pelo GPTÉCO; falta o Jean jogar).
+- Árvore do Eclipse (25 dez, pelo Claude, só visual, sem revisão separada; aprovada pelo GPTÉCO em 25 dez; falta o Jean jogar).
+- Alinhamento: mar, trava e Tutu (25 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO em 25 dez; falta o Jean jogar).
+- Árvore dos Desejos e templo construído (25 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO em 25 dez; falta o Jean jogar).
+- Nascimento sem limite de casa (25 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO em 25 dez; falta o Jean jogar). (o amarelo e o laranja saíram em 25 dez, pedido do Jean: quem conta · `ADULTOS_POR_REPRODUTOR` virou 4.
+- Colheita com a mão (25 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO em 25 dez; falta o Jean jogar).
+- Recanto do Tutu (25 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO em 25 dez, menos a saída dos brinquedos, que falta ele revisar; falta o Jean jogar). (3 superfícies, materiais do poço; as lajes da frente saíram em 26 dez a pedido do Jean, com tufos na beira da terra, e `DEPOIS_DA_TERRA` mantém o resto do modelo no lugar).
+- Trigo rebalanceado e três consertos de estrada (25 dez, pelo Claude, sem revisão separada, save igual; aprovada pelo GPTÉCO em 25 dez até a a5a66e6, com um 🟡 no backlog; falta o Jean jogar). (quatro vagas em 86 m²; eram três até a noite de 25 dez).
+- Rodada 4F, parte 2 · modelos novos dos aldeões e barriga (25 dez, pelo Claude, só visual, sem revisão separada; aprovada pelo GPTÉCO em 25 dez; falta o Jean ver no jogo).
+- Rodada 4F, parte 1 · velhice e refugiados (24 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO em 25 dez até a 370b9db; falta o Jean jogar).
+- Rodada 4E · sono (24 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO em 24 dez até a 3f2f649; falta o Jean jogar).
+- Rodada 4D · fome e avisos de comida (24 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO em 24 dez até a 23e3e28, sem achados; falta o Jean jogar).
+- Rodada 4C · casais, gravidez, parentesco e criança secreta (24 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO em 24 dez até a 0d54420; falta o Jean jogar).
+- Rodada 4B.1 · ofício, mural, chuva e alinhamento (23 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO em 24 dez até a 67ab62f; falta o Jean jogar). (saíram `menos` e o soltar no mural).
+- Rodada 4B · idade, sexo e moradia (23 dez, pelo Claude, com revisão separada; aprovada pelo GPTÉCO; falta o Jean jogar). O nascimento e o casal provisórios saíram na 4C.
+- Mural da vila e auras só quando precisa (23 dez, pelo Claude; aprovada pelo GPTÉCO; falta o Jean ver no jogo).
+- Rodada 4A · ofícios (23 dez, pelo Claude; aprovada pelo GPTÉCO, falta o Jean jogar).
+- Construir em cima de gente (23 dez, pelo Claude, aprovada pelo GPTÉCO, falta o Jean jogar).
+- Campo recusado no canto entre dois campos (23 dez, pelo Claude; aprovado pelo GPTÉCO, falta o Jean jogar).
+- Estrada recusada ao lado de casa girada (23 dez, pelo Claude; aprovada pelo GPTÉCO, falta o Jean jogar).
+- Fase 3 aprovada pelo GPTÉCO em 23 dez (até 32cc1d9); falta o Jean jogar.
+- Rodada 3E (23 dez, pelo Claude; aprovada pelo GPTÉCO, falta o Jean jogar). Fecha a Fase 3.
+- Rodada 3D (23 dez, pelo Claude; aprovada pelo GPTÉCO, falta o Jean jogar).
+- Varredura (23 dez, pelo Claude). os lotes na grade de caminhos são retângulos alinhados ao mundo, então casas giradas fecham pedaços de chão sem saída. `rotinas.refazer_bolsoes` marca.
+- Rodada 3C.1 (22 dez, pelo Claude; aprovada pelo GPTÉCO, 🟡 da dica corrigido, falta o Jean jogar).
+- Rodada 3C (22 dez, pelo Claude; revisada pelo GPTÉCO, 🔴 da mira corrigido, falta o Jean jogar).
+- Rodada 3B (22 dez, pelo Claude; revisada pelo GPTÉCO, aprovada).
+- Rodada 3A (22 dez, pelo Claude; revisada pelo GPTÉCO, aprovada).
+- Decisões de economia (22 dez, Jean e GPTÉCO).
+- Rodada F (22 dez, pelo Claude; falta o GPT revisar).
+- Rodada E (22 dez, pelo Claude; falta o GPT revisar).
+- Rodada D (22 dez, pelo Claude; falta o GPT revisar).
+- Item 29 · mão parada sobre menu (Rodada C).
+- Item 20 · dedo no ponto (Rodada C).
+- Item 2 · mão por cima (Rodada C).
+- Item 27 · impacto de pedra (Rodada C).
+- Item 8 · nada dentro de prédio pronto (Rodada C).
+- Item 19 · parede invisível (Rodada C).
+- Correções das revisões do GPT (22 dez).
+- Passeio perto e longe (item 32a).
+- Mapa inicial novo (item 1).
+- Escala B (item 11). Save versão 3; saves 1 e 2 não abrem e a tela inicial avisa. Praça e estradas a 70% vieram com o mapa inicial novo. Mato e flores no tamanho antigo até o Jean jogar.
+- Revisão da main até 03c62ba (19–20 dez).
+
+### Estado da Alpha em 19 a 23 dez
+
+- **Fase 3 aprovada pelo GPTÉCO em 23 dez (até 32cc1d9); falta o Jean jogar** · O desenho da Fase 4 foi aprovado em 23 dez: [decisões](planejamento.md#decisões-da-fase-4-23-dez) e [rodadas](ideias/22-plano-fase4.md). Todas as rodadas, da 4A à 4F, estão na main; faltam o GPTÉCO revisar a parte 2 da 4F, o Jean jogar e o FPS no PC dele.
+- **2.2.3** · Revisão aprovada até a83755f. Estradas usam cargas de até quatro madeiras. O cancelamento atualiza apenas a área da obra e devolve pilhas de até 16 (desde a 2.8, só pelo martelo). O recolhimento noturno inclui a saída pela porta. `godot/suprimentos.gd` escolhe a fonte por rota e acompanha uma reserva por viagem. Saves anteriores já pagaram os prédios. Em `godot/armazens.gd`, cada prédio guarda seus saldos e as vagas de entrega. O estoque legado corresponde ao armazém inicial. Para o total da cidade, usar `armazens.total(tipo)`. Jean revisa as etapas que mexem em aldeões, física ou save. [Ordem da Alpha](planejamento.md#ordem-geral) · 2.2 → 2.8 demolição → Fase 3 essencial → Fase 4 → 2.3 a 2.7 → balanceamento. Otimização depois da Alpha.
+- **Otimização de render** · Lotes de aldeões distantes e cenário integrados à simulação e aos nascimentos do Claude. Rodar também a suíte `render`. Revisão do Claude e medições nos dois PCs concluídas. Jean encerrou a otimização até depois da Alpha. Ver [resultados](backlog.md#render-das-cidades-grandes--20-dez).
+- **Revisão da main até 03c62ba (19–20 dez)** · Menu, moradia, estradas, árvores, captura no ar, rotas e teste exportável revisados. Corrigidas a guia ao prolongar a rua e a preferência pelo centro nos passeios. Ver [histórico](historico.md#revisão-de-19-e-20-dez) e [checklist](backlog.md#checklist-das-17h). Para comparar os dois PCs, usar os relatórios do executável de diagnóstico.
+- Jean aprovou a fluidez em jogo. Integrada na main, em Compatibility. Próximas verificações na [checklist](backlog.md#checklist-das-17h).
+- Jean aprovou o fogo e a física das pedras. Na revisão seguinte, o primeiro clique mantém árvore, pedra ou aldeão na mão até o segundo gesto. Esc solta ou cancela sem pausar. Com a mão vazia, Esc abre a pausa. Conferir [a rodada no Windows](backlog.md#checklist-das-17h), inclusive o diagnóstico de desempenho (opção 2). A 2.2 aguarda o OK do Jean. Dano estrutural por pedra e corrida em quatro patas ficam para depois.
+- **Godot 4.8 · Alpha 0.1 em planejamento.** Fase 1 aprovada. A 2.1 está implementada. As fichas em `godot/catalogo.gd` usam chaves de tipo e ordem das casas compatíveis com os saves v1. O save local `user://avora.save` é independente da web.
+- Godot AI e fluidez concluídos. Manter Compatibility até reavaliar Forward+ após a Alpha. Renovação visual com Higgsfield no futuro. **Nenhuma funcionalidade nova começa sem aprovação do Jean.** Ver [prioridades no backlog](backlog.md#prioridades) e as decisões de [renderização](planejamento.md#renderização), [direção visual](planejamento.md#direção-visual) e [desempenho](planejamento.md#desempenho).
+- [Simulação independente](planejamento.md#famílias-e-autonomia) concluída. Rodar com `node ferramentas/familias.js` e verificar com `node --test tests/familias.test.cjs tests/populacao.test.cjs`. Atalho de desempenho pronto. Repetir a medição com o novo cabeçalho no notebook. Na progressão planejada, 40 moradores é um marco. A tela de vitória atual ainda existe até definirmos os objetivos da ilha. **Checklist respondida pelo Jean em 18 dez:** as correções e mecânicas aprovadas estão em [correções da checklist](backlog.md#correções-da-checklist-de-18-dez) e já foram autorizadas. B1 a B3 implementadas no Godot 4.8, com revisão do Claude e ajustes em B1.1, B2 e B3. B4, B5 e B6 implementadas. B5 e M1 aprovadas na revisão.
+- **Feito pelo Claude em 19 dez (revisado pelo GPT):** B5.1 aldeão pegando fogo e a chuva apagando; M2 mato some sob o molde da estrada; M3 chacoalhar a mão cancela; M4 árvore fica na mão; M5 pedra fica na mão (Alt+Tab agora preserva a pegada); M6 chama na mão e rastro do fogo; M7 chuva brota flores e mato (com limite e espaçamento); U1 tema único (`godot/ui/tema.tres`, gerado por `ui/gerar_tema.gd`); M8 menu de pausa no Esc com 3 espaços de save, opções em `user://opcoes.cfg` (`godot/opcoes.gd`), textos em `godot/ui/textos.csv` com `tr()`, pausa do Godot e confirmação ao salvar por cima; U2 HUD reorganizado pelo guia (cidade à esquerda, deus ao centro, ações do deus embaixo à direita, botão Menu); T1 estrutura de cidade (`godot/cidade.gd` e `godot/deus.gd`; os módulos antigos leem e gravam nelas por propriedades; save versão 2 com `deus` e `cidades`, e a versão 1 é convertida ao ler). B1 a B6, B1.1, B5.1, M1 a M8, U1, U2 e T1 estão implementadas e aprovadas na revisão do Claude. Segunda revisão do GPT concluída sobre 78b03c3 a 46e4c94. Corrigidos o carregamento de save indisponível, a cobrança do Fogo ao cancelar e a contagem de flores ao retomar a chuva. Cada item tem teste em `godot/tests/avora_test.gd`, entrada no [histórico](historico.md) e o que só dá pra ver jogando na [checklist das 17h](backlog.md#checklist-das-17h). A ordem geral e as regras da Essência estão em [progressão e economia](planejamento.md#progressão-e-economia). Conferências pendentes na checklist das 17h.
+- Nova partida com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Mão articulada, aldeões animados, coleta e entregas, equipes de obra, Tutu, milagres, alinhamento, áudio, crescimento até Cidade, abertura e HUD revisados.
