@@ -388,6 +388,40 @@ Pedido do Jean: a partida começa com a terra, e o ladrilho se aprende no Livro 
 - **Essência da ilha:** 100, das quais 40 da Casa de Ofícios e 30 do ladrilho. Os outros 30 são o preço da Pedreira. Desde 28 dez há também três [melhorias](#melhorias-no-livro-28-dez) de 15, e o Livro passou do que a ilha rende. O Jean vai rebalancear.
 - **Medido:** partida nova com 120 m de rua desde o começo, duas sementes: 25 moradores aos 25,3 min com a rua antiga, com terra e com ladrilho, porque quem segura o crescimento é o nascimento. Esses 120 m gastam umas 25 pedras em ladrilho; a ilha tem de 126 a 161 soltas, e a cidade usa umas 44 nos três primeiros dias.
 
+### Automático pela necessidade (28 dez)
+
+Jean: "eu acho que tinha que se adequar sozinho". Desenho dele com o GPTÉCO e o Claude, aprovado em 28 dez. [Simulação](historico.md#automático-pela-necessidade-e-bandeira-28-dez).
+
+**A vila decide pelo que falta.** Cada ofício diz quantos ela garante primeiro e quantos têm serviço de verdade; com pouca gente, primeiro o garantido de cada um, depois o resto na proporção do que falta.
+
+| Ofício | Garante | Até |
+|---|---|---|
+| Agricultor | 2 por campo com caminho (menos, se há campo demais pra vila) | As vagas dos campos, conforme a comida guardada aperta ou a vila passa do que os campos sustentam com 2 |
+| Lenhador | 1 | O que falta pras obras mais meio armazém, 6 madeiras por pessoa, e nunca mais que as árvores |
+| Mineiro | 1 | O mesmo com a pedra (80% do armazém), só nas pedras soltas e nas vagas da Pedreira |
+| Construtor | 2 | As vagas das obras que têm como andar, até 20% dos adultos; sem obra, 4% de prontidão |
+
+- **Obra parada por falta de material não chama construtor.**
+- **Sai gente de ofício:** só o que passou do maior número pedido nos últimos 3 min (no campo, 8, pra esperar a colheita seguinte), quem está lá há 3 min ou mais, à toa ou a caminho, e até 3 a cada 10 s. Quem tem carga entrega antes. Sem lugar que precise, vira livre e ajuda.
+- **De noite nada muda**, e a noite não conta nesses minutos.
+- **Comida acabando** (menos de 1 min) com campo chamando: o reforço vem na hora, de qualquer ofício.
+- **Quem o jogador põe num ofício, com a mão ou no painel, fica nele por um dia.** Permanente faria o automático perder a margem com o tempo.
+- **A comida se mede pelo que cabe nos celeiros:** com 212 moradores e um celeiro, cheio dá 9,4 min. A meta é 10 min ou 60% do que cabe, o que for menor.
+- **Crescimento da população** à parte: Manual (padrão) não põe nem tira reprodutor. Automático vai até um a cada três adultos, só formando casal novo, enquanto os campos aguentam mais gente.
+- **Freio do reprodutor:** para com menos de 10 min ou 35% do que cabe, volta com 15 min ou 60%. Com 15 fixos, a vila de um celeiro só travava pra sempre.
+- **Tela:** ligar, crescimento, uma frase com a prioridade e o que mais trava, e o botão pros números. Sem lista de avisos.
+- Igual pro deus bom e o mau. Demolir a Casa para o modo; outra continua de onde estava.
+- Ofício novo entra com uma função em `automatico.regras`; sem ela, o automático não mexe nele.
+- **Negado:** obra essencial ganhar prioridade sozinha na crise, e lista de diagnósticos.
+
+**Bandeira de prioridade na obra**
+
+- Clique curto numa obra, reforma ou estrada em andamento → "Priorizar esta construção". Uma por vez; outra tira a anterior; clicar nela de novo cancela; pronta ou demolida, volta a ordem normal. Nenhuma obra ganha prioridade sozinha.
+- Ela recebe antes o material e a gente que ficar livre, e **o que ela ainda precisa fica guardado no armazém pra ela**. Entrega já começada termina. Se ninguém consegue chegar nela, o material volta pras outras.
+- Bandeirinha dourada provisória no canto do lote; o desenho definitivo é do GPTÉCO.
+
+**Armazém:** a dica ganha uma linha com quanto falta de madeira e de pedra pras obras abertas, só quando falta.
+
 ### Pedreiro e ofícios automáticos (26 dez)
 
 Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
@@ -399,16 +433,11 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 - **O livre só busca pedra quando falta pedreiro:** a vila não tem nenhum, ou há menos guardado do que as obras ainda pedem mais uma reserva de 12. Sem a reserva, dar o ofício a um só deixaria a vila com menos pedra do que sem pedreiro.
 - **A partida nova começa com 1 pedreiro** (Jean, 27 dez), tirado dos livres: 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores, 1 pedreiro e 4 livres. Como já há pedreiro, os livres só buscam pedra abaixo da reserva desde o primeiro minuto: a vila junta bem menos (53 no lugar de 193 aos 50 min), sem obra nenhuma esperando por ela.
 - Lenço azulado na cabeça, aura cinza em hexágono.
-- **Porcentagem no automático** (GPTÉCO, 26 dez): vale a que o jogador escolheu, mesmo sem pedra na ilha; quem sobra ajuda como livre. Sugestão dele, sem aprovação do Jean ainda: avisar quando as pedras soltas acabarem, até a Pedreira entrar. Decidir junto com ela.
 
 **Modo automático da Casa de Ofícios**
 
 - **Libera quando a cidade, com a Casa de pé, chega a 100 moradores** (crianças contam; eram 200, o Jean baixou em 26 dez). Antes disso a aba nem aparece. Se a cidade encolher depois, continua liberado.
-- O jogador escolhe a proporção de cada ofício, de 5 em 5% dos adultos, até 100%. **O que sobra é dos livres.** Abre desligado, com a proporção que a vila já tem, e o reprodutor em 0%. A lista sai dos ofícios do jogo: um novo entra sozinho, em 0%, quando for liberado (Jean, 28 dez).
-- Ligado, quem está livre e a criança que cresce assumem o ofício que mais falta, em número de pessoas. Uns 4 por segundo.
-- **Ninguém que já tem ofício é trocado**, nem quando a proporção baixa: aí só sai quem envelhece ou morre. Dar na mão continua valendo. 
-- **Reprodutor no automático** (Jean, 28 dez): só vira um quem forma casal novo na hora; sem ninguém assim, o livre vai pro ofício que falta em seguida. Com menos de 10 min de comida guardada (o aviso amarelo), nenhum novo até ela voltar a 15.
-- Demolir a Casa para o modo e guarda a proporção.
+- Desde 28 dez à noite ele decide sozinho: [regras](#automático-pela-necessidade-28-dez). As porcentagens saíram.
 
 **Mais pedra no começo**
 

@@ -104,6 +104,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | OBR-31 | Molde na mão: roda gira de 5 em 5°, segurar Q ou E gira liso, toque curto em Q ou E gira 45°. Sem girar, a frente vira pra rua sozinha. Campo também | Auto OK 28/12 (lote_girado_test) | Pedido do Jean de 28/12 |
 | OBR-32 | Prédio girado em qualquer ângulo, perto de templo, casa e rua inclinada → vermelho só quando encosta de verdade (menos de meio metro); toda porta com caminho até a praça; demolir e salvar funcionam igual | Auto OK 28/12 (lote_girado_test, 1.871 tentativas) | Os dois prints do Jean de 28/12 |
 | OBR-33 | Segurar numa casa, creche, armazém, campo verde ou obra → a mão vai fechando e só aquele prédio fica dourado; copiou, o molde sobe dourado pra mão e desce quando ela sai dali. Soltar antes ou arrastar → a mão abre e o dourado some. Clique rápido não pisca. Em prédio único, segurar diz "A vila já tem um…" | Auto OK 28/12 (toque_test); imagem da nuvem OK | Pedido do Jean de 28/12 |
+| OBR-34 | Clique curto numa obra, casa em reforma ou estrada em andamento → "Priorizar esta construção"; ela ganha a bandeirinha e recebe antes o material e a gente. Clicar nela de novo tira; outra toma o lugar; pronta, some. Segurar segue copiando e arrastar segue movendo o mapa ou puxando rua | Auto OK 28/12 (prioridade_test); imagem da nuvem OK | Pedido do Jean de 28/12. Testar no segundo celeiro dele |
 
 ## Madeira e corte
 
@@ -725,16 +726,17 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ESS-09 | Sem ninguém livre, + e depois "Tirar daqui" em outro ofício → um troca; quem leva carga entrega antes | Auto OK 26/12 (essencia_test) | |
 | ESS-10 | Demolir a Casa com o painel aberto → fecha; dá pra erguer outra sem pagar Essência | Auto OK 26/12 (essencia_test) | |
 | ESS-11 | Salvar e abrir → mesma Essência, marcos e conhecimento; nada paga de novo | Auto OK 26/12 (essencia_test) | |
-| ESS-13 | Chegar a 100 moradores com a Casa de Ofícios de pé → recado, e o painel ganha a aba Automático, desligada, com a proporção de agora | Auto OK 26/12 (essencia_test) | |
-| ESS-14 | Mudar as proporções e ligar → em menos de um minuto os livres viram o que falta; quem já tinha ofício continua | Auto OK 28/12 (essencia_test) | Sentir se a vila se ajeita bem |
-| ESS-15 | Com ele ligado, uma criança cresce → assume o ofício que mais falta. Demolir a Casa → para; refazer → volta com a mesma proporção | Auto OK 26/12 (essencia_test) | |
+| ESS-13 | Chegar a 100 moradores com a Casa de Ofícios de pé → recado, e o painel ganha a aba Automático, desligada, com o crescimento no Manual | Auto OK 28/12 (automatico_test) | |
+| ESS-14 | Ligar o automático e não mexer mais → em uns minutos cada ofício fica com quem tem serviço, sobra gente livre e a frase diz o que mais trava. A comida não acaba, e ninguém fica pulando de ofício | Auto OK 28/12 (automatico_test, automatico_sim) | Pedido do Jean de 28/12 |
+| ESS-15 | Com ele ligado, pôr um aldeão num ofício (mão ou painel) → fica nele por um dia, mesmo sobrando. Demolir a Casa → para; refazer → continua | Auto OK 28/12 (automatico_test) | |
 | ESS-16 | Aprender a Pedreira no Livro (30 de Essência), construir (20 madeiras) e soltar 5 aldeões nela → entram pela frente e 4 cortam nos postos do desenho, com pó e lascas, o quinto vai pras pedras soltas; a dica conta quantos | Auto OK 28/12 (pedreira_test); imagens da nuvem OK | Olhar de perto e de noite |
 | ESS-17 | Ilha sem pedra solta → os pedreiros vão sozinhos pra Pedreira, a pedra chega devagar (uns 20 por dia com 4) e nunca acaba; de noite param; armazém cheio, param e ajudam nas obras | Auto OK 28/12 (pedreira_test) | Sentir o ritmo |
 | ESS-18 | Demolir a Pedreira com gente trabalhando → entregam o que levavam e seguem pedreiros. Salvar e abrir → cada um segue no posto dele, com o bloco pela metade | Auto OK 28/12 (pedreira_test) | |
 | ESS-19 | Celeiros colados dos dois lados da Pedreira → as quatro vagas continuam ocupadas | Auto OK 28/12 (pedreira_test) | |
 | ESS-20 | Rodando pelo Godot, abrir o Livro e clicar em "Teste · encher Essência" → dá pra aprender tudo; nenhum marco fica marcado por isso. No jogo exportado como versão final o botão não aparece | Auto OK 28/12 (essencia_test) | |
 | ESS-21 | Casa de Ofícios com livre sobrando e o + do Reprodutor pedindo de outro ofício → o texto diz por que aquele livre não serve (já é par, luto, só parentes, na mão, com o Tutu, no ar) | Auto OK 28/12 (essencia_test) | |
-| ESS-22 | Automático: Reprodutor começa em 0%; subindo, só vira quem forma casal novo, e com menos de 10 min de comida nenhum novo até voltar a 15 | Auto OK 28/12 (essencia_test) | Na vila do Jean, 30% por 30 min: ninguém passou fome |
+| ESS-22 | Automático, crescimento no Manual → nenhum reprodutor novo. No Automático → entram aos poucos, sempre em casal, param com pouca comida e voltam, também numa vila de 200 com um celeiro só | Auto OK 28/12 (automatico_test) | |
+| ESS-23 | Passar a mão no armazém com obra esperando material → uma linha diz quanto falta de madeira e de pedra; sem faltar nada, ela não aparece | Auto OK 28/12 (prioridade_test) | |
 
 ## Armazém nível 2 (28/12)
 
