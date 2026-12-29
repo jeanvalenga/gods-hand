@@ -28,8 +28,8 @@ static func numero(nome: String, padrao: float) -> float:
 
 func preparar(v) -> void:
 	pronto = true
-	if "PAUSA_DEPOIS_DE_AJUDAR" in Tutu and numero("TUTU", 1.0) > 1.0:
-		Tutu.PAUSA_DEPOIS_DE_AJUDAR = numero("TUTU", 1.0)
+	if numero("TUTU", 1.0) > 1.0:
+		(Tutu as GDScript).set("PAUSA_DEPOIS_DE_AJUDAR", numero("TUTU", 1.0))
 	if "lareira" in v:
 		v.lareira.ligada = numero("LENHA", 1.0) > 0.0
 
