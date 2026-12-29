@@ -19,11 +19,11 @@ Jean, vendo as porcentagens da Casa de Ofícios: "acho que tinha que se adequar 
 - **Vaivém**: de 2 a 26 por partida de 40 min. Com a janela de 90 s que a proposta sugeria eram 68 na vila de 300; ficou em 3 min, e 8 no campo.
 - **Mineiro:** 2 por vaga da Pedreira. Com 1, quem sai com o bloco deixa a pedra parada, e saíam menos obras.
 - **Freio do reprodutor.** Com 212 moradores e um celeiro, cheio dá 9,4 min; o de antes só soltava com 15, e nunca soltava. Com o crescimento em Automático nesse save, 40 min: 212 → 343 moradores, 0 segundo sem comida, com a comida entre 0,6 e 8,2 min.
-- **CPU com 300 moradores**, na nuvem: CPU_AQUI A conferência leva uns 1,3 ms, uma vez a cada 10 s.
+- **CPU com 300 moradores**, na nuvem, medidas alternadas: média de 5,4 a 6,0 ms por passo antes, 5,3 a 5,7 depois (outro teste rodava junto). A conferência leva uns 1,3 ms, uma vez a cada 10 s.
 
 **Bandeira.** Fila (`em_ordem`), construtores e carregadores passam pela obra da frente primeiro, e o que ela ainda precisa fica guardado no armazém. Se ninguém chega nela, o material volta pras outras: sem essa conta, uma obra cercada prendia o estoque inteiro.
 
-**Testes.** Todas as suítes, com duas novas (`automatico_test`, `prioridade_test`). Os dois saves abrem igual.
+**Testes.** Todas as suítes, com duas novas (`automatico_test`, `prioridade_test`). Os dois saves abrem. O save foi revisado à parte: o tempo que falta da escolha do jogador podia passar de um dia por arredondamento, e o jogo recusaria o próprio save; corrigido, com caso no teste.
 
 ## Cópia melhorada, carregadores e barranco (28 dez)
 
