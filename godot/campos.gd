@@ -281,14 +281,16 @@ func pedido(c: Campo) -> int:
 func trabalhadores(c: Campo) -> int:
 	return v.rotinas.moradores.filter(func(m): return m.campo == c).size()
 
-# Uma vez por rodada: há campo pedindo gente, e há quanto tempo cada um está abandonado.
-var chamando := false
+# Uma vez por rodada: quantos agricultores os campos ainda pedem, onde, e há quanto tempo cada um está abandonado.
+var faltam := 0
+var pedindo: Array[Campo] = []
 var conferida_em := 0.0
 func conferir_gente() -> void:
 	var r = v.rotinas
 	var dt: float = r.relogio - conferida_em
 	conferida_em = r.relogio
-	chamando = false
+	faltam = 0
+	pedindo.clear()
 	if v.celeiros.total() <= 0:
 		v.cidade.socorro = maxi(v.cidade.socorro, 0)
 	elif v.cidade.socorro >= 0 and v.celeiros.cobertura() >= v.celeiros.AVISO_ABAIXO:
@@ -302,7 +304,8 @@ func conferir_gente() -> void:
 	for c in lista:
 		var tem: int = equipe.get(c, 0)
 		if c.alcancavel and pedido(c) > tem and r.relogio >= c.sem_resposta:
-			chamando = true
+			faltam += pedido(c) - tem
+			pedindo.append(c)
 		c.sem_gente = c.sem_gente + dt if tem == 0 and c.alcancavel and tem_trabalho(c) else 0.0
 
 # Aviso do alto da tela quando um campo está parado por falta de agricultor.

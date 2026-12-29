@@ -320,7 +320,7 @@ func na_lateral(v, n: Node3D) -> Vector3:
 func lenhador_deixa_por_ultimo() -> void:
 	var v = await ilha(6)
 	Pronta.estoque(v).madeira = 0
-	var perto: Node3D = v.mata.criar("arvore", chao(v, plano(Pronta.armazem(v).position) + Vector2(9, 0)), 500.0)
+	var perto: Node3D = v.mata.criar("arvore", chao(v, plano(Pronta.armazem(v).position) + Vector2(9, 0)), 300.0)
 	todos(v, Oficios.LENHADOR)
 	parados(v)
 	var erradas := 0
@@ -370,7 +370,7 @@ func conta_da_madeira() -> void:
 	Pronta.estoque(v).pedra = 0
 	var soma := func() -> Array:
 		var s := {"madeira": v.armazens.total("madeira"), "pedra": v.armazens.total("pedra")}
-		for n in v.rotinas.reservas:
+		for n in v.rotinas.reservas.keys().filter(func(x): return x not in v.mata.mudas): # a muda que o lenhador plantou não veio de lugar nenhum
 			s["pedra" if e_pedra(n) else "madeira"] += v.rotinas.reservas[n]
 		for m in v.rotinas.moradores:
 			if m.carga > 0:
