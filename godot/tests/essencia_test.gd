@@ -320,7 +320,7 @@ func testar_livro() -> void:
 	conferir(v.deus.essencia == 5 and v.deus.conhecimentos == [SABER], "Não cobra duas vezes")
 	conferir(l.linhas.keys() == Essencia.MARCOS.keys() and l.cartoes.keys() == [SABER, "ladrilho", "pedreira", "creche", "popular", "confortavel", "armazem_2", "pedreira_2"], "Só o que existe: os nove marcos, a Casa de Ofícios, o ladrilho, a Pedreira, a creche e as quatro melhorias")
 	l.fechar()
-	conferir(CASA in catalogo.itens() and catalogo.aba_de(CASA) == "Vila" and v.construcao.preco_base(CASA) == Vector2i(14, 8), "Aprendida, entra na aba Vila por 14 e 8")
+	conferir(CASA in catalogo.itens() and catalogo.aba_de(CASA) == "Vila" and v.construcao.preco_base(CASA) == Vector2i(14, 12), "Aprendida, entra na aba Vila por 14 e 12")
 	await fim(v)
 
 # O botão de teste do Livro (Jean, 28 dez): paga tudo que falta, não cumpre marco nenhum e não existe na versão final.

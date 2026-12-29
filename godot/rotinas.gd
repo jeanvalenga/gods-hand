@@ -291,6 +291,74 @@ const CUSTO_GRAMA := 1.6
 # aldeão só corta pelo quintal dos outros quando a rua dá uma volta grande.
 const CUSTO_QUINTAL := 9.0
 var quintais := {}
+# Barranco (Jean, 28 dez: tinha aldeão escalando a parede ao lado do campo). Daqui pra cima, que é onde a grama vira rocha
+# no desenho, ninguém sobe: dá a volta. Não fecha a célula: custa tanto que só passa por ali quem não tem outro caminho,
+# então nada fica sem acesso e quem está num pedaço cercado ainda desce. Entre LADEIRA e BARRANCO passa, mas prefere o plano.
+# Rua é sempre rua.
+const BARRANCO := 40.0
+const LADEIRA := 20.0
+const CUSTO_BARRANCO := 100.0
+const CUSTO_LADEIRA := 2.5
+static var RAMPA_BARRANCO := tan(deg_to_rad(BARRANCO))
+static var RAMPA_LADEIRA := tan(deg_to_rad(LADEIRA))
+# Célula -> quanto custa andar nela, só das inclinadas.
+var ladeiras := {}
+
+func barranco(id: Vector2i) -> bool:
+	return ladeiras.get(id, 0.0) >= CUSTO_BARRANCO and not celulas_rede.has(id)
+
+# O custo do chão fora da rua.
+func custo_do_chao(id: Vector2i) -> float:
+	return maxf(ladeiras.get(id, CUSTO_GRAMA), CUSTO_QUINTAL if quintais.has(id) else CUSTO_GRAMA)
+
+func medir_ladeira(id: Vector2i) -> void:
+	var rampa: float = vila.relevo.rampa_em(id.x, id.y)
+	if rampa <= RAMPA_LADEIRA:
+		ladeiras.erase(id)
+	elif rampa >= RAMPA_BARRANCO:
+		ladeiras[id] = CUSTO_BARRANCO
+	else:
+		ladeiras[id] = CUSTO_GRAMA * lerpf(1.0, CUSTO_LADEIRA, inverse_lerp(LADEIRA, BARRANCO, rad_to_deg(atan(rampa))))
+
+# Parede fina na diagonal da grade: entre duas células de barranco que só se tocam pela quina dava pra passar. A mais
+# inclinada das outras duas fecha a quina.
+func fechar_quinas(area: Rect2i) -> void:
+	var novas := []
+	for x in range(area.position.x, area.end.x):
+		for z in range(area.position.y, area.end.y):
+			var id := Vector2i(x, z)
+			if ladeiras.get(id, 0.0) < CUSTO_BARRANCO:
+				continue
+			for d in [Vector2i(1, 1), Vector2i(-1, 1)]:
+				if ladeiras.get(id + d, 0.0) < CUSTO_BARRANCO:
+					continue
+				var a := id + Vector2i(d.x, 0)
+				var b := id + Vector2i(0, d.y)
+				if ladeiras.get(a, 0.0) < CUSTO_BARRANCO and ladeiras.get(b, 0.0) < CUSTO_BARRANCO:
+					novas.append(a if vila.relevo.rampa_em(a.x, a.y) > vila.relevo.rampa_em(b.x, b.y) else b)
+	for id in novas:
+		ladeiras[id] = CUSTO_BARRANCO
+
+func pesar(id: Vector2i) -> void:
+	if not mapa.is_in_boundsv(id):
+		return
+	emergencia.set_point_weight_scale(id, CUSTO_BARRANCO if ladeiras.get(id, 0.0) >= CUSTO_BARRANCO else 1.0)
+	if not celulas_rede.has(id):
+		mapa.set_point_weight_scale(id, custo_do_chao(id))
+
+# Um prédio aplainou o chão em volta (chao.gd): as células dali são medidas de novo.
+func chao_mudou(area: Rect2) -> void:
+	if mapa.region.size == Vector2i.ZERO:
+		return
+	var onde := Rect2i(Rect2(area.position.floor(), area.size.ceil() + Vector2.ONE)).intersection(mapa.region)
+	for x in range(onde.position.x, onde.end.x):
+		for z in range(onde.position.y, onde.end.y):
+			medir_ladeira(Vector2i(x, z))
+	fechar_quinas(onde.grow(1))
+	for x in range(onde.position.x - 1, onde.end.x + 1):
+		for z in range(onde.position.y - 1, onde.end.y + 1):
+			pesar(Vector2i(x, z))
+
 # Quanto se anda mais depressa em cada chão (construcao.piso_em).
 const RITMO_DO_PISO := {"": 1.0, "praca": 1.25, "terra": 1.2, "ladrilho": 1.4}
 # Rotas por atividade (Jean 20 dez): todo aldeão no campo precisa de motivo para estar lá.
@@ -640,7 +708,7 @@ func livre_para_passeio(q: Vector2) -> bool:
 			var p := celula + Vector2i(dx, dz)
 			if not mapa.is_in_boundsv(p) or mapa.is_point_solid(p):
 				return false
-	if vila.construcao.ligado(q, true) or vila.fixos.any(func(f: Rect2): return f.grow(2.0).has_point(q)):
+	if barranco(celula) or vila.construcao.ligado(q, true) or vila.fixos.any(func(f: Rect2): return f.grow(2.0).has_point(q)):
 		return false
 	# Colado na rua vira ponto da rua (a rota para nela): o ponto de grama fica a mais de 4 m da rede.
 	if conectados.has(perto(q, 0.0, rede, 5)):
@@ -1008,6 +1076,14 @@ func preparar_mapa() -> void:
 	# Pesos >= 1 preservam a estimativa de distância do A*.
 	mapa.fill_weight_scale_region(mapa.region, CUSTO_GRAMA)
 	quintais.clear()
+	ladeiras.clear()
+	for x in range(-150, 151):
+		for z in range(-150, 151):
+			var id := Vector2i(x, z)
+			medir_ladeira(id)
+	fechar_quinas(mapa.region)
+	for id in ladeiras:
+		pesar(id)
 	var c = vila.construcao
 	celulas_praca = c.praca.celulas()
 	for ponto in celulas_praca:
@@ -1188,7 +1264,7 @@ func remover_cobertura(id: Vector2i, via: Dictionary) -> void:
 	if lista.is_empty():
 		vias_da_celula.erase(id)
 	var praca := id in celulas_praca
-	mapa.set_point_weight_scale(id,PESO_DO_PISO.praca if praca else CUSTO_QUINTAL if quintais.has(id) else CUSTO_GRAMA)
+	mapa.set_point_weight_scale(id,PESO_DO_PISO.praca if praca else custo_do_chao(id))
 	if lista.is_empty() and not praca:
 		celulas_rede.erase(id)
 		rede.set_point_solid(id)
@@ -1295,7 +1371,7 @@ func marcar_quintal(id: Vector2i, sim: bool) -> void:
 	else:
 		quintais.erase(id)
 	if not celulas_rede.has(id):
-		mapa.set_point_weight_scale(id, CUSTO_QUINTAL if sim else CUSTO_GRAMA)
+		mapa.set_point_weight_scale(id, custo_do_chao(id))
 
 func bloquear(lote: Rect2) -> void:
 	if mapa.region.size == Vector2i.ZERO:
@@ -1457,6 +1533,10 @@ func reservar(livres: Array[Morador], tarefa: Node3D, alvo: Vector3, estado: Str
 func construtor(m: Morador) -> bool:
 	return m.oficio == Oficios.CONSTRUTOR
 
+# Agricultor e mineiro à toa: levam o material, não erguem nem ocupam vaga de quem ergue.
+func so_carrega(m: Morador) -> bool:
+	return m.oficio in Oficios.SO_CARREGAM
+
 # Metros que faltam pra uma carga estar chegando: por tão pouco o construtor espera na obra, em vez de ir e voltar.
 const CARGA_PERTO := 7.0
 
@@ -1488,11 +1568,16 @@ func erguer_com_o_que_tem(livres: Array[Morador], so: Dictionary) -> void:
 # so: só essa obra (o parado testado pra uma obra sem ninguém não vai completar outra).
 # ajuda (4A): quem chama não é construtor. Leva o material que falta e, numa obra sem construtor, um só
 # trabalha, a 40% (Oficios.RITMO_DO_AJUDANTE). Construtor que chega manda o ajudante embora.
-func convocar_obras(livres: Array[Morador], so := {}, ajuda := false) -> void:
+# levam (28 dez): quem chama só carrega (so_carrega). Até tantos quanto os construtores da ficha, além da equipe.
+func convocar_obras(livres: Array[Morador], so := {}, ajuda := false, levam := false) -> void:
 	var c = vila.construcao
 	var logistica = vila.suprimentos
 	if not ajuda:
 		erguer_com_o_que_tem(livres, so)
+	# O que falta aos prédios mais antigos e ninguém foi buscar ainda: com pouca pedra, o mais novo só leva o que sobra
+	# disso. Sem essa conta, a equipe cheia do primeiro deixava a pedra seguinte cair na reforma de baixo, e todas ficavam
+	# abertas pela metade (Jean, 28 dez).
+	var devido := {madeira = 0, pedra = 0}
 	# Ordem de confirmação. Cada vaga reserva no máximo uma carga real.
 	for obra in c.em_ordem():
 		if livres.is_empty() or orcamento <= 0:
@@ -1500,22 +1585,25 @@ func convocar_obras(livres: Array[Morador], so := {}, ajuda := false) -> void:
 		if (not so.is_empty() and obra != so) or esperando_sair(obra):
 			continue
 		var estrada: bool = obra.tipo == "Estrada"
+		if levam and not estrada and obra.entregue == obra.custo:
+			continue
 		var equipe := moradores.filter(func(m): return m.obra == obra)
 		var limite: int = EQUIPE_ESTRADA if estrada else c.fichas[obra.tipo].construtores
-		if ajuda and estrada:
+		if ajuda and estrada and not levam:
 			limite = 1
-		while (equipe if ajuda else equipe.filter(construtor)).size() < limite and not livres.is_empty() and orcamento > 0:
+		var conta := func(m): return construtor(m) if not ajuda else so_carrega(m) == levam
+		while equipe.filter(conta).size() < limite and not livres.is_empty() and orcamento > 0:
 			var vaga := 0
 			var destino: Vector3
 			var pedido := {}
 			if estrada:
-				var achado := trecho_com_acesso(obra, equipe.map(func(m): return m.trecho), equipe.is_empty())
+				var achado := trecho_pra_levar(obra, equipe) if levam else trecho_com_acesso(obra, equipe.map(func(m): return m.trecho), equipe.is_empty())
 				vaga = achado[0]
 				if vaga < 0:
 					break
 				destino = achado[1]
 				if c.trecho_precisa_material(obra, vaga):
-					pedido = logistica.pedido_estrada(obra,equipe,destino)
+					pedido = logistica.pedido_estrada(obra,equipe,destino,devido)
 					if pedido.is_empty():
 						if equipe.is_empty() and not obra.parada:
 							obra.parada = true
@@ -1532,6 +1620,8 @@ func convocar_obras(livres: Array[Morador], so := {}, ajuda := false) -> void:
 				if obra.entregue != obra.custo:
 					for tipo in logistica.na_ordem(obra,equipe):
 						var falta: int = logistica.falta(obra,tipo,equipe)
+						if falta > 0 and devido[tipo] > 0:
+							falta = mini(falta, vila.armazens.total(tipo, true) - devido[tipo])
 						if falta > 0 and logistica.pode_usar(obra,tipo):
 							pedido = logistica.fonte(destino,tipo,falta)
 							if not pedido.is_empty():
@@ -1539,12 +1629,14 @@ func convocar_obras(livres: Array[Morador], so := {}, ajuda := false) -> void:
 					if pedido.is_empty():
 						# Não há mais o que buscar. O livre ergue sozinho o que o material der; o construtor vai se já
 						# der pra trabalhar ou se a carga chegar mais ou menos junto com ele. Senão fica pra outra obra.
+						if levam:
+							break
 						if c.tem_servico(obra):
-							if ajuda and not equipe.is_empty():
+							if ajuda and equipe.any(func(m): return not so_carrega(m)):
 								break
 						elif ajuda or logistica.proxima_carga(equipe) > mais_perto(livres, destino) + CARGA_PERTO:
 							break
-				elif ajuda and not equipe.is_empty():
+				elif ajuda and equipe.any(func(m): return not so_carrega(m)):
 					break
 			var estado := "canteiro"
 			if not pedido.is_empty():
@@ -1561,6 +1653,39 @@ func convocar_obras(livres: Array[Morador], so := {}, ajuda := false) -> void:
 				escolhido.trecho = vaga
 			else:
 				escolhido.posto = vaga
+		# Prédio parado, sem ninguém nele (sem acesso, ou longe de todos), não segura o material dos outros.
+		if so.is_empty() and not estrada and not equipe.is_empty():
+			for tipo in devido:
+				devido[tipo] += logistica.falta(obra, tipo, equipe)
+
+# A mesma conta de convocar_obras, pra quem emenda um trecho de estrada no outro sem passar pela fila.
+func devido_antes_de(obra: Dictionary) -> Dictionary:
+	var devido := {madeira = 0, pedra = 0}
+	for outra in vila.construcao.em_ordem():
+		if is_same(outra, obra):
+			break
+		if outra.tipo != "Estrada" and outra.entregue != outra.custo:
+			var equipe := moradores.filter(func(m): return m.obra == outra)
+			if not equipe.is_empty():
+				for tipo in devido:
+					devido[tipo] += vila.suprimentos.falta(outra, tipo, equipe)
+	return devido
+
+# O campo chamou e não há agricultor à toa que baste: quem só ia buscar material pra uma obra larga, os mais perto do campo
+# primeiro. Quem já o tem nas costas entrega antes.
+func devolver_ao_campo(a_toa: int) -> void:
+	var faltam: int = vila.campos.faltam - a_toa
+	if faltam <= 0:
+		return
+	var indo := []
+	for m in moradores:
+		if m.oficio == Oficios.AGRICULTOR and not m.frete.is_empty() and not m.frete.retirado and m.estado != "sair":
+			var p := plano(m.corpo.position)
+			indo.append([vila.campos.pedindo.map(func(c): return p.distance_squared_to(c.centro)).min(), m])
+	indo.sort_custom(func(a, b): return a[0] < b[0])
+	for par in indo.slice(0, faltam):
+		par[1].recem = true
+		par[1].esperar()
 
 # Item 5: o carregador parado (sem vaga) vira um frete já retirado dessa obra, com a carga que leva.
 # Vale também pra sobra de estrada (m.madeira) parada (revisão do GPT da Rodada D).
@@ -1663,7 +1788,7 @@ func liberar_parados_para_obras() -> void:
 			continue
 		m.estado = "livre"
 		var teste: Array[Morador] = [m]
-		convocar_obras(teste, obra, not construtor(m))
+		convocar_obras(teste, obra, not construtor(m), so_carrega(m))
 		if m.obra.is_empty():
 			# A obra não aceitou (rota em pausa, material que não existe...): não larga nada.
 			m.estado = "espera"
@@ -1788,6 +1913,7 @@ func distribuir() -> void:
 					m.esperar()
 					m.tempo = PAUSA
 		return
+	devolver_ao_campo(livres.filter(func(m): return m.oficio == Oficios.AGRICULTOR).size())
 	chamar_parados()
 	vila.creches.levar(livres)
 	# 4B: criança não trabalha. Quem está à toa vai brincar perto de casa. 4C: o reprodutor também só passeia.
@@ -1834,7 +1960,12 @@ func distribuir() -> void:
 			(idosos if m.idoso else ajudantes).append(m)
 	vila.campos.socorrer(ajudantes)
 	vila.campos.socorrer(idosos)
-	convocar_obras(ajudantes, {}, true)
+	# Quem só carrega vai primeiro: sobra o livre, que também ergue.
+	var levam: Array[Morador] = ajudantes.filter(so_carrega)
+	var erguem: Array[Morador] = ajudantes.filter(func(m): return not so_carrega(m))
+	convocar_obras(levam, {}, true, true)
+	convocar_obras(erguem, {}, true)
+	ajudantes = levam + erguem
 	# 3ª revisão do GPT: obra que continuou sem equipe (o livre está longe e não alcança) chama um parado.
 	liberar_parados_para_obras()
 	if ajudantes.is_empty() and idosos.is_empty():
@@ -1877,6 +2008,8 @@ func colher_frutas(gente: Array) -> void:
 	for n in vila.mata.maduras():
 		if livres.is_empty() or orcamento <= 0:
 			return
+		if barranco(Vector2i(plano(n.position).round())):
+			continue
 		var m := reservar(livres, n, n.position, "buscar")
 		if m:
 			m.tipo = "fruta"
@@ -1980,6 +2113,9 @@ func fontes_livres(pedra: bool) -> Array[Node3D]:
 		lista.append(n)
 	return lista
 
+# Árvore ou pedra na encosta de rocha só quando não há outra: a subida conta como estes metros a mais.
+const LONGE_NA_ENCOSTA := 200.0
+
 # De cada fonte até o armazém que deve receber a carga: o mais perto dela com vaga, ou o mais perto se nenhum tem.
 func voltas_das_fontes(fontes: Array[Node3D], tipo: String) -> Dictionary:
 	var locais: Array = vila.armazens.locais.keys()
@@ -1991,7 +2127,7 @@ func voltas_das_fontes(fontes: Array[Node3D], tipo: String) -> Dictionary:
 		var menor := INF
 		for q in destinos:
 			menor = minf(menor, p.distance_squared_to(q))
-		voltas[n] = sqrt(menor) if menor < INF else 0.0
+		voltas[n] = (sqrt(menor) if menor < INF else 0.0) + (LONGE_NA_ENCOSTA if barranco(Vector2i(p.round())) else 0.0)
 	return voltas
 
 # A volta até o armazém pesa o dobro da ida: com peso igual, toda árvore no caminho entre a pessoa e o armazém empata,
@@ -2088,14 +2224,22 @@ func cortar_arvores(gente: Array[Morador], maximo: int) -> int:
 func plano(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z)
 
-# Procurar um ponto acessível na borda do destino, nunca no interior do lote.
+# Procurar um ponto acessível na borda do destino, nunca no interior do lote. Barranco só quando não há chão bom a
+# FORA_DO_BARRANCO metros: a árvore no meio da encosta continua com acesso.
+const FORA_DO_BARRANCO := 2
 func perto(p: Vector2, minimo := 0.0, grade: AStarGrid2D = mapa, alcance := 16) -> Vector2i:
+	var no_barranco = null
 	for raio in range(alcance):
+		if no_barranco != null and raio > FORA_DO_BARRANCO:
+			return no_barranco
 		for i in maxi(1, raio * 8):
 			var q := Vector2i((p + Vector2.RIGHT.rotated(TAU*i/maxi(1, raio*8))*raio).round())
 			if grade.is_in_boundsv(q) and not grade.is_point_solid(q) and p.distance_to(q) >= minimo:
-				return q
-	return Vector2i(999,999)
+				if not barranco(q):
+					return q
+				if no_barranco == null:
+					no_barranco = q
+	return no_barranco if no_barranco != null else Vector2i(999,999)
 
 func ir(m: Morador, local: Vector3, estado: String, minimo := 0.0) -> bool:
 	var caminho := calcular_rota(m.corpo.position, local, estado, minimo)
@@ -2340,6 +2484,8 @@ func linha_livre(a: Vector2, b: Vector2, grade: AStarGrid2D = mapa, folga := 0.0
 	var lado := a.direction_to(b).orthogonal() * VAO_DO_ALDEAO
 	if not grade.is_in_boundsv(Vector2i((a + lado).round())) or not grade.is_in_boundsv(Vector2i((b + lado).round())) or not grade.is_in_boundsv(Vector2i((a - lado).round())) or not grade.is_in_boundsv(Vector2i((b - lado).round())):
 		return false
+	# Só corta por barranco quem já está nele ou vai pra ele.
+	var evita := grade != rede and not barranco(Vector2i(a.round())) and not barranco(Vector2i(b.round()))
 	for k in range(1, passos):
 		var s := a.lerp(b, float(k) / passos)
 		if pela_rua:
@@ -2349,6 +2495,8 @@ func linha_livre(a: Vector2, b: Vector2, grade: AStarGrid2D = mapa, folga := 0.0
 			if not vila.construcao.na_praca(s):
 				continue
 		if grade.is_point_solid(Vector2i((s + lado).round())) or grade.is_point_solid(Vector2i((s - lado).round())):
+			return false
+		if evita and (barranco(Vector2i((s + lado).round())) or barranco(Vector2i((s - lado).round()))):
 			return false
 	return true
 
@@ -2781,6 +2929,33 @@ func trecho_com_acesso(obra: Dictionary, ocupados: Array, sem_equipe: bool) -> A
 		c.conferir(obra)
 	return [-1, null]
 
+# Pra quem só carrega: o primeiro trecho sem material que os outros já não vão servir com o que levam: [trecho, posto].
+func trecho_pra_levar(obra: Dictionary, outros: Array) -> Array:
+	var servidos := 0
+	for m in outros:
+		servidos += m.madeira + m.frete.get("qtd", 0)
+	for k in obra.trechos:
+		if not vila.construcao.trecho_precisa_material(obra, k):
+			continue
+		servidos -= 1
+		if servidos >= 0 or outros.any(func(m): return m.trecho == k):
+			continue
+		var posto = posto_de_trecho(obra, k)
+		if posto != null:
+			return [k, posto]
+	return [-1, null]
+
+# Com o material nas costas, segue pro próximo trecho que precisa dele.
+func levar_a_trecho(m: Morador, obra: Dictionary) -> bool:
+	if m.madeira < 1:
+		return false
+	var achado := trecho_pra_levar(obra, moradores.filter(func(outro): return outro != m and outro.obra == obra))
+	if achado[0] < 0 or not ir(m, achado[1], "canteiro"):
+		return false
+	m.obra = obra
+	m.trecho = achado[0]
+	return true
+
 const EQUIPE_ESTRADA = 3
 # Item 18: cada construtor a mais rende menos que o anterior (1º 100%, 2º +80%, 3º +60%, 4º +40%).
 # Números provisórios; os finais saem no balanceamento da Alpha junto com o ritmo (item 16).
@@ -2799,7 +2974,7 @@ func ritmo_da_equipe(obra: Dictionary) -> float:
 				if outro.estado == "construir":
 					if construtor(outro):
 						n += 1
-					elif obra.ajudante == 0:
+					elif obra.ajudante == 0 and not so_carrega(outro):
 						obra.ajudante = outro.get_instance_id()
 		obra.no_posto = n
 		obra.carga_longe = vila.suprimentos.proxima_carga(equipe) > CARGA_PERTO * 1.5
@@ -2812,9 +2987,9 @@ func ritmo_da_equipe(obra: Dictionary) -> float:
 	return obra.ritmo
 
 # Pega o primeiro trecho livre da estrada. Se ele precisa de madeira e o aldeão não tem, passa no armazém antes.
-# 4A: o ajudante sai quando a obra já tem quem construa, ou quando o campo chama o agricultor à toa.
+# 4A: o ajudante sai quando a obra já tem quem construa; quem só carrega, sempre.
 func dispensado(m: Morador, obra: Dictionary) -> bool:
-	if m.idoso or (m.oficio == Oficios.AGRICULTOR and vila.campos.chamando):
+	if m.idoso or so_carrega(m):
 		return true
 	return moradores.any(func(outro): return outro != m and outro.obra == obra and outro.estado == "construir")
 
@@ -2822,18 +2997,20 @@ func pegar_trecho(m: Morador, obra: Dictionary) -> bool:
 	var c = vila.construcao
 	if plano(m.corpo.position).distance_to(plano(obra.alvo)) >= 140:
 		return false
-	# O campo chama: o agricultor à toa larga a estrada no fim do trecho.
-	if m.idoso or (m.oficio == Oficios.AGRICULTOR and vila.campos.chamando):
+	if m.idoso:
 		return false
+	if so_carrega(m):
+		return levar_a_trecho(m, obra)
 	var equipe := moradores.filter(func(outro): return outro != m and outro.obra == obra)
-	if equipe.size() >= EQUIPE_ESTRADA or (not construtor(m) and not equipe.is_empty()):
+	var erguem := equipe.filter(func(outro): return not so_carrega(outro)).size()
+	if erguem >= EQUIPE_ESTRADA or (not construtor(m) and erguem > 0):
 		return false
 	var achado := trecho_com_acesso(obra, equipe.map(func(outro): return outro.trecho), equipe.is_empty())
 	var k: int = achado[0]
 	if k < 0:
 		return false
 	if c.trecho_precisa_material(obra, k) and m.madeira < 1:
-		var pedido: Dictionary = vila.suprimentos.pedido_estrada(obra,equipe,achado[1])
+		var pedido: Dictionary = vila.suprimentos.pedido_estrada(obra,equipe,achado[1],devido_antes_de(obra))
 		if pedido.is_empty():
 			if equipe.is_empty():
 				obra.parada = true
@@ -2874,6 +3051,11 @@ func construir_estrada(m: Morador, dt: float) -> void:
 			m.madeira -= 1
 			mostrar_pacote(m)
 		c.pagar_trecho(obra, k)
+	if so_carrega(m):
+		m.trecho = -1
+		if not levar_a_trecho(m, obra):
+			m.esperar()
+		return
 	Gestos.trabalhar(m, dt, folego(m))
 	if c.trabalhar_trecho(obra, k, dt * folego_na_obra(m) * (1.0 if construtor(m) else Oficios.RITMO_DO_AJUDANTE), m.corpo.position) <= 0.0 and obra.feitos[k] < c.TRABALHO_TRECHO:
 		# Ficou longe do trecho (desvio no caminho): chega mais perto.
@@ -3402,7 +3584,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		if not construtor(m):
 			ritmo = Oficios.RITMO_DO_AJUDANTE
 			# Um só, enquanto houver material ali. Vale também pra quem deixou de ser construtor no meio da obra.
-			if m.obra.no_posto > 0 or m.obra.ajudante != m.get_instance_id() or not servico or (m.oficio == Oficios.AGRICULTOR and vila.campos.chamando):
+			if m.obra.no_posto > 0 or m.obra.ajudante != m.get_instance_id() or not servico or so_carrega(m):
 				m.esperar()
 				return
 		elif not servico:

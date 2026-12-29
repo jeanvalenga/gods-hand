@@ -118,7 +118,7 @@ func testar_templo() -> void:
 	var c = v.construcao
 	var r = v.rotinas
 	conferir(c.catalogo.aba_de("Templo") == "Fé" and "Templo" in c.catalogo.itens() and c.fichas["Templo"].conhecimento == "", "Templo no menu desde o começo, na aba Fé")
-	conferir(c.preco_base("Templo") == Vector2i(20, 12) and c.fichas["Templo"].ato == "", "Custa 20 madeiras e 12 pedras e não mexe no alinhamento")
+	conferir(c.preco_base("Templo") == Vector2i(20, 18) and c.fichas["Templo"].ato == "", "Custa 20 madeiras e 18 pedras e não mexe no alinhamento")
 	var viu := 0
 	for i in 600:
 		passar(v, 0.5, 0.1)

@@ -309,6 +309,11 @@ func reconstruir(mexidos: Dictionary) -> void:
 	dados[Mesh.ARRAY_VERTEX] = vertices
 	dados[Mesh.ARRAY_NORMAL] = normais
 	vila.paisagem.chao_mudou(mexidos)
+	var area := Rect2()
+	for i: int in mexidos:
+		var p := Vector2(vertices[i].x, vertices[i].z)
+		area = area.expand(p) if area.has_area() else Rect2(p, Vector2.ONE * 0.01)
+	vila.rotinas.chao_mudou(area.grow(passo))
 	if blocos.is_empty():
 		return
 	var tocados := {}
@@ -342,6 +347,19 @@ func altura_em(x: float, z: float) -> float:
 		return a + fx * (direita - a) + fz * (frente - a)
 	var d := altura_da_celula(c + 1, l + 1)
 	return d + (1.0 - fx) * (frente - d) + (1.0 - fz) * (direita - d)
+
+# O quanto o chão sobe por metro naquele ponto (a tangente do ângulo): o do triângulo que passa ali. Fora da grade, zero.
+func rampa_em(x: float, z: float) -> float:
+	var fx := (x - inicio) / passo
+	var fz := (z - inicio) / passo
+	var c := floori(fx)
+	var l := floori(fz)
+	if not pronto or c < 0 or l < 0 or c >= lado - 1 or l >= lado - 1:
+		return 0.0
+	var direita := altura_da_celula(c + 1, l)
+	var frente := altura_da_celula(c, l + 1)
+	var canto := altura_da_celula(c, l) if fx - c + fz - l < 1.0 else altura_da_celula(c + 1, l + 1)
+	return Vector2(direita - canto, frente - canto).length() / passo
 
 # O chão da ilha como veio do modelo, sem nenhuma ilha montada: serve pra conferir um save antes de abrir (praca.cabe).
 # Fora da grade, -INF.

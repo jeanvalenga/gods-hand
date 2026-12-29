@@ -104,6 +104,9 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | OBR-31 | Molde na mão: roda gira de 5 em 5°, segurar Q ou E gira liso, toque curto em Q ou E gira 45°. Sem girar, a frente vira pra rua sozinha. Campo também | Auto OK 28/12 (lote_girado_test) | Pedido do Jean de 28/12 |
 | OBR-32 | Prédio girado em qualquer ângulo, perto de templo, casa e rua inclinada → vermelho só quando encosta de verdade (menos de meio metro); toda porta com caminho até a praça; demolir e salvar funcionam igual | Auto OK 28/12 (lote_girado_test, 1.871 tentativas) | Os dois prints do Jean de 28/12 |
 | OBR-33 | Segurar numa casa, creche, armazém, campo verde ou obra → a mão vai fechando e só aquele prédio fica dourado; copiou, o molde sobe dourado pra mão e desce quando ela sai dali. Soltar antes ou arrastar → a mão abre e o dourado some. Clique rápido não pisca. Em prédio único, segurar diz "A vila já tem um…" | Auto OK 28/12 (toque_test); imagem da nuvem OK | Pedido do Jean de 28/12 |
+| OBR-34 | Segurar uma casa popular, confortável ou um armazém nível 2 → o molde já vem com a cara dele, e a dica mostra 17 / 17 e 7 / 36 e 14; nasce pronto numa obra só, e ninguém entra antes. Pelo menu Construir vem o inicial | Auto OK 28/12 (copia_melhorada_test) | Pedido do Jean de 28/12 |
+| OBR-35 | Copiar uma casa em reforma, ou a obra dela → vem o que ela vai ser. Salvar no meio e abrir → continua igual | Auto OK 28/12 (copia_melhorada_test) | |
+| OBR-36 | Várias reformas abertas e pouca pedra → enche uma de cada vez, na ordem em que foram mandadas, também depois de abrir o save | Auto OK 28/12 (carregadores_test) | Visto na foto do Jean de 28/12 |
 
 ## Madeira e corte
 
@@ -186,6 +189,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | ALD-14 | Arremessar um aldeão forte morro acima, contra encosta íngreme, e olhar de lado → no voo não atravessa o morro; deitado, o corpo inclina com a encosta e cabeça, tronco e pés ficam por cima do chão; levanta em pé, em cima da superfície. Repetir com árvore e pedra na mesma encosta → nada entra no chão | Não conferido | P#23 |
 | ALD-21 | Lenhadores passeando longe e o armazém com vaga → vão primeiro nas árvores perto do armazém, não na que está do lado deles; pedra igual | Auto OK 25/12 (armazens_test) | Ver na vila grande |
 | ALD-22 | Vila com mais de 60, trocar o ofício de gente que já trabalhou e afastar a câmera → quem leva carga aparece inteiro, com chapéu, de perto e de longe | Auto OK 28/12 (gestos_test, `chapeu_longe`; imagem na nuvem) | Ver na tela |
+| ALD-23 | Barranco ao lado de um campo ou de uma rua, e a montanha → ninguém sobe pela rocha, dão a volta; pela rua passam; ninguém fica preso em cima | Auto OK 28/12 (barranco_test) | Foto do Jean de 28/12. Ver na vila dele |
 
 ## Gestos dos aldeões (28/12)
 
@@ -590,6 +594,8 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | OFI-23 | Aura do pedreiro (aba Ofícios aberta ou ele na mão) → hexágono cinza, legível na grama e na praça | Imagem da nuvem OK | Conferir na tela |
 | OFI-24 | Partida nova → 12 pedras na ilha, umas perto de cada lado da vila | Auto OK 26/12 (pedra_test) | |
 | OFI-25 | Mural, Casa de Ofícios, dicas e Livro → Mineiro no lugar de Pedreiro; o prédio segue Pedreira | Textos trocados 28/12 | Pedido do Jean |
+| OFI-26 | Trigo crescendo e obra pedindo material → agricultores levam madeira e pedra, sem erguer; trigo maduro → voltam pro campo, e quem já leva entrega antes | Auto OK 28/12 (carregadores_test) | Pedido do Jean de 28/12 |
+| OFI-27 | Pedreira cheia e nenhuma pedra solta → o mineiro que sobra leva material pras obras; apareceu pedra, ele volta a quebrar | Auto OK 28/12 (carregadores_test) | |
 
 ## Idade, sexo e moradia (Fase 4 · 4B, 23/12)
 

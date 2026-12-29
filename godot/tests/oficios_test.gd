@@ -324,7 +324,7 @@ func testar_mural() -> void:
 	var d: Dictionary = p.dados
 	conferir(g.homens + g.mulheres == 13 and d.homens.text == str(g.homens) and d.mulheres.text == str(g.mulheres) and d.criancas.text == "3" and d.idosos.text == "0", "Homens, mulheres e crianças somam a população (%s, %s, %s)" % [d.homens.text, d.mulheres.text, d.criancas.text])
 	conferir(d.populacao.text == "16 / %d" % v.construcao.capacidade() and d.livres.text == str(v.oficios.contar()[""]), "População, vagas e adultos sem ofício (%s, %s)" % [d.populacao.text, d.livres.text])
-	conferir(d.keys() == ["populacao", "homens", "mulheres", "criancas", "idosos", "livres", "casais", "gravidas", "sem_casa", "felicidade", "medo", "alinhamento"], "A aba Vila tem as linhas certas, com felicidade e medo")
+	conferir(d.keys() == ["populacao", "homens", "mulheres", "criancas", "idosos", "livres", "casais", "gravidas", "sem_casa", "sem_lenha", "felicidade", "medo", "alinhamento"], "A aba Vila tem as linhas certas, com felicidade e medo")
 	v.rotinas.sem_teto = 0
 	p.conferir()
 	var some: bool = not d.sem_casa.get_parent().visible
@@ -549,6 +549,7 @@ func testar_lenhador() -> void:
 	todos(v, Oficios.LENHADOR)
 	Pronta.estoque(v).madeira = 100
 	Pronta.estoque(v).pedra = 5
+	v.rotinas.proxima_pedra_rara = 0.0
 	parados(v)
 	conferir(andar(v, 40.0, func(): return v.rotinas.moradores.any(func(m): return m.tipo == "pedra" and m.fonte != null)), "Profissional à toa ajuda como livre")
 	await fim(v)
@@ -706,6 +707,7 @@ func testar_avisos() -> void:
 	v.rotinas.atualizar_painel()
 	conferir(v.campos.aviso_de_gente() == tr("AVISO_SEM_AGRICULTOR") and v.rotinas.aviso.visible and tr("AVISO_SEM_AGRICULTOR") in v.rotinas.aviso.text, "Trigo pronto e ninguém vindo: avisa")
 	parados(v)
+	v.rotinas.moradores[0].trigo = 0 # podia estar trazendo fruta
 	v.oficios.dar(v.rotinas.moradores[0], Oficios.AGRICULTOR)
 	andar(v, 60.0, func(): return v.rotinas.moradores[0].campo != null)
 	v.rotinas.atualizar_painel()
