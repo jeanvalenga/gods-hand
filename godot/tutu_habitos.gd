@@ -3,14 +3,14 @@ extends RefCounted
 # O que o Tutu aprendeu (ideia 34, Jean e GPTÉCO, 29 dez). É do deus: passa de uma ilha pra outra (deus.tutu).
 # Cada ação tem a vontade dela, de 0 a 1. Fazer sobe um pouquinho, carinho sobe bastante, tapa desce. O tapa leva a zero de
 # verdade, e zero é definitivo: ele nunca mais escolhe aquilo.
-# AÇÃO NOVA: uma entrada em ACOES, `pode` e `comecar` dela em tutu.gd e o nome em textos.csv. O sorteio, o ensino, a índole,
+# AÇÃO NOVA: uma entrada em ACOES, o caso dela em tutu.gd (alvo_de e decidir) e os dois textos em textos.csv. O sorteio, o ensino, a índole,
 # o save e o livrinho (ui/livrinho_tutu.gd) entram sozinhos.
 #
-# `lado`: pra que lado a ação puxa a índole. `comeca`: a vontade de nascença. `ajuda`: nunca duas seguidas.
+# `lado`: pra que lado a ação puxa a índole. `comeca`: a vontade de nascença. `ajuda`: nunca duas seguidas. `fez`: a mensagem de depois.
 const ACOES := {
-	"madeira": {lado = 1.0, comeca = 0.50, ajuda = true, nome = "TUTU_ACAO_MADEIRA"},
-	"brincar": {lado = 1.0, comeca = 0.50, nome = "TUTU_ACAO_BRINCAR"},
-	"jogar_gente": {lado = -1.0, comeca = 0.35, nome = "TUTU_ACAO_JOGAR"},
+	"madeira": {lado = 1.0, comeca = 0.50, ajuda = true, nome = "TUTU_ACAO_MADEIRA", fez = "TUTU_FEZ_MADEIRA"},
+	"brincar": {lado = 1.0, comeca = 0.50, nome = "TUTU_ACAO_BRINCAR", fez = "TUTU_FEZ_BRINCAR"},
+	"jogar_gente": {lado = -1.0, comeca = 0.35, nome = "TUTU_ACAO_JOGAR", fez = "TUTU_FEZ_JOGAR_GENTE"},
 }
 # Continuar à toa está sempre no sorteio: senão a ação que sobrasse sairia sempre, por menor que fosse a vontade.
 const A_TOA := 0.30

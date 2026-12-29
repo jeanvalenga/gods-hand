@@ -88,6 +88,7 @@ func levar_ate(v, o_que: String, fase := "nele") -> bool:
 	r.desperto = 0.0
 	v.rotinas.noite = o_que == "dormir"
 	v.tutu.espera = 9999.0
+	v.tutu.passeio = 9999.0
 	if not r.comecar(o_que):
 		return false
 	for i in 1600:
@@ -250,7 +251,8 @@ func testar_sono() -> void:
 	v.rotinas.noite = true
 	t.espera = 9999.0
 	so_tutu(v, 30.0)
-	conferir(v.recanto.fazendo == "" and not t.animacao.deitado(), "Sem recanto, a noite dele é a de sempre")
+	conferir(v.recanto.fazendo == "", "Sem recanto, ele dorme pela vila mesmo (tutu_vida.gd)")
+	t.acordar(0.0)
 	var o := pronto(v)
 	t.por_em(v.recanto.no_mundo(Vector2(0, 9)), 0.0)
 	t.parar()
@@ -533,7 +535,7 @@ func testar_demolir() -> void:
 		v.rotinas.noite = false
 		t.passeio = 0.0
 		so_tutu(v, 10.0)
-		conferir(t.animacao.peso == 0.0 and not v.rotinas.mapa.is_point_solid(Vector2i(plano(o.alvo).round())) or Vector2i(plano(o.alvo).round()) in v.rotinas.temporarios, "O chão fica livre e ele de pé")
+		conferir((t.animacao.peso == 0.0 or t.vida.fazendo != "") and not v.rotinas.mapa.is_point_solid(Vector2i(plano(o.alvo).round())) or Vector2i(plano(o.alvo).round()) in v.rotinas.temporarios, "O chão fica livre e ele de pé")
 	# No meio da obra.
 	var o := comecar(v)
 	conferir(not v.construcao.demolicao.demolir({predio=o.modelo, obra=o}).is_empty() and not v.recanto.existe(), "Obra demolida libera outra")

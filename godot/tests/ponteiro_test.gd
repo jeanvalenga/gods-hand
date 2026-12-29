@@ -80,6 +80,10 @@ func levar(p: Vector2, passos := 40) -> void:
 		v.mao.atualizar(v, v.terreno(), DT)
 
 func em_cima_das_coisas() -> void:
+	v.tutu.acordar(0.0)
+	v.tutu.passeio = 9999.0
+	v.tutu.espera = 9999.0
+	v.tutu.animacao.posar("", true)
 	v.tutu.por_em(v.cidade.praca.lugar(3.2, 14.0), 0.0)
 	var reservas: Array = v.rotinas.reservas.keys()
 	var praca: Vector3 = v.centro_da_praca()
@@ -341,6 +345,10 @@ func testar() -> void:
 	v.atualizar_camera()
 	conferir(quadro(livre), "E fora deles, só a mão")
 	# Câmera baixa, mouse no Tutu: a mão aponta o chão atrás dele.
+	v.tutu.acordar(0.0)
+	v.tutu.passeio = 9999.0
+	v.tutu.espera = 9999.0
+	v.tutu.animacao.posar("", true)
 	v.tutu.por_em(v.cidade.praca.lugar(3.2, 14.0), 0.0)
 	v.alvo = v.tutu.corpo.position
 	v.distancia = 18.0

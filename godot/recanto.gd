@@ -303,6 +303,7 @@ func cuidar(dt: float) -> bool:
 
 func comecar(o_que: String) -> bool:
 	var t = vila.tutu
+	t.vida.largar()
 	var onde: Vector2 = pose_no_mundo(o_que)[0]
 	var ha_rota: bool = t.ir(onde)
 	var chega: Vector2 = t.caminho[-1] if not t.caminho.is_empty() else vila.rotinas.plano(t.corpo.position)

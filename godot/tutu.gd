@@ -634,7 +634,7 @@ func atualizar_painel() -> void:
 	elif vida.brincando():
 		acao = tr("TUTU_BRINCANDO")
 	elif recente > 0 and vila.deus.tutu.ultimo != "":
-		acao = tr("TUTU_FEZ_" + vila.deus.tutu.ultimo.to_upper())
+		acao = tr(vila.deus.tutu.ACOES[vila.deus.tutu.ultimo].fez)
 	estado.visible = not acao.is_empty()
 	cartao.visible = estado.visible and not vila.construcao.catalogo.aberto()
 	estado.text = tr("TUTU_ESTADO") % acao if estado.visible else ""

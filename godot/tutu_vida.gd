@@ -198,7 +198,7 @@ func trabalhando(m) -> bool:
 func chegou() -> bool:
 	var o_que := depois
 	depois = ""
-	if o_que == "" or (o_que == "deitar" and not vila.rotinas.noite and not vila.milagres.chuvas.is_empty()):
+	if o_que == "" or (o_que == "deitar" and (not vila.milagres.chuvas.is_empty() or (vila.rotinas.noite and vila.recanto.predio != null))):
 		return false
 	if o_que != "assistir":
 		comecar(o_que)

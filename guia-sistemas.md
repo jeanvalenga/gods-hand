@@ -586,8 +586,8 @@ Modelo aprovado: **não mudar o modelo**.
 
 ### Hábitos e ensino
 
-- **`tutu_habitos.gd`, em `deus.tutu`:** `ACOES` é a tabela (lado, vontade de nascença, se é ajuda, nome). Por ação, `vontade` (0 a 1), `rumo` da última lição e `feitas`. Carinho sobe 30% do que falta, tapa multiplica por 0,6 e **abaixo de 15% da vontade de nascença vira zero, definitivo**: quatro tapas saindo dela. Cada ato sobe `0,02 × v × (1 − v)`, sem teto.
-- **Ação nova:** uma linha em `ACOES`, o caso dela em `tutu.alvo_de` (nulo = não dá agora) e em `tutu.decidir`, `habitos.comecou(a)` quando começa de verdade, `tutu.terminou(a)` no fim, `TUTU_FEZ_X` e o nome em `textos.csv`. Sorteio, ensino, índole, save e livrinho entram sozinhos.
+- **`tutu_habitos.gd`, em `deus.tutu`:** `ACOES` é a tabela (lado, vontade de nascença, se é ajuda, nome, mensagem de depois). Por ação, `vontade` (0 a 1), `rumo` da última lição e `feitas`. Carinho sobe 30% do que falta, tapa multiplica por 0,6 e **abaixo de 15% da vontade de nascença vira zero, definitivo**: quatro tapas saindo dela. Cada ato sobe `0,02 × v × (1 − v)`, sem teto.
+- **Ação nova:** uma linha em `ACOES`, o caso dela em `tutu.alvo_de` (nulo = não dá agora) e em `tutu.decidir`, `habitos.comecou(a)` quando começa de verdade, `tutu.terminou(a)` no fim, e os dois textos em `textos.csv`. Sorteio, ensino, índole, save e livrinho entram sozinhos.
 - **Sorteio** a cada 50 a 90 s à toa (`tutu.ENTRE_ATOS`): peso é a vontade de cada ação possível, mais `A_TOA`, que está sempre lá. Ação de ajuda nunca sai duas vezes seguidas.
 - **Lição:** `tutu.ato_aberto()` diz qual ato o carinho ou tapa pega: o que ele está fazendo ou o que acabou há até 14 s. **Uma por ato** (`ensinado`). Tapa no meio larga o que ele tem nas patas; fora de um ato não ensina nada.
 - **Índole** (`indole`, −1 a 1): sai do que ele aprendeu e viveu, no máximo 0,05 por minuto. **Nada dela aparece na tela**; a aparência dele vai ler daqui.

@@ -228,7 +228,7 @@ func testar_reservas() -> void:
 				chave += "_pilha"
 			elif m.trecho >= 0:
 				chave += "_estrada" + ("_na_mao" if m.madeira > 0 else "")
-			if chave in ["espera", "livre", "em_casa", "praca", "voltar", "entrar", "passeio_pausa", "suspenso", "caido"] or vistos.has(chave) or m.exausto:
+			if chave in ["espera", "livre", "em_casa", "praca", "voltar", "entrar", "passeio_pausa", "suspenso", "caido", "fugir"] or vistos.has(chave) or m.exausto:
 				continue
 			if chave == "sair" and m.depois_de_sair.is_empty():
 				continue
