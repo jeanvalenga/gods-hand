@@ -581,6 +581,9 @@ static func ler(caminho: String) -> Dictionary:
 			saldos.append(item.quantidade)
 		if c.has("ajuda_tutu") and not load("res://tutu_ajuda.gd").valido(c.ajuda_tutu, c.pilhas, c.obras):
 			return {}
+		# A carga dele é toda dele: ninguém mais pode ter reserva nela.
+		if c.has("ajuda_tutu") and c.ajuda_tutu.pilha >= 0:
+			saldos[c.ajuda_tutu.pilha] = 0
 		if c.has("automatico") and not load("res://automatico.gd").valido(c.automatico):
 			return {}
 		if not familias_validas(c.familias):

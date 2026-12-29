@@ -22,8 +22,6 @@ func executar() -> void:
 func ilha(gente := 6, dados := {}):
 	var v = await super(gente, dados)
 	parar_todos(v)
-	# Quem acabou de ajudar não atende chamado.
-	v.deus.tutu.passado = "madeira"
 	return v
 
 func parar_todos(v) -> void:
@@ -552,6 +550,35 @@ func salvar() -> void:
 			conferir(andar(v, 120.0, func(): return not v.tutu.ajuda.ocupado()) and v.deus.tutu.acoes[a].feitas == 1 and limpo(v), "E termina")
 			if qual != "construir":
 				conferir([soma(v, "madeira"), soma(v, "pedra"), comida(v)] == antes, "Com a conta certa")
+		await fim(v)
+	# Demolir na pausa: ele nem anda, e o save automático grava assim mesmo.
+	for qual in ["construir", "obra", "comida"]:
+		var v = await ilha()
+		aprender(v)
+		var o := {}
+		if qual == "comida":
+			v.lenha.criar(perto_dele(v), 5, false, "trigo", true)
+		else:
+			o = obra(v)
+		passar(v, 26.0)
+		if qual == "construir":
+			o.entregue = o.custo.duplicate()
+		conferir(mandar(v, qual) and andar(v, 60.0, func(): return v.tutu.ajuda.erguendo() or v.tutu.ajuda.levando()), "No meio: " + qual)
+		v.tutu.ensinar(true)
+		var vontade: float = v.deus.tutu.vontade(qual)
+		v = await reabrir(v)
+		andar(v, 60.0, func(): return v.tutu.ajuda.erguendo() or v.tutu.ajuda.levando())
+		conferir(v.tutu.ato_aberto() == "" and is_equal_approx(v.deus.tutu.vontade(qual), vontade), "Reabrir não vale outra lição")
+		if qual == "comida":
+			var s = v.lenha.pilhas[v.tutu.carga]
+			s.quantidade = 0
+			v.lenha.atualizar(v.tutu.carga)
+			await process_frame
+		else:
+			v.construcao.demolicao.demolir({obra = v.construcao.obras.back()})
+		var antes := [soma(v, "madeira"), soma(v, "pedra"), comida(v)]
+		v = await reabrir(v)
+		conferir([soma(v, "madeira"), soma(v, "pedra"), comida(v)] == antes and v.tutu.ajuda.levando() == (qual == "obra"), "Sumiu o destino ou a carga antes de ele andar: o save abre certo")
 		await fim(v)
 	var pilhas := [{tipo = "pedra", quantidade = 6}, {tipo = "madeira", quantidade = 12}, {tipo = "trigo", quantidade = 12}, {tipo = "pedra", quantidade = 7}]
 	var obras := [{tipo = "Casa"}, {tipo = "Estrada"}, {tipo = "Armazém"}]

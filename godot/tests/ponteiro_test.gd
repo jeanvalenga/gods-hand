@@ -83,6 +83,8 @@ func em_cima_das_coisas() -> void:
 	v.tutu.acordar(0.0)
 	v.tutu.passeio = 9999.0
 	v.tutu.espera = 9999.0
+	v.tutu.ajuda.desistir()
+	v.deus.tutu.passado = "madeira" # quem acabou de ajudar não atende chamado
 	v.tutu.animacao.posar("", true)
 	v.tutu.por_em(v.cidade.praca.lugar(3.2, 14.0), 0.0)
 	var reservas: Array = v.rotinas.reservas.keys()
@@ -348,6 +350,8 @@ func testar() -> void:
 	v.tutu.acordar(0.0)
 	v.tutu.passeio = 9999.0
 	v.tutu.espera = 9999.0
+	v.tutu.ajuda.desistir()
+	v.deus.tutu.passado = "madeira" # quem acabou de ajudar não atende chamado
 	v.tutu.animacao.posar("", true)
 	v.tutu.por_em(v.cidade.praca.lugar(3.2, 14.0), 0.0)
 	v.alvo = v.tutu.corpo.position

@@ -39,6 +39,8 @@ func ilha(gente := 6, dados := {}):
 	v.rotinas.preparar_mapa()
 	v.tutu.espera = 9999.0
 	v.tutu.passeio = 9999.0
+	# Quem acabou de ajudar não atende chamado: aqui a obra é só dos aldeões.
+	v.deus.tutu.passado = "madeira"
 	if dados.is_empty():
 		while v.rotinas.moradores.size() < gente:
 			var m = v.rotinas.nascer(v.construcao.casas_em_ordem()[0])

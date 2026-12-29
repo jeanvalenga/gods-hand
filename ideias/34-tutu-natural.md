@@ -1,6 +1,6 @@
 # Como fazer o Tutu parecer um bicho de verdade?
 
-**Aprovado pelo Jean em 29 dez. A rodada 1 está no jogo ([guia](../guia-sistemas.md#tutu), [histórico](../historico.md#tutu-solto-rodada-1-29-dez)).** O que vale é a lista logo abaixo: **onde o resto deste texto disser outra coisa, vale a lista.** Pedido do Jean: "não aguento mais ele andando igual um pateta tacando aldeão de um lado pro outro ou carregando arvore". Ele quer as ações boas **e** as más no Tutu desde o começo, e o ensino mudando quanto cada uma acontece. Quer também ajuda básica, dois modos (livre arbítrio e só ajudando), comer e brincar com aldeão, cocô, milagres e brinquedos desbloqueáveis, construir casa bem mais rápido, e a aparência mudando com o Higgsfield.
+**Aprovado pelo Jean em 29 dez. As rodadas 1 e 2 estão no jogo ([guia](../guia-sistemas.md#tutu), histórico da [1](../historico.md#tutu-solto-rodada-1-29-dez) e da [2](../historico.md#tutu-solto-rodada-2-29-dez)).** O que vale é a lista logo abaixo: **onde o resto deste texto disser outra coisa, vale a lista.** Pedido do Jean: "não aguento mais ele andando igual um pateta tacando aldeão de um lado pro outro ou carregando arvore". Ele quer as ações boas **e** as más no Tutu desde o começo, e o ensino mudando quanto cada uma acontece. Quer também ajuda básica, dois modos (livre arbítrio e só ajudando), comer e brincar com aldeão, cocô, milagres e brinquedos desbloqueáveis, construir casa bem mais rápido, e a aparência mudando com o Higgsfield.
 
 Números marcados com (conta) saíram de conta minha, sem simulação.
 

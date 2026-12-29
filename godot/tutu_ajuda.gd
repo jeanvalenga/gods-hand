@@ -532,7 +532,9 @@ func erguer() -> void:
 	poeira = 0.0
 	vila.tutu.parar()
 	vila.tutu.animacao.posar("construir")
-	vila.deus.tutu.comecou("construir")
+	# Reabrir o save no meio não vale outra lição.
+	if not tarefa.get("retomou", false):
+		vila.deus.tutu.comecou("construir")
 
 # A força dele soma com a de quem já está lá.
 func martelar(dt: float) -> void:
@@ -563,7 +565,8 @@ func dados(pilhas: Dictionary) -> Dictionary:
 	var d := {acao = tarefa.acao, obra = -1, pilha = pilhas.get(vila.tutu.carga, -1) if levando() else -1}
 	if not o.is_empty():
 		d.obra = vila.construcao.historico.find_custom(func(x): return x.modelo == o.modelo)
-	return d
+	# Na pausa ou com o menu dele aberto ele não anda, e a casa demolida ou a carga comida ainda está na tarefa.
+	return {} if (d.obra if erguendo() else d.pilha) < 0 else d
 
 static func valido(d: Variant, pilhas: Array, obras: Array) -> bool:
 	if not d is Dictionary or not d.get("acao") is String or not d.get("obra") is int or not d.get("pilha") is int:
@@ -593,7 +596,7 @@ func restaurar(d: Dictionary, pilhas: Array) -> void:
 		var reforma: Dictionary = vila.construcao.reforma_de(o.modelo)
 		if not reforma.is_empty():
 			o = reforma
-	tarefa = {acao = d.acao, fase = "indo", tipo = "", qtd = 0, fonte = null, obra = o, local = null, resta = IR_NO_MAXIMO}
+	tarefa = {acao = d.acao, fase = "indo", tipo = "", qtd = 0, fonte = null, obra = o, local = null, resta = IR_NO_MAXIMO, retomou = true}
 	if d.pilha >= 0:
 		tarefa.tipo = vila.lenha.pilhas[pilhas[d.pilha]].tipo
 		segurar(pilhas[d.pilha])

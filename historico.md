@@ -2,6 +2,28 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Tutu solto, rodada 2 (29 dez)
+
+Jean, 29 dez: "Começa a rodada 2". A [lista fechada](ideias/34-tutu-natural.md#o-que-ficou-fechado-29-dez) está na ideia 34; as regras, no [guia](guia-sistemas.md#ajuda-e-tutu-construtor).
+
+- **Agora ele também** leva pedra pro armazém, comida pro celeiro e material até a obra, e, com o Tutu construtor (15 no Livro, ramo novo), ergue a casa que já tem tudo. Só pega serviço que a vila esqueceu há 20 s.
+- **Família ajudar:** cinco ações com uma vaga só no sorteio, nunca duas seguidas, e a lição numa vale um quarto nas outras.
+- **Chamado, que não estava na ideia:** só pelo sorteio ele levou material a uma obra uma ou duas vezes em 100 min. Cada serviço esquecido e cada casa pronta pra erguer agora chama ele uma vez, e a vontade decide.
+- **Simulado** (três sementes de 100 min, 2 lenhadores, `tests/tutu_sim.gd`), em atos por dia:
+
+| | Madeira | Pedra | Comida | Obra | Construir | Brincar | Jogar gente | Madeiras |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Rodada 1, sem ensino | 3,2 | | | | | 2,3 | 2,0 | 24 |
+| Sem ensino | 2,6 | 1,3 | 0,2 | 0,9 | | 1,8 | 2,9 | 23 |
+| Ensinado pro bem | 3,5 | 1,3 | 0,1 | 1,1 | | 3,2 | 0,5 | 26 |
+| Com o construtor, seis obras de uma vez | 2,5 | 1,4 | 0 | 0,5 | 0,7 | 2,4 | 2,1 | 19 |
+| O mesmo, ensinado pro bem | 3,1 | 1,0 | 0 | 0,8 | 0,9 | 3,5 | 0,6 | 25 |
+
+- **Não toma o lugar de ninguém:** ele leva uns 5% do material das obras. Vitória no mesmo tempo (86 a 89 min). Nenhuma casa fria com 1 ou 2 lenhadores; sem nenhum, 21% (eram 28%).
+- **Casa:** com o construtor, ele ergue uma a cada cinco ou seis, quase sempre já começada, e o tempo médio da casa cai de 100 pra uns 84 s.
+- **Comida quase nunca sobra** numa vila com agricultor.
+- **Save:** `cidade.ajuda_tutu`, opcional. A revisão à parte achou um 🔴, corrigido e com teste: demolir na pausa a casa que ele erguia gravava um save que não abria. Também saíram a lição repetida ao reabrir e a carga dele aceitando reserva de outro num save mexido.
+
 ## Tutu solto, rodada 1 (29 dez)
 
 Jean, 29 dez: "não aguento mais ele andando igual um pateta tacando aldeão de um lado pro outro ou carregando arvore" e, depois da análise do GPTÉCO, "Entendi, gostei pode seguir assim". A [lista fechada](ideias/34-tutu-natural.md#o-que-ficou-fechado-29-dez) está na ideia 34; as regras, no [guia](guia-sistemas.md#tutu).
