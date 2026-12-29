@@ -395,6 +395,7 @@ var fe_texto := Label.new()
 # A fé e, ao lado, a Essência, que abre o Livro da Criação (ui/livro.gd).
 var linha_do_deus := HBoxContainer.new()
 # O número do alinhamento, no fim da barra.
+var linha_do_alinhamento: HBoxContainer
 var alinhamento_texto := Label.new()
 var barra_alinhamento := ProgressBar.new()
 
@@ -3748,7 +3749,9 @@ func montar_deus() -> void:
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 10)
 	linha.alignment = BoxContainer.ALIGNMENT_CENTER
-	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Só pra dica: o clique passa pro mundo.
+	linha.mouse_filter = Control.MOUSE_FILTER_PASS
+	linha_do_alinhamento = linha
 	coluna.add_child(linha)
 	for texto in ["CRUEL", "BONDOSO"]:
 		var nome := Label.new()
@@ -3840,3 +3843,4 @@ func atualizar_painel() -> void:
 	fe_texto.text = tr("PAINEL_DEUS") % [floori(fe), roundi(limite_de_fe()), em_oracao]
 	alinhamento_texto.text = vila.deus.texto_alinhamento()
 	barra_alinhamento.value = vila.deus.porcento()
+	linha_do_alinhamento.tooltip_text = tr(vila.deus.como_vive(vila.animo.felicidade(), vila.animo.medo))

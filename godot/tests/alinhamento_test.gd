@@ -295,6 +295,19 @@ func viver() -> void:
 		vida = d.viver(vida, 66.0, 1.0, 0.1)
 	conferir(d.alinhamento == roundi(vida) and vida > 10.0 and vida < 14.0, "Aos pedacinhos, nada se perde no arredondamento (%.1f)" % vida)
 
+	# GPTÉCO, 29 dez: barra no fim não acumula o que ela não andou.
+	for lado in [1, -1]:
+		var e = Deus.new()
+		e.alinhamento = lado * (Deus.TETO - 300)
+		var v := 0.0
+		for i in 3600 * 2:
+			v = e.viver(v, 90.0 if lado > 0 else 20.0, 0.0 if lado > 0 else 100.0, 1.0)
+		conferir(e.alinhamento == lado * Deus.TETO and v == lado * 300.0, "Barra no fim: a ilha só conta o que andou (%d)" % roundi(v))
+		for i in 3600 * 5:
+			v = e.viver(v, 20.0 if lado > 0 else 90.0, 100.0 if lado > 0 else 0.0, 1.0)
+		conferir(e.alinhamento == lado * (Deus.TETO - 300 - 2500), "Mudou de lado: só devolve o que a barra tinha recebido")
+	conferir([Deus.como_vive(80, 0), Deus.como_vive(80, 90), Deus.como_vive(80, 20), Deus.como_vive(62, 0), Deus.como_vive(62, 1), Deus.como_vive(30, 60)] == ["VIDA_FELIZ", "VIDA_COM_MEDO", "VIDA_FELIZ", "VIDA_NEUTRA", "VIDA_NEUTRA", "VIDA_COM_MEDO"], "A frase é a do lado que puxa mais")
+
 # Só os dois primeiros de pé contam, com o jogo de verdade; demolir e refazer não rende.
 func predios() -> void:
 	var caminho := "user://alinhamento-predios-%d.save" % Time.get_ticks_usec()
@@ -329,6 +342,14 @@ func predios() -> void:
 	for i in 30:
 		v.animo.atualizar(1.0)
 	conferir(v.deus.alinhamento > 60 and v.deus.alinhamento == roundi(v.cidade.vida), "A vila feliz do jogo puxa a barra (%s)" % v.deus.texto_alinhamento())
+	var frases := []
+	for humor_ in [[90.0, 0.0], [90.0, 90.0], [62.0, 0.0]]:
+		v.animo.bem = humor_[0]
+		v.animo.medo = humor_[1]
+		v.rotinas.atualizar_painel()
+		frases.append(v.rotinas.linha_do_alinhamento.tooltip_text)
+	conferir(frases == ["A vila vive feliz", "A vila vive com medo", "A vila não puxa pra nenhum lado"], "Dica da barra: %s" % [frases])
+	conferir(v.rotinas.linha_do_alinhamento.mouse_filter == Control.MOUSE_FILTER_PASS, "A dica não segura o clique")
 	var antes: Array = [v.cidade.vida, v.deus.alinhamento]
 	j.salvar()
 	j.free()

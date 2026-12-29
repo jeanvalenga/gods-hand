@@ -298,6 +298,9 @@ MURAL_SEM_CASA,Sem casa
 MURAL_SEM_LENHA,Casas no frio
 MURAL_DICA_SEM_LENHA,"Ficaram sem lenha na última noite. Cada casa com gente gasta 2 madeiras do armazém ao entardecer; sem ela, quem mora ali dorme mal."
 MURAL_ALINHAMENTO,Alinhamento
+VIDA_FELIZ,A vila vive feliz
+VIDA_COM_MEDO,A vila vive com medo
+VIDA_NEUTRA,A vila não puxa pra nenhum lado
 OFICIOS_FECHAR,Fechar (Esc)
 OFICIOS_DICA,"Pra dar ou trocar um ofício, pegue o aldeão e solte no campo, numa árvore, na obra, numa pedra ou em cima de outro adulto."
 OFICIOS_SEM_LIVRE,"Ninguém livre agora."

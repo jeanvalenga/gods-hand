@@ -133,7 +133,7 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 - [ ] **Lume e Brasa fora da tela, marcos no Livro** (29 dez, pelo Claude, na main com o ok do Jean; revisado até ec84e85, falta o Jean jogar ESS-24 a 27). A Casa de Ofícios foi pra 60 e sai aos 19 min. Em aberto: os valores do alinhamento, na simulação conjunta. [Números](historico.md#lume-e-brasa-fora-da-tela-29-dez).
 - [ ] **Flâmula da obra prioritária** · Falta Jean conferir OBR-38 na bateria.
 - [ ] **Felicidade gradual e ajuda do deus** · Falta Jean conferir ANI-16 na bateria.
-- [ ] **Alinhamento pelo jeito que a vila vive, e quem trabalha não reza** (29 dez, pelo Claude, save revisado à parte, na main com o ok do Jean) · Falta o GPTÉCO revisar e o Jean jogar ALI-07, ALI-13 a 15, FE-03 e FE-06. [Ideia 32](ideias/32-alinhamento-e-rezador.md).
+- [ ] **Alinhamento pelo jeito que a vila vive, e quem trabalha não reza** (29 dez, pelo Claude, save revisado à parte, na main com o ok do Jean) · GPTÉCO aprovou até 181237a, sem 🔴. Falta o Jean jogar ALI-07, ALI-13 a 16, FE-03 e FE-06. [Ideia 32](ideias/32-alinhamento-e-rezador.md).
 - [ ] **Vizinhança e oração no templo** · Falta Jean conferir VIZ-01 na bateria.
 - [ ] **Carinhas nas casas** · Falta Jean conferir VIZ-02 na bateria.
 - [ ] **Automático pela necessidade e bandeira de prioridade** (28 dez, pelo Claude, na main com o ok do Jean; revisado até ec84e85, falta o Jean jogar ESS-13 a 15, 22, 23 e OBR-37). A Casa de Ofícios decide sozinha, sem porcentagem; clique curto na obra põe ela na frente; o freio do reprodutor olha o que cabe nos celeiros. O desenho da bandeira é do GPTÉCO. [Regras](planejamento.md#automático-pela-necessidade-28-dez).
@@ -309,6 +309,7 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 ### Bugs raros (resolver no balanceamento)
 
 - [ ] 🟡 Ponteiro atrás da casa com câmera baixa. Em uma rodada de ponteiro_test houve 1 ocultação indevida em 6 posições. A repetição passou. Em outra rodada falhou atrás do Tutu e passou na repetição isolada. Conferir no PC.
+- [ ] 🟡 **Terceiro santuário ou totem não assume a vaga** (GPTÉCO, revisão da 181237a, `construcao.gd:3105`): com três de pé, demolir um dos dois que contam não promove o terceiro; reconstruir recupera. Não acumula. Falta também um teste automático de demolir e refazer depois de recarregar o save.
 
 - [ ] Lenha e bandeira (revisão de ec84e85). A prioridade é recalculada na distribuição a cada 0,25 s. Trocar a bandeira imediatamente antes do entardecer pode proteger o saldo anterior por uma noite. A reserva dos fretes já assumidos continua protegida. Caso de fronteira identificado na leitura, sem reprodução em partida.
 

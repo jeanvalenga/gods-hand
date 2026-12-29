@@ -11,6 +11,7 @@ Jean, 29 dez: "Pôr as duas". Contas, alternativas e tabelas na [ideia 32](ideia
 - **Dentro do jogo,** três sementes por perfil, 60 min por ilha: bom +34 / +67 / +100, mau −38 / −76 / −100, neutro +3 / +6 / +12. Igual à conta da proposta.
 - **Reza:** `rotinas.reza(m)`. O primeiro milagre continua aos 2,5 min; depois do templo, um a cada 3 min em vez de 1,5. Vitória no mesmo tempo.
 - **Save:** `cidade.vida`, opcional e conferido na abertura. Revisão à parte sem achado.
+- **Revisão do GPTÉCO:** aprovado até 181237a, sem 🔴. Corrigido no mesmo dia, com o ok do Jean: com a barra no fim, `cidade.vida` só conta o que ela andou. A barra ganhou uma dica dizendo se a vila vive feliz ou com medo. O mal ficou em 0,5% por minuto (ele testaria 0,45) e os milagres como estão.
 
 ## Alinhamento e simulação conjunta
 

@@ -98,12 +98,24 @@ const TETO_DO_VIVER := 2500.0
 # Santuários e totens de pé que contam no alinhamento e na ajuda, de cada tipo: empilhar enchia a barra na primeira ilha.
 const PREDIOS_QUE_CONTAM := 2
 
-# `ja`: o que a cidade já deu (cidade.vida). Devolve o novo; o alinhamento anda o mesmo tanto.
-func viver(ja: float, felicidade: float, medo: float, dt: float) -> float:
+# Pra que lado a vila puxa agora, e com que força, por minuto.
+static func puxao(felicidade: float, medo: float) -> float:
 	var bem := VIVER_BEM * clampf(inverse_lerp(FELIZ_DESDE, FELIZ_CHEIO, felicidade), 0.0, 1.0) * maxf(0.0, 1.0 - medo / MEDO_CALA)
-	var novo := clampf(ja + (bem - VIVER_COM_MEDO * medo / 100.0) * dt / 60.0, -TETO_DO_VIVER, TETO_DO_VIVER)
-	mudar(roundi(novo) - roundi(ja))
-	return novo
+	return bem - VIVER_COM_MEDO * medo / 100.0
+
+# `ja`: o que a cidade já deu (cidade.vida). Devolve o novo; o alinhamento anda o mesmo tanto. Com a barra no fim, só
+# conta o que ela andou: senão a vila tirava depois pontos que nunca deu.
+func viver(ja: float, felicidade: float, medo: float, dt: float) -> float:
+	var novo := clampf(ja + puxao(felicidade, medo) * dt / 60.0, -TETO_DO_VIVER, TETO_DO_VIVER)
+	var falta := roundi(novo) - roundi(ja)
+	var andou := mudar(falta)
+	return novo if andou == falta else float(roundi(ja) + andou)
+
+# A frase da barra (chave de textos.csv). Sem número, teto nem trava: isso o jogador não vê.
+const QUASE_NADA := 1.0
+static func como_vive(felicidade: float, medo: float) -> String:
+	var p := puxao(felicidade, medo)
+	return "VIDA_FELIZ" if p >= QUASE_NADA else "VIDA_COM_MEDO" if p <= -QUASE_NADA else "VIDA_NEUTRA"
 
 # Prédio demolido leva embora exatamente o que deu.
 func desfazer(valor: int) -> void:
