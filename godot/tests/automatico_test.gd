@@ -189,6 +189,14 @@ func sobra() -> void:
 	ocupado.carga = 0
 	conferencias(v, 2)
 	conferir(v.oficios.contar().lenhador == 1, "Sobra um")
+	# Agricultor sem campo que está levando material pra uma obra não é sobra.
+	var o := obra(v, "Casa")
+	dar_a(v, Oficios.AGRICULTOR, 10)
+	var levando = v.rotinas.moradores.filter(func(m): return m.oficio == Oficios.AGRICULTOR)[0]
+	levando.obra = o
+	conferencias(v, a.CONFIRMA_CAMPO + 10)
+	conferir(levando.oficio == Oficios.AGRICULTOR and v.oficios.contar().agricultor < 10, "Quem leva material pra obra fica até voltar (%d)" % v.oficios.contar().agricultor)
+	levando.obra = {}
 	await fim(v)
 
 func da_mao() -> void:

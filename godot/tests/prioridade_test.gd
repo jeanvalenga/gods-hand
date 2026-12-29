@@ -6,7 +6,7 @@ extends "res://tests/construtores_test.gd"
 func executar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
 	Pronta.com_ruas = true
-	for caso in ["clique", "clique_na_estrada", "primeiro", "entrega", "reforma_na_frente", "estrada", "acaba", "sem_caminho", "guardar_no_save", "armazem"]:
+	for caso in ["clique", "clique_na_estrada", "primeiro", "carregadores", "entrega", "reforma_na_frente", "estrada", "acaba", "sem_caminho", "guardar_no_save", "armazem"]:
 		if pedidos.is_empty() or caso in pedidos:
 			seed(31)
 			await call(caso)
@@ -140,6 +140,20 @@ func primeiro() -> void:
 		conferir(frente.entregue.madeira == frente.custo.madeira and outra.entregue.madeira == 0, "%s: a %s recebe tudo (%d e %d)" % ["Com bandeira" if com else "Sem", "segunda" if com else "primeira", a.entregue.madeira, b.entregue.madeira])
 		await fim(v)
 
+# Vale também pra quem só carrega: sem construtor nenhum, agricultor e mineiro levam primeiro pra da bandeira.
+func carregadores() -> void:
+	for oficio in ["agricultor", "pedreiro"]:
+		var v = await ilha(8)
+		for m in v.rotinas.moradores:
+			v.oficios.dar(m, oficio)
+		var a := por(v, "Casa")
+		var b := por(v, "Casa")
+		deixar(v, a.custo.madeira, 0)
+		v.construcao.priorizar(b)
+		andar(v, 100.0)
+		conferir(b.entregue.madeira == b.custo.madeira and a.entregue.madeira == 0, "%s levando: a segunda recebe tudo (%d e %d)" % [oficio, a.entregue.madeira, b.entregue.madeira])
+		await fim(v)
+
 # Quem já leva material pra outra obra entrega lá.
 func entrega() -> void:
 	var v = await ilha(6)
@@ -234,8 +248,7 @@ func sem_caminho() -> void:
 	var r = v.rotinas
 	conferir(r.posto_acessivel(r.plano(r.posto_de_obra(a, 0))) and not r.posto_acessivel(r.plano(r.posto_de_obra(b, 0))), "Só a da bandeira ficou sem caminho (%.0f m entre elas)" % a.alvo.distance_to(b.alvo))
 	andar(v, 120.0)
-	var nas_outras: int = v.construcao.obras.reduce(func(t, o): return t + (0 if is_same(o, b) else o.entregue.madeira), 0)
-	conferir(nas_outras == a.custo.madeira and b.entregue.madeira == 0, "As outras recebem (%d de %d)" % [nas_outras, a.custo.madeira])
+	conferir(a not in v.construcao.obras and b.entregue.madeira == 0, "A outra recebe e fica pronta")
 	await fim(v)
 
 func guardar_no_save() -> void:
