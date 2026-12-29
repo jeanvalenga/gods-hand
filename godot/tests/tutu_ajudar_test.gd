@@ -9,7 +9,7 @@ const Brinquedo = preload("res://brinquedo.gd")
 
 func executar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["numeros", "modo", "troca", "larga", "birra", "birra_e_save", "festa", "cartao", "joga", "joga_madeira", "joga_e_some", "joga_e_save", "brinquedos_no_livro", "jeitos", "longe", "partida"]:
+	for caso in ["numeros", "modo", "troca", "larga", "larga_arvore", "birra", "birra_e_save", "festa", "cartao", "joga", "joga_madeira", "joga_e_some", "joga_e_save", "brinquedos_no_livro", "jeitos", "longe", "partida"]:
 		if pedidos.is_empty() or caso in pedidos:
 			seed(47)
 			print("--- ", caso)
@@ -287,6 +287,30 @@ func larga() -> void:
 			conferir(false, "Vez %d: sumiu pedra ou ficou reserva %s %s" % [i, tudo(v), limpo(v)])
 	conferir(vezes > 20 and largou >= vezes * 0.12 and largou <= vezes * 0.55, "Irritado, larga uma parte (%d de %d), e nada some" % [largou, vezes])
 	await fim(v)
+
+# Com a física de verdade: a árvore cai ao lado dele, e ele não come a madeira da vila.
+func larga_arvore() -> void:
+	for coletor in [false, true]:
+		var v = await ilha()
+		var t = v.tutu
+		if coletor:
+			v.deus.conhecimentos.append(Coletor.SABER)
+		Pronta.guardar(v, 0, 0)
+		v.deus.tutu.alegria = 29.0
+		v.deus.tutu.ajudando = true
+		arvore(v, 9, 20.0)
+		var total := tudo(v)
+		conferir(mandar(v, "madeira") or is_instance_valid(t.arvore), "Vai atrás da árvore")
+		conferir(andar(v, 60.0, func(): return leva(v)), "Leva")
+		var n: Node3D = t.carga
+		t.humor.largar_servico()
+		for i in 600:
+			await physics_frame
+			v._physics_process(1.0 / 60)
+			if n not in v.voos:
+				break
+		conferir(is_instance_valid(n) and n not in v.voos and tudo(v) == total and v.rotinas.plano(n.position).distance_to(v.rotinas.plano(t.corpo.position)) < 8.0, "Largou do lado dele, e a madeira continua lá %s, era %s" % [tudo(v), total])
+		await fim(v)
 
 func birra() -> void:
 	for qual in ["nada", "pedra", "madeira", "ceifa", "construir", "mirando"]:
@@ -595,9 +619,11 @@ func joga_e_save() -> void:
 			pilha(v, "trigo" if acao == "comida" else "pedra", 12 if acao == "comida" else 6, 22.0)
 			passar(v, 23.0)
 		var total := tudo(v)
+		var fim_dela := Vector3.ZERO
 		mandar(v, acao)
 		conferir(andar(v, 60.0, func(): return t.coletor.armando > 0.2 if qual == "mirando" else voando(v)), qual + ": no meio")
 		if qual == "sem_lugar":
+			fim_dela = t.coletor.no_ar.values()[0].para
 			derrubar(v, t.coletor.no_ar.values()[0].local)
 			total = tudo(v)
 		elif qual != "mirando":
@@ -607,6 +633,8 @@ func joga_e_save() -> void:
 		if voando(v):
 			var d: Dictionary = v.tutu.coletor.no_ar.values()[0]
 			conferir(v.tutu.coletor.saldo_em(d.local, v.tutu.coletor.tipo_de(d.no)).a_caminho == v.tutu.coletor.quanto(d.no), "Com a vaga guardada")
+		if qual == "sem_lugar":
+			conferir(v.voos.size() == 1 and v.voos.keys()[0].position.is_equal_approx(fim_dela), "Sem destino, cai onde ia chegar")
 		if qual == "mirando":
 			conferir(andar(v, 20.0, func(): return voando(v)), "Mira de novo e joga")
 		passar(v, 8.0)

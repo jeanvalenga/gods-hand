@@ -148,20 +148,21 @@ func dados(n: Node3D) -> Dictionary:
 	if not voando(n):
 		return {}
 	var d: Dictionary = no_ar[n.get_instance_id()]
-	# O destino demolido: ao abrir, ela só cai.
-	return {local = d.local.position, de = d.de, para = d.para, t = d.t, dura = d.dura} if de_pe(d.local) else {}
+	# O destino demolido: ao abrir, ela cai lá mesmo.
+	return {local = d.local.position if de_pe(d.local) else d.para, de = d.de, para = d.para, t = d.t, dura = d.dura}
 
 static func valido(d: Variant) -> bool:
 	if not d is Dictionary or not ["local", "de", "para"].all(func(c): return d.get(c) is Vector3 and d[c].is_finite()):
 		return false
 	return ["t", "dura"].all(func(c): return d.get(c) is float and is_finite(d[c]) and d[c] >= 0.0) and d.dura > 0.0 and d.dura < 20.0 and d.t <= d.dura
 
-# A carga já foi posta no ar pelo save. Sem o destino de pé ou sem vaga, ela só cai.
+# A carga já foi posta no ar pelo save. Sem o destino de pé ou sem vaga, ela cai onde ia chegar, e não no mar do caminho.
 func restaurar(n: Node3D, d: Dictionary) -> void:
 	var tipo := tipo_de(n)
 	var p := Vector2(d.local.x, d.local.z)
 	var local: Node3D = vila.celeiros.proximo(p, 0.1) if tipo == "trigo" else vila.armazens.proximo(p, 0.1)
 	if local == null or saldo_em(local, tipo).vagas() < quanto(n):
+		n.position = d.para
 		cair(n)
 		return
 	var id := n.get_instance_id()

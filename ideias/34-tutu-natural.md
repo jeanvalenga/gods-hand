@@ -1,6 +1,6 @@
 # Como fazer o Tutu parecer um bicho de verdade?
 
-**Aprovado pelo Jean em 29 dez. As rodadas 1 e 2 estão no jogo ([guia](../guia-sistemas.md#tutu), histórico da [1](../historico.md#tutu-solto-rodada-1-29-dez) e da [2](../historico.md#tutu-solto-rodada-2-29-dez)).** O que vale é a lista logo abaixo: **onde o resto deste texto disser outra coisa, vale a lista.** Pedido do Jean: "não aguento mais ele andando igual um pateta tacando aldeão de um lado pro outro ou carregando arvore". Ele quer as ações boas **e** as más no Tutu desde o começo, e o ensino mudando quanto cada uma acontece. Quer também ajuda básica, dois modos (livre arbítrio e só ajudando), comer e brincar com aldeão, cocô, milagres e brinquedos desbloqueáveis, construir casa bem mais rápido, e a aparência mudando com o Higgsfield.
+**Aprovado pelo Jean em 29 dez. As rodadas 1 a 3 estão no jogo ([guia](../guia-sistemas.md#tutu), histórico da [1](../historico.md#tutu-solto-rodada-1-29-dez), da [2](../historico.md#tutu-solto-rodada-2-29-dez) e da [3](../historico.md#tutu-solto-rodada-3-29-dez)).** O que vale é a lista logo abaixo: **onde o resto deste texto disser outra coisa, vale a lista.** Pedido do Jean: "não aguento mais ele andando igual um pateta tacando aldeão de um lado pro outro ou carregando arvore". Ele quer as ações boas **e** as más no Tutu desde o começo, e o ensino mudando quanto cada uma acontece. Quer também ajuda básica, dois modos (livre arbítrio e só ajudando), comer e brincar com aldeão, cocô, milagres e brinquedos desbloqueáveis, construir casa bem mais rápido, e a aparência mudando com o Higgsfield.
 
 Números marcados com (conta) saíram de conta minha, sem simulação.
 
@@ -195,7 +195,7 @@ Conhecimento **Construtor avançado** (nome do Jean, 29 dez; no código, `tutu_c
 
 Os três modelos já existem (`brinquedo.gd`). **O Livro substitui a loja:** 5 de Essência cada, ramo novo "Tutu", e o cartão pede o Recanto pronto. Todos dão alegria; nenhum puxa pro bem ou pro mal, pra ninguém ter o "certo".
 
-**A Essência dá?** Uma ilha paga 120. O Livro de hoje custa 195 inteiro. O ramo do Tutu soma 50 (construtor 15, chuva 10, fogo 10, brinquedos 15) e vai a 245: umas duas ilhas pra ter tudo, e cada um escolhe por onde começa. Os marcos não mudam.
+**A Essência dá?** Uma ilha paga 120. O Livro de hoje custa 195 inteiro. O ramo do Tutu soma 50 (construtor 15, chuva 10, fogo 10, brinquedos 15) e vai a 245: umas duas ilhas pra ter tudo, e cada um escolhe por onde começa. Os marcos não mudam. Com o Coletor avançado (15), que veio depois, são 260.
 
 No código: `CONHECIMENTOS` ganha o tipo habilidade, sem prédio, e `recanto.tem` passa a sair dos conhecimentos. Antes de pôr o arranhador, conferir se não tem ninguém no lugar (🟡 antigo do GPTÉCO).
 
@@ -214,12 +214,18 @@ O custo é estimativa: cada rodada mede com o `desempenho_cpu.gd`. A rodada 1 si
 
 ### Coletor avançado, rodada 3 (aprovado em 29 dez)
 
-Ideia do Jean, aprovada por ele. Ainda não está no jogo.
+Ideia do Jean, aprovada por ele. No jogo desde 29 dez.
 
 - Conhecimento no Livro, ramo do Tutu, **15 de Essência**.
 - Em vez de carregar, ele **joga** madeira, pedra e comida no armazém ou no celeiro, de até uns 60 m. Mais longe que isso, primeiro anda até perto.
 - **Nunca erra e não acerta ninguém.** Só joga com a vaga já guardada no destino.
 - Material pra obra continua indo a pé.
+
+### Ideias pra depois
+
+- **Buscar o que a mão joga** (era da rodada 3): ficou de fora por mexer no mesmo estado da carga, da vítima e do brinquedo. Vale uma rodada pequena só dela.
+- **Vida e luta** (Jean, 29 dez): "Logo temos que adicionar uma barra de vida a ele, pois quando tiver inimigos vamos ter que ensinar a ele a lutar". Proposta do Claude, **não aprovada**: a barra só aparece com ele ferido ou lutando; lutar é mais uma ação do livrinho, ensinada com carinho e tapa; no zero ele não morre, corre pro Recanto e se recupera lá.
+- **Ficar musculoso** (Jean, 29 dez, como no Black & White): com o tempo ele vai ficando forte, e às vezes pega uma árvore e faz bíceps com ela. Só quando houver a arte final. Proposta do Claude, **não aprovada**: a força cresce carregando, construindo e fazendo bíceps, e a vida à toa amolece; pode valer mais carga e golpe mais forte. Pede à arte um corpo normal e um musculoso, com o mesmo esqueleto e a mesma malha, pro jogo misturar os dois.
 
 ## 10. O que o Jean decidiu (29 dez)
 

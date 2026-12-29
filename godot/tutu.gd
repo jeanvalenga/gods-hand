@@ -329,6 +329,7 @@ func tem_lugar(qtd := 1) -> bool:
 # conseguiu entregar, fica um tempo sem buscar madeira.
 func largar_tronco() -> void:
 	vila.voos[carga] = Vector3.ZERO
+	carga.set_meta("do_tutu", true)
 	carga = null
 	sem_buscar = PAUSA_SEM_ENTREGA
 	parar()

@@ -47,6 +47,8 @@ func nova():
 	v.som.button_pressed = true
 	v.rotinas.preparar_mapa()
 	v.mata.frutas.clear() # Sem frutas: aqui a comida e quem trabalha são só os do teste.
+	for acao in ["pedra", "comida", "obra", "construir"]:
+		v.deus.tutu.acoes[acao].vontade = 0.0 # Nem o Tutu.
 	return v
 
 func fechar() -> void:

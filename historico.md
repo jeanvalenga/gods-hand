@@ -2,6 +2,28 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Tutu solto, rodada 3 (29 dez)
+
+Livre ou só ajudando, brinquedos no Livro e Coletor avançado, como fechado na [ideia 34](ideias/34-tutu-natural.md#o-que-ficou-fechado-29-dez). As regras, no [guia](guia-sistemas.md#só-ajudar-alegria-e-birra). Antes, num commit só dela, a correção de três achados do GPTÉCO na rodada 2 e na colheita. O quarto (salvar zera a pausa de 240 s entre ceifas) foi recusado.
+
+**Simulado** (`tests/tutu_sim.gd`, partidas de 80 min com o jogador automático; "só ajudando" é religado sempre que ele aceita, o que quase ninguém faz):
+
+| Parte da vila feita por ele | Madeira | Pedra | Material de obra | Construção | Até a birra |
+|---|---:|---:|---:|---:|---:|
+| Livre (3 sementes) | 7% | 8% | 6% | 0% | não faz |
+| Só ajudando (3) | 16% | 13% | 13% | 0% | 23 min, depois 17 |
+| Com Coletor (2) | 21% | 13% | 16% | 0% | 23 e 19 min |
+| Com Construtor (2) | 15% | 12% | 12% | 7% | 22 e 18 min |
+| Com os dois (3) | 23% | 11% | 13% | 8% | 23 e 19 min |
+| Com os dois, solto quando irrita (2) | 27% | 15% | 14% | 10% | não faz; 16 min por vez |
+
+- Comida: 12% livre e 14% só ajudando, porque a pausa entre ceifas é a mesma. Com o Coletor o simulador perde parte da conta; o número de ceifas é igual.
+- **Vitória entre 46 e 58 min em todos**, livre ou não. É empurrão, não substitui ninguém: nada foi ajustado.
+- **O brinquedo saía da boca nas curvas**, e a origem do novelo fica fora do meio dele: agora é preso pelo meio, depois de o corpo andar.
+- **Revisão separada do save, dois achados corrigidos:** irritado, ele largava a árvore ao lado e a comia, com a madeira da vila; e uma carga no ar com o destino demolido caía no meio do caminho ao abrir, até no mar.
+- **Ficou de fora: buscar o que a mão joga.** Pede estado novo junto com a carga, a vítima e o brinquedo, e dobraria a parte mais delicada da rodada.
+- `comeco_test` falhava às vezes desde a rodada 2, porque o Tutu levava a pilha do teste: lá ele não ajuda mais.
+
 ## Tutu na colheita (29 dez)
 
 Jean, 29 dez: "Se tiver um campo la que foi colido uns 85% mesmo com campones nele, pq ele n pode ir la coletar o resto e boa?" e "Pode pôr". As regras, no [guia](guia-sistemas.md#ajuda-e-construtor-avançado).

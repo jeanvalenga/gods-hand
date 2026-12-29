@@ -1530,7 +1530,8 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 	var lancado := not Vector2(impacto.x,impacto.z).is_zero_approx()
 	if fonte and not pedra:
 		lenha.liberar(objeto)
-		if p.distance_to(rotinas.plano(tutu.corpo.position)) < 3.8:
+		# Ganhou da mão, come. A que ele mesmo largou ou lançou continua da vila.
+		if not do_tutu and p.distance_to(rotinas.plano(tutu.corpo.position)) < 3.8:
 			tutu.comer()
 			remover_arvore(objeto)
 			return
