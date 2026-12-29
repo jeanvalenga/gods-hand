@@ -156,7 +156,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | EST-32 | Estrada de ladrilho saindo da praça → a mesma pedra, sem emenda | Visual na nuvem 27/12 | |
 | EST-33 | Curva, T e ponta de ladrilho → o desenho casa e a beira é de pedras inteiras | Visual na nuvem 27/12 | |
 | EST-34 | Trocar terra por ladrilho → a beira de terra some e a de pedra aparece quando termina | Auto OK 27/12 (piso_test) | |
-| EST-35 | Passar a mão vazia em qualquer rua, de terra ou de ladrilho, pronta ou em obra → o pedaço perto da mão acende em dourado, só onde o clique puxaria estrada; na grama e com algo na mão, não | Auto OK 28/12 (brilho_da_rua_test); imagem da nuvem OK | |
+| EST-35 | Passar a mão vazia em qualquer rua, de terra ou de ladrilho, pronta ou em obra → o pedaço perto da mão acende em dourado, só onde o clique puxaria estrada; na grama e com algo na mão, não | Auto OK 28/12 (brilho_da_rua_test); imagem da nuvem comparada com a praça, de dia e de noite, 28/12 | |
 | EST-36 | Rua inclinada, em qualquer ângulo → quem passeia, reza ou carrega anda reto por ela, sem zigue-zague e sem cortar pela grama, de perto e de longe | Auto OK 28/12 (rua_torta_test) e na vila do Jean | Relato do Jean de 28/12 |
 
 ## Aldeões
