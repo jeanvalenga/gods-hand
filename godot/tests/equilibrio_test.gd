@@ -4,6 +4,7 @@ extends SceneTree
 # MAPA=4 mede o começo de antes, com a vila pronta; sem isso, a partida nova (mapa 5, do zero).
 # LUGAR=x,z planta a semente a tantos metros do meio da região (ideia 25, rodada 4).
 # ATIVO=1 também cumpre os marcos que são atos: planta 5 árvores aos 3 min, ensina o Tutu e lança o primeiro milagre.
+# ATIVO=milagre faz só o milagre.
 # -- --cena testa os três moradores da cena sem completar a população no menu.
 const Partida = preload("res://partida.tscn")
 const Arquivo = preload("res://arquivo.gd")
@@ -82,10 +83,11 @@ static func jogador(v, pop: int) -> void:
 
 static func agir(v) -> void:
 	var feitos: Array = v.essencia.cumpridos()
-	if "arvores" not in feitos and v.tempo >= 180:
+	var tudo := OS.get_environment("ATIVO") != "milagre"
+	if tudo and "arvores" not in feitos and v.tempo >= 180:
 		for n in v.mata.arvores().filter(func(n): return n != v.tutu.carga and n not in v.voos).slice(0, 5):
 			v.essencia.plantou(n)
-	if "tutu" not in feitos and v.tutu.recente > 0:
+	if tudo and "tutu" not in feitos and v.tutu.recente > 0:
 		v.tutu.ensinar(true)
 	if "milagre" not in feitos and v.rotinas.fe >= v.milagres.CUSTO and not v.campos.lista.is_empty():
 		v.rotinas.fe -= v.milagres.CUSTO
@@ -231,7 +233,7 @@ func simular(semente: int, cena: bool) -> void:
 				pagos[m] = [snappedf(i*DT/60,0.1),pop]
 		if deu_a_casa == INF and v.deus.essencia >= v.essencia.custo("casa_de_oficios"):
 			deu_a_casa = i*DT
-			print("Casa de Ofícios: 40 de Essência aos %.1f min, com %d moradores" % [deu_a_casa/60,pop])
+			print("Casa de Ofícios: %d de Essência aos %.1f min, com %d moradores" % [v.essencia.custo("casa_de_oficios"),deu_a_casa/60,pop])
 		if v.celeiros.total() == 0:
 			sem_comida += 1
 			primeira_falta = minf(primeira_falta, i*DT)

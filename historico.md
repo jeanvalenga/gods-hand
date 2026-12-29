@@ -35,7 +35,7 @@ Jean, 28 dez: os textos do Lume e da Brasa no canto são inúteis; tirar e passa
 | Só constrói (três sementes) | 19,1 (25 moradores) | 9,1 a 9,7 (18 a 21) |
 | Também planta, ensina o Tutu e lança milagre (`ATIVO=1`, duas sementes) | 19,1 | 3,7 a 4,8 (16) |
 
-O que dá pra fazer nos primeiros minutos passou de 25 pra 45 de Essência, mais que o preço da Casa. Com a Casa a 60, volta aos 19 min pra quem lança um milagre, e vai a uns 27 pra quem não faz nenhum dos três atos. O preço ficou em 40: a decisão é do Jean.
+O que dá pra fazer nos primeiros minutos passou de 25 pra 45 de Essência, mais que o preço da Casa. **A Casa passou a custar 60** (Jean, 29 dez). Medido: 19,1 a 19,2 min pra quem lança um milagre ou faz os três atos, com 25 moradores, e 26,8 a 27,4 pra quem não faz nenhum. Sobram os mesmos 60 de antes pro resto do Livro.
 
 **Alinhamento** (`alinhamento_test`, jogador firme, fim das ilhas 1, 2 e 3): o bem foi de 25, 49 e 72% pra 14, 26 e 39%; o mal, de 33, 60 e 86% pra 29, 53 e 75%. A meta é 100% só lá pela terceira ilha. Acertar os `ATOS` na simulação conjunta de bom, neutro e mau.
 

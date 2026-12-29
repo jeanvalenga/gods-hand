@@ -188,6 +188,8 @@ func moradias() -> void:
 func obras() -> void:
 	var casas: Array = c.casas_em_ordem().filter(c.pode_reformar)
 	var armazens: Array = v.armazens.locais.keys().filter(c.pode_reformar)
+	for n in v.pedreiras.locais:
+		melhorar(n, "pedreira_2")
 	for i in OBRAS:
 		var andamento: float = ANDAMENTOS[i % 4]
 		if i == 1 and armazens.size() > 1:
@@ -235,7 +237,7 @@ func oficios() -> void:
 	var pedreira = v.pedreiras.locais.keys()[0] if not v.pedreiras.locais.is_empty() else null
 	for par in [["construtor", OBRAS * 3], ["agricultor", 60], ["lenhador", 36], ["pedreiro", 16], ["reprodutor", 20]]:
 		for k in mini(par[1], livres.size()):
-			v.oficios.dar(livres.pop_front(), par[0], null, pedreira if k < 4 else null)
+			v.oficios.dar(livres.pop_front(), par[0], null, pedreira if k < 8 else null)
 	for m in v.rotinas.moradores.filter(func(x): return x.idoso):
 		if m.id % 2:
 			v.oficios.dar(m, "agricultor")

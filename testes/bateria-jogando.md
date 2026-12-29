@@ -754,8 +754,8 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ESS-02 | Demolir e refazer, ou cair pra 19 e voltar a 20 moradores → não paga de novo | Auto OK 26/12 (essencia_test) | |
 | ESS-03 | Clicar na Essência ou apertar L → Livro abre e o jogo pausa; Esc, L ou × fecha e volta na velocidade de antes | Auto OK 26/12 (essencia_test) | |
 | ESS-04 | Livro em janela pequena e tela cheia → texto legível, nada cortado, combina com o resto | Não conferido | Só imagem da nuvem |
-| ESS-05 | Com 40 de Essência → Aprender acende; aprendeu, some 40 e a Casa aparece em Construir, aba Vila | Auto OK 26/12 (essencia_test) | |
-| ESS-06 | Chegar aos 40 de Essência jogando normal → hoje entre 4 e 9 min (era 19) | Não conferido | Preço da Casa em aberto com o Jean: a 60 volta aos 19 min |
+| ESS-05 | Com 60 de Essência → Aprender acende; aprendeu, some 60 e a Casa aparece em Construir, aba Vila | Auto OK 26/12 (essencia_test) | |
+| ESS-06 | Chegar aos 60 de Essência jogando normal → lá pelos 25 moradores (uns 19 min) | Não conferido | Simulação: 19,1 min; 27 sem plantar, ensinar o Tutu nem usar milagre |
 | ESS-07 | Erguer a Casa de Ofícios → só uma por cidade; perto das casas e do celeiro parece do mesmo jogo | Auto OK 26/12 (essencia_test); imagens da nuvem OK | Conferir na tela |
 | ESS-08 | Clicar na Casa → painel com todos os ofícios; + dá a um livre. Clicar na rua encostada nela puxa a estrada, sem abrir o painel | Auto OK 26/12 (essencia_test) | |
 | ESS-09 | Sem ninguém livre, + e depois "Tirar daqui" em outro ofício → um troca; quem leva carga entrega antes | Auto OK 26/12 (essencia_test) | |
