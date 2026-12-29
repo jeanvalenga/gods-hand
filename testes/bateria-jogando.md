@@ -672,7 +672,7 @@ Agricultor (amarelo, círculo, chapéu de palha), lenhador (verde, triângulo, g
 | OFI-21 | Soltar um aldeão, com a mão parada, em cima de uma pedra ou ao lado dela → vira pedreiro, ganha lenço na cabeça e quebra pedra; arremessar nela não dá ofício | Auto OK 26/12 (oficios_test) | Conferir a prévia e o lenço na tela |
 | OFI-22 | Vila com um ou dois pedreiros → os livres param de buscar pedra; obra pedindo pedra que não há → eles ajudam | Auto OK 26/12 (oficios_test) | |
 | OFI-23 | Aura do pedreiro (aba Ofícios aberta ou ele na mão) → hexágono cinza, legível na grama e na praça | Imagem da nuvem OK | Conferir na tela |
-| OFI-24 | Partida nova → 12 pedras na ilha, umas perto de cada lado da vila | Auto OK 26/12 (pedra_test) | |
+| OFI-24 | Partida nova → 17 pedras na ilha, umas perto de cada lado da vila | Auto OK 29/12 (pedra_test, comeco_test) | Eram 12 |
 | OFI-25 | Mural, Casa de Ofícios, dicas e Livro → Mineiro no lugar de Pedreiro; o prédio segue Pedreira | Textos trocados 28/12 | Pedido do Jean |
 | OFI-26 | Trigo crescendo e obra pedindo material → agricultores levam madeira e pedra, sem erguer; trigo maduro → voltam pro campo, e quem já leva entrega antes | Auto OK 28/12 (carregadores_test) | Pedido do Jean de 28/12 |
 | OFI-27 | Pedreira cheia e nenhuma pedra solta → o mineiro que sobra leva material pras obras; apareceu pedra, ele volta a quebrar | Auto OK 28/12 (carregadores_test) | |

@@ -230,7 +230,7 @@ func testar() -> void:
 		push_error("Falha na suíte da pedra")
 	quit(0 if sucesso else 1)
 
-# Partida nova com o dobro de pedras (Jean, 26 dez): em chão livre, com caminho e longe da praça. Save antigo fica como era.
+# Partida nova com 17 pedras (Jean, 26 e 29 dez): em chão livre, com caminho e longe da praça. Save antigo fica como era.
 func testar_a_mais() -> void:
 	var v = await ilha()
 	v.queue_free()
@@ -250,7 +250,7 @@ func testar_a_mais() -> void:
 	v.realocar_fontes()
 	var todas := pedras(v)
 	var novas := todas.slice(6)
-	conferir(todas.size() == 12 and todas.all(func(n): return v.rotinas.reservas[n] == 20), "Partida nova: 12 pedras de 20 (%d)" % todas.size())
+	conferir(todas.size() == 17 and todas.all(func(n): return v.rotinas.reservas[n] == 20), "Partida nova: 17 pedras de 20 (%d)" % todas.size())
 	conferir(novas.all(func(n): return n.position == antes[n] and v.chao_de_arvore(n.position, n) and v.rotinas.posto_acessivel(v.rotinas.plano(n.position))), "As novas ficam em chão livre, com caminho")
 	conferir(novas.all(func(n): return v.rotinas.plano(n.position).distance_to(v.cidade.praca.centro) >= 38.0 and not v.construcao.ligado(v.rotinas.plano(n.position), true)), "Longe da praça e fora das ruas")
 	conferir(novas.all(func(n): return absf(meio(v, n).y - v.solo_em(n.position).y) < 1.0), "Apoiadas no chão")
@@ -258,5 +258,5 @@ func testar_a_mais() -> void:
 	Pronta.restaurar(v, antigo)
 	conferir(pedras(v).size() == 6, "Save de antes continua com as seis")
 	Pronta.restaurar(v, novo)
-	conferir(pedras(v).size() == 12, "E o novo volta com as doze")
+	conferir(pedras(v).size() == 17, "E o novo volta com as 17")
 	v.free()

@@ -473,7 +473,7 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 
 **Mais pedra no começo**
 
-- Partida nova com 12 pedras de 20 (240 unidades), o dobro das 6 da cena. As novas ficam a uns 40 a 60 m do centro, em volta da vila toda, fora da região de plantar da praça nova. Save antigo não muda. O kit de 16 pedras da praça nova continua o mesmo.
+- Partida nova com 17 pedras de 20 (340 unidades): as 6 da cena, 6 a mais de 26 dez e 5 de 29 dez (Jean). As novas ficam a uns 40 a 60 m do centro, em volta da vila toda, fora da região de plantar da praça nova. Save antigo não muda. O kit de 16 pedras da praça nova continua o mesmo.
 
 ### Rodada da família (27 dez)
 

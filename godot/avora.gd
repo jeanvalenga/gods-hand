@@ -744,9 +744,10 @@ func chao_de_arvore(ponto: Vector3, ignorar: Node3D = null, com_gente := false) 
 
 const FONTES = ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]
 
-# Pedras a mais da partida nova (Jean, 26 dez): o dobro das seis da cena. São da ilha, com caminho a pé, e a mais de 38 m do
+# Pedras a mais da partida nova (Jean, 26 dez; mais cinco em 29 dez): com as seis da cena, 17. São da ilha, com caminho a pé, e a mais de 38 m do
 # centro, fora da região de plantar da praça nova (ideia 25). x, z e tamanho.
-const PEDRAS_A_MAIS := [Vector3(34.4, 49.6, 0.66), Vector3(18.7, -14.3, 0.58), Vector3(-30.2, 38.8, 0.74), Vector3(44.6, 26.5, 0.62), Vector3(-14.3, -32.4, 0.78), Vector3(16.3, 61.8, 0.54)]
+const PEDRAS_A_MAIS := [Vector3(34.4, 49.6, 0.66), Vector3(18.7, -14.3, 0.58), Vector3(-30.2, 38.8, 0.74), Vector3(44.6, 26.5, 0.62), Vector3(-14.3, -32.4, 0.78), Vector3(16.3, 61.8, 0.54),
+	Vector3(58.6, 43.2, 0.7), Vector3(-46.6, 43.2, 0.56), Vector3(39.2, -9.2, 0.64), Vector3(-39.2, -13.9, 0.76), Vector3(43.9, 69.2, 0.6)]
 
 func espalhar_pedras() -> void:
 	for i in PEDRAS_A_MAIS.size():

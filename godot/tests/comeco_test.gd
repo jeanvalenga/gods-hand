@@ -23,7 +23,7 @@ func testar() -> void:
 	# Aqui a semente já vem plantada no meio da região; plantar é da semente_test.
 	Avora.plantar_em = preload("res://praca.gd").REGIAO.centro
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["nada_pronto", "sem_armazem", "sem_celeiro", "kit_fica", "com_celeiro", "comida_do_chao", "na_mao", "gravidez", "carencia", "poco_e_mural", "fe", "essencia", "sem_mistura", "demolidos", "saves", "save_torto"]:
+	for caso in ["nada_pronto", "pedras_da_ilha", "sem_armazem", "sem_celeiro", "kit_fica", "com_celeiro", "comida_do_chao", "na_mao", "gravidez", "carencia", "poco_e_mural", "fe", "essencia", "sem_mistura", "demolidos", "saves", "save_torto"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await call(caso)
 	if "noite" in pedidos:
@@ -129,7 +129,7 @@ func nada_pronto() -> void:
 	conferir(v.rotinas.moradores.all(func(m): return m.casa == null and p.distancia(plano(m.corpo.position)) < 16.0), "Todos sem casa, em volta da praça")
 	conferir(v.familias.contar().mulheres == 8, "Metade mulheres")
 	var pedras: Array = v.rotinas.reservas.keys().filter(func(f): return f.scene_file_path.ends_with("/pedra.glb"))
-	conferir(pedras.size() == 12 and pedras.all(func(f): return plano(f.position).distance_to(p.centro) >= 25.0), "As 12 pedras soltas pela ilha (%d)" % pedras.size())
+	conferir(pedras.size() == 17 and pedras.all(func(f): return plano(f.position).distance_to(p.centro) >= 25.0), "As 17 pedras soltas pela ilha (%d)" % pedras.size())
 	for i in range(1, 5):
 		v.vista(i)
 	conferir(v.camera.position.is_finite(), "As quatro vistas funcionam sem nada construído")
@@ -139,6 +139,25 @@ func nada_pronto() -> void:
 	andar(v, 60)
 	conferir(v.rotinas.moradores.size() == 16, "Um minuto sem nada construído")
 	fechar()
+
+# Com a praça no meio ou em qualquer beira da região, as 17 nascem apoiadas e com caminho; as que o jogo espalha,
+# em chão bom e longe das outras.
+func pedras_da_ilha() -> void:
+	var regiao: Dictionary = preload("res://praca.gd").REGIAO
+	for k in 5:
+		Avora.plantar_em = regiao.centro + (Vector2.ZERO if k == 0 else Vector2.from_angle(TAU * k / 4 + 0.4) * (regiao.raio - 9.1))
+		var v = await nova()
+		var pedras: Array = v.rotinas.reservas.keys().filter(func(f): return f.scene_file_path.ends_with("/pedra.glb"))
+		var ruins := pedras.filter(func(f):
+			var onde := plano(f.position)
+			var solo = v.solo_em(f.position)
+			var caixa: AABB = f.transform * v.caixas[f]
+			var junto: bool = pedras.any(func(o): return o != f and plano(o.position).distance_to(onde) < 8.0)
+			return solo == null or (f.name.begins_with("PedraNova") and (junto or not v.chao_de_arvore(f.position, f))) or not v.rotinas.posto_acessivel(onde) \
+				or caixa.position.y > solo.y + 0.05 or caixa.end.y < solo.y + 0.3 or onde.distance_to(v.cidade.praca.centro) < 18.0)
+		conferir(v.montada and pedras.size() == 17 and ruins.is_empty(), "Praça em %s: as 17 pedras apoiadas e com caminho %s" % [v.cidade.praca.centro, ruins.map(func(f): return [f.name, f.position])])
+		fechar()
+	Avora.plantar_em = regiao.centro
 
 # --- Sem armazém ---------------------------------------------------------------------------------------
 
