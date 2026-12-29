@@ -65,7 +65,7 @@ func no_mundo(n: Node3D, q: Vector2) -> Vector2:
 	return v.rotinas.plano(n.to_global(Vector3(q.x, 0, q.y)))
 
 func posto(n: Node3D, vaga: int) -> Vector2:
-	return no_mundo(n, Modelo.nivel(n).postos[vaga])
+	return no_mundo(n, Modelo.nivel(n).postos[vaga].centro)
 
 # A grade fecha a caixa inteira em volta do prédio girado: a rota vai até a célula livre em frente à boca, e o pátio se anda
 # pelo caminho do desenho (encostar e sair_do_patio).
@@ -96,41 +96,39 @@ func dentro(p: Vector3) -> Node3D:
 			return n
 	return null
 
-func vaga_perto(n: Node3D, p: Vector3) -> int:
+func no_patio(n: Node3D, p: Vector3) -> Vector2:
 	var q: Vector3 = n.to_local(p)
-	var desenho := Modelo.nivel(n)
-	var xis: Array = desenho.eixos if q.z > Modelo.LEQUE else desenho.postos.map(func(c): return c.x)
-	return range(vagas(n)).reduce(func(a, b): return b if absf(xis[b] - q.x) < absf(xis[a] - q.x) else a)
+	return Vector2(q.x, q.z)
 
 # Quem está no pátio parte da boca, seja qual for o destino: a rota é calculada de lá (rotinas.calcular_rota)...
 func origem(p: Vector3) -> Vector3:
 	var n := dentro(p)
-	return p if n == null else acesso(n, vaga_perto(n, p))
+	return p if n == null else acesso(n, Modelo.caminho_perto(n, no_patio(n, p))[0])
 
 # ...e o caminho do pátio, o da entrada ao contrário, vem antes dela (rotinas.iniciar_rota).
 func sair_do_patio(p: Vector3) -> PackedVector2Array:
 	var n := dentro(p)
 	if n == null:
 		return PackedVector2Array()
-	var volta: Array = Array(Modelo.entrada(n, vaga_perto(n, p)))
-	volta.pop_back()
+	var perto: Array = Modelo.caminho_perto(n, no_patio(n, p))
+	var volta: Array = Array(Modelo.entrada(n, perto[0])).slice(0, perto[1] + 1)
 	volta.reverse()
-	if n.to_local(p).z > Modelo.LEQUE:
-		volta.pop_front()
 	return PackedVector2Array(volta.map(func(q): return no_mundo(n, q)))
 
 # Uma pessoa lá dentro só bate na rocha e nas pilhas; o pátio é livre (avora.bate_no_lote).
 func partes(n: Node3D) -> Array:
 	var giro := n.global_transform.basis.orthonormalized()
-	return Modelo.SOLIDOS.map(func(r: Rect2):
-		var alto: float = Modelo.ALTO_DA_ROCHA if r.size.x > 3.0 else Modelo.ALTO_DA_PILHA
+	return Modelo.nivel(n).solidos.map(func(s):
+		var r: Rect2 = s[0]
+		var alto: float = s[1]
 		var q := r.get_center()
 		return {giro = giro, inversa = giro.transposed(), centro = n.to_global(Vector3(q.x, alto * 0.5, q.y)), meia = Vector3(r.size.x, alto, r.size.y) * 0.5})
 
 func comecar(m, tempo := SEGUNDOS) -> void:
 	m.estado = "trabalhar"
 	m.tempo = tempo
-	var frente: Vector3 = -m.fonte.global_transform.basis.z
+	var olha: Vector2 = Modelo.nivel(m.fonte).postos[m.posto].olha
+	var frente: Vector3 = m.fonte.global_transform.basis * Vector3(olha.x, 0, olha.y)
 	m.direcao_final = atan2(frente.x, frente.z)
 	Gestos.trabalhar(m, 0.0, v.rotinas.folego(m))
 

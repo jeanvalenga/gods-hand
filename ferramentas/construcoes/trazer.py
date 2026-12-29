@@ -4,7 +4,7 @@
 
 Lê os GLB que a pasta tiver e grava em godot/modelos/construcoes/ só a geometria: as texturas são as do poco.glb e entram em
 construcoes_modelo.gd. Trocar um modelo = trocar o GLB da arte e rodar de novo. Só precisa de numpy.
-Nós de cada arquivo: Predio (perto), Longe (o que troca à distância), Vidro (o que acende de noite) e, na pedreira, as
+Nós de cada arquivo: Predio (perto), Longe (o que troca à distância), Vidro (o que acende de noite) e, nas pedreiras, as
 peças que se mexem. A cor do vértice é sRGB, como nos outros modelos. Na superfície lisa a UV não serve pra textura:
 UV.x é o quanto o vento leva o ponto (metros), UV.y a fase."""
 import json, os, struct, sys
@@ -28,10 +28,16 @@ def ler(caminho):
         t, c = np.dtype(TIPOS[a['componentType']]), PARTES[a['type']]
         assert v.get('byteStride', t.itemsize * c) == t.itemsize * c
         return np.frombuffer(dados, t, a['count'] * c, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, c)
-    malhas = [m for m in j['meshes']]
-    assert len(malhas) == 1, caminho
+    nos = [n for n in j['nodes'] if 'mesh' in n]
+    assert not any(k in n for n in j['nodes'] for k in ('translation', 'rotation', 'scale', 'matrix')), caminho
+    if len(nos) > 1:                                                # a arte já veio separada: {nó: superfícies}
+        return {n['name']: superficies(j, lista, n['mesh']) for n in nos}
+    return superficies(j, lista, nos[0]['mesh'])
+
+
+def superficies(j, lista, malha):
     r = {}
-    for p in malhas[0]['primitives']:
+    for p in j['meshes'][malha]['primitives']:
         q = p['attributes']
         uv = lista(q['TEXCOORD_0']).astype(np.float32)
         s = SUPERFICIES[j['materials'][p['material']]['name']]
@@ -456,6 +462,27 @@ def pedreira(m):
     return dict(Predio=so(m, resto), Roda=so(m, roda), Corda=so(m, corda), Carga=so(m, carga))
 
 
+def pedreira_2(nos):
+    """Já vem com as peças separadas. O vidro dos dois lampiões fica no prédio, e a luz da noite por cima dele."""
+    p, v = nos['Predio']['liso'], nos['Vidro']['liso']
+    # A telha veio mais vermelha que a das vizinhas: o mesmo claro e escuro, nos tons da Casa de Ofícios.
+    c = p['C'].copy()
+    telha = (c[:, 0] > c[:, 1] * 2.5) & (c[:, 0] > 0.5)
+    assert telha.sum() == 1512
+    cume = telha & (c[:, 0] > 0.75)
+    c[telha & ~cume] *= (1.0, 1.77, 2.0)
+    c[cume] *= (0.99, 1.33, 1.8)
+    p['C'] = c
+    n = len(p['P'])
+    for k in ('P', 'N', 'C', 'U'):
+        p[k] = np.concatenate([p[k], v[k]])
+    p['I'] = np.concatenate([p['I'], v['I'] + n])
+    vidros = pecas({'liso': v})
+    assert len(vidros) == 2
+    lados = ((0, 0, 1), (0, 0, -1), (1, 0, 0), (-1, 0, 0))
+    return dict(nos, Vidro=vidro(nos['Vidro'], [(q, fora, AMBAR, (0, 1, 2, 3)) for q in vidros for fora in lados]))
+
+
 def casa_de_oficios(m):
     return dict(Predio=m)
 
@@ -481,7 +508,7 @@ def creche(m):
 
 if __name__ == '__main__':
     for pasta, faz in [('01-Casa-popular', popular), ('02-Casa-confortavel', confortavel), ('03-Pedreira', pedreira), ('04-Casa-de-Oficios', casa_de_oficios),
-                       ('05-Armazem-2', armazem_2), ('06-Creche', creche)]:
+                       ('05-Armazem-2', armazem_2), ('06-Creche', creche), ('07-Pedreira-2', pedreira_2)]:
         arte = next((c for c in (os.path.join(sys.argv[1], pasta, n + '.glb') for n in (pasta, pasta[3:])) if os.path.exists(c)), None)
         if arte is None:
             continue

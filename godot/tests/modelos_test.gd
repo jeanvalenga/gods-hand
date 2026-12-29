@@ -39,7 +39,7 @@ func testar_arte() -> void:
 		do_poco.append(origem.surface_get_material(s))
 	poco.free()
 	# Medidas da arte, em metros, e a metade do lote.
-	var esperado := {popular = [Vector3(2.595, 3.43, 2.51), 1.3125], confortavel = [Vector3(2.575, 3.12, 2.575), 1.3125], pedreira = [Vector3(6.73, 4.43, 5.61), 3.4], casa_de_oficios = [Vector3(5.13, 4.08, 4.61), 2.6], armazem_2 = [Vector3(5.153, 4.26, 5.13), 2.94], creche = [Vector3(5.447, 3.106, 5.498), 2.8]}
+	var esperado := {popular = [Vector3(2.595, 3.43, 2.51), 1.3125], confortavel = [Vector3(2.575, 3.12, 2.575), 1.3125], pedreira = [Vector3(6.73, 4.43, 5.61), 3.4], pedreira_2 = [Vector3(6.70, 5.49, 6.70), 3.4], casa_de_oficios = [Vector3(5.13, 4.08, 4.61), 2.6], armazem_2 = [Vector3(5.153, 4.26, 5.13), 2.94], creche = [Vector3(5.447, 3.106, 5.498), 2.8]}
 	for nome: String in esperado:
 		var n := Modelos.criar(nome)
 		var a := caixa(n)
@@ -155,26 +155,33 @@ func testar_oficina() -> void:
 	await fim(v)
 
 func testar_pedreira() -> void:
-	var n := Pedreira.criar()
+	for nivel in ["", "pedreira_2"]:
+		await conferir_pedreira(nivel)
+
+func conferir_pedreira(nivel: String) -> void:
+	var n := Pedreira.criar() if nivel == "" else Modelos.criar(nivel)
+	if nivel != "":
+		n.set_meta("nivel", nivel)
 	root.add_child(n)
-	var postos: Array = Pedreira.nivel(n).postos
+	var desenho := Pedreira.nivel(n)
+	var postos: Array = desenho.postos
 	for vaga in postos.size():
-		var p: Vector2 = postos[vaga]
-		conferir(not Pedreira.solido(p, 0.44) and not (vaga > 0 and p.distance_to(postos[vaga - 1]) < 0.9), "Posto %d com 0,45 m livres em volta" % vaga)
+		var p: Vector2 = postos[vaga].centro
+		conferir(not Pedreira.solido(n, p, 0.44) and not range(vaga).any(func(outra): return p.distance_to(postos[outra].centro) < 0.9), "%s posto %d com 0,45 m livres em volta" % [nivel, vaga])
 		var rota := Pedreira.entrada(n, vaga)
 		var livre := true
 		for i in rota.size() - 1:
 			for k in 20:
-				livre = livre and not Pedreira.solido(rota[i].lerp(rota[i + 1], k / 19.0), 0.2)
-		conferir(livre and is_equal_approx(rota[0].y, Pedreira.BOCA) and rota[2] == p, "A rota %d não passa por pedra" % vaga)
+				livre = livre and not Pedreira.solido(n, rota[i].lerp(rota[i + 1], k / 19.0), 0.2)
+		conferir(livre and is_equal_approx(rota[0].y, Pedreira.BOCA) and rota[-1] == p, "A rota %d não passa por pedra" % vaga)
 		# No golpe tem rocha: a face do corte está ao alcance da picareta.
-		conferir(Pedreira.solido(p - Vector2(0, Pedreira.GOLPE + 0.02)), "A picareta do posto %d alcança o corte" % vaga)
+		conferir(Pedreira.solido(n, p + postos[vaga].olha * (Pedreira.GOLPE + 0.02)), "A picareta do posto %d alcança o corte" % vaga)
 	var roda: Node3D = n.get_node("Roda")
 	var meio: Vector3 = roda.mesh.get_aabb().get_center()
 	Pedreira.grua(1.0, n)
-	conferir((roda.transform * meio).distance_to(meio) < 0.02 and is_equal_approx(n.get_node("Carga").position.y, 0.2), "A roda gira no eixo e o bloco sobe 0,20")
+	conferir((roda.transform * meio).distance_to(meio) < 0.02 and is_equal_approx(n.get_node("Carga").position.y, desenho.sobe), "A roda gira no eixo e o bloco sobe %.2f" % desenho.sobe)
 	var corda: AABB = n.get_node("Corda").transform * n.get_node("Corda").mesh.get_aabb()
-	conferir(absf(corda.end.y - n.get_node("Corda").mesh.get_aabb().end.y) < 0.01 and absf(corda.position.y - n.get_node("Corda").mesh.get_aabb().position.y - 0.2) < 0.02, "A corda encurta presa na roldana")
+	conferir(absf(corda.end.y - n.get_node("Corda").mesh.get_aabb().end.y) < 0.01 and absf(corda.position.y - n.get_node("Corda").mesh.get_aabb().position.y - desenho.sobe) < 0.02, "A corda encurta presa na roldana")
 	Pedreira.grua(0.0, n)
 	conferir(roda.transform.is_equal_approx(Transform3D.IDENTITY) and n.get_node("Corda").transform.is_equal_approx(Transform3D.IDENTITY), "Parada, igual ao desenho")
 	Pedreira.icar(n)

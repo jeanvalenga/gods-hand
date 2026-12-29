@@ -10,7 +10,7 @@ const Escala = preload("res://escala.gd")
 # Os dois caminhos da casa e o modelo de cada um ("" = a casa inicial).
 const CASAS := {popular = "popular", confortavel = "confortavel"}
 # As melhorias com modelo próprio (construcao.MELHORIAS). O arquivo tem o nome da chave.
-const MELHORADOS := ["popular", "confortavel", "armazem_2"]
+const MELHORADOS := ["popular", "confortavel", "armazem_2", "pedreira_2"]
 
 # As casas são muitas: longe da câmera a placa troca sozinha pra versão de uns 1.900 triângulos (a de perto tem 7.900 e a inicial, 4.500).
 # É o tamanho, em metros, do que some nela; a troca vem quando isso dá menos de um ponto de tela, uns 38 m em 1080p.
@@ -125,14 +125,10 @@ static func vestir_armazem(n: Node3D, nivel: String) -> void:
 	novo.scale = Vector3.ONE / Escala.ARMAZEM
 	n.add_child(novo)
 
-# A Pedreira melhorada troca de desenho quando o do GPTÉCO chegar (modelos/construcoes/pedreira_2.glb, com Roda, Corda e Carga no
-# lugar delas); até lá segue com o de hoje. Os postos dele vão em pedreira_modelo.NIVEIS, e o nome em MELHORADOS.
+# A Pedreira melhorada: as peças novas têm os nomes das antigas (Roda, Corda e Carga), e a grua que estava subindo termina nelas.
 static func vestir_pedreira(n: Node3D, nivel: String) -> void:
-	if not ResourceLoader.exists(PASTA % nivel):
-		return
 	n.remove_meta("caixa_do_modelo")
-	n.remove_meta("icando")
-	for antes in n.find_children("*", "MeshInstance3D", false, false):
+	for antes in n.get_children():
 		antes.free()
 	var novo := criar(nivel)
 	for parte in novo.get_children():

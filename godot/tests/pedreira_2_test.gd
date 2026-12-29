@@ -7,7 +7,7 @@ const SABER := "pedreira_2"
 
 func testar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["melhoria", "oito", "lugar_pra_um", "anoitecer", "guardado", "conta_do_automatico"]:
+	for caso in ["melhoria", "oito", "patio", "luz", "lugar_pra_um", "anoitecer", "guardado", "martelo", "conta_do_automatico"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await call(caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -78,6 +78,65 @@ func oito() -> void:
 	conferir(Pronta.estoque(v).pedra >= 12, "E chegam no armazém (%d)" % Pronta.estoque(v).pedra)
 	await fim(v)
 
+# Oito entrando e saindo pela mesma boca, em qualquer giro: ninguém passa por dentro da rocha, das pilhas nem de outro, ninguém trava
+# e cada um olha pro corte dele.
+func patio() -> void:
+	for giro in [0.0, 0.7, 2.4, -1.9]:
+		var v = await ilha(8)
+		sem_soltas(v)
+		var n: Node3D = pedreira(v, true, giro).modelo
+		v.deus.conhecimentos.append(SABER)
+		melhorar(v, n)
+		mineiros(v, 8)
+		var batidas := {}
+		var juntos := {perto = INF, passos = 0}
+		var torto := {}
+		var saidas := {}
+		var saiu := func(): return saidas.size() == 8 and saidas.values().min() >= 2
+		var antes := {}
+		var deu := andar(v, 400.0, func():
+			var la := []
+			for m in v.rotinas.moradores:
+				var dentro: bool = v.pedreiras.dentro(m.corpo.position) == n
+				if antes.get(m, false) and not dentro and m.carga > 0:
+					saidas[m] = saidas.get(m, 0) + 1
+				antes[m] = dentro
+				if not dentro:
+					continue
+				var l := v.pedreiras.no_patio(n, m.corpo.position) as Vector2
+				if Modelo.solido(n, l, 0.08):
+					batidas[m] = l
+				la.append(l)
+				if m.estado == "trabalhar" and m.fonte == n:
+					if m.tempo > 118.5 and m.tempo < 119.0:
+						var olha: Vector2 = Modelo.nivel(n).postos[m.posto].olha
+						var frente: Vector3 = n.global_transform.basis * Vector3(olha.x, 0, olha.y)
+						if absf(angle_difference(m.direcao_final, atan2(frente.x, frente.z))) > 0.05:
+							torto[m.posto] = true
+						m.tempo = 2.0
+			for i in la.size():
+				for j in i:
+					var d: float = la[i].distance_to(la[j])
+					juntos.perto = minf(juntos.perto, d)
+					juntos.passos += int(d < 0.3)
+			return saiu.call())
+		conferir(deu and batidas.is_empty(), "Giro %.1f: os oito entram e saem com os blocos duas vezes sem atravessar pedra %s %s" % [giro, saidas.values(), batidas.values()])
+		conferir(torto.is_empty(), "Cada um de frente pro corte dele")
+		print("   mais perto %.2f m, %.1f s com dois a menos de 0,3 m" % [juntos.perto, juntos.passos * DT])
+		await fim(v)
+
+func luz() -> void:
+	var v = await ilha()
+	var n := melhorada(v)
+	v.ciclo.hora = v.ciclo.FIM_ENTARDECER + 20
+	andar(v, 5.0)
+	var malha: Mesh = v.ceu.modelo_da_casa(n).mesh
+	conferir(v.ceu.acesas.get(n, 0.0) > 0.9 and v.ceu.janelas.has(malha) and v.ceu.janelas[malha] != null and v.ceu.janelas[malha].no.multimesh.visible_instance_count == 1, "De noite os lampiões acendem")
+	v.ciclo.hora = v.ciclo.FIM_AMANHECER + 60
+	andar(v, 5.0)
+	conferir(v.ceu.acesas.get(n, 0.0) < 0.01, "De dia, apagados")
+	await fim(v)
+
 func lugar_pra_um() -> void:
 	var v = await ilha()
 	var n := melhorada(v)
@@ -145,6 +204,27 @@ func guardado() -> void:
 		Arquivo.cidade_do_jogador(e).pessoas[0].bloco.merge(ruim, true)
 		conferir(gravar_e_ler(e).is_empty(), "Recusa bloco %s" % [ruim])
 	await fim(v)
+
+func martelo() -> void:
+	for pronta in [false, true]:
+		var v = await ilha()
+		var o := pedreira(v)
+		var n: Node3D = o.modelo
+		v.deus.conhecimentos.append(SABER)
+		sem_soltas(v)
+		mineiros(v, 8)
+		v.construcao.reformar(n, SABER)
+		var r: Dictionary = v.construcao.reforma_de(n)
+		r.entregue = r.custo.duplicate()
+		v.construcao.trabalhar(r, r.total * (1.0 if pronta else 0.5))
+		andar(v, 60.0)
+		conferir(not cortando(v, n).is_empty(), "Gente cortando")
+		var volta: Dictionary = v.construcao.demolicao.demolir({predio = n, obra = o})
+		print("   devolve ", volta)
+		conferir(volta.madeira >= 25 and volta.pedra >= 6, "Demolir %s devolve pelo menos metade da Pedreira e da melhoria" % ("pronta" if pronta else "no meio"))
+		andar(v, 5.0)
+		conferir(v.pedreiras.locais.is_empty() and v.rotinas.moradores.all(func(m): return m.fonte != n and m.pedreira == null), "E solta todo mundo")
+		await fim(v)
 
 func conta_do_automatico() -> void:
 	var v = await ilha()

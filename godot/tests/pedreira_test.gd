@@ -309,7 +309,7 @@ func testar_patio() -> void:
 				subiu[n] = true
 			for m in v.rotinas.moradores.slice(0, 4):
 				var l: Vector3 = n.to_local(m.corpo.position)
-				if Modelo.solido(Vector2(l.x, l.z), 0.1):
+				if Modelo.solido(n, Vector2(l.x, l.z), 0.1):
 					batidas[m] = Vector2(l.x, l.z)
 				if m.estado == "trabalhar" and m.fonte == n:
 					dentro[m] = true
