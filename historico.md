@@ -21,6 +21,7 @@ Livre ou só ajudando, brinquedos no Livro e Coletor avançado, como fechado na 
 - **Vitória entre 46 e 58 min em todos**, livre ou não. É empurrão, não substitui ninguém: nada foi ajustado.
 - **O brinquedo saía da boca nas curvas**, e a origem do novelo fica fora do meio dele: agora é preso pelo meio, depois de o corpo andar.
 - **Revisão separada do save, dois achados corrigidos:** irritado, ele largava a árvore ao lado e a comia, com a madeira da vila; e uma carga no ar com o destino demolido caía no meio do caminho ao abrir, até no mar.
+- **Processador** (`desempenho_cpu.gd`, duas medidas de cada versão): sem diferença. 300 moradores de perto, 3,6 ms por passo, contra 3,6 a 3,75 antes.
 - **Ficou de fora: buscar o que a mão joga.** Pede estado novo junto com a carga, a vítima e o brinquedo, e dobraria a parte mais delicada da rodada.
 - `comeco_test` falhava às vezes desde a rodada 2, porque o Tutu levava a pilha do teste: lá ele não ajuda mais.
 
