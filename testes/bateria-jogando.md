@@ -282,7 +282,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 |---|---|---|---|
 | ARV-01 | Novo jogo → a árvore no lugar do templo, a tecla 4 vai até ela, e o martelo recusa | Auto OK 25/12 (desejos_test) | Ver se ficou bonita de dia e de noite |
 | ARV-02 | Uns 5 min sem construir templo → ninguém reza | Auto OK 25/12 (desejos_test) | |
-| ARV-03 | Menu, aba Fé → templo por 20 madeiras e 12 pedras; pronto, a vila reza nele e ele brilha de noite | Auto OK 25/12 (desejos_test) | Ver a obra subindo |
+| ARV-03 | Menu, aba Fé → templo por 20 madeiras e 18 pedras; pronto, a vila reza nele e ele brilha de noite | Auto OK 25/12 (desejos_test) | Ver a obra subindo |
 | ARV-04 | Tentar um segundo templo → molde vermelho dizendo que já tem um | Auto OK 25/12 (desejos_test) | |
 | ARV-05 | Deixar a comida baixar a menos de 5 min (vila pequena) ou a 10% do que cabe nos celeiros; com mais de 100 moradores num celeiro só, a menos de 2 min → um aldeão vai até a árvore e o feixe de trigo aparece; nada de aviso na tela; sai com 10 min guardados, ou 20% do que cabe e 4 min | Auto OK 25/12 (desejos_test) | Ver se dá pra notar e se dá tempo de agir |
 | ARV-06 | Ter gente sem casa → aparece a casinha; a casa em obra recebe o primeiro material → a casinha sai e a árvore floresce | Auto OK 25/12 (desejos_test) | |
@@ -393,7 +393,7 @@ Cada um foi reproduzido antes de corrigir.
 | MAT-06 | Soltar uma árvore adulta no armazém → entra toda a madeira dela; o que não cabe vira pilha do lado | Auto OK 27/12 (mata_test) | |
 | MAT-07 | O mesmo com uma pedra | Auto OK 27/12 (mata_test) | |
 | MAT-08 | Tutu leva uma árvore → entrega ela inteira e fica uns minutos sem buscar outra | Auto OK 27/12 (mata_test) | Conferir se ele não parece parado demais |
-| MAT-09 | Lenhadores cortando → deixam mudas e frutíferas de pé enquanto há outra adulta | Auto OK 27/12 (mata_test) | |
+| MAT-09 | Lenhadores cortando → muda nunca cortam, e frutífera só sem outra adulta | Auto OK 28/12 (mata_test) | |
 | MAT-10 | Mão vazia, clicar numa frutífera carregada → as frutas vêm num cesto; clicar em outra junta | Auto OK 27/12 (mata_test) | Conferir se dá pra entender |
 | MAT-11 | Clicar numa frutífera sem frutas → pega a árvore | Auto OK 27/12 (mata_test) | |
 | MAT-12 | Soltar o cesto no celeiro → a comida sobe | Auto OK 27/12 (mata_test) | |
@@ -401,6 +401,20 @@ Cada um foi reproduzido antes de corrigir.
 | MAT-14 | Salvar com mudas, frutas e cesto no chão e nas costas e abrir → tudo igual | Auto OK 27/12 (mata_test) | |
 | MAT-15 | Soltar trigo em cima de um cesto de frutas do lado de um prédio e guardar → vira uma pilha de trigo e paga a primeira colheita | Auto OK 27/12 (mata_test) | |
 | MAT-16 | Deixar uma árvore só de um tipo, cercada → a mata continua rebrotando com as outras; nada nasce a menos de 8 m da praça | Auto OK 27/12 (mata_test) | |
+
+## Lenha e replantio (28/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| LEN-01 | Partida nova → na primeira noite ninguém gasta lenha; do segundo dia em diante, ao entardecer, saem 2 madeiras do armazém por casa com gente | Auto OK 28/12 (lareira_test) | Sentir se pesa no começo |
+| LEN-02 | Armazém com pouca madeira → sobram pelo menos 12 pra obra, e as casas no frio mudam de uma noite pra outra | Auto OK 28/12 (lareira_test) | |
+| LEN-03 | De noite, casa no frio → janela apagada com gente dentro, e a dica diz que está sem lenha; a casa vazia não diz | Auto OK 28/12 (lareira_test) | Ver se dá pra bater o olho e entender |
+| LEN-04 | A lenha volta → as janelas dessas casas acendem devagar no anoitecer | Auto OK 28/12 (lareira_test) | Ver se fica bonito |
+| LEN-05 | Mural → "Casas no frio" só aparece quando há alguma, com explicação | Auto OK 28/12 (lareira_test) | |
+| LEN-06 | Dica do armazém → uma linha com o que falta pras obras e outra com a lenha da noite | Auto OK 28/12 (lareira_test) | |
+| LEN-07 | Lenhador derruba uma árvore → se abaixa e planta outra igual ali | Auto OK 28/12 (lareira_test) | Ver o gesto de perto |
+| LEN-08 | Vila sem mineiro e com pedra solta → um livre por vez vai buscar, não a vila toda | Auto OK 28/12 (lareira_test) | |
+| LEN-09 | Salvar no meio da noite com casas no frio e abrir → as mesmas continuam no frio, sem gastar de novo | Auto OK 28/12 (lareira_test) | |
 
 ## Milagres
 
@@ -760,7 +774,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| CRE-01 | Sem aprender → não aparece no menu. Aprender no Livro (15 de Essência) → cartão na aba Vila, 12 madeiras e 4 pedras, e dá pra ter mais de uma | Auto OK 28/12 (creche_test); imagem da nuvem OK | |
+| CRE-01 | Sem aprender → não aparece no menu. Aprender no Livro (15 de Essência) → cartão na aba Vila, 12 madeiras e 6 pedras, e dá pra ter mais de uma | Auto OK 28/12 (creche_test); imagem da nuvem OK | |
 | CRE-02 | Pronta perto das casas, de dia → até dez crianças saem de casa, entram pelo portão e brincam no pátio (palmas, dançar, pular, apontar), cada uma no seu tempo | Auto OK 28/12 (creche_test); imagem da nuvem OK | Ver em movimento |
 | CRE-03 | Anoitece → saem uma de cada vez pelo portão e vão dormir em casa; de manhã voltam | Auto OK 28/12 (creche_test) | |
 | CRE-04 | Mão parada em cima dela → vagas ocupadas e, se houver, quantas crianças de perto esperam | Auto OK 28/12 (creche_test) | |

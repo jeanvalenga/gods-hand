@@ -321,7 +321,7 @@ Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 d
 - **Valores num lugar só:** `godot/essencia.gd`. `ESCALA` multiplica ganho e preço juntos (1 no teste, 100 no final).
 - **Save de antes:** ao abrir, recebe uma vez os marcos que a vila já cumpriu. Colheita e milagre não ficavam anotados: vale o que dá pra provar pelo save (vila com 25 ou mais, comida acima da inicial, missões), e o que faltar sai na próxima vez.
 - **Livro da Criação:** abre pela Essência no alto da tela ou pela tecla L, com o jogo em pausa. De um lado os marcos da ilha, do outro os conhecimentos. **Só mostra o que já existe**, sem lista de promessas; hoje, a Casa de Ofícios, a estrada de ladrilho, a Pedreira e as três [melhorias](#melhorias-no-livro-28-dez), no ramo Engenharia e indústria. Os outros ramos aparecem quando tiverem o primeiro item.
-- **Casa de Ofícios:** 40 de Essência pra aprender; depois 14 madeiras e 8 pedras, obra de 150 s, uma por cidade, aba Vila. O preço fica entre o celeiro (12 e 4) e o templo (20 e 12): é a primeira construção avançada, e quem chega nela já tem vila formada.
+- **Casa de Ofícios:** 40 de Essência pra aprender; depois 14 madeiras e 12 pedras (eram 8 até 28 dez), obra de 150 s, uma por cidade, aba Vila. O preço fica entre o celeiro (12 e 4) e o templo (20 e 18): é a primeira construção avançada, e quem chega nela já tem vila formada.
 - **Painel da Casa:** clicar no prédio pronto. O + dá o ofício a um adulto livre, como o do mural fazia. **Sem ninguém livre, o jogador escolhe de qual ofício sai um**, sem sorteio nem cota. Quem leva carga termina a entrega. Reprodutor continua exigindo par possível, e idoso continua fora do ofício pesado.
 - **Mural:** continua com a vila e com quantos há em cada ofício. O + de 25 moradores saiu.
 - **Demolir a Casa** tira o painel e mantém o conhecimento: dá pra construir outra sem pagar Essência de novo.
@@ -346,6 +346,21 @@ Pedidos do Jean jogando com 135 e 212 moradores, aprovados por ele no mesmo dia.
 - **Pouco material enche uma obra de cada vez**, na ordem em que o jogador mandou, e essa ordem vai no save. Obra sem ninguém nela não segura o material das outras.
 - **Ninguém escala barranco.** De 40° pra cima, onde a grama vira rocha, o aldeão dá a volta. De 20° a 40° passa, mas prefere o plano. Rua sempre passa. Quem está num pedaço todo cercado ainda desce, e árvore ou pedra na encosta só é buscada quando não há outra.
 
+### Lenha, replantio e pedra (28 dez)
+
+Pedido do Jean ("quase não to precisando de pedreiro e lenhador"), com os números aprovados por ele e pelo GPTÉCO na [ideia 31](ideias/31-lenha-e-pedra.md). O sentido é uma leve importância a mais, sem aviso fixo na tela.
+
+- **Lenha:** ao entardecer, cada casa com gente gasta 2 madeiras dos armazéns. Começa no segundo dia, com o primeiro armazém pronto, e demolir o armazém não desliga. Pilha no chão não conta.
+- **A obra vem antes:** ficam 12 madeiras guardadas, além do que já está reservado e do que a bandeira segura.
+- **Faltou, a vez roda:** na noite seguinte recebem primeiro as que ficaram sem.
+- **Casa no frio:** quem dorme nela recupera 65% do cansaço. A janela fica apagada, a dica da casa diz que está sem lenha (a vazia não diz) e o mural conta quantas são. Quando a lenha volta, a luz sobe devagar no anoitecer.
+- **Dica do armazém:** uma linha com o que falta pras obras e outra com a lenha da noite.
+- **O lenhador replanta** uma igual onde derrubou uma adulta, ou ali perto, e se abaixa pra plantar. Mão, Tutu e livres não replantam.
+- **O Tutu descansa 220 s** entre uma entrega e outra (eram 150).
+- **Quem não é mineiro busca pedra solta um por vez, a cada 90 s**, como já era na árvore. Levar pedra do armazém pra obra não tem limite.
+- **Custos de pedra:** templo 18 (eram 12), Casa de Ofícios 12 (eram 8), creche 6 (eram 4). Confortável segue em 6.
+- **Pedreira nível 2:** aprovada, pronta no ramo `pedreira-2`, esperando o desenho do GPTÉCO. 15 de Essência, 30 madeiras e 12 pedras; oito vagas e dois blocos por viagem.
+
 ### Melhorias no Livro (28 dez)
 
 Pedido do Jean, com os números aprovados pelo GPTÉCO.
@@ -360,7 +375,7 @@ Pedido do Jean, com os números aprovados pelo GPTÉCO.
 
 Aprovada pelo Jean com o GPTÉCO, que desenhou o prédio. Só ajuda, não castiga ninguém.
 
-- **Construção:** 15 de Essência no Livro, 12 madeiras e 4 pedras, quantas quiser por vila. Sem funcionário nem ofício. Igual pro deus bom e pro mau.
+- **Construção:** 15 de Essência no Livro, 12 madeiras e 6 pedras, quantas quiser por vila. Sem funcionário nem ofício. Igual pro deus bom e pro mau.
 - **Vagas:** 10. A criança vai pra creche mais perto com vaga, a até 30 m da casa dela e com caminho. As mais novas entram primeiro nas vagas livres; quem já tem fica até crescer ou mudar pra longe, e um bebê novo não tira ninguém.
 - **Sem casa:** não ganha vaga (escolha do Claude: a creche é do bairro). Quem perde a casa mantém a que tinha.
 - **Rotina:** de dia no pátio, de noite em casa. Mão, arremesso, medo, fogo, sono e Tutu vêm antes.
@@ -405,7 +420,7 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 
 - Existe desde o começo. Soltar o aldeão numa pedra, com a mão parada, dá o ofício, como o lenhador na árvore. As regras são as dos outros: trocável, sem aviso, prévia antes de soltar, arremesso não muda, idoso larga.
 - Junta pilha de pedra e quebra as pedras soltas da ilha. Sem pedra ou sem vaga no armazém, ajuda como livre.
-- **O livre só busca pedra quando falta pedreiro:** a vila não tem nenhum, ou há menos guardado do que as obras ainda pedem mais uma reserva de 12. Sem a reserva, dar o ofício a um só deixaria a vila com menos pedra do que sem pedreiro.
+- **O livre só busca pedra quando falta pedreiro, um por vez e a cada 90 s** (28 dez): a vila não tem nenhum, ou há menos guardado do que as obras ainda pedem mais uma reserva de 12. Sem a reserva, dar o ofício a um só deixaria a vila com menos pedra do que sem pedreiro.
 - **A partida nova começa com 1 pedreiro** (Jean, 27 dez), tirado dos livres: 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores, 1 pedreiro e 4 livres. Como já há pedreiro, os livres só buscam pedra abaixo da reserva desde o primeiro minuto: a vila junta bem menos (53 no lugar de 193 aos 50 min), sem obra nenhuma esperando por ela.
 - Lenço azulado na cabeça, aura cinza em hexágono.
 - **Porcentagem no automático** (GPTÉCO, 26 dez): vale a que o jogador escolheu, mesmo sem pedra na ilha; quem sobra ajuda como livre. Sugestão dele, sem aprovação do Jean ainda: avisar quando as pedras soltas acabarem, até a Pedreira entrar. Decidir junto com ela.
@@ -454,8 +469,8 @@ Aprovado pelo Jean com o GPTÉCO. Código em `godot/mata.gd`, com todos os núme
 **Quem corta e entrega**
 
 - **Mão e Tutu entregam tudo o que resta na árvore ou na pedra**; o que não cabe vira pilha de até 16.
-- O Tutu descansa 2,5 min depois de cada entrega e só busca árvore que cabe inteira. Traz por minuto quase o mesmo de antes.
-- O lenhador deixa mudas e frutíferas por último enquanto houver outra adulta. Muda com menos de 4 de madeira ninguém corta.
+- O Tutu descansa 220 s depois de cada entrega ([lenha](#lenha-replantio-e-pedra-28-dez); eram 150) e só busca árvore que cabe inteira. Traz por minuto quase o mesmo de antes.
+- O lenhador deixa as frutíferas por último enquanto houver outra adulta. **Muda ninguém corta** (28 dez).
 
 O milagre da floresta fica pra depois e precisa de uma vantagem sobre a chuva.
 

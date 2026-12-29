@@ -86,7 +86,7 @@ func medir(v) -> void:
 	feliz += v.animo.bem
 	sem_comida += int(v.celeiros.total() <= 0 and vezes > 600)
 	if vezes % 600 == 1:
-		mata.append([roundi(v.ciclo.simulado / 60.0), v.mata.arvores().size() - v.mata.mudas.size(), v.mata.mudas.size(), v.armazens.total("madeira"), v.armazens.total("pedra"), r.moradores.size(), saiu.duplicate(), pedra.duplicate(), gastou, v.oficios.contar(), v.construcao.casas_em_ordem().size()])
+		mata.append([roundi(v.ciclo.simulado / 60.0), v.mata.arvores().size() - v.mata.mudas.size(), v.mata.mudas.size(), v.armazens.total("madeira"), v.armazens.total("pedra"), r.moradores.size(), saiu.duplicate(), pedra.duplicate(), gastou, v.oficios.contar(), v.construcao.casas_em_ordem().size(), v.essencia.cumpridos().duplicate()])
 	if r.noite:
 		return
 	for m in r.moradores:
