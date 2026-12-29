@@ -27,7 +27,7 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Pedras rolam nas encostas e podem derrubar aldeões. Pedras pesadas têm alcance menor e as grandes demais ficam no chão.
 - Alt+Tab mantém a simulação e o objeto na mão. Volte e pressione de novo para retomar o gesto.
 - Arrastar com o botão esquerdo no chão livre move o mapa. WASD e setas também movem. Rolar a roda dá zoom. Botão direito ou Q/E giram a câmera.
-- Clicar no Tutu: abre o menu (carinho, tapa, seguir, só ajudar, livrinho).
+- Clicar no Tutu: abre o menu (carinho, tapa, seguir, pôr pra trabalhar ou dar folga, livrinho).
 - Barra de baixo: construir casa, santuário, totem e estrada; milagres de Chuva e Fogo.
 - Com o molde de casa, santuário ou totem na mão: roda do mouse ou Q/E giram a construção (15° por passo). No celular, os botões de girar da barra giram a construção (45°) enquanto o molde está na mão; sem molde, eles giram a câmera como antes.
 - Para copiar uma casa, um santuário ou um totem pronto, arraste com o botão esquerdo ou segure por 0,3 s e solte onde o molde ficar verde. A obra tem o custo normal. Esc cancela.

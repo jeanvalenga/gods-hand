@@ -72,13 +72,13 @@ CHAMAR_TUTU,Chamar Tutu
 TUTU_CARINHO,Carinho
 TUTU_TAPA,Tapa
 TUTU_SEGUIR,Seguir
-TUTU_SO_AJUDAR,Só ajudar
-TUTU_DEIXAR_LIVRE,Deixar livre
-TUTU_DICA_AJUDAR,"Ele emenda uma ajuda na outra e não apronta, mas vai ficando triste e cansado."
+TUTU_SO_AJUDAR,Pôr pra trabalhar
+TUTU_DEIXAR_LIVRE,Dar folga
+TUTU_DICA_AJUDAR,"Ele passa o dia levando madeira, pedra e comida pra vila. Não apronta, mas cansa e fica triste."
 TUTU_DICA_LIVRE,Ele volta a viver do jeito dele e recupera a alegria.
 TUTU_NAO_OBEDECE,"Está de mal: só volta a obedecer quando ficar mais alegre."
 TUTU_LIVRE,Livre
-TUTU_SO_AJUDANDO,Só ajudando
+TUTU_SO_AJUDANDO,Trabalhando pra vila
 TUTU_CANSADO,cansado
 TUTU_IRRITADO,irritado
 TUTU_DE_BIRRA,"De birra, escondido no mato"
@@ -514,8 +514,8 @@ SABER_TUTU_PEIXE,"Um peixe de pano que ele acaricia, caça ou joga longe, e depo
 LIVRO_PEDE_RECANTO,Antes construa o Recanto do Tutu.
 LIVRO_NO_RECANTO,Já é dele. Fica no Recanto e deixa ele mais alegre.
 LIVRO_DEPOIS_RECANTO,"Depois de aprender, aparece no Recanto. Brincar deixa ele mais alegre."
-LIVRO_JA_JOGA,"Ele já joga de longe, livre ou só ajudando."
-LIVRO_DEPOIS_JOGA,"Rende mais com ele no Só ajudar."
+LIVRO_JA_JOGA,"Ele já joga de longe, de folga ou trabalhando pra vila."
+LIVRO_DEPOIS_JOGA,"Rende mais com ele trabalhando pra vila."
 SABER_TUTU_CONSTRUTOR,"Quando todo o material de uma casa já chegou, o Tutu às vezes vai lá e ergue ela num instante, com a força de seis construtores."
 LIVRO_DEPOIS_LIVRINHO,"Depois de aprender, entra no livrinho dele: dá pra ensinar a fazer mais ou menos."
 LIVRO_NO_LIVRINHO,"Já está no livrinho dele. Carinho e tapa ensinam a fazer mais ou menos."

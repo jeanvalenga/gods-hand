@@ -503,7 +503,7 @@ func cartao() -> void:
 	t.menu.hide()
 	t.humor.mandar()
 	passar(v, 0.2)
-	conferir(t.cartao.visible and t.estado.text == "Tutu • Só ajudando", "Mandado (%s)" % t.estado.text)
+	conferir(t.cartao.visible and t.estado.text == "Tutu • Trabalhando pra vila", "Mandado (%s)" % t.estado.text)
 	var caras := []
 	for a in [90.0, 75.0, 65.0, 40.0, 10.0]:
 		h.alegria = a
@@ -514,7 +514,7 @@ func cartao() -> void:
 	conferir(caras == [4, 3, 2, 1, 0], "A carinha acompanha a alegria %s" % [caras])
 	conferir(t.menu.get_node("TUTU_SO_AJUDAR") == t.modo, "O botão está no menu dele")
 	t.conferir_modo()
-	conferir(t.modo.text == "Deixar livre", "E troca de nome")
+	conferir(t.modo.text == "Dar folga", "E troca de nome")
 	t.modo.pressed.emit()
 	conferir(not h.ajudando, "Clicar solta")
 	await fim(v)

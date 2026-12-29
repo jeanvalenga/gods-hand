@@ -63,7 +63,7 @@ Cocô e comer gente, como fechado na [ideia 34](ideias/34-tutu-natural.md#o-que-
 
 ## Tutu solto, rodada 3 (29 dez)
 
-Livre ou só ajudando, brinquedos no Livro e Coletor avançado, como fechado na [ideia 34](ideias/34-tutu-natural.md#o-que-ficou-fechado-29-dez). As regras, no [guia](guia-sistemas.md#só-ajudar-alegria-e-birra). Antes, num commit só dela, a correção de três achados do GPTÉCO na rodada 2 e na colheita. O quarto (salvar zera a pausa de 240 s entre ceifas) foi recusado.
+Livre ou só ajudando, brinquedos no Livro e Coletor avançado, como fechado na [ideia 34](ideias/34-tutu-natural.md#o-que-ficou-fechado-29-dez). As regras, no [guia](guia-sistemas.md#pôr-pra-trabalhar-alegria-e-birra). Antes, num commit só dela, a correção de três achados do GPTÉCO na rodada 2 e na colheita. O quarto (salvar zera a pausa de 240 s entre ceifas) foi recusado.
 
 **Simulado** (`tests/tutu_sim.gd`, partidas de 80 min com o jogador automático; "só ajudando" é religado sempre que ele aceita, o que quase ninguém faz):
 
