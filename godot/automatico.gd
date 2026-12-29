@@ -18,15 +18,15 @@ const POR_VEZ := 3
 const POR_VEZ_NA_FOME := 10
 # Só sai gente do que passou do maior alvo das últimas tantas conferências, contadas de dia: 3 min, e no campo 8 min, pra
 # esperar a colheita seguinte. E o mínimo que cada um fica no ofício.
-static var CONFIRMA := 18
-static var CONFIRMA_CAMPO := 48
+const CONFIRMA := 18
+const CONFIRMA_CAMPO := 48
 const FICA := 180.0
 const DA_MAO := 1200.0
 
 # Minutos de comida guardada em que todas as vagas do campo têm gente e em que bastam duas por campo, e a parte do que cabe
 # nos celeiros que vale no lugar deles: 212 moradores com um celeiro só guardam 9,4 min com ele cheio.
-static var COMIDA_ALVO := 10.0
-static var COMIDA_ALVO_PARTE := 0.6
+const COMIDA_ALVO := 10.0
+const COMIDA_ALVO_PARTE := 0.6
 # Freio do reprodutor, na mesma conta: abaixo do primeiro não entra nenhum novo; só volta no segundo.
 const COMIDA_PARA := 10.0
 const COMIDA_PARA_PARTE := 0.35
@@ -35,18 +35,20 @@ const COMIDA_VOLTA_PARTE := 0.6
 # Abaixo disto, com campo chamando, o reforço vem na hora, de qualquer ofício.
 const COMIDA_ACABANDO := 1.0
 # Com as quatro vagas ocupadas o campo sustenta tantas vezes o que sustenta com duas (campos.SAFRAS_POR_DIA).
-static var CAMPO_CHEIO := 1.33
+const CAMPO_CHEIO := 1.33
 # Folga de comida pra quem planta: campo a mais que isto não pede gente.
-static var SOBRA_DE_CAMPO := 1.15
+const SOBRA_DE_CAMPO := 1.15
 
 # Parte do estoque que a vila tenta manter além do que as obras pedem, e quanto um lenhador e um mineiro trazem até lá.
-static var RESERVA := {madeira = 0.5, pedra = 0.8}
-static var POR_LENHADOR := 6.0
-static var POR_MINEIRO := 6.0
+const RESERVA := {madeira = 0.5, pedra = 0.8}
+const POR_LENHADOR := 6.0
+const POR_MINEIRO := 6.0
+# Mineiros por vaga da Pedreira: enquanto um leva a pedra, outro já bate no lugar dele. Com um por vaga ela rende menos.
+const POR_VAGA := 2
 # Teto de construtores, em parte dos adultos, e quantos ficam de prontidão sem obra nenhuma.
-static var TETO_CONSTRUTOR := 0.2
+const TETO_CONSTRUTOR := 0.2
 const PRONTIDAO := 2
-static var PRONTIDAO_PARTE := 0.04
+const PRONTIDAO_PARTE := 0.04
 
 var v: Node3D
 var espera := 0.0
@@ -133,7 +135,7 @@ func lenhadores() -> Dictionary:
 
 func mineiros() -> Dictionary:
 	var soltas: int = v.rotinas.reservas.keys().filter(func(n): return v.rotinas.reservas[n] > 0 and n.scene_file_path.ends_with("/pedra.glb")).size()
-	return pela_falta("pedra", POR_MINEIRO, soltas + v.pedreiras.VAGAS * v.pedreiras.locais.size())
+	return pela_falta("pedra", POR_MINEIRO, soltas + POR_VAGA * v.pedreiras.VAGAS * v.pedreiras.locais.size())
 
 func pela_falta(tipo: String, por_pessoa: float, lugares: int) -> Dictionary:
 	if lugares <= 0:
