@@ -72,8 +72,8 @@ func vizinhos() -> void:
 		var n := Node3D.new()
 		nos.append(n)
 		z.registrar(n, tipo)
-	conferir(z.conforto(casa) == 13 and z.diferenca(casa, "Santuário", Vector2.ZERO) == 0, "Sem duplicar e sem creche")
-	conferir(z.diferenca(casa,"Recanto do Tutu", Vector2.ZERO) == 2, "Prévia respeita teto")
+	conferir(z.conforto(casa) == 13 and z.diferenca(Vector2.ZERO, false, "Santuário", Vector2.ZERO) == 0, "Sem duplicar e sem creche")
+	conferir(z.diferenca(Vector2.ZERO, false, "Recanto do Tutu", Vector2.ZERO) == 2, "Prévia respeita teto")
 	conferir(z.saldo(Vector2.ZERO, true) == 15 and is_equal_approx(z.devocao * 60, 2), "Com criança e três santuários")
 	for i in 3:
 		var n := Node3D.new()

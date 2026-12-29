@@ -112,6 +112,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | VIZ-01 | Comparar a Fé sem templo, com um e com três santuários. Mandar rezar, erguer templo e demolir. Conferir trabalho perto e fora do totem. | Não conferido | Jean |
 | VIZ-02 | Abrir e fechar o Mural, mover a prévia de casa, totem e santuário, repetir o prédio e conferir a câmera longe e de perto. | Não conferido | Jean |
 | VIZ-03 | Com casas em obra e prontas, segurar o Recanto e o Totem perto delas → as duas mostram a carinha, a da obra meio transparente; quando a obra termina, ela fica cheia | Auto OK 29/12 (animo_test) e imagem da nuvem | Pedido do Jean de 29/12 |
+| VIZ-04 | Segurar uma casa perto do Recanto em obra → ela e o Recanto sorriem meio transparentes; pronto, ficam cheios. Perto da Pedreira, a Pedreira aparece de cara feia. Com um Santuário em obra perto de uma casa, segurar outro → essa casa não mostra carinha | Auto OK 29/12 (animo_test) e imagem da nuvem | Pedido do Jean de 29/12 |
 | OBR-37 | Clique curto numa obra, casa em reforma ou estrada em andamento → "Priorizar esta construção"; ela ganha a bandeirinha e recebe antes o material e a gente. Clicar nela de novo tira; outra toma o lugar; pronta, some. Segurar segue copiando e arrastar segue movendo o mapa ou puxando rua | Auto OK 28/12 (prioridade_test); imagem da nuvem OK | Pedido do Jean de 28/12. Testar no segundo celeiro dele |
 
 ## Madeira e corte

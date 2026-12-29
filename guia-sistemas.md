@@ -511,6 +511,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 - Atlas do commit ce5d5a1. O molde mostra só mudanças efetivas. A casa nova mostra o saldo local. Com o Mural, média dos moradores com a defasagem da vila e o medo, omitindo casas vazias.
 - Casa em obra: com o molde na mão, a mesma conta pelo lugar dela, sem criança, com a carinha a 60% (`EM_OBRA`). É só prévia: a obra não entra no conforto nem no cache de `vizinhanca.gd`. Reforma conta como casa pronta.
+- Prédio com efeito (`EFEITOS`) em obra conta na prévia como se já estivesse de pé, também pra não prometer o efeito de um segundo igual. Com a casa na mão, `vizinhanca.motivos` põe a carinha em cima de cada prédio que pesa, um por tipo: o pronto mais perto ou, sem nenhum, a obra mais perto a 60%. A carinha da própria casa só fica a 60% quando a obra muda a carinha. A Creche não entra: casa nova não tem criança.
 
 ## Fé, milagres e alinhamento
 

@@ -3,11 +3,15 @@ extends Node2D
 # Um atlas, sem controles por casa nem captura de clique.
 const ATLAS := preload("res://ui/carinhas.png")
 const LADO := 28
-# Na casa em obra ainda não mora ninguém: é o que quem morar ali vai achar.
+# Meio transparente: só vale quando a obra ficar pronta.
 const EM_OBRA := Color(1, 1, 1, 0.6)
+const ALTURA := 3.6
+const ALTURA_DO_TEMPLO := 10.4
 var pontos := {}
-# Lugar das casas em obra. A reforma fica de fora: é casa pronta, com gente.
-var obras := PackedVector3Array()
+var fracas := {}
+var alturas := {}
+# Obras que contam na prévia, tipo -> lugares. A reforma fica de fora: o prédio já está de pé.
+var obras := {}
 var modo := ""
 var onde := Vector3.INF
 var revisao := -1
@@ -38,22 +42,32 @@ func previa(v) -> void:
 	var z = v.vizinhanca
 	var p := Vector2(onde.x, onde.z)
 	if modo == "Casa":
-		pontos[onde] = efeito(z.saldo(p, false))
+		pontos[onde] = efeito(z.saldo(p, false, "", Vector2.ZERO, obras))
+		if pontos[onde] != efeito(z.saldo(p, false)):
+			fracas[onde] = true
+		# O motivo, em cima de cada prédio que entrou na conta.
+		for m in z.motivos(p, obras):
+			pontos[m[1]] = efeito(int(z.EFEITOS[m[0]].y))
+			if m[2]:
+				fracas[m[1]] = true
+			elif m[0] == "Templo":
+				alturas[m[1]] = ALTURA_DO_TEMPLO
 		return
 	for casa in v.construcao.casas_em_ordem():
-		var delta: int = z.diferenca(casa, modo, p)
+		var delta: int = z.diferenca(Vector2(casa.position.x, casa.position.z), z.com_crianca.has(casa), modo, p, obras)
 		if delta != 0:
 			pontos[casa.position] = efeito(delta)
-	for lugar in obras:
-		var delta: int = z.diferenca_vazia(Vector2(lugar.x, lugar.z), modo, p)
+	for lugar in obras.get("Casa", []):
+		var delta: int = z.diferenca(Vector2(lugar.x, lugar.z), false, modo, p, obras)
 		if delta != 0:
 			pontos[lugar] = efeito(delta)
+			fracas[lugar] = true
 
-func casas_em_obra(c) -> PackedVector3Array:
-	var lugares := PackedVector3Array()
-	for o in c.obras:
-		if o.tipo == "Casa" and not o.has("reforma"):
-			lugares.append(o.modelo.position)
+func em_obra(v) -> Dictionary:
+	var lugares := {}
+	for o in v.construcao.obras:
+		if (o.tipo == "Casa" or o.tipo in v.vizinhanca.EFEITOS) and not o.has("reforma"):
+			lugares.get_or_add(o.tipo, []).append(o.modelo.position)
 	return lugares
 
 func atualizar(v) -> void:
@@ -69,12 +83,14 @@ func atualizar(v) -> void:
 		atual = "painel"
 	if atual == "" and modo == "":
 		return
-	var em_obra := casas_em_obra(c) if atual in z.EFEITOS else PackedVector3Array()
-	if atual != modo or p != onde or em_obra != obras or revisao != z.revisao or (atual == "painel" and v.tempo >= proxima):
+	var agora := em_obra(v) if atual not in ["", "painel"] else {}
+	if atual != modo or p != onde or agora != obras or revisao != z.revisao or (atual == "painel" and v.tempo >= proxima):
 		modo = atual
 		onde = p
-		obras = em_obra
+		obras = agora
 		pontos.clear()
+		fracas.clear()
+		alturas.clear()
 		if modo == "painel":
 			mural(v)
 			proxima = v.tempo + 1.0
@@ -89,9 +105,9 @@ func _draw() -> void:
 		return
 	var area := get_viewport_rect().grow(LADO)
 	for p in pontos:
-		var topo: Vector3 = p + Vector3.UP * 3.6
+		var topo: Vector3 = p + Vector3.UP * alturas.get(p, ALTURA)
 		if cam.is_position_behind(topo):
 			continue
 		var tela := cam.unproject_position(topo).round() - Vector2(LADO / 2, LADO)
 		if area.has_point(tela):
-			draw_texture_rect_region(ATLAS, Rect2(tela, Vector2.ONE * LADO), Rect2(pontos[p] * 128, 0, 128, 128), EM_OBRA if p in obras else Color.WHITE)
+			draw_texture_rect_region(ATLAS, Rect2(tela, Vector2.ONE * LADO), Rect2(pontos[p] * 128, 0, 128, 128), EM_OBRA if p in fracas else Color.WHITE)

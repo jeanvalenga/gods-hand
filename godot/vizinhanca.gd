@@ -59,13 +59,14 @@ func perto(tipo: String, p: Vector2) -> bool:
 func trabalho(p: Vector3) -> float:
 	return BONUS if perto("Totem", Vector2(p.x, p.z)) else 1.0
 
-func saldo(p: Vector2, crianca: bool, molde := "", onde := Vector2.ZERO) -> int:
+# `obras` (tipo -> lugares) só vem da prévia: conta o prédio em obra como se já estivesse de pé.
+func saldo(p: Vector2, crianca: bool, molde := "", onde := Vector2.ZERO, obras := {}) -> int:
 	var soma := 0
 	for tipo in EFEITOS:
 		if tipo == "Creche" and not crianca:
 			continue
 		var e: Vector2 = EFEITOS[tipo]
-		if (tipo == molde and p.distance_squared_to(onde) <= e.x * e.x) or perto(tipo, p):
+		if (tipo == molde and p.distance_squared_to(onde) <= e.x * e.x) or perto(tipo, p) or obra_perto(tipo, p, obras) != Vector3.INF:
 			soma += int(e.y)
 	return clampi(soma, -LIMITE, LIMITE)
 
@@ -74,10 +75,35 @@ func conforto(casa: Node3D) -> int:
 		casas[casa] = saldo(Vector2(casa.position.x, casa.position.z), com_crianca.has(casa))
 	return casas[casa]
 
-func diferenca(casa: Node3D, tipo: String, onde: Vector2) -> int:
-	var p := Vector2(casa.position.x, casa.position.z)
-	return saldo(p, com_crianca.has(casa), tipo, onde) - conforto(casa)
+# O que o molde muda pra quem mora em `p`. Fora do alcance dele, nada.
+func diferenca(p: Vector2, crianca: bool, tipo: String, onde: Vector2, obras := {}) -> int:
+	if p.distance_to(onde) > EFEITOS[tipo].x:
+		return 0
+	return saldo(p, crianca, tipo, onde, obras) - saldo(p, crianca, "", Vector2.ZERO, obras)
 
-# A mesma conta pra uma casa em obra, sem criança e fora do cache: só a prévia usa, a obra não dá conforto a ninguém.
-func diferenca_vazia(p: Vector2, tipo: String, onde: Vector2) -> int:
-	return saldo(p, false, tipo, onde) - saldo(p, false)
+# A obra mais perto que alcança `p`, ou INF.
+func obra_perto(tipo: String, p: Vector2, obras: Dictionary) -> Vector3:
+	var achada := Vector3.INF
+	var menor: float = EFEITOS[tipo].x ** 2
+	for lugar in obras.get(tipo, []):
+		var d := p.distance_squared_to(Vector2(lugar.x, lugar.z))
+		if d <= menor:
+			menor = d
+			achada = lugar
+	return achada
+
+# Os prédios que mexem com uma casa vazia em `p`, um por tipo como no saldo: [tipo, lugar, em obra]. O pronto vem
+# antes da obra, que perto dele não soma nada.
+func motivos(p: Vector2, obras: Dictionary) -> Array:
+	var lista := []
+	for tipo in EFEITOS:
+		if tipo == "Creche":
+			continue
+		var de_pe := {tipo: locais.get(tipo, {}).keys().map(func(no): return no.position)}
+		var lugar := obra_perto(tipo, p, de_pe)
+		var em_obra := lugar == Vector3.INF
+		if em_obra:
+			lugar = obra_perto(tipo, p, obras)
+		if lugar != Vector3.INF:
+			lista.append([tipo, lugar, em_obra])
+	return lista

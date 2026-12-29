@@ -579,11 +579,11 @@ func carinha_em_obra(v) -> void:
 	var o: Dictionary = por_casa.call()
 	var p: Vector3 = o.modelo.position
 	segurar.call(o)
-	conferir(car.pontos.get(p) == 0 and p in car.obras and o.modelo not in z.casas, "A casa em obra reclama do totem, sem entrar no conforto")
+	conferir(car.pontos.get(p) == 0 and p in car.fracas and o.modelo not in z.casas, "A casa em obra reclama do totem, sem entrar no conforto")
 	var reformada: Node3D = c.casas_em_ordem()[0]
 	c.reformar(reformada, "popular")
 	car.atualizar(v)
-	conferir(not c.reforma_de(reformada).is_empty() and car.obras == PackedVector3Array([p]), "Casa em reforma segue como casa pronta")
+	conferir(not c.reforma_de(reformada).is_empty() and car.obras == {Casa = [p]}, "Casa em reforma segue como casa pronta")
 	# Some com o molde parado na mão.
 	c.demolicao.demolir_obra(o, {})
 	car.atualizar(v)
@@ -599,9 +599,60 @@ func carinha_em_obra(v) -> void:
 	car.atualizar(v)
 	conferir(car.pontos.get(p) == 0 and car.obras.is_empty(), "Casa pronta: a mesma carinha, já cheia")
 	c.cancelar()
+	motivo_da_carinha(v)
 	o = por_casa.call()
 	v.oficios.painel.alternar()
 	car.atualizar(v)
 	conferir(car.modo == "painel" and not car.pontos.has(o.modelo.position), "O Mural ignora a casa em obra")
 	v.oficios.painel.fechar()
+	car.atualizar(v)
+
+# Casa na mão: a obra entra na conta como pronta, e cada prédio que pesa mostra a carinha dele.
+func motivo_da_carinha(v) -> void:
+	var car = v.carinhas
+	var c = v.construcao
+	var z = v.vizinhanca
+	var antes: Array = c.obras.duplicate()
+	var locais: Dictionary = z.locais
+	z.locais = {}
+	c.obras.clear()
+	var p := Vector3(400, 0, 400)
+	var nos := {}
+	var por_em := func(tipo: String, x: float, em_obra: bool) -> Node3D:
+		var n := Node3D.new()
+		nos[n] = tipo
+		n.position = p + Vector3(x, 0, 0)
+		if em_obra:
+			c.obras.append({tipo = tipo, modelo = n})
+		else:
+			z.registrar(n, tipo)
+		return n
+	c.selecionar("Casa")
+	c.molde.position = p
+	c.molde.show()
+	var recanto: Node3D = por_em.call("Recanto do Tutu", 10.0, true)
+	car.atualizar(v)
+	conferir(car.pontos == {p: 3, recanto.position: 3} and car.fracas.size() == 2 and z.saldo(Vector2(400, 400), false) == 0, "Recanto em obra: a casa vai gostar, e só na prévia")
+	c.obras.clear()
+	z.registrar(recanto, "Recanto do Tutu")
+	car.atualizar(v)
+	conferir(car.pontos == {p: 3, recanto.position: 3} and car.fracas.is_empty(), "Recanto pronto: as duas cheias")
+	var pedreira: Node3D = por_em.call("Pedreira", -15.0, false)
+	por_em.call("Creche", 5.0, false)
+	por_em.call("Totem", 19.0, false)
+	car.atualizar(v)
+	conferir(car.pontos == {p: 1, recanto.position: 3, pedreira.position: 0}, "Pedreira de cara feia; creche e totem longe não entram")
+	var perto_: Node3D = por_em.call("Santuário", 8.0, false)
+	por_em.call("Santuário", 12.0, false)
+	por_em.call("Santuário", 4.0, true)
+	car.atualizar(v)
+	conferir(car.pontos == {p: 3, recanto.position: 3, pedreira.position: 0, perto_.position: 4} and car.fracas.is_empty(), "Um por tipo, o pronto mais perto; a obra repetida não pesa")
+	z.locais = {}
+	conferir(z.diferenca(Vector2.ZERO, false, "Santuário", Vector2.ZERO) == 6 and z.diferenca(Vector2.ZERO, false, "Santuário", Vector2.ZERO, {"Santuário": [Vector3(5, 0, 0)]}) == 0, "Outro igual já em obra perto: o segundo não promete nada")
+	c.cancelar()
+	for n in nos:
+		n.free()
+	c.obras.assign(antes)
+	z.locais = locais
+	z.mudou()
 	car.atualizar(v)

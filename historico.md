@@ -228,6 +228,8 @@ Atlas ce5d5a1. O molde mostra só mudanças efetivas. A casa nova mostra o saldo
 
 29 dez: a prévia vale também pra casa em obra, com a carinha meio transparente (Jean: a dica só aparecia com a casa em pé). Teste em `animo_test`, imagem da nuvem conferida.
 
+29 dez, depois: prédio em obra entra na conta da prévia e, com a casa na mão, cada prédio que pesa mostra a carinha dele (Jean: casa ao lado do Recanto em obra dava neutra e sem motivo).
+
 ## Vizinhança e oração no templo
 
 Conforto por tipo em vizinhanca.gd, limitado a ±15. Creche exige criança na casa. Totem acelera trabalho no raio. Só templo recebe oração. Os dois primeiros santuários e totens de cada tipo dão 1 de Fé por minuto cada.
