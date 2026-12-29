@@ -3,6 +3,7 @@ render_mode cull_disabled, depth_draw_never;
 // Uma fileira de pedras inteiras por fora da estrada de ladrilho, pra ela não acabar numa linha reta. UV.x anda ao longo da
 // beira (em ladrilhos), UV.y vai da faixa pra fora.
 #include "res://ladrilho_cor.gdshaderinc"
+#include "res://puxar_cor.gdshaderinc"
 uniform sampler2D pedras : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relevo : filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 mundo;
@@ -24,6 +25,7 @@ void fragment() {
 	ALBEDO = cor_da_pedra(p.rgb, mundo.xz);
 	ALPHA = p.a * COLOR.a;
 	NORMAL = normalize((VIEW_MATRIX * vec4(vec3(cai_no_mundo.x, 1.0, cai_no_mundo.y), 0.0)).xyz);
+	EMISSION = brilho_de_puxar(ALBEDO, mundo.xz);
 	ROUGHNESS = 0.88;
 	SPECULAR = 0.18;
 }

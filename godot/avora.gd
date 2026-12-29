@@ -340,8 +340,10 @@ func vista(numero: int) -> void:
 	var delta: Vector3
 	match numero:
 		1:
-			alvo = centro_da_praca() + Vector3(-1.0, 0.9, -2.0)
-			delta = Vector3(35, 30, 21) * Escala.CAMERA
+			# De frente pra praça, pra onde ela tiver ficado virada.
+			var virada: float = cidade.praca.giro - Praca.GIRO
+			alvo = centro_da_praca() + Vector3(-1.0, 0.9, -2.0).rotated(Vector3.UP, virada)
+			delta = Vector3(35, 30, 21).rotated(Vector3.UP, virada) * Escala.CAMERA
 		2:
 			var casas: Array[Node3D] = construcao.casas_em_ordem()
 			var casa: Vector3 = casas[0].position if not casas.is_empty() else patio_da_vila()
@@ -693,9 +695,9 @@ func calcar() -> void:
 
 # Plantou (semente.gd): a praça nasce aqui, na ilha que já está montada. Nada da simulação rodou antes, e a grade de
 # caminhos só é feita no primeiro passo dela; por isso o resultado é o mesmo de abrir um save com a praça neste lugar.
-func fundar(onde: Vector2) -> void:
+func fundar(onde: Vector2, girada := Praca.GIRO) -> void:
 	esperando = false
-	cidade.praca = Praca.redonda(onde, Praca.RAIO_DA_NOVA)
+	cidade.praca = Praca.redonda(onde, Praca.RAIO_DA_NOVA, girada)
 	construcao.praca = cidade.praca
 	altura_da_vila = cidade.praca.nivel()
 	relevo.aplainar_praca(cidade.praca, altura_da_vila)
@@ -1339,6 +1341,9 @@ func _physics_process(dt: float) -> void:
 			texto_casa = dica_desejo
 	if colheita.tem_trigo():
 		texto_casa = colheita.texto(chao)
+	var um_so: String = toque.recado()
+	if not um_so.is_empty():
+		texto_casa = um_so
 	oficios.painel.atualizar()
 	oficios.gestao.atualizar()
 	melhoria.atualizar()
@@ -1357,6 +1362,7 @@ func _physics_process(dt: float) -> void:
 	if segurado and chao != null:
 		amostrar(chao)
 		chao = destino(chao)
+	toque.animar(real)
 	mao.atualizar(self,chao,real)
 	colheita.animar(real)
 	milagres.seguir_mao()

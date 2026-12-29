@@ -34,6 +34,9 @@ var apertou: Variant = null
 var onde_apertou := Vector2.ZERO
 var escondidos: Array[Control] = []
 var roda: Array[Vector2] = []
+# O giro da câmera do começo. A praça e a árvore giram com a câmera enquanto a semente está na mão (Jean, 28 dez), então
+# de qualquer lado elas nascem de frente pra quem planta. Plantou, o giro fica em cidade.praca e não muda mais.
+var giro_do_comeco := 0.0
 # O começo da ilha sendo mostrado, logo depois de plantar. Nulo no resto do jogo.
 var cena: RefCounted
 
@@ -121,6 +124,10 @@ func comecar() -> void:
 	for n in escondidos:
 		n.hide()
 	v.vista(1)
+	giro_do_comeco = v.giro
+
+func giro_da_praca() -> float:
+	return wrapf(Praca.GIRO + v.giro - giro_do_comeco, -PI, PI)
 
 # Um passo com o mundo parado: câmera, mão, prévia e o céu do começo. `real` é o tempo de verdade.
 func passo(real: float) -> void:
@@ -174,6 +181,7 @@ func mirar(chao: Variant) -> void:
 	marcar_previa(q if previa.visible else Vector2.ZERO, Praca.RAIO_DA_NOVA if previa.visible else 0.0)
 	if previa.visible:
 		previa.position = Vector3(q.x, 0.0, q.y)
+		previa.rotation.y = giro_da_praca()
 		for tinta in tintas:
 			tinta.set_shader_parameter("cor", VERMELHO if motivo else VERDE)
 	v.construcao.aviso.text = v.tr(motivo if motivo else "SEMENTE_PLANTE")
@@ -203,7 +211,7 @@ func plantar(onde: Vector2, com_cena := false) -> void:
 	v.historico.clear()
 	v.construcao.aviso.text = ""
 	v.construcao.aviso.hide()
-	v.fundar(onde)
+	v.fundar(onde, giro_da_praca() if no else Praca.GIRO)
 	v.abrindo = true
 	v.realocar_fontes()
 	v.dar_kit()
@@ -267,7 +275,6 @@ func montar_marcas() -> void:
 	previa = PracaModelo.criar(Praca.RAIO_DA_NOVA)
 	previa.name = "PreviaDaPraca"
 	previa.get_node("Soltas").free()
-	previa.rotation.y = v.cidade.praca.giro
 	var piso: MeshInstance3D = previa.get_node("Piso")
 	piso.material_override = null
 	# O relevo levanta os vértices no shader: a caixa da malha parada não serve pra saber se ela está na tela.

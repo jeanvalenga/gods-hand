@@ -103,6 +103,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | OBR-30 | Casa, armazém ou obra: segurar parado uns 0,4 s → copia, com um brilho e um som curtos; mexer antes disso → arrasta o mapa; Esc ou alt-tab no meio → nada. Mural e Casa de Ofícios abrem no clique | Auto OK 28/12 (toque_test) | Sentir se 0,4 s está bom |
 | OBR-31 | Molde na mão: roda gira de 5 em 5°, segurar Q ou E gira liso, toque curto em Q ou E gira 45°. Sem girar, a frente vira pra rua sozinha. Campo também | Auto OK 28/12 (lote_girado_test) | Pedido do Jean de 28/12 |
 | OBR-32 | Prédio girado em qualquer ângulo, perto de templo, casa e rua inclinada → vermelho só quando encosta de verdade (menos de meio metro); toda porta com caminho até a praça; demolir e salvar funcionam igual | Auto OK 28/12 (lote_girado_test, 1.871 tentativas) | Os dois prints do Jean de 28/12 |
+| OBR-33 | Segurar numa casa, creche, armazém, campo verde ou obra → a mão vai fechando e só aquele prédio fica dourado; copiou, o molde sobe dourado pra mão e desce quando ela sai dali. Soltar antes ou arrastar → a mão abre e o dourado some. Clique rápido não pisca. Em prédio único, segurar diz "A vila já tem um…" | Auto OK 28/12 (toque_test); imagem da nuvem OK | Pedido do Jean de 28/12 |
 
 ## Madeira e corte
 
@@ -156,7 +157,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | EST-32 | Estrada de ladrilho saindo da praça → a mesma pedra, sem emenda | Visual na nuvem 27/12 | |
 | EST-33 | Curva, T e ponta de ladrilho → o desenho casa e a beira é de pedras inteiras | Visual na nuvem 27/12 | |
 | EST-34 | Trocar terra por ladrilho → a beira de terra some e a de pedra aparece quando termina | Auto OK 27/12 (piso_test) | |
-| EST-35 | Passar a mão vazia em qualquer rua, de terra ou de ladrilho, pronta ou em obra → o pedaço perto da mão acende em dourado, só onde o clique puxaria estrada; na grama e com algo na mão, não | Auto OK 28/12 (brilho_da_rua_test); imagem da nuvem OK | |
+| EST-35 | Passar a mão vazia em qualquer rua, de terra ou de ladrilho, pronta ou em obra → o pedaço perto da mão acende em dourado, só onde o clique puxaria estrada; na grama e com algo na mão, não | Auto OK 28/12 (brilho_da_rua_test); imagem da nuvem comparada com a praça, de dia e de noite, 28/12 | |
 | EST-36 | Rua inclinada, em qualquer ângulo → quem passeia, reza ou carrega anda reto por ela, sem zigue-zague e sem cortar pela grama, de perto e de longe | Auto OK 28/12 (rua_torta_test) e na vila do Jean | Relato do Jean de 28/12 |
 
 ## Aldeões
@@ -341,6 +342,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | PRA-32 | Partida nova, assim que a praça termina de nascer, passar a mão vazia perto da beira → as pedras dali acendem em dourado; arrastar pra fora solta uma estrada de terra | Auto OK 27/12 (semente_test, caso `puxar`), visual na nuvem | Ver se a luz chama atenção sem incomodar |
 | PRA-33 | Arrastar o mapa clicando no meio da praça, na copa da árvore e na grama a mais de 1,5 m da beira → o mapa anda e nada acende; na faixa da beira, aldeão, Tutu, pilha e casa vêm antes da estrada | Auto OK 27/12 (semente_test; casa só na conta) | Ver se puxa estrada sem querer |
 | PRA-34 | Construir → Estrada, clicar no meio da praça e levar a mão pra fora → a estrada começa onde a mão sai da praça | Auto OK 27/12 (semente_test) | |
+| PRA-35 | Partida nova, semente na mão: girar a câmera (Q e E ou botão direito) → a marca da praça gira junto, e plantando de qualquer lado a árvore nasce de frente pra você, com as pilhas na frente. Depois de plantar, girar a câmera não mexe em nada; a vista 1 olha de frente | Auto OK 28/12 (semente_test); imagem da nuvem OK | Pedido do Jean de 28/12 |
 
 ## Limpeza de bugs (27/12)
 

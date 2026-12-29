@@ -1,17 +1,18 @@
 shader_type spatial;
-// Onde a mão puxaria uma estrada nova de uma rua (construcao.acender_beira): por cima do chão da rua, só em volta do ponto.
-// A mesma cor da beira da praça (praca.gdshader).
-render_mode blend_add, unshaded, depth_draw_never, shadows_disabled;
-
-uniform vec2 puxar = vec2(0.0);
-uniform float puxar_forca = 0.0;
+// O brilho de puxar estrada na rua de terra, que usa o material comum do Godot: vai numa camada por cima dela, só enquanto
+// acesa. A de ladrilho acende no próprio shader. `fog_disabled`: somando, a névoa clareava a rua inteira (Jean, 28 dez).
+render_mode blend_add, unshaded, depth_draw_never, shadows_disabled, fog_disabled;
+#include "res://puxar_cor.gdshaderinc"
+uniform sampler2D terra : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec2 escala = vec2(1.0);
 varying vec2 lugar;
 
 void vertex() {
 	lugar = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	UV *= escala;
 }
 
 void fragment() {
-	float perto = length(lugar - puxar) / 2.2;
-	ALBEDO = vec3(0.62, 0.40, 0.12) * puxar_forca * exp(-perto * perto);
+	// A terra é mais clara que a pedra; pela metade, o dourado fica igual ao do ladrilho.
+	ALBEDO = brilho_de_puxar(texture(terra, UV).rgb * 0.5, lugar) * 0.8;
 }

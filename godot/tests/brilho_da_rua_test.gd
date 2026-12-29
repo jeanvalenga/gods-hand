@@ -42,7 +42,7 @@ func testar() -> void:
 	for nome in linhas:
 		apontar(v, c.cidade(14, linhas[nome]))
 		var forca: float = c.rua_forca
-		var sobe: bool = c.rua_acesa != null and c.rua_acesa.material_overlay == c.brilho_da_rua
+		var sobe: bool = c.rua_acesa != null and (c.rua_acesa.material_overlay == c.brilho_da_rua) == ("terra" in nome)
 		conferir(sobe and forca == 1.0 and c.rua_acesa.get_parent() == c.estrada_em(c.cidade(14, linhas[nome])).modelo, "Acende a rua debaixo da mão: %s" % nome)
 	var antiga: MeshInstance3D = c.rua_acesa
 	apontar(v, c.cidade(14, -33))

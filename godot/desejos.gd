@@ -446,7 +446,6 @@ func criar(lugar: Vector3) -> void:
 	Eclipse.vestir(no)
 	Aurora.vestir(no)
 	v.add_child(no)
-	no.rotation.y = v.cidade.praca.giro
 	for nome in TODOS:
 		var enfeite: MeshInstance3D = no.get_node("Desejo" + nome.capitalize())
 		# Cada um desbota no seu tempo.
@@ -464,6 +463,7 @@ func criar(lugar: Vector3) -> void:
 # De pé no meio da praça, com o lote dela. Partida nova: só depois de a semente ser plantada (avora.fundar).
 func por_na_praca(lugar: Vector3) -> void:
 	no.position = lugar + Vector3.DOWN * DESCE
+	no.rotation.y = v.cidade.praca.giro
 	no.show()
 	colocada = true
 	v.fixos.append(lote())

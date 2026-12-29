@@ -192,6 +192,7 @@ func _init(cena: Node3D) -> void:
 	vila = cena
 	praca = vila.cidade.praca
 	Canteiro.aquecer(vila.camera)
+	RenderingServer.global_shader_parameter_set("rua_puxada", Vector3.ZERO)
 	tinta.cull_mode = BaseMaterial3D.CULL_DISABLED
 	tinta.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	tinta.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -829,6 +830,8 @@ var beira_acesa := 0.0
 var rua_acesa: MeshInstance3D
 var via_acesa = null
 var rua_forca := 0.0
+var rua_puxada := Vector2.ZERO
+var rua_de_terra := false
 var brilho_da_rua := ShaderMaterial.new()
 
 func acender_beira(chao: Variant, mao_vazia: bool, dt: float) -> void:
@@ -864,28 +867,34 @@ func acender_beira(chao: Variant, mao_vazia: bool, dt: float) -> void:
 func acender_rua(ali: Variant, dt: float) -> void:
 	if not is_instance_valid(rua_acesa):
 		rua_acesa = null
-	if ali == null and rua_acesa == null:
+	if ali == null and rua_forca == 0.0:
 		return
 	rua_forca = move_toward(rua_forca, 0.0 if ali == null else 1.0, dt / 0.15)
 	if ali != null:
+		rua_puxada = ali
 		var nova := faixa_no_ponto(ali)
 		if nova != rua_acesa:
-			apagar_rua()
+			cobrir_rua(null)
 			rua_acesa = nova
-			if nova != null:
-				if brilho_da_rua.shader == null:
-					brilho_da_rua.shader = preload("res://rua_brilho.gdshader")
-				nova.material_overlay = brilho_da_rua
-		brilho_da_rua.set_shader_parameter("puxar", ali)
+		# Só a terra precisa da camada por cima; o ladrilho acende no próprio sombreador.
+		cobrir_rua(luz_da_terra() if rua_de_terra else null)
 	elif rua_forca <= 0.0:
-		apagar_rua()
-	brilho_da_rua.set_shader_parameter("puxar_forca", rua_forca)
+		cobrir_rua(null)
+		rua_acesa = null
+		via_acesa = null
+	RenderingServer.global_shader_parameter_set("rua_puxada", Vector3(rua_puxada.x, rua_puxada.y, rua_forca))
 
-func apagar_rua() -> void:
-	if is_instance_valid(rua_acesa) and rua_acesa.material_overlay == brilho_da_rua:
-		rua_acesa.material_overlay = null
-	rua_acesa = null
-	via_acesa = null
+func cobrir_rua(com: ShaderMaterial) -> void:
+	if rua_acesa == null or (rua_acesa.material_overlay != null and rua_acesa.material_overlay != brilho_da_rua):
+		return
+	rua_acesa.material_overlay = com
+
+func luz_da_terra() -> ShaderMaterial:
+	if brilho_da_rua.shader == null:
+		brilho_da_rua.shader = preload("res://rua_brilho.gdshader")
+		brilho_da_rua.set_shader_parameter("terra", terra_batida().albedo_texture)
+		brilho_da_rua.set_shader_parameter("escala", Vector2.ONE * terra_batida().uv1_scale.x)
+	return brilho_da_rua
 
 # A faixa desenhada da rua que passa ali. A procura pelo histórico só roda quando a mão troca de pedaço.
 func faixa_no_ponto(q: Vector2) -> MeshInstance3D:
@@ -902,8 +911,12 @@ func faixa_no_ponto(q: Vector2) -> MeshInstance3D:
 		return rua_acesa
 	via_acesa = melhor
 	for o in historico:
-		if o.tipo == "Estrada" and o.vias.any(func(grupo): return grupo.any(func(via): return is_same(via, melhor))):
-			return o.modelo.get_child(0) as MeshInstance3D
+		if o.tipo != "Estrada":
+			continue
+		for k in o.vias.size():
+			if o.vias[k].any(func(via): return is_same(via, melhor)):
+				rua_de_terra = o.piso == "terra" or (o.get("sobre_terra", false) and o.feitos[k] <= 0.0)
+				return o.modelo.get_child(0) as MeshInstance3D
 	return null
 
 func copiar(p: Vector3) -> bool:
@@ -2672,6 +2685,7 @@ func atualizar(p: Variant) -> void:
 	aviso.text = tr(nome_na_mao()) + "   •   " + dica + "   •   " + tr("ESC_CANCELA")
 
 func confirmar() -> void:
+	vila.toque.assentar()
 	if not local_livre:
 		return
 	for arvore in limpar:
