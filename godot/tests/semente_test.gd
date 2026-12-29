@@ -29,7 +29,7 @@ func testar() -> void:
 	seed(26)
 	Avora.agrupar_passos = false
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["parado", "roda", "regiao", "clique", "nascer", "pular", "largar", "menu", "terreno", "plantada", "puxar", "igual_ao_save", "ladeira"]:
+	for caso in ["parado", "roda", "regiao", "clique", "nascer", "pular", "largar", "menu", "terreno", "plantada", "girar", "puxar", "igual_ao_save", "ladeira"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await call(caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -667,10 +667,56 @@ func plantada() -> void:
 		conferir(r.moradores.all(func(m): return r.ligado_a_praca(plano(m.corpo.position)) or not r.calcular_rota(m.corpo.position, Vector3(onde.x, 0, onde.y + 7.0), "voltar", 0.0).is_empty()), "  Todo mundo chega na praça a pé")
 		fechar()
 
+# A câmera girada com a semente na mão leva a praça e a árvore junto; plantou, ficam.
+func girar() -> void:
+	var de_frente := INF
+	for k in 12:
+		var quanto := TAU * (k + 1) / 12 * (1 if k % 2 else -1)
+		var onde: Vector2 = Praca.REGIAO.centro + pontos[(k * 5) % pontos.size()]
+		var v = await nova()
+		var antes: float = v.giro
+		if de_frente == INF:
+			de_frente = Praca.GIRO - v.giro
+		v.semente.mirar(v.solo_em(Vector3(onde.x, 0, onde.y)))
+		conferir(is_equal_approx(v.semente.previa.rotation.y, Praca.GIRO), "Sem girar a câmera, a prévia é a de sempre") if k == 0 else null
+		# Com o botão direito, aos poucos: a prévia segue em todo passo.
+		var segue := true
+		while absf(v.giro - antes) < absf(quanto) - 0.001:
+			mexer(v, Vector2(700, 400), MOUSE_BUTTON_MASK_RIGHT, Vector2(-clampf(antes + quanto - v.giro, -0.4, 0.4) / 0.008, 0))
+			v.semente.passo(DT)
+			v.semente.mirar(v.solo_em(Vector3(onde.x, 0, onde.y)))
+			segue = segue and absf(angle_difference(v.semente.previa.rotation.y, v.giro + de_frente)) < 0.001
+		v.semente.plantar(onde)
+		var p = v.cidade.praca
+		var certo: bool = absf(angle_difference(p.giro, v.giro + de_frente)) < 0.001 and is_equal_approx(v.calcada.rotation.y, p.giro) and is_equal_approx(v.desejos.no.rotation.y, p.giro) and v.construcao.praca == p
+		conferir(segue and certo and v.semente.motivo == "", "%d° em %s: a prévia segue, e a praça e a árvore nascem de frente" % [roundi(rad_to_deg(quanto)), onde.round()])
+		var pilhas: Array = v.lenha.pilhas.keys()
+		var margens: Array = pilhas.map(func(n): return p.margem(plano(n.position)))
+		var de_gente: float = pilhas.map(func(n): return v.rotinas.moradores.map(func(m): return plano(m.corpo.position).distance_to(plano(n.position))).min()).min()
+		var do_gato: float = pilhas.map(func(n): return plano(v.tutu.corpo.position).distance_to(plano(n.position))).min()
+		var entre := INF
+		for i in pilhas.size():
+			for j in i:
+				entre = minf(entre, plano(pilhas[i].position).distance_to(plano(pilhas[j].position)))
+		var fontes: Array = v.rotinas.reservas.keys()
+		var das_fontes: float = pilhas.map(func(n): return fontes.map(func(f): return plano(f.position).distance_to(plano(n.position))).min()).min()
+		print("  margem ", snappedf(margens.min(), 0.1), " a ", snappedf(margens.max(), 0.1), "  gente ", snappedf(de_gente, 0.1), "  Tutu ", snappedf(do_gato, 0.1), "  entre ", snappedf(entre, 0.1), "  fontes ", snappedf(das_fontes, 0.1))
+		conferir(pilhas.size() == 8 and margens.min() > 1.5 and margens.max() < 8.0 and entre > 1.5 and de_gente > 0.9 and do_gato > 1.9 and das_fontes > 1.4, "  O kit cabe sem cair em cima de ninguém")
+		v._physics_process(0.1)
+		var r = v.rotinas
+		conferir(r.moradores.all(func(m): return r.ligado_a_praca(plano(m.corpo.position)) or not r.calcular_rota(m.corpo.position, Vector3(onde.x, 0, onde.y + 7.0), "voltar", 0.0).is_empty()), "  Todo mundo chega na praça a pé")
+		v.giro += 1.0
+		v._physics_process(0.1)
+		conferir(certo and is_equal_approx(v.calcada.rotation.y, p.giro) and is_equal_approx(v.desejos.no.rotation.y, p.giro) and absf(angle_difference(p.giro, v.giro - 1.0 + de_frente)) < 0.001, "  Girar a câmera depois não mexe em nada")
+		v.vista(1)
+		conferir(absf(angle_difference(v.giro + de_frente, p.giro)) < 0.001, "  A vista 1 olha de frente")
+		fechar()
+
 # Plantar na ilha montada tem de dar o mesmo que abrir um save com a praça ali.
 func igual_ao_save() -> void:
 	for d: Vector2 in [Vector2.ZERO, Vector2(11, 0), Vector2(-7, -8)]:
 		var v = await nova()
+		v.giro += d.x * 0.2
 		v.semente.plantar(Praca.REGIAO.centro + d)
 		v.rotinas.preparar_mapa()
 		var caminho := "user://semente-igual-%d.save" % Time.get_ticks_usec()
