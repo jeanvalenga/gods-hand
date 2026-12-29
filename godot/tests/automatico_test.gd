@@ -308,7 +308,10 @@ func salvar() -> void:
 	var v = await vila(20)
 	v.oficios.automatico.crescer(true)
 	var m = dar_a(v, Oficios.LENHADOR, 3)[1]
+	# Salvar no mesmo instante: a conta do que falta arredonda pra cima neste relógio, e o save tem que abrir.
+	v.ciclo.simulado = 1024.016666666064
 	v.oficios.da_mao(m)
+	conferir(m.da_mao_ate - v.familias.agora() > 1200.0 and not gravar_e_ler(Arquivo.capturar(v)).is_empty(), "Escolheu e salvou na hora: o save abre")
 	v.ciclo.simulado += 200.0
 	var i: int = v.rotinas.moradores.find(m)
 	var d := gravar_e_ler(Arquivo.capturar(v))

@@ -887,7 +887,8 @@ func dados_de(m) -> Dictionary:
 	if m.luto_ate > agora():
 		d.luto = m.luto_ate - agora()
 	if m.da_mao_ate > agora():
-		d.da_mao = m.da_mao_ate - agora()
+		# A soma e a volta arredondam: sem o teto, passava de um dia por um fio e o save era recusado.
+		d.da_mao = minf(m.da_mao_ate - agora(), v.oficios.automatico.DA_MAO)
 	return d
 
 func restaurar_pessoa(m, d: Dictionary) -> void:
