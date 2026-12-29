@@ -39,7 +39,7 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 - [Alinhamento pelo jeito que a vila vive, e quem reza](32-alinhamento-e-rezador.md) · no jogo desde 29 dez; o rezador fica pro futuro
 - [Ofícios: Bondoso e Autoritário](33-autoritario-e-bondoso.md) · ideia futura do Jean, 29 dez, só anotada
 - [A vila à noite](30-rotina-noturna.md) · ideia futura do Jean, 28 dez, só anotada
-- [Como fazer o Tutu parecer um bicho de verdade?](34-tutu-natural.md) · proposta de 29 dez: hábitos, ajuda, livre arbítrio, porcarias, milagres e brinquedos; nada aprovado
+- [Como fazer o Tutu parecer um bicho de verdade?](34-tutu-natural.md) · proposta de 29 dez: hábitos, ajuda, livre arbítrio, porcarias, milagres e brinquedos; respostas do Jean anotadas, espera o GPTÉCO
 - [Decorações urbanas e luz da noite](17-decoracoes-urbanas.md) · ideia futura, depois da Fase 3
 - [Varredura do jogo: código, desempenho e modelos](21-varredura-codigo-e-modelos.md) · aprovada em 22 dez, andamento no [backlog](../backlog.md)
 - [Modo livre, demonstração e acesso antecipado](11-modo-livre-e-lancamento.md)

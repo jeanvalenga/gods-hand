@@ -1,6 +1,6 @@
 # Como fazer o Tutu parecer um bicho de verdade?
 
-**Proposta de 29 dez, nada aprovado, nada no código.** Pedido do Jean: "não aguento mais ele andando igual um pateta tacando aldeão de um lado pro outro ou carregando arvore". Ele quer as ações boas **e** as más no Tutu desde o começo, e o ensino mudando quanto cada uma acontece. Quer também ajuda básica, dois modos (livre arbítrio e só ajudando), comer e brincar com aldeão, cocô, milagres e brinquedos desbloqueáveis, construir casa bem mais rápido, e a aparência mudando com o Higgsfield.
+**Proposta de 29 dez, nada no código. As respostas do Jean estão na [seção 10](#10-o-que-o-jean-decidiu-29-dez); a rodada 1 espera a análise do GPTÉCO.** Pedido do Jean: "não aguento mais ele andando igual um pateta tacando aldeão de um lado pro outro ou carregando arvore". Ele quer as ações boas **e** as más no Tutu desde o começo, e o ensino mudando quanto cada uma acontece. Quer também ajuda básica, dois modos (livre arbítrio e só ajudando), comer e brincar com aldeão, cocô, milagres e brinquedos desbloqueáveis, construir casa bem mais rápido, e a aparência mudando com o Higgsfield.
 
 Números marcados com (conta) saíram de conta minha, sem simulação.
 
@@ -20,27 +20,30 @@ Um número por ação, de 0 a 1, no lugar da bondade única. Ele escolhe pelo **
 | Comer aldeão | mau | 0,04 | 1 a cada 6 dias |
 
 - **Carinho:** `h += (1 − h) × 0,30`. **Tapa:** `h × 0,60`. As ações da mesma família andam um quarto disso (`× 1,1` ou `× 0,9`). Comer gente sobe só 0,10 por carinho, pra um carinho dado sem querer não criar um devorador.
-- **Quanto demora** (conta): jogar aldeão cai de 1,5 por dia pra 1 com um tapa, 0,4 com três e quase nada com cinco. Três carinhos sobem pra uns 2,5. Nunca chega a zero (mínimo 0,01): de vez em quando ele recai.
-- **Não desbota sozinho.** Ter de reensinar o que ele já sabia seria obrigação, não brincadeira. Só muda com carinho e tapa (e com a birra, na seção 5).
+- **Quanto demora** (conta): jogar aldeão cai de 1,5 por dia pra 1 com um tapa, 0,4 com três e quase nada com cinco. Três carinhos sobem pra uns 2,5.
+- **O tapa vai até zerar** (Jean): abaixo de 0,02 vira zero, e aí ele **nunca mais** faz. São 6 tapas pra jogar aldeão, 7 pra ajudar, 2 pra comer gente. Só tapa direto zera; o efeito na família e a birra param em 0,02. Quem zerou só volta imitando a mão do jogador (rodada 5), então comer gente não volta.
+- **Repetir sozinho sobe bem pouquinho** (Jean), em qualquer ação: `h += 0,02 × h × (1 − h)`. Um carinho vale uns 30 atos. **Teto do que sobe sem ensino** (sugestão do Claude): 20% acima do valor da última lição. Sem ensinar, jogar aldeão vai no máximo de 1,5 pra 1,7 por dia. No modo só ajudando nada sobe.
+- **Não desbota sozinho.** Ter de reensinar o que ele já sabia seria obrigação, não brincadeira.
 - **Ensina a ação certa.** Vale durante o ato e por 14 s depois, como hoje. Nesse tempo ele não começa outra coisa: fica olhando pra mão. No Black & White o tapa chegava quando a criatura já fazia outra coisa e ensinava errado.
 - **Tapa durante o ato interrompe:** ele solta a pessoa no chão, viva.
 - **Fora de hora** o carinho só alegra e o tapa só entristece. Não ensina nada.
 - **Resposta na tela, sem número:** "Tutu entendeu: jogar gente, não".
 - **Nada avisa antes do ato** (Jean, 29 dez: sem balão pra salvar aldeão). Fica a mensagem de hoje, depois do ato, com o visual pra melhorar outro dia. Vale também pra comer gente e pro fogo. É ela que abre os 14 s de ensino.
 
-**Bem e mal dele (`indole`, −1 a 1).** Sai dos hábitos, não dos atos:
+**Bem e mal dele (`indole`, −1 a 1).** Vem do que ele aprendeu e, de leve, do que ele faz. O que ele apronta aumenta a maldade **dele**, nunca a do jogador (Jean):
 
 ```
 desvio(a) = (h − inicial) / (1 − inicial)  se subiu,  (h − inicial) / inicial  se desceu
-alvo      = limita(soma(lado × desvio) / 3, −1, 1)      # a família ajudar conta como uma
+vivido   += 0,02 por ato bom, −0,04 por mau, −0,10 por comer gente      # entre −0,3 e 0,3
+alvo      = limita(soma(lado × desvio) / 3 + vivido, −1, 1)      # a família ajudar conta como uma
 indole anda até alvo, no máximo 0,05 por minuto         # de neutro ao extremo, um dia de jogo
 ```
 
 `indole` vai no save e fica pronta pra aparência, sem nada visível. O Higgsfield só liga o modelo nela.
 
-**Duas regras de 25 dez que mudam:** o peso de ±0,02 dos atos sozinhos (`pesar_ato`) sai, porque com armazém cheio ele virava mau sem culpa; e `bondade_tutu` passa a ser só a leitura de `indole`.
+O `vivido` é a regra de 25 dez (`pesar_ato`) com peso maior no mal, pra um Tutu sem ensino ficar perto do neutro. Brincar conta como bom e não depende de armazém, então ele não vira mau com o estoque cheio, como acontecia. `bondade_tutu` passa a ser só a leitura de `indole`.
 
-**Furo que achei:** corrigir o Tutu hoje deixa o **jogador** mais cruel (tapa vale −0,2%). Proponho: tapa em ato mau não pesa nada; carinho em ato bom pesa como hoje; carinho em ato mau ou tapa em ato bom pesam −0,2%. Criar um monstro é que é maldade.
+**Tapa nunca deixa o jogador mais cruel, seja qual for o ato** (Jean): `tapa` sai de `deus.ATOS`. O carinho segue como hoje, menos logo depois de ato mau, que não pesa nada (sugestão do Claude: senão premiar maldade deixaria o jogador bondoso).
 
 ## 2. O dia dele no livre arbítrio
 
@@ -50,7 +53,26 @@ Ele passa a maior parte do tempo vivendo, não trabalhando.
 - **Um feito a cada 80 a 140 s**, bom ou mau, pela tabela acima. São uns 6 por dia (conta).
 - **Ajuda só depois de pelo menos 90 s de passeio**, e nunca duas ajudas seguidas.
 
-**Brincar com aldeão** entra junto: ele chama, senta na frente, e a pessoa bate palma, pula ou dança. Os gestos já existem (creche). Vale adulto à toa e criança. O medo da vila cai 3 pontos.
+**Brincar com aldeão** entra junto: ele chama, senta na frente, e a pessoa bate palma, pula ou dança. Os gestos já existem (creche). Vale adulto à toa e criança. O medo **do Tutu** cai 3 pontos; o do deus não muda.
+
+### Medo do Tutu, separado do medo do deus
+
+A vila fica com medo do que ele faz, mas a barra do jogador não anda por isso (Jean). Hoje o medo é um número só e entra em `deus.viver`, então precisa ter dono:
+
+```
+medo_deus, medo_tutu              # cada um some 4 por minuto; repetição (vezes) contada à parte
+medo na tela   = min(100, medo_deus + medo_tutu)
+feliz na tela  = bem − 30 × medo na tela / 100
+feliz pra barra = bem − 30 × medo_deus / 100
+deus.viver(vida, feliz pra barra, medo_deus)      # e a dica da barra (como_vive) igual
+```
+
+- **Os três vazamentos ficam fechados:** o puxão pro mal, o freio no bem (`1 − medo / 50`) e a felicidade que o medo tira. A barra fica igual à de uma vila em que o Tutu nunca assustou ninguém.
+- **Separar os contadores importa:** com um só, o Tutu enchendo o medo ou a repetição faria o susto do próprio jogador contar menos.
+- **Também olham só `medo_deus`:** tremer e correr da mão, e o fim da proteção do começo.
+- **O medo do Tutu não acelera trabalho nem reza** (sugestão do Claude). Senão o melhor jogo seria deus bom com Tutu monstro: o bônus do medo, sem pagar na barra.
+- **O que continua contando:** a vida real da vila, como comida e casa, venha de quem vier.
+- Save: `medo_tutu` opcional. Teste: a mesma vila com e sem Tutu assustando tem de terminar com a mesma barra.
 
 ## 3. Ajuda básica
 
@@ -86,7 +108,7 @@ Conhecimento **Tutu construtor**, 15 de Essência. Quando **todo** o material j�
 | Fica fraco ou menor | Aparece no corpo | Pede modelo e castiga depois que já passou |
 | Fé por minuto | Fácil de equilibrar | Vira imposto, sem relação com ele |
 
-**Recomendo a alegria, com um castigo que dura:**
+**Aprovado pelo Jean: alegria, com um castigo que dura.**
 
 | | Alegria (0 a 100, começa em 70) |
 |---|---|
@@ -96,6 +118,11 @@ Conhecimento **Tutu construtor**, 15 de Essência. Quando **todo** o material j�
 
 - **Abaixo de 60:** anda 20% mais devagar. **Abaixo de 30:** larga um serviço a cada três.
 - **Em zero, birra:** foge pro mato até o outro dia, o botão trava até a alegria voltar a 50, e os hábitos de ajudar **perdem 10% de vez**. Quem abusa cria um Tutu que detesta trabalhar, e aí só ensinando de novo.
+- **Precisa dar pra ver que ele está cansando** (Jean; o jeito está em discussão com o GPTÉCO). Sugestão, sem número e sem aviso no meio da tela:
+  - abaixo de 60: boceja entre uma viagem e outra e arrasta as patas; carinha cansada no cartão;
+  - abaixo de 45: senta no caminho com a carga, orelha baixa, e só depois segue; o cartão diz "cansado de ajudar";
+  - abaixo de 30: deita, vira a cara e larga serviço; carinha brava.
+  - São poses em código, sem modelo novo. Do primeiro bocejo até a birra são 12 min (conta).
 - **Contra esperteza** (conta): ele aguenta uns 10 min seguidos e pede uns 20 de folga. Ligar e desligar dá no máximo um terço do tempo trabalhando. Carinho em sequência não segura, pela mesma trava de repetição do alinhamento.
 - **Lenhador e mineiro continuam valendo:** no dia inteiro de trabalho ele traz umas 75 madeiras (conta), quase três lenhadores, e depois passa mais de um dia sem repetir. Na média, menos que um lenhador e meio.
 
@@ -103,11 +130,11 @@ Conhecimento **Tutu construtor**, 15 de Essência. Quando **todo** o material j�
 
 | Ação | Lado | O que faz | Precisa de arte? |
 |---|---|---|---|
-| Comer aldeão | mau | A pessoa morre, a vila ganha 30 de medo, como quando alguém é jogado no mar, ele fica cheio e faz mais cocô | Não: pose de segurar e a de comer |
+| Comer aldeão | mau | A pessoa morre, a vila ganha 30 de medo do Tutu, como quando alguém é jogado no mar, ele fica cheio e faz mais cocô | Não: pose de segurar e a de comer |
 | Cocô | neutro | Uma vez por dia, duas se comeu alguém. Some em meio dia ou com chuva | **Sim: cocô, desenho do GPTÉCO** |
 | Enterrar | bom | A até 10 m de um campo, o trigo adianta 45 s, uma vez por safra | Montinho de terra, mesmo pedido |
 | Comer o cocô | neutro | Faz careta e passa mal. Só graça | Não |
-| Jogar cocô em aldeão | mau | A pessoa cai e corre, medo +4 | Não |
+| Jogar cocô em aldeão | mau | A pessoa cai e corre, medo do Tutu +4 | Não |
 
 **Travas de comer gente:** nunca criança nem grávida; só com 20 moradores ou mais e sobrando 4 homens e 4 mulheres adultos; uma por dia; nunca durante a proteção do começo (`animo.protecao`). Antes de engolir ele segura a pessoa uns 4 s, sem aviso: quem estiver olhando salva com um tapa, e quem não estiver fica sabendo pela mensagem e ensina depois. Sem sangue.
 
@@ -149,11 +176,15 @@ No código: `CONHECIMENTOS` ganha o tipo habilidade, sem prédio, e `recanto.tem
 
 O custo é estimativa: cada rodada mede com o `desempenho_cpu.gd`. A rodada 1 simula a lenha; a 3 simula o modo só ajudando.
 
-## 10. O que o Jean decide
+## 10. O que o Jean decidiu (29 dez)
 
-1. **A vila fica com medo quando o Tutu come ou joga alguém?** Em 25 dez ele tirou alinhamento e medo do que o Tutu faz sozinho. Recomendo voltar só o **medo**: sem isso um Tutu malvado não muda nada na vila. O medo puxa um pouco a barra do jogador pro mal, que é justo pra quem cria um monstro.
-2. **Custo do modo só ajudando:** alegria com birra?
-3. **Tapa pra corrigir ato mau deixar de contar como crueldade?**
+1. **Medo:** a vila pode ficar com medo do Tutu, mas isso não sobe a maldade do jogador, "pq foi a criatura e não o deus"; sobe a da criatura.
+2. **Hábito:** toda ação que ele faz sobe "beeeeeem poquinho" a vontade de repetir. Carinho sobe bem. Tapa diminui até zerar.
+3. **Só ajudar:** aprovado com alegria e birra. Falta algo que mostre que ele está cansando, pra discutir também com o GPTÉCO.
+4. **Tapa** não deixa o jogador mais cruel.
+5. **Sem aviso antes do ato.** Fica a mensagem de depois.
+
+As partes marcadas "sugestão do Claude" ainda não são decisão dele.
 
 ## 11. Tudo que a criatura fazia no Black & White
 
