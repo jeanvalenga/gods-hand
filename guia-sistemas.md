@@ -582,16 +582,16 @@ Modelo aprovado: **não mudar o modelo**.
 ### O que o Tutu solta e o alinhamento dele
 
 - **O que o Tutu solta ou joga sozinho leva a marca `do_tutu`** (meta no nó), que sai em `pousar` e em `iniciar_queda`: sem alinhamento e sem missão pro jogador; ato novo do Tutu precisa da mesma marca.
-- **O tapa nunca pesa no jogador** (não existe em `deus.ATOS`), e carinho em cima de um ato mau também não. Save: `corpo.do_tutu` opcional. Suíte `alinhamento_test`; ALI-08 a 10 na [bateria](testes/bateria-jogando.md).
+- **O tapa nunca pesa no jogador** (não existe em `deus.ATOS`), e carinho em cima de um ato mau também não (no neutro, como comer cocô, vale como um carinho qualquer). Save: `corpo.do_tutu` opcional. Suíte `alinhamento_test`; ALI-08 a 10 na [bateria](testes/bateria-jogando.md).
 
 ### Hábitos e ensino
 
-- **`tutu_habitos.gd`, em `deus.tutu`:** `ACOES` é a tabela (lado, vontade de nascença, se é ajuda, o `saber` do Livro que ela pede, nome, mensagem de depois). Por ação, `vontade` (0 a 1), `rumo` da última lição e `feitas`. Carinho sobe 30% do que falta, tapa multiplica por 0,6 e **abaixo de 15% da vontade de nascença vira zero, definitivo**: quatro tapas saindo dela. Cada ato sobe `0,02 × v × (1 − v)`, sem teto.
+- **`tutu_habitos.gd`, em `deus.tutu`:** `ACOES` é a tabela (lado, vontade de nascença, se é ajuda, o `saber` do Livro que ela pede, nome, mensagem de depois, e `pesa`, `carinho` e `vivido` pra quem foge do padrão). Por ação, `vontade` (0 a 1), `rumo` da última lição e `feitas`. Carinho sobe 30% do que falta, tapa multiplica por 0,6 e **abaixo de 15% da vontade de nascença vira zero, definitivo**: quatro tapas saindo dela. Cada ato sobe `0,02 × v × (1 − v)`, sem teto.
 - **Ação nova:** uma linha em `ACOES`, o caso dela em `tutu.alvo_de` (nulo = não dá agora) e em `tutu.comecar_ato`, `habitos.comecou(a)` quando começa de verdade, `tutu.terminou(a)` no fim, e os dois textos em `textos.csv`. Sorteio, ensino, índole, save e livrinho entram sozinhos.
 - **Sorteio** a cada 50 a 90 s à toa (`tutu.ENTRE_ATOS`): peso é a vontade de cada ação possível, mais `A_TOA`, que está sempre lá. 
 - **Família ajudar** (madeira, pedra, comida, obra e construir): uma vaga só no sorteio, com a maior vontade dela, e uma só na índole; nunca duas ajudas seguidas, nem de tipos diferentes. A lição numa vale um quarto nas outras (`×1,1` ou `×0,9`, sem descer de 0,02): só o tapa direto zera. Ação com `saber` não aprendido não sai no sorteio, não recebe a lição da família e não aparece no livrinho (`habitos.existe`).
 - **Lição:** `tutu.ato_aberto()` diz qual ato o carinho ou tapa pega: o que ele está fazendo ou o que acabou há até 14 s. **Uma por ato** (`ensinado`). Tapa no meio larga o que ele tem nas patas, mesmo depois da lição; fora de um ato não ensina nada. `ato_de_agora()` diz o ato mesmo já ensinado: carinho em cima de um ato mau nunca vira bondade do jogador.
-- **Índole** (`indole`, −1 a 1): sai do que ele aprendeu e viveu, no máximo 0,05 por minuto. **Nada dela aparece na tela**; a aparência dele vai ler daqui.
+- **Índole** (`indole`, −1 a 1): sai do que ele aprendeu e viveu, no máximo 0,05 por minuto. A soma é dividida por 3 (`INDOLE_CHEIA`), sem depender de quantas ações existem; as do cocô pesam metade e a neutra não conta. **Nada dela aparece na tela**; a aparência dele vai ler daqui.
 - Save: `deus.tutu` opcional; ação desconhecida é esquecida, valor impossível recusa o save.
 
 ### Ajuda e Construtor avançado
@@ -609,9 +609,9 @@ Modelo aprovado: **não mudar o modelo**.
 ### Só ajudar, alegria e birra
 
 - **`tutu_humor.gd` (`tutu.humor`)** cuida do modo; o que vai no save (`alegria`, `ajudando`, `birra`, `emburrado`, afagos) é do deus, em `tutu_habitos.gd`, com os números. Botão no menu dele, que troca de nome conforme o modo.
-- **Só ajudando** ele não apronta, não brinca, **não aprende nem muda de lado** (`ato_aberto()` fica vazio e `fez` não conta gosto) e não passeia fora da vila. `trabalhar(dt)` escolhe o próximo serviço: casa pronta pra erguer, obra, e o resto pelo gosto dele, sem repetir enquanto houver outro. Respiro de 6 a 10 s entre serviços; entre duas madeiras, 40 s (`PAUSA_AJUDANDO`, contra 110 s livre).
-- **Alegria, de 0 a 100, começa em 70:** servindo cai 5 por minuto, sem serviço 2; livre sobe 2,5 até 80; de noite não muda. Brinquedo +6, brincar com gente +5, noite no Recanto +10, carinho +4 (repetir vale 0,7 do anterior; zera em 20 min), tapa −4. Fugirem dele não tira nada.
-- **Três fases, no corpo:** normal; abaixo de 60, cansado (20% mais devagar, orelha caída, cauda arrastando, para pra respirar, boceja); abaixo de 30, irritado (larga um serviço em cada três, cauda chicoteando, vira a cara pra mão). **Nunca um aviso no meio da tela nem um número:** só a carinha (`carinhas.gd`) e o modo no cartão dele.
+- **Só ajudando** ele não apronta, não brinca, **não aprende nem muda de lado** (`ato_aberto()` fica vazio e `fez` não conta gosto; serviço começado por ordem leva `habitos.mandado`, que vai no save, e segue sem contar mesmo se ele for solto no meio) e não passeia fora da vila. `trabalhar(dt)` escolhe o próximo serviço: casa pronta pra erguer, obra, e o resto pelo gosto dele, sem repetir enquanto houver outro. Respiro de 6 a 10 s entre serviços; entre duas madeiras, 40 s (`PAUSA_AJUDANDO`, contra 110 s livre).
+- **Alegria, de 0 a 100, começa em 70:** servindo cai 5 por minuto, sem serviço 2; livre sobe 2,5 até 80; de noite não muda, só com a noite no Recanto. Brinquedo +6, brincar com gente +5, noite no Recanto +10, carinho +4 (repetir vale 0,7 do anterior; zera em 20 min), tapa −4. Fugirem dele não tira nada.
+- **Três fases, no corpo:** normal; abaixo de 60, cansado (20% mais devagar, orelha caída, cauda arrastando, para pra respirar, boceja); abaixo de 30, irritado (larga um serviço em cada três, decidido ao pegar a carga: quem vai largar nem mira com o Coletor avançado, `humor.vai_largar`; cauda chicoteando, vira a cara pra mão). **Nunca um aviso no meio da tela nem um número:** só a carinha (`carinhas.gd`) e o modo no cartão dele.
 - **Birra no zero:** larga tudo, corre pro mato, não atende chamado e volta no outro dia. Os hábitos de ajudar perdem 5%, sem nunca chegar a zero. O botão só volta com a alegria em 50.
 - **Solto,** termina o que leva, se espreguiça e sai correndo.
 - **O que ele solta não vira comida dele:** a árvore com a marca `do_tutu` que para ao lado dele continua da vila (`avora.pousar`). Toda carga que ele larga leva a marca.
@@ -632,6 +632,21 @@ Modelo aprovado: **não mudar o modelo**.
 - **Largando um hábito:** com tapa e abaixo de metade da vontade de nascença, metade das vezes ele vai, olha o alvo, olha pra mão e desiste (`habitos.hesita`).
 - **Livrinho:** `ui/livrinho_tutu.gd`, aberto pelo menu dele. Seção nova é uma entrada em `SECOES`. O que é comum com o Livro da Criação está em `ui/paginas.gd`; quem pergunta se há livro aberto usa `vila.lendo_livro()`.
 - Suíte `tutu_test` (aceita os nomes dos casos). O dia dele em números: `tests/tutu_sim.gd`. TUT-11 a 19 na [bateria](testes/bateria-jogando.md).
+
+### Cocô
+
+- **`tutu_coco.gd` (`tutu.coco`)** é dono do turno enquanto `ativo()`, entre a birra e a brincadeira. `tutu.acordar` larga o cocô no chão. Um por dia, dois se comeu alguém (`encher`), só livre e de dia, num canto de grama, e sem interromper brinquedo do Recanto; depois cheira e sorteia só entre os atos do cocô e deixar lá (`tutu.decidir(ATOS)`). O que ficou continua no sorteio de sempre.
+- **Enterrar (bom):** leva até a beira de um campo crescendo a até 45 m, ou enterra ali mesmo. A até 10 m da beira, `campos.adubar`: +45 s, uma vez por safra (`campo.adubado`, no save, zera em `semear`). Fica o montinho por um dia. **Comer (neutro):** careta. **Jogar em aldeão (mau):** de até 9 m, sempre acerta adulto na rua, nunca grávida; ele cai (`derrubar`), levanta e corre; medo do Tutu +4.
+- **No chão** ele some em 10 min, com chuva a até 10 m (`milagres` chama `coco.chover`) ou com obra em cima (`arrumar`, a cada segundo). Até 6 de cada. Não é sólido, não está em `caixas` e a mão não pega.
+- **Modelos do GPTÉCO** em `modelos/tutu/*.res`, feitos dos GLB de `ferramentas/tutu` por `guardar.gd` (abre sem importar). A forma é a dele; `guardar.gd` só multiplica o tom, porque a luz do jogo escurecia. As mosquinhas são código.
+- Save: `cidade.coco_tutu`. O que está na pata volta no chão; o que está no ar já foi jogado e some.
+
+### Comer gente
+
+- **`tutu_fome.gd` (`tutu.fome`)** tem as travas (`pode`): nunca criança, grávida ou quem leva pedido; 20 moradores ou mais; sobram 4 homens e 4 mulheres adultos, fora os idosos; 1.200 s entre uma e outra (`cheio`, `cidade.tutu_cheio` no save); nunca na proteção do começo. Conferidas ao escolher, ao pegar e ao engolir: mudou, a pessoa desce viva.
+- **Pega como quem vai jogar** (`tutu.intencao`) e segura 4 s sem nenhum aviso; o cartão diz só "Segurando aldeão". Tapa solta viva. Sai da vila por `velhice.tirar(m)`, **o caminho de toda morte que não é no mar**.
+- Medo do Tutu +30, com testemunha, sem mexer na barra do jogador. Carinho ensina só 10%, e cada pessoa comida pesa 0,10 na índole.
+- Suíte `tutu_coco_test` (aceita os nomes dos casos); TUT-37 a 43 na [bateria](testes/bateria-jogando.md).
 
 ### Recanto do Tutu
 

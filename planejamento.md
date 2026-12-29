@@ -689,7 +689,7 @@ Ao ativar a economia, testar a primeira oficina sem exigir tábuas que só ela p
   - [x] **1.** Uma vontade por ação, vida à toa, brincar com aldeão, medo dele separado do teu e o livrinho ([histórico](historico.md#tutu-solto-rodada-1-29-dez)).
   - [x] **2.** Ajuda de verdade (pedra solta, comida, material até a obra) e Construtor avançado no Livro ([histórico](historico.md#tutu-solto-rodada-2-29-dez)).
   - [x] **3.** Livre ou só ajudando, alegria, cansaço em três fases, birra, brinquedos no Livro e o Coletor avançado ([histórico](historico.md#tutu-solto-rodada-3-29-dez)).
-  - [ ] **4.** Cocô e comer gente. O modelo do cocô e do montinho é do GPTÉCO.
+  - [x] **4.** Cocô (enterrar e adubar, comer, jogar em aldeão) e comer gente, com os modelos do GPTÉCO ([histórico](historico.md#tutu-solto-rodada-4-29-dez)).
   - [ ] **5.** Milagres dele: chuva e fogo.
   - **Colheita com a mão feita em 25 dez** ([histórico](historico.md#colheita-com-a-mão-25-dez)). Pro balanceamento: com ela, 4 agricultores rendem mais do que 8 sem ela. Se ficar fácil, mexer nos 15 s por campo (`campos.COM_A_MAO`).
   - **Pedido do Jean (25 dez), pro futuro:** visual novo do Tutu, um pro alinhamento bom e outro pro ruim.

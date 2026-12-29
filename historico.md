@@ -2,6 +2,29 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Tutu solto, rodada 4 (29 dez)
+
+Cocô e comer gente, como fechado na [ideia 34](ideias/34-tutu-natural.md#o-que-ficou-fechado-29-dez), com os modelos do GPTÉCO (cocô e montinho). As regras, no [guia](guia-sistemas.md#cocô). Junto, os três achados dele na rodada 3: a alegria não sobe de noite com ele livre, serviço começado por ordem não ensina nem solto no meio, e irritado ele decide largar a carga antes de mirar com o Coletor avançado.
+
+**Simulado** (`tests/tutu_sim.gd`, jogador automático; dia de 20 min):
+
+| Partidas | Vitória | Moradores no fim | Comidos por partida | Campos adubados | Medo do Tutu |
+|---|---:|---:|---:|---:|---:|
+| Sem cocô nem comer gente, 80 min (6 sementes) | 46 a 58 min | 58 a 64 | não faz | não faz | 2 a 9 |
+| Sem ensinar, 80 min (6) | 46 a 58 | 59 a 63 | 0 ou 1 | 0 a 3 | 1 a 13 |
+| Ensinando o bem, 80 min (4) | 46 a 58 | 59 a 64 | 0 a 2 | 0 a 3 | 1 a 3 |
+| Ensinando o mal, 80 min (4) | 46 a 57 | 57 a 64 | 0 a 2 | 1 a 2 | 16 a 49 |
+| Já com gosto por gente (0,35), 80 min (4) | 46 a 58 | 56 a 64 | 2 | 0 a 2 | 3 a 14 |
+| Sem ensinar, 160 min (4) | 46 a 58 | 168 a 196 | 0 a 3 | 0 a 4 | 5 a 14 |
+
+- **Sem ensinar, uma pessoa a cada 4 a 6 dias**, contando a partir dos 20 moradores. O primeiro caso foi aos 21,7 min.
+- **Ninguém passou fome** em nenhuma, e a vitória saiu no mesmo tempo. O adubo é um agrado: não muda a comida da vila. Nada foi ajustado.
+- **Ensinar o bem quase não muda quem ele come**, porque é raro: o tapa só ensina naquela ação depois que ela acontece.
+- **Tom dos modelos clareado** (`ferramentas/tutu/guardar.gd`), a forma é a do GPTÉCO: com a luz do jogo, o marrom ia quase pro preto.
+- **Revisão separada do save**, sem 🔴. Corrigidos: cocô salvo no ar repetia o ato ao abrir, e o adubo sumia se salvasse no mesmo passo. O terceiro está em [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento).
+- **Processador** (`desempenho_cpu.gd`, duas medidas de cada versão, alternadas): sem diferença. 300 moradores de perto, 3,9 a 4,0 ms por passo antes e depois.
+- **Achado nos testes:** o cocô cortava o brinquedo do Recanto no meio; agora espera ele acabar. `pedreira_test` tinha o prazo no limite, e os sorteios de `tutu_test` e `ajuda_tutu_test` medem a hora comum, sem cocô no chão.
+
 ## Tutu solto, rodada 3 (29 dez)
 
 Livre ou só ajudando, brinquedos no Livro e Coletor avançado, como fechado na [ideia 34](ideias/34-tutu-natural.md#o-que-ficou-fechado-29-dez). As regras, no [guia](guia-sistemas.md#só-ajudar-alegria-e-birra). Antes, num commit só dela, a correção de três achados do GPTÉCO na rodada 2 e na colheita. O quarto (salvar zera a pausa de 240 s entre ceifas) foi recusado.

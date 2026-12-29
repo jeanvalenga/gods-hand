@@ -289,6 +289,13 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-34 | Livro, ramo Tutu: sem Recanto os brinquedos não podem ser aprendidos; com ele, 5 de Essência cada e o brinquedo aparece lá. Ficar com o Tutu ou um aldeão no lugar do arranhador → ele só aparece quando saírem | Auto OK 29/12 (tutu_ajudar_test, essencia_test) | |
 | TUT-35 | Olhar ele com o novelo e o peixe → às vezes faz carinho, às vezes bate, às vezes joga longe, corre atrás, brinca lá e traz na boca. Caiu no mar ou em cima de prédio → reaparece no Recanto. O arranhador ele só arranha | Auto OK 29/12 (tutu_ajudar_test) e imagem | Ver a cena em movimento |
 | TUT-36 | Aprender o Coletor avançado → de longe ele mira e joga madeira, pedra e comida, que cai certinho no armazém ou no celeiro sem acertar ninguém. Demolir o destino com a carga no ar, ou salvar e abrir → ela cai no chão ou chega; nada some | Auto OK 29/12 (tutu_ajudar_test) e imagem | Ver a cena em movimento |
+| TUT-37 | Deixar o Tutu livre um dia → uma vez ele procura um canto de grama, se agacha e faz um cocô, cheira e resolve o que fazer | Auto OK 29/12 (tutu_coco_test) e imagem | Ver a cena em movimento |
+| TUT-38 | Ele enterra → leva na pata até perto de um campo que está crescendo, cava, fica o montinho com a patada, e saem brilhos do trigo | Auto OK 29/12 (tutu_coco_test) e imagem | Ver a cena em movimento |
+| TUT-39 | Ele come o cocô → faz careta balançando a cabeça. Joga num aldeão → acerta, a pessoa cai, levanta e corre dele | Auto OK 29/12 (tutu_coco_test) e imagem | Ver a cena em movimento |
+| TUT-40 | Chuva em cima do cocô, ou uma obra → some. Tapa ou Chamar Tutu com ele na pata → larga no chão | Auto OK 29/12 (tutu_coco_test) | |
+| TUT-41 | Vila de 20 ou mais, fora da proteção do começo → raramente ele pega alguém, segura uns 4 s e come, sem sangue; a mensagem só vem depois, a vila fica com medo dele e a barra não anda. Nunca criança nem grávida, no máximo uma por dia | Auto OK 29/12 (tutu_coco_test) e imagem | Raro: 1 a cada 4 a 6 dias sem ensinar |
+| TUT-42 | Tapa enquanto ele segura a pessoa → solta ela viva, e ele entende que não pode | Auto OK 29/12 (tutu_coco_test) | |
+| TUT-43 | Soltar o Tutu do Só ajudar no meio de um serviço → ele termina, se espreguiça, e não pede carinho nem tapa por aquilo | Auto OK 29/12 (tutu_ajudar_test) | |
 
 ## Recanto do Tutu (25/12)
 
