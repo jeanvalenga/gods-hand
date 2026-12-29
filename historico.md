@@ -2,9 +2,26 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Tutu na colheita (29 dez)
+
+Jean, 29 dez: "Se tiver um campo la que foi colido uns 85% mesmo com campones nele, pq ele n pode ir la coletar o resto e boa?" e "Pode pôr". As regras, no [guia](guia-sistemas.md#ajuda-e-construtor-avançado).
+
+- **O Tutu ceifa** até 12 num campo maduro, com agricultor nele ou não, e leva pro celeiro. "Guardar comida" virou "ajudar na colheita" no livrinho e nas mensagens.
+- **Simulado** (`tests/tutu_sim.gd`, três sementes de 80 min, 2 lenhadores, sem ensino), por dia:
+
+| | Colheitas dele | Parte da comida | Madeiras dele |
+|---|---:|---:|---:|
+| Antes | 0,2 | 1% | 17 |
+| Sem pausa entre ceifas (duas sementes) | 4,4 | 20% | 11 |
+| Uma a cada 240 s (ficou) | 2,4 | 11% | 14 |
+
+- Vitória no mesmo tempo (46 min), nenhuma casa fria, nenhum minuto sem comida. Ensinado pro bem, 10%.
+- **No chamado, a pedra passou na frente da comida,** porque agora sempre há campo amadurecendo.
+- O **Tutu construtor** do Livro virou **Construtor avançado** (pedido do Jean). A chave interna segue `tutu_construtor`.
+
 ## Tutu solto, rodada 2 (29 dez)
 
-Jean, 29 dez: "Começa a rodada 2". A [lista fechada](ideias/34-tutu-natural.md#o-que-ficou-fechado-29-dez) está na ideia 34; as regras, no [guia](guia-sistemas.md#ajuda-e-tutu-construtor).
+Jean, 29 dez: "Começa a rodada 2". A [lista fechada](ideias/34-tutu-natural.md#o-que-ficou-fechado-29-dez) está na ideia 34; as regras, no [guia](guia-sistemas.md#ajuda-e-construtor-avançado).
 
 - **Agora ele também** leva pedra pro armazém, comida pro celeiro e material até a obra, e, com o Tutu construtor (15 no Livro, ramo novo), ergue a casa que já tem tudo. Só pega serviço que a vila esqueceu há 20 s.
 - **Família ajudar:** cinco ações com uma vaga só no sorteio, nunca duas seguidas, e a lição numa vale um quarto nas outras.

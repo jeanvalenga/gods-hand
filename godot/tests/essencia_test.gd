@@ -406,7 +406,7 @@ func testar_livro() -> void:
 	conferir(v.essencia.sabe(SABER) and v.deus.essencia == 5 and b.disabled and b.text == tr("LIVRO_APRENDIDO"), "Aprender gasta 60 e marca como aprendido")
 	b.pressed.emit()
 	conferir(v.deus.essencia == 5 and v.deus.conhecimentos == [SABER], "Não cobra duas vezes")
-	conferir(l.linhas.keys() == Essencia.MARCOS.keys() and l.cartoes.keys() == [SABER, "ladrilho", "pedreira", "creche", "popular", "confortavel", "armazem_2", "pedreira_2", "tutu_construtor"], "Só o que existe: os doze marcos, a Casa de Ofícios, o ladrilho, a Pedreira, a creche, as quatro melhorias e o Tutu construtor")
+	conferir(l.linhas.keys() == Essencia.MARCOS.keys() and l.cartoes.keys() == [SABER, "ladrilho", "pedreira", "creche", "popular", "confortavel", "armazem_2", "pedreira_2", "tutu_construtor"], "Só o que existe: os doze marcos, a Casa de Ofícios, o ladrilho, a Pedreira, a creche, as quatro melhorias e o Construtor avançado")
 	conferir(l.linhas.keys().all(func(m): return not v.essencia.dica(m).begins_with("MARCO_") and not l.linhas[m].nome.text.begins_with("MARCO_")), "Todo marco diz o que fazer e como")
 	l.fechar()
 	conferir(CASA in catalogo.itens() and catalogo.aba_de(CASA) == "Vila" and v.construcao.preco_base(CASA) == Vector2i(14, 12), "Aprendida, entra na aba Vila por 14 e 12")

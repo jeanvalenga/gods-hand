@@ -1,8 +1,9 @@
 extends RefCounted
 
 # A ajuda do Tutu (ideia 34, rodada 2, Jean e GPTÉCO, 29 dez): leva pedra pro armazém, comida pro celeiro e material até a
-# obra, e, com o Tutu construtor aprendido no Livro, ergue a casa que já tem tudo. A árvore inteira mora em tutu.gd.
-# Ele só pega o que sobrou: serviço que ninguém reservou há SOBRA_POR segundos. Não corta, não quebra pedra e não ceifa.
+# obra, e, com o Construtor avançado aprendido no Livro, ergue a casa que já tem tudo. A árvore inteira mora em tutu.gd.
+# Ele só pega o que sobrou: serviço que ninguém reservou há SOBRA_POR segundos. Não corta e não quebra pedra.
+# A exceção é o campo maduro (Jean, 29 dez): ali ele ceifa com a pata até encher a carga, com agricultor no campo ou não.
 #
 # A carga nas patas é uma pilha comum (lenha.pilhas), toda reservada pra ele e com o limite no que ela já tem: por isso ninguém
 # pega dela, nada junta nela e os totais da vila seguem certos. Largada no meio do caminho, volta a ser uma pilha qualquer.
@@ -19,10 +20,19 @@ const DESCANSO := 90.0
 const FOLGA_DA_OBRA := 3.0
 const PERTO := 3.5 * Escala.TUTU
 const POEIRA_A_CADA := 0.7
+# A ceifa dele, comparada com a da mão do jogador: 12 de um campo de 35 em uns 7 s.
+const CEIFA := 0.7
+# Quanto ele anda por segundo acompanhando o corte, e a que distância da beira fica, no pedaço já ceifado.
+const PASSO_NA_CEIFA := 1.6
+const ATRAS_DA_BEIRA := 1.3
+# Entre uma ceifa e outra: sem isto ele trazia 21% da comida da vila (medido em 29 dez), e o camponês fazia menos falta.
+static var ENTRE_CEIFAS := 240.0
+# O campo quase no fim parece até isto mais perto: ele prefere terminar.
+const QUASE_NO_FIM := 0.6
 
 var vila: Node3D
-# {} ou {acao, fase, tipo, qtd, fonte, obra, local, resta}. fase: "indo", "levando" ou "erguendo". `obra` vazia: vai pra um
-# armazém ou celeiro (`local`).
+# {} ou {acao, fase, tipo, qtd, fonte, obra, local, resta}. fase: "indo", "ceifando", "levando" ou "erguendo". `obra` vazia: vai
+# pra um armazém ou celeiro (`local`). Ceifando, `cabe` é até quanto ele vai, com a vaga no celeiro já guardada.
 var tarefa := {}
 # O que `procurar` achou pra cada ação neste sorteio.
 var planos := {}
@@ -30,6 +40,7 @@ var planos := {}
 var desde := {}
 var chamaram := {}
 var descanso := 0.0
+var sem_ceifar := 0.0
 var olhada := 0.0
 var poeira := 0.0
 
@@ -41,6 +52,9 @@ func ocupado() -> bool:
 
 func levando() -> bool:
 	return tarefa.get("fase", "") == "levando"
+
+func ceifando() -> bool:
+	return tarefa.get("fase", "") == "ceifando"
 
 func erguendo() -> bool:
 	return tarefa.get("fase", "") == "erguendo"
@@ -70,6 +84,21 @@ func pedra_leve(n: Node3D) -> bool:
 func feixes_esquecidos(c) -> bool:
 	return c.feixes >= vila.campos.POR_FEIXE and vila.campos.trabalhadores(c) == 0
 
+func em_pe(c) -> int:
+	return vila.campos.comida_da_safra(c.area()) - c.ceifado if c.estagio == vila.campos.DOURADO else 0
+
+# O que dá pra ele levar deste campo: o trigo maduro em pé e, sem ninguém trabalhando nele, os feixes já cortados.
+func tem_no_campo(c) -> int:
+	return em_pe(c) + (c.feixes if c.feixes > 0 and vila.campos.trabalhadores(c) == 0 else 0)
+
+# Com agricultor lá, o último feixe em pé fica pra ele.
+func maduro(c) -> bool:
+	var quanto := em_pe(c)
+	return quanto >= vila.campos.POR_FEIXE or (quanto > 0 and vila.campos.trabalhadores(c) == 0)
+
+static func chave_do_maduro(c) -> Array:
+	return [c.no.get_instance_id(), "maduro"]
+
 func aberta(o: Dictionary) -> bool:
 	return vila.construcao.obras.any(func(x): return is_same(x, o))
 
@@ -94,7 +123,9 @@ func sobrando() -> Array:
 		if pedra_leve(n):
 			lista.append(n.get_instance_id())
 	for c in vila.campos.lista:
-		if feixes_esquecidos(c):
+		if maduro(c):
+			lista.append(chave_do_maduro(c))
+		elif feixes_esquecidos(c):
 			lista.append(c.no.get_instance_id())
 	for o in vila.construcao.obras:
 		if recebe_material(o):
@@ -110,6 +141,7 @@ func sobrou(qual: Variant) -> bool:
 # De tempos em tempos, só de dia: de noite a vila dorme, e o que ficou não é serviço esquecido.
 func vigiar(dt: float) -> void:
 	descanso = maxf(0.0, descanso - dt)
+	sem_ceifar = maxf(0.0, sem_ceifar - dt)
 	olhada -= dt
 	if olhada > 0.0:
 		return
@@ -128,7 +160,7 @@ func vigiar(dt: float) -> void:
 # Serviço esquecido chama ele uma vez, e a vontade decide se ele vai. Só no sorteio de sempre, ele quase nunca passava bem na hora
 # em que uma obra esperava material, e a casa com tudo ficava pronta antes (medido em 29 dez).
 const ERGUER := "erguer"
-const CHAMAM := ["construir", "obra", "comida", "pedra"]
+const CHAMAM := ["construir", "obra", "pedra", "comida"]
 func ouvir_o_chamado() -> void:
 	var h = vila.deus.tutu
 	if vila.rotinas.noite or h.ajudou_agora() or not vila.tutu.a_toa():
@@ -139,7 +171,9 @@ func ouvir_o_chamado() -> void:
 		var alvo := procurar(a)
 		if alvo == null:
 			continue
-		var qual = chave(planos[a].obra, ERGUER if a == "construir" else planos[a].tipo) if not planos[a].obra.is_empty() else alvo.get_instance_id()
+		var campo = vila.campos.de(alvo) if a == "comida" else null
+		var qual = chave(planos[a].obra, ERGUER if a == "construir" else planos[a].tipo) if not planos[a].obra.is_empty() \
+			else chave_do_maduro(campo) if campo != null and maduro(campo) else alvo.get_instance_id()
 		if chamaram.has(qual):
 			continue
 		chamaram[qual] = true
@@ -183,8 +217,14 @@ func mais_perto(nos: Array) -> Node3D:
 	var melhor: Node3D = null
 	var menor := ALCANCE
 	for n in nos:
-		if longe(n) < menor:
-			menor = longe(n)
+		var d := longe(n)
+		if d >= ALCANCE:
+			continue
+		var c = vila.campos.de(n)
+		if c != null and c.estagio == vila.campos.DOURADO:
+			d *= 1.0 - QUASE_NO_FIM * c.ceifado / vila.campos.comida_da_safra(c.area())
+		if d < menor:
+			menor = d
 			melhor = n
 	return melhor
 
@@ -207,12 +247,12 @@ func comida_pro_celeiro() -> Dictionary:
 		return {}
 	var nos: Array = vila.lenha.pilhas.keys().filter(func(n): return vila.lenha.pilhas[n].tipo == "trigo" and sobrou(n.get_instance_id()) and solta(n) and livre(n) > 0)
 	for c in vila.campos.lista:
-		if sobrou(c.no.get_instance_id()) and feixes_esquecidos(c):
+		if (sem_ceifar <= 0.0 and maduro(c)) or (sobrou(c.no.get_instance_id()) and feixes_esquecidos(c)):
 			nos.append(c.no)
 	var n := mais_perto(nos)
 	if n == null:
 		return {}
-	return {tipo = "trigo", fonte = n, qtd = mini(vagas, mini(CARGA.trigo, livre(n) if n in vila.lenha.pilhas else vila.campos.de(n).feixes))}
+	return {tipo = "trigo", fonte = n, qtd = mini(vagas, mini(CARGA.trigo, livre(n) if n in vila.lenha.pilhas else tem_no_campo(vila.campos.de(n))))}
 
 # Na ordem de sempre: a obra da bandeira e depois a de confirmação. O que falta às da frente não vai pras de trás.
 func material_pra_obra() -> Dictionary:
@@ -288,6 +328,21 @@ func destino() -> Node3D:
 		return tarefa.fonte
 	return tarefa.local if tarefa.obra.is_empty() else tarefa.obra.modelo
 
+# Pra onde ele anda: o meio do destino ou, no campo maduro, a beira do corte.
+func ponto(n: Node3D) -> Vector2:
+	var c = vila.campos.de(n)
+	return na_beira(c) if c != null and c.estagio == vila.campos.DOURADO else vila.rotinas.plano(n.global_position)
+
+# No pedaço já ceifado, de frente pro trigo, na última vaga sem ninguém.
+func na_beira(c) -> Vector2:
+	var tomadas: Array = vila.rotinas.moradores.filter(func(m): return m.campo == c).map(func(m): return m.vaga)
+	var vagas: int = vila.campos.vagas(c.area())
+	var vaga := vagas - 1
+	while vaga > 0 and vaga in tomadas:
+		vaga -= 1
+	var x: float = 0.0 if vaga in tomadas else c.meia.x * (2.0 * (vaga + 0.5) / vagas - 1.0)
+	return c.centro + Vector2(x, minf(vila.campos.beira(c) + ATRAS_DA_BEIRA, c.meia.y)).rotated(-c.giro)
+
 # A que distância do meio dele já vale como ter chegado.
 func alcance(n: Node3D) -> float:
 	if not tarefa.obra.is_empty() and n == tarefa.obra.modelo:
@@ -306,7 +361,7 @@ func rumo() -> bool:
 		return false
 	vila.tutu.parar()
 	vila.tutu.caminho = caminho
-	vila.tutu.destino = vila.rotinas.plano(n.global_position)
+	vila.tutu.destino = ponto(n)
 	return true
 
 # Pela grade dele, que tem folga maior que a dos aldeões.
@@ -314,7 +369,7 @@ func rota_ate(n: Node3D, ate: float) -> PackedVector2Array:
 	var r = vila.rotinas
 	var grade: AStarGrid2D = vila.tutu.mapa
 	var p: Vector2 = r.plano(vila.tutu.corpo.position)
-	var centro: Vector2 = r.plano(n.global_position)
+	var centro := ponto(n)
 	var a: Vector2i = r.perto(p, 0, grade)
 	var b: Vector2i = r.perto(centro, 0, grade, ceili(ate) + 1)
 	if not grade.is_in_boundsv(a) or not grade.is_in_boundsv(b) or centro.distance_to(b) > ate + 1.0:
@@ -323,8 +378,10 @@ func rota_ate(n: Node3D, ate: float) -> PackedVector2Array:
 
 func chegou() -> bool:
 	var n := destino()
-	var d: float = vila.rotinas.plano(vila.tutu.corpo.position).distance_to(vila.rotinas.plano(n.global_position))
-	return d < PERTO or (vila.tutu.caminho.is_empty() and d <= alcance(n) + 2.0)
+	var d: float = vila.rotinas.plano(vila.tutu.corpo.position).distance_to(ponto(n))
+	# No campo ele vai até a beira do trigo antes de começar.
+	var c = vila.campos.de(n)
+	return d < (1.0 if c != null and c.estagio == vila.campos.DOURADO else PERTO) or (vila.tutu.caminho.is_empty() and d <= alcance(n) + 2.0)
 
 # O passo dele enquanto ajuda (tutu.atualizar).
 func cuidar(dt: float) -> void:
@@ -340,6 +397,8 @@ func cuidar(dt: float) -> void:
 					pegar()
 			elif vila.tutu.caminho.is_empty() and not rumo():
 				desistir()
+		"ceifando":
+			ceifar(dt)
 		"levando":
 			levar()
 		"erguendo":
@@ -357,13 +416,15 @@ func ainda_vale() -> bool:
 		return true
 	if n in vila.lenha.pilhas:
 		return solta(n)
-	return pedra_leve(n) if n in vila.rotinas.reservas else vila.campos.de(n) != null and vila.campos.de(n).feixes > 0
+	return pedra_leve(n) if n in vila.rotinas.reservas else vila.campos.de(n) != null and tem_no_campo(vila.campos.de(n)) > 0
 
 # Larga o que ia fazer. Com carga nas patas, `largar`.
 func desistir() -> void:
 	if tarefa.is_empty():
 		return
-	if levando():
+	if ceifando():
+		vila.tutu.animacao.posar("")
+	if levando() or ceifando():
 		largar()
 		return
 	var s = estoque()
@@ -412,7 +473,9 @@ func pegar() -> void:
 	if s != null:
 		qtd = mini(s.quantidade, s.reservas.get(eu(), 0))
 	elif campo != null:
-		qtd = mini(qtd, campo.feixes)
+		qtd = mini(CARGA.trigo, tem_no_campo(campo))
+		# O celeiro pode ter enchido no caminho: ceifa só o que cabe.
+		qtd = mini(qtd, vila.celeiros.locais.values().reduce(func(m, l): return maxi(m, l.vagas()), 0))
 	if qtd <= 0:
 		desistir()
 		return
@@ -423,8 +486,22 @@ func pegar() -> void:
 	var kit: bool = n.get_meta("kit", false)
 	var fruta: bool = n.get_meta("fruta", false)
 	if campo != null:
-		campo.feixes -= qtd
+		vila.deus.tutu.comecou("comida")
+		var cortado: int = mini(qtd, campo.feixes) if vila.campos.trabalhadores(campo) == 0 else 0
+		campo.feixes -= cortado
 		vila.campos.mostrar(campo)
+		if cortado < qtd:
+			tarefa.fase = "ceifando"
+			tarefa.cabe = qtd
+			sem_ceifar = ENTRE_CEIFAS
+			tarefa.resta = LEVAR_NO_MAXIMO
+			tarefa.qtd = 0
+			vila.tutu.parar()
+			vila.tutu.animacao.posar(POSE_DA_CEIFA)
+			juntar(cortado)
+		else:
+			segurar(vila.lenha.criar(vila.tutu.corpo.position, qtd, false, "trigo"))
+		return
 	elif s == null:
 		vila.remover_arvore(n)
 	else:
@@ -439,14 +516,63 @@ func pegar() -> void:
 		largar()
 
 func segurar(pilha: MeshInstance3D) -> void:
-	var s = vila.lenha.pilhas[pilha]
 	tarefa.fase = "levando"
 	tarefa.fonte = null
-	tarefa.qtd = s.quantidade
 	tarefa.resta = LEVAR_NO_MAXIMO
+	vila.tutu.carga = pilha
+	travar()
+
+# Tudo o que está na carga é dele, e nada mais entra.
+func travar() -> void:
+	var s = vila.lenha.pilhas[vila.tutu.carga]
+	tarefa.qtd = s.quantidade
 	s.reservar(eu(), s.quantidade)
 	s.limite = s.quantidade
-	vila.tutu.carga = pilha
+
+# Trigo cortado agora: engorda o monte ao lado dele, que já é a carga.
+func juntar(qtd: int) -> void:
+	if qtd <= 0:
+		return
+	if na_pata():
+		vila.lenha.pilhas[vila.tutu.carga].quantidade += qtd
+		vila.lenha.atualizar(vila.tutu.carga)
+	else:
+		vila.tutu.carga = vila.lenha.criar(vila.tutu.corpo.position, qtd, false, "trigo")
+	travar()
+
+# Corta da mesma safra dos agricultores (campos.ceifar_com_a_mao), até encher a carga, acabar o maduro ou anoitecer.
+# A pose do novelo: agachado, uma pata de cada vez rente ao chão.
+const POSE_DA_CEIFA := "novelo"
+func ceifar(dt: float) -> void:
+	tarefa.resta -= dt
+	var c = vila.campos.de(tarefa.fonte) if is_instance_valid(tarefa.fonte) else null
+	var falta: int = tarefa.cabe - tarefa.qtd
+	if c == null or c.estagio != vila.campos.DOURADO or falta <= 0 or tarefa.resta <= 0.0 or vila.rotinas.noite or not local_de_pe() \
+			or (tarefa.qtd > 0 and not na_pata()):
+		parar_de_ceifar()
+		return
+	var corpo: Node3D = vila.tutu.corpo
+	var frente := Vector2(0, -1).rotated(-c.giro)
+	var p: Vector2 = vila.rotinas.plano(corpo.position)
+	vila.tutu.por_em(p.move_toward(na_beira(c), PASSO_NA_CEIFA * dt), rotate_toward(corpo.rotation.y, atan2(frente.x, frente.y), 6.0 * dt))
+	# Primeiro as patas ficam prontas.
+	if vila.tutu.animacao.peso > 0.5:
+		juntar(vila.campos.ceifar_com_a_mao(c, dt * CEIFA, falta))
+
+# Leva o que cortou; a vaga do celeiro encolhe pra isso. Sem nada, desiste.
+func parar_de_ceifar() -> void:
+	if not na_pata():
+		desistir()
+		return
+	vila.tutu.animacao.posar("")
+	tarefa.fase = "levando"
+	tarefa.fonte = null
+	tarefa.resta = LEVAR_NO_MAXIMO
+	if local_de_pe():
+		saldo_de(tarefa.local).reservar_entrada(eu(), tarefa.qtd)
+		if not rumo():
+			descanso = DESCANSO
+			largar()
 
 # A pilha volta a ser de todos.
 func soltar_carga() -> MeshInstance3D:
@@ -556,13 +682,13 @@ func martelar(dt: float) -> void:
 
 # --- Save -----------------------------------------------------------------------------------------------
 
-# Só o que mexe no mundo: a carga nas patas ou a casa que ele ergue. A caminho da fonte, ele esquece e escolhe de novo.
+# Só o que mexe no mundo: a carga nas patas ou a casa que ele ergue. Ceifando, volta já levando o que cortou. A caminho da fonte, ele esquece e escolhe de novo.
 # `pilhas`: nó da pilha -> índice no save.
 func dados(pilhas: Dictionary) -> Dictionary:
-	if not levando() and not erguendo():
+	if not levando() and not erguendo() and not ceifando():
 		return {}
 	var o: Dictionary = tarefa.obra
-	var d := {acao = tarefa.acao, obra = -1, pilha = pilhas.get(vila.tutu.carga, -1) if levando() else -1}
+	var d := {acao = tarefa.acao, obra = -1, pilha = -1 if erguendo() else pilhas.get(vila.tutu.carga, -1)}
 	if not o.is_empty():
 		d.obra = vila.construcao.historico.find_custom(func(x): return x.modelo == o.modelo)
 	# Na pausa ou com o menu dele aberto ele não anda, e a casa demolida ou a carga comida ainda está na tarefa.

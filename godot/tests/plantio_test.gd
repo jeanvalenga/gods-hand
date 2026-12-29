@@ -34,6 +34,8 @@ func ilha():
 	v.rotinas.preparar_mapa()
 	# Aqui cada feixe é contado: a vila não come (o consumo tem a suíte dele, consumo_test).
 	v.celeiros.consumindo = false
+	# Nem o Tutu ajuda na ceifa (ajuda_tutu_test).
+	v.tutu.ajuda.sem_ceifar = INF
 	Pronta.estoque(v).madeira = 100
 	Pronta.estoque(v).pedra = 50
 	for i in range(v.rotinas.moradores.size(), 16):

@@ -17,7 +17,7 @@ Já com a análise do GPTÉCO, filtrada pelo Jean.
 - Hábito baixo: às vezes ele demonstra vontade, olha pra mão e desiste.
 - Ao sair do "só ajudar", espreguiça e sai correndo.
 - A birra tira 5% dos hábitos de ajudar (eram 10%).
-- Tutu construtor: força de 6 construtores.
+- Construtor avançado (era Tutu construtor): força de 6 construtores.
 - Tapa nunca deixa o jogador cruel.
 - O fogo dele confere a distância de novo antes de lançar.
 
@@ -115,7 +115,7 @@ deus.viver(vida, feliz pra barra, medo_deus)      # e a dica da barra (como_vive
 Ele olha o que falta e escolhe entre quatro serviços: **madeira, pedra e comida pro armazém ou celeiro, e material até a obra**.
 
 - **Carga por viagem:** 12 madeiras, 12 comidas ou 6 pedras. A árvore continua indo inteira.
-- **Comida é carregar:** pilha no chão e feixe já cortado no campo. Ceifar fica pra depois.
+- **Comida é carregar:** pilha no chão e feixe já cortado no campo. Ceifar entrou logo depois, em 29 dez: [histórico](../historico.md#tutu-na-colheita-29-dez).
 - **Obra:** segue `construcao.em_ordem()` e a bandeira (`suprimentos.pode_usar`).
 - **Sem trabalho em dobro:** ele reserva como todo mundo (`Saldo.reservar` e `reservar_entrada` já aceitam qualquer dono). Falta `suprimentos.falta`, `guardar_pra_prioridade` e `devido` somarem a carga dele, porque hoje só contam moradores, e `suprimentos.fonte` e `celeiros.rota` aceitarem a grade larga do Tutu, como `armazens.rota` já faz.
 - **Pega só o que sobrou:** serviço que ninguém reservou há 20 s. Ele desafoga, não disputa.
@@ -124,7 +124,7 @@ Ele olha o que falta e escolhe entre quatro serviços: **madeira, pedra e comida
 
 ## 4. Construir casa bem mais rápido (Livro)
 
-Conhecimento **Tutu construtor**, 15 de Essência. Quando **todo** o material já chegou numa casa, nova ou em reforma, ele vai lá e ergue com força de **6 construtores**: uma casa inteira leva 45 s com um construtor e uns 7 s com ele.
+Conhecimento **Construtor avançado** (nome do Jean, 29 dez; no código, `tutu_construtor`), 15 de Essência. Quando **todo** o material já chegou numa casa, nova ou em reforma, ele vai lá e ergue com força de **6 construtores**: uma casa inteira leva 45 s com um construtor e uns 7 s com ele.
 
 - **Encaixe na regra de hoje:** a obra continua subindo com o que chega, e o construtor pode ter começado. O Tutu só entra com `obra.entregue == obra.custo` e chama `construcao.trabalhar(obra, dt × 6)`, somando com quem está lá, sem mexer em `ritmo_da_equipe`.
 - **O construtor segue preciso:** é ele quem busca o material e quem faz armazém, templo e o resto. Em 10 casas o Tutu poupa uns 6 minutos de martelo na partida toda (conta). O ganho é mais de espetáculo que de ritmo.
@@ -204,13 +204,22 @@ No código: `CONHECIMENTOS` ganha o tipo habilidade, sem prédio, e `recanto.tem
 | | O que entra | Arte | Processador |
 |---|---|---|---|
 | **1. Para de ser pateta** | Hábitos, ensinar durante o ato, vida à toa, brincar com aldeão, índole guardada | Nada novo; poses em código | Quase igual: um bicho só, e uma escolha a cada uns 2 min no lugar de uma a cada 20 s |
-| **2. Ajuda de verdade** | Pedra, comida, obra e Tutu construtor no Livro | Nada | Uma busca de rota por viagem, como hoje |
-| **3. Livre ou só ajudando** | Modo, alegria, birra, brinquedos no Livro e buscar o que a mão joga | Nada | Desprezível |
+| **2. Ajuda de verdade** | Pedra, comida, obra e Construtor avançado no Livro | Nada | Uma busca de rota por viagem, como hoje |
+| **3. Livre ou só ajudando** | Modo, alegria, birra, brinquedos e [Coletor avançado](#coletor-avançado-rodada-3-aprovado-em-29-dez) no Livro, e buscar o que a mão joga | Nada | Desprezível |
 | **4. As porcarias** | Cocô e tudo que ele faz com ele, comer gente | **GPTÉCO: cocô e montinho** | Até 6 cocôs no chão |
 | **5. Milagres** | Chuva e fogo dele, regar muda, correr pro fogo e avisar, aprender vendo a mão | Nada | O mesmo de um milagre do jogador |
 | **Depois** | Aparência boa e macabra, crescer e engordar, lutar | Higgsfield | Medir com o modelo novo |
 
 O custo é estimativa: cada rodada mede com o `desempenho_cpu.gd`. A rodada 1 simula a lenha; a 3 simula o modo só ajudando.
+
+### Coletor avançado, rodada 3 (aprovado em 29 dez)
+
+Ideia do Jean, aprovada por ele. Ainda não está no jogo.
+
+- Conhecimento no Livro, ramo do Tutu, **15 de Essência**.
+- Em vez de carregar, ele **joga** madeira, pedra e comida no armazém ou no celeiro, de até uns 60 m. Mais longe que isso, primeiro anda até perto.
+- **Nunca erra e não acerta ninguém.** Só joga com a vaga já guardada no destino.
+- Material pra obra continua indo a pé.
 
 ## 10. O que o Jean decidiu (29 dez)
 

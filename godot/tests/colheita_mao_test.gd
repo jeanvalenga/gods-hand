@@ -44,6 +44,8 @@ func ilha(agricultores := 0):
 	v.mata.frutas.clear()
 	# O Tutu arremessa gente, e isso mexe no alinhamento.
 	v.tutu.espera = 9999.0
+	# E ceifaria o campo do teste (ajuda_tutu_test cuida disso).
+	v.tutu.ajuda.sem_ceifar = INF
 	Pronta.estoque(v).madeira = 100
 	Pronta.estoque(v).pedra = 50
 	for i in range(v.rotinas.moradores.size(), 10):

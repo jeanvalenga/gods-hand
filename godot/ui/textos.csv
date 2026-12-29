@@ -75,6 +75,7 @@ TUTU_SEGUIR,Seguir
 TUTU_SEGUINDO,Seguindo a mão • %d s
 TUTU_LEVANDO,Levando madeira
 TUTU_LEVANDO_PEDRA,Levando pedra
+TUTU_COLHENDO,Ajudando na colheita
 TUTU_LEVANDO_COMIDA,Levando comida
 TUTU_CONSTRUINDO,Construindo uma casa
 TUTU_SEGURANDO,Segurando aldeão
@@ -83,11 +84,11 @@ TUTU_FEZ_JOGAR_GENTE,Arremessou • Ensine agora!
 TUTU_FEZ_MADEIRA,Trouxe madeira • Ensine agora!
 TUTU_FEZ_BRINCAR,Brincou • Ensine agora!
 TUTU_FEZ_PEDRA,Trouxe pedra • Ensine agora!
-TUTU_FEZ_COMIDA,Guardou comida • Ensine agora!
+TUTU_FEZ_COMIDA,Ajudou na colheita • Ensine agora!
 TUTU_FEZ_OBRA,Levou material pra obra • Ensine agora!
 TUTU_FEZ_CONSTRUIR,Ergueu uma casa • Ensine agora!
 TUTU_ACAO_PEDRA,trazer pedra
-TUTU_ACAO_COMIDA,guardar comida
+TUTU_ACAO_COMIDA,ajudar na colheita
 TUTU_ACAO_OBRA,levar material pra obra
 TUTU_ACAO_CONSTRUIR,construir casa
 TUTU_ACAO_MADEIRA,trazer madeira
@@ -466,7 +467,7 @@ LIVRO_MATERIAL,%d madeiras e %d pedras
 LIVRO_SO_MADEIRA,%d madeiras
 RAMO_ENGENHARIA,Engenharia e indústria
 RAMO_TUTU,Tutu
-TUTU_CONSTRUTOR,Tutu construtor
+TUTU_CONSTRUTOR,Construtor avançado
 SABER_TUTU_CONSTRUTOR,"Quando todo o material de uma casa já chegou, o Tutu às vezes vai lá e ergue ela num instante, com a força de seis construtores."
 LIVRO_DEPOIS_LIVRINHO,"Depois de aprender, entra no livrinho dele: dá pra ensinar a fazer mais ou menos."
 LIVRO_NO_LIVRINHO,"Já está no livrinho dele. Carinho e tapa ensinam a fazer mais ou menos."

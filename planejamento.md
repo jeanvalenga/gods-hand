@@ -687,13 +687,13 @@ Ao ativar a economia, testar a primeira oficina sem exigir tábuas que só ela p
 - [ ] **7.1 · Memórias.** Prototipar um acontecimento que um morador recorde e que altere uma reação posterior. Conferir que a lembrança sobrevive à recarga. Decidir depois quais histórias passarão entre gerações.
 - [ ] **7.2 · Tutu solto.** Aprovado pelo Jean em 29 dez, em cinco rodadas. A [lista fechada](ideias/34-tutu-natural.md#o-que-ficou-fechado-29-dez) é o que vale.
   - [x] **1.** Uma vontade por ação, vida à toa, brincar com aldeão, medo dele separado do teu e o livrinho ([histórico](historico.md#tutu-solto-rodada-1-29-dez)).
-  - [x] **2.** Ajuda de verdade (pedra solta, comida, material até a obra) e Tutu construtor no Livro ([histórico](historico.md#tutu-solto-rodada-2-29-dez)).
-  - [ ] **3.** Livre ou só ajudando, alegria, cansaço em três fases, birra e brinquedos no Livro.
+  - [x] **2.** Ajuda de verdade (pedra solta, comida, material até a obra) e Construtor avançado no Livro ([histórico](historico.md#tutu-solto-rodada-2-29-dez)).
+  - [ ] **3.** Livre ou só ajudando, alegria, cansaço em três fases, birra, brinquedos no Livro e o [Coletor avançado](ideias/34-tutu-natural.md#coletor-avançado-rodada-3-aprovado-em-29-dez).
   - [ ] **4.** Cocô e comer gente. O modelo do cocô e do montinho é do GPTÉCO.
   - [ ] **5.** Milagres dele: chuva e fogo.
   - **Colheita com a mão feita em 25 dez** ([histórico](historico.md#colheita-com-a-mão-25-dez)). Pro balanceamento: com ela, 4 agricultores rendem mais do que 8 sem ela. Se ficar fácil, mexer nos 15 s por campo (`campos.COM_A_MAO`).
   - **Pedido do Jean (25 dez), pro futuro:** visual novo do Tutu, um pro alinhamento bom e outro pro ruim.
-  - **Pedido do Jean (25 dez), pro futuro:** o Tutu ajuda os aldeões a colher e ganha poderes divinos, como fazer chover, e de vez em quando rega as plantações.
+  - **Pedido do Jean (25 dez), pro futuro:** o Tutu ajuda os aldeões a colher ([feito em 29 dez](historico.md#tutu-na-colheita-29-dez)) e ganha poderes divinos, como fazer chover, e de vez em quando rega as plantações.
 
 ## Fase 8 — Felicidade, medo e cultura
 

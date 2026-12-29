@@ -594,16 +594,17 @@ Modelo aprovado: **não mudar o modelo**.
 - **Índole** (`indole`, −1 a 1): sai do que ele aprendeu e viveu, no máximo 0,05 por minuto. **Nada dela aparece na tela**; a aparência dele vai ler daqui.
 - Save: `deus.tutu` opcional; ação desconhecida é esquecida, valor impossível recusa o save.
 
-### Ajuda e Tutu construtor
+### Ajuda e Construtor avançado
 
 - **`tutu_ajuda.gd` (`tutu.ajuda`)**: pedra pro armazém, comida pro celeiro, material até a obra e erguer casa. `procurar(a)` guarda o plano e devolve o alvo; `comecar(a)` reserva na fonte; `cuidar(dt)` é dono do turno enquanto `ocupado()`. A árvore inteira continua em `tutu.gd`. **Quem interrompe ele chama `ajuda.desistir()`**, que larga a carga se houver.
-- **Só o que sobrou:** pilha, feixe cortado em campo sem ninguém ou falta de obra que passou 20 s (`SOBRA_POR`) sem reserva, só de dia, a até 60 m. Não corta, não ceifa e **não quebra pedra**: das pedras da ilha, só leva a que já tem 6 ou menos. Na obra, segue `em_ordem`, a bandeira e o que se deve às mais antigas; estrada fica de fora.
+- **Só o que sobrou:** pilha, feixe cortado em campo sem ninguém ou falta de obra que passou 20 s (`SOBRA_POR`) sem reserva, só de dia, a até 60 m. Não corta e **não quebra pedra**: das pedras da ilha, só leva a que já tem 6 ou menos. Na obra, segue `em_ordem`, a bandeira e o que se deve às mais antigas; estrada fica de fora.
+- **Ceifa (exceção ao que sobrou):** campo dourado serve na hora, com agricultor nele ou não; o quase colhido parece até 60% mais perto (`QUASE_NO_FIM`), e com gente lá os últimos 3 ficam pra eles. Fase `ceifando`: guarda a vaga no celeiro antes de cortar, leva primeiro os feixes sem dono e completa até 12 com `campos.ceifar_com_a_mao`, a mesma safra dos agricultores, sem virar feixe. O monte ao lado dele já é a carga. Para cheio, no fim do maduro ou ao anoitecer, e a vaga que sobra é devolvida. **Uma ceifa a cada 240 s no máximo** (`ENTRE_CEIFAS`): sem isso ele trazia 21% da comida; assim, uns 11%. Pose: a do novelo.
 - **Carga:** até 12 madeiras, 12 comidas ou 6 pedras. **Nas patas ela é uma pilha comum de `lenha.pilhas`, toda reservada no nome dele e com o limite no que já tem**: os totais seguem certos, ninguém pega dela e nada junta nela. `suprimentos.falta` já desconta o que ele traz; conta nova de material a caminho pergunta `ajuda.trazendo(obra, tipo)`.
-- **Chamado:** cada serviço esquecido e cada casa com tudo entregue chama ele uma vez, e a vontade decide (`ouvir_o_chamado`). Só com o sorteio ele quase nunca pegava uma obra na hora certa. Sabendo construir e com casa subindo, só a casa chama.
+- **Chamado:** cada serviço esquecido, cada campo que amadurece e cada casa com tudo entregue chama ele uma vez, e a vontade decide (`ouvir_o_chamado`). Só com o sorteio ele quase nunca pegava uma obra na hora certa. Sabendo construir e com casa subindo, só a casa chama.
 - **Construir:** casa nova ou em reforma, com tudo entregue, pela força de 6 construtores (`construcao.trabalhar(obra, dt × 6)`), somada à de quem já está lá.
 - **Obra que some ou se completa com ele carregado:** ele guarda no armazém e o ato não conta. Sem lugar, larga ali e descansa 90 s.
-- Save: `cidade.ajuda_tutu`, opcional, só com carga nas patas ou erguendo. A caminho da fonte ele esquece, e a reserva não vai pro save.
-- Suíte `ajuda_tutu_test` (aceita os nomes dos casos); TUT-20 a 27 na [bateria](testes/bateria-jogando.md).
+- Save: `cidade.ajuda_tutu`, opcional, só com carga nas patas ou erguendo. Ceifando, volta já levando o que cortou. A caminho da fonte ele esquece, e a reserva não vai pro save.
+- Suíte `ajuda_tutu_test` (aceita os nomes dos casos); TUT-20 a 30 na [bateria](testes/bateria-jogando.md).
 
 ### Vida à toa
 

@@ -1,7 +1,7 @@
 extends "res://tests/construtores_test.gd"
 
 # A ajuda do Tutu (ideia 34, rodada 2, 29 dez): pedra pro armazém, comida pro celeiro, material até a obra e a casa erguida com
-# o Tutu construtor. Só pega o que sobrou, divide as reservas com os aldeões e não perde nem cria material.
+# o Construtor avançado. Só pega o que sobrou, divide as reservas com os aldeões e não perde nem cria material.
 # godot --headless --path godot --script res://tests/ajuda_tutu_test.gd [-- nome do caso ...]
 const Habitos = preload("res://tutu_habitos.gd")
 const Ajuda = preload("res://tutu_ajuda.gd")
@@ -9,7 +9,7 @@ const SABER := "tutu_construtor"
 
 func executar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["familia", "pedra", "pedra_leve", "celeiro", "feixes", "pra_obra", "divide", "ordem", "mao", "tapa", "some", "lotado", "noite", "ergue", "chamado", "livro", "salvar", "sorteio"]:
+	for caso in ["familia", "pedra", "pedra_leve", "celeiro", "feixes", "ceifa", "ceifa_com_gente", "ceifa_no_fim", "ceifa_interrompida", "ceifa_e_save", "pra_obra", "divide", "ordem", "mao", "tapa", "some", "lotado", "noite", "ergue", "chamado", "livro", "salvar", "sorteio"]:
 		if pedidos.is_empty() or caso in pedidos:
 			seed(31)
 			print("--- ", caso)
@@ -36,6 +36,7 @@ func passar(v, segundos: float) -> void:
 # Manda ele pra uma ajuda e devolve se saiu.
 func mandar(v, a: String) -> bool:
 	var t = v.tutu
+	t.ajuda.sem_ceifar = 0.0
 	var alvo = t.alvo_de(a)
 	if alvo == null:
 		return false
@@ -177,11 +178,11 @@ func campo(v):
 	v.campos.mudar(c, v.campos.DOURADO)
 	return c
 
+# Campo no preparo, com o que sobrou da ceifa em feixes.
 func feixes() -> void:
 	var v = await ilha()
 	var c = campo(v)
-	c.tempo = 0.0
-	c.ceifado = 9
+	v.campos.mudar(c, v.campos.PREPARO)
 	c.feixes = 9
 	v.campos.mostrar(c)
 	var total := comida(v)
@@ -192,8 +193,184 @@ func feixes() -> void:
 	parar_todos(v)
 	passar(v, 23.0)
 	conferir(mandar(v, "comida") and andar(v, 150.0, func(): return not v.tutu.ajuda.ocupado()), "Sem ninguém, ele leva o que já foi ceifado")
-	conferir(c.feixes == 0 and c.ceifado == 9 and comida(v) == total and v.celeiros.total() == total and limpo(v), "Tudo no celeiro, e ele não ceifou nada")
+	conferir(c.feixes == 0 and comida(v) == total and v.celeiros.total() == total and limpo(v), "Tudo no celeiro")
 	await fim(v)
+
+# O trigo todo: o de `comida`, o que está em pé maduro e o que os agricultores levam.
+func trigo(v) -> int:
+	var n := comida(v)
+	for c in v.campos.lista:
+		if c.estagio == v.campos.DOURADO:
+			n += v.campos.comida_da_safra(c.area()) - c.ceifado
+	for m in v.rotinas.moradores:
+		n += m.trigo
+	return n
+
+func ceifa() -> void:
+	var v = await ilha()
+	var c = campo(v)
+	var total := trigo(v)
+	var antes: int = v.celeiros.total()
+	conferir(mandar(v, "comida") and v.tutu.ajuda.tarefa.fonte == c.no, "Campo maduro sem ninguém: vai na hora, sem esperar os vinte segundos")
+	conferir(andar(v, 60.0, func(): return v.tutu.ajuda.ceifando()) and c.contem(v.rotinas.plano(v.tutu.corpo.position), 1.5), "Chega na beira do trigo")
+	conferir(v.tutu.ato_aberto() == "comida", "Já dá pra ensinar")
+	var t0: float = v.rotinas.relogio
+	passar(v, 4.0)
+	var leva: int = v.lenha.pilhas[v.tutu.carga].quantidade if v.tutu.carga else 0
+	conferir(leva > 0 and leva < 12 and c.ceifado == leva and c.feixes == 0 and trigo(v) == total and v.tutu.animacao.mostrada == Ajuda.POSE_DA_CEIFA and v.tutu.estado.text.contains("Ajudando na colheita"), "O monte cresce com o corte (%d), sem virar feixe" % leva)
+	conferir(andar(v, 30.0, func(): return v.tutu.ajuda.levando()) and v.lenha.pilhas[v.tutu.carga].quantidade == 12 and c.ceifado == 12, "Doze, em %.1f s" % (v.rotinas.relogio - t0))
+	conferir(andar(v, 90.0, func(): return not v.tutu.ajuda.ocupado()) and v.celeiros.total() == antes + 12 and trigo(v) == total and limpo(v), "E guarda no celeiro")
+	conferir(v.deus.tutu.acoes.comida.feitas == 1 and v.tutu.estado.text.contains("Ajudou na colheita") and c.estagio == v.campos.DOURADO, "Conta como ato, e o resto do campo fica em pé")
+	conferir(v.tutu.alvo_de("comida") == null and v.tutu.ajuda.sem_ceifar > 100.0, "E não volta logo pra outra ceifa: o camponês continua fazendo falta")
+	# Feixes largados num campo ainda maduro: leva eles e completa ceifando.
+	v.tutu.recente = 0.0
+	c.trabalho = v.campos.trabalho_total(c) * 0.6
+	v.campos.contar_ceifado(c)
+	var tinha: int = c.feixes
+	total = trigo(v)
+	conferir(tinha > 0 and tinha < 12 and mandar(v, "comida") and andar(v, 120.0, func(): return not v.tutu.ajuda.ocupado()) and c.feixes == 0 and v.celeiros.total() == antes + 24 and trigo(v) == total and limpo(v), "Com %d em feixes no chão, leva eles e ceifa o que falta pra doze" % tinha)
+	# A noite para o corte.
+	v.tutu.recente = 0.0
+	v.campos.mudar(c, v.campos.DOURADO)
+	total = trigo(v)
+	conferir(mandar(v, "comida") and andar(v, 60.0, func(): return v.tutu.ajuda.ceifando()), "De novo")
+	passar(v, 3.0)
+	v.rotinas.noite = true
+	v.tutu.ajuda.cuidar(0.05)
+	conferir(v.tutu.ajuda.levando() and v.tutu.ajuda.tarefa.qtd < 12 and v.celeiros.locais.values().any(func(s): return s.a_caminho == v.tutu.ajuda.tarefa.qtd) and trigo(v) == total, "Anoiteceu: leva o que já cortou, e devolve a vaga que não vai usar")
+	conferir(v.tutu.alvo_de("comida") == null, "E de noite não sai pra colher")
+	await fim(v)
+
+# Agricultores ceifando o mesmo campo: cada unidade vai pra um só.
+func ceifa_com_gente() -> void:
+	var v = await ilha(8)
+	Pronta.guardar(v, 20, 20)
+	var c = campo(v)
+	var total := trigo(v)
+	for m in v.rotinas.moradores:
+		m.disponivel_em = 0.0
+	for i in 4:
+		v.oficios.dar(v.rotinas.moradores[i], "agricultor")
+	conferir(andar(v, 90.0, func(): return v.rotinas.moradores.any(func(m): return m.estado == "lavrar")), "Tem agricultor ceifando")
+	v.tutu.recente = 0.0
+	v.tutu.ajuda.desistir()
+	v.deus.tutu.passado = ""
+	conferir(mandar(v, "comida"), "Com gente no campo, ele vai do mesmo jeito")
+	var certo := true
+	var juntos := false
+	for i in 1600:
+		v._physics_process(DT)
+		certo = certo and trigo(v) == total
+		juntos = juntos or (v.tutu.ajuda.ceifando() and v.rotinas.moradores.any(func(m): return m.estado == "lavrar" and m.campo == c))
+		if c.estagio != v.campos.DOURADO and not v.tutu.ajuda.ocupado():
+			break
+	conferir(juntos and certo, "Ceifam lado a lado, e a conta fecha em todos os passos")
+	conferir(v.deus.tutu.acoes.comida.feitas >= 1 and limpo(v), "Ele levou a parte dele")
+	await fim(v)
+
+func ceifa_no_fim() -> void:
+	var v = await ilha()
+	var c = campo(v)
+	var total := trigo(v)
+	var antes: int = v.celeiros.total()
+	c.trabalho = v.campos.trabalho_total(c) * 0.85
+	v.campos.contar_ceifado(c, false)
+	total = trigo(v)
+	var resto: int = v.campos.comida_da_safra(c.area()) - c.ceifado
+	var m = v.rotinas.moradores[0]
+	m.campo = c
+	conferir(resto < 12 and mandar(v, "comida") and v.tutu.ajuda.tarefa.qtd == resto, "Campo com 85%% colhido e um camponês nele: ele vai buscar os %d que faltam" % resto)
+	conferir(andar(v, 120.0, func(): return not v.tutu.ajuda.ocupado()) and c.estagio == v.campos.PREPARO and v.celeiros.total() == antes + resto and trigo(v) == total and limpo(v), "Termina o campo, que já fica pronto pro preparo")
+	parar_todos(v)
+	v.campos.mudar(c, v.campos.DOURADO)
+	v.tutu.recente = 0.0
+	v.tutu.ajuda.sem_ceifar = 0.0
+	var de: float = v.tutu.ajuda.longe(c.no)
+	conferir(de < Ajuda.ALCANCE and v.tutu.alvo_de("comida") == c.no, "Maduro e inteiro também serve")
+	# Quase nada em pé, com gente lá: fica pra eles.
+	c.trabalho = v.campos.trabalho_total(c) * 0.97
+	v.campos.contar_ceifado(c, false)
+	m.campo = c
+	conferir(v.tutu.alvo_de("comida") == null, "Só um feixe em pé com camponês ali: deixa pra ele")
+	m.campo = null
+	conferir(v.tutu.alvo_de("comida") == c.no, "Sem ninguém, ele termina")
+	# Os agricultores acabam antes de ele chegar.
+	conferir(mandar(v, "comida"), "Saiu")
+	v.campos.mudar(c, v.campos.PREPARO)
+	passar(v, 1.0)
+	conferir(limpo(v) and v.deus.tutu.acoes.comida.feitas == 1, "Acabaram antes dele: desiste, e não conta")
+	await fim(v)
+
+func ceifa_interrompida() -> void:
+	for qual in ["tapa", "tapa_cedo", "chamar", "campo", "acabou", "celeiro", "cheio", "encheu", "obra_em_cima"]:
+		var v = await ilha()
+		var c = campo(v)
+		var total := trigo(v)
+		var s = v.celeiros.locais.values()[0]
+		var perdeu := 0
+		if qual == "cheio":
+			total += s.limite - 5 - s.quantidade
+			s.quantidade = s.limite - 5
+		conferir(mandar(v, "comida"), qual + ": saiu")
+		if qual == "encheu":
+			total += s.limite - s.quantidade
+			s.quantidade = s.limite
+			conferir(andar(v, 60.0, func(): return not v.tutu.ajuda.ocupado()) and c.ceifado == 0 and trigo(v) == total and limpo(v) and v.tutu.alvo_de("comida") == null, "Celeiro encheu no caminho: nem corta")
+			await fim(v)
+			continue
+		conferir(andar(v, 60.0, func(): return v.tutu.ajuda.ceifando()), "Ceifando")
+		if qual != "tapa_cedo":
+			passar(v, 4.0)
+		var leva: int = v.tutu.ajuda.tarefa.qtd
+		conferir((leva > 0) == (qual != "tapa_cedo"), "Com %d" % leva)
+		match qual:
+			"tapa", "tapa_cedo":
+				v.tutu.ensinar(false)
+				conferir(v.deus.tutu.acoes.comida.rumo == -1 and limpo(v) and v.tutu.animacao.pose != Ajuda.POSE_DA_CEIFA, "Tapa: larga na hora, e aprende")
+				passar(v, 5.0)
+				conferir(c.ceifado == leva and v.voos.is_empty() and v.lenha.pilhas.values().any(func(p): return p.tipo == "trigo") == (leva > 0), "O que cortou fica no chão")
+			"chamar":
+				v.tutu.chamar_tutu()
+				conferir(limpo(v) and v.tutu.seguir > 0 and v.tutu.animacao.pose != Ajuda.POSE_DA_CEIFA, "Chamado: larga e vem")
+			"campo":
+				# O trigo em pé vai embora com o campo; o cortado, não.
+				perdeu = v.campos.comida_da_safra(c.area()) - c.ceifado
+				v.construcao.demolicao.demolir({predio = c.no, obra = v.construcao.demolicao.obra_de(c.no)})
+			"acabou":
+				# A mão do jogador colhe o resto.
+				perdeu = v.campos.ceifar_com_a_mao(c, 60.0, 99)
+				conferir(c.estagio == v.campos.PREPARO, "A mão terminou o campo")
+			"celeiro":
+				var n: Node3D = v.celeiros.locais.keys()[0]
+				v.construcao.demolicao.demolir({predio = n, obra = v.construcao.demolicao.obra_de(n)})
+		conferir(andar(v, 120.0, func(): return not v.tutu.ajuda.ocupado()) and limpo(v), "Resolve sozinho")
+		passar(v, 6.0)
+		conferir(trigo(v) == total - perdeu, "Nada some nem dobra (%d, era %d)" % [trigo(v), total - perdeu])
+		if qual in ["campo", "acabou"]:
+			conferir(v.celeiros.total() >= leva and v.deus.tutu.acoes.comida.feitas == 1, "E o que ele tinha cortado chega no celeiro")
+		if qual == "cheio":
+			conferir(s.quantidade == s.limite and c.ceifado == 5, "Cinco vagas: ceifa só cinco")
+		await fim(v)
+
+func ceifa_e_save() -> void:
+	for qual in ["andando", "pausa", "comeco", "campo_demolido"]:
+		var v = await ilha()
+		var c = campo(v)
+		conferir(mandar(v, "comida") and andar(v, 60.0, func(): return v.tutu.ajuda.ceifando()), qual + ": ceifando")
+		if qual != "comeco":
+			passar(v, 4.0)
+		if qual == "pausa":
+			# Com o menu dele aberto (ou o jogo parado) ele não anda, e o save grava assim mesmo.
+			v.tutu.menu.show()
+			passar(v, 1.0)
+		if qual == "campo_demolido":
+			v.construcao.demolicao.demolir({predio = c.no, obra = v.construcao.demolicao.obra_de(c.no)})
+		var leva: int = v.tutu.ajuda.tarefa.qtd
+		var total := trigo(v)
+		v = await reabrir(v)
+		conferir(trigo(v) == total and v.tutu.ajuda.levando() == (leva > 0) and (leva == 0 or v.lenha.pilhas[v.tutu.carga].quantidade == leva), "Reabre já levando os %d, com a conta certa" % leva)
+		conferir(andar(v, 120.0, func(): return not v.tutu.ajuda.ocupado()) and trigo(v) == total and limpo(v), "E termina")
+		await fim(v)
 
 func pra_obra() -> void:
 	var v = await ilha()
@@ -497,7 +674,7 @@ func livro() -> void:
 	v.livro.fechar()
 	v.deus.essencia = 15
 	v.livro.abrir()
-	conferir(e.nome_do_saber(SABER) == "Tutu construtor" and not v.livro.cartoes.tutu_construtor.botao.disabled, "Quinze dá")
+	conferir(e.nome_do_saber(SABER) == "Construtor avançado" and not v.livro.cartoes.tutu_construtor.botao.disabled, "Quinze dá")
 	v.livro.cartoes.tutu_construtor.botao.pressed.emit()
 	conferir(e.sabe(SABER) and v.deus.essencia == 0 and v.livro.cartoes.tutu_construtor.estado.text == tr("LIVRO_NO_LIVRINHO"), "Aprendeu no Livro (%s)" % v.livro.cartoes.tutu_construtor.estado.text)
 	v.livro.fechar()
@@ -601,7 +778,8 @@ func sorteio() -> void:
 		obra(v, "Celeiro", 30)
 		pilha(v, "pedra", 14)
 		pilha(v, "trigo", 30, 20)
-		var antes := [soma(v, "madeira"), soma(v, "pedra"), comida(v)]
+		campo(v)
+		var antes := [soma(v, "madeira"), soma(v, "pedra"), trigo(v)]
 		var certo := true
 		for i in 3000:
 			v._physics_process(DT)
@@ -620,7 +798,12 @@ func sorteio() -> void:
 				v = await reabrir(v)
 				for m in v.rotinas.moradores:
 					m.disponivel_em = 0.0
-			var agora := [soma(v, "madeira"), soma(v, "pedra"), comida(v)]
+			for c in v.campos.lista:
+				# Safra nova no fim do preparo: madura de novo na hora.
+				if c.estagio < v.campos.DOURADO:
+					v.campos.mudar(c, v.campos.DOURADO)
+					antes[2] += v.campos.comida_da_safra(c.area())
+			var agora := [soma(v, "madeira"), soma(v, "pedra"), trigo(v)]
 			if agora != antes and certo:
 				certo = false
 				print("  passo %d: %s, era %s, ele %s" % [i, agora, antes, v.tutu.ajuda.tarefa.get("acao", "")])

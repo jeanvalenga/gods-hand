@@ -167,7 +167,7 @@ func fechar_menu_pelo_botao() -> void:
 # O ato a que um carinho ou tapa se refere agora: o que ele está fazendo ou o que acabou há pouco, já ensinado ou não.
 var acabou_ha_pouco := 0.0
 func ato_de_agora() -> String:
-	return "" if carga == null and not vida.brincando() and not ajuda.erguendo() and maxf(recente, acabou_ha_pouco) <= 0.0 else vila.deus.tutu.ultimo
+	return "" if carga == null and not vida.brincando() and not ajuda.erguendo() and not ajuda.ceifando() and maxf(recente, acabou_ha_pouco) <= 0.0 else vila.deus.tutu.ultimo
 
 # O mesmo, só se ainda dá pra ensinar: uma lição por ato.
 func ato_aberto() -> String:
@@ -502,7 +502,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 	vila.recanto.mexer_brinquedos(dt)
 	if menu.visible:
 		animacao.olhar_para(vila.mao.ponto, dt)
-		animacao.atualizar(dt, 0, carga != null)
+		animacao.atualizar(dt, 0, carga != null and not ajuda.ceifando())
 		if carga:
 			acompanhar_carga()
 		return
@@ -609,12 +609,18 @@ func atualizar(dt: float, chao: Variant) -> void:
 		andar(p, velocidade * Escala.TUTU * dt, dt)
 	var moveu := not p.is_equal_approx(r.plano(corpo.position))
 	animacao.olhar_para(alvo_do_olhar(), dt)
-	animacao.atualizar(dt, velocidade if moveu else 0.0, carga != null)
+	animacao.atualizar(dt, velocidade if moveu else 0.0, carga != null and not ajuda.ceifando())
 	if carga:
 		acompanhar_carga()
 	atualizar_painel()
 
 func acompanhar_carga() -> void:
+	if ajuda.ceifando():
+		# O monte cresce no chão, do lado dele.
+		var ao_lado := corpo.to_global(Vector3(2.6, 0, -0.6))
+		var solo = vila.solo_em(ao_lado)
+		carga.position = solo if solo != null else ao_lado
+		return
 	carga.position = corpo.to_global(animacao.apoio(ajuda.na_pata()))
 	if ajuda.na_pata():
 		carga.rotation.y = corpo.rotation.y + PI / 2
@@ -659,6 +665,8 @@ func atualizar_painel() -> void:
 	var acao := ""
 	if seguir > 0:
 		acao = tr("TUTU_SEGUINDO") % ceili(seguir)
+	elif ajuda.ceifando():
+		acao = tr("TUTU_COLHENDO")
 	elif carga:
 		acao = tr(CARREGANDO[vila.lenha.pilhas[carga].tipo] if ajuda.na_pata() else "TUTU_LEVANDO" if carga in vila.rotinas.reservas else "TUTU_SEGURANDO")
 	elif respondendo > 0:

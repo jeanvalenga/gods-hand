@@ -276,10 +276,13 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-21 | Confirmar várias obras de uma vez, com material no armazém → de vez em quando ele leva uma carga até uma delas; a obra nunca recebe mais do que pede | Auto OK 29/12 (ajuda_tutu_test) | Ver a cena |
 | TUT-22 | Tapa com ele carregado → a carga cai ali e vira pilha comum, que qualquer um pega. Chamar o Tutu também faz ele largar | Auto OK 29/12 (ajuda_tutu_test) | |
 | TUT-23 | Demolir a obra pra onde ele vai, ou completar ela com a mão, com ele carregado → ele guarda no armazém; nada some | Auto OK 29/12 (ajuda_tutu_test) | |
-| TUT-24 | Livro da Criação, ramo Tutu, Tutu construtor por 15 → antes de aprender, o livrinho não fala dele; depois, aparece como ??? até ele construir a primeira | Auto OK 29/12 (ajuda_tutu_test) e imagem | |
+| TUT-24 | Livro da Criação, ramo Tutu, Construtor avançado por 15 → antes de aprender, o livrinho não fala dele; depois, aparece como ??? até ele construir a primeira | Auto OK 29/12 (ajuda_tutu_test) e imagem | |
 | TUT-25 | Com ele aprendido, fazer casas → quando o material de uma já chegou todo, às vezes ele corre até ela e ergue em poucos segundos, batendo com as patas e levantando poeira; o construtor que está lá continua | Auto OK 29/12 (ajuda_tutu_test) | Ver a cena |
 | TUT-26 | Tapa com ele construindo → para na hora, e a casa fica como está. Carinho → ensina, e ele continua | Auto OK 29/12 (ajuda_tutu_test) | |
 | TUT-27 | Salvar com ele carregado e com ele construindo, fechar e abrir → continua de onde parou, sem perder nem ganhar material | Auto OK 29/12 (ajuda_tutu_test) | |
+| TUT-28 | Campo dourado, com ou sem agricultor nele → de vez em quando o Tutu vai até a beira do trigo, se abaixa e corta com as patas; o monte cresce do lado dele, e ele leva até 12 na cabeça pro celeiro. Num campo quase colhido, termina o que falta | Auto OK 29/12 (ajuda_tutu_test) e imagem | Ver a cena em movimento |
+| TUT-29 | Tapa, chamar, demolir o campo ou o celeiro com ele cortando → para, e o que já cortou fica no chão ou vai pra outro celeiro; nada some | Auto OK 29/12 (ajuda_tutu_test) | |
+| TUT-30 | Salvar com ele cortando, fechar e abrir → ele volta já levando o que cortou; o resto do campo continua em pé | Auto OK 29/12 (ajuda_tutu_test) | |
 
 ## Recanto do Tutu (25/12)
 

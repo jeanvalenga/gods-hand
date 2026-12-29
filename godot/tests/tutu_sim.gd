@@ -1,6 +1,7 @@
 extends "res://tests/lenha_sim.gd"
 # O dia do Tutu (ideia 34): quantas vezes ele faz cada coisa e quanto tempo passa em cada uma. Tudo de lenha_sim, e mais:
-# LICAO=nada|bom|mau|sem_jogar  TRAZ=0 (não traz madeira)  AJUDA=0 (nenhuma das ajudas da rodada 2)  SABE=1 (Tutu construtor desde o começo)
+# LICAO=nada|bom|mau|sem_jogar  TRAZ=0 (não traz madeira)  AJUDA=0 (nenhuma das ajudas da rodada 2)  SABE=1 (Construtor avançado desde o começo)
+# CEIFAS=240: segundos entre uma ceifa dele e outra.
 # FILA=6: o jogador confirma até tantas obras de uma vez, em vez de duas.
 #   bom: três carinhos em cada ato bom e três tapas em jogar gente, no começo da partida, um por ato. mau: o contrário.
 #   sem_jogar: só tapas em jogar gente, até zerar.
@@ -45,6 +46,8 @@ func contar_sobras(v) -> void:
 
 func administrar(v, pop: int) -> void:
 	super(v, pop)
+	if OS.get_environment("CEIFAS") != "":
+		v.tutu.ajuda.ENTRE_CEIFAS = float(OS.get_environment("CEIFAS"))
 	contar_sobras(v)
 	var t = v.tutu
 	var h = v.deus.tutu
