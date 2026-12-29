@@ -118,6 +118,7 @@ var desejos = preload("res://desejos.gd").new(self)
 var semente = preload("res://semente.gd").new(self)
 # Simulação: felicidade e medo (ideia 29).
 var vizinhanca = preload("res://vizinhanca.gd").new()
+var carinhas = preload("res://carinhas.gd").new()
 var animo = preload("res://animo.gd").new(self)
 # Essência: os marcos da ilha e o que o Livro da Criação ensina.
 var essencia = preload("res://essencia.gd").new(self)
@@ -199,6 +200,7 @@ func _ready() -> void:
 	milagres =preload("res://milagres.gd").new(self)
 	tutu = preload("res://tutu.gd").new(self)
 	mao = preload("res://mao.gd").new($Mao)
+	add_child(carinhas)
 	oficios.painel = preload("res://ui/painel_oficios.gd").new(self)
 	oficios.gestao = preload("res://ui/painel_casa.gd").new(self)
 	melhoria = preload("res://ui/painel_melhoria.gd").new(self)
@@ -1188,6 +1190,7 @@ func _process(dt: float) -> void:
 		auras.atualizar(self, dt)
 	cenario.atualizar(self)
 	desejos.animar(dt)
+	carinhas.atualizar(self)
 
 # 3A: `dt` é o tempo da simulação deste passo (já multiplicado pela velocidade, zero em pausa).
 # A interação usa o tempo real do passo. Em 2× e 3× ela roda uma vez por quadro desenhado, com o

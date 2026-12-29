@@ -39,6 +39,8 @@ Aprovada pelo Jean em 23 dez, vale pra Claude e GPT. Todo modelo novo (ou refeit
 
 ## Onde paramos
 
+**Carinhas nas casas** · Atlas ce5d5a1. O molde mostra só mudanças efetivas. A casa nova mostra o saldo local. Com o Mural, média dos moradores com a defasagem da vila e o medo, omitindo casas vazias.
+
 **Vizinhança e oração no templo** · Conforto por tipo em vizinhanca.gd, limitado a ±15. Creche exige criança na casa. Totem acelera trabalho no raio. Só templo recebe oração. Os dois primeiros santuários e totens de cada tipo dão 1 de Fé por minuto cada.
 
 **Felicidade gradual e ajuda do deus** · Começa em 30. Proteção até 60 ou 30 minutos simulados, salva com a vila. A ajuda fica em deus.gd. A chuva útil conta uma vez por sequência, a colheita de socorro por fração e as obras pelo maior total já alcançado.

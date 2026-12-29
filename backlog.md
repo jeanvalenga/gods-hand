@@ -134,6 +134,7 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 - [ ] **Flâmula da obra prioritária** · Falta Jean conferir OBR-38 na bateria.
 - [ ] **Felicidade gradual e ajuda do deus** · Falta Jean conferir ANI-16 na bateria.
 - [ ] **Vizinhança e oração no templo** · Falta Jean conferir VIZ-01 na bateria.
+- [ ] **Carinhas nas casas** · Falta Jean conferir VIZ-02 na bateria.
 - [ ] **Automático pela necessidade e bandeira de prioridade** (28 dez, pelo Claude, na main com o ok do Jean; falta o GPTÉCO e o Jean jogar ESS-13 a 15, 22, 23 e OBR-37). A Casa de Ofícios decide sozinha, sem porcentagem; clique curto na obra põe ela na frente; o freio do reprodutor olha o que cabe nos celeiros. O desenho da bandeira é do GPTÉCO. [Regras](planejamento.md#automático-pela-necessidade-28-dez).
 - [ ] **Cópia melhorada, carregadores e barranco** (28 dez, pelo Claude, na main com o ok do Jean; falta o GPTÉCO e o Jean jogar OBR-34 a 36, OFI-26 e 27, ALD-23). [Regras](planejamento.md#cópia-melhorada-carregadores-e-barranco-28-dez).
 - [ ] **Consertos da partida de teste** (28 dez, pelo Claude, na main com o ok do Jean; falta o GPTÉCO e o Jean jogar ARV-29, OBR-30 a 32, EST-35 e 36, GES-20, OFI-25, ESS-21 e 22, ANI-15). Ícone do desejo, clique no prédio, não perguntar de novo, giro em qualquer ângulo, vermelho à toa, zigue-zague, Casa de Ofícios e automático com reprodutor, brilho nas ruas, deslizada da reza. [Causas](historico.md#consertos-da-partida-de-teste-28-dez).

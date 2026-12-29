@@ -38,6 +38,7 @@ func executar() -> void:
 	Opcoes.caminho = "user://teste-animo.cfg"
 	Opcoes.valores = {}
 	var v = await ilha()
+	testar_carinhas(v)
 	var a = v.animo
 	conferir(perto(a.bem, 30) and perto(a.entre_filhos(240, 360), 240), "Começa protegida")
 	a.aproximar(90, 21)
@@ -538,3 +539,18 @@ func salvar_reforma() -> void:
 	conferir(C.nivel_valido(boa) and ruins.all(func(d): return not C.nivel_valido(d)) and not C.nivel_valido({tipo = "Templo", feito = 1, total = 1, nivel = "popular"}), "Reforma estragada no save é recusada")
 	v.queue_free()
 	await process_frame
+
+func testar_carinhas(v) -> void:
+	var car = v.carinhas
+	conferir([29.4,29.5,49,50,69,70,84,85].map(func(x): return car.humor(x)) == [0,1,1,2,2,3,3,4], "Faixas com arredondamento do mural")
+	conferir([-6,-5,-1,0,1,5,6].map(func(x): return car.efeito(x)) == [0,1,1,2,3,3,4], "Diferença do molde")
+	v.oficios.painel.alternar()
+	car.atualizar(v)
+	var ocupadas := {}
+	for m in v.rotinas.moradores:
+		if m.casa:
+			ocupadas[m.casa.get_parent().position] = true
+	conferir(car.pontos.size() == ocupadas.size() and car.pontos.has_all(ocupadas.keys()), "Mural só nas casas ocupadas")
+	v.oficios.painel.fechar()
+	car.atualizar(v)
+	conferir(car.pontos.is_empty(), "Fecha sem sobra")
