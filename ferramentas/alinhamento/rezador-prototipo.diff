@@ -1,0 +1,190 @@
+--- a/godot/rotinas.gd
++++ b/godot/rotinas.gd
+@@ -13,6 +13,7 @@
+ 	var casa: Node3D
+ 	# 4A: "" (livre), "agricultor", "lenhador", "construtor", "pedreiro" ou "reprodutor" (oficios.gd). `tipo` é só o material da tarefa atual.
+ 	var oficio := ""
++	var rezador := false
+ 	var campo_preferido: RefCounted
+ 	# Pedreira onde o pedreiro foi solto (pedreiras.gd).
+ 	var pedreira: Node3D
+@@ -1920,8 +1921,12 @@
+ 	var rodinha := 3
+ 	for i in range(livres.size() - 1, -1, -1):
+ 		var m := livres[i]
+-		if m.crianca or m.oficio == Oficios.REPRODUTOR:
++		if m.crianca or m.oficio == Oficios.REPRODUTOR or m.rezador:
+ 			livres.remove_at(i)
++			if m.rezador:
++				if m.estado in ["livre", "passear", "passeio_pausa"] and not rezar_perto(m):
++					m.disponivel_em = relogio + 5
++				continue
+ 			if m.estado == "livre" and rodinha > 0:
+ 				rodinha -= 1
+ 				brincar(m)
+@@ -3058,10 +3063,24 @@
+ 	if not pegar_trecho(m, obra):
+ 		m.esperar()
+ 
++# --- PROTÓTIPO do rezador, só pra simulação
++static var RZ := OS.get_environment("REZA")
++static var RZ_TAXA := float(OS.get_environment("RZ_TAXA")) if OS.get_environment("RZ_TAXA") != "" else FE_NO_TEMPLO
++static var RZ_OUTROS := float(OS.get_environment("RZ_OUTROS")) if OS.get_environment("RZ_OUTROS") != "" else 1.0
++var fe_somada := {rezador = 0.0, vila = 0.0}
++func pode_rezar(m: Morador) -> bool:
++	if m.rezador:
++		return true
++	if RZ == "ninguem":
++		return false
++	if RZ == "livres" and m.oficio in ["agricultor", "lenhador", "construtor", "pedreiro"]:
++		return false
++	return RZ_OUTROS >= 1.0 or randf() < RZ_OUTROS
++
+ func oracao_cheia() -> bool:
+ 	var vagas := ceili(moradores.size() * 0.28)
+ 	for outro in moradores:
+-		if outro.estado == "templo" or outro.estado == "rezar":
++		if (outro.estado == "templo" or outro.estado == "rezar") and not outro.rezador:
+ 			vagas -= 1
+ 			if vagas <= 0:
+ 				return true
+@@ -3087,7 +3106,9 @@
+ 		m.recem = false
+ 		m.estado = "livre"
+ 		return
+-	var rezando := oracao_cheia()
++	if m.rezador and not noite and rezar_perto(m):
++		return
++	var rezando := oracao_cheia() or not pode_rezar(m)
+ 	var primeira_reza := moradores.find(m) == 2 and not m.ja_rezou
+ 	if not noite and not rezando and (primeira_reza or randf() < 0.22 or m.viagens >= 2):
+ 		if rezar_perto(m):
+@@ -3594,6 +3615,7 @@
+ 		if not lugar_de_oracao(m.alvo):
+ 			m.esperar()
+ 			return
++		fe_somada["rezador" if m.rezador else "vila"] += minf(dt, m.tempo) * (RZ_TAXA if m.rezador else FE_NO_TEMPLO) * rendimento_da_reza() * vila.animo.ritmo_da_fe
+ 		juntar_fe(minf(dt, m.tempo) * FE_NO_TEMPLO * rendimento_da_reza() * vila.animo.ritmo_da_fe, limite_de_fe())
+ 	# A fome atrasa o corte e a coleta; descanso, reza e pausa duram o mesmo.
+ 	if m.estado == "trabalhar":
+@@ -3636,7 +3658,7 @@
+ 				# 3A: de noite fica em casa dormindo.
+ 				m.sem_tarefa = true
+ 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
+-			elif randf() < 0.22 and not oracao_cheia() and rezar_perto(m):
++			elif (m.rezador or randf() < 0.22) and (m.rezador or not oracao_cheia()) and pode_rezar(m) and rezar_perto(m):
+ 				m.ja_rezou = true
+ 				m.viagens = 0
+ 			elif randf() < CHANCE_PASSEIO and iniciar_passeio(m):
+@@ -3661,7 +3683,7 @@
+ 			elif noite:
+ 				m.sem_tarefa = true
+ 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
+-			elif randf() < 0.22 and not oracao_cheia() and rezar_perto(m):
++			elif (m.rezador or randf() < 0.22) and (m.rezador or not oracao_cheia()) and pode_rezar(m) and rezar_perto(m):
+ 				m.ja_rezou = true
+ 				m.viagens = 0
+ 			elif randf() < CHANCE_PASSEIO and iniciar_passeio(m):
+@@ -3719,6 +3741,8 @@
+ 		"plantar":
+ 			m.esperar()
+ 			decidir(m)
++		"rezar" when m.rezador and not noite and not m.recolhido:
++			m.tempo = randf_range(9, 16)
+ 		"rezar":
+ 			m.esperar()
+ 			ir(m, frente_da_casa(m), "voltar")
+--- a/godot/celeiros.gd
++++ b/godot/celeiros.gd
+@@ -62,6 +62,7 @@
+ var fome := 0.0
+ # Do primeiro zero de comida até haver 6 min guardados e nenhum aviso. Uma volta a 1× por crise. Vai no save.
+ var crise := false
++var guardado_total := 0
+ 
+ static func ritmo_com(tempo: float) -> float:
+ 	for i in range(1, PONTOS_DA_FOME.size()):
+@@ -436,7 +437,9 @@
+ 		return
+ 	if n != null:
+ 		var trazia: int = m.trigo
++		guardado_total += m.trigo
+ 		m.trigo = locais[n].receber(m.trigo)
++		guardado_total -= m.trigo
+ 		if m.trigo < trazia and not m.trigo_do_kit and not m.fruta:
+ 			v.essencia.acontecer("colheita")
+ 		exibir(n)
+--- a/godot/armazens.gd
++++ b/godot/armazens.gd
+@@ -13,6 +13,7 @@
+ 	"armazem_2": {escala = 0.535, base = 2, madeira = [Vector3(-2.49, 0.015, 2.16), Vector3(-1.65, 0.015, 2.16)], pedra = [Vector3(2.49, 0.015, 2.16), Vector3(1.65, 0.015, 2.16)]},
+ }
+ const CAMADAS := 4
++var entrou := {}
+ var v: Node3D
+ var locais := {}
+ # Só no modo de teste (--madeira-999): o primeiro armazém pronto já vem com isto.
+@@ -236,6 +237,7 @@
+ 
+ func receber(n: Node3D, tipo: String, qtd: int) -> int:
+ 	var sobra: int = saldo(n,tipo).receber(qtd)
++	entrou[tipo] = entrou.get(tipo, 0) + qtd - sobra
+ 	exibir(n)
+ 	return sobra
+ 
+--- /dev/null	2026-12-27 00:06:28.291086441 +0000
++++ b/godot/tests/rezador_sim.gd
+@@ -0,0 +1,53 @@
++extends "res://tests/automatico_sim.gd"
++# Protótipo do rezador numa vila pronta. REZA=ninguem|livres|"" e REZADORES=n (tirados dos livres), RZ_TAXA, RZ_OUTROS.
++const CONTA := ["agricultor", "lenhador", "construtor", "pedreiro", ""]
++var comida := -1
++var colhido := 0
++var rez := {dia = 0, juntos = [], tempo = {}, rezando = 0, rezando_rz = 0, livres = 0, perto = 0, pop = 0, seg = 0}
++var gente := 0
++var ultimo_i := 0
++func medir_vila(v) -> void:
++	super(v)
++	var r = v.rotinas
++	r.fe = 100.0
++	var quantos := int(num("REZADORES", 0))
++	var tem: Array = r.moradores.filter(func(m): return m.rezador)
++	if tem.size() < quantos:
++		for m in r.moradores:
++			if tem.size() >= quantos:
++				break
++			if m.oficio == "" and not m.crianca and not m.idoso and not m.rezador:
++				m.rezador = true
++				tem.append(m)
++	for m in tem:
++		if m.idoso or m.oficio != "":
++			m.rezador = false
++	var agora: int = v.celeiros.total()
++	rez.seg += 1
++	rez.pop += r.moradores.size()
++	rez.livres += v.oficios.contar()[""]
++	if not r.noite:
++		rez.dia += 1
++		var ali: Array = r.moradores.filter(func(m): return m.estado == "rezar")
++		rez.rezando += ali.size()
++		rez.rezando_rz += ali.filter(func(m): return m.rezador).size()
++		rez.juntos = [maxi(ali.size(), rez.juntos[0] if rez.juntos else 0)]
++		if rez.seg % 20 == 0:
++			for i in ali.size():
++				for j in i:
++					rez.perto += int(ali[i].corpo.position.distance_to(ali[j].corpo.position) < 0.5)
++		for m in r.moradores:
++			if m.crianca or m.oficio not in CONTA or m.idoso:
++				continue
++			var k: String = "rezador" if m.rezador else m.oficio if m.oficio != "" else "livre"
++			var t: Array = rez.tempo.get_or_add(k, [0, 0])
++			t[1] += 1
++			t[0] += int(m.estado in ["templo", "rezar"])
++	res.guardado = v.celeiros.guardado_total
++	res.entrou = v.armazens.entrou
++	res.rez = rez
++	res.fe_somada = r.fe_somada
++	res.camadas = v.vizinhanca.devocao
++
++func manter_casais(v) -> void:
++	super(v)

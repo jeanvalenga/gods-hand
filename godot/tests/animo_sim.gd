@@ -112,7 +112,7 @@ func administrar(v, pop: int) -> void:
 			if comecando:
 				pedidos.append("Casa")
 	var reza := "Totem" if perfil in ["mau", "misto"] else "Santuário"
-	if pop >= 15 and not c.historico.any(func(o): return o.tipo == reza):
+	if pop >= 15 and quer_reza() and not c.historico.any(func(o): return o.tipo == reza):
 		pedidos.append(reza)
 	if pop >= 18 and not c.ja_tem("Templo"):
 		pedidos.append("Templo")
@@ -163,6 +163,10 @@ func administrar(v, pop: int) -> void:
 	if "Pedreira" in c.prontos.values():
 		designar(v, "pedreiro", 4)
 	designar(v, "reprodutor", roundi(adultos / REP))
+
+# O santuário ou totem do perfil (alinhamento_sim.gd tira).
+func quer_reza() -> bool:
+	return true
 
 func lenhadores(pop: int) -> int:
 	return ceili(pop / 10.0) + 1
