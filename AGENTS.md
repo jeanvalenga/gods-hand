@@ -43,10 +43,10 @@ Aprovada pelo Jean em 23 dez, vale pra Claude e GPT. Todo modelo novo (ou refeit
 
 **Cada rodada troca o texto desta seção; nunca acrescenta parágrafo.** Aqui fica só o estado de agora, em até umas 15 linhas. Regra de sistema vai pro [guia por sistema](guia-sistemas.md), e o que foi feito, números e revisão vão pro [histórico](historico.md).
 
-- **Main:** por último entrou o alinhamento que segue como a vila vive, com quem trabalha parando de rezar (29 dez, [ideia 32](ideias/32-alinhamento-e-rezador.md)). Antes dele, a flâmula da obra prioritária, a felicidade gradual, a vizinhança com a oração só no templo e as carinhas nas casas.
-- **Revisão do GPTÉCO:** aprovado até 181237a, sem 🔴. Depois dela só entraram o conserto da barra no limite e a dica que diz como a vila vive. Os 🟡 estão em [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento).
-- **Em andamento:** nada.
-- **Esperando o Jean jogar:** as rodadas de 23 a 29 dez, linhas `Não conferido` da [bateria](testes/bateria-jogando.md). As mais novas são as da linha “Main” acima (ALI-07, ALI-13 a 16 e FE-06), a lenha com o replantio e a Pedreira nível 2, o automático com a bandeira, a cópia melhorada, os carregadores e o barranco.
+- **Main:** por último entrou a rodada 1 do Tutu solto: uma vontade por ação, vida à toa, brincar, medo dele separado e o livrinho (29 dez, [ideia 34](ideias/34-tutu-natural.md), [guia](guia-sistemas.md#tutu)). Antes dela, o alinhamento que segue como a vila vive, com quem trabalha parando de rezar.
+- **Revisão do GPTÉCO:** aprovado até 181237a, sem 🔴. Falta ele ver 03e5d7d (conserto da barra no limite e a dica dela) e a rodada 1 do Tutu. Os 🟡 estão em [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento).
+- **Em andamento:** Tutu solto, cinco rodadas ([planejamento, 7.2](planejamento.md#fase-7--memórias-e-personalidade-do-tutu)). A próxima é a 2: ajuda de verdade e Tutu construtor.
+- **Esperando o Jean jogar:** as rodadas de 23 a 29 dez, linhas `Não conferido` da [bateria](testes/bateria-jogando.md). As mais novas são TUT-09 e TUT-11 a 17, ALI-07, ALI-13 a 16 e FE-06, a lenha com o replantio e a Pedreira nível 2, o automático com a bandeira, a cópia melhorada, os carregadores e o barranco.
 - **Combinar com o Jean antes:** mudar o excedente de gente livre, que é de propósito ([ideia 33](ideias/33-autoritario-e-bondoso.md)), e medir na placa de vídeo o FPS da Pedreira 2 e dos gestos.
 
 ## Regras de trabalho

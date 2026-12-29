@@ -1,6 +1,6 @@
 extends RefCounted
 # O que lenha_sim, lenha_cidade_sim e vila_sim têm em comum (ideia 31). Tudo por ambiente:
-# LENHADORES=2 PEDREIROS=1 (número fixo; sem isso, o de sempre)  TUTU=220 (segundos de pausa; 0 = não traz madeira)
+# LENHADORES=2 PEDREIROS=1 (número fixo; sem isso, o de sempre)  TUTU=110 (segundos de pausa; 0 = não traz madeira)
 # LENHA=0 desliga a lenha.
 # Quem trouxe o quê sai de olhar cada pessoa a cada segundo: nada disso mora no código do jogo.
 const Tutu = preload("res://tutu.gd")

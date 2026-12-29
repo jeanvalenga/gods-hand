@@ -364,7 +364,7 @@ Pedido do Jean ("quase não to precisando de pedreiro e lenhador"), com os núme
 - **Casa no frio:** quem dorme nela recupera 65% do cansaço. A janela fica apagada, a dica da casa diz que está sem lenha (a vazia não diz) e o mural conta quantas são. Quando a lenha volta, a luz sobe devagar no anoitecer.
 - **Dica do armazém:** uma linha com o que falta pras obras e outra com a lenha da noite.
 - **O lenhador replanta** uma igual onde derrubou uma adulta, ou ali perto, e se abaixa pra plantar. Mão, Tutu e livres não replantam.
-- **O Tutu descansa 220 s** entre uma entrega e outra (eram 150).
+- **O Tutu descansa 110 s** entre uma entrega e outra (eram 220 até 29 dez, quando ele passou a viver à toa e a trazer menos madeira por dia).
 - **Quem não é mineiro busca pedra solta um por vez, a cada 90 s**, como já era na árvore. Levar pedra do armazém pra obra não tem limite.
 - **Custos de pedra:** templo 18 (eram 12), Casa de Ofícios 12 (eram 8), creche 6 (eram 4). Confortável segue em 6.
 - **Pedreira nível 2** (desenho do GPTÉCO): 15 de Essência no Livro, depois da Pedreira de pé 30 madeiras, 12 pedras e 120 s de obra, com os quatro trabalhando enquanto isso. **Oito vagas e dois blocos por viagem**, 2 min por bloco como antes. Com lugar pra um bloco só no armazém, o mineiro leva um; de noite entrega o que tiver. Na hora da troca, quem está cortando sai e volta pro lugar novo, e o bloco pela metade se perde. De noite acendem os dois lampiões da entrada.
@@ -506,7 +506,7 @@ Aprovado pelo Jean com o GPTÉCO. Código em `godot/mata.gd`, com todos os núme
 **Quem corta e entrega**
 
 - **Mão e Tutu entregam tudo o que resta na árvore ou na pedra**; o que não cabe vira pilha de até 16.
-- O Tutu descansa 220 s depois de cada entrega ([lenha](#lenha-replantio-e-pedra-28-dez); eram 150) e só busca árvore que cabe inteira. Traz por minuto quase o mesmo de antes.
+- O Tutu descansa depois de cada entrega ([lenha](#lenha-replantio-e-pedra-28-dez)) e só busca árvore que cabe inteira. Traz por minuto quase o mesmo de antes.
 - O lenhador deixa as frutíferas por último enquanto houver outra adulta. **Muda ninguém corta** (28 dez).
 
 O milagre da floresta fica pra depois e precisa de uma vantagem sobre a chuva.

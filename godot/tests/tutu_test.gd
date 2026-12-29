@@ -145,11 +145,12 @@ func dados() -> void:
 	d.tutu.ensinar("jogar_gente", false)
 	d.tutu.fez("madeira")
 	d.tutu.comecou("brincar")
+	d.tutu.passado = "madeira"
 	var salvo: Dictionary = bytes_to_var(var_to_bytes(d.dados()))
 	var e = Deus.new()
 	e.carregar(salvo)
 	conferir(Deus.valido(salvo) and e.tutu.dados() == d.tutu.dados(), "O que ele aprendeu volta igual do save")
-	for ruim in [3, {}, {acoes = 1}, {indole = 2.0}, {indole = NAN}, {vivido = 0.9}, {ultimo = 3}, {ensinado = 1}, {acoes = {"madeira": {vontade = 1.5, rumo = 0, feitas = 0}}},
+	for ruim in [3, {}, {acoes = 1}, {indole = 2.0}, {indole = NAN}, {vivido = 0.9}, {ultimo = 3}, {passado = 1}, {ensinado = 1}, {acoes = {"madeira": {vontade = 1.5, rumo = 0, feitas = 0}}},
 			{acoes = {"madeira": {vontade = 0.5, rumo = 2, feitas = 0}}}, {acoes = {"madeira": {vontade = 0.5, rumo = 0, feitas = -1}}}, {acoes = {"madeira": 1}}]:
 		var torto := salvo.duplicate(true)
 		torto.tutu = salvo.tutu.merged(ruim, true) if ruim is Dictionary and not ruim.is_empty() else ruim

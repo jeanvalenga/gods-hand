@@ -2,6 +2,27 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Tutu solto, rodada 1 (29 dez)
+
+Jean, 29 dez: "não aguento mais ele andando igual um pateta tacando aldeão de um lado pro outro ou carregando arvore" e, depois da análise do GPTÉCO, "Entendi, gostei pode seguir assim". A [lista fechada](ideias/34-tutu-natural.md#o-que-ficou-fechado-29-dez) está na ideia 34; as regras, no [guia](guia-sistemas.md#tutu).
+
+- **Por que ele era assim:** um número só decidia tudo, a cada 20 s, e depois de entregar madeira sobrava só arremessar.
+- **Agora:** uma vontade por ação (trazer madeira, brincar com a vila, jogar gente), a vida à toa pela vila toda, sete poses novas em código, a cena de quem está largando um hábito, o medo dele separado do medo do deus e o livrinho.
+- **Quatro tapas zeram** qualquer ação saindo da vontade de nascença, um por ato, e zero é definitivo.
+- **O dia dele** (dia de 20 min, três sementes de 100 min, `tests/tutu_sim.gd`), em atos por dia:
+
+| Ensino | Brincar | Madeira | Jogar gente | Madeiras |
+|---|---:|---:|---:|---:|
+| Nenhum | 2,5 | 3,1 | 1,7 | 25 |
+| 3 carinhos nos bons, 3 tapas em jogar gente | 4,0 | 3,7 | 0,7 | 28 |
+| O contrário | 0,4 | 1,0 | 6,1 | 8 |
+
+  A média do ensinado inclui o tempo antes das lições. O contrário foi medido com a pausa antiga da madeira. De dia ele passa uns 45% do tempo andando pela vila, 40% parado à toa (sentado, deitado, cheirando, olhando gente) e 15% nos atos.
+- **Lenha:** antes ele trazia 32 a 42 madeiras por dia. Com um ou dois lenhadores, nenhuma casa fria, como antes. Sem lenhador nenhum, 28% das casas passam frio (eram 3%): ele não esconde mais a falta de lenhador.
+- **A pausa depois da entrega caiu de 220 para 110 s:** com 220, três carinhos quase não aumentavam a madeira.
+- **Processador:** a simulação de 100 min leva o mesmo tempo de antes.
+- **Save:** `deus.tutu`, `animo.medo_tutu` e `vezes_tutu`, opcionais e conferidos na abertura; `bondade_tutu` e `arremessou` saíram, e num save antigo o Tutu volta a ser de nascença. Revisão à parte em 14 situações, sem 🔴.
+
 ## Alinhamento pelo jeito que a vila vive, e quem trabalha não reza (29 dez)
 
 Jean, 29 dez: "Pôr as duas". Contas, alternativas e tabelas na [ideia 32](ideias/32-alinhamento-e-rezador.md).

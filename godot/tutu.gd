@@ -38,9 +38,9 @@ var arvore: Node3D
 const ALCANCE_DA_BUSCA := 45.0
 const PAUSA_SEM_ENTREGA := 90.0
 const LEVAR_NO_MAXIMO := 90.0
-# Levando a árvore inteira (Jean e GPTÉCO, 27 dez), ele descansa entre uma e outra. Eram 150 s até a lenha (28 dez): ele sozinho
-# escondia a falta de lenhador.
-static var PAUSA_DEPOIS_DE_AJUDAR := 220.0
+# Levando a árvore inteira (Jean e GPTÉCO, 27 dez), ele descansa entre uma e outra. Eram 220 s, com um sorteio a cada 20: agora
+# o sorteio já espaça, e com 220 ensinar ele a trazer madeira quase não mudava nada (medido em 29 dez).
+static var PAUSA_DEPOIS_DE_AJUDAR := 110.0
 var sem_buscar := 0.0
 var levando := 0.0
 var armazem: Node3D

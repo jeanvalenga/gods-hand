@@ -123,13 +123,14 @@ func palavra(a: String) -> String:
 # --- Save -------------------------------------------------------------------------------------------
 
 func dados() -> Dictionary:
-	return {acoes = acoes.duplicate(true), indole = indole, vivido = vivido, ultimo = ultimo, ensinado = ensinado}
+	return {acoes = acoes.duplicate(true), indole = indole, vivido = vivido, ultimo = ultimo, ensinado = ensinado, passado = passado}
 
 static func fracao(x, de: float, ate: float) -> bool:
 	return x is float and is_finite(x) and x >= de and x <= ate
 
 static func valido(d) -> bool:
-	if not d is Dictionary or not d.get("acoes") is Dictionary or not d.get("ultimo") is String or not d.get("ensinado") is bool:
+	if not d is Dictionary or not d.get("acoes") is Dictionary or not d.get("ultimo") is String or not d.get("ensinado") is bool \
+			or not d.get("passado", "") is String:
 		return false
 	if not fracao(d.get("indole"), -1.0, 1.0) or not fracao(d.get("vivido"), -VIVIDO_ATE, VIVIDO_ATE):
 		return false
@@ -148,3 +149,4 @@ func carregar(d: Dictionary) -> void:
 	vivido = d.get("vivido", 0.0)
 	ultimo = d.get("ultimo", "") if ACOES.has(d.get("ultimo", "")) else ""
 	ensinado = d.get("ensinado", false)
+	passado = d.get("passado", "")
