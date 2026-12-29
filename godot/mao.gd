@@ -21,6 +21,8 @@ var largura := 1.0
 var altura := 0.0
 var tamanho := 1.0
 var gesto := 0.0
+# Fechando num prédio enquanto segura o clique pra copiar (toque.gd), de 0 a 1.
+var agarra := 0.0
 var carinho := false
 var ponto := Vector3.INF
 var inclinacao := Vector2.ZERO
@@ -373,6 +375,9 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 		destino = Vector4(0.75,0.77,0.84,0.94) + Vector4.ONE * (0.18 * esforco.length() + 0.09 * esforco.y)
 	if com_martelo:
 		destino = CURVAS[1]
+	agarra = maxf(vila.toque.aperto(), agarra - dt * 5.0)
+	var fecha := smoothstep(0.0, 0.8, agarra)
+	destino = destino.lerp(Vector4(1.3, 1.35, 1.35, 1.4), fecha)
 	var alvo := Vector3.ZERO
 	var giro_gesto := 0.0
 	chao = solo
@@ -400,7 +405,8 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 		# copa. Só a mão sobe: a âncora do arrasto (e a câmera) continua a mesma.
 		var falta := 0.0 if apontar else folga_embaixo(vila, alvo, puxando)
 		acima = move_toward(acima, falta, dt * (14.0 if falta > acima else 5.0) * clampf(absf(falta - acima), 1.0, 3.0))
-		alvo.y += acima
+		# Copiando, os dedos afundam um pouco no telhado, como quem agarra.
+		alvo.y += acima - 1.3 * fecha
 		alvo.y += 0.9 * subida_do_golpe()
 	if ponto == Vector3.INF:
 		ponto = alvo

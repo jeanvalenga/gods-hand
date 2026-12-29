@@ -1339,6 +1339,9 @@ func _physics_process(dt: float) -> void:
 			texto_casa = dica_desejo
 	if colheita.tem_trigo():
 		texto_casa = colheita.texto(chao)
+	var um_so: String = toque.recado()
+	if not um_so.is_empty():
+		texto_casa = um_so
 	oficios.painel.atualizar()
 	oficios.gestao.atualizar()
 	melhoria.atualizar()
@@ -1357,6 +1360,7 @@ func _physics_process(dt: float) -> void:
 	if segurado and chao != null:
 		amostrar(chao)
 		chao = destino(chao)
+	toque.animar(real)
 	mao.atualizar(self,chao,real)
 	colheita.animar(real)
 	milagres.seguir_mao()

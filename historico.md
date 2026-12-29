@@ -16,6 +16,8 @@ O Jean jogou uma partida nova e mandou prints e pedidos. O save dele (135 morado
 
 **Escolhas do Claude.** Segurar 0,4 s copia e 7 px já é arrastar (tabela do GPTÉCO). No campo dourado o arrasto passou a puxar o mapa, como em todo prédio. Q/E: toque curto 45°, segurar gira a 80° por segundo. Quintal entre prédios tortos ficou aberto, mas custa 9 vezes a rua, senão os aldeões cortavam por ele. Freio do reprodutor no automático: para abaixo de 10 min de comida e volta em 15.
 
+**Depois que ele jogou.** O brilho da rua saía branco: a camada `blend_add` por cima da malha somava a névoa na rua inteira. Agora usa a conta da praça, no próprio ladrilho, e na terra numa camada com `fog_disabled`. Segurar pra copiar ganhou resposta na tela (a mão fecha, o prédio doura, o molde sobe pra mão), no mesmo 0,4 s; prédio único diz por que não copia.
+
 **Reprodutor em 30% na vila do Jean** (30 min, sem o jogador mexer em nada, com campos pra 120): de 135 a 191 moradores, contra 167 em 0%. Comida guardada de 10 pra 5,8 min, nenhum segundo de fome.
 
 **CPU com 300 moradores**, na nuvem: 4,1 ms por passo antes e depois; alisar todas as rotas custa 0,05 ms. Vitória no mesmo tempo da main (46,4 min no `equilibrio_test`).

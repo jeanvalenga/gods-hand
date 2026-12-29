@@ -103,6 +103,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | OBR-30 | Casa, armazém ou obra: segurar parado uns 0,4 s → copia, com um brilho e um som curtos; mexer antes disso → arrasta o mapa; Esc ou alt-tab no meio → nada. Mural e Casa de Ofícios abrem no clique | Auto OK 28/12 (toque_test) | Sentir se 0,4 s está bom |
 | OBR-31 | Molde na mão: roda gira de 5 em 5°, segurar Q ou E gira liso, toque curto em Q ou E gira 45°. Sem girar, a frente vira pra rua sozinha. Campo também | Auto OK 28/12 (lote_girado_test) | Pedido do Jean de 28/12 |
 | OBR-32 | Prédio girado em qualquer ângulo, perto de templo, casa e rua inclinada → vermelho só quando encosta de verdade (menos de meio metro); toda porta com caminho até a praça; demolir e salvar funcionam igual | Auto OK 28/12 (lote_girado_test, 1.871 tentativas) | Os dois prints do Jean de 28/12 |
+| OBR-33 | Segurar numa casa, creche, armazém, campo verde ou obra → a mão vai fechando e só aquele prédio fica dourado; copiou, o molde sobe dourado pra mão e desce quando ela sai dali. Soltar antes ou arrastar → a mão abre e o dourado some. Clique rápido não pisca. Em prédio único, segurar diz "A vila já tem um…" | Auto OK 28/12 (toque_test); imagem da nuvem OK | Pedido do Jean de 28/12 |
 
 ## Madeira e corte
 

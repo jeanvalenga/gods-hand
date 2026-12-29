@@ -57,6 +57,9 @@ func mirar(n: Node3D, alto := 1.0) -> Vector2:
 			m.corpo.hide()
 	return v.camera.unproject_position(n.global_position + Vector3.UP * alto)
 
+func apagada(n: Node3D) -> bool:
+	return n.find_children("*", "MeshInstance3D", true, false).all(func(x): return x.material_overlay != v.toque.ouro)
+
 func limpo() -> bool:
 	return c.tipo == "" and v.segurado == null and v.ancora == null and not v.toque.ativo
 
@@ -106,14 +109,23 @@ func testar() -> void:
 	# Segurar.
 	p = mirar(casa)
 	botao(p, true)
-	passar(0.35)
-	conferir(c.tipo == "", "0,35 s ainda não copia")
+	passar(0.06)
+	conferir(apagada(casa) and v.mao.agarra == 0.0, "Clique curto não pisca")
+	passar(0.15)
+	var meio_aperto: float = v.mao.agarra
+	var meia_luz: float = v.toque.ouro.albedo_color.a
+	passar(0.14)
+	conferir(c.tipo == "" and meio_aperto > 0.0 and v.mao.agarra > meio_aperto and meia_luz > 0.0 and v.toque.ouro.albedo_color.a > meia_luz, "0,35 s ainda não copia: a mão vai fechando e a casa dourando")
+	conferir(c.casas_em_ordem().all(func(o): return o == casa or apagada(o)), "Só a casa debaixo da mão acende")
 	passar(0.1)
-	conferir(c.tipo == "Casa" and c.molde.visible and v.toque.brilhando.size() > 0 and v.toque.brilhando[0].material_overlay == v.brilho, "0,4 s parado copia, e a casa pisca")
+	conferir(c.tipo == "Casa" and c.molde.visible and v.toque.brilhando.size() > 0 and v.toque.partes.size() > 0, "0,4 s parado copia, e o molde se solta da casa")
 	botao(p, false)
 	conferir(c.tipo == "Casa" and c.obras.is_empty(), "Soltar deixa o molde na mão, sem construir")
-	v.toque.apagar()
-	conferir(casa.find_children("*", "MeshInstance3D", true, false).all(func(x): return x.material_overlay != v.brilho), "O brilho apaga")
+	passar(0.4)
+	conferir(apagada(casa) and v.toque.partes.size() > 0 and c.tinta.albedo_color == v.toque.MOLDE, "O brilho apaga, e o molde espera dourado na mão")
+	mexer(p + Vector2(90, 40))
+	passar(0.4)
+	conferir(c.tinta.albedo_color != v.toque.MOLDE and v.toque.partes.is_empty() and c.molde.get_child(0).position.is_equal_approx(c.fichas["Casa"].criar_modelo.call().get_child(0).position), "Mexeu a mão, ele desce pro chão")
 	esc()
 	# Tremida e arrasto.
 	botao(p, true)
@@ -137,7 +149,13 @@ func testar() -> void:
 	esc()
 	passar(0.5)
 	botao(p, false)
-	conferir(limpo() and not no_alto.visible, "Esc no meio cancela")
+	conferir(limpo() and not no_alto.visible and apagada(casa) and v.mao.agarra == 0.0, "Esc no meio cancela, apaga e abre a mão")
+	botao(p, true)
+	passar(0.3)
+	botao(p, false)
+	passar(0.3)
+	conferir(limpo() and apagada(casa) and v.mao.agarra == 0.0, "Soltou antes: a mão abre e o brilho some")
+	esc()
 	botao(p, true)
 	passar(0.2)
 	v.foco(false)
@@ -155,7 +173,7 @@ func testar() -> void:
 	p = mirar(poco, 0.6)
 	botao(p, true)
 	passar(0.6)
-	conferir(c.tipo == "", "Prédio único não se copia")
+	conferir(c.tipo == "" and apagada(poco) and v.mao.agarra == 0.0 and c.aviso.text == tr(c.SO_UM["Poço"]), "Prédio único não se copia, e diz por quê (%s)" % c.aviso.text)
 	mexer(p + Vector2(40, 0))
 	conferir(v.ancora != null, "Mas ainda dá pra arrastar o mapa por ele")
 	botao(p + Vector2(40, 0), false)
@@ -176,6 +194,8 @@ func testar() -> void:
 	conferir(c.tipo == "Santuário" and is_equal_approx(c.angulo, obra.modelo.rotation.y), "Segurar copia a obra, no mesmo giro")
 	v.cancelar()
 	botao(p, true)
+	passar(0.25)
+	conferir(not apagada(obra.modelo), "A obra também acende")
 	v.construcao.demolicao.demolir({predio = obra.modelo, obra = obra})
 	passar(0.6)
 	conferir(limpo(), "Se a obra some no meio do clique, nada acontece")

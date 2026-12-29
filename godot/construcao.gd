@@ -2638,6 +2638,7 @@ func atualizar(p: Variant) -> void:
 	aviso.text = tr(nome_na_mao()) + "   •   " + dica + "   •   " + tr("ESC_CANCELA")
 
 func confirmar() -> void:
+	vila.toque.assentar()
 	if not local_livre:
 		return
 	for arvore in limpar:
