@@ -2,6 +2,29 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Automático pela necessidade e bandeira (28 dez)
+
+Jean, vendo as porcentagens da Casa de Ofícios: "acho que tinha que se adequar sozinho". [Regras](planejamento.md#automático-pela-necessidade-28-dez). Simulador `automatico_sim.gd`: vila pronta, um jogador que segue mandando obra e campo, mesmas sementes no automático de porcentagens (50/10/10/5) e no novo, já com os carregadores do mesmo dia dos dois lados.
+
+| Vila (40 min; a do Jean, 60) | Segundos sem comida | Obras prontas | Menor comida (min) | Agricultores no fim | Livres no fim | Trocas de ofício |
+|---|---:|---:|---:|---:|---:|---:|
+| 40 moradores | 0 → 0 | 33 → 39 | 24,2 → 21,9 | 24 → 12 | 7 → 20 | 20 → 23 |
+| 100 (duas sementes) | 0 → 0 | 73 e 70 → 76 e 74 | 6,2 e 6,4 → 5,7 e 5,8 | 61 → 28 | 20 → 50 | 58 → 87 |
+| 212 (duas sementes) | 0 → 0 | 80 e 80 → 80 e 81 | 3,0 e 2,7 → 2,7 e 2,3 | 130 → 67 | 41 → 144 | 129 → 179 |
+| 300 | 0 → 0 | 92 → 93 | 2,6 → 2,6 | 183 → 93 | 58 → 204 | 185 → 227 |
+| Save do Jean, 135 moradores | 0 → 0 | 24 → 25 | 5,6 → 5,3 | 47 → 37 | 59 → 72 | 26 → 68 |
+| Save do Jean, 212, um celeiro | 0 → 0 | 13 → 13 | 0,9 → 0,8 | 89 → 50 | 26 → 96 | 64 → 155 |
+
+- **O ganho é gente livre**, não obra: sobra metade dos agricultores sem perder colheita. Nas vilas grandes quem segura obra é a pedra (falta em 65 a 100% do dia, nos dois).
+- **Vaivém**: de 2 a 26 por partida de 40 min. Com a janela de 90 s que a proposta sugeria eram 68 na vila de 300; ficou em 3 min, e 8 no campo.
+- **Mineiro:** 2 por vaga da Pedreira. Com 1, quem sai com o bloco deixa a pedra parada, e saíam menos obras.
+- **Freio do reprodutor.** Com 212 moradores e um celeiro, cheio dá 9,4 min; o de antes só soltava com 15, e nunca soltava. Com o crescimento em Automático nesse save, 40 min: 212 → 343 moradores, 0 segundo sem comida, com a comida entre 0,6 e 8,2 min.
+- **CPU com 300 moradores**, na nuvem: CPU_AQUI A conferência leva uns 1,3 ms, uma vez a cada 10 s.
+
+**Bandeira.** Fila (`em_ordem`), construtores e carregadores passam pela obra da frente primeiro, e o que ela ainda precisa fica guardado no armazém. Se ninguém chega nela, o material volta pras outras: sem essa conta, uma obra cercada prendia o estoque inteiro.
+
+**Testes.** Todas as suítes, com duas novas (`automatico_test`, `prioridade_test`). Os dois saves abrem igual.
+
 ## Cópia melhorada, carregadores e barranco (28 dez)
 
 Pedidos do Jean depois da partida de teste. Medido nos saves dele de 20:10 (135 moradores) e 20:44 (212). [Regras](planejamento.md#cópia-melhorada-carregadores-e-barranco-28-dez).
