@@ -245,6 +245,7 @@ func reza() -> void:
 	for m in v.rotinas.moradores:
 		m.esperar()
 		if not m.crianca:
+			m.oficio = ""
 			v.rotinas.rezar_perto(m)
 	andar(v, 60.0, func():
 		for m in v.rotinas.moradores:
@@ -265,6 +266,7 @@ func reza() -> void:
 		var oito: Array = r.moradores.filter(func(m): return not m.crianca).slice(0, 8)
 		for m in oito:
 			m.esperar()
+			m.oficio = ""
 		r.rezar_perto(oito[0])
 		var chegada: Vector2 = r.plano(oito[0].corpo.position) if oito[0].caminho.is_empty() else oito[0].caminho[-1]
 		for m in oito:

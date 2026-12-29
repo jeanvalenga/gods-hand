@@ -454,8 +454,9 @@ Cada um foi reproduzido antes de corrigir.
 |---|---|---|---|
 | FE-01 | Partida nova sem mexer → primeiro milagre em uns 2,5 min, e a fé para em 80 | Auto OK 27/12 (fe_test) | Sentir se o começo ficou lento |
 | FE-02 | Alto da tela mostra `Fé 80/120` → 400 com templo, mais 100 por santuário ou totem | Auto OK 27/12 (fe_test) | |
-| FE-03 | Vila de 40 com templo → um milagre a cada 2 min; com 160, a cada 40 s | Simulado 27/12 | Sentir se falta ou sobra |
+| FE-03 | Vila de uns 30 a 40 com templo → um milagre a cada 3 min; com 160, a cada minuto | Simulado 29/12 | Sentir se falta ou sobra |
 | FE-04 | Save com 5 mil → continua com 5 mil e só volta a juntar abaixo do limite | Auto OK 27/12 (fe_test) | |
+| FE-06 | Olhar o templo de dia → só livres, idosos e reprodutores rezam; agricultor, lenhador, construtor e mineiro ficam no trabalho | Auto OK 29/12 (fe_test) | A descrição do templo no menu conta isso |
 | FE-05 | Demolir o templo com fé guardada → a fé fica, o limite cai, sobra um milagre a cada 5 min | Auto OK 27/12 (fe_test, com santuário) | |
 
 ## Menus, HUD e save
@@ -843,7 +844,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 
 ## Alinhamento (4B.1, 23/12)
 
-Valores provisórios em `godot/deus.gd` (`ATOS`). Meta de quem joga firme de um lado: 25 a 35% na primeira ilha, 100% só lá pela terceira.
+Valores em `godot/deus.gd` (`ATOS` e `viver`). Meta de quem joga firme de um lado: 30 a 40% na primeira ilha, 100% só lá pela terceira.
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
@@ -852,7 +853,10 @@ Valores provisórios em `godot/deus.gd` (`ATOS`). Meta de quem joga firme de um 
 | ALI-03 | Chuva que não pega campo nem apaga fogo → não mexe no alinhamento; a que ajuda conta uma vez só | Auto OK 23/12 (avora_test) | |
 | ALI-04 | Arremessar criança com força ou jogar no mar → pesa bem mais que com adulto | Auto OK 23/12 (alinhamento_test, valores) | |
 | ALI-05 | Demolir casa, santuário ou totem → desfaz exatamente o que aquele prédio deu, e a confirmação mostra o valor | Auto OK 23/12 (demolicao_test) | |
-| ALI-07 | Jogar três ilhas com as escolhas de alinhamento_test, primeiro pelo bem e depois pelo mal. Conferir santuário +6%, totem −5%, céu e medalhão | Não conferido | Com cinco santuários ou quatro totens por ilha, chegar a 95–100% na terceira |
+| ALI-07 | Jogar uma ilha inteira cuidando bem (casas confortáveis, dois santuários, sem assustar) e outra assustando → uns +33% e −38% depois de 60 min de jogo; céu e medalhão acompanham aos poucos | Não conferido | Simulado 29/12 dentro do jogo: +34% e −38% |
+| ALI-13 | Vila feliz (acima de 65 no mural) e sem medo → a barra sobe sozinha, devagar; vila com medo → desce sozinha; vila só bem cuidada, em casa inicial → quase parada | Não conferido | Regra: Auto OK 29/12 (alinhamento_test). Sentir se dá pra entender por que ela anda |
+| ALI-14 | Erguer cinco santuários e depois cinco totens → só os dois primeiros de cada mexem na barra; demolir o terceiro não muda nada | Auto OK 29/12 (alinhamento_test) | |
+| ALI-15 | Fechar e abrir com a barra andando → continua do mesmo lugar | Auto OK 29/12 (alinhamento_test) | |
 | ALI-08 | Jogar vários adultos no mar seguidos → o primeiro tira uns 0,8%, cada um tira menos, e depois de uns 3% não muda mais. Nenhum texto fala disso | Auto OK 25/12 (alinhamento_test) | |
 | ALI-09 | Esperar um dia do jogo sem jogar ninguém no mar e jogar de novo → volta a tirar 0,8% | Auto OK 25/12 (alinhamento_test) | |
 | ALI-10 | Deixar o Tutu arremessar aldeões sozinho → a barra não mexe; arremessar com a mão continua tirando | Auto OK 25/12 (alinhamento_test) | |

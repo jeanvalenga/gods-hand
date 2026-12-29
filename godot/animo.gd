@@ -3,7 +3,7 @@ extends RefCounted
 # Felicidade e medo da vila (ideia 29, Jean e GPTÉCO, 28 dez). Os dois aparecem no mural (ui/painel_oficios.gd); os números
 # saíram do simulador (tests/animo_sim.gd e cidade_sim.gd).
 # Felicidade: média da vila, de 0 a 100, por morador, incluindo a ajuda do deus.
-# 60 é o neutro. Medo: de 0 a 100, é da vila inteira, não tem nada a ver com o alinhamento e some sozinho.
+# 60 é o neutro. Medo: de 0 a 100, é da vila inteira e some sozinho. Os dois, com o tempo, puxam o alinhamento (deus.viver).
 # O medo tira felicidade, mas o que ele tira não conta nos nascimentos: pra isso vale `bem`, a felicidade sem o medo.
 
 # Os números num lugar só, pro simulador trocar (ANIMO=nome=valor,...).
@@ -50,7 +50,10 @@ func nova_obra(tipo: String) -> void:
 	var quantidade: int = v.construcao.prontos.values().count(tipo)
 	if quantidade > maximos.get(tipo, 0):
 		maximos[tipo] = quantidade
-		v.deus.ajudar(0.3 if tipo == "Santuário" else 0.1)
+		if tipo == "Casa":
+			v.deus.ajudar(0.1)
+		elif quantidade <= v.deus.PREDIOS_QUE_CONTAM:
+			v.deus.ajudar(0.3)
 
 var vezes := {}
 var falta := ENTRE_CONTAS
@@ -139,7 +142,9 @@ func atualizar(dt: float) -> void:
 	correr_da_mao(dt)
 	falta -= dt
 	if falta <= 0.0:
-		aproximar(media(), (ENTRE_CONTAS - falta) / 60.0)
+		var passou := ENTRE_CONTAS - falta
+		aproximar(media(), passou / 60.0)
+		v.cidade.vida = v.deus.viver(v.cidade.vida, felicidade(), medo, passou)
 		falta = ENTRE_CONTAS
 		fazer_contas()
 

@@ -2,6 +2,16 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Alinhamento pelo jeito que a vila vive, e quem trabalha não reza (29 dez)
+
+Jean, 29 dez: "Pôr as duas". Contas, alternativas e tabelas na [ideia 32](ideias/32-alinhamento-e-rezador.md).
+
+- **Por quê:** com santuário a +6%, empilhar 15 dava +86% já na primeira ilha, sem atrasar a vitória. E quem tem ofício gastava de 12 a 25% do dia indo ao templo.
+- **Alinhamento:** `deus.viver`, a cada segundo, pela felicidade (65 a 80, até +2% por minuto) e pelo medo (até −0,5% por minuto), no máximo 25% por ilha em `cidade.vida`. Santuário +2%, totem −3%, só os dois primeiros.
+- **Dentro do jogo,** três sementes por perfil, 60 min por ilha: bom +34 / +67 / +100, mau −38 / −76 / −100, neutro +3 / +6 / +12. Igual à conta da proposta.
+- **Reza:** `rotinas.reza(m)`. O primeiro milagre continua aos 2,5 min; depois do templo, um a cada 3 min em vez de 1,5. Vitória no mesmo tempo.
+- **Save:** `cidade.vida`, opcional e conferido na abertura. Revisão à parte sem achado.
+
 ## Alinhamento e simulação conjunta
 
 O roteiro de 50 minutos por ilha em alinhamento_test, com oito casas, cinco santuários no bem ou quatro totens no mal e os outros atos da suíte, chega a +33,9%, +66,3%, +98,7% ou −37,2%, −69%, −99%. Casual +7,2% na primeira. Santuário passou de +2% a +6% e totem de −3% a −5%. Demolir ainda desfaz o valor recebido.

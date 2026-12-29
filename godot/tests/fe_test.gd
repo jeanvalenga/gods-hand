@@ -45,6 +45,25 @@ func reza(v, onde: Node3D) -> float:
 	r.atualizar_morador(m, 1.0, 0.0)
 	return r.fe - 80.0
 
+# Quem tem trabalho não vai ao templo (Jean, 29 dez): um dia de vila, com gente de todo ofício e um idoso.
+func quem_reza(v) -> void:
+	var r = v.rotinas
+	var oficios := ["", "agricultor", "lenhador", "construtor", "pedreiro", "reprodutor"]
+	for i in r.moradores.size():
+		r.moradores[i].esperar()
+		r.moradores[i].ja_rezou = false
+		if not r.moradores[i].crianca:
+			v.oficios.dar(r.moradores[i], oficios[i % 6])
+	conferir(r.moradores.all(func(m): return r.reza(m) == (not m.crianca and m.oficio in ["", "reprodutor"])), "Rezam livres e reprodutores")
+	var viu := {}
+	for i in 3000:
+		v.tempo += 0.1
+		r.atualizar(0.1)
+		for m in r.moradores:
+			if m.estado in ["templo", "rezar"]:
+				viu[m.oficio] = true
+	conferir(viu.size() > 0 and viu.keys().all(func(o): return o in ["", "reprodutor"]), "Em 5 min no templo: %s" % [viu.keys()])
+
 func vizinhos() -> void:
 	var z = preload("res://vizinhanca.gd").new()
 	var casa := Node3D.new()
@@ -95,6 +114,8 @@ func executar() -> void:
 	conferir(r.limite_de_fe() == 120.0, "Sem templo cabem 120")
 	var templo := erguer(v, "Templo")
 	conferir(templo != null and v.templo == templo and r.limite_de_fe() == 400.0, "Com templo, 400")
+	quem_reza(v)
+	r.fe = 80.0
 	var santuario := erguer(v, "Santuário")
 	erguer(v, "Totem")
 	conferir(r.limite_de_fe() == 600.0, "Santuário e totem, mais 100 cada")

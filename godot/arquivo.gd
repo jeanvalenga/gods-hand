@@ -503,6 +503,8 @@ static func ler(caminho: String) -> Dictionary:
 			var e = c.entrega_tutu
 			if not e is Dictionary or not e.get("alvo") is Vector3 or not e.get("caminho") is PackedVector2Array or not e.get("vagas") is int:
 				return {}
+		if c.has("vida") and not (c.vida is float and is_finite(c.vida) and absf(c.vida) <= preload("res://deus.gd").TETO_DO_VIVER):
+			return {}
 		if c.has("plantadas") and not (c.plantadas is int and c.plantadas >= 0):
 			return {}
 		if c.has("campo_verde_dado") and not c.campo_verde_dado is bool:

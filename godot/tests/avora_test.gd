@@ -639,8 +639,9 @@ func testar_rotinas(vila) -> bool:
 	if not testar_aparencia(vila):
 		return false
 	var r = vila.rotinas
-	# 4A: um de cada ofício, para a rotina ter lenhador.
+	# 4A: um de cada ofício, para a rotina ter lenhador. O agricultor vira livre: é ele quem reza.
 	vila.oficios.repartir()
+	vila.oficios.dar(r.moradores[0], "")
 	var estados := {}
 	var interrompeu := false
 	var fonte_interrompida := false
@@ -686,7 +687,7 @@ func testar_rotinas(vila) -> bool:
 				if lote.has_point(Vector2(p.x, p.z)) and vila.bate_no_lote(lote, Rect2(Vector2(p.x, p.z), Vector2.ZERO), true):
 					push_error("Dentro do lote %s em %s" % [lote, p])
 					return false
-			if m.carga > (3 if m.tipo == "pedra" else 4) or m.pacote.visible != (m.carga > 0):
+			if m.carga > (3 if m.tipo == "pedra" else 4) or m.pacote.visible != (m.carga > 0 or m.trigo > 0):
 				return false
 			if not interrompeu and m.estado == "entregar":
 				vila.segurado = m.corpo
@@ -720,7 +721,7 @@ func testar_rotinas(vila) -> bool:
 		push_error("A volta parou longe da praça: %s, era %s" % [pessoa.corpo.position, destino])
 		return false
 	return (interrompeu and fonte_interrompida and estados.has_all(["trabalhar", "rezar", "voltar"])
-		and r.fe > 30 and Pronta.estoque(r.vila).madeira > 4 and Pronta.estoque(r.vila).pedra > 2)
+		and r.fe > 26 and Pronta.estoque(r.vila).madeira > 4 and Pronta.estoque(r.vila).pedra > 2)
 
 func botao(vila, ponto: Vector2, indice: MouseButton, pressionado: bool) -> void:
 	var evento := InputEventMouseButton.new()
@@ -1043,8 +1044,8 @@ func testar_obras(vila) -> bool:
 	if populacao >= 16 and equipe < 2:
 		return false
 	vila.tutu.atualizar_painel()
-	# Casa +0,3%, santuário +6% e totem -5%.
-	if vila.deus.alinhamento != 130 or not is_equal_approx(vila.tutu.barra.value, 1.3):
+	# Casa +0,3%, santuário +2% e totem -3%.
+	if vila.deus.alinhamento != -70 or not is_equal_approx(vila.tutu.barra.value, -0.7):
 		return false
 	if r.moradores.size() != populacao or not interrompeu or c.prontos.size() != antes+3 or not c.vias.back().pronta:
 		return false
@@ -1117,6 +1118,7 @@ func testar_locais(vila) -> bool:
 			continue
 		for pessoa in r.moradores:
 			pessoa.esperar()
+		m.oficio = "" # Só reza quem não tem trabalho.
 		m.corpo.position = n.position
 		if not r.rezar_perto(m) or m.alvo != vila.templo.position or r.lugar_de_oracao(n.position):
 			return false
@@ -1747,7 +1749,7 @@ func testar_partida() -> bool:
 	jogo.menu.voltar()
 	ok = ok and not jogo.menu.visible and jogo.painel_inicial.visible
 	print("Menu inicial com save ", ok)
-	ok = ok and v.giro == 1.23 and v.tutu.bondade == 0.35 and v.deus.alinhamento == 130
+	ok = ok and v.giro == 1.23 and v.tutu.bondade == 0.35 and v.deus.alinhamento == -70
 	ok = ok and v.milagres.chuvas.size() == 1 and v.milagres.incendios.size() == 1
 	ok = ok and v.milagres.chuvas[0].vapor.flocos.front().modulate.a > 0.9
 	ok = ok and v.milagres.chuvas[0].total_flores == 27 and is_equal_approx(v.milagres.chuvas[0].espera_flor, 0.15)

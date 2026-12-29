@@ -237,7 +237,7 @@ MOTIVO_UM_RECANTO,A vila já tem um Recanto do Tutu
 MOTIVO_UM_POCO,A vila já tem um poço
 MOTIVO_UM_MURAL,A vila já tem um mural
 MOTIVO_UM_TEMPLO,A vila já tem um templo
-DESC_TEMPLO,O único lugar onde os aldeões rezam para gerar fé. Um por vila.
+DESC_TEMPLO,"O único lugar onde os aldeões rezam para gerar fé. Quem tem trabalho não para pra rezar: rezam os livres, os idosos e os reprodutores. Um por vila."
 ARVORE_DICA,Árvore dos Desejos
 ARVORE_SEM_DESEJO,A vila pendura aqui o que mais deseja. Agora não falta nada.
 ARVORE_DESEJOS,A vila deseja: %s

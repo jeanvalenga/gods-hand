@@ -2,6 +2,7 @@ extends "res://tests/animo_sim.gd"
 # A partida de animo_sim anotada pra comparar regras de alinhamento sem jogar de novo (ideia 32): cada ato, desejo atendido,
 # prédio desfeito e, a cada 10 s, como a vila vive. A conta de cada regra é de ferramentas/alinhamento/regras.py.
 # PREDIOS=n quantos santuários ou totens ele faz (padrão 1), um a cada ENTRE_PREDIOS min (padrão 6). SPAM=1: um atrás do outro.
+# GASTA=1: lança (sem efeito) um milagre toda vez que a Fé chega no preço, e anota quando.
 # ATENCAO=segundos entre uma olhada e outra na vila.
 # TUTU=segundos entre um carinho (bom) ou tapa (mau) e outro. AJUDA=1.6 é a ajuda que o deus já traz da ilha anterior.
 class Anotado extends "res://deus.gd":
@@ -25,6 +26,8 @@ static func num(nome: String, padrao: float) -> float:
 	return float(OS.get_environment(nome)) if OS.get_environment(nome) != "" else padrao
 
 var amostras := []
+var gastou := []
+var templo_em := -1.0
 var ultimo_predio := -INF
 var ultimo_tutu := 0.0
 
@@ -55,6 +58,11 @@ func administrar(v, pop: int) -> void:
 	if num("TUTU", 0) > 0 and v.tempo - ultimo_tutu > num("TUTU", 0) and v.tutu.recente > 0:
 		ultimo_tutu = v.tempo
 		v.tutu.ensinar(perfil == "bom")
+	if num("GASTA", 0) > 0 and v.rotinas.fe >= v.milagres.CUSTO:
+		v.rotinas.fe -= v.milagres.CUSTO
+		gastou.append(snappedf(v.ciclo.simulado / 60.0, 0.1))
+	if templo_em < 0 and v.templo != null:
+		templo_em = snappedf(v.ciclo.simulado / 60.0, 0.1)
 	if int(v.tempo) % 10 == 0:
 		amostras.append([roundi(v.ciclo.simulado), pop, snappedf(v.animo.bem, 0.1), snappedf(v.animo.medo, 0.1), snappedf(1.0 - v.rotinas.sem_casa().size() / maxf(1.0, pop), 0.01), snappedf(v.celeiros.cobertura(), 0.1), int(v.celeiros.crise)])
 
@@ -62,4 +70,7 @@ func extra(v, res: Dictionary) -> void:
 	res.diario = v.deus.diario
 	res.amostras = amostras
 	res.fino = v.deus.alinhamento
+	res.vida = v.cidade.get("vida")
+	res.gastou = gastou
+	res.templo_em = templo_em
 	res.predios = v.construcao.prontos.values().filter(func(t): return t in ["Santuário", "Totem"]).size()

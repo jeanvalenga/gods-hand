@@ -508,6 +508,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 - [Regras](planejamento.md#equilíbrio-da-fé-27-dez) e [contas](ideias/26-fe.md). Tudo em `rotinas.gd`, junto de `FE_NO_TEMPLO`.
 - **Fé que a vila ganha sozinha passa por `juntar_fe(quanto, ate)`**, que nunca tira de quem já tem mais; prêmio (missão, porte) soma direto em `fe` e pode passar do limite. `rendimento_da_reza()` é a queda por tamanho de vila, `limite_de_fe()` o que cabe. Prédio novo de reza entra nos dois: `Ficha.permite_oracao` e a conta de `limite_de_fe`.
+- **Quem reza é `rotinas.reza(m)`:** livre, reprodutor e idoso sem ofício. Quem tem trabalho não vai ao templo, e ofício novo fica de fora sozinho. FE-06 na [bateria](testes/bateria-jogando.md).
 - **A fé parada tem de continuar lenta:** só limitada, quem gasta sempre nunca chega ao limite e ela paga tudo. Suíte `fe_test`; FE-01 a 05 na [bateria](testes/bateria-jogando.md).
 
 ### Templo
@@ -521,8 +522,9 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Alinhamento
 
-- **Alinhamento:** `deus.alinhamento` é inteiro de -10.000 a +10.000 e só muda por `deus.agir(ato)` e `deus.desfazer(valor)`; valores em `deus.ATOS`, repetição em `repetidos`; na tela, `texto_alinhamento()`, na barra `porcento()`, no céu `fracao()`. O prédio guarda o que deu em `obra.alinhou`. Save na mesma versão: `alinhamento_fino`, `repetidos` e `alinhou` opcionais. Suíte `alinhamento_test`. OFI-01 a 05, 19 e 20, CMP-04 e 25, ALI-01 a 07 na [bateria](testes/bateria-jogando.md).
-- Santuário +6%, totem −5%. Três sementes de simulação por perfil: [números](historico.md#alinhamento-e-simulação-conjunta). ALI-07 na [bateria](testes/bateria-jogando.md).
+- **Alinhamento:** `deus.alinhamento` é inteiro de -10.000 a +10.000 e só muda por `deus.agir(ato)`, `deus.desfazer(valor)`, `deus.ignorar` e `deus.viver`; valores em `deus.ATOS`, repetição em `repetidos`; na tela, `texto_alinhamento()`, na barra `porcento()`, no céu `fracao()`. O prédio guarda o que deu em `obra.alinhou`. Save na mesma versão: `alinhamento_fino`, `repetidos` e `alinhou` opcionais. Suíte `alinhamento_test`. OFI-01 a 05, 19 e 20, CMP-04 e 25, ALI-01 a 07 na [bateria](testes/bateria-jogando.md).
+- **O grosso vem de como a vila vive:** `animo.atualizar` chama `deus.viver` a cada segundo com `felicidade()` e `medo`; o que a cidade já deu fica em `cidade.vida` (centésimos de %, ±25% no máximo, no save) e o alinhamento anda igual. Mudar a barra por felicidade ou medo é só ali. Sem texto nem número novo na tela. [Contas](ideias/32-alinhamento-e-rezador.md).
+- **Santuário +2%, totem −3%, só os dois primeiros de pé de cada tipo** (`deus.PREDIOS_QUE_CONTAM`, em `construcao.gd`): conta quem tem `obra.alinhou` diferente de zero. A ajuda do santuário também para no segundo (`animo.nova_obra`). ALI-07 e ALI-13 a 15 na [bateria](testes/bateria-jogando.md).
 - **Antes de alterar o excedente de gente livre ou medir FPS da Pedreira 2 e dos gestos em GPU, combinar com o Jean.**
 
 ### Trava dos atos repetidos

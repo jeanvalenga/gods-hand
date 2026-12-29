@@ -139,7 +139,7 @@ func medo(v, a) -> void:
 		ganhos.append(a.assustar("pedra_perto", p))
 	conferir(perto(ganhos[0], 10) and perto(ganhos[1], 8.5) and perto(ganhos[2], 7.225), "Repetir assusta menos: %s" % [ganhos])
 	conferir(a.assustar("pedra_perto", p + Vector3(0, 0, 500)) == 0.0, "O que ninguém vê não assusta")
-	conferir(v.deus.alinhamento == alin, "Medo não mexe no alinhamento")
+	conferir(v.deus.alinhamento == alin, "Assustar, na hora, não mexe no alinhamento")
 	a.medo = 100.0
 	for i in 1500:
 		a.atualizar(1.0)

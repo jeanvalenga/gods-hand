@@ -36,7 +36,7 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 - [Árvore dos Desejos na praça](24-arvore-dos-desejos.md) · aprovada em 25 dez, no jogo; Árvore do Eclipse e rezador ficam pro futuro
 - [Nova praça: a vila nasce onde a árvore é plantada](25-praca-nova.md) · aprovada em 26 dez, regras no [planejamento](../planejamento.md#praça-nova-e-começo-do-zero-26-dez); rodadas 1 e 2 de 5 prontas
 - [Relógio Solar Divino: mexer no horário com a mão](16-relogio-solar-divino.md) · ideia futura, depois do sono da Fase 4
-- [Alinhamento pelo jeito que a vila vive, e quem reza](32-alinhamento-e-rezador.md) · simulada em 29 dez, espera o ok do Jean
+- [Alinhamento pelo jeito que a vila vive, e quem reza](32-alinhamento-e-rezador.md) · no jogo desde 29 dez; o rezador fica pro futuro
 - [Ofícios: Bondoso e Autoritário](33-autoritario-e-bondoso.md) · ideia futura do Jean, 29 dez, só anotada
 - [A vila à noite](30-rotina-noturna.md) · ideia futura do Jean, 28 dez, só anotada
 - [Decorações urbanas e luz da noite](17-decoracoes-urbanas.md) · ideia futura, depois da Fase 3

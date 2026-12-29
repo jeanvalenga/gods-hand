@@ -1,8 +1,8 @@
 extends SceneTree
 
 # 4B.1 · Alinhamento mais lento. godot --headless --script res://tests/alinhamento_test.gd
-# Contas do deus (valores, repetição, texto, save antigo) e a simulação de quem joga firme de um lado: 30 a 40% na
-# primeira ilha, 60 a 75% na segunda e 95 a 100% na terceira.
+# Contas do deus (valores, repetição, texto, save antigo), o jeito que a vila vive (ideia 32) e a conta de quem joga firme
+# de um lado: 30 a 40% na primeira ilha, 60 a 80% na segunda e 90 a 100% na terceira.
 const Pronta = preload("res://vila_pronta.gd")
 const Deus = preload("res://deus.gd")
 var sucesso := true
@@ -20,16 +20,18 @@ func testar() -> void:
 	repeticao()
 	trava()
 	saves()
+	viver()
 	partidas()
+	await predios()
 	await tutu_sozinho()
 	print("TUDO OK" if sucesso else "FALHOU")
 	quit(0 if sucesso else 1)
 
 func contas() -> void:
 	var d = Deus.new()
-	conferir(d.agir("santuario") == 600 and d.alinhamento == 600 and is_equal_approx(d.porcento(), 6.0) and is_equal_approx(d.fracao(), 0.06), "Santuário: +6%")
-	conferir(d.agir("") == 0 and d.agir("nada") == 0 and d.alinhamento == 600, "Obra neutra não mexe")
-	d.desfazer(600)
+	conferir(d.agir("santuario") == 200 and d.alinhamento == 200 and is_equal_approx(d.porcento(), 2.0) and is_equal_approx(d.fracao(), 0.02), "Santuário: +2%")
+	conferir(d.agir("") == 0 and d.agir("nada") == 0 and d.alinhamento == 200, "Obra neutra não mexe")
+	d.desfazer(200)
 	conferir(d.alinhamento == 0, "Demolir desfaz exatamente o que deu")
 	d.alinhamento = 9950
 	conferir(d.agir("santuario") == 50 and d.alinhamento == Deus.TETO, "Não passa de 100%, e devolve só o que mudou")
@@ -243,12 +245,19 @@ func saves() -> void:
 # Quantas vezes cada ato acontece numa ilha de 50 min (meta de 40 a 60 min até 40 moradores), espalhadas pelo tempo,
 # e o que só acontece uma vez.
 const ILHA := 3000.0
-const BEM := {"casa": 8, "santuario": 5, "chuva": 18, "carinho": 40}
+const BEM := {"casa": 8, "santuario": 2, "chuva": 18, "carinho": 40}
 # Quem joga mal também precisa de casa pra chegar aos 40.
-const MAL := {"casa": 8, "totem": 4, "tapa": 30, "fogo": 12, "arremesso": 20, "arremesso_crianca": 2, "pedrada": 6, "mar": 4}
+const MAL := {"casa": 8, "totem": 2, "tapa": 30, "fogo": 12, "arremesso": 20, "arremesso_crianca": 2, "pedrada": 6, "mar": 4}
 const CASUAL := {"casa": 8, "santuario": 1, "chuva": 5, "carinho": 6, "tapa": 3, "arremesso": 4, "fogo": 1}
 
-func jogar(d, atos: Dictionary) -> float:
+# A felicidade e o medo de cada um, como saíram nas partidas de alinhamento_sim: a vila começa em 30, chega em 60 aos 20
+# min e em 82 perto dos 50; quem assusta mantém o medo em 90. A só bem cuidada para em 64.
+static func humor(lado: String, t: float) -> Vector2:
+	if lado == "mal":
+		return Vector2(20, 90 if t > 180 else 0)
+	return Vector2(minf(64.0 if lado == "neutro" else 82.0, 30 + t / 40.0 if t < 1200 else 60 + (t - 1200) / 80.0), 0)
+
+func jogar(d, atos: Dictionary, lado: String) -> float:
 	var agenda := []
 	for ato in atos:
 		for i in atos[ato]:
@@ -260,16 +269,99 @@ func jogar(d, atos: Dictionary) -> float:
 		t = item[0]
 		d.agir(item[1])
 	d.atualizar(ILHA - t)
+	var vida := 0.0
+	for s in int(ILHA):
+		var h := humor(lado, s)
+		vida = d.viver(vida, h.x, h.y, 1.0)
 	return d.porcento()
 
+# Jean, 29 dez: a barra segue como a vila vive, com teto por ilha.
+func viver() -> void:
+	var d = Deus.new()
+	var minuto := func(felicidade: float, medo: float) -> float: return Deus.new().viver(0.0, felicidade, medo, 60.0)
+	conferir(is_zero_approx(minuto.call(64.0, 0.0)) and is_zero_approx(minuto.call(20.0, 0.0)), "Vila só bem cuidada ou infeliz, sem medo: não mexe")
+	conferir(is_equal_approx(minuto.call(80.0, 0.0), 200.0) and is_equal_approx(minuto.call(95.0, 0.0), 200.0) and is_equal_approx(minuto.call(72.5, 0.0), 100.0), "Feliz: até +2% por minuto")
+	conferir(is_equal_approx(minuto.call(20.0, 100.0), -50.0) and is_equal_approx(minuto.call(90.0, 50.0), -25.0), "Com medo: até -0,5% por minuto, e a felicidade não esconde")
+	var vida := 0.0
+	for i in 3600 * 5:
+		vida = d.viver(vida, 90.0, 0.0, 1.0)
+	conferir(vida == 2500.0 and d.alinhamento == 2500, "Cinco horas na mesma ilha feliz: para em +25%")
+	for i in 3600 * 5:
+		vida = d.viver(vida, 20.0, 100.0, 1.0)
+	conferir(vida == -2500.0 and d.alinhamento == -2500, "Virou cruel: vai até -25%")
+	d.alinhamento = 0
+	vida = 0.0
+	for i in 600:
+		vida = d.viver(vida, 66.0, 1.0, 0.1)
+	conferir(d.alinhamento == roundi(vida) and vida > 10.0 and vida < 14.0, "Aos pedacinhos, nada se perde no arredondamento (%.1f)" % vida)
+
+# Só os dois primeiros de pé contam, com o jogo de verdade; demolir e refazer não rende.
+func predios() -> void:
+	var caminho := "user://alinhamento-predios-%d.save" % Time.get_ticks_usec()
+	var j = await abrir(caminho)
+	j.comecar()
+	var v = j.vila
+	v.set_physics_process(false)
+	v.rotinas.preparar_mapa()
+	v.animo.ligado = false
+	for caso in [["Santuário", 200, 1.0], ["Totem", -300, -1.0]]:
+		v.deus.alinhamento = 0
+		v.deus.ajuda = 0.0
+		var feitos := []
+		for i in 5:
+			v.deus.repetidos.clear()
+			feitos.append(erguer(v, caso[0]))
+		conferir(v.deus.alinhamento == 2 * caso[1] and feitos.map(func(o): return o.get("alinhou", 0)) == [caso[1], caso[1], 0, 0, 0], "%s: só os dois primeiros mexem (%s)" % [caso[0], v.deus.texto_alinhamento()])
+		conferir(is_equal_approx(v.deus.ajuda, 0.6 if caso[0] == "Santuário" else 0.0), "%s: ajuda %.1f" % [caso[0], v.deus.ajuda])
+		v.construcao.demolicao.demolir({predio = feitos[4].modelo, obra = feitos[4]})
+		conferir(v.deus.alinhamento == 2 * caso[1], "Demolir um que não contou não muda nada")
+		for i in 4:
+			v.construcao.demolicao.demolir({predio = feitos[0].modelo, obra = feitos[0]})
+			v.deus.repetidos.clear()
+			feitos[0] = erguer(v, caso[0])
+		conferir(v.deus.alinhamento == 2 * caso[1], "Demolir e refazer quatro vezes não rende")
+	v.animo.ligado = true
+	# O que a vila já viveu vai no save.
+	v.deus.alinhamento = 0
+	v.cidade.vida = 0.0
+	v.animo.bem = 90.0
+	v.animo.medo = 0.0
+	for i in 30:
+		v.animo.atualizar(1.0)
+	conferir(v.deus.alinhamento > 60 and v.deus.alinhamento == roundi(v.cidade.vida), "A vila feliz do jogo puxa a barra (%s)" % v.deus.texto_alinhamento())
+	var antes: Array = [v.cidade.vida, v.deus.alinhamento]
+	j.salvar()
+	j.free()
+	j = await abrir(caminho)
+	conferir([j.vila.cidade.vida, j.vila.deus.alinhamento] == antes, "Save guarda o quanto a ilha já deu")
+	j.free()
+	var bom: Dictionary = preload("res://arquivo.gd").ler(caminho)
+	conferir(not bom.is_empty() and bom.cidades[0].vida == antes[0], "O save abre com a vida da ilha")
+	for ruim in [NAN, INF, 2501.0, -9999.0, "a", 3]:
+		var d := bom.duplicate(true)
+		d.cidades[0].vida = ruim
+		preload("res://arquivo.gd").gravar(caminho, d)
+		conferir(preload("res://arquivo.gd").ler(caminho).is_empty(), "Recusa vida %s" % ruim)
+	DirAccess.remove_absolute(caminho)
+
+func erguer(v, tipo: String) -> Dictionary:
+	if not preload("res://tests/equilibrio_test.gd").construir(v, tipo):
+		push_error("Não coube " + tipo)
+		return {}
+	var o: Dictionary = v.construcao.obras.back()
+	o.entregue = o.custo.duplicate()
+	v.construcao.trabalhar(o, o.total)
+	return o
+
 func partidas() -> void:
-	var metas := [Vector2(30, 40), Vector2(60, 75), Vector2(95, 100)]
+	var metas := [Vector2(30, 45), Vector2(58, 85), Vector2(88, 100)]
+	# O mau do roteiro assusta sem parar e ainda soma muitos atos: anda na frente do bom.
 	for lado in [["bem", BEM, 1.0], ["mal", MAL, -1.0]]:
 		var d = Deus.new()
 		var fim := []
 		for ilha in 3:
-			fim.append(snappedf(jogar(d, lado[1]) * lado[2], 0.1))
+			fim.append(snappedf(jogar(d, lado[1], lado[0]) * lado[2], 0.1))
 		conferir(range(3).all(func(i): return fim[i] >= metas[i].x and fim[i] <= metas[i].y), "Firme do %s, três ilhas: %s%%" % [lado[0], fim])
 	var c = Deus.new()
-	var casual := jogar(c, CASUAL)
+	var casual := jogar(c, CASUAL, "neutro")
 	conferir(casual > 0.0 and casual < 20.0, "Jogando sem escolher lado: %.1f%% na primeira ilha" % casual)

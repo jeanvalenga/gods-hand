@@ -1,8 +1,8 @@
 # Alinhamento pelo jeito que a vila vive, e quem reza
 
-**Proposta simulada em 29 dez. Nada disto está no jogo: espera o ok do Jean e a análise do GPTÉCO.** Pedido do Jean: "Pode dar sequencia você", sobre simular a bondade vindo mais do cuidado do dia a dia que do santuário, e o rezador.
+**No jogo desde 29 dez, com o ok do Jean ("Pôr as duas"): a regra do alinhamento e quem trabalha parar de rezar. O rezador ficou de fora.** Pedido do Jean: "Pode dar sequencia você", sobre simular a bondade vindo mais do cuidado do dia a dia que do santuário, e o rezador.
 
-## O problema de hoje (cc6d766: santuário +6%, totem −5%)
+## O problema (cc6d766: santuário +6%, totem −5%)
 
 - **Empilhar prédio enche a barra.** Um jogador neutro que só levanta santuário (15 numa ilha, 8 madeiras cada) chega a **+86% na primeira ilha**, e a vitória sai no mesmo minuto. Com 16 totens, −72%. Voltar pra 2% e −3% só diminui: +31% e −42% por ilha.
 - **Cuidar da vila não vale quase nada.** Quem joga bem e não faz santuário para em +10% depois de três ilhas.
@@ -52,7 +52,7 @@ Alinhamento no fim das ilhas 1, 2 e 3, com 60 min simulados em cada (`alinhament
 ## O que é incerto
 
 - O jogador automático é regular demais: nunca deixa faltar comida nem casa e assusta no relógio. O Jean jogando vai dar uma felicidade e um medo mais irregulares.
-- A conta da proposta foi refeita por cima das partidas anotadas (`regras.py`), que bate com o valor do jogo na regra de hoje. A regra nova ainda não rodou dentro do jogo.
+- A conta da proposta foi refeita por cima das partidas anotadas (`regras.py`), que bate com o valor do jogo na regra de hoje. Depois de pronta, a regra rodou dentro do jogo e bateu: três sementes por perfil, fim das ilhas 1, 2 e 3 em +34 / +67 / +100 no bom, −38 / −76 / −100 no mau e +3 / +6 / +12 no neutro.
 - Dois botões pra acertar depois: 0,5%/min do medo e 65 de felicidade.
 
 ## Quem reza
@@ -76,7 +76,9 @@ O trigo não muda em nenhum caso. O tempo até a vitória também não (seis sem
 - **O rezador só devolve a Fé que isso tira,** uns 16 por minuto na vila de 160. Hoje ela sobra: o neutro termina a ilha com 530 guardados, com o limite cheio, e só há dois milagres, de 40.
 - **Com a força de hoje ele é forte demais:** 4 rezadores numa vila de 40 dão 47 por minuto, mais que o dobro da vila inteira.
 
-**Recomendação:** pôr só a regra de quem reza e deixar o rezador pra quando houver milagre novo ou mais caro. Aí:
+**Primeiro milagre, no jogo** (`GASTA=1`, três sementes, lançando toda vez que dá): aos 2,5 min, antes e depois, porque é a Fé parada que paga. O templo sai entre 12 e 19 min; daí em diante o milagre passa de um a cada 1,5 min pra um a cada 3. Em 45 min foram de 19 a 26 milagres pra 13 a 16.
+
+**Decidido:** entrou só a regra de quem reza; o rezador fica pra quando houver milagre novo ou mais caro. Aí:
 
 - 1 a cada 16 moradores empata com a Fé de hoje; no máximo 20, que é o que cabe em volta do templo (21 lugares; passando disso, um reza dentro do outro, e com 300 moradores isso já acontece).
 - Sem templo, ele fica como livre: ajuda nas obras e volta quando o templo ficar pronto.

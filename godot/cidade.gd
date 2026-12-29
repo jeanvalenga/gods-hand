@@ -34,6 +34,8 @@ var plantadas := 0
 var socorro := -1
 # O automático da Casa de Ofícios (automatico.gd): {ligado, crescimento}. Vazio: ainda não liberado.
 var automatico := {}
+# Quanto do alinhamento veio de como esta cidade vive, em centésimos de por cento (deus.viver).
+var vida := 0.0
 
 func _init(identificador := ID_DO_JOGADOR, de_quem := DONO_JOGADOR, nome_da_cidade := NOME_PADRAO) -> void:
 	id = identificador
@@ -60,6 +62,8 @@ func dados() -> Dictionary:
 		d.socorro = socorro
 	if not automatico.is_empty():
 		d.automatico = automatico.duplicate(true)
+	if vida != 0.0:
+		d.vida = vida
 	return d
 
 func carregar(d: Dictionary) -> void:
@@ -72,3 +76,4 @@ func carregar(d: Dictionary) -> void:
 	automatico = load("res://automatico.gd").lido(d.get("automatico", {}))
 	campo_verde_dado = d.get("campo_verde_dado", false)
 	plantadas = d.get("plantadas", 0)
+	vida = d.get("vida", 0.0)

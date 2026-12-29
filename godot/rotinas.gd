@@ -2554,8 +2554,13 @@ func tem_oracao() -> bool:
 func lugar_de_oracao(p: Vector3) -> bool:
 	return tem_oracao() and vila.templo.position == p
 
+# Quem tem trabalho não larga ele pra rezar (Jean, 29 dez): gastava de 12 a 25% do dia nisso. Rezam os livres, os idosos
+# sem ofício e os reprodutores.
+func reza(m: Morador) -> bool:
+	return not m.crianca and m.oficio in [Oficios.LIVRE, Oficios.REPRODUTOR]
+
 func rezar_perto(m: Morador) -> bool:
-	if m.crianca or not tem_oracao():
+	if not reza(m) or not tem_oracao():
 		return false
 	var local: Node3D = vila.templo
 	var minimo := 8.6 * Escala.TEMPLO
@@ -3087,9 +3092,8 @@ func decidir(m: Morador) -> void:
 		m.recem = false
 		m.estado = "livre"
 		return
-	var rezando := oracao_cheia()
-	var primeira_reza := moradores.find(m) == 2 and not m.ja_rezou
-	if not noite and not rezando and (primeira_reza or randf() < 0.22 or m.viagens >= 2):
+	# A primeira reza da vila sai na hora, sem esperar o sorteio.
+	if not noite and reza(m) and tem_oracao() and not oracao_cheia() and (randf() < 0.22 or m.viagens >= 2 or not moradores.any(func(o): return o.ja_rezou)):
 		if rezar_perto(m):
 			m.ja_rezou = true
 			m.viagens = 0
@@ -3636,7 +3640,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				# 3A: de noite fica em casa dormindo.
 				m.sem_tarefa = true
 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
-			elif randf() < 0.22 and not oracao_cheia() and rezar_perto(m):
+			elif randf() < 0.22 and reza(m) and not oracao_cheia() and rezar_perto(m):
 				m.ja_rezou = true
 				m.viagens = 0
 			elif randf() < CHANCE_PASSEIO and iniciar_passeio(m):
@@ -3661,7 +3665,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			elif noite:
 				m.sem_tarefa = true
 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
-			elif randf() < 0.22 and not oracao_cheia() and rezar_perto(m):
+			elif randf() < 0.22 and reza(m) and not oracao_cheia() and rezar_perto(m):
 				m.ja_rezou = true
 				m.viagens = 0
 			elif randf() < CHANCE_PASSEIO and iniciar_passeio(m):

@@ -10,12 +10,12 @@ var conhecimentos: Array[String] = []
 # Essência v1: ilha -> marcos já pagos (essencia.gd). Uma vez por ilha, pra sempre.
 var marcos := {}
 # 4B.1 (Jean, 23 dez): bem mais lento, 100% só lá pela terceira ilha. Guardado de -10.000 a +10.000 (centésimos de
-# por cento) e mostrado em por cento. É do deus: passa de uma ilha pra outra. Só muda por agir(), desfazer() e ignorar().
+# por cento) e mostrado em por cento. É do deus: passa de uma ilha pra outra. Só muda por agir(), desfazer(), ignorar() e viver().
 const TETO := 10000
-# Sem as missões, alinhar a vila por três ilhas depende das escolhas duráveis (alinhamento_test).
+# O grosso vem de como a vila vive (viver, lá embaixo); os atos somam por cima (ideia 32, Jean, 29 dez).
 const ATOS := {
-	"casa": 30, "colheita": 20, "santuario": 600, "chuva": 30, "carinho": 15,
-	"totem": -500, "tapa": -20, "fogo": -30, "arremesso": -40, "arremesso_crianca": -150,
+	"casa": 30, "colheita": 20, "santuario": 200, "chuva": 30, "carinho": 15,
+	"totem": -300, "tapa": -20, "fogo": -30, "arremesso": -40, "arremesso_crianca": -150,
 	"pedrada": -40, "pedrada_crianca": -120, "mar": -80, "mar_crianca": -150,
 }
 # Repetir o mesmo ato rende cada vez menos; cada repetição é esquecida em DESCANSO segundos de simulação.
@@ -83,6 +83,27 @@ func ignorar(quanto: float) -> void:
 	var inteiro := floori(ignorado + 0.0001)
 	ignorado -= inteiro
 	mudar(-inteiro)
+
+# --- Como a vila vive (ideia 32) ---
+# Vila feliz sem medo puxa pro bem, vila com medo puxa pro mal, em centésimos de por cento por minuto. A vila só bem
+# cuidada, em casa inicial, fica perto de FELIZ_DESDE e não puxa nada.
+const VIVER_BEM := 200.0
+const VIVER_COM_MEDO := 50.0
+const FELIZ_DESDE := 65.0
+const FELIZ_CHEIO := 80.0
+# Com este medo a felicidade já não conta como bondade.
+const MEDO_CALA := 50.0
+# O máximo que o jeito de viver de uma cidade dá, pra cada lado. Sem ele, ficar numa ilha só enchia a barra.
+const TETO_DO_VIVER := 2500.0
+# Santuários e totens de pé que contam no alinhamento e na ajuda, de cada tipo: empilhar enchia a barra na primeira ilha.
+const PREDIOS_QUE_CONTAM := 2
+
+# `ja`: o que a cidade já deu (cidade.vida). Devolve o novo; o alinhamento anda o mesmo tanto.
+func viver(ja: float, felicidade: float, medo: float, dt: float) -> float:
+	var bem := VIVER_BEM * clampf(inverse_lerp(FELIZ_DESDE, FELIZ_CHEIO, felicidade), 0.0, 1.0) * maxf(0.0, 1.0 - medo / MEDO_CALA)
+	var novo := clampf(ja + (bem - VIVER_COM_MEDO * medo / 100.0) * dt / 60.0, -TETO_DO_VIVER, TETO_DO_VIVER)
+	mudar(roundi(novo) - roundi(ja))
+	return novo
 
 # Prédio demolido leva embora exatamente o que deu.
 func desfazer(valor: int) -> void:

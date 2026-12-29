@@ -208,7 +208,7 @@ Jean decidiu; o GPTÉCO e o Claude propuseram os números. **Provisório** quer 
 | Vitória da Alpha (Jean, 25 dez) | 40 moradores **e pelo menos 80% com casa** | **Feito em 25 dez,** com as duas partes no objetivo |
 | Crianças (4C) | **Feito:** não rezam; só passeiam e brincam. Arremessar criança pesa mais no alinhamento | |
 | Creche e parquinho (depois, sem rodada marcada) | Lugares pras crianças irem | A creche saiu em 28 dez, com [regras próprias](#creche-28-dez); o parquinho segue sem ok |
-| Alinhamento | Muito mais lento: **100% só lá pela terceira ilha**, conforme o ritmo do jogador | 25 a 35% na primeira ilha, 55 a 70% na segunda, 85 a 100% na terceira, sem teto por ilha. Valores em `deus.ATOS`. **Desde 26 dez o bem fica abaixo (25, 49 e 72%)** por causa da trava na chuva e no carinho; o Jean manteve o santuário em 2%, rever quando entrarem mais missões e mecânicas |
+| Alinhamento | Muito mais lento: **100% só lá pela terceira ilha**, conforme o ritmo do jogador | 30 a 40% na primeira ilha, 60 a 80% na segunda, 90 a 100% na terceira. **Desde 29 dez (Jean) a barra segue como a vila vive:** felicidade acima de 65 puxa pro bem, medo puxa pro mal, até 25% por ilha. Santuário +2% e totem −3%, só os dois primeiros. [Contas](ideias/32-alinhamento-e-rezador.md) |
 | Preços em Essência | **Na casa dos milhares no fim; pequenos por enquanto, só pra teste** | 100 de Essência por ilha no teste, 10.000 no final, com ganho e preço subindo juntos e os valores num lugar só. Madeira e pedra seguem na escala atual |
 | Casa de Ofícios | Construção que assume o painel de ofícios, liberada com Essência Divina. Antes dela, ofício só na mão | Depois da Fase 4, junto da primeira Essência. 40 de 100 no teste, 4.000 no final. Permite transferir profissional quando não há livre. [Regras da primeira versão](#essência-v1-e-casa-de-ofícios-26-dez) |
 | Construção nova | **A que não for básica do começo vai direto pro Livro da Criação**; os custos se regulam com o tempo | |
@@ -232,6 +232,7 @@ Aprovado pelo Jean em 27 dez. Contas, simulações e pesquisa em [ideias/26](ide
 
 - **Fé parada:** meia por minuto por pessoa, contando até 16 pessoas (8 por minuto no máximo), só até 80.
 - **Reza:** templo 0,30 por segundo, santuário e totem 0,24 (eram 0,18). Inteira até 40 moradores; depois cada reza rende `raiz(40 / moradores)`. O total sempre cresce com a vila.
+- **Quem reza (Jean, 29 dez):** só quem não tem trabalho: livres, idosos sem ofício e reprodutores. [Contas](ideias/32-alinhamento-e-rezador.md).
 - **Cabe guardado:** 120 sem templo, 400 com templo, mais 100 por santuário ou totem, sem máximo.
 - Missão (+10) e virar vila ou cidade (+30) entram inteiras, mesmo no limite. Save com mais que o limite não perde nada, só não junta até gastar.
 - Milagre que custar mais de 120 passa a exigir templo. O rezador, quando vier, precisa de regra própria: dez deles dariam mais fé que uma vila de 160.

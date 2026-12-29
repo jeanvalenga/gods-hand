@@ -359,6 +359,7 @@ func testar_reza() -> void:
 	var templo: Node3D = Pronta.por(v, "Templo", v.cidade.praca.lugar(4.41, 34.0))
 	var r = v.rotinas
 	var m = r.moradores[3]
+	m.oficio = ""
 	for noite in [false, true]:
 		m.esperar()
 		m.corpo.show()

@@ -133,6 +133,7 @@ Executar uma tarefa por vez, com aprovação. A Alpha usa apenas as partes abaix
 - [ ] **Lume e Brasa fora da tela, marcos no Livro** (29 dez, pelo Claude, na main com o ok do Jean; revisado até ec84e85, falta o Jean jogar ESS-24 a 27). A Casa de Ofícios foi pra 60 e sai aos 19 min. Em aberto: os valores do alinhamento, na simulação conjunta. [Números](historico.md#lume-e-brasa-fora-da-tela-29-dez).
 - [ ] **Flâmula da obra prioritária** · Falta Jean conferir OBR-38 na bateria.
 - [ ] **Felicidade gradual e ajuda do deus** · Falta Jean conferir ANI-16 na bateria.
+- [ ] **Alinhamento pelo jeito que a vila vive, e quem trabalha não reza** (29 dez, pelo Claude, save revisado à parte, na main com o ok do Jean) · Falta o GPTÉCO revisar e o Jean jogar ALI-07, ALI-13 a 15, FE-03 e FE-06. [Ideia 32](ideias/32-alinhamento-e-rezador.md).
 - [ ] **Vizinhança e oração no templo** · Falta Jean conferir VIZ-01 na bateria.
 - [ ] **Carinhas nas casas** · Falta Jean conferir VIZ-02 na bateria.
 - [ ] **Automático pela necessidade e bandeira de prioridade** (28 dez, pelo Claude, na main com o ok do Jean; revisado até ec84e85, falta o Jean jogar ESS-13 a 15, 22, 23 e OBR-37). A Casa de Ofícios decide sozinha, sem porcentagem; clique curto na obra põe ela na frente; o freio do reprodutor olha o que cabe nos celeiros. O desenho da bandeira é do GPTÉCO. [Regras](planejamento.md#automático-pela-necessidade-28-dez).
@@ -308,8 +309,6 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 ### Bugs raros (resolver no balanceamento)
 
 - [ ] 🟡 Ponteiro atrás da casa com câmera baixa. Em uma rodada de ponteiro_test houve 1 ocultação indevida em 6 posições. A repetição passou. Em outra rodada falhou atrás do Tutu e passou na repetição isolada. Conferir no PC.
-- [ ] **Alinhamento pelo jeito que a vila vive** (Claude, 29 dez; simulado, espera o ok do Jean e o GPTÉCO). [Ideia 32](ideias/32-alinhamento-e-rezador.md).
-- [ ] Conferir o ritmo do alinhamento e da ajuda com gente que constrói só um santuário ou totem. O roteiro de três ilhas usa cinco ou quatro. Ver simulação no histórico.
 
 - [ ] Lenha e bandeira (revisão de ec84e85). A prioridade é recalculada na distribuição a cada 0,25 s. Trocar a bandeira imediatamente antes do entardecer pode proteger o saldo anterior por uma noite. A reserva dos fretes já assumidos continua protegida. Caso de fronteira identificado na leitura, sem reprodução em partida.
 
@@ -436,7 +435,7 @@ Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, 
 - [ ] **Desistir de uma troca de piso** (Claude, 27 dez) · Hoje um clique manda trocar a estrada inteira e só o martelo desfaz, tirando a rua junto. Sugestão: outro clique com o ladrilho, mais tarde, cancela enquanto nenhum trecho recebeu pedra.
 - [ ] **Pedra pras casas antes do ladrilho** (Claude, 27 dez) · As obras são atendidas na ordem do pedido, então uma rua comprida em troca leva a pedra antes do templo pedido depois. Sugestão: prédio passa na frente da troca de piso.
 - [ ] **Espalhar quem reza em volta do templo** (Claude, 27 dez) · Hoje todos rezam na mesma célula, sempre do mesmo lado (`perto` começa em +X), um em cima do outro, e com uma rua em volta ela cai no meio da rua. Sugestão: cada um num ponto da volta do templo, virado pra ele.
-- [ ] **Rezador** (Jean, 25 dez, nome em aberto) · Profissão que reza o dia todo; aí quem não tem profissão reza menos. Futuro, depois da Essência v1. Simulado em 29 dez na [ideia 32](ideias/32-alinhamento-e-rezador.md): recomendo esperar milagre novo e, antes, só fazer quem tem ofício parar de rezar.
+- [ ] **Rezador** (Jean, 25 dez, nome em aberto) · Profissão que reza o dia todo; aí quem não tem profissão reza menos. Futuro, depois da Essência v1. Simulado em 29 dez na [ideia 32](ideias/32-alinhamento-e-rezador.md): espera milagre novo ou mais caro (Jean, 29 dez, ficou de fora da rodada).
 - [ ] **Despedida de quem morre** (4F, 24 dez) · Hoje quem morre em casa some com um recado. Uma luz pequena subindo do telhado, e um cemitério simples mais pra frente, dariam peso à perda.
 - [ ] **Idoso rezando mais** (4F, 24 dez) · O idoso sem ofício podia ir mais ao templo e render um pouco de fé: dá utilidade a quem não trabalha. Hoje ele reza como os outros.
 - [x] **"Falta casa" menos insistente** (4F, 24 dez) · Quem decide parar de crescer com a vila cheia fica com o aviso aceso uns 60% do tempo. Sugestão: depois dos 40, mostrar de vez em quando, como o "cresce devagar". **Resolvido em 25 dez:** vila cheia não para mais, e nenhum aviso na tela fala de casa: só a casinha na Árvore dos Desejos (Jean).

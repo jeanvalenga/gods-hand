@@ -3101,7 +3101,9 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 					vila.rotinas.ocupar_casa(n)
 					criar_caminho(n)
 				vila.animo.nova_obra(obra.tipo)
-				obra.alinhou = vila.deus.agir(ficha_de(n).ato)
+				# Só os primeiros santuários e totens de pé mexem no alinhamento.
+				if obra.tipo not in ["Santuário", "Totem"] or historico.filter(func(o): return o.tipo == obra.tipo and o.get("alinhou", 0) != 0).size() < vila.deus.PREDIOS_QUE_CONTAM:
+					obra.alinhou = vila.deus.agir(ficha_de(n).ato)
 				if obra.tipo == "Totem":
 					vila.animo.ergueu_totem(obra.alvo)
 		else:
