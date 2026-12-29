@@ -8,6 +8,7 @@ extends "res://tests/lenha_sim.gd"
 # COLETOR=1 (Coletor avançado desde o começo)
 # COME=0.35: já nasce com este gosto por comer gente (0,35 são três carinhos)
 # PORCARIA=0 (sem cocô e sem comer gente, como antes da rodada 4)
+# MILAGRES=1 (Chuva e Fogo do Tutu desde o começo)  FOGO=0.75: já ensinado com carinho a mexer com fogo (três carinhos dão 0,71)
 #   sem_jogar: só tapas em jogar gente, até zerar.
 var licoes := {}
 var tempos := {}
@@ -38,6 +39,32 @@ var ergueu_de := 0.0
 var comidos := []
 var adubos := 0
 var adubado := {}
+
+# Rodada 5: o que a chuva dele regou ou apagou, e o que o fogo perigoso queimou (minuto, madeira que se foi, gente que correu).
+var chuvas_dele := []
+var fogos_dele := []
+var fase_antes := ""
+var queimando := {}
+var arvores_por_hora := []
+
+func contar_milagres(v) -> void:
+	var m = v.tutu.milagre
+	var minuto := snappedf(v.ciclo.simulado / 60.0, 0.1)
+	if int(v.ciclo.simulado) % 1200 == 0:
+		arvores_por_hora.append(v.mata.arvores().size())
+	for n in v.milagres.incendios:
+		if not queimando.has(n.get_instance_id()):
+			queimando[n.get_instance_id()] = true
+			fogos_dele.append([minuto, "arvore", v.rotinas.reservas.get(n, 0)])
+	for x in v.rotinas.moradores:
+		if x.estado == "em_chamas" and not queimando.has(x.id):
+			queimando[x.id] = true
+			fogos_dele.append([minuto, "gente", 1])
+		elif x.estado != "em_chamas":
+			queimando.erase(x.id)
+	if m.fase == "chamando" and fase_antes != "chamando":
+		chuvas_dele.append([minuto, "campo" if v.campos.de(m.alvo) != null else "muda", v.campos.lista.filter(func(c): return c.estagio < v.campos.DOURADO and c.distancia(v.rotinas.plano(m.onde)) <= 10.0).size()])
+	fase_antes = m.fase
 
 func ajudar_sempre(v, como: String) -> void:
 	var h = v.deus.tutu
@@ -90,6 +117,14 @@ func administrar(v, pop: int) -> void:
 		h.acoes.comer_gente.vontade = 0.0
 	if OS.get_environment("COME") != "":
 		h.acoes.comer_gente.vontade = maxf(h.vontade("comer_gente"), float(OS.get_environment("COME")))
+	if OS.get_environment("MILAGRES") == "1":
+		for saber in ["tutu_chuva", "tutu_fogo"]:
+			if not v.essencia.sabe(saber):
+				v.deus.conhecimentos.append(saber)
+	if OS.get_environment("FOGO") != "" and h.acoes.fogo.rumo == 0:
+		h.acoes.fogo.vontade = float(OS.get_environment("FOGO"))
+		h.acoes.fogo.rumo = 1
+	contar_milagres(v)
 	for c in v.campos.lista:
 		adubos += int(c.adubado and not adubado.get(c.no, false))
 		adubado[c.no] = c.adubado
@@ -158,6 +193,9 @@ func extra(v, res: Dictionary) -> void:
 	res.tutu.no_modo = no_modo
 	res.tutu.comidos = comidos
 	res.tutu.adubos = adubos
+	res.tutu.chuvas = chuvas_dele
+	res.tutu.fogos = fogos_dele
+	res.tutu.arvores = arvores_por_hora
 	res.tutu.vezes_no_modo = vezes_no_modo
 	res.tutu.ergueu_de = ergueu_de
 	res.tutu.trabalho = v.construcao.historico.reduce(func(s, o): return s + o.get("total", 0.0), 0.0)

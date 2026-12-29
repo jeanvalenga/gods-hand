@@ -406,7 +406,7 @@ func testar_livro() -> void:
 	conferir(v.essencia.sabe(SABER) and v.deus.essencia == 5 and b.disabled and b.text == tr("LIVRO_APRENDIDO"), "Aprender gasta 60 e marca como aprendido")
 	b.pressed.emit()
 	conferir(v.deus.essencia == 5 and v.deus.conhecimentos == [SABER], "Não cobra duas vezes")
-	conferir(l.linhas.keys() == Essencia.MARCOS.keys() and l.cartoes.keys() == [SABER, "ladrilho", "pedreira", "creche", "popular", "confortavel", "armazem_2", "pedreira_2", "tutu_construtor", "tutu_coletor", "tutu_arranhador", "tutu_novelo", "tutu_peixe"], "Só o que existe: os doze marcos, a Casa de Ofícios, o ladrilho, a Pedreira, a creche, as quatro melhorias, as duas habilidades do Tutu e os três brinquedos")
+	conferir(l.linhas.keys() == Essencia.MARCOS.keys() and l.cartoes.keys() == [SABER, "ladrilho", "pedreira", "creche", "popular", "confortavel", "armazem_2", "pedreira_2", "tutu_construtor", "tutu_coletor", "tutu_chuva", "tutu_fogo", "tutu_arranhador", "tutu_novelo", "tutu_peixe"], "Só o que existe: os doze marcos, a Casa de Ofícios, o ladrilho, a Pedreira, a creche, as quatro melhorias, as duas habilidades e os dois milagres do Tutu e os três brinquedos")
 	conferir(l.linhas.keys().all(func(m): return not v.essencia.dica(m).begins_with("MARCO_") and not l.linhas[m].nome.text.begins_with("MARCO_")), "Todo marco diz o que fazer e como")
 	l.fechar()
 	conferir(CASA in catalogo.itens() and catalogo.aba_de(CASA) == "Vila" and v.construcao.preco_base(CASA) == Vector2i(14, 12), "Aprendida, entra na aba Vila por 14 e 12")
@@ -422,6 +422,12 @@ func testar_encher() -> void:
 	conferir(botao != null and v.livro.cartoes[SABER].botao.disabled, "Em teste, o Livro tem o botão de encher")
 	botao.pressed.emit()
 	conferir(v.livro.saldo.text == str(v.deus.essencia) and e.cumpridos() == antes, "Encheu (%d) sem cumprir marco nenhum" % v.deus.essencia)
+	for c in v.livro.cartoes:
+		v.livro.cartoes[c].botao.pressed.emit()
+	conferir(not e.sabe("tutu_chuva") and not e.sabe("tutu_fogo") and v.deus.essencia == 0, "Os milagres do Tutu esperam os do jogador")
+	for nome in ["Chuva", "Fogo"]:
+		e.lancou(nome)
+	botao.pressed.emit()
 	for c in v.livro.cartoes:
 		v.livro.cartoes[c].botao.pressed.emit()
 	conferir(Essencia.CONHECIMENTOS.keys().all(func(c): return e.sabe(c) != Essencia.CONHECIMENTOS[c].has("brinquedo")) and v.deus.essencia == 0, "Dá pra aprender tudo menos os brinquedos, que pedem o Recanto, e não sobra nem falta")

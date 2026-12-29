@@ -25,6 +25,7 @@ var coletor: RefCounted
 var brincadeira: RefCounted
 var coco: RefCounted
 var fome: RefCounted
+var milagre: RefCounted
 # Quanto ele fica à toa entre um ato e outro.
 const ENTRE_ATOS := Vector2(50, 90)
 # Segundos que ainda dá pra ensinar o ato que acabou.
@@ -79,6 +80,7 @@ func _init(cena: Node3D) -> void:
 	brincadeira = preload("res://tutu_brincadeira.gd").new(vila)
 	coco = preload("res://tutu_coco.gd").new(vila)
 	fome = preload("res://tutu_fome.gd").new(vila)
+	milagre = preload("res://tutu_milagres.gd").new(vila)
 	# U2: a barra do alinhamento é do deus (alto ao centro). O cartão do Tutu fica embaixo à direita,
 	# acima dos milagres, e cresce para cima quando mostra o que o Tutu está fazendo.
 	barra = vila.rotinas.barra_alinhamento
@@ -208,7 +210,7 @@ func fechar_menu_pelo_botao() -> void:
 # O ato a que um carinho ou tapa se refere agora: o que ele está fazendo ou o que acabou há pouco, já ensinado ou não.
 var acabou_ha_pouco := 0.0
 func ato_de_agora() -> String:
-	return "" if carga == null and not vida.brincando() and not ajuda.erguendo() and not ajuda.ceifando() and not coco.em_ato() and maxf(recente, acabou_ha_pouco) <= 0.0 else vila.deus.tutu.ultimo
+	return "" if carga == null and not vida.brincando() and not ajuda.erguendo() and not ajuda.ceifando() and not coco.em_ato() and not milagre.em_ato() and maxf(recente, acabou_ha_pouco) <= 0.0 else vila.deus.tutu.ultimo
 
 # O mesmo, só se ainda dá pra ensinar: uma lição por ato, e nenhuma enquanto ele só ajuda.
 func ato_aberto() -> String:
@@ -266,11 +268,12 @@ func acordar(segundos: float) -> void:
 	vida.largar()
 	brincadeira.largar()
 	coco.largar()
+	milagre.largar()
 	vila.recanto.acordar(segundos)
 
 func reagir(carinho: bool) -> void:
-	# Carinho não acaba com a brincadeira nem com o que ele faz com o cocô.
-	if not (carinho and (vida.brincando() or brincadeira.ativa() or coco.ativo())):
+	# Carinho não acaba com a brincadeira, com o que ele faz com o cocô nem com o milagre.
+	if not (carinho and (vida.brincando() or brincadeira.ativa() or coco.ativo() or milagre.ativo())):
 		acordar(vila.recanto.AFAGO if carinho else vila.recanto.SUSTO)
 	animacao.reagir("carinho" if carinho else "tapa")
 
@@ -529,12 +532,14 @@ func comecar_ato(qual: String, alvo: Node3D) -> void:
 			vida.ir_ate("brincar", alvo)
 		"enterrar", "comer_coco", "jogar_coco":
 			coco.comecar(qual)
+		"chuva", "fogo":
+			milagre.comecar(qual)
 		_:
 			ajuda.comecar(qual)
 
 # Livre pra atender um chamado: nem num ato, nem numa cena, nem dormindo, nem de birra.
 func a_toa() -> bool:
-	return carga == null and not vila.deus.tutu.birra and not brincadeira.ativa() and not coco.ativo() and seguir <= 0.0 and not saindo and not ajuda.ocupado() and not is_instance_valid(arvore) and not is_instance_valid(vitima) \
+	return carga == null and not vila.deus.tutu.birra and not brincadeira.ativa() and not coco.ativo() and not milagre.ativo() and seguir <= 0.0 and not saindo and not ajuda.ocupado() and not is_instance_valid(arvore) and not is_instance_valid(vitima) \
 		and not vida.em_cena() and not vila.recanto.dormindo()
 
 # Em quê ou em quem ele faria isso agora. Nulo: não dá.
@@ -551,6 +556,8 @@ func alvo_de(a: String) -> Node3D:
 			return fome.procurar()
 		"enterrar", "comer_coco", "jogar_coco":
 			return coco.procurar(a)
+		"chuva", "fogo":
+			return milagre.procurar(a)
 		"brincar":
 			return vida.companheiro()
 	return ajuda.procurar(a)
@@ -597,6 +604,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 	humor.passar(dt)
 	fome.passar(dt)
 	coco.passar(dt)
+	milagre.passar(dt)
 	var r = vila.rotinas
 	var p: Vector2 = r.plano(corpo.position)
 	var velocidade := 3.2
@@ -615,6 +623,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 		vida.largar()
 		brincadeira.largar()
 		coco.largar()
+		milagre.largar()
 		vila.recanto.largar()
 	if saindo:
 		velocidade = 4.8
@@ -677,6 +686,8 @@ func atualizar(dt: float, chao: Variant) -> void:
 		velocidade = brincadeira.velocidade()
 	elif coco.cuidar(dt):
 		velocidade = coco.velocidade
+	elif milagre.cuidar(dt):
+		velocidade = milagre.velocidade
 	elif not is_instance_valid(arvore) and humor.trabalhar(dt):
 		pass
 	elif vida.cuidar(dt):
@@ -719,7 +730,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 	if vila.deus.tutu.ajudando and vila.deus.tutu.fase() > 0:
 		velocidade *= humor.LENTO
 	humor.mostrar()
-	animacao.segura = coco.na_pata != null and coco.fase != "cavando"
+	animacao.segura = (coco.na_pata != null and coco.fase != "cavando") or milagre.chama != null
 	# Deitado ou agachado, primeiro levanta; só então anda.
 	if animacao.peso < 0.35:
 		andar(p, velocidade * Escala.TUTU * dt, dt)
@@ -730,6 +741,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 		acompanhar_carga()
 	brincadeira.acompanhar()
 	coco.acompanhar()
+	milagre.acompanhar()
 	atualizar_painel()
 
 func acompanhar_carga() -> void:
@@ -747,7 +759,7 @@ func alvo_do_olhar() -> Vector3:
 	var mao: Vector3 = vila.mao.ponto
 	if vila.recanto.dormindo():
 		return Vector3.INF
-	var dela: Vector3 = brincadeira.olhar() if brincadeira.ativa() else coco.olhar() if coco.ativo() else vida.olhar()
+	var dela: Vector3 = brincadeira.olhar() if brincadeira.ativa() else coco.olhar() if coco.ativo() else milagre.olhar() if milagre.ativo() else vida.olhar()
 	if dela.is_finite():
 		return dela
 	if seguir > 0 or corpo.position.distance_squared_to(mao) < 100.0:
@@ -799,6 +811,8 @@ func atualizar_painel() -> void:
 		acao = tr("TUTU_CONSTRUINDO")
 	elif coco.ativo():
 		acao = tr(coco.no_cartao())
+	elif milagre.em_ato():
+		acao = tr(milagre.no_cartao())
 	elif recente > 0 and vila.deus.tutu.ultimo != "":
 		acao = tr(vila.deus.tutu.ACOES[vila.deus.tutu.ultimo].fez)
 	acao = humor.no_cartao(acao)

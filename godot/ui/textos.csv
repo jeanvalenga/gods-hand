@@ -95,6 +95,8 @@ TUTU_BRINCANDO,Brincando com a vila
 TUTU_FAZENDO_COCO,Procurando um cantinho
 TUTU_COM_COCO,Mexendo no cocô
 TUTU_ENTERRANDO,Enterrando o cocô
+TUTU_CHAMANDO_CHUVA,Olhando pro céu
+TUTU_COM_FOGO,Com uma chama na pata
 TUTU_COM_CARETA,Que nojo!
 TUTU_FEZ_JOGAR_GENTE,Arremessou • Ensine agora!
 TUTU_FEZ_MADEIRA,Trouxe madeira • Ensine agora!
@@ -106,6 +108,8 @@ TUTU_FEZ_CONSTRUIR,Ergueu uma casa • Ensine agora!
 TUTU_FEZ_ENTERRAR,Enterrou o cocô • Ensine agora!
 TUTU_FEZ_COMER_COCO,Comeu o próprio cocô • Ensine agora!
 TUTU_FEZ_JOGAR_COCO,Jogou cocô num aldeão • Ensine agora!
+TUTU_FEZ_CHUVA,Fez chover • Ensine agora!
+TUTU_FEZ_FOGO,Mexeu com fogo • Ensine agora!
 TUTU_FEZ_COMER_GENTE,Comeu um aldeão • Ensine agora!
 TUTU_ACAO_PEDRA,trazer pedra
 TUTU_ACAO_COMIDA,ajudar na colheita
@@ -117,6 +121,8 @@ TUTU_ACAO_JOGAR,jogar gente
 TUTU_ACAO_ENTERRAR,enterrar o cocô
 TUTU_ACAO_COMER_COCO,comer cocô
 TUTU_ACAO_JOGAR_COCO,jogar cocô nos outros
+TUTU_ACAO_CHUVA,fazer chover
+TUTU_ACAO_FOGO,mexer com fogo
 TUTU_ACAO_COMER_GENTE,comer gente
 TUTU_GOSTOU,Entendeu: pode %s
 TUTU_ENTENDEU,"Entendeu: %s, não"
@@ -442,6 +448,7 @@ PAINEL_ESSENCIA,Essência %d
 DICA_ESSENCIA,Livro da Criação: os marcos da ilha e o que dá pra aprender (L)
 ESSENCIA_GANHOU,%s  •  +%d de Essência
 ESSENCIA_VARIOS,A ilha já cumpriu %d marcos  •  +%d de Essência
+ESSENCIA_PAGINA_NOVA,Página nova no Livro da Criação (L): %s
 ESSENCIA_JA_DA_VARIOS,Já dá pra aprender %d coisas novas no Livro da Criação (L)
 ESSENCIA_JA_DA,Já dá pra aprender %s no Livro da Criação (L)
 MARCO_BASE,"Casa, armazém e celeiro de pé"
@@ -494,6 +501,10 @@ RAMO_TUTU,Tutu
 TUTU_CONSTRUTOR,Construtor avançado
 TUTU_COLETOR,Coletor avançado
 SABER_TUTU_COLETOR,"Madeira, pedra e comida que ele pega vão voando pro armazém ou pro celeiro, de até 60 metros. Nunca erra, e o material de obra continua indo a pé."
+TUTU_CHUVA,Chuva do Tutu
+SABER_TUTU_CHUVA,"Ele passa a chamar chuva sozinho: apaga fogo, rega campo e muda. Sai do fôlego dele, não da sua fé, e só dá pra um milagre por dia."
+TUTU_FOGO,Fogo do Tutu
+SABER_TUTU_FOGO,"Ele passa a brincar com fogo sozinho, longe de tudo. Se ganhar carinho demais por isso, vira perigo. Um milagre por dia, sem gastar a sua fé."
 TUTU_ARRANHADOR,Arranhador
 SABER_TUTU_ARRANHADOR,Um poste de corda pra ele afiar as unhas.
 TUTU_NOVELO,Novelo

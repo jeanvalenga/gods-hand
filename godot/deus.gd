@@ -35,6 +35,8 @@ var alinhamento := 0
 # Ato -> quantas repetições ainda pesam.
 var repetidos := {}
 var milagres: Array[String] = ["Chuva", "Fogo"]
+# Os que o jogador já lançou alguma vez: abrem no Livro o par do Tutu.
+var lancados: Array[String] = []
 # O que o Tutu aprendeu, uma vontade por ação, e a índole dele. Ensinar com tapa nunca pesa no jogador (Jean, 29 dez).
 var tutu := preload("res://tutu_habitos.gd").new()
 # Benefício permanente para os moradores. Não gera fé, Essência ou alinhamento extra.
@@ -163,6 +165,8 @@ func dados() -> Dictionary:
 		d.travas = travas.duplicate(true)
 	if aprendendo:
 		d.aprendendo = true
+	if not lancados.is_empty():
+		d.lancados = lancados.duplicate()
 	return d
 
 static func valido(d: Dictionary) -> bool:
@@ -177,6 +181,9 @@ static func valido(d: Dictionary) -> bool:
 		return false
 	var c = d.get("conhecimentos", [])
 	if not c is Array or not c.all(func(nome): return nome is String):
+		return false
+	var usados = d.get("lancados", [])
+	if not usados is Array or not usados.all(func(nome): return nome is String):
 		return false
 	var feitos = d.get("marcos", {})
 	if not feitos is Dictionary or not feitos.keys().all(func(ilha): return ilha is String and feitos[ilha] is Array \
@@ -210,5 +217,6 @@ func carregar(d: Dictionary) -> void:
 		if trava in TRAVA.values():
 			travas[trava] = {vezes = d.travas[trava].vezes, resta = d.travas[trava].resta}
 	milagres.assign(d.get("milagres", ["Chuva", "Fogo"]))
+	lancados.assign(d.get("lancados", []))
 	tutu.carregar(d.get("tutu", {}))
 	aprendendo = d.get("aprendendo", false)

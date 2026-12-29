@@ -180,9 +180,9 @@ func assustar(ato: String, onde: Variant = null, parte := 1.0) -> float:
 	fazer_contas()
 	return medo - antes
 
-# O Tutu aprontou com `vitima`: só assusta se mais alguém viu. Quanto o medo dele subiu.
-func assustar_do_tutu(ato: String, vitima: Node3D) -> float:
-	if not ligado or not alguem_viu(vitima.global_position, vitima):
+# O Tutu aprontou com `vitima`, ou em `onde`: só assusta se mais alguém viu. Quanto o medo dele subiu.
+func assustar_do_tutu(ato: String, vitima: Node3D, onde = null) -> float:
+	if not ligado or not alguem_viu(onde if onde != null else vitima.global_position, vitima):
 		return 0.0
 	var antes := medo_tutu
 	medo_tutu = minf(100.0, medo_tutu + ATOS[ato] * pow(n.queda, vezes_tutu.get(ato, 0.0)))

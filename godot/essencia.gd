@@ -19,6 +19,7 @@ static var CAMAS := 40
 # O que o Livro ensina: preço em Essência, a construção que libera (ou "") e o ramo. Só entra aqui o que já existe no jogo.
 # Com a mesma chave de construcao.MELHORIAS, ensina a melhoria do `predio`, e não o prédio. Sem `predio` é habilidade do Tutu, com
 # `nome` próprio (tutu_habitos.gd, `saber`). Com `brinquedo` é um item do Recanto (brinquedo.gd), e pede o Recanto pronto.
+# Com `milagre`, o cartão só existe depois que o jogador lançar aquele milagre uma vez (milagres.gd, gastar).
 const CONHECIMENTOS := {
 	"casa_de_oficios": {custo = 60, predio = "Casa de Ofícios", ramo = "engenharia"},
 	"ladrilho": {custo = 30, predio = "Estrada de ladrilho", ramo = "engenharia"},
@@ -30,6 +31,8 @@ const CONHECIMENTOS := {
 	"pedreira_2": {custo = 15, predio = "Pedreira", ramo = "engenharia"},
 	"tutu_construtor": {custo = 15, predio = "", nome = "TUTU_CONSTRUTOR", ramo = "tutu"},
 	"tutu_coletor": {custo = 15, predio = "", nome = "TUTU_COLETOR", ramo = "tutu"},
+	"tutu_chuva": {custo = 10, predio = "", nome = "TUTU_CHUVA", ramo = "tutu", milagre = "Chuva"},
+	"tutu_fogo": {custo = 10, predio = "", nome = "TUTU_FOGO", ramo = "tutu", milagre = "Fogo"},
 	"tutu_arranhador": {custo = 5, predio = "", nome = "TUTU_ARRANHADOR", ramo = "tutu", brinquedo = "arranhador"},
 	"tutu_novelo": {custo = 5, predio = "", nome = "TUTU_NOVELO", ramo = "tutu", brinquedo = "novelo"},
 	"tutu_peixe": {custo = 5, predio = "", nome = "TUTU_PEIXE", ramo = "tutu", brinquedo = "peixe"},
@@ -174,9 +177,23 @@ func nome_do_saber(conhecimento: String) -> String:
 func falta(conhecimento: String) -> int:
 	return maxi(0, custo(conhecimento) - v.deus.essencia)
 
+# O milagre do Tutu só entra no Livro depois que o jogador lançou o dele.
+func aparece(conhecimento: String) -> bool:
+	return CONHECIMENTOS[conhecimento].get("milagre", "") in [""] + v.deus.lancados or sabe(conhecimento)
+
+func lancou(milagre: String) -> void:
+	if milagre in v.deus.lancados:
+		return
+	v.deus.lancados.append(milagre)
+	if not liberada():
+		return
+	for c in CONHECIMENTOS:
+		if CONHECIMENTOS[c].get("milagre", "") == milagre and not sabe(c):
+			avisar(v.tr("ESSENCIA_PAGINA_NOVA") % nome_do_saber(c))
+
 # Brinquedo só se aprende com o Recanto de pé.
 func tem_onde(conhecimento: String) -> bool:
-	return not CONHECIMENTOS[conhecimento].has("brinquedo") or v.recanto.predio != null
+	return aparece(conhecimento) and (not CONHECIMENTOS[conhecimento].has("brinquedo") or v.recanto.predio != null)
 
 func aprender(conhecimento: String) -> bool:
 	if not CONHECIMENTOS.has(conhecimento) or sabe(conhecimento) or falta(conhecimento) > 0 or not tem_onde(conhecimento):

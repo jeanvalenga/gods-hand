@@ -2574,13 +2574,14 @@ func rezar_perto(m: Morador) -> bool:
 	sair_para(m, rota, local.position, "templo")
 	return true
 
-func assustar(centro: Vector2) -> void:
+# `do_tutu`: o fogo dele nunca pega em criança nem em grávida; elas só olham.
+func assustar(centro: Vector2, do_tutu := false) -> void:
 	# B5.1: quem leva o fogo em cheio sai correndo pegando fogo. Quem está perto para e olha, sem fugir.
 	var olhar_para := centro
 	var perto := moradores.filter(func(m): return m.corpo.visible and centro.distance_to(plano(m.corpo.position)) < 11 \
 		and m.corpo != vila.tutu.carga and m.corpo != vila.segurado and m.corpo not in vila.voos and m.estado not in ["caido", "em_chamas"])
 	for m in perto:
-		if centro.distance_to(plano(m.corpo.position)) < 3:
+		if centro.distance_to(plano(m.corpo.position)) < 3 and not (do_tutu and (m.crianca or m.gravida_ate >= 0.0)):
 			pegar_fogo(m)
 			olhar_para = plano(m.corpo.position)
 	for m in perto:

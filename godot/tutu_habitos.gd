@@ -21,6 +21,8 @@ const ACOES := {
 	"enterrar": {lado = 1.0, comeca = 0.50, pesa = 0.5, nome = "TUTU_ACAO_ENTERRAR", fez = "TUTU_FEZ_ENTERRAR"},
 	"comer_coco": {lado = 0.0, comeca = 0.25, nome = "TUTU_ACAO_COMER_COCO", fez = "TUTU_FEZ_COMER_COCO"},
 	"jogar_coco": {lado = -1.0, comeca = 0.25, pesa = 0.5, nome = "TUTU_ACAO_JOGAR_COCO", fez = "TUTU_FEZ_JOGAR_COCO"},
+	"chuva": {lado = 1.0, comeca = 0.50, saber = "tutu_chuva", nome = "TUTU_ACAO_CHUVA", fez = "TUTU_FEZ_CHUVA"},
+	"fogo": {lado = -1.0, comeca = 0.15, saber = "tutu_fogo", nome = "TUTU_ACAO_FOGO", fez = "TUTU_FEZ_FOGO"},
 	"comer_gente": {lado = -1.0, comeca = 0.04, carinho = 0.10, vivido = 0.10, nome = "TUTU_ACAO_COMER_GENTE", fez = "TUTU_FEZ_COMER_GENTE"},
 }
 # Continuar à toa está sempre no sorteio: senão a ação que sobrasse sairia sempre, por menor que fosse a vontade.

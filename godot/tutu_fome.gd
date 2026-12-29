@@ -20,13 +20,18 @@ func passar(dt: float) -> void:
 
 # A vila aguenta perder alguém agora?
 func vila_aguenta() -> bool:
-	return cheio <= 0.0 and vila.animo.protecao <= 0.0 and vila.rotinas.moradores.size() >= VILA_MINIMA
+	return cheio <= 0.0 and vila.animo.protecao <= 0.0 and vila.rotinas.moradores.size() >= VILA_MINIMA \
+		and mini(adultos(true), adultos(false)) >= SOBRAM
 
-# Nunca criança, grávida ou quem está em missão, e sempre sobram SOBRAM homens e SOBRAM mulheres, fora os idosos.
+func adultos(mulher: bool) -> int:
+	return vila.rotinas.moradores.filter(func(x): return x.mulher == mulher and not x.crianca and not x.idoso).size()
+
+# Nunca criança, grávida ou quem está em missão, e sempre sobram SOBRAM homens e SOBRAM mulheres, fora os idosos, seja quem for
+# a pessoa (GPTÉCO, 29 dez): com três mulheres ele não come nem homem.
 func pode(m) -> bool:
 	if m == null or not vila_aguenta() or m.crianca or m.gravida_ate >= 0.0 or m == vila.desejos.mensageiro:
 		return false
-	return m.idoso or vila.rotinas.moradores.filter(func(x): return x.mulher == m.mulher and not x.crianca and not x.idoso).size() > SOBRAM
+	return m.idoso or adultos(m.mulher) > SOBRAM
 
 func procurar() -> Node3D:
 	return vila.tutu.mais_perto_na_rua(pode) if vila_aguenta() else null

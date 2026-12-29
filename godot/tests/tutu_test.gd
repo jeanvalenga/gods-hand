@@ -103,8 +103,8 @@ func vontade() -> void:
 func sorteio() -> void:
 	seed(3)
 	var h := Habitos.new()
-	# As do cocô só entram com cocô no chão, e comer gente uma vez por dia: aqui é a hora comum.
-	var todas := Habitos.ACOES.keys().filter(func(a): return not a in ["enterrar", "comer_coco", "jogar_coco", "comer_gente"])
+	# As do cocô só entram com cocô no chão, e comer gente e os milagres uma vez por dia: aqui é a hora comum.
+	var todas := Habitos.ACOES.keys().filter(func(a): return not a in ["enterrar", "comer_coco", "jogar_coco", "comer_gente", "chuva", "fogo"])
 	var conta := {"": 0}
 	for a in todas:
 		conta[a] = 0

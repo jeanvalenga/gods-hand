@@ -296,6 +296,8 @@ func atualizar_pose(dt: float) -> void:
 			cavar(k)
 		"careta":
 			careta(k)
+		"chamar_chuva":
+			chamar_chuva(k)
 
 static func eixos(cima: Vector3, frente: Vector3) -> Basis:
 	var y := cima.normalized()
@@ -547,6 +549,21 @@ func careta(k: float) -> void:
 	orelhas_pra_tras(k * nojo)
 	cauda_no_chao(k)
 	fechar_olhos(k * nojo)
+
+# Em pé, as duas patas pro céu, balançando, de cara pra cima.
+func chamar_chuva(k: float) -> void:
+	var t := na_pose * 5.0
+	tronco.rotation.x = lerpf(tronco.rotation.x, -0.12, k)
+	tronco.rotation.z = lerpf(tronco.rotation.z, 0.09 * sin(t), k)
+	tronco.position.y += 0.12 * k * absf(sin(t))
+	cabeca.rotation.x = lerpf(cabeca.rotation.x, -0.40, k)
+	cabeca.rotation.y = lerpf(cabeca.rotation.y, 0.10 * sin(t), k)
+	for i in 2:
+		var lado := -1.0 if i == 0 else 1.0
+		bracos[i].rotation = bracos[i].rotation.lerp(Vector3(-2.70 + 0.14 * sin(t * 2.0), 0, lado * (0.42 + 0.16 * sin(t + i * PI))), k)
+		cotovelos[i].dobrar(-0.20 * k, 0.25 * k)
+	boca.scale.y = lerpf(boca.scale.y, 1.8, k)
+	erguer_cauda(k)
 
 # Carinho no brinquedo: deitado de bruços na frente dele, passa uma pata devagar e encosta a cara.
 func afagar(k: float) -> void:

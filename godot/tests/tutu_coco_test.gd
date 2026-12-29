@@ -401,7 +401,6 @@ func travas() -> void:
 	v.rotinas.moradores.filter(func(x): return not x.mulher)[0].mulher = true
 	conferir(t.alvo_de("comer_gente") == m.corpo, "Cinco: pode")
 	m.idoso = true
-	v.rotinas.moradores.filter(func(x): return x.mulher and x != m)[0].mulher = false
 	conferir(t.alvo_de("comer_gente") == m.corpo, "Idoso não entra na conta dos quatro")
 	m.idoso = false
 	while v.rotinas.moradores.size() > 19:

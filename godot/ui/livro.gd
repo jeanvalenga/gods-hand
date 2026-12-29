@@ -227,7 +227,7 @@ func montar_cartao(coluna: Control, c: String) -> void:
 		if vila.essencia.aprender(c):
 			conferir())
 	coluna.add_child(aprender)
-	cartoes[c] = {foto = retrato, estado = estado, botao = aprender}
+	cartoes[c] = {linha = cartao, foto = retrato, estado = estado, botao = aprender}
 
 # Números, vistos e botões de agora.
 func conferir() -> void:
@@ -240,6 +240,7 @@ func conferir() -> void:
 		linhas[m].valor.theme_type_variation = linhas[m].nome.theme_type_variation
 		linhas[m].marca.queue_redraw()
 	for c in cartoes:
+		cartoes[c].linha.visible = e.aparece(c)
 		var falta: int = e.falta(c)
 		cartoes[c].botao.disabled = e.sabe(c) or falta > 0 or not e.tem_onde(c)
 		cartoes[c].botao.text = vila.tr("LIVRO_APRENDIDO") if e.sabe(c) else (vila.tr("LIVRO_FALTA") % [e.custo(c), falta] if falta > 0 else vila.tr("LIVRO_APRENDER") % e.custo(c))

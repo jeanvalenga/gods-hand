@@ -147,19 +147,26 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 			vila.historico.clear()
 			vila.amostrar(p)
 		else:
-			vila.rotinas.fe -= CUSTO
+			gastar("Chuva")
 			chover(p)
-			vila.essencia.acontecer("milagre")
 			vila.som.tocar("chuva")
 	if not e.pressed:
 		pressionou = false
 	return true
 
-# Lançamento: clarão na mão e um rastro de fogo e fumaça que fica para trás no ar.
-func lancar(fogo: Node3D) -> void:
-	# Cobrar apenas ao lançar.
+# O jogador lançou: paga a fé, e o par do Tutu aparece no Livro (essencia.gd).
+func gastar(nome: String) -> void:
 	vila.rotinas.fe -= CUSTO
 	vila.essencia.acontecer("milagre")
+	vila.essencia.lancou(nome)
+
+func lancar(fogo: Node3D) -> void:
+	# Cobrar apenas ao lançar.
+	gastar("Fogo")
+	rastro_de_fogo(fogo)
+
+# Lançamento: clarão na mão e um rastro de fogo e fumaça que fica para trás no ar.
+func rastro_de_fogo(fogo: Node3D) -> void:
 	var rastro := efeitos.particulas("ff7a1c", 0.12, 0.6)
 	rastro.name = "Rastro"
 	rastro.local_coords = false
@@ -199,7 +206,8 @@ func esfera(p: Vector3, tamanho: Vector3, cor: String) -> MeshInstance3D:
 	vila.add_child(n)
 	return n
 
-func chover(p: Vector3) -> void:
+# `do_tutu`: a chuva que o Tutu chamou é igual, só não conta como ajuda do jogador.
+func chover(p: Vector3, do_tutu := false) -> void:
 	var nuvem := Node3D.new()
 	vila.add_child(nuvem)
 	nuvem.position = p + Vector3.UP * 24
@@ -226,9 +234,10 @@ func chover(p: Vector3) -> void:
 		respingos.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 		respingos.emission_points = pontos
 	nuvem.add_child(respingos)
-	chuvas.append({centro=p, nuvem=nuvem, vapor=vapor, gotas=gotas, respingos=respingos, tempo=NUVEM.DURACAO, espera=0.6, total=0, limite=vila.mata.MUDAS_POR_CHUVA, espera_flor=0.3, total_flores=0, campos=[], util=false})
+	chuvas.append({centro=p, nuvem=nuvem, vapor=vapor, gotas=gotas, respingos=respingos, tempo=NUVEM.DURACAO, espera=0.6, total=0, limite=vila.mata.MUDAS_POR_CHUVA, espera_flor=0.3, total_flores=0, campos=[], util=do_tutu})
 
-func explodir(p: Vector3) -> void:
+# `do_tutu`: queima igual, mas o alinhamento e o medo do deus não andam, e nunca pega em criança nem em grávida.
+func explodir(p: Vector3, do_tutu := false) -> void:
 	vila.som.tocar("fogo")
 	var mar := p.y <= 0
 	var efeito := efeitos.particulas("eeeeee" if mar else "ff7b24",2,9)
@@ -251,13 +260,14 @@ func explodir(p: Vector3) -> void:
 	fumaca.finished.connect(fumaca.queue_free)
 	if mar:
 		return
-	vila.deus.agir("fogo")
-	vila.animo.assustar("fogo", p)
 	var r = vila.rotinas
 	var centro := Vector2(p.x,p.z)
-	if centro.distance_to(r.plano(vila.tutu.corpo.position)) < 9:
-		vila.tutu.reagir(false)
-	r.assustar(centro)
+	if not do_tutu:
+		vila.deus.agir("fogo")
+		vila.animo.assustar("fogo", p)
+		if centro.distance_to(r.plano(vila.tutu.corpo.position)) < 9:
+			vila.tutu.reagir(false)
+	r.assustar(centro, do_tutu)
 	for n: Node3D in r.reservas.keys():
 		if n == vila.tutu.carga or n == vila.segurado or n in vila.voos or n in incendios or n.scene_file_path.ends_with("/pedra.glb"):
 			continue
@@ -266,6 +276,12 @@ func explodir(p: Vector3) -> void:
 				if m.fonte == n:
 					m.esperar()
 			incendiar(n,randf_range(3,4.5))
+	if do_tutu:
+		# Quem saiu pegando fogo não é testemunha.
+		var queimado = r.moradores.filter(func(m): return m.estado == "em_chamas" and centro.distance_to(r.plano(m.corpo.position)) < 3.5)
+		vila.animo.assustar_do_tutu("fogo", null if queimado.is_empty() else queimado[0].corpo, p)
+	else:
+		vila.tutu.milagre.socorrer(p)
 
 func incendiar(n: Node3D, tempo: float) -> void:
 	var chamas := efeitos.particulas("ff6718",0.9,6)

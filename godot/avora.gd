@@ -1461,7 +1461,7 @@ func atualizar_voos(dt: float) -> void:
 		voos.erase(objeto)
 		if objeto not in caixas:
 			objeto.queue_free()
-			milagres.explodir(solo if solo != null else Vector3(proximo.x,0,proximo.z))
+			milagres.explodir(solo if solo != null else Vector3(proximo.x,0,proximo.z), objeto.has_meta("do_tutu"))
 		else:
 			pousar(objeto, solo, impacto, false, true)
 

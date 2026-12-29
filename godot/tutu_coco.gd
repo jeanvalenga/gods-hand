@@ -488,8 +488,8 @@ func voar(dt: float) -> void:
 	foi.no.queue_free()
 	respingar(para)
 	var m = vila.tutu.vida.morador(foi.alvo) if is_instance_valid(foi.alvo) else null
-	# Pego pela mão ou recolhido no meio segundo do voo: só suja.
-	if m == null or not vila.tutu.na_rua(m) or not m.corpo.visible:
+	# Pego pela mão, recolhido ou grávida no meio segundo do voo (GPTÉCO, 29 dez): só suja.
+	if not serve(m) or not m.corpo.visible:
 		return
 	var rumo := Vector2(para.x - foi.de.x, para.z - foi.de.z).normalized() * 6.0
 	vila.animo.assustar_do_tutu("cocada", m.corpo)
