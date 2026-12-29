@@ -1,27 +1,65 @@
 extends RefCounted
 
-# Modo automático da Casa de Ofícios (Jean, 26 dez). O jogador diz a proporção de cada ofício (ui/painel_casa.gd) e a vila se
-# ajeita: quem está livre, ou a criança que cresceu, assume o ofício que mais falta. Ninguém que já tem ofício é trocado,
-# dar na mão continua valendo. O que sobra da conta é livre.
-# O reprodutor entrou em 28 dez, em 0%: só vira um quem forma um casal novo na hora (oficios.nao_serve); sem ninguém assim,
-# a vaga espera e o livre vai pro ofício que falta em seguida. Com a comida pouca, nenhum novo até ela melhorar.
+# Modo automático da Casa de Ofícios (Jean e GPTÉCO, 28 dez; no lugar das porcentagens de 26 dez). O jogador liga e a vila
+# decide quantos trabalham em quê, pelo que falta: comida, vagas, obra que tem como andar, estoque e o que as obras pedem.
+# Cada ofício tem uma regra em `regras`, que devolve {minimo, quer}: o que a vila garante primeiro e quantos têm serviço
+# de verdade. Aqui só se compara e troca gente. Ofício novo: mais uma função na lista. Sem regra, o automático não mexe nele.
+# De noite nada muda: ninguém trabalha, e o campo parado não quer dizer que sobra agricultor.
+# Quem o jogador pôs num ofício, com a mão ou pelo painel, fica nele por um dia (`m.da_mao_ate`).
+# O crescimento é outra chave: no manual, o automático não põe nem tira reprodutor.
 # Libera quando a cidade com a Casa de pé chega a MORADORES, e não volta a trancar se ela encolher.
-# Guardado na cidade (cidade.automatico): vazio antes de liberar; depois, {ligado, metas = {ofício: %}}.
+# Guardado na cidade (cidade.automatico): vazio antes de liberar; depois, {ligado, crescimento}.
 
 const Oficios = preload("res://oficios.gd")
 const MORADORES := 100
-const PASSO := 5
-# Minutos de comida guardada (celeiros.cobertura): abaixo do primeiro, para de criar reprodutor; só volta no segundo. O
-# primeiro é o do aviso amarelo; a distância entre os dois é o que impede de ligar e desligar a cada refeição.
+# Segundos entre as conferências e trocas em cada uma.
+const CONFERIR := 10.0
+const POR_VEZ := 3
+const POR_VEZ_NA_FOME := 10
+# Só sai gente do que passou do maior alvo das últimas tantas conferências, contadas de dia: 3 min, e no campo 8 min, pra
+# esperar a colheita seguinte. E o mínimo que cada um fica no ofício.
+static var CONFIRMA := 18
+static var CONFIRMA_CAMPO := 48
+const FICA := 180.0
+const DA_MAO := 1200.0
+
+# Minutos de comida guardada em que todas as vagas do campo têm gente e em que bastam duas por campo, e a parte do que cabe
+# nos celeiros que vale no lugar deles: 212 moradores com um celeiro só guardam 9,4 min com ele cheio.
+static var COMIDA_ALVO := 10.0
+static var COMIDA_ALVO_PARTE := 0.6
+# Freio do reprodutor, na mesma conta: abaixo do primeiro não entra nenhum novo; só volta no segundo.
 const COMIDA_PARA := 10.0
+const COMIDA_PARA_PARTE := 0.35
 const COMIDA_VOLTA := 15.0
-# Segundos entre as conferências e quantos mudam em cada uma: a vila grande se ajeita em meio minuto, sem tranco.
-const CONFERIR := 1.0
-const POR_VEZ := 4
+const COMIDA_VOLTA_PARTE := 0.6
+# Abaixo disto, com campo chamando, o reforço vem na hora, de qualquer ofício.
+const COMIDA_ACABANDO := 1.0
+# Com as quatro vagas ocupadas o campo sustenta tantas vezes o que sustenta com duas (campos.SAFRAS_POR_DIA).
+static var CAMPO_CHEIO := 1.33
+# Folga de comida pra quem planta: campo a mais que isto não pede gente.
+static var SOBRA_DE_CAMPO := 1.15
+
+# Parte do estoque que a vila tenta manter além do que as obras pedem, e quanto um lenhador e um mineiro trazem até lá.
+static var RESERVA := {madeira = 0.5, pedra = 0.8}
+static var POR_LENHADOR := 6.0
+static var POR_MINEIRO := 6.0
+# Teto de construtores, em parte dos adultos, e quantos ficam de prontidão sem obra nenhuma.
+static var TETO_CONSTRUTOR := 0.2
+const PRONTIDAO := 2
+static var PRONTIDAO_PARTE := 0.04
 
 var v: Node3D
 var espera := 0.0
 var comida_pouca := false
+var regras := {}
+# Os alvos das últimas conferências de dia, de cada ofício.
+var antes := []
+# O que a última conferência viu, pro painel: ofício -> {minimo, quer, alvo, tem}.
+var visto := {}
+var trocas := 0
+
+func _init() -> void:
+	regras = {Oficios.AGRICULTOR: agricultores, Oficios.LENHADOR: lenhadores, Oficios.PEDREIRO: mineiros, Oficios.CONSTRUTOR: construtores}
 
 func liberado() -> bool:
 	return not v.cidade.automatico.is_empty()
@@ -32,23 +70,15 @@ func ligado() -> bool:
 func ligar(sim: bool) -> void:
 	v.cidade.automatico.ligado = sim
 	espera = 0.0
+	antes.clear()
+	visto.clear()
 
-func meta(oficio: String) -> int:
-	return v.cidade.automatico.metas.get(oficio, 0)
+func cresce() -> bool:
+	return liberado() and v.cidade.automatico.crescimento
 
-# O que fica pros livres, em %.
-func sobra() -> int:
-	return 100 - soma(v.cidade.automatico.metas)
-
-static func soma(metas: Dictionary) -> int:
-	return metas.values().reduce(func(a, b): return a + b, 0)
-
-func mudar(oficio: String, quanto: int) -> void:
-	v.cidade.automatico.metas[oficio] = clampi(meta(oficio) + quanto, 0, meta(oficio) + sobra())
-
-# Quantos a proporção pede: dos adultos que podem trabalhar, reprodutores também (oficios.contar).
-func pede(oficio: String, n: Dictionary) -> int:
-	return roundi(soma(n) * meta(oficio) / 100.0)
+func crescer(sim: bool) -> void:
+	v.cidade.automatico.crescimento = sim
+	espera = 0.0
 
 func atualizar(dt: float) -> void:
 	espera -= dt
@@ -58,50 +88,242 @@ func atualizar(dt: float) -> void:
 	if not v.oficios.pode_gerir():
 		return
 	if not liberado() and v.rotinas.moradores.size() >= MORADORES:
-		liberar()
-	comida_pouca = v.celeiros.cobertura() < (COMIDA_VOLTA if comida_pouca else COMIDA_PARA)
-	if ligado():
-		completar()
+		v.cidade.automatico = {ligado = false, crescimento = false}
+		v.familias.avisar(v.tr("AUTOMATICO_LIBERADO"))
+	comida_pouca = v.celeiros.cobertura() < (volta() if comida_pouca else para())
+	if ligado() and not v.rotinas.noite:
+		medir()
+		distribuir()
 
-# Abre desligado, com a proporção que a vila já tem.
-func liberar() -> void:
+# --- Comida ----------------------------------------------------------------------------------------
+
+# Minutos que os celeiros cheios seguram.
+func cheio() -> float:
+	return v.celeiros.capacidade() / maxf(1.0, v.rotinas.moradores.size() * v.campos.CONSUMO_POR_MINUTO)
+
+func para() -> float:
+	return minf(COMIDA_PARA, COMIDA_PARA_PARTE * cheio())
+
+func volta() -> float:
+	return minf(COMIDA_VOLTA, COMIDA_VOLTA_PARTE * cheio())
+
+# 1 com a comida em zero, 0 com a reserva que basta.
+func aperto() -> float:
+	return clampf(1.0 - v.celeiros.cobertura() / minf(COMIDA_ALVO, COMIDA_ALVO_PARTE * cheio()), 0.0, 1.0)
+
+# --- O que cada ofício pede ------------------------------------------------------------------------
+
+func agricultores() -> Dictionary:
+	var vagas := 0
+	var equipe := 0
+	for c in v.campos.lista:
+		if c.alcancavel:
+			vagas += v.campos.vagas(c.area())
+			equipe += mini(v.campos.EQUIPE, v.campos.vagas(c.area()))
+	var gente: float = v.rotinas.moradores.size()
+	var sustentam: float = maxf(1.0, v.campos.cabem(false))
+	var minimo := ceili(equipe * minf(1.0, gente * SOBRA_DE_CAMPO / sustentam))
+	# A terceira e a quarta vaga: pela reserva, ou porque com duas por campo a vila come mais do que colhe.
+	var pressao := maxf(aperto(), clampf((gente / sustentam - 1.0) / (CAMPO_CHEIO - 1.0), 0.0, 1.0))
+	return {minimo = minimo, quer = minimo + ceili((vagas - minimo) * pressao), vagas = vagas}
+
+func lenhadores() -> Dictionary:
+	var arvores: int = v.mata.arvores().size() - v.mata.mudas.size()
+	return pela_falta("madeira", POR_LENHADOR, arvores)
+
+func mineiros() -> Dictionary:
+	var soltas: int = v.rotinas.reservas.keys().filter(func(n): return v.rotinas.reservas[n] > 0 and n.scene_file_path.ends_with("/pedra.glb")).size()
+	return pela_falta("pedra", POR_MINEIRO, soltas + v.pedreiras.VAGAS * v.pedreiras.locais.size())
+
+func pela_falta(tipo: String, por_pessoa: float, lugares: int) -> Dictionary:
+	if lugares <= 0:
+		return {minimo = 0, quer = 0, vagas = 0}
+	var cabe := 0
+	for local in v.armazens.locais.values():
+		cabe += local[tipo].limite
+	var falta: float = v.armazens.pedem(tipo) + RESERVA[tipo] * cabe - v.armazens.total(tipo)
+	return {minimo = 1, quer = clampi(ceili(falta / por_pessoa), 1, lugares), vagas = lugares}
+
+# Só conta a obra que anda: com serviço agora, com material vindo, ou com o que falta à disposição no estoque.
+func construtores() -> Dictionary:
+	var c = v.construcao
+	var ha := {madeira = v.armazens.total("madeira", true), pedra = v.armazens.total("pedra", true)}
+	var vindo := {}
+	for m in v.rotinas.moradores:
+		if not m.obra.is_empty() and (not m.frete.is_empty() or m.madeira > 0):
+			vindo[m.obra.placa] = true
+	var vagas := 0
+	for o in c.em_ordem():
+		if o.tipo == "Estrada":
+			var tipo: String = c.material_da_estrada(o)
+			var livres := 0
+			for k in o.trechos:
+				if o.feitos[k] >= c.TRABALHO_TRECHO - 0.0001:
+					continue
+				if not c.trecho_precisa_material(o, k):
+					livres += 1
+				elif ha[tipo] > 0:
+					ha[tipo] -= 1
+					livres += 1
+			vagas += mini(v.rotinas.EQUIPE_ESTRADA, livres)
+			continue
+		var anda: bool = c.tem_servico(o) or vindo.has(o.placa)
+		for tipo in o.custo:
+			var falta: int = o.custo[tipo] - o.entregue[tipo]
+			if falta > 0 and ha[tipo] > 0:
+				anda = true
+				ha[tipo] -= falta
+		if anda:
+			vagas += c.fichas[o.tipo].construtores
+	var de_prontidao := maxi(PRONTIDAO, roundi(adultos() * PRONTIDAO_PARTE))
+	return {minimo = PRONTIDAO, quer = clampi(vagas, de_prontidao, maxi(de_prontidao, ceili(adultos() * TETO_CONSTRUTOR)))}
+
+# --- A conta ---------------------------------------------------------------------------------------
+
+func adultos() -> int:
+	return v.oficios.contar().values().reduce(func(a, b): return a + b, 0)
+
+# Quantos cada ofício deve ter com a gente que há: primeiro o mínimo de cada um, na ordem da lista; o que sobra de gente se
+# reparte na proporção do que ainda falta a cada um.
+func medir() -> void:
 	var n: Dictionary = v.oficios.contar()
-	var metas := {}
-	for oficio in Oficios.TODOS:
-		metas[oficio] = 0 if oficio == Oficios.REPRODUTOR else floori(100.0 * n[oficio] / maxi(1, soma(n)) / PASSO) * PASSO
-	v.cidade.automatico = {ligado = false, metas = metas}
-	v.familias.avisar(v.tr("AUTOMATICO_LIBERADO"))
+	var gente: int = n[Oficios.LIVRE]
+	var alvos := {}
+	visto = {}
+	for oficio in regras:
+		if v.oficios.conhecido(oficio):
+			gente += n[oficio]
+			visto[oficio] = regras[oficio].call()
+	var falta := 0
+	for oficio in visto:
+		alvos[oficio] = mini(visto[oficio].minimo, gente)
+		gente -= alvos[oficio]
+		falta += visto[oficio].quer - visto[oficio].minimo
+	var parte := minf(1.0, float(gente) / maxi(1, falta))
+	for oficio in visto:
+		alvos[oficio] += floori((visto[oficio].quer - visto[oficio].minimo) * parte + 0.001)
+		visto[oficio].alvo = alvos[oficio]
+		visto[oficio].tem = n[oficio]
+	antes.append(alvos)
+	if antes.size() > CONFIRMA_CAMPO:
+		antes.pop_front()
 
-func completar() -> void:
-	# Ofícios em que ninguém pôde entrar nesta conferência.
-	var fora := [Oficios.REPRODUTOR] if comida_pouca else []
-	var entraram := 0
-	while entraram < POR_VEZ:
+# Sobra só o que passou do maior alvo das últimas conferências.
+func sobram(oficio: String, n: Dictionary) -> int:
+	var quantas := CONFIRMA_CAMPO if oficio == Oficios.AGRICULTOR else CONFIRMA
+	if antes.size() < quantas or not visto.has(oficio):
+		return 0
+	return maxi(0, n[oficio] - antes.slice(-quantas).reduce(func(maior, alvos): return maxi(maior, alvos.get(oficio, 0)), 0))
+
+func distribuir() -> void:
+	var fome: bool = v.celeiros.cobertura() < COMIDA_ACABANDO and v.campos.chamando
+	var restam := POR_VEZ_NA_FOME if fome else POR_VEZ
+	if cresce():
+		restam -= aumentar(restam)
+	while restam > 0:
 		var n: Dictionary = v.oficios.contar()
-		if n[Oficios.LIVRE] == 0:
-			return
-		var oficio := o_que_mais_falta(n, fora)
-		if oficio == "":
-			return
-		if v.oficios.mais(oficio) == "":
-			entraram += 1
+		var com_fome: bool = fome and n[Oficios.AGRICULTOR] < visto[Oficios.AGRICULTOR].alvo
+		var para_onde := Oficios.AGRICULTOR if com_fome else o_que_mais_falta(n)
+		var quem = null
+		if para_onde != "":
+			quem = v.oficios.candidato(para_onde).quem
+			if quem == null:
+				quem = de_onde_sobra(para_onde, n)
+			if quem == null and com_fome:
+				quem = de_qualquer_um(n)
 		else:
-			fora.append(oficio)
+			quem = de_onde_sobra(Oficios.LIVRE, n)
+		if quem == null:
+			return
+		passar(quem, para_onde)
+		restam -= 1
 
-func o_que_mais_falta(n: Dictionary, fora := []) -> String:
-	var maior := 0
+# A maior falta em proporção ao que ele deve ter.
+func o_que_mais_falta(n: Dictionary) -> String:
+	var maior := 0.0
 	var qual := ""
-	for oficio in Oficios.TODOS:
-		var falta: int = pede(oficio, n) - n[oficio]
-		if falta > maior and oficio not in fora and v.oficios.conhecido(oficio):
-			maior = falta
+	for oficio in visto:
+		var alvo: int = visto[oficio].alvo
+		if alvo > n[oficio] and float(alvo - n[oficio]) / alvo > maior:
+			maior = float(alvo - n[oficio]) / alvo
 			qual = oficio
 	return qual
 
+func de_onde_sobra(para_onde: String, n: Dictionary):
+	var maior := 0
+	var quem = null
+	for oficio in visto:
+		var sobra := sobram(oficio, n)
+		if oficio != para_onde and sobra > maior:
+			var m = v.oficios.candidato(para_onde, oficio, pode_sair).quem
+			if m != null:
+				maior = sobra
+				quem = m
+	return quem
+
+# Fome com campo chamando: sai de quem tem mais gente além do mínimo.
+func de_qualquer_um(n: Dictionary):
+	var maior := 0
+	var quem = null
+	for oficio in visto:
+		if oficio != Oficios.AGRICULTOR and n[oficio] - visto[oficio].minimo > maior:
+			var m = v.oficios.candidato(Oficios.AGRICULTOR, oficio, func(x): return not da_mao(x)).quem
+			if m != null:
+				maior = n[oficio] - visto[oficio].minimo
+				quem = m
+	return quem
+
+func da_mao(m) -> bool:
+	return m.da_mao_ate > v.familias.agora()
+
+# Nem quem o jogador pôs, nem quem acabou de entrar, nem quem está trabalhando ou com carga.
+func pode_sair(m) -> bool:
+	return not da_mao(m) and v.familias.agora() - m.oficio_desde >= FICA and v.oficios.servico(m) < 2
+
+func passar(m, oficio: String) -> void:
+	v.oficios.trocar(m, oficio)
+	trocas += 1
+
+# Um reprodutor a cada três adultos, enquanto a comida e os campos aguentam.
+func aumentar(ate: int) -> int:
+	if comida_pouca or v.rotinas.moradores.size() >= v.campos.cabem() * CAMPO_CHEIO:
+		return 0
+	var entraram := 0
+	while entraram < ate and v.oficios.contar()[Oficios.REPRODUTOR] < adultos() / v.familias.ADULTOS_POR_REPRODUTOR:
+		var m = v.oficios.candidato(Oficios.REPRODUTOR).quem
+		if m == null:
+			break
+		passar(m, Oficios.REPRODUTOR)
+		entraram += 1
+	return entraram
+
+# --- O que a tela diz ------------------------------------------------------------------------------
+
+# Uma frase só: a prioridade e o que mais trava. Chave de ui/textos.csv.
+func frase() -> String:
+	if not ligado():
+		return "AUTOMATICO_TEXTO"
+	if visto.is_empty():
+		return "AUTOMATICO_COMECANDO"
+	var gente: int = v.rotinas.moradores.size()
+	var campo: Dictionary = visto.get(Oficios.AGRICULTOR, {quer = 0, vagas = 0, alvo = 0})
+	if aperto() >= 0.5:
+		if campo.vagas == 0 or gente > v.campos.cabem() * CAMPO_CHEIO:
+			return "AUTOMATICO_FALTA_CAMPO"
+		return "AUTOMATICO_FALTA_CELEIRO" if cheio() < COMIDA_ALVO else "AUTOMATICO_COMIDA"
+	for falta in [["pedra", Oficios.PEDREIRO, "AUTOMATICO_PEDRA"], ["madeira", Oficios.LENHADOR, "AUTOMATICO_MADEIRA"]]:
+		if falta[1] in visto and v.armazens.pedem(falta[0]) > v.armazens.total(falta[0]):
+			var vagas: int = visto[falta[1]].vagas
+			return falta[2] + ("_ACABOU" if vagas == 0 else "_CHEIA" if visto[falta[1]].alvo >= vagas else "")
+	if cresce() and (comida_pouca or gente >= v.campos.cabem() * CAMPO_CHEIO):
+		return "AUTOMATICO_CRESCE_COMIDA" if comida_pouca else "AUTOMATICO_CRESCE_CAMPO"
+	if visto.values().any(func(o): return o.alvo < o.quer):
+		return "AUTOMATICO_FALTA_GENTE"
+	return "AUTOMATICO_EM_DIA" if v.construcao.obras.is_empty() else "AUTOMATICO_OBRAS"
+
+# Save de antes trazia as porcentagens: elas não contam mais.
+static func lido(d: Dictionary) -> Dictionary:
+	return {} if d.is_empty() else {ligado = d.ligado, crescimento = d.get("crescimento", false)}
+
 static func valido(d: Variant) -> bool:
-	if not d is Dictionary:
-		return false
-	if d.is_empty():
-		return true
-	return d.get("ligado") is bool and d.get("metas") is Dictionary and d.metas.keys().all(func(o): return o in Oficios.TODOS) \
-		and d.metas.values().all(func(n): return n is int and n >= 0 and n <= 100) and soma(d.metas) <= 100
+	return d is Dictionary and (d.is_empty() or (d.get("ligado") is bool and d.get("crescimento", false) is bool))

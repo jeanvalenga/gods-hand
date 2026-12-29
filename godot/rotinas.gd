@@ -66,6 +66,9 @@ class Morador:
 	# Acabou de ser solto num lugar de trabalho: começa logo, sem descanso nem reza antes.
 	var recem := false
 	var obra_pedida := {}
+	# Desde quando está no ofício, e até quando o automático não mexe nele porque foi o jogador que pôs (automatico.gd).
+	var oficio_desde := -INF
+	var da_mao_ate := 0.0
 	# Livre trazendo trigo na crise de comida (campos.socorrer).
 	var socorro := false
 	var tipo: String
@@ -1462,7 +1465,7 @@ func mais_perto(gente: Array[Morador], p: Vector3) -> float:
 # Antes de buscar material: um construtor em cada obra que já dá pra erguer e não tem nenhum nela.
 func erguer_com_o_que_tem(livres: Array[Morador], so: Dictionary) -> void:
 	var c = vila.construcao
-	for obra in c.obras:
+	for obra in c.em_ordem():
 		if livres.is_empty() or orcamento <= 0:
 			return
 		if (not so.is_empty() and obra != so) or obra.tipo == "Estrada" or not c.tem_servico(obra) or esperando_sair(obra):
@@ -1487,7 +1490,7 @@ func convocar_obras(livres: Array[Morador], so := {}, ajuda := false) -> void:
 	if not ajuda:
 		erguer_com_o_que_tem(livres, so)
 	# Ordem de confirmação. Cada vaga reserva no máximo uma carga real.
-	for obra in c.obras:
+	for obra in c.em_ordem():
 		if livres.is_empty() or orcamento <= 0:
 			break
 		if (not so.is_empty() and obra != so) or esperando_sair(obra):
@@ -1525,7 +1528,7 @@ func convocar_obras(livres: Array[Morador], so := {}, ajuda := false) -> void:
 				if obra.entregue != obra.custo:
 					for tipo in logistica.na_ordem(obra,equipe):
 						var falta: int = logistica.falta(obra,tipo,equipe)
-						if falta > 0:
+						if falta > 0 and logistica.pode_usar(obra,tipo):
 							pedido = logistica.fonte(destino,tipo,falta)
 							if not pedido.is_empty():
 								break
@@ -1589,7 +1592,7 @@ func chamar_parados() -> void:
 	if not moradores.any(func(m): return m.sem_vaga and m.estado == "espera" and (m.carga > 0 or m.madeira > 0)):
 		return
 	var c = vila.construcao
-	for obra in c.obras:
+	for obra in c.em_ordem():
 		if orcamento <= 0:
 			return
 		if obra.tipo == "Estrada" or obra.entregue == obra.custo or esperando_sair(obra):
@@ -1611,7 +1614,7 @@ func liberar_parados_para_obras() -> void:
 	if parados.is_empty():
 		return
 	var c = vila.construcao
-	for obra in c.obras:
+	for obra in c.em_ordem():
 		if parados.is_empty() or orcamento <= 0:
 			break
 		if obra not in c.obras or moradores.any(func(m): return m.obra == obra):
@@ -1726,6 +1729,7 @@ func distribuir() -> void:
 	ocupadas.clear()
 	espaco_madeira = vila.armazens.espaco("madeira",false)
 	espaco_pedra = vila.armazens.espaco("pedra")
+	vila.suprimentos.guardar_pra_prioridade()
 	var livres: Array[Morador] = []
 	var corte_raro := relogio >= proximo_corte_raro
 	for m in moradores:

@@ -74,6 +74,23 @@ func total(tipo: String, disponivel := false) -> int:
 		soma += s.quantidade - (s.reservado if disponivel else 0)
 	return soma
 
+# O que as obras abertas ainda esperam, fora o que já vem nas costas de alguém.
+func pedem(tipo: String) -> int:
+	var c = v.construcao
+	var soma := 0
+	for o in c.obras:
+		if o.has("custo"):
+			soma += o.custo[tipo] - o.entregue[tipo]
+		elif c.material_da_estrada(o) == tipo:
+			for k in o.trechos:
+				soma += int(c.trecho_precisa_material(o, k))
+	for m in v.rotinas.moradores:
+		if m.frete.get("retirado", false) and m.frete.tipo == tipo:
+			soma -= m.frete.qtd
+		elif m.trecho >= 0 and m.material == tipo:
+			soma -= m.madeira
+	return maxi(0, soma)
+
 func vagas(tipo: String, descontar_viagens := true) -> int:
 	var soma := 0
 	for n in locais:
@@ -138,7 +155,10 @@ func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
 		if s.vagas() <= 0:
 			linha.append(tr("SALDO_SEM_ESPACO"))
 		partes.append("  ·  ".join(linha))
-	return v.construcao.nome_do_predio(n) + "  •  " + "     |     ".join(partes)
+	var texto: String = v.construcao.nome_do_predio(n) + "  •  " + "     |     ".join(partes)
+	# Jean e GPTÉCO, 28 dez: uma linha só, com o que a vila ainda precisa juntar pras obras abertas.
+	var faltam := ["madeira", "pedra"].map(func(tipo): return maxi(0, pedem(tipo) - total(tipo)))
+	return texto if faltam == [0, 0] else texto + "\n" + tr("SALDO_FALTAM") % faltam
 
 # Mede o caminho até a borda livre do lote. A grade do Tutu tem folga maior.
 # Só faz a busca quando começa uma entrega ou perde o destino.

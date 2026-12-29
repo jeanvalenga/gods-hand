@@ -30,7 +30,7 @@ var campo_verde_dado := false
 # 4A: trigo que os livres já trouxeram nesta crise de comida (-1 sem crise). A crise começa com a comida em zero
 # e só acaba com 10 min guardados, para a ajuda não virar rotina.
 var socorro := -1
-# A proporção de ofícios que a vila segue sozinha (automatico.gd). Vazio: ainda não liberada.
+# O automático da Casa de Ofícios (automatico.gd): {ligado, crescimento}. Vazio: ainda não liberado.
 var automatico := {}
 
 func _init(identificador := ID_DO_JOGADOR, de_quem := DONO_JOGADOR, nome_da_cidade := NOME_PADRAO) -> void:
@@ -65,5 +65,5 @@ func carregar(d: Dictionary) -> void:
 	nivel = d.get("nivel", 0)
 	nascimento = d.get("nascimento", 12.0)
 	socorro = d.get("socorro", -1)
-	automatico = d.get("automatico", {}).duplicate(true)
+	automatico = load("res://automatico.gd").lido(d.get("automatico", {}))
 	campo_verde_dado = d.get("campo_verde_dado", false)

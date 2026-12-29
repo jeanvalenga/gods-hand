@@ -14,8 +14,11 @@ const Opcoes = preload("res://opcoes.gd")
 var alvo: Node3D
 var opcoes := {}
 var no_alto := Button.new()
-# De quem é o botão à mostra.
+# De quem é o botão à mostra: um prédio pra melhorar ou uma obra em andamento, reforma também, pra pôr na frente das outras
+# (construcao.priorizar; Jean e GPTÉCO, 28 dez).
 var dona: Node3D
+var da_obra := {}
+const ALTURA_NA_OBRA := 3.6
 var sem_perguntar := CheckBox.new()
 
 func _init(cena: Node3D) -> void:
@@ -116,6 +119,12 @@ func fechar() -> void:
 
 # O botão Melhorar: faz direto o que não precisa mais perguntar, ou abre o painel.
 func melhorar() -> void:
+	if not da_obra.is_empty():
+		var c = vila.construcao
+		var tira: bool = is_same(da_obra, c.da_vez())
+		c.priorizar({} if tira else da_obra)
+		vila.som.tocar("cancelar" if tira else "entrega")
+		return esconder()
 	var predio := dona
 	esconder()
 	if not serve(predio):
@@ -128,22 +137,42 @@ func melhorar() -> void:
 
 # Clique curto num prédio.
 func mostrar(predio) -> void:
+	var reforma: Dictionary = vila.construcao.reforma_de(predio)
+	if not reforma.is_empty():
+		return mostrar_obra(reforma)
 	esconder()
+	no_alto.text = vila.tr("MELHORIA_BOTAO")
 	if serve(predio) and not (aberto() and predio == alvo):
 		if aberto():
 			fechar()
 		dona = predio
 
+func mostrar_obra(obra: Dictionary) -> void:
+	esconder()
+	if aberto():
+		fechar()
+	da_obra = obra
+	no_alto.text = vila.tr("PRIORIDADE_TIRAR" if is_same(obra, vila.construcao.da_vez()) else "PRIORIDADE_POR")
+	no_alto.reset_size()
+
 func esconder() -> void:
 	dona = null
+	da_obra = {}
 	no_alto.hide()
 
 # A cada quadro: o botão segue o prédio na tela até outro clique, Esc ou a mão pegar alguma coisa.
 func acompanhar(livre: bool) -> void:
-	if dona == null:
+	vila.construcao.da_vez()
+	if dona == null and da_obra.is_empty():
 		return
-	if not livre or not serve(dona):
-		return esconder()
-	var alto: Vector3 = dona.global_position + Vector3.UP * TIPOS[vila.construcao.prontos[dona]][0]
+	var alto: Vector3
+	if not da_obra.is_empty():
+		if not livre or not vila.construcao.obras.any(func(o): return is_same(o, da_obra)):
+			return esconder()
+		alto = da_obra.posicao_placa + Vector3.UP * (ALTURA_NA_OBRA - 2.0)
+	else:
+		if not livre or not serve(dona):
+			return esconder()
+		alto = dona.global_position + Vector3.UP * TIPOS[vila.construcao.prontos[dona]][0]
 	no_alto.visible = vila.camera.is_position_in_frustum(alto)
 	no_alto.position = (vila.camera.unproject_position(alto) - no_alto.size * Vector2(0.5, 1.0)).round()

@@ -1,6 +1,7 @@
 extends RefCounted
 
-# Clique num prédio ou numa obra com a mão vazia (Jean e GPTÉCO, 28 dez). Clique curto mostra o botão Melhorar; segurar
+# Clique num prédio ou numa obra com a mão vazia (Jean e GPTÉCO, 28 dez). Clique curto mostra o botão Melhorar, ou o
+# de priorizar na obra; segurar
 # parado copia; mexer antes disso arrasta o mapa; Esc ou perder o foco cancela. No campo dourado segurar já é colher
 # (colheita_mao.gd), então ali quem copia é o clique curto. Estrada, gente, árvore, pedra, Tutu, mural e Casa de Ofícios
 # têm o clique deles e não passam por aqui.
@@ -57,6 +58,8 @@ func soltar() -> void:
 			v.construcao.copiando = false
 	elif a[0] != null:
 		v.melhoria.mostrar(a[0])
+	else:
+		v.melhoria.mostrar_obra(a[1])
 
 # Uma vez por quadro, depois dos cliques.
 func conferir() -> void:
