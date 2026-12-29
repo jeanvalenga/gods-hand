@@ -103,7 +103,7 @@ Tamanhos, na resolução base 1440 × 810 (o jogo escala sozinho):
 |---|---|---|
 | Topo esquerdo | Madeira, pedra, comida, moradores e vagas, nome e porte da cidade | Cidade |
 | Topo central | Fé, Essência e barra de alinhamento | Deus |
-| Topo direito | Missão atual (Lume e Brasa), som e botão do menu | — |
+| Topo direito | Som, botão do menu e atalhos; a dica de plantar a árvore só no começo | — |
 | Embaixo no centro | Barra principal (3C.1): Construir, Demolir, Chuva, Fogo e Chamar Tutu; mensagens e avisos logo acima | Deus |
 | Embaixo, acima da barra | Menu de construções (3C.1), ~30% da altura, abas e cartões com miniatura | Deus |
 | Embaixo à direita | Girar e cancelar, só construindo; cartão do Tutu quando ele está fazendo algo | Deus |

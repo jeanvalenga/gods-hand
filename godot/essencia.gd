@@ -4,13 +4,15 @@ extends RefCounted
 # e paga os conhecimentos do Livro da Criação (ui/livro.gd). É do deus: o que ele tem, o que aprendeu e os marcos cumpridos
 # ficam em deus.gd e no save. Nada aqui vem por tempo nem olha o alinhamento.
 
-# Ganho e preço sobem juntos: 1 no teste (100 por ilha), 100 no final (10.000 por ilha).
+# Ganho e preço sobem juntos: 1 no teste (120 por ilha), 100 no final (12.000 por ilha).
 const ESCALA := 1
-# Marco -> Essência, na ordem do Livro. Somam 100.
+# Marco -> Essência, na ordem do Livro: primeiro os que se faz no começo. Somam 120 (Jean e GPTÉCO, 28 dez).
 const MARCOS := {
-	"predio": 5, "campo": 5, "colheita": 10, "milagre": 5, "casas": 10,
-	"gente_20": 10, "gente_25": 15, "gente_30": 15, "cidade": 25,
+	"base": 5, "arvores": 5, "campo": 5, "colheita": 10, "milagre": 5, "tutu": 5, "lado": 10,
+	"gente_20": 10, "gente_25": 15, "gente_30": 15, "casas": 10, "cidade": 25,
 }
+const BASE := ["Casa", "Armazém", "Celeiro"]
+const ARVORES := 5
 const GENTE := {"gente_20": 20, "gente_25": 25, "gente_30": 30}
 # Camas, e não casas: a casa popular dá 8 numa só, e quem escolhe esse caminho não pode ficar pra trás no marco.
 static var CAMAS := 40
@@ -67,16 +69,20 @@ func atualizar(dt: float) -> void:
 func conferir() -> void:
 	ganhar(MARCOS.keys().filter(func(m): return m not in cumpridos() and cumpriu(m)))
 
-# Marco que se vê olhando a vila. Colheita e milagre são atos: chegam por acontecer().
+# Marco que se vê olhando a vila. Colheita, milagre e ensinar o Tutu são atos: chegam por acontecer().
 func cumpriu(marco: String) -> bool:
 	if GENTE.has(marco):
 		return v.rotinas.moradores.size() >= GENTE[marco]
 	match marco:
-		"predio":
-			# O poço e o mural são de graça: não contam.
-			return erguidos(func(tipo): return tipo not in ["Estrada", "Campo", "Poço", "Mural"]) > 0
+		"base":
+			return BASE.all(func(t): return erguidos(func(tipo): return tipo == t) > 0)
+		"arvores":
+			return v.cidade.plantadas >= ARVORES
 		"campo":
 			return erguidos(func(tipo): return tipo == "Campo") > 0
+		"lado":
+			# Vale igual pro deus bom e pro mau.
+			return erguidos(func(tipo): return tipo in ["Santuário", "Totem"]) > 0
 		"casas":
 			return v.construcao.capacidade() >= CAMAS
 		"cidade":
@@ -91,6 +97,13 @@ func erguidos(serve: Callable) -> int:
 func acontecer(marco: String) -> void:
 	if marco not in cumpridos():
 		ganhar([marco])
+
+# A mesma árvore plantada de novo não conta outra vez.
+func plantou(arvore: Node3D) -> void:
+	if "arvores" in cumpridos() or arvore.has_meta("plantada"):
+		return
+	arvore.set_meta("plantada", true)
+	v.cidade.plantadas += 1
 
 func ganhar(marcos: Array, calado := false) -> void:
 	if marcos.is_empty() or not liberada():
@@ -123,12 +136,25 @@ func nome(marco: String) -> String:
 		return v.tr("MARCO_GENTE") % GENTE[marco]
 	var chave := "MARCO_" + marco.to_upper()
 	var texto: String = v.tr(chave)
+	if marco == "arvores":
+		return texto % ARVORES
 	if marco == "casas":
 		return texto % CAMAS
 	if marco == "cidade":
 		var partida = load("res://partida.gd")
 		return texto % [partida.CIDADE_MORADORES, partida.CIDADE_COM_CASA]
 	return texto
+
+# O nome no Livro, com o quanto já andou.
+func no_livro(marco: String) -> String:
+	if marco == "arvores" and v.cidade.plantadas > 0 and marco not in cumpridos():
+		return "%s  •  %d/%d" % [nome(marco), v.cidade.plantadas, ARVORES]
+	return nome(marco)
+
+# Como se faz, numa linha: aparece ao passar o mouse no marco.
+func dica(marco: String) -> String:
+	var chave := "MARCO_DICA_" + ("GENTE" if GENTE.has(marco) else marco.to_upper())
+	return v.tr(chave)
 
 # --- Aprender -----------------------------------------------------------------------------------------
 

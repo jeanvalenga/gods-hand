@@ -121,7 +121,7 @@ Arraste o chão com o esquerdo para mover a câmera. Os dedos agarram o terreno 
 
 Com a mão vazia, **Esc** pausa e abre o menu: Continuar, Salvar (três espaços), Carregar (os três e o salvamento automático), Opções (som, vídeo, idioma e câmera, que valem na hora e ficam salvas) e Sair. Com algo na mão, o Esc só cancela. Trocar de janela mantém a partida rodando e preserva a pegada.
 
-Uma nova partida começa com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Solte árvores ou pedras sobre o depósito para ganhar 4 madeiras ou 3 pedras. Acompanhe as missões de Lume e Brasa no alto da tela. Use Silenciar para desligar os sons.
+Uma nova partida começa com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Solte árvores ou pedras sobre o depósito para ganhar 4 madeiras ou 3 pedras. Os objetivos são os marcos do Livro da Criação (**L**): passe o mouse num marco pra ver como se faz. Use Silenciar para desligar os sons.
 
 ### Teste de desempenho
 

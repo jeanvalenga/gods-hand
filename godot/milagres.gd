@@ -200,7 +200,6 @@ func esfera(p: Vector3, tamanho: Vector3, cor: String) -> MeshInstance3D:
 	return n
 
 func chover(p: Vector3) -> void:
-	vila.missao("Chuva")
 	var nuvem := Node3D.new()
 	vila.add_child(nuvem)
 	nuvem.position = p + Vector3.UP * 24
@@ -251,13 +250,11 @@ func explodir(p: Vector3) -> void:
 	vila.add_child(fumaca)
 	fumaca.finished.connect(fumaca.queue_free)
 	if mar:
-		vila.missao("Fogo")
 		return
 	vila.deus.agir("fogo")
 	vila.animo.assustar("fogo", p)
 	var r = vila.rotinas
 	var centro := Vector2(p.x,p.z)
-	vila.missao("Fogo")
 	if centro.distance_to(r.plano(vila.tutu.corpo.position)) < 9:
 		vila.tutu.reagir(false)
 	r.assustar(centro)

@@ -13,7 +13,7 @@ Nove passos (despertar, construir, ofícios, agricultura, famílias, poder divin
 1. Todo passo se aprende fazendo. Se o jogador já fez, o passo passa sozinho.
 2. Nada trava o que ele já sabe fazer, e qualquer passo pode ser pulado, não só o prólogo inteiro.
 3. Uma novidade por vez, sem relógio e sem castigo: brincar dez minutos com o Tutu não pode dar errado ([ideia 01](01-primeiros-minutos.md)).
-4. Lume e Brasa conduzem. As missões deles (madeira, casa, carinho, chuva...) já são quase o roteiro.
+4. Lume e Brasa conduzem. As missões deles (madeira, casa, carinho, chuva...) saíram do jogo em 29 dez e ficam guardadas pra cá; o código está no git antes disso (`avora.missao`).
 
 ## O que não cabe em 20 a 30 minutos
 

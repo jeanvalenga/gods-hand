@@ -3,6 +3,7 @@ extends SceneTree
 # godot --headless --fixed-fps 60 --script res://tests/equilibrio_test.gd
 # MAPA=4 mede o começo de antes, com a vila pronta; sem isso, a partida nova (mapa 5, do zero).
 # LUGAR=x,z planta a semente a tantos metros do meio da região (ideia 25, rodada 4).
+# ATIVO=1 também cumpre os marcos que são atos: planta 5 árvores aos 3 min, ensina o Tutu e lança o primeiro milagre.
 # -- --cena testa os três moradores da cena sem completar a população no menu.
 const Partida = preload("res://partida.tscn")
 const Arquivo = preload("res://arquivo.gd")
@@ -61,6 +62,8 @@ static func jogador(v, pop: int) -> void:
 		# Com gente na rua, ele põe duas casas de uma vez.
 		if c.obras.filter(func(o): return o.tipo==tipo).size() < (2 if comecando and tipo == "Casa" else 1):
 			construir(v,tipo)
+	if OS.get_environment("ATIVO") != "":
+		agir(v)
 	# 3E: a vila come. O primeiro campo sai no primeiro minuto e os outros acompanham a população.
 	var campos = v.campos
 	if v.tempo >= 60 and campos.em_obra.is_empty() and campos.cabem() < pop:
@@ -76,6 +79,18 @@ static func jogador(v, pop: int) -> void:
 		var adultos: int = pop - n.criancas - n.idosos
 		var por_adulto := float(OS.get_environment("REP")) if OS.get_environment("REP") != "" else 3.0
 		designar(v,"reprodutor",roundi(adultos / por_adulto))
+
+static func agir(v) -> void:
+	var feitos: Array = v.essencia.cumpridos()
+	if "arvores" not in feitos and v.tempo >= 180:
+		for n in v.mata.arvores().filter(func(n): return n != v.tutu.carga and n not in v.voos).slice(0, 5):
+			v.essencia.plantou(n)
+	if "tutu" not in feitos and v.tutu.recente > 0:
+		v.tutu.ensinar(true)
+	if "milagre" not in feitos and v.rotinas.fe >= v.milagres.CUSTO and not v.campos.lista.is_empty():
+		v.rotinas.fe -= v.milagres.CUSTO
+		v.milagres.chover(v.campos.lista[0].no.position)
+		v.essencia.acontecer("milagre")
 
 # O jogador solta livres no trabalho até ter essa quantidade.
 static func designar(v, oficio: String, quantos: int) -> void:
@@ -163,8 +178,8 @@ func simular(semente: int, cena: bool) -> void:
 	var pior_ritmo := 1.0
 	var primeira_falta := INF
 	var primeira_entrega := INF
-	# Essência v1: quando cada marco saiu e quando deu pra aprender a Casa de Ofícios. Os do milagre dependem do jogador
-	# (o automático não faz), então ficam 5 abaixo do possível.
+	# Essência v1: quando cada marco saiu e quando deu pra aprender a Casa de Ofícios. Milagre, árvores e Tutu
+	# dependem do jogador: só com ATIVO=1.
 	var pagos := {}
 	var deu_a_casa := INF
 	var inicio: int = r.moradores.size()

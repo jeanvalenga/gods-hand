@@ -81,7 +81,7 @@ Decisões de projeto para a Alpha. A implementação segue a ordem do backlog. *
 
 **Em aberto.** A duração do dia foi decidida em 22 dez (20 min, ver [decisões de economia](#decisões-de-economia-da-alpha-22-dez)). Mostrar o consumo em minutos de jogo em 1×. Calibrar limites dos alertas, tempos de fome, frequência de nascimentos, pesos das necessidades, idades mínimas para ordenar as mortes e tamanho dos grupos de refugiados. Ver [crises](#crises-da-alpha) e [simulações de famílias](#famílias-e-autonomia).
 
-**Decisão do Jean pendente.** As missões de Lume e Brasa continuam na ilha ou passam ao deus junto com o alinhamento?
+**Decidido (Jean, 28 dez).** As missões de Lume e Brasa saíram do jogo; o que fazia sentido virou [marco do Livro](#essência-v1-e-casa-de-ofícios-26-dez). Os dois ficam guardados pra ilha introdutória e pra missões especiais.
 
 ## Decisões de economia da Alpha (22 dez)
 
@@ -300,26 +300,29 @@ Regras:
 
 ### Essência v1 e Casa de Ofícios (26 dez)
 
-Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 dez):** 100 de Essência por ilha no teste e 10.000 no final, marcos únicos e neutros, Casa de Ofícios por 40 (4.000), painel só com os ofícios liberados, transferência quando não há livre, ofício só na mão antes dela. O resto é escolha do Claude, aberta a ajuste.
+Primeira versão, liberada pelo Jean depois da Fase 4. **Dele e do GPTÉCO (23 dez):** 100 de Essência por ilha no teste e 10.000 no final (120 e 12.000 desde 28 dez), marcos únicos e neutros, Casa de Ofícios por 40 (4.000), painel só com os ofícios liberados, transferência quando não há livre, ofício só na mão antes dela. O resto é escolha do Claude, aberta a ajuste.
 
 **Marcos da ilha.** Cada um paga uma vez por ilha. Perder e recuperar, ou demolir e refazer, não paga de novo. Nada vem por tempo nem depende do alinhamento.
 
 | Marco | Essência | O que mudou da tabela do GPTÉCO |
 |---|---:|---|
-| Primeiro prédio erguido (campo e estrada não contam) | 5 | Era "primeira construção". Sem campos no começo, o primeiro campo seria sempre os dois marcos de uma vez |
+| Casa, armazém e celeiro de pé | 5 | Jean e GPTÉCO, 28 dez, no lugar de "primeiro prédio erguido" |
+| 5 árvores plantadas com a mão (segurar o clique parado; a mesma de novo não conta) | 5 | 28 dez, era do Lume |
 | Primeiro campo de trigo | 5 | |
 | Primeira colheita no celeiro, de agricultor ou da mão | 10 | Conta a colheita com a mão |
 | Primeiro milagre, chuva ou fogo | 5 | |
+| Ensinar o Tutu, com carinho ou tapa, logo depois de um ato dele | 5 | 28 dez |
+| Santuário ou totem, um dos dois | 10 | 28 dez. Paga igual pro deus bom e pro mau |
 | 20 moradores | 10 | |
 | 25 moradores | 15 | |
 | 30 moradores | 15 | |
 | Virar Cidade: 40 moradores e 80% com casa | 25 | Era só "40 moradores". Segue a vitória de 25 dez, porque casa não limita mais nascimento |
 | Camas pra 40 moradores nas casas de pé (era por casa até 28 dez: 5, 12 e 8) | 10 | Continua valendo como o marco de quem cuida da moradia |
-| **Total** | **100** | |
+| **Total** | **120** | Era 100 até 28 dez |
 
 - **De quem é:** a Essência, os conhecimentos e os marcos cumpridos são do deus, guardados por ilha, e passam pra ilha seguinte.
 - **Valores num lugar só:** `godot/essencia.gd`. `ESCALA` multiplica ganho e preço juntos (1 no teste, 100 no final).
-- **Save de antes:** ao abrir, recebe uma vez os marcos que a vila já cumpriu. Colheita e milagre não ficavam anotados: vale o que dá pra provar pelo save (vila com 25 ou mais, comida acima da inicial, missões), e o que faltar sai na próxima vez.
+- **Save de antes:** ao abrir, recebe uma vez os marcos que a vila já cumpriu. Colheita e milagre não ficavam anotados: vale o que dá pra provar pelo save (vila com 25 ou mais, comida acima da inicial), e o que faltar sai na próxima vez.
 - **Livro da Criação:** abre pela Essência no alto da tela ou pela tecla L, com o jogo em pausa. De um lado os marcos da ilha, do outro os conhecimentos. **Só mostra o que já existe**, sem lista de promessas; hoje, a Casa de Ofícios, a estrada de ladrilho, a Pedreira e as três [melhorias](#melhorias-no-livro-28-dez), no ramo Engenharia e indústria. Os outros ramos aparecem quando tiverem o primeiro item.
 - **Casa de Ofícios:** 40 de Essência pra aprender; depois 14 madeiras e 12 pedras (eram 8 até 28 dez), obra de 150 s, uma por cidade, aba Vila. O preço fica entre o celeiro (12 e 4) e o templo (20 e 18): é a primeira construção avançada, e quem chega nela já tem vila formada.
 - **Painel da Casa:** clicar no prédio pronto. O + dá o ofício a um adulto livre, como o do mural fazia. **Sem ninguém livre, o jogador escolhe de qual ofício sai um**, sem sorteio nem cota. Quem leva carga termina a entrega. Reprodutor continua exigindo par possível, e idoso continua fora do ofício pesado.
@@ -545,7 +548,7 @@ Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe
 - **Primeira noite:** cansaço normal. Dormir na praça já é a consequência.
 - **Árvore dos Desejos:** um dia de carência antes do primeiro pedido.
 - **Poço e mural:** de graça, um de cada por vila. Sem eles tudo funciona; o mural é onde se vê a conta dos ofícios.
-- **Lume:** pede a primeira casa, o armazém e o celeiro, nessa ordem. Os dois últimos pagam fé e não mexem no alinhamento.
+- **Primeiro objetivo:** casa, armazém e celeiro, em qualquer ordem, são um marco do Livro (29 dez; antes era o Lume que pedia).
 - **Essência:** o marco das casas pede 12 em vez de 5. Antes as 7 do começo não contavam, e a Casa de Ofícios viria aos 9 min em vez de 25.
 
 **O começo não pode travar** (exigência da rodada 3, cada linha com teste):

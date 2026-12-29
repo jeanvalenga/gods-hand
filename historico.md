@@ -20,6 +20,25 @@ Pedido do Jean: "eu quase não to precisando de pedreiro e lenhador". [Regras](p
 
 **Testes.** Todas as suítes, com duas novas (`lareira_test`, `pedreira_2_test`). O save e a conta do material foram revisados à parte: 40 idas e voltas em dois dias sem diferença. Mudaram a `mata_test` (muda ninguém corta), a `oficios_test` (um livre por vez na pedra) e as de custo.
 
+## Lume e Brasa fora da tela (29 dez)
+
+Jean, 28 dez: os textos do Lume e da Brasa no canto são inúteis; tirar e passar o que fizer sentido pro Livro. Fechado com o GPTÉCO em 120 de Essência por ilha. [Marcos](planejamento.md#essência-v1-e-casa-de-ofícios-26-dez).
+
+- **Saiu:** textos e missões, os 10 de fé de cada missão e o alinhamento que elas davam (+1,6% as do bem, -0,6% as do mal). Só fica a dica de plantar a árvore, que some quando ela é plantada.
+- **Entrou:** casa, armazém e celeiro de pé (5, no lugar do primeiro prédio), 5 árvores plantadas com a mão (5), ensinar o Tutu até 14 s depois de um ato dele (5), santuário ou totem (10).
+- **Os dois saves do Jean de 28 dez abrem** e recebem os marcos novos que a vila já cumpriu (15).
+
+**Ritmo da Casa de Ofícios** (`equilibrio_test`, minutos até juntar 40 de Essência; a população cresce igual nos dois):
+
+| Jogador | Antes | Com os marcos novos |
+|---|---:|---:|
+| Só constrói (três sementes) | 19,1 (25 moradores) | 9,1 a 9,7 (18 a 21) |
+| Também planta, ensina o Tutu e lança milagre (`ATIVO=1`, duas sementes) | 19,1 | 3,7 a 4,8 (16) |
+
+O que dá pra fazer nos primeiros minutos passou de 25 pra 45 de Essência, mais que o preço da Casa. Com a Casa a 60, volta aos 19 min pra quem lança um milagre, e vai a uns 27 pra quem não faz nenhum dos três atos. O preço ficou em 40: a decisão é do Jean.
+
+**Alinhamento** (`alinhamento_test`, jogador firme, fim das ilhas 1, 2 e 3): o bem foi de 25, 49 e 72% pra 14, 26 e 39%; o mal, de 33, 60 e 86% pra 29, 53 e 75%. A meta é 100% só lá pela terceira ilha. Acertar os `ATOS` na simulação conjunta de bom, neutro e mau.
+
 ## Automático pela necessidade e bandeira (28 dez)
 
 Jean, vendo as porcentagens da Casa de Ofícios: "acho que tinha que se adequar sozinho". [Regras](planejamento.md#automático-pela-necessidade-28-dez). Simulador `automatico_sim.gd`: vila pronta, um jogador que segue mandando obra e campo, mesmas sementes no automático de porcentagens (50/10/10/5) e no novo, já com os carregadores do mesmo dia dos dois lados.

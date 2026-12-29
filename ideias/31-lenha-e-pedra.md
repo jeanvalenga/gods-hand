@@ -39,7 +39,7 @@ Uns 3 a 4% da vila em lenhador bastam. Hoje a vila de 300 acaba com a mata.
 
 A melhoria fica pronta em 17 a 18 min. Nenhuma casa fria em nenhuma noite.
 
-**Essência numa partida nova:** o Livro rende 55 até uns 27 min (primeiro prédio, campo, colheita, 20 e 25 moradores, casas), 70 aos 31 e 95 na vitória, aos 46. A Pedreira (30) cabe aos 19 min e o nível 2 (15) aos 27, se o jogador deixar a Casa de Ofícios (40) pra depois. As três juntas (85) só perto da vitória, e aí falta pro ladrilho.
+**Essência numa partida nova** (marcos de 29 dez, 120 por ilha): quem só constrói junta 40 aos 9 min, 55 aos 19, 65 aos 27, 80 aos 31 e 105 na vitória, aos 46; plantar, ensinar o Tutu e lançar milagre dão mais 15 a qualquer hora. A Pedreira e o nível 2 (45) cabem aos 19 min, se a Casa de Ofícios (40) ficar pra depois. As três juntas (85), aos 31 min pra quem faz de tudo e na vitória pra quem só constrói.
 
 # Primeira rodada
 

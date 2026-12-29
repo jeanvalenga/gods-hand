@@ -61,7 +61,7 @@ func _ready() -> void:
 	montar_vila()
 	var camada := CanvasLayer.new()
 	add_child(camada)
-	# U2: missões e atalhos no alto à direita, abaixo do som e do menu.
+	# U2: a dica do começo e os atalhos no alto à direita, abaixo do som e do menu.
 	direita.name = "Direita"
 	direita.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	direita.add_theme_constant_override("separation", 8)
@@ -563,8 +563,6 @@ func atualizar_hud() -> void:
 		nivel += 1
 		vila.som.tocar("vitoria")
 		r.fe += 30
-		if nivel == 1:
-			vila.missao("Vila")
 		if nivel == 2:
 			# Antes da pausa e do save: a Essência da vitória entra na hora, não só ao continuar (GPTÉCO, 26 dez).
 			vila.essencia.conferir()
@@ -583,7 +581,8 @@ func atualizar_hud() -> void:
 			jogar.grab_focus()
 			salvar()
 	r.porte = tr(["META_ALDEIA","META_VILA","META_CIDADE"][nivel]) % ([p, CIDADE_MORADORES, com_casa(), CIDADE_COM_CASA] if nivel == 1 else p)
-	meta.text = vila.objetivos()
+	meta.text = vila.dica_do_comeco()
+	meta.visible = meta.text != ""
 	# Os atalhos são da vila: com a semente na mão nenhum deles vale.
 	atalhos.visible = not vila.esperando and not vila.nascendo
 	r.atualizar_painel()

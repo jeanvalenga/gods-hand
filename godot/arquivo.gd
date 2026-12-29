@@ -50,7 +50,7 @@ static func capturar(v) -> Dictionary:
 	cidade.pessoas = []
 	var dados := {
 		versao=VERSAO, mapa=v.MAPA, deus=v.deus.dados(), cidades=[cidade], cidade_do_jogador=v.cidade.id,
-		missoes=[v.lume,v.brasa,v.entregas], arremessou=t.arremessou,
+		arremessou=t.arremessou,
 		camera=[v.alvo,v.altura_vista,v.distancia,v.giro,v.inclinacao],
 		tutu=[t.corpo.transform,t.recente,t.seguir,t.espera],
 		tempo=v.tempo, semente=v.mata.semente, fontes=[], chuvas=[], bolas=[], flores=v.milagres.flores_salvas(),
@@ -376,10 +376,6 @@ static func restaurar(v, d: Dictionary) -> bool:
 		v.milagres.chuvas.back().vapor.atualizar(chuva.tempo)
 	for bola in d.bolas:
 		posicionar(v,v.milagres.bola_de_fogo(bola.pose.origin),bola)
-	var progresso = d.missoes
-	v.lume = progresso[0]
-	v.brasa = progresso[1]
-	v.entregas = progresso[2]
 	t.arremessou = d.get("arremessou",false)
 	# Fé, alinhamento e o que é da cidade valem por último, depois de refazer as obras.
 	v.cidade.carregar(cidade)
@@ -494,7 +490,7 @@ static func ler(caminho: String) -> Dictionary:
 	var d := abrir(caminho)
 	if d.is_empty() or de_antes(d):
 		return {}
-	if d.get("versao") != VERSAO or d.get("mapa") != load("res://avora.gd").MAPA or not d.has_all(["deus","cidades","camera","tutu","tempo","ciclo","missoes","fontes","chuvas","bolas"]):
+	if d.get("versao") != VERSAO or d.get("mapa") != load("res://avora.gd").MAPA or not d.has_all(["deus","cidades","camera","tutu","tempo","ciclo","fontes","chuvas","bolas"]):
 		return {}
 	if d.has("recanto") and not load("res://recanto.gd").valido(d.recanto):
 		return {}
@@ -507,6 +503,8 @@ static func ler(caminho: String) -> Dictionary:
 			var e = c.entrega_tutu
 			if not e is Dictionary or not e.get("alvo") is Vector3 or not e.get("caminho") is PackedVector2Array or not e.get("vagas") is int:
 				return {}
+		if c.has("plantadas") and not (c.plantadas is int and c.plantadas >= 0):
+			return {}
 		if c.has("campo_verde_dado") and not c.campo_verde_dado is bool:
 			return {}
 		# A praça não sai de lugar nenhum além daqui.

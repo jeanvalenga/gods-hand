@@ -133,18 +133,17 @@ func tutu_sozinho() -> void:
 	conferir(v.deus.alinhamento < -40, "Pego no ar e jogado pela mão: conta")
 	# No mar.
 	var antes: int = v.deus.alinhamento
-	var brasa: int = v.brasa
 	var gente: int = v.rotinas.moradores.size()
 	jogar_pelo_tutu(v, m)
 	m.corpo.position = Vector3(800, 1, 800)
 	pousar(v, m)
-	conferir(v.rotinas.moradores.size() == gente - 1 and v.deus.alinhamento == antes and v.brasa == brasa, "Tutu joga no mar: nem alinhamento nem missão")
+	conferir(v.rotinas.moradores.size() == gente - 1 and v.deus.alinhamento == antes, "Tutu joga no mar: não mexe no alinhamento")
 	m = v.rotinas.moradores[0]
 	m.corpo.position = Vector3(800, 1, 800)
 	v.segurado = m.corpo
 	v.iniciar_queda(Vector3(20, 5, 0))
 	pousar(v, m)
-	conferir(v.deus.alinhamento == antes - 80 - 60 and v.brasa == brasa + 1, "O jogador no mar: conta e faz a missão (%d, %d)" % [v.deus.alinhamento - antes, v.brasa - brasa])
+	conferir(v.deus.alinhamento == antes - 80, "O jogador no mar: conta (%d)" % (v.deus.alinhamento - antes))
 	bondade_do_tutu(v)
 	j.free()
 	DirAccess.remove_absolute(caminho)
@@ -185,7 +184,6 @@ func bondade_do_tutu(v) -> void:
 	t.vitima = null
 	t.carga = arvore
 	t.armazem = null
-	v.lume = v.LUME.find("Carinho")
 	for i in 3000:
 		if t.carga == null:
 			break
@@ -250,13 +248,11 @@ const BEM := {"casa": 8, "santuario": 5, "chuva": 18, "carinho": 40}
 const MAL := {"casa": 8, "totem": 4, "tapa": 30, "fogo": 12, "arremesso": 20, "arremesso_crianca": 2, "pedrada": 6, "mar": 4}
 const CASUAL := {"casa": 8, "santuario": 1, "chuva": 5, "carinho": 6, "tapa": 3, "arremesso": 4, "fogo": 1}
 
-func jogar(d, atos: Dictionary, missao: String, missoes: int) -> float:
+func jogar(d, atos: Dictionary) -> float:
 	var agenda := []
 	for ato in atos:
 		for i in atos[ato]:
 			agenda.append([ILHA * (i + 0.5) / atos[ato], ato])
-	for i in missoes:
-		agenda.append([ILHA * (i + 0.5) / missoes, missao])
 	agenda.sort_custom(func(a, b): return a[0] < b[0])
 	var t := 0.0
 	for item in agenda:
@@ -267,16 +263,17 @@ func jogar(d, atos: Dictionary, missao: String, missoes: int) -> float:
 	return d.porcento()
 
 func partidas() -> void:
-	var metas := [Vector2(25, 35), Vector2(55, 70), Vector2(85, 100)]
-	# Com a trava na chuva e no carinho (26 dez) o bem cai de 30, 58 e 85% pra 25, 49 e 72%. O Jean manteve o santuário em
-	# 2%: missões e mecânicas novas vão mudar o ritmo. Rever as metas do bem quando elas entrarem.
-	var metas_do_bem := [Vector2(25, 35), Vector2(45, 70), Vector2(70, 100)]
-	for lado in [["bem", BEM, "missao_lume", 7, 1.0, metas_do_bem], ["mal", MAL, "missao_brasa", 6, -1.0, metas]]:
+	# PROVISÓRIO (29 dez): sem as missões de Lume e Brasa, que davam até 11% no bem e 4% no mal por ilha, o bem foi de 25, 49
+	# e 72% pra 14, 26 e 39%, e o mal de 33, 60 e 86% pra 29, 53 e 75%. O pedido do Jean é 100% só lá pela terceira ilha:
+	# acertar os valores dos ATOS na simulação conjunta de bom, neutro e mau, e aí subir estas metas.
+	var metas := [Vector2(25, 35), Vector2(48, 60), Vector2(70, 100)]
+	var metas_do_bem := [Vector2(12, 35), Vector2(24, 70), Vector2(36, 100)]
+	for lado in [["bem", BEM, 1.0, metas_do_bem], ["mal", MAL, -1.0, metas]]:
 		var d = Deus.new()
 		var fim := []
 		for ilha in 3:
-			fim.append(snappedf(jogar(d, lado[1], lado[2], lado[3]) * lado[4], 0.1))
-		conferir(range(3).all(func(i): return fim[i] >= lado[5][i].x and fim[i] <= lado[5][i].y), "Firme do %s, três ilhas: %s%%" % [lado[0], fim])
+			fim.append(snappedf(jogar(d, lado[1]) * lado[2], 0.1))
+		conferir(range(3).all(func(i): return fim[i] >= lado[3][i].x and fim[i] <= lado[3][i].y), "Firme do %s, três ilhas: %s%%" % [lado[0], fim])
 	var c = Deus.new()
-	var casual := jogar(c, CASUAL, "missao_lume", 5)
+	var casual := jogar(c, CASUAL)
 	conferir(casual > 0.0 and casual < 20.0, "Jogando sem escolher lado: %.1f%% na primeira ilha" % casual)

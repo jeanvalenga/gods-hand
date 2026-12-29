@@ -2,7 +2,7 @@ extends SceneTree
 
 # godot --headless --path . --script res://tests/comeco_test.gd -- [casos]
 # Começar do zero (ideia 25, rodada 3; mapa 5): nada pronto, o kit, a vila sem armazém e sem celeiro, a comida no chão,
-# poço e mural do jogador, a carência da árvore, o marco das casas, o Lume e o save antes e depois do primeiro armazém e
+# poço e mural do jogador, a carência da árvore, os marcos do começo e o save antes e depois do primeiro armazém e
 # do primeiro celeiro. O caso `noite`, só pelo nome, mede a primeira noite. O ritmo até 40 moradores é da equilibrio_test.
 const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
@@ -23,7 +23,7 @@ func testar() -> void:
 	# Aqui a semente já vem plantada no meio da região; plantar é da semente_test.
 	Avora.plantar_em = preload("res://praca.gd").REGIAO.centro
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["nada_pronto", "sem_armazem", "sem_celeiro", "kit_fica", "com_celeiro", "comida_do_chao", "na_mao", "gravidez", "carencia", "poco_e_mural", "fe", "lume", "essencia", "sem_mistura", "demolidos", "saves", "save_torto"]:
+	for caso in ["nada_pronto", "sem_armazem", "sem_celeiro", "kit_fica", "com_celeiro", "comida_do_chao", "na_mao", "gravidez", "carencia", "poco_e_mural", "fe", "essencia", "sem_mistura", "demolidos", "saves", "save_torto"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await call(caso)
 	if "noite" in pedidos:
@@ -318,7 +318,7 @@ func gravidez() -> void:
 	conferir(v.familias.gravidas() == 0, "Sem comida nenhuma, não")
 	fechar()
 
-# --- Árvore, poço, mural, Lume e Essência -----------------------------------------------------------------
+# --- Árvore, poço, mural e Essência -----------------------------------------------------------------
 
 func carencia() -> void:
 	var v = await nova()
@@ -374,26 +374,12 @@ func fe() -> void:
 	andar(v, 600)
 	conferir(is_equal_approx(r.fe, 80.0), "E para em 80 (%.1f)" % r.fe)
 	pronta(v, "Casa")
-	conferir(r.fe > 80.0, "A missão entra inteira, por cima do limite de parada (%.0f)" % r.fe)
+	conferir(is_equal_approx(r.fe, 80.0), "Casa pronta não dá fé (%.1f)" % r.fe)
 	pronta(v, "Santuário")
 	conferir(r.limite_de_fe() == 220.0 and r.tem_oracao(), "O primeiro santuário abre a oração e sobe o limite pra 220")
 	r.fe = 80.0
 	andar(v, 420)
 	conferir(r.fe > 80.0, "E rezando passa de 80 (%.0f)" % r.fe)
-	fechar()
-
-func lume() -> void:
-	var v = await nova()
-	conferir(tr("OBJ_CASA") in v.objetivos(), "O Lume começa pela casa")
-	pronta(v, "Armazém")
-	conferir(v.lume == 0, "Armazém antes da casa não pula a casa")
-	var antes: float = v.deus.alinhamento
-	pronta(v, "Casa")
-	conferir(v.lume == 2 and tr("OBJ_CELEIRO") in v.objetivos(), "Casa pronta: o armazém já de pé vale na hora")
-	var com_a_casa: float = v.deus.alinhamento
-	pronta(v, "Celeiro")
-	conferir(v.lume == 3 and tr("OBJ_MADEIRA") in v.objetivos() and "0/5" in v.objetivos(), "Depois do celeiro vêm as 5 árvores")
-	conferir(v.deus.alinhamento == com_a_casa and com_a_casa > antes, "Armazém e celeiro não mexem no alinhamento")
 	fechar()
 
 func essencia() -> void:
@@ -402,7 +388,13 @@ func essencia() -> void:
 	for i in 5:
 		pronta(v, "Casa")
 	v.essencia.conferir()
-	conferir(v.essencia.cumpridos() == ["predio"], "Cinco casas só pagam o primeiro prédio")
+	conferir(v.essencia.cumpridos().is_empty(), "Cinco casas, sem armazém nem celeiro: nada ainda")
+	pronta(v, "Armazém")
+	v.essencia.conferir()
+	conferir(v.essencia.cumpridos().is_empty(), "Falta o celeiro")
+	pronta(v, "Celeiro")
+	v.essencia.conferir()
+	conferir(v.essencia.cumpridos() == ["base"] and v.deus.essencia == 5, "Casa, armazém e celeiro de pé pagam a base, em qualquer ordem")
 	for i in 3:
 		pronta(v, "Casa")
 	v.essencia.conferir()
@@ -422,7 +414,7 @@ func retrato(v) -> Dictionary:
 		celeiros = v.celeiros.locais.values().map(func(s): return s.quantidade),
 		obras = v.construcao.historico.map(func(o): return [o.tipo, o.feito, o in v.construcao.obras]),
 		gente = v.rotinas.moradores.map(func(m): return [m.oficio, m.carga, m.madeira, m.trigo, m.trigo_do_kit, m.casa != null]),
-		marco = v.oficios.marco.position if v.oficios.marco else null, poco = v.poco.position if v.poco else null, lume = v.lume, essencia = v.deus.essencia}
+		marco = v.oficios.marco.position if v.oficios.marco else null, poco = v.poco.position if v.poco else null, essencia = v.deus.essencia}
 
 # Grava, abre numa ilha nova, compara e deixa andar dois minutos.
 func ida_e_volta(v, quando: String) -> void:
