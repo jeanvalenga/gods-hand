@@ -95,7 +95,7 @@ func testar_livro() -> void:
 	conferir(not TIPO in v.construcao.catalogo.itens(), "Sem aprender, não aparece no menu")
 	v.deus.essencia = 15
 	conferir(v.essencia.aprender("creche") and v.deus.essencia == 0 and TIPO in v.construcao.catalogo.itens(), "15 de Essência ensina")
-	conferir(v.construcao.fichas[TIPO].custo == Vector2i(12, 4), "12 madeiras e 4 pedras")
+	conferir(v.construcao.fichas[TIPO].custo == Vector2i(12, 6), "12 madeiras e 6 pedras")
 	var perto: Vector3 = casa_do_teste(v).position
 	var a := erguer(v, TIPO, perto)
 	var b := erguer(v, TIPO, perto)

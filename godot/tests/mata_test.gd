@@ -340,8 +340,8 @@ func lenhador_deixa_por_ultimo() -> void:
 		for m in v.rotinas.moradores:
 			if m.fonte in v.rotinas.reservas:
 				visto[m.fonte] = true
-	conferir(perto in visto and visto.keys().any(func(n): return is_instance_valid(n) and n in v.mata.frutas), "Acabaram as comuns: aí vão as mudas grandes e as frutíferas")
-	conferir(nova not in visto, "Muda que não enche uma viagem ninguém corta")
+	conferir(visto.keys().any(func(n): return is_instance_valid(n) and n in v.mata.frutas), "Acabaram as comuns: aí vão as frutíferas")
+	conferir(nova not in visto and perto not in visto, "Muda ninguém corta, nem a grande")
 	await fim(v)
 
 func tronco_vira_pilha() -> void:
