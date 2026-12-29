@@ -17,15 +17,16 @@ Um número por ação, de 0 a 1, no lugar da bondade única. Ele escolhe pelo **
 | Ajudar (madeira, pedra, comida, obra: um hábito cada, na mesma família) | bom | 0,50 | 2 |
 | Brincar com aldeão | bom | 0,50 | 2 |
 | Jogar aldeão | mau | 0,35 | 1 a 2 |
-| Comer aldeão | mau | 0,06 | 1 a cada 4 dias |
+| Comer aldeão | mau | 0,04 | 1 a cada 6 dias |
 
-- **Carinho:** `h += (1 − h) × 0,30`. **Tapa:** `h × 0,60`. As ações da mesma família andam um quarto disso (`× 1,1` ou `× 0,9`).
+- **Carinho:** `h += (1 − h) × 0,30`. **Tapa:** `h × 0,60`. As ações da mesma família andam um quarto disso (`× 1,1` ou `× 0,9`). Comer gente sobe só 0,10 por carinho, pra um carinho dado sem querer não criar um devorador.
 - **Quanto demora** (conta): jogar aldeão cai de 1,5 por dia pra 1 com um tapa, 0,4 com três e quase nada com cinco. Três carinhos sobem pra uns 2,5. Nunca chega a zero (mínimo 0,01): de vez em quando ele recai.
 - **Não desbota sozinho.** Ter de reensinar o que ele já sabia seria obrigação, não brincadeira. Só muda com carinho e tapa (e com a birra, na seção 5).
 - **Ensina a ação certa.** Vale durante o ato e por 14 s depois, como hoje. Nesse tempo ele não começa outra coisa: fica olhando pra mão. No Black & White o tapa chegava quando a criatura já fazia outra coisa e ensinava errado.
 - **Tapa durante o ato interrompe:** ele solta a pessoa no chão, viva.
 - **Fora de hora** o carinho só alegra e o tapa só entristece. Não ensina nada.
-- **Resposta na tela, sem número:** "Tutu entendeu: jogar gente, não". E um **balão com desenho** em cima da cabeça uns 3 s antes de cada ato, pra dar tempo de corrigir antes.
+- **Resposta na tela, sem número:** "Tutu entendeu: jogar gente, não".
+- **Nada avisa antes do ato** (Jean, 29 dez: sem balão pra salvar aldeão). Fica a mensagem de hoje, depois do ato, com o visual pra melhorar outro dia. Vale também pra comer gente e pro fogo. É ela que abre os 14 s de ensino.
 
 **Bem e mal dele (`indole`, −1 a 1).** Sai dos hábitos, não dos atos:
 
@@ -108,12 +109,14 @@ Conhecimento **Tutu construtor**, 15 de Essência. Quando **todo** o material j�
 | Comer o cocô | neutro | Faz careta e passa mal. Só graça | Não |
 | Jogar cocô em aldeão | mau | A pessoa cai e corre, medo +4 | Não |
 
-**Travas de comer gente:** nunca criança nem grávida; só com 20 moradores ou mais e sobrando 4 homens e 4 mulheres adultos; uma por dia; nunca durante a proteção do começo (`animo.protecao`). Antes de engolir ele **segura a pessoa 4 s com aviso na tela**: um tapa salva e ensina. Sem sangue.
+**Travas de comer gente:** nunca criança nem grávida; só com 20 moradores ou mais e sobrando 4 homens e 4 mulheres adultos; uma por dia; nunca durante a proteção do começo (`animo.protecao`). Antes de engolir ele segura a pessoa uns 4 s, sem aviso: quem estiver olhando salva com um tapa, e quem não estiver fica sabendo pela mensagem e ensina depois. Sem sangue.
+
+**Sem aviso, as travas ainda seguram** (conta): sem ensino ele come uma pessoa a cada 6 dias, numa vila de 20 ou mais. Um carinho leva pra uma a cada 2 dias, e três pro teto de uma por dia. Por isso o começo caiu de 0,06 pra 0,04 e o carinho ensina isso mais devagar.
 
 **Base pra crescer.** `tutu_acoes.gd` com uma linha por ação e uma lista de passos prontos (ir, pegar, segurar, soltar, posar, esperar, efeito). `tutu_habitos.gd` guarda hábitos, índole, alegria e modo, no deus. `tutu.gd` fica com corpo, caminho e menu.
 
 ```
-"jogar_coco": {familia = "sujeira", lado = -1, comeca = 0.25, balao = "coco_mau",
+"jogar_coco": {familia = "sujeira", lado = -1, comeca = 0.25, recado = "TUTU_COCADA",
     da = func(t): return t.tem_coco and t.adulto_perto(20),
     passos = [["ir", "alvo"], ["posar", "arremesso", 0.8], ["efeito", "cocada"]]}
 ```
@@ -123,7 +126,7 @@ Conhecimento **Tutu construtor**, 15 de Essência. Quando **todo** o material j�
 - **Desbloqueio:** o cartão aparece no Livro depois que o jogador lança aquele milagre pela primeira vez. Chuva 10 de Essência, Fogo 10. Milagre novo no futuro ganha o par dele do mesmo jeito.
 - **Quem paga:** fôlego dele, um milagre por dia, sem tocar na Fé do jogador. Não dá alinhamento, marco nem ajuda. É pouco perto de um milagre a cada 3 min depois do templo.
 - **Chuva (bom):** primeiro apaga incêndio, depois rega campo que ainda não está dourado, depois muda de árvore.
-- **Fogo (mau), sem acaso:** começa em 0,15. Abaixo de 0,5 ele só brinca com uma chama a mais de 20 m de gente, árvore e prédio. Passar disso pede **dois ou três carinhos** de quem quer um Tutu incendiário. Aí ele avisa 4 s antes, um tapa cancela, é um por dia, e nunca na proteção do começo nem com outro fogo aceso.
+- **Fogo (mau), sem acaso:** começa em 0,15. Abaixo de 0,6 ele só brinca com uma chama a mais de 20 m de gente, árvore e prédio. Passar disso pede **três carinhos** de quem quer um Tutu incendiário (eram dois, quando havia aviso). Mesmo aí é um por dia, nunca na proteção do começo nem com outro fogo aceso, e um tapa enquanto ele prepara cancela. Sem aviso continua seguro: no jogo de hoje o fogo queima árvore e faz gente correr em pânico, mas não mata ninguém nem queima prédio. **Se um dia fogo matar ou queimar casa, rever esta trava.**
 
 ## 8. Brinquedos
 
@@ -137,7 +140,7 @@ No código: `CONHECIMENTOS` ganha o tipo habilidade, sem prédio, e `recanto.tem
 
 | | O que entra | Arte | Processador |
 |---|---|---|---|
-| **1. Para de ser pateta** | Hábitos, balão, ensinar durante o ato, vida à toa, brincar com aldeão, índole guardada | Nada novo; poses em código | Quase igual: um bicho só, e uma escolha a cada uns 2 min no lugar de uma a cada 20 s |
+| **1. Para de ser pateta** | Hábitos, ensinar durante o ato, vida à toa, brincar com aldeão, índole guardada | Nada novo; poses em código | Quase igual: um bicho só, e uma escolha a cada uns 2 min no lugar de uma a cada 20 s |
 | **2. Ajuda de verdade** | Pedra, comida, obra e Tutu construtor no Livro | Nada | Uma busca de rota por viagem, como hoje |
 | **3. Livre ou só ajudando** | Modo, alegria, birra, brinquedos no Livro e buscar o que a mão joga | Nada | Desprezível |
 | **4. As porcarias** | Cocô e tudo que ele faz com ele, comer gente | **GPTÉCO: cocô e montinho** | Até 6 cocôs no chão |
@@ -159,7 +162,7 @@ Juntei o que consegui ler em guias, análises e wikis. A página principal da cr
 | Habilidade | Jogo | Ávora tem? | Escolha |
 |---|---|---|---|
 | Aprender com carinho e tapa | 1 e 2 | Um número só | **Trazer** por ação (rodada 1) |
-| Balão mostrando o que pensa em fazer | 2 | Não | **Trazer** (1): corrige antes do ato |
+| Balão mostrando o que pensa em fazer | 2 | Mensagem depois do ato | Fora, decisão do Jean em 29 dez |
 | Aprender vendo o jogador, os aldeões ou outra criatura | 1 | Não | **Adaptar** (5): ver a mão fazer dá um empurrãozinho no hábito igual |
 | Coleiras de aprender, de bondade e de agressão | 1 | Não | Fora: o menu e o modo resolvem com menos peça |
 | Livre arbítrio e papéis fixos (construtor, coletor, soldado, animador) | 2 | Não | **Adaptar** (3): só dois modos. Os papéis são criticados por virar lacaio |
@@ -208,6 +211,6 @@ Juntei o que consegui ler em guias, análises e wikis. A página principal da cr
 - **Desobedecer dá vida** em The Last Guardian, e também irrita quem precisa dele pra avançar ([GamesRadar](https://gamesradar.com/the-last-guardians-trico-is-the-gamings-perfect-pet-and-a-truly-smart-piece-of-design)).
 - **Last Disciple**, um jogo atual do gênero, tem livre arbítrio, papéis que se apagam em uns 90 s, passeio próprio e milagre aprendido vendo ([guia](https://playlastdisciple.com/guide/creature)).
 
-**Conclusão pra Ávora:** um hábito por ação, aviso antes do ato, tempo garantido pra ensinar, e o modo trabalhador como empurrão curto, nunca como padrão.
+**Conclusão pra Ávora:** um hábito por ação, mensagem dizendo o que ele fez, tempo garantido pra ensinar, e o modo trabalhador como empurrão curto, nunca como padrão.
 
 Listas de habilidades: [guia das criaturas](https://gamefaqs.gamespot.com/pc/914356-black-and-white/faqs/11256), [detonado](https://gamefaqs.gamespot.com/pc/914356-black-and-white/faqs/11124), [dicas](https://www.wischik.com/lu/senses/bwhints.html), [coleiras](https://blackandwhite.fandom.com/wiki/Leash), [milagres da criatura](https://blackandwhite.fandom.com/wiki/Creature_Miracle), [papéis no 2](https://gamepressure.com/blackandwhite2/the-creature/z7f1), [milagres no 2](https://www.gamepressure.com/blackandwhite2/creatures-miracles/z6105), [Wikipédia do 1](https://en.wikipedia.org/wiki/Black_%26_White_(video_game)) e [do 2](https://en.wikipedia.org/wiki/Black_%26_White_2). Brinquedos: [ideia 27](27-wiki-black-white.md).
