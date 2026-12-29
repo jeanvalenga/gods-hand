@@ -87,7 +87,7 @@ func na_tela(v, p: Vector2) -> Vector2:
 # --- Esperando -----------------------------------------------------------------------------------------
 
 func foto(v) -> Array:
-	return [v.ciclo.hora, v.ciclo.simulado, v.ciclo.dias, v.rotinas.fe, v.rotinas.relogio, v.deus.alinhamento, v.lume, v.brasa, v.construcao.obras.size(),
+	return [v.ciclo.hora, v.ciclo.simulado, v.ciclo.dias, v.rotinas.fe, v.rotinas.relogio, v.deus.alinhamento, v.construcao.obras.size(),
 		v.lenha.pilhas.size(), v.rotinas.reservas.values(), v.rotinas.moradores.map(func(m): return [m.corpo.position, m.estado, m.cansaco if "cansaco" in m else 0, v.familias.idade(m)]),
 		v.tutu.corpo.position, v.essencia.v.deus.dados()]
 
@@ -109,12 +109,15 @@ func parado() -> void:
 	conferir(v.esperando and v.segurado == v.semente.no and is_instance_valid(v.semente.no), "A semente continua na mão")
 	conferir(v.ritmo == 1 and not v.livro.aberto() and not v.construcao.catalogo.aberto() and v.construcao.tipo == "", "Nenhum atalho da vila vale antes de plantar")
 	conferir(not v.get_node("BarraPrincipal").visible and not v.relogio.visible and v.construcao.aviso.visible, "Barra e relógio escondidos, com o recado do que fazer")
-	conferir(tr("OBJ_PLANTAR") in v.objetivos(), "O Lume pede pra plantar")
+	jogo.atualizar_hud()
+	conferir(jogo.meta.visible and jogo.meta.text == tr("OBJ_PLANTAR"), "No canto, só a dica de plantar")
 	jogo.salvar()
 	for i in 2000:
 		jogo._physics_process(DT)
 	conferir(not FileAccess.file_exists(jogo.caminho) and not jogo.salvar_espaco(1) and not jogo.progresso_sem_salvar(), "Nada é gravado antes de plantar")
 	v.semente.plantar(Praca.REGIAO.centro)
+	jogo.atualizar_hud()
+	conferir(not jogo.meta.visible, "Plantou, a dica some")
 	conferir(not v.esperando and FileAccess.file_exists(jogo.caminho) and not Arquivo.ler(jogo.caminho).is_empty(), "Plantou, gravou na hora")
 	conferir(v.get_node("BarraPrincipal").visible and v.relogio.visible and v.segurado == null, "A barra e o relógio voltam, e a mão fica livre")
 	conferir(v._physics_process(0.1) == null and v.paisagem.material_chao.get_shader_parameter("aureola").w == 0.0 and v.paisagem.material_grama.get_shader_parameter("previa").z == 0.0, "A auréola e a prévia somem")

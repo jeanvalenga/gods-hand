@@ -1,7 +1,7 @@
 extends SceneTree
 
 # godot --headless --fixed-fps 60 --path . --script res://tests/fe_test.gd
-# Equilíbrio da fé (ideias/26): parada, reza por tamanho de vila, limite guardado, save antigo e missão.
+# Equilíbrio da fé (ideias/26): parada, reza por tamanho de vila, limite guardado e save antigo.
 const Pronta = preload("res://vila_pronta.gd")
 var falhas := 0
 
@@ -86,14 +86,12 @@ func executar() -> void:
 	r.fe = 599.9
 	r.juntar_fe(1.0, r.limite_de_fe())
 	conferir(r.fe == 600.0, "A reza para no limite")
-	# Save antigo: não perde e não junta; missão entra por cima.
+	# Save antigo: não perde e não junta.
 	v.deus.carregar({fe = 5000.0, alinhamento = 0})
 	r.juntar_fe(1.0, r.limite_de_fe())
 	r.atualizar(1.0)
 	conferir(r.fe == 5000.0, "Save com 5 mil fica com 5 mil")
-	r.fe = 600.0
-	v.missao(v.BRASA[v.brasa])
-	conferir(r.fe == 610.0, "Missão entra inteira mesmo no limite")
+	r.fe = 610.0
 	# Demolir baixa o limite sem tirar fé.
 	v.construcao.prontos.erase(santuario)
 	conferir(r.limite_de_fe() == 500.0 and r.fe == 610.0, "Sem o santuário o limite cai e a fé fica")

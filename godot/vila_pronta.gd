@@ -45,13 +45,12 @@ static func erguer(v: Node3D) -> void:
 	v.armazens.saldo(armazem(v), "pedra").quantidade = PEDRA
 	v.armazens.exibir(armazem(v))
 	v.celeiros.restaurar(celeiro(v), {comida = COMIDA})
-	# Vila de pé não está no primeiro dia: a árvore já pode pedir, e o Lume já viu a casa, o armazém e o celeiro.
+	# Vila de pé não está no primeiro dia: a árvore já pode pedir.
 	var adianta: float = maxf(0.0, v.desejos.DIA - v.ciclo.simulado)
 	v.ciclo.simulado += adianta
 	for m in v.rotinas.moradores:
 		m.nasceu += adianta
 		m.sono_em += adianta
-	v.lume = v.LUME.find("Madeira")
 	var casas: Array = v.construcao.casas_em_ordem()
 	for i in mini(casas.size(), v.rotinas.moradores.size()):
 		v.rotinas.dar_casa(v.rotinas.moradores[i], casas[i])

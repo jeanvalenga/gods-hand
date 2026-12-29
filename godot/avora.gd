@@ -77,17 +77,6 @@ var distancia: float
 var giro: float
 var inclinacao: float
 
-# O que o Lume pede. A casa, o armazém e o celeiro vêm antes de tudo.
-const LUME = ["Casa","Armazém","Celeiro","Madeira","Carinho","Chuva","Ajudar","Santuário","Vila"]
-const BRASA = ["Mar","Tapa","Pedra","Fogo","Totem","Arremessar"]
-const OBJETIVOS = {
-	"Madeira":"OBJ_MADEIRA", "Casa":"OBJ_CASA", "Carinho":"OBJ_CARINHO",
-	"Chuva":"OBJ_CHUVA", "Ajudar":"OBJ_AJUDAR",
-	"Santuário":"OBJ_SANTUARIO", "Vila":"OBJ_VILA",
-	"Mar":"OBJ_MAR", "Tapa":"OBJ_TAPA", "Pedra":"OBJ_PEDRA",
-	"Fogo":"OBJ_FOGO", "Totem":"OBJ_TOTEM",
-	"Arremessar":"OBJ_ARREMESSAR", "Armazém":"OBJ_ARMAZEM", "Celeiro":"OBJ_CELEIRO"
-}
 var som := preload("res://som.gd").new()
 var chacoalho := preload("res://chacoalho.gd").new()
 # M4: a árvore arrancada fica na mão sem segurar o botão. Segurar o clique de novo planta,
@@ -143,41 +132,10 @@ var vista_no_clique := Transform3D()
 var apertou_em := -1.0
 var iluminado: Node3D
 var brilho := StandardMaterial3D.new()
-var lume := 0
-var brasa := 0
-var entregas := 0
 
-func objetivos() -> String:
-	if esperando:
-		return tr("OBJ_LUME") % tr("OBJ_PLANTAR")
-	var lista := LUME
-	var bom: String = tr(OBJETIVOS[lista[lume]] if lume < lista.size() else "OBJ_CONCLUIDO")
-	if lume < lista.size() and lista[lume] == "Madeira":
-		bom += "  %d/5" % entregas
-	var mau: String = tr(OBJETIVOS[BRASA[brasa]] if brasa < BRASA.size() else "OBJ_CONCLUIDO")
-	return tr("OBJ_LUME") % bom + "\n" + tr("OBJ_BRASA") % mau
-
-func missao(acao: String) -> void:
-	var lista := LUME
-	if lume < lista.size() and lista[lume] == acao:
-		if acao == "Madeira":
-			entregas += 1
-			if entregas < 5:
-				return
-		lume += 1
-		# Armazém e celeiro são o começo da vila, não um gesto de bondade: pagam a fé, sem mexer no alinhamento.
-		if acao not in ["Armazém", "Celeiro"]:
-			deus.agir("missao_lume")
-	elif brasa < BRASA.size() and BRASA[brasa] == acao:
-		brasa += 1
-		deus.agir("missao_brasa")
-	else:
-		return
-	rotinas.fe += 10
-	som.tocar("vitoria")
-	# Quem já ergueu o próximo pedido fora de ordem não precisa erguer outro.
-	if lume < lista.size() and lista[lume] in ["Casa", "Armazém", "Celeiro"] and lista[lume] in construcao.prontos.values():
-		missao(lista[lume])
+# A única dica escrita no canto: onde plantar a semente. O que dá pra fazer depois está nos marcos do Livro (essencia.gd).
+func dica_do_comeco() -> String:
+	return tr("OBJ_PLANTAR") if esperando else ""
 
 func _ready() -> void:
 	preload("res://copas.gd").refazer_todas()
@@ -1194,6 +1152,9 @@ func plantar_se_segurou() -> void:
 	na_mao = false
 	apertou_em = -1
 	pousar(objeto, chao, Vector3.ZERO)
+	# Solta num armazém ela vira madeira; na boca do Tutu, some. Só a que ficou de pé conta.
+	if objeto in rotinas.reservas and mata.plantada(objeto):
+		essencia.plantou(objeto)
 
 func destino(chao: Variant) -> Vector3:
 	# Clicar na copa sem arrastar deve manter a base da árvore onde estava.
@@ -1488,7 +1449,7 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 		lenha.soltar(objeto, solo)
 		return
 	var fonte: bool = objeto in rotinas.reservas
-	# O que o Tutu joga por conta própria não é ato do jogador: nem alinhamento nem missão (Jean, 25 dez).
+	# O que o Tutu joga por conta própria não é ato do jogador: nem alinhamento nem medo (Jean, 25 dez).
 	var do_tutu: bool = objeto.has_meta("do_tutu")
 	objeto.remove_meta("do_tutu")
 	# A árvore do corpo rígido já fez o baque nas pancadas; parar não faz barulho.
@@ -1514,7 +1475,6 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			if not do_tutu:
 				deus.agir(ato)
 				animo.assustar(ato)
-				missao("Mar")
 		return
 	var pedra := objeto.scene_file_path.ends_with("/pedra.glb")
 	# Item 8 (Jean 21 dez): árvore ou pedra solta (ou parada pela física) em cima de prédio pronto não
@@ -1544,7 +1504,6 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 			lenha.empilhar(solo,lenha.entregar(lenha.rendimento(objeto),armazem,"pedra"),"pedra")
 		else:
 			lenha.empilhar(solo,lenha.entregar(lenha.rendimento(objeto),armazem))
-			missao("Madeira")
 		remover_arvore(objeto)
 		return
 	var lancado := not Vector2(impacto.x,impacto.z).is_zero_approx()
@@ -1603,7 +1562,6 @@ func impacto_de_pedra(m, vel: Vector3, peso: float) -> String:
 func pedrada(m, impacto: Vector3) -> void:
 	deus.agir("pedrada_crianca" if m.crianca else "pedrada")
 	animo.assustar("pedrada_crianca" if m.crianca else "pedrada", m.corpo.position)
-	missao("Pedra")
 	rotinas.derrubar(m, Vector3(impacto.x, minf(impacto.y, -rotinas.QUEDA_MINIMA), impacto.z))
 
 # Item 19 (Jean 21 dez): a física bate só na construção pronta de verdade (paredes e telhado, girada

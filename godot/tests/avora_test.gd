@@ -1467,9 +1467,10 @@ func testar_revisao() -> bool:
 		tem.madeira += r.reservas[arvores[i]]
 		v.pousar(arvores[i],deposito,Vector3.ZERO)
 	var ok: bool = mudo and v.som.sons.has("girar") and aceso and parte.material_overlay == null
-	ok = ok and Pronta.estoque(r.vila) == tem and r.fe == 20 and v.objetivos().contains("4/5")
+	ok = ok and Pronta.estoque(r.vila) == tem and r.fe == 20 and v.dica_do_comeco() == ""
 	v.pousar(arvores[4],deposito,Vector3.ZERO)
-	ok = ok and r.fe == 30 and v.LUME[v.lume] == "Carinho" and v.deus.alinhamento == 160
+	# Entregar madeira não rende fé nem mexe no alinhamento.
+	ok = ok and r.fe == 20 and v.deus.alinhamento == 0 and v.cidade.plantadas == 0
 	var terra = v.solo_em(Vector3(40,0,75))
 	v.pousar(arvores[5],terra,Vector3(20,-16,0))
 	ok = ok and absf(arvores[5].rotation.z) > 1
@@ -1480,12 +1481,13 @@ func testar_revisao() -> bool:
 	v.voos[pessoa] = Vector3(20,-15,0)
 	v.atualizar_voos(0.1)
 	ok = ok and pessoa.get_node("AnimationPlayer").current_animation == "Man_Death"
-	ok = ok and r.moradores.size() == 15 and v.brasa == 1 and r.fe == 40 and v.deus.alinhamento == 160 - 80 - 60
+	ok = ok and r.moradores.size() == 15 and r.fe == 20 and v.deus.alinhamento == -80
 	v.tutu.ensinar(false)
+	ok = ok and "tutu" not in v.essencia.cumpridos()
 	var m = r.moradores[0]
 	# Item 27: a pedrada vem da colisão no voo; aqui, uma forte direto.
 	v.impacto_de_pedra(m, Vector3(15,-20,0), 0.6)
-	ok = ok and m.estado == "caido" and v.brasa == 3 and r.fe == 60
+	ok = ok and m.estado == "caido" and r.fe == 20
 	m.corpo.position = v.tutu.corpo.position
 	m.estado = "livre"
 	v.tutu.escolher_vitima()
@@ -1504,26 +1506,23 @@ func testar_revisao() -> bool:
 	v = jogo.vila
 	ok = ok and v.rotinas.moradores[0].corpo.get_meta("variante") == variante
 	ok = ok and v.rotinas.moradores.size() == 15 and v.rotinas.moradores[0].oficio == "lenhador"
-	# O carinho também cumpriu o pedido do Lume.
-	ok = ok and v.LUME[v.lume] == "Chuva" and v.brasa == 3 and v.rotinas.fe == 70
-	for evento in ["Chuva","Ajudar","Santuário","Vila","Fogo","Totem","Arremessar"]:
-		v.missao(evento)
-	v.missao("Vila")
-	ok = ok and v.lume == v.LUME.size() and v.brasa == 6 and v.rotinas.fe == 140
+	# O carinho depois do arremesso dele cumpriu o marco do Livro, e nada pagou fé.
+	ok = ok and "tutu" in v.essencia.cumpridos() and v.rotinas.fe == 20
 	# Faltando um campo, não abre.
 	var torto = jogo.Arquivo.ler(caminho)
-	torto.erase("missoes")
+	torto.erase("fontes")
 	ok = ok and jogo.Arquivo.gravar(caminho, torto) and jogo.Arquivo.ler(caminho).is_empty()
 	jogo.free()
 	DirAccess.remove_absolute(caminho)
-	print("Depósito, mar, missões, impacto, arremesso do Tutu e recarga ",ok)
+	print("Depósito, mar, marcos, impacto, arremesso do Tutu e recarga ",ok)
 	return ok
 
 func testar_hud(jogo) -> bool:
 	var v = jogo.vila
 	var c = v.construcao
 	var original := root.size
-	var ok: bool = jogo.meta.visible and not jogo.erro.visible
+	# Só a dica de plantar a semente aparece no canto (semente_test); com a vila fundada, nada.
+	var ok: bool = not jogo.meta.visible and not jogo.erro.visible
 	c.selecionar("Casa")
 	# U2: pior caso de cada caixa (números grandes, Tutu dizendo o que faz, aviso longo).
 	Pronta.guardar(v, 999, 999)
@@ -3127,7 +3126,7 @@ func testar_arvore_na_mao(vila) -> bool:
 	return ok
 
 # M5 · Pedra fica na mão: o clique solta com a velocidade da mão, chacoalhar sem clique solta,
-# e a pedrada num aldeão derruba (queda da B5) e conta a missão.
+# e a pedrada num aldeão derruba (queda da B5).
 func testar_pedra_na_mao(vila) -> bool:
 	var r = vila.rotinas
 	var pedras: Array = r.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb") and n != vila.tutu.carga)
@@ -3161,15 +3160,12 @@ func testar_pedra_na_mao(vila) -> bool:
 	agitar(vila, [220, -220, 220, -220, 220], 0.12)
 	resultados.chacoalhar = vila.segurado == null and not vila.na_mao
 	await assentar(vila, pedra)
-	# Em movimento: arremessada, acerta o aldeão, que cai, e a missão conta.
+	# Em movimento: arremessada, acerta o aldeão, que cai.
 	var m = r.moradores[0]
 	m.esperar()
 	var alvo = vila.solo_em(inicio + Vector3(0, 0, 8))
 	m.corpo.position = alvo
 	pedra.position = inicio
-	# A missão de acertar um aldeão é a terceira da Brasa.
-	vila.brasa = vila.BRASA.find("Pedra")
-	var brasa: int = vila.brasa
 	pegar_arvore(vila, pedra)
 	vila.amostrar(alvo - Vector3(0, 0, 3))
 	vila.tempo += 0.1
@@ -3186,13 +3182,13 @@ func testar_pedra_na_mao(vila) -> bool:
 	resultados.colisao = vila.voos.get(pedra, Vector3.ZERO).z < 0
 	vila.voos.erase(pedra)
 	vila.arvores.esquecer(pedra)
-	# Item 27: cai se a força (peso × velocidade) passa do limite; senão cambaleia e a missão não conta.
+	# Item 27: cai se a força (peso × velocidade) passa do limite; senão cambaleia.
 	# A força conta só a velocidade em direção a ele (aqui, de frente, o z do arremesso).
 	var forca: float = vila.mao.peso_da_pedra(pedra, vila.caixas[pedra]) * absf(impulso.z)
 	if forca >= vila.FORCA_QUEDA:
-		resultados.acertou = impulso.z > 13 and m.estado == "caido" and vila.brasa == brasa + 1 and absf(m.corpo.rotation.y) < 0.2
+		resultados.acertou = impulso.z > 13 and m.estado == "caido" and absf(m.corpo.rotation.y) < 0.2
 	else:
-		resultados.acertou = impulso.z > 13 and m.cambaleio > 0 and m.estado != "caido" and vila.brasa == brasa
+		resultados.acertou = impulso.z > 13 and m.cambaleio > 0 and m.estado != "caido"
 	m.esperar()
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Pedra na mão ", resultados, " ", ok)

@@ -13,17 +13,15 @@ var marcos := {}
 # por cento) e mostrado em por cento. É do deus: passa de uma ilha pra outra. Só muda por agir(), desfazer() e ignorar().
 const TETO := 10000
 # Quanto cada ato vale na primeira vez, em centésimos de por cento. PROVISÓRIO: ponto de partida do GPTÉCO; fogo,
-# pedrada, chuva, tapa, arremesso e missões ajustados na simulação de tests/alinhamento_test.gd; totem em -3% (Jean e GPTÉCO, 25 dez). A missão do mal vale
-# menos porque o ato pesado já conta junto.
+# pedrada, chuva, tapa e arremesso ajustados na simulação de tests/alinhamento_test.gd; totem em -3% (Jean e GPTÉCO, 25 dez).
 const ATOS := {
-	"casa": 30, "colheita": 20, "santuario": 200, "chuva": 30, "carinho": 15, "missao_lume": 160,
+	"casa": 30, "colheita": 20, "santuario": 200, "chuva": 30, "carinho": 15,
 	"totem": -300, "tapa": -20, "fogo": -30, "arremesso": -40, "arremesso_crianca": -150,
-	"pedrada": -40, "pedrada_crianca": -120, "mar": -80, "mar_crianca": -150, "missao_brasa": -60,
+	"pedrada": -40, "pedrada_crianca": -120, "mar": -80, "mar_crianca": -150,
 }
 # Repetir o mesmo ato rende cada vez menos; cada repetição é esquecida em DESCANSO segundos de simulação.
 const CANSACO := 0.25
 const DESCANSO := 180.0
-const SEM_CANSACO := ["missao_lume", "missao_brasa"]
 # Jogar gente no mar e machucar criança (Jean, 25 dez), chover e fazer carinho (Jean, 26 dez: dava pra encher a bondade
 # só repetindo): atos da mesma TRAVA dividem um contador só. O efeito no trigo, no fogo e no Tutu não muda. Cada vez em
 # sequência vale TRAVA_QUEDA da anterior, até não mudar mais nada, e só volta a valer inteiro depois de TRAVA_VOLTA
@@ -56,8 +54,7 @@ func agir(ato: String) -> int:
 		travas[TRAVA[ato]] = {vezes = mini(vezes + 1, 100), resta = TRAVA_VOLTA}
 		return mudar(roundi(ATOS[ato] * pow(TRAVA_QUEDA, vezes)))
 	var n: float = repetidos.get(ato, 0.0)
-	if ato not in SEM_CANSACO:
-		repetidos[ato] = n + 1.0
+	repetidos[ato] = n + 1.0
 	return mudar(roundi(ATOS[ato] / (1.0 + CANSACO * n)))
 
 # Ato que chega aos pedaços: `parte` do valor e do cansaço de uma vez inteira. A fração de ponto fica pra próxima.

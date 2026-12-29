@@ -39,7 +39,6 @@ func _init(vila: Node3D) -> void:
 func erguer() -> void:
 	# O relógio já andou: ninguém nasceu antes do começo, e a árvore já pede.
 	v.ciclo.simulado += 12000.0
-	v.lume = v.LUME.find("Vila")
 	ruas()
 	for tipo in ["Poço", "Mural"]:
 		perto_da_praca(tipo)

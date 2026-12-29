@@ -217,7 +217,9 @@ func montar_marcos(coluna: Control) -> void:
 	for m in Essencia.MARCOS:
 		var l := linha(coluna)
 		l.name = "Marco_" + m
-		l.custom_minimum_size.y = 34
+		l.custom_minimum_size.y = 30
+		l.mouse_filter = Control.MOUSE_FILTER_STOP
+		l.tooltip_text = vila.essencia.dica(m)
 		var marca := desenho(Vector2(24, 24), desenhar_marca.bind(m))
 		l.add_child(marca)
 		var nome := texto(vila.essencia.nome(m), "TextoPagina", true)
@@ -340,6 +342,7 @@ func conferir() -> void:
 	saldo.text = str(vila.deus.essencia)
 	for m in linhas:
 		var fez: bool = m in e.cumpridos()
+		linhas[m].nome.text = e.no_livro(m)
 		linhas[m].nome.theme_type_variation = "TextoPagina" if fez else "TextoPaginaClaro"
 		linhas[m].valor.theme_type_variation = linhas[m].nome.theme_type_variation
 		linhas[m].marca.queue_redraw()

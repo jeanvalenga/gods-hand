@@ -159,10 +159,8 @@ func ensinar(carinho: bool) -> void:
 	var aprendizado := 0.06
 	if recente > 0:
 		aprendizado = -0.3 if arremessou else 0.3
-		if carinho:
-			vila.missao("Arremessar" if arremessou else "Ajudar")
+		vila.essencia.acontecer("tutu")
 	bondade = clampf(bondade + sinal * aprendizado, -1, 1)
-	vila.missao("Carinho" if carinho else "Tapa")
 	recente = 0
 	vila.som.tocar("carinho" if carinho else "tapa")
 	reagir(carinho)
@@ -274,7 +272,6 @@ func levar_madeira(p: Vector2) -> void:
 	carga = null
 	sem_buscar = PAUSA_DEPOIS_DE_AJUDAR
 	vila.som.tocar("entrega")
-	vila.missao("Madeira")
 	pesar_ato(true)
 	arremessou = false
 	recente = 14

@@ -7,29 +7,11 @@ MENU_PRINCIPAL_CONFIRMA,Ir ao menu
 DICA_GIRAR_ESQUERDA,Girar à esquerda
 DICA_CANCELAR,Cancelar (Esc)
 DICA_GIRAR_DIREITA,Girar à direita
-OBJ_MADEIRA,Leve 5 árvores ao depósito
-OBJ_CASA,Construa uma casa
 OBJ_PLANTAR,Plante a semente dentro da auréola
 SEMENTE_PLANTE,"Clique pra plantar a Árvore dos Desejos: a vila nasce aqui"
 SEMENTE_FORA,A praça precisa caber inteira na auréola verde
 SEMENTE_CHAO,O chão aqui não serve pra praça
 SEM_NADA_PRA_SALVAR,Plante a semente antes de salvar
-OBJ_ARMAZEM,Construa um armazém
-OBJ_CELEIRO,Construa um celeiro
-OBJ_CARINHO,Faça carinho no Tutu
-OBJ_CHUVA,Faça chover
-OBJ_AJUDAR,Faça carinho após Tutu entregar madeira
-OBJ_SANTUARIO,Construa um santuário
-OBJ_VILA,Chegue a 25 aldeões
-OBJ_MAR,Jogue um aldeão no mar
-OBJ_TAPA,Dê um tapa no Tutu
-OBJ_PEDRA,Acerte um aldeão com uma pedra
-OBJ_FOGO,Arremesse uma bola de fogo
-OBJ_TOTEM,Construa um totem
-OBJ_ARREMESSAR,Faça carinho após Tutu arremessar um aldeão
-OBJ_CONCLUIDO,Concluído
-OBJ_LUME,Lume • %s
-OBJ_BRASA,Brasa • %s
 Casa,Casa
 Templo,Templo
 Santuário,Santuário
@@ -409,13 +391,26 @@ ESSENCIA_GANHOU,%s  •  +%d de Essência
 ESSENCIA_VARIOS,A ilha já cumpriu %d marcos  •  +%d de Essência
 ESSENCIA_JA_DA_VARIOS,Já dá pra aprender %d coisas novas no Livro da Criação (L)
 ESSENCIA_JA_DA,Já dá pra aprender %s no Livro da Criação (L)
-MARCO_PREDIO,Primeiro prédio erguido
-MARCO_CAMPO,Primeiro campo de trigo
-MARCO_COLHEITA,Primeira colheita no celeiro
-MARCO_MILAGRE,Primeiro milagre
-MARCO_CASAS,Camas pra %d moradores
-MARCO_GENTE,%d moradores
+MARCO_BASE,"Casa, armazém e celeiro de pé"
+MARCO_ARVORES,Plantar %d árvores com a mão
+MARCO_CAMPO,Fazer um campo de trigo
+MARCO_COLHEITA,Guardar a primeira colheita no celeiro
+MARCO_MILAGRE,"Lançar um milagre, chuva ou fogo"
+MARCO_TUTU,Ensinar o Tutu assim que ele fizer algo
+MARCO_LADO,Construir um santuário ou um totem
+MARCO_GENTE,Chegar a %d moradores
+MARCO_CASAS,Ter camas pra %d moradores
 MARCO_CIDADE,"Virar Cidade: %d moradores, %d%% com casa"
+MARCO_DICA_BASE,"Construa os três: uma casa, um armazém e um celeiro."
+MARCO_DICA_ARVORES,"Pegue uma árvore com um clique, leve pra outro lugar e segure o clique parado: ela planta."
+MARCO_DICA_CAMPO,"Abra Construir, risque um campo e espere ele ficar pronto."
+MARCO_DICA_COLHEITA,"Deixe um agricultor levar o trigo pro celeiro, ou colha e entregue você com a mão."
+MARCO_DICA_MILAGRE,"Escolha Chuva ou Fogo e lance na ilha. Custa fé."
+MARCO_DICA_TUTU,"Clique no Tutu e dê um carinho ou um tapa logo depois de ele trazer madeira ou jogar alguém."
+MARCO_DICA_LADO,"Qualquer um dos dois vale. O santuário é do lado bondoso, e o totem, do cruel."
+MARCO_DICA_GENTE,"Tenha reprodutores em casal e comida no celeiro: a vila cresce com os filhos deles."
+MARCO_DICA_CASAS,"Construa ou melhore casas até somar essas camas."
+MARCO_DICA_CIDADE,"Junte essa gente e dê casa pra quase todos."
 LIVRO_TITULO,Livro da Criação
 LIVRO_ESSENCIA,Essência Divina
 LIVRO_MARCOS_TEXTO,Vem dos marcos da ilha. Cada um paga uma vez só.

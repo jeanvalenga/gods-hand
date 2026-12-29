@@ -3106,7 +3106,6 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 				obra.alinhou = vila.deus.agir(ficha_de(n).ato)
 				if obra.tipo == "Totem":
 					vila.animo.ergueu_totem(obra.alvo)
-				vila.missao(obra.tipo)
 		else:
 			obra.erase("sobre_terra")
 			preload("res://cenario_lotes.gd").unir_estrada(n.get_child(0), material_do_piso(obra.piso))

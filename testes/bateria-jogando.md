@@ -232,7 +232,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | MAO-05 | (61) Pedras e árvores em vários lugares → param sem pular, som de baque certo; pedra em lote de obra sai de cima | OK 21/12 | |
 | MAO-06 | (62) Árvore, pedra e aldeão sem segurar o clique; 2º clique solta parado ou lança mexendo; Esc solta, outro Esc pausa; Alt+Tab não estraga; chacoalhar molde some com poeira sem gastar | OK 21/12 | |
 | MAO-07 | (63) Soltar árvore → base toca o chão antes de tombar; segurar 2º clique ~0,3 s planta na grama; na rua só cai | OK 21/12 | |
-| MAO-08 | (64) Cliques curto e demorado com aldeão, pedra, árvore; chacoalhar molde, levantar tronco caído e plantar (só árvore); pedra em aldeão conta na missão | OK 21/12 | |
+| MAO-08 | (64) Cliques curto e demorado com aldeão, pedra, árvore; chacoalhar molde, levantar tronco caído e plantar (só árvore); pedra em aldeão derruba | OK 21/12 | |
 | MAO-09 | (65) Arrastar o chão pra frente, trás e lado, com câmera girada → dedos firmam, pulso faz força, mão relaxa ao soltar | OK 21/12 | |
 | MAO-10 | (66) Árvore ou bola de fogo na mão, Alt+Tab, soltar fora e voltar (também em outra tela) → partida e mão continuam; Esc cancela e depois pausa | OK 21/12 | |
 | MAO-11 | (67) Pedra na mão mesmo segurando o clique; 2º clique parado solta, mexendo arremessa; acertar aldeão derruba e conta; chacoalhar sem clicar solta | OK 21/12 | |
@@ -360,7 +360,7 @@ Cada um foi reproduzido antes de corrigir.
 | LIM-03 | Demolir um pedaço do meio de uma estrada em obra ou em troca pra ladrilho → o que estava pronto continua pronto dos dois lados, e não volta mais pedra do que entrou | Auto OK 27/12 (limpeza_test) | |
 | LIM-04 | Mouse por dentro de uma quina fechada da rua, com a casa na mão → o molde não pula longe; perto da fileira gruda como sempre | Auto OK 27/12 (limpeza_test) | |
 | LIM-05 | Demolir uma rua com o Tutu em cima, do lado do templo, e ele sair → ninguém passa por dentro do templo; demolindo o templo também, não sobra parede invisível | Auto OK 27/12 (limpeza_test) | |
-| LIM-06 | Guardar a comida do começo, demolir o único celeiro, fazer outro e deixar levarem → a missão da primeira colheita não paga; só paga com trigo colhido | Auto OK 27/12 (limpeza_test) | |
+| LIM-06 | Guardar a comida do começo, demolir o único celeiro, fazer outro e deixar levarem → o marco da primeira colheita não paga; só paga com trigo colhido | Auto OK 27/12 (limpeza_test) | |
 | LIM-07 | Todos os casais com filho, uma casa vazia e uma criança na praça → um dos pais muda pra casa vazia com ela; ninguém fica trocando de casa toda hora | Auto OK 27/12 (limpeza_test) | |
 | LIM-08 | Vila cheia, crianças sem adulto numa casa e outra na rua → nenhuma casa passa das camas dela | Auto OK 27/12 (limpeza_test) | |
 | LIM-09 | Celeiros cheios e um idoso com trigo em casa → abriu espaço, ele leva; se morrer antes, o trigo fica no chão e alguém guarda | Auto OK 27/12 (limpeza_test) | |
@@ -374,7 +374,7 @@ Cada um foi reproduzido antes de corrigir.
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | CUR-01 | No mundo, com a mão no chão, arrastando o mapa, segurando algo e construindo → só a mão aparece, sem setinha | Auto OK 27/12 (ponteiro_test) | Conferir se a mão acompanha bem no notebook |
-| CUR-02 | Tela de título, menu, Livro, botões de baixo (Construir, Demolir, Chuva, Fogo), painel da cidade, missões e dicas → mãozinha dourada no lugar da setinha; a ponta do dedo é onde clica | Auto OK 27/12 (ponteiro_test) | Conferir o tamanho e se combina com o jogo |
+| CUR-02 | Tela de título, menu, Livro, botões de baixo (Construir, Demolir, Chuva, Fogo), painel da cidade e dicas → mãozinha dourada no lugar da setinha; a ponta do dedo é onde clica | Auto OK 27/12 (ponteiro_test) | Conferir o tamanho e se combina com o jogo |
 | CUR-03 | Mouse no céu ou no mar longe → a mão some e a mãozinha dourada aparece | Auto OK 27/12 (ponteiro_test) | |
 | CUR-04 | Câmera baixa, mouse na parede de uma casa → se a mão ficar atrás dela, a mãozinha dourada aparece; o mesmo com a mão atrás do Tutu | Auto OK 27/12 (ponteiro_test) | |
 | CUR-05 | Alt-tab, sair da janela e voltar, começo da ilha com a semente → sempre tem mão ou cursor na tela | Não conferido | Foco e janela: Auto OK (ponteiro_test) |
@@ -432,8 +432,8 @@ Cada um foi reproduzido antes de corrigir.
 | MEN-01 | (84) Esc → Menu principal → Ir ao menu → tela inicial com ilha girando; Continuar volta à partida; Novo jogo pede confirmação | OK 21/12 | |
 | MEN-02 | (85) Tela inicial com save (sem save só via Zerar, apaga a partida) → janela enxuta, créditos no rodapé, Carregar e Opções voltam com Esc | OK 21/12 | |
 | MEN-03 | (86) Abertura → câmera dá volta na ilha com gente na praça; Continuar volta pra onde parou; painel legível | OK 21/12 | |
-| MEN-04 | (87) Save bem antigo → estoques, aldeões, casas, obras, fé, alinhamento, Tutu e missões iguais; jogar, salvar, fechar e abrir | OK 21/12 | |
-| MEN-05 | (88) HUD em janela pequena e tela cheia → topo: cidade, fé/alinhamento, Menu e missões; embaixo no centro a barra principal, aviso acima dela, cartão do Tutu à direita só quando ele está fazendo algo; nada cortado; Menu abre a pausa | Não conferido | 3C.1 mudou a parte de baixo (OK 21/12 antes). Auto OK 22/12 (avora_test) |
+| MEN-04 | (87) Save bem antigo → estoques, aldeões, casas, obras, fé, alinhamento e Tutu iguais; jogar, salvar, fechar e abrir | OK 21/12 | |
+| MEN-05 | (88) HUD em janela pequena e tela cheia → topo: cidade, fé/alinhamento e Menu; embaixo no centro a barra principal, aviso acima dela, cartão do Tutu à direita só quando ele está fazendo algo; nada cortado; Menu abre a pausa | Não conferido | 3C.1 mudou a parte de baixo (OK 21/12 antes). Auto OK 22/12 (avora_test) |
 | MEN-06 | (89) Tela inicial, HUD, barra principal, menu de construções, milagres (cinza sem fé), menu do Tutu (Tapa vermelho), avisos, barra das obras → nada cortado, texto legível, estilo combina | Não conferido | 3C.1 (OK 21/12 antes) |
 | MEN-07 | (90) Mão vazia: Esc pausa e abre menu, Esc fecha; com algo na mão Esc só cancela; Opções: volume, tela cheia, resolução, FPS, inverter câmera → vale na hora e após fechar o jogo | OK 21/12 | Salvar por cima pedindo confirmação: coberto no salvar_test |
 
@@ -721,12 +721,12 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| ESS-01 | Partida nova, erguer o 1º prédio, o 1º campo e colher → Essência 5, 10 e 20 no alto, com recado e brilho | Auto OK 26/12 (essencia_test) | Sentir se dá pra notar |
+| ESS-01 | Partida nova, erguer casa, armazém e celeiro, o 1º campo e colher → Essência 5, 10 e 20 no alto, com recado e brilho | Auto OK 29/12 (essencia_test) | Sentir se dá pra notar |
 | ESS-02 | Demolir e refazer, ou cair pra 19 e voltar a 20 moradores → não paga de novo | Auto OK 26/12 (essencia_test) | |
 | ESS-03 | Clicar na Essência ou apertar L → Livro abre e o jogo pausa; Esc, L ou × fecha e volta na velocidade de antes | Auto OK 26/12 (essencia_test) | |
 | ESS-04 | Livro em janela pequena e tela cheia → texto legível, nada cortado, combina com o resto | Não conferido | Só imagem da nuvem |
 | ESS-05 | Com 40 de Essência → Aprender acende; aprendeu, some 40 e a Casa aparece em Construir, aba Vila | Auto OK 26/12 (essencia_test) | |
-| ESS-06 | Chegar aos 40 de Essência jogando normal → lá pelos 25 moradores (uns 24 min) | Não conferido | Simulação: 24,3 min. Dizer se demora |
+| ESS-06 | Chegar aos 40 de Essência jogando normal → hoje entre 4 e 9 min (era 19) | Não conferido | Preço da Casa em aberto com o Jean: a 60 volta aos 19 min |
 | ESS-07 | Erguer a Casa de Ofícios → só uma por cidade; perto das casas e do celeiro parece do mesmo jogo | Auto OK 26/12 (essencia_test); imagens da nuvem OK | Conferir na tela |
 | ESS-08 | Clicar na Casa → painel com todos os ofícios; + dá a um livre. Clicar na rua encostada nela puxa a estrada, sem abrir o painel | Auto OK 26/12 (essencia_test) | |
 | ESS-09 | Sem ninguém livre, + e depois "Tirar daqui" em outro ofício → um troca; quem leva carga entrega antes | Auto OK 26/12 (essencia_test) | |
@@ -743,6 +743,10 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ESS-21 | Casa de Ofícios com livre sobrando e o + do Reprodutor pedindo de outro ofício → o texto diz por que aquele livre não serve (já é par, luto, só parentes, na mão, com o Tutu, no ar) | Auto OK 28/12 (essencia_test) | |
 | ESS-22 | Automático, crescimento no Manual → nenhum reprodutor novo. No Automático → entram aos poucos, sempre em casal, param com pouca comida e voltam, também numa vila de 200 com um celeiro só | Auto OK 28/12 (automatico_test) | |
 | ESS-23 | Passar a mão no armazém com obra esperando material → uma linha diz quanto falta de madeira e de pedra; sem faltar nada, ela não aparece | Auto OK 28/12 (prioridade_test) | |
+| ESS-24 | Partida nova → no canto só a dica de plantar a semente; plantou, some, e nada de Lume nem Brasa na tela | Auto OK 29/12 (semente_test, avora_test) | |
+| ESS-25 | Livro (L), página da esquerda → 12 marcos que dizem o que fazer; passar o mouse mostra como, em uma linha | Auto OK 29/12 (essencia_test) | Conferir se dá pra ler |
+| ESS-26 | Pegar 5 árvores diferentes e plantar segurando o clique → o marco conta 1/5, 2/5... e paga 5; a mesma árvore de novo, ou jogada, não conta | Auto OK 29/12 (essencia_test) | |
+| ESS-27 | Carinho ou tapa no Tutu logo depois de ele trazer madeira ou jogar alguém → paga 5; à toa, não. Santuário ou totem → paga 10, um dos dois só | Auto OK 29/12 (essencia_test) | |
 
 ## Armazém nível 2 (28/12)
 
