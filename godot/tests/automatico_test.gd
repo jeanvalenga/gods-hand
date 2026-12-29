@@ -155,7 +155,7 @@ func estoque() -> void:
 	conferir(v.oficios.contar().pedreiro == 0, "Sem pedra na ilha nem Pedreira, nenhum mineiro")
 	obra(v, "Pedreira")
 	conferencias(v, 20)
-	conferir(v.oficios.contar().pedreiro == v.pedreiras.VAGAS, "Com ela, só as vagas dela")
+	conferir(v.oficios.contar().pedreiro > v.pedreiras.VAGAS and v.oficios.contar().pedreiro <= 2 * v.pedreiras.VAGAS, "Com ela, até dois por vaga (%d)" % v.oficios.contar().pedreiro)
 	await fim(v)
 
 # Obra parada por falta de material não chama construtor.
@@ -189,6 +189,14 @@ func sobra() -> void:
 	ocupado.carga = 0
 	conferencias(v, 2)
 	conferir(v.oficios.contar().lenhador == 1, "Sobra um")
+	# Agricultor sem campo que está levando material pra uma obra não é sobra.
+	var o := obra(v, "Casa")
+	dar_a(v, Oficios.AGRICULTOR, 10)
+	var levando = v.rotinas.moradores.filter(func(m): return m.oficio == Oficios.AGRICULTOR)[0]
+	levando.obra = o
+	conferencias(v, a.CONFIRMA_CAMPO + 10)
+	conferir(levando.oficio == Oficios.AGRICULTOR and v.oficios.contar().agricultor < 10, "Quem leva material pra obra fica até voltar (%d)" % v.oficios.contar().agricultor)
+	levando.obra = {}
 	await fim(v)
 
 func da_mao() -> void:
@@ -227,10 +235,10 @@ func fome() -> void:
 	for m in v.rotinas.moradores:
 		m.oficio_desde = v.familias.agora()
 	comida(v, 0.0)
-	v.campos.chamando = true
+	v.campos.faltam = 12
 	conferencias(v, 1)
 	conferir(v.oficios.contar().agricultor == a.POR_VEZ_NA_FOME, "Sem comida e com campo chamando, o reforço vem na hora (%d)" % v.oficios.contar().agricultor)
-	v.campos.chamando = false
+	v.campos.faltam = 0
 	var antes: int = v.oficios.contar().agricultor
 	conferencias(v, 1)
 	conferir(v.oficios.contar().agricultor == antes, "Com o trigo crescendo, não arranca ninguém do serviço")
@@ -300,7 +308,10 @@ func salvar() -> void:
 	var v = await vila(20)
 	v.oficios.automatico.crescer(true)
 	var m = dar_a(v, Oficios.LENHADOR, 3)[1]
+	# Salvar no mesmo instante: a conta do que falta arredonda pra cima neste relógio, e o save tem que abrir.
+	v.ciclo.simulado = 1024.016666666064
 	v.oficios.da_mao(m)
+	conferir(m.da_mao_ate - v.familias.agora() > 1200.0 and not gravar_e_ler(Arquivo.capturar(v)).is_empty(), "Escolheu e salvou na hora: o save abre")
 	v.ciclo.simulado += 200.0
 	var i: int = v.rotinas.moradores.find(m)
 	var d := gravar_e_ler(Arquivo.capturar(v))

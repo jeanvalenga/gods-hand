@@ -35,9 +35,6 @@ func executar() -> void:
 		montar(v, int(num("GENTE", 100)))
 	var a = v.oficios.automatico
 	var antigo: bool = a.has_method("mudar")
-	for par in OS.get_environment("AUTO").split(",", false):
-		a.get_script().set(par.get_slice("=", 0), str_to_var(par.get_slice("=", 1)))
-		assert(a.get_script().get(par.get_slice("=", 0)) == str_to_var(par.get_slice("=", 1)))
 	if antigo:
 		if salvo == "" or v.cidade.automatico.is_empty():
 			var m: Array = (OS.get_environment("METAS") if OS.get_environment("METAS") != "" else "50,10,10,5").split(",")

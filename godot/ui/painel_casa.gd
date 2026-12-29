@@ -47,7 +47,8 @@ func montar_automatico(pagina: Control) -> void:
 	pagina.add_child(linha)
 	for sim in [false, true]:
 		var qual := "AUTOMATICO" if sim else "MANUAL"
-		var b := botao(qual.capitalize(), vila.tr("CRESCIMENTO_" + qual), "CRESCIMENTO_DICA_" + qual, escolher_crescimento.bind(sim))
+		var chave := "CRESCIMENTO_" + qual
+		var b := botao(qual.capitalize(), vila.tr(chave), "CRESCIMENTO_DICA_" + qual, escolher_crescimento.bind(sim))
 		b.toggle_mode = true
 		b.theme_type_variation = "AbaCatalogo"
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
