@@ -592,6 +592,7 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 		c.parar_reforma(o)
 	v.vizinhanca.remover(predio, c.prontos[predio])
 	c.prontos.erase(predio)
+	v.cidade.influencia.mudou()
 	c.historico.erase(a.obra)
 	v.deus.desfazer(a.obra.get("alinhou", 0))
 	if ficha.permite_oracao:

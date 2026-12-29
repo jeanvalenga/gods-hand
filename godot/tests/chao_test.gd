@@ -12,6 +12,7 @@ func conferir(ok: bool, caso: String) -> void:
 	sucesso = sucesso and ok
 
 func _initialize() -> void:
+	preload("res://alcance.gd").livre = true # Aqui se constrói e se pega em qualquer canto da ilha.
 	preload("res://avora.gd").pronta = preload("res://vila_pronta.gd") # sete casas, armazém, celeiro, poço e mural de pé
 	testar.call_deferred()
 

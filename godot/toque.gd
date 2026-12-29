@@ -29,6 +29,8 @@ var chao := Vector3.ZERO
 var onde := Vector2.ZERO
 var desde := 0.0
 var colhe := false
+# Fora da área da mão (alcance.gd): dá pra abrir o botão de cima, não pra copiar nem colher.
+var longe := false
 # O brilho de quem está sendo copiado: um material só, porque só acende um prédio por vez, e a força dele (0 a 1).
 var ouro := StandardMaterial3D.new()
 var brilhando := []
@@ -63,6 +65,7 @@ func apertar(p: Vector3) -> bool:
 	var tipo: String = v.construcao.prontos[a[0]] if a[0] != null else a[1].tipo
 	unico = tipo if v.construcao.fichas[tipo].unico else ""
 	colhe = a[0] != null and v.construcao.prontos[a[0]] == v.campos.TIPO and v.colheita.maduro(p) != null
+	longe = not (v.alcance.tem(v.rotinas.plano(p)) if colhe else v.alcance.tem_o(a[0] if a[0] != null else a[1].modelo))
 	return true
 
 func largar() -> void:
@@ -71,7 +74,7 @@ func largar() -> void:
 
 # De 0 a 1, quanto falta pra copiar o que está debaixo da mão. É o que fecha os dedos dela.
 func aperto() -> float:
-	return clampf((v.tempo - desde - ESPERA) / (SEGURAR - ESPERA), 0.0, 1.0) if ativo and unico.is_empty() and not colhe else 0.0
+	return clampf((v.tempo - desde - ESPERA) / (SEGURAR - ESPERA), 0.0, 1.0) if ativo and unico.is_empty() and not colhe and not longe else 0.0
 
 # Segurou um prédio de um só: por que não copiou.
 func recado() -> String:
@@ -110,11 +113,18 @@ func conferir() -> void:
 	elif colhe:
 		if v.tempo - desde >= v.colheita.SEGURAR:
 			largar()
-			v.colheita.comecar()
+			if longe:
+				v.alcance.sinal()
+			else:
+				v.colheita.comecar()
 	elif v.tempo - desde >= SEGURAR:
 		copiar(achado)
 
 func copiar(a: Array) -> bool:
+	if not v.alcance.tem_o(a[0] if a[0] != null else a[1].modelo):
+		largar()
+		v.alcance.sinal()
+		return false
 	if not v.construcao.copiar_o_que(a, Vector2(chao.x, chao.z)):
 		return false
 	largar()

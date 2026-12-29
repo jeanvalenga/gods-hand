@@ -29,6 +29,8 @@ FALTA_MADEIRA,Madeira −%d
 FALTA_PEDRA,Pedra −%d
 EM_FALTA,Em falta
 LOCAL_INVALIDO,Local inválido
+ALCANCE_FORA,A mão não alcança aqui: construa pra esse lado
+ALCANCE_OBRA,Longe demais: a mão só constrói perto da vila
 MOTIVO_INCLINADO,Terreno muito inclinado
 MOTIVO_PREDIO,Muito perto de uma construção
 MOTIVO_CAMPO,Em cima de um campo

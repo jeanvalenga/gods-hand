@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 #include "chao_cor.gdshaderinc"
 #include "aureola.gdshaderinc"
+#include "influencia.gdshaderinc"
 
 // Um mesmo canteiro de tufos serve para a ilha inteira: a altura, a pintura e a máscara do lugar vêm de
 // texturas. Aplainar o chão ou construir só muda um pedaço da textura, sem refazer malha.
@@ -56,6 +57,7 @@ void vertex() {
 	vec3 chao = cor_da_grama(lugar, secura(pintada), grande, m.g);
 	vec3 folha = chao * mix(vec3(0.72), mix(vec3(1.5), vec3(0.75, 0.95, 0.80), moita), ponta) * mix(0.85, 1.2, INSTANCE_CUSTOM.y);
 	luz = aureola.w > 0.0 ? luz_da_aureola(lugar) * mix(0.55, 1.0, ponta) : vec3(0.0);
+	luz += area_liga > 0.0 ? luz_da_area(lugar) * mix(0.55, 1.0, ponta) : vec3(0.0);
 	tom = mix(folha, pow(max(COLOR.rgb, vec3(0.0)), vec3(1.4)), UV.x * colorido);
 }
 

@@ -215,7 +215,7 @@ func medir(objeto: Node3D, caixa: AABB) -> void:
 func folga_embaixo(vila: Node3D, alvo: Vector3, sem_chao := false) -> float:
 	if embaixo_da_mao.is_empty():
 		return 0.0
-	var so_chao: bool = vila.iluminado != null
+	var so_chao: bool = vila.alcance.tem_o(vila.iluminado)
 	var falta := 0.0
 	var perto := []
 	var centro := Vector2(alvo.x, alvo.z)
@@ -345,7 +345,7 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	var apontar: bool = vila.construcao.tipo != "" and not com_martelo
 	aponta = move_toward(aponta, 1.0 if apontar and not objeto else 0.0, dt * 6.0)
 	var livre: bool = not objeto and not apontar and not com_martelo and vila.ancora == null and vila.milagres.escolha == "" and gesto <= 0
-	var preparar: bool = livre and is_instance_valid(vila.iluminado) and not vila.pesada_demais(vila.iluminado)
+	var preparar: bool = livre and vila.alcance.tem_o(vila.iluminado) and not vila.pesada_demais(vila.iluminado)
 	var tempo: float = vila.tempo
 	var repouso := 0.12
 	var elevacao := minf(1.7,vila.distancia * 0.08)

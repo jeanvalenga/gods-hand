@@ -36,6 +36,12 @@ var socorro := -1
 var automatico := {}
 # Quanto do alinhamento veio de como esta cidade vive, em centésimos de por cento (deus.viver).
 var vida := 0.0
+# Até onde o deus desta cidade alcança (influencia.gd). Cada cidade tem a dela; sai da praça e dos prontos, então não se grava.
+var influencia := preload("res://influencia.gd").new()
+func area() -> RefCounted:
+	if influencia.suja:
+		influencia.refazer(self)
+	return influencia
 
 func _init(identificador := ID_DO_JOGADOR, de_quem := DONO_JOGADOR, nome_da_cidade := NOME_PADRAO) -> void:
 	id = identificador

@@ -116,6 +116,8 @@ var velhice = preload("res://velhice.gd").new(self)
 # Árvore dos Desejos: os pedidos da vila, na praça.
 var desejos = preload("res://desejos.gd").new(self)
 var semente = preload("res://semente.gd").new(self)
+# Até onde a mão vai: a área de influência da cidade, e a borda dela no chão.
+var alcance = preload("res://alcance.gd").new(self)
 # Simulação: felicidade e medo (ideia 29).
 var vizinhanca = preload("res://vizinhanca.gd").new()
 var carinhas = preload("res://carinhas.gd").new()
@@ -669,6 +671,7 @@ func calcar() -> void:
 func fundar(onde: Vector2, girada := Praca.GIRO) -> void:
 	esperando = false
 	cidade.praca = Praca.redonda(onde, Praca.RAIO_DA_NOVA, girada)
+	cidade.influencia.mudou()
 	construcao.praca = cidade.praca
 	altura_da_vila = cidade.praca.nivel()
 	relevo.aplainar_praca(cidade.praca, altura_da_vila)
@@ -962,7 +965,8 @@ func destacar(novo: Node3D) -> void:
 			if parte.material_overlay == brilho:
 				parte.material_overlay = null
 	iluminado = novo
-	if novo:
+	# Longe demais pra pegar: a dica aparece, o brilho não.
+	if novo and alcance.tem_o(novo):
 		if novo is MeshInstance3D:
 			novo.material_overlay = brilho
 		for parte in novo.find_children("*","MeshInstance3D"):
@@ -1023,6 +1027,10 @@ func mouse(event: InputEventMouse) -> void:
 			if tutu.clicar(chao, segurado):
 				segurado = null
 				return
+			# Longe demais a mão não pega: o clique passa pro que estiver ali, ou puxa o mapa.
+			var longe: bool = segurado != null and not alcance.tem_o(segurado)
+			if longe:
+				segurado = null
 			if pesada_demais(segurado):
 				segurado = null
 				som.tocar("cancelar")
@@ -1054,8 +1062,10 @@ func mouse(event: InputEventMouse) -> void:
 				amostrar(chao)
 			elif not oficios.clicar(chao) and not toque.apertar(chao) and not construcao.copiar(chao):
 				ancora = chao
+				alcance.tentou = cursor if longe else null
 		elif not event.pressed:
 			toque.soltar()
+			alcance.soltou()
 			ancora = null
 	else:
 		camera_pelo_mouse(event)
@@ -1112,7 +1122,9 @@ func soltar_molde() -> void:
 	add_child(poeira)
 
 func largar(chao: Vector3) -> void:
+	# O arremesso sai do gesto do mouse, que pode passar da borda; o lugar de soltar, da mão, que para nela.
 	amostrar(chao)
+	chao = alcance.prender(chao)
 	var impulso := impulso_do_arrasto()
 	if impulso.is_zero_approx():
 		if colheita.entregar_da_mao(chao) or colheita.colher_frutas(chao) or suprimentos.entregar_da_mao(chao):
@@ -1142,7 +1154,7 @@ func plantar_se_segurou() -> void:
 		pos_pressao = cursor
 	if tempo - apertou_em < SEGURAR_PARA_PLANTAR:
 		return
-	var chao = terreno()
+	var chao = alcance.prender(terreno())
 	if chao == null:
 		return
 	if suprimentos.entregar_da_mao(chao):
@@ -1206,6 +1218,7 @@ func _process(dt: float) -> void:
 	cenario.atualizar(self)
 	desejos.animar(dt)
 	carinhas.atualizar(self)
+	alcance.desenhar()
 
 # 3A: `dt` é o tempo da simulação deste passo (já multiplicado pela velocidade, zero em pausa).
 # A interação usa o tempo real do passo. Em 2× e 3× ela roda uma vez por quadro desenhado, com o
@@ -1250,7 +1263,7 @@ func _physics_process(dt: float) -> void:
 	plantar_se_segurou()
 	toque.conferir()
 	if apertou_em >= 0:
-		colheita.conferir_gesto(terreno())
+		colheita.conferir_gesto(alcance.da_mao(terreno()))
 	if com_foco and ancora == null and not lendo_livro():
 		camera_pelo_teclado(real)
 	# Com o Livro aberto a câmera espera e termina o deslize depois de fechar (GPTÉCO, 26 dez).
@@ -1261,6 +1274,8 @@ func _physics_process(dt: float) -> void:
 	dt_ceu = 0.0
 	var chao = terreno()
 	chao_do_quadro = chao
+	# Onde a mão cheia fica: ela para na borda da área, o mouse não.
+	var da_mao = alcance.da_mao(chao)
 	tutu.atualizar(dt, chao)
 	pintar_ceu()
 	construcao.girar_liso(real)
@@ -1270,7 +1285,7 @@ func _physics_process(dt: float) -> void:
 	construcao.catalogo.atualizar()
 	$AcoesDoDeus/Controles.visible = construcao.tipo != ""
 	construcao.posicionar_barras(chao)
-	milagres.mirar(chao)
+	milagres.mirar(da_mao)
 	# Revisão do GPTÉCO da 3C.1: com o menu de construções aberto, nada do mundo acende nem mostra dica
 	# (o estoque do armazém cobria o custo dos cartões).
 	var catalogo_aberto: bool = construcao.catalogo.aberto()
@@ -1308,7 +1323,7 @@ func _physics_process(dt: float) -> void:
 		texto_casa += tr("MELHORIA_DICA")
 	# 4A: com um aldeão na mão, o que ele vira se for solto ali; com a mão livre, o ofício dele ou o marco.
 	if segurado and e_aldeao(segurado):
-		texto_casa = oficios.previa(segurado, chao)
+		texto_casa = oficios.previa(segurado, da_mao)
 	else:
 		var livre: bool = chao != null and lendo == null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto
 		var dica_oficio: String = oficios.dica(chao if livre else null, iluminado if livre else null, cursor, real)
@@ -1323,13 +1338,15 @@ func _physics_process(dt: float) -> void:
 		if not dica_desejo.is_empty():
 			texto_casa = dica_desejo
 	if colheita.tem_trigo():
-		texto_casa = colheita.texto(chao)
+		texto_casa = colheita.texto(da_mao)
 	var um_so: String = toque.recado()
 	if not um_so.is_empty():
 		texto_casa = um_so
 	var do_tutu: String = tutu.recado()
 	if not do_tutu.is_empty():
 		texto_casa = do_tutu
+	if not alcance.recado().is_empty() and not segurado:
+		texto_casa = alcance.recado()
 	oficios.painel.atualizar()
 	oficios.gestao.atualizar()
 	melhoria.atualizar()
@@ -1348,9 +1365,9 @@ func _physics_process(dt: float) -> void:
 	desviar_aviso()
 	if segurado and chao != null:
 		amostrar(chao)
-		chao = destino(chao)
+		chao = destino(da_mao)
 	toque.animar(real)
-	mao.atualizar(self,chao,real)
+	mao.atualizar(self,alcance.da_mao(chao),real)
 	colheita.animar(real)
 	milagres.seguir_mao()
 
@@ -1398,6 +1415,7 @@ func soltar(chao: Variant) -> void:
 	var ponto := destino(chao)
 	if segurado == milagres.bola:
 		amostrar(ponto)
+		ponto = alcance.prender(ponto)
 		# Item 2: a mão pode estar mais alta (por cima de telhado ou copa); a bola sai de onde ela está.
 		segurado.position = ponto + Vector3.UP * (1.2 + mao.acima)
 		voos[segurado] = impulso_do_arrasto()
@@ -1447,6 +1465,11 @@ func atualizar_voos(dt: float) -> void:
 			continue
 		voos[objeto].y -= 30 * dt
 		var proximo := objeto.position + voos[objeto] * dt
+		# A bola de fogo do jogador se apaga ao passar da borda da área dele.
+		if objeto not in caixas and not objeto.has_meta("do_tutu") and not alcance.tem(rotinas.plano(proximo), 0.5):
+			voos.erase(objeto)
+			milagres.sumir(objeto)
+			continue
 		var solo = solo_em(proximo)
 		# Item 23: checagem contínua. Rápido contra uma encosta, o passo pode pular o ponto em que
 		# o corpo encosta no chão; procurar o primeiro contato ao longo do trecho.

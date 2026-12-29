@@ -65,8 +65,9 @@ func colher(dt: float, chao: Variant) -> void:
 	if v.segurado != null and not tem_trigo():
 		parar()
 		return
+	chao = v.alcance.da_mao(chao)
 	var c := maduro(chao)
-	if c == null:
+	if c == null or not v.alcance.tem(v.rotinas.plano(chao)):
 		return
 	var beira: float = v.campos.beira(c)
 	var colhido: int = v.campos.ceifar_com_a_mao(c, dt, Campos.SAFRA_NA_MAO - na_mao())
@@ -102,7 +103,7 @@ func colher_frutas(chao: Vector3) -> bool:
 	if not tem_trigo() or v.celeiros.do_kit(v.segurado):
 		return false
 	var arvore: Node3D = v.mata.madura_sob_o_cursor(chao)
-	if arvore == null:
+	if arvore == null or not v.alcance.tem_o(arvore):
 		return false
 	v.apertou_em = -1
 	v.chacoalho.zerar()

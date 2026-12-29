@@ -887,7 +887,7 @@ func acender_beira(chao: Variant, mao_vazia: bool, dt: float) -> void:
 				if not (na_praca(q, -PUXA_DE_FORA) or puxada != null):
 					rua = ali if ligado(ali) else null
 					ali = null
-		elif mao_vazia and saida_do_arrasto(q) != null and not vila.tutu.apontado(chao) and not (vila.oficios.liberado() and vila.oficios.no_marco(chao)):
+		elif mao_vazia and saida_do_arrasto(q) != null and vila.alcance.tem(q) and not vila.tutu.apontado(chao) and not (vila.oficios.liberado() and vila.oficios.no_marco(chao)):
 			var achado := sob_o_clique(chao)
 			if achado[0] == null and achado[1].is_empty() and achado[2] != null:
 				if achado[2].via == null:
@@ -993,7 +993,7 @@ func copiar_o_que(achado: Array, q: Vector2) -> bool:
 		angulo = obra.modelo.rotation.y
 	else:
 		var saida = achado[2]
-		if saida == null:
+		if saida == null or not vila.alcance.tem(q):
 			return false
 		# Puxada de uma rua, sai igual a ela.
 		var de_onde := estrada_em(q)
@@ -1056,6 +1056,9 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 		if tipo == "Estrada" and inicio == null:
 			# O segundo clique de um clique duplo não começa um traçado em cima da que acabou de mandar trocar.
 			if vila.tempo - trocou_em < 0.4 and pressao.distance_to(e.position) < 6:
+				return true
+			if solo != null and not vila.alcance.tem(Vector2(solo.x,solo.z)):
+				vila.alcance.sinal()
 				return true
 			if solo != null:
 				var de_terra := terra_sob(Vector2(solo.x,solo.z)) if piso == "ladrilho" else {}
@@ -1264,6 +1267,10 @@ func validar_predio(p: Vector3) -> bool:
 				molde.rotation.y = encaixe[1]
 				altura_do_vizinho = encaixe[2]
 	lote = vila.projecao(molde.transform * AABB(Vector3(-h,0,-h),Vector3(2*h,4,2*h)))
+	# Vale o centro do lote: prédio grande pode passar da borda.
+	if not vila.alcance.tem(centro):
+		motivo_predio = tr("ALCANCE_OBRA")
+		return false
 	# Na curva, colada na vizinha e sem lugar com o vão certo por perto.
 	if apertado:
 		motivo_predio = tr("MOTIVO_PREDIO")
@@ -1534,6 +1541,10 @@ func validar_estrada(p: Vector3) -> bool:
 		if motivo == "":
 			motivo = tr("MOTIVO_PEDRA")
 		ultimo_trecho = null
+	# A área pode ter encolhido com a estrada na mão.
+	if ok and not Array(trilha).all(func(q): return vila.alcance.tem(q, 0.5)):
+		ok = false
+		motivo = tr("ALCANCE_OBRA")
 	if ok and not (ligado(inicio, true) or ligado(fim, true)):
 		ok = false
 		motivo = tr("MOTIVO_LIGUE")
@@ -1808,6 +1819,9 @@ func tracar_reta(c: Vector2) -> void:
 		var novo := ponta + direcao * PASSO
 		if na_praca(novo, FOLGA_PRACA):
 			return
+		if not vila.alcance.tem(novo):
+			trava = tr("ALCANCE_OBRA")
+			return
 		trilha.append(novo)
 		total += PASSO
 	# Na ponta, gruda numa rua ou na praça perto, se isso não entortar para trás.
@@ -1895,6 +1909,9 @@ func seguir_mouse(c: Vector2) -> void:
 			novo = ponta + direcao * PASSO
 		# Grudou na borda da praça: para ali, não entra nela.
 		if na_praca(novo, FOLGA_PRACA):
+			return
+		if not vila.alcance.tem(novo):
+			trava = tr("ALCANCE_OBRA")
 			return
 		trilha.append(novo)
 		total += PASSO
@@ -2711,7 +2728,7 @@ func atualizar(p: Variant) -> void:
 	# Jean, 22 dez: vermelho só quando não dá para construir ali. Sem recurso continua verde, e a dica diz o que falta.
 	var rampa_marcada := tipo == "Estrada" and inicio != null and motivo == tr(AVISO_INCLINACAO)
 	var ainda_na_praca: bool = tipo == "Estrada" and puxada != null and trilha.size() <= 1
-	var ponta_boa: bool = ainda_na_praca or (tipo == "Estrada" and inicio == null and troca.is_empty() and ligado(fim) and not na_praca(fim, FOLGA_PRACA))
+	var ponta_boa: bool = ainda_na_praca or (tipo == "Estrada" and inicio == null and troca.is_empty() and ligado(fim) and not na_praca(fim, FOLGA_PRACA) and vila.alcance.tem(fim))
 	tinta.albedo_color = Color("69ff8180") if ok or rampa_marcada or ponta_boa else Color("ff302780")
 	var dica := tr("DICA_ESTRADA_COMECAR") if tipo == "Estrada" else tr("DICA_PREDIO")
 	if ok and falta != Vector2i.ZERO:
@@ -3081,6 +3098,7 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 			if obra.has("nivel"):
 				n.set_meta("nivel", obra.nivel)
 			prontos[n] = obra.tipo
+			vila.cidade.influencia.mudou()
 			vila.vizinhanca.registrar(n, obra.tipo)
 			if obra.tipo == "Armazém":
 				vila.armazens.registrar(n)
