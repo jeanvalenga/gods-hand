@@ -44,6 +44,9 @@ var cansaco := 0.0
 var irritacao := 0.0
 var ofegando := 0.0
 var sente := [0.0, 0.0, false]
+# Quanto da pata da frente está erguida com alguma coisa nela (tutu_coco.gd).
+var segura := false
+var na_mao := 0.0
 # Onde fica o meio do brinquedo na boca, no espaço da cabeça.
 const NA_BOCA := {novelo = Vector3(0, -0.86, 1.32), peixe = Vector3(0, -0.56, 1.34)}
 const DEITADO := ["dormir", "cochilar", "deitar"]
@@ -147,6 +150,10 @@ func deitado() -> bool:
 func apoio(na_cabeca := false) -> Vector3:
 	return tronco.transform * (Vector3(0, 5.15, 0.5) if na_cabeca else Vector3(0, 4.2, 1.55))
 
+# A palma da pata direita, no mundo.
+func pata() -> Vector3:
+	return bracos[1].get_child(1).global_position
+
 # O focinho aponta para +Z. Medir no espaço do tronco evita realimentar o giro da cabeça.
 func olhar_para(alvo: Vector3, dt: float) -> void:
 	var destino := Vector2.ZERO
@@ -221,6 +228,11 @@ func atualizar(dt: float, velocidade: float, carregando: bool) -> void:
 		cotovelos[i].dobrar(-dobra, 0.4 * dobra)
 		var balanco := -lado * passo + respirar * 0.07 - salto * 2.3 - susto * 0.7
 		bracos[i].rotation = Vector3(lerpf(balanco, -2.65, levantar), 0, lado * (0.16 + feliz * 0.45))
+	na_mao = move_toward(na_mao, 1.0 if segura else 0.0, dt * 5.0)
+	if na_mao > 0.0:
+		# Lançando, a pata vai lá atrás e volta.
+		bracos[1].rotation = bracos[1].rotation.lerp(Vector3(-1.30 - 0.9 * lance, 0, 0.10), na_mao)
+		cotovelos[1].dobrar(-0.25 * na_mao, 0.2 * na_mao)
 	if cansaco > 0.0:
 		baixar_orelhas(cansaco)
 		arrastar_cauda(cansaco)
@@ -278,6 +290,12 @@ func atualizar_pose(dt: float) -> void:
 			bocejar(k)
 		"emburrar":
 			emburrar(k)
+		"fazer_coco":
+			fazer_coco(k)
+		"cavar":
+			cavar(k)
+		"careta":
+			careta(k)
 
 static func eixos(cima: Vector3, frente: Vector3) -> Basis:
 	var y := cima.normalized()
@@ -500,6 +518,35 @@ func emburrar(k: float) -> void:
 	orelhas_pra_tras(k)
 	boca.scale.y = lerpf(boca.scale.y, 0.55, k)
 	curvar_cauda(k, [Vector3(0.1, -0.7, -1), Vector3(0.5, -0.1, -1), Vector3(1, 0.0, -0.5), Vector3(1, 0.05 + 0.5 * bate, 0.2), Vector3(0.9, 0.10 + 0.9 * bate, 0.5), Vector3(0.8, 0.15 + 1.1 * bate, 0.6)])
+
+# Agachado de gato, tremendo de esforço, com a cauda pra cima e o olho apertado.
+func fazer_coco(k: float) -> void:
+	var forca := 0.5 - 0.5 * cos(na_pose * 3.6)
+	assentar(k, Vector3(0.03 * sin(na_pose * 38.0) * forca, 0.86 - 0.10 * forca, -0.80), Vector3(0, 0.74, 0.67), Vector3(0, 1.02 - 0.10 * forca, 0.36), Vector3(0, 0.10 - 0.25 * forca, 1),
+		[Vector3(0.05, -1, 0.14), Vector3(-0.05, -1, 0.14), Vector3(-0.42, -0.62, 0.75), Vector3(0.42, -0.62, 0.75)])
+	orelhas_pra_tras(k * (0.3 + 0.5 * forca))
+	erguer_cauda(k)
+	fechar_olhos(k * smoothstep(0.35, 0.7, forca))
+
+# As duas patas da frente jogando terra pra trás, depressa, uma de cada vez.
+func cavar(k: float) -> void:
+	var t := na_pose * 13.0
+	var patas := []
+	for i in 2:
+		var puxa := 0.5 + 0.5 * sin(t + PI * i)
+		patas.append(Vector3(0.10 if i == 0 else -0.10, -0.95 + 0.25 * sin(t + PI * i + 1.2), 0.85 - 0.75 * puxa))
+	agachar(k, 0.0, patas, Vector3(0.10 * sin(t * 0.5), -0.70, 1))
+
+# Sentado, balança a cabeça com a boca aberta e o olho fechado: que nojo.
+func careta(k: float) -> void:
+	var nojo := 1.0 - smoothstep(2.4, 3.2, na_pose)
+	var treme := sin(na_pose * 15.0) * nojo * (0.5 + 0.5 * sin(na_pose * 2.2))
+	assentar(k, Vector3(0, 0.60, -0.55), Vector3(0, 0.90, 0.42), Vector3(0.05 * treme, 1.04, 0.26), Vector3(0.42 * treme, -0.22 * nojo, 1),
+		[Vector3(0.14, -1, 0.12), Vector3(-0.14, -1, 0.12)] + PERNAS_SENTADO)
+	boca.scale.y = lerpf(boca.scale.y, 1.0 + 2.4 * nojo, k)
+	orelhas_pra_tras(k * nojo)
+	cauda_no_chao(k)
+	fechar_olhos(k * nojo)
 
 # Carinho no brinquedo: deitado de bruços na frente dele, passa uma pata devagar e encosta a cara.
 func afagar(k: float) -> void:

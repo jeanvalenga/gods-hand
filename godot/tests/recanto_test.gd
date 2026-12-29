@@ -34,6 +34,8 @@ func ilha(gente := 8):
 	while v.rotinas.moradores.size() < gente:
 		v.rotinas.nascer(v.rotinas.casa_com_vaga())
 	v.ciclo.hora = 200.0
+	# Cocô tem o teste dele.
+	v.tutu.coco.dia = v.ciclo.dias
 	return v
 
 func passar(v, segundos: float, passo := PASSO) -> void:

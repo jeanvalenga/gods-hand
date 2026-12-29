@@ -112,6 +112,17 @@ func partir(m, idade: float) -> bool:
 	return false
 
 func morrer(m) -> void:
+	var corpo: Node3D = m.corpo
+	var a_vista: bool = m.estado != "em_casa" and corpo.visible and not m.em_lote
+	tirar(m)
+	if a_vista:
+		m.animar("Man_Death", 0.7)
+		corpo.create_tween().tween_callback(corpo.queue_free).set_delay(4.0)
+	else:
+		corpo.queue_free()
+
+# Sai da vila de vez, sem perder o que levava. O corpo fica com quem chamou (aqui e tutu_fome.gd).
+func tirar(m) -> void:
 	var r = v.rotinas
 	var corpo: Node3D = m.corpo
 	if m.carga > 0 or m.madeira > 0:
@@ -119,7 +130,6 @@ func morrer(m) -> void:
 	# O que não couber nos celeiros fica no chão, em feixe: os agricultores levam quando abrir espaço.
 	v.celeiros.por_no_chao(v.celeiros.guardar(m.trigo, corpo.position), corpo.position, m.trigo_do_kit, m.fruta)
 	m.trigo = 0
-	var a_vista: bool = m.estado != "em_casa" and corpo.visible and not m.em_lote
 	m.esperar()
 	v.familias.perder(m)
 	r.moradores.erase(m)
@@ -130,11 +140,6 @@ func morrer(m) -> void:
 		v.destacar(null)
 	if v.tutu.vitima == corpo:
 		v.tutu.vitima = null
-	if a_vista:
-		m.animar("Man_Death", 0.7)
-		corpo.create_tween().tween_callback(corpo.queue_free).set_delay(4.0)
-	else:
-		corpo.queue_free()
 
 # --- Refugiados ------------------------------------------------------------------------------------
 

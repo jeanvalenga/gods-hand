@@ -1486,7 +1486,7 @@ func testar_revisao() -> bool:
 	ok = ok and m.estado == "caido" and r.fe == 20
 	m.corpo.position = v.tutu.corpo.position
 	m.estado = "livre"
-	v.tutu.escolher_vitima()
+	v.tutu.vitima = v.tutu.alvo_de("jogar_gente")
 	ok = ok and v.tutu.vitima == m.corpo
 	v.tutu.atualizar(0.1,null)
 	ok = ok and v.tutu.carga == m.corpo

@@ -83,6 +83,8 @@ class Campo:
 	var sem_saida := 0.0
 	# Há caminho da praça até o campo? Conferido de tempos em tempos, quando ele precisa de gente.
 	var alcancavel := true
+	# O Tutu já enterrou um cocô por perto nesta safra.
+	var adubado := false
 	var conferido_em := -INF
 	# 4A: há quanto tempo precisa de alguém e não tem ninguém (só conta de dia).
 	var sem_gente := 0.0
@@ -184,10 +186,13 @@ func atualizar(dt: float) -> void:
 			esticar(c)
 		if c.estagio >= DOURADO:
 			continue
-		c.tempo += dt
-		while c.estagio < DOURADO and c.tempo >= DURACAO[c.estagio]:
-			c.tempo -= DURACAO[c.estagio]
-			mudar(c, c.estagio + 1)
+		passar_tempo(c, dt)
+
+func passar_tempo(c: Campo, dt: float) -> void:
+	c.tempo += dt
+	while c.estagio < DOURADO and c.tempo >= DURACAO[c.estagio]:
+		c.tempo -= DURACAO[c.estagio]
+		mudar(c, c.estagio + 1)
 
 # Cada milagre de chuva completa o estágio de cada campo que alcança, sem limite por safra (Jean, 23 dez). É chamado
 # a cada passo enquanto as gotas caem: `molhados` guarda os campos que esta mesma chuva já adiantou. Devolve
@@ -206,11 +211,23 @@ func chover(centro: Vector3, molhados: Array) -> int:
 		adiantados += 1
 	return adiantados
 
+# O cocô que o Tutu enterra (tutu_coco.gd): uma vez por safra, com o trigo crescendo.
+func quer_adubo(c: Campo) -> bool:
+	return c.estagio < DOURADO and not c.adubado
+
+func adubar(c: Campo, segundos: float) -> void:
+	c.adubado = true
+	passar_tempo(c, segundos)
+	brilhar(c)
+
 # O trigo sobe da altura antiga até a nova, com pontos dourados saindo da terra.
 func crescer(c: Campo, antes: int) -> void:
 	c.altura_antes = ALTURA_DO_TUFO[antes] / ALTURA_DO_TUFO[c.estagio]
 	c.crescido = 0.0
 	esticar(c)
+	brilhar(c)
+
+func brilhar(c: Campo) -> void:
 	var brilho: CPUParticles3D = v.milagres.efeitos.particulas("ffe27a", 1.0, 1.3)
 	brilho.emission_box_extents = Vector3(c.meia.x, 0.1, c.meia.y)
 	brilho.amount = 90
@@ -257,6 +274,7 @@ func mudar(c: Campo, estagio: int) -> void:
 # Nova safra, depois do preparo: volta ao broto.
 func semear(c: Campo) -> void:
 	c.tempo = 0.0
+	c.adubado = false
 	mudar(c, BROTO)
 
 # --- Plantio, colheita e feixes (3D) ---------------------------------------------------------------
@@ -796,7 +814,10 @@ func texto(c: Campo) -> String:
 # --- Save -----------------------------------------------------------------------------------------
 
 static func dados(c: Campo) -> Dictionary:
-	return {estagio = c.estagio, tempo = c.tempo, trabalho = c.trabalho, feixes = c.feixes}
+	var d := {estagio = c.estagio, tempo = c.tempo, trabalho = c.trabalho, feixes = c.feixes}
+	if c.adubado:
+		d.adubado = true
+	return d
 
 func restaurar(c: Campo, d: Dictionary) -> void:
 	if c == null or not valido(d):
@@ -807,6 +828,7 @@ func restaurar(c: Campo, d: Dictionary) -> void:
 	# 3D: saves de antes não têm o trabalho nem os feixes.
 	c.trabalho = clampf(float(d.get("trabalho", 0.0)), 0.0, trabalho_total(c)) if estagio >= DOURADO else 0.0
 	c.feixes = d.get("feixes", 0)
+	c.adubado = d.get("adubado", false)
 	if estagio == DOURADO:
 		contar_ceifado(c, false)
 	mostrar(c)
@@ -815,7 +837,7 @@ static func valido(d: Variant) -> bool:
 	return d is Dictionary and d.get("estagio") is int and d.estagio >= BROTO and d.estagio <= PREPARO \
 		and typeof(d.get("tempo")) in [TYPE_INT, TYPE_FLOAT] and is_finite(d.tempo) and d.tempo >= 0 \
 		and typeof(d.get("trabalho", 0.0)) in [TYPE_INT, TYPE_FLOAT] and is_finite(d.get("trabalho", 0.0)) \
-		and d.get("trabalho", 0.0) >= 0 and d.get("feixes", 0) is int and d.get("feixes", 0) >= 0
+		and d.get("trabalho", 0.0) >= 0 and d.get("feixes", 0) is int and d.get("feixes", 0) >= 0 and d.get("adubado", false) is bool
 
 # --- Plantas --------------------------------------------------------------------------------------
 

@@ -25,6 +25,8 @@ static var n := {
 static var ATOS := {
 	pedra_perto = 10.0, pedrada = 14.0, pedrada_crianca = 20.0, arremesso = 16.0, arremesso_crianca = 24.0,
 	demolir = 20.0, fogo = 25.0, totem = 30.0, mar = 30.0, mar_crianca = 40.0,
+	# Só do Tutu: comeu alguém, e jogou cocô.
+	comer = 30.0, cocada = 4.0,
 }
 const CUSTO_CHEIO := 16.0
 # Só assusta o que alguém vê: um morador acordado e na rua a até tantos metros.

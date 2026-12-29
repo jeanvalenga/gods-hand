@@ -9,7 +9,7 @@ const Brinquedo = preload("res://brinquedo.gd")
 
 func executar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["numeros", "modo", "troca", "larga", "larga_arvore", "birra", "birra_e_save", "festa", "cartao", "joga", "joga_madeira", "joga_e_some", "joga_e_save", "brinquedos_no_livro", "jeitos", "longe", "partida"]:
+	for caso in ["numeros", "modo", "troca", "larga", "larga_arvore", "solto_no_meio", "irritado_nao_joga", "birra", "birra_e_save", "festa", "cartao", "joga", "joga_madeira", "joga_e_some", "joga_e_save", "brinquedos_no_livro", "jeitos", "longe", "partida"]:
 		if pedidos.is_empty() or caso in pedidos:
 			seed(47)
 			print("--- ", caso)
@@ -311,6 +311,72 @@ func larga_arvore() -> void:
 				break
 		conferir(is_instance_valid(n) and n not in v.voos and tudo(v) == total and v.rotinas.plano(n.position).distance_to(v.rotinas.plano(t.corpo.position)) < 8.0, "Largou do lado dele, e a madeira continua lá %s, era %s" % [tudo(v), total])
 		await fim(v)
+
+# GPTÉCO, 29 dez: soltar no meio de um serviço por ordem não faz dele um gosto.
+func solto_no_meio() -> void:
+	for quando in ["indo", "levando", "erguendo"]:
+		var v = await ilha()
+		var t = v.tutu
+		var h = v.deus.tutu
+		Pronta.guardar(v, 40, 0)
+		if quando == "erguendo":
+			v.deus.conhecimentos.append(SABER)
+			var o := obra(v)
+			o.entregue = o.custo.duplicate()
+		else:
+			pilha(v, "pedra", 6, 18.0)
+		passar(v, 23.0)
+		t.humor.mandar()
+		esquecer(v)
+		var no_ponto := func(): return t.ajuda.erguendo() if quando == "erguendo" else leva(v) if quando == "levando" else t.ajuda.ocupado()
+		conferir(andar(v, 90.0, no_ponto), "%s: por ordem" % quando)
+		var qual: String = t.ajuda.tarefa.acao
+		var antes: Dictionary = h.dados()
+		t.humor.soltar()
+		if quando == "levando":
+			v = await reabrir(v)
+			t = v.tutu
+			h = v.deus.tutu
+			conferir(h.mandado and not h.ajudando, "O save lembra que foi por ordem")
+		var quis: bool = t.ato_aberto() == ""
+		conferir(andar(v, 120.0, func(): return h.acoes[qual].feitas == 1), "Solto, ele termina")
+		conferir(quis and t.ato_aberto() == "" and t.recente == 0.0 and h.vontade(qual) == antes.acoes[qual].vontade and h.vivido == antes.vivido, "E não vira gosto, índole nem lição")
+		h.mandado = false
+		h.fez(qual)
+		conferir(h.vontade(qual) > antes.acoes[qual].vontade, "Por conta própria, vira")
+		await fim(v)
+
+# Com o Coletor avançado, a irritação continua valendo (GPTÉCO, 29 dez): quem vai largar nem mira.
+func irritado_nao_joga() -> void:
+	var v = await ilha()
+	var t = v.tutu
+	v.deus.conhecimentos.append(Coletor.SABER)
+	var a: Node3D = Pronta.armazem(v)
+	var c: Vector2 = v.cidade.praca.centro
+	var longe: Vector2 = c + (c - v.rotinas.plano(a.position)).normalized() * 25.0
+	var largou := 0
+	var vezes := 0
+	for i in 40:
+		v.deus.tutu.alegria = 29.0
+		v.deus.tutu.ajudando = true
+		t.humor.pausa = INF
+		Pronta.guardar(v, 0, 0)
+		for p in v.lenha.pilhas.keys():
+			v.lenha.pilhas[p].quantidade = 0
+			v.lenha.atualizar(p)
+		t.por_em(longe, 0.0)
+		pilha(v, "pedra", 6, 14.0)
+		passar(v, 2.5)
+		for k in t.ajuda.desde:
+			t.ajuda.desde[k] = -INF
+		t.vida.largar()
+		if not mandar(v, "pedra") or not andar(v, 60.0, func(): return leva(v)):
+			continue
+		vezes += 1
+		andar(v, 30.0, func(): return t.carga == null and not voando(v))
+		largou += int(v.armazens.saldo(a, "pedra").quantidade == 0)
+	conferir(vezes > 25 and largou >= vezes * 0.15 and largou <= vezes * 0.55, "Irritado, larga um em cada três mesmo sabendo jogar (%d de %d)" % [largou, vezes])
+	await fim(v)
 
 func birra() -> void:
 	for qual in ["nada", "pedra", "madeira", "ceifa", "construir", "mirando"]:

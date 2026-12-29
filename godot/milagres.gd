@@ -331,6 +331,7 @@ func atualizar(dt: float) -> void:
 			if vila.mata.brotar_na_chuva(r.centro):
 				r.total += 1
 		molhando.append(r.centro)
+		vila.tutu.coco.chover(r.centro)
 		# A chuva adianta um estágio dos campos de trigo em volta, uma vez por milagre em cada campo.
 		var ajudou: bool = vila.campos.chover(r.centro, r.campos) > 0
 		# M7: flores e mato brotam aos poucos na grama livre em volta.

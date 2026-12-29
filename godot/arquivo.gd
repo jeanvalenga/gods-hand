@@ -51,6 +51,9 @@ static func capturar(v) -> Dictionary:
 	var ajuda: Dictionary = t.ajuda.dados(indices)
 	if not ajuda.is_empty():
 		cidade.ajuda_tutu = ajuda
+	cidade.coco_tutu = t.coco.dados()
+	if t.fome.cheio > 0.0:
+		cidade.tutu_cheio = t.fome.cheio
 	cidade.obras = []
 	cidade.pessoas = []
 	var dados := {
@@ -405,6 +408,11 @@ static func restaurar(v, d: Dictionary) -> bool:
 	if cidade.has("ajuda_tutu"):
 		t.ajuda.restaurar(cidade.ajuda_tutu, pilhas)
 	v.deus.carregar(d.deus)
+	t.coco.carregar(cidade.get("coco_tutu", {}))
+	t.fome.cheio = cidade.get("tutu_cheio", 0.0)
+	if t.vai_comer():
+		# O tempo de um tapa salvar volta inteiro.
+		t.segurar = t.fome.SEGURA
 	v.oficios.por_marco(v.oficios.marco)
 	v.tempo = d.tempo
 	v.rotinas.noite = v.ciclo.noite()
@@ -590,6 +598,10 @@ static func ler(caminho: String) -> Dictionary:
 			if item.has("jogada") and not load("res://tutu_coletor.gd").valido(item.jogada):
 				return {}
 			saldos.append(0 if item.has("jogada") else item.quantidade)
+		if c.has("coco_tutu") and not load("res://tutu_coco.gd").valido(c.coco_tutu):
+			return {}
+		if c.has("tutu_cheio") and not load("res://tutu_fome.gd").valido(c.tutu_cheio):
+			return {}
 		if c.has("ajuda_tutu") and not load("res://tutu_ajuda.gd").valido(c.ajuda_tutu, c.pilhas, c.obras):
 			return {}
 		# A carga dele é toda dele: ninguém mais pode ter reserva nela.

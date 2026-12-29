@@ -6,6 +6,8 @@ extends "res://tests/lenha_sim.gd"
 #   bom: três carinhos em cada ato bom e três tapas em jogar gente, no começo da partida, um por ato. mau: o contrário.
 # AJUDAR=sempre (Só ajudar ligado o tempo todo; depois da birra, de novo assim que ele aceita) | esperto (liga alegre, solta irritado)
 # COLETOR=1 (Coletor avançado desde o começo)
+# COME=0.35: já nasce com este gosto por comer gente (0,35 são três carinhos)
+# PORCARIA=0 (sem cocô e sem comer gente, como antes da rodada 4)
 #   sem_jogar: só tapas em jogar gente, até zerar.
 var licoes := {}
 var tempos := {}
@@ -32,6 +34,10 @@ var ligado_em := -1.0
 var vezes_no_modo := []
 var contados := {}
 var ergueu_de := 0.0
+# Rodada 4: quem ele comeu (minuto, moradores que ficaram) e quantas safras adubou.
+var comidos := []
+var adubos := 0
+var adubado := {}
 
 func ajudar_sempre(v, como: String) -> void:
 	var h = v.deus.tutu
@@ -78,6 +84,17 @@ func administrar(v, pop: int) -> void:
 	var h = v.deus.tutu
 	if OS.get_environment("TRAZ") == "0":
 		h.acoes.madeira.vontade = 0.0
+	if OS.get_environment("PORCARIA") == "0":
+		t.coco.falta = 0
+		t.coco.espera = 9.0
+		h.acoes.comer_gente.vontade = 0.0
+	if OS.get_environment("COME") != "":
+		h.acoes.comer_gente.vontade = maxf(h.vontade("comer_gente"), float(OS.get_environment("COME")))
+	for c in v.campos.lista:
+		adubos += int(c.adubado and not adubado.get(c.no, false))
+		adubado[c.no] = c.adubado
+	if h.acoes.comer_gente.feitas > comidos.size():
+		comidos.append([snappedf(v.ciclo.simulado / 60.0, 0.1), pop])
 	for a in h.acoes:
 		if h.acoes[a].feitas > antes_feitas.get(a, 0):
 			antes_feitas[a] = h.acoes[a].feitas
@@ -139,6 +156,8 @@ func extra(v, res: Dictionary) -> void:
 				gasto[tipo] += o.entregue[tipo]
 	res.tutu.gasto_em_obra = gasto
 	res.tutu.no_modo = no_modo
+	res.tutu.comidos = comidos
+	res.tutu.adubos = adubos
 	res.tutu.vezes_no_modo = vezes_no_modo
 	res.tutu.ergueu_de = ergueu_de
 	res.tutu.trabalho = v.construcao.historico.reduce(func(s, o): return s + o.get("total", 0.0), 0.0)

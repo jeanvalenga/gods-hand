@@ -9,7 +9,7 @@ extends RefCounted
 #
 # `lado`: pra que lado a ação puxa a índole. `comeca`: a vontade de nascença. `fez`: a mensagem de depois.
 # `ajuda`: é da família ajudar. A família tem uma vaga só no sorteio e na índole, nunca sai duas vezes seguidas, e a lição numa
-# mexe um pouco nas outras. `saber`: só existe (sorteio, lição da família, livrinho) depois de aprendida no Livro da Criação.
+# mexe um pouco nas outras. `pesa` (1): quanto conta na índole. `carinho` e `vivido`: no lugar de CARINHO e VIVIDO_MAU. `saber`: só existe (sorteio, lição da família, livrinho) depois de aprendida no Livro da Criação.
 const ACOES := {
 	"madeira": {lado = 1.0, comeca = 0.50, ajuda = true, nome = "TUTU_ACAO_MADEIRA", fez = "TUTU_FEZ_MADEIRA"},
 	"pedra": {lado = 1.0, comeca = 0.50, ajuda = true, nome = "TUTU_ACAO_PEDRA", fez = "TUTU_FEZ_PEDRA"},
@@ -18,6 +18,10 @@ const ACOES := {
 	"construir": {lado = 1.0, comeca = 0.50, ajuda = true, saber = "tutu_construtor", nome = "TUTU_ACAO_CONSTRUIR", fez = "TUTU_FEZ_CONSTRUIR"},
 	"brincar": {lado = 1.0, comeca = 0.50, nome = "TUTU_ACAO_BRINCAR", fez = "TUTU_FEZ_BRINCAR"},
 	"jogar_gente": {lado = -1.0, comeca = 0.35, nome = "TUTU_ACAO_JOGAR", fez = "TUTU_FEZ_JOGAR_GENTE"},
+	"enterrar": {lado = 1.0, comeca = 0.50, pesa = 0.5, nome = "TUTU_ACAO_ENTERRAR", fez = "TUTU_FEZ_ENTERRAR"},
+	"comer_coco": {lado = 0.0, comeca = 0.25, nome = "TUTU_ACAO_COMER_COCO", fez = "TUTU_FEZ_COMER_COCO"},
+	"jogar_coco": {lado = -1.0, comeca = 0.25, pesa = 0.5, nome = "TUTU_ACAO_JOGAR_COCO", fez = "TUTU_FEZ_JOGAR_COCO"},
+	"comer_gente": {lado = -1.0, comeca = 0.04, carinho = 0.10, vivido = 0.10, nome = "TUTU_ACAO_COMER_GENTE", fez = "TUTU_FEZ_COMER_GENTE"},
 }
 # Continuar à toa está sempre no sorteio: senão a ação que sobrasse sairia sempre, por menor que fosse a vontade.
 const A_TOA := 0.30
@@ -40,6 +44,8 @@ const VIVIDO_BOM := 0.02
 const VIVIDO_MAU := 0.04
 const VIVIDO_ATE := 0.3
 const INDOLE_POR_MINUTO := 0.05
+# Três coisas aprendidas até o fim levam a índole ao extremo.
+const INDOLE_CHEIA := 3.0
 var indole := 0.0
 var vivido := 0.0
 
@@ -48,6 +54,8 @@ var acoes := {}
 # O último ato dele e se ele já valeu uma lição: uma só por ato.
 var ultimo := ""
 var ensinado := false
+# O ato de agora foi por ordem (Só ajudar): não vira gosto, índole nem lição, mesmo que o jogador solte ele no meio (GPTÉCO, 29 dez).
+var mandado := false
 
 func _init() -> void:
 	for a in ACOES:
@@ -108,10 +116,12 @@ func fez(a: String) -> void:
 	var dela: Dictionary = acoes[a]
 	dela.feitas += 1
 	# Mandado, ele não toma gosto nem muda de lado.
-	if ajudando:
+	if ajudando or mandado:
 		return
 	dela.vontade += GOSTINHO * dela.vontade * (1.0 - dela.vontade)
-	vivido = clampf(vivido + (VIVIDO_BOM if ACOES[a].lado > 0.0 else -VIVIDO_MAU), -VIVIDO_ATE, VIVIDO_ATE)
+	var ficha: Dictionary = ACOES[a]
+	var viveu: float = ficha.lado * ficha.get("pesa", 1.0) * (VIVIDO_BOM if ficha.lado > 0.0 else ficha.get("vivido", VIVIDO_MAU))
+	vivido = clampf(vivido + viveu, -VIVIDO_ATE, VIVIDO_ATE)
 
 func ensinar(a: String, carinho: bool, conhecimentos := []) -> void:
 	var dela: Dictionary = acoes[a]
@@ -119,7 +129,7 @@ func ensinar(a: String, carinho: bool, conhecimentos := []) -> void:
 	dela.rumo = 1 if carinho else -1
 	if carinho:
 		if dela.vontade > 0.0:
-			dela.vontade += (1.0 - dela.vontade) * CARINHO
+			dela.vontade += (1.0 - dela.vontade) * ACOES[a].get("carinho", CARINHO)
 	else:
 		dela.vontade *= TAPA
 		if dela.vontade < ACOES[a].comeca * ZERA:
@@ -136,18 +146,16 @@ func alvo_da_indole() -> float:
 	var soma := 0.0
 	var ajudas := 0.0
 	var quantas := 0
-	var grupos := 1
 	for a in ACOES:
 		var c: float = ACOES[a].comeca
 		var v: float = vontade(a)
-		var puxa: float = ACOES[a].lado * ((v - c) / (1.0 - c) if v > c else (v - c) / c)
+		var puxa: float = ACOES[a].lado * ACOES[a].get("pesa", 1.0) * ((v - c) / (1.0 - c) if v > c else (v - c) / c)
 		if ajuda(a):
 			ajudas += puxa
 			quantas += 1
 		else:
 			soma += puxa
-			grupos += 1
-	return clampf((soma + ajudas / quantas) / grupos + vivido, -1.0, 1.0)
+	return clampf((soma + ajudas / quantas) / INDOLE_CHEIA + vivido, -1.0, 1.0)
 
 func atualizar(dt: float) -> void:
 	afagos_resta = maxf(0.0, afagos_resta - dt)
@@ -226,7 +234,7 @@ func palavra(a: String) -> String:
 # --- Save -------------------------------------------------------------------------------------------
 
 func dados() -> Dictionary:
-	return {acoes = acoes.duplicate(true), indole = indole, vivido = vivido, ultimo = ultimo, ensinado = ensinado, passado = passado,
+	return {acoes = acoes.duplicate(true), indole = indole, vivido = vivido, ultimo = ultimo, ensinado = ensinado, mandado = mandado, passado = passado,
 		alegria = alegria, ajudando = ajudando, birra = birra, emburrado = emburrado, afagos = afagos, afagos_resta = afagos_resta}
 
 static func fracao(x, de: float, ate: float) -> bool:
@@ -240,7 +248,7 @@ static func valido(d) -> bool:
 		return false
 	if not fracao(d.get("alegria", ALEGRIA), 0.0, 100.0) or not fracao(d.get("afagos_resta", 0.0), 0.0, AFAGO_VOLTA) or not d.get("afagos", 0) is int or d.get("afagos", 0) < 0:
 		return false
-	if ["ajudando", "birra", "emburrado"].any(func(c): return not d.get(c, false) is bool):
+	if ["ajudando", "birra", "emburrado", "mandado"].any(func(c): return not d.get(c, false) is bool):
 		return false
 	return d.acoes.keys().all(func(a):
 		var x = d.acoes[a]
@@ -257,6 +265,7 @@ func carregar(d: Dictionary) -> void:
 	vivido = d.get("vivido", 0.0)
 	ultimo = d.get("ultimo", "") if ACOES.has(d.get("ultimo", "")) else ""
 	ensinado = d.get("ensinado", false)
+	mandado = d.get("mandado", false)
 	passado = d.get("passado", "")
 	alegria = d.get("alegria", ALEGRIA)
 	birra = d.get("birra", false)

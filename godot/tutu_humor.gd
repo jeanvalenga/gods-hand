@@ -58,7 +58,7 @@ func passar(dt: float) -> void:
 			h.alegrar(-(h.CANSA if em_servico() else h.ESPERA) * dt / 60.0)
 		if h.alegria <= 0.0:
 			fazer_birra()
-	elif h.alegria < h.LIVRE_ATE:
+	elif not noite and h.alegria < h.LIVRE_ATE:
 		h.alegria = minf(h.LIVRE_ATE, h.alegria + h.DESCANSA * dt / 60.0)
 	if h.birra:
 		if noite:
@@ -196,6 +196,10 @@ func pesar(dt: float) -> bool:
 			folego_em = randf_range(ENTRE_FOLEGOS.x, ENTRE_FOLEGOS.y)
 			folego = FOLEGO
 	return folego > 0.0
+
+# Já decidiu largar o que tem nas patas: nem mira com o Coletor avançado (GPTÉCO, 29 dez), leva a pé até cansar.
+func vai_largar() -> bool:
+	return levando != null and levando == vila.tutu.carga and larga_em < INF
 
 # O que ele leva cai ali mesmo e volta a ser de todos.
 func largar_servico() -> void:

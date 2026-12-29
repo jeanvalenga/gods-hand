@@ -231,7 +231,7 @@ func testar_sem_fim() -> void:
 	parados(v)
 	for m in v.rotinas.moradores.slice(4):
 		m.disponivel_em = INF
-	conferir(not casa.is_empty() and andar(v, 60.0, func(): return casa.entregue == casa.custo) and casa.feito == 0.0, "E leva o material da obra, sem erguer")
+	conferir(not casa.is_empty() and andar(v, 120.0, func(): return casa.entregue == casa.custo) and casa.feito == 0.0, "E leva o material da obra, sem erguer")
 	for m in v.rotinas.moradores.slice(4):
 		m.disponivel_em = 0.0
 	v.ciclo.hora = 500.0

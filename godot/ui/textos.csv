@@ -92,6 +92,10 @@ TUTU_LEVANDO_COMIDA,Levando comida
 TUTU_CONSTRUINDO,Construindo uma casa
 TUTU_SEGURANDO,Segurando aldeão
 TUTU_BRINCANDO,Brincando com a vila
+TUTU_FAZENDO_COCO,Procurando um cantinho
+TUTU_COM_COCO,Mexendo no cocô
+TUTU_ENTERRANDO,Enterrando o cocô
+TUTU_COM_CARETA,Que nojo!
 TUTU_FEZ_JOGAR_GENTE,Arremessou • Ensine agora!
 TUTU_FEZ_MADEIRA,Trouxe madeira • Ensine agora!
 TUTU_FEZ_BRINCAR,Brincou • Ensine agora!
@@ -99,6 +103,10 @@ TUTU_FEZ_PEDRA,Trouxe pedra • Ensine agora!
 TUTU_FEZ_COMIDA,Ajudou na colheita • Ensine agora!
 TUTU_FEZ_OBRA,Levou material pra obra • Ensine agora!
 TUTU_FEZ_CONSTRUIR,Ergueu uma casa • Ensine agora!
+TUTU_FEZ_ENTERRAR,Enterrou o cocô • Ensine agora!
+TUTU_FEZ_COMER_COCO,Comeu o próprio cocô • Ensine agora!
+TUTU_FEZ_JOGAR_COCO,Jogou cocô num aldeão • Ensine agora!
+TUTU_FEZ_COMER_GENTE,Comeu um aldeão • Ensine agora!
 TUTU_ACAO_PEDRA,trazer pedra
 TUTU_ACAO_COMIDA,ajudar na colheita
 TUTU_ACAO_OBRA,levar material pra obra
@@ -106,6 +114,10 @@ TUTU_ACAO_CONSTRUIR,construir casa
 TUTU_ACAO_MADEIRA,trazer madeira
 TUTU_ACAO_BRINCAR,brincar com a vila
 TUTU_ACAO_JOGAR,jogar gente
+TUTU_ACAO_ENTERRAR,enterrar o cocô
+TUTU_ACAO_COMER_COCO,comer cocô
+TUTU_ACAO_JOGAR_COCO,jogar cocô nos outros
+TUTU_ACAO_COMER_GENTE,comer gente
 TUTU_GOSTOU,Entendeu: pode %s
 TUTU_ENTENDEU,"Entendeu: %s, não"
 TUTU_NUNCA_MAIS,Nunca mais vai %s
