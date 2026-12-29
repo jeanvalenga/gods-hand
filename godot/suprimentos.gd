@@ -227,10 +227,12 @@ func largar_ao_lado(o: Dictionary, n: MeshInstance3D, de: Vector2) -> bool:
 	return true
 
 # Uma madeira (ou pedra, no ladrilho) por trecho cobrado, até quatro por viagem (três de pedra). Não contar duas
-# vezes a carga que outro construtor já reservou ou carrega nesta rua.
-func pedido_estrada(o: Dictionary, equipe: Array, destino: Vector3) -> Dictionary:
+# vezes a carga que outro construtor já reservou ou carrega nesta rua. `devido`: o que é das obras mais antigas.
+func pedido_estrada(o: Dictionary, equipe: Array, destino: Vector3, devido := {}) -> Dictionary:
 	var tipo: String = v.construcao.material_da_estrada(o)
 	var unidades := falta_na_estrada(o, equipe)
+	if devido.get(tipo, 0) > 0:
+		unidades = mini(unidades, v.armazens.total(tipo,true) - devido[tipo])
 	return fonte(destino,tipo,unidades) if unidades > 0 and pode_usar(o, tipo) else {}
 
 func falta_na_estrada(o: Dictionary, equipe: Array) -> int:
@@ -321,7 +323,9 @@ func entregar(m) -> void:
 	v.rotinas.mostrar_pacote(m)
 	v.construcao.conferir(m.obra)
 	# O construtor já fica erguendo com o que trouxe. Os outros voltam a carregar até chegar tudo.
-	if m.obra.entregue != m.obra.custo and not (v.rotinas.construtor(m) and v.construcao.tem_servico(m.obra)):
+	if (m.obra.entregue != m.obra.custo and not (v.rotinas.construtor(m) and v.construcao.tem_servico(m.obra))) or v.rotinas.so_carrega(m):
+		# Com o campo chamando, o agricultor volta direto pra fila.
+		m.recem = m.recem or (m.oficio == v.rotinas.Oficios.AGRICULTOR and v.campos.faltam > 0)
 		m.esperar()
 
 # Os ids do motor não sobrevivem ao save. Guardar o índice da fonte e da obra.

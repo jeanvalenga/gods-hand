@@ -227,10 +227,10 @@ func fome() -> void:
 	for m in v.rotinas.moradores:
 		m.oficio_desde = v.familias.agora()
 	comida(v, 0.0)
-	v.campos.chamando = true
+	v.campos.faltam = 12
 	conferencias(v, 1)
 	conferir(v.oficios.contar().agricultor == a.POR_VEZ_NA_FOME, "Sem comida e com campo chamando, o reforço vem na hora (%d)" % v.oficios.contar().agricultor)
-	v.campos.chamando = false
+	v.campos.faltam = 0
 	var antes: int = v.oficios.contar().agricultor
 	conferencias(v, 1)
 	conferir(v.oficios.contar().agricultor == antes, "Com o trigo crescendo, não arranca ninguém do serviço")

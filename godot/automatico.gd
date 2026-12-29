@@ -218,7 +218,7 @@ func sobram(oficio: String, n: Dictionary) -> int:
 	return maxi(0, n[oficio] - antes.slice(-quantas).reduce(func(maior, alvos): return maxi(maior, alvos.get(oficio, 0)), 0))
 
 func distribuir() -> void:
-	var fome: bool = v.celeiros.cobertura() < COMIDA_ACABANDO and v.campos.chamando
+	var fome: bool = v.celeiros.cobertura() < COMIDA_ACABANDO and v.campos.faltam > 0
 	var restam := POR_VEZ_NA_FOME if fome else POR_VEZ
 	if cresce():
 		restam -= aumentar(restam)
@@ -278,9 +278,11 @@ func de_qualquer_um(n: Dictionary):
 func da_mao(m) -> bool:
 	return m.da_mao_ate > v.familias.agora()
 
-# Nem quem o jogador pôs, nem quem acabou de entrar, nem quem está trabalhando ou com carga.
+# Nem quem o jogador pôs, nem quem acabou de entrar, nem quem está trabalhando ou com carga. O agricultor e o mineiro que
+# foram buscar material pra uma obra estão ocupados: só sobram quando voltam.
 func pode_sair(m) -> bool:
-	return not da_mao(m) and v.familias.agora() - m.oficio_desde >= FICA and v.oficios.servico(m) < 2
+	return not da_mao(m) and v.familias.agora() - m.oficio_desde >= FICA and v.oficios.servico(m) < 2 \
+		and (m.obra.is_empty() or not v.rotinas.so_carrega(m))
 
 func passar(m, oficio: String) -> void:
 	v.oficios.trocar(m, oficio)

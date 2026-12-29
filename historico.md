@@ -2,6 +2,25 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Cópia melhorada, carregadores e barranco (28 dez)
+
+Pedidos do Jean depois da partida de teste. Medido nos saves dele de 20:10 (135 moradores) e 20:44 (212). [Regras](planejamento.md#cópia-melhorada-carregadores-e-barranco-28-dez).
+
+| O que ele viu | Causa | Conserto |
+|---|---|---|
+| Copiar a casa confortável trazia a inicial | A mão só guardava o tipo do prédio | Guarda também o nível: molde, preço e trabalho são os do prédio pronto, numa obra só |
+| Cinco reformas abertas e todas com andaime vazio | A pedra dividia: entre 54 e 300 de 1.800 passos medidos, uma obra nova levava material com uma mais antiga esperando. Ao abrir o save, a reforma ainda mudava de lugar na fila | A mais antiga enche primeiro (0 passos fora de ordem) e a ordem vai no save. A falta de pedra continua: naquele save eram 3 no armazém |
+| Agricultor e mineiro parados | Só ajudavam quando não havia construtor | Levam material, até três por obra além da equipe. Com eles o Templo do teste ficou pronto em 141 s, contra 273 |
+| Aldeão escalando montanha | A rota só conhecia água e prédio; a altura do chão não entrava | De 40° pra cima custa 100 e ninguém para ali; de 20° a 40° custa 2,5; rua sempre passa |
+
+**Por que 40°.** As ruas dele chegam a uns 15°. A grama começa a virar rocha no desenho perto de 37°. Em 40° a ilha continua uma peça só, com bolsões de até 17 m². O barranco não é parede: quem já está num pedaço cercado ainda desce. Em 1.500 rotas no save de 20:44, 143 pisavam em barranco e a maior subida tinha 10,5 m. Agora sobram pontas de meio metro e uma árvore no meio da encosta (4,5 m), buscada só quando não há outra. No de 20:10, de 20 rotas pra nenhuma.
+
+**Ritmo.** `obras_sim`, 12 sementes de 60 min antes e depois: vitória aos 47,6 min com o deus bom e aos 48,5 com o mau, igual nas duas versões. Os carregadores pesam mesmo é em vila grande, com muita obra aberta.
+
+**CPU com 300 moradores**, na nuvem, três medidas de cada: 4,1 a 4,7 ms por passo antes, 4,0 a 4,6 depois. A rota ficou uns 15% mais cara no save de 20:44 (340 pra 390 µs em média); a pior, até uma árvore na rocha, foi de 3,5 pra 16 ms e é rara. Montar o mapa ao abrir foi de 105 pra 235 ms.
+
+**Testes.** Todas as suítes, com três novas (`copia_melhorada_test`, `carregadores_test`, `barranco_test`). A `pedreira_test` mudou: o mineiro leva material e não ergue. O save foi revisado à parte, sem achado: 131 saves e 41 demolições sorteados deram a mesma conta.
+
 ## Consertos da partida de teste (28 dez)
 
 O Jean jogou uma partida nova e mandou prints e pedidos. O save dele (135 moradores) serviu pra reproduzir.

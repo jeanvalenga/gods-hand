@@ -43,6 +43,9 @@ const FOLGA_DA_OBRA := 1.5
 const PERTO_DE_ALGUEM := 0.7
 # Quem não é construtor rende 40% numa obra, e só um por obra que não tem construtor.
 const RITMO_DO_AJUDANTE := 0.4
+# Quem, sem serviço no próprio ofício, só leva material pras obras e nunca ergue (Jean, 28 dez): rotinas.so_carrega. Ofício
+# novo com a mesma regra entra aqui.
+static var SO_CARREGAM := [AGRICULTOR, PEDREIRO]
 # A construção do Livro da Criação que assume o painel (catalogo.gd).
 const CASA := "Casa de Ofícios"
 
