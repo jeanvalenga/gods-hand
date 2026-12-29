@@ -55,6 +55,8 @@ var depois := ""
 var velocidade := 3.2
 var alvo: Node3D
 var turma := []
+# Até quando nenhuma tarefa pega quem brinca.
+var roda_ate := 0.0
 var conferir := 0.0
 
 func _init(cena: Node3D) -> void:
@@ -110,6 +112,9 @@ func largar() -> void:
 		for m in turma:
 			if na_roda(m):
 				m.tempo = minf(m.tempo, 1.0)
+			# Acabou antes da hora: volta a pegar tarefa já. Só desfaz a espera que a brincadeira pôs.
+			if m.disponivel_em == roda_ate:
+				m.disponivel_em = vila.rotinas.relogio
 	fazendo = ""
 	fase = ""
 	alvo = null
@@ -293,12 +298,13 @@ func chamar_pra_roda() -> void:
 	comecar("brincar")
 	vila.deus.tutu.comecou("brincar")
 	turma = perto.slice(0, TURMA)
+	roda_ate = vila.rotinas.relogio + resta
 	for i in turma.size():
 		var m = turma[i]
 		m.esperar()
 		m.estado = "passeio_pausa"
 		m.tempo = resta + randf_range(0.3, 1.8)
-		m.disponivel_em = maxf(m.disponivel_em, vila.rotinas.relogio + resta)
+		m.disponivel_em = maxf(m.disponivel_em, roda_ate)
 		m.corpo.rotation.y = atan2(aqui.x - m.corpo.position.x, aqui.z - m.corpo.position.z)
 		Gestos.comecar_folga(m, GESTOS_DA_BRINCADEIRA[i % GESTOS_DA_BRINCADEIRA.size()])
 		m.player.seek(randf() * m.player.current_animation_length)

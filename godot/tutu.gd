@@ -162,12 +162,14 @@ func fechar_menu_pelo_botao() -> void:
 	vila.descartar_movimentos_em(menu.get_global_rect().grow(vila.MARGEM_DO_MENU))
 	menu.hide()
 
-# O ato que uma lição pegaria agora: o que ele está fazendo ou o que acabou de fazer. "" = nenhum, ou já valeu uma lição.
+# O ato a que um carinho ou tapa se refere agora: o que ele está fazendo ou o que acabou há pouco, já ensinado ou não.
+var acabou_ha_pouco := 0.0
+func ato_de_agora() -> String:
+	return "" if carga == null and not vida.brincando() and maxf(recente, acabou_ha_pouco) <= 0.0 else vila.deus.tutu.ultimo
+
+# O mesmo, só se ainda dá pra ensinar: uma lição por ato.
 func ato_aberto() -> String:
-	var h = vila.deus.tutu
-	if carga == null and not vida.brincando() and recente <= 0.0:
-		return ""
-	return "" if h.ensinado else h.ultimo
+	return "" if vila.deus.tutu.ensinado else ato_de_agora()
 
 # Fora de um ato, carinho e tapa não ensinam nada: só mudam o humor dele. O tapa nunca pesa no jogador, e carinho em cima de
 # uma maldade não é bondade.
@@ -175,8 +177,9 @@ func ensinar(carinho: bool) -> void:
 	vila.mao.ensinar(carinho)
 	fechar_menu_pelo_botao()
 	var h = vila.deus.tutu
+	var ato := ato_de_agora()
 	var qual := ato_aberto()
-	if carinho and (qual == "" or h.ACOES[qual].lado > 0.0):
+	if carinho and (ato == "" or h.ACOES[ato].lado > 0.0):
 		vila.deus.agir("carinho")
 	barra.value = vila.deus.porcento()
 	if qual != "":
@@ -185,12 +188,12 @@ func ensinar(carinho: bool) -> void:
 		recente = 0
 		resposta = tr("TUTU_GOSTOU" if carinho else "TUTU_NUNCA_MAIS" if h.vontade(qual) <= 0.0 else "TUTU_ENTENDEU") % tr(h.ACOES[qual].nome)
 		respondendo = RESPOSTA
-		if not carinho and carga:
-			# Tapa no meio do ato: larga o que tem nas patas.
-			if qual == "madeira":
-				largar_tronco()
-			else:
-				soltar()
+	if not carinho and carga:
+		# Tapa no meio do ato larga o que ele tem nas patas, mesmo que o ato já tenha valido a lição.
+		if carga in vila.rotinas.reservas:
+			largar_tronco()
+		else:
+			soltar()
 	vila.som.tocar("carinho" if carinho else "tapa")
 	reagir(carinho)
 
@@ -199,6 +202,7 @@ func terminou(qual: String) -> void:
 	vila.deus.tutu.fez(qual)
 	if not vila.deus.tutu.ensinado:
 		recente = JANELA
+	acabou_ha_pouco = JANELA
 	vida.comecar("pensar")
 
 # Tira ele do que estiver fazendo à toa ou no recanto, e segura a volta pro feno.
@@ -489,6 +493,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 	var p: Vector2 = r.plano(corpo.position)
 	var velocidade := 3.2
 	recente = maxf(0, recente - dt)
+	acabou_ha_pouco = maxf(0, acabou_ha_pouco - dt)
 	sem_buscar = maxf(0, sem_buscar - dt)
 	replanejar -= dt
 	if saindo and caminho.is_empty():

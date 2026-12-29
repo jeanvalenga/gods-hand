@@ -21,6 +21,7 @@ Jean, 29 dez: "não aguento mais ele andando igual um pateta tacando aldeão de 
 - **Lenha:** antes ele trazia 32 a 42 madeiras por dia. Com um ou dois lenhadores, nenhuma casa fria, como antes. Sem lenhador nenhum, 28% das casas passam frio (eram 3%): ele não esconde mais a falta de lenhador.
 - **A pausa depois da entrega caiu de 220 para 110 s:** com 220, três carinhos quase não aumentavam a madeira.
 - **Processador:** a simulação de 100 min leva o mesmo tempo de antes.
+- **Revisão do GPTÉCO:** aprovado até 8ed386f, sem 🔴. Corrigidos no mesmo dia, com teste: segundo carinho em cima da mesma maldade dava bondade ao jogador, e quem brincava ficava até 14 s sem pegar tarefa se a brincadeira parasse antes. O medo dele baixar de leve o rendimento, pela felicidade, é de propósito. O teste do medo agora compara a mesma vila com e sem ele.
 - **Save:** `deus.tutu`, `animo.medo_tutu` e `vezes_tutu`, opcionais e conferidos na abertura; `bondade_tutu` e `arremessou` saíram, e num save antigo o Tutu volta a ser de nascença. Revisão à parte em 14 situações, sem 🔴.
 
 ## Alinhamento pelo jeito que a vila vive, e quem trabalha não reza (29 dez)

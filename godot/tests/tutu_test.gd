@@ -217,6 +217,32 @@ func salvar_gente() -> void:
 	var parado: bool = t.carga == null and v.voos.get(m.corpo, Vector3.ONE) == Vector3.ZERO
 	conferir(parado and h.acoes.jogar_gente.rumo == -1 and h.acoes.jogar_gente.feitas == 0, "Tapa na hora: solta sem jogar")
 	conferir(v.animo.medo_tutu == 0.0, "E ninguém se assusta")
+	# Carinho repetido em cima da mesma maldade (GPTÉCO, 29 dez), com a pessoa nas patas e depois de jogar.
+	v.atualizar_voos(DT)
+	var barra: int = v.deus.alinhamento
+	var outra = em_volta(v, 3)[1]
+	h.comecou("jogar_gente")
+	t.carga = outra.corpo
+	t.segurar = 5.0
+	for i in 3:
+		t.ensinar(true)
+	var nas_patas: bool = v.deus.alinhamento == barra
+	h.comecou("jogar_gente")
+	t.segurar = 0.0
+	t.atualizar(DT, null)
+	for i in 3:
+		t.ensinar(true)
+	conferir(nas_patas and v.deus.alinhamento == barra, "Nenhum carinho em cima da maldade vira bondade do jogador")
+	so_tutu(v, t.JANELA + 1.0)
+	t.ensinar(true)
+	conferir(v.deus.alinhamento > barra, "Passado o ato, carinho volta a ser só carinho")
+	h.comecou("jogar_gente")
+	t.carga = em_volta(v, 3)[2].corpo
+	t.segurar = 5.0
+	t.ensinar(true)
+	var gosto: float = h.vontade("jogar_gente")
+	t.ensinar(false)
+	conferir(t.carga == null and h.vontade("jogar_gente") == gosto, "Tapa depois da lição ainda salva a pessoa, sem outra lição")
 	for i in 200:
 		v.atualizar_voos(DT)
 	conferir(m in v.rotinas.moradores and is_instance_valid(m.corpo), "Quem foi salvo continua vivo")
@@ -253,15 +279,24 @@ func medo() -> void:
 	a.fazer_contas()
 	conferir(a.ritmo <= 1.0 and a.ritmo_da_obra <= 1.0 and a.ritmo_da_fe <= 1.0, "Medo dele não rende trabalho, obra nem fé")
 	conferir(a.susto_em(v.mao.ponto) == 0.0, "Ninguém treme da mão por causa dele")
-	a.bem = 90.0
-	a.medo = 0.0
-	v.cidade.vida = 0.0
-	v.deus.alinhamento = 0
-	a.falta = 0.0
+	# A mesma vila com e sem medo do Tutu, com e sem medo do deus: a barra tem de terminar igual (GPTÉCO, 29 dez).
+	for caso in [[90.0, 0.0], [72.0, 0.0], [85.0, 30.0], [40.0, 80.0]]:
+		var finais := []
+		for do_tutu in [0.0, 90.0]:
+			a.medo = caso[1]
+			a.medo_tutu = do_tutu
+			a.protecao = 600.0
+			v.cidade.vida = 0.0
+			v.deus.alinhamento = 0
+			a.falta = 0.0
+			for i in 300:
+				a.bem = caso[0]
+				a.atualizar(1.0)
+			finais.append([v.deus.alinhamento, v.cidade.vida, a.medo, a.protecao])
+		conferir(finais[0] == finais[1] and finais[0][0] != 0, "Felicidade %d, medo do deus %d: barra igual com e sem medo do Tutu %s" % [caso[0], caso[1], finais[1]])
+	a.medo_tutu = 90.0
 	for i in 60:
-		a.bem = 90.0
 		a.atualizar(1.0)
-	conferir(v.deus.alinhamento > 0, "Vila feliz com medo só do Tutu: a barra do jogador continua indo pro bem (%d)" % v.deus.alinhamento)
 	conferir(a.medo_tutu < 87.0 and a.medo_tutu > 85.0, "Some 4 por minuto (%.1f)" % a.medo_tutu)
 	var salvo: Dictionary = bytes_to_var(var_to_bytes(a.dados()))
 	var b = Animo.new(v)
@@ -351,7 +386,9 @@ func brincar() -> void:
 		t.atualizar(DT, null)
 		if t.vida.brincando():
 			break
+	var na_roda: Array = t.vida.turma.duplicate()
 	t.ensinar(false)
+	conferir(na_roda.size() > 0 and na_roda.all(func(m): return m.disponivel_em <= v.rotinas.relogio), "Quem brincava já pode pegar tarefa")
 	conferir(not t.vida.brincando() and h.acoes.brincar.feitas == 1, "Tapa acaba com a brincadeira e não conta como feita")
 	v.rotinas.noite = true
 	conferir(t.vida.companheiro() == null, "De noite não chama ninguém")
