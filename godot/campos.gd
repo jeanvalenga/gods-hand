@@ -410,9 +410,10 @@ func recolher_pilhas(gente: Array, longe := false) -> void:
 	var espaco := 0
 	for s in v.celeiros.locais.values():
 		espaco += s.vagas()
-	for s in lenha.pilhas.values():
-		if s.tipo == "trigo":
-			espaco -= s.reservado
+	for n in lenha.pilhas:
+		# A que o Tutu já leva tem vaga reservada no celeiro.
+		if lenha.pilhas[n].tipo == "trigo" and n != v.tutu.carga:
+			espaco -= lenha.pilhas[n].reservado
 	for n in lenha.pilhas:
 		if gente.is_empty():
 			return

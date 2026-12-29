@@ -17,7 +17,8 @@ const GENTE := {"gente_20": 20, "gente_25": 25, "gente_30": 30}
 # Camas, e não casas: a casa popular dá 8 numa só, e quem escolhe esse caminho não pode ficar pra trás no marco.
 static var CAMAS := 40
 # O que o Livro ensina: preço em Essência, a construção que libera (ou "") e o ramo. Só entra aqui o que já existe no jogo.
-# Com a mesma chave de construcao.MELHORIAS, ensina a melhoria do `predio`, e não o prédio.
+# Com a mesma chave de construcao.MELHORIAS, ensina a melhoria do `predio`, e não o prédio. Sem `predio` é habilidade do Tutu, com
+# `nome` próprio (tutu_habitos.gd, `saber`).
 const CONHECIMENTOS := {
 	"casa_de_oficios": {custo = 60, predio = "Casa de Ofícios", ramo = "engenharia"},
 	"ladrilho": {custo = 30, predio = "Estrada de ladrilho", ramo = "engenharia"},
@@ -27,6 +28,7 @@ const CONHECIMENTOS := {
 	"confortavel": {custo = 15, predio = "Casa", ramo = "engenharia"},
 	"armazem_2": {custo = 15, predio = "Armazém", ramo = "engenharia"},
 	"pedreira_2": {custo = 15, predio = "Pedreira", ramo = "engenharia"},
+	"tutu_construtor": {custo = 15, predio = "", nome = "TUTU_CONSTRUTOR", ramo = "tutu"},
 }
 const CONFERIR := 1.0
 const RECADO_POR := 7.0
@@ -163,7 +165,7 @@ func sabe(conhecimento: String) -> bool:
 
 func nome_do_saber(conhecimento: String) -> String:
 	var c = v.construcao
-	return c.nome_da_melhoria(conhecimento) if c.MELHORIAS.has(conhecimento) else v.tr(CONHECIMENTOS[conhecimento].predio)
+	return c.nome_da_melhoria(conhecimento) if c.MELHORIAS.has(conhecimento) else v.tr(CONHECIMENTOS[conhecimento].get("nome", CONHECIMENTOS[conhecimento].predio))
 
 func falta(conhecimento: String) -> int:
 	return maxi(0, custo(conhecimento) - v.deus.essencia)

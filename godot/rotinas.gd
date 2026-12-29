@@ -2043,7 +2043,7 @@ func brincar(m: Morador) -> void:
 const CARGA_DE_PEDRA := 3
 
 func fonte_ocupada(n: Node3D) -> bool:
-	return n in ocupadas or n == vila.segurado or n == vila.tutu.carga or n == vila.tutu.arvore or n in vila.voos or n in vila.milagres.incendios
+	return n in ocupadas or n == vila.segurado or n == vila.tutu.carga or n == vila.tutu.arvore or (n in reservas and n == vila.tutu.ajuda.tarefa.get("fonte")) or n in vila.voos or n in vila.milagres.incendios
 
 # Troncos no chão. Todos para o lenhador; para os outros, só o que fecha uma rua (desobstruir não é corte).
 # Itens 5 e 24: só vira serviço com espaço pra guardar a madeira e depois de um tempo no chão (até lá é

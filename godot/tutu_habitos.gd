@@ -3,12 +3,19 @@ extends RefCounted
 # O que o Tutu aprendeu (ideia 34, Jean e GPTÉCO, 29 dez). É do deus: passa de uma ilha pra outra (deus.tutu).
 # Cada ação tem a vontade dela, de 0 a 1. Fazer sobe um pouquinho, carinho sobe bastante, tapa desce. O tapa leva a zero de
 # verdade, e zero é definitivo: ele nunca mais escolhe aquilo.
-# AÇÃO NOVA: uma entrada em ACOES, o caso dela em tutu.gd (alvo_de e decidir) e os dois textos em textos.csv. O sorteio, o ensino, a índole,
+# AÇÃO NOVA: uma entrada em ACOES, o caso dela em tutu.gd (alvo_de e decidir) e os dois textos em textos.csv. As ajudas de
+# carregar e erguer moram em tutu_ajuda.gd. O sorteio, o ensino, a índole,
 # o save e o livrinho (ui/livrinho_tutu.gd) entram sozinhos.
 #
-# `lado`: pra que lado a ação puxa a índole. `comeca`: a vontade de nascença. `ajuda`: nunca duas seguidas. `fez`: a mensagem de depois.
+# `lado`: pra que lado a ação puxa a índole. `comeca`: a vontade de nascença. `fez`: a mensagem de depois.
+# `ajuda`: é da família ajudar. A família tem uma vaga só no sorteio e na índole, nunca sai duas vezes seguidas, e a lição numa
+# mexe um pouco nas outras. `saber`: só existe (sorteio, lição da família, livrinho) depois de aprendida no Livro da Criação.
 const ACOES := {
 	"madeira": {lado = 1.0, comeca = 0.50, ajuda = true, nome = "TUTU_ACAO_MADEIRA", fez = "TUTU_FEZ_MADEIRA"},
+	"pedra": {lado = 1.0, comeca = 0.50, ajuda = true, nome = "TUTU_ACAO_PEDRA", fez = "TUTU_FEZ_PEDRA"},
+	"comida": {lado = 1.0, comeca = 0.50, ajuda = true, nome = "TUTU_ACAO_COMIDA", fez = "TUTU_FEZ_COMIDA"},
+	"obra": {lado = 1.0, comeca = 0.50, ajuda = true, nome = "TUTU_ACAO_OBRA", fez = "TUTU_FEZ_OBRA"},
+	"construir": {lado = 1.0, comeca = 0.50, ajuda = true, saber = "tutu_construtor", nome = "TUTU_ACAO_CONSTRUIR", fez = "TUTU_FEZ_CONSTRUIR"},
 	"brincar": {lado = 1.0, comeca = 0.50, nome = "TUTU_ACAO_BRINCAR", fez = "TUTU_FEZ_BRINCAR"},
 	"jogar_gente": {lado = -1.0, comeca = 0.35, nome = "TUTU_ACAO_JOGAR", fez = "TUTU_FEZ_JOGAR_GENTE"},
 }
@@ -16,6 +23,10 @@ const ACOES := {
 const A_TOA := 0.30
 const CARINHO := 0.30
 const TAPA := 0.60
+# O que a lição numa ajuda faz nas outras: um quarto dela. Só o tapa direto zera.
+const CARINHO_NA_FAMILIA := 1.1
+const TAPA_NA_FAMILIA := 0.9
+const FAMILIA_ATE := 0.02
 # Abaixo desta parte da vontade de nascença, o tapa zera: uns quatro seguidos, saindo dela.
 const ZERA := 0.15
 # Quanto cada ato aumenta a vontade, sem teto: cada vez menos perto de 1.
@@ -45,23 +56,42 @@ func _init() -> void:
 func vontade(a: String) -> float:
 	return acoes[a].vontade
 
-# O que saiu no sorteio passado: só pra não repetir ajuda.
+static func ajuda(a: String) -> bool:
+	return ACOES[a].get("ajuda", false)
+
+# `conhecimentos`: os do deus (deus.conhecimentos).
+static func existe(a: String, conhecimentos: Array) -> bool:
+	return not ACOES[a].has("saber") or ACOES[a].saber in conhecimentos
+
+# O que saiu no sorteio passado: só pra não ajudar duas vezes seguidas.
 var passado := ""
 
-# Uma das `possiveis` ou "" (continuar à toa).
+func ajudou_agora() -> bool:
+	return ACOES.has(passado) and ajuda(passado)
+
+# Uma das `possiveis` ou "" (continuar à toa). As ajudas disputam com o resto como uma só, com a vontade da que ele mais gosta;
+# saindo ajuda, a vontade de cada uma escolhe qual.
 func sortear(possiveis: Array) -> String:
-	var roda := possiveis.filter(func(a): return vontade(a) > 0.0 and not (ACOES[a].get("ajuda", false) and passado == a))
-	var total := A_TOA
-	for a in roda:
-		total += vontade(a)
-	var k := randf() * total
-	passado = ""
-	for a in roda:
-		k -= vontade(a)
-		if k < 0.0:
-			passado = a
-			break
+	var roda := {}
+	var ajudas := {}
+	for a in possiveis:
+		if vontade(a) > 0.0:
+			(ajudas if ajuda(a) else roda)[a] = vontade(a)
+	if not ajudas.is_empty() and not ajudou_agora():
+		roda["ajuda"] = ajudas.values().max()
+	passado = por_peso(roda, A_TOA)
+	if passado == "ajuda":
+		passado = por_peso(ajudas)
 	return passado
+
+# "" quando cai no `nada`.
+static func por_peso(pesos: Dictionary, nada := 0.0) -> String:
+	var k: float = randf() * (nada + pesos.values().reduce(func(x, y): return x + y, 0.0))
+	for a in pesos:
+		k -= pesos[a]
+		if k < 0.0:
+			return a
+	return "" if nada > 0.0 or pesos.is_empty() else pesos.keys()[-1]
 
 func largando(a: String) -> bool:
 	return acoes[a].rumo < 0 and vontade(a) < ACOES[a].comeca * HESITA
@@ -80,7 +110,7 @@ func fez(a: String) -> void:
 	dela.vontade += GOSTINHO * dela.vontade * (1.0 - dela.vontade)
 	vivido = clampf(vivido + (VIVIDO_BOM if ACOES[a].lado > 0.0 else -VIVIDO_MAU), -VIVIDO_ATE, VIVIDO_ATE)
 
-func ensinar(a: String, carinho: bool) -> void:
+func ensinar(a: String, carinho: bool, conhecimentos := []) -> void:
 	var dela: Dictionary = acoes[a]
 	ensinado = true
 	dela.rumo = 1 if carinho else -1
@@ -91,15 +121,30 @@ func ensinar(a: String, carinho: bool) -> void:
 		dela.vontade *= TAPA
 		if dela.vontade < ACOES[a].comeca * ZERA:
 			dela.vontade = 0.0
+	if not ajuda(a):
+		return
+	for outra in ACOES:
+		if outra != a and ajuda(outra) and existe(outra, conhecimentos) and vontade(outra) > 0.0:
+			var v := vontade(outra)
+			acoes[outra].vontade = minf(v * CARINHO_NA_FAMILIA, 1.0) if carinho else maxf(v * TAPA_NA_FAMILIA, minf(v, FAMILIA_ATE))
 
-# Pra onde a índole anda: o que ele aprendeu a gostar e a largar, mais o que ele viveu.
+# Pra onde a índole anda: o que ele aprendeu a gostar e a largar, mais o que ele viveu. As ajudas contam juntas, como uma.
 func alvo_da_indole() -> float:
 	var soma := 0.0
+	var ajudas := 0.0
+	var quantas := 0
+	var grupos := 1
 	for a in ACOES:
 		var c: float = ACOES[a].comeca
 		var v: float = vontade(a)
-		soma += ACOES[a].lado * ((v - c) / (1.0 - c) if v > c else (v - c) / c)
-	return clampf(soma / ACOES.size() + vivido, -1.0, 1.0)
+		var puxa: float = ACOES[a].lado * ((v - c) / (1.0 - c) if v > c else (v - c) / c)
+		if ajuda(a):
+			ajudas += puxa
+			quantas += 1
+		else:
+			soma += puxa
+			grupos += 1
+	return clampf((soma + ajudas / quantas) / grupos + vivido, -1.0, 1.0)
 
 func atualizar(dt: float) -> void:
 	indole = move_toward(indole, alvo_da_indole(), INDOLE_POR_MINUTO * dt / 60.0)

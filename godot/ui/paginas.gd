@@ -135,3 +135,13 @@ func botao_de_fechar() -> Button:
 	x.custom_minimum_size = Vector2(40, 34)
 	x.pressed.connect(fechar)
 	return x
+
+# A pata do Tutu. Em tamanho 1 ocupa uns 150 x 140.
+func desenhar_pata(d: Control, tamanho: float) -> void:
+	var c := d.size / 2 + Vector2(0, 14) * tamanho
+	for camada_ in [[HUD.cor("Bronze"), 4.0], [HUD.cor("Pelo"), 0.0]]:
+		var mais: float = camada_[1]
+		for dedo in [Vector2(-46, -28), Vector2(-17, -54), Vector2(17, -54), Vector2(46, -28)]:
+			d.draw_circle(c + dedo * tamanho, (14.5 + mais) * tamanho, camada_[0], true, -1.0, true)
+		for almofada in [[Vector2(0, 0), 27.0], [Vector2(-21, 17), 18.0], [Vector2(21, 17), 18.0], [Vector2(0, 21), 17.0]]:
+			d.draw_circle(c + almofada[0] * tamanho, (almofada[1] + mais) * tamanho, camada_[0], true, -1.0, true)

@@ -270,6 +270,8 @@ func dados(n: Node3D) -> Dictionary:
 	for tipo in locais[n]:
 		var s = saldo(n,tipo)
 		d[tipo] = {quantidade=s.quantidade,reservas=s.reservas.duplicate()}
+		# A caminho daqui, o Tutu não vai pro save: abrindo, ele escolhe de novo.
+		d[tipo].reservas.erase(v.tutu.get_instance_id())
 	return d
 
 func restaurar(n: Node3D, d: Dictionary) -> void:

@@ -11,7 +11,7 @@ func falta(o: Dictionary, tipo: String, equipe: Array) -> int:
 	for m in equipe:
 		if m.frete.get("tipo","") == tipo:
 			n -= m.frete.qtd
-	return maxi(n,0)
+	return maxi(n - v.tutu.ajuda.trazendo(o, tipo),0)
 
 # O que a obra da bandeira ainda espera, por material, refeito a cada rodada: as outras só usam o que passar disso.
 # Se ninguém consegue chegar nela agora, nada fica guardado.
@@ -96,6 +96,9 @@ func entregar_da_mao(chao: Vector3) -> bool:
 			if unidades >= qtd:
 				break
 			m.esperar()
+			unidades = mini(qtd,falta(o,tipo,equipe))
+		if unidades < qtd and v.tutu.ajuda.trazendo(o,tipo) > 0 and not v.tutu.ajuda.levando():
+			v.tutu.ajuda.desistir()
 			unidades = mini(qtd,falta(o,tipo,equipe))
 	unidades = maxi(unidades,0)
 	v.apertou_em = -1

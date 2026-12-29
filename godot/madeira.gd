@@ -385,6 +385,8 @@ func cancelar(n: Node3D) -> void:
 	for m in v.rotinas.moradores:
 		if m.fonte == n or m.frete.get("n") == n:
 			m.esperar()
+	if v.tutu.ajuda.tarefa.get("fonte") == n:
+		v.tutu.ajuda.desistir()
 	liberar(n)
 
 func cortar(m) -> void:

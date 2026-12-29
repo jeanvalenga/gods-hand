@@ -272,6 +272,14 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-17 | Com um ou dois tapas a mais num hábito já baixo → às vezes ele vai até a pessoa ou a árvore, olha, olha pra mão e desiste, sem fazer | Auto OK 29/12 (tutu_test) | Ver a cena |
 | TUT-18 | Clicar no Tutu e em Livrinho → abre com o jogo parado; o que ele já fez com uma palavra e uma setinha, o que nunca fez como ???, nenhum número; fecha no X, no Esc e clicando fora | Auto OK 29/12 (tutu_test) e imagem | |
 | TUT-19 | Ensinar umas coisas, salvar, fechar e abrir → o livrinho mostra o mesmo | Auto OK 29/12 (tutu_test) | |
+| TUT-20 | Deixar uma pilha de pedra ou de trigo no chão, longe do armazém e com a vila ocupada → depois de um tempo o Tutu às vezes pega um tanto, leva em cima da cabeça e guarda no armazém ou no celeiro | Auto OK 29/12 (ajuda_tutu_test) | Ver a carga na cabeça em movimento |
+| TUT-21 | Confirmar várias obras de uma vez, com material no armazém → de vez em quando ele leva uma carga até uma delas; a obra nunca recebe mais do que pede | Auto OK 29/12 (ajuda_tutu_test) | Ver a cena |
+| TUT-22 | Tapa com ele carregado → a carga cai ali e vira pilha comum, que qualquer um pega. Chamar o Tutu também faz ele largar | Auto OK 29/12 (ajuda_tutu_test) | |
+| TUT-23 | Demolir a obra pra onde ele vai, ou completar ela com a mão, com ele carregado → ele guarda no armazém; nada some | Auto OK 29/12 (ajuda_tutu_test) | |
+| TUT-24 | Livro da Criação, ramo Tutu, Tutu construtor por 15 → antes de aprender, o livrinho não fala dele; depois, aparece como ??? até ele construir a primeira | Auto OK 29/12 (ajuda_tutu_test) e imagem | |
+| TUT-25 | Com ele aprendido, fazer casas → quando o material de uma já chegou todo, às vezes ele corre até ela e ergue em poucos segundos, batendo com as patas e levantando poeira; o construtor que está lá continua | Auto OK 29/12 (ajuda_tutu_test) | Ver a cena |
+| TUT-26 | Tapa com ele construindo → para na hora, e a casa fica como está. Carinho → ensina, e ele continua | Auto OK 29/12 (ajuda_tutu_test) | |
+| TUT-27 | Salvar com ele carregado e com ele construindo, fechar e abrir → continua de onde parou, sem perder nem ganhar material | Auto OK 29/12 (ajuda_tutu_test) | |
 
 ## Recanto do Tutu (25/12)
 

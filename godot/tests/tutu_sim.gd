@@ -1,6 +1,7 @@
 extends "res://tests/lenha_sim.gd"
 # O dia do Tutu (ideia 34): quantas vezes ele faz cada coisa e quanto tempo passa em cada uma. Tudo de lenha_sim, e mais:
-# LICAO=nada|bom|mau|sem_jogar  TRAZ=0 (não traz madeira)
+# LICAO=nada|bom|mau|sem_jogar  TRAZ=0 (não traz madeira)  AJUDA=0 (nenhuma das ajudas da rodada 2)  SABE=1 (Tutu construtor desde o começo)
+# FILA=6: o jogador confirma até tantas obras de uma vez, em vez de duas.
 #   bom: três carinhos em cada ato bom e três tapas em jogar gente, no começo da partida, um por ato. mau: o contrário.
 #   sem_jogar: só tapas em jogar gente, até zerar.
 var licoes := {}
@@ -9,9 +10,42 @@ var diario_do_tutu := []
 var antes_feitas := {}
 var medo_dele := 0.0
 var medidas_do_medo := 0
+# O que ele carregou, por ato e material; quanto cada obra levou da confirmação até ficar pronta; e as casas que ele ergueu.
+var levou := {}
+var levava := false
+var em_obra := {}
+var obras_prontas := []
+var ergueu := []
+
+# Segundos de dia com algum serviço sobrando há 0, 5, 10 e 20 s, por tipo.
+var sobras := {}
+var de_dia := 0
+# E segundos em que ele teria como fazer cada ajuda, se saísse agora.
+var dava := {}
+
+func frentes(pop: int) -> int:
+	return int(OS.get_environment("FILA")) if OS.get_environment("FILA") != "" else super(pop)
+
+func contar_sobras(v) -> void:
+	if v.rotinas.noite:
+		return
+	de_dia += 1
+	if not v.tutu.ajuda.ocupado():
+		for a in ["pedra", "comida", "obra", "construir"]:
+			if v.tutu.ajuda.procurar(a) != null:
+				dava[a] = dava.get(a, 0) + 1
+	var mais := {}
+	for qual in v.tutu.ajuda.desde:
+		var tipo := "obra" if qual is Array else "pilha ou campo"
+		mais[tipo] = maxf(mais.get(tipo, 0.0), v.rotinas.relogio - v.tutu.ajuda.desde[qual])
+	for tipo in mais:
+		var conta: Array = sobras.get_or_add(tipo, [0, 0, 0, 0])
+		for i in 4:
+			conta[i] += int(mais[tipo] >= [0, 5, 10, 20][i])
 
 func administrar(v, pop: int) -> void:
 	super(v, pop)
+	contar_sobras(v)
 	var t = v.tutu
 	var h = v.deus.tutu
 	if OS.get_environment("TRAZ") == "0":
@@ -20,6 +54,25 @@ func administrar(v, pop: int) -> void:
 		if h.acoes[a].feitas > antes_feitas.get(a, 0):
 			antes_feitas[a] = h.acoes[a].feitas
 			diario_do_tutu.append([snappedf(v.ciclo.simulado / 60.0, 0.1), a, snappedf(h.vontade(a), 0.01)])
+	if OS.get_environment("AJUDA") == "0":
+		for a in ["pedra", "comida", "obra", "construir"]:
+			h.acoes[a].vontade = 0.0
+	if OS.get_environment("SABE") == "1" and not v.essencia.sabe("tutu_construtor"):
+		v.deus.conhecimentos.append("tutu_construtor")
+	if t.ajuda.levando() and not levava:
+		var chave: String = "%s %s" % [t.ajuda.tarefa.acao, t.ajuda.tarefa.tipo]
+		levou[chave] = levou.get(chave, 0) + t.ajuda.tarefa.qtd
+	if t.ajuda.erguendo() and not levava:
+		ergueu.append(snappedf(1.0 - t.ajuda.tarefa.obra.feito / t.ajuda.tarefa.obra.total, 0.01))
+	levava = t.ajuda.levando() or t.ajuda.erguendo()
+	var agora_abertas := {}
+	for o in v.construcao.obras:
+		if o.tipo != "Estrada":
+			agora_abertas[o.modelo] = em_obra.get(o.modelo, [o.tipo + (" (reforma)" if o.has("reforma") else ""), v.ciclo.simulado])
+	for n in em_obra:
+		if not agora_abertas.has(n):
+			obras_prontas.append([em_obra[n][0], snappedf(v.ciclo.simulado - em_obra[n][1], 0.1)])
+	em_obra = agora_abertas
 	var modo := OS.get_environment("LICAO")
 	var qual: String = t.ato_aberto()
 	if qual != "" and t.recente > 0 and modo not in ["", "nada"]:
@@ -36,4 +89,11 @@ func administrar(v, pop: int) -> void:
 func extra(v, res: Dictionary) -> void:
 	super(v, res)
 	var h = v.deus.tutu
-	res.tutu = {dias = float(OS.get_environment("MINUTOS")) / 20.0, atos = diario_do_tutu, tempos = tempos, feitas = antes_feitas, vontades = h.dados(), medo = medo_dele / maxi(1, medidas_do_medo), licoes = licoes}
+	res.tutu = {dias = float(OS.get_environment("MINUTOS")) / 20.0, atos = diario_do_tutu, tempos = tempos, feitas = antes_feitas, vontades = h.dados(), medo = medo_dele / maxi(1, medidas_do_medo), licoes = licoes,
+		levou = levou, sobras = sobras, dava = dava, de_dia = de_dia, ergueu = ergueu, obras = obras_prontas}
+	var gasto := {madeira = 0, pedra = 0}
+	for o in v.construcao.historico:
+		if o.has("entregue"):
+			for tipo in gasto:
+				gasto[tipo] += o.entregue[tipo]
+	res.tutu.gasto_em_obra = gasto

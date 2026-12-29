@@ -19,6 +19,7 @@ var seguir := 0.0
 var espera := 24.0
 var passeio := 3.0
 var vida: RefCounted
+var ajuda: RefCounted
 # Quanto ele fica à toa entre um ato e outro.
 const ENTRE_ATOS := Vector2(50, 90)
 # Segundos que ainda dá pra ensinar o ato que acabou.
@@ -61,6 +62,7 @@ func _init(cena: Node3D) -> void:
 	corpo = vila.get_node("Tutu")
 	animacao = preload("res://animacao_tutu.gd").new(corpo)
 	vida = preload("res://tutu_vida.gd").new(vila)
+	ajuda = preload("res://tutu_ajuda.gd").new(vila)
 	# U2: a barra do alinhamento é do deus (alto ao centro). O cartão do Tutu fica embaixo à direita,
 	# acima dos milagres, e cresce para cima quando mostra o que o Tutu está fazendo.
 	barra = vila.rotinas.barra_alinhamento
@@ -165,7 +167,7 @@ func fechar_menu_pelo_botao() -> void:
 # O ato a que um carinho ou tapa se refere agora: o que ele está fazendo ou o que acabou há pouco, já ensinado ou não.
 var acabou_ha_pouco := 0.0
 func ato_de_agora() -> String:
-	return "" if carga == null and not vida.brincando() and maxf(recente, acabou_ha_pouco) <= 0.0 else vila.deus.tutu.ultimo
+	return "" if carga == null and not vida.brincando() and not ajuda.erguendo() and maxf(recente, acabou_ha_pouco) <= 0.0 else vila.deus.tutu.ultimo
 
 # O mesmo, só se ainda dá pra ensinar: uma lição por ato.
 func ato_aberto() -> String:
@@ -183,12 +185,14 @@ func ensinar(carinho: bool) -> void:
 		vila.deus.agir("carinho")
 	barra.value = vila.deus.porcento()
 	if qual != "":
-		h.ensinar(qual, carinho)
+		h.ensinar(qual, carinho, vila.deus.conhecimentos)
 		vila.essencia.acontecer("tutu")
 		recente = 0
 		resposta = tr("TUTU_GOSTOU" if carinho else "TUTU_NUNCA_MAIS" if h.vontade(qual) <= 0.0 else "TUTU_ENTENDEU") % tr(h.ACOES[qual].nome)
 		respondendo = RESPOSTA
-	if not carinho and carga:
+	if not carinho and ajuda.ocupado():
+		ajuda.desistir()
+	elif not carinho and carga:
 		# Tapa no meio do ato larga o que ele tem nas patas, mesmo que o ato já tenha valido a lição.
 		if carga in vila.rotinas.reservas:
 			largar_tronco()
@@ -230,6 +234,7 @@ func comer() -> void:
 func chamar_tutu() -> void:
 	fechar_menu_pelo_botao()
 	acordar(vila.recanto.CHAMADO)
+	ajuda.desistir()
 	if carga:
 		soltar()
 	arvore = null
@@ -361,6 +366,8 @@ func desocupar(ja: bool) -> void:
 	if not mapa.is_in_boundsv(fora):
 		return
 	acordar(vila.recanto.CHAMADO)
+	if not ajuda.levando():
+		ajuda.desistir()
 	parar()
 	arvore = null
 	vitima = null
@@ -442,16 +449,26 @@ func decidir() -> void:
 	var qual: String = h.sortear(alvos.keys())
 	if qual == "":
 		return
-	if h.hesita(qual):
-		vida.ir_ate("desistir", alvos[qual])
+	comecar_ato(qual, alvos[qual])
+
+func comecar_ato(qual: String, alvo: Node3D) -> void:
+	if vila.deus.tutu.hesita(qual):
+		vida.ir_ate("desistir", alvo)
 		return
 	match qual:
 		"madeira":
-			arvore = alvos[qual]
+			arvore = alvo
 		"jogar_gente":
-			vitima = alvos[qual]
+			vitima = alvo
 		"brincar":
-			vida.ir_ate("brincar", alvos[qual])
+			vida.ir_ate("brincar", alvo)
+		_:
+			ajuda.comecar(qual)
+
+# Livre pra atender um chamado: nem num ato, nem numa cena, nem dormindo.
+func a_toa() -> bool:
+	return carga == null and seguir <= 0.0 and not saindo and not ajuda.ocupado() and not is_instance_valid(arvore) and not is_instance_valid(vitima) \
+		and not vida.em_cena() and not vila.recanto.dormindo()
 
 # Em quê ou em quem ele faria isso agora. Nulo: não dá.
 func alvo_de(a: String) -> Node3D:
@@ -466,7 +483,7 @@ func alvo_de(a: String) -> Node3D:
 			return vitima
 		"brincar":
 			return vida.companheiro()
-	return null
+	return ajuda.procurar(a)
 
 func escolher_vitima() -> void:
 	vitima = null
@@ -487,7 +504,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 		animacao.olhar_para(vila.mao.ponto, dt)
 		animacao.atualizar(dt, 0, carga != null)
 		if carga:
-			carga.position = corpo.to_global(animacao.apoio())
+			acompanhar_carga()
 		return
 	var r = vila.rotinas
 	var p: Vector2 = r.plano(corpo.position)
@@ -501,8 +518,9 @@ func atualizar(dt: float, chao: Variant) -> void:
 		parar()
 	respondendo -= dt
 	vida.espantar(dt)
+	ajuda.vigiar(dt)
 	# Qualquer outra coisa pra fazer tira ele do recanto e do que estiver fazendo à toa.
-	if saindo or seguir > 0 or carga or is_instance_valid(vitima):
+	if saindo or seguir > 0 or carga or is_instance_valid(vitima) or ajuda.ocupado():
 		vida.largar()
 		vila.recanto.largar()
 	if saindo:
@@ -516,6 +534,9 @@ func atualizar(dt: float, chao: Variant) -> void:
 		elif chao != null and chao.y > 1 and replanejar <= 0:
 			replanejar = 0.15
 			ir(r.plano(chao))
+	elif ajuda.ocupado():
+		velocidade = ajuda.velocidade()
+		ajuda.cuidar(dt)
 	elif carga and carga not in r.reservas:
 		segurar -= dt
 		if segurar <= 0:
@@ -590,8 +611,13 @@ func atualizar(dt: float, chao: Variant) -> void:
 	animacao.olhar_para(alvo_do_olhar(), dt)
 	animacao.atualizar(dt, velocidade if moveu else 0.0, carga != null)
 	if carga:
-		carga.position = corpo.to_global(animacao.apoio())
+		acompanhar_carga()
 	atualizar_painel()
+
+func acompanhar_carga() -> void:
+	carga.position = corpo.to_global(animacao.apoio(ajuda.na_pata()))
+	if ajuda.na_pata():
+		carga.rotation.y = corpo.rotation.y + PI / 2
 
 func alvo_do_olhar() -> Vector3:
 	var mao: Vector3 = vila.mao.ponto
@@ -627,17 +653,20 @@ func andar(p: Vector2, passo: float, dt := 1.0 / 60) -> void:
 				vila.fixos[vila.indice_tutu] = area
 				vila.rotinas.mover_tutu(area)
 
+const CARREGANDO := {madeira = "TUTU_LEVANDO", pedra = "TUTU_LEVANDO_PEDRA", trigo = "TUTU_LEVANDO_COMIDA"}
 func atualizar_painel() -> void:
 	barra.value = vila.deus.porcento()
 	var acao := ""
 	if seguir > 0:
 		acao = tr("TUTU_SEGUINDO") % ceili(seguir)
 	elif carga:
-		acao = tr("TUTU_LEVANDO" if carga in vila.rotinas.reservas else "TUTU_SEGURANDO")
+		acao = tr(CARREGANDO[vila.lenha.pilhas[carga].tipo] if ajuda.na_pata() else "TUTU_LEVANDO" if carga in vila.rotinas.reservas else "TUTU_SEGURANDO")
 	elif respondendo > 0:
 		acao = resposta
 	elif vida.brincando():
 		acao = tr("TUTU_BRINCANDO")
+	elif ajuda.erguendo():
+		acao = tr("TUTU_CONSTRUINDO")
 	elif recente > 0 and vila.deus.tutu.ultimo != "":
 		acao = tr(vila.deus.tutu.ACOES[vila.deus.tutu.ultimo].fez)
 	estado.visible = not acao.is_empty()

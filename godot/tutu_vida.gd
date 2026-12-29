@@ -257,7 +257,8 @@ func aproximar(dt: float) -> void:
 		return
 	var p: Vector2 = vila.rotinas.plano(t.corpo.position)
 	var q: Vector2 = vila.rotinas.plano(alvo.position)
-	if p.distance_to(q) < (CHEGA_A if fazendo == "brincar" else HESITA_A):
+	# Prédio e obra são largos: na beira deles já é perto.
+	if p.distance_to(q) < (CHEGA_A if fazendo == "brincar" else HESITA_A) or (fazendo == "desistir" and conferir > 0.0 and t.caminho.is_empty()):
 		t.parar()
 		if fazendo == "brincar":
 			chamar_pra_roda()

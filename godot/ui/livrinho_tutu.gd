@@ -2,7 +2,7 @@ extends "res://ui/paginas.gd"
 
 # O livrinho do Tutu (Jean, 29 dez): o que ele já aprendeu, em palavras, sem número nenhum. Abre pelo menu dele. Uma linha por
 # ação, com o quanto ele gosta e uma setinha com a última lição (pra cima carinho, pra baixo tapa). O que ele nunca fez
-# aparece como ???.
+# aparece como ???, e o que ainda falta aprender no Livro da Criação nem aparece.
 # SEÇÃO NOVA (alegria, brinquedos, milagres): uma entrada em SECOES, com o título e quem dá as linhas dela.
 const Habitos = preload("res://tutu_habitos.gd")
 const PAGINA := Vector2(390, 430)
@@ -31,18 +31,9 @@ func montar_apresentacao(coluna: Control) -> void:
 	var meio := CenterContainer.new()
 	meio.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	meio.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	meio.add_child(desenho(Vector2(150, 140), desenhar_pata))
+	meio.add_child(desenho(Vector2(150, 140), desenhar_pata.bind(1.0)))
 	coluna.add_child(meio)
 	coluna.add_child(paragrafo(vila.tr("LIVRINHO_TEXTO"), "TextoPagina", PAGINA.x - 60))
-
-func desenhar_pata(d: Control) -> void:
-	var c := d.size / 2 + Vector2(0, 14)
-	for camada_ in [[HUD.cor("Bronze"), 4.0], [HUD.cor("Pelo"), 0.0]]:
-		var mais: float = camada_[1]
-		for dedo in [Vector2(-46, -28), Vector2(-17, -54), Vector2(17, -54), Vector2(46, -28)]:
-			d.draw_circle(c + dedo, 14.5 + mais, camada_[0], true, -1.0, true)
-		for almofada in [[Vector2(0, 0), 27.0], [Vector2(-21, 17), 18.0], [Vector2(21, 17), 18.0], [Vector2(0, 21), 17.0]]:
-			d.draw_circle(c + almofada[0], almofada[1] + mais, camada_[0], true, -1.0, true)
 
 func montar_secoes(coluna: Control) -> void:
 	for s in SECOES:
@@ -64,7 +55,7 @@ func montar_secoes(coluna: Control) -> void:
 			palavra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			palavra.custom_minimum_size.x = 112
 			l.add_child(palavra)
-			linhas[a] = {nome = nome, seta = seta, palavra = palavra}
+			linhas[a] = {linha = l, nome = nome, seta = seta, palavra = palavra}
 
 func desenhar_seta(d: Control, a: String) -> void:
 	var rumo: int = vila.deus.tutu.acoes[a].rumo
@@ -76,6 +67,7 @@ func desenhar_seta(d: Control, a: String) -> void:
 func conferir() -> void:
 	var h = vila.deus.tutu
 	for a in linhas:
+		linhas[a].linha.visible = h.existe(a, vila.deus.conhecimentos)
 		var palavra: String = h.palavra(a)
 		var feita := palavra != ""
 		var nome: String = vila.tr(Habitos.ACOES[a].nome)

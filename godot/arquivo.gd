@@ -46,6 +46,9 @@ static func capturar(v) -> Dictionary:
 			cidade.pilhas.back().kit = true
 		if n.get_meta("fruta", false):
 			cidade.pilhas.back().fruta = true
+	var ajuda: Dictionary = t.ajuda.dados(indices)
+	if not ajuda.is_empty():
+		cidade.ajuda_tutu = ajuda
 	cidade.obras = []
 	cidade.pessoas = []
 	var dados := {
@@ -391,6 +394,8 @@ static func restaurar(v, d: Dictionary) -> bool:
 		var n = v.armazens.proximo(r.plano(e.alvo),0.1)
 		if n:
 			t.reservar_entrega(n,e.vagas,e.caminho.duplicate())
+	if cidade.has("ajuda_tutu"):
+		t.ajuda.restaurar(cidade.ajuda_tutu, pilhas)
 	v.deus.carregar(d.deus)
 	v.oficios.por_marco(v.oficios.marco)
 	v.tempo = d.tempo
@@ -574,6 +579,8 @@ static func ler(caminho: String) -> Dictionary:
 			if ["kit", "fruta"].any(func(chave): return item.has(chave) and not (item[chave] is bool and item.tipo == "trigo")):
 				return {}
 			saldos.append(item.quantidade)
+		if c.has("ajuda_tutu") and not load("res://tutu_ajuda.gd").valido(c.ajuda_tutu, c.pilhas, c.obras):
+			return {}
 		if c.has("automatico") and not load("res://automatico.gd").valido(c.automatico):
 			return {}
 		if not familias_validas(c.familias):

@@ -104,15 +104,17 @@ func sorteio() -> void:
 	seed(3)
 	var h := Habitos.new()
 	var todas := Habitos.ACOES.keys()
-	var conta := {"": 0, "madeira": 0, "brincar": 0, "jogar_gente": 0}
+	var conta := {"": 0}
+	for a in todas:
+		conta[a] = 0
 	var seguidas := 0
 	var anterior := ""
 	for i in 4000:
 		var a := h.sortear(todas)
 		conta[a] += 1
-		seguidas += int(a == "madeira" and anterior == "madeira")
+		seguidas += int(a != "" and anterior != "" and Habitos.ajuda(a) and Habitos.ajuda(anterior))
 		anterior = a
-	conferir(conta[""] > 600 and conta.values().all(func(n): return n > 500), "À toa está sempre no sorteio, e todas saem: %s" % [conta])
+	conferir(conta[""] > 600 and conta.brincar > 500 and conta.jogar_gente > 500 and conta.values().all(func(n): return n > 80), "À toa está sempre no sorteio, e todas saem: %s" % [conta])
 	conferir(seguidas == 0, "Nunca duas ajudas seguidas")
 	h.acoes.jogar_gente.vontade = 0.0
 	conferir(range(2000).all(func(_i): return h.sortear(todas) != "jogar_gente"), "No zero, nunca mais sai")

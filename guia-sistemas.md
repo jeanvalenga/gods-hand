@@ -568,7 +568,7 @@ Modelo aprovado: **não mudar o modelo**.
 ### Essência, marcos e Livro
 
 - **Essência** em `godot/essencia.gd` (`v.essencia`): marcos, preços e `ESCALA` só lá. Marco novo: chave em `MARCOS` e, se for ato, `essencia.acontecer(marco)` no lugar do ato; se dá pra ver olhando a vila, em `cumpriu()`. Guardado no deus: `essencia`, `conhecimentos`, `marcos` (ilha → lista); um marco na lista nunca paga de novo.
-- **Conhecimento novo:** uma linha em `CONHECIMENTOS` (ramo, custo, prédio) e `ficha.conhecimento` com o mesmo nome em `catalogo.gd`; o Livro (`ui/livro.gd`, L) monta o cartão sozinho.
+- **Conhecimento novo:** uma linha em `CONHECIMENTOS` (ramo, custo, prédio) e `ficha.conhecimento` com o mesmo nome em `catalogo.gd`; o Livro (`ui/livro.gd`, L) monta o cartão sozinho. **Habilidade do Tutu** é a linha com `predio` vazio, `nome` próprio e ramo `tutu`: o cartão mostra a pata, e a ação dela em `tutu_habitos.ACOES` leva o mesmo nome em `saber`.
 - **Livro aberto pausa** (`definir_ritmo(0)`) e bloqueia teclado e câmera.
 - [Regras](planejamento.md#essência-v1-e-casa-de-ofícios-26-dez) e [números](historico.md#lume-e-brasa-fora-da-tela-29-dez). `avora.missao()`, `LUME`, `BRASA` e o campo `missoes` do save  não existem mais: **objetivo novo é marco em `essencia.MARCOS`**, com `MARCO_X` (o que fazer) e `MARCO_DICA_X` (como, em uma linha, no mouse). No canto só aparece `avora.dica_do_comeco()`, até plantar a árvore. São 12 marcos somando 120. `essencia.plantou(arvore)` conta em `cidade.plantadas` (save opcional), uma vez por árvore. Lume e Brasa ficam guardados pra ilha introdutória.
 - Suíte `essencia_test`; ESS-01 a ESS-12 na [bateria](testes/bateria-jogando.md).
@@ -586,12 +586,24 @@ Modelo aprovado: **não mudar o modelo**.
 
 ### Hábitos e ensino
 
-- **`tutu_habitos.gd`, em `deus.tutu`:** `ACOES` é a tabela (lado, vontade de nascença, se é ajuda, nome, mensagem de depois). Por ação, `vontade` (0 a 1), `rumo` da última lição e `feitas`. Carinho sobe 30% do que falta, tapa multiplica por 0,6 e **abaixo de 15% da vontade de nascença vira zero, definitivo**: quatro tapas saindo dela. Cada ato sobe `0,02 × v × (1 − v)`, sem teto.
-- **Ação nova:** uma linha em `ACOES`, o caso dela em `tutu.alvo_de` (nulo = não dá agora) e em `tutu.decidir`, `habitos.comecou(a)` quando começa de verdade, `tutu.terminou(a)` no fim, e os dois textos em `textos.csv`. Sorteio, ensino, índole, save e livrinho entram sozinhos.
-- **Sorteio** a cada 50 a 90 s à toa (`tutu.ENTRE_ATOS`): peso é a vontade de cada ação possível, mais `A_TOA`, que está sempre lá. Ação de ajuda nunca sai duas vezes seguidas.
+- **`tutu_habitos.gd`, em `deus.tutu`:** `ACOES` é a tabela (lado, vontade de nascença, se é ajuda, o `saber` do Livro que ela pede, nome, mensagem de depois). Por ação, `vontade` (0 a 1), `rumo` da última lição e `feitas`. Carinho sobe 30% do que falta, tapa multiplica por 0,6 e **abaixo de 15% da vontade de nascença vira zero, definitivo**: quatro tapas saindo dela. Cada ato sobe `0,02 × v × (1 − v)`, sem teto.
+- **Ação nova:** uma linha em `ACOES`, o caso dela em `tutu.alvo_de` (nulo = não dá agora) e em `tutu.comecar_ato`, `habitos.comecou(a)` quando começa de verdade, `tutu.terminou(a)` no fim, e os dois textos em `textos.csv`. Sorteio, ensino, índole, save e livrinho entram sozinhos.
+- **Sorteio** a cada 50 a 90 s à toa (`tutu.ENTRE_ATOS`): peso é a vontade de cada ação possível, mais `A_TOA`, que está sempre lá. 
+- **Família ajudar** (madeira, pedra, comida, obra e construir): uma vaga só no sorteio, com a maior vontade dela, e uma só na índole; nunca duas ajudas seguidas, nem de tipos diferentes. A lição numa vale um quarto nas outras (`×1,1` ou `×0,9`, sem descer de 0,02): só o tapa direto zera. Ação com `saber` não aprendido não sai no sorteio, não recebe a lição da família e não aparece no livrinho (`habitos.existe`).
 - **Lição:** `tutu.ato_aberto()` diz qual ato o carinho ou tapa pega: o que ele está fazendo ou o que acabou há até 14 s. **Uma por ato** (`ensinado`). Tapa no meio larga o que ele tem nas patas, mesmo depois da lição; fora de um ato não ensina nada. `ato_de_agora()` diz o ato mesmo já ensinado: carinho em cima de um ato mau nunca vira bondade do jogador.
 - **Índole** (`indole`, −1 a 1): sai do que ele aprendeu e viveu, no máximo 0,05 por minuto. **Nada dela aparece na tela**; a aparência dele vai ler daqui.
 - Save: `deus.tutu` opcional; ação desconhecida é esquecida, valor impossível recusa o save.
+
+### Ajuda e Tutu construtor
+
+- **`tutu_ajuda.gd` (`tutu.ajuda`)**: pedra pro armazém, comida pro celeiro, material até a obra e erguer casa. `procurar(a)` guarda o plano e devolve o alvo; `comecar(a)` reserva na fonte; `cuidar(dt)` é dono do turno enquanto `ocupado()`. A árvore inteira continua em `tutu.gd`. **Quem interrompe ele chama `ajuda.desistir()`**, que larga a carga se houver.
+- **Só o que sobrou:** pilha, feixe cortado em campo sem ninguém ou falta de obra que passou 20 s (`SOBRA_POR`) sem reserva, só de dia, a até 60 m. Não corta, não ceifa e **não quebra pedra**: das pedras da ilha, só leva a que já tem 6 ou menos. Na obra, segue `em_ordem`, a bandeira e o que se deve às mais antigas; estrada fica de fora.
+- **Carga:** até 12 madeiras, 12 comidas ou 6 pedras. **Nas patas ela é uma pilha comum de `lenha.pilhas`, toda reservada no nome dele e com o limite no que já tem**: os totais seguem certos, ninguém pega dela e nada junta nela. `suprimentos.falta` já desconta o que ele traz; conta nova de material a caminho pergunta `ajuda.trazendo(obra, tipo)`.
+- **Chamado:** cada serviço esquecido e cada casa com tudo entregue chama ele uma vez, e a vontade decide (`ouvir_o_chamado`). Só com o sorteio ele quase nunca pegava uma obra na hora certa. Sabendo construir e com casa subindo, só a casa chama.
+- **Construir:** casa nova ou em reforma, com tudo entregue, pela força de 6 construtores (`construcao.trabalhar(obra, dt × 6)`), somada à de quem já está lá.
+- **Obra que some ou se completa com ele carregado:** ele guarda no armazém e o ato não conta. Sem lugar, larga ali e descansa 90 s.
+- Save: `cidade.ajuda_tutu`, opcional, só com carga nas patas ou erguendo. A caminho da fonte ele esquece, e a reserva não vai pro save.
+- Suíte `ajuda_tutu_test` (aceita os nomes dos casos); TUT-20 a 27 na [bateria](testes/bateria-jogando.md).
 
 ### Vida à toa
 

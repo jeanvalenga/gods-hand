@@ -132,8 +132,9 @@ func posar(nova: String, ja := false) -> void:
 func deitado() -> bool:
 	return peso > 0.4 and mostrada in DEITADO
 
-func apoio() -> Vector3:
-	return tronco.transform * Vector3(0, 4.2, 1.55)
+# Onde fica o que ele leva: a árvore e a pessoa na frente das patas; a carga de pedra, madeira ou trigo em cima da cabeça.
+func apoio(na_cabeca := false) -> Vector3:
+	return tronco.transform * (Vector3(0, 5.15, 0.5) if na_cabeca else Vector3(0, 4.2, 1.55))
 
 # O focinho aponta para +Z. Medir no espaço do tronco evita realimentar o giro da cabeça.
 func olhar_para(alvo: Vector3, dt: float) -> void:
@@ -237,6 +238,8 @@ func atualizar_pose(dt: float) -> void:
 			cheirar(k)
 		"brincar":
 			brincar(k)
+		"construir":
+			construir(k)
 		"arranhar":
 			arranhar(k)
 		"novelo":
@@ -369,6 +372,22 @@ func arranhar(k: float) -> void:
 		var desce := 0.5 + 0.5 * sin(t + (0.0 if i == 0 else PI))
 		bracos[i].rotation = bracos[i].rotation.lerp(Vector3(lerpf(-1.42, -0.62, desce), 0, -lado * 0.42), k)
 		cotovelos[i].dobrar(-0.25 * k * desce, 0.35 * k)
+	erguer_cauda(k)
+
+# Erguendo a casa: em pé, uma pata desce batendo enquanto a outra sobe, com um pulinho em cada batida.
+func construir(k: float) -> void:
+	var t := na_pose * 10.0
+	tronco.rotation.x = 0.16 * k
+	tronco.rotation.y = lerpf(0.0, 0.22 * sin(t), k)
+	tronco.rotation.z = lerpf(tronco.rotation.z, 0.08 * sin(t), k)
+	tronco.position.y += 0.22 * k * absf(cos(t))
+	cabeca.rotation.x = lerpf(cabeca.rotation.x, 0.24 + 0.08 * sin(t * 2.0), k)
+	cabeca.rotation.y = lerpf(cabeca.rotation.y, 0.0, k)
+	for i in 2:
+		var lado := -1.0 if i == 0 else 1.0
+		var desce := smoothstep(0.25, 0.85, 0.5 + 0.5 * sin(t + (0.0 if i == 0 else PI)))
+		bracos[i].rotation = bracos[i].rotation.lerp(Vector3(lerpf(-2.55, -0.95, desce), 0, -lado * 0.30), k)
+		cotovelos[i].dobrar(-0.55 * k * (1.0 - desce), 0.35 * k)
 	erguer_cauda(k)
 
 func erguer_cauda(k: float) -> void:
