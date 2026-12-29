@@ -1,19 +1,47 @@
 # Por que quase não preciso de lenhador nem de mineiro?
 
-Pedido do Jean em 28 dez, jogando: "eu quase não to precisando de pedreiro e lenhador". O sentido é **uma leve importância a mais**: sentir falta de um quando não tem nenhum, sem pôr meia vila no ofício nem travar o começo. No mesmo dia ele ficou sem pedra melhorando as casas. **É só simulação: nada disso está no jogo nem aprovado.** O código fica no ramo `sim/lenha`.
+Pedido do Jean em 28 dez, jogando: "eu quase não to precisando de pedreiro e lenhador". O sentido é **uma leve importância a mais**: sentir falta de um quando não tem nenhum, sem pôr meia vila no ofício nem travar o começo. No mesmo dia ele ficou sem pedra melhorando as casas. **Aprovado pelo GPTÉCO e pelo Jean em 28 dez e feito**: as regras estão no [planejamento](../planejamento.md#lenha-replantio-e-pedra-28-dez) e a conta final, com os ajustes do GPTÉCO, está aqui em cima. O resto é a primeira rodada, que ajudou a escolher.
 
-## O que eu usaria
+## Conta final (28 dez, com os carregadores, a bandeira e a mata nova)
 
-| Assunto | Número | Por quê |
-|---|---|---|
-| Lenha | 2 madeiras por casa com gente, ao anoitecer, a partir da segunda noite | Com 1 quase ninguém nota; com 3 a vila grande depende demais |
-| Reserva pra obra | 12, além do que já está reservado | Nenhuma obra parou por causa da lenha com 1 lenhador ou mais |
-| Noite sem lenha | Somem só **65%** do cansaço (não 85%) | Perder 15% não muda nada; perder metade leva à exaustão na terceira noite |
-| Tutu | Descansa 260 s entre uma árvore e outra (hoje 150): uns 25% menos madeira | É ele quem esconde a falta do lenhador |
-| Replantio | O lenhador planta outra igual onde derrubou | Não muda nada até 160 moradores e salva a mata perto dos 300 |
-| Pedra | Confortável fica em 6; creche 6, templo 18, Casa de Ofícios 12 | Mesma vitória de hoje |
-| Pedra sem mineiro | Os livres buscam uma por vez, a cada 90 s, como já é na árvore | Hoje, sem mineiro, a vila junta **mais** pedra do que com ele |
-| Pedreira nível 2 | 8 vagas, por 30 madeiras, 12 pedras e 15 de Essência | Dá serviço pra quem sobra e quase dobra a pedra |
+**Tutu: fica em 220 s.** Do zero, 120 min, 3 sementes (17, 42, 93), 5 noites com lenha.
+
+| Lenhadores | Casas frias com 220 s | Com 260 s | Vitória (min) |
+|---|---:|---:|---:|
+| 0 | 60% | 72% | 45,2 |
+| 1 | 0% | 4% | 45,2 |
+| 2 | 0% | 0% | 45,4 |
+| O que o jogador automático põe (4 a 12) | 0% | 0% | 45,8 |
+| Sem nada disto | | | 45,9 |
+
+Quem sente a falta do lenhador é a vila sem nenhum, nos dois. Com 260 a vila de um lenhador já passa frio às vezes. Ninguém ficou sem comida em nenhuma, e o pior caso teve 0,8% do tempo cansado (220 s, nenhum lenhador).
+
+**Vilas grandes**, 60 min crescendo sem parar, 3 sementes cada:
+
+| Vila | Lenhadores | Casas frias na 1ª e na 2ª noite | Árvores adultas no fim |
+|---|---:|---|---:|
+| 160 até 269 | hoje, 8 | sem lenha | 42 |
+| | 4 | 0 e 0 | 63 a 68 |
+| | 8 | 0 e 0 | 59 |
+| 300 até 501 | hoje, 16 | sem lenha | **0** |
+| | 16 | 0 e 0 | 22 |
+| | 8 | 11 a 27 e 69 a 79 (de uns 95 e 109) | 33 |
+
+Uns 3 a 4% da vila em lenhador bastam. Hoje a vila de 300 acaba com a mata.
+
+**Pedreira nível 2 no save do Jean das 20h44** (212 moradores), 7 dias, com o automático distribuindo, 3 sementes. O custo e o tempo da própria melhoria estão dentro, com a bandeira nela:
+
+| Caso | Pedra dos mineiros por dia | Casas melhoradas | Livres no fim |
+|---|---:|---|---:|
+| Main de hoje | 18 | 12 a 13 de 21 em 7 dias | 88 |
+| Com a lenha, sem a melhoria | 18 | 12 a 13 de 21 em 7 dias | 86 |
+| Com a Pedreira nível 2 | 39 | 21 em 5,0 a 5,1 dias | 62 |
+
+A melhoria fica pronta em 17 a 18 min. Nenhuma casa fria em nenhuma noite.
+
+**Essência numa partida nova:** o Livro rende 55 até uns 27 min (primeiro prédio, campo, colheita, 20 e 25 moradores, casas), 70 aos 31 e 95 na vitória, aos 46. A Pedreira (30) cabe aos 19 min e o nível 2 (15) aos 27, se o jogador deixar a Casa de Ofícios (40) pra depois. As três juntas (85) só perto da vitória, e aí falta pro ladrilho.
+
+# Primeira rodada
 
 ## Lenha
 
@@ -102,10 +130,8 @@ Na vila do Jean, na nuvem: acender as 50 casas leva 0,8 ms uma vez por noite (pi
 ## Incerto
 
 - Quase tudo de vila grande tem uma semente só. O jogador automático não gasta tempo nem erra; o Jean com a mão muda a conta.
-- A regra "mineiro e agricultor sem serviço carregam material" (na main depois da 4b04ac0) não entrou nas medidas.
 - "Tutu com 30% menos" deu 25% medido. A madeira que ele traz depende da vaga no armazém.
 - A Pedreira nível 2 foi simulada com dois mineiros em cada posto do desenho de hoje. O desenho novo é do GPTÉCO.
-- Ligado de noite, o consumo não tem aviso nem número na tela: precisa entrar junto.
 
 ## Outros jogos (28 dez)
 

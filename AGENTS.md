@@ -41,7 +41,7 @@ Aprovada pelo Jean em 23 dez, vale pra Claude e GPT. Todo modelo novo (ou refeit
 
 **Revisão do GPTÉCO em dia até a 46aee56** (28 dez, sem 🔴; os 🟡 abertos em [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento)). **`smoothstep` em sombreador: sempre do menor pro maior; pra cair, `1.0 - smoothstep(menor, maior, x)`** (invertido não tem resultado definido entre placas).
 
-**Lenha, replantio, pedra e Pedreira nível 2 (28 dez, pelo Claude, sem revisão separada, save na mesma versão; na main com o ok do Jean; falta o GPTÉCO revisar e o Jean jogar)** · [Regras](planejamento.md#lenha-replantio-e-pedra-28-dez), [números](historico.md#lenha-replantio-e-pedreira-nível-2-28-dez) e [simulação](ideias/31-lenha-e-pedra.md).
+**Lenha, replantio, pedra e Pedreira nível 2 (28 dez, pelo Claude, com o save revisado à parte; na main com o ok do Jean; falta o GPTÉCO revisar e o Jean jogar)** · [Regras](planejamento.md#lenha-replantio-e-pedra-28-dez), [números](historico.md#lenha-replantio-e-pedreira-nível-2-28-dez) e [simulação](ideias/31-lenha-e-pedra.md).
 
 - **Lenha:** `godot/lareira.gd` (`v.lareira`). Uma volta por dia, no começo do entardecer (`paga` guarda o dia); quem quer saber de uma casa pergunta `lareira.fria(predio)`. **O que conta como guardado é só o saldo dos armazéns**, menos o reservado, menos o maior entre `RESERVA` e o que a bandeira segura. `sono.piso` é onde o frio pesa; a janela, `ceu.atualizar_janelas`. **Suíte que mede madeira ou sono por mais de um dia e quebrar com isso desliga `Lareira.ligada`.**
 - **Replantio:** `mata.replantar`, chamada só por `rotinas` no estado `plantar` (não vai no save: a muda já nasceu e ele volta a entregar). `mata.pra_cortar` nunca devolve muda.

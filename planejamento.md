@@ -421,8 +421,8 @@ Jean: "eu acho que tinha que se adequar sozinho". Desenho dele com o GPTÉCO e o
 | Ofício | Garante | Até |
 |---|---|---|
 | Agricultor | 2 por campo com caminho (menos, se há campo demais pra vila) | As vagas dos campos, conforme a comida guardada aperta ou a vila passa do que os campos sustentam com 2 |
-| Lenhador | 1 | O que falta pras obras mais meio armazém, 6 madeiras por pessoa, e nunca mais que as árvores |
-| Mineiro | 1 | O mesmo com a pedra (80% do armazém), nas pedras soltas e em 2 por vaga da Pedreira (enquanto um leva a pedra, o outro bate) |
+| Lenhador | 1 | O que falta pras obras e pra lenha da noite, mais meio armazém, 6 madeiras por pessoa, e nunca mais que as árvores |
+| Mineiro | 1 | O mesmo com a pedra (80% do armazém), nas pedras soltas e em 2 por vaga da Pedreira, 16 no nível 2 (enquanto um leva a pedra, o outro bate) |
 | Construtor | 2 | As vagas das obras que têm como andar, até 20% dos adultos; sem obra, 4% de prontidão |
 
 - **Obra parada por falta de material não chama construtor.**

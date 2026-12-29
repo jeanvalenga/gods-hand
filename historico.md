@@ -2,6 +2,24 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Lenha, replantio e Pedreira nível 2 (28 dez)
+
+Pedido do Jean: "eu quase não to precisando de pedreiro e lenhador". [Regras](planejamento.md#lenha-replantio-e-pedra-28-dez); todas as contas na [ideia 31](ideias/31-lenha-e-pedra.md).
+
+- **Lenhador:** sem nenhum, 60% das casas passam frio por noite; com um, nenhuma. A vitória continua nos 45 a 46 min e ninguém passou fome.
+- **Mata:** crescendo de 300 a 501 moradores com 16 lenhadores, sobram 22 árvores adultas; antes, nenhuma.
+- **Mineiro:** no save do Jean das 20h44, a Pedreira nível 2 leva de 18 pra 39 pedras por dia, e as 21 casas que faltavam saem em 5 dias, contra 12 a 13 em 7 dias, já com o custo e a obra dela.
+- **Gente livre:** ainda sobra muita. Na vila de 300 do `automatico_sim`, de 204 pra 178 livres (a lenha leva 25 lenhadores a mais), e uns 170 com a Pedreira nível 2. No save do Jean de 212, em 7 dias, de 88 pra 62, quase tudo mineiro.
+- **Mineiros por vaga:** continua 2 também no nível 2. Com 8, 12 e 16 mineiros fixos vieram 26, 28 e 33 pedras por dia (uma semente, com a vila passando fome por falta de agricultor nos três).
+- **Por que 220 s no Tutu, e não 260:** com um lenhador, 220 não deixou nenhuma casa fria e 260 deixou 4%. Sem lenhador, 60% e 72%.
+- **CPU:** acender 50 casas, 0,8 ms uma vez por noite; plantar, 0,6 ms. A Pedreira nova tem 8.832 triângulos (a outra, 7.352). FPS na placa de vídeo não medido.
+
+**Achados no caminho.** A muda nascia sempre de 2 a 10 m do tronco, porque o próprio lenhador encostado nele contava como obstáculo: agora nasce no lugar, e só vai pro lado quando há outra coisa ali. Na boca da Pedreira, oito entrando e saindo num dia normal passam no máximo 2 s a menos de 0,3 m um do outro em 12 min, sem travar.
+
+**Desenho.** O do GPTÉCO (ramo `arte/pedreira-2`, 60e4983). Só a telha mudou: veio com metade do verde e do azul das vizinhas, e ficou no tom da Casa de Ofícios.
+
+**Testes.** Todas as suítes, com duas novas (`lareira_test`, `pedreira_2_test`). O save e a conta do material foram revisados à parte: 40 idas e voltas em dois dias sem diferença. Mudaram a `mata_test` (muda ninguém corta), a `oficios_test` (um livre por vez na pedra) e as de custo.
+
 ## Automático pela necessidade e bandeira (28 dez)
 
 Jean, vendo as porcentagens da Casa de Ofícios: "acho que tinha que se adequar sozinho". [Regras](planejamento.md#automático-pela-necessidade-28-dez). Simulador `automatico_sim.gd`: vila pronta, um jogador que segue mandando obra e campo, mesmas sementes no automático de porcentagens (50/10/10/5) e no novo, já com os carregadores do mesmo dia dos dois lados.
