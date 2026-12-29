@@ -285,6 +285,7 @@ MATERIAL_PEDRA,Pedra
 SALDO_A_CAMINHO,%d a caminho
 SALDO_RESERVADO,%d separada pra obras
 SALDO_SEM_ESPACO,Sem espaço livre
+SALDO_FALTAM,"Ainda faltam pras obras: madeira %d, pedra %d"
 OFICIO_LIVRE,Livre
 OFICIO_AGRICULTOR,Agricultor
 OFICIO_LENHADOR,Lenhador
@@ -464,14 +465,30 @@ CASA_TIRAR,Tirar daqui
 CASA_CHEGA,Concluir
 CASA_DICA_TIRAR,Um sai deste ofício e entra no que você escolheu
 CASA_ABA_AUTOMATICO,Automático
-AUTOMATICO_SOBRA,Livres
-AUTOMATICO_QUANTOS,%d de %d
-AUTOMATICO_DICA_MENOS,Menos 5% dos adultos
-AUTOMATICO_DICA_MAIS,Mais 5% dos adultos
 AUTOMATICO_LIGAR,Ligar
 AUTOMATICO_DESLIGAR,Ligado  •  clique pra desligar
-AUTOMATICO_TEXTO,"Quem está livre e a criança que cresce assumem o ofício que mais falta. Quem já tem ofício não é trocado, e reprodutor só entra formando um casal novo."
-AUTOMATICO_POUCA_COMIDA,"A comida está pouca: ninguém novo vira reprodutor até ela melhorar. Os outros ofícios continuam."
+AUTOMATICO_CRESCIMENTO,Crescimento da população
+CRESCIMENTO_MANUAL,Manual
+CRESCIMENTO_AUTOMATICO,Automático
+CRESCIMENTO_DICA_MANUAL,Só você põe e tira reprodutores
+CRESCIMENTO_DICA_AUTOMATICO,A vila põe reprodutores enquanto houver comida e campo pra mais gente
+AUTOMATICO_NUMEROS,Ver os números
+AUTOMATICO_TEXTO,"Ligado, a vila decide sozinha quem trabalha em quê. Quem você puser num ofício fica nele por um dia."
+AUTOMATICO_COMECANDO,A vila está se organizando.
+AUTOMATICO_COMIDA,"A prioridade é a comida: vai mais gente pros campos."
+AUTOMATICO_FALTA_CAMPO,"A prioridade é a comida, e falta plantação pra tanta gente."
+AUTOMATICO_FALTA_CELEIRO,"A prioridade é a comida, e falta celeiro: o que cabe dura pouco."
+AUTOMATICO_PEDRA,"A prioridade é a pedra que as obras esperam: os mineiros estão buscando."
+AUTOMATICO_PEDRA_CHEIA,"As obras esperam pedra, e já não cabe mais mineiro onde tem pedra."
+AUTOMATICO_PEDRA_ACABOU,"As obras esperam pedra, e não há de onde tirar. Uma Pedreira resolve."
+AUTOMATICO_MADEIRA,"A prioridade é a madeira que as obras esperam: os lenhadores estão cortando."
+AUTOMATICO_MADEIRA_CHEIA,"As obras esperam madeira, e já tem um lenhador pra cada árvore."
+AUTOMATICO_MADEIRA_ACABOU,"As obras esperam madeira, e não há árvore pra cortar."
+AUTOMATICO_CRESCE_COMIDA,"A vila parou de pôr reprodutores até juntar mais comida."
+AUTOMATICO_CRESCE_CAMPO,"A vila parou de pôr reprodutores: falta plantação pra mais gente."
+AUTOMATICO_FALTA_GENTE,"A prioridade são as obras, e falta gente pra todo o serviço."
+AUTOMATICO_OBRAS,"A prioridade são as obras, e nada falta pra elas."
+AUTOMATICO_EM_DIA,"Tudo em dia. Quem sobra fica livre e ajuda onde precisar."
 AUTOMATICO_LIBERADO,Cidade grande  •  a Casa de Ofícios já pode dar os ofícios sozinha
 FRUTAS_NA_MAO,Frutas na mão %d/%d
 DICA_MUDA,Muda  •  fica adulta em %d min  •  a chuva adianta
@@ -485,6 +502,8 @@ MELHORIA_NOME_POPULAR,Casa popular
 MELHORIA_NOME_CONFORTAVEL,Casa confortável
 MELHORIA_NOME_ARMAZEM_2,Armazém nível 2
 MELHORIA_BOTAO,Melhorar
+PRIORIDADE_POR,Priorizar esta construção
+PRIORIDADE_TIRAR,Tirar a prioridade
 MELHORIA_TITULO_CASA,Melhorar a casa
 MELHORIA_TITULO_ARMAZEM,Melhorar o armazém
 MELHORIA_GUARDA,Guarda %d madeiras e %d pedras

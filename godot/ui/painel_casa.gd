@@ -3,8 +3,8 @@ extends "res://ui/painel_oficios.gd"
 # Painel da Casa de Ofícios (Jean e GPTÉCO, 23 dez): abre clicando no prédio pronto. O + dá o ofício a um adulto livre.
 # Sem ninguém que sirva entre os livres, o painel pergunta de qual ofício sai um: cada linha ganha "Tirar daqui", e o jogador
 # troca quantos quiser até concluir. Só os ofícios já liberados aparecem.
-# Com a cidade grande (automatico.gd, Jean, 26 dez) aparece a aba Automático: a proporção de cada ofício, de 5 em 5%.
-const Automatico = preload("res://automatico.gd")
+# Com a cidade grande (automatico.gd) aparece a aba Automático (Jean e GPTÉCO, 28 dez): ligar, crescimento da população e
+# uma frase com o que a vila está priorizando. Os números ficam na aba Ofícios.
 const ABAS_DA_CASA := {"oficios": "MURAL_ABA_OFICIOS", "automatico": "CASA_ABA_AUTOMATICO"}
 const RECADO_POR := 4.0
 var botoes := {}
@@ -13,11 +13,10 @@ var destino := ""
 var pergunta := ""
 var recado_ate := 0.0
 var fileira: Control
-# Por ofício: {linha, quantos, meta, menos, mais}.
-var partes := {}
-var sobra: Label
 var chave: Button
-var explica := Label.new()
+# false = manual, true = automático.
+var crescimento := {}
+var frase := Label.new()
 
 func nome_da_caixa() -> String:
 	return "PainelCasaDeOficios"
@@ -39,44 +38,31 @@ func montar(coluna: Control) -> void:
 	montar_automatico(paginas.automatico)
 
 func montar_automatico(pagina: Control) -> void:
-	var lista := lista_rolavel(pagina)
-	for oficio in Oficios.TODOS:
-		var linha := linha_de_meta(lista, oficio)
-		var p := {linha = linha, quantos = texto("", false), meta = texto("", false),
-			menos = botao("Menos", "−", "AUTOMATICO_DICA_MENOS", mudar_meta.bind(oficio, -Automatico.PASSO)),
-			mais = botao("Mais", "+", "AUTOMATICO_DICA_MAIS", mudar_meta.bind(oficio, Automatico.PASSO))}
-		p.quantos.theme_type_variation = "TextoPequeno"
-		p.quantos.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		p.meta.custom_minimum_size.x = 52
-		p.meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		for parte in [p.quantos, p.menos, p.meta, p.mais]:
-			linha.add_child(parte)
-		partes[oficio] = p
-	var resto := linha_de_meta(lista, Oficios.LIVRE)
-	sobra = texto("", false)
-	sobra.name = "Sobra"
-	resto.add_child(sobra)
 	chave = botao("Chave", "", "", trocar_chave)
 	pagina.add_child(chave)
-	explica.theme_type_variation = "TextoPequeno"
-	explica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	explica.custom_minimum_size.x = 292
-	explica.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pagina.add_child(explica)
-
-func linha_de_meta(pagina: Control, oficio: String) -> HBoxContainer:
+	pagina.add_child(texto(vila.tr("AUTOMATICO_CRESCIMENTO"), true))
 	var linha := HBoxContainer.new()
-	linha.name = "Meta_" + (oficio if oficio != "" else "livre")
-	linha.add_theme_constant_override("separation", 8)
-	linha.custom_minimum_size.y = 34
+	linha.name = "Crescimento"
 	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pagina.add_child(linha)
-	linha.add_child(simbolo(oficio))
-	linha.add_child(texto(vila.tr(Oficios.NOMES[oficio] if oficio != "" else "AUTOMATICO_SOBRA"), true))
-	return linha
+	for sim in [false, true]:
+		var qual := "AUTOMATICO" if sim else "MANUAL"
+		var b := botao(qual.capitalize(), vila.tr("CRESCIMENTO_" + qual), "CRESCIMENTO_DICA_" + qual, escolher_crescimento.bind(sim))
+		b.toggle_mode = true
+		b.theme_type_variation = "AbaCatalogo"
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linha.add_child(b)
+		crescimento[sim] = b
+	frase.name = "Frase"
+	frase.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	frase.custom_minimum_size = Vector2(292, 72)
+	frase.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	frase.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pagina.add_child(frase)
+	pagina.add_child(botao("Numeros", vila.tr("AUTOMATICO_NUMEROS"), "", mostrar.bind("oficios")))
 
-func mudar_meta(oficio: String, quanto: int) -> void:
-	vila.oficios.automatico.mudar(oficio, quanto)
+func escolher_crescimento(sim: bool) -> void:
+	vila.oficios.automatico.crescer(sim)
 	vila.som.tocar("girar")
 	conferir()
 
@@ -150,10 +136,10 @@ func de_onde() -> Array:
 
 func conferir() -> void:
 	proxima = vila.tempo + 0.25
-	var n := contar_oficios()
+	contar_oficios()
 	fileira.visible = vila.oficios.automatico.liberado()
 	if fileira.visible:
-		conferir_metas(n)
+		conferir_automatico()
 	var saem := de_onde() if destino != "" else []
 	for oficio in ordem():
 		var b: Button = botoes[oficio]
@@ -166,16 +152,10 @@ func conferir() -> void:
 	if vila.tempo >= recado_ate:
 		recado.text = pergunta if destino != "" else vila.tr("CASA_TEXTO")
 
-func conferir_metas(n: Dictionary) -> void:
+func conferir_automatico() -> void:
 	var a = vila.oficios.automatico
-	for oficio in partes:
-		var p: Dictionary = partes[oficio]
-		p.linha.visible = vila.oficios.conhecido(oficio)
-		p.quantos.text = vila.tr("AUTOMATICO_QUANTOS") % [n[oficio], a.pede(oficio, n)]
-		p.meta.text = "%d%%" % a.meta(oficio)
-		p.menos.disabled = a.meta(oficio) == 0
-		p.mais.disabled = a.sobra() == 0
-	sobra.text = "%d%%" % a.sobra()
-	explica.text = vila.tr("AUTOMATICO_POUCA_COMIDA" if a.comida_pouca and a.ligado() and a.meta(Oficios.REPRODUTOR) > 0 else "AUTOMATICO_TEXTO")
+	frase.text = vila.tr(a.frase())
+	for sim in crescimento:
+		crescimento[sim].set_pressed_no_signal(a.cresce() == sim)
 	chave.text = vila.tr("AUTOMATICO_DESLIGAR" if a.ligado() else "AUTOMATICO_LIGAR")
 	chave.theme_type_variation = "BotaoFrio" if a.ligado() else "BotaoPrincipal"

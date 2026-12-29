@@ -81,6 +81,7 @@ func dar(m, oficio: String, campo = null, pedreira = null) -> void:
 	if m.oficio == oficio:
 		return
 	m.oficio = oficio
+	m.oficio_desde = v.familias.agora()
 	v.Aparencia.vestir(m.corpo, CHAPEU[oficio])
 	m.estilo = CHAPEU[oficio]
 	# Só agricultor planta: larga o campo na hora. Quem já leva trigo, madeira ou pedra termina a entrega.
@@ -265,6 +266,7 @@ func soltar(corpo: Node3D, chao: Variant) -> void:
 		mudou = true
 	m.obra_pedida = lugar.get("obra", {})
 	m.recem = true
+	da_mao(m)
 	if mudou:
 		v.som.tocar("entrega")
 
@@ -285,12 +287,13 @@ func disponivel(m) -> bool:
 
 # Quem sai do ofício `de` pro `oficio`: o mais perto do trabalho novo, de preferência sem nada nas mãos. Sem ninguém, `motivo`
 # diz se faltou gente ou par, e `fora`, por que cada um que é desse ofício não serve: {motivo: quantos} (nao_serve).
-func candidato(oficio: String, de := LIVRE) -> Dictionary:
+# `serve`: um filtro a mais (o automático não tira quem está trabalhando).
+func candidato(oficio: String, de := LIVRE, serve := Callable()) -> Dictionary:
 	var aptos := []
 	var sem_par := false
 	var fora := {}
 	for m in v.rotinas.moradores:
-		if m.crianca or m.idoso or m.oficio != de:
+		if m.crianca or m.idoso or m.oficio != de or (serve.is_valid() and not serve.call(m)):
 			continue
 		var porque := nao_serve(m, oficio)
 		if porque == "":
@@ -345,13 +348,20 @@ func transferir(de: String, oficio: String) -> String:
 		if de == LIVRE:
 			return tr("OFICIOS_SEM_PAR" if c.motivo == "par" else "OFICIOS_SEM_LIVRE")
 		return tr("OFICIOS_TROCA_SEM_PAR" if c.motivo == "par" else "OFICIOS_TROCA_SEM_GENTE")
-	var m = c.quem
-	if de != LIVRE and servico(m) in [1, 2]:
+	trocar(c.quem, oficio)
+	da_mao(c.quem)
+	return ""
+
+func trocar(m, oficio: String) -> void:
+	if m.oficio != LIVRE and servico(m) in [1, 2]:
 		m.esperar()
 	dar(m, oficio)
 	if oficio == REPRODUTOR and m.par == null:
 		v.familias.formar(m, v.familias.melhor_par(m))
-	return ""
+
+# O jogador escolheu: por um dia o automático não mexe nele.
+func da_mao(m) -> void:
+	m.da_mao_ate = v.familias.agora() + automatico.DA_MAO
 
 # 0 à toa, 1 indo ou esperando, 2 trabalhando, 3 levando carga.
 func servico(m) -> int:

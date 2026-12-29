@@ -99,6 +99,10 @@ static func capturar(v) -> Dictionary:
 		var reforma: Dictionary = v.construcao.reforma_de(o.modelo)
 		if not reforma.is_empty():
 			d.reforma = {nivel=reforma.reforma, feito=reforma.feito, entregue=reforma.entregue.duplicate()}
+		# A bandeira de prioridade; na casa em reforma, é da reforma.
+		var da_vez: Dictionary = v.construcao.da_vez()
+		if not da_vez.is_empty() and (is_same(da_vez, o) or is_same(da_vez, reforma)):
+			d.prioridade = true
 		if o.has("base"):
 			d.base = o.base.duplicate()
 		cidade.obras.append(d)
@@ -252,6 +256,10 @@ static func restaurar(v, d: Dictionary) -> bool:
 	v.milagres.restaurar_flores(d.get("flores", []))
 	for o in cidade.obras:
 		v.construcao.restaurar(o)
+		if o.get("prioridade", false):
+			var feita: Dictionary = v.construcao.historico.back()
+			var reforma: Dictionary = v.construcao.reforma_de(feita.modelo)
+			v.construcao.priorizar(feita if reforma.is_empty() else reforma)
 		if o.has("armazem"):
 			v.armazens.restaurar(v.construcao.historico.back().modelo,o.armazem)
 		if o.has("celeiro"):
@@ -521,6 +529,8 @@ static func ler(caminho: String) -> Dictionary:
 						return {}
 			if not preload("res://construcao.gd").nivel_valido(obra):
 				return {}
+			if obra.has("prioridade") and not obra.prioridade is bool:
+				return {}
 			if obra.has("alinhou") and not obra.alinhou is int:
 				return {}
 			if obra.has("armazem"):
@@ -644,7 +654,7 @@ static func tempo_valido(x, ate: float) -> bool:
 # O descanso da mãe cresce a cada filho (familias.descanso): folga larga, de um dia.
 const ESPERA_MAXIMA := 86400.0
 
-# 4C: número, pais, par, gravidez, descanso, filhos e luto de uma pessoa.
+# 4C: número, pais, par, gravidez, descanso, filhos e luto de uma pessoa, e quanto falta da proteção do automático.
 static func familia_valida(p: Dictionary) -> bool:
 	for chave in ["id", "par"]:
 		if p.has(chave) and not (p[chave] is int and p[chave] > 0):
@@ -657,7 +667,7 @@ static func familia_valida(p: Dictionary) -> bool:
 		return false
 	if p.has("espera") and not (tempo_valido(p.espera, ESPERA_MAXIMA) and p.espera >= 0.0):
 		return false
-	return (not p.has("pronto") or tempo_valido(p.pronto, ESPERA_MAXIMA)) and (not p.has("luto") or tempo_valido(p.luto, 3600.0))
+	return (not p.has("pronto") or tempo_valido(p.pronto, ESPERA_MAXIMA)) and (not p.has("luto") or tempo_valido(p.luto, 3600.0)) and (not p.has("da_mao") or tempo_valido(p.da_mao, 1200.0))
 
 static func familias_validas(d) -> bool:
 	return d is Dictionary and d.get("proximo") is int and ["sem_saida", "secreta", "saida"].all(func(chave): return d.get(chave) is float and is_finite(d[chave]))

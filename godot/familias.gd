@@ -886,6 +886,8 @@ func dados_de(m) -> Dictionary:
 		d.filhos = m.filhos
 	if m.luto_ate > agora():
 		d.luto = m.luto_ate - agora()
+	if m.da_mao_ate > agora():
+		d.da_mao = m.da_mao_ate - agora()
 	return d
 
 func restaurar_pessoa(m, d: Dictionary) -> void:
@@ -901,6 +903,7 @@ func restaurar_pessoa(m, d: Dictionary) -> void:
 	m.espera = d.get("espera", d.get("pronto", 0.0))
 	m.filhos = d.get("filhos", 0)
 	m.luto_ate = agora() + d.luto if d.has("luto") else -1.0
+	m.da_mao_ate = agora() + d.get("da_mao", 0.0)
 
 # Depois de todas as pessoas. O par só vale se os dois se apontam e ainda podem ser um casal.
 func carregar(d: Dictionary, pessoas: Array) -> void:

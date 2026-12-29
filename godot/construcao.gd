@@ -335,6 +335,49 @@ func reformar(predio: Node3D, nivel: String) -> void:
 	obras.append(obra)
 	conferir(obra)
 
+# --- Prioridade (Jean e GPTÉCO, 28 dez) ---------------------------------------------------------------
+# O jogador escolhe uma obra pra vir antes das outras, também reforma e estrada: ela recebe primeiro o material e a gente
+# que ficar livre. Quem já está com uma entrega na mão termina. Pronta ou demolida, volta a ordem normal.
+var na_frente := {}
+var bandeira: Node3D
+
+func da_vez() -> Dictionary:
+	if not na_frente.is_empty() and not obras.any(func(o): return is_same(o, na_frente)):
+		priorizar({})
+	return na_frente
+
+func priorizar(obra: Dictionary) -> void:
+	na_frente = obra
+	if is_instance_valid(bandeira):
+		bandeira.queue_free()
+	bandeira = null
+	if obra.is_empty():
+		return
+	bandeira = preload("res://bandeira.gd").criar()
+	vila.add_child(bandeira, true)
+	if obra.tipo == "Estrada":
+		var trecho: Array = ponto_da_trilha(obra.trilha, 0.5)
+		var lado: Vector2 = trecho[1].orthogonal() * (MEIA_LARGURA + 0.4)
+		bandeira.position = vila.solo_em(Vector3(trecho[0].x + lado.x, 0, trecho[0].y + lado.y))
+	else:
+		# No canto da frente do lote.
+		var r: float = fichas[obra.tipo].raio_mundo() - 0.2
+		var canto: Vector3 = obra.modelo.position + Vector3(r, 0, r).rotated(Vector3.UP, obra.modelo.rotation.y)
+		canto.y = obra.modelo.position.y
+		bandeira.position = canto
+
+# Na ordem em que recebem material e gente: a da bandeira, depois a de confirmação.
+func em_ordem() -> Array:
+	var primeira := da_vez()
+	return obras if primeira.is_empty() else [primeira] + obras.filter(func(o): return not is_same(o, primeira))
+
+# A estrada em obra debaixo do ponto, ou vazio.
+func estrada_em_obra(q: Vector2) -> Dictionary:
+	for o in obras:
+		if o.tipo == "Estrada" and distancia_da_trilha(q, o.trilha) <= MEIA_LARGURA:
+			return o
+	return {}
+
 # Vazio se o prédio não está em reforma.
 func reforma_de(predio: Node3D) -> Dictionary:
 	for o in obras:
@@ -945,7 +988,11 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 		botao = i
 	elif not e.pressed and i == botao:
 		if pendente and pressao.distance_to(e.position) < 4:
+			# Clique curto numa estrada em obra, sem puxar outra dela: a bandeira.
+			var ali := estrada_em_obra(Vector2(solo.x, solo.z)) if solo != null and copiando and tipo == "Estrada" else {}
 			cancelar()
+			if not ali.is_empty():
+				vila.melhoria.mostrar_obra(ali)
 			return true
 		var copia := copiando
 		pendente = false

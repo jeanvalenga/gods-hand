@@ -13,6 +13,26 @@ func falta(o: Dictionary, tipo: String, equipe: Array) -> int:
 			n -= m.frete.qtd
 	return maxi(n,0)
 
+# O que a obra da bandeira ainda espera, por material, refeito a cada rodada: as outras só usam o que passar disso.
+# Se ninguém consegue chegar nela agora, nada fica guardado.
+var guardado := {}
+
+func guardar_pra_prioridade() -> void:
+	guardado = {}
+	var o: Dictionary = v.construcao.da_vez()
+	var r = v.rotinas
+	if o.is_empty() or r.esperando_sair(o) or o.get("sem_acesso", false) or (o.has("custo") and not r.posto_acessivel(r.plano(r.posto_de_obra(o, 0)))):
+		return
+	var equipe: Array = r.moradores.filter(func(m): return is_same(m.obra, o))
+	if o.has("custo"):
+		for tipo in o.custo:
+			guardado[tipo] = falta(o, tipo, equipe)
+	else:
+		guardado[v.construcao.material_da_estrada(o)] = falta_na_estrada(o, equipe)
+
+func pode_usar(o: Dictionary, tipo: String) -> bool:
+	return guardado.get(tipo, 0) == 0 or is_same(o, v.construcao.na_frente) or v.armazens.total(tipo, true) > guardado[tipo]
+
 # Primeiro o material que segura a obra: o de menor proporção, contando o que já vem.
 func na_ordem(o: Dictionary, equipe: Array) -> Array:
 	var parte := func(tipo): return 1.0 - float(falta(o,tipo,equipe)) / maxi(o.custo[tipo],1)
@@ -209,13 +229,18 @@ func largar_ao_lado(o: Dictionary, n: MeshInstance3D, de: Vector2) -> bool:
 # Uma madeira (ou pedra, no ladrilho) por trecho cobrado, até quatro por viagem (três de pedra). Não contar duas
 # vezes a carga que outro construtor já reservou ou carrega nesta rua.
 func pedido_estrada(o: Dictionary, equipe: Array, destino: Vector3) -> Dictionary:
+	var tipo: String = v.construcao.material_da_estrada(o)
+	var unidades := falta_na_estrada(o, equipe)
+	return fonte(destino,tipo,unidades) if unidades > 0 and pode_usar(o, tipo) else {}
+
+func falta_na_estrada(o: Dictionary, equipe: Array) -> int:
 	var unidades := 0
 	for k in o.trechos:
 		if v.construcao.trecho_precisa_material(o,k):
 			unidades += 1
 	for colega in equipe:
 		unidades -= colega.madeira + colega.frete.get("qtd",0)
-	return fonte(destino,v.construcao.material_da_estrada(o),unidades) if unidades > 0 else {}
+	return maxi(0, unidades)
 
 func fonte(destino: Vector3, tipo: String, qtd: int) -> Dictionary:
 	var r = v.rotinas
