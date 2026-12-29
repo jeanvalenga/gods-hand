@@ -14,8 +14,8 @@ Jean, 28 dez: os textos do Lume e da Brasa no canto são inúteis; tirar e passa
 
 | Jogador | Antes | Com os marcos novos |
 |---|---:|---:|
-| Só constrói | 19,1 (25 moradores) | 9,1 (18) |
-| Também planta, ensina o Tutu e lança milagre (`ATIVO=1`) | 19,1 | 3,7 (16) |
+| Só constrói (três sementes) | 19,1 (25 moradores) | 9,1 a 9,7 (18 a 21) |
+| Também planta, ensina o Tutu e lança milagre (`ATIVO=1`, duas sementes) | 19,1 | 3,7 a 4,8 (16) |
 
 O que dá pra fazer nos primeiros minutos passou de 25 pra 45 de Essência, mais que o preço da Casa. Com a Casa a 60, volta aos 19 min pra quem lança um milagre, e vai a uns 27 pra quem não faz nenhum dos três atos. O preço ficou em 40: a decisão é do Jean.
 

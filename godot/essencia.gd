@@ -152,7 +152,8 @@ func no_livro(marco: String) -> String:
 
 # Como se faz, numa linha: aparece ao passar o mouse no marco.
 func dica(marco: String) -> String:
-	return v.tr("MARCO_DICA_" + ("GENTE" if GENTE.has(marco) else marco.to_upper()))
+	var chave := "MARCO_DICA_" + ("GENTE" if GENTE.has(marco) else marco.to_upper())
+	return v.tr(chave)
 
 # --- Aprender -----------------------------------------------------------------------------------------
 
