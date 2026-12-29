@@ -1,0 +1,213 @@
+# Como fazer o Tutu parecer um bicho de verdade?
+
+**Proposta de 29 dez, nada aprovado, nada no código.** Pedido do Jean: "não aguento mais ele andando igual um pateta tacando aldeão de um lado pro outro ou carregando arvore". Ele quer as ações boas **e** as más no Tutu desde o começo, e o ensino mudando quanto cada uma acontece. Quer também ajuda básica, dois modos (livre arbítrio e só ajudando), comer e brincar com aldeão, cocô, milagres e brinquedos desbloqueáveis, construir casa bem mais rápido, e a aparência mudando com o Higgsfield.
+
+Números marcados com (conta) saíram de conta minha, sem simulação.
+
+## Por que ele parece pateta hoje
+
+`tutu.gd`, `atualizar`: a cada 16 a 26 s ele sorteia entre buscar árvore e pegar alguém pra jogar, com uma chance só (`bondade_tutu`). Depois de entregar madeira ele descansa 220 s da busca, e nesse tempo **só sobra arremessar**: umas 16 pessoas jogadas por dia de jogo (conta). Entre uma coisa e outra, anda até um ponto sorteado em volta da praça e fica parado em pé. Carinho e tapa mexem naquele número único, então bater porque ele jogou alguém não ensina a parar de jogar.
+
+## 1. Hábitos
+
+Um número por ação, de 0 a 1, no lugar da bondade única. Ele escolhe pelo **peso = hábito × precisão**: a precisão é 0 quando não dá pra fazer (armazém cheio, ninguém por perto).
+
+| Ação | Lado | Começa em | Por dia, sem ensinar (conta) |
+|---|---|---:|---:|
+| Ajudar (madeira, pedra, comida, obra: um hábito cada, na mesma família) | bom | 0,50 | 2 |
+| Brincar com aldeão | bom | 0,50 | 2 |
+| Jogar aldeão | mau | 0,35 | 1 a 2 |
+| Comer aldeão | mau | 0,06 | 1 a cada 4 dias |
+
+- **Carinho:** `h += (1 − h) × 0,30`. **Tapa:** `h × 0,60`. As ações da mesma família andam um quarto disso (`× 1,1` ou `× 0,9`).
+- **Quanto demora** (conta): jogar aldeão cai de 1,5 por dia pra 1 com um tapa, 0,4 com três e quase nada com cinco. Três carinhos sobem pra uns 2,5. Nunca chega a zero (mínimo 0,01): de vez em quando ele recai.
+- **Não desbota sozinho.** Ter de reensinar o que ele já sabia seria obrigação, não brincadeira. Só muda com carinho e tapa (e com a birra, na seção 5).
+- **Ensina a ação certa.** Vale durante o ato e por 14 s depois, como hoje. Nesse tempo ele não começa outra coisa: fica olhando pra mão. No Black & White o tapa chegava quando a criatura já fazia outra coisa e ensinava errado.
+- **Tapa durante o ato interrompe:** ele solta a pessoa no chão, viva.
+- **Fora de hora** o carinho só alegra e o tapa só entristece. Não ensina nada.
+- **Resposta na tela, sem número:** "Tutu entendeu: jogar gente, não". E um **balão com desenho** em cima da cabeça uns 3 s antes de cada ato, pra dar tempo de corrigir antes.
+
+**Bem e mal dele (`indole`, −1 a 1).** Sai dos hábitos, não dos atos:
+
+```
+desvio(a) = (h − inicial) / (1 − inicial)  se subiu,  (h − inicial) / inicial  se desceu
+alvo      = limita(soma(lado × desvio) / 3, −1, 1)      # a família ajudar conta como uma
+indole anda até alvo, no máximo 0,05 por minuto         # de neutro ao extremo, um dia de jogo
+```
+
+`indole` vai no save e fica pronta pra aparência, sem nada visível. O Higgsfield só liga o modelo nela.
+
+**Duas regras de 25 dez que mudam:** o peso de ±0,02 dos atos sozinhos (`pesar_ato`) sai, porque com armazém cheio ele virava mau sem culpa; e `bondade_tutu` passa a ser só a leitura de `indole`.
+
+**Furo que achei:** corrigir o Tutu hoje deixa o **jogador** mais cruel (tapa vale −0,2%). Proponho: tapa em ato mau não pesa nada; carinho em ato bom pesa como hoje; carinho em ato mau ou tapa em ato bom pesam −0,2%. Criar um monstro é que é maldade.
+
+## 2. O dia dele no livre arbítrio
+
+Ele passa a maior parte do tempo vivendo, não trabalhando.
+
+- **Vida à toa, a cada 8 a 20 s:** passear pela vila inteira (hoje só em volta da praça), sentar, se lamber, espreguiçar, deitar no sol, cheirar coisa, parar e olhar alguém trabalhando.
+- **Um feito a cada 80 a 140 s**, bom ou mau, pela tabela acima. São uns 6 por dia (conta).
+- **Ajuda só depois de pelo menos 90 s de passeio**, e nunca duas ajudas seguidas.
+
+**Brincar com aldeão** entra junto: ele chama, senta na frente, e a pessoa bate palma, pula ou dança. Os gestos já existem (creche). Vale adulto à toa e criança. O medo da vila cai 3 pontos.
+
+## 3. Ajuda básica
+
+Ele olha o que falta e escolhe entre quatro serviços: **madeira, pedra e comida pro armazém ou celeiro, e material até a obra**.
+
+- **Carga por viagem:** 12 madeiras, 12 comidas ou 6 pedras. A árvore continua indo inteira.
+- **Comida é carregar:** pilha no chão e feixe já cortado no campo. Ceifar fica pra depois.
+- **Obra:** segue `construcao.em_ordem()` e a bandeira (`suprimentos.pode_usar`).
+- **Sem trabalho em dobro:** ele reserva como todo mundo (`Saldo.reservar` e `reservar_entrada` já aceitam qualquer dono). Falta `suprimentos.falta`, `guardar_pra_prioridade` e `devido` somarem a carga dele, porque hoje só contam moradores, e `suprimentos.fonte` e `celeiros.rota` aceitarem a grade larga do Tutu, como `armazens.rota` já faz.
+- **Pega só o que sobrou:** serviço que ninguém reservou há 20 s. Ele desafoga, não disputa.
+
+**Atenção à lenha.** Hoje ele traz 34 a 58 madeiras por dia ([ideia 31](31-lenha-e-pedra.md)). Com dois serviços por dia cai pra 24 no máximo (conta). O lenhador fica mais importante, que é o que o Jean queria, mas a rodada 1 precisa simular a casa fria com 2 lenhadores. Se piorar, sobe a frequência da ajuda, não o tamanho da carga.
+
+## 4. Construir casa bem mais rápido (Livro)
+
+Conhecimento **Tutu construtor**, 15 de Essência. Quando **todo** o material já chegou numa casa, nova ou em reforma, ele vai lá e ergue com força de **6 construtores**: uma casa inteira leva 45 s com um construtor e uns 7 s com ele.
+
+- **Encaixe na regra de hoje:** a obra continua subindo com o que chega, e o construtor pode ter começado. O Tutu só entra com `obra.entregue == obra.custo` e chama `construcao.trabalhar(obra, dt × 6)`, somando com quem está lá, sem mexer em `ritmo_da_equipe`.
+- **O construtor segue preciso:** é ele quem busca o material e quem faz armazém, templo e o resto. Em 10 casas o Tutu poupa uns 6 minutos de martelo na partida toda (conta). O ganho é mais de espetáculo que de ritmo.
+- **Só casa**, como o Jean pediu. Estrada e outros prédios ficam de fora.
+- É um hábito da família ajudar: dá pra ensinar a fazer mais ou menos.
+
+## 5. Livre arbítrio ou só ajudando
+
+**Onde troca:** botão novo **Só ajudar** no menu que abre clicando nele, junto de Carinho, Tapa e Seguir. O cartão mostra o modo e uma carinha com a alegria, sem número.
+
+**O que muda em "só ajudando":** ele não apronta, não brinca e **não aprende nem muda de lado**. Trabalha com uns 60 s entre as viagens. É o "mais comportado, mas menos feliz" do Jean.
+
+| Custo a longo prazo | A favor | Contra |
+|---|---|---|
+| **Alegria que cai** | Dá pra ver, dá pra cuidar e dá função a brinquedo, carinho e Recanto | Mais uma coisa pra olhar |
+| Só para de aprender | Simples | Ninguém sente; deixar ligado pra sempre vira o certo |
+| Fica fraco ou menor | Aparece no corpo | Pede modelo e castiga depois que já passou |
+| Fé por minuto | Fácil de equilibrar | Vira imposto, sem relação com ele |
+
+**Recomendo a alegria, com um castigo que dura:**
+
+| | Alegria (0 a 100, começa em 70) |
+|---|---|
+| Só ajudando, acordado | −5 por minuto, mesmo sem serviço |
+| Livre | +2,5 por minuto, até 80 |
+| Brinquedo +6 · brincar com aldeão +5 · noite no Recanto +10 · carinho +4 (repetir vale menos) · tapa −4 | |
+
+- **Abaixo de 60:** anda 20% mais devagar. **Abaixo de 30:** larga um serviço a cada três.
+- **Em zero, birra:** foge pro mato até o outro dia, o botão trava até a alegria voltar a 50, e os hábitos de ajudar **perdem 10% de vez**. Quem abusa cria um Tutu que detesta trabalhar, e aí só ensinando de novo.
+- **Contra esperteza** (conta): ele aguenta uns 10 min seguidos e pede uns 20 de folga. Ligar e desligar dá no máximo um terço do tempo trabalhando. Carinho em sequência não segura, pela mesma trava de repetição do alinhamento.
+- **Lenhador e mineiro continuam valendo:** no dia inteiro de trabalho ele traz umas 75 madeiras (conta), quase três lenhadores, e depois passa mais de um dia sem repetir. Na média, menos que um lenhador e meio.
+
+## 6. Comer gente, cocô e o resto
+
+| Ação | Lado | O que faz | Precisa de arte? |
+|---|---|---|---|
+| Comer aldeão | mau | A pessoa morre, a vila ganha 30 de medo, como quando alguém é jogado no mar, ele fica cheio e faz mais cocô | Não: pose de segurar e a de comer |
+| Cocô | neutro | Uma vez por dia, duas se comeu alguém. Some em meio dia ou com chuva | **Sim: cocô, desenho do GPTÉCO** |
+| Enterrar | bom | A até 10 m de um campo, o trigo adianta 45 s, uma vez por safra | Montinho de terra, mesmo pedido |
+| Comer o cocô | neutro | Faz careta e passa mal. Só graça | Não |
+| Jogar cocô em aldeão | mau | A pessoa cai e corre, medo +4 | Não |
+
+**Travas de comer gente:** nunca criança nem grávida; só com 20 moradores ou mais e sobrando 4 homens e 4 mulheres adultos; uma por dia; nunca durante a proteção do começo (`animo.protecao`). Antes de engolir ele **segura a pessoa 4 s com aviso na tela**: um tapa salva e ensina. Sem sangue.
+
+**Base pra crescer.** `tutu_acoes.gd` com uma linha por ação e uma lista de passos prontos (ir, pegar, segurar, soltar, posar, esperar, efeito). `tutu_habitos.gd` guarda hábitos, índole, alegria e modo, no deus. `tutu.gd` fica com corpo, caminho e menu.
+
+```
+"jogar_coco": {familia = "sujeira", lado = -1, comeca = 0.25, balao = "coco_mau",
+    da = func(t): return t.tem_coco and t.adulto_perto(20),
+    passos = [["ir", "alvo"], ["posar", "arremesso", 0.8], ["efeito", "cocada"]]}
+```
+
+## 7. Milagres do Tutu
+
+- **Desbloqueio:** o cartão aparece no Livro depois que o jogador lança aquele milagre pela primeira vez. Chuva 10 de Essência, Fogo 10. Milagre novo no futuro ganha o par dele do mesmo jeito.
+- **Quem paga:** fôlego dele, um milagre por dia, sem tocar na Fé do jogador. Não dá alinhamento, marco nem ajuda. É pouco perto de um milagre a cada 3 min depois do templo.
+- **Chuva (bom):** primeiro apaga incêndio, depois rega campo que ainda não está dourado, depois muda de árvore.
+- **Fogo (mau), sem acaso:** começa em 0,15. Abaixo de 0,5 ele só brinca com uma chama a mais de 20 m de gente, árvore e prédio. Passar disso pede **dois ou três carinhos** de quem quer um Tutu incendiário. Aí ele avisa 4 s antes, um tapa cancela, é um por dia, e nunca na proteção do começo nem com outro fogo aceso.
+
+## 8. Brinquedos
+
+Os três modelos já existem (`brinquedo.gd`). **O Livro substitui a loja:** 5 de Essência cada, ramo novo "Tutu", e o cartão pede o Recanto pronto. Todos dão alegria; nenhum puxa pro bem ou pro mal, pra ninguém ter o "certo".
+
+**A Essência dá?** Uma ilha paga 120. O Livro de hoje custa 195 inteiro. O ramo do Tutu soma 50 (construtor 15, chuva 10, fogo 10, brinquedos 15) e vai a 245: umas duas ilhas pra ter tudo, e cada um escolhe por onde começa. Os marcos não mudam.
+
+No código: `CONHECIMENTOS` ganha o tipo habilidade, sem prédio, e `recanto.tem` passa a sair dos conhecimentos. Antes de pôr o arranhador, conferir se não tem ninguém no lugar (🟡 antigo do GPTÉCO).
+
+## 9. Rodadas
+
+| | O que entra | Arte | Processador |
+|---|---|---|---|
+| **1. Para de ser pateta** | Hábitos, balão, ensinar durante o ato, vida à toa, brincar com aldeão, índole guardada | Nada novo; poses em código | Quase igual: um bicho só, e uma escolha a cada uns 2 min no lugar de uma a cada 20 s |
+| **2. Ajuda de verdade** | Pedra, comida, obra e Tutu construtor no Livro | Nada | Uma busca de rota por viagem, como hoje |
+| **3. Livre ou só ajudando** | Modo, alegria, birra, brinquedos no Livro e buscar o que a mão joga | Nada | Desprezível |
+| **4. As porcarias** | Cocô e tudo que ele faz com ele, comer gente | **GPTÉCO: cocô e montinho** | Até 6 cocôs no chão |
+| **5. Milagres** | Chuva e fogo dele, regar muda, correr pro fogo e avisar, aprender vendo a mão | Nada | O mesmo de um milagre do jogador |
+| **Depois** | Aparência boa e macabra, crescer e engordar, lutar | Higgsfield | Medir com o modelo novo |
+
+O custo é estimativa: cada rodada mede com o `desempenho_cpu.gd`. A rodada 1 simula a lenha; a 3 simula o modo só ajudando.
+
+## 10. O que o Jean decide
+
+1. **A vila fica com medo quando o Tutu come ou joga alguém?** Em 25 dez ele tirou alinhamento e medo do que o Tutu faz sozinho. Recomendo voltar só o **medo**: sem isso um Tutu malvado não muda nada na vila. O medo puxa um pouco a barra do jogador pro mal, que é justo pra quem cria um monstro.
+2. **Custo do modo só ajudando:** alegria com birra?
+3. **Tapa pra corrigir ato mau deixar de contar como crueldade?**
+
+## 11. Tudo que a criatura fazia no Black & White
+
+Juntei o que consegui ler em guias, análises e wikis. A página principal da criatura na wiki não abriu, e nenhuma fonte explica direito o papel de animador do 2, então pode faltar coisa pequena. O manual do 2 só achei em cópia pirata e não usei.
+
+| Habilidade | Jogo | Ávora tem? | Escolha |
+|---|---|---|---|
+| Aprender com carinho e tapa | 1 e 2 | Um número só | **Trazer** por ação (rodada 1) |
+| Balão mostrando o que pensa em fazer | 2 | Não | **Trazer** (1): corrige antes do ato |
+| Aprender vendo o jogador, os aldeões ou outra criatura | 1 | Não | **Adaptar** (5): ver a mão fazer dá um empurrãozinho no hábito igual |
+| Coleiras de aprender, de bondade e de agressão | 1 | Não | Fora: o menu e o modo resolvem com menos peça |
+| Livre arbítrio e papéis fixos (construtor, coletor, soldado, animador) | 2 | Não | **Adaptar** (3): só dois modos. Os papéis são criticados por virar lacaio |
+| Abastecer o armazém | 1 e 2 | Só madeira | **Trazer** (2) |
+| Buscar recurso longe da vila | 2 | Não | Depois, quando houver outra ilha ou território |
+| Ajudar a construir | 2 | Não | **Trazer** (2), bem mais rápido que lá, onde era lento |
+| Regar plantação | 1 e 2 | Não | **Trazer** (5) |
+| Replantar e regar floresta | 1 | Não | **Adaptar** (5): regar muda; plantar de vez em quando |
+| Pescar | 1 | Não | Fora: não há pesca |
+| Imitar dança e pirueta dos aldeões, animar a vila | 1 e 2 | Não | **Trazer** (1): dança com quem está à toa |
+| Pegar no ar o que a mão joga e devolver | 1 | Come galho e árvore | **Trazer** (3): jogar um tronco e ele buscar, alegria pra ele |
+| Brincar com bola, urso e dado | 1 | Três brinquedos prontos | **Trazer** (3) |
+| Brinquedo que puxa pro bem ou pro mal | 2 | Não | Fora: um viraria o certo |
+| Comer aldeão, gado, grão, árvore, pedra | 1 e 2 | Galho e árvore | **Adaptar** (4): só aldeão, com travas |
+| Fome, sede, frio, cansaço que derrubam | 1 | Dorme à noite | Fora: vira obrigação. A alegria basta |
+| Dormir em casa cura e faz crescer | 1 e 2 | Dorme no Recanto | **Adaptar** (3): recupera alegria |
+| Cocô, adubo, comer e jogar cocô | 1 e 2 | Não | **Trazer** (4) |
+| Cocô na comida do inimigo pra envenenar | 1 | Não | Guardar pra base inimiga |
+| Ficar doente, vomitar | 1 | Não | Só a careta (4) |
+| Curar aldeão | 1 e 2 | Não há doença | Depois, se houver doença ou guerra |
+| Milagres de água, fogo, raio, cura, escudo, comida, madeira, floresta, teleporte | 1 | Chuva e fogo do jogador | **Adaptar** (5): os que o jogador tiver |
+| Milagres comprados (água, cura, raio, fogo) | 2 | Não | **Trazer** (5), no Livro |
+| Feitiços na criatura (crescer, encolher, sumir, congelar, coçar) | 1 | Não | Fora, talvez como poder do inimigo |
+| Jogar pedra, chutar, derrubar prédio | 1 e 2 | Joga aldeão | Pedra fica pro inimigo. Prédio, fora: perder casa por acaso irrita |
+| Rebater bola de fogo | 1 | Não | Guardar pra base inimiga |
+| Lutar com outra criatura e com tropa, golpes, defesa | 1 e 2 | Não | Depois, com a base inimiga |
+| Impressionar ou assustar outra vila | 1 | Não | Guardar pra vila neutra |
+| Vigiar a vila | 1 e 2 | Não | **Adaptar** (5): correr até o fogo e avisar |
+| Fazer aldeão virar reprodutor com carinho | 1 | Não | Fora: mexe em ofício sem o jogador pedir |
+| Sacrificar gente ou corpo no altar | 1 | Não | Fora por enquanto; combina com o totem um dia |
+| Alinhamento próprio e aparência que muda | 1 e 2 | Alinhamento escondido | **Trazer**: valor (1), visual com o Higgsfield |
+| Crescer, engordar, ficar forte ou preguiçoso | 1 e 2 | Não | Depois, com o Higgsfield |
+| Tatuagem, caverna com fichas e medalhas | 1 | Não | Depois: decorar o Recanto |
+| Escolher outra espécie | 1 e 2 | Não | Fora: o personagem é o Tutu |
+
+## 12. O que a pesquisa mostrou
+
+**Observado**
+
+- **Ensinar uma ação por vez é o que as pessoas lembram com carinho.** O castigo corrige a decisão, não o animal inteiro, e mexe um pouco nas ações parecidas ([guia de treino](https://wischik.com/lu/senses/bwcreature.html), [wiki](https://blackandwhite.fandom.com/wiki/Creature_training)).
+- **A maior reclamação é ensinar errado:** a criatura troca de ação e o tapa cai na próxima. Um jogador premiou sem querer quem tinha comido um aldeão ([fórum](https://boards.straightdope.com/t/black-white-the-god-game-creature-management/234690)).
+- **Bater demais estraga:** criatura com medo, que não dorme. Outra só agia quando mandada e passou fome parada ([fórum da série](https://bwgame.net/threads/self-sufficient-and-occupied-creature.5839)).
+- **O 2 mostra o que ela pensa** e isso é elogiado por ensinar mais rápido e criticado por tirar a descoberta ([GameSpot](https://www.gamespot.com/black-and-white-2/reviews/black-and-white-2-review-6135160/), [Slashdot](https://games.slashdot.org/story/05/10/25/1558250/review-black-and-white-2)).
+- **Papel fixo tira a graça:** "lacaio", some o motivo de passar tempo com ela ([VideoGamer](https://www.videogamer.com/reviews/black-and-white-2-review/), [jogador](https://www.gamespot.com/black-and-white-2/user-reviews/2200-143421/)). Outros gostam de ela ajudar mais do que atrapalha.
+- **Bicho que trabalha até cansar já funciona em Palworld:** a sanidade cai com o trabalho, volta com cama e banho, e em baixa ele para, adoece ou some. Quem cuida quase não tem problema; quem ignora reclama ([wiki](https://palworld.wiki.gg/wiki/Sanity), [Steam](https://steamcommunity.com/app/1623730/discussions/0/4139438760463752667)).
+- **Desobedecer dá vida** em The Last Guardian, e também irrita quem precisa dele pra avançar ([GamesRadar](https://gamesradar.com/the-last-guardians-trico-is-the-gamings-perfect-pet-and-a-truly-smart-piece-of-design)).
+- **Last Disciple**, um jogo atual do gênero, tem livre arbítrio, papéis que se apagam em uns 90 s, passeio próprio e milagre aprendido vendo ([guia](https://playlastdisciple.com/guide/creature)).
+
+**Conclusão pra Ávora:** um hábito por ação, aviso antes do ato, tempo garantido pra ensinar, e o modo trabalhador como empurrão curto, nunca como padrão.
+
+Listas de habilidades: [guia das criaturas](https://gamefaqs.gamespot.com/pc/914356-black-and-white/faqs/11256), [detonado](https://gamefaqs.gamespot.com/pc/914356-black-and-white/faqs/11124), [dicas](https://www.wischik.com/lu/senses/bwhints.html), [coleiras](https://blackandwhite.fandom.com/wiki/Leash), [milagres da criatura](https://blackandwhite.fandom.com/wiki/Creature_Miracle), [papéis no 2](https://gamepressure.com/blackandwhite2/the-creature/z7f1), [milagres no 2](https://www.gamepressure.com/blackandwhite2/creatures-miracles/z6105), [Wikipédia do 1](https://en.wikipedia.org/wiki/Black_%26_White_(video_game)) e [do 2](https://en.wikipedia.org/wiki/Black_%26_White_2). Brinquedos: [ideia 27](27-wiki-black-white.md).
