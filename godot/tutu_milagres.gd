@@ -14,6 +14,8 @@ const ENTRE := 1200.0
 const ALCANCE := 60.0
 const ALCANCE_DO_FOGO := 45.0
 const SOCORRE_A := 40.0
+# Até onde a explosão põe fogo em árvore (milagres.explodir).
+const ALCANCE_DA_EXPLOSAO := 7.0
 # De quantos metros ele chama a chuva: fora dela, que gato não gosta de se molhar.
 const CHAMA_A := 13.0
 # Regar um campo que fica dourado daqui a pouco é desperdício: a chuva adianta pelo menos isto, em segundos, somando os campos.
@@ -115,6 +117,17 @@ func onde_regar() -> Dictionary:
 func tem_fogo() -> bool:
 	return not vila.milagres.incendios.is_empty() or vila.voos.keys().any(func(n): return n not in vila.caixas) \
 		or vila.rotinas.moradores.any(func(m): return m.estado == "em_chamas")
+
+# A explosão em `p` pegou em alguma coisa: incêndio longe dali não conta.
+func pegou_fogo(p: Vector2) -> bool:
+	return vila.milagres.incendios.keys().any(func(n): return is_instance_valid(n) and p.distance_to(plano(n.position)) < ALCANCE_DA_EXPLOSAO) \
+		or vila.rotinas.moradores.any(func(m): return m.estado == "em_chamas" and p.distance_to(plano(m.corpo.position)) < ALCANCE_DA_EXPLOSAO)
+
+# A água ali ainda faz crescer alguma coisa, e não está chovendo: enquanto ele andava, o jogador pode ter colhido, demolido ou molhado.
+func ainda_rega() -> bool:
+	var p := plano(onde)
+	return vila.milagres.chuvas.is_empty() and (vila.campos.lista.any(func(c): return c.estagio < vila.campos.DOURADO and c.distancia(p) <= vila.campos.ALCANCE_DA_CHUVA) \
+		or vila.mata.mudas.keys().any(func(n): return vila.mata.plantada(n) and p.distance_to(plano(n.position)) < vila.mata.ALCANCE_DA_CHUVA))
 
 # Só fica perigoso quem foi ensinado: chegar lá só repetindo não vale.
 func perigoso() -> bool:
@@ -222,7 +235,7 @@ func chao(q: Vector2) -> Vector3:
 # O jogador pôs fogo em `p`. À toa e com vontade, o Tutu chama a chuva dali mesmo: a árvore some em 3 s, não dá tempo de correr.
 func socorrer(p: Vector3) -> void:
 	var t = vila.tutu
-	if not pode() or not tem_fogo() or not vila.deus.tutu.existe("chuva", vila.deus.conhecimentos) or randf() >= vila.deus.tutu.vontade("chuva") \
+	if not pode() or not pegou_fogo(plano(p)) or not vila.deus.tutu.existe("chuva", vila.deus.conhecimentos) or randf() >= vila.deus.tutu.vontade("chuva") \
 			or aqui().distance_to(plano(p)) > SOCORRE_A or t.recente > 0.0 or not t.a_toa():
 		return
 	soltar_o_resto()
@@ -248,7 +261,10 @@ func cuidar(dt: float) -> bool:
 		"indo":
 			if ato == "chuva":
 				if aqui().distance_to(plano(onde)) < CHAMA_A:
-					passo("chamando")
+					if ainda_rega():
+						passo("chamando")
+					else:
+						largar()
 				elif t.caminho.is_empty() and not (t.ir(plano(onde)) and not t.caminho.is_empty()):
 					largar()
 			elif t.caminho.is_empty():
@@ -260,7 +276,9 @@ func cuidar(dt: float) -> bool:
 					largar()
 		"chamando", "acudindo":
 			virar(onde, dt)
-			if resta <= 0.0:
+			if resta <= 0.0 and fase == "chamando" and not ainda_rega():
+				largar()
+			elif resta <= 0.0:
 				vila.milagres.chover(onde, true)
 				vila.som.tocar("chuva")
 				acabar()

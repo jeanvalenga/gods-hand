@@ -7,7 +7,7 @@ const Magia = preload("res://tutu_milagres.gd")
 
 func executar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["os_dois_sexos", "gravida_no_voo", "no_livro", "gosto", "rega", "rega_mudas", "acode", "um_por_dia", "brinca", "sem_canto", "perigo_arvore", "perigo_gente", "travas_do_fogo", "distancia", "tapa_cancela", "para_tudo", "milagre_e_save", "solto_varios_dias"]:
+	for caso in ["os_dois_sexos", "gravida_no_voo", "no_livro", "gosto", "rega", "rega_mudas", "rega_a_toa", "acode", "fogo_longe", "um_por_dia", "brinca", "sem_canto", "perigo_arvore", "perigo_gente", "travas_do_fogo", "distancia", "tapa_cancela", "para_tudo", "milagre_e_save", "solto_varios_dias"]:
 		if pedidos.is_empty() or caso in pedidos:
 			seed(59)
 			print("--- ", caso)
@@ -175,6 +175,56 @@ func rega_mudas() -> void:
 	conferir(v.mata.mudas[n] - antes > 170.0, "E cresce uns 3 min (%.0f)" % (v.mata.mudas[n] - antes))
 	await fim(v)
 
+# GPTÉCO, rodada 5: colheu, demoliu ou já choveu enquanto ele chamava, e ele larga sem gastar o fôlego.
+func rega_a_toa() -> void:
+	for como in ["colhido", "demolido", "molhado", "muda", "nada"]:
+		var v = await ilha()
+		sabendo(v)
+		var t = v.tutu
+		var c = null
+		if como != "muda":
+			c = campo(v)
+			v.campos.mudar(c, v.campos.BROTO)
+			c.tempo = 10.0
+		so_ele(v)
+		var n: Node3D = v.mata.criar("pinheiro", perto_dele(v, 18.0), 100.0) if c == null else null
+		conferir(fazer(v, "chuva") and andar(v, 40.0, func(): return t.milagre.fase == "chamando"), "Vai chamar: %s" % como)
+		match como:
+			"colhido":
+				v.campos.mudar(c, v.campos.PREPARO)
+			"demolido":
+				v.campos.remover(c.no)
+			"molhado":
+				v.milagres.chover(Vector3(c.centro.x, 1, c.centro.y))
+			"muda":
+				v.mata.mudas.erase(n)
+		andar(v, 5.0, func(): return not t.milagre.ativo())
+		var choveu: bool = v.milagres.chuvas.size() > (1 if como == "molhado" else 0)
+		if como == "nada":
+			conferir(choveu and t.milagre.descanso > 1100.0, "Sem mudar nada, chove")
+		else:
+			conferir(not choveu and t.milagre.descanso == 0.0 and v.deus.tutu.acoes.chuva.feitas == 0 and t.animacao.pose == "", "Não chove nem gasta o fôlego: %s" % como)
+		await fim(v)
+
+# Explosão que não pega em nada, com outro incêndio longe: não é com ele.
+func fogo_longe() -> void:
+	var v = await ilha(12)
+	sabendo(v)
+	var t = v.tutu
+	juntar_gente(v, 0)
+	var n := uma_arvore(v, 30.0)
+	v.deus.tutu.acoes.chuva.vontade = 1.0
+	t.vida.largar()
+	v.milagres.incendiar(n, 60.0)
+	var p: Vector3 = v.solo_em(n.position.lerp(t.corpo.position, 0.6))
+	v.milagres.explodir(p)
+	conferir(v.milagres.incendios.size() == 1 and not t.milagre.ativo() and t.milagre.descanso == 0.0, "Estourou no vazio: não chama a chuva")
+	t.acordar(0.0)
+	t.recente = 0.0
+	t.milagre.socorrer(n.position)
+	conferir(t.milagre.fase == "acudindo", "Onde queima, chama")
+	await fim(v)
+
 func acode() -> void:
 	var v = await ilha(12)
 	sabendo(v)
@@ -200,8 +250,9 @@ func acode() -> void:
 		v.rotinas.noite = como == "noite"
 		t.seguir = 5.0 if como == "ocupado" else 0.0
 		v.deus.conhecimentos.assign([] if como == "nao_sabe" else ["tutu_chuva"])
+		n.position = t.corpo.position + Vector3(60 if como == "longe" else 12, 0, 0)
 		v.milagres.incendiar(n, 3.0)
-		t.milagre.socorrer(t.corpo.position + Vector3(60 if como == "longe" else 12, 0, 0))
+		t.milagre.socorrer(n.position)
 		conferir(not t.milagre.ativo(), "Não acode: %s" % como)
 		v.milagres.apagar(n)
 	await fim(v)

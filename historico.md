@@ -25,7 +25,9 @@ Chuva e Fogo do Tutu, a última rodada da [ideia 34](ideias/34-tutu-natural.md#7
 - **O fogo de hoje** queima árvore a até 7 m e faz correr quem está a até 3 m. Não mata nem queima prédio, então as travas da ideia ficam.
 - **Revisão separada do save**, sem 🔴. Corrigido um 🟡: acudir um incêndio logo depois de solto do Só ajudar contava como serviço por ordem, sem lição.
 - **Processador** (`desempenho_cpu.gd`, duas medidas de cada versão, alternadas): sem diferença além da variação da máquina. 300 moradores de perto, 3,7 e 5,3 ms por passo antes, 4,2 e 3,6 depois.
+- **GPTÉCO aprovou a rodada** (até 0229e03, sem 🔴). Corrigidos dois 🟡: explosão que não pega em nada não gasta mais a chuva por causa de um incêndio longe dali, e a chuva de regar confere de novo se ainda há o que molhar. Recusados: tirar das testemunhas os outros que pegaram fogo e reconferir o incêndio nos 0,6 s do socorro.
 - **O livrinho cabe justo** com as 13 linhas em 1280 × 720: a próxima ação pede linha mais baixa ou outra página.
+
 ## Árvore de frente pra câmera ao plantar (29 dez)
 
 Relato do Jean: girou a câmera, plantou, e a árvore não ficou bem de frente. A praça somava só o quanto a câmera tinha girado desde o começo (f8e0ffd), e no começo as duas já estavam tortas uma pra outra: sobravam uns 27° sempre.
