@@ -2,6 +2,17 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Cartão do Tutu (29 dez)
+
+Pedido do Jean jogando: o menu em cima do Tutu ficava ruim de clicar em vários ângulos, e "Só ajudar" não dizia nada pra quem começa. Fechado com o GPTÉCO e aprovado pelo Jean no mesmo dia. As regras, no [guia](guia-sistemas.md#cartão-do-tutu).
+
+- **Nomes:** "Pôr pra trabalhar", "Dar folga" e "Trabalhando pra vila" no lugar de "Só ajudar", "Deixar livre" e "Só ajudando".
+- **O menu virou cartão fixo**, embaixo à direita, e o Tutu não para mais com ele aberto. C e T, contorno dourado na hora de ensinar e a olhadinha.
+- **Escolha do Claude:** com algo na mão a tecla ensina, mas a mão não vai até ele, senão levava a árvore junto. O tempo da lição é curto demais pra recusar.
+- **"À vista" conta o que está na frente:** só o quadro da câmera deixava ensinar com ele atrás da Árvore dos Desejos, visto numa imagem.
+- **Aviso do meio** chega pro lado quando encostaria no cartão. Conferido em 1280 × 720, 1920 × 1080 e 1280 × 960.
+- **Recusados:** retrato do Tutu no cartão (a carinha já faz isso; fica pro modelo novo) e carinho e tapa por gesto do mouse.
+
 ## Tutu solto, rodada 5 (29 dez)
 
 Chuva e Fogo do Tutu, a última rodada da [ideia 34](ideias/34-tutu-natural.md#7-milagres-do-tutu). As regras, no [guia](guia-sistemas.md#milagres-do-tutu). Junto, dois achados do GPTÉCO na rodada 4: comer gente exige 4 homens e 4 mulheres adultos sobrando, seja quem for a pessoa, e quem engravida com o cocô no ar só vê o chão sujar. Recusado: conferir os 9 m de novo depois da mira.

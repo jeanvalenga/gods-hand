@@ -610,7 +610,6 @@ func testar_dica_de_todo_lado(v) -> void:
 	root.size = Vector2i(1440, 810)
 	await physics_frame
 	var tela := Rect2(Vector2.ZERO, Vector2(root.size)).grow(-4)
-	v.tutu.menu.hide()
 	var m: Node3D = v.rotinas.moradores[0].corpo
 	var conta := {casos = 0, nao_achou = 0, sem_dica = 0, com_mao = 0, acesos = 0, sem_chao = 0, em_cima_de_algo = 0, pegou = 0}
 	for longe in [70.0, 40.0, 20.0]:

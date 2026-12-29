@@ -190,7 +190,7 @@ func testar_tutu() -> void:
 	await andar(v, 1.0)
 	conferir(o.get("vazio", false), "A obra libera depois que ele sai")
 	conferir(v.tutu.ir(v.cidade.praca.lugar(0.0, 14.0)) and not v.tutu.caminho.is_empty(), "E ele continua com caminho pela vila")
-	# Com o menu dele aberto ele não anda: o prazo resolve.
+	# Preso em cima (o teste segura ele ali): o prazo resolve.
 	var outro := meio + Vector2(0, 9)
 	limpar_perto(v, outro)
 	por.call(outro)
@@ -198,12 +198,16 @@ func testar_tutu() -> void:
 	conferir(c.local_livre, "Segundo lugar com o Tutu também fica verde")
 	c.confirmar()
 	o = c.obras.back()
-	v.tutu.menu.show()
-	await andar(v, 6.0)
-	conferir(dentro(v, o, v.tutu.corpo) and not o.get("vazio", false) and o.feito == 0.0, "Com o menu aberto ele fica, e a obra espera")
-	await andar(v, r.PRAZO_PARA_SAIR)
+	var preso := func() -> bool:
+		if o.get("vazio", false):
+			return true
+		if dentro(v, o, v.tutu.corpo, v.tutu.RAIO):
+			por.call(outro)
+		return false
+	await andar(v, 6.0, preso)
+	conferir(dentro(v, o, v.tutu.corpo) and not o.get("vazio", false) and o.feito == 0.0, "Sem conseguir sair ele fica, e a obra espera")
+	await andar(v, r.PRAZO_PARA_SAIR, preso)
 	conferir(not dentro(v, o, v.tutu.corpo, v.tutu.RAIO) and o.get("vazio", false), "Passado o prazo, o jogo põe o Tutu do lado de fora")
-	v.tutu.menu.hide()
 	# Copiar e estrada também passam por cima de gente.
 	var gente = r.moradores[0]
 	var terceiro := meio + Vector2(9, 0)

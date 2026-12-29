@@ -106,9 +106,9 @@ Tamanhos, na resolução base 1440 × 810 (o jogo escala sozinho):
 | Topo direito | Som, botão do menu e atalhos; a dica de plantar a árvore só no começo | — |
 | Embaixo no centro | Barra principal (3C.1): Construir, Demolir, Chuva, Fogo e Chamar Tutu; mensagens e avisos logo acima | Deus |
 | Embaixo, acima da barra | Menu de construções (3C.1), ~30% da altura, abas e cartões com miniatura | Deus |
-| Embaixo à direita | Girar e cancelar, só construindo; cartão do Tutu quando ele está fazendo algo | Deus |
+| Embaixo à direita | Girar e cancelar, só construindo; cartão do Tutu, sempre; clicado, abre os botões dele | Deus |
 
-O cartão do Tutu aparece perto dele, com detalhe na cor Pelo e a barra de aprendizado de Folha a Brasa.
+O cartão do Tutu é fixo no canto, sem número: a carinha, o que ele faz e, aberto, Carinho e Tapa grandes com a tecla em Bruma. Contorno Ouro na hora de ensinar.
 
 ## Essência e Livro da Criação
 

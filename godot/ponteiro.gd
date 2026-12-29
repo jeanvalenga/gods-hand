@@ -152,6 +152,10 @@ func pontos_a_vista() -> int:
 	# No carinho e no tapa a mão está nele, à vista.
 	if v.mao.gesto <= 0 and na_linha(v.tutu.corpo.global_position, olho, meio):
 		pontos = sem_tampa(v.tutu.corpo, olho, pontos)
+	return sem_tampas(v, olho, meio, pontos).size()
+
+# Dos pontos em volta de `meio`, os que a câmera vê sem prédio, obra, árvore ou pedra na frente. `menos`: o que não tapa.
+static func sem_tampas(v, olho: Vector3, meio: Vector3, pontos: Array[Vector3], menos: Node3D = null) -> Array[Vector3]:
 	if v.desejos.colocada:
 		pontos = sem_tampa(v.desejos.no, olho, pontos)
 	for predio: Node3D in v.construcao.prontos:
@@ -161,9 +165,9 @@ func pontos_a_vista() -> int:
 		if obra.tipo != "Estrada" and na_linha(obra.modelo.global_position, olho, meio):
 			pontos = sem_tampa(obra.modelo, olho, pontos)
 	for n: Node3D in v.rotinas.reservas:
-		if n != v.segurado and is_instance_valid(n) and na_linha(n.global_position, olho, meio):
+		if n != v.segurado and n != menos and is_instance_valid(n) and na_linha(n.global_position, olho, meio):
 			pontos = sem_tampa(n, olho, pontos)
-	return pontos.size()
+	return pontos
 
 # Dos pontos, os que a câmera vê sem o desenho de `n` na frente. Vale o triângulo desenhado, não a caixa: entre dois
 # galhos ou por cima do telhado a mão está à vista. O Godot guarda a busca de cada malha, então só a primeira custa.

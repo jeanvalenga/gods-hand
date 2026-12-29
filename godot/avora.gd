@@ -398,10 +398,8 @@ func _input(event: InputEvent) -> void:
 	if is_processing_unhandled_input() and event is InputEventMouse and not get_viewport().get_visible_rect().has_point(event.position):
 		interromper_gesto()
 		get_viewport().set_input_as_handled()
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and tutu and tutu.menu.visible:
-		# Inclui cliques no HUD que não chegam a _unhandled_input.
-		if not tutu.menu.get_global_rect().has_point(event.position):
-			tutu.menu.hide()
+	elif event is InputEventMouseButton and tutu:
+		tutu.deixar_passar(event)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not com_foco:
@@ -436,6 +434,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_ESCAPE and melhoria.no_alto.visible and mao_vazia():
 			get_viewport().set_input_as_handled()
 			melhoria.esconder()
+		elif event.keycode == KEY_ESCAPE and tutu.menu.visible and mao_vazia():
+			get_viewport().set_input_as_handled()
+			tutu.fechar()
+		elif event.keycode in [KEY_C, KEY_T]:
+			tutu.pela_tecla(event.keycode == KEY_C)
 		elif event.keycode == KEY_B and (mao_vazia() or construcao.tipo != "" or construcao.catalogo.aberto()):
 			construcao.alternar_catalogo()
 		elif event.keycode == KEY_L:
@@ -851,7 +854,7 @@ func tirar_das_fontes(arvore: Node3D) -> void:
 	rotinas.reservas.erase(arvore)
 	caixas.erase(arvore)
 
-# O menu do Tutu não ocupa a mão. A pausa fecha o painel de interação.
+# O cartão do Tutu não ocupa a mão. A pausa fecha o painel de interação.
 func mao_vazia() -> bool:
 	return segurado == null and construcao.tipo == "" and milagres.escolha == "" and ancora == null and not colheita.ativa and not toque.ativo
 
@@ -862,7 +865,6 @@ func cancelar(restaurar := false) -> void:
 		eventos.clear()
 		semente.soltar_clique()
 		return
-	tutu.menu.hide()
 	toque.largar()
 	colheita.parar()
 	milagres.cancelar()
@@ -892,17 +894,8 @@ var congelado_ate_mexer := false
 # A câmera de quando o ponto congelou: se ela se mexer (teclado, roda), o ponto volta a valer.
 var camera_ao_congelar := Transform3D()
 func mouse_na_interface() -> bool:
-	if tutu and tutu.menu.visible and tutu.menu.get_global_rect().grow(MARGEM_DO_MENU).has_point(cursor):
-		return true
 	var sob_o_mouse := get_viewport().gui_get_hovered_control()
 	return sob_o_mouse != null and sob_o_mouse.is_visible_in_tree() and sob_o_mouse.mouse_filter == Control.MOUSE_FILTER_STOP
-# A beirada em volta do menu do Tutu também conta: o menu fica em cima dele e o raio ali já vai longe.
-const MARGEM_DO_MENU := 24.0
-
-func descartar_movimentos_em(area: Rect2) -> void:
-	eventos.assign(eventos.filter(func(e: InputEventMouse): return not (e is InputEventMouseMotion and area.has_point(e.position))))
-	congelado_ate_mexer = true
-	camera_ao_congelar = camera.global_transform
 
 func terreno() -> Variant:
 	if mouse_na_interface():
@@ -994,8 +987,6 @@ func mouse(event: InputEventMouse) -> void:
 		return
 	if event is InputEventMouseButton and not segurado and ancora == null:
 		var solo = terreno()
-		if event.pressed and event.button_index not in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			tutu.menu.hide()
 		if milagres.mouse(event, solo) or construcao.mouse(event, solo):
 			return
 	if event is InputEventMouseMotion:
@@ -1193,6 +1184,18 @@ func eixo(positivo: Key, negativo: Key, seta_pos: Key, seta_neg: Key) -> int:
 	var tras := Input.is_key_pressed(negativo) or Input.is_key_pressed(seta_neg)
 	return int(frente) - int(tras)
 
+# O aviso fica no meio, embaixo. Comprido, ele chega pro lado pra não entrar no cartão do Tutu.
+func desviar_aviso() -> void:
+	var aviso: Label = construcao.aviso
+	if not aviso.visible:
+		return
+	var meio := aviso.get_combined_minimum_size().x / 2
+	var metade := get_viewport().get_visible_rect().size.x / 2
+	var folga: float = tutu.cartao.get_global_rect().position.x - 12 - metade
+	var sobra := maxf(minf(0.0, folga - meio), minf(0.0, meio + 12 - metade)) if tutu.cartao.visible else 0.0
+	aviso.offset_left = sobra - meio
+	aviso.offset_right = sobra + meio
+
 var cenario := preload("res://cenario_lotes.gd").new()
 var multidao := preload("res://multidao.gd").new()
 
@@ -1324,6 +1327,9 @@ func _physics_process(dt: float) -> void:
 	var um_so: String = toque.recado()
 	if not um_so.is_empty():
 		texto_casa = um_so
+	var do_tutu: String = tutu.recado()
+	if not do_tutu.is_empty():
+		texto_casa = do_tutu
 	oficios.painel.atualizar()
 	oficios.gestao.atualizar()
 	melhoria.atualizar()
@@ -1339,6 +1345,7 @@ func _physics_process(dt: float) -> void:
 	dica_casa = texto_casa
 	rotinas.mostrar_detalhe(cursor)
 	construcao.aviso.visible = not construcao.aviso.text.is_empty()
+	desviar_aviso()
 	if segurado and chao != null:
 		amostrar(chao)
 		chao = destino(chao)

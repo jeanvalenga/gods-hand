@@ -1460,12 +1460,12 @@ func validar_estrada(p: Vector3) -> bool:
 	if inicio == null:
 		fim = encaixe(Vector2(p.x,p.z))
 		# Item 28: marca de começo pintada no chão (anel fino, meio transparente, rente ao relevo), sem
-		# atravessar criatura, casa ou árvore; com o menu do Tutu aberto, nenhuma marca.
+		# atravessar criatura, casa ou árvore.
 		if anel_feito_em != fim or not visual.mesh is ArrayMesh:
 			visual.mesh = anel_no_chao(fim)
 			anel_feito_em = fim
 		visual.position = Vector3.ZERO
-		visual.visible = not (vila.tutu != null and vila.tutu.menu.visible)
+		visual.visible = true
 		esconder_guia()
 		cauda.mesh = null
 		trava = ""

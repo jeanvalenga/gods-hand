@@ -61,7 +61,11 @@ var carga: Node3D:
 			liberar_entrega()
 			levando = 0.0
 		carga = valor
-var menu := HBoxContainer.new()
+# O cartão fixo dele, embaixo à direita (Jean e GPTÉCO, 29 dez). `menu` são os botões, à vista só com o cartão aberto.
+var menu := VBoxContainer.new()
+var botoes := {}
+var linha := HBoxContainer.new()
+var x := Button.new()
 var estado := Label.new()
 var rosto := TextureRect.new()
 var modo := Button.new()
@@ -86,15 +90,18 @@ func _init(cena: Node3D) -> void:
 	barra = vila.rotinas.barra_alinhamento
 	var painel := VBoxContainer.new()
 	cartao.name = "CartaoTutu"
-	cartao.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cartao.gui_input.connect(no_cartao)
+	cartao.mouse_entered.connect(cartao.queue_redraw)
+	cartao.mouse_exited.connect(cartao.queue_redraw)
 	cartao.theme_type_variation = "CaixaHUD"
 	vila.add_child(cartao)
 	painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	painel.add_theme_constant_override("separation", 12)
 	cartao.add_child(painel)
-	estado.hide()
-	estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	montar_botoes(painel)
+	estado.name = "Estado"
+	estado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# A carinha da alegria e o que ele está fazendo, sem número nenhum.
-	var linha := HBoxContainer.new()
 	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	linha.add_theme_constant_override("separation", 8)
 	painel.add_child(linha)
@@ -107,8 +114,13 @@ func _init(cena: Node3D) -> void:
 	rosto.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	linha.add_child(rosto)
 	linha.add_child(estado)
-	# 3C.1: o Chamar Tutu vai pra barra principal (avora.gd); o cartão só aparece mostrando o que o
-	# Tutu está fazendo.
+	x.name = "X"
+	x.text = "✕"
+	x.tooltip_text = tr("LIVRO_FECHAR")
+	x.focus_mode = Control.FOCUS_NONE
+	x.pressed.connect(fechar)
+	linha.add_child(x)
+	# 3C.1: o Chamar Tutu vai pra barra principal (avora.gd).
 	chamar.name = "ChamarTutu"
 	chamar.text = tr("CHAMAR_TUTU")
 	chamar.focus_mode = Control.FOCUS_NONE
@@ -119,28 +131,158 @@ func _init(cena: Node3D) -> void:
 	cartao.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	cartao.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	cartao.minimum_size_changed.connect(encolher_cartao)
-	vila.add_child(menu)
-	menu.add_theme_constant_override("separation", 8)
-	for texto in ["TUTU_CARINHO", "TUTU_TAPA", "TUTU_SEGUIR", "TUTU_SO_AJUDAR", "TUTU_LIVRINHO"]:
-		var botao := modo if texto == "TUTU_SO_AJUDAR" else Button.new()
-		if texto == "TUTU_TAPA":
-			botao.theme_type_variation = "BotaoPerigo"
-		botao.name = texto
-		botao.text = tr(texto)
-		menu.add_child(botao)
-		if texto == "TUTU_SEGUIR":
-			botao.pressed.connect(chamar_tutu)
-		elif texto == "TUTU_SO_AJUDAR":
-			botao.pressed.connect(func():
-				fechar_menu_pelo_botao()
-				humor.alternar())
-		elif texto == "TUTU_LIVRINHO":
-			botao.pressed.connect(func():
-				fechar_menu_pelo_botao()
-				vila.livrinho.abrir())
-		else:
-			botao.pressed.connect(ensinar.bind(texto == "TUTU_CARINHO"))
+	contorno.draw_center = false
+	contorno.set_corner_radius_all(14)
+	contorno.set_expand_margin_all(2)
+	for no in [cartao, botoes.TUTU_CARINHO, botoes.TUTU_TAPA]:
+		no.draw.connect(contornar.bind(no))
+	fechar()
+
+# Carinho e Tapa grandes e separados em cima, o resto embaixo. A linha do cartão fechado fica no mesmo lugar e os botões
+# abrem acima dela: um clique duplo abre e fecha, sem acertar botão nenhum.
+func montar_botoes(painel: Control) -> void:
+	menu.name = "Botoes"
+	menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu.add_theme_constant_override("separation", 10)
+	painel.add_child(menu)
+	for fila in [["TUTU_CARINHO", "TUTU_TAPA"], ["TUTU_SEGUIR", "TUTU_SO_AJUDAR", "TUTU_LIVRINHO"]]:
+		var caixa := HBoxContainer.new()
+		caixa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		caixa.add_theme_constant_override("separation", 18 if fila.size() == 2 else 8)
+		menu.add_child(caixa)
+		for texto in fila:
+			var botao := modo if texto == "TUTU_SO_AJUDAR" else Button.new()
+			botao.name = texto
+			botao.text = tr(texto)
+			botao.focus_mode = Control.FOCUS_NONE
+			botao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			caixa.add_child(botao)
+			botoes[texto] = botao
+	for texto in TECLAS:
+		botoes[texto].custom_minimum_size.y = 56
+		var tecla := Label.new()
+		tecla.name = "Tecla"
+		tecla.text = "[%s]" % OS.get_keycode_string(TECLAS[texto])
+		tecla.theme_type_variation = "TeclaNoBotao"
+		tecla.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		botoes[texto].add_child(tecla)
+		tecla.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
+		botoes[texto].pressed.connect(ensinar.bind(texto == "TUTU_CARINHO"))
+	botoes.TUTU_TAPA.theme_type_variation = "BotaoPerigo"
+	botoes.TUTU_SEGUIR.pressed.connect(chamar_tutu)
+	modo.pressed.connect(func():
+		humor.alternar()
+		atualizar_painel())
+	botoes.TUTU_LIVRINHO.pressed.connect(func(): vila.livrinho.abrir())
+
+const TECLAS := {TUTU_CARINHO = KEY_C, TUTU_TAPA = KEY_T}
+# Aberto, uma largura só, em que cabe o texto mais comprido: os botões não andam enquanto ele muda de serviço.
+const LARGURA_ABERTO := 470.0
+
+func abrir() -> void:
+	menu.show()
+	x.show()
+	cartao.custom_minimum_size.x = LARGURA_ABERTO
+	cartao.tooltip_text = ""
+	if pode_olhar():
+		olhadinha = OLHADINHA
+	atualizar_painel()
+
+func fechar() -> void:
 	menu.hide()
+	x.hide()
+	cartao.custom_minimum_size.x = 0
+	cartao.tooltip_text = tr("TUTU_DICA_CARTAO")
+
+func alternar() -> void:
+	vila.som.tocar("girar")
+	if menu.visible:
+		fechar()
+	else:
+		abrir()
+
+# Clique no cartão. Aberto, só a linha de baixo fecha: errar um botão por pouco não custa o cartão.
+func no_cartao(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		cartao.accept_event()
+		if not menu.visible or event.position.y > linha.get_global_rect().position.y - cartao.global_position.y - 4:
+			alternar()
+
+# Um gesto que começou no mundo (arrastar o mapa, girar a câmera, puxar uma árvore) passa por cima do cartão sem parar nele.
+func deixar_passar(event: InputEventMouseButton) -> void:
+	if event.button_index not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+		return
+	var fora: bool = event.pressed and not cartao.get_global_rect().has_point(event.position)
+	cartao.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if fora else Control.MOUSE_BEHAVIOR_INHERITED
+
+# --- Hora de ensinar -------------------------------------------------------------------------------------
+# Contorno dourado em Carinho e Tapa, e mais fino no cartão fechado, que vai apagando com a janela da lição. Só depois do
+# ato: antes e durante, nada avisa que ele está aprontando (regra do Jean).
+var contorno := StyleBoxFlat.new()
+var brilho := 0.0
+func hora_de_ensinar() -> float:
+	return 0.0 if em_ato() or ato_aberto() == "" else recente / JANELA
+
+func acender(forca: float) -> void:
+	if absf(forca - brilho) < 0.01 and (forca > 0.0) == (brilho > 0.0):
+		return
+	brilho = forca
+	cartao.queue_redraw()
+	for texto in TECLAS:
+		botoes[texto].queue_redraw()
+
+func contornar(no: Control) -> void:
+	var no_cartao_todo := no == cartao
+	if brilho > 0.0 and not (no_cartao_todo and menu.visible):
+		contorno.border_color = Color(HUD.cor("Ouro"), lerpf(0.15, 1.0, brilho))
+		contorno.set_border_width_all(2 if no_cartao_todo else 4)
+	elif no_cartao_todo and not menu.visible and Rect2(Vector2.ZERO, cartao.size).has_point(cartao.get_local_mouse_position()):
+		contorno.border_color = HUD.cor("Espuma")
+		contorno.set_border_width_all(2)
+	else:
+		return
+	no.draw_style_box(contorno, Rect2(Vector2.ZERO, no.size))
+
+# --- Teclas C e T ----------------------------------------------------------------------------------------
+const RECADO_POR := 3.0
+var recado_ate := -1.0
+
+# Ensinar pela tecla só vale com ele na tela: ninguém ensina o que não viu (Jean, 29 dez).
+func pela_tecla(carinho: bool) -> void:
+	var c = vila.construcao
+	if vila.ritmo == 0 or c.catalogo.aberto() or c.demolicao.painel.visible or vila.oficios.painel.aberto() or vila.oficios.gestao.aberto() or vila.melhoria.aberto() or vila.lendo_livro():
+		return
+	if not na_tela():
+		recado_ate = vila.tempo + RECADO_POR
+		vila.som.tocar("cancelar")
+		return
+	recado_ate = -1.0
+	ensinar(carinho)
+
+# Nem fora do quadro, nem atrás da árvore, de um prédio, do morro ou do próprio cartão.
+func na_tela() -> bool:
+	var camera: Camera3D = vila.camera
+	var olho := camera.global_position
+	var caixa := limites()
+	var tela := vila.get_viewport().get_visible_rect()
+	var espaco: PhysicsDirectSpaceState3D = vila.get_world_3d().direct_space_state
+	var pontos: Array[Vector3] = []
+	for q in PONTOS_DELE:
+		var p := corpo.to_global(caixa.position + caixa.size * q)
+		if camera.is_position_behind(p):
+			continue
+		var onde := camera.unproject_position(p)
+		if tela.has_point(onde) and not cartao.get_global_rect().has_point(onde) and espaco.intersect_ray(PhysicsRayQueryParameters3D.create(olho, p, 2)).is_empty():
+			pontos.append(p)
+	return pontos.size() >= A_VISTA and Ponteiro.sem_tampas(vila, olho, corpo.to_global(caixa.get_center()), pontos, carga).size() >= A_VISTA
+
+const Ponteiro = preload("res://ponteiro.gd")
+# Do pé à cabeça e um pouco pros lados, em partes da caixa dele. Um ponto só é uma orelha saindo de trás da copa.
+const A_VISTA := 2
+const PONTOS_DELE := [Vector3(0.5, 0.15, 0.5), Vector3(0.5, 0.4, 0.5), Vector3(0.5, 0.65, 0.5), Vector3(0.5, 0.88, 0.5), Vector3(0.25, 0.5, 0.5), Vector3(0.75, 0.5, 0.5)]
+
+func recado() -> String:
+	return tr("TUTU_FORA_DA_TELA") if vila.tempo < recado_ate and not na_tela() else ""
 
 # Encolhe de volta ao tamanho mínimo sem sair do canto de baixo à direita.
 func encolher_cartao() -> void:
@@ -160,10 +302,7 @@ func clicar(chao: Vector3, objeto: Node3D) -> bool:
 		var outro = vila.caixas[objeto].intersects_segment(objeto.to_local(olho), objeto.to_local(chao))
 		if olho.distance_to(objeto.to_global(outro)) < olho.distance_to(corpo.to_global(ponto)):
 			return false
-	conferir_modo()
-	menu.show()
-	menu.reset_size()
-	posicionar_menu()
+	alternar()
 	return true
 
 # O botão diz o que o clique vai fazer. Depois da birra ele demora a obedecer de novo.
@@ -178,39 +317,13 @@ const LIMITES_DEITADO := AABB(Vector3(-2.2, 0, -2.0), Vector3(5.0, 2.7, 4.2))
 func limites() -> AABB:
 	return LIMITES_DEITADO if animacao.deitado() else vila.limites_tutu
 
-func posicionar_menu() -> void:
-	if not menu.visible:
-		return
-	var camera: Camera3D = vila.camera
-	var caixa := limites()
-	var centro := corpo.to_global(caixa.get_center())
-	var tela := menu.get_viewport_rect()
-	if camera.is_position_behind(centro):
-		menu.hide()
-		return
-	var ponto := camera.unproject_position(centro)
-	if not tela.has_point(ponto):
-		menu.hide()
-		return
-	var altura := Vector3.UP * caixa.size.y * 0.5
-	var topo := camera.unproject_position(corpo.to_global(caixa.get_center() + altura))
-	var destino := Vector2(ponto.x - menu.size.x / 2, topo.y - menu.size.y - 8)
-	if destino.y < 8:
-		destino.y = camera.unproject_position(corpo.to_global(caixa.get_center() - altura)).y + 8
-	var margem := Vector2(8, 8)
-	menu.position = destino.clamp(margem, tela.size - menu.size - margem).round()
-
-# Revisão do GPT (22 dez): o movimento do mouse na beirada do menu pode estar na fila esperando o próximo
-# passo de física quando o botão é clicado. Ele é descartado ao fechar pelo botão, senão a mão (e o Tutu
-# seguindo) iria pro ponto lá no fundo atrás do menu.
-func fechar_menu_pelo_botao() -> void:
-	vila.descartar_movimentos_em(menu.get_global_rect().grow(vila.MARGEM_DO_MENU))
-	menu.hide()
-
 # O ato a que um carinho ou tapa se refere agora: o que ele está fazendo ou o que acabou há pouco, já ensinado ou não.
 var acabou_ha_pouco := 0.0
 func ato_de_agora() -> String:
-	return "" if carga == null and not vida.brincando() and not ajuda.erguendo() and not ajuda.ceifando() and not coco.em_ato() and not milagre.em_ato() and maxf(recente, acabou_ha_pouco) <= 0.0 else vila.deus.tutu.ultimo
+	return "" if not em_ato() and maxf(recente, acabou_ha_pouco) <= 0.0 else vila.deus.tutu.ultimo
+
+func em_ato() -> bool:
+	return carga != null or vida.brincando() or ajuda.erguendo() or ajuda.ceifando() or coco.em_ato() or milagre.em_ato()
 
 # O mesmo, só se ainda dá pra ensinar: uma lição por ato, e nenhuma enquanto ele só ajuda.
 func ato_aberto() -> String:
@@ -220,8 +333,9 @@ func ato_aberto() -> String:
 # Fora de um ato, carinho e tapa não ensinam nada: só mudam o humor dele. O tapa nunca pesa no jogador, e carinho em cima de
 # uma maldade não é bondade.
 func ensinar(carinho: bool) -> void:
-	vila.mao.ensinar(carinho)
-	fechar_menu_pelo_botao()
+	# Com algo na mão (ou puxando o mapa) a lição vale, mas a mão fica onde está: ela não leva a árvore pra cima dele.
+	if vila.mao_vazia():
+		vila.mao.ensinar(carinho)
 	var h = vila.deus.tutu
 	var ato := ato_de_agora()
 	var qual := ato_aberto()
@@ -248,6 +362,8 @@ func ensinar(carinho: bool) -> void:
 			soltar()
 	vila.som.tocar("carinho" if carinho else "tapa")
 	reagir(carinho)
+	# Na hora, até com o jogo parado: a lição foi dada e o contorno some.
+	atualizar_painel()
 
 # Acabou um ato. Senta e olha pra mão, esperando o que o jogador acha.
 func terminou(qual: String) -> void:
@@ -289,7 +405,6 @@ func comer() -> void:
 	animacao.reagir("comer")
 
 func chamar_tutu() -> void:
-	fechar_menu_pelo_botao()
 	if vila.deus.tutu.birra:
 		# De birra ele não vem.
 		return
@@ -594,13 +709,6 @@ func atualizar(dt: float, chao: Variant) -> void:
 	if dt <= 0 or mapa.region.size == Vector2i.ZERO:
 		return
 	vila.recanto.mexer_brinquedos(dt)
-	if menu.visible:
-		animacao.olhar_para(vila.mao.ponto, dt)
-		animacao.atualizar(dt, 0, carga != null and not ajuda.ceifando())
-		if carga:
-			acompanhar_carga()
-		atualizar_painel()
-		return
 	humor.passar(dt)
 	fome.passar(dt)
 	coco.passar(dt)
@@ -611,6 +719,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 	recente = maxf(0, recente - dt)
 	acabou_ha_pouco = maxf(0, acabou_ha_pouco - dt)
 	sem_buscar = maxf(0, sem_buscar - dt)
+	olhadinha = maxf(0, olhadinha - dt) if pode_olhar() else 0.0
 	replanejar -= dt
 	if saindo and caminho.is_empty():
 		saindo = false
@@ -755,10 +864,18 @@ func acompanhar_carga() -> void:
 	if ajuda.na_pata():
 		carga.rotation.y = corpo.rotation.y + PI / 2
 
+# Abriu o cartão: ele olha rápido pra mão, só com a cabeça, e só se não estiver fazendo nada.
+const OLHADINHA := 1.5
+var olhadinha := 0.0
+func pode_olhar() -> bool:
+	return a_toa() and not animacao.deitado() and vida.fazendo in ["", "sentar"]
+
 func alvo_do_olhar() -> Vector3:
 	var mao: Vector3 = vila.mao.ponto
 	if vila.recanto.dormindo():
 		return Vector3.INF
+	if olhadinha > 0:
+		return mao
 	var dela: Vector3 = brincadeira.olhar() if brincadeira.ativa() else coco.olhar() if coco.ativo() else milagre.olhar() if milagre.ativo() else vida.olhar()
 	if dela.is_finite():
 		return dela
@@ -816,9 +933,8 @@ func atualizar_painel() -> void:
 	elif recente > 0 and vila.deus.tutu.ultimo != "":
 		acao = tr(vila.deus.tutu.ACOES[vila.deus.tutu.ultimo].fez)
 	acao = humor.no_cartao(acao)
-	if acao.is_empty() and menu.visible:
-		acao = tr("TUTU_LIVRE")
-	estado.visible = not acao.is_empty()
-	cartao.visible = estado.visible and not vila.construcao.catalogo.aberto()
-	estado.text = tr("TUTU_ESTADO") % acao if estado.visible else ""
+	estado.text = tr("TUTU_ESTADO") % (tr("TUTU_LIVRE") if acao.is_empty() else acao)
+	cartao.visible = not vila.construcao.catalogo.aberto()
+	conferir_modo()
+	acender(hora_de_ensinar())
 	rosto.texture.region = Rect2(humor.carinha() * 128, 0, 128, 128)

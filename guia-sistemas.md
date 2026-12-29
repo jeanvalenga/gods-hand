@@ -85,7 +85,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Mão sobre menu
 
-- `avora.terreno()` devolve o último ponto de verdade do chão (`ultimo_terreno`) quando o mouse está sobre um controle com `MOUSE_FILTER_STOP` ou a até 24 px do menu do Tutu (`mouse_na_interface`). A mão, o Tutu seguindo, as obras e os milagres ficam nesse ponto. TUT-05 na [bateria](testes/bateria-jogando.md).
+- `avora.terreno()` devolve o último ponto de verdade do chão (`ultimo_terreno`) quando o mouse está sobre um controle com `MOUSE_FILTER_STOP` (`mouse_na_interface`). A mão, o Tutu seguindo, as obras e os milagres ficam nesse ponto. TUT-05 na [bateria](testes/bateria-jogando.md).
 
 ### Dedo apontando
 
@@ -607,9 +607,20 @@ Modelo aprovado: **não mudar o modelo**.
 - Save: `cidade.ajuda_tutu`, opcional, só com carga nas patas ou erguendo. Ceifando, volta já levando o que cortou. A caminho da fonte ele esquece, e a reserva não vai pro save.
 - Suíte `ajuda_tutu_test` (aceita os nomes dos casos); TUT-20 a 30 na [bateria](testes/bateria-jogando.md).
 
+### Cartão do Tutu
+
+- **Fixo, embaixo à direita (`tutu.cartao`, Jean e GPTÉCO, 29 dez).** Fechado, a carinha e o que ele faz; sempre à vista, menos com o menu de construções aberto e antes de plantar. `abrir()`, `fechar()`, `alternar()`; aberto é `menu.visible`, e os botões estão em `botoes`.
+- **Só fecha por clique nele, no Tutu, no X ou Esc.** Vista, giro, zoom, clique no mapa, `cancelar()` e os próprios botões não fecham. Aberto, ele tem largura única (`LARGURA_ABERTO`): texto novo do cartão tem que caber nela (`tutu_cartao_test` mede).
+- **Aberto não para o Tutu.** Ao abrir, ele olha pra mão por 1,5 s (`olhadinha`), só com a cabeça e só se `pode_olhar()`; nada é interrompido.
+- **C e T (`pela_tecla`)** valem com o cartão aberto ou fechado e só com ele à vista (`na_tela`: no quadro e sem árvore, prédio, morro ou o cartão na frente, pela mesma conta do ponteiro). Não valem com o jogo parado, livro, painel ou menu aberto. Painel novo entra nessa lista.
+- **Com algo na mão** (`mao_vazia()` falso) a lição vale, mas a mão não vai até ele.
+- **Contorno dourado (`hora_de_ensinar`):** segue `recente`, os 14 s da lição, e some na hora em que ela é dada. **Zero enquanto `em_ato()`: nada pode avisar antes nem durante uma maldade (regra do Jean).**
+- **Gesto que começou no mundo passa por cima dele** (`deixar_passar`), e o aviso comprido do meio chega pro lado (`avora.desviar_aviso`).
+- Suíte `tutu_cartao_test` (aceita os nomes dos casos); TUT-01, 05 e 50 a 54 na [bateria](testes/bateria-jogando.md).
+
 ### Pôr pra trabalhar, alegria e birra
 
-- **`tutu_humor.gd` (`tutu.humor`)** cuida do modo; o que vai no save (`alegria`, `ajudando`, `birra`, `emburrado`, afagos) é do deus, em `tutu_habitos.gd`, com os números. Botão no menu dele, que troca de nome conforme o modo.
+- **`tutu_humor.gd` (`tutu.humor`)** cuida do modo; o que vai no save (`alegria`, `ajudando`, `birra`, `emburrado`, afagos) é do deus, em `tutu_habitos.gd`, com os números. Botão no [cartão dele](#cartão-do-tutu), que troca de nome conforme o modo.
 - **Trabalhando pra vila** (`ajudando`; na tela, "Pôr pra trabalhar" e "Dar folga") ele não apronta, não brinca, **não aprende nem muda de lado** (`ato_aberto()` fica vazio e `fez` não conta gosto; serviço começado por ordem leva `habitos.mandado`, que vai no save, e segue sem contar mesmo se ele for solto no meio) e não passeia fora da vila. `trabalhar(dt)` escolhe o próximo serviço: casa pronta pra erguer, obra, e o resto pelo gosto dele, sem repetir enquanto houver outro. Respiro de 6 a 10 s entre serviços; entre duas madeiras, 40 s (`PAUSA_AJUDANDO`, contra 110 s livre).
 - **Alegria, de 0 a 100, começa em 70:** servindo cai 5 por minuto, sem serviço 2; livre sobe 2,5 até 80; de noite não muda, só com a noite no Recanto. Brinquedo +6, brincar com gente +5, noite no Recanto +10, carinho +4 (repetir vale 0,7 do anterior; zera em 20 min), tapa −4. Fugirem dele não tira nada.
 - **Três fases, no corpo:** normal; abaixo de 60, cansado (20% mais devagar, orelha caída, cauda arrastando, para pra respirar, boceja); abaixo de 30, irritado (larga um serviço em cada três, decidido ao pegar a carga: quem vai largar nem mira com o Coletor avançado, `humor.vai_largar`; cauda chicoteando, vira a cara pra mão). **Nunca um aviso no meio da tela nem um número:** só a carinha (`carinhas.gd`) e o modo no cartão dele.
@@ -631,7 +642,7 @@ Modelo aprovado: **não mudar o modelo**.
 - **Brincar:** até quatro pessoas à toa a 7 m; elas ficam em `passeio_pausa` com gesto e `disponivel_em` à frente, então nenhuma tarefa as pega no meio.
 - **Medo dele:** `animo.medo_tutu`, com repetição própria, entra por `animo.assustar_do_tutu(ato, vitima)` e só com testemunha que não seja a vítima. O mural mostra a soma (`medo_total`). O bônus de trabalho e fé, o tremer da mão, o fim da proteção e o alinhamento olham só `medo`. **De propósito,** o medo dele tira felicidade, e por ela pode baixar de leve o rendimento de trabalho, obra e fé: é o preço de um Tutu mau. Com 8 ou mais, quem está à toa se afasta dele (`espantar`) e o convite vira a cena triste.
 - **Largando um hábito:** com tapa e abaixo de metade da vontade de nascença, metade das vezes ele vai, olha o alvo, olha pra mão e desiste (`habitos.hesita`).
-- **Livrinho:** `ui/livrinho_tutu.gd`, aberto pelo menu dele. Seção nova é uma entrada em `SECOES`. O que é comum com o Livro da Criação está em `ui/paginas.gd`; quem pergunta se há livro aberto usa `vila.lendo_livro()`.
+- **Livrinho:** `ui/livrinho_tutu.gd`, aberto pelo cartão dele. Seção nova é uma entrada em `SECOES`. O que é comum com o Livro da Criação está em `ui/paginas.gd`; quem pergunta se há livro aberto usa `vila.lendo_livro()`.
 - Suíte `tutu_test` (aceita os nomes dos casos). O dia dele em números: `tests/tutu_sim.gd`. TUT-11 a 19 na [bateria](testes/bateria-jogando.md).
 
 ### Cocô

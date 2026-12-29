@@ -438,14 +438,14 @@ func testar_interromper() -> void:
 					v.voos.erase(t.carga)
 					t.carga = null
 		conferir(ok, "%s: carinho, tapa, chamado, fogo, galho e vítima tiram ele na hora, em qualquer fase" % o_que)
-	# Menu aberto em cima dele dormindo: continua deitado, e o clique acha a caixa baixa.
+	# Cartão aberto com ele dormindo: continua deitado, e o clique acha a caixa baixa.
 	levar_ate(v, "dormir")
 	so_tutu(v, 2.0)
-	t.menu.show()
+	t.abrir()
 	so_tutu(v, 5.0)
-	conferir(v.recanto.dormindo() and t.animacao.deitado(), "Com o menu aberto ele continua dormindo")
+	conferir(v.recanto.dormindo() and t.animacao.deitado(), "Com o cartão aberto ele continua dormindo")
 	conferir(t.limites().size.y < v.limites_tutu.size.y * 0.7, "Dormindo, a área do clique é a dele deitado")
-	t.menu.hide()
+	t.fechar()
 	t.reagir(true)
 	conferir(v.recanto.desperto == Recanto.AFAGO, "Carinho acorda por pouco tempo")
 	so_tutu(v, 40.0)

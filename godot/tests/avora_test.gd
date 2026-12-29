@@ -264,7 +264,7 @@ func testar() -> void:
 	ok = testar_nada_dentro_de_predio(vila) and ok
 	ok = (await testar_impacto_de_pedra(vila)) and ok
 	ok = testar_mao_por_cima(vila) and ok
-	ok = testar_mao_no_menu(vila) and ok
+	ok = await testar_mao_no_menu(vila) and ok
 	ok = (await testar_encosta(vila)) and ok
 	ok = testar_ritmo_longe(vila) and ok
 	ok = testar_curvas(vila) and ok
@@ -1277,41 +1277,20 @@ func testar_tutu(vila) -> bool:
 	a.atualizar(0.2, 0, false)
 	vila.vista(3)
 	clicar(vila, vila.camera.unproject_position(t.corpo.position + Vector3.UP*2))
+	# O cartão fixo (29 dez) em detalhe: tutu_cartao_test.gd.
 	var ok: bool = t.menu.visible and vila.segurado == null and vila.ancora == null
-	var menu_inicial: Rect2 = t.menu.get_global_rect()
-	var centro: Vector3 = t.corpo.to_global(vila.limites_tutu.get_center())
-	var tela: Rect2 = t.menu.get_viewport_rect()
-	var camera: Camera3D = vila.camera
-	var ponto := camera.unproject_position(centro)
-	ok = ok and absf(menu_inicial.get_center().x - ponto.x) <= 1 and menu_inicial.end.y < ponto.y
-	var origem: Vector3 = t.corpo.position
-	var seguir: float = t.seguir
-	t.seguir = 8
-	t.atualizar(0.4, origem + Vector3.RIGHT * 10)
-	ok = ok and t.corpo.position == origem and t.seguir == 8
-	t.seguir = seguir
-	var anterior := camera.position
-	var borda := Vector2(tela.end.x - 2, 2)
-	camera.position += centro - camera.project_position(borda, -camera.to_local(centro).z)
-	t.atualizar(0.01, null)
-	ok = ok and t.menu.get_global_rect() == menu_inicial
-	t.posicionar_menu()
-	var canto: Rect2 = t.menu.get_global_rect()
-	ok = ok and t.menu.visible and tela.encloses(canto) and canto.position.y > borda.y
-	ok = ok and absf(canto.end.x - tela.end.x + 8) <= 1
-	camera.position = anterior
-	t.atualizar(0.01, null)
-	t.menu.get_child(0).pressed.emit()
+	t.botoes.TUTU_CARINHO.pressed.emit()
 	a.atualizar(0.45, 0, false)
 	anima = anima and a.tronco.position.y > 0.4 and a.boca.scale.y > 1
-	ok = ok and not t.menu.visible and is_equal_approx(vila.deus.tutu.vontade("madeira"),0.5) and is_equal_approx(t.barra.value,0.15)
-	t.menu.get_child(1).pressed.emit()
+	ok = ok and t.menu.visible and is_equal_approx(vila.deus.tutu.vontade("madeira"),0.5) and is_equal_approx(t.barra.value,0.15)
+	t.botoes.TUTU_TAPA.pressed.emit()
 	a.atualizar(0.45, 0, false)
 	anima = anima and a.tronco.scale.y < 0.9 and a.cabeca.rotation.x > 0.2
 	ok = ok and is_equal_approx(vila.deus.tutu.vontade("madeira"),0.5) and is_equal_approx(t.barra.value,0.15)
 	print("Menu e ensino ",ok)
 	t.corpo.position = vila.solo_em(Vector3(-9,0,15))
-	t.menu.get_child(2).pressed.emit()
+	t.botoes.TUTU_SEGUIR.pressed.emit()
+	t.fechar()
 	t.atualizar_painel()
 	ok = ok and t.estado.visible and t.estado.text.contains("Seguindo") and not t.estado.text.contains("%")
 	var alvo = vila.solo_em(Vector3(9,0,20))
@@ -1322,7 +1301,7 @@ func testar_tutu(vila) -> bool:
 		if not fora_dos_lotes(vila):
 			return false
 	ok = ok and t.seguir == 0 and t.corpo.position.distance_to(alvo) < 4
-	ok = ok and not t.estado.visible and not t.barra.show_percentage
+	ok = ok and not t.estado.text.contains("Seguindo") and not t.barra.show_percentage
 	print("Seguir e desviar ",ok," ",t.corpo.position)
 	t.buscar()
 	if not t.arvore:
@@ -1537,7 +1516,6 @@ func testar_hud(jogo) -> bool:
 		for elemento in [v.rotinas.painel, v.rotinas.deus, v.get_node("Topo"), jogo.atalhos,
 				v.tutu.cartao, c.aviso, v.get_node("BarraPrincipal"), v.find_child("Controles", true, false)]:
 			var area: Rect2 = elemento.get_global_rect()
-			ok = ok and (elemento != v.tutu.cartao or v.tutu.estado.visible)
 			ok = ok and elemento.is_visible_in_tree() and tela.encloses(area) and area.has_area()
 			for outra in areas:
 				ok = ok and not area.intersects(outra)
@@ -4279,10 +4257,6 @@ func testar_estradas_r15(vila) -> bool:
 	var centro_anel := Vector2(caixa.get_center().x, caixa.get_center().z)
 	var anel: bool = visual.visible and visual.mesh is ArrayMesh and centro_anel.distance_to(ponta) < 0.3 and caixa.size.x < 1.5 and caixa.size.y < 0.5
 	anel = anel and absf(caixa.get_center().y - vila.solo_em(Vector3(ponta.x, 0, ponta.y)).y) < 0.3
-	vila.tutu.menu.show()
-	c.atualizar(solo_perto)
-	anel = anel and not visual.visible
-	vila.tutu.menu.hide()
 	c.cancelar()
 	resultados.anel = anel
 	# Emenda sem quina: puxando de lado fora dos 45°/90° (65°), a estrada nova sai na direção da rua e
@@ -4933,7 +4907,7 @@ func testar_mao_por_cima(vila) -> bool:
 	print("Mão por cima ", resultados, " encosta ", snappedf(maior, 0.1), " ", ok)
 	return ok
 
-# Item 29 (Jean 21 dez): com o mouse sobre o menu do Tutu (ou na beirada dele), a mão fica no último
+# Item 29 (Jean 21 dez): com o mouse sobre o cartão do Tutu, a mão fica no último
 # ponto de verdade do mundo; o Tutu seguindo não corre atrás do fundo da ilha.
 func testar_mao_no_menu(vila) -> bool:
 	var t = vila.tutu
@@ -4943,13 +4917,14 @@ func testar_mao_no_menu(vila) -> bool:
 	vila.cursor = vila.camera.unproject_position(perto_do_tutu)
 	var real = vila.terreno()
 	resultados.real = real != null and Vector2(real.x - perto_do_tutu.x, real.z - perto_do_tutu.z).length() < 1.5
-	t.menu.show()
-	t.menu.reset_size()
-	t.posicionar_menu()
-	var caixa: Rect2 = t.menu.get_global_rect()
+	t.abrir()
+	await process_frame
+	await process_frame
+	var caixa: Rect2 = t.cartao.get_global_rect()
 	resultados.menu_aberto = t.menu.visible and caixa.has_area()
 	var dentro := []
-	for ponto in [caixa.get_center(), caixa.position + Vector2(2, 2), caixa.end + Vector2(10, 10)]:
+	for ponto in [t.botoes.TUTU_SEGUIR.get_global_rect().get_center(), caixa.position + Vector2(4, 4), t.linha.get_global_rect().get_center()]:
+		passar_mouse(ponto)
 		vila.cursor = ponto
 		dentro.append(vila.terreno())
 	resultados.congela = dentro.all(func(q): return q == real)
@@ -4961,39 +4936,20 @@ func testar_mao_no_menu(vila) -> bool:
 	t.seguir = seguir_antes
 	resultados.seguir_perto = t.caminho.is_empty() or Vector2(t.caminho[-1].x, t.caminho[-1].y).distance_to(Vector2(real.x, real.z)) < 4.0
 	t.parar()
-	# Revisão do GPT (22 dez): clicar em Seguir fecha o menu com o cursor guardado ainda na beirada dele.
-	# O ponto continua congelado e o Tutu seguindo não sai pro fundo até o mouse mexer sobre o mundo.
-	vila.cursor = caixa.end + Vector2(10, 10)
-	vila.terreno()
-	t.menu.hide()
+	# Revisão do GPT (22 dez): fechou com o cursor ainda em cima. O ponto continua congelado e o Tutu seguindo não sai
+	# correndo até o mouse mexer sobre o mundo.
+	t.chamar_tutu()
+	t.fechar()
+	passar_mouse(Vector2(5, 400))
 	var depois_de_fechar = vila.terreno()
-	t.seguir = 5.0
 	t.replanejar = 0.0
 	t.atualizar(0.1, vila.terreno())
-	t.seguir = seguir_antes
 	resultados.fechou_e_continua = depois_de_fechar == real and (t.caminho.is_empty() or Vector2(t.caminho[-1].x, t.caminho[-1].y).distance_to(Vector2(real.x, real.z)) < 4.0)
-	t.parar()
-	# Revisão do GPT (22 dez): o movimento na beirada do menu ainda na fila (antes do passo de física) e o
-	# clique em Seguir no mesmo intervalo. O movimento pendente da interface é descartado ao fechar.
-	t.menu.show()
-	t.menu.reset_size()
-	t.posicionar_menu()
-	vila.cursor = caixa.get_center()
-	vila.terreno()
-	var na_fila := InputEventMouseMotion.new()
-	na_fila.position = t.menu.get_global_rect().end + Vector2(8, 8)
-	vila.eventos.append(na_fila)
-	t.chamar_tutu()
-	vila._physics_process(1.0 / 60)
-	var depois_da_fila = vila.terreno()
-	t.atualizar(0.1, depois_da_fila)
-	resultados.fila_descartada = depois_da_fila == real and (t.caminho.is_empty() or Vector2(t.caminho[-1].x, t.caminho[-1].y).distance_to(Vector2(real.x, real.z)) < 4.0)
 	t.seguir = seguir_antes
 	t.parar()
 	# Mexendo a câmera (teclado), o ponto também volta a valer.
 	var alvo_antes: Vector3 = vila.alvo
 	vila.cursor = caixa.end + Vector2(10, 10)
-	vila.terreno()
 	vila.congelado_ate_mexer = true
 	vila.camera_ao_congelar = vila.camera.global_transform
 	vila.alvo += Vector3(6, 0, 0)
@@ -5012,6 +4968,13 @@ func testar_mao_no_menu(vila) -> bool:
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Mão no menu do Tutu ", resultados, " ", ok)
 	return ok
+
+# O mouse de verdade, pro motor saber qual controle está embaixo dele.
+func passar_mouse(ponto: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = ponto
+	e.global_position = ponto
+	root.push_input(e, true)
 
 func dentro_da_casa(vila, lote: Rect2, ponto: Vector3, folga: float) -> bool:
 	var s: Dictionary = vila.solidos_dos_lotes().get(lote, {})

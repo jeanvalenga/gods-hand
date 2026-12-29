@@ -27,7 +27,7 @@ Precisa de internet: o three.js (r149) é baixado do cdn.jsdelivr.net. Sem inter
 - Pedras rolam nas encostas e podem derrubar aldeões. Pedras pesadas têm alcance menor e as grandes demais ficam no chão.
 - Alt+Tab mantém a simulação e o objeto na mão. Volte e pressione de novo para retomar o gesto.
 - Arrastar com o botão esquerdo no chão livre move o mapa. WASD e setas também movem. Rolar a roda dá zoom. Botão direito ou Q/E giram a câmera.
-- Clicar no Tutu: abre o menu (carinho, tapa, seguir, pôr pra trabalhar ou dar folga, livrinho).
+- Clicar no Tutu ou no cartão dele, embaixo à direita: abre os botões (carinho, tapa, seguir, pôr pra trabalhar ou dar folga, livrinho). Clicar de novo, X ou Esc fecha. **C** faz carinho e **T** dá tapa, com o Tutu à vista.
 - Barra de baixo: construir casa, santuário, totem e estrada; milagres de Chuva e Fogo.
 - Com o molde de casa, santuário ou totem na mão: roda do mouse ou Q/E giram a construção (15° por passo). No celular, os botões de girar da barra giram a construção (45°) enquanto o molde está na mão; sem molde, eles giram a câmera como antes.
 - Para copiar uma casa, um santuário ou um totem pronto, arraste com o botão esquerdo ou segure por 0,3 s e solte onde o molde ficar verde. A obra tem o custo normal. Esc cancela.
@@ -165,7 +165,7 @@ Pra testar o Livro da Criação: rodando pelo Godot, a página da esquerda tem o
 
 Clique em **Chamar Tutu** ou clique no gato e escolha **Seguir**. A tecla **3** só muda o enquadramento. Ele segue a mão por 18 s. Se estiver carregando uma árvore, ele a solta. Deixe o Tutu passear para que procure árvores e leve cada uma ao depósito por 4 madeiras.
 
-Ao clicar no Tutu, ele para e o painel fica fixo até você escolher uma ação ou clicar fora. Escolha **Carinho** para aumentar a chance de ajudar ou **Tapa** para reduzi-la. O primeiro gesto nos 14 s após uma entrega ou arremesso tem efeito cinco vezes maior. Se o Tutu arremessar um aldeão, o carinho reforça o arremesso e o tapa o desencoraja. A porcentagem ao lado do nome do Tutu mostra a chance de ajudar. A barra **Cruel / Bondoso** mostra o alinhamento do jogador.
+O cartão dele fica aberto até você fechar, e o Tutu continua o que estava fazendo. Escolha **Carinho** para aumentar a chance de ajudar ou **Tapa** para reduzi-la. O primeiro gesto nos 14 s após uma entrega ou arremesso tem efeito cinco vezes maior. Se o Tutu arremessar um aldeão, o carinho reforça o arremesso e o tapa o desencoraja. A porcentagem ao lado do nome do Tutu mostra a chance de ajudar. A barra **Cruel / Bondoso** mostra o alinhamento do jogador.
 
 A vila começa com 20 de fé. Pressione **4** para ver o templo. O brilho dourado indica uma oração. Com 40 de fé, escolha um milagre na barra. Esc cancela a seleção.
 

@@ -132,7 +132,7 @@ func fechar() -> void:
 	descricao.text = ""
 	c.acender()
 	if vila.tutu:
-		vila.tutu.cartao.visible = vila.tutu.estado.visible
+		vila.tutu.atualizar_painel()
 
 func posicionar() -> void:
 	var tela := vila.get_viewport().get_visible_rect().size

@@ -312,12 +312,11 @@ func testar() -> void:
 	conferir(not ponteiro.escondido, "Livro da Criação aberto: cursor")
 	v.livro.fechar()
 	conferir(quadro(livre), "Fechou o Livro: mão")
-	v.tutu.menu.show()
-	v.tutu.menu.position = livre - v.tutu.menu.size / 2
-	v.cursor = livre
+	v.tutu.abrir()
+	v.cursor = v.tutu.cartao.get_global_rect().get_center()
 	ponteiro._process(DT)
 	conferir(not ponteiro.escondido, "Mouse num painel: cursor")
-	v.tutu.menu.hide()
+	v.tutu.fechar()
 	# Tudo que o HUD desenha: a mão passa por trás, então quem mostra o clique é o cursor (revisão separada).
 	jogo.atualizar_hud()
 	await process_frame

@@ -481,9 +481,9 @@ func livrinho() -> void:
 	tecla.pressed = true
 	v._unhandled_input(tecla)
 	conferir(not l.aberto(), "Esc fecha")
-	v.tutu.menu.show()
-	v.tutu.menu.get_node("TUTU_LIVRINHO").pressed.emit()
-	conferir(l.aberto() and not v.tutu.menu.visible, "O botão do menu dele abre")
+	v.tutu.abrir()
+	v.tutu.botoes.TUTU_LIVRINHO.pressed.emit()
+	conferir(l.aberto() and v.tutu.menu.visible, "O botão do cartão dele abre, e o cartão espera")
 	await fim(v)
 
 func save() -> void:

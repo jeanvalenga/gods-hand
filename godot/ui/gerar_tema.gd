@@ -144,6 +144,11 @@ func _initialize() -> void:
 	tema.set_stylebox("panel", "Pagina", pagina)
 	variacao("Pagina", "PanelContainer")
 
+	# A tecla no canto do botão ([C] no Carinho do Tutu).
+	variacao("TeclaNoBotao", "Label")
+	tema.set_color("font_color", "TeclaNoBotao", cor("Bruma"))
+	tema.set_font_size("font_size", "TeclaNoBotao", PEQUENO)
+
 	# Livro da Criação (Essência v1): capa de couro e bronze com duas páginas de pergaminho. Texto sempre em Sépia.
 	var capa := caixa("Sepia", "Bronze", 16, 3)
 	capa.set_content_margin_all(10)

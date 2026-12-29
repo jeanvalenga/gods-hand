@@ -378,9 +378,8 @@ func ceifa_e_save() -> void:
 		if qual != "comeco":
 			passar(v, 4.0)
 		if qual == "pausa":
-			# Com o menu dele aberto (ou o jogo parado) ele não anda, e o save grava assim mesmo.
-			v.tutu.menu.show()
-			passar(v, 1.0)
+			# Com o jogo parado ele não anda, e o save grava assim mesmo.
+			passar(v, 0.0)
 		if qual == "campo_demolido":
 			v.construcao.demolicao.demolir({predio = c.no, obra = v.construcao.demolicao.obra_de(c.no)})
 		var leva: int = v.tutu.ajuda.tarefa.qtd

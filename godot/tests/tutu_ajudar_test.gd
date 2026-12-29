@@ -496,11 +496,7 @@ func cartao() -> void:
 	var t = v.tutu
 	var h = v.deus.tutu
 	passar(v, 0.3)
-	conferir(not t.cartao.visible, "Livre e à toa: nada na tela")
-	t.menu.show()
-	passar(v, 0.2)
-	conferir(t.cartao.visible and t.estado.text == "Tutu • Livre", "Com o menu dele aberto, diz o modo (%s)" % t.estado.text)
-	t.menu.hide()
+	conferir(t.cartao.visible and t.estado.text == "Tutu • Livre", "Livre e à toa, o cartão diz o modo (%s)" % t.estado.text)
 	t.humor.mandar()
 	passar(v, 0.2)
 	conferir(t.cartao.visible and t.estado.text == "Tutu • Trabalhando pra vila", "Mandado (%s)" % t.estado.text)
@@ -512,7 +508,7 @@ func cartao() -> void:
 		var numero := RegEx.create_from_string("[0-9]").search(t.estado.text)
 		conferir(numero == null, "Sem número (%s)" % t.estado.text)
 	conferir(caras == [4, 3, 2, 1, 0], "A carinha acompanha a alegria %s" % [caras])
-	conferir(t.menu.get_node("TUTU_SO_AJUDAR") == t.modo, "O botão está no menu dele")
+	conferir(t.botoes.TUTU_SO_AJUDAR == t.modo, "O botão está no cartão dele")
 	t.conferir_modo()
 	conferir(t.modo.text == "Dar folga", "E troca de nome")
 	t.modo.pressed.emit()

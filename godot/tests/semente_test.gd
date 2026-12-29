@@ -373,7 +373,7 @@ func clique_na_beira(v, q: Vector2, da_frente := true) -> Dictionary:
 		v.segurado.transform = v.pose_original
 		v.segurado = null
 		v.na_mao = false
-	v.tutu.menu.hide()
+	v.tutu.fechar()
 	v.cancelar()
 	return d
 
