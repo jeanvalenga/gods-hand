@@ -852,7 +852,7 @@ Valores provisórios em `godot/deus.gd` (`ATOS`). Meta de quem joga firme de um 
 | ALI-03 | Chuva que não pega campo nem apaga fogo → não mexe no alinhamento; a que ajuda conta uma vez só | Auto OK 23/12 (avora_test) | |
 | ALI-04 | Arremessar criança com força ou jogar no mar → pesa bem mais que com adulto | Auto OK 23/12 (alinhamento_test, valores) | |
 | ALI-05 | Demolir casa, santuário ou totem → desfaz exatamente o que aquele prédio deu, e a confirmação mostra o valor | Auto OK 23/12 (demolicao_test) | |
-| ALI-07 | Uma partida inteira só bondosa e outra só cruel → 25 a 35% ao chegar em 40 moradores; o céu muda aos poucos | Não conferido | Na simulação 30% e 33% |
+| ALI-07 | Jogar três ilhas com as escolhas de alinhamento_test, primeiro pelo bem e depois pelo mal. Conferir santuário +6%, totem −5%, céu e medalhão | Não conferido | Com cinco santuários ou quatro totens por ilha, chegar a 95–100% na terceira |
 | ALI-08 | Jogar vários adultos no mar seguidos → o primeiro tira uns 0,8%, cada um tira menos, e depois de uns 3% não muda mais. Nenhum texto fala disso | Auto OK 25/12 (alinhamento_test) | |
 | ALI-09 | Esperar um dia do jogo sem jogar ninguém no mar e jogar de novo → volta a tirar 0,8% | Auto OK 25/12 (alinhamento_test) | |
 | ALI-10 | Deixar o Tutu arremessar aldeões sozinho → a barra não mexe; arremessar com a mão continua tirando | Auto OK 25/12 (alinhamento_test) | |

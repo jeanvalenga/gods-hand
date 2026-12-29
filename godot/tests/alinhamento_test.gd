@@ -1,8 +1,8 @@
 extends SceneTree
 
 # 4B.1 · Alinhamento mais lento. godot --headless --script res://tests/alinhamento_test.gd
-# Contas do deus (valores, repetição, texto, save antigo) e a simulação de quem joga firme de um lado: 25 a 35% na
-# primeira ilha, 55 a 70% na segunda e 85 a 100% na terceira.
+# Contas do deus (valores, repetição, texto, save antigo) e a simulação de quem joga firme de um lado: 30 a 40% na
+# primeira ilha, 60 a 75% na segunda e 95 a 100% na terceira.
 const Pronta = preload("res://vila_pronta.gd")
 const Deus = preload("res://deus.gd")
 var sucesso := true
@@ -27,9 +27,9 @@ func testar() -> void:
 
 func contas() -> void:
 	var d = Deus.new()
-	conferir(d.agir("santuario") == 200 and d.alinhamento == 200 and is_equal_approx(d.porcento(), 2.0) and is_equal_approx(d.fracao(), 0.02), "Santuário: +2%")
-	conferir(d.agir("") == 0 and d.agir("nada") == 0 and d.alinhamento == 200, "Obra neutra não mexe")
-	d.desfazer(200)
+	conferir(d.agir("santuario") == 600 and d.alinhamento == 600 and is_equal_approx(d.porcento(), 6.0) and is_equal_approx(d.fracao(), 0.06), "Santuário: +6%")
+	conferir(d.agir("") == 0 and d.agir("nada") == 0 and d.alinhamento == 600, "Obra neutra não mexe")
+	d.desfazer(600)
 	conferir(d.alinhamento == 0, "Demolir desfaz exatamente o que deu")
 	d.alinhamento = 9950
 	conferir(d.agir("santuario") == 50 and d.alinhamento == Deus.TETO, "Não passa de 100%, e devolve só o que mudou")
@@ -263,17 +263,13 @@ func jogar(d, atos: Dictionary) -> float:
 	return d.porcento()
 
 func partidas() -> void:
-	# PROVISÓRIO (29 dez): sem as missões de Lume e Brasa, que davam até 11% no bem e 4% no mal por ilha, o bem foi de 25, 49
-	# e 72% pra 14, 26 e 39%, e o mal de 33, 60 e 86% pra 29, 53 e 75%. O pedido do Jean é 100% só lá pela terceira ilha:
-	# acertar os valores dos ATOS na simulação conjunta de bom, neutro e mau, e aí subir estas metas.
-	var metas := [Vector2(25, 35), Vector2(48, 60), Vector2(70, 100)]
-	var metas_do_bem := [Vector2(12, 35), Vector2(24, 70), Vector2(36, 100)]
-	for lado in [["bem", BEM, 1.0, metas_do_bem], ["mal", MAL, -1.0, metas]]:
+	var metas := [Vector2(30, 40), Vector2(60, 75), Vector2(95, 100)]
+	for lado in [["bem", BEM, 1.0], ["mal", MAL, -1.0]]:
 		var d = Deus.new()
 		var fim := []
 		for ilha in 3:
 			fim.append(snappedf(jogar(d, lado[1]) * lado[2], 0.1))
-		conferir(range(3).all(func(i): return fim[i] >= lado[3][i].x and fim[i] <= lado[3][i].y), "Firme do %s, três ilhas: %s%%" % [lado[0], fim])
+		conferir(range(3).all(func(i): return fim[i] >= metas[i].x and fim[i] <= metas[i].y), "Firme do %s, três ilhas: %s%%" % [lado[0], fim])
 	var c = Deus.new()
 	var casual := jogar(c, CASUAL)
 	conferir(casual > 0.0 and casual < 20.0, "Jogando sem escolher lado: %.1f%% na primeira ilha" % casual)

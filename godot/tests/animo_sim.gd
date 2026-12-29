@@ -345,7 +345,8 @@ func executar() -> void:
 	preload("res://avora.gd").plantar_em = preload("res://praca.gd").REGIAO.centro
 	seed(int(OS.get_environment("SEMENTE")))
 	var j = Partida.instantiate()
-	j.caminho = "user://animo.save"
+	# Cada execução parte de uma ilha vazia, mesmo ao trocar de perfil no mesmo HOME.
+	j.caminho = "user://animo-%d-%d.save" % [OS.get_process_id(), Time.get_ticks_usec()]
 	root.add_child(j)
 	j.set_physics_process(false)
 	await physics_frame
@@ -440,6 +441,8 @@ func executar() -> void:
 	res.creches = v.creches.locais.size()
 	res.partos = v.familias.proximo
 	res.alinhamento = v.deus.porcento()
+	res.ajuda = v.deus.ajuda
+	res.fe_guardada = r.fe
 	res.atos = atos
 	res.duracoes = duracoes
 	res.fe = roundi(r.fe) + 40 * (atos.get("chuva", 0) + atos.get("fogo", 0))

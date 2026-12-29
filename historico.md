@@ -2,6 +2,24 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Alinhamento e simulação conjunta
+
+O roteiro de 50 minutos por ilha em alinhamento_test, com oito casas, cinco santuários no bem ou quatro totens no mal e os outros atos da suíte, chega a +33,9%, +66,3%, +98,7% ou −37,2%, −69%, −99%. Casual +7,2% na primeira. Santuário passou de +2% a +6% e totem de −3% a −5%. Demolir ainda desfaz o valor recebido.
+
+Partidas independentes de 60 minutos em animo_sim, na ordem 17, 42, 93. O simulador agora isola o save por execução. Foram descartados resultados anteriores com vila herdada. Fé guardada no minuto 60, depois dos gastos.
+
+| Perfil | Vitória em minutos | Fé guardada | Ajuda em 10 | Alinhamento final |
+|---|---|---|---|---|
+| Bom | 45,82 / 45,82 / 45,82 | 114 / 207 / 118 | 1,6 | +10,1% |
+| Neutro | 46,08 / 46,08 / 46,08 | 527 / 530 / 530 | 1,5 | +9,1% |
+| Mau | 47,43 / 58,40 / 46,85 | 340 / 454 / 414 | 0,7 a 0,8 | −8,7 a −8,8% |
+
+Sem fome ou crise nas nove partidas. Na 42, o mau chegou a 25 moradores em 30,3 minutos, contra 19,1 nas outras duas. No minuto 50 tinha 38 moradores, todos alojados. Média do mau 50,9 min, cerca de 11% acima do bom. Três sementes ainda são poucas para retocar a natalidade.
+
+O automático de economia constrói só um santuário (inclusive o neutro) ou um totem. Por isso o resultado de três ilhas do roteiro de atos só vale para quem insiste nas escolhas de alinhamento. A ajuda também fica abaixo de 10 em três ilhas no ritmo observado. Rever com Jean antes de incentivar mais a repetição.
+
+Revisão dirigida de fa75560 até ec84e85, sem bloqueio confirmado em partida normal. Registrados no backlog o cursor atrás da casa ou do Tutu e a janela de troca da bandeira perto do anoitecer. O erro antigo de câmera no save corrompido de propósito continua na suíte. Conferência visual por software.
+
 ## Carinhas nas casas
 
 Atlas ce5d5a1. O molde mostra só mudanças efetivas. A casa nova mostra o saldo local. Com o Mural, média dos moradores com a defasagem da vila e o medo, omitindo casas vazias.

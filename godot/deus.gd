@@ -12,11 +12,10 @@ var marcos := {}
 # 4B.1 (Jean, 23 dez): bem mais lento, 100% só lá pela terceira ilha. Guardado de -10.000 a +10.000 (centésimos de
 # por cento) e mostrado em por cento. É do deus: passa de uma ilha pra outra. Só muda por agir(), desfazer() e ignorar().
 const TETO := 10000
-# Quanto cada ato vale na primeira vez, em centésimos de por cento. PROVISÓRIO: ponto de partida do GPTÉCO; fogo,
-# pedrada, chuva, tapa e arremesso ajustados na simulação de tests/alinhamento_test.gd; totem em -3% (Jean e GPTÉCO, 25 dez).
+# Sem as missões, alinhar a vila por três ilhas depende das escolhas duráveis (alinhamento_test).
 const ATOS := {
-	"casa": 30, "colheita": 20, "santuario": 200, "chuva": 30, "carinho": 15,
-	"totem": -300, "tapa": -20, "fogo": -30, "arremesso": -40, "arremesso_crianca": -150,
+	"casa": 30, "colheita": 20, "santuario": 600, "chuva": 30, "carinho": 15,
+	"totem": -500, "tapa": -20, "fogo": -30, "arremesso": -40, "arremesso_crianca": -150,
 	"pedrada": -40, "pedrada_crianca": -120, "mar": -80, "mar_crianca": -150,
 }
 # Repetir o mesmo ato rende cada vez menos; cada repetição é esquecida em DESCANSO segundos de simulação.
