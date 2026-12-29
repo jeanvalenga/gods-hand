@@ -37,7 +37,11 @@ const ENTRE_CONTAS := 1.0
 static var ligado := true
 
 var v: Node3D
+# `medo` é o que a vila tem do deus: só ele puxa o alinhamento, rende trabalho e fé e faz tremer da mão. O do Tutu é
+# separado (Jean, 29 dez): soma no mural e tira felicidade, e quem tem medo foge dele, mas a conta não é do jogador.
 var medo := 0.0
+var medo_tutu := 0.0
+var vezes_tutu := {}
 var bem := 30.0
 # Tempo de simulação que ainda protege a vila das desvantagens. Zero é definitivo.
 var protecao := 1800.0
@@ -68,7 +72,14 @@ func _init(vila: Node3D) -> void:
 	v = vila
 
 func felicidade() -> float:
+	return maxf(0.0, bem - n.tira * medo_total() / 100.0)
+
+# A que conta no alinhamento e no fim da proteção: sem o susto que o Tutu deu.
+func felicidade_do_deus() -> float:
 	return maxf(0.0, bem - n.tira * medo / 100.0)
+
+func medo_total() -> float:
+	return minf(100.0, medo + medo_tutu)
 
 # -1 em 0, 0 no neutro e 1 em 100.
 static func lado(x: float) -> float:
@@ -127,7 +138,7 @@ func aproximar(meta: float, minutos: float) -> void:
 			minutos = maxf(0.0, minutos - (bem - antes) / n.anda)
 		if bem >= NEUTRO:
 			bem = move_toward(bem, meta, n.acima * minutos)
-	if felicidade() >= NEUTRO:
+	if felicidade_do_deus() >= NEUTRO:
 		protecao = 0.0
 
 func atualizar(dt: float) -> void:
@@ -135,23 +146,26 @@ func atualizar(dt: float) -> void:
 		return
 	protecao = maxf(0.0, protecao - dt)
 	medo = maxf(0.0, medo - n.some * dt / 60.0)
-	for ato in vezes.keys():
-		vezes[ato] -= dt / n.esquece
-		if vezes[ato] <= 0.0:
-			vezes.erase(ato)
+	medo_tutu = maxf(0.0, medo_tutu - n.some * dt / 60.0)
+	for conta in [vezes, vezes_tutu]:
+		for ato in conta.keys():
+			conta[ato] -= dt / n.esquece
+			if conta[ato] <= 0.0:
+				conta.erase(ato)
 	correr_da_mao(dt)
 	falta -= dt
 	if falta <= 0.0:
 		var passou := ENTRE_CONTAS - falta
 		aproximar(media(), passou / 60.0)
-		v.cidade.vida = v.deus.viver(v.cidade.vida, felicidade(), medo, passou)
+		v.cidade.vida = v.deus.viver(v.cidade.vida, felicidade_do_deus(), medo, passou)
 		falta = ENTRE_CONTAS
 		fazer_contas()
 
 # --- Medo --------------------------------------------------------------------------------------------
 
-func alguem_viu(onde: Vector3) -> bool:
-	return v.rotinas.moradores.any(func(m): return m.corpo.visible and not m.dormindo and m.corpo.position.distance_to(onde) <= VISTO_A)
+# `menos`: quem sofreu o ato não é testemunha dele.
+func alguem_viu(onde: Vector3, menos: Node3D = null) -> bool:
+	return v.rotinas.moradores.any(func(m): return m.corpo != menos and m.corpo.visible and not m.dormindo and m.corpo.position.distance_to(onde) <= VISTO_A)
 
 # `onde` nulo: a vila inteira fica sabendo. Devolve quanto o medo subiu.
 func assustar(ato: String, onde: Variant = null, parte := 1.0) -> float:
@@ -163,6 +177,16 @@ func assustar(ato: String, onde: Variant = null, parte := 1.0) -> float:
 	somou[ato] = somou.get(ato, 0.0) + medo - antes
 	fazer_contas()
 	return medo - antes
+
+# O Tutu aprontou com `vitima`: só assusta se mais alguém viu. Quanto o medo dele subiu.
+func assustar_do_tutu(ato: String, vitima: Node3D) -> float:
+	if not ligado or not alguem_viu(vitima.global_position, vitima):
+		return 0.0
+	var antes := medo_tutu
+	medo_tutu = minf(100.0, medo_tutu + ATOS[ato] * pow(n.queda, vezes_tutu.get(ato, 0.0)))
+	vezes_tutu[ato] = vezes_tutu.get(ato, 0.0) + 1.0
+	fazer_contas()
+	return medo_tutu - antes
 
 # Derrubar o totem não assusta, e levantar outro só assusta se a vila nunca teve tantos: senão erguer e derrubar o mesmo
 # segurava o medo em 83 sem fé e sem pesar no alinhamento.
@@ -213,7 +237,15 @@ func correr_da_mao(dt: float) -> void:
 # --- Save ----------------------------------------------------------------------------------------------
 
 func dados() -> Dictionary:
-	return {medo = medo, bem = bem, vezes = vezes.duplicate(), totens = totens, protecao = protecao, maximos = maximos.duplicate()}
+	var d := {medo = medo, bem = bem, vezes = vezes.duplicate(), totens = totens, protecao = protecao, maximos = maximos.duplicate()}
+	# Opcionais: sem medo dele, o save é o mesmo de antes.
+	if medo_tutu > 0.0 or not vezes_tutu.is_empty():
+		d.medo_tutu = medo_tutu
+		d.vezes_tutu = vezes_tutu.duplicate()
+	return d
+
+static func contagem(d) -> bool:
+	return d is Dictionary and d.keys().all(func(ato): return ATOS.has(ato) and d[ato] is float and is_finite(d[ato]) and d[ato] >= 0.0)
 
 static func valido(d) -> bool:
 	if not d is Dictionary or not d.get("vezes") is Dictionary or not d.get("totens") is int or d.totens < 0:
@@ -226,12 +258,17 @@ static func valido(d) -> bool:
 		return false
 	if ["medo", "bem"].any(func(k): return not d.get(k) is float or not is_finite(d[k]) or d[k] < 0.0 or d[k] > 100.0):
 		return false
-	return d.vezes.keys().all(func(ato): return ATOS.has(ato) and d.vezes[ato] is float and is_finite(d.vezes[ato]) and d.vezes[ato] >= 0.0)
+	var dele = d.get("medo_tutu", 0.0)
+	if not dele is float or not is_finite(dele) or dele < 0.0 or dele > 100.0:
+		return false
+	return contagem(d.vezes) and contagem(d.get("vezes_tutu", {}))
 
 func carregar(d: Dictionary) -> void:
 	maximos = d.get("maximos", {}).duplicate()
 	protecao = d.get("protecao", 0.0)
 	medo = d.get("medo", 0.0)
+	medo_tutu = d.get("medo_tutu", 0.0)
+	vezes_tutu = d.get("vezes_tutu", {}).duplicate()
 	bem = d.get("bem", NEUTRO)
 	vezes = d.get("vezes", {}).duplicate()
 	totens = d.get("totens", 0)

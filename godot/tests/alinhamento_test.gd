@@ -43,15 +43,15 @@ func contas() -> void:
 
 func repeticao() -> void:
 	var d = Deus.new()
-	var valores := range(6).map(func(_i): return d.agir("tapa"))
-	conferir(valores[0] == -20 and valores[5] > -10 and valores == valores.duplicate().reduce(func(a, x): return a + [x] if a.is_empty() or x >= a[-1] else a, []), "Repetir rende cada vez menos %s" % [valores])
+	var valores := range(6).map(func(_i): return d.agir("fogo"))
+	conferir(valores[0] == -30 and valores[5] > -15 and valores == valores.duplicate().reduce(func(a, x): return a + [x] if a.is_empty() or x >= a[-1] else a, []), "Repetir rende cada vez menos %s" % [valores])
 	conferir(d.agir("casa") == 30, "Um ato não cansa o outro")
 	d.atualizar(Deus.DESCANSO * 7)
-	conferir(d.repetidos.is_empty() and d.agir("tapa") == -20, "Depois de um tempo, volta a valer tudo")
+	conferir(d.repetidos.is_empty() and d.agir("fogo") == -30, "Depois de um tempo, volta a valer tudo")
 	var e = Deus.new()
 	for i in 1000:
-		e.agir("tapa")
-	conferir(e.porcento() > -5.0, "Mil tapas seguidos não enchem a barra (%.1f%%)" % e.porcento())
+		e.agir("fogo")
+	conferir(e.porcento() > -7.5, "Mil fogos seguidos não enchem a barra (%.1f%%)" % e.porcento())
 
 # Jean, 25 dez: gente no mar e criança machucada perdem o efeito em sequência, em segredo, e voltam depois de 20 min.
 func trava() -> void:
@@ -83,7 +83,7 @@ func trava() -> void:
 	conferir(chuvas.slice(0, 4) == [30, 21, 15, 10] and chuvas[29] == 0 and b.alinhamento == 99, "Trinta chuvas seguidas param em %s" % b.texto_alinhamento())
 	var carinhos := range(30).map(func(_i): return b.agir("carinho"))
 	conferir(carinhos.slice(0, 4) == [15, 11, 7, 5] and carinhos[29] == 0 and b.alinhamento == 149, "O carinho tem o contador dele e também para")
-	conferir(b.agir("tapa") == -20 and b.agir("casa") == 30 and b.agir("mar") == -80, "Os outros atos não sentem a trava da bondade")
+	conferir(b.agir("fogo") == -30 and b.agir("casa") == 30 and b.agir("mar") == -80, "Os outros atos não sentem a trava da bondade")
 	var guardado: Dictionary = bytes_to_var(var_to_bytes(b.dados()))
 	f.carregar(guardado)
 	conferir(Deus.valido(guardado) and f.agir("chuva") == 0 and f.agir("carinho") == 0, "Fechar e abrir não destrava a chuva nem o carinho")
@@ -110,7 +110,7 @@ func tutu_sozinho() -> void:
 	v.deus.alinhamento = 0
 	var m = v.rotinas.moradores[0]
 	jogar_pelo_tutu(v, m)
-	conferir(m.corpo in v.voos and v.tutu.arremessou, "Tutu jogou alguém")
+	conferir(m.corpo in v.voos and v.deus.tutu.ultimo == "jogar_gente", "Tutu jogou alguém")
 	pousar(v, m)
 	conferir(m.estado == "caido" and v.deus.alinhamento == 0, "Tutu joga gente: alinhamento parado")
 	# A mesma pessoa, agora pela mão.
@@ -150,37 +150,21 @@ func tutu_sozinho() -> void:
 	j.free()
 	DirAccess.remove_absolute(caminho)
 
-# O Tutu tem o alinhamento dele: o que faz sozinho pesa de leve, só até 30%; carinho e tapa seguem como sempre.
+# A índole do Tutu é dele: o que ele faz e o que aprende com tapa nunca mexem no jogador. Hábitos: tutu_test.gd.
 func bondade_do_tutu(v) -> void:
 	var t = v.tutu
-	t.bondade = 0.0
+	var h = v.deus.tutu
 	var m = v.rotinas.moradores[1]
 	var antes: int = v.deus.alinhamento
 	jogar_pelo_tutu(v, m)
 	pousar(v, m)
-	conferir(is_equal_approx(t.bondade, -0.02) and v.deus.alinhamento == antes, "Arremessou sozinho: um pouco mais malvado, e só ele")
-	var estoque: int = Pronta.estoque(v).madeira
-	Pronta.estoque(v).madeira = 100
-	jogar_pelo_tutu(v, m)
-	pousar(v, m)
-	conferir(not t.tem_lugar(v.lenha.CARGA) and is_equal_approx(t.bondade, -0.02), "Armazém cheio: arremessar não pesa, ele não tinha como ajudar")
-	Pronta.estoque(v).madeira = estoque
+	conferir(h.acoes.jogar_gente.feitas > 0 and h.vivido < 0.0 and v.deus.alinhamento == antes, "Arremessou sozinho: pesa nele, e só nele")
 	t.ensinar(false)
-	conferir(is_equal_approx(t.bondade, 0.28), "Tapa logo depois ensina 0,30, uns 15 atos")
-	for i in 40:
-		t.pesar_ato(true)
-	conferir(is_equal_approx(t.bondade, 0.3), "Sozinho para em 30%")
-	t.pesar_ato(false)
-	conferir(is_equal_approx(t.bondade, 0.28), "E volta")
-	for i in 60:
-		t.pesar_ato(false)
-	conferir(is_equal_approx(t.bondade, -0.3), "Pro outro lado também")
-	for b in [0.6, -0.8, 1.0, -1.0]:
-		t.bondade = b
-		t.pesar_ato(true)
-		t.pesar_ato(false)
-		conferir(is_equal_approx(t.bondade, b), "Ensinado a %s: os atos dele não puxam nem empurram" % b)
-	t.bondade = 0.0
+	conferir(h.acoes.jogar_gente.rumo == -1 and v.deus.alinhamento == antes, "Tapa ensina e não deixa o jogador cruel")
+	jogar_pelo_tutu(v, m)
+	t.ensinar(true)
+	conferir(h.acoes.jogar_gente.rumo == 1 and v.deus.alinhamento == antes, "Carinho em cima de uma maldade não é bondade")
+	pousar(v, m)
 	antes = v.deus.alinhamento
 	var arvore = v.rotinas.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("pedra.glb"))[0]
 	t.vitima = null
@@ -191,7 +175,7 @@ func bondade_do_tutu(v) -> void:
 			break
 		t.atualizar(0.05, null)
 	conferir(not is_instance_valid(arvore) or arvore.is_queued_for_deletion() or arvore not in v.rotinas.reservas, "Tutu entregou a madeira")
-	conferir(is_equal_approx(t.bondade, 0.02) and v.deus.alinhamento == antes, "Entregou madeira: um pouco mais bondoso, e só ele")
+	conferir(h.acoes.madeira.feitas == 1 and v.deus.alinhamento == antes, "Entregou madeira: pesa nele, e só nele")
 
 func abrir(caminho: String):
 	var j = preload("res://partida.tscn").instantiate()
@@ -208,6 +192,7 @@ func jogar_pelo_tutu(v, m) -> void:
 	v.tutu.corpo.position = m.corpo.position
 	v.tutu.carga = m.corpo
 	v.tutu.segurar = 0.05
+	v.deus.tutu.comecou("jogar_gente")
 	v.tutu.atualizar(0.1, null)
 
 func pela_mao(v, m) -> void:
@@ -247,8 +232,8 @@ func saves() -> void:
 const ILHA := 3000.0
 const BEM := {"casa": 8, "santuario": 2, "chuva": 18, "carinho": 40}
 # Quem joga mal também precisa de casa pra chegar aos 40.
-const MAL := {"casa": 8, "totem": 2, "tapa": 30, "fogo": 12, "arremesso": 20, "arremesso_crianca": 2, "pedrada": 6, "mar": 4}
-const CASUAL := {"casa": 8, "santuario": 1, "chuva": 5, "carinho": 6, "tapa": 3, "arremesso": 4, "fogo": 1}
+const MAL := {"casa": 8, "totem": 2, "fogo": 12, "arremesso": 20, "arremesso_crianca": 2, "pedrada": 6, "mar": 4}
+const CASUAL := {"casa": 8, "santuario": 1, "chuva": 5, "carinho": 6, "arremesso": 4, "fogo": 1}
 
 # A felicidade e o medo de cada um, como saíram nas partidas de alinhamento_sim: a vila começa em 30, chega em 60 aos 20
 # min e em 82 perto dos 50; quem assusta mantém o medo em 90. A só bem cuidada para em 64.

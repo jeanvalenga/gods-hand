@@ -1,10 +1,9 @@
-extends RefCounted
+extends "res://ui/paginas.gd"
 
 # Essência v1 · A Essência no alto da tela, o recado de cada marco e o Livro da Criação (guia da interface): capa de bronze
 # e duas páginas claras por cima do jogo escurecido e em pausa. À esquerda os marcos da ilha; à direita o que dá pra aprender,
 # por ramo. Só aparece o que já existe no jogo: item novo entra em essencia.CONHECIMENTOS e o ramo dele nasce junto.
 # Abre pelo botão da Essência ou pela tecla L; fecha no X, no Esc, no L ou clicando fora.
-const HUD = preload("res://hud.gd")
 const Essencia = preload("res://essencia.gd")
 const Miniaturas = preload("res://miniaturas.gd")
 # Ramo -> nome, cor e desenho.
@@ -17,43 +16,18 @@ const BRILHO := 1.4
 
 # O botão de encher a Essência é só pra testar: no jogo exportado como versão final ele nem é criado.
 static var de_teste := OS.is_debug_build()
-var vila: Node3D
-var camada := CanvasLayer.new()
-var fundo := ColorRect.new()
-var capa := PanelContainer.new()
 var botao := Button.new()
 var recado := Label.new()
 var saldo := Label.new()
 var linhas := {}
 var cartoes := {}
-var ritmo_antes := 0
 
 func _init(cena: Node3D) -> void:
 	vila = cena
 	montar_botao()
-	camada.name = "Livro"
-	camada.layer = 2
-	camada.hide()
-	vila.add_child(camada)
-	fundo.color = HUD.cor("Veu")
-	fundo.mouse_filter = Control.MOUSE_FILTER_STOP
-	fundo.gui_input.connect(func(e: InputEvent):
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			fechar())
-	camada.add_child(fundo)
-	fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var centro := CenterContainer.new()
-	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	camada.add_child(centro)
-	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	capa.theme_type_variation = "CapaDoLivro"
-	capa.mouse_filter = Control.MOUSE_FILTER_STOP
-	centro.add_child(capa)
-	var folhas := HBoxContainer.new()
-	folhas.add_theme_constant_override("separation", 2)
-	capa.add_child(folhas)
-	montar_marcos(pagina(folhas, "PaginaEsquerda"))
-	montar_conhecimentos(pagina(folhas, "PaginaDireita"))
+	var folhas := montar_capa("Livro")
+	montar_marcos(pagina(folhas, "PaginaEsquerda", PAGINA))
+	montar_conhecimentos(pagina(folhas, "PaginaDireita", PAGINA))
 
 # --- No alto da tela ----------------------------------------------------------------------------------
 
@@ -99,9 +73,6 @@ func atualizar() -> void:
 
 # --- Abrir e fechar -------------------------------------------------------------------------------------
 
-func aberto() -> bool:
-	return camada.visible
-
 func alternar() -> void:
 	if aberto():
 		fechar()
@@ -109,28 +80,11 @@ func alternar() -> void:
 		abrir()
 
 func abrir() -> void:
-	if aberto() or not vila.essencia.liberada():
+	if aberto() or not vila.essencia.liberada() or not pode_abrir():
 		return
-	if not vila.mao_vazia():
-		vila.som.tocar("cancelar")
-		return
-	vila.construcao.catalogo.fechar()
-	vila.oficios.painel.fechar()
-	vila.oficios.gestao.fechar()
-	vila.melhoria.fechar()
-	vila.tutu.menu.hide()
-	ritmo_antes = vila.ritmo
-	vila.definir_ritmo(0)
 	Miniaturas.preparar(vila, predios())
 	conferir()
-	camada.show()
-	vila.som.tocar("girar")
-
-func fechar() -> void:
-	if not aberto():
-		return
-	camada.hide()
-	vila.definir_ritmo(ritmo_antes)
+	mostrar()
 
 func predios() -> Array[String]:
 	var lista: Array[String] = []
@@ -145,66 +99,6 @@ static func foto(c: String) -> String:
 
 # --- Páginas ------------------------------------------------------------------------------------------
 
-func pagina(folhas: Control, lado: String) -> VBoxContainer:
-	var folha := PanelContainer.new()
-	folha.name = lado
-	folha.theme_type_variation = lado
-	folha.custom_minimum_size = PAGINA
-	folha.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	folha.draw.connect(desenhar_dobra.bind(folha, lado == "PaginaEsquerda"))
-	folhas.add_child(folha)
-	var coluna := VBoxContainer.new()
-	coluna.add_theme_constant_override("separation", 6)
-	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	folha.add_child(coluna)
-	return coluna
-
-# A sombra da dobra, do lado da lombada, e um fio de bronze em volta da folha.
-func desenhar_dobra(folha: Control, esquerda: bool) -> void:
-	var sepia := HUD.cor("Sepia")
-	for k in 14:
-		var x := folha.size.x - (k + 1) * 3.0 if esquerda else k * 3.0
-		folha.draw_rect(Rect2(x, 0, 3.0, folha.size.y), Color(sepia, 0.15 * pow(1.0 - k / 14.0, 2)))
-	folha.draw_rect(Rect2(Vector2(11, 11), folha.size - Vector2(22, 22)), Color(HUD.cor("Bronze"), 0.45), false, 1.5)
-
-func texto(t: String, tipo := "TextoPagina", cresce := false) -> Label:
-	var l := Label.new()
-	l.text = t
-	l.theme_type_variation = tipo
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if cresce:
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return l
-
-func paragrafo(t: String, tipo := "TextoPaginaPequeno", largura := PAGINA.x - 60) -> Label:
-	var l := texto(t, tipo)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = largura
-	return l
-
-func desenho(tamanho: Vector2, desenhar: Callable) -> Control:
-	var d := Control.new()
-	d.custom_minimum_size = tamanho
-	d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	d.draw.connect(func(): desenhar.call(d))
-	return d
-
-func linha(coluna: Control, separacao := 10) -> HBoxContainer:
-	var l := HBoxContainer.new()
-	l.add_theme_constant_override("separation", separacao)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	coluna.add_child(l)
-	return l
-
-func traco(coluna: Control) -> void:
-	coluna.add_child(desenho(Vector2(PAGINA.x - 60, 10), func(d: Control):
-		var meio := d.size / 2
-		var bronze := HUD.cor("Bronze")
-		d.draw_line(Vector2(0, meio.y), Vector2(meio.x - 8, meio.y), bronze, 1.5)
-		d.draw_line(Vector2(meio.x + 8, meio.y), Vector2(d.size.x, meio.y), bronze, 1.5)
-		d.draw_colored_polygon(PackedVector2Array([meio + Vector2(-5, 0), meio + Vector2(0, -4), meio + Vector2(5, 0), meio + Vector2(0, 4)]), bronze)))
-
 func montar_marcos(coluna: Control) -> void:
 	var topo := linha(coluna, 14)
 	topo.add_child(desenho(Vector2(34, 34), func(d: Control): HUD.sol(d, d.size / 2, 9.0, HUD.cor("Bronze"))))
@@ -212,8 +106,8 @@ func montar_marcos(coluna: Control) -> void:
 	saldo.theme_type_variation = "TituloPagina"
 	saldo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	topo.add_child(saldo)
-	coluna.add_child(paragrafo(vila.tr("LIVRO_MARCOS_TEXTO")))
-	traco(coluna)
+	coluna.add_child(paragrafo(vila.tr("LIVRO_MARCOS_TEXTO"), "TextoPaginaPequeno", PAGINA.x - 60))
+	traco(coluna, PAGINA.x - 60)
 	for m in Essencia.MARCOS:
 		var l := linha(coluna)
 		l.name = "Marco_" + m
@@ -254,17 +148,9 @@ func desenhar_marca(d: Control, marco: String) -> void:
 func montar_conhecimentos(coluna: Control) -> void:
 	var topo := linha(coluna)
 	topo.add_child(texto(vila.tr("LIVRO_TITULO"), "TituloPagina", true))
-	var x := Button.new()
-	x.name = "X"
-	x.text = "✕"
-	x.tooltip_text = vila.tr("LIVRO_FECHAR")
-	x.theme_type_variation = "BotaoDaPagina"
-	x.focus_mode = Control.FOCUS_NONE
-	x.custom_minimum_size = Vector2(40, 34)
-	x.pressed.connect(fechar)
-	topo.add_child(x)
-	coluna.add_child(paragrafo(vila.tr("LIVRO_TEXTO")))
-	traco(coluna)
+	topo.add_child(botao_de_fechar())
+	coluna.add_child(paragrafo(vila.tr("LIVRO_TEXTO"), "TextoPaginaPequeno", PAGINA.x - 60))
+	traco(coluna, PAGINA.x - 60)
 	# A lista rola quando passa da página.
 	var rolagem := ScrollContainer.new()
 	rolagem.name = "Conhecimentos"

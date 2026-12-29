@@ -216,9 +216,11 @@ func testar_marcos() -> void:
 	v.tutu.recente = 0.0
 	v.tutu.ensinar(true)
 	conferir("tutu" not in e.cumpridos(), "Carinho à toa não é ensinar")
+	v.deus.tutu.comecou("jogar_gente")
 	v.tutu.recente = 5.0
 	v.tutu.ensinar(false)
 	conferir(v.deus.essencia == 115 and "tutu" in e.cumpridos(), "Tapa logo depois do que ele fez paga")
+	v.deus.tutu.comecou("madeira")
 	v.tutu.recente = 5.0
 	v.tutu.ensinar(true)
 	conferir(v.deus.essencia == 115, "Uma vez só")

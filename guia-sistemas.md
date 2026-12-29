@@ -491,7 +491,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Felicidade e proteção do começo
 
-- [Regras, números e simulações](ideias/29-felicidade-medo-casas.md). `godot/animo.gd` (`v.animo`): `felicidade()`, `medo`, `assustar(ato, onde)`; **todo ato novo que assusta passa por `assustar`**. Ritmo de trabalho sai de `rotinas.folego` e `folego_na_obra`, com o piso de 40% depois do ânimo.
+- [Regras, números e simulações](ideias/29-felicidade-medo-casas.md). `godot/animo.gd` (`v.animo`): `felicidade()`, `medo`, `assustar(ato, onde)`; **todo ato novo que assusta passa por `assustar`**, e o que o Tutu faz, por `assustar_do_tutu` ([medo dele](#vida-à-toa)). Ritmo de trabalho sai de `rotinas.folego` e `folego_na_obra`, com o piso de 40% depois do ânimo.
 - Começa em 30. Proteção até 60 ou 30 minutos simulados, salva com a vila. A ajuda fica em `godot/deus.gd`. A chuva útil conta uma vez por sequência, a colheita de socorro por fração e as obras pelo maior total já alcançado.
 
 ### Vizinhança
@@ -523,7 +523,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 ### Alinhamento
 
 - **Alinhamento:** `deus.alinhamento` é inteiro de -10.000 a +10.000 e só muda por `deus.agir(ato)`, `deus.desfazer(valor)`, `deus.ignorar` e `deus.viver`; valores em `deus.ATOS`, repetição em `repetidos`; na tela, `texto_alinhamento()`, na barra `porcento()`, no céu `fracao()`. O prédio guarda o que deu em `obra.alinhou`. Save na mesma versão: `alinhamento_fino`, `repetidos` e `alinhou` opcionais. Suíte `alinhamento_test`. OFI-01 a 05, 19 e 20, CMP-04 e 25, ALI-01 a 07 na [bateria](testes/bateria-jogando.md).
-- **O grosso vem de como a vila vive:** `animo.atualizar` chama `deus.viver` a cada segundo com `felicidade()` e `medo`; o que a cidade já deu fica em `cidade.vida` (centésimos de %, ±25% no máximo, no save) e o alinhamento anda igual. Mudar a barra por felicidade ou medo é só ali. Com a barra em 100%, `vida` só conta o que ela andou. A dica da barra sai de `deus.como_vive` (feliz, com medo ou nenhum lado), sem número, teto nem trava. [Contas](ideias/32-alinhamento-e-rezador.md).
+- **O grosso vem de como a vila vive:** `animo.atualizar` chama `deus.viver` a cada segundo com `felicidade_do_deus()` e `medo` (o susto que o Tutu deu fica de fora); o que a cidade já deu fica em `cidade.vida` (centésimos de %, ±25% no máximo, no save) e o alinhamento anda igual. Mudar a barra por felicidade ou medo é só ali. Com a barra em 100%, `vida` só conta o que ela andou. A dica da barra sai de `deus.como_vive` (feliz, com medo ou nenhum lado), sem número, teto nem trava. [Contas](ideias/32-alinhamento-e-rezador.md).
 - **Santuário +2%, totem −3%, só os dois primeiros de pé de cada tipo** (`deus.PREDIOS_QUE_CONTAM`, em `construcao.gd`): conta quem tem `obra.alinhou` diferente de zero. A ajuda do santuário também para no segundo (`animo.nova_obra`). ALI-07 e ALI-13 a 15 na [bateria](testes/bateria-jogando.md).
 - **Antes de alterar o excedente de gente livre ou medir FPS da Pedreira 2 e dos gestos em GPU, combinar com o Jean.**
 
@@ -532,7 +532,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 - **Trava** em `deus.TRAVA` (ato → contador): cada repetição vale 0,7 da anterior até zero e volta inteira depois de 20 min sem nenhum.
 - **Nenhum texto, aviso ou número pode contar isso ao jogador.** `agir_em_parte` não passa pela trava.
 - `chuva` e `carinho` também estão na `TRAVA`, cada um com contador próprio: param em 1% e 0,5%.
-- Trigo, fogo, custo de fé e `bondade_tutu` não mudam. Ato novo que dê pra repetir de graça entra na `TRAVA`. Ritmo esperado por ilha: `metas` na `alinhamento_test`. ALI-11 e 12 na [bateria](testes/bateria-jogando.md).
+- Trigo, fogo, custo de fé e o que o Tutu aprende não mudam. Ato novo que dê pra repetir de graça entra na `TRAVA`. Ritmo esperado por ilha: `metas` na `alinhamento_test`. ALI-11 e 12 na [bateria](testes/bateria-jogando.md).
 
 ## Árvore dos Desejos
 
@@ -577,20 +577,38 @@ Modelo aprovado: **não mudar o modelo**.
 
 ### Poses
 
-- **`animacao_tutu.atualizar` escreve tronco, cabeça, pernas e braços inteiros, todo quadro**; as poses do recanto entram por cima, por `peso`. Eixo ou peça nova numa pose precisa ser escrita também na pose em pé. Nada disso vai no save. Suíte `recanto_test` (`de_pe`); TUT-10 na [bateria](testes/bateria-jogando.md).
+- **`animacao_tutu.atualizar` escreve tronco, cabeça, pernas e braços inteiros, todo quadro**; as poses do recanto e da vida à toa entram por cima, por `peso`. Pedida uma pose com ele em outra, ele fica em pé antes (`seguinte`). Eixo ou peça nova numa pose precisa ser escrita também na pose em pé. Nada disso vai no save. Suíte `recanto_test` (`de_pe`); TUT-10 na [bateria](testes/bateria-jogando.md).
 
 ### O que o Tutu solta e o alinhamento dele
 
 - **O que o Tutu solta ou joga sozinho leva a marca `do_tutu`** (meta no nó), que sai em `pousar` e em `iniciar_queda`: sem alinhamento e sem missão pro jogador; ato novo do Tutu precisa da mesma marca.
-- **Alinhamento do Tutu:** `tutu.pesar_ato(bom)`, 0,02 por ato, só entre -0,3 e +0,3; arremesso só pesa com lugar pra madeira. Nada disso aparece na tela. Save na mesma versão: `deus.travas` e `corpo.do_tutu` opcionais. Suíte `alinhamento_test`; ALI-08 a 10 e TUT-09 na [bateria](testes/bateria-jogando.md).
+- **O tapa nunca pesa no jogador** (não existe em `deus.ATOS`), e carinho em cima de um ato mau também não. Save: `corpo.do_tutu` opcional. Suíte `alinhamento_test`; ALI-08 a 10 na [bateria](testes/bateria-jogando.md).
+
+### Hábitos e ensino
+
+- **`tutu_habitos.gd`, em `deus.tutu`:** `ACOES` é a tabela (lado, vontade de nascença, se é ajuda, nome). Por ação, `vontade` (0 a 1), `rumo` da última lição e `feitas`. Carinho sobe 30% do que falta, tapa multiplica por 0,6 e **abaixo de 15% da vontade de nascença vira zero, definitivo**: quatro tapas saindo dela. Cada ato sobe `0,02 × v × (1 − v)`, sem teto.
+- **Ação nova:** uma linha em `ACOES`, o caso dela em `tutu.alvo_de` (nulo = não dá agora) e em `tutu.decidir`, `habitos.comecou(a)` quando começa de verdade, `tutu.terminou(a)` no fim, `TUTU_FEZ_X` e o nome em `textos.csv`. Sorteio, ensino, índole, save e livrinho entram sozinhos.
+- **Sorteio** a cada 50 a 90 s à toa (`tutu.ENTRE_ATOS`): peso é a vontade de cada ação possível, mais `A_TOA`, que está sempre lá. Ação de ajuda nunca sai duas vezes seguidas.
+- **Lição:** `tutu.ato_aberto()` diz qual ato o carinho ou tapa pega: o que ele está fazendo ou o que acabou há até 14 s. **Uma por ato** (`ensinado`). Tapa no meio larga o que ele tem nas patas; fora de um ato não ensina nada.
+- **Índole** (`indole`, −1 a 1): sai do que ele aprendeu e viveu, no máximo 0,05 por minuto. **Nada dela aparece na tela**; a aparência dele vai ler daqui.
+- Save: `deus.tutu` opcional; ação desconhecida é esquecida, valor impossível recusa o save.
+
+### Vida à toa
+
+- **`tutu_vida.gd` (`tutu.vida`)** é como o recanto: `cuidar(dt)` devolve true enquanto for dono do turno, `largar()` deixa ele em pé. Lugares e o que ele faz em cada um são dados (`LUGARES`, `DURA`). **Todo motivo novo de interromper o Tutu chama `tutu.acordar(segundos)`**, que larga a vida à toa e o recanto.
+- **Brincar:** até quatro pessoas à toa a 7 m; elas ficam em `passeio_pausa` com gesto e `disponivel_em` à frente, então nenhuma tarefa as pega no meio.
+- **Medo dele:** `animo.medo_tutu`, com repetição própria, entra por `animo.assustar_do_tutu(ato, vitima)` e só com testemunha que não seja a vítima. O mural mostra a soma (`medo_total`). Trabalho, fé, tremer da mão, fim da proteção e alinhamento olham só `medo`. Com 8 ou mais, quem está à toa se afasta dele (`espantar`) e o convite vira a cena triste.
+- **Largando um hábito:** com tapa e abaixo de metade da vontade de nascença, metade das vezes ele vai, olha o alvo, olha pra mão e desiste (`habitos.hesita`).
+- **Livrinho:** `ui/livrinho_tutu.gd`, aberto pelo menu dele. Seção nova é uma entrada em `SECOES`. O que é comum com o Livro da Criação está em `ui/paginas.gd`; quem pergunta se há livro aberto usa `vila.lendo_livro()`.
+- Suíte `tutu_test` (aceita os nomes dos casos). O dia dele em números: `tests/tutu_sim.gd`. TUT-11 a 19 na [bateria](testes/bateria-jogando.md).
 
 ### Recanto do Tutu
 
 - Construção básica na aba Vila, livre desde o começo e fora do Livro da Criação: 6 madeiras e 4 pedras, lote de 8,3 m, obra de 70 s, **uma por cidade** (`Ficha.unico`: a segunda é recusada pelo molde e não dá pra copiar). Modelo em `recanto_modelo.gd` (3 superfícies, materiais do poço), regras em `recanto.gd`.
 - **Lote aberto:** pronto, ele continua inteiro em `vila.fixos` (molde, ímã, pilhas e árvores tratam como prédio), mas só fecha o que é sólido.
 - **Quem marca grade pergunta `recanto.tampa(lote, folga, p)` em vez de `cobre(lote.grow(folga), p)`; física, mão e queda usam `recanto.partes()`.** Em obra, o lote fecha inteiro como os outros.
-- **Tutu:** `recanto.cuidar(dt)` é chamado em `tutu.atualizar` depois da carga e antes da árvore, e devolve true enquanto for dono do turno.
-- **Brinquedos (Jean, 25 dez):** o recanto nasce só com a cama. Arranhador, novelo e peixe são itens em `brinquedo.gd` (`TODOS`: lugar, brincadeira, duração, colisão) com modelo em `brinquedos_modelo.gd`; entram por `recanto.ganhar(id)`, que a loja vai chamar e que hoje só a suíte usa. O Tutu só brinca com os `postos`; sem nenhum, só dorme e cochila. `fazendo` (dormir, cochilar ou o `faz` do brinquedo) e `fase` (indo, entrando, nele, levantando). Todo motivo novo de interromper o Tutu chama `recanto.acordar(segundos)`. Com `animacao.peso` alto ele não anda. As poses saem de `animacao_tutu.posar(nome)` e se misturam com a de pé por `peso`. De noite dorme até amanhecer; de dia, uma vontade a cada 150 a 260 s, só sem árvore escolhida. `soltar_preso()` tira ele em linha reta se um prédio fechar a entrada.
+- **Tutu:** `recanto.cuidar(dt)` é chamado em `tutu.atualizar` depois da carga e da vida à toa e antes da árvore, e devolve true enquanto for dono do turno.
+- **Brinquedos (Jean, 25 dez):** o recanto nasce só com a cama. Arranhador, novelo e peixe são itens em `brinquedo.gd` (`TODOS`: lugar, brincadeira, duração, colisão) com modelo em `brinquedos_modelo.gd`; entram por `recanto.ganhar(id)`, que a loja vai chamar e que hoje só a suíte usa. O Tutu só brinca com os `postos`; sem nenhum, só dorme e cochila. `fazendo` (dormir, cochilar ou o `faz` do brinquedo) e `fase` (indo, entrando, nele, levantando). Todo motivo novo de interromper o Tutu chama `tutu.acordar(segundos)`. Com `animacao.peso` alto ele não anda. As poses saem de `animacao_tutu.posar(nome)` e se misturam com a de pé por `peso`. De noite dorme até amanhecer; de dia, uma vontade a cada 150 a 260 s, só sem árvore escolhida. `soltar_preso()` tira ele em linha reta se um prédio fechar a entrada.
 - **Visitas:** `iniciar_passeio` pergunta `recanto.visita()` (30%, até 3 ao mesmo tempo, até 60 m, só de dia).
 - **Luz:** uma malha somada à cor com o parâmetro `noite`, sem luz de verdade nem sombra.
 - **Save:** campo opcional `recanto` no nível de cima, com `brinquedos` (lista de ids) só quando ele tem algum, mesma versão. Suíte `recanto_test` (aceita os nomes dos casos depois de `--`).

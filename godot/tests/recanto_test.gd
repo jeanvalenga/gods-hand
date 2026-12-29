@@ -684,7 +684,8 @@ func testar_madeira() -> void:
 	var trazida := []
 	for com in [false, true]:
 		var v = await ilha()
-		v.deus.bondade_tutu = 1.0
+		for a in v.deus.tutu.acoes:
+			v.deus.tutu.acoes[a].vontade = 1.0 if a == "madeira" else 0.0
 		if com:
 			pronto(v)
 			v.recanto.proxima = 100.0

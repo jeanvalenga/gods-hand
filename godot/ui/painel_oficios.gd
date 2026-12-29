@@ -273,7 +273,7 @@ func conferir_vila(livres: int) -> void:
 	dados.sem_lenha.text = str(no_frio)
 	dados.sem_lenha.get_parent().visible = no_frio > 0
 	dados.felicidade.text = "%d%%" % roundi(vila.animo.felicidade())
-	dados.medo.text = "%d%%" % roundi(vila.animo.medo)
+	dados.medo.text = "%d%%" % roundi(vila.animo.medo_total())
 	dados.alinhamento.text = vila.deus.texto_alinhamento()
 
 func atualizar() -> void:

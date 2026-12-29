@@ -1304,11 +1304,11 @@ func testar_tutu(vila) -> bool:
 	t.menu.get_child(0).pressed.emit()
 	a.atualizar(0.45, 0, false)
 	anima = anima and a.tronco.position.y > 0.4 and a.boca.scale.y > 1
-	ok = ok and not t.menu.visible and is_equal_approx(t.bondade,0.06) and is_equal_approx(t.barra.value,0.15)
+	ok = ok and not t.menu.visible and is_equal_approx(vila.deus.tutu.vontade("madeira"),0.5) and is_equal_approx(t.barra.value,0.15)
 	t.menu.get_child(1).pressed.emit()
 	a.atualizar(0.45, 0, false)
 	anima = anima and a.tronco.scale.y < 0.9 and a.cabeca.rotation.x > 0.2
-	ok = ok and is_zero_approx(t.bondade) and is_equal_approx(t.barra.value,-0.05)
+	ok = ok and is_equal_approx(vila.deus.tutu.vontade("madeira"),0.5) and is_equal_approx(t.barra.value,0.15)
 	print("Menu e ensino ",ok)
 	t.corpo.position = vila.solo_em(Vector3(-9,0,15))
 	t.menu.get_child(2).pressed.emit()
@@ -1357,19 +1357,13 @@ func testar_tutu(vila) -> bool:
 	var mao = vila.mao
 	mao.atualizar(vila,null,0.15)
 	ok = ok and mao.carinho and mao.gesto > 0 and mao.mao.visible
-	# 0,02 da entrega que ele fez sozinho e 0,3 do carinho logo depois.
-	ok = ok and is_equal_approx(t.bondade,0.32) and is_equal_approx(t.chance(),0.692)
+	# 0,005 da entrega e 30% do que falta do carinho logo depois. Os hábitos em detalhe: tutu_test.gd.
+	var h = vila.deus.tutu
+	ok = ok and is_equal_approx(h.vontade("madeira"),0.6535)
 	t.ensinar(false)
 	mao.atualizar(vila,null,0.5)
 	ok = ok and not mao.carinho and mao.gesto == 0
-	ok = ok and is_equal_approx(t.bondade,0.26)
-	t.recente = 14
-	t.ensinar(false)
-	ok = ok and is_equal_approx(t.bondade,-0.04)
-	t.recente = 1
-	t.atualizar(1.1,null)
-	t.ensinar(true)
-	ok = ok and is_equal_approx(t.bondade,0.02)
+	ok = ok and is_equal_approx(h.vontade("madeira"),0.6535)
 	t.buscar()
 	if not t.arvore:
 		return false
@@ -1496,10 +1490,10 @@ func testar_revisao() -> bool:
 	ok = ok and v.tutu.vitima == m.corpo
 	v.tutu.atualizar(0.1,null)
 	ok = ok and v.tutu.carga == m.corpo
-	v.tutu.atualizar(1.31,null)
-	ok = ok and m.corpo in v.voos and v.tutu.arremessou
+	v.tutu.atualizar(2.01,null)
+	ok = ok and m.corpo in v.voos and v.deus.tutu.ultimo == "jogar_gente"
 	v.tutu.ensinar(true)
-	ok = ok and is_equal_approx(v.tutu.bondade,-0.38)
+	ok = ok and v.deus.tutu.acoes.jogar_gente.rumo == 1
 	var variante: int = m.corpo.get_meta("variante")
 	v.oficios.dar(v.rotinas.moradores[0], "lenhador")
 	jogo.salvar()
@@ -1714,7 +1708,7 @@ func testar_partida() -> bool:
 	v.construcao.trabalhar(v.construcao.obras[0], v.construcao.obras[0].total*0.5)
 	Pronta.estoque(v).madeira = 42
 	v.rotinas.moradores[0].carga = 2
-	v.tutu.bondade = 0.35
+	v.deus.tutu.acoes.brincar.vontade = 0.35
 	v.giro = 1.23
 	v.rotinas.fe = 77.5
 	var fonte = v.rotinas.reservas.keys()[0]
@@ -1749,7 +1743,7 @@ func testar_partida() -> bool:
 	jogo.menu.voltar()
 	ok = ok and not jogo.menu.visible and jogo.painel_inicial.visible
 	print("Menu inicial com save ", ok)
-	ok = ok and v.giro == 1.23 and v.tutu.bondade == 0.35 and v.deus.alinhamento == -70
+	ok = ok and v.giro == 1.23 and v.deus.tutu.vontade("brincar") == 0.35 and v.deus.alinhamento == -70
 	ok = ok and v.milagres.chuvas.size() == 1 and v.milagres.incendios.size() == 1
 	ok = ok and v.milagres.chuvas[0].vapor.flocos.front().modulate.a > 0.9
 	ok = ok and v.milagres.chuvas[0].total_flores == 27 and is_equal_approx(v.milagres.chuvas[0].espera_flor, 0.15)
@@ -3506,8 +3500,8 @@ func testar_cidade() -> bool:
 		and r.moradores.size() == 16 and not c.prontos.is_empty() and c.capacidade() > 0
 	r.fe = 61.5
 	v.deus.alinhamento = -1234
-	v.tutu.bondade = 0.4
-	resultados.do_deus = v.deus.fe == 61.5 and v.deus.alinhamento == -1234 and v.deus.bondade_tutu == 0.4
+	v.deus.tutu.acoes.madeira.vontade = 0.4
+	resultados.do_deus = v.deus.fe == 61.5 and v.deus.alinhamento == -1234
 	Pronta.guardar(r.vila, 33, 7)
 	jogo.nivel = 1
 	jogo.nascimento = 5.5
@@ -3566,7 +3560,7 @@ func para_v1(d: Dictionary) -> Dictionary:
 		v1[chave] = cidade[chave]
 	v1.fe = v1.deus.fe
 	v1.alinhamento = v1.deus.alinhamento
-	v1.tutu = [d.tutu[0], v1.deus.bondade_tutu, d.tutu[1], d.tutu[2], d.tutu[3]]
+	v1.tutu = [d.tutu[0], 0.0, d.tutu[1], d.tutu[2], d.tutu[3]]
 	for chave in ["deus", "cidades", "cidade_do_jogador"]:
 		v1.erase(chave)
 	v1.cidades = []

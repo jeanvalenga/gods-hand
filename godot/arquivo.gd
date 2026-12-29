@@ -50,7 +50,6 @@ static func capturar(v) -> Dictionary:
 	cidade.pessoas = []
 	var dados := {
 		versao=VERSAO, mapa=v.MAPA, deus=v.deus.dados(), cidades=[cidade], cidade_do_jogador=v.cidade.id,
-		arremessou=t.arremessou,
 		camera=[v.alvo,v.altura_vista,v.distancia,v.giro,v.inclinacao],
 		tutu=[t.corpo.transform,t.recente,t.seguir,t.espera],
 		tempo=v.tempo, semente=v.mata.semente, fontes=[], chuvas=[], bolas=[], flores=v.milagres.flores_salvas(),
@@ -376,7 +375,6 @@ static func restaurar(v, d: Dictionary) -> bool:
 		v.milagres.chuvas.back().vapor.atualizar(chuva.tempo)
 	for bola in d.bolas:
 		posicionar(v,v.milagres.bola_de_fogo(bola.pose.origin),bola)
-	t.arremessou = d.get("arremessou",false)
 	# Fé, alinhamento e o que é da cidade valem por último, depois de refazer as obras.
 	v.cidade.carregar(cidade)
 	for i in cidade.pessoas.size():

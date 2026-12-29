@@ -1,8 +1,8 @@
 extends RefCounted
 
 # T1 · O que é do deus e vale para todas as cidades: fé, Essência, conhecimentos, alinhamento,
-# milagres aprendidos e o aprendizado do Tutu. Os módulos antigos (rotinas.fe, tutu.bondade)
-# leem e gravam aqui.
+# milagres aprendidos e o aprendizado do Tutu. A fé dos módulos antigos (rotinas.fe)
+# é lida e gravada aqui.
 
 var fe := 20.0
 var essencia := 0
@@ -15,7 +15,7 @@ const TETO := 10000
 # O grosso vem de como a vila vive (viver, lá embaixo); os atos somam por cima (ideia 32, Jean, 29 dez).
 const ATOS := {
 	"casa": 30, "colheita": 20, "santuario": 200, "chuva": 30, "carinho": 15,
-	"totem": -300, "tapa": -20, "fogo": -30, "arremesso": -40, "arremesso_crianca": -150,
+	"totem": -300, "fogo": -30, "arremesso": -40, "arremesso_crianca": -150,
 	"pedrada": -40, "pedrada_crianca": -120, "mar": -80, "mar_crianca": -150,
 }
 # Repetir o mesmo ato rende cada vez menos; cada repetição é esquecida em DESCANSO segundos de simulação.
@@ -35,9 +35,8 @@ var alinhamento := 0
 # Ato -> quantas repetições ainda pesam.
 var repetidos := {}
 var milagres: Array[String] = ["Chuva", "Fogo"]
-# Alinhamento do Tutu, de -1 a 1: a chance de ajudar. Muda com carinho e tapa e, de leve, com o que ele mesmo faz
-# (tutu.pesar_ato). O jogador nunca vê número nem aviso dele.
-var bondade_tutu := 0.0
+# O que o Tutu aprendeu, uma vontade por ação, e a índole dele. Ensinar com tapa nunca pesa no jogador (Jean, 29 dez).
+var tutu := preload("res://tutu_habitos.gd").new()
 # Benefício permanente para os moradores. Não gera fé, Essência ou alinhamento extra.
 var ajuda := 0.0
 
@@ -127,6 +126,7 @@ func mudar(valor: int) -> int:
 	return alinhamento - antes
 
 func atualizar(dt: float) -> void:
+	tutu.atualizar(dt)
 	for ato in repetidos.keys():
 		repetidos[ato] -= dt / DESCANSO
 		if repetidos[ato] <= 0.0:
@@ -158,7 +158,7 @@ func texto_alinhamento() -> String:
 func dados() -> Dictionary:
 	var d := {ajuda=ajuda, fe=fe, essencia=essencia, conhecimentos=conhecimentos.duplicate(), marcos=marcos.duplicate(true), alinhamento=roundi(porcento()),
 		alinhamento_fino=alinhamento, repetidos=repetidos.duplicate(),
-		milagres=milagres.duplicate(), bondade_tutu=bondade_tutu}
+		milagres=milagres.duplicate(), tutu=tutu.dados()}
 	if not travas.is_empty():
 		d.travas = travas.duplicate(true)
 	if aprendendo:
@@ -181,6 +181,8 @@ static func valido(d: Dictionary) -> bool:
 	var feitos = d.get("marcos", {})
 	if not feitos is Dictionary or not feitos.keys().all(func(ilha): return ilha is String and feitos[ilha] is Array \
 			and feitos[ilha].all(func(marco): return marco is String)):
+		return false
+	if d.has("tutu") and not preload("res://tutu_habitos.gd").valido(d.tutu):
 		return false
 	var t = d.get("travas", {})
 	if not t is Dictionary or not t.keys().all(func(k): return k is String and t[k] is Dictionary \
@@ -208,5 +210,5 @@ func carregar(d: Dictionary) -> void:
 		if trava in TRAVA.values():
 			travas[trava] = {vezes = d.travas[trava].vezes, resta = d.travas[trava].resta}
 	milagres.assign(d.get("milagres", ["Chuva", "Fogo"]))
-	bondade_tutu = d.get("bondade_tutu", 0.0)
+	tutu.carregar(d.get("tutu", {}))
 	aprendendo = d.get("aprendendo", false)

@@ -364,7 +364,7 @@ func conta_da_madeira() -> void:
 	for i in 12:
 		v.oficios.dar(v.rotinas.moradores[i], [Oficios.LENHADOR, Oficios.PEDREIRO, ""][i % 3])
 	v.tutu.espera = 1.0
-	v.tutu.bondade = 1.0
+	v.deus.tutu.acoes.madeira.vontade = 1.0
 	v.mata.semente = -1e9
 	Pronta.estoque(v).madeira = 20
 	Pronta.estoque(v).pedra = 0

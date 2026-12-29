@@ -30,14 +30,16 @@ var levantar := 0.0
 var gesto := ""
 var restante := 0.0
 var olhar := Vector2.ZERO
-# Recanto do Tutu (recanto.gd): pose pedida, a que está na tela e quanto dela já entrou (0 em pé, 1 inteira).
+# Recanto (recanto.gd) e vida à toa (tutu_vida.gd): pose pedida, a que está na tela e quanto dela já entrou (0 em pé, 1
+# inteira). `seguinte`: a pedida com ele ainda em outra, que entra depois de ele ficar em pé.
 var pose := ""
+var seguinte := ""
 var mostrada := ""
 var peso := 0.0
 var na_pose := 0.0
 var olhos: Array[Node3D]
 var giro_da_cauda: Array[Quaternion] = []
-const DEITADO := ["dormir", "cochilar"]
+const DEITADO := ["dormir", "cochilar", "deitar"]
 const TEMPO_DA_POSE := 0.9
 const FENO := 0.14
 
@@ -113,6 +115,11 @@ func reagir(acao: String) -> void:
 	restante = 1.4 if acao == "comer" else 1.8
 
 func posar(nova: String, ja := false) -> void:
+	seguinte = ""
+	if not ja and nova != "" and nova != mostrada and peso > 0.0:
+		seguinte = nova
+		pose = ""
+		return
 	pose = nova
 	if nova != "":
 		if mostrada != nova:
@@ -193,12 +200,12 @@ func atualizar(dt: float, velocidade: float, carregando: bool) -> void:
 		cotovelos[i].dobrar(-dobra, 0.4 * dobra)
 		var balanco := -lado * passo + respirar * 0.07 - salto * 2.3 - susto * 0.7
 		bracos[i].rotation = Vector3(lerpf(balanco, -2.65, levantar), 0, lado * (0.16 + feliz * 0.45))
-	atualizar_pose(dt, respirar)
+	atualizar_pose(dt)
 
-# --- Poses do recanto ------------------------------------------------------------------------------
+# --- Poses do recanto e da vida à toa ------------------------------------------------------------------------------
 # Rodam por cima da pose em pé, já calculada neste passo: cada peça vai dela até a pose por `peso`.
 
-func atualizar_pose(dt: float, respirar: float) -> void:
+func atualizar_pose(dt: float) -> void:
 	peso = move_toward(peso, 1.0 if pose != "" else 0.0, dt / TEMPO_DA_POSE)
 	if peso <= 0.0:
 		if mostrada != "":
@@ -208,12 +215,28 @@ func atualizar_pose(dt: float, respirar: float) -> void:
 				olho.visible = true
 			for risco in riscos:
 				risco.visible = false
+		if seguinte != "":
+			posar(seguinte)
 		return
 	na_pose += dt
 	var k := smoothstep(0.0, 1.0, peso)
 	match mostrada:
 		"dormir", "cochilar":
-			enrolar(k, respirar)
+			enrolar(k, FENO)
+		"deitar":
+			enrolar(k, 0.0)
+		"sentar":
+			sentar(k)
+		"lamber":
+			lamber(k)
+		"triste":
+			sentar(k, 1.0)
+		"espreguicar":
+			espreguicar(k)
+		"cheirar":
+			cheirar(k)
+		"brincar":
+			brincar(k)
 		"arranhar":
 			arranhar(k)
 		"novelo":
@@ -315,15 +338,15 @@ func curvar_cauda(k: float, direcoes: Array) -> void:
 		pai_novo = novo
 	ponta.transform = rabo.deformacao(atraso.size() - 1) * repouso_ponta
 
-# Dormindo enrolado: deitado de lado, com a barriga pra frente, a cabeça nas patas e a cauda em volta.
-func enrolar(k: float, respirar: float) -> void:
+# Dormindo enrolado, no feno ou no chão (`alto`): deitado de lado, com a barriga pra frente, a cabeça nas patas e a cauda em volta.
+func enrolar(k: float, alto: float) -> void:
 	var sono := 0.5 + 0.5 * sin(na_pose * 1.35)
-	levar(tronco, eixos(Vector3(-0.96, 0.06, -0.20), Vector3(-0.15, -0.74, 0.62)), Vector3(3.05, FENO + 1.02, -0.72), k)
+	levar(tronco, eixos(Vector3(-0.96, 0.06, -0.20), Vector3(-0.15, -0.74, 0.62)), Vector3(3.05, alto + 1.02, -0.72), k)
 	dobrar_coluna(Vector3(0.10, 0, 0.12), Vector3(0.42, 0, 0.42), Vector3(0.40, 0, 0.40), k)
 	coluna.ossos.set_bone_pose_scale(1, Vector3(1.0 + 0.03 * sono, 1, 1.0 + 0.05 * sono))
-	prender(k, eixos(Vector3(0.20, 1, -0.10), Vector3(0.10, -0.14, 1)), Vector3(-0.62, FENO + 1.42 + 0.03 * sono, 0.52),
+	prender(k, eixos(Vector3(0.20, 1, -0.10), Vector3(0.10, -0.14, 1)), Vector3(-0.62, alto + 1.42 + 0.03 * sono, 0.52),
 		[[para(Vector3(0.10, -0.10, 1)), 0.0, 0.0], [para(Vector3(-0.12, -0.10, 1)), 0.0, 0.0], [para(Vector3(-1, -0.25, 0.75)), 0.0, 0.0], [para(Vector3(-1, -0.35, 0.55)), 0.0, 0.0]],
-		[Vector3(-1.05, FENO + 0.50, 0.30), Vector3(-0.15, FENO + 0.50, 0.38)])
+		[Vector3(-1.05, alto + 0.50, 0.30), Vector3(-0.15, alto + 0.50, 0.38)])
 	fechar_olhos(k)
 	curvar_cauda(k, [Vector3(0.6, -0.8, 0.4), Vector3(0.3, -0.35, 1), Vector3(-0.35, 0.0, 1), Vector3(-0.9, 0.02, 0.6), Vector3(-1, 0.02, 0.1), Vector3(-1, 0.04, -0.15)])
 
@@ -362,6 +385,72 @@ func agachar(k: float, sobe: float, patas: Array, rosto: Vector3) -> void:
 	var ombro := quadril_em + giro.y * 1.45
 	prender(k, eixos(Vector3(0, 1, 0.12), rosto), ombro + Vector3(0, 0.95, 0.72),
 		[[para(patas[0], Vector3.BACK), 0.0, 0.0], [para(patas[1], Vector3.BACK), 0.0, 0.0], [para(Vector3(-0.06, -1, 0.05 - sobe * 0.6), Vector3.BACK), 0.0, 0.0], [para(Vector3(0.06, -1, 0.05 - sobe * 0.6), Vector3.BACK), 0.0, 0.0]])
+	erguer_cauda(k)
+
+# De quatro ou sentado: a bacia em `bacia`, a coluna apontando pra `cima` e as quatro patas nas direções dadas.
+func assentar(k: float, bacia: Vector3, cima: Vector3, cabeca_em: Vector3, rosto: Vector3, patas: Array) -> void:
+	var giro := eixos(cima, Vector3(0, -cima.z, cima.y))
+	levar(tronco, giro, bacia - giro.y * 1.31, k)
+	dobrar_coluna(Vector3.ZERO, Vector3(-0.06, 0, 0), Vector3(-0.06, 0, 0), k)
+	prender(k, eixos(Vector3(0, 1, 0.05), rosto), bacia + giro.y * 1.45 + cabeca_em, patas.map(func(p): return [para(p, Vector3.BACK if absf(p.y) > 0.6 else Vector3.UP), 0.0, 0.0]))
+
+# Pra onde ele está olhando (olhar_para), como direção do rosto.
+func rosto_do_olhar(baixo := 0.0) -> Vector3:
+	return Vector3(tan(olhar.y), -tan(olhar.x) - baixo, 1)
+
+const PERNAS_SENTADO := [Vector3(-0.55, -0.16, 1), Vector3(0.55, -0.16, 1)]
+# Sentado de gato, com as patas da frente no chão. `triste`: orelhas caídas e cabeça baixa.
+func sentar(k: float, triste := 0.0) -> void:
+	var folego := 0.02 * sin(na_pose * 2.2)
+	assentar(k, Vector3(0, 0.60, -0.55), Vector3(0, 0.88, 0.47), Vector3(0, 1.16 - 0.22 * triste + folego, 0.22 + 0.10 * triste), rosto_do_olhar(0.18 * triste),
+		[Vector3(0.10, -1, 0.10), Vector3(-0.10, -1, 0.10)] + PERNAS_SENTADO)
+	baixar_orelhas(k * triste)
+	cauda_no_chao(k)
+
+func baixar_orelhas(k: float) -> void:
+	for i in orelhas.size():
+		var lado := signf(orelhas[i].position.x)
+		var rig := auriculares[i].ossos
+		rig.set_bone_pose_rotation(1, rig.get_bone_pose_rotation(1).slerp(Quaternion.from_euler(Vector3(-0.30, 0, -lado * 0.85)), k))
+		rig.set_bone_pose_rotation(2, rig.get_bone_pose_rotation(2).slerp(Quaternion(Vector3.FORWARD, lado * 0.45), k))
+
+func cauda_no_chao(k: float) -> void:
+	var onda := sin(na_pose * 1.7)
+	curvar_cauda(k, [Vector3(0.1, -0.7, -1), Vector3(0.5, -0.1, -1), Vector3(1, 0.0, -0.5), Vector3(1, 0.02, 0.4), Vector3(0.6 + 0.2 * onda, 0.10, 1), Vector3(0.2 + 0.5 * onda, 0.45, 1)])
+
+# Sentado, lambe uma pata: a cabeça vai até ela e volta.
+func lamber(k: float) -> void:
+	var passa := 0.5 + 0.5 * sin(na_pose * 6.0)
+	assentar(k, Vector3(0, 0.60, -0.55), Vector3(0, 0.94, 0.34), Vector3(-0.10, 1.10 - 0.10 * passa, 0.26), Vector3(-0.34, -0.42 - 0.18 * passa, 1),
+		[Vector3(0.22, 0.10 + 0.16 * passa, 1), Vector3(-0.12, -1, 0.16)] + PERNAS_SENTADO)
+	boca.scale.y = lerpf(boca.scale.y, 1.0 + 0.7 * passa, k)
+	cauda_no_chao(k)
+
+# O alongamento de gato: patas lá na frente, peito no chão e traseiro pra cima.
+func espreguicar(k: float) -> void:
+	var estica := sin(PI * clampf(na_pose / 3.4, 0.0, 1.0))
+	assentar(k, Vector3(0, 1.26, -1.05 - 0.15 * estica), Vector3(0, 0.12 - 0.16 * estica, 1), Vector3(0, 0.62, 0.62), Vector3(0, 0.10 + 0.25 * estica, 1),
+		[Vector3(-0.12, -0.85, 1), Vector3(0.12, -0.85, 1), Vector3(-0.06, -1, 0.10), Vector3(0.06, -1, 0.10)])
+	erguer_cauda(k)
+	fechar_olhos(k * estica)
+
+# De quatro, com o focinho perto do chão, indo de um lado pro outro.
+func cheirar(k: float) -> void:
+	var fareja := 0.05 * sin(na_pose * 16.0)
+	assentar(k, Vector3(0, 1.26, -1.05), Vector3(0, 0.34, 0.94), Vector3(0.30 * sin(na_pose * 1.3), -0.06 + fareja, 0.98), Vector3(0.45 * sin(na_pose * 1.3), -0.55, 1),
+		[Vector3(-0.05, -1, 0.15), Vector3(0.05, -1, 0.15), Vector3(-0.06, -1, 0.10), Vector3(0.06, -1, 0.10)])
+	erguer_cauda(k)
+
+# Convite pra brincar: peito baixo, traseiro balançando, e um pulinho de cada vez pra um lado.
+const ENTRE_PULINHOS := 1.5
+func brincar(k: float) -> void:
+	var t := fmod(na_pose, ENTRE_PULINHOS) / ENTRE_PULINHOS
+	var lado := 1.0 if int(na_pose / ENTRE_PULINHOS) % 2 == 0 else -1.0
+	var pulo := sin(PI * clampf((t - 0.62) / 0.38, 0.0, 1.0))
+	var rebola := sin(na_pose * 11.0) * (1.0 - pulo) * 0.16
+	assentar(k, Vector3(rebola, 1.26 + 0.55 * pulo, -1.0), Vector3(0.10 * lado * pulo, 0.12 + 0.35 * pulo, 1), Vector3(0, 0.78, 0.60), Vector3(0.30 * lado * pulo, -0.05, 1),
+		[Vector3(-0.30, -0.82 + 0.7 * pulo, 1), Vector3(0.30, -0.82 + 0.7 * pulo, 1), Vector3(-0.10, -1, 0.10 - 0.6 * pulo), Vector3(0.10, -1, 0.10 - 0.6 * pulo)])
+	boca.scale.y = lerpf(boca.scale.y, 1.5, k)
 	erguer_cauda(k)
 
 # O novelo vai de uma pata pra outra. `batida()` é o mesmo relógio que move o novelo (brinquedo.gd).

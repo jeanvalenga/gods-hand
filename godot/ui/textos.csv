@@ -75,8 +75,16 @@ TUTU_SEGUIR,Seguir
 TUTU_SEGUINDO,Seguindo a mão • %d s
 TUTU_LEVANDO,Levando madeira
 TUTU_SEGURANDO,Segurando aldeão
-TUTU_ARREMESSOU,Arremessou • Ensine agora!
-TUTU_MADEIRA,+4 madeira • Ensine agora!
+TUTU_BRINCANDO,Brincando com a vila
+TUTU_FEZ_JOGAR_GENTE,Arremessou • Ensine agora!
+TUTU_FEZ_MADEIRA,Trouxe madeira • Ensine agora!
+TUTU_FEZ_BRINCAR,Brincou • Ensine agora!
+TUTU_ACAO_MADEIRA,trazer madeira
+TUTU_ACAO_BRINCAR,brincar com a vila
+TUTU_ACAO_JOGAR,jogar gente
+TUTU_GOSTOU,Entendeu: pode %s
+TUTU_ENTENDEU,"Entendeu: %s, não"
+TUTU_NUNCA_MAIS,Nunca mais vai %s
 TUTU_ESTADO,Tutu • %s
 ILHA_TITULO,✦   I L H A   D E   Á V O R A   ✦
 JOGO_TITULO,God’s Hand
@@ -415,12 +423,22 @@ MARCO_DICA_ARVORES,"Pegue uma árvore com um clique, leve pra outro lugar e segu
 MARCO_DICA_CAMPO,"Abra Construir, risque um campo e espere ele ficar pronto."
 MARCO_DICA_COLHEITA,"Deixe um agricultor levar o trigo pro celeiro, ou colha e entregue você com a mão."
 MARCO_DICA_MILAGRE,"Escolha Chuva ou Fogo e lance na ilha. Custa fé."
-MARCO_DICA_TUTU,"Clique no Tutu e dê um carinho ou um tapa logo depois de ele trazer madeira ou jogar alguém."
+MARCO_DICA_TUTU,"Clique no Tutu e dê um carinho ou um tapa durante o que ele faz ou logo depois: trazer madeira, brincar ou jogar alguém."
 MARCO_DICA_LADO,"Qualquer um dos dois vale. O santuário é do lado bondoso, e o totem, do cruel."
 MARCO_DICA_GENTE,"Tenha reprodutores em casal e comida no celeiro: a vila cresce com os filhos deles."
 MARCO_DICA_CASAS,"Construa ou melhore casas até somar essas camas."
 MARCO_DICA_CIDADE,"Junte essa gente e dê casa pra quase todos."
 LIVRO_TITULO,Livro da Criação
+TUTU_LIVRINHO,Livrinho
+LIVRINHO_TITULO,Livrinho do Tutu
+LIVRINHO_TEXTO,"Um carinho ou um tapa durante o que ele faz, ou logo depois, vale uma lição. Com tapa demais ele larga de vez, e aí não tem volta."
+LIVRINHO_ACOES,O que ele faz
+LIVRINHO_NAO_SEI,???
+LIVRINHO_ADORA,adora
+LIVRINHO_GOSTA,gosta
+LIVRINHO_AS_VEZES,às vezes
+LIVRINHO_LARGANDO,tá largando
+LIVRINHO_NUNCA_MAIS,nunca mais
 LIVRO_ESSENCIA,Essência Divina
 LIVRO_MARCOS_TEXTO,Vem dos marcos da ilha. Cada um paga uma vez só.
 LIVRO_TEXTO,"O que você aprende aqui é seu pra sempre, em qualquer ilha."
@@ -501,7 +519,7 @@ DICA_SEM_FRUTAS,Frutífera  •  frutas em %d min
 MURAL_FELICIDADE,Felicidade
 MURAL_MEDO,Medo
 MURAL_DICA_FELICIDADE,"Cama, comida, descanso, conforto, vizinhança e ajuda do deus. Vila feliz trabalha e reza melhor e tem mais filhos. O medo tira um pouco."
-MURAL_DICA_MEDO,"Sobe quando a vila vê teus atos terríveis e some aos poucos. Com medo, ela trabalha e constrói mais rápido."
+MURAL_DICA_MEDO,"Sobe quando a vila vê teus atos terríveis, ou os do Tutu, e some aos poucos. Com medo de ti, ela trabalha e constrói mais rápido."
 MELHORIA_NOME_POPULAR,Casa popular
 MELHORIA_NOME_CONFORTAVEL,Casa confortável
 MELHORIA_NOME_ARMAZEM_2,Armazém nível 2

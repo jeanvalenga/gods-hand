@@ -169,7 +169,7 @@ static func argumentos_para_reabrir() -> PackedStringArray:
 func abrir_menu() -> void:
 	if not iniciado or tela.visible or menu.visible:
 		return
-	vila.livro.fechar()
+	vila.fechar_livros()
 	vila.melhoria.esconder()
 	vila.cancelar(true)
 	vila.suspender_ritmo(true)
@@ -341,7 +341,7 @@ func tem_save_para_carregar() -> bool:
 
 func pausar(sim: bool) -> void:
 	if sim:
-		vila.livro.fechar()
+		vila.fechar_livros()
 	vila.suspender_ritmo(sim)
 	vila.set_physics_process(not sim)
 	vila.set_process_unhandled_input(not sim)

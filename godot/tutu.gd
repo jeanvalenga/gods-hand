@@ -1,5 +1,7 @@
 extends RefCounted
 
+# O Tutu solto (ideia 34, Jean e GPTÉCO, 29 dez): vive à toa pela vila (tutu_vida.gd) e, de vez em quando, sorteia um ato pela
+# vontade de cada um (tutu_habitos.gd, que mora no deus). Carinho ou tapa durante o ato, ou logo depois, é a lição daquele ato.
 const HUD = preload("res://hud.gd")
 
 const Escala = preload("res://escala.gd")
@@ -16,15 +18,19 @@ var replanejar := 0.0
 var seguir := 0.0
 var espera := 24.0
 var passeio := 3.0
-# T1: o que o Tutu aprendeu é do deus.
-var bondade: float:
-	get:
-		return vila.deus.bondade_tutu
-	set(valor):
-		vila.deus.bondade_tutu = valor
+var vida: RefCounted
+# Quanto ele fica à toa entre um ato e outro.
+const ENTRE_ATOS := Vector2(50, 90)
+# Segundos que ainda dá pra ensinar o ato que acabou.
+const JANELA := 14.0
 var recente := 0.0
-var arremessou := false
+# O que ele entendeu da última lição, um instante no cartão.
+const RESPOSTA := 5.0
+var resposta := ""
+var respondendo := 0.0
 var vitima: Node3D
+# Quanto ele segura a pessoa antes de jogar: o tempo de um tapa salvar.
+const SEGURA := 2.0
 var segurar := 0.0
 var arvore: Node3D
 # Trava contra repetição (23 dez): segundos sem buscar madeira depois de não conseguir entregar, e há
@@ -54,6 +60,7 @@ func _init(cena: Node3D) -> void:
 	vila = cena
 	corpo = vila.get_node("Tutu")
 	animacao = preload("res://animacao_tutu.gd").new(corpo)
+	vida = preload("res://tutu_vida.gd").new(vila)
 	# U2: a barra do alinhamento é do deus (alto ao centro). O cartão do Tutu fica embaixo à direita,
 	# acima dos milagres, e cresce para cima quando mostra o que o Tutu está fazendo.
 	barra = vila.rotinas.barra_alinhamento
@@ -81,7 +88,7 @@ func _init(cena: Node3D) -> void:
 	cartao.minimum_size_changed.connect(encolher_cartao)
 	vila.add_child(menu)
 	menu.add_theme_constant_override("separation", 8)
-	for texto in ["TUTU_CARINHO", "TUTU_TAPA", "TUTU_SEGUIR"]:
+	for texto in ["TUTU_CARINHO", "TUTU_TAPA", "TUTU_SEGUIR", "TUTU_LIVRINHO"]:
 		var botao := Button.new()
 		if texto == "TUTU_TAPA":
 			botao.theme_type_variation = "BotaoPerigo"
@@ -90,6 +97,10 @@ func _init(cena: Node3D) -> void:
 		menu.add_child(botao)
 		if texto == "TUTU_SEGUIR":
 			botao.pressed.connect(chamar_tutu)
+		elif texto == "TUTU_LIVRINHO":
+			botao.pressed.connect(func():
+				fechar_menu_pelo_botao()
+				vila.livrinho.abrir())
 		else:
 			botao.pressed.connect(ensinar.bind(texto == "TUTU_CARINHO"))
 	menu.hide()
@@ -151,46 +162,72 @@ func fechar_menu_pelo_botao() -> void:
 	vila.descartar_movimentos_em(menu.get_global_rect().grow(vila.MARGEM_DO_MENU))
 	menu.hide()
 
+# O ato que uma lição pegaria agora: o que ele está fazendo ou o que acabou de fazer. "" = nenhum, ou já valeu uma lição.
+func ato_aberto() -> String:
+	var h = vila.deus.tutu
+	if carga == null and not vida.brincando() and recente <= 0.0:
+		return ""
+	return "" if h.ensinado else h.ultimo
+
+# Fora de um ato, carinho e tapa não ensinam nada: só mudam o humor dele. O tapa nunca pesa no jogador, e carinho em cima de
+# uma maldade não é bondade.
 func ensinar(carinho: bool) -> void:
 	vila.mao.ensinar(carinho)
 	fechar_menu_pelo_botao()
-	var sinal := 1 if carinho else -1
-	vila.deus.agir("carinho" if carinho else "tapa")
+	var h = vila.deus.tutu
+	var qual := ato_aberto()
+	if carinho and (qual == "" or h.ACOES[qual].lado > 0.0):
+		vila.deus.agir("carinho")
 	barra.value = vila.deus.porcento()
-	var aprendizado := 0.06
-	if recente > 0:
-		aprendizado = -0.3 if arremessou else 0.3
+	if qual != "":
+		h.ensinar(qual, carinho)
 		vila.essencia.acontecer("tutu")
-	bondade = clampf(bondade + sinal * aprendizado, -1, 1)
-	recente = 0
+		recente = 0
+		resposta = tr("TUTU_GOSTOU" if carinho else "TUTU_NUNCA_MAIS" if h.vontade(qual) <= 0.0 else "TUTU_ENTENDEU") % tr(h.ACOES[qual].nome)
+		respondendo = RESPOSTA
+		if not carinho and carga:
+			# Tapa no meio do ato: larga o que tem nas patas.
+			if qual == "madeira":
+				largar_tronco()
+			else:
+				soltar()
 	vila.som.tocar("carinho" if carinho else "tapa")
 	reagir(carinho)
 
-# Alinhamento interno (Jean, 25 dez): o que ele faz sozinho pesa um pouco nele mesmo, nunca no jogador. Só mexe entre
-# -LIMITE_SOZINHO e +LIMITE_SOZINHO: quem passou disso pelo ensino do jogador fica onde está. Uma lição vale uns 15 atos.
-const ATO_SOZINHO := 0.02
-const LIMITE_SOZINHO := 0.3
-func pesar_ato(bom: bool) -> void:
-	if absf(bondade) > LIMITE_SOZINHO + 0.0001:
-		return
-	bondade = clampf(bondade + (ATO_SOZINHO if bom else -ATO_SOZINHO), -LIMITE_SOZINHO, LIMITE_SOZINHO)
+# Acabou um ato. Senta e olha pra mão, esperando o que o jogador acha.
+func terminou(qual: String) -> void:
+	vila.deus.tutu.fez(qual)
+	if not vila.deus.tutu.ensinado:
+		recente = JANELA
+	vida.comecar("pensar")
+
+# Tira ele do que estiver fazendo à toa ou no recanto, e segura a volta pro feno.
+func acordar(segundos: float) -> void:
+	vida.largar()
+	vila.recanto.acordar(segundos)
 
 func reagir(carinho: bool) -> void:
-	vila.recanto.acordar(vila.recanto.AFAGO if carinho else vila.recanto.SUSTO)
+	# Carinho não acaba com a brincadeira.
+	if not (carinho and vida.brincando()):
+		acordar(vila.recanto.AFAGO if carinho else vila.recanto.SUSTO)
 	animacao.reagir("carinho" if carinho else "tapa")
+
+# Deixa cair o que tem nas patas, sem jogar.
+func soltar() -> void:
+	vila.voos[carga] = Vector3.ZERO
+	carga.set_meta("do_tutu", true)
+	carga = null
 
 # Ganhou um galho pra roer.
 func comer() -> void:
-	vila.recanto.acordar(vila.recanto.AFAGO)
+	acordar(vila.recanto.AFAGO)
 	animacao.reagir("comer")
 
 func chamar_tutu() -> void:
 	fechar_menu_pelo_botao()
-	vila.recanto.acordar(vila.recanto.CHAMADO)
+	acordar(vila.recanto.CHAMADO)
 	if carga:
-		vila.voos[carga] = Vector3.ZERO
-		carga.set_meta("do_tutu", true)
-	carga = null
+		soltar()
 	arvore = null
 	vitima = null
 	seguir = 18
@@ -238,7 +275,6 @@ func tem_lugar(qtd := 1) -> bool:
 func largar_tronco() -> void:
 	vila.voos[carga] = Vector3.ZERO
 	carga = null
-	recente = 14
 	sem_buscar = PAUSA_SEM_ENTREGA
 	parar()
 
@@ -273,10 +309,7 @@ func levar_madeira(p: Vector2) -> void:
 	carga = null
 	sem_buscar = PAUSA_DEPOIS_DE_AJUDAR
 	vila.som.tocar("entrega")
-	pesar_ato(true)
-	arremessou = false
-	recente = 14
-	parar()
+	terminou("madeira")
 
 func parar() -> void:
 	liberar_entrega()
@@ -323,7 +356,7 @@ func desocupar(ja: bool) -> void:
 		fora = praca
 	if not mapa.is_in_boundsv(fora):
 		return
-	vila.recanto.acordar(vila.recanto.CHAMADO)
+	acordar(vila.recanto.CHAMADO)
 	parar()
 	arvore = null
 	vitima = null
@@ -391,14 +424,51 @@ func buscar() -> void:
 				arvore = n
 				menor = d
 
-func chance() -> float:
-	return clampf(0.5 + bondade * 0.6, 0.05, 0.95)
+# Hora de sortear o que fazer. À toa também sai.
+func decidir() -> void:
+	espera = randf_range(ENTRE_ATOS.x, ENTRE_ATOS.y)
+	var h = vila.deus.tutu
+	var alvos := {}
+	for a in h.ACOES:
+		var alvo := alvo_de(a) if h.vontade(a) > 0.0 else null
+		if alvo:
+			alvos[a] = alvo
+	arvore = null
+	vitima = null
+	var qual: String = h.sortear(alvos.keys())
+	if qual == "":
+		return
+	if h.hesita(qual):
+		vida.ir_ate("desistir", alvos[qual])
+		return
+	match qual:
+		"madeira":
+			arvore = alvos[qual]
+		"jogar_gente":
+			vitima = alvos[qual]
+		"brincar":
+			vida.ir_ate("brincar", alvos[qual])
+
+# Em quê ou em quem ele faria isso agora. Nulo: não dá.
+func alvo_de(a: String) -> Node3D:
+	match a:
+		"madeira":
+			if sem_buscar > 0 or not tem_lugar(vila.lenha.CARGA):
+				return null
+			buscar()
+			return arvore
+		"jogar_gente":
+			escolher_vitima()
+			return vitima
+		"brincar":
+			return vida.companheiro()
+	return null
 
 func escolher_vitima() -> void:
 	vitima = null
 	var distancia := 45.0
 	for m in vila.rotinas.moradores:
-		if m.corpo == vila.segurado or m.corpo in vila.voos or m.estado not in ["livre","espera","buscar","voltar","rezar","templo"]:
+		if m.corpo == vila.segurado or m.corpo in vila.voos or m.estado not in ["livre","espera","passear","passeio_pausa","buscar","voltar","rezar","templo"]:
 			continue
 		var d := corpo.position.distance_to(m.corpo.position)
 		if d < distancia:
@@ -424,8 +494,11 @@ func atualizar(dt: float, chao: Variant) -> void:
 	if saindo and caminho.is_empty():
 		saindo = false
 		parar()
-	# Qualquer outra coisa pra fazer tira ele do recanto.
-	if vila.recanto.fazendo != "" and (saindo or seguir > 0 or carga or is_instance_valid(vitima)):
+	respondendo -= dt
+	vida.espantar(dt)
+	# Qualquer outra coisa pra fazer tira ele do recanto e do que estiver fazendo à toa.
+	if saindo or seguir > 0 or carga or is_instance_valid(vitima):
+		vida.largar()
 		vila.recanto.largar()
 	if saindo:
 		velocidade = 4.8
@@ -443,13 +516,9 @@ func atualizar(dt: float, chao: Variant) -> void:
 		if segurar <= 0:
 			vila.voos[carga] = Vector3(randf_range(-4,4),9,13).rotated(Vector3.UP,corpo.rotation.y)
 			carga.set_meta("do_tutu", true)
+			vila.animo.assustar_do_tutu("arremesso_crianca" if vila.rotinas.moradores.any(func(m): return m.corpo == carga and m.crianca) else "arremesso", carga)
 			carga = null
-			recente = 14
-			arremessou = true
-			# Sem lugar pra madeira ele não tinha como ajudar: não é escolha dele. Se contasse, com o armazém cheio todo
-			# Tutu acabava em -30% (medido em 25 dez).
-			if sem_buscar <= 0 and tem_lugar(vila.lenha.CARGA):
-				pesar_ato(false)
+			terminou("jogar_gente")
 	elif is_instance_valid(vitima):
 		var q: Vector2 = r.plano(vitima.position)
 		if not vitima.visible or vitima == vila.segurado or vitima in vila.voos:
@@ -458,7 +527,8 @@ func atualizar(dt: float, chao: Variant) -> void:
 		elif p.distance_to(q) < 3.5 * Escala.TUTU:
 			carga = vitima
 			vitima = null
-			segurar = 1.3
+			segurar = SEGURA
+			vila.deus.tutu.comecou("jogar_gente")
 			parar()
 		elif replanejar <= 0:
 			replanejar = 0.2
@@ -471,6 +541,10 @@ func atualizar(dt: float, chao: Variant) -> void:
 			largar_tronco()
 		else:
 			levar_madeira(p)
+	elif vida.cuidar(dt):
+		velocidade = vida.velocidade
+		if not vida.em_cena():
+			espera -= dt
 	elif vila.recanto.cuidar(dt):
 		pass
 	elif is_instance_valid(arvore):
@@ -489,26 +563,21 @@ func atualizar(dt: float, chao: Variant) -> void:
 				carga = arvore
 				arvore = null
 				parar()
+				vila.deus.tutu.comecou("madeira")
 				reservar_entrega(viagem.local, vila.lenha.rendimento(carga), r.suavizar(viagem.caminho, p, mapa))
 		elif not ir(r.plano(arvore.position)) or caminho.is_empty():
 			arvore = null
 	else:
 		espera -= dt
+		velocidade = vida.velocidade
 		if espera <= 0:
-			espera = randf_range(16,26)
-			# Sem lugar pra madeira (armazéns cheios), não vai buscar árvore. Revisão do GPTÉCO
-			# (22 dez): a vontade de ajudar e o lugar pra guardar são decisões separadas. Quis ajudar e não
-			# tem lugar: só passeia e brinca (antes caía em escolher_vitima e o Tutu bondoso arremessava).
-			if randf() < chance():
-				if sem_buscar <= 0 and tem_lugar(vila.lenha.CARGA):
-					buscar()
-			else:
-				escolher_vitima()
-		if caminho.is_empty():
-			passeio -= dt
-			if passeio <= 0:
-				passeio = randf_range(3,8)
-				ir(vila.cidade.praca.centro + Vector2.RIGHT.rotated(randf()*TAU)*randf_range(16,34))
+			decidir()
+		elif caminho.is_empty():
+			if not vida.chegou():
+				passeio -= dt
+				if passeio <= 0:
+					passeio = randf_range(vida.ENTRE_PASSEIOS.x, vida.ENTRE_PASSEIOS.y)
+					vida.passear()
 	# Deitado ou agachado, primeiro levanta; só então anda.
 	if animacao.peso < 0.35:
 		andar(p, velocidade * Escala.TUTU * dt, dt)
@@ -523,6 +592,9 @@ func alvo_do_olhar() -> Vector3:
 	var mao: Vector3 = vila.mao.ponto
 	if vila.recanto.dormindo():
 		return Vector3.INF
+	var dela: Vector3 = vida.olhar()
+	if dela.is_finite():
+		return dela
 	if seguir > 0 or corpo.position.distance_squared_to(mao) < 100.0:
 		return mao
 	# Reaproveita o alvo da tarefa, sem varrer a vila a cada quadro.
@@ -557,8 +629,12 @@ func atualizar_painel() -> void:
 		acao = tr("TUTU_SEGUINDO") % ceili(seguir)
 	elif carga:
 		acao = tr("TUTU_LEVANDO" if carga in vila.rotinas.reservas else "TUTU_SEGURANDO")
-	elif recente > 0:
-		acao = tr("TUTU_ARREMESSOU" if arremessou else "TUTU_MADEIRA")
+	elif respondendo > 0:
+		acao = resposta
+	elif vida.brincando():
+		acao = tr("TUTU_BRINCANDO")
+	elif recente > 0 and vila.deus.tutu.ultimo != "":
+		acao = tr("TUTU_FEZ_" + vila.deus.tutu.ultimo.to_upper())
 	estado.visible = not acao.is_empty()
 	cartao.visible = estado.visible and not vila.construcao.catalogo.aberto()
 	estado.text = tr("TUTU_ESTADO") % acao if estado.visible else ""

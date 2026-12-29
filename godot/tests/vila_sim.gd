@@ -20,7 +20,7 @@ func niveis(v) -> Dictionary:
 func resumo(v) -> Dictionary:
 	return {pop = v.rotinas.moradores.size(), gente = v.familias.contar(), oficios = v.oficios.contar(), sem_casa = v.rotinas.sem_casa().size(), casas = niveis(v), pedem = pedem(v), obras = v.construcao.obras.map(func(o): return o.tipo + (":" + o.reforma if o.has("reforma") else "")),
 		madeira = v.armazens.total("madeira"), pedra = v.armazens.total("pedra"), limite = v.armazens.locais.values().map(func(l): return [l.madeira.limite, l.pedra.limite]), soltas = pedras(v), arvores = [v.mata.arvores().size() - v.mata.mudas.size(), v.mata.mudas.size()],
-		comida = v.celeiros.total(), campos = v.campos.lista.size(), pedreiras = v.pedreiras.locais.size(), predios = contar_predios(v), minuto = v.ciclo.simulado / 60.0, dia = v.ciclo.dias, hora = v.ciclo.hora, bem = v.animo.bem, tutu = v.deus.bondade_tutu, automatico = v.cidade.automatico, conhecimentos = v.deus.conhecimentos}
+		comida = v.celeiros.total(), campos = v.campos.lista.size(), pedreiras = v.pedreiras.locais.size(), predios = contar_predios(v), minuto = v.ciclo.simulado / 60.0, dia = v.ciclo.dias, hora = v.ciclo.hora, bem = v.animo.bem, tutu = v.deus.tutu.indole, automatico = v.cidade.automatico, conhecimentos = v.deus.conhecimentos}
 
 func contar_predios(v) -> Dictionary:
 	var d := {}

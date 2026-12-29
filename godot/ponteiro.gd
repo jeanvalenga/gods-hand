@@ -87,7 +87,7 @@ func mao_na_tela() -> bool:
 	if not partida.iniciado or partida.falhou or get_tree().paused or partida.tela.visible or partida.menu.visible or not v.is_physics_processing():
 		return false
 	var mao: Node3D = v.get_node_or_null("Mao")
-	if mao == null or not mao.is_visible_in_tree() or v.livro.aberto() or v.mouse_na_interface() or no_painel():
+	if mao == null or not mao.is_visible_in_tree() or v.lendo_livro() or v.mouse_na_interface() or no_painel():
 		return false
 	# No carinho e no tapa sem chão embaixo do mouse, vale o ponto da própria mão.
 	var ponto: Vector3 = v.mao.ponto if v.mao.chao == null else v.mao.chao

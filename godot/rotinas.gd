@@ -2606,7 +2606,8 @@ func pegar_fogo(m: Morador) -> void:
 	else:
 		correr_em_panico(m)
 
-# Medo alto (animo.gd): quem está à toa corre uns passos pra longe da mão. Quem trabalha só treme (animacao_aldeao.gd).
+# Medo alto (animo.gd): quem está à toa corre uns passos pra longe da mão. Quem trabalha só treme (animacao_aldeao.gd). `mao` é
+# o ponto de onde ele foge: também serve pro Tutu, com medo dele (tutu_vida.gd).
 const PARADO_A_TOA := ["espera", "livre", "passear", "passeio_pausa", "ir_creche", "creche"]
 func correr_da_mao(m: Morador, mao: Vector2) -> bool:
 	if m.estado not in PARADO_A_TOA or m.fonte or m.campo or not m.obra.is_empty() or m.carga > 0 or m.madeira > 0 or m.trigo > 0 \
@@ -3843,4 +3844,4 @@ func atualizar_painel() -> void:
 	fe_texto.text = tr("PAINEL_DEUS") % [floori(fe), roundi(limite_de_fe()), em_oracao]
 	alinhamento_texto.text = vila.deus.texto_alinhamento()
 	barra_alinhamento.value = vila.deus.porcento()
-	linha_do_alinhamento.tooltip_text = tr(vila.deus.como_vive(vila.animo.felicidade(), vila.animo.medo))
+	linha_do_alinhamento.tooltip_text = tr(vila.deus.como_vive(vila.animo.felicidade_do_deus(), vila.animo.medo))

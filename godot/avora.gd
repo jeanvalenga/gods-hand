@@ -123,6 +123,7 @@ var animo = preload("res://animo.gd").new(self)
 # Essência: os marcos da ilha e o que o Livro da Criação ensina.
 var essencia = preload("res://essencia.gd").new(self)
 var livro: RefCounted
+var livrinho: RefCounted
 # O templo que o jogador construiu. Nulo enquanto não houver.
 var templo: Node3D
 var auras: MultiMeshInstance3D
@@ -205,6 +206,7 @@ func _ready() -> void:
 	oficios.gestao = preload("res://ui/painel_casa.gd").new(self)
 	melhoria = preload("res://ui/painel_melhoria.gd").new(self)
 	livro = preload("res://ui/livro.gd").new(self)
+	livrinho = preload("res://ui/livrinho_tutu.gd").new(self)
 	auras = preload("res://auras.gd").new()
 	add_child(auras)
 	# 3C.1 (Jean e GPTÉCO, 22 dez): barra principal embaixo no centro, sempre visível, só com
@@ -412,11 +414,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				pedir_menu.emit()
 		return
-	if livro.aberto():
-		# Com o Livro da Criação aberto, o teclado e o mouse são dele.
+	if lendo_livro():
+		# Com um livro aberto, o teclado e o mouse são dele.
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE, KEY_L]:
 			get_viewport().set_input_as_handled()
-			livro.fechar()
+			fechar_livros()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE and construcao.catalogo.aberto():
@@ -1168,11 +1170,18 @@ func destino(chao: Variant) -> Vector3:
 		return origem
 	return chao
 
+func lendo_livro() -> bool:
+	return livro.aberto() or livrinho.aberto()
+
+func fechar_livros() -> void:
+	livro.fechar()
+	livrinho.fechar()
+
 # O desejo que o mouse aponta com a mão livre, ou null. Enquanto isso a mão se recolhe e fica só o cursor, pra não tapar o
 # ícone, e o clique ali só puxa o mapa: não pega nem copia o que está escondido atrás dele (Jean, 28 dez).
 var lendo: Variant = null
 func lendo_desejo() -> Variant:
-	if segurado or ancora != null or construcao.tipo != "" or milagres.escolha != "" or colheita.ativa or construcao.catalogo.aberto() or livro.aberto() or mouse_na_interface():
+	if segurado or ancora != null or construcao.tipo != "" or milagres.escolha != "" or colheita.ativa or construcao.catalogo.aberto() or lendo_livro() or mouse_na_interface():
 		return null
 	return desejos.no_mouse(cursor)
 
@@ -1236,10 +1245,10 @@ func _physics_process(dt: float) -> void:
 	toque.conferir()
 	if apertou_em >= 0:
 		colheita.conferir_gesto(terreno())
-	if com_foco and ancora == null and not livro.aberto():
+	if com_foco and ancora == null and not lendo_livro():
 		camera_pelo_teclado(real)
 	# Com o Livro aberto a câmera espera e termina o deslize depois de fechar (GPTÉCO, 26 dez).
-	if not livro.aberto():
+	if not lendo_livro():
 		deslizar_camera(real)
 	# Revisão 3A: o céu e as janelas mudam uma vez por quadro desenhado, com o tempo somado.
 	ceu.atualizar(dt_ceu)
@@ -1316,7 +1325,7 @@ func _physics_process(dt: float) -> void:
 	oficios.gestao.atualizar()
 	melhoria.atualizar()
 	# Algo na mão, molde ou milagre tiram o botão Melhorar na hora. Arrastar o mapa não: ele segue o prédio.
-	melhoria.acompanhar(not segurado and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto and not livro.aberto())
+	melhoria.acompanhar(not segurado and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto and not lendo_livro())
 	livro.atualizar()
 	if livro.aberto():
 		livro.acompanhar()

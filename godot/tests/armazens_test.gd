@@ -692,7 +692,7 @@ func testar_tutu_cheio() -> void:
 	conferir(t.carga == null and v.lenha.pilhas.size() == pilhas, "Sem destino nem lugar: larga o tronco, sem pilha")
 	# Espera e busca: sem lugar, não sai atrás de árvore.
 	t.espera = 0
-	t.bondade = 1.0
+	so_madeira(v)
 	t.arvore = null
 	var vitimas := 0
 	for i in 100:
@@ -704,13 +704,18 @@ func testar_tutu_cheio() -> void:
 	conferir(t.arvore == null, "Sem lugar, ele não sai atrás de árvore (brinca ou passeia)")
 	# Revisão do GPTÉCO (22 dez): bondoso e sem lugar, ele não troca a ajuda por arremesso (era 100 de 100).
 	print("Tutu bondoso sem lugar: ", vitimas, " vítimas em 100 decisões")
-	conferir(vitimas <= 15, "Tutu bondoso sem lugar não escolhe vítima no lugar de ajudar")
+	conferir(vitimas == 0, "Tutu bondoso sem lugar não escolhe vítima no lugar de ajudar")
 	# Abriu vaga: volta a buscar.
 	s.entradas.clear()
 	s.quantidade = 60
 	conferir(t.tem_lugar(4), "Com vaga, tem lugar de novo")
 	v.queue_free()
 	await process_frame
+
+# Só quer trazer madeira: os outros hábitos, largados de vez.
+func so_madeira(v) -> void:
+	for a in v.deus.tutu.acoes:
+		v.deus.tutu.acoes[a].vontade = 1.0 if a == "madeira" else 0.0
 
 # 23 dez, print e save do Jean: armazém em 100, espaço no pátio, e o Tutu parado ao lado das pilhas com o
 # pinheiro na mão, largando e pegando de novo. O lugar dele próprio "fechava" as pilhas ao chegar, e com
@@ -763,7 +768,7 @@ func testar_tutu_repetindo() -> void:
 	conferir(t.tem_lugar(1) and t.onde_guardar(1).get("local") == dep, "1 vaga é lugar pra 1")
 	# Dez minutos só do Tutu, com a vila gastando 1 de madeira a cada 20 s: toda viagem termina em entrega.
 	seed(23)
-	t.bondade = 1.0
+	so_madeira(v)
 	t.seguir = 0
 	t.passeio = 3
 	var viagens := 0

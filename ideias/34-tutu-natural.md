@@ -1,10 +1,46 @@
 # Como fazer o Tutu parecer um bicho de verdade?
 
-**Proposta de 29 dez, nada no código. As respostas do Jean estão na [seção 10](#10-o-que-o-jean-decidiu-29-dez); a rodada 1 espera a análise do GPTÉCO.** Pedido do Jean: "não aguento mais ele andando igual um pateta tacando aldeão de um lado pro outro ou carregando arvore". Ele quer as ações boas **e** as más no Tutu desde o começo, e o ensino mudando quanto cada uma acontece. Quer também ajuda básica, dois modos (livre arbítrio e só ajudando), comer e brincar com aldeão, cocô, milagres e brinquedos desbloqueáveis, construir casa bem mais rápido, e a aparência mudando com o Higgsfield.
+**Aprovado pelo Jean em 29 dez. A rodada 1 está no jogo ([guia](../guia-sistemas.md#tutu), [histórico](../historico.md#tutu-solto-rodada-1-29-dez)).** O que vale é a lista logo abaixo: **onde o resto deste texto disser outra coisa, vale a lista.** Pedido do Jean: "não aguento mais ele andando igual um pateta tacando aldeão de um lado pro outro ou carregando arvore". Ele quer as ações boas **e** as más no Tutu desde o começo, e o ensino mudando quanto cada uma acontece. Quer também ajuda básica, dois modos (livre arbítrio e só ajudando), comer e brincar com aldeão, cocô, milagres e brinquedos desbloqueáveis, construir casa bem mais rápido, e a aparência mudando com o Higgsfield.
 
 Números marcados com (conta) saíram de conta minha, sem simulação.
 
-## Por que ele parece pateta hoje
+## O que ficou fechado (29 dez)
+
+Já com a análise do GPTÉCO, filtrada pelo Jean.
+
+**Aceito**
+- "Continuar à toa" está sempre no sorteio: sem isso, a ação que sobrasse saía sempre, mesmo com vontade baixa.
+- Uma lição por ação.
+- Pedra: ele só carrega a já solta ou empilhada; não minera.
+- Medo do Tutu só com testemunha, separado do medo do deus. Não mexe no alinhamento do jogador nem rende trabalho.
+- Aldeão assustado se afasta dele e não brinca.
+- Hábito baixo: às vezes ele demonstra vontade, olha pra mão e desiste.
+- Ao sair do "só ajudar", espreguiça e sai correndo.
+- A birra tira 5% dos hábitos de ajudar (eram 10%).
+- Tutu construtor: força de 6 construtores.
+- Tapa nunca deixa o jogador cruel.
+- O fogo dele confere a distância de novo antes de lançar.
+
+**Mudado pelo Jean**
+- **Comer aldeão:** ele pode, sem incentivo, e pega gosto se ninguém corrigir. Travas: nunca criança nem grávida, uma por dia, nunca em vila pequena.
+- **A vontade sobe um pouquinho a cada ato, sem teto** (sai o limite de 20%).
+- **O tapa leva a zero, e zero é definitivo.** Nada traz de volta.
+- **Cansaço em três fases:** normal, cansado, irritado.
+- "Só ajudar" sem serviço: a alegria também cai, devagar.
+- Quando fogem dele: só a cena triste, sem perder alegria.
+
+**Negado**
+- Cuspir a pessoa em vez de engolir.
+- Adiar comer cocô: fica na rodada 4.
+- Aprender olhando a mão: cortado de vez.
+- Baixar preço no Livro: 245 de Essência pra tudo está bom.
+
+**Novo**
+- **Livrinho do Tutu:** o jogador vê o que ele já aprendeu, em palavras e sem número.
+
+**Rodadas:** 1 hábitos, vida à toa, brincar e livrinho · 2 ajuda e construir casa · 3 modos, alegria e brinquedos · 4 cocô e comer gente (o GPTÉCO faz o modelo do cocô e do montinho) · 5 milagres.
+
+## Por que ele parecia pateta
 
 `tutu.gd`, `atualizar`: a cada 16 a 26 s ele sorteia entre buscar árvore e pegar alguém pra jogar, com uma chance só (`bondade_tutu`). Depois de entregar madeira ele descansa 220 s da busca, e nesse tempo **só sobra arremessar**: umas 16 pessoas jogadas por dia de jogo (conta). Entre uma coisa e outra, anda até um ponto sorteado em volta da praça e fica parado em pé. Carinho e tapa mexem naquele número único, então bater porque ele jogou alguém não ensina a parar de jogar.
 
