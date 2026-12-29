@@ -87,13 +87,16 @@ func feixes_esquecidos(c) -> bool:
 func em_pe(c) -> int:
 	return vila.campos.comida_da_safra(c.area()) - c.ceifado if c.estagio == vila.campos.DOURADO else 0
 
+# O trigo em pé que ele pode cortar. Com agricultor lá, o último feixe fica pra eles, também no meio da ceifa (GPTÉCO, 29 dez).
+func pode_ceifar(c) -> int:
+	return maxi(0, em_pe(c) - (vila.campos.POR_FEIXE if vila.campos.trabalhadores(c) > 0 else 0))
+
 # O que dá pra ele levar deste campo: o trigo maduro em pé e, sem ninguém trabalhando nele, os feixes já cortados.
 func tem_no_campo(c) -> int:
-	return em_pe(c) + (c.feixes if c.feixes > 0 and vila.campos.trabalhadores(c) == 0 else 0)
+	return pode_ceifar(c) + (c.feixes if c.feixes > 0 and vila.campos.trabalhadores(c) == 0 else 0)
 
-# Com agricultor lá, o último feixe em pé fica pra ele.
 func maduro(c) -> bool:
-	var quanto := em_pe(c)
+	var quanto := pode_ceifar(c)
 	return quanto >= vila.campos.POR_FEIXE or (quanto > 0 and vila.campos.trabalhadores(c) == 0)
 
 static func chave_do_maduro(c) -> Array:
@@ -138,6 +141,9 @@ func sobrando() -> Array:
 func sobrou(qual: Variant) -> bool:
 	return desde.has(qual) and vila.rotinas.relogio - desde[qual] >= SOBRA_POR
 
+func esquecido(qual: Variant) -> bool:
+	return sobrou(qual) and not ja_chamou(qual)
+
 # De tempos em tempos, só de dia: de noite a vila dorme, e o que ficou não é serviço esquecido.
 func vigiar(dt: float) -> void:
 	descanso = maxf(0.0, descanso - dt)
@@ -161,6 +167,11 @@ func vigiar(dt: float) -> void:
 # em que uma obra esperava material, e a casa com tudo ficava pronta antes (medido em 29 dez).
 const ERGUER := "erguer"
 const CHAMAM := ["construir", "obra", "pedra", "comida"]
+# Durante o chamado, quem já chamou sai da procura: o mais perto não esconde outro do mesmo tipo (GPTÉCO, 29 dez).
+var ouvindo := false
+func ja_chamou(qual: Variant) -> bool:
+	return ouvindo and chamaram.has(qual)
+
 func ouvir_o_chamado() -> void:
 	var h = vila.deus.tutu
 	if vila.rotinas.noite or h.ajudou_agora() or not vila.tutu.a_toa():
@@ -168,15 +179,12 @@ func ouvir_o_chamado() -> void:
 	for a in CHAMAM:
 		if a != "construir" and espera_casa():
 			return
+		ouvindo = true
 		var alvo := procurar(a)
+		ouvindo = false
 		if alvo == null:
 			continue
-		var campo = vila.campos.de(alvo) if a == "comida" else null
-		var qual = chave(planos[a].obra, ERGUER if a == "construir" else planos[a].tipo) if not planos[a].obra.is_empty() \
-			else chave_do_maduro(campo) if campo != null and maduro(campo) else alvo.get_instance_id()
-		if chamaram.has(qual):
-			continue
-		chamaram[qual] = true
+		chamaram[planos[a].qual] = true
 		if randf() * (h.vontade(a) + h.A_TOA) < h.vontade(a):
 			h.passado = a
 			vila.tutu.comecar_ato(a, alvo)
@@ -206,6 +214,7 @@ func procurar(a: String) -> Node3D:
 			plano = casa_pra_erguer()
 	if plano.is_empty():
 		return null
+	# `qual`: o serviço, como em `desde` e `chamaram`.
 	plano.merge({acao = a, fase = "indo", resta = IR_NO_MAXIMO, tipo = "", qtd = 0, fonte = null, obra = {}, local = null})
 	planos[a] = plano
 	return plano.fonte if plano.fonte else plano.obra.modelo
@@ -232,12 +241,12 @@ func pedra_pro_armazem() -> Dictionary:
 	var vagas: int = vila.armazens.vagas("pedra")
 	if vagas <= 0:
 		return {}
-	var nos: Array = vila.lenha.pilhas.keys().filter(func(n): return vila.lenha.pilhas[n].tipo == "pedra" and sobrou(n.get_instance_id()) and solta(n) and livre(n) > 0)
-	nos.append_array(vila.rotinas.reservas.keys().filter(func(n): return sobrou(n.get_instance_id()) and pedra_leve(n) and vila.rotinas.reservas[n] <= vagas))
+	var nos: Array = vila.lenha.pilhas.keys().filter(func(n): return vila.lenha.pilhas[n].tipo == "pedra" and esquecido(n.get_instance_id()) and solta(n) and livre(n) > 0)
+	nos.append_array(vila.rotinas.reservas.keys().filter(func(n): return esquecido(n.get_instance_id()) and pedra_leve(n) and vila.rotinas.reservas[n] <= vagas))
 	var n := mais_perto(nos)
 	if n == null:
 		return {}
-	return {tipo = "pedra", fonte = n, qtd = mini(vagas, vila.rotinas.reservas[n] if n in vila.rotinas.reservas else mini(CARGA.pedra, livre(n)))}
+	return {tipo = "pedra", fonte = n, qual = n.get_instance_id(), qtd = mini(vagas, vila.rotinas.reservas[n] if n in vila.rotinas.reservas else mini(CARGA.pedra, livre(n)))}
 
 func comida_pro_celeiro() -> Dictionary:
 	var vagas := 0
@@ -245,14 +254,18 @@ func comida_pro_celeiro() -> Dictionary:
 		vagas = maxi(vagas, s.vagas())
 	if vagas <= 0:
 		return {}
-	var nos: Array = vila.lenha.pilhas.keys().filter(func(n): return vila.lenha.pilhas[n].tipo == "trigo" and sobrou(n.get_instance_id()) and solta(n) and livre(n) > 0)
+	var nos: Array = vila.lenha.pilhas.keys().filter(func(n): return vila.lenha.pilhas[n].tipo == "trigo" and esquecido(n.get_instance_id()) and solta(n) and livre(n) > 0)
+	var dos_campos := {}
 	for c in vila.campos.lista:
-		if (sem_ceifar <= 0.0 and maduro(c)) or (sobrou(c.no.get_instance_id()) and feixes_esquecidos(c)):
-			nos.append(c.no)
+		if sem_ceifar <= 0.0 and maduro(c) and not ja_chamou(chave_do_maduro(c)):
+			dos_campos[c.no] = chave_do_maduro(c)
+		elif feixes_esquecidos(c) and esquecido(c.no.get_instance_id()):
+			dos_campos[c.no] = c.no.get_instance_id()
+	nos.append_array(dos_campos.keys())
 	var n := mais_perto(nos)
 	if n == null:
 		return {}
-	return {tipo = "trigo", fonte = n, qtd = mini(vagas, mini(CARGA.trigo, livre(n) if n in vila.lenha.pilhas else tem_no_campo(vila.campos.de(n))))}
+	return {tipo = "trigo", fonte = n, qual = dos_campos.get(n, n.get_instance_id()), qtd = mini(vagas, mini(CARGA.trigo, livre(n) if n in vila.lenha.pilhas else tem_no_campo(vila.campos.de(n))))}
 
 # Na ordem de sempre: a obra da bandeira e depois a de confirmação. O que falta às da frente não vai pras de trás.
 func material_pra_obra() -> Dictionary:
@@ -264,10 +277,10 @@ func material_pra_obra() -> Dictionary:
 		var equipe := equipe_de(o)
 		for tipo in s.na_ordem(o, equipe):
 			var falta: int = s.falta(o, tipo, equipe)
-			if falta > 0 and sobrou(chave(o, tipo)) and s.pode_usar(o, tipo) and longe(o.modelo) < ALCANCE:
+			if falta > 0 and esquecido(chave(o, tipo)) and s.pode_usar(o, tipo) and longe(o.modelo) < ALCANCE:
 				var fonte := fonte_de(o, tipo, mini(mini(falta, CARGA[tipo]), vila.armazens.total(tipo, true) - devido[tipo]))
 				if not fonte.is_empty():
-					fonte.merge({tipo = tipo, obra = o})
+					fonte.merge({tipo = tipo, obra = o, qual = chave(o, tipo)})
 					return fonte
 		for tipo in devido:
 			devido[tipo] += s.falta(o, tipo, equipe)
@@ -291,12 +304,20 @@ func fonte_de(o: Dictionary, tipo: String, qtd: int) -> Dictionary:
 			melhor = {fonte = n, qtd = pega}
 	return melhor
 
+# A da bandeira do jogador na frente; das outras, a mais perto (GPTÉCO, 29 dez).
 func casa_pra_erguer() -> Dictionary:
-	var modelos: Array = vila.construcao.em_ordem().filter(pronta_pra_erguer).map(func(o): return o.modelo)
-	var n := mais_perto(modelos)
+	var c = vila.construcao
+	var prontas: Array = c.obras.filter(func(o): return pronta_pra_erguer(o) and not ja_chamou(chave(o, ERGUER)))
+	var primeira: Dictionary = c.da_vez()
+	var n: Node3D = null
+	if prontas.any(func(o): return is_same(o, primeira)):
+		n = mais_perto([primeira.modelo])
+	if n == null:
+		n = mais_perto(prontas.map(func(o): return o.modelo))
 	if n == null:
 		return {}
-	return {obra = vila.construcao.obras[vila.construcao.obras.find_custom(func(o): return o.modelo == n)]}
+	var o: Dictionary = c.obras[c.obras.find_custom(func(x): return x.modelo == n)]
+	return {obra = o, qual = chave(o, ERGUER)}
 
 # --- Fazer ----------------------------------------------------------------------------------------------
 
@@ -546,7 +567,7 @@ const POSE_DA_CEIFA := "novelo"
 func ceifar(dt: float) -> void:
 	tarefa.resta -= dt
 	var c = vila.campos.de(tarefa.fonte) if is_instance_valid(tarefa.fonte) else null
-	var falta: int = tarefa.cabe - tarefa.qtd
+	var falta: int = mini(tarefa.cabe - tarefa.qtd, pode_ceifar(c)) if c != null else 0
 	if c == null or c.estagio != vila.campos.DOURADO or falta <= 0 or tarefa.resta <= 0.0 or vila.rotinas.noite or not local_de_pe() \
 			or (tarefa.qtd > 0 and not na_pata()):
 		parar_de_ceifar()

@@ -9,7 +9,7 @@ const SABER := "tutu_construtor"
 
 func executar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["familia", "pedra", "pedra_leve", "celeiro", "feixes", "ceifa", "ceifa_com_gente", "ceifa_no_fim", "ceifa_interrompida", "ceifa_e_save", "pra_obra", "divide", "ordem", "mao", "tapa", "some", "lotado", "noite", "ergue", "chamado", "livro", "salvar", "sorteio"]:
+	for caso in ["familia", "pedra", "pedra_leve", "celeiro", "feixes", "ceifa", "ceifa_com_gente", "ceifa_no_fim", "ceifa_interrompida", "ceifa_e_save", "pra_obra", "divide", "ordem", "mao", "tapa", "some", "lotado", "noite", "ergue", "chamado", "outro_chama", "bandeira", "livro", "salvar", "sorteio"]:
 		if pedidos.is_empty() or caso in pedidos:
 			seed(31)
 			print("--- ", caso)
@@ -279,9 +279,26 @@ func ceifa_no_fim() -> void:
 	var resto: int = v.campos.comida_da_safra(c.area()) - c.ceifado
 	var m = v.rotinas.moradores[0]
 	m.campo = c
-	conferir(resto < 12 and mandar(v, "comida") and v.tutu.ajuda.tarefa.qtd == resto, "Campo com 85%% colhido e um camponês nele: ele vai buscar os %d que faltam" % resto)
-	conferir(andar(v, 120.0, func(): return not v.tutu.ajuda.ocupado()) and c.estagio == v.campos.PREPARO and v.celeiros.total() == antes + resto and trigo(v) == total and limpo(v), "Termina o campo, que já fica pronto pro preparo")
+	if resto - 3 < 3:
+		c.trabalho = v.campos.trabalho_total(c) * 0.75
+		v.campos.contar_ceifado(c, false)
+		total = trigo(v)
+		resto = v.campos.comida_da_safra(c.area()) - c.ceifado
+	conferir(resto < 15 and mandar(v, "comida") and v.tutu.ajuda.tarefa.qtd == mini(12, resto - 3), "Campo quase colhido e um camponês nele: de %d em pé, ele vai buscar todos menos três" % resto)
+	conferir(andar(v, 120.0, func(): return not v.tutu.ajuda.ocupado()) and c.estagio == v.campos.DOURADO and v.tutu.ajuda.em_pe(c) == 3 and v.celeiros.total() == antes + resto - 3 and trigo(v) == total and limpo(v), "Os três últimos ficam em pé pro camponês")
+	# O camponês chega com ele já ceifando: também para nos três.
 	parar_todos(v)
+	v.tutu.recente = 0.0
+	c.trabalho = v.campos.trabalho_total(c) * 0.75
+	v.campos.contar_ceifado(c, false)
+	total = trigo(v)
+	conferir(mandar(v, "comida") and andar(v, 60.0, func(): return v.tutu.ajuda.ceifando()), "Campo vazio: vai pro que falta")
+	m.campo = c
+	conferir(andar(v, 120.0, func(): return not v.tutu.ajuda.ocupado()) and v.tutu.ajuda.em_pe(c) == 3 and trigo(v) == total and limpo(v), "Camponês chegou no meio da ceifa: os três últimos são dele")
+	parar_todos(v)
+	antes = v.celeiros.total()
+	v.tutu.recente = 0.0
+	conferir(mandar(v, "comida") and andar(v, 120.0, func(): return not v.tutu.ajuda.ocupado()) and c.estagio == v.campos.PREPARO and v.celeiros.total() == antes + 3 and trigo(v) == total and limpo(v), "Sem ninguém, ele termina o campo, que já fica pronto pro preparo")
 	v.campos.mudar(c, v.campos.DOURADO)
 	v.tutu.recente = 0.0
 	v.tutu.ajuda.sem_ceifar = 0.0
@@ -298,7 +315,7 @@ func ceifa_no_fim() -> void:
 	conferir(mandar(v, "comida"), "Saiu")
 	v.campos.mudar(c, v.campos.PREPARO)
 	passar(v, 1.0)
-	conferir(limpo(v) and v.deus.tutu.acoes.comida.feitas == 1, "Acabaram antes dele: desiste, e não conta")
+	conferir(limpo(v) and v.deus.tutu.acoes.comida.feitas == 3, "Acabaram antes dele: desiste, e não conta")
 	await fim(v)
 
 func ceifa_interrompida() -> void:
@@ -659,6 +676,64 @@ func chamado() -> void:
 	b.entregue = b.custo.duplicate()
 	v.tutu.ajuda.vigiar(3.0)
 	conferir(not v.tutu.ajuda.chamaram.keys().any(func(q): return q[1] in b.custo), "Entregue, o chamado é esquecido")
+	await fim(v)
+
+# O mais perto já chamou e ele não quis: o outro, do mesmo tipo, chama do mesmo jeito.
+func outro_chama() -> void:
+	var v = await ilha()
+	aprender(v)
+	var h = v.deus.tutu
+	var a = v.tutu.ajuda
+	Pronta.guardar(v, 0, 0)
+	var perto := pilha(v, "pedra", 6, 12.0)
+	var outra := pilha(v, "pedra", 6, 24.0)
+	h.passado = "madeira"
+	passar(v, 23.0)
+	h.acoes.pedra.vontade = 0.0001
+	var chamou := func() -> Array: return [perto, outra].filter(func(n): return a.chamaram.has(n.get_instance_id()))
+	h.passado = ""
+	a.ouvir_o_chamado()
+	conferir(chamou.call().size() == 1 and not a.ocupado(), "A primeira pilha chama, e ele não quer")
+	a.ouvir_o_chamado()
+	conferir(chamou.call().size() == 2 and a.chamaram.size() == 2, "Na vez seguinte chama a outra")
+	conferir(v.tutu.alvo_de("pedra") != null, "No sorteio de sempre, as duas continuam valendo")
+	var antes: Dictionary = a.chamaram.duplicate()
+	a.ouvir_o_chamado()
+	conferir(a.chamaram == antes, "E ninguém chama duas vezes")
+	# Com casas e com a obra, igual.
+	h.acoes.pedra.vontade = 0.0
+	h.acoes.construir.vontade = 0.0001
+	a.chamaram = {}
+	var o := obra(v)
+	var b := obra(v, "Casa", 24)
+	h.passado = "madeira"
+	passar(v, 6.0)
+	for x in [o, b]:
+		x.entregue = x.custo.duplicate()
+	h.passado = ""
+	a.ouvir_o_chamado()
+	a.ouvir_o_chamado()
+	conferir([o, b].all(func(x): return a.chamaram.has(Ajuda.chave(x, Ajuda.ERGUER))), "Duas casas com tudo: as duas chamam")
+	await fim(v)
+
+# Duas casas com tudo: vai na da bandeira, mesmo mais longe.
+func bandeira() -> void:
+	var v = await ilha()
+	aprender(v)
+	Pronta.guardar(v, 0, 0)
+	var o := obra(v)
+	var b := obra(v, "Casa", 24)
+	passar(v, 6.0)
+	for x in [o, b]:
+		x.entregue = x.custo.duplicate()
+	var a = v.tutu.ajuda
+	var longe: Dictionary = b if a.longe(b.modelo) > a.longe(o.modelo) else o
+	var perto: Dictionary = o if is_same(longe, b) else b
+	conferir(is_same(a.casa_pra_erguer().obra, perto), "Sem bandeira, a mais perto")
+	v.construcao.priorizar(longe)
+	conferir(is_same(a.casa_pra_erguer().obra, longe), "Com a bandeira na mais longe, ela")
+	longe.entregue.madeira -= 1
+	conferir(is_same(a.casa_pra_erguer().obra, perto), "A da bandeira ainda sem tudo: a outra não espera")
 	await fim(v)
 
 func livro() -> void:
