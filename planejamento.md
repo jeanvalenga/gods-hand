@@ -359,7 +359,7 @@ Pedido do Jean ("quase não to precisando de pedreiro e lenhador"), com os núme
 - **O Tutu descansa 220 s** entre uma entrega e outra (eram 150).
 - **Quem não é mineiro busca pedra solta um por vez, a cada 90 s**, como já era na árvore. Levar pedra do armazém pra obra não tem limite.
 - **Custos de pedra:** templo 18 (eram 12), Casa de Ofícios 12 (eram 8), creche 6 (eram 4). Confortável segue em 6.
-- **Pedreira nível 2:** aprovada, pronta no ramo `pedreira-2`, esperando o desenho do GPTÉCO. 15 de Essência, 30 madeiras e 12 pedras; oito vagas e dois blocos por viagem.
+- **Pedreira nível 2** (desenho do GPTÉCO): 15 de Essência no Livro, depois da Pedreira de pé 30 madeiras, 12 pedras e 120 s de obra, com os quatro trabalhando enquanto isso. **Oito vagas e dois blocos por viagem**, 2 min por bloco como antes. Com lugar pra um bloco só no armazém, o mineiro leva um; de noite entrega o que tiver. Na hora da troca, quem está cortando sai e volta pro lugar novo, e o bloco pela metade se perde. De noite acendem os dois lampiões da entrada.
 
 ### Melhorias no Livro (28 dez)
 
@@ -480,7 +480,8 @@ O milagre da floresta fica pra depois e precisa de uma vantagem sobre a chuva.
 - **Até 4 pedreiros.** Soltar o aldeão nela dá o ofício, e ele passa a preferir aquela. Pedreiro sem pedra solta por perto ocupa vaga livre sozinho. Livre não trabalha nela.
 - **Pedra sem fim, bem devagar:** 2 min por bloco (na pedra solta são 2 s), levado de um em um pro armazém. **Com 4 pedreiros, uns 20 por dia**, uns 5 cada (Jean, 26 dez: 70 era demais, um armazém guarda 50). Os mesmos 4 nas pedras soltas tiram de 125 a 160: a solta continua valendo muito mais enquanto houver.
 - **Preço bem mais alto no Livro só no balanceamento geral**, quando houver mais ilhas e missões dando Essência (Jean, 28 dez). Sem trava por pedra restante.
-- **Só pro futuro, sem aprovação ainda** (GPTÉCO, 28 dez): melhorias da pedreira, e barulho e poeira baixando a felicidade de quem mora perto, e a quantidade de blocos empilhados variando com a atividade dos pedreiros.
+- **Melhoria:** [Pedreira nível 2](#lenha-replantio-e-pedra-28-dez) (28 dez).
+- **Só pro futuro, sem aprovação ainda** (GPTÉCO, 28 dez): barulho e poeira baixando a felicidade de quem mora perto, e a quantidade de blocos empilhados variando com a atividade dos pedreiros.
 - Para de noite. Com o armazém cheio, os pedreiros também param, sem largar pilha, e ajudam como os livres. O recurso é um dado de cada pedreira (hoje só pedra): **quando os minérios entrarem (4.8 a 4.10), ela pode mudar** (Jean, 26 dez).
 
 ### Praça nova e começo do zero (26 dez)

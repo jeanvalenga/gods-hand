@@ -41,6 +41,15 @@ Aprovada pelo Jean em 23 dez, vale pra Claude e GPT. Todo modelo novo (ou refeit
 
 **Revisão do GPTÉCO em dia até a 46aee56** (28 dez, sem 🔴; os 🟡 abertos em [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento)). **`smoothstep` em sombreador: sempre do menor pro maior; pra cair, `1.0 - smoothstep(menor, maior, x)`** (invertido não tem resultado definido entre placas).
 
+**Lenha, replantio, pedra e Pedreira nível 2 (28 dez, pelo Claude, sem revisão separada, save na mesma versão; na main com o ok do Jean; falta o GPTÉCO revisar e o Jean jogar)** · [Regras](planejamento.md#lenha-replantio-e-pedra-28-dez), [números](historico.md#lenha-replantio-e-pedreira-nível-2-28-dez) e [simulação](ideias/31-lenha-e-pedra.md).
+
+- **Lenha:** `godot/lareira.gd` (`v.lareira`). Uma volta por dia, no começo do entardecer (`paga` guarda o dia); quem quer saber de uma casa pergunta `lareira.fria(predio)`. **O que conta como guardado é só o saldo dos armazéns**, menos o reservado, menos o maior entre `RESERVA` e o que a bandeira segura. `sono.piso` é onde o frio pesa; a janela, `ceu.atualizar_janelas`. **Suíte que mede madeira ou sono por mais de um dia e quebrar com isso desliga `Lareira.ligada`.**
+- **Replantio:** `mata.replantar`, chamada só por `rotinas` no estado `plantar` (não vai no save: a muda já nasceu e ele volta a entregar). `mata.pra_cortar` nunca devolve muda.
+- **Pedra solta por quem não é mineiro:** `proxima_pedra_rara`, irmã de `proximo_corte_raro`.
+- **Pedreira por nível:** vagas, blocos e desenho saem de `pedreiras.vagas(n)`, `blocos(n)` e `pedreira_modelo.nivel(n)` (posto, pra onde olha, caminho, sólidos e grua de cada desenho); nunca de `VAGAS` direto. Quantos blocos a viagem traz é `m.blocos`. Outra pedreira = outra linha em `NIVEIS` e em `construcao.MELHORIAS`.
+- `trazer.py` aceita arte já separada em nós. A telha da Pedreira 2 é a única cor mexida.
+- Suítes `lareira_test` e `pedreira_2_test` (aceitam nomes de casos); LEN-01 a 09 e PED2-01 a 10 na [bateria](testes/bateria-jogando.md).
+
 **Cópia melhorada, carregadores e barranco (28 dez, pelo Claude, com o save revisado à parte; na main com o ok do Jean; falta o GPTÉCO revisar e o Jean jogar)** · [Regras](planejamento.md#cópia-melhorada-carregadores-e-barranco-28-dez) e [números](historico.md#cópia-melhorada-carregadores-e-barranco-28-dez).
 
 - **Cópia:** `construcao.nivel_na_mao` (só `copiar_o_que` põe) e `preco_na_mao()`; quem quer o preço do que está na mão usa essa, não `preco_base`. A obra que nasce melhorada tem **`obra.nivel`** e continua no histórico, sem `reforma`; o preço dela é `preco_direto(nivel)`, e o martelo olha isso. O modelo é vestido **depois** de entrar na árvore (`visual.gd` põe o inicial no `_ready`). Save na mesma versão: `nivel` + `direto`, opcionais.
