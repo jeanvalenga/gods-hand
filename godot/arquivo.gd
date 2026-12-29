@@ -95,10 +95,18 @@ static func capturar(v) -> Dictionary:
 			d.campo = v.campos.dados(v.campos.de(o.modelo))
 		if o.modelo.has_meta("nivel"):
 			d.nivel = o.modelo.get_meta("nivel")
+		# Nasceu melhorado, pronto ou ainda em obra: o preço e o trabalho dele são outros.
+		if o.has("nivel"):
+			d.nivel = o.nivel
+			d.direto = true
 		# A reforma vai junto do prédio: ela não tem lugar próprio no histórico.
 		var reforma: Dictionary = v.construcao.reforma_de(o.modelo)
 		if not reforma.is_empty():
 			d.reforma = {nivel=reforma.reforma, feito=reforma.feito, entregue=reforma.entregue.duplicate()}
+		# A fila das obras: a reforma pode ser mais nova ou mais velha que o prédio de baixo.
+		var vez: int = v.construcao.obras.find_custom(func(x): return x.modelo == o.modelo)
+		if vez >= 0:
+			d.vez = vez
 		if o.has("base"):
 			d.base = o.base.duplicate()
 		cidade.obras.append(d)
@@ -258,6 +266,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 			v.celeiros.restaurar(v.construcao.historico.back().modelo,o.celeiro)
 		if o.has("campo"):
 			v.campos.restaurar(v.campos.de(v.construcao.historico.back().modelo),o.campo)
+	v.construcao.ordenar_obras(cidade.obras)
 	var pilhas := []
 	for item in cidade.pilhas:
 		var n = v.lenha.criar(item.corpo.pose.origin,item.quantidade,item.patio,item.tipo,item.get("kit",false),item.get("fruta",false))
@@ -521,7 +530,7 @@ static func ler(caminho: String) -> Dictionary:
 						return {}
 			if not preload("res://construcao.gd").nivel_valido(obra):
 				return {}
-			if obra.has("alinhou") and not obra.alinhou is int:
+			if (obra.has("alinhou") and not obra.alinhou is int) or (obra.has("vez") and not obra.vez is int):
 				return {}
 			if obra.has("armazem"):
 				if obra.tipo != "Armazém" or obra.feito < obra.total:

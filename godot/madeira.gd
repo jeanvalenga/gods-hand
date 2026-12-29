@@ -354,6 +354,8 @@ func contornar(m, p: Vector2) -> void:
 			var id := Vector2i(x,y)
 			if id in bloqueios or v.rotinas.mapa.is_point_solid(id):
 				local.set_point_solid(id)
+			elif v.rotinas.barranco(id):
+				local.set_point_weight_scale(id, v.rotinas.CUSTO_BARRANCO)
 	var k := 0
 	var destino := frente
 	while k < m.caminho.size():

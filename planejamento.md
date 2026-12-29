@@ -169,7 +169,7 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 |---|---|
 | Ordem | 4A ofícios, marco, auras e painel → 4B idade, sexo e casa → 4C reprodutor e famílias → 4D fome e avisos → 4E sono → 4F velhice, refugiados e fechamento |
 | Ofícios | Agricultor, lenhador, construtor, reprodutor (só a partir da 4C) e livre; **pedreiro desde 26 dez** ([regras](#pedreiro-e-ofícios-automáticos-26-dez)). Soltar no campo, numa árvore (uma basta), na obra ou numa pedra define, e soltar em outro trabalho troca, sem aviso, custo nem espera. Ninguém volta a livre. Prévia antes de soltar. Arremessar nunca muda ofício (Jean, 23 dez à noite) |
-| Livre | Carrega material, busca pedra **só quando falta pedreiro (26 dez)**, junta pilhas e desobstrui rua. Ajuda em obra **sem construtor**, um por obra, a 40%. Corta árvore raramente e não planta. Até 4 de trigo maduro por crise de comida. Profissional ocioso ajuda como livre, menos o reprodutor |
+| Livre | Carrega material, busca pedra **só quando falta pedreiro (26 dez)**, junta pilhas e desobstrui rua. Ajuda em obra **sem construtor**, um por obra, a 40%. Corta árvore raramente e não planta. Até 4 de trigo maduro por crise de comida. Profissional ocioso ajuda como livre, menos o reprodutor; agricultor e mineiro só carregam, sem erguer (28 dez) |
 | Reprodutor | Ofício exclusivo: sem ele, nenhuma gravidez nova. Vale pra homem e mulher, e basta um no casal. Não trabalha; cuida dos filhos, passeia e socializa. Trocar o ofício não interrompe gravidez. Troca o "filho espontâneo" e o "coração que incentiva" de 18 dez; o coração na casa vira só indicador |
 | Casal | Soltar um adulto sobre outro, com a mão parada, dá o ofício ao que estava na mão, **seja qual for o sexo do alvo** (Jean, 23 dez à noite). Se o alvo for adulto, solteiro e compatível, forma casal e mantém o ofício dele; senão o reprodutor procura outro par sozinho |
 | Começo da campanha | 16 adultos, 8 homens e 8 mulheres, **dois reprodutores**. São de propósito insuficientes pra vitória: administrar o crescimento é parte do jogo |
@@ -336,6 +336,15 @@ Pedido do Jean: construtor não fica parado na frente de uma casa sem material. 
 - **Espera curta:** só fica na obra se a próxima carga está a uns 10 m.
 - **Sem construtor na vila**, um livre ergue sozinho, a 40%, quando não há mais o que buscar.
 - **Prioridade igual:** o material vai primeiro pra obra mais antiga, então pouca madeira termina uma casa em vez de deixar três pela metade.
+
+### Cópia melhorada, carregadores e barranco (28 dez)
+
+Pedidos do Jean jogando com 135 e 212 moradores, aprovados por ele no mesmo dia.
+
+- **Copiar um prédio melhorado traz ele melhorado.** Nasce pronto numa obra só e custa uns 20% a mais que construir o inicial e reformar: casa popular 17 madeiras (reformando, 14), confortável 17 e 7 pedras (14 e 6), armazém nível 2 36 e 14 (30 e 12). O trabalho é a soma dos dois. Ninguém mora até acabar. Copiar um prédio em obra ou em reforma leva o que ele vai ser. Só vale pro que o deus já aprendeu no Livro; o menu Construir segue com o inicial. Demolir pronto devolve metade do que ele custou.
+- **Agricultor e mineiro à toa carregam material pras obras e não erguem.** Vão além da equipe de construtores, até três por obra. Na estrada, deixam o material no trecho. O agricultor larga quando um campo pede gente: quem só ia buscar volta na hora, quem já leva entrega antes. O mineiro só carrega sem vaga na Pedreira e sem pedra solta. Ofício novo pode entrar na mesma regra.
+- **Pouco material enche uma obra de cada vez**, na ordem em que o jogador mandou, e essa ordem vai no save. Obra sem ninguém nela não segura o material das outras.
+- **Ninguém escala barranco.** De 40° pra cima, onde a grama vira rocha, o aldeão dá a volta. De 20° a 40° passa, mas prefere o plano. Rua sempre passa. Quem está num pedaço todo cercado ainda desce, e árvore ou pedra na encosta só é buscada quando não há outra.
 
 ### Melhorias no Livro (28 dez)
 

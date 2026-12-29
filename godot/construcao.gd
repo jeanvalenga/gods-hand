@@ -136,6 +136,8 @@ var direcao_atual := Vector2.ZERO
 var direcao_inicial := Vector2.ZERO
 var normal_inicial := Vector2.ZERO
 var estrada_copiada := false
+# A melhoria com que o prédio na mão já nasce (chave de MELHORIAS), ou "": só a cópia de um prédio melhorado põe.
+var nivel_na_mao := ""
 # O ponto da praça em que a mão clicou pra puxar a estrada, ou nulo. O começo corre pela beira até a mão sair da praça.
 var puxada = null
 var ruim := MeshInstance3D.new()
@@ -267,6 +269,16 @@ func preco_base(nome: String) -> Vector2i:
 func nome_na_mao() -> String:
 	return PISOS[piso].nome if tipo == "Estrada" else tipo
 
+# Quanto custa por unidade o que está na mão: o prédio inteiro ou um trecho de estrada.
+func preco_na_mao() -> Vector2i:
+	return preco_base(nome_na_mao()) if nivel_na_mao == "" else preco_direto(nivel_na_mao)
+
+# Erguer já melhorado sai um pouco mais caro que construir o prédio e reformar depois (Jean, 28 dez).
+const ACRESCIMO_DIRETO := 1.2
+func preco_direto(nivel: String) -> Vector2i:
+	var m: Dictionary = MELHORIAS[nivel]
+	return Vector2i((Vector2(fichas[m.tipo].custo + m.custo) * ACRESCIMO_DIRETO).round())
+
 func sabe_ladrilho() -> bool:
 	return vila.essencia.sabe("ladrilho")
 
@@ -291,6 +303,14 @@ func conforto_de(predio: Node3D) -> float:
 	var nivel: String = predio.get_meta("nivel", "")
 	return MELHORIAS[nivel].get("conforto", 0.0) if nivel != "" else 0.0
 
+# Só o desenho do nível.
+func vestir(predio: Node3D, qual: String, nivel: String) -> void:
+	var modelos := preload("res://construcoes_modelo.gd")
+	if qual == vila.armazens.TIPO:
+		modelos.vestir_armazem(predio, nivel)
+	else:
+		modelos.vestir_casa(predio, nivel)
+
 # Única porta de entrada do nível de um prédio: no fim da reforma e ao abrir o save.
 func por_nivel(predio: Node3D, nivel: String) -> void:
 	predio.set_meta("nivel", nivel)
@@ -304,6 +324,9 @@ func por_nivel(predio: Node3D, nivel: String) -> void:
 func nome_do_predio(predio: Node3D) -> String:
 	return nome_da_melhoria(predio.get_meta("nivel")) if predio.get_meta("nivel", "") != "" else tr(prontos[predio])
 
+func nome_da_obra(obra: Dictionary) -> String:
+	return nome_da_melhoria(obra.nivel) if obra.has("nivel") else tr(obra.tipo)
+
 func nome_da_melhoria(nivel: String) -> String:
 	return tr("MELHORIA_NOME_%s" % nivel.to_upper())
 
@@ -311,12 +334,22 @@ func pode_reformar(predio: Node3D) -> bool:
 	return prontos.has(predio) and not predio.has_meta("nivel") and MELHORIAS.values().any(func(m): return m.tipo == prontos[predio]) \
 		and not obras.any(func(o): return o.modelo == predio)
 
+# O que a cópia deste prédio leva: o nível dele ou o que a obra vai dar no fim, se o deus já sabe (o Livro é do deus, e não
+# da ilha). "" = a versão inicial.
+func nivel_a_copiar(predio: Node3D, obra: Dictionary) -> String:
+	var nivel: String = obra.get("nivel", "")
+	if predio != null:
+		nivel = reforma_de(predio).get("reforma", predio.get_meta("nivel", ""))
+	return nivel if nivel == "" or aprendida(nivel) else ""
+
+func aprendida(nivel: String) -> bool:
+	return not vila.essencia.CONHECIMENTOS.has(nivel) or vila.essencia.sabe(nivel)
+
 # As melhorias que o jogador já pode escolher pra este prédio.
 func melhorias_de(predio: Node3D) -> Array:
 	if not pode_reformar(predio):
 		return []
-	var e = vila.essencia
-	return MELHORIAS.keys().filter(func(nivel): return MELHORIAS[nivel].tipo == prontos[predio] and (not e.CONHECIMENTOS.has(nivel) or e.sabe(nivel)))
+	return MELHORIAS.keys().filter(func(nivel): return MELHORIAS[nivel].tipo == prontos[predio] and aprendida(nivel))
 
 # Uma obra à parte, fora do histórico: o prédio continua pronto enquanto os construtores trabalham nele.
 func reformar(predio: Node3D, nivel: String) -> void:
@@ -342,11 +375,14 @@ func reforma_de(predio: Node3D) -> Dictionary:
 			return o
 	return {}
 
-# O nível pronto e a reforma pela metade que o save guarda no prédio: só um dos dois, e só com ele pronto.
+# O nível pronto e a reforma pela metade que o save guarda no prédio: só um dos dois, e só com ele pronto. O que nasce
+# melhorado (`direto`) tem o nível desde a fundação.
 static func nivel_valido(d: Dictionary) -> bool:
+	if d.has("direto") and not (d.direto is bool and d.direto and d.has("nivel")):
+		return false
 	if not d.has("nivel") and not d.has("reforma"):
 		return true
-	if d.feito < d.total or (d.has("nivel") and d.has("reforma")):
+	if (d.feito < d.total and not d.has("direto")) or (d.has("nivel") and d.has("reforma")):
 		return false
 	if d.has("nivel"):
 		return MELHORIAS.has(d.nivel) and MELHORIAS[d.nivel].tipo == d.tipo
@@ -503,9 +539,10 @@ func cancelar() -> void:
 	base_pendente = []
 	motivo_predio = ""
 	anel_feito_em = null
+	nivel_na_mao = ""
 	aviso.text = ""
 
-func selecionar(nome: String) -> void:
+func selecionar(nome: String, nivel := "") -> void:
 	vila.milagres.cancelar()
 	cancelar()
 	if catalogo:
@@ -526,6 +563,10 @@ func selecionar(nome: String) -> void:
 		if molde.has_node("Lote"):
 			molde.get_node("Lote").disabled = true
 	vila.add_child(molde)
+	# Já na árvore: é ao entrar nela que a cena da casa ganha o desenho inicial (visual.gd).
+	nivel_na_mao = nivel
+	if nivel != "":
+		vestir(molde, nome, nivel)
 	for parte in molde.find_children("*","MeshInstance3D",true,false):
 		parte.material_override = tinta
 		parte.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -887,12 +928,12 @@ func copiar_o_que(achado: Array, q: Vector2) -> bool:
 	if (alvo and ficha_de(alvo).unico) or (not obra.is_empty() and fichas[obra.tipo].unico):
 		return false
 	if alvo:
-		selecionar(prontos[alvo])
+		selecionar(prontos[alvo], nivel_a_copiar(alvo, {}))
 		angulo = alvo.rotation.y
 	elif not obra.is_empty():
 		# Item 15 (Jean 21 dez): clicar numa obra com a mão vazia copia o tipo e a rotação dela.
 		# A cópia começa do zero, sem herdar material.
-		selecionar(obra.tipo)
+		selecionar(obra.tipo, nivel_a_copiar(null, obra))
 		angulo = obra.modelo.rotation.y
 	else:
 		var saida = achado[2]
@@ -2598,7 +2639,8 @@ func atualizar(p: Variant) -> void:
 	limpar.clear()
 	motivo_predio = ""
 	corte_pendente = {}
-	custo = preco_base(nome_na_mao())
+	custo = preco_na_mao()
+	var na_mao := tr(nome_na_mao()) if nivel_na_mao == "" else nome_da_melhoria(nivel_na_mao)
 	var ok := validar_estrada(p) if tipo == "Estrada" else validar_predio(p)
 	var armazens = vila.armazens
 	# A prévia da estrada informa o material para o primeiro trecho.
@@ -2635,7 +2677,7 @@ func atualizar(p: Variant) -> void:
 		dica = tamanho + "   •   " + (tr("CLIQUE_CONSTRUIR") if valido else dica)
 		if trava != "":
 			dica = tamanho + "   •   " + trava + ("   •   " + tr("CLIQUE_CONSTRUIR") if valido else "")
-	aviso.text = tr(nome_na_mao()) + "   •   " + dica + "   •   " + tr("ESC_CANCELA")
+	aviso.text = na_mao + "   •   " + dica + "   •   " + tr("ESC_CANCELA")
 
 func confirmar() -> void:
 	vila.toque.assentar()
@@ -2699,10 +2741,14 @@ func instalar() -> void:
 		for k in obra.trechos:
 			pintar_trecho(obra, k)
 	else:
-		var preco := preco_base(tipo)
+		var preco := preco_na_mao()
 		obra.custo = {madeira=preco.x,pedra=preco.y}
 		obra.entregue = {madeira=0,pedra=0}
 		obra.total = fichas[tipo].trabalho
+		# Uma obra só, com o trabalho das duas. O nível entra quando ela termina (conferir).
+		if nivel_na_mao != "":
+			obra.nivel = nivel_na_mao
+			obra.total += MELHORIAS[nivel_na_mao].trabalho
 		# Item 13: o chão é aplainado ao pôr a fundação (no save, refeito pela lista do relevo).
 		if not corte_pendente.is_empty():
 			vila.relevo.assentar(corte_pendente, tipo != vila.campos.TIPO)
@@ -2741,6 +2787,13 @@ func instalar() -> void:
 	cancelar()
 	if seguir != "":
 		selecionar(seguir)
+
+# Aberto o save, as obras voltam à ordem em que o jogador as confirmou (`salvas` segue o histórico).
+func ordenar_obras(salvas: Array) -> void:
+	var vez := {}
+	for i in mini(salvas.size(), historico.size()):
+		vez[historico[i].modelo] = salvas[i].get("vez", salvas.size() + i)
+	obras.sort_custom(func(a, b): return vez.get(a.modelo, 0) < vez.get(b.modelo, 0))
 
 # Junta passos quase retos do traçado em trechos maiores (tolerância de 15 cm).
 static func simplificar(pontos: PackedVector2Array) -> Array:
@@ -2964,9 +3017,14 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 			obra.canteiro.queue_free()
 			if n.has_node("Lote"):
 				n.get_node("Lote").disabled = false
+			# Antes de entrar nos prontos: camas, conforto e marcos do Livro já olham o nível.
+			if obra.has("nivel"):
+				n.set_meta("nivel", obra.nivel)
 			prontos[n] = obra.tipo
 			if obra.tipo == "Armazém":
 				vila.armazens.registrar(n)
+				if obra.has("nivel"):
+					vila.armazens.por_nivel(n, obra.nivel)
 			elif obra.tipo == "Celeiro":
 				vila.celeiros.registrar(n)
 			elif obra.tipo == vila.recanto.TIPO:
@@ -3108,7 +3166,7 @@ func redesenhar_estrada(o: Dictionary) -> void:
 	cancelar()
 
 func restaurar(d: Dictionary) -> void:
-	selecionar(PISOS[d.piso].nome if d.tipo == "Estrada" else d.tipo)
+	selecionar(PISOS[d.piso].nome if d.tipo == "Estrada" else d.tipo, d.nivel if d.has("direto") else "")
 	molde.transform = d.transform
 	lote = d.lote
 	# Item 13: o chão já voltou aplainado (arquivo.restaurar); só a base de pedra é refeita.
@@ -3136,7 +3194,7 @@ func restaurar(d: Dictionary) -> void:
 	else:
 		obra.entregue = d.entregue.duplicate()
 		trabalhar(obra, d.feito, true)
-		if d.has("nivel"):
+		if d.has("nivel") and not d.has("direto"):
 			por_nivel(obra.modelo, d.nivel)
 		elif d.has("reforma"):
 			reformar(obra.modelo, d.reforma.nivel)

@@ -194,7 +194,7 @@ func nome(a: Dictionary) -> String:
 	if a.has("trecho"):
 		return tr("TRECHO_DE_ESTRADA") if a.get("so_pedaco", false) else tr("PARTE_DA_RUA")
 	if a.has("obra") and a.obra in c.obras:
-		return tr("OBRA_DE") % tr(a.obra.tipo)
+		return tr("OBRA_DE") % c.nome_da_obra(a.obra)
 	return tr(c.prontos[a.predio])
 
 # Destaque vermelho: o modelo inteiro do prédio ou da obra, ou a faixa do trecho.
@@ -423,7 +423,9 @@ func recuperavel(a: Dictionary) -> Dictionary:
 			volta[tipo] = Canteiro.restante(o, tipo) + floori(Canteiro.consumido(o, tipo) * VOLTA_OBRA)
 		return volta
 	var custo: Vector2i = c.fichas[c.prontos[a.predio]].custo
-	if a.predio.has_meta("nivel"):
+	if a.obra.has("nivel"):
+		custo = c.preco_direto(a.obra.nivel)
+	elif a.predio.has_meta("nivel"):
 		custo += c.MELHORIAS[a.predio.get_meta("nivel")].custo
 	volta.madeira = floori(custo.x * VOLTA_PRONTO)
 	volta.pedra = floori(custo.y * VOLTA_PRONTO)

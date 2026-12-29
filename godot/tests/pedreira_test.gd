@@ -214,7 +214,7 @@ func testar_sem_fim() -> void:
 	conferir(Pronta.estoque(v).pedra == 50, "Enche até a última vaga (%d)" % Pronta.estoque(v).pedra)
 	conferir(v.pedreiras.equipe(o.modelo).is_empty(), "Armazém cheio: ninguém quebra à toa")
 	conferir(v.lenha.pilhas.is_empty() and v.rotinas.moradores.slice(0, 4).all(func(m): return m.carga == 0), "Nem larga pilha no chão")
-	# Cheio, o pedreiro ajuda como livre: uma obra que só falta trabalho ganha ajudante.
+	# Cheio, o pedreiro leva o material das obras, sem erguer (28 dez).
 	var casa := {}
 	v.construcao.selecionar("Casa")
 	for i in 24 * 12:
@@ -224,16 +224,17 @@ func testar_sem_fim() -> void:
 			if v.construcao.local_livre:
 				v.construcao.confirmar()
 				casa = v.construcao.obras.back()
-				casa.entregue = casa.custo.duplicate()
 	v.construcao.cancelar()
+	Pronta.estoque(v).madeira = 40
 	for m in v.rotinas.moradores.slice(4):
 		v.oficios.dar(m, Oficios.AGRICULTOR)
 	parados(v)
 	for m in v.rotinas.moradores.slice(4):
 		m.disponivel_em = INF
-	conferir(not casa.is_empty() and andar(v, 60.0, func(): return v.rotinas.moradores.slice(0, 4).any(func(m): return m.estado == "construir")), "E ajuda na obra como um livre")
+	conferir(not casa.is_empty() and andar(v, 60.0, func(): return casa.entregue == casa.custo) and casa.feito == 0.0, "E leva o material da obra, sem erguer")
 	for m in v.rotinas.moradores.slice(4):
 		m.disponivel_em = 0.0
+	v.ciclo.hora = 500.0
 	v.construcao.trabalhar(casa, casa.total)
 	Pronta.estoque(v).pedra = 0
 	parados(v)

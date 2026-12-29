@@ -41,6 +41,14 @@ Aprovada pelo Jean em 23 dez, vale pra Claude e GPT. Todo modelo novo (ou refeit
 
 **Revisão do GPTÉCO em dia até a 46aee56** (28 dez, sem 🔴; os 🟡 abertos em [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento)). **`smoothstep` em sombreador: sempre do menor pro maior; pra cair, `1.0 - smoothstep(menor, maior, x)`** (invertido não tem resultado definido entre placas).
 
+**Cópia melhorada, carregadores e barranco (28 dez, pelo Claude, com o save revisado à parte; na main com o ok do Jean; falta o GPTÉCO revisar e o Jean jogar)** · [Regras](planejamento.md#cópia-melhorada-carregadores-e-barranco-28-dez) e [números](historico.md#cópia-melhorada-carregadores-e-barranco-28-dez).
+
+- **Cópia:** `construcao.nivel_na_mao` (só `copiar_o_que` põe) e `preco_na_mao()`; quem quer o preço do que está na mão usa essa, não `preco_base`. A obra que nasce melhorada tem **`obra.nivel`** e continua no histórico, sem `reforma`; o preço dela é `preco_direto(nivel)`, e o martelo olha isso. O modelo é vestido **depois** de entrar na árvore (`visual.gd` põe o inicial no `_ready`). Save na mesma versão: `nivel` + `direto`, opcionais.
+- **Carregadores:** quem está em `Oficios.SO_CARREGAM` só leva (`rotinas.so_carrega`), além da equipe de construtores. Ofício novo com a mesma regra entra nessa lista. Na estrada, `trecho_pra_levar`. O campo chama de volta por `devolver_ao_campo`, com a conta em `campos.faltam`/`pedindo`.
+- **Fila:** em `convocar_obras`, `devido` guarda o que as obras mais antigas ainda esperam; a mais nova só leva o que sobra. A ordem das obras vai no save em `vez`.
+- **Barranco:** célula de 40° ou mais (`rotinas.BARRANCO`, onde o desenho vira rocha) **não é sólida, custa 100**: quem não tem outro caminho ainda passa. Quem escolhe lugar pra alguém parar pergunta `rotinas.barranco(id)`; `perto` já evita. O custo do chão fora da rua é `custo_do_chao(id)`, nunca `CUSTO_GRAMA` direto. O chão que muda passa por `chao.reconstruir`, que chama `rotinas.chao_mudou`. O Tutu não segue isso.
+- Suítes `copia_melhorada_test`, `carregadores_test` e `barranco_test` (aceitam nomes de casos); na [bateria](testes/bateria-jogando.md), OBR-34 a 36, OFI-26 e 27, ALD-23.
+
 **Consertos da partida de teste (28 dez, pelo Claude, sem revisão separada, save igual; na main com o ok do Jean; falta o GPTÉCO revisar e o Jean jogar)** · Relatos e pedidos do Jean jogando. [Causas e números](historico.md#consertos-da-partida-de-teste-28-dez).
 
 - **Lote:** `vila.fixos` continua com a caixa reta no mundo, mas **quem decide se encosta pergunta a forma de verdade**, girada ou redonda (`Ficha.redondo`, o templo): `construcao.no_lote(fixo, p, margem)` e `lote_encosta`. A grade de gente fecha só essa forma (`rotinas.fecha(lote, p, forma)`); o que sobra da caixa é quintal, aberto e caro (`CUSTO_QUINTAL`). A grade do Tutu segue nas caixas.
@@ -310,6 +318,9 @@ godot --headless --path godot --script res://tests/mata_test.gd
 godot --headless --path godot --script res://tests/armazens_test.gd
 godot --headless --path godot --script res://tests/suprimentos_test.gd
 godot --headless --path godot --script res://tests/construtores_test.gd
+godot --headless --path godot --script res://tests/carregadores_test.gd
+godot --headless --path godot --script res://tests/barranco_test.gd
+godot --headless --fixed-fps 60 --path godot --script res://tests/copia_melhorada_test.gd
 godot --headless --path godot --script res://tests/oficios_test.gd
 godot --headless --path godot --script res://tests/essencia_test.gd
 godot --headless --path godot --script res://tests/pedreira_test.gd
