@@ -720,11 +720,15 @@ func origem_do_arrasto(q: Vector2) -> Variant:
 # Estradas 2 (Jean 20 dez): a estrada nova sai de qualquer ponto de uma estrada, pronta ou em obra.
 # Perto de uma ponta, vale a ponta (com a direção da rua); no meio, o ponto do eixo embaixo do cursor,
 # e a estrada nova sai de través (normal), curvando aos poucos.
+# A ponta que já encosta em outra rua é o miolo de uma emenda: com a mão em cima de uma rua ela só vale de bem perto,
+# senão o começo saltava até 3 m pra trás da mão (print do Jean, 29 dez). Na boca da praça ela segue valendo.
+const PERTO_DA_EMENDA := 1.0
 func saida_perto(q: Vector2) -> Variant:
 	var ponta = ponta_perto(q)
 	if ponta != null:
 		ponta.normal = Vector2.ZERO
-		return ponta
+		if ponta.direcao != Vector2.ZERO or q.distance_to(ponta.ponto) <= PERTO_DA_EMENDA or na_praca(q, -PUXA_DE_FORA):
+			return ponta
 	var melhor = null
 	var menor := INF
 	for via in setores_vias.get(Vector2i((q / SETOR_VIA).floor()), []):
@@ -733,7 +737,7 @@ func saida_perto(q: Vector2) -> Variant:
 		if d <= via.raio + 0.6 and d < menor:
 			menor = d
 			melhor = {ponto=eixo, direcao=Vector2.ZERO, normal=via.a.direction_to(via.b).orthogonal(), via=via}
-	return melhor
+	return melhor if melhor != null else ponta
 
 # R15: ponta de rua mais perto do cursor, pronta ou ainda em obra (a estrada recém-projetada já pode
 # ser continuada), com folga de TOLERANCIA_PONTA. Devolve o ponto e a direção que sai da ponta.
@@ -863,12 +867,13 @@ func sob_o_clique(p: Vector3) -> Array:
 # A beira da praça e as ruas, prontas ou em obra, acendem onde dá pra puxar estrada: com a mão vazia, só onde o clique
 # puxaria mesmo; com a estrada na mão, onde o começo vai encaixar.
 var beira_acesa := 0.0
-# O mesmo nas ruas (Jean, 28 dez): a faixa que está acesa, o ponto dela e o material que vai por cima.
-var rua_acesa: MeshInstance3D
-var via_acesa = null
+# O mesmo nas ruas (Jean, 28 dez): as que passam no alcance do brilho, o ponto dele e o material que vai por cima das de
+# terra. `vias_acesas` guarda cada pedaço no alcance com a rua dele ({} se não achou).
+const ALCANCE_DO_BRILHO := 5.0
+var ruas_acesas: Array[Dictionary] = []
+var vias_acesas := []
 var rua_forca := 0.0
 var rua_puxada := Vector2.ZERO
-var rua_de_terra := false
 var brilho_da_rua := ShaderMaterial.new()
 
 func acender_beira(chao: Variant, mao_vazia: bool, dt: float) -> void:
@@ -902,29 +907,36 @@ func acender_beira(chao: Variant, mao_vazia: bool, dt: float) -> void:
 		piso_da_praca.set_shader_parameter("puxar", praca.plano(ali))
 
 func acender_rua(ali: Variant, dt: float) -> void:
-	if not is_instance_valid(rua_acesa):
-		rua_acesa = null
 	if ali == null and rua_forca == 0.0:
 		return
 	rua_forca = move_toward(rua_forca, 0.0 if ali == null else 1.0, dt / 0.15)
 	if ali != null:
 		rua_puxada = ali
-		var nova := faixa_no_ponto(ali)
-		if nova != rua_acesa:
-			cobrir_rua(null)
-			rua_acesa = nova
-		# Só a terra precisa da camada por cima; o ladrilho acende no próprio sombreador.
-		cobrir_rua(luz_da_terra() if rua_de_terra else null)
-	elif rua_forca <= 0.0:
-		cobrir_rua(null)
-		rua_acesa = null
-		via_acesa = null
+	var antes := ruas_acesas
+	ruas_acesas = ruas_no_brilho() if rua_forca > 0.0 else ([] as Array[Dictionary])
+	if rua_forca <= 0.0:
+		vias_acesas = []
+	for o in antes:
+		if not ruas_acesas.any(func(x): return is_same(x, o)):
+			iluminar_rua(o, false)
+	for o in ruas_acesas:
+		iluminar_rua(o, true)
 	RenderingServer.global_shader_parameter_set("rua_puxada", Vector3(rua_puxada.x, rua_puxada.y, rua_forca))
 
-func cobrir_rua(com: ShaderMaterial) -> void:
-	if rua_acesa == null or (rua_acesa.material_overlay != null and rua_acesa.material_overlay != brilho_da_rua):
+# Só a terra precisa da camada por cima; o ladrilho acende no próprio sombreador. Numa troca de piso a malha tem os dois:
+# a camada vai só nos trechos ainda de terra, senão o ladrilho somaria duas vezes.
+func iluminar_rua(o: Dictionary, acesa: bool) -> void:
+	if not is_instance_valid(o.modelo):
 		return
-	rua_acesa.material_overlay = com
+	var faixa: MeshInstance3D = o.modelo.get_child(0)
+	var camada: Material = luz_da_terra() if acesa and o.piso == "terra" else null
+	if faixa.material_overlay != camada and (faixa.material_overlay == null or faixa.material_overlay == brilho_da_rua):
+		faixa.material_overlay = camada
+	if o.get("sobre_terra", false):
+		for m: Material in o.pisos:
+			var no_trecho: Material = luz_da_terra() if acesa and m.get_meta("piso") == "terra" else null
+			if m.next_pass != no_trecho:
+				m.next_pass = no_trecho
 
 func luz_da_terra() -> ShaderMaterial:
 	if brilho_da_rua.shader == null:
@@ -933,28 +945,33 @@ func luz_da_terra() -> ShaderMaterial:
 		brilho_da_rua.set_shader_parameter("escala", Vector2.ONE * terra_batida().uv1_scale.x)
 	return brilho_da_rua
 
-# A faixa desenhada da rua que passa ali. A procura pelo histórico só roda quando a mão troca de pedaço.
-func faixa_no_ponto(q: Vector2) -> MeshInstance3D:
-	var melhor = null
-	var menor := INF
-	for via in setores_vias.get(Vector2i((q / SETOR_VIA).floor()), []):
-		var d := q.distance_to(Geometry2D.get_closest_point_to_segment(q, via.a, via.b))
-		if d < menor:
-			menor = d
-			melhor = via
-	if melhor == null:
-		return null
-	if rua_acesa != null and is_same(melhor, via_acesa):
-		return rua_acesa
-	via_acesa = melhor
-	for o in historico:
-		if o.tipo != "Estrada":
-			continue
-		for k in o.vias.size():
-			if o.vias[k].any(func(via): return is_same(via, melhor)):
-				rua_de_terra = o.piso == "terra" or (o.get("sobre_terra", false) and o.feitos[k] <= 0.0)
-				return o.modelo.get_child(0) as MeshInstance3D
-	return null
+# As ruas que passam no alcance do brilho. A procura pelo histórico só roda quando chega um pedaço de rua ainda apagada.
+func ruas_no_brilho() -> Array[Dictionary]:
+	var ruas: Array[Dictionary] = []
+	var pedacos := []
+	var setor := Vector2i((rua_puxada / SETOR_VIA).floor())
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			for via in setores_vias.get(setor + Vector2i(dx, dz), []):
+				if rua_puxada.distance_to(Geometry2D.get_closest_point_to_segment(rua_puxada, via.a, via.b)) > via.raio + ALCANCE_DO_BRILHO \
+						or pedacos.any(func(par): return is_same(par[0], via)):
+					continue
+				var o := rua_do_pedaco(via, ruas)
+				pedacos.append([via, o])
+				if not o.is_empty() and not ruas.any(func(x): return is_same(x, o)):
+					ruas.append(o)
+	vias_acesas = pedacos
+	return ruas
+
+func rua_do_pedaco(via: Dictionary, vistas: Array[Dictionary]) -> Dictionary:
+	for par in vias_acesas:
+		if is_same(par[0], via):
+			return par[1]
+	for lista: Array[Dictionary] in [vistas, ruas_acesas, historico]:
+		for o in lista:
+			if o.tipo == "Estrada" and o.vias.any(func(grupo): return grupo.any(func(x): return is_same(x, via))):
+				return o
+	return {}
 
 func copiar(p: Vector3) -> bool:
 	return copiar_o_que(sob_o_clique(p), Vector2(p.x, p.z))

@@ -169,7 +169,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 - **Mão vazia:** `construcao.saida_do_arrasto(q)` responde de onde sai (praça ou via), de `PUXA_DE_DENTRO` (3 m) a `PUXA_DE_FORA` (1,5 m) da beira. `sob_o_clique(p)` é a única conta do que o clique acha: `copiar` e `acender_beira` usam a mesma, então **a beira só acende onde o clique puxa**; coisa nova que segure o clique entra ali. A copa na frente (`desejos.na_frente`) devolve o arrasto pro mapa.
 - **Começo da estrada:** com `puxada` (o ponto clicado na praça) e nada traçado ainda, `inicio` corre pela beira até a mão sair (`praca.saida`), sempre a `Praca.ENTRA` (0,5 m) pra dentro. O botão Estrada aceita a praça inteira. Caso `puxar` da `semente_test`; PRA-32 a 34 na [bateria](testes/bateria-jogando.md).
-- **Brilho de puxar estrada:** `construcao.acender_beira`, praça e ruas; nas ruas é a global `rua_puxada` (`puxar_cor.gdshaderinc`, conta da praça), no próprio ladrilho e, na terra, por `rua_brilho.gdshader`. Camada `blend_add` sempre com `fog_disabled`: a névoa somada embranquece a malha inteira.
+- **Brilho de puxar estrada:** `construcao.acender_beira`, praça e ruas; nas ruas é a global `rua_puxada` (`puxar_cor.gdshaderinc`, conta da praça), no próprio ladrilho e, na terra, por `rua_brilho.gdshader`. Camada `blend_add` sempre com `fog_disabled`: a névoa somada embranquece a malha inteira. Acendem **todas** as ruas a até `ALCANCE_DO_BRILHO` (5 m) do ponto; em troca de piso a camada vai por trecho (`next_pass`), só nos de terra. Numa emenda, `saida_perto` só puxa pra ponta a até `PERTO_DA_EMENDA` (1 m); além disso vale o ponto do eixo embaixo da mão. Suíte `brilho_da_rua_test`.
 
 ### Traçado, emendas e malha
 
