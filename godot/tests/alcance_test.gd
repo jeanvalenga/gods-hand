@@ -28,7 +28,7 @@ func testar() -> void:
 	Opcoes.valores = {}
 	Avora.plantar_em = preload("res://praca.gd").REGIAO.centro
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["tamanhos", "ligacao", "pegar", "borda", "encolhe", "obras", "copia", "milagres", "livres", "trigo", "save", "desenho"]:
+	for caso in ["tamanhos", "ligacao", "pegar", "borda", "encolhe", "obras", "copia", "milagres", "livres", "trigo", "save", "desenho", "ganho"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await abrir()
 			await call(caso)
@@ -502,3 +502,78 @@ func desenho() -> void:
 		total += t
 	print("Custo com %d círculos: %.2f ms por quadro, pior %.2f" % [v.cidade.area().circulos.size(), total / 300.0 / 1000.0, pior / 1000.0])
 	conferir(total / 300.0 < 2500.0, "Cabe no quadro")
+
+# A prévia do território com o prédio na mão: a mesma conta da regra, com as soltas que ele religa.
+func ganho() -> void:
+	var a = v.alcance
+	var rumo := -1.0
+	for k in 60:
+		if [30.0, 50.0, 54.0].all(func(d): return serve("Casa", d, TAU * k / 60)):
+			rumo = TAU * k / 60
+			break
+	conferir(rumo >= 0.0, "Achou um rumo bom pra casa")
+	for r in v.rotinas.reservas.keys():
+		if v.rotinas.plano(r.position).distance_to(meio) > 24.0:
+			v.remover_arvore(r)
+	olhar(meio, 60.0)
+	mexer(tela(meio + Vector2(5, 0)))
+	quadros(400)
+	var lado := Vector2.from_angle(rumo)
+	var na_mao := func(tipo: String, longe: float, n := 20) -> void:
+		if c.tipo != tipo:
+			c.selecionar(tipo)
+		for i in n:
+			v.tempo += DT
+			c.atualizar(chao(meio + lado * longe))
+			a.desenhar()
+	na_mao.call("Casa", 54.0)
+	conferir(c.local_livre and a.ganha == 1.0 and a.novo.z == 18.0 and Vector2(a.novo.x, a.novo.y).distance_to(v.rotinas.plano(c.molde.position)) < 0.01 and a.religa.is_empty(), "Casa na beira: mostra o círculo dela")
+	conferir(v.paisagem.material_chao.get_shader_parameter("area_novo").w == 1.0, "E a luz recebe")
+	na_mao.call("Casa", 30.0)
+	conferir(c.local_livre and a.ganha == 0.0, "No meio da vila, nada a ganhar")
+	na_mao.call("Casa", 54.0)
+	na_mao.call("Casa", 58.0)
+	conferir(not c.local_livre and a.ganha == 0.0, "Vermelha, some")
+	na_mao.call("Campo", 50.0)
+	conferir(a.ganha == 0.0, "Campo não mostra nada")
+	na_mao.call("Casa", 54.0)
+	v.cancelar()
+	quadros(20)
+	conferir(a.ganha == 0.0, "Cancelou, some")
+	var ilha := por("Casa", 86.0, rumo)
+	por("Casa", 118.0, rumo)
+	conferir(v.cidade.area().soltas.size() == 2, "Duas casas soltas lá fora")
+	na_mao.call("Casa", 54.0, 60)
+	conferir(a.religa.size() == 2 and a.religou == 1.0 and a.ganha == 1.0, "A casa no meio mostra também as duas que ela religa")
+	var refeitas := 0
+	for i in 40:
+		na_mao.call("Casa", 53.0 + 0.04 * i, 1)
+		refeitas += 0 if a.conta.is_empty() else 1
+	conferir(refeitas == 0, "Mexer o molde não refaz a imagem")
+	na_mao.call("Casa", 54.0)
+	var previa: Array = a.desenhados + [a.novo] + a.religa
+	var campo: PackedFloat32Array = a.agora
+	conferir(not v.cidade.area().tem(v.rotinas.plano(ilha.position)), "A prévia não muda a regra")
+	var no: Vector3 = c.molde.position
+	v.cancelar()
+	Pronta.por(v, "Casa", v.rotinas.plano(no))
+	var depois: Array = v.cidade.area().circulos.duplicate()
+	previa.sort()
+	depois.sort()
+	conferir(previa.size() == depois.size() and range(previa.size()).all(func(i): return previa[i].distance_to(depois[i]) < 0.05), "Construída, a área é a da prévia")
+	conferir(campo == a.agora, "E a imagem da área não foi mexida pela prévia")
+	quadros(200)
+	# Custo com a vila grande e as casas soltas que couberem em terra.
+	for k in 70:
+		por("Casa", 45.0 + 11.0 * (k % 3), TAU * k / 70)
+	for k in 90:
+		var p := meio + Vector2.from_angle(TAU * k / 90) * 125.0
+		if v.solo_em(Vector3(p.x, 0, p.y)) != null:
+			por("Casa", 125.0, TAU * k / 90)
+	quadros(300)
+	na_mao.call("Casa", 54.0, 30)
+	var t := Time.get_ticks_usec()
+	for i in 1000:
+		v.cidade.area().ganho(Vector3(meio.x + 54.0, meio.y, 18.0))
+	print("Custo da pergunta com %d círculos e %d soltas: %.3f ms" % [v.cidade.area().circulos.size(), v.cidade.area().soltas.size(), (Time.get_ticks_usec() - t) / 1e6])
+	v.cancelar()

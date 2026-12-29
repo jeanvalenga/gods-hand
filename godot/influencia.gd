@@ -14,6 +14,8 @@ const CANTO := 10.0
 
 # x, z e raio de cada círculo que aparece na borda (quem está inteiro dentro de outro fica de fora).
 var circulos: Array[Vector3] = []
+# Os prontos que não encostam em nada ligado à praça: um prédio novo no meio pode religar eles.
+var soltas: Array[Vector3] = []
 var suja := true
 # Sobe a cada mudança, pra quem guarda conta feita com ela.
 var versao := 0
@@ -27,27 +29,40 @@ static func raio(tipo: String) -> float:
 
 func refazer(cidade: RefCounted) -> void:
 	suja = false
-	circulos = contar(cidade)
+	soltas = soltos(cidade)
+	circulos = visiveis(ligar([Vector3(cidade.praca.centro.x, cidade.praca.centro.y, DA_PRACA)], soltas))
 
 # Os círculos ligados à praça. `sem`: como ficaria sem este prédio (demolicao.gd).
 static func contar(cidade: RefCounted, sem: Node3D = null) -> Array[Vector3]:
-	var dentro: Array[Vector3] = [Vector3(cidade.praca.centro.x, cidade.praca.centro.y, DA_PRACA)]
-	var soltos: Array[Vector3] = []
+	return visiveis(ligar([Vector3(cidade.praca.centro.x, cidade.praca.centro.y, DA_PRACA)], soltos(cidade, sem)))
+
+static func soltos(cidade: RefCounted, sem: Node3D = null) -> Array[Vector3]:
+	var todos: Array[Vector3] = []
 	for n: Node3D in cidade.prontos:
 		if n != sem and raio(cidade.prontos[n]) > 0.0:
-			soltos.append(Vector3(n.position.x, n.position.z, raio(cidade.prontos[n])))
+			todos.append(Vector3(n.position.x, n.position.z, raio(cidade.prontos[n])))
+	return todos
+
+static func encosta(a: Vector3, b: Vector3) -> bool:
+	return Vector2(a.x - b.x, a.y - b.y).length() <= a.z + b.z
+
+# Quem está ligado a `dentro`, direto ou uns pelos outros. Tira de `fora` os que ligou.
+static func ligar(dentro: Array[Vector3], fora: Array[Vector3]) -> Array[Vector3]:
 	# Um puxa o outro: a lista cresce enquanto é percorrida.
 	var i := 0
-	while i < dentro.size() and not soltos.is_empty():
+	while i < dentro.size() and not fora.is_empty():
 		var c := dentro[i]
 		var resto: Array[Vector3] = []
-		for s in soltos:
-			if Vector2(s.x - c.x, s.y - c.y).length() <= s.z + c.z:
+		for s in fora:
+			if encosta(c, s):
 				dentro.append(s)
 			else:
 				resto.append(s)
-		soltos = resto
+		fora.assign(resto)
 		i += 1
+	return dentro
+
+static func visiveis(dentro: Array[Vector3]) -> Array[Vector3]:
 	var vistos: Array[Vector3] = []
 	for k in dentro.size():
 		var c := dentro[k]
@@ -60,6 +75,17 @@ static func contar(cidade: RefCounted, sem: Node3D = null) -> Array[Vector3]:
 		if not coberto:
 			vistos.append(c)
 	return vistos
+
+# O que entraria na área com mais este círculo: ele e as soltas que ele religa. Vazio se não encosta em nada ou já está todo
+# dentro de outro. É pergunta de todo quadro (o molde anda), então não refaz a lista da cidade.
+func ganho(novo: Vector3) -> Array[Vector3]:
+	var liga := false
+	for c in circulos:
+		if encosta(c, novo):
+			liga = true
+			if Vector2(c.x - novo.x, c.y - novo.y).length() + novo.z <= c.z:
+				return []
+	return ligar([novo], soltas.duplicate()) if liga else []
 
 # Metros até a borda, negativos dentro. A mesma conta serve pra regra e pro desenho, então a mão pega até onde a luz mostra.
 static func distancia(lista: Array[Vector3], p: Vector2) -> float:

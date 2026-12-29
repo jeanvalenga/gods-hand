@@ -29,6 +29,7 @@ Pedido do Jean: a mão pegava coisa e lançava milagre na ilha inteira. Regras f
 - **Custo** com 72 círculos, no processador da nuvem: 0,17 ms por quadro enquanto a borda muda, no pior quadro 1,8 ms. Falta a placa de vídeo.
 - **Escolhas do Claude:** a fé da bola que passa da borda é gasta; árvore de fora vira arrasto do mapa e só o clique parado avisa; estrada para na borda em vez de ficar vermelha; a borda acende por uns 2 s quando cresce; canto entre dois círculos enche até 2,5 m, na regra e no desenho.
 - Save igual: a área é refeita das construções ao abrir.
+- **Prévia do território** (sugestão do GPTÉCO, aprovada pelo Jean no mesmo dia): com o prédio na mão, a área que ele traria aparece com a luz da borda mais transparente. A pergunta por quadro custa 0,02 ms com 89 círculos e 57 construções soltas, no processador da nuvem.
 
 ## Livro em abas, marco das cargas e 17 pedras (29 dez)
 

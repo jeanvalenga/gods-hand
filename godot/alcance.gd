@@ -97,6 +97,11 @@ var perda := 0.0
 # O prédio debaixo do martelo que tem conta pronta de como ficaria sem ele.
 var medido: Node3D
 var perdeu := false
+# O prédio na mão: o círculo dele (o último que valeu, enquanto apaga) e as construções soltas que ele religaria.
+var novo := Vector3.ZERO
+var ganha := 0.0
+var religa: Array[Vector3] = []
+var religou := 0.0
 var cor := NEUTRO
 var ligada := false
 var ultimo := -1.0
@@ -157,6 +162,7 @@ func refazer() -> void:
 	var lista: Array[Vector3] = v.cidade.area().circulos
 	versao = v.cidade.area().versao
 	medido = null
+	religa = []
 	if agora.is_empty():
 		var nova := PackedFloat32Array()
 		nova.resize(LADO * LADO)
@@ -213,7 +219,8 @@ func medir_perda() -> void:
 	if predio == null or not is_instance_valid(predio) or not v.cidade.prontos.has(predio):
 		medido = null
 		return
-	if predio == medido or not conta.is_empty() or agora.is_empty():
+	# A imagem `area_sem` serve às duas prévias, uma de cada vez.
+	if predio == medido or not conta.is_empty() or agora.is_empty() or religou > 0.0:
 		return
 	medido = predio
 	perdeu = false
@@ -226,6 +233,26 @@ func medir_perda() -> void:
 		mostrar("area_sem", campo)
 		perdeu = medido == predio)
 
+# Com um prédio na mão, em lugar que vale: o que a área ganharia. O círculo dele anda com o molde e vai direto pro shader; só
+# as soltas que ele religa precisam de imagem, e ela muda quando muda a lista delas.
+func medir_ganho(dt: float) -> void:
+	var o = v.construcao
+	var raio: float = Influencia.raio(o.tipo)
+	var lista: Array[Vector3] = []
+	if o.molde != null and o.tipo != "Estrada" and raio > 0.0 and o.local_livre and o.molde.visible:
+		lista = v.cidade.area().ganho(Vector3(o.molde.position.x, o.molde.position.z, raio))
+	if not lista.is_empty():
+		novo = lista[0]
+	ganha = move_toward(ganha, 0.0 if lista.is_empty() else 1.0, dt / 0.2)
+	var soltas := lista.slice(1)
+	if not soltas.is_empty() and soltas != religa and conta.is_empty() and perda == 0.0 and not agora.is_empty():
+		var todos := desenhados.duplicate()
+		todos.append_array(soltas)
+		calcular(todos, agora, pedaco(soltas), func(campo: PackedFloat32Array):
+			mostrar("area_sem", campo)
+			religa = soltas)
+	religou = move_toward(religou, 1.0 if not soltas.is_empty() and soltas == religa else 0.0, dt / 0.2)
+
 # Uma vez por quadro desenhado, no relógio real.
 func desenhar() -> void:
 	var dt: float = clampf(v.tempo - ultimo, 0.0, 0.1) if ultimo >= 0.0 else 0.0
@@ -235,6 +262,7 @@ func desenhar() -> void:
 	if versao != v.cidade.area().versao:
 		refazer()
 	medir_perda()
+	medir_ganho(dt)
 	adiantar(POR_QUADRO)
 	if agora.is_empty():
 		return
@@ -249,7 +277,7 @@ func desenhar() -> void:
 	perda = move_toward(perda, 1.0 if some else 0.0, dt / 0.2)
 	var a: float = v.deus.fracao()
 	cor = cor.lerp(NEUTRO.lerp(BEM if a > 0.0 else MAL, sqrt(absf(a))), 1.0 - exp(-dt * 0.8))
-	var acesa := maxf(maxf(forca, perto), maxf(onda.w, perda)) > 0.0
+	var acesa := maxf(maxf(forca, perto), maxf(onda.w, maxf(perda, ganha))) > 0.0
 	if not acesa:
 		if ligada:
 			ligada = false
@@ -264,4 +292,6 @@ func desenhar() -> void:
 	if chao != null:
 		por("area_perto", Vector4(chao.x, chao.z, EM_VOLTA, perto))
 	por("area_onda", onda)
+	por("area_novo", Vector4(novo.x, novo.y, novo.z, ganha))
+	por("area_religa", religou)
 	por("area_liga", 1.0)

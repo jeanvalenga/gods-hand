@@ -84,7 +84,8 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 - **Quem anda sozinho não pergunta nada** (aldeões, Tutu, milagres do Tutu), nem câmera, martelo e painéis.
 - **Prédio novo** entra com 18 m; outro raio em `RAIOS`, de graça ou barato demais em `NAO_CONTAM`.
 - **O desenho** (`influencia.gdshaderinc`, incluído em `chao` e `grama`) lê a distância até a borda de imagens de 128 × 128, refeitas só no pedaço em volta do que entrou ou saiu, no máximo 0,9 ms por quadro (`adiantar`). Apagada, `area_liga` é 0 e não custa nada.
-- **Suíte que constrói ou pega longe da praça** liga `alcance.gd.livre`; o jogo nunca liga. Suíte `alcance_test` (aceita nomes de casos); ARE-01 a ARE-14 na [bateria](testes/bateria-jogando.md).
+- **Prédio na mão, em lugar que vale:** a área que ele traria aparece com a mesma luz, mais transparente (`medir_ganho`). O círculo do molde vai direto pro shader (`area_novo`); as construções soltas que ele religaria (`influencia.ganho`) usam a imagem `area_sem`, a mesma da prévia do martelo, refeita só quando muda a lista delas. É só desenho: a regra continua valendo só pra prédio pronto.
+- **Suíte que constrói ou pega longe da praça** liga `alcance.gd.livre`; o jogo nunca liga. Suíte `alcance_test` (aceita nomes de casos); ARE-01 a ARE-15 na [bateria](testes/bateria-jogando.md).
 
 ### Cursor
 

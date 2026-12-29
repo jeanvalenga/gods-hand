@@ -308,6 +308,8 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 ### Bugs raros (resolver no balanceamento)
 
+- [ ] 🟡 **Salvar no meio de um arremesso** (GPTÉCO, revisão da b4bf86c, `arquivo.gd:229-258`): a marca `da_mao` não vai no save, e a carga que chega depois não conta pro marco das 3 cargas.
+- [ ] 🟡 **Demolir com a borda ainda crescendo** (GPTÉCO, revisão da b4bf86c, `alcance.gd`, `refazer()`): se a conta da expansão ainda não acabou, a imagem pode ficar mostrando área que a regra já tirou.
 - [ ] 🟡 **C e T com a copa na frente do Tutu** (GPTÉCO, revisão da afd0b35, `ponteiro.gd:168`): `na_tela()` ignora a árvore que está na mão, então a tecla ensina com a copa tapando ele.
 - [ ] 🟡 **Cartão do Tutu com dois botões do mouse** (GPTÉCO, revisão da afd0b35, `tutu.gd:212-216`, `deixar_passar()`): com dois apertados, soltar um devolve o cartão ao mouse com o outro ainda arrastando.
 - [ ] 🟡 Ponteiro atrás da casa com câmera baixa. Em uma rodada de ponteiro_test houve 1 ocultação indevida em 6 posições. A repetição passou. Em outra rodada falhou atrás do Tutu e passou na repetição isolada (29 dez: falha uma em cada quatro, com e sem o cartão novo). Conferir no PC.
