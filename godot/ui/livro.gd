@@ -90,12 +90,14 @@ func abrir() -> void:
 func predios() -> Array[String]:
 	var lista: Array[String] = []
 	for c in Essencia.CONHECIMENTOS:
-		if Essencia.CONHECIMENTOS[c].predio != "":
+		if foto(c) != "":
 			lista.append(foto(c))
 	return lista
 
-# A melhoria com modelo próprio mostra ele; o resto, a construção.
+# A melhoria com modelo próprio mostra ele; o brinquedo também; o resto, a construção. "" é habilidade: leva a pata.
 static func foto(c: String) -> String:
+	if Essencia.CONHECIMENTOS[c].has("brinquedo"):
+		return Essencia.CONHECIMENTOS[c].brinquedo
 	return c if c in Miniaturas.Modelos.MELHORADOS else Essencia.CONHECIMENTOS[c].predio
 
 # --- Páginas ------------------------------------------------------------------------------------------
@@ -207,7 +209,7 @@ func montar_cartao(coluna: Control, c: String) -> void:
 	retrato.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	moldura.add_child(retrato)
 	# Habilidade não tem prédio pra fotografar.
-	if Essencia.CONHECIMENTOS[c].predio == "":
+	if foto(c) == "":
 		var pata := desenho(FOTO, desenhar_pata.bind(0.6))
 		moldura.add_child(pata)
 	coluna.add_child(texto(vila.essencia.nome_do_saber(c), "TituloPagina"))
@@ -239,9 +241,16 @@ func conferir() -> void:
 		linhas[m].marca.queue_redraw()
 	for c in cartoes:
 		var falta: int = e.falta(c)
-		cartoes[c].botao.disabled = e.sabe(c) or falta > 0
+		cartoes[c].botao.disabled = e.sabe(c) or falta > 0 or not e.tem_onde(c)
 		cartoes[c].botao.text = vila.tr("LIVRO_APRENDIDO") if e.sabe(c) else (vila.tr("LIVRO_FALTA") % [e.custo(c), falta] if falta > 0 else vila.tr("LIVRO_APRENDER") % e.custo(c))
 		var predio: String = Essencia.CONHECIMENTOS[c].predio
+		if Essencia.CONHECIMENTOS[c].has("brinquedo"):
+			cartoes[c].foto.texture = Miniaturas.de(foto(c))
+			cartoes[c].estado.text = vila.tr("LIVRO_PEDE_RECANTO" if not e.tem_onde(c) else "LIVRO_NO_RECANTO" if e.sabe(c) else "LIVRO_DEPOIS_RECANTO")
+			continue
+		if c == "tutu_coletor":
+			cartoes[c].estado.text = vila.tr("LIVRO_JA_JOGA" if e.sabe(c) else "LIVRO_DEPOIS_JOGA")
+			continue
 		if predio == "":
 			cartoes[c].estado.text = vila.tr("LIVRO_NO_LIVRINHO" if e.sabe(c) else "LIVRO_DEPOIS_LIVRINHO")
 			continue

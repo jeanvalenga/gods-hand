@@ -1,16 +1,21 @@
 extends RefCounted
 
 # Um brinquedo do Tutu posto no recanto (recanto.gd). Cada um é um item inteiro: modelo, lugar, colisão, brincadeira e
-# o jeito que ele mexe. A loja, quando existir, só chama `recanto.ganhar(id)`; o que ela precisa saber está em TODOS.
+# o jeito que ele mexe. O Livro da Criação ensina cada um (essencia.gd) e chama `recanto.ganhar(id)`.
 # `onde`: lugar no recanto (x, z). `fica`: de onde o Tutu brinca, a partir do brinquedo, sempre de frente pra ele.
 # `faz`: nome da brincadeira, que é também a pose em animacao_tutu.gd e o que vai no save. `dura`: em segundos.
 # `raio` e `meia`: só em quem é sólido; quanto fecha na grade e a meia caixa da física e da mão.
+# `solto`: com este ele faz o que der vontade (JEITOS): um carinho, uns tapas ou jogar longe (Jean, 29 dez).
 const Modelo = preload("res://brinquedos_modelo.gd")
 const TODOS := {
 	"arranhador": {onde = Vector2(2.15, -1.05), fica = Vector2(-1.119, 1.072), faz = "arranhar", dura = Vector2(9, 13), raio = 0.49, meia = Vector3(0.42, 1.12, 0.42)},
-	"novelo": {onde = Vector2(1.35, 0.75), fica = Vector2(-1.15, -0.95), faz = "novelo", dura = Vector2(11, 16)},
-	"peixe": {onde = Vector2(2.2, 1.95), fica = Vector2(-1.62, 0.0), faz = "peixe", dura = Vector2(11, 15)},
+	"novelo": {onde = Vector2(1.35, 0.75), fica = Vector2(-1.15, -0.95), faz = "novelo", dura = Vector2(11, 16), solto = true},
+	"peixe": {onde = Vector2(2.2, 1.95), fica = Vector2(-1.62, 0.0), faz = "peixe", dura = Vector2(11, 15), solto = true},
 }
+
+const JEITOS := {"carinho": 3, "bater": 4, "jogar": 3}
+# Antes de jogar ele dá uns tapas, este tanto de segundos.
+const ANTES_DE_JOGAR := Vector2(2.0, 3.5)
 
 var id := ""
 var ficha := {}
@@ -22,8 +27,14 @@ func _init(qual: String, predio: Node3D) -> void:
 	id = qual
 	ficha = TODOS[id]
 	no = Modelo.criar_brinquedo(id)
-	no.position = Vector3(ficha.onde.x, 0, ficha.onde.y)
 	predio.add_child(no)
+	voltar(predio)
+
+# No lugar dele no recanto, parado.
+func voltar(predio: Node3D) -> void:
+	if no.get_parent() != predio:
+		no.reparent(predio)
+	no.transform = Transform3D(Basis.IDENTITY, Vector3(ficha.onde.x, 0, ficha.onde.y))
 
 # O brinquedo dessa brincadeira ("" = nenhum: dormir e cochilar são na cama).
 static func de(faz: String) -> String:

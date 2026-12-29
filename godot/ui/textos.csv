@@ -72,6 +72,18 @@ CHAMAR_TUTU,Chamar Tutu
 TUTU_CARINHO,Carinho
 TUTU_TAPA,Tapa
 TUTU_SEGUIR,Seguir
+TUTU_SO_AJUDAR,Só ajudar
+TUTU_DEIXAR_LIVRE,Deixar livre
+TUTU_DICA_AJUDAR,"Ele emenda uma ajuda na outra e não apronta, mas vai ficando triste e cansado."
+TUTU_DICA_LIVRE,Ele volta a viver do jeito dele e recupera a alegria.
+TUTU_NAO_OBEDECE,"Está de mal: só volta a obedecer quando ficar mais alegre."
+TUTU_LIVRE,Livre
+TUTU_SO_AJUDANDO,Só ajudando
+TUTU_CANSADO,cansado
+TUTU_IRRITADO,irritado
+TUTU_DE_BIRRA,"De birra, escondido no mato"
+TUTU_JOGANDO,Mirando no depósito
+TUTU_COM_BRINQUEDO,Brincando com o brinquedo dele
 TUTU_SEGUINDO,Seguindo a mão • %d s
 TUTU_LEVANDO,Levando madeira
 TUTU_LEVANDO_PEDRA,Levando pedra
@@ -468,6 +480,19 @@ LIVRO_SO_MADEIRA,%d madeiras
 RAMO_ENGENHARIA,Engenharia e indústria
 RAMO_TUTU,Tutu
 TUTU_CONSTRUTOR,Construtor avançado
+TUTU_COLETOR,Coletor avançado
+SABER_TUTU_COLETOR,"Madeira, pedra e comida que ele pega vão voando pro armazém ou pro celeiro, de até 60 metros. Nunca erra, e o material de obra continua indo a pé."
+TUTU_ARRANHADOR,Arranhador
+SABER_TUTU_ARRANHADOR,Um poste de corda pra ele afiar as unhas.
+TUTU_NOVELO,Novelo
+SABER_TUTU_NOVELO,"Uma bola de lã que ele acaricia, bate ou joga longe, e depois busca."
+TUTU_PEIXE,Peixe de pano
+SABER_TUTU_PEIXE,"Um peixe de pano que ele acaricia, caça ou joga longe, e depois busca."
+LIVRO_PEDE_RECANTO,Antes construa o Recanto do Tutu.
+LIVRO_NO_RECANTO,Já é dele. Fica no Recanto e deixa ele mais alegre.
+LIVRO_DEPOIS_RECANTO,"Depois de aprender, aparece no Recanto. Brincar deixa ele mais alegre."
+LIVRO_JA_JOGA,"Ele já joga de longe, livre ou só ajudando."
+LIVRO_DEPOIS_JOGA,"Rende mais com ele no Só ajudar."
 SABER_TUTU_CONSTRUTOR,"Quando todo o material de uma casa já chegou, o Tutu às vezes vai lá e ergue ela num instante, com a força de seis construtores."
 LIVRO_DEPOIS_LIVRINHO,"Depois de aprender, entra no livrinho dele: dá pra ensinar a fazer mais ou menos."
 LIVRO_NO_LIVRINHO,"Já está no livrinho dele. Carinho e tapa ensinam a fazer mais ou menos."

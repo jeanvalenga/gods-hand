@@ -4,14 +4,16 @@ extends RefCounted
 # ABERTO: por dentro anda gente e o Tutu, e só bate o que é sólido (muro, postes, blocos da entrada e brinquedo com `raio`).
 # Quem marca a grade pergunta `tampa(lote, folga, p)`; a física e a mão usam as caixas de `partes()`.
 # De noite o Tutu dorme no feno; de dia, de vez em quando, cochila ou brinca. Sem o recanto, nada muda.
-# Nasce só com a cama (Jean, 25 dez): os brinquedos (brinquedo.gd) serão comprados na loja e entram por `ganhar(id)`.
-# Ele só brinca com o que tem.
+# Nasce só com a cama (Jean, 25 dez): os brinquedos (brinquedo.gd) são aprendidos no Livro da Criação e entram por
+# `ganhar(id)`. Ele só brinca com o que tem. O que ele joga longe segue em tutu_brincadeira.gd.
 # Qualquer outra coisa dele vem primeiro (chamado, carga, vítima, obra em cima): `cuidar` só roda quando ele
 # está à toa, e `acordar(segundos)` larga o que ele faz aqui e segura a volta pro feno.
 const Modelo = preload("res://recanto_modelo.gd")
 const Brinquedo = preload("res://brinquedo.gd")
 const TIPO := "Recanto do Tutu"
 const RAIO := 4.15
+const FOLGA_DO_TUTU := 0.9
+const FOLGA_DE_GENTE := 0.5
 
 const DORMIR := "dormir"
 const COCHILAR := "cochilar"
@@ -53,10 +55,20 @@ var resta := 0.0
 var proxima := 90.0
 var desperto := 0.0
 var de := Transform3D.IDENTITY
-# Brinquedos que o Tutu tem, na ordem em que ganhou, e os que estão postos aqui. Demolir não perde nenhum: voltam
-# quando outro recanto fica pronto.
-var tem: Array[String] = []
+# O que ele faz com o brinquedo desta vez (Brinquedo.JEITOS). "" no arranhador, na cama e no save antigo.
+var jeito := ""
+# Brinquedos que o Tutu tem, na ordem em que ganhou: são conhecimentos do deus (`SABER` + id), então valem em qualquer ilha.
+# `postos` são os que estão aqui. Demolir não perde nenhum: voltam quando outro recanto fica pronto.
+const SABER := "tutu_"
+var tem: Array[String]:
+	get:
+		var lista: Array[String] = []
+		for c in vila.deus.conhecimentos:
+			if c.begins_with(SABER) and c.trim_prefix(SABER) in Brinquedo.TODOS:
+				lista.append(c.trim_prefix(SABER))
+		return lista
 var postos: Array[Brinquedo] = []
+var espera_lugar := 0.0
 
 const SHADER_LUZ := """
 shader_type spatial;
@@ -91,8 +103,7 @@ func registrar(n: Node3D, area: Rect2) -> void:
 	luz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	luz.visible = false
 	n.add_child(luz)
-	for id in tem:
-		postos.append(Brinquedo.new(id, predio))
+	por_brinquedos()
 	vila._solidos_chave = 0
 	# Em obra o lote inteiro fechava a passagem; pronto, só o que é sólido.
 	vila.rotinas.liberar_lote(lote)
@@ -100,6 +111,7 @@ func registrar(n: Node3D, area: Rect2) -> void:
 func remover(n: Node3D) -> void:
 	if n != predio or predio == null:
 		return
+	vila.tutu.brincadeira.largar()
 	acordar(0.0)
 	predio = null
 	postos.clear()
@@ -111,18 +123,36 @@ func remover(n: Node3D) -> void:
 func existe() -> bool:
 	return vila.construcao.ja_tem(TIPO)
 
-# Brinquedo novo (a loja vai chamar daqui). Falso se ele já tem ou se não existe.
+# Brinquedo novo (o Livro chama daqui). Falso se ele já tem ou se não existe.
 func ganhar(id: String) -> bool:
 	if id in tem or id not in Brinquedo.TODOS:
 		return false
-	tem.append(id)
-	if predio != null:
+	vila.deus.conhecimentos.append(SABER + id)
+	por_brinquedos()
+	return true
+
+# Põe os que faltam. O sólido espera sair quem estiver no lugar dele (🟡 do GPTÉCO, 25 dez); `mexer_brinquedos` tenta de novo.
+func por_brinquedos() -> void:
+	if predio == null:
+		return
+	for id in tem:
+		if postos.any(func(b): return b.id == id):
+			continue
+		var solido: bool = Brinquedo.TODOS[id].has("raio")
+		if solido and tem_gente(id):
+			continue
 		postos.append(Brinquedo.new(id, predio))
 		# Só o que é sólido mexe na grade e nas caixas.
-		if Brinquedo.TODOS[id].has("raio"):
+		if solido:
 			vila._solidos_chave = 0
 			vila.rotinas.bloquear(lote)
-	return true
+
+func tem_gente(id: String) -> bool:
+	var q := no_mundo(Brinquedo.TODOS[id].onde)
+	var raio: float = Brinquedo.TODOS[id].raio
+	if vila.rotinas.plano(vila.tutu.corpo.position).distance_to(q) < raio + FOLGA_DO_TUTU:
+		return true
+	return vila.rotinas.moradores.any(func(m): return m.corpo.visible and vila.rotinas.plano(m.corpo.position).distance_to(q) < raio + FOLGA_DE_GENTE)
 
 func acender(noite: float) -> void:
 	if predio == null:
@@ -256,6 +286,9 @@ func cuidar(dt: float) -> bool:
 	var t = vila.tutu
 	desperto = maxf(0.0, desperto - dt)
 	if fazendo == "":
+		# Mandado só ajudar, de dia ele não vem aqui (tutu_humor.gd).
+		if vila.deus.tutu.ajudando and not vila.rotinas.noite:
+			return false
 		if vila.rotinas.noite:
 			if desperto > 0.0:
 				return false
@@ -287,11 +320,19 @@ func cuidar(dt: float) -> bool:
 			encostar(1.0 - clampf(resta / ENTRAR, 0.0, 1.0))
 			if resta <= 0.0:
 				fase = "nele"
-				t.animacao.posar(fazendo)
-				resta = INF if fazendo == DORMIR else sortear(duracao(fazendo))
+				t.animacao.posar(pose())
+				resta = INF if fazendo == DORMIR else sortear(Brinquedo.ANTES_DE_JOGAR if jeito == "jogar" else duracao(fazendo))
 		"nele":
 			resta -= dt
-			if resta <= 0.0 or (vila.rotinas.noite and fazendo != DORMIR) or (fazendo == DORMIR and not vila.rotinas.noite):
+			var amanheceu: bool = fazendo == DORMIR and not vila.rotinas.noite
+			if resta <= 0.0 and jeito == "jogar" and not vila.rotinas.noite:
+				t.brincadeira.jogar(postos[postos.find_custom(func(b): return b.ficha.faz == fazendo)])
+				return true
+			if resta <= 0.0 or (vila.rotinas.noite and fazendo != DORMIR) or amanheceu:
+				if amanheceu:
+					vila.deus.tutu.alegrar(vila.deus.tutu.NOITE_NO_RECANTO)
+				elif Brinquedo.de(fazendo) != "":
+					vila.deus.tutu.alegrar(vila.deus.tutu.BRINQUEDO)
 				t.animacao.posar("")
 				fase = "levantando"
 				resta = LEVANTAR
@@ -315,7 +356,12 @@ func comecar(o_que: String) -> bool:
 	t.arvore = null
 	fazendo = o_que
 	fase = "indo"
+	var id := Brinquedo.de(o_que)
+	jeito = vila.tutu.vida.por_peso(Brinquedo.JEITOS) if id != "" and Brinquedo.TODOS[id].get("solto", false) else ""
 	return true
+
+func pose() -> String:
+	return "afagar" if jeito == "carinho" else fazendo
 
 func desistir() -> void:
 	fazendo = ""
@@ -336,6 +382,7 @@ func largar() -> void:
 		return
 	fazendo = ""
 	fase = ""
+	jeito = ""
 	resta = 0.0
 	proxima = sortear(ENTRE_VONTADES)
 	vila.tutu.animacao.posar("")
@@ -356,16 +403,20 @@ static func sortear(faixa: Vector2) -> float:
 func mexer_brinquedos(dt: float) -> void:
 	for b in postos:
 		b.mexer(vila.tutu.animacao, dt)
+	espera_lugar -= dt
+	if espera_lugar <= 0.0:
+		espera_lugar = 1.0
+		if predio != null and postos.size() < tem.size():
+			por_brinquedos()
 
 # --- Save ------------------------------------------------------------------------------------------
 
 func dados() -> Dictionary:
-	if predio == null and tem.is_empty():
+	if predio == null:
 		return {}
 	var d := {fazendo = fazendo, fase = fase, resta = minf(resta, 3600.0), proxima = proxima, desperto = desperto}
-	# Opcional: sem brinquedo, o save é o mesmo de antes.
-	if not tem.is_empty():
-		d.brinquedos = Array(tem)
+	if jeito != "":
+		d.jeito = jeito
 	return d
 
 static func valido(d) -> bool:
@@ -373,16 +424,14 @@ static func valido(d) -> bool:
 		return false
 	if d.fazendo != "" and (d.fazendo not in fazeres or d.fase not in ["indo", "entrando", "nele", "levantando"]):
 		return false
-	var lista = d.get("brinquedos", [])
-	if not lista is Array or lista.any(func(id): return not id is String or id not in Brinquedo.TODOS or lista.count(id) > 1):
+	if d.has("jeito") and not (d.jeito is String and Brinquedo.JEITOS.has(d.jeito)):
 		return false
 	return ["resta", "proxima", "desperto"].all(func(c): return d.get(c) is float and is_finite(d[c]) and d[c] <= 3600.0)
 
 # Depois do Tutu voltar pro lugar dele. No meio do sono ou da brincadeira, continua já na pose; a caminho, refaz a
 # rota quando a grade existir (o primeiro passo).
 func restaurar(d: Dictionary) -> void:
-	for id in d.get("brinquedos", []):
-		ganhar(id)
+	por_brinquedos()
 	if predio == null or d.is_empty():
 		return
 	proxima = d.proxima
@@ -395,10 +444,11 @@ func restaurar(d: Dictionary) -> void:
 	if d.fazendo == "" or d.fase != "nele":
 		return
 	fazendo = d.fazendo
+	jeito = d.get("jeito", "")
 	fase = "nele"
 	resta = INF if fazendo == DORMIR else d.resta
 	encostar_ja()
-	vila.tutu.animacao.posar(fazendo, true)
+	vila.tutu.animacao.posar(pose(), true)
 
 func encostar_ja() -> void:
 	de = vila.tutu.corpo.transform

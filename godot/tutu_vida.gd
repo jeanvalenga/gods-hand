@@ -18,7 +18,8 @@ const LUGARES := {
 const DE_NOITE := {"deitar": 4, "": 1}
 # Quanto dura cada coisa, em segundos. `assistir` é sentado, de olho em quem trabalha.
 const DURA := {sentar = Vector2(7, 13), lamber = Vector2(7, 11), espreguicar = Vector2(3.4, 3.4), deitar = Vector2(16, 28), cheirar = Vector2(4, 7),
-	assistir = Vector2(9, 15), pensar = Vector2(4, 6), triste = Vector2(4, 5), brincar = Vector2(10, 14)}
+	assistir = Vector2(9, 15), pensar = Vector2(4, 6), triste = Vector2(4, 5), brincar = Vector2(10, 14),
+	bocejar = Vector2(3.0, 3.0), emburrar = Vector2(7, 11)}
 const SONO_NO_CHAO := Vector2(45, 75)
 const POSES := {assistir = "sentar", pensar = "sentar"}
 const ENTRE_PASSEIOS := Vector2(1.0, 4.0)
@@ -125,6 +126,7 @@ func largar() -> void:
 func acabar() -> void:
 	if fazendo == "brincar":
 		vila.animo.medo_tutu = maxf(0.0, vila.animo.medo_tutu - ALIVIA)
+		vila.deus.tutu.alegrar(vila.deus.tutu.BRINCAR)
 		var t = vila.tutu
 		largar()
 		t.terminou("brincar")
@@ -152,12 +154,15 @@ static func por_peso(opcoes: Dictionary) -> Variant:
 
 # --- O passeio ------------------------------------------------------------------------------------------
 
-# Chamado quando ele está parado sem nada pra fazer. Falso se não achou pra onde ir.
-func passear() -> bool:
+# Chamado quando ele está parado sem nada pra fazer. Falso se não achou pra onde ir. `so` e `pressa`: um lugar certo, correndo.
+func passear(so := "", pressa := 0.0) -> bool:
 	var pesos := {}
 	for lugar in LUGARES:
-		if not (vila.rotinas.noite and lugar in ["gente", "fora"]):
+		# Só ajudando, ele não se afasta: o próximo serviço é na vila.
+		if not (vila.rotinas.noite and lugar in ["gente", "fora"]) and not (vila.deus.tutu.ajudando and lugar == "fora"):
 			pesos[lugar] = LUGARES[lugar].peso
+	if so != "":
+		pesos = {so: 1}
 	for vez in TENTATIVAS:
 		var lugar: String = por_peso(pesos)
 		var q = ponto(lugar)
@@ -165,7 +170,7 @@ func passear() -> bool:
 			alvo = null
 			continue
 		depois = por_peso(DE_NOITE if vila.rotinas.noite else LUGARES[lugar].faz)
-		velocidade = 4.8 if randf() < TROTE else 3.2
+		velocidade = pressa if pressa > 0.0 else 4.8 if randf() < TROTE else 3.2
 		return true
 	return false
 
@@ -327,6 +332,13 @@ func olhar() -> Vector3:
 		return Vector3.INF
 	if fazendo == "pensar" or fase == "mao":
 		return vila.mao.ponto
+	if fazendo == "emburrar":
+		# De costas pra mão.
+		var aqui: Vector3 = vila.tutu.corpo.position
+		var d: Vector3 = aqui - vila.mao.ponto
+		if not d.is_finite() or Vector2(d.x, d.z).length() < 0.1:
+			return Vector3.INF
+		return aqui + Vector3(d.x, 0, d.z).normalized() * 6.0 + Vector3.UP
 	if fazendo == "brincar" and fase == "nele":
 		var soma := Vector3.ZERO
 		var quantos := 0

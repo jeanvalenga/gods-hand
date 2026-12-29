@@ -46,6 +46,8 @@ static func capturar(v) -> Dictionary:
 			cidade.pilhas.back().kit = true
 		if n.get_meta("fruta", false):
 			cidade.pilhas.back().fruta = true
+		if t.coletor.voando(n) and not t.coletor.dados(n).is_empty():
+			cidade.pilhas.back().jogada = t.coletor.dados(n)
 	var ajuda: Dictionary = t.ajuda.dados(indices)
 	if not ajuda.is_empty():
 		cidade.ajuda_tutu = ajuda
@@ -206,6 +208,8 @@ static func capturar(v) -> Dictionary:
 			fogo=v.milagres.incendios.get(n,{}).get("tempo",0),
 			carga=n == t.carga})
 		dados.fontes.back().merge(v.mata.dados(n))
+		if t.coletor.voando(n) and not t.coletor.dados(n).is_empty():
+			dados.fontes.back().jogada = t.coletor.dados(n)
 		if n in cortes:
 			dados.fontes.back().corte = cortes[n]
 		# Revisão do GPT da Rodada D (item 24): o tempo que falta pro tronco caído virar serviço.
@@ -286,6 +290,8 @@ static func restaurar(v, d: Dictionary) -> bool:
 		if item.has("patio_de"):
 			n.set_meta("patio_de", item.patio_de)
 		posicionar(v,n,item.corpo)
+		if item.has("jogada"):
+			t.coletor.restaurar(n, item.jogada)
 		pilhas.append(n)
 	v.celeiros.restaurar_refeicao(cidade.get("refeicao"))
 	v.celeiros.restaurar_fome(cidade.get("fome"))
@@ -370,6 +376,8 @@ static func restaurar(v, d: Dictionary) -> bool:
 			v.milagres.incendiar(n,f.fogo)
 		if f.carga:
 			t.carga = n
+		if f.has("jogada"):
+			t.coletor.restaurar(n, f.jogada)
 	for chuva in d.chuvas:
 		v.milagres.chover(chuva.centro)
 		v.milagres.chuvas.back().merge(chuva,true)
@@ -578,7 +586,10 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			if ["kit", "fruta"].any(func(chave): return item.has(chave) and not (item[chave] is bool and item.tipo == "trigo")):
 				return {}
-			saldos.append(item.quantidade)
+			# No ar, a pilha é toda do arremesso.
+			if item.has("jogada") and not load("res://tutu_coletor.gd").valido(item.jogada):
+				return {}
+			saldos.append(0 if item.has("jogada") else item.quantidade)
 		if c.has("ajuda_tutu") and not load("res://tutu_ajuda.gd").valido(c.ajuda_tutu, c.pilhas, c.obras):
 			return {}
 		# A carga dele é toda dele: ninguém mais pode ter reserva nela.
@@ -654,6 +665,8 @@ static func ler(caminho: String) -> Dictionary:
 		if f.modelo not in MODELOS or not f.get("reserva") is int or f.reserva < 0 or not load("res://mata.gd").valida(f):
 			return {}
 		if f.has("caida_espera") and not (f.caida_espera is float and f.caida_espera >= 0.0 and f.caida_espera <= 60.0):
+			return {}
+		if f.has("jogada") and not load("res://tutu_coletor.gd").valido(f.jogada):
 			return {}
 		if f.has("corte"):
 			var t = f.corte

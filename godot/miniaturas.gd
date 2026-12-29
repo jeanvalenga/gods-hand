@@ -9,6 +9,7 @@ extends Node
 const Catalogo = preload("res://catalogo.gd")
 const Campos = preload("res://campos.gd")
 const Modelos = preload("res://construcoes_modelo.gd")
+const Brinquedo = preload("res://brinquedo.gd")
 const TAMANHO = Vector2i(296, 220)
 const ESTRADA = "Estrada"
 const ESTRADA_DE_LADRILHO = "Estrada de ladrilho"
@@ -50,6 +51,8 @@ func tirar(vila: Node, nomes: Array[String]) -> void:
 			modelo = fichas[nome].criar_modelo.call()
 			if nome == "Campo":
 				trigo(modelo)
+		elif nome in Brinquedo.TODOS:
+			modelo = Brinquedo.Modelo.criar_brinquedo(nome)
 		elif nome in Modelos.MELHORADOS:
 			modelo = Modelos.criar(nome)
 		elif vila.construcao.fichas.has(nome):

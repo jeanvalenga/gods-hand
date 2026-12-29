@@ -174,7 +174,7 @@ func ja_chamou(qual: Variant) -> bool:
 
 func ouvir_o_chamado() -> void:
 	var h = vila.deus.tutu
-	if vila.rotinas.noite or h.ajudou_agora() or not vila.tutu.a_toa():
+	if h.ajudando or vila.rotinas.noite or h.ajudou_agora() or not vila.tutu.a_toa():
 		return
 	for a in CHAMAM:
 		if a != "construir" and espera_casa():
@@ -421,7 +421,7 @@ func cuidar(dt: float) -> void:
 		"ceifando":
 			ceifar(dt)
 		"levando":
-			levar()
+			levar(dt)
 		"erguendo":
 			martelar(dt)
 
@@ -616,7 +616,7 @@ func largar() -> void:
 func na_pata() -> bool:
 	return is_instance_valid(vila.tutu.carga) and vila.tutu.carga in vila.lenha.pilhas
 
-func levar() -> void:
+func levar(dt: float) -> void:
 	if not na_pata():
 		# A vila comeu o que ele trazia (celeiros.comer_do_chao).
 		largar()
@@ -628,6 +628,14 @@ func levar() -> void:
 	if tarefa.obra.is_empty() and not local_de_pe() and not guardar(vila.lenha.pilhas[vila.tutu.carga].quantidade):
 		descanso = DESCANSO
 		largar()
+	elif tarefa.obra.is_empty() and vila.tutu.coletor.jogar(tarefa.local, dt):
+		if vila.tutu.carga == null:
+			var acao: String = tarefa.acao
+			tarefa = {}
+			vila.tutu.parar()
+			# A que ia pra uma obra não é o ato que ele queria (entregar).
+			if acao != "obra":
+				vila.tutu.terminou(acao)
 	elif tarefa.resta <= 0.0:
 		descanso = DESCANSO
 		largar()
@@ -647,29 +655,38 @@ func entregar() -> void:
 	soltar_vaga()
 	tarefa = {}
 	var pilha := soltar_carga()
-	var s = vila.lenha.pilhas[pilha]
-	var trazia: int = s.quantidade
-	var sobra := trazia
-	if not obra.is_empty():
-		var entra := mini(trazia, obra.custo[tipo] - obra.entregue[tipo])
+	if obra.is_empty():
+		guardar_pilha(pilha, local)
+	else:
+		var s = vila.lenha.pilhas[pilha]
+		var entra := mini(s.quantidade, obra.custo[tipo] - obra.entregue[tipo])
 		obra.entregue[tipo] += entra
-		sobra -= entra
 		vila.construcao.conferir(obra)
-	elif tipo == "trigo":
+		sobrar(pilha, s.quantidade - entra)
+	vila.som.tocar("entrega")
+	vila.tutu.parar()
+	if valeu:
+		vila.tutu.terminou(acao)
+
+# A pilha entra no armazém ou no celeiro; o que não couber fica no pátio ou no chão.
+func guardar_pilha(pilha: MeshInstance3D, local: Node3D) -> void:
+	var tipo: String = vila.lenha.pilhas[pilha].tipo
+	var trazia: int = vila.lenha.pilhas[pilha].quantidade
+	var sobra := 0
+	if tipo == "trigo":
 		sobra = vila.celeiros.saldo(local).receber(trazia)
 		vila.celeiros.exibir(local)
 		if sobra < trazia and not pilha.get_meta("kit", false) and not pilha.get_meta("fruta", false):
 			vila.essencia.acontecer("colheita")
 	else:
 		sobra = vila.lenha.excedente(vila.armazens.receber(local, tipo, trazia), local, tipo)
-	s.quantidade = sobra
+	sobrar(pilha, sobra)
+
+func sobrar(pilha: MeshInstance3D, sobra: int) -> void:
+	vila.lenha.pilhas[pilha].quantidade = sobra
 	vila.lenha.atualizar(pilha)
 	if sobra > 0:
 		vila.voos[pilha] = Vector3.ZERO
-	vila.som.tocar("entrega")
-	vila.tutu.parar()
-	if valeu:
-		vila.tutu.terminou(acao)
 
 # --- Erguer ---------------------------------------------------------------------------------------------
 

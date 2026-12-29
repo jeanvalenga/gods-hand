@@ -323,7 +323,7 @@ func testar_recados() -> void:
 	andar(v, e.RECADO_POR + 0.3)
 	conferir(not v.livro.recado.visible, "E some")
 	e.ganhar(["gente_20", "gente_25", "gente_30"])
-	conferir(e.recados[0] == tr("ESSENCIA_VARIOS") % [3, 40] and e.recados.slice(1) == [tr("ESSENCIA_JA_DA_VARIOS") % 8], "Vários juntos num recado só, e o que já dá pra aprender em outro %s" % [e.recados])
+	conferir(e.recados[0] == tr("ESSENCIA_VARIOS") % [3, 40] and e.recados.slice(1) == [tr("ESSENCIA_JA_DA_VARIOS") % 9], "Vários juntos num recado só, e o que já dá pra aprender em outro %s" % [e.recados])
 	e.ganhar(["arvores"])
 	conferir(e.recados.size() == 3, "O aviso de aprender não se repete")
 	e.ganhar(["milagre"])
@@ -406,7 +406,7 @@ func testar_livro() -> void:
 	conferir(v.essencia.sabe(SABER) and v.deus.essencia == 5 and b.disabled and b.text == tr("LIVRO_APRENDIDO"), "Aprender gasta 60 e marca como aprendido")
 	b.pressed.emit()
 	conferir(v.deus.essencia == 5 and v.deus.conhecimentos == [SABER], "Não cobra duas vezes")
-	conferir(l.linhas.keys() == Essencia.MARCOS.keys() and l.cartoes.keys() == [SABER, "ladrilho", "pedreira", "creche", "popular", "confortavel", "armazem_2", "pedreira_2", "tutu_construtor"], "Só o que existe: os doze marcos, a Casa de Ofícios, o ladrilho, a Pedreira, a creche, as quatro melhorias e o Construtor avançado")
+	conferir(l.linhas.keys() == Essencia.MARCOS.keys() and l.cartoes.keys() == [SABER, "ladrilho", "pedreira", "creche", "popular", "confortavel", "armazem_2", "pedreira_2", "tutu_construtor", "tutu_coletor", "tutu_arranhador", "tutu_novelo", "tutu_peixe"], "Só o que existe: os doze marcos, a Casa de Ofícios, o ladrilho, a Pedreira, a creche, as quatro melhorias, as duas habilidades do Tutu e os três brinquedos")
 	conferir(l.linhas.keys().all(func(m): return not v.essencia.dica(m).begins_with("MARCO_") and not l.linhas[m].nome.text.begins_with("MARCO_")), "Todo marco diz o que fazer e como")
 	l.fechar()
 	conferir(CASA in catalogo.itens() and catalogo.aba_de(CASA) == "Vila" and v.construcao.preco_base(CASA) == Vector2i(14, 12), "Aprendida, entra na aba Vila por 14 e 12")
@@ -424,7 +424,7 @@ func testar_encher() -> void:
 	conferir(v.livro.saldo.text == str(v.deus.essencia) and e.cumpridos() == antes, "Encheu (%d) sem cumprir marco nenhum" % v.deus.essencia)
 	for c in v.livro.cartoes:
 		v.livro.cartoes[c].botao.pressed.emit()
-	conferir(Essencia.CONHECIMENTOS.keys().all(func(c): return e.sabe(c)) and v.deus.essencia == 0, "Dá pra aprender tudo, e não sobra nem falta")
+	conferir(Essencia.CONHECIMENTOS.keys().all(func(c): return e.sabe(c) != Essencia.CONHECIMENTOS[c].has("brinquedo")) and v.deus.essencia == 0, "Dá pra aprender tudo menos os brinquedos, que pedem o Recanto, e não sobra nem falta")
 	v.deus.essencia = 30
 	botao.pressed.emit()
 	conferir(v.deus.essencia == 30, "Com tudo aprendido, não muda")

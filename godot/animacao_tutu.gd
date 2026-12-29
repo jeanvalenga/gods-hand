@@ -39,6 +39,13 @@ var peso := 0.0
 var na_pose := 0.0
 var olhos: Array[Node3D]
 var giro_da_cauda: Array[Quaternion] = []
+# Só ajudando (tutu_humor.gd): quanto ele mostra de cansaço e de irritação, e se parou pra tomar fôlego.
+var cansaco := 0.0
+var irritacao := 0.0
+var ofegando := 0.0
+var sente := [0.0, 0.0, false]
+# Onde fica o meio do brinquedo na boca, no espaço da cabeça.
+const NA_BOCA := {novelo = Vector3(0, -0.86, 1.32), peixe = Vector3(0, -0.56, 1.34)}
 const DEITADO := ["dormir", "cochilar", "deitar"]
 const TEMPO_DA_POSE := 0.9
 const FENO := 0.14
@@ -110,9 +117,13 @@ func _init(corpo: Node3D) -> void:
 	atraso.resize(rabo.curva.size())
 	atualizar(0, 0, false)
 
+const DURA_DO_GESTO := {comer = 1.4, lancar = 0.6}
 func reagir(acao: String) -> void:
 	gesto = acao
-	restante = 1.4 if acao == "comer" else 1.8
+	restante = DURA_DO_GESTO.get(acao, 1.8)
+
+func sentir(cansado: float, irritado: float, sem_folego: bool) -> void:
+	sente = [cansado, irritado, sem_folego]
 
 func posar(nova: String, ja := false) -> void:
 	seguinte = ""
@@ -151,24 +162,29 @@ func atualizar(dt: float, velocidade: float, carregando: bool) -> void:
 	tempo += dt
 	var correr := velocidade > 3.2
 	fase += dt * (11.0 if correr else 7.0)
-	passada = move_toward(passada, (0.78 if correr else 0.5) if velocidade > 0 else 0.0, dt * 5)
+	cansaco = move_toward(cansaco, sente[0], dt * 0.8)
+	irritacao = move_toward(irritacao, sente[1], dt * 0.8)
+	ofegando = move_toward(ofegando, 1.0 if sente[2] else 0.0, dt * 3.0)
+	passada = move_toward(passada, (0.78 if correr else 0.5 - 0.16 * cansaco) if velocidade > 0 else 0.0, dt * 5)
 	levantar = move_toward(levantar, 1.0 if carregando else 0.0, dt * 6)
 	var passo := sin(fase) * passada
-	var respirar := sin(tempo * 2.6)
+	var respirar := lerpf(sin(tempo * 2.6), 2.6 * sin(tempo * 9.0), ofegando)
 	restante = maxf(0, restante - dt)
 	if restante == 0:
 		gesto = ""
-	var progresso := 1.0 - restante / (1.4 if gesto == "comer" else 1.8)
+	var progresso: float = 1.0 - restante / DURA_DO_GESTO.get(gesto, 1.8)
 	var intensidade := sin(PI * progresso)
 	var feliz := intensidade if gesto == "carinho" else 0.0
 	var susto := intensidade if gesto == "tapa" else 0.0
 	var mastigar := intensidade * absf(sin(progresso * TAU * 3)) if gesto == "comer" else 0.0
+	var lance := intensidade if gesto == "lancar" else 0.0
 	var salto := absf(sin(progresso * TAU)) * (0.85 if gesto == "comer" else 0.65 * feliz)
 
 	# A pose em pé escreve cada peça inteira, todo quadro. As do recanto giram as mesmas peças em todos os eixos: um eixo
 	# que ficasse de fora aqui guardaria o giro do sono depois de ele levantar.
 	tronco.position = Vector3(0, 0.04 + 0.21 * absf(passo) + salto, 0)
-	tronco.rotation = Vector3(0, 0, passo * 0.075)
+	# Cansado ele anda caído pra frente; jogando longe, o corpo vai junto.
+	tronco.rotation = Vector3(0.13 * cansaco + 0.10 * ofegando + 0.34 * lance, 0, passo * 0.075)
 	tronco.scale = Vector3(1, 1.0 + respirar * 0.012 - susto * 0.23, 1)
 	var torcao := passo * (1.0 - levantar)
 	coluna.ossos.set_bone_pose_rotation(0, Quaternion(Vector3.UP, -0.10 * torcao))
@@ -189,7 +205,11 @@ func atualizar(dt: float, velocidade: float, carregando: bool) -> void:
 	cabeca.rotation = Vector3(
 		olhar.x + respirar * 0.05 + susto * 0.4 + mastigar * 0.3 + feliz * sin(progresso * TAU * 3) * 0.32,
 		olhar.y + sin(tempo * 1.6) * 0.1 + susto * sin(progresso * TAU * 3) * 0.48, 0)
-	boca.scale.y = 1.0 + feliz + mastigar * 1.5 - susto * 0.4
+	cabeca.rotation.x += 0.30 * cansaco + 0.12 * irritacao
+	boca.scale.y = 1.0 + feliz + mastigar * 1.5 - susto * 0.4 + ofegando * (0.9 + 0.5 * sin(tempo * 9.0))
+	if irritacao > 0.0:
+		# Balança a cabeça, contrariado.
+		cabeca.rotation.y += irritacao * 0.16 * sin(tempo * 5.2) * maxf(0.0, sin(tempo * 0.9))
 	for i in 2:
 		var lado := -1.0 if i == 0 else 1.0
 		pernas[i].position = coluna.deformacao(0) * quadril[i]
@@ -201,6 +221,12 @@ func atualizar(dt: float, velocidade: float, carregando: bool) -> void:
 		cotovelos[i].dobrar(-dobra, 0.4 * dobra)
 		var balanco := -lado * passo + respirar * 0.07 - salto * 2.3 - susto * 0.7
 		bracos[i].rotation = Vector3(lerpf(balanco, -2.65, levantar), 0, lado * (0.16 + feliz * 0.45))
+	if cansaco > 0.0:
+		baixar_orelhas(cansaco)
+		arrastar_cauda(cansaco)
+	if irritacao > 0.0:
+		orelhas_pra_tras(irritacao)
+		chicotear(irritacao)
 	atualizar_pose(dt)
 
 # --- Poses do recanto e da vida à toa ------------------------------------------------------------------------------
@@ -246,6 +272,12 @@ func atualizar_pose(dt: float) -> void:
 			empurrar_novelo(k)
 		"peixe":
 			cacar_peixe(k)
+		"afagar":
+			afagar(k)
+		"bocejar":
+			bocejar(k)
+		"emburrar":
+			emburrar(k)
 
 static func eixos(cima: Vector3, frente: Vector3) -> Basis:
 	var y := cima.normalized()
@@ -432,6 +464,49 @@ func baixar_orelhas(k: float) -> void:
 		var rig := auriculares[i].ossos
 		rig.set_bone_pose_rotation(1, rig.get_bone_pose_rotation(1).slerp(Quaternion.from_euler(Vector3(-0.30, 0, -lado * 0.85)), k))
 		rig.set_bone_pose_rotation(2, rig.get_bone_pose_rotation(2).slerp(Quaternion(Vector3.FORWARD, lado * 0.45), k))
+
+func orelhas_pra_tras(k: float) -> void:
+	for i in orelhas.size():
+		var lado := signf(orelhas[i].position.x)
+		var rig := auriculares[i].ossos
+		rig.set_bone_pose_rotation(1, rig.get_bone_pose_rotation(1).slerp(Quaternion.from_euler(Vector3(-0.95, 0, -lado * 0.42)), k))
+		rig.set_bone_pose_rotation(2, rig.get_bone_pose_rotation(2).slerp(Quaternion(Vector3.FORWARD, lado * 0.10), k))
+
+# Caída atrás dele, quase no chão.
+func arrastar_cauda(k: float) -> void:
+	var onda := 0.12 * sin(tempo * 1.4)
+	curvar_cauda(k * 0.9, [Vector3(0, -0.8, -1), Vector3(onda, -0.75, -1), Vector3(onda, -0.15, -1), Vector3(2.0 * onda, 0.02, -1), Vector3(3.0 * onda, 0.05, -1), Vector3(3.0 * onda, 0.12, -1)])
+
+# De um lado pro outro, depressa.
+func chicotear(k: float) -> void:
+	var vai := sin(tempo * 8.5)
+	curvar_cauda(k * 0.9, [Vector3(0.1 * vai, -0.1, -1), Vector3(0.35 * vai, 0.1, -1), Vector3(0.8 * vai, 0.2, -1), Vector3(1.2 * vai, 0.25, -0.7), Vector3(1.4 * vai, 0.3, -0.4), Vector3(1.5 * vai, 0.4, -0.2)])
+
+# Sentado, a cabeça sobe devagar com a boca bem aberta e desce.
+func bocejar(k: float) -> void:
+	var abre := sin(PI * clampf((na_pose - 0.5) / 2.1, 0.0, 1.0))
+	assentar(k, Vector3(0, 0.60, -0.55), Vector3(0, 0.88, 0.47), Vector3(0, 1.08 + 0.12 * abre, 0.24), Vector3(0, -0.12 + 0.75 * abre, 1),
+		[Vector3(0.10, -1, 0.10), Vector3(-0.10, -1, 0.10)] + PERNAS_SENTADO)
+	boca.scale.y = lerpf(boca.scale.y, 1.0 + 3.2 * abre, k)
+	baixar_orelhas(k * (0.5 + 0.4 * abre))
+	cauda_no_chao(k)
+	fechar_olhos(k * smoothstep(0.35, 0.7, abre))
+
+# Sentado de costas pra mão (tutu_vida.gd vira ele), de cara fechada, com a cauda batendo no chão.
+func emburrar(k: float) -> void:
+	var bate := absf(sin(na_pose * 4.2))
+	assentar(k, Vector3(0, 0.60, -0.55), Vector3(0, 0.92, 0.38), Vector3(0, 1.10, 0.20), Vector3(0.10 * sin(na_pose * 0.8), 0.14, 1),
+		[Vector3(0.12, -1, 0.10), Vector3(-0.12, -1, 0.10)] + PERNAS_SENTADO)
+	orelhas_pra_tras(k)
+	boca.scale.y = lerpf(boca.scale.y, 0.55, k)
+	curvar_cauda(k, [Vector3(0.1, -0.7, -1), Vector3(0.5, -0.1, -1), Vector3(1, 0.0, -0.5), Vector3(1, 0.05 + 0.5 * bate, 0.2), Vector3(0.9, 0.10 + 0.9 * bate, 0.5), Vector3(0.8, 0.15 + 1.1 * bate, 0.6)])
+
+# Carinho no brinquedo: deitado de bruços na frente dele, passa uma pata devagar e encosta a cara.
+func afagar(k: float) -> void:
+	var passa := 0.5 + 0.5 * sin(na_pose * 2.6)
+	var encosta := smoothstep(0.2, 0.9, 0.5 + 0.5 * sin(na_pose * 0.9))
+	agachar(k, 0.0, [Vector3(0.10, -0.80, 0.55), Vector3(-0.22 + 0.34 * passa, -0.62 + 0.12 * passa, 1.0)], Vector3(0.22 * encosta, -0.50 - 0.15 * encosta, 1))
+	fechar_olhos(k * smoothstep(0.55, 0.9, encosta))
 
 func cauda_no_chao(k: float) -> void:
 	var onda := sin(na_pose * 1.7)

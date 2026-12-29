@@ -941,7 +941,7 @@ func escolher(chao: Vector3) -> Node3D:
 			var d2 := (objeto.global_position - inicio).cross(raio).length_squared()
 			if d2 > (objeto.global_basis * caixas[objeto].end).length_squared():
 				continue
-		if not objeto.visible or objeto == tutu.carga or objeto in milagres.incendios:
+		if not objeto.visible or objeto == tutu.carga or objeto in milagres.incendios or tutu.coletor.voando(objeto):
 			continue
 		var local := objeto.global_transform.affine_inverse()
 		var ponto = caixas[objeto].intersects_segment(local * inicio, local * chao)
@@ -1424,7 +1424,12 @@ func solo_em(ponto: Vector3) -> Variant:
 func atualizar_voos(dt: float) -> void:
 	if dt <= 0:
 		return
+	# O que o Tutu jogou no armazém tem o caminho dele (tutu_coletor.gd).
+	if tutu and not tutu.coletor.no_ar.is_empty():
+		tutu.coletor.voar(dt)
 	for objeto: Node3D in voos.keys():
+		if tutu and tutu.coletor.voando(objeto):
+			continue
 		if arvores.usa_corpo(objeto):
 			if objeto not in arvores.corpos:
 				arvores.ativar(objeto, voos[objeto])

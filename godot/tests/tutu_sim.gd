@@ -4,6 +4,8 @@ extends "res://tests/lenha_sim.gd"
 # CEIFAS=240: segundos entre uma ceifa dele e outra.
 # FILA=6: o jogador confirma até tantas obras de uma vez, em vez de duas.
 #   bom: três carinhos em cada ato bom e três tapas em jogar gente, no começo da partida, um por ato. mau: o contrário.
+# AJUDAR=sempre (Só ajudar ligado o tempo todo; depois da birra, de novo assim que ele aceita) | esperto (liga alegre, solta irritado)
+# COLETOR=1 (Coletor avançado desde o começo)
 #   sem_jogar: só tapas em jogar gente, até zerar.
 var licoes := {}
 var tempos := {}
@@ -23,6 +25,29 @@ var sobras := {}
 var de_dia := 0
 # E segundos em que ele teria como fazer cada ajuda, se saísse agora.
 var dava := {}
+
+# Só ajudar: segundos de dia no modo, e quanto durou cada vez até a birra ou até ser solto, em minutos de jogo.
+var no_modo := 0
+var ligado_em := -1.0
+var vezes_no_modo := []
+var contados := {}
+var ergueu_de := 0.0
+
+func ajudar_sempre(v, como: String) -> void:
+	var h = v.deus.tutu
+	var humor = v.tutu.humor
+	var agora: float = v.ciclo.simulado / 60.0
+	if ligado_em >= 0.0 and not h.ajudando:
+		vezes_no_modo.append([snappedf(agora - ligado_em, 0.1), "birra" if h.birra else "solto"])
+		ligado_em = -1.0
+	if h.ajudando:
+		no_modo += int(not v.rotinas.noite)
+		if como == "esperto" and h.alegria < 32.0:
+			humor.soltar()
+	elif not h.birra and not h.emburrado and (como == "sempre" or h.alegria >= 75.0):
+		humor.mandar()
+		if h.ajudando:
+			ligado_em = agora
 
 func frentes(pop: int) -> int:
 	return int(OS.get_environment("FILA")) if OS.get_environment("FILA") != "" else super(pop)
@@ -62,10 +87,23 @@ func administrar(v, pop: int) -> void:
 			h.acoes[a].vontade = 0.0
 	if OS.get_environment("SABE") == "1" and not v.essencia.sabe("tutu_construtor"):
 		v.deus.conhecimentos.append("tutu_construtor")
+	if OS.get_environment("COLETOR") == "1" and not v.essencia.sabe("tutu_coletor"):
+		v.deus.conhecimentos.append("tutu_coletor")
+	if OS.get_environment("AJUDAR") != "":
+		ajudar_sempre(v, OS.get_environment("AJUDAR"))
+	# Com o Coletor avançado a carga passa pelas patas em menos de um segundo: conta o que está no ar também.
+	for n in ([t.carga] if t.carga != null else []) + t.coletor.no_ar.values().map(func(x): return x.no):
+		if not is_instance_valid(n) or contados.has(n.get_instance_id()):
+			continue
+		contados[n.get_instance_id()] = true
+		var que: String = "tronco" if n in v.rotinas.reservas else "guardou " + v.lenha.pilhas[n].tipo if n in v.lenha.pilhas and (t.ajuda.tarefa.get("acao") != "obra" or n != t.carga) else ""
+		if que != "":
+			levou[que] = levou.get(que, 0) + (v.rotinas.reservas[n] if n in v.rotinas.reservas else v.lenha.pilhas[n].quantidade)
 	if t.ajuda.levando() and not levava:
 		var chave: String = "%s %s" % [t.ajuda.tarefa.acao, t.ajuda.tarefa.tipo]
 		levou[chave] = levou.get(chave, 0) + t.ajuda.tarefa.qtd
 	if t.ajuda.erguendo() and not levava:
+		ergueu_de += t.ajuda.tarefa.obra.total - t.ajuda.tarefa.obra.feito
 		ergueu.append(snappedf(1.0 - t.ajuda.tarefa.obra.feito / t.ajuda.tarefa.obra.total, 0.01))
 	levava = t.ajuda.levando() or t.ajuda.erguendo()
 	var agora_abertas := {}
@@ -100,3 +138,7 @@ func extra(v, res: Dictionary) -> void:
 			for tipo in gasto:
 				gasto[tipo] += o.entregue[tipo]
 	res.tutu.gasto_em_obra = gasto
+	res.tutu.no_modo = no_modo
+	res.tutu.vezes_no_modo = vezes_no_modo
+	res.tutu.ergueu_de = ergueu_de
+	res.tutu.trabalho = v.construcao.historico.reduce(func(s, o): return s + o.get("total", 0.0), 0.0)

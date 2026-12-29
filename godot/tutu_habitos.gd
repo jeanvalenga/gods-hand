@@ -107,6 +107,9 @@ func comecou(a: String) -> void:
 func fez(a: String) -> void:
 	var dela: Dictionary = acoes[a]
 	dela.feitas += 1
+	# Mandado, ele não toma gosto nem muda de lado.
+	if ajudando:
+		return
 	dela.vontade += GOSTINHO * dela.vontade * (1.0 - dela.vontade)
 	vivido = clampf(vivido + (VIVIDO_BOM if ACOES[a].lado > 0.0 else -VIVIDO_MAU), -VIVIDO_ATE, VIVIDO_ATE)
 
@@ -147,7 +150,62 @@ func alvo_da_indole() -> float:
 	return clampf((soma + ajudas / quantas) / grupos + vivido, -1.0, 1.0)
 
 func atualizar(dt: float) -> void:
+	afagos_resta = maxf(0.0, afagos_resta - dt)
+	if afagos_resta <= 0.0:
+		afagos = 0
 	indole = move_toward(indole, alvo_da_indole(), INDOLE_POR_MINUTO * dt / 60.0)
+
+# --- Alegria e modo (rodada 3) --------------------------------------------------------------------------
+# Quem gasta e devolve é tutu_humor.gd. O jogador só vê a carinha no cartão e o corpo dele, nunca o número.
+
+const ALEGRIA := 70.0
+# Por minuto: mandado ajudar, com serviço e sem; e solto, até LIVRE_ATE.
+static var CANSA := 5.0
+static var ESPERA := 2.0
+const DESCANSA := 2.5
+const LIVRE_ATE := 80.0
+const BRINQUEDO := 6.0
+const BRINCAR := 5.0
+const NOITE_NO_RECANTO := 10.0
+const AFAGO := 4.0
+const BATIDA := 4.0
+# Carinho repetido vale menos, como no alinhamento: cada um AFAGO_QUEDA do anterior, até passar AFAGO_VOLTA segundos sem nenhum.
+const AFAGO_QUEDA := 0.7
+const AFAGO_VOLTA := 1200.0
+# Abaixo disto ele está cansado, e abaixo disto, irritado.
+const CANSADO := 60.0
+const IRRITADO := 30.0
+# Depois da birra só volta a obedecer com esta alegria, e as ajudas perdem esta parte da vontade.
+const OBEDECE := 50.0
+const BIRRA_TIRA := 0.05
+var alegria := ALEGRIA
+# O jogador mandou só ajudar; está no mato; ainda não obedece.
+var ajudando := false
+var birra := false
+var emburrado := false
+var afagos := 0
+var afagos_resta := 0.0
+
+# 0 normal, 1 cansado, 2 irritado.
+func fase() -> int:
+	return 0 if alegria >= CANSADO else 1 if alegria >= IRRITADO else 2
+
+func alegrar(quanto: float) -> void:
+	alegria = clampf(alegria + quanto, 0.0, 100.0)
+
+func afagado() -> void:
+	alegrar(AFAGO * pow(AFAGO_QUEDA, afagos))
+	afagos = mini(afagos + 1, 100)
+	afagos_resta = AFAGO_VOLTA
+
+# Quem abusa cria um Tutu que gosta menos de ajudar. Só o tapa direto zera: aqui nada chega a zero.
+func birrou() -> void:
+	ajudando = false
+	birra = true
+	emburrado = true
+	for a in ACOES:
+		if ajuda(a) and vontade(a) > 0.0:
+			acoes[a].vontade = maxf(vontade(a) * (1.0 - BIRRA_TIRA), minf(vontade(a), FAMILIA_ATE))
 
 # --- No livrinho ------------------------------------------------------------------------------------
 
@@ -168,7 +226,8 @@ func palavra(a: String) -> String:
 # --- Save -------------------------------------------------------------------------------------------
 
 func dados() -> Dictionary:
-	return {acoes = acoes.duplicate(true), indole = indole, vivido = vivido, ultimo = ultimo, ensinado = ensinado, passado = passado}
+	return {acoes = acoes.duplicate(true), indole = indole, vivido = vivido, ultimo = ultimo, ensinado = ensinado, passado = passado,
+		alegria = alegria, ajudando = ajudando, birra = birra, emburrado = emburrado, afagos = afagos, afagos_resta = afagos_resta}
 
 static func fracao(x, de: float, ate: float) -> bool:
 	return x is float and is_finite(x) and x >= de and x <= ate
@@ -178,6 +237,10 @@ static func valido(d) -> bool:
 			or not d.get("passado", "") is String:
 		return false
 	if not fracao(d.get("indole"), -1.0, 1.0) or not fracao(d.get("vivido"), -VIVIDO_ATE, VIVIDO_ATE):
+		return false
+	if not fracao(d.get("alegria", ALEGRIA), 0.0, 100.0) or not fracao(d.get("afagos_resta", 0.0), 0.0, AFAGO_VOLTA) or not d.get("afagos", 0) is int or d.get("afagos", 0) < 0:
+		return false
+	if ["ajudando", "birra", "emburrado"].any(func(c): return not d.get(c, false) is bool):
 		return false
 	return d.acoes.keys().all(func(a):
 		var x = d.acoes[a]
@@ -195,3 +258,9 @@ func carregar(d: Dictionary) -> void:
 	ultimo = d.get("ultimo", "") if ACOES.has(d.get("ultimo", "")) else ""
 	ensinado = d.get("ensinado", false)
 	passado = d.get("passado", "")
+	alegria = d.get("alegria", ALEGRIA)
+	birra = d.get("birra", false)
+	emburrado = d.get("emburrado", false) or birra
+	ajudando = d.get("ajudando", false) and not emburrado
+	afagos = d.get("afagos", 0)
+	afagos_resta = d.get("afagos_resta", 0.0)

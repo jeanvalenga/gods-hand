@@ -91,6 +91,9 @@ func levar_ate(v, o_que: String, fase := "nele") -> bool:
 	v.tutu.passeio = 9999.0
 	if not r.comecar(o_que):
 		return false
+	# Novelo e peixe: os casos daqui são o de sempre, dar uns tapas. Os outros jeitos moram no caso `jeitos`.
+	if r.jeito != "":
+		r.jeito = "bater"
 	for i in 1600:
 		if r.fase == fase:
 			return true
@@ -564,7 +567,6 @@ func testar_salvar() -> void:
 	var antigo := ida_e_volta(v)
 	conferir(not antigo.is_empty() and not antigo.has("recanto"), "Sem recanto, nada novo no save")
 	pronto(v)
-	conferir(not ida_e_volta(v).recanto.has("brinquedos"), "Sem brinquedo, o save do recanto é o de antes")
 	ganhar_todos(v)
 	for o_que in ["dormir", "cochilar", "arranhar", "novelo", "peixe"]:
 		levar_ate(v, o_que)
@@ -593,7 +595,7 @@ func testar_salvar() -> void:
 		# Save da primeira versão do recanto: brinquedo no prédio e nenhuma lista. Abre sem ele, com o Tutu de pé.
 		for fase in ["indo", "entrando", "nele", "levantando"]:
 			var velho := d.duplicate(true)
-			velho.recanto.erase("brinquedos")
+			velho.deus.conhecimentos = []
 			velho.recanto.fase = fase
 			velho.recanto.proxima = -0.01
 			Arquivo.gravar(CAMINHO, velho)
@@ -639,8 +641,7 @@ func testar_salvar() -> void:
 	conferir(z.recanto.predio != null, "E dá pra construir nele")
 	await soltar(z)
 	for ruim in [{}, {fazendo="voar", fase="nele", resta=1.0, proxima=1.0, desperto=0.0}, {fazendo="dormir", fase="nele", resta=INF, proxima=1.0, desperto=0.0}, {fazendo="", fase="", resta="1", proxima=1.0, desperto=0.0},
-			{fazendo="", fase="", resta=0.0, proxima=1.0, desperto=0.0, brinquedos="novelo"}, {fazendo="", fase="", resta=0.0, proxima=1.0, desperto=0.0, brinquedos=["foguete"]},
-			{fazendo="", fase="", resta=0.0, proxima=1.0, desperto=0.0, brinquedos=["novelo", "novelo"]}]:
+			{fazendo="", fase="", resta=0.0, proxima=1.0, desperto=0.0, jeito=3}, {fazendo="novelo", fase="nele", resta=0.0, proxima=1.0, desperto=0.0, jeito="morder"}]:
 		var d := antigo.duplicate(true)
 		d.recanto = ruim
 		Arquivo.gravar(CAMINHO, d)
