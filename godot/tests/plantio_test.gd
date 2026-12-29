@@ -378,7 +378,8 @@ func testar_apertado() -> void:
 		if a != Celeiros.SEM_ACESSO:
 			giros += 1
 			pior = maxf(pior, Vector2(a).distance_to(c.ponto_de_entrega(posto.modelo)))
-		c.demolicao.demolir(c.demolicao.alvo_em(posto.modelo.position))
+		# Direto nele: alvo_em mira pela câmera, e uma casa na frente seria demolida no lugar.
+		c.demolicao.demolir({predio=posto.modelo, obra=c.demolicao.obra_de(posto.modelo)})
 	conferir(giros >= 6 and pior < 2.5, "Celeiro em %d giros: ponto alcançável a até %.2f m da porta" % [giros, pior])
 	# Ilhota na porta: células livres em volta do ponto, cercadas dos quatro lados.
 	var campo_perto = campo(v, Campos.DOURADO, 20)

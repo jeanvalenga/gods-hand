@@ -299,6 +299,9 @@ func controle(sentido: int) -> void:
 	else:
 		construcao.girar(sentido)
 
+# De onde se olha a ilha enquanto a semente não foi plantada.
+const GIRO_DO_COMECO := 1.03
+
 func vista(numero: int) -> void:
 	cancelar()
 	destino_da_camera = null
@@ -306,9 +309,9 @@ func vista(numero: int) -> void:
 	match numero:
 		1:
 			# De frente pra praça, pra onde ela tiver ficado virada.
-			var virada: float = cidade.praca.giro - Praca.GIRO
-			alvo = centro_da_praca() + Vector3(-1.0, 0.9, -2.0).rotated(Vector3.UP, virada)
-			delta = Vector3(35, 30, 21).rotated(Vector3.UP, virada) * Escala.CAMERA
+			var frente: float = GIRO_DO_COMECO if esperando else cidade.praca.giro
+			alvo = centro_da_praca() + Vector3(0.0, 0.9, -2.0).rotated(Vector3.UP, frente)
+			delta = Vector3(0, 30, 41).rotated(Vector3.UP, frente) * Escala.CAMERA
 		2:
 			var casas: Array[Node3D] = construcao.casas_em_ordem()
 			var casa: Vector3 = casas[0].position if not casas.is_empty() else patio_da_vila()

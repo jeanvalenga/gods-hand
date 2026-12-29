@@ -34,9 +34,6 @@ var apertou: Variant = null
 var onde_apertou := Vector2.ZERO
 var escondidos: Array[Control] = []
 var roda: Array[Vector2] = []
-# O giro da câmera do começo. A praça e a árvore giram com a câmera enquanto a semente está na mão (Jean, 28 dez), então
-# de qualquer lado elas nascem de frente pra quem planta. Plantou, o giro fica em cidade.praca e não muda mais.
-var giro_do_comeco := 0.0
 # O começo da ilha sendo mostrado, logo depois de plantar. Nulo no resto do jogo.
 var cena: RefCounted
 
@@ -124,10 +121,11 @@ func comecar() -> void:
 	for n in escondidos:
 		n.hide()
 	v.vista(1)
-	giro_do_comeco = v.giro
 
+# A praça e a árvore giram com a câmera enquanto a semente está na mão (Jean, 28 dez) e nascem retas pra ela, com o
+# medalhão de frente pra quem planta (Jean, 29 dez). Plantou, o giro fica em cidade.praca e não muda mais.
 func giro_da_praca() -> float:
-	return wrapf(Praca.GIRO + v.giro - giro_do_comeco, -PI, PI)
+	return wrapf(v.giro, -PI, PI)
 
 # Um passo com o mundo parado: câmera, mão, prévia e o céu do começo. `real` é o tempo de verdade.
 func passo(real: float) -> void:

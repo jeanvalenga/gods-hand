@@ -384,7 +384,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | PRA-32 | Partida nova, assim que a praça termina de nascer, passar a mão vazia perto da beira → as pedras dali acendem em dourado; arrastar pra fora solta uma estrada de terra | Auto OK 27/12 (semente_test, caso `puxar`), visual na nuvem | Ver se a luz chama atenção sem incomodar |
 | PRA-33 | Arrastar o mapa clicando no meio da praça, na copa da árvore e na grama a mais de 1,5 m da beira → o mapa anda e nada acende; na faixa da beira, aldeão, Tutu, pilha e casa vêm antes da estrada | Auto OK 27/12 (semente_test; casa só na conta) | Ver se puxa estrada sem querer |
 | PRA-34 | Construir → Estrada, clicar no meio da praça e levar a mão pra fora → a estrada começa onde a mão sai da praça | Auto OK 27/12 (semente_test) | |
-| PRA-35 | Partida nova, semente na mão: girar a câmera (Q e E ou botão direito) → a marca da praça gira junto, e plantando de qualquer lado a árvore nasce de frente pra você, com as pilhas na frente. Depois de plantar, girar a câmera não mexe em nada; a vista 1 olha de frente | Auto OK 28/12 (semente_test); imagem da nuvem OK | Pedido do Jean de 28/12 |
+| PRA-35 | Partida nova, semente na mão: girar a câmera (Q e E ou botão direito) → a marca da praça gira junto, e plantando de qualquer lado, sem girar também, a árvore nasce reta pra câmera, com o medalhão de frente pra você e as pilhas na frente. Depois de plantar, girar a câmera não mexe em nada; a vista 1 olha bem de frente, com a praça no meio da tela | Auto OK 29/12 (semente_test); imagem da nuvem OK; jogando, não conferido | Pedido do Jean de 28/12, acertado em 29/12 |
 
 ## Limpeza de bugs (27/12)
 

@@ -670,28 +670,25 @@ func plantada() -> void:
 		conferir(r.moradores.all(func(m): return r.ligado_a_praca(plano(m.corpo.position)) or not r.calcular_rota(m.corpo.position, Vector3(onde.x, 0, onde.y + 7.0), "voltar", 0.0).is_empty()), "  Todo mundo chega na praça a pé")
 		fechar()
 
-# A câmera girada com a semente na mão leva a praça e a árvore junto; plantou, ficam.
+# A praça e a árvore ficam retas pra câmera, no começo e girando com a semente na mão; plantou, ficam.
 func girar() -> void:
-	var de_frente := INF
 	for k in 12:
 		var quanto := TAU * (k + 1) / 12 * (1 if k % 2 else -1)
 		var onde: Vector2 = Praca.REGIAO.centro + pontos[(k * 5) % pontos.size()]
 		var v = await nova()
 		var antes: float = v.giro
-		if de_frente == INF:
-			de_frente = Praca.GIRO - v.giro
 		v.semente.mirar(v.solo_em(Vector3(onde.x, 0, onde.y)))
-		conferir(is_equal_approx(v.semente.previa.rotation.y, Praca.GIRO), "Sem girar a câmera, a prévia é a de sempre") if k == 0 else null
+		conferir(de_frente(v, v.semente.previa), "Sem girar a câmera, a prévia já está de frente") if k == 0 else null
 		# Com o botão direito, aos poucos: a prévia segue em todo passo.
 		var segue := true
 		while absf(v.giro - antes) < absf(quanto) - 0.001:
 			mexer(v, Vector2(700, 400), MOUSE_BUTTON_MASK_RIGHT, Vector2(-clampf(antes + quanto - v.giro, -0.4, 0.4) / 0.008, 0))
 			v.semente.passo(DT)
 			v.semente.mirar(v.solo_em(Vector3(onde.x, 0, onde.y)))
-			segue = segue and absf(angle_difference(v.semente.previa.rotation.y, v.giro + de_frente)) < 0.001
+			segue = segue and de_frente(v, v.semente.previa)
 		v.semente.plantar(onde)
 		var p = v.cidade.praca
-		var certo: bool = absf(angle_difference(p.giro, v.giro + de_frente)) < 0.001 and is_equal_approx(v.calcada.rotation.y, p.giro) and is_equal_approx(v.desejos.no.rotation.y, p.giro) and v.construcao.praca == p
+		var certo: bool = de_frente(v, v.calcada) and de_frente(v, v.desejos.no) and is_equal_approx(v.calcada.rotation.y, p.giro) and is_equal_approx(v.desejos.no.rotation.y, p.giro) and v.construcao.praca == p
 		conferir(segue and certo and v.semente.motivo == "", "%d° em %s: a prévia segue, e a praça e a árvore nascem de frente" % [roundi(rad_to_deg(quanto)), onde.round()])
 		var pilhas: Array = v.lenha.pilhas.keys()
 		var margens: Array = pilhas.map(func(n): return p.margem(plano(n.position)))
@@ -710,10 +707,17 @@ func girar() -> void:
 		conferir(r.moradores.all(func(m): return r.ligado_a_praca(plano(m.corpo.position)) or not r.calcular_rota(m.corpo.position, Vector3(onde.x, 0, onde.y + 7.0), "voltar", 0.0).is_empty()), "  Todo mundo chega na praça a pé")
 		v.giro += 1.0
 		v._physics_process(0.1)
-		conferir(certo and is_equal_approx(v.calcada.rotation.y, p.giro) and is_equal_approx(v.desejos.no.rotation.y, p.giro) and absf(angle_difference(p.giro, v.giro - 1.0 + de_frente)) < 0.001, "  Girar a câmera depois não mexe em nada")
+		conferir(certo and is_equal_approx(v.calcada.rotation.y, p.giro) and is_equal_approx(v.desejos.no.rotation.y, p.giro) and absf(angle_difference(p.giro, v.giro - 1.0)) < 0.001, "  Girar a câmera depois não mexe em nada")
 		v.vista(1)
-		conferir(absf(angle_difference(v.giro + de_frente, p.giro)) < 0.001, "  A vista 1 olha de frente")
+		var no_meio: Vector3 = v.camera.global_position - v.centro_da_praca()
+		conferir(de_frente(v, v.desejos.no) and absf(angle_difference(atan2(no_meio.x, no_meio.z), p.giro)) < 0.001, "  A vista 1 olha bem de frente, com a praça no meio")
 		fechar()
+
+# A frente do modelo (+Z, a do medalhão) aponta pro lado em que a câmera está?
+func de_frente(v, no: Node3D) -> bool:
+	var frente: Vector3 = no.global_basis.z
+	var olhar: Vector3 = v.camera.global_basis.z
+	return absf(angle_difference(atan2(frente.x, frente.z), atan2(olhar.x, olhar.z))) < 0.001
 
 # Plantar na ilha montada tem de dar o mesmo que abrir um save com a praça ali.
 func igual_ao_save() -> void:

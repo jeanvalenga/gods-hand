@@ -2,6 +2,16 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Árvore de frente pra câmera ao plantar (29 dez)
+
+Relato do Jean: girou a câmera, plantou, e a árvore não ficou bem de frente. A praça somava só o quanto a câmera tinha girado desde o começo (f8e0ffd), e no começo as duas já estavam tortas uma pra outra: sobravam uns 27° sempre.
+
+- `semente.giro_da_praca()` devolve o giro da câmera. Prévia, praça, calçamento e árvore nascem retos pra ela; pilhas, assentos e caminhos vão junto, pelo giro gravado.
+- **Vista 1** olha bem de frente pra praça, com ela no meio da tela, também em save que já existe (lá a árvore não gira, só a câmera). Antes de plantar, a ilha abre do mesmo lado de sempre (`avora.GIRO_DO_COMECO`).
+- `Praca.GIRO` continua o da região e o de quem planta sem mão. Save igual, sem revisão separada.
+- `semente_test` compara a frente do modelo com a câmera de verdade; antes conferia só a diferença, e por isso passou.
+- `plantio_test` demolia mirando pela câmera e, do ângulo novo, pegava a casa da frente; agora demole o celeiro direto.
+
 ## Tutu solto, rodada 4 (29 dez)
 
 Cocô e comer gente, como fechado na [ideia 34](ideias/34-tutu-natural.md#o-que-ficou-fechado-29-dez), com os modelos do GPTÉCO (cocô e montinho). As regras, no [guia](guia-sistemas.md#cocô). Junto, os três achados dele na rodada 3: a alegria não sobe de noite com ele livre, serviço começado por ordem não ensina nem solto no meio, e irritado ele decide largar a carga antes de mirar com o Coletor avançado.
