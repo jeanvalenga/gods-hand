@@ -1,6 +1,6 @@
 extends "res://tests/construtores_test.gd"
 
-# A ajuda do Tutu (ideia 34, rodada 2, 29 dez): pedra pro armazém, comida pro celeiro, material até a obra e a casa erguida com
+# A ajuda do Tutu (ideia 34, rodada 2, 29 dez): pedra pro armazém, comida pro celeiro, material até a obra e o prédio erguido com
 # o Construtor avançado. Só pega o que sobrou, divide as reservas com os aldeões e não perde nem cria material.
 # godot --headless --path godot --script res://tests/ajuda_tutu_test.gd [-- nome do caso ...]
 const Habitos = preload("res://tutu_habitos.gd")
@@ -9,7 +9,7 @@ const SABER := "tutu_construtor"
 
 func executar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["familia", "pedra", "pedra_leve", "celeiro", "feixes", "ceifa", "ceifa_com_gente", "ceifa_no_fim", "ceifa_interrompida", "ceifa_e_save", "pra_obra", "divide", "ordem", "mao", "tapa", "some", "lotado", "noite", "ergue", "chamado", "outro_chama", "bandeira", "livro", "salvar", "sorteio"]:
+	for caso in ["familia", "pedra", "pedra_leve", "celeiro", "feixes", "ceifa", "ceifa_com_gente", "ceifa_no_fim", "ceifa_interrompida", "ceifa_e_save", "pra_obra", "divide", "ordem", "mao", "tapa", "some", "lotado", "noite", "ergue", "predios", "sem_caminho", "se_guarda", "chamado", "outro_chama", "bandeira", "livro", "salvar", "sorteio"]:
 		if pedidos.is_empty() or caso in pedidos:
 			seed(31)
 			print("--- ", caso)
@@ -609,7 +609,7 @@ func ergue() -> void:
 	c.demolicao.demolir({obra = b})
 	passar(v, 1.0)
 	conferir(limpo(v) and v.deus.tutu.acoes.construir.feitas == 1, "Demolida no meio: não conta")
-	# Reforma, só de casa.
+	# Reforma, de casa ou de armazém.
 	c.reformar(c.casas_em_ordem()[1], "confortavel")
 	var r: Dictionary = c.obras.back()
 	passar(v, 6.0)
@@ -619,7 +619,103 @@ func ergue() -> void:
 	r = c.obras.back()
 	r.entregue = r.custo.duplicate()
 	passar(v, 6.0)
-	conferir(v.tutu.alvo_de("construir") == null, "Armazém, não")
+	v.tutu.vida.largar()
+	conferir(mandar(v, "construir") and andar(v, 120.0, func(): return not v.tutu.ajuda.ocupado()) and r.modelo.get_meta("nivel", "") == "armazem_2" and limpo(v), "Armazém também")
+	await fim(v)
+
+# Todo prédio do menu, com ele de verdade indo até lá; de graça, no meio de um save, e a Pedreira em reforma.
+func predios() -> void:
+	var v = await ilha()
+	var c = v.construcao
+	aprender(v)
+	v.deus.conhecimentos.append_array(v.essencia.CONHECIMENTOS.keys().filter(func(k): return k != SABER))
+	v.tutu.ajuda.olhada = INF
+	for tipo in c.fichas:
+		var o := obra(v, tipo, 20)
+		if o.is_empty():
+			# Um por vila: já há um de pé.
+			var de_pe: Array = c.prontos.keys().filter(func(n): return c.prontos[n] == tipo)
+			if c.fichas[tipo].unico and not de_pe.is_empty():
+				c.demolicao.demolir({predio = de_pe[0], obra = c.demolicao.obra_de(de_pe[0])})
+				passar(v, 15.0)
+				o = obra(v, tipo, 20)
+		conferir(not o.is_empty(), "Cabe na ilha: " + tipo)
+		if o.is_empty():
+			continue
+		o.entregue = o.custo.duplicate()
+		passar(v, 6.0)
+		v.tutu.vida.largar()
+		if tipo == "Campo":
+			conferir(v.tutu.alvo_de("construir") == null, "Campo, não")
+			c.demolicao.demolir({obra = o})
+			continue
+		# Perto dele: a ida longa é da rota, e não daqui.
+		var p: Vector2 = v.rotinas.ponto_livre(v.rotinas.plano(o.alvo), c.fichas[tipo].raio_mundo() + 8.0) if v.rotinas.has_method("ponto_livre") else Vector2.INF
+		if p == Vector2.INF:
+			p = v.rotinas.plano(o.alvo) + Vector2.from_angle(0.4) * (c.fichas[tipo].raio_mundo() * 1.5 + 8.0)
+		v.tutu.por_em(Vector2(v.rotinas.perto(p, 0, v.tutu.mapa)), 0.0)
+		conferir(mandar(v, "construir") and is_same(v.tutu.ajuda.tarefa.obra, o), "Vai: " + tipo)
+		conferir(andar(v, 60.0, func(): return v.tutu.ajuda.erguendo()), "Chega")
+		if tipo in ["Templo", "Pedreira"]:
+			passar(v, 1.0)
+			var feito: float = o.feito
+			v = await reabrir(v)
+			c = v.construcao
+			v.tutu.ajuda.olhada = INF
+			o = c.obras.back()
+			conferir(o.tipo == tipo and is_equal_approx(o.feito, feito) and v.tutu.ajuda.ocupado() and is_same(v.tutu.ajuda.tarefa.obra, o), "O save abre com ele na mesma obra")
+		var n: Node3D = o.modelo
+		conferir(andar(v, 90.0, func(): return not v.tutu.ajuda.ocupado()) and c.prontos.get(n, "") == tipo and limpo(v), "Pronto: " + tipo)
+	var pedreira: Node3D = c.prontos.keys().filter(func(n): return c.prontos[n] == "Pedreira")[0]
+	c.reformar(pedreira, "pedreira_2")
+	var r: Dictionary = c.obras.back()
+	r.entregue = r.custo.duplicate()
+	passar(v, 6.0)
+	v.tutu.vida.largar()
+	conferir(mandar(v, "construir") and andar(v, 150.0, func(): return not v.tutu.ajuda.ocupado()) and pedreira.get_meta("nivel", "") == "pedreira_2" and limpo(v), "Pedreira em reforma")
+	# Estrada nunca.
+	c.obras.clear()
+	conferir(not v.tutu.ajuda.pronta_pra_erguer({tipo = "Estrada"}), "Estrada, não")
+	await fim(v)
+
+# Obra pronta pra erguer onde ele não chega: tenta uma vez, vai na outra e só volta a tentar depois.
+func sem_caminho() -> void:
+	var v = await ilha()
+	aprender(v)
+	Pronta.guardar(v, 0, 0)
+	var a = v.tutu.ajuda
+	a.olhada = INF
+	var o := obra(v)
+	var b := obra(v, "Armazém", 24)
+	passar(v, 6.0)
+	for x in [o, b]:
+		x.entregue = x.custo.duplicate()
+	var perto: Dictionary = a.obra_pra_erguer().obra
+	a.tarefa = {acao = "construir", obra = perto}
+	a.nao_chegou()
+	a.tarefa = {}
+	conferir(is_same(a.obra_pra_erguer().obra, b if is_same(perto, o) else o), "Vai na outra")
+	passar(v, a.DESCANSO + 1.0)
+	conferir(is_same(a.obra_pra_erguer().obra, perto), "Depois tenta de novo")
+	await fim(v)
+
+# Prédio grande esperando material não prende a ajuda dele; sem nada mais pra buscar, sim, até chamar.
+func se_guarda() -> void:
+	var v = await ilha()
+	aprender(v)
+	Pronta.guardar(v, 0, 0)
+	var a = v.tutu.ajuda
+	a.olhada = INF
+	v.tutu.por_em(v.rotinas.plano(Pronta.armazem(v).position) + Vector2(10, 0), 0.0)
+	var o := obra(v, "Templo", 24)
+	conferir(not a.espera_obra(), "Templo sem material: segue ajudando no resto")
+	o.entregue = o.custo.duplicate()
+	o.entregue.madeira -= 1
+	conferir(not a.espera_obra(), "Falta uma madeira que ninguém traz: também")
+	o.entregue.madeira += 1
+	conferir(a.espera_obra(), "Com tudo lá, se guarda pra ele")
+	a.chamaram[Ajuda.chave(o, Ajuda.ERGUER)] = true
+	conferir(not a.espera_obra(), "Já chamou e ele não quis: volta pro resto")
 	await fim(v)
 
 func chamado() -> void:
@@ -729,11 +825,11 @@ func bandeira() -> void:
 	var a = v.tutu.ajuda
 	var longe: Dictionary = b if a.longe(b.modelo) > a.longe(o.modelo) else o
 	var perto: Dictionary = o if is_same(longe, b) else b
-	conferir(is_same(a.casa_pra_erguer().obra, perto), "Sem bandeira, a mais perto")
+	conferir(is_same(a.obra_pra_erguer().obra, perto), "Sem bandeira, a mais perto")
 	v.construcao.priorizar(longe)
-	conferir(is_same(a.casa_pra_erguer().obra, longe), "Com a bandeira na mais longe, ela")
+	conferir(is_same(a.obra_pra_erguer().obra, longe), "Com a bandeira na mais longe, ela")
 	longe.entregue.madeira -= 1
-	conferir(is_same(a.casa_pra_erguer().obra, perto), "A da bandeira ainda sem tudo: a outra não espera")
+	conferir(is_same(a.obra_pra_erguer().obra, perto), "A da bandeira ainda sem tudo: a outra não espera")
 	await fim(v)
 
 func livro() -> void:
@@ -833,11 +929,11 @@ func salvar() -> void:
 		conferir([soma(v, "madeira"), soma(v, "pedra"), comida(v)] == antes and v.tutu.ajuda.levando() == (qual == "obra"), "Sumiu o destino ou a carga antes de ele andar: o save abre certo")
 		await fim(v)
 	var pilhas := [{tipo = "pedra", quantidade = 6}, {tipo = "madeira", quantidade = 12}, {tipo = "trigo", quantidade = 12}, {tipo = "pedra", quantidade = 7}]
-	var obras := [{tipo = "Casa"}, {tipo = "Estrada"}, {tipo = "Armazém"}]
-	for d in [{acao = "pedra", obra = -1, pilha = 0}, {acao = "obra", obra = 2, pilha = 1}, {acao = "obra", obra = -1, pilha = 1}, {acao = "comida", obra = -1, pilha = 2}, {acao = "construir", obra = 0, pilha = -1}]:
+	var obras := [{tipo = "Casa"}, {tipo = "Estrada"}, {tipo = "Armazém"}, {tipo = "Campo"}]
+	for d in [{acao = "pedra", obra = -1, pilha = 0}, {acao = "obra", obra = 2, pilha = 1}, {acao = "obra", obra = -1, pilha = 1}, {acao = "comida", obra = -1, pilha = 2}, {acao = "construir", obra = 0, pilha = -1}, {acao = "construir", obra = 2, pilha = -1}]:
 		conferir(Ajuda.valido(d, pilhas, obras), "Aceita %s" % d)
 	for d in [3, {}, {acao = "pedra", obra = -1, pilha = 1}, {acao = "pedra", obra = -1, pilha = 3}, {acao = "pedra", obra = -1, pilha = 9}, {acao = "obra", obra = 1, pilha = 1}, {acao = "obra", obra = 7, pilha = 1},
-			{acao = "obra", obra = 0, pilha = -1}, {acao = "obra", obra = 0, pilha = 2}, {acao = "comida", obra = 0, pilha = 2}, {acao = "construir", obra = 2, pilha = -1}, {acao = "construir", obra = 0, pilha = 0}, {acao = "cozinhar", obra = 0, pilha = 0}, {acao = "obra", obra = 0.0, pilha = 1}]:
+			{acao = "obra", obra = 0, pilha = -1}, {acao = "obra", obra = 0, pilha = 2}, {acao = "comida", obra = 0, pilha = 2}, {acao = "construir", obra = 1, pilha = -1}, {acao = "construir", obra = 3, pilha = -1}, {acao = "construir", obra = 0, pilha = 0}, {acao = "cozinhar", obra = 0, pilha = 0}, {acao = "obra", obra = 0.0, pilha = 1}]:
 		conferir(not Ajuda.valido(d, pilhas, obras), "Recusa %s" % [d])
 
 # Vila solta com tudo acontecendo, tapas, chamados, demolição e saves no meio: a conta fecha sempre.

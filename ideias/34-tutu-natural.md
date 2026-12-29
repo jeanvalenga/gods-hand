@@ -124,11 +124,11 @@ Ele olha o que falta e escolhe entre quatro serviços: **madeira, pedra e comida
 
 ## 4. Construir casa bem mais rápido (Livro)
 
-Conhecimento **Construtor avançado** (nome do Jean, 29 dez; no código, `tutu_construtor`), 15 de Essência. Quando **todo** o material já chegou numa casa, nova ou em reforma, ele vai lá e ergue com força de **6 construtores**: uma casa inteira leva 45 s com um construtor e uns 7 s com ele.
+Conhecimento **Construtor avançado** (nome do Jean, 29 dez; no código, `tutu_construtor`), 15 de Essência. Quando **todo** o material já chegou numa obra, nova ou reforma, ele vai lá e ergue com força de **6 construtores**: uma casa inteira leva 45 s com um construtor e uns 7 s com ele.
 
 - **Encaixe na regra de hoje:** a obra continua subindo com o que chega, e o construtor pode ter começado. O Tutu só entra com `obra.entregue == obra.custo` e chama `construcao.trabalhar(obra, dt × 6)`, somando com quem está lá, sem mexer em `ritmo_da_equipe`.
-- **O construtor segue preciso:** é ele quem busca o material e quem faz armazém, templo e o resto. Em 10 casas o Tutu poupa uns 6 minutos de martelo na partida toda (conta). O ganho é mais de espetáculo que de ritmo.
-- **Só casa**, como o Jean pediu. Estrada e outros prédios ficam de fora.
+- **O construtor segue preciso:** é ele quem busca o material e quem começa qualquer obra. Em 10 casas o Tutu poupa uns 6 minutos de martelo na partida toda (conta). O ganho é mais de espetáculo que de ritmo.
+- **Qualquer prédio ou reforma** desde 29 dez, com o ok do Jean: ele jogou e viu o Tutu largar um armazém completo pra buscar madeira ([histórico](../historico.md#construtor-avançado-em-qualquer-prédio-29-dez)). Antes era só casa. Estrada e campo ficam de fora.
 - É um hábito da família ajudar: dá pra ensinar a fazer mais ou menos.
 
 ## 5. Livre arbítrio ou só ajudando

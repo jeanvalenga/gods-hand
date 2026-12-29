@@ -9,7 +9,7 @@ const Brinquedo = preload("res://brinquedo.gd")
 
 func executar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["numeros", "modo", "troca", "larga", "larga_arvore", "solto_no_meio", "irritado_nao_joga", "birra", "birra_e_save", "festa", "cartao", "joga", "joga_madeira", "joga_e_some", "joga_e_save", "brinquedos_no_livro", "jeitos", "longe", "partida"]:
+	for caso in ["numeros", "modo", "troca", "larga", "larga_arvore", "obra_pronta", "larga_a_viagem", "cansado_descansa", "solto_no_meio", "irritado_nao_joga", "birra", "birra_e_save", "festa", "cartao", "joga", "joga_madeira", "joga_e_some", "joga_e_save", "brinquedos_no_livro", "jeitos", "longe", "partida"]:
 		if pedidos.is_empty() or caso in pedidos:
 			seed(47)
 			print("--- ", caso)
@@ -310,6 +310,83 @@ func larga_arvore() -> void:
 			if n not in v.voos:
 				break
 		conferir(is_instance_valid(n) and n not in v.voos and tudo(v) == total and v.rotinas.plano(n.position).distance_to(v.rotinas.plano(t.corpo.position)) < 8.0, "Largou do lado dele, e a madeira continua lá %s, era %s" % [tudo(v), total])
+		await fim(v)
+
+# A cena do Jean (29 dez): um armazém, várias casas e uma pedreira em obra. Entregou a última pedra do armazém, ergue o armazém,
+# e não vai buscar madeira pras casas.
+func obra_pronta() -> void:
+	var v = await ilha()
+	aprender(v)
+	v.deus.conhecimentos.append("pedreira")
+	var t = v.tutu
+	Pronta.guardar(v, 90, 20)
+	var o := obra(v, "Armazém")
+	var outras := [obra(v), obra(v), obra(v), obra(v, "Pedreira", 24)]
+	conferir(not o.is_empty() and outras.all(func(x): return not x.is_empty()), "Armazém, três casas e a pedreira em obra")
+	o.entregue.madeira = o.custo.madeira
+	passar(v, 23.0)
+	t.humor.mandar()
+	var entregou := func() -> bool: return o.entregue == o.custo
+	conferir(andar(v, 120.0, entregou) and o in v.construcao.obras, "Leva a última pedra do armazém")
+	conferir(outras.all(func(x): return x.entregue.madeira == 0), "As outras ainda sem nada")
+	var foi_buscar := [false]
+	var comecou := func() -> bool:
+		foi_buscar[0] = foi_buscar[0] or t.ajuda.tarefa.get("acao", "construir") != "construir" or is_instance_valid(t.arvore)
+		return t.ajuda.erguendo()
+	var de: float = v.rotinas.relogio
+	conferir(andar(v, 20.0, comecou) and not foi_buscar[0] and is_same(t.ajuda.tarefa.obra, o), "E já ergue ele, sem ir buscar madeira (%.1f s)" % (v.rotinas.relogio - de))
+	conferir(v.rotinas.relogio - de < 5.0, "Sem a pausa de costume")
+	conferir(andar(v, 60.0, func(): return o.modelo in v.construcao.prontos), "Armazém de pé")
+	conferir(andar(v, 60.0, func(): return t.ajuda.tarefa.get("acao", "") == "obra"), "Aí volta a buscar material pras outras")
+	await fim(v)
+
+# Indo buscar, com as patas vazias: larga a viagem e a reserva. Já carregando: entrega e emenda.
+func larga_a_viagem() -> void:
+	for quando in ["indo", "levando", "arvore", "pausa"]:
+		var v = await ilha()
+		aprender(v)
+		var t = v.tutu
+		Pronta.guardar(v, 0, 0)
+		var o := obra(v, "Celeiro")
+		if quando == "arvore":
+			arvore(v, 8, 24.0)
+		else:
+			pilha(v, "trigo", 12, 24.0)
+		passar(v, 23.0)
+		t.humor.mandar()
+		esquecer(v)
+		var no_ponto := func(): return is_instance_valid(t.arvore) if quando == "arvore" else leva(v) if quando == "levando" else t.humor.pausa > 0.0 if quando == "pausa" else t.ajuda.tarefa.get("fase", "") == "indo"
+		conferir(andar(v, 90.0, no_ponto), quando)
+		var total := tudo(v)
+		o.entregue = o.custo.duplicate()
+		var antes: int = v.deus.tutu.acoes.comida.feitas
+		if quando == "levando":
+			passar(v, 0.5)
+			conferir(leva(v), "Com carga, não larga")
+			conferir(andar(v, 90.0, func(): return not leva(v)) and v.deus.tutu.acoes.comida.feitas == antes + 1, "Entrega primeiro")
+		var de: float = v.rotinas.relogio
+		conferir(andar(v, 3.0, func(): return t.ajuda.tarefa.get("acao", "") == "construir"), "E vai construir (%.1f s)" % (v.rotinas.relogio - de))
+		var certo: Array = [total[0] + o.custo.madeira, total[1] + o.custo.pedra, total[2]]
+		conferir(tudo(v) == certo and not is_instance_valid(t.arvore) and v.lenha.pilhas.values().all(func(s): return not s.reservas.has(t.get_instance_id())), "Sem reserva esquecida, e a conta fecha %s %s" % [tudo(v), certo])
+		conferir(andar(v, 60.0, func(): return o.modelo in v.construcao.prontos) and limpo(v), "De pé")
+		await fim(v)
+
+# Cansado ou irritado, a pausa entre dois serviços continua.
+func cansado_descansa() -> void:
+	for alegria in [45.0, 20.0]:
+		var v = await ilha()
+		aprender(v)
+		var t = v.tutu
+		Pronta.guardar(v, 0, 0)
+		var o := obra(v, "Celeiro")
+		passar(v, 6.0)
+		t.humor.mandar()
+		v.deus.tutu.alegria = alegria
+		t.humor.acabou_servico()
+		o.entregue = o.custo.duplicate()
+		var pausa: float = t.humor.pausa
+		conferir(pausa >= 6.0 and not andar(v, pausa - 0.5, func(): return t.ajuda.ocupado()), "Descansa os %.1f s inteiros" % pausa)
+		conferir(andar(v, 3.0, func(): return t.ajuda.tarefa.get("acao", "") == "construir"), "E só então vai")
 		await fim(v)
 
 # GPTÉCO, 29 dez: soltar no meio de um serviço por ordem não faz dele um gosto.

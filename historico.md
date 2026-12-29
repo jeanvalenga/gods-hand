@@ -2,6 +2,23 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Construtor avançado em qualquer prédio (29 dez)
+
+Jean, jogando: com um armazém, várias casas e uma pedreira em obra, o Tutu entregou a última pedra do armazém e foi buscar madeira pras casas em vez de erguer ele. A regra só valia pra casa. "Pode fazer" no mesmo dia. As regras, no [guia](guia-sistemas.md#ajuda-e-construtor-avançado).
+
+- **Ergue qualquer prédio e reforma** com o material completo, a da bandeira primeiro e depois a mais perto. Estrada e campo não. Mesma força de seis construtores.
+- **Reage na hora quando trabalha pra vila:** indo buscar algo de patas vazias, larga a viagem; carregando, entrega e emenda sem o respiro. Cansado ou irritado, continua descansando.
+- **Livre,** o chamado é o mesmo, com os prédios novos. Prédio grande ainda esperando material não prende a ajuda dele no resto.
+- **De quebra:** obra em que ele não consegue chegar sai da escolha por 90 s, senão ele insistiria nela a cada segundo.
+- **Simulado** (`tests/tutu_sim.gd`, 60 min, Construtor avançado desde o começo, antes e depois):
+
+| Partidas | Vitória | Obras que ele ergueu | Parte do martelo que é dele | Tempo médio de uma obra |
+|---|---:|---:|---:|---:|
+| Sempre trabalhando (6 sementes) | 46 a 58 → 46 a 57 min | 3 a 6 → 8 a 11 | 8% → 37% | 118 → 101 s |
+| O mesmo, seis obras de uma vez (3) | 46 a 57 → 46 a 57 | 4 ou 5 → 11 ou 12 | 9% → 39% | 155 → 137 s |
+| Livre (3) | 56 a 57 → 46 a 57 | 0 a 3 → 5 ou 6 | 2% → 13% | 127 → 114 s |
+
+  A vila não cresce mais rápido: quem segura são os nascimentos e o material. Nenhum minuto sem comida. O que muda é o construtor, que tem menos martelo quando o Tutu trabalha.
 ## Área de influência da mão (29 dez)
 
 Pedido do Jean: a mão pegava coisa e lançava milagre na ilha inteira. Regras fechadas com o GPTÉCO e com o Jean no mesmo dia. Como funciona, no [guia](guia-sistemas.md#área-de-influência); a decisão, no [planejamento](planejamento.md).

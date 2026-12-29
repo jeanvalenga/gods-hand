@@ -1,7 +1,7 @@
 extends RefCounted
 
 # A ajuda do Tutu (ideia 34, rodada 2, Jean e GPTÉCO, 29 dez): leva pedra pro armazém, comida pro celeiro e material até a
-# obra, e, com o Construtor avançado aprendido no Livro, ergue a casa que já tem tudo. A árvore inteira mora em tutu.gd.
+# obra, e, com o Construtor avançado aprendido no Livro, ergue o prédio ou a reforma que já tem tudo. A árvore inteira mora em tutu.gd.
 # Ele só pega o que sobrou: serviço que ninguém reservou há SOBRA_POR segundos. Não corta e não quebra pedra.
 # A exceção é o campo maduro (Jean, 29 dez): ali ele ceifa com a pata até encher a carga, com agricultor no campo ou não.
 #
@@ -108,8 +108,19 @@ func aberta(o: Dictionary) -> bool:
 func recebe_material(o: Dictionary) -> bool:
 	return o.tipo != "Estrada" and o.entregue != o.custo and not vila.rotinas.esperando_sair(o)
 
+# Qualquer prédio ou reforma (Jean, 29 dez; antes, só casa). Estrada e campo ficam com os aldeões.
+const NAO_ERGUE := ["Estrada", "Campo"]
 func pronta_pra_erguer(o: Dictionary) -> bool:
-	return o.tipo == "Casa" and o.entregue == o.custo and o.feito < o.total and not vila.rotinas.esperando_sair(o)
+	return o.tipo not in NAO_ERGUE and o.entregue == o.custo and o.feito < o.total and not vila.rotinas.esperando_sair(o)
+
+# Obra em que ele não conseguiu chegar -> quando tenta de novo. Sem isto, mandado trabalhar, ele insistiria nela a cada segundo.
+var sem_caminho := {}
+func da_pra_chegar(o: Dictionary) -> bool:
+	return vila.rotinas.relogio >= sem_caminho.get(o.modelo.get_instance_id(), -INF)
+
+func nao_chegou() -> void:
+	if is_instance_valid(tarefa.obra.modelo):
+		sem_caminho[tarefa.obra.modelo.get_instance_id()] = vila.rotinas.relogio + DESCANSO
 
 func equipe_de(o: Dictionary) -> Array:
 	return vila.rotinas.moradores.filter(func(m): return is_same(m.obra, o))
@@ -164,7 +175,7 @@ func vigiar(dt: float) -> void:
 	ouvir_o_chamado()
 
 # Serviço esquecido chama ele uma vez, e a vontade decide se ele vai. Só no sorteio de sempre, ele quase nunca passava bem na hora
-# em que uma obra esperava material, e a casa com tudo ficava pronta antes (medido em 29 dez).
+# em que uma obra esperava material, e a obra com tudo ficava pronta antes (medido em 29 dez).
 const ERGUER := "erguer"
 const CHAMAM := ["construir", "obra", "pedra", "comida"]
 # Durante o chamado, quem já chamou sai da procura: o mais perto não esconde outro do mesmo tipo (GPTÉCO, 29 dez).
@@ -177,7 +188,7 @@ func ouvir_o_chamado() -> void:
 	if h.ajudando or vila.rotinas.noite or h.ajudou_agora() or not vila.tutu.a_toa():
 		return
 	for a in CHAMAM:
-		if a != "construir" and espera_casa():
+		if a != "construir" and espera_obra():
 			return
 		ouvindo = true
 		var alvo := procurar(a)
@@ -190,10 +201,17 @@ func ouvir_o_chamado() -> void:
 			vila.tutu.comecar_ato(a, alvo)
 			return
 
-# Sabendo construir e com casa subindo, ele não gasta a vez da ajuda com o resto: vai quando o material dela chegar.
-func espera_casa() -> bool:
+# Sabendo construir e com casa subindo, ele não gasta a vez da ajuda com o resto: vai quando o material dela chegar. Prédio maior
+# espera material por muito tempo: ele só se guarda quando não falta buscar mais nada, e se ainda não chamou.
+func espera_obra() -> bool:
 	var h = vila.deus.tutu
-	return h.existe("construir", vila.deus.conhecimentos) and h.vontade("construir") > 0.0 and vila.construcao.obras.any(func(o): return o.tipo == "Casa")
+	return h.existe("construir", vila.deus.conhecimentos) and h.vontade("construir") > 0.0 and vila.construcao.obras.any(func(o): return o.tipo == "Casa" or quase_pronta_pra_erguer(o))
+
+func quase_pronta_pra_erguer(o: Dictionary) -> bool:
+	if o.tipo in NAO_ERGUE or chamaram.has(chave(o, ERGUER)) or longe(o.modelo) >= ALCANCE or not da_pra_chegar(o):
+		return false
+	var equipe := equipe_de(o)
+	return o.custo.keys().all(func(tipo): return vila.suprimentos.falta(o, tipo, equipe) <= 0)
 
 # --- Escolher -------------------------------------------------------------------------------------------
 
@@ -211,7 +229,7 @@ func procurar(a: String) -> Node3D:
 		"obra":
 			plano = material_pra_obra()
 		"construir":
-			plano = casa_pra_erguer()
+			plano = obra_pra_erguer()
 	if plano.is_empty():
 		return null
 	# `qual`: o serviço, como em `desde` e `chamaram`.
@@ -305,9 +323,9 @@ func fonte_de(o: Dictionary, tipo: String, qtd: int) -> Dictionary:
 	return melhor
 
 # A da bandeira do jogador na frente; das outras, a mais perto (GPTÉCO, 29 dez).
-func casa_pra_erguer() -> Dictionary:
+func obra_pra_erguer() -> Dictionary:
 	var c = vila.construcao
-	var prontas: Array = c.obras.filter(func(o): return pronta_pra_erguer(o) and not ja_chamou(chave(o, ERGUER)))
+	var prontas: Array = c.obras.filter(func(o): return pronta_pra_erguer(o) and da_pra_chegar(o) and not ja_chamou(chave(o, ERGUER)))
 	var primeira: Dictionary = c.da_vez()
 	var n: Node3D = null
 	if prontas.any(func(o): return is_same(o, primeira)):
@@ -333,9 +351,11 @@ func comecar(a: String) -> void:
 	if s != null:
 		tarefa.qtd = s.reservar(eu(), tarefa.qtd)
 	if (s != null and tarefa.qtd <= 0) or not rumo():
+		if a == "construir":
+			nao_chegou()
 		desistir()
 
-# O saldo de onde ele vai tirar. Nulo na pedra inteira, no campo e na casa que ele vai erguer.
+# O saldo de onde ele vai tirar. Nulo na pedra inteira, no campo e na obra que ele vai erguer.
 func estoque() -> Variant:
 	var n = tarefa.fonte
 	if not is_instance_valid(n):
@@ -410,6 +430,8 @@ func cuidar(dt: float) -> void:
 	match tarefa.fase:
 		"indo":
 			if tarefa.resta <= 0.0 or not ainda_vale():
+				if tarefa.acao == "construir" and tarefa.resta <= 0.0:
+					nao_chegou()
 				desistir()
 			elif chegou():
 				if tarefa.acao == "construir":
@@ -417,6 +439,8 @@ func cuidar(dt: float) -> void:
 				else:
 					pegar()
 			elif vila.tutu.caminho.is_empty() and not rumo():
+				if tarefa.acao == "construir":
+					nao_chegou()
 				desistir()
 		"ceifando":
 			ceifar(dt)
@@ -720,7 +744,7 @@ func martelar(dt: float) -> void:
 
 # --- Save -----------------------------------------------------------------------------------------------
 
-# Só o que mexe no mundo: a carga nas patas ou a casa que ele ergue. Ceifando, volta já levando o que cortou. A caminho da fonte, ele esquece e escolhe de novo.
+# Só o que mexe no mundo: a carga nas patas ou a obra que ele ergue. Ceifando, volta já levando o que cortou. A caminho da fonte, ele esquece e escolhe de novo.
 # `pilhas`: nó da pilha -> índice no save.
 func dados(pilhas: Dictionary) -> Dictionary:
 	if not levando() and not erguendo() and not ceifando():
@@ -729,7 +753,7 @@ func dados(pilhas: Dictionary) -> Dictionary:
 	var d := {acao = tarefa.acao, obra = -1, pilha = -1 if erguendo() else pilhas.get(vila.tutu.carga, -1)}
 	if not o.is_empty():
 		d.obra = vila.construcao.historico.find_custom(func(x): return x.modelo == o.modelo)
-	# Na pausa ou com o menu dele aberto ele não anda, e a casa demolida ou a carga comida ainda está na tarefa.
+	# Na pausa ou com o menu dele aberto ele não anda, e a obra demolida ou a carga comida ainda está na tarefa.
 	return {} if (d.obra if erguendo() else d.pilha) < 0 else d
 
 static func valido(d: Variant, pilhas: Array, obras: Array) -> bool:
@@ -740,7 +764,7 @@ static func valido(d: Variant, pilhas: Array, obras: Array) -> bool:
 	if d.obra >= 0 and obras[d.obra].tipo == "Estrada":
 		return false
 	if d.acao == "construir":
-		return d.pilha == -1 and d.obra >= 0 and obras[d.obra].tipo == "Casa"
+		return d.pilha == -1 and d.obra >= 0 and obras[d.obra].tipo not in NAO_ERGUE
 	if d.pilha < 0:
 		return false
 	var p: Dictionary = pilhas[d.pilha]

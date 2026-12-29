@@ -298,8 +298,8 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-22 | Tapa com ele carregado → a carga cai ali e vira pilha comum, que qualquer um pega. Chamar o Tutu também faz ele largar | Auto OK 29/12 (ajuda_tutu_test) | |
 | TUT-23 | Demolir a obra pra onde ele vai, ou completar ela com a mão, com ele carregado → ele guarda no armazém; nada some | Auto OK 29/12 (ajuda_tutu_test) | |
 | TUT-24 | Livro da Criação, aba Tutu, Construtor avançado por 15 → antes de aprender, o livrinho não fala dele; depois, aparece como ??? até ele construir a primeira | Auto OK 29/12 (ajuda_tutu_test) e imagem | |
-| TUT-25 | Com ele aprendido, fazer casas → quando o material de uma já chegou todo, às vezes ele corre até ela e ergue em poucos segundos, batendo com as patas e levantando poeira; o construtor que está lá continua | Auto OK 29/12 (ajuda_tutu_test) | Ver a cena |
-| TUT-26 | Tapa com ele construindo → para na hora, e a casa fica como está. Carinho → ensina, e ele continua | Auto OK 29/12 (ajuda_tutu_test) | |
+| TUT-25 | Com ele aprendido, fazer casa, armazém, templo e uma reforma → quando o material de uma obra já chegou todo, às vezes ele corre até ela e termina em poucos segundos (o templo, uns 40), batendo com as patas e levantando poeira; o construtor que está lá continua. Estrada e campo, nunca | Auto OK 29/12 (ajuda_tutu_test) | Ver a cena |
+| TUT-26 | Tapa com ele construindo → para na hora, e a obra fica como está. Carinho → ensina, e ele continua | Auto OK 29/12 (ajuda_tutu_test) | |
 | TUT-27 | Salvar com ele carregado e com ele construindo, fechar e abrir → continua de onde parou, sem perder nem ganhar material | Auto OK 29/12 (ajuda_tutu_test) | |
 | TUT-28 | Campo dourado, com ou sem agricultor nele → de vez em quando o Tutu vai até a beira do trigo, se abaixa e corta com as patas; o monte cresce do lado dele, e ele leva até 12 na cabeça pro celeiro. Num campo quase colhido, termina o que falta | Auto OK 29/12 (ajuda_tutu_test) e imagem | Ver a cena em movimento |
 | TUT-29 | Tapa, chamar, demolir o campo ou o celeiro com ele cortando → para, e o que já cortou fica no chão ou vai pra outro celeiro; nada some | Auto OK 29/12 (ajuda_tutu_test) | |
@@ -328,6 +328,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-52 | Esperar ele acabar de fazer algo → Carinho e Tapa com contorno dourado, que vai apagando em 14 s; com o cartão fechado, um fio dourado em volta dele. Deu a lição → apaga na hora | Auto OK 29/12 (tutu_cartao_test) e imagem | Ver se chama atenção sem incomodar |
 | TUT-53 | Ele pegando, levando ou mirando alguém → nenhum contorno até o fato acontecer; o tapa já vale | Auto OK 29/12 (tutu_cartao_test) | Regra do Jean: nada avisa antes nem durante |
 | TUT-54 | T com uma árvore, pedra ou molde na mão → ele leva a lição, e a mão continua onde está, sem largar nada | Auto OK 29/12 (tutu_cartao_test) | Ver se dá pra entender sem a mão ir até ele |
+| TUT-55 | Construtor avançado e **Pôr pra trabalhar**, com um armazém, várias casas e uma Pedreira em obra → entregou a última pedra do armazém, já ergue o armazém. Se outra obra fica completa com ele indo buscar algo, larga a viagem; se já carrega, entrega antes. Cansado, ele descansa entre um e outro | Auto OK 29/12 (tutu_ajudar_test) | Cena do Jean de 29/12; ver em movimento |
 
 ## Recanto do Tutu (25/12)
 

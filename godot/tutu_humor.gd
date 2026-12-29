@@ -24,6 +24,7 @@ const CORRENDO := 7.5
 var vila: Node3D
 var pausa := 0.0
 var procura := 0.0
+var olha_obra := 0.0
 var ultima := ""
 # O que ele leva agora, e em quanto tempo para pra respirar ou larga.
 var levando: Node3D
@@ -58,6 +59,8 @@ func passar(dt: float) -> void:
 			h.alegrar(-(h.CANSA if em_servico() else h.ESPERA) * dt / 60.0)
 		if h.alegria <= 0.0:
 			fazer_birra()
+		else:
+			trocar_pela_obra(dt)
 	elif not noite and h.alegria < h.LIVRE_ATE:
 		h.alegria = minf(h.LIVRE_ATE, h.alegria + h.DESCANSA * dt / 60.0)
 	if h.birra:
@@ -128,13 +131,17 @@ func festejar() -> void:
 # Livre e de dia, escolhe o próximo serviço. Verdadeiro se saiu.
 func trabalhar(dt: float) -> bool:
 	var h := dele()
-	if not h.ajudando or vila.rotinas.noite or pausa > 0.0:
+	if not h.ajudando or vila.rotinas.noite or (pausa > 0.0 and h.fase() > 0):
 		return false
 	procura -= dt
 	if procura > 0.0:
 		return false
 	procura = PROCURA_A_CADA
 	var t = vila.tutu
+	# Alegre, ele nem respira com uma obra pronta pra erguer (Jean, 29 dez).
+	if pausa > 0.0 and t.alvo_de("construir") == null:
+		return false
+	pausa = 0.0
 	var alvos := {}
 	for a in AJUDAS:
 		var alvo: Node3D = t.alvo_de(a) if h.vontade(a) > 0.0 else null
@@ -150,7 +157,26 @@ func trabalhar(dt: float) -> bool:
 	t.comecar_ato(qual, alvos[qual])
 	return true
 
-# Casa com tudo e obra esperando vão na frente. No resto vale o gosto dele, sem repetir enquanto houver outra coisa.
+# Indo buscar alguma coisa, com as patas vazias, e uma obra ficou pronta pra erguer: larga a viagem e vai (Jean, 29 dez). Com
+# carga, entrega antes; a emenda é em `trabalhar`.
+func trocar_pela_obra(dt: float) -> void:
+	olha_obra -= dt
+	if olha_obra > 0.0:
+		return
+	olha_obra = PROCURA_A_CADA
+	var t = vila.tutu
+	var tarefa: Dictionary = t.ajuda.tarefa
+	var buscando: bool = is_instance_valid(t.arvore) or (tarefa.get("fase", "") == "indo" and tarefa.acao != "construir")
+	if not buscando or t.carga != null or vila.rotinas.noite or t.seguir > 0.0 or t.saindo:
+		return
+	var obra: Node3D = t.alvo_de("construir")
+	if obra == null:
+		return
+	largar_tudo()
+	ultima = "construir"
+	t.comecar_ato("construir", obra)
+
+# Obra com tudo, pra erguer, e obra esperando material vão na frente. No resto vale o gosto dele, sem repetir enquanto houver outra coisa.
 func escolher(quais: Array) -> String:
 	for a in ["construir", "obra"]:
 		if a in quais:
@@ -165,6 +191,7 @@ func escolher(quais: Array) -> String:
 # Entregou. Normal, já olha pro próximo; cansado, boceja; irritado, senta de costas.
 func acabou_servico() -> void:
 	pausa = randf_range(ENTRE_SERVICOS.x, ENTRE_SERVICOS.y)
+	procura = 0.0
 	var fase: int = dele().fase()
 	if fase > 0:
 		vila.tutu.vida.comecar("bocejar" if fase == 1 else "emburrar")
