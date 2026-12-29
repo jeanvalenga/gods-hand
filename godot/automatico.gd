@@ -133,7 +133,7 @@ func lenhadores() -> Dictionary:
 
 func mineiros() -> Dictionary:
 	var soltas: int = v.rotinas.reservas.keys().filter(func(n): return v.rotinas.reservas[n] > 0 and n.scene_file_path.ends_with("/pedra.glb")).size()
-	return pela_falta("pedra", POR_MINEIRO, soltas + v.pedreiras.VAGAS * v.pedreiras.locais.size())
+	return pela_falta("pedra", POR_MINEIRO, soltas + v.pedreiras.todas_as_vagas())
 
 # `gasto`: o que sai do estoque todo dia, fora as obras.
 func pela_falta(tipo: String, por_pessoa: float, lugares: int, gasto := 0) -> Dictionary:

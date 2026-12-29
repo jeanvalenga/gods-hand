@@ -107,6 +107,8 @@ class Morador:
 	var frete := {}
 	var suprimentos: RefCounted
 	var posto := 0
+	# Quantos blocos esta ida à Pedreira traz (pedreiras.convocar).
+	var blocos := 1
 	var trecho := -1
 	# O que ele leva pra estrada: madeira na de terra, pedra na de ladrilho (`material`).
 	var madeira := 0
@@ -1754,7 +1756,7 @@ func distribuir() -> void:
 		elif m.tipo == "fruta" and m.fonte:
 			ocupadas[m.fonte] = true
 		elif m.fonte:
-			espaco_pedra -= vila.pedreiras.CARGA if m.fonte in vila.pedreiras.locais else CARGA_DE_PEDRA
+			espaco_pedra -= m.blocos if m.fonte in vila.pedreiras.locais else CARGA_DE_PEDRA
 		elif m.carga > 0 and vila.armazens.locais.is_empty():
 			# Com armazém, quem já vem com a pedra tem vaga reservada nele. No monte da vila não há reserva.
 			espaco_pedra -= m.carga

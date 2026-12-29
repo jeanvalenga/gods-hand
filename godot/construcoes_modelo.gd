@@ -124,3 +124,17 @@ static func vestir_armazem(n: Node3D, nivel: String) -> void:
 	novo.name = "Visual"
 	novo.scale = Vector3.ONE / Escala.ARMAZEM
 	n.add_child(novo)
+
+# A Pedreira melhorada troca de desenho quando o do GPTÉCO chegar (modelos/construcoes/pedreira_2.glb, com Roda, Corda e Carga no
+# lugar delas); até lá segue com o de hoje. Os postos dele vão em pedreira_modelo.NIVEIS, e o nome em MELHORADOS.
+static func vestir_pedreira(n: Node3D, nivel: String) -> void:
+	if not ResourceLoader.exists(PASTA % nivel):
+		return
+	n.remove_meta("caixa_do_modelo")
+	n.remove_meta("icando")
+	for antes in n.find_children("*", "MeshInstance3D", false, false):
+		antes.free()
+	var novo := criar(nivel)
+	for parte in novo.get_children():
+		parte.reparent(n, false)
+	novo.free()

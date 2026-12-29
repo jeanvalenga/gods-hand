@@ -24,6 +24,7 @@ const CONHECIMENTOS := {
 	"popular": {custo = 15, predio = "Casa", ramo = "engenharia"},
 	"confortavel": {custo = 15, predio = "Casa", ramo = "engenharia"},
 	"armazem_2": {custo = 15, predio = "Armazém", ramo = "engenharia"},
+	"pedreira_2": {custo = 15, predio = "Pedreira", ramo = "engenharia"},
 }
 const CONFERIR := 1.0
 const RECADO_POR := 7.0

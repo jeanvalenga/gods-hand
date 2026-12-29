@@ -14,7 +14,7 @@ const PADRAO := {
 	# Item 7: desligada, o martelo demole direto no clique (a dica com a mão em cima continua).
 	confirmar_demolicao = true,
 	# 28 dez: desligada, o botão Melhorar já faz a melhoria que o tipo tem, sem abrir o painel (ui/painel_melhoria.gd).
-	confirmar_melhoria_casa = true, confirmar_melhoria_armazem = true,
+	confirmar_melhoria_casa = true, confirmar_melhoria_armazem = true, confirmar_melhoria_pedreira = true,
 	# 4A: cor do ofício no chão. 0 sempre, 1 só com o painel aberto ou o aldeão na mão, 2 desligada.
 	auras = 1,
 	# 27 dez: a setinha do sistema de volta, no lugar da mãozinha dourada (ponteiro.gd).

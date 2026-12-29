@@ -373,7 +373,7 @@ func testar_save() -> void:
 		d = Arquivo.capturar(v)
 		Arquivo.cidade_do_jogador(d).pessoas[0].pedreira = ruim
 		conferir(gravar_e_ler(d).is_empty(), "Recusa pedreira %s" % [ruim])
-	for ruim in [{posto = 4}, {posto = "a"}, {tempo = -1.0}, {tempo = 500.0}, {obra = 999}, {obra = 0.5}]:
+	for ruim in [{posto = -1}, {posto = "a"}, {tempo = -1.0}, {tempo = 500.0}, {obra = 999}, {obra = 0.5}]:
 		d = Arquivo.capturar(v)
 		Arquivo.cidade_do_jogador(d).pessoas[0].bloco.merge(ruim, true)
 		conferir(gravar_e_ler(d).is_empty(), "Recusa bloco %s" % [ruim])

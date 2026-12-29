@@ -12,6 +12,14 @@ const BOCA := LOTE * 0.5
 const POSTOS: Array[Vector2] = [Vector2(-2.1, 0.18), Vector2(-0.7, 0.18), Vector2(0.7, 0.18), Vector2(2.1, 0.18)]
 const EIXOS := [-1.53, -0.51, 0.51, 1.53]
 const LEQUE := 1.11
+# Por nível (o meta `nivel` do prédio). No nível 2 são oito na mesma frente de corte, dois por corredor, até chegar o desenho dele.
+const NIVEIS := {
+	"": {postos = POSTOS, eixos = EIXOS},
+	"pedreira_2": {
+		postos = [Vector2(-2.45, 0.18), Vector2(-1.75, 0.18), Vector2(-1.05, 0.18), Vector2(-0.35, 0.18), Vector2(0.35, 0.18), Vector2(1.05, 0.18), Vector2(1.75, 0.18), Vector2(2.45, 0.18)],
+		eixos = [-1.53, -1.53, -0.51, -0.51, 0.51, 0.51, 1.53, 1.53],
+	},
+}
 # Onde a picareta bate: 0,63 m à frente do posto.
 const GOLPE := 0.63
 # A rocha e as duas pilhas de blocos. O resto do pátio é livre.
@@ -26,12 +34,13 @@ const SOBE := 0.2
 static func criar() -> Node3D:
 	return Construcoes.criar("pedreira")
 
-static func posto(vaga: int) -> Vector2:
-	return POSTOS[vaga]
+static func nivel(n: Node3D) -> Dictionary:
+	return NIVEIS[n.get_meta("nivel", "")]
 
 # Da boca até o posto; a volta é a mesma, ao contrário.
-static func entrada(vaga: int) -> PackedVector2Array:
-	return PackedVector2Array([Vector2(EIXOS[vaga], BOCA), Vector2(EIXOS[vaga], LEQUE), POSTOS[vaga]])
+static func entrada(n: Node3D, vaga: int) -> PackedVector2Array:
+	var x: float = nivel(n).eixos[vaga]
+	return PackedVector2Array([Vector2(x, BOCA), Vector2(x, LEQUE), nivel(n).postos[vaga]])
 
 static func solido(q: Vector2, folga := 0.0) -> bool:
 	return SOLIDOS.any(func(r: Rect2): return r.grow(folga).has_point(q))
@@ -62,7 +71,8 @@ static func golpe(n: Node3D, vaga: int, efeitos: Particulas) -> void:
 	if not n.has_node(nome):
 		var no := Node3D.new()
 		no.name = nome
-		no.position = Vector3(POSTOS[vaga].x, 0.55, POSTOS[vaga].y - GOLPE + 0.06)
+		var onde: Vector2 = nivel(n).postos[vaga]
+		no.position = Vector3(onde.x, 0.55, onde.y - GOLPE + 0.06)
 		var po: CPUParticles3D = efeitos.particulas("b3946b", 0.09, 0.45)
 		po.name = "Po"
 		po.amount = 6

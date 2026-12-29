@@ -157,10 +157,11 @@ func testar_oficina() -> void:
 func testar_pedreira() -> void:
 	var n := Pedreira.criar()
 	root.add_child(n)
-	for vaga in 4:
-		var p := Pedreira.posto(vaga)
-		conferir(not Pedreira.solido(p, 0.44) and not (vaga > 0 and p.distance_to(Pedreira.posto(vaga - 1)) < 0.9), "Posto %d com 0,45 m livres em volta" % vaga)
-		var rota := Pedreira.entrada(vaga)
+	var postos: Array = Pedreira.nivel(n).postos
+	for vaga in postos.size():
+		var p: Vector2 = postos[vaga]
+		conferir(not Pedreira.solido(p, 0.44) and not (vaga > 0 and p.distance_to(postos[vaga - 1]) < 0.9), "Posto %d com 0,45 m livres em volta" % vaga)
+		var rota := Pedreira.entrada(n, vaga)
 		var livre := true
 		for i in rota.size() - 1:
 			for k in 20:

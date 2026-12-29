@@ -194,6 +194,7 @@ DEMOLIR_SEM_PERGUNTAR,Demolir sem perguntar nas próximas vezes
 CONFIRMAR_DEMOLICAO,Confirmar demolição
 CONFIRMAR_MELHORIA_CASA,Perguntar ao melhorar casa
 CONFIRMAR_MELHORIA_ARMAZEM,Perguntar ao melhorar armazém
+CONFIRMAR_MELHORIA_PEDREIRA,Perguntar ao melhorar a Pedreira
 SETINHA,Mostrar a setinha do mouse
 TRECHO_DE_ESTRADA,Trecho de estrada
 PARTE_DA_RUA,Esta parte da rua
@@ -506,12 +507,15 @@ MURAL_DICA_MEDO,"Sobe quando a vila vê teus atos terríveis e some aos poucos. 
 MELHORIA_NOME_POPULAR,Casa popular
 MELHORIA_NOME_CONFORTAVEL,Casa confortável
 MELHORIA_NOME_ARMAZEM_2,Armazém nível 2
+MELHORIA_NOME_PEDREIRA_2,Pedreira nível 2
 MELHORIA_BOTAO,Melhorar
 PRIORIDADE_POR,Priorizar esta construção
 PRIORIDADE_TIRAR,Tirar a prioridade
 MELHORIA_TITULO_CASA,Melhorar a casa
 MELHORIA_TITULO_ARMAZEM,Melhorar o armazém
+MELHORIA_TITULO_PEDREIRA,Melhorar a Pedreira
 MELHORIA_GUARDA,Guarda %d madeiras e %d pedras
+MELHORIA_POSTOS,"Cabem %d mineiros, e cada um leva %d blocos por viagem"
 MELHORIA_EFEITO,"Cabem %d  •  felicidade de quem mora: %s"
 MELHORIA_CUSTO,Custa %d madeiras
 MELHORIA_CUSTO_PEDRA,Custa %d madeiras e %d pedras
@@ -519,17 +523,19 @@ MELHORIA_FAZER,Fazer
 MELHORIA_SEM_PERGUNTAR,Não perguntar novamente
 MELHORIA_DICA,"  •  clique pra melhorar"
 MELHORIA_AVISO_ARMAZEM,"Ele continua recebendo e entregando durante a obra."
+MELHORIA_AVISO_PEDREIRA,"Os mineiros continuam trabalhando durante a obra."
 MELHORIA_AVISO_CASA,"Quem mora continua dentro durante a obra. Depois de pronta, a escolha não muda."
 REFORMA_ANDANDO,Virando %s
 Pedreira,Pedreira
 SABER_PEDREIRA,"Tira pedra sem parar, mais devagar que nas pedras soltas. Cabem quatro mineiros."
 DESC_PEDREIRA,"Solte até quatro aldeões nela: viram mineiros e tiram pedra que nunca acaba."
-PEDREIRA_DICA,Pedreira  •  %d de %d vagas ocupadas
+PEDREIRA_DICA,%s  •  %d de %d vagas ocupadas
 Creche,Creche
 SABER_CRECHE,"Dez crianças que moram perto brincam nela de dia. A mãe descansa 20% menos até o próximo filho."
 DESC_CRECHE,"Recebe dez crianças que moram a até 30 metros. A mãe descansa menos até o próximo filho."
 CRECHE_DICA,Creche  •  %d de %d vagas ocupadas
 CRECHE_DICA_FILA,"  •  %d por perto esperando vaga"
+SABER_PEDREIRA_2,"Melhora a Pedreira no lugar: cabem oito mineiros em vez de quatro, e cada um leva dois blocos por viagem."
 SABER_ARMAZEM_2,"Aumenta um armazém no lugar: de 100 madeiras e 50 pedras pra 250 e 150."
 SABER_POPULAR,"Um dos caminhos da casa: cabem 8 pessoas, mas quem mora nela fica menos feliz."
 SABER_CONFORTAVEL,"O outro caminho da casa: cabem 5 pessoas, e quem mora nela fica mais feliz."

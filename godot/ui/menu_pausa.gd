@@ -196,6 +196,7 @@ func montar_opcoes() -> void:
 	linha(grupos.ABA_JOGO, "CONFIRMAR_DEMOLICAO", marcar("confirmar_demolicao"))
 	linha(grupos.ABA_JOGO, "CONFIRMAR_MELHORIA_CASA", marcar("confirmar_melhoria_casa"))
 	linha(grupos.ABA_JOGO, "CONFIRMAR_MELHORIA_ARMAZEM", marcar("confirmar_melhoria_armazem"))
+	linha(grupos.ABA_JOGO, "CONFIRMAR_MELHORIA_PEDREIRA", marcar("confirmar_melhoria_pedreira"))
 	linha(grupos.ABA_JOGO, "SETINHA", marcar("setinha"))
 	linha(grupos.ABA_JOGO, "AURAS", escolher("auras", range(Opcoes.AURAS.size()), Opcoes.AURAS.map(func(a): return tr(a))))
 	primeiro_botao.opcoes = botao(paginas.opcoes, "VOLTAR", mostrar.bind("principal"))

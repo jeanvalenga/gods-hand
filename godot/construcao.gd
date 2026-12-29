@@ -275,12 +275,14 @@ func ficha_de(predio: Node3D) -> Catalogo.Ficha:
 
 # --- Melhorias: os dois caminhos da casa (ideia 29) e o armazém nível 2; o painel é ui/painel_melhoria.gd ---
 # Melhora o prédio no lugar, uma vez só, com ele funcionando durante a obra. `conforto` entra na felicidade de quem mora
-# na casa (animo.gd); `limite` é o que o armazém passa a guardar (madeira, pedra). A que tem a mesma chave em
+# na casa (animo.gd); `limite` é o que o armazém passa a guardar (madeira, pedra); `postos` e `blocos`,
+# quantos cabem na Pedreira e quantos blocos cada um leva por viagem. A que tem a mesma chave em
 # essencia.CONHECIMENTOS só aparece depois de aprendida no Livro.
 static var MELHORIAS := {
 	popular = {tipo = "Casa", vagas = 8, conforto = -10.0, custo = Vector2i(4, 0), trabalho = 30.0},
 	confortavel = {tipo = "Casa", vagas = 5, conforto = 15.0, custo = Vector2i(4, 6), trabalho = 40.0},
 	armazem_2 = {tipo = "Armazém", limite = Vector2i(250, 150), custo = Vector2i(20, 8), trabalho = 100.0},
+	pedreira_2 = {tipo = "Pedreira", postos = 8, blocos = 2, custo = Vector2i(30, 12), trabalho = 120.0},
 }
 
 func vagas_de(predio: Node3D) -> int:
@@ -296,6 +298,8 @@ func por_nivel(predio: Node3D, nivel: String) -> void:
 	predio.set_meta("nivel", nivel)
 	if predio in vila.armazens.locais:
 		vila.armazens.por_nivel(predio, nivel)
+	elif predio in vila.pedreiras.locais:
+		vila.pedreiras.por_nivel(predio, nivel)
 	else:
 		preload("res://construcoes_modelo.gd").vestir_casa(predio, nivel)
 	# A colisão da pedra e da árvore segue a forma nova.

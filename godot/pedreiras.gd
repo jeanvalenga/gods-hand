@@ -12,6 +12,7 @@ const VAGAS := 4
 const RECURSO := "pedra"
 # Segundos de trabalho por bloco (na pedra solta são 2) e blocos por viagem. Ritmo do Jean (26 dez): com quatro, uns 20 por
 # dia, menos de meio armazém. Leva um de cada vez: a noite e a fome não acham ninguém com horas de trabalho nas costas.
+# Melhorada (construcao.MELHORIAS; ideia 31, 28 dez), cabem mais e cada um leva mais: quem dá os números é vagas() e blocos().
 const SEGUNDOS := 120.0
 const CARGA := 1
 const GOLPE_ATE := 32.0
@@ -37,6 +38,25 @@ func remover(n: Node3D) -> void:
 		if m.fonte == n:
 			m.esperar()
 
+func melhoria(n: Node3D) -> Dictionary:
+	return v.construcao.MELHORIAS.get(n.get_meta("nivel", ""), {})
+
+func vagas(n: Node3D) -> int:
+	return melhoria(n).get("postos", VAGAS)
+
+func blocos(n: Node3D) -> int:
+	return melhoria(n).get("blocos", CARGA)
+
+func todas_as_vagas() -> int:
+	return locais.keys().reduce(func(soma, n): return soma + vagas(n), 0)
+
+# Os lugares mudam com o desenho novo: quem estava lá sai e volta pro dele. O bloco pela metade se perde.
+func por_nivel(n: Node3D, nivel: String) -> void:
+	var gente := equipe(n)
+	preload("res://construcoes_modelo.gd").vestir_pedreira(n, nivel)
+	for m in gente:
+		m.esperar()
+
 func equipe(n: Node3D) -> Array:
 	return v.rotinas.moradores.filter(func(m): return m.fonte == n)
 
@@ -45,13 +65,13 @@ func no_mundo(n: Node3D, q: Vector2) -> Vector2:
 	return v.rotinas.plano(n.to_global(Vector3(q.x, 0, q.y)))
 
 func posto(n: Node3D, vaga: int) -> Vector2:
-	return no_mundo(n, Modelo.posto(vaga))
+	return no_mundo(n, Modelo.nivel(n).postos[vaga])
 
 # A grade fecha a caixa inteira em volta do prédio girado: a rota vai até a célula livre em frente à boca, e o pátio se anda
 # pelo caminho do desenho (encostar e sair_do_patio).
 func acesso(n: Node3D, vaga: int) -> Vector3:
 	var lote: Rect2 = locais[n].lote
-	var p := no_mundo(n, Modelo.entrada(vaga)[0])
+	var p := no_mundo(n, Modelo.entrada(n, vaga)[0])
 	var fora := no_mundo(n, Vector2(0, 0.1)) - no_mundo(n, Vector2.ZERO)
 	while lote.has_point(p):
 		p += fora
@@ -61,7 +81,7 @@ func acesso(n: Node3D, vaga: int) -> Vector3:
 
 # Chegou em frente à boca (rotinas.andar): entra pelo pátio até o posto dele e começa.
 func encostar(m) -> void:
-	m.caminho = PackedVector2Array(Array(Modelo.entrada(m.posto)).map(func(q): return no_mundo(m.fonte, q)))
+	m.caminho = PackedVector2Array(Array(Modelo.entrada(m.fonte, m.posto)).map(func(q): return no_mundo(m.fonte, q)))
 	m.ultimo_ponto = v.rotinas.plano(m.corpo.position)
 	m.estado = "encostar"
 	# Conta de trava começa de novo: a rota acabou de chegar em zero e nenhum avanço contaria.
@@ -78,8 +98,9 @@ func dentro(p: Vector3) -> Node3D:
 
 func vaga_perto(n: Node3D, p: Vector3) -> int:
 	var q: Vector3 = n.to_local(p)
-	var xis: Array = Modelo.EIXOS if q.z > Modelo.LEQUE else Modelo.POSTOS.map(func(c): return c.x)
-	return range(VAGAS).reduce(func(a, b): return b if absf(xis[b] - q.x) < absf(xis[a] - q.x) else a)
+	var desenho := Modelo.nivel(n)
+	var xis: Array = desenho.eixos if q.z > Modelo.LEQUE else desenho.postos.map(func(c): return c.x)
+	return range(vagas(n)).reduce(func(a, b): return b if absf(xis[b] - q.x) < absf(xis[a] - q.x) else a)
 
 # Quem está no pátio parte da boca, seja qual for o destino: a rota é calculada de lá (rotinas.calcular_rota)...
 func origem(p: Vector3) -> Vector3:
@@ -91,7 +112,7 @@ func sair_do_patio(p: Vector3) -> PackedVector2Array:
 	var n := dentro(p)
 	if n == null:
 		return PackedVector2Array()
-	var volta: Array = Array(Modelo.entrada(vaga_perto(n, p)))
+	var volta: Array = Array(Modelo.entrada(n, vaga_perto(n, p)))
 	volta.pop_back()
 	volta.reverse()
 	if n.to_local(p).z > Modelo.LEQUE:
@@ -118,13 +139,13 @@ func bater(m, distancia2: float) -> void:
 	if distancia2 < GOLPE_ATE * GOLPE_ATE and Gestos.bateu(m):
 		Modelo.golpe(m.fonte, m.posto, v.milagres.efeitos)
 
-# Um bloco pronto: vai pras costas de quem cortou, e a grua sobe o dela.
+# Um bloco pronto: vai pras costas de quem cortou, e a grua sobe o dela. Completou a viagem, ou não cabe mais um no armazém, sai.
 func bloco(m) -> void:
 	Modelo.icar(m.fonte)
 	m.carga += 1
 	v.rotinas.mostrar_pacote(m)
 	m.tempo = SEGUNDOS
-	if m.carga >= CARGA:
+	if m.carga >= m.blocos or v.armazens.espaco("pedra") <= m.carga:
 		m.fonte = null
 		m.esperar()
 		v.rotinas.decidir(m)
@@ -132,16 +153,17 @@ func bloco(m) -> void:
 # --- Save: quem está cortando volta no mesmo posto, com o mesmo bloco pela metade ---
 
 func dados_de(m) -> Dictionary:
-	return {posto = m.posto, tempo = m.tempo} if m.estado == "trabalhar" and m.fonte in locais else {}
+	return {posto = m.posto, tempo = m.tempo, blocos = m.blocos} if m.estado == "trabalhar" and m.fonte in locais else {}
 
 static func valido(d: Variant) -> bool:
-	return d is Dictionary and d.get("posto") is int and d.posto >= 0 and d.posto < VAGAS and d.get("tempo") is float and d.tempo > 0.0 and d.tempo <= SEGUNDOS
+	return d is Dictionary and d.get("posto") is int and d.posto >= 0 and d.get("blocos") is int and d.blocos >= 1 and d.blocos <= 9 and d.get("tempo") is float and d.tempo > 0.0 and d.tempo <= SEGUNDOS
 
 func restaurar(m, n: Node3D, d: Dictionary) -> void:
-	if equipe(n).any(func(x): return x.posto == d.posto):
+	if d.posto >= vagas(n) or equipe(n).any(func(x): return x.posto == d.posto):
 		return
 	m.fonte = n
 	m.posto = d.posto
+	m.blocos = mini(d.blocos, blocos(n))
 	m.tipo = locais[n].recurso
 	comecar(m, d.tempo)
 
@@ -152,7 +174,7 @@ func convocar(gente: Array, todos: bool) -> void:
 		if gente.is_empty() or r.espaco_pedra <= 0:
 			return
 		var tomadas := equipe(n).map(func(m): return m.posto)
-		for vaga in VAGAS:
+		for vaga in vagas(n):
 			if vaga in tomadas:
 				continue
 			var fila := gente.filter(func(m): return m.pedreira == n)
@@ -170,7 +192,9 @@ func convocar(gente: Array, todos: bool) -> void:
 			m.fonte = n
 			m.posto = vaga
 			m.tipo = locais[n].recurso
-			r.espaco_pedra -= CARGA
+			# Espaço pra um só: leva um, e a outra vaga do armazém não fica prometida.
+			m.blocos = mini(blocos(n), r.espaco_pedra)
+			r.espaco_pedra -= m.blocos
 
 # A pedreira apontada pela mão, ou a de até `folga` do dedo: {no, d}.
 func perto_de(chao: Vector3, folga: float) -> Dictionary:
@@ -189,4 +213,4 @@ func perto_de(chao: Vector3, folga: float) -> Dictionary:
 func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
 	if not espera.pronta(n, cursor, dt):
 		return ""
-	return v.tr("PEDREIRA_DICA") % [equipe(n).size(), VAGAS]
+	return v.tr("PEDREIRA_DICA") % [v.construcao.nome_do_predio(n), equipe(n).size(), vagas(n)]

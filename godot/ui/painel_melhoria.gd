@@ -9,6 +9,7 @@ extends "res://ui/painel_oficios.gd"
 const TIPOS := {
 	"Casa": [3.2, "MELHORIA_TITULO_CASA", "MELHORIA_AVISO_CASA", "confirmar_melhoria_casa"],
 	"Armazém": [3.8, "MELHORIA_TITULO_ARMAZEM", "MELHORIA_AVISO_ARMAZEM", "confirmar_melhoria_armazem"],
+	"Pedreira": [3.2, "MELHORIA_TITULO_PEDREIRA", "MELHORIA_AVISO_PEDREIRA", "confirmar_melhoria_pedreira"],
 }
 const Opcoes = preload("res://opcoes.gd")
 var alvo: Node3D
@@ -69,6 +70,8 @@ func montar(coluna: Control) -> void:
 func efeito(m: Dictionary) -> String:
 	if m.has("limite"):
 		return vila.tr("MELHORIA_GUARDA") % [m.limite.x, m.limite.y]
+	if m.has("postos"):
+		return vila.tr("MELHORIA_POSTOS") % [m.postos, m.blocos]
 	return vila.tr("MELHORIA_EFEITO") % [m.vagas, "%+d" % m.conforto]
 
 func custo(m: Dictionary) -> String:
