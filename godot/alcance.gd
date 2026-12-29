@@ -231,6 +231,7 @@ func medir_perda() -> void:
 		return
 	calcular(lista, agora, pedaco(somem), func(campo: PackedFloat32Array):
 		mostrar("area_sem", campo)
+		religa = []
 		perdeu = medido == predio)
 
 # Com um prédio na mão, em lugar que vale: o que a área ganharia. O círculo dele anda com o molde e vai direto pro shader; só

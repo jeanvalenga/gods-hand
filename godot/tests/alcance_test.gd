@@ -545,6 +545,28 @@ func ganho() -> void:
 	conferir(v.cidade.area().soltas.size() == 2, "Duas casas soltas lá fora")
 	na_mao.call("Casa", 54.0, 60)
 	conferir(a.religa.size() == 2 and a.religou == 1.0 and a.ganha == 1.0, "A casa no meio mostra também as duas que ela religa")
+	# O martelo usa a mesma imagem: na volta, a das soltas tem de ser refeita.
+	v.cancelar()
+	var ponta := por("Casa", 50.0, rumo + PI)
+	quadros(200)
+	na_mao.call("Casa", 54.0, 60)
+	v.cancelar()
+	quadros(40)
+	c.selecionar(c.MARTELO)
+	olhar(v.rotinas.plano(ponta.position), 40.0)
+	mexer(tela(v.rotinas.plano(ponta.position), 1.0))
+	quadros(80)
+	conferir(a.medido == ponta and a.perdeu, "O martelo mostra a perda da casa da ponta")
+	v.cancelar()
+	olhar(meio, 60.0)
+	mexer(tela(meio + Vector2(5, 0)))
+	quadros(40)
+	# Sem tela a imagem não dá pra ler de volta: vale ver a conta dela acontecer de novo.
+	var refeita := false
+	for i in 60:
+		na_mao.call("Casa", 54.0, 1)
+		refeita = refeita or (a.religa.is_empty() and not a.conta.is_empty())
+	conferir(refeita and a.religa.size() == 2 and a.religou == 1.0, "Depois do martelo, a prévia refaz a imagem e volta")
 	var refeitas := 0
 	for i in 40:
 		na_mao.call("Casa", 53.0 + 0.04 * i, 1)
