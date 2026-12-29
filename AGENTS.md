@@ -43,10 +43,10 @@ Aprovada pelo Jean em 23 dez, vale pra Claude e GPT. Todo modelo novo (ou refeit
 
 **Cada rodada troca o texto desta seção; nunca acrescenta parágrafo.** Aqui fica só o estado de agora, em até umas 15 linhas. Regra de sistema vai pro [guia por sistema](guia-sistemas.md), e o que foi feito, números e revisão vão pro [histórico](historico.md).
 
-- **Main:** por último a rodada 4 do Tutu solto (29 dez): cocô (enterrar e adubar, comer, jogar) e comer gente ([guia](guia-sistemas.md#cocô), [números](historico.md#tutu-solto-rodada-4-29-dez)), com os três achados do GPTÉCO na rodada 3.
-- **Revisão do GPTÉCO:** aprovado até 21e2b9a, sem 🔴. Falta ver a rodada 4. Os 🟡 estão em [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento).
-- **Em andamento:** Tutu solto, cinco rodadas ([planejamento, 7.2](planejamento.md#fase-7--memórias-e-personalidade-do-tutu)). Falta a 5, milagres.
-- **Esperando o Jean jogar:** as rodadas de 23 a 29 dez, linhas `Não conferido` da [bateria](testes/bateria-jogando.md). As mais novas são TUT-09, TUT-11 a 17, TUT-20, 21, 25, 28, 31 a 39 e 41, ALI-07, ALI-13 a 16 e FE-06, a lenha com o replantio e a Pedreira nível 2, o automático com a bandeira, a cópia melhorada, os carregadores e o barranco.
+- **Main:** por último a rodada 5 do Tutu solto (29 dez): Chuva e Fogo dele no Livro, pagos com o fôlego ([guia](guia-sistemas.md#milagres-do-tutu), [números](historico.md#tutu-solto-rodada-5-29-dez)), com dois achados do GPTÉCO na rodada 4.
+- **Revisão do GPTÉCO:** aprovado até 8d9453b, sem 🔴. Falta ver a rodada 5. Os 🟡 estão em [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento).
+- **Em andamento:** nada. O Tutu solto fechou as cinco rodadas ([planejamento, 7.2](planejamento.md#fase-7--memórias-e-personalidade-do-tutu)); o próximo passo é com o Jean.
+- **Esperando o Jean jogar:** as rodadas de 23 a 29 dez, linhas `Não conferido` da [bateria](testes/bateria-jogando.md). As mais novas são TUT-09, TUT-11 a 17, TUT-20, 21, 25, 28, 31 a 39, 41 e 44 a 48, ALI-07, ALI-13 a 16 e FE-06, a lenha com o replantio e a Pedreira nível 2, o automático com a bandeira, a cópia melhorada, os carregadores e o barranco.
 - **Combinar com o Jean antes:** mudar o excedente de gente livre, que é de propósito ([ideia 33](ideias/33-autoritario-e-bondoso.md)), e medir na placa de vídeo o FPS da Pedreira 2 e dos gestos.
 
 ## Regras de trabalho

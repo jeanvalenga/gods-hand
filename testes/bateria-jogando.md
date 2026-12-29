@@ -296,6 +296,12 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-41 | Vila de 20 ou mais, fora da proteção do começo → raramente ele pega alguém, segura uns 4 s e come, sem sangue; a mensagem só vem depois, a vila fica com medo dele e a barra não anda. Nunca criança nem grávida, no máximo uma por dia | Auto OK 29/12 (tutu_coco_test) e imagem | Raro: 1 a cada 4 a 6 dias sem ensinar |
 | TUT-42 | Tapa enquanto ele segura a pessoa → solta ela viva, e ele entende que não pode | Auto OK 29/12 (tutu_coco_test) | |
 | TUT-43 | Soltar o Tutu do Só ajudar no meio de um serviço → ele termina, se espreguiça, e não pede carinho nem tapa por aquilo | Auto OK 29/12 (tutu_ajudar_test) | |
+| TUT-44 | Lançar a chuva pela primeira vez → recado de página nova e o cartão Chuva do Tutu no Livro, por 10; com o fogo, igual. Antes disso, nenhum dos dois aparece | Auto OK 29/12 (tutu_milagres_test) e imagem | |
+| TUT-45 | Com a Chuva do Tutu → uma vez por dia, no máximo, ele ergue as patas perto de um campo verde e chove; o trigo pula um estágio e a tua fé não mexe | Auto OK 29/12 (tutu_milagres_test) e imagem | Ver a cena em movimento |
+| TUT-46 | Pôr fogo numa árvore com ele à toa ali perto → às vezes ele chama a chuva na hora e salva a árvore | Auto OK 29/12 (tutu_milagres_test) | Ver a cena em movimento |
+| TUT-47 | Com o Fogo do Tutu, sem ensinar → raramente ele vai pra um canto vazio e brinca com uma chama na pata; nada queima | Auto OK 29/12 (tutu_milagres_test) e imagem | Ver a cena em movimento |
+| TUT-48 | Três carinhos por mexer com fogo → passa a mirar e jogar numa árvore ou num adulto, uma vez por dia; a vila fica com medo dele, a tua barra não anda, ninguém morre | Auto OK 29/12 (tutu_milagres_test) e imagem | Ver a cena em movimento |
+| TUT-49 | Tapa enquanto ele mira com a chama → apaga, ele entende que não pode, e nada queima | Auto OK 29/12 (tutu_milagres_test) | |
 
 ## Recanto do Tutu (25/12)
 

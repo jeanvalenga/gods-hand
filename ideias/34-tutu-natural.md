@@ -1,6 +1,6 @@
 # Como fazer o Tutu parecer um bicho de verdade?
 
-**Aprovado pelo Jean em 29 dez. As rodadas 1 a 4 estão no jogo ([guia](../guia-sistemas.md#tutu), histórico da [1](../historico.md#tutu-solto-rodada-1-29-dez), da [2](../historico.md#tutu-solto-rodada-2-29-dez), da [3](../historico.md#tutu-solto-rodada-3-29-dez) e da [4](../historico.md#tutu-solto-rodada-4-29-dez)).** O que vale é a lista logo abaixo: **onde o resto deste texto disser outra coisa, vale a lista.** Pedido do Jean: "não aguento mais ele andando igual um pateta tacando aldeão de um lado pro outro ou carregando arvore". Ele quer as ações boas **e** as más no Tutu desde o começo, e o ensino mudando quanto cada uma acontece. Quer também ajuda básica, dois modos (livre arbítrio e só ajudando), comer e brincar com aldeão, cocô, milagres e brinquedos desbloqueáveis, construir casa bem mais rápido, e a aparência mudando com o Higgsfield.
+**Aprovado pelo Jean em 29 dez. As cinco rodadas estão no jogo ([guia](../guia-sistemas.md#tutu), histórico da [1](../historico.md#tutu-solto-rodada-1-29-dez), da [2](../historico.md#tutu-solto-rodada-2-29-dez), da [3](../historico.md#tutu-solto-rodada-3-29-dez), da [4](../historico.md#tutu-solto-rodada-4-29-dez) e da [5](../historico.md#tutu-solto-rodada-5-29-dez)).** O que vale é a lista logo abaixo: **onde o resto deste texto disser outra coisa, vale a lista.** Pedido do Jean: "não aguento mais ele andando igual um pateta tacando aldeão de um lado pro outro ou carregando arvore". Ele quer as ações boas **e** as más no Tutu desde o começo, e o ensino mudando quanto cada uma acontece. Quer também ajuda básica, dois modos (livre arbítrio e só ajudando), comer e brincar com aldeão, cocô, milagres e brinquedos desbloqueáveis, construir casa bem mais rápido, e a aparência mudando com o Higgsfield.
 
 Números marcados com (conta) saíram de conta minha, sem simulação.
 
@@ -186,6 +186,8 @@ Conhecimento **Construtor avançado** (nome do Jean, 29 dez; no código, `tutu_c
 
 ## 7. Milagres do Tutu
 
+No jogo desde 29 dez. **O que mudou ao fazer:** correr até o incêndio e avisar ficou de fora, porque a árvore some em 3 a 4,5 s e ele sempre chegaria nas cinzas; no lugar, se estiver à toa a até 40 m, chama a chuva de onde está. O fogo perigoso, além de 0,60, pede que a última lição tenha sido carinho, e nunca pega em criança nem em grávida.
+
 - **Desbloqueio:** o cartão aparece no Livro depois que o jogador lança aquele milagre pela primeira vez. Chuva 10 de Essência, Fogo 10. Milagre novo no futuro ganha o par dele do mesmo jeito.
 - **Quem paga:** fôlego dele, um milagre por dia, sem tocar na Fé do jogador. Não dá alinhamento, marco nem ajuda. É pouco perto de um milagre a cada 3 min depois do templo.
 - **Chuva (bom):** primeiro apaga incêndio, depois rega campo que ainda não está dourado, depois muda de árvore.
@@ -195,7 +197,7 @@ Conhecimento **Construtor avançado** (nome do Jean, 29 dez; no código, `tutu_c
 
 Os três modelos já existem (`brinquedo.gd`). **O Livro substitui a loja:** 5 de Essência cada, ramo novo "Tutu", e o cartão pede o Recanto pronto. Todos dão alegria; nenhum puxa pro bem ou pro mal, pra ninguém ter o "certo".
 
-**A Essência dá?** Uma ilha paga 120. O Livro de hoje custa 195 inteiro. O ramo do Tutu soma 50 (construtor 15, chuva 10, fogo 10, brinquedos 15) e vai a 245: umas duas ilhas pra ter tudo, e cada um escolhe por onde começa. Os marcos não mudam. Com o Coletor avançado (15), que veio depois, são 260.
+**A Essência dá?** Uma ilha paga 120. O Livro de hoje custa 195 inteiro. O ramo do Tutu soma 50 (construtor 15, chuva 10, fogo 10, brinquedos 15) e vai a 245: umas duas ilhas pra ter tudo, e cada um escolhe por onde começa. Os marcos não mudam. Com o Coletor avançado (15), que veio depois, são 260: sem os milagres, 240.
 
 No código: `CONHECIMENTOS` ganha o tipo habilidade, sem prédio, e `recanto.tem` passa a sair dos conhecimentos. Antes de pôr o arranhador, conferir se não tem ninguém no lugar (🟡 antigo do GPTÉCO).
 
@@ -207,7 +209,7 @@ No código: `CONHECIMENTOS` ganha o tipo habilidade, sem prédio, e `recanto.tem
 | **2. Ajuda de verdade** | Pedra, comida, obra e Construtor avançado no Livro | Nada | Uma busca de rota por viagem, como hoje |
 | **3. Livre ou só ajudando** | Modo, alegria, birra, brinquedos e [Coletor avançado](#coletor-avançado-rodada-3-aprovado-em-29-dez) no Livro, e buscar o que a mão joga | Nada | Desprezível |
 | **4. As porcarias** | Cocô e tudo que ele faz com ele, comer gente | **GPTÉCO: cocô e montinho** | Até 6 cocôs no chão |
-| **5. Milagres** | Chuva e fogo dele, regar muda, correr pro fogo e avisar, aprender vendo a mão | Nada | O mesmo de um milagre do jogador |
+| **5. Milagres** | Chuva e fogo dele, regar muda, apagar incêndio (sem correr e avisar; aprender vendo a mão foi cortado) | Nada | O mesmo de um milagre do jogador |
 | **Depois** | Aparência boa e macabra, crescer e engordar, lutar | Higgsfield | Medir com o modelo novo |
 
 O custo é estimativa: cada rodada mede com o `desempenho_cpu.gd`. A rodada 1 simula a lenha; a 3 simula o modo só ajudando.

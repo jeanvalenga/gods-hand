@@ -568,7 +568,7 @@ Modelo aprovado: **não mudar o modelo**.
 ### Essência, marcos e Livro
 
 - **Essência** em `godot/essencia.gd` (`v.essencia`): marcos, preços e `ESCALA` só lá. Marco novo: chave em `MARCOS` e, se for ato, `essencia.acontecer(marco)` no lugar do ato; se dá pra ver olhando a vila, em `cumpriu()`. Guardado no deus: `essencia`, `conhecimentos`, `marcos` (ilha → lista); um marco na lista nunca paga de novo.
-- **Conhecimento novo:** uma linha em `CONHECIMENTOS` (ramo, custo, prédio) e `ficha.conhecimento` com o mesmo nome em `catalogo.gd`; o Livro (`ui/livro.gd`, L) monta o cartão sozinho. **Habilidade do Tutu** é a linha com `predio` vazio, `nome` próprio e ramo `tutu`: o cartão mostra a pata, e a ação dela em `tutu_habitos.ACOES` leva o mesmo nome em `saber`. **Brinquedo** é a linha com `brinquedo`: o cartão mostra o modelo e pede o Recanto.
+- **Conhecimento novo:** uma linha em `CONHECIMENTOS` (ramo, custo, prédio) e `ficha.conhecimento` com o mesmo nome em `catalogo.gd`; o Livro (`ui/livro.gd`, L) monta o cartão sozinho. **Habilidade do Tutu** é a linha com `predio` vazio, `nome` próprio e ramo `tutu`: o cartão mostra a pata, e a ação dela em `tutu_habitos.ACOES` leva o mesmo nome em `saber`. Com `milagre`, o cartão fica escondido até o jogador lançar o dele (`essencia.aparece`). **Brinquedo** é a linha com `brinquedo`: o cartão mostra o modelo e pede o Recanto.
 - **Livro aberto pausa** (`definir_ritmo(0)`) e bloqueia teclado e câmera.
 - [Regras](planejamento.md#essência-v1-e-casa-de-ofícios-26-dez) e [números](historico.md#lume-e-brasa-fora-da-tela-29-dez). `avora.missao()`, `LUME`, `BRASA` e o campo `missoes` do save  não existem mais: **objetivo novo é marco em `essencia.MARCOS`**, com `MARCO_X` (o que fazer) e `MARCO_DICA_X` (como, em uma linha, no mouse). No canto só aparece `avora.dica_do_comeco()`, até plantar a árvore. São 12 marcos somando 120. `essencia.plantou(arvore)` conta em `cidade.plantadas` (save opcional), uma vez por árvore. Lume e Brasa ficam guardados pra ilha introdutória.
 - Suíte `essencia_test`; ESS-01 a ESS-12 na [bateria](testes/bateria-jogando.md).
@@ -636,17 +636,28 @@ Modelo aprovado: **não mudar o modelo**.
 ### Cocô
 
 - **`tutu_coco.gd` (`tutu.coco`)** é dono do turno enquanto `ativo()`, entre a birra e a brincadeira. `tutu.acordar` larga o cocô no chão. Um por dia, dois se comeu alguém (`encher`), só livre e de dia, num canto de grama, e sem interromper brinquedo do Recanto; depois cheira e sorteia só entre os atos do cocô e deixar lá (`tutu.decidir(ATOS)`). O que ficou continua no sorteio de sempre.
-- **Enterrar (bom):** leva até a beira de um campo crescendo a até 45 m, ou enterra ali mesmo. A até 10 m da beira, `campos.adubar`: +45 s, uma vez por safra (`campo.adubado`, no save, zera em `semear`). Fica o montinho por um dia. **Comer (neutro):** careta. **Jogar em aldeão (mau):** de até 9 m, sempre acerta adulto na rua, nunca grávida; ele cai (`derrubar`), levanta e corre; medo do Tutu +4.
+- **Enterrar (bom):** leva até a beira de um campo crescendo a até 45 m, ou enterra ali mesmo. A até 10 m da beira, `campos.adubar`: +45 s, uma vez por safra (`campo.adubado`, no save, zera em `semear`). Fica o montinho por um dia. **Comer (neutro):** careta. **Jogar em aldeão (mau):** de até 9 m, sempre acerta adulto na rua, nunca grávida, nem se engravidar com ele no ar (aí só suja o chão); ele cai (`derrubar`), levanta e corre; medo do Tutu +4.
 - **No chão** ele some em 10 min, com chuva a até 10 m (`milagres` chama `coco.chover`) ou com obra em cima (`arrumar`, a cada segundo). Até 6 de cada. Não é sólido, não está em `caixas` e a mão não pega.
 - **Modelos do GPTÉCO** em `modelos/tutu/*.res`, feitos dos GLB de `ferramentas/tutu` por `guardar.gd` (abre sem importar). A forma é a dele; `guardar.gd` só multiplica o tom, porque a luz do jogo escurecia. As mosquinhas são código.
 - Save: `cidade.coco_tutu`. O que está na pata volta no chão; o que está no ar já foi jogado e some.
 
 ### Comer gente
 
-- **`tutu_fome.gd` (`tutu.fome`)** tem as travas (`pode`): nunca criança, grávida ou quem leva pedido; 20 moradores ou mais; sobram 4 homens e 4 mulheres adultos, fora os idosos; 1.200 s entre uma e outra (`cheio`, `cidade.tutu_cheio` no save); nunca na proteção do começo. Conferidas ao escolher, ao pegar e ao engolir: mudou, a pessoa desce viva.
+- **`tutu_fome.gd` (`tutu.fome`)** tem as travas (`pode`): nunca criança, grávida ou quem leva pedido; 20 moradores ou mais; sobram 4 homens **e** 4 mulheres adultos, fora os idosos, seja quem for a pessoa; 1.200 s entre uma e outra (`cheio`, `cidade.tutu_cheio` no save); nunca na proteção do começo. Conferidas ao escolher, ao pegar e ao engolir: mudou, a pessoa desce viva.
 - **Pega como quem vai jogar** (`tutu.intencao`) e segura 4 s sem nenhum aviso; o cartão diz só "Segurando aldeão". Tapa solta viva. Sai da vila por `velhice.tirar(m)`, **o caminho de toda morte que não é no mar**.
 - Medo do Tutu +30, com testemunha, sem mexer na barra do jogador. Carinho ensina só 10%, e cada pessoa comida pesa 0,10 na índole.
 - Suíte `tutu_coco_test` (aceita os nomes dos casos); TUT-37 a 43 na [bateria](testes/bateria-jogando.md).
+
+### Milagres do Tutu
+
+- **`tutu_milagres.gd` (`tutu.milagre`)** é dono do turno enquanto `ativo()`, depois do cocô. Chuva e Fogo, 10 cada no Livro (`tutu_chuva`, `tutu_fogo`). **O cartão só existe depois que o jogador lança aquele milagre** (`milagres.gastar` → `essencia.lancou` → `deus.lancados`), com um recado. Milagre novo ganha o par dele com `milagre = "Nome"` em `CONHECIMENTOS`, uma linha em `ACOES` e o caso em `procurar` e `comecar`.
+- **Quem paga é o fôlego:** um a cada 1.200 s, dos dois juntos (`descanso`, `cidade.tutu_descanso` no save), só livre e de dia. Interrompido antes de lançar, não gasta.
+- **Nada vai pro jogador:** a chuva dele nasce com `util = true` e o fogo passa `do_tutu` a `milagres.explodir`. Sem fé, alinhamento, ajuda, marco nem medo do deus. Milagre novo dele precisa do mesmo cuidado.
+- **Chuva (bom, 0,50):** no sorteio, vai até o campo em que ela adianta mais trigo, contando os vizinhos (pelo menos 60 s somados), a até 60 m; sem campo, onde há mais mudas. **Incêndio não espera sorteio:** a árvore some em 3 a 4,5 s, então `explodir` chama `socorrer`, e ele, se estiver à toa a até 40 m, chama a chuva dali mesmo (a vontade decide). Por isso não existe "correr e avisar".
+- **Fogo (mau, 0,15):** só brinca com uma chama na pata, a mais de 20 m de gente, árvore, campo e prédio (`isolado`, conferido de novo antes de acender). **Perigoso** só com vontade de 0,60 ou mais, última lição de carinho e fora da proteção do começo: mira 4 s numa árvore ou num adulto, de 9 a 15 m, e joga. Alvo, distância, proteção e outro fogo são conferidos de novo no lançamento; um tapa na mira cancela. Nunca pega em criança nem em grávida.
+- **O fogo do jogo queima árvore e faz correr, mas não mata nem queima prédio.** Se um dia matar ou queimar casa, rever estas travas.
+- Medo do Tutu +25, com testemunha que não esteja pegando fogo.
+- Suíte `tutu_milagres_test` (aceita os nomes dos casos); TUT-44 a 49 na [bateria](testes/bateria-jogando.md).
 
 ### Recanto do Tutu
 

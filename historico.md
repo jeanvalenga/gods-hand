@@ -2,6 +2,30 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Tutu solto, rodada 5 (29 dez)
+
+Chuva e Fogo do Tutu, a última rodada da [ideia 34](ideias/34-tutu-natural.md#7-milagres-do-tutu). As regras, no [guia](guia-sistemas.md#milagres-do-tutu). Junto, dois achados do GPTÉCO na rodada 4: comer gente exige 4 homens e 4 mulheres adultos sobrando, seja quem for a pessoa, e quem engravida com o cocô no ar só vê o chão sujar. Recusado: conferir os 9 m de novo depois da mira.
+
+**Simulado** (`tests/tutu_sim.gd`, jogador automático, 35 partidas; os dois milagres aprendidos desde o começo, que é o caso mais forte):
+
+| Partidas | Vitória | Moradores no fim | Chuvas | Vezes com fogo | Madeira queimada | Gente que correu |
+|---|---:|---:|---:|---:|---:|---:|
+| Sem milagre, 80 min (6 sementes) | 46 a 58 min | 59 a 64 | não faz | não faz | 0 | 0 |
+| Sem ensinar, 80 min (6) | 46 a 58 | 56 a 64 | 1 a 4 | 0 a 2 | 0 | 0 |
+| Ensinando o bem, 80 min (4) | 46 a 58 | 58 a 64 | 2 a 4 | 0 ou 1 | 0 | 0 |
+| Ensinando o mal, 80 min (4) | 46 a 58 | 58 a 64 | 0 a 2 | 0 a 3 | 0 | 0 |
+| Já perigoso com fogo (0,75), 80 min (6) | 46 a 58 | 59 a 64 | 0 a 2 | 1 a 4 | 0 a 47 | 0 a 3 |
+| Sem milagre, 160 min (3) | 46 a 58 | 173 a 196 | não faz | não faz | 0 | 0 |
+| Sem ensinar, 160 min (3) | 46 | 194 a 198 | 5 a 7 | 0 a 2 | 0 | 0 |
+| Já perigoso com fogo, 160 min (3) | 46 | 191 a 198 | 1 a 4 | 2 a 5 | 6 a 79 | 0 a 4 |
+
+- **Ninguém passou fome** e a vitória saiu nos mesmos tempos. A mata fecha em 78 a 80 árvores em todas, até com o Tutu incendiário: nada foi ajustado e não precisou de trava pra árvore.
+- **A chuva pega de 1 a 5 campos** quando há campo verde; sem, vai pra uma muda. Rega bem menos de uma vez por dia, porque divide o sorteio e o fôlego com o resto.
+- **Correr até o incêndio e avisar ficou de fora:** a árvore some em 3 a 4,5 s. No lugar, à toa e a até 40 m, ele chama a chuva dali mesmo. O jogador automático não põe fogo, então isso só tem teste, não simulação.
+- **O fogo de hoje** queima árvore a até 7 m e faz correr quem está a até 3 m. Não mata nem queima prédio, então as travas da ideia ficam.
+- **Revisão separada do save**, sem 🔴. Corrigido um 🟡: acudir um incêndio logo depois de solto do Só ajudar contava como serviço por ordem, sem lição.
+- **Processador** (`desempenho_cpu.gd`, duas medidas de cada versão, alternadas): sem diferença além da variação da máquina. 300 moradores de perto, 3,7 e 5,3 ms por passo antes, 4,2 e 3,6 depois.
+- **O livrinho cabe justo** com as 13 linhas em 1280 × 720: a próxima ação pede linha mais baixa ou outra página.
 ## Árvore de frente pra câmera ao plantar (29 dez)
 
 Relato do Jean: girou a câmera, plantou, e a árvore não ficou bem de frente. A praça somava só o quanto a câmera tinha girado desde o começo (f8e0ffd), e no começo as duas já estavam tortas uma pra outra: sobravam uns 27° sempre.
