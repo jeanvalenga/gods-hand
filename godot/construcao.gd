@@ -392,16 +392,7 @@ func priorizar(obra: Dictionary) -> void:
 		return
 	bandeira = preload("res://bandeira.gd").criar()
 	vila.add_child(bandeira, true)
-	if obra.tipo == "Estrada":
-		var trecho: Array = ponto_da_trilha(obra.trilha, 0.5)
-		var lado: Vector2 = trecho[1].orthogonal() * (MEIA_LARGURA + 0.4)
-		bandeira.position = vila.solo_em(Vector3(trecho[0].x + lado.x, 0, trecho[0].y + lado.y))
-	else:
-		# No canto da frente do lote.
-		var r: float = fichas[obra.tipo].raio_mundo() - 0.2
-		var canto: Vector3 = obra.modelo.position + Vector3(r, 0, r).rotated(Vector3.UP, obra.modelo.rotation.y)
-		canto.y = obra.modelo.position.y
-		bandeira.position = canto
+	preload("res://bandeira.gd").colocar(self, obra, bandeira)
 
 # Na ordem em que recebem material e gente: a da bandeira, depois a de confirmação.
 func em_ordem() -> Array:

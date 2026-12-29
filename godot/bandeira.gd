@@ -1,41 +1,47 @@
 extends RefCounted
 
-# A bandeirinha dourada da obra que o jogador pôs na frente (construcao.priorizar). Provisória e discreta: um mastro e um
-# pano de três pontas. O desenho definitivo é do GPTÉCO.
-const HUD = preload("res://hud.gd")
-const ALTURA := 2.4
-static var pano: ArrayMesh
+# Só a obra prioritária leva este mastro. O pano aponta para +X local.
+const MODELO = preload("res://modelos/bandeira.glb")
+static var tecido: ShaderMaterial
 
 static func criar() -> Node3D:
-	var n := Node3D.new()
-	n.name = "Bandeira"
-	var mastro := MeshInstance3D.new()
-	var cilindro := CylinderMesh.new()
-	cilindro.top_radius = 0.035
-	cilindro.bottom_radius = 0.05
-	cilindro.height = ALTURA
-	cilindro.radial_segments = 6
-	mastro.mesh = cilindro
-	mastro.position.y = ALTURA / 2
-	mastro.material_override = tinta("OuroEscuro")
-	n.add_child(mastro)
-	if pano == null:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for p in [Vector3(0, 0.3, 0), Vector3(0.8, 0.02, 0), Vector3(0, -0.3, 0)]:
-			st.set_normal(Vector3.BACK)
-			st.add_vertex(p)
-		pano = st.commit()
-	var flamula := MeshInstance3D.new()
-	flamula.mesh = pano
-	flamula.position.y = ALTURA - 0.32
-	flamula.material_override = tinta("OuroForte")
-	n.add_child(flamula)
+	var n := MODELO.instantiate()
+	var pano: MeshInstance3D = n.get_node("Pano")
+	if tecido == null:
+		tecido = ShaderMaterial.new()
+		tecido.shader = preload("res://bandeira.gdshader")
+		tecido.set_shader_parameter("pano", pano.get_active_material(0).albedo_texture)
+	pano.material_override = tecido
+	pano.extra_cull_margin = 0.06
 	return n
 
-static func tinta(nome: String) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = HUD.cor(nome)
-	m.roughness = 0.8
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return m
+static func colocar(c, obra: Dictionary, n: Node3D) -> void:
+	var opcoes := []
+	if obra.tipo == "Estrada":
+		for fracao in [0.5, 0.35, 0.65]:
+			var trecho: Array = c.ponto_da_trilha(obra.trilha, fracao)
+			var rumo: Vector2 = trecho[1]
+			for s in [1, -1]:
+				var q: Vector2 = trecho[0] + rumo.orthogonal() * s * (c.MEIA_LARGURA + c.LARGURA_DA_BEIRA + 0.18)
+				opcoes.append([Vector3(q.x, 0, q.y), -rumo.angle()])
+	else:
+		var r: float = c.fichas[obra.tipo].raio_mundo()
+		var giro: float = obra.modelo.rotation.y
+		for lateral in [false, true]:
+			for s in [1, -1]:
+				var canto := Vector3(s * (r - 0.31), 0, r + 0.12)
+				if lateral:
+					canto = Vector3(s * (r + 0.12), 0, r - 0.31)
+				opcoes.append([obra.modelo.position + canto.rotated(Vector3.UP, giro), giro + deg_to_rad(-35 if s == 1 else -145)])
+	for opcao in opcoes:
+		var p: Vector3 = opcao[0]
+		var q := Vector2(p.x, p.z)
+		if pe_livre(c, q):
+			n.position = c.vila.solo_em(p)
+			n.rotation.y = opcao[1]
+			return
+	n.position = c.vila.solo_em(opcoes[0][0])
+	n.rotation.y = opcoes[0][1]
+
+static func pe_livre(c, q: Vector2) -> bool:
+	return c.livre(q, 0.09, true) and c.livre(q, 0.09, false)

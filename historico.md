@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Flâmula da obra prioritária
+
+Bandeira do ramo arte/bandeira em escala 1. Pano separado, vento preso na costura. Posição no canto da frente ou na margem da estrada. A escolha de prioridade não mudou.
+
 ## Lenha, replantio e Pedreira nível 2 (28 dez)
 
 Pedido do Jean: "eu quase não to precisando de pedreiro e lenhador". [Regras](planejamento.md#lenha-replantio-e-pedra-28-dez); todas as contas na [ideia 31](ideias/31-lenha-e-pedra.md).

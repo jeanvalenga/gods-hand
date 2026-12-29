@@ -39,6 +39,8 @@ Aprovada pelo Jean em 23 dez, vale pra Claude e GPT. Todo modelo novo (ou refeit
 
 ## Onde paramos
 
+**Flâmula da obra prioritária** · Bandeira do ramo arte/bandeira em escala 1. Pano separado, vento preso na costura. Posição no canto da frente ou na margem da estrada. A escolha de prioridade não mudou.
+
 **Revisão do GPTÉCO em dia até a 46aee56** (28 dez, sem 🔴; os 🟡 abertos em [bugs raros](backlog.md#bugs-raros-resolver-no-balanceamento)). **`smoothstep` em sombreador: sempre do menor pro maior; pra cair, `1.0 - smoothstep(menor, maior, x)`** (invertido não tem resultado definido entre placas).
 
 **Lenha, replantio, pedra e Pedreira nível 2 (28 dez, pelo Claude, com o save revisado à parte; na main com o ok do Jean; falta o GPTÉCO revisar e o Jean jogar)** · [Regras](planejamento.md#lenha-replantio-e-pedra-28-dez), [números](historico.md#lenha-replantio-e-pedreira-nível-2-28-dez) e [simulação](ideias/31-lenha-e-pedra.md).

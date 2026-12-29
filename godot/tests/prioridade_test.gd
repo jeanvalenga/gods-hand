@@ -72,6 +72,7 @@ func clique() -> void:
 	conferir(c.da_vez().is_empty(), "Sozinho, nada fica na frente")
 	v.melhoria.no_alto.pressed.emit()
 	conferir(is_same(c.da_vez(), a) and is_instance_valid(c.bandeira) and v.melhoria.da_obra.is_empty(), "O botão põe a bandeira e some")
+	conferir(c.bandeira.has_node("Mastro") and c.bandeira.get_node("Pano").material_override.get_shader_parameter("pano") != null, "O tecido recebe a textura do GLB")
 	p = mirar(v, b.alvo)
 	botao(v, p, true)
 	botao(v, p, false)
