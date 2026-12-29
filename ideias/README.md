@@ -28,6 +28,7 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 - [O que os dois Black & White fazem e o que serve pra Ávora?](27-wiki-black-white.md) · leitura da wiki em 27 dez, em discussão; a parte das árvores foi aprovada ([planejamento](../planejamento.md#mata-que-rebrota-27-dez))
 - [O que mais da lista do GPTÉCO entra no Ávora?](28-ideias-gpteco-27-dez.md) · registro de 27 dez, nada aprovado; a cidade mudando com o alinhamento fica pro futuro
 - [Felicidade, medo e dois caminhos de casa](29-felicidade-medo-casas.md) · aprovada em 28 dez, na main
+- [Por que quase não preciso de lenhador nem de mineiro?](31-lenha-e-pedra.md) · simulação de 28 dez: lenha por casa, replantio, Tutu e Pedreira nível 2; nada aprovado
 
 ## Vida da vila e lançamento
 
