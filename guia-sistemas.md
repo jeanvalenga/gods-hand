@@ -636,7 +636,7 @@ Modelo aprovado: **não mudar o modelo**.
 - **Chamado:** cada serviço esquecido, cada campo que amadurece e cada obra com tudo entregue chama ele uma vez, e a vontade decide (`ouvir_o_chamado`). O que já chamou não esconde outro do mesmo tipo mais longe; no sorteio ele continua valendo. Só com o sorteio ele quase nunca pegava uma obra na hora certa. Sabendo construir, só obra pra erguer chama enquanto houver casa subindo, ou outro prédio sem mais nada pra buscar que ainda não chamou (`espera_obra`): templo esperando pedra não prende a ajuda dele.
 - **Construir:** qualquer prédio, novo ou em reforma, com tudo entregue (`pronta_pra_erguer`; Jean, 29 dez, antes só casa). Estrada e campo não (`NAO_ERGUE`). A da bandeira primeiro, depois a mais perto, a até 60 m, pela força de 6 construtores (`construcao.trabalhar(obra, dt × 6)`), somada à de quem já está lá. Obra em que ele não chega sai da escolha por 90 s (`sem_caminho`).
 - **Obra que some ou se completa com ele carregado:** ele guarda no armazém e o ato não conta. Sem lugar, larga ali e descansa 90 s.
-- Save: `cidade.ajuda_tutu`, opcional, só com carga nas patas ou erguendo. Ceifando, volta já levando o que cortou. A caminho da fonte ele esquece, e a reserva não vai pro save.
+- Save: `cidade.ajuda_tutu`, opcional, só com carga nas patas ou erguendo. Para entrega em armazém ou celeiro, `local` guarda o índice do destino no histórico. A carga volta com as vagas reservadas antes do primeiro passo. Ceifando, volta já levando o que cortou. A caminho da fonte ele esquece, e a reserva não vai pro save.
 - Suíte `ajuda_tutu_test` (aceita os nomes dos casos); TUT-20 a 30 na [bateria](testes/bateria-jogando.md).
 
 ### Cartão do Tutu

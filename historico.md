@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Reserva de entrada do Tutu ao abrir a ilha
+
+O save guardava a pilha nas patas, mas esquecia o destino e só voltava a procurar vaga no passo seguinte. Agora restaura o depósito e a reserva na abertura. Em `ajuda_tutu_test pedra_e_save`, as 29 pedras e 5 a caminho voltam iguais e a entrega deixa 34 no estoque e nenhuma a caminho.
+
 ## Ajustes do Tutu após cad8d3c
 
 O brinquedo reserva o Tutu desde a escolha do jeito. Na grama a chuva só impede ou interrompe a soneca a menos de 14 m. A prioridade da primeira tentativa de comer alguém começa em hora sorteada entre o entardecer do segundo dia e o fim do amanhecer do terceiro. O save guarda a hora em `cidade.tutu_primeira_em`.

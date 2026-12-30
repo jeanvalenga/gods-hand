@@ -753,6 +753,9 @@ func dados(pilhas: Dictionary) -> Dictionary:
 	var d := {acao = tarefa.acao, obra = -1, pilha = -1 if erguendo() else pilhas.get(vila.tutu.carga, -1)}
 	if not o.is_empty():
 		d.obra = vila.construcao.historico.find_custom(func(x): return x.modelo == o.modelo)
+	elif local_de_pe():
+		# Guardar o destino da carga, mesmo com mais de um depósito na ilha.
+		d.local = vila.construcao.historico.find_custom(func(x): return x.modelo == tarefa.local)
 	# Na pausa ou com o menu dele aberto ele não anda, e a obra demolida ou a carga comida ainda está na tarefa.
 	return {} if (d.obra if erguendo() else d.pilha) < 0 else d
 
@@ -763,6 +766,11 @@ static func valido(d: Variant, pilhas: Array, obras: Array) -> bool:
 		return false
 	if d.obra >= 0 and obras[d.obra].tipo == "Estrada":
 		return false
+	if d.has("local"):
+		if not d.local is int or d.local < 0 or d.local >= obras.size() or d.obra >= 0 or d.pilha < 0:
+			return false
+		if not obras[d.local].has("celeiro" if pilhas[d.pilha].tipo == "trigo" else "armazem"):
+			return false
 	if d.acao == "construir":
 		return d.pilha == -1 and d.obra >= 0 and obras[d.obra].tipo not in NAO_ERGUE
 	if d.pilha < 0:
@@ -788,3 +796,10 @@ func restaurar(d: Dictionary, pilhas: Array) -> void:
 	if d.pilha >= 0:
 		tarefa.tipo = vila.lenha.pilhas[pilhas[d.pilha]].tipo
 		segurar(pilhas[d.pilha])
+		# A vaga já precisa estar ocupada na pausa. A rota volta no primeiro passo.
+		if d.has("local"):
+			var local: Node3D = vila.construcao.historico[d.local].modelo
+			var saldo = saldo_de(local)
+			if saldo.vagas() >= tarefa.qtd:
+				tarefa.local = local
+				saldo.reservar_entrada(eu(), tarefa.qtd)
