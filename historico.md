@@ -56,7 +56,7 @@ Jean, jogando: "já tô no dia 3 e até agora nada do Tutu comer 1 aldeão". Von
 
 Pedido do Jean: a fruta "tá mais me atrapalhando do que ajudando". Uma chave só, `mata.da_fruta`, e o código fica guardado ([guia](guia-sistemas.md#mata-que-rebrota-e-frutas)). As 7 frutíferas continuam na ilha, agora como árvore comum.
 
-**Simulado** (16 partidas com e 16 sem fruta, 60 min cada): nenhum minuto sem comida nem de crise dos dois lados. A menor reserva do começo é a mesma, 46, e na média da partida o celeiro anda com 134 de comida, no lugar de 144. Templo aos 11,5 min nas duas. Os 40 moradores e a vitória vêm entre 46 e 58 min como antes; a média foi de 48,8 pra 50,7, dentro do vaivém de uma leva de nascimentos que já existia. Sem compensação.
+**Simulado** (16 partidas com e 16 sem fruta, 60 min cada): nenhum minuto sem comida nem de crise dos dois lados. A menor reserva do começo é a mesma, 46, e na média da partida o celeiro anda com 134 de comida, no lugar de 144. Templo aos 11,5 min nas duas. Os 40 moradores e a vitória vêm entre 46 e 58 min como antes; a média foi de 48,8 pra 50,7, dentro do vaivém de uma leva de nascimentos que já existia. Sem compensação. Já junto com o Tutu comendo gente mais cedo, 6 partidas: nenhuma fome, e a vitória aos 56 min em 5 delas (46 na outra), ainda na faixa de sempre.
 
 ## Construir em seis abas (29 dez)
 
