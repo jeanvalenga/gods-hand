@@ -325,7 +325,7 @@ func conferir_custos() -> void:
 			var n: Label = custos[nome][material]
 			n.theme_type_variation = "CustoFalta" if (f.x if material == "madeira" else f.y) > 0 else "CustoObra"
 		var foto: TextureRect = fotos[nome]
-		if foto.texture == null:
+		if foto.texture != Miniaturas.de(nome):
 			foto.texture = Miniaturas.de(nome)
 
 # Chamado a cada quadro interativo. Com o painel aberto, os números vermelhos acompanham o estoque.

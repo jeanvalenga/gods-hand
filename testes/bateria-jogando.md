@@ -940,6 +940,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | MOD-09 | De noite → janela acesa nas casas com gente e no templo a noite toda; casa sem lenha fica no escuro | Não conferido | De longe a popular pode ficar sem a luz até o conserto do GPTÉCO |
 | MOD-10 | Morador entra e sai das casas de telhado largo, e pedra jogada em cima escorrega pra fora → ninguém trava na porta | Não conferido | Auto OK 30/12 (modelos_test) |
 | MOD-11 | Mesma vila com e sem `-- --visual-antigo` → o FPS não cai no florestal | Não conferido | Na nuvem: 5% menos triângulos e 6% menos desenhos; falta a placa de vídeo |
+| MOD-12 | Ser bem cruel (ou bem bondoso) por bastante tempo → casas, templo, obras e a foto do menu vão indo pro Eclipse (ou pra Aurora) junto com a Árvore, sem salto e sem aviso; salvar e abrir volta na mesma cor | Não conferido | Auto OK 30/12 (modelos_test); imagens da nuvem OK |
 
 ## Alinhamento (4B.1, 23/12)
 

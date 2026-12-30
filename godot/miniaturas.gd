@@ -18,6 +18,10 @@ static var cache: Dictionary[String, Texture2D] = {}
 # Quantas vezes cada miniatura foi pedida ao desenho (os testes conferem que é uma só).
 static var feitas: Dictionary[String, int] = {}
 
+# Miniatura de modelo florestal -> o lado (construcoes_modelo.gd) em que foi tirada. A cidade mudou mais que isto: tira de novo.
+static var tirada_em: Dictionary[String, float] = {}
+const MUDOU := 0.2
+
 static func de(nome: String) -> Texture2D:
 	return cache.get(nome)
 
@@ -25,7 +29,7 @@ static func de(nome: String) -> Texture2D:
 static func preparar(vila: Node, nomes: Array[String]) -> void:
 	var faltam: Array[String] = []
 	for nome in nomes:
-		if not cache.has(nome) and not feitas.has(nome):
+		if (not cache.has(nome) and not feitas.has(nome)) or (cache.has(nome) and tirada_em.has(nome) and absf(tirada_em[nome] - Modelos.lado) > MUDOU):
 			faltam.append(nome)
 	if faltam.is_empty():
 		return
@@ -60,6 +64,8 @@ func tirar(vila: Node, nomes: Array[String]) -> void:
 		if modelo == null:
 			continue
 		telas[nome] = palco(modelo)
+		if modelo.find_children("*", "MeshInstance3D", true, false).any(func(p): return p.mesh and p.get_active_material(0) == Modelos.tinta("florestal")):
+			tirada_em[nome] = Modelos.lado
 	# Um quadro desenhado basta para todos os palcos (UPDATE_ONCE).
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw

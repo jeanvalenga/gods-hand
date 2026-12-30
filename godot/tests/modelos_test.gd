@@ -211,8 +211,44 @@ func conferir_pedreira(nivel: String) -> void:
 	n.queue_free()
 	await process_frame
 
+# A cidade muda de cor com o alinhamento, no passo da Árvore dos Desejos e sem salto; obra, prévia e modelo pronto leem a mesma paleta.
+func testar_cores() -> void:
+	var v = await ilha()
+	var arte := [load(Modelos.PALETAS[0]).get_image(), load(Modelos.PALETAS[1]).get_image()]
+	var igual := func(coluna: int) -> bool:
+		return range(2).all(func(k): return range(arte[k].get_height()).all(func(y): return Modelos.mistura(k).get_pixel(0, y).is_equal_approx(arte[k].get_pixel(coluna, y))))
+	v.deus.alinhamento = 0
+	v.desejos.escurecer(200.0)
+	conferir(Modelos.lado == 0.0 and igual.call(1), "No meio da barra, as cores do Equilíbrio")
+	for ponta in [[-1, 0, "Eclipse"], [1, 2, "Aurora"]]:
+		v.deus.alinhamento = ponta[0] * v.deus.TETO
+		var antes: Image = Modelos.mistura(0)
+		var salto := 0.0
+		var junto := true
+		for i in 20 * 125:
+			v.desejos.escurecer(0.05)
+			junto = junto and absf(Modelos.lado - v.desejos.lado) <= Modelos.PASSO_DA_COR
+			if i % 5 == 4:
+				var agora: Image = Modelos.mistura(0)
+				for y in agora.get_height():
+					var a := agora.get_pixel(0, y)
+					var b := antes.get_pixel(0, y)
+					salto = maxf(salto, maxf(absf(a.r - b.r), maxf(absf(a.g - b.g), absf(a.b - b.b))))
+				antes = agora
+		conferir(junto and Modelos.lado == ponta[0] and igual.call(ponta[1]), "Barra cheia: %s inteiro, junto com a Árvore" % ponta[2])
+		conferir(salto <= 3.1 / 255.0, "%s sem salto de cor (maior passo em 0,25 s: %.4f)" % [ponta[2], salto])
+	var folha: ShaderMaterial = Modelos.tinta("florestal")
+	var parado: StandardMaterial3D = folha.get_meta("parado")
+	conferir(folha.get_shader_parameter("paleta") == Modelos.valendo[0] and Canteiro.material_de_corte(folha).get_shader_parameter("textura") == Modelos.valendo[0]
+		and preload("res://previa_melhoria.gd").claro(folha).albedo_texture == Modelos.valendo[0] and parado.albedo_texture == Modelos.valendo[0], "Pronta, obra e prévia com a mesma paleta")
+	await fim(v)
+	v = await ilha()
+	v.desejos.escurecer(0.0)
+	conferir(Modelos.lado == clampf(v.deus.fracao(), -1.0, 1.0), "Outra partida começa com a cor dela (%.2f)" % Modelos.lado)
+	await fim(v)
+
 func testar() -> void:
-	var casos := ["testar_arte", "testar_casa", "testar_oficina", "testar_pedreira"]
+	var casos := ["testar_arte", "testar_casa", "testar_cores", "testar_oficina", "testar_pedreira"]
 	var pedidos := OS.get_cmdline_user_args()
 	for caso in casos:
 		if pedidos.is_empty() or caso.trim_prefix("testar_") in pedidos:
