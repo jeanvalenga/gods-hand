@@ -980,6 +980,12 @@ func soneca() -> void:
 	var h = v.deus.tutu
 	v.ciclo.hora = 200.0
 	com_sono(v)
+	v.milagres.chover(t.corpo.position + Vector3.RIGHT * 40.0)
+	s.deitar()
+	conferir(t.vida.depois == "soneca", "Chuva longe deixa ir deitar")
+	t.parar()
+	conferir(t.vida.chegou() and t.vida.dormindo(), "Chuva longe deixa pegar no sono")
+	v.milagres.chuvas.clear()
 	conferir(andar(v, 40.0, func(): return t.vida.dormindo()) and s.falta == 0, "Sem Recanto, dorme na grama")
 	passar(v, 3.0)
 	conferir(t.dormindo() and t.animacao.deitado() and t.animacao.mostrada == "deitar" and not t.a_toa() and t.alvo_do_olhar() == Vector3.INF, "Enrolado, de olho fechado, e não olha pra mão")
@@ -987,8 +993,8 @@ func soneca() -> void:
 	var antes: float = t.espera
 	var foi := 0.0
 	while t.dormindo() and foi < 200.0:
-		passar(v, 1.0)
-		foi += 1.0
+		passar(v, DT)
+		foi += DT
 	conferir(foi > 60.0 and foi <= 150.0 and absf(t.espera - antes) < 1.5 and t.vida.fazendo == "espreguicar", "Dorme de verdade (%.0f s) e acorda se espreguiçando" % foi)
 	andar(v, 8.0, func(): return t.vida.fazendo == "")
 	antes = t.espera

@@ -222,7 +222,7 @@ func trabalhando(m) -> bool:
 func chegou() -> bool:
 	var o_que := depois
 	depois = ""
-	if o_que == "soneca" and (vila.rotinas.noite or not vila.milagres.chuvas.is_empty()):
+	if o_que == "soneca" and (vila.rotinas.noite or vila.tutu.soneca.chove_perto(vila.tutu.corpo.position)):
 		return false
 	if o_que == "" or (o_que == "deitar" and (not vila.milagres.chuvas.is_empty() or (vila.rotinas.noite and vila.recanto.predio != null))):
 		return false

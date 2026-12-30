@@ -73,7 +73,7 @@ func deitar() -> void:
 	espera = DE_NOVO_EM
 	if rec.predio != null and rec.desperto <= 0.0 and rec.dentro_de(LONGE_DO_RECANTO, vila.rotinas.plano(t.corpo.position)) and rec.comecar(rec.COCHILAR):
 		return
-	if chove_perto(t.corpo.position, INF):
+	if chove_perto(t.corpo.position):
 		return
 	t.vida.largar()
 	var q: Vector2 = t.coco.lugar_perto(vila.rotinas.plano(t.corpo.position), 0.0, 14.0)
