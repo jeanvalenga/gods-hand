@@ -215,9 +215,9 @@ Só desenho: tempo, custo e rota não mudam. Suíte `gestos_test`.
 | GES-08 | Salvar com alguém cortando e carregar → volta com o machado na mão | Auto OK 28/12 (gestos_test) | |
 | GES-09 | Mulher de vestido e homem → braço, mão e ferramenta certos, sem a mão soltar do cabo | Não conferido | |
 | GES-10 | Campo dourado com 4 agricultores → foice e amarrar o feixe; depois do corte, enxada e semear | Não conferido | |
-| GES-11 | Livre na árvore de fruta → apanha e põe no cesto; qualquer um numa pilha do chão → abaixa e cata | Não conferido | |
+| GES-11 | Qualquer um numa pilha do chão → abaixa e cata | Não conferido | |
 | GES-12 | Vários rezando no templo → de joelhos ou de braços pro céu, lado a lado e não um dentro do outro; criança não reza | Não conferido | |
-| GES-13 | Levar madeira, pedra, trigo e fruta → no ombro, no colo ou nas costas, com as mãos na carga andando, parado e correndo | Não conferido | |
+| GES-13 | Levar madeira, pedra e trigo → no ombro, no colo ou nas costas, com as mãos na carga andando, parado e correndo | Não conferido | |
 | GES-14 | Cortar com carga já feita → a carga fica no chão do lado dele e sobe quando ele anda | Não conferido | Em ladeira ela pode afundar ou flutuar um pouco |
 | GES-15 | Passeio de dia → param pra conversar de frente um pro outro, sentam, se espreguiçam e acenam; perto do Tutu, acenam pra ele | Não conferido | |
 | GES-16 | Medo alto e a mão em cima de quem trabalha → o golpe quase para, ele se encolhe com a ferramenta na mão; tirou a mão, volta a bater | Auto OK 28/12 (gestos_test) | Ver na tela |
@@ -467,7 +467,7 @@ Cada um foi reproduzido antes de corrigir.
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| MAT-01 | Partida nova → pinheiros, comuns, grandes e 7 frutíferas com frutas vermelhas na copa | Auto OK 27/12 (mata_test) | Conferir de perto |
+| MAT-01 | Partida nova → pinheiros, comuns, grandes e 7 frutíferas, nenhuma com fruta na copa, nem depois de uns dias | Auto OK 30/12 (mata_test) | Frutas desligadas em 29/12 |
 | MAT-02 | Fazer chover na grama e acelerar → a muda cresce aos poucos e fica adulta em 10 min | Auto OK 27/12 (mata_test) | Conferir se o crescimento não dá saltos |
 | MAT-03 | Fazer chover em cima de uma muda → cresce depressa, sem ficar adulta na hora | Auto OK 27/12 (mata_test) | |
 | MAT-04 | Deixar umas adultas e esperar uns dias → nascem mudas perto delas, longe das casas, campos e ruas | Auto OK 27/12 (mata_test) | |
@@ -475,12 +475,9 @@ Cada um foi reproduzido antes de corrigir.
 | MAT-06 | Soltar uma árvore adulta no armazém → entra toda a madeira dela; o que não cabe vira pilha do lado | Auto OK 27/12 (mata_test) | |
 | MAT-07 | O mesmo com uma pedra | Auto OK 27/12 (mata_test) | |
 | MAT-08 | Tutu leva uma árvore → entrega ela inteira e fica uns minutos sem buscar outra | Auto OK 27/12 (mata_test) | Conferir se ele não parece parado demais |
-| MAT-09 | Lenhadores cortando → muda nunca cortam, e frutífera só sem outra adulta | Auto OK 28/12 (mata_test) | |
-| MAT-10 | Mão vazia, clicar numa frutífera carregada → as frutas vêm num cesto; clicar em outra junta | Auto OK 27/12 (mata_test) | Conferir se dá pra entender |
-| MAT-11 | Clicar numa frutífera sem frutas → pega a árvore | Auto OK 27/12 (mata_test) | |
-| MAT-12 | Soltar o cesto no celeiro → a comida sobe | Auto OK 27/12 (mata_test) | |
-| MAT-13 | Aldeão sem ofício à toa → colhe frutas e leva pro celeiro com o cesto nas costas | Auto OK 27/12 (mata_test) | Conferir o cesto andando |
-| MAT-14 | Salvar com mudas, frutas e cesto no chão e nas costas e abrir → tudo igual | Auto OK 27/12 (mata_test) | |
+| MAT-09 | Lenhadores cortando → muda nunca cortam; frutífera vai junto com as outras | Auto OK 30/12 (mata_test) | |
+| MAT-11 | Clicar numa frutífera → o primeiro clique já pega a árvore, e parar a mão nela não mostra dica | Auto OK 30/12 (mata_test) | |
+| MAT-14 | Abrir um save de antes, com frutas nas árvores e cesto no chão ou nas costas → as frutas somem das copas e a comida dos cestos vai pro celeiro | Auto OK 30/12 (mata_test) | |
 | MAT-15 | Soltar trigo em cima de um cesto de frutas do lado de um prédio e guardar → vira uma pilha de trigo e paga a primeira colheita | Auto OK 27/12 (mata_test) | |
 | MAT-16 | Deixar uma árvore só de um tipo, cercada → a mata continua rebrotando com as outras; nada nasce a menos de 8 m da praça | Auto OK 27/12 (mata_test) | |
 

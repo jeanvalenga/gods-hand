@@ -329,11 +329,12 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Mata que rebrota e frutas
 
+- **As frutas estão desligadas** (Jean, 29 dez) por uma chave só, `mata.da_fruta := false`: ninguém entra em `mata.frutas`, nem abrindo save, e a frutífera é árvore comum pra mão, lenhador e Tutu. O código fica; pra religar basta `true`. Todo o resto do jogo pergunta por `mata.frutas`, nunca pelo modelo. Os casos de fruta da `mata_test` ligam a chave (`COM_FRUTAS`); `desligadas` prova o jogo como está.
 - [Regras](planejamento.md#mata-que-rebrota-27-dez) e [simulação](historico.md). Tudo em `godot/mata.gd` (`v.mata`): `mudas` (idade), `frutas` (tempo desde a última colheita) e as constantes.
 - **Árvore nova nasce só por `mata.criar`**, e quem tira fonte continua passando por `tirar_das_fontes`, que chama `mata.esquecer`.
 - **`madeira.rendimento(n)` é tudo o que resta**, pedra também; sobra vira pilha por `madeira.empilhar`. Fruta é `trigo` com a marca `fruta` (`Morador.fruta`, meta da pilha): vale como colhida e não paga o marco `colheita`.
 - **`m.tipo == "fruta"` só vale com a fonte em `mata.frutas`**, porque o tipo fica do serviço anterior. Save na mesma versão, campos opcionais `muda`, `porte`, `fruta` e `semente`.
-- **Teste em que a comida ou quem está à toa importa** limpa `v.mata.frutas` antes. `mata_test` aceita nomes de casos; MAT-01 a 14 na [bateria](testes/bateria-jogando.md).
+- **Teste em que a comida ou quem está à toa importa** limpa (com a chave ligada) `v.mata.frutas` antes. `mata_test` aceita nomes de casos; MAT-01 a 14 na [bateria](testes/bateria-jogando.md).
 - **Replantio:** `mata.replantar`, chamada só por `rotinas` no estado `plantar` (não vai no save: a muda já nasceu e ele volta a entregar). `mata.pra_cortar` nunca devolve muda.
 
 ### Fonte que acabou

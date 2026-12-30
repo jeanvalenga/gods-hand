@@ -206,7 +206,8 @@ func ferramenta_some() -> void:
 	conferir(vazia and gesto_de(m) == g and na_mao_certa(m), "E volta com o gesto depois do tranco")
 	# A fruta vai pro cesto.
 	m.esperar()
-	m.fonte = v.mata.frutas.keys()[0]
+	m.fonte = v.rotinas.reservas.keys().filter(func(n): return v.mata.tipo(n) == "frutifera")[0]
+	v.mata.frutas[m.fonte] = 600.0 # As frutas estão desligadas no jogo (mata.da_fruta).
 	m.tipo = "fruta"
 	m.estado = "trabalhar"
 	Gestos.trabalhar(m, 0.0, 1.0)

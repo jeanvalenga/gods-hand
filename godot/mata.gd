@@ -34,6 +34,10 @@ const CHUVA_ADIANTA := 180.0
 const CHUVA_DURA := 7.7
 const ALCANCE_DA_CHUVA := 10.0
 const MUDAS_POR_CHUVA := 2
+# A chave das frutas, desligada (Jean, 29 dez: mais atrapalhavam do que ajudavam). Com `false` ninguém entra em `frutas`, e a
+# frutífera é árvore comum pra mão, lenhador e Tutu; a comida já colhida segue valendo. Pra religar basta `true`.
+# `static var` e não `const` só porque os testes da fruta ligam.
+static var da_fruta := false
 # Comida por frutífera e o tempo até a próxima.
 const FRUTAS := 2
 const FRUTIFICAR := 600.0
@@ -59,7 +63,7 @@ func e_arvore(n: Node3D) -> bool:
 
 # A árvore que já vem na ilha: adulta, com as frutas no ponto. Devolve a madeira dela.
 func adulta(n: Node3D) -> int:
-	if tipo(n) == FRUTIFERA:
+	if da_fruta and tipo(n) == FRUTIFERA:
 		frutas[n] = FRUTIFICAR
 		mostrar_frutas(n)
 	return MADEIRA[tipo(n)]
@@ -108,7 +112,7 @@ func crescer(n: Node3D, dt: float) -> void:
 		dimensionar(n)
 	if idade >= CRESCER:
 		mudas.erase(n)
-		if tipo(n) == FRUTIFERA:
+		if da_fruta and tipo(n) == FRUTIFERA:
 			frutas[n] = 0.0
 
 func dimensionar(n: Node3D) -> void:
@@ -224,9 +228,9 @@ func replantar(modelo: String, onde: Vector3) -> bool:
 
 # --- Cortar -----------------------------------------------------------------------------------------
 
-# O lenhador deixa as frutíferas por último, enquanto há outra adulta livre. Muda ninguém corta.
+# Dando fruta, o lenhador deixa as frutíferas por último, enquanto há outra adulta livre. Muda ninguém corta.
 func pra_cortar(fontes: Array[Node3D]) -> Array[Node3D]:
-	var comuns := fontes.filter(func(n): return n not in mudas and tipo(n) != FRUTIFERA)
+	var comuns := fontes.filter(func(n): return n not in mudas and (not da_fruta or tipo(n) != FRUTIFERA))
 	if comuns.is_empty():
 		comuns = fontes.filter(func(n): return n not in mudas)
 	return comuns
@@ -428,6 +432,7 @@ func restaurar(n: Node3D, f: Dictionary) -> void:
 	if f.has("muda"):
 		mudas[n] = f.muda
 		n.set_meta("porte", f.get("porte", 1.0))
-	elif f.has("fruta"):
-		frutas[n] = f.fruta
+	# Save feito com as frutas desligadas não traz o tempo: ao religar, ela começa do zero.
+	elif da_fruta and f.modelo == FRUTIFERA:
+		frutas[n] = f.get("fruta", 0.0)
 		mostrar_frutas(n)

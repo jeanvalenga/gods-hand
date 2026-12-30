@@ -531,8 +531,9 @@ Aprovado pelo Jean com o GPTÉCO. Código em `godot/mata.gd`, com todos os núme
 - **Rebrota:** cada adulta solta uma semente a cada 4,5 dias (90 min), a até 10 m dela, longe de lote, campo, praça e rua. Nasce do tipo que mais falta entre os que ainda existem; sem lugar em volta da mãe, tenta o tipo seguinte. **Sem nenhuma adulta não rebrota:** aí só a chuva.
 - **Chuva:** até 2 mudas por chuva, do tipo da adulta mais perto, e adianta 3 min das mudas molhadas. Duas chuvas juntas no mesmo lugar valem uma.
 
-**Frutíferas**
+**Frutíferas** (frutas desligadas em 29 dez)
 
+- **O Jean mandou desligar:** "tá mais me atrapalhando do que ajudando". As 7 árvores ficam e são árvore comum: a mão pega direto, lenhador e Tutu cortam junto com as outras. A função fica guardada e volta se um dia fizer sentido. As regras abaixo valem só com ela ligada.
 - 2 de comida a cada 10 min, com as frutas à mostra na copa. Quem colhe é o aldeão sem ofício (idoso também) ou a mão. Vale como comida colhida, mas não paga a primeira colheita.
 - Na mão, o primeiro clique tira as frutas e o seguinte pega a árvore.
 
@@ -540,7 +541,7 @@ Aprovado pelo Jean com o GPTÉCO. Código em `godot/mata.gd`, com todos os núme
 
 - **Mão e Tutu entregam tudo o que resta na árvore ou na pedra**; o que não cabe vira pilha de até 16.
 - O Tutu descansa depois de cada entrega ([lenha](#lenha-replantio-e-pedra-28-dez)) e só busca árvore que cabe inteira. Traz por minuto quase o mesmo de antes.
-- O lenhador deixa as frutíferas por último enquanto houver outra adulta. **Muda ninguém corta** (28 dez).
+- Dando fruta, o lenhador deixa as frutíferas por último enquanto houver outra adulta. **Muda ninguém corta** (28 dez).
 
 O milagre da floresta fica pra depois e precisa de uma vantagem sobre a chuva.
 

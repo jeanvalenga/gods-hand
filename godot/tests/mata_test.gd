@@ -4,15 +4,19 @@ extends "res://tests/oficios_test.gd"
 # Rodar: godot --headless --path godot --script res://tests/mata_test.gd (aceita nomes de casos)
 
 const Mata = preload("res://mata.gd")
+# As frutas estão desligadas no jogo (`mata.da_fruta`): estes casos ligam, pra função seguir inteira até voltar.
+const COM_FRUTAS := ["comeco", "crescer", "tutu", "lenhador", "frutas", "apanhar", "guardado", "mistura"]
 
 func testar() -> void:
 	var lista := {comeco = comeco, crescer = crescer, parada = so_cresce_plantada, chuva = chuva, juntas = chuvas_juntas, teto = teto,
 		rebrota = rebrota, longe = longe_da_vila, mao = mao_entrega_tudo, sobra = sobra_vira_pilha, obra = obra_recebe_tudo, tutu = tutu_leva_tudo,
 		lenhador = lenhador_deixa_por_ultimo, tronco = tronco_vira_pilha, frutas = frutas_na_mao, apanhar = aldeao_apanha, guardado = save, fogo = fogo,
-		fisica = muda_arremessada, cercada = cercada_nao_trava, mistura = trigo_no_cesto, conta = conta_da_madeira}
+		fisica = muda_arremessada, cercada = cercada_nao_trava, mistura = trigo_no_cesto, conta = conta_da_madeira,
+		desligadas = frutas_desligadas}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
+			Mata.da_fruta = nome in COM_FRUTAS
 			await lista[nome].call()
 	conferir(casos == (lista.size() if pedidos.is_empty() else pedidos.size()), "Todos os casos foram até o fim")
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -507,6 +511,85 @@ func aldeao_apanha() -> void:
 	conferir(v.mata.maduras().size() == 7, "Celeiro cheio: ninguém tira")
 	await fim(v)
 
+# A chave desligada, como está no jogo: a frutífera é árvore comum pra todo mundo (Jean, 29 dez).
+func frutas_desligadas() -> void:
+	# Um save do tempo das frutas, com cesto nas costas e no chão.
+	Mata.da_fruta = true
+	var velha = await ilha(6)
+	velha.rotinas.moradores[0].trigo = 4
+	velha.rotinas.moradores[0].fruta = true
+	velha.lenha.criar(na_grama(velha), 6, false, "trigo", false, true)
+	var caminho := "user://mata_test.save"
+	var d: Dictionary = Arquivo.capturar(velha)
+	conferir(d.fontes.filter(func(x): return x.has("fruta")).size() == 7 and Arquivo.gravar(caminho, d), "Save com 7 carregadas")
+	velha.queue_free()
+	await process_frame
+	Mata.da_fruta = false
+	var sem_fruta := func(v) -> bool:
+		return v.mata.frutas.is_empty() and arvores(v, "frutifera").all(func(n): return n.get_node_or_null("Frutas") == null)
+	var w = await abrir(Arquivo.ler(caminho))
+	conferir(arvores(w, "frutifera").size() == 7 and sem_fruta.call(w), "Aberto, as 7 árvores ficam e as frutas não")
+	conferir(w.rotinas.moradores[0].fruta and w.rotinas.moradores[0].trigo == 4 and em_pilhas(w, "trigo") == 6, "A comida já colhida continua lá")
+	w.celeiros.consumindo = false
+	todos(w, Oficios.AGRICULTOR)
+	var celeiro = w.celeiros.saldo(Pronta.celeiro(w))
+	var antes: int = celeiro.quantidade
+	andar(w, 240.0, func(): return celeiro.quantidade >= antes + 10)
+	conferir(celeiro.quantidade == antes + 10, "E vai pro celeiro (%d de 10)" % (celeiro.quantidade - antes))
+	conferir(Arquivo.capturar(w).fontes.all(func(x): return not x.has("fruta")), "Salvando de novo, nenhuma fruta")
+	# Religada um dia, a frutífera desse save volta a dar, do zero.
+	Arquivo.gravar(caminho, Arquivo.capturar(w))
+	w.queue_free()
+	await process_frame
+	Mata.da_fruta = true
+	w = await abrir(Arquivo.ler(caminho))
+	conferir(w.mata.frutas.size() == 7 and w.mata.maduras().is_empty(), "Religando, as 7 voltam a dar, do zero")
+	w.queue_free()
+	await process_frame
+	Mata.da_fruta = false
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
+
+	var v = await ilha(6)
+	todos(v, "")
+	parados(v)
+	var f: Node3D = arvores(v, "frutifera")[0]
+	conferir(v.mata.pra_cortar(lista_de(arvores(v))).has(f), "Lenhador corta ela junto com as outras")
+	for m in v.rotinas.moradores:
+		m.esperar()
+		m.disponivel_em = INF
+	var tela := olhar(v, f)
+	conferir(range(40).all(func(i): return v.mata.dica(f, tela, 0.1) == ""), "Parar a mão nela não mostra dica")
+	clicar(v, tela)
+	conferir(v.segurado == f and v.rotinas.reservas[f] == 12, "O primeiro clique já pega a árvore, com as 12 de madeira")
+	v.segurado = null
+	v.na_mao = false
+	# Com uma comum mais longe, o Tutu vai na frutífera do lado dele.
+	v.tutu.corpo.position = f.position
+	v.tutu.buscar()
+	conferir(v.tutu.arvore == f, "O Tutu também")
+	v.tutu.arvore = null
+	v.mata.semente = -1e9
+	v.mata.criar("frutifera", na_grama(v), 590.0)
+	passar(v, 1300)
+	conferir(arvores(v, "frutifera").size() == 8 and sem_fruta.call(v), "Partida nova, muda que cresceu e 20 min depois: nenhuma dá fruta")
+	await fim(v)
+
+func lista_de(nos: Array) -> Array[Node3D]:
+	var lista: Array[Node3D] = []
+	lista.assign(nos)
+	return lista
+
+func abrir(d: Dictionary):
+	var w = preload("res://avora.tscn").instantiate()
+	w.praca_salva = Arquivo.praca_de(d)
+	root.add_child(w)
+	w.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	w.rotinas.preparar_mapa()
+	conferir(Arquivo.restaurar(w, d), "Abriu")
+	return w
+
 # --- Save, fogo e física -----------------------------------------------------------------------------
 
 func save() -> void:
@@ -526,14 +609,7 @@ func save() -> void:
 	conferir(Arquivo.gravar(caminho, Arquivo.capturar(v)), "Gravou")
 	var d := Arquivo.ler(caminho)
 	conferir(not d.is_empty(), "O save é válido")
-	var w = preload("res://avora.tscn").instantiate()
-	w.praca_salva = Arquivo.praca_de(d)
-	root.add_child(w)
-	w.set_physics_process(false)
-	await physics_frame
-	await physics_frame
-	w.rotinas.preparar_mapa()
-	conferir(Arquivo.restaurar(w, d), "Abriu")
+	var w = await abrir(d)
 	var q: Array = w.mata.mudas.keys()
 	conferir(q.size() == 1 and w.mata.mudas[q[0]] == 350.0 and w.rotinas.reservas[q[0]] == v.rotinas.reservas[p] and q[0].transform.is_equal_approx(p.transform), "A muda volta igual (%s)" % str(w.mata.mudas.values()))
 	conferir(w.mata.frutas.values().count(100.0) == 1 and w.mata.maduras().size() == 6 and w.mata.semente == 0.4, "As frutas e a próxima semente também")
