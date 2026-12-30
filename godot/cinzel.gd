@@ -94,9 +94,13 @@ func pegar() -> void:
 	refeito = -INF
 	faixa.montar()
 
-func guardar() -> void:
+# Esquece o clique pela metade: guardou a ferramenta, ou a janela perdeu o foco (avora.interromper_gesto).
+func soltar() -> void:
 	pressionado = false
 	direita = Vector2.INF
+
+func guardar() -> void:
+	soltar()
 	alvo = null
 	previa.esconder()
 	faixa.fechar()
@@ -183,8 +187,10 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 		clicar(solo)
 	return true
 
-# Mexeu com o botão apertado: vira arrasto do mapa.
+# Mexeu com o botão apertado: vira arrasto do mapa, e o direito já não guarda, nem voltando pra perto de onde apertou.
 func mover() -> void:
+	if direita.distance_to(v.cursor) > FOLGA:
+		direita = Vector2.INF
 	if pressionado and pressao.distance_to(v.cursor) > FOLGA:
 		pressionado = false
 		v.ancora = chao

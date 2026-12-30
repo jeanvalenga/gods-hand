@@ -29,7 +29,7 @@ func testar() -> void:
 	Opcoes.caminho = "user://teste-cinzel.cfg"
 	Opcoes.valores = {}
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["barra", "brilham", "clique", "arrasto", "faixa", "previa", "batida", "cancelar", "cancelar_na_hora", "gato", "salvar", "nova"]:
+	for caso in ["barra", "brilham", "clique", "arrasto", "faixa", "gesto", "previa", "batida", "cancelar", "cancelar_na_hora", "gato", "salvar", "nova"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await abrir()
 			await call(caso)
@@ -314,6 +314,36 @@ func arrasto() -> void:
 	conferir(c.tipo == c.CINZEL and v.giro != giro, "Arrastar com o direito gira a câmera e não guarda")
 	clicar(p, MOUSE_BUTTON_RIGHT)
 	conferir(funcao_guardada(), "Clique parado com o direito guarda")
+
+# Revisão do GPTÉCO, 30 dez: girar e voltar não guarda, e o clique cortado pela troca de janela não puxa o mapa depois.
+func gesto() -> void:
+	aprender(["popular"])
+	var p := olhar(casas()[2])
+	mexer(p)
+	tecla(KEY_N)
+	botao(p, true, MOUSE_BUTTON_RIGHT)
+	mexer(p + Vector2(90, 0))
+	mexer(p + Vector2(2, 1))
+	botao(p + Vector2(2, 1), false, MOUSE_BUTTON_RIGHT)
+	conferir(c.tipo == c.CINZEL, "Girou com o direito e soltou no mesmo lugar: o cinzel continua")
+	botao(p, true, MOUSE_BUTTON_RIGHT)
+	mexer(p + Vector2(4, 2))
+	botao(p + Vector2(4, 2), false, MOUSE_BUTTON_RIGHT)
+	conferir(funcao_guardada(), "Tremer uns pontos ainda guarda")
+	p = olhar(casas()[2])
+	mexer(p)
+	tecla(KEY_N)
+	for qual in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		botao(p, true, qual)
+		v.foco(false)
+		v.foco(true)
+		conferir(not z.pressionado and z.direita == Vector2.INF, "Trocou de janela no meio do clique: ele é esquecido")
+		var antes: Vector3 = v.alvo
+		mexer(p + Vector2(60, 20))
+		conferir(v.ancora == null and v.alvo == antes and c.obras.is_empty() and c.tipo == c.CINZEL, "E mover o mouse depois não puxa o mapa")
+		mexer(p)
+	clicar(p)
+	conferir(c.obras.size() == 1, "O clique seguinte vale normal")
 
 func faixa() -> void:
 	aprender(["popular", "armazem_2"])

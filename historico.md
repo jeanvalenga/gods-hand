@@ -15,6 +15,7 @@ Jean, jogando: a janela perguntava em cada prédio, mesmo com "não perguntar". 
 - **Custo do contorno** na cidade cheia, com 52 prédios brilhando: 4 chamadas de desenho a mais, uns 10% de triângulos a mais e 0,12 ms por quadro no processador da nuvem. Falta a placa de vídeo.
 - **Escolhas do Claude:** tecla N; botões da barra um pouco mais estreitos, pra caber em 1280; a prévia espera 0,1 s com a mão parada e fica enquanto o mouse está na faixa; a mão fica de lado e o cristal é quem aponta; cancelar devolve também o que a obra já tinha gasto, em pilhas do lado do prédio.
 - **Cancelar conferido** 40 vezes em horas diferentes da obra, com carga no caminho, reserva, bandeira e o Tutu levando e erguendo: o total de material nunca muda.
+- **Revisão do GPTÉCO** até 17ac8c6, aprovada sem 🔴. Os dois 🟡 do cinzel saíram em 30 dez: girar a câmera e soltar no mesmo lugar não guarda mais a ferramenta, e trocar de janela no meio do clique não puxa o mapa depois.
 
 ## Construtor avançado em qualquer prédio (29 dez)
 

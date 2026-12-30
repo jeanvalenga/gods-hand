@@ -911,7 +911,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | MEL-04 | Casa já melhorada, em reforma ou de tipo não aprendido → sem contorno | Não conferido | Auto OK 30/12 |
 | MEL-05 | Um clique numa casa → batida curta, uma onda turquesa sobe pela parede, o andaime aparece e o cinzel continua na mão pra próxima | Não conferido | Auto OK 30/12; ver em movimento |
 | MEL-06 | Clicar sem material no armazém → começa igual, e a linha avisa que a obra espera | Não conferido | Auto OK 30/12 |
-| MEL-07 | Com o cinzel, arrastar com o esquerdo em cima de uma casa → move o mapa e não começa nada; arrastar com o direito gira a câmera e não guarda | Não conferido | Auto OK 30/12 |
+| MEL-07 | Com o cinzel, arrastar com o esquerdo em cima de uma casa → move o mapa e não começa nada; arrastar com o direito gira a câmera e não guarda, nem soltando onde apertou; Alt+Tab no meio do clique → na volta o mapa não anda sozinho | Não conferido | Auto OK 30/12 |
 | MEL-08 | Com os dois caminhos da casa → a faixa aparece sem nada escolhido; clicar numa casa só faz a faixa piscar; escolher e clicar → começa; a escolha vale pras próximas e volta ao abrir o save | Não conferido | Auto OK 30/12 |
 | MEL-09 | Parar a mão numa casa → ela dá lugar à melhorada meio transparente, com uma linha de custo; tirar a mão, trocar o caminho, guardar o cinzel ou salvar → volta certo, sem piscar | Não conferido | Auto OK 30/12; ver em movimento |
 | MEL-10 | A mesma prévia no armazém e na pedreira, de dia e de noite → modelo certo no lugar, sem luz de janela solta no ar | Não conferido | Imagem da nuvem OK |

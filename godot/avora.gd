@@ -392,6 +392,7 @@ func interromper_gesto() -> void:
 	construcao.pendente = false
 	construcao.copiando = false
 	toque.largar()
+	construcao.cinzel.soltar()
 	construcao.tecla_do_giro = 0
 	milagres.pressionou = false
 	colheita.parar()
