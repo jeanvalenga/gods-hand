@@ -16,6 +16,7 @@ var linha := HBoxContainer.new()
 # Melhoria -> botão.
 var botoes := {}
 var chamando := 0.0
+var normal := caixa.modulate
 
 func _init(cena: Node3D, ferramenta) -> void:
 	vila = cena
@@ -76,7 +77,7 @@ func marcar() -> void:
 	for nivel in botoes:
 		botoes[nivel].set_pressed_no_signal(cinzel.escolhida(cinzel.c.MELHORIAS[nivel].tipo) == nivel)
 	chamando = 0.0
-	caixa.modulate = Color.WHITE
+	caixa.modulate = normal
 
 func fechar() -> void:
 	caixa.hide()
@@ -96,4 +97,4 @@ func animar(dt: float) -> void:
 		return
 	chamando = maxf(0.0, chamando - dt)
 	var onda := sin((1.0 - chamando / CHAMAR) * TAU * 1.5)
-	caixa.modulate = Color.WHITE * (1.0 + 0.7 * maxf(0.0, onda)) if chamando > 0.0 else Color.WHITE
+	caixa.modulate = normal * (1.0 + 0.7 * maxf(0.0, onda)) if chamando > 0.0 else normal
