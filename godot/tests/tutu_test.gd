@@ -356,7 +356,10 @@ func a_toa() -> void:
 	conferir(dentro == 0, "Sem atravessar prédio")
 	# Qualquer outra coisa vem primeiro.
 	for o_que in ["sentar", "deitar", "cheirar", "espreguicar", "lamber", "assistir"]:
+		# Sem ato pela metade nem hora de sortear outro caindo no meio da pose.
+		t.chamar_tutu()
 		t.seguir = 0.0
+		t.espera = 9999.0
 		t.vida.comecar(o_que)
 		so_tutu(v, 1.5)
 		var na_pose: bool = t.animacao.peso > 0.9 and t.caminho.is_empty()

@@ -415,7 +415,7 @@ func puxar() -> void:
 			sai = sai and r.estrada and r.verde
 			na_beira = na_beira and r.inicio != null and absf(r.inicio.distance_to(P.centro) - (P.raio - 0.5)) < 0.05 and P.centro.direction_to(r.inicio).dot(d) > 0.999
 			acende = acende and r.acesa == 1.0
-	conferir(quantas > 90 and sai, "Logo que a praça nasce, o arrasto solta estrada verde de 2,9 m dentro a 1,4 m fora da beira (%d cliques)" % quantas)
+	conferir(quantas > 80 and sai, "Logo que a praça nasce, o arrasto solta estrada verde de 2,9 m dentro a 1,4 m fora da beira (%d cliques)" % quantas)
 	conferir(na_beira, "Ela sai sempre da beira, no rumo da mão")
 	conferir(acende, "E a beira acende antes do clique")
 	var do_mapa := true

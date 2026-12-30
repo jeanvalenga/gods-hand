@@ -666,8 +666,10 @@ func testar_rotinas(vila) -> bool:
 				return false
 			fonte_interrompida = true
 		var saldo: int = Pronta.estoque(r.vila).madeira + Pronta.estoque(r.vila).pedra
-		for n in r.reservas.values():
-			saldo += n
+		for n in r.reservas:
+			# A muda que o lenhador planta no lugar da que acabou não veio de lugar nenhum.
+			if n not in vila.mata.mudas:
+				saldo += r.reservas[n]
 		for m in r.moradores:
 			var player: AnimationPlayer = m.corpo.get_node("AnimationPlayer")
 			if m.estado in ["trabalhar", "rezar", "construir"] and not Gestos.SERVICOS[Gestos.servico(m)].has(player.current_animation) and not (m.estado == "rezar" and player.current_animation == "Man_Walk"):
