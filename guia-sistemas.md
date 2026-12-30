@@ -656,7 +656,7 @@ Modelo aprovado: **não mudar o modelo**.
 - **Brincar:** até quatro pessoas à toa a 7 m; elas ficam em `passeio_pausa` com gesto e `disponivel_em` à frente, então nenhuma tarefa as pega no meio.
 - **Medo dele:** `animo.medo_tutu`, com repetição própria, entra por `animo.assustar_do_tutu(ato, vitima)` e só com testemunha que não seja a vítima. O mural mostra a soma (`medo_total`). O bônus de trabalho e fé, o tremer da mão, o fim da proteção e o alinhamento olham só `medo`. **De propósito,** o medo dele tira felicidade, e por ela pode baixar de leve o rendimento de trabalho, obra e fé: é o preço de um Tutu mau. Com 8 ou mais, quem está à toa se afasta dele (`espantar`) e o convite vira a cena triste.
 - **Largando um hábito:** com tapa e abaixo de metade da vontade de nascença, metade das vezes ele vai, olha o alvo, olha pra mão e desiste (`habitos.hesita`).
-- **Livrinho:** `ui/livrinho_tutu.gd`, aberto pelo cartão dele. Seção nova é uma entrada em `SECOES`. O que é comum com o Livro da Criação está em `ui/paginas.gd`; quem pergunta se há livro aberto usa `vila.lendo_livro()`.
+- **Livrinho:** `ui/livrinho_tutu.gd`, aberto pelo cartão dele. O gosto é uma barrinha sem número (a `vontade` de 0 a 1), e zero diz "nunca mais". Seção nova é uma entrada em `SECOES`. O que é comum com o Livro da Criação está em `ui/paginas.gd`; quem pergunta se há livro aberto usa `vila.lendo_livro()`.
 - Suíte `tutu_test` (aceita os nomes dos casos). O dia dele em números: `tests/tutu_sim.gd`. TUT-11 a 19 na [bateria](testes/bateria-jogando.md).
 
 ### Cocô

@@ -219,19 +219,9 @@ func birrou() -> void:
 
 # --- No livrinho ------------------------------------------------------------------------------------
 
-const ADORA := 0.7
-const GOSTA := 0.4
-
-# "" se ele nunca fez.
-func palavra(a: String) -> String:
-	if acoes[a].feitas == 0 and acoes[a].rumo == 0:
-		return ""
-	var v := vontade(a)
-	if v <= 0.0:
-		return "LIVRINHO_NUNCA_MAIS"
-	if largando(a):
-		return "LIVRINHO_LARGANDO"
-	return "LIVRINHO_ADORA" if v >= ADORA else "LIVRINHO_GOSTA" if v >= GOSTA else "LIVRINHO_AS_VEZES"
+# Ele já fez, ou já levou lição disso.
+func conhecida(a: String) -> bool:
+	return acoes[a].feitas > 0 or acoes[a].rumo != 0
 
 # --- Save -------------------------------------------------------------------------------------------
 

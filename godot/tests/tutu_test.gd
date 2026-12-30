@@ -463,19 +463,21 @@ func livrinho() -> void:
 	v.definir_ritmo(2)
 	l.abrir()
 	conferir(l.aberto() and v.lendo_livro() and v.ritmo == 0, "Abre e para o jogo")
-	conferir(l.linhas.keys() == Habitos.ACOES.keys() and l.linhas.values().all(func(x): return x.nome.text == "???" and x.palavra.text == ""), "Nunca fez nada: tudo ???")
+	conferir(l.linhas.keys() == Habitos.ACOES.keys() and l.linhas.values().all(func(x): return x.nome.text == "???" and not x.barra.visible and not x.nunca.visible), "Nunca fez nada: tudo ???")
 	l.fechar()
 	conferir(not v.lendo_livro() and v.ritmo == 2, "Fecha e o jogo volta na mesma velocidade")
 	h.acoes.madeira = {vontade = 0.8, rumo = 1, feitas = 2}
 	h.acoes.jogar_gente = {vontade = 0.12, rumo = -1, feitas = 2}
 	l.abrir()
-	conferir(l.linhas.madeira.nome.text == "Trazer madeira" and l.linhas.madeira.palavra.text == "adora", "Adora")
-	conferir(l.linhas.jogar_gente.palavra.text == "tá largando" and l.linhas.brincar.nome.text == "???", "Tá largando; e o que ele não fez continua ???")
-	var palavras := [[0.5, 0], [0.3, 0], [0.12, 1], [0.0, -1]].map(func(x):
-		h.acoes.madeira = {vontade = x[0], rumo = x[1], feitas = 1}
-		return tr(h.palavra("madeira")))
-	conferir(palavras == ["gosta", "às vezes", "às vezes", "nunca mais"], "As outras palavras %s" % [palavras])
-	conferir(l.linhas.values().all(func(x): return not RegEx.create_from_string("[0-9%]").search(x.nome.text + x.palavra.text)), "Sem número nenhum")
+	var mostra := func(a): return ["barra", "nunca"].filter(func(x): return l.linhas[a][x].visible)
+	conferir(l.linhas.madeira.nome.text == "Trazer madeira" and mostra.call("madeira") == ["barra"] and mostra.call("jogar_gente") == ["barra"], "O que ele já fez: nome e barrinha")
+	conferir(l.linhas.brincar.nome.text == "???" and mostra.call("brincar") == [], "O que ele não fez continua ???, sem barrinha")
+	h.acoes.jogar_gente.vontade = 0.0
+	l.conferir()
+	conferir(mostra.call("jogar_gente") == ["nunca"] and l.linhas.jogar_gente.nunca.text == "nunca mais", "Zerou: nunca mais no lugar da barrinha")
+	var cores := [0.0, 0.5, 1.0].map(l.cor_da_barra)
+	conferir(range(3).all(func(k): return cores[k].is_equal_approx(l.HUD.cor(["Brasa", "OuroForte", "Folha"][k]))), "Vermelha, amarela e verde")
+	conferir(l.linhas.values().all(func(x): return not RegEx.create_from_string("[0-9%]").search(x.nome.text)), "Sem número nenhum")
 	var tecla := InputEventKey.new()
 	tecla.keycode = KEY_ESCAPE
 	tecla.pressed = true

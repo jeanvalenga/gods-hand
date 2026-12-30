@@ -118,7 +118,7 @@ func no_livro() -> void:
 	conferir(v.livrinho.linhas.chuva.linha.visible and v.livrinho.linhas.fogo.nome.text == tr("LIVRINHO_NAO_SEI"), "Entram no livrinho como ???")
 	h.fez("fogo")
 	v.livrinho.conferir()
-	conferir(v.livrinho.linhas.fogo.nome.text == "Mexer com fogo" and v.livrinho.linhas.fogo.palavra.text == tr("LIVRINHO_AS_VEZES"), "Fez: aparece")
+	conferir(v.livrinho.linhas.fogo.nome.text == "Mexer com fogo" and v.livrinho.linhas.fogo.barra.visible, "Fez: aparece")
 	await fim(v)
 
 func gosto() -> void:

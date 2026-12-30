@@ -582,5 +582,5 @@ func no_livrinho() -> void:
 	conferir(["enterrar", "comer_coco", "jogar_coco", "comer_gente"].all(func(a): return l.linhas[a].linha.visible and l.linhas[a].nome.text == tr("LIVRINHO_NAO_SEI")), "??? até ele fazer")
 	v.deus.tutu.fez("comer_gente")
 	l.conferir()
-	conferir(l.linhas.comer_gente.nome.text == "Comer gente" and l.linhas.comer_gente.palavra.text == tr("LIVRINHO_AS_VEZES"), "Fez: aparece (%s, %s)" % [l.linhas.comer_gente.nome.text, l.linhas.comer_gente.palavra.text])
+	conferir(l.linhas.comer_gente.nome.text == "Comer gente" and l.linhas.comer_gente.barra.visible, "Fez: aparece (%s)" % l.linhas.comer_gente.nome.text)
 	await fim(v)
