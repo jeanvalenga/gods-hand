@@ -3,16 +3,21 @@ extends Node
 # Jean, 27 dez: no mundo só a mão aparece. Em menu, painel e onde a mão não chega, um cursor do jogo (uma mãozinha
 # dourada, desenhada aqui) no lugar da setinha. Em Opções dá pra ter a setinha do sistema de volta, sempre na tela: a mão
 # anda no ritmo dos quadros, e num PC lento o ponteiro do sistema responde melhor.
-# O cursor só some com a mão à vista, seguindo o chão embaixo do mouse. Em cima de árvore e prédio ela sobe e se afasta do
-# mouse na tela: continua só ela (Jean, 28 dez). Quem decide é o que se vê da mão, conferido em 12 pontos dela. Em cima do
+# O cursor só some com a mão à vista e em cima do mouse. Passando por árvore e prédio ela vem na direção da câmera e não sai
+# de cima dele (Jean, 30 dez): continua só ela. Quem decide é o que se vê da mão, conferido em 12 pontos dela. Em cima do
 # ícone de um desejo é a mão que se recolhe (avora.lendo_desejo), e fica só o cursor.
 
 const Opcoes = preload("res://opcoes.gd")
 const HUD = preload("res://hud.gd")
 const LADO := 40
 const PONTA := Vector2(6, 4)
-# Do chão que a mão segue até o ponto do mouse, em fração da altura da tela. Mais que isso, ela está parada em outro lugar.
-const PERTO := 0.2
+# De onde a mão toca (mao.toca) até o mouse, em fração da altura da tela. Mais que isso, ela está em outro lugar: segurando
+# algo por cima de uma casa com a câmera deitada, parada na borda da área ou no último ponto antes de um painel. O cursor
+# então mostra onde o clique vale. A folga entre os dois não deixa piscar.
+const PERTO := 0.10
+const PERTO_AINDA := 0.13
+# No carinho e no tapa ela está no Tutu, à vista.
+const NO_TUTU := 0.2
 const CONFERIR := 0.1
 # Quantos dos 12 pontos da mão precisam estar à vista pro cursor sumir, e abaixo de quantos ele volta. A folga entre os
 # dois não deixa piscar na beira de um telhado.
@@ -89,9 +94,11 @@ func mao_na_tela() -> bool:
 	var mao: Node3D = v.get_node_or_null("Mao")
 	if mao == null or not mao.is_visible_in_tree() or v.lendo_livro() or v.mouse_na_interface() or no_painel():
 		return false
-	# No carinho e no tapa sem chão embaixo do mouse, vale o ponto da própria mão.
-	var ponto: Vector3 = v.mao.ponto if v.mao.chao == null else v.mao.chao
-	return not v.camera.is_position_behind(ponto) and v.camera.unproject_position(ponto).distance_to(v.cursor) < v.get_viewport().get_visible_rect().size.y * PERTO
+	var ponto: Vector3 = v.mao.toca
+	if not ponto.is_finite() or v.camera.is_position_behind(ponto):
+		return false
+	var perto := NO_TUTU if v.mao.gesto > 0 else (PERTO_AINDA if escondido else PERTO)
+	return v.camera.unproject_position(ponto).distance_to(v.cursor) < v.get_viewport().get_visible_rect().size.y * perto
 
 # O mouse em cima de botão, caixa ou texto do HUD: a mão segue o chão por trás deles e não dá pra ver onde clica.
 # `mouse_na_interface` não serve sozinha: ela só conta o que segura o clique, e a barra principal deixa passar.

@@ -416,7 +416,7 @@ func testar_fluidez(vila) -> bool:
 	alvo.x += 8
 	mao.atualizar(vila, alvo, dt)
 	var pulso: float = mao.inclinacao.length()
-	resultado.mao = vila.cursor == cursor and pulso > 0 and pulso < 0.1 and absf(mao.ponto.x - alvo.x) <= 0.221
+	resultado.mao = vila.cursor == cursor and pulso > 0 and pulso < 0.1 and absf(mao.ponto.x - mao.toca.x) <= 0.221
 	for i in 30:
 		mao.atualizar(vila, alvo, dt)
 	resultado.repouso = mao.inclinacao.length() < pulso * 0.1
@@ -4752,8 +4752,8 @@ func testar_impacto_de_pedra(vila) -> bool:
 	print("Impacto de pedra ", resultados, " ", ok)
 	return ok
 
-# Item 2 (Jean 21 dez): a mão inteira (da ponta ao punho) passa por cima de telhados, copas, pedras e
-# da encosta, sobe e desce suave, e desce até o que vai pegar.
+# Item 2 (Jean 21 dez): a mão inteira (da ponta ao punho) desvia de telhados, copas, pedras e da encosta, vai e volta suave, e
+# chega até o que vai pegar. Desde 30 dez a livre desvia vindo pra câmera (mao_no_mouse_test); segurando algo, sobe.
 func parte_de_baixo_da_mao(rig) -> float:
 	var menor := INF
 	for desvio in rig.embaixo_da_mao:
@@ -4770,11 +4770,25 @@ func pairar(vila, rig, chao: Vector3, quadros: int) -> float:
 			maior_pulo = maxf(maior_pulo, absf(rig.ponto.y - antes))
 	return maior_pulo
 
+# A mão livre anda na linha da câmera: olha `p` de um lado sem nada na frente dele.
+func ver_de_frente(vila, p: Vector3, alto := 8.0) -> void:
+	vila.alvo = p
+	vila.distancia = 40.0
+	vila.inclinacao = 0.9
+	for k in 16:
+		vila.giro = TAU * k / 16
+		vila.atualizar_camera()
+		var olho: Vector3 = vila.camera.global_position
+		var lista: Array = vila.mao.desvio.formas(olho, p)
+		if vila.mao.desvio.primeira(lista, olho, p) < alto:
+			return
+
 func testar_mao_por_cima(vila) -> bool:
 	var r = vila.rotinas
 	var rig = vila.mao
 	var resultados := {}
 	vila.destacar(null)
+	var vista_de_antes := [vila.alvo, vila.giro, vila.inclinacao, vila.distancia]
 	var segurado_antes = vila.segurado
 	vila.segurado = null
 	# Começa na grama, longe de tudo.
@@ -4789,18 +4803,19 @@ func testar_mao_por_cima(vila) -> bool:
 	var s: Dictionary = vila.solidos_dos_lotes()[lote]
 	var topo: float = s.centro.y + s.meia.y
 	var chao_casa = vila.solo_em(s.centro)
+	ver_de_frente(vila, chao_casa)
 	pairar(vila, rig, chao_casa - Vector3(3, 0, 0), 60)
 	var pulo := pairar(vila, rig, chao_casa, 90)
-	# Cada ponto de baixo da mão que fica em cima da casa está acima do telhado (o punho pode passar do lado).
+	# Cada ponto de baixo da mão está fora da casa: acima do telhado ou do lado dela. E a ponta encosta nela.
 	var por_cima := true
-	var em_cima_da_casa := 0
+	var olho: Vector3 = vila.camera.global_position
 	for desvio in rig.embaixo_da_mao:
 		var q: Vector3 = rig.ponto + desvio
 		var l: Vector3 = s.inversa * (q - s.centro)
 		if absf(l.x) < s.meia.x and absf(l.z) < s.meia.z:
-			em_cima_da_casa += 1
 			por_cima = por_cima and q.y > topo + 0.1
-	resultados.telhado = por_cima and em_cima_da_casa > 0
+	var na_ponta: Vector3 = s.inversa * (rig.ponto - s.centro)
+	resultados.telhado = por_cima and AABB(-s.meia, s.meia * 2.0).grow(3.0).has_point(na_ponta) and olho.distance_to(rig.ponto) < olho.distance_to(s.centro)
 	resultados.suave = pulo < 0.6
 	# Árvore em pé: a mão sobe por cima da copa. Acesa (a mão vai pegar), ela desce até a árvore.
 	var em_pe: Array = r.reservas.keys().filter(func(n): return is_instance_valid(n) and n in vila.caixas and not n.scene_file_path.ends_with("/pedra.glb") and n not in vila.voos and not vila.arvore_deitada(n) and Vector2(n.position.x, n.position.z).distance_to(Vector2(s.centro.x, s.centro.z)) > 12)
@@ -4808,21 +4823,15 @@ func testar_mao_por_cima(vila) -> bool:
 		print("Mão por cima: sem árvore em pé")
 		return false
 	var arvore: Node3D = em_pe.front()
-	var copa: float = (arvore.global_transform * vila.caixas[arvore]).end.y
+	ver_de_frente(vila, vila.solo_em(arvore.position))
 	pairar(vila, rig, vila.solo_em(arvore.position), 120)
-	# Cada ponto de baixo da mão que fica em cima da árvore está acima da copa (o punho pode passar do lado).
-	var caixa_arvore: AABB = arvore.global_transform * vila.caixas[arvore]
-	var sobre_a_copa := 0
-	var acima_da_copa := true
-	for desvio in rig.embaixo_da_mao:
-		var q: Vector3 = rig.ponto + desvio
-		if Rect2(caixa_arvore.position.x, caixa_arvore.position.z, caixa_arvore.size.x, caixa_arvore.size.z).has_point(Vector2(q.x, q.z)):
-			sobre_a_copa += 1
-			acima_da_copa = acima_da_copa and q.y > copa + 0.1
-	resultados.copa = acima_da_copa and sobre_a_copa > 0
+	# O mesmo na copa, na caixa girada dela.
+	var na_arvore: Transform3D = arvore.global_transform.affine_inverse()
+	var caixa_arvore: AABB = vila.caixas[arvore]
+	resultados.copa = rig.embaixo_da_mao.all(func(d): return not caixa_arvore.has_point(na_arvore * (rig.ponto + d))) and caixa_arvore.grow(3.0).has_point(na_arvore * rig.ponto)
 	vila.iluminado = arvore
 	pairar(vila, rig, vila.solo_em(arvore.position), 120)
-	resultados.desce_pra_pegar = rig.ponto.y < copa
+	resultados.desce_pra_pegar = caixa_arvore.grow(1.2).has_point(na_arvore * rig.ponto)
 	vila.iluminado = null
 	# Segurando uma pedra por cima da casa: a pedra (pendurada embaixo da mão) também passa por cima.
 	var pedra: Node3D = r.reservas.keys().filter(func(n): return is_instance_valid(n) and n in vila.caixas and n.scene_file_path.ends_with("/pedra.glb") and n not in vila.voos).front()
@@ -4845,34 +4854,58 @@ func testar_mao_por_cima(vila) -> bool:
 			if a != null and b != null and a.y > 2 and absf(b.y - a.y) > maior and not vila.fixos.any(func(f: Rect2): return f.grow(8).has_point(Vector2(x, z))):
 				maior = absf(b.y - a.y)
 				encosta = a
-	pairar(vila, rig, encosta, 120)
-	var dentro_do_morro := false
-	for desvio in rig.embaixo_da_mao:
-		var q: Vector3 = rig.ponto + desvio
-		var chao = vila.solo_em(q)
-		dentro_do_morro = dentro_do_morro or (chao != null and q.y < chao.y + 0.05)
-	resultados.encosta = encosta != Vector3.INF and not dentro_do_morro
+	# De todo lado de onde a câmera vê esse ponto do morro.
+	var vista_antes := [vila.alvo, vila.giro, vila.inclinacao, vila.distancia]
+	var afunda := 0.0
+	var lados := 0
+	vila.alvo = encosta
+	vila.distancia = 30.0
+	for altura in [0.3, 0.8, 1.2]:
+		for k in 8:
+			vila.inclinacao = altura
+			vila.giro = TAU * k / 8
+			vila.atualizar_camera()
+			vila.cursor = vila.camera.unproject_position(encosta)
+			var visto = vila.terreno_sob_o_cursor()
+			if visto == null or visto.distance_to(encosta) > 0.5:
+				continue
+			lados += 1
+			pairar(vila, rig, encosta, 60)
+			for desvio in rig.embaixo_da_mao:
+				var q: Vector3 = rig.ponto + desvio
+				var chao = vila.solo_em(q)
+				if chao != null:
+					afunda = maxf(afunda, chao.y - q.y)
+	vila.alvo = vista_antes[0]
+	vila.giro = vista_antes[1]
+	vila.inclinacao = vista_antes[2]
+	vila.distancia = vista_antes[3]
+	vila.atualizar_camera()
+	print("No morro, vista de ", lados, " lados: o punho entra ", snappedf(afunda, 0.01), " m")
+	resultados.encosta = encosta != Vector3.INF and lados > 3 and afunda < 0.1
 	# Revisão do GPTÉCO (22 dez): puxando o mapa com a mão em cima da casa, a mão apoia no telhado; em cima
 	# do templo, na cúpula; na grama, agarra a terra (sem subir). A âncora do arrasto não muda.
+	ver_de_frente(vila, chao_casa)
 	vila.ancora = chao_casa
 	pairar(vila, rig, chao_casa, 120)
 	var telhado_puxando := true
-	var sobre_casa := 0
 	for desvio in rig.embaixo_da_mao:
 		var q: Vector3 = rig.ponto + desvio
 		var l: Vector3 = s.inversa * (q - s.centro)
 		if absf(l.x) < s.meia.x and absf(l.z) < s.meia.z:
-			sobre_casa += 1
 			telhado_puxando = telhado_puxando and q.y > topo + 0.1
-	resultados.puxando_no_telhado = telhado_puxando and sobre_casa > 0 and vila.ancora == chao_casa
+	na_ponta = s.inversa * (rig.ponto - s.centro)
+	resultados.puxando_no_telhado = telhado_puxando and AABB(-s.meia, s.meia * 2.0).grow(3.0).has_point(na_ponta) and vila.ancora == chao_casa
 	# A árvore da praça, no lugar do templo.
 	var templo: Node3D = vila.desejos.no
 	var chao_templo = vila.solo_em(templo.position)
+	ver_de_frente(vila, chao_templo, 14.0)
 	vila.ancora = chao_templo
 	pairar(vila, rig, chao_templo, 150)
-	var cupula: float = vila.desejos.volume()[1]
-	resultados.puxando_na_cupula = rig.ponto.y > cupula - 0.3
-	print("Puxando na árvore da praça: mão ", snappedf(rig.ponto.y - chao_templo.y, 0.01), " m acima do chão, cúpula a ", snappedf(cupula - chao_templo.y, 0.01))
+	# Desde 30 dez ela encosta na copa do lado da câmera, no ponto debaixo do mouse, em vez de subir até o alto dela.
+	var na_copa: Vector3 = (vila.desejos.no.to_local(rig.ponto) - vila.desejos.MEIO_DA_COPA) / vila.desejos.COPA
+	resultados.puxando_na_copa = na_copa.length() > 1.0 and na_copa.length() < 1.5
+	print("Puxando na árvore da praça: mão a ", snappedf(na_copa.length(), 0.01), " do meio da copa (1 = nas folhas)")
 	# Terra limpa: nada (árvore, pedra, pilha, prédio) a menos de 9 m.
 	var terra = null
 	for x in range(-120, 120, 7):
@@ -4905,6 +4938,11 @@ func testar_mao_por_cima(vila) -> bool:
 	vila.construcao.tipo = ""
 	pairar(vila, rig, grama, 90)
 	vila.segurado = segurado_antes
+	vila.alvo = vista_de_antes[0]
+	vila.giro = vista_de_antes[1]
+	vila.inclinacao = vista_de_antes[2]
+	vila.distancia = vista_de_antes[3]
+	vila.atualizar_camera()
 	var ok: bool = resultados.values().all(func(x): return x)
 	print("Mão por cima ", resultados, " encosta ", snappedf(maior, 0.1), " ", ok)
 	return ok

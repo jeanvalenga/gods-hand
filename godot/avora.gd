@@ -935,6 +935,7 @@ func escolher(chao: Vector3) -> Node3D:
 	var perto := inicio.distance_squared_to(chao)
 	var raio := inicio.direction_to(chao)
 	var escolhido: Node3D
+	var onde := Vector3.ZERO
 	for objeto in caixas:
 		# Regarrar (Jean 20 dez): árvore, pedra ou aldeão ainda caindo ou rolando também podem ser pegos.
 		# Só inverte o transform dos aldeões próximos ao raio. A esfera contém a caixa
@@ -952,7 +953,8 @@ func escolher(chao: Vector3) -> Node3D:
 			if d < perto:
 				perto = d
 				escolhido = objeto
-	return escolhido
+				onde = objeto.to_global(ponto)
+	return null if escolhido and construcao.atras_de_predio(onde) else escolhido
 
 func pesada_demais(objeto: Node3D) -> bool:
 	return is_instance_valid(objeto) and mao.peso_da_pedra(objeto, caixas[objeto]) > 1.0

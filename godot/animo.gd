@@ -220,7 +220,8 @@ var olhada := 0.0
 func susto_em(p: Vector3) -> float:
 	if medo <= TREME_DESDE or not v.mao.mao.visible:
 		return 0.0
-	var d := Vector2(p.x - v.mao.ponto.x, p.z - v.mao.ponto.z).length()
+	var dela: Vector3 = v.mao.lugar()
+	var d := Vector2(p.x - dela.x, p.z - dela.z).length()
 	return smoothstep(TREME_DESDE, 85.0, medo) * (1.0 - smoothstep(CORRE_A, TREME_A, d))
 
 func correr_da_mao(dt: float) -> void:
@@ -230,7 +231,7 @@ func correr_da_mao(dt: float) -> void:
 	olhada = 0.25
 	if medo < CORRE_DESDE or not v.mao.mao.visible:
 		return
-	var mao := Vector2(v.mao.ponto.x, v.mao.ponto.z)
+	var mao: Vector2 = v.rotinas.plano(v.mao.lugar())
 	for m in v.rotinas.moradores:
 		if Vector2(m.corpo.position.x, m.corpo.position.z).distance_squared_to(mao) < CORRE_A * CORRE_A and m.corpo.visible and v.rotinas.relogio >= m.corre_em \
 				and v.rotinas.correr_da_mao(m, mao):

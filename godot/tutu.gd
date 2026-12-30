@@ -296,7 +296,7 @@ func apontado(chao: Vector3) -> bool:
 func clicar(chao: Vector3, objeto: Node3D) -> bool:
 	var olho: Vector3 = vila.camera.position
 	var ponto = limites().intersects_segment(corpo.to_local(olho), corpo.to_local(chao))
-	if ponto == null:
+	if ponto == null or vila.construcao.atras_de_predio(corpo.to_global(ponto)):
 		return false
 	if objeto:
 		var outro = vila.caixas[objeto].intersects_segment(objeto.to_local(olho), objeto.to_local(chao))

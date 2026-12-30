@@ -363,13 +363,17 @@ func alvo_em(p: Vector3) -> Dictionary:
 	var predio: Node3D = c.predio_no_raio(p)
 	if predio:
 		return {predio=predio, obra=obra_de(predio)}
+	# A copa da árvore da praça tapa a rua e a obra que estão atrás dela.
+	var arvore: float = v.desejos.distancia_ate(p)
 	for o in c.obras:
-		if o.tipo == "Estrada":
+		if o.tipo == "Estrada" or arvore < v.camera.position.distance_to(o.modelo.global_position):
 			continue
 		var h: float = c.fichas[o.tipo].raio
 		var n: Node3D = o.modelo
 		if c.mira_no_lote(n, h, c.fichas[o.tipo].mira_no_chao, p) != null:
 			return {predio=n, obra=o}
+	if is_finite(arvore):
+		return {recusa="NAO_DEMOLIVEL"}
 	var q := Vector2(p.x, p.z)
 	for o in c.historico:
 		if o.tipo != "Estrada":

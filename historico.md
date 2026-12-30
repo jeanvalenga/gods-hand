@@ -2,6 +2,16 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Mão em cima do mouse (30 dez)
+
+O Jean jogou com a câmera deitada: a mão aparecia em cima da casa e o cinzel não pegava nela. A escolha já usava o mouse; quem mentia era o desenho, porque a mão subia reto por cima do telhado (`acima`) e pairava 1,7 m acima do chão. De cima não se nota, deitada ela saía longe do mouse.
+
+- **Agora** ela vem pela linha do mouse à câmera e encosta na frente da primeira coisa que está ali ([guia](guia-sistemas.md#a-mão-em-cima-do-mouse)). Em 668 lugares por ferramenta (6 inclinações, 4 distâncias), menos de 1 ponto de tela de diferença. No martelo o contato passou a ser a cabeça.
+- **Segurando algo** continua subindo reto: a queda sai de onde o objeto está, e vir pra câmera mudaria o lugar dela. Se a mão se afasta do mouse, o cursor aparece no lugar da queda.
+- **A escolha também errava** em dois casos com a câmera deitada, corrigidos: gente e pedra escondidas atrás de um prédio acendiam (e o Tutu abria o cartão), e o cinzel e o martelo pegavam a casa escondida atrás da copa da Árvore dos Desejos.
+- **Custo** com 300 moradores, no processador da nuvem: mão 0,11 → 0,14 ms por quadro, escolha 0,14 → 0,18 ms.
+- **Sobra:** com a câmera quase no chão e uma árvore do lado, em uns 3% dos lugares o punho do cinzel ou do martelo ainda encosta nela.
+
 ## Tutu come gente mais cedo (29 dez)
 
 Jean, jogando: "já tô no dia 3 e até agora nada do Tutu comer 1 aldeão". Vontade de nascença de 0,04 pra 0,12, a primeira vez garantida do entardecer do dia 2 em diante, e ele pega gosto se ninguém corrige. As regras, no [guia](guia-sistemas.md#comer-gente). Save igual.

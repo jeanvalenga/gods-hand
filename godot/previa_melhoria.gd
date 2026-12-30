@@ -19,7 +19,7 @@ var nivel := ""
 var recolhidas := {}
 # Melhoria -> o desenho dela, feito uma vez e guardado.
 var modelos := {}
-var altura := {}
+var caixas := {}
 
 func _init(cena: Node3D) -> void:
 	vila = cena
@@ -41,16 +41,12 @@ func mostrar(n: Node3D, qual: String) -> void:
 	if not modelos.has(qual):
 		modelos[qual] = criar(qual)
 		vila.add_child(modelos[qual], true)
-		altura[qual] = preload("res://canteiro.gd").caixa_de(modelos[qual]).end.y
+		caixas[qual] = preload("res://canteiro.gd").caixa_de(modelos[qual])
 	var modelo: Node3D = modelos[qual]
 	modelo.global_transform = Transform3D(n.global_transform.basis.orthonormalized(), n.global_position)
 	modelo.show()
 	# A luz da janela é um lote à parte: sem refazer, ela ficava acesa no ar.
 	vila.ceu.atualizar_janelas(0.0)
-
-# O ponto mais alto do que está à mostra, no mundo.
-func topo() -> float:
-	return -INF if predio == null else predio.global_position.y + altura[nivel]
 
 func esconder() -> void:
 	if nivel == "":

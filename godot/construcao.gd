@@ -5,6 +5,7 @@ const HUD = preload("res://hud.gd")
 
 const Canteiro = preload("res://canteiro.gd")
 const Ladrilho = preload("res://ladrilho.gd")
+const Ponteiro = preload("res://ponteiro.gd")
 const Catalogo = preload("res://catalogo.gd")
 const Escala = preload("res://escala.gd")
 var fichas := Catalogo.predios()
@@ -845,7 +846,20 @@ func predio_no_raio(p: Vector3) -> Node3D:
 			if d < perto:
 				perto = d
 				alvo = n
-	return alvo
+	# A copa da árvore da praça na frente dele: o mouse está nela (Jean, 30 dez).
+	return null if alvo and vila.desejos.distancia_ate(p) < perto else alvo
+
+# Tem prédio desenhado entre a câmera e o ponto? Com a câmera deitada, quem está atrás da casa não é o que o mouse aponta
+# (Jean, 30 dez). Vale o que se vê, triângulo por triângulo: pela beira do telhado ainda dá pra pegar.
+func atras_de_predio(p: Vector3) -> bool:
+	var olho: Vector3 = vila.camera.global_position
+	var perto := olho.distance_to(p)
+	for n: Node3D in prontos:
+		if ficha_de(n).mira_no_chao or not Ponteiro.na_linha(n.global_position, olho, p) or olho.distance_to(n.global_position) > perto + 4.0:
+			continue
+		if Ponteiro.sem_tampa(n, olho, [p] as Array[Vector3]).is_empty():
+			return true
+	return false
 
 # Onde o raio da câmera até o ponto do chão `p` acerta o lote do prédio (no espaço do nó), ou null.
 # Prédio: caixa do lote do chão até 4,6 m. Campo (mira_no_chao): só o próprio ponto do chão, se cair
@@ -854,7 +868,10 @@ func mira_no_lote(n: Node3D, h: float, no_chao: bool, p: Vector3) -> Variant:
 	var local := n.to_local(p)
 	if no_chao:
 		return local if absf(local.x) <= h and absf(local.z) <= h else null
-	return AABB(Vector3(-h,0,-h),Vector3(2*h,4.6,2*h)).intersects_segment(n.to_local(vila.camera.position),local)
+	return caixa_da_mira(h).intersects_segment(n.to_local(vila.camera.position),local)
+
+static func caixa_da_mira(h: float) -> AABB:
+	return AABB(Vector3(-h,0,-h),Vector3(2*h,4.6,2*h))
 
 # Obra de prédio (não estrada) com o ponto do chão dentro do lote dela, girado com ela, ou vazio. A caixa alinhada ao
 # mundo (o.lote) sobrava até 2 m por cima da rua ao lado de um campo girado, e o clique copiava o campo (Jean, 25 dez).

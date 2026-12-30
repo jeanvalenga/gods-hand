@@ -266,13 +266,16 @@ func testar() -> void:
 	v.cursor = Vector2(1300, 700)
 	conferir(not quadro(), "Mão parada longe do mouse: o cursor aparece")
 	v.congelado_ate_mexer = false
-	# Mão atrás de uma casa.
+	# Câmera baixa e o mouse na parede: a mão livre fica na frente da casa (Jean, 30 dez). Posta à força
+	# atrás dela, o cursor aparece.
 	var casa: Node3D = v.construcao.casas_em_ordem()[0]
 	v.alvo = casa.position
 	v.distancia = 18.0
 	v.inclinacao = 0.2
 	var da_casa := desenhos([casa])
 	var atras := 0
+	var junto := 0
+	var tapadas := 0
 	var cegos := 0
 	for k in 8:
 		v.giro = TAU * k / 8
@@ -281,11 +284,42 @@ func testar() -> void:
 			quadro(na_tela(casa.position + Vector3.UP * alto))
 			for i in 30:
 				v._physics_process(DT)
-			if v.get_node("Mao").visible and a_vista(da_casa) <= 0.04:
-				atras += 1
-				cegos += int(quadro())
-	conferir(cegos == 0, "Com a mão atrás da casa o cursor aparece (%d de %d sem)" % [cegos, atras])
-	conferir(atras > 0, "A câmera baixa põe mesmo a mão atrás da casa")
+			junto += int(not quadro())
+			atras += int(a_vista(da_casa) <= 0.6)
+			var fundo: Vector3 = (casa.position - v.camera.position) * Vector3(1, 0, 1)
+			v.mao.mao.position = casa.position + fundo.normalized() * 6.0
+			if a_vista(da_casa) <= 0.04:
+				tapadas += 1
+				ponteiro.espera = 0.0
+				ponteiro._process(DT)
+				cegos += int(ponteiro.escondido)
+	conferir(atras == 0 and junto == 0, "Mão livre na parede: na frente da casa, e só ela (%d atrás, %d com o cursor)" % [atras, junto])
+	conferir(tapadas > 0 and cegos == 0, "Com a mão atrás da casa o cursor aparece (%d de %d sem)" % [cegos, tapadas])
+	# Segurando algo ela sobe por cima da casa (o que solta cai reto): longe do mouse na tela, o cursor mostra o lugar da queda.
+	var pedra: Node3D = v.rotinas.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb") and not v.pesada_demais(n))[0]
+	var da_pedra: Vector3 = pedra.position
+	v.segurado = pedra
+	v.origem = da_pedra
+	v.clique = Vector2.ZERO
+	v.distancia = 26.0
+	var separados := 0
+	var enganam := 0
+	for altura in [0.2, 0.5]:
+		v.inclinacao = altura
+		for k in 8:
+			v.giro = TAU * k / 8
+			v.atualizar_camera()
+			var alvo := na_tela(v.solo_em(casa.position))
+			levar(alvo, 60)
+			ponteiro.espera = 0.0
+			ponteiro.desde = INF
+			ponteiro._process(DT)
+			if v.get_node("Mao").visible and na_tela(v.mao.toca).distance_to(alvo) > 0.14 * root.size.y:
+				separados += 1
+				enganam += int(ponteiro.escondido)
+	conferir(separados > 0 and enganam == 0, "Segurando algo por cima da casa, com a câmera deitada, o cursor mostra onde cai (%d sem, de %d)" % [enganam, separados])
+	v.segurado = null
+	pedra.position = da_pedra
 	v.distancia = 60.0
 	v.inclinacao = 1.1
 	v.alvo = v.centro_da_praca()
@@ -345,7 +379,7 @@ func testar() -> void:
 	v.giro = 0.0
 	v.atualizar_camera()
 	conferir(quadro(livre), "E fora deles, só a mão")
-	# Câmera baixa, mouse no Tutu: a mão aponta o chão atrás dele.
+	# Câmera baixa, mouse no Tutu: a mão fica na frente dele.
 	v.tutu.acordar(0.0)
 	v.tutu.passeio = 9999.0
 	v.tutu.espera = 9999.0
@@ -358,7 +392,7 @@ func testar() -> void:
 	v.inclinacao = 0.3
 	v.atualizar_camera()
 	quadro(na_tela(v.tutu.corpo.position + Vector3.UP * 1.5))
-	conferir(not ponteiro.escondido, "Com a mão atrás do Tutu, cursor")
+	conferir(ponteiro.escondido, "Mouse no Tutu: a mão na frente dele, sem cursor")
 	v.distancia = 60.0
 	v.inclinacao = 1.1
 	v.alvo = v.centro_da_praca()

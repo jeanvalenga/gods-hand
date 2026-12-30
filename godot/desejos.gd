@@ -496,6 +496,10 @@ func bate(area: Rect2) -> bool:
 		return toca.call(meio + Vector2(b.x, b.z).rotated(-no.rotation.y), BRASEIRO))
 
 # A sombra da copa: até onde a mão precisa subir pra passar por cima.
+# O tronco e a copa como se vê de lado, no espaço dela.
+const TRONCO := AABB(Vector3(-1.6, 0, -1.6), Vector3(3.2, 6, 3.2))
+const COPA := Vector3(6.3, 2.6, 6.3)
+const MEIO_DA_COPA := Vector3(0, 7.7, 0)
 func volume() -> Array:
 	return [lote(MEIA_COPA), no.position.y + (10.6 if mal > 0.7 else 10.3)]
 
@@ -621,16 +625,23 @@ func atras_de_predio(p: Vector3) -> bool:
 
 # A copa ou o tronco entre a câmera e o ponto do chão. A copa é um ovo, não a caixa de `apontado`: as quinas são ar.
 func na_frente(chao: Vector3) -> bool:
+	return is_finite(distancia_ate(chao))
+
+# A que distância da câmera a linha até o chão entra na árvore, ou INF.
+func distancia_ate(chao: Vector3) -> float:
 	if not colocada:
-		return false
+		return INF
 	var local := no.global_transform.affine_inverse()
 	var olho: Vector3 = local * v.camera.global_position
 	var ponto := local * chao
-	if AABB(Vector3(-1.6, 0, -1.6), Vector3(3.2, 6, 3.2)).intersects_segment(olho, ponto) != null:
-		return true
-	var achata := Vector3(1.0 / 6.3, 1.0 / 2.6, 1.0 / 6.3)
-	var meio := Vector3(0, 7.7, 0)
-	return not Geometry3D.segment_intersects_sphere((olho - meio) * achata, (ponto - meio) * achata, Vector3.ZERO, 1.0).is_empty()
+	var perto := INF
+	var tronco = TRONCO.intersects_segment(olho, ponto)
+	if tronco != null:
+		perto = v.camera.global_position.distance_to(no.to_global(tronco))
+	var copa := Geometry3D.segment_intersects_sphere((olho - MEIO_DA_COPA) / COPA, (ponto - MEIO_DA_COPA) / COPA, Vector3.ZERO, 1.0)
+	if not copa.is_empty():
+		perto = minf(perto, v.camera.global_position.distance_to(no.to_global(copa[0] * COPA + MEIO_DA_COPA)))
+	return perto
 
 # `desejo` é o que está debaixo do mouse; sem nenhum, vale a árvore apontada pelo chão.
 func dica(desejo: Variant, chao: Variant, cursor: Vector2, dt: float) -> String:

@@ -1,5 +1,6 @@
 extends RefCounted
 const Escala = preload("res://escala.gd")
+const Desvio = preload("res://desvio_da_mao.gd")
 
 const X := [-0.6, -0.2, 0.2, 0.6]
 const L := [0.95, 1.1, 1.05, 0.8]
@@ -34,8 +35,21 @@ var peso := 0.0
 # Item 2 (Jean 21 dez): a mão passa por cima do que é sólido (chão em encosta, casas, árvores, pedras).
 # Pontos da parte de baixo da mão (da ponta ao punho), em relação ao ponto de contato, do quadro anterior.
 var embaixo_da_mao: Array[Vector3] = []
-# Quanto a mão está subindo por cima do que tem embaixo (suavizado).
+# Segurando algo, quanto a mão está subindo por cima do que tem embaixo (suavizado). O que ela solta cai dali, reto, então
+# aqui ela só pode subir: vindo pra câmera, mudaria o lugar da queda.
 var acima := 0.0
+# Mão livre e ferramentas (Jean, 30 dez): quanto ela vem do chão debaixo do mouse na direção da câmera, pra passar pela
+# frente de casa, árvore e pilha sem sair de cima do mouse na tela (desvio_da_mao.gd). Suavizado.
+var vem := 0.0
+var vem_ate := 0.0
+var situacao_antes := []
+var desvio: Desvio
+# Puxando o mapa: o ponto que ela agarrou quando o arrasto começou. Árvore ou casa que passe na frente não a tira dele.
+var agarrou: Variant = null
+# O ponto que fica em cima do mouse: o do contato ou, segurando algo, o do chão com o que ela subiu (ponteiro.gd confere).
+var toca := Vector3.INF
+# Do ponto de contato até o lugar do mundo que ela toca, sem a altura em que ela paira (lugar()).
+var recuo := Vector3.ZERO
 var caixa_da_mao := AABB()
 # O ponto do chão que ela segue neste quadro, antes de subir pelo que tem embaixo (nulo fora da ilha).
 var chao: Variant = null
@@ -52,12 +66,21 @@ const GOLPE := 0.32
 var impulso := 1.0
 const DE_LEVE := 0.5
 const CRISTAL := Vector3(1.85, 0.0, 0.0)
-var ponta_do_cinzel := 0.0
+# O meio da cabeça do martelo.
+const CABECA := Vector3(1.75, 0.0, 0.0)
+var ponta_do_cabo := 0.0
+var na_ponta := CRISTAL
 const INDICADOR := 2
 const PONTA_DO_INDICADOR := Vector3(0, 0.015, -0.42)
 const ALTURA_APONTANDO := 0.12
 const INCLINAR_APONTANDO := -0.55
 const FOLGA_ACIMA := 0.35
+# Pairando no chão com a câmera deitada, ela não vem mais que isto (vezes a altura em que paira) nem que esta parte do
+# caminho até a câmera.
+const PAIRAR_ATE := 2.5
+const PAIRAR_PARTE := 0.25
+# Mais perto da câmera que esta parte da distância dela, a mão encolhe junto, pra não tapar a tela.
+const PERTO_DEMAIS := 0.7
 
 # Volume da caixa local na escala do mundo. Girar a pedra não altera o peso.
 const VOLUME_MAXIMO := 12.0
@@ -314,9 +337,9 @@ func medir_embaixo(objeto: Node3D, caixa_objeto: AABB) -> void:
 				if g.y < mais_baixo.y:
 					mais_baixo = g
 			embaixo_da_mao.append(mais_baixo - ponto)
-	if cinzel != null and cinzel.visible:
-		for x in [0.9, 1.4, CRISTAL.x]:
-			embaixo_da_mao.append(cinzel.global_transform * Vector3(x, -0.2, 0) - ponto)
+	if ponta_do_cabo > 0.0:
+		for x in [0.9, 1.4, na_ponta.x]:
+			embaixo_da_mao.append(mao.global_transform * (CENTROS[1] + Vector3(x, -0.2, 0)) - ponto)
 	if objeto != null and caixa_objeto != AABB():
 		var dele := objeto.global_transform * caixa_objeto
 		for canto in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0.5, 0.5)]:
@@ -330,6 +353,70 @@ func pontos_da_mao() -> PackedVector3Array:
 		pontos.append(ossos.global_transform * ossos.get_bone_global_pose(3 * i).origin)
 		pontos.append(ossos.global_transform * ossos.get_bone_global_pose(3 * i + 2).origin)
 	return pontos
+
+# Onde no mundo ela está tocando: o chão debaixo do mouse ou a frente da casa. É daqui que se mede quem está perto dela.
+func lugar() -> Vector3:
+	return ponto + recuo
+
+# Mão livre, cinzel, martelo e puxando o mapa: o ponto de contato fica na linha entre a câmera e o chão debaixo do mouse, na
+# frente da primeira coisa que essa linha encontra. No chão limpo ela só paira, mais baixo com a câmera deitada.
+func na_linha_do_mouse(vila: Node3D, solo: Vector3, altura_no_chao: float, onda: float, dt: float) -> Vector3:
+	if desvio == null:
+		desvio = Desvio.new(vila)
+	var olho: Vector3 = vila.camera.global_position
+	var rumo := solo.direction_to(olho)
+	var caminho := solo.distance_to(olho)
+	var sobe := maxf(rumo.y, 0.05)
+	var pairar := minf(altura_no_chao / sobe, minf(altura_no_chao * PAIRAR_ATE, caminho * PAIRAR_PARTE))
+	var puxando: bool = vila.ancora != null
+	var lista := desvio.formas(olho, solo) if not puxando or agarrou == null or agarrou != solo else []
+	var bate := Desvio.primeira(lista, olho, solo) if agarrou == null else maxf(0.0, rumo.dot(agarrou - solo))
+	if not puxando:
+		agarrou = null
+		bate = maxf(bate, desvio.no_alvo(olho, solo, bate))
+	elif agarrou == null:
+		agarrou = solo + rumo * bate
+	var destino := maxf(pairar, bate + Desvio.FOLGA if bate > 0.0 else 0.0)
+	# Com algo aceso pra pegar, ela encosta nele como está; senão a mão inteira tem de caber.
+	if not embaixo_da_mao.is_empty() and not vila.alcance.tem_o(vila.iluminado):
+		# O corpo dela no tamanho que terá em cada distância: medido no de agora, encolher ao chegar perto já a livrava, ela
+		# voltava, crescia e entrava de novo, sem parar.
+		var agora := maxf(0.001, mao.scale.x)
+		var frente := rumo.dot(vila.camera.global_basis.z)
+		var tamanho_em := func(s: float) -> float: return tamanho_livre(vila, (caminho - s) * frente) * Escala.MAO / agora
+		destino = Desvio.livrar(lista, olho, solo, destino, 7.0 * tamanho_livre(vila, INF) * Escala.MAO, embaixo_da_mao, tamanho_em)
+		# O morro: olhando por cima de um barranco, o punho fica sobre um chão mais alto que o do mouse.
+		for volta in (0 if puxando else 5):
+			var falta := 0.0
+			var cabe: float = tamanho_em.call(destino)
+			for d in embaixo_da_mao:
+				var q := solo + rumo * destino + d * cabe
+				var terra = vila.solo_em(q)
+				if terra != null:
+					falta = maxf(falta, terra.y + 0.1 - q.y)
+			destino = maxf(destino, minf(caminho * 0.7, destino + falta / maxf(rumo.y, 0.3)))
+			if falta < 0.5:
+				break
+	destino = minf(destino, caminho - maxf(0.6, vila.distancia * 0.05))
+	# Com o mouse e a câmera parados ela não volta atrás: só o balanço do punho já trocaria a conta de lado, sem parar.
+	var situacao := [olho, solo, vila.iluminado, vila.construcao.tipo, puxando]
+	var parada: bool = situacao == situacao_antes
+	situacao_antes = situacao
+	if ponto == Vector3.INF or dt <= 0.0:
+		vem = destino
+		vem_ate = destino
+	else:
+		destino = maxf(destino, vem_ate) if parada else destino
+		vem_ate = destino
+		# Entrando na frente de uma casa ela chega ligeiro, senão atravessava a parede; voltando, devagar.
+		vem = lerpf(vem, destino, 1.0 - exp(-dt * (40.0 if destino > vem else 12.0)))
+	vem = minf(vem, caminho - 0.6)
+	recuo = -rumo * vem if bate <= 0.0 else Vector3.ZERO
+	return solo + rumo * maxf(0.0, vem + onda)
+
+# A escala da mão vazia, a `fundo` metros da câmera.
+func tamanho_livre(vila: Node3D, fundo: float) -> float:
+	return minf(1.0, vila.distancia / 20.0) * clampf(fundo / (vila.distancia * PERTO_DEMAIS), 0.05, 1.0)
 
 func ensinar(afago: bool) -> void:
 	carinho = afago
@@ -398,6 +485,8 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	mao.visible = (solo != null and vila.lendo == null) or gesto > 0
 	if not mao.visible:
 		ponto = Vector3.INF
+		toca = Vector3.INF
+		recuo = Vector3.ZERO
 		return
 	if gesto > 0:
 		var t := 1 - gesto / (0.85 if carinho else 0.44)
@@ -409,24 +498,38 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 		gesto = maxf(0,gesto-dt)
 	else:
 		var onda := 0.10 * sin(tempo * 1.85) + 0.055 * sin(tempo * 2.73)
-		alvo = solo + Vector3.UP * (lerpf(elevacao, 1.2 + altura - 0.28 * peso, f) + onda * relaxamento)
+		var preso := f if objeto or fogo else f * f
+		var livre_em := Vector3.ZERO
+		if preso < 1.0 and aponta < 1.0:
+			# Copiando, os dedos afundam um pouco no telhado, como quem agarra.
+			livre_em = na_linha_do_mouse(vila, solo, elevacao, onda * relaxamento - 0.9 * fecha, dt)
+		if preso > 0.0:
+			alvo = solo + Vector3.UP * (1.2 + altura - 0.28 * peso + onda * relaxamento)
+			# Item 2: o que ela segura e a mão inteira passam por cima do que tem embaixo.
+			var falta := folga_embaixo(vila, alvo, puxando)
+			acima = move_toward(acima, falta, dt * (14.0 if falta > acima else 5.0) * clampf(absf(falta - acima), 1.0, 3.0))
+			alvo.y += acima
+			recuo *= 1.0 - preso
+		else:
+			acima = 0.0
+		alvo = livre_em.lerp(alvo, preso)
 		# Item 20: apontando, a ponta do dedo desce até o ponto (um fio acima do chão).
-		alvo.y = lerpf(alvo.y, solo.y + ALTURA_APONTANDO, aponta)
-		# Item 2: por cima do que tem embaixo da mão inteira. Apontando (obras, estrada), a ponta fica no
-		# ponto do mouse. Revisão do GPTÉCO (22 dez): puxando o mapa também, senão a mão afundava no prédio;
-		# no chão ela agarra a terra, em cima de casa apoia no telhado, no templo na cúpula, na árvore na
-		# copa. Só a mão sobe: a âncora do arrasto (e a câmera) continua a mesma.
-		var falta := 0.0 if apontar else folga_embaixo(vila, alvo, puxando)
-		if com_cinzel:
-			falta = maxf(falta, vila.construcao.cinzel.previa.topo() + FOLGA_ACIMA - alvo.y)
-		acima = move_toward(acima, falta, dt * (14.0 if falta > acima else 5.0) * clampf(absf(falta - acima), 1.0, 3.0))
-		# Copiando, os dedos afundam um pouco no telhado, como quem agarra.
-		alvo.y += acima - 1.3 * fecha
+		alvo = alvo.lerp(solo + Vector3.UP * ALTURA_APONTANDO, aponta)
+		if aponta > 0.0:
+			recuo *= 1.0 - aponta
+		toca = alvo.lerp(solo + Vector3.UP * acima, preso)
 		alvo.y += 0.9 * impulso * subida_do_golpe()
+	if gesto > 0:
+		toca = alvo
+		recuo = Vector3.ZERO
 	if ponto == Vector3.INF:
 		ponto = alvo
 		inclinacao = Vector2.ZERO
 		relaxamento = 0.0
+	if not objeto and gesto <= 0:
+		# Chegar mais perto ou mais longe da câmera não é mexer a mão: na tela ela está parada.
+		var linha := alvo.direction_to(vila.camera.global_position)
+		ponto += linha * (alvo - ponto).dot(linha)
 	# Só o pulso recebe inércia lateral, no referencial da câmera.
 	# A ponta acompanha o cursor de perto mesmo numa mudança brusca.
 	var velocidade := (alvo - ponto).rotated(Vector3.UP, -vila.giro) * 20.0
@@ -438,8 +541,9 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	inclinacao = inclinacao.lerp(balanco, 1.0 - exp(-14.0 * dt))
 	ponto = ponto.lerp(alvo, 1.0 - exp(-24.0 * dt))
 	if not objeto and gesto <= 0:
-		ponto = alvo + (ponto - alvo).limit_length(0.22)
-	var escala := lerpf(minf(1,vila.distancia/20),tamanho,f)
+		ponto = alvo + (ponto - alvo).limit_length(0.22 * clampf(vila.distancia / 20.0, 0.2, 1.0))
+	var fundo: float = -(vila.camera.global_transform.affine_inverse() * ponto).z
+	var escala := lerpf(tamanho_livre(vila, fundo),tamanho,f)
 	mao.scale = Vector3.ONE * escala * Escala.MAO
 	var rolamento := [-PI/2, 0.0, PI][forma] as float
 	var pulso := Vector3(0.15 + 0.055 * sin(tempo * 1.85 + 0.5),
@@ -458,10 +562,14 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	if aponta > 0:
 		# A ponta do indicador (esqueleto), não o meio da mão.
 		contato = contato.lerp(ossos.get_bone_global_pose(INDICADOR) * PONTA_DO_INDICADOR, aponta)
-	ponta_do_cinzel = move_toward(ponta_do_cinzel, 1.0 if com_cinzel and not puxando else 0.0, dt * 6.0)
-	if ponta_do_cinzel > 0:
-		# Quem fica no ponto do mouse é o cristal: a mão vai pro lado e não tapa o prédio nem a prévia.
-		contato = contato.lerp(CENTROS[1] + CRISTAL, smoothstep(0.0, 1.0, ponta_do_cinzel))
+	ponta_do_cabo = move_toward(ponta_do_cabo, 1.0 if com_cabo and not puxando else 0.0, dt * 6.0)
+	if com_cabo:
+		na_ponta = CRISTAL if com_cinzel else CABECA
+	if ponta_do_cabo > 0:
+		# Quem fica no ponto do mouse é o cristal ou a cabeça do martelo: a mão vai pro lado e não tapa o prédio nem a prévia.
+		# A ferramenta é filha da mão, e o contato se mede no esqueleto.
+		var no_esqueleto: Vector3 = ossos.global_basis.inverse() * (mao.global_transform * (CENTROS[1] + na_ponta) - mao.global_position)
+		contato = contato.lerp(no_esqueleto, smoothstep(0.0, 1.0, ponta_do_cabo))
 	mao.position = ponto - ossos.global_basis * contato
 	if objeto:
 		objeto.position = ponto if fogo else vila.origem.lerp(ponto - Vector3.UP * altura,f)
@@ -500,7 +608,9 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 			menor = minf(menor, deslocamento.y)
 			centro += deslocamento * 0.25
 		centro.y = menor - 0.085 * escala * Escala.MAO
-		mao.position = mao.position.lerp(solo - centro, smoothstep(0,1,apoio))
+		# Na terra ela agarra o próprio ponto do mapa; em cima de uma casa ou da copa, o ponto dela debaixo do mouse.
+		var pega: Vector3 = solo if recuo != Vector3.ZERO else ponto
+		mao.position = mao.position.lerp(pega - centro, smoothstep(0,1,apoio))
 
 # --- Item 6 · martelinho -----------------------------------------------------------------------------
 

@@ -109,7 +109,8 @@ func atualizar(vila, m, dt: float, tempo: float, distancia := -1.0) -> void:
 	giro_visual = m.giro_visual
 	susto = lerpf(susto, vila.animo.susto_em(corpo.position), 1.0 - exp(-7 * dt))
 	if susto > 0.01 and vila.mao.mao.visible:
-		var rumo_dela: Vector3 = corpo.to_local(Vector3(vila.mao.ponto.x, corpo.position.y, vila.mao.ponto.z))
+		var dela: Vector3 = vila.mao.lugar()
+		var rumo_dela: Vector3 = corpo.to_local(Vector3(dela.x, corpo.position.y, dela.z))
 		da_mao = da_mao.lerp(Vector2(rumo_dela.x, rumo_dela.z).normalized().rotated(giro_visual), 1.0 - exp(-6 * dt))
 	tremor = TREMOR * susto * sin(tempo * 41.0 + fase * 3.0)
 	folego = sin(tempo * (2.1 + postura * 5) + fase)

@@ -91,7 +91,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 ### Cursor
 
 - **Cursor:** `godot/ponteiro.gd` esconde o do sistema só com a mão 3D à vista perto do mouse; em cima de qualquer coisa que o HUD desenhe (`no_painel`), a mãozinha dourada volta. `mouse_na_interface` não serve pra isso: a barra de baixo deixa o clique passar. Opção `setinha`. Suítes `limpeza_test` (aceita nomes de casos) e `ponteiro_test`; LIM-01 a 13 e CUR-01 a 06 na [bateria](testes/bateria-jogando.md).
-- `ponteiro.gd`: a distância até o mouse sai de `mao.chao` (o chão que ela segue), nunca de onde ela está desenhada, porque ela sobe por cima do que tem embaixo. Tapada se decide em `pontos_a_vista()`: 12 pontos da mão contra os triângulos desenhados, a borda da tela e as caixas do HUD.
+- `ponteiro.gd`: a distância até o mouse sai de `mao.toca`; mais de 10% da altura da tela, o cursor aparece. Tapada se decide em `pontos_a_vista()`: 12 pontos da mão contra os triângulos desenhados, a borda da tela e as caixas do HUD.
 - **Prédio novo entra sozinho** (`construcao.prontos` e `obras`); coisa grande fora dessas listas e de `reservas` precisa entrar ali. Com o mouse em cima do ícone de um desejo (`desejos.no_mouse`, medido na tela) o cursor aparece junto de propósito: a mão sai de cima dele. Suíte `ponteiro_test`.
 
 ### Mão sobre menu
@@ -103,9 +103,14 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 - Apontando (obras, estrada, martelo), o contato da mão vira a ponta do indicador (`PONTA_DO_INDICADOR`), que desce a 0,12 m do chão no ponto do mouse, e a mão inclina com o dedo pra baixo (`aponta` suavizado em `mao.gd`). MAO-18 na [bateria](testes/bateria-jogando.md).
 
-### Mão por cima das coisas
+### A mão em cima do mouse
 
-- `mao.folga_embaixo` mede, nas 9 colunas da caixa da mão (ponta ao punho) e nos cantos de baixo do que ela segura, o chão, os telhados (caixa girada), templo, poço, depósito e armazéns, árvores, pedras e pilhas, e a mão sobe o que faltar (`acima`, sobe rápido e desce devagar). Com algo aceso pra pegar, só o chão conta. Puxando o mapa ou apontando, não sobe. MAO-15 na [bateria](testes/bateria-jogando.md).
+- **Mão livre, cinzel, martelo e puxando o mapa:** o contato (dedos, cristal, cabeça do martelo) fica na linha da câmera ao chão debaixo do mouse, então na tela não sai dele. `desvio_da_mao.gd` acha a primeira coisa sólida nessa linha (`formas`, `primeira`) e quanto a mão ainda vem pra caber até o punho (`livrar`); `mao.na_linha_do_mouse` suaviza (`vem`) e trata o morro. **Nunca subir a mão reto**: com a câmera deitada ela sai do mouse. MAO-15 e MAO-20 na [bateria](testes/bateria-jogando.md).
+- **Coisa grande nova** que não esteja em `prontos`, `obras`, `reservas` ou `pilhas` precisa entrar em `formas`.
+- **Segurando algo** (e a bola de fogo) ela sobe reto (`folga_embaixo`, `acima`), porque o que solta cai dali. `mao.toca` é o ponto que devia estar no mouse; longe dele, `ponteiro.gd` mostra o cursor.
+- **Quem está perto da mão** se mede por `mao.lugar()` (o que ela toca), não por `mao.ponto` (onde ela está desenhada, mais perto da câmera).
+- **O que o mouse aponta:** atrás de prédio desenhado ninguém acende (`construcao.atras_de_predio`), e a copa da Árvore dos Desejos tapa prédio, obra e rua atrás dela (`desejos.distancia_ate`).
+- Suíte `mao_no_mouse_test` (aceita nomes de casos), `avora_test` e `ponteiro_test`.
 
 ## Chão, grama e caminhos
 
