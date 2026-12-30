@@ -563,6 +563,8 @@ func escurecer(dt: float) -> void:
 	Eclipse.escurecer(no, mal)
 	Aurora.clarear(no, bem)
 	Aurora.equilibrar(no, lado)
+	# A cidade vai junto, no mesmo passo e sem aviso (Jean, 27 e 30 dez).
+	preload("res://construcoes_modelo.gd").virar(lado)
 	if v.calcada:
 		var piso: ShaderMaterial = v.calcada.get_node("Piso").material_override
 		piso.set_shader_parameter("mal", mal)

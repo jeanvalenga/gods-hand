@@ -61,7 +61,7 @@ Decidido pelo Jean em 30 dez, depois de ver a vila de teste dentro do jogo ("Gos
 - **Como:** uma construção por vez. O GPTÉCO faz o modelo e o Claude põe no jogo. O visual antigo de cada uma fica até o modelo novo dela chegar.
 - **Regras do modelo:** mesmo lote e porta no centro do +Z; beiral pode passar do lote só acima de 1,30 m, e a colisão para no lote; nós `Predio`, `Longe` e `Vidro`; Aurora e Eclipse na mesma malha, só com troca de cor.
 - [x] Casa inicial, popular, confortável e templo (30 dez).
-- [ ] Consertos do GPTÉCO: vidro da popular na malha de longe e faixa do alto da parede da confortável.
+- [x] Consertos do GPTÉCO: vidro da popular na malha de longe e faixa do alto da parede da confortável (30 dez).
 - [ ] Armazém e Armazém nível 2.
 - [ ] Celeiro, poço e mural.
 - [ ] Casa de Ofícios e creche.
@@ -71,7 +71,7 @@ Decidido pelo Jean em 30 dez, depois de ver a vila de teste dentro do jogo ("Gos
 - [ ] Consertos do GPTÉCO na mata: fundo do tronco e tronco do `Longe`.
 - [ ] Plantas do chão, pisos da praça e das ruas.
 - [ ] Roupas e o Tutu novo.
-- [ ] Construções acompanharem o alinhamento aos poucos, como a Árvore dos Desejos. As cores já estão nos modelos (`construcoes_modelo.virar`); falta o aval do Jean pra ligar.
+- [x] Construções acompanharem o alinhamento, no passo da Árvore dos Desejos e sem aviso nenhum (30 dez). Modelo novo entra sozinho.
 - [ ] Com o FPS medido na placa do Jean, tirar os quatro modelos antigos e o `--visual-antigo`.
 
 ### Direção visual

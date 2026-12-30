@@ -33,16 +33,33 @@ static var florestal := "--visual-antigo" not in OS.get_cmdline_user_args()
 static func e_florestal(nome: String) -> bool:
 	return florestal and nome in FLORESTAIS
 
-# -1 é o Eclipse, 0 o Equilíbrio e 1 a Aurora, com a mesma malha. Ainda não segue o alinhamento do jogo.
-static func virar(lado: float) -> void:
-	var m := tinta("florestal") as ShaderMaterial
-	m.set_shader_parameter("lado", lado)
-	(m.get_meta("parado") as StandardMaterial3D).albedo_texture = coluna(signi(roundi(lado)) + 1)
+# A paleta e o brilho que estão valendo: uma coluna, misturada das três da arte. Todo modelo florestal lê estas duas texturas (o
+# pronto, a obra pelo canteiro.gd e a prévia do cinzel), então mudar a cidade inteira é escrever uma centena de pontos, e
+# construção nova entra sozinha.
+static var valendo: Array[ImageTexture] = []
+static var artes: Array[Image] = []
+# De -1 (Eclipse) a 1 (Aurora), passando pelo Equilíbrio no 0. Quem manda é desejos.escurecer, no passo da Árvore.
+static var lado := 0.0
+# Menos que isto não muda nem um tom em 255.
+const PASSO_DA_COR := 0.004
 
-# Uma coluna da paleta, pro material parado da obra (canteiro.gd).
-static func coluna(qual: int) -> Texture2D:
-	var foto: Image = load(PALETAS[0]).get_image()
-	return ImageTexture.create_from_image(foto.get_region(Rect2i(qual, 0, 1, foto.get_height())))
+static func virar(novo: float) -> void:
+	novo = clampf(novo, -1.0, 1.0)
+	if novo == lado or (absf(novo - lado) < PASSO_DA_COR and novo not in [-1.0, 0.0, 1.0]):
+		return
+	lado = novo
+	if not valendo.is_empty():
+		for k in 2:
+			valendo[k].update(mistura(k))
+
+static func mistura(qual: int) -> Image:
+	if artes.is_empty():
+		artes.assign(PALETAS.map(func(foto): return load(foto).get_image()))
+	var arte := artes[qual]
+	var foto := Image.create_empty(1, arte.get_height(), false, Image.FORMAT_RGB8)
+	for y in arte.get_height():
+		foto.set_pixel(0, y, arte.get_pixel(1, y).lerp(arte.get_pixel(0 if lado < 0.0 else 2, y), absf(lado)))
+	return foto
 
 # Modelo que chegou no pull e ainda não foi importado: a partida importa e reabre (partida.gd), senão a construção ficaria sem desenho.
 static func falta() -> bool:
@@ -127,10 +144,11 @@ static func tinta(qual: String) -> Material:
 		folha.shader = FLORESTAL
 		folha.set_shader_parameter("especular", tintas.liso.metallic_specular)
 		folha.set_shader_parameter("aspereza", tintas.liso.roughness)
-		folha.set_shader_parameter("paleta", load(PALETAS[0]))
-		folha.set_shader_parameter("brilho", load(PALETAS[1]))
+		valendo = [ImageTexture.create_from_image(mistura(0)), ImageTexture.create_from_image(mistura(1))]
+		folha.set_shader_parameter("paleta", valendo[0])
+		folha.set_shader_parameter("brilho", valendo[1])
 		var parado: StandardMaterial3D = tintas.liso.duplicate()
-		parado.albedo_texture = coluna(1)
+		parado.albedo_texture = valendo[0]
 		folha.set_meta("parado", parado)
 		tintas.florestal = folha
 	return tintas[qual]
