@@ -307,6 +307,7 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 - [x] **7 · Não perguntar de novo** (Claude, na main) · Caixa "Demolir sem perguntar nas próximas vezes" na janela de demolir; marcada ao confirmar, desliga `confirmar_demolicao` em `user://opcoes.cfg` (vale pra todos os saves). Opções → Jogo → "Confirmar demolição" liga de volta (a caixa do menu se atualiza ao aparecer). Sem confirmação, o clique do martelo demole direto; a dica com a mão em cima continua mostrando o que volta e quem perde a casa. Bateria DEM-08.
 
 ### Bugs raros (resolver no balanceamento)
+- Tutu na porta (cad8d3c) — demolir ou reformar nos 4,2 s finais pode deixar um cocô comum. Jean dispensou a reconferência.
 
 - [ ] 🟡 **Salvar no meio de um arremesso** (GPTÉCO, revisão da b4bf86c, `arquivo.gd:229-258`): a marca `da_mao` não vai no save, e a carga que chega depois não conta pro marco das 3 cargas.
 - [ ] 🟡 **Demolir com a borda ainda crescendo** (GPTÉCO, revisão da b4bf86c, `alcance.gd`, `refazer()`): se a conta da expansão ainda não acabou, a imagem pode ficar mostrando área que a regra já tirou.

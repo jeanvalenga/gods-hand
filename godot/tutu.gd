@@ -663,6 +663,8 @@ func comecar_ato(qual: String, alvo: Node3D) -> void:
 
 # Livre pra atender um chamado: nem num ato, nem numa cena, nem dormindo, nem de birra.
 func a_toa() -> bool:
+	if vila.recanto.brincando() or vila.recanto.jeito != "":
+		return false
 	return carga == null and not vila.deus.tutu.birra and not brincadeira.ativa() and not coco.ativo() and not milagre.ativo() and seguir <= 0.0 and not saindo and not ajuda.ocupado() and not is_instance_valid(arvore) and not is_instance_valid(vitima) \
 		and not vida.em_cena() and not dormindo()
 

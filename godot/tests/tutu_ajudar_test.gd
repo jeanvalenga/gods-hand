@@ -844,6 +844,7 @@ func brincar_de(v, id: String, jeito: String) -> bool:
 	if not rec.comecar(Brinquedo.TODOS[id].faz):
 		return false
 	rec.jeito = jeito
+	conferir(not v.tutu.a_toa(), "A caminho do brinquedo já não aceita chamados")
 	return andar(v, 60.0, func(): return rec.fase == "nele")
 
 func jeitos() -> void:
@@ -909,6 +910,7 @@ func ensina_brinquedo() -> void:
 		var a: String = "brinquedo_" + par[0]
 		var antes: float = h.vontade(a)
 		conferir(brincar_de(v, par[1], par[0]) and t.ato_aberto() == a and t.hora_de_ensinar() == 0.0, "%s: começou, já dá pra ensinar" % a)
+		conferir(not t.a_toa(), "Chamado não corta a brincadeira ensinável")
 		t.ensinar(par[2])
 		conferir(h.acoes[a].rumo == (1 if par[2] else -1) and (h.vontade(a) > antes) == par[2] and rec.brincando() == par[2], "Carinho ensina e ele continua; tapa ensina e ele para")
 		if par[2]:
