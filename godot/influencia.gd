@@ -4,9 +4,9 @@ extends RefCounted
 # da praça e das construções prontas, só dos que encostam na praça, direto ou uns pelos outros. O que se soltou continua
 # funcionando, só não passa influência; religou, volta sozinho. Sai sempre de `cidade.prontos` e `cidade.praca`, então não vai
 # no save. Quem pergunta usa `cidade.area()`; quem muda a lista chama `mudou()`. A mão e o desenho ficam em alcance.gd.
-const DA_PRACA := 55.0
-const COMUM := 18.0
-const RAIOS := {"Santuário": 24.0, "Totem": 24.0, "Templo": 28.0}
+const DA_PRACA := 32.0
+const COMUM := 14.0
+const RAIOS := {"Santuário": 20.0, "Totem": 20.0, "Templo": 24.0}
 # O campo é barato demais pra abrir caminho, e o poço e o mural são de graça. Estrada nem entra nos prontos.
 const NAO_CONTAM := ["Campo", "Poço", "Mural"]
 # Nas junções a borda se arredonda; é também o máximo que a conta olha em volta dela.

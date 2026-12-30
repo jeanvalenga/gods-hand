@@ -1,5 +1,5 @@
 // A borda da área de influência (alcance.gd), somada no próprio chão e na grama, como a auréola de plantar. A distância até a
-// borda vem de imagens de baixa resolução, refeitas só quando uma construção entra ou sai; com area_liga 0 não custa nada.
+// borda vem de imagens de baixa resolução, refeitas só quando uma construção entra ou sai.
 uniform sampler2D area_antes : filter_linear, repeat_disable;
 uniform sampler2D area_agora : filter_linear, repeat_disable;
 // Como ficaria sem o prédio debaixo do martelo, ou com as construções soltas que o prédio na mão religa.
@@ -7,8 +7,10 @@ uniform sampler2D area_sem : filter_linear, repeat_disable;
 // Canto e tamanho do mapa, e o quanto a borda já andou de `antes` pra `agora`.
 uniform vec4 area_mapa = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec3 area_cor = vec3(1.0, 0.8, 0.4);
-// 0 apagada; 1 se alguma das luzes de baixo está acesa.
+// 0 antes de a cidade existir; 1 daí em diante.
 uniform float area_liga = 0.0;
+// A força do fio que fica sempre à vista, longe da mão.
+uniform float area_fio = 0.0;
 // Força na volta inteira, da parte que se perderia e a largura do fio (cresce com a câmera longe).
 uniform vec3 area_forcas = vec3(0.0, 0.0, 1.0);
 // Só um pedaço dela: centro x, centro z, raio e força. Em volta da mão e em volta de quem acabou de ficar pronto.
@@ -57,9 +59,14 @@ vec3 luz_do_ganho(vec2 p, vec2 uv, float d) {
 vec3 luz_da_area(vec2 p) {
 	vec2 uv = (p - area_mapa.xy) / area_mapa.z;
 	float agora = textureLod(area_agora, uv, 0.0).r;
-	float d = mix(textureLod(area_antes, uv, 0.0).r, agora, area_mapa.w);
-	float forca = max(area_forcas.x, max(pedaco_da_area(p, area_perto), pedaco_da_area(p, area_onda)));
-	vec3 luz = fio_da_area(p, d, area_cor) * forca;
+	float d = area_mapa.w < 1.0 ? mix(textureLod(area_antes, uv, 0.0).r, agora, area_mapa.w) : agora;
+	vec3 luz = vec3(0.0);
+	// Quase todo o chão está longe da borda e sai daqui sem fazer conta.
+	if (abs(d) < 9.0 * area_forcas.z) {
+		float forca = max(area_forcas.x, max(pedaco_da_area(p, area_perto), pedaco_da_area(p, area_onda)));
+		float fino = d / area_forcas.z;
+		luz = fio_da_area(p, d, area_cor) * forca + area_cor * exp(-fino * fino / 0.1764) * 1.05 * area_fio * (1.0 - forca);
+	}
 	if (area_forcas.y > 0.0) {
 		float sem = textureLod(area_sem, uv, 0.0).r;
 		float some = (1.0 - smoothstep(-0.6, 0.6, d)) * smoothstep(-0.6, 0.6, sem);

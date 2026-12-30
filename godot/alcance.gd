@@ -103,7 +103,14 @@ var ganha := 0.0
 var religa: Array[Vector3] = []
 var religou := 0.0
 var cor := NEUTRO
-var ligada := false
+# A borda fica sempre à vista, bem leve (Jean, 30 dez): só o fio, com esta parte da força cheia. Combinado era 15% e 8%, mas
+# na imagem ela sumia na grama.
+const DE_DIA := 0.4
+const DE_NOITE := 0.28
+var sempre := 0.0
+var onde_acende := Vector2.ZERO
+# O que o shader já sabe: parada, a borda não manda nada de novo.
+var dito := {}
 var ultimo := -1.0
 
 func inicio() -> float:
@@ -154,6 +161,9 @@ func materiais() -> Array:
 	return [v.paisagem.material_chao, v.paisagem.material_grama, v.paisagem.material_flor, v.paisagem.material_moita]
 
 func por(nome: String, valor: Variant) -> void:
+	if dito.get(nome) == valor:
+		return
+	dito[nome] = valor
 	for m in materiais():
 		m.set_shader_parameter(nome, valor)
 
@@ -278,20 +288,16 @@ func desenhar() -> void:
 	perda = move_toward(perda, 1.0 if some else 0.0, dt / 0.2)
 	var a: float = v.deus.fracao()
 	cor = cor.lerp(NEUTRO.lerp(BEM if a > 0.0 else MAL, sqrt(absf(a))), 1.0 - exp(-dt * 0.8))
-	var acesa := maxf(maxf(forca, perto), maxf(onda.w, maxf(perda, ganha))) > 0.0
-	if not acesa:
-		if ligada:
-			ligada = false
-			por("area_liga", 0.0)
-		return
-	ligada = true
+	sempre = move_toward(sempre, 1.0, dt)
 	var meio := passo() * 0.5
 	por("area_mapa", Vector4(inicio() - meio, inicio() - meio, passo() * LADO, curva()))
 	# De noite a mesma luz ofuscaria.
 	por("area_cor", Vector3(cor.r, cor.g, cor.b) * lerpf(1.0, 0.65, v.ceu.escuro))
 	por("area_forcas", Vector3(forca, perda, clampf(v.distancia / 45.0, 1.0, 3.0)))
-	if chao != null:
-		por("area_perto", Vector4(chao.x, chao.z, EM_VOLTA, perto))
+	por("area_fio", sempre * lerpf(DE_DIA, DE_NOITE, v.ceu.escuro))
+	if chao != null and perto > 0.0:
+		onde_acende = Vector2(chao.x, chao.z)
+	por("area_perto", Vector4(onde_acende.x, onde_acende.y, EM_VOLTA, perto))
 	por("area_onda", onda)
 	por("area_novo", Vector4(novo.x, novo.y, novo.z, ganha))
 	por("area_religa", religou)

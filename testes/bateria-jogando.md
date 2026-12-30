@@ -256,8 +256,8 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| ARE-01 | Partida nova, plantar → a borda dourada sai da praça e se abre em 2 s, depois apaga | Auto OK 29/12 (alcance_test) e imagem | Ver em movimento |
-| ARE-02 | Passar a mão vazia perto da borda → acende só o pedaço em volta dela, e apaga ao sair | Auto OK 29/12 (alcance_test) e imagem | |
+| ARE-01 | Partida nova, plantar → a borda dourada sai da praça e se abre em 2 s, depois fica só um fio leve | Auto OK 29/12 (alcance_test) e imagem | Ver em movimento |
+| ARE-02 | Passar a mão vazia perto da borda → acende forte só o pedaço em volta dela, e volta pro fio leve ao sair | Auto OK 29/12 (alcance_test) e imagem | |
 | ARE-03 | Clicar numa árvore, pedra, pilha ou pessoa fora da área → não pega: som curto e "A mão não alcança aqui"; arrastar dali puxa o mapa | Auto OK 29/12 (alcance_test) | |
 | ARE-04 | Com uma árvore na mão, levar o mouse pra longe → a mão para na borda e corre por ela sem tremer nem pular | Auto OK 29/12 (alcance_test) | Sentir na mão |
 | ARE-05 | Arremessar pedra, árvore e pessoa pra fora → voa e cai lá | Auto OK 29/12 (alcance_test) | Pessoa no teste |
@@ -267,10 +267,12 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARE-09 | Bola de fogo jogada pra fora → some numa fumacinha ao passar da borda, sem queimar; a fé foi gasta | Auto OK 29/12 (alcance_test) | |
 | ARE-10 | Casas em fila pra fora → a área vai junto; martelo na do meio mostra em vermelho o que se perde; demolir solta as de fora, e refazer a do meio devolve tudo | Auto OK 29/12 (alcance_test) e imagem | |
 | ARE-11 | Segurar uma casa que ficou fora → não copia; clique curto abre o Melhorar, e o martelo derruba | Auto OK 29/12 (alcance_test) | |
-| ARE-12 | Obra terminar na beira da vila → a borda cresce em 2 s; no meio da vila, nada acende | Auto OK 29/12 (alcance_test) e imagem | Ver em movimento |
+| ARE-12 | Obra terminar na beira da vila → a borda cresce em 2 s; no meio da vila, a borda nem se mexe | Auto OK 29/12 (alcance_test) e imagem | Ver em movimento |
 | ARE-13 | Deus bom, neutro e mau → borda dourada, suave e avermelhada, mudando aos poucos; de noite não ofusca | Imagens da nuvem 29/12 | Conferir na tela |
 | ARE-14 | Carinho e tapa no Tutu fora da área → funcionam; ele e os aldeões trabalham lá normal | Auto OK 29/12 (alcance_test) | |
 | ARE-15 | Prédio na mão perto da borda, verde → aparece bem clarinho o território que ele traz, junto com as casas soltas que ele religa; vermelho, campo, poço, mural, estrada ou no meio da vila, nada; cancelou, some | Auto OK 29/12 (alcance_test) e imagem | Ver em movimento |
+| ARE-16 | Mão longe da borda, de dia e de noite, de perto e de longe → dá pra ver onde ela está sem procurar, e não incomoda | Imagens da nuvem 30/12 | Sentir a força na tela |
+| ARE-17 | Partida nova → a área é só um anel em volta da praça (32 m), com árvore e pedra dentro pra levar as 3 cargas, e cresce com cada casa | Auto OK 30/12 (alcance_test, 8 partidas simuladas) | Sentir o tamanho |
 
 ## Tutu
 

@@ -110,37 +110,37 @@ func limpo() -> bool:
 # --- A área ------------------------------------------------------------------------------------------
 
 func tamanhos() -> void:
-	conferir(alcanca(54.9) and not alcanca(55.1) and v.cidade.area().circulos.size() == 1, "Só a praça: 55 m em volta dela")
+	conferir(alcanca(31.9) and not alcanca(32.1) and v.cidade.area().circulos.size() == 1, "Só a praça: 32 m em volta dela")
 	for tipo in ["Campo", "Poço", "Mural"]:
-		por(tipo, 48.0)
+		por(tipo, 25.0)
 	Pronta.rua(v, 0.0, 70.0)
-	conferir(not alcanca(55.1) and not alcanca(75.0), "Campo, poço, mural e estrada não empurram a borda")
-	for caso in [["Casa", 18.0], ["Armazém", 18.0], ["Creche", 18.0], ["Santuário", 24.0], ["Totem", 24.0], ["Templo", 28.0]]:
-		var n := por(caso[0], 50.0, 1.0)
-		conferir(alcanca(50.0 + caso[1] - 0.1, 1.0) and not alcanca(50.0 + caso[1] + 0.1, 1.0), "%s: %d m" % caso)
+	conferir(not alcanca(32.1) and not alcanca(52.0), "Campo, poço, mural e estrada não empurram a borda")
+	for caso in [["Casa", 14.0], ["Armazém", 14.0], ["Creche", 14.0], ["Santuário", 20.0], ["Totem", 20.0], ["Templo", 24.0]]:
+		var n := por(caso[0], 27.0, 1.0)
+		conferir(alcanca(27.0 + caso[1] - 0.1, 1.0) and not alcanca(27.0 + caso[1] + 0.1, 1.0), "%s: %d m" % caso)
 		derrubar(n)
-		conferir(not alcanca(55.1, 1.0), "%s demolido: a borda volta" % caso[0])
-	var casa := por("Casa", 50.0, 2.0)
+		conferir(not alcanca(32.1, 1.0), "%s demolido: a borda volta" % caso[0])
+	var casa := por("Casa", 27.0, 2.0)
 	v.deus.conhecimentos.append("popular")
 	c.reformar(casa, "popular")
-	conferir(alcanca(67.9, 2.0), "Casa em reforma continua valendo")
+	conferir(alcanca(40.9, 2.0), "Casa em reforma continua valendo")
 	c.por_nivel(casa, "popular")
-	conferir(alcanca(67.9, 2.0) and not alcanca(68.1, 2.0), "O nível não muda o raio")
+	conferir(alcanca(40.9, 2.0) and not alcanca(41.1, 2.0), "O nível não muda o raio")
 	c.selecionar("Casa")
-	c.atualizar(chao(meio + Vector2.from_angle(3.0) * 52.0))
+	c.atualizar(chao(meio + Vector2.from_angle(3.0) * 29.0))
 	c.confirmar()
-	conferir(c.obras.any(func(o): return o.tipo == "Casa" and not o.has("reforma")) and not alcanca(56.0, 3.0), "Obra inacabada não empurra a borda")
+	conferir(c.obras.any(func(o): return o.tipo == "Casa" and not o.has("reforma")) and not alcanca(33.0, 3.0), "Obra inacabada não empurra a borda")
 	v.cancelar()
 
 func ligacao() -> void:
-	var a := por("Casa", 50.0)
-	var b := por("Casa", 82.0)
-	var longe := por("Casa", 114.0)
-	conferir(alcanca(131.0), "Três casas em fila levam a borda até a última")
+	var a := por("Casa", 27.0)
+	var b := por("Casa", 53.0)
+	var longe := por("Casa", 79.0)
+	conferir(alcanca(92.0), "Três casas em fila levam a borda até a última")
 	derrubar(a)
-	conferir(not alcanca(82.0) and not alcanca(114.0) and alcanca(54.0) and b in c.prontos and longe in c.prontos, "Sem a do meio, as de fora se soltam e seguem de pé")
-	por("Casa", 60.0)
-	conferir(alcanca(82.0) and alcanca(131.0), "Religou: tudo volta sozinho")
+	conferir(not alcanca(53.0) and not alcanca(79.0) and alcanca(31.0) and b in c.prontos and longe in c.prontos, "Sem a do meio, as de fora se soltam e seguem de pé")
+	por("Casa", 37.0)
+	conferir(alcanca(53.0) and alcanca(92.0), "Religou: tudo volta sozinho")
 	var perto := Influencia.new()
 	perto.circulos.assign([Vector3(0, 0, 18), Vector3(20, 0, 18)])
 	conferir(perto.tem(Vector2(10, 15.9)) and perto.tem(Vector2(10, 14.9)) and not perto.tem(Vector2(10, 19)) and not perto.tem(Vector2(-18.2, 0)), "A junção enche só o canto")
@@ -148,7 +148,7 @@ func ligacao() -> void:
 # --- A mão -------------------------------------------------------------------------------------------
 
 func pegar() -> void:
-	var fora := meio + Vector2(70, 0)
+	var fora := meio + Vector2(47, 0)
 	var n := arvore_em(fora)
 	olhar(fora)
 	var p := tela(fora, 2.0)
@@ -172,7 +172,7 @@ func pegar() -> void:
 	botao(p, true)
 	conferir(v.segurado == null, "Gente de fora também não")
 	botao(p, false)
-	por("Casa", 60.0)
+	por("Casa", 37.0)
 	n.position = chao(fora)
 	olhar(fora)
 	p = tela(fora, 2.0)
@@ -181,52 +181,52 @@ func pegar() -> void:
 	botao(p, false)
 
 func borda() -> void:
-	var dentro := meio + Vector2(45, 0)
+	var dentro := meio + Vector2(22, 0)
 	var n := arvore_em(dentro)
 	olhar(dentro + Vector2(10, 0), 70.0)
 	botao(tela(dentro, 2.0), true)
 	botao(tela(dentro, 2.0), false)
 	conferir(v.segurado == n, "Pegou")
-	mexer(tela(meio + Vector2(80, 0)))
+	mexer(tela(meio + Vector2(57, 0)))
 	passar(1.0)
 	var onde: Vector2 = v.rotinas.plano(v.mao.ponto)
-	conferir(absf(onde.distance_to(meio) - 55.0) < 0.6 and absf(onde.y - meio.y) < 1.0, "A mão cheia para na borda (%.1f m)" % onde.distance_to(meio))
-	conferir(v.rotinas.plano(n.position).distance_to(meio) < 55.5, "E a árvore com ela")
-	botao(tela(meio + Vector2(80, 0)), true)
-	botao(tela(meio + Vector2(80, 0)), false)
+	conferir(absf(onde.distance_to(meio) - 32.0) < 0.6 and absf(onde.y - meio.y) < 1.0, "A mão cheia para na borda (%.1f m)" % onde.distance_to(meio))
+	conferir(v.rotinas.plano(n.position).distance_to(meio) < 32.5, "E a árvore com ela")
+	botao(tela(meio + Vector2(57, 0)), true)
+	botao(tela(meio + Vector2(57, 0)), false)
 	passar(1.5)
-	conferir(v.segurado == null and v.rotinas.plano(n.position).distance_to(meio) < 58.0, "Solta parada, cai na borda (%.1f m)" % v.rotinas.plano(n.position).distance_to(meio))
+	conferir(v.segurado == null and v.rotinas.plano(n.position).distance_to(meio) < 35.0, "Solta parada, cai na borda (%.1f m)" % v.rotinas.plano(n.position).distance_to(meio))
 	# Arremesso: o gesto do mouse passa da borda e vale inteiro.
 	var pessoa: Node3D = v.rotinas.moradores[0].corpo
 	pessoa.position = chao(dentro)
 	botao(tela(dentro, 1.0), true)
 	botao(tela(dentro, 1.0), false)
 	conferir(v.segurado == pessoa, "Pegou uma pessoa")
-	mexer(tela(meio + Vector2(56, 0)))
-	botao(tela(meio + Vector2(56, 0)), true)
+	mexer(tela(meio + Vector2(33, 0)))
+	botao(tela(meio + Vector2(33, 0)), true)
 	for k in 5:
-		mexer(tela(meio + Vector2(58 + 4 * k, 0)))
-	botao(tela(meio + Vector2(78, 0)), false)
+		mexer(tela(meio + Vector2(35 + 4 * k, 0)))
+	botao(tela(meio + Vector2(55, 0)), false)
 	conferir(pessoa in v.voos and v.voos[pessoa].x > 20.0, "Dá pra arremessar pra fora")
 	passar(4.0)
-	conferir(v.rotinas.plano(pessoa.position).distance_to(meio) > 60.0, "E ela cai lá fora (%.1f m)" % v.rotinas.plano(pessoa.position).distance_to(meio))
+	conferir(v.rotinas.plano(pessoa.position).distance_to(meio) > 37.0, "E ela cai lá fora (%.1f m)" % v.rotinas.plano(pessoa.position).distance_to(meio))
 
 func encolhe() -> void:
-	var casa := por("Casa", 50.0)
-	var ali := meio + Vector2(62, 0)
+	var casa := por("Casa", 27.0)
+	var ali := meio + Vector2(39, 0)
 	var n := arvore_em(ali)
 	olhar(ali)
 	botao(tela(ali, 2.0), true)
 	botao(tela(ali, 2.0), false)
 	mexer(tela(ali + Vector2(2, 0)))
 	passar(0.8)
-	conferir(v.segurado == n and v.rotinas.plano(v.mao.ponto).distance_to(meio) > 62.0, "A mão está na ponta da área")
+	conferir(v.segurado == n and v.rotinas.plano(v.mao.ponto).distance_to(meio) > 39.0, "A mão está na ponta da área")
 	derrubar(casa)
 	passar(1.0)
-	conferir(v.segurado == n and v.rotinas.plano(v.mao.ponto).distance_to(meio) < 55.5 and v.rotinas.plano(n.position).distance_to(meio) < 56.0, "A área encolheu: a mão volta com a carga")
-	mexer(tela(meio + Vector2(52, 0)))
-	botao(tela(meio + Vector2(52, 0)), true)
-	botao(tela(meio + Vector2(52, 0)), false)
+	conferir(v.segurado == n and v.rotinas.plano(v.mao.ponto).distance_to(meio) < 32.5 and v.rotinas.plano(n.position).distance_to(meio) < 33.0, "A área encolheu: a mão volta com a carga")
+	mexer(tela(meio + Vector2(29, 0)))
+	botao(tela(meio + Vector2(29, 0)), true)
+	botao(tela(meio + Vector2(29, 0)), false)
 	passar(1.5)
 	conferir(v.segurado == null and n in v.rotinas.reservas, "E ainda dá pra soltar")
 
@@ -236,7 +236,7 @@ func obras() -> void:
 	var rumo := -1.0
 	for k in 60:
 		var r := TAU * k / 60
-		if [50.0, 58.0].all(func(d): return serve("Casa", d, r)):
+		if [27.0, 35.0].all(func(d): return serve("Casa", d, r)):
 			rumo = r
 			break
 	conferir(rumo >= 0.0, "Achou um rumo bom pra casa")
@@ -244,13 +244,13 @@ func obras() -> void:
 	for r in v.rotinas.reservas.keys():
 		if v.rotinas.plano(r.position).distance_to(meio) > 40.0:
 			v.remover_arvore(r)
-	c.atualizar(chao(meio + Vector2.from_angle(rumo) * 54.5))
+	c.atualizar(chao(meio + Vector2.from_angle(rumo) * 31.5))
 	conferir(c.local_livre, "Casa com o centro dentro vale, mesmo passando da borda")
-	c.atualizar(chao(meio + Vector2.from_angle(rumo) * 57.0))
+	c.atualizar(chao(meio + Vector2.from_angle(rumo) * 34.0))
 	conferir(not c.local_livre and c.motivo_predio == tr("ALCANCE_OBRA"), "Com o centro fora, vermelha e com o motivo")
 	c.cancelar()
 	c.selecionar("Campo")
-	c.atualizar(chao(meio + Vector2.from_angle(rumo) * 60.0))
+	c.atualizar(chao(meio + Vector2.from_angle(rumo) * 37.0))
 	conferir(not c.local_livre and c.motivo_predio == tr("ALCANCE_OBRA"), "Campo também")
 	c.cancelar()
 	c.selecionar("Estrada")
@@ -259,12 +259,12 @@ func obras() -> void:
 	for d in range(12, 90, 2):
 		c.atualizar(chao(meio + para * d))
 	var ponta: Vector2 = c.trilha[c.trilha.size() - 1]
-	conferir(ponta.distance_to(meio) < 55.5 and ponta.distance_to(meio) > 50.0 and c.trava == tr("ALCANCE_OBRA"), "A estrada para na borda (%.1f m)" % ponta.distance_to(meio))
+	conferir(ponta.distance_to(meio) < 32.5 and ponta.distance_to(meio) > 27.0 and c.trava == tr("ALCANCE_OBRA"), "A estrada para na borda (%.1f m)" % ponta.distance_to(meio))
 	c.cancelar()
 	c.selecionar("Estrada")
-	olhar(meio + Vector2(65, 0))
-	botao(tela(meio + Vector2(65, 0)), true)
-	botao(tela(meio + Vector2(65, 0)), false)
+	olhar(meio + Vector2(42, 0))
+	botao(tela(meio + Vector2(42, 0)), true)
+	botao(tela(meio + Vector2(42, 0)), false)
 	conferir(c.tipo == "Estrada" and c.inicio == null and v.alcance.recado() != "", "Estrada nem começa lá fora")
 	v.cancelar()
 
@@ -280,8 +280,8 @@ func serve(tipo: String, longe: float, rumo: float) -> bool:
 
 func copia() -> void:
 	v.deus.conhecimentos.append("popular")
-	var ponte := por("Casa", 50.0)
-	var casa := por("Casa", 82.0)
+	var ponte := por("Casa", 27.0)
+	var casa := por("Casa", 53.0)
 	derrubar(ponte)
 	c.demolicao.terminar(c.demolicao.afundando.duplicate())
 	for m in v.rotinas.moradores:
@@ -312,11 +312,11 @@ func copia() -> void:
 	Opcoes.definir("confirmar_demolicao", true)
 	v.cancelar()
 	var rua := Pronta.rua(v, 0.0, 70.0)
-	var ponta: Vector2 = rua.trilha[60]
+	var ponta: Vector2 = rua.trilha[37]
 	olhar(ponta, 30.0)
 	mexer(tela(ponta))
 	passar(0.3)
-	conferir(ponta.distance_to(meio) > 60.0 and v.construcao.rua_forca == 0.0, "Rua de fora não acende")
+	conferir(ponta.distance_to(meio) > 37.0 and v.construcao.rua_forca == 0.0, "Rua de fora não acende")
 	botao(tela(ponta), true)
 	conferir(c.tipo == "" and v.ancora != null, "Nem se puxa estrada dela: o arrasto é do mapa")
 	botao(tela(ponta), false)
@@ -325,30 +325,30 @@ func copia() -> void:
 
 func milagres() -> void:
 	v.deus.fe = 500.0
-	olhar(meio + Vector2(60, 0), 70.0)
+	olhar(meio + Vector2(37, 0), 70.0)
 	v.milagres.escolha = "Chuva"
-	var p := tela(meio + Vector2(75, 0))
+	var p := tela(meio + Vector2(52, 0))
 	mexer(p)
-	conferir(absf(v.rotinas.plano(v.milagres.mira.position).distance_to(meio) - 55.0) < 0.6, "A mira da chuva para na borda")
+	conferir(absf(v.rotinas.plano(v.milagres.mira.position).distance_to(meio) - 32.0) < 0.6, "A mira da chuva para na borda")
 	botao(p, true)
 	botao(p, false)
-	conferir(v.milagres.chuvas.size() == 1 and absf(v.rotinas.plano(v.milagres.chuvas[0].centro).distance_to(meio) - 55.0) < 0.6, "E a chuva cai ali")
-	var fogueira := arvore_em(meio + Vector2(60, 0))
+	conferir(v.milagres.chuvas.size() == 1 and absf(v.rotinas.plano(v.milagres.chuvas[0].centro).distance_to(meio) - 32.0) < 0.6, "E a chuva cai ali")
+	var fogueira := arvore_em(meio + Vector2(37, 0))
 	v.milagres.incendiar(fogueira, 60.0)
 	passar(4.0)
 	conferir(fogueira not in v.milagres.incendios, "Molhando um pouco além dela")
-	var alvos := arvore_em(meio + Vector2(66, 0))
+	var alvos := arvore_em(meio + Vector2(43, 0))
 	var medo: Dictionary = v.deus.repetidos.duplicate()
 	v.milagres.escolha = "Fogo"
-	var de := tela(meio + Vector2(50, 0))
+	var de := tela(meio + Vector2(27, 0))
 	mexer(de)
 	botao(de, true)
 	conferir(v.segurado == v.milagres.bola and v.milagres.bola != null, "Bola na mão")
 	for k in 6:
-		mexer(tela(meio + Vector2(51 + 3 * k, 0)))
+		mexer(tela(meio + Vector2(28 + 3 * k, 0)))
 	var fe: float = v.deus.fe
 	var bola: Node3D = v.milagres.bola
-	botao(tela(meio + Vector2(68, 0)), false)
+	botao(tela(meio + Vector2(45, 0)), false)
 	conferir(bola in v.voos and v.deus.fe < fe - 30.0, "Lançada pra fora: voa e paga a fé")
 	var pior := 0.0
 	for i in 200:
@@ -356,10 +356,10 @@ func milagres() -> void:
 			break
 		pior = maxf(pior, v.rotinas.plano(bola.position).distance_to(meio))
 		passar(DT)
-	conferir(bola not in v.voos and pior < 58.0 and v.milagres.incendios.is_empty() and v.deus.repetidos == medo, "Passou da borda e se apagou, sem queimar nem pesar (%.1f m)" % pior)
+	conferir(bola not in v.voos and pior < 35.0 and v.milagres.incendios.is_empty() and v.deus.repetidos == medo, "Passou da borda e se apagou, sem queimar nem pesar (%.1f m)" % pior)
 	conferir(is_instance_valid(alvos) and alvos in v.rotinas.reservas, "A árvore de fora está inteira")
 	# A do Tutu não tem borda.
-	var dele: Node3D = v.milagres.bola_de_fogo(chao(meio + Vector2(66, 0)) + Vector3.UP * 5)
+	var dele: Node3D = v.milagres.bola_de_fogo(chao(meio + Vector2(43, 0)) + Vector3.UP * 5)
 	dele.set_meta("do_tutu", true)
 	v.voos[dele] = Vector3.ZERO
 	passar(1.5)
@@ -383,13 +383,13 @@ func livres() -> void:
 	conferir(v.rotinas.reservas.has(n) and v.lenha.rendimento(n) > 0 and m != null, "Fonte de fora segue valendo pros aldeões")
 
 func trigo() -> void:
-	var campo := por("Campo", 52.0, 0.5)
+	var campo := por("Campo", 29.0, 0.5)
 	var f = v.campos.de(campo)
 	f.estagio = v.campos.DOURADO
-	var fora := meio + Vector2.from_angle(0.5) * 55.9
-	var dentro := meio + Vector2.from_angle(0.5) * 50.0
-	arvore_em(meio + Vector2.from_angle(0.5) * 80.0)
-	olhar(meio + Vector2.from_angle(0.5) * 52.0, 30.0)
+	var fora := meio + Vector2.from_angle(0.5) * 32.9
+	var dentro := meio + Vector2.from_angle(0.5) * 27.0
+	arvore_em(meio + Vector2.from_angle(0.5) * 57.0)
+	olhar(meio + Vector2.from_angle(0.5) * 29.0, 30.0)
 	for m in v.rotinas.moradores:
 		m.corpo.position = v.centro_da_praca()
 	botao(tela(fora), true)
@@ -405,9 +405,9 @@ func trigo() -> void:
 	botao(tela(dentro), false)
 
 func save() -> void:
-	por("Casa", 50.0)
-	por("Santuário", 80.0)
-	por("Casa", 112.0, 0.4)
+	por("Casa", 27.0)
+	por("Santuário", 57.0)
+	por("Casa", 80.0, 0.2)
 	var lista: Array = v.cidade.area().circulos.duplicate()
 	var dados: Dictionary = Arquivo.capturar(v)
 	conferir(not dados.is_empty() and not str(dados.cidades[0].keys()).contains("influencia"), "Nada da área vai no save")
@@ -442,53 +442,61 @@ func desenho() -> void:
 		quadros(1)
 		if not a.agora.is_empty():
 			break
-	conferir(not a.agora.is_empty() and a.andou < 0.2 and a.ligada, "Partida nova: a borda nasce na praça e se abre")
+	conferir(not a.agora.is_empty() and a.andou < 0.2 and a.dito.area_liga == 1.0, "Partida nova: a borda nasce na praça e se abre")
 	quadros(220)
-	conferir(a.andou == 1.0 and not a.ligada and v.paisagem.material_chao.get_shader_parameter("area_liga") == 0.0, "Aberta e com a mão no meio, apaga")
-	conferir(absf(valor(a.agora, meio) + 55.0) < 3.6 and absf(valor(a.agora, meio + Vector2(80, 0)) - 25.0) < 3.6, "A imagem bate com a conta")
+	conferir(a.andou == 1.0 and a.perto == 0.0 and a.forca == 0.0 and a.onda.w == 0.0 and v.paisagem.material_chao.get_shader_parameter("area_fio") == a.DE_DIA, "Aberta e com a mão no meio, fica só o fio leve")
+	conferir(absf(valor(a.agora, meio) + 32.0) < 3.6 and absf(valor(a.agora, meio + Vector2(57, 0)) - 25.0) < 3.6, "A imagem bate com a conta")
 	mexer(tela(meio + Vector2(20, 0)))
-	olhar(meio + Vector2(48, 0), 40.0)
-	mexer(tela(meio + Vector2(48, 0)))
+	olhar(meio + Vector2(25, 0), 40.0)
+	mexer(tela(meio + Vector2(25, 0)))
 	quadros(30)
-	conferir(a.ligada and a.perto == 1.0 and a.forca == 0.0, "Mão vazia perto da borda: acende em volta dela")
+	conferir(a.perto == 1.0 and a.forca == 0.0, "Mão vazia perto da borda: acende em volta dela")
 	olhar(meio, 60.0)
 	mexer(tela(meio + Vector2(5, 0)))
 	quadros(40)
-	conferir(not a.ligada, "Saiu de perto, apaga")
+	conferir(a.perto == 0.0, "Saiu de perto, volta pro fio leve")
+	v.ceu.escuro = 1.0
+	a.desenhar()
+	conferir(v.paisagem.material_chao.get_shader_parameter("area_fio") == a.DE_NOITE, "De noite, mais fraco ainda")
+	v.ceu.escuro = 0.0
+	a.desenhar()
+	var sabe: Dictionary = a.dito.duplicate()
+	quadros(30)
+	conferir(sabe.keys().filter(func(k): return k != "area_cor" and sabe[k] != a.dito[k]).is_empty(), "Parada, não manda nada pro shader")
 	c.selecionar("Casa")
 	quadros(20)
 	conferir(a.forca == 1.0, "Com construção na mão, a volta inteira")
 	v.cancelar()
 	quadros(30)
 	var antes: PackedFloat32Array = a.agora.duplicate()
-	var no_centro := por("Casa", 20.0)
+	var no_centro := por("Casa", 15.0)
 	quadros(30)
 	conferir(a.agora == antes and a.andou == 1.0, "Casa no meio da vila não mexe na borda")
-	var casa := por("Casa", 50.0)
+	var casa := por("Casa", 27.0)
 	for i in 400:
 		quadros(1)
 		if a.andou < 1.0:
 			break
-	conferir(a.andou < 0.1 and a.onda.w == 1.0 and valor(a.antes, meio + Vector2(62, 0)) > 3.0 and valor(a.agora, meio + Vector2(62, 0)) < -3.0, "Obra pronta: a borda sai de onde estava")
+	conferir(a.andou < 0.1 and a.onda.w == 1.0 and valor(a.antes, meio + Vector2(36, 0)) > 3.0 and valor(a.agora, meio + Vector2(36, 0)) < -3.0, "Obra pronta: a borda sai de onde estava")
 	quadros(60)
 	conferir(a.andou > 0.4 and a.andou < 0.6, "E leva uns 2 s")
 	quadros(110)
-	conferir(a.andou == 1.0 and not a.ligada, "Depois apaga")
+	conferir(a.andou == 1.0 and a.onda.w == 0.0, "Depois volta pro fio leve")
 	c.selecionar(c.MARTELO)
 	quadros(20)
-	conferir(a.forca == 0.0 and not a.ligada, "Só o martelo não acende nada")
-	olhar(meio + Vector2(50, 0), 40.0)
-	mexer(tela(meio + Vector2(50, 0), 1.0))
+	conferir(a.forca == 0.0 and a.perda == 0.0, "Só o martelo não acende nada")
+	olhar(meio + Vector2(27, 0), 40.0)
+	mexer(tela(meio + Vector2(27, 0), 1.0))
 	quadros(80)
 	conferir(c.demolicao.alvo.get("predio") == casa and a.perdeu and a.perda == 1.0 and a.forca == 1.0, "Martelo na casa da ponta: mostra o que some")
-	olhar(meio + Vector2(20, 0), 40.0)
-	mexer(tela(meio + Vector2(20, 0), 1.0))
+	olhar(meio + Vector2(15, 0), 40.0)
+	mexer(tela(meio + Vector2(15, 0), 1.0))
 	quadros(40)
 	conferir(c.demolicao.alvo.get("predio") == no_centro and not a.perdeu and a.perda == 0.0, "Na do meio, nada some")
 	v.cancelar()
 	# Custo de um quadro com a vila grande e a borda acesa.
 	for k in 70:
-		por("Casa", 45.0 + 11.0 * (k % 5), TAU * k / 70)
+		por("Casa", 22.0 + 9.0 * (k % 5), TAU * k / 70)
 	v.milagres.escolha = "Chuva"
 	quadros(10)
 	var pior := 0
@@ -508,12 +516,12 @@ func ganho() -> void:
 	var a = v.alcance
 	var rumo := -1.0
 	for k in 60:
-		if [30.0, 50.0, 54.0].all(func(d): return serve("Casa", d, TAU * k / 60)):
+		if [17.5, 27.0, 31.0].all(func(d): return serve("Casa", d, TAU * k / 60)):
 			rumo = TAU * k / 60
 			break
 	conferir(rumo >= 0.0, "Achou um rumo bom pra casa")
 	for r in v.rotinas.reservas.keys():
-		if v.rotinas.plano(r.position).distance_to(meio) > 24.0:
+		if v.rotinas.plano(r.position).distance_to(meio) > 14.0:
 			v.remover_arvore(r)
 	olhar(meio, 60.0)
 	mexer(tela(meio + Vector2(5, 0)))
@@ -526,30 +534,30 @@ func ganho() -> void:
 			v.tempo += DT
 			c.atualizar(chao(meio + lado * longe))
 			a.desenhar()
-	na_mao.call("Casa", 54.0)
-	conferir(c.local_livre and a.ganha == 1.0 and a.novo.z == 18.0 and Vector2(a.novo.x, a.novo.y).distance_to(v.rotinas.plano(c.molde.position)) < 0.01 and a.religa.is_empty(), "Casa na beira: mostra o círculo dela")
+	na_mao.call("Casa", 31.0)
+	conferir(c.local_livre and a.ganha == 1.0 and a.novo.z == 14.0 and Vector2(a.novo.x, a.novo.y).distance_to(v.rotinas.plano(c.molde.position)) < 0.01 and a.religa.is_empty(), "Casa na beira: mostra o círculo dela")
 	conferir(v.paisagem.material_chao.get_shader_parameter("area_novo").w == 1.0, "E a luz recebe")
-	na_mao.call("Casa", 30.0)
+	na_mao.call("Casa", 17.5)
 	conferir(c.local_livre and a.ganha == 0.0, "No meio da vila, nada a ganhar")
-	na_mao.call("Casa", 54.0)
-	na_mao.call("Casa", 58.0)
+	na_mao.call("Casa", 31.0)
+	na_mao.call("Casa", 35.0)
 	conferir(not c.local_livre and a.ganha == 0.0, "Vermelha, some")
-	na_mao.call("Campo", 50.0)
+	na_mao.call("Campo", 27.0)
 	conferir(a.ganha == 0.0, "Campo não mostra nada")
-	na_mao.call("Casa", 54.0)
+	na_mao.call("Casa", 31.0)
 	v.cancelar()
 	quadros(20)
 	conferir(a.ganha == 0.0, "Cancelou, some")
-	var ilha := por("Casa", 86.0, rumo)
-	por("Casa", 118.0, rumo)
+	var ilha := por("Casa", 57.0, rumo)
+	por("Casa", 84.0, rumo)
 	conferir(v.cidade.area().soltas.size() == 2, "Duas casas soltas lá fora")
-	na_mao.call("Casa", 54.0, 60)
+	na_mao.call("Casa", 31.0, 60)
 	conferir(a.religa.size() == 2 and a.religou == 1.0 and a.ganha == 1.0, "A casa no meio mostra também as duas que ela religa")
 	# O martelo usa a mesma imagem: na volta, a das soltas tem de ser refeita.
 	v.cancelar()
-	var ponta := por("Casa", 50.0, rumo + PI)
+	var ponta := por("Casa", 27.0, rumo + PI)
 	quadros(200)
-	na_mao.call("Casa", 54.0, 60)
+	na_mao.call("Casa", 31.0, 60)
 	v.cancelar()
 	quadros(40)
 	c.selecionar(c.MARTELO)
@@ -564,15 +572,15 @@ func ganho() -> void:
 	# Sem tela a imagem não dá pra ler de volta: vale ver a conta dela acontecer de novo.
 	var refeita := false
 	for i in 60:
-		na_mao.call("Casa", 54.0, 1)
+		na_mao.call("Casa", 31.0, 1)
 		refeita = refeita or (a.religa.is_empty() and not a.conta.is_empty())
 	conferir(refeita and a.religa.size() == 2 and a.religou == 1.0, "Depois do martelo, a prévia refaz a imagem e volta")
 	var refeitas := 0
 	for i in 40:
-		na_mao.call("Casa", 53.0 + 0.04 * i, 1)
+		na_mao.call("Casa", 30.0 + 0.04 * i, 1)
 		refeitas += 0 if a.conta.is_empty() else 1
 	conferir(refeitas == 0, "Mexer o molde não refaz a imagem")
-	na_mao.call("Casa", 54.0)
+	na_mao.call("Casa", 31.0)
 	var previa: Array = a.desenhados + [a.novo] + a.religa
 	var campo: PackedFloat32Array = a.agora
 	conferir(not v.cidade.area().tem(v.rotinas.plano(ilha.position)), "A prévia não muda a regra")
@@ -587,15 +595,15 @@ func ganho() -> void:
 	quadros(200)
 	# Custo com a vila grande e as casas soltas que couberem em terra.
 	for k in 70:
-		por("Casa", 45.0 + 11.0 * (k % 3), TAU * k / 70)
+		por("Casa", 22.0 + 9.0 * (k % 3), TAU * k / 70)
 	for k in 90:
 		var p := meio + Vector2.from_angle(TAU * k / 90) * 125.0
 		if v.solo_em(Vector3(p.x, 0, p.y)) != null:
 			por("Casa", 125.0, TAU * k / 90)
 	quadros(300)
-	na_mao.call("Casa", 54.0, 30)
+	na_mao.call("Casa", 31.0, 30)
 	var t := Time.get_ticks_usec()
 	for i in 1000:
-		v.cidade.area().ganho(Vector3(meio.x + 54.0, meio.y, 18.0))
+		v.cidade.area().ganho(Vector3(meio.x + 31.0, meio.y, 14.0))
 	print("Custo da pergunta com %d círculos e %d soltas: %.3f ms" % [v.cidade.area().circulos.size(), v.cidade.area().soltas.size(), (Time.get_ticks_usec() - t) / 1e6])
 	v.cancelar()

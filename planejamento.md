@@ -10,17 +10,19 @@ Ideia do Jean, fechada com o GPTÉCO e aprovada no mesmo dia. A mão só age per
 
 | Origem | Raio |
 |---|---:|
-| Praça | 55 m |
-| Construção pronta | 18 m |
-| Santuário e totem | 24 m |
-| Templo | 28 m |
+| Praça | 32 m |
+| Construção pronta | 14 m |
+| Santuário e totem | 20 m |
+| Templo | 24 m |
+
+Os primeiros números, 55, 18, 24 e 28, ficaram grandes demais quando o Jean jogou (30 dez).
 
 - **União de círculos ligados à praça**, direto ou uns pelos outros, sem mudar com o nível do prédio. Não contam estrada, campo, poço, mural nem obra inacabada. Pedaço que se solta da praça perde a área, os prédios dele seguem funcionando, e religando ela volta sozinha.
 - **Fora dela a mão não** pega, copia, constrói (vale o centro do lote; estrada e campo também) nem lança milagre. A chuva cai no máximo na borda e molha um pouco além; a bola de fogo que passa da borda se apaga sem efeito. Objeto e pessoa podem ser arremessados pra fora.
 - **Prédio na mão, em lugar que vale,** mostra o território que ele traria, com a mesma luz da borda mais transparente, sem texto nem botão.
 - **Segurando algo**, a mão para na borda. Se a área encolher, ela volta com a carga.
 - **Livres em qualquer lugar:** câmera, martelo, cartões, painéis, carinho e tapa no Tutu. Aldeões e Tutu trabalham fora, e os milagres dele também.
-- **Borda no chão**, dourada no bem, suave no neutro e avermelhada no mal. Aparece com a mão perto dela ou com algo na mão, e cresce em 2 s quando uma obra termina. Com o martelo em cima de um prédio, o que se perderia fica em vermelho suave.
+- **Borda no chão**, dourada no bem, suave no neutro e avermelhada no mal. Fica sempre à vista como um fio leve, mais fraco de noite (30 dez), e acende inteira perto da mão ou com construção, carga ou milagre. Cresce em 2 s quando uma obra termina. Com o martelo em cima de um prédio, o que se perderia fica em vermelho suave.
 - **Negado:** resgatar aldeão de fora (ninguém morre lá hoje). **Mais pra frente:** disputa de espaço com outras vilas; a conta já é por cidade.
 
 ## Felicidade gradual
