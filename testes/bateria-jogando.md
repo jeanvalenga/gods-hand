@@ -269,7 +269,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARE-09 | Bola de fogo jogada pra fora → some numa fumacinha ao passar da borda, sem queimar; a fé foi gasta | Auto OK 29/12 (alcance_test) | |
 | ARE-10 | Casas em fila pra fora → a área vai junto; martelo na do meio mostra em vermelho o que se perde; demolir solta as de fora, e refazer a do meio devolve tudo | Auto OK 29/12 (alcance_test) e imagem | |
 | ARE-11 | Segurar uma casa que ficou fora → não copia; clique curto não faz nada, e o cinzel e o martelo alcançam | Auto OK 30/12 (alcance_test, cinzel_test) | |
-| ARE-12 | Obra terminar na beira da vila → a borda cresce em 2 s; no meio da vila, a borda nem se mexe | Auto OK 29/12 (alcance_test) e imagem | Ver em movimento |
+| ARE-12 | Obra na beira da vila → borda cresce em 2 s. Demolir antes de terminar a textura → sem expansão fantasma. No meio da vila, a borda fica parada | Auto OK (alcance_test) | Não conferido em tela |
 | ARE-13 | Deus bom, neutro e mau → borda dourada, suave e avermelhada, mudando aos poucos; de noite não ofusca | Imagens da nuvem 29/12 | Conferir na tela |
 | ARE-14 | Carinho e tapa no Tutu fora da área → funcionam; ele e os aldeões trabalham lá normal | Auto OK 29/12 (alcance_test) | |
 | ARE-15 | Prédio na mão perto da borda, verde → aparece bem clarinho o território que ele traz, junto com as casas soltas que ele religa; vermelho, campo, poço, mural, estrada ou no meio da vila, nada; cancelou, some | Auto OK 29/12 (alcance_test) e imagem | Ver em movimento |
@@ -887,6 +887,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | CRE-07 | Demolir com o pátio cheio → todas saem andando, nenhuma fica presa | Auto OK 28/12 (creche_test) | |
 | CRE-08 | Salvar e abrir com o pátio cheio → cada uma volta no mesmo lugar, brincando | Auto OK 28/12 (creche_test) | |
 | CRE-09 | Ao lado das casas e da Casa de Ofícios, de dia e de noite → parece do mesmo jogo; só as duas janelas do pátio acendem | Imagens da nuvem OK 28/12 | Conferir na tela |
+| CRE-10 | Bloquear o caminho após a matrícula → sem desconto, mesmo com irmão matriculado. Reabrir → descontar uma vez | Auto OK (creche_test) | |
 
 ## Felicidade, medo e as duas casas (28/12)
 
@@ -950,7 +951,7 @@ Valores em `godot/deus.gd` (`ATOS` e `viver`). Meta de quem joga firme de um lad
 | ALI-07 | Jogar uma ilha inteira cuidando bem (casas confortáveis, dois santuários, sem assustar) e outra assustando → uns +33% e −38% depois de 60 min de jogo; céu e medalhão acompanham aos poucos | Não conferido | Simulado 29/12 dentro do jogo: +34% e −38% |
 | ALI-13 | Vila feliz (acima de 65 no mural) e sem medo → a barra sobe sozinha, devagar; vila com medo → desce sozinha; vila só bem cuidada, em casa inicial → quase parada | Não conferido | Regra: Auto OK 29/12 (alinhamento_test). Sentir se dá pra entender por que ela anda |
 | ALI-16 | Mouse parado na barra de alinhamento → "A vila vive feliz", "A vila vive com medo" ou "A vila não puxa pra nenhum lado", conforme o que puxa mais; clicar ali continua valendo no mundo | Auto OK 29/12 (alinhamento_test, texto) | Ver a dica aparecer |
-| ALI-14 | Erguer cinco santuários e depois cinco totens → só os dois primeiros de cada mexem na barra; demolir o terceiro não muda nada | Auto OK 29/12 (alinhamento_test) | |
+| ALI-14 | Com três santuários ou totens prontos, salvar e abrir. Demolir um dos dois que contam → o terceiro assume sem mudar a barra. Reconstruir não dá outra ajuda | Auto OK (alinhamento_test) | Não conferido no PC |
 | ALI-15 | Fechar e abrir com a barra andando → continua do mesmo lugar | Auto OK 29/12 (alinhamento_test) | |
 | ALI-08 | Jogar vários adultos no mar seguidos → o primeiro tira uns 0,8%, cada um tira menos, e depois de uns 3% não muda mais. Nenhum texto fala disso | Auto OK 25/12 (alinhamento_test) | |
 | ALI-09 | Esperar um dia do jogo sem jogar ninguém no mar e jogar de novo → volta a tirar 0,8% | Auto OK 25/12 (alinhamento_test) | |

@@ -547,6 +547,13 @@ func desenho() -> void:
 	var no_centro := por("Casa", 15.0)
 	quadros(30)
 	conferir(a.agora == antes and a.andou == 1.0, "Casa no meio da vila não mexe na borda")
+	var curta := por("Casa", 27.0, PI)
+	a.refazer()
+	conferir(not a.conta.is_empty(), "Ampliação agendada")
+	derrubar(curta)
+	a.refazer()
+	a.adiantar(1000000)
+	conferir(a.agora == antes and a.desenhados == v.cidade.area().circulos, "Demolir antes de acabar a textura descarta a expansão")
 	var casa := por("Casa", 27.0)
 	for i in 400:
 		quadros(1)

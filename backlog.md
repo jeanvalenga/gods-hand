@@ -310,12 +310,10 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 - Tutu na porta (cad8d3c) — demolir ou reformar nos 4,2 s finais pode deixar um cocô comum. Jean dispensou a reconferência.
 
 - [ ] 🟡 **Salvar no meio de um arremesso** (GPTÉCO, revisão da b4bf86c, `arquivo.gd:229-258`): a marca `da_mao` não vai no save, e a carga que chega depois não conta pro marco das 3 cargas.
-- [ ] 🟡 **Demolir com a borda ainda crescendo** (GPTÉCO, revisão da b4bf86c, `alcance.gd`, `refazer()`): se a conta da expansão ainda não acabou, a imagem pode ficar mostrando área que a regra já tirou.
 - [ ] 🟡 **C e T com a copa na frente do Tutu** (GPTÉCO, revisão da afd0b35, `ponteiro.gd:168`): `na_tela()` ignora a árvore que está na mão, então a tecla ensina com a copa tapando ele.
 - [ ] 🟡 **Cartão do Tutu com dois botões do mouse** (GPTÉCO, revisão da afd0b35, `tutu.gd:212-216`, `deixar_passar()`): com dois apertados, soltar um devolve o cartão ao mouse com o outro ainda arrastando.
 - [ ] 🟡 **Tutu e save** (revisão da rodada 1, 29 dez): reabrir o jogo pula o descanso de 110 s depois da entrega (`tutu.sem_buscar`, já era assim), e salvar no meio de uma brincadeira perde só aquela brincadeira. A lista `tutu` do save não é conferida campo a campo; só arquivo feito à mão chega torto.
 - [ ] 🟡 **Lição repetida com o mesmo cocô** (revisão do save, 29 dez): carinho no meio do ato, depois Chamar Tutu ou reabrir o save, e o mesmo cocô rende outra lição. Sem ganho de jogo.
-- [ ] 🟡 **Terceiro santuário ou totem não assume a vaga** (GPTÉCO, revisão da 181237a, `construcao.gd:3105`): com três de pé, demolir um dos dois que contam não promove o terceiro; reconstruir recupera. Não acumula. Falta também um teste automático de demolir e refazer depois de recarregar o save.
 
 - [ ] Lenha e bandeira (revisão de ec84e85). A prioridade é recalculada na distribuição a cada 0,25 s. Trocar a bandeira imediatamente antes do entardecer pode proteger o saldo anterior por uma noite. A reserva dos fretes já assumidos continua protegida. Caso de fronteira identificado na leitura, sem reprodução em partida.
 
@@ -323,7 +321,6 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 - [x] 🟡 (28 dez: `vez` no save) **Ordem das obras muda ao abrir o save com reforma** (revisão separada, 28 dez, já era assim antes, `construcao.gd`, `restaurar`): a reforma volta logo depois do prédio dela, na frente de uma obra mais antiga. Nada se perde; só a prioridade dos construtores muda. Sugestão: gravar a posição de cada uma em `obras`.
 - [ ] 🟡 **O freio do reprodutor não vai no save** (revisão separada, 28 dez, `automatico.gd`, `comida_pouca`): aberto com a comida entre o ponto de parar e o de voltar, ele começa solto. Entram alguns reprodutores antes da hora; trava de novo se a comida cair
-- [ ] 🟡 **Vaga na creche sem caminho ainda dá o desconto** (GPTÉCO, revisão da cb0895c, 28 dez, `creches.gd:98-109`): o resultado de `ha_caminho` fica guardado por 60 s. Com a rota fechada nesse meio-tempo, o bebê ganha vaga e o descanso da mãe cai (240 pra 204 s no caso dele), e a vaga continua depois. Correção dele: esquecer o guardado quando a grade de caminhos mudar.
 - [ ] 🟡 **Criança sai e entra de novo na creche ao abrir o save** (GPTÉCO, revisão da cb0895c, 28 dez, `creches.gd:277-291`): salva em `patio_creche`, volta em `espera`, sai pelo portão e entra outra vez. Chega ao lugar certo e não perde a vaga; só visual.
 - [ ] 🟡 **Criança atravessa a quina do prédio em frente à creche** (revisão separada, 28 dez, `creches.gd`, `acesso`): com uma casa a 4,7 m do centro da creche, na frente do portão, o trecho entre a célula livre e o portão corta a quina dela. Todas chegam e voltam; só visual. É o mesmo da Pedreira, logo abaixo: resolver os dois juntos.
 - [ ] 🟡 **Tronco caído a uns 4 m do portão da creche** (revisão separada, 28 dez, `madeira.gd`, `contornar`): se a mão ou o Tutu largar uma árvore bem ali, as crianças esperam do lado de fora até ela sumir, e de noite podem dormir na rua. O contorno não acha volta com o lote fechado do lado. Do pátio elas já saem.

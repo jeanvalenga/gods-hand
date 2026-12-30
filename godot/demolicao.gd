@@ -489,6 +489,14 @@ func vias_dos_pedacos(pedacos: Array) -> Array:
 					lista.append(via)
 	return lista
 
+# O crédito passa inteiro ao próximo pronto, sem repetir o ato nem a ajuda.
+func sucessor(obra: Dictionary) -> Dictionary:
+	if obra.tipo in ["Santuário", "Totem"] and obra.get("alinhou", 0) != 0:
+		for o in c.historico:
+			if o.tipo == obra.tipo and o.modelo in c.prontos and o.get("alinhou", 0) == 0:
+				return o
+	return {}
+
 func resumo(a: Dictionary) -> PackedStringArray:
 	var linhas := PackedStringArray()
 	var volta := recuperavel(a)
@@ -532,7 +540,7 @@ func resumo(a: Dictionary) -> PackedStringArray:
 			destinos.append(tr("DEMOLIR_SEM_CASA_UM") if casa.y == 1 else tr("DEMOLIR_SEM_CASA") % casa.y)
 		linhas.append(" • ".join(destinos))
 	var ficha = c.fichas[c.prontos[predio]]
-	if a.obra.get("alinhou", 0) != 0:
+	if a.obra.get("alinhou", 0) != 0 and sucessor(a.obra).is_empty():
 		linhas.append(tr("DEMOLIR_ALINHAMENTO") % v.deus.em_porcento(-a.obra.alinhou))
 	return linhas
 
@@ -598,7 +606,11 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 	c.prontos.erase(predio)
 	v.cidade.influencia.mudou()
 	c.historico.erase(a.obra)
-	v.deus.desfazer(a.obra.get("alinhou", 0))
+	var proximo := sucessor(a.obra)
+	if proximo.is_empty():
+		v.deus.desfazer(a.obra.get("alinhou", 0))
+	else:
+		proximo.alinhou = a.obra.alinhou
 	if ficha.permite_oracao:
 		for m in r.moradores:
 			if m.estado in ["templo", "rezar"] and r.plano(m.alvo).distance_to(r.plano(centro)) < 4.0:
