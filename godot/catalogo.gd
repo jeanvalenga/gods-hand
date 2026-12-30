@@ -208,6 +208,11 @@ static func criar_recanto() -> Node3D:
 	return preload("res://recanto_modelo.gd").criar()
 
 static func criar_armazem() -> Node3D:
+	var construcoes := preload("res://construcoes_modelo.gd")
+	if construcoes.florestal:
+		var n := Node3D.new()
+		construcoes.vestir_armazem(n, "armazem")
+		return escalar(n, Escala.ARMAZEM)
 	return escalar(preload("res://modelos/deposito.glb").instantiate(), Escala.ARMAZEM)
 
 static func criar_casa() -> Node3D:

@@ -9,7 +9,7 @@ const Escala = preload("res://escala.gd")
 # As do nível 2 são do desenho do GPTÉCO, da mais longe do portão pra mais perto. Cada pilha tem 4 camadas, mais as
 # da `base`, cheias, embaixo.
 const PILHAS := {
-	"": {escala = 0.84, base = 0, madeira = [Vector3(-1.505, 0.028, 2.254)], pedra = [Vector3(1.505, 0.028, 2.254)]},
+	"": {escala = 0.84, base = 0, madeira = [Vector3(-1.62, 0.028, 2.254)], pedra = [Vector3(1.62, 0.028, 2.254)]},
 	"armazem_2": {escala = 0.535, base = 2, madeira = [Vector3(-2.49, 0.015, 2.16), Vector3(-1.65, 0.015, 2.16)], pedra = [Vector3(2.49, 0.015, 2.16), Vector3(1.65, 0.015, 2.16)]},
 }
 const CAMADAS := 4

@@ -44,6 +44,8 @@ func testar_arte() -> void:
 		# O telhado de folha passa do lote de propósito, só acima de 1,30 m.
 		esperado.popular = [Vector3(2.932, 4.099, 2.766), 1.5]
 		esperado.confortavel = [Vector3(2.931, 2.686, 2.981), 1.5]
+		esperado.armazem = [Vector3(4.958, 3.331, 4.075), 2.94]
+		esperado.armazem_2 = [Vector3(5.338, 4.254, 4.916), 2.94]
 		for nome in Modelos.CASAS:
 			var baixo := 0.0
 			for s in Modelos.malhas(nome).Predio.get_surface_count():
@@ -111,7 +113,7 @@ func testar_casa() -> void:
 	var acesos := 0
 	for malha in v.ceu.janelas:
 		acesos += int(v.ceu.janelas[malha].no.multimesh.visible_instance_count > 0)
-	conferir(acesos == 3, "De noite acendem as três formas de casa (%d)" % acesos)
+	conferir(acesos == (4 if Modelos.florestal else 3), "De noite acendem as três formas de casa e, no florestal, o armazém (%d)" % acesos)
 	# Popular: em cada um dos quatro jeitos, duas janelas de cima e sempre uma na frente.
 	Modelos.malhas("popular")
 	var vidro: Mesh = Modelos.vidros[Modelos.malhas("popular").Predio]
@@ -136,6 +138,37 @@ func solido_da(v, n: Node3D) -> Dictionary:
 		if Vector2(s.centro.x - n.position.x, s.centro.z - n.position.z).length() < 0.8:
 			return s
 	return {}
+
+# Armazém florestal: as pilhas cheias não encostam no prédio nem tapam as folhas do portão, e os dois níveis acendem de noite.
+func testar_armazem() -> void:
+	var v = await ilha()
+	var n: Node3D = Pronta.armazem(v)
+	for nivel in ["", "armazem_2"]:
+		if nivel != "":
+			v.construcao.por_nivel(n, nivel)
+		var pilhas := []
+		var predio := []
+		for tipo in ["madeira", "pedra"]:
+			v.armazens.saldo(n, tipo).quantidade = v.armazens.saldo(n, tipo).limite
+		v.armazens.exibir(n)
+		for parte: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			var local := parte.transform if parte.get_parent() == n else (parte.get_parent() as Node3D).transform * parte.transform
+			local = Transform3D(Basis.from_scale(n.scale)) * local
+			if parte.has_meta("estoque"):
+				pilhas.append(local * parte.get_aabb())
+			else:
+				for s in parte.mesh.get_surface_count():
+					for p in parte.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+						predio.append(local * p)
+		var bate := pilhas.any(func(a): return predio.any(func(p): return a.has_point(p)))
+		conferir(pilhas.size() == (4 if nivel else 2) and not bate, "Armazém %s: pilhas cheias fora do prédio" % nivel)
+		conferir(pilhas.all(func(a): return minf(absf(a.position.x), absf(a.end.x)) > 0.95 and a.end.z < 2.94), "Armazém %s: portão livre, tudo no lote" % nivel)
+		if Modelos.florestal:
+			v.ciclo.hora = 905.0
+			for i in 6:
+				v.ceu.atualizar(0.3)
+			conferir(v.ceu.acesas.get(n, 0.0) > 0.5 and v.ceu.janelas_de(v.ceu.modelo_da_casa(n).mesh) != null, "Armazém %s: janela acesa de noite" % nivel)
+	await fim(v)
 
 func testar_oficina() -> void:
 	var v = await ilha()
@@ -248,7 +281,7 @@ func testar_cores() -> void:
 	await fim(v)
 
 func testar() -> void:
-	var casos := ["testar_arte", "testar_casa", "testar_cores", "testar_oficina", "testar_pedreira"]
+	var casos := ["testar_arte", "testar_casa", "testar_cores", "testar_armazem", "testar_oficina", "testar_pedreira"]
 	var pedidos := OS.get_cmdline_user_args()
 	for caso in casos:
 		if pedidos.is_empty() or caso.trim_prefix("testar_") in pedidos:

@@ -1,8 +1,8 @@
 """Traz pro jogo os GLB do visual florestal do GPTÉCO (ramos arte/florestal-*), sem mudar o desenho.
 
-    python3 ferramentas/construcoes/florestal.py PASTA_DA_ARTE      (referencias/florestal-teste)
+    python3 ferramentas/construcoes/florestal.py PASTA_DA_ARTE [OUTRA...]      (referencias/florestal-teste e florestal-construcoes)
 
-Grava em godot/modelos/florestal/ a geometria de cada um (Predio, Longe, Vidro) e uma paleta só pros quatro: três colunas (Eclipse,
+Grava em godot/modelos/florestal/ a geometria de cada um (Predio, Longe, Vidro) e uma paleta só pra todos: três colunas (Eclipse,
 Equilíbrio, Aurora), uma linha por peça. Na superfície lisa a UV.x segue sendo o vento e a UV.y vira a linha da paleta.
 A cor do vértice da arte vem linear; o jogo usa sRGB."""
 import json, os, struct, sys, zlib
@@ -14,6 +14,8 @@ trazer.SAIDA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '.
 # A luz da noite fica à frente do vidro mesmo na versão de longe, que tem o vidro 1,1 cm mais saliente (popular).
 FRENTE = 0.014
 ESCALA = {'casa': 0.7, 'templo': 0.85}
+# Nome novo entra no fim: a ordem é a das linhas da paleta.
+NOMES = ('casa', 'popular', 'confortavel', 'templo', 'armazem', 'armazem_2')
 
 
 def srgb(c):
@@ -128,8 +130,8 @@ def modos_da_popular(c):
 if __name__ == '__main__':
     os.makedirs(trazer.SAIDA, exist_ok=True)
     prontos = {}
-    for nome in ('casa', 'popular', 'confortavel', 'templo'):
-        nos = ler(os.path.join(sys.argv[1], nome + '.glb'))
+    for nome in NOMES:
+        nos = ler(next(c for c in (os.path.join(pasta, nome + '.glb') for pasta in sys.argv[1:]) if os.path.exists(c)))
         novo = dict(Predio=somar([m for n, m in nos.items() if n not in ('Longe', 'Vidro')]))
         if 'Longe' in nos:
             novo['Longe'] = nos['Longe']

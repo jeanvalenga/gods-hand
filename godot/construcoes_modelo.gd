@@ -11,7 +11,7 @@ const VENTO := preload("res://vento.gdshader")
 # Visual florestal (Jean, 30 dez): o jogo inteiro muda, uma construção por vez, conforme o modelo do GPTÉCO chega. O nome entra em
 # FLORESTAIS e o GLB vem por ferramentas/construcoes/florestal.py. `-- --visual-antigo` mostra os de antes, só pra comparar o FPS.
 const PASTA_FLORESTAL := "res://modelos/florestal/%s.glb"
-const FLORESTAIS := ["casa", "popular", "confortavel", "templo"]
+const FLORESTAIS := ["casa", "popular", "confortavel", "templo", "armazem", "armazem_2"]
 const PALETAS := ["res://modelos/florestal/paleta.png", "res://modelos/florestal/paleta_brilho.png"]
 const FLORESTAL := preload("res://florestal.gdshader")
 const Escala = preload("res://escala.gd")
@@ -23,6 +23,8 @@ const MELHORADOS := ["popular", "confortavel", "armazem_2", "pedreira_2"]
 # As casas são muitas: longe da câmera a placa troca sozinha pra versão de uns 1.900 triângulos (a de perto tem 7.900 e a inicial, 4.500).
 # É o tamanho, em metros, do que some nela; a troca vem quando isso dá menos de um ponto de tela, uns 38 m em 1080p.
 const LONGE := 0.028
+# Os outros são poucos na vila e grandes: a troca vem no dobro da distância, senão as nervuras do telhado sumiam à vista.
+const LONGE_DOS_GRANDES := 0.056
 
 # Nome -> {nó: ArrayMesh}; e malha da casa -> o que acende nela de noite (ceu.gd).
 static var prontos := {}
@@ -77,13 +79,13 @@ static func malhas(nome: String) -> Dictionary:
 		var feitas := {}
 		for no in partes:
 			if no != "Vidro" and no != "Longe":
-				feitas[no] = vestida(partes[no], partes.get("Longe") if no == "Predio" else null, e_florestal(nome))
+				feitas[no] = vestida(partes[no], partes.get("Longe") if no == "Predio" else null, e_florestal(nome), LONGE if nome in CASAS else LONGE_DOS_GRANDES)
 		if partes.has("Vidro"):
 			vidros[feitas.Predio] = partes.Vidro
 		prontos[nome] = feitas
 	return prontos[nome]
 
-static func vestida(origem: Mesh, longe: Mesh, da_floresta := false) -> ArrayMesh:
+static func vestida(origem: Mesh, longe: Mesh, da_floresta := false, some := LONGE) -> ArrayMesh:
 	if da_floresta and longe == null:
 		# Sem versão de longe da arte: ficam os níveis que a importação faz, como na casa e no templo de sempre.
 		var pronta: ArrayMesh = origem.duplicate()
@@ -100,7 +102,8 @@ static func vestida(origem: Mesh, longe: Mesh, da_floresta := false) -> ArrayMes
 		dados[Mesh.ARRAY_TANGENT] = null
 		var qual: String = origem.surface_get_material(s).resource_name
 		var niveis := {}
-		if simples.has(qual):
+		# A superfície que já vem igual nas duas (o reboco dos armazéns) não ganha nível.
+		if simples.has(qual) and simples[qual][Mesh.ARRAY_INDEX].size() < dados[Mesh.ARRAY_INDEX].size():
 			# Os pontos da versão simples vão no fim da mesma superfície, e o nível só aponta pra eles.
 			var outra: Array = simples[qual]
 			var antes: int = dados[Mesh.ARRAY_VERTEX].size()
@@ -109,7 +112,7 @@ static func vestida(origem: Mesh, longe: Mesh, da_floresta := false) -> ArrayMes
 			var indices := PackedInt32Array()
 			for i in outra[Mesh.ARRAY_INDEX]:
 				indices.append(antes + i)
-			niveis[LONGE] = indices
+			niveis[some] = indices
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], niveis)
 		if qual == "liso" and da_floresta:
 			qual = "florestal"
@@ -176,7 +179,7 @@ static func vestir_casa(casa: Node3D, nivel: String) -> void:
 	n.scale = Vector3.ONE / Escala.CASA
 	visual.add_child(n)
 
-# O armazém melhorado: sai o desenho antigo, fica o nó dele com as pilhas (armazens.gd).
+# O armazém, inicial florestal ou melhorado: sai o desenho antigo, fica o nó dele com as pilhas (armazens.gd).
 static func vestir_armazem(n: Node3D, nivel: String) -> void:
 	n.remove_meta("caixa_do_modelo")
 	for antes in n.get_children():
