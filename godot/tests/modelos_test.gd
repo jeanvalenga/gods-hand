@@ -40,6 +40,17 @@ func testar_arte() -> void:
 	poco.free()
 	# Medidas da arte, em metros, e a metade do lote.
 	var esperado := {popular = [Vector3(2.595, 3.43, 2.51), 1.3125], confortavel = [Vector3(2.575, 3.12, 2.575), 1.3125], pedreira = [Vector3(6.73, 4.43, 5.61), 3.4], pedreira_2 = [Vector3(6.70, 5.49, 6.70), 3.4], casa_de_oficios = [Vector3(5.13, 4.08, 4.61), 2.6], armazem_2 = [Vector3(5.153, 4.26, 5.13), 2.94], creche = [Vector3(5.447, 3.106, 5.498), 2.8]}
+	if Modelos.florestal:
+		# O telhado de folha passa do lote de propósito, só acima de 1,30 m.
+		esperado.popular = [Vector3(2.932, 4.099, 2.766), 1.5]
+		esperado.confortavel = [Vector3(2.931, 2.686, 2.981), 1.5]
+		for nome in Modelos.CASAS:
+			var baixo := 0.0
+			for s in Modelos.malhas(nome).Predio.get_surface_count():
+				for p in Modelos.malhas(nome).Predio.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+					if p.y <= 1.3:
+						baixo = maxf(baixo, maxf(absf(p.x), absf(p.z)))
+			conferir(baixo <= 1.3125, "%s: embaixo do telhado cabe no lote (%.3f)" % [nome, baixo])
 	for nome: String in esperado:
 		var n := Modelos.criar(nome)
 		var a := caixa(n)
@@ -50,7 +61,7 @@ func testar_arte() -> void:
 		for parte: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			for s in parte.mesh.get_surface_count():
 				var m := parte.mesh.surface_get_material(s)
-				so_do_poco = so_do_poco and (m in do_poco or m == Modelos.tinta("vento"))
+				so_do_poco = so_do_poco and (m in do_poco or m == Modelos.tinta("vento") or (Modelos.e_florestal(nome) and m == Modelos.tinta("florestal")))
 		conferir(so_do_poco, "%s com os materiais do poço" % nome)
 		var outro := Modelos.criar(nome)
 		conferir(outro.get_node("Predio").mesh == malha, "%s: uma malha pra todos" % nome)
@@ -85,7 +96,7 @@ func testar_casa() -> void:
 		var porta: Vector3 = s.inversa * (entrada - s.centro)
 		conferir(absf(porta.z) > s.meia.z, "Casa %s: a porta fica do lado de fora (%.2f de %.2f)" % [nivel, absf(porta.z), s.meia.z])
 		conferir(v.ceu.modelo_da_casa(casa) != null and v.ceu.janelas_de(v.ceu.modelo_da_casa(casa).mesh) != null, "Casa %s: tem o que acender" % nivel)
-	conferir(is_equal_approx(altos[""], antes.meia.y * 2.0) and absf(altos.popular - 3.43) < 0.05 and absf(altos.confortavel - 3.12) < 0.05, "A altura segue o modelo %s" % altos)
+	conferir(is_equal_approx(altos[""], antes.meia.y * 2.0) and absf(altos.popular - (4.10 if Modelos.florestal else 3.43)) < 0.05 and absf(altos.confortavel - (2.69 if Modelos.florestal else 3.12)) < 0.05, "A altura segue o modelo %s" % altos)
 	# Noite: dono em casa, as três formas acendem juntas.
 	var casas: Array = c.casas_em_ordem()
 	Modelos.vestir_casa(casas[0], "popular")
@@ -112,7 +123,7 @@ func testar_casa() -> void:
 			if uv[jeito % 2] > 0.5:
 				var p: Vector3 = d[Mesh.ARRAY_VERTEX][i]
 				var n: Vector3 = d[Mesh.ARRAY_NORMAL][i]
-				faces[[n.round(), signf(p.x if absf(n.z) > 0.5 else p.z)]] = true
+				faces[[n.round(), signf(p.x if absf(n.z) > 0.5 else p.z) if not Modelos.florestal else signf(p.y - 1.5)]] = true
 		conferir(faces.size() == 2 and faces.keys().any(func(f): return f[0].z > 0.5), "Jeito %d: duas janelas, uma na frente" % jeito)
 	# O martelo leva a casa trocada como qualquer outra.
 	var quantas: int = c.prontos.size()

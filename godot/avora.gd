@@ -1672,6 +1672,11 @@ func solidos_dos_lotes() -> Dictionary:
 				primeira = false
 			if primeira:
 				continue
+			# O telhado de folha passa do lote; o que é sólido para nele, senão a porta ficava dentro da caixa.
+			var construcoes := preload("res://construcoes_modelo.gd")
+			if construcoes.florestal and construcao.prontos[predio] == "Casa":
+				var meio: float = construcao.ficha_de(predio).raio
+				local = local.intersection(AABB(Vector3(-meio, -100, -meio), Vector3(meio * 2, 200, meio * 2)))
 			predio.set_meta("caixa_do_modelo", local)
 		var caixa: AABB = predio.get_meta("caixa_do_modelo")
 		var escala := predio.global_transform.basis.get_scale()

@@ -357,11 +357,13 @@ func atualizar_janelas(dt: float) -> void:
 			continue
 		# O armazém nível 2, a creche e os lampiões da Pedreira nível 2 acendem e apagam como uma casa com gente.
 		var armazem: bool = (predio.has_meta("nivel") and (predio in vila.armazens.locais or predio in vila.pedreiras.locais)) or predio in vila.creches.locais
-		if c.ficha_de(predio).vagas <= 0 and not armazem:
+		# O templo florestal tem vidros, e eles ficam acesos a noite toda.
+		var templo: bool = predio == vila.templo and Construcoes.florestal
+		if c.ficha_de(predio).vagas <= 0 and not armazem and not templo:
 			continue
 		vistas[predio] = true
 		# Casa sem lenha fica no escuro. No dia em que ela volta, a luz sobe devagar.
-		var alvo := 1.0 if casa_quer_luz(predio, 1 if armazem else em_casa.get(predio, 0)) and not vila.lareira.fria(predio) else 0.0
+		var alvo := 1.0 if (templo and escuro > 0.3) or (not templo and casa_quer_luz(predio, 1 if armazem else em_casa.get(predio, 0)) and not vila.lareira.fria(predio)) else 0.0
 		var atual: float = acesas.get(predio, 0.0)
 		atual = move_toward(atual, alvo, dt / (ACENDER_DEVAGAR if vila.lareira.voltaram.has(predio) else ACENDER_EM))
 		acesas[predio] = atual

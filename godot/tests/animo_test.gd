@@ -277,7 +277,7 @@ func telas(v, a) -> void:
 	c.conferir(o)
 	conferir(o.placa.get_node("FaltaMadeira").text == "Virando casa popular", "A placa diz no que ela está virando")
 	c.trabalhar(o, o.total)
-	conferir(altura(casa) > 3.3 and altura(casa) < 3.6 and v.ceu.janelas_de(v.ceu.modelo_da_casa(casa).mesh) != null, "A casa ganha o modelo da popular (%.2f m), com janela que acende" % altura(casa))
+	conferir(absf(altura(casa) - (4.10 if preload("res://construcoes_modelo.gd").florestal else 3.43)) < 0.05 and v.ceu.janelas_de(v.ceu.modelo_da_casa(casa).mesh) != null, "A casa ganha o modelo da popular (%.2f m), com janela que acende" % altura(casa))
 	conferir(v.rotinas.texto_ocupacao(casa).begins_with("Casa popular") and v.rotinas.texto_ocupacao(casa).contains("/8"), "Pronta: %s" % v.rotinas.texto_ocupacao(casa))
 	v.deus.conhecimentos.append_array(["popular", "confortavel"])
 	conferir(c.melhorias_de(casa).is_empty(), "Casa melhorada não escolhe de novo")

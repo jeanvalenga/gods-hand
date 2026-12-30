@@ -8,6 +8,11 @@ const PASTA := "res://modelos/construcoes/%s.glb"
 const CINZEL := "res://modelos/cinzel.glb"
 const SUPERFICIES := ["liso", "telha", "reboco", "madeira", "pedra"]
 const VENTO := preload("res://vento.gdshader")
+# Teste do visual florestal do GPTÉCO (30 dez, só neste ramo): a cabana, as duas casas melhoradas e o templo. Abrir o jogo com
+# `-- --visual-antigo` mostra os de sempre, pra comparar.
+const PASTA_FLORESTAL := "res://modelos/florestal/%s.glb"
+const FLORESTAIS := ["casa", "popular", "confortavel", "templo"]
+const FLORESTAL := preload("res://florestal.gdshader")
 const Escala = preload("res://escala.gd")
 # Os dois caminhos da casa e o modelo de cada um ("" = a casa inicial).
 const CASAS := {popular = "popular", confortavel = "confortavel"}
@@ -22,6 +27,21 @@ const LONGE := 0.028
 static var prontos := {}
 static var vidros := {}
 static var tintas := {}
+static var florestal := "--visual-antigo" not in OS.get_cmdline_user_args()
+
+static func e_florestal(nome: String) -> bool:
+	return florestal and nome in FLORESTAIS
+
+# -1 é o Eclipse, 0 o Equilíbrio e 1 a Aurora, com a mesma malha. Ainda não segue o alinhamento do jogo.
+static func virar(lado: float) -> void:
+	var m := tinta("florestal") as ShaderMaterial
+	m.set_shader_parameter("lado", lado)
+	(m.get_meta("parado") as StandardMaterial3D).albedo_texture = coluna(signi(roundi(lado)) + 1)
+
+# Uma coluna da paleta, pro material parado da obra (canteiro.gd).
+static func coluna(qual: int) -> Texture2D:
+	var foto: Image = load("res://modelos/florestal/paleta.png").get_image()
+	return ImageTexture.create_from_image(foto.get_region(Rect2i(qual, 0, 1, foto.get_height())))
 
 # Modelo que chegou no pull e ainda não foi importado: a partida importa e reabre (partida.gd), senão a construção ficaria sem desenho.
 static func falta() -> bool:
@@ -29,7 +49,7 @@ static func falta() -> bool:
 
 static func malhas(nome: String) -> Dictionary:
 	if not prontos.has(nome):
-		var cena: Node = load(PASTA % nome).instantiate()
+		var cena: Node = load((PASTA_FLORESTAL if e_florestal(nome) else PASTA) % nome).instantiate()
 		var partes := {}
 		for parte: MeshInstance3D in cena.find_children("*", "MeshInstance3D", true, false):
 			partes[String(parte.name)] = parte.mesh
@@ -37,13 +57,20 @@ static func malhas(nome: String) -> Dictionary:
 		var feitas := {}
 		for no in partes:
 			if no != "Vidro" and no != "Longe":
-				feitas[no] = vestida(partes[no], partes.get("Longe") if no == "Predio" else null)
+				feitas[no] = vestida(partes[no], partes.get("Longe") if no == "Predio" else null, e_florestal(nome))
 		if partes.has("Vidro"):
 			vidros[feitas.Predio] = partes.Vidro
 		prontos[nome] = feitas
 	return prontos[nome]
 
-static func vestida(origem: Mesh, longe: Mesh) -> ArrayMesh:
+static func vestida(origem: Mesh, longe: Mesh, da_floresta := false) -> ArrayMesh:
+	if da_floresta and longe == null:
+		# Sem versão de longe da arte: ficam os níveis que a importação faz, como na casa e no templo de sempre.
+		var pronta: ArrayMesh = origem.duplicate()
+		for s in pronta.get_surface_count():
+			var nome: String = origem.surface_get_material(s).resource_name
+			pronta.surface_set_material(s, tinta("florestal" if nome == "liso" else nome))
+		return pronta
 	var m := ArrayMesh.new()
 	var simples := {}
 	for s in (longe.get_surface_count() if longe else 0):
@@ -64,7 +91,9 @@ static func vestida(origem: Mesh, longe: Mesh) -> ArrayMesh:
 				indices.append(antes + i)
 			niveis[LONGE] = indices
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], niveis)
-		if qual == "liso" and tem_vento(dados[Mesh.ARRAY_TEX_UV]):
+		if qual == "liso" and da_floresta:
+			qual = "florestal"
+		elif qual == "liso" and tem_vento(dados[Mesh.ARRAY_TEX_UV]):
 			qual = "vento"
 		m.surface_set_material(s, tinta(qual))
 	return m
@@ -89,6 +118,16 @@ static func tinta(qual: String) -> Material:
 		vento.set_shader_parameter("especular", tintas.liso.metallic_specular)
 		vento.set_meta("parado", tintas.liso)
 		tintas.vento = vento
+		var folha := ShaderMaterial.new()
+		folha.shader = FLORESTAL
+		folha.set_shader_parameter("especular", tintas.liso.metallic_specular)
+		folha.set_shader_parameter("aspereza", tintas.liso.roughness)
+		folha.set_shader_parameter("paleta", preload("res://modelos/florestal/paleta.png"))
+		folha.set_shader_parameter("brilho", preload("res://modelos/florestal/paleta_brilho.png"))
+		var parado: StandardMaterial3D = tintas.liso.duplicate()
+		parado.albedo_texture = coluna(1)
+		folha.set_meta("parado", parado)
+		tintas.florestal = folha
 	return tintas[qual]
 
 static func criar(nome: String) -> Node3D:

@@ -15,5 +15,9 @@ func trocar(novo: PackedScene) -> bool:
 	for anterior in get_children():
 		anterior.free()
 	modelo = novo
+	var construcoes := preload("res://construcoes_modelo.gd")
+	if construcoes.florestal and novo.resource_path == "res://modelos/casa.glb":
+		arte.free()
+		arte = construcoes.criar("casa")
 	add_child(arte)
 	return true
