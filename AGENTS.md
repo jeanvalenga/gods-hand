@@ -35,7 +35,7 @@ O jogador deve ter tempo de perceber a crise, entender a causa e agir antes de s
 Aprovada pelo Jean em 23 dez, vale pra Claude e GPT. Todo modelo novo (ou refeito) só sobe na main **depois de comparado de perto com os vizinhos dele na cena**, mesmo quando entra no meio de uma rodada de mecânica.
 
 1. Antes de modelar, olhar como os vizinhos são feitos (textura, espessura das peças, fiadas de pedra, telhas, escala) e usar os mesmos materiais. Os do `poco.glb` (pedra, madeira, telha, reboco) dá pra pegar em código, sem textura nova: ver `godot/marco.gd`.
-2. Prédio desenhado pelo GPTÉCO chega em GLB e entra pelo `ferramentas/construcoes/trazer.py`, sem redesenhar.
+2. Prédio desenhado pelo GPTÉCO chega em GLB e entra sem redesenhar, pelo `ferramentas/construcoes/florestal.py` (visual florestal, o de agora) ou pelo `trazer.py` (o de antes).
 3. Fotografar dentro da ilha com um vizinho no quadro: de perto, na distância normal de jogo, por trás e de lado, e de noite. Na nuvem dá com `xvfb-run` e `--rendering-driver opengl3`.
 4. Olhar as imagens. Peça lisa sem textura, faceta aparente, símbolo que some, tamanho ou cor fora do conjunto: refazer antes de mostrar ao Jean. Nada de subir o primeiro jeito que funcionou.
 
@@ -43,6 +43,7 @@ Aprovada pelo Jean em 23 dez, vale pra Claude e GPT. Todo modelo novo (ou refeit
 
 **Cada rodada troca o texto desta seção; nunca acrescenta parágrafo.** Aqui fica só o estado de agora, em até umas 15 linhas. Regra de sistema vai pro [guia por sistema](guia-sistemas.md), e o que foi feito, números e revisão vão pro [histórico](historico.md).
 
+- **Visual florestal (Jean, 30 dez):** o jogo inteiro muda de visual, uma construção por vez. Na main as três casas e o templo; o resto fica como está até o modelo novo de cada um chegar ([o que falta](planejamento.md#visual-florestal)). Falta o Jean jogar MOD-08 a 11 e medir o FPS. Dois consertos no `popular.glb` e no `confortavel.glb` estão com o GPTÉCO.
 - **Main:** a vaga de entrega do Tutu volta no save (TUT-27); o terceiro santuário ou totem assume a vaga, a creche só dá desconto com caminho e demolir durante a conta da borda descarta a expansão. Tutu termina a brincadeira ensinável sem chamados, dorme na grama com chuva distante e tem hora de prioridade sorteada por partida para comer gente.
 - **Revisão:** até cad8d3c pelo GPT; dali em diante Claude revisou os três ajustes do Tutu, a reserva de pedra e os três bugs ([histórico](historico.md#revisão-do-claude-de-30-dez)). Falta o GPT ver só o conserto do Tutu travado. Caso da porta no backlog.
 - **Também na main (29 dez):** menu Construir em seis abas ([histórico](historico.md#construir-em-seis-abas-29-dez)); Construtor avançado em qualquer prédio ([histórico](historico.md#construtor-avançado-em-qualquer-prédio-29-dez)), falta o Jean jogar TUT-25 e TUT-55; Livro da Criação em abas, marco das 3 cargas e 17 pedras na partida nova ([histórico](historico.md#livro-em-abas-marco-das-cargas-e-17-pedras-29-dez)); falta o Jean jogar ESS-26 e ESS-28 a 30.
@@ -89,7 +90,7 @@ Revisão separada do Claude (subagente) só em mudança de save ou física. Prio
 - **Comunicação entre Claude e GPT (Jean, 23 dez):** resumo técnico compacto, com arquivos, commits e pseudocódigo quando ajudar, sem explicação longa nem repetida. Pro Jean vão à parte só resultados, problemas importantes e o que ele precisa decidir.
 - Nada de chaves, senhas ou dados pessoais no repositório.
 - Manter o crédito do modelo dos aldeões (Quaternius, CC0) na tela de início.
-- Manter o renderizador em Compatibility até reavaliar o Forward+ depois da Alpha ([decisão](planejamento.md#renderização)). Renovação visual geral só quando o Jean tiver acesso ao Higgsfield ([referências](referencias.md)).
+- Manter o renderizador em Compatibility até reavaliar o Forward+ depois da Alpha ([decisão](planejamento.md#renderização)). A renovação visual é a [florestal](planejamento.md#visual-florestal), do GPTÉCO.
 
 ### Onde rodar cada trabalho (custo)
 

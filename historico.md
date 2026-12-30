@@ -2,6 +2,14 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Visual florestal: as três casas e o templo (30 dez)
+
+O Jean viu a vila de teste dentro do jogo (21 casas, templo e praça, lado a lado com a de antes) e escolheu: "Gostei vamos trocar". Modelos do GPTÉCO, ramo `arte/florestal-teste` `13e4d38`, sem redesenho. O resto segue antigo até o modelo de cada um chegar ([lista](planejamento.md#visual-florestal)).
+
+- **Peso**, na mesma cena da nuvem, antes → depois: vista normal 800 mil → 759 mil triângulos e 629 → 590 desenhos; de perto 851 → 812 mil e 536 → 513; do alto 695 → 645 mil e 597 → 543. Os quatro prédios somam 4 materiais (eram 15). Falta a placa de vídeo.
+- **Consertos da integração:** cor do vértice linear passada pra sRGB; caixa sólida da casa cortada no lote, porque o beiral punha a porta da confortável dentro dela; os vidros do templo acesos a noite toda.
+- **Com o GPTÉCO:** no `Longe` da popular o vidro está 1,1 cm à frente do nó `Vidro`; na confortável a faixa do alto da parede atravessa a folha nos cantos.
+
 ## Revisão do Claude de 30 dez
 
 `8935486`, `b6e85d6`, `b7e650b`, `30ad20d`, `61d04f1`, `35ee56c` e `b190cad` aprovados e juntos na main. Cada teste novo falha sem o conserto dele. A mais, 80 saves com o Tutu carregado (dois depósitos, armazém em reforma, celeiro, destino demolido): vagas e material iguais ao reabrir, e a entrega fecha a conta.

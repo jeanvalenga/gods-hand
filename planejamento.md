@@ -42,7 +42,7 @@ Ordem definida pelo Jean em 18 dez e revista no mesmo dia, depois de ele analisa
    - Manter repouso com dedos independentes, pulso inclinado e preparação da pegada. Para pedras, estimar o peso pelo volume da caixa local multiplicado pelo fator de escala de volume. Limite experimental de 12 m³ de caixa. Acima disso, avisar e impedir a pegada. A coleta dos aldeões continua igual.
    - Conferir as pegadas do terreno e da bola de fogo e a flexão dos membros do Tutu no jogo.
 4. **Retomar a Alpha 0.1** pelo [backlog](backlog.md), a partir da checklist e da 2.2.
-5. **Renovação visual geral com o Higgsfield,** no futuro, quando o Jean tiver acesso. Ver a [revisão de arte das construções](#revisão-de-arte-das-construções-com-o-higgsfield).
+5. **Visual florestal no jogo inteiro,** uma construção por vez. Ver [Visual florestal](#visual-florestal).
 
 ### Renderização
 
@@ -53,6 +53,23 @@ Decisões de 18 dez, a partir da [comparação](historico.md#18-dez--comparaçã
 - **Luz ambiente.** Experimentar um pequeno aumento.
 - **Problema do Vulkan, para investigar depois.** No Forward+ com Vulkan (Radeon 610M, driver AMD 25.10), casas, templo, poço, depósito, Tutu e pedras saem na cor do céu. A causa está ligada à conversão sRGB das cores de vértice da malha junto com o material (`vertex_color_is_srgb`). No D3D12 e no renderizador Mobile tudo aparece certo. Falta conferir o Vulkan numa GTX 1650.
 - **Qualidade gráfica.** Considerar no futuro as opções Baixo, Médio, Alto e Ultra. A simulação dos aldeões não muda com a qualidade.
+
+### Visual florestal
+
+Decidido pelo Jean em 30 dez, depois de ver a vila de teste dentro do jogo ("Gostei vamos trocar"). Vale pro jogo inteiro e fica no lugar do mediterrâneo e da renovação com o Higgsfield.
+
+- **Como:** uma construção por vez. O GPTÉCO faz o modelo e o Claude põe no jogo. O visual antigo de cada uma fica até o modelo novo dela chegar.
+- **Regras do modelo:** mesmo lote e porta no centro do +Z; beiral pode passar do lote só acima de 1,30 m, e a colisão para no lote; nós `Predio`, `Longe` e `Vidro`; Aurora e Eclipse na mesma malha, só com troca de cor.
+- [x] Casa inicial, popular, confortável e templo (30 dez).
+- [ ] Consertos do GPTÉCO: vidro da popular na malha de longe e faixa do alto da parede da confortável.
+- [ ] Armazém e Armazém nível 2.
+- [ ] Celeiro, poço e mural.
+- [ ] Casa de Ofícios e creche.
+- [ ] Pedreira, Pedreira nível 2 e Recanto do Tutu.
+- [ ] Santuário e totem.
+- [ ] Praça, caminhos, vegetação, roupas e o Tutu novo.
+- [ ] Construções acompanharem o alinhamento aos poucos, como a Árvore dos Desejos. As cores já estão nos modelos (`construcoes_modelo.virar`); falta o aval do Jean pra ligar.
+- [ ] Com o FPS medido na placa do Jean, tirar os quatro modelos antigos e o `--visual-antigo`.
 
 ### Direção visual
 
@@ -425,9 +442,9 @@ Aprovada pelo Jean com o GPTÉCO, que desenhou o prédio. Só ajuda, não castig
 - **Fora:** criança crescendo mais rápido, mãe rendendo menos sem creche, "famílias beneficiadas" na dica, dez gestos diferentes (são quatro: palmas, dançar, pular e apontar).
 - Números no [histórico](historico.md#creche-28-dez).
 
-#### Revisão de arte das construções, com o Higgsfield
+#### Revisão de arte das construções
 
-Anotado em 28 dez, pra quando o Higgsfield vier. **O redesenho ainda não foi aprovado, e nada muda agora.**
+Anotado em 28 dez. **Trocada em 30 dez pelo [visual florestal](#visual-florestal);** as ideias abaixo ficam como registro.
 
 - **Por quê:** o Jean achou a creche "meio deslocada" no mundo de fantasia, e GPTÉCO e Claude concordaram. A casa combina com as vizinhas; o pátio, com cores vivas e lisas, parece uma escolinha de hoje.
 - **Ordem:** primeiro um guia de estilo com umas 5 referências. Depois, a revisão de todas as construções juntas, inclusive as já aprovadas, com a creche na frente da fila.

@@ -1,4 +1,4 @@
-"""Teste do visual florestal: traz os GLB do GPTÉCO (ramo arte/florestal-teste) pro jogo, sem mudar o desenho.
+"""Traz pro jogo os GLB do visual florestal do GPTÉCO (ramos arte/florestal-*), sem mudar o desenho.
 
     python3 ferramentas/construcoes/florestal.py PASTA_DA_ARTE      (referencias/florestal-teste)
 

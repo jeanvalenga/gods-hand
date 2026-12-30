@@ -8,10 +8,11 @@ const PASTA := "res://modelos/construcoes/%s.glb"
 const CINZEL := "res://modelos/cinzel.glb"
 const SUPERFICIES := ["liso", "telha", "reboco", "madeira", "pedra"]
 const VENTO := preload("res://vento.gdshader")
-# Teste do visual florestal do GPTÉCO (30 dez, só neste ramo): a cabana, as duas casas melhoradas e o templo. Abrir o jogo com
-# `-- --visual-antigo` mostra os de sempre, pra comparar.
+# Visual florestal (Jean, 30 dez): o jogo inteiro muda, uma construção por vez, conforme o modelo do GPTÉCO chega. O nome entra em
+# FLORESTAIS e o GLB vem por ferramentas/construcoes/florestal.py. `-- --visual-antigo` mostra os de antes, só pra comparar o FPS.
 const PASTA_FLORESTAL := "res://modelos/florestal/%s.glb"
 const FLORESTAIS := ["casa", "popular", "confortavel", "templo"]
+const PALETAS := ["res://modelos/florestal/paleta.png", "res://modelos/florestal/paleta_brilho.png"]
 const FLORESTAL := preload("res://florestal.gdshader")
 const Escala = preload("res://escala.gd")
 # Os dois caminhos da casa e o modelo de cada um ("" = a casa inicial).
@@ -40,11 +41,13 @@ static func virar(lado: float) -> void:
 
 # Uma coluna da paleta, pro material parado da obra (canteiro.gd).
 static func coluna(qual: int) -> Texture2D:
-	var foto: Image = load("res://modelos/florestal/paleta.png").get_image()
+	var foto: Image = load(PALETAS[0]).get_image()
 	return ImageTexture.create_from_image(foto.get_region(Rect2i(qual, 0, 1, foto.get_height())))
 
 # Modelo que chegou no pull e ainda não foi importado: a partida importa e reabre (partida.gd), senão a construção ficaria sem desenho.
 static func falta() -> bool:
+	if florestal and (FLORESTAIS.any(func(nome): return load(PASTA_FLORESTAL % nome) == null) or PALETAS.any(func(foto): return load(foto) == null)):
+		return true
 	return (MELHORADOS + ["casa_de_oficios", "pedreira", "creche"]).any(func(nome): return load(PASTA % nome) == null) or load(CINZEL) == null
 
 static func malhas(nome: String) -> Dictionary:
@@ -122,8 +125,8 @@ static func tinta(qual: String) -> Material:
 		folha.shader = FLORESTAL
 		folha.set_shader_parameter("especular", tintas.liso.metallic_specular)
 		folha.set_shader_parameter("aspereza", tintas.liso.roughness)
-		folha.set_shader_parameter("paleta", preload("res://modelos/florestal/paleta.png"))
-		folha.set_shader_parameter("brilho", preload("res://modelos/florestal/paleta_brilho.png"))
+		folha.set_shader_parameter("paleta", load(PALETAS[0]))
+		folha.set_shader_parameter("brilho", load(PALETAS[1]))
 		var parado: StandardMaterial3D = tintas.liso.duplicate()
 		parado.albedo_texture = coluna(1)
 		folha.set_meta("parado", parado)

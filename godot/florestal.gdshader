@@ -1,5 +1,5 @@
 shader_type spatial;
-// Teste do visual florestal: o liso do poço com o vento (vento.gdshader) e a paleta do GPTÉCO. UV.x é o vento em metros e
+// Visual florestal: o liso do poço com o vento (vento.gdshader) e a paleta do GPTÉCO. UV.x é o vento em metros e
 // UV.y a linha da paleta. As três colunas são Eclipse, Equilíbrio e Aurora; `lado` vai de -1 a 1 e passa de uma pra outra.
 uniform float aspereza : hint_range(0.0, 1.0) = 0.76;
 uniform float especular : hint_range(0.0, 1.0) = 0.08;

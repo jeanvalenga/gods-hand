@@ -936,6 +936,10 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | MOD-05 | Casa que vira popular ou confortável (com a rodada delas) → mesma porta, janelas certas de noite, floreira e cortina balançando | Auto OK 28/12 (modelos_test); imagens da nuvem OK | Jogar quando entrar |
 | MOD-06 | Afastar e aproximar a câmera com casas novas → a troca pra malha de longe não se nota | Visto em imagens da nuvem 28/12 | Ver em movimento |
 | MOD-07 | Pedreira → quatro pedreiros de frente pro corte, ninguém atravessa pedra, bloco pronto sobe na grua uma vez | Auto OK 28/12 (modelos_test); imagens da nuvem OK | Conferir na tela |
+| MOD-08 | Partida nova, erguer casa, melhorar pra popular e pra confortável e erguer o templo → todos no visual florestal, porta virada pra rua, obra subindo do chão, miniatura certa no menu | Não conferido | Auto OK 30/12 (modelos_test); imagens da nuvem OK |
+| MOD-09 | De noite → janela acesa nas casas com gente e no templo a noite toda; casa sem lenha fica no escuro | Não conferido | De longe a popular pode ficar sem a luz até o conserto do GPTÉCO |
+| MOD-10 | Morador entra e sai das casas de telhado largo, e pedra jogada em cima escorrega pra fora → ninguém trava na porta | Não conferido | Auto OK 30/12 (modelos_test) |
+| MOD-11 | Mesma vila com e sem `-- --visual-antigo` → o FPS não cai no florestal | Não conferido | Na nuvem: 5% menos triângulos e 6% menos desenhos; falta a placa de vídeo |
 
 ## Alinhamento (4B.1, 23/12)
 

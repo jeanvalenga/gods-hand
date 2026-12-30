@@ -312,7 +312,7 @@ func testar_estagios() -> void:
 	var original := true
 	for parte in partes:
 		for i in parte.mesh.get_surface_count():
-			original = original and parte.get_surface_override_material(i) == null and parte.get_active_material(i) is StandardMaterial3D
+			original = original and parte.get_surface_override_material(i) == null and parte.get_active_material(i) == parte.mesh.surface_get_material(i)
 	conferir(not is_instance_valid(area) and original and o.modelo.scale.is_equal_approx(Vector3.ONE * ficha.escala) and o.modelo in c.prontos,"Concluir tira laje, andaime e material de corte")
 	o = iniciar(v,"Armazém")
 	area = o.canteiro
