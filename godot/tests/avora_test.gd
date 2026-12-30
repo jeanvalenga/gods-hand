@@ -112,6 +112,8 @@ func testar() -> void:
 			var no_ar: Vector3 = objeto.position
 			botao(vila, fim, MOUSE_BUTTON_LEFT, false)
 			suspenso = suspenso and objeto in vila.voos and objeto.position == no_ar
+			# Árvore que cai do lado do Tutu ele come: aqui ele fica longe.
+			vila.tutu.por_em(vila.rotinas.plano(objeto.position) + Vector2(0, 40), 0.0)
 			await assentar(vila, objeto)
 			if tipo not in ["pedra","aldeao"]:
 				suspenso = suspenso and tombada(objeto)
