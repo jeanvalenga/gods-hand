@@ -1,21 +1,25 @@
 # Ávora · Tutu Florestal
 
-Estudo de personagem para a direção 02 Florestal. A casa confortável serve de referência de escala.
+O **Guardião da Floresta** é o desenho oficial do Tutu. O nome e as mecânicas continuam iguais.
 
-## 01 · Três propostas
+## Referências oficiais
 
-Da esquerda para a direita, Guardião da Floresta, urso e panda-vermelho.
+| Versão | Arte a seguir |
+|---|---|
+| Neutro | [Prancha 01, à esquerda](01-Guardiao-Urso-Panda.png). A casa confortável indica a escala. |
+| Aurora | [Retrato 04](04-Aurora.png). Sobrancelhas relaxadas e olhar manso. Esta é a referência de expressão que substitui a da prancha 02. |
+| Eclipse | [Prancha 02, ao centro](02-Aurora-Eclipse-Forca.png). Manter a folha carmesim, os espinhos e o sorriso. |
+| Força máxima | [Prancha 03, à direita](03-Forca-maxima.png). À esquerda está o corpo comum para comparação. |
 
-![As três propostas ao lado da casa](01-Guardiao-Urso-Panda.png)
+![Aurora com sobrancelhas relaxadas e olhar manso](04-Aurora.png)
 
-## 02 · O Guardião
+## Próxima etapa com o Higgsfield
 
-Da esquerda para a direita, Aurora, Eclipse e um primeiro estudo de força. O galho floresce na Aurora e ganha espinhos no Eclipse.
+Preparar seis vistas em pose T, com câmera ortográfica, mesma escala e pés na mesma linha de chão.
 
-![Variações do Guardião](02-Aurora-Eclipse-Forca.png)
+- Corpo comum em vista de frente, de lado e de costas.
+- Força máxima em vista de frente, de lado e de costas.
 
-## 03 · Força máxima
+Traçar guias horizontais pelos centros das articulações dos ombros, quadris e joelhos. Sobrepor as vistas correspondentes para conferir que as três alturas coincidem nos dois corpos. A musculatura cresce em volume e preserva esses pontos para reaproveitar os movimentos.
 
-Comparação entre o corpo comum e o extremo de musculatura, com as cores neutras.
-
-![Guardião comum e musculoso](03-Forca-maxima.png)
+As vistas em pose T e o GLB ficam para essa etapa.
