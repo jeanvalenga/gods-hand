@@ -316,7 +316,6 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 - [ ] 🟡 **Reserva de pedra no save** (visto em 30 dez, já na 8251b5f): no `equilibrio_test` com a semente 93, um depósito salvo com 5 de pedra reservados reabre com 0 (`["pedra", 29, 0, 5]` → `["pedra", 29, 0, 0]`). O total não muda.
 - [ ] 🟡 **Tutu e save** (revisão da rodada 1, 29 dez): reabrir o jogo pula o descanso de 110 s depois da entrega (`tutu.sem_buscar`, já era assim), e salvar no meio de uma brincadeira perde só aquela brincadeira. A lista `tutu` do save não é conferida campo a campo; só arquivo feito à mão chega torto.
 - [ ] 🟡 **Lição repetida com o mesmo cocô** (revisão do save, 29 dez): carinho no meio do ato, depois Chamar Tutu ou reabrir o save, e o mesmo cocô rende outra lição. Sem ganho de jogo.
-- [ ] 🟡 **Terceiro santuário ou totem não assume a vaga** (GPTÉCO, revisão da 181237a, `construcao.gd:3105`): com três de pé, demolir um dos dois que contam não promove o terceiro; reconstruir recupera. Não acumula. Falta também um teste automático de demolir e refazer depois de recarregar o save.
 
 - [ ] Lenha e bandeira (revisão de ec84e85). A prioridade é recalculada na distribuição a cada 0,25 s. Trocar a bandeira imediatamente antes do entardecer pode proteger o saldo anterior por uma noite. A reserva dos fretes já assumidos continua protegida. Caso de fronteira identificado na leitura, sem reprodução em partida.
 

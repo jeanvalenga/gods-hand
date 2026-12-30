@@ -950,7 +950,7 @@ Valores em `godot/deus.gd` (`ATOS` e `viver`). Meta de quem joga firme de um lad
 | ALI-07 | Jogar uma ilha inteira cuidando bem (casas confortáveis, dois santuários, sem assustar) e outra assustando → uns +33% e −38% depois de 60 min de jogo; céu e medalhão acompanham aos poucos | Não conferido | Simulado 29/12 dentro do jogo: +34% e −38% |
 | ALI-13 | Vila feliz (acima de 65 no mural) e sem medo → a barra sobe sozinha, devagar; vila com medo → desce sozinha; vila só bem cuidada, em casa inicial → quase parada | Não conferido | Regra: Auto OK 29/12 (alinhamento_test). Sentir se dá pra entender por que ela anda |
 | ALI-16 | Mouse parado na barra de alinhamento → "A vila vive feliz", "A vila vive com medo" ou "A vila não puxa pra nenhum lado", conforme o que puxa mais; clicar ali continua valendo no mundo | Auto OK 29/12 (alinhamento_test, texto) | Ver a dica aparecer |
-| ALI-14 | Erguer cinco santuários e depois cinco totens → só os dois primeiros de cada mexem na barra; demolir o terceiro não muda nada | Auto OK 29/12 (alinhamento_test) | |
+| ALI-14 | Com três santuários ou totens prontos, salvar e abrir. Demolir um dos dois que contam → o terceiro assume sem mudar a barra. Reconstruir não dá outra ajuda | Auto OK (alinhamento_test) | Não conferido no PC |
 | ALI-15 | Fechar e abrir com a barra andando → continua do mesmo lugar | Auto OK 29/12 (alinhamento_test) | |
 | ALI-08 | Jogar vários adultos no mar seguidos → o primeiro tira uns 0,8%, cada um tira menos, e depois de uns 3% não muda mais. Nenhum texto fala disso | Auto OK 25/12 (alinhamento_test) | |
 | ALI-09 | Esperar um dia do jogo sem jogar ninguém no mar e jogar de novo → volta a tirar 0,8% | Auto OK 25/12 (alinhamento_test) | |

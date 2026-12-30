@@ -313,10 +313,22 @@ func predios() -> void:
 		conferir(is_equal_approx(v.deus.ajuda, 0.6 if caso[0] == "Santuário" else 0.0), "%s: ajuda %.1f" % [caso[0], v.deus.ajuda])
 		v.construcao.demolicao.demolir({predio = feitos[4].modelo, obra = feitos[4]})
 		conferir(v.deus.alinhamento == 2 * caso[1], "Demolir um que não contou não muda nada")
+		j.salvar()
+		j.free()
+		j = await abrir(caminho)
+		j.comecar()
+		v = j.vila
+		v.set_physics_process(false)
+		v.rotinas.preparar_mapa()
+		v.animo.ligado = false
+		feitos = v.construcao.historico.filter(func(o): return o.tipo == caso[0])
+		var ajuda: float = v.deus.ajuda
 		for i in 4:
 			v.construcao.demolicao.demolir({predio = feitos[0].modelo, obra = feitos[0]})
 			v.deus.repetidos.clear()
+			conferir(v.deus.alinhamento == 2 * caso[1] and feitos[2].get("alinhou", 0) == caso[1], "Depois de abrir, o terceiro assume a vaga de " + caso[0])
 			feitos[0] = erguer(v, caso[0])
+			conferir(feitos[0].get("alinhou", 0) == 0 and v.deus.ajuda == ajuda, "Refazer não paga outra ajuda")
 		conferir(v.deus.alinhamento == 2 * caso[1], "Demolir e refazer quatro vezes não rende")
 	v.animo.ligado = true
 	# O que a vila já viveu vai no save.
