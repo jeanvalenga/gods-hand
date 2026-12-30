@@ -82,10 +82,11 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 - [Regras](planejamento.md#área-de-influência-da-mão-29-dez). **A conta** é de `influencia.gd`, uma por cidade: `cidade.area()` dá a área em dia, com `tem(p)`, `perto(p)` e `distancia(lista, p)`, a mesma pra regra e pro desenho. Sai de `prontos` e `praca`, então não vai no save: **quem mexer em `cidade.prontos` ou na praça chama `cidade.influencia.mudou()`**.
 - **A mão** é de `alcance.gd` (`v.alcance`). Ação nova do jogador no mundo pergunta `tem(p)` ou `tem_o(n)`; se for recusada, `sinal()` (som e recado de 1,8 s). O que a mão cheia faz usa `prender(chao)` ou `da_mao(chao)`, nunca `terreno()` cru; só o gesto do arremesso (`amostrar`) usa o mouse de verdade, senão não dava pra jogar pra fora.
 - **Quem anda sozinho não pergunta nada** (aldeões, Tutu, milagres do Tutu), nem câmera, martelo e painéis.
+- **Campo** (Jean, 30 dez): basta um pedaço do lote girado dentro (`influencia.toca`, com `tem_lote` pro molde e `tem_campo` pro campo de pé); `tem_o` já responde assim pra campo. Com trigo na mão, ela anda também por cima dele. Continua sem empurrar a borda.
 - **Prédio novo** entra com 14 m (praça 32, santuário e totem 20, templo 24); outro raio em `RAIOS`, de graça ou barato demais em `NAO_CONTAM`.
 - **O desenho** (`influencia.gdshaderinc`, incluído em `chao` e `grama`) lê a distância até a borda de imagens de 128 × 128, refeitas só no pedaço em volta do que entrou ou saiu, no máximo 0,9 ms por quadro (`adiantar`). **A borda nunca apaga** depois que a cidade nasce: longe da mão é só o fio (`area_fio`, `DE_DIA` e `DE_NOITE` pelo `ceu.escuro`), e o chão a mais de 9 m dela sai do shader sem fazer conta. `por()` só manda pro material o que mudou.
 - **Prédio na mão, em lugar que vale:** a área que ele traria aparece com a mesma luz, mais transparente (`medir_ganho`). O círculo do molde vai direto pro shader (`area_novo`); as construções soltas que ele religaria (`influencia.ganho`) usam a imagem `area_sem`, a mesma da prévia do martelo, refeita só quando muda a lista delas. É só desenho: a regra continua valendo só pra prédio pronto.
-- **Suíte que constrói ou pega longe da praça** liga `alcance.gd.livre`; o jogo nunca liga. Suíte `alcance_test` (aceita nomes de casos); ARE-01 a ARE-17 na [bateria](testes/bateria-jogando.md).
+- **Suíte que constrói ou pega longe da praça** liga `alcance.gd.livre`; o jogo nunca liga. Suíte `alcance_test` (aceita nomes de casos); ARE-01 a ARE-18 na [bateria](testes/bateria-jogando.md).
 
 ### Cursor
 

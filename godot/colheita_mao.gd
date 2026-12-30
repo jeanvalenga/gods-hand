@@ -67,7 +67,7 @@ func colher(dt: float, chao: Variant) -> void:
 		return
 	chao = v.alcance.da_mao(chao)
 	var c := maduro(chao)
-	if c == null or not v.alcance.tem(v.rotinas.plano(chao)):
+	if c == null or not v.alcance.tem_campo(c):
 		return
 	var beira: float = v.campos.beira(c)
 	var colhido: int = v.campos.ceifar_com_a_mao(c, dt, Campos.SAFRA_NA_MAO - na_mao())

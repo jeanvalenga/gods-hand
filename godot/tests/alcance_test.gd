@@ -28,7 +28,7 @@ func testar() -> void:
 	Opcoes.valores = {}
 	Avora.plantar_em = preload("res://praca.gd").REGIAO.centro
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["tamanhos", "ligacao", "pegar", "borda", "encolhe", "obras", "copia", "milagres", "livres", "trigo", "save", "desenho", "ganho"]:
+	for caso in ["tamanhos", "ligacao", "pegar", "borda", "encolhe", "obras", "copia", "milagres", "livres", "trigo", "plantar", "save", "desenho", "ganho"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await abrir()
 			await call(caso)
@@ -250,8 +250,8 @@ func obras() -> void:
 	conferir(not c.local_livre and c.motivo_predio == tr("ALCANCE_OBRA"), "Com o centro fora, vermelha e com o motivo")
 	c.cancelar()
 	c.selecionar("Campo")
-	c.atualizar(chao(meio + Vector2.from_angle(rumo) * 37.0))
-	conferir(not c.local_livre and c.motivo_predio == tr("ALCANCE_OBRA"), "Campo também")
+	c.atualizar(chao(meio + Vector2.from_angle(rumo) * 42.0))
+	conferir(not c.local_livre and c.motivo_predio == tr("ALCANCE_OBRA"), "Campo todo fora também")
 	c.cancelar()
 	c.selecionar("Estrada")
 	c.inicio = c.encaixe(v.cidade.praca.lugar(0.0, 9.0))
@@ -383,26 +383,101 @@ func livres() -> void:
 	conferir(v.rotinas.reservas.has(n) and v.lenha.rendimento(n) > 0 and m != null, "Fonte de fora segue valendo pros aldeões")
 
 func trigo() -> void:
-	var campo := por("Campo", 29.0, 0.5)
+	# Quase todo pra fora: só a beira de dentro encosta na área.
+	var rumo := 0.5
+	var lado := Vector2.from_angle(rumo)
+	var campo := Pronta.por(v, "Campo", meio + lado * 36.0, -rumo)
 	var f = v.campos.de(campo)
 	f.estagio = v.campos.DOURADO
-	var fora := meio + Vector2.from_angle(0.5) * 32.9
-	var dentro := meio + Vector2.from_angle(0.5) * 27.0
-	arvore_em(meio + Vector2.from_angle(0.5) * 57.0)
-	olhar(meio + Vector2.from_angle(0.5) * 29.0, 30.0)
+	var fora := meio + lado * 38.5
+	arvore_em(meio + lado * 57.0)
+	olhar(meio + lado * 36.0, 30.0)
 	for m in v.rotinas.moradores:
 		m.corpo.position = v.centro_da_praca()
+	conferir(not v.cidade.area().tem(f.centro) and v.alcance.tem_campo(f) and v.alcance.tem_o(campo), "Campo com só a beira dentro vale inteiro")
 	botao(tela(fora), true)
 	passar(0.6)
-	conferir(not v.colheita.ativa and v.alcance.recado() != "", "Trigo do lado de fora não se colhe")
+	conferir(v.colheita.ativa and v.alcance.recado() == "", "A parte de fora se colhe")
+	passar(2.0)
+	conferir(v.colheita.na_mao() > 0 and v.rotinas.plano(v.mao.ponto).distance_to(fora) < 1.5, "E vem pra mão, que fica em cima do trigo")
 	botao(tela(fora), false)
-	passar(2.0)
-	botao(tela(dentro), true)
+	mexer(tela(meio + lado * 50.0))
+	passar(0.8)
+	var onde: Vector2 = v.rotinas.plano(v.mao.ponto)
+	conferir(f.distancia(onde) < 0.3 and onde.distance_to(meio) > 36.0, "Com trigo a mão para na beira do campo (%.1f m)" % onde.distance_to(meio))
+	v.cancelar()
+	v.segurado = null
+	v.na_mao = false
+	v.colheita.parar()
+	# Inteiro lá fora (a cidade encolheu): travado como antes.
+	var longe := Pronta.por(v, "Campo", meio + Vector2(0, -52), 0.3)
+	var g = v.campos.de(longe)
+	g.estagio = v.campos.DOURADO
+	var ali: Vector2 = g.centro
+	olhar(ali, 30.0)
+	botao(tela(ali), true)
 	passar(0.6)
-	conferir(v.colheita.ativa, "Do lado de dentro, sim")
-	passar(2.0)
-	conferir(v.colheita.na_mao() > 0, "E vem pra mão")
-	botao(tela(dentro), false)
+	conferir(not v.colheita.ativa and v.segurado == null and v.alcance.recado() != "", "Campo inteiro fora não se colhe")
+	botao(tela(ali), false)
+
+func plantar() -> void:
+	var area: RefCounted = v.cidade.area()
+	var hm: float = c.fichas["Campo"].raio_mundo()
+	var meia := Vector2.ONE * hm
+	conferir(area.toca(meio + Vector2(32.0 + hm - 0.2, 0), 0.0, meia), "Um tiquinho dentro vale")
+	conferir(not area.toca(meio + Vector2(32.0 + hm + 0.01, 0), 0.0, meia), "Encostado por fora, não")
+	var quina := hm * sqrt(2.0)
+	conferir(area.toca(meio + Vector2(32.0 + quina - 0.2, 0), PI / 4, meia) and not area.toca(meio + Vector2(32.0 + quina - 0.2, 0), 0.0, meia), "Girado, vale a quina dele")
+	conferir(not area.toca(meio + Vector2.ONE.normalized() * (32.0 + hm + 0.4), PI / 4, meia), "E a caixa de fora dele não engana")
+	# No canto cheio entre dois círculos vale a mesma luz do chão: a conta bate com a de olhar ponto por ponto.
+	var duas := Influencia.new()
+	duas.circulos.assign([Vector3(0, 0, 14), Vector3(20, 0, 14)])
+	var erros := 0
+	for i in 400:
+		var p := Vector2(randf_range(-30, 50), randf_range(-30, 30))
+		var giro := randf() * TAU
+		var perto := INF
+		for x in 21:
+			for z in 21:
+				perto = minf(perto, Influencia.distancia(duas.circulos, p + (Vector2(x, z) / 10.0 - Vector2.ONE).rotated(-giro) * hm))
+		if absf(perto) > 0.4 and duas.toca(p, giro, meia) != (perto < 0.0):
+			erros += 1
+	conferir(erros == 0, "Bate com a borda desenhada em 400 lugares (%d erros)" % erros)
+	# De verdade, com o molde: verde com um pedaço dentro, vermelho todo fora.
+	var rumo := -1.0
+	for r in v.rotinas.reservas.keys():
+		if v.rotinas.plano(r.position).distance_to(meio) > 14.0:
+			v.remover_arvore(r)
+	for k in 60:
+		if [32.0, 36.0, 40.0, 46.0].all(func(d): return serve("Campo", d, TAU * k / 60)):
+			rumo = TAU * k / 60
+			break
+	conferir(rumo >= 0.0, "Achou um rumo bom pro campo")
+	var lado := Vector2.from_angle(rumo)
+	c.selecionar("Campo")
+	c.angulo = -rumo
+	c.atualizar(chao(meio + lado * (32.0 + hm - 0.6)))
+	conferir(c.local_livre, "Molde com a beira dentro: verde (%s)" % c.motivo_predio)
+	c.atualizar(chao(meio + lado * (32.0 + hm + 0.8)))
+	conferir(not c.local_livre and c.motivo_predio == tr("ALCANCE_OBRA"), "Todo fora: vermelho com o motivo")
+	c.atualizar(chao(meio + lado * (32.0 + hm - 0.6)))
+	c.confirmar()
+	conferir(c.obras.any(func(o): return o.tipo == "Campo"), "E dá pra plantar ali")
+	v.cancelar()
+	var obra: Dictionary = c.obras.filter(func(o): return o.tipo == "Campo")[0]
+	conferir(v.alcance.tem_o(obra.modelo), "Em obra já dá pra copiar")
+	# O seguinte, colado nele pra fora, não pega carona: campo não empurra a borda.
+	c.selecionar("Campo")
+	c.angulo = -rumo
+	c.atualizar(chao(v.rotinas.plano(obra.modelo.position) + lado * (2.0 * hm + 0.2)))
+	conferir(not c.local_livre, "O próximo da fila, todo fora, não vale")
+	c.atualizar(chao(v.rotinas.plano(obra.modelo.position) + lado.orthogonal() * (2.0 * hm + 0.2)))
+	conferir(c.local_livre == area.toca(v.rotinas.plano(c.molde.position), c.molde.rotation.y, meia), "O do lado segue a mesma conta (%s)" % c.local_livre)
+	v.cancelar()
+	var t := Time.get_ticks_usec()
+	for i in 200:
+		area.toca(meio + Vector2(32.0 + hm + 1.0, 0), 0.3, meia)
+	print("Custo da pergunta do lote: %.3f ms" % ((Time.get_ticks_usec() - t) / 2e5))
 
 func save() -> void:
 	por("Casa", 27.0)

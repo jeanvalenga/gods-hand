@@ -20,24 +20,39 @@ func tem(p: Vector2, folga := 0.0) -> bool:
 	return not vale() or v.cidade.area().tem(p, folga)
 
 func tem_o(n: Node3D) -> bool:
-	return is_instance_valid(n) and tem(Vector2(n.position.x, n.position.z))
+	if not is_instance_valid(n):
+		return false
+	return tem(Vector2(n.position.x, n.position.z)) or tem_campo(v.campos.em_obra.get(n, v.campos.de(n)))
+
+# O campo vale inteiro com só um pedaço dentro da área (Jean, 30 dez): dá pra plantar, copiar e colher até a parte de fora.
+func tem_lote(centro: Vector2, giro: float, meia: Vector2) -> bool:
+	return not vale() or v.cidade.area().toca(centro, giro, meia)
+
+func tem_campo(c: Variant) -> bool:
+	return c != null and tem_lote(c.centro, c.giro, c.meia)
 
 # --- A mão cheia para na borda ------------------------------------------------------------------------
 
 var _preso := []
-# O ponto do chão onde a mão cheia fica: o do mouse ou, fora da área, a borda mais perto dele.
+# O ponto do chão onde a mão cheia fica: o do mouse ou, fora da área, a borda mais perto dele. Com trigo, ela também anda por
+# cima do campo que passa da borda.
 func prender(chao: Variant) -> Variant:
 	if chao == null or not vale():
 		return chao
 	var area: RefCounted = v.cidade.area()
-	if _preso.size() == 3 and _preso[0] == chao and _preso[1] == area.versao:
+	var trigo: bool = v.colheita.tem_trigo()
+	if _preso.size() == 4 and _preso[0] == chao and _preso[1] == area.versao and _preso[3] == trigo:
 		return _preso[2]
 	var p := Vector2(chao.x, chao.z)
 	var fica = chao
 	if not area.tem(p):
 		var q: Vector2 = area.perto(p)
+		if trigo:
+			for c in v.campos.lista:
+				if c.distancia(p) < p.distance_to(q) and tem_campo(c):
+					q = c.centro + c.local(p).clamp(-c.meia, c.meia).rotated(-c.giro)
 		fica = Vector3(q.x, v.relevo.altura_em(q.x, q.y), q.y)
-	_preso = [chao, area.versao, fica]
+	_preso = [chao, area.versao, fica, trigo]
 	return fica
 
 func mao_cheia() -> bool:

@@ -261,7 +261,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARE-03 | Clicar numa árvore, pedra, pilha ou pessoa fora da área → não pega: som curto e "A mão não alcança aqui"; arrastar dali puxa o mapa | Auto OK 29/12 (alcance_test) | |
 | ARE-04 | Com uma árvore na mão, levar o mouse pra longe → a mão para na borda e corre por ela sem tremer nem pular | Auto OK 29/12 (alcance_test) | Sentir na mão |
 | ARE-05 | Arremessar pedra, árvore e pessoa pra fora → voa e cai lá | Auto OK 29/12 (alcance_test) | Pessoa no teste |
-| ARE-06 | Casa e campo com o centro fora → molde vermelho com o motivo; com o centro dentro vale, mesmo passando da borda | Auto OK 29/12 (alcance_test) | |
+| ARE-06 | Casa com o centro fora → molde vermelho com o motivo; com o centro dentro vale, mesmo passando da borda | Auto OK 29/12 (alcance_test) | |
 | ARE-07 | Puxar estrada pra longe → ela para na borda e diz por quê; de uma rua lá de fora não sai outra | Auto OK 29/12 (alcance_test) | |
 | ARE-08 | Chuva mirando longe → a mira para na borda, cai ali e apaga fogo um pouco além | Auto OK 29/12 (alcance_test) | |
 | ARE-09 | Bola de fogo jogada pra fora → some numa fumacinha ao passar da borda, sem queimar; a fé foi gasta | Auto OK 29/12 (alcance_test) | |
@@ -273,6 +273,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARE-15 | Prédio na mão perto da borda, verde → aparece bem clarinho o território que ele traz, junto com as casas soltas que ele religa; vermelho, campo, poço, mural, estrada ou no meio da vila, nada; cancelou, some | Auto OK 29/12 (alcance_test) e imagem | Ver em movimento |
 | ARE-16 | Mão longe da borda, de dia e de noite, de perto e de longe → dá pra ver onde ela está sem procurar, e não incomoda | Imagens da nuvem 30/12 | Sentir a força na tela |
 | ARE-17 | Partida nova → a área é só um anel em volta da praça (32 m), com árvore e pedra dentro pra levar as 3 cargas, e cresce com cada casa | Auto OK 30/12 (alcance_test, 8 partidas simuladas) | Sentir o tamanho |
+| ARE-18 | Campo com só um pedaço dentro da área → molde verde, planta, copia e se colhe inteiro, também do lado de fora; todo fora → vermelho e nada disso | Auto OK 30/12 (alcance_test) | Sentir jogando |
 
 ## Tutu
 

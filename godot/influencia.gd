@@ -119,6 +119,28 @@ static func distancia(lista: Array[Vector3], p: Vector2) -> float:
 func tem(p: Vector2, folga := 0.0) -> bool:
 	return distancia(circulos, p) <= folga
 
+# Um pedaço deste lote girado (centro, giro e meia, como em campos.gd) está dentro? Só encostar por fora não conta.
+func toca(centro: Vector2, giro: float, meia: Vector2) -> bool:
+	var ali: Array[Vector3] = []
+	for c in circulos:
+		var q := ((Vector2(c.x, c.y) - centro).rotated(giro).abs() - meia).max(Vector2.ZERO)
+		var d := q.length() - c.z
+		if d < -0.05:
+			return true
+		if d < CANTO:
+			ali.append(c)
+	# Sobrou o canto cheio entre dois círculos: quem entra nele passa pela beira do lote.
+	if ali.size() < 2:
+		return false
+	for lado in 4:
+		var eixo := Vector2.RIGHT if lado < 2 else Vector2.DOWN
+		var a := meia * (Vector2.ONE if lado % 2 == 0 else -Vector2.ONE)
+		var b := a - 2.0 * a * eixo
+		for i in ceili(a.distance_to(b) / 0.5):
+			if distancia(ali, centro + a.move_toward(b, i * 0.5).rotated(-giro)) < -0.05:
+				return true
+	return false
+
 # O ponto de dentro mais perto de um de fora, colado na borda.
 func perto(p: Vector2) -> Vector2:
 	var melhor := p

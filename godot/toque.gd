@@ -65,7 +65,7 @@ func apertar(p: Vector3) -> bool:
 	var tipo: String = v.construcao.prontos[a[0]] if a[0] != null else a[1].tipo
 	unico = tipo if v.construcao.fichas[tipo].unico else ""
 	colhe = a[0] != null and v.construcao.prontos[a[0]] == v.campos.TIPO and v.colheita.maduro(p) != null
-	longe = not (v.alcance.tem(v.rotinas.plano(p)) if colhe else v.alcance.tem_o(a[0] if a[0] != null else a[1].modelo))
+	longe = not v.alcance.tem_o(a[0] if a[0] != null else a[1].modelo)
 	return true
 
 func largar() -> void:

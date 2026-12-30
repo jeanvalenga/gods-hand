@@ -57,6 +57,7 @@ O Jean jogou: a borda ficou bonita, mas longe demais da vila, e só dava pra ach
 - **Raios novos:** praça 32 m (era 55), construção pronta 14 (18), santuário e totem 20 (24), templo 24 (28). O GPTÉCO sugeriu 35 na praça; ficou 32 porque nenhum começo travou.
 - **Simulado** com a praça em 8 lugares: as mesmas partidas de antes, 40 moradores em 46 a 58 min, com todos os marcos. As 3 cargas saem só com o que a mão alcança de verdade, no lugar mais pobre também.
 - **Começo medido** em 18 posições: 3 a 8 árvores e 0 a 3 pedras ao alcance, e mais de 100 lugares livres pra qualquer prédio.
+- **Campo na beira** (Jean, no mesmo dia): com um pedaço do lote dentro da área já dá pra plantar, copiar e colher inteiro. Recusado por ele: o campo empurrar a borda uns 10 m.
 - **Borda sempre à vista:** só o fio, a 40% da força cheia de dia e 28% de noite. O combinado era 15% e 8%, mas na imagem ela sumia na grama.
 - **Custo:** 2% a mais no quadro desenhado pelo processador da nuvem, que é o pior caso; no processador do jogo, 0,12 ms com 72 círculos. Falta a placa de vídeo.
 
