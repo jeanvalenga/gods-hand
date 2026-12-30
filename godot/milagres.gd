@@ -495,7 +495,7 @@ func desenhar_canteiro(canteiro: Node3D) -> void:
 		for i in lista.size():
 			var t: Dictionary = lista[i]
 			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, t.giro).scaled(Vector3.ONE * t.altura), Vector3(t.p.x, 0, t.p.z) - canteiro.position))
-			mm.set_instance_color(i, Color.WHITE)
+			mm.set_instance_color(i, vila.paisagem.BRANCO)
 			# Negativo: plantado pela chuva, não depende da densidade natural. O último é a cor da flor (planta.gdshader).
 			mm.set_instance_custom_data(i, Color(-1.0, fposmod(t.giro, 1.0), t.cor + 1.0 if t.flor else 0.0))
 

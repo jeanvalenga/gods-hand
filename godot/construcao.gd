@@ -2969,11 +2969,8 @@ func terra_batida() -> StandardMaterial3D:
 		terra.roughness = 1.0
 		terra.metallic_specular = 0.08
 		terra.uv1_scale = Vector3.ONE * 0.75
-		# Um pouco mais escura que a da arte, pra ficar abaixo do ladrilho e da praça na vista.
-		terra.albedo_color = TOM_DA_TERRA
 	return terra
 
-const TOM_DA_TERRA := Color(0.74, 0.77, 0.82)
 var beira_da_terra: StandardMaterial3D
 
 # O mesmo chão, com o alfa: a cor do vértice (1 na faixa, 0 por fora) vezes as falhas da textura.

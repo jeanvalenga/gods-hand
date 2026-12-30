@@ -19,6 +19,8 @@ const FLORES_POR_SETOR := 44
 const MOITAS_POR_SETOR := 12
 # Maiores que na arte: na distância normal de jogo a margarida sumia.
 const PORTE := 1.4
+# Com dado por cópia e cor por vértice, a cópia sem cor sai preta no Compatibility.
+const BRANCO := Color.WHITE
 var vila
 var relevo
 var alturas: Image
@@ -377,7 +379,7 @@ static func canteiro(malha: ArrayMesh, total: int, semente: int, mat: ShaderMate
 	for i in total:
 		var p := (Vector2(i % colunas, i / colunas) + Vector2(sorte.randf(), sorte.randf())) / colunas * SETOR
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, sorte.randf() * TAU).scaled(Vector3.ONE * sorte.randf_range(0.8, 1.25)), Vector3(p.x, 0, p.y)))
-		mm.set_instance_color(i, Color.WHITE)
+		mm.set_instance_color(i, BRANCO)
 		mm.set_instance_custom_data(i, Color(sorte.randf(), sorte.randf(), 0, 0))
 	# A altura vem no shader: a caixa cobre o setor inteiro.
 	mm.custom_aabb = AABB(Vector3(-1, -3, -1), Vector3(SETOR + 2, 40, SETOR + 2))

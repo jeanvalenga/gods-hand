@@ -35,7 +35,9 @@ def ruido(lado, voltas, semente):
     r = (r - r.mean()) / r.std()
     return np.clip(0.9 + 0.55 * r, 0, 1)
 
-terra = np.array(Image.open(os.path.join(arte, 'terra.png')).convert('RGB').resize((512, 512), Image.LANCZOS)).astype(float) / 255
+# Um pouco mais escura que na arte, pra ficar abaixo do ladrilho e da praça na vista.
+TOM = (0.74, 0.77, 0.82)
+terra = np.array(Image.open(os.path.join(arte, 'terra.png')).convert('RGB').resize((512, 512), Image.LANCZOS)).astype(float) / 255 * TOM
 Image.fromarray((np.dstack([terra, ruido(512, 14, 7)]) * 255).round().astype(np.uint8)).save(os.path.join(saida, 'terra.png'))
 
 f = np.array(Image.open(os.path.join(arte, 'faixa_folhas.png')).convert('RGBA')).astype(float) / 255
