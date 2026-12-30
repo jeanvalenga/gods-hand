@@ -2,6 +2,14 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Folga em volta da área de influência (30 dez)
+
+O Jean mirou uma pedra colada na linha por fora e não dava pra pegar; também quis construir com um pouco mais da metade pra fora.
+
+- **Mão e milagres:** 5 m além da linha, pra pegar, soltar, copiar, colher e lançar. O brilho e o recado seguem a mesma conta, e a mão cheia para nesses 5 m. A linha não mudou de lugar.
+- **Construção:** basta um quarto do lote dentro (antes, o centro). Conferido com casa, armazém e templo em 24 rumos, girados. Estrada e campo ficaram como estavam.
+- **Custo:** 0,13 ms por quadro no processador da nuvem, só com o molde em cima da linha.
+
 ## Chão florestal: plantas, ruas e praça (30 dez)
 
 Arte do GPTÉCO, ramo `arte/ilha-florestal` `5c877f1`, sem redesenho.

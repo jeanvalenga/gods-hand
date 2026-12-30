@@ -1130,7 +1130,7 @@ func soltar_molde() -> void:
 	add_child(poeira)
 
 func largar(chao: Vector3) -> void:
-	# O arremesso sai do gesto do mouse, que pode passar da borda; o lugar de soltar, da mão, que para nela.
+	# O arremesso sai do gesto do mouse, que pode ir mais longe; o lugar de soltar, da mão, que para no fim da folga.
 	amostrar(chao)
 	chao = alcance.prender(chao)
 	var impulso := impulso_do_arrasto()
@@ -1282,7 +1282,7 @@ func _physics_process(dt: float) -> void:
 	dt_ceu = 0.0
 	var chao = terreno()
 	chao_do_quadro = chao
-	# Onde a mão cheia fica: ela para na borda da área, o mouse não.
+	# Onde a mão cheia fica: ela para no fim da folga em volta da área, o mouse não.
 	var da_mao = alcance.da_mao(chao)
 	tutu.atualizar(dt, chao)
 	pintar_ceu()
@@ -1471,8 +1471,8 @@ func atualizar_voos(dt: float) -> void:
 			continue
 		voos[objeto].y -= 30 * dt
 		var proximo := objeto.position + voos[objeto] * dt
-		# A bola de fogo do jogador se apaga ao passar da borda da área dele.
-		if objeto not in caixas and not objeto.has_meta("do_tutu") and not alcance.tem(rotinas.plano(proximo), 0.5):
+		# A bola de fogo do jogador se apaga ao passar de onde a mão dele alcança.
+		if objeto not in caixas and not objeto.has_meta("do_tutu") and not alcance.alcanca(rotinas.plano(proximo), 0.5):
 			voos.erase(objeto)
 			milagres.sumir(objeto)
 			continue

@@ -87,7 +87,8 @@ func ganho(novo: Vector3) -> Array[Vector3]:
 				return []
 	return ligar([novo], soltas.duplicate()) if liga else []
 
-# Metros até a borda, negativos dentro. A mesma conta serve pra regra e pro desenho, então a mão pega até onde a luz mostra.
+# Metros até a borda, negativos dentro. A mesma conta serve pro desenho e pras regras: a mão e os milagres vão uns metros além
+# da luz (alcance.gd, FOLGA), e construir conta a partir da linha.
 static func distancia(lista: Array[Vector3], p: Vector2) -> float:
 	var menor := INF
 	var ds := PackedFloat32Array()
@@ -119,12 +120,13 @@ static func distancia(lista: Array[Vector3], p: Vector2) -> float:
 func tem(p: Vector2, folga := 0.0) -> bool:
 	return distancia(circulos, p) <= folga
 
-# Um pedaço deste lote girado (centro, giro e meia, como em campos.gd) está dentro? Só encostar por fora não conta.
-func toca(centro: Vector2, giro: float, meia: Vector2) -> bool:
+# Um pedaço deste lote girado (centro, giro e meia, como em campos.gd) está dentro, ou a menos de `folga` da borda? Só encostar
+# por fora não conta.
+func toca(centro: Vector2, giro: float, meia: Vector2, folga := 0.0) -> bool:
 	var ali: Array[Vector3] = []
 	for c in circulos:
 		var q := ((Vector2(c.x, c.y) - centro).rotated(giro).abs() - meia).max(Vector2.ZERO)
-		var d := q.length() - c.z
+		var d := q.length() - c.z - folga
 		if d < -0.05:
 			return true
 		if d < CANTO:
@@ -137,12 +139,31 @@ func toca(centro: Vector2, giro: float, meia: Vector2) -> bool:
 		var a := meia * (Vector2.ONE if lado % 2 == 0 else -Vector2.ONE)
 		var b := a - 2.0 * a * eixo
 		for i in ceili(a.distance_to(b) / 0.5):
-			if distancia(ali, centro + a.move_toward(b, i * 0.5).rotated(-giro)) < -0.05:
+			if distancia(ali, centro + a.move_toward(b, i * 0.5).rotated(-giro)) < folga - 0.05:
 				return true
 	return false
 
-# O ponto de dentro mais perto de um de fora, colado na borda.
-func perto(p: Vector2) -> Vector2:
+# Quanto deste lote está dentro, de 0 a 1, no olho: ele dividido em 10 por 10 (o redondo, só no círculo).
+const PARTES := 10
+func quanto(centro: Vector2, giro: float, meio: float, redondo := false) -> float:
+	var ali: Array[Vector3] = []
+	for c in circulos:
+		if Vector2(c.x, c.y).distance_to(centro) < c.z + meio * sqrt(2.0) + CANTO:
+			ali.append(c)
+	if ali.is_empty():
+		return 0.0
+	var dentro := 0
+	var todos := 0
+	for i in PARTES * PARTES:
+		var q := (Vector2(i % PARTES, i / PARTES) + Vector2.ONE * 0.5) * 2.0 / PARTES - Vector2.ONE
+		if redondo and q.length() > 1.0:
+			continue
+		todos += 1
+		dentro += int(distancia(ali, centro + (q * meio).rotated(-giro)) <= 0.0)
+	return float(dentro) / todos
+
+# O ponto mais perto de um de fora, colado na borda ou, com `folga`, uns metros além dela.
+func perto(p: Vector2, folga := 0.0) -> Vector2:
 	var melhor := p
 	var menor := INF
 	for c in circulos:
@@ -150,13 +171,13 @@ func perto(p: Vector2) -> Vector2:
 		var d := centro.distance_to(p) - c.z
 		if d < menor:
 			menor = d
-			melhor = centro.move_toward(p, c.z - 0.1)
+			melhor = centro.move_toward(p, c.z + folga - 0.1)
 	# A borda de verdade pode estar um pouco adiante, no canto cheio.
 	var a := melhor
 	var b := melhor.move_toward(p, CANTO * 0.3)
 	for i in 6:
 		var meio := (a + b) * 0.5
-		if distancia(circulos, meio) <= -0.05:
+		if distancia(circulos, meio) <= folga - 0.05:
 			a = meio
 		else:
 			b = meio

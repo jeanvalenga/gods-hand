@@ -18,9 +18,10 @@ Ideia do Jean, fechada com o GPTÉCO e aprovada no mesmo dia. A mão só age per
 Os primeiros números, 55, 18, 24 e 28, ficaram grandes demais quando o Jean jogou (30 dez).
 
 - **União de círculos ligados à praça**, direto ou uns pelos outros, sem mudar com o nível do prédio. Não contam estrada, campo, poço, mural nem obra inacabada. Pedaço que se solta da praça perde a área, os prédios dele seguem funcionando, e religando ela volta sozinha.
-- **Fora dela a mão não** pega, copia, constrói (vale o centro do lote; a estrada também só dentro; o campo é a exceção, só não planta se estiver 100% fora, e com um pedaço dentro se copia e se colhe inteiro) nem lança milagre. A chuva cai no máximo na borda e molha um pouco além; a bola de fogo que passa da borda se apaga sem efeito. Objeto e pessoa podem ser arremessados pra fora.
+- **A mão vai 5 m além da linha** (Jean, 30 dez) pra pegar, soltar, copiar e colher, e os milagres também; a linha dourada fica onde está. Mais longe não pega nem lança. A chuva cai no máximo ali e molha um pouco além; a bola de fogo que passa dali se apaga sem efeito. Objeto e pessoa podem ser arremessados pra fora.
+- **Construir conta a partir da linha:** até uns 3/4 do lote podem ficar pra fora (Jean, 30 dez; antes valia o centro). O campo só precisa de um pedacinho dentro, e a estrada fica toda dentro.
 - **Prédio na mão, em lugar que vale,** mostra o território que ele traria, com a mesma luz da borda mais transparente, sem texto nem botão.
-- **Segurando algo**, a mão para na borda. Se a área encolher, ela volta com a carga.
+- **Segurando algo**, a mão para nesses 5 m. Se a área encolher, ela volta com a carga.
 - **Livres em qualquer lugar:** câmera, martelo, cartões, painéis, carinho e tapa no Tutu. Aldeões e Tutu trabalham fora, e os milagres dele também.
 - **Borda no chão**, dourada no bem, suave no neutro e avermelhada no mal. Fica sempre à vista como um fio leve, mais fraco de noite (30 dez), e acende inteira perto da mão ou com construção, carga ou milagre. Cresce em 2 s quando uma obra termina. Com o martelo em cima de um prédio, o que se perderia fica em vermelho suave.
 - **Negado:** resgatar aldeão de fora (ninguém morre lá hoje). **Mais pra frente:** disputa de espaço com outras vilas; a conta já é por cidade.
