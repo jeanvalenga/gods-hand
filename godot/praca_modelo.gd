@@ -5,6 +5,8 @@ extends RefCounted
 # grão, o da pedra da árvore. O nó fica no centro da praça, na altura do chão. O mosaico e o surgir são do sombreador.
 # Duas peças: Piso (a argamassa na superfície 0, que tira a grama, e as pedras na 1) e Soltas.
 const TEXTURA := "res://modelos/arvore_desejos/tex_pedra.res"
+# A folha de mosaico do GPTÉCO, uma só, desenrolada (ferramentas/construcoes/chao.py): repete oito vezes em volta.
+const FOLHAS := "res://modelos/faixa_da_praca.res"
 # O topo das pedras fica a 7 cm do chão, um pouco acima das estradas, que entram por baixo.
 const ALTURA := 0.075
 const ARGAMASSA := 0.032
@@ -16,9 +18,10 @@ const VAO := 0.028
 const CHANFRO := 0.045
 # Quanto a beira passa do raio, pra cobrir a emenda das estradas: de um mínimo até tanto a mais.
 const SOBRA := Vector2(0.12, 0.32)
-const CORES := [["d8c5ac", 5.0], ["ccb79c", 4.0], ["d6bda9", 3.4], ["c9a894", 2.4], ["b99482", 0.9], ["bfb09d", 1.8]]
+# As cores vêm do praca.png do GPTÉCO, um pouco abaixo pro sol do jogo não estourar o creme.
+const CORES := [["d6c5ad", 5.0], ["cdbda4", 4.0], ["d0bca7", 3.4], ["bfa895", 1.6], ["beb59d", 1.2], ["c2b29c", 2.4]]
 const TERRA := Color("6a4f38")
-const REJUNTE := Color("8d7a63")
+const REJUNTE := Color("83705a")
 
 static var prontas := {}
 var sorte := RandomNumberGenerator.new()
@@ -34,6 +37,7 @@ static func criar(raio: float) -> Node3D:
 		parte.name = ["Piso", "Soltas"][k]
 		parte.mesh = prontas[raio][k]
 		parte.material_override = material(k == 1)
+		parte.material_override.set_shader_parameter("raio", raio)
 		parte.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		no.add_child(parte)
 	return no
@@ -43,6 +47,7 @@ static func material(solta: bool) -> ShaderMaterial:
 	m.shader = preload("res://praca.gdshader")
 	m.set_shader_parameter("textura", load(TEXTURA))
 	m.set_shader_parameter("solta", solta)
+	m.set_shader_parameter("folhas", load(FOLHAS))
 	return m
 
 # --- Piso ------------------------------------------------------------------------------------------

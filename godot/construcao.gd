@@ -2959,35 +2959,21 @@ func pedras_da_beira() -> ShaderMaterial:
 		beira_de_pedra = Ladrilho.beira()
 	return beira_de_pedra
 
-# A terra é uma textura do vias.glb, direto do arquivo.
+# A terra do GPTÉCO, já com as falhas da beira no alfa (ferramentas/construcoes/chao.py).
 func terra_batida() -> StandardMaterial3D:
 	if terra == null:
-		var ruas := (load("res://modelos/vias.glb") as PackedScene).instantiate()
-		terra = (ruas.find_child("Mesh2", true, false) as MeshInstance3D).mesh.surface_get_material(0).duplicate()
-		ruas.free()
+		terra = StandardMaterial3D.new()
+		terra.albedo_texture = load("res://modelos/terra.res")
+		terra.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		terra.cull_mode = BaseMaterial3D.CULL_DISABLED
 		terra.roughness = 1.0
+		terra.metallic_specular = 0.08
 		terra.uv1_scale = Vector3.ONE * 0.75
-		# Mais escura e menos laranja que a do arquivo, pra ficar abaixo do ladrilho e da praça na vista.
-		var imagem := terra.albedo_texture.get_image()
-		if imagem.is_compressed():
-			imagem.decompress()
-		imagem.convert(Image.FORMAT_RGBA8)
-		imagem.clear_mipmaps()
-		var falhas := FastNoiseLite.new()
-		falhas.seed = 7
-		falhas.frequency = 0.045
-		var ruido := falhas.get_seamless_image(imagem.get_width(), imagem.get_height())
-		for x in imagem.get_width():
-			for y in imagem.get_height():
-				var cor := imagem.get_pixel(x, y) * TOM_DA_TERRA
-				cor.a = clampf(ruido.get_pixel(x, y).r * 2.2 - 0.2, 0.0, 1.0)
-				imagem.set_pixel(x, y, cor)
-		imagem.generate_mipmaps()
-		terra.albedo_texture = ImageTexture.create_from_image(imagem)
+		# Um pouco mais escura que a da arte, pra ficar abaixo do ladrilho e da praça na vista.
+		terra.albedo_color = TOM_DA_TERRA
 	return terra
 
-const TOM_DA_TERRA := Color(0.80, 0.84, 0.86)
+const TOM_DA_TERRA := Color(0.74, 0.77, 0.82)
 var beira_da_terra: StandardMaterial3D
 
 # O mesmo chão, com o alfa: a cor do vértice (1 na faixa, 0 por fora) vezes as falhas da textura.
