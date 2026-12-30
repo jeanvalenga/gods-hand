@@ -242,7 +242,8 @@ func adicionar_botao(nome: String, onde: HBoxContainer = barra) -> void:
 
 func sobre_os_botoes(p: Vector2) -> bool:
 	var principal: Control = vila.get_node_or_null("BarraPrincipal")
-	return (principal if principal else barra).get_global_rect().has_point(p)
+	var onde: Control = principal if principal else barra
+	return onde.is_visible_in_tree() and onde.get_global_rect().has_point(p)
 
 # 3C.1 · B e o botão Construir: abre o menu (soltando o que estiver na mão de obra) ou fecha.
 func alternar_catalogo() -> void:

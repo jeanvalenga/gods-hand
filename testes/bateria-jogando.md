@@ -632,6 +632,7 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 | CON-10 | Com uma construção na mão, clicar em Construir → solta o molde e abre o menu; Demolir com o menu aberto → fecha e pega o martelo | Auto OK 22/12 (menu_construcoes_test) | |
 | CON-11 | Abrir o menu várias vezes e começar partida nova → miniaturas aparecem na hora, sem engasgo ao abrir | Não conferido | Feitas uma vez só por sessão (Auto OK) |
 | CON-12 | Mão parada sobre o armazém (aparece o estoque) e apertar B → a dica do armazém some e nada do mundo fica aceso enquanto o menu está aberto; fechar o menu → a dica volta com a mão parada | Auto OK 22/12 (menu_construcoes_test) | Revisão do GPTÉCO da 3C.1 |
+| CON-13 | Rolar a roda em cima do Construir até a lista acabar, e em cima dos outros menus (Livro, livrinho, mural, Casa de Ofícios, melhoria, demolir, cartão do Tutu, barra de baixo) → a câmera não dá zoom; no mapa, dá. Com o molde na mão, a roda gira o prédio | Auto OK 29/12 (roda_no_menu_test) | Pedido do Jean de 29/12 |
 
 ## Ímã das construções (22/12)
 

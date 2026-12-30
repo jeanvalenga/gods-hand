@@ -899,7 +899,12 @@ var congelado_ate_mexer := false
 var camera_ao_congelar := Transform3D()
 func mouse_na_interface() -> bool:
 	var sob_o_mouse := get_viewport().gui_get_hovered_control()
-	return sob_o_mouse != null and sob_o_mouse.is_visible_in_tree() and sob_o_mouse.mouse_filter == Control.MOUSE_FILTER_STOP
+	if sob_o_mouse == null or not sob_o_mouse.is_visible_in_tree():
+		return false
+	# O vão entre os botões e o fundo das listas (PASS) contam pela caixa em volta, que é quem segura.
+	while sob_o_mouse and sob_o_mouse.mouse_filter != Control.MOUSE_FILTER_STOP:
+		sob_o_mouse = sob_o_mouse.get_parent_control()
+	return sob_o_mouse != null
 
 func terreno() -> Variant:
 	if mouse_na_interface():
@@ -1083,6 +1088,9 @@ func camera_pelo_mouse(event: InputEventMouse) -> void:
 			var ajuste: float = Opcoes.valor("velocidade_camera") * (-1.0 if Opcoes.valor("inverter_camera") else 1.0)
 			giro -= event.relative.x * 0.008 * ajuste
 			inclinacao = clampf(inclinacao + event.relative.y * 0.005 * ajuste, 0.12, 1.4)
+	elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and (mouse_na_interface() or construcao.sobre_os_botoes(event.position)):
+		# Em cima de um menu a câmera não mexe (Jean, 29 dez): no fim da lista, o Godot passa a roda pro mapa.
+		return
 	elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
 		distancia = maxf(3.5, distancia * exp(-0.12))
 	elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:

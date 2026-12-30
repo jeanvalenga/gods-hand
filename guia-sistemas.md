@@ -95,7 +95,8 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Mão sobre menu
 
-- `avora.terreno()` devolve o último ponto de verdade do chão (`ultimo_terreno`) quando o mouse está sobre um controle com `MOUSE_FILTER_STOP` (`mouse_na_interface`). A mão, o Tutu seguindo, as obras e os milagres ficam nesse ponto. TUT-05 na [bateria](testes/bateria-jogando.md).
+- `avora.terreno()` devolve o último ponto de verdade do chão (`ultimo_terreno`) quando o mouse está sobre um controle com `MOUSE_FILTER_STOP`, ou sobre um vão ou lista dentro dele (`mouse_na_interface`). A mão, o Tutu seguindo, as obras e os milagres ficam nesse ponto. TUT-05 na [bateria](testes/bateria-jogando.md).
+- **Roda em cima de menu não dá zoom:** o Godot passa a roda adiante mesmo com `MOUSE_FILTER_STOP` (`mouse_force_pass_scroll_events`), então quem barra é `camera_pelo_mouse`, pra todos os painéis. Painel novo só precisa ser `STOP`. Girar o molde continua valendo em qualquer lugar. Suíte `roda_no_menu_test`; CON-13 na [bateria](testes/bateria-jogando.md).
 
 ### Dedo apontando
 
