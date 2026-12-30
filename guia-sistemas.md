@@ -116,7 +116,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Desenho do chão e da grama
 
-- **Chão e grama:** `godot/paisagem.gd` desenha a ilha em blocos a partir de `chao.gd` (a malha original fica escondida, só guarda os dados) e a grama por três imagens. Construção nova chama `paisagem.proibir_piso` ou `proibir_lote`. O desenho usa a mesma diagonal da colisão: manter. `copas.gd` refaz as copas ao abrir. Suíte `paisagem_test`; PAI-01 a PAI-08 na bateria.
+- **Chão e grama:** `godot/paisagem.gd` desenha a ilha em blocos a partir de `chao.gd` (a malha original fica escondida, só guarda os dados) e a grama por três imagens. Construção nova chama `paisagem.proibir_piso` ou `proibir_lote`. O desenho usa a mesma diagonal da colisão: manter. `copas.gd` monta as árvores ao abrir ([a mata florestal](#desenho-da-mata)). Suíte `paisagem_test`; PAI-01 a PAI-08 na bateria.
 
 ### Aplainar e construir em desnível
 
@@ -328,6 +328,13 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 - **Pedra e árvore** têm a mesma física em `arvore_fisica.gd` (o que vale para uma vale para a outra; só da pedra: `bater_em_pessoas` e o telhado). Suítes `opcoes_test` e `pedra_test`.
 - A pedra acerta o aldeão por colisão no voo (`arvore_fisica.bater_em_pessoas`, de lado ou de cima) e a força é o peso vezes a velocidade em direção a ele (`avora.impacto_de_pedra`: abaixo de 1 nada, de 1 a 4 cambaleia, 4 ou mais cai). Cambaleio em `rotinas.cambalear` (0,7 s parado no lugar, balança pro lado do tranco e segue). A pedra quica pro lado. Só a queda mexe no alinhamento e na missão. ALD-11 e ALD-20 na [bateria](testes/bateria-jogando.md).
 - Árvore solta é obstáculo por 20 s (`rotinas.CAIDA_VIRA_SERVICO`) antes de virar serviço.
+
+### Desenho da mata
+
+- As quatro árvores e a pedra são do GPTÉCO e não se redesenham aqui. Arte nova entra por `ferramentas/construcoes/mata.py PASTA_DA_ARTE`, que só acerta a cor do vértice e grava por cima de `godot/modelos/` (**o nome do arquivo é o tipo da árvore em todo o jogo e no save**).
+- **A árvore é uma malha só:** a importação (`materiais.gd`) guarda o nó `Longe` na malha de perto e tira ele da cena; `copas.gd` junta as duas ao abrir. `cenario_lotes.gd` só agrupa objeto de uma malha.
+- `folhagem.gdshader`: alfa do vértice 1 é folha e balança, 0 é tronco. Quem é folha sai da altura na textura (`copas.CASCA`). Suíte `paisagem_test`; MAT-17 a 20 na [bateria](testes/bateria-jogando.md).
+- **GLB trocado no mesmo nome abre o velho até importar**, sem erro nenhum. `copas.falta()` percebe e a partida importa sozinha.
 
 ### Mata que rebrota e frutas
 

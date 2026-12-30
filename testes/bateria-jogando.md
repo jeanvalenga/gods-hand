@@ -480,6 +480,10 @@ Cada um foi reproduzido antes de corrigir.
 | MAT-14 | Abrir um save de antes, com frutas nas árvores e cesto no chão ou nas costas → as frutas somem das copas e a comida dos cestos vai pro celeiro | Auto OK 30/12 (mata_test) | |
 | MAT-15 | Soltar trigo em cima de um cesto de frutas do lado de um prédio e guardar → vira uma pilha de trigo e paga a primeira colheita | Auto OK 27/12 (mata_test) | |
 | MAT-16 | Deixar uma árvore só de um tipo, cercada → a mata continua rebrotando com as outras; nada nasce a menos de 8 m da praça | Auto OK 27/12 (mata_test) | |
+| MAT-17 | Partida nova → árvores e pedras no visual florestal, combinando com as casas e a árvore da praça; sem folha piscando ao mexer a câmera | Não conferido | Imagens da nuvem OK 30/12 |
+| MAT-18 | Afastar e aproximar a câmera devagar com mata na tela → a troca pra versão de longe (uns 100 m) não se nota | Não conferido | Imagens da nuvem OK 30/12 |
+| MAT-19 | Pegar, arremessar e queimar cada tipo de árvore e a pedra; Tutu levando uma → mão no tronco, tomba e queima como antes; o oco embaixo do tronco fica escuro | Não conferido | Auto OK 30/12 (mata_test, pedra_test, mao_no_mouse_test) |
+| MAT-20 | FPS com a mata inteira na tela, antes e depois do pull → não cai | Não conferido | Na nuvem: 1 a 4% menos triângulos, desenhos iguais; falta a placa de vídeo |
 
 ## Lenha e replantio (28/12)
 

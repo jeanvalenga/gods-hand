@@ -67,7 +67,10 @@ Decidido pelo Jean em 30 dez, depois de ver a vila de teste dentro do jogo ("Gos
 - [ ] Casa de Ofícios e creche.
 - [ ] Pedreira, Pedreira nível 2 e Recanto do Tutu.
 - [ ] Santuário e totem.
-- [ ] Praça, caminhos, vegetação, roupas e o Tutu novo.
+- [x] Quatro árvores e a pedra (30 dez).
+- [ ] Consertos do GPTÉCO na mata: fundo do tronco e tronco do `Longe`.
+- [ ] Plantas do chão, pisos da praça e das ruas.
+- [ ] Roupas e o Tutu novo.
 - [ ] Construções acompanharem o alinhamento aos poucos, como a Árvore dos Desejos. As cores já estão nos modelos (`construcoes_modelo.virar`); falta o aval do Jean pra ligar.
 - [ ] Com o FPS medido na placa do Jean, tirar os quatro modelos antigos e o `--visual-antigo`.
 

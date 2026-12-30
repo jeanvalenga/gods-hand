@@ -2,6 +2,14 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Mata florestal: quatro árvores e a pedra (30 dez)
+
+Modelos do GPTÉCO, ramo `arte/ilha-florestal` `ed938fe`, sem redesenho; o Jean pediu que ele modele tudo e o Claude só ponha no jogo. Mesmas caixas de medida das de antes, então pegar, arremessar, cair, cortar e rebrotar seguem iguais.
+
+- **Peso**, mesma cena da nuvem em 1080p, antes → depois: vista de abertura 647 → 638 mil triângulos; vila 1.013 → 1.007 mil; do alto 683 → 679 mil; longe 497 → 479 mil. Desenhos iguais. Cada folhosa tem 888 triângulos (eram 676), o pinheiro 894 (eram 528), a pedra 444 (eram 504) e a versão de longe uns 194. Falta a placa de vídeo.
+- **Integração:** cor do vértice linear passada pra sRGB e os claros segurados, como nas construções (a pedra estourava em branco no sol); a versão de longe entra uns 100 m da câmera, porque a 55 m a troca do tronco aparecia.
+- **Com o GPTÉCO:** o tronco é aberto embaixo e aparece com a árvore deitada (o jogo escurece o oco); no `Longe` o tronco sai mais escuro e inclinado que o de perto. A estrela no alto de cada bola da copa só aparece de cima e a menos de uns 20 m.
+
 ## Visual florestal: as três casas e o templo (30 dez)
 
 O Jean viu a vila de teste dentro do jogo (21 casas, templo e praça, lado a lado com a de antes) e escolheu: "Gostei vamos trocar". Modelos do GPTÉCO, ramo `arte/florestal-teste` `13e4d38`, sem redesenho. O resto segue antigo até o modelo de cada um chegar ([lista](planejamento.md#visual-florestal)).
