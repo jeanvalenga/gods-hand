@@ -309,8 +309,10 @@ OBRA_CAMPO_ARANDO,Arando a terra
 OBRA_CAMPO_SEMEANDO,Semeando
 Construir,Construir
 ATALHO_CONSTRUIR,Menu (B)
-ABA_VILA,Vila
-ABA_VEGETACAO,Vegetação
+ABA_MORADIA,Moradia
+ABA_PRODUCAO,Produção
+ABA_ARMAZENAMENTO,Armazenamento
+ABA_COMUNIDADE,Comunidade
 ABA_FE,Fé
 ABA_CAMINHOS,Caminhos
 DICA_CATALOGO,Escolha uma construção. B ou Esc fecha o menu.
@@ -490,7 +492,7 @@ LIVRO_APRENDER,Aprender  •  %d de Essência
 LIVRO_FALTA,Custa %d de Essência  •  faltam %d
 LIVRO_APRENDIDO,Aprendido
 LIVRO_ENCHER,Teste  •  encher Essência
-LIVRO_CONSTRUA,"Já está em Construir, aba Vila: %s."
+LIVRO_CONSTRUA,"Já está em Construir, aba %s: %s."
 LIVRO_DEPOIS,"Depois de aprender, construa na vila com %s."
 LIVRO_CONSTRUA_MELHORIA,"Já dá pra fazer: clique no prédio e depois em Melhorar. Custa %s."
 LIVRO_DEPOIS_MELHORIA,"Depois de aprender, clique no prédio e depois em Melhorar. Custa %s."

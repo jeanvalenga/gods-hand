@@ -2,7 +2,7 @@ extends SceneTree
 
 # Rodada 3C.1 · Menu de construções. Barra principal só com Construir, Demolir, Chuva, Fogo e Chamar
 # Tutu; girar e cancelar só construindo. B abre e fecha, Esc fecha sem pausar, escolher fecha e põe o
-# molde na mão, clicar no mundo fecha. Abas Vila, Vegetação, Fé e Caminhos com os cartões certos;
+# molde na mão, clicar no mundo fecha. Seis abas por função com os cartões certos;
 # faltar material não bloqueia, só pinta o número de vermelho. Construção sem o conhecimento some
 # com a aba. Miniaturas pedidas uma vez só, também numa segunda partida.
 const Pronta = preload("res://vila_pronta.gd")
@@ -64,14 +64,35 @@ func testar() -> void:
 	# B abre e fecha.
 	tecla(v, KEY_B)
 	conferir(m.aberto() and c.barra.get_node("Construir").button_pressed and c.tipo == "", "B abre o menu")
-	conferir(m.abas_visiveis() == ["Vila", "Vegetação", "Fé", "Caminhos"], "Quatro abas na ordem")
+	conferir(m.abas_visiveis() == ["Moradia", "Produção", "Armazenamento", "Comunidade", "Fé", "Caminhos"], "Seis abas na ordem")
 	var por_aba := {}
 	for a in m.abas_visiveis():
 		m.trocar_aba(a)
 		por_aba[a] = m.botoes.keys()
-	conferir(por_aba == {"Vila": ["Casa", "Armazém", "Celeiro", "Recanto do Tutu", "Poço", "Mural"], "Vegetação": ["Campo"], "Fé": ["Templo", "Santuário", "Totem"], "Caminhos": ["Estrada"]}, "Cartões por aba %s" % [por_aba])
+	conferir(por_aba == {"Moradia": ["Casa"], "Produção": ["Campo"], "Armazenamento": ["Armazém", "Celeiro"], "Comunidade": ["Poço", "Mural", "Recanto do Tutu"], "Fé": ["Templo", "Santuário", "Totem"], "Caminhos": ["Estrada"]}, "Cartões por aba %s" % [por_aba])
+	m.trocar_aba("Armazenamento")
 	tecla(v, KEY_B)
 	conferir(not m.aberto() and not c.barra.get_node("Construir").button_pressed, "B fecha o menu")
+	tecla(v, KEY_B)
+	conferir(m.aba == "Armazenamento" and m.botoes.keys() == ["Armazém", "Celeiro"], "Reabre na última aba usada")
+	# Com tudo aprendido: cada cartão na aba dele, e as seis abas e a descrição cabem na largura.
+	var sabia: Array = v.deus.conhecimentos.duplicate()
+	v.deus.conhecimentos.append_array(["casa_de_oficios", "pedreira", "creche", "ladrilho"])
+	por_aba.clear()
+	var apertadas := []
+	for a in m.abas_visiveis():
+		m.trocar_aba(a)
+		por_aba[a] = m.botoes.keys()
+		for nome in m.botoes:
+			m.mostrar_descricao(nome)
+			await process_frame
+			await process_frame
+			if m.descricao.get_line_count() > 2 or m.painel.get_combined_minimum_size().x > m.painel.size.x or m.abas.size.y > 36:
+				apertadas.append(nome)
+	conferir(por_aba == {"Moradia": ["Casa", "Creche"], "Produção": ["Campo", "Pedreira"], "Armazenamento": ["Armazém", "Celeiro"], "Comunidade": ["Poço", "Mural", "Casa de Ofícios", "Recanto do Tutu"], "Fé": ["Templo", "Santuário", "Totem"], "Caminhos": ["Estrada", "Estrada de ladrilho"]}, "Cartões com tudo aprendido %s" % [por_aba])
+	conferir(apertadas.is_empty(), "Abas e descrição cabem %s" % [apertadas])
+	v.deus.conhecimentos.assign(sabia)
+	tecla(v, KEY_B)
 	# Esc fecha sem abrir a pausa.
 	var pausas := [0]
 	v.pedir_menu.connect(func(): pausas[0] += 1)
@@ -83,7 +104,7 @@ func testar() -> void:
 	# Sem material: cartão vermelho, mas a escolha funciona.
 	Pronta.estoque(v).madeira = 0
 	Pronta.estoque(v).pedra = 0
-	m.aba = "Vila"
+	m.aba = "Armazenamento"
 	m.abrir()
 	var numero: Label = m.custos["Celeiro"].madeira
 	conferir(numero.theme_type_variation == "CustoFalta" and m.custos["Celeiro"].pedra.theme_type_variation == "CustoFalta" and m.falta("Celeiro") == Vector2i(12, 4), "Sem material o custo fica vermelho")

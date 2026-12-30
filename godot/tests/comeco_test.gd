@@ -365,7 +365,7 @@ func poco_e_mural() -> void:
 	var v = await nova()
 	var c = v.construcao
 	for nome in ["Poço", "Mural"]:
-		conferir(nome in c.catalogo.itens() and c.fichas[nome].custo == Vector2i.ZERO and c.fichas[nome].aba == "Vila" and c.fichas[nome].unico, "%s: no menu, de graça, na aba Vila" % nome)
+		conferir(nome in c.catalogo.itens() and c.fichas[nome].custo == Vector2i.ZERO and c.fichas[nome].aba == "Comunidade" and c.fichas[nome].unico, "%s: no menu, de graça, na aba Comunidade" % nome)
 		conferir(tr(c.fichas[nome].descricao) != c.fichas[nome].descricao, "%s tem descrição" % nome)
 	var mural := por(v, "Mural")
 	var poco := por(v, "Poço")

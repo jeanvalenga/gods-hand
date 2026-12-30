@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Construir em seis abas (29 dez)
+
+Pedido do Jean, nomes fechados com o GPTÉCO: Vila e Vegetação viraram Moradia, Produção, Armazenamento e Comunidade; Fé e Caminhos ficaram. Cada aba ganhou um desenho no estilo do Livro, a descrição comprida quebra em duas linhas e o Livro diz a aba certa de cada construção. Save igual.
+
 ## Construtor avançado em qualquer prédio (29 dez)
 
 Jean, jogando: com um armazém, várias casas e uma pedreira em obra, o Tutu entregou a última pedra do armazém e foi buscar madeira pras casas em vez de erguer ele. A regra só valia pra casa. "Pode fazer" no mesmo dia. As regras, no [guia](guia-sistemas.md#ajuda-e-construtor-avançado).

@@ -28,9 +28,9 @@ class Ficha:
 	# 2.2.5 · Pares (fração do trabalho, fração da altura do modelo à mostra).
 	# Fundação até 20%, paredes até 80% (topo das paredes perto de 58% da altura) e telhado no fim.
 	var etapas := PackedVector2Array([Vector2(0, 0), Vector2(FIM_DA_FUNDACAO, 0.08), Vector2(FIM_DAS_PAREDES, 0.58), Vector2(1, 1)])
-	# 3C: aba do futuro menu de construções (Rodada 3C.1: Vila, Vegetação, Fé, Caminhos) e a chave do
+	# Aba do menu Construir (uma de menu_construcoes.ABAS; toda ficha escolhe a sua) e a chave do
 	# texto curto que o cartão mostra com o mouse em cima.
-	var aba := "Vila"
+	var aba := ""
 	var descricao := ""
 	# 3C: o campo não tem andaime e só aceita chão quase plano (sem base de pedra).
 	var andaime := true
@@ -84,6 +84,7 @@ static func predios() -> Dictionary[String, Ficha]:
 	# moradias melhores do planejamento (3.1) terão fichas próprias.
 	casa.vagas = 5
 	casa.pontos["entrada"] = ^"Entrada"
+	casa.aba = "Moradia"
 	var santuario := Ficha.new(Vector2i(8, 4), 1.8, 120, "santuario", criar_santuario)
 	var totem := Ficha.new(Vector2i(6, 6), 1.1, 90, "totem", criar_totem)
 	# Templo (Jean, 25 dez): básico, liberado desde o começo, um por cidade. É o que mais rende fé.
@@ -97,15 +98,18 @@ static func predios() -> Dictionary[String, Ficha]:
 	templo.descricao = "DESC_TEMPLO"
 	var armazem := Ficha.new(Vector2i(10,4),4.2,120,"",criar_armazem)
 	armazem.escala = Escala.ARMAZEM
+	armazem.aba = "Armazenamento"
 	# 3B (plano da Fase 3, 22 dez): celeiro por 12 madeiras e 4 pedras, guarda 500 de comida.
 	var celeiro := Ficha.new(Vector2i(12, 4), CELEIRO_RAIO, 100, "", criar_celeiro)
 	celeiro.pontos["entrada"] = ^"Entrada"
+	celeiro.aba = "Armazenamento"
 	# Recanto do Tutu (Jean, 25 dez): básico, liberado desde o começo, um por cidade. Barato, entre a casa e o celeiro.
 	var recanto := Ficha.new(Vector2i(6, 4), 4.15, 70, "", criar_recanto)
 	recanto.escala = 1.0
 	recanto.frente = true
 	recanto.unico = true
 	recanto.mira_no_chao = true
+	recanto.aba = "Comunidade"
 	recanto.descricao = "DESC_RECANTO"
 	# Casa de Ofícios (Jean, 23 dez; regras de 26 dez): a primeira do Livro da Criação, uma por cidade. O preço fica entre o
 	# celeiro e o templo.
@@ -114,16 +118,19 @@ static func predios() -> Dictionary[String, Ficha]:
 	oficios.frente = true
 	oficios.unico = true
 	oficios.conhecimento = "casa_de_oficios"
+	oficios.aba = "Comunidade"
 	oficios.descricao = "DESC_CASA_DE_OFICIOS"
 	# Poço e mural (ideia 25, rodada 3): o jogador põe os dois, de graça e um de cada por
 	# vila. Básicos, fora do Livro da Criação e sem marco de Essência.
 	var poco := Ficha.new(Vector2i.ZERO, POCO_RAIO, 25, "", criar_poco)
 	poco.unico = true
+	poco.aba = "Comunidade"
 	poco.descricao = "DESC_POCO"
 	var mural := Ficha.new(Vector2i.ZERO, MURAL_RAIO, 15, "", criar_mural)
 	mural.escala = 1.0
 	mural.unico = true
 	mural.frente = true
+	mural.aba = "Comunidade"
 	mural.descricao = "DESC_MURAL"
 	# Pedreira (Jean, 26 dez), no Livro da Criação: quatro vagas de pedreiro (pedreiras.gd). Custa só madeira, pra vila que gastou
 	# toda a pedra da ilha ainda poder erguer uma.
@@ -132,12 +139,14 @@ static func predios() -> Dictionary[String, Ficha]:
 	pedreira.unico = true
 	pedreira.frente = true
 	pedreira.conhecimento = "pedreira"
+	pedreira.aba = "Produção"
 	pedreira.descricao = "DESC_PEDREIRA"
 	# Creche (Jean, 28 dez), no Livro da Criação: quantas quiser, sem funcionário (creches.gd).
 	var creche := Ficha.new(Vector2i(12, 6), CRECHE_RAIO, 110, "", criar_creche)
 	creche.escala = 1.0
 	creche.frente = true
 	creche.conhecimento = "creche"
+	creche.aba = "Moradia"
 	creche.descricao = "DESC_CRECHE"
 	casa.frente = true
 	casa.espacar = true
@@ -151,10 +160,10 @@ static func predios() -> Dictionary[String, Ficha]:
 	armazem.descricao = "DESC_ARMAZEM"
 	celeiro.descricao = "DESC_CELEIRO"
 	# 3C (decisão de 22 dez): campo de trigo por 2 madeiras, obra curta, do tamanho dos campos do mapa
-	# (~86 m²). Fica na aba Vegetação. Pronto, ele cresce sozinho (campos.gd).
+	# (~86 m²). Fica na aba Produção. Pronto, ele cresce sozinho (campos.gd).
 	var campo := Ficha.new(Vector2i(2, 0), CAMPO_RAIO, 30, "", criar_campo)
 	campo.escala = 1.0
-	campo.aba = "Vegetação"
+	campo.aba = "Produção"
 	campo.descricao = "DESC_CAMPO"
 	campo.andaime = false
 	campo.aceita_desnivel_medio = false
@@ -162,7 +171,8 @@ static func predios() -> Dictionary[String, Ficha]:
 	campo.cor_da_laje = COR_TERRA
 	campo.mira_no_chao = true
 	campo.etapas = PackedVector2Array([Vector2(0, 0), Vector2(0.5, 0.3), Vector2(1, 1)])
-	return {"Casa": casa, "Templo": templo, "Santuário": santuario, "Totem": totem, "Armazém": armazem, "Celeiro": celeiro, "Recanto do Tutu": recanto, "Poço": poco, "Mural": mural, "Casa de Ofícios": oficios, "Pedreira": pedreira, "Creche": creche, "Campo": campo}
+	# Nesta ordem os cartões aparecem no menu Construir, aba por aba.
+	return {"Casa": casa, "Creche": creche, "Campo": campo, "Pedreira": pedreira, "Armazém": armazem, "Celeiro": celeiro, "Poço": poco, "Mural": mural, "Casa de Ofícios": oficios, "Recanto do Tutu": recanto, "Templo": templo, "Santuário": santuario, "Totem": totem}
 
 static func criar_templo() -> Node3D:
 	return escalar(preload("res://modelos/templo.glb").instantiate(), Escala.TEMPLO)

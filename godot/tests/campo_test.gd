@@ -180,8 +180,8 @@ func testar_chuva() -> void:
 func testar_obra_e_martelo() -> void:
 	var v = await ilha()
 	var c = v.construcao
-	conferir(c.preco_base("Campo") == Vector2i(2, 0) and "Campo" in c.catalogo.itens() and c.catalogo.aba_de("Campo") == "Vegetação", "Campo custa 2 madeiras e fica no menu, aba Vegetação")
-	conferir(c.fichas.values().all(func(f): return f.aba in ["Vila", "Vegetação", "Fé"] and not f.descricao.is_empty()), "Toda ficha tem aba e descrição pro menu de construções (3C.1)")
+	conferir(c.preco_base("Campo") == Vector2i(2, 0) and "Campo" in c.catalogo.itens() and c.catalogo.aba_de("Campo") == "Produção", "Campo custa 2 madeiras e fica no menu, aba Produção")
+	conferir(c.fichas.values().all(func(f): return f.aba in c.catalogo.ABAS and not f.descricao.is_empty()), "Toda ficha tem aba e descrição pro menu de construções (3C.1)")
 	var o := obra(v)
 	conferir(not o.is_empty(), "Obra do campo posta")
 	if o.is_empty():

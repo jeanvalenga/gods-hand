@@ -128,7 +128,7 @@ func soltar(v) -> void:
 func testar_construir() -> void:
 	var v = await ilha()
 	var c = v.construcao
-	conferir(Recanto.TIPO in c.catalogo.itens() and c.catalogo.aba_de(Recanto.TIPO) == "Vila" and c.fichas[Recanto.TIPO].conhecimento == "", "No menu desde o começo, na aba Vila")
+	conferir(Recanto.TIPO in c.catalogo.itens() and c.catalogo.aba_de(Recanto.TIPO) == "Comunidade" and c.fichas[Recanto.TIPO].conhecimento == "", "No menu desde o começo, na aba Comunidade")
 	conferir(c.preco_base(Recanto.TIPO) == Vector2i(6, 4), "Custa 6 madeiras e 4 pedras")
 	Pronta.estoque(v).madeira = 0
 	Pronta.estoque(v).pedra = 0

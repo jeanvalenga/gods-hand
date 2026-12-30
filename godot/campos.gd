@@ -12,7 +12,7 @@ extends RefCounted
 # está levando trigo termina a entrega. Sem celeiro com espaço, os feixes esperam no campo, sem perda.
 #
 # Partida nova sem campos (Jean, 22 dez à noite; os fixos voltam na futura ilha introdutória). Os campos
-# são prédios do catálogo ("Campo", aba Vegetação): obra de 2 madeiras, salvam pela obra e saem com o
+# são prédios do catálogo ("Campo", aba Produção): obra de 2 madeiras, salvam pela obra e saem com o
 # martelo.
 #
 # O campo não bloqueia a passagem (aldeões, Tutu, árvores e pedras passam por cima, como antes) e não é

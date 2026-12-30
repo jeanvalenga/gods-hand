@@ -100,7 +100,7 @@ func testar_celeiro() -> void:
 func testar_obra_save_e_demolicao() -> void:
 	var v = await ilha()
 	var c = v.construcao
-	conferir(c.preco_base("Celeiro") == Vector2i(12, 4) and "Celeiro" in c.catalogo.itens() and c.catalogo.aba_de("Celeiro") == "Vila", "Celeiro custa 12 madeiras e 4 pedras e fica no menu, aba Vila")
+	conferir(c.preco_base("Celeiro") == Vector2i(12, 4) and "Celeiro" in c.catalogo.itens() and c.catalogo.aba_de("Celeiro") == "Armazenamento", "Celeiro custa 12 madeiras e 4 pedras e fica no menu, aba Armazenamento")
 	var o := obra(v, "Celeiro")
 	conferir(not o.is_empty(), "Obra do celeiro posta")
 	if o.is_empty():

@@ -57,7 +57,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Menu de construções e barra
 
-- Menu de construções em `godot/ui/menu_construcoes.gd` (B ou botão Construir; abas Vila, Vegetação, Fé e Caminhos; cartões com miniatura, nome, custo com ícones, o que falta em vermelho sem bloquear; descrição no topo com o mouse em cima; Esc fecha sem pausar; escolher fecha e põe o molde; clique no mundo fecha). Miniaturas do próprio modelo em `godot/miniaturas.gd`, uma vez por sessão. Barra principal `BarraPrincipal` embaixo no centro: Construir, Demolir — Chuva, Fogo — Chamar Tutu; girar e cancelar só construindo. Ficha com `conhecimento` pra progressão (vazio = liberada). Suíte `menu_construcoes_test`; CON-01 a CON-12 na [bateria](testes/bateria-jogando.md). Com o menu aberto, nada do mundo acende nem mostra dica (`catalogo_aberto` em `avora.gd`).
+- Menu de construções em `godot/ui/menu_construcoes.gd` (B ou botão Construir; abas Moradia, Produção, Armazenamento, Comunidade, Fé e Caminhos, cada uma com um desenho de `desenhar_aba`, e reabre na última usada; toda ficha escolhe a sua em `Ficha.aba`, e a ordem dos cartões é a de `catalogo.predios()`; cartões com miniatura, nome, custo com ícones, o que falta em vermelho sem bloquear; descrição no topo com o mouse em cima; Esc fecha sem pausar; escolher fecha e põe o molde; clique no mundo fecha). Miniaturas do próprio modelo em `godot/miniaturas.gd`, uma vez por sessão. Barra principal `BarraPrincipal` embaixo no centro: Construir, Demolir — Chuva, Fogo — Chamar Tutu; girar e cancelar só construindo. Ficha com `conhecimento` pra progressão (vazio = liberada). Suíte `menu_construcoes_test`; CON-01 a CON-12 na [bateria](testes/bateria-jogando.md). Com o menu aberto, nada do mundo acende nem mostra dica (`catalogo_aberto` em `avora.gd`).
 
 ### Clique, segurar e arrastar
 
@@ -344,7 +344,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Campo
 
-- `godot/campos.gd`; ficha "Campo" no `catalogo.gd` (2 madeiras, obra de 30 s sem andaime, aba Vegetação, ~86 m²). A partida nova não tem campo. **Mira:** o campo (`Ficha.mira_no_chao`, `construcao.mira_no_lote`) só entra na mira do martelo e da cópia com o ponto do chão dentro do lote, pronto ou em obra. Broto 3 min → verde 3 min → dourado esperando a colheita, no tempo da simulação e de noite também; cada chuva completa um estágio (`campos.chover`, chamado pela chuva em `milagres.gd`). Pronto, o campo não bloqueia a passagem (sai dos `fixos`) e `construcao.livre` usa `campos.ocupa`. Plantas em MultiMesh por campo, malha trocada por estágio. Save: `campo` na obra. Suíte `campo_test`; CMP-01 a CMP-08 na [bateria](testes/bateria-jogando.md).
+- `godot/campos.gd`; ficha "Campo" no `catalogo.gd` (2 madeiras, obra de 30 s sem andaime, aba Produção, ~86 m²). A partida nova não tem campo. **Mira:** o campo (`Ficha.mira_no_chao`, `construcao.mira_no_lote`) só entra na mira do martelo e da cópia com o ponto do chão dentro do lote, pronto ou em obra. Broto 3 min → verde 3 min → dourado esperando a colheita, no tempo da simulação e de noite também; cada chuva completa um estágio (`campos.chover`, chamado pela chuva em `milagres.gd`). Pronto, o campo não bloqueia a passagem (sai dos `fixos`) e `construcao.livre` usa `campos.ocupa`. Plantas em MultiMesh por campo, malha trocada por estágio. Save: `campo` na obra. Suíte `campo_test`; CMP-01 a CMP-08 na [bateria](testes/bateria-jogando.md).
 - O molde de campo confere o quadrado girado dele, não a caixa alinhada ao mundo, e gente não impede campo. Recusa nova em `validar_predio` sempre preenche `motivo_predio`. `testar_canto` em `campo_test`; CMP-24 na [bateria](testes/bateria-jogando.md).
 
 ### Plantio, colheita e entrega
@@ -687,7 +687,7 @@ Modelo aprovado: **não mudar o modelo**.
 
 ### Recanto do Tutu
 
-- Construção básica na aba Vila, livre desde o começo e fora do Livro da Criação: 6 madeiras e 4 pedras, lote de 8,3 m, obra de 70 s, **uma por cidade** (`Ficha.unico`: a segunda é recusada pelo molde e não dá pra copiar). Modelo em `recanto_modelo.gd` (3 superfícies, materiais do poço), regras em `recanto.gd`.
+- Construção básica na aba Comunidade, livre desde o começo e fora do Livro da Criação: 6 madeiras e 4 pedras, lote de 8,3 m, obra de 70 s, **uma por cidade** (`Ficha.unico`: a segunda é recusada pelo molde e não dá pra copiar). Modelo em `recanto_modelo.gd` (3 superfícies, materiais do poço), regras em `recanto.gd`.
 - **Lote aberto:** pronto, ele continua inteiro em `vila.fixos` (molde, ímã, pilhas e árvores tratam como prédio), mas só fecha o que é sólido.
 - **Quem marca grade pergunta `recanto.tampa(lote, folga, p)` em vez de `cobre(lote.grow(folga), p)`; física, mão e queda usam `recanto.partes()`.** Em obra, o lote fecha inteiro como os outros.
 - **Tutu:** `recanto.cuidar(dt)` é chamado em `tutu.atualizar` depois da carga e da vida à toa e antes da árvore, e devolve true enquanto for dono do turno.

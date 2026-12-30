@@ -326,7 +326,8 @@ func conferir() -> void:
 		var rua: bool = not vila.construcao.fichas.has(predio)
 		var chave := ("LIVRO_CONSTRUA" if e.sabe(c) else "LIVRO_DEPOIS") + ("_RUA" if rua else ("_MELHORIA" if not melhoria.is_empty() else ""))
 		var material = vila.tr("LIVRO_MATERIAL") % [preco.x, preco.y] if preco.y > 0 else vila.tr("LIVRO_SO_MADEIRA") % preco.x
-		cartoes[c].estado.text = vila.tr(chave) % (preco.y if rua else material)
+		var menu = vila.construcao.catalogo
+		cartoes[c].estado.text = vila.tr(chave) % (preco.y if rua else [vila.tr(menu.TEXTO_DA_ABA[menu.aba_de(predio)]), material] if chave == "LIVRO_CONSTRUA" else material)
 		cartoes[c].foto.texture = Miniaturas.de(foto(c))
 	# A página tem a largura da aba mais larga: trocar de aba não mexe no tamanho do Livro.
 	folga.custom_minimum_size.x = 12.0 + abas.values().map(func(a): return a.lista.get_combined_minimum_size().x).max()

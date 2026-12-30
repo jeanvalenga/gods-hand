@@ -2479,14 +2479,15 @@ func testar_catalogo(v) -> bool:
 	var r = v.rotinas
 	var ficha = preload("res://catalogo.gd").Ficha.new(Vector2i(2, 1), 2.0, 12, "", modelo_de_teste)
 	ficha.vagas = 5
+	ficha.aba = "Moradia"
 	ficha.pontos["entrada"] = ^"Porta"
 	ficha.etapas = PackedVector2Array([Vector2(0, 0.08), Vector2(0.5, 0.35), Vector2(1, 1)])
 	c.fichas["Teste"] = ficha
 	c.adicionar_botao("Teste")
 	r.preparar_mapa()
 	Pronta.guardar(r.vila, 2, 1)
-	# 3C.1: a ficha nova aparece sozinha no menu (aba Vila), com o custo dela.
-	c.catalogo.aba = "Vila"
+	# 3C.1: a ficha nova aparece sozinha no menu, na aba que ela diz, com o custo dela.
+	c.catalogo.aba = "Moradia"
 	c.catalogo.abrir()
 	var cartao = c.catalogo.botoes.get("Teste")
 	var ok: bool = c.capacidade() == 35 and cartao != null and c.catalogo.custos["Teste"].madeira.text == "2" and c.catalogo.custos["Teste"].pedra.text == "1"

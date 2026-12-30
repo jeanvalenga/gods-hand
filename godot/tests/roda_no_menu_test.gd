@@ -83,6 +83,8 @@ func lista_do_construir() -> void:
 	var v = await ilha()
 	var m = v.construcao.catalogo
 	m.abrir()
+	# Com seis abas nenhuma enche a tela hoje: a lista comprida é de mentira.
+	m.cartoes.custom_minimum_size.x = 2500
 	await quadros()
 	var lista: ScrollContainer = m.cartoes.get_parent()
 	var barra := lista.get_h_scroll_bar()

@@ -80,7 +80,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | OBR-08 | (17) Madeira só pra uma casa, confirmar duas → a mais antiga recebe primeiro, a outra espera com contador e volta sozinha | OK 21/12 | |
 | OBR-09 | (18) Salvar com aldeão indo buscar madeira pra obra e com a madeira na mão dele; repetir com estrada → totais batem, nada trava | Auto OK 21/12 (salvar_test) | |
 | OBR-10 | (19) Obra com parte da madeira entregue, demolir → pilhas que dá pra pegar, lote livre; repetir com estrada em obra | OK 21/12 | |
-| OBR-11 | (20) Armazém pelo menu de construções, aba Vila (10 madeiras, 4 pedras), copiar e girar um pronto → pilhas no lote, dica com a mão parada, estoque somando no topo | OK 21/12 | Save antigo: sobra no depósito inicial (opcional) |
+| OBR-11 | (20) Armazém pelo menu de construções, aba Armazenamento (10 madeiras, 4 pedras), copiar e girar um pronto → pilhas no lote, dica com a mão parada, estoque somando no topo | OK 21/12 | Save antigo: sobra no depósito inicial (opcional) |
 | OBR-12 | (21) Encher um armazém → aldeões e Tutu levam pro próximo; todos cheios, o Tutu para e os aldeões que já vinham largam no pátio do mais perto (até 2 pilhas de madeira e 2 de pedra por armazém); salvar com alguém no caminho → carga chega uma vez | Não conferido | Item 5 (Rodada D, 22/12) |
 | OBR-13 | (22) Casa e estrada em obra → sem a mão em cima nada aparece; mão parada sobre o lote (ou sobre a estrada em obra) → barra, estágio/contador e "Falta madeira" aparecem e somem ao tirar a mão; na estrada comprida a placa aparece onde a mão está; barra some ao concluir; Tutu e vitória sem porcentagem | Não conferido | Item 4 (Rodada D, 22/12) |
 | OBR-14 | (23) Copiar casa pronta, girar e construir; sem madeira molde continua verde e a dica diz o que falta; pronta ganha 5 vagas e morador entra pela porta; salvar com ele dentro → sai pela mesma porta, sem duplicar | OK 21/12 | |
@@ -336,7 +336,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| REC-01 | Construir na aba Vila sem recurso → molde verde, entrada virada pra rua, obra sobe como as outras | Auto OK 25/12 (recanto_test) | Ver de perto ao lado das casas |
+| REC-01 | Construir na aba Comunidade sem recurso → molde verde, entrada virada pra rua, obra sobe como as outras | Auto OK 25/12 (recanto_test) | Ver de perto ao lado das casas |
 | REC-02 | Com um pronto, tentar outro ou copiar → não deixa e diz que já existe | Auto OK 25/12 (recanto_test) | |
 | REC-03 | Anoitecer → lampiões acendem aos poucos e o Tutu vai pro feno, enrolado | Auto OK 25/12 (recanto_test); luz vista em imagens da nuvem | Ver se a luz agrada |
 | REC-04 | De dia, esperar uns minutos → cochila de vez em quando no feno, 1 a 2 vezes por dia de jogo; não há brinquedo nenhum lá | Auto OK 25/12 (recanto_test) | Ver se o espaço vazio agrada e se é a frequência certa |
@@ -396,7 +396,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | PRA-09 | Gastar toda a madeira antes do armazém → os lenhadores deixam pilhas perto da praça e a obra anda | Auto OK 27/12 (comeco_test) | Igual com pedra e pedreiro |
 | PRA-10 | Colher antes do celeiro → pilhas de trigo do lado do campo, e a vila come delas | Auto OK 27/12 (comeco_test) | |
 | PRA-11 | Celeiro pronto → os agricultores levam as pilhas pra dentro | Auto OK 27/12 (comeco_test) | |
-| PRA-12 | Poço e Mural na aba Vila → de graça, um de cada; clicar no mural abre o painel | Auto OK 27/12 (comeco_test) | Ver o tamanho dos dois perto das casas |
+| PRA-12 | Poço e Mural na aba Comunidade → de graça, um de cada; clicar no mural abre o painel | Auto OK 27/12 (comeco_test) | Ver o tamanho dos dois perto das casas |
 | PRA-13 | Primeira noite com umas 7 casas → todo mundo dorme em casa, sem fome | Auto OK 27/12 (comeco_test, caso `noite`) | |
 | PRA-14 | Primeiro dia → a árvore não pede nada; depois dele, volta a pedir | Auto OK 27/12 (comeco_test) | |
 | PRA-15 | Salvar e abrir antes e depois do primeiro armazém e do primeiro celeiro → tudo igual | Auto OK 27/12 (comeco_test) | |
@@ -621,8 +621,8 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | CON-01 | Começar partida → embaixo só [Construir] [Demolir] — [Chuva] [Fogo] — [Chamar Tutu]; sem setas de girar nem Cancelar; Chamar Tutu chama como antes | Auto OK 22/12 (menu_construcoes_test) | Conferir o visual |
-| CON-02 | Clicar em Construir ou apertar B → painel embaixo com ~30% da tela, cidade visível acima; abas Vila, Vegetação, Fé e Caminhos; B de novo e Construir de novo fecham | Auto OK 22/12 (menu_construcoes_test) | Conferir o visual |
-| CON-03 | Passear pelas abas → Vila: Casa, Armazém, Celeiro; Vegetação: Campo de trigo; Fé: Santuário, Totem; Caminhos: Estrada. Cada cartão com miniatura 3D do modelo, nome e custo com ícone de madeira e pedra | Auto OK 22/12 (menu_construcoes_test) | Miniaturas: conferir que aparecem e estão bonitas no PC (na nuvem renderizam) |
+| CON-02 | Clicar em Construir ou apertar B → painel embaixo com ~30% da tela, cidade visível acima; abas Moradia, Produção, Armazenamento, Comunidade, Fé e Caminhos, cada uma com um desenho; B de novo e Construir de novo fecham | Auto OK 29/12 (menu_construcoes_test) | Conferir o visual |
+| CON-03 | Passear pelas abas com tudo aprendido → Moradia: Casa, Creche; Produção: Campo de trigo, Pedreira; Armazenamento: Armazém, Celeiro; Comunidade: Poço, Mural, Casa de Ofícios, Recanto do Tutu; Fé: Templo, Santuário, Totem; Caminhos: terra e ladrilho. Cada cartão com miniatura, nome e custo. Fechar e abrir → volta na última aba | Auto OK 29/12 (menu_construcoes_test); imagem da nuvem OK | Pedido do Jean de 29/12 |
 | CON-04 | Mouse em cima de um cartão → descrição curta no topo do painel; tirar o mouse → volta a dica | Não conferido | |
 | CON-05 | Com pouca madeira/pedra → número do material que falta em vermelho, cartão continua clicável; escolher → molde na mão e dá pra confirmar a obra esperando material | Auto OK 22/12 (menu_construcoes_test) | Ver se o vermelho dá pra ler |
 | CON-06 | Escolher um cartão → painel fecha e o molde fica na mão; setas de girar e Cancelar aparecem embaixo à direita; Esc cancela o molde e elas somem | Auto OK 22/12 (menu_construcoes_test) | |
@@ -828,7 +828,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ESS-02 | Demolir e refazer, ou cair pra 19 e voltar a 20 moradores → não paga de novo | Auto OK 26/12 (essencia_test) | |
 | ESS-03 | Clicar na Essência ou apertar L → Livro abre e o jogo pausa; Esc, L ou × fecha e volta na velocidade de antes | Auto OK 26/12 (essencia_test) | |
 | ESS-04 | Livro em janela pequena e tela cheia → texto legível, nada cortado, combina com o resto | Não conferido | Só imagem da nuvem |
-| ESS-05 | Com 60 de Essência → Aprender acende; aprendeu, some 60 e a Casa aparece em Construir, aba Vila | Auto OK 26/12 (essencia_test) | |
+| ESS-05 | Com 60 de Essência → Aprender acende; aprendeu, some 60 e a Casa aparece em Construir, aba Comunidade | Auto OK 26/12 (essencia_test) | |
 | ESS-06 | Chegar aos 60 de Essência jogando normal → lá pelos 25 moradores (uns 19 min) | Não conferido | Simulação: 19,1 min; 27 sem plantar, ensinar o Tutu nem usar milagre |
 | ESS-07 | Erguer a Casa de Ofícios → só uma por cidade; perto das casas e do celeiro parece do mesmo jogo | Auto OK 26/12 (essencia_test); imagens da nuvem OK | Conferir na tela |
 | ESS-08 | Clicar na Casa → painel com todos os ofícios; + dá a um livre. Clicar na rua encostada nela puxa a estrada, sem abrir o painel | Auto OK 26/12 (essencia_test) | |
@@ -872,7 +872,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| CRE-01 | Sem aprender → não aparece no menu. Aprender no Livro (15 de Essência) → cartão na aba Vila, 12 madeiras e 6 pedras, e dá pra ter mais de uma | Auto OK 28/12 (creche_test); imagem da nuvem OK | |
+| CRE-01 | Sem aprender → não aparece no menu. Aprender no Livro (15 de Essência) → cartão na aba Moradia, 12 madeiras e 6 pedras, e dá pra ter mais de uma | Auto OK 28/12 (creche_test); imagem da nuvem OK | |
 | CRE-02 | Pronta perto das casas, de dia → até dez crianças saem de casa, entram pelo portão e brincam no pátio (palmas, dançar, pular, apontar), cada uma no seu tempo | Auto OK 28/12 (creche_test); imagem da nuvem OK | Ver em movimento |
 | CRE-03 | Anoitece → saem uma de cada vez pelo portão e vão dormir em casa; de manhã voltam | Auto OK 28/12 (creche_test) | |
 | CRE-04 | Mão parada em cima dela → vagas ocupadas e, se houver, quantas crianças de perto esperam | Auto OK 28/12 (creche_test) | |

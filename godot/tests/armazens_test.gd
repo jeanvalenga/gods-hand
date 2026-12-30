@@ -71,7 +71,7 @@ func testar() -> void:
 	var a = v.armazens
 	var c = v.construcao
 	conferir(Pronta.armazem(a.v).position == inicial and c.prontos[Pronta.armazem(a.v)]=="Armazém" and a.total("madeira")==142 and a.total("pedra")==74,"Acima dos limites volta inteiro")
-	conferir("Armazém" in c.catalogo.itens() and c.catalogo.aba_de("Armazém") == "Vila" and c.preco_base("Armazém")==Vector2i(10,4),"Menu (aba Vila) e custo")
+	conferir("Armazém" in c.catalogo.itens() and c.catalogo.aba_de("Armazém") == "Armazenamento" and c.preco_base("Armazém")==Vector2i(10,4),"Menu (aba Armazenamento) e custo")
 	var novo := construir(v)
 	if not novo:
 		push_error("Sem terreno para o armazém")

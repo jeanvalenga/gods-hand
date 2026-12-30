@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Rodada 3C.1 · Menu de construções (Jean e GPTÉCO, 22 dez). Painel embaixo, com cerca de 30% da
-# altura e a cidade visível atrás. Abas Vila, Vegetação, Fé e Caminhos; cada cartão tem a miniatura
+# altura e a cidade visível atrás. Seis abas por função (Jean e GPTÉCO, 29 dez), cada uma com um desenho; cada cartão tem a miniatura
 # 3D do próprio modelo (miniaturas.gd, feita uma vez só), o nome, o custo com ícones e a descrição no
 # topo do painel com o mouse em cima. Faltar material não bloqueia (2.2.3): só o número fica vermelho.
 # Escolher um cartão fecha o painel e põe o molde na mão. Só aparecem as construções desbloqueadas, e
@@ -11,8 +11,11 @@ extends RefCounted
 const HUD = preload("res://hud.gd")
 const Miniaturas = preload("res://miniaturas.gd")
 
-const ABAS = ["Vila", "Vegetação", "Fé", "Caminhos"]
-const TEXTO_DA_ABA = {"Vila": "ABA_VILA", "Vegetação": "ABA_VEGETACAO", "Fé": "ABA_FE", "Caminhos": "ABA_CAMINHOS"}
+const ABAS = ["Moradia", "Produção", "Armazenamento", "Comunidade", "Fé", "Caminhos"]
+const TEXTO_DA_ABA = {"Moradia": "ABA_MORADIA", "Produção": "ABA_PRODUCAO", "Armazenamento": "ABA_ARMAZENAMENTO",
+	"Comunidade": "ABA_COMUNIDADE", "Fé": "ABA_FE", "Caminhos": "ABA_CAMINHOS"}
+# Espaço do desenho da aba, à esquerda do nome.
+const DESENHO := 28.0
 # As duas estradas não têm ficha: a de ladrilho aparece depois de aprendida no Livro.
 const ESTRADA = "Estrada"
 const ESTRADA_DE_LADRILHO = "Estrada de ladrilho"
@@ -26,7 +29,8 @@ var painel := PanelContainer.new()
 var abas := HBoxContainer.new()
 var descricao := Label.new()
 var cartoes := HBoxContainer.new()
-var aba := "Vila"
+# A última aberta: fechar e abrir o menu volta nela.
+var aba := "Moradia"
 # Nome -> Button do cartão (só os da aba aberta).
 var botoes := {}
 var custos := {}
@@ -47,6 +51,8 @@ func _init(cena: Node3D, construcao) -> void:
 	var topo := HBoxContainer.new()
 	topo.add_theme_constant_override("separation", 8)
 	topo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Duas linhas de descrição, pra aba não mudar de altura com o mouse passeando.
+	topo.custom_minimum_size.y = 36
 	coluna.add_child(topo)
 	abas.name = "Abas"
 	abas.add_theme_constant_override("separation", 6)
@@ -57,6 +63,9 @@ func _init(cena: Node3D, construcao) -> void:
 	descricao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	descricao.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	descricao.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# As seis abas tomam meia largura: a descrição comprida quebra em duas linhas, na altura das abas.
+	descricao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	descricao.max_lines_visible = 2
 	descricao.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	descricao.custom_minimum_size.x = 200
 	descricao.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -160,7 +169,10 @@ func montar() -> void:
 		b.theme_type_variation = "AbaCatalogo"
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(trocar_aba.bind(a))
+		b.draw.connect(desenhar_aba.bind(b, a))
 		abas.add_child(b)
+		b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		b.custom_minimum_size.x = b.get_minimum_size().x + DESENHO
 	for nome in itens():
 		if aba_de(nome) == aba:
 			cartoes.add_child(cartao(nome))
@@ -224,6 +236,52 @@ func cartao(nome: String) -> Button:
 	custos[nome] = numeros
 	botoes[nome] = b
 	return b
+
+# O desenho da aba: silhueta de uma cor só, a mesma do nome (acende em ouro na aba aberta).
+func desenhar_aba(b: Button, qual: String) -> void:
+	var tinta := b.get_theme_color("font_pressed_color" if b.button_pressed else "font_hover_color" if b.is_hovered() else "font_color")
+	var o := Vector2(b.get_theme_stylebox("normal").content_margin_left + 10, b.size.y / 2)
+	var traco := func(pontos: Array) -> void:
+		b.draw_polyline(PackedVector2Array(pontos.map(func(p): return o + p)), tinta, 2.0, true)
+	match qual:
+		"Moradia": # casinha
+			traco.call([Vector2(-10, 0), Vector2(0, -9), Vector2(10, 0)])
+			traco.call([Vector2(-7, -1), Vector2(-7, 9), Vector2(7, 9), Vector2(7, -1)])
+			b.draw_rect(Rect2(o + Vector2(-2, 3), Vector2(4, 6)), tinta)
+		"Produção": # espiga
+			traco.call([Vector2(0, 10), Vector2(0, -3)])
+			for k in 3:
+				for lado in [-1, 1]:
+					grao(b, o + Vector2(lado * 3.6, -3.5 + k * 4.6), lado * 0.6, tinta)
+			grao(b, o + Vector2(0, -7.5), 0.0, tinta)
+		"Armazenamento": # caixote
+			traco.call([Vector2(-9, -8), Vector2(9, -8), Vector2(9, 8), Vector2(-9, 8), Vector2(-9, -9)])
+			traco.call([Vector2(-9, -3), Vector2(9, -3)])
+			b.draw_rect(Rect2(o + Vector2(-3, 0.5), Vector2(6, 2.5)), tinta)
+		"Comunidade": # três pessoas
+			for quem in [[Vector2(-7, 1), 0.72], [Vector2(7, 1), 0.72], [Vector2(0, 0), 1.0]]:
+				pessoa(b, o + quem[0], quem[1], tinta)
+		"Fé":
+			HUD.sol(b, o, 6.0, tinta)
+		"Caminhos": # rua que some no longe
+			traco.call([Vector2(-10, 9), Vector2(-3, -9)])
+			traco.call([Vector2(10, 9), Vector2(3, -9)])
+			for y in [[9, 4], [1, -3], [-6, -9]]:
+				traco.call([Vector2(0, y[0]), Vector2(0, y[1])])
+
+func grao(d: Control, onde: Vector2, giro: float, tinta: Color) -> void:
+	d.draw_set_transform(onde, giro, Vector2(0.55, 1))
+	d.draw_circle(Vector2.ZERO, 3.4, tinta, true, -1.0, true)
+	d.draw_set_transform(Vector2.ZERO)
+
+func pessoa(d: Control, onde: Vector2, escala: float, tinta: Color) -> void:
+	d.draw_circle(onde + Vector2(0, -5) * escala, 3.6 * escala, tinta, true, -1.0, true)
+	var corpo := PackedVector2Array()
+	for i in 13:
+		corpo.append(onde + (Vector2(0, 6) + Vector2.from_angle(PI + PI * i / 12) * Vector2(5.6, 6.2)) * escala)
+	corpo.append(onde + Vector2(5.6, 9) * escala)
+	corpo.append(onde + Vector2(-5.6, 9) * escala)
+	d.draw_colored_polygon(corpo, tinta)
 
 # Ícone do material desenhado à mão, com as cores da paleta: tora de madeira e pedra.
 func icone(material: String) -> Control:
