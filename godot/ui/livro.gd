@@ -335,5 +335,5 @@ func conferir() -> void:
 # A miniatura fica pronta uns quadros depois da primeira abertura.
 func acompanhar() -> void:
 	for c in cartoes:
-		if cartoes[c].foto.texture == null and foto(c) != "":
+		if foto(c) != "" and cartoes[c].foto.texture != Miniaturas.de(foto(c)):
 			cartoes[c].foto.texture = Miniaturas.de(foto(c))
