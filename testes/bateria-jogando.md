@@ -269,7 +269,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARE-09 | Bola de fogo jogada pra fora → some numa fumacinha ao passar da borda, sem queimar; a fé foi gasta | Auto OK 29/12 (alcance_test) | |
 | ARE-10 | Casas em fila pra fora → a área vai junto; martelo na do meio mostra em vermelho o que se perde; demolir solta as de fora, e refazer a do meio devolve tudo | Auto OK 29/12 (alcance_test) e imagem | |
 | ARE-11 | Segurar uma casa que ficou fora → não copia; clique curto não faz nada, e o cinzel e o martelo alcançam | Auto OK 30/12 (alcance_test, cinzel_test) | |
-| ARE-12 | Obra terminar na beira da vila → a borda cresce em 2 s; no meio da vila, a borda nem se mexe | Auto OK 29/12 (alcance_test) e imagem | Ver em movimento |
+| ARE-12 | Obra na beira da vila → borda cresce em 2 s. Demolir antes de terminar a textura → sem expansão fantasma. No meio da vila, a borda fica parada | Auto OK (alcance_test) | Não conferido em tela |
 | ARE-13 | Deus bom, neutro e mau → borda dourada, suave e avermelhada, mudando aos poucos; de noite não ofusca | Imagens da nuvem 29/12 | Conferir na tela |
 | ARE-14 | Carinho e tapa no Tutu fora da área → funcionam; ele e os aldeões trabalham lá normal | Auto OK 29/12 (alcance_test) | |
 | ARE-15 | Prédio na mão perto da borda, verde → aparece bem clarinho o território que ele traz, junto com as casas soltas que ele religa; vermelho, campo, poço, mural, estrada ou no meio da vila, nada; cancelou, some | Auto OK 29/12 (alcance_test) e imagem | Ver em movimento |

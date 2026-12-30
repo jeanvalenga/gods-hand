@@ -310,7 +310,6 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 - Tutu na porta (cad8d3c) — demolir ou reformar nos 4,2 s finais pode deixar um cocô comum. Jean dispensou a reconferência.
 
 - [ ] 🟡 **Salvar no meio de um arremesso** (GPTÉCO, revisão da b4bf86c, `arquivo.gd:229-258`): a marca `da_mao` não vai no save, e a carga que chega depois não conta pro marco das 3 cargas.
-- [ ] 🟡 **Demolir com a borda ainda crescendo** (GPTÉCO, revisão da b4bf86c, `alcance.gd`, `refazer()`): se a conta da expansão ainda não acabou, a imagem pode ficar mostrando área que a regra já tirou.
 - [ ] 🟡 **C e T com a copa na frente do Tutu** (GPTÉCO, revisão da afd0b35, `ponteiro.gd:168`): `na_tela()` ignora a árvore que está na mão, então a tecla ensina com a copa tapando ele.
 - [ ] 🟡 **Cartão do Tutu com dois botões do mouse** (GPTÉCO, revisão da afd0b35, `tutu.gd:212-216`, `deixar_passar()`): com dois apertados, soltar um devolve o cartão ao mouse com o outro ainda arrastando.
 - [ ] 🟡 **Reserva de pedra no save** (visto em 30 dez, já na 8251b5f): no `equilibrio_test` com a semente 93, um depósito salvo com 5 de pedra reservados reabre com 0 (`["pedra", 29, 0, 5]` → `["pedra", 29, 0, 0]`). O total não muda.

@@ -184,6 +184,8 @@ func por(nome: String, valor: Variant) -> void:
 
 # Uma construção entrou ou saiu: só o pedaço em volta dela é refeito, e a borda anda de onde estava até o lugar novo.
 func refazer() -> void:
+	# Uma demolição pode voltar à área já desenhada, sem iniciar outra conta.
+	conta = {}
 	var lista: Array[Vector3] = v.cidade.area().circulos
 	versao = v.cidade.area().versao
 	medido = null

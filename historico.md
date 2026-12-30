@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Três correções de jogo
+
+Ao demolir um dos dois santuários ou totens que contam, outro pronto do mesmo tipo herda a contribuição sem repetir o prêmio. A creche confere a rota para a matrícula e o desconto, inclusive por irmão. Demolir durante o cálculo da borda descarta a textura pendente.
+
 ## Ajustes do Tutu após cad8d3c
 
 O brinquedo reserva o Tutu desde a escolha do jeito. Na grama a chuva só impede ou interrompe a soneca a menos de 14 m. A prioridade da primeira tentativa de comer alguém começa em hora sorteada entre o entardecer do segundo dia e o fim do amanhecer do terceiro. O save guarda a hora em `cidade.tutu_primeira_em`.

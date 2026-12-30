@@ -43,7 +43,7 @@ Aprovada pelo Jean em 23 dez, vale pra Claude e GPT. Todo modelo novo (ou refeit
 
 **Cada rodada troca o texto desta seção; nunca acrescenta parágrafo.** Aqui fica só o estado de agora, em até umas 15 linhas. Regra de sistema vai pro [guia por sistema](guia-sistemas.md), e o que foi feito, números e revisão vão pro [histórico](historico.md).
 
-- **Main:** Tutu termina a brincadeira ensinável sem chamados, dorme na grama com chuva distante e tem hora de prioridade sorteada por partida para comer gente.
+- **Rodada atual:** sucessão de santuário e totem, desconto da creche com caminho e demolição durante o cálculo da borda. Testes em alinhamento, creche e alcance.
 - **Revisão:** até cad8d3c aprovada. Claude revisa esses três ajustes. Caso da porta no backlog.
 - **Também na main (29 dez):** menu Construir em seis abas ([histórico](historico.md#construir-em-seis-abas-29-dez)); Construtor avançado em qualquer prédio ([histórico](historico.md#construtor-avançado-em-qualquer-prédio-29-dez)), falta o Jean jogar TUT-25 e TUT-55; Livro da Criação em abas, marco das 3 cargas e 17 pedras na partida nova ([histórico](historico.md#livro-em-abas-marco-das-cargas-e-17-pedras-29-dez)); falta o Jean jogar ESS-26 e ESS-28 a 30.
 - **Em andamento:** nada. O Tutu solto fechou as cinco rodadas ([planejamento, 7.2](planejamento.md#fase-7--memórias-e-personalidade-do-tutu)); o próximo passo é com o Jean.
