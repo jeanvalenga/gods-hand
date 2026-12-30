@@ -1127,6 +1127,8 @@ var bolsoes := {}
 func refazer_bolsoes(lotes: Array) -> void:
 	if mapa.region.size == Vector2i.ZERO:
 		return
+	# Mudou a passagem por lote ou rua. A próxima matrícula precisa da rota atual.
+	vila.creches.caminhos.clear()
 	var sementes := bolsoes.keys()
 	bolsoes.clear()
 	# O lugar do Tutu conta como livre: ele sai dali. As células dele voltam a ficar ocupadas no fim.

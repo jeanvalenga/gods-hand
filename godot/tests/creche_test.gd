@@ -240,6 +240,18 @@ func testar_chamadas() -> void:
 	conferir(not bateu[0] and v.creches.dentro(a.corpo.position) == null, "E não atravessa a cerca")
 	await fim(v)
 
+# Divide a grade entre a porta e o portão, mantendo livres as duas pontas da rota.
+func barreira_entre(v, m, n: Node3D) -> Rect2:
+	var r = v.rotinas
+	var de: Vector2 = r.plano(r.frente_da_casa(m))
+	var ate: Vector2 = r.plano(v.creches.acesso(n))
+	var meio := (de + ate) / 2.0
+	var grade := Rect2(r.mapa.region)
+	if absf(de.x - ate.x) > absf(de.y - ate.y):
+		return Rect2(meio.x - 0.5, grade.position.y, 1, grade.size.y - 1)
+	return Rect2(grade.position.x, meio.y - 0.5, grade.size.x - 1, 1)
+
+
 func testar_desconto() -> void:
 	var v = await ilha()
 	var f = v.familias
@@ -259,6 +271,16 @@ func testar_desconto() -> void:
 	mae.pai_do_bebe = pai.id
 	var um = parir.call()
 	conferir(is_equal_approx(falta.call(), 240.0) and not mae.descontou, "Sem creche ainda, 3 min mais o de formar")
+	# A mesma casa já tinha caminho. Uma barreira corta a ilha antes de vencer o cache.
+	v.creches.matricular([um], {n: [0]})
+	conferir(um.creche == n, "Rota aberta antes do bloqueio")
+	v.creches.sair(um)
+	var r = v.rotinas
+	var barreira := barreira_entre(v, um, n)
+	r.bloquear(barreira)
+	v.creches.conferir()
+	conferir(not v.creches.ha_caminho(um, n) and um.creche == null and not mae.descontou and is_equal_approx(falta.call(), 240.0), "Caminho fechado dentro dos 60 s: sem vaga e sem desconto")
+	r.liberar_lote(barreira)
 	v.creches.conferir()
 	conferir(um.creche == n and is_equal_approx(falta.call(), 60.0 + 180.0 * 0.8) and mae.descontou, "O bebê ganhou vaga: 20%% a menos do descanso (%.0f s)" % falta.call())
 	conferir(is_equal_approx(mae.espera, 240.0 * 0.8), "Separados, o dobro também encurta")
@@ -280,6 +302,11 @@ func testar_desconto() -> void:
 	conferir(v.creches.matriculados(outra).size() == 10, "Cheia")
 	mae.pai_do_bebe = pai.id
 	var dois = parir.call()
+	barreira = barreira_entre(v, um, outra)
+	r.bloquear(barreira)
+	v.creches.conferir()
+	conferir(um.creche == outra and not mae.descontou, "Irmão sem caminho mantém a vaga, mas não adianta o próximo parto")
+	r.liberar_lote(barreira)
 	v.creches.conferir()
 	conferir(dois.creche == null and is_equal_approx(falta.call(), 60.0 + 300.0 * 0.8), "Irmão matriculado vale pro parto novo, um desconto só")
 	# Sem ninguém com vaga, nada; a vaga que vem depois vale sobre o que falta.

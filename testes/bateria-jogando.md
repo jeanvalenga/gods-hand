@@ -887,6 +887,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | CRE-07 | Demolir com o pátio cheio → todas saem andando, nenhuma fica presa | Auto OK 28/12 (creche_test) | |
 | CRE-08 | Salvar e abrir com o pátio cheio → cada uma volta no mesmo lugar, brincando | Auto OK 28/12 (creche_test) | |
 | CRE-09 | Ao lado das casas e da Casa de Ofícios, de dia e de noite → parece do mesmo jogo; só as duas janelas do pátio acendem | Imagens da nuvem OK 28/12 | Conferir na tela |
+| CRE-10 | Bloquear o caminho após a matrícula → sem desconto, mesmo com irmão matriculado. Reabrir → descontar uma vez | Auto OK (creche_test) | |
 
 ## Felicidade, medo e as duas casas (28/12)
 

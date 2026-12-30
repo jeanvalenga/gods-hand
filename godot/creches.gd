@@ -30,6 +30,7 @@ var v: Node3D
 var locais := {}
 # [casa, creche] (ids) -> [tem caminho, até quando vale a resposta].
 var caminhos := {}
+var rotas := ROTAS
 var espera := preload("res://espera_de_dica.gd").new()
 
 func _init(vila: Node3D) -> void:
@@ -68,6 +69,7 @@ func perto_de_casa(m, n: Node3D) -> bool:
 func conferir() -> void:
 	if locais.is_empty():
 		return
+	rotas = ROTAS
 	var livres := {}
 	for n in locais:
 		livres[n] = range(VAGAS)
@@ -88,26 +90,31 @@ func conferir() -> void:
 
 func matricular(fila: Array, livres: Dictionary) -> void:
 	fila.sort_custom(func(a, b): return a.nasceu > b.nasceu)
-	var rotas := ROTAS
 	for m in fila:
 		var perto := livres.keys().filter(func(n): return perto_de_casa(m, n))
 		var de := casa_de(m)
 		perto.sort_custom(func(a, b): return de.distance_squared_to(v.rotinas.plano(a.position)) < de.distance_squared_to(v.rotinas.plano(b.position)))
 		for n in perto:
-			var par := [m.casa.get_instance_id(), n.get_instance_id()]
-			if v.rotinas.relogio >= caminhos.get(par, [false, 0.0])[1]:
-				if rotas <= 0:
-					# Fica pra próxima conferência: quem é mais velho não passa na frente.
-					return
-				rotas -= 1
-				caminhos[par] = [ha_caminho(m, n), v.rotinas.relogio + SEM_CAMINHO]
-			if not caminhos[par][0]:
+			var livre = rota_da_casa(m, n)
+			if livre == null:
+				return # Sem orçamento de rotas. A mais velha não passa na frente.
+			if not livre:
 				continue
 			m.creche = n
 			m.posto = livres[n].pop_front()
 			if livres[n].is_empty():
 				livres.erase(n)
 			break
+
+# Matrícula e desconto dividem o cache e o limite por conferência.
+func rota_da_casa(m, n: Node3D) -> Variant:
+	var par := [m.casa.get_instance_id(), n.get_instance_id()]
+	if v.rotinas.relogio >= caminhos.get(par, [false, 0.0])[1]:
+		if rotas <= 0:
+			return null
+		rotas -= 1
+		caminhos[par] = [ha_caminho(m, n), v.rotinas.relogio + SEM_CAMINHO]
+	return caminhos[par][0]
 
 func ha_caminho(m, n: Node3D) -> bool:
 	return not v.rotinas.calcular_rota(v.rotinas.frente_da_casa(m), acesso(n), "buscar", 0.0).is_empty()
@@ -121,14 +128,18 @@ func esperando(n: Node3D) -> int:
 func descontar() -> void:
 	var maes := {}
 	for m in v.rotinas.moradores:
-		if m.creche != null:
-			for p in m.pais:
-				maes[p] = true
+		if m.mulher and m.filhos > 0 and not m.descontou and m.gravida_ate < 0.0 and m.pronto_em + m.espera - v.familias.agora() > v.familias.FORMAR:
+			maes[m.id] = m
 	if maes.is_empty():
 		return
-	for m in v.rotinas.moradores:
-		if m.mulher and m.filhos > 0 and not m.descontou and m.gravida_ate < 0.0 and maes.has(m.id):
-			encurtar(m)
+	# Um irmão mantém a matrícula mesmo com o caminho fechado. Só dá o desconto quando dá pra chegar.
+	for filho in v.rotinas.moradores:
+		if filho.creche == null or filho.casa == null:
+			continue
+		for p in filho.pais:
+			if maes.has(p) and rota_da_casa(filho, filho.creche):
+				encurtar(maes[p])
+				maes.erase(p)
 
 # O minuto de formar o casal fica inteiro. `espera` é o que conta de novo com o casal separado (familias.proxima_gravidez): o
 # desconto vale sobre o que falta nos dois casos.
