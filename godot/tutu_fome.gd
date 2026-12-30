@@ -3,6 +3,7 @@ extends RefCounted
 # Comer gente (ideia 34, rodada 4, Jean, 29 dez: "ele pode comer aldeão sem problema, e quanto mais ele comer sem ser repreendido,
 # mais ele vai gostar disso"). O gosto é um hábito como os outros (tutu_habitos.gd); aqui moram as travas e o ato.
 # Nada avisa antes: ele pega a pessoa como quem vai jogar, segura SEGURA segundos, e um tapa nesse tempo solta ela viva.
+const Ciclo = preload("res://ciclo.gd")
 const SEGURA := 4.0
 # Uma por dia: um dia inteiro da simulação entre uma e outra.
 const ENTRE := 1200.0
@@ -17,6 +18,13 @@ func _init(cena: Node3D) -> void:
 
 func passar(dt: float) -> void:
 	cheio = maxf(0.0, cheio - dt)
+
+# Toda partida tem a primeira (Jean, 29 dez): do entardecer do dia 2 em diante, sem ter comido ninguém, o próximo ato dele é esse.
+# Comeu ou levou uma lição na hora, já foi (`conhecida`, que vai no save): dali em diante é só sorteio.
+const PRIMEIRA_ATE := Ciclo.DURACAO + Ciclo.FIM_DIA
+
+func primeira_vez() -> bool:
+	return not vila.deus.tutu.conhecida("comer_gente") and vila.ciclo.dias * Ciclo.DURACAO + vila.ciclo.hora >= PRIMEIRA_ATE
 
 # A vila aguenta perder alguém agora?
 func vila_aguenta() -> bool:

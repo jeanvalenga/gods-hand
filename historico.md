@@ -2,6 +2,22 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Tutu come gente mais cedo (29 dez)
+
+Jean, jogando: "já tô no dia 3 e até agora nada do Tutu comer 1 aldeão". Vontade de nascença de 0,04 pra 0,12, a primeira vez garantida do entardecer do dia 2 em diante, e ele pega gosto se ninguém corrige. As regras, no [guia](guia-sistemas.md#comer-gente). Save igual.
+
+**Simulado** (`tests/tutu_sim.gd`, antes → depois):
+
+| Partidas | Primeiro | Comidos por partida | Vitória, em média | Moradores no fim | Medo do Tutu |
+|---|---:|---:|---:|---:|---:|
+| Sem ensinar, 80 min (16 sementes) | quase nunca → 23 a 33 min | 0,5 → 1,5 | 48,8 → 52,0 min | 62 → 60 | 7 → 9 |
+| Ensinando o bem, 80 min (4 e 6) | metade não teve → 24 a 33 | 0,5 → 1,5 | 49 → 52 | 62 → 60 | 2 → 3 |
+| Ensinando o mal, 80 min (4 e 6) | 38 a 61, uma sem → 32 | 1,2 → 1,8 | 51 → 50 | 60 → 60 | 31 → 36 |
+| Sem ensinar, 160 min (2 e 4) | 88 → 23 a 32 | 1 → 4 | 52 → 54 | 179 → 176 | 10 → 11 |
+
+- **A vitória continua entre 46 e 58 min**, mas 5 das 16 partidas perdem uma leva de nascimentos e ganham uns 10 min depois: o jogador automático chega aos 40 moradores bem na conta. Ninguém passou fome.
+- **0,25 e 0,35 testados:** quase o mesmo tanto, porque quem segura é o um por dia. Ficou 0,12.
+
 ## Construir em seis abas (29 dez)
 
 Pedido do Jean, nomes fechados com o GPTÉCO: Vila e Vegetação viraram Moradia, Produção, Armazenamento e Comunidade; Fé e Caminhos ficaram. Cada aba ganhou um desenho no estilo do Livro, a descrição comprida quebra em duas linhas e o Livro diz a aba certa de cada construção. Save igual.

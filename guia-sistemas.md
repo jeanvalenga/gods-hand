@@ -680,6 +680,8 @@ Modelo aprovado: **não mudar o modelo**.
 
 - **`tutu_fome.gd` (`tutu.fome`)** tem as travas (`pode`): nunca criança, grávida ou quem leva pedido; 20 moradores ou mais; sobram 4 homens **e** 4 mulheres adultos, fora os idosos, seja quem for a pessoa; 1.200 s entre uma e outra (`cheio`, `cidade.tutu_cheio` no save); nunca na proteção do começo. Conferidas ao escolher, ao pegar e ao engolir: mudou, a pessoa desce viva.
 - **Pega como quem vai jogar** (`tutu.intencao`) e segura 4 s sem nenhum aviso; o cartão diz só "Segurando aldeão". Tapa solta viva. Sai da vila por `velhice.tirar(m)`, **o caminho de toda morte que não é no mar**.
+- **Ritmo:** começa em 0,12. Cada pessoa comida depois de outra que passou sem tapa sobe a vontade 25% do que falta (`gosto`); repreendido, sobe só os 2% de sempre. Quatro tapas de nascença zeram, e com dois ele já hesita.
+- **Primeira vez garantida (`fome.primeira_vez`):** do entardecer do dia 2 em diante, sem ninguém comido e sem lição nisso (`habitos.conhecida`, que já vai no save), `decidir` escolhe esse ato assim que `procurar` acha alguém. Vale uma vez: comeu ou levou tapa na hora, dali em diante é sorteio. Não vale com a vontade em zero nem no Só ajudar; solto, volta a valer.
 - Medo do Tutu +30, com testemunha, sem mexer na barra do jogador. Carinho ensina só 10%, e cada pessoa comida pesa 0,10 na índole.
 - Suíte `tutu_coco_test` (aceita os nomes dos casos); TUT-37 a 43 na [bateria](testes/bateria-jogando.md).
 

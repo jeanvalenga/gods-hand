@@ -8,7 +8,7 @@ const Fome = preload("res://tutu_fome.gd")
 
 func executar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["indoles", "dia_dele", "enterrar", "sem_campo", "come", "joga_coco", "joga_em_ninguem", "interrompe", "some_do_chao", "coco_e_save", "travas", "come_gente", "tapa_salva", "muda_de_ideia", "gente_e_save", "sozinho", "no_livrinho"]:
+	for caso in ["indoles", "dia_dele", "enterrar", "sem_campo", "come", "joga_coco", "joga_em_ninguem", "interrompe", "some_do_chao", "coco_e_save", "travas", "come_gente", "tapa_salva", "primeira_vez", "muda_de_ideia", "gente_e_save", "sozinho", "no_livrinho"]:
 		if pedidos.is_empty() or caso in pedidos:
 			seed(53)
 			print("--- ", caso)
@@ -77,7 +77,7 @@ func indoles() -> void:
 	h.fez("comer_gente")
 	conferir(is_equal_approx(h.vivido, -0.10), "Comer gente pesa mais que as outras maldades")
 	h.ensinar("comer_gente", true)
-	conferir(absf(h.vontade("comer_gente") - 0.137) < 0.003, "Um carinho por engano não cria um devorador (%.3f)" % h.vontade("comer_gente"))
+	conferir(h.vontade("comer_gente") < 0.25, "Um carinho por engano não cria um devorador (%.3f)" % h.vontade("comer_gente"))
 	var g := Habitos.new()
 	for i in 3000:
 		g.fez("comer_gente")
@@ -87,6 +87,15 @@ func indoles() -> void:
 	conferir(g.vontade("comer_gente") == 0.0, "O tapa ainda leva a zero")
 	g.ensinar("comer_gente", true)
 	conferir(g.vontade("comer_gente") == 0.0, "E zero é definitivo")
+	g = Habitos.new()
+	for i in 6:
+		g.fez("comer_gente")
+	conferir(g.vontade("comer_gente") > 0.28 and g.vontade("comer_gente") < 0.4, "Seis pessoas sem tapa: já tomou gosto (%.2f)" % g.vontade("comer_gente"))
+	g = Habitos.new()
+	for i in 4:
+		conferir(g.vontade("comer_gente") > 0.0, "Menos de quatro tapas não zeram")
+		g.ensinar("comer_gente", false)
+	conferir(g.vontade("comer_gente") == 0.0, "Quatro tapas de nascença: nunca mais")
 	g = Habitos.new()
 	g.fez("jogar_coco")
 	conferir(is_equal_approx(g.vivido, -0.02), "Jogar cocô é maldade pela metade")
@@ -473,6 +482,71 @@ func tapa_salva() -> void:
 	conferir(t.carga == null, "Só ajudar também solta")
 	passar(v, 8.0)
 	conferir(v.rotinas.moradores.size() == 24, "Ninguém morreu")
+	await fim(v)
+
+# Quantas vezes, em 40 sorteios, ele vai atrás de alguém pra comer.
+func sorteios(t) -> int:
+	var foi := 0
+	for i in 40:
+		t.vida.largar()
+		t.coco.largar()
+		t.ajuda.desistir()
+		t.decidir()
+		foi += int(t.vitima != null and t.intencao == "comer_gente")
+		t.vitima = null
+	return foi
+
+# Acabou o dia 2 sem comer ninguém: o próximo ato dele, livre, é esse, uma vez só.
+func primeira_vez() -> void:
+	var v = await ilha(12)
+	vila_grande(v)
+	var t = v.tutu
+	var h = v.deus.tutu
+	var c = v.ciclo
+	juntar_gente(v, 3)
+	c.dias = 1
+	c.hora = c.FIM_DIA - 1.0
+	conferir(sorteios(t) < 20, "Antes do entardecer do dia 2, só sorteio")
+	c.hora = c.FIM_DIA
+	conferir(sorteios(t) == 40, "Do entardecer do dia 2 em diante, é o próximo ato")
+	v = await reabrir(v)
+	t = v.tutu
+	h = v.deus.tutu
+	v.animo.ligado = true
+	v.animo.protecao = 0.0
+	juntar_gente(v, 3)
+	conferir(t.fome.primeira_vez() and sorteios(t) == 40, "Reabrir não perde a vez")
+	v.animo.protecao = 10.0
+	conferir(sorteios(t) == 0, "As travas valem")
+	v.animo.protecao = 0.0
+	h.acoes.comer_gente.vontade = 0.0
+	conferir(sorteios(t) == 0, "Nunca mais é nunca mais")
+	h.acoes.comer_gente.vontade = 0.12
+	# Só ajudar solta a pessoa, e a vez continua dele.
+	juntar_gente(v, 3)
+	conferir(pegar_gente(v), "Pega")
+	t.humor.mandar()
+	t.espera = 0.0
+	passar(v, 60.0)
+	conferir(t.carga == null and v.rotinas.moradores.size() == 24 and t.fome.primeira_vez(), "No Só ajudar, não come")
+	t.humor.soltar()
+	juntar_gente(v, 3)
+	c.hora = c.FIM_AMANHECER
+	c.dias = 2
+	t.vida.largar()
+	t.coco.falta = 0
+	t.espera = 0.0
+	conferir(andar(v, 90.0, func(): return t.vai_comer()), "Livre de novo, vai")
+	t.ensinar(false)
+	passar(v, 8.0)
+	conferir(v.rotinas.moradores.size() == 24 and not t.fome.primeira_vez(), "O tapa salvou: a vez já foi, não insiste")
+	v = await reabrir(v)
+	conferir(not v.tutu.fome.primeira_vez(), "E o save lembra")
+	h = v.deus.tutu
+	h.acoes.comer_gente.rumo = 0
+	conferir(v.tutu.fome.primeira_vez(), "Sem lição nem ninguém comido, valeria")
+	h.fez("comer_gente")
+	conferir(not v.tutu.fome.primeira_vez(), "Comeu um: dali em diante é só sorteio")
 	await fim(v)
 
 # Entre escolher, pegar e engolir, o mundo muda.

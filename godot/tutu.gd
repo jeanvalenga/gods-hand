@@ -628,6 +628,9 @@ func decidir(so := []) -> void:
 	arvore = null
 	vitima = null
 	var qual: String = h.sortear(alvos.keys())
+	if alvos.has("comer_gente") and fome.primeira_vez():
+		qual = "comer_gente"
+		h.passado = qual
 	if qual == "":
 		return
 	comecar_ato(qual, alvos[qual])

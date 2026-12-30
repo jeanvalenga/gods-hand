@@ -53,7 +53,7 @@ Um número por ação, de 0 a 1, no lugar da bondade única. Ele escolhe pelo **
 | Ajudar (madeira, pedra, comida, obra: um hábito cada, na mesma família) | bom | 0,50 | 2 |
 | Brincar com aldeão | bom | 0,50 | 2 |
 | Jogar aldeão | mau | 0,35 | 1 a 2 |
-| Comer aldeão | mau | 0,04 | 1 a cada 6 dias |
+| Comer aldeão | mau | 0,12 (era 0,04 até o ajuste de 29 dez) | 1 a cada 2 dias, e a primeira até o começo do dia 3 |
 
 - **Carinho:** `h += (1 − h) × 0,30`. **Tapa:** `h × 0,60`. As ações da mesma família andam um quarto disso (`× 1,1` ou `× 0,9`). Comer gente sobe só 0,10 por carinho, pra um carinho dado sem querer não criar um devorador.
 - **Quanto demora** (conta): jogar aldeão cai de 1,5 por dia pra 1 com um tapa, 0,4 com três e quase nada com cinco. Três carinhos sobem pra uns 2,5.

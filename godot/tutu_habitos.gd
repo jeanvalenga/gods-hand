@@ -9,7 +9,7 @@ extends RefCounted
 #
 # `lado`: pra que lado a ação puxa a índole. `comeca`: a vontade de nascença. `fez`: a mensagem de depois.
 # `ajuda`: é da família ajudar. A família tem uma vaga só no sorteio e na índole, nunca sai duas vezes seguidas, e a lição numa
-# mexe um pouco nas outras. `pesa` (1): quanto conta na índole. `carinho` e `vivido`: no lugar de CARINHO e VIVIDO_MAU. `saber`: só existe (sorteio, lição da família, livrinho) depois de aprendida no Livro da Criação.
+# mexe um pouco nas outras. `pesa` (1): quanto conta na índole. `gosto`, `carinho` e `vivido`: no lugar de GOSTINHO, CARINHO e VIVIDO_MAU. `saber`: só existe (sorteio, lição da família, livrinho) depois de aprendida no Livro da Criação.
 const ACOES := {
 	"madeira": {lado = 1.0, comeca = 0.50, ajuda = true, nome = "TUTU_ACAO_MADEIRA", fez = "TUTU_FEZ_MADEIRA"},
 	"pedra": {lado = 1.0, comeca = 0.50, ajuda = true, nome = "TUTU_ACAO_PEDRA", fez = "TUTU_FEZ_PEDRA"},
@@ -23,7 +23,7 @@ const ACOES := {
 	"jogar_coco": {lado = -1.0, comeca = 0.25, pesa = 0.5, nome = "TUTU_ACAO_JOGAR_COCO", fez = "TUTU_FEZ_JOGAR_COCO"},
 	"chuva": {lado = 1.0, comeca = 0.50, saber = "tutu_chuva", nome = "TUTU_ACAO_CHUVA", fez = "TUTU_FEZ_CHUVA"},
 	"fogo": {lado = -1.0, comeca = 0.15, saber = "tutu_fogo", nome = "TUTU_ACAO_FOGO", fez = "TUTU_FEZ_FOGO"},
-	"comer_gente": {lado = -1.0, comeca = 0.04, carinho = 0.10, vivido = 0.10, nome = "TUTU_ACAO_COMER_GENTE", fez = "TUTU_FEZ_COMER_GENTE"},
+	"comer_gente": {lado = -1.0, comeca = 0.12, gosto = 0.25, carinho = 0.10, vivido = 0.10, nome = "TUTU_ACAO_COMER_GENTE", fez = "TUTU_FEZ_COMER_GENTE"},
 }
 # Continuar à toa está sempre no sorteio: senão a ação que sobrasse sairia sempre, por menor que fosse a vontade.
 const A_TOA := 0.30
@@ -120,8 +120,10 @@ func fez(a: String) -> void:
 	# Mandado, ele não toma gosto nem muda de lado.
 	if ajudando or mandado:
 		return
-	dela.vontade += GOSTINHO * dela.vontade * (1.0 - dela.vontade)
 	var ficha: Dictionary = ACOES[a]
+	# O `gosto` maior só vem se a vez passada ficou sem tapa: quem é repreendido não toma gosto.
+	var quanto: float = ficha.get("gosto", GOSTINHO) if dela.feitas > 1 and dela.rumo >= 0 else GOSTINHO
+	dela.vontade += quanto * dela.vontade * (1.0 - dela.vontade)
 	var viveu: float = ficha.lado * ficha.get("pesa", 1.0) * (VIVIDO_BOM if ficha.lado > 0.0 else ficha.get("vivido", VIVIDO_MAU))
 	vivido = clampf(vivido + viveu, -VIVIDO_ATE, VIVIDO_ATE)
 
