@@ -13,6 +13,7 @@ A ordem atual da Alpha está nas [entregas](#entregas-da-alpha). Marcos anterior
 3. [x] **Fluidez** aprovada pelo Jean e integrada na main (mão, aldeões e Tutu até 729d89e).
 4. [ ] **Retomar a Alpha 0.1** pelos itens abaixo.
 5. [ ] **Renovação visual geral com o Higgsfield,** no futuro.
+   - [ ] Corrigir a pegada do martelo e do cinzel no jogo. Usar a pose de segurar a árvore, com a cabeça do martelo e o cristal do lado do polegar. Ver `referencias/personagens/06-Ferramentas.png` em `arte/personagens`.
 
 Visual: o terreno é o que mais precisa melhorar, depois a vegetação e a integração das construções. Blender, novos pacotes CC0 e modelagem detalhada ficam em espera, com modelos fáceis de trocar e esqueleto humanoide padrão para os NPCs futuros. Aguardam os modelos definitivos: dedos por objeto, animações felinas e emoções do Tutu, posturas de carregar. PC alvo provisório: mínimo GTX 1650, Ryzen 5 2600 e 8 GB; recomendado RTX 3060 e 16 GB. O notebook fica como teste extra. Continuar investigando o custo da simulação dos aldeões. Ver [direção visual](planejamento.md#direção-visual) e [desempenho](planejamento.md#desempenho).
 
