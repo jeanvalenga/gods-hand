@@ -61,7 +61,7 @@ Decidido pelo Jean em 30 dez, depois de ver a vila de teste dentro do jogo ("Gos
 - **Como:** uma construção por vez. O GPTÉCO faz o modelo e o Claude põe no jogo. O visual antigo de cada uma fica até o modelo novo dela chegar.
 - **Regras do modelo:** mesmo lote e porta no centro do +Z; beiral pode passar do lote só acima de 1,30 m, e a colisão para no lote; nós `Predio`, `Longe` e `Vidro`; Aurora e Eclipse na mesma malha, só com troca de cor.
 - [x] Casa inicial, popular, confortável e templo (30 dez).
-- [ ] Consertos do GPTÉCO: vidro da popular na malha de longe e faixa do alto da parede da confortável.
+- [x] Consertos do GPTÉCO: vidro da popular na malha de longe e faixa do alto da parede da confortável (30 dez).
 - [ ] Armazém e Armazém nível 2.
 - [ ] Celeiro, poço e mural.
 - [ ] Casa de Ofícios e creche.

@@ -9,7 +9,7 @@ O Jean viu a vila de teste dentro do jogo (21 casas, templo e praça, lado a lad
 - **Peso**, na mesma cena da nuvem, antes → depois: vista normal 800 mil → 759 mil triângulos e 629 → 590 desenhos; de perto 851 → 812 mil e 536 → 513; do alto 695 → 645 mil e 597 → 543. Os quatro prédios somam 4 materiais (eram 15). Falta a placa de vídeo.
 - **Consertos da integração:** cor do vértice linear passada pra sRGB; caixa sólida da casa cortada no lote, porque o beiral punha a porta da confortável dentro dela; os vidros do templo acesos a noite toda.
 - **Cor pelo alinhamento** (mesmo dia, "Pode"): as construções florestais vão do Equilíbrio à Aurora ou ao Eclipse junto com a Árvore. Nenhum desenho a mais e 0,02 ms por mudança, no máximo umas quatro por segundo.
-- **Com o GPTÉCO:** no `Longe` da popular o vidro está 1,1 cm à frente do nó `Vidro`; na confortável a faixa do alto da parede atravessa a folha nos cantos.
+- **Consertos do GPTÉCO** (`f822d59`, `57897ca`), conferidos no jogo: a janela da popular acende também de longe, o canto da confortável não fica mais serrilhado e o telhado dela na Aurora puxa pro amarelo e se separa da grama.
 
 ## Revisão do Claude de 30 dez
 
