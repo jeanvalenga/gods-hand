@@ -19,12 +19,23 @@ func _init(cena: Node3D) -> void:
 func passar(dt: float) -> void:
 	cheio = maxf(0.0, cheio - dt)
 
-# Toda partida tem a primeira (Jean, 29 dez): do entardecer do dia 2 em diante, sem ter comido ninguém, o próximo ato dele é esse.
+# A hora sorteada só dá prioridade ao ato. Antes dela ele pode sair pelo sorteio normal.
 # Comeu ou levou uma lição na hora, já foi (`conhecida`, que vai no save): dali em diante é só sorteio.
-const PRIMEIRA_ATE := Ciclo.DURACAO + Ciclo.FIM_DIA
+const PRIMEIRA_DE := Ciclo.DURACAO + Ciclo.FIM_DIA
+const PRIMEIRA_ATE := 2.0 * Ciclo.DURACAO + Ciclo.FIM_AMANHECER
+
+# Sorteio adiado para a primeira consulta ou gravação. Ao reabrir já recebe o valor salvo.
+var primeira_em := -1.0:
+	get:
+		if primeira_em < 0.0:
+			primeira_em = randf_range(PRIMEIRA_DE, PRIMEIRA_ATE)
+		return primeira_em
+
+static func hora_valida(x: Variant) -> bool:
+	return x is float and x >= PRIMEIRA_DE and x <= PRIMEIRA_ATE
 
 func primeira_vez() -> bool:
-	return not vila.deus.tutu.conhecida("comer_gente") and vila.ciclo.dias * Ciclo.DURACAO + vila.ciclo.hora >= PRIMEIRA_ATE
+	return not vila.deus.tutu.conhecida("comer_gente") and vila.ciclo.dias * Ciclo.DURACAO + vila.ciclo.hora >= primeira_em
 
 # A vila aguenta perder alguém agora?
 func vila_aguenta() -> bool:

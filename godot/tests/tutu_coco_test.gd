@@ -711,14 +711,23 @@ func primeira_vez() -> void:
 	c.dias = 1
 	c.hora = c.FIM_DIA - 1.0
 	conferir(sorteios(t) < 20, "Antes do entardecer do dia 2, só sorteio")
-	c.hora = c.FIM_DIA
-	conferir(sorteios(t) == 40, "Do entardecer do dia 2 em diante, é o próximo ato")
+	var hora: float = t.fome.primeira_em
+	conferir(hora >= c.DURACAO + c.FIM_DIA and hora <= 2 * c.DURACAO + c.FIM_AMANHECER, "Entre o entardecer e a manhã")
+	c.dias = floori(hora / c.DURACAO)
+	c.hora = hora - c.dias * c.DURACAO - 0.001
+	conferir(not t.fome.primeira_vez(), "Logo antes ainda não força")
+	c.hora += 0.002
+	conferir(t.fome.primeira_vez(), "Passou a hora")
+	c.dias = 2
+	c.hora = c.FIM_AMANHECER
+	conferir(sorteios(t) == 40, "Na manhã do terceiro dia já tem prioridade")
 	v = await reabrir(v)
 	t = v.tutu
 	h = v.deus.tutu
 	v.animo.ligado = true
 	v.animo.protecao = 0.0
 	juntar_gente(v, 3)
+	conferir(t.fome.primeira_em == hora, "Reabre sem sortear outra hora")
 	conferir(t.fome.primeira_vez() and sorteios(t) == 40, "Reabrir não perde a vez")
 	v.animo.protecao = 10.0
 	conferir(sorteios(t) == 0, "As travas valem")
