@@ -69,7 +69,7 @@ Decidido pelo Jean em 30 dez, depois de ver a vila de teste dentro do jogo ("Gos
 - [ ] Santuário e totem.
 - [x] Quatro árvores e a pedra (30 dez).
 - [ ] Consertos do GPTÉCO na mata: fundo do tronco e tronco do `Longe`.
-- [ ] Plantas do chão, pisos da praça e das ruas.
+- [x] Plantas do chão, praça e ruas (30 dez): pedra em relevo com as cores da arte, e a faixa de folhas.
 - [ ] Roupas e o Tutu novo.
 - [x] Construções acompanharem o alinhamento, no passo da Árvore dos Desejos e sem aviso nenhum (30 dez). Modelo novo entra sozinho.
 - [ ] Com o FPS medido na placa do Jean, tirar os quatro modelos antigos e o `--visual-antigo`.
@@ -595,7 +595,7 @@ Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe
 
 - Redonda, de 18 m, com calçamento irregular emendado na grama. Nenhuma rua no começo: a estrada sai de qualquer direção. Com a mão vazia, puxa-se de uma faixa na beira (3 m pra dentro, 1,5 m pra fora), que acende debaixo da mão. O botão Estrada aceita a praça inteira.
 - A base de pedra da árvore sai. O resto do modelo fica igual.
-- O mosaico acompanha o alinhamento: metade ouro, metade turquesa em zero; no bem o ouro toma a faixa e acende; no mal ela vira pedra negra com um fio de brasa.
+- O mosaico acompanha o alinhamento: desde 30 dez são oito folhas do GPTÉCO em volta, azuis em zero; no bem viram ouro e acendem; no mal, pedra negra com a nervura em brasa.
 - **Assinatura visual do começo de cada ilha:** a semente faz a árvore crescer do chão, as raízes aparecem e o calçamento surge em volta. Dura 6 s e um clique pula. O dia só anda depois, e a partida já fica gravada no clique que planta.
 - **A estrada de ladrilho usa a pedra da praça**, com uma fileira de pedras inteiras na beira. A de terra não muda.
 

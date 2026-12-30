@@ -71,13 +71,13 @@ void fragment() {
 			float grao = 0.70 + 0.42 * t.r;
 			float claro = dot(f.rgb, vec3(0.25, 0.45, 0.30));
 			float negra = smoothstep(0.08, 0.62, mal);
-			vec3 mosaico = mix(f.rgb * 0.72, mix(vec3(0.62, 0.37, 0.05) * (0.45 + 3.2 * claro), vec3(0.95, 0.80, 0.42), nervura), smoothstep(0.0, 1.0, bem));
+			vec3 mosaico = mix(f.rgb * 0.72, mix(vec3(0.50, 0.255, 0.035) * (0.45 + 3.2 * claro), vec3(0.90, 0.72, 0.34), nervura), smoothstep(0.0, 1.0, bem));
 			mosaico = mix(mosaico, mix(vec3(0.030, 0.022, 0.028) * (0.5 + 4.0 * claro), vec3(0.16, 0.03, 0.01), nervura), negra) * grao;
 			cor = mix(cor, mosaico, dentro);
 			ROUGHNESS = mix(ROUGHNESS, mix(0.42, 0.34, negra), dentro);
 			SPECULAR = mix(SPECULAR, 0.5, dentro);
 			NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), dentro * 0.7));
-			brilho = vec3(1.0, 0.60, 0.14) * (0.25 + nervura) * smoothstep(0.25, 1.0, bem) * mix(0.16, 0.34, noite);
+			brilho = vec3(1.0, 0.55, 0.12) * (0.12 + nervura) * smoothstep(0.25, 1.0, bem) * mix(0.16, 0.34, noite);
 			// A brasa da nervura respira.
 			brilho += vec3(1.0, 0.20, 0.025) * nervura * smoothstep(0.35, 0.95, mal) * (0.75 + 0.25 * sin(TIME * 1.3 - r * 1.8)) * mix(1.5, 1.1, noite);
 			brilho *= dentro;
