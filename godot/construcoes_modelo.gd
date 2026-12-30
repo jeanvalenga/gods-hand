@@ -4,6 +4,8 @@ extends RefCounted
 # modelos/construcoes, feitos por ferramentas/construcoes/trazer.py; pedra, madeira, telha e reboco são os materiais do poço, sem
 # textura nova. Trocar um modelo é trocar o GLB. As medidas já são as do mundo, com a frente no +Z.
 const PASTA := "res://modelos/construcoes/%s.glb"
+# Também do GPTÉCO, e conferido junto em `falta`: a ferramenta do modo Melhorias (mao.gd).
+const CINZEL := "res://modelos/cinzel.glb"
 const SUPERFICIES := ["liso", "telha", "reboco", "madeira", "pedra"]
 const VENTO := preload("res://vento.gdshader")
 const Escala = preload("res://escala.gd")
@@ -23,7 +25,7 @@ static var tintas := {}
 
 # Modelo que chegou no pull e ainda não foi importado: a partida importa e reabre (partida.gd), senão a construção ficaria sem desenho.
 static func falta() -> bool:
-	return (MELHORADOS + ["casa_de_oficios", "pedreira", "creche"]).any(func(nome): return load(PASTA % nome) == null)
+	return (MELHORADOS + ["casa_de_oficios", "pedreira", "creche"]).any(func(nome): return load(PASTA % nome) == null) or load(CINZEL) == null
 
 static func malhas(nome: String) -> Dictionary:
 	if not prontos.has(nome):

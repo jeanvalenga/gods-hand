@@ -301,7 +301,7 @@ func copia() -> void:
 	passar(2.0)
 	botao(p, true)
 	botao(p, false)
-	conferir(v.melhoria.no_alto.visible and v.melhoria.dona == casa and v.alcance.recado() == "", "Clique curto ainda abre o Melhorar")
+	conferir(limpo() and v.alcance.recado() == "", "Clique curto não pede nada, nem recado")
 	v.cancelar()
 	Opcoes.definir("confirmar_demolicao", false)
 	c.selecionar(c.MARTELO)

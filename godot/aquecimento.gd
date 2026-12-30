@@ -34,6 +34,21 @@ func montar(vila: Node3D) -> void:
 	var construcoes := preload("res://construcoes_modelo.gd")
 	for nome in construcoes.MELHORADOS:
 		construcoes.malhas(nome)
+	# O modo Melhorias inteiro: as cascas do contorno, as prévias, a onda e o cinzel.
+	var contorno := preload("res://contorno.gd")
+	contorno.preparar(c)
+	var onda := ShaderMaterial.new()
+	onda.shader = preload("res://cinzel.gd").ONDA
+	materiais.append(onda)
+	vila.mao.mostrar_cinzel(true)
+	for parte: MeshInstance3D in vila.mao.cinzel.find_children("*", "MeshInstance3D", true, false):
+		materiais.append(parte.get_active_material(0))
+	vila.mao.mostrar_cinzel(false)
+	for nome in construcoes.MELHORADOS:
+		var previa: Node3D = preload("res://previa_melhoria.gd").criar(nome)
+		previa.scale = Vector3.ONE * 0.002
+		previa.show()
+		add_child(previa)
 	var oficina := preload("res://oficina_modelo.gd")
 	oficina.preparar()
 	materiais.append_array([oficina.material_luz, oficina.Construcoes.tinta("vento")])
@@ -55,7 +70,7 @@ func montar(vila: Node3D) -> void:
 		parte.material_override = material
 		add_child(parte)
 	# Os que são desenhados em lote passam por outro caminho na placa.
-	for material in [ceu.material_estrelas, ceu.material_janela, vila.auras.material_override]:
+	for material in [ceu.material_estrelas, ceu.material_janela, vila.auras.material_override, contorno.tinta()]:
 		var lote := MultiMesh.new()
 		lote.transform_format = MultiMesh.TRANSFORM_3D
 		lote.use_custom_data = true

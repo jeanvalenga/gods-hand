@@ -1,7 +1,7 @@
 extends RefCounted
 
-# Clique num prédio ou numa obra com a mão vazia (Jean e GPTÉCO, 28 dez). Clique curto mostra o botão Melhorar, ou o de
-# priorizar na obra; segurar parado copia; mexer antes disso arrasta o mapa; Esc ou perder o foco cancela. No campo dourado segurar já é colher
+# Clique num prédio ou numa obra com a mão vazia (Jean e GPTÉCO, 28 dez). Clique curto na obra, ou no prédio em reforma,
+# mostra os botões dela (ui/botoes_da_obra.gd); segurar parado copia; mexer antes disso arrasta o mapa; Esc ou perder o foco cancela. No campo dourado segurar já é colher
 # (colheita_mao.gd), então ali quem copia é o clique curto. Estrada, gente, árvore, pedra, Tutu, mural e Casa de Ofícios
 # têm o clique deles e não passam por aqui.
 const SEGURAR := 0.4
@@ -29,7 +29,7 @@ var chao := Vector3.ZERO
 var onde := Vector2.ZERO
 var desde := 0.0
 var colhe := false
-# Fora da área da mão (alcance.gd): dá pra abrir o botão de cima, não pra copiar nem colher.
+# Fora da área da mão (alcance.gd): dá pra abrir os botões da obra, não pra copiar nem colher.
 var longe := false
 # O brilho de quem está sendo copiado: um material só, porque só acende um prédio por vez, e a força dele (0 a 1).
 var ouro := StandardMaterial3D.new()
@@ -97,9 +97,9 @@ func soltar() -> void:
 			v.construcao.botao = 0
 			v.construcao.copiando = false
 	elif a[0] != null:
-		v.melhoria.mostrar(a[0])
+		v.botoes_da_obra.mostrar_do_predio(a[0])
 	else:
-		v.melhoria.mostrar_obra(a[1])
+		v.botoes_da_obra.mostrar(a[1])
 
 # Uma vez por quadro, depois dos cliques.
 func conferir() -> void:

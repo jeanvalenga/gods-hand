@@ -227,7 +227,6 @@ func abrir() -> void:
 	vila.construcao.catalogo.fechar()
 	vila.oficios.painel.fechar()
 	vila.oficios.gestao.fechar()
-	vila.melhoria.fechar()
 	caixa.show()
 	comecar()
 

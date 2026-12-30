@@ -351,6 +351,10 @@ func atualizar_janelas(dt: float) -> void:
 	for predio: Node3D in c.prontos:
 		if not is_instance_valid(predio):
 			continue
+		# Recolhido pela prévia do cinzel: a luz dele não fica acesa no ar.
+		if predio == c.cinzel.previa.predio:
+			vistas[predio] = true
+			continue
 		# O armazém nível 2, a creche e os lampiões da Pedreira nível 2 acendem e apagam como uma casa com gente.
 		var armazem: bool = (predio.has_meta("nivel") and (predio in vila.armazens.locais or predio in vila.pedreiras.locais)) or predio in vila.creches.locais
 		if c.ficha_de(predio).vagas <= 0 and not armazem:

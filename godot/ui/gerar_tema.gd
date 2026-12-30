@@ -12,6 +12,7 @@ const PALETA := {
 	"OuroEscuro": "c59b55", "Tinta": "102739", "Agua": "a9e9df", "Folha": "44bc87", "Brasa": "cb493a",
 	"BrasaEscura": "a63a2e", "BrasaClara": "ffbfaa", "Fogo": "e8833a", "FogoClaro": "ffc08a", "Telha": "c9774a",
 	"Centelha": "cdbbff", "Safira": "5aa2ee", "Rosa": "f07fb0", "Rocha": "aeb6c6", "Pelo": "f0a050", "Pergaminho": "f3e6c8", "Sepia": "3a2a1c", "Bronze": "a8742f",
+	"Turquesa": "42e0c4",
 	"DesativadoFundo": "0d2a3a", "DesativadoBorda": "2f4a57", "DesativadoTexto": "6f8a93",
 	"Veu": "03172580", "Sombra": "03111d66", "SombraJanela": "00121c80",
 }
@@ -252,6 +253,16 @@ func _initialize() -> void:
 	tema.set_font_size("font_size", "CustoFalta", PEQUENO)
 	# Vermelho que se lê no cartão escuro (Brasa um pouco clareada): o material que falta.
 	tema.set_color("font_color", "CustoFalta", cor("Brasa").lightened(0.15))
+
+	# A faixa dos caminhos do cinzel (Jean e GPTÉCO, 29 dez): o escolhido acende em turquesa, a cor das melhorias.
+	var faixa := caixa_hud("Turquesa")
+	faixa.content_margin_top = 6
+	faixa.content_margin_bottom = 6
+	tema.set_stylebox("panel", "FaixaDosCaminhos", faixa)
+	variacao("FaixaDosCaminhos", "PanelContainer")
+	variacao("BotaoCaminho", "Button")
+	botao("BotaoCaminho", "Nevoa", caixa("MarFundo", "Mare"), caixa("Mar", "Turquesa"), caixa("Turquesa", "Nevoa"), "", "Tinta")
+	tema.set_font_size("font_size", "BotaoCaminho", PEQUENO)
 
 	# Barra de andamento das obras (B6): trilho Mar fundo, parte cheia Ouro.
 	variacao("BarraObra", "ProgressBar")

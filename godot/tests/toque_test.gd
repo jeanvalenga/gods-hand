@@ -1,6 +1,6 @@
 extends SceneTree
 
-# O clique nos prédios com a mão vazia (Jean e GPTÉCO, 28 dez): curto mostra o Melhorar, segurar parado copia, mexer antes
+# O clique nos prédios com a mão vazia (Jean e GPTÉCO, 28 dez): curto numa obra mostra os botões dela (Melhorar é do cinzel desde 29 dez), segurar parado copia, mexer antes
 # arrasta o mapa, Esc e perder o foco cancelam. Quem tem clique próprio (estrada, gente, árvore, mural) não muda.
 # Rodar: godot --headless --path godot --script res://tests/toque_test.gd
 const Pronta = preload("res://vila_pronta.gd")
@@ -76,29 +76,33 @@ func testar() -> void:
 		await physics_frame
 	v.rotinas.preparar_mapa()
 	c = v.construcao
-	var no_alto: Button = v.melhoria.no_alto
+	var no_alto: Control = v.botoes_da_obra.caixa
 	v.tutu.corpo.position = v.solo_em(v.tutu.corpo.position + Vector3(60, 0, 0))
 	v.deus.conhecimentos.append("popular")
 	var casa: Node3D = c.casas_em_ordem()[2]
 	var p := mirar(casa)
 	mexer(p)
 	passar(1.0)
-	conferir(not no_alto.visible and tr("MELHORIA_DICA") in c.aviso.text, "Só passar a mão não mostra o botão; a dica diz pra clicar (%s)" % c.aviso.text)
+	conferir(not no_alto.visible and not "elhor" in c.aviso.text, "Passar a mão na casa não fala de melhorar (%s)" % c.aviso.text)
 	# Clique curto.
 	botao(p, true)
 	passar(0.2)
 	conferir(v.toque.ativo and c.tipo == "" and v.ancora == null, "Apertou: ainda não é nada")
 	botao(p, false)
-	conferir(limpo() and no_alto.visible and v.melhoria.dona == casa and not tr("MELHORIA_DICA") in c.aviso.text, "Clique curto mostra o Melhorar")
+	conferir(limpo() and not no_alto.visible and c.obras.is_empty(), "Clique curto numa casa pronta não faz nada")
+	c.reformar(casa, "popular")
+	botao(p, true)
+	botao(p, false)
+	conferir(limpo() and no_alto.visible and is_same(v.botoes_da_obra.obra, c.reforma_de(casa)), "Em reforma, mostra os botões dela")
 	var onde := no_alto.position
 	v.giro += 0.5
 	v.alvo += Vector3(3, 0, 0)
 	v.atualizar_camera()
 	mexer(p + Vector2(200, 60))
 	passar(3.0)
-	conferir(no_alto.visible and no_alto.position != onde, "O botão fica, e segue a casa com a câmera girando")
+	conferir(no_alto.visible and no_alto.position != onde, "Eles ficam, e seguem a casa com a câmera girando")
 	esc()
-	conferir(not no_alto.visible and limpo(), "Esc tira o botão")
+	conferir(not no_alto.visible and limpo(), "Esc tira os botões")
 	p = mirar(casa)
 	botao(p, true)
 	botao(p, false)
@@ -106,6 +110,7 @@ func testar() -> void:
 	botao(vazio, true)
 	botao(vazio, false)
 	conferir(not no_alto.visible and limpo(), "Clicar fora também")
+	c.parar_reforma(c.reforma_de(casa))
 	# Segurar.
 	p = mirar(casa)
 	botao(p, true)

@@ -105,7 +105,7 @@ var pedreiras = preload("res://pedreiras.gd").new(self)
 var creches = preload("res://creches.gd").new(self)
 var oficios = preload("res://oficios.gd").new(self)
 # O botão Melhorar na casa e o painel dos dois caminhos.
-var melhoria
+var botoes_da_obra
 # 4B: idade, sexo e quem mora onde.
 var recanto = preload("res://recanto.gd").new(self)
 var familias = preload("res://familias.gd").new(self)
@@ -206,13 +206,13 @@ func _ready() -> void:
 	add_child(carinhas)
 	oficios.painel = preload("res://ui/painel_oficios.gd").new(self)
 	oficios.gestao = preload("res://ui/painel_casa.gd").new(self)
-	melhoria = preload("res://ui/painel_melhoria.gd").new(self)
+	botoes_da_obra = preload("res://ui/botoes_da_obra.gd").new(self)
 	livro = preload("res://ui/livro.gd").new(self)
 	livrinho = preload("res://ui/livrinho_tutu.gd").new(self)
 	auras = preload("res://auras.gd").new()
 	add_child(auras)
 	# 3C.1 (Jean e GPTÉCO, 22 dez): barra principal embaixo no centro, sempre visível, só com
-	# [Construir] [Demolir] — [Chuva] [Fogo] — [Chamar Tutu].
+	# [Construir] [Demolir] [Melhorias] — [Chuva] [Fogo] — [Chamar Tutu].
 	var principal := HBoxContainer.new()
 	principal.name = "BarraPrincipal"
 	principal.add_theme_constant_override("separation", 10)
@@ -225,7 +225,7 @@ func _ready() -> void:
 	principal.add_child(divisoria())
 	principal.add_child(milagres.barra)
 	principal.add_child(divisoria())
-	tutu.chamar.custom_minimum_size = Vector2(140, 66)
+	tutu.chamar.custom_minimum_size = Vector2(124, 66)
 	tutu.chamar.reparent(principal, false)
 	# Girar e cancelar só aparecem com uma construção, estrada ou martelo na mão (3C.1).
 	var acoes := HBoxContainer.new()
@@ -295,7 +295,7 @@ func nitidez(no: Node) -> void:
 func controle(sentido: int) -> void:
 	if sentido == 0:
 		cancelar()
-	elif construcao.tipo in ["","Estrada",construcao.MARTELO]:
+	elif construcao.tipo in ["","Estrada"] + construcao.FERRAMENTAS:
 		giro += sentido * PI/4
 		atualizar_camera()
 	else:
@@ -428,14 +428,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			# 3C.1: Esc fecha o menu de construções sem abrir a pausa junto.
 			get_viewport().set_input_as_handled()
 			construcao.catalogo.fechar()
-		elif event.keycode == KEY_ESCAPE and (oficios.painel.aberto() or oficios.gestao.aberto() or melhoria.aberto()) and mao_vazia():
+		elif event.keycode == KEY_ESCAPE and (oficios.painel.aberto() or oficios.gestao.aberto()) and mao_vazia():
 			get_viewport().set_input_as_handled()
 			oficios.painel.fechar()
 			oficios.gestao.fechar()
-			melhoria.fechar()
-		elif event.keycode == KEY_ESCAPE and melhoria.no_alto.visible and mao_vazia():
+		elif event.keycode == KEY_ESCAPE and botoes_da_obra.caixa.visible and mao_vazia():
 			get_viewport().set_input_as_handled()
-			melhoria.esconder()
+			botoes_da_obra.esconder()
 		elif event.keycode == KEY_ESCAPE and tutu.menu.visible and mao_vazia():
 			get_viewport().set_input_as_handled()
 			tutu.fechar()
@@ -451,12 +450,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				pedir_menu.emit()
 			else:
 				cancelar()
-		elif event.keycode == KEY_M and (mao_vazia() or construcao.tipo == construcao.MARTELO):
-			if construcao.tipo == construcao.MARTELO:
-				cancelar()
-			else:
-				construcao.selecionar(construcao.MARTELO)
-		elif event.keycode in [KEY_Q, KEY_E, KEY_R] and construcao.tipo not in ["", "Estrada", construcao.MARTELO]:
+		elif event.keycode in [KEY_M, KEY_N] and (mao_vazia() or construcao.tipo in construcao.FERRAMENTAS):
+			construcao.alternar_ferramenta(construcao.MARTELO if event.keycode == KEY_M else construcao.CINZEL)
+		elif event.keycode in [KEY_Q, KEY_E, KEY_R] and construcao.tipo not in ["", "Estrada"] + construcao.FERRAMENTAS:
 			construcao.apertar_giro(event.keycode, 1 if event.keycode == KEY_Q else -1)
 		elif event.keycode >= KEY_1 and event.keycode <= KEY_4:
 			vista(event.keycode - KEY_0)
@@ -800,7 +796,7 @@ func molde_mudou(chao: Variant) -> bool:
 	var c = construcao
 	var agora := Time.get_ticks_msec() * 0.001
 	var estado := [c.tipo, chao, cursor, c.angulo, c.giro_manual, c.inicio, c.trilha.size(), c.pendente, c.obras.size(), c.vias.size(), fixos.size(), Input.is_key_pressed(KEY_SHIFT), Input.is_key_pressed(KEY_CTRL)]
-	if estado == molde_conferido and c.aviso.text == texto_do_molde and not c.pendente and c.tipo != c.MARTELO and agora - molde_conferido_em < RECONFERIR_MOLDE:
+	if estado == molde_conferido and c.aviso.text == texto_do_molde and not c.pendente and c.tipo not in c.FERRAMENTAS and agora - molde_conferido_em < RECONFERIR_MOLDE:
 		return false
 	molde_conferido = estado
 	molde_conferido_em = agora
@@ -1001,6 +997,7 @@ func mouse(event: InputEventMouse) -> void:
 			return
 	if event is InputEventMouseMotion:
 		toque.mover()
+		construcao.cinzel.mover()
 		camera_pelo_mouse(event)
 	elif event.button_index == MOUSE_BUTTON_LEFT and segurado:
 		if segurado == milagres.bola:
@@ -1024,7 +1021,7 @@ func mouse(event: InputEventMouse) -> void:
 	elif event.button_index == MOUSE_BUTTON_LEFT:
 		var chao = terreno()
 		if event.pressed:
-			melhoria.esconder()
+			botoes_da_obra.esconder()
 		if event.pressed and lendo_desejo() != null:
 			ancora = chao
 		elif event.pressed and chao != null:
@@ -1327,8 +1324,6 @@ func _physics_process(dt: float) -> void:
 		texto_casa = dica_campo
 	if predio and construcao.ficha_de(predio).vagas > 0:
 		texto_casa = rotinas.texto_ocupacao(predio)
-	if predio and not texto_casa.is_empty() and melhoria.serve(predio) and melhoria.dona != predio:
-		texto_casa += tr("MELHORIA_DICA")
 	# 4A: com um aldeão na mão, o que ele vira se for solto ali; com a mão livre, o ofício dele ou o marco.
 	if segurado and e_aldeao(segurado):
 		texto_casa = oficios.previa(segurado, da_mao)
@@ -1357,9 +1352,8 @@ func _physics_process(dt: float) -> void:
 		texto_casa = alcance.recado()
 	oficios.painel.atualizar()
 	oficios.gestao.atualizar()
-	melhoria.atualizar()
-	# Algo na mão, molde ou milagre tiram o botão Melhorar na hora. Arrastar o mapa não: ele segue o prédio.
-	melhoria.acompanhar(not segurado and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto and not lendo_livro())
+	# Algo na mão, molde ou milagre tiram os botões da obra na hora. Arrastar o mapa não: eles seguem a obra.
+	botoes_da_obra.acompanhar(not segurado and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto and not lendo_livro())
 	livro.atualizar()
 	if livro.aberto():
 		livro.acompanhar()
@@ -1375,12 +1369,13 @@ func _physics_process(dt: float) -> void:
 		amostrar(chao)
 		chao = destino(da_mao)
 	toque.animar(real)
+	construcao.cinzel.animar(real)
 	mao.atualizar(self,alcance.da_mao(chao),real)
 	colheita.animar(real)
 	milagres.seguir_mao()
 
 func camera_pelo_teclado(real: float) -> void:
-	if construcao.tipo in ["", "Estrada", construcao.MARTELO]:
+	if construcao.tipo in ["", "Estrada"] + construcao.FERRAMENTAS:
 		giro += (int(Input.is_key_pressed(KEY_Q)) - int(Input.is_key_pressed(KEY_E))) * real * 1.6 * Opcoes.valor("velocidade_camera")
 	var movimento := Vector3(
 		eixo(KEY_D, KEY_A, KEY_RIGHT, KEY_LEFT), 0,

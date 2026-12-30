@@ -70,6 +70,9 @@ static func capturar(v) -> Dictionary:
 		# 3A: hora do céu e dias do ciclo de 20 min.
 		ciclo=v.ciclo.dados()
 	}
+	# O caminho escolhido na faixa do cinzel. Opcional: sem ele, o jogador escolhe de novo.
+	if not v.construcao.cinzel.caminho.is_empty():
+		dados.caminhos = v.construcao.cinzel.caminho.duplicate()
 	# Recanto do Tutu: o que ele faz lá e as esperas (saves sem o campo abrem com ele à toa).
 	if not v.recanto.dados().is_empty():
 		dados.recanto = v.recanto.dados()
@@ -275,6 +278,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		v.remover_arvore(n)
 	# Item 13: o chão aplainado volta antes de tudo (obras, pilhas e aldeões pousam nele).
 	v.relevo.restaurar(d.get("chao"))
+	v.construcao.cinzel.carregar(d.get("caminhos"))
 	# As flores da chuva voltam antes das obras, para as estradas limparem as que ficaram embaixo.
 	v.milagres.restaurar_flores(d.get("flores", []))
 	for o in cidade.obras:

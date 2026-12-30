@@ -44,8 +44,15 @@ var chao: Variant = null
 var aponta := 0.0
 # Item 6: martelinho na mão no modo demolir (feito aqui por enquanto, trocado depois pela arte nova).
 var martelo: Node3D
+# O cinzel do modo Melhorias (cinzel.gd), desenho do GPTÉCO: a pegada na origem, a ponta em +X.
+var cinzel: Node3D
 var golpe := 0.0
 const GOLPE := 0.32
+# Quanto o golpe levanta a mão: o do cinzel é uma batida curta.
+var impulso := 1.0
+const DE_LEVE := 0.5
+const CRISTAL := Vector3(1.85, 0.0, 0.0)
+var ponta_do_cinzel := 0.0
 const INDICADOR := 2
 const PONTA_DO_INDICADOR := Vector3(0, 0.015, -0.42)
 const ALTURA_APONTANDO := 0.12
@@ -307,6 +314,9 @@ func medir_embaixo(objeto: Node3D, caixa_objeto: AABB) -> void:
 				if g.y < mais_baixo.y:
 					mais_baixo = g
 			embaixo_da_mao.append(mais_baixo - ponto)
+	if cinzel != null and cinzel.visible:
+		for x in [0.9, 1.4, CRISTAL.x]:
+			embaixo_da_mao.append(cinzel.global_transform * Vector3(x, -0.2, 0) - ponto)
 	if objeto != null and caixa_objeto != AABB():
 		var dele := objeto.global_transform * caixa_objeto
 		for canto in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0.5, 0.5)]:
@@ -339,12 +349,15 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	anterior = objeto
 	fechamento = move_toward(fechamento, 1 if objeto or fogo else 0, dt / (0.3 + peso * 0.14 if objeto or fogo else 0.2))
 	var f := smoothstep(0,1,fechamento)
-	# Item 6: com o martelo, a mão fecha segurando o cabo em vez de apontar.
-	var com_martelo: bool = vila.construcao.tipo == "Demolir" and not objeto
+	# Item 6: com o martelo ou o cinzel, a mão fecha segurando o cabo em vez de apontar.
+	var com_martelo: bool = vila.construcao.tipo == vila.construcao.MARTELO and not objeto
+	var com_cinzel: bool = vila.construcao.tipo == vila.construcao.CINZEL and not objeto
 	mostrar_martelo(com_martelo)
-	var apontar: bool = vila.construcao.tipo != "" and not com_martelo
+	mostrar_cinzel(com_cinzel)
+	var com_cabo := com_martelo or com_cinzel
+	var apontar: bool = vila.construcao.tipo != "" and not com_cabo
 	aponta = move_toward(aponta, 1.0 if apontar and not objeto else 0.0, dt * 6.0)
-	var livre: bool = not objeto and not apontar and not com_martelo and vila.ancora == null and vila.milagres.escolha == "" and gesto <= 0
+	var livre: bool = not objeto and not apontar and not com_cabo and vila.ancora == null and vila.milagres.escolha == "" and gesto <= 0
 	var preparar: bool = livre and vila.alcance.tem_o(vila.iluminado) and not vila.pesada_demais(vila.iluminado)
 	var tempo: float = vila.tempo
 	var repouso := 0.12
@@ -373,7 +386,7 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 		destino = Vector4(0.07, 0.15, 0.22, 0.32) if preparar else dedos_em_repouso(tempo)
 	if puxando:
 		destino = Vector4(0.75,0.77,0.84,0.94) + Vector4.ONE * (0.18 * esforco.length() + 0.09 * esforco.y)
-	if com_martelo:
+	if com_cabo:
 		destino = CURVAS[1]
 	agarra = maxf(vila.toque.aperto(), agarra - dt * 5.0)
 	var fecha := smoothstep(0.0, 0.8, agarra)
@@ -404,10 +417,12 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 		# no chão ela agarra a terra, em cima de casa apoia no telhado, no templo na cúpula, na árvore na
 		# copa. Só a mão sobe: a âncora do arrasto (e a câmera) continua a mesma.
 		var falta := 0.0 if apontar else folga_embaixo(vila, alvo, puxando)
+		if com_cinzel:
+			falta = maxf(falta, vila.construcao.cinzel.previa.topo() + FOLGA_ACIMA - alvo.y)
 		acima = move_toward(acima, falta, dt * (14.0 if falta > acima else 5.0) * clampf(absf(falta - acima), 1.0, 3.0))
 		# Copiando, os dedos afundam um pouco no telhado, como quem agarra.
 		alvo.y += acima - 1.3 * fecha
-		alvo.y += 0.9 * subida_do_golpe()
+		alvo.y += 0.9 * impulso * subida_do_golpe()
 	if ponto == Vector3.INF:
 		ponto = alvo
 		inclinacao = Vector2.ZERO
@@ -437,12 +452,16 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	mao.rotation.x += INCLINAR_APONTANDO * aponta
 	# Martelada: o punho recua no alto e desce batendo.
 	if golpe > 0:
-		mao.rotation.x += 0.85 * subida_do_golpe()
+		mao.rotation.x += 0.85 * impulso * subida_do_golpe()
 		golpe = maxf(0.0, golpe - dt)
 	contato = PONTA.lerp(CENTROS[forma],f)
 	if aponta > 0:
 		# A ponta do indicador (esqueleto), não o meio da mão.
 		contato = contato.lerp(ossos.get_bone_global_pose(INDICADOR) * PONTA_DO_INDICADOR, aponta)
+	ponta_do_cinzel = move_toward(ponta_do_cinzel, 1.0 if com_cinzel and not puxando else 0.0, dt * 6.0)
+	if ponta_do_cinzel > 0:
+		# Quem fica no ponto do mouse é o cristal: a mão vai pro lado e não tapa o prédio nem a prévia.
+		contato = contato.lerp(CENTROS[1] + CRISTAL, smoothstep(0.0, 1.0, ponta_do_cinzel))
 	mao.position = ponto - ossos.global_basis * contato
 	if objeto:
 		objeto.position = ponto if fogo else vila.origem.lerp(ponto - Vector3.UP * altura,f)
@@ -450,7 +469,7 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	var passo := 1-exp(-dt*(14 if objeto else 10))
 	var apertar := f if objeto or fogo else 0.0
 	curvas = curvas.lerp(destino.lerp(CURVAS[forma],apertar),passo)
-	var polegar_livre := Vector2(-0.5 * repouso, 0.75) if not com_martelo else POLEGARES[1]
+	var polegar_livre := Vector2(-0.5 * repouso, 0.75) if not com_cabo else POLEGARES[1]
 	polegar_livre += Vector2(-0.15 + 0.045 * sin(tempo * 1.33), -0.19) * relaxamento
 	polegar_livre = polegar_livre.lerp(Vector2(-0.81,0.92), apoio)
 	angulo = angulo.lerp(polegar_livre.lerp(POLEGARES[forma],apertar),passo)
@@ -487,6 +506,11 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 
 func martelada() -> void:
 	golpe = GOLPE
+	impulso = 1.0
+
+func bater_de_leve() -> void:
+	golpe = GOLPE
+	impulso = DE_LEVE
 
 # 0 → 1 subindo (45% do tempo), 1 → 0 descendo rápido até bater.
 func subida_do_golpe() -> float:
@@ -529,3 +553,20 @@ func mostrar_martelo(ligado: bool) -> void:
 		mao.add_child(martelo)
 	if martelo != null:
 		martelo.visible = ligado
+
+func mostrar_cinzel(ligado: bool) -> void:
+	if ligado and cinzel == null:
+		cinzel = load(preload("res://construcoes_modelo.gd").CINZEL).instantiate()
+		cinzel.name = "Cinzel"
+		# O mesmo punho fechado do martelo: as medidas do modelo já são as dele.
+		cinzel.position = CENTROS[1]
+		for nome in ["Cristal", "Runa"]:
+			var parte: MeshInstance3D = cinzel.get_node(nome)
+			var aceso: StandardMaterial3D = parte.mesh.surface_get_material(0).duplicate()
+			aceso.emission_enabled = true
+			aceso.emission = Color("42e0c4")
+			aceso.emission_energy_multiplier = 0.35 if nome == "Cristal" else 0.8
+			parte.material_override = aceso
+		mao.add_child(cinzel)
+	if cinzel != null:
+		cinzel.visible = ligado

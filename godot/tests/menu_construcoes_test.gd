@@ -57,7 +57,7 @@ func testar() -> void:
 			na_barra.append_array(nomes(filho))
 		elif filho is Button:
 			na_barra.append(str(filho.name))
-	conferir(na_barra == ["Construir", "Demolir", "Chuva", "Fogo", "ChamarTutu"], "Barra principal %s" % [na_barra])
+	conferir(na_barra == ["Construir", "Demolir", "Melhorias", "Chuva", "Fogo", "ChamarTutu"], "Barra principal %s" % [na_barra])
 	var controles: Control = v.get_node("AcoesDoDeus/Controles")
 	v._physics_process(1.0 / 60)
 	conferir(not controles.visible and v.tutu.cartao.visible and not v.tutu.menu.visible, "Girar e cancelar escondidos sem construção, cartão do Tutu à vista e fechado")

@@ -282,7 +282,7 @@ func desenhar() -> void:
 	var chao = v.chao_do_quadro
 	var vazia: bool = not mao_cheia() and v.construcao.tipo == ""
 	var some: bool = perdeu and medido != null
-	forca = move_toward(forca, 1.0 if mao_cheia() or some or v.construcao.tipo not in ["", v.construcao.MARTELO] else 0.0, dt / 0.25)
+	forca = move_toward(forca, 1.0 if mao_cheia() or some or v.construcao.tipo not in [""] + v.construcao.FERRAMENTAS else 0.0, dt / 0.25)
 	var ali: bool = vazia and chao != null and v.ancora == null and (v.tempo < ler_ate or absf(Influencia.distancia(desenhados, Vector2(chao.x, chao.z))) < CHEGOU)
 	perto = move_toward(perto, 1.0 if ali else 0.0, dt / 0.35)
 	perda = move_toward(perda, 1.0 if some else 0.0, dt / 0.2)

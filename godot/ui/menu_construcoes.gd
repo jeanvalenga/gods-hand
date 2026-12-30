@@ -124,7 +124,6 @@ func aberto() -> bool:
 func abrir() -> void:
 	vila.oficios.painel.fechar()
 	vila.oficios.gestao.fechar()
-	vila.melhoria.fechar()
 	if not aba in abas_visiveis():
 		aba = abas_visiveis()[0]
 	# Construção liberada depois (conhecimento novo) ganha a miniatura na primeira abertura.

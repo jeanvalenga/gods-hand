@@ -129,12 +129,10 @@ func paineis() -> void:
 				o.mostrar(aba)
 				await travado(v, o.caixa, "Mural, aba %s" % aba)
 		o.fechar()
-	for predio in v.construcao.prontos:
-		if v.melhoria.serve(predio):
-			v.melhoria.abrir_da(predio)
-			await travado(v, v.melhoria.caixa, "Melhoria")
-			v.melhoria.fechar()
-			break
+	v.deus.conhecimentos.append_array(["popular", "confortavel"])
+	v.construcao.alternar_ferramenta(v.construcao.CINZEL)
+	await travado(v, v.construcao.cinzel.faixa.caixa, "Faixa dos caminhos")
+	v.construcao.cancelar()
 	var d = v.construcao.demolicao
 	v.construcao.selecionar(v.construcao.MARTELO)
 	d.alvo = d.alvo_em(v.construcao.prontos.keys()[0].position + Vector3.UP * 0.5)

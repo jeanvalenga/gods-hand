@@ -222,15 +222,17 @@ OBRA_ACABAMENTO,Acabamento
 Demolir,Demolir
 ATALHO_MARTELO,Martelo (M)
 DICA_MARTELO,"Aponte uma construção ou uma rua (Shift: só um trecho de 5 m)"
+Melhorias,Melhorias
+ATALHO_CINZEL,Cinzel (N)
+CINZEL_DICA,Clique num prédio que brilha
+CINZEL_NADA,Nenhum prédio pra melhorar agora
+CINZEL_ESCOLHA,"Escolha um caminho na faixa. Depois de pronta, não muda"
 NAO_DEMOLIVEL,Esta construção não pode ser demolida
 CLIQUE_DEMOLIR,Clique para demolir
 DEMOLIR_PERGUNTA,Demolir %s?
 DEMOLIR_CONFIRMA,Demolir
 DEMOLIR_SEM_PERGUNTAR,Demolir sem perguntar nas próximas vezes
 CONFIRMAR_DEMOLICAO,Confirmar demolição
-CONFIRMAR_MELHORIA_CASA,Perguntar ao melhorar casa
-CONFIRMAR_MELHORIA_ARMAZEM,Perguntar ao melhorar armazém
-CONFIRMAR_MELHORIA_PEDREIRA,Perguntar ao melhorar a Pedreira
 SETINHA,Mostrar a setinha do mouse
 TRECHO_DE_ESTRADA,Trecho de estrada
 PARTE_DA_RUA,Esta parte da rua
@@ -494,8 +496,8 @@ LIVRO_APRENDIDO,Aprendido
 LIVRO_ENCHER,Teste  •  encher Essência
 LIVRO_CONSTRUA,"Já está em Construir, aba %s: %s."
 LIVRO_DEPOIS,"Depois de aprender, construa na vila com %s."
-LIVRO_CONSTRUA_MELHORIA,"Já dá pra fazer: clique no prédio e depois em Melhorar. Custa %s."
-LIVRO_DEPOIS_MELHORIA,"Depois de aprender, clique no prédio e depois em Melhorar. Custa %s."
+LIVRO_CONSTRUA_MELHORIA,"Já dá pra fazer: pegue o cinzel em Melhorias, embaixo, e clique no prédio. Custa %s."
+LIVRO_DEPOIS_MELHORIA,"Depois de aprender, pegue o cinzel em Melhorias, embaixo, e clique no prédio. Custa %s."
 LIVRO_MATERIAL,%d madeiras e %d pedras
 LIVRO_SO_MADEIRA,%d madeiras
 RAMO_CONSTRUCOES,Construções
@@ -592,24 +594,15 @@ MELHORIA_NOME_POPULAR,Casa popular
 MELHORIA_NOME_CONFORTAVEL,Casa confortável
 MELHORIA_NOME_ARMAZEM_2,Armazém nível 2
 MELHORIA_NOME_PEDREIRA_2,Pedreira nível 2
-MELHORIA_BOTAO,Melhorar
 PRIORIDADE_POR,Priorizar esta construção
 PRIORIDADE_TIRAR,Tirar a prioridade
-MELHORIA_TITULO_CASA,Melhorar a casa
-MELHORIA_TITULO_ARMAZEM,Melhorar o armazém
-MELHORIA_TITULO_PEDREIRA,Melhorar a Pedreira
 MELHORIA_GUARDA,Guarda %d madeiras e %d pedras
 MELHORIA_POSTOS,"Cabem %d mineiros, e cada um leva %d blocos por viagem"
 MELHORIA_EFEITO,"Cabem %d  •  felicidade de quem mora: %s"
 MELHORIA_CUSTO,Custa %d madeiras
 MELHORIA_CUSTO_PEDRA,Custa %d madeiras e %d pedras
-MELHORIA_FAZER,Fazer
-MELHORIA_SEM_PERGUNTAR,Não perguntar novamente
-MELHORIA_DICA,"  •  clique pra melhorar"
-MELHORIA_AVISO_ARMAZEM,"Ele continua recebendo e entregando durante a obra."
-MELHORIA_AVISO_PEDREIRA,"Os mineiros continuam trabalhando durante a obra."
-MELHORIA_AVISO_CASA,"Quem mora continua dentro durante a obra. Depois de pronta, a escolha não muda."
 REFORMA_ANDANDO,Virando %s
+REFORMA_CANCELAR,Cancelar reforma
 Pedreira,Pedreira
 SABER_PEDREIRA,"Tira pedra sem parar, mais devagar que nas pedras soltas. Cabem quatro mineiros."
 DESC_PEDREIRA,"Solte até quatro aldeões nela: viram mineiros e tiram pedra que nunca acaba."

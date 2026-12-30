@@ -30,7 +30,7 @@ func _init(cena: Node3D) -> void:
 		b.name = nome
 		b.text = tr(nome) + "\n" + tr("CUSTO_FE") % CUSTO
 		b.theme_type_variation = "BotaoFrio"
-		b.custom_minimum_size = Vector2(126, 66)
+		b.custom_minimum_size = Vector2(104, 66)
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.focus_mode = Control.FOCUS_NONE
 		barra.add_child(b)

@@ -50,7 +50,6 @@ func mostrar() -> void:
 	vila.construcao.catalogo.fechar()
 	vila.oficios.painel.fechar()
 	vila.oficios.gestao.fechar()
-	vila.melhoria.fechar()
 	ritmo_antes = vila.ritmo
 	vila.definir_ritmo(0)
 	camada.show()

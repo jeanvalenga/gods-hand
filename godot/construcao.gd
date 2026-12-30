@@ -177,12 +177,17 @@ var ultima_grama := -INF
 var grama_pendente := false
 # 2.8 · Martelo (tipo "Demolir"): aponta, mostra o que volta, confirma e afunda o prédio.
 const MARTELO := "Demolir"
+# Modo Melhorias (tipo "Melhorias"; Jean e GPTÉCO, 29 dez): o cinzel na mão (cinzel.gd).
+const CINZEL := "Melhorias"
+# O que vai na mão e não é obra: não tem molde, não gira e vale em qualquer lugar da ilha.
+const FERRAMENTAS := [MARTELO, CINZEL]
 const Chao = preload("res://chao.gd")
 # Item 13: corte do chão medido na prévia do prédio, aplicado ao confirmar; base de pedra do desnível médio.
 var corte_pendente := {}
 var base_pendente := []
 var motivo_predio := ""
 var demolicao
+var cinzel
 # 3C.1 · Menu de construções (ui/menu_construcoes.gd), aberto pelo botão Construir ou pela tecla B.
 const CONSTRUIR := "Construir"
 var catalogo
@@ -209,7 +214,7 @@ func _init(cena: Node3D) -> void:
 	cauda.material_override = vermelho
 	cauda.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	vila.add_child(cauda)
-	# 3C.1: a barra só tem Construir (abre o menu de construções) e Demolir; o avora.gd junta ela aos
+	# 3C.1: a barra só tem Construir (abre o menu de construções), Demolir e Melhorias; o avora.gd junta ela aos
 	# milagres e ao Chamar Tutu na barra principal, embaixo no centro.
 	barra.name = "Obras"
 	barra.add_theme_constant_override("separation", 10)
@@ -217,6 +222,8 @@ func _init(cena: Node3D) -> void:
 	vila.add_child(barra)
 	adicionar_botao(CONSTRUIR)
 	adicionar_botao(MARTELO)
+	adicionar_botao(CINZEL)
+	barra.get_node(CINZEL).hide()
 	catalogo = preload("res://ui/menu_construcoes.gd").new(vila, self)
 	vila.add_child(aviso)
 	HUD.legenda(aviso, "CaixaHUDOuro")
@@ -224,18 +231,19 @@ func _init(cena: Node3D) -> void:
 	aviso.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	aviso.hide()
 	demolicao = preload("res://demolicao.gd").new(vila, self)
+	cinzel = preload("res://cinzel.gd").new(vila, self)
 
 func adicionar_botao(nome: String, onde: HBoxContainer = barra) -> void:
 	# 3C.1: uma construção nova (a ficha já está em `fichas`) entra no menu, não na barra.
-	if nome not in [CONSTRUIR, MARTELO]:
+	if nome not in [CONSTRUIR] + FERRAMENTAS:
 		if catalogo and catalogo.aberto():
 			catalogo.montar()
 		return
 	var b := Button.new()
 	b.name = nome
 	b.toggle_mode = true
-	b.custom_minimum_size = Vector2(150, 66)
-	b.text = tr(nome) + "\n" + tr("ATALHO_CONSTRUIR" if nome == CONSTRUIR else "ATALHO_MARTELO")
+	b.custom_minimum_size = Vector2(120, 66)
+	b.text = tr(nome) + "\n" + tr({CONSTRUIR: "ATALHO_CONSTRUIR", MARTELO: "ATALHO_MARTELO", CINZEL: "ATALHO_CINZEL"}[nome])
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.focus_mode = Control.FOCUS_NONE
 	onde.add_child(b)
@@ -254,13 +262,14 @@ func alternar_catalogo() -> void:
 		cancelar()
 		catalogo.abrir()
 
-# Construir fica aceso com o menu aberto ou com uma construção na mão; Demolir, com o martelo.
+# Construir fica aceso com o menu aberto ou com uma construção na mão; Demolir e Melhorias, com a ferramenta.
 func acender() -> void:
-	barra.get_node(CONSTRUIR).button_pressed = (catalogo != null and catalogo.aberto()) or tipo not in ["", MARTELO]
-	barra.get_node(MARTELO).button_pressed = tipo == MARTELO
+	barra.get_node(CONSTRUIR).button_pressed = (catalogo != null and catalogo.aberto()) or tipo not in [""] + FERRAMENTAS
+	for nome in FERRAMENTAS:
+		barra.get_node(nome).button_pressed = tipo == nome
 
 func preco_base(nome: String) -> Vector2i:
-	if nome == MARTELO:
+	if nome in FERRAMENTAS:
 		return Vector2i.ZERO
 	for p in PISOS:
 		if PISOS[p].nome == nome:
@@ -286,7 +295,7 @@ func sabe_ladrilho() -> bool:
 func ficha_de(predio: Node3D) -> Catalogo.Ficha:
 	return fichas[prontos[predio]]
 
-# --- Melhorias: os dois caminhos da casa (ideia 29) e o armazém nível 2; o painel é ui/painel_melhoria.gd ---
+# --- Melhorias: os dois caminhos da casa (ideia 29) e o armazém nível 2; quem melhora é o cinzel (cinzel.gd) ---
 # Melhora o prédio no lugar, uma vez só, com ele funcionando durante a obra. `conforto` entra na felicidade de quem mora
 # na casa (animo.gd); `limite` é o que o armazém passa a guardar (madeira, pedra); `postos` e `blocos`,
 # quantos cabem na Pedreira e quantos blocos cada um leva por viagem. A que tem a mesma chave em
@@ -440,6 +449,22 @@ func parar_reforma(obra: Dictionary) -> void:
 	obra.andaime.queue_free()
 	obras.erase(obra)
 
+# O jogador desistiu da reforma (Jean e GPTÉCO, 29 dez): tudo que já foi entregue volta em pilhas ao lado do prédio, também o
+# que já tinha sido gasto; só o trabalho se perde, e o prédio fica como era. Quem trazia carga larga a dela no chão, quem só
+# reservou devolve, e o Tutu vê sozinho que ela fechou (tutu_ajuda.aberta).
+func cancelar_reforma(obra: Dictionary) -> void:
+	if not obra.has("reforma") or not obras.any(func(o): return is_same(o, obra)):
+		return
+	for m in vila.rotinas.moradores:
+		if is_same(m.obra, obra):
+			m.esperar()
+	parar_reforma(obra)
+	for material in obra.entregue:
+		# Do lado que se vê. Sem lugar encostado, vai pro mais perto.
+		var resto: int = vila.suprimentos.sobra_ao_lado(obra, material, obra.entregue[material], plano3(vila.camera.position))
+		vila.lenha.empilhar(obra.alvo, resto, material)
+	vila.som.tocar("demolir")
+
 func ponto_de_uso(predio: Node3D, uso: String) -> Node3D:
 	return predio.get_node(ficha_de(predio).pontos[uso]) as Node3D
 
@@ -545,6 +570,8 @@ func cancelar() -> void:
 		catalogo.fechar()
 	if demolicao:
 		demolicao.desativar()
+	if cinzel:
+		cinzel.guardar()
 	devolver_grama()
 	fase = 0.0
 	if molde:
@@ -593,7 +620,9 @@ func selecionar(nome: String, nivel := "") -> void:
 	tipo = nome
 	fileira.esquecer()
 	acender()
-	if nome == MARTELO:
+	if nome == CINZEL:
+		cinzel.pegar()
+	if nome in FERRAMENTAS:
 		return
 	if nome == "Estrada":
 		molde = Node3D.new()
@@ -1015,18 +1044,22 @@ func copiar_o_que(achado: Array, q: Vector2) -> bool:
 	molde.hide()
 	return true
 
+# O botão da barra ou a tecla: pega a ferramenta, ou guarda a que já está na mão.
+func alternar_ferramenta(nome: String) -> void:
+	if tipo == nome:
+		cancelar()
+	elif nome != CINZEL or cinzel.liberado():
+		selecionar(nome)
+
 func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 	var i := e.button_index
 	if i == MOUSE_BUTTON_LEFT and e.pressed:
 		for b in barra.get_children():
-			if b.get_global_rect().has_point(e.position):
+			if b.visible and b.get_global_rect().has_point(e.position):
 				if str(b.name) == CONSTRUIR:
 					alternar_catalogo()
-				elif tipo == MARTELO:
-					cancelar()
 				else:
-					catalogo.fechar()
-					selecionar(MARTELO)
+					alternar_ferramenta(b.name)
 				return true
 		# Clicar no mundo com o menu aberto fecha o menu (o clique segue, e copiar do cenário continua).
 		if catalogo.aberto():
@@ -1035,6 +1068,8 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 		return false
 	if tipo == MARTELO:
 		return demolicao.mouse(e, solo)
+	if tipo == CINZEL:
+		return cinzel.mouse(e, solo)
 	if i in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and tipo != "Estrada":
 		if e.pressed:
 			girar(1 if i == MOUSE_BUTTON_WHEEL_UP else -1, GIRO_DA_RODA)
@@ -1047,7 +1082,7 @@ func mouse(e: InputEventMouseButton, solo: Variant) -> bool:
 			var ali := estrada_em_obra(Vector2(solo.x, solo.z)) if solo != null and copiando and tipo == "Estrada" else {}
 			cancelar()
 			if not ali.is_empty():
-				vila.melhoria.mostrar_obra(ali)
+				vila.botoes_da_obra.mostrar(ali)
 			return true
 		var copia := copiando
 		pendente = false
@@ -2702,6 +2737,9 @@ func atualizar(p: Variant) -> void:
 		return
 	if tipo == MARTELO:
 		demolicao.apontar(p)
+		return
+	if tipo == CINZEL:
+		cinzel.apontar(p)
 		return
 	local_livre = false
 	valido = false

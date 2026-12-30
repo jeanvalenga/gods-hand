@@ -250,7 +250,7 @@ var recado_ate := -1.0
 # Ensinar pela tecla só vale com ele na tela: ninguém ensina o que não viu (Jean, 29 dez).
 func pela_tecla(carinho: bool) -> void:
 	var c = vila.construcao
-	if vila.ritmo == 0 or c.catalogo.aberto() or c.demolicao.painel.visible or vila.oficios.painel.aberto() or vila.oficios.gestao.aberto() or vila.melhoria.aberto() or vila.lendo_livro():
+	if vila.ritmo == 0 or c.catalogo.aberto() or c.demolicao.painel.visible or vila.oficios.painel.aberto() or vila.oficios.gestao.aberto() or vila.lendo_livro():
 		return
 	if not na_tela():
 		recado_ate = vila.tempo + RECADO_POR

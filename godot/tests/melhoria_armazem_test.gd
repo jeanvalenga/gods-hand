@@ -116,34 +116,24 @@ func andar_ate(v, pronto: Callable, segundos := 400.0) -> bool:
 func livro() -> void:
 	var v = await ilha()
 	var n := predio(v)
-	var p = v.melhoria
+	var z = v.construcao.cinzel
 	var l = v.livro
 	v.deus.conhecimentos.clear()
-	v.alvo = n.position
-	v.atualizar_camera()
-	p.abrir_da(n)
-	p.mostrar(n)
-	p.acompanhar(true)
-	conferir(not p.aberto() and not p.no_alto.visible, "Sem aprender, o armazém não oferece Melhorar")
+	conferir(not z.liberado() and z.candidatos().is_empty(), "Sem aprender, nada pra melhorar")
 	v.deus.essencia = 15
 	l.abrir()
 	var cartao: Dictionary = l.cartoes[SABER]
 	conferir("20 madeiras e 8 pedras" in cartao.estado.text and not cartao.botao.disabled, "O cartão do Livro: %s" % cartao.estado.text)
 	cartao.botao.pressed.emit()
-	conferir(v.essencia.sabe(SABER) and v.deus.essencia == 0 and "Melhorar" in cartao.estado.text, "15 de Essência ensina: %s" % cartao.estado.text)
+	conferir(v.essencia.sabe(SABER) and v.deus.essencia == 0 and "Melhorias" in cartao.estado.text, "15 de Essência ensina: %s" % cartao.estado.text)
 	l.fechar()
-	p.mostrar(n)
-	p.acompanhar(true)
-	conferir(p.no_alto.visible, "Aprendido, o botão aparece em cima do armazém")
-	p.no_alto.pressed.emit()
-	var vistas: Array = p.caixa.find_children("Opcao_*", "HBoxContainer", true, false).filter(func(x): return x.visible)
-	var textos: Array = vistas[0].get_child(0).get_children().map(func(x): return x.text)
-	conferir(p.aberto() and vistas.size() == 1 and p.cabeca.text == "Melhorar o armazém" and textos == ["Armazém nível 2", "Guarda 250 madeiras e 150 pedras", "Custa 20 madeiras e 8 pedras"], "O painel mostra só ele: %s" % [textos])
-	conferir("recebendo" in p.recado.text, "E diz que ele segue funcionando")
-	p.escolher("popular")
+	conferir(z.liberado() and z.candidatos().size() == 1 and z.candidatos()[0] == n and z.escolhida("Armazém") == SABER, "Aprendido, o cinzel serve no armazém")
+	z.alvo = n
+	conferir(z.texto(SABER).begins_with("Armazém nível 2") and "Guarda 250 madeiras e 150 pedras" in z.texto(SABER) and "20 madeiras e 8 pedras" in z.texto(SABER), "E diz o que muda e o custo: %s" % z.texto(SABER))
+	z.alvo = null
+	v.construcao.reformar(n, "popular")
 	conferir(v.construcao.obras.is_empty(), "Caminho de casa não serve em armazém")
-	p.abrir_da(n)
-	p.escolher(SABER)
+	z.bater(n, SABER)
 	var o: Dictionary = v.construcao.reforma_de(n)
 	conferir(not o.is_empty() and o.tipo == "Armazém" and limites(v) == [100, 50] and is_instance_valid(o.andaime), "Escolher começa a obra, com andaime e os limites de antes")
 	terminar(v, o)
@@ -151,8 +141,7 @@ func livro() -> void:
 	v.armazens.dica(n, Vector2(600, 300), 0.1)
 	var dica: String = v.armazens.dica(n, Vector2(600, 300), 1.0)
 	conferir(dica.begins_with("Armazém nível 2") and "/250" in dica and "/150" in dica, dica)
-	p.abrir_da(n)
-	conferir(not p.aberto(), "Um nível só")
+	conferir(z.candidatos().is_empty(), "Um nível só")
 	conferir(v.construcao.vagas_de(n) == 0 and v.construcao.conforto_de(n) == 0.0 and n not in v.construcao.casas_em_ordem(), "E não vira casa")
 	await fim(v)
 
