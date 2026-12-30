@@ -175,6 +175,9 @@ static func predios() -> Dictionary[String, Ficha]:
 	return {"Casa": casa, "Creche": creche, "Campo": campo, "Pedreira": pedreira, "Armazém": armazem, "Celeiro": celeiro, "Poço": poco, "Mural": mural, "Casa de Ofícios": oficios, "Recanto do Tutu": recanto, "Templo": templo, "Santuário": santuario, "Totem": totem}
 
 static func criar_templo() -> Node3D:
+	var construcoes := preload("res://construcoes_modelo.gd")
+	if construcoes.florestal:
+		return escalar(construcoes.criar("templo"), Escala.TEMPLO)
 	return escalar(preload("res://modelos/templo.glb").instantiate(), Escala.TEMPLO)
 
 const POCO_RAIO := 1.5
