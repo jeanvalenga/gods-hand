@@ -397,6 +397,7 @@ func pose() -> String:
 func desistir() -> void:
 	fazendo = ""
 	fase = ""
+	jeito = ""
 	vila.tutu.parar()
 	desperto = SEM_CAMINHO
 	proxima = SEM_CAMINHO

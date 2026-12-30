@@ -2,6 +2,12 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Revisão do Claude de 30 dez
+
+`8935486`, `b6e85d6`, `b7e650b`, `30ad20d`, `61d04f1`, `35ee56c` e `b190cad` aprovados e juntos na main. Cada teste novo falha sem o conserto dele. A mais, 80 saves com o Tutu carregado (dois depósitos, armazém em reforma, celeiro, destino demolido): vagas e material iguais ao reabrir, e a entrega fecha a conta.
+
+🔴 corrigido, da `8935486`: a caminho do novelo ou do peixe, com a rota zerada por uma obra e a entrada do Recanto fechada, `recanto.desistir()` deixava o `jeito` escolhido. Como `a_toa()` agora olha o `jeito`, o Tutu não atendia chamado, não cochilava e não socorria até conseguir entrar de novo ou reabrir o jogo (com o Recanto demolido, só reabrindo). Caso `brinquedo_fechado` no `tutu_ajudar_test`.
+
 ## Reserva de entrada do Tutu ao abrir a ilha
 
 O save guardava a pilha nas patas, mas esquecia o destino e só voltava a procurar vaga no passo seguinte. Agora restaura o depósito e a reserva na abertura. Em `ajuda_tutu_test pedra_e_save`, as 29 pedras e 5 a caminho voltam iguais e a entrega deixa 34 no estoque e nenhuma a caminho.

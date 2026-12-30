@@ -9,7 +9,7 @@ const Brinquedo = preload("res://brinquedo.gd")
 
 func executar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["numeros", "modo", "troca", "larga", "larga_arvore", "obra_pronta", "larga_a_viagem", "cansado_descansa", "solto_no_meio", "irritado_nao_joga", "birra", "birra_e_save", "festa", "cartao", "joga", "joga_madeira", "joga_e_some", "joga_e_save", "brinquedos_no_livro", "jeitos", "ensina_brinquedo", "soneca", "sonecas_do_dia", "longe", "partida"]:
+	for caso in ["numeros", "modo", "troca", "larga", "larga_arvore", "obra_pronta", "larga_a_viagem", "cansado_descansa", "solto_no_meio", "irritado_nao_joga", "birra", "birra_e_save", "festa", "cartao", "joga", "joga_madeira", "joga_e_some", "joga_e_save", "brinquedos_no_livro", "jeitos", "ensina_brinquedo", "brinquedo_fechado", "soneca", "sonecas_do_dia", "longe", "partida"]:
 		if pedidos.is_empty() or caso in pedidos:
 			seed(47)
 			print("--- ", caso)
@@ -972,6 +972,24 @@ func com_sono(v) -> void:
 	t.soneca.falta = 1
 	t.soneca.espera = 0.0
 	t.soneca.dormiu = 0.0
+
+# A caminho do brinquedo, uma obra zera a rota e a entrada fecha: ele desiste e volta a atender chamado, cochilar e ajudar.
+func brinquedo_fechado() -> void:
+	var v = await ilha()
+	var t = v.tutu
+	var rec = v.recanto
+	recanto(v)
+	rec.ganhar("novelo")
+	t.recente = 0.0
+	t.por_em(rec.no_mundo(Vector2(0, 14)), 0.0)
+	conferir(rec.comecar("novelo") and rec.jeito != "" and not t.a_toa(), "A caminho do novelo")
+	var meio: Vector2i = Vector2i(v.rotinas.plano(rec.predio.position).round())
+	for x in range(-9, 10):
+		for z in range(-9, 10):
+			t.mapa.set_point_solid(meio + Vector2i(x, z))
+	t.parar()
+	conferir(not rec.cuidar(DT) and rec.fazendo == "" and rec.jeito == "" and t.a_toa(), "Entrada fechada: desiste e fica livre")
+	await fim(v)
 
 func soneca() -> void:
 	var v = await ilha()
