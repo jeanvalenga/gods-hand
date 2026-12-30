@@ -9,7 +9,7 @@ const SABER := "tutu_construtor"
 
 func executar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["familia", "pedra", "pedra_leve", "celeiro", "feixes", "ceifa", "ceifa_com_gente", "ceifa_no_fim", "ceifa_interrompida", "ceifa_e_save", "pra_obra", "divide", "ordem", "mao", "tapa", "some", "lotado", "noite", "ergue", "predios", "sem_caminho", "se_guarda", "chamado", "outro_chama", "bandeira", "livro", "salvar", "sorteio"]:
+	for caso in ["familia", "pedra", "pedra_e_save", "pedra_leve", "celeiro", "feixes", "ceifa", "ceifa_com_gente", "ceifa_no_fim", "ceifa_interrompida", "ceifa_e_save", "pra_obra", "divide", "ordem", "mao", "tapa", "some", "lotado", "noite", "ergue", "predios", "sem_caminho", "se_guarda", "chamado", "outro_chama", "bandeira", "livro", "salvar", "sorteio"]:
 		if pedidos.is_empty() or caso in pedidos:
 			seed(31)
 			print("--- ", caso)
@@ -134,6 +134,21 @@ func pedra() -> void:
 	conferir(v.tutu.ato_aberto() == "pedra" and v.tutu.estado.text.contains("Levando pedra"), "Já dá pra ensinar (%s)" % v.tutu.estado.text)
 	conferir(andar(v, 90.0, func(): return not v.tutu.ajuda.ocupado()) and s.quantidade == 16 and soma(v, "pedra") == total and limpo(v), "Guardou seis, sem sobrar reserva")
 	conferir(v.deus.tutu.acoes.pedra.feitas == 1 and v.tutu.estado.text.contains("Trouxe pedra"), "E conta como ato")
+	await fim(v)
+
+# Semente 93 do equilíbrio: conferir as vagas antes do primeiro passo da ilha reaberta.
+func pedra_e_save() -> void:
+	var v = await ilha()
+	Pronta.guardar(v, 0, 29)
+	pilha(v, "pedra", 5)
+	passar(v, 23.0)
+	conferir(mandar(v, "pedra") and andar(v, 60.0, func(): return v.tutu.ajuda.levando()), "Pegou a pedra")
+	var s = v.armazens.saldo(Pronta.armazem(v), "pedra")
+	conferir(s.quantidade == 29 and s.a_caminho == 5, "Cinco vagas antes de salvar")
+	v = await reabrir(v)
+	s = v.armazens.saldo(Pronta.armazem(v), "pedra")
+	conferir(s.quantidade == 29 and s.a_caminho == 5 and s.vagas() == s.limite - 34, "As cinco vagas voltam na abertura")
+	conferir(andar(v, 90.0, func(): return not v.tutu.ajuda.ocupado()) and s.quantidade == 34 and s.a_caminho == 0, "Entrega uma vez e libera a reserva")
 	await fim(v)
 
 func pedra_leve() -> void:
