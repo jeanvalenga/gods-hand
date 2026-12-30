@@ -6,6 +6,16 @@ Registros das entregas e revisões nas respectivas datas. Os números antigos e 
 
 Pedido do Jean, nomes fechados com o GPTÉCO: Vila e Vegetação viraram Moradia, Produção, Armazenamento e Comunidade; Fé e Caminhos ficaram. Cada aba ganhou um desenho no estilo do Livro, a descrição comprida quebra em duas linhas e o Livro diz a aba certa de cada construção. Save igual.
 
+## Modo Melhorias com o cinzel (29 e 30 dez)
+
+Jean, jogando: a janela perguntava em cada prédio, mesmo com "não perguntar". A ideia dele, fechada com o GPTÉCO: um botão Melhorias, uma ferramenta na mão e os prédios brilhando. As regras, no [planejamento](planejamento.md#modo-melhorias-29-dez); como funciona, no [guia](guia-sistemas.md#modo-melhorias-o-cinzel).
+
+- **Modelo:** `cinzel.glb` do GPTÉCO (ramo `arte/cinzel`, 04b8dfa), sem mudança.
+- **Saíram** a janela (`painel_melhoria.gd`), "não perguntar novamente" e as três opções dela.
+- **Custo do contorno** na cidade cheia, com 52 prédios brilhando: 4 chamadas de desenho a mais, uns 10% de triângulos a mais e 0,12 ms por quadro no processador da nuvem. Falta a placa de vídeo.
+- **Escolhas do Claude:** tecla N; botões da barra um pouco mais estreitos, pra caber em 1280; a prévia espera 0,1 s com a mão parada e fica enquanto o mouse está na faixa; a mão fica de lado e o cristal é quem aponta; cancelar devolve também o que a obra já tinha gasto, em pilhas do lado do prédio.
+- **Cancelar conferido** 40 vezes em horas diferentes da obra, com carga no caminho, reserva, bandeira e o Tutu levando e erguendo: o total de material nunca muda.
+
 ## Construtor avançado em qualquer prédio (29 dez)
 
 Jean, jogando: com um armazém, várias casas e uma pedreira em obra, o Tutu entregou a última pedra do armazém e foi buscar madeira pras casas em vez de erguer ele. A regra só valia pra casa. "Pode fazer" no mesmo dia. As regras, no [guia](guia-sistemas.md#ajuda-e-construtor-avançado).

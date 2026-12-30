@@ -394,11 +394,23 @@ Pedido do Jean ("quase não to precisando de pedreiro e lenhador"), com os núme
 
 Pedido do Jean, com os números aprovados pelo GPTÉCO.
 
-- **Armazém nível 2:** pelo botão Melhorar, no lugar do inicial. De 100 madeiras e 50 pedras pra 250 e 150, por 20 madeiras e 8 pedras (eram 15 pedras até 28 dez; GPTÉCO e Jean). Um nível só. Ele recebe e entrega durante a obra, e nada do estoque se perde. Desenho do GPTÉCO: duas pilhas de cada material na frente, que enchem de fora pra dentro, com duas camadas cheias a mais na base que as comuns (6 no total, na mesma largura), e janelas que acendem de noite.
-- **No Livro, 15 de Essência cada:** casa popular, casa confortável e armazém nível 2, separados. Sem aprender, o botão Melhorar não aparece; na casa, só o caminho aprendido.
+- **Armazém nível 2:** pelo [modo Melhorias](#modo-melhorias-29-dez), no lugar do inicial. De 100 madeiras e 50 pedras pra 250 e 150, por 20 madeiras e 8 pedras (eram 15 pedras até 28 dez; GPTÉCO e Jean). Um nível só. Ele recebe e entrega durante a obra, e nada do estoque se perde. Desenho do GPTÉCO: duas pilhas de cada material na frente, que enchem de fora pra dentro, com duas camadas cheias a mais na base que as comuns (6 no total, na mesma largura), e janelas que acendem de noite.
+- **No Livro, 15 de Essência cada:** casa popular, casa confortável e armazém nível 2, separados. Sem aprender, o prédio não brilha com o cinzel; na casa, só vale o caminho aprendido.
 - **Os preços do Livro vão mudar mais pra frente**, no balanceamento geral (Jean, 28 dez: "Pode deixar esse preço por enquanto").
 - **A conta de hoje:** tudo junto custa 160 com a creche, e a ilha rende 100 (75 até a vitória e 25 com ela). Vencer não depende de nada do Livro. Mas quem gastar mais de 60 em outras coisas só chega na Casa de Ofícios (40) na ilha seguinte.
 - Números da simulação no [histórico](historico.md#armazém-nível-2-e-as-casas-no-livro-28-dez).
+
+### Modo Melhorias (29 dez)
+
+Ideia do Jean, fechada com o GPTÉCO, no lugar da janela que abria em cada prédio. O cinzel é desenho do GPTÉCO.
+
+- **Botão Melhorias** na barra, só depois da primeira melhoria aprendida no Livro. A mão pega o cinzel, como pega o martelo; direito, Esc ou o botão guardam. Construir, demolir e milagre tiram ele da mão.
+- **Quem dá pra melhorar ganha um contorno turquesa** (#42E0C4), suave, mais forte debaixo da mão, sem pintar o prédio. Em reforma, no máximo ou sem ter aprendido, nada. Vale fora da área de influência.
+- **Um clique começa na hora,** sem janela, e o cinzel fica na mão. Material faltando não impede.
+- **Casa com os dois caminhos:** uma faixa pequena com Popular e Confortável. Na primeira vez nada vem escolhido, e clicar só chama atenção pra ela. Depois a escolha vale até trocar e vai na partida.
+- **Com a mão em cima:** uma linha com o que muda e o custo, e o prédio melhorado meio transparente no lugar do atual. É só desenho.
+- **Cancelar reforma,** ao clicar numa em andamento, do lado de Priorizar: devolve todo o material que chegou e perde só o trabalho. Obra nova continua com o martelo.
+- Vale pra toda melhoria que vier, sem código novo.
 
 ### Creche (28 dez)
 

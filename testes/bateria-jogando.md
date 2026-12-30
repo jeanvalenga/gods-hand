@@ -99,7 +99,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | OBR-26 | Duas obras com material faltando → construtor sem serviço vai pra outra que dá pra erguer ou busca ele mesmo; ninguém fica parado na frente da casa, só uns segundos se a carga já está chegando | Auto OK 28/12 (construtores_test) | |
 | OBR-27 | Armazém com toda a madeira e sem pedra → não anda; chegou metade da pedra, vai até a metade | Auto OK 28/12 (construtores_test) | |
 | OBR-28 | Demolir uma obra parada pela metade; salvar e abrir com ela assim → volta o que sobrou mais 75% do gasto; abre no mesmo ponto e termina | Auto OK 28/12 (construtores_test) | |
-| OBR-29 | Melhorar casa e armazém com pouco material → a reforma anda até onde dá, com gente morando e o armazém funcionando | Auto OK 28/12 (construtores_test) | |
+| OBR-29 | Com o cinzel, melhorar casa e armazém com pouco material → a reforma anda até onde dá, com gente morando e o armazém funcionando | Auto OK 28/12 (construtores_test) | |
 | OBR-30 | Casa, armazém ou obra: segurar parado uns 0,4 s → copia, com um brilho e um som curtos; mexer antes disso → arrasta o mapa; Esc ou alt-tab no meio → nada. Mural e Casa de Ofícios abrem no clique | Auto OK 28/12 (toque_test) | Sentir se 0,4 s está bom |
 | OBR-31 | Molde na mão: roda gira de 5 em 5°, segurar Q ou E gira liso, toque curto em Q ou E gira 45°. Sem girar, a frente vira pra rua sozinha. Campo também | Auto OK 28/12 (lote_girado_test) | Pedido do Jean de 28/12 |
 | OBR-32 | Prédio girado em qualquer ângulo, perto de templo, casa e rua inclinada → vermelho só quando encosta de verdade (menos de meio metro); toda porta com caminho até a praça; demolir e salvar funcionam igual | Auto OK 28/12 (lote_girado_test, 1.871 tentativas) | Os dois prints do Jean de 28/12 |
@@ -266,7 +266,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARE-08 | Chuva mirando longe → a mira para na borda, cai ali e apaga fogo um pouco além | Auto OK 29/12 (alcance_test) | |
 | ARE-09 | Bola de fogo jogada pra fora → some numa fumacinha ao passar da borda, sem queimar; a fé foi gasta | Auto OK 29/12 (alcance_test) | |
 | ARE-10 | Casas em fila pra fora → a área vai junto; martelo na do meio mostra em vermelho o que se perde; demolir solta as de fora, e refazer a do meio devolve tudo | Auto OK 29/12 (alcance_test) e imagem | |
-| ARE-11 | Segurar uma casa que ficou fora → não copia; clique curto abre o Melhorar, e o martelo derruba | Auto OK 29/12 (alcance_test) | |
+| ARE-11 | Segurar uma casa que ficou fora → não copia; clique curto não faz nada, e o cinzel e o martelo alcançam | Auto OK 30/12 (alcance_test, cinzel_test) | |
 | ARE-12 | Obra terminar na beira da vila → a borda cresce em 2 s; no meio da vila, a borda nem se mexe | Auto OK 29/12 (alcance_test) e imagem | Ver em movimento |
 | ARE-13 | Deus bom, neutro e mau → borda dourada, suave e avermelhada, mudando aos poucos; de noite não ofusca | Imagens da nuvem 29/12 | Conferir na tela |
 | ARE-14 | Carinho e tapa no Tutu fora da área → funcionam; ele e os aldeões trabalham lá normal | Auto OK 29/12 (alcance_test) | |
@@ -495,7 +495,7 @@ Cada um foi reproduzido antes de corrigir.
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| PED2-01 | Aprender no Livro (15 de Essência) → clique curto na Pedreira mostra Melhorar, com 8 mineiros e 2 blocos por viagem, por 30 madeiras e 12 pedras | Auto OK 28/12 (pedreira_2_test) | |
+| PED2-01 | Aprender no Livro (15 de Essência) → com o cinzel ela brilha, e a linha diz 8 mineiros e 2 blocos por viagem, por 30 madeiras e 12 pedras | Auto OK 28/12 (pedreira_2_test) | |
 | PED2-02 | Durante a obra → os quatro seguem cortando; pronta, saem e voltam pros lugares novos | Auto OK 28/12 (pedreira_2_test) | Ver a troca em movimento |
 | PED2-03 | Oito mineiros → quatro no fundo e dois de cada lado, cada um de frente pro corte dele, com pó e lascas no lugar certo | Auto OK 28/12 (pedreira_2_test); imagem da nuvem OK | |
 | PED2-04 | Deixar um dia inteiro → entram e saem pela mesma boca sem travar nem atravessar pedra, com dois blocos nas costas | Auto OK 28/12 (pedreira_2_test, quatro giros) | Ver o vai e vem de perto |
@@ -860,7 +860,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| ARZ-01 | Armazém sem ter aprendido → não aparece Melhorar. Aprender no Livro (15 de Essência) → com um clique curto nele aparece o botão, e o painel diz 250 e 150 por 20 madeiras e 8 pedras | Auto OK 28/12 (melhoria_armazem_test); imagem da nuvem OK | |
+| ARZ-01 | Armazém sem ter aprendido → não brilha com o cinzel. Aprender no Livro (15 de Essência) → brilha, e a linha diz 250 e 150 por 20 madeiras e 8 pedras | Auto OK 30/12 (melhoria_armazem_test, cinzel_test) | |
 | ARZ-02 | Durante a obra → andaime em volta das paredes, e aldeões e Tutu seguem trazendo e tirando material | Auto OK 28/12 (melhoria_armazem_test); imagem da nuvem OK | Ver em movimento |
 | ARZ-03 | Soltar pilha, árvore ou pedra com a mão no armazém em obra → entra no estoque | Auto OK 28/12 (melhoria_armazem_test, com pilha) | |
 | ARZ-04 | Pronto → modelo novo, a dica diz Armazém nível 2 com /250 e /150, e o estoque de antes continua lá | Auto OK 28/12 (melhoria_armazem_test); imagem da nuvem OK | |
@@ -889,10 +889,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | ANI-01 | Clicar no mural → a aba Vila mostra Felicidade e Medo em %; parar o mouse em cada um explica | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
-| ANI-14 | Casa popular e casa confortável → uma página cada no Livro, 15 de Essência; sem nenhuma, a casa não mostra Melhorar; com uma, o painel só mostra ela | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
-| ANI-02 | Com um caminho aprendido, clique curto numa casa comum → aparece Melhorar em cima dela; passar a mão por cima não mostra nada; clicar fora ou Esc some com ele | Auto OK 28/12 (toque_test, animo_test) | Trocou de passar a mão pra clicar em 28/12 |
-| ANI-15 | No painel do Melhorar, marcar "Não perguntar novamente" → da próxima, o botão já faz a mesma melhoria. Com os dois caminhos da casa aprendidos, a casa volta a perguntar. Desligar em Opções → volta a perguntar | Auto OK 28/12 (toque_test) | |
-| ANI-03 | Com os dois aprendidos, clicar em Melhorar → popular (8 vagas, −10) e confortável (5 vagas, +15) com o custo; escolher começa a obra com a família dentro | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
+| ANI-14 | Casa popular e casa confortável → uma página cada no Livro, 15 de Essência; sem nenhuma, não tem o botão Melhorias; com uma, o cinzel faz só ela, sem faixa | Auto OK 30/12 (cinzel_test) | |
 | ANI-04 | Mão em cima da casa em reforma → a placa mostra o material e depois "Virando casa popular", com a barra | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
 | ANI-13 | Casa em reforma → postes de madeira nos cantos e nos fundos, sem tapar a porta; o clique e o martelo pegam a casa igual; some quando fica pronta ou é demolida e volta ao abrir o save | Auto OK 28/12 (animo_test); imagem da nuvem OK | |
 | ANI-05 | Reforma pronta → a casa troca de modelo com um pouco de poeira; a dica diz Casa popular 5/8 ou Casa confortável | Auto OK 28/12 (animo_test); imagem da nuvem OK | Ver a troca em movimento |
@@ -903,6 +900,25 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ANI-10 | Medo acima de 25% e a mão perto → os aldeões se encolhem pra longe dela e tremem | Auto OK 28/12 (animo_test); imagem da nuvem OK | Ver em movimento |
 | ANI-11 | Medo acima de 60% e a mão em cima de quem está à toa → ele corre; quem trabalha fica tremendo no serviço | Auto OK 28/12 (animo_test); imagem da nuvem OK | Sentir se ainda dá pra pegar gente |
 | ANI-12 | Camas pra 40 moradores → sai o marco de Essência, com casa comum, popular ou misturadas | Auto OK 28/12 (essencia_test) | |
+
+## Modo Melhorias: o cinzel (29/12)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| MEL-01 | Partida nova → a barra não tem Melhorias. Aprender a primeira no Livro → o botão aparece do lado de Demolir | Não conferido | Auto OK 30/12 (cinzel_test) |
+| MEL-02 | Clicar em Melhorias (ou N) → o cinzel vem pra mão, bem diferente do martelo; o botão de novo, Esc ou o direito parado guardam; Demolir, Construir ou um milagre tomam o lugar dele | Não conferido | Auto OK 30/12; imagem da nuvem OK |
+| MEL-03 | Com o cinzel, de dia e de noite, de perto e de longe → contorno turquesa suave em quem dá pra melhorar, mais forte debaixo da mão, sem pintar o prédio e sem tremer com a câmera andando | Não conferido | Imagem parada da nuvem OK; ver em movimento |
+| MEL-04 | Casa já melhorada, em reforma ou de tipo não aprendido → sem contorno | Não conferido | Auto OK 30/12 |
+| MEL-05 | Um clique numa casa → batida curta, uma onda turquesa sobe pela parede, o andaime aparece e o cinzel continua na mão pra próxima | Não conferido | Auto OK 30/12; ver em movimento |
+| MEL-06 | Clicar sem material no armazém → começa igual, e a linha avisa que a obra espera | Não conferido | Auto OK 30/12 |
+| MEL-07 | Com o cinzel, arrastar com o esquerdo em cima de uma casa → move o mapa e não começa nada; arrastar com o direito gira a câmera e não guarda | Não conferido | Auto OK 30/12 |
+| MEL-08 | Com os dois caminhos da casa → a faixa aparece sem nada escolhido; clicar numa casa só faz a faixa piscar; escolher e clicar → começa; a escolha vale pras próximas e volta ao abrir o save | Não conferido | Auto OK 30/12 |
+| MEL-09 | Parar a mão numa casa → ela dá lugar à melhorada meio transparente, com uma linha de custo; tirar a mão, trocar o caminho, guardar o cinzel ou salvar → volta certo, sem piscar | Não conferido | Auto OK 30/12; ver em movimento |
+| MEL-10 | A mesma prévia no armazém e na pedreira, de dia e de noite → modelo certo no lugar, sem luz de janela solta no ar | Não conferido | Imagem da nuvem OK |
+| MEL-11 | Clicar numa reforma → Priorizar e Cancelar reforma lado a lado; numa obra nova, só Priorizar | Não conferido | Auto OK 30/12 |
+| MEL-12 | Cancelar com gente trazendo material e com a obra quase pronta → o prédio fica como era e o material volta inteiro, em pilhas do lado ou nas mãos de quem levava | Não conferido | Auto OK 30/12 (40 cancelamentos em horas diferentes, e com o Tutu levando e erguendo) |
+| MEL-13 | Opções e o prédio clicado → não existe mais a janela nem "não perguntar novamente" | Não conferido | Auto OK 30/12 (opcoes_test, toque_test) |
+| MEL-14 | Vila com umas 50 casas pra melhorar → pegar o cinzel não derruba o FPS | Não conferido | Na nuvem: 4 desenhos a mais e 0,12 ms por quadro no processador com 52 prédios; falta a placa de vídeo |
 
 ## Construções do GPTÉCO (28/12)
 

@@ -57,11 +57,11 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Menu de construções e barra
 
-- Menu de construções em `godot/ui/menu_construcoes.gd` (B ou botão Construir; abas Moradia, Produção, Armazenamento, Comunidade, Fé e Caminhos, cada uma com um desenho de `desenhar_aba`, e reabre na última usada; toda ficha escolhe a sua em `Ficha.aba`, e a ordem dos cartões é a de `catalogo.predios()`; cartões com miniatura, nome, custo com ícones, o que falta em vermelho sem bloquear; descrição no topo com o mouse em cima; Esc fecha sem pausar; escolher fecha e põe o molde; clique no mundo fecha). Miniaturas do próprio modelo em `godot/miniaturas.gd`, uma vez por sessão. Barra principal `BarraPrincipal` embaixo no centro: Construir, Demolir — Chuva, Fogo — Chamar Tutu; girar e cancelar só construindo. Ficha com `conhecimento` pra progressão (vazio = liberada). Suíte `menu_construcoes_test`; CON-01 a CON-12 na [bateria](testes/bateria-jogando.md). Com o menu aberto, nada do mundo acende nem mostra dica (`catalogo_aberto` em `avora.gd`).
+- Menu de construções em `godot/ui/menu_construcoes.gd` (B ou botão Construir; abas Moradia, Produção, Armazenamento, Comunidade, Fé e Caminhos, cada uma com um desenho de `desenhar_aba`, e reabre na última usada; toda ficha escolhe a sua em `Ficha.aba`, e a ordem dos cartões é a de `catalogo.predios()`; cartões com miniatura, nome, custo com ícones, o que falta em vermelho sem bloquear; descrição no topo com o mouse em cima; Esc fecha sem pausar; escolher fecha e põe o molde; clique no mundo fecha). Miniaturas do próprio modelo em `godot/miniaturas.gd`, uma vez por sessão. Barra principal `BarraPrincipal` embaixo no centro: Construir, Demolir, Melhorias (só depois da primeira aprendida) — Chuva, Fogo — Chamar Tutu; girar e cancelar só construindo. Ficha com `conhecimento` pra progressão (vazio = liberada). Suíte `menu_construcoes_test`; CON-01 a CON-12 na [bateria](testes/bateria-jogando.md). Com o menu aberto, nada do mundo acende nem mostra dica (`catalogo_aberto` em `avora.gd`).
 
 ### Clique, segurar e arrastar
 
-- **Clique em prédio e obra** é de `toque.gd` (curto, segurar, arrastar; `aperto()` fecha a mão e doura o prédio, `animar` solta o molde); o Melhorar sai de `melhoria.mostrar`, e nada aparece por passar a mão.
+- **Clique em prédio e obra** é de `toque.gd` (curto, segurar, arrastar; `aperto()` fecha a mão e doura o prédio, `animar` solta o molde); os botões da obra (Priorizar e, na reforma, Cancelar reforma) são de `ui/botoes_da_obra.gd`. Prédio pronto não mostra nada no clique curto: melhorar é do [cinzel](#modo-melhorias-o-cinzel).
 
 ### Dica do começo
 
@@ -258,7 +258,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Obra prioritária e bandeira
 
-- **Bandeira:** `construcao.priorizar(obra)`, `da_vez()` (limpa sozinha a que acabou) e `em_ordem()`: **quem distribui gente ou material pelas obras percorre `em_ordem()`, não `obras`**. `suprimentos.guardar_pra_prioridade` roda a cada rodada, e `pode_usar(obra, tipo)` diz se as outras podem pegar. Compare obras com `is_same`. O botão no alto é o do `painel_melhoria.gd` (`mostrar_obra`). Save na mesma versão: `automatico.crescimento`, `obra.prioridade` e `pessoa.da_mao`, opcionais. Suítes `automatico_test` e `prioridade_test` (aceitam nomes de casos); simulador `automatico_sim.gd`; ESS-13 a 15, 22, 23 e OBR-37 na [bateria](testes/bateria-jogando.md).
+- **Bandeira:** `construcao.priorizar(obra)`, `da_vez()` (limpa sozinha a que acabou) e `em_ordem()`: **quem distribui gente ou material pelas obras percorre `em_ordem()`, não `obras`**. `suprimentos.guardar_pra_prioridade` roda a cada rodada, e `pode_usar(obra, tipo)` diz se as outras podem pegar. Compare obras com `is_same`. O botão no alto é de `ui/botoes_da_obra.gd` (`mostrar(obra)`). Save na mesma versão: `automatico.crescimento`, `obra.prioridade` e `pessoa.da_mao`, opcionais. Suítes `automatico_test` e `prioridade_test` (aceitam nomes de casos); simulador `automatico_sim.gd`; ESS-13 a 15, 22, 23 e OBR-37 na [bateria](testes/bateria-jogando.md).
 - Bandeira do ramo `arte/bandeira` em escala 1. Pano separado, vento preso na costura. Posição no canto da frente ou na margem da estrada.
 
 ### Cópia melhorada
@@ -268,8 +268,17 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Melhorias de casa e reforma
 
-- **A reforma é uma obra fora do histórico** (`construcao.reformar`, `reforma_de`; no save vai junto da casa, e o frete dela pelo índice da casa), o andaime dela (`canteiro.andaime_da_reforma`) nasce em `reformar` e sai em `parar_reforma`, e o nível só muda por `construcao.por_nivel`, que troca o modelo. Cama se conta por `construcao.vagas_de`/`capacidade`, nunca por número de casas; o marco de Essência é `CAMAS` 40. Painel em `ui/painel_melhoria.gd` (botão Melhorar com um clique curto na casa; segurar copia). Perto da mão, com medo: encolher e tremer em `animacao_aldeao.gd`, correr em `rotinas.correr_da_mao`, só quem está à toa.
+- **A reforma é uma obra fora do histórico** (`construcao.reformar`, `reforma_de`; no save vai junto da casa, e o frete dela pelo índice da casa), o andaime dela (`canteiro.andaime_da_reforma`) nasce em `reformar` e sai em `parar_reforma`, e o nível só muda por `construcao.por_nivel`, que troca o modelo. Cama se conta por `construcao.vagas_de`/`capacidade`, nunca por número de casas; o marco de Essência é `CAMAS` 40. Quem começa é o [cinzel](#modo-melhorias-o-cinzel). **Cancelar** (`construcao.cancelar_reforma`) devolve tudo que já chegou, também o que a obra gastou, em pilhas do lado do prédio; só o trabalho se perde. A carga no caminho e a reserva saem por `m.esperar()`, e o Tutu larga sozinho (`tutu_ajuda.aberta`). Só reforma: obra nova é do martelo. Perto da mão, com medo: encolher e tremer em `animacao_aldeao.gd`, correr em `rotinas.correr_da_mao`, só quem está à toa.
 - **Desenho das casas é do GPTÉCO**: modelo por `construcoes_modelo.gd`. Suíte que mede ritmo desliga com `animo.ligado = false`. `animo_test`; ANI-01 a 13 na [bateria](testes/bateria-jogando.md).
+
+### Modo Melhorias: o cinzel
+
+- `cinzel.gd`, com `construcao.tipo == "Melhorias"`: **ferramenta de mão é o que está em `construcao.FERRAMENTAS`** (martelo e cinzel), e quem perguntava pelo martelo pra saber se a mão está ocupada pergunta por ela. Botão da barra ou N; direito parado, Esc ou o botão guardam. Vale fora da área de influência. [Regras](planejamento.md#modo-melhorias-29-dez).
+- **Melhoria nova entra sozinha** pela linha em `construcao.MELHORIAS`: brilho, custo, faixa (dois ou mais caminhos do mesmo tipo) e clique. A prévia aparece se o desenho estiver em `construcoes_modelo.MELHORADOS`. O caso `nova` do teste usa uma que não existe.
+- **Contorno** (`contorno.gd`): uma casca por desenho de prédio, simplificada (até 1.500 triângulos, 4.000 na prévia), em lote; o sombreador engrossa em pontos de tela e empurra pra trás do prédio, então ele nunca é pintado. Cem casas são as mesmas 4 chamadas de desenho. Só lê a malha dos prédios, não muda.
+- **Prévia** (`previa_melhoria.gd`): o prédio some por `layers = 0`, nunca por `visible`, porque colisão, janelas, lote e save olham `visible`. Quem desenha algo do prédio por fora dele (`ceu.gd` nas janelas, `cenario_lotes.gd`) pula quem está em `previa.recolhidas`. Qualquer saída passa por `esconder()`.
+- **Escolha do caminho** (`cinzel.caminho`, tipo → melhoria) vai no save em `caminhos`, opcional. Sem escolha, o clique só chama a faixa.
+- Cascas, prévias, onda e cinzel ficam prontos em `aquecimento.gd`. Suíte `cinzel_test` (aceita nomes de casos); MEL-01 a 14 na [bateria](testes/bateria-jogando.md).
 
 ### Nada dentro de prédio pronto
 
@@ -297,7 +306,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Armazém nível 2
 
-- [Regras](planejamento.md#melhorias-no-livro-28-dez). Toda melhoria de prédio é uma linha em `construcao.MELHORIAS`, com o `tipo` do prédio; **a mesma chave em `essencia.CONHECIMENTOS` a tranca no Livro** (`construcao.melhorias_de` diz o que aparece no painel; `pode_reformar` e `reformar` não olham o Livro, porque o save abre as obras antes do deus). O armazém segue funcionando na obra e **só o `limite` dos saldos muda** (`armazens.por_nivel`): nunca trocar o `Saldo`, que guarda reservas e viagens. O que a mão solta num armazém em obra vai pro estoque, e a equipe tira dali. As pilhas da frente têm a meta `estoque` e os lugares em `armazens.PILHAS`: quem varre as malhas do armazém pra medir o prédio pula elas. Modelo do GPTÉCO por `construcoes_modelo.vestir_armazem`. `melhoria_armazem_test` (aceita nomes de casos); ARZ-01 a 09 e ANI-14 na [bateria](testes/bateria-jogando.md).
+- [Regras](planejamento.md#melhorias-no-livro-28-dez). Toda melhoria de prédio é uma linha em `construcao.MELHORIAS`, com o `tipo` do prédio; **a mesma chave em `essencia.CONHECIMENTOS` a tranca no Livro** (`construcao.melhorias_de` diz o que o cinzel oferece; `pode_reformar` e `reformar` não olham o Livro, porque o save abre as obras antes do deus). O armazém segue funcionando na obra e **só o `limite` dos saldos muda** (`armazens.por_nivel`): nunca trocar o `Saldo`, que guarda reservas e viagens. O que a mão solta num armazém em obra vai pro estoque, e a equipe tira dali. As pilhas da frente têm a meta `estoque` e os lugares em `armazens.PILHAS`: quem varre as malhas do armazém pra medir o prédio pula elas. Modelo do GPTÉCO por `construcoes_modelo.vestir_armazem`. `melhoria_armazem_test` (aceita nomes de casos); ARZ-01 a 09 e ANI-14 na [bateria](testes/bateria-jogando.md).
 
 ### Quem só carrega
 
