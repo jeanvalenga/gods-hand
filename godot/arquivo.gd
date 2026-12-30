@@ -54,6 +54,7 @@ static func capturar(v) -> Dictionary:
 	if not ajuda.is_empty():
 		cidade.ajuda_tutu = ajuda
 	cidade.coco_tutu = t.coco.dados()
+	cidade.soneca_tutu = t.soneca.dados()
 	if t.fome.cheio > 0.0:
 		cidade.tutu_cheio = t.fome.cheio
 	if t.milagre.descanso > 0.0:
@@ -419,6 +420,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		t.ajuda.restaurar(cidade.ajuda_tutu, pilhas)
 	v.deus.carregar(d.deus)
 	t.coco.carregar(cidade.get("coco_tutu", {}))
+	t.soneca.carregar(cidade.get("soneca_tutu", {}))
 	t.fome.cheio = cidade.get("tutu_cheio", 0.0)
 	t.milagre.descanso = cidade.get("tutu_descanso", 0.0)
 	if t.vai_comer():
@@ -610,6 +612,8 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			saldos.append(0 if item.has("jogada") else item.quantidade)
 		if c.has("coco_tutu") and not load("res://tutu_coco.gd").valido(c.coco_tutu):
+			return {}
+		if c.has("soneca_tutu") and not load("res://tutu_soneca.gd").valido(c.soneca_tutu):
 			return {}
 		if c.has("tutu_cheio") and not load("res://tutu_fome.gd").valido(c.tutu_cheio):
 			return {}

@@ -19,9 +19,9 @@ const DE_NOITE := {"deitar": 4, "": 1}
 # Quanto dura cada coisa, em segundos. `assistir` é sentado, de olho em quem trabalha.
 const DURA := {sentar = Vector2(7, 13), lamber = Vector2(7, 11), espreguicar = Vector2(3.4, 3.4), deitar = Vector2(16, 28), cheirar = Vector2(4, 7),
 	assistir = Vector2(9, 15), pensar = Vector2(4, 6), triste = Vector2(4, 5), brincar = Vector2(10, 14),
-	bocejar = Vector2(3.0, 3.0), emburrar = Vector2(7, 11)}
+	soneca = Vector2(90, 150), bocejar = Vector2(3.0, 3.0), emburrar = Vector2(7, 11)}
 const SONO_NO_CHAO := Vector2(45, 75)
-const POSES := {assistir = "sentar", pensar = "sentar"}
+const POSES := {assistir = "sentar", pensar = "sentar", soneca = "deitar"}
 const ENTRE_PASSEIOS := Vector2(1.0, 4.0)
 const TROTE := 0.35
 const TENTATIVAS := 4
@@ -68,9 +68,12 @@ func _init(cena: Node3D) -> void:
 func brincando() -> bool:
 	return fazendo == "brincar" and fase == "nele"
 
+func dormindo() -> bool:
+	return fazendo == "soneca" and fase == "nele"
+
 # Fazendo alguma coisa que não é só passar o tempo: a hora do próximo ato espera.
 func em_cena() -> bool:
-	return fazendo in ["brincar", "desistir", "triste", "pensar"]
+	return fazendo in ["brincar", "desistir", "triste", "pensar", "soneca"]
 
 # Verdadeiro enquanto ele está ocupado aqui.
 func cuidar(dt: float) -> bool:
@@ -82,7 +85,7 @@ func cuidar(dt: float) -> bool:
 			aproximar(dt)
 		"nele":
 			acompanhar(dt)
-			if resta <= 0.0:
+			if resta <= 0.0 or (fazendo == "soneca" and (vila.rotinas.noite or vila.tutu.soneca.chove_perto(vila.tutu.corpo.position))):
 				acabar()
 		"mao":
 			if resta <= 0.0:
@@ -97,6 +100,9 @@ func comecar(o_que: String) -> void:
 	fazendo = o_que
 	fase = "nele"
 	resta = sortear(SONO_NO_CHAO if o_que == "deitar" and vila.rotinas.noite else DURA[o_que])
+	if o_que == "soneca":
+		vila.tutu.soneca.comecou()
+		resta = vila.tutu.soneca.dura()
 	vila.tutu.parar()
 	vila.tutu.animacao.posar(POSES.get(o_que, o_que))
 
@@ -135,6 +141,8 @@ func acabar() -> void:
 		fase = "mao"
 		resta = OLHA_A_MAO
 		vila.tutu.animacao.posar("triste")
+	elif fazendo == "soneca" and not vila.rotinas.noite:
+		comecar("espreguicar")
 	else:
 		levantar()
 
@@ -174,6 +182,12 @@ func passear(so := "", pressa := 0.0) -> bool:
 		return true
 	return false
 
+# O caminho até um canto de grama já está tomado (tutu_soneca.gd).
+func ir_deitar() -> void:
+	depois = "soneca"
+	alvo = null
+	velocidade = 3.2
+
 func ponto(lugar: String) -> Variant:
 	var r = vila.rotinas
 	var c = vila.construcao
@@ -208,6 +222,8 @@ func trabalhando(m) -> bool:
 func chegou() -> bool:
 	var o_que := depois
 	depois = ""
+	if o_que == "soneca" and (vila.rotinas.noite or not vila.milagres.chuvas.is_empty()):
+		return false
 	if o_que == "" or (o_que == "deitar" and (not vila.milagres.chuvas.is_empty() or (vila.rotinas.noite and vila.recanto.predio != null))):
 		return false
 	if o_que != "assistir":
@@ -321,7 +337,7 @@ func na_roda(m) -> bool:
 # A cada passo, já no lugar: vira pra quem está olhando.
 func acompanhar(dt: float) -> void:
 	var rumo := olhar()
-	if rumo.is_finite() and fazendo != "deitar":
+	if rumo.is_finite() and fazendo not in ["deitar", "soneca"]:
 		var corpo: Node3D = vila.tutu.corpo
 		var d := rumo - corpo.position
 		if Vector2(d.x, d.z).length() > 0.5:

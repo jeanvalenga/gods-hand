@@ -294,17 +294,17 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-11 | Seguir o Tutu uns 5 min sem mexer nele → anda pela vila toda, senta, se lambe, cheira casa, deita no sol e senta pra ver gente trabalhando; as poses entram e saem macias e as patas encostam no chão | Não conferido | Rodada 1 do Tutu, 29/12 |
 | TUT-12 | Esperar ele jogar alguém e dar um tapa logo depois, umas quatro vezes seguidas (uma por arremesso) → a cada tapa o cartão diz o que ele entendeu; no último, "Nunca mais vai jogar gente", e ele nunca mais joga | Auto OK 29/12 (tutu_test) | |
 | TUT-13 | Clicar nele com alguém erguido nas patas e dar um tapa → solta a pessoa viva, sem jogar, mesmo se antes levou um carinho. Com um tronco, larga o tronco | Auto OK 29/12 (tutu_test) | |
-| TUT-14 | Dar tapa e carinho quando ele não fez nada → só a reação dele, nada aprendido no livrinho; o tapa não mexe na barra cruel e bondoso | Auto OK 29/12 (tutu_test) | |
+| TUT-14 | Dar tapa e carinho quando ele não fez nada → só a reação dele, nada aprendido nos Aprendizados; o tapa não mexe na barra cruel e bondoso | Auto OK 29/12 (tutu_test) | |
 | TUT-15 | Esperar ele chamar gente pra brincar → se abaixa e pula, até quatro pessoas em volta pulam, dançam e acenam, viradas pra ele; depois cada um segue o caminho | Não conferido | |
 | TUT-16 | Depois de ele jogar alguém na frente de outros → o medo sobe no mural e a barra cruel e bondoso não mexe; quem está à toa se afasta quando ele chega perto e, se ele chamar pra brincar, correm e ele fica de orelha caída | Auto OK 29/12 (tutu_test) | Ver a cena |
 | TUT-17 | Com um ou dois tapas a mais num hábito já baixo → às vezes ele vai até a pessoa ou a árvore, olha, olha pra mão e desiste, sem fazer | Auto OK 29/12 (tutu_test) | Ver a cena |
-| TUT-18 | Clicar no Tutu e em Livrinho → abre com o jogo parado; o que ele já fez com uma barrinha do quanto gosta (vermelha, amarela, verde) e uma setinha, o que zerou como "nunca mais", o que nunca fez como ???, nenhum número; fecha no X, no Esc e clicando fora | Auto OK 29/12 (tutu_test) e imagem | |
-| TUT-19 | Ensinar umas coisas, salvar, fechar e abrir → o livrinho mostra o mesmo | Auto OK 29/12 (tutu_test) | |
+| TUT-18 | Clicar no Tutu e em Aprendizados → abre com o jogo parado; o que ele já fez com uma barrinha dourada do quanto gosta e uma setinha, o que zerou como "nunca mais", o que nunca fez como ???, nenhum número; fecha no X, no Esc e clicando fora. Só a aba Na vila até aprender o novelo ou o peixe; aí aparece a aba Brinquedos | Auto OK 29/12 (tutu_test, tutu_ajudar_test) e imagem | Não conferido |
+| TUT-19 | Ensinar umas coisas, salvar, fechar e abrir → os Aprendizados mostram o mesmo | Auto OK 29/12 (tutu_test) | |
 | TUT-20 | Deixar uma pilha de pedra ou de trigo no chão, longe do armazém e com a vila ocupada → depois de um tempo o Tutu às vezes pega um tanto, leva em cima da cabeça e guarda no armazém ou no celeiro | Auto OK 29/12 (ajuda_tutu_test) | Ver a carga na cabeça em movimento |
 | TUT-21 | Confirmar várias obras de uma vez, com material no armazém → de vez em quando ele leva uma carga até uma delas; a obra nunca recebe mais do que pede | Auto OK 29/12 (ajuda_tutu_test) | Ver a cena |
 | TUT-22 | Tapa com ele carregado → a carga cai ali e vira pilha comum, que qualquer um pega. Chamar o Tutu também faz ele largar | Auto OK 29/12 (ajuda_tutu_test) | |
 | TUT-23 | Demolir a obra pra onde ele vai, ou completar ela com a mão, com ele carregado → ele guarda no armazém; nada some | Auto OK 29/12 (ajuda_tutu_test) | |
-| TUT-24 | Livro da Criação, aba Tutu, Construtor avançado por 15 → antes de aprender, o livrinho não fala dele; depois, aparece como ??? até ele construir a primeira | Auto OK 29/12 (ajuda_tutu_test) e imagem | |
+| TUT-24 | Livro da Criação, aba Tutu, Construtor avançado por 15 → antes de aprender, os Aprendizados não falam dele; depois, aparece como ??? até ele construir a primeira | Auto OK 29/12 (ajuda_tutu_test) e imagem | |
 | TUT-25 | Com ele aprendido, fazer casa, armazém, templo e uma reforma → quando o material de uma obra já chegou todo, às vezes ele corre até ela e termina em poucos segundos (o templo, uns 40), batendo com as patas e levantando poeira; o construtor que está lá continua. Estrada e campo, nunca | Auto OK 29/12 (ajuda_tutu_test) | Ver a cena |
 | TUT-26 | Tapa com ele construindo → para na hora, e a obra fica como está. Carinho → ensina, e ele continua | Auto OK 29/12 (ajuda_tutu_test) | |
 | TUT-27 | Salvar com ele carregado e com ele construindo, fechar e abrir → continua de onde parou, sem perder nem ganhar material | Auto OK 29/12 (ajuda_tutu_test) | |
@@ -336,6 +336,10 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-53 | Ele pegando, levando ou mirando alguém → nenhum contorno até o fato acontecer; o tapa já vale | Auto OK 29/12 (tutu_cartao_test) | Regra do Jean: nada avisa antes nem durante |
 | TUT-54 | T com uma árvore, pedra ou molde na mão → ele leva a lição, e a mão continua onde está, sem largar nada | Auto OK 29/12 (tutu_cartao_test) | Ver se dá pra entender sem a mão ir até ele |
 | TUT-55 | Construtor avançado e **Pôr pra trabalhar**, com um armazém, várias casas e uma Pedreira em obra → entregou a última pedra do armazém, já ergue o armazém. Se outra obra fica completa com ele indo buscar algo, larga a viagem; se já carrega, entrega antes. Cansado, ele descansa entre um e outro | Auto OK 29/12 (tutu_ajudar_test) | Cena do Jean de 29/12; ver em movimento |
+| TUT-56 | Com o novelo ou o peixe, dar carinho ou tapa enquanto ele acaricia, bate ou joga longe, ou logo depois → a linha certa sobe ou desce na aba Brinquedos. Com carinho ele continua; com tapa ele larga, e o brinquedo volta pro lugar. Zerou os três → ele só usa o arranhador | Auto OK 29/12 (tutu_ajudar_test) e imagem | Não conferido |
+| TUT-57 | Vila fora da proteção do começo → de vez em quando ele vai até uma casa com gente, faz cocô ao lado da porta e sai de fininho; a mensagem só vem depois. Apontar a casa diz "cocô na porta, menos felizes"; com o mural aberto, carinha triste em cima dele. Chuva em cima lava, ou some em meio dia | Auto OK 29/12 (tutu_coco_test) e imagem | Não conferido; ver a cena em movimento |
+| TUT-58 | Tapa nele agachado, saindo de fininho ou logo depois → entende que não pode; uns quatro, e nunca mais. Agachado, ele larga sem fazer | Auto OK 29/12 (tutu_coco_test) | Não conferido |
+| TUT-59 | Tutu livre por um dia → uma ou duas vezes ele dorme, no feno do Recanto ou enrolado na grama, por um ou dois minutos; o cartão diz "Tirando uma soneca" e ele acorda se espreguiçando. Chamar, carinho, tapa ou chuva em cima acordam. Trabalhando pra vila, ele não dorme de dia | Auto OK 30/12 (tutu_ajudar_test) | Não conferido |
 
 ## Recanto do Tutu (25/12)
 
@@ -637,7 +641,7 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 | CON-10 | Com uma construção na mão, clicar em Construir → solta o molde e abre o menu; Demolir com o menu aberto → fecha e pega o martelo | Auto OK 22/12 (menu_construcoes_test) | |
 | CON-11 | Abrir o menu várias vezes e começar partida nova → miniaturas aparecem na hora, sem engasgo ao abrir | Não conferido | Feitas uma vez só por sessão (Auto OK) |
 | CON-12 | Mão parada sobre o armazém (aparece o estoque) e apertar B → a dica do armazém some e nada do mundo fica aceso enquanto o menu está aberto; fechar o menu → a dica volta com a mão parada | Auto OK 22/12 (menu_construcoes_test) | Revisão do GPTÉCO da 3C.1 |
-| CON-13 | Rolar a roda em cima do Construir até a lista acabar, e em cima dos outros menus (Livro, livrinho, mural, Casa de Ofícios, melhoria, demolir, cartão do Tutu, barra de baixo) → a câmera não dá zoom; no mapa, dá. Com o molde na mão, a roda gira o prédio | Auto OK 29/12 (roda_no_menu_test) | Pedido do Jean de 29/12 |
+| CON-13 | Rolar a roda em cima do Construir até a lista acabar, e em cima dos outros menus (Livro, Aprendizados, mural, Casa de Ofícios, melhoria, demolir, cartão do Tutu, barra de baixo) → a câmera não dá zoom; no mapa, dá. Com o molde na mão, a roda gira o prédio | Auto OK 29/12 (roda_no_menu_test) | Pedido do Jean de 29/12 |
 
 ## Ímã das construções (22/12)
 

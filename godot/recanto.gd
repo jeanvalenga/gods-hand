@@ -21,11 +21,8 @@ static var fazeres: Array = [DORMIR, COCHILAR] + Brinquedo.TODOS.values().map(fu
 # De dia, tempo sem usar o recanto entre uma vontade e outra, e quanto dura cada uma. A madeira vem primeiro: com
 # uma árvore já escolhida, a vontade espera.
 const ENTRE_VONTADES := Vector2(150, 260)
-const COCHILO := Vector2(35, 50)
-# Quantas das vontades são cochilo. Sem brinquedo nenhum, a outra metade passa sem ele vir: dorme mais que antes, mas
-# não vive deitado.
-const CHANCE_DE_COCHILO := 0.25
-const CHANCE_SEM_BRINQUEDO := 0.5
+# O cochilo tem hora própria (tutu_soneca.gd). Uma em cada quatro vontades de brincar passa sem ele vir.
+const CHANCE_DE_NADA := 0.25
 # Depois de incomodado, quanto fica acordado antes de voltar pro feno.
 const SUSTO := 45.0
 const AFAGO := 8.0
@@ -217,6 +214,9 @@ func caixa(q: Vector2, giro: float, meia: Vector3) -> Dictionary:
 
 # --- Visitas ---------------------------------------------------------------------------------------
 
+func dentro_de(alcance: float, p: Vector2) -> bool:
+	return predio != null and p.distance_to(lote.get_center()) < alcance
+
 func dentro(p: Vector2) -> bool:
 	if predio == null:
 		return false
@@ -279,6 +279,16 @@ func da_pro_tutu(p: Vector2) -> bool:
 func dormindo() -> bool:
 	return fazendo in [DORMIR, COCHILAR] and fase == "nele"
 
+# Com um brinquedo solto na pata: é um ato, e o carinho e o tapa valem lição (tutu_habitos.gd). Jogado longe, o ato segue em
+# tutu_brincadeira.gd.
+func brincando() -> bool:
+	return jeito != "" and fase == "nele"
+
+# Os que ele ainda procura: se o tapa zerou os três jeitos, só o arranhador.
+func quer() -> Array:
+	var h = vila.deus.tutu
+	return postos if Brinquedo.JEITOS.values().any(func(a): return h.vontade(a) > 0.0) else postos.filter(func(b): return not b.ficha.get("solto", false))
+
 # O dono do turno do Tutu enquanto devolve true: quem chama não decide mais nada neste passo.
 func cuidar(dt: float) -> bool:
 	if predio == null:
@@ -296,12 +306,11 @@ func cuidar(dt: float) -> bool:
 		proxima -= dt
 		if proxima > 0.0 or desperto > 0.0 or t.recente > 0.0 or is_instance_valid(t.arvore):
 			return false
-		if randf() < (CHANCE_SEM_BRINQUEDO if postos.is_empty() else CHANCE_DE_COCHILO):
-			return comecar(COCHILAR)
-		if postos.is_empty():
+		var brinquedos := quer()
+		if brinquedos.is_empty() or randf() < CHANCE_DE_NADA:
 			proxima = sortear(ENTRE_VONTADES)
 			return false
-		return comecar(postos.pick_random().ficha.faz)
+		return comecar(brinquedos.pick_random().ficha.faz)
 	match fase:
 		"indo":
 			# Anoiteceu a caminho de um brinquedo: vai pra cama.
@@ -321,7 +330,12 @@ func cuidar(dt: float) -> bool:
 			if resta <= 0.0:
 				fase = "nele"
 				t.animacao.posar(pose())
-				resta = INF if fazendo == DORMIR else sortear(Brinquedo.ANTES_DE_JOGAR if jeito == "jogar" else duracao(fazendo))
+				if jeito != "":
+					vila.deus.tutu.mandado = false
+					vila.deus.tutu.comecou(Brinquedo.JEITOS[jeito])
+				if fazendo == COCHILAR:
+					t.soneca.comecou()
+				resta = INF if fazendo == DORMIR else t.soneca.dura() if fazendo == COCHILAR else sortear(Brinquedo.ANTES_DE_JOGAR if jeito == "jogar" else Brinquedo.TODOS[Brinquedo.de(fazendo)].dura)
 		"nele":
 			resta -= dt
 			var amanheceu: bool = fazendo == DORMIR and not vila.rotinas.noite
@@ -333,13 +347,22 @@ func cuidar(dt: float) -> bool:
 					vila.deus.tutu.alegrar(vila.deus.tutu.NOITE_NO_RECANTO)
 				elif Brinquedo.de(fazendo) != "":
 					vila.deus.tutu.alegrar(vila.deus.tutu.BRINQUEDO)
+				if jeito != "":
+					var ato: String = Brinquedo.JEITOS[jeito]
+					largar()
+					t.terminou(ato)
+					return true
 				t.animacao.posar("")
 				fase = "levantando"
 				resta = LEVANTAR
 		"levantando":
 			resta -= dt
 			if resta <= 0.0:
+				var cochilou := fazendo == COCHILAR
 				largar()
+				if cochilou:
+					t.vida.comecar("espreguicar")
+					return true
 	return fazendo != ""
 
 func comecar(o_que: String) -> bool:
@@ -357,8 +380,16 @@ func comecar(o_que: String) -> bool:
 	fazendo = o_que
 	fase = "indo"
 	var id := Brinquedo.de(o_que)
-	jeito = vila.tutu.vida.por_peso(Brinquedo.JEITOS) if id != "" and Brinquedo.TODOS[id].get("solto", false) else ""
+	jeito = sortear_jeito() if id != "" and Brinquedo.TODOS[id].get("solto", false) else ""
 	return true
+
+func sortear_jeito() -> String:
+	var h = vila.deus.tutu
+	var pesos := {}
+	for j in Brinquedo.JEITOS:
+		if h.vontade(Brinquedo.JEITOS[j]) > 0.0:
+			pesos[j] = h.vontade(Brinquedo.JEITOS[j])
+	return h.por_peso(pesos)
 
 func pose() -> String:
 	return "afagar" if jeito == "carinho" else fazendo
@@ -380,11 +411,14 @@ func encostar(k: float) -> void:
 func largar() -> void:
 	if fazendo == "":
 		return
+	# A soneca não atrasa a vontade de brincar.
+	var dormia := fazendo == COCHILAR
 	fazendo = ""
 	fase = ""
 	jeito = ""
 	resta = 0.0
-	proxima = sortear(ENTRE_VONTADES)
+	if not dormia:
+		proxima = sortear(ENTRE_VONTADES)
 	vila.tutu.animacao.posar("")
 	vila.tutu.parar()
 
@@ -392,10 +426,6 @@ func largar() -> void:
 func acordar(segundos: float) -> void:
 	largar()
 	desperto = maxf(desperto, segundos)
-
-static func duracao(o_que: String) -> Vector2:
-	var id := Brinquedo.de(o_que)
-	return COCHILO if id == "" else Brinquedo.TODOS[id].dura
 
 static func sortear(faixa: Vector2) -> float:
 	return randf_range(faixa.x, faixa.y)

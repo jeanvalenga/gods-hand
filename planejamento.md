@@ -724,6 +724,7 @@ Ao ativar a economia, testar a primeira oficina sem exigir tábuas que só ela p
   - [x] **3.** Livre ou só ajudando, alegria, cansaço em três fases, birra, brinquedos no Livro e o Coletor avançado ([histórico](historico.md#tutu-solto-rodada-3-29-dez)).
   - [x] **4.** Cocô (enterrar e adubar, comer, jogar em aldeão) e comer gente, com os modelos do GPTÉCO ([histórico](historico.md#tutu-solto-rodada-4-29-dez)).
   - [x] **5.** Milagres do Tutu no Livro, chuva e fogo, pagos com o fôlego dele ([histórico](historico.md#tutu-solto-rodada-5-29-dez)).
+  - **Quantas interações (Jean, 29 dez):** umas 40 ensináveis, umas 25 no lançamento, entrando aos poucos com o que o jogo ganhar. Fora elas, animações de charme à vontade, que não entram no livrinho nem no sorteio. **Sem linha pra encher linguiça:** milagre ou construção nova entra numa linha que já existe; linha nova, só pra um comportamento diferente de verdade. Hoje são 17 ([como criar uma](guia-sistemas.md#hábitos-e-ensino)).
   - **Colheita com a mão feita em 25 dez** ([histórico](historico.md#colheita-com-a-mão-25-dez)). Pro balanceamento: com ela, 4 agricultores rendem mais do que 8 sem ela. Se ficar fácil, mexer nos 15 s por campo (`campos.COM_A_MAO`).
   - **Pedido do Jean (25 dez), pro futuro:** visual novo do Tutu, um pro alinhamento bom e outro pro ruim.
   - **Pedido do Jean (25 dez), pro futuro:** o Tutu ajuda os aldeões a colher ([feito em 29 dez](historico.md#tutu-na-colheita-29-dez)) e ganha poderes divinos, como fazer chover, e de vez em quando rega as plantações.

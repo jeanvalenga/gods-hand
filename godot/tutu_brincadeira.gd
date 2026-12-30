@@ -150,10 +150,11 @@ func acompanhar() -> void:
 func olhar() -> Vector3:
 	return brinquedo.no.global_position if fase in ["voando", "atras"] and is_instance_valid(brinquedo.no) else Vector3.INF
 
-# A brincadeira chegou ao fim, com o brinquedo trazido ou reaparecido.
+# A brincadeira chegou ao fim, com o brinquedo trazido ou reaparecido. O ato é um só, de jogar até trazer.
 func acabar() -> void:
 	largar()
 	vila.deus.tutu.alegrar(vila.deus.tutu.BRINQUEDO)
+	vila.tutu.terminou(Brinquedo.JEITOS.jogar)
 
 # Para tudo; o brinquedo está em casa.
 func largar() -> void:

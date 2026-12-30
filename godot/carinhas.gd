@@ -6,6 +6,7 @@ const LADO := 28
 # Meio transparente: só vale quando a obra ficar pronta.
 const EM_OBRA := Color(1, 1, 1, 0.6)
 const ALTURA := 3.6
+const ALTURA_DO_COCO := 1.3
 const ALTURA_DO_TEMPLO := 10.4
 var pontos := {}
 var fracas := {}
@@ -37,6 +38,12 @@ func mural(v) -> void:
 	for casa in totais:
 		var par: Vector2 = totais[casa]
 		pontos[casa.position] = humor(par.x / par.y + ajuste)
+	# O motivo de uma casa mais triste que as vizinhas: o cocô na porta dela.
+	var coco = v.tutu.coco
+	if not coco.porta.is_empty():
+		var p: Vector3 = coco.porta.x.no.position
+		pontos[p] = efeito(-int(coco.TIRA))
+		alturas[p] = ALTURA_DO_COCO
 
 func previa(v) -> void:
 	var z = v.vizinhanca

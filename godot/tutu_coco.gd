@@ -10,6 +10,17 @@ const Escala = preload("res://escala.gd")
 const COCO = preload("res://modelos/tutu/coco.res")
 const MONTINHO = preload("res://modelos/tutu/montinho.res")
 const ATOS := ["enterrar", "comer_coco", "jogar_coco"]
+# Na porta de uma casa com gente (Jean, 29 dez), uma por vez na vila e no máximo uma por dia. É um cocô a mais: não gasta o do
+# dia, então enterrar, comer e jogar seguem no ritmo de antes. Quem mora ali fica menos feliz até a chuva lavar ou ele sumir.
+const NA_PORTA := "coco_na_porta"
+const TIRA := 5.0
+# O peso de fazer num cantinho, contra a vontade de ir pra porta: de nascença, metade das vezes.
+const NO_CANTO := 0.35
+# A partir da porta, pra frente e pro lado: nunca no caminho de quem entra e sai.
+const FRENTES := [0.8, 1.2, 0.5]
+const LADO := 1.0
+const ATRAS := 2.1
+const TENTATIVAS := 5
 const NO_CHAO := 6
 const DURA := 600.0
 const MONTINHO_DURA := 1200.0
@@ -27,7 +38,7 @@ const JOGA_A := 9.0
 const VOO := 0.65
 const PRAZO := 45.0
 # Quanto dura cada passo: fazer, cheirar o que fez, cavar, comer, a careta e mirar.
-const TEMPOS := {fazendo = 3.4, cheirando = 2.4, cavando = 3.2, comendo = 1.4, careta = 3.6, mirando = 0.7}
+const TEMPOS := {encostando = 0.8, fazendo = 3.4, cheirando = 2.4, cavando = 3.2, comendo = 1.4, careta = 3.6, mirando = 0.7}
 const POSES := {fazendo = "fazer_coco", cheirando = "cheirar", cavando = "cavar", comendo = "cheirar", careta = "careta"}
 
 var vila: Node3D
@@ -42,7 +53,11 @@ var falta := 0
 var espera := 0.0
 var dia := -1
 
-# "" = nada. "procurando", "fazendo", "cheirando", "indo", "levando", "cavando", "comendo", "careta", "cacando" ou "mirando".
+# {x: o item de `cocos`, casa} do que está na porta de alguém, ou {}; e o dia em que ele fez o último.
+var porta := {}
+var dia_da_porta := -1
+
+# "" = nada. "procurando", "rondando" e "encostando" (na porta), "fazendo", "saindo", "cheirando", "indo", "levando", "cavando", "comendo", "careta", "cacando" ou "mirando".
 var fase := ""
 var ato := ""
 var resta := 0.0
@@ -50,6 +65,10 @@ var prazo := 0.0
 var velocidade := 3.2
 # O cocô do ato (o item de `cocos`) e, com ele na pata, só o nó.
 var qual := {}
+# A casa e o lugar do cocô na porta dela, e de onde ele encosta.
+var casa: Node3D
+var chao := Vector2.INF
+var vem := Transform3D.IDENTITY
 var na_pata: Node3D
 var alvo: Node3D
 var onde := Vector2.INF
@@ -91,6 +110,9 @@ func passar(dt: float) -> void:
 	if arrumar_em <= 0.0:
 		arrumar_em = 1.0
 		arrumar()
+		if not porta.is_empty() and not (no_chao(porta.x) and is_instance_valid(porta.casa) and porta.casa in vila.construcao.prontos):
+			# Sem a casa, é um cocô como os outros.
+			porta = {}
 
 # Puseram uma obra, uma rua ou um campo em cima, ou o chão mudou de altura.
 func arrumar() -> void:
@@ -219,6 +241,8 @@ func mais_perto() -> Dictionary:
 	var melhor := {}
 	var menor := ALCANCE
 	for x in cocos:
+		if is_same(x, porta.get("x")):
+			continue
 		var d := plano(x.no.position).distance_to(plano(vila.tutu.corpo.position))
 		if d < menor:
 			menor = d
@@ -244,6 +268,53 @@ func vitima() -> Node3D:
 
 func serve(m) -> bool:
 	return m != null and not m.crianca and m.gravida_ate < 0.0 and vila.tutu.na_rua(m)
+
+# --- Na porta dos outros --------------------------------------------------------------------------------
+
+# Quanto tira da felicidade de quem mora em `n`.
+func tira(n: Node3D) -> float:
+	return TIRA if not porta.is_empty() and is_same(porta.casa, n) and no_chao(porta.x) else 0.0
+
+func com_gente(n: Node3D) -> bool:
+	return vila.construcao.reforma_de(n).is_empty() and not vila.rotinas.moradores_da_casa(n).is_empty()
+
+# Escolhe uma casa e já toma o caminho. Nunca na proteção do começo.
+func procurar_porta() -> bool:
+	if not porta.is_empty() or dia_da_porta == vila.ciclo.dias or vila.animo.protecao > 0.0:
+		return false
+	var aqui := plano(vila.tutu.corpo.position)
+	var casas: Array = vila.construcao.casas_em_ordem().filter(func(n): return aqui.distance_to(plano(n.position)) < ALCANCE and com_gente(n))
+	casas.shuffle()
+	for n in casas.slice(0, TENTATIVAS):
+		var q := na_porta_de(n)
+		if q == Vector2.INF:
+			continue
+		var p := q + frente(n) * ATRAS
+		var solo = vila.solo_em(Vector3(p.x, 0, p.y))
+		if solo != null and not coberto(p, false) and ir(p):
+			casa = n
+			chao = q
+			onde = p
+			return true
+	return false
+
+func entrada(n: Node3D) -> Vector2:
+	return plano(vila.construcao.ponto_de_uso(n, "entrada").global_position)
+
+func frente(n: Node3D) -> Vector2:
+	return plano(n.position).direction_to(entrada(n))
+
+# Na grama ao lado da porta, fora da rua e de outro lote, ou INF.
+func na_porta_de(n: Node3D) -> Vector2:
+	var f := frente(n)
+	for longe in FRENTES:
+		for s in [1.0, -1.0]:
+			var q: Vector2 = entrada(n) + f * longe + f.orthogonal() * s * LADO
+			var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+			if solo != null and solo.y > 0.8 and not coberto(q, false) \
+					and [Vector2.ZERO, f * 0.4, f.orthogonal() * 0.4, f.orthogonal() * -0.4].all(func(d): return not vila.construcao.ligado(q + d, true)):
+				return q
+	return Vector2.INF
 
 # O campo mais perto que ainda ganha com adubo, a até `ate` da beira.
 func campo_pra_adubar(p: Vector2, ate: float) -> Variant:
@@ -296,6 +367,16 @@ func cuidar(dt: float) -> bool:
 		soltar_o_resto()
 		prazo = PRAZO
 		velocidade = 4.8
+		var h = vila.deus.tutu
+		if h.por_peso({NA_PORTA: h.vontade(NA_PORTA)}, NO_CANTO) == NA_PORTA and procurar_porta():
+			if h.hesita(NA_PORTA):
+				espera = DE_NOVO_EM
+				t.vida.ir_ate("desistir", casa)
+				casa = null
+				return false
+			velocidade = 3.2
+			passo("rondando")
+			return true
 		onde = lugar_perto(plano(t.corpo.position), 1.0, 14.0)
 		if onde == Vector2.INF:
 			espera = DE_NOVO_EM
@@ -304,12 +385,38 @@ func cuidar(dt: float) -> bool:
 	resta -= dt
 	prazo -= dt
 	if prazo <= 0.0 and fase not in TEMPOS:
+		if fase == "saindo":
+			acabar()
+			return true
 		largar()
 		return false
 	match fase:
 		"procurando":
 			if t.caminho.is_empty():
 				passo("fazendo")
+		"rondando":
+			if not is_instance_valid(casa) or casa not in vila.construcao.prontos or not com_gente(casa) or coberto(chao, true):
+				largar()
+			elif t.caminho.is_empty():
+				if plano(t.corpo.position).distance_to(onde) < PERTO + 0.6:
+					vem = t.corpo.transform
+					passo("encostando")
+				elif not ir(onde):
+					largar()
+		"encostando":
+			# De costas pra casa.
+			var k := smoothstep(0.0, 1.0, 1.0 - clampf(resta / TEMPOS.encostando, 0.0, 1.0))
+			var f := chao.direction_to(onde)
+			t.por_em(plano(vem.origin).lerp(onde, k), lerp_angle(vem.basis.get_euler().y, atan2(f.x, f.y), k))
+			if resta <= 0.0:
+				ato = NA_PORTA
+				vila.deus.tutu.mandado = false
+				vila.deus.tutu.comecou(ato)
+				passo("fazendo")
+		"saindo":
+			if t.caminho.is_empty():
+				acabar()
+				return true
 		"fazendo":
 			if resta <= 0.0:
 				fez()
@@ -373,6 +480,23 @@ func virar(p: Vector3, dt: float) -> void:
 # Fica atrás dele, e ele se vira pra cheirar.
 func fez() -> void:
 	var corpo: Node3D = vila.tutu.corpo
+	if ato == NA_PORTA:
+		var ali = vila.solo_em(Vector3(chao.x, 0, chao.y))
+		porta = {x = por_coco(ali if ali != null else corpo.position, randf() * TAU), casa = casa}
+		dia_da_porta = vila.ciclo.dias
+		# O do dia ainda vem.
+		espera = sortear(VONTADE_EM) * 0.5
+		vila.som.tocar("pegar")
+		# De fininho, como quem não fez nada.
+		passo("saindo")
+		prazo = 15.0
+		velocidade = 2.4
+		# Pra longe da casa, sem passar por cima do que fez.
+		var longe := chao.direction_to(onde) * randf_range(8.0, 12.0)
+		for giro in [0.0, 0.7, -0.7, 1.3, -1.3]:
+			if ir(plano(corpo.position) + longe.rotated(giro)):
+				break
+		return
 	var p := corpo.to_global(Vector3(0, 0, -2.1))
 	var solo = vila.solo_em(p)
 	falta -= 1
@@ -531,13 +655,15 @@ func limpar() -> void:
 	ato = ""
 	qual = {}
 	alvo = null
+	casa = null
 
 # Para tudo. O que está na pata fica no chão.
 func largar() -> void:
 	if fase == "":
 		return
-	if fase in ["procurando", "fazendo"]:
+	if fase in ["procurando", "rondando", "encostando", "fazendo"]:
 		espera = DE_NOVO_EM
+	var fugia := fase == "saindo"
 	if na_pata:
 		var solo = vila.solo_em(vila.tutu.corpo.to_global(Vector3(0, 0, 1.9)))
 		na_pata.position = solo if solo != null else vila.tutu.corpo.position
@@ -547,6 +673,11 @@ func largar() -> void:
 	limpar()
 	vila.tutu.animacao.posar("")
 	vila.tutu.parar()
+	if fugia:
+		# Já estava feito: conta, e ainda dá pra ensinar.
+		vila.deus.tutu.fez(NA_PORTA)
+		if not vila.deus.tutu.ajudando:
+			vila.tutu.abrir_janela()
 
 # Depois de andar e mexer os braços.
 func acompanhar() -> void:
@@ -562,7 +693,7 @@ func acompanhar() -> void:
 
 # Não conta o que ele vai fazer com ele.
 func no_cartao() -> String:
-	return "TUTU_FAZENDO_COCO" if fase in ["procurando", "fazendo"] else "TUTU_ENTERRANDO" if fase == "cavando" else "TUTU_COM_CARETA" if fase == "careta" else "TUTU_COM_COCO"
+	return "TUTU_FAZENDO_COCO" if fase in ["procurando", "rondando", "encostando", "fazendo"] else "TUTU_SAINDO" if fase == "saindo" else "TUTU_ENTERRANDO" if fase == "cavando" else "TUTU_COM_CARETA" if fase == "careta" else "TUTU_COM_COCO"
 
 func olhar() -> Vector3:
 	if fase in ["cacando", "mirando"] and is_instance_valid(alvo):
@@ -577,8 +708,12 @@ func dados() -> Dictionary:
 	if na_pata:
 		var solo = vila.solo_em(vila.tutu.corpo.to_global(Vector3(0, 0, 1.9)))
 		lista.append([solo if solo != null else vila.tutu.corpo.position, 0.0, qual.get("resta", DURA)])
-	return {cocos = lista.slice(-NO_CHAO), montinhos = montinhos.map(func(x): return [x.no.position, x.no.rotation.y, x.resta]),
-		falta = falta, espera = espera, dia = dia}
+	var d := {cocos = lista.slice(-NO_CHAO), montinhos = montinhos.map(func(x): return [x.no.position, x.no.rotation.y, x.resta]),
+		falta = falta, espera = espera, dia = dia, dia_da_porta = dia_da_porta}
+	var i := cocos.find_custom(func(x): return is_same(x, porta.get("x"))) - maxi(0, lista.size() - NO_CHAO)
+	if not porta.is_empty() and i >= 0:
+		d.porta = i
+	return d
 
 static func numero(x, ate: float) -> bool:
 	return x is float and is_finite(x) and x >= 0.0 and x <= ate
@@ -592,7 +727,7 @@ static func valido(d: Variant) -> bool:
 			return false
 		if not lista.all(func(x): return x is Array and x.size() == 3 and x[0] is Vector3 and x[0].is_finite() and x[1] is float and is_finite(x[1]) and numero(x[2], par[1])):
 			return false
-	return true
+	return d.get("dia_da_porta", -1) is int and d.get("porta", 0) is int and (not d.has("porta") or (d.porta >= 0 and d.porta < d.cocos.size()))
 
 func carregar(d: Dictionary) -> void:
 	if d.is_empty():
@@ -602,5 +737,14 @@ func carregar(d: Dictionary) -> void:
 	dia = d.dia
 	for x in d.cocos:
 		por_coco(x[0], x[1], x[2])
+	dia_da_porta = d.get("dia_da_porta", -1)
+	if d.has("porta"):
+		# De que casa é: a da porta mais perto dele.
+		var x: Dictionary = cocos[d.porta]
+		var p := plano(x.no.position)
+		var casas: Array = vila.construcao.casas_em_ordem().filter(func(n): return entrada(n).distance_to(p) < 2.5)
+		casas.sort_custom(func(a, b): return entrada(a).distance_to(p) < entrada(b).distance_to(p))
+		if not casas.is_empty():
+			porta = {x = x, casa = casas[0]}
 	for x in d.montinhos:
 		por_montinho(x[0], x[1], x[2])

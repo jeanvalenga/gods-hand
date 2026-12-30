@@ -3026,6 +3026,8 @@ func testar_arvore_na_mao(vila) -> bool:
 	var c = vila.construcao
 	var arvores = r.reservas.keys().filter(func(n): return not n.scene_file_path.ends_with("/pedra.glb") and vila.tutu.disponivel(n))
 	var arvore: Node3D = arvores[0]
+	# O Tutu fica longe: a árvore que para do lado dele vira comida.
+	vila.tutu.por_em(vila.rotinas.plano(arvore.position) + Vector2(0, 40), 0.0)
 	var resultados := {}
 	# Grama livre perto: segurar o clique planta em pé.
 	var grama = null

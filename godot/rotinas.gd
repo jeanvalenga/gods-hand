@@ -1000,6 +1000,8 @@ func texto_ocupacao(predio: Node3D) -> String:
 	var texto: String = tr("CASA_OCUPACAO") % [vila.construcao.nome_do_predio(predio), gente.size(), vagas_de(predio)]
 	if not gente.is_empty() and vila.lareira.fria(predio):
 		texto += tr("CASA_SEM_LENHA")
+	if vila.tutu.coco.tira(predio) > 0.0:
+		texto += tr("CASA_COCO_NA_PORTA")
 	if criancas > 0:
 		texto += tr("CASA_UMA_CRIANCA") if criancas == 1 else tr("CASA_CRIANCAS") % criancas
 	# 4C: onde há um casal com reprodutor e o bebê que vem.

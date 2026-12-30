@@ -8,7 +8,7 @@ const Fome = preload("res://tutu_fome.gd")
 
 func executar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["indoles", "dia_dele", "enterrar", "sem_campo", "come", "joga_coco", "joga_em_ninguem", "interrompe", "some_do_chao", "coco_e_save", "travas", "come_gente", "tapa_salva", "primeira_vez", "muda_de_ideia", "gente_e_save", "sozinho", "no_livrinho"]:
+	for caso in ["indoles", "dia_dele", "enterrar", "sem_campo", "come", "joga_coco", "joga_em_ninguem", "interrompe", "some_do_chao", "coco_e_save", "na_porta", "porta_nao", "porta_interrompe", "porta_acaba", "porta_e_save", "travas", "come_gente", "tapa_salva", "primeira_vez", "muda_de_ideia", "gente_e_save", "sozinho", "no_livrinho"]:
 		if pedidos.is_empty() or caso in pedidos:
 			seed(53)
 			print("--- ", caso)
@@ -74,6 +74,9 @@ func indoles() -> void:
 	h.fez("comer_coco")
 	h.ensinar("comer_coco", true)
 	conferir(h.vivido == 0.0 and h.alvo_da_indole() == 0.0 and h.vontade("comer_coco") > 0.4, "Comer cocô não é do bem nem do mal")
+	var p := Habitos.new()
+	p.fez("coco_na_porta")
+	conferir(is_equal_approx(p.vivido, -0.02), "Na porta dos outros é maldade pela metade, como jogar cocô")
 	h.fez("comer_gente")
 	conferir(is_equal_approx(h.vivido, -0.10), "Comer gente pesa mais que as outras maldades")
 	h.ensinar("comer_gente", true)
@@ -381,6 +384,207 @@ func coco_e_save() -> void:
 	conferir(not Fome.valido(-1.0) and not Fome.valido(NAN) and not Fome.valido(5000.0) and not Fome.valido("cheio") and Fome.valido(300.0), "E a fome também")
 	await fim(v)
 
+# Pronto pra ir na porta: vila sem proteção, todo mundo com casa, e ele com vontade.
+func porta_pronta(gente := 12):
+	var v = await ilha(gente)
+	v.animo.ligado = true
+	v.animo.protecao = 0.0
+	juntar_gente(v, 0)
+	v.ciclo.hora = 200.0
+	v.tutu.coco.dia = v.ciclo.dias
+	v.deus.tutu.acoes.coco_na_porta.vontade = 1.0
+	return v
+
+# Sorteia até ele escolher a porta.
+func ir_na_porta(v, fase := "rondando") -> bool:
+	var t = v.tutu
+	for i in 60:
+		t.acordar(0.0)
+		t.recente = 0.0
+		t.coco.falta = 1
+		t.coco.espera = 0.0
+		if t.coco.cuidar(DT) and t.coco.fase == "rondando":
+			return andar(v, 60.0, func(): return t.coco.fase == fase)
+	return false
+
+func na_porta() -> void:
+	var v = await porta_pronta()
+	var t = v.tutu
+	var c = t.coco
+	var h = v.deus.tutu
+	conferir(ir_na_porta(v) and t.ato_aberto() == "" and c.no_cartao() == "TUTU_FAZENDO_COCO", "Vai até uma casa, e nada avisa antes")
+	var casa: Node3D = c.casa
+	conferir(not v.rotinas.moradores_da_casa(casa).is_empty() and c.tira(casa) == 0.0, "Casa com gente")
+	conferir(andar(v, 40.0, func(): return c.fase == "fazendo") and t.animacao.pose == "fazer_coco" and t.ato_aberto() == "coco_na_porta" and t.hora_de_ensinar() == 0.0, "Agachou: já dá pra ensinar, sem aviso")
+	conferir(t.corpo.basis.z.dot(casa.position.direction_to(t.corpo.position)) > 0.6, "De costas pra casa")
+	conferir(andar(v, 6.0, func(): return c.fase == "saindo") and c.cocos.size() == 1 and c.falta == 1, "Fez, e o do dia ainda vem")
+	var p: Vector2 = v.rotinas.plano(c.cocos[0].no.position)
+	var porta: Vector2 = c.entrada(casa)
+	var f: Vector2 = c.frente(casa)
+	conferir(p.distance_to(porta) < 2.0 and absf((p - porta).dot(f.orthogonal())) > 0.8 and not v.construcao.ligado(p, true) and not c.coberto(p, false), "Na frente, do lado de quem entra e fora da rua (%.1f m)" % p.distance_to(porta))
+	conferir(andar(v, 20.0, func(): return c.fase == "") and v.rotinas.plano(t.corpo.position).distance_to(p) > 5.0 and h.acoes.coco_na_porta.feitas == 1 and t.recente > 0.0 and t.vida.fazendo == "pensar", "Sai de fininho e olha pra mão")
+	t.atualizar_painel()
+	conferir(t.estado.text.ends_with(tr("TUTU_FEZ_COCO_NA_PORTA")), "O cartão conta (%s)" % t.estado.text)
+	var m = v.rotinas.moradores_da_casa(casa)[0]
+	var de: float = v.animo.de(m, 25.0)
+	var outra = v.construcao.casas_em_ordem().filter(func(n): return n != casa)[0]
+	conferir(c.tira(outra) == 0.0 and v.rotinas.texto_ocupacao(casa).contains(tr("CASA_COCO_NA_PORTA")) and not v.rotinas.texto_ocupacao(outra).contains(tr("CASA_COCO_NA_PORTA")), "Só essa casa sente, e diz por quê")
+	var carinhas := preload("res://carinhas.gd").new()
+	carinhas.mural(v)
+	conferir(carinhas.pontos.get(c.cocos[0].no.position, -1) == 1, "Com o mural aberto, a carinha do motivo em cima dele")
+	conferir(v.animo.medo_tutu == 0.0 and v.deus.alinhamento == 0, "Sem medo e sem pesar no jogador")
+	conferir(["enterrar", "comer_coco", "jogar_coco"].all(func(a): return t.alvo_de(a) == null), "Esse ele não volta pra pegar")
+	conferir(not ir_na_porta(v), "Uma por dia")
+	t.acordar(0.0)
+	c.dia_da_porta = -1
+	conferir(not ir_na_porta(v), "E uma casa por vez")
+	t.acordar(0.0)
+	c.sumir(c.porta.x, c.cocos)
+	conferir(is_equal_approx(v.animo.de(m, 25.0), de + 5.0), "Sumiu: a casa volta ao que era")
+	carinhas.free()
+	await fim(v)
+
+func porta_nao() -> void:
+	var v = await porta_pronta()
+	var t = v.tutu
+	v.animo.protecao = 10.0
+	conferir(not ir_na_porta(v), "Nunca na proteção do começo")
+	v.animo.protecao = 0.0
+	v.deus.tutu.acoes.coco_na_porta.vontade = 0.0
+	conferir(not ir_na_porta(v), "Nunca mais é nunca mais")
+	v.deus.tutu.acoes.coco_na_porta.vontade = 1.0
+	var casas := {}
+	for m in v.rotinas.moradores:
+		casas[m] = m.casa
+		m.casa = null
+	conferir(not ir_na_porta(v), "Casa vazia não serve")
+	for m in casas:
+		m.casa = casas[m]
+	# De nascença, metade das vezes.
+	v.deus.tutu.acoes.coco_na_porta.vontade = 0.35
+	var foi := 0
+	for i in 300:
+		t.acordar(0.0)
+		t.recente = 0.0
+		t.coco.falta = 1
+		t.coco.espera = 0.0
+		t.coco.cuidar(DT)
+		foi += int(t.coco.fase == "rondando")
+	conferir(foi > 110 and foi < 190, "De nascença, metade das vezes (%d em 300)" % foi)
+	# Largando o hábito, às vezes ele só olha a casa e desiste.
+	v.deus.tutu.acoes.coco_na_porta = {vontade = 0.17, rumo = -1, feitas = 2}
+	var desistiu := false
+	for i in 200:
+		t.acordar(0.0)
+		t.recente = 0.0
+		t.coco.falta = 1
+		t.coco.espera = 0.0
+		t.coco.cuidar(DT)
+		if t.vida.fazendo == "desistir":
+			desistiu = true
+			break
+	conferir(desistiu and andar(v, 60.0, func(): return t.vida.fazendo == "") and t.coco.cocos.is_empty(), "Depois de uns tapas, hesita e vai embora")
+	await fim(v)
+
+func porta_interrompe() -> void:
+	var v = await porta_pronta()
+	var t = v.tutu
+	var c = t.coco
+	var h = v.deus.tutu
+	for fase in ["rondando", "encostando", "fazendo", "saindo"]:
+		for como in ["tapa", "carinho", "chamar", "mandar"]:
+			t.acordar(0.0)
+			for x in c.cocos.duplicate():
+				c.sumir(x, c.cocos)
+			c.porta = {}
+			c.dia_da_porta = -1
+			h._init()
+			h.ajudando = false
+			h.acoes.coco_na_porta.vontade = 1.0
+			t.humor.festa = 0
+			t.seguir = 0.0
+			t.acabou_ha_pouco = 0.0
+			passar(v, 0.7)
+			if not ir_na_porta(v, fase):
+				conferir(false, "Não chegou em %s" % fase)
+				continue
+			match como:
+				"tapa": t.ensinar(false)
+				"carinho": t.ensinar(true)
+				"chamar": t.chamar_tutu()
+				"mandar": t.humor.mandar()
+			var fez := int(fase == "saindo")
+			var ato: bool = fase in ["fazendo", "saindo"]
+			var dela: Dictionary = h.acoes.coco_na_porta
+			var ok: bool = dela.rumo == (0 if not ato or como in ["chamar", "mandar"] else 1 if como == "carinho" else -1)
+			if como == "carinho":
+				# Ele continua; antes de se agachar não ensina nada.
+				ok = ok and c.ativo() and andar(v, 25.0, func(): return dela.feitas == 1) and c.cocos.size() == 1
+			else:
+				ok = ok and arrumado(v) and c.cocos.size() == fez and dela.feitas == fez and c.falta == 1 and c.porta.is_empty() == (fez == 0)
+				if fase == "saindo" and como == "chamar":
+					ok = ok and t.ato_aberto() == "coco_na_porta"
+			if not ok:
+				conferir(false, "%s com %s: %s, fase %s, %d no chão" % [fase, como, dela, c.fase, c.cocos.size()])
+	conferir(true, "Tapa, carinho, chamado e trabalho em cada passo")
+	# A casa cai no caminho.
+	t.acordar(0.0)
+	h._init()
+	h.ajudando = false
+	h.acoes.coco_na_porta.vontade = 1.0
+	c.porta = {}
+	c.dia_da_porta = -1
+	t.seguir = 0.0
+	conferir(ir_na_porta(v), "De novo a caminho")
+	derrubar(v, c.casa)
+	passar(v, 0.3)
+	conferir(c.fase != "rondando" and arrumado(v), "Demoliram a casa: larga")
+	await fim(v)
+
+func porta_acaba() -> void:
+	var v = await porta_pronta()
+	var c = v.tutu.coco
+	for como in ["chuva", "tempo", "demolir"]:
+		v.tutu.acordar(0.0)
+		c.dia_da_porta = -1
+		conferir(ir_na_porta(v, "saindo") and not c.porta.is_empty(), como + ": fez")
+		v.tutu.acordar(0.0)
+		c.falta = 0
+		var casa: Node3D = c.porta.casa
+		match como:
+			"chuva":
+				v.milagres.chover(c.porta.x.no.position)
+				conferir(andar(v, 15.0, func(): return c.porta.is_empty()) and c.cocos.is_empty() and c.tira(casa) == 0.0, "A chuva lava")
+			"tempo":
+				c.porta.x.resta = 1.0
+				passar(v, 2.5)
+				conferir(c.porta.is_empty() and c.cocos.is_empty() and c.tira(casa) == 0.0, "Some no tempo de sempre")
+			"demolir":
+				derrubar(v, casa)
+				passar(v, 2.0)
+				conferir(c.porta.is_empty() and c.cocos.size() == 1 and v.tutu.alvo_de("enterrar") != null, "Sem a casa, é um cocô como os outros")
+	await fim(v)
+
+func porta_e_save() -> void:
+	var v = await porta_pronta()
+	var c = v.tutu.coco
+	coco_no_chao(v, 9.0)
+	conferir(ir_na_porta(v, "saindo"), "Fez")
+	var casa: Vector3 = c.porta.casa.position
+	var onde: Vector3 = c.porta.x.no.position
+	v = await reabrir(v)
+	c = v.tutu.coco
+	conferir(c.cocos.size() == 2 and c.porta.x.no.position.is_equal_approx(onde) and c.porta.casa.position.is_equal_approx(casa) and c.tira(c.porta.casa) == 5.0 and c.dia_da_porta == v.ciclo.dias, "Volta na porta da mesma casa")
+	conferir(v.deus.tutu.acoes.coco_na_porta.feitas == 0 and arrumado(v), "Salvo no meio da fuga: o ato ele esquece")
+	var bom: Dictionary = c.dados()
+	conferir(Coco.valido(bom) and bom.porta == 1, "Save válido")
+	for ruim in [{porta = 2}, {porta = -1}, {porta = 0.5}, {dia_da_porta = "ontem"}]:
+		conferir(not Coco.valido(bom.merged(ruim, true)), "Recusa %s" % ruim)
+	bom.erase("porta")
+	bom.erase("dia_da_porta")
+	conferir(Coco.valido(bom), "E o de antes ainda abre")
+	await fim(v)
+
 func travas() -> void:
 	var v = await ilha(12)
 	vila_grande(v, 24)
@@ -653,7 +857,7 @@ func no_livrinho() -> void:
 	var v = await ilha()
 	var l = v.livrinho
 	l.abrir()
-	conferir(["enterrar", "comer_coco", "jogar_coco", "comer_gente"].all(func(a): return l.linhas[a].linha.visible and l.linhas[a].nome.text == tr("LIVRINHO_NAO_SEI")), "??? até ele fazer")
+	conferir(["enterrar", "comer_coco", "jogar_coco", "coco_na_porta", "comer_gente"].all(func(a): return l.linhas[a].linha.visible and l.linhas[a].nome.text == tr("LIVRINHO_NAO_SEI")), "??? até ele fazer")
 	v.deus.tutu.fez("comer_gente")
 	l.conferir()
 	conferir(l.linhas.comer_gente.nome.text == "Comer gente" and l.linhas.comer_gente.barra.visible, "Fez: aparece (%s)" % l.linhas.comer_gente.nome.text)

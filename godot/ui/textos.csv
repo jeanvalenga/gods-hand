@@ -100,6 +100,8 @@ TUTU_ENTERRANDO,Enterrando o cocô
 TUTU_CHAMANDO_CHUVA,Olhando pro céu
 TUTU_COM_FOGO,Com uma chama na pata
 TUTU_COM_CARETA,Que nojo!
+TUTU_SAINDO,Saindo de fininho
+TUTU_SONECA,Tirando uma soneca
 TUTU_FEZ_JOGAR_GENTE,Arremessou • Ensine agora!
 TUTU_FEZ_MADEIRA,Trouxe madeira • Ensine agora!
 TUTU_FEZ_BRINCAR,Brincou • Ensine agora!
@@ -110,6 +112,10 @@ TUTU_FEZ_CONSTRUIR,Terminou uma obra • Ensine agora!
 TUTU_FEZ_ENTERRAR,Enterrou o cocô • Ensine agora!
 TUTU_FEZ_COMER_COCO,Comeu o próprio cocô • Ensine agora!
 TUTU_FEZ_JOGAR_COCO,Jogou cocô num aldeão • Ensine agora!
+TUTU_FEZ_COCO_NA_PORTA,Fez cocô na porta de uma casa • Ensine agora!
+TUTU_FEZ_BRINQUEDO_CARINHO,Fez carinho no brinquedo • Ensine agora!
+TUTU_FEZ_BRINQUEDO_BATER,Bateu no brinquedo • Ensine agora!
+TUTU_FEZ_BRINQUEDO_JOGAR,Jogou longe o brinquedo • Ensine agora!
 TUTU_FEZ_CHUVA,Fez chover • Ensine agora!
 TUTU_FEZ_FOGO,Mexeu com fogo • Ensine agora!
 TUTU_FEZ_COMER_GENTE,Comeu um aldeão • Ensine agora!
@@ -123,6 +129,10 @@ TUTU_ACAO_JOGAR,jogar gente
 TUTU_ACAO_ENTERRAR,enterrar o cocô
 TUTU_ACAO_COMER_COCO,comer cocô
 TUTU_ACAO_JOGAR_COCO,jogar cocô nos outros
+TUTU_ACAO_COCO_NA_PORTA,fazer cocô na porta das casas
+TUTU_ACAO_BRINQUEDO_CARINHO,acariciar brinquedo
+TUTU_ACAO_BRINQUEDO_BATER,bater em brinquedo
+TUTU_ACAO_BRINQUEDO_JOGAR,jogar brinquedo longe
 TUTU_ACAO_CHUVA,fazer chover
 TUTU_ACAO_FOGO,mexer com fogo
 TUTU_ACAO_COMER_GENTE,comer gente
@@ -143,6 +153,7 @@ CREDITO_FONTES,Fontes Cinzel e Alegreya Sans (SIL Open Font License)
 SAVE_INVALIDO,Arquivo inválido. Uma nova partida substituirá o save.
 CASA_OCUPACAO,%s  •  %d/%d moradores
 CASA_SEM_LENHA,"  •  sem lenha, dormem mal"
+CASA_COCO_NA_PORTA,"  •  cocô na porta, menos felizes"
 NOVO_JOGO,Novo jogo
 CONTINUAR,Continuar
 SAVE_ANTIGO,"Os saves de antes da praça nova não abrem nesta versão. Os arquivos continuam guardados. Comece um jogo novo."
@@ -480,10 +491,11 @@ MARCO_DICA_GENTE,"Tenha reprodutores em casal e comida no celeiro: a vila cresce
 MARCO_DICA_CASAS,"Construa ou melhore casas até somar essas camas."
 MARCO_DICA_CIDADE,"Junte essa gente e dê casa pra quase todos."
 LIVRO_TITULO,Livro da Criação
-TUTU_LIVRINHO,Livrinho
-LIVRINHO_TITULO,Livrinho do Tutu
+TUTU_LIVRINHO,Aprendizados
+LIVRINHO_TITULO,Aprendizados do Tutu
 LIVRINHO_TEXTO,"Um carinho ou um tapa durante o que ele faz, ou logo depois, vale uma lição. Com tapa demais ele larga de vez, e aí não tem volta."
-LIVRINHO_ACOES,O que ele faz
+LIVRINHO_NA_VILA,Na vila
+LIVRINHO_BRINQUEDOS,Brinquedos
 LIVRINHO_NAO_SEI,???
 LIVRINHO_NUNCA_MAIS,nunca mais
 LIVRO_ESSENCIA,Essência Divina
@@ -522,8 +534,8 @@ LIVRO_DEPOIS_RECANTO,"Depois de aprender, aparece no Recanto. Brincar deixa ele 
 LIVRO_JA_JOGA,"Ele já joga de longe, de folga ou trabalhando pra vila."
 LIVRO_DEPOIS_JOGA,"Rende mais com ele trabalhando pra vila."
 SABER_TUTU_CONSTRUTOR,"Quando todo o material de um prédio ou de uma reforma já chegou, o Tutu às vezes vai lá e termina a obra num instante, com a força de seis construtores. Só não faz estrada nem campo."
-LIVRO_DEPOIS_LIVRINHO,"Depois de aprender, entra no livrinho dele: dá pra ensinar a fazer mais ou menos."
-LIVRO_NO_LIVRINHO,"Já está no livrinho dele. Carinho e tapa ensinam a fazer mais ou menos."
+LIVRO_DEPOIS_LIVRINHO,"Depois de aprender, entra nos aprendizados dele: dá pra ensinar a fazer mais ou menos."
+LIVRO_NO_LIVRINHO,"Já está nos aprendizados dele. Carinho e tapa ensinam a fazer mais ou menos."
 LIVRO_CONSTRUA_RUA,"Já está em Construir, aba Caminhos: %d de pedra a cada 5 m."
 LIVRO_DEPOIS_RUA,"Depois de aprender, custa %d de pedra a cada 5 m."
 SABER_LADRILHO,"Ruas de pedra, 40% mais rápidas que o chão. As de terra (20%) podem ser trocadas sem demolir."

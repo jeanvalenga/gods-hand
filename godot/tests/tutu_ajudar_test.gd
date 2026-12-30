@@ -9,7 +9,7 @@ const Brinquedo = preload("res://brinquedo.gd")
 
 func executar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["numeros", "modo", "troca", "larga", "larga_arvore", "obra_pronta", "larga_a_viagem", "cansado_descansa", "solto_no_meio", "irritado_nao_joga", "birra", "birra_e_save", "festa", "cartao", "joga", "joga_madeira", "joga_e_some", "joga_e_save", "brinquedos_no_livro", "jeitos", "longe", "partida"]:
+	for caso in ["numeros", "modo", "troca", "larga", "larga_arvore", "obra_pronta", "larga_a_viagem", "cansado_descansa", "solto_no_meio", "irritado_nao_joga", "birra", "birra_e_save", "festa", "cartao", "joga", "joga_madeira", "joga_e_some", "joga_e_save", "brinquedos_no_livro", "jeitos", "ensina_brinquedo", "soneca", "sonecas_do_dia", "longe", "partida"]:
 		if pedidos.is_empty() or caso in pedidos:
 			seed(47)
 			print("--- ", caso)
@@ -252,6 +252,8 @@ func larga() -> void:
 	t.humor.mandar()
 	esquecer(v)
 	conferir(andar(v, 60.0, func(): return leva(v)), "Cansado, leva")
+	passar(v, 0.1)
+	t.humor.folego_em = 1.0 # Senão a viagem curta pode acabar antes da primeira parada.
 	conferir(andar(v, 30.0, func(): return t.humor.folego > 0.0), "E para pra respirar")
 	var aqui: Vector3 = t.corpo.position
 	passar(v, 1.0)
@@ -879,6 +881,185 @@ func jeitos() -> void:
 		conferir(not t.brincadeira.ativa() and b.no.get_parent() == rec.predio and b.no.transform == casa and v.deus.tutu.alegria == 86.0, "Acaba com ele de volta no lugar, a até %.0f m, passando por %s" % [longe, fases.keys()])
 		passar(v, 3.0)
 		conferir(t.animacao.peso == 0.0 or t.vida.fazendo != "", "E o Tutu de pé")
+	await fim(v)
+
+# Os três jeitos se ensinam, valem pros dois brinquedos e não mexem na índole; zerados, ele larga os brinquedos soltos.
+func ensina_brinquedo() -> void:
+	var v = await ilha()
+	var t = v.tutu
+	var h = v.deus.tutu
+	var rec = v.recanto
+	recanto(v)
+	var l = v.livrinho
+	l.abrir()
+	conferir(not l.abas.brinquedos.botao.visible and l.abas.vila.lista.visible and l.linhas.values().any(func(x): return x.linha.is_visible_in_tree()), "Sem brinquedo, só a aba Na vila")
+	l.fechar()
+	rec.ganhar("arranhador")
+	l.abrir()
+	conferir(not l.abas.brinquedos.botao.visible, "O arranhador não ensina nada")
+	l.fechar()
+	rec.ganhar("peixe")
+	l.abrir()
+	l.abas.brinquedos.botao.pressed.emit()
+	conferir(l.abas.brinquedos.lista.visible and not l.abas.vila.lista.visible and l.abas.brinquedos.acoes.size() == 3 and l.linhas.brinquedo_bater.nome.text == "???", "Com o peixe, a aba Brinquedos com três ???")
+	conferir(l.abas.vila.acoes.size() + 3 == h.ACOES.size(), "Toda ação está em uma aba")
+	l.fechar()
+	rec.ganhar("novelo")
+	for par in [["carinho", "novelo", true], ["bater", "peixe", false], ["jogar", "novelo", true]]:
+		var a: String = "brinquedo_" + par[0]
+		var antes: float = h.vontade(a)
+		conferir(brincar_de(v, par[1], par[0]) and t.ato_aberto() == a and t.hora_de_ensinar() == 0.0, "%s: começou, já dá pra ensinar" % a)
+		t.ensinar(par[2])
+		conferir(h.acoes[a].rumo == (1 if par[2] else -1) and (h.vontade(a) > antes) == par[2] and rec.brincando() == par[2], "Carinho ensina e ele continua; tapa ensina e ele para")
+		if par[2]:
+			conferir(andar(v, 120.0, func(): return h.acoes[a].feitas == 1) and t.recente == 0.0, "Conta no fim, uma lição só")
+			passar(v, 8.0)
+	conferir(h.indole == 0.0 and h.alvo_da_indole() == 0.0 and h.vivido == 0.0, "Nem bom nem mau")
+	t.acordar(0.0)
+	conferir(brincar_de(v, "peixe", "bater") and andar(v, 40.0, func(): return rec.fazendo == "") and h.acoes.brinquedo_bater.feitas == 1 and t.recente > 10.0 and t.vida.fazendo == "pensar", "Acabou: olha pra mão, e ainda dá pra ensinar")
+	t.atualizar_painel()
+	conferir(t.estado.text.ends_with(tr("TUTU_FEZ_BRINQUEDO_BATER")), "O cartão diz (%s)" % t.estado.text)
+	# Tapa correndo atrás do que jogou.
+	conferir(brincar_de(v, "novelo", "jogar") and andar(v, 10.0, func(): return t.brincadeira.fase == "atras"), "Jogou de novo")
+	t.ensinar(false)
+	conferir(h.acoes.brinquedo_jogar.rumo == -1 and h.acoes.brinquedo_jogar.feitas == 1 and not t.brincadeira.ativa() and rec.postos.all(func(b): return b.no.get_parent() == rec.predio), "O tapa ensina, e o novelo volta")
+	# O sorteio segue a vontade.
+	var conta := func(n := 2000) -> Dictionary:
+		var c := {}
+		for i in n:
+			var j: String = rec.sortear_jeito()
+			c[j] = c.get(j, 0) + 1
+		return c
+	h._init()
+	var c: Dictionary = conta.call()
+	conferir(absf(c.carinho - 600) < 90 and absf(c.bater - 800) < 90 and absf(c.jogar - 600) < 90, "De nascença, 3, 4 e 3 em 10 %s" % c)
+	for i in 5:
+		h.ensinar("brinquedo_jogar", false)
+	c = conta.call()
+	conferir(h.vontade("brinquedo_jogar") == 0.0 and not c.has("jogar"), "Zerou jogar: nunca mais joga")
+	conferir(rec.quer().size() == 3, "E ainda procura os três")
+	for a in ["brinquedo_carinho", "brinquedo_bater"]:
+		h.acoes[a].vontade = 0.0
+	conferir(rec.quer().map(func(b): return b.id) == ["arranhador"], "Zerou tudo: só o arranhador")
+	var foi := {}
+	for i in 60:
+		rec.largar()
+		t.vida.largar()
+		rec.proxima = 0.0
+		rec.desperto = 0.0
+		t.recente = 0.0
+		t.arvore = null
+		rec.cuidar(DT)
+		foi[rec.fazendo] = true
+	conferir(not foi.has("novelo") and not foi.has("peixe") and foi.has("arranhar"), "Nem chega perto dos soltos %s" % [foi.keys()])
+	h._init()
+	conferir(brincar_de(v, "novelo", "bater"), "Brincando de novo")
+	v = await reabrir(v)
+	conferir(v.recanto.brincando() and v.tutu.ato_aberto() == "brinquedo_bater", "Reabrir no meio: continua, e ainda dá pra ensinar")
+	await fim(v)
+
+func com_sono(v) -> void:
+	var t = v.tutu
+	t.acordar(0.0)
+	v.recanto.desperto = 0.0
+	t.parar()
+	t.espera = 999.0
+	t.recente = 0.0
+	t.seguir = 0.0
+	t.soneca.dia = v.ciclo.dias
+	t.soneca.falta = 1
+	t.soneca.espera = 0.0
+	t.soneca.dormiu = 0.0
+
+func soneca() -> void:
+	var v = await ilha()
+	var t = v.tutu
+	var s = t.soneca
+	var h = v.deus.tutu
+	v.ciclo.hora = 200.0
+	com_sono(v)
+	conferir(andar(v, 40.0, func(): return t.vida.dormindo()) and s.falta == 0, "Sem Recanto, dorme na grama")
+	passar(v, 3.0)
+	conferir(t.dormindo() and t.animacao.deitado() and t.animacao.mostrada == "deitar" and not t.a_toa() and t.alvo_do_olhar() == Vector3.INF, "Enrolado, de olho fechado, e não olha pra mão")
+	conferir(t.estado.text.ends_with(tr("TUTU_SONECA")) and t.ato_de_agora() == "", "O cartão diz, e não há o que ensinar")
+	var antes: float = t.espera
+	var foi := 0.0
+	while t.dormindo() and foi < 200.0:
+		passar(v, 1.0)
+		foi += 1.0
+	conferir(foi > 60.0 and foi <= 150.0 and absf(t.espera - antes) < 1.5 and t.vida.fazendo == "espreguicar", "Dorme de verdade (%.0f s) e acorda se espreguiçando" % foi)
+	andar(v, 8.0, func(): return t.vida.fazendo == "")
+	antes = t.espera
+	passar(v, 10.0)
+	conferir(antes - t.espera > 14.0, "Acorda disposto: o próximo ato vem antes (%.1f)" % (antes - t.espera))
+	for como in ["chamar", "carinho", "tapa", "mandar", "chuva"]:
+		h._init()
+		h.ajudando = false
+		v.milagres.chuvas.clear()
+		com_sono(v)
+		if not andar(v, 40.0, func(): return t.vida.dormindo()):
+			conferir(false, como + ": não dormiu")
+			continue
+		match como:
+			"chamar": t.chamar_tutu()
+			"carinho": t.ensinar(true)
+			"tapa": t.ensinar(false)
+			"mandar": t.humor.mandar()
+			"chuva": v.milagres.chover(t.corpo.position)
+		conferir(andar(v, 3.0, func(): return not t.dormindo()) and h.acoes.values().all(func(a): return a.rumo == 0), como + " acorda, e não ensina nada")
+	h.ajudando = false
+	passar(v, 14.0)
+	com_sono(v)
+	conferir(not andar(v, 20.0, func(): return t.dormindo()) or v.milagres.chuvas.is_empty(), "Chovendo, na grama não")
+	h.ajudando = true
+	v.milagres.chuvas.clear()
+	com_sono(v)
+	passar(v, 5.0)
+	conferir(not t.dormindo() and not s.com_sono(), "Trabalhando, nunca")
+	h.ajudando = false
+	com_sono(v)
+	s.dormiu = s.NO_MAXIMO - 20.0
+	conferir(not s.com_sono(), "Já dormiu a parte do dia")
+	s.falta = 0
+	s.espera = 300.0
+	s.encher()
+	conferir(s.falta == 1 and s.espera <= 70.0, "Barriga cheia dá sono")
+	v.ciclo.hora = v.ciclo.FIM_ENTARDECER + 5.0
+	passar(v, 0.2)
+	s.espera = 0.0
+	conferir(not s.com_sono(), "De noite é o sono de sempre")
+	var bom: Dictionary = s.dados()
+	var S = s.get_script()
+	conferir(S.valido(bom) and [3, {}, bom.merged({falta = 3}, true), bom.merged({espera = NAN}, true), bom.merged({dormiu = -1.0}, true), bom.merged({dia = 0.5}, true)].all(func(x): return not S.valido(x)), "Save conferido")
+	await fim(v)
+
+# Com o Recanto, um dia inteiro de cada vez, à toa.
+func sonecas_do_dia() -> void:
+	var v = await ilha()
+	var t = v.tutu
+	var s = t.soneca
+	recanto(v)
+	var no_feno := 0
+	var vezes := []
+	var tempos := []
+	for d in 6:
+		v.ciclo.dias += 1
+		v.ciclo.hora = 0.0
+		v.rotinas.noite = false
+		var quantas := 0
+		var tempo := 0.0
+		var antes := false
+		for i in roundi(v.ciclo.FIM_ENTARDECER / DT):
+			t.atualizar(DT, null)
+			var dorme: bool = t.dormindo()
+			tempo += DT * float(dorme)
+			quantas += int(dorme and not antes)
+			no_feno += int(dorme and not antes and v.recanto.dormindo())
+			antes = dorme
+		vezes.append(quantas)
+		tempos.append(roundi(tempo))
+	conferir(vezes.all(func(n): return n >= 1 and n <= 3) and tempos.all(func(x): return x >= 60 and x <= 0.25 * v.ciclo.FIM_ENTARDECER), "Uma ou duas por dia, até um quarto do dia claro: %s, %s s" % [vezes, tempos])
+	conferir(no_feno > 0, "No feno do Recanto quando ele está perto (%d)" % no_feno)
 	await fim(v)
 
 func jogar_longe(v, para) -> bool:

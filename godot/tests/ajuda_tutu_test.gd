@@ -87,7 +87,7 @@ func familia() -> void:
 	seed(5)
 	var h := Habitos.new()
 	# As do cocô só entram no sorteio com cocô no chão, e comer gente e os milagres uma vez por dia: aqui é a hora comum.
-	var todas := Habitos.ACOES.keys().filter(func(a): return not a in ["enterrar", "comer_coco", "jogar_coco", "comer_gente", "chuva", "fogo"])
+	var todas := Habitos.ACOES.keys().filter(func(a): return not a in ["enterrar", "comer_coco", "jogar_coco", "comer_gente", "chuva", "fogo", "coco_na_porta"] and Habitos.ACOES[a].tipo != "brinquedo")
 	var conta := {}
 	var seguidas := 0
 	var antes := false

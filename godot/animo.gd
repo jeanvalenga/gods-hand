@@ -119,7 +119,7 @@ func descansado(m) -> float:
 func de(m, comida_: float) -> float:
 	var soma: float = comida_ + descansado(m) + v.deus.ajuda
 	if m.casa != null:
-		soma += n.cama + v.construcao.conforto_de(m.casa.get_parent()) + v.vizinhanca.conforto(m.casa.get_parent())
+		soma += n.cama + v.construcao.conforto_de(m.casa.get_parent()) + v.vizinhanca.conforto(m.casa.get_parent()) - v.tutu.coco.tira(m.casa.get_parent())
 	return clampf(soma, 0.0, 100.0)
 
 func media() -> float:

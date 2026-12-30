@@ -238,6 +238,10 @@ func testar() -> void:
 	conferir(obra.tipo == "Estrada" and obra not in c.obras, "Aldeões terminam a estrada (%d s)" % (passos / 60))
 	var f := folga(v, obra.modelo.get_child(0).mesh)
 	conferir(f.x > -0.01 and f.y < 0.35, "Pronta, assenta no chão (%.2f a %.2f m)" % [f.x, f.y])
+	# Ninguém corre do Tutu no meio da ida.
+	v.tutu.por_em(saida - fora * 40, 0.0)
+	v.tutu.espera = 9999.0
+	v.tutu.passeio = 9999.0
 	# Ida de ponta a ponta: a rota existe e alguém chega de verdade, passando pelo barranco.
 	var m = v.rotinas.moradores.filter(func(x): return not x.crianca)[0]
 	var ponta: Vector2 = obra.trilha[-1]

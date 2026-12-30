@@ -2,6 +2,30 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Brinquedos, cocô na porta, sorteio por tipo e soneca (30 dez)
+
+Jean, jogando: "no livro do tutu não tem as interações com os brinquedos", "cagar na casa de aldeão", "a palavra livrinho é muito podre" e "o tutu atualmente só dorme a noite". As regras, no guia: [vida à toa e Aprendizados](guia-sistemas.md#vida-à-toa), [cocô](guia-sistemas.md#cocô), [sorteio](guia-sistemas.md#hábitos-e-ensino). Save com campos novos, todos opcionais.
+
+**Simulado** (`tests/tutu_sim.gd`, 16 sementes de 100 min, com milagres, por dia de jogo, antes → depois):
+
+| Ato | Antes | Depois |
+|---|---:|---:|
+| Brincar com gente | 1,92 | 2,11 |
+| Obra, madeira, pedra e comida, somados | 7,67 | 7,38 |
+| Jogar gente longe | 2,20 | 2,20 |
+| Comer gente | 0,48 | 0,49 |
+| Enterrar, comer e jogar cocô, somados | 1,34 | 1,27 |
+| Cocô na porta | 0 | 0,60 |
+| Milagres (chuva e fogo) | 0,91 | 0,92 |
+
+Vitória em média 51,2 → 52,4 min (8 e 10 das 16 perdem uma leva de nascimentos, dentro do acaso), felicidade 60,7 → 61,7, ninguém passou fome.
+
+- **O sorteio por tipo não muda o ritmo:** em 1,5 milhão de sorteios, cada ação saiu igual ao sorteio antigo, dentro do acaso. O teto por tipo só segura quando entrarem ações novas.
+- **O cocô na porta é um a mais no dia,** e não o do dia: se gastasse, sobraria menos pra jogar em aldeão, e o Jean pediu pra não mexer nesse. Jogar, somando os três lotes de partidas, ficou em uma vez a cada 4 dias, como antes.
+- **A soneca devolve o tempo,** pra os atos por dia não caírem: o que ele dormiu corre em dobro na espera do próximo ato.
+- **Quatro testes dependiam da sorte** e agora não mais (`avora_test`, `inclinacao_test`, `oficios_test`, `tutu_ajudar_test`): um sorteio a mais no começo do dia mudava onde o Tutu estava. O `inclinacao_test` e o `oficios_test` já falhavam na main com outras sementes; no `avora_test`, a árvore caía a menos de 4 m do Tutu e ele comia.
+- **Escolhas do Claude:** 5 a menos de felicidade na casa; casa a até 45 m; no máximo 200 s de soneca por dia; abas com desenho (casinha e novelo).
+
 ## Mão em cima do mouse (30 dez)
 
 O Jean jogou com a câmera deitada: a mão aparecia em cima da casa e o cinzel não pegava nela. A escolha já usava o mouse; quem mentia era o desenho, porque a mão subia reto por cima do telhado (`acima`) e pairava 1,7 m acima do chão. De cima não se nota, deitada ela saía longe do mouse.

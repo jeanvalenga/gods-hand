@@ -104,7 +104,7 @@ func sorteio() -> void:
 	seed(3)
 	var h := Habitos.new()
 	# As do cocô só entram com cocô no chão, e comer gente e os milagres uma vez por dia: aqui é a hora comum.
-	var todas := Habitos.ACOES.keys().filter(func(a): return not a in ["enterrar", "comer_coco", "jogar_coco", "comer_gente", "chuva", "fogo"])
+	var todas := Habitos.ACOES.keys().filter(func(a): return not a in ["enterrar", "comer_coco", "jogar_coco", "comer_gente", "chuva", "fogo", "coco_na_porta"] and Habitos.ACOES[a].tipo != "brinquedo")
 	var conta := {"": 0}
 	for a in todas:
 		conta[a] = 0
@@ -123,6 +123,23 @@ func sorteio() -> void:
 	var so_ela := range(2000).filter(func(_i): return h.sortear(["madeira"]) == "madeira").size()
 	conferir(so_ela > 100 and so_ela < 500, "Vontade baixa sozinha não vira certeza: %d de 2000" % so_ela)
 	conferir(h.sortear([]) == "", "Sem nada pra fazer, fica à toa")
+	# O tipo primeiro. De nascença ou ensinado, com as ações de hoje cada uma pesa a vontade dela, como antes dos tipos.
+	h = Habitos.new()
+	conferir(h.ACOES.values().all(func(f): return f.tipo == "ajudar" or h.TIPOS.has(f.tipo)), "Toda ação tem tipo com teto")
+	var no_sorteio := Habitos.ACOES.keys().filter(func(a): return a != "coco_na_porta" and Habitos.ACOES[a].tipo != "brinquedo")
+	for vez in 40:
+		if vez > 0:
+			h.ensinar(no_sorteio.pick_random(), randf() < 0.5)
+		for tipo in h.TIPOS:
+			var dele := {}
+			for a in no_sorteio:
+				if h.ACOES[a].tipo == tipo and h.vontade(a) > 0.0 and randf() < 0.8:
+					dele[a] = h.vontade(a)
+			if not dele.is_empty() and absf(h.peso_do_tipo(tipo, dele) - dele.values().reduce(func(x, y): return x + y)) > 0.0001:
+				conferir(false, "%s com %s pesa %.3f" % [tipo, dele, h.peso_do_tipo(tipo, dele)])
+	conferir(true, "O teto não muda o ritmo de hoje")
+	# E segura quando o tipo crescer: dez iguais não pesam dez vezes.
+	conferir(Habitos.no_teto(3.5, 0.0, 0.39) == 0.39 and is_equal_approx(Habitos.no_teto(3.9, 0.4, 0.39), 0.79), "Tipo cheio fica no teto; o que ele aprendeu a gostar passa")
 
 func indole() -> void:
 	var h := Habitos.new()
@@ -475,8 +492,9 @@ func livrinho() -> void:
 	h.acoes.jogar_gente.vontade = 0.0
 	l.conferir()
 	conferir(mostra.call("jogar_gente") == ["nunca"] and l.linhas.jogar_gente.nunca.text == "nunca mais", "Zerou: nunca mais no lugar da barrinha")
-	var cores := [0.0, 0.5, 1.0].map(l.cor_da_barra)
-	conferir(range(3).all(func(k): return cores[k].is_equal_approx(l.HUD.cor(["Brasa", "OuroForte", "Folha"][k]))), "Vermelha, amarela e verde")
+	var textos := FileAccess.get_file_as_string("res://ui/textos.csv").to_lower()
+	conferir(not textos.is_empty() and Array(textos.split("
+")).all(func(x): return not x.get_slice(",", 1).contains("livrinho") and not x.contains("no livrinho")), "O jogador só lê Aprendizados")
 	conferir(l.linhas.values().all(func(x): return not RegEx.create_from_string("[0-9%]").search(x.nome.text)), "Sem número nenhum")
 	var tecla := InputEventKey.new()
 	tecla.keycode = KEY_ESCAPE

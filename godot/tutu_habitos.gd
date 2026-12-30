@@ -8,23 +8,34 @@ extends RefCounted
 # o save e o livrinho (ui/livrinho_tutu.gd) entram sozinhos.
 #
 # `lado`: pra que lado a ação puxa a índole. `comeca`: a vontade de nascença. `fez`: a mensagem de depois.
-# `ajuda`: é da família ajudar. A família tem uma vaga só no sorteio e na índole, nunca sai duas vezes seguidas, e a lição numa
-# mexe um pouco nas outras. `pesa` (1): quanto conta na índole. `gosto`, `carinho` e `vivido`: no lugar de GOSTINHO, CARINHO e VIVIDO_MAU. `saber`: só existe (sorteio, lição da família, livrinho) depois de aprendida no Livro da Criação.
+# `tipo`: primeiro ele sorteia o tipo (TIPOS), depois a ação dentro dele. Ajudar é uma família: conta uma vez só na índole, nunca
+# sai duas vezes seguidas, e a lição numa mexe um pouco nas outras. `pesa` (1): quanto conta na índole. `gosto`, `carinho` e `vivido`: no lugar de GOSTINHO, CARINHO e VIVIDO_MAU. `saber`: só existe (sorteio, lição da família, livrinho) depois de aprendida no Livro da Criação; numa lista, basta uma.
+# `coco_na_porta` e as de brinquedo têm hora própria (tutu_coco.gd e recanto.gd): não entram no sorteio geral (tutu.decidir).
 const ACOES := {
-	"madeira": {lado = 1.0, comeca = 0.50, ajuda = true, nome = "TUTU_ACAO_MADEIRA", fez = "TUTU_FEZ_MADEIRA"},
-	"pedra": {lado = 1.0, comeca = 0.50, ajuda = true, nome = "TUTU_ACAO_PEDRA", fez = "TUTU_FEZ_PEDRA"},
-	"comida": {lado = 1.0, comeca = 0.50, ajuda = true, nome = "TUTU_ACAO_COMIDA", fez = "TUTU_FEZ_COMIDA"},
-	"obra": {lado = 1.0, comeca = 0.50, ajuda = true, nome = "TUTU_ACAO_OBRA", fez = "TUTU_FEZ_OBRA"},
-	"construir": {lado = 1.0, comeca = 0.50, ajuda = true, saber = "tutu_construtor", nome = "TUTU_ACAO_CONSTRUIR", fez = "TUTU_FEZ_CONSTRUIR"},
-	"brincar": {lado = 1.0, comeca = 0.50, nome = "TUTU_ACAO_BRINCAR", fez = "TUTU_FEZ_BRINCAR"},
-	"jogar_gente": {lado = -1.0, comeca = 0.35, nome = "TUTU_ACAO_JOGAR", fez = "TUTU_FEZ_JOGAR_GENTE"},
-	"enterrar": {lado = 1.0, comeca = 0.50, pesa = 0.5, nome = "TUTU_ACAO_ENTERRAR", fez = "TUTU_FEZ_ENTERRAR"},
-	"comer_coco": {lado = 0.0, comeca = 0.25, nome = "TUTU_ACAO_COMER_COCO", fez = "TUTU_FEZ_COMER_COCO"},
-	"jogar_coco": {lado = -1.0, comeca = 0.25, pesa = 0.5, nome = "TUTU_ACAO_JOGAR_COCO", fez = "TUTU_FEZ_JOGAR_COCO"},
-	"chuva": {lado = 1.0, comeca = 0.50, saber = "tutu_chuva", nome = "TUTU_ACAO_CHUVA", fez = "TUTU_FEZ_CHUVA"},
-	"fogo": {lado = -1.0, comeca = 0.15, saber = "tutu_fogo", nome = "TUTU_ACAO_FOGO", fez = "TUTU_FEZ_FOGO"},
-	"comer_gente": {lado = -1.0, comeca = 0.12, gosto = 0.25, carinho = 0.10, vivido = 0.10, nome = "TUTU_ACAO_COMER_GENTE", fez = "TUTU_FEZ_COMER_GENTE"},
+	"madeira": {tipo = "ajudar", lado = 1.0, comeca = 0.50, nome = "TUTU_ACAO_MADEIRA", fez = "TUTU_FEZ_MADEIRA"},
+	"pedra": {tipo = "ajudar", lado = 1.0, comeca = 0.50, nome = "TUTU_ACAO_PEDRA", fez = "TUTU_FEZ_PEDRA"},
+	"comida": {tipo = "ajudar", lado = 1.0, comeca = 0.50, nome = "TUTU_ACAO_COMIDA", fez = "TUTU_FEZ_COMIDA"},
+	"obra": {tipo = "ajudar", lado = 1.0, comeca = 0.50, nome = "TUTU_ACAO_OBRA", fez = "TUTU_FEZ_OBRA"},
+	"construir": {tipo = "ajudar", lado = 1.0, comeca = 0.50, saber = "tutu_construtor", nome = "TUTU_ACAO_CONSTRUIR", fez = "TUTU_FEZ_CONSTRUIR"},
+	"brincar": {tipo = "brincar", lado = 1.0, comeca = 0.50, nome = "TUTU_ACAO_BRINCAR", fez = "TUTU_FEZ_BRINCAR"},
+	"jogar_gente": {tipo = "aprontar", lado = -1.0, comeca = 0.35, nome = "TUTU_ACAO_JOGAR", fez = "TUTU_FEZ_JOGAR_GENTE"},
+	"enterrar": {tipo = "coco", lado = 1.0, comeca = 0.50, pesa = 0.5, nome = "TUTU_ACAO_ENTERRAR", fez = "TUTU_FEZ_ENTERRAR"},
+	"comer_coco": {tipo = "coco", lado = 0.0, comeca = 0.25, nome = "TUTU_ACAO_COMER_COCO", fez = "TUTU_FEZ_COMER_COCO"},
+	"jogar_coco": {tipo = "coco", lado = -1.0, comeca = 0.25, pesa = 0.5, nome = "TUTU_ACAO_JOGAR_COCO", fez = "TUTU_FEZ_JOGAR_COCO"},
+	"coco_na_porta": {tipo = "coco", lado = -1.0, comeca = 0.35, pesa = 0.5, nome = "TUTU_ACAO_COCO_NA_PORTA", fez = "TUTU_FEZ_COCO_NA_PORTA"},
+	"chuva": {tipo = "milagre", lado = 1.0, comeca = 0.50, saber = "tutu_chuva", nome = "TUTU_ACAO_CHUVA", fez = "TUTU_FEZ_CHUVA"},
+	"fogo": {tipo = "milagre", lado = -1.0, comeca = 0.15, saber = "tutu_fogo", nome = "TUTU_ACAO_FOGO", fez = "TUTU_FEZ_FOGO"},
+	"comer_gente": {tipo = "aprontar", lado = -1.0, comeca = 0.12, gosto = 0.25, carinho = 0.10, vivido = 0.10, nome = "TUTU_ACAO_COMER_GENTE", fez = "TUTU_FEZ_COMER_GENTE"},
+	"brinquedo_carinho": {tipo = "brinquedo", lado = 0.0, comeca = 0.30, saber = SOLTOS, nome = "TUTU_ACAO_BRINQUEDO_CARINHO", fez = "TUTU_FEZ_BRINQUEDO_CARINHO"},
+	"brinquedo_bater": {tipo = "brinquedo", lado = 0.0, comeca = 0.40, saber = SOLTOS, nome = "TUTU_ACAO_BRINQUEDO_BATER", fez = "TUTU_FEZ_BRINQUEDO_BATER"},
+	"brinquedo_jogar": {tipo = "brinquedo", lado = 0.0, comeca = 0.30, saber = SOLTOS, nome = "TUTU_ACAO_BRINQUEDO_JOGAR", fez = "TUTU_FEZ_BRINQUEDO_JOGAR"},
 }
+# Os brinquedos que ele acaricia, bate ou joga longe (brinquedo.gd, `solto`); o arranhador ele só arranha.
+const SOLTOS := ["tutu_novelo", "tutu_peixe"]
+# Quanto o tipo pesa no sorteio: a soma das vontades do que dá pra fazer agora, até este teto. Ação nova entra no tipo dela sem
+# mexer no teto: divide a vez com as do mesmo tipo e não tira a dos outros. O que ele aprendeu a gostar passa por cima do teto.
+# Hoje cada teto é a soma das de nascença. Ajudar não soma: pesa a que ele mais gosta. Brinquedo tem o relógio do Recanto.
+const TIPOS := {"brincar": 0.50, "aprontar": 0.47, "coco": 1.00, "milagre": 0.65, "brinquedo": 1.00}
 # Continuar à toa está sempre no sorteio: senão a ação que sobrasse sairia sempre, por menor que fosse a vontade.
 const A_TOA := 0.30
 const CARINHO := 0.30
@@ -67,11 +78,12 @@ func vontade(a: String) -> float:
 	return acoes[a].vontade
 
 static func ajuda(a: String) -> bool:
-	return ACOES[a].get("ajuda", false)
+	return ACOES[a].tipo == "ajudar"
 
 # `conhecimentos`: os do deus (deus.conhecimentos).
 static func existe(a: String, conhecimentos: Array) -> bool:
-	return not ACOES[a].has("saber") or ACOES[a].saber in conhecimentos
+	var saber = ACOES[a].get("saber", "")
+	return saber.any(func(s): return s in conhecimentos) if saber is Array else saber == "" or saber in conhecimentos
 
 # O que saiu no sorteio passado: só pra não ajudar duas vezes seguidas.
 var passado := ""
@@ -79,20 +91,33 @@ var passado := ""
 func ajudou_agora() -> bool:
 	return ACOES.has(passado) and ajuda(passado)
 
-# Uma das `possiveis` ou "" (continuar à toa). As ajudas disputam com o resto como uma só, com a vontade da que ele mais gosta;
-# saindo ajuda, a vontade de cada uma escolhe qual.
+# Uma das `possiveis` ou "" (continuar à toa): o tipo primeiro, e a vontade de cada uma escolhe qual.
 func sortear(possiveis: Array) -> String:
-	var roda := {}
-	var ajudas := {}
+	var grupos := {}
 	for a in possiveis:
-		if vontade(a) > 0.0:
-			(ajudas if ajuda(a) else roda)[a] = vontade(a)
-	if not ajudas.is_empty() and not ajudou_agora():
-		roda["ajuda"] = ajudas.values().max()
+		if vontade(a) > 0.0 and not (ajuda(a) and ajudou_agora()):
+			grupos.get_or_add(ACOES[a].tipo, {})[a] = vontade(a)
+	var roda := {}
+	for tipo in grupos:
+		roda[tipo] = peso_do_tipo(tipo, grupos[tipo])
 	passado = por_peso(roda, A_TOA)
-	if passado == "ajuda":
-		passado = por_peso(ajudas)
+	if passado != "":
+		passado = por_peso(grupos[passado])
 	return passado
+
+# `vontades`: ação -> vontade das que dão pra fazer agora.
+static func peso_do_tipo(tipo: String, vontades: Dictionary) -> float:
+	if tipo == "ajudar":
+		return vontades.values().max()
+	var soma := 0.0
+	var gosto := 0.0
+	for a in vontades:
+		soma += vontades[a]
+		gosto += maxf(0.0, vontades[a] - ACOES[a].comeca)
+	return no_teto(soma, gosto, TIPOS[tipo])
+
+static func no_teto(soma: float, gosto: float, teto: float) -> float:
+	return minf(soma, teto + gosto)
 
 # "" quando cai no `nada`.
 static func por_peso(pesos: Dictionary, nada := 0.0) -> String:

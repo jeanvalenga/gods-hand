@@ -52,6 +52,7 @@ func engolir(m) -> void:
 	vila.velhice.tirar(m)
 	cheio = ENTRE
 	t.coco.encher()
+	t.soneca.encher()
 	t.animacao.reagir("comer")
 	corpo.reparent(t.animacao.cabeca)
 	var some := corpo.create_tween().set_parallel()

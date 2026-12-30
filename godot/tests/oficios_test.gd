@@ -652,6 +652,8 @@ func testar_socorro() -> void:
 	var v = await ilha(16)
 	# Sem frutas: aqui só conta o trigo do socorro.
 	v.mata.frutas.clear()
+	# Nem a comida que o Tutu resolva levar.
+	v.deus.tutu.acoes.comida.vontade = 0.0
 	var c := campo(v, Campos.DOURADO)
 	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 0
 	parados(v)

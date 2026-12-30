@@ -5,7 +5,8 @@ extends RefCounted
 # `onde`: lugar no recanto (x, z). `fica`: de onde o Tutu brinca, a partir do brinquedo, sempre de frente pra ele.
 # `faz`: nome da brincadeira, que é também a pose em animacao_tutu.gd e o que vai no save. `dura`: em segundos.
 # `raio` e `meia`: só em quem é sólido; quanto fecha na grade e a meia caixa da física e da mão.
-# `solto`: com este ele faz o que der vontade (JEITOS): um carinho, uns tapas ou jogar longe (Jean, 29 dez).
+# `solto`: com este ele faz o que der vontade (JEITOS): um carinho, uns tapas ou jogar longe (Jean, 29 dez). Brinquedo solto novo
+# entra também em tutu_habitos.SOLTOS.
 const Modelo = preload("res://brinquedos_modelo.gd")
 const TODOS := {
 	"arranhador": {onde = Vector2(2.15, -1.05), fica = Vector2(-1.119, 1.072), faz = "arranhar", dura = Vector2(9, 13), raio = 0.49, meia = Vector3(0.42, 1.12, 0.42)},
@@ -13,7 +14,8 @@ const TODOS := {
 	"peixe": {onde = Vector2(2.2, 1.95), fica = Vector2(-1.62, 0.0), faz = "peixe", dura = Vector2(11, 15), solto = true},
 }
 
-const JEITOS := {"carinho": 3, "bater": 4, "jogar": 3}
+# Jeito -> o hábito dele (tutu_habitos.gd), que o carinho e o tapa ensinam. Vale pra todos os soltos.
+const JEITOS := {"carinho": "brinquedo_carinho", "bater": "brinquedo_bater", "jogar": "brinquedo_jogar"}
 # Antes de jogar ele dá uns tapas, este tanto de segundos.
 const ANTES_DE_JOGAR := Vector2(2.0, 3.5)
 

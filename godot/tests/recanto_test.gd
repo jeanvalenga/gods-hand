@@ -288,6 +288,9 @@ func testar_sono() -> void:
 # Quanto ele usa o recanto em 20 min à toa de dia: vezes de cada coisa e parte do tempo.
 func a_toa(v) -> Dictionary:
 	v.recanto.proxima = 5.0
+	# Dia novo: volta a hora das sonecas (tutu_soneca.gd).
+	v.ciclo.dias += 1
+	v.tutu.coco.dia = v.ciclo.dias
 	var conta := {tempo = 0.0}
 	var antes := ""
 	for i in roundi(1200.0 / PASSO):
@@ -331,9 +334,12 @@ func testar_ganhar() -> void:
 	var caixas: int = v.solidos_dos_lotes()[rec.lote].partes.size()
 	conferir(not rec.ganhar("foguete") and rec.ganhar("novelo") and not rec.ganhar("novelo") and rec.tem.size() == 1, "Ganha uma vez só, e só o que existe")
 	var ok := true
+	var contas := []
 	for i in 3:
 		var conta := a_toa(v)
+		contas.append(conta)
 		ok = ok and conta.has("novelo") and not conta.has("arranhar") and not conta.has("peixe")
+	print("  ", contas)
 	conferir(ok, "Só com o novelo, nunca vai no arranhador nem no peixe")
 	rec.largar()
 	v.tutu.por_em(rec.no_mundo(Vector2(0, 14)), 0.0)
@@ -374,8 +380,10 @@ func testar_brincar() -> void:
 		conferir(v.recanto.fazendo == "" and t.animacao.peso == 0.0 and (no.transform.origin.is_equal_approx(repouso.origin)), "%s: acaba sozinho e o brinquedo volta pro lugar" % caso[0])
 		conferir(de_pe(t), "%s: e ele fica de pé" % caso[0])
 	conferir(levar_ate(v, "cochilar") and t.animacao.pose == "cochilar", "Cochila de dia")
-	so_tutu(v, 60.0)
-	conferir(v.recanto.fazendo == "", "E acorda sozinho em menos de 1 min")
+	so_tutu(v, 160.0)
+	conferir(v.recanto.fazendo == "", "E acorda sozinho em até dois minutos e meio")
+	t.vida.largar()
+	so_tutu(v, 1.0)
 	conferir(de_pe(t), "Do cochilo também levanta inteiro")
 	# De verdade, à toa: a vontade vem de tempo em tempo e não emenda.
 	v.recanto.proxima = 5.0
@@ -403,6 +411,9 @@ func testar_interromper() -> void:
 		var ok := true
 		for motivo in ["carinho", "tapa", "chamar", "fogo", "galho", "vitima"]:
 			for fase in ["indo", "entrando", "nele"]:
+				# Com o brinquedo solto na pata, o carinho é uma lição e ele continua (tutu_ajudar_test, `ensina_brinquedo`).
+				if motivo == "carinho" and fase == "nele" and o_que in ["novelo", "peixe"]:
+					continue
 				if not levar_ate(v, o_que, fase):
 					ok = false
 					print("  não chegou: ", o_que, " ", fase)
@@ -437,7 +448,7 @@ func testar_interromper() -> void:
 				if t.carga:
 					v.voos.erase(t.carga)
 					t.carga = null
-		conferir(ok, "%s: carinho, tapa, chamado, fogo, galho e vítima tiram ele na hora, em qualquer fase" % o_que)
+		conferir(ok, "%s: carinho, tapa, chamado, fogo, galho e vítima tiram ele na hora" % o_que)
 	# Cartão aberto com ele dormindo: continua deitado, e o clique acha a caixa baixa.
 	levar_ate(v, "dormir")
 	so_tutu(v, 2.0)

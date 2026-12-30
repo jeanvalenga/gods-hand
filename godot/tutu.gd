@@ -25,6 +25,7 @@ var coletor: RefCounted
 var brincadeira: RefCounted
 var coco: RefCounted
 var fome: RefCounted
+var soneca: RefCounted
 var milagre: RefCounted
 # Quanto ele fica à toa entre um ato e outro.
 const ENTRE_ATOS := Vector2(50, 90)
@@ -84,6 +85,7 @@ func _init(cena: Node3D) -> void:
 	brincadeira = preload("res://tutu_brincadeira.gd").new(vila)
 	coco = preload("res://tutu_coco.gd").new(vila)
 	fome = preload("res://tutu_fome.gd").new(vila)
+	soneca = preload("res://tutu_soneca.gd").new(vila)
 	milagre = preload("res://tutu_milagres.gd").new(vila)
 	# U2: a barra do alinhamento é do deus (alto ao centro). O cartão do Tutu fica embaixo à direita,
 	# acima dos milagres, e cresce para cima quando mostra o que o Tutu está fazendo.
@@ -323,7 +325,7 @@ func ato_de_agora() -> String:
 	return "" if not em_ato() and maxf(recente, acabou_ha_pouco) <= 0.0 else vila.deus.tutu.ultimo
 
 func em_ato() -> bool:
-	return carga != null or vida.brincando() or ajuda.erguendo() or ajuda.ceifando() or coco.em_ato() or milagre.em_ato()
+	return carga != null or vida.brincando() or ajuda.erguendo() or ajuda.ceifando() or coco.em_ato() or milagre.em_ato() or vila.recanto.brincando() or brincadeira.ativa()
 
 # O mesmo, só se ainda dá pra ensinar: uma lição por ato, e nenhuma enquanto ele só ajuda.
 func ato_aberto() -> String:
@@ -374,10 +376,14 @@ func terminou(qual: String) -> void:
 	if vila.deus.tutu.mandado:
 		# Solto no meio de um serviço por ordem: terminou, e não há o que ensinar.
 		return
+	abrir_janela()
+	vida.comecar("pensar")
+
+# Dali em diante ainda dá pra ensinar por um tempo.
+func abrir_janela() -> void:
 	if not vila.deus.tutu.ensinado:
 		recente = JANELA
 	acabou_ha_pouco = JANELA
-	vida.comecar("pensar")
 
 # Tira ele do que estiver fazendo à toa ou no recanto, e segura a volta pro feno.
 func acordar(segundos: float) -> void:
@@ -389,7 +395,7 @@ func acordar(segundos: float) -> void:
 
 func reagir(carinho: bool) -> void:
 	# Carinho não acaba com a brincadeira, com o que ele faz com o cocô nem com o milagre.
-	if not (carinho and (vida.brincando() or brincadeira.ativa() or coco.ativo() or milagre.ativo())):
+	if not (carinho and (vida.brincando() or vila.recanto.brincando() or brincadeira.ativa() or coco.ativo() or milagre.ativo())):
 		acordar(vila.recanto.AFAGO if carinho else vila.recanto.SUSTO)
 	animacao.reagir("carinho" if carinho else "tapa")
 
@@ -658,7 +664,10 @@ func comecar_ato(qual: String, alvo: Node3D) -> void:
 # Livre pra atender um chamado: nem num ato, nem numa cena, nem dormindo, nem de birra.
 func a_toa() -> bool:
 	return carga == null and not vila.deus.tutu.birra and not brincadeira.ativa() and not coco.ativo() and not milagre.ativo() and seguir <= 0.0 and not saindo and not ajuda.ocupado() and not is_instance_valid(arvore) and not is_instance_valid(vitima) \
-		and not vida.em_cena() and not vila.recanto.dormindo()
+		and not vida.em_cena() and not dormindo()
+
+func dormindo() -> bool:
+	return vila.recanto.dormindo() or vida.dormindo()
 
 # Em quê ou em quem ele faria isso agora. Nulo: não dá.
 func alvo_de(a: String) -> Node3D:
@@ -678,6 +687,9 @@ func alvo_de(a: String) -> Node3D:
 			return milagre.procurar(a)
 		"brincar":
 			return vida.companheiro()
+		"coco_na_porta", "brinquedo_carinho", "brinquedo_bater", "brinquedo_jogar":
+			# Têm hora própria.
+			return null
 	return ajuda.procurar(a)
 
 # Dá pra ele pegar ou acertar esta pessoa agora.
@@ -715,6 +727,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 	humor.passar(dt)
 	fome.passar(dt)
 	coco.passar(dt)
+	soneca.passar(dt)
 	milagre.passar(dt)
 	var r = vila.rotinas
 	var p: Vector2 = r.plano(corpo.position)
@@ -875,7 +888,7 @@ func pode_olhar() -> bool:
 
 func alvo_do_olhar() -> Vector3:
 	var mao: Vector3 = vila.mao.ponto
-	if vila.recanto.dormindo():
+	if dormindo():
 		return Vector3.INF
 	if olhadinha > 0:
 		return mao
@@ -919,7 +932,7 @@ func atualizar_painel() -> void:
 		acao = tr("TUTU_COLHENDO")
 	elif coletor.armando > 0.0 and carga:
 		acao = tr("TUTU_JOGANDO")
-	elif brincadeira.ativa():
+	elif brincadeira.ativa() or vila.recanto.brincando():
 		acao = tr("TUTU_COM_BRINQUEDO")
 	elif carga:
 		acao = tr(CARREGANDO[vila.lenha.pilhas[carga].tipo] if ajuda.na_pata() else "TUTU_LEVANDO" if carga in vila.rotinas.reservas else "TUTU_SEGURANDO")
@@ -933,6 +946,8 @@ func atualizar_painel() -> void:
 		acao = tr(coco.no_cartao())
 	elif milagre.em_ato():
 		acao = tr(milagre.no_cartao())
+	elif soneca.dormindo():
+		acao = tr("TUTU_SONECA")
 	elif recente > 0 and vila.deus.tutu.ultimo != "":
 		acao = tr(vila.deus.tutu.ACOES[vila.deus.tutu.ultimo].fez)
 	acao = humor.no_cartao(acao)
