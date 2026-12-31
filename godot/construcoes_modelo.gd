@@ -65,6 +65,8 @@ static func mistura(qual: int) -> Image:
 
 # Modelo que chegou no pull e ainda não foi importado: a partida importa e reabre (partida.gd), senão a construção ficaria sem desenho.
 static func falta() -> bool:
+	if preload("res://copas.gd").falta() or load("res://modelos/plantas.glb") == null:
+		return true
 	if florestal and (FLORESTAIS.any(func(nome): return load(PASTA_FLORESTAL % nome) == null) or PALETAS.any(func(foto): return load(foto) == null)):
 		return true
 	return (MELHORADOS + ["casa_de_oficios", "pedreira", "creche"]).any(func(nome): return load(PASTA % nome) == null) or load(CINZEL) == null

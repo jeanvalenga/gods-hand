@@ -404,6 +404,7 @@ func tirar_dos_fixos(lote: Rect2) -> void:
 	for i in v.fixos.size():
 		if i != v.indice_tutu and v.fixos[i].position.is_equal_approx(lote.position) and v.fixos[i].size.is_equal_approx(lote.size):
 			v.fixos.remove_at(i)
+			v.relevo.mudou_em_volta(lote)
 			if v.indice_tutu > i:
 				v.indice_tutu -= 1
 			return
@@ -624,6 +625,7 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 	colocar_pilhas(centro, lote, volta)
 	# Item 13: a base de pedra do desnível afunda junto; o chão aplainado fica.
 	afundar([predio, a.obra.base_no] if is_instance_valid(a.obra.get("base_no")) else [predio])
+	baixar_aterro(a.obra)
 
 func demolir_obra(o: Dictionary, volta: Dictionary) -> void:
 	var r = v.rotinas
@@ -638,6 +640,17 @@ func demolir_obra(o: Dictionary, volta: Dictionary) -> void:
 	o.placa.queue_free()
 	colocar_pilhas(o.alvo, o.lote, volta)
 	afundar([o.modelo, o.canteiro, o.base_no] if is_instance_valid(o.get("base_no")) else [o.modelo, o.canteiro])
+	baixar_aterro(o)
+
+# A terra que cobria o vão embaixo do prédio some no chão com ele, e o terreno fica como estava.
+func baixar_aterro(o: Dictionary) -> void:
+	var aterro = o.get("aterro")
+	if not is_instance_valid(aterro):
+		return
+	v.relevo.desaterrar(aterro)
+	var some := v.create_tween()
+	some.tween_property(aterro, "position:y", -1.0, DURACAO).set_delay(atraso_afundar)
+	some.tween_callback(aterro.queue_free)
 
 # Quem vinha buscar material desiste; quem vinha entregar segue para outro armazém com vaga.
 func esvaziar_armazem(n: Node3D) -> void:

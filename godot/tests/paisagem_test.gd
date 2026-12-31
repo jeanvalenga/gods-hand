@@ -31,6 +31,7 @@ func testar() -> void:
 	var v = await ilha()
 	await testar_chao(v)
 	testar_copas()
+	testar_plantas(v)
 	testar_predio(v)
 	testar_chuva_no_pelado(v)
 	await testar_estrada_salva(v)
@@ -78,15 +79,36 @@ func testar_chao(v) -> void:
 
 func testar_copas() -> void:
 	var ok := true
-	for especie in preload("res://copas.gd").ESPECIES:
+	var Copas := preload("res://copas.gd")
+	for especie in Copas.ESPECIES:
 		var cena: Node = load("res://modelos/%s.glb" % especie).instantiate()
-		var malha: Mesh = cena.find_children("*", "MeshInstance3D", true, false)[0].mesh
-		var cores: PackedColorArray = malha.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-		# Alfa 0 é tronco, 1 é folha.
-		ok = ok and malha.surface_get_material(0) is ShaderMaterial \
+		var partes := cena.find_children("*", "MeshInstance3D", true, false)
+		var malha: ArrayMesh = partes[0].mesh
+		var dados := malha.surface_get_arrays(0)
+		var cores: PackedColorArray = dados[Mesh.ARRAY_COLOR]
+		# Uma peça só (o lote do cenário depende disso). Alfa 0 é tronco, 1 é folha.
+		ok = ok and partes.size() == 1 and malha.get_surface_count() == 1 and malha.surface_get_material(0) is ShaderMaterial \
 			and Array(cores).any(func(cor): return cor.a < 0.5) and Array(cores).any(func(cor): return cor.a > 0.5) and absf(malha.get_aabb().position.y) < 0.4
+		# A versão de longe: menos de um terço dos triângulos, com pontos dela, dentro da mesma caixa.
+		var niveis: Array = RenderingServer.mesh_get_surface(malha.get_rid(), 0).get("lods", [])
+		ok = ok and niveis.size() == 1 and malha.has_meta("longe") and Copas.tufos[especie].size() >= 6
+		if ok:
+			var longe: Mesh = malha.get_meta("longe")
+			ok = longe.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() * 3 < dados[Mesh.ARRAY_INDEX].size() and malha.get_aabb().grow(0.05).encloses(longe.get_aabb())
 		cena.free()
-	conferir(ok, "As quatro árvores têm o tronco do modelo e a copa nova")
+	conferir(ok and not Copas.falta(), "As quatro árvores são uma peça só, com tronco, copa e a versão de longe")
+
+# As plantas do GPTÉCO: textura, a mesma máscara da grama e nada mais pesado que as flores e moitas de antes (3.300 e 1.050 por setor).
+func testar_plantas(v) -> void:
+	var P = v.paisagem
+	var ok := true
+	for k in 3:
+		for caso in [["flor%d" % k, 3600, P.material_flor], ["moita%d" % k, 1050, P.material_moita]]:
+			var mm: MultiMesh = P.canteiros[caso[0]]
+			ok = ok and mm.instance_count * mm.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3 <= caso[1] and mm.mesh.surface_get_material(0) == caso[2]
+	for m in [P.material_flor, P.material_moita]:
+		ok = ok and m.get_shader_parameter("textura") is ImageTexture and m.get_shader_parameter("mascara") == P.textura_mascara
+	conferir(ok, "Flores e moitas com a textura, a máscara da grama e o peso de antes")
 
 func testar_predio(v) -> void:
 	var c = v.construcao

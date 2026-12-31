@@ -80,13 +80,14 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 ### Área de influência
 
 - [Regras](planejamento.md#área-de-influência-da-mão-29-dez). **A conta** é de `influencia.gd`, uma por cidade: `cidade.area()` dá a área em dia, com `tem(p)`, `perto(p)` e `distancia(lista, p)`, a mesma pra regra e pro desenho. Sai de `prontos` e `praca`, então não vai no save: **quem mexer em `cidade.prontos` ou na praça chama `cidade.influencia.mudou()`**.
-- **A mão** é de `alcance.gd` (`v.alcance`). Ação nova do jogador no mundo pergunta `tem(p)` ou `tem_o(n)`; se for recusada, `sinal()` (som e recado de 1,8 s). O que a mão cheia faz usa `prender(chao)` ou `da_mao(chao)`, nunca `terreno()` cru; só o gesto do arremesso (`amostrar`) usa o mouse de verdade, senão não dava pra jogar pra fora.
+- **A mão** é de `alcance.gd` (`v.alcance`). Ação nova da mão no mundo pergunta `alcanca(p)` ou `tem_o(n)`, que já dão a folga de 5 m (`FOLGA`); construir e puxar estrada contam da linha, com `tem(p)`; se for recusada, `sinal()` (som e recado de 1,8 s). O que a mão cheia faz usa `prender(chao)` ou `da_mao(chao)`, nunca `terreno()` cru; só o gesto do arremesso (`amostrar`) usa o mouse de verdade, senão não dava pra jogar pra fora.
 - **Quem anda sozinho não pergunta nada** (aldeões, Tutu, milagres do Tutu), nem câmera, martelo e painéis.
-- **Campo** (Jean, 30 dez): basta um pedaço do lote girado dentro (`influencia.toca`, com `tem_lote` pro molde e `tem_campo` pro campo de pé); `tem_o` já responde assim pra campo. Com trigo na mão, ela anda também por cima dele. Continua sem empurrar a borda.
+- **Construção:** um quarto do lote girado dentro da linha (`tem_predio`, `NA_AREA`; a conta é `influencia.quanto`, 10 por 10 pontos, e só roda com o centro fora).
+- **Campo** (Jean, 30 dez): basta um pedaço do lote girado dentro (`influencia.toca`, com `tem_lote` pro molde); o de pé se colhe e copia se a mão alcança um pedaço (`tem_campo`); `tem_o` já responde assim pra campo. Com trigo na mão, ela anda também por cima dele. Continua sem empurrar a borda.
 - **Prédio novo** entra com 14 m (praça 32, santuário e totem 20, templo 24); outro raio em `RAIOS`, de graça ou barato demais em `NAO_CONTAM`.
 - **O desenho** (`influencia.gdshaderinc`, incluído em `chao` e `grama`) lê a distância até a borda de imagens de 128 × 128, refeitas só no pedaço em volta do que entrou ou saiu, no máximo 0,9 ms por quadro (`adiantar`). **A borda nunca apaga** depois que a cidade nasce: longe da mão é só o fio (`area_fio`, `DE_DIA` e `DE_NOITE` pelo `ceu.escuro`), e o chão a mais de 9 m dela sai do shader sem fazer conta. `por()` só manda pro material o que mudou.
 - **Prédio na mão, em lugar que vale:** a área que ele traria aparece com a mesma luz, mais transparente (`medir_ganho`). O círculo do molde vai direto pro shader (`area_novo`); as construções soltas que ele religaria (`influencia.ganho`) usam a imagem `area_sem`, a mesma da prévia do martelo, refeita só quando muda a lista delas. É só desenho: a regra continua valendo só pra prédio pronto.
-- **Suíte que constrói ou pega longe da praça** liga `alcance.gd.livre`; o jogo nunca liga. Suíte `alcance_test` (aceita nomes de casos); ARE-01 a ARE-18 na [bateria](testes/bateria-jogando.md).
+- **Suíte que constrói ou pega longe da praça** liga `alcance.gd.livre`; o jogo nunca liga. Suíte `alcance_test` (aceita nomes de casos); ARE-01 a ARE-20 na [bateria](testes/bateria-jogando.md).
 
 ### Cursor
 
@@ -116,12 +117,16 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Desenho do chão e da grama
 
-- **Chão e grama:** `godot/paisagem.gd` desenha a ilha em blocos a partir de `chao.gd` (a malha original fica escondida, só guarda os dados) e a grama por três imagens. Construção nova chama `paisagem.proibir_piso` ou `proibir_lote`. O desenho usa a mesma diagonal da colisão: manter. `copas.gd` refaz as copas ao abrir. Suíte `paisagem_test`; PAI-01 a PAI-08 na bateria.
+- **Chão e grama:** `godot/paisagem.gd` desenha a ilha em blocos a partir de `chao.gd` (a malha original fica escondida, só guarda os dados) e a grama por três imagens. Construção nova chama `paisagem.proibir_piso` ou `proibir_lote`. O desenho usa a mesma diagonal da colisão: manter. `copas.gd` monta as árvores ao abrir ([a mata florestal](#desenho-da-mata)). Suíte `paisagem_test`; PAI-01 a PAI-08 na bateria.
+
+- **Flores e moitas** são as do `plantas.glb` do GPTÉCO (`paisagem.FLORES` e `MOITAS`, uma por setor), plantadas pela mesma conta da grama: `grama.gdshader` e `planta.gdshader` dividem o `grama_corpo.gdshaderinc`. A cor da flor da chuva vai no z do dado da cópia. Arte nova entra por `ferramentas/construcoes/chao.py`, que também traz a terra das ruas (`terra.res`, com as falhas da beira no alfa).
 
 ### Aplainar e construir em desnível
 
 - `godot/chao.gd` aplaina o chão em desnível leve, corta e põe base de pedra no médio, recusa íngreme; colisão do chão em blocos; save `chao` e `base`. Faixas e medidas no [backlog](backlog.md#rodada-e-de-22-dez-13-21-3-17-28). OBR-18 na [bateria](testes/bateria-jogando.md).
-- **Chão ao aplainar:** nenhum vértice que toque rua, praça, lote ou campo muda (`chao.vertices_presos`); o prédio novo sobe e ganha base (`chao.assentar`).
+- **Chão ao aplainar:** nenhum vértice que toque rua, praça, lote ou campo muda (`chao.vertices_presos`), então é o chão preso que manda: no leve, o prédio fica no ponto mais alto dele dentro do lote e o resto do terreno é nivelado com isso (`chao.assentar`, `altura_da_rua`).
+- **Vão que sobra** (Jean, 30 dez): no leve vira terra com grama (`aterro.gd`, um nó por prédio em `obra.aterro`); **base de pedra só no médio**. O aterro é desenho, com o material do chão, e não muda a grade: acaba antes de rua, praça, campo e lote vizinho, e se refaz sozinho quando algo muda perto (`chao.mudou_em_volta`; quem mexer em `vias` ou `fixos` por fora chama). Não vai no save: sai da altura do prédio e do chão.
+- **Pé e caminho da porta usam `relevo.pisar_em`**, que soma o aterro; estrada, lote novo, pilha e física seguem em `vila.solo_em`.
 
 ### Grade: lotes, pátios e bolsões
 
@@ -177,7 +182,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 - [Regras](planejamento.md#praça-nova-e-começo-do-zero-26-dez) e [estudo](ideias/25-praca-nova.md#rodada-5-pronta-27-dez).
 - **O começo da ilha** é `godot/nascer.gd` (`v.semente.cena`), só no clique do jogador (`semente.plantar(onde, true)`); as suítes e `plantar_em` plantam direto, sem cena. A vila já está fundada **e gravada** quando a cena começa: **nada ali pode mudar um valor da ilha**. A árvore se mexe pelas peças (`pecas`), as pilhas são cópias, folhas e raízes por `arvore_desejos.brotar`, calçamento por `nasce` no `praca.gdshader` (`CUSTOM0` = meio da pedra e atraso). Enquanto `v.nascendo`, `_physics_process` só chama `cena.passo` com o tempo real; sistema novo que ande sozinho olha `esperando` **e** `nascendo`. Tudo sai de `t` (`mostrar`), e `concluir` serve em qualquer momento.
-- **Mosaico:** conta no `praca.gdshader` (`faixa`), com `mal` e `bem` vindos de `desejos.escurecer`.
+- **Mosaico:** as oito folhas do GPTÉCO em volta da praça são uma só, desenrolada em `faixa_da_praca.res` (`ferramentas/construcoes/chao.py`) e repetida pelo ângulo no `praca.gdshader`; `mal` e `bem` vêm de `desejos.escurecer`.
 - **Ladrilho:** `ladrilho.gd` (faixa e beira), sempre pela coordenada do mundo, então a malha não precisa de UV; textura assada por `ferramentas/ladrilho` com as medidas e cores do `praca_modelo.gd`: **mudou a pedra da praça, assa de novo**. A beira de pedras inteiras é a malha `BeiraDePedra`, irmã da `Beira` de terra. PRA-25 a 31 e EST-32 a 34 na [bateria](testes/bateria-jogando.md).
 
 ## Estradas
@@ -330,6 +335,13 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 - **Pedra e árvore** têm a mesma física em `arvore_fisica.gd` (o que vale para uma vale para a outra; só da pedra: `bater_em_pessoas` e o telhado). Suítes `opcoes_test` e `pedra_test`.
 - A pedra acerta o aldeão por colisão no voo (`arvore_fisica.bater_em_pessoas`, de lado ou de cima) e a força é o peso vezes a velocidade em direção a ele (`avora.impacto_de_pedra`: abaixo de 1 nada, de 1 a 4 cambaleia, 4 ou mais cai). Cambaleio em `rotinas.cambalear` (0,7 s parado no lugar, balança pro lado do tranco e segue). A pedra quica pro lado. Só a queda mexe no alinhamento e na missão. ALD-11 e ALD-20 na [bateria](testes/bateria-jogando.md).
 - Árvore solta é obstáculo por 20 s (`rotinas.CAIDA_VIRA_SERVICO`) antes de virar serviço.
+
+### Desenho da mata
+
+- As quatro árvores e a pedra são do GPTÉCO e não se redesenham aqui. Arte nova entra por `ferramentas/construcoes/mata.py PASTA_DA_ARTE`, que só acerta a cor do vértice e grava por cima de `godot/modelos/` (**o nome do arquivo é o tipo da árvore em todo o jogo e no save**).
+- **A árvore é uma malha só:** a importação (`materiais.gd`) guarda o nó `Longe` na malha de perto e tira ele da cena; `copas.gd` junta as duas ao abrir. `cenario_lotes.gd` só agrupa objeto de uma malha.
+- `folhagem.gdshader`: alfa do vértice 1 é folha e balança, 0 é tronco. Quem é folha sai da altura na textura (`copas.CASCA`). Suíte `paisagem_test`; MAT-17 a 20 na [bateria](testes/bateria-jogando.md).
+- **GLB trocado no mesmo nome abre o velho até importar**, sem erro nenhum. `copas.falta()` percebe e a partida importa sozinha.
 
 ### Mata que rebrota e frutas
 

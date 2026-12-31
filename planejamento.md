@@ -18,9 +18,10 @@ Ideia do Jean, fechada com o GPTÉCO e aprovada no mesmo dia. A mão só age per
 Os primeiros números, 55, 18, 24 e 28, ficaram grandes demais quando o Jean jogou (30 dez).
 
 - **União de círculos ligados à praça**, direto ou uns pelos outros, sem mudar com o nível do prédio. Não contam estrada, campo, poço, mural nem obra inacabada. Pedaço que se solta da praça perde a área, os prédios dele seguem funcionando, e religando ela volta sozinha.
-- **Fora dela a mão não** pega, copia, constrói (vale o centro do lote; a estrada também só dentro; o campo é a exceção, só não planta se estiver 100% fora, e com um pedaço dentro se copia e se colhe inteiro) nem lança milagre. A chuva cai no máximo na borda e molha um pouco além; a bola de fogo que passa da borda se apaga sem efeito. Objeto e pessoa podem ser arremessados pra fora.
+- **A mão vai 5 m além da linha** (Jean, 30 dez) pra pegar, soltar, copiar e colher, e os milagres também; a linha dourada fica onde está. Mais longe não pega nem lança. A chuva cai no máximo ali e molha um pouco além; a bola de fogo que passa dali se apaga sem efeito. Objeto e pessoa podem ser arremessados pra fora.
+- **Construir conta a partir da linha:** até uns 3/4 do lote podem ficar pra fora (Jean, 30 dez; antes valia o centro). O campo só precisa de um pedacinho dentro, e a estrada fica toda dentro.
 - **Prédio na mão, em lugar que vale,** mostra o território que ele traria, com a mesma luz da borda mais transparente, sem texto nem botão.
-- **Segurando algo**, a mão para na borda. Se a área encolher, ela volta com a carga.
+- **Segurando algo**, a mão para nesses 5 m. Se a área encolher, ela volta com a carga.
 - **Livres em qualquer lugar:** câmera, martelo, cartões, painéis, carinho e tapa no Tutu. Aldeões e Tutu trabalham fora, e os milagres dele também.
 - **Borda no chão**, dourada no bem, suave no neutro e avermelhada no mal. Fica sempre à vista como um fio leve, mais fraco de noite (30 dez), e acende inteira perto da mão ou com construção, carga ou milagre. Cresce em 2 s quando uma obra termina. Com o martelo em cima de um prédio, o que se perderia fica em vermelho suave.
 - **Negado:** resgatar aldeão de fora (ninguém morre lá hoje). **Mais pra frente:** disputa de espaço com outras vilas; a conta já é por cidade.
@@ -67,7 +68,10 @@ Decidido pelo Jean em 30 dez, depois de ver a vila de teste dentro do jogo ("Gos
 - [ ] Casa de Ofícios e creche.
 - [ ] Pedreira, Pedreira nível 2 e Recanto do Tutu.
 - [ ] Santuário e totem.
-- [ ] Praça, caminhos, vegetação, roupas e o Tutu novo.
+- [x] Quatro árvores e a pedra (30 dez).
+- [ ] Consertos do GPTÉCO na mata: fundo do tronco e tronco do `Longe`.
+- [x] Plantas do chão, praça e ruas (30 dez): pedra em relevo com as cores da arte, e a faixa de folhas.
+- [ ] Roupas e o Tutu novo.
 - [x] Construções acompanharem o alinhamento, no passo da Árvore dos Desejos e sem aviso nenhum (30 dez). Modelo novo entra sozinho.
 - [ ] Com o FPS medido na placa do Jean, tirar os quatro modelos antigos e o `--visual-antigo`.
 
@@ -592,7 +596,7 @@ Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe
 
 - Redonda, de 18 m, com calçamento irregular emendado na grama. Nenhuma rua no começo: a estrada sai de qualquer direção. Com a mão vazia, puxa-se de uma faixa na beira (3 m pra dentro, 1,5 m pra fora), que acende debaixo da mão. O botão Estrada aceita a praça inteira.
 - A base de pedra da árvore sai. O resto do modelo fica igual.
-- O mosaico acompanha o alinhamento: metade ouro, metade turquesa em zero; no bem o ouro toma a faixa e acende; no mal ela vira pedra negra com um fio de brasa.
+- O mosaico acompanha o alinhamento: desde 30 dez são oito folhas do GPTÉCO em volta, azuis em zero; no bem viram ouro e acendem; no mal, pedra negra com a nervura em brasa.
 - **Assinatura visual do começo de cada ilha:** a semente faz a árvore crescer do chão, as raízes aparecem e o calçamento surge em volta. Dura 6 s e um clique pula. O dia só anda depois, e a partida já fica gravada no clique que planta.
 - **A estrada de ladrilho usa a pedra da praça**, com uma fileira de pedras inteiras na beira. A de terra não muda.
 

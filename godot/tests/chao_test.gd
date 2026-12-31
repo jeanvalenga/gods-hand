@@ -173,6 +173,7 @@ func testar() -> void:
 		else:
 			conferir(false, "Demolir: obra com base encontrada")
 	await testar_vizinhos_na_ladeira()
+	await testar_aterro()
 	print("TUDO OK" if sucesso else "FALHOU")
 	quit(0 if sucesso else 1)
 
@@ -244,8 +245,9 @@ func testar_vizinhos_na_ladeira() -> void:
 		cobertos += rua_coberta(v, rua)
 	conferir(ruas.size() >= 6 and casas.size() >= 25 and cobertos == 0, "Casas dos dois lados na ladeira não enterram a rua (%d ruas, %d casas, %d pedaços cobertos)" % [ruas.size(), casas.size(), cobertos])
 	conferir(not casas.any(func(o): return laje_coberta(v, o)), "Nenhuma laje de obra coberta pelo chão")
-	# Prédio no ar: o vão embaixo tem base de pedra.
-	conferir(casas.all(func(o): return o.has("base") or v.relevo.extremos(Vector2(o.modelo.position.x, o.modelo.position.z), o.modelo.rotation.y, c.fichas.Casa.raio_mundo()).x > o.modelo.position.y - 0.11), "Vão embaixo da casa ganha base de pedra")
+	# Prédio no ar: o vão embaixo tem terra com grama ou, na ladeira de verdade, base de pedra.
+	conferir(casas.all(func(o): return o.has("base") or o.has("aterro") or v.relevo.extremos(Vector2(o.modelo.position.x, o.modelo.position.z), o.modelo.rotation.y, c.fichas.Casa.raio_mundo()).x > o.modelo.position.y - 0.021), "Vão embaixo da casa ganha terra ou base de pedra")
+	conferir(casas.any(func(o): return o.has("base")) and casas.any(func(o): return o.has("aterro")), "Nas ladeiras há dos dois")
 	# Save em que a rua já tinha sido engolida: ao carregar ela é refeita por cima do chão.
 	for i in v.relevo.vertices.size():
 		var p: Vector3 = v.relevo.vertices[i]
@@ -262,3 +264,126 @@ func testar_vizinhos_na_ladeira() -> void:
 		enterrados += rua_coberta(w, rua)
 	conferir(voltaram.size() == ruas.size() and enterrados == 0, "Save com a rua engolida: volta por cima do chão (%d ruas, %d pedaços cobertos)" % [voltaram.size(), enterrados])
 	w.queue_free()
+
+# Jean, 30 dez: casa quase sem desnível ao lado da rua ganhava uma laje de pedra. Ela fica na altura do chão da rua, e o vão
+# que sobra vira terra com grama, que não passa por cima da rua nem do vizinho.
+func maior_diferenca(a: PackedVector3Array, b: PackedVector3Array) -> float:
+	var maior := 0.0 if a.size() == b.size() else INF
+	for i in mini(a.size(), b.size()):
+		maior = maxf(maior, a[i].distance_to(b[i]))
+	return maior
+
+# Pontos em que a terra de `a` sobe por cima de uma rua ou de um lote que não é o dela.
+func invadidos(v, a) -> int:
+	var c = v.construcao
+	var quantos := 0
+	for x in range(ceili(a.caixa.position.x / 0.15), floori(a.caixa.end.x / 0.15)):
+		for z in range(ceili(a.caixa.position.y / 0.15), floori(a.caixa.end.y / 0.15)):
+			var q := Vector2(x, z) * 0.15
+			if a.altura_em(q) < v.relevo.altura_em(q.x, q.y) + 0.005:
+				continue
+			if c.vias.any(func(r): return q.distance_to(Geometry2D.get_closest_point_to_segment(q, r.a, r.b)) < r.raio):
+				quantos += 1
+			for f in v.fixos:
+				if f != v.fixos[v.indice_tutu] and f.get_center().distance_to(a.centro) > 0.05 and c.no_lote(f, q):
+					quantos += 1
+	return quantos
+
+func testar_aterro() -> void:
+	seed(9)
+	var v = await ilha()
+	Pronta.estoque(v).madeira = 9999
+	Pronta.estoque(v).pedra = 9999
+	var c = v.construcao
+	var leves := []
+	var girados := 0
+	var ruas := 0
+	# Rua em cruz: há prédio com rua de um lado só, de dois (na esquina) e girado a dedo.
+	for tentativa in 400:
+		if ruas >= 5:
+			break
+		var a := Vector2(randf_range(-60, 70), randf_range(-50, 80))
+		var rumo := Vector2.from_angle(randf() * TAU)
+		var tracos := [[a, a + rumo * 24], [a + rumo * 12, a + rumo * 12 + rumo.orthogonal() * 16]]
+		if not por_rua(v, tracos[0]):
+			continue
+		por_rua(v, tracos[1])
+		ruas += 1
+		for lugar in [[6.0, 3.6, "Casa"], [9.4, 3.6, "Casa"], [9.4, -3.6, "Casa"], [16.5, 4.9, "Armazém"], [18.0, -5.0, "Armazém"]]:
+			var q: Vector2 = a + rumo * lugar[0] + rumo.orthogonal() * lugar[1]
+			var s = v.solo_em(Vector3(q.x, 0, q.y))
+			if s == null:
+				continue
+			c.selecionar(lugar[2])
+			if ruas % 2 == 0:
+				c.girar(1.0, 0.6)
+			c.atualizar(s)
+			if c.local_livre and not c.corte_pendente.medio:
+				girados += int(ruas % 2 == 0)
+				c.confirmar()
+				leves.append(c.obras.back())
+			c.cancelar()
+	var com_terra := leves.filter(func(o): return o.has("aterro"))
+	print("  ", leves.size(), " prédios, ", com_terra.size(), " com terra, ", girados, " girados")
+	conferir(leves.size() >= 12 and com_terra.size() >= 6 and girados >= 3 and not leves.any(func(o): return o.has("base")), "Perto da rua, desnível leve não ganha pedra")
+	var alto := true
+	for o in leves:
+		var e: Vector2 = v.relevo.extremos(Vector2(o.modelo.position.x, o.modelo.position.z), o.modelo.rotation.y, c.fichas[o.tipo].raio_mundo())
+		alto = alto and e.y < o.modelo.position.y + 0.03 and (o.has("aterro") or e.x > o.modelo.position.y - 0.021)
+	conferir(alto, "Nada fura o piso, e todo vão tem terra")
+	# O sinal do quadro sai antes do _process que redesenha.
+	await process_frame
+	await process_frame
+	conferir(com_terra.all(func(o): return invadidos(v, o.aterro) == 0), "A terra não sobe na rua nem no vizinho")
+	var desenho := true
+	for o in com_terra:
+		for p: Vector3 in o.aterro.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			desenho = desenho and absf(p.y - o.aterro.altura_em(Vector2(p.x, p.z))) < 0.05
+	conferir(desenho, "O desenho segue a altura")
+	# Pés: na beira do lote, na altura do piso; longe, no chão da ilha.
+	var o: Dictionary = com_terra[0]
+	var centro := Vector2(o.modelo.position.x, o.modelo.position.z)
+	var longe := Vector3(centro.x + 40, 0, centro.y)
+	conferir(absf(v.relevo.pisar_em(Vector3(centro.x, 0, centro.y)).y - o.modelo.position.y) < 0.03 and v.relevo.pisar_em(longe) == v.solo_em(longe), "Quem anda pisa na terra")
+	# Save: a terra sai da altura do prédio e do chão, então volta igual sem gravar nada.
+	var salvo := Arquivo.capturar(v)
+	var w = await ilha()
+	Pronta.restaurar(w, salvo)
+	await process_frame
+	await process_frame
+	var iguais := 0
+	for k in c.historico.size():
+		var um: Dictionary = c.historico[k]
+		var outro: Dictionary = w.construcao.historico[k]
+		if um.has("aterro"):
+			iguais += int(outro.has("aterro") and maior_diferenca(um.aterro.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX], outro.aterro.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]) < 0.002)
+	conferir(iguais >= com_terra.size() and iguais == c.historico.filter(func(x): return x.has("aterro")).size(), "Save: a mesma terra (%d)" % iguais)
+	w.queue_free()
+	# Um vizinho, rua ou lote novo ao lado: a terra recua.
+	var aterro = o.aterro
+	var fora := Vector2(0, 1).rotated(-o.modelo.rotation.y) * -1.0
+	var via := {a = centro + fora * (aterro.meio + 1.0) + fora.orthogonal() * 4, b = centro + fora * (aterro.meio + 1.0) - fora.orthogonal() * 4, raio = 0.63, pronta = false, nivel = 0, primeira = false, ultima = false}
+	c.registrar_via(via)
+	conferir(aterro.velho and invadidos(v, aterro) == 0, "Rua nova do lado: a terra recua")
+	c.vias.erase(via)
+	c.indexar_via(via, true)
+	await process_frame
+	# Demolir leva a terra junto.
+	c.demolicao.demolir(c.demolicao.alvo_em(o.modelo.position + Vector3.UP * 0.5))
+	conferir(v.relevo.aterros.values().all(func(l): return aterro not in l) and v.relevo.pisar_em(Vector3(centro.x, 0, centro.y)) == v.solo_em(Vector3(centro.x, 0, centro.y)), "Demolir: a terra some junto")
+	v.queue_free()
+
+func por_rua(v, t: Array) -> bool:
+	var c = v.construcao
+	if v.solo_em(Vector3(t[0].x, 0, t[0].y)) == null or v.solo_em(Vector3(t[1].x, 0, t[1].y)) == null:
+		return false
+	c.selecionar("Estrada")
+	c.inicio = t[0]
+	c.fim = t[1]
+	c.trilha = PackedVector2Array(t)
+	var ok: bool = c.desenhar_faixa() and not c.superficies.has(-1)
+	if ok:
+		c.instalar()
+		Pronta.terminar_rua(v, c.obras.back())
+	c.cancelar()
+	return ok

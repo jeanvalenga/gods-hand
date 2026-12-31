@@ -4,13 +4,23 @@ extends Node3D
 # O chão é desenhado em blocos: o que está atrás da câmera ou debaixo do mar não custa nada, nem na tela
 # nem na sombra. A grama é um canteiro só, repetido em volta da câmera; altura, cor e lugares proibidos vêm
 # de três imagens, então aplainar o chão ou construir só repinta um pedaço da imagem.
+const Copas = preload("res://copas.gd")
+const PLANTAS := "res://modelos/plantas.glb"
 const BLOCO := 20
 const SETOR := 16.0
 # Até onde a grama aparece e até onde ela é a de lâminas cheias (opcoes.GRAFICOS).
 var alcance := 80.0
 var perto := 28.0
 const LADO_MASCARA := 1024
-const FLORES := ["f4f0e2", "f2c84b", "e58fb0", "a98fe0", "e06a4a"]
+# As plantas do GPTÉCO (plantas.glb, por ferramentas/construcoes/chao.py): uma por setor, na conta das que caem no mesmo peso das de antes.
+const FLORES := ["Margarida", "Lavanda", "Margarida"]
+const MOITAS := ["Samambaia", "Moita", "Cogumelo"]
+const FLORES_POR_SETOR := 44
+const MOITAS_POR_SETOR := 12
+# Maiores que na arte: na distância normal de jogo a margarida sumia.
+const PORTE := 1.4
+# Com dado por cópia e cor por vértice, a cópia sem cor sai preta no Compatibility.
+const BRANCO := Color.WHITE
 var vila
 var relevo
 var alturas: Image
@@ -76,18 +86,18 @@ func montar() -> void:
 	mapa.mascara = textura_mascara
 	mapa.some_em = alcance
 	material_grama = material("res://grama.gdshader", mapa)
-	mapa.colorido = 1.0
+	mapa.textura = Copas.textura((plantas().Margarida.surface_get_material(0) as BaseMaterial3D).albedo_texture, true)
 	mapa.some_em = alcance * 0.75
-	material_flor = material("res://grama.gdshader", mapa)
-	mapa.colorido = 0.0
+	material_flor = material("res://planta.gdshader", mapa)
+	material_flor.set_shader_parameter("cores", PackedVector3Array(load("res://milagres.gd").CORES_FLOR.map(func(c): return Vector3(Color(c).r, Color(c).g, Color(c).b))))
 	mapa.moita = 1.0
 	mapa.some_em = alcance
-	material_moita = material("res://grama.gdshader", mapa)
+	material_moita = material("res://planta.gdshader", mapa)
 	for k in 3:
 		canteiros["perto%d" % k] = canteiro(tufo(7, 0.03, 2), 640, k, material_grama)
 		canteiros["longe%d" % k] = canteiro(tufo(4, 0.055, 1), 640, k, material_grama)
-		canteiros["flor%d" % k] = canteiro(flores(k), 60, 10 + k, material_flor)
-		canteiros["moita%d" % k] = canteiro(samambaia(), 10, 20 + k, material_moita)
+		canteiros["flor%d" % k] = canteiro(planta(FLORES[k]), FLORES_POR_SETOR, 10 + k, material_flor)
+		canteiros["moita%d" % k] = canteiro(planta(MOITAS[k]), MOITAS_POR_SETOR, 20 + k, material_moita)
 
 func aplicar_graficos(g: Dictionary) -> void:
 	alcance = g.grama
@@ -319,39 +329,26 @@ static func tufo(folhas: int, largo: float, partes: int) -> ArrayMesh:
 	st.index()
 	return st.commit()
 
-# Um pé de flores: hastes finas e, em cima, pétalas em volta de um miolo. Com tipo -1 as pétalas são
-# brancas e a cor vem de cada instância.
-static func flores(tipo: int) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	var sorte := RandomNumberGenerator.new()
-	sorte.seed = 40 + tipo
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_normal(Vector3.UP)
-	for k in 5:
-		var giro := TAU * k / 5 + sorte.randf()
-		var pe := Vector3(cos(giro), 0, sin(giro)) * sorte.randf_range(0.05, 0.22)
-		var alto := sorte.randf_range(0.30, 0.52)
-		st.set_color(Color.WHITE)
-		lamina(st, pe, giro, alto / 0.82, 0.018, 0.0, 1)
-		lamina(st, pe, giro + 1.2, alto * 0.6, 0.045, 0.16, 1)
-		var topo := pe + Vector3.UP * alto
-		var cor := Color.WHITE if tipo < 0 else Color(FLORES[(tipo * 2 + (1 if k > 2 else 0)) % FLORES.size()])
-		var tomba := Basis(Vector3(cos(giro * 3), 0, sin(giro * 3)), 0.45)
-		var r := sorte.randf_range(0.085, 0.12)
-		for p in 5:
-			var a := TAU * p / 5
-			for q in [Vector3.ZERO, Vector3(cos(a - 0.52), 0.12, sin(a - 0.52)) * r, Vector3(cos(a + 0.52), 0.12, sin(a + 0.52)) * r]:
-				st.set_color(cor.darkened(0.12) if q == Vector3.ZERO else cor)
-				st.set_uv(Vector2(1, 1))
-				st.add_vertex(topo + tomba * q)
-		st.set_color(Color("f0b52e") if tipo != 1 else Color("6a4420"))
-		for p in 4:
-			var a := TAU * p / 4
-			for q in [Vector3(0, 0.045, 0), Vector3(cos(a), 0.3, sin(a)) * r * 0.36, Vector3(cos(a + PI / 2), 0.3, sin(a + PI / 2)) * r * 0.36]:
-				st.set_uv(Vector2(1, 1))
-				st.add_vertex(topo + tomba * q)
-	st.index()
-	return st.commit()
+static var _plantas := {}
+
+# Nome -> malha do plantas.glb. Vazio se o arquivo do pull ainda não foi importado (construcoes_modelo.falta).
+static func plantas() -> Dictionary:
+	if _plantas.is_empty() and ResourceLoader.exists(PLANTAS):
+		var cena: Node = (load(PLANTAS) as PackedScene).instantiate()
+		for parte: MeshInstance3D in cena.find_children("*", "MeshInstance3D", true, false):
+			_plantas[String(parte.name)] = parte.mesh
+		cena.free()
+	return _plantas
+
+# Cópia solta, porque o canteiro troca o material dela.
+static func planta(nome: String) -> ArrayMesh:
+	var dados: Array = (plantas()[nome] as Mesh).surface_get_arrays(0)
+	dados[Mesh.ARRAY_TANGENT] = null
+	for i in dados[Mesh.ARRAY_VERTEX].size():
+		dados[Mesh.ARRAY_VERTEX][i] *= PORTE
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados)
+	return m
 
 # Tufos e flores que a chuva planta (milagres.gd): mesma malha e mesmo material da ilha.
 func canteiro_da_chuva(tipo: String) -> MultiMesh:
@@ -362,27 +359,11 @@ func canteiro_da_chuva(tipo: String) -> MultiMesh:
 	mm.mesh = canteiros["perto0"].mesh
 	if tipo == "flor":
 		if flor_da_chuva == null:
-			flor_da_chuva = flores(-1)
+			flor_da_chuva = planta("Margarida")
 			flor_da_chuva.surface_set_material(0, material_flor)
 		mm.mesh = flor_da_chuva
 	mm.custom_aabb = AABB(Vector3(-1, 0, -1), Vector3(26, 40, 26))
 	return mm
-
-# Moita de folhas largas em arco.
-static func samambaia() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	var sorte := RandomNumberGenerator.new()
-	sorte.seed = 3
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_color(Color.WHITE)
-	st.set_normal(Vector3.UP)
-	for anel in 2:
-		var folhas := 9 - anel * 3
-		for k in folhas:
-			var giro := TAU * k / folhas + anel * 0.4 + sorte.randf() * 0.25
-			lamina(st, Vector3.ZERO, giro, sorte.randf_range(0.55, 0.75) + anel * 0.25, 0.10, sorte.randf_range(0.65, 0.85) - anel * 0.35, 4)
-	st.index()
-	return st.commit()
 
 static func canteiro(malha: ArrayMesh, total: int, semente: int, mat: ShaderMaterial) -> MultiMesh:
 	var sorte := RandomNumberGenerator.new()
@@ -398,13 +379,14 @@ static func canteiro(malha: ArrayMesh, total: int, semente: int, mat: ShaderMate
 	for i in total:
 		var p := (Vector2(i % colunas, i / colunas) + Vector2(sorte.randf(), sorte.randf())) / colunas * SETOR
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, sorte.randf() * TAU).scaled(Vector3.ONE * sorte.randf_range(0.8, 1.25)), Vector3(p.x, 0, p.y)))
-		mm.set_instance_color(i, Color.WHITE)
+		mm.set_instance_color(i, BRANCO)
 		mm.set_instance_custom_data(i, Color(sorte.randf(), sorte.randf(), 0, 0))
 	# A altura vem no shader: a caixa cobre o setor inteiro.
 	mm.custom_aabb = AABB(Vector3(-1, -3, -1), Vector3(SETOR + 2, 40, SETOR + 2))
 	return mm
 
 func _process(_dt: float) -> void:
+	relevo.atualizar_aterros()
 	if mascara_mudou:
 		mascara_mudou = false
 		textura_mascara.update(com_molde)

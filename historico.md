@@ -2,6 +2,39 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Casa nivelada pela rua, sem laje de pedra (30 dez)
+
+O Jean viu uma casa quase sem desnível ganhar uma laje de pedra, e aprovou nivelar pela rua, terra com grama no que sobrar e pedra só em ladeira.
+
+- **Causa:** o chão colado na rua não muda (regra de 22 dez, pra grama não engolir a rua) e a malha tem 1,64 m, então metade do lote de uma casa ficava presa; qualquer sobra acima de 10 cm virava base de pedra. Em ruas sorteadas pela ilha, 73 de 123 casas em desnível leve ganhavam pedra, e 31 de 43 armazéns.
+- **Agora:** nenhuma no leve. O prédio fica no ponto mais alto do chão preso do lote, e a terra desce macia até o chão em volta (`aterro.gd`). O vão continua existindo (metade das casas até 12 cm, 90% até 36 cm), porque a rua desce ao longo do lote; em armazém numa rua bem inclinada ele passa de 1 m e vira um barranco de grama.
+- O caminho da porta e os pés dos aldeões sobem com a terra. Estrada, lote novo e física seguem no chão da ilha.
+
+## Folga em volta da área de influência (30 dez)
+
+O Jean mirou uma pedra colada na linha por fora e não dava pra pegar; também quis construir com um pouco mais da metade pra fora.
+
+- **Mão e milagres:** 5 m além da linha, pra pegar, soltar, copiar, colher e lançar. O brilho e o recado seguem a mesma conta, e a mão cheia para nesses 5 m. A linha não mudou de lugar.
+- **Construção:** basta um quarto do lote dentro (antes, o centro). Conferido com casa, armazém e templo em 24 rumos, girados. Estrada e campo ficaram como estavam.
+- **Custo:** 0,13 ms por quadro no processador da nuvem, só com o molde em cima da linha.
+
+## Chão florestal: plantas, ruas e praça (30 dez)
+
+Arte do GPTÉCO, ramo `arte/ilha-florestal` `5c877f1`, sem redesenho.
+
+- **Plantas:** margarida, lavanda, samambaia, moita e cogumelo no lugar das flores e moitas feitas em código. 44 flores e 12 moitas por setor de 16 m (eram 60 e 10), pro mesmo peso; 40% maiores que na arte, porque a margarida sumia na distância normal. A da chuva é a margarida, na cor que o save já guardava.
+- **Praça e ladrilho:** ficou a pedra em relevo. A textura chapada foi posta no jogo pra comparar e de perto parecia papel; da arte vieram as cores. As oito folhas de mosaico entraram no lugar das seis faixas ouro e turquesa e seguem o alinhamento: azul no meio, ouro que acende no bem, pedra negra com nervura em brasa no mal.
+- **Terra:** a textura dele, um pouco mais escura.
+- **Peso**, mesma cena da nuvem, antes da mata → agora: vila 981 → 965 mil triângulos; praça de perto 1.029 → 1.027 mil; desenhos iguais. Falta a placa de vídeo.
+
+## Mata florestal: quatro árvores e a pedra (30 dez)
+
+Modelos do GPTÉCO, ramo `arte/ilha-florestal` `ed938fe`, sem redesenho; o Jean pediu que ele modele tudo e o Claude só ponha no jogo. Mesmas caixas de medida das de antes, então pegar, arremessar, cair, cortar e rebrotar seguem iguais.
+
+- **Peso**, mesma cena da nuvem em 1080p, antes → depois: vista de abertura 647 → 638 mil triângulos; vila 1.013 → 1.007 mil; do alto 683 → 679 mil; longe 497 → 479 mil. Desenhos iguais. Cada folhosa tem 888 triângulos (eram 676), o pinheiro 894 (eram 528), a pedra 444 (eram 504) e a versão de longe uns 194. Falta a placa de vídeo.
+- **Integração:** cor do vértice linear passada pra sRGB e os claros segurados, como nas construções (a pedra estourava em branco no sol); a versão de longe entra uns 100 m da câmera, porque a 55 m a troca do tronco aparecia.
+- **Com o GPTÉCO:** o tronco é aberto embaixo e aparece com a árvore deitada (o jogo escurece o oco); no `Longe` o tronco sai mais escuro e inclinado que o de perto. A estrela no alto de cada bola da copa só aparece de cima e a menos de uns 20 m.
+
 ## Visual florestal: as três casas e o templo (30 dez)
 
 O Jean viu a vila de teste dentro do jogo (21 casas, templo e praça, lado a lado com a de antes) e escolheu: "Gostei vamos trocar". Modelos do GPTÉCO, ramo `arte/florestal-teste` `13e4d38`, sem redesenho. O resto segue antigo até o modelo de cada um chegar ([lista](planejamento.md#visual-florestal)).

@@ -93,7 +93,8 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | OBR-22 | Pôr casa, armazém, celeiro e santuário, girados, em cima de vários aldeões (um levando material, um sentado) e do Tutu → molde verde; ao confirmar, todos saem andando pro lado mais perto, a obra só chama construtor com o lugar vazio, e ninguém fica dentro do prédio nem material embaixo dele. Se o Tutu não conseguir sair, ele é posto do lado depois de uns 12 s | Auto OK 23/12 (lote_ocupado_test) | Ideia do Jean de 23/12. Ver se a saída fica natural na tela, em 1× e 3× |
 | OBR-23 | Pôr uma casa, pegar uma árvore e dar um clique rápido em cima da fundação, com a câmera bem inclinada e de cima → vira madeira da obra, nunca cai ou é plantada ao lado; igual com pedra num armazém e com pilha | Auto OK 26/12 (suprimentos_test) | Relato do Jean de 26/12 |
 | OBR-24 | Lenhador tira a última madeira de uma árvore → ela cai e some; pedra que acabou afunda e some | Auto OK 26/12 (suprimentos_test) | Conferir como fica na tela |
-| OBR-18 | Casa e armazém em encosta leve → molde verde, ao confirmar o chão sob o lote fica plano (sem degrau, borda suave, sem morrinho de grama atravessando a laje), grama da borda acompanha o chão novo; encosta média → dica "base de pedra", o alto é cortado e o prédio fica sobre uma base de pedra aparente do lado de baixo; encosta íngreme ou buraco → vermelho com "Terreno muito inclinado"; salvar e carregar → chão e base iguais; demolir → base afunda junto, chão fica plano; aldeões andam e entram normal | Não conferido | Item 13 (Rodada E, 22/12) |
+| OBR-18 | Casa e armazém em encosta leve → molde verde, ao confirmar o chão sob o lote fica plano (sem degrau, borda suave, sem morrinho de grama atravessando a laje), sem pedra embaixo, grama da borda acompanha o chão novo; encosta média → dica "base de pedra", o alto é cortado e o prédio fica sobre uma base de pedra aparente do lado de baixo; encosta íngreme ou buraco → vermelho com "Terreno muito inclinado"; salvar e carregar → chão e base iguais; demolir → base afunda junto, chão fica plano; aldeões andam e entram normal | Não conferido | Item 13 (Rodada E, 22/12) |
+| OBR-39 | Casa e armazém ao lado de rua que sobe um pouco, na esquina de duas ruas e girados → sem laje de pedra: terra com grama do piso até o chão, sem fresta com a câmera baixa; a rua e a casa vizinha não são cobertas; o caminho da porta emenda na rua e o aldeão entra sem afundar; rua nova do lado → a terra recua; demolir → a terra some; salvar e abrir → igual | Auto OK 30/12 (chao_test) | Relato do Jean de 30/12, com print |
 | OBR-16 | (25) Obra de casa sem madeira por 1 min → ninguém anda sem rumo; soltar árvore → só um vai buscar | OK 21/12 | |
 | OBR-25 | Casa com parte da madeira entregue → ela sobe até onde a madeira dá, a pilha do canteiro some junto e a placa mostra quanto falta; chegou mais, continua | Auto OK 28/12 (construtores_test) | Relato do Jean de 28/12. Ver a casa parada pela metade |
 | OBR-26 | Duas obras com material faltando → construtor sem serviço vai pra outra que dá pra erguer ou busca ele mesmo; ninguém fica parado na frente da casa, só uns segundos se a carga já está chegando | Auto OK 28/12 (construtores_test) | |
@@ -260,13 +261,13 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 |---|---|---|---|
 | ARE-01 | Partida nova, plantar → a borda dourada sai da praça e se abre em 2 s, depois fica só um fio leve | Auto OK 29/12 (alcance_test) e imagem | Ver em movimento |
 | ARE-02 | Passar a mão vazia perto da borda → acende forte só o pedaço em volta dela, e volta pro fio leve ao sair | Auto OK 29/12 (alcance_test) e imagem | |
-| ARE-03 | Clicar numa árvore, pedra, pilha ou pessoa fora da área → não pega: som curto e "A mão não alcança aqui"; arrastar dali puxa o mapa | Auto OK 29/12 (alcance_test) | |
-| ARE-04 | Com uma árvore na mão, levar o mouse pra longe → a mão para na borda e corre por ela sem tremer nem pular | Auto OK 29/12 (alcance_test) | Sentir na mão |
+| ARE-03 | Clicar numa árvore, pedra, pilha ou pessoa a mais de 5 m da linha → não pega: som curto e "A mão não alcança aqui"; arrastar dali puxa o mapa | Auto OK 29/12 (alcance_test) | |
+| ARE-04 | Com uma árvore na mão, levar o mouse pra longe → a mão para 5 m depois da linha e corre por ali sem tremer nem pular | Auto OK 29/12 (alcance_test) | Sentir na mão |
 | ARE-05 | Arremessar pedra, árvore e pessoa pra fora → voa e cai lá | Auto OK 29/12 (alcance_test) | Pessoa no teste |
-| ARE-06 | Casa com o centro fora → molde vermelho com o motivo; com o centro dentro vale, mesmo passando da borda | Auto OK 29/12 (alcance_test) | |
+| ARE-06 | Casa quase toda pra fora da linha → molde vermelho com o motivo; com um quarto do lote dentro vale (ARE-20) | Auto OK 29/12 (alcance_test) | |
 | ARE-07 | Puxar estrada pra longe → ela para na borda e diz por quê; de uma rua lá de fora não sai outra | Auto OK 29/12 (alcance_test) | |
-| ARE-08 | Chuva mirando longe → a mira para na borda, cai ali e apaga fogo um pouco além | Auto OK 29/12 (alcance_test) | |
-| ARE-09 | Bola de fogo jogada pra fora → some numa fumacinha ao passar da borda, sem queimar; a fé foi gasta | Auto OK 29/12 (alcance_test) | |
+| ARE-08 | Chuva mirando longe → a mira para 5 m depois da linha, cai ali e apaga fogo um pouco além | Auto OK 29/12 (alcance_test) | |
+| ARE-09 | Bola de fogo jogada pra fora → some numa fumacinha ao passar dos 5 m de folga, sem queimar; a fé foi gasta | Auto OK 29/12 (alcance_test) | |
 | ARE-10 | Casas em fila pra fora → a área vai junto; martelo na do meio mostra em vermelho o que se perde; demolir solta as de fora, e refazer a do meio devolve tudo | Auto OK 29/12 (alcance_test) e imagem | |
 | ARE-11 | Segurar uma casa que ficou fora → não copia; clique curto não faz nada, e o cinzel e o martelo alcançam | Auto OK 30/12 (alcance_test, cinzel_test) | |
 | ARE-12 | Obra na beira da vila → borda cresce em 2 s. Demolir antes de terminar a textura → sem expansão fantasma. No meio da vila, a borda fica parada | Auto OK (alcance_test) | Não conferido em tela |
@@ -276,6 +277,8 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARE-16 | Mão longe da borda, de dia e de noite, de perto e de longe → dá pra ver onde ela está sem procurar, e não incomoda | Imagens da nuvem 30/12 | Sentir a força na tela |
 | ARE-17 | Partida nova → a área é só um anel em volta da praça (32 m), com árvore e pedra dentro pra levar as 3 cargas, e cresce com cada casa | Auto OK 30/12 (alcance_test, 8 partidas simuladas) | Sentir o tamanho |
 | ARE-18 | Campo com só um pedaço dentro da área → molde verde, planta, copia e se colhe inteiro, também do lado de fora; todo fora → vermelho e nada disso | Auto OK 30/12 (alcance_test) | Sentir jogando |
+| ARE-19 | Pedra, árvore ou pessoa até 5 m pra fora da linha → acende e se pega; dá pra soltar lá e pegar de novo; mais longe, só o recado | Auto OK 30/12 (alcance_test) | Sentir na mão |
+| ARE-20 | Casa, armazém e templo com pouco mais da metade pra fora da linha, em qualquer giro → verde; quase todo fora → vermelho | Auto OK 30/12 (alcance_test) | Sentir jogando |
 
 ## Tutu
 
@@ -422,7 +425,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | PRA-26 | Clicar no meio da cena → pula pro fim, sem pegar nada nem puxar o mapa | Auto OK 27/12 (semente_test) | |
 | PRA-27 | Durante a cena: girar, zoom, Esc, trocar de janela → a câmera obedece, o menu pausa e ela continua de onde parou | Auto OK 27/12 (semente_test) | |
 | PRA-28 | Fechar o jogo no meio da cena e continuar → a vila já de pé, sem repetir | Auto OK 27/12 (semente_test) | |
-| PRA-29 | Alinhamento em zero, bom e mau → faixas ouro e turquesa, ouro aceso, pedra negra com brasa | Visual na nuvem 27/12 | |
+| PRA-29 | Alinhamento em zero, bom e mau → as oito folhas de mosaico azuis, em ouro aceso, em pedra negra com a nervura em brasa; sem risco na emenda da volta | Não conferido | Imagens da nuvem OK 30/12 |
 | PRA-30 | Praça de noite, nos três lados → braseiros iluminam as pedras e o mosaico não estoura | Visual na nuvem 27/12 | |
 | PRA-31 | Afastar o zoom todo e girar → praça e estrada não piscam | Medido na nuvem 27/12 | Ver na tela |
 | PRA-32 | Partida nova, assim que a praça termina de nascer, passar a mão vazia perto da beira → as pedras dali acendem em dourado; arrastar pra fora solta uma estrada de terra | Auto OK 27/12 (semente_test, caso `puxar`), visual na nuvem | Ver se a luz chama atenção sem incomodar |
@@ -480,6 +483,10 @@ Cada um foi reproduzido antes de corrigir.
 | MAT-14 | Abrir um save de antes, com frutas nas árvores e cesto no chão ou nas costas → as frutas somem das copas e a comida dos cestos vai pro celeiro | Auto OK 30/12 (mata_test) | |
 | MAT-15 | Soltar trigo em cima de um cesto de frutas do lado de um prédio e guardar → vira uma pilha de trigo e paga a primeira colheita | Auto OK 27/12 (mata_test) | |
 | MAT-16 | Deixar uma árvore só de um tipo, cercada → a mata continua rebrotando com as outras; nada nasce a menos de 8 m da praça | Auto OK 27/12 (mata_test) | |
+| MAT-17 | Partida nova → árvores e pedras no visual florestal, combinando com as casas e a árvore da praça; sem folha piscando ao mexer a câmera | Não conferido | Imagens da nuvem OK 30/12 |
+| MAT-18 | Afastar e aproximar a câmera devagar com mata na tela → a troca pra versão de longe (uns 100 m) não se nota | Não conferido | Imagens da nuvem OK 30/12 |
+| MAT-19 | Pegar, arremessar e queimar cada tipo de árvore e a pedra; Tutu levando uma → mão no tronco, tomba e queima como antes; o oco embaixo do tronco fica escuro | Não conferido | Auto OK 30/12 (mata_test, pedra_test, mao_no_mouse_test) |
+| MAT-20 | FPS com a mata inteira na tela, antes e depois do pull → não cai | Não conferido | Na nuvem: 1 a 4% menos triângulos, desenhos iguais; falta a placa de vídeo |
 
 ## Lenha e replantio (28/12)
 
@@ -666,6 +673,8 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 | PAI-11 | Construir santuário, totem e celeiro → modelos novos (cúpula verde, fera com chifres, celeiro com telhas e vigas); de noite a chama do santuário e as brasas do totem brilham; em obra o fogo não aparece; os sacos continuam nas baias | Auto OK 23/12 (menu_construcoes_test, fotos na nuvem) | Conferir na tela do Jean |
 | PAI-12 | Jogar, salvar num espaço, Menu principal, esperar os aldeões andarem na praça e Carregar o espaço → abre a partida, sem fechar o jogo; Continuar e Novo jogo pelo mesmo caminho | Auto OK 23/12 (salvar_test) | |
 | PAI-13 | Modelo da ilha ainda não importado (ilha, templo, poço) → prepara os arquivos sozinho uma vez e reabre; se não der, avisa | Auto OK 23/12 (salvar_test; com janela na nuvem) | |
+| PAI-14 | Andar pela ilha → margaridas, lavandas, samambaias, moitas e cogumelos em grupos, balançando; somem embaixo de prédio, rua, campo e do molde | Não conferido | Auto OK 30/12 (paisagem_test); imagens da nuvem OK |
+| PAI-15 | Fazer chover → nascem margaridas de cores variadas; salvar e abrir → as mesmas | Não conferido | Auto OK 30/12 (avora_test); imagem da nuvem OK |
 | VID-01 | Opções, Vídeo, Qualidade gráfica: Baixa, Média e Alta mudam na hora (sombra, serrilhado, alcance da grama), nenhum aldeão some e a escolha fica depois de fechar | Auto OK 23/12 (opcoes_test) | Comparar o FPS nas três no PC da Radeon |
 | VID-02 | Primeiro molde, primeira obra, primeira noite, primeira chuva e primeira bola de fogo sem engasgo; a tela de carregamento fecha escura e abre no menu | Auto OK 23/12 (contagem de programas da placa na nuvem: 37 viraram 0) | Conferir na tela do Jean |
 | VID-03 | Molde na mão parado e mexendo: segue o mouse igual a antes; duas casas não entram no mesmo lugar com dois cliques rápidos | Auto OK 23/12 (opcoes_test) | |

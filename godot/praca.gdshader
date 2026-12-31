@@ -10,8 +10,10 @@ uniform bool solta = false;
 // 0 de dia, 1 de noite: a luz dos seis braseiros no chão. Nenhuma luz de verdade.
 uniform float noite = 0.0;
 uniform float raio_dos_braseiros = 4.42;
-// O mosaico (ideia 25, rodada 5) segue o alinhamento que a árvore mostra (desejos.lado): os dois em zero é metade ouro,
-// metade turquesa; no bem o ouro toma a faixa e acende; no mal ela vira pedra negra com um fio de brasa.
+// As oito folhas de mosaico em volta (GPTÉCO, 30 dez) seguem o alinhamento que a árvore mostra (desejos.lado): em zero, azuis
+// com a nervura clara; no bem viram ouro e a nervura acende; no mal, pedra negra com a nervura em brasa.
+uniform sampler2D folhas : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float raio = 8.5;
 uniform float bem = 0.0;
 uniform float mal = 0.0;
 // O começo da ilha (nascer.gd): até que distância do meio o calçamento já surgiu.
@@ -23,27 +25,6 @@ varying vec2 lugar;
 varying float acabou_de_subir;
 
 const float SETOR = 1.0471975;
-
-float acaso(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-// Seis faixas curvas que saem de baixo das raízes, uma longa e uma curta, entre os braseiros. Devolve a distância até o
-// meio dela (com sinal), a meia largura ali e o quanto já andou (0 a 1).
-vec3 faixa(vec2 p, float r) {
-	float a = atan(p.y, p.x);
-	float qual = floor(a / SETOR + 0.5);
-	a -= qual * SETOR;
-	bool longa = mod(qual, 2.0) < 0.5;
-	float fim = (longa ? 7.7 : 6.5) + (longa ? 0.5 : 0.7) * max(bem, mal);
-	float u = (r - 2.1) / (fim - 2.1);
-	float onda = u * 4.6 - 0.9;
-	float desvio = 0.85 * sin(onda);
-	float torce = 0.85 * cos(onda) * 4.6 / (fim - 2.1);
-	float d = (a * r - desvio) / sqrt(1.0 + torce * torce);
-	float meia = (0.42 + 0.08 * max(bem, mal)) * pow(clamp(1.0 - u * u, 0.0, 1.0), 0.75) * smoothstep(-0.05, 0.10, u);
-	return vec3(d, meia, u);
-}
 
 void vertex() {
 	lugar = VERTEX.xz;
@@ -76,40 +57,29 @@ void fragment() {
 	ROUGHNESS = 0.88;
 	SPECULAR = 0.18;
 	float r = length(lugar);
-	// O tamanho do pixel no chão. A conta da faixa pula de uma pra outra na divisa dos seis setores, e o fwidth dela ali
-	// riscava o piso (GPTÉCO, 27 dez): a suavização nunca passa daqui.
+	// O tamanho do pixel no chão.
 	float pixel = length(dFdx(lugar)) + length(dFdy(lugar));
 	vec3 brilho = vec3(0.0);
-	if (!solta && r > 2.0 && r < 8.4) {
-		vec3 f = faixa(lugar, r);
-		float fino = min(fwidth(f.x), pixel * 1.5) * 0.75 + 0.002;
-		// Mais fina que o pixel ela some junto com a largura: a suavização sozinha seguia desenhando um fio depois da ponta.
-		float dentro = (1.0 - smoothstep(-fino, fino, abs(f.x) - f.y)) * clamp(f.y / fino, 0.0, 1.0);
+	float ao_largo = (r / raio - 0.69) / 0.215;
+	if (!solta && ao_largo > 0.0 && ao_largo < 1.0) {
+		// Derivadas pela distância, e não pelo ângulo: na emenda da volta o ângulo pula e riscaria o piso.
+		vec2 passo = vec2(8.0 / (6.2831853 * r), 1.0 / (0.215 * raio)) * pixel * 0.7;
+		vec4 f = textureGrad(folhas, vec2(atan(lugar.y, lugar.x) / 6.2831853 * 8.0, ao_largo), vec2(passo.x, 0.0), vec2(0.0, passo.y));
+		float dentro = smoothstep(0.35, 0.65, f.a);
 		if (dentro > 0.0) {
-			// Onde o ouro acaba e o turquesa começa, de -1 a 1 na largura.
-			float divisa = f.y * mix(0.0, -0.80, bem);
-			float ouro = smoothstep(-fino, fino, f.x - divisa);
-			// Pecinhas: fiadas ao longo da faixa, desencontradas de um lado e do outro.
-			float lado = step(0.0, f.x);
-			float ao_longo = r / 0.24 + lado * 0.5;
-			vec2 peca = vec2(floor(ao_longo), lado);
-			float s = acaso(peca + floor(atan(lugar.y, lugar.x) / SETOR + 0.5) * 17.0);
-			float beirada = (0.5 - abs(fract(ao_longo) - 0.5)) * 0.24;
-			float junta = 1.0 - smoothstep(0.006, 0.006 + fino, min(beirada, abs(f.x)));
-			float contorno = smoothstep(f.y - 0.028 - fino, f.y - 0.028, abs(f.x));
+			float nervura = smoothstep(0.10, 0.45, f.r);
 			float grao = 0.70 + 0.42 * t.r;
-			vec3 mosaico = mix(vec3(0.085, 0.330, 0.340), vec3(0.700, 0.430, 0.060), ouro) * (0.78 + 0.44 * s) * grao;
+			float claro = dot(f.rgb, vec3(0.25, 0.45, 0.30));
 			float negra = smoothstep(0.08, 0.62, mal);
-			mosaico = mix(mosaico, vec3(0.034, 0.024, 0.030) * (0.7 + 0.9 * s) * grao, negra);
-			mosaico = mix(mosaico, vec3(0.045, 0.026, 0.014), max(junta * (1.0 - negra * 0.5), contorno) * 0.80);
+			vec3 mosaico = mix(f.rgb * 0.72, mix(vec3(0.50, 0.255, 0.035) * (0.45 + 3.2 * claro), vec3(0.90, 0.72, 0.34), nervura), smoothstep(0.0, 1.0, bem));
+			mosaico = mix(mosaico, mix(vec3(0.030, 0.022, 0.028) * (0.5 + 4.0 * claro), vec3(0.16, 0.03, 0.01), nervura), negra) * grao;
 			cor = mix(cor, mosaico, dentro);
 			ROUGHNESS = mix(ROUGHNESS, mix(0.42, 0.34, negra), dentro);
 			SPECULAR = mix(SPECULAR, 0.5, dentro);
-			NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), dentro));
-			brilho = vec3(1.0, 0.55, 0.10) * ouro * (1.0 - junta) * (1.0 - contorno) * smoothstep(0.25, 1.0, bem) * mix(0.16, 0.34, noite) * (0.8 + 0.4 * s);
-			// O fio de brasa corre pelo meio e respira.
-			float fio = exp(-pow(max(abs(f.x) - 0.018, 0.0) / 0.030, 2.0)) + 0.22 * exp(-abs(f.x) / 0.11);
-			brilho += vec3(1.0, 0.20, 0.025) * fio * smoothstep(0.35, 0.95, mal) * (0.75 + 0.25 * sin(TIME * 1.3 - r * 1.8)) * mix(1.5, 1.1, noite);
+			NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), dentro * 0.7));
+			brilho = vec3(1.0, 0.55, 0.12) * (0.12 + nervura) * smoothstep(0.25, 1.0, bem) * mix(0.16, 0.34, noite);
+			// A brasa da nervura respira.
+			brilho += vec3(1.0, 0.20, 0.025) * nervura * smoothstep(0.35, 0.95, mal) * (0.75 + 0.25 * sin(TIME * 1.3 - r * 1.8)) * mix(1.5, 1.1, noite);
 			brilho *= dentro;
 		}
 	}

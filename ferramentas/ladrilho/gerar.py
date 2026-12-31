@@ -7,8 +7,8 @@ pasta = sys.argv[1]
 LADO, PX = 8.0, 1024                 # metros e pixels do ladrilho
 FIADAS, PEDRAS = 12, 10              # 0,67 x 0,80 m, como na praça
 VAO, CHANFRO = 0.030, 0.045
-CORES = [("d8c5ac", 5.0), ("ccb79c", 4.0), ("d6bda9", 3.4), ("c9a894", 2.4), ("b99482", 0.9), ("bfb09d", 1.8)]
-REJUNTE = "8d7a63"
+CORES = [("d6c5ad", 5.0), ("cdbda4", 4.0), ("d0bca7", 3.4), ("bfa895", 1.6), ("beb59d", 1.2), ("c2b29c", 2.4)]
+REJUNTE = "83705a"
 sorte = np.random.default_rng(254)
 hexa = lambda c: np.array([int(c[i:i+2], 16) / 255 for i in (0, 2, 4)])
 pesos = np.array([c[1] for c in CORES]); pesos /= pesos.sum()

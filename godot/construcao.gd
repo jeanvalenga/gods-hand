@@ -530,7 +530,7 @@ func criar_caminho(predio: Node3D) -> bool:
 		var linha := []
 		for k in [-1.0, 0.0, 1.0]:
 			var q: Vector2 = meio + lado * k
-			var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+			var solo = vila.relevo.pisar_em(Vector3(q.x, 0, q.y))
 			if solo == null or solo.y < 0.8:
 				return false
 			linha.append(solo + Vector3.UP * 0.07)
@@ -678,6 +678,7 @@ func indexar_via(via: Dictionary, remover := false) -> void:
 	fileira.mudou()
 	var a: Vector2 = via.a
 	var b: Vector2 = via.b
+	vila.relevo.mudou_em_volta(Rect2(a, Vector2.ZERO).expand(b).grow(via.raio + 0.5))
 	var margem: Vector2 = Vector2.ONE * via.raio
 	var inicio := Vector2i(((a.min(b) - margem) / SETOR_VIA).floor())
 	var fim := Vector2i(((a.max(b) + margem) / SETOR_VIA).floor())
@@ -1320,8 +1321,8 @@ func validar_predio(p: Vector3) -> bool:
 				molde.rotation.y = encaixe[1]
 				altura_do_vizinho = encaixe[2]
 	lote = vila.projecao(molde.transform * AABB(Vector3(-h,0,-h),Vector3(2*h,4,2*h)))
-	# Vale o centro do lote: prédio grande pode passar da borda. Pro campo basta um pedaço dentro (Jean, 30 dez).
-	if not (vila.alcance.tem_lote(centro, molde.rotation.y, Vector2.ONE * hm) if tipo == vila.campos.TIPO else vila.alcance.tem(centro)):
+	# Um quarto do lote dentro da linha já vale. Pro campo basta um pedacinho (Jean, 30 dez).
+	if not (vila.alcance.tem_lote(centro, molde.rotation.y, Vector2.ONE * hm) if tipo == vila.campos.TIPO else vila.alcance.tem_predio(centro, molde.rotation.y, hm, fichas[tipo].redondo)):
 		motivo_predio = tr("ALCANCE_OBRA")
 		return false
 	# Na curva, colada na vizinha e sem lugar com o vão certo por perto.
@@ -2896,6 +2897,14 @@ func instalar() -> void:
 			obra.base = base_pendente.duplicate()
 			obra.base_no = Chao.criar_base(base_pendente[0], base_pendente[1], base_pendente[2], base_pendente[3], base_pendente[4], fichas[tipo].redondo)
 			molde.get_parent().add_child(obra.base_no)
+		elif tipo != vila.campos.TIPO:
+			# Jean, 30 dez: o vão pequeno embaixo do prédio nivelado é terra com grama, sem pedra. Sai da altura do prédio e do
+			# chão, então o save não guarda nada.
+			var aterro = vila.relevo.aterrar(plano3(molde.position), molde.rotation.y, fichas[tipo].raio_mundo(), molde.position.y, fichas[tipo].redondo)
+			if aterro:
+				obra.aterro = aterro
+				molde.get_parent().add_child(aterro)
+				aterro.desenhar()
 		vila.paisagem.proibir_piso(obra.canteiro.laje, [0])
 		obra.canteiro.avancar(fichas[tipo], 0.0)
 		# Campo em obra ocupa o chão como o pronto: sem fixos e sem bloquear a passagem (outro campo
@@ -2911,6 +2920,7 @@ func instalar() -> void:
 	# Depois de entrar nas obras: a grade pergunta de quem é o lote (rotinas.fecha).
 	if tipo not in ["Estrada", vila.campos.TIPO]:
 		vila.fixos.append(lote)
+		vila.relevo.mudou_em_volta(lote)
 		vila.rotinas.bloquear(lote)
 	if tipo == "Estrada":
 		por_beira(obra)
@@ -2959,35 +2969,18 @@ func pedras_da_beira() -> ShaderMaterial:
 		beira_de_pedra = Ladrilho.beira()
 	return beira_de_pedra
 
-# A terra é uma textura do vias.glb, direto do arquivo.
+# A terra do GPTÉCO, já com as falhas da beira no alfa (ferramentas/construcoes/chao.py).
 func terra_batida() -> StandardMaterial3D:
 	if terra == null:
-		var ruas := (load("res://modelos/vias.glb") as PackedScene).instantiate()
-		terra = (ruas.find_child("Mesh2", true, false) as MeshInstance3D).mesh.surface_get_material(0).duplicate()
-		ruas.free()
+		terra = StandardMaterial3D.new()
+		terra.albedo_texture = load("res://modelos/terra.res")
+		terra.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		terra.cull_mode = BaseMaterial3D.CULL_DISABLED
 		terra.roughness = 1.0
+		terra.metallic_specular = 0.08
 		terra.uv1_scale = Vector3.ONE * 0.75
-		# Mais escura e menos laranja que a do arquivo, pra ficar abaixo do ladrilho e da praça na vista.
-		var imagem := terra.albedo_texture.get_image()
-		if imagem.is_compressed():
-			imagem.decompress()
-		imagem.convert(Image.FORMAT_RGBA8)
-		imagem.clear_mipmaps()
-		var falhas := FastNoiseLite.new()
-		falhas.seed = 7
-		falhas.frequency = 0.045
-		var ruido := falhas.get_seamless_image(imagem.get_width(), imagem.get_height())
-		for x in imagem.get_width():
-			for y in imagem.get_height():
-				var cor := imagem.get_pixel(x, y) * TOM_DA_TERRA
-				cor.a = clampf(ruido.get_pixel(x, y).r * 2.2 - 0.2, 0.0, 1.0)
-				imagem.set_pixel(x, y, cor)
-		imagem.generate_mipmaps()
-		terra.albedo_texture = ImageTexture.create_from_image(imagem)
 	return terra
 
-const TOM_DA_TERRA := Color(0.80, 0.84, 0.86)
 var beira_da_terra: StandardMaterial3D
 
 # O mesmo chão, com o alfa: a cor do vértice (1 na faixa, 0 por fora) vezes as falhas da textura.

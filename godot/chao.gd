@@ -2,8 +2,8 @@ extends RefCounted
 
 # Item 13 · Construir em desnível (Jean 21 dez). O chão da ilha é uma grade regular de 281 × 281 vértices
 # (avora.MALHA_DO_CHAO). Sob um prédio em desnível leve o chão é aplainado na altura média, com a borda
-# suavizada; em desnível médio só o que fica acima é cortado, e o prédio ganha uma base de pedra aparente
-# até o chão mais baixo. Íngreme continua recusado. A malha visual e a colisão mudam juntas, e o save
+# suavizada (perto de rua, na altura do chão dela, e o que sobrar é terra com grama, aterro.gd); em desnível
+# médio só o que fica acima é cortado, e o prédio ganha uma base de pedra aparente até o chão mais baixo. Íngreme continua recusado. A malha visual e a colisão mudam juntas, e o save
 # guarda cada corte (arquivo.gd, campo "chao") para refazer o mesmo chão ao carregar.
 
 # Faixas pela razão desnível/largura do lote (Jean: leve aplaina, médio ganha base, íngreme recusa).
@@ -270,21 +270,110 @@ func extremos(centro: Vector2, giro: float, meio: float) -> Vector2:
 				e = Vector2(minf(e.x, y), maxf(e.y, y))
 	return e
 
-# Perto de rua, praça ou outro lote o chão não fica todo na altura pedida. O prédio sobe até o ponto mais
-# alto, para nada atravessar o piso, e ganha base de pedra se sobrar um vão embaixo.
+# Perto de rua, praça ou outro lote há chão que não muda, e é ele que manda na altura (Jean, 30 dez): o prédio
+# fica no ponto mais alto que sobra dele no lote, e o resto do terreno é nivelado com isso. Sem chão preso, vale a
+# altura pedida. O médio só corta, e sobe até nada atravessar o piso.
 func assentar(corte: Dictionary, com_base: bool) -> void:
 	if not pronto:
 		return
-	for vez in 4:
+	if com_base and not corte.medio:
+		corte.altura = altura_da_rua(corte)
+	for vez in 8:
 		var antes := vertices.duplicate()
 		aplicar(corte)
 		var e := extremos(corte.centro, corte.giro, corte.meio)
 		vertices = antes
-		if com_base and e.x < maxf(corte.altura, e.y) - 0.1:
-			corte.fundo = minf(corte.get("fundo", INF), e.x - FUNDO_DA_BASE)
-		if e.y <= corte.altura + 0.02:
+		var alto: bool = e.y > corte.altura + 0.01
+		if alto:
+			corte.altura = e.y
+		if not alto or vez == 7:
+			# A base de pedra é só da ladeira de verdade (médio). No leve, o que sobrar vira terra com grama (aterro.gd).
+			if com_base and corte.medio:
+				corte.fundo = minf(corte.get("fundo", INF), e.x - FUNDO_DA_BASE)
 			return
-		corte.altura = e.y
+
+# O mais baixo dos chãos presos que ficam no lote: dali, assentar sobe só o que precisar. Sem nenhum, a altura pedida.
+func altura_da_rua(corte: Dictionary) -> float:
+	var menor := INF
+	var presos := vertices_presos(corte)
+	for i: int in presos:
+		var v := vertices[i]
+		if ate_o_corte(corte, Vector2(v.x, v.z)) < corte.meio + passo * 0.5:
+			menor = minf(menor, v.y)
+	return menor if menor < INF else corte.altura
+
+# --- Aterro: terra com grama no vão pequeno (aterro.gd) ----------------------------------------------
+
+const Aterro = preload("res://aterro.gd")
+const SETOR_DO_ATERRO := 8.0
+var aterros := {}
+
+# Um prédio nivelado sem base de pedra. Devolve o nó, ou null se não sobra vão.
+func aterrar(centro: Vector2, giro: float, meio: float, altura: float, redondo: bool) -> MeshInstance3D:
+	if not pronto or vila.paisagem == null:
+		return null
+	var vao := altura - extremos(centro, giro, meio).x
+	if vao < 0.02:
+		return null
+	var a := Aterro.new(vila, centro, giro, meio, altura, redondo, vao)
+	for s in setores_de(a.caixa):
+		aterros.get_or_add(s, []).append(a)
+	return a
+
+func desaterrar(a: MeshInstance3D) -> void:
+	for s in setores_de(a.caixa):
+		aterros[s].erase(a)
+		if aterros[s].is_empty():
+			aterros.erase(s)
+
+static func setores_de(caixa: Rect2) -> Array:
+	var de := Vector2i((caixa.position / SETOR_DO_ATERRO).floor())
+	var ate := Vector2i((caixa.end / SETOR_DO_ATERRO).floor())
+	var lista := []
+	for x in range(de.x, ate.x + 1):
+		for y in range(de.y, ate.y + 1):
+			lista.append(Vector2i(x, y))
+	return lista
+
+# Mudou o chão, uma rua ou um lote ali: o aterro que encosta é refeito no próximo quadro.
+var aterros_velhos := {}
+func mudou_em_volta(area: Rect2) -> void:
+	if aterros.is_empty():
+		return
+	for s in setores_de(area):
+		for a in aterros.get(s, []):
+			if a.caixa.intersects(area):
+				a.velho = true
+				aterros_velhos[a] = true
+
+func atualizar_aterros() -> void:
+	for a in aterros_velhos:
+		if is_instance_valid(a):
+			a.desenhar()
+	aterros_velhos.clear()
+
+# Onde se pisa: o chão da ilha e, no lote nivelado e em volta dele, a terra por cima. Para pés e caminho da porta;
+# estrada, obra nova e física usam o chão da ilha (vila.solo_em).
+func pisar_em(ponto: Vector3) -> Variant:
+	var solo = vila.solo_em(ponto)
+	if solo == null or aterros.is_empty():
+		return solo
+	var p := Vector2(ponto.x, ponto.z)
+	for a in aterros.get(Vector2i((p / SETOR_DO_ATERRO).floor()), []):
+		if a.caixa.has_point(p):
+			solo.y = maxf(solo.y, a.altura(p, solo.y))
+	return solo
+
+# A pintura da ilha naquele ponto, entre os quatro vértices em volta.
+func cor_em(p: Vector2) -> Color:
+	var cores: PackedColorArray = dados[Mesh.ARRAY_COLOR]
+	var f := (p - Vector2.ONE * inicio) / passo
+	var c := clampi(floori(f.x), 0, lado - 2)
+	var l := clampi(floori(f.y), 0, lado - 2)
+	var x := clampf(f.x - c, 0, 1)
+	var cima := cores[grade[l * lado + c]].lerp(cores[grade[l * lado + c + 1]], x)
+	var baixo := cores[grade[(l + 1) * lado + c]].lerp(cores[grade[(l + 1) * lado + c + 1]], x)
+	return cima.lerp(baixo, clampf(f.y - l, 0, 1))
 
 # Visual e colisão. Só as normais em volta dos vértices mexidos são recalculadas.
 func reconstruir(mexidos: Dictionary) -> void:
@@ -314,6 +403,7 @@ func reconstruir(mexidos: Dictionary) -> void:
 		var p := Vector2(vertices[i].x, vertices[i].z)
 		area = area.expand(p) if area.has_area() else Rect2(p, Vector2.ONE * 0.01)
 	vila.rotinas.chao_mudou(area.grow(passo))
+	mudou_em_volta(area.grow(passo))
 	if blocos.is_empty():
 		return
 	var tocados := {}

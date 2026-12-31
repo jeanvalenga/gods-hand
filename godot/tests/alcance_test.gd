@@ -28,7 +28,7 @@ func testar() -> void:
 	Opcoes.valores = {}
 	Avora.plantar_em = preload("res://praca.gd").REGIAO.centro
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["tamanhos", "ligacao", "pegar", "borda", "encolhe", "obras", "copia", "milagres", "livres", "trigo", "plantar", "save", "desenho", "ganho"]:
+	for caso in ["tamanhos", "ligacao", "pegar", "borda", "encolhe", "obras", "copia", "milagres", "livres", "trigo", "plantar", "folga", "save", "desenho", "ganho"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await abrir()
 			await call(caso)
@@ -187,43 +187,43 @@ func borda() -> void:
 	botao(tela(dentro, 2.0), true)
 	botao(tela(dentro, 2.0), false)
 	conferir(v.segurado == n, "Pegou")
-	mexer(tela(meio + Vector2(57, 0)))
+	mexer(tela(meio + Vector2(62, 0)))
 	passar(1.0)
 	var onde: Vector2 = v.rotinas.plano(v.mao.ponto)
-	conferir(absf(onde.distance_to(meio) - 32.0) < 0.6 and absf(onde.y - meio.y) < 1.0, "A mão cheia para na borda (%.1f m)" % onde.distance_to(meio))
-	conferir(v.rotinas.plano(n.position).distance_to(meio) < 32.5, "E a árvore com ela")
-	botao(tela(meio + Vector2(57, 0)), true)
-	botao(tela(meio + Vector2(57, 0)), false)
+	conferir(absf(onde.distance_to(meio) - 37.0) < 0.6 and absf(onde.y - meio.y) < 1.0, "A mão cheia para 5 m depois da linha (%.1f m)" % onde.distance_to(meio))
+	conferir(v.rotinas.plano(n.position).distance_to(meio) < 37.5, "E a árvore com ela")
+	botao(tela(meio + Vector2(62, 0)), true)
+	botao(tela(meio + Vector2(62, 0)), false)
 	passar(1.5)
-	conferir(v.segurado == null and v.rotinas.plano(n.position).distance_to(meio) < 35.0, "Solta parada, cai na borda (%.1f m)" % v.rotinas.plano(n.position).distance_to(meio))
+	conferir(v.segurado == null and v.rotinas.plano(n.position).distance_to(meio) < 40.0, "Solta parada, cai ali (%.1f m)" % v.rotinas.plano(n.position).distance_to(meio))
 	# Arremesso: o gesto do mouse passa da borda e vale inteiro.
 	var pessoa: Node3D = v.rotinas.moradores[0].corpo
 	pessoa.position = chao(dentro)
 	botao(tela(dentro, 1.0), true)
 	botao(tela(dentro, 1.0), false)
 	conferir(v.segurado == pessoa, "Pegou uma pessoa")
-	mexer(tela(meio + Vector2(33, 0)))
-	botao(tela(meio + Vector2(33, 0)), true)
+	mexer(tela(meio + Vector2(38, 0)))
+	botao(tela(meio + Vector2(38, 0)), true)
 	for k in 5:
-		mexer(tela(meio + Vector2(35 + 4 * k, 0)))
-	botao(tela(meio + Vector2(55, 0)), false)
+		mexer(tela(meio + Vector2(40 + 4 * k, 0)))
+	botao(tela(meio + Vector2(60, 0)), false)
 	conferir(pessoa in v.voos and v.voos[pessoa].x > 20.0, "Dá pra arremessar pra fora")
 	passar(4.0)
-	conferir(v.rotinas.plano(pessoa.position).distance_to(meio) > 37.0, "E ela cai lá fora (%.1f m)" % v.rotinas.plano(pessoa.position).distance_to(meio))
+	conferir(v.rotinas.plano(pessoa.position).distance_to(meio) > 42.0, "E ela cai lá fora (%.1f m)" % v.rotinas.plano(pessoa.position).distance_to(meio))
 
 func encolhe() -> void:
 	var casa := por("Casa", 27.0)
-	var ali := meio + Vector2(39, 0)
+	var ali := meio + Vector2(43, 0)
 	var n := arvore_em(ali)
 	olhar(ali)
 	botao(tela(ali, 2.0), true)
 	botao(tela(ali, 2.0), false)
 	mexer(tela(ali + Vector2(2, 0)))
 	passar(0.8)
-	conferir(v.segurado == n and v.rotinas.plano(v.mao.ponto).distance_to(meio) > 39.0, "A mão está na ponta da área")
+	conferir(v.segurado == n and v.rotinas.plano(v.mao.ponto).distance_to(meio) > 43.0, "A mão está na ponta da área")
 	derrubar(casa)
 	passar(1.0)
-	conferir(v.segurado == n and v.rotinas.plano(v.mao.ponto).distance_to(meio) < 32.5 and v.rotinas.plano(n.position).distance_to(meio) < 33.0, "A área encolheu: a mão volta com a carga")
+	conferir(v.segurado == n and v.rotinas.plano(v.mao.ponto).distance_to(meio) < 37.5 and v.rotinas.plano(n.position).distance_to(meio) < 38.0, "A área encolheu: a mão volta com a carga")
 	mexer(tela(meio + Vector2(29, 0)))
 	botao(tela(meio + Vector2(29, 0)), true)
 	botao(tela(meio + Vector2(29, 0)), false)
@@ -325,30 +325,30 @@ func copia() -> void:
 
 func milagres() -> void:
 	v.deus.fe = 500.0
-	olhar(meio + Vector2(37, 0), 70.0)
+	olhar(meio + Vector2(42, 0), 70.0)
 	v.milagres.escolha = "Chuva"
-	var p := tela(meio + Vector2(52, 0))
+	var p := tela(meio + Vector2(57, 0))
 	mexer(p)
-	conferir(absf(v.rotinas.plano(v.milagres.mira.position).distance_to(meio) - 32.0) < 0.6, "A mira da chuva para na borda")
+	conferir(absf(v.rotinas.plano(v.milagres.mira.position).distance_to(meio) - 37.0) < 0.6, "A mira da chuva para 5 m depois da linha")
 	botao(p, true)
 	botao(p, false)
-	conferir(v.milagres.chuvas.size() == 1 and absf(v.rotinas.plano(v.milagres.chuvas[0].centro).distance_to(meio) - 32.0) < 0.6, "E a chuva cai ali")
-	var fogueira := arvore_em(meio + Vector2(37, 0))
+	conferir(v.milagres.chuvas.size() == 1 and absf(v.rotinas.plano(v.milagres.chuvas[0].centro).distance_to(meio) - 37.0) < 0.6, "E a chuva cai ali")
+	var fogueira := arvore_em(meio + Vector2(42, 0))
 	v.milagres.incendiar(fogueira, 60.0)
 	passar(4.0)
 	conferir(fogueira not in v.milagres.incendios, "Molhando um pouco além dela")
-	var alvos := arvore_em(meio + Vector2(43, 0))
+	var alvos := arvore_em(meio + Vector2(48, 0))
 	var medo: Dictionary = v.deus.repetidos.duplicate()
 	v.milagres.escolha = "Fogo"
-	var de := tela(meio + Vector2(27, 0))
+	var de := tela(meio + Vector2(32, 0))
 	mexer(de)
 	botao(de, true)
 	conferir(v.segurado == v.milagres.bola and v.milagres.bola != null, "Bola na mão")
 	for k in 6:
-		mexer(tela(meio + Vector2(28 + 3 * k, 0)))
+		mexer(tela(meio + Vector2(33 + 3 * k, 0)))
 	var fe: float = v.deus.fe
 	var bola: Node3D = v.milagres.bola
-	botao(tela(meio + Vector2(45, 0)), false)
+	botao(tela(meio + Vector2(50, 0)), false)
 	conferir(bola in v.voos and v.deus.fe < fe - 30.0, "Lançada pra fora: voa e paga a fé")
 	var pior := 0.0
 	for i in 200:
@@ -356,10 +356,10 @@ func milagres() -> void:
 			break
 		pior = maxf(pior, v.rotinas.plano(bola.position).distance_to(meio))
 		passar(DT)
-	conferir(bola not in v.voos and pior < 35.0 and v.milagres.incendios.is_empty() and v.deus.repetidos == medo, "Passou da borda e se apagou, sem queimar nem pesar (%.1f m)" % pior)
+	conferir(bola not in v.voos and pior < 40.0 and v.milagres.incendios.is_empty() and v.deus.repetidos == medo, "Passou da folga e se apagou, sem queimar nem pesar (%.1f m)" % pior)
 	conferir(is_instance_valid(alvos) and alvos in v.rotinas.reservas, "A árvore de fora está inteira")
 	# A do Tutu não tem borda.
-	var dele: Node3D = v.milagres.bola_de_fogo(chao(meio + Vector2(43, 0)) + Vector3.UP * 5)
+	var dele: Node3D = v.milagres.bola_de_fogo(chao(meio + Vector2(48, 0)) + Vector3.UP * 5)
 	dele.set_meta("do_tutu", true)
 	v.voos[dele] = Vector3.ZERO
 	passar(1.5)
@@ -419,6 +419,76 @@ func trigo() -> void:
 	passar(0.6)
 	conferir(not v.colheita.ativa and v.segurado == null and v.alcance.recado() != "", "Campo inteiro fora não se colhe")
 	botao(tela(ali), false)
+
+# 5 m além da linha pra mão (Jean, 30 dez), e construção com até 3/4 do lote pra fora.
+func folga() -> void:
+	for d in [36.5, 38.0]:
+		var ali: Vector2 = meio + Vector2(d, 0)
+		var n := arvore_em(ali)
+		olhar(ali)
+		mexer(tela(ali, 2.0))
+		var pega: bool = d < 37.0
+		conferir(v.iluminado == n and v.alcance.tem_o(n) == pega and n.find_children("*", "MeshInstance3D", true, false).any(func(x): return x.material_overlay == v.brilho) == pega, "A %.1f m, %s" % [d, "acende" if pega else "não acende"])
+		botao(tela(ali, 2.0), true)
+		botao(tela(ali, 2.0), false)
+		conferir((v.segurado == n) == pega and (v.alcance.recado() == "") == pega, "E %s" % ("pega" if pega else "só dá o recado"))
+		if pega:
+			mexer(tela(meio + Vector2(36, 1)))
+			passar(0.5)
+			botao(tela(meio + Vector2(36, 1)), true)
+			botao(tela(meio + Vector2(36, 1)), false)
+			passar(1.5)
+			conferir(v.segurado == null and v.rotinas.plano(n.position).distance_to(meio) > 34.0 and v.alcance.tem_o(n), "Solta lá fora, fica lá, e dá pra pegar de novo")
+		passar(2.0)
+	# Campo todo fora da linha, mas ao alcance da mão: não se planta ali, e o que já está de pé se colhe.
+	var hm: float = c.fichas["Campo"].raio_mundo()
+	var campo := Pronta.por(v, "Campo", meio + Vector2(0, -32.0 - hm * 1.5), 0.0)
+	var f = v.campos.de(campo)
+	conferir(f.distancia(meio) > 32.5 and f.distancia(meio) < 36.5 and v.alcance.tem_campo(f) and v.alcance.tem_o(campo) and not v.alcance.tem_lote(f.centro, f.giro, f.meia), "Campo a um passo da linha: a mão alcança, plantar não")
+	# O quanto do lote: a mesma resposta de uma conta bem mais fina, girado, no canto entre dois círculos e no redondo.
+	var duas := Influencia.new()
+	duas.circulos.assign([Vector3(0, 0, 14), Vector3(20, 0, 14)])
+	var pior := 0.0
+	for i in 200:
+		var p := Vector2(randf_range(-20, 40), randf_range(-20, 20))
+		var giro := randf() * TAU
+		var redondo := i % 2 == 0
+		var dentro := 0
+		var todos := 0
+		for x in 40:
+			for z in 40:
+				var q := Vector2(x + 0.5, z + 0.5) / 20.0 - Vector2.ONE
+				if not redondo or q.length() <= 1.0:
+					todos += 1
+					dentro += int(Influencia.distancia(duas.circulos, p + (q * 3.0).rotated(-giro)) <= 0.0)
+		pior = maxf(pior, absf(duas.quanto(p, giro, 3.0, redondo) - float(dentro) / todos))
+	conferir(pior < 0.06, "O quanto do lote está dentro sai certo (erro de até %.0f%%)" % (pior * 100))
+	# De verdade, com o molde de cada tipo.
+	for r in v.rotinas.reservas.keys():
+		if v.rotinas.plano(r.position).distance_to(meio) > 14.0:
+			v.remover_arvore(r)
+	for tipo in ["Casa", "Armazém", "Templo"]:
+		var meio_lote: float = c.fichas[tipo].raio_mundo()
+		var certos := 0
+		var vistos := 0
+		for k in 24:
+			var lado := Vector2.from_angle(TAU * k / 24)
+			for quanto_fora in [0.3, 0.9]:
+				var d: float = 32.0 + meio_lote * quanto_fora
+				if not serve(tipo, d, TAU * k / 24):
+					continue
+				c.selecionar(tipo)
+				c.angulo = TAU * k / 7
+				c.atualizar(chao(meio + lado * d))
+				if c.local_livre or c.motivo_predio == tr("ALCANCE_OBRA"):
+					vistos += 1
+					certos += int(c.local_livre == (quanto_fora < 0.5))
+				c.cancelar()
+		conferir(vistos > 12 and certos == vistos, "%s: um pouco mais da metade pra fora vale, quase toda não (%d de %d)" % [tipo, certos, vistos])
+	var t := Time.get_ticks_usec()
+	for i in 200:
+		v.alcance.tem_predio(meio + Vector2(33.5, 0), 0.3, 2.6, false)
+	print("Custo da pergunta do prédio: %.3f ms" % ((Time.get_ticks_usec() - t) / 2e5))
 
 func plantar() -> void:
 	var area: RefCounted = v.cidade.area()

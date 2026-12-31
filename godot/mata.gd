@@ -359,7 +359,7 @@ static func malha_das_frutas(maduras_: bool) -> ArrayMesh:
 			var g := TAU * i / 4 + sorte.randf() * 1.2
 			var y := sorte.randf_range(-0.5, 0.45)
 			var d := Vector3(cos(g) * sqrt(1 - y * y), y, sin(g) * sqrt(1 - y * y))
-			var p: Vector3 = t[0] + d * t[1] * 1.02
+			var p: Vector3 = t[0] + d * (t[1] as Vector3) * 1.02
 			# Nada de fruta virada pro miolo da copa.
 			if t[0] != meio and Vector2(d.x, d.z).dot(Vector2(t[0].x - meio.x, t[0].z - meio.z)) < 0:
 				continue
