@@ -41,6 +41,7 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 - [A vila à noite](30-rotina-noturna.md) · ideia futura do Jean, 28 dez, só anotada
 - [Como fazer o Tutu parecer um bicho de verdade?](34-tutu-natural.md) · aprovado em 29 dez, em cinco rodadas: hábitos, ajuda, livre arbítrio, porcarias, milagres e brinquedos; as rodadas 1 a 4 estão no jogo
 - [Taverna, Feira, Cisterna de Pétalas e Viveiro](35-construcoes-novas.md) · quatro propostas em discussão com o Jean
+- [O poder do deus mau e as Maravilhas Divinas](36-maravilhas-divinas.md) · direção do Jean e oito propostas para o Claude avaliar
 - [Decorações urbanas e luz da noite](17-decoracoes-urbanas.md) · ideia futura, depois da Fase 3
 - [Varredura do jogo: código, desempenho e modelos](21-varredura-codigo-e-modelos.md) · aprovada em 22 dez, andamento no [backlog](../backlog.md)
 - [Modo livre, demonstração e acesso antecipado](11-modo-livre-e-lancamento.md)
