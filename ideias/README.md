@@ -9,6 +9,7 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 - [Quando mostrar cada contador e menu?](03-interface-progressiva.md)
 - [O que fica nas mãos do jogador?](04-mao-e-autonomia.md)
 - [Como apresentar o jogo sem assustar? A ilha introdutória](23-ilha-introdutoria.md) · aprovada em 23 dez, de 8 a 10 moradores, depois do balanceamento da Alpha; roteiro em aberto
+- [Dificuldade crescente das ilhas](38-dificuldade-das-ilhas.md) · cada ilha mais exigente, com o maior desafio no fim da campanha
 
 ## Economia e tecnologia
 
