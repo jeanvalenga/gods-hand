@@ -1321,8 +1321,8 @@ func validar_predio(p: Vector3) -> bool:
 				molde.rotation.y = encaixe[1]
 				altura_do_vizinho = encaixe[2]
 	lote = vila.projecao(molde.transform * AABB(Vector3(-h,0,-h),Vector3(2*h,4,2*h)))
-	# Vale o centro do lote: prédio grande pode passar da borda. Pro campo basta um pedaço dentro (Jean, 30 dez).
-	if not (vila.alcance.tem_lote(centro, molde.rotation.y, Vector2.ONE * hm) if tipo == vila.campos.TIPO else vila.alcance.tem(centro)):
+	# Um quarto do lote dentro da linha já vale. Pro campo basta um pedacinho (Jean, 30 dez).
+	if not (vila.alcance.tem_lote(centro, molde.rotation.y, Vector2.ONE * hm) if tipo == vila.campos.TIPO else vila.alcance.tem_predio(centro, molde.rotation.y, hm, fichas[tipo].redondo)):
 		motivo_predio = tr("ALCANCE_OBRA")
 		return false
 	# Na curva, colada na vizinha e sem lugar com o vão certo por perto.

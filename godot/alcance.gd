@@ -1,12 +1,17 @@
 extends RefCounted
 
-# Até onde a mão do jogador vai (Jean e GPTÉCO, 29 dez): a área de influência da cidade dele (influencia.gd). Fora dela a mão
-# não pega, não copia, não constrói e não lança milagre; segurando algo, para na borda, mas dá pra arremessar pra fora.
+# Até onde a mão do jogador vai (Jean e GPTÉCO, 29 dez): a área de influência da cidade dele (influencia.gd) e uma folga
+# de uns metros em volta. Mais longe a mão não pega, não copia e não lança milagre; segurando algo, para ali, mas dá pra
+# arremessar pra fora. Construir conta a partir da linha desenhada.
 # Câmera, martelo, cartões, painéis e o carinho e o tapa no Tutu não perguntam nada aqui, e quem anda sozinho (aldeões, Tutu)
 # também não. As regras vêm primeiro; depois o desenho da borda, no chão e na grama (influencia.gdshaderinc).
 const Influencia = preload("res://influencia.gd")
 # As suítes que não testam isto, e pegam coisa em qualquer canto da ilha, tiram o limite. O jogo nunca liga.
 static var livre := false
+# A mão e os milagres vão uns metros além da linha: coisa colada nela por fora não pode ficar só na vista (Jean, 30 dez).
+const FOLGA := 5.0
+# Construção (fora campo e estrada): basta este tanto do lote do lado de dentro da linha (Jean, 30 dez).
+const NA_AREA := 0.25
 
 var v: Node3D
 
@@ -16,25 +21,35 @@ func _init(vila: Node3D) -> void:
 func vale() -> bool:
 	return not livre and not v.esperando
 
+# Dentro da linha: é o que vale pra construir e puxar estrada.
 func tem(p: Vector2, folga := 0.0) -> bool:
 	return not vale() or v.cidade.area().tem(p, folga)
+
+# Onde a mão pega, solta e lança milagre.
+func alcanca(p: Vector2, folga := 0.0) -> bool:
+	return tem(p, FOLGA + folga)
 
 func tem_o(n: Node3D) -> bool:
 	if not is_instance_valid(n):
 		return false
-	return tem(Vector2(n.position.x, n.position.z)) or tem_campo(v.campos.em_obra.get(n, v.campos.de(n)))
+	return alcanca(Vector2(n.position.x, n.position.z)) or tem_campo(v.campos.em_obra.get(n, v.campos.de(n)))
 
-# O campo vale inteiro com só um pedaço dentro da área (Jean, 30 dez): dá pra plantar, copiar e colher até a parte de fora.
+# Pra plantar um campo basta um pedaço dentro da linha (Jean, 30 dez).
 func tem_lote(centro: Vector2, giro: float, meia: Vector2) -> bool:
 	return not vale() or v.cidade.area().toca(centro, giro, meia)
 
+# De pé, ele se copia e se colhe inteiro se a mão alcança um pedaço.
 func tem_campo(c: Variant) -> bool:
-	return c != null and tem_lote(c.centro, c.giro, c.meia)
+	return c != null and (not vale() or v.cidade.area().toca(c.centro, c.giro, c.meia, FOLGA))
 
-# --- A mão cheia para na borda ------------------------------------------------------------------------
+# As outras construções podem ficar até uns 3/4 pra fora da linha.
+func tem_predio(centro: Vector2, giro: float, meio: float, redondo: bool) -> bool:
+	return tem(centro) or v.cidade.area().quanto(centro, giro, meio, redondo) >= NA_AREA
+
+# --- A mão cheia para na folga ------------------------------------------------------------------------
 
 var _preso := []
-# O ponto do chão onde a mão cheia fica: o do mouse ou, fora da área, a borda mais perto dele. Com trigo, ela também anda por
+# O ponto do chão onde a mão cheia fica: o do mouse ou, longe demais, o fim da folga mais perto dele. Com trigo, ela também anda por
 # cima do campo que passa da borda.
 func prender(chao: Variant) -> Variant:
 	if chao == null or not vale():
@@ -45,8 +60,8 @@ func prender(chao: Variant) -> Variant:
 		return _preso[2]
 	var p := Vector2(chao.x, chao.z)
 	var fica = chao
-	if not area.tem(p):
-		var q: Vector2 = area.perto(p)
+	if not area.tem(p, FOLGA):
+		var q: Vector2 = area.perto(p, FOLGA)
 		if trigo:
 			for c in v.campos.lista:
 				if c.distancia(p) < p.distance_to(q) and tem_campo(c):

@@ -261,13 +261,13 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 |---|---|---|---|
 | ARE-01 | Partida nova, plantar → a borda dourada sai da praça e se abre em 2 s, depois fica só um fio leve | Auto OK 29/12 (alcance_test) e imagem | Ver em movimento |
 | ARE-02 | Passar a mão vazia perto da borda → acende forte só o pedaço em volta dela, e volta pro fio leve ao sair | Auto OK 29/12 (alcance_test) e imagem | |
-| ARE-03 | Clicar numa árvore, pedra, pilha ou pessoa fora da área → não pega: som curto e "A mão não alcança aqui"; arrastar dali puxa o mapa | Auto OK 29/12 (alcance_test) | |
-| ARE-04 | Com uma árvore na mão, levar o mouse pra longe → a mão para na borda e corre por ela sem tremer nem pular | Auto OK 29/12 (alcance_test) | Sentir na mão |
+| ARE-03 | Clicar numa árvore, pedra, pilha ou pessoa a mais de 5 m da linha → não pega: som curto e "A mão não alcança aqui"; arrastar dali puxa o mapa | Auto OK 29/12 (alcance_test) | |
+| ARE-04 | Com uma árvore na mão, levar o mouse pra longe → a mão para 5 m depois da linha e corre por ali sem tremer nem pular | Auto OK 29/12 (alcance_test) | Sentir na mão |
 | ARE-05 | Arremessar pedra, árvore e pessoa pra fora → voa e cai lá | Auto OK 29/12 (alcance_test) | Pessoa no teste |
-| ARE-06 | Casa com o centro fora → molde vermelho com o motivo; com o centro dentro vale, mesmo passando da borda | Auto OK 29/12 (alcance_test) | |
+| ARE-06 | Casa quase toda pra fora da linha → molde vermelho com o motivo; com um quarto do lote dentro vale (ARE-20) | Auto OK 29/12 (alcance_test) | |
 | ARE-07 | Puxar estrada pra longe → ela para na borda e diz por quê; de uma rua lá de fora não sai outra | Auto OK 29/12 (alcance_test) | |
-| ARE-08 | Chuva mirando longe → a mira para na borda, cai ali e apaga fogo um pouco além | Auto OK 29/12 (alcance_test) | |
-| ARE-09 | Bola de fogo jogada pra fora → some numa fumacinha ao passar da borda, sem queimar; a fé foi gasta | Auto OK 29/12 (alcance_test) | |
+| ARE-08 | Chuva mirando longe → a mira para 5 m depois da linha, cai ali e apaga fogo um pouco além | Auto OK 29/12 (alcance_test) | |
+| ARE-09 | Bola de fogo jogada pra fora → some numa fumacinha ao passar dos 5 m de folga, sem queimar; a fé foi gasta | Auto OK 29/12 (alcance_test) | |
 | ARE-10 | Casas em fila pra fora → a área vai junto; martelo na do meio mostra em vermelho o que se perde; demolir solta as de fora, e refazer a do meio devolve tudo | Auto OK 29/12 (alcance_test) e imagem | |
 | ARE-11 | Segurar uma casa que ficou fora → não copia; clique curto não faz nada, e o cinzel e o martelo alcançam | Auto OK 30/12 (alcance_test, cinzel_test) | |
 | ARE-12 | Obra na beira da vila → borda cresce em 2 s. Demolir antes de terminar a textura → sem expansão fantasma. No meio da vila, a borda fica parada | Auto OK (alcance_test) | Não conferido em tela |
@@ -277,6 +277,8 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARE-16 | Mão longe da borda, de dia e de noite, de perto e de longe → dá pra ver onde ela está sem procurar, e não incomoda | Imagens da nuvem 30/12 | Sentir a força na tela |
 | ARE-17 | Partida nova → a área é só um anel em volta da praça (32 m), com árvore e pedra dentro pra levar as 3 cargas, e cresce com cada casa | Auto OK 30/12 (alcance_test, 8 partidas simuladas) | Sentir o tamanho |
 | ARE-18 | Campo com só um pedaço dentro da área → molde verde, planta, copia e se colhe inteiro, também do lado de fora; todo fora → vermelho e nada disso | Auto OK 30/12 (alcance_test) | Sentir jogando |
+| ARE-19 | Pedra, árvore ou pessoa até 5 m pra fora da linha → acende e se pega; dá pra soltar lá e pegar de novo; mais longe, só o recado | Auto OK 30/12 (alcance_test) | Sentir na mão |
+| ARE-20 | Casa, armazém e templo com pouco mais da metade pra fora da linha, em qualquer giro → verde; quase todo fora → vermelho | Auto OK 30/12 (alcance_test) | Sentir jogando |
 
 ## Tutu
 

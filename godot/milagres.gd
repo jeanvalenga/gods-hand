@@ -138,7 +138,7 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 		cancelar()
 		if vila.rotinas.fe < CUSTO:
 			return true
-		# O centro só vai até a borda da área; a chuva molha um pouco além dela.
+		# O centro só vai até onde a mão alcança; a chuva molha um pouco além.
 		p = vila.alcance.prender(p)
 		if criar_bola:
 			bola = bola_de_fogo(p)
@@ -285,7 +285,7 @@ func explodir(p: Vector3, do_tutu := false) -> void:
 	else:
 		vila.tutu.milagre.socorrer(p)
 
-# Passou da borda da área (alcance.gd): só a fumaça, sem queimar nem assustar ninguém.
+# Passou de onde a mão alcança (alcance.gd): só a fumaça, sem queimar nem assustar ninguém.
 func sumir(fogo: Node3D) -> void:
 	fumacinha(fogo)
 	fogo.queue_free()
