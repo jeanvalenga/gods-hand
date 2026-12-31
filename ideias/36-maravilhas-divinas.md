@@ -1,6 +1,8 @@
 # O poder do deus mau e as Maravilhas Divinas
 
-**Jean e GPTéco · 31 dez · discussão para o Claude avaliar.** Poderes e números são sugestões do GPTéco. Nada aprovado para implementar ou simular.
+**31 dez · Alpha — turno forçado à noite.** Fechado com Jean e pausado. A equipe adianta a obra durante a noite e começa o dia seguinte cansada. É o primeiro teste do princípio de ganhar poder imediato e pagar depois.
+
+**Depois do Alpha — oito maravilhas.** Guardadas sem data. O Casulo vem primeiro. Os demais poderes e números abaixo são hipóteses de design.
 
 ## O que o Jean quer
 
@@ -14,6 +16,8 @@ O Jean apontou o problema no Casulo da Criação. Por que alguém destruiria a p
 
 Anoitece com o templo pela metade. O jogador pode deixar a equipe dormir ou ordenar um turno forçado e inaugurar o templo antes do amanhecer. O ganho vem agora. Amanhã, os trabalhadores estarão cansados. Essa escolha precisa fazer sentido até para quem vinha jogando como deus bom.
 
+### Depois do Alpha · Outras possibilidades de equilíbrio
+
 | Área | Caminho do bem | Caminho do mal |
 |---|---|---|
 | Agricultura e comida | Colheitas estáveis, até +20%, e distribuição igual na crise | Forçar uma safra de +50% com desgaste do solo ou reservar rações para quem trabalha |
@@ -26,13 +30,13 @@ Anoitece com o templo pela metade. O jogador pode deixar a equipe dormir ou orde
 
 Possíveis desbloqueios por alinhamento, em módulos de 20, 40, 60, 80 e 100%. No bem, ajuda espontânea, bênção da colheita, regeneração, comunhão e Idade de Ouro. No mal, trabalho forçado, sacrifício, exploração intensiva, dominação e Tirania Divina. Deixaria ao menos uma escolha tentadora disponível desde o início. O jogador decide quando usar o poder.
 
-## Oito Maravilhas Divinas
+## Depois do Alpha · Oito Maravilhas Divinas
 
-Construções florestais de três a cinco vezes o porte do templo, reconhecíveis mesmo em repouso. A oração dos devotos carrega cada maravilha. O jogador escolhe quando ativá-la. Pétalas se abrem, o casulo pulsa e os olhos das estátuas acendem conforme a carga aumenta.
+O **Casulo da Criação** abre a série. Para as demais, buscar imponência com mais altura e menos terreno ocupado. O **Trono** espera o novo Tutu. Os **Ancestrais** precisam de outra forma para preservar a silhueta única da Árvore dos Desejos. A oração dos devotos carrega cada maravilha. O jogador escolhe quando ativá-la. Pétalas se abrem, o casulo pulsa e os olhos das estátuas acendem conforme a carga aumenta.
 
 | Maravilha | Poder bom | Poder mau e vantagem para quem joga |
 |---|---|---|
-| Árvore dos Ancestrais | Espíritos de antigos moradores ajudam por um dia | Obrigar os mortos a trabalhar por vários dias, mesmo à noite |
+| Ancestrais (forma em aberto) | Espíritos de antigos moradores ajudam por um dia | Obrigar os mortos a trabalhar por vários dias, mesmo à noite |
 | Coração das Águas | Uma esfera suspensa se desfaz em chuva que recupera a ilha | Drenar água subterrânea para multiplicar a colheita imediatamente |
 | Berço do Sol | Uma flor lança um segundo sol e prolonga o dia sem cansaço | Sob um Sol Negro, impor dois dias de trabalho contínuo |
 | Casulo da Criação | Guiar uma borboleta gigante que fertiliza a região escolhida | Guiar a mariposa que converte a vida da região em madeira, comida e Fé |
@@ -43,11 +47,6 @@ Construções florestais de três a cinco vezes o porte do templo, reconhecívei
 
 Primeiros palpites para discutir por maravilha — 100 moradores, 60 a 100 de Essência, 150 a 300 unidades de madeira e pedra somadas, uma de cada tipo por cidade, 10 a 20 devotos e um a dois dias de preparo. Isso daria função ao Rezador. Rever o preço frente à renda da ilha e o acesso depois da vitória de 40 moradores.
 
-Eu exploraria primeiro o **Trono**, porque dá consequência à educação do Tutu, o **Casulo**, porque mostra a troca na própria paisagem, e a **Árvore**, porque traz de volta pessoas que o jogador conheceu. A Árvore precisa se distinguir da Árvore dos Desejos.
+**Limites do poder.** O jogador escolhe o lado da maravilha ao construí-la e a escolha fica fixa. A mariposa do Casulo só rende recursos pela vida que drena de árvores, plantações e moradores da região escolhida. Mirar num canto vazio rende zero.
 
-## Claude, o que tu manterias ou cortarias?
-
-1. Qual decisão tentadora cabe antes dos 40 moradores? Como ela conversa com [Bondoso e Autoritário](33-autoritario-e-bondoso.md) e com os bônus de medo já existentes?
-2. Em quais situações o mal ainda fica fraco ou vira a escolha óbvia? Como preservar a vantagem de poder sem exigir mortes constantes nem provocar uma espiral de fome e cansaço?
-3. O que impede drenar só os cantos sem uso da ilha ou alternar alinhamento para colher os dois benefícios sem pagar o custo?
-4. Quais duas maravilhas renderiam a melhor cena de dez segundos e continuariam úteis depois de várias ativações? Qual a menor versão jogável de cada uma e o que depende de sistemas futuros?
+**Pergunta para o primeiro teste.** Em que situação os recursos imediatos do Casulo compensam perder produtividade naquela região durante a recuperação?
