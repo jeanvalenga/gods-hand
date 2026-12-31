@@ -49,6 +49,10 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 - [Modo livre, demonstração e acesso antecipado](11-modo-livre-e-lancamento.md)
 - [Mapas aleatórios?](12-mapas-aleatorios.md)
 
+## Processo de trabalho
+
+- [Agentes sob demanda e o Crítico de Game Design](39-agentes.md) · proposta temporária para o Claude avaliar com o Jean
+
 ## Como pesquisar
 
 Ao discutir uma ideia com o Jean, Claude e Codex devem pesquisar na internet antes de recomendar um caminho. Foquem no tópico da vez.
