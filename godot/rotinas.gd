@@ -444,7 +444,7 @@ func _init(cena: Node3D) -> void:
 # Um adulto novo na casa (começo da partida e testes). Quem nasce na vila é criança: familias.nascer.
 func nascer(casa: Node3D) -> Morador:
 	var entrada := vila.construcao.ponto_de_uso(casa, "entrada") as Node3D
-	var ponto = vila.solo_em(entrada.global_position)
+	var ponto = vila.relevo.pisar_em(entrada.global_position)
 	return registrar(vila.criar_aldeao(ponto if ponto != null else entrada.global_position), entrada)
 
 # A grade desvia do retângulo que envolve a casa. Em casas giradas a
@@ -3245,7 +3245,7 @@ func andar(m: Morador, dt: float) -> void:
 		# Zigue-zague de pânico em volta da rota, sem sair dela.
 		var fase := relogio * 9.0 + float(m.corpo.get_instance_id() % 7)
 		q = p + p.direction_to(m.caminho[0]).rotated(sin(fase) * 0.6) * velocidade * dt
-	var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+	var solo = vila.relevo.pisar_em(Vector3(q.x, 0, q.y))
 	if solo == null:
 		m.esperar()
 		return

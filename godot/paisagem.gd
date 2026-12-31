@@ -405,6 +405,7 @@ static func canteiro(malha: ArrayMesh, total: int, semente: int, mat: ShaderMate
 	return mm
 
 func _process(_dt: float) -> void:
+	relevo.atualizar_aterros()
 	if mascara_mudou:
 		mascara_mudou = false
 		textura_mascara.update(com_molde)

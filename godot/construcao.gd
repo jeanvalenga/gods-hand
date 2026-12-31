@@ -530,7 +530,7 @@ func criar_caminho(predio: Node3D) -> bool:
 		var linha := []
 		for k in [-1.0, 0.0, 1.0]:
 			var q: Vector2 = meio + lado * k
-			var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+			var solo = vila.relevo.pisar_em(Vector3(q.x, 0, q.y))
 			if solo == null or solo.y < 0.8:
 				return false
 			linha.append(solo + Vector3.UP * 0.07)
@@ -678,6 +678,7 @@ func indexar_via(via: Dictionary, remover := false) -> void:
 	fileira.mudou()
 	var a: Vector2 = via.a
 	var b: Vector2 = via.b
+	vila.relevo.mudou_em_volta(Rect2(a, Vector2.ZERO).expand(b).grow(via.raio + 0.5))
 	var margem: Vector2 = Vector2.ONE * via.raio
 	var inicio := Vector2i(((a.min(b) - margem) / SETOR_VIA).floor())
 	var fim := Vector2i(((a.max(b) + margem) / SETOR_VIA).floor())
@@ -2896,6 +2897,14 @@ func instalar() -> void:
 			obra.base = base_pendente.duplicate()
 			obra.base_no = Chao.criar_base(base_pendente[0], base_pendente[1], base_pendente[2], base_pendente[3], base_pendente[4], fichas[tipo].redondo)
 			molde.get_parent().add_child(obra.base_no)
+		elif tipo != vila.campos.TIPO:
+			# Jean, 30 dez: o vão pequeno embaixo do prédio nivelado é terra com grama, sem pedra. Sai da altura do prédio e do
+			# chão, então o save não guarda nada.
+			var aterro = vila.relevo.aterrar(plano3(molde.position), molde.rotation.y, fichas[tipo].raio_mundo(), molde.position.y, fichas[tipo].redondo)
+			if aterro:
+				obra.aterro = aterro
+				molde.get_parent().add_child(aterro)
+				aterro.desenhar()
 		vila.paisagem.proibir_piso(obra.canteiro.laje, [0])
 		obra.canteiro.avancar(fichas[tipo], 0.0)
 		# Campo em obra ocupa o chão como o pronto: sem fixos e sem bloquear a passagem (outro campo
@@ -2911,6 +2920,7 @@ func instalar() -> void:
 	# Depois de entrar nas obras: a grade pergunta de quem é o lote (rotinas.fecha).
 	if tipo not in ["Estrada", vila.campos.TIPO]:
 		vila.fixos.append(lote)
+		vila.relevo.mudou_em_volta(lote)
 		vila.rotinas.bloquear(lote)
 	if tipo == "Estrada":
 		por_beira(obra)
