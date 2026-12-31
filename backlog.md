@@ -400,6 +400,7 @@ Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, 
 - [ ] **Pátio olha só o armazém da rota em alguns casos e sobra de estrada** · `chamar_parados` atende só obra de prédio; estrada com todo mundo parado é atendida por `liberar_parados_para_obras`. Juntar os dois na Fase 4.
 - [ ] **Tutu vai atrás de árvore recém-caída na hora** (item 24) · Só os aldeões esperam os 20 s.
 - [ ] **Flores da chuva na borda aplainada** (item 13, revisão separada) · Os tufos guardam a altura de quando nasceram e não acompanham o chão aplainado. Ajustar ou tirar junto com o mato da borda.
+- [x] **Laje de pedra em casa quase plana ao lado da rua** (Jean, 30 dez, com print) · Agora fica na altura do chão da rua, com terra e grama no vão; pedra só no médio. [Histórico](historico.md#casa-nivelada-pela-rua-sem-laje-de-pedra-30-dez); OBR-39.
 - [ ] **Porta alta no desnível médio** (item 13, revisão separada) · No lado de baixo a porta pode ficar até ~1,7 m acima do chão, sem degrau; o aldeão entra pelo chão baixo. A base de pedra não tem colisão (pedra ou tronco atravessa). Ideias: degrau ou rampa na porta, ou girar pra porta ficar no lado cortado.
 - [ ] **Trava de 12 cm perto de rua e vizinho** (item 13) · Pode subir o chão um pouco além da faixa da rua ou da laje vizinha. Conferir jogando (OBR-18).
 - [ ] **Martelinho com dedos abertos** (revisão do GPTÉCO, Rodada F, 🟡) · Os dedos ainda ficam meio abertos e o cabo atravessa a mão. Acertar junto com a arte nova da mão.

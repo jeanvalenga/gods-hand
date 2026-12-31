@@ -2,6 +2,14 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Casa nivelada pela rua, sem laje de pedra (30 dez)
+
+O Jean viu uma casa quase sem desnível ganhar uma laje de pedra, e aprovou nivelar pela rua, terra com grama no que sobrar e pedra só em ladeira.
+
+- **Causa:** o chão colado na rua não muda (regra de 22 dez, pra grama não engolir a rua) e a malha tem 1,64 m, então metade do lote de uma casa ficava presa; qualquer sobra acima de 10 cm virava base de pedra. Em ruas sorteadas pela ilha, 73 de 123 casas em desnível leve ganhavam pedra, e 31 de 43 armazéns.
+- **Agora:** nenhuma no leve. O prédio fica no ponto mais alto do chão preso do lote, e a terra desce macia até o chão em volta (`aterro.gd`). O vão continua existindo (metade das casas até 12 cm, 90% até 36 cm), porque a rua desce ao longo do lote; em armazém numa rua bem inclinada ele passa de 1 m e vira um barranco de grama.
+- O caminho da porta e os pés dos aldeões sobem com a terra. Estrada, lote novo e física seguem no chão da ilha.
+
 ## Chão florestal: plantas, ruas e praça (30 dez)
 
 Arte do GPTÉCO, ramo `arte/ilha-florestal` `5c877f1`, sem redesenho.

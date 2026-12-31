@@ -123,7 +123,9 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 ### Aplainar e construir em desnível
 
 - `godot/chao.gd` aplaina o chão em desnível leve, corta e põe base de pedra no médio, recusa íngreme; colisão do chão em blocos; save `chao` e `base`. Faixas e medidas no [backlog](backlog.md#rodada-e-de-22-dez-13-21-3-17-28). OBR-18 na [bateria](testes/bateria-jogando.md).
-- **Chão ao aplainar:** nenhum vértice que toque rua, praça, lote ou campo muda (`chao.vertices_presos`); o prédio novo sobe e ganha base (`chao.assentar`).
+- **Chão ao aplainar:** nenhum vértice que toque rua, praça, lote ou campo muda (`chao.vertices_presos`), então é o chão preso que manda: no leve, o prédio fica no ponto mais alto dele dentro do lote e o resto do terreno é nivelado com isso (`chao.assentar`, `altura_da_rua`).
+- **Vão que sobra** (Jean, 30 dez): no leve vira terra com grama (`aterro.gd`, um nó por prédio em `obra.aterro`); **base de pedra só no médio**. O aterro é desenho, com o material do chão, e não muda a grade: acaba antes de rua, praça, campo e lote vizinho, e se refaz sozinho quando algo muda perto (`chao.mudou_em_volta`; quem mexer em `vias` ou `fixos` por fora chama). Não vai no save: sai da altura do prédio e do chão.
+- **Pé e caminho da porta usam `relevo.pisar_em`**, que soma o aterro; estrada, lote novo, pilha e física seguem em `vila.solo_em`.
 
 ### Grade: lotes, pátios e bolsões
 
