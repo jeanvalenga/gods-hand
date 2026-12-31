@@ -2,6 +2,10 @@
 
 ## Direção preferida pelo Jean
 
+![Creche Lagarta vista do alto e detalhe dos berços](Creche-lagarta-com-bercos.png)
+
+*Recriação da imagem preferida pelo Jean. A cena ilustra o desenho. Para o jogo, manter dez vagas independentemente do número de crianças desenhadas.*
+
 **Lagarta com abrigo e berços.** É a evolução da opção A. O corpo da lagarta se alarga no fundo do lote e forma um abrigo aberto para o pátio. Sob os arcos de madeira e folhas ficam berços de vime, mantas, um móbile de lua e estrelas e desenhos pendurados. A cabeça fica à esquerda, com a boca à altura do chão. De cima, os berços visíveis ajudam a identificar a creche.
 
 [Prancha original com as três alternativas](Creche-tres-propostas.png) · A Lagarta, B Livro de histórias e C Cervo de balanço. Manter as três para comparação. A creche antiga da prancha C de construções foi recusada.
