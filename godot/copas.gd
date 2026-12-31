@@ -56,9 +56,12 @@ static func vestir(malha: ArrayMesh, nome: String) -> void:
 	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, perto, [], {LONGE: nivel})
 	malha.surface_set_material(0, material)
 
-# As três folhosas trazem a mesma folha: uma cópia só na placa. Mipmaps para ela não cintilar de longe.
-static func textura(foto: Texture2D) -> ImageTexture:
+# As três folhosas trazem a mesma folha: uma cópia só na placa. Mipmaps para ela não cintilar de longe. `sangrar`: a folha traz preto no
+# vazio em volta, que de longe escureceria a beirada.
+static func textura(foto: Texture2D, sangrar := false) -> ImageTexture:
 	var imagem := foto.get_image()
+	if sangrar:
+		imagem.fix_alpha_edges()
 	var chave := hash(imagem.get_data())
 	if not texturas.has(chave):
 		imagem.generate_mipmaps()

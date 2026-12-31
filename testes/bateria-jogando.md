@@ -422,7 +422,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | PRA-26 | Clicar no meio da cena → pula pro fim, sem pegar nada nem puxar o mapa | Auto OK 27/12 (semente_test) | |
 | PRA-27 | Durante a cena: girar, zoom, Esc, trocar de janela → a câmera obedece, o menu pausa e ela continua de onde parou | Auto OK 27/12 (semente_test) | |
 | PRA-28 | Fechar o jogo no meio da cena e continuar → a vila já de pé, sem repetir | Auto OK 27/12 (semente_test) | |
-| PRA-29 | Alinhamento em zero, bom e mau → faixas ouro e turquesa, ouro aceso, pedra negra com brasa | Visual na nuvem 27/12 | |
+| PRA-29 | Alinhamento em zero, bom e mau → as oito folhas de mosaico azuis, em ouro aceso, em pedra negra com a nervura em brasa; sem risco na emenda da volta | Não conferido | Imagens da nuvem OK 30/12 |
 | PRA-30 | Praça de noite, nos três lados → braseiros iluminam as pedras e o mosaico não estoura | Visual na nuvem 27/12 | |
 | PRA-31 | Afastar o zoom todo e girar → praça e estrada não piscam | Medido na nuvem 27/12 | Ver na tela |
 | PRA-32 | Partida nova, assim que a praça termina de nascer, passar a mão vazia perto da beira → as pedras dali acendem em dourado; arrastar pra fora solta uma estrada de terra | Auto OK 27/12 (semente_test, caso `puxar`), visual na nuvem | Ver se a luz chama atenção sem incomodar |
@@ -670,6 +670,8 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 | PAI-11 | Construir santuário, totem e celeiro → modelos novos (cúpula verde, fera com chifres, celeiro com telhas e vigas); de noite a chama do santuário e as brasas do totem brilham; em obra o fogo não aparece; os sacos continuam nas baias | Auto OK 23/12 (menu_construcoes_test, fotos na nuvem) | Conferir na tela do Jean |
 | PAI-12 | Jogar, salvar num espaço, Menu principal, esperar os aldeões andarem na praça e Carregar o espaço → abre a partida, sem fechar o jogo; Continuar e Novo jogo pelo mesmo caminho | Auto OK 23/12 (salvar_test) | |
 | PAI-13 | Modelo da ilha ainda não importado (ilha, templo, poço) → prepara os arquivos sozinho uma vez e reabre; se não der, avisa | Auto OK 23/12 (salvar_test; com janela na nuvem) | |
+| PAI-14 | Andar pela ilha → margaridas, lavandas, samambaias, moitas e cogumelos em grupos, balançando; somem embaixo de prédio, rua, campo e do molde | Não conferido | Auto OK 30/12 (paisagem_test); imagens da nuvem OK |
+| PAI-15 | Fazer chover → nascem margaridas de cores variadas; salvar e abrir → as mesmas | Não conferido | Auto OK 30/12 (avora_test); imagem da nuvem OK |
 | VID-01 | Opções, Vídeo, Qualidade gráfica: Baixa, Média e Alta mudam na hora (sombra, serrilhado, alcance da grama), nenhum aldeão some e a escolha fica depois de fechar | Auto OK 23/12 (opcoes_test) | Comparar o FPS nas três no PC da Radeon |
 | VID-02 | Primeiro molde, primeira obra, primeira noite, primeira chuva e primeira bola de fogo sem engasgo; a tela de carregamento fecha escura e abre no menu | Auto OK 23/12 (contagem de programas da placa na nuvem: 37 viraram 0) | Conferir na tela do Jean |
 | VID-03 | Molde na mão parado e mexendo: segue o mouse igual a antes; duas casas não entram no mesmo lugar com dois cliques rápidos | Auto OK 23/12 (opcoes_test) | |

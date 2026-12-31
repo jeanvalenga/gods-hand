@@ -2,6 +2,15 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Chão florestal: plantas, ruas e praça (30 dez)
+
+Arte do GPTÉCO, ramo `arte/ilha-florestal` `5c877f1`, sem redesenho.
+
+- **Plantas:** margarida, lavanda, samambaia, moita e cogumelo no lugar das flores e moitas feitas em código. 44 flores e 12 moitas por setor de 16 m (eram 60 e 10), pro mesmo peso; 40% maiores que na arte, porque a margarida sumia na distância normal. A da chuva é a margarida, na cor que o save já guardava.
+- **Praça e ladrilho:** ficou a pedra em relevo. A textura chapada foi posta no jogo pra comparar e de perto parecia papel; da arte vieram as cores. As oito folhas de mosaico entraram no lugar das seis faixas ouro e turquesa e seguem o alinhamento: azul no meio, ouro que acende no bem, pedra negra com nervura em brasa no mal.
+- **Terra:** a textura dele, um pouco mais escura.
+- **Peso**, mesma cena da nuvem, antes da mata → agora: vila 981 → 965 mil triângulos; praça de perto 1.029 → 1.027 mil; desenhos iguais. Falta a placa de vídeo.
+
 ## Mata florestal: quatro árvores e a pedra (30 dez)
 
 Modelos do GPTÉCO, ramo `arte/ilha-florestal` `ed938fe`, sem redesenho; o Jean pediu que ele modele tudo e o Claude só ponha no jogo. Mesmas caixas de medida das de antes, então pegar, arremessar, cair, cortar e rebrotar seguem iguais.

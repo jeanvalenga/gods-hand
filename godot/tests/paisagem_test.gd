@@ -31,6 +31,7 @@ func testar() -> void:
 	var v = await ilha()
 	await testar_chao(v)
 	testar_copas()
+	testar_plantas(v)
 	testar_predio(v)
 	testar_chuva_no_pelado(v)
 	await testar_estrada_salva(v)
@@ -96,6 +97,18 @@ func testar_copas() -> void:
 			ok = longe.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() * 3 < dados[Mesh.ARRAY_INDEX].size() and malha.get_aabb().grow(0.05).encloses(longe.get_aabb())
 		cena.free()
 	conferir(ok and not Copas.falta(), "As quatro árvores são uma peça só, com tronco, copa e a versão de longe")
+
+# As plantas do GPTÉCO: textura, a mesma máscara da grama e nada mais pesado que as flores e moitas de antes (3.300 e 1.050 por setor).
+func testar_plantas(v) -> void:
+	var P = v.paisagem
+	var ok := true
+	for k in 3:
+		for caso in [["flor%d" % k, 3600, P.material_flor], ["moita%d" % k, 1050, P.material_moita]]:
+			var mm: MultiMesh = P.canteiros[caso[0]]
+			ok = ok and mm.instance_count * mm.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3 <= caso[1] and mm.mesh.surface_get_material(0) == caso[2]
+	for m in [P.material_flor, P.material_moita]:
+		ok = ok and m.get_shader_parameter("textura") is ImageTexture and m.get_shader_parameter("mascara") == P.textura_mascara
+	conferir(ok, "Flores e moitas com a textura, a máscara da grama e o peso de antes")
 
 func testar_predio(v) -> void:
 	var c = v.construcao

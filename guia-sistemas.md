@@ -118,6 +118,8 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 - **Chão e grama:** `godot/paisagem.gd` desenha a ilha em blocos a partir de `chao.gd` (a malha original fica escondida, só guarda os dados) e a grama por três imagens. Construção nova chama `paisagem.proibir_piso` ou `proibir_lote`. O desenho usa a mesma diagonal da colisão: manter. `copas.gd` monta as árvores ao abrir ([a mata florestal](#desenho-da-mata)). Suíte `paisagem_test`; PAI-01 a PAI-08 na bateria.
 
+- **Flores e moitas** são as do `plantas.glb` do GPTÉCO (`paisagem.FLORES` e `MOITAS`, uma por setor), plantadas pela mesma conta da grama: `grama.gdshader` e `planta.gdshader` dividem o `grama_corpo.gdshaderinc`. A cor da flor da chuva vai no z do dado da cópia. Arte nova entra por `ferramentas/construcoes/chao.py`, que também traz a terra das ruas (`terra.res`, com as falhas da beira no alfa).
+
 ### Aplainar e construir em desnível
 
 - `godot/chao.gd` aplaina o chão em desnível leve, corta e põe base de pedra no médio, recusa íngreme; colisão do chão em blocos; save `chao` e `base`. Faixas e medidas no [backlog](backlog.md#rodada-e-de-22-dez-13-21-3-17-28). OBR-18 na [bateria](testes/bateria-jogando.md).
@@ -177,7 +179,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 - [Regras](planejamento.md#praça-nova-e-começo-do-zero-26-dez) e [estudo](ideias/25-praca-nova.md#rodada-5-pronta-27-dez).
 - **O começo da ilha** é `godot/nascer.gd` (`v.semente.cena`), só no clique do jogador (`semente.plantar(onde, true)`); as suítes e `plantar_em` plantam direto, sem cena. A vila já está fundada **e gravada** quando a cena começa: **nada ali pode mudar um valor da ilha**. A árvore se mexe pelas peças (`pecas`), as pilhas são cópias, folhas e raízes por `arvore_desejos.brotar`, calçamento por `nasce` no `praca.gdshader` (`CUSTOM0` = meio da pedra e atraso). Enquanto `v.nascendo`, `_physics_process` só chama `cena.passo` com o tempo real; sistema novo que ande sozinho olha `esperando` **e** `nascendo`. Tudo sai de `t` (`mostrar`), e `concluir` serve em qualquer momento.
-- **Mosaico:** conta no `praca.gdshader` (`faixa`), com `mal` e `bem` vindos de `desejos.escurecer`.
+- **Mosaico:** as oito folhas do GPTÉCO em volta da praça são uma só, desenrolada em `faixa_da_praca.res` (`ferramentas/construcoes/chao.py`) e repetida pelo ângulo no `praca.gdshader`; `mal` e `bem` vêm de `desejos.escurecer`.
 - **Ladrilho:** `ladrilho.gd` (faixa e beira), sempre pela coordenada do mundo, então a malha não precisa de UV; textura assada por `ferramentas/ladrilho` com as medidas e cores do `praca_modelo.gd`: **mudou a pedra da praça, assa de novo**. A beira de pedras inteiras é a malha `BeiraDePedra`, irmã da `Beira` de terra. PRA-25 a 31 e EST-32 a 34 na [bateria](testes/bateria-jogando.md).
 
 ## Estradas
