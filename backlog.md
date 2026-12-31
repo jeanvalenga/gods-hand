@@ -13,6 +13,9 @@ A ordem atual da Alpha está nas [entregas](#entregas-da-alpha). Marcos anterior
 3. [x] **Fluidez** aprovada pelo Jean e integrada na main (mão, aldeões e Tutu até 729d89e).
 4. [ ] **Retomar a Alpha 0.1** pelos itens abaixo.
 5. [ ] **Renovação visual geral com o Higgsfield,** no futuro.
+   - [ ] **IMPORTANTE · Estudar os vídeos de Black & White 2 que o Jean gravar para a fase do Higgsfield.** Quando essa fase começar, usar os trechos e comentários do Jean para identificar o que dá vida a cada cena em movimento. A ordem fica em aberto. A densidade e o movimento da grama são apenas um exemplo, assim como árvores, água, iluminação, câmera, mão divina, aldeões, obras e milagres.
+     - Registrar por trecho o efeito observado e separar as hipóteses sobre como foi feito. Usar o Higgsfield para explorar versões próprias na estética florestal do Ávora.
+     - Comparar com o que já existe no Godot. Para cada efeito selecionado, propor um teste e formas de otimizar. Conferir o ganho visual em movimento e medir FPS e tempo por quadro antes e depois na máquina do Jean, com a mesma cena, câmera e qualidade.
 
 Visual: o terreno é o que mais precisa melhorar, depois a vegetação e a integração das construções. Blender, novos pacotes CC0 e modelagem detalhada ficam em espera, com modelos fáceis de trocar e esqueleto humanoide padrão para os NPCs futuros. Aguardam os modelos definitivos: dedos por objeto, animações felinas e emoções do Tutu, posturas de carregar. PC alvo provisório: mínimo GTX 1650, Ryzen 5 2600 e 8 GB; recomendado RTX 3060 e 16 GB. O notebook fica como teste extra. Continuar investigando o custo da simulação dos aldeões. Ver [direção visual](planejamento.md#direção-visual) e [desempenho](planejamento.md#desempenho).
 
