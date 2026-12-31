@@ -951,7 +951,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | MOD-11 | Mesma vila com e sem `-- --visual-antigo` → o FPS não cai no florestal | Não conferido | Na nuvem: 5% menos triângulos e 6% menos desenhos; falta a placa de vídeo |
 | MOD-12 | Ser bem cruel (ou bem bondoso) por bastante tempo → casas, templo, obras e a foto do menu vão indo pro Eclipse (ou pra Aurora) junto com a Árvore, sem salto e sem aviso; salvar e abrir volta na mesma cor | Não conferido | Auto OK 30/12 (modelos_test); imagens da nuvem OK |
 | MOD-13 | Erguer armazém, encher de madeira e pedra e melhorar pro nível 2 → os dois no visual florestal, pilhas na frente sem tapar o portão nem entrar na parede, janela acesa de noite, prévia do cinzel e miniatura certas, aldeão entrega na frente | Não conferido | Auto OK 30/12 (modelos_test, armazem); imagens da nuvem OK |
-| MOD-14 | Câmera bem baixa em volta dos armazéns → não se vê o céu por baixo do telhado; afastando, a troca de malha não salta | Não conferido | Depende do conserto do GPTÉCO |
+| MOD-14 | Câmera bem baixa em volta dos armazéns → não se vê o céu por baixo do telhado; afastando, a troca de malha não salta | Não conferido | Imagens da nuvem OK 31/12 |
 
 ## Alinhamento (4B.1, 23/12)
 

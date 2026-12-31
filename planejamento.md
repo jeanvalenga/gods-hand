@@ -63,7 +63,7 @@ Decidido pelo Jean em 30 dez, depois de ver a vila de teste dentro do jogo ("Gos
 - **Regras do modelo:** mesmo lote e porta no centro do +Z; beiral pode passar do lote só acima de 1,30 m, e a colisão para no lote; nós `Predio`, `Longe` e `Vidro`; Aurora e Eclipse na mesma malha, só com troca de cor.
 - [x] Casa inicial, popular, confortável e templo (30 dez).
 - [x] Consertos do GPTÉCO: vidro da popular na malha de longe e faixa do alto da parede da confortável (30 dez).
-- [ ] Armazém e Armazém nível 2: prontos no ramo `visual-construcoes`, esperando o GPTÉCO fechar o vão entre a parede e o telhado.
+- [x] Armazém e Armazém nível 2, com o telhado fechado por dentro (31 dez).
 - [ ] Celeiro, poço e mural.
 - [ ] Casa de Ofícios e creche.
 - [ ] Pedreira, Pedreira nível 2 e Recanto do Tutu.
