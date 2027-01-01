@@ -44,10 +44,10 @@ func quanto(n: Node3D) -> int:
 # --- Mirar e jogar --------------------------------------------------------------------------------------
 
 # Com a carga nas patas e a vaga guardada em `local`. Verdadeiro enquanto ele mira, e no passo em que joga (a carga já não está
-# mais com ele). Falso: não sabe, está longe, não coube tudo ou ele já decidiu largar, e segue a pé.
+# mais com ele). Falso: não sabe, está longe, não coube tudo, e segue a pé.
 func jogar(local: Node3D, dt: float) -> bool:
 	var t = vila.tutu
-	var a_pe: bool = not sabe() or t.humor.vai_largar() or not de_pe(local) or t.corpo.position.distance_to(local.position) > ALCANCE \
+	var a_pe: bool = not sabe() or not de_pe(local) or t.corpo.position.distance_to(local.position) > ALCANCE \
 		or saldo_em(local, tipo_de(t.carga)).entradas.get(t.get_instance_id(), 0) < quanto(t.carga)
 	if a_pe:
 		armando = 0.0

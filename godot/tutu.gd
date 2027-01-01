@@ -609,14 +609,19 @@ func disponivel(n: Node3D) -> bool:
 		and (n not in vila.lenha.caidas or not vila.rotinas.moradores.any(func(m): return m.fonte == n))
 		and n != vila.segurado and n not in vila.voos and n not in vila.milagres.incendios)
 
+var sem_rota := {}
+
 func buscar() -> void:
+	for id in sem_rota.keys():
+		if vila.rotinas.relogio >= sem_rota[id]:
+			sem_rota.erase(id)
 	arvore = null
 	var r = vila.rotinas
 	var menor := INF
 	var vagas: int = vila.armazens.vagas("madeira")
 	for n in r.reservas:
 		# Só a que cabe inteira. Como o lenhador, frutífera só quando não há outra por perto.
-		if disponivel(n) and r.reservas[n] <= vagas:
+		if disponivel(n) and not sem_rota.has(n.get_instance_id()) and r.reservas[n] <= vagas:
 			var d: float = r.plano(n.position).distance_to(r.plano(corpo.position))
 			if d >= ALCANCE_DA_BUSCA:
 				continue
@@ -813,7 +818,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 	elif carga and humor.pesar(dt):
 		velocidade = 0.0
 	elif carga:
-		velocidade = 4.8
+		velocidade = 4.0
 		levando += dt
 		if levando > LEVAR_NO_MAXIMO:
 			largar_tronco()
@@ -836,7 +841,7 @@ func atualizar(dt: float, chao: Variant) -> void:
 	elif vila.recanto.cuidar(dt):
 		pass
 	elif is_instance_valid(arvore):
-		velocidade = 4.8
+		velocidade = 4.0
 		if not disponivel(arvore):
 			arvore = null
 			parar()
@@ -854,7 +859,10 @@ func atualizar(dt: float, chao: Variant) -> void:
 				vila.deus.tutu.comecou("madeira")
 				reservar_entrega(viagem.local, vila.lenha.rendimento(carga), r.suavizar(viagem.caminho, p, mapa))
 		elif not ir(r.plano(arvore.position)) or caminho.is_empty():
+			# Uma árvore isolada não pode ganhar de novo toda vez que ele procura serviço.
+			sem_rota[arvore.get_instance_id()] = r.relogio + ajuda.DESCANSO
 			arvore = null
+			parar()
 	else:
 		espera -= dt
 		velocidade = vida.velocidade

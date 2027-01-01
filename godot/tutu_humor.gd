@@ -7,15 +7,12 @@ extends RefCounted
 const Habitos = preload("res://tutu_habitos.gd")
 const AJUDAS := ["madeira", "comida", "obra", "construir"]
 # O respiro entre um serviço e outro, e de quanto em quanto ele procura o próximo.
-static var ENTRE_SERVICOS := Vector2(6, 10)
+static var ENTRE_SERVICOS := Vector2(3, 5)
 const PROCURA_A_CADA := 1.0
 # Cansado: anda mais devagar e para no caminho pra tomar fôlego.
 const LENTO := 0.8
 const ENTRE_FOLEGOS := Vector2(6, 11)
 const FOLEGO := 2.2
-# Irritado: larga um serviço em cada três, com a carga já nas patas.
-const LARGA := 1.0 / 3.0
-const LARGA_EM := Vector2(2, 6)
 # A birra é no mato: uma árvore longe da praça, a esta distância dele.
 const MATO := Vector2(25, 80)
 const TENTATIVAS := 6
@@ -24,11 +21,9 @@ const CORRENDO := 7.5
 var vila: Node3D
 var pausa := 0.0
 var procura := 0.0
-var olha_obra := 0.0
 var ultima := ""
-# O que ele leva agora, e em quanto tempo para pra respirar ou larga.
+# O que ele leva agora, e em quanto tempo para pra respirar.
 var levando: Node3D
-var larga_em := INF
 var folego_em := 0.0
 var folego := 0.0
 # Acabou de ser solto: 2 vai se espreguiçar, 1 vai sair correndo.
@@ -57,10 +52,8 @@ func passar(dt: float) -> void:
 	if h.ajudando:
 		if not noite:
 			h.alegrar(-(h.CANSA if em_servico() else h.ESPERA) * dt / 60.0)
-		if h.alegria <= 0.0:
+		if h.alegria <= 0.0 and not vila.tutu.ajuda.ocupado() and not vila.tutu.carga and not is_instance_valid(vila.tutu.arvore):
 			fazer_birra()
-		else:
-			trocar_pela_obra(dt)
 	elif not noite and h.alegria < h.LIVRE_ATE:
 		h.alegria = minf(h.LIVRE_ATE, h.alegria + h.DESCANSA * dt / 60.0)
 	if h.birra:
@@ -131,17 +124,13 @@ func festejar() -> void:
 # Livre e de dia, escolhe o próximo serviço. Verdadeiro se saiu.
 func trabalhar(dt: float) -> bool:
 	var h := dele()
-	if not h.ajudando or vila.rotinas.noite or (pausa > 0.0 and h.fase() > 0):
+	if not h.ajudando or vila.rotinas.noite or pausa > 0.0:
 		return false
 	procura -= dt
 	if procura > 0.0:
 		return false
 	procura = PROCURA_A_CADA
 	var t = vila.tutu
-	# Alegre, ele nem respira com uma obra pronta pra erguer (Jean, 29 dez).
-	if pausa > 0.0 and t.alvo_de("construir") == null:
-		return false
-	pausa = 0.0
 	var alvos := {}
 	for a in AJUDAS:
 		var alvo: Node3D = t.alvo_de(a) if h.vontade(a) > 0.0 else null
@@ -157,25 +146,6 @@ func trabalhar(dt: float) -> bool:
 	t.comecar_ato(qual, alvos[qual])
 	return true
 
-# Indo buscar alguma coisa, com as patas vazias, e uma obra ficou pronta pra erguer: larga a viagem e vai (Jean, 29 dez). Com
-# carga, entrega antes; a emenda é em `trabalhar`.
-func trocar_pela_obra(dt: float) -> void:
-	olha_obra -= dt
-	if olha_obra > 0.0:
-		return
-	olha_obra = PROCURA_A_CADA
-	var t = vila.tutu
-	var tarefa: Dictionary = t.ajuda.tarefa
-	var buscando: bool = is_instance_valid(t.arvore) or (tarefa.get("fase", "") == "indo" and tarefa.acao != "construir")
-	if not buscando or t.carga != null or vila.rotinas.noite or t.seguir > 0.0 or t.saindo:
-		return
-	var obra: Node3D = t.alvo_de("construir")
-	if obra == null:
-		return
-	largar_tudo()
-	ultima = "construir"
-	t.comecar_ato("construir", obra)
-
 # Obra com tudo, pra erguer, e obra esperando material vão na frente. No resto vale o gosto dele, sem repetir enquanto houver outra coisa.
 func escolher(quais: Array) -> String:
 	for a in ["construir", "obra"]:
@@ -188,16 +158,15 @@ func escolher(quais: Array) -> String:
 		pesos[a] = dele().vontade(a)
 	return Habitos.por_peso(pesos)
 
-# Entregou. Normal, já olha pro próximo; cansado, boceja; irritado, senta de costas.
+# A preferência pela construção vale na próxima escolha, sem interromper a viagem.
 func acabou_servico() -> void:
 	pausa = randf_range(ENTRE_SERVICOS.x, ENTRE_SERVICOS.y)
 	procura = 0.0
-	var fase: int = dele().fase()
-	if fase > 0:
-		vila.tutu.vida.comecar("bocejar" if fase == 1 else "emburrar")
-		pausa = maxf(pausa, vila.tutu.vida.resta + 0.6)
+	var vida = vila.tutu.vida
+	vida.comecar(["sentar", "bocejar", "emburrar"][dele().fase()])
+	vida.resta = pausa - 0.6 # Inclui o tempo de levantar.
 
-# A cada passo com carga nas patas. Verdadeiro se ele largou ou parou pra respirar.
+# Com carga nas patas só para pra respirar.
 func pesar(dt: float) -> bool:
 	var t = vila.tutu
 	var h := dele()
@@ -209,31 +178,15 @@ func pesar(dt: float) -> bool:
 	var fase: int = h.fase()
 	if levando != t.carga:
 		levando = t.carga
-		larga_em = randf_range(LARGA_EM.x, LARGA_EM.y) if fase == 2 and randf() < LARGA else INF
 		folego_em = randf_range(ENTRE_FOLEGOS.x, ENTRE_FOLEGOS.y)
 	if t.ajuda.ceifando():
 		return false
-	larga_em -= dt
-	if larga_em <= 0.0:
-		largar_servico()
-		return true
 	if fase == 1:
 		folego_em -= dt
 		if folego_em <= 0.0:
 			folego_em = randf_range(ENTRE_FOLEGOS.x, ENTRE_FOLEGOS.y)
 			folego = FOLEGO
 	return folego > 0.0
-
-# Já decidiu largar o que tem nas patas: nem mira com o Coletor avançado (GPTÉCO, 29 dez), leva a pé até cansar.
-func vai_largar() -> bool:
-	return levando != null and levando == vila.tutu.carga and larga_em < INF
-
-# O que ele leva cai ali mesmo e volta a ser de todos.
-func largar_servico() -> void:
-	var t = vila.tutu
-	largar_tudo()
-	t.vida.comecar("emburrar")
-	pausa = t.vida.resta + 0.6
 
 func largar_tudo() -> void:
 	var t = vila.tutu

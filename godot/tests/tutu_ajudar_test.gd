@@ -9,7 +9,7 @@ const Brinquedo = preload("res://brinquedo.gd")
 
 func executar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["numeros", "modo", "troca", "larga", "larga_arvore", "obra_pronta", "larga_a_viagem", "cansado_descansa", "solto_no_meio", "irritado_nao_joga", "birra", "birra_e_save", "festa", "cartao", "joga", "joga_madeira", "joga_e_some", "joga_e_save", "brinquedos_no_livro", "jeitos", "ensina_brinquedo", "brinquedo_fechado", "soneca", "sonecas_do_dia", "longe", "partida"]:
+	for caso in ["numeros", "modo", "troca", "larga", "larga_arvore", "obra_pronta", "termina_a_viagem", "cansado_descansa", "solto_no_meio", "irritado_entrega", "birra", "birra_e_save", "festa", "cartao", "joga", "joga_madeira", "joga_e_some", "joga_e_save", "brinquedos_no_livro", "jeitos", "ensina_brinquedo", "brinquedo_fechado", "soneca", "sonecas_do_dia", "longe", "partida"]:
 		if pedidos.is_empty() or caso in pedidos:
 			seed(47)
 			print("--- ", caso)
@@ -239,7 +239,7 @@ func troca() -> void:
 		conferir(h.acoes[Ajuda.habito(acao)].feitas == 1 and limpo(v) and (qual == "construir" or tudo(v) == total), "O serviço valeu, nada sumiu")
 		await fim(v)
 
-# Irritado, às vezes larga no caminho; cansado, para e respira.
+# Irritado, conclui a viagem; cansado, para e respira.
 func larga() -> void:
 	var v = await ilha()
 	var t = v.tutu
@@ -262,7 +262,7 @@ func larga() -> void:
 	h.alegria = 29.0
 	var largou := 0
 	var vezes := 0
-	# Do outro lado da praça: a viagem dá tempo de largar.
+	# Viagem longa do outro lado da praça.
 	var c: Vector2 = v.cidade.praca.centro
 	var longe: Vector2 = c + (c - v.rotinas.plano(Pronta.armazem(v).position)).normalized() * 25.0
 	for i in 30:
@@ -283,11 +283,10 @@ func larga() -> void:
 		andar(v, 60.0, func(): return not leva(v))
 		if v.armazens.saldo(Pronta.armazem(v), "pedra").quantidade == 0:
 			largou += 1
-			conferir(t.vida.fazendo == "emburrar", "Largou e virou a cara") if largou == 1 else null
 		passar(v, 2.0)
 		if tudo(v) != todas or not limpo(v):
 			conferir(false, "Vez %d: sumiu pedra ou ficou reserva %s %s" % [i, tudo(v), limpo(v)])
-	conferir(vezes > 20 and largou >= vezes * 0.12 and largou <= vezes * 0.55, "Irritado, larga uma parte (%d de %d), e nada some" % [largou, vezes])
+	conferir(vezes > 20 and largou == 0, "Irritado, termina a viagem (%d de %d), e nada some" % [largou, vezes])
 	await fim(v)
 
 # Com a física de verdade: a árvore cai ao lado dele, e ele não come a madeira da vila.
@@ -305,7 +304,7 @@ func larga_arvore() -> void:
 		conferir(mandar(v, "madeira") or is_instance_valid(t.arvore), "Vai atrás da árvore")
 		conferir(andar(v, 60.0, func(): return leva(v)), "Leva")
 		var n: Node3D = t.carga
-		t.humor.largar_servico()
+		t.ensinar(false)
 		for i in 600:
 			await physics_frame
 			v._physics_process(1.0 / 60)
@@ -337,13 +336,13 @@ func obra_pronta() -> void:
 		return t.ajuda.erguendo()
 	var de: float = v.rotinas.relogio
 	conferir(andar(v, 20.0, comecou) and not foi_buscar[0] and is_same(t.ajuda.tarefa.obra, o), "E já ergue ele, sem ir buscar madeira (%.1f s)" % (v.rotinas.relogio - de))
-	conferir(v.rotinas.relogio - de < 5.0, "Sem a pausa de costume")
+	conferir(v.rotinas.relogio - de >= 3.0, "Descansou até com obra pronta")
 	conferir(andar(v, 60.0, func(): return o.modelo in v.construcao.prontos), "Armazém de pé")
 	conferir(andar(v, 60.0, func(): return t.ajuda.tarefa.get("acao", "") == "obra"), "Aí volta a buscar material pras outras")
 	await fim(v)
 
-# Indo buscar, com as patas vazias: larga a viagem e a reserva. Já carregando: entrega e emenda.
-func larga_a_viagem() -> void:
+# Uma obra pronta espera o fim da viagem, mesmo antes de pegar a carga.
+func termina_a_viagem() -> void:
 	for quando in ["indo", "levando", "arvore", "pausa"]:
 		var v = await ilha()
 		aprender(v)
@@ -361,13 +360,12 @@ func larga_a_viagem() -> void:
 		conferir(andar(v, 90.0, no_ponto), quando)
 		var total := tudo(v)
 		o.entregue = o.custo.duplicate()
-		var antes: int = v.deus.tutu.acoes.comida.feitas
-		if quando == "levando":
-			passar(v, 0.5)
-			conferir(leva(v), "Com carga, não larga")
-			conferir(andar(v, 90.0, func(): return not leva(v)) and v.deus.tutu.acoes.comida.feitas == antes + 1, "Entrega primeiro")
-		var de: float = v.rotinas.relogio
-		conferir(andar(v, 3.0, func(): return t.ajuda.tarefa.get("acao", "") == "construir"), "E vai construir (%.1f s)" % (v.rotinas.relogio - de))
+		if quando != "pausa":
+			var h = v.deus.tutu.acoes["madeira" if quando == "arvore" else "comida"]
+			var antes: int = h.feitas
+			conferir(andar(v, 90.0, func(): return h.feitas == antes + 1), "Termina a viagem antes da obra")
+			conferir(t.humor.pausa >= 3.0 and t.humor.pausa <= 5.0 and t.vida.fazendo != "", "Respiro com gesto")
+		conferir(andar(v, 5.2, func(): return t.ajuda.tarefa.get("acao", "") == "construir"), "A próxima é a obra")
 		var certo: Array = [total[0] + o.custo.madeira, total[1] + o.custo.pedra, total[2]]
 		conferir(tudo(v) == certo and not is_instance_valid(t.arvore) and v.lenha.pilhas.values().all(func(s): return not s.reservas.has(t.get_instance_id())), "Sem reserva esquecida, e a conta fecha %s %s" % [tudo(v), certo])
 		conferir(andar(v, 60.0, func(): return o.modelo in v.construcao.prontos) and limpo(v), "De pé")
@@ -387,7 +385,7 @@ func cansado_descansa() -> void:
 		t.humor.acabou_servico()
 		o.entregue = o.custo.duplicate()
 		var pausa: float = t.humor.pausa
-		conferir(pausa >= 6.0 and not andar(v, pausa - 0.5, func(): return t.ajuda.ocupado()), "Descansa os %.1f s inteiros" % pausa)
+		conferir(pausa >= 3.0 and pausa <= 5.0 and not andar(v, pausa - 0.5, func(): return t.ajuda.ocupado()), "Descansa os %.1f s inteiros" % pausa)
 		conferir(andar(v, 3.0, func(): return t.ajuda.tarefa.get("acao", "") == "construir"), "E só então vai")
 		await fim(v)
 
@@ -425,8 +423,8 @@ func solto_no_meio() -> void:
 		conferir(h.vontade(qual) > antes.acoes[qual].vontade, "Por conta própria, vira")
 		await fim(v)
 
-# Com o Coletor avançado, a irritação continua valendo (GPTÉCO, 29 dez): quem vai largar nem mira.
-func irritado_nao_joga() -> void:
+# Com o Coletor avançado, a irritação continua valendo (GPTÉCO, 29 dez): entrega até o fim.
+func irritado_entrega() -> void:
 	var v = await ilha()
 	var t = v.tutu
 	v.deus.conhecimentos.append(Coletor.SABER)
@@ -454,7 +452,7 @@ func irritado_nao_joga() -> void:
 		vezes += 1
 		andar(v, 30.0, func(): return t.carga == null and not voando(v))
 		largou += int(v.armazens.saldo(a, "pedra").quantidade == 0)
-	conferir(vezes > 25 and largou >= vezes * 0.15 and largou <= vezes * 0.55, "Irritado, larga um em cada três mesmo sabendo jogar (%d de %d)" % [largou, vezes])
+	conferir(vezes > 25 and largou == 0, "Irritado, também entrega com o coletor (%d de %d)" % [largou, vezes])
 	await fim(v)
 
 func birra() -> void:
@@ -493,8 +491,11 @@ func birra() -> void:
 				passar(v, 3.0)
 		var vontade: float = h.vontade("madeira")
 		h.alegria = 0.001
-		passar(v, 0.2)
-		conferir(h.birra and not h.ajudando and t.carga == null and not t.ajuda.ocupado() and is_equal_approx(h.vontade("madeira"), vontade * 0.95), "No zero, birra: larga tudo")
+		if qual != "nada":
+			passar(v, 0.2)
+			conferir(not h.birra, "Não interrompe o serviço nem no zero")
+		conferir(andar(v, 120.0, func(): return h.birra), "Birra depois de terminar")
+		conferir(h.birra and not h.ajudando and t.carga == null and not t.ajuda.ocupado() and is_equal_approx(h.vontade("madeira"), vontade * 0.95), "Termina sem deixar reservas")
 		t.conferir_modo()
 		conferir(t.modo.disabled, "O botão trava")
 		t.humor.mandar()
@@ -508,7 +509,7 @@ func birra() -> void:
 		var aqui: Vector3 = t.corpo.position
 		passar(v, 60.0)
 		conferir(t.corpo.position.distance_to(aqui) < 1.0 and h.birra and not t.ajuda.ocupado(), "E fica lá")
-		conferir(tudo(v) == total and limpo(v), "Nada sumiu nem ficou no nome dele")
+		conferir((qual == "ceifa" or tudo(v) == total) and limpo(v), "Nada ficou no nome dele")
 		v.ciclo.hora = v.ciclo.FIM_ENTARDECER + 5.0
 		passar(v, 2.0)
 		conferir(h.birra, "De noite continua lá")
