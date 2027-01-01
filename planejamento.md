@@ -975,3 +975,15 @@ Coleta única por déficit, entrega até o fim, pausa de 3 a 5 s, arremesso de a
 | vila_sim | anterior | 6,50 | 4,00 | 47,9% |
 | vila_sim | 4,8 | 7,00 | 2,00 | 44,2% |
 | vila_sim | 5,5 | 7,25 | 3,25 | 43,8% |
+
+## Alinhamento por população (1 jan)
+
+Três partidas encadeadas por perfil de alinhamento_sim, 60 min cada, sementes 17, 42 e 93. BARRA recebe fino e AJUDA recebe ajuda da anterior. Demais condições reiniciadas. Cada coluna mostra a barra em % aos 20, 40 e 60 min.
+
+| Perfil | Ilha 1 | Ilha 2 | Ilha 3 |
+|---|---|---|---|
+| Bom | 4,12 / 6,62 / 16,97 | 20,96 / 23,55 / 33,52 | 37,54 / 40,17 / 50,14 |
+| Neutro | 3,35 / 4,88 / 8,04 | 11,37 / 13,21 / 16,52 | 19,87 / 21,73 / 25,22 |
+| Mau | −7,73 / −15,82 / −25,81 | −33,56 / −41,59 / −51,42 | −59,47 / −67,53 / −77,20 |
+
+A vila deu +32,40 / +10,62 / −56,43 pontos acumulados, respectivamente. A meta de 100% não fechou. Testar no futuro atos exclusivos de cada perfil mais fortes (faltam cerca de 16,6 pontos por ilha no bom e 7,6 no mau). Não aumentar o ganho passivo, que alcança também o neutro. Nenhum ato foi alterado.

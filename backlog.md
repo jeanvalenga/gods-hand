@@ -680,3 +680,7 @@ Radeon 610M a 1280 × 720 no teste antigo. Com 40, 75, 150 e 300 moradores, o Je
 - [ ] Medir separadamente o custo das sombras de tufos pequenos e copas distantes. Experimentar encurtar apenas a última faixa de sombras, preservando a praça e os primeiros planos.
 - [ ] Comparar malhas simplificadas de árvores e moradores distantes, mantendo silhueta, cor e transição suave. Medir agrupamento das instâncias repetidas por setor.
 - [ ] Medir a grama por setor visível, reduzir sobreposição de lâminas subpixel e testar descarte gradual à distância. Comparar capturas próximas e distantes e só manter ganhos sem diferença perceptível.
+
+### Alinhamento por população
+- [x] Ritmo pela população atual e teto pelo pico de moradores da ilha, inclusive depois de carregar.
+- [ ] Rever com Jean a meta do perfil bom. No roteiro de 50 min do alinhamento_test, chegou a 40,7% na terceira ilha. Manter os atos até decisão.

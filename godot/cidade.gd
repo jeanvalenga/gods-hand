@@ -36,6 +36,7 @@ var socorro := -1
 var automatico := {}
 # Quanto do alinhamento veio de como esta cidade vive, em centésimos de por cento (deus.viver).
 var vida := 0.0
+var pico_populacao := 0
 # Até onde o deus desta cidade alcança (influencia.gd). Cada cidade tem a dela; sai da praça e dos prontos, então não se grava.
 var influencia := preload("res://influencia.gd").new()
 func area() -> RefCounted:
@@ -68,6 +69,7 @@ func dados() -> Dictionary:
 		d.socorro = socorro
 	if not automatico.is_empty():
 		d.automatico = automatico.duplicate(true)
+	d.pico_populacao = pico_populacao
 	if vida != 0.0:
 		d.vida = vida
 	return d
@@ -83,3 +85,4 @@ func carregar(d: Dictionary) -> void:
 	campo_verde_dado = d.get("campo_verde_dado", false)
 	cargas = d.get("cargas", 0)
 	vida = d.get("vida", 0.0)
+	pico_populacao = d.get("pico_populacao", 0)

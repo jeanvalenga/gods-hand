@@ -264,9 +264,15 @@ func jogar(d, atos: Dictionary, lado: String) -> float:
 # Jean, 29 dez: a barra segue como a vila vive, com teto por ilha.
 func viver() -> void:
 	var d = Deus.new()
+	for par in [[0, 0.0], [26, 32.5], [40, 50.0], [80, 100.0], [300, 100.0]]:
+		conferir(Deus.puxao(80, 0, par[0]) == par[1] and Deus.puxao(0, 100, par[0]) == -par[1], "População e limite nos dois sentidos %d" % par[0])
+	var pequena = Deus.new()
+	var atingiu: float = pequena.viver(0, 80, 0, 3600, 26, 26)
+	conferir(atingiu == 1625 and pequena.viver(atingiu, 80, 0, 60, 12, 26) == atingiu, "Perder moradores não diminui o teto já alcançado")
+	conferir(pequena.viver(atingiu, 80, 0, 60, 12, 40) == 1640, "Maior vila define teto, moradores de hoje definem ritmo")
 	var minuto := func(felicidade: float, medo: float) -> float: return Deus.new().viver(0.0, felicidade, medo, 60.0)
 	conferir(is_zero_approx(minuto.call(64.0, 0.0)) and is_zero_approx(minuto.call(20.0, 0.0)), "Vila só bem cuidada ou infeliz, sem medo: não mexe")
-	conferir(is_equal_approx(minuto.call(80.0, 0.0), 200.0) and is_equal_approx(minuto.call(95.0, 0.0), 200.0) and is_equal_approx(minuto.call(72.5, 0.0), 100.0), "Feliz: até +2% por minuto")
+	conferir(is_equal_approx(minuto.call(80.0, 0.0), 50.0) and is_equal_approx(minuto.call(95.0, 0.0), 50.0) and is_equal_approx(minuto.call(72.5, 0.0), 25.0), "Feliz: +0,5% por minuto aos 40")
 	conferir(is_equal_approx(minuto.call(20.0, 100.0), -50.0) and is_equal_approx(minuto.call(90.0, 50.0), -25.0), "Com medo: até -0,5% por minuto, e a felicidade não esconde")
 	var vida := 0.0
 	for i in 3600 * 5:
@@ -279,7 +285,7 @@ func viver() -> void:
 	vida = 0.0
 	for i in 600:
 		vida = d.viver(vida, 66.0, 1.0, 0.1)
-	conferir(d.alinhamento == roundi(vida) and vida > 10.0 and vida < 14.0, "Aos pedacinhos, nada se perde no arredondamento (%.1f)" % vida)
+	conferir(d.alinhamento == roundi(vida) and is_equal_approx(vida, 50.0 * 0.98 / 15.0 - 0.5), "Aos pedacinhos, nada se perde no arredondamento (%.1f)" % vida)
 
 	# GPTÉCO, 29 dez: barra no fim não acumula o que ela não andou.
 	for lado in [1, -1]:
@@ -339,7 +345,7 @@ func predios() -> void:
 	v.animo.medo = 0.0
 	for i in 30:
 		v.animo.atualizar(1.0)
-	conferir(v.deus.alinhamento > 60 and v.deus.alinhamento == roundi(v.cidade.vida), "A vila feliz do jogo puxa a barra (%s)" % v.deus.texto_alinhamento())
+	conferir(v.deus.alinhamento == roundi(25.0 * v.rotinas.moradores.size() / 40.0) and v.deus.alinhamento == roundi(v.cidade.vida), "A vila feliz do jogo puxa a barra (%s)" % v.deus.texto_alinhamento())
 	var frases := []
 	for humor_ in [[90.0, 0.0], [90.0, 90.0], [62.0, 0.0]]:
 		v.animo.bem = humor_[0]
@@ -348,11 +354,12 @@ func predios() -> void:
 		frases.append(v.rotinas.linha_do_alinhamento.tooltip_text)
 	conferir(frases == ["A vila vive feliz", "A vila vive com medo", "A vila não puxa pra nenhum lado"], "Dica da barra: %s" % [frases])
 	conferir(v.rotinas.linha_do_alinhamento.mouse_filter == Control.MOUSE_FILTER_PASS, "A dica não segura o clique")
+	v.cidade.pico_populacao = 39
 	var antes: Array = [v.cidade.vida, v.deus.alinhamento]
 	j.salvar()
 	j.free()
 	j = await abrir(caminho)
-	conferir([j.vila.cidade.vida, j.vila.deus.alinhamento] == antes, "Save guarda o quanto a ilha já deu")
+	conferir(j.vila.cidade.pico_populacao == 39 and [j.vila.cidade.vida, j.vila.deus.alinhamento] == antes, "Save guarda o quanto a ilha já deu")
 	j.free()
 	var bom: Dictionary = preload("res://arquivo.gd").ler(caminho)
 	conferir(not bom.is_empty() and bom.cidades[0].vida == antes[0], "O save abre com a vida da ilha")

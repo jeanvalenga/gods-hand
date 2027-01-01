@@ -88,7 +88,7 @@ func ignorar(quanto: float) -> void:
 # --- Como a vila vive (ideia 32) ---
 # Vila feliz sem medo puxa pro bem, vila com medo puxa pro mal, em centésimos de por cento por minuto. A vila só bem
 # cuidada, em casa inicial, fica perto de FELIZ_DESDE e não puxa nada.
-const VIVER_BEM := 200.0
+const VIVER_BEM := 50.0
 const VIVER_COM_MEDO := 50.0
 const FELIZ_DESDE := 65.0
 const FELIZ_CHEIO := 80.0
@@ -100,22 +100,23 @@ const TETO_DO_VIVER := 2500.0
 const PREDIOS_QUE_CONTAM := 2
 
 # Pra que lado a vila puxa agora, e com que força, por minuto.
-static func puxao(felicidade: float, medo: float) -> float:
+static func puxao(felicidade: float, medo: float, moradores := 40) -> float:
 	var bem := VIVER_BEM * clampf(inverse_lerp(FELIZ_DESDE, FELIZ_CHEIO, felicidade), 0.0, 1.0) * maxf(0.0, 1.0 - medo / MEDO_CALA)
-	return bem - VIVER_COM_MEDO * medo / 100.0
+	return (bem - VIVER_COM_MEDO * medo / 100.0) * minf(2.0, moradores / 40.0)
 
 # `ja`: o que a cidade já deu (cidade.vida). Devolve o novo; o alinhamento anda o mesmo tanto. Com a barra no fim, só
 # conta o que ela andou: senão a vila tirava depois pontos que nunca deu.
-func viver(ja: float, felicidade: float, medo: float, dt: float) -> float:
-	var novo := clampf(ja + puxao(felicidade, medo) * dt / 60.0, -TETO_DO_VIVER, TETO_DO_VIVER)
+func viver(ja: float, felicidade: float, medo: float, dt: float, moradores := 40, pico := 0) -> float:
+	var teto := TETO_DO_VIVER * minf(1.0, maxi(moradores, pico) / 40.0)
+	var novo := clampf(ja + puxao(felicidade, medo, moradores) * dt / 60.0, -teto, teto)
 	var falta := roundi(novo) - roundi(ja)
 	var andou := mudar(falta)
 	return novo if andou == falta else float(roundi(ja) + andou)
 
 # A frase da barra (chave de textos.csv). Sem número, teto nem trava: isso o jogador não vê.
 const QUASE_NADA := 1.0
-static func como_vive(felicidade: float, medo: float) -> String:
-	var p := puxao(felicidade, medo)
+static func como_vive(felicidade: float, medo: float, moradores := 40) -> String:
+	var p := puxao(felicidade, medo, moradores)
 	return "VIDA_FELIZ" if p >= QUASE_NADA else "VIDA_COM_MEDO" if p <= -QUASE_NADA else "VIDA_NEUTRA"
 
 # Prédio demolido leva embora exatamente o que deu.

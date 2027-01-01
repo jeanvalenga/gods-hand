@@ -1077,6 +1077,7 @@ func registrar(objeto: Node3D, entrada: Node3D, tipo := "") -> Morador:
 	vila.familias.numerar(m)
 	vila.familias.definir(m, moradores.size() % 2 == 1, vila.familias.anos_de_adulto(moradores.size()))
 	moradores.append(m)
+	vila.cidade.pico_populacao = maxi(vila.cidade.pico_populacao, moradores.size())
 	return m
 
 # A luz da reza, dividida por todos os aldeões.
@@ -3874,4 +3875,4 @@ func atualizar_painel() -> void:
 	fe_texto.text = tr("PAINEL_DEUS") % [floori(fe), roundi(limite_de_fe()), em_oracao]
 	alinhamento_texto.text = vila.deus.texto_alinhamento()
 	barra_alinhamento.value = vila.deus.porcento()
-	linha_do_alinhamento.tooltip_text = tr(vila.deus.como_vive(vila.animo.felicidade_do_deus(), vila.animo.medo))
+	linha_do_alinhamento.tooltip_text = tr(vila.deus.como_vive(vila.animo.felicidade_do_deus(), vila.animo.medo, moradores.size()))

@@ -25,6 +25,8 @@ class Anotado extends "res://deus.gd":
 static func num(nome: String, padrao: float) -> float:
 	return float(OS.get_environment(nome)) if OS.get_environment(nome) != "" else padrao
 
+var segundos := 0
+var barras := []
 var amostras := []
 var gastou := []
 var templo_em := -1.0
@@ -38,9 +40,13 @@ func administrar(v, pop: int) -> void:
 	if not v.deus is Anotado:
 		var d := Anotado.new()
 		d.carregar(v.deus.dados())
+		d.alinhamento = roundi(num("BARRA", 0))
 		d.ajuda = num("AJUDA", 0)
 		d.hora = func(): return snappedf(v.ciclo.simulado, 0.1)
 		v.deus = d
+	if segundos > 0 and segundos % 1200 == 0:
+		barras.append(v.deus.porcento())
+	segundos += 1
 	# ATENCAO=240: só olha a vila 20 s a cada 4 min. As faltas chegam a virar desejo na árvore.
 	if num("ATENCAO", 0) <= 0 or fmod(v.tempo, num("ATENCAO", 0)) < 20:
 		super(v, pop)
@@ -69,6 +75,7 @@ func administrar(v, pop: int) -> void:
 func extra(v, res: Dictionary) -> void:
 	res.diario = v.deus.diario
 	res.amostras = amostras
+	res.barras = barras
 	res.fino = v.deus.alinhamento
 	res.vida = v.cidade.get("vida")
 	res.gastou = gastou

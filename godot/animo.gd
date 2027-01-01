@@ -159,7 +159,7 @@ func atualizar(dt: float) -> void:
 	if falta <= 0.0:
 		var passou := ENTRE_CONTAS - falta
 		aproximar(media(), passou / 60.0)
-		v.cidade.vida = v.deus.viver(v.cidade.vida, felicidade_do_deus(), medo, passou)
+		v.cidade.vida = v.deus.viver(v.cidade.vida, felicidade_do_deus(), medo, passou, v.rotinas.moradores.size(), v.cidade.pico_populacao)
 		falta = ENTRE_CONTAS
 		fazer_contas()
 
