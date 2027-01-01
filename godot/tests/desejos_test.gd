@@ -572,6 +572,8 @@ func testar_copa() -> void:
 	var no: Node3D = v.desejos.no
 	for par in [["Folhas", "FolhasLonge"], ["Flores", "FloresLonge"]]:
 		var pecas: Array = par.map(func(nome): return no.get_node(nome))
+		var comum: AABB = pecas[0].custom_aabb
+		conferir(comum == pecas[1].custom_aabb and pecas.all(func(n): return comum.encloses(n.get_aabb().grow(0.14))), "%s: caixa comum cobre vento e festa" % par[0])
 		var meios: Array = pecas.map(func(n): return n.global_transform * (n.custom_aabb if n.custom_aabb.has_volume() else n.get_aabb()).get_center())
 		var nenhuma := 0
 		var duas := 0

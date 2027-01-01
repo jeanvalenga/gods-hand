@@ -148,8 +148,10 @@ static func criar() -> Node3D:
 	var sombra := parte(raiz, "SombraDaCopa", "folhas_longe", folhagem("folhas", 0.0))
 	sombra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	sombra.position.y = -0.22
+	sombra.custom_aabb = sombra.get_aabb().grow(FOLGA_COPA)
 	var festa := parte(raiz, "FloresFesta", "flores_festa", folhagem("flores", 1.0))
 	festa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	festa.custom_aabb = festa.get_aabb().grow(FOLGA_COPA)
 	festa.visible = false
 	parte(raiz, "Sol", "sol", material("sol", "metal", 0.0, 0.34, 0.6, 0.0), "gancho_sol")
 	materiais["sol"].set_shader_parameter("rebatida", 0.95)
@@ -246,8 +248,11 @@ static func malha_das_fagulhas() -> ArrayMesh:
 
 # As duas versões trocam em LONGE. O Godot mede a distância até o meio da caixa de cada uma: com caixas diferentes havia um vão de
 # até 10 cm em que nenhuma aparecia, e a câmera parada ali deixava a árvore pelada (Jean, 30 dez). A caixa é a mesma nas duas.
+# O vento soma até 0,044 m no X e a festa estica pétalas de até 0,27 m em 35%.
+const FOLGA_COPA := 0.15
+
 static func trocam(perto: MeshInstance3D, longe: MeshInstance3D) -> void:
-	var caixa := perto.get_aabb().merge(longe.get_aabb())
+	var caixa := perto.get_aabb().merge(longe.get_aabb()).grow(FOLGA_COPA)
 	for n in [perto, longe]:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.custom_aabb = caixa
