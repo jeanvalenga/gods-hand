@@ -4,6 +4,7 @@ extends "res://marco.gd"
 # mural e do poço (materiais do poco.glb). As medidas já são as do mundo e a frente é o +Z.
 # Três superfícies no prédio (cor lisa, madeira, pedra); a luz da noite é uma peça só, sem luz de verdade. Os
 # brinquedos não fazem parte dele (Jean, 25 dez): cada um é um item, em brinquedo.gd e brinquedos_modelo.gd.
+const Construcoes = preload("res://construcoes_modelo.gd")
 const TERRA := Color(0.45, 0.34, 0.23)
 const CORDA := Color(0.80, 0.63, 0.40)
 const PALHA := Color(0.84, 0.66, 0.32)
@@ -34,7 +35,9 @@ static var prontas := {}
 static func criar() -> Node3D:
 	if prontas.is_empty():
 		var m = load("res://recanto_modelo.gd").new()
-		prontas = {predio = m.predio(), luzes = m.luzes()}
+		prontas = {predio = null if Construcoes.e_florestal("recanto") else m.predio(), luzes = m.luzes()}
+	if Construcoes.e_florestal("recanto"):
+		return Construcoes.criar("recanto")
 	var n := Node3D.new()
 	peca(n, "Predio", prontas.predio, Vector3.ZERO)
 	return n

@@ -357,8 +357,8 @@ func atualizar_janelas(dt: float) -> void:
 			continue
 		# O armazém (o inicial, só no visual florestal), a creche e os lampiões da Pedreira nível 2 acendem e apagam como uma casa com gente.
 		var armazem: bool = (predio in vila.armazens.locais and (predio.has_meta("nivel") or Construcoes.florestal)) or (predio.has_meta("nivel") and predio in vila.pedreiras.locais) or predio in vila.creches.locais
-		# O templo florestal tem vidros, e eles ficam acesos a noite toda.
-		var templo: bool = predio == vila.templo and Construcoes.florestal
+		# O templo e os lampiões do Recanto florestais têm vidros, e eles ficam acesos a noite toda.
+		var templo: bool = (predio == vila.templo or predio == vila.recanto.predio) and Construcoes.florestal
 		if c.ficha_de(predio).vagas <= 0 and not armazem and not templo:
 			continue
 		vistas[predio] = true
