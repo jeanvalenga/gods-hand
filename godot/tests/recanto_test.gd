@@ -335,10 +335,14 @@ func testar_ganhar() -> void:
 	conferir(not rec.ganhar("foguete") and rec.ganhar("novelo") and not rec.ganhar("novelo") and rec.tem.size() == 1, "Ganha uma vez só, e só o que existe")
 	var ok := true
 	var contas := []
+	# Isolar a escolha do Recanto dos sorteios de coleta e dos demais atos livres.
+	var espera: float = v.tutu.espera
+	v.tutu.espera = INF
 	for i in 3:
 		var conta := a_toa(v)
 		contas.append(conta)
 		ok = ok and conta.has("novelo") and not conta.has("arranhar") and not conta.has("peixe")
+	v.tutu.espera = espera
 	print("  ", contas)
 	conferir(ok, "Só com o novelo, nunca vai no arranhador nem no peixe")
 	rec.largar()

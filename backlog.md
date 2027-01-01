@@ -663,6 +663,10 @@ Complementar com o encaixe dos dedos, chapéus e cargas em movimento, carinho e 
 - O Jean joga, verifica o console e confere a imagem, inclusive aldeões, Tutu e construções de perto. Os testes em Node não renderizam a cena.
 - Manter o crédito Quaternius (CC0) na tela de início. Não subir chaves, senhas, dados pessoais, `game.js` ou `node_modules`.
 
+### Tutu · ritmo e gestos
+
+- [x] Coleta única, pausa entre serviços, aproximação antes de lançar e fim da pose de lamber ao começar a comer. Medições em planejamento.md, testes em TUT-11.
+
 ### Tutu · animação futura
 
 - [ ] Corrida em quatro patas nos deslocamentos rápidos e em combate. Manter o andar bípede comum. Conferir transição de postura sem saltos nem patas deslizando quando houver um esqueleto adequado.

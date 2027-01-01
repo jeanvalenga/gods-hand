@@ -190,6 +190,12 @@ func licao() -> void:
 	var v = await ilha()
 	var t = v.tutu
 	var h = v.deus.tutu
+	t.vida.comecar("lamber")
+	t.animacao.atualizar(1.0, 0.0, false)
+	conferir(t.animacao.peso == 1.0, "Lambendo antes da troca")
+	t.comer()
+	t.animacao.atualizar(0.35, 0.0, false)
+	conferir(t.animacao.peso == 0.0 and t.animacao.gesto == "comer" and t.animacao.tronco.position.y > 0.8, "Comer não herda a pose de lamber")
 	t.ensinar(true)
 	conferir(h.acoes.values().all(func(x): return x.rumo == 0) and v.deus.alinhamento == 15, "Carinho à toa não ensina nada; é só carinho")
 	var bar: int = v.deus.alinhamento

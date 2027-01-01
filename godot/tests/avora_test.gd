@@ -281,10 +281,14 @@ func testar() -> void:
 	ok = testar_fogo(vila) and ok
 	ok = testar_flores(vila) and ok
 	vila.free()
+	seed(42)
 	vila = preload("res://avora.tscn").instantiate()
 	root.add_child(vila)
+	vila.set_physics_process(false)
 	await physics_frame
 	await physics_frame
+	vila.rotinas.preparar_mapa()
+	vila._physics_process(1.0 / 60.0)
 	ok = testar_tutu(vila) and ok
 	vila.free()
 	ok = (await testar_revisao()) and ok
@@ -5829,7 +5833,7 @@ func testar_passos_agrupados() -> bool:
 	Engine.max_fps = 50
 	await process_frame
 	var passos_antes: int = r.passo
-	var relogio_antes: float = r.relogio
+	var relogio_antes: float = r.relogio + vila.dt_aldeoes
 	var tempo_antes: float = vila.tempo
 	var fisica_antes := Engine.get_physics_frames()
 	var quadros_antes := Engine.get_process_frames()
@@ -5839,15 +5843,15 @@ func testar_passos_agrupados() -> bool:
 	var fisicos := Engine.get_physics_frames() - fisica_antes
 	var quadros := Engine.get_process_frames() - quadros_antes
 	var tempo_jogo: float = vila.tempo - tempo_antes
-	var tempo_aldeoes: float = r.relogio - relogio_antes
+	var tempo_aldeoes: float = r.relogio + vila.dt_aldeoes - relogio_antes
 	Engine.physics_ticks_per_second = tps
 	Engine.max_fps = fps
 	avora.agrupar_passos = false
 	vila.free()
 	# Uma simulação por quadro (no máximo), menos que os passos de física, e o mesmo tempo de jogo
-	# (fica de fora no máximo o que sobrou do último quadro).
+	# incluindo o tempo pendente nas duas pontas, mesmo num quadro lento.
 	var ok := fisicos > quadros and simulados <= quadros + 1 and simulados < fisicos
-	ok = ok and absf(tempo_jogo - tempo_aldeoes) <= 3.0 / 150 + 0.001
+	ok = ok and absf(tempo_jogo - tempo_aldeoes) <= 0.001
 	print("Passos agrupados: física %d, quadros %d, simulação %d, tempo %.3f / %.3f %s" % [fisicos, quadros, simulados, tempo_jogo, tempo_aldeoes, ok])
 	return ok
 

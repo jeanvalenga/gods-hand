@@ -122,6 +122,10 @@ func _init(corpo: Node3D) -> void:
 
 const DURA_DO_GESTO := {comer = 1.4, lancar = 0.6}
 func reagir(acao: String) -> void:
+	# O gesto começa em pé, inclusive se a pose anterior ainda estava saindo.
+	# Se o serviço continua (carinho na ceifa, por exemplo), retoma a pose depois.
+	peso = 0.0
+	na_pose = 0.0
 	gesto = acao
 	restante = DURA_DO_GESTO.get(acao, 1.8)
 
@@ -245,7 +249,7 @@ func atualizar(dt: float, velocidade: float, carregando: bool) -> void:
 # Rodam por cima da pose em pé, já calculada neste passo: cada peça vai dela até a pose por `peso`.
 
 func atualizar_pose(dt: float) -> void:
-	peso = move_toward(peso, 1.0 if pose != "" else 0.0, dt / TEMPO_DA_POSE)
+	peso = move_toward(peso, 1.0 if pose != "" and gesto == "" else 0.0, dt / TEMPO_DA_POSE)
 	if peso <= 0.0:
 		if mostrada != "":
 			mostrada = ""
@@ -258,6 +262,7 @@ func atualizar_pose(dt: float) -> void:
 			posar(seguinte)
 		return
 	na_pose += dt
+	mostrada = pose if pose != "" else mostrada
 	var k := smoothstep(0.0, 1.0, peso)
 	match mostrada:
 		"dormir", "cochilar":
