@@ -217,7 +217,9 @@ static func capturar(v) -> Dictionary:
 				saida=m.depois_de_sair.duplicate(true)}
 		if m.estado in ["voltar", "entrar", "em_casa", "sair", "praca"] and m.corpo != v.segurado and m.corpo != t.carga and m.corpo not in v.voos:
 			cidade.pessoas.back().visita = {estado=m.estado, sem_tarefa=m.sem_tarefa, tempo=m.tempo, caminho=m.caminho.duplicate(), alvo=m.alvo}
-			if m.cama != null:
+			if m.sem_cama:
+				cidade.pessoas.back().visita.sem_cama = true
+			elif m.cama != null:
 				cidade.pessoas.back().visita.cama = casas.find(m.cama.get_parent())
 	for n in r.reservas:
 		dados.fontes.append({modelo=n.scene_file_path.get_file().get_basename(),
@@ -365,6 +367,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		elif p.has("visita"):
 			v.camas.restaurar(m, casas, p.visita.get("cama"))
 			m.estado = p.visita.estado
+			m.sem_cama = p.visita.get("sem_cama", false) == true
 			m.sem_tarefa = p.visita.get("sem_tarefa",false)
 			m.tempo = p.visita.tempo
 			m.caminho = p.visita.caminho

@@ -211,13 +211,42 @@ func testar_cheia() -> void:
 	var o: Dictionary = v.construcao.historico.filter(func(x): return x.modelo == casas[3])[0]
 	v.construcao.demolicao.demolir({predio = casas[3], obra = o})
 	conferir(ms.all(func(m): return m.pouso == null or onde_dorme(m) != casas[3]) and visitas.all(func(m): return m.corpo.visible), "Demoliu: as visitas saem pela porta")
-	conferir(andar(v, 120.0, func(): return ms.all(func(m): return m.estado in ["em_casa", "praca"])) and visitas.all(func(m): return m.estado == "em_casa") and v.rotinas.sem_casa().size() == 5, "Cada visita dorme em outra casa, e os cinco donos ficam sem casa")
+	conferir(andar(v, 120.0, func(): return ms.all(func(m): return m.estado in ["em_casa", "praca"])) and ms.filter(func(m): return m.estado == "praca").size() == 5 and lotadas(v).is_empty() and v.rotinas.sem_casa().size() == 5, "As visitas sem vaga dormem na praça, sem superlotar nem expulsar quem já dormia")
 	dia(v)
 	andar(v, 60.0)
 	for m in ms:
 		solto(v, m, casas[2].global_position + Vector3(0, 0, 3))
 	anoitecer(v)
 	conferir(andar(v, 120.0, func(): return ms.all(func(m): return m.estado in ["em_casa", "praca"])) and ms.filter(func(m): return m.estado == "praca").size() == 5 and lotadas(v).is_empty(), "Na noite seguinte: trinta em casa, cinco na praça")
+	await fim(v)
+
+func testar_rota() -> void:
+	var v = await ilha(35)
+	var r = v.rotinas
+	var ms: Array = r.moradores
+	var m = ms[0]
+	var outra = ms.filter(func(x): return x.casa != m.casa)[0]
+	var livre = ms.filter(func(x): return x.casa != m.casa and x.casa != outra.casa)[0]
+	anoitecer(v)
+	for x in ms:
+		x.cama = x.casa
+	outra.cama = m.casa
+	m.cama = outra.casa
+	var alvo: Vector2i = r.perto(r.plano(r.frente_da_casa(m)))
+	for delta in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		r.mapa.set_point_solid(alvo + delta)
+	m.corpo.position = r.frente_da_casa(livre)
+	livre.cama = null
+	livre.estado = "livre"
+	conferir(r.voltar(m) and m.cama == livre.casa, "A visita ocupou a última vaga de casa, há outra cama acessível")
+	livre.cama = livre.casa
+	m.cama = outra.casa
+	conferir(r.voltar(m) and m.pouso == null and m.casa != null, "Sem outra cama, vai à praça sem perder a residência")
+	for i in 1000:
+		if m.estado == "praca":
+			break
+		r.andar(m, DT)
+	conferir(m.estado == "praca" and m.pouso == null, "Descansa na praça")
 	await fim(v)
 
 func testar_sem_origem() -> void:
@@ -264,7 +293,7 @@ func testar_save() -> void:
 
 func testar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["sem_origem", "perto", "familia", "cheia", "save"]:
+	for caso in ["rota", "sem_origem", "perto", "familia", "cheia", "save"]:
 		if pedidos.is_empty() or caso in pedidos:
 			print("--- ", caso)
 			await call("testar_" + caso)
