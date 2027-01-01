@@ -509,6 +509,14 @@ Jean: "eu acho que tinha que se adequar sozinho". Desenho dele com o GPTÉCO e o
 
 **Armazém:** a dica ganha uma linha com quanto falta de madeira e de pedra pras obras abertas, só quando falta.
 
+### Reza na varanda do templo (31 dez)
+
+Ideia do Jean: rezar em cima da estrutura, em roda, na parte de fora, com lugar limitado. "Quem couber vai fora, e quem não couber entra la dentro."
+
+- Cabem 18 no desenho de hoje: três em cada vão das diagonais, dois nos dos lados e no de trás; o da frente fica livre pra porta.
+- Dentro ninguém aparece, e a fé é a mesma. Ritmo de fé medido com 30 e 90 livres: uns 10% acima do de antes, porque a caminhada ficou mais curta.
+- Quem está lá sai pelos degraus ou pela porta: fim da reza, noite, trabalho novo ou demolição.
+
 ### Cama da noite (31 dez)
 
 Ideia do Jean ("se a gente não deixasse casas fixas?"), fechada no "Meio-termo": na cidade grande, quem trabalhava longe chegava em casa quando já era dia.

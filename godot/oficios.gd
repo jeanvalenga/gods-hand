@@ -97,6 +97,9 @@ func dar(m, oficio: String, campo = null, pedreira = null) -> void:
 	# Só pedreiro trabalha na pedreira: quem já tem pedra nas costas entrega.
 	if oficio != PEDREIRO and m.fonte in v.pedreiras.locais:
 		m.esperar()
+	# Quem ganhou trabalho não reza mais: sai do templo já.
+	if m.estado in ["templo", "subir", "rezar"] and not v.rotinas.reza(m):
+		m.esperar()
 	# O reprodutor larga o serviço na hora; com carga, termina a entrega.
 	if oficio == REPRODUTOR and m.carga == 0 and m.madeira == 0 and m.trigo == 0 and not m.frete.get("retirado", false) and (m.fonte or m.campo or not m.obra.is_empty()):
 		m.esperar()

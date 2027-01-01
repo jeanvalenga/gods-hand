@@ -594,6 +594,7 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 	if predio == v.poco:
 		v.poco = null
 	if predio == v.templo:
+		v.rezas.remover(predio)
 		v.templo = null
 		v.ceu.apagar_templo()
 	v.animo.demoliu(c.prontos[predio], centro)
@@ -612,10 +613,6 @@ func demolir_predio(a: Dictionary, volta: Dictionary) -> void:
 		v.deus.desfazer(a.obra.get("alinhou", 0))
 	else:
 		proximo.alinhou = a.obra.alinhou
-	if ficha.permite_oracao:
-		for m in r.moradores:
-			if m.estado in ["templo", "rezar"] and r.plano(m.alvo).distance_to(r.plano(centro)) < 4.0:
-				m.esperar()
 	if predio.has_node("Lote"):
 		predio.get_node("Lote").disabled = true
 	tirar_dos_fixos(lote)

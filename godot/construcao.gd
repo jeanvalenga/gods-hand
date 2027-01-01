@@ -3174,6 +3174,7 @@ func conferir(obra: Dictionary, restaurando := false) -> void:
 				vila.creches.registrar(n, obra.lote)
 			elif obra.tipo == TEMPLO:
 				vila.templo = n
+				vila.rezas.registrar(n)
 				vila.ceu.iluminar_templo(n)
 			elif obra.tipo == vila.campos.TIPO:
 				# 3C: pronto, o campo começa no broto (nem a obra nem ele bloqueiam a passagem). 3E: o

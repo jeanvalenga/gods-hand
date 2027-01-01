@@ -695,9 +695,9 @@ func alvo_de(a: String) -> Node3D:
 			return null
 	return ajuda.procurar(a)
 
-# Dá pra ele pegar ou acertar esta pessoa agora.
+# Dá pra ele pegar ou acertar esta pessoa agora. Quem reza está na varanda do templo, onde ele não sobe.
 func na_rua(m) -> bool:
-	return m.corpo != vila.segurado and m.corpo != carga and m.corpo not in vila.voos and m.estado in ["livre","espera","passear","passeio_pausa","buscar","voltar","rezar","templo"]
+	return m.corpo != vila.segurado and m.corpo != carga and m.corpo not in vila.voos and m.estado in ["livre","espera","passear","passeio_pausa","buscar","voltar","templo"]
 
 func mais_perto_na_rua(serve := Callable()) -> Node3D:
 	var perto: Node3D = null

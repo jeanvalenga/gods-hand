@@ -372,17 +372,34 @@ class Patio:
 			return solo
 		return piso if q.y <= meio else lerpf(piso, solo, smoothstep(0.0, RAMPA, q.y - meio))
 
+# O templo é redondo, com degraus em toda a volta: sobe da beira (`fora`) até a varanda (`meio`).
+class Degraus extends Patio:
+	var fora: float
+
+	func altura(p: Vector2, solo: float) -> float:
+		var d := p.distance_to(centro)
+		return solo if d >= fora else lerpf(piso, solo, clampf((d - meio) / (fora - meio), 0.0, 1.0))
+
 var patios := {}
 var patios_ali := {}
 
 # `meio`: metade do lado do lote. `vao`: metade da entrada, no +Z. `piso`: altura do chão do modelo.
 func abrir_patio(n: Node3D, meio: float, vao: float, piso: float) -> void:
-	fechar_patio(n)
 	var a := Patio.new()
-	a.centro = Vector2(n.position.x, n.position.z)
-	a.giro = n.rotation.y
 	a.meio = meio
 	a.vao = vao
+	guardar_patio(n, a, piso)
+
+func abrir_degraus(n: Node3D, varanda: float, fora: float, piso: float) -> void:
+	var a := Degraus.new()
+	a.meio = varanda * n.scale.x
+	a.fora = fora * n.scale.x
+	guardar_patio(n, a, piso * n.scale.y)
+
+func guardar_patio(n: Node3D, a: Patio, piso: float) -> void:
+	fechar_patio(n)
+	a.centro = Vector2(n.position.x, n.position.z)
+	a.giro = n.rotation.y
 	a.piso = n.position.y + piso
 	patios[n] = a
 	for s in setores_do_patio(a):
