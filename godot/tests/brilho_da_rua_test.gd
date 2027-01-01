@@ -39,6 +39,9 @@ func testar() -> void:
 	v.set_process(false)
 	for m in r.moradores:
 		m.corpo.position = chao(v, c.cidade(0, 0))
+	# A pilha do pátio debaixo da palma ganharia da rua (pegada.gd).
+	for n in v.lenha.pilhas:
+		n.position = chao(v, c.cidade(-40, 0))
 	var linhas := {terra_pronta = -10.0, terra_em_obra = -16.0, ladrilho_pronto = -22.0, ladrilho_em_obra = -28.0}
 	obra_de_rua([Vector2(8, -10), Vector2(30, -10)], "terra", 99)
 	obra_de_rua([Vector2(8, -16), Vector2(30, -16)], "terra", 0)
