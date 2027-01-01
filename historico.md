@@ -16,7 +16,6 @@ O Jean clicava com a mão em cima de uma pilha e ela puxava o mapa: só valia o 
 - **Ordem:** quem está à vista, depois o mais central. Nada de trás de prédio ou morro. Tutu, mural, Casa de Ofícios e trigo no ponto com o dedo em cima ficam com o clique deles.
 - **Consequência:** com um aldeão aceso na palma e o dedo numa casa, o clique pega o aldeão em vez de copiar a casa.
 - **Custo:** com 300 moradores em volta, 0,37 a 0,49 ms por quadro no processador da nuvem (era 0,17 a 0,19).
-## Ladrilho antigo da praça e a copa que sumia (31 dez)
 ## Ladrilho antigo da praça, a copa que sumia e a troca de longe (31 dez)
 
 - **Praça:** o Jean preferiu o piso de antes do chão florestal. Voltaram o mosaico das seis faixas ouro e turquesa e as cores da pedra, na praça e nas ruas de ladrilho, que usam a mesma. As plantas e a terra das estradas ficaram. Saiu `faixa_da_praca.res`.
