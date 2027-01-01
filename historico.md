@@ -2,6 +2,11 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Ladrilho antigo da praça e a copa que sumia (31 dez)
+
+- **Praça:** o Jean preferiu o piso de antes do chão florestal. Voltaram o mosaico das seis faixas ouro e turquesa e as cores da pedra, na praça e nas ruas de ladrilho, que usam a mesma. As plantas e a terra das estradas ficaram. Saiu `faixa_da_praca.res`.
+- **Árvore pelada** (print de 30 dez, dia 2): a copa de perto some e a de longe aparece a 58 m, mas o Godot mede até o meio da caixa de cada malha, e os dois meios ficam a 10 cm um do outro. Com a câmera parada nesses 10 cm, nenhuma aparecia; a sombra, que é outra peça, continuava no chão, como no print. Reproduzido na tela (6 de 1.440 vistas sem folha, 3 sem flor). Agora as duas têm a mesma caixa: zero em 1.440, e a `desejos_test` varre 48 mil posições de câmera.
+
 ## Visual florestal: todas as construções (31 dez)
 
 Modelos do GPTÉCO, ramo `arte/florestal-construcoes` (`447355b` a `a14fa2c`, e a creche em `437d15c`), sem redesenho. Com eles não sobra construção no visual antigo.

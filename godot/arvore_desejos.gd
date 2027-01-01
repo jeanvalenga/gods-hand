@@ -137,10 +137,8 @@ static func criar() -> Node3D:
 		var p: Array = PARTES[nome]
 		parte(raiz, nome, p[0], material(p[0], p[1], p[2], p[3], p[4], p[5]))
 	# De longe entram folhas maiores e em menor número (um quinto do peso); a sombra é sempre a delas.
-	alcance(parte(raiz, "Folhas", "folhas", folhagem("folhas", 0.0)), 0.0, LONGE)
-	alcance(parte(raiz, "FolhasLonge", "folhas_longe", folhagem("folhas", 0.0)), LONGE, 0.0)
-	alcance(parte(raiz, "Flores", "flores", folhagem("flores", 1.0)), 0.0, LONGE)
-	alcance(parte(raiz, "FloresLonge", "flores_longe", folhagem("flores", 1.0)), LONGE, 0.0)
+	trocam(parte(raiz, "Folhas", "folhas", folhagem("folhas", 0.0)), parte(raiz, "FolhasLonge", "folhas_longe", folhagem("folhas", 0.0)))
+	trocam(parte(raiz, "Flores", "flores", folhagem("flores", 1.0)), parte(raiz, "FloresLonge", "flores_longe", folhagem("flores", 1.0)))
 	for nome in ["Metal", "Verde"]:
 		raiz.get_node(nome).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	raiz.get_node("Tronco").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -245,10 +243,15 @@ static func malha_das_fagulhas() -> ArrayMesh:
 			st.add_vertex(Vector3.ZERO)
 	return st.commit()
 
-static func alcance(n: GeometryInstance3D, perto: float, longe: float) -> void:
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	n.visibility_range_begin = perto
-	n.visibility_range_end = longe
+# As duas versões trocam em LONGE. O Godot mede a distância até o meio da caixa de cada uma: com caixas diferentes havia um vão de
+# até 10 cm em que nenhuma aparecia, e a câmera parada ali deixava a árvore pelada (Jean, 30 dez). A caixa é a mesma nas duas.
+static func trocam(perto: MeshInstance3D, longe: MeshInstance3D) -> void:
+	var caixa := perto.get_aabb().merge(longe.get_aabb())
+	for n in [perto, longe]:
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.custom_aabb = caixa
+	perto.visibility_range_end = LONGE
+	longe.visibility_range_begin = LONGE
 
 static func parte(raiz: Node3D, nome: String, malha: String, mat: Material, ponto := "") -> MeshInstance3D:
 	var n := MeshInstance3D.new()

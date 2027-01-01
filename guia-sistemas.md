@@ -182,7 +182,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 - [Regras](planejamento.md#praça-nova-e-começo-do-zero-26-dez) e [estudo](ideias/25-praca-nova.md#rodada-5-pronta-27-dez).
 - **O começo da ilha** é `godot/nascer.gd` (`v.semente.cena`), só no clique do jogador (`semente.plantar(onde, true)`); as suítes e `plantar_em` plantam direto, sem cena. A vila já está fundada **e gravada** quando a cena começa: **nada ali pode mudar um valor da ilha**. A árvore se mexe pelas peças (`pecas`), as pilhas são cópias, folhas e raízes por `arvore_desejos.brotar`, calçamento por `nasce` no `praca.gdshader` (`CUSTOM0` = meio da pedra e atraso). Enquanto `v.nascendo`, `_physics_process` só chama `cena.passo` com o tempo real; sistema novo que ande sozinho olha `esperando` **e** `nascendo`. Tudo sai de `t` (`mostrar`), e `concluir` serve em qualquer momento.
-- **Mosaico:** as oito folhas do GPTÉCO em volta da praça são uma só, desenrolada em `faixa_da_praca.res` (`ferramentas/construcoes/chao.py`) e repetida pelo ângulo no `praca.gdshader`; `mal` e `bem` vêm de `desejos.escurecer`.
+- **Mosaico:** conta no `praca.gdshader` (`faixa`), com `mal` e `bem` vindos de `desejos.escurecer`. As faixas ouro e turquesa e as cores da pedra são as que o Jean escolheu (30 dez): não trocar pelas da arte florestal.
 - **Ladrilho:** `ladrilho.gd` (faixa e beira), sempre pela coordenada do mundo, então a malha não precisa de UV; textura assada por `ferramentas/ladrilho` com as medidas e cores do `praca_modelo.gd`: **mudou a pedra da praça, assa de novo**. A beira de pedras inteiras é a malha `BeiraDePedra`, irmã da `Beira` de terra. PRA-25 a 31 e EST-32 a 34 na [bateria](testes/bateria-jogando.md).
 
 ## Estradas

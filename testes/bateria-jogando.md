@@ -393,6 +393,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARV-27 | Árvore do mal: atender um desejo → a copa acende em brasa e sobem fagulhas; ignorar → fica cinza e sem flores. Dá pra distinguir em cada estágio, de dia e de noite | Auto OK 25/12 (desejos_test), visual na nuvem | |
 | ARV-28 | Medalhão da árvore indo pro bem ou pro mal → o sol (ou a lua) vai tomando o disco aos poucos e só fica inteiro em 100%. Em +75% ainda sobra lua embaixo à direita, em -75% ainda sobra sol à esquerda | Auto OK 26/12 (desejos_test), visual na nuvem | |
 | ARV-29 | Ícone de um desejo, de cima, de lado e com a câmera baixa, com céu, mar, casa, árvore ou gente atrás → a dica abre sempre que a ponta do cursor está nele, a mão sai da frente, e o clique ali só arrasta o mapa | Auto OK 28/12 (desejos_test, 282 vistas) | Relato do Jean de 28/12 |
+| ARV-30 | Afastar e aproximar o zoom olhando a Árvore dos Desejos, parando em vários pontos → a copa nunca some | Auto OK 31/12 (desejos_test, caso copa) | |
 
 ## Praça redonda (partida nova, 26/12)
 
@@ -425,7 +426,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | PRA-26 | Clicar no meio da cena → pula pro fim, sem pegar nada nem puxar o mapa | Auto OK 27/12 (semente_test) | |
 | PRA-27 | Durante a cena: girar, zoom, Esc, trocar de janela → a câmera obedece, o menu pausa e ela continua de onde parou | Auto OK 27/12 (semente_test) | |
 | PRA-28 | Fechar o jogo no meio da cena e continuar → a vila já de pé, sem repetir | Auto OK 27/12 (semente_test) | |
-| PRA-29 | Alinhamento em zero, bom e mau → as oito folhas de mosaico azuis, em ouro aceso, em pedra negra com a nervura em brasa; sem risco na emenda da volta | Não conferido | Imagens da nuvem OK 30/12 |
+| PRA-29 | Alinhamento em zero, bom e mau → faixas ouro e turquesa saindo das raízes, ouro aceso, pedra negra com brasa; as ruas de pedra na mesma cor da praça | Não conferido | Imagens da nuvem OK 31/12 |
 | PRA-30 | Praça de noite, nos três lados → braseiros iluminam as pedras e o mosaico não estoura | Visual na nuvem 27/12 | |
 | PRA-31 | Afastar o zoom todo e girar → praça e estrada não piscam | Medido na nuvem 27/12 | Ver na tela |
 | PRA-32 | Partida nova, assim que a praça termina de nascer, passar a mão vazia perto da beira → as pedras dali acendem em dourado; arrastar pra fora solta uma estrada de terra | Auto OK 27/12 (semente_test, caso `puxar`), visual na nuvem | Ver se a luz chama atenção sem incomodar |

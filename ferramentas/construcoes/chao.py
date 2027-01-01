@@ -1,11 +1,11 @@
-"""Traz pro jogo as plantas, a terra e a faixa de folhas do visual florestal do GPTÉCO (ramo arte/ilha-florestal).
+"""Traz pro jogo as plantas e a terra do visual florestal do GPTÉCO (ramo arte/ilha-florestal).
 
     python3 ferramentas/construcoes/chao.py PASTA_DA_ARTE PASTA_PROVISORIA      (referencias/ilha-florestal/modelos)
     godot --headless --path godot --script ../ferramentas/construcoes/chao_guardar.gd -- PASTA_PROVISORIA
 
-plantas.glb vai pra godot/modelos/ com a cor do vértice em sRGB. A terra e a faixa viram .res (o jogo abre sem importar). A faixa é a mesma
-folha oito vezes em volta da praça: guarda uma só, desenrolada (x em volta, y do meio pra fora). O calçamento segue de pedra em relevo
-(praca_modelo.gd e ferramentas/ladrilho/gerar.py): da arte da praça e do ladrilho vieram as cores."""
+plantas.glb vai pra godot/modelos/ com a cor do vértice em sRGB. A terra vira .res (o jogo abre sem importar).
+O calçamento e o mosaico da praça são os do jogo (praca_modelo.gd, praca.gdshader e ferramentas/ladrilho/gerar.py), não os da arte:
+o Jean preferiu o piso de antes (30 dez)."""
 import json, os, struct, sys
 import numpy as np
 from PIL import Image
@@ -39,17 +39,3 @@ def ruido(lado, voltas, semente):
 TOM = (0.74, 0.77, 0.82)
 terra = np.array(Image.open(os.path.join(arte, 'terra.png')).convert('RGB').resize((512, 512), Image.LANCZOS)).astype(float) / 255 * TOM
 Image.fromarray((np.dstack([terra, ruido(512, 14, 7)]) * 255).round().astype(np.uint8)).save(os.path.join(saida, 'terra.png'))
-
-f = np.array(Image.open(os.path.join(arte, 'faixa_folhas.png')).convert('RGBA')).astype(float) / 255
-LARG, ALT, DE, ATE = 1024, 256, 0.69, 0.905            # raios da faixa, em partes do raio da praça (praca.gdshader)
-f[..., :3] *= f[..., 3:]
-ang = (np.arange(LARG * 2) + 0.5) / (LARG * 2) * 2 * np.pi / 8
-raio = (DE + (np.arange(ALT * 2) + 0.5) / (ALT * 2) * (ATE - DE)) * f.shape[0] / 2
-ang, raio = np.meshgrid(ang, raio)
-x, y = f.shape[1] / 2 - 0.5 + raio * np.cos(ang), f.shape[0] / 2 - 0.5 + raio * np.sin(ang)
-i, k = x.astype(int), y.astype(int)
-u, v = (x - i)[..., None], (y - k)[..., None]
-p = f[k, i] * (1 - u) * (1 - v) + f[k, i + 1] * u * (1 - v) + f[k + 1, i] * (1 - u) * v + f[k + 1, i + 1] * u * v
-p = p.reshape(ALT, 2, LARG, 2, 4).mean((1, 3))
-cor = np.where(p[..., 3:] > 0.004, p[..., :3] / np.maximum(p[..., 3:], 0.004), np.array([0.72, 0.52, 0.27]))   # fora dela, o tom do contorno
-Image.fromarray((np.clip(np.dstack([cor, p[..., 3]]), 0, 1) * 255).round().astype(np.uint8)).save(os.path.join(saida, 'faixa.png'))

@@ -50,7 +50,7 @@ func soltar(v) -> void:
 
 func testar() -> void:
 	var args := OS.get_cmdline_user_args()
-	for caso in ["praca", "templo", "relogio", "comida", "casa", "criancas", "mensageiro", "dica", "eclipse", "aurora", "revisao", "cuidar", "crise", "salvar"]:
+	for caso in ["praca", "copa", "templo", "relogio", "comida", "casa", "criancas", "mensageiro", "dica", "eclipse", "aurora", "revisao", "cuidar", "crise", "salvar"]:
 		if args.is_empty() or caso in args:
 			await call("testar_" + caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -565,6 +565,33 @@ func testar_mensageiro() -> void:
 	for i in 400:
 		v._process(PASSO)
 	conferir(not v.desejos.no.get_node("FloresFesta").visible and not v.desejos.no.get_node("Fagulhas").visible and v.desejos.desbote == 0.0, "E volta ao normal")
+	await soltar(v)
+
+# A copa de perto e a de longe trocam no mesmo lugar (Jean, 30 dez: a árvore ficava pelada com a câmera parada num vão de 10 cm entre
+# as duas). A conta é a da placa: a distância até o meio da caixa de cada peça.
+func testar_copa() -> void:
+	var v = await ilha()
+	var no: Node3D = v.desejos.no
+	for par in [["Folhas", "FolhasLonge"], ["Flores", "FloresLonge"]]:
+		var pecas: Array = par.map(func(nome): return no.get_node(nome))
+		var meios: Array = pecas.map(func(n): return n.global_transform * (n.custom_aabb if n.custom_aabb.has_volume() else n.get_aabb()).get_center())
+		var nenhuma := 0
+		var duas := 0
+		var viu := {}
+		for inclinacao in [0.12, 0.45, 0.8, 1.1, 1.4]:
+			for lado in 12:
+				var rumo := Vector3(0, 0, 1).rotated(Vector3.RIGHT, -inclinacao).rotated(Vector3.UP, TAU * lado / 12)
+				for passo in 800:
+					var olho: Vector3 = no.global_position + rumo * (50.0 + passo * 0.025)
+					var aparecem := []
+					for k in 2:
+						var longe: float = olho.distance_to(meios[k])
+						if longe >= pecas[k].visibility_range_begin and (pecas[k].visibility_range_end <= 0.0 or longe <= pecas[k].visibility_range_end):
+							aparecem.append(k)
+							viu[k] = true
+					nenhuma += int(aparecem.is_empty())
+					duas += int(aparecem.size() == 2)
+		conferir(nenhuma == 0 and duas == 0 and viu.size() == 2, "%s: sempre uma das duas, de qualquer ângulo (%d vistas sem, %d com as duas)" % [par[0], nenhuma, duas])
 	await soltar(v)
 
 func testar_dica() -> void:
