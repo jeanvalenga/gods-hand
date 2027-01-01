@@ -220,6 +220,30 @@ func testar_cheia() -> void:
 	conferir(andar(v, 120.0, func(): return ms.all(func(m): return m.estado in ["em_casa", "praca"])) and ms.filter(func(m): return m.estado == "praca").size() == 5 and lotadas(v).is_empty(), "Na noite seguinte: trinta em casa, cinco na praça")
 	await fim(v)
 
+class SemCaminho extends Camas:
+	var tentadas := []
+	func tentar_cama(_m, casa) -> bool:
+		tentadas.append(casa)
+		return false
+
+func testar_limite() -> void:
+	var v = await ilha(35)
+	var m = v.rotinas.moradores[0]
+	var casas: Array = v.construcao.casas_em_ordem()
+	var p: Vector3 = m.corpo.position
+	casas.sort_custom(func(a, b): return p.distance_squared_to(a.position) < p.distance_squared_to(b.position))
+	m.casa = v.construcao.ponto_de_uso(casas.back(), "entrada")
+	m.cama = v.construcao.ponto_de_uso(casas[0], "entrada")
+	var c := SemCaminho.new(v)
+	c.outra_rota(m)
+	conferir(c.tentadas == [casas.back(), casas[1], casas[2], casas[3]] and m.sem_cama, "Casa própria e três tentativas antes da praça (%d)" % c.tentadas.size())
+	m.cama = v.construcao.ponto_de_uso(casas[0], "entrada")
+	m.casa = null
+	c.tentadas.clear()
+	c.outra_rota(m)
+	conferir(c.tentadas == casas.slice(1, 4), "Sem casa própria tenta só as três mais perto")
+	await fim(v)
+
 func testar_rota() -> void:
 	var v = await ilha(35)
 	var r = v.rotinas
@@ -293,7 +317,7 @@ func testar_save() -> void:
 
 func testar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["rota", "sem_origem", "perto", "familia", "cheia", "save"]:
+	for caso in ["limite", "rota", "sem_origem", "perto", "familia", "cheia", "save"]:
 		if pedidos.is_empty() or caso in pedidos:
 			print("--- ", caso)
 			await call("testar_" + caso)

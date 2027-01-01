@@ -90,6 +90,10 @@ func escolher(m) -> void:
 
 # A primeira rota falhou. A reserva antiga ainda está em m.cama. Descontar
 # só a dele, sem liberar o lugar de outra visita que ficou na residência.
+func tentar_cama(m, casa) -> bool:
+	m.cama = v.construcao.ponto_de_uso(casa, "entrada")
+	return v.rotinas.ir(m, v.rotinas.frente_da_casa(m), "voltar")
+
 func outra_rota(m) -> bool:
 	var r = v.rotinas
 	var falhou: Node3D = m.cama.get_parent()
@@ -101,10 +105,10 @@ func outra_rota(m) -> bool:
 	opcoes.sort_custom(func(a, b): return p.distance_squared_to(a.position) < p.distance_squared_to(b.position))
 	if m.casa != null and m.casa.get_parent() in opcoes:
 		opcoes.erase(m.casa.get_parent())
-		opcoes.push_front(m.casa.get_parent())
-	for n in opcoes:
-		m.cama = v.construcao.ponto_de_uso(n, "entrada")
-		if r.ir(m, r.frente_da_casa(m), "voltar"):
+		if tentar_cama(m, m.casa.get_parent()):
+			return true
+	for n in opcoes.slice(0, 3):
+		if tentar_cama(m, n):
 			return true
 	m.cama = null
 	m.sem_cama = true

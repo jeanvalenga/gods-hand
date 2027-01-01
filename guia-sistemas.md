@@ -517,6 +517,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 ### Cama da noite
 
 - `godot/camas.gd` (`v.camas`). [Regra do Jean](planejamento.md#cama-da-noite-31-dez) ("Meio-termo", 31 dez): casal, grávida, criança e quem cuida dela dormem na casa da família; os outros escolhem, ao anoitecer, a cama livre mais perto. Quem é do casal e está a mais de `LONGE` (90 m) também dorme perto, só naquela noite, se não deixar criança sozinha.
+- Se a rota da visita falhar, tenta a própria casa com vaga e até três outras livres mais próximas antes da praça.
 - **`m.casa` é onde ele mora e não muda por causa do sono; `m.cama` é a entrada de onde dorme hoje, e `m.pouso`, a porta que vale agora** (a cama, ou a casa). Código de porta, rota, janela e frio da noite usa `pouso`; ocupação, família, creche, felicidade e lenha usam `casa`.
 - **Mandar alguém pra casa é `rotinas.voltar(m)`**, nunca `ir(m, frente_da_casa(m), "voltar")`: é ela que escolhe a cama. O setter de `Morador.estado` larga a cama quando a pessoa sai pra outra coisa. Save: `visita.cama`, opcional. Suíte `camas_test` (aceita nomes de casos); SON-11 a 14 na [bateria](testes/bateria-jogando.md).
 

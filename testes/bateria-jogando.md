@@ -818,6 +818,7 @@ Um dia comum não cansa ninguém. Pra ver o sono sem esperar: segurar um aldeão
 | SON-12 | Casal, grávida e criança → dormem na casa da família. Um do casal do outro lado da vila (mais de 90 m) → dorme perto, só naquela noite | Auto OK 31/12 (camas_test) | |
 | SON-13 | Demolir de noite uma casa com visita dormindo → ela sai pela porta e procura outra cama | Auto OK 31/12 (camas_test) | |
 | SON-14 | Salvar de noite e abrir → cada um na mesma cama | Auto OK 31/12 (camas_test) | |
+| SON-15 | Caminho da visita bloqueado → tenta a casa própria com vaga e até três outras livres mais perto. Sem caminho, vai à praça | Não conferido | |
 
 ## Velhice e refugiados (Fase 4 · 4F, 24/12)
 
