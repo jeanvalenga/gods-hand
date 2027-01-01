@@ -60,7 +60,7 @@ func erguendo() -> bool:
 	return tarefa.get("fase", "") == "erguendo"
 
 func velocidade() -> float:
-	return 4.8 if tarefa.get("acao", "") == "construir" else 4.0
+	return 5.5 if tarefa.get("acao", "") == "construir" else 4.0
 
 # O que ele já vai buscar ou traz pra esta obra (suprimentos.falta).
 func trazendo(o: Dictionary, tipo: String) -> int:

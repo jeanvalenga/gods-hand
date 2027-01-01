@@ -34,7 +34,15 @@ func preparar(v) -> void:
 		v.lareira.ligada = numero("LENHA", 1.0) > 0.0
 
 # Antes do jogador automático, a cada segundo.
+var parado := 0
+var amostras := 0
+
 func antes(v) -> void:
+	if not v.rotinas.noite:
+		amostras += 1
+		var t = v.tutu
+		if t.caminho.is_empty() and not t.ajuda.ocupado() and not t.carga and not is_instance_valid(t.arvore):
+			parado += 1
 	if not pronto:
 		preparar(v)
 	if numero("TUTU", 1.0) == 0.0:
@@ -104,5 +112,11 @@ func medir(v) -> void:
 				sem_pedra += 1
 
 func extra(v, res: Dictionary) -> void:
+	var h = v.deus.tutu
+	var entregas := 0
+	for a in h.acoes:
+		if h.ajuda(a) and a != "construir":
+			entregas += h.acoes[a].feitas
+	res.ritmo = {entregas = entregas, obras = h.acoes.construir.feitas, parado = parado, dia = amostras}
 	res.lenha = {saiu = saiu, pedra = pedra, noites = noites, gastou = gastou, lenhador = lenhador, pedreiro = pedreiro, mata = mata, essencia = v.deus.essencia,
 		obra_sem_madeira = sem_madeira / 60.0, obra_sem_pedra = sem_pedra / 60.0, sem_comida = sem_comida / 60.0, cansados = float(cansados) / maxi(1, pessoas), bem = feliz / maxi(1, vezes), minutos = vezes / 60.0}

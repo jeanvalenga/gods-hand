@@ -962,3 +962,16 @@ Decisões aprovadas pelo Jean. Revisão aprovada até a 2.2.6 e correção da la
 ## Vizinhança em simulação
 
 Raio e conforto por casa, uma vez por tipo. Santuário 18 m +6, templo 22 m +4, creche 30 m +4 com criança, poço 14 m +3, Recanto 18 m +3, totem 18 m −6 e trabalho +10%, Pedreira 20 m −8. Limite ±15. Até dois de cada tipo religioso menor dão 1 Fé/min cada. Todos ainda ampliam o teto em 100.
+
+## Tutu, ritmo de trabalho (1 jan)
+
+Coleta única por déficit, entrega até o fim, pausa de 3 a 5 s, arremesso de até 28 m. Mantida a ida para erguer a 5,5 após medir 4,8. Outros serviços a 4,0. Em teste, sementes 17 e 42, perfil neutro, SABE=1 COLETOR=1 AJUDAR=sempre. Partida nova de 60 min e vila com 100 pessoas por 40 min (GENTE=100 ESTOQUE=100 ATE_O_FIM=1). Entregas incluem material para obra. Obras são conclusões pelo Tutu. Parado é a fração do dia sem rota, serviço, carga ou árvore em vista, incluindo descanso.
+
+| Cenário | Ida | Entregas/dia | Obras/dia | Parado |
+|---|---:|---:|---:|---:|
+| tutu_sim | anterior | 11,17 | 3,67 | 55,0% |
+| tutu_sim | 4,8 | 13,33 | 3,33 | 52,8% |
+| tutu_sim | 5,5 | 13,00 | 3,33 | 51,7% |
+| vila_sim | anterior | 6,50 | 4,00 | 47,9% |
+| vila_sim | 4,8 | 7,00 | 2,00 | 44,2% |
+| vila_sim | 5,5 | 7,25 | 3,25 | 43,8% |

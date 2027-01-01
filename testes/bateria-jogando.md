@@ -318,7 +318,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-28 | Campo dourado, com ou sem agricultor nele → de vez em quando o Tutu vai até a beira do trigo, se abaixa e corta com as patas; o monte cresce do lado dele, e ele leva até 12 na cabeça pro celeiro. Num campo quase colhido, termina o que falta | Auto OK 29/12 (ajuda_tutu_test) e imagem | Ver a cena em movimento |
 | TUT-29 | Tapa, chamar, demolir o campo ou o celeiro com ele cortando → para, e o que já cortou fica no chão ou vai pra outro celeiro; nada some | Auto OK 29/12 (ajuda_tutu_test) | |
 | TUT-30 | Salvar com ele cortando, fechar e abrir → ele volta já levando o que cortou; o resto do campo continua em pé | Auto OK 29/12 (ajuda_tutu_test) | |
-| TUT-31 | Pôr pra trabalhar → anda a 4,0 e vai erguer a 4,8. Descansa com gesto por 3 a 5 s só entre serviços. Dar folga → termina o que leva e se espreguiça. | Não conferido | |
+| TUT-31 | Pôr pra trabalhar → anda a 4,0 e vai erguer a 5,5. Descansa com gesto por 3 a 5 s só entre serviços. Dar folga → termina o que leva e se espreguiça. | Não conferido | |
 | TUT-32 | Cansado, para pra respirar. Irritado, termina até com o coletor e descansa emburrado. | Não conferido | |
 | TUT-33 | No zero, conclui a viagem antes da birra. Só volta no outro dia e aceita ordens aos 50 de alegria. | Não conferido | |
 | TUT-34 | Livro, aba Tutu: sem Recanto os brinquedos não podem ser aprendidos; com ele, 5 de Essência cada e o brinquedo aparece lá. Ficar com o Tutu ou um aldeão no lugar do arranhador → ele só aparece quando saírem | Auto OK 29/12 (tutu_ajudar_test, essencia_test) | |

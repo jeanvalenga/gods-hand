@@ -75,6 +75,12 @@ func derrubar(v, n: Node3D) -> void:
 # ------------------------------------------------------------------------------------------------------
 
 func numeros() -> void:
+	var ajuda := Ajuda.new(Node3D.new())
+	ajuda.tarefa = {acao = "construir"}
+	conferir(ajuda.velocidade() == 5.5, "Ida para erguer")
+	ajuda.tarefa = {acao = "obra"}
+	conferir(ajuda.velocidade() == 4.0, "Transporte")
+	ajuda.vila.free()
 	var h := Habitos.new()
 	conferir(h.alegria == 70.0 and h.fase() == 0, "Nasce alegre")
 	h.alegria = 59.9

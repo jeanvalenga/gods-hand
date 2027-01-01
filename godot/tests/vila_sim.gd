@@ -34,9 +34,9 @@ func executar() -> void:
 	if salvo == "":
 		preload("res://avora.gd").plantar_em = preload("res://praca.gd").REGIAO.centro
 	var j = Partida.instantiate()
-	j.caminho = "user://vila.save"
+	j.caminho = "user://vila-%d-%d.save" % [OS.get_process_id(), Time.get_ticks_usec()]
 	if salvo != "":
-		DirAccess.copy_absolute(salvo, ProjectSettings.globalize_path("user://vila.save"))
+		DirAccess.copy_absolute(salvo, ProjectSettings.globalize_path(j.caminho))
 	root.add_child(j)
 	j.set_physics_process(false)
 	await physics_frame
@@ -70,11 +70,17 @@ func executar() -> void:
 		v.deus.conhecimentos.append("pedreira_2")
 		v.construcao.reformar(pedreira, "pedreira_2")
 		v.construcao.priorizar(v.construcao.reforma_de(pedreira))
+	if OS.get_environment("SABE") == "1" and not v.essencia.sabe("tutu_construtor"):
+		v.deus.conhecimentos.append("tutu_construtor")
+	if OS.get_environment("COLETOR") == "1" and not v.essencia.sabe("tutu_coletor"):
+		v.deus.conhecimentos.append("tutu_coletor")
 	var tinha: int = niveis(v).confortavel
 	var espera := 0.0
 	for i in int(medidas.numero("MINUTOS", 100) * 600) + 1:
 		if i % 10 == 0:
 			medidas.antes(v)
+			if OS.get_environment("AJUDAR") == "sempre":
+				v.tutu.humor.mandar()
 			medidas.depois(v, self)
 			manter_casais(v)
 			var feitas: int = niveis(v).confortavel - tinha
