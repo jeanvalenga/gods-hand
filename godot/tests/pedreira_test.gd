@@ -123,7 +123,7 @@ func testar_trabalho() -> void:
 	var ms: Array = v.rotinas.moradores
 	for i in 5:
 		v.oficios.soltar(ms[i].corpo, onde)
-	conferir(range(5).all(func(i): return ms[i].oficio == Oficios.PEDREIRO and ms[i].pedreira == n), "Soltos nela, viram pedreiros dela")
+	conferir(range(5).all(func(i): return ms[i].oficio == Oficios.PEDREIRO and ms[i].pedreira == (n if i < 4 else null)), "Soltos nela, viram pedreiros dela; o quinto não tem vaga")
 	parados(v)
 	conferir(andar(v, 60.0, func(): return v.pedreiras.equipe(n).filter(func(m): return m.estado == "trabalhar").size() == 4), "Quatro trabalham ao mesmo tempo")
 	var postos: Array = v.pedreiras.equipe(n).map(func(m): return m.posto)
@@ -268,24 +268,81 @@ func testar_demolir() -> void:
 	conferir(Pronta.estoque(v).pedra >= levavam and v.rotinas.moradores[0].oficio == Oficios.PEDREIRO, "A pedra que levavam chega no armazém, e o ofício fica (%d)" % Pronta.estoque(v).pedra)
 	await fim(v)
 
-# Sozinho, o pedreiro pega primeiro a pedra solta (pedido do GPTÉCO); só quem foi solto na pedreira vai direto pra ela.
+# Vaga fixa (Jean, 31 dez): pronta, ela se enche sozinha; quem tem vaga só sai mudando de ofício ou morrendo; um fica de fora.
 func testar_ordem() -> void:
+	var v = await ilha(10)
+	var ms: Array = v.rotinas.moradores
+	for i in 6:
+		v.oficios.dar(ms[i], Oficios.PEDREIRO)
+	var o := pedreira(v, false)
+	var n: Node3D = o.modelo
+	parados(v)
+	andar(v, 3.0)
+	conferir(v.pedreiras.locais.is_empty() and ms.all(func(m): return m.pedreira == null), "Em obra: ninguém tem vaga")
+	o.entregue = o.custo.duplicate()
+	v.construcao.trabalhar(o, o.total)
+	conferir(andar(v, 150.0, func(): return v.pedreiras.equipe(n).filter(func(m): return m.estado == "trabalhar").size() == 4), "Pronta: as quatro vagas se enchem com pedra solta na ilha")
+	var donos: Array = v.pedreiras.fixos(n)
+	var cortes: Array = donos.map(func(m): return m.corte)
+	cortes.sort()
+	conferir(cortes == [0, 1, 2, 3] and donos.all(func(m): return m.corte == m.posto), "Cada um com o lugar dele")
+	var fora: Array = ms.slice(0, 6).filter(func(m): return m.pedreira == null)
+	conferir(fora.size() == 2 and andar(v, 60.0, func(): return fora.all(func(m): return m.fonte != null and m.fonte.scene_file_path.ends_with("/pedra.glb") or m.carga > 0)), "Os outros dois na pedra solta")
+	# Uma volta inteira, entrega e tudo: os mesmos quatro, nos mesmos lugares.
+	var antes := {}
+	for m in donos:
+		antes[m] = m.corte
+	var trocou := false
+	var voltas := {}
+	andar(v, 300.0, func():
+		for m in v.pedreiras.equipe(n):
+			trocou = trocou or m not in antes or m.corte != antes[m] or m.posto != antes[m]
+			if m.viagens > 0:
+				voltas[m] = true
+		return voltas.size() == 4)
+	conferir(voltas.size() == 4 and not trocou, "Entregam e voltam sempre pro mesmo lugar")
+	# Solto numa pedra da ilha ou no mesmo ofício: a vaga continua dele.
+	v.oficios.dar(donos[0], Oficios.PEDREIRO)
+	conferir(donos[0].pedreira == n and donos[0].corte == antes[donos[0]], "Solto numa pedra solta, não perde a vaga")
+	# Mudou de ofício: um dos dois de fora entra, e o último fica.
+	v.oficios.dar(donos[0], Oficios.LENHADOR)
+	conferir(donos[0].pedreira == null and donos[0].corte == -1 and andar(v, 10.0, func(): return v.pedreiras.fixos(n).size() == 4), "Mudou de ofício: outro pega a vaga")
+	v.velhice.morrer(donos[1])
+	andar(v, 10.0)
+	conferir(v.pedreiras.fixos(n).size() == 3 and v.rotinas.moradores.filter(func(m): return m.oficio == Oficios.PEDREIRO and m.pedreira == null).size() == 1, "Morreu: a vaga abre, mas o último de fora não entra")
+	# Automático e painel tiram de fora primeiro; com um só, sai um da pedreira.
+	conferir(v.oficios.candidato(Oficios.CONSTRUTOR, Oficios.PEDREIRO).quem.pedreira == n, "Trocar de ofício pelo painel não leva o último de fora")
+	v.oficios.dar(v.rotinas.moradores.filter(func(m): return m.oficio == "")[0], Oficios.PEDREIRO)
+	conferir(v.oficios.candidato(Oficios.CONSTRUTOR, Oficios.PEDREIRO).quem.pedreira == null, "Com dois de fora, sai um deles")
+	andar(v, 10.0)
+	conferir(v.pedreiras.fixos(n).size() == 4, "Chegou mais um mineiro: enche de novo")
+	# Demolida e erguida de novo: todos ficam soltos e ela se enche outra vez, com um de fora.
+	v.construcao.demolicao.demolir({predio = n, obra = o})
+	conferir(v.rotinas.moradores.all(func(m): return m.pedreira == null and m.corte == -1), "Demolida: ninguém tem vaga")
+	andar(v, 30.0)
+	conferir(v.rotinas.moradores.filter(func(m): return m.oficio == Oficios.PEDREIRO).all(func(m): return m.fonte == null or m.fonte.scene_file_path.ends_with("/pedra.glb")), "Vão todos pra pedra solta")
+	Pronta.estoque(v).madeira = 60
+	var outra: Node3D = pedreira(v).modelo
+	andar(v, 5.0)
+	conferir(v.pedreiras.fixos(outra).size() == 4, "Erguida de novo: enche sozinha")
+	await fim(v)
+
+# Um mineiro só nunca fica preso na pedreira: pedra solta primeiro; acabou, ajuda nela sem ser dono, e volta quando aparece outra.
+func testar_de_fora() -> void:
 	var v = await ilha()
 	var n: Node3D = pedreira(v).modelo
-	for i in 6:
-		v.oficios.dar(v.rotinas.moradores[i], Oficios.PEDREIRO, null, n if i < 2 else null)
+	var m = v.rotinas.moradores[0]
+	v.oficios.dar(m, Oficios.PEDREIRO)
 	parados(v)
-	var foi := {}
-	andar(v, 60.0, func():
-		for i in 6:
-			var m = v.rotinas.moradores[i]
-			if m.fonte != null and not foi.has(i):
-				foi[i] = m.fonte
-		return foi.size() == 6)
-	conferir(foi.size() == 6 and foi[0] == n and foi[1] == n, "Soltos nela: vão pra ela com pedra solta na ilha")
-	conferir(range(2, 6).all(func(i): return foi[i] != n and foi[i].scene_file_path.ends_with("/pedra.glb")), "Sozinhos: a pedra solta primeiro")
+	conferir(andar(v, 30.0, func(): return m.fonte != null) and m.fonte != n and m.pedreira == null, "Sozinho: fica na pedra solta")
 	sem_soltas(v)
-	conferir(andar(v, 120.0, func(): return v.pedreiras.equipe(n).size() == 4), "Acabou a solta: ocupam as vagas que sobram")
+	conferir(andar(v, 120.0, func(): return m.fonte == n and m.estado == "trabalhar") and m.pedreira == null, "Acabou a solta: ajuda na pedreira, sem vaga fixa")
+	v.oficios.dar(v.rotinas.moradores[1], Oficios.PEDREIRO)
+	andar(v, 3.0)
+	conferir(m.pedreira == n and m.corte == m.posto and m.estado == "trabalhar", "Chegou outro: quem já cortava fica com a vaga e não perde o bloco")
+	# Solto nela com a mão: entra mesmo sendo o último de fora.
+	v.oficios.soltar(v.rotinas.moradores[1].corpo, v.solo_em(n.position))
+	conferir(v.rotinas.moradores[1].pedreira == n, "Solto nela com a mão, ganha a vaga")
 	await fim(v)
 
 # Ninguém atravessa a rocha nem as pilhas, na ida e na volta, com a pedreira em qualquer giro; o bloco pronto sobe na grua.
@@ -366,10 +423,16 @@ func testar_save() -> void:
 		var a = v.rotinas.moradores[i]
 		var b = w.rotinas.moradores[i]
 		return b.estado == "trabalhar" and b.fonte == dela and b.posto == a.posto and is_equal_approx(b.tempo, a.tempo) and a.tempo < 110.0), "Cada um no posto dele, com o bloco pela metade")
+	var w_cortes: Array = w.rotinas.moradores.map(func(m): return m.corte)
 	andar(w, 1.0)
 	conferir(w.pedreiras.equipe(dela).size() == 3 and w.pedreiras.equipe(dela).all(func(m): return m.estado == "trabalhar"), "E seguem cortando")
 	conferir(andar(w, 200.0, func(): return Pronta.estoque(w).pedra >= 3), "Os três blocos chegam no armazém")
 	await fim(w)
+	for i in 2:
+		conferir(w_cortes[i] == v.rotinas.moradores[i].corte, "No mesmo lugar fixo")
+	d = Arquivo.capturar(v)
+	Arquivo.cidade_do_jogador(d).pessoas[0].corte = -1
+	conferir(gravar_e_ler(d).is_empty(), "Recusa lugar ruim")
 	for ruim in [-1, 99, "a", 1.0]:
 		d = Arquivo.capturar(v)
 		Arquivo.cidade_do_jogador(d).pessoas[0].pedreira = ruim
@@ -390,7 +453,7 @@ func testar_save() -> void:
 
 func testar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["livro", "trabalho", "ordem", "patio", "vizinhos", "sem_fim", "dia", "demolir", "save"]:
+	for caso in ["livro", "trabalho", "ordem", "de_fora", "patio", "vizinhos", "sem_fim", "dia", "demolir", "save"]:
 		if pedidos.is_empty() or caso in pedidos:
 			print("--- ", caso)
 			await call("testar_" + caso)

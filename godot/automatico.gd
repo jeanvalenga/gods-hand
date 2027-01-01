@@ -43,8 +43,8 @@ const SOBRA_DE_CAMPO := 1.15
 const RESERVA := {madeira = 0.5, pedra = 0.8}
 const POR_LENHADOR := 6.0
 const POR_MINEIRO := 6.0
-# Mineiros por vaga da Pedreira: enquanto um leva a pedra, outro já bate no lugar dele. Com um por vaga ela rende menos.
-const POR_VAGA := 2
+# A vaga da Pedreira tem dono (31 dez): um mineiro por vaga, e um a mais que fica sempre de fora, na pedra solta.
+const DE_FORA := 1
 # Teto de construtores, em parte dos adultos, e quantos ficam de prontidão sem obra nenhuma.
 const TETO_CONSTRUTOR := 0.2
 const PRONTIDAO := 2
@@ -135,7 +135,7 @@ func lenhadores() -> Dictionary:
 
 func mineiros() -> Dictionary:
 	var soltas: int = v.rotinas.reservas.keys().filter(func(n): return v.rotinas.reservas[n] > 0 and n.scene_file_path.ends_with("/pedra.glb")).size()
-	return pela_falta("pedra", POR_MINEIRO, soltas + POR_VAGA * v.pedreiras.todas_as_vagas())
+	return pela_falta("pedra", POR_MINEIRO, soltas + (0 if v.pedreiras.locais.is_empty() else v.pedreiras.todas_as_vagas() + DE_FORA))
 
 # `gasto`: o que sai do estoque todo dia, fora as obras.
 func pela_falta(tipo: String, por_pessoa: float, lugares: int, gasto := 0) -> Dictionary:

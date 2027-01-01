@@ -176,7 +176,8 @@ static func capturar(v) -> Dictionary:
 			for i in v.construcao.historico.size():
 				if v.construcao.historico[i].modelo == m.pedreira:
 					cidade.pessoas.back().pedreira = i
-		# Cortando na pedreira: a obra vai junto, porque quem veio sozinho não tem `pedreira`.
+					cidade.pessoas.back().corte = m.corte
+		# Cortando na pedreira: a obra vai junto, porque quem só ajuda não tem `pedreira`.
 		var bloco: Dictionary = v.pedreiras.dados_de(m)
 		if not bloco.is_empty():
 			bloco.obra = v.construcao.historico.find_custom(func(o): return o.modelo == m.fonte)
@@ -341,7 +342,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 			var preferido: int = p.get("campo_preferido", -1)
 			v.oficios.dar(m, p.oficio, v.campos.de(v.construcao.historico[preferido].modelo) if preferido >= 0 else null)
 			if p.has("pedreira") and v.construcao.historico[p.pedreira].modelo in v.pedreiras.locais:
-				m.pedreira = v.construcao.historico[p.pedreira].modelo
+				v.pedreiras.devolver_vaga(m, v.construcao.historico[p.pedreira].modelo, p.corte)
 		r.mostrar_pacote(m)
 		if p.has("transporte"):
 			var tarefa = p.transporte
@@ -654,7 +655,7 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			if pessoa.has("campo_preferido") and not (pessoa.campo_preferido is int and pessoa.campo_preferido >= 0 and pessoa.campo_preferido < c.obras.size()):
 				return {}
-			if pessoa.has("pedreira") and not (pessoa.pedreira is int and pessoa.pedreira >= 0 and pessoa.pedreira < c.obras.size()):
+			if pessoa.has("pedreira") and not (pessoa.pedreira is int and pessoa.pedreira >= 0 and pessoa.pedreira < c.obras.size() and pessoa.get("corte") is int and pessoa.corte >= 0):
 				return {}
 			if pessoa.has("bloco") and not (Pedreiras.valido(pessoa.bloco) and pessoa.bloco.get("obra") is int and pessoa.bloco.obra >= 0 and pessoa.bloco.obra < c.obras.size()):
 				return {}

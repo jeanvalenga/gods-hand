@@ -14,8 +14,9 @@ class Morador:
 	# 4A: "" (livre), "agricultor", "lenhador", "construtor", "pedreiro" ou "reprodutor" (oficios.gd). `tipo` é só o material da tarefa atual.
 	var oficio := ""
 	var campo_preferido: RefCounted
-	# Pedreira onde o pedreiro foi solto (pedreiras.gd).
+	# Pedreira em que o mineiro tem vaga fixa, e o lugar dele no corte (pedreiras.gd).
 	var pedreira: Node3D
+	var corte := -1
 	# Creche em que a criança tem vaga (o lugar do pátio é o `posto`) e quando tentar ir de novo se não achou caminho. Na mãe,
 	# se o último parto já teve o desconto (creches.gd).
 	var creche: Node3D
@@ -1918,6 +1919,7 @@ func distribuir() -> void:
 					m.esperar()
 					m.tempo = PAUSA
 		return
+	vila.pedreiras.preencher()
 	devolver_ao_campo(livres.filter(func(m): return m.oficio == Oficios.AGRICULTOR).size())
 	chamar_parados()
 	vila.creches.levar(livres)
@@ -2160,13 +2162,16 @@ func ir_a_fonte(gente: Array[Morador], fontes: Array[Node3D], voltas: Dictionary
 		falta_tentar = true
 	return [escolhido, alvo]
 
-# O serviço do pedreiro (Jean, 26 dez): a pedra em pilha primeiro, depois a pedreira de quem foi solto nela, as pedras
-# soltas da ilha e as vagas que sobram nas pedreiras.
+# O serviço do mineiro (Jean, 31 dez): quem tem vaga na pedreira só trabalha nela. Os de fora juntam as pilhas e quebram as
+# pedras soltas da ilha; sem nenhuma, ajudam numa vaga sem dono.
 func quebrar_pedra(gente: Array[Morador]) -> void:
-	recolher_pilhas(gente, "pedra")
-	vila.pedreiras.convocar(gente, false)
-	buscar_pedra(gente)
-	vila.pedreiras.convocar(gente, true)
+	var fixos: Array[Morador] = gente.filter(func(m): return m.pedreira != null)
+	var fora: Array[Morador] = gente.filter(func(m): return m.pedreira == null)
+	vila.pedreiras.convocar(fixos)
+	recolher_pilhas(fora, "pedra")
+	buscar_pedra(fora)
+	vila.pedreiras.convocar(fora, true)
+	gente.assign(fixos + fora)
 
 # O livre só busca pedra quando falta pedreiro: a vila não tem nenhum, ou os que tem não dão conta do que as obras ainda
 # esperam e da reserva. Sem a reserva, dar o ofício ao primeiro deixaria a vila com menos pedra do que antes.

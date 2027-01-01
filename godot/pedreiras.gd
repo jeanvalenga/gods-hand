@@ -1,8 +1,9 @@
 extends RefCounted
 
 # Pedreira (Jean, 26 dez): construção do Livro da Criação com vaga pra quatro pedreiros. A pedra sai devagar e nunca acaba; a
-# solta, que rende mais, continua valendo a pena enquanto houver. O ofício é da vila: o pedreiro prefere a pedreira onde foi
-# solto, e quem sobra das pedras soltas ocupa as vagas livres.
+# solta, que rende mais, continua valendo a pena enquanto houver.
+# As vagas são fixas (Jean, 31 dez): pronta, ela se enche sozinha dos mineiros mais perto, e cada um fica com o mesmo lugar
+# (`m.pedreira` e `m.corte`) até mudar de ofício ou morrer. Um fica sempre de fora, na pedra solta da ilha (preencher).
 # `recurso` é um dado de cada uma: hoje só pedra. Os minérios (planejamento 4.8 a 4.10) entram por aí.
 
 const Modelo = preload("res://pedreira_modelo.gd")
@@ -36,7 +37,7 @@ func remover(n: Node3D) -> void:
 	v.relevo.fechar_patio(n)
 	for m in v.rotinas.moradores:
 		if m.pedreira == n:
-			m.pedreira = null
+			largar(m)
 		if m.fonte == n:
 			m.esperar()
 
@@ -51,6 +52,55 @@ func blocos(n: Node3D) -> int:
 
 func todas_as_vagas() -> int:
 	return locais.keys().reduce(func(soma, n): return soma + vagas(n), 0)
+
+# --- Vaga fixa ---
+
+func fixos(n: Node3D) -> Array:
+	return v.rotinas.moradores.filter(func(m): return m.pedreira == n)
+
+# Os lugares que não são de ninguém.
+func sem_dono(n: Node3D) -> Array:
+	var donos := fixos(n).map(func(m): return m.corte)
+	return range(vagas(n)).filter(func(vaga): return vaga not in donos)
+
+# A vaga é dele. Quem estava só ajudando naquele lugar sai. Falso: já está cheia.
+func fixar(m, n: Node3D) -> bool:
+	if m.pedreira == n:
+		return true
+	if n not in locais:
+		return false
+	var livres := sem_dono(n)
+	if livres.is_empty():
+		return false
+	m.pedreira = n
+	# Já cortando lá: fica com o lugar em que está. Senão, de preferência um vazio.
+	var usados := equipe(n).map(func(x): return x.posto)
+	var vazios := livres.filter(func(vaga): return vaga not in usados)
+	m.corte = m.posto if m.fonte == n and m.posto in livres else livres[0] if vazios.is_empty() else vazios[0]
+	for x in equipe(n):
+		if x != m and x.posto == m.corte:
+			x.esperar()
+	return true
+
+func largar(m) -> void:
+	m.pedreira = null
+	m.corte = -1
+
+# Vaga sem dono fica com o mineiro mais perto. O último de fora não entra: alguém continua atrás da pedra solta.
+func preencher() -> void:
+	var fora: Array = []
+	for n in locais:
+		var faltam := sem_dono(n).size()
+		if faltam == 0:
+			continue
+		if fora.is_empty():
+			fora = v.rotinas.moradores.filter(func(m): return m.oficio == v.rotinas.Oficios.PEDREIRO and m.pedreira == null)
+		var onde: Vector3 = n.position
+		# Quem já está ajudando nela não perde o bloco.
+		fora.sort_custom(func(a, b): return (a.fonte == n and b.fonte != n) if (a.fonte == n) != (b.fonte == n) else a.corpo.position.distance_squared_to(onde) < b.corpo.position.distance_squared_to(onde))
+		while faltam > 0 and fora.size() > 1:
+			fixar(fora.pop_front(), n)
+			faltam -= 1
 
 # Os lugares mudam com o desenho novo: quem estava lá sai e volta pro dele. O bloco pela metade se perde.
 func por_nivel(n: Node3D, nivel: String) -> void:
@@ -158,6 +208,11 @@ func dados_de(m) -> Dictionary:
 static func valido(d: Variant) -> bool:
 	return d is Dictionary and d.get("posto") is int and d.posto >= 0 and d.get("blocos", 1) is int and d.get("blocos", 1) in range(1, 10) and d.get("tempo") is float and d.tempo > 0.0 and d.tempo <= SEGUNDOS
 
+func devolver_vaga(m, n: Node3D, corte: int) -> void:
+	if corte in sem_dono(n):
+		m.pedreira = n
+		m.corte = corte
+
 func restaurar(m, n: Node3D, d: Dictionary) -> void:
 	if d.posto >= vagas(n) or equipe(n).any(func(x): return x.posto == d.posto):
 		return
@@ -167,25 +222,26 @@ func restaurar(m, n: Node3D, d: Dictionary) -> void:
 	m.tipo = locais[n].recurso
 	comecar(m, d.tempo)
 
-# Quem foi solto numa pedreira vai pra ela antes de tudo; os outros (`todos`) só depois das pedras soltas.
-func convocar(gente: Array, todos: bool) -> void:
+# Cada dono pro lugar dele. `de_fora`: sem pedra solta pra buscar, o mineiro sem vaga ajuda num lugar sem dono, uma viagem por vez.
+func convocar(gente: Array, de_fora := false) -> void:
 	var r = v.rotinas
 	for n in locais:
 		if gente.is_empty() or r.espaco_pedra <= 0:
 			return
 		var tomadas := equipe(n).map(func(m): return m.posto)
-		for vaga in vagas(n):
+		var lugares: Array = sem_dono(n).map(func(vaga): return [vaga, gente]) if de_fora else gente.filter(func(m): return m.pedreira == n).map(func(m): return [m.corte, gente.filter(func(x): return x == m)])
+		for lugar in lugares:
+			var vaga: int = lugar[0]
 			if vaga in tomadas:
 				continue
-			var fila := gente.filter(func(m): return m.pedreira == n)
-			if fila.is_empty() and todos:
-				fila = gente
-			if fila.is_empty() or r.espaco_pedra <= 0:
+			if gente.is_empty() or r.espaco_pedra <= 0:
 				break
 			if r.orcamento <= 0:
 				r.falta_tentar = true
 				return
-			var m = r.reservar(fila, n, acesso(n, vaga), "buscar")
+			var fila: Array = lugar[1]
+			# As tentativas do dono são só dele: um sem caminho não segura os outros.
+			var m = r.reservar(fila, n if de_fora else fila[0].corpo, acesso(n, vaga), "buscar")
 			if m == null:
 				continue
 			gente.erase(m)
@@ -213,4 +269,4 @@ func perto_de(chao: Vector3, folga: float) -> Dictionary:
 func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
 	if not espera.pronta(n, cursor, dt):
 		return ""
-	return v.tr("PEDREIRA_DICA") % [v.construcao.nome_do_predio(n), equipe(n).size(), vagas(n)]
+	return v.tr("PEDREIRA_DICA") % [v.construcao.nome_do_predio(n), fixos(n).size() + equipe(n).filter(func(m): return m.pedreira != n).size(), vagas(n)]
