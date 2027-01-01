@@ -138,6 +138,8 @@ var montada := false
 var vista_no_clique := Transform3D()
 var apertou_em := -1.0
 var iluminado: Node3D
+# O que a mão inteira pega, da palma à ponta dos dedos (Jean, 30 dez).
+var pegada = preload("res://pegada.gd").new(self)
 var brilho := StandardMaterial3D.new()
 
 # A única dica escrita no canto: onde plantar a semente. O que dá pra fazer depois está nos marcos do Livro (essencia.gd).
@@ -930,6 +932,7 @@ func tirar_do_voo(objeto: Node3D) -> void:
 	if objeto in rotinas.reservas and not objeto.scene_file_path.ends_with("/pedra.glb"):
 		objeto.rotation = Vector3.ZERO
 
+# O que está debaixo da ponta do dedo. Quem acende e pega é pegada.gd, com a mão inteira.
 func escolher(chao: Vector3) -> Node3D:
 	var inicio := camera.global_position
 	var perto := inicio.distance_squared_to(chao)
@@ -1028,7 +1031,7 @@ func mouse(event: InputEventMouse) -> void:
 		if event.pressed and lendo_desejo() != null:
 			ancora = chao
 		elif event.pressed and chao != null:
-			segurado = escolher(chao)
+			segurado = pegada.no_clique(chao)
 			if tutu.clicar(chao, segurado):
 				segurado = null
 				return
@@ -1299,7 +1302,7 @@ func _physics_process(dt: float) -> void:
 	var catalogo_aberto: bool = construcao.catalogo.aberto()
 	lendo = lendo_desejo()
 	if chao != null and lendo == null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto and not colheita.ativa:
-		destacar(escolher(chao))
+		destacar(pegada.mirar(chao))
 	else:
 		destacar(null)
 	if pesada_demais(iluminado):

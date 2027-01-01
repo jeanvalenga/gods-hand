@@ -853,14 +853,18 @@ func predio_no_raio(p: Vector3) -> Node3D:
 # Tem prédio desenhado entre a câmera e o ponto? Com a câmera deitada, quem está atrás da casa não é o que o mouse aponta
 # (Jean, 30 dez). Vale o que se vê, triângulo por triângulo: pela beira do telhado ainda dá pra pegar.
 func atras_de_predio(p: Vector3) -> bool:
+	return sem_predio_na_frente([p] as Array[Vector3]).is_empty()
+
+# Destes pontos, todos da mesma coisa, os que a câmera vê sem prédio pronto na frente.
+func sem_predio_na_frente(pontos: Array[Vector3]) -> Array[Vector3]:
 	var olho: Vector3 = vila.camera.global_position
-	var perto := olho.distance_to(p)
 	for n: Node3D in prontos:
-		if ficha_de(n).mira_no_chao or not Ponteiro.na_linha(n.global_position, olho, p) or olho.distance_to(n.global_position) > perto + 4.0:
+		if pontos.is_empty():
+			break
+		if ficha_de(n).mira_no_chao or not Ponteiro.na_linha(n.global_position, olho, pontos[0]) or olho.distance_to(n.global_position) > olho.distance_to(pontos[0]) + 4.0:
 			continue
-		if Ponteiro.sem_tampa(n, olho, [p] as Array[Vector3]).is_empty():
-			return true
-	return false
+		pontos = Ponteiro.sem_tampa(n, olho, pontos)
+	return pontos
 
 # Onde o raio da câmera até o ponto do chão `p` acerta o lote do prédio (no espaço do nó), ou null.
 # Prédio: caixa do lote do chão até 4,6 m. Campo (mira_no_chao): só o próprio ponto do chão, se cair

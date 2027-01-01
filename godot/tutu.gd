@@ -302,7 +302,8 @@ func clicar(chao: Vector3, objeto: Node3D) -> bool:
 		return false
 	if objeto:
 		var outro = vila.caixas[objeto].intersects_segment(objeto.to_local(olho), objeto.to_local(chao))
-		if olho.distance_to(objeto.to_global(outro)) < olho.distance_to(corpo.to_global(ponto)):
+		# O aceso pela palma, e não pelo dedo, também ganha: o clique pega o que acendeu.
+		if outro == null or olho.distance_to(objeto.to_global(outro)) < olho.distance_to(corpo.to_global(ponto)):
 			return false
 	alternar()
 	return true

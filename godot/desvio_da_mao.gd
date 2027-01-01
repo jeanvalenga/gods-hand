@@ -88,8 +88,8 @@ func formas(olho: Vector3, solo: Vector3) -> Array:
 		lista.append(caixa(Transform3D(o.modelo.global_basis.orthonormalized(), o.modelo.global_position), cabe))
 	if v.tutu != null and v.tutu.corpo.visible and perto.call(v.rotinas.plano(v.tutu.corpo.global_position), 4.0):
 		lista.append(caixa(v.tutu.corpo.global_transform, v.tutu.limites()))
-	# Gente só conta acesa: é nela que a mão encosta pra pegar.
-	if is_instance_valid(v.iluminado) and v.iluminado not in v.rotinas.reservas and v.iluminado not in v.lenha.pilhas and v.caixas.has(v.iluminado):
+	# Gente só conta acesa debaixo do dedo: é nela que a mão encosta pra pegar.
+	if is_instance_valid(v.iluminado) and not v.pegada.fora_do_dedo and v.iluminado not in v.rotinas.reservas and v.iluminado not in v.lenha.pilhas and v.caixas.has(v.iluminado):
 		lista.append(caixa(v.iluminado.global_transform, v.caixas[v.iluminado]))
 	# A prévia da melhoria pode ser mais alta que o prédio recolhido.
 	var previa = v.construcao.cinzel.previa

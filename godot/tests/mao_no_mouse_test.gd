@@ -77,7 +77,7 @@ func quadro() -> void:
 	var chao = v.terreno()
 	v.lendo = v.lendo_desejo()
 	if c.tipo == "" and v.ancora == null and v.segurado == null:
-		v.destacar(v.escolher(chao) if chao != null and v.lendo == null else null)
+		v.destacar(v.pegada.mirar(chao) if chao != null and v.lendo == null else null)
 	elif c.tipo == c.CINZEL:
 		c.cinzel.apontar(chao)
 	elif c.tipo == c.MARTELO:
@@ -178,7 +178,7 @@ func inteira() -> void:
 					olhar(base + Vector3.UP, longe, INCLINACOES[i], 0.9 + 1.3 * i)
 					for alto in lista[nome][1]:
 						levar(na_tela(base + Vector3.UP * alto), 40)
-						if not v.mao.mao.visible or v.mouse_na_interface() or v.iluminado != null:
+						if not v.mao.mao.visible or v.mouse_na_interface() or (v.iluminado != null and not v.pegada.fora_do_dedo):
 							continue
 						vezes += 1
 						var formas: Array = v.mao.desvio.formas(v.camera.global_position, v.terreno())

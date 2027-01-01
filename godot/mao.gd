@@ -160,6 +160,49 @@ func substituir(parte: MeshInstance3D, dados: Array) -> void:
 	malha.surface_set_material(0, parte.mesh.surface_get_material(0))
 	parte.mesh = malha
 
+# --- A área de pegar (pegada.gd): do começo da palma à ponta dos dedos, na tela ------------------------
+
+# O contorno da palma, no espaço do esqueleto, e quanto cada dedo passa da última junta. Medidos na malha.
+var palma := PackedVector3Array()
+var pontas := PackedFloat32Array([0, 0, 0, 0, 0])
+# Da ponta da mão (o mouse) até cada ponto dela, na tela, no último quadro em que ela estava livre.
+var _area := PackedVector2Array()
+
+# A malha da palma vem com o pulso. A palma acaba onde ele já ficou da largura mais estreita, ou quase.
+func medir_palma(pontos: PackedVector3Array) -> void:
+	var fatias := {}
+	for p in pontos:
+		var k := roundi(p.z * 5.0)
+		if not fatias.has(k):
+			fatias[k] = [p, p]
+		if p.x < fatias[k][0].x:
+			fatias[k][0] = p
+		if p.x > fatias[k][1].x:
+			fatias[k][1] = p
+	var largura_de := func(k: int) -> float: return fatias[k][1].x - fatias[k][0].x
+	var pulso: float = fatias.keys().map(largura_de).min()
+	for k in fatias:
+		if largura_de.call(k) > pulso * 1.2:
+			palma.append_array(PackedVector3Array(fatias[k]))
+
+func medir_area(camera: Camera3D) -> void:
+	var pontos := ossos.global_transform * palma
+	for i in 5:
+		var ponta_do_dedo := ossos.get_bone_global_pose(3 * i + 2)
+		pontos.append(ossos.global_transform * ossos.get_bone_global_pose(3 * i + 1).origin)
+		pontos.append(ossos.global_transform * ponta_do_dedo.origin)
+		pontos.append(ossos.global_transform * (ponta_do_dedo * (Vector3.FORWARD * pontas[i])))
+	if camera.is_position_behind(ponto) or Array(pontos).any(camera.is_position_behind):
+		return
+	var ponta := camera.unproject_position(ponto)
+	_area = PackedVector2Array([Vector2.ZERO])
+	for p in pontos:
+		_area.append(camera.unproject_position(p) - ponta)
+
+# O contorno dela com a ponta no lugar `onde` da tela. Vazio antes do primeiro quadro.
+func area_na_tela(onde: Vector2) -> PackedVector2Array:
+	return Geometry2D.convex_hull(Transform2D(0.0, onde) * _area) if not _area.is_empty() else _area
+
 func arredondar_palma(parte: MeshInstance3D) -> void:
 	var dados := parte.mesh.surface_get_arrays(0)
 	var pontos: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
@@ -171,6 +214,7 @@ func arredondar_palma(parte: MeshInstance3D) -> void:
 		pontos[k] = p
 	dados[Mesh.ARRAY_VERTEX] = pontos
 	substituir(parte, dados)
+	medir_palma(pontos)
 
 func vincular(parte: MeshInstance3D, i: int, pele: Skin, unha := false) -> void:
 	var dados := parte.mesh.surface_get_arrays(0)
@@ -195,6 +239,7 @@ func vincular(parte: MeshInstance3D, i: int, pele: Skin, unha := false) -> void:
 			v.z -= 0.07 * u * L[i]
 		pontos[k] = v
 		var d := base.z - v.z
+		pontas[i] = maxf(pontas[i], d - junta(i, true))
 		var meio := 1.0 if unha else smoothstep(-0.18, 0.18, d - junta(i, false))
 		var ponta := 1.0 if unha else smoothstep(-0.13, 0.13, d - junta(i, true))
 		indices.append_array([3*i, 3*i+1, 3*i+2, 0])
@@ -377,8 +422,8 @@ func na_linha_do_mouse(vila: Node3D, solo: Vector3, altura_no_chao: float, onda:
 	elif agarrou == null:
 		agarrou = solo + rumo * bate
 	var destino := maxf(pairar, bate + Desvio.FOLGA if bate > 0.0 else 0.0)
-	# Com algo aceso pra pegar, ela encosta nele como está; senão a mão inteira tem de caber.
-	if not embaixo_da_mao.is_empty() and not vila.alcance.tem_o(vila.iluminado):
+	# Com algo aceso debaixo do dedo, ela encosta nele como está; senão a mão inteira tem de caber.
+	if not embaixo_da_mao.is_empty() and (vila.pegada.fora_do_dedo or not vila.alcance.tem_o(vila.iluminado)):
 		# O corpo dela no tamanho que terá em cada distância: medido no de agora, encolher ao chegar perto já a livrava, ela
 		# voltava, crescia e entrava de novo, sem parar.
 		var agora := maxf(0.001, mao.scale.x)
@@ -445,7 +490,8 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	var apontar: bool = vila.construcao.tipo != "" and not com_cabo
 	aponta = move_toward(aponta, 1.0 if apontar and not objeto else 0.0, dt * 6.0)
 	var livre: bool = not objeto and not apontar and not com_cabo and vila.ancora == null and vila.milagres.escolha == "" and gesto <= 0
-	var preparar: bool = livre and vila.alcance.tem_o(vila.iluminado) and not vila.pesada_demais(vila.iluminado)
+	# Com o aceso só debaixo da palma ela não muda nada: mudando, a área de pegar mudava junto e ele piscava.
+	var preparar: bool = livre and not vila.pegada.fora_do_dedo and vila.alcance.tem_o(vila.iluminado) and not vila.pesada_demais(vila.iluminado)
 	var tempo: float = vila.tempo
 	var repouso := 0.12
 	var elevacao := minf(1.7,vila.distancia * 0.08)
@@ -611,6 +657,8 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 		# Na terra ela agarra o próprio ponto do mapa; em cima de uma casa ou da copa, o ponto dela debaixo do mouse.
 		var pega: Vector3 = solo if recuo != Vector3.ZERO else ponto
 		mao.position = mao.position.lerp(pega - centro, smoothstep(0,1,apoio))
+	if livre:
+		medir_area(vila.camera)
 
 # --- Item 6 · martelinho -----------------------------------------------------------------------------
 

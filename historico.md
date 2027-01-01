@@ -2,6 +2,16 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Pegar com a mão inteira (31 dez)
+
+O Jean clicava com a mão em cima de uma pilha e ela puxava o mapa: só valia o ponto do mouse, que é a ponta do dedo do meio. Ele decidiu: vale tudo entre o começo da palma e a ponta dos dedos, em qualquer ângulo, e com dois ganha o mais central.
+
+- **Área:** sai da malha da palma e dos ossos dos dedos, projetados na tela a cada quadro. O pulso fica fora.
+- **Conferido** em 20 combinações de ângulo e distância, com o alvo na palma: 20 de 20 pra aldeão, pedra, pilha e árvore. Só com o dedo seriam 13, 9 e 11 nos três primeiros.
+- **Ordem:** quem está à vista, depois o mais central. Nada de trás de prédio ou morro. Tutu, mural, Casa de Ofícios e trigo no ponto com o dedo em cima ficam com o clique deles.
+- **Consequência:** com um aldeão aceso na palma e o dedo numa casa, o clique pega o aldeão em vez de copiar a casa.
+- **Custo:** com 300 moradores em volta, 0,37 a 0,49 ms por quadro no processador da nuvem (era 0,17 a 0,19).
+## Ladrilho antigo da praça e a copa que sumia (31 dez)
 ## Ladrilho antigo da praça, a copa que sumia e a troca de longe (31 dez)
 
 - **Praça:** o Jean preferiu o piso de antes do chão florestal. Voltaram o mosaico das seis faixas ouro e turquesa e as cores da pedra, na praça e nas ruas de ladrilho, que usam a mesma. As plantas e a terra das estradas ficaram. Saiu `faixa_da_praca.res`.

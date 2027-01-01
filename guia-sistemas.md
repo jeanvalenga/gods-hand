@@ -76,6 +76,9 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 ### Pegar, soltar e cancelar
 
 - O primeiro clique mantém árvore, pedra ou aldeão na mão até o segundo gesto. Esc solta ou cancela sem pausar; com a mão vazia, abre a pausa. Chacoalhar a mão também cancela. Dano estrutural por pedra fica pra depois.
+- **Pega com a mão inteira** (Jean, 30 dez), `pegada.gd`: vale o que estiver, na tela, entre o começo da palma e a ponta dos dedos; com dois, o mais central; a árvore conta com a copa; à vista ganha de escondido, e nada sai de trás de prédio ou morro. A área sai da mão desenhada (`mao.medir_area`, `area_na_tela`), medida na malha. `mirar(chao)` diz o que acende e `no_clique(chao)` pega o que já estava aceso.
+- `avora.escolher` continua sendo só o que está debaixo da ponta do dedo: vale pra dar o recado de pesado ou longe demais. Coisa nova que precise do clique exato com gente na palma (como Tutu, mural, Casa de Ofícios e trigo no ponto) entra em `pegada.so_o_dedo`.
+- Aceso pela palma (`fora_do_dedo`), a mão não muda de pose nem de altura: mudando, a área muda junto e o aceso pisca. Suíte `pegada_test` (aceita nomes de casos); MAO-22 a 25 na [bateria](testes/bateria-jogando.md).
 
 ### Área de influência
 
@@ -110,7 +113,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 - **Coisa grande nova** que não esteja em `prontos`, `obras`, `reservas` ou `pilhas` precisa entrar em `formas`.
 - **Segurando algo** (e a bola de fogo) ela sobe reto (`folga_embaixo`, `acima`), porque o que solta cai dali. `mao.toca` é o ponto que devia estar no mouse; longe dele, `ponteiro.gd` mostra o cursor.
 - **Quem está perto da mão** se mede por `mao.lugar()` (o que ela toca), não por `mao.ponto` (onde ela está desenhada, mais perto da câmera).
-- **O que o mouse aponta:** atrás de prédio desenhado ninguém acende (`construcao.atras_de_predio`), e a copa da Árvore dos Desejos tapa prédio, obra e rua atrás dela (`desejos.distancia_ate`).
+- **O que o mouse aponta** (construção, ferramenta e milagre; o que se pega é da [mão inteira](#pegar-soltar-e-cancelar)): atrás de prédio desenhado ninguém acende (`construcao.atras_de_predio`), e a copa da Árvore dos Desejos tapa prédio, obra e rua atrás dela (`desejos.distancia_ate`).
 - Suíte `mao_no_mouse_test` (aceita nomes de casos), `avora_test` e `ponteiro_test`.
 
 ## Chão, grama e caminhos
