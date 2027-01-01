@@ -810,6 +810,10 @@ Um dia comum não cansa ninguém. Pra ver o sono sem esperar: segurar um aldeão
 | SON-08 | Anoitecer com gente a caminho do templo → chega e volta pra casa sem rezar | Auto OK 24/12 (sono_test) | |
 | SON-09 | Pegar quem dorme na praça de noite → acorda na mão; soltando, volta a dormir | Auto OK 24/12 (revisão separada) | |
 | SON-10 | Salvar com gente cansada e dormindo e carregar → mesmo cansaço, dormindo no mesmo lugar | Auto OK 24/12 (sono_test) |  |
+| SON-11 | Anoitecer com gente trabalhando longe → os solteiros entram na casa com cama livre mais perto deles, não na própria; as janelas acendem onde há gente. De manhã, saem dali direto pro serviço | Auto OK 31/12 (camas_test) | Ver o entra e sai na vila grande |
+| SON-12 | Casal, grávida e criança → dormem na casa da família. Um do casal do outro lado da vila (mais de 90 m) → dorme perto, só naquela noite | Auto OK 31/12 (camas_test) | |
+| SON-13 | Demolir de noite uma casa com visita dormindo → ela sai pela porta e procura outra cama | Auto OK 31/12 (camas_test) | |
+| SON-14 | Salvar de noite e abrir → cada um na mesma cama | Auto OK 31/12 (camas_test) | |
 
 ## Velhice e refugiados (Fase 4 · 4F, 24/12)
 

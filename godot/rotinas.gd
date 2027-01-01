@@ -8,9 +8,15 @@ const HUD = preload("res://hud.gd")
 const Gestos = preload("res://gestos.gd")
 
 class Morador:
+	const INDO_DORMIR := ["voltar", "entrar", "em_casa", "sair", "espera", "livre"]
 	var corpo: Node3D
 	# Entrada da casa onde mora (R13). Nulo: sem casa, descansa na praça.
 	var casa: Node3D
+	# Entrada da casa em que dorme hoje, se já escolheu (camas.gd), e a porta que vale agora.
+	var cama: Node3D
+	var pouso: Node3D:
+		get:
+			return cama if cama != null else casa
 	# 4A: "" (livre), "agricultor", "lenhador", "construtor", "pedreiro" ou "reprodutor" (oficios.gd). `tipo` é só o material da tarefa atual.
 	var oficio := ""
 	var campo_preferido: RefCounted
@@ -98,6 +104,9 @@ class Morador:
 			# 4E: quem dormia acorda ao mudar de estado, com o que já descansou.
 			if dormindo and n != estado:
 				sono.acordar(self)
+			# A cama da noite é dele até sair pra outra coisa.
+			if cama != null and n not in INDO_DORMIR:
+				cama = null
 			estado = n
 	var tempo := 0.0
 	var carga := 0
@@ -451,10 +460,10 @@ func nascer(casa: Node3D) -> Morador:
 # A grade desvia do retângulo que envolve a casa. Em casas giradas a
 # porta fica dentro desse retângulo. Só o morador faz o trecho final.
 func frente_da_casa(m: Morador) -> Vector3:
-	if m.casa == null:
+	if m.pouso == null:
 		return lugar_na_praca(m)
-	var porta := m.casa.global_position
-	var centro: Vector3 = m.casa.get_parent().global_position
+	var porta := m.pouso.global_position
+	var centro: Vector3 = m.pouso.get_parent().global_position
 	var frente := (porta - centro).slide(Vector3.UP).normalized()
 	# R3: se a frente estiver tomada, tentar na diagonal e de lado antes de desistir na própria porta.
 	for angulo in [0.0, PI / 4, -PI / 4, PI / 2, -PI / 2]:
@@ -468,9 +477,20 @@ func frente_da_casa(m: Morador) -> Vector3:
 				return solo
 	return porta
 
+# Vai pra cama: de noite, a que escolher agora. Falso: sem caminho.
+func voltar(m: Morador) -> bool:
+	vila.camas.escolher(m)
+	if ir(m, frente_da_casa(m), "voltar"):
+		return true
+	if m.pouso == m.casa:
+		return false
+	m.cama = m.casa
+	vila.camas.contado = -1.0
+	return ir(m, frente_da_casa(m), "voltar")
+
 func atravessar_porta(m: Morador, entrando: bool) -> void:
 	m.estado = "entrar" if entrando else "sair"
-	m.alvo = m.casa.global_position if entrando else frente_da_casa(m)
+	m.alvo = m.pouso.global_position if entrando else frente_da_casa(m)
 	m.caminho = PackedVector2Array([plano(m.alvo)])
 	m.ultimo_ponto = plano(m.corpo.position)
 	m.corpo.show()
@@ -596,7 +616,7 @@ func mandar_para_casa(quantos: int) -> void:
 			# Ainda está entre a porta e a rua. Volta pelo mesmo vão.
 			m.depois_de_sair = {}
 			atravessar_porta(m,true)
-		elif not ir(m, frente_da_casa(m), "voltar"):
+		elif not voltar(m):
 			m.esperar()
 		m.sem_tarefa = true
 		passeando -= 1
@@ -797,7 +817,7 @@ func continuar_passeio(m: Morador) -> void:
 			return
 		anotar_sem_rota(plano(proximo))
 	var ocioso := m.sem_tarefa
-	if not ir(m, frente_da_casa(m), "voltar"):
+	if not voltar(m):
 		m.esperar()
 		m.casa_falhou_em = relogio
 	m.sem_tarefa = ocioso
@@ -810,7 +830,7 @@ func ocupar_casa(_casa: Node3D) -> void:
 		vila.familias.mudar_alguem()
 
 # R13 · Moradia. Cada aldeão tem uma casa fixa (m.casa é a entrada dela) e cada casa abriga até
-# `vagas` moradores (5). Só os moradores entram, inclusive no descanso, no passeio e na noite.
+# `vagas` moradores (5). De dia só os moradores entram; de noite, também quem escolheu a cama dali (camas.gd).
 # Quem fica sem vaga (casa perdida) fica sem casa: descansa sentado na praça, aparece
 # no painel e ganha casa sozinho quando surgir vaga, a mais perto de onde estiver.
 # Os refugiados do planejamento chegam por este mesmo caminho.
@@ -867,9 +887,9 @@ func dar_casa(m: Morador, predio: Node3D) -> void:
 	m.filho = false
 	lugares_na_praca.erase(m)
 	# Sentado na praça ou ainda a caminho dela: segue já para a casa nova.
-	if m.estado in ["praca", "voltar"]:
+	if m.estado in ["praca", "voltar"] and m.cama == null:
 		var ocioso := m.sem_tarefa
-		if not ir(m, frente_da_casa(m), "voltar"):
+		if not voltar(m):
 			m.esperar()
 		m.sem_tarefa = ocioso
 
@@ -907,10 +927,16 @@ func realojar() -> void:
 func perder_casa(predio: Node3D) -> void:
 	for m in moradores_da_casa(predio):
 		tirar_de_casa(m)
+	vila.camas.despejar(predio)
 
 func tirar_de_casa(m: Morador) -> void:
+	# Dormindo fora: a casa muda e o sono continua.
+	if m.pouso != m.casa:
+		m.casa = null
+		return
 	var porta := frente_da_casa(m)
 	m.casa = null
+	m.cama = null
 	if m.estado in ["em_casa", "entrar"]:
 		m.corpo.position = porta
 		m.corpo.show()
@@ -1901,7 +1927,10 @@ func distribuir() -> void:
 		if not is_instance_id_valid(chave) or relogio > tentativas[chave].depois + 30:
 			tentativas.erase(chave)
 	vila.campos.conferir_gente()
-	if noite:
+	if not noite:
+		vila.camas.de_noite = false
+	else:
+		vila.camas.anoitecer()
 		# 3A (Jean e GPTÉCO, 22 dez): de noite ninguém pega tarefa nova (obra, corte, coleta).
 		# Quem já leva uma carga termina a entrega antes; quem está livre vai pra casa ou pra praça.
 		# Revisão 3A: carregador parado sem vaga em armazém larga a carga numa pilha ao lado
@@ -1915,7 +1944,7 @@ func distribuir() -> void:
 		for m in livres:
 			if m.estado == "livre":
 				m.sem_tarefa = true
-				if not ir(m, frente_da_casa(m), "voltar"):
+				if not voltar(m):
 					m.esperar()
 					m.tempo = PAUSA
 		return
@@ -2002,7 +2031,7 @@ func distribuir() -> void:
 			iniciar_passeio(m)
 			continue
 		m.sem_tarefa = true
-		if not ir(m, frente_da_casa(m), "voltar"):
+		if not voltar(m):
 			m.esperar()
 			m.tempo = PAUSA
 
@@ -2042,7 +2071,7 @@ func brincar(m: Morador) -> void:
 	if iniciar_passeio(m):
 		return
 	m.sem_tarefa = true
-	if not ir(m, frente_da_casa(m), "voltar"):
+	if not voltar(m):
 		m.esperar()
 		m.tempo = PAUSA
 
@@ -3326,7 +3355,7 @@ func andar(m: Morador, dt: float) -> void:
 				Gestos.folga(vila, m)
 		"templo" when noite or m.recolhido:
 			# 4E: chegou de noite. Vai pra casa em vez de rezar.
-			if not ir(m, frente_da_casa(m), "voltar"):
+			if not voltar(m):
 				m.esperar()
 		"templo" when not lugar_de_oracao(m.alvo):
 			# Demoliram enquanto ele vinha.
@@ -3346,7 +3375,7 @@ func andar(m: Morador, dt: float) -> void:
 			m.brilho.emitting = true
 			m.tempo = randf_range(9,16)
 			Gestos.trabalhar(m, 0.0, 1.0)
-		"voltar" when m.casa == null:
+		"voltar" when m.pouso == null:
 			# R13: sem casa, descansa no seu lugar da praça (ou onde a rota terminou, se não chegar lá).
 			var lugar := lugar_na_praca(m)
 			if q.distance_to(plano(lugar)) <= 2.5 or not ir(m, lugar, "voltar"):
@@ -3354,8 +3383,8 @@ func andar(m: Morador, dt: float) -> void:
 		"voltar":
 			# A grade pode terminar longe da porta quando há um obstáculo.
 			# Nunca cortar caminho pela parede ou atravessar um lote vizinho.
-			var porta := plano(m.casa.global_position)
-			var normal_porta := porta - plano(m.casa.get_parent().global_position)
+			var porta := plano(m.pouso.global_position)
+			var normal_porta := porta - plano(m.pouso.get_parent().global_position)
 			if q.distance_to(porta) <= 2.5 and (q - porta).dot(normal_porta) >= 0:
 				atravessar_porta(m, true)
 			elif noite or m.recolhido or passa_entre_casas(m, q):
@@ -3738,7 +3767,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			decidir(m)
 		"rezar":
 			m.esperar()
-			ir(m, frente_da_casa(m), "voltar")
+			voltar(m)
 		"olhar":
 			m.esperar()
 

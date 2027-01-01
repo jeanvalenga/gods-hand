@@ -513,6 +513,12 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 - Tudo em `godot/sono.gd`. Cansaço = segundos acordado, por data: `m.cansaco` no instante `m.sono_em`, lido por `sono.cansaco(m)` (0 a 1650). Dormindo, tira 10 por segundo em casa (até 0) e 5 na praça (até a metade do que tinha, `piso_do_sono`). `sono.conferir` passa por cada pessoa a cada 5 s, em rodízio: põe pra dormir quem está em casa ou na praça de noite, atualiza `m.vigor` (1 até 1200, 0,85 em 1650) e recolhe o exausto.
 - **O setter de `Morador.estado` acorda quem muda de estado: não escrever `dormindo` por fora.** `recolher` larga madeira e pedra em pilha (trigo e entrega quase chegando terminam antes) e solta tudo por `esperar()`: **reserva nova de trabalho precisa ser desfeita em `Morador.esperar`.** `m.exausto` fica fora de `distribuir` e só levanta com 600 (casa) ou a metade (praça). `folego` = fome × `vigor` × idade, nunca abaixo de 40%; o agricultor é isento só da fome. No templo de noite, volta pra casa. Mecânica `deus.sabe("sono")`. Bocejo e cabeça pendendo em `animacao_aldeao.gd`, só de perto. Save na mesma versão: `pessoa.sono = {cansaco, exausto, cama}` opcional. Suíte `sono_test`; SON-01 a SON-10 na [bateria](testes/bateria-jogando.md).
 
+### Cama da noite
+
+- `godot/camas.gd` (`v.camas`). [Regra do Jean](planejamento.md#cama-da-noite-31-dez) ("Meio-termo", 31 dez): casal, grávida, criança e quem cuida dela dormem na casa da família; os outros escolhem, ao anoitecer, a cama livre mais perto. Quem é do casal e está a mais de `LONGE` (90 m) também dorme perto, só naquela noite, se não deixar criança sozinha.
+- **`m.casa` é onde ele mora e não muda por causa do sono; `m.cama` é a entrada de onde dorme hoje, e `m.pouso`, a porta que vale agora** (a cama, ou a casa). Código de porta, rota, janela e frio da noite usa `pouso`; ocupação, família, creche, felicidade e lenha usam `casa`.
+- **Mandar alguém pra casa é `rotinas.voltar(m)`**, nunca `ir(m, frente_da_casa(m), "voltar")`: é ela que escolhe a cama. O setter de `Morador.estado` larga a cama quando a pessoa sai pra outra coisa. Save: `visita.cama`, opcional. Suíte `camas_test` (aceita nomes de casos); SON-11 a 14 na [bateria](testes/bateria-jogando.md).
+
 ## Corpo e gestos dos aldeões
 
 ### Corpos, cores e barriga

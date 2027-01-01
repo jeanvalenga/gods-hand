@@ -509,6 +509,16 @@ Jean: "eu acho que tinha que se adequar sozinho". Desenho dele com o GPTÉCO e o
 
 **Armazém:** a dica ganha uma linha com quanto falta de madeira e de pedra pras obras abertas, só quando falta.
 
+### Cama da noite (31 dez)
+
+Ideia do Jean ("se a gente não deixasse casas fixas?"), fechada no "Meio-termo": na cidade grande, quem trabalhava longe chegava em casa quando já era dia.
+
+- Casal, grávida, criança e quem cuida dela mantêm a casa da família, com a cama guardada.
+- Os outros dormem na cama livre mais perto de onde estão ao anoitecer, e ficam nela até acordar. A casa deles continua a mesma.
+- Quem é do casal e ficou a mais de 90 m de casa dorme perto só naquela noite, se alguém ficar com as crianças.
+- Quem não tem casa continua na praça.
+- Simulado com 300 moradores espalhados até 50 m da praça: metade dormindo em 15 s (eram 45) e o último em 68 s (eram 89).
+
 ### Pedreiro e ofícios automáticos (26 dez)
 
 Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.

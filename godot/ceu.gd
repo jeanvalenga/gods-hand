@@ -343,8 +343,8 @@ func atualizar_janelas(dt: float) -> void:
 		return
 	var em_casa := {}
 	for m in r.moradores:
-		if m.casa and m.estado in ["em_casa", "entrar"]:
-			var predio: Node3D = m.casa.get_parent()
+		if m.pouso and m.estado in ["em_casa", "entrar"]:
+			var predio: Node3D = m.pouso.get_parent()
 			em_casa[predio] = em_casa.get(predio, 0) + 1
 	var por_malha := {}
 	var vistas := {}

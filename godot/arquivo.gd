@@ -215,6 +215,8 @@ static func capturar(v) -> Dictionary:
 				saida=m.depois_de_sair.duplicate(true)}
 		if m.estado in ["voltar", "entrar", "em_casa", "sair", "praca"] and m.corpo != v.segurado and m.corpo != t.carga and m.corpo not in v.voos:
 			cidade.pessoas.back().visita = {estado=m.estado, sem_tarefa=m.sem_tarefa, tempo=m.tempo, caminho=m.caminho.duplicate(), alvo=m.alvo}
+			if m.cama != null:
+				cidade.pessoas.back().visita.cama = casas.find(m.cama.get_parent())
 	for n in r.reservas:
 		dados.fontes.append({modelo=n.scene_file_path.get_file().get_basename(),
 			corpo=corpo(v,n), reserva=r.reservas.get(n,0),
@@ -355,6 +357,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 			m.depois_de_sair = tarefa.saida.duplicate(true)
 			retomar_gesto(m)
 		elif p.has("visita"):
+			v.camas.restaurar(m, casas, p.visita.get("cama"))
 			m.estado = p.visita.estado
 			m.sem_tarefa = p.visita.get("sem_tarefa",false)
 			m.tempo = p.visita.tempo
@@ -432,6 +435,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 	v.oficios.por_marco(v.oficios.marco)
 	v.tempo = d.tempo
 	v.rotinas.noite = v.ciclo.noite()
+	v.camas.de_noite = v.rotinas.noite
 	v.ceu.atualizar(0.0)
 	t.corpo.transform = d.tutu[0]
 	t.recente = d.tutu[1]

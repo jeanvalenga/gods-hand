@@ -644,7 +644,7 @@ func devolver(m) -> void:
 		var q := c.centro + dentro.rotated(-c.giro)
 		if r.posto_acessivel(q) and r.ir(m, Vector3(q.x, 0, q.y), "devolver_trigo"):
 			return
-	if not r.ir(m, r.frente_da_casa(m), "voltar"):
+	if not r.voltar(m):
 		m.esperar()
 		m.tempo = r.PAUSA
 
