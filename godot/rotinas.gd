@@ -3394,6 +3394,7 @@ func andar(m: Morador, dt: float) -> void:
 			if ocioso:
 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
 			m.estado = "em_casa"
+			vila.lareira.receber_visita(m)
 			m.corpo.hide()
 		"sair":
 			var depois: Dictionary = m.depois_de_sair

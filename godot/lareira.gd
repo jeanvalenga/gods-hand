@@ -19,6 +19,7 @@ var comecou := false
 var paga := -1
 var vez := 0
 # Casas no frio, e as que voltaram a ter lenha hoje: nelas a luz acende devagar (ceu.gd).
+var cobradas := {}
 var frias := {}
 var voltaram := {}
 
@@ -45,17 +46,34 @@ func acender() -> void:
 	frias = {}
 	voltaram = {}
 	var casas := ocupadas()
-	if casas.is_empty():
-		return
+	cobradas.clear()
 	var recebem := mini(disponivel() / CONSUMO, casas.size())
 	gastar(recebem * CONSUMO)
 	for i in casas.size():
 		var casa: Node3D = casas[(vez + i) % casas.size()]
+		cobradas[casa] = true
 		if i >= recebem:
 			frias[casa] = true
 		elif antes.has(casa):
 			voltaram[casa] = true
-	vez = (vez + recebem) % casas.size()
+	if not casas.is_empty():
+		vez = (vez + recebem) % casas.size()
+	# Um exausto pode já ter entrado antes da cobrança.
+	for m in v.rotinas.moradores:
+		if m.estado == "em_casa":
+			receber_visita(m)
+
+func receber_visita(m) -> void:
+	if not ligada or not comecou or paga != v.ciclo.dias or m.cama == null or m.cama == m.casa:
+		return
+	var casa: Node3D = m.cama.get_parent()
+	if casa in cobradas:
+		return
+	cobradas[casa] = true
+	if disponivel() >= CONSUMO:
+		gastar(CONSUMO)
+	else:
+		frias[casa] = true
 
 # O que a obra da bandeira espera também fica.
 func disponivel() -> int:
@@ -84,7 +102,7 @@ func fria(predio) -> bool:
 
 # Quantas passaram frio na última volta e continuam com gente.
 func no_frio() -> int:
-	return ocupadas().filter(fria).size()
+	return v.construcao.casas_em_ordem().filter(fria).size()
 
 # A madeira da próxima volta: 0 enquanto a lenha não começou.
 func por_noite() -> int:
@@ -100,7 +118,7 @@ func dados() -> Dictionary:
 	if not comecou:
 		return {}
 	var casas: Array = v.construcao.casas_em_ordem()
-	return {paga = paga, vez = vez, frias = range(casas.size()).filter(func(i): return fria(casas[i]))}
+	return {paga = paga, vez = vez, cobradas = range(casas.size()).filter(func(i): return casas[i] in cobradas), frias = range(casas.size()).filter(func(i): return fria(casas[i]))}
 
 # Depois das casas.
 func carregar(d: Variant) -> void:
@@ -110,10 +128,15 @@ func carregar(d: Variant) -> void:
 	frias = {}
 	voltaram = {}
 	var casas: Array = v.construcao.casas_em_ordem()
+	cobradas.clear()
+	for i in (d.cobradas if comecou else []):
+		if i < casas.size():
+			cobradas[casas[i]] = true
 	for i in (d.frias if comecou else []):
 		if i < casas.size():
 			frias[casas[i]] = true
 
 static func valida(d: Variant) -> bool:
 	return d is Dictionary and d.get("paga") is int and d.get("vez") is int and d.vez >= 0 and d.get("frias") is Array \
+		and d.get("cobradas") is Array and d.cobradas.all(func(i): return i is int and i >= 0) \
 		and d.frias.all(func(i): return i is int and i >= 0)
