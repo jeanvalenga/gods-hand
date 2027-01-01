@@ -2,6 +2,16 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Visual florestal: todas as construções (31 dez)
+
+Modelos do GPTÉCO, ramo `arte/florestal-construcoes` (`447355b` a `a14fa2c`, e a creche em `437d15c`), sem redesenho. Com eles não sobra construção no visual antigo.
+
+- **O que entrou:** Armazém 1 e 2 com o telhado fechado, celeiro, santuário, totem, poço, mural, Casa de Ofícios, Pedreira 1 e 2, Recanto do Tutu e a creche da Lagarta, com abrigo, cinco berços, dez lugares e rotas novas.
+- **Peso**, mesma vila da nuvem com uma de cada, antigo → florestal: vista normal 1.199 → 1.137 mil triângulos e 912 → 857 desenhos; do alto 862 → 803 mil e 764 → 698; longe 564 → 477 mil e 604 → 559. Falta a placa de vídeo.
+- **Criança enterrada na ladeira** (print do Jean de 30 dez): era do jogo, não do modelo. O prédio sobe na base de pedra e quem entrava no pátio seguia andando no chão da ilha, até 0,9 m abaixo. Agora creche, Pedreira e Recanto têm piso próprio pra quem anda.
+- **Criança que chegava e ia embora:** numa esquina reta fora da grade, quem cortava a curva parava em cima do destino sem contar que tinha chegado. Um centímetro de folga resolveu, e vale pra todo mundo que anda.
+- **Ajustes na conversão:** piso da Pedreira 4,6 cm acima do zero; chão e rocha fora da linha do dourado, que no Eclipse ficavam vermelhos.
+
 ## Casa nivelada pela rua, sem laje de pedra (30 dez)
 
 O Jean viu uma casa quase sem desnível ganhar uma laje de pedra, e aprovou nivelar pela rua, terra com grama no que sobrar e pedra só em ladeira.

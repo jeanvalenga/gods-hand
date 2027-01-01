@@ -64,12 +64,10 @@ Decidido pelo Jean em 30 dez, depois de ver a vila de teste dentro do jogo ("Gos
 - [x] Casa inicial, popular, confortável e templo (30 dez).
 - [x] Consertos do GPTÉCO: vidro da popular na malha de longe e faixa do alto da parede da confortável (30 dez).
 - [x] Armazém e Armazém nível 2, com o telhado fechado por dentro (31 dez).
-- [ ] Celeiro, poço e mural.
-- [ ] Casa de Ofícios e creche.
-- [ ] Pedreira, Pedreira nível 2 e Recanto do Tutu.
-- [ ] Santuário e totem.
+- [x] Celeiro, santuário, totem, poço, mural, Casa de Ofícios, Pedreira, Pedreira nível 2, Recanto do Tutu e creche, que virou a Lagarta (31 dez).
+- [ ] Consertos do GPTÉCO, sem pressa: nervura solta atrás do telhado da Casa de Ofícios; na creche, as folhas claras que não mudam com o alinhamento; chão e rocha fora da linha do dourado na paleta.
 - [x] Quatro árvores e a pedra (30 dez).
-- [ ] Consertos do GPTÉCO na mata: fundo do tronco e tronco do `Longe`.
+- [x] Consertos do GPTÉCO na mata: tronco fechado, tronco do `Longe` e copa mais cheia (31 dez).
 - [x] Plantas do chão, praça e ruas (30 dez): pedra em relevo com as cores da arte, e a faixa de folhas.
 - [ ] Roupas e o Tutu novo.
 - [x] Construções acompanharem o alinhamento, no passo da Árvore dos Desejos e sem aviso nenhum (30 dez). Modelo novo entra sozinho.

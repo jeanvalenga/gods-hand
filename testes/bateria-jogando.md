@@ -895,8 +895,9 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | CRE-06 | Pegar uma criança do pátio, jogar pedra ou fogo → ela reage como na rua e depois volta | Auto OK 28/12 (creche_test) | |
 | CRE-07 | Demolir com o pátio cheio → todas saem andando, nenhuma fica presa | Auto OK 28/12 (creche_test) | |
 | CRE-08 | Salvar e abrir com o pátio cheio → cada uma volta no mesmo lugar, brincando | Auto OK 28/12 (creche_test) | |
-| CRE-09 | Ao lado das casas e da Casa de Ofícios, de dia e de noite → parece do mesmo jogo; só as duas janelas do pátio acendem | Imagens da nuvem OK 28/12 | Conferir na tela |
+| CRE-09 | Ao lado das casas e da Casa de Ofícios, de dia e de noite → parece do mesmo jogo; só as duas janelas do abrigo acendem | Imagens da nuvem OK 31/12 | Conferir na tela |
 | CRE-10 | Bloquear o caminho após a matrícula → sem desconto, mesmo com irmão matriculado. Reabrir → descontar uma vez | Auto OK (creche_test) | |
+| CRE-11 | Creche da Lagarta em chão plano e em ladeira, com as dez crianças → todas em cima do piso, entram e saem pelo portão sem travar | Auto OK 31/12 (creche_test, ladeira); imagens da nuvem OK | Conferir na tela |
 
 ## Felicidade, medo e as duas casas (28/12)
 
@@ -952,6 +953,12 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | MOD-12 | Ser bem cruel (ou bem bondoso) por bastante tempo → casas, templo, obras e a foto do menu vão indo pro Eclipse (ou pra Aurora) junto com a Árvore, sem salto e sem aviso; salvar e abrir volta na mesma cor | Não conferido | Auto OK 30/12 (modelos_test); imagens da nuvem OK |
 | MOD-13 | Erguer armazém, encher de madeira e pedra e melhorar pro nível 2 → os dois no visual florestal, pilhas na frente sem tapar o portão nem entrar na parede, janela acesa de noite, prévia do cinzel e miniatura certas, aldeão entrega na frente | Não conferido | Auto OK 30/12 (modelos_test, armazem); imagens da nuvem OK |
 | MOD-14 | Câmera bem baixa em volta dos armazéns → não se vê o céu por baixo do telhado; afastando, a troca de malha não salta | Não conferido | Imagens da nuvem OK 31/12 |
+| MOD-15 | Erguer celeiro e encher de comida → sacos dentro das baias, entrada livre, aldeão entrega e pega na porta | Não conferido | Auto OK 31/12 (modelos_test, celeiro_test); imagens da nuvem OK |
+| MOD-16 | Erguer santuário e totem → na obra sem fogo; prontos, a chama acende e brilha de noite | Não conferido | Auto OK 31/12 (modelos_test); imagens da nuvem OK |
+| MOD-17 | Poço e mural → água no poço, aldeão usa o poço, clicar no mural abre o painel | Não conferido | Auto OK 31/12 (menu_construcoes_test); imagens da nuvem OK |
+| MOD-18 | Casa de Ofícios de noite → brasa e brilho na boca da forja, janelas acesas, porta livre | Não conferido | Auto OK 31/12 (oficios_test, modelos_test); imagens da nuvem OK |
+| MOD-19 | Pedreira e Pedreira nível 2 → pedreiros no corte sem atravessar pedra, grua e roda mexendo, lampiões da nível 2 acesos de noite; em ladeira, ninguém enterrado | Não conferido | Auto OK 31/12 (pedreira_test, pedreira_2_test); imagens da nuvem OK |
+| MOD-20 | Recanto com todos os brinquedos → Tutu dorme na cama e brinca sem atravessar nada, lampiões acesos de noite; em ladeira, ele anda no piso | Não conferido | Auto OK 31/12 (recanto_test); imagens da nuvem OK |
 
 ## Alinhamento (4B.1, 23/12)
 
