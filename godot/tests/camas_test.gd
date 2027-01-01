@@ -220,6 +220,26 @@ func testar_cheia() -> void:
 	conferir(andar(v, 120.0, func(): return ms.all(func(m): return m.estado in ["em_casa", "praca"])) and ms.filter(func(m): return m.estado == "praca").size() == 5 and lotadas(v).is_empty(), "Na noite seguinte: trinta em casa, cinco na praça")
 	await fim(v)
 
+func testar_sem_origem() -> void:
+	var v = await ilha(35)
+	var casas: Array = v.construcao.casas_em_ordem()
+	var ms: Array = v.rotinas.moradores
+	for m in ms:
+		solto(v, m, casas[(casas.find(predio(m)) + 3) % casas.size()].global_position + Vector3(0, 0, 3))
+	anoitecer(v)
+	andar(v, 63.0)
+	var i := ms.find_custom(func(m): return m.cama != null and m.cama != m.casa and m.estado == "em_casa")
+	var antiga := predio(ms[i])
+	var destino := onde_dorme(ms[i]).position
+	v.construcao.demolicao.demolir({predio = antiga, obra = v.construcao.demolicao.obra_de(antiga)})
+	var d: Dictionary = Arquivo.ler(CAMINHO) if Arquivo.gravar(CAMINHO, Arquivo.capturar(v)) else {}
+	await fim(v)
+	var w = await ilha(3)
+	conferir(Pronta.restaurar(w, d), "Abre depois da demolição")
+	var visita = w.rotinas.moradores[i]
+	conferir(visita.casa == null and visita.estado == "em_casa" and visita.cama != null and onde_dorme(visita).position == destino, "Conserva a cama de visita sem residência")
+	await fim(w)
+
 func testar_save() -> void:
 	var v = await ilha()
 	var casas: Array = v.construcao.casas_em_ordem()
@@ -244,7 +264,7 @@ func testar_save() -> void:
 
 func testar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["perto", "familia", "cheia", "save"]:
+	for caso in ["sem_origem", "perto", "familia", "cheia", "save"]:
 		if pedidos.is_empty() or caso in pedidos:
 			print("--- ", caso)
 			await call("testar_" + caso)

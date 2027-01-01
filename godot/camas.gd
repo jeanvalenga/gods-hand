@@ -133,5 +133,5 @@ func despejar(predio: Node3D) -> void:
 # --- Save: o índice da casa em que dorme fora ---
 
 func restaurar(m, casas: Array, i: Variant) -> void:
-	if m.casa != null and i is int and i >= 0 and i < casas.size():
+	if i is int and i >= 0 and i < casas.size():
 		m.cama = v.construcao.ponto_de_uso(casas[i], "entrada")
