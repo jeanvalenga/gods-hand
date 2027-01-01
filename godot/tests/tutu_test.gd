@@ -354,6 +354,9 @@ func a_toa() -> void:
 	conferir(visto.get("anda", 0) < 0.7 * 900.0 / DT, "Não passa a vida andando")
 	conferir(longe.size.length() > 40.0, "Anda pela vila toda")
 	conferir(dentro == 0, "Sem atravessar prédio")
+	# Os 15 minutos podem acabar com ele no meio de uma pose: levanta antes.
+	t.chamar_tutu()
+	so_tutu(v, 1.2)
 	# Qualquer outra coisa vem primeiro.
 	for o_que in ["sentar", "deitar", "cheirar", "espreguicar", "lamber", "assistir"]:
 		# Sem ato pela metade nem hora de sortear outro caindo no meio da pose.

@@ -318,7 +318,11 @@ func salvar() -> void:
 func retrato(v) -> Array:
 	var o: Dictionary = v.construcao.reforma_de(predio(v))
 	var a = v.armazens
-	return [o.reforma, snappedf(o.feito, 0.01), o.entregue, limites(v), fretes(v, false), fretes(v, true), material(v), a.saldo(predio(v), "madeira").reservado, a.saldo(predio(v), "pedra").reservado]
+	return [o.reforma, snappedf(o.feito, 0.01), o.entregue, limites(v), fretes(v, false), fretes(v, true), material(v), da_equipe(v, a.saldo(predio(v), "madeira")), da_equipe(v, a.saldo(predio(v), "pedra"))]
+
+# O Tutu também busca material pra obra parada. A ida dele não vai no save: ele decide de novo.
+func da_equipe(v, s) -> int:
+	return s.reservado - s.reservas.get(v.tutu.ajuda.eu(), 0)
 
 func estragado() -> void:
 	var boa := {tipo = "Armazém", feito = 9.0, total = 9.0, reforma = {nivel = SABER, feito = 3.0, entregue = {madeira = 20, pedra = 8}}}
