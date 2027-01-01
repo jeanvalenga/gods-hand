@@ -107,6 +107,8 @@ class Morador:
 			# A cama da noite é dele até sair pra outra coisa.
 			if cama != null and n not in INDO_DORMIR:
 				cama = null
+			if roda != -1 and n not in ["templo", "subir", "rezar"]:
+				roda = -1
 			estado = n
 	var tempo := 0.0
 	var carga := 0
@@ -205,9 +207,8 @@ class Morador:
 	var avanco_alvo := 0.0
 	var lado := 0.0
 	var lado_alvo := 0.0
-	# Já está indo pro lugar vago onde vai rezar (`onde_reza`), do lado de quem chegou antes.
-	var lugar_certo := false
-	var onde_reza := Vector3.ZERO
+	# O lugar dele na roda da varanda do templo, ou dentro (rezas.gd).
+	var roda := -1
 	var conversa_com: Morador
 	var golpe_antes := 0.0
 	var desvio := Transform3D.IDENTITY
@@ -2287,9 +2288,9 @@ func ir(m: Morador, local: Vector3, estado: String, minimo := 0.0) -> bool:
 	iniciar_rota(m, caminho, local, estado)
 	return true
 
-# Quem está num pátio (pedreira ou creche) parte da boca dele.
+# Quem está num pátio (pedreira ou creche) parte da boca dele; quem está na varanda do templo, do pé dos degraus.
 func origem_da_rota(p: Vector3) -> Vector3:
-	return vila.creches.origem(vila.pedreiras.origem(p))
+	return vila.rezas.origem(vila.creches.origem(vila.pedreiras.origem(p)))
 
 func calcular_rota(origem: Vector3, local: Vector3, estado: String, minimo: float) -> PackedVector2Array:
 	var a := perto(plano(origem_da_rota(origem)))
@@ -2545,7 +2546,7 @@ func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estad
 	if estado != "em_chamas":
 		caminho = suavizar(caminho, plano(origem_da_rota(m.corpo.position)), emergencia if estado == "fugir" else mapa)
 	if not caminho.is_empty():
-		caminho = vila.pedreiras.sair_do_patio(m.corpo.position) + vila.creches.sair_do_patio(m.corpo.position) + caminho
+		caminho = vila.pedreiras.sair_do_patio(m.corpo.position) + vila.creches.sair_do_patio(m.corpo.position) + vila.rezas.descer(m.corpo.position) + caminho
 	# Meia-volta: se a rota começa para trás, gira no lugar com passinhos antes de andar.
 	if not caminho.is_empty() and p.distance_to(caminho[0]) > 0.3 and estado not in ["fugir", "em_chamas"]:
 		var rumo := p.direction_to(caminho[0])
@@ -2554,7 +2555,6 @@ func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estad
 	m.ultimo_ponto = p
 	m.estado = estado
 	m.alvo = local
-	m.lugar_certo = false
 	m.correndo = m.crianca and estado == "passear" and randf() < CHANCE_DE_CORRER
 	m.sem_progresso = 0
 	m.retomando = false
@@ -2601,15 +2601,15 @@ func reza(m: Morador) -> bool:
 func rezar_perto(m: Morador) -> bool:
 	if not reza(m) or not tem_oracao():
 		return false
-	var local: Node3D = vila.templo
-	var minimo := 8.6 * Escala.TEMPLO
-	if m.estado != "em_casa":
-		return ir(m, local.position, "templo", minimo)
-	var porta := frente_da_casa(m)
-	var rota := calcular_rota(porta, local.position, "templo", minimo)
+	var de := frente_da_casa(m) if m.estado == "em_casa" else m.corpo.position
+	var local: Vector3 = vila.rezas.destino(m, de)
+	var rota := calcular_rota(de, local, "templo", 0.0)
 	if rota.is_empty():
 		return false
-	sair_para(m, rota, local.position, "templo")
+	if m.estado == "em_casa":
+		sair_para(m, rota, vila.templo.position, "templo")
+	else:
+		iniciar_rota(m, rota, vila.templo.position, "templo")
 	return true
 
 # `do_tutu`: o fogo dele nunca pega em criança nem em grávida; elas só olham.
@@ -3107,7 +3107,7 @@ func construir_estrada(m: Morador, dt: float) -> void:
 func oracao_cheia() -> bool:
 	var vagas := ceili(moradores.size() * 0.28)
 	for outro in moradores:
-		if outro.estado == "templo" or outro.estado == "rezar":
+		if outro.estado in ["templo", "subir", "rezar"]:
 			vagas -= 1
 			if vagas <= 0:
 				return true
@@ -3154,7 +3154,7 @@ func expirou(m: Morador, dt: float) -> bool:
 		m.sem_progresso += dt * folego(m)
 	# Uma curva muito fechada pode fazer o alvo voltar ao próprio aldeão.
 	# Refazer uma vez até o destino já reservado, sem renovar o prazo.
-	if m.sem_progresso >= 1.5 and not m.retomando and not m.caminho.is_empty() and m.estado not in ["entrar", "sair", "encostar", "patio_creche"] and vila.pedreiras.dentro(m.corpo.position) == null and vila.creches.dentro(m.corpo.position) == null:
+	if m.sem_progresso >= 1.5 and not m.retomando and not m.caminho.is_empty() and m.estado not in ["entrar", "sair", "encostar", "patio_creche", "subir"] and not vila.rezas.dentro(m.corpo.position) and vila.pedreiras.dentro(m.corpo.position) == null and vila.creches.dentro(m.corpo.position) == null:
 		m.retomando = true
 		var fim := Vector2i(m.caminho[-1].round())
 		var de := perto(plano(m.corpo.position))
@@ -3353,28 +3353,15 @@ func andar(m: Morador, dt: float) -> void:
 			m.animar("Man_Jump" if pula else "Man_Idle")
 			if not pula:
 				Gestos.folga(vila, m)
-		"templo" when noite or m.recolhido:
+		"templo", "subir" when noite or m.recolhido:
 			# 4E: chegou de noite. Vai pra casa em vez de rezar.
 			if not voltar(m):
 				m.esperar()
-		"templo" when not lugar_de_oracao(m.alvo):
+		"templo", "subir" when not lugar_de_oracao(m.alvo):
 			# Demoliram enquanto ele vinha.
 			m.esperar()
-		"templo":
-			if not m.lugar_certo:
-				var vago = Gestos.lugar_vago(m, moradores, func(onde): return not mapa.is_point_solid(Vector2i(plano(onde).round())) and linha_livre(q, plano(onde)))
-				if vago != null:
-					m.lugar_certo = true
-					m.caminho = PackedVector2Array([plano(vago)])
-					m.pontos_restantes = 1
-					m.distancia_restante = INF
-					m.sem_progresso = 0
-					return
-			m.lugar_certo = false
-			m.estado = "rezar"
-			m.brilho.emitting = true
-			m.tempo = randf_range(9,16)
-			Gestos.trabalhar(m, 0.0, 1.0)
+		"templo", "subir":
+			vila.rezas.chegar(m)
 		"voltar" when m.pouso == null:
 			# R13: sem casa, descansa no seu lugar da praça (ou onde a rota terminou, se não chegar lá).
 			var lugar := lugar_na_praca(m)

@@ -543,6 +543,10 @@ Cada um foi reproduzido antes de corrigir.
 | FE-03 | Vila de uns 30 a 40 com templo → um milagre a cada 3 min; com 160, a cada minuto | Simulado 29/12 | Sentir se falta ou sobra |
 | FE-04 | Save com 5 mil → continua com 5 mil e só volta a juntar abaixo do limite | Auto OK 27/12 (fe_test) | |
 | FE-06 | Olhar o templo de dia → só livres, idosos e reprodutores rezam; agricultor, lenhador, construtor e mineiro ficam no trabalho | Auto OK 29/12 (fe_test) | A descrição do templo no menu conta isso |
+| FE-07 | Gente à toa com templo de pé → sobem os degraus e rezam em roda na varanda, entre as colunas, de frente pro meio; até 18 | Auto OK 31/12 (reza_test); imagens da nuvem OK | Ver a subida e a roda em movimento |
+| FE-08 | Roda cheia → quem chega entra pela porta da frente e some lá dentro; a fé sobe igual; na saída aparecem na porta | Auto OK 31/12 (reza_test) | Ver na vila grande |
+| FE-09 | Demolir o templo com gente rezando, anoitecer, dar um trabalho a quem reza → todos aparecem e saem pelos degraus ou pela porta, ninguém some nem fica no ar | Auto OK 31/12 (reza_test) |  |
+| FE-10 | Prédio colado num lado do templo ou templo em ladeira → a roda perde só os lugares daquele lado; pé no degrau, sem afundar | Auto OK 31/12 (reza_test) |  |
 | FE-05 | Demolir o templo com fé guardada → a fé fica, o limite cai, sobra um milagre a cada 5 min | Auto OK 27/12 (fe_test, com santuário) | |
 
 ## Menus, HUD e save

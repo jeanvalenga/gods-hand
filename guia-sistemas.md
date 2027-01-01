@@ -591,6 +591,13 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 - `chuva` e `carinho` também estão na `TRAVA`, cada um com contador próprio: param em 1% e 0,5%.
 - Trigo, fogo, custo de fé e o que o Tutu aprende não mudam. Ato novo que dê pra repetir de graça entra na `TRAVA`. Ritmo esperado por ilha: `metas` na `alinhamento_test`. ALI-11 e 12 na [bateria](testes/bateria-jogando.md).
 
+### Reza na varanda
+
+- `godot/rezas.gd` (`v.rezas`). [Regra do Jean](planejamento.md#reza-na-varanda-do-templo-31-dez): sobem os degraus e rezam em roda na varanda, 18 lugares entre as colunas (`lugares`); sem lugar, entram pela porta e rezam escondidos, com a mesma fé. Santuário e totem seguem sem reza.
+- **O lugar é `Morador.roda`** (número, `DENTRO` ou `SEM`), largado pelo setter de `estado`. Estados: `templo` (pelo chão), `subir` (em linha reta) e `rezar`. Só quem chega perto guarda lugar. `m.alvo` é sempre o templo. Quem reza dentro tem `corpo.visible` falso sem estar `em_casa`.
+- **O lote do templo é fechado na grade:** rota nova passa por `rotinas.origem_da_rota` e por `rezas.descer`, como na Pedreira e na creche. O pé nos degraus vem de `chao.abrir_degraus`. As medidas (varanda, degraus, parede, colunas) são as do `templo.glb`: modelo novo do templo pede medir de novo.
+- O Tutu não pega quem está rezando. Quem ganha trabalho sai na hora (`oficios.dar`). Suíte `reza_test` (aceita nomes de casos); FE-07 a 10 na [bateria](testes/bateria-jogando.md).
+
 ## Árvore dos Desejos
 
 Modelo aprovado: **não mudar o modelo**.

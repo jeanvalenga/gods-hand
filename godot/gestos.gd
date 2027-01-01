@@ -252,33 +252,6 @@ static func aproximar(m, alcance: float) -> void:
 	m.avanco_alvo = clampf(falta / escala - alcance, PASSO_MAIOR.x, PASSO_MAIOR.y)
 	m.fora_do_lugar = true
 
-# A rota de todo mundo que vem do mesmo lado acaba na mesma célula em volta do templo, e eles rezavam um dentro do outro.
-# Quem chega dá uns passos até o primeiro lugar vago dos lados e só então reza.
-const LUGARES_DA_REZA := 21
-const ENTRE_QUEM_REZA := 0.95
-
-# Sete por fila, a de trás no vão da frente.
-static func lugar_da_reza(k: int) -> Vector3:
-	var fila := k / 7
-	var passos := ceili(k % 7 / 2.0) + 0.5 * (fila % 2)
-	return Vector3(passos * 4.2 * (1.0 if k % 2 == 0 else -1.0), 0, -0.15 * passos * passos - 3.6 * fila)
-
-# Onde ele vai rezar: aqui mesmo (nulo) ou o primeiro lugar vago dos lados, que `livre` aceite. Quem vai pra um lugar já o
-# guarda. O corpo vai andando até lá (rotinas.andar): quando só o desenho ia, na saída ele voltava deslizando de lado até
-# onde a pessoa da simulação estava (Jean, 28 dez).
-static func lugar_vago(m, gente: Array, livre: Callable) -> Variant:
-	var usados: Array = gente.filter(func(o): return o != m and (o.estado == "rezar" or (o.estado == "templo" and o.lugar_certo))).map(func(o): return o.onde_reza)
-	# Ele ainda está acabando de se virar pro templo.
-	var virado := Basis(Vector3.UP, m.direcao_final if is_finite(m.direcao_final) else m.corpo.rotation.y).scaled(m.corpo.scale)
-	m.onde_reza = m.corpo.position
-	for k in LUGARES_DA_REZA:
-		var onde: Vector3 = m.corpo.position + virado * lugar_da_reza(k)
-		if usados.any(func(p): return Vector2(p.x - onde.x, p.z - onde.z).length() < ENTRE_QUEM_REZA) or (k > 0 and not livre.call(onde)):
-			continue
-		m.onde_reza = onde
-		return onde if k > 0 else null
-	return null
-
 static func voltar_pro_lugar(m, ja := false) -> void:
 	m.giro_alvo = 0.0
 	m.avanco_alvo = 0.0
