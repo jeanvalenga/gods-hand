@@ -626,6 +626,10 @@ SABER_CRECHE,"Dez crianças que moram perto brincam nela de dia. A mãe descansa
 DESC_CRECHE,"Recebe dez crianças que moram a até 30 metros. A mãe descansa menos até o próximo filho."
 CRECHE_DICA,Creche  •  %d de %d vagas ocupadas
 CRECHE_DICA_FILA,"  •  %d por perto esperando vaga"
+CRECHE_DICA_CUIDA,"  •  um aldeão cuida delas"
+CRECHE_DICA_CUIDA_F,"  •  uma aldeã cuida delas"
+CRECHE_DICA_CUIDA_IDOSO,"  •  um idoso cuida delas"
+CRECHE_DICA_CUIDA_IDOSO_F,"  •  uma idosa cuida delas"
 SABER_PEDREIRA_2,"Melhora a Pedreira no lugar: cabem oito mineiros em vez de quatro, e cada um leva dois blocos por viagem."
 SABER_ARMAZEM_2,"Aumenta um armazém no lugar: de 100 madeiras e 50 pedras pra 250 e 150."
 SABER_POPULAR,"Um dos caminhos da casa: cabem 8 pessoas, mas quem mora nela fica menos feliz."

@@ -440,6 +440,7 @@ Aprovada pelo Jean com o GPTÉCO, que desenhou o prédio. Só ajuda, não castig
 
 - **Construção:** 15 de Essência no Livro, 12 madeiras e 6 pedras, quantas quiser por vila. Sem funcionário nem ofício. Igual pro deus bom e pro mau.
 - **Vagas:** 10. A criança vai pra creche mais perto com vaga, a até 30 m da casa dela e com caminho. As mais novas entram primeiro nas vagas livres; quem já tem fica até crescer ou mudar pra longe, e um bebê novo não tira ninguém.
+- **Quem cuida (Jean, 31 dez):** um idoso sem ofício; senão um adulto livre, se sobrar outro livre; senão ninguém. Não muda nada no que a creche dá.
 - **Sem casa:** não ganha vaga (escolha do Claude: a creche é do bairro). Quem perde a casa mantém a que tinha.
 - **Rotina:** de dia no pátio, de noite em casa. Mão, arremesso, medo, fogo, sono e Tutu vêm antes.
 - **Mãe:** o descanso que sobra depois da felicidade cai 20%. Um desconto por parto, se o recém-nascido ou um irmão tem vaga. Vaga que vem depois vale uma vez, sobre o que ainda falta. O minuto de formar o casal e os 6 min de gravidez não mudam. Não conta presença, e demolir e refazer não vale de novo.

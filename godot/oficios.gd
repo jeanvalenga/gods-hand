@@ -97,6 +97,8 @@ func dar(m, oficio: String, campo = null, pedreira = null) -> void:
 	# Só pedreiro trabalha na pedreira: quem já tem pedra nas costas entrega.
 	if oficio != PEDREIRO and m.fonte in v.pedreiras.locais:
 		m.esperar()
+	if oficio != LIVRE and m.cuida != null:
+		v.creches.sair(m)
 	# Quem ganhou trabalho não reza mais: sai do templo já.
 	if m.estado in ["templo", "subir", "rezar"] and not v.rotinas.reza(m):
 		m.esperar()
@@ -318,6 +320,9 @@ func candidato(oficio: String, de := LIVRE, serve := Callable()) -> Dictionary:
 	var de_fora: int = 0 if de != PEDREIRO else v.rotinas.moradores.filter(func(m): return m.oficio == PEDREIRO and m.pedreira == null).size()
 	for m in aptos:
 		var d: float = m.corpo.position.distance_to(onde) + 1000.0 * servico(m)
+		# Quem cuida da creche só sai se não houver outro.
+		if m.cuida != null:
+			d += 10000.0
 		if de == PEDREIRO and (m.pedreira == null) == (de_fora <= 1):
 			d += 10000.0
 		if d < menor:
