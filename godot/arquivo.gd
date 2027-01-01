@@ -541,6 +541,12 @@ static func ler(caminho: String) -> Dictionary:
 		return {}
 	if d.get("versao") != VERSAO or d.get("mapa") != load("res://avora.gd").MAPA or not d.has_all(["deus","cidades","camera","tutu","tempo","ciclo","fontes","chuvas","bolas"]):
 		return {}
+	if not d.camera is Array or d.camera.size() != 5 or not d.camera[0] is Vector3 or not d.camera[0].is_finite():
+		return {}
+	for i in range(1, 5):
+		var valor = d.camera[i]
+		if not (valor is float or valor is int) or not is_finite(valor):
+			return {}
 	if d.has("recanto") and not load("res://recanto.gd").valido(d.recanto):
 		return {}
 	if not d.deus is Dictionary or not d.deus.has_all(["fe","alinhamento"]) or not preload("res://deus.gd").valido(d.deus) or not d.cidades is Array or d.cidades.is_empty():
