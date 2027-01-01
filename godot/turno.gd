@@ -4,7 +4,7 @@ extends RefCounted
 const MAXIMO := 4
 const REPOUSO := 0.48
 const MEDO_POR_MINUTO := 3.0
-const MAL_POR_MINUTO := 10.0 # centésimos de ponto percentual por pessoa
+const MAL_POR_MINUTO := 30.0 # centésimos de ponto percentual por pessoa
 var v: Node3D
 var obra := {}
 var dia := -1

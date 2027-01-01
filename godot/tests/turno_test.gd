@@ -74,6 +74,11 @@ func testar() -> void:
 	v.ciclo.simulado += 30.0
 	v.sono.conferir(m)
 	conferir(not m.recolhido and not m.dormindo, "Levanta ao cumprir o maior prazo")
+	# Um minuto efetivo por pessoa. Sem avançar o ciclo, não há decaimento do medo.
+	var antes_mal: int = v.deus.alinhamento
+	var antes_medo: float = v.animo.medo
+	t.registrar(m, 60.0)
+	conferir(v.deus.alinhamento == antes_mal - 30 and is_equal_approx(v.animo.medo, antes_medo + 3.0), "Um minuto de trabalho dá 0,30 ponto de maldade e 3 de medo")
 	await soltar([w,v])
 	if "medir" in OS.get_cmdline_user_args():
 		for n in [4, 1]:
