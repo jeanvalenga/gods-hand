@@ -21,11 +21,12 @@ const CASAS := {popular = "popular", confortavel = "confortavel"}
 # As melhorias com modelo próprio (construcao.MELHORIAS). O arquivo tem o nome da chave.
 const MELHORADOS := ["popular", "confortavel", "armazem_2", "pedreira_2"]
 
-# As casas são muitas: longe da câmera a placa troca sozinha pra versão de uns 1.900 triângulos (a de perto tem 7.900 e a inicial, 4.500).
-# É o tamanho, em metros, do que some nela; a troca vem quando isso dá menos de um ponto de tela, uns 38 m em 1080p.
-const LONGE := 0.028
-# Os outros são poucos na vila e grandes: a troca vem no dobro da distância, senão as nervuras do telhado sumiam à vista.
-const LONGE_DOS_GRANDES := 0.056
+# De perto cada construção tem de 2 a 8 mil triângulos; longe da câmera a placa troca sozinha pra versão de uns 1.600 da arte. A que
+# distância, em metros, com a tela em 1080p (em tela menor vem antes, na mesma proporção do tamanho com que ela aparece). Jean, 30
+# dez: a 41 m a casa mudava de cara à vista.
+const LONGE := 100.0
+# O tamanho de um ponto da tela a 1 m da câmera, em 1080p: a placa troca quando o que some fica menor que um ponto.
+const PONTO := 2.0 * 0.36397 / 1080.0
 
 # Nome -> {nó: ArrayMesh}; e malha da casa -> o que acende nela de noite (ceu.gd).
 static var prontos := {}
@@ -74,21 +75,33 @@ static func falta() -> bool:
 
 static func malhas(nome: String) -> Dictionary:
 	if not prontos.has(nome):
-		var cena: Node = load((PASTA_FLORESTAL if e_florestal(nome) else PASTA) % nome).instantiate()
-		var partes := {}
-		for parte: MeshInstance3D in cena.find_children("*", "MeshInstance3D", true, false):
-			partes[String(parte.name)] = parte.mesh
-		cena.free()
+		var partes := partes_da_arte(nome)
 		var feitas := {}
 		for no in partes:
 			if no != "Vidro" and no != "Longe":
-				feitas[no] = vestida(partes[no], partes.get("Longe") if no == "Predio" else null, e_florestal(nome), LONGE if nome in CASAS else LONGE_DOS_GRANDES)
+				feitas[no] = vestida(partes[no], partes.get("Longe") if no == "Predio" else null, e_florestal(nome))
 		if partes.has("Vidro"):
 			vidros[feitas.Predio] = partes.Vidro
 		prontos[nome] = feitas
 	return prontos[nome]
 
-static func vestida(origem: Mesh, longe: Mesh, da_floresta := false, some := LONGE) -> ArrayMesh:
+static func partes_da_arte(nome: String) -> Dictionary:
+	var cena: Node = load((PASTA_FLORESTAL if e_florestal(nome) else PASTA) % nome).instantiate()
+	var partes := {}
+	for parte: MeshInstance3D in cena.find_children("*", "MeshInstance3D", true, false):
+		partes[String(parte.name)] = parte.mesh
+	cena.free()
+	return partes
+
+# Muda a distância da troca com a cidade em pé, na mesma malha que os prédios já usam. Só o testador de FPS chama (desempenho.gd).
+static func trocar_em(casas: float, grandes: float) -> void:
+	for nome in prontos:
+		var partes := partes_da_arte(nome)
+		if partes.has("Longe"):
+			prontos[nome].Predio.clear_surfaces()
+			vestida(partes.Predio, partes.Longe, e_florestal(nome), casas if nome in CASAS else grandes, prontos[nome].Predio)
+
+static func vestida(origem: Mesh, longe: Mesh, da_floresta := false, metros := LONGE, m := ArrayMesh.new()) -> ArrayMesh:
 	if da_floresta and longe == null:
 		# Sem versão de longe da arte: ficam os níveis que a importação faz, como na casa e no templo de sempre.
 		var pronta: ArrayMesh = origem.duplicate()
@@ -96,7 +109,6 @@ static func vestida(origem: Mesh, longe: Mesh, da_floresta := false, some := LON
 			var nome: String = origem.surface_get_material(s).resource_name
 			pronta.surface_set_material(s, tinta("florestal" if nome == "liso" else nome))
 		return pronta
-	var m := ArrayMesh.new()
 	var simples := {}
 	for s in (longe.get_surface_count() if longe else 0):
 		simples[longe.surface_get_material(s).resource_name] = longe.surface_get_arrays(s)
@@ -115,7 +127,7 @@ static func vestida(origem: Mesh, longe: Mesh, da_floresta := false, some := LON
 			var indices := PackedInt32Array()
 			for i in outra[Mesh.ARRAY_INDEX]:
 				indices.append(antes + i)
-			niveis[some] = indices
+			niveis[metros * PONTO] = indices
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], niveis)
 		if qual == "liso" and da_floresta:
 			qual = "florestal"

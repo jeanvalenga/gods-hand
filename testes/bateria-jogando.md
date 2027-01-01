@@ -960,6 +960,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | MOD-18 | Casa de Ofícios de noite → brasa e brilho na boca da forja, janelas acesas, porta livre | Não conferido | Auto OK 31/12 (oficios_test, modelos_test); imagens da nuvem OK |
 | MOD-19 | Pedreira e Pedreira nível 2 → pedreiros no corte sem atravessar pedra, grua e roda mexendo, lampiões da nível 2 acesos de noite; em ladeira, ninguém enterrado | Não conferido | Auto OK 31/12 (pedreira_test, pedreira_2_test); imagens da nuvem OK |
 | MOD-20 | Recanto com todos os brinquedos → Tutu dorme na cama e brinca sem atravessar nada, lampiões acesos de noite; em ladeira, ele anda no piso | Não conferido | Auto OK 31/12 (recanto_test); imagens da nuvem OK |
+| MOD-21 | Afastar e aproximar a câmera devagar com a vila na tela → nenhuma construção muda de cara à vista; a troca vem a uns 100 m | Não conferido | Medido na nuvem 31/12. Ainda aparece de leve na Casa de Ofícios, nas pedreiras, no Recanto e na creche, até chegar a versão nova do GPTÉCO |
 
 ## Alinhamento (4B.1, 23/12)
 
@@ -994,5 +995,6 @@ Valores em `godot/deus.gd` (`ATOS` e `viver`). Meta de quem joga firme de um lad
 | DES-06 | Avora-teste-desempenho de 23/12 no PC de casa → tabela com Baixa, Média e Alta de 300 a 1.500 aldeões e a linha Alta* | Na nuvem OK 23/12 (sem placa de vídeo, FPS não vale) | Jean mandar o texto |
 | DES-05 | (95) Testar-desempenho.cmd no notebook, na tomada, janela ativa, 8 cenários → texto | OK 21/12 | |
 | DES-07 | Avora-teste-desempenho de 28/12: cidade cheia de 300, uns 2 min → tabela com Baixa, Média e Alta, de perto e de longe | OK 28/12 (notebook, Jean) | |
+| DES-08 | `Comparar-casas-de-longe.cmd`, uns 2 min sem mexer na janela → tabela com o FPS trocando as casas como antes, a 60, a 80 e a 100 m | Auto OK 31/12 (desempenho_cidade_test) | Jean mandar a tabela; na nuvem não tem placa de vídeo |
 
 Removidos na consolidação de 21/12: (71) e (83), que só repetiam MAO-12, MAO-11, ALD-12, MAO-14, MIL-05, MIL-03 e OBR-13.

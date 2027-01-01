@@ -21,6 +21,10 @@ var aquecimento := 2.0
 var cabecalho := PackedStringArray()
 var linhas := PackedStringArray()
 var qualidades := [0, 1, 2]
+# `--comparar-troca` (Comparar-casas-de-longe.cmd): a mesma cidade cheia, sempre na Alta, com a construção trocando pela versão simples
+# em distâncias diferentes. [nome, metros das casas, metros dos outros prédios]; a primeira é a de antes de 31 dez. Vazio: por qualidade.
+const TROCAS := [["Antes", 41.5, 83.0], ["60 m", 60.0, 83.0], ["80 m", 80.0, 83.0], ["100 m", 100.0, 100.0]]
+var trocas := []
 # Só no exportado. Medidas: "qualidade/vista" -> [média, 1% pior, mínimo] em FPS.
 var etapa := ""
 var medidas := {}
@@ -64,6 +68,12 @@ func iniciar() -> void:
 	else:
 		Opcoes.carregar()
 	for argumento in OS.get_cmdline_user_args():
+		if argumento == "--comparar-troca":
+			trocas = TROCAS
+			qualidades = [2]
+			usar_graficos(2)
+			# A janela da medida tem 720 linhas: as trocas caem nas distâncias que teriam em 1080p.
+			root.mesh_lod_threshold *= 720.0 / 1080.0
 		if argumento.begins_with("--graficos="):
 			# 0 baixa, 1 média, 2 alta. Só nesta medição, sem gravar.
 			usar_graficos(int(argumento.get_slice("=", 1)))
@@ -136,9 +146,9 @@ func medir(v, obra: Dictionary, vista: int) -> bool:
 	var n := r.moradores.size()
 	apontar(v, vista)
 	var nome := "%d moradores | %s" % [n, "perto" if vista == 0 else "longe"]
-	if exportado:
+	if etapa != "":
 		nome = "%s | %s" % [etapa, nome]
-		root.title = "Ávora | teste de FPS, etapa %d de %d | %s | Esc para e guarda o que já mediu" % [medidas.size() + 1, qualidades.size() * 2, nome]
+		root.title = "Ávora | teste de FPS, etapa %d de %d | %s | Esc para e guarda o que já mediu" % [medidas.size() + 1, etapas().size() * 2, nome]
 	else:
 		root.title = "Ávora | " + nome + " | Esc para sair"
 	print(nome)
@@ -202,7 +212,7 @@ func medir(v, obra: Dictionary, vista: int) -> bool:
 	linhas.append("  Custo por quadro em ms | processo (animações e scripts) %.2f | física (simulação) %.2f | render CPU %.2f | render GPU %.2f" % [
 		custo.processo/quadros, custo.fisica/quadros, custo.render_cpu/quadros, custo.render_gpu/quadros])
 	RenderingServer.viewport_set_measure_render_time(viewport, false)
-	if exportado:
+	if etapa != "":
 		medidas["%s/%d" % [etapa, vista]] = fps
 		if minimizada:
 			minimizadas.append(nome)
@@ -252,7 +262,7 @@ func executar() -> void:
 		quit(1)
 		return
 	root.gui_disable_input = true
-	if exportado:
+	if exportado or not trocas.is_empty():
 		await executar_exportado()
 		return
 	for n in populacoes:
@@ -288,6 +298,8 @@ func escrever(caminho: String, texto: String) -> bool:
 func executar_exportado() -> void:
 	var quando := Time.get_datetime_string_from_system().replace("T", "-").replace(":", "").left(15)
 	destino = OS.get_executable_path().get_base_dir().path_join("resultado-desempenho-%s.txt" % quando)
+	if not trocas.is_empty():
+		destino = ProjectSettings.globalize_path("user://comparar-casas-de-longe-%s.txt" % quando)
 	criar_placar()
 	placar.text = "Montando a cidade..."
 	await process_frame
@@ -301,9 +313,11 @@ func executar_exportado() -> void:
 	v.set_physics_process(true)
 	var n := cidade.contar()
 	conteudo = "Cidade com %d moradores, %d casas, %d outros prédios, %d campos e %d obras ou reformas" % [n.moradores, n.casas, n.predios - n.casas, n.campos, n.obras]
-	for qual in qualidades:
-		etapa = NOMES_GRAFICOS[qual]
-		usar_graficos(qual)
+	for i in etapas().size():
+		etapa = etapas()[i]
+		usar_graficos(qualidades[0 if trocas else i])
+		if trocas:
+			preload("res://construcoes_modelo.gd").trocar_em(trocas[i][1], trocas[i][2])
 		cidade.arrumar()
 		var linhas_config := configuracao(v)
 		if cabecalho.is_empty():
@@ -325,6 +339,9 @@ func executar_exportado() -> void:
 	print(destino)
 	mostrar_tabela()
 
+func etapas() -> Array:
+	return trocas.map(func(t): return t[0]) if trocas else qualidades.map(func(q): return NOMES_GRAFICOS[q])
+
 func criar_placar() -> void:
 	var camada := CanvasLayer.new()
 	camada.layer = 100
@@ -339,18 +356,18 @@ func criar_placar() -> void:
 
 # Uma linha por qualidade. Vista que não foi medida fica com traço.
 func tabela() -> Array:
-	var t := [["Qualidade", "Perto média", "1% pior", "mínimo", "Longe média", "1% pior", "mínimo"]]
-	for qual in qualidades:
-		var linha := [NOMES_GRAFICOS[qual]]
+	var t := [["Troca a" if trocas else "Qualidade", "Perto média", "1% pior", "mínimo", "Longe média", "1% pior", "mínimo"]]
+	for nome in etapas():
+		var linha := [nome]
 		for vista in 2:
-			for valor in medidas.get("%s/%d" % [NOMES_GRAFICOS[qual], vista], [null, null, null]):
+			for valor in medidas.get("%s/%d" % [nome, vista], [null, null, null]):
 				linha.append("-" if valor == null else "%.1f" % valor)
 		t.append(linha)
 	return t
 
 func texto_situacao() -> String:
-	var parcial := medidas.size() < qualidades.size() * 2
-	return "Teste %s | %d de %d medidas | FPS" % ["parcial" if parcial and situacao == "completo" else situacao, medidas.size(), qualidades.size() * 2]
+	var parcial := medidas.size() < etapas().size() * 2
+	return "Teste %s | %d de %d medidas | FPS" % ["parcial" if parcial and situacao == "completo" else situacao, medidas.size(), etapas().size() * 2]
 
 func gravar_exportado() -> void:
 	var partes := PackedStringArray([
@@ -403,7 +420,7 @@ func mostrar_tabela() -> void:
 			if i > 0:
 				celula.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			grade.add_child(celula)
-	coluna.add_child(letreiro("Mande o arquivo %s, que está ao lado do programa. Esc fecha." % destino.get_file(), 20))
+	coluna.add_child(letreiro(("Mande este texto, que também abriu no Bloco de Notas. Esc fecha." if trocas else "Mande o arquivo %s, que está ao lado do programa. Esc fecha." % destino.get_file()), 20))
 	OS.shell_open(destino)
 
 func letreiro(texto: String, tamanho: int) -> Label:
@@ -416,10 +433,10 @@ func letreiro(texto: String, tamanho: int) -> Label:
 func _process(_dt: float) -> bool:
 	if placar and etapa != "" and Time.get_ticks_msec() - placar_em > 250:
 		placar_em = Time.get_ticks_msec()
-		placar.text = "%d FPS  •  qualidade %s  •  %d de %d  •  Esc para e guarda" % [Engine.get_frames_per_second(), etapa, mini(medidas.size() + 1, qualidades.size() * 2), qualidades.size() * 2]
+		placar.text = "%d FPS  •  qualidade %s  •  %d de %d  •  Esc para e guarda" % [Engine.get_frames_per_second(), etapa, mini(medidas.size() + 1, etapas().size() * 2), etapas().size() * 2]
 	if not Input.is_key_pressed(KEY_ESCAPE):
 		return false
-	if exportado and not mostrando and not destino.is_empty():
+	if (exportado or trocas) and not mostrando and not destino.is_empty():
 		situacao = "interrompido com Esc"
 		gravar_exportado()
 		OS.shell_open(destino)

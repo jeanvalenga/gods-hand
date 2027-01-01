@@ -66,6 +66,7 @@ Decidido pelo Jean em 30 dez, depois de ver a vila de teste dentro do jogo ("Gos
 - [x] Armazém e Armazém nível 2, com o telhado fechado por dentro (31 dez).
 - [x] Celeiro, santuário, totem, poço, mural, Casa de Ofícios, Pedreira, Pedreira nível 2, Recanto do Tutu e creche, que virou a Lagarta (31 dez).
 - [ ] Consertos do GPTÉCO, sem pressa: nervura solta atrás do telhado da Casa de Ofícios; na creche, as folhas claras que não mudam com o alinhamento; chão e rocha fora da linha do dourado na paleta.
+- [ ] Versões `Longe` mais parecidas com a de perto, do GPTÉCO: Casa de Ofícios, pedreiras, Recanto, creche, confortável, popular e armazém 2 (lista no [histórico](historico.md#ladrilho-antigo-da-praça-a-copa-que-sumia-e-a-troca-de-longe-31-dez)).
 - [x] Quatro árvores e a pedra (30 dez).
 - [x] Consertos do GPTÉCO na mata: tronco fechado, tronco do `Longe` e copa mais cheia (31 dez).
 - [x] Plantas do chão e terra das estradas (30 dez). A praça e as ruas de pedra voltaram ao piso de antes, a pedido do Jean (31 dez).

@@ -582,7 +582,7 @@ func testar_copa() -> void:
 			for lado in 12:
 				var rumo := Vector3(0, 0, 1).rotated(Vector3.RIGHT, -inclinacao).rotated(Vector3.UP, TAU * lado / 12)
 				for passo in 800:
-					var olho: Vector3 = no.global_position + rumo * (50.0 + passo * 0.025)
+					var olho: Vector3 = no.global_position + rumo * (pecas[1].visibility_range_begin - 8.0 + passo * 0.025)
 					var aparecem := []
 					for k in 2:
 						var longe: float = olho.distance_to(meios[k])

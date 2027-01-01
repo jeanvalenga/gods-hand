@@ -28,8 +28,9 @@ const PONTOS := {
 const ESCALA_DOS_DESEJOS := 0.7
 const DESEJOS := {"criancas": "gancho_criancas", "comida": "gancho_comida", "moradia": "gancho_moradia"}
 # nome do nó: [malha, textura, relevo, aspereza, brilho, metal]
-# Distância da câmera em que a copa troca para a versão leve.
-const LONGE := 58.0
+# Distância da câmera em que a copa troca para a versão leve, a mesma das construções (construcoes_modelo.gd). A 58 m as folhas
+# cresciam à vista; é uma árvore só, 23 mil triângulos a mais enquanto a câmera está entre as duas distâncias.
+const LONGE := 100.0
 const PARTES := {
 	"Tronco": ["tronco", "casca", 0.05, 0.9, 0.12, 0.0],
 	"Base": ["base", "pedra", 0.012, 0.88, 0.2, 0.0],

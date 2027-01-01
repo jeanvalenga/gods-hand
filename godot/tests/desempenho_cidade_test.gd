@@ -45,12 +45,29 @@ func executar() -> void:
 	v.free()
 	await process_frame
 	await executar_exportado()
+	# A comparação das distâncias em que a construção troca pela versão de longe usa a mesma cidade e a mesma tabela.
+	exportado = false
+	comparando = true
+	trocas = TROCAS
+	qualidades = [2]
+	medidas.clear()
+	resumo.clear()
+	linhas.clear()
+	cabecalho.clear()
+	descricao_graficos.clear()
+	await executar_exportado()
+	print("TUDO OK" if falhas == 0 else "FALHOU")
+	quit(falhas)
+
+var comparando := false
 
 # No lugar de abrir a tabela na tela: confere o arquivo e apaga.
 func mostrar_tabela() -> void:
 	var texto := FileAccess.get_file_as_string(destino)
 	print(texto.get_slice("Detalhes", 0))
+	if comparando:
+		conferir(situacao == "completo" and medidas.size() == 8 and texto.contains("8 de 8 medidas") and TROCAS.all(func(t): return texto.contains("\n%s " % t[0])) and not texto.contains("nan"), "Tabela das distâncias")
+		DirAccess.remove_absolute(destino)
+		return
 	conferir(situacao == "completo" and medidas.size() == 6 and texto.contains("6 de 6 medidas") and texto.contains("300 moradores") and not texto.contains("nan"), "Tabela completa")
 	DirAccess.remove_absolute(destino)
-	print("TUDO OK" if falhas == 0 else "FALHOU")
-	quit(falhas)

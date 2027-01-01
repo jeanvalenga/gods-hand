@@ -2,10 +2,20 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
-## Ladrilho antigo da praça e a copa que sumia (31 dez)
+## Ladrilho antigo da praça, a copa que sumia e a troca de longe (31 dez)
 
 - **Praça:** o Jean preferiu o piso de antes do chão florestal. Voltaram o mosaico das seis faixas ouro e turquesa e as cores da pedra, na praça e nas ruas de ladrilho, que usam a mesma. As plantas e a terra das estradas ficaram. Saiu `faixa_da_praca.res`.
 - **Árvore pelada** (print de 30 dez, dia 2): a copa de perto some e a de longe aparece a 58 m, mas o Godot mede até o meio da caixa de cada malha, e os dois meios ficam a 10 cm um do outro. Com a câmera parada nesses 10 cm, nenhuma aparecia; a sombra, que é outra peça, continuava no chão, como no print. Reproduzido na tela (6 de 1.440 vistas sem folha, 3 sem flor). Agora as duas têm a mesma caixa: zero em 1.440, e a `desejos_test` varre 48 mil posições de câmera.
+- **Casas que mudavam de cara** (prints de 30 dez): a versão de longe da arte tirava nervura do telhado, grade da janela e flores, e entrava a 41 m nas casas e a 83 m nos outros prédios (em 1080p; mais perto em janela menor). Comparadas de perto e de longe a 40, 60, 80, 100 e 130 m: a 60 e a 80 ainda se via em quase todas; a 100 a casa tem uns 45 pontos de largura e a diferença é pequena. Ficou 100 m para todas. A copa da Árvore dos Desejos trocava a 58 m com as folhas dobrando de tamanho: também foi pra 100. A mata já troca a 118 m e ficou.
+
+| Cidade cheia, 300 moradores, 1080p, mil triângulos (tela + sombra) | Antes | 60 m | 80 m | 100 m | Nunca troca |
+|---|---|---|---|---|---|
+| Câmera a 32 m | 1.564 | 1.835 | 1.865 | 1.865 | 1.865 |
+| Câmera a 60 m | 1.888 | 2.032 | 2.199 | 2.302 | 2.302 |
+| Câmera a 92 m | 1.577 | 1.577 | 1.680 | 1.848 | 2.043 |
+| Câmera a 130 m | 954 | 954 | 954 | 954 | 1.282 |
+
+Na pior vista, 22% a mais que antes. Desenhos iguais em todas, e a simulação não muda. Falta a placa de vídeo: `Comparar-casas-de-longe.cmd` mede as quatro distâncias no PC do Jean. Ainda diferem de longe, à espera da arte: Casa de Ofícios (fundo sem ripas e janelas), pedreiras (rocha toda de uma cor), Recanto (palha e folhas da beira), creche (vãos entre os arcos), confortável (porta e nervuras), popular (nervuras e porta) e armazém 2 (nervuras).
 
 ## Visual florestal: todas as construções (31 dez)
 
