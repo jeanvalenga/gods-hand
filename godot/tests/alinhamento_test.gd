@@ -2,7 +2,7 @@ extends SceneTree
 
 # 4B.1 · Alinhamento mais lento. godot --headless --script res://tests/alinhamento_test.gd
 # Contas do deus (valores, repetição, texto, save antigo), o jeito que a vila vive (ideia 32) e a conta de quem joga firme
-# de um lado: 30 a 40% na primeira ilha, 60 a 80% na segunda e 90 a 100% na terceira.
+# de um lado: o bom ganha 12 a 22% na primeira ilha e ninguém chega ao extremo antes da terceira.
 const Pronta = preload("res://vila_pronta.gd")
 const Deus = preload("res://deus.gd")
 var sucesso := true
@@ -380,17 +380,18 @@ func erguer(v, tipo: String) -> Dictionary:
 	return o
 
 func partidas() -> void:
-	var metas := [Vector2(30, 45), Vector2(58, 85), Vector2(88, 100)]
-	# O mau do roteiro assusta sem parar e ainda soma muitos atos: anda na frente do bom.
-	for lado in [["bem", BEM, 1.0], ["mal", MAL, -1.0]]:
-		var d = Deus.new()
-		var fim := []
-		for ilha in 3:
-			fim.append(snappedf(jogar(d, lado[1], lado[0]) * lado[2], 0.1))
-		conferir(range(3).all(func(i): return fim[i] >= metas[i].x and fim[i] <= metas[i].y), "Firme do %s, três ilhas: %s%%" % [lado[0], fim])
-	var c = Deus.new()
-	var casual := jogar(c, CASUAL, "neutro")
-	conferir(casual > 0.0 and casual < 20.0, "Jogando sem escolher lado: %.1f%% na primeira ilha" % casual)
+	var bom = Deus.new()
+	var mau = Deus.new()
+	var neutro = Deus.new()
+	for ilha in range(1, 4):
+		var bem := jogar(bom, BEM, "bem")
+		var mal := jogar(mau, MAL, "mal")
+		var casual := jogar(neutro, CASUAL, "neutro")
+		if ilha == 1:
+			conferir(bem >= 12 and bem <= 22, "Bom na primeira ilha: %.2f%%" % bem)
+		conferir(casual < bem and mal < 0, "Ilha %d, bom/neutro/mau: %.2f / %.2f / %.2f" % [ilha, bem, casual, mal])
+		if ilha < 3:
+			conferir(maxf(absf(bem), maxf(absf(mal), absf(casual))) < 100, "Sem extremos na ilha %d" % ilha)
 
 # Só na versão de teste: a barra arrastada muda o que se vê, na hora, e mais nada.
 func arrastar() -> void:

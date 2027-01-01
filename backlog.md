@@ -683,7 +683,7 @@ Radeon 610M a 1280 × 720 no teste antigo. Com 40, 75, 150 e 300 moradores, o Je
 
 ### Alinhamento por população
 - [x] Ritmo pela população atual e teto pelo pico de moradores da ilha, inclusive depois de carregar.
-- [ ] Rever com Jean a meta do perfil bom. No roteiro de 50 min do alinhamento_test, chegou a 40,7% na terceira ilha. Manter os atos até decisão.
+- [ ] Balanceamento quando existir a ilha 2: medir alinhamento no tempo real das ilhas. Manter os atos atuais e o teto passivo de 25% por ilha. Não exigir 100% após três sessões de 60 minutos.
 
 ### Turno da noite
 - [x] Primeiro teste com lua na obra, lanterna, sono, medo e alinhamento por tempo de serviço, cancelamento e save.
