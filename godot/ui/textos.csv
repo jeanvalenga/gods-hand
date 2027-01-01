@@ -618,8 +618,8 @@ MELHORIA_CUSTO_PEDRA,Custa %d madeiras e %d pedras
 REFORMA_ANDANDO,Virando %s
 REFORMA_CANCELAR,Cancelar reforma
 Pedreira,Pedreira
-SABER_PEDREIRA,"Tira pedra sem parar, mais devagar que nas pedras soltas. Cabem quatro mineiros."
-DESC_PEDREIRA,"Solte até quatro aldeões nela: viram mineiros e tiram pedra que nunca acaba."
+SABER_PEDREIRA,"Tira pedra sem parar, mais devagar que nas pedras soltas. Quatro mineiros têm vaga fixa nela, e um fica sempre de fora, atrás das soltas."
+DESC_PEDREIRA,"Os mineiros ocupam as quatro vagas sozinhos e tiram pedra que nunca acaba. Solte um aldeão nela pra ele virar mineiro dali."
 PEDREIRA_DICA,%s  •  %d de %d vagas ocupadas
 Creche,Creche
 SABER_CRECHE,"Dez crianças que moram perto brincam nela de dia. A mãe descansa 20% menos até o próximo filho."

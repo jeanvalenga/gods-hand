@@ -155,7 +155,7 @@ func estoque() -> void:
 	conferir(v.oficios.contar().pedreiro == 0, "Sem pedra na ilha nem Pedreira, nenhum mineiro")
 	obra(v, "Pedreira")
 	conferencias(v, 20)
-	conferir(v.oficios.contar().pedreiro > v.pedreiras.VAGAS and v.oficios.contar().pedreiro <= 2 * v.pedreiras.VAGAS, "Com ela, até dois por vaga (%d)" % v.oficios.contar().pedreiro)
+	conferir(v.oficios.contar().pedreiro > v.pedreiras.VAGAS and v.oficios.contar().pedreiro <= v.pedreiras.VAGAS + 1, "Com ela, um por vaga e um de fora (%d)" % v.oficios.contar().pedreiro)
 	await fim(v)
 
 # Obra parada por falta de material não chama construtor.

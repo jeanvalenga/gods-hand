@@ -236,6 +236,6 @@ func conta_do_automatico() -> void:
 	var n := melhorada(v)
 	sem_soltas(v)
 	Pronta.estoque(v).pedra = 0
-	conferir(v.oficios.automatico.mineiros().vagas == 16, "O automático conta as oito vagas, dois por vaga (%d)" % v.oficios.automatico.mineiros().vagas)
+	conferir(v.oficios.automatico.mineiros().vagas == 9, "O automático conta as oito vagas, e mais um de fora (%d)" % v.oficios.automatico.mineiros().vagas)
 	conferir(is_instance_valid(n), "De pé")
 	await fim(v)

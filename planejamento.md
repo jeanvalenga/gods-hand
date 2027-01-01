@@ -516,6 +516,7 @@ Pedido do Jean. O 45/15/10 da conversa era só exemplo de proporção.
 **Pedreiro** (desde 28 dez o jogador lê **mineiro**; pedido do Jean, porque pedreiro é quem constrói casa. Na chave interna, no save e nestes documentos continua `pedreiro`, e o prédio, Pedreira)
 
 - Existe desde o começo. Soltar o aldeão numa pedra, com a mão parada, dá o ofício, como o lenhador na árvore. As regras são as dos outros: trocável, sem aviso, prévia antes de soltar, arremesso não muda, idoso larga.
+- **Vaga fixa na Pedreira (Jean, 31 dez):** pronta, ela se enche sozinha, e o mineiro só sai da vaga mudando de ofício ou morrendo. Um fica sempre de fora ("Deixa 1 fora"); sem pedra solta, ele ajuda nela se houver vaga.
 - Junta pilha de pedra e quebra as pedras soltas da ilha. Sem pedra ou sem vaga no armazém, ajuda como livre.
 - **O livre só busca pedra quando falta pedreiro, um por vez e a cada 90 s** (28 dez): a vila não tem nenhum, ou há menos guardado do que as obras ainda pedem mais uma reserva de 12. Sem a reserva, dar o ofício a um só deixaria a vila com menos pedra do que sem pedreiro.
 - **A partida nova começa com 1 pedreiro** (Jean, 27 dez), tirado dos livres: 3 agricultores, 3 lenhadores, 3 construtores, 2 reprodutores, 1 pedreiro e 4 livres. Como já há pedreiro, os livres só buscam pedra abaixo da reserva desde o primeiro minuto: a vila junta bem menos (53 no lugar de 193 aos 50 min), sem obra nenhuma esperando por ela.

@@ -80,7 +80,11 @@ func dar(m, oficio: String, campo = null, pedreira = null) -> void:
 		return
 	m.campo_preferido = campo if oficio == AGRICULTOR else null
 	m.obra_pedida = {}
-	m.pedreira = pedreira if oficio == PEDREIRO else null
+	# A vaga da pedreira só se perde mudando de ofício: solto numa pedra da ilha, ele continua com a dele.
+	if oficio != PEDREIRO:
+		v.pedreiras.largar(m)
+	elif pedreira != null and m.pedreira == null:
+		v.pedreiras.fixar(m, pedreira)
 	if m.oficio == oficio:
 		return
 	m.oficio = oficio
@@ -307,8 +311,12 @@ func candidato(oficio: String, de := LIVRE, serve := Callable()) -> Dictionary:
 	var melhor = null
 	var menor := INF
 	var onde := onde_trabalha(oficio) if not aptos.is_empty() else Vector3.ZERO
+	# Do mineiro, sai primeiro quem não tem vaga na pedreira; o último de fora fica, e sai um com vaga.
+	var de_fora: int = 0 if de != PEDREIRO else v.rotinas.moradores.filter(func(m): return m.oficio == PEDREIRO and m.pedreira == null).size()
 	for m in aptos:
 		var d: float = m.corpo.position.distance_to(onde) + 1000.0 * servico(m)
+		if de == PEDREIRO and (m.pedreira == null) == (de_fora <= 1):
+			d += 10000.0
 		if d < menor:
 			menor = d
 			melhor = m
