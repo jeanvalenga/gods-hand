@@ -493,7 +493,7 @@ func livrinho() -> void:
 	h.acoes.jogar_gente = {vontade = 0.12, rumo = -1, feitas = 2}
 	l.abrir()
 	var mostra := func(a): return ["barra", "nunca"].filter(func(x): return l.linhas[a][x].visible)
-	conferir(l.linhas.madeira.nome.text == "Trazer madeira" and mostra.call("madeira") == ["barra"] and mostra.call("jogar_gente") == ["barra"], "O que ele já fez: nome e barrinha")
+	conferir(l.linhas.madeira.nome.text == "Trazer madeira ou pedra" and mostra.call("madeira") == ["barra"] and mostra.call("jogar_gente") == ["barra"], "O que ele já fez: nome e barrinha")
 	conferir(l.linhas.brincar.nome.text == "???" and mostra.call("brincar") == [], "O que ele não fez continua ???, sem barrinha")
 	h.acoes.jogar_gente.vontade = 0.0
 	l.conferir()

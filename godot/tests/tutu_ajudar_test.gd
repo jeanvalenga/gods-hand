@@ -91,16 +91,16 @@ func numeros() -> void:
 	h.alegrar(500.0)
 	conferir(h.alegria == 100.0, "Nunca passa de cem")
 	h.ajudando = true
-	var antes := h.vontade("pedra")
-	h.fez("pedra")
-	conferir(h.vontade("pedra") == antes and h.vivido == 0.0 and h.acoes.pedra.feitas == 1, "Mandado: conta no livrinho, mas ele não toma gosto nem muda de lado")
+	var antes := h.vontade("madeira")
+	h.fez("madeira")
+	conferir(h.vontade("madeira") == antes and h.vivido == 0.0 and h.acoes.madeira.feitas == 1, "Mandado: conta no livrinho, mas ele não toma gosto nem muda de lado")
 	h.acoes.comida.vontade = 0.0
 	h.acoes.obra.vontade = 0.02
 	h.birrou()
-	conferir(not h.ajudando and h.birra and h.emburrado and is_equal_approx(h.vontade("pedra"), antes * 0.95) and h.vontade("comida") == 0.0 and h.vontade("obra") == 0.02 and h.vontade("brincar") == 0.5, "A birra tira 5% das ajudas, e só delas; não zera nem ressuscita")
+	conferir(not h.ajudando and h.birra and h.emburrado and is_equal_approx(h.vontade("madeira"), antes * 0.95) and h.vontade("comida") == 0.0 and h.vontade("obra") == 0.02 and h.vontade("brincar") == 0.5, "A birra tira 5% das ajudas, e só delas; não zera nem ressuscita")
 	for i in 200:
 		h.birrou()
-	conferir(is_equal_approx(h.vontade("pedra"), Habitos.FAMILIA_ATE), "Duzentas birras: ainda não chega a zero")
+	conferir(is_equal_approx(h.vontade("madeira"), Habitos.FAMILIA_ATE), "Duzentas birras: ainda não chega a zero")
 	var g := Habitos.new()
 	g.carregar(h.dados())
 	conferir(Habitos.valido(h.dados()) and g.dados() == h.dados(), "Vai e volta do save")
@@ -236,7 +236,7 @@ func troca() -> void:
 		conferir(not h.ajudando and (t.ajuda.ocupado() or leva(v)), "Solto no meio: termina antes de comemorar")
 		conferir(andar(v, 120.0, func(): return t.vida.fazendo == "espreguicar"), "Terminou e se espreguiçou")
 		passar(v, 3.0)
-		conferir(h.acoes[acao].feitas == 1 and limpo(v) and (qual == "construir" or tudo(v) == total), "O serviço valeu, nada sumiu")
+		conferir(h.acoes[Ajuda.habito(acao)].feitas == 1 and limpo(v) and (qual == "construir" or tudo(v) == total), "O serviço valeu, nada sumiu")
 		await fim(v)
 
 # Irritado, às vezes larga no caminho; cansado, para e respira.
@@ -409,7 +409,7 @@ func solto_no_meio() -> void:
 		esquecer(v)
 		var no_ponto := func(): return t.ajuda.erguendo() if quando == "erguendo" else leva(v) if quando == "levando" else t.ajuda.ocupado()
 		conferir(andar(v, 90.0, no_ponto), "%s: por ordem" % quando)
-		var qual: String = t.ajuda.tarefa.acao
+		var qual: String = Ajuda.habito(t.ajuda.tarefa.acao)
 		var antes: Dictionary = h.dados()
 		t.humor.soltar()
 		if quando == "levando":
@@ -491,10 +491,10 @@ func birra() -> void:
 			conferir(andar(v, 90.0, func(): return t.ajuda.ceifando() if qual == "ceifa" else t.ajuda.erguendo() if qual == "construir" else t.coletor.armando > 0.0 if qual == "mirando" else leva(v)), "No meio")
 			if qual == "ceifa":
 				passar(v, 3.0)
-		var vontade: float = h.vontade("pedra")
+		var vontade: float = h.vontade("madeira")
 		h.alegria = 0.001
 		passar(v, 0.2)
-		conferir(h.birra and not h.ajudando and t.carga == null and not t.ajuda.ocupado() and is_equal_approx(h.vontade("pedra"), vontade * 0.95), "No zero, birra: larga tudo")
+		conferir(h.birra and not h.ajudando and t.carga == null and not t.ajuda.ocupado() and is_equal_approx(h.vontade("madeira"), vontade * 0.95), "No zero, birra: larga tudo")
 		t.conferir_modo()
 		conferir(t.modo.disabled, "O botão trava")
 		t.humor.mandar()
@@ -781,7 +781,7 @@ func joga_e_save() -> void:
 		passar(v, 8.0)
 		conferir(tudo(v) == total and not voando(v) and limpo(v) and v.voos.is_empty(), "E chega")
 		if qual not in ["sem_lugar"]:
-			conferir(v.deus.tutu.acoes[acao].feitas == 1, "Um ato só")
+			conferir(v.deus.tutu.acoes[Ajuda.habito(acao)].feitas == 1, "Um ato só")
 		await fim(v)
 	var bom := {local = Vector3.ZERO, de = Vector3.ZERO, para = Vector3.ONE, t = 0.5, dura = 2.0}
 	conferir(Coletor.valido(bom), "Aceita o certo")

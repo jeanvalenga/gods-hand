@@ -120,11 +120,10 @@ TUTU_FEZ_BRINQUEDO_JOGAR,Jogou longe o brinquedo • Ensine agora!
 TUTU_FEZ_CHUVA,Fez chover • Ensine agora!
 TUTU_FEZ_FOGO,Mexeu com fogo • Ensine agora!
 TUTU_FEZ_COMER_GENTE,Comeu um aldeão • Ensine agora!
-TUTU_ACAO_PEDRA,trazer pedra
 TUTU_ACAO_COMIDA,ajudar na colheita
 TUTU_ACAO_OBRA,levar material pra obra
 TUTU_ACAO_CONSTRUIR,construir
-TUTU_ACAO_MADEIRA,trazer madeira
+TUTU_ACAO_MADEIRA,trazer madeira ou pedra
 TUTU_ACAO_BRINCAR,brincar com a vila
 TUTU_ACAO_JOGAR,jogar gente
 TUTU_ACAO_ENTERRAR,enterrar o cocô

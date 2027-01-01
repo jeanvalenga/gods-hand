@@ -135,7 +135,7 @@ func administrar(v, pop: int) -> void:
 			antes_feitas[a] = h.acoes[a].feitas
 			diario_do_tutu.append([snappedf(v.ciclo.simulado / 60.0, 0.1), a, snappedf(h.vontade(a), 0.01)])
 	if OS.get_environment("AJUDA") == "0":
-		for a in ["pedra", "comida", "obra", "construir"]:
+		for a in ["madeira", "comida", "obra", "construir"]:
 			h.acoes[a].vontade = 0.0
 	if OS.get_environment("SABE") == "1" and not v.essencia.sabe("tutu_construtor"):
 		v.deus.conhecimentos.append("tutu_construtor")

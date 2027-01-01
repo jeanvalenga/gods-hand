@@ -183,6 +183,10 @@ var ouvindo := false
 func ja_chamou(qual: Variant) -> bool:
 	return ouvindo and chamaram.has(qual)
 
+# A carga de pedra tem reserva e rota próprias, mas a lição é a mesma do tronco.
+static func habito(servico: String) -> String:
+	return "madeira" if servico == "pedra" else servico
+
 func ouvir_o_chamado() -> void:
 	var h = vila.deus.tutu
 	if h.ajudando or vila.rotinas.noite or h.ajudou_agora() or not vila.tutu.a_toa():
@@ -196,8 +200,16 @@ func ouvir_o_chamado() -> void:
 		if alvo == null:
 			continue
 		chamaram[planos[a].qual] = true
-		if randf() * (h.vontade(a) + h.A_TOA) < h.vontade(a):
-			h.passado = a
+		var vontade: float = h.vontade(habito(a))
+		if randf() * (vontade + h.A_TOA) < vontade:
+			h.passado = habito(a)
+			# O chamado da pilha acorda a coleta, não força a pedra.
+			if a == "pedra" and not precisa_de_pedra() and vila.tutu.sem_buscar <= 0.0:
+				vila.tutu.buscar()
+				if vila.tutu.arvore:
+					alvo = vila.tutu.arvore
+					vila.tutu.arvore = null
+					a = "madeira"
 			vila.tutu.comecar_ato(a, alvo)
 			return
 
@@ -218,7 +230,7 @@ func quase_pronta_pra_erguer(o: Dictionary) -> bool:
 # O que ele pegaria, ou pra onde iria, se saísse agora pra isso. Nulo: não há serviço.
 func procurar(a: String) -> Node3D:
 	planos.erase(a)
-	if vila.deus.tutu.vontade(a) <= 0.0 or vila.rotinas.noite or (a != "construir" and descanso > 0.0) or not vila.deus.tutu.existe(a, vila.deus.conhecimentos):
+	if vila.deus.tutu.vontade(habito(a)) <= 0.0 or vila.rotinas.noite or (a != "construir" and descanso > 0.0) or not vila.deus.tutu.existe(habito(a), vila.deus.conhecimentos):
 		return null
 	var plano := {}
 	match a:
@@ -255,8 +267,20 @@ func mais_perto(nos: Array) -> Node3D:
 			melhor = n
 	return melhor
 
+func precisa_de_pedra() -> bool:
+	var a = vila.armazens
+	# A pilha solta é justamente o que ele ainda precisa trazer ao depósito.
+	var pedra: int = a.pedem("pedra")
+	var madeira: int = a.pedem("madeira") + vila.lareira.por_noite()
+	for local in a.locais.values():
+		pedra -= local.pedra.quantidade + local.pedra.a_caminho
+		madeira -= local.madeira.quantidade + local.madeira.a_caminho
+	return pedra > madeira
+
 func pedra_pro_armazem() -> Dictionary:
-	var vagas: int = vila.armazens.vagas("pedra")
+	var vagas := 0
+	for local in vila.armazens.locais.values():
+		vagas = maxi(vagas, local.pedra.vagas())
 	if vagas <= 0:
 		return {}
 	var nos: Array = vila.lenha.pilhas.keys().filter(func(n): return vila.lenha.pilhas[n].tipo == "pedra" and esquecido(n.get_instance_id()) and solta(n) and livre(n) > 0)
@@ -556,7 +580,7 @@ func pegar() -> void:
 		else:
 			vila.armazens.exibir(n)
 	segurar(vila.lenha.criar(vila.tutu.corpo.position, qtd, false, tarefa.tipo, kit, fruta))
-	vila.deus.tutu.comecou(tarefa.acao)
+	vila.deus.tutu.comecou(habito(tarefa.acao))
 	if not tarefa.obra.is_empty() and not rumo():
 		largar()
 

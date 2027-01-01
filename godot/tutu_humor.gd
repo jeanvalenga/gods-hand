@@ -5,7 +5,7 @@ extends RefCounted
 # corre pro mato até o outro dia e passa a gostar um pouco menos de ajudar. Solto, se espreguiça e sai correndo.
 # A alegria, o modo e a birra são do deus e vão no save (tutu_habitos.gd); aqui fica só o que ele faz com isso.
 const Habitos = preload("res://tutu_habitos.gd")
-const AJUDAS := ["madeira", "pedra", "comida", "obra", "construir"]
+const AJUDAS := ["madeira", "comida", "obra", "construir"]
 # O respiro entre um serviço e outro, e de quanto em quanto ele procura o próximo.
 static var ENTRE_SERVICOS := Vector2(6, 10)
 const PROCURA_A_CADA := 1.0

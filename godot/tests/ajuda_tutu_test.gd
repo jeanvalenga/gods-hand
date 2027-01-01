@@ -101,16 +101,17 @@ func familia() -> void:
 	for a in conta:
 		ajudas += conta[a] if a != "" and Habitos.ajuda(a) else 0
 	conferir(seguidas == 0, "Nunca duas ajudas seguidas, nem de tipos diferentes")
-	conferir(ajudas < 6000 * 0.30 and ajudas > 6000 * 0.18, "Cinco ajudas valem uma vaga só no sorteio (%d de 6000)" % ajudas)
+	conferir(ajudas < 6000 * 0.30 and ajudas > 6000 * 0.18, "Quatro ajudas valem uma vaga só no sorteio (%d de 6000)" % ajudas)
 	h = Habitos.new()
-	h.ensinar("pedra", true)
-	conferir(is_equal_approx(h.vontade("pedra"), 0.65) and is_equal_approx(h.vontade("obra"), 0.55) and is_equal_approx(h.vontade("brincar"), 0.5), "Carinho na pedra: as outras ajudas sobem um pouco, e só elas")
+	conferir(not h.acoes.has("pedra") and Habitos.peso_do_tipo("ajudar", {"madeira": h.vontade("madeira")}) == 0.5, "Coleta única, com o mesmo peso")
+	h.ensinar("madeira", true)
+	conferir(is_equal_approx(h.vontade("madeira"), 0.65) and is_equal_approx(h.vontade("obra"), 0.55) and is_equal_approx(h.vontade("brincar"), 0.5), "Carinho na pedra: as outras ajudas sobem um pouco, e só elas")
 	conferir(is_equal_approx(h.vontade("construir"), 0.5), "Construir ainda não existe: a lição não chega nele")
-	h.ensinar("pedra", true, [SABER])
+	h.ensinar("madeira", true, [SABER])
 	conferir(is_equal_approx(h.vontade("construir"), 0.55), "Depois do Livro, chega")
 	for i in 60:
-		h.ensinar("pedra", false, [SABER])
-	conferir(h.vontade("pedra") == 0.0 and is_equal_approx(h.vontade("obra"), Habitos.FAMILIA_ATE), "Tapa sem parar na pedra: ela zera, as outras param em %.2f" % h.vontade("obra"))
+		h.ensinar("madeira", false, [SABER])
+	conferir(h.vontade("madeira") == 0.0 and is_equal_approx(h.vontade("obra"), Habitos.FAMILIA_ATE), "Tapa sem parar na pedra: ela zera, as outras param em %.2f" % h.vontade("obra"))
 	h.ensinar("obra", false)
 	conferir(h.vontade("obra") == 0.0 and h.vontade("comida") > 0.0, "Só o tapa direto zera")
 	var g := Habitos.new()
@@ -124,16 +125,19 @@ func pedra() -> void:
 	Pronta.guardar(v, 0, 10)
 	var n := pilha(v, "pedra", 14)
 	var total := soma(v, "pedra")
+	conferir(not v.tutu.ajuda.precisa_de_pedra(), "Com dez pedras e sem madeira, prefere madeira")
 	conferir(v.tutu.alvo_de("pedra") == null, "Acabou de cair: ainda não sobrou")
 	passar(v, 23.0)
-	conferir(mandar(v, "pedra") and v.lenha.pilhas[n].reservado == 6, "Vinte segundos sem ninguém: vai, com seis reservadas")
+	Pronta.guardar(v, 50, 10)
+	conferir(v.tutu.alvo_de("madeira") == n, "Com madeira de sobra, coleta escolhe a pilha de pedra")
+	conferir(mandar(v, "madeira") and v.lenha.pilhas[n].reservado == 6, "Vinte segundos sem ninguém: vai, com seis reservadas")
 	conferir(andar(v, 60.0, func(): return v.tutu.ajuda.levando()), "Chega nela e pega")
 	var s = v.armazens.saldo(a, "pedra")
 	conferir(v.lenha.pilhas[n].quantidade == 8 and v.lenha.pilhas[v.tutu.carga].quantidade == 6 and s.a_caminho == 6 and soma(v, "pedra") == total, "Seis nas patas, oito no chão, seis vagas guardadas")
 	conferir(v.armazens.total("pedra", true) == v.armazens.total("pedra") - 6 and v.lenha.pilhas[v.tutu.carga].receber(3) == 3, "O que ele leva não é de mais ninguém, e nada junta nele")
-	conferir(v.tutu.ato_aberto() == "pedra" and v.tutu.estado.text.contains("Levando pedra"), "Já dá pra ensinar (%s)" % v.tutu.estado.text)
+	conferir(v.tutu.ato_aberto() == "madeira" and v.tutu.estado.text.contains("Levando pedra"), "Já dá pra ensinar (%s)" % v.tutu.estado.text)
 	conferir(andar(v, 90.0, func(): return not v.tutu.ajuda.ocupado()) and s.quantidade == 16 and soma(v, "pedra") == total and limpo(v), "Guardou seis, sem sobrar reserva")
-	conferir(v.deus.tutu.acoes.pedra.feitas == 1 and v.tutu.estado.text.contains("Trouxe pedra"), "E conta como ato")
+	conferir(v.deus.tutu.acoes.madeira.feitas == 1 and v.tutu.estado.text.contains("Trouxe pedra"), "E conta como ato")
 	await fim(v)
 
 # Semente 93 do equilíbrio: conferir as vagas antes do primeiro passo da ilha reaberta.
@@ -506,12 +510,12 @@ func tapa() -> void:
 	passar(v, 23.0)
 	conferir(mandar(v, "pedra"), "Saiu")
 	v.tutu.ensinar(false)
-	conferir(limpo(v) and h.acoes.pedra.rumo == 0, "Tapa no caminho: desiste, sem lição, porque não fez nada")
+	conferir(limpo(v) and h.acoes.madeira.rumo == 0, "Tapa no caminho: desiste, sem lição, porque não fez nada")
 	conferir(mandar(v, "pedra") and andar(v, 60.0, func(): return v.tutu.ajuda.levando()), "Pegou")
 	v.tutu.ensinar(true)
-	conferir(v.tutu.ajuda.levando() and h.vontade("pedra") > 0.6, "Carinho com ele carregado ensina e ele segue")
+	conferir(v.tutu.ajuda.levando() and h.vontade("madeira") > 0.6, "Carinho com ele carregado ensina e ele segue")
 	v.tutu.ensinar(false)
-	conferir(v.tutu.carga == null and limpo(v) and h.vontade("pedra") > 0.6, "Tapa depois: larga a carga, e a lição continua uma só")
+	conferir(v.tutu.carga == null and limpo(v) and h.vontade("madeira") > 0.6, "Tapa depois: larga a carga, e a lição continua uma só")
 	passar(v, 5.0)
 	conferir(soma(v, "pedra") == total and v.lenha.pilhas.size() > 0 and v.voos.is_empty(), "A pedra ficou no chão, inteira")
 	passar(v, 23.0)
@@ -803,7 +807,7 @@ func outro_chama() -> void:
 	var outra := pilha(v, "pedra", 6, 24.0)
 	h.passado = "madeira"
 	passar(v, 23.0)
-	h.acoes.pedra.vontade = 0.0001
+	h.acoes.madeira.vontade = 0.0001
 	var chamou := func() -> Array: return [perto, outra].filter(func(n): return a.chamaram.has(n.get_instance_id()))
 	h.passado = ""
 	a.ouvir_o_chamado()
@@ -815,7 +819,7 @@ func outro_chama() -> void:
 	a.ouvir_o_chamado()
 	conferir(a.chamaram == antes, "E ninguém chama duas vezes")
 	# Com casas e com a obra, igual.
-	h.acoes.pedra.vontade = 0.0
+	h.acoes.madeira.vontade = 0.0
 	h.acoes.construir.vontade = 0.0001
 	a.chamaram = {}
 	var o := obra(v)
@@ -855,7 +859,7 @@ func livro() -> void:
 	var e = v.essencia
 	var l = v.livrinho
 	l.abrir()
-	conferir(not l.linhas.construir.linha.visible and l.linhas.pedra.linha.visible and l.linhas.pedra.nome.text == "???", "O livrinho nem mostra que ele poderia construir")
+	conferir(not l.linhas.construir.linha.visible and l.linhas.madeira.linha.visible and l.linhas.madeira.nome.text == "???", "O livrinho nem mostra que ele poderia construir")
 	l.fechar()
 	v.deus.essencia = 14
 	v.livro.abrir()
@@ -912,8 +916,8 @@ func salvar() -> void:
 			conferir(limpo(v), "Ele esquece a viagem que nem começou, e a reserva some junto")
 		else:
 			conferir(v.tutu.ajuda.ocupado() and (v.tutu.carga != null) == (qtd > 0) and (qtd == 0 or v.lenha.pilhas[v.tutu.carga].quantidade == qtd and v.lenha.pilhas[v.tutu.carga].reservado == qtd), "Continua de onde parou")
-			conferir(v.tutu.ato_aberto() == a or qual == "construir", "E ainda dá pra ensinar")
-			conferir(andar(v, 120.0, func(): return not v.tutu.ajuda.ocupado()) and v.deus.tutu.acoes[a].feitas == 1 and limpo(v), "E termina")
+			conferir(v.tutu.ato_aberto() == Ajuda.habito(a) or qual == "construir", "E ainda dá pra ensinar")
+			conferir(andar(v, 120.0, func(): return not v.tutu.ajuda.ocupado()) and v.deus.tutu.acoes[Ajuda.habito(a)].feitas == 1 and limpo(v), "E termina")
 			if qual != "construir":
 				conferir([soma(v, "madeira"), soma(v, "pedra"), comida(v)] == antes, "Com a conta certa")
 		await fim(v)

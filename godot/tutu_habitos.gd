@@ -12,8 +12,8 @@ extends RefCounted
 # sai duas vezes seguidas, e a lição numa mexe um pouco nas outras. `pesa` (1): quanto conta na índole. `gosto`, `carinho` e `vivido`: no lugar de GOSTINHO, CARINHO e VIVIDO_MAU. `saber`: só existe (sorteio, lição da família, livrinho) depois de aprendida no Livro da Criação; numa lista, basta uma.
 # `coco_na_porta` e as de brinquedo têm hora própria (tutu_coco.gd e recanto.gd): não entram no sorteio geral (tutu.decidir).
 const ACOES := {
+	# A coleta tem uma chave só. Pedra continua sendo um tipo de carga.
 	"madeira": {tipo = "ajudar", lado = 1.0, comeca = 0.50, nome = "TUTU_ACAO_MADEIRA", fez = "TUTU_FEZ_MADEIRA"},
-	"pedra": {tipo = "ajudar", lado = 1.0, comeca = 0.50, nome = "TUTU_ACAO_PEDRA", fez = "TUTU_FEZ_PEDRA"},
 	"comida": {tipo = "ajudar", lado = 1.0, comeca = 0.50, nome = "TUTU_ACAO_COMIDA", fez = "TUTU_FEZ_COMIDA"},
 	"obra": {tipo = "ajudar", lado = 1.0, comeca = 0.50, nome = "TUTU_ACAO_OBRA", fez = "TUTU_FEZ_OBRA"},
 	"construir": {tipo = "ajudar", lado = 1.0, comeca = 0.50, saber = "tutu_construtor", nome = "TUTU_ACAO_CONSTRUIR", fez = "TUTU_FEZ_CONSTRUIR"},

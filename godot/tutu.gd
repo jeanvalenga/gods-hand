@@ -369,8 +369,11 @@ func ensinar(carinho: bool) -> void:
 	atualizar_painel()
 
 # Acabou um ato. Senta e olha pra mão, esperando o que o jogador acha.
+var trouxe_pedra := false
+
 func terminou(qual: String) -> void:
-	vila.deus.tutu.fez(qual)
+	trouxe_pedra = qual == "pedra"
+	vila.deus.tutu.fez(ajuda.habito(qual))
 	if vila.deus.tutu.ajudando:
 		humor.acabou_servico()
 		return
@@ -644,12 +647,15 @@ func decidir(so := []) -> void:
 
 func comecar_ato(qual: String, alvo: Node3D) -> void:
 	vila.deus.tutu.mandado = vila.deus.tutu.ajudando
-	if not vila.deus.tutu.ajudando and vila.deus.tutu.hesita(qual):
+	if not vila.deus.tutu.ajudando and vila.deus.tutu.hesita(ajuda.habito(qual)):
 		vida.ir_ate("desistir", alvo)
 		return
 	match qual:
 		"madeira":
-			arvore = alvo
+			if ajuda.planos.get("pedra", {}).get("fonte") == alvo:
+				ajuda.comecar("pedra")
+			else:
+				arvore = alvo
 		"jogar_gente", "comer_gente":
 			vitima = alvo
 			intencao = qual
@@ -676,10 +682,15 @@ func dormindo() -> bool:
 func alvo_de(a: String) -> Node3D:
 	match a:
 		"madeira":
-			if sem_buscar > 0 or not tem_lugar(vila.lenha.CARGA):
+			if vila.rotinas.noite or vila.deus.tutu.vontade(a) <= 0.0:
 				return null
+			var pedra: Node3D = ajuda.procurar("pedra")
+			if sem_buscar > 0:
+				return pedra
 			buscar()
-			return arvore
+			var tronco := arvore
+			arvore = null
+			return pedra if tronco == null or (pedra != null and ajuda.precisa_de_pedra()) else tronco
 		"jogar_gente":
 			return mais_perto_na_rua()
 		"comer_gente":
@@ -952,7 +963,7 @@ func atualizar_painel() -> void:
 	elif soneca.dormindo():
 		acao = tr("TUTU_SONECA")
 	elif recente > 0 and vila.deus.tutu.ultimo != "":
-		acao = tr(vila.deus.tutu.ACOES[vila.deus.tutu.ultimo].fez)
+		acao = tr("TUTU_FEZ_PEDRA" if trouxe_pedra and vila.deus.tutu.ultimo == "madeira" else vila.deus.tutu.ACOES[vila.deus.tutu.ultimo].fez)
 	acao = humor.no_cartao(acao)
 	estado.text = tr("TUTU_ESTADO") % (tr("TUTU_LIVRE") if acao.is_empty() else acao)
 	cartao.visible = not vila.construcao.catalogo.aberto()
