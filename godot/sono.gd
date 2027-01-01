@@ -82,6 +82,16 @@ func atualizar(dt: float) -> void:
 		vez = (vez + 1) % gente.size()
 		conferir(gente[vez])
 
+# A manhã começa a pagar no amanhecer, mesmo no caminho de volta ou já exausto.
+# A exaustão mantém seu próprio prazo. Só levanta depois dos dois.
+func pagar_turno(m, dt: float) -> void:
+	m.divida_turno = maxf(0.0, m.divida_turno - dt)
+	if m.divida_turno > 0.0:
+		return
+	conferir(m)
+	if not m.recolhido and m.estado == "voltar":
+		m.esperar()
+
 func conferir(m) -> void:
 	if not v.deus.sabe("sono"):
 		restaurar(m, null)
@@ -92,8 +102,6 @@ func conferir(m) -> void:
 	elif c >= EXAUSTO:
 		m.exausto = true
 	var na_cama: bool = m.estado in ["em_casa", "praca"]
-	if m.repouso_turno and m.dormindo and c <= maxf(m.piso_do_sono, LEVANTA_COM):
-		m.repouso_turno = false
 	if na_cama and (v.rotinas.noite or m.exausto or m.repouso_turno):
 		if not m.dormindo:
 			deitar(m)
@@ -144,8 +152,8 @@ func texto(m) -> String:
 # `cama`: o piso do sono de quem está dormindo.
 func dados_de(m) -> Dictionary:
 	var d := {cansaco = cansaco(m), exausto = m.exausto}
-	if m.repouso_turno:
-		d.turno = true
+	if m.divida_turno > 0.0:
+		d.turno = m.divida_turno
 	if m.dormindo:
 		d.cama = m.piso_do_sono
 	return d
@@ -156,7 +164,7 @@ func restaurar(m, d: Variant) -> void:
 	m.piso_do_sono = 0.0
 	m.sono_em = agora()
 	m.cansaco = d.cansaco if d is Dictionary else 0.0
-	m.repouso_turno = d is Dictionary and d.get("turno", false)
+	m.divida_turno = d.get("turno", 0.0) if d is Dictionary else 0.0
 	m.exausto = d.exausto if d is Dictionary else false
 	m.vigor = ritmo_com(m.cansaco)
 	if d is Dictionary and d.has("cama") and m.estado in ["em_casa", "praca"]:
@@ -164,7 +172,7 @@ func restaurar(m, d: Variant) -> void:
 		m.dormindo = true
 
 static func valido(d: Variant) -> bool:
-	return d is Dictionary and d.get("turno", false) is bool and segundos(d.get("cansaco")) and d.get("exausto") is bool and (not d.has("cama") or (segundos(d.cama) and d.cama <= d.cansaco))
+	return d is Dictionary and segundos(d.get("turno", 0.0)) and segundos(d.get("cansaco")) and d.get("exausto") is bool and (not d.has("cama") or (segundos(d.cama) and d.cama <= d.cansaco))
 
 static func segundos(x: Variant) -> bool:
 	return x is float and x >= 0.0 and x <= EXAUSTO

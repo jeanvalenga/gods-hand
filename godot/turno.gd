@@ -2,6 +2,7 @@ extends RefCounted
 
 # Uma ordem para a noite desta data. Sem mudar o ofício nem criar outra fila de materiais.
 const MAXIMO := 4
+const REPOUSO := 0.48
 const MEDO_POR_MINUTO := 3.0
 const MAL_POR_MINUTO := 10.0 # centésimos de ponto percentual por pessoa
 var v: Node3D
@@ -58,6 +59,7 @@ func registrar(m, segundos: float) -> void:
 	if segundos <= 0.0:
 		return
 	equipe[m.id] = true
+	m.divida_turno += segundos * REPOUSO
 	var minutos := segundos / 60.0
 	fracao += minutos * MAL_POR_MINUTO
 	if fracao >= 1.0:
@@ -79,7 +81,6 @@ func encerrar() -> void:
 		if equipe[m.id]:
 			m.postura.manhecer_turno = dia + 1
 		if equipe[m.id] and not m.dormindo:
-			m.repouso_turno = true
 			v.sono.conferir(m)
 	equipe.clear()
 	obra = {}

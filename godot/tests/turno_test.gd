@@ -32,6 +32,12 @@ func testar() -> void:
 	var lido := Arquivo.ler(CAMINHO)
 	var w = await ilha(0)
 	conferir(not lido.is_empty() and Pronta.restaurar(w, lido) and w.rotinas.turno.equipe == t.equipe and not w.rotinas.turno.obra.is_empty(), "Retoma equipe e obra")
+	var deve := false
+	for i in r.moradores.size():
+		var pessoa = r.moradores[i]
+		deve = deve or pessoa.divida_turno > 0
+		conferir(pessoa.divida_turno == w.rotinas.moradores[i].divida_turno, "Dívida individual restaurada")
+	conferir(deve, "O turno registra tempo de repouso")
 	b.mostrar(o)
 	b.lua.pressed.emit()
 	var parou: float = o.feito
@@ -39,16 +45,34 @@ func testar() -> void:
 	conferir(t.obra.is_empty() and t.lampiao == null and o.feito == parou, "Cancelar apaga a lanterna e para a obra")
 	passar(w, 180)
 	conferir(w.rotinas.turno.obra.is_empty() and w.rotinas.moradores.any(func(x): return x.dormindo), "Terminou antes do amanhecer")
+	# O descanso normal e o do turno correm em paralelo.
+	r.noite = false
+	m.esperar()
+	r.descansar_na_praca(m)
+	acordado(m, 900.0)
+	v.sono.deitar(m)
+	m.exausto = true
+	m.divida_turno = 30.0
+	v.ciclo.simulado += 30.0
+	v.sono.pagar_turno(m, 30.0)
+	conferir(not m.repouso_turno and m.exausto and m.dormindo, "Exaustão maior continua sem somar os dois prazos")
+	v.ciclo.simulado += 30.0
+	v.sono.conferir(m)
+	conferir(not m.recolhido and not m.dormindo, "Levanta ao cumprir o maior prazo")
 	await soltar([w,v])
-	await medir(900, 4, true)
 	if "medir" in OS.get_cmdline_user_args():
-		await medir(900, 4, false)
-		await medir(1160, 4, true)
-		await medir(900, 1, false)
-		await medir(900, 1, true)
+		for n in [4, 1]:
+			var base := await medir(900, n, false)
+			for inicio in [900, 1160]:
+				var com := await medir(inicio, n, true)
+				var perda: float = com.perda - base.perda
+				var percentual: float = 100.0 * perda / com.ganho
+				conferir(percentual >= 40 and percentual <= 60, "Equipe %d, início %d, ganho %.2f, perda %.2f (%.1f%%)" % [n, inicio, com.ganho, perda, percentual])
+	else:
+		await medir(900, 4, true)
 	quit(0 if sucesso else 1)
 
-func medir(inicio: int, n: int, ligar: bool) -> void:
+func medir(inicio: int, n: int, ligar: bool) -> Dictionary:
 	var v = await ilha()
 	var r = v.rotinas
 	for pessoa in r.moradores.slice(0, n):
@@ -64,25 +88,29 @@ func medir(inicio: int, n: int, ligar: bool) -> void:
 		r.turno.marcar(o)
 	passar(v, 1200 - inicio)
 	var ganho: float = o.feito
+	var divida := 0.0
+	for pessoa in equipe:
+		divida += pessoa.divida_turno
 	var sono := 0.0
 	var lento := 0.0
 	var maior := 0.0
 	var obra_dia := 0.0
-	for i in 900:
-		passar(v, 1)
+	for i in 9000:
+		passar(v, 0.1)
 		for m in equipe:
 			if m.estado == "construir":
-				obra_dia += r.folego_na_obra(m) * r.ritmo_da_equipe(m.obra)
+				obra_dia += 0.1 * r.folego_na_obra(m) * r.ritmo_da_equipe(m.obra)
 			# Câmera próxima para exercitar a animação mesmo em headless.
-			if i < 120:
+			if i < 1200:
 				m.postura.atualizar(v, m, 0.1, r.relogio, 4.0)
 				maior = maxf(maior, m.postura.bocejo)
 			if m.dormindo or m.repouso_turno:
-				sono += 1
+				sono += 0.1
 			else:
-				lento += 1.0 - m.vigor
-	print("Turno ", inicio, " equipe ", equipe.size(), " ganho ", ganho, " sono e retorno ", sono, " lentidão ", lento, " bocejo ", maior, " trabalho diurno ", obra_dia)
+				lento += 0.1 * (1.0 - m.vigor)
+	print("Turno ", inicio, " equipe ", equipe.size(), " ganho ", ganho, " dívida ", divida, " sono e retorno ", sono, " lentidão ", lento, " bocejo ", maior, " trabalho diurno ", obra_dia)
 	if ligar and n == 4 and inicio == 900:
 		conferir(maior > 0.0, "Construtor boceja de manhã perto da câmera")
 	conferir((ganho > 0) == ligar and r.turno.obra.is_empty() and not equipe.any(func(m): return m.repouso_turno), "Sem segunda noite e sem prender a equipe")
 	await soltar([v])
+	return {ganho=ganho, perda=sono + lento}

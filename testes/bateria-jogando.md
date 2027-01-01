@@ -819,7 +819,7 @@ Um dia comum não cansa ninguém. Pra ver o sono sem esperar: segurar um aldeão
 | SON-13 | Demolir de noite uma casa com visita dormindo → ela sai pela porta e procura outra cama | Auto OK 31/12 (camas_test) | |
 | SON-14 | Salvar de noite e abrir → cada um na mesma cama | Auto OK 31/12 (camas_test) | |
 | SON-15 | Caminho da visita bloqueado → tenta a casa própria com vaga e até três outras livres mais perto. Sem caminho, vai à praça | Não conferido | |
-| SON-16 | Marcar a lua num templo com material. Conferir lanterna à noite, equipe de até quatro, bocejo de manhã, um turno só. Cancelar durante a viagem e repetir após salvar no meio. Sem trabalho a barra não muda pelo clique. | Não conferido | turno_test |
+| SON-16 | Marcar a lua num templo com material. Conferir lanterna à noite, equipe de até quatro, bocejo de manhã, um turno só. Cancelar durante a viagem e repetir após salvar no meio. Comparar o repouso de quem trabalhou mais ou menos tempo, inclusive com exaustão. Sem trabalho a barra não muda pelo clique. | Não conferido | turno_test |
 
 ## Velhice e refugiados (Fase 4 · 4F, 24/12)
 

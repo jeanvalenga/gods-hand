@@ -69,7 +69,10 @@ class Morador:
 	var velhice_com := INF
 	var morte_com := INF
 	var partindo := false
-	var repouso_turno := false
+	var divida_turno := 0.0
+	var repouso_turno: bool:
+		get:
+			return divida_turno > 0.0 and not sono.v.rotinas.noite
 	var recolhido: bool:
 		get:
 			return exausto or partindo or repouso_turno
@@ -3446,6 +3449,8 @@ func atualizar(dt: float) -> void:
 	var na_vila := 0
 	for m in moradores:
 		i += 1
+		if m.divida_turno > 0.0 and not noite:
+			vila.sono.pagar_turno(m, dt)
 		if m.casa == null:
 			sem += 1
 		# Desempenho: longe da câmera, cada aldeão é atualizado a cada RITMO_LONGE passos com o tempo

@@ -687,4 +687,4 @@ Radeon 610M a 1280 × 720 no teste antigo. Com 40, 75, 150 e 300 moradores, o Je
 
 ### Turno da noite
 - [x] Primeiro teste com lua na obra, lanterna, sono, medo e alinhamento por tempo de serviço, cancelamento e save.
-- [ ] Jean avaliar o ganho das ordens ao anoitecer. Conferir no jogo a lanterna e o bocejo de perto. Medições em planejamento.md.
+- [x] Repouso proporcional calibrado em 48% do tempo individual. Conferência visual de lanterna e bocejo ainda pendente.

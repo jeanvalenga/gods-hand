@@ -1001,3 +1001,14 @@ Godot 4.8, turno_test -- medir, semente 7, templo com os materiais entregues, 90
 | 1 | Anoitecer | 220 | 12,66 |
 
 A ordem cedo compensa quase sempre neste cenário. Sobra noite para repor sono. Proposta para Jean testar depois, sem alteração nesta rodada, é reduzir a recuperação por segundo na noite em que trabalhou, proporcional ao período de serviço. Evitar alterar a equipe inteira ou penalizar o clique.
+
+### Segundo teste do turno
+
+A dívida começa no amanhecer. Com 50% individuais, quatro construtores somaram 133,47 s de dívida para 220 s de obra. Com 48%, turno_test -- medir, semente 7, amostragem de 0,1 s, capacidade perdida no dia seguinte contra o controle sem ordem (sono, retorno em repouso e perda de vigor, em segundos-pessoa).
+
+| Equipe | Ordem | Obra ganha (s) | Perda (s-pessoa) | Perda/ganho |
+|---|---|---:|---:|---:|
+| 1 | Anoitecer | 220 | 105,5 | 48,0% |
+| 1 | Últimos 40 s | 17,90 | 8,4 | 46,9% |
+| 4 | Anoitecer | 220 | 127,6 | 58,0% |
+| 4 | Últimos 40 s | 53,26 | 28 | 52,6% |
