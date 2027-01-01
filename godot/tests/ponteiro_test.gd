@@ -357,7 +357,7 @@ func testar() -> void:
 	await process_frame
 	var no_escuro := []
 	var pontos := 0
-	for vista in [1, 2, 3]:
+	for vista in [1, 2]:
 		v.vista(vista)
 		for i in 60:
 			v._physics_process(DT)
@@ -371,7 +371,7 @@ func testar() -> void:
 					pontos += 1
 					if quadro(area.position + area.size * Vector2(x, y)):
 						no_escuro.append([vista, str(caixa.name)])
-	conferir(pontos >= 100 and no_escuro.is_empty(), "Em cima dos botões e das caixas do alto sempre tem cursor (%d pontos) %s" % [pontos, no_escuro])
+	conferir(pontos >= 70 and no_escuro.is_empty(), "Em cima dos botões e das caixas do alto sempre tem cursor (%d pontos) %s" % [pontos, no_escuro])
 	v.vista(1)
 	v.distancia = 60.0
 	v.inclinacao = 1.1

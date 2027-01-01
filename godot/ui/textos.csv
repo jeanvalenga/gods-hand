@@ -1,5 +1,6 @@
 keys,pt_BR
-ATALHOS,1 Vila   2 Casa   3 Tutu   4 Árvore   V Trocar casa   B Construir   L Livro
+ATALHOS,1 Vila   2 Tutu   L Livro
+TESTE_ARRASTAR,Teste: arraste pra ver a vila mudar. Botão direito volta pro valor de verdade.
 CONTROLE_CANCELAR,Cancelar
 MENU_PRINCIPAL,Menu principal
 MENU_PRINCIPAL_TEXTO,A partida fica guardada no salvamento automático.
@@ -141,7 +142,7 @@ TUTU_ENTENDEU,"Entendeu: %s, não"
 TUTU_NUNCA_MAIS,Nunca mais vai %s
 TUTU_ESTADO,Tutu • %s
 TUTU_DICA_CARTAO,Clique pra cuidar do Tutu
-TUTU_FORA_DA_TELA,Daqui não dá pra ver o Tutu   •   3 leva até ele
+TUTU_FORA_DA_TELA,Daqui não dá pra ver o Tutu   •   2 leva até ele
 ILHA_TITULO,✦   I L H A   D E   Á V O R A   ✦
 JOGO_TITULO,God’s Hand
 CARREGANDO,Carregando a ilha…

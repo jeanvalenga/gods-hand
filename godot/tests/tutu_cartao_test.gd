@@ -38,7 +38,7 @@ func ilha():
 	v.rotinas.preparar_mapa()
 	v.celeiros.consumindo = false
 	v.ciclo.hora = 200.0
-	v.vista(3)
+	v.vista(2)
 	passar(v, 0.2)
 	await quadros()
 	return v
@@ -145,8 +145,8 @@ func camera() -> void:
 	t.abrir()
 	await quadros()
 	var onde: Rect2 = t.cartao.get_global_rect()
-	v.vista(1)
 	v.vista(2)
+	v.vista(1)
 	v.giro += 1.0
 	v.distancia = 60.0
 	v.atualizar_camera()
@@ -226,8 +226,12 @@ func teclas() -> void:
 	conferir(v.construcao.aviso.text != tr("TUTU_FORA_DA_TELA"), "O aviso some sozinho")
 	tecla(v, KEY_C)
 	tecla(v, KEY_3)
+	tecla(v, KEY_4)
 	passar(v, 0.2)
-	conferir(t.na_tela() and v.construcao.aviso.text != tr("TUTU_FORA_DA_TELA"), "A tecla 3 leva até ele e o aviso some na hora")
+	conferir(not t.na_tela(), "3 e 4 não fazem mais nada")
+	tecla(v, KEY_2)
+	passar(v, 0.2)
+	conferir(t.na_tela() and v.construcao.aviso.text != tr("TUTU_FORA_DA_TELA"), "A tecla 2 leva até ele e o aviso some na hora")
 	# No quadro, mas escondido atrás da Árvore dos Desejos ou do cartão.
 	var arvore: Vector3 = v.desejos.no.position
 	t.corpo.position = v.solo_em(arvore + Vector3(0, 0, -7).rotated(Vector3.UP, v.giro))

@@ -130,9 +130,9 @@ func nada_pronto() -> void:
 	conferir(v.familias.contar().mulheres == 8, "Metade mulheres")
 	var pedras: Array = v.rotinas.reservas.keys().filter(func(f): return f.scene_file_path.ends_with("/pedra.glb"))
 	conferir(pedras.size() == 17 and pedras.all(func(f): return plano(f.position).distance_to(p.centro) >= 25.0), "As 17 pedras soltas pela ilha (%d)" % pedras.size())
-	for i in range(1, 5):
+	for i in [1, 2]:
 		v.vista(i)
-	conferir(v.camera.position.is_finite(), "As quatro vistas funcionam sem nada construído")
+	conferir(v.camera.position.is_finite(), "As duas vistas funcionam sem nada construído")
 	conferir(v.celeiros.alerta() != "acabou" and v.celeiros.lugar_do_problema() == v.centro_da_praca(), "Sem mural, o aviso leva à praça")
 	# Um minuto inteiro com todo mundo solto, de fogo a passeio.
 	v.rotinas.pegar_fogo(v.rotinas.moradores[0])

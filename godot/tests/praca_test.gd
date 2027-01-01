@@ -428,9 +428,9 @@ func partida_nova() -> void:
 			solta = solta and not v.fixos.any(func(f: Rect2): return f.grow(0.5).has_point(q))
 	conferir(solta, "Tela inicial: a roda dos figurantes passa longe do Tutu, do mural e das casas")
 	conferir(c.demolicao.alvo_em(v.solo_em(no.position)).get("recusa", "") == "NAO_DEMOLIVEL", "O martelo recusa a árvore")
-	v.vista(4)
-	conferir(Vector2(v.alvo.x, v.alvo.z).distance_to(p.centro) < 0.1 and v.desejos.na_arvore(v.solo_em(no.position + Vector3(0, 0, 3).rotated(Vector3.UP, p.giro))) \
-		and not v.desejos.na_arvore(v.solo_em(Vector3(p.centro.x + 40, 0, p.centro.y))), "A tecla 4 mostra a árvore, e a dica sai ao apontar pra ela")
+	v.vista(1)
+	conferir(Vector2(v.alvo.x, v.alvo.z).distance_to(p.centro) < 2.5 and v.desejos.na_arvore(v.solo_em(no.position + Vector3(0, 0, 3).rotated(Vector3.UP, p.giro))) \
+		and not v.desejos.na_arvore(v.solo_em(Vector3(p.centro.x + 40, 0, p.centro.y))), "A tecla 1 mostra a praça com a árvore, e a dica sai ao apontar pra ela")
 	var praca: Vector2i = r.perto(p.centro)
 	conferir(c.casas_em_ordem().all(func(casa):
 		var porta: Vector3 = c.ponto_de_uso(casa, "entrada").global_position

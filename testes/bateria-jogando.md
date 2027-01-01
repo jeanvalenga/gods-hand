@@ -338,7 +338,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-48 | Três carinhos por mexer com fogo → passa a mirar e jogar numa árvore ou num adulto, uma vez por dia; a vila fica com medo dele, a tua barra não anda, ninguém morre | Auto OK 29/12 (tutu_milagres_test) e imagem | Ver a cena em movimento |
 | TUT-49 | Tapa enquanto ele mira com a chama → apaga, ele entende que não pode, e nada queima | Auto OK 29/12 (tutu_milagres_test) | |
 | TUT-50 | Deixar o cartão aberto e ficar olhando → o Tutu segue a vida. Abrir com ele à toa → uma olhadinha pra mão; com ele carregando, comendo ou dormindo → nem isso | Auto OK 29/12 (tutu_cartao_test) | Ver a olhadinha em movimento |
-| TUT-51 | C e T com o cartão fechado, vendo o Tutu → carinho e tapa, um por aperto. Com ele fora da tela ou atrás da árvore ou de uma casa → não ensina e avisa que a tecla 3 leva até ele | Auto OK 29/12 (tutu_cartao_test) | |
+| TUT-51 | C e T com o cartão fechado, vendo o Tutu → carinho e tapa, um por aperto. Com ele fora da tela ou atrás da árvore ou de uma casa → não ensina e avisa que a tecla 2 leva até ele | Auto OK 29/12 (tutu_cartao_test) | |
 | TUT-52 | Esperar ele acabar de fazer algo → Carinho e Tapa com contorno dourado, que vai apagando em 14 s; com o cartão fechado, um fio dourado em volta dele. Deu a lição → apaga na hora | Auto OK 29/12 (tutu_cartao_test) e imagem | Ver se chama atenção sem incomodar |
 | TUT-53 | Ele pegando, levando ou mirando alguém → nenhum contorno até o fato acontecer; o tapa já vale | Auto OK 29/12 (tutu_cartao_test) | Regra do Jean: nada avisa antes nem durante |
 | TUT-54 | T com uma árvore, pedra ou molde na mão → ele leva a lição, e a mão continua onde está, sem largar nada | Auto OK 29/12 (tutu_cartao_test) | Ver se dá pra entender sem a mão ir até ele |
@@ -369,7 +369,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| ARV-01 | Novo jogo → a árvore no lugar do templo, a tecla 4 vai até ela, e o martelo recusa | Auto OK 25/12 (desejos_test) | Ver se ficou bonita de dia e de noite |
+| ARV-01 | Novo jogo → a árvore no lugar do templo, e o martelo recusa | Auto OK 25/12 (desejos_test) | Ver se ficou bonita de dia e de noite |
 | ARV-02 | Uns 5 min sem construir templo → ninguém reza | Auto OK 25/12 (desejos_test) | |
 | ARV-03 | Menu, aba Fé → templo por 20 madeiras e 18 pedras; pronto, a vila reza nele e ele brilha de noite | Auto OK 25/12 (desejos_test) | Ver a obra subindo |
 | ARV-04 | Tentar um segundo templo → molde vermelho dizendo que já tem um | Auto OK 25/12 (desejos_test) | |
@@ -390,7 +390,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | ARV-20 | Três casas em fila pra muita gente sem casa → uma festa só; se ainda faltar casa no fim, a casinha volta | Auto OK 25/12 (desejos_test) | |
 | ARV-21 | Campos e agricultores bastando e pouca comida → a árvore não pede; se a comida zerar, pede e não desbota, mesmo com campo novo crescendo ou em obra | Auto OK 25/12 (desejos_test) | Ver na vila grande se o pedido ainda incomoda |
 | ARV-22 | Salvar com a obra andando e abrir → o pedido continua fora da árvore, sem festa | Auto OK 25/12 (desejos_test) | |
-| ARV-23 | Jogo novo → a árvore no meio-termo: umas folhas amarelas e ruivas, sem flores, medalhão metade sol, metade lua, à vista na tecla 4 | Auto OK 26/12 (desejos_test), visual na nuvem | |
+| ARV-23 | Jogo novo → a árvore no meio-termo: umas folhas amarelas e ruivas, sem flores, medalhão metade sol, metade lua, à vista | Auto OK 26/12 (desejos_test), visual na nuvem | |
 | ARV-24 | Ir pro bem numa partida → em +25% as primeiras flores grandes, em +50% pontas douradas, em +75% veios de luz e braseiros acesos de dia, em +100% copa florida, sol com raios e vaga-lumes. Voltar desfaz | Auto OK 25/12 (desejos_test), visual na nuvem | FPS no PC do Jean |
 | ARV-25 | Árvore do bem: atender um desejo → a copa doura e chove pétala; ignorar → as flores caem e a luz apaga | Auto OK 25/12 (desejos_test), visual na nuvem | |
 | ARV-26 | Do bem pro mal → passa pelo meio-termo, e as flores do mal já nascem em cobre | Auto OK 25/12 (desejos_test), visual na nuvem | |
@@ -549,6 +549,7 @@ Cada um foi reproduzido antes de corrigir.
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
+| MEN-16 | Barra de atalhos no alto à direita → só 1 Vila, 2 Tutu e L Livro; 1 e 2 levam a câmera, 3, 4 e V não fazem nada, B continua abrindo o Construir | Não conferido | 31/12. Auto OK (tutu_cartao_test) |
 | MEN-01 | (84) Esc → Menu principal → Ir ao menu → tela inicial com ilha girando; Continuar volta à partida; Novo jogo pede confirmação | OK 21/12 | |
 | MEN-02 | (85) Tela inicial com save (sem save só via Zerar, apaga a partida) → janela enxuta, créditos no rodapé, Carregar e Opções voltam com Esc | OK 21/12 | |
 | MEN-03 | (86) Abertura → câmera dá volta na ilha com gente na praça; Continuar volta pra onde parou; painel legível | OK 21/12 | |
@@ -980,6 +981,7 @@ Valores em `godot/deus.gd` (`ATOS` e `viver`). Meta de quem joga firme de um lad
 | ALI-07 | Jogar uma ilha inteira cuidando bem (casas confortáveis, dois santuários, sem assustar) e outra assustando → uns +33% e −38% depois de 60 min de jogo; céu e medalhão acompanham aos poucos | Não conferido | Simulado 29/12 dentro do jogo: +34% e −38% |
 | ALI-13 | Vila feliz (acima de 65 no mural) e sem medo → a barra sobe sozinha, devagar; vila com medo → desce sozinha; vila só bem cuidada, em casa inicial → quase parada | Não conferido | Regra: Auto OK 29/12 (alinhamento_test). Sentir se dá pra entender por que ela anda |
 | ALI-16 | Mouse parado na barra de alinhamento → "A vila vive feliz", "A vila vive com medo" ou "A vila não puxa pra nenhum lado", conforme o que puxa mais; clicar ali continua valendo no mundo | Auto OK 29/12 (alinhamento_test, texto) | Ver a dica aparecer |
+| ALI-17 | Abrir pelo `Testar-bem-e-mal.cmd` e arrastar a barra de Cruel até Bondoso → Árvore, casas, templo, construções, céu e a borda da área mudam na hora; botão direito volta; fechar e abrir pelo atalho normal → tudo no valor de verdade e a barra não se arrasta | Não conferido | 31/12. Auto OK (alinhamento_test, arrastar) |
 | ALI-14 | Com três santuários ou totens prontos, salvar e abrir. Demolir um dos dois que contam → o terceiro assume sem mudar a barra. Reconstruir não dá outra ajuda | Auto OK (alinhamento_test) | Não conferido no PC |
 | ALI-15 | Fechar e abrir com a barra andando → continua do mesmo lugar | Auto OK 29/12 (alinhamento_test) | |
 | ALI-08 | Jogar vários adultos no mar seguidos → o primeiro tira uns 0,8%, cada um tira menos, e depois de uns 3% não muda mais. Nenhum texto fala disso | Auto OK 25/12 (alinhamento_test) | |

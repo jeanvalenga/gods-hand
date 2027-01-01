@@ -24,6 +24,7 @@ func testar() -> void:
 	partidas()
 	await predios()
 	await tutu_sozinho()
+	await arrastar()
 	print("TUDO OK" if sucesso else "FALHOU")
 	quit(0 if sucesso else 1)
 
@@ -383,3 +384,51 @@ func partidas() -> void:
 	var c = Deus.new()
 	var casual := jogar(c, CASUAL, "neutro")
 	conferir(casual > 0.0 and casual < 20.0, "Jogando sem escolher lado: %.1f%% na primeira ilha" % casual)
+
+# Só na versão de teste: a barra arrastada muda o que se vê, na hora, e mais nada.
+func arrastar() -> void:
+	var v = load("res://avora.tscn").instantiate()
+	root.add_child(v)
+	v.set_physics_process(false)
+	v.set_process(false)
+	for i in 3:
+		await physics_frame
+	var Arrastar = load("res://ui/arrastar_alinhamento.gd")
+	conferir(not Arrastar.ligado() and v.find_child("ArrastarAlinhamento", true, false) == null, "Sem a opção de teste, a barra não se arrasta")
+	v.deus.alinhamento = 700
+	v.desejos.refazer = true
+	v.desejos.escurecer(10.0)
+	var de_verdade: Dictionary = v.deus.dados()
+	var felicidade: float = v.animo.felicidade_do_deus()
+	var barra = Arrastar.new(v)
+	await process_frame
+	await process_frame
+	var mexer := func(botao: int, aperta: bool, onde: float) -> void:
+		var e := InputEventMouseButton.new()
+		e.button_index = botao
+		e.pressed = aperta
+		e.position = Vector2(barra.size.x * onde, 5)
+		barra._gui_input(e)
+	var certos := true
+	mexer.call(MOUSE_BUTTON_LEFT, true, 0.5)
+	for onde in [0.0, 0.25, 0.9, 1.0, 1.4]:
+		var e := InputEventMouseMotion.new()
+		e.position = Vector2(barra.size.x * onde, 30)
+		barra._gui_input(e)
+		v.desejos.escurecer(0.0)
+		v.rotinas.atualizar_painel()
+		var quer := clampf(onde * 2.0 - 1.0, -1.0, 1.0)
+		certos = certos and absf(v.desejos.lado - quer) < 0.02 and absf(load("res://construcoes_modelo.gd").lado - quer) < 0.02 and absf(v.rotinas.barra_alinhamento.value - quer * 100.0) < 2.0
+	conferir(barra.size.x > 100.0 and certos, "Arrastando, a barra, a Árvore e as construções vão junto na hora")
+	conferir(v.deus.texto_alinhamento() == "+100%" and v.deus.alinhamento == 700, "O número mostra o arrastado, e o de verdade não sai do lugar")
+	conferir(v.deus.dados() == de_verdade and v.animo.felicidade_do_deus() == felicidade, "Não vai pro save nem mexe em Essência, felicidade ou no que o Tutu sabe")
+	mexer.call(MOUSE_BUTTON_LEFT, false, 1.0)
+	var solto := InputEventMouseMotion.new()
+	solto.position = Vector2.ZERO
+	barra._gui_input(solto)
+	conferir(v.deus.fracao() == 1.0, "Solta, fica onde parou")
+	conferir(v.deus.agir("santuario") == 200 and v.deus.alinhamento == 900, "As contas do jogo seguem por baixo")
+	mexer.call(MOUSE_BUTTON_RIGHT, true, 0.2)
+	conferir(is_equal_approx(v.deus.porcento(), 9.0), "Botão direito volta pro de verdade")
+	load("res://construcoes_modelo.gd").virar(0.0)
+	v.free()

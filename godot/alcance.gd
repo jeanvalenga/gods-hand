@@ -319,7 +319,7 @@ func desenhar() -> void:
 	perto = move_toward(perto, 1.0 if ali else 0.0, dt / 0.35)
 	perda = move_toward(perda, 1.0 if some else 0.0, dt / 0.2)
 	var a: float = v.deus.fracao()
-	cor = cor.lerp(NEUTRO.lerp(BEM if a > 0.0 else MAL, sqrt(absf(a))), 1.0 - exp(-dt * 0.8))
+	cor = cor.lerp(NEUTRO.lerp(BEM if a > 0.0 else MAL, sqrt(absf(a))), 1.0 - exp(-dt * 0.8) if v.deus.arrastado == null else 1.0)
 	sempre = move_toward(sempre, 1.0, dt)
 	var meio := passo() * 0.5
 	por("area_mapa", Vector4(inicio() - meio, inicio() - meio, passo() * LADO, curva()))

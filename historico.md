@@ -2,6 +2,11 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Atalhos na tela e barra do bem e do mal em teste (31 dez)
+
+- **Atalhos** (Jean: "tem umas opção aqui que n serve pra merda nenhuma"): ficam 1 Vila, 2 Tutu (era o 3) e L Livro. A câmera da casa e a da árvore saíram do código, V nunca fez nada, e B continua abrindo o Construir. O recado de C e T com o Tutu fora da tela agora fala da tecla 2. Demolir e Melhorias têm botão na barra de baixo, e Priorizar sai do clique na obra: nenhum dependia dessa lista.
+- **Barra arrastável, só em teste:** `Testar-bem-e-mal.cmd` ou `-- --arrastar-bem-e-mal`. O valor arrastado mora em `deus.arrastado` e só `porcento()`, `fracao()` e o texto olham pra ele; `alinhamento`, as contas e o save ficam com o de verdade. Árvore, construções, praça, céu e borda da área viram na hora.
+
 ## Pegar com a mão inteira (31 dez)
 
 O Jean clicava com a mão em cima de uma pilha e ela puxava o mapa: só valia o ponto do mouse, que é a ponta do dedo do meio. Ele decidiu: vale tudo entre o começo da palma e a ponta dos dedos, em qualquer ângulo, e com dois ganha o mais central.

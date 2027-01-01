@@ -96,8 +96,6 @@ func testar_praca() -> void:
 	v.construcao.selecionar("Demolir")
 	conferir(v.construcao.demolicao.alvo_em(v.solo_em(v.desejos.no.position)).get("recusa", "") == "NAO_DEMOLIVEL", "O martelo recusa a árvore")
 	v.construcao.cancelar()
-	v.vista(4)
-	conferir(plano(v.alvo).distance_to(plano(v.desejos.no.position)) < 0.1, "A tecla 4 mostra a árvore")
 	r.atualizar_rede()
 	var na_praca := false
 	for i in 400:
@@ -602,7 +600,13 @@ func testar_dica() -> void:
 		d.lista[nome].pendurado = true
 	for i in 40:
 		v._process(PASSO)
-	v.vista(4)
+	# De frente pra árvore, na altura dos desejos.
+	v.vista(1)
+	v.alvo = d.no.position + Vector3.UP * 4.4
+	v.giro = atan2(3.5, 21.0) + d.no.rotation.y
+	v.distancia = 22.6
+	v.inclinacao = 0.34
+	v.atualizar_camera()
 	v._process(PASSO)
 	conferir(not d.no.get_node("IconeComida").visible, "De perto e de frente, sem medalha")
 	for nome in Desejos.TODOS:

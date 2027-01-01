@@ -114,7 +114,7 @@ Quando passam, os nove arquivos `*_test.js` terminam com "TUDO OK" e `harness.js
 
 1. No PC de desenvolvimento, use a cópia existente em `C:\Projetos\gods-hand`. Com a outra IA parada e as mudanças dela já enviadas, rode `git pull --ff-only origin main` na branch `main` antes de abrir.
 2. No gerenciador do Godot 4, escolha **Importar** e selecione `godot/project.godot`. Aguarde a importação dos modelos. A versão testada foi a 4.8.
-3. Aperte **F5** e escolha **Começar** ou **Continuar**. Use **1** para a vila, **2** para a casa, **3** para o Tutu e **4** para o templo. Arraste com o botão direito ou com o botão central (rodinha pressionada) para girar e inclinar a câmera, inclusive com um molde na mão. Rolar a roda dá zoom quando não há molde de prédio.
+3. Aperte **F5** e escolha **Começar** ou **Continuar**. Use **1** para a vila e **2** para o Tutu. Arraste com o botão direito ou com o botão central (rodinha pressionada) para girar e inclinar a câmera, inclusive com um molde na mão. Rolar a roda dá zoom quando não há molde de prédio.
 
 Arraste o chão com o esquerdo para mover a câmera. Os dedos agarram o terreno e o pulso inclina ao puxar ou empurrar. WASD e setas também movem, e Q/E giram. A mão segue o mouse sobre a ilha. Clique com o esquerdo para pegar uma árvore, pedra ou aldeão. No segundo clique, solte devagar para deixar cair ou em movimento rápido para arremessar. Para plantar uma árvore na grama, mantenha o segundo clique parado por 0,3 s. Na praça e nas vias, inclusive em obra, fica deitada e o Tutu pode recolhê-la. O Godot funciona offline e salva em user://avora.save, separado da partida do navegador.
 
@@ -123,6 +123,10 @@ Arraste o chão com o esquerdo para mover a câmera. Os dedos agarram o terreno 
 Com a mão vazia, **Esc** pausa e abre o menu: Continuar, Salvar (três espaços), Carregar (os três e o salvamento automático), Opções (som, vídeo, idioma e câmera, que valem na hora e ficam salvas) e Sair. Com algo na mão, o Esc só cancela. Trocar de janela mantém a partida rodando e preserva a pegada.
 
 Uma nova partida começa com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Solte árvores ou pedras sobre o depósito para ganhar 4 madeiras ou 3 pedras. Os objetivos são os marcos do Livro da Criação (**L**): passe o mouse num marco pra ver como se faz. Use Silenciar para desligar os sons.
+
+### Testar o visual do bem e do mal
+
+Abra `Testar-bem-e-mal.cmd` na raiz com dois cliques (ou `godot --path godot -- --arrastar-bem-e-mal`) e arraste a barra Cruel/Bondoso. Muda só o que se vê, nunca a partida nem o save; o botão direito volta pro valor de verdade. No jogo normal a barra não se arrasta.
 
 ### Teste de desempenho
 
@@ -167,11 +171,11 @@ Pra testar o Livro da Criação: rodando pelo Godot, a página da esquerda tem o
 
 ### Tutu e milagres no Godot
 
-Clique em **Chamar Tutu** ou clique no gato e escolha **Seguir**. A tecla **3** só muda o enquadramento. Ele segue a mão por 18 s. Se estiver carregando uma árvore, ele a solta. Deixe o Tutu passear para que procure árvores e leve cada uma ao depósito por 4 madeiras.
+Clique em **Chamar Tutu** ou clique no gato e escolha **Seguir**. A tecla **2** só muda o enquadramento. Ele segue a mão por 18 s. Se estiver carregando uma árvore, ele a solta. Deixe o Tutu passear para que procure árvores e leve cada uma ao depósito por 4 madeiras.
 
 O cartão dele fica aberto até você fechar, e o Tutu continua o que estava fazendo. Escolha **Carinho** para aumentar a chance de ajudar ou **Tapa** para reduzi-la. O primeiro gesto nos 14 s após uma entrega ou arremesso tem efeito cinco vezes maior. Se o Tutu arremessar um aldeão, o carinho reforça o arremesso e o tapa o desencoraja. A porcentagem ao lado do nome do Tutu mostra a chance de ajudar. A barra **Cruel / Bondoso** mostra o alinhamento do jogador.
 
-A vila começa com 20 de fé. Pressione **4** para ver o templo. O brilho dourado indica uma oração. Com 40 de fé, escolha um milagre na barra. Esc cancela a seleção.
+A vila começa com 20 de fé. O brilho dourado indica uma oração. Com 40 de fé, escolha um milagre na barra. Esc cancela a seleção.
 
 - **Chuva** custa 40 de fé ao soltar o clique no terreno. Mire o círculo sobre árvores em chamas ou em terreno livre para fazer brotar novas árvores.
 - **Fogo** aparece sobre a palma aberta e custa 40 de fé ao lançar. Segure para mirar e solte em movimento para arremessar. Solte parado para atingir o chão logo abaixo.

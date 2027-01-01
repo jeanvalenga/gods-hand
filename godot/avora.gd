@@ -211,6 +211,9 @@ func _ready() -> void:
 	botoes_da_obra = preload("res://ui/botoes_da_obra.gd").new(self)
 	livro = preload("res://ui/livro.gd").new(self)
 	livrinho = preload("res://ui/livrinho_tutu.gd").new(self)
+	var arrastar := preload("res://ui/arrastar_alinhamento.gd")
+	if arrastar.ligado():
+		arrastar.new(self)
 	auras = preload("res://auras.gd").new()
 	add_child(auras)
 	# 3C.1 (Jean e GPTÉCO, 22 dez): barra principal embaixo no centro, sempre visível, só com
@@ -306,6 +309,7 @@ func controle(sentido: int) -> void:
 # De onde se olha a ilha enquanto a semente não foi plantada.
 const GIRO_DO_COMECO := 1.03
 
+# 1 a vila, 2 o Tutu. A da casa e a da árvore saíram (Jean, 30 dez).
 func vista(numero: int) -> void:
 	cancelar()
 	destino_da_camera = null
@@ -317,17 +321,8 @@ func vista(numero: int) -> void:
 			alvo = centro_da_praca() + Vector3(0.0, 0.9, -2.0).rotated(Vector3.UP, frente)
 			delta = Vector3(0, 30, 41).rotated(Vector3.UP, frente) * Escala.CAMERA
 		2:
-			var casas: Array[Node3D] = construcao.casas_em_ordem()
-			var casa: Vector3 = casas[0].position if not casas.is_empty() else patio_da_vila()
-			alvo = casa + Vector3.UP * 1.75 * Escala.CASA
-			delta = Vector3(7, 3.8, 4) * Escala.CASA
-		3:
 			alvo = $Tutu.position + Vector3(1, 3, 0) * Escala.TUTU
 			delta = Vector3(5, 2, 9) * Escala.TUTU
-		4:
-			# De frente pra árvore, na altura dos desejos.
-			alvo = (desejos.no.position if desejos.colocada else centro_da_praca()) + Vector3.UP * 4.4
-			delta = Vector3(3.5, 7.5, 21).rotated(Vector3.UP, desejos.no.rotation.y)
 	altura_vista = alvo.y - altura_da_vila
 	distancia = delta.length()
 	giro = atan2(delta.x, delta.z)
@@ -457,7 +452,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			construcao.alternar_ferramenta(construcao.MARTELO if event.keycode == KEY_M else construcao.CINZEL)
 		elif event.keycode in [KEY_Q, KEY_E, KEY_R] and construcao.tipo not in ["", "Estrada"] + construcao.FERRAMENTAS:
 			construcao.apertar_giro(event.keycode, 1 if event.keycode == KEY_Q else -1)
-		elif event.keycode >= KEY_1 and event.keycode <= KEY_4:
+		elif event.keycode in [KEY_1, KEY_2]:
 			vista(event.keycode - KEY_0)
 		elif event.keycode == KEY_SPACE:
 			alternar_pausa()
@@ -1392,7 +1387,7 @@ func camera_pelo_teclado(real: float) -> void:
 	atualizar_camera()
 
 func pintar_ceu() -> void:
-	var cor := Color("65c9ff") if deus.alinhamento >= 0 else Color("b84c36")
+	var cor := Color("65c9ff") if deus.fracao() >= 0.0 else Color("b84c36")
 	# 3A: o céu do ciclo, com o tom do alinhamento mais fraco de noite.
 	cor = ceu.cor_do_ceu.lerp(cor, lerpf(0.35, 1.0, 1.0 - ceu.escuro))
 	camera.environment.background_color = ceu.cor_do_ceu.lerp(cor,absf(deus.fracao()))

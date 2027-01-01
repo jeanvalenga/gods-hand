@@ -557,7 +557,7 @@ func escurecer(dt: float) -> void:
 	var alvo := clampf(v.deus.fracao(), -1.0, 1.0)
 	if lado == alvo:
 		return
-	lado = move_toward(lado, alvo, 2.0 * dt / DE_PONTA_A_PONTA) if is_finite(lado) else alvo
+	lado = move_toward(lado, alvo, 2.0 * dt / DE_PONTA_A_PONTA) if is_finite(lado) and v.deus.arrastado == null else alvo
 	mal = maxf(-lado, 0.0)
 	bem = maxf(lado, 0.0)
 	Eclipse.escurecer(no, mal)

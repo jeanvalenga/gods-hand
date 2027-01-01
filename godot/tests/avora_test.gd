@@ -48,7 +48,7 @@ func testar() -> void:
 	await physics_frame
 	var casa = vila.get_node("Casa1")
 	var ok = articulada
-	for i in range(1, 5):
+	for i in [1, 2]:
 		vila.vista(i)
 		ok = ok and vila.camera.transform.is_finite()
 	var raio := PhysicsRayQueryParameters3D.create(casa.position + Vector3.UP * 6, casa.position)
@@ -1280,7 +1280,7 @@ func testar_tutu(vila) -> bool:
 	anima = anima and a.pernas[0].rotation.x * a.pernas[1].rotation.x < 0
 	anima = anima and a.bracos[0].rotation.x * a.pernas[0].rotation.x < 0
 	a.atualizar(0.2, 0, false)
-	vila.vista(3)
+	vila.vista(2)
 	clicar(vila, vila.camera.unproject_position(t.corpo.position + Vector3.UP*2))
 	# O cartão fixo (29 dez) em detalhe: tutu_cartao_test.gd.
 	var ok: bool = t.menu.visible and vila.segurado == null and vila.ancora == null

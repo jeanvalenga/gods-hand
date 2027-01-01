@@ -138,12 +138,18 @@ func atualizar(dt: float) -> void:
 		if travas[trava].resta <= 0.0:
 			travas.erase(trava)
 
-# De -100 a 100 (barra) e de -1 a 1 (céu).
+# Só na versão de teste (ui/arrastar_alinhamento.gd): o valor em que o Jean deixou a barra, pra ver a vila mudar. Vale só
+# pro que se vê; `alinhamento`, as contas e o save seguem com o de verdade.
+var arrastado: Variant = null
+func a_vista() -> int:
+	return alinhamento if arrastado == null else arrastado
+
+# De -100 a 100 (barra) e de -1 a 1 (céu). Só pra mostrar: conta de regra usa `alinhamento`.
 func porcento() -> float:
-	return alinhamento * 100.0 / TETO
+	return a_vista() * 100.0 / TETO
 
 func fracao() -> float:
-	return float(alinhamento) / TETO
+	return float(a_vista()) / TETO
 
 # "+2,4%", "-13%", "0%": casa decimal só abaixo de 10%, pra dar pra ver cada ato no começo.
 static func em_porcento(valor: int) -> String:
@@ -155,10 +161,10 @@ static func em_porcento(valor: int) -> String:
 	return ("%+.1f%%" % p).replace(".", ",")
 
 func texto_alinhamento() -> String:
-	return em_porcento(alinhamento)
+	return em_porcento(a_vista())
 
 func dados() -> Dictionary:
-	var d := {ajuda=ajuda, fe=fe, essencia=essencia, conhecimentos=conhecimentos.duplicate(), marcos=marcos.duplicate(true), alinhamento=roundi(porcento()),
+	var d := {ajuda=ajuda, fe=fe, essencia=essencia, conhecimentos=conhecimentos.duplicate(), marcos=marcos.duplicate(true), alinhamento=roundi(alinhamento * 100.0 / TETO),
 		alinhamento_fino=alinhamento, repetidos=repetidos.duplicate(),
 		milagres=milagres.duplicate(), tutu=tutu.dados()}
 	if not travas.is_empty():
