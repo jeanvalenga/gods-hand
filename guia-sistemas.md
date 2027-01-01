@@ -702,7 +702,7 @@ Modelo aprovado: **não mudar o modelo**.
 
 ### Coletor avançado
 
-- **`tutu_coletor.gd` (`tutu.coletor`), 15 no Livro (`tutu_coletor`), nos dois modos.** Madeira, pedra e comida pro armazém ou celeiro voam de até 60 m; mais longe, ele anda até dar. Material de obra segue a pé.
+- **`tutu_coletor.gd` (`tutu.coletor`), 15 no Livro (`tutu_coletor`), nos dois modos.** Madeira, pedra e comida pro armazém ou celeiro voam de até 28 m; mais longe, ele anda até dar. Material de obra segue a pé.
 - **A vaga é passada dele pra carga antes de lançar** (`entradas` com o id do nó), e a pilha no ar continua toda reservada: não some do total, não encontra gente nem prédio, e ninguém pega dela. A posição é uma curva, sem física. `atualizar_voos` e a mão pulam o que está em `no_ar`.
 - **Destino demolido no caminho:** cai lá mesmo e volta a ser de todos. Sem vaga, sobra no pátio.
 - Save: `jogada` na própria pilha ou árvore, sem índice. Sem destino ao abrir, a carga vai pro fim da curva, nunca cai no meio (podia ser o mar).

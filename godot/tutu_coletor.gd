@@ -7,7 +7,7 @@ extends RefCounted
 # No ar a carga está em `vila.voos`, como tudo que voa, mas quem anda com ela é `voar`. A reserva dela e a vaga no destino passam
 # pro número da própria carga, porque ele já pode estar buscando outra.
 const SABER := "tutu_coletor"
-const ALCANCE := 60.0
+const ALCANCE := 28.0
 # Arma o arremesso virado pro destino; não virando a tempo, joga assim mesmo.
 const ARMA := 0.55
 const ARMA_NO_MAXIMO := 1.6

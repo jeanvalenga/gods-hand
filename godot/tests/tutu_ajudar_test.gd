@@ -654,7 +654,7 @@ func joga() -> void:
 	var de: float = t.corpo.position.distance_to(a.position)
 	conferir(de > 60.0 and andar(v, 60.0, func(): return voando(v)), "Anda e joga")
 	var foi: float = t.corpo.position.distance_to(a.position)
-	conferir(foi <= 60.0 and foi > 50.0, "Saiu de %.0f m e jogou a %.0f m" % [de, foi])
+	conferir(foi <= 28.0 and foi > 27.0, "Saiu de %.0f m e jogou a %.0f m" % [de, foi])
 	passar(v, 5.0)
 	conferir(v.armazens.total("pedra") == 26 and limpo(v), "Chegou")
 	var o := obra(v)
