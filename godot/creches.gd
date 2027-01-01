@@ -1,17 +1,21 @@
 extends RefCounted
 
-# Creche (Jean e GPTÉCO, 28 dez): construção do Livro da Criação, quantas o jogador quiser, sem funcionário. Dez crianças que
+# Creche (Jean e GPTÉCO, 28 dez): construção do Livro da Criação, quantas o jogador quiser. Dez crianças que
 # moram perto passam o dia no pátio e voltam pra casa à noite. O que ela dá: a mãe descansa 20% menos até o próximo filho.
 # Vaga (`m.creche`, e o lugar do pátio em `m.posto`): a creche mais perto com lugar, a até PERTO metros da casa e com caminho,
 # as mais novas primeiro. Quem já tem fica até crescer ou se mudar pra longe; perder a casa não tira a vaga.
 # Desconto: um por parto, na hora em que o recém-nascido ou um irmão tem vaga, sobre o descanso que ainda falta. Quem marca é
 # `m.descontou`, que só zera no parto seguinte: demolir e refazer a creche não vale de novo.
+# Cuidador (Jean, 31 dez): `m.cuida`, um idoso sem ofício; senão um adulto livre, se sobrar outro livre; senão ela funciona igual,
+# sem ninguém. Só enfeita: passa o dia no lugar do adulto da planta (CUIDADOR) e vai dormir com as crianças. Fica com ela até ganhar
+# um ofício ou morrer; o adulto livre dá o lugar ao primeiro idoso que aparecer.
 # A creche nunca segura ninguém: tudo o que chama a criança (mão, susto, sono, obra em cima) vem antes.
 
 const Modelo = preload("res://creche_modelo.gd")
 const Gestos = preload("res://gestos.gd")
 const TIPO := "Creche"
 const VAGAS := 10
+const CUIDADOR := 10
 const PERTO := 30.0
 static var DESCANSO := 0.8
 # Rotas por conferência de vaga (5 s) e por rodada (0,25 s): numa vila grande, tudo de uma vez dava engasgo.
@@ -45,13 +49,18 @@ func remover(n: Node3D) -> void:
 		return
 	v.relevo.fechar_patio(n)
 	for m in v.rotinas.moradores:
-		if m.creche == n:
+		if onde(m) == n:
 			sair(m)
 	caminhos.clear()
+
+# A creche dele: a da vaga da criança, ou a que o adulto cuida.
+func onde(m) -> Node3D:
+	return m.creche if m.creche != null else m.cuida
 
 # Perdeu a vaga (cresceu, mudou, demoliram): quem estava lá ou a caminho procura outra coisa.
 func sair(m) -> void:
 	m.creche = null
+	m.cuida = null
 	# Também quem ainda sai pela porta de casa pra ir até ela.
 	if m.estado in NA_CRECHE or (m.estado == "sair" and m.depois_de_sair.get("estado") == "ir_creche"):
 		m.esperar()
@@ -89,6 +98,58 @@ func conferir() -> void:
 	if not livres.is_empty():
 		matricular(fila, livres)
 	descontar()
+	procurar_cuidador()
+
+# --- Quem cuida --------------------------------------------------------------------------------------
+
+func cuidador(n: Node3D):
+	for m in v.rotinas.moradores:
+		if m.cuida == n:
+			return m
+	return null
+
+func pode_cuidar(m) -> bool:
+	return not m.crianca and m.oficio == v.rotinas.Oficios.LIVRE and not m.partindo
+
+# Creche sem criança não precisa de ninguém. Uma pessoa cuida de uma só, e o último adulto livre da vila nunca é chamado.
+func procurar_cuidador() -> void:
+	var dela := {}
+	var com_crianca := {}
+	var idosos := []
+	var livres := []
+	for m in v.rotinas.moradores:
+		if m.creche != null:
+			com_crianca[m.creche] = true
+		if m.cuida != null:
+			if pode_cuidar(m):
+				dela[m.cuida] = m
+			else:
+				sair(m)
+		elif pode_cuidar(m) and v.oficios.disponivel(m) and m.creche_em <= v.rotinas.relogio:
+			(idosos if m.idoso else livres).append(m)
+	for n in locais:
+		var atual = dela.get(n)
+		if not com_crianca.has(n):
+			if atual != null:
+				sair(atual)
+			continue
+		if atual != null and (atual.idoso or idosos.is_empty()):
+			continue
+		var fila: Array = idosos if not idosos.is_empty() else livres if livres.size() > 1 else []
+		if fila.is_empty():
+			continue
+		var melhor = fila[0]
+		for m in fila:
+			if distancia_de_casa(m, n) < distancia_de_casa(melhor, n):
+				melhor = m
+		fila.erase(melhor)
+		if atual != null:
+			sair(atual)
+			livres.append(atual)
+		melhor.cuida = n
+
+func distancia_de_casa(m, n: Node3D) -> float:
+	return (m.casa if m.casa != null else m.corpo).global_position.distance_to(n.position)
 
 func matricular(fila: Array, livres: Dictionary) -> void:
 	fila.sort_custom(func(a, b): return a.nasceu > b.nasceu)
@@ -184,18 +245,22 @@ func levar(gente: Array) -> void:
 	var saidas := SAIDAS
 	for i in range(gente.size() - 1, -1, -1):
 		var m = gente[i]
-		if m.creche == null or m.recolhido or v.familias.idade(m) < PRIMEIROS or r.relogio < m.creche_em or not v.oficios.disponivel(m):
+		if onde(m) == null or m.recolhido or v.familias.idade(m) < PRIMEIROS or r.relogio < m.creche_em or not v.oficios.disponivel(m):
 			continue
 		if saidas <= 0:
 			return
 		saidas -= 1
-		var alvo := acesso(m.creche)
+		var alvo := acesso(onde(m))
 		var origem: Vector3 = r.frente_da_casa(m) if m.estado == "em_casa" else m.corpo.position
 		var rota: PackedVector2Array = r.calcular_rota(origem, alvo, "ir_creche", 0.0)
 		if rota.is_empty():
 			# Fechada por uma obra, por exemplo: brinca por aí e tenta mais tarde. A vaga continua dela.
 			m.creche_em = r.relogio + SEM_CAMINHO
+			if m.cuida != null:
+				m.cuida = null
 			continue
+		if m.cuida != null:
+			m.posto = CUIDADOR
 		m.sem_tarefa = false
 		m.passeio.clear()
 		gente.remove_at(i)
@@ -206,11 +271,11 @@ func levar(gente: Array) -> void:
 
 # Fim da rota (rotinas.andar): em frente ao portão, entra; no lugar, brinca.
 func chegar(m) -> void:
-	if m.creche == null or v.rotinas.noite or m.recolhido:
+	if onde(m) == null or v.rotinas.noite or m.recolhido:
 		pra_casa(m)
 		return
 	if m.estado == "ir_creche":
-		m.caminho = PackedVector2Array(Modelo.entrada(m.posto).map(func(q): return no_mundo(m.creche, q)))
+		m.caminho = PackedVector2Array(Modelo.entrada(m.posto).map(func(q): return no_mundo(onde(m), q)))
 		m.ultimo_ponto = v.rotinas.plano(m.corpo.position)
 		m.estado = "patio_creche"
 		m.pontos_restantes = m.caminho.size()
@@ -222,13 +287,13 @@ func comecar(m) -> void:
 	m.estado = "creche"
 	m.tempo = 0.3 + m.posto * ENTRE_SAIDAS
 	var olha: Vector2 = Modelo.LUGARES[m.posto].olha
-	var frente: Vector3 = m.creche.global_transform.basis * Vector3(olha.x, 0, olha.y)
+	var frente: Vector3 = onde(m).global_transform.basis * Vector3(olha.x, 0, olha.y)
 	m.direcao_final = atan2(frente.x, frente.z)
 	Gestos.brincar(m, 0.0)
 
 # A cada passo de quem está no pátio.
 func brincar(m, dt: float) -> void:
-	if v.rotinas.noite or m.creche == null:
+	if v.rotinas.noite or onde(m) == null:
 		m.tempo -= dt
 		if m.tempo <= 0.0:
 			pra_casa(m)
@@ -259,7 +324,7 @@ func sair_do_patio(p: Vector3) -> PackedVector2Array:
 		return PackedVector2Array()
 	var q := Vector2(n.to_local(p).x, n.to_local(p).z)
 	# Do lugar mais perto, o caminho de volta dele.
-	var vaga: int = range(VAGAS).reduce(func(a, b): return b if q.distance_squared_to(Modelo.LUGARES[b].onde) < q.distance_squared_to(Modelo.LUGARES[a].onde) else a)
+	var vaga: int = range(Modelo.LUGARES.size()).reduce(func(a, b): return b if q.distance_squared_to(Modelo.LUGARES[b].onde) < q.distance_squared_to(Modelo.LUGARES[a].onde) else a)
 	var volta := Modelo.entrada(vaga)
 	volta.pop_back()
 	volta.reverse()
@@ -283,19 +348,30 @@ func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
 	if not espera.pronta(n, cursor, dt):
 		return ""
 	var fora := esperando(n)
-	return v.tr("CRECHE_DICA") % [matriculados(n).size(), VAGAS] + (v.tr("CRECHE_DICA_FILA") % fora if fora > 0 else "")
+	var quem = cuidador(n)
+	return v.tr("CRECHE_DICA") % [matriculados(n).size(), VAGAS] + (v.tr("CRECHE_DICA_FILA") % fora if fora > 0 else "") \
+		+ ("" if quem == null else v.tr("CRECHE_DICA_CUIDA" + ("_IDOSO" if quem.idoso else "") + ("_F" if quem.mulher else "")))
 
 # --- Save: a vaga, o lugar e se estava brincando; na mãe, se o desconto deste parto já foi ---------------
 
 func dados_de(m) -> Dictionary:
-	if m.creche == null:
+	if onde(m) == null:
 		return {}
+	if m.cuida != null:
+		return {lugar = CUIDADOR, brinca = m.estado == "creche"}
 	return {lugar = m.posto, brinca = m.estado == "creche"}
 
 static func valido(d: Variant) -> bool:
-	return d is Dictionary and d.get("lugar") is int and d.lugar >= 0 and d.lugar < VAGAS and d.get("brinca") is bool
+	return d is Dictionary and d.get("lugar") is int and d.lugar >= 0 and d.lugar <= CUIDADOR and d.get("brinca") is bool
 
 func restaurar(m, n: Node3D, d: Dictionary) -> void:
+	if d.lugar == CUIDADOR:
+		if n in locais and pode_cuidar(m) and cuidador(n) == null:
+			m.cuida = n
+			m.posto = CUIDADOR
+			if d.brinca:
+				comecar(m)
+		return
 	if n not in locais or not m.crianca or v.rotinas.moradores.any(func(o): return o != m and o.creche == n and o.posto == d.lugar):
 		return
 	m.creche = n

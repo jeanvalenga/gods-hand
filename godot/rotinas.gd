@@ -27,6 +27,8 @@ class Morador:
 	# se o último parto já teve o desconto (creches.gd).
 	var creche: Node3D
 	var creche_em := 0.0
+	# O adulto que cuida das crianças nesta creche.
+	var cuida: Node3D
 	var descontou := false
 	# 4B (familias.gd): data de nascimento no tempo da simulação; criança não trabalha. `filho`: cresceu na casa onde
 	# mora e se muda quando houver outra. `tamanho` é o do corpo em relação ao adulto.
@@ -2593,10 +2595,10 @@ func tem_oracao() -> bool:
 func lugar_de_oracao(p: Vector3) -> bool:
 	return tem_oracao() and vila.templo.position == p
 
-# Quem tem trabalho não larga ele pra rezar (Jean, 29 dez): gastava de 12 a 25% do dia nisso. Rezam os livres, os idosos
+# Quem tem trabalho (ou cuida da creche) não larga ele pra rezar (Jean, 29 dez): gastava de 12 a 25% do dia nisso. Rezam os livres, os idosos
 # sem ofício e os reprodutores.
 func reza(m: Morador) -> bool:
-	return not m.crianca and m.oficio in [Oficios.LIVRE, Oficios.REPRODUTOR]
+	return not m.crianca and m.cuida == null and m.oficio in [Oficios.LIVRE, Oficios.REPRODUTOR]
 
 func rezar_perto(m: Morador) -> bool:
 	if not reza(m) or not tem_oracao():

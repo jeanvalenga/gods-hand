@@ -185,7 +185,7 @@ static func capturar(v) -> Dictionary:
 		# A vaga na creche da criança; na mãe, se o desconto do último parto já foi.
 		var creche: Dictionary = v.creches.dados_de(m)
 		if not creche.is_empty():
-			creche.obra = v.construcao.historico.find_custom(func(o): return o.modelo == m.creche)
+			creche.obra = v.construcao.historico.find_custom(func(o): return o.modelo == v.creches.onde(m))
 			cidade.pessoas.back().creche = creche
 		if m.descontou:
 			cidade.pessoas.back().descontou = true

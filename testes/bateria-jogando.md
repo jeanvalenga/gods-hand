@@ -913,6 +913,8 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | CRE-09 | Ao lado das casas e da Casa de Ofícios, de dia e de noite → parece do mesmo jogo; só as duas janelas do abrigo acendem | Imagens da nuvem OK 31/12 | Conferir na tela |
 | CRE-10 | Bloquear o caminho após a matrícula → sem desconto, mesmo com irmão matriculado. Reabrir → descontar uma vez | Auto OK (creche_test) | |
 | CRE-11 | Creche da Lagarta em chão plano e em ladeira, com as dez crianças → todas em cima do piso, entram e saem pelo portão sem travar | Auto OK 31/12 (creche_test, ladeira); imagens da nuvem OK | Conferir na tela |
+| CRE-12 | Creche com criança e um idoso sem ofício na vila → ele passa o dia na frente dos berços, e a dica diz que alguém cuida delas; sem idoso, vai um adulto livre, só se sobrar outro; sem ninguém, a creche funciona igual | Auto OK 31/12 (creche_test, cuidador) | Ver ele no pátio de perto |
+| CRE-13 | Dar um ofício a quem cuida, anoitecer ou demolir → ele larga a creche; duas creches nunca dividem a mesma pessoa | Auto OK 31/12 (creche_test) |  |
 
 ## Felicidade, medo e as duas casas (28/12)
 

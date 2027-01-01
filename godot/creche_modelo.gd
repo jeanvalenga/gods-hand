@@ -3,7 +3,7 @@ extends RefCounted
 # Creche da Lagarta, do GPTÉCO (construcoes_modelo.gd): o abrigo com os berços no fundo, a lagarta na esquerda e um pátio cercado
 # pra dez crianças, com o portão no +Z. Aqui fica o que o jogo precisa saber do desenho: os lugares, por onde se entra e o que é
 # sólido, nas medidas da planta dele (Creche.json), no plano (x, z) do prédio, em metros. Quem vai e o que ela muda é a mecânica
-# (creches.gd). A planta traz também o lugar de um adulto: (0.603, -0.728), olhando (-0.067336, 0.99773), por (0, -0.728); sem uso.
+# (creches.gd).
 const Construcoes = preload("res://construcoes_modelo.gd")
 const LOTE := 5.6
 const BOCA := LOTE * 0.5
@@ -24,6 +24,8 @@ const LUGARES := [
 	{onde = Vector2(1.93, 0.187), olha = Vector2(-0.950738, 0.309994), por = Vector2(1.019, 1.675), gesto = "Pular"},
 	{onde = Vector2(1.99, 1.102), olha = Vector2(-0.956392, -0.292087), por = Vector2(1.242, 1.97), gesto = "Dancar"},
 	{onde = Vector2(1.995, 2.017), olha = Vector2(-0.735733, -0.677271), por = Vector2(1.22, 2.01), gesto = "Man_Clapping"},
+	# O do adulto que cuida delas, na frente dos berços.
+	{onde = Vector2(0.603, -0.728), olha = Vector2(-0.067336, 0.99773), por = Vector2(0, -0.728), gesto = "Conversar"},
 ]
 # [chão do sólido, altura]: o abrigo com os berços, a lagarta e as cercas (direita, esquerda e as duas da frente).
 const SOLIDOS := [

@@ -88,7 +88,7 @@ func criancas(v) -> Array:
 	return v.rotinas.moradores.filter(func(m): return m.crianca)
 
 func no_patio(v) -> int:
-	return v.rotinas.moradores.filter(func(m): return m.estado == "creche").size()
+	return v.rotinas.moradores.filter(func(m): return m.crianca and m.estado == "creche").size()
 
 func testar_livro() -> void:
 	var v = await ilha()
@@ -123,7 +123,7 @@ func testar_vagas() -> void:
 	conferir(range(10).map(func(i): return todas[i].posto).reduce(func(s, x): return s + [x] if x not in s else s, []).size() == 10, "Um lugar pra cada")
 	conferir(v.creches.esperando(n) == 4, "Quatro esperando por perto")
 	v.creches.dica(n, Vector2.ZERO, 9.0)
-	conferir(v.creches.dica(n, Vector2.ZERO, 9.0) == tr("CRECHE_DICA") % [10, 10] + tr("CRECHE_DICA_FILA") % 4, "A dica conta matriculadas e quem espera")
+	conferir(v.creches.dica(n, Vector2.ZERO, 9.0).begins_with(tr("CRECHE_DICA") % [10, 10] + tr("CRECHE_DICA_FILA") % 4), "A dica conta matriculadas e quem espera")
 	var bebe = crianca(v, casa, 0.0)
 	v.creches.conferir()
 	conferir(bebe.creche == null and todas[9].creche == n, "Bebê novo não tira a vaga de ninguém")
@@ -196,7 +196,7 @@ func testar_planta() -> void:
 						perto = minf(perto, q.distance_to(Modelo.LUGARES[outra].onde))
 	conferir(not bate, "Os dez caminhos passam livres")
 	conferir(perto >= 0.32, "O mais apertado passa a %.2f m de uma criança" % perto)
-	conferir(Modelo.LUGARES.map(func(l): return l.gesto).reduce(func(s, x): return s + [x] if x not in s else s, []).size() == 4, "Quatro gestos")
+	conferir(Modelo.LUGARES.slice(0, 10).map(func(l): return l.gesto).reduce(func(s, x): return s + [x] if x not in s else s, []).size() == 4, "Quatro gestos")
 
 func v_lugares() -> Array:
 	return range(Modelo.LUGARES.size())
@@ -231,7 +231,7 @@ func testar_ladeira() -> void:
 	conferir(alto > 0.4, "A creche fica %.2f m acima do chão mais baixo" % alto)
 	var casa: Node3D = erguer(v, "Casa", n.position, 9.0).modelo
 	v.rotinas.nascer(casa)
-	for i in Modelo.LUGARES.size():
+	for i in 10:
 		crianca(v, casa, 100.0 + 20.0 * i)
 	conferir(andar(v, 200.0, func(): return no_patio(v) == 10), "As dez chegam aos lugares")
 	conferir(criancas(v).all(func(m): return absf(n.to_local(m.corpo.position).y - Modelo.PISO) < 0.005), "Em cima do piso, nem enterradas nem no ar")
@@ -420,7 +420,7 @@ func testar_save() -> void:
 	conferir(andar(w, 150.0, func(): return no_patio(w) == 10), "As dez continuam (%d)" % no_patio(w))
 	await fim(w)
 	var i: int = v.rotinas.moradores.find_custom(func(m): return m.creche == n)
-	for ruim in [{lugar = 10}, {lugar = "a"}, {brinca = 1}, {obra = 999}, {obra = 0.5}]:
+	for ruim in [{lugar = 11}, {lugar = "a"}, {brinca = 1}, {obra = 999}, {obra = 0.5}]:
 		d = Arquivo.capturar(v)
 		Arquivo.cidade_do_jogador(d).pessoas[i].creche.merge(ruim, true)
 		conferir(gravar_e_ler(d).is_empty(), "Recusa creche %s" % [ruim])
@@ -451,9 +451,80 @@ func testar_save() -> void:
 	conferir(criancas(v).all(func(m): return m.depois_de_sair.get("estado") != "ir_creche"), "Demoliram: ninguém segue pra lá")
 	await fim(v)
 
+# Quem cuida (Jean, 31 dez): idoso sem ofício; senão um livre, se sobrar outro; senão ninguém, e a creche funciona igual.
+func testar_cuidador() -> void:
+	var v = await ilha()
+	var casa := casa_do_teste(v)
+	var c = v.creches
+	while v.rotinas.moradores.size() < 6:
+		v.rotinas.nascer(casa)
+	var ms: Array = v.rotinas.moradores.duplicate()
+	for m in ms:
+		v.oficios.dar(m, "lenhador")
+	var a: Node3D = erguer(v, TIPO, casa.position).modelo
+	c.procurar_cuidador()
+	conferir(ms.all(func(m): return m.cuida == null), "Sem criança, ninguém cuida")
+	for i in 4:
+		crianca(v, casa, 200.0 + i)
+	c.conferir()
+	conferir(c.matriculados(a).size() == 4 and c.cuidador(a) == null, "Todos com ofício: ninguém cuida, e as crianças têm vaga")
+	conferir(andar(v, 90.0, func(): return no_patio(v) == 4), "E brincam igual")
+	v.oficios.dar(ms[0], "")
+	c.procurar_cuidador()
+	conferir(c.cuidador(a) == null, "O último livre não é chamado")
+	v.oficios.dar(ms[1], "")
+	c.procurar_cuidador()
+	var quem = c.cuidador(a)
+	conferir(quem in [ms[0], ms[1]], "Com dois livres, um cuida")
+	conferir(not v.rotinas.reza(quem), "E não sai pra rezar")
+	conferir(andar(v, 120.0, func(): return quem.estado == "creche"), "Ele vai pra creche")
+	var lugar: Vector2 = c.no_mundo(a, Modelo.LUGARES[c.CUIDADOR].onde)
+	conferir(v.rotinas.plano(quem.corpo.position).distance_to(lugar) < 0.05 and no_patio(v) == 4, "No lugar do adulto da planta, junto das crianças")
+	conferir(c.matriculados(a).size() == 4 and c.dica(a, Vector2.ZERO, 9.0) + c.dica(a, Vector2.ZERO, 9.0) != "", "Ele não ocupa vaga de criança")
+	# Duas creches: cada uma com a sua pessoa, e o último livre fica livre.
+	var b: Node3D = erguer(v, TIPO, casa.position).modelo
+	for i in 10:
+		crianca(v, casa, 300.0 + i)
+	c.conferir()
+	conferir(c.matriculados(b).size() > 0 and c.cuidador(b) == null and c.cuidador(a) == quem, "A segunda não leva o mesmo nem o último livre")
+	v.oficios.dar(ms[2], "")
+	c.procurar_cuidador()
+	conferir(c.cuidador(b) != null and c.cuidador(b) != quem and c.cuidador(a) == quem, "Apareceu outro livre: a segunda também tem alguém")
+	# O automático não tira; o jogador pode.
+	conferir(v.oficios.candidato("construtor", "", v.oficios.automatico.sem_creche).quem.cuida == null, "O automático deixa quem cuida")
+	conferir(v.oficios.candidato("construtor").quem.cuida == null, "O painel tira primeiro quem não cuida")
+	# Um idoso sem ofício toma o lugar do adulto.
+	v.velhice.envelhecer(ms[3])
+	c.procurar_cuidador()
+	conferir(ms[3].cuida != null and quem.cuida == null or c.cuidador(b) == ms[3], "Chegou um idoso: ele fica no lugar do adulto")
+	var velho = ms[3]
+	conferir(andar(v, 200.0, func(): return velho.estado == "creche"), "E vai pra lá")
+	# Save no meio do dia.
+	var d: Dictionary = Arquivo.ler(CAMINHO) if Arquivo.gravar(CAMINHO, Arquivo.capturar(v)) else {}
+	var w = await ilha()
+	conferir(Pronta.restaurar(w, d), "Salva e abre")
+	var i_velho: int = v.rotinas.moradores.find(velho)
+	var dele = w.rotinas.moradores[i_velho]
+	conferir(dele.cuida != null and dele.estado == "creche" and dele.posto == c.CUIDADOR and w.rotinas.moradores.filter(func(m): return m.cuida != null).size() == v.rotinas.moradores.filter(func(m): return m.cuida != null).size(), "Quem cuida continua cuidando")
+	await fim(w)
+	# Ganhou ofício, anoiteceu, demoliram.
+	v.oficios.dar(velho, "agricultor")
+	conferir(velho.cuida == null and velho.estado != "creche", "Ganhou um ofício: larga a creche")
+	v.oficios.dar(velho, "")
+	c.procurar_cuidador()
+	andar(v, 120.0, func(): return velho.estado == "creche")
+	v.ciclo.hora = v.ciclo.FIM_ENTARDECER + 1.0
+	conferir(andar(v, 90.0, func(): return v.rotinas.moradores.all(func(m): return m.estado in ["em_casa", "praca"])), "De noite, todos vão dormir, ele também")
+	v.ciclo.hora = 130.0
+	for n in [a, b]:
+		var o: Dictionary = v.construcao.historico.filter(func(x): return x.modelo == n)[0]
+		v.construcao.demolicao.demolir({predio = n, obra = o})
+	conferir(v.rotinas.moradores.all(func(m): return m.cuida == null and m.creche == null), "Demoliram as duas: ninguém preso")
+	await fim(v)
+
 func testar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["livro", "planta", "ladeira", "vagas", "dia", "chamadas", "desconto", "save"]:
+	for caso in ["livro", "planta", "ladeira", "vagas", "dia", "chamadas", "desconto", "cuidador", "save"]:
 		if pedidos.is_empty() or caso in pedidos:
 			print("--- ", caso)
 			await call("testar_" + caso)

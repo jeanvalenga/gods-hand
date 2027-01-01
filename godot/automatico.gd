@@ -190,7 +190,7 @@ func adultos() -> int:
 # reparte na proporção do que ainda falta a cada um.
 func medir() -> void:
 	var n: Dictionary = v.oficios.contar()
-	var gente: int = n[Oficios.LIVRE]
+	var gente: int = n[Oficios.LIVRE] - v.rotinas.moradores.filter(func(m): return m.cuida != null and not m.idoso).size()
 	var alvos := {}
 	visto = {}
 	for oficio in regras:
@@ -229,7 +229,7 @@ func distribuir() -> void:
 		var para_onde := Oficios.AGRICULTOR if com_fome else o_que_mais_falta(n)
 		var quem = null
 		if para_onde != "":
-			quem = v.oficios.candidato(para_onde).quem
+			quem = v.oficios.candidato(para_onde, Oficios.LIVRE, sem_creche).quem
 			if quem == null:
 				quem = de_onde_sobra(para_onde, n)
 			if quem == null and com_fome:
@@ -276,6 +276,10 @@ func de_qualquer_um(n: Dictionary):
 				quem = m
 	return quem
 
+# Quem cuida da creche fica com ela.
+func sem_creche(m) -> bool:
+	return m.cuida == null
+
 func da_mao(m) -> bool:
 	return m.da_mao_ate > v.familias.agora()
 
@@ -295,7 +299,7 @@ func aumentar(ate: int) -> int:
 		return 0
 	var entraram := 0
 	while entraram < ate and v.oficios.contar()[Oficios.REPRODUTOR] < adultos() / v.familias.ADULTOS_POR_REPRODUTOR:
-		var m = v.oficios.candidato(Oficios.REPRODUTOR).quem
+		var m = v.oficios.candidato(Oficios.REPRODUTOR, Oficios.LIVRE, sem_creche).quem
 		if m == null:
 			break
 		passar(m, Oficios.REPRODUTOR)
