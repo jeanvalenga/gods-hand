@@ -272,7 +272,7 @@ func folga_embaixo(vila: Node3D, alvo: Vector3, sem_chao := false) -> float:
 		var p := Vector2(q.x, q.z)
 		var topo := -INF
 		# Puxando o mapa no chão, a mão agarra a terra (afunda os dedos): o chão não conta, só o que tem em cima.
-		var chao = null if sem_chao else vila.solo_em(q)
+		var chao = null if sem_chao else vila.relevo.pisar_em(q)
 		if chao != null:
 			topo = chao.y
 		for lote: Rect2 in solidos:

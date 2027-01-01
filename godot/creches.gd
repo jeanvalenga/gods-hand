@@ -38,10 +38,12 @@ func _init(vila: Node3D) -> void:
 
 func registrar(n: Node3D, lote: Rect2) -> void:
 	locais[n] = {lote = lote}
+	v.relevo.abrir_patio(n, Modelo.BOCA, Modelo.VAO, Modelo.PISO)
 
 func remover(n: Node3D) -> void:
 	if not locais.erase(n):
 		return
+	v.relevo.fechar_patio(n)
 	for m in v.rotinas.moradores:
 		if m.creche == n:
 			sair(m)

@@ -105,7 +105,7 @@ func testar_livro() -> void:
 	for i in 20:
 		v.ceu.atualizar(0.5)
 	var malha: Mesh = a.modelo.get_node("Predio").mesh
-	conferir(v.ceu.janelas.has(malha) and v.ceu.janelas[malha].no.multimesh.visible_instance_count == 2 and preload("res://construcoes_modelo.gd").vidros[malha].get_aabb().size.z < 0.01, "De noite, as janelas do pátio das duas acendem")
+	conferir(v.ceu.janelas.has(malha) and v.ceu.janelas[malha].no.multimesh.visible_instance_count == 2 and preload("res://construcoes_modelo.gd").vidros[malha].get_aabb().end.z < -2.4, "De noite, as janelas do pátio das duas acendem")
 	conferir(v.rotinas.moradores.all(func(m): return m.crianca or v.oficios.lugar_de(a.modelo.position).get("creche") == null) and not v.oficios.NOMES.has("creche"), "Sem ofício novo")
 	await fim(v)
 
@@ -201,6 +201,59 @@ func testar_planta() -> void:
 func v_lugares() -> Array:
 	return range(Modelo.LUGARES.size())
 
+# Na ladeira de verdade a creche fica na base de pedra: as dez andam no piso dela, e não no chão da ilha lá embaixo (Jean, 30 dez).
+func testar_ladeira() -> void:
+	var v = await ilha()
+	var c = v.construcao
+	v.deus.conhecimentos.append("creche")
+	c.selecionar(TIPO)
+	var melhor := [0.0]
+	for raio in range(12, 34, 2):
+		for i in 36:
+			var p = v.solo_em(v.centro_da_praca() + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 36.0) * raio)
+			if p == null:
+				continue
+			c.angulo = PI * 0.5 * (i % 4)
+			c.giro_manual = true
+			c.atualizar(p)
+			var e: Vector2 = v.relevo.extremos(Vector2(p.x, p.z), c.angulo, Modelo.BOCA)
+			if c.local_livre and e.y - e.x > melhor[0]:
+				melhor = [e.y - e.x, p, c.angulo]
+	c.angulo = melhor[2]
+	c.atualizar(melhor[1])
+	c.confirmar()
+	c.cancelar()
+	var o: Dictionary = c.obras.back()
+	o.entregue = o.custo.duplicate()
+	c.trabalhar(o, o.total)
+	var n: Node3D = o.modelo
+	var alto: float = n.position.y - v.relevo.extremos(Vector2(n.position.x, n.position.z), n.rotation.y, Modelo.BOCA).x
+	conferir(alto > 0.4, "A creche fica %.2f m acima do chão mais baixo" % alto)
+	var casa: Node3D = erguer(v, "Casa", n.position, 9.0).modelo
+	v.rotinas.nascer(casa)
+	for i in Modelo.LUGARES.size():
+		crianca(v, casa, 100.0 + 20.0 * i)
+	conferir(andar(v, 200.0, func(): return no_patio(v) == 10), "As dez chegam aos lugares")
+	conferir(criancas(v).all(func(m): return absf(n.to_local(m.corpo.position).y - Modelo.PISO) < 0.005), "Em cima do piso, nem enterradas nem no ar")
+	# A mão solta uma delas lá dentro, do alto.
+	var solta = criancas(v).filter(func(m): return m.posto == 4)[0]
+	solta.esperar()
+	solta.corpo.position.y += 1.5
+	v.voos[solta.corpo] = Vector3.ZERO
+	var fundo := [INF]
+	andar(v, 8.0, func():
+		var l: Vector3 = n.to_local(solta.corpo.position)
+		if maxf(absf(l.x), absf(l.z)) < Modelo.BOCA - 0.3:
+			fundo[0] = minf(fundo[0], l.y)
+		return false)
+	conferir(absf(fundo[0]) < 0.03 and solta.corpo not in v.voos, "Solta lá dentro, cai no piso (%.2f)" % fundo[0])
+	var fora: Vector2 = v.creches.no_mundo(n, Vector2(0, Modelo.BOCA + 1.5))
+	var q := Vector3(fora.x, 0, fora.y)
+	conferir(v.relevo.pisar_em(q).is_equal_approx(v.solo_em(q)), "Longe do portão, o chão de sempre")
+	v.construcao.demolicao.demolir({predio = n, obra = v.construcao.historico.filter(func(h): return h.modelo == n)[0]})
+	conferir(v.relevo.patios.is_empty() and v.relevo.patios_ali.is_empty(), "Demolida, o piso dela some")
+	await fim(v)
+
 # Tudo o que chama a criança vem antes.
 func testar_chamadas() -> void:
 	var v = await ilha()
@@ -228,7 +281,7 @@ func testar_chamadas() -> void:
 	# Um adulto solto no pátio sai pelo portão.
 	var a = v.rotinas.moradores.filter(func(m): return not m.crianca)[0]
 	a.esperar()
-	var q: Vector2 = v.creches.no_mundo(n, Vector2(-1.4, 1.4))
+	var q: Vector2 = v.creches.no_mundo(n, Vector2(1.3, 1.5))
 	a.corpo.position = v.solo_em(Vector3(q.x, 0, q.y))
 	a.corpo.show()
 	conferir(v.rotinas.ir(a, v.centro_da_praca(), "voltar"), "Adulto no pátio acha saída")
@@ -400,7 +453,7 @@ func testar_save() -> void:
 
 func testar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["livro", "planta", "vagas", "dia", "chamadas", "desconto", "save"]:
+	for caso in ["livro", "planta", "ladeira", "vagas", "dia", "chamadas", "desconto", "save"]:
 		if pedidos.is_empty() or caso in pedidos:
 			print("--- ", caso)
 			await call("testar_" + caso)

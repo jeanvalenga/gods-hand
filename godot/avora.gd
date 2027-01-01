@@ -1476,14 +1476,16 @@ func atualizar_voos(dt: float) -> void:
 			voos.erase(objeto)
 			milagres.sumir(objeto)
 			continue
-		var solo = solo_em(proximo)
+		# Gente pousa no piso do pátio (creche, Pedreira, Recanto), e não no chão da ilha embaixo dele.
+		var chao_ali: Callable = relevo.pisar_em if e_aldeao(objeto) else solo_em
+		var solo = chao_ali.call(proximo)
 		# Item 23: checagem contínua. Rápido contra uma encosta, o passo pode pular o ponto em que
 		# o corpo encosta no chão; procurar o primeiro contato ao longo do trecho.
 		var passos := ceili(Vector2(voos[objeto].x, voos[objeto].z).length() * dt / 0.35)
 		if passos > 1 and (solo == null or proximo.y > solo.y):
 			for k in range(1, passos):
 				var meio := objeto.position.lerp(proximo, float(k) / passos)
-				var solo_meio = solo_em(meio)
+				var solo_meio = chao_ali.call(meio)
 				if solo_meio != null and meio.y <= solo_meio.y:
 					proximo = meio
 					solo = solo_meio
@@ -1885,7 +1887,7 @@ func acomodar(objeto: Node3D, ponto: Vector3, manter := false) -> void:
 			# Se a grama estiver ocupada, não desviar o plantio para a rua.
 			if arvore and not deitada and construcao.ligado(Vector2(candidato.x, candidato.z), true):
 				continue
-			var solo = solo_em(candidato)
+			var solo = relevo.pisar_em(candidato) if gente else solo_em(candidato)
 			if solo != null:
 				objeto.position = solo
 				if objeto.scene_file_path.ends_with("/pedra.glb"):

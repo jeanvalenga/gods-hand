@@ -46,6 +46,16 @@ func testar_arte() -> void:
 		esperado.confortavel = [Vector3(2.931, 2.686, 2.981), 1.5]
 		esperado.armazem = [Vector3(4.958, 3.331, 4.075), 2.94]
 		esperado.armazem_2 = [Vector3(5.338, 4.254, 4.916), 2.94]
+		esperado.celeiro = [Vector3(4.038, 3.472, 3.955), 2.03]
+		esperado.santuario = [Vector3(2.444, 3.304, 2.456), 1.26]
+		esperado.totem = [Vector3(1.51, 3.08, 1.51), 0.77]
+		esperado.poco = [Vector3(1.94, 2.351, 1.633), 1.05]
+		esperado.mural = [Vector3(1.769, 2.45, 0.976), 0.9]
+		esperado.casa_de_oficios = [Vector3(5.106, 4.076, 4.741), 2.6]
+		esperado.pedreira = [Vector3(6.602, 4.466, 5.57), 3.4]
+		esperado.pedreira_2 = [Vector3(6.782, 5.461, 6.695), 3.4]
+		esperado.recanto = [Vector3(8.014, 2.442, 7.367), 4.15]
+		esperado.creche = [Vector3(5.511, 2.872, 5.542), 2.8]
 		for nome in Modelos.CASAS:
 			var baixo := 0.0
 			for s in Modelos.malhas(nome).Predio.get_surface_count():
@@ -63,7 +73,7 @@ func testar_arte() -> void:
 		for parte: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			for s in parte.mesh.get_surface_count():
 				var m := parte.mesh.surface_get_material(s)
-				so_do_poco = so_do_poco and (m in do_poco or m == Modelos.tinta("vento") or (Modelos.e_florestal(nome) and m == Modelos.tinta("florestal")))
+				so_do_poco = so_do_poco and (m in do_poco or m == Modelos.tinta("vento") or (Modelos.e_florestal(nome) and m in ["florestal", "brasa", "agua"].map(Modelos.tinta)))
 		conferir(so_do_poco, "%s com os materiais do poço" % nome)
 		var outro := Modelos.criar(nome)
 		conferir(outro.get_node("Predio").mesh == malha, "%s: uma malha pra todos" % nome)
@@ -168,6 +178,32 @@ func testar_armazem() -> void:
 			for i in 6:
 				v.ceu.atualizar(0.3)
 			conferir(v.ceu.acesas.get(n, 0.0) > 0.5 and v.ceu.janelas_de(v.ceu.modelo_da_casa(n).mesh) != null, "Armazém %s: janela acesa de noite" % nivel)
+	await fim(v)
+
+# Celeiro, fé, poço e Recanto florestais no jogo: sacos na baia, a chama só depois de pronto e os lampiões à noite.
+func testar_outros() -> void:
+	if not Modelos.florestal:
+		return
+	var v = await ilha()
+	v.set_physics_process(false)
+	var celeiro: Node3D = Pronta.celeiro(v)
+	var sacos: Array = range(Catalogo.LUGARES_DE_SACOS).map(func(k): return celeiro.get_node("Sacos%d" % k)).map(func(n): return Transform3D(Basis.from_scale(celeiro.scale)) * n.transform * n.get_aabb())
+	conferir(sacos.slice(0, 6).all(func(a): return absf(a.position.y - 0.328) < 0.02) and sacos.all(func(a): return a.end.z < 1.95 and minf(absf(a.position.x), absf(a.end.x)) > 0.55 and a.end.y < 1.2), "Sacos em cima da baia, fora da porta e debaixo do toldo")
+	conferir(celeiro.get_node("Entrada").position.z * celeiro.scale.z > 2.1, "A entrada segue na frente da porta")
+	for tipo in ["Santuário", "Totem"]:
+		var o := obra(v, tipo)
+		var chama: MeshInstance3D = o.modelo.find_child("Fogo", true, false)
+		var na_obra := chama.get_surface_override_material(0) as ShaderMaterial
+		conferir(na_obra != null and na_obra.get_shader_parameter("cor").a == 0.0, "%s em obra: a chama não aparece" % tipo)
+		o.entregue = o.custo.duplicate()
+		v.construcao.trabalhar(o, o.total)
+		conferir(chama.get_surface_override_material(0) == null and chama.get_active_material(0) == Modelos.tinta("brasa"), "%s pronto: acesa" % tipo)
+	conferir(v.poco.find_child("Agua", true, false).get_active_material(0) == Modelos.tinta("agua"), "O poço tem água")
+	var o := obra(v, "Recanto do Tutu", true)
+	v.ciclo.hora = 905.0
+	for i in 6:
+		v.ceu.atualizar(0.3)
+	conferir(v.recanto.predio == o.modelo and v.recanto.luz.visible and v.ceu.acesas.get(o.modelo, 0.0) > 0.5 and v.ceu.janelas_de(v.ceu.modelo_da_casa(o.modelo).mesh) != null, "Os lampiões do Recanto acendem à noite")
 	await fim(v)
 
 func testar_oficina() -> void:
@@ -281,7 +317,7 @@ func testar_cores() -> void:
 	await fim(v)
 
 func testar() -> void:
-	var casos := ["testar_arte", "testar_casa", "testar_cores", "testar_armazem", "testar_oficina", "testar_pedreira"]
+	var casos := ["testar_arte", "testar_casa", "testar_cores", "testar_armazem", "testar_outros", "testar_oficina", "testar_pedreira"]
 	var pedidos := OS.get_cmdline_user_args()
 	for caso in casos:
 		if pedidos.is_empty() or caso.trim_prefix("testar_") in pedidos:

@@ -2704,7 +2704,7 @@ func derrubar(m: Morador, impacto: Vector3) -> bool:
 	m.esperar()
 	m.estado = "caido"
 	# Item 23: a queda sempre começa em cima da superfície, mesmo se o voo terminou dentro dela.
-	var superficie = vila.solo_em(m.corpo.position)
+	var superficie = vila.relevo.pisar_em(m.corpo.position)
 	m.chao_queda = superficie if superficie != null and superficie.y > m.corpo.position.y - 3.0 else m.corpo.position
 	var frente := h.normalized() if h.length() > 0.5 else Vector2(sin(m.corpo.rotation.y), cos(m.corpo.rotation.y))
 	m.corpo.rotation = Vector3(0, atan2(frente.x, frente.y), 0)
@@ -2768,7 +2768,7 @@ func cair(m: Morador, forca: float) -> void:
 func atualizar_queda(m: Morador, dt: float) -> void:
 	if m.deslize != Vector2.ZERO:
 		var alvo := plano(m.chao_queda) + m.deslize * dt
-		var solo = vila.solo_em(Vector3(alvo.x, 0, alvo.y))
+		var solo = vila.relevo.pisar_em(Vector3(alvo.x, 0, alvo.y))
 		# O deslize para antes de o corpo em pé (a área dele, como no pouso) encostar num lote. Com o centro só,
 		# ele parava com a beira dentro do lote de uma casa colada na rua (item 1).
 		var em_pe := Transform3D(Basis(Vector3.UP, m.corpo.rotation.y).scaled(m.corpo.scale), Vector3(alvo.x, 0, alvo.y))
@@ -2815,10 +2815,10 @@ func deitar_na_encosta(m: Morador, dt: float) -> float:
 		var frente := Vector3(sin(c.rotation.y), 0, cos(c.rotation.y))
 		var lado := Vector3(cos(c.rotation.y), 0, -sin(c.rotation.y))
 		var base := m.chao_queda
-		var cabeca = vila.solo_em(base + frente * comp)
-		var meio = vila.solo_em(base + frente * comp * 0.5)
-		var direita = vila.solo_em(base + frente * comp * 0.5 + lado * 0.5)
-		var esquerda = vila.solo_em(base + frente * comp * 0.5 - lado * 0.5)
+		var cabeca = vila.relevo.pisar_em(base + frente * comp)
+		var meio = vila.relevo.pisar_em(base + frente * comp * 0.5)
+		var direita = vila.relevo.pisar_em(base + frente * comp * 0.5 + lado * 0.5)
+		var esquerda = vila.relevo.pisar_em(base + frente * comp * 0.5 - lado * 0.5)
 		var h_cabeca: float = cabeca.y if cabeca != null else base.y
 		var inclinacao := clampf(atan2(h_cabeca - base.y, comp), -0.9, 0.9)
 		var rolagem := 0.0
@@ -3203,10 +3203,11 @@ func andar(m: Morador, dt: float) -> void:
 	var adiante := clampf(0.6 + m.velocidade * 0.35, 0.6, 1.5)
 	if not is_finite(m.ultimo_ponto.x):
 		m.ultimo_ponto = p
-	# Passou do ponto quando a projeção no trecho atual chega ao fim dele.
+	# Passou do ponto quando a projeção no trecho atual chega ao fim dele. O centímetro de folga é da esquina reta fora da grade:
+	# quem corta a curva fica bem na linha do ponto, e sem ela o arredondamento o deixava parado no destino (creche nova, 31 dez).
 	while not exato and m.caminho.size() > 1:
 		var trecho: Vector2 = m.caminho[0] - m.ultimo_ponto
-		if trecho.length_squared() > 0.0001 and (p - m.ultimo_ponto).dot(trecho) < trecho.length_squared():
+		if trecho.length_squared() > 0.0001 and (p - m.ultimo_ponto).dot(trecho) < trecho.length() * (trecho.length() - 0.01):
 			break
 		m.ultimo_ponto = m.caminho[0]
 		m.caminho.remove_at(0)

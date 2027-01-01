@@ -8,6 +8,9 @@ const Particulas = preload("res://particulas.gd")
 # O lote do jogo é quadrado; o desenho ocupa 6,8 x 5,8 no meio dele, e a rota vai até a beira.
 const LOTE := 6.8
 const BOCA := LOTE * 0.5
+# Metade da entrada, e o piso do pátio acima da base do modelo.
+const VAO := 1.9
+const PISO := 0.046
 # Onde a picareta bate: 0,63 m à frente do posto.
 const GOLPE := 0.63
 # Por nível (o meta `nivel` do prédio), com as medidas da planta de cada desenho:

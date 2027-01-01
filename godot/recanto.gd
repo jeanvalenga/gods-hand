@@ -91,6 +91,7 @@ func _init(cena: Node3D) -> void:
 func registrar(n: Node3D, area: Rect2) -> void:
 	predio = n
 	lote = area
+	vila.relevo.abrir_patio(n, RAIO, RAIO, 0.0)
 	# Pra pedra, árvore e pilha soltas em cima, vale o lote inteiro: na frente aberta o modelo acaba antes dele.
 	n.set_meta("caixa_do_modelo", AABB(Vector3(-RAIO, 0, -RAIO), Vector3(RAIO * 2, Modelo.ALTO_DE_TRAS, RAIO * 2)))
 	luz = MeshInstance3D.new()
@@ -108,6 +109,7 @@ func registrar(n: Node3D, area: Rect2) -> void:
 func remover(n: Node3D) -> void:
 	if n != predio or predio == null:
 		return
+	vila.relevo.fechar_patio(n)
 	vila.tutu.brincadeira.largar()
 	acordar(0.0)
 	predio = null

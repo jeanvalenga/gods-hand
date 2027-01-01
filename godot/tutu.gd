@@ -568,7 +568,7 @@ func desocupar(ja: bool) -> void:
 
 # Põe ele nesse ponto do chão, com o lugar dele na grade junto.
 func por_em(q: Vector2, giro: float) -> void:
-	var solo = vila.solo_em(Vector3(q.x, 0, q.y))
+	var solo = vila.relevo.pisar_em(Vector3(q.x, 0, q.y))
 	if solo == null:
 		return
 	corpo.position = solo
@@ -916,7 +916,7 @@ func andar(p: Vector2, passo: float, dt := 1.0 / 60) -> void:
 		if q.is_equal_approx(caminho[0]):
 			caminho.remove_at(0)
 		if p != q:
-			var solo = vila.solo_em(Vector3(q.x,0,q.y))
+			var solo = vila.relevo.pisar_em(Vector3(q.x,0,q.y))
 			if solo != null:
 				corpo.position = solo
 				corpo.rotation.y = rotate_toward(corpo.rotation.y, atan2(q.x-p.x, q.y-p.y), 9.0 * dt)

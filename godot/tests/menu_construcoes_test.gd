@@ -223,17 +223,19 @@ func testar() -> void:
 	# Varredura, rodada 3: santuário, totem e celeiro são uma malha só (e o fogo), dividida por todos,
 	# leve e apoiada no lote. Em obra o fogo não aparece.
 	var Catalogo = preload("res://catalogo.gd")
-	for caso in [["Santuário", 2, 4000], ["Totem", 2, 2000], ["Celeiro", 1, 12000]]:
+	var florestal: bool = preload("res://construcoes_modelo.gd").florestal
+	for caso in [["Santuário", 3 if florestal else 2, 4000], ["Totem", 3 if florestal else 2, 2600], ["Celeiro", 4 if florestal else 1, 12000]]:
 		var ficha = Catalogo.predios()[caso[0]]
 		var um: Node3D = ficha.criar_modelo.call()
 		var dois: Node3D = ficha.criar_modelo.call()
-		var malha: ArrayMesh = um.get_node("Predio").mesh
+		var malha: ArrayMesh = um.find_child("Predio", true, false).mesh
 		var triangulos := 0
 		for i in malha.get_surface_count():
 			triangulos += malha.surface_get_array_index_len(i) / 3
 		var caixa := malha.get_aabb()
-		conferir(malha == dois.get_node("Predio").mesh and malha.get_surface_count() == caso[1] and triangulos < caso[2], "%s: uma malha dividida, %d triângulos" % [caso[0], triangulos])
-		conferir(caixa.position.y > -0.3 and caixa.position.y <= 0.0 and maxf(absf(caixa.position.x), caixa.end.x) < ficha.raio + 0.35 and caixa.position.z > -ficha.raio - 0.35 and caixa.end.z < ficha.raio + 0.35, "%s apoiado e dentro do lote %s" % [caso[0], caixa])
+		var raio: float = ficha.raio_mundo() if florestal else ficha.raio
+		conferir(malha == dois.find_child("Predio", true, false).mesh and malha.get_surface_count() == caso[1] and triangulos < caso[2], "%s: uma malha dividida, %d triângulos" % [caso[0], triangulos])
+		conferir(caixa.position.y > -0.3 and caixa.position.y <= 0.0 and maxf(absf(caixa.position.x), caixa.end.x) < raio + 0.35 and caixa.position.z > -raio - 0.35 and caixa.end.z < raio + 0.35, "%s apoiado e dentro do lote %s" % [caso[0], caixa])
 		um.free()
 		dois.free()
 	if sucesso:

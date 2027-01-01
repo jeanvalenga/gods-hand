@@ -352,13 +352,64 @@ func atualizar_aterros() -> void:
 			a.desenhar()
 	aterros_velhos.clear()
 
-# Onde se pisa: o chão da ilha e, no lote nivelado e em volta dele, a terra por cima. Para pés e caminho da porta;
+# --- Pátio aberto: anda-se no piso do prédio ----------------------------------------------------------
+
+# Creche, pedreira e Recanto têm gente andando dentro. Na ladeira o prédio fica em cima da base de pedra, com o chão da ilha lá
+# embaixo: sem isto, quem entrava afundava até o pescoço (Jean, 30 dez). Na frente do vão, uma rampa curta até o chão de fora.
+const RAMPA := 1.0
+
+class Patio:
+	var centro: Vector2
+	var giro: float
+	var meio: float
+	var vao: float
+	var piso: float
+
+	func altura(p: Vector2, solo: float) -> float:
+		var q := (p - centro).rotated(giro)
+		var fora := maxf(maxf(absf(q.x) - meio, -q.y - meio), 0.0)
+		if fora > 0.0 or q.y > meio + RAMPA or (q.y > meio and absf(q.x) > vao):
+			return solo
+		return piso if q.y <= meio else lerpf(piso, solo, smoothstep(0.0, RAMPA, q.y - meio))
+
+var patios := {}
+var patios_ali := {}
+
+# `meio`: metade do lado do lote. `vao`: metade da entrada, no +Z. `piso`: altura do chão do modelo.
+func abrir_patio(n: Node3D, meio: float, vao: float, piso: float) -> void:
+	fechar_patio(n)
+	var a := Patio.new()
+	a.centro = Vector2(n.position.x, n.position.z)
+	a.giro = n.rotation.y
+	a.meio = meio
+	a.vao = vao
+	a.piso = n.position.y + piso
+	patios[n] = a
+	for s in setores_do_patio(a):
+		patios_ali.get_or_add(s, []).append(a)
+
+func fechar_patio(n: Node3D) -> void:
+	if n not in patios:
+		return
+	var a: Patio = patios[n]
+	patios.erase(n)
+	for s in setores_do_patio(a):
+		patios_ali[s].erase(a)
+		if patios_ali[s].is_empty():
+			patios_ali.erase(s)
+
+func setores_do_patio(a: Patio) -> Array:
+	return setores_de(Rect2(a.centro, Vector2.ZERO).grow((a.meio + RAMPA) * sqrt(2.0)))
+
+# Onde se pisa: o chão da ilha, o piso do pátio aberto e, no lote nivelado e em volta dele, a terra por cima. Para pés e caminho da porta;
 # estrada, obra nova e física usam o chão da ilha (vila.solo_em).
 func pisar_em(ponto: Vector3) -> Variant:
 	var solo = vila.solo_em(ponto)
-	if solo == null or aterros.is_empty():
+	if solo == null or (aterros.is_empty() and patios.is_empty()):
 		return solo
 	var p := Vector2(ponto.x, ponto.z)
+	for a in patios_ali.get(Vector2i((p / SETOR_DO_ATERRO).floor()), []):
+		solo.y = maxf(solo.y, a.altura(p, solo.y))
 	for a in aterros.get(Vector2i((p / SETOR_DO_ATERRO).floor()), []):
 		if a.caixa.has_point(p):
 			solo.y = maxf(solo.y, a.altura(p, solo.y))

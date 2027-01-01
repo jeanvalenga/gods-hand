@@ -11,7 +11,8 @@ const VENTO := preload("res://vento.gdshader")
 # Visual florestal (Jean, 30 dez): o jogo inteiro muda, uma construção por vez, conforme o modelo do GPTÉCO chega. O nome entra em
 # FLORESTAIS e o GLB vem por ferramentas/construcoes/florestal.py. `-- --visual-antigo` mostra os de antes, só pra comparar o FPS.
 const PASTA_FLORESTAL := "res://modelos/florestal/%s.glb"
-const FLORESTAIS := ["casa", "popular", "confortavel", "templo", "armazem", "armazem_2", "celeiro", "santuario", "totem", "poco", "mural", "casa_de_oficios", "pedreira", "pedreira_2", "recanto"]
+const FLORESTAIS := ["casa", "popular", "confortavel", "templo", "armazem", "armazem_2", "celeiro", "santuario", "totem", "poco", "mural", "casa_de_oficios", "pedreira",
+	"pedreira_2", "recanto", "creche"]
 const PALETAS := ["res://modelos/florestal/paleta.png", "res://modelos/florestal/paleta_brilho.png"]
 const FLORESTAL := preload("res://florestal.gdshader")
 const Escala = preload("res://escala.gd")
