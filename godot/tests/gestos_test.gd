@@ -6,6 +6,7 @@ const Gestos = preload("res://gestos.gd")
 const Multidao = preload("res://multidao.gd")
 
 func testar() -> void:
+	Gestos.sorte.seed = 42
 	var lista := {clipes = clipes, sorteio = sorteio, vila = vila_trabalhando, estrada = estrada, some = ferramenta_some, campo = lavoura, reza = reza, folga = folga, carga = carga, lugar = no_lugar, susto = susto, pedreira = pedreira, guardado = save, longe = lote_de_longe, chapeu_longe = chapeu_de_longe}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
@@ -362,6 +363,8 @@ func carga() -> void:
 	m.esperar()
 	var certo := true
 	var jeitos := {}
+	# O sorteio das cargas usa o gerador visual e independe dos quadros dos casos anteriores.
+	Gestos.sorte.seed = 42
 	for tipo in ["madeira", "pedra", "trigo", "fruta"]:
 		for i in 12:
 			m.tipo = tipo if tipo in ["madeira", "pedra"] else "madeira"
