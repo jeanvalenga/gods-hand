@@ -2,6 +2,23 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Mineiros fixos, cama da noite, reza na varanda e cuidador (31 dez)
+
+- **Pedreira:** as vagas têm dono (`m.pedreira`, `m.corte`) e se enchem sozinhas quando ela fica pronta, com os mineiros mais perto. Um fica sempre de fora; sem pedra solta, ajuda nela se houver vaga. Automático: um mineiro por vaga e um de fora (eram dois por vaga, e os segundos já não rendiam nada).
+- **Cama:** solteiro escolhe ao anoitecer a cama livre mais perto; casal, grávida, criança e quem cuida dela vão pra casa da família, e quem é do casal e está a mais de 90 m dorme perto só naquela noite. Quem dorme fora deixa a própria cama livre, então ninguém com casa sobra.
+- **Reza:** 18 lugares medidos no `templo.glb`; sem lugar, entram pela porta. Saem pelos degraus ou pela porta em qualquer caso.
+- **Creche:** `m.cuida`, no lugar do adulto da planta. Só enfeita.
+- **Save:** mesma versão, com campos novos opcionais (`visita.cama`, `creche.lugar` 10). `pessoa.pedreira` agora pede `corte`: save de antes com mineiro solto na pedreira é recusado.
+
+| Medida, antes → depois | |
+|---|---|
+| Pedra por dia, 5 mineiros e a ilha com pedra solta | 126 e 23 → 76 e 84 (a solta dura mais) |
+| Pedra por dia, sem pedra solta, com 5 ou 9 mineiros | 23 → 24 |
+| 300 espalhados até 50 m da praça: metade dormindo / último | 45 s / 89 s → 15 s / 68 s |
+| Idem até 90 m | 68 s / 120 s → 43 s / 99 s |
+| Fé em 8 min com 30 e 90 livres | 242 e 644 → 275 e 702 |
+| Quadro com 300 moradores, nuvem, sem placa de vídeo | sem diferença fora do ruído (uns 3 ms) |
+
 ## Campo de 7 m, cocô que aduba e quatro ruas no começo (31 dez)
 
 - **Campo:** de 9,3 pra 7 m de lado (43% menos chão), com os mesmos 35 de comida, as 4 vagas e o mesmo trabalho: as três contas por m² subiram junto. Os quatro lavram a 1,4 m um do outro no mais perto (eram 2,0). A beira anda menos, então uma colheita com quatro levou 95 s em vez de 109 no teste.
