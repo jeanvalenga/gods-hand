@@ -14,9 +14,10 @@ class Morador:
 	var casa: Node3D
 	# Entrada da casa em que dorme hoje, se já escolheu (camas.gd), e a porta que vale agora.
 	var cama: Node3D
+	var sem_cama := false
 	var pouso: Node3D:
 		get:
-			return cama if cama != null else casa
+			return null if sem_cama else (cama if cama != null else casa)
 	# 4A: "" (livre), "agricultor", "lenhador", "construtor", "pedreiro" ou "reprodutor" (oficios.gd). `tipo` é só o material da tarefa atual.
 	var oficio := ""
 	var campo_preferido: RefCounted
@@ -107,6 +108,8 @@ class Morador:
 			if dormindo and n != estado:
 				sono.acordar(self)
 			# A cama da noite é dele até sair pra outra coisa.
+			if n not in ["voltar", "praca"]:
+				sem_cama = false
 			if cama != null and n not in INDO_DORMIR:
 				cama = null
 			if roda != -1 and n not in ["templo", "subir", "rezar"]:
@@ -485,11 +488,7 @@ func voltar(m: Morador) -> bool:
 	vila.camas.escolher(m)
 	if ir(m, frente_da_casa(m), "voltar"):
 		return true
-	if m.pouso == m.casa:
-		return false
-	m.cama = m.casa
-	vila.camas.contado = -1.0
-	return ir(m, frente_da_casa(m), "voltar")
+	return m.cama != null and vila.camas.outra_rota(m)
 
 func atravessar_porta(m: Morador, entrando: bool) -> void:
 	m.estado = "entrar" if entrando else "sair"
@@ -968,7 +967,7 @@ func lugar_na_praca(m: Morador) -> Vector3:
 		lugares_na_praca.erase(m)
 	var usados: Array[Vector2] = []
 	for outro in lugares_na_praca.keys():
-		if outro in moradores and outro.casa == null:
+		if outro in moradores and outro.pouso == null:
 			usados.append(plano(lugares_na_praca[outro]))
 		else:
 			lugares_na_praca.erase(outro)
@@ -1018,6 +1017,7 @@ func descansar_na_praca(m: Morador) -> void:
 	m.esperar()
 	m.sem_tarefa = ocioso
 	m.estado = "praca"
+	m.sem_cama = m.casa != null
 	m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y) if ocioso else 0.5
 	var centro: Vector2 = vila.cidade.praca.centro - plano(m.corpo.position)
 	if not centro.is_zero_approx():
@@ -3394,6 +3394,7 @@ func andar(m: Morador, dt: float) -> void:
 			if ocioso:
 				m.tempo = randf_range(DESCANSO_EM_CASA.x, DESCANSO_EM_CASA.y)
 			m.estado = "em_casa"
+			vila.lareira.receber_visita(m)
 			m.corpo.hide()
 		"sair":
 			var depois: Dictionary = m.depois_de_sair

@@ -4,9 +4,8 @@ extends RefCounted
 # Casal, grávida, criança e quem cuida dela dormem na casa da família. Os outros, ao anoitecer, escolhem a cama livre mais perto
 # e ficam com ela até acordar. Quem é do casal e está longe demais também dorme perto, só naquela noite.
 # `m.cama` é a entrada da casa em que ele dorme hoje (vazia: a dele); `m.pouso`, a porta que vale agora. Dormir fora não muda `m.casa`:
-# ocupação, família, creche, felicidade e lenha continuam na casa dele.
-# Todo mundo que tem casa acha cama: quem dorme fora deixa a sua livre pra outro. Só na noite em que uma casa cai com a vila
-# lotada é que alguém pode se apertar na própria casa até de manhã.
+# ocupação, família, creche e felicidade continuam na casa dele.
+# Quem dorme fora deixa a cama livre pra outro. Sem cama acessível, passa a noite na praça.
 
 # Em metros, em linha reta: daqui em diante a casa da família é longe demais, e a cama de perto precisa estar a menos da metade disso.
 const LONGE := 90.0
@@ -56,6 +55,7 @@ func contar() -> void:
 
 # Chamada por rotinas.voltar, de quem está indo dormir.
 func escolher(m) -> void:
+	m.sem_cama = false
 	if not (v.rotinas.noite or m.exausto) or m.partindo or m.casa == null:
 		m.cama = null
 		return
@@ -81,11 +81,38 @@ func escolher(m) -> void:
 	if melhor == null:
 		if da_familia:
 			return
-		melhor = dele
+		m.sem_cama = true
+		return
 	if da_familia:
 		tomadas[dele] -= 1
 	tomadas[melhor] = tomadas.get(melhor, 0) + 1
 	m.cama = v.construcao.ponto_de_uso(melhor, "entrada")
+
+# A primeira rota falhou. A reserva antiga ainda está em m.cama. Descontar
+# só a dele, sem liberar o lugar de outra visita que ficou na residência.
+func tentar_cama(m, casa) -> bool:
+	m.cama = v.construcao.ponto_de_uso(casa, "entrada")
+	return v.rotinas.ir(m, v.rotinas.frente_da_casa(m), "voltar")
+
+func outra_rota(m) -> bool:
+	var r = v.rotinas
+	var falhou: Node3D = m.cama.get_parent()
+	contar()
+	tomadas[falhou] -= 1
+	contado = -1.0
+	var opcoes := vagas.keys().filter(func(n): return n != falhou and tomadas[n] < vagas[n])
+	var p: Vector3 = m.corpo.position
+	opcoes.sort_custom(func(a, b): return p.distance_squared_to(a.position) < p.distance_squared_to(b.position))
+	if m.casa != null and m.casa.get_parent() in opcoes:
+		opcoes.erase(m.casa.get_parent())
+		if tentar_cama(m, m.casa.get_parent()):
+			return true
+	for n in opcoes.slice(0, 3):
+		if tentar_cama(m, n):
+			return true
+	m.cama = null
+	m.sem_cama = true
+	return r.ir(m, r.lugar_na_praca(m), "voltar")
 
 # Sem ele, a criança da casa passaria a noite sem nenhum adulto da família.
 func deixa_sozinha(m) -> bool:
@@ -133,5 +160,5 @@ func despejar(predio: Node3D) -> void:
 # --- Save: o índice da casa em que dorme fora ---
 
 func restaurar(m, casas: Array, i: Variant) -> void:
-	if m.casa != null and i is int and i >= 0 and i < casas.size():
+	if i is int and i >= 0 and i < casas.size():
 		m.cama = v.construcao.ponto_de_uso(casas[i], "entrada")

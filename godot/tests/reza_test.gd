@@ -176,6 +176,26 @@ func testar_saidas() -> void:
 	await fim(v)
 
 # Um celeiro colado: os lugares daquele lado ficam de fora, e ninguém atravessa o vizinho.
+func testar_leque() -> void:
+	var v = await ilha(55)
+	var n: Node3D = v.templo
+	var r = v.rotinas
+	var p: Vector2 = v.rezas.no_mundo(n, Vector2(0, 10))
+	Pronta.por(v, "Celeiro", p)
+	r.preparar_mapa()
+	var dentro: Array = r.moradores.slice(0, 35)
+	for m in dentro:
+		m.estado = "rezar"
+		m.roda = Rezas.DENTRO
+		m.corpo.hide()
+	v.construcao.demolicao.demolir({predio = n, obra = v.construcao.demolicao.obra_de(n)})
+	var usados: Array[Vector2] = []
+	for m in dentro:
+		var q: Vector2 = r.plano(m.corpo.position)
+		conferir(m.corpo.visible and m.corpo.position.y >= 1.0 and v.relevo.rampa_em(q.x, q.y) <= r.RAMPA_LADEIRA and not v.fixos.any(func(l): return l.has_point(q)) and not usados.any(func(a): return a.distance_to(q) < 0.5), "Sai no chão livre, mesmo com o celeiro na frente")
+		usados.append(q)
+	await fim(v)
+
 func testar_vizinho() -> void:
 	var v = await ilha()
 	var ms: Array = v.rotinas.moradores
@@ -221,7 +241,7 @@ func testar_save() -> void:
 
 func testar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["roda", "saidas", "vizinho", "ladeira", "save"]:
+	for caso in ["leque", "roda", "saidas", "vizinho", "ladeira", "save"]:
 		if pedidos.is_empty() or caso in pedidos:
 			print("--- ", caso)
 			await call("testar_" + caso)

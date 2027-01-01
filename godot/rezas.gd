@@ -42,19 +42,41 @@ func registrar(n: Node3D) -> void:
 func remover(n: Node3D) -> void:
 	v.relevo.fechar_patio(n)
 	var da_porta := 0
+	var saidas := lugares_de_saida(n)
 	for m in v.rotinas.moradores:
 		if m.estado in ["templo", "subir", "rezar"] or (m.estado == "sair" and m.depois_de_sair.get("estado") == "templo"):
 			var estava_dentro: bool = m.estado == "rezar" and m.roda == DENTRO
 			m.esperar()
 			if estava_dentro:
-				# Em leque na frente da porta, pra não sair um em cima do outro.
-				var fila := da_porta / 5
-				var q := PORTA + Vector2((da_porta % 5 - 2) * 0.9, 3.4 + fila * 1.1)
-				var solo = v.solo_em(n.to_global(Vector3(q.x, 0, q.y)))
-				if solo != null:
-					m.corpo.position = solo
+				if da_porta < saidas.size():
+					m.corpo.position = saidas[da_porta]
 				m.tempo = 0.2 + 0.3 * da_porta
 				da_porta += 1
+
+# Cada anel começa na frente do templo e abre pros dois lados. A demolição
+# ainda não liberou o lote na grade. Mantém livres também as portas vizinhas.
+func lugares_de_saida(n: Node3D) -> Array[Vector3]:
+	var r = v.rotinas
+	var faltam: int = r.moradores.filter(func(m): return m.estado == "rezar" and m.roda == DENTRO).size()
+	var saidas: Array[Vector3] = []
+	for anel in 40:
+		var raio := DEGRAUS + 0.8 + anel
+		var total := floori(TAU * raio)
+		for i in total:
+			if faltam == 0:
+				return saidas
+			var passo := (i + 1) / 2 if i % 2 else -i / 2
+			var q := no_mundo(n, Vector2.DOWN.rotated(TAU * passo / total) * raio)
+			var id := Vector2i(q.round())
+			if not r.mapa.is_in_boundsv(id) or r.mapa.is_point_solid(id) or not r.parada_livre(q):
+				continue
+			if v.fixos.any(func(lote): return lote.grow(0.3).has_point(q)) or v.relevo.rampa_em(q.x, q.y) > r.RAMPA_LADEIRA:
+				continue
+			var solo = v.solo_em(Vector3(q.x, 0, q.y))
+			if solo != null and solo.y >= 1.0:
+				saidas.append(solo)
+				faltam -= 1
+	return saidas
 
 func no_mundo(n: Node3D, q: Vector2) -> Vector2:
 	return v.rotinas.plano(n.to_global(Vector3(q.x, 0, q.y)))

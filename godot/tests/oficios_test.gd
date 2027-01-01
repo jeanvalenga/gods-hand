@@ -864,7 +864,8 @@ func testar_marco() -> void:
 	conferir(v.rotinas.mapa.is_point_solid(Vector2i(plano(p).round())), "Os aldeões desviam")
 	var poco: Mesh = v.get_node("Poco").find_children("*", "MeshInstance3D", true, false)[0].mesh
 	var mural: Mesh = v.oficios.marco.find_children("*", "MeshInstance3D", true, false)[0].mesh
-	conferir(range(5).all(func(i): return mural.surface_get_material(i) == poco.surface_get_material(i)), "Mesmo material do poço")
+	var total := mural.get_surface_count()
+	conferir(total > 0 and total == poco.get_surface_count() and range(total).all(func(i): return mural.surface_get_material(i) == poco.surface_get_material(i)), "Mesmo material do poço")
 	# Ninguém fica preso em volta: dos quatro lados há caminho até o depósito.
 	var lados := 0
 	for i in 4:

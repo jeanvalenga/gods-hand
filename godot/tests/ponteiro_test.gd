@@ -299,6 +299,9 @@ func testar() -> void:
 	var pedra: Node3D = v.rotinas.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb") and not v.pesada_demais(n))[0]
 	var da_pedra: Vector3 = pedra.position
 	v.segurado = pedra
+	# levar() só atualiza a mão. Como no passo do jogo com carga, limpar o alvo
+	# anterior, senão folga_embaixo considera só o chão e ignora a casa.
+	v.destacar(null)
 	v.origem = da_pedra
 	v.clique = Vector2.ZERO
 	v.distancia = 26.0
@@ -317,7 +320,7 @@ func testar() -> void:
 			if v.get_node("Mao").visible and na_tela(v.mao.toca).distance_to(alvo) > 0.14 * root.size.y:
 				separados += 1
 				enganam += int(ponteiro.escondido)
-	conferir(separados > 0 and enganam == 0, "Segurando algo por cima da casa, com a câmera deitada, o cursor mostra onde cai (%d sem, de %d)" % [enganam, separados])
+	conferir(separados >= 8 and enganam == 0, "Segurando algo por cima da casa, com a câmera deitada, o cursor mostra onde cai (%d sem, de %d)" % [enganam, separados])
 	v.segurado = null
 	pedra.position = da_pedra
 	v.distancia = 60.0

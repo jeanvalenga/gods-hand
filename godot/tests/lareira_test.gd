@@ -9,7 +9,7 @@ const Mata = preload("res://mata.gd")
 
 func testar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["gasto", "comeco", "falta", "dois_armazens", "sem_armazem", "sono", "janela", "telas", "salvar", "automatico", "replantio", "noite_no_plantio", "livres", "custos"]:
+	for caso in ["visitas", "gasto", "comeco", "falta", "dois_armazens", "sem_armazem", "sono", "janela", "telas", "salvar", "automatico", "replantio", "noite_no_plantio", "livres", "custos"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await call(caso)
 	if sucesso:
@@ -31,6 +31,35 @@ func espalhar(v) -> Array:
 	for i in v.rotinas.moradores.size():
 		v.rotinas.dar_casa(v.rotinas.moradores[i], casas[i % (casas.size() - 1)])
 	return v.lareira.ocupadas()
+
+func visitar(v, indice: int) -> void:
+	var m = v.rotinas.moradores[indice]
+	m.cama = v.construcao.ponto_de_uso(v.construcao.casas_em_ordem().back(), "entrada")
+	m.corpo.position = m.cama.global_position
+	v.rotinas.atravessar_porta(m, true)
+	v.rotinas.andar(m, 0.1)
+	conferir(m.estado == "em_casa", "Visita entrou")
+
+func visitas() -> void:
+	for quente in [true, false]:
+		var v = await ilha(16)
+		var casas := espalhar(v)
+		madeira(v, Lareira.RESERVA + Lareira.CONSUMO * (casas.size() + int(quente)))
+		entardecer(v, 1)
+		v.ciclo.hora = Ciclo.FIM_ENTARDECER + 30
+		v.rotinas.noite = true
+		visitar(v, 0)
+		conferir(v.armazens.total("madeira") == Lareira.RESERVA and v.lareira.no_frio() == int(not quente), "Primeira visita respeita a reserva")
+		madeira(v, 40)
+		visitar(v, 1)
+		conferir(v.armazens.total("madeira") == 40 and is_equal_approx(v.sono.piso(v.rotinas.moradores[1], 100.0), 0.0 if quente else 35.0), "Segunda visita recebe o mesmo calor")
+		var d := gravar_e_ler(Arquivo.capturar(v))
+		await fim(v)
+		v = await ilha(0)
+		conferir(Pronta.restaurar(v, d), "Abre com a visita")
+		visitar(v, 2)
+		conferir(v.armazens.total("madeira") == 40 and v.lareira.fria(v.construcao.casas_em_ordem().back()) != quente, "Nem reabrir cobra outra vez")
+		await fim(v)
 
 func gasto() -> void:
 	var v = await ilha(24)

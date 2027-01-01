@@ -231,6 +231,8 @@ func montar(n: int, vila_de_pe: Script = preload("res://vila_pronta.gd")):
 	v.pronta = vila_de_pe # a vila de pé, pra comparar com as medidas de antes
 	v.script_rotinas = RotinasMedidas
 	root.add_child(v)
+	if vila_de_pe == Cidade:
+		v.set_physics_process(false)
 	v.set_process_unhandled_input(false)
 	await physics_frame
 	await physics_frame
@@ -295,6 +297,23 @@ func escrever(caminho: String, texto: String) -> bool:
 	return erro == OK
 
 # A mesma cidade serve às três qualidades: antes de cada uma, tudo volta ao mesmo ponto.
+# O save comum não conhece a duração artificial das obras do teste. Guarda a
+# fração pronta no tempo normal e alonga de novo só depois de reabrir.
+func preparar_cidade() -> Dictionary:
+	var v = await montar(0, Cidade)
+	var cidade := Cidade.new(v)
+	cidade.erguer()
+	cidade.arrumar()
+	cidade.passar(cidade.ACOMODAR)
+	cidade.arrumar()
+	for o in v.construcao.obras:
+		o.feito /= Cidade.OBRA_LENTA
+		o.total /= Cidade.OBRA_LENTA
+	var inicio := preload("res://arquivo.gd").capturar(v)
+	v.free()
+	await process_frame
+	return inicio
+
 func executar_exportado() -> void:
 	var quando := Time.get_datetime_string_from_system().replace("T", "-").replace(":", "").left(15)
 	destino = OS.get_executable_path().get_base_dir().path_join("resultado-desempenho-%s.txt" % quando)
@@ -304,21 +323,25 @@ func executar_exportado() -> void:
 	placar.text = "Montando a cidade..."
 	await process_frame
 	await process_frame
-	var v = await montar(0, Cidade)
-	v.set_physics_process(false)
-	var cidade := Cidade.new(v)
-	cidade.erguer()
-	cidade.arrumar()
-	cidade.passar(cidade.ACOMODAR)
-	v.set_physics_process(true)
-	var n := cidade.contar()
-	conteudo = "Cidade com %d moradores, %d casas, %d outros prédios, %d campos e %d obras ou reformas" % [n.moradores, n.casas, n.predios - n.casas, n.campos, n.obras]
+	var inicio := await preparar_cidade()
 	for i in etapas().size():
 		etapa = etapas()[i]
+		var v = await montar(0, Cidade)
+		if not preload("res://arquivo.gd").restaurar(v, inicio.duplicate(true)) or v.construcao.obras.size() != Cidade.OBRAS:
+			v.free()
+			situacao = "parou: não foi possível repor a cidade em " + etapa
+			break
+		for o in v.construcao.obras:
+			o.feito *= Cidade.OBRA_LENTA
+			o.total *= Cidade.OBRA_LENTA
+		v.rotinas.preparar_mapa()
+		v.rotinas.atualizar_rede()
+		var cidade := Cidade.new(v)
+		var n := cidade.contar()
+		conteudo = "Cidade com %d moradores, %d casas, %d outros prédios, %d campos e %d obras ou reformas" % [n.moradores, n.casas, n.predios - n.casas, n.campos, n.obras]
 		usar_graficos(qualidades[0 if trocas else i])
 		if trocas:
 			preload("res://construcoes_modelo.gd").trocar_em(trocas[i][1], trocas[i][2])
-		cidade.arrumar()
 		var linhas_config := configuracao(v)
 		if cabecalho.is_empty():
 			cabecalho = linhas_config
@@ -328,13 +351,17 @@ func executar_exportado() -> void:
 		for vista in [1, 0]:
 			apontar(v, vista)
 			await create_timer(aquecimento).timeout
+		seed(42017)
+		preload("res://gestos.gd").sorte.seed = 42017
+		v.set_physics_process(true)
 		for vista in 2:
 			if not await medir(v, {}, vista):
 				situacao = "parou: a cidade mudou na qualidade %s" % etapa
 				break
+		v.free()
+		await process_frame
 		if situacao != "completo":
 			break
-	v.free()
 	gravar_exportado()
 	print(destino)
 	mostrar_tabela()

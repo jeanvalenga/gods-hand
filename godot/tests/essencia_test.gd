@@ -278,6 +278,26 @@ func levar(v, n: Node3D, p: Vector3, jeito := "solta") -> void:
 			break
 		v.atualizar_voos(0.05)
 
+func testar_voo() -> void:
+	var v = await ilha(16)
+	var pedra: Node3D = v.rotinas.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb"))[0]
+	Pronta.estoque(v).pedra = 0
+	pedra.position = v.solo_em(Pronta.armazem(v).position) + Vector3.UP * 2
+	v.segurado = pedra
+	v.na_mao = true
+	v.iniciar_queda(Vector3(0, 1, -0.2))
+	var salvo := gravar_e_ler(Arquivo.capturar(v))
+	await fim(v)
+	v = await ilha(3)
+	conferir(Pronta.restaurar(v, salvo) and not v.voos.is_empty() and v.cidade.cargas == 0, "Pedra ainda no ar")
+	for i in 80:
+		v.atualizar_voos(0.05)
+		if v.voos.is_empty():
+			break
+		await physics_frame
+	conferir(Pronta.estoque(v).pedra > 0 and v.cidade.cargas == 1, "Arremesso retomado conta uma vez no estoque")
+	await fim(v)
+
 func testar_cargas() -> void:
 	var v = await ilha(16)
 	var e = v.essencia
@@ -875,7 +895,7 @@ func testar_save() -> void:
 	await fim(v)
 
 func testar() -> void:
-	var casos := ["testar_marcos", "testar_cargas", "testar_recados", "testar_livro", "testar_abas", "testar_encher", "testar_vitoria", "testar_casa", "testar_troca", "testar_porque", "testar_modelo", "testar_save"]
+	var casos := ["testar_marcos", "testar_cargas", "testar_voo", "testar_recados", "testar_livro", "testar_abas", "testar_encher", "testar_vitoria", "testar_casa", "testar_troca", "testar_porque", "testar_modelo", "testar_save"]
 	var pedidos := OS.get_cmdline_user_args()
 	for caso in casos:
 		if pedidos.is_empty() or caso.trim_prefix("testar_") in pedidos:

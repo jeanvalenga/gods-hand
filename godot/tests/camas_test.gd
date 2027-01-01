@@ -211,7 +211,7 @@ func testar_cheia() -> void:
 	var o: Dictionary = v.construcao.historico.filter(func(x): return x.modelo == casas[3])[0]
 	v.construcao.demolicao.demolir({predio = casas[3], obra = o})
 	conferir(ms.all(func(m): return m.pouso == null or onde_dorme(m) != casas[3]) and visitas.all(func(m): return m.corpo.visible), "Demoliu: as visitas saem pela porta")
-	conferir(andar(v, 120.0, func(): return ms.all(func(m): return m.estado in ["em_casa", "praca"])) and visitas.all(func(m): return m.estado == "em_casa") and v.rotinas.sem_casa().size() == 5, "Cada visita dorme em outra casa, e os cinco donos ficam sem casa")
+	conferir(andar(v, 120.0, func(): return ms.all(func(m): return m.estado in ["em_casa", "praca"])) and ms.filter(func(m): return m.estado == "praca").size() == 5 and lotadas(v).is_empty() and v.rotinas.sem_casa().size() == 5, "As visitas sem vaga dormem na praça, sem superlotar nem expulsar quem já dormia")
 	dia(v)
 	andar(v, 60.0)
 	for m in ms:
@@ -219,6 +219,79 @@ func testar_cheia() -> void:
 	anoitecer(v)
 	conferir(andar(v, 120.0, func(): return ms.all(func(m): return m.estado in ["em_casa", "praca"])) and ms.filter(func(m): return m.estado == "praca").size() == 5 and lotadas(v).is_empty(), "Na noite seguinte: trinta em casa, cinco na praça")
 	await fim(v)
+
+class SemCaminho extends Camas:
+	var tentadas := []
+	func tentar_cama(_m, casa) -> bool:
+		tentadas.append(casa)
+		return false
+
+func testar_limite() -> void:
+	var v = await ilha(35)
+	var m = v.rotinas.moradores[0]
+	var casas: Array = v.construcao.casas_em_ordem()
+	var p: Vector3 = m.corpo.position
+	casas.sort_custom(func(a, b): return p.distance_squared_to(a.position) < p.distance_squared_to(b.position))
+	m.casa = v.construcao.ponto_de_uso(casas.back(), "entrada")
+	m.cama = v.construcao.ponto_de_uso(casas[0], "entrada")
+	var c := SemCaminho.new(v)
+	c.outra_rota(m)
+	conferir(c.tentadas == [casas.back(), casas[1], casas[2], casas[3]] and m.sem_cama, "Casa própria e três tentativas antes da praça (%d)" % c.tentadas.size())
+	m.cama = v.construcao.ponto_de_uso(casas[0], "entrada")
+	m.casa = null
+	c.tentadas.clear()
+	c.outra_rota(m)
+	conferir(c.tentadas == casas.slice(1, 4), "Sem casa própria tenta só as três mais perto")
+	await fim(v)
+
+func testar_rota() -> void:
+	var v = await ilha(35)
+	var r = v.rotinas
+	var ms: Array = r.moradores
+	var m = ms[0]
+	var outra = ms.filter(func(x): return x.casa != m.casa)[0]
+	var livre = ms.filter(func(x): return x.casa != m.casa and x.casa != outra.casa)[0]
+	anoitecer(v)
+	for x in ms:
+		x.cama = x.casa
+	outra.cama = m.casa
+	m.cama = outra.casa
+	var alvo: Vector2i = r.perto(r.plano(r.frente_da_casa(m)))
+	for delta in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		r.mapa.set_point_solid(alvo + delta)
+	m.corpo.position = r.frente_da_casa(livre)
+	livre.cama = null
+	livre.estado = "livre"
+	conferir(r.voltar(m) and m.cama == livre.casa, "A visita ocupou a última vaga de casa, há outra cama acessível")
+	livre.cama = livre.casa
+	m.cama = outra.casa
+	conferir(r.voltar(m) and m.pouso == null and m.casa != null, "Sem outra cama, vai à praça sem perder a residência")
+	for i in 1000:
+		if m.estado == "praca":
+			break
+		r.andar(m, DT)
+	conferir(m.estado == "praca" and m.pouso == null, "Descansa na praça")
+	await fim(v)
+
+func testar_sem_origem() -> void:
+	var v = await ilha(35)
+	var casas: Array = v.construcao.casas_em_ordem()
+	var ms: Array = v.rotinas.moradores
+	for m in ms:
+		solto(v, m, casas[(casas.find(predio(m)) + 3) % casas.size()].global_position + Vector3(0, 0, 3))
+	anoitecer(v)
+	andar(v, 63.0)
+	var i := ms.find_custom(func(m): return m.cama != null and m.cama != m.casa and m.estado == "em_casa")
+	var antiga := predio(ms[i])
+	var destino := onde_dorme(ms[i]).position
+	v.construcao.demolicao.demolir({predio = antiga, obra = v.construcao.demolicao.obra_de(antiga)})
+	var d: Dictionary = Arquivo.ler(CAMINHO) if Arquivo.gravar(CAMINHO, Arquivo.capturar(v)) else {}
+	await fim(v)
+	var w = await ilha(3)
+	conferir(Pronta.restaurar(w, d), "Abre depois da demolição")
+	var visita = w.rotinas.moradores[i]
+	conferir(visita.casa == null and visita.estado == "em_casa" and visita.cama != null and onde_dorme(visita).position == destino, "Conserva a cama de visita sem residência")
+	await fim(w)
 
 func testar_save() -> void:
 	var v = await ilha()
@@ -244,7 +317,7 @@ func testar_save() -> void:
 
 func testar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["perto", "familia", "cheia", "save"]:
+	for caso in ["limite", "rota", "sem_origem", "perto", "familia", "cheia", "save"]:
 		if pedidos.is_empty() or caso in pedidos:
 			print("--- ", caso)
 			await call("testar_" + caso)

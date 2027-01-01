@@ -467,13 +467,19 @@ func testar_falha_ao_abrir() -> void:
 		conferir(quebrada.falhou and quebrada.resumo.text == tr("FALHA_ILHA") and not quebrada.jogar.visible, "Sem %s.glb: avisa em vez de ficar carregando" % modelo)
 		quebrada.free()
 		DirAccess.remove_absolute(cena)
+	for invalida in [null, [0, 1, 2, 3, 4], [Vector3.INF, 1, 2, 3, 4], [Vector3.ZERO, 1, INF, 3, 4], [Vector3.ZERO, 1, 2, "3", 4], [Vector3.ZERO, 1, 2, 3, NAN], [Vector3.ZERO, 1, 2, 3, 4, 5]]:
+		dados.camera = invalida
+		Arquivo.gravar(caminho, dados)
+		conferir(Arquivo.ler(caminho).is_empty(), "Recusa câmera inválida %s" % str(invalida))
 	dados.camera = [Vector3.ZERO]
 	Arquivo.gravar(caminho, dados)
 	antes = FileAccess.get_file_as_bytes(caminho)
+	conferir(Arquivo.ler(caminho).is_empty(), "Recusa câmera incompleta antes de restaurar")
 	var pela_metade = await partida_com_falha(caminho, "res://avora.tscn")
 	pela_metade._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
-	conferir(pela_metade.falhou and not pela_metade.jogar.visible and pela_metade.zerar.visible and FileAccess.get_file_as_bytes(caminho) == antes, "Save que não abre inteiro: avisa, não oferece continuar e não grava por cima")
+	conferir(pela_metade.resumo.text == tr("SAVE_INVALIDO") and pela_metade.jogar.text == tr("NOVO_JOGO") and not pela_metade.zerar.visible and FileAccess.get_file_as_bytes(caminho) == antes, "Save que não abre inteiro: avisa, não oferece continuar e não grava por cima")
 	pela_metade.free()
+	DirAccess.remove_absolute(caminho + ".invalido")
 	DirAccess.remove_absolute(caminho)
 
 func partida_com_falha(caminho: String, cena: String):

@@ -48,6 +48,7 @@ func executar() -> void:
 	# A comparação das distâncias em que a construção troca pela versão de longe usa a mesma cidade e a mesma tabela.
 	exportado = false
 	comparando = true
+	inicio_da_cidade.clear()
 	trocas = TROCAS
 	qualidades = [2]
 	medidas.clear()
@@ -71,3 +72,17 @@ func mostrar_tabela() -> void:
 		return
 	conferir(situacao == "completo" and medidas.size() == 6 and texto.contains("6 de 6 medidas") and texto.contains("300 moradores") and not texto.contains("nan"), "Tabela completa")
 	DirAccess.remove_absolute(destino)
+
+# Antes do aquecimento da primeira vista, inclusive quem está entrando na creche.
+var inicio_da_cidade := []
+
+func apontar(v, vista: int) -> void:
+	if vista == 1 and not v.is_physics_processing():
+		var estado := []
+		for m in v.rotinas.moradores:
+			estado.append([m.estado, m.corpo.position, m.caminho.duplicate(), m.posto])
+		if inicio_da_cidade.is_empty():
+			inicio_da_cidade = estado
+		else:
+			conferir(estado == inicio_da_cidade, "Mesmos moradores, tarefas e caminhos em " + etapa)
+	super.apontar(v, vista)
