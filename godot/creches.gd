@@ -275,13 +275,18 @@ func chegar(m) -> void:
 		pra_casa(m)
 		return
 	if m.estado == "ir_creche":
-		m.caminho = PackedVector2Array(Modelo.entrada(m.posto).map(func(q): return no_mundo(onde(m), q)))
-		m.ultimo_ponto = v.rotinas.plano(m.corpo.position)
-		m.estado = "patio_creche"
-		m.pontos_restantes = m.caminho.size()
-		m.distancia_restante = INF
+		entrar_no_patio(m)
 		return
 	comecar(m)
+
+func entrar_no_patio(m, restantes := 0) -> void:
+	var pontos := PackedVector2Array(Modelo.entrada(m.posto).map(func(q): return no_mundo(onde(m), q)))
+	var inicio := pontos.size() - restantes if restantes > 0 else 0
+	m.caminho = pontos.slice(inicio)
+	m.ultimo_ponto = pontos[inicio - 1] if inicio > 0 else v.rotinas.plano(m.corpo.position)
+	m.estado = "patio_creche"
+	m.pontos_restantes = m.caminho.size()
+	m.distancia_restante = INF
 
 func comecar(m) -> void:
 	m.estado = "creche"
@@ -357,24 +362,30 @@ func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
 func dados_de(m) -> Dictionary:
 	if onde(m) == null:
 		return {}
-	if m.cuida != null:
-		return {lugar = CUIDADOR, brinca = m.estado == "creche"}
-	return {lugar = m.posto, brinca = m.estado == "creche"}
+	var d := {lugar = CUIDADOR if m.cuida != null else m.posto, brinca = m.estado == "creche"}
+	# O percurso é fixo por posto. Basta saber quantos pontos faltam.
+	if m.estado == "patio_creche":
+		d.patio = m.caminho.size()
+	return d
 
 static func valido(d: Variant) -> bool:
-	return d is Dictionary and d.get("lugar") is int and d.lugar >= 0 and d.lugar <= CUIDADOR and d.get("brinca") is bool
+	if not (d is Dictionary and d.get("lugar") is int and d.lugar >= 0 and d.lugar <= CUIDADOR and d.get("brinca") is bool):
+		return false
+	return not d.has("patio") or (not d.brinca and d.patio is int and d.patio > 0 and d.patio <= Modelo.entrada(d.lugar).size())
 
 func restaurar(m, n: Node3D, d: Dictionary) -> void:
+	if n not in locais:
+		return
 	if d.lugar == CUIDADOR:
-		if n in locais and pode_cuidar(m) and cuidador(n) == null:
-			m.cuida = n
-			m.posto = CUIDADOR
-			if d.brinca:
-				comecar(m)
-		return
-	if n not in locais or not m.crianca or v.rotinas.moradores.any(func(o): return o != m and o.creche == n and o.posto == d.lugar):
-		return
-	m.creche = n
+		if not pode_cuidar(m) or cuidador(n) != null:
+			return
+		m.cuida = n
+	else:
+		if not m.crianca or v.rotinas.moradores.any(func(o): return o != m and o.creche == n and o.posto == d.lugar):
+			return
+		m.creche = n
 	m.posto = d.lugar
 	if d.brinca:
 		comecar(m)
+	elif d.has("patio"):
+		entrar_no_patio(m, d.patio)

@@ -766,6 +766,9 @@ func realocar_fontes() -> void:
 	for objeto: Node3D in caixas.keys():
 		if objeto.scene_file_path.get_file().get_basename() not in FONTES or objeto == tutu.carga:
 			continue
+		# Ao reabrir, a carga da mão pode estar sobre o depósito, ainda em voo.
+		if objeto in voos and objeto.has_meta("da_mao"):
+			continue
 		var q := Vector2(objeto.position.x, objeto.position.z)
 		# Ao continuar a partida, preservar o tronco solto que aguarda o Tutu.
 		if arvore_deitada(objeto) or (construcao.lugar_de_arvore(q) and not no_kit(q)):

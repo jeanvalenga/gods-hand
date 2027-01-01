@@ -523,6 +523,7 @@ func save() -> void:
 	h.comecou("jogar_gente")
 	v.tutu.terminou("jogar_gente")
 	h.indole = -0.2
+	v.tutu.sem_buscar = 219.5
 	v.animo.medo_tutu = 12.0
 	v.animo.vezes_tutu = {"arremesso": 1.0}
 	var antes: Dictionary = h.dados()
@@ -531,6 +532,7 @@ func save() -> void:
 	j = await abrir(caminho)
 	v = j.vila
 	v.set_physics_process(false)
+	conferir(v.tutu.sem_buscar > 219.0 and v.tutu.sem_buscar <= 219.5, "Pausa de busca volta pelo tempo restante")
 	conferir(v.deus.tutu.dados().acoes == antes.acoes and v.deus.tutu.ultimo == "jogar_gente" and is_equal_approx(v.deus.tutu.indole, -0.2), "O Tutu volta com o que aprendeu")
 	conferir(v.animo.medo_tutu > 11.5 and v.tutu.recente > 10.0, "O medo dele e a hora de ensinar também")
 	v.tutu.ensinar(false)

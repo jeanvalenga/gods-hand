@@ -399,6 +399,23 @@ func testar_desconto() -> void:
 func gravar_e_ler(d: Dictionary) -> Dictionary:
 	return Arquivo.ler(CAMINHO) if Arquivo.gravar(CAMINHO, d) else {}
 
+func testar_patio() -> void:
+	var v = await ilha()
+	var casa := casa_do_teste(v)
+	erguer(v, TIPO, casa.position)
+	var m = crianca(v, casa, 100.0)
+	var i: int = v.rotinas.moradores.find(m)
+	conferir(andar(v, 120.0, func(): return m.estado == "patio_creche" and m.caminho.size() == 2), "Passou do portão")
+	var resto: PackedVector2Array = m.caminho.duplicate()
+	var d := gravar_e_ler(Arquivo.capturar(v))
+	await fim(v)
+	var w = await ilha()
+	conferir(Pronta.restaurar(w, d), "Abre no pátio")
+	var b = w.rotinas.moradores[i]
+	conferir(b.estado == "patio_creche" and b.caminho == resto, "Retoma sem voltar ao portão")
+	conferir(andar(w, 10.0, func(): return b.estado == "creche"), "Chega ao lugar")
+	await fim(w)
+
 func testar_save() -> void:
 	var v = await ilha()
 	var casa := casa_do_teste(v)
@@ -524,7 +541,7 @@ func testar_cuidador() -> void:
 
 func testar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["livro", "planta", "ladeira", "vagas", "dia", "chamadas", "desconto", "cuidador", "save"]:
+	for caso in ["patio", "livro", "planta", "ladeira", "vagas", "dia", "chamadas", "desconto", "cuidador", "save"]:
 		if pedidos.is_empty() or caso in pedidos:
 			print("--- ", caso)
 			await call("testar_" + caso)

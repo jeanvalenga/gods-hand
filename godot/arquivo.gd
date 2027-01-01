@@ -58,6 +58,8 @@ static func capturar(v) -> Dictionary:
 	cidade.tutu_primeira_em = t.fome.primeira_em
 	if t.fome.cheio > 0.0:
 		cidade.tutu_cheio = t.fome.cheio
+	if t.sem_buscar > 0.0:
+		cidade.tutu_sem_buscar = t.sem_buscar
 	if t.milagre.descanso > 0.0:
 		cidade.tutu_descanso = t.milagre.descanso
 	cidade.obras = []
@@ -247,6 +249,8 @@ static func corpo(v, n: Node3D) -> Dictionary:
 		dados.giro = v.arvores.giro_de(n)
 	if n.has_meta("do_tutu"):
 		dados.do_tutu = true
+	elif dados.voo != null and n.has_meta("da_mao"):
+		dados.da_mao = true
 	return dados
 
 # Quem salvou no meio do serviço volta com um gesto do serviço certo.
@@ -262,6 +266,8 @@ static func posicionar(v, n: Node3D, d: Dictionary) -> void:
 		v.voos[n] = d.voo
 		if d.get("do_tutu", false):
 			n.set_meta("do_tutu", true)
+		elif d.get("da_mao") == true:
+			n.set_meta("da_mao", true)
 		if d.has("giro"):
 			v.arvores.giros_pendentes[n] = d.giro
 
@@ -428,6 +434,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 	t.soneca.carregar(cidade.get("soneca_tutu", {}))
 	t.fome.primeira_em = cidade.get("tutu_primeira_em", -1.0)
 	t.fome.cheio = cidade.get("tutu_cheio", 0.0)
+	t.sem_buscar = cidade.get("tutu_sem_buscar", 0.0)
 	t.milagre.descanso = cidade.get("tutu_descanso", 0.0)
 	if t.vai_comer():
 		# O tempo de um tapa salvar volta inteiro.
@@ -625,6 +632,8 @@ static func ler(caminho: String) -> Dictionary:
 		if c.has("tutu_primeira_em") and not load("res://tutu_fome.gd").hora_valida(c.tutu_primeira_em):
 			return {}
 		if c.has("tutu_cheio") and not load("res://tutu_fome.gd").valido(c.tutu_cheio):
+			return {}
+		if c.has("tutu_sem_buscar") and not (tempo_valido(c.tutu_sem_buscar, 1200.0) and c.tutu_sem_buscar >= 0.0):
 			return {}
 		if c.has("tutu_descanso") and not load("res://tutu_milagres.gd").valido(c.tutu_descanso):
 			return {}
