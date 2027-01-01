@@ -61,7 +61,7 @@ func deitar(m) -> void:
 func piso(m, c: float) -> float:
 	if m.estado != "em_casa":
 		return c * 0.5
-	return c * (1.0 - v.lareira.DESCANSO) if v.rotinas.noite and m.casa != null and v.lareira.fria(m.casa.get_parent()) else 0.0
+	return c * (1.0 - v.lareira.DESCANSO) if v.rotinas.noite and m.pouso != null and v.lareira.fria(m.pouso.get_parent()) else 0.0
 
 func acordar(m) -> void:
 	var c := cansaco(m)
@@ -119,12 +119,12 @@ func recolher(m) -> void:
 	if m.carga > 0 or m.madeira > 0:
 		r.largar_carga(m)
 	m.sem_vaga = false
-	var na_porta: bool = m.estado == "sair" and m.casa != null
+	var na_porta: bool = m.estado == "sair" and m.pouso != null
 	# Solta frete, vaga de entrega, árvore, tronco, pilha, campo, obra e trecho.
 	m.esperar()
 	if na_porta:
 		r.atravessar_porta(m, true)
-	elif not r.ir(m, r.frente_da_casa(m), "voltar"):
+	elif not r.voltar(m):
 		# Sem caminho até a cama: dorme sentado ali mesmo.
 		r.descansar_na_praca(m)
 	m.sem_tarefa = true

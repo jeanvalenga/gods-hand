@@ -103,6 +103,7 @@ var toque = preload("res://toque.gd").new(self)
 # 4A: ofícios, o marco da praça e a cor de cada um no chão.
 var pedreiras = preload("res://pedreiras.gd").new(self)
 var creches = preload("res://creches.gd").new(self)
+var camas = preload("res://camas.gd").new(self)
 var oficios = preload("res://oficios.gd").new(self)
 # O botão Melhorar na casa e o painel dos dois caminhos.
 var botoes_da_obra

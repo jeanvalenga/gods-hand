@@ -236,7 +236,7 @@ func brincar(m, dt: float) -> void:
 	Gestos.brincar(m, dt)
 
 func pra_casa(m) -> void:
-	if not v.rotinas.ir(m, v.rotinas.frente_da_casa(m), "voltar"):
+	if not v.rotinas.voltar(m):
 		m.esperar()
 	m.sem_tarefa = true
 
