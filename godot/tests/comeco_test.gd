@@ -111,7 +111,7 @@ func nada_pronto() -> void:
 	var v = await nova()
 	var c = v.construcao
 	conferir(v.MAPA == 5 and v.montada and Avora.pronta == null, "Partida nova monta no mapa 5, sem a vila pronta das suítes")
-	conferir(c.prontos.is_empty() and c.obras.is_empty() and c.vias.is_empty() and c.capacidade() == 0, "Nenhum prédio, obra ou rua")
+	conferir(c.prontos.is_empty() and c.obras.is_empty() and c.capacidade() == 0 and c.historico.size() == 4 and c.historico.all(func(o): return o.tipo == "Estrada" and o.piso == "terra"), "Nenhum prédio ou obra: só as quatro ruas de terra do começo")
 	conferir(["Casa1", "Casa7", "Deposito", "Poco", "Celeiro", "Marco", "Templo"].all(func(n): return not v.has_node(n)), "Nada da vila antiga na cena")
 	conferir(v.armazens.locais.is_empty() and v.celeiros.locais.is_empty() and v.oficios.marco == null and v.poco == null, "Sem armazém, celeiro, mural nem poço")
 	conferir(v.fixos.size() == 2, "Só a árvore e o Tutu ocupam o chão (%d)" % v.fixos.size())

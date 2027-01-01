@@ -113,7 +113,7 @@ func estado(v) -> Array:
 	for saldo in v.lenha.pilhas.values():
 		dados.append([saldo.tipo,saldo.quantidade,saldo.reservado])
 	for o in v.construcao.historico:
-		dados.append([o.tipo,o.feito,o.total,o.entregue.duplicate(),o in v.construcao.obras])
+		dados.append([o.tipo,o.feito,o.total,o.get("entregue",{}).duplicate(),o in v.construcao.obras])
 	dados.append([v.celeiros.total(),v.celeiros.dados_da_refeicao(),v.cidade.campo_verde_dado])
 	for c in v.campos.lista:
 		dados.append(["campo",c.estagio,c.tempo,c.trabalho,c.feixes])

@@ -12,7 +12,14 @@ const VERDE := Color("5cf06e")
 const VERMELHO := Color("ff3b2c")
 # Até aqui o clique ainda é clique; mais que isso, puxa o mapa.
 const ARRASTO := 7.0
-# A roda de quem espera: fora da auréola, do lado contrário ao das pilhas (avora.RUMO_DO_KIT), que é o de frente pra câmera.
+# Quatro ruas de terra já prontas saem da praça na partida nova, retas com a frente dela (Jean, 30 dez): metros pra fora da
+# beira. Encurtam de metro em metro até onde o chão deixa; menos que a menor, não nascem.
+const RUA_DO_COMECO := 12
+const MENOR_RUA := 4
+# Só as suítes que medem outra rua desligam.
+static var com_ruas := true
+# A roda de quem espera: fora da auréola, do lado contrário ao de frente pra câmera.
+const RUMO_DA_RODA := 1.3 + PI
 # Em grupos, e o Tutu no meio.
 const GRUPOS := [3, 4, 2, 0, 4, 3]
 const DA_AUREOLA := 1.9
@@ -68,10 +75,10 @@ func montar_roda() -> void:
 			# Um pouco pra frente ou pra trás, sempre do mesmo jeito: gente sentada, não fila.
 			var longe: float = raio + (1.2 if do_tutu else [0.0, 0.7, 0.25, 0.9][(i + k) % 4])
 			ao_longo += (LUGAR_DO_TUTU - ENTRE_GRUPOS) * 0.5 if do_tutu else 0.0
-			var p: Vector2 = regiao.lugar(v.RUMO_DO_KIT + PI + ao_longo / raio, longe)
+			var p: Vector2 = regiao.lugar(RUMO_DA_RODA + ao_longo / raio, longe)
 			while fontes.any(func(f): return f.distance_to(p) < LONGE_DE_FONTE[int(do_tutu)]):
 				ao_longo += 0.5
-				p = regiao.lugar(v.RUMO_DO_KIT + PI + ao_longo / raio, longe)
+				p = regiao.lugar(RUMO_DA_RODA + ao_longo / raio, longe)
 			if do_tutu:
 				tutu = p
 				ao_longo += (LUGAR_DO_TUTU - ENTRE_GRUPOS) * 0.5
@@ -210,6 +217,9 @@ func plantar(onde: Vector2, com_cena := false) -> void:
 	v.construcao.aviso.text = ""
 	v.construcao.aviso.hide()
 	v.fundar(onde, giro_da_praca() if no else Praca.GIRO)
+	# Antes das fontes: árvore e pedra saem de cima delas.
+	if com_ruas:
+		abrir_ruas()
 	v.abrindo = true
 	v.realocar_fontes()
 	v.dar_kit()
@@ -226,6 +236,42 @@ func plantar(onde: Vector2, com_cena := false) -> void:
 		v.som.tocar("vitoria")
 		mostrar_tela()
 	v.plantou.emit()
+
+# As quatro do começo são ruas de jogador como as outras: ele estende, troca o piso e demole. Vêm com todo trecho feito, então
+# o martelo não devolve material (demolicao.recuperavel).
+func abrir_ruas() -> void:
+	var c = v.construcao
+	for k in 4:
+		var pontos := rua_que_cabe(TAU * k / 4)
+		if pontos.is_empty():
+			continue
+		var feitos := []
+		var pagos := []
+		for i in c.quantos_trechos(c.comprimento_da_trilha(pontos), 0.0):
+			feitos.append(c.TRABALHO_TRECHO)
+			pagos.append(true)
+		c.restaurar({tipo = "Estrada", piso = "terra", transform = Transform3D(), lote = Rect2(), pontos = pontos, feitos = feitos, pagos = pagos})
+
+# A mais comprida que a regra da estrada aceita naquele rumo: água, ladeira, construção e a linha da área.
+func rua_que_cabe(rumo: float) -> PackedVector2Array:
+	var c = v.construcao
+	var p: Praca = v.cidade.praca
+	var pontos := PackedVector2Array([p.lugar(rumo, p.raio - Praca.ENTRA)])
+	for k in RUA_DO_COMECO:
+		var q := p.lugar(rumo, p.raio + k + 1)
+		if not v.alcance.tem(q, 0.5):
+			break
+		pontos.append(q)
+	c.selecionar("Estrada")
+	while pontos.size() > MENOR_RUA:
+		c.trilha = pontos.duplicate()
+		c.inicio = pontos[0]
+		c.fim = pontos[-1]
+		if c.desenhar_faixa():
+			break
+		pontos.resize(pontos.size() - 1)
+	c.cancelar()
+	return pontos if pontos.size() > MENOR_RUA else PackedVector2Array()
 
 func mostrar_tela() -> void:
 	for n in escondidos:

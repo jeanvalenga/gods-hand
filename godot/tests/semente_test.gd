@@ -29,7 +29,7 @@ func testar() -> void:
 	seed(26)
 	Avora.agrupar_passos = false
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["parado", "roda", "regiao", "clique", "nascer", "pular", "largar", "menu", "terreno", "plantada", "girar", "puxar", "igual_ao_save", "ladeira"]:
+	for caso in ["parado", "roda", "regiao", "clique", "nascer", "pular", "largar", "menu", "terreno", "plantada", "girar", "puxar", "igual_ao_save", "ladeira", "ruas", "ruas_curtas"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await call(caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -378,8 +378,11 @@ func clique_na_beira(v, q: Vector2, da_frente := true) -> Dictionary:
 	return d
 
 func puxar() -> void:
+	# A beira inteira, sem as quatro ruas do começo no caminho.
+	Semente.com_ruas = false
 	var v = await nova()
 	clicar_em(v, Praca.REGIAO.centro + Vector2(4, -3))
+	Semente.com_ruas = true
 	while v.nascendo:
 		v._physics_process(DT)
 	var c = v.construcao
@@ -752,7 +755,7 @@ func retrato(v) -> Dictionary:
 		praca = v.cidade.praca.dados(), altura = v.altura_da_vila, calcada = [v.calcada.position, v.calcada.rotation], arvore = [v.desejos.no.position, v.desejos.no.rotation],
 		lotes = v.fixos.map(func(f): return [f.position.snapped(Vector2.ONE * 0.001), f.size.snapped(Vector2.ONE * 0.001)]),
 		grade = grade, grade_do_tutu = gato, celulas = r.celulas_praca, assentos = r.assentos_da_praca(), grama = grama, chao = v.relevo.salvar().alturas,
-		patio = v.patio_da_vila(), kit = v.lenha.pilhas.keys().map(func(n): return [n.position.snapped(Vector3.ONE * 0.01), v.lenha.pilhas[n].quantidade, n.get_meta("kit", false)]),
+		ruas = v.construcao.historico.map(func(o): return [o.trilha, o.piso, o.feitos, o.pagos, v.construcao.obras.has(o)]), patio = v.patio_da_vila(), kit = v.lenha.pilhas.keys().map(func(n): return [n.position.snapped(Vector3.ONE * 0.01), v.lenha.pilhas[n].quantidade, n.get_meta("kit", false)]),
 	}
 
 # A ilha 1 é plana na região inteira. O corte redondo é pras próximas: num chão torto, a praça fica plana e a borda sobe
@@ -787,6 +790,90 @@ func ladeira() -> void:
 	conferir(plana < 0.02, "A praça fica plana")
 	conferir(maior > 0.8 and sobe < 25.0, "Num chão torto, a estrada ainda sobe a borda")
 	conferir(p.nivel() == v.altura_da_vila, "A altura sai do lugar, sem ir no save")
+	fechar()
+
+# --- As quatro ruas do começo (Jean, 30 dez) ---------------------------------------------------------------
+
+func rumo_da_rua(v, o: Dictionary) -> float:
+	return rad_to_deg(v.cidade.praca.plano(o.trilha[-1]).angle())
+
+func ruas() -> void:
+	var v = await nova()
+	v.giro += 0.7
+	andar(v, 0.6)
+	clicar_em(v, Praca.REGIAO.centro + Vector2(3, 2))
+	var c = v.construcao
+	var p = v.cidade.praca
+	var lista: Array = c.historico.duplicate()
+	var faixas: Array = lista.map(func(o): return o.modelo.get_child(0))
+	andar(v, 1.0)
+	conferir(faixas.all(func(f): return not f.visible), "No começo da cena as ruas ainda não aparecem")
+	while v.semente.cena != null and v.semente.cena.t < 4.8:
+		andar(v, DT)
+	conferir(faixas.all(func(f): return f.visible and f.position.y < -0.01), "Com as pedras na beira, elas saem do chão")
+	while v.nascendo:
+		andar(v, DT)
+	conferir(faixas.all(func(f): return f.visible and f.position.y == 0.0), "E no fim estão no lugar")
+	conferir(lista.size() == 4 and c.obras.is_empty() and lista.all(func(o): return o.piso == "terra" and o.vias.all(func(g): return g.all(func(r): return r.pronta))), "Quatro ruas de terra, prontas")
+	var rumos: Array = lista.map(func(o): return roundi(rumo_da_rua(v, o) + 360.0) % 360)
+	rumos.sort()
+	conferir(rumos == [0, 90, 180, 270] and lista.all(func(o): return absf(angle_difference(deg_to_rad(snappedf(rumo_da_rua(v, o), 90.0)), deg_to_rad(rumo_da_rua(v, o)))) < 0.001), "Uma pra cada lado, retas com a praça girada")
+	conferir(lista.all(func(o): return is_equal_approx(p.margem(o.trilha[-1]), 12.0)), "Com 12 m cada, no chão manso")
+	conferir(v.lenha.pilhas.values().reduce(func(t, n): return t + n.quantidade, 0) == 176, "De graça: o kit continua inteiro")
+	var longe := func(n): return lista.map(func(o): return c.distancia_da_trilha(plano(n.position), o.trilha)).min()
+	conferir(v.rotinas.reservas.keys().all(func(n): return longe.call(n) > 2.0) and v.lenha.pilhas.keys().all(func(n): return longe.call(n) > 1.9), "Nenhuma árvore, pedra ou pilha em cima delas")
+	# Uma casa encosta nelas como em qualquer rua.
+	v.rotinas.preparar_mapa()
+	var ao_lado: Vector2 = p.mundo(Vector2(p.raio + 8.0, 4.2))
+	c.selecionar("Casa")
+	v.cursor = Vector2(-1, -1)
+	c.atualizar(v.solo_em(Vector3(ao_lado.x, 0, ao_lado.y)))
+	conferir(c.local_livre, "Dá pra pôr uma casa na beira dela")
+	c.confirmar()
+	var casa: Dictionary = c.historico.back()
+	conferir(casa.tipo == "Casa" and not c.sem_rua(casa.modelo), "E a casa fica ligada na rua")
+	c.demolicao.demolir_obra(casa, {madeira = 0, pedra = 0})
+	# E puxa outra da ponta.
+	conferir(c.ponta_perto(lista[0].trilha[-1]) != null, "A ponta aceita outra estrada")
+	# Demolir não devolve nada: nem inteira, nem um pedaço.
+	var pilhas: int = v.lenha.pilhas.size()
+	conferir(c.demolicao.recuperavel({trecho = true, pedacos = [{obra = lista[0], de = 2.0, ate = 6.5}]}) == {madeira = 0, pedra = 0}, "  Nem de um pedaço")
+	for o: Dictionary in lista:
+		var tudo := [{obra = o, de = 0.0, ate = c.comprimento_da_trilha(o.trilha)}]
+		var volta: Dictionary = c.demolicao.recuperavel({trecho = true, pedacos = tudo})
+		conferir(volta == {madeira = 0, pedra = 0}, "  Nada volta")
+		c.demolicao.demolir_pedacos(tudo, volta)
+	conferir(c.historico.filter(func(o): return o.tipo == "Estrada").is_empty() and c.vias.is_empty() and v.lenha.pilhas.size() == pilhas, "O martelo leva as quatro, sem sobrar material no chão")
+	fechar()
+
+# Perto da água e de ladeira a rua encurta, e some quando não cabem uns 4 m.
+func ruas_curtas() -> void:
+	var altura := Callable(Chao, "altura_de_fabrica")
+	var v = await nova()
+	v.semente.plantar(Praca.REGIAO.centro)
+	var c = v.construcao
+	var inteiras := 0
+	var curtas := 0
+	var nenhuma := 0
+	var ruins := 0
+	for x in range(-90, 91, 15):
+		for z in range(-90, 91, 15):
+			if not Praca.cabe(Vector2(x, z), Praca.RAIO_DA_NOVA, altura) or v.cidade.praca.centro.distance_to(Vector2(x, z)) < 45.0:
+				continue
+			v.cidade.praca.centro = Vector2(x, z)
+			v.cidade.influencia.mudou()
+			for k in 4:
+				var rua: PackedVector2Array = v.semente.rua_que_cabe(TAU * k / 4)
+				if rua.is_empty():
+					nenhuma += 1
+					continue
+				inteiras += int(rua.size() == 13)
+				curtas += int(rua.size() < 13)
+				ruins += int(rua.size() < 5 or Array(rua).any(func(q): return v.relevo.altura_em(q.x, q.y) < 0.8))
+				for i in range(4, rua.size()):
+					ruins += int(absf(v.relevo.altura_em(rua[i].x, rua[i].y) - v.relevo.altura_em(rua[i - 3].x, rua[i - 3].y)) > 1.5)
+	print("  inteiras ", inteiras, "  curtas ", curtas, "  sem rua ", nenhuma)
+	conferir(inteiras > 0 and curtas + nenhuma > 0 and ruins == 0, "Na beira da ilha ela para antes da água e da ladeira")
 	fechar()
 
 # A subida mais forte em volta da praça, na média de 3 m, como a estrada mede.

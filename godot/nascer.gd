@@ -15,6 +15,9 @@ const FOLHAS := [2.0, 4.5]
 const PEDRAS := [2.3, 4.8]
 const PILHAS := [4.2, 5.4]
 const DE_PE := [4.5, 5.5]
+# As quatro ruas do começo saem do chão quando as pedras chegam na beira da praça.
+const RUAS := [4.2, 5.4]
+const RUA_ENTERRADA := 0.22
 const FIM := 6.2
 # Um clique pula, mas não o segundo de um clique duplo ao plantar.
 const PULA_DEPOIS_DE := 0.7
@@ -30,6 +33,8 @@ var centro := Vector3.ZERO
 var pecas := []
 # [pilha de verdade, cópia que aparece no lugar]
 var pilhas := []
+# As faixas das ruas do começo. Sobe a malha, não o modelo: o lugar dele vai no save.
+var ruas := []
 # Quando cada morador se levanta; quem já levantou sai.
 var sentados := {}
 var batendo := {}
@@ -46,6 +51,8 @@ func _init(vila, no: Node3D) -> void:
 	for n in v.desejos.no.get_children():
 		if n is GeometryInstance3D:
 			pecas.append([n, n.transform])
+	for o in v.construcao.historico:
+		ruas.append(o.modelo.get_child(0))
 	for n in v.lenha.pilhas:
 		var copia := MeshInstance3D.new()
 		copia.mesh = n.mesh
@@ -156,6 +163,9 @@ func mostrar() -> void:
 	crescer(parte(TRONCO), parte(RAIZES), parte(FOLHAS), frente)
 	for nome in ["Piso", "Soltas"]:
 		v.calcada.get_node(nome).material_override.set_shader_parameter("nasce", frente)
+	for faixa in ruas:
+		faixa.visible = t >= RUAS[0]
+		faixa.position.y = -RUA_ENTERRADA * (1.0 - smoothstep(0.0, 1.0, parte(RUAS)))
 	for i in pilhas.size():
 		var k := clampf((parte(PILHAS) * (pilhas.size() + 3) - i) / 4.0, 0.0, 1.0)
 		var copia: Node3D = pilhas[i][1]
@@ -195,6 +205,9 @@ func concluir() -> void:
 	for nome in ["Piso", "Soltas"]:
 		v.calcada.get_node(nome).material_override.set_shader_parameter("nasce", 1000.0)
 	v.semente.acender(0.0)
+	for faixa in ruas:
+		faixa.show()
+		faixa.position.y = 0.0
 	for par in pilhas:
 		par[0].show()
 		par[1].queue_free()

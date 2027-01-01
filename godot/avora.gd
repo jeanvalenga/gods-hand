@@ -619,8 +619,8 @@ func centro_da_praca() -> Vector3:
 
 # As pilhas de graça (Jean e GPTÉCO, 26 dez): 60 madeiras, 16 pedras e 100 de comida. Ficam até serem gastas.
 const KIT := [["madeira", 16], ["madeira", 16], ["madeira", 16], ["madeira", 12], ["pedra", 16], ["trigo", 35], ["trigo", 35], ["trigo", 30]]
-# De frente pra câmera do começo, na grama colada na praça: duas fileiras de quatro.
-const RUMO_DO_KIT := 1.3
+# Quase de frente pra câmera do começo, na grama colada na praça e fora da rua que sai da frente dela: duas fileiras de quatro.
+const RUMO_DO_KIT := 1.05
 const VAO_DO_KIT := 2.2
 const ADULTOS_NO_COMECO := 16
 
