@@ -637,3 +637,4 @@ TURNO_NOITE,Turno da noite
 TURNO_FIM,Cancelar turno
 TURNO_OCUPADO,Cancele o turno da outra obra primeiro.
 TURNO_DICA,Até quatro construtores trabalham uma noite. A equipe perde sono e a vila sente medo.
+TURNO_USADO,Já houve trabalho nesta noite. A lua volta ao amanhecer.

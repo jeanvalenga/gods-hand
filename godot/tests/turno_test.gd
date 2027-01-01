@@ -24,6 +24,9 @@ func testar() -> void:
 	b.mostrar(o)
 	b.lua.pressed.emit()
 	conferir(t.nesta(o) and v.deus.alinhamento == a and v.animo.medo == 0, "Clicar não assusta nem pesa")
+	t.encerrar()
+	conferir(not t.usada(), "Cancelar antes do trabalho devolve a ordem")
+	t.marcar(o)
 	v.ciclo.hora = 900
 	passar(v, 25)
 	print("Obra ", o.feito, " / ", o.total, " equipe ", t.equipe, " medo ", v.animo.medo)
@@ -40,11 +43,23 @@ func testar() -> void:
 	conferir(deve, "O turno registra tempo de repouso")
 	b.mostrar(o)
 	b.lua.pressed.emit()
+	b.mostrar(o)
+	t.marcar(o)
+	conferir(t.usada() and b.lua.disabled and t.obra.is_empty(), "Cancelar depois de trabalhar não devolve a lua")
+	conferir(w.rotinas.turno.usada(), "Save no meio mantém a ordem consumida")
+	conferir(Arquivo.gravar(CAMINHO, Arquivo.capturar(v)), "Grava após cancelar")
+	var x = await ilha(0)
+	conferir(Pronta.restaurar(x, Arquivo.ler(CAMINHO)) and x.rotinas.turno.usada() and x.rotinas.turno.obra.is_empty(), "Sem obra marcada, a trava ainda volta do save")
+	await soltar([x])
 	var parou: float = o.feito
 	passar(v, 20)
 	conferir(t.obra.is_empty() and t.lampiao == null and o.feito == parou, "Cancelar apaga a lanterna e para a obra")
 	passar(w, 180)
 	conferir(w.rotinas.turno.obra.is_empty() and w.rotinas.moradores.any(func(x): return x.dormindo), "Terminou antes do amanhecer")
+	conferir(w.rotinas.turno.usada(), "Acabou a obra, a noite continua usada")
+	w.ciclo.hora = 1199.0
+	passar(w, 2)
+	conferir(not w.rotinas.turno.usada(), "Amanheceu, outra ordem disponível")
 	# O descanso normal e o do turno correm em paralelo.
 	r.noite = false
 	m.esperar()

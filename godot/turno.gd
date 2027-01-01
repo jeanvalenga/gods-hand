@@ -8,6 +8,7 @@ const MAL_POR_MINUTO := 10.0 # centésimos de ponto percentual por pessoa
 var v: Node3D
 var obra := {}
 var dia := -1
+var usada_em := -1
 var equipe := {}
 var fracao := 0.0
 var lampiao: Node3D
@@ -18,8 +19,11 @@ func _init(vila: Node3D) -> void:
 func nesta(o: Dictionary) -> bool:
 	return not obra.is_empty() and is_same(obra, o)
 
+func usada() -> bool:
+	return usada_em == v.ciclo.dias
+
 func marcar(o: Dictionary) -> void:
-	if not obra.is_empty() or not v.construcao.obras.any(func(x): return is_same(x, o)):
+	if usada() or not obra.is_empty() or not v.construcao.obras.any(func(x): return is_same(x, o)):
 		return
 	obra = o
 	dia = v.ciclo.dias
@@ -58,6 +62,7 @@ func convocar(livres: Array) -> void:
 func registrar(m, segundos: float) -> void:
 	if segundos <= 0.0:
 		return
+	usada_em = v.ciclo.dias
 	equipe[m.id] = true
 	m.divida_turno += segundos * REPOUSO
 	var minutos := segundos / 60.0

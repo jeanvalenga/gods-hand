@@ -46,9 +46,12 @@ func alternar_turno() -> void:
 
 func atualizar_lua() -> void:
 	var turno = vila.rotinas.turno
-	lua.disabled = not turno.obra.is_empty() and not turno.nesta(obra)
+	lua.disabled = (turno.usada() or not turno.obra.is_empty()) and not turno.nesta(obra)
 	lua.text = vila.tr("TURNO_FIM" if turno.nesta(obra) else "TURNO_NOITE")
-	lua.tooltip_text = vila.tr("TURNO_OCUPADO" if lua.disabled else "TURNO_DICA")
+	if lua.disabled:
+		lua.tooltip_text = vila.tr("TURNO_USADO" if turno.usada() else "TURNO_OCUPADO")
+	else:
+		lua.tooltip_text = vila.tr("TURNO_DICA")
 
 func priorizar() -> void:
 	var c = vila.construcao

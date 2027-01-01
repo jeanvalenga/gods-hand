@@ -24,6 +24,8 @@ static func capturar(v) -> Dictionary:
 	cidade.familias = v.familias.dados()
 	cidade.desejos = v.desejos.dados()
 	cidade.animo = v.animo.dados()
+	if r.turno.usada():
+		cidade.turno_usado = true
 	if v.lareira.comecou:
 		cidade.lareira = v.lareira.dados()
 	# 3E: a refeição em andamento.
@@ -453,6 +455,8 @@ static func restaurar(v, d: Dictionary) -> bool:
 	v.oficios.por_marco(v.oficios.marco)
 	v.tempo = d.tempo
 	v.rotinas.noite = v.ciclo.noite()
+	# A ordem salva já existia. Só depois de retomá-la bloqueamos novas ordens.
+	r.turno.usada_em = v.ciclo.dias if cidade.get("turno_usado", false) else -1
 	v.camas.de_noite = v.rotinas.noite
 	v.ceu.atualizar(0.0)
 	t.corpo.transform = d.tutu[0]
@@ -566,6 +570,8 @@ static func ler(caminho: String) -> Dictionary:
 			var e = c.entrega_tutu
 			if not e is Dictionary or not e.get("alvo") is Vector3 or not e.get("caminho") is PackedVector2Array or not e.get("vagas") is int:
 				return {}
+		if not c.get("turno_usado", false) is bool:
+			return {}
 		if not (c.get("pico_populacao", 0) is int and c.get("pico_populacao", 0) >= 0):
 			return {}
 		if c.has("vida") and not (c.vida is float and is_finite(c.vida) and absf(c.vida) <= preload("res://deus.gd").TETO_DO_VIVER):
