@@ -687,8 +687,8 @@ func testar_rotinas(vila) -> bool:
 					if local.z < m.casa.position.z - 0.01:
 						return false
 					continue
-				# Na varanda do templo reza gente (reza_test confere o lugar).
-				if vila.rezas.dentro(p):
+				# O templo é redondo: a caixa dele tem quina de chão livre, e na varanda reza gente (reza_test confere coluna e parede).
+				if vila.templo != null and lote.has_point(r.plano(vila.templo.position)):
 					continue
 				# Pelo que o prédio tampa de verdade: a quina da caixa da árvore dos desejos e a de um prédio
 				# girado são chão livre, com gente passando.
