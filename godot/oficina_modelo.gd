@@ -8,6 +8,7 @@ const BRASA := Color("ff7a2b")
 const FRESTA := Color("ffb45e")
 # Meio da cuba de brasas, no plano do prédio.
 const FORJA := Vector3(1.72, 0.84, -1.05)
+const BOCA := Vector3(1.8, 0.95, 0.65)
 
 static var material_luz: ShaderMaterial
 static var malha_luz: ArrayMesh
@@ -71,6 +72,11 @@ static func luzes() -> ArrayMesh:
 			st.set_color(Color(cor, forca))
 			st.set_uv(Vector2(q[0], q[1]) * 0.5 * beira + Vector2(0.5, 0.5))
 			st.add_vertex(c + u * q[0] + v * q[1])
+	if Construcoes.e_florestal("casa_de_oficios"):
+		# A boca do forno do modelo florestal, virada pra frente, e a mancha no chão do alpendre. A porta dele não tem fresta.
+		placa.call(BOCA + Vector3(0, 0, 0.05), Vector3(0.62, 0, 0), Vector3(0, 0.46, 0), BRASA, 0.8)
+		placa.call(Vector3(BOCA.x, 0.15, BOCA.z + 0.62), Vector3(0.62, 0, 0), Vector3(0, 0, 0.55), BRASA, 0.42)
+		return st.commit()
 	# Brasa: a cuba acesa, o clarão em volta e a mancha no chão do alpendre.
 	placa.call(FORJA + Vector3(0, 0.05, 0), Vector3(0.36, 0, 0), Vector3(0, 0, 0.36), BRASA, 1.0)
 	for k in 3:
