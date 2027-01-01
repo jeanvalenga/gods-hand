@@ -767,6 +767,9 @@ Ao ativar a economia, testar a primeira oficina sem exigir tábuas que só ela p
 - [ ] **9.8 · Guerras.** Integrar defesa, recrutamento, cerco e poderes aprovados às cidades da campanha. Testar a conclusão de uma ilha por força e por admiração em partidas separadas.
 
 ## Fora das fases
+- [x] Pegar com a mão inteira, da palma à ponta dos dedos, o mais central (Jean, 30 dez; feito em 31 dez).
+- [x] Barra de atalhos só com 1 Vila, 2 Tutu e L Livro (Jean, 30 dez; feito em 31 dez).
+- [x] Arrastar a barra do bem e do mal, só na versão de teste (Jean, 30 dez; feito em 31 dez).
 - **Animações ambientais:** nessa rodada o GPTÉCO faz a peça do fole da forja da Casa de Ofícios, com as faíscas e o movimento (28 dez). Até lá, a forja fica sem.
 - **Gestos em dupla** (ideia do GPTÉCO, 28 dez, sem aprovação do Jean): na mesma rodada, pequenas interações entre trabalhadores próximos, como dois construtores conferindo juntos a obra.
 - Casas/telhados/paredes mais caprichados. (O dia e a noite entraram na Fase 3, com o ciclo de 20 min decidido em 22 dez.)
