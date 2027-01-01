@@ -1,5 +1,6 @@
 extends RefCounted
 const Escala = preload("res://escala.gd")
+const Construcoes = preload("res://construcoes_modelo.gd")
 
 # 2.2.5 · Estágios da obra de um prédio, pela fração do trabalho feito.
 enum {FUNDACAO, PAREDES, ACABAMENTO}
@@ -175,17 +176,20 @@ static func predios() -> Dictionary[String, Ficha]:
 	return {"Casa": casa, "Creche": creche, "Campo": campo, "Pedreira": pedreira, "Armazém": armazem, "Celeiro": celeiro, "Poço": poco, "Mural": mural, "Casa de Ofícios": oficios, "Recanto do Tutu": recanto, "Templo": templo, "Santuário": santuario, "Totem": totem}
 
 static func criar_templo() -> Node3D:
-	var construcoes := preload("res://construcoes_modelo.gd")
-	if construcoes.florestal:
-		return escalar(construcoes.criar("templo"), Escala.TEMPLO)
+	if Construcoes.e_florestal("templo"):
+		return escalar(Construcoes.criar("templo"), Escala.TEMPLO)
 	return escalar(preload("res://modelos/templo.glb").instantiate(), Escala.TEMPLO)
 
 const POCO_RAIO := 1.5
 static func criar_poco() -> Node3D:
+	if Construcoes.e_florestal("poco"):
+		return Construcoes.criar_em("poco", Escala.CASA)
 	return escalar(preload("res://modelos/poco.glb").instantiate(), Escala.CASA)
 
 const MURAL_RAIO := 0.9
 static func criar_mural() -> Node3D:
+	if Construcoes.e_florestal("mural"):
+		return Construcoes.criar("mural")
 	var n := Node3D.new()
 	var parte := MeshInstance3D.new()
 	parte.mesh = preload("res://marco.gd").malha()
@@ -208,11 +212,8 @@ static func criar_recanto() -> Node3D:
 	return preload("res://recanto_modelo.gd").criar()
 
 static func criar_armazem() -> Node3D:
-	var construcoes := preload("res://construcoes_modelo.gd")
-	if construcoes.florestal:
-		var n := Node3D.new()
-		construcoes.vestir_armazem(n, "armazem")
-		return escalar(n, Escala.ARMAZEM)
+	if Construcoes.e_florestal("armazem"):
+		return Construcoes.criar_em("armazem", Escala.ARMAZEM)
 	return escalar(preload("res://modelos/deposito.glb").instantiate(), Escala.ARMAZEM)
 
 static func criar_casa() -> Node3D:
@@ -242,6 +243,8 @@ static func predio(nome: String, molde: Callable) -> Node3D:
 # Santuário: três degraus de pedra, seis colunas em volta do altar com a chama dourada, anel e cúpula verde
 # como a do templo.
 static func criar_santuario() -> Node3D:
+	if Construcoes.e_florestal("santuario"):
+		return Construcoes.criar_em("santuario", Escala.CASA)
 	return escalar(predio("Santuário", func() -> ArrayMesh:
 		var m := Moldador.new(3)
 		m.pedras(Vector3(3.6, 0.36, 3.6), Vector3(0, 0.02, 0), PEDRA, 1, 0.6)
@@ -274,6 +277,8 @@ static func criar_santuario() -> Node3D:
 
 # Totem: pedra escura afunilada com caveira de criatura, chifres e brasas. É a construção do lado cruel.
 static func criar_totem() -> Node3D:
+	if Construcoes.e_florestal("totem"):
+		return Construcoes.criar_em("totem", Escala.CASA)
 	return escalar(predio("Totem", func() -> ArrayMesh:
 		var m := Moldador.new(5)
 		var escura := Color("5b4d48")
@@ -381,7 +386,7 @@ static func sacos() -> ArrayMesh:
 	return malha_sacos
 
 static func criar_celeiro() -> Node3D:
-	var n := predio("Celeiro", malha_do_celeiro)
+	var n := Construcoes.criar_em("celeiro", Escala.CASA) if Construcoes.e_florestal("celeiro") else predio("Celeiro", malha_do_celeiro)
 	for k in LUGARES_DE_SACOS:
 		var grupo := MeshInstance3D.new()
 		grupo.name = "Sacos%d" % k

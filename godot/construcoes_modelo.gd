@@ -11,7 +11,7 @@ const VENTO := preload("res://vento.gdshader")
 # Visual florestal (Jean, 30 dez): o jogo inteiro muda, uma construção por vez, conforme o modelo do GPTÉCO chega. O nome entra em
 # FLORESTAIS e o GLB vem por ferramentas/construcoes/florestal.py. `-- --visual-antigo` mostra os de antes, só pra comparar o FPS.
 const PASTA_FLORESTAL := "res://modelos/florestal/%s.glb"
-const FLORESTAIS := ["casa", "popular", "confortavel", "templo", "armazem", "armazem_2"]
+const FLORESTAIS := ["casa", "popular", "confortavel", "templo", "armazem", "armazem_2", "celeiro"]
 const PALETAS := ["res://modelos/florestal/paleta.png", "res://modelos/florestal/paleta_brilho.png"]
 const FLORESTAL := preload("res://florestal.gdshader")
 const Escala = preload("res://escala.gd")
@@ -154,7 +154,23 @@ static func tinta(qual: String) -> Material:
 		parado.albedo_texture = valendo[0]
 		folha.set_meta("parado", parado)
 		tintas.florestal = folha
+		# A chama do santuário e do totem, a brasa da forja e a água do poço: cor no vértice e o brilho da arte, sem luz de verdade.
+		for par in [["brasa", Color(1.0, 0.16, 0.008)], ["agua", Color(0.0, 0.086, 0.098)]]:
+			var m: StandardMaterial3D = tintas.liso.duplicate()
+			m.emission_enabled = true
+			m.emission = par[1].linear_to_srgb()
+			tintas[par[0]] = m
 	return tintas[qual]
+
+# O prédio do catálogo com `escala` própria: o desenho florestal já vem em metros, e as peças que o jogo pendura nele seguem na dele.
+static func criar_em(nome: String, escala: float) -> Node3D:
+	var n := Node3D.new()
+	var visual := criar(nome)
+	visual.name = "Visual"
+	visual.scale = Vector3.ONE / escala
+	n.add_child(visual)
+	n.scale = Vector3.ONE * escala
+	return n
 
 static func criar(nome: String) -> Node3D:
 	var n := Node3D.new()

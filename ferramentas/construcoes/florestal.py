@@ -8,14 +8,21 @@ A cor do vértice da arte vem linear; o jogo usa sRGB."""
 import json, os, struct, sys, zlib
 import numpy as np
 import trazer
-from trazer import AMBAR, MEL, PARTES, TIPOS, segurar_claros
+from trazer import AMBAR, MEL, PARTES, TIPOS, pecas, segurar_claros
 
 trazer.SAIDA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'godot', 'modelos', 'florestal')
 # A luz da noite fica à frente do vidro mesmo na versão de longe, que tem o vidro 1,1 cm mais saliente (popular).
 FRENTE = 0.014
 ESCALA = {'casa': 0.7, 'templo': 0.85}
 # Nome novo entra no fim: a ordem é a das linhas da paleta.
-NOMES = ('casa', 'popular', 'confortavel', 'templo', 'armazem', 'armazem_2')
+NOMES = ('casa', 'popular', 'confortavel', 'templo', 'armazem', 'armazem_2', 'celeiro', 'santuario', 'totem', 'poco', 'mural', 'casa_de_oficios', 'pedreira', 'pedreira_2',
+         'recanto', 'creche')
+# Nós que ficam à parte: a chama e a água têm material próprio, e as peças da pedreira se mexem.
+A_PARTE = ('Fogo', 'Agua', 'Roda', 'Corda', 'Carga', 'FrenteDeCorte')
+# Materiais da arte que não são os do poço: a cor vem no vértice e o brilho é de construcoes_modelo.tinta.
+# O pátio da pedreira veio a zero, colado no terreno, e piscava com ele: vai pra altura do pátio de antes.
+PISO_DA_PEDREIRA = 0.046
+OUTROS = {'Brasa': 'brasa', 'Agua': 'agua', 'Lampiao': 'liso'}
 
 
 def srgb(c):
@@ -84,6 +91,8 @@ def ler(caminho):
         minhas.append(linhas.index(k))
     nos = {}
     for no in j['nodes']:
+        if 'mesh' not in no:                                       # a Entrada do celeiro; o jogo já tem a dele no mesmo lugar
+            continue
         assert not any(k in no for k in ('translation', 'rotation', 'scale', 'matrix')), no
         r = nos[no['name']] = {}
         for p in j['meshes'][no['mesh']]['primitives']:
@@ -94,7 +103,7 @@ def ler(caminho):
                 qual = np.floor(u[:, 1] * len(minhas)).astype(int) if troca else np.zeros(len(u), int)
                 assert not troca or np.abs(u[:, 1] * len(minhas) - qual - 0.5).max() < 0.01, 'UV fora do centro da amostra'
                 u[:, 1] = np.array(minhas)[qual] if troca else 0
-            r[s] = dict(P=lista(q['POSITION']), N=lista(q['NORMAL']), C=srgb(lista(q['COLOR_0'])[:, :3]), U=u, I=lista(p['indices']).reshape(-1, 3).astype(np.int64))
+            r[OUTROS.get(s, s)] = dict(P=lista(q['POSITION']), N=lista(q['NORMAL']), C=srgb(lista(q['COLOR_0'])[:, :3]), U=u, I=lista(p['indices']).reshape(-1, 3).astype(np.int64))
     return nos
 
 
@@ -132,10 +141,27 @@ if __name__ == '__main__':
     prontos = {}
     for nome in NOMES:
         nos = ler(next(c for c in (os.path.join(pasta, nome + '.glb') for pasta in sys.argv[1:]) if os.path.exists(c)))
-        novo = dict(Predio=somar([m for n, m in nos.items() if n not in ('Longe', 'Vidro')]))
+        if nome == 'casa_de_oficios':                              # as brasas da forja, acesas de dia também
+            nos['Fogo'] = nos.pop('Vidro')
+        elif nome in ('pedreira_2', 'recanto', 'creche'):                    # o vidro do lampião fica no prédio, e a luz da noite por cima dele
+            nos['Predio'], nos['Longe'] = somar([nos['Predio'], nos['Vidro']]), somar([nos['Longe'], nos['Vidro']])
+        if nome in ('pedreira', 'pedreira_2', 'recanto', 'creche'):          # o chão e a rocha vieram na linha do dourado: no Eclipse ficavam vermelhos
+            for no in ('Predio', 'Longe'):
+                q = nos[no]['liso']
+                q['U'][(q['U'][:, 1] == 1) & (np.ptp(q['C'], axis=1) < 0.58 * q['C'].max(1)), 1] = 0
+        if nome in ('pedreira', 'pedreira_2'):
+            for no in ('Predio', 'Longe'):
+                chao = [q for q in pecas(nos[no]) if q.hi[1] == 0]
+                assert len(chao) == 1
+                alto = nos[no]['liso']['P'].copy()
+                alto[chao[0].v, 1] = PISO_DA_PEDREIRA
+                nos[no]['liso']['P'] = alto
+        novo = dict(Predio=somar([m for n, m in nos.items() if n not in A_PARTE + ('Longe', 'Vidro')]))
         if 'Longe' in nos:
             novo['Longe'] = nos['Longe']
-        novo['Vidro'] = luz(nos['Vidro'], AMBAR if nome == 'popular' else MEL, modos_da_popular if nome == 'popular' else lambda c: (1, 1, 1, 1))
+        novo.update((n, nos[n]) for n in A_PARTE if n in nos)
+        if 'Vidro' in nos:
+            novo['Vidro'] = luz(nos['Vidro'], AMBAR if nome in ('popular', 'pedreira_2', 'recanto', 'creche') else MEL, modos_da_popular if nome == 'popular' else lambda c: (1, 1, 1, 1))
         # A casa inicial e o templo o jogo encolhe depois: a folga do vidro é em metros do mundo.
         if nome in ESCALA:
             q = novo['Vidro']['liso']
@@ -143,7 +169,7 @@ if __name__ == '__main__':
         prontos[nome] = novo
     for nome, nos in prontos.items():
         for no in nos:
-            if no != 'Vidro':
+            if no != 'Vidro' and 'liso' in nos[no]:
                 q = nos[no]['liso']
                 q['U'][:, 1] = (q['U'][:, 1] + 0.5) / len(linhas)
                 segurar_claros(q)

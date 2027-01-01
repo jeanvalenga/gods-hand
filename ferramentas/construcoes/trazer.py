@@ -93,15 +93,16 @@ def enxugar(q):
     """Vértices usados e sem repetição, com a cor em 8 bits."""
     usados, i = np.unique(q['I'], return_inverse=True)
     linhas = np.concatenate([np.round(q['P'][usados], 5), np.round(q['N'][usados], 3), np.round(q['U'][usados], 4),
-                             np.round(q['C'][usados] * 255)] + ([q['U2'][usados]] if 'U2' in q else []), 1)
+                             np.round(np.clip(q['C'][usados], 0, 1) * 255)] + ([q['U2'][usados]] if 'U2' in q else []), 1)
     linhas, novo = np.unique(linhas, axis=0, return_inverse=True)
     return linhas, novo.ravel()[i.ravel()].reshape(-1, 3)
 
 
 def gravar(nome, nos):
-    j = dict(asset=dict(version='2.0', generator='ferramentas/construcoes/trazer.py'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[],
-             materials=[dict(name=s) for s in SUPERFICIES.values()], accessors=[], bufferViews=[], buffers=[])
     sups, dados = list(SUPERFICIES.values()), bytearray()
+    sups += sorted({s for malha in nos.values() for s in malha} - set(sups))
+    j = dict(asset=dict(version='2.0', generator='ferramentas/construcoes/trazer.py'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[],
+             materials=[dict(name=s) for s in sups], accessors=[], bufferViews=[], buffers=[])
 
     def por(a, tipo, comp, limites=False):
         while len(dados) % 4:
