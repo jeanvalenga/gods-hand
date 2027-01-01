@@ -69,9 +69,10 @@ class Morador:
 	var velhice_com := INF
 	var morte_com := INF
 	var partindo := false
+	var repouso_turno := false
 	var recolhido: bool:
 		get:
-			return exausto or partindo
+			return exausto or partindo or repouso_turno
 	var correndo := false
 	# Acabou de ser solto num lugar de trabalho: começa logo, sem descanso nem reza antes.
 	var recem := false
@@ -281,6 +282,7 @@ class Morador:
 		trecho = -1
 		animar("Man_Idle")
 
+var turno: RefCounted
 var vila: Node3D
 # T1: moradores e estoque são da cidade; a fé é do deus.
 var moradores: Array[Morador]:
@@ -417,6 +419,7 @@ var barra_alinhamento := ProgressBar.new()
 
 func _init(cena: Node3D) -> void:
 	vila = cena
+	turno = preload("res://turno.gd").new(cena)
 	var lista: Array[Morador] = []
 	vila.cidade.moradores = lista
 	HUD.legenda(painel, "CaixaHUDOuro")
@@ -1935,6 +1938,7 @@ func distribuir() -> void:
 		vila.camas.de_noite = false
 	else:
 		vila.camas.anoitecer()
+		turno.convocar(livres)
 		# 3A (Jean e GPTÉCO, 22 dez): de noite ninguém pega tarefa nova (obra, corte, coleta).
 		# Quem já leva uma carga termina a entrega antes; quem está livre vai pra casa ou pra praça.
 		# Revisão 3A: carregador parado sem vaga em armazém larga a carga numa pilha ao lado
@@ -1946,7 +1950,7 @@ func distribuir() -> void:
 				m.estado = "livre"
 				livres.append(m)
 		for m in livres:
-			if m.estado == "livre":
+			if m.estado == "livre" and m.obra.is_empty():
 				m.sem_tarefa = true
 				if not voltar(m):
 					m.esperar()
@@ -3093,7 +3097,11 @@ func construir_estrada(m: Morador, dt: float) -> void:
 			m.esperar()
 		return
 	Gestos.trabalhar(m, dt, folego(m))
-	if c.trabalhar_trecho(obra, k, dt * folego_na_obra(m) * (1.0 if construtor(m) else Oficios.RITMO_DO_AJUDANTE), m.corpo.position) <= 0.0 and obra.feitos[k] < c.TRABALHO_TRECHO:
+	var taxa := folego_na_obra(m) * (1.0 if construtor(m) else Oficios.RITMO_DO_AJUDANTE)
+	var avanco: float = c.trabalhar_trecho(obra, k, dt * taxa, m.corpo.position)
+	if noite:
+		turno.registrar(m, avanco / taxa)
+	if avanco <= 0.0 and obra.feitos[k] < c.TRABALHO_TRECHO:
 		# Ficou longe do trecho (desvio no caminho): chega mais perto.
 		if not ir(m, c.alvo_do_trecho(obra, k), "canteiro") or m.caminho.size() <= 1:
 			m.esperar()
@@ -3425,6 +3433,7 @@ func atualizar(dt: float) -> void:
 			return
 		preparar_mapa()
 	relogio += dt
+	turno.atualizar()
 	passo += 1
 	ritmo_da_vila = vila.celeiros.ritmo()
 	var olho: Vector3 = vila.camera.position
@@ -3597,7 +3606,7 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 	if m.estado == "creche":
 		vila.creches.brincar(m, dt)
 		return
-	if m.estado == "construir" and noite:
+	if m.estado == "construir" and noite and not turno.admitir(m):
 		# 3A: a obra espera o dia. A equipe solta a vaga e vai dormir; o andamento fica na obra.
 		m.esperar()
 		return
@@ -3623,7 +3632,10 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 				m.animar("Man_Idle")
 			return
 		Gestos.trabalhar(m, dt, folego(m))
-		vila.construcao.trabalhar(m.obra,dt * ritmo * folego_na_obra(m))
+		var taxa := ritmo * folego_na_obra(m)
+		if noite:
+			turno.registrar(m, minf(dt, (vila.construcao.coberto(m.obra) - m.obra.feito) / taxa))
+		vila.construcao.trabalhar(m.obra, dt * taxa)
 		if m.obra.feito >= m.obra.total or m.obra.get("parada", false):
 			m.esperar()
 		return

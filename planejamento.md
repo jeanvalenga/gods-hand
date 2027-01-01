@@ -987,3 +987,17 @@ Três partidas encadeadas por perfil de alinhamento_sim, 60 min cada, sementes 1
 | Mau | −7,73 / −15,82 / −25,81 | −33,56 / −41,59 / −51,42 | −59,47 / −67,53 / −77,20 |
 
 A vila deu +32,40 / +10,62 / −56,43 pontos acumulados, respectivamente. A meta de 100% não fechou. Testar no futuro atos exclusivos de cada perfil mais fortes (faltam cerca de 16,6 pontos por ilha no bom e 7,6 no mau). Não aumentar o ganho passivo, que alcança também o neutro. Nenhum ato foi alterado.
+
+## Turno da noite (1 jan)
+
+Botão da lua na obra, disponível também para programar a próxima noite. Uma ordem ativa. Máximo de quatro construtores, limitado pelas vagas do prédio. A cada minuto efetivo por pessoa, +3 pontos de medo bruto e −0,1 ponto percentual de alinhamento como primeira calibração. Medo continua caindo normalmente. A equipe dorme quando a ordem termina. Não há débito artificial de sono.
+
+Godot 4.8, turno_test -- medir, semente 7, templo com os materiais entregues, 900 segundos iniciais acordados. Capacidade perdida é a diferença em segundos-pessoa de repouso, retorno e redução de vigor ao longo do dia seguinte contra a mesma população sem ordem. É uma estimativa de disponibilidade, não uma segunda obra medida. Valores em segundos.
+
+| Construtores disponíveis | Ordem | Obra adiantada | Capacidade perdida |
+|---|---|---:|---:|
+| 4 | Anoitecer | 220 | 3 |
+| 4 | Faltando 40 s | 53,26 | 113 |
+| 1 | Anoitecer | 220 | 12,66 |
+
+A ordem cedo compensa quase sempre neste cenário. Sobra noite para repor sono. Proposta para Jean testar depois, sem alteração nesta rodada, é reduzir a recuperação por segundo na noite em que trabalhou, proporcional ao período de serviço. Evitar alterar a equipe inteira ou penalizar o clique.

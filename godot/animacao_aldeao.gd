@@ -31,6 +31,8 @@ var antecipacao := 0.0
 const ENTRE_BOCEJOS := 14.0
 const BOCEJO := 2.8
 var bocejo := 0.0
+var fim_bocejo := -1.0
+var manhecer_turno := -1
 var cochilo := 0.0
 # 4F: as costas curvas do idoso, com a cabeça levantada pra olhar em frente. O corpo dele está em corpos.gd.
 const CURVA_DO_IDOSO := 0.3
@@ -103,7 +105,14 @@ func atualizar(vila, m, dt: float, tempo: float, distancia := -1.0) -> void:
 	olhar = olhar.lerp(destino, 1.0 - exp(-5 * dt))
 	antecipacao = lerpf(antecipacao, clampf(m.antecipa, -0.6, 0.6) * andar, 1.0 - exp(-4 * dt))
 	var hora := fposmod(tempo + fase * 9.0, ENTRE_BOCEJOS)
-	bocejo = smoothstep(0.0, 0.35, sin(PI * hora / BOCEJO)) if hora < BOCEJO and m.vigor < 1.0 and not m.dormindo else 0.0
+	var trabalhou: bool = manhecer_turno == vila.ciclo.dias and vila.ciclo.hora < vila.ciclo.AMANHECER
+	if trabalhou and hora < BOCEJO and not m.dormindo:
+		manhecer_turno = -1
+		# Reutiliza o bocejo inteiro, mesmo quando já teve tempo de dormir.
+		fim_bocejo = tempo + BOCEJO
+	if tempo < fim_bocejo:
+		hora = BOCEJO - (fim_bocejo - tempo)
+	bocejo = smoothstep(0.0, 0.35, sin(PI * hora / BOCEJO)) if hora < BOCEJO and (m.vigor < 1.0 or tempo < fim_bocejo) and not m.dormindo else 0.0
 	curva = CURVA_DO_IDOSO if m.idoso else 0.0
 	cochilo = move_toward(cochilo, 1.0 if m.dormindo else 0.0, dt * 0.7)
 	giro_visual = m.giro_visual

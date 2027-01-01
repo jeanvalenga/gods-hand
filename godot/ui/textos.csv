@@ -633,3 +633,7 @@ SABER_PEDREIRA_2,"Melhora a Pedreira no lugar: cabem oito mineiros em vez de qua
 SABER_ARMAZEM_2,"Aumenta um armazém no lugar: de 100 madeiras e 50 pedras pra 250 e 150."
 SABER_POPULAR,"Um dos caminhos da casa: cabem 8 pessoas, mas quem mora nela fica menos feliz."
 SABER_CONFORTAVEL,"O outro caminho da casa: cabem 5 pessoas, e quem mora nela fica mais feliz."
+TURNO_NOITE,Turno da noite
+TURNO_FIM,Cancelar turno
+TURNO_OCUPADO,Cancele o turno da outra obra primeiro.
+TURNO_DICA,Até quatro construtores trabalham uma noite. A equipe perde sono e a vila sente medo.

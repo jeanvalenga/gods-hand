@@ -131,6 +131,8 @@ static func capturar(v) -> Dictionary:
 		var vez: int = v.construcao.obras.find_custom(func(x): return x.modelo == o.modelo)
 		if vez >= 0:
 			d.vez = vez
+			if r.turno.nesta(v.construcao.obras[vez]):
+				d.turno = r.turno.dados()
 		if o.has("base"):
 			d.base = o.base.duplicate()
 		cidade.obras.append(d)
@@ -296,10 +298,16 @@ static func restaurar(v, d: Dictionary) -> bool:
 	v.milagres.restaurar_flores(d.get("flores", []))
 	for o in cidade.obras:
 		v.construcao.restaurar(o)
-		if o.get("prioridade", false):
+		if o.get("prioridade", false) or o.has("turno"):
 			var feita: Dictionary = v.construcao.historico.back()
 			var reforma: Dictionary = v.construcao.reforma_de(feita.modelo)
-			v.construcao.priorizar(feita if reforma.is_empty() else reforma)
+			var alvo := feita if reforma.is_empty() else reforma
+			if o.get("prioridade", false):
+				v.construcao.priorizar(alvo)
+			if o.has("turno"):
+				r.turno.marcar(alvo)
+				r.turno.equipe = o.turno.equipe.duplicate()
+				r.turno.fracao = o.turno.fracao
 		if o.has("armazem"):
 			v.armazens.restaurar(v.construcao.historico.back().modelo,o.armazem)
 		if o.has("celeiro"):
@@ -599,6 +607,8 @@ static func ler(caminho: String) -> Dictionary:
 					if not obra.entregue is Dictionary or not obra.entregue.get(tipo) is int or obra.entregue[tipo]<0:
 						return {}
 			if not preload("res://construcao.gd").nivel_valido(obra):
+				return {}
+			if obra.has("turno") and not preload("res://turno.gd").valido(obra.turno):
 				return {}
 			if obra.has("prioridade") and not obra.prioridade is bool:
 				return {}

@@ -92,14 +92,16 @@ func conferir(m) -> void:
 	elif c >= EXAUSTO:
 		m.exausto = true
 	var na_cama: bool = m.estado in ["em_casa", "praca"]
-	if na_cama and (v.rotinas.noite or m.exausto):
+	if m.repouso_turno and m.dormindo and c <= maxf(m.piso_do_sono, LEVANTA_COM):
+		m.repouso_turno = false
+	if na_cama and (v.rotinas.noite or m.exausto or m.repouso_turno):
 		if not m.dormindo:
 			deitar(m)
 		return
 	if m.dormindo:
 		acordar(m)
 	m.vigor = ritmo_com(c)
-	if m.exausto:
+	if m.exausto or m.repouso_turno:
 		recolher(m)
 
 # O exausto larga tudo e vai dormir. Madeira e pedra viram pilha aos pés dele (nada se perde); quem já está chegando
@@ -142,6 +144,8 @@ func texto(m) -> String:
 # `cama`: o piso do sono de quem está dormindo.
 func dados_de(m) -> Dictionary:
 	var d := {cansaco = cansaco(m), exausto = m.exausto}
+	if m.repouso_turno:
+		d.turno = true
 	if m.dormindo:
 		d.cama = m.piso_do_sono
 	return d
@@ -152,6 +156,7 @@ func restaurar(m, d: Variant) -> void:
 	m.piso_do_sono = 0.0
 	m.sono_em = agora()
 	m.cansaco = d.cansaco if d is Dictionary else 0.0
+	m.repouso_turno = d is Dictionary and d.get("turno", false)
 	m.exausto = d.exausto if d is Dictionary else false
 	m.vigor = ritmo_com(m.cansaco)
 	if d is Dictionary and d.has("cama") and m.estado in ["em_casa", "praca"]:
@@ -159,7 +164,7 @@ func restaurar(m, d: Variant) -> void:
 		m.dormindo = true
 
 static func valido(d: Variant) -> bool:
-	return d is Dictionary and segundos(d.get("cansaco")) and d.get("exausto") is bool and (not d.has("cama") or (segundos(d.cama) and d.cama <= d.cansaco))
+	return d is Dictionary and d.get("turno", false) is bool and segundos(d.get("cansaco")) and d.get("exausto") is bool and (not d.has("cama") or (segundos(d.cama) and d.cama <= d.cansaco))
 
 static func segundos(x: Variant) -> bool:
 	return x is float and x >= 0.0 and x <= EXAUSTO
