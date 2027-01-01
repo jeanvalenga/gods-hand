@@ -1,8 +1,8 @@
 extends RefCounted
 
 # O cocô do Tutu (ideia 34, rodada 4, Jean e GPTÉCO, 29 dez). Uma vez por dia, duas se comeu alguém, ele faz um; depois cheira e
-# resolve pela vontade: enterra (perto de um campo, aduba), come fazendo careta, joga num aldeão ou deixa lá. Some em meio dia
-# ou com chuva. Os atos são hábitos como os outros (tutu_habitos.gd); aqui mora o que acontece no chão e nas patas.
+# resolve pela vontade: enterra, come fazendo careta, joga num aldeão ou deixa lá. Some em meio dia ou com chuva; enterrado,
+# em um dia, e a chuva não leva. Enquanto está lá, solto ou enterrado, aduba os campos por perto (Jean, 30 dez). Os atos são hábitos como os outros (tutu_habitos.gd); aqui mora o que acontece no chão e nas patas.
 #
 # Enquanto `ativo()`, o turno do Tutu é daqui (cuidar). Quem interrompe chama tutu.acordar, que larga o cocô no chão. O que está
 # no chão não é sólido, não entra em `caixas` e a mão não pega. O que ele jogou voa sozinho em `voo` e sempre acerta.
@@ -31,9 +31,9 @@ const DE_NOVO_EM := 30.0
 
 const ALCANCE := 45.0
 const PERTO := 3.4 * Escala.TUTU
-# Enterrado a até tantos metros da beira de um campo crescendo, uma vez por safra, o trigo adianta estes segundos.
+# Cada um aduba até tantos campos crescendo, a até tantos metros da beira deles (campos.COM_ADUBO).
 const ADUBA_A := 10.0
-const ADUBO := 45.0
+const ADUBA_ATE := 3
 const JOGA_A := 9.0
 const VOO := 0.65
 const PRAZO := 45.0
@@ -106,10 +106,13 @@ func passar(dt: float) -> void:
 				sumir(x, lista)
 	for x in cocos:
 		zunir(x.no, dt)
+	for c in vila.campos.lista:
+		c.adubo = maxf(0.0, c.adubo - dt)
 	arrumar_em -= dt
 	if arrumar_em <= 0.0:
 		arrumar_em = 1.0
 		arrumar()
+		adubar()
 		if not porta.is_empty() and not (no_chao(porta.x) and is_instance_valid(porta.casa) and porta.casa in vila.construcao.prontos):
 			# Sem a casa, é um cocô como os outros.
 			porta = {}
@@ -123,6 +126,28 @@ func arrumar() -> void:
 				sumir(x, lista)
 			else:
 				x.no.position = solo
+
+# Quem aduba quem: do cocô mais velho pro mais novo, enterrado primeiro porque dura mais, cada um fica com os campos mais perto
+# que ainda não têm nenhum. Assim um campo nunca soma dois, e o segundo cocô vai pros que sobraram. Sai sempre do que está no
+# chão, então o save não guarda nada. Devolve os campos que não tinham e ganharam agora.
+func adubar() -> Array:
+	var sem: Array = vila.campos.lista.filter(func(c): return c.estagio < vila.campos.DOURADO)
+	var novos := []
+	var antes := sem.filter(func(c): return c.adubo > 0.0)
+	for c in vila.campos.lista:
+		c.adubo = 0.0
+	for x in montinhos + cocos:
+		if sem.is_empty():
+			break
+		var p := plano(x.no.position)
+		var perto: Array = sem.filter(func(c): return c.distancia(p) <= ADUBA_A)
+		perto.sort_custom(func(a, b): return a.distancia(p) < b.distancia(p))
+		for c in perto.slice(0, ADUBA_ATE):
+			c.adubo = x.resta
+			sem.erase(c)
+			if c not in antes:
+				novos.append(c)
+	return novos
 
 func cabe(q: Vector2) -> bool:
 	return vila.construcao.lugar_de_arvore(q, false)
@@ -179,6 +204,10 @@ func juntar(x: Dictionary, lista: Array) -> void:
 	while lista.size() >= NO_CHAO:
 		sumir(lista[0], lista)
 	lista.append(x)
+	# Os campos que ganharam soltam uns pontos dourados da terra.
+	for c in adubar():
+		if c.plantas:
+			vila.campos.brilhar(c)
 
 func sumir(x: Dictionary, lista: Array) -> void:
 	tirar(x, lista)
@@ -187,10 +216,11 @@ func sumir(x: Dictionary, lista: Array) -> void:
 	some.tween_property(x.no, "scale", Vector3.ONE * 0.02, 0.6)
 	some.tween_callback(x.no.queue_free)
 
-static func tirar(x: Dictionary, lista: Array) -> void:
+func tirar(x: Dictionary, lista: Array) -> void:
 	var i := lista.find_custom(func(y): return is_same(x, y))
 	if i >= 0:
 		lista.remove_at(i)
+		adubar()
 
 func no_chao(x: Dictionary) -> bool:
 	return cocos.any(func(y): return is_same(x, y))
@@ -565,9 +595,6 @@ func enterrou() -> void:
 	na_pata = null
 	por_montinho(p, corpo.rotation.y)
 	vila.construcao.demolicao.poeira(p, 0.7)
-	var c = campo_pra_adubar(plano(p), ADUBA_A)
-	if c != null:
-		vila.campos.adubar(c, ADUBO)
 	acabar()
 
 func cacar(dt: float) -> void:

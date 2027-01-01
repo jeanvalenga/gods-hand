@@ -361,7 +361,10 @@ func ceifa_interrompida() -> void:
 				v.tutu.ensinar(false)
 				conferir(v.deus.tutu.acoes.comida.rumo == -1 and limpo(v) and v.tutu.animacao.pose != Ajuda.POSE_DA_CEIFA, "Tapa: larga na hora, e aprende")
 				passar(v, 5.0)
-				conferir(c.ceifado == leva and v.voos.is_empty() and v.lenha.pilhas.values().any(func(p): return p.tipo == "trigo") == (leva > 0), "O que cortou fica no chão")
+				# O campo de 7 m fica mais perto do celeiro: o que cai ao alcance dele já entra.
+				var guardou: int = s.quantidade - 60
+				var no_chao: int = v.lenha.pilhas.values().reduce(func(t, p): return t + (p.quantidade if p.tipo == "trigo" else 0), 0)
+				conferir(c.ceifado == leva and v.voos.is_empty() and no_chao + guardou == leva, "O que cortou fica no chão, ou no celeiro se cair do lado dele (%d e %d)" % [no_chao, guardou])
 			"chamar":
 				v.tutu.chamar_tutu()
 				conferir(limpo(v) and v.tutu.seguir > 0 and v.tutu.animacao.pose != Ajuda.POSE_DA_CEIFA, "Chamado: larga e vem")

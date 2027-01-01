@@ -89,11 +89,11 @@ func testar() -> void:
 	quit(0 if sucesso else 1)
 
 func testar_contas() -> void:
-	# Campo do mapa: 9,6 × 9 m = 86,4 m². 0,40 por m² e uma vaga por 21 m² (25 dez), 2,7 s por m² no
-	# preparo e na colheita, 0,25 por morador por minuto.
-	var area := 86.4
-	conferir(Campos.comida_da_safra(area) == 35, "Campo do mapa rende 35 por safra")
-	conferir(Campos.vagas(area) == 4 and Campos.vagas(10) == 1 and Campos.vagas(400) == 5, "Uma vaga por 21 m², de 1 a 5")
+	# 7 × 7 m (Jean, 30 dez): a mesma safra, as mesmas vagas e o mesmo trabalho do campo de 86 m² de antes.
+	var area := 49.0
+	conferir(Campos.comida_da_safra(area) == 35, "O campo rende 35 por safra")
+	conferir(absf(Campos.TRABALHO_POR_M2 * area - 2.7 * 86.49) < 0.1, "Com o mesmo trabalho do campo de antes (%.1f s)" % (Campos.TRABALHO_POR_M2 * area))
+	conferir(Campos.vagas(area) == 4 and Campos.vagas(10) == 1 and Campos.vagas(400) == 5, "Quatro vagas, de 1 a 5")
 	conferir(Campos.alimenta(area) == 10, "Com dois agricultores, alimenta ≈10 (%d)" % Campos.alimenta(area))
 	var c := Campos.Campo.new()
 	c.estagio = Campos.BROTO
@@ -201,7 +201,7 @@ func testar_obra_e_martelo() -> void:
 	var campo = v.campos.de(n)
 	conferir(o not in c.obras and c.prontos.get(n) == "Campo" and campo != null and campo.estagio == Campos.VERDE and campo.tempo == 0.0, "Obra pronta vira campo; o primeiro da partida nasce verde (3E)")
 	conferir(lote not in v.fixos and not v.rotinas.mapa.is_point_solid(Vector2i(roundi(lote.get_center().x), roundi(lote.get_center().y))), "Pronto, o campo não bloqueia a passagem")
-	conferir(absf(campo.area() - 86.49) < 0.1 and Campos.alimenta(campo.area()) == 10, "Do tamanho dos campos do mapa (%.1f m²)" % campo.area())
+	conferir(absf(campo.area() - 49.0) < 0.1 and Campos.alimenta(campo.area()) == 10, "De 7 x 7 m (%.1f m²)" % campo.area())
 	conferir(not c.livre(campo.centro, 0, false) and not c.lugar_de_arvore(campo.centro), "Nada de casa, estrada ou árvore em cima do campo")
 	# Casa em cima do campo: recusada.
 	c.selecionar("Casa")

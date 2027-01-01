@@ -231,6 +231,8 @@ func chao_novo() -> void:
 	var r = v.rotinas
 	Pronta.guardar(v, 100, 50)
 	var mudou := 0
+	# Num chão ondulado, pra todo lote ter o que aplainar.
+	mexer(v, func(q): return 0.45 * sin(q.x * 0.9))
 	for tipo in ["Campo", "Casa", "Campo", "Armazém", "Campo", "Templo"]:
 		var antes: Dictionary = r.ladeiras.duplicate()
 		obra(v, tipo, 34)

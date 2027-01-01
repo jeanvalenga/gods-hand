@@ -8,7 +8,7 @@ const Fome = preload("res://tutu_fome.gd")
 
 func executar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["indoles", "dia_dele", "enterrar", "sem_campo", "come", "joga_coco", "joga_em_ninguem", "interrompe", "some_do_chao", "coco_e_save", "na_porta", "porta_nao", "porta_interrompe", "porta_acaba", "porta_e_save", "travas", "come_gente", "tapa_salva", "primeira_vez", "muda_de_ideia", "gente_e_save", "sozinho", "no_livrinho"]:
+	for caso in ["indoles", "dia_dele", "enterrar", "aduba", "sem_campo", "come", "joga_coco", "joga_em_ninguem", "interrompe", "some_do_chao", "coco_e_save", "na_porta", "porta_nao", "porta_interrompe", "porta_acaba", "porta_e_save", "travas", "come_gente", "tapa_salva", "primeira_vez", "muda_de_ideia", "gente_e_save", "sozinho", "no_livrinho"]:
 		if pedidos.is_empty() or caso in pedidos:
 			seed(53)
 			print("--- ", caso)
@@ -152,26 +152,84 @@ func enterrar() -> void:
 	conferir(fazer(v, "enterrar") and t.coco.fase == "indo" and t.ato_aberto() == "", "Vai até o cocô")
 	conferir(andar(v, 30.0, func(): return t.coco.na_pata != null) and t.ato_aberto() == "enterrar", "Pega na pata, e já dá pra ensinar")
 	conferir(andar(v, 60.0, func(): return t.coco.fase == "cavando") and c.distancia(v.rotinas.plano(t.corpo.position)) < 6.0, "Leva até a beira do campo (%.1f m)" % c.distancia(v.rotinas.plano(t.corpo.position)))
+	conferir(c.adubo == 0.0, "Com ele na pata, o campo ainda está sem adubo")
 	var antes: float = c.tempo
-	conferir(andar(v, 6.0, func(): return t.coco.fase == "") and c.adubado and c.tempo - antes > 45.0 and c.tempo - antes < 50.0, "O trigo adianta 45 s")
+	conferir(andar(v, 6.0, func(): return t.coco.fase == "") and v.campos.adubado(c) and c.tempo - antes < 7.0, "Enterrou: o campo está adubado, sem pular um pedaço da safra")
 	var p: Vector2 = v.rotinas.plano(t.coco.montinhos[0].no.position)
 	conferir(t.coco.cocos.is_empty() and t.coco.montinhos.size() == 1 and not c.contem(p, 0.5) and c.distancia(p) < 10.0 and arrumado(v), "Fica o montinho, fora do campo")
 	conferir(v.deus.tutu.acoes.enterrar.feitas == 1 and t.vida.fazendo == "pensar" and v.deus.alinhamento == 0, "Olha pra mão; a barra do jogador não anda")
 	passar(v, 2.0)
 	conferir(t.coco.montinhos.size() == 1, "O montinho não some sozinho")
-	coco_no_chao(v)
 	antes = c.tempo
+	passar(v, 20.0)
+	conferir(absf(c.tempo - antes - 23.0) < 0.1, "O trigo cresce 15%% mais rápido (%.1f s em 20)" % (c.tempo - antes))
+	conferir(v.campos.texto(c).contains(tr("CAMPO_ADUBADO")), "A dica do campo diz que ele está adubado")
+	coco_no_chao(v)
 	fazer(v, "enterrar")
-	var desde: float = v.rotinas.relogio
-	conferir(andar(v, 90.0, func(): return t.coco.montinhos.size() == 2) and c.tempo - antes < v.rotinas.relogio - desde + 1.0, "De novo na mesma safra: enterra, mas o trigo não adianta")
-	v.campos.semear(c)
-	conferir(not c.adubado, "Safra nova, vale de novo")
-	c.tempo = 170.0
-	v.campos.adubar(c, 45.0)
-	conferir(c.estagio == v.campos.VERDE and absf(c.tempo - 35.0) < 0.01, "O que passa de um estágio vai pro outro")
+	conferir(andar(v, 90.0, func(): return t.coco.montinhos.size() == 2), "Com todo campo adubado, ainda enterra")
+	antes = c.tempo
+	passar(v, 20.0)
+	conferir(absf(c.tempo - antes - 23.0) < 0.1, "E dois no mesmo campo não somam (%.1f s em 20)" % (c.tempo - antes))
 	v.campos.mudar(c, v.campos.DOURADO)
-	c.adubado = false
-	conferir(not v.campos.quer_adubo(c), "Maduro não precisa")
+	passar(v, 1.5)
+	conferir(not v.campos.adubado(c) and not v.campos.quer_adubo(c) and not v.campos.texto(c).contains(tr("CAMPO_ADUBADO")), "Maduro não precisa")
+	v.campos.semear(c)
+	passar(v, 1.5)
+	conferir(v.campos.adubado(c), "Safra nova com o montinho ainda lá: adubado de novo")
+	await fim(v)
+
+# Campos de 7 x 7 m postos à mão, a `longe` metros do ponto pela beira, em rumos diferentes.
+func campos_em_volta(v, p: Vector2, distancias: Array) -> Array:
+	var postos := []
+	for i in distancias.size():
+		var n := Node3D.new()
+		v.add_child(n)
+		var q: Vector2 = p + Vector2.from_angle(TAU * i / distancias.size()) * (distancias[i] + 3.5)
+		n.position = Vector3(q.x, 0, q.y)
+		n.rotation.y = -TAU * i / distancias.size()
+		postos.append(v.campos.registrar_construido(n))
+	return postos
+
+func aduba() -> void:
+	var v = await ilha()
+	var coco = v.tutu.coco
+	v.tutu.coco.falta = 0
+	v.campos.lista.clear()
+	var p := Vector2(600, 600)
+	var ali := Vector3(p.x, 0, p.y)
+	var lista := campos_em_volta(v, p, [2.0, 9.5, 5.0, 7.0, 10.5])
+	var com := func(): return lista.map(func(c): return v.campos.adubado(c))
+	conferir(lista.all(func(c): return absf(c.area() - 49.0) < 0.1) and com.call() == [false, false, false, false, false], "Cinco campos sem adubo")
+	var solto: Dictionary = coco.por_coco(ali)
+	conferir(com.call() == [true, false, true, true, false], "Solto, aduba os três mais perto, na hora")
+	coco.por_montinho(ali)
+	conferir(com.call() == [true, true, true, true, false], "O segundo vai pro que está sem; o de 10,5 m da beira fica de fora")
+	var antes: Array = lista.map(func(c): return c.tempo)
+	for i in 100:
+		v.campos.atualizar(0.1)
+	conferir(range(5).all(func(i): return absf(lista[i].tempo - antes[i] - (11.5 if i < 4 else 10.0)) < 0.01), "Nenhum cresce mais que 15% a mais, e sem pulo")
+	# A conta da dica: o adubo só vale enquanto dura.
+	var c = lista[0]
+	c.estagio = v.campos.BROTO
+	c.tempo = 60.0
+	c.adubo = 1000.0
+	conferir(absf(v.campos.falta_para_colher(c) - 300.0 / 1.15) < 0.01, "Adubado até o fim: 300 s viram 261")
+	c.adubo = 100.0
+	conferir(absf(v.campos.falta_para_colher(c) - 285.0) < 0.01, "Por mais 100 s: 285")
+	coco.adubar()
+	# A chuva leva o solto e deixa o enterrado.
+	coco.chover(ali)
+	conferir(coco.cocos.is_empty() and com.call().count(true) == 3, "A chuva leva o solto, e sobra o adubo do enterrado")
+	coco.montinhos[0].resta = 0.5
+	coco.passar(0.6)
+	conferir(coco.montinhos.is_empty() and com.call().count(true) == 0, "Acabou o dia dele, acabou o adubo")
+	conferir(Coco.DURA == 600.0 and Coco.MONTINHO_DURA == v.ciclo.DURACAO, "Solto dura meio dia; enterrado, um dia inteiro")
+	# Maduro não ocupa lugar.
+	v.campos.mudar(lista[0], v.campos.DOURADO)
+	coco.por_coco(ali)
+	conferir(com.call() == [false, true, true, true, false], "Campo maduro não gasta o adubo")
+	for y in coco.cocos.duplicate():
+		coco.sumir(y, coco.cocos)
 	await fim(v)
 
 func sem_campo() -> void:
@@ -350,17 +408,21 @@ func coco_e_save() -> void:
 	t.por_em(v.rotinas.plano(perto_dele(v, 14.0)), 0.0)
 	var c = campo(v)
 	v.campos.mudar(c, v.campos.BROTO)
-	v.campos.adubar(c, 45.0)
 	var x := coco_no_chao(v)
 	x.resta = 321.0
-	t.coco.por_montinho(perto_dele(v, 12.0), 1.2, 654.0)
+	# O montinho na beira do campo.
+	for k in 16:
+		var q: Vector2 = c.centro + Vector2.from_angle(TAU * k / 16) * 7.0
+		if t.coco.cabe(q):
+			t.coco.por_montinho(v.solo_em(Vector3(q.x, 0, q.y)), 1.2, 654.0)
+			break
 	t.coco.falta = 2
 	t.coco.espera = 77.0
 	var p: Vector3 = x.no.position
 	v = await reabrir(v)
 	t = v.tutu
 	conferir(t.coco.cocos.size() == 1 and t.coco.cocos[0].no.position.is_equal_approx(p) and absf(t.coco.cocos[0].resta - 321.0) < 0.1 and t.coco.montinhos.size() == 1 and t.coco.falta == 2 and t.coco.espera == 77.0, "Cocô, montinho e a vontade voltam")
-	conferir(v.campos.lista[0].adubado and absf(v.campos.lista[0].tempo - 45.0) < 0.2, "E o campo lembra que já foi adubado")
+	conferir(v.campos.adubado(v.campos.lista[0]) and absf(v.campos.lista[0].adubo - 654.0) < 0.2, "E o adubo volta com ele")
 	passar(v, 0.5)
 	conferir(t.coco.falta == 2, "Reabrir não dá outro no mesmo dia")
 	# Na pata e no ar: volta pro chão.

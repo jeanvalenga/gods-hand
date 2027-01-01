@@ -160,8 +160,8 @@ static func predios() -> Dictionary[String, Ficha]:
 	totem.descricao = "DESC_TOTEM"
 	armazem.descricao = "DESC_ARMAZEM"
 	celeiro.descricao = "DESC_CELEIRO"
-	# 3C (decisão de 22 dez): campo de trigo por 2 madeiras, obra curta, do tamanho dos campos do mapa
-	# (~86 m²). Fica na aba Produção. Pronto, ele cresce sozinho (campos.gd).
+	# 3C (decisão de 22 dez): campo de trigo por 2 madeiras, obra curta, de 7 x 7 m.
+	# Fica na aba Produção. Pronto, ele cresce sozinho (campos.gd).
 	var campo := Ficha.new(Vector2i(2, 0), CAMPO_RAIO, 30, "", criar_campo)
 	campo.escala = 1.0
 	campo.aba = "Produção"
@@ -485,10 +485,10 @@ static func malha_do_celeiro() -> ArrayMesh:
 	return m.malha()
 
 # --- Campo de trigo (3C) -------------------------------------------------------------------------
-# Lado de 9,3 m (~86 m², a área dos três campos do mapa). Terra escura com sulcos, estacas baixas nos
+# Lado de 7 m (Jean, 30 dez; eram 9,3). As contas da safra por m² estão em campos.gd. Terra escura com sulcos, estacas baixas nos
 # cantos e o lote (só a forma, sem corpo físico: aldeões, árvores e pedras passam por cima). As
 # plantas são desenhadas em lote por campos.gd, depois da obra.
-const CAMPO_RAIO := 4.65
+const CAMPO_RAIO := 3.5
 const COR_TERRA := Color("5e4430")
 const COR_SULCO := Color("46321f")
 static var malha_terra_plana: ArrayMesh

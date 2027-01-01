@@ -126,8 +126,8 @@ func administrar(v, pop: int) -> void:
 		h.acoes.fogo.rumo = 1
 	contar_milagres(v)
 	for c in v.campos.lista:
-		adubos += int(c.adubado and not adubado.get(c.no, false))
-		adubado[c.no] = c.adubado
+		adubos += int(v.campos.adubado(c) and not adubado.get(c.no, false))
+		adubado[c.no] = v.campos.adubado(c)
 	if h.acoes.comer_gente.feitas > comidos.size():
 		comidos.append([snappedf(v.ciclo.simulado / 60.0, 0.1), pop])
 	for a in h.acoes:

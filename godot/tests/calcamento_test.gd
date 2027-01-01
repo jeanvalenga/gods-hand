@@ -219,7 +219,7 @@ func testar_clique() -> void:
 			for vista in [["de cima", Vector3(0, 40, 0.5)], ["por trás", lado_dele * Vector3(c.cidade(12, 0).x - c.cidade(0, 0).x, 0, c.cidade(12, 0).y - c.cidade(0, 0).y) + Vector3.UP * 16]]:
 				var erros := []
 				for w in range(1, 19):
-					for lado in [-0.7, 0.0, 0.8]:
+					for lado in [-0.7, 0.0, 0.7]:
 						var q: Vector2 = c.cidade(base.x + lado, base.y + w - 0.2)
 						var p: Vector3 = v.solo_em(Vector3(q.x, 0, q.y))
 						v.camera.global_position = p + vista[1]

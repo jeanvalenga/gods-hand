@@ -29,23 +29,23 @@ enum {BROTO, VERDE, DOURADO, PREPARO}
 const NOME_DO_ESTAGIO := ["CAMPO_BROTO", "CAMPO_VERDE", "CAMPO_DOURADO", "CAMPO_RESTOLHO"]
 # Segundos de simulação em cada estágio antes do próximo (ideia 18). Dourado espera a colheita.
 const DURACAO := [180.0, 180.0]
-# Trigo da Fase 4 (GPTÉCO e Jean, 25 dez): 0,40 de comida por m² por safra e quatro vagas num campo de 86 m² (uma
-# por 21 m², mínimo 1, máximo 5; eram três, a quarta dá lugar a quem sobrava na vila grande). Meta: 40 moradores com 4 campos e 8 agricultores, com uns 5% de sobra. Preparo e colheita
-# levam 2,7 s de trabalho por m² cada (270 s por 100 m²); cada morador come 0,25 por minuto.
-const COMIDA_POR_M2 := 0.40
-const M2_POR_VAGA := 21.0
+# Trigo da Fase 4 (GPTÉCO e Jean, 25 dez): 35 de comida por safra, quatro vagas e uns 233 s de trabalho no preparo e na
+# colheita de cada campo. Meta: 40 moradores com 4 campos e 8 agricultores, com uns 5% de sobra; cada morador come 0,25 por
+# minuto. Jean, 30 dez: o campo passou de 86 pra 49 m² e as três contas por m² subiram junto, pra tudo isso ficar igual.
+const COMIDA_POR_M2 := 35.0 / 49.0
+const M2_POR_VAGA := 12.0
 const MAX_VAGAS := 5
 # A equipe de cada campo. Da vaga seguinte em diante é folga: só ocupa depois que todo campo com serviço tem a dele.
 const EQUIPE := 2
-const TRABALHO_POR_M2 := 2.7
+const TRABALHO_POR_M2 := 4.766
 const CONSUMO_POR_MINUTO := 0.25
 # Safras por dia de 20 min com dois agricultores por campo (medido em 25 dez, 6 sementes: 1,47 a 1,55): a noite para a
-# colheita e o plantio. O campo de 86 m² sustenta uns 10,5 moradores; com quatro agricultores, uns 14.
+# colheita e o plantio. O campo sustenta uns 10,5 moradores; com quatro agricultores, uns 14.
 const SAFRAS_POR_DIA := 1.5
-# Colheita com a mão (colheita_mao.gd): segundos de um campo inteiro e quanto cabe na mão, uma safra de 86 m².
+# Colheita com a mão (colheita_mao.gd): segundos de um campo inteiro e quanto cabe na mão, uma safra.
 const COM_A_MAO := 15.0
 const SAFRA_NA_MAO := 35
-# Comida que um aldeão leva por viagem: um campo de 86 m² (35 por safra) sai em três. Um feixe vale 3.
+# Comida que um aldeão leva por viagem: um campo (35 por safra) sai em três. Um feixe vale 3.
 const CARGA := 12
 const POR_FEIXE := 3
 # Quantos moradores um agricultor alimenta quando sobra campo, medido com a noite (4 dias, 25 dez): 2 seguram uns 18,
@@ -61,6 +61,8 @@ const ESPERA_SEM_SAIDA := 8.0
 const ALCANCE_DA_CHUVA := 10.0
 # Depois da chuva o trigo sobe à vista, em segundos de simulação, da altura do estágio antigo até a do novo.
 const CRESCE_EM := 1.6
+# Com um cocô do Tutu por perto, o que falta crescer anda 15% mais rápido (Jean, 30 dez). Nunca dois no mesmo campo.
+const COM_ADUBO := 1.15
 const ALTURA_DO_TUFO := [0.2, 0.55, 0.95]
 
 class Campo:
@@ -83,8 +85,8 @@ class Campo:
 	var sem_saida := 0.0
 	# Há caminho da praça até o campo? Conferido de tempos em tempos, quando ele precisa de gente.
 	var alcancavel := true
-	# O Tutu já enterrou um cocô por perto nesta safra.
-	var adubado := false
+	# Quanto tempo ainda dura o cocô do Tutu que aduba este campo; zero é sem adubo. Quem diz é tutu_coco.adubar.
+	var adubo := 0.0
 	var conferido_em := -INF
 	# 4A: há quanto tempo precisa de alguém e não tem ninguém (só conta de dia).
 	var sem_gente := 0.0
@@ -161,14 +163,14 @@ func adiantar_primeiro(c: Campo) -> void:
 	v.cidade.campo_verde_dado = true
 	mudar(c, VERDE)
 
-# Segundos até ficar dourado (zero se já está).
+# Segundos até ficar dourado (zero se já está), contando o adubo só enquanto ele dura.
 static func falta_para_colher(c: Campo) -> float:
 	if c.estagio >= DOURADO:
 		return 0.0
 	var falta: float = DURACAO[c.estagio] - c.tempo
 	for e in range(c.estagio + 1, DOURADO):
 		falta += DURACAO[e]
-	return maxf(falta, 0.0)
+	return maxf(falta - minf(c.adubo * (COM_ADUBO - 1.0), falta * (1.0 - 1.0 / COM_ADUBO)), 0.0)
 
 # --- Tempo e chuva --------------------------------------------------------------------------------
 
@@ -186,7 +188,7 @@ func atualizar(dt: float) -> void:
 			esticar(c)
 		if c.estagio >= DOURADO:
 			continue
-		passar_tempo(c, dt)
+		passar_tempo(c, dt * (COM_ADUBO if adubado(c) else 1.0))
 
 func passar_tempo(c: Campo, dt: float) -> void:
 	c.tempo += dt
@@ -211,14 +213,12 @@ func chover(centro: Vector3, molhados: Array) -> int:
 		adiantados += 1
 	return adiantados
 
-# O cocô que o Tutu enterra (tutu_coco.gd): uma vez por safra, com o trigo crescendo.
-func quer_adubo(c: Campo) -> bool:
-	return c.estagio < DOURADO and not c.adubado
+static func adubado(c: Campo) -> bool:
+	return c.adubo > 0.0 and c.estagio < DOURADO
 
-func adubar(c: Campo, segundos: float) -> void:
-	c.adubado = true
-	passar_tempo(c, segundos)
-	brilhar(c)
+# Trigo crescendo e ainda sem cocô por perto.
+func quer_adubo(c: Campo) -> bool:
+	return c.estagio < DOURADO and c.adubo <= 0.0
 
 # O trigo sobe da altura antiga até a nova, com pontos dourados saindo da terra.
 func crescer(c: Campo, antes: int) -> void:
@@ -274,7 +274,6 @@ func mudar(c: Campo, estagio: int) -> void:
 # Nova safra, depois do preparo: volta ao broto.
 func semear(c: Campo) -> void:
 	c.tempo = 0.0
-	c.adubado = false
 	mudar(c, BROTO)
 
 # --- Plantio, colheita e feixes (3D) ---------------------------------------------------------------
@@ -798,6 +797,8 @@ func texto(c: Campo) -> String:
 		partes.append(tr("CAMPO_COLHENDO") % feito if feito > 0 else tr("CAMPO_PRONTO"))
 	else:
 		partes.append(tr("CAMPO_COLHE_EM") % maxi(1, ceili(falta_para_colher(c) / 60.0)))
+	if adubado(c):
+		partes.append(tr("CAMPO_ADUBADO"))
 	if c.feixes > 0:
 		var feixes := tr("CAMPO_FEIXES") % c.feixes
 		if not v.celeiros.aceita(1):
@@ -814,10 +815,7 @@ func texto(c: Campo) -> String:
 # --- Save -----------------------------------------------------------------------------------------
 
 static func dados(c: Campo) -> Dictionary:
-	var d := {estagio = c.estagio, tempo = c.tempo, trabalho = c.trabalho, feixes = c.feixes}
-	if c.adubado:
-		d.adubado = true
-	return d
+	return {estagio = c.estagio, tempo = c.tempo, trabalho = c.trabalho, feixes = c.feixes}
 
 func restaurar(c: Campo, d: Dictionary) -> void:
 	if c == null or not valido(d):
@@ -828,7 +826,6 @@ func restaurar(c: Campo, d: Dictionary) -> void:
 	# 3D: saves de antes não têm o trabalho nem os feixes.
 	c.trabalho = clampf(float(d.get("trabalho", 0.0)), 0.0, trabalho_total(c)) if estagio >= DOURADO else 0.0
 	c.feixes = d.get("feixes", 0)
-	c.adubado = d.get("adubado", false)
 	if estagio == DOURADO:
 		contar_ceifado(c, false)
 	mostrar(c)
@@ -837,7 +834,7 @@ static func valido(d: Variant) -> bool:
 	return d is Dictionary and d.get("estagio") is int and d.estagio >= BROTO and d.estagio <= PREPARO \
 		and typeof(d.get("tempo")) in [TYPE_INT, TYPE_FLOAT] and is_finite(d.tempo) and d.tempo >= 0 \
 		and typeof(d.get("trabalho", 0.0)) in [TYPE_INT, TYPE_FLOAT] and is_finite(d.get("trabalho", 0.0)) \
-		and d.get("trabalho", 0.0) >= 0 and d.get("feixes", 0) is int and d.get("feixes", 0) >= 0 and d.get("adubado", false) is bool
+		and d.get("trabalho", 0.0) >= 0 and d.get("feixes", 0) is int and d.get("feixes", 0) >= 0
 
 # --- Plantas --------------------------------------------------------------------------------------
 

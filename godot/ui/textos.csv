@@ -288,6 +288,7 @@ CAMPO_FALTA_CELEIRO," (falta um celeiro)"
 CAMPO_SEM_CELEIRO," (celeiros cheios)"
 CAMPO_SEM_ACESSO," (celeiro sem acesso)"
 CAMPO_SEM_CAMINHO,ninguém consegue chegar aqui
+CAMPO_ADUBADO,adubado pelo Tutu: cresce mais rápido
 CAMPO_COLHE_EM,colhe em ~%d min
 CAMPO_TRABALHADORES,Trabalhadores %d/%d
 CAMPO_ALIMENTA,Alimenta ≈%d
