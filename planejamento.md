@@ -155,6 +155,8 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 
 **Medir na 3E (GPTÉCO; primeiros números da 3D no [backlog](backlog.md#entregas-da-alpha)).** Quantos moradores cada campo sustenta e quantos minutos duram os 60 de comida iniciais, para saber se o jogador aprende antes da primeira crise.
 
+**Tamanho dos campos (Jean, 30 dez):** 7 x 7 m, com a mesma safra (35), o mesmo trabalho e as mesmas 4 vagas do campo de 86 m². O cocô do Tutu por perto acelera em 15% o que falta crescer, em até 3 campos ([regras](guia-sistemas.md)). O texto abaixo é o de antes.
+
 **Tamanho dos campos (GPTÉCO, revisão da 3A, 22 dez).** Manter os campos atuais do mapa (~86 m², ~26 de comida por colheita) e dimensionar a economia para **5 a 6 campos aos 40 moradores**, conforme os agricultores e as entregas. A ideia é o jogador precisar ampliar a lavoura durante a partida. Conta com consumo de 0,25 por minuto:
 
 | Campos | 1,5 safra/dia | 2 safras/dia |
@@ -194,7 +196,7 @@ Jean e GPTÉCO fecharam as sete perguntas da [ideia 15](ideias/15-fase3-fase4-ec
 | 2.3 a 2.7 | Melhorias das construções, casas maiores e demais funcionalidades pendentes |
 | Balanceamento | Custos, produtividade, duração dos ciclos e crescimento populacional |
 | Ilha introdutória | Prólogo e tutorial antes da campanha ([ideia 23](ideias/23-ilha-introdutoria.md)); depois, narrativa e cinemáticas |
-| Futuramente | Relógio Solar Divino, mexer no horário, consequências econômicas do fogo e estações |
+| Futuramente | Relógio Solar Divino, mexer no horário, consequências econômicas do fogo e [estações e eventos do clima](ideias/40-estacoes-e-eventos.md) (depois do Alpha) |
 
 **Diretrizes aprovadas pelo Jean**
 
@@ -593,7 +595,7 @@ Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe
 
 **A praça**
 
-- Redonda, de 18 m, com calçamento irregular emendado na grama. Nenhuma rua no começo: a estrada sai de qualquer direção. Com a mão vazia, puxa-se de uma faixa na beira (3 m pra dentro, 1,5 m pra fora), que acende debaixo da mão. O botão Estrada aceita a praça inteira.
+- Redonda, de 18 m, com calçamento irregular emendado na grama. Quatro ruas de terra de 12 m, prontas e de graça, saem dela retas pros quatro lados (Jean, 30 dez; até ali não havia nenhuma), e a estrada sai de qualquer direção. Com a mão vazia, puxa-se de uma faixa na beira (3 m pra dentro, 1,5 m pra fora), que acende debaixo da mão. O botão Estrada aceita a praça inteira.
 - A base de pedra da árvore sai. O resto do modelo fica igual.
 - O mosaico acompanha o alinhamento: metade ouro, metade turquesa em zero; no bem o ouro toma a faixa e acende; no mal ela vira pedra negra com um fio de brasa. As oito folhas da arte florestal ficaram um dia e o Jean preferiu estas.
 - **Assinatura visual do começo de cada ilha:** a semente faz a árvore crescer do chão, as raízes aparecem e o calçamento surge em volta. Dura 6 s e um clique pula. O dia só anda depois, e a partida já fica gravada no clique que planta.

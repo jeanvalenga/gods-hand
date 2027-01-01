@@ -49,6 +49,8 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 - [Modo livre, demonstração e acesso antecipado](11-modo-livre-e-lancamento.md)
 - [Mapas aleatórios?](12-mapas-aleatorios.md)
 
+- [Estações e eventos do clima](40-estacoes-e-eventos.md) · ideia do Jean, guardada pra depois do Alpha
+
 ## Processo de trabalho
 
 - [Agentes sob demanda e o Crítico de Game Design](39-agentes.md) · proposta temporária para o Claude avaliar com o Jean

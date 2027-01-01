@@ -347,6 +347,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | TUT-57 | Vila fora da proteção do começo → de vez em quando ele vai até uma casa com gente, faz cocô ao lado da porta e sai de fininho; a mensagem só vem depois. Apontar a casa diz "cocô na porta, menos felizes"; com o mural aberto, carinha triste em cima dele. Chuva em cima lava, ou some em meio dia | Auto OK 29/12 (tutu_coco_test) e imagem | Não conferido; ver a cena em movimento |
 | TUT-58 | Tapa nele agachado, saindo de fininho ou logo depois → entende que não pode; uns quatro, e nunca mais. Agachado, ele larga sem fazer | Auto OK 29/12 (tutu_coco_test) | Não conferido |
 | TUT-59 | Tutu livre por um dia → uma ou duas vezes ele dorme, no feno do Recanto ou enrolado na grama, por um ou dois minutos; o cartão diz "Tirando uma soneca" e ele acorda se espreguiçando. Chamar, carinho, tapa ou chuva a menos de 14 m acordam na grama. Chuva longe deixa deitar. Trabalhando pra vila, ele não dorme de dia | Auto OK 30/12 (tutu_ajudar_test) | Não conferido |
+| TUT-60 | Cocô do Tutu a até 10 m de campos crescendo → até três deles soltam pontos dourados, e a dica diz "adubado pelo Tutu: cresce mais rápido"; o segundo cocô vai pros que estão sem. A chuva leva o solto e o adubo junto; o montinho enterrado fica um dia e a chuva não tira | Não conferido | Auto OK (tutu_coco_test, caso `aduba`) |
 
 ## Recanto do Tutu (25/12)
 
@@ -437,6 +438,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | PRA-33 | Arrastar o mapa clicando no meio da praça, na copa da árvore e na grama a mais de 1,5 m da beira → o mapa anda e nada acende; na faixa da beira, aldeão, Tutu, pilha e casa vêm antes da estrada | Auto OK 27/12 (semente_test; casa só na conta) | Ver se puxa estrada sem querer |
 | PRA-34 | Construir → Estrada, clicar no meio da praça e levar a mão pra fora → a estrada começa onde a mão sai da praça | Auto OK 27/12 (semente_test) | |
 | PRA-35 | Partida nova, semente na mão: girar a câmera (Q e E ou botão direito) → a marca da praça gira junto, e plantando de qualquer lado, sem girar também, a árvore nasce reta pra câmera, com o medalhão de frente pra você e as pilhas na frente. Depois de plantar, girar a câmera não mexe em nada; a vista 1 olha bem de frente, com a praça no meio da tela | Auto OK 29/12 (semente_test); imagem da nuvem OK; jogando, não conferido | Pedido do Jean de 28/12, acertado em 29/12 |
+| PRA-36 | Partida nova, plantar a árvore → quatro ruas de terra de 12 m saem do chão no fim da cena, retas com a praça, uma pra cada lado; perto de água ou ladeira encurtam ou não nascem. Casa encosta nelas, dá pra estender e trocar por ladrilho; demolir não devolve nada | Não conferido | Auto OK (semente_test, casos `ruas` e `ruas_curtas`). As pilhas do começo ficaram um pouco pro lado, fora da rua da frente |
 
 ## Limpeza de bugs (27/12)
 
@@ -595,10 +597,10 @@ Desde a 4A (23/12) só agricultor ceifa o dourado, leva o trigo ao celeiro e pla
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | CMP-01 | Partida nova → nenhum campo de trigo; o lugar dos campos antigos fica livre (grama) | Auto OK 22/12 (campo_test) | Jean, 22/12 à noite: campos iniciais saem; voltam fixos na futura ilha introdutória |
-| CMP-02 | Construir um campo e pôr a mão livre em cima dele → dica "Campo de trigo • estágio • colhe em ~N min • Trabalhadores 0/3 • Alimenta ≈10"; o dourado diz "pronto pra colher" e depois "colhendo (N%)"; colhido, "plantando (N%)"; com feixes no chão, quanto de comida espera | Auto OK 23/12 (campo_test e plantio_test, texto) | Conferir a dica na tela |
+| CMP-02 | Construir um campo e pôr a mão livre em cima dele → dica "Campo de trigo • estágio • colhe em ~N min • Trabalhadores 0/4 • Alimenta ≈10"; o dourado diz "pronto pra colher" e depois "colhendo (N%)"; colhido, "plantando (N%)"; com feixes no chão, quanto de comida espera | Auto OK 23/12 (campo_test e plantio_test, texto) | Conferir a dica na tela |
 | CMP-03 | Esperar ~3 min em 1× → broto vira verde; mais ~3 min → verde vira dourado. Em pausa não cresce; em 3× cresce 3× mais rápido; de noite continua crescendo | Auto OK 22/12 (campo_test) | |
 | CMP-04 | Chuva (milagre) em cima de um campo broto ou verde → ele passa pro próximo estágio quando as gotas começam, com o trigo subindo à vista em ~1,6 s e pontos dourados; a mesma chuva só conta uma vez, outra chuva adianta de novo, sem limite por safra; no dourado não faz nada; chuva longe não pega | Auto OK 23/12 (campo_test); crescimento visto em imagem da nuvem | Sentir se dá pra notar com a chuva caindo |
-| CMP-05 | Botão Campo de trigo (2 madeira) → molde do tamanho dos campos do mapa, vira de frente pra rua; vermelho em cima de casa, estrada, praça, outro campo ou ladeira (não aceita desnível médio); obra curta sem andaime ("Arando a terra", "Semeando"); pronto começa no broto | Auto OK 22/12 (campo_test) | Conferir o molde e a obra na tela |
+| CMP-05 | Botão Campo de trigo (2 madeira) → molde de 7 x 7 m, menor que o de antes, vira de frente pra rua; vermelho em cima de casa, estrada, praça, outro campo ou ladeira (não aceita desnível médio); obra curta sem andaime ("Arando a terra", "Semeando"); pronto começa no broto | Não conferido | Jean, 30/12: era 9,3 x 9,3 m. Auto OK (campo_test) |
 | CMP-06 | Aldeões, Tutu, árvores e pedras passam por cima dos campos (prontos não bloqueiam); casa, estrada e árvore nova não entram neles | Auto OK 22/12 (campo_test, grade e lugar) | Ver um aldeão atravessando o campo |
 | CMP-07 | Martelo no campo construído → afunda e devolve 1 madeira. Com o martelo (e com a mão vazia, copiando) mirando uma estrada logo atrás de um campo, com a câmera baixa, pega a estrada e não o campo | Auto OK 22/12 (campo_test) | Conferir a mira com a câmera baixa |
 | CMP-09 | Construir um campo colado em outro, com o vizinho ainda em obra e depois pronto → fica verde; perto da borda (até 1,5 m) o molde gruda nela com o mesmo giro e, perto da fileira, alinhado. Em ladeira, os dois ficam na mesma altura, sem faixa de grama subindo por cima da terra. Casa e estrada continuam sem entrar em campo nenhum | Auto OK 22/12 (campo_test) | Conferir o encaixe e a ladeira na tela |
@@ -631,6 +633,7 @@ Desde a 4A (23/12) só agricultor ceifa o dourado, leva o trigo ao celeiro e pla
 | CMP-36 | Entregar uma safra com comida em zero → alinhamento +0,2; sem crise, nada | Auto OK 25/12 (colheita_mao_test) |  |
 | CMP-37 | Pausa, 2×, 3× e noite colhendo; martelo no campo com trigo na mão | Auto OK 25/12 (colheita_mao_test) |  |
 | CMP-38 | Fechar com trigo na mão e abrir → pilha no campo de onde saiu | Auto OK 25/12 (colheita_mao_test) |  |
+| CMP-39 | Campo de 7 x 7 m dourado com quatro agricultores → os quatro cabem lado a lado, sem um em cima do outro, e a colheita dá os mesmos 35 de comida; segurar o clique e o Tutu também colhem, e a chuva adianta | Não conferido | Auto OK (campo_test, plantio_test, colheita_mao_test, ajuda_tutu_test): 1,4 m entre os dois mais perto |
 | CMP-25 | Salvar com a chuva caindo sobre um campo e carregar → a chuva continua e não adianta o mesmo campo outra vez | Auto OK 23/12 (campo_test) | |
 
 ## Menu de construções (Fase 3 · 3C.1, 22/12)

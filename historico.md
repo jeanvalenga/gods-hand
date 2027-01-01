@@ -2,6 +2,22 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Campo de 7 m, cocô que aduba e quatro ruas no começo (31 dez)
+
+- **Campo:** de 9,3 pra 7 m de lado (43% menos chão), com os mesmos 35 de comida, as 4 vagas e o mesmo trabalho: as três contas por m² subiram junto. Os quatro lavram a 1,4 m um do outro no mais perto (eram 2,0). A beira anda menos, então uma colheita com quatro levou 95 s em vez de 109 no teste.
+- **Cocô do Tutu:** troca os 45 s de uma vez por 15% a mais de velocidade no que falta crescer, enquanto ele estiver ali, solto ou enterrado, em até 3 campos a até 10 m da beira. Nunca soma dois no mesmo campo: o segundo vai pros que estão sem. Solto dura meio dia e a chuva leva; enterrado, um dia. Sai do que está no chão, então o save não muda.
+- **Quatro ruas:** ao plantar, saem da praça quatro de terra de 12 m, prontas, nos eixos dela. Encurtam de metro em metro onde a regra da estrada recusa (água, ladeira, área) e abaixo de 4 m não nascem. Sobem do chão no fim da cena. Demolir não devolve nada. As pilhas do começo andaram uns 3 m pro lado, pra sair da rua da frente.
+- **Save:** mesma versão. Os antigos abrem, com os campos encolhidos no lugar e sem as ruas novas.
+
+| Simulação, antes → depois | Partida nova (12 sementes) | Vila de 150 (2) | Vila de 300 (2) |
+|---|---|---|---|
+| Comida guardada, média | 118 → 121 | 415 → 472 | 202 → 299 |
+| Moradores por agricultor | 5,8 → 5,9 | 6,1 → 6,1 | 6,4 → 6,1 |
+| Comida em zero | nunca → nunca | nunca → nunca | 340 s → 102 s |
+| Campos no fim | 4,3 → 4,3 | 30 → 31 | 47 → 51 |
+
+Vitória aos 51 min antes e 47 depois, em média; 46 é o comum nas duas, e menos partidas atrasam uma leva de nascimentos. As vilas prontas rodaram 40 min e dobraram de tamanho (305 e 612 no fim); a fome de 300 já existia, com 5 celeiros pra essa gente toda. Adubo: 8,5 vezes por partida nova (17% do tempo de crescer e esperar), quase nada na vila grande, que tem um Tutu só.
+
 ## Atalhos na tela e barra do bem e do mal em teste (31 dez)
 
 - **Atalhos** (Jean: "tem umas opção aqui que n serve pra merda nenhuma"): ficam 1 Vila, 2 Tutu (era o 3) e L Livro. A câmera da casa e a da árvore saíram do código, V nunca fez nada, e B continua abrindo o Construir. O recado de C e T com o Tutu fora da tela agora fala da tecla 2. Demolir e Melhorias têm botão na barra de baixo, e Priorizar sai do clique na obra: nenhum dependia dessa lista.
