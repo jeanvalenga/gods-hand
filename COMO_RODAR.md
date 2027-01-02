@@ -126,7 +126,7 @@ Uma nova partida começa com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Solt
 
 ### Testar o visual do bem e do mal
 
-Abra `Testar-bem-e-mal.cmd` na raiz com dois cliques (ou `godot --path godot -- --arrastar-bem-e-mal`) e arraste a barra Cruel/Bondoso. Muda só o que se vê, nunca a partida nem o save; o botão direito volta pro valor de verdade. No jogo normal a barra não se arrasta.
+No jogo aberto pelo atalho normal, com a mão vazia, arraste a barra Cruel/Bondoso. Muda só o que se vê, nunca a partida nem o save; o botão direito volta pro valor de verdade. No executável exportado pra venda a barra não se arrasta.
 
 ### Teste de desempenho
 

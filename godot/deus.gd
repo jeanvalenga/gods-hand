@@ -139,7 +139,7 @@ func atualizar(dt: float) -> void:
 		if travas[trava].resta <= 0.0:
 			travas.erase(trava)
 
-# Só na versão de teste (ui/arrastar_alinhamento.gd): o valor em que o Jean deixou a barra, pra ver a vila mudar. Vale só
+# Só em depuração (ui/arrastar_alinhamento.gd): o valor em que o Jean deixou a barra, pra ver a vila mudar. Vale só
 # pro que se vê; `alinhamento`, as contas e o save seguem com o de verdade.
 var arrastado: Variant = null
 func a_vista() -> int:

@@ -393,7 +393,7 @@ func partidas() -> void:
 		if ilha < 3:
 			conferir(maxf(absf(bem), maxf(absf(mal), absf(casual))) < 100, "Sem extremos na ilha %d" % ilha)
 
-# Só na versão de teste: a barra arrastada muda o que se vê, na hora, e mais nada.
+# Fora do executável de venda: a barra arrastada muda o que se vê, na hora, e mais nada.
 func arrastar() -> void:
 	var v = load("res://avora.tscn").instantiate()
 	root.add_child(v)
@@ -402,15 +402,18 @@ func arrastar() -> void:
 	for i in 3:
 		await physics_frame
 	var Arrastar = load("res://ui/arrastar_alinhamento.gd")
-	conferir(not Arrastar.ligado() and v.find_child("ArrastarAlinhamento", true, false) == null, "Sem a opção de teste, a barra não se arrasta")
+	var barra = v.rotinas.barra_alinhamento.get_node_or_null("ArrastarAlinhamento")
+	conferir(Arrastar.ligado() == OS.is_debug_build() and barra != null, "No jogo aberto pelo Godot, a barra já se arrasta")
 	v.deus.alinhamento = 700
 	v.desejos.refazer = true
 	v.desejos.escurecer(10.0)
 	var de_verdade: Dictionary = v.deus.dados()
 	var felicidade: float = v.animo.felicidade_do_deus()
-	var barra = Arrastar.new(v)
 	await process_frame
 	await process_frame
+	v.rotinas.atualizar_painel()
+	var dica: String = v.rotinas.linha_do_alinhamento.tooltip_text
+	conferir(dica != "" and barra._get_tooltip(Vector2.ZERO).begins_with(dica), "Em cima da barra, a dica de como a vila vive continua")
 	var mexer := func(botao: int, aperta: bool, onde: float) -> void:
 		var e := InputEventMouseButton.new()
 		e.button_index = botao
@@ -435,6 +438,12 @@ func arrastar() -> void:
 	solto.position = Vector2.ZERO
 	barra._gui_input(solto)
 	conferir(v.deus.fracao() == 1.0, "Solta, fica onde parou")
+	barra._process(0.0)
+	var livre: bool = barra.mouse_filter == Control.MOUSE_FILTER_STOP
+	v.construcao.tipo = "Casa"
+	barra._process(0.0)
+	conferir(livre and barra.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Com a mão ocupada, o clique em cima da barra passa pro mundo")
+	v.construcao.tipo = ""
 	conferir(v.deus.agir("santuario") == 200 and v.deus.alinhamento == 900, "As contas do jogo seguem por baixo")
 	mexer.call(MOUSE_BUTTON_RIGHT, true, 0.2)
 	conferir(is_equal_approx(v.deus.porcento(), 9.0), "Botão direito volta pro de verdade")
