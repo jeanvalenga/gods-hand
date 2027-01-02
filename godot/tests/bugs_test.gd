@@ -5,7 +5,7 @@ extends "res://tests/oficios_test.gd"
 # Rodar: godot --headless --path godot --script res://tests/bugs_test.gd [-- nome do caso]
 
 func testar() -> void:
-	var lista := {pilhas = pilhas_na_casa_vizinha}
+	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -93,4 +93,45 @@ func pilhas_na_casa_vizinha() -> void:
 		conferir(dentro == 0, "Nenhuma das %d pilhas dentro de outro prédio (%d)" % [v.lenha.pilhas.size(), dentro])
 		conferir(juntas == 0, "Nem uma em cima da outra (%d)" % juntas)
 		await acabou(v)
+	casos += 1
+
+# Entregue e por começar: volta tudo, no chão ou no que ficou da estrada.
+func pedras(v) -> int:
+	var soma: int = v.armazens.total("pedra")
+	for o in v.construcao.historico:
+		if o.tipo == "Estrada":
+			for k in o.trechos:
+				soma += int(o.pagos[k] and o.feitos[k] <= 0.0 and o.cobra[k] and not o.gratis[k])
+	return soma
+
+func estrada_cortada() -> void:
+	var perdas := []
+	var vezes := 0
+	for metros in [31, 21, 26, 33]:
+		for pagos_ate in [7, 5]:
+			for k in 7:
+				var v = await ilha(4)
+				var c = v.construcao
+				var p = v.cidade.praca
+				var pontos := PackedVector2Array()
+				for q in metros + 1:
+					pontos.append(p.lugar(3.2, p.raio - 0.5 + q))
+				var n: int = c.quantos_trechos(c.comprimento_da_trilha(pontos), 0.0)
+				if k >= n:
+					await acabou(v)
+					continue
+				var feitos := range(n).map(func(j): return 1.5 if j == 0 else 0.0)
+				c.restaurar({tipo = "Estrada", piso = "ladrilho", transform = Transform3D(), lote = Rect2(), pontos = pontos, feitos = feitos, pagos = range(n).map(func(j): return j < pagos_ate), sobre_terra = false})
+				var o: Dictionary = c.historico.back()
+				var antes := pedras(v)
+				var d = c.demolicao
+				var comprimento: float = c.comprimento_da_trilha(o.trilha)
+				d.demolir({obra = o, trecho = k, so_pedaco = true, pedacos = [d.com_tocos({obra = o, de = k * c.TRECHO, ate = minf((k + 1) * c.TRECHO, comprimento)})]})
+				vezes += 1
+				if pedras(v) != antes:
+					perdas.append("%d m (%.1f), trecho %d de %d, pagos até %d: %d viraram %d" % [metros, comprimento, k, n, pagos_ate, antes, pedras(v)])
+				await acabou(v)
+	for texto in perdas:
+		print("  ", texto)
+	conferir(perdas.is_empty() and vezes > 30, "Cortar 5 m da estrada não perde nem cria pedra (%d de %d cortes erram)" % [perdas.size(), vezes])
 	casos += 1
