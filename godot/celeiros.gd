@@ -75,9 +75,20 @@ static func ritmo_com(tempo: float) -> float:
 func ritmo() -> float:
 	return ritmo_com(fome)
 
+# O primeiro celeiro acabou de ficar pronto: o trigo colhido, ali no chão, já não vale, e ainda ninguém o levou. Por este
+# tempo, em segundos, isso não é fome.
+const ESTREIA := 60.0
+var estreia_ate := -INF
+
+func estreando() -> bool:
+	return not crise and v.rotinas.relogio < estreia_ate and (v.lenha.pilhas.values().any(func(s): return s.tipo == "trigo" and s.quantidade > 0) \
+		or v.rotinas.moradores.any(func(m): return m.trigo > 0))
+
 func sentir_fome(dt: float) -> void:
 	if total() > 0 or v.rotinas.moradores.is_empty() or not v.deus.sabe("fome"):
 		fome = maxf(0.0, fome - dt * FOME_MAXIMA / RECUPERACAO)
+		return
+	if estreando():
 		return
 	if not crise:
 		crise = true
@@ -290,6 +301,8 @@ func _init(vila: Node3D) -> void:
 func registrar(n: Node3D, comida := 0) -> void:
 	var s := Saldo.new("comida", CAPACIDADE, {})
 	s.quantidade = clampi(comida, 0, CAPACIDADE)
+	if locais.is_empty():
+		estreia_ate = v.rotinas.relogio + ESTREIA
 	locais[n] = s
 	exibir(n)
 

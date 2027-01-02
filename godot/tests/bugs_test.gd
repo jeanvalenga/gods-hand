@@ -7,7 +7,7 @@ extends "res://tests/oficios_test.gd"
 func testar() -> void:
 	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino, viuvos = viuvos_com_filhos,
 		copa = copa_na_frente_do_tutu, cartao = cartao_com_dois_botoes, diagonal = mira_na_diagonal, freio = freio_no_save,
-		pena = pena_no_save, campo = campo_sem_caminho, gravida = gravida_com_carga}
+		pena = pena_no_save, campo = campo_sem_caminho, gravida = gravida_com_carga, celeiro = primeiro_celeiro}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -420,6 +420,45 @@ func gravida_com_carga() -> void:
 		conferir(a.gravida_ate > 0.0, "Engravidou levando pedra") if i == 0 else null
 		no_colo += int(a.jeito == "colo")
 	conferir(no_colo == 0, "Grávida não segue com a carga na frente da barriga (%d de 12)" % no_colo)
+	await acabou(v)
+	casos += 1
+
+# A vila comeu o kit e só tem trigo colhido no chão: o celeiro fica pronto, e a comida está ali do lado.
+func primeiro_celeiro() -> void:
+	var v = await ilha(12)
+	v.deus.conhecimentos.append("fome")
+	for n in v.celeiros.locais.keys():
+		v.celeiros.saldo(n).quantidade = 0
+		demolir(v, n)
+	for n in v.lenha.pilhas.keys():
+		v.lenha.pilhas[n].quantidade = 0
+		v.lenha.atualizar(n)
+	for m in v.rotinas.moradores.slice(0, 3):
+		v.oficios.dar(m, Oficios.AGRICULTOR)
+	v.celeiros.por_no_chao(40, v.centro_da_praca() + Vector3(8, 0, 4))
+	v.celeiros.consumindo = true
+	v.celeiros.sentir_fome(0.1)
+	conferir(v.celeiros.total() == 40 and not v.celeiros.crise, "Sem celeiro, o do chão alimenta")
+	var o := obra(v, "Celeiro", true, 16)
+	var abriu := false
+	var entregou := -1.0
+	for i in 1200:
+		v._physics_process(0.1)
+		abriu = abriu or v.celeiros.crise
+		if v.celeiros.saldo(o.modelo).quantidade > 0:
+			entregou = i * 0.1
+			break
+	conferir(entregou > 0.0, "Os agricultores levam pro celeiro (%.1f s)" % entregou)
+	conferir(not abriu, "E a crise de fome não abre enquanto eles levam")
+	# Ninguém leva: a crise vem.
+	v.celeiros.saldo(o.modelo).quantidade = 0
+	for m in v.rotinas.moradores:
+		m.trigo = 0
+	for n in v.lenha.pilhas.keys():
+		v.lenha.pilhas[n].quantidade = 0
+		v.lenha.atualizar(n)
+	v.celeiros.sentir_fome(0.1)
+	conferir(v.celeiros.crise, "Sem comida nenhuma, abre na hora")
 	await acabou(v)
 	casos += 1
 

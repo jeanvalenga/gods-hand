@@ -479,6 +479,7 @@ Cada um foi reproduzido antes de corrigir.
 | BUG-10 | Automático ligado e sem criar gente por pouca comida; salvar e abrir → continua sem criar até a comida passar do ponto de voltar | Auto OK 02/01 (bugs_test) | |
 | BUG-11 | Cercar um campo de construções e tirar uma depois → em uns 10 s ele volta a contar na comida, sem esperar o trigo dourar; salvar e abrir com ele cercado não conta | Auto OK 02/01 (bugs_test) | |
 | BUG-12 | Mulher levando pedra ou madeira na frente do corpo engravida no caminho → passa a carga pro ombro ou pras costas | Auto OK 02/01 (bugs_test) | |
+| BUG-13 | Comer toda a comida do começo, colher sem celeiro e então construir o primeiro → os agricultores levam o trigo e não aparece crise de fome; sem trigo nenhum, ela aparece na hora | Auto OK 02/01 (bugs_test) | |
 
 ## Cursor do mouse (27/12)
 
