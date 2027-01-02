@@ -118,7 +118,7 @@ func testar_obra_save_e_demolicao() -> void:
 	v.celeiros.exibir(novo)
 	conferir(v.celeiros.total() == 110 and v.celeiros.capacidade() == 1000 and visiveis(novo) == 1, "Dois celeiros somam 110 de 1000")
 	v.rotinas.atualizar_painel()
-	conferir("Comida  110" in v.rotinas.painel.text, "Painel mostra a comida somada")
+	conferir("Comida  110/1000" in v.rotinas.painel.text, "Painel mostra a comida somada")
 	conferir(v.celeiros.saldo(novo).receber(500) == 50 and v.celeiros.saldo(novo).quantidade == 500, "Celeiro guarda no máximo 500")
 	v.celeiros.saldo(novo).quantidade = 50
 	v.celeiros.exibir(novo)
@@ -174,7 +174,7 @@ func testar_nascimento_e_painel() -> void:
 	ela.gravida_ate = -1.0
 	v.celeiros.saldo(Pronta.celeiro(v)).quantidade = 0
 	r.atualizar_painel()
-	conferir(not r.aviso.visible and "Comida  0" in r.painel.text, "Sem comida: só o contador do painel")
+	conferir(not r.aviso.visible and "Comida  0/500" in r.painel.text, "Sem comida: só o contador do painel")
 	# Casa nova sem comida: ninguém chega com ela.
 	var casa: Node3D = v.construcao.casas_em_ordem()[0]
 	for m in r.moradores_da_casa(casa):
@@ -187,7 +187,7 @@ func testar_nascimento_e_painel() -> void:
 	r.ocupar_casa(casa)
 	conferir(r.moradores.size() == sem, "4B: com comida também não; a casa fica vazia até alguém se mudar")
 	r.atualizar_painel()
-	conferir(not r.aviso.visible and "Comida  60" in r.painel.text, "Com comida o aviso some")
+	conferir(not r.aviso.visible and "Comida  60/500" in r.painel.text, "Com comida o aviso some")
 	var detalhe: String = r.texto_populacao()
 	var livres: int = v.construcao.capacidade() - r.moradores.filter(func(m): return m.casa != null).size()
 	conferir(detalhe == tr("PAINEL_POPULACAO") % [r.moradores.size(), 0, livres], "Detalhe: adultos, crianças e vagas livres (%s)" % detalhe)

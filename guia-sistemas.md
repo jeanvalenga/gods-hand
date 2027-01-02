@@ -320,7 +320,8 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Armazéns, saldos e pátio
 
-- Cada prédio de `godot/armazens.gd` guarda seus saldos e as vagas de entrega. Para o total da cidade, usar `armazens.total(tipo)`.
+- Cada prédio de `godot/armazens.gd` guarda seus saldos e as vagas de entrega. Para o total da cidade, usar `armazens.total(tipo)`, que soma o que está solto no chão.
+- **Barra de cima** (`rotinas.texto_da_cidade`): `guardado` e `limite` dos armazéns e dos celeiros, e `madeira.no_chao(tipo)` à parte, no `+12`. Não servem de conta pra outro sistema. Sem armazém (ou celeiro), só o `total`. Com um deles, sempre em duas linhas: numa só encosta na caixa da fé. Suíte `barra_estoque_test` (aceita nomes de casos); BAR-01 a 06 na [bateria](testes/bateria-jogando.md).
 - `godot/madeira.gd` controla troncos, pilhas e pátio. `godot/saldo.gd` controla quantidade e reservas. Canteiros na [2.2](planejamento.md#armazéns-na-22).
 - Pátio com 2 pilhas de cada material por armazém (`madeira.PILHAS_NO_PATIO`); com tudo cheio ninguém junta nada, e o carregador parado leva a carga pra uma obra. [Detalhes](historico.md#rodada-d-22-dez).
 
@@ -402,7 +403,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Celeiro
 
-- `godot/celeiros.gd`: um `Saldo` de "comida" por celeiro, até `CAPACIDADE` (500); `total()` é a comida da cidade. Ficha no `catalogo.gd` (12 madeiras e 4 pedras), modelo em código por `criar_celeiro`, com 10 lugares de sacos que aparecem a cada 50. Cada celeiro leva `celeiro` na obra, no save. Painel com comida e detalhe da população no mouse (`rotinas.mostrar_detalhe`). Suíte `celeiro_test`; CEL-01 a CEL-09 na [bateria](testes/bateria-jogando.md).
+- `godot/celeiros.gd`: um `Saldo` de "comida" por celeiro, até `CAPACIDADE` (500); `total()` é a comida da cidade: com celeiro pronto, o trigo solto só entra nela depois de entregue (a barra de cima mostra ele no `+12`). Ficha no `catalogo.gd` (12 madeiras e 4 pedras), modelo em código por `criar_celeiro`, com 10 lugares de sacos que aparecem a cada 50. Cada celeiro leva `celeiro` na obra, no save. Painel com comida e detalhe da população no mouse (`rotinas.mostrar_detalhe`). Suíte `celeiro_test`; CEL-01 a CEL-09 na [bateria](testes/bateria-jogando.md).
 
 ### Consumo
 

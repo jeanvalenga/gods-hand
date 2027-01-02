@@ -2,6 +2,11 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Barra de cima com guardado e limite (1 jan)
+
+- Madeira, pedra e comida mostram guardado/limite, somando os armazéns ou celeiros prontos, e à parte o que está no chão. Sem prédio, só o número. O total que os outros sistemas usam não mudou.
+- **Duas linhas** com armazém ou celeiro: entre a barra e a caixa da fé cabem uns 500 px, e "31/100 +12" com a comida e a população já passava disso numa linha só. Com números grandes seriam uns 690; em duas linhas, uns 370.
+
 ## Mineiros fixos, cama da noite, reza na varanda e cuidador (31 dez)
 
 - **Pedreira:** as vagas têm dono (`m.pedreira`, `m.corte`) e se enchem sozinhas quando ela fica pronta, com os mineiros mais perto. Um fica sempre de fora; sem pedra solta, ajuda nela se houver vaga. Automático: um mineiro por vaga e um de fora (eram dois por vaga, e os segundos já não rendiam nada).

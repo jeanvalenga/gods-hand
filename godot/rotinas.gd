@@ -3878,12 +3878,28 @@ func desenhar_marca() -> void:
 	b.draw_rect(Rect2(x-4,-4,8,b.size.y+8), HUD.cor("Sepia"))
 	b.draw_rect(Rect2(x-2,-2,4,b.size.y+4), HUD.cor("OuroClaro"))
 
+# "31/100  +12": guardado, quanto cabe e, quando há, o que está no chão.
+func texto_do_estoque(guardado: int, limite: int, no_chao: int) -> String:
+	return tr("PAINEL_ESTOQUE") % [guardado, limite] + (tr("PAINEL_NO_CHAO") % no_chao if no_chao > 0 else "")
+
+# Com armazém ou celeiro pronto, duas linhas: numa só, os limites e o +12 entrariam por baixo da caixa da fé.
+func texto_da_cidade() -> String:
+	var a = vila.armazens
+	var c = vila.celeiros
+	var tem_armazem: bool = not a.locais.is_empty()
+	var tem_celeiro: bool = not c.locais.is_empty()
+	var material := func(tipo: String) -> String:
+		return texto_do_estoque(a.guardado(tipo), a.limite(tipo), vila.lenha.no_chao(tipo)) if tem_armazem else str(a.total(tipo))
+	var comida: String = texto_do_estoque(c.guardado(), c.limite(), vila.lenha.no_chao("trigo")) if tem_celeiro else str(c.total())
+	return tr("PAINEL_MATERIAIS") % [material.call("madeira"), material.call("pedra")] + ("\n" if tem_armazem or tem_celeiro else "    ") \
+		+ tr("PAINEL_CIDADE") % [comida, moradores.size(), vila.construcao.capacidade()]
+
 func atualizar_painel() -> void:
 	var em_oracao := 0
 	for m in moradores:
 		if m.estado == "rezar":
 			em_oracao += 1
-	var cidade: String = tr("PAINEL_CIDADE") % [vila.armazens.total("madeira"), vila.armazens.total("pedra"), vila.celeiros.total(), moradores.size(), vila.construcao.capacidade()]
+	var cidade := texto_da_cidade()
 	if sem_teto > 0:
 		cidade += "\n" + tr("PAINEL_SEM_CASA") % sem_teto
 	painel.text = cidade if porte.is_empty() else porte + "\n" + cidade

@@ -74,6 +74,19 @@ func total(tipo: String, disponivel := false) -> int:
 		soma += s.quantidade - (s.reservado if disponivel else 0)
 	return soma
 
+# Pra barra de cima: só o que está dentro dos armazéns prontos, e quanto cabe em todos eles.
+func guardado(tipo: String) -> int:
+	var soma := 0
+	for n in locais:
+		soma += saldo(n, tipo).quantidade
+	return soma
+
+func limite(tipo: String) -> int:
+	var soma := 0
+	for n in locais:
+		soma += saldo(n, tipo).limite
+	return soma
+
 # O que as obras abertas ainda esperam, fora o que já vem nas costas de alguém.
 func pedem(tipo: String) -> int:
 	var c = v.construcao

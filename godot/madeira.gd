@@ -144,6 +144,14 @@ func criar(p: Vector3, qtd: int, patio := false, tipo := "madeira", kit := false
 	atualizar(n)
 	return n
 
+# Tudo que está em pilha fora dos prédios. Com trigo, também o que a vila só come depois de entregue (celeiros.vale).
+func no_chao(tipo: String) -> int:
+	var soma := 0
+	for s in pilhas.values():
+		if s.tipo == tipo:
+			soma += s.quantidade
+	return soma
+
 func lugar_no_patio(centro: Vector3, de := 6) -> Vector3:
 	for raio in range(de, int(RAIO_DO_PATIO) + 1, 2):
 		for i in raio*3:

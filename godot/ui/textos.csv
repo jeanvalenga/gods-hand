@@ -172,7 +172,10 @@ META_CIDADE,Cidade de Ávora  •  %d aldeões
 NIVEL_ALDEIA,Aldeia
 NIVEL_VILA,Vila
 NIVEL_CIDADE,Cidade
-PAINEL_CIDADE,Madeira  %d    Pedra  %d    Comida  %d    População  %d/%d
+PAINEL_MATERIAIS,Madeira  %s    Pedra  %s
+PAINEL_CIDADE,Comida  %s    População  %d/%d
+PAINEL_ESTOQUE,%d/%d
+PAINEL_NO_CHAO,"  +%d"
 PAINEL_SEM_CASA,Sem casa  %d  •  dormem na praça
 FOME_RITMO,Vila com fome: %d%% do ritmo
 DICA_VER_PROBLEMA,Clique pra ver onde é

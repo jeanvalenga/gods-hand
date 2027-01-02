@@ -302,6 +302,19 @@ func total() -> int:
 		soma += locais[n].quantidade
 	return soma + no_chao()
 
+# Pra barra de cima: só o que está dentro dos celeiros, e quanto cabe neles. Sem nenhum, 0 (capacidade() finge um).
+func guardado() -> int:
+	var soma := 0
+	for n in locais:
+		soma += locais[n].quantidade
+	return soma
+
+func limite() -> int:
+	var soma := 0
+	for n in locais:
+		soma += locais[n].limite
+	return soma
+
 # O celeiro em que se solta o trigo da mão, com o mesmo alcance do armazém.
 func proximo(p: Vector2, alcance := 5.5) -> Node3D:
 	var alvo: Node3D

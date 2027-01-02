@@ -586,12 +586,12 @@ Comida fica nos celeiros (500 cada desde 25 dez, eram 200). A ilha começa com u
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | CEL-01 | Partida nova → celeiro pronto logo fora da frente da praça, porta virada pra ela; galpão mais largo e baixo que as casas, base de pedra, telhado terracota, espiga dourada no frontão; 2 grupos de sacos nas baias da frente (um a cada 50) | Auto OK 22/12 (celeiro_test) | Conferir na tela se lê como celeiro de longe |
-| CEL-02 | Painel da cidade mostra "Comida 60" e "População X/Y"; mouse em cima do painel → linha com adultos, crianças (0 por enquanto) e vagas livres | Auto OK 22/12 (celeiro_test) | |
+| CEL-02 | Painel da cidade mostra "Comida 60/500" e "População X/Y"; mouse em cima do painel → linha com adultos, crianças (0 por enquanto) e vagas livres | Auto OK 22/12 (celeiro_test) | |
 | CEL-03 | Mão em cima do celeiro → dica "Celeiro • Comida 60/500" | Não conferido | |
-| CEL-04 | Construir um celeiro (botão Celeiro, 12 madeira · 4 pedra) → obra por estágios como as outras; pronto começa vazio, sem sacos; o painel soma os dois | Auto OK 22/12 (celeiro_test) | Conferir os estágios da obra na tela |
+| CEL-04 | Construir um celeiro (botão Celeiro, 12 madeira · 4 pedra) → obra por estágios como as outras; pronto começa vazio, sem sacos; o painel soma os dois e o limite vai a 1000 | Auto OK 22/12 (celeiro_test) | Conferir os estágios da obra na tela |
 | CEL-05 | Martelo no celeiro construído → a comida vai pro celeiro inicial se couber (a dica diz quanto vai e quanto se perde); o celeiro inicial não pode ser demolido | Auto OK 22/12 (celeiro_test) | |
 | CEL-06 | Salvar e carregar com dois celeiros → mesmos lugares, mesma comida, sacos certos, nada duplicado | Auto OK 22/12 (celeiro_test) | |
-| CEL-08 | Comida em 0 (teste) → nenhum aviso na tela, o painel mostra Comida 0, nenhuma gravidez começa; com comida volta ao normal | Auto OK 25/12 (celeiro_test) | |
+| CEL-08 | Comida em 0 (teste) → nenhum aviso na tela, o painel mostra Comida 0/500, nenhuma gravidez começa; com comida volta ao normal | Auto OK 25/12 (celeiro_test) | |
 | CEL-09 | Barra de baixo → Estrada, Campo de trigo e Demolir na fileira de cima (3C); Casa, Santuário, Totem, Armazém e Celeiro embaixo, sem encostar nos milagres | Não conferido | Conferir em 960×540 e 1920×1080. Sai quando entrar o menu de construções (3C.1) |
 
 ## Campo de trigo (Fase 3 · 3C, 22/12)
@@ -888,6 +888,17 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ESS-25 | Livro (L), página da esquerda → 12 marcos que dizem o que fazer; passar o mouse mostra como, em uma linha | Auto OK 29/12 (essencia_test) | Conferir se dá pra ler |
 | ESS-26 | Levar com a mão uma árvore e uma pedra pro armazém e trigo pro celeiro (soltando, segurando o clique ou jogando) → o marco conta 1/3, 2/3 e paga 5. Só mudar a árvore de lugar, monte já juntado, kit ou estoque cheio não conta | Auto OK 29/12 (essencia_test) | Era plantar 5 árvores |
 | ESS-27 | Carinho ou tapa no Tutu logo depois de ele trazer madeira ou jogar alguém → paga 5; à toa, não. Santuário ou totem → paga 10, um dos dois só | Auto OK 29/12 (essencia_test) | |
+
+## Barra de cima: guardado e limite (1/1)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| BAR-01 | Partida nova, sem armazém nem celeiro → madeira, pedra e comida só com o número, numa linha, como sempre foi | Auto OK 1/1 (barra_estoque_test) | |
+| BAR-02 | Primeiro armazém pronto → madeira e pedra viram guardado/limite (31/100, 39/50), e a barra passa a duas linhas: materiais em cima, comida e população embaixo. A comida só ganha limite com o celeiro | Auto OK 1/1 (barra_estoque_test) | Sentir se duas linhas incomodam |
+| BAR-03 | Largar madeira, pedra ou trigo no chão → aparece "+12" do lado daquele recurso; guardou tudo, some | Auto OK 1/1 (barra_estoque_test) | Ver se dá pra entender sem tutorial |
+| BAR-04 | Segundo armazém, melhorar pro nível 2, demolir um → o limite soma, sobe só com a melhoria pronta e cai na hora; o que estava no demolido vai pro "+" | Auto OK 1/1 (barra_estoque_test) | |
+| BAR-05 | Salvar e abrir → a barra volta igual | Auto OK 1/1 (barra_estoque_test) | |
+| BAR-06 | Números grandes (1250/1500 +300) em 1280x720 e 1920x1080 → nada cortado nem por cima da caixa da fé | Auto OK 1/1 (barra_estoque_test); imagens da nuvem OK | |
 
 ## Armazém nível 2 (28/12)
 
