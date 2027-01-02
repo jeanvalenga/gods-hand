@@ -6,6 +6,7 @@ Registros das entregas e revisões nas respectivas datas. Os números antigos e 
 
 - Casa popular e confortável em Moradia e armazém nível 2 em Armazenamento, cada um logo depois do básico e só depois de aprendido no Livro. Tudo é o da cópia: preço (17 madeiras; 17 e 7; 36 e 14), molde, tempo, save e demolição. A Pedreira nível 2 segue só no cinzel.
 - O Livro passa a dizer os dois jeitos, construir pela aba ou usar o cinzel, com os dois preços.
+- **Na main junto com o desenho das ruas (2 jan):** só conflitaram este arquivo e a tradução, reimportada com os textos das duas. Diff lido pelo Claude; falta o GPT revisar as duas.
 
 ## Escolher o desenho das ruas ao plantar (1 jan)
 
