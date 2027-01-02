@@ -314,7 +314,7 @@ Ordem aprovada pelo Jean. Claude implementa; GPT revisa o 25 e o 23.
 
 - [x] Resolvido em `6a89792` — **Salvar no meio de um arremesso** (GPTÉCO, revisão da b4bf86c, `arquivo.gd:229-258`): a marca `da_mao` não vai no save, e a carga que chega depois não conta pro marco das 3 cargas.
 - [ ] 🟡 **Aura com o que estava na mão já apagado** (Claude, 30 dez, já era assim na cad8d3c, `auras.gd:56`): no `colheita_mao_test`, sementes 4 e 5, um quadro lê `vila.segurado` depois de a pilha sumir e o console acusa. Um erro no console, sem efeito no jogo.
-- [ ] 🟡 **C e T com a copa na frente do Tutu** (GPTÉCO, revisão da afd0b35, `ponteiro.gd:168`): `na_tela()` ignora a árvore que está na mão, então a tecla ensina com a copa tapando ele.
+- [x] 🟡 **C e T com a copa na frente do Tutu** (GPTÉCO, revisão da afd0b35, `ponteiro.gd:168`): `na_tela()` ignora a árvore que está na mão, então a tecla ensina com a copa tapando ele. **Corrigido em 2 jan (BUG-07).**
 - [ ] 🟡 **Cartão do Tutu com dois botões do mouse** (GPTÉCO, revisão da afd0b35, `tutu.gd:212-216`, `deixar_passar()`): com dois apertados, soltar um devolve o cartão ao mouse com o outro ainda arrastando.
 - [x] **Pausa de 110 s do Tutu** — resolvida em `6a89792`. O save guarda `tutu.sem_buscar`.
 - [ ] 🟡 **Tutu e save** (revisão da rodada 1, 29 dez): salvar no meio de uma brincadeira perde só aquela brincadeira. A lista `tutu` do save não é conferida campo a campo; só arquivo feito à mão chega torto.

@@ -162,7 +162,8 @@ func pontos_a_vista() -> int:
 	return sem_tampas(v, olho, meio, pontos).size()
 
 # Dos pontos em volta de `meio`, os que a câmera vê sem prédio, obra, árvore ou pedra na frente. `menos`: o que não tapa.
-static func sem_tampas(v, olho: Vector3, meio: Vector3, pontos: Array[Vector3], menos: Node3D = null) -> Array[Vector3]:
+# O que está na mão não esconde a própria mão, mas esconde o resto (`na_mao_tapa`).
+static func sem_tampas(v, olho: Vector3, meio: Vector3, pontos: Array[Vector3], menos: Node3D = null, na_mao_tapa := false) -> Array[Vector3]:
 	if v.desejos.colocada:
 		pontos = sem_tampa(v.desejos.no, olho, pontos)
 	for predio: Node3D in v.construcao.prontos:
@@ -172,7 +173,7 @@ static func sem_tampas(v, olho: Vector3, meio: Vector3, pontos: Array[Vector3], 
 		if obra.tipo != "Estrada" and na_linha(obra.modelo.global_position, olho, meio):
 			pontos = sem_tampa(obra.modelo, olho, pontos)
 	for n: Node3D in v.rotinas.reservas:
-		if n != v.segurado and n != menos and is_instance_valid(n) and na_linha(n.global_position, olho, meio):
+		if (na_mao_tapa or n != v.segurado) and n != menos and is_instance_valid(n) and na_linha(n.global_position, olho, meio):
 			pontos = sem_tampa(n, olho, pontos)
 	return pontos
 

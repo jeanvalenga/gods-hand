@@ -5,7 +5,8 @@ extends "res://tests/oficios_test.gd"
 # Rodar: godot --headless --path godot --script res://tests/bugs_test.gd [-- nome do caso]
 
 func testar() -> void:
-	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino, viuvos = viuvos_com_filhos}
+	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino, viuvos = viuvos_com_filhos,
+		copa = copa_na_frente_do_tutu}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -228,3 +229,65 @@ func crianca_nova(v, casa):
 	m.crianca = true
 	m.casa = v.construcao.ponto_de_uso(casa, "entrada") if casa != null else null
 	return m
+
+# --- Mão, mouse e Tutu -----------------------------------------------------------------------------
+
+func copa_na_frente_do_tutu() -> void:
+	var v = await ilha(4)
+	var t = v.tutu
+	t.corpo.position = v.solo_em(v.centro_da_praca() + Vector3(6, 0, 6))
+	v.alvo = t.corpo.position
+	v.distancia = 30.0
+	v.inclinacao = 0.5
+	v.atualizar_camera()
+	conferir(t.na_tela(), "O Tutu à vista")
+	# A árvore na mão, bem na linha da câmera.
+	var n: Node3D = v.rotinas.reservas.keys().filter(func(q): return not q.scene_file_path.ends_with("/pedra.glb"))[0]
+	v.segurado = n
+	v.na_mao = true
+	var raio: Vector3 = v.camera.global_position.direction_to(t.corpo.to_global(t.limites().get_center()))
+	var copa: float = v.caixas[n].end.y * n.scale.y * 0.65
+	n.position = v.camera.global_position + raio * 14.0 - Vector3.UP * copa
+	conferir(not t.na_tela(), "Com a copa da árvore da mão na frente, ele não está à vista")
+	n.position += v.camera.global_basis.x * 12.0
+	conferir(t.na_tela(), "Com ela de lado, está")
+	v.segurado = null
+	await acabou(v)
+	casos += 1
+
+func clique(t, onde: Vector2, botao: int, apertado: bool, ainda: int) -> void:
+	var e := InputEventMouseButton.new()
+	e.position = onde
+	e.button_index = botao
+	e.pressed = apertado
+	e.button_mask = ainda
+	t.deixar_passar(e)
+
+# --- Save ------------------------------------------------------------------------------------------
+
+func reaberta(d: Dictionary):
+	var w = preload("res://avora.tscn").instantiate()
+	root.add_child(w)
+	w.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	conferir(Pronta.restaurar(w, d), "O save abre")
+	return w
+
+func gravar_e_ler_aqui(v) -> Dictionary:
+	var caminho := "user://teste-bugs.save"
+	conferir(Arquivo.gravar(caminho, Arquivo.capturar(v)), "Grava")
+	var d := Arquivo.ler(caminho)
+	DirAccess.remove_absolute(caminho)
+	return d
+
+# --- Campo -----------------------------------------------------------------------------------------
+
+# Fecha a grade em volta do campo, como um cinturão de prédios.
+func cercar(v, c, fechar: bool) -> void:
+	var r = v.rotinas
+	var meio: Vector2 = plano(c.no.position)
+	for x in range(-9, 10):
+		for z in range(-9, 10):
+			if maxi(absi(x), absi(z)) >= 8:
+				r.mapa.set_point_solid(Vector2i(meio.round()) + Vector2i(x, z), fechar)

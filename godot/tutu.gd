@@ -276,7 +276,7 @@ func na_tela() -> bool:
 		var onde := camera.unproject_position(p)
 		if tela.has_point(onde) and not cartao.get_global_rect().has_point(onde) and espaco.intersect_ray(PhysicsRayQueryParameters3D.create(olho, p, 2)).is_empty():
 			pontos.append(p)
-	return pontos.size() >= A_VISTA and Ponteiro.sem_tampas(vila, olho, corpo.to_global(caixa.get_center()), pontos, carga).size() >= A_VISTA
+	return pontos.size() >= A_VISTA and Ponteiro.sem_tampas(vila, olho, corpo.to_global(caixa.get_center()), pontos, carga, true).size() >= A_VISTA
 
 const Ponteiro = preload("res://ponteiro.gd")
 # Do pé à cabeça e um pouco pros lados, em partes da caixa dele. Um ponto só é uma orelha saindo de trás da copa.
