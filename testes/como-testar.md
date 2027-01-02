@@ -47,7 +47,9 @@ echo "Fim. Logs em $saida"
 - Conferir o código de saída, os erros no console e a linha final TUDO OK (a `paisagem_test` não escreve essa linha). O modo headless não verifica a imagem.
 - `animacao_test`: acima de 60 fps há quadros sem passo de física. O monitor `godot/monitor_deslize.gd` conta só os quadros com física, e o teste prova que ele acusa a animação congelada de propósito.
 - Diagnóstico de deslize no jogo: `godot/diagnostico_deslize.gd`, ligado com `-- --diagnostico-deslize` ou no export com a etiqueta `diagnostico_deslize`. Grava `deslizes.txt` ao lado do .exe, e F8 marca "vi deslizar".
-- Simuladores (`godot/tests/*_sim.gd`): longos, só quando o Jean pedir.
+- Simuladores (`godot/tests/*_sim.gd`): longos, só quando o Jean pedir. Os da revisão de 2 jan:
+  - `maluca_sim.gd`: partida inteira com uma mão que pega, arremessa, lança os quatro milagres, constrói, demole, salva e abre ao acaso, e confere material, reservas, gente travada e vida a cada passo. `SEMENTE=11 PARTIDA=60 [MONTADA=160] godot --headless --fixed-fps 60 --path godot --script res://tests/maluca_sim.gd`. Cada falha sai com o minuto e os últimos atos.
+  - `peso_sim.gd`: CPU por quadro na cidade do testador de FPS, com todos inteiros, 1 ferido em 10, todos feridos e a esfera cheia. `GENTE=300 SEMENTE=1 godot --headless --path godot --script res://tests/peso_sim.gd`. Medir com a máquina parada; de uma partida pra outra varia uns 15%.
 - Versionar .import e .uid e ignorar o cache .godot.
 - Controles e modo de teste com 999 madeiras: [COMO_RODAR.md](../COMO_RODAR.md).
 
