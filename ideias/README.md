@@ -30,6 +30,7 @@ Jean, Claude e Codex podem escolher um assunto e abrir só o arquivo dele. A num
 - [O que mais da lista do GPTÉCO entra no Ávora?](28-ideias-gpteco-27-dez.md) · registro de 27 dez, nada aprovado; a cidade mudando com o alinhamento fica pro futuro
 - [Felicidade, medo e dois caminhos de casa](29-felicidade-medo-casas.md) · aprovada em 28 dez, na main
 - [Por que quase não preciso de lenhador nem de mineiro?](31-lenha-e-pedra.md) · simulação de 28 dez: lenha por casa, replantio, Tutu e Pedreira nível 2; aprovado e feito no mesmo dia
+- [O mal é mais rápido? Sobra ou falta recurso?](41-bem-mal-e-recursos.md) · simulação de 2 jan, três sugestões em discussão, nada mudou no jogo
 
 ## Vida da vila e lançamento
 
