@@ -8,7 +8,7 @@ func testar() -> void:
 	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino, viuvos = viuvos_com_filhos,
 		copa = copa_na_frente_do_tutu, cartao = cartao_com_dois_botoes, diagonal = mira_na_diagonal, freio = freio_no_save,
 		pena = pena_no_save, campo = campo_sem_caminho, gravida = gravida_com_carga, celeiro = primeiro_celeiro, exausto = exausto_no_quarteirao,
-		antigo = copia_do_antigo, fruta = fruta_no_celeiro}
+		antigo = copia_do_antigo, fruta = fruta_no_celeiro, alto = pedra_de_cima}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -604,4 +604,38 @@ func copia_do_antigo() -> void:
 	jogo.free()
 	for x in [caminho, destino]:
 		DirAccess.remove_absolute(x)
+	casos += 1
+
+# --- Física ----------------------------------------------------------------------------------------
+
+# Solta bem em cima de uma obra que mal começou, do Tutu ou do poço: bate no que existe de verdade, não numa caixa de 8 m.
+func pedra_de_cima() -> void:
+	var v = await ilha(4)
+	v.set_physics_process(false)
+	var o := obra(v, "Casa", false, 20)
+	v.construcao.cancelar()
+	var pedra: Node3D = v.rotinas.reservas.keys().filter(func(n): return n.scene_file_path.ends_with("/pedra.glb"))[0]
+	for caso in [["obra", o.alvo], ["Tutu", v.tutu.corpo.position]]:
+		var alvo: Vector3 = caso[1]
+		v.arvores.esquecer(pedra)
+		pedra.position = alvo + Vector3(0.2, 11.0, 0.1)
+		pedra.rotation = Vector3.ZERO
+		v.voos[pedra] = Vector3.ZERO
+		var parada_no_alto := 0
+		var salto := 0.0
+		var antes: float = pedra.position.y
+		for i in 900:
+			if pedra not in v.voos:
+				break
+			await physics_frame
+			v.tempo += 1.0 / 60
+			v.atualizar_voos(1.0 / 60)
+			var agora: float = pedra.position.y
+			if absf(agora - antes) < 0.01 and agora > alvo.y + 4.5:
+				parada_no_alto += 1
+			salto = maxf(salto, antes - agora)
+			antes = agora
+		conferir(parada_no_alto < 15, "Pedra em cima de %s: não para no ar (%d quadros)" % [caso[0], parada_no_alto])
+		conferir(salto < 1.0, "Nem aparece no chão de repente (%.1f m num quadro)" % salto)
+	await acabou(v)
 	casos += 1
