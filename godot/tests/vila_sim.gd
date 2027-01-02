@@ -50,6 +50,14 @@ func executar() -> void:
 	r.preparar_mapa()
 	if salvo == "":
 		montar(v, int(OS.get_environment("GENTE")))
+	# CUIDADOR=1: uma creche pronta e Casa de Ofícios, com e sem a regra do cuidador.
+	var com_creche := OS.get_environment("CUIDADOR") == "1"
+	if com_creche:
+		v.deus.conhecimentos.append("creche")
+		erguer(v, "Creche")
+		erguer(v, "Casa de Ofícios")
+	var primeiro: int = v.familias.proximo
+	var partos := {}
 	var res := {no_comeco = resumo(v), prontas = [], linhas = []}
 	var alvo: int = mini(int(medidas.numero("MELHORAR", 25)), niveis(v).inicial)
 	if OS.get_environment("SO_LER") != "":
@@ -78,6 +86,10 @@ func executar() -> void:
 	var espera := 0.0
 	for i in int(medidas.numero("MINUTOS", 100) * 600) + 1:
 		if i % 10 == 0:
+			if com_creche:
+				for m in r.moradores:
+					if m.id >= primeiro and m.pais.size() == 2:
+						partos[m.id] = true
 			medidas.antes(v)
 			if OS.get_environment("AJUDAR") == "sempre":
 				v.tutu.humor.mandar()
@@ -100,6 +112,8 @@ func executar() -> void:
 		v._physics_process(DT)
 		if paused:
 			paused = false
+	if com_creche:
+		res.partos = partos.size()
 	res.alvo = alvo
 	res.levou = (v.ciclo.simulado - comeco) / 60.0
 	res.sem_pedra = espera

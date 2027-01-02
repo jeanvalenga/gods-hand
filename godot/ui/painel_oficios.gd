@@ -76,7 +76,7 @@ func montar(coluna: Control) -> void:
 
 # Todo ofício do jogo e, no fim, os livres.
 static func ordem() -> Array:
-	return Oficios.TODOS + [Oficios.LIVRE]
+	return Oficios.TODOS + [Oficios.CUIDADOR, Oficios.LIVRE]
 
 func lista_rolavel(pai: Control) -> VBoxContainer:
 	var rolagem := ScrollContainer.new()
@@ -127,11 +127,11 @@ func linha_do_oficio(pai: Control, oficio: String) -> HBoxContainer:
 	linha.add_theme_constant_override("separation", 8)
 	linha.custom_minimum_size.y = 32
 	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	linha.visible = vila.oficios.conhecido(oficio)
+	linha.visible = oficio != Oficios.CUIDADOR and vila.oficios.conhecido(oficio)
 	linhas[oficio] = linha
 	pai.add_child(linha)
 	linha.add_child(simbolo(oficio))
-	linha.add_child(texto(vila.tr(Oficios.NOMES[oficio]), true))
+	linha.add_child(texto(vila.tr("OFICIO_CUIDADOR" if oficio == Oficios.CUIDADOR else Oficios.NOMES[oficio]), true))
 	var numero := texto("0", false)
 	numero.name = "Numero"
 	numero.custom_minimum_size.x = 34
@@ -180,7 +180,7 @@ func simbolo(oficio: String) -> Control:
 func desenhar(s: Control, oficio: String) -> void:
 	var meio := s.size / 2
 	var borda := HUD.cor("Nevoa")
-	if oficio == Oficios.LIVRE:
+	if oficio in [Oficios.LIVRE, Oficios.CUIDADOR]:
 		s.draw_arc(meio, 7.0, 0, TAU, 24, HUD.cor("Bruma"), 2.0, true)
 		return
 	var pontos := PackedVector2Array()
@@ -245,8 +245,8 @@ func alternar() -> void:
 func contar_oficios() -> Dictionary:
 	var n: Dictionary = vila.oficios.contar()
 	for oficio in ordem():
-		linhas[oficio].visible = vila.oficios.conhecido(oficio)
-		numeros[oficio].text = str(n[oficio])
+		linhas[oficio].visible = n.has(oficio) if oficio == Oficios.CUIDADOR else vila.oficios.conhecido(oficio)
+		numeros[oficio].text = str(n.get(oficio, 0))
 	medir_listas()
 	return n
 

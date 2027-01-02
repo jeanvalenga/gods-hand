@@ -123,6 +123,8 @@ func morrer(m) -> void:
 
 # Sai da vila de vez, sem perder o que levava. O corpo fica com quem chamou (aqui e tutu_fome.gd).
 func tirar(m) -> void:
+	if m.cuida != null:
+		v.creches.sair(m)
 	var r = v.rotinas
 	var corpo: Node3D = m.corpo
 	if m.carga > 0 or m.madeira > 0:

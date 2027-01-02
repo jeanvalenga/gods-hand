@@ -41,6 +41,11 @@ Pedra por dia de jogo, antes e depois. "Ao lado" é `pedreira_sim`: vila pronta 
 
 - **Longe rende menos**, mais no nível 1, que faz uma viagem por bloco: a 25 m, 36 e 65; a 40 m, 28 e 64.
 
+### Junção com a obra que não para ninguém e a creche com cuidador (1 jan)
+
+- Caso novo `semente_test disputa`, com seis pedras na partida nova: a dica some quando se puxa a rua e não quando se põe prédio; o prédio recebe as quatro dele e a rua fica com duas; casa posta na frente de quem leva pedra, pra um e pra outro, faz dar a volta com a mesma carga. A conta da pedra fecha o tempo todo, nas sementes 7, 17 e 42.
+- Os textos da creche passaram a dizer que ela só abre com alguém livre pra cuidar.
+
 ## Obra nova não para quem está andando (1 jan)
 
 - Relato do Jean: uma fundação na frente de quem passava fazia todos pararem e largarem o que levavam, até quem ia pela rua ao lado. `rotinas.bloquear` mandava esperar todo mundo cuja rota cruzava a caixa reta do lote com 0,8 m de folga.
@@ -2344,3 +2349,23 @@ Saiu do “Onde paramos” do AGENTS.md em 29 dez, quando as regras de cada sist
 ## Pacote de ano novo (1 jan)
 
 Na main em 1 jan, a partir de 4403c6c, com o ritmo e a coleta única do Tutu, o alinhamento pela população e o turno da noite ([números](planejamento.md#tutu-ritmo-de-trabalho-1-jan)). Código do GPTÉCO, revisado pelo Claude. O ramo de correções reúne o testador de FPS, a retomada do save, lenha e cama de visita, saída do templo e margem da copa. Se a rota da visita falhar, tenta a casa própria e até três alternativas. A leitura recusa câmera inválida. Os testes do mural e do ponteiro usam as superfícies reais e a mão sem realce ao segurar carga. O ramo visual reúne oito construções e a moita. [Fotos](testes/visual-ano-novo).
+
+## Creche só com cuidador (1 jan)
+
+A creche reserva uma pessoa por prédio com matrícula antes do automático. De dia, só recebe as crianças e encurta a espera da mãe quando o cuidador chega. À noite basta o vínculo. Se perder o cuidador, todos voltam pelo portão com vagas e descontos já concedidos preservados. A preferência por um idoso novo espera a saída do adulto à noite. A trava por retirada manual dura até virar o dia e sobrevive ao save. O mural e a Casa de Ofícios mostram Cuidador só para consulta.
+
+Comparação com `3ef0332` no Godot 4.8, usando o mesmo cenário de `tests/vila_sim.gd` dos dois lados. Uma creche e uma Casa de Ofícios prontas, perfil neutro, um dia, médias das sementes 17, 42 e 93. Parâmetros `CUIDADOR=1 MINUTOS=20 ESTOQUE=100 ATE_O_FIM=1 PERFIL=neutro`, variando `SEMENTE` e `GENTE`.
+
+| Moradores iniciais | Nascimentos antes → depois | Reformas confortáveis concluídas | Comida final |
+|---|---|---|---|
+| 16 | 4 → 4 | 4 → 4 | 587 → 591 |
+| 40 | 8 → 8 | 9 → 9 | 562,7 → 577 |
+| 100 | 22 → 22 | 22 → 22 | 505,3 → 509,7 |
+
+Todas as reformas pedidas terminaram nos dois cenários. As três médias de comida subiram, mas houve variação nos dois sentidos por semente. A medição não avalia o longo prazo. Casos de entrada, perda, substituição e reabertura em `creche_test`. Conferência visual pendente em CRE-02, 03, 12 e 13.
+
+### Ajuste do descanso com creche
+
+Jean pediu um intervalo um pouco menor e fechou em 30% do descanso restante entre filhos (eram 20%, passou por 25% no mesmo dia). O primeiro descanso de 3 min passa de 2min24s para 2min06s. Formação, gravidez e infância seguem iguais.
+
+Mesmo cenário acima com 100 moradores, uma creche e sementes 17, 42 e 93. Em um dia, cada partida teve 22 nascimentos e 22 reformas concluídas com 20% e com 25%. Os 30% não foram simulados, a pedido dele. Comida final média de 509,7 para 525. Essa amostra não mede o efeito acumulado de várias creches.
