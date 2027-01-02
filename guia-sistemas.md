@@ -624,6 +624,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 - Tudo em `godot/gravidade.gd` (`v.milagres.gravidade`): `abrir`, `soltar` (mão rápida arremessa, parada deposita), `fechar` (tempo, Esc, chacoalhão, foco: deposita sempre). A fé sai por `milagres.gastar` quando entra o primeiro; aberta à toa não custa.
 - **O que gira e o que desce fica em `v.voos`, mas quem move é ela:** `gravidade.tem(n)`, que `avora.atualizar_voos` respeita, igual à carga no ar do Tutu. Por isso quem já pula o que está em `voos` não precisa saber dela. Arremessado, vira voo comum.
+- **Trigo e comida ficam de fora (Jean, 2 jan):** `puxar` pula pilha de `tipo` "trigo" (o cesto de fruta também é), que não sobe, não decide o tipo e não custa.
 - **Nunca mistura:** com a esfera vazia, o mais perto do centro decide (empate é recurso); `puxar` só procura o outro tipo quando ela esvazia. Limites em `CABEM` (20) e `PESSOA` (5). Pilha divide em `pegar_da_pilha`; pedra solta e árvore, não. Coisa nova que ela possa pegar entra em `puxar`; quem pode subir, em `serve`. **Inimigo fica de fora: a mão nunca pega inimigo.**
 - **Borda da área (Jean, 2 jan):** só o centro respeita a folga (`alcance.prender`, em `chao`); `livre` não pergunta o alcance de cada item, então a roda de 9 m vale inteira. Ao descer, `vago` só dá lugar onde a mão alcança. Os outros milagres e a mão seguem com `alcance.tem_o`.
 - **Reservas:** as da mão, por `lenha.cancelar`; dividindo, só cancela quando o que sobra não cobre o reservado.
@@ -635,7 +636,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 - O ramo é `carga() / CABEM` do aro: 18° por unidade, 90° por pessoa. Casca por `resta` (abre nos últimos `SOME`, luz e roda se apagam em `APAGA`). O relógio é `visual.passo`, que em pausa não anda: **não usar `v.tempo` nele**. `fechar` e `milagres.cancelar` chamam `visual.limpar()`.
 - **A roda acompanha o chão** por 240 alturas (`assentar`), medidas de novo só quando ela sai do lugar. A altura vem de `relevo.com_a_terra`, a mesma conta de `pisar_em` sem o raio de física.
 - **Cor pintada = cor na tela:** os três shaders passam por `tinta_exata.gdshaderinc`, que desfaz a curva de filme do ambiente. Mudou a exposição em `avora.gd`, mudar lá (a suíte confere). Serve pra qualquer shader `unshaded` com cor de prancha.
-- Na mão ela usa a pose da bola de fogo, mais alta (`ERGUE`) e com os dedos em concha (`mao.CONCHA`). Suíte `gravidade_test` (aceita nomes de casos); MIL-18 a MIL-33 na [bateria](testes/bateria-jogando.md).
+- Na mão ela usa a pose da bola de fogo, mais alta (`ERGUE`) e com os dedos em concha (`mao.CONCHA`). Suíte `gravidade_test` (aceita nomes de casos); MIL-18 a MIL-35 na [bateria](testes/bateria-jogando.md).
 
 ### Alinhamento
 

@@ -2,6 +2,7 @@ extends RefCounted
 
 # Milagre da Gravidade (Jean, 2 jan 2027). Segurando o botão, uma esfera fica na mão e o que está em volta do chão apontado sobe e
 # gira em volta dela. Recurso e gente nunca se misturam: com a esfera vazia, o mais perto do centro decide.
+# Só madeira, pedra, árvore e gente: trigo e comida ficam no chão e não contam pra nada (Jean, 2 jan).
 #
 # O que está na esfera, e o que está descendo dela, fica em `v.voos`, como tudo que voa: ninguém busca, reserva nem conta. Só que
 # quem anda com ele é daqui (`tem`), e não `avora.atualizar_voos`. Solto com a mão rápida, vira voo comum e sai daqui.
@@ -35,7 +36,7 @@ var resta := DURA
 var chao := Vector3.ZERO
 # O que gira: {no, m (a pessoa, ou nulo), de, sobe, fase, raio, volta (a pose no chão, pro save e pro que não achar lugar)}.
 var itens: Array[Dictionary] = []
-# O que desce: {no, m, de, para, t, dura, volta, entra (vai pra dentro de armazém, celeiro, obra ou prédio)}.
+# O que desce: {no, m, de, para, t, dura, volta, entra (vai pra dentro de armazém, obra ou prédio)}.
 var descendo: Array[Dictionary] = []
 var tronco: Node3D
 var puxando_tronco := 0.0
@@ -109,14 +110,14 @@ func fechar() -> void:
 	var onde := lugares(livres)
 	for k in livres.size():
 		var i: Dictionary = livres[k]
-		descendo.append({no = i.no, m = i.m, de = i.no.position, para = onde[k], t = 0.0, volta = i.volta, entra = i.m == null and recebe(i.no),
+		descendo.append({no = i.no, m = i.m, de = i.no.position, para = onde[k], t = 0.0, volta = i.volta, entra = i.m == null and recebe(),
 			dura = clampf(i.no.position.distance_to(onde[k]) / DESCE, DESCE_EM.x, DESCE_EM.y) + 0.08 * k})
 	# Sem ter puxado nada ela não custou: o milagre continua escolhido.
 	if pagou and v.milagres.escolha == "Gravidade":
 		v.milagres.escolha = ""
 		v.construcao.aviso.text = ""
 
-# A vila pode ter comido o trigo, ou a mão ter pegado o que descia.
+# A mão pode ter pegado o que descia.
 func valido(i: Dictionary) -> bool:
 	return is_instance_valid(i.no) and i.no in v.voos
 
@@ -168,7 +169,7 @@ func puxar() -> bool:
 	var perto := ALCANCE
 	if not com_gente():
 		for n: Node3D in v.lenha.pilhas:
-			if cabe > 0 and longe(n) < perto and livre(n):
+			if cabe > 0 and v.lenha.pilhas[n].tipo != "trigo" and longe(n) < perto and livre(n):
 				perto = longe(n)
 				melhor = n
 		for n: Node3D in v.rotinas.reservas:
@@ -210,7 +211,7 @@ func pegar_da_pilha(n: MeshInstance3D, cabe: int) -> MeshInstance3D:
 	if s.reservado > s.quantidade:
 		v.lenha.cancelar(n)
 	v.lenha.atualizar(n)
-	var parte: MeshInstance3D = v.lenha.criar(n.position, cabe, false, s.tipo, n.get_meta("kit", false), n.get_meta("fruta", false))
+	var parte: MeshInstance3D = v.lenha.criar(n.position, cabe, false, s.tipo)
 	if n.has_meta("levada"):
 		parte.set_meta("levada", n.get_meta("levada"))
 	return parte
@@ -275,12 +276,12 @@ func arrancar(n: Node3D) -> void:
 
 # --- Descer ------------------------------------------------------------------------------------------
 
-# Onde cada um pousa. O que o lugar recebe (armazém, celeiro, obra, prédio) cai todo no mesmo ponto; o resto se espalha em volta.
+# Onde cada um pousa. O que o lugar recebe (armazém, obra, prédio) cai todo no mesmo ponto; o resto se espalha em volta.
 func lugares(lista: Array) -> Array:
 	var ja: Array[Vector3] = []
 	var onde := []
 	for i in lista:
-		if i.m == null and recebe(i.no):
+		if i.m == null and recebe():
 			onde.append(chao)
 			continue
 		var p := vago(i.m != null, ja)
@@ -289,10 +290,9 @@ func lugares(lista: Array) -> Array:
 		onde.append(p if p.is_finite() else i.volta.origin)
 	return onde
 
-func recebe(n: Node3D) -> bool:
+func recebe() -> bool:
 	var p := Vector2(chao.x, chao.z)
-	var trigo: bool = n in v.lenha.pilhas and v.lenha.pilhas[n].tipo == "trigo"
-	return (v.celeiros if trigo else v.armazens).proximo(p) != null or obra_em(p) or v.predio_embaixo(p, 0.7) != null
+	return v.armazens.proximo(p) != null or obra_em(p) or v.predio_embaixo(p, 0.7) != null
 
 func obra_em(p: Vector2) -> bool:
 	return v.construcao.obras.any(func(o): return o.tipo != "Estrada" and v.construcao.no_lote(o.lote, p))
@@ -329,7 +329,7 @@ func descer(real: float) -> void:
 			descendo.remove_at(k)
 			pousar(i)
 
-# As regras de sempre de quem solta: obra, armazém, celeiro, prédio embaixo. Sem a marca da mão, que puxaria a barra pro bem.
+# As regras de sempre de quem solta: obra, armazém, prédio embaixo. Sem a marca da mão, que puxaria a barra pro bem.
 func pousar(i: Dictionary) -> void:
 	var n: Node3D = i.no
 	v.voos.erase(n)

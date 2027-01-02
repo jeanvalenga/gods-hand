@@ -579,16 +579,17 @@ Cada um foi reproduzido antes de corrigir.
 | MIL-22 | Segurar até o fim → nos últimos 2 s a casca se abre em folhas e some, sem o ramo encolher, e tudo desce devagar embaixo dela | Auto OK 2/1 (gravidade_test) |  |
 | MIL-23 | Soltar com a mão rápida → voa até uns 28 m; gente cai, se machuca e pesa pro mal como no arremesso de sempre | Auto OK 2/1 (gravidade_test) | Sentir a força do gesto |
 | MIL-24 | Mão parada 3 s em cima de um tronco → a árvore acende, solta poeira e vira madeira na esfera; a barra anda 5 centésimos pro mal e ali não nasce muda por 1 dia | Auto OK 2/1 (gravidade_test) | Ver se dá pra mirar o tronco sem sofrer |
-| MIL-25 | Soltar parado em cima do armazém, do celeiro e de uma obra → entra no estoque ou na obra, e a sobra fica do lado. Gente em cima de uma árvore, campo ou obra → ganha o ofício | Auto OK 2/1 (gravidade_test) |  |
+| MIL-25 | Soltar parado em cima do armazém e de uma obra → entra no estoque ou na obra, e a sobra fica do lado. Gente em cima de uma árvore, campo ou obra → ganha o ofício | Auto OK 2/1 (gravidade_test) |  |
 | MIL-26 | Esc, chacoalhar, Alt+Tab, pausa ou outro botão com a esfera cheia → tudo desce, nada voa | Auto OK 2/1 (gravidade_test) | Conferir o chacoalhão no notebook |
 | MIL-27 | Salvar com a esfera cheia e com as coisas descendo, e abrir → tudo no chão, nem a mais nem a menos; o que descia em cima de uma casa volta pra onde saiu, e não fica preso dentro dela | Auto OK 2/1 (gravidade_test e revisao_test) |  |
-| MIL-28 | Gravidade com o mouse bem além da borda da cidade → o centro e a roda param no fim da folga de 5 m, e tudo dentro da roda sobe, também do lado de fora: madeira, pedra, trigo, gente e tronco. Solto parado, no Esc ou no fim do tempo, pousa onde a mão alcança; jogado pra fora, voa; a mão vazia não pega além da folga | Auto OK 2/1 (gravidade_test) | Sentir se dá pra buscar a tora de fora |
+| MIL-28 | Gravidade com o mouse bem além da borda da cidade → o centro e a roda param no fim da folga de 5 m, e tudo dentro da roda sobe, também do lado de fora: madeira, pedra, gente e tronco. Solto parado, no Esc ou no fim do tempo, pousa onde a mão alcança; jogado pra fora, voa; a mão vazia não pega além da folga | Auto OK 2/1 (gravidade_test) | Sentir se dá pra buscar a tora de fora |
 | MIL-29 | Gravidade em cima do pátio da Pedreira e da creche → sobem só os adultos; soltos parados, voltam ao serviço. Quem cuidava larga o posto | Auto OK 2/1 (vida_no_patio_test) | |
 | MIL-30 | Escolher Gravidade e passar o mouse em grama, ladeira e praça → a roda de 9 m, quatro arcos com folha, fica deitada no chão sem sumir nem flutuar; some fora da ilha | Auto OK 2/1 (gravidade_test) e imagem da nuvem | Conferir mexendo o mouse depressa |
 | MIL-31 | Erguer coisas uma a uma → o ramo cresce embaixo pelos dois lados, um fio fino liga o chão a quem sobe (no máximo dois) e some quando entra em órbita; em cima de um tronco, dois fios abraçam a base | Auto OK 2/1 (gravidade_test) e imagem da nuvem | Ver em movimento se o fio aparece o bastante |
 | MIL-32 | Gravidade com a barra no meio, no bem e no mal, de dia e de noite → lilás, azul e roxo; de noite uma luz curta atrás do pé do que gira | Auto OK 2/1 (gravidade_test) e imagem da nuvem | Medir o FPS |
 | MIL-33 | Chuva, Fogo, Cura e Gravidade → cada botão com o seu ícone, nome e custo legíveis em 1280x720 | Auto OK 2/1 (gravidade_test) e imagem da nuvem |  |
 | MIL-34 | Soltar com a Gravidade uma pedra em cima de obra que não quer pedra → ela cai do lado, do mesmo tamanho | Auto OK 2/1 (revisao_test) | |
+| MIL-35 | Gravidade com trigo ou cesto de comida em volta, até bem no centro → o trigo fica no chão, não custa, não decide se sobe recurso ou gente e não atrapalha o resto; o aviso diz "madeira, pedra, árvore ou gente" | Auto OK 2/1 (gravidade_test) | Ver se o aviso está claro |
 
 ## Vida, dano e cura (2/1)
 

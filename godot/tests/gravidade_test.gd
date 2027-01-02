@@ -5,9 +5,9 @@ extends "res://tests/cura_test.gd"
 # godot --headless --path godot --script res://tests/gravidade_test.gd [-- erguer_caso]
 const Gravidade = preload("res://gravidade.gd")
 const Mata = preload("res://mata.gd")
-const DA_GRAVIDADE := ["erguer_custo", "erguer_limite", "erguer_quem", "erguer_sem_misturar", "erguer_tempo", "erguer_deposito", "erguer_reservas",
+const DA_GRAVIDADE := ["erguer_custo", "erguer_limite", "erguer_quem", "erguer_sem_misturar", "erguer_sem_trigo", "erguer_tempo", "erguer_deposito", "erguer_reservas",
 	"erguer_arremesso", "erguer_gente_arremessada", "erguer_arrancar", "erguer_arrancar_cheia", "erguer_veda", "erguer_armazem", "erguer_obra", "erguer_oficio",
-	"erguer_largar", "erguer_mao_e_fome", "erguer_alcance", "erguer_borda_tronco", "erguer_borda_solta", "erguer_borda_arremesso", "erguer_borda_save", "erguer_save", "erguer_save_estragado", "erguer_jogando", "erguer_trezentos",
+	"erguer_largar", "erguer_mao", "erguer_alcance", "erguer_borda_tronco", "erguer_borda_solta", "erguer_borda_arremesso", "erguer_borda_save", "erguer_save", "erguer_save_estragado", "erguer_jogando", "erguer_trezentos",
 	"erguer_ramo", "erguer_casca", "erguer_roda", "erguer_fios", "erguer_some", "erguer_cores", "erguer_pausa", "erguer_botoes"]
 const AQUI := Vector2(54, 75)
 
@@ -122,14 +122,13 @@ func erguer_limite() -> void:
 	var v = await limpo()
 	v.lenha.criar(em(v, 1), 9)
 	v.lenha.criar(em(v, 0, 4), 7, false, "pedra")
-	var trigo: Node3D = v.lenha.criar(em(v, -6), 10, false, "trigo", true)
+	var ultima: Node3D = v.lenha.criar(em(v, -6), 8)
 	var fora: Node3D = v.lenha.criar(em(v, 0, -9.3), 5)
 	var antes := tudo(v)
 	abrir(v, em(v))
 	segurar(v, 2.0)
 	conferir(g(v).carga() == 20 and g(v).itens.size() == 3, "Cabem 20 de material (%d em %d)" % [g(v).carga(), g(v).itens.size()])
-	conferir(v.lenha.pilhas[trigo].quantidade == 6 and not g(v).tem(trigo), "A pilha mais longe divide: 4 sobem e 6 ficam")
-	conferir(v.celeiros.do_kit(g(v).itens[2].no), "O pedaço continua sendo comida do começo")
+	conferir(v.lenha.pilhas[ultima].quantidade == 4 and not g(v).tem(ultima), "A pilha mais longe divide: 4 sobem e 4 ficam")
 	conferir(not g(v).tem(fora), "A 9,3 m, nada")
 	conferir(tudo(v) == antes, "Nada se perde na conta %s" % [tudo(v)])
 	conferir(perto(da_esfera(v, "cheio"), 1.0), "O ramo fecha")
@@ -231,15 +230,15 @@ func erguer_sem_misturar() -> void:
 	var v = await limpo()
 	var m = pessoas(v, 1, AQUI)[0]
 	por_em(v, m, AQUI)
-	var trigo: Node3D = v.lenha.criar(em(v), 2, false, "trigo")
+	var tora: Node3D = v.lenha.criar(em(v), 2)
 	abrir(v, em(v))
 	segurar(v, 1.0)
-	conferir(g(v).itens.size() == 1 and g(v).itens[0].no == trigo, "Empate no mesmo ponto: recurso")
-	v.lenha.pilhas[trigo].quantidade = 0
-	v.voos.erase(trigo)
-	v.lenha.atualizar(trigo)
+	conferir(g(v).itens.size() == 1 and g(v).itens[0].no == tora, "Empate no mesmo ponto: recurso")
+	v.lenha.pilhas[tora].quantidade = 0
+	v.voos.erase(tora)
+	v.lenha.atualizar(tora)
 	segurar(v, 0.5)
-	conferir(g(v).itens.size() == 1 and g(v).itens[0].m == m and v.rotinas.fe == 400.0, "Esvaziou (a vila comeu): agora pode gente, no mesmo lançamento")
+	conferir(g(v).itens.size() == 1 and g(v).itens[0].m == m and v.rotinas.fe == 400.0, "Esvaziou: agora pode gente, no mesmo lançamento")
 	largar(v, em(v))
 	# Árvore conta como recurso.
 	v = await troca(v)
@@ -258,6 +257,38 @@ func troca(v) -> Node3D:
 	v.queue_free()
 	await process_frame
 	return await limpo()
+
+# Jean, 2 jan: trigo e comida não sobem, não decidem o tipo e não atrapalham o resto.
+func erguer_sem_trigo() -> void:
+	var v = await limpo()
+	var trigos := [v.lenha.criar(em(v), 10, false, "trigo"), v.lenha.criar(em(v, 2), 10, false, "trigo", true), v.lenha.criar(em(v, 0, 2), 10, false, "trigo", false, true)]
+	var antes := tudo(v)
+	abrir(v, em(v))
+	segurar(v, 2.0)
+	conferir(g(v).itens.is_empty() and v.rotinas.fe == 500.0, "Só trigo em volta: nada sobe e não custa")
+	largar(v, em(v))
+	v.cancelar()
+	var m = pessoas(v, 1, AQUI)[0]
+	m.corpo.position = em(v, 4)
+	var tora: Node3D = v.lenha.criar(em(v, 7), 6)
+	abrir(v, em(v))
+	segurar(v, 1.5)
+	conferir(g(v).itens.size() == 1 and g(v).itens[0].m == m, "Com trigo no centro, a pessoa mais perto decide, e não o recurso")
+	largar(v, em(v, 0, -6))
+	segurar(v, 5.0)
+	m.corpo.position = lugar(v, 20, 20)
+	v.mata.criar("pinheiro", em(v, 0.4), Mata.CRESCER)
+	abrir(v, em(v))
+	segurar(v, 5.0)
+	conferir(g(v).tem(tora) and g(v).carga() == 16, "Árvore debaixo do trigo arranca, e a madeira em volta sobe (%d)" % g(v).carga())
+	conferir(trigos.all(func(n): return n not in v.voos and v.lenha.pilhas[n].quantidade == 10) and tudo(v)[2] == antes[2], "O trigo fica onde estava, inteiro")
+	largar(v, em(v))
+	conferir(tr("AVISO_GRAVIDADE").contains("madeira, pedra, árvore ou gente"), "E o texto diz o que ela puxa")
+	# O aviso inteiro cabe na tela, com o Esc no fim.
+	escolher(v, "Gravidade")
+	var aviso: Label = v.construcao.aviso
+	conferir(aviso.text.begins_with(tr("AVISO_GRAVIDADE")) and aviso.get_combined_minimum_size().x < 1000.0, "O aviso cabe (%.0f de 1440)" % aviso.get_combined_minimum_size().x)
+	await fim(v)
 
 func erguer_tempo() -> void:
 	var v = await limpo()
@@ -300,7 +331,7 @@ func erguer_tempo() -> void:
 func erguer_deposito() -> void:
 	var v = await limpo()
 	for k in 7:
-		v.lenha.criar(em(v, 3.0 * cos(k), 3.0 * sin(k)), 2 + k % 3, false, ["madeira", "pedra", "trigo"][k % 3])
+		v.lenha.criar(em(v, 3.0 * cos(k), 3.0 * sin(k)), 2 + k % 3, false, ["madeira", "pedra"][k % 2])
 	var antes := tudo(v)
 	var barra: int = v.deus.alinhamento
 	abrir(v, em(v))
@@ -486,7 +517,6 @@ func erguer_veda() -> void:
 func erguer_armazem() -> void:
 	var v = await limpo()
 	var local: Node3D = Pronta.armazem(v)
-	var celeiro: Node3D = v.celeiros.locais.keys()[0]
 	Pronta.estoque(v).madeira = 0
 	Pronta.estoque(v).pedra = 0
 	v.lenha.criar(em(v, 1), 12)
@@ -498,15 +528,6 @@ func erguer_armazem() -> void:
 	largar(v, local.position)
 	segurar(v, 6.0)
 	conferir(v.armazens.saldo(local, "madeira").quantidade == 12 and v.armazens.saldo(local, "pedra").quantidade == 6, "Em cima do armazém, entra no estoque")
-	esvaziar(v)
-	v.lenha.criar(em(v, 1), 11, false, "trigo")
-	var tinha: int = v.celeiros.saldo(celeiro).quantidade
-	abrir(v, em(v))
-	segurar(v, 1.5)
-	segurar(v, 1.0, celeiro.position)
-	largar(v, celeiro.position)
-	segurar(v, 6.0)
-	conferir(v.celeiros.saldo(celeiro).quantidade == tinha + 11, "E o trigo no celeiro")
 	conferir(v.deus.alinhamento == barra, "Sem mexer na barra")
 	# Armazém cheio: a sobra fica em pilhas separadas.
 	esvaziar(v)
@@ -606,7 +627,7 @@ func erguer_largar() -> void:
 		await fim(v)
 	casos -= jeitos.size() - 1
 
-func erguer_mao_e_fome() -> void:
+func erguer_mao() -> void:
 	var v = await limpo()
 	var pilha: Node3D = v.lenha.criar(em(v, 1), 7)
 	abrir(v, em(v))
@@ -620,23 +641,6 @@ func erguer_mao_e_fome() -> void:
 	segurar(v, 1.0)
 	conferir(not g(v).tem(pilha) and v.segurado == pilha and v.lenha.pilhas[pilha].quantidade == 7, "Pego no caminho, é da mão")
 	v.segurado = null
-	# A vila come o que está na esfera só por último, e a esfera não guarda fantasma.
-	for n in v.lenha.pilhas.keys():
-		if v.lenha.pilhas[n].tipo == "trigo":
-			v.lenha.pilhas[n].quantidade = 0
-			v.lenha.atualizar(n)
-	v.celeiros.saldo(v.celeiros.locais.keys()[0]).quantidade = 0
-	esvaziar(v)
-	var trigo: Node3D = v.lenha.criar(em(v, 1), 5, false, "trigo", true)
-	abrir(v, em(v))
-	segurar(v, 1.0)
-	v.celeiros.comer_do_chao(3)
-	conferir(g(v).carga() == 2, "Comeram 3 de 5")
-	v.celeiros.comer_do_chao(3)
-	await process_frame
-	segurar(v, 0.5)
-	conferir(not is_instance_valid(trigo) and g(v).itens.is_empty(), "Comeram tudo: sai da esfera")
-	largar(v, em(v))
 	await fim(v)
 
 # A borda da área: o centro no fim da folga, o rumo pra fora e um ponto bem mais longe, onde fica o mouse.
@@ -676,12 +680,12 @@ func erguer_alcance() -> void:
 	conferir(g(v).chao.distance_to(b.centro) < 0.01, "O centro para no fim da folga")
 	conferir(g(v).visual.roda.visible and g(v).visual.roda.position.distance_to(g(v).chao) < 0.01, "E a roda desenhada fica ali")
 	conferir(g(v).tem(pilha), "Pilha a 2,5 m pro lado de fora sobe")
-	conferir(g(v).tem(trigo), "Trigo também")
+	conferir(not g(v).tem(trigo), "Trigo não")
 	conferir(g(v).tem(pedra), "Pedra a 5 m sobe")
 	conferir(not g(v).tem(longe_demais), "A 9,5 m, não")
 	largar(v, b.longe)
 	segurar(v, 6.0)
-	conferir([pilha, trigo, pedra].all(func(n): return n not in v.voos and ao_alcance(v, n)), "Soltos parados, pousam onde a mão alcança")
+	conferir([pilha, pedra].all(func(n): return n not in v.voos and ao_alcance(v, n)), "Soltos parados, pousam onde a mão alcança")
 	conferir(material(v, "madeira") == antes[0] + 6 and material(v, "trigo") == antes[2] + 2, "Nada some nem se duplica")
 	# Gente, a 8 m.
 	var m = pessoas(v, 1, v.rotinas.plano(b.fora.call(8.0)))[0]
@@ -769,11 +773,11 @@ func erguer_save() -> void:
 	conferir(not Arquivo.capturar(v).has("vedados"), "Sem arrancar, nada a mais no save")
 	v.mata.criar("pinheiro", em(v), Mata.CRESCER)
 	v.lenha.criar(em(v, 6), 16, false, "pedra")
-	v.lenha.criar(em(v, -5), 3, false, "trigo")
+	v.lenha.criar(em(v, -5), 3)
 	var antes := tudo(v)
 	abrir(v, em(v))
 	segurar(v, 5.0)
-	conferir(g(v).carga() == 20 and g(v).itens.size() == 3, "Madeira arrancada, trigo e um pedaço da pedra")
+	conferir(g(v).carga() == 20 and g(v).itens.size() == 3, "Madeira arrancada, a pilha e um pedaço da pedra")
 	for fase in ["girando", "descendo"]:
 		if fase == "descendo":
 			largar(v, em(v, 3))
