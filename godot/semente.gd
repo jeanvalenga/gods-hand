@@ -12,7 +12,7 @@ const VERDE := Color("5cf06e")
 const VERMELHO := Color("ff3b2c")
 # Até aqui o clique ainda é clique; mais que isso, puxa o mapa.
 const ARRASTO := 7.0
-# Quatro ruas de terra já prontas saem da praça na partida nova, retas com a frente dela (Jean, 30 dez): metros pra fora da
+# Quatro ruas de ladrilho já prontas saem da praça na partida nova, retas com a frente dela (Jean, 30 dez): metros pra fora da
 # beira. Encurtam de metro em metro até onde o chão deixa; menos que a menor, não nascem.
 const RUA_DO_COMECO := 12
 const MENOR_RUA := 4
@@ -237,7 +237,7 @@ func plantar(onde: Vector2, com_cena := false) -> void:
 		mostrar_tela()
 	v.plantou.emit()
 
-# As quatro do começo são ruas de jogador como as outras: ele estende, troca o piso e demole. Vêm com todo trecho feito, então
+# As quatro do começo são ruas de jogador como as outras: ele estende e demole. Vêm com todo trecho feito, então
 # o martelo não devolve material (demolicao.recuperavel).
 func abrir_ruas() -> void:
 	var c = v.construcao
@@ -250,7 +250,7 @@ func abrir_ruas() -> void:
 		for i in c.quantos_trechos(c.comprimento_da_trilha(pontos), 0.0):
 			feitos.append(c.TRABALHO_TRECHO)
 			pagos.append(true)
-		c.restaurar({tipo = "Estrada", piso = "terra", transform = Transform3D(), lote = Rect2(), pontos = pontos, feitos = feitos, pagos = pagos})
+		c.restaurar({tipo = "Estrada", piso = "ladrilho", transform = Transform3D(), lote = Rect2(), pontos = pontos, feitos = feitos, pagos = pagos})
 
 # A mais comprida que a regra da estrada aceita naquele rumo: água, ladeira, construção e a linha da área.
 func rua_que_cabe(rumo: float) -> PackedVector2Array:

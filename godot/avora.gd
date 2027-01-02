@@ -144,9 +144,13 @@ var iluminado: Node3D
 var pegada = preload("res://pegada.gd").new(self)
 var brilho := StandardMaterial3D.new()
 
-# A única dica escrita no canto: onde plantar a semente. O que dá pra fazer depois está nos marcos do Livro (essencia.gd).
+# As duas dicas escritas no canto: onde plantar a semente e, no primeiro dia, de onde sai a estrada. O resto está nos marcos do Livro (essencia.gd).
 func dica_do_comeco() -> String:
-	return tr("OBJ_PLANTAR") if esperando else ""
+	if esperando:
+		return tr("OBJ_PLANTAR")
+	# A estrada não está no menu: no primeiro dia, até ele puxar a primeira além das quatro do começo.
+	var ruas: int = construcao.historico.filter(func(o): return o.tipo == "Estrada").size()
+	return tr("OBJ_ESTRADA") if ciclo.simulado < desejos.DIA and not nascendo and ruas <= 4 else ""
 
 func _ready() -> void:
 	preload("res://copas.gd").refazer_todas()

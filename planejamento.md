@@ -460,21 +460,22 @@ Anotado em 28 dez. **Trocada em 30 dez pelo [visual florestal](#visual-florestal
 
 ### Estrada de terra e de ladrilho (27 dez)
 
-Pedido do Jean: a partida começa com a terra, e o ladrilho se aprende no Livro da Criação.
+**Só ladrilho (Jean, 1 jan).** A estrada de terra está desligada, não apagada: o desenho e as regras dela ficam guardados, e o jogador não cria terra de jeito nenhum.
 
-| | Terra | Ladrilho |
+| | Ladrilho | Terra (desligada) |
 |---|---|---|
-| Quando | Desde o começo | 30 de Essência no Livro |
-| Custo | 1 madeira a cada 5 m | 1 pedra a cada 5 m |
-| Passo dos aldeões | +20% | +40% (Jean; a proposta era 50%) |
+| Quando | Desde o começo, sem aprender nada | |
+| Custo | 1 pedra a cada 5 m | 1 madeira a cada 5 m |
+| Passo dos aldeões | +40% (Jean; a proposta era 50%) | +20% |
 
-- **Trocar terra por ladrilho:** com o ladrilho na mão, clicar numa estrada de terra pronta. Troca a estrada inteira, como foi puxada, e o traçado, as curvas e as junções ficam iguais. Ela segue servindo de rua, e cada 5 m vira ladrilho quando a pedra chega. A madeira da terra não volta.
-- **Emenda (Jean):** ladrilho não sai de estrada de terra nem chega nela; o jogo recusa e diz pra trocar aquela primeiro. Terra sai de ladrilho e da praça, senão trocar uma rua obrigaria a trocar todas as que encostam nela.
-- **Mão vazia:** puxar de uma rua faz outra igual a ela. Da praça sai terra.
+- **Um jeito só de fazer:** com a mão vazia, arrastar da praça ou de uma rua pronta ou em obra. Saiu do menu Construir, que ficou com cinco abas, e do Livro da Criação. Pro jogador o nome é só "Estrada".
+- **Dica:** depois de plantar, o canto diz de onde ela sai, até a primeira estrada ou o fim do primeiro dia.
+- **As quatro do começo** nascem de ladrilho, de graça, e não devolvem pedra.
 - **A praça** continua dando 25%, como antes.
-- **Pedreiro:** o ladrilho pedido conta como pedra que falta.
-- **Essência da ilha:** 100, das quais 40 da Casa de Ofícios e 30 do ladrilho. Os outros 30 são o preço da Pedreira. Desde 28 dez há também três [melhorias](#melhorias-no-livro-28-dez) de 15, e o Livro passou do que a ilha rende. O Jean vai rebalancear.
-- **Medido:** partida nova com 120 m de rua desde o começo, duas sementes: 25 moradores aos 25,3 min com a rua antiga, com terra e com ladrilho, porque quem segura o crescimento é o nascimento. Esses 120 m gastam umas 25 pedras em ladrilho; a ilha tem de 126 a 161 soltas, e a cidade usa umas 44 nos três primeiros dias.
+- **Pedreiro:** a estrada pedida conta como pedra que falta.
+- **Essência:** o Livro tem 30 a menos onde gastar. Os outros preços não mudaram; o Jean vai rebalancear.
+- **Guardado pra quando a terra voltar:** a troca de terra por ladrilho por cima da rua pronta e a regra de que ladrilho não emenda em terra (o jogo recusa e diz pra trocar primeiro).
+- **Medido (1 jan):** partida nova com 115 m de rua pedidos no minuto zero, seis sementes, terra → ladrilho. Pedra guardada no fim do dia 1: 10 a 16 → 4 a 12; dia 3: 89 a 105 → 83 a 100. Prédio parado esperando pedra: 0 → 0,8 a 2,3 min. Primeiro celeiro 0,7 a 2,2 min mais tarde. 25 moradores aos 19,2 min nos dois. A pedra não trava o começo.
 
 ### Automático pela necessidade (28 dez)
 
@@ -615,11 +616,11 @@ Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe
 
 **A praça**
 
-- Redonda, de 18 m, com calçamento irregular emendado na grama. Quatro ruas de terra de 12 m, prontas e de graça, saem dela retas pros quatro lados (Jean, 30 dez; até ali não havia nenhuma), e a estrada sai de qualquer direção. Com a mão vazia, puxa-se de uma faixa na beira (3 m pra dentro, 1,5 m pra fora), que acende debaixo da mão. O botão Estrada aceita a praça inteira.
+- Redonda, de 18 m, com calçamento irregular emendado na grama. Quatro ruas de ladrilho de 12 m, prontas e de graça, saem dela retas pros quatro lados (Jean, 30 dez; até ali não havia nenhuma), e a estrada sai de qualquer direção. Com a mão vazia, puxa-se de uma faixa na beira (3 m pra dentro, 1,5 m pra fora), que acende debaixo da mão.
 - A base de pedra da árvore sai. O resto do modelo fica igual.
 - O mosaico acompanha o alinhamento: metade ouro, metade turquesa em zero; no bem o ouro toma a faixa e acende; no mal ela vira pedra negra com um fio de brasa. As oito folhas da arte florestal ficaram um dia e o Jean preferiu estas.
 - **Assinatura visual do começo de cada ilha:** a semente faz a árvore crescer do chão, as raízes aparecem e o calçamento surge em volta. Dura 6 s e um clique pula. O dia só anda depois, e a partida já fica gravada no clique que planta.
-- **A estrada de ladrilho usa a pedra da praça**, com uma fileira de pedras inteiras na beira. A de terra não muda.
+- **A estrada usa a pedra da praça**, com uma fileira de pedras inteiras na beira.
 
 **Começar do zero**
 
@@ -684,7 +685,7 @@ O Modo Conquista ([Fase 9](#fase-9--conquista-guerras-e-ilhas)) usa essa estrutu
 
 Estrada mantém 1 madeira e 1,5 s de trabalho por trecho de 5 m. **Metas cumpridas nas três sementes.** Novo jogo começa com 16 moradores em 21 vagas. A meta é chegar a 40 entre 9 e 13 minutos em 1×. A falta de madeira disponível deve ficar abaixo de 15% dos passos com obra aberta. Os resultados foram de 10min01s a 10min21s e de 5,30% a 9,28%. A espera total inclui transporte e é apenas informativa. O ritmo mais lento fica para a Fase 4, com alimentação e reprodução. [Resultados](historico.md#227--ritmo-das-obras).
 
-- [x] 2.3 **Estrada de terra desde o início, ladrilho no Livro** (Jean, 27 dez) · Terra: 1 madeira a cada 5 m, +20%. Ladrilho: 1 pedra a cada 5 m, +40% (era +50% no plano), 30 de Essência. Troca por cima da rua pronta. Falta o Jean jogar. [Regras](#estrada-de-terra-e-de-ladrilho-27-dez).
+- [x] 2.3 **Estrada de terra desde o início, ladrilho no Livro** (Jean, 27 dez) · Terra: 1 madeira a cada 5 m, +20%. Ladrilho: 1 pedra a cada 5 m, +40% (era +50% no plano), 30 de Essência. Troca por cima da rua pronta. **Desde 1 jan, só ladrilho, desde o começo.** Falta o Jean jogar. [Regras](#estrada-de-terra-e-de-ladrilho-27-dez).
 - [ ] 2.4 Reduzir a caminhada de 1,70 para 1,45 m/s na grama. Esperado 1,74 m/s na terra e cerca de 2,03 m/s no ladrilho. Ajustar a ida à oração na mesma proporção, sincronizar a passada e manter a fuga a 5 m/s.
 - [x] 2.5 (antecipada na R11) · Aldeões preferem ruas prontas e a praça para coleta, construção, entregas e passeios. Podem sair pela grama para chegar ao destino ou evitar uma volta desproporcional. Conferir em jogo as curvas e a preferência quando houver pavimentação.
 - [ ] 2.6 **Reforma ou obra nova.** Construir diretamente qualquer modelo liberado, manter bairros antigos ou reformar com construtores e economia de materiais. Permitir visualizar o espaço de futuras ampliações ao posicionar. Mostrar em vermelho o lote inválido e destacar os obstáculos. Testar a ampliação vertical de casa melhorada para sobrado entre vizinhos colados.

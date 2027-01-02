@@ -348,7 +348,7 @@ func nova_estrada(c, a: Vector2, b: Vector2) -> Dictionary:
 	for k in n:
 		feitos.append(c.TRABALHO_TRECHO)
 		pagos.append(true)
-	c.restaurar({tipo = "Estrada", piso = "terra", transform=Transform3D(), lote=Rect2(), feito=n * c.TRABALHO_TRECHO, feitos=feitos,
+	c.restaurar({tipo = "Estrada", piso = "ladrilho", transform=Transform3D(), lote=Rect2(), feito=n * c.TRABALHO_TRECHO, feitos=feitos,
 		pagos=pagos, pontos=PackedVector2Array([a, b])})
 	return c.historico.back()
 
@@ -450,7 +450,7 @@ func estrada(v) -> Dictionary:
 					break
 			if not livre:
 				continue
-			c.restaurar({tipo = "Estrada", piso = "terra", transform=Transform3D(), lote=Rect2(), feito=4.5, feitos=[1.5, 1.5, 1.5],
+			c.restaurar({tipo = "Estrada", piso = "ladrilho", transform=Transform3D(), lote=Rect2(), feito=4.5, feitos=[1.5, 1.5, 1.5],
 				pagos=[true, true, true], pontos=PackedVector2Array([a, b])})
 			c.atualizar_caminhos()
 			return c.historico.back()

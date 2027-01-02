@@ -53,7 +53,7 @@ func rua_reta(v) -> void:
 			for k in trechos:
 				feitos.append(c.TRABALHO_TRECHO)
 				pagos.append(true)
-			c.restaurar({tipo = "Estrada", piso = "terra", transform=Transform3D(), lote=Rect2(), feito=0.0, feitos=feitos, pagos=pagos, pontos=PackedVector2Array([a, b])})
+			c.restaurar({tipo = "Estrada", piso = "ladrilho", transform=Transform3D(), lote=Rect2(), feito=0.0, feitos=feitos, pagos=pagos, pontos=PackedVector2Array([a, b])})
 			c.atualizar_caminhos()
 			return
 

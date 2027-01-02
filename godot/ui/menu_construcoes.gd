@@ -1,7 +1,8 @@
 extends RefCounted
 
 # Rodada 3C.1 · Menu de construções (Jean e GPTÉCO, 22 dez). Painel embaixo, com cerca de 30% da
-# altura e a cidade visível atrás. Seis abas por função (Jean e GPTÉCO, 29 dez), cada uma com um desenho; cada cartão tem a miniatura
+# altura e a cidade visível atrás. Cinco abas por função (Jean e GPTÉCO, 29 dez), cada uma com um desenho; a estrada não está aqui, sai
+# arrastando da praça ou de uma rua (Jean, 1 jan). Cada cartão tem a miniatura
 # 3D do próprio modelo (miniaturas.gd, feita uma vez só), o nome, o custo com ícones e a descrição no
 # topo do painel com o mouse em cima. Faltar material não bloqueia (2.2.3): só o número fica vermelho.
 # Escolher um cartão fecha o painel e põe o molde na mão. Só aparecem as construções desbloqueadas, e
@@ -11,14 +12,11 @@ extends RefCounted
 const HUD = preload("res://hud.gd")
 const Miniaturas = preload("res://miniaturas.gd")
 
-const ABAS = ["Moradia", "Produção", "Armazenamento", "Comunidade", "Fé", "Caminhos"]
+const ABAS = ["Moradia", "Produção", "Armazenamento", "Comunidade", "Fé"]
 const TEXTO_DA_ABA = {"Moradia": "ABA_MORADIA", "Produção": "ABA_PRODUCAO", "Armazenamento": "ABA_ARMAZENAMENTO",
-	"Comunidade": "ABA_COMUNIDADE", "Fé": "ABA_FE", "Caminhos": "ABA_CAMINHOS"}
+	"Comunidade": "ABA_COMUNIDADE", "Fé": "ABA_FE"}
 # Espaço do desenho da aba, à esquerda do nome.
 const DESENHO := 28.0
-# As duas estradas não têm ficha: a de ladrilho aparece depois de aprendida no Livro.
-const ESTRADA = "Estrada"
-const ESTRADA_DE_LADRILHO = "Estrada de ladrilho"
 const ALTURA = 0.3
 const CARTAO = Vector2(160, 150)
 const FOTO = Vector2(126, 78)
@@ -63,7 +61,7 @@ func _init(cena: Node3D, construcao) -> void:
 	descricao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	descricao.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	descricao.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	# As seis abas tomam meia largura: a descrição comprida quebra em duas linhas, na altura das abas.
+	# As abas tomam meia largura: a descrição comprida quebra em duas linhas, na altura das abas.
 	descricao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	descricao.max_lines_visible = 2
 	descricao.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -83,30 +81,20 @@ func _init(cena: Node3D, construcao) -> void:
 	painel.hide()
 	Miniaturas.preparar(vila, itens())
 
-func rua(nome: String) -> bool:
-	return nome in [ESTRADA, ESTRADA_DE_LADRILHO]
-
-# Construções desbloqueadas, na ordem do catálogo, com as estradas por último (aba Caminhos).
+# Construções desbloqueadas, na ordem do catálogo.
 func itens() -> Array[String]:
 	var lista: Array[String] = []
 	for nome in c.fichas:
 		if desbloqueado(nome):
 			lista.append(nome)
-	lista.append(ESTRADA)
-	if desbloqueado(ESTRADA_DE_LADRILHO):
-		lista.append(ESTRADA_DE_LADRILHO)
 	return lista
 
 func desbloqueado(nome: String) -> bool:
-	if nome == ESTRADA:
-		return true
-	if nome == ESTRADA_DE_LADRILHO:
-		return "ladrilho" in vila.deus.conhecimentos
 	var exige: String = c.fichas[nome].conhecimento
 	return exige == "" or exige in vila.deus.conhecimentos
 
 func aba_de(nome: String) -> String:
-	return "Caminhos" if rua(nome) else c.fichas[nome].aba
+	return c.fichas[nome].aba
 
 func abas_visiveis() -> Array[String]:
 	var lista: Array[String] = []
@@ -229,7 +217,7 @@ func cartao(nome: String) -> Button:
 		n.name = material
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		n.theme_type_variation = "CustoObra"
-		n.text = tr("PRECO_ESTRADA_CARTAO") % quanto if rua(nome) else str(quanto)
+		n.text = str(quanto)
 		linha.add_child(n)
 		numeros[material] = n
 	custos[nome] = numeros
@@ -262,11 +250,6 @@ func desenhar_aba(b: Button, qual: String) -> void:
 				pessoa(b, o + quem[0], quem[1], tinta)
 		"Fé":
 			HUD.sol(b, o, 6.0, tinta)
-		"Caminhos": # rua que some no longe
-			traco.call([Vector2(-10, 9), Vector2(-3, -9)])
-			traco.call([Vector2(10, 9), Vector2(3, -9)])
-			for y in [[9, 4], [1, -3], [-6, -9]]:
-				traco.call([Vector2(0, y[0]), Vector2(0, y[1])])
 
 func grao(d: Control, onde: Vector2, giro: float, tinta: Color) -> void:
 	d.draw_set_transform(onde, giro, Vector2(0.55, 1))
@@ -305,8 +288,7 @@ func desenhar_icone(i: Control, material: String) -> void:
 		i.draw_polyline(pontos + PackedVector2Array([pontos[0]]), HUD.cor("Mare"), 1.5)
 
 func mostrar_descricao(nome: String) -> void:
-	var chave: String = c.fichas[nome].descricao if not rua(nome) else ("DESC_ESTRADA" if nome == ESTRADA else "DESC_ESTRADA_DE_LADRILHO")
-	descricao.text = tr(nome) + ": " + tr(chave)
+	descricao.text = tr(nome) + ": " + tr(c.fichas[nome].descricao)
 
 func escolher(nome: String) -> void:
 	fechar()

@@ -5,6 +5,7 @@ extends SceneTree
 # dela, igual ao que o save abre. Ilha nova: a região dela tem de passar em `terreno` antes de entrar no jogo.
 const Arquivo = preload("res://arquivo.gd")
 const Avora = preload("res://avora.gd")
+const Pronta = preload("res://vila_pronta.gd")
 const Praca = preload("res://praca.gd")
 const Semente = preload("res://semente.gd")
 const Chao = preload("res://chao.gd")
@@ -117,12 +118,21 @@ func parado() -> void:
 	conferir(not FileAccess.file_exists(jogo.caminho) and not jogo.salvar_espaco(1) and not jogo.progresso_sem_salvar(), "Nada é gravado antes de plantar")
 	v.semente.plantar(Praca.REGIAO.centro)
 	jogo.atualizar_hud()
-	conferir(not jogo.meta.visible, "Plantou, a dica some")
+	conferir(jogo.meta.visible and jogo.meta.text == tr("OBJ_ESTRADA"), "Plantou, a dica passa a ser a da estrada, que não está no menu")
 	conferir(not v.esperando and FileAccess.file_exists(jogo.caminho) and not Arquivo.ler(jogo.caminho).is_empty(), "Plantou, gravou na hora")
 	conferir(v.get_node("BarraPrincipal").visible and v.relogio.visible and v.segurado == null, "A barra e o relógio voltam, e a mão fica livre")
 	conferir(v._physics_process(0.1) == null and v.paisagem.material_chao.get_shader_parameter("aureola").w == 0.0 and v.paisagem.material_grama.get_shader_parameter("previa").z == 0.0, "A auréola e a prévia somem")
 	andar(v, 60, 0.1)
 	conferir(v.ciclo.simulado > 59.0 and v.rotinas.moradores.any(func(m): return m.estado != "espera"), "Dali em diante o mundo anda")
+	# A dica da estrada sai com a primeira que ele puxa, ou no fim do primeiro dia.
+	var c = v.construcao
+	conferir(v.dica_do_comeco() != "", "A dica fica enquanto ele não puxa nenhuma")
+	var agora: float = v.ciclo.simulado
+	v.ciclo.simulado = v.desejos.DIA
+	conferir(v.dica_do_comeco() == "", "Passado o primeiro dia, não")
+	v.ciclo.simulado = agora
+	Pronta.rua(v, 0.8, 14.0)
+	conferir(c.historico.size() == 5 and v.dica_do_comeco() == "", "Puxou uma, some")
 	fechar()
 
 func roda() -> void:
@@ -458,7 +468,7 @@ func puxar() -> void:
 	var linha := PackedVector2Array()
 	for passo in 12:
 		linha.append(P.centro + Vector2(0, -(P.raio - 0.5 + passo)))
-	c.restaurar({tipo = "Estrada", piso = "terra", transform = Transform3D(), lote = Rect2(), pontos = linha, feitos = [99.0, 99.0, 99.0], pagos = [true, true, true]})
+	c.restaurar({tipo = "Estrada", piso = "ladrilho", transform = Transform3D(), lote = Rect2(), pontos = linha, feitos = [99.0, 99.0, 99.0], pagos = [true, true, true]})
 	var nova_rua: Dictionary = c.historico.back()
 	var onde_passa: Vector2 = P.centro + Vector2(0, -(P.raio + 4.0))
 	v.inclinacao = 0.45
@@ -814,7 +824,7 @@ func ruas() -> void:
 	while v.nascendo:
 		andar(v, DT)
 	conferir(faixas.all(func(f): return f.visible and f.position.y == 0.0), "E no fim estão no lugar")
-	conferir(lista.size() == 4 and c.obras.is_empty() and lista.all(func(o): return o.piso == "terra" and o.vias.all(func(g): return g.all(func(r): return r.pronta))), "Quatro ruas de terra, prontas")
+	conferir(lista.size() == 4 and c.obras.is_empty() and lista.all(func(o): return o.piso == "ladrilho" and o.vias.all(func(g): return g.all(func(r): return r.pronta))), "Quatro ruas de ladrilho, prontas")
 	var rumos: Array = lista.map(func(o): return roundi(rumo_da_rua(v, o) + 360.0) % 360)
 	rumos.sort()
 	conferir(rumos == [0, 90, 180, 270] and lista.all(func(o): return absf(angle_difference(deg_to_rad(snappedf(rumo_da_rua(v, o), 90.0)), deg_to_rad(rumo_da_rua(v, o)))) < 0.001), "Uma pra cada lado, retas com a praça girada")

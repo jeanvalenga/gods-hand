@@ -32,7 +32,7 @@ func executar() -> void:
 	conferir(n.moradores == Cidade.GENTE and v.rotinas.sem_casa().is_empty(), "300 moradores com casa")
 	conferir(c.fichas.keys().all(func(t): return c.prontos.values().has(t) or v.campos.lista.size() > 0 and t == "Campo"), "Uma de cada construção")
 	conferir(c.MELHORIAS.keys().all(func(m): return c.prontos.keys().any(func(p): return p.get_meta("nivel", "") == m)), "Uma de cada melhoria")
-	conferir(["terra", "ladrilho"].all(func(p): return c.vias.any(func(via): return via.piso == p and via.pronta)), "Os dois pisos")
+	conferir(c.vias.any(func(via): return via.pronta) and c.vias.all(func(via): return via.piso == "ladrilho"), "Ruas de ladrilho")
 	conferir(n.obras == Cidade.OBRAS and c.obras.any(func(o): return o.has("reforma")) and c.obras.any(func(o): return not o.has("reforma")), "Obras e reformas abertas")
 	var gente: Array = v.rotinas.moradores
 	conferir(v.oficios.TODOS.all(func(o): return v.oficios.contar()[o] > 0), "Todos os ofícios")

@@ -53,7 +53,7 @@ func por_estrada(v) -> Dictionary:
 	var pontos := PackedVector2Array()
 	for k in 26:
 		pontos.append(p.lugar(0.8, p.raio - 0.5 + k))
-	v.construcao.restaurar({tipo = "Estrada", piso = "terra", transform = Transform3D(), lote = Rect2(), pontos = pontos, feitos = [0.0, 0.0, 0.0, 0.0, 0.0], pagos = [false, false, false, false, false]})
+	v.construcao.restaurar({tipo = "Estrada", piso = "ladrilho", transform = Transform3D(), lote = Rect2(), pontos = pontos, feitos = [0.0, 0.0, 0.0, 0.0, 0.0], pagos = [false, false, false, false, false]})
 	return v.construcao.historico.back()
 
 func deixar(v, madeira: int, pedra: int) -> void:
@@ -198,13 +198,14 @@ func estrada() -> void:
 	var v = await ilha(8)
 	for m in v.rotinas.moradores:
 		v.oficios.dar(m, "construtor")
-	var a := por(v, "Casa")
+	# O Santuário disputa a pedra com a rua e veio antes dela.
+	var a := por(v, "Santuário")
 	var rua := por_estrada(v)
 	var pede: int = rua.trechos
-	deixar(v, pede, 0)
+	deixar(v, 40, pede)
 	v.construcao.priorizar(rua)
 	andar(v, 60.0)
-	conferir(a.entregue.madeira == 0 and rua.pagos.count(true) + v.rotinas.moradores.reduce(func(s, m): return s + m.madeira, 0) >= pede - 1, "A madeira vai pra estrada (%d de %d trechos)" % [rua.pagos.count(true), pede])
+	conferir(a.entregue.pedra == 0 and rua.pagos.count(true) + v.rotinas.moradores.reduce(func(s, m): return s + m.madeira, 0) >= pede - 1, "A pedra vai pra estrada (%d de %d trechos)" % [rua.pagos.count(true), pede])
 	await fim(v)
 
 # Pronta ou demolida, some a bandeira e as outras seguem.

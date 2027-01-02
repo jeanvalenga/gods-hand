@@ -159,18 +159,18 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | EST-23 | Aldeão, criança, idoso e Tutu andando numa estrada bem emendada, longe da praça, com a aba Ofícios aberta → pés à mostra e aura em cima do calçamento | Auto OK 26/12 (calcamento_test, rede) | Print do Jean de 26/12 |
 | EST-24 | Olhar estradas e junções de perto e com o zoom todo afastado, girando a câmera → sem grama furando, sem piscar e sem fresta escura no encontro | Não conferido | A faixa ficou 8 cm mais baixa. O GPTÉCO aprovou a c2dfc16 sem placa de vídeo: piscar só dá pra ver no PC |
 | EST-25 | Templo com uma rua em volta e outra ligando ela à rua das casas → quem vai rezar e quem volta pra casa segue pelas ruas, sem rastro na grama ao lado. Quem busca madeira ou pedra ainda corta reto | Auto OK 27/12 (rua_no_lote_test) | Prints do Jean de 26/12 |
-| EST-26 | Partida nova, puxar uma estrada → sai de terra, 1 madeira a cada 5 m, com a beira sumindo na grama; combina com a praça e as casas, de dia e de noite | Auto OK 27/12 (piso_test); imagens da nuvem OK | Conferir na tela |
-| EST-27 | Aprender o ladrilho no Livro (30) → aparece em Construir, aba Caminhos, por pedra | Auto OK 27/12 (piso_test) | |
-| EST-28 | Ladrilho na mão, clicar numa estrada de terra com curva e ramos → ela acende inteira com o preço, e vira ladrilho aos poucos, no mesmo traçado, com gente andando nela | Auto OK 27/12 (piso_test) | Conferir na tela |
-| EST-29 | Puxar ladrilho do meio, da ponta ou até uma estrada de terra → vermelho, com o aviso de trocar primeiro. Terra saindo de ladrilho → pode | Auto OK 27/12 (piso_test) | |
+| EST-26 | Partida nova, com a mão vazia, puxar uma estrada da praça e outra de uma rua pronta → as duas saem de ladrilho, sem aprender nada, 1 pedra a cada 5 m; curva, emenda, Cancelar e demolir como sempre | Não conferido | Jean, 1 jan: a estrada de terra está desligada. Auto OK (piso_test, casos `so_ladrilho` e `so_ladrilho_no_save`) |
+| EST-27 | Abrir Construir e o Livro da Criação → nenhum dos dois fala de estrada, terra ou ladrilho | Não conferido | Auto OK (menu_construcoes_test, essencia_test) |
+| EST-28 | Ladrilho na mão, clicar numa estrada de terra com curva e ramos → ela acende inteira com o preço, e vira ladrilho aos poucos, no mesmo traçado, com gente andando nela | Fora do jogo com a terra desligada (1 jan) | Segue no piso_test, que liga a terra |
+| EST-29 | Puxar ladrilho do meio, da ponta ou até uma estrada de terra → vermelho, com o aviso de trocar primeiro. Terra saindo de ladrilho → pode | Fora do jogo com a terra desligada (1 jan) | Segue no piso_test, que liga a terra |
 | EST-30 | Trocar sem pedra → "Falta pedra" na placa, e todos seguem andando na terra | Auto OK 27/12 (piso_test) | |
 | EST-31 | Salvar e abrir no meio de uma troca → cada pedaço volta com o piso dele, e a obra continua | Auto OK 27/12 (piso_test) | |
 | EST-32 | Estrada de ladrilho saindo da praça → a mesma pedra, sem emenda | Visual na nuvem 27/12 | |
 | EST-33 | Curva, T e ponta de ladrilho → o desenho casa e a beira é de pedras inteiras | Visual na nuvem 27/12 | |
-| EST-34 | Trocar terra por ladrilho → a beira de terra some e a de pedra aparece quando termina | Auto OK 27/12 (piso_test) | |
-| EST-35 | Passar a mão vazia em qualquer rua, de terra ou de ladrilho, pronta ou em obra → o pedaço perto da mão acende em dourado, só onde o clique puxaria estrada; na grama e com algo na mão, não | Auto OK 28/12 (brilho_da_rua_test); imagem da nuvem comparada com a praça, de dia e de noite, 28/12 | |
+| EST-34 | Trocar terra por ladrilho → a beira de terra some e a de pedra aparece quando termina | Fora do jogo com a terra desligada (1 jan) | Segue no piso_test, que liga a terra |
+| EST-35 | Passar a mão vazia em qualquer rua, pronta ou em obra → o pedaço perto da mão acende em dourado, só onde o clique puxaria estrada; na grama e com algo na mão, não | Auto OK 28/12 (brilho_da_rua_test); imagem da nuvem comparada com a praça, de dia e de noite, 28/12 | |
 | EST-36 | Rua inclinada, em qualquer ângulo → quem passeia, reza ou carrega anda reto por ela, sem zigue-zague e sem cortar pela grama, de perto e de longe | Auto OK 28/12 (rua_torta_test) e na vila do Jean | Relato do Jean de 28/12 |
-| EST-37 | Junção de estradas de terra, com um toco passando dela: mão vazia sobre o toco e em cada braço → a luz fica embaixo da mão e pega todas as ruas que chegam ali, sem corte na emenda e sem ponto estourado; clicar e arrastar puxa daquele ponto (a até 1 m da emenda, puxa dela) | Auto OK 29/12 (brilho_da_rua_test); imagem da nuvem OK | Print do Jean de 29/12; ver na tela |
+| EST-37 | Junção de estradas, com um toco passando dela: mão vazia sobre o toco e em cada braço → a luz fica embaixo da mão e pega todas as ruas que chegam ali, sem corte na emenda e sem ponto estourado; clicar e arrastar puxa daquele ponto (a até 1 m da emenda, puxa dela) | Auto OK 29/12 (brilho_da_rua_test); imagem da nuvem OK | Print do Jean de 29/12; ver na tela |
 
 ## Aldeões
 
@@ -434,11 +434,12 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | PRA-29 | Alinhamento em zero, bom e mau → faixas ouro e turquesa saindo das raízes, ouro aceso, pedra negra com brasa; as ruas de pedra na mesma cor da praça | Não conferido | Imagens da nuvem OK 31/12 |
 | PRA-30 | Praça de noite, nos três lados → braseiros iluminam as pedras e o mosaico não estoura | Visual na nuvem 27/12 | |
 | PRA-31 | Afastar o zoom todo e girar → praça e estrada não piscam | Medido na nuvem 27/12 | Ver na tela |
-| PRA-32 | Partida nova, assim que a praça termina de nascer, passar a mão vazia perto da beira → as pedras dali acendem em dourado; arrastar pra fora solta uma estrada de terra | Auto OK 27/12 (semente_test, caso `puxar`), visual na nuvem | Ver se a luz chama atenção sem incomodar |
+| PRA-32 | Partida nova, assim que a praça termina de nascer, passar a mão vazia perto da beira → as pedras dali acendem em dourado; arrastar pra fora solta uma estrada de ladrilho | Auto OK 27/12 (semente_test, caso `puxar`), visual na nuvem | Ver se a luz chama atenção sem incomodar |
 | PRA-33 | Arrastar o mapa clicando no meio da praça, na copa da árvore e na grama a mais de 1,5 m da beira → o mapa anda e nada acende; na faixa da beira, aldeão, Tutu, pilha e casa vêm antes da estrada | Auto OK 27/12 (semente_test; casa só na conta) | Ver se puxa estrada sem querer |
 | PRA-34 | Construir → Estrada, clicar no meio da praça e levar a mão pra fora → a estrada começa onde a mão sai da praça | Auto OK 27/12 (semente_test) | |
 | PRA-35 | Partida nova, semente na mão: girar a câmera (Q e E ou botão direito) → a marca da praça gira junto, e plantando de qualquer lado, sem girar também, a árvore nasce reta pra câmera, com o medalhão de frente pra você e as pilhas na frente. Depois de plantar, girar a câmera não mexe em nada; a vista 1 olha bem de frente, com a praça no meio da tela | Auto OK 29/12 (semente_test); imagem da nuvem OK; jogando, não conferido | Pedido do Jean de 28/12, acertado em 29/12 |
-| PRA-36 | Partida nova, plantar a árvore → quatro ruas de terra de 12 m saem do chão no fim da cena, retas com a praça, uma pra cada lado; perto de água ou ladeira encurtam ou não nascem. Casa encosta nelas, dá pra estender e trocar por ladrilho; demolir não devolve nada | Não conferido | Auto OK (semente_test, casos `ruas` e `ruas_curtas`). As pilhas do começo ficaram um pouco pro lado, fora da rua da frente |
+| PRA-36 | Partida nova, plantar a árvore → quatro ruas de ladrilho de 12 m saem do chão no fim da cena, retas com a praça, uma pra cada lado; perto de água ou ladeira encurtam ou não nascem. Casa encosta nelas, dá pra estender; demolir não devolve nada | Não conferido | Auto OK (semente_test, casos `ruas` e `ruas_curtas`). As pilhas do começo ficaram um pouco pro lado, fora da rua da frente |
+| PRA-37 | Partida nova, plantar a árvore → o canto passa a dizer "Pra fazer estrada, arraste da beira da praça"; some ao confirmar a primeira estrada ou no fim do primeiro dia | Não conferido | Auto OK (semente_test) |
 
 ## Limpeza de bugs (27/12)
 
@@ -448,7 +449,7 @@ Cada um foi reproduzido antes de corrigir.
 |---|---|---|---|
 | LIM-01 | Puxar estrada passando por baixo do Tutu parado → fica verde e constrói; ele sai andando | Auto OK 27/12 (limpeza_test) | |
 | LIM-02 | Câmera baixa, uma rua pronta atrás da copa da Árvore dos Desejos → clicar e arrastar na copa puxa o mapa, não a estrada | Auto OK 27/12 (semente_test) | |
-| LIM-03 | Demolir um pedaço do meio de uma estrada em obra ou em troca pra ladrilho → o que estava pronto continua pronto dos dois lados, e não volta mais pedra do que entrou | Auto OK 27/12 (limpeza_test) | |
+| LIM-03 | Demolir um pedaço do meio de uma estrada em obra → o que estava pronto continua pronto dos dois lados, e não volta mais pedra do que entrou | Auto OK 27/12 (limpeza_test) | |
 | LIM-04 | Mouse por dentro de uma quina fechada da rua, com a casa na mão → o molde não pula longe; perto da fileira gruda como sempre | Auto OK 27/12 (limpeza_test) | |
 | LIM-05 | Demolir uma rua com o Tutu em cima, do lado do templo, e ele sair → ninguém passa por dentro do templo; demolindo o templo também, não sobra parede invisível | Auto OK 27/12 (limpeza_test) | |
 | LIM-06 | Guardar a comida do começo, demolir o único celeiro, fazer outro e deixar levarem → o marco da primeira colheita não paga; só paga com trigo colhido | Auto OK 27/12 (limpeza_test) | |
@@ -647,8 +648,8 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | CON-01 | Começar partida → embaixo só [Construir] [Demolir] — [Chuva] [Fogo] — [Chamar Tutu]; sem setas de girar nem Cancelar; Chamar Tutu chama como antes | Auto OK 22/12 (menu_construcoes_test) | Conferir o visual |
-| CON-02 | Clicar em Construir ou apertar B → painel embaixo com ~30% da tela, cidade visível acima; abas Moradia, Produção, Armazenamento, Comunidade, Fé e Caminhos, cada uma com um desenho; B de novo e Construir de novo fecham | Auto OK 29/12 (menu_construcoes_test) | Conferir o visual |
-| CON-03 | Passear pelas abas com tudo aprendido → Moradia: Casa, Creche; Produção: Campo de trigo, Pedreira; Armazenamento: Armazém, Celeiro; Comunidade: Poço, Mural, Casa de Ofícios, Recanto do Tutu; Fé: Templo, Santuário, Totem; Caminhos: terra e ladrilho. Cada cartão com miniatura, nome e custo. Fechar e abrir → volta na última aba | Auto OK 29/12 (menu_construcoes_test); imagem da nuvem OK | Pedido do Jean de 29/12 |
+| CON-02 | Clicar em Construir ou apertar B → painel embaixo com ~30% da tela, cidade visível acima; abas Moradia, Produção, Armazenamento, Comunidade e Fé (sem Caminhos, desde 1 jan), cada uma com um desenho; B de novo e Construir de novo fecham | Auto OK 29/12 (menu_construcoes_test) | Conferir o visual |
+| CON-03 | Passear pelas abas com tudo aprendido → Moradia: Casa, Creche; Produção: Campo de trigo, Pedreira; Armazenamento: Armazém, Celeiro; Comunidade: Poço, Mural, Casa de Ofícios, Recanto do Tutu; Fé: Templo, Santuário, Totem. Nenhum cartão de estrada. Cada cartão com miniatura, nome e custo. Fechar e abrir → volta na última aba | Auto OK 29/12 (menu_construcoes_test); imagem da nuvem OK | Pedido do Jean de 29/12 |
 | CON-04 | Mouse em cima de um cartão → descrição curta no topo do painel; tirar o mouse → volta a dica | Não conferido | |
 | CON-05 | Com pouca madeira/pedra → número do material que falta em vermelho, cartão continua clicável; escolher → molde na mão e dá pra confirmar a obra esperando material | Auto OK 22/12 (menu_construcoes_test) | Ver se o vermelho dá pra ler |
 | CON-06 | Escolher um cartão → painel fecha e o molde fica na mão; setas de girar e Cancelar aparecem embaixo à direita; Esc cancela o molde e elas somem | Auto OK 22/12 (menu_construcoes_test) | |

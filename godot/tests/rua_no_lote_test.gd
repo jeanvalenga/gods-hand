@@ -17,7 +17,7 @@ func rua(pontos: Array) -> Dictionary:
 	for k in maxi(1, ceili(c.comprimento_da_trilha(trilha) / c.TRECHO - 0.001)):
 		feitos.append(c.TRABALHO_TRECHO)
 		pagos.append(true)
-	c.restaurar({tipo = "Estrada", piso = "terra", transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = feitos, pagos = pagos, pontos = trilha})
+	c.restaurar({tipo = "Estrada", piso = "ladrilho", transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = feitos, pagos = pagos, pontos = trilha})
 	return c.historico.back()
 
 # Prédio no ponto (u, v) da cidade ou no lugar livre mais perto. Sem o ímã, pra ficar onde a cena pede.

@@ -9,6 +9,7 @@ DICA_GIRAR_ESQUERDA,Girar à esquerda
 DICA_CANCELAR,Cancelar (Esc)
 DICA_GIRAR_DIREITA,Girar à direita
 OBJ_PLANTAR,Plante a semente dentro da auréola
+OBJ_ESTRADA,"Pra fazer estrada, arraste da beira da praça"
 SEMENTE_PLANTE,"Clique pra plantar a Árvore dos Desejos: a vila nasce aqui"
 SEMENTE_FORA,A praça precisa caber inteira na auréola verde
 SEMENTE_CHAO,O chão aqui não serve pra praça
@@ -17,8 +18,8 @@ Casa,Casa
 Templo,Templo
 Santuário,Santuário
 Totem,Totem
-Estrada,Estrada de terra
-Estrada de ladrilho,Estrada de ladrilho
+Estrada,Estrada
+Estrada de ladrilho,Estrada
 Chuva,Chuva
 Fogo,Fogo
 PRECO_PREDIO,"%d madeira • %d pedra   •   roda, Q ou E giram"
@@ -331,11 +332,7 @@ ABA_PRODUCAO,Produção
 ABA_ARMAZENAMENTO,Armazenamento
 ABA_COMUNIDADE,Comunidade
 ABA_FE,Fé
-ABA_CAMINHOS,Caminhos
 DICA_CATALOGO,Escolha uma construção. B ou Esc fecha o menu.
-DESC_ESTRADA,Terra batida. Liga as casas à praça e os aldeões andam mais rápido nela.
-DESC_ESTRADA_DE_LADRILHO,Mais rápida que a de terra. Clique numa estrada de terra pronta pra trocar o piso dela.
-PRECO_ESTRADA_CARTAO,%d / 5 m
 SALDO_MATERIAL,%s %d/%d
 MATERIAL_MADEIRA,Madeira
 MATERIAL_PEDRA,Pedra
@@ -540,9 +537,6 @@ LIVRO_DEPOIS_JOGA,"Rende mais com ele trabalhando pra vila."
 SABER_TUTU_CONSTRUTOR,"Quando todo o material de um prédio ou de uma reforma já chegou, o Tutu às vezes vai lá e termina a obra num instante, com a força de seis construtores. Só não faz estrada nem campo."
 LIVRO_DEPOIS_LIVRINHO,"Depois de aprender, entra nos aprendizados dele: dá pra ensinar a fazer mais ou menos."
 LIVRO_NO_LIVRINHO,"Já está nos aprendizados dele. Carinho e tapa ensinam a fazer mais ou menos."
-LIVRO_CONSTRUA_RUA,"Já está em Construir, aba Caminhos: %d de pedra a cada 5 m."
-LIVRO_DEPOIS_RUA,"Depois de aprender, custa %d de pedra a cada 5 m."
-SABER_LADRILHO,"Ruas de pedra, 40% mais rápidas que o chão. As de terra (20%) podem ser trocadas sem demolir."
 SABER_CASA_DE_OFICIOS,"Dá e troca o ofício de qualquer aldeão por um painel, sem precisar pegar um por um."
 Casa de Ofícios,Casa de Ofícios
 DESC_CASA_DE_OFICIOS,"Clique nela pronta pra dar e trocar ofícios por um painel. Uma por vila."

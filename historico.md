@@ -2,6 +2,23 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Só estrada de ladrilho (1 jan)
+
+- **Terra desligada por um interruptor**, sem apagar nada. O ladrilho vale desde o começo, com os mesmos números, e saiu do Livro da Criação. O menu Construir perdeu os dois cartões e a aba Caminhos.
+- **Só se puxa do chão**, com a mão vazia, da praça ou de uma rua. Uma dica no canto diz isso até a primeira estrada ou o fim do primeiro dia.
+- As quatro ruas do começo nascem de ladrilho, de graça.
+
+Simulado com o jogador automático, 115 m de rua pedidos no minuto zero (`ruas_sim`), terra → ladrilho:
+
+| Semente | Pedra guardada no fim dos dias 1, 2 e 3 | Prédio esperando pedra | Ruas prontas | Celeiro | 25 moradores |
+|---|---|---|---|---|---|
+| 17 | 16, 52, 89 → 12, 48, 86 | 0 → 1,2 min | 2,3 → 5,7 min | 4,8 → 7,0 min | 19,2 → 19,1 min |
+| 42 | 13, 59, 105 → 4, 47, 83 | 0 → 0,8 | 2,2 → 4,3 | 5,3 → 6,1 | 19,2 → 19,2 |
+| 93 | 16, 59, 103 → 8, 54, 89 | 0 → 1,9 | 2,6 → 4,1 | 5,0 → 5,9 | 19,2 → 19,2 |
+| 5 | 10, 55, 95 → 12, 50, 93 | 0 → 2,3 | 3,0 → 5,1 | 5,0 → 5,7 | 19,1 → 19,1 |
+| 11 | 16, 62, 103 → 7, 51, 100 | 0 → 1,1 | 1,9 → 4,0 | 5,4 → 6,4 | 19,2 → 19,2 |
+| 71 | 13, 59, 94 → 6, 51, 94 | 0 → 0,9 | 2,5 → 4,7 | 4,2 → 5,8 | 19,1 → 19,2 |
+
 ## Barra de cima com guardado e limite (1 jan)
 
 - Madeira, pedra e comida mostram guardado/limite, somando os armazéns ou celeiros prontos, e à parte o que está no chão. Sem prédio, só o número. O total que os outros sistemas usam não mudou.

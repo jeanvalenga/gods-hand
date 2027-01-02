@@ -79,18 +79,22 @@ func pilhas(v, tipo: String) -> int:
 			soma += v.lenha.pilhas[n].quantidade
 	return soma
 
-# Toda a madeira da ilha fora das árvores: armazéns, pilhas, mão dos aldeões e obras.
+# Toda a madeira (ou pedra) da ilha fora das árvores e das pedras soltas: armazéns, pilhas, mão dos aldeões e obras.
 func madeira_total(v) -> int:
-	var soma: int = v.armazens.total("madeira")
+	return material_total(v, "madeira")
+
+func material_total(v, tipo: String) -> int:
+	var soma: int = v.armazens.total(tipo)
 	for m in v.rotinas.moradores:
-		soma += m.madeira
-		if m.tipo == "madeira" or m.carga == 0:
+		if m.madeira > 0 and m.material == tipo:
+			soma += m.madeira
+		if m.tipo == tipo or m.carga == 0:
 			soma += m.carga
-		if m.frete.get("retirado", false) and m.frete.tipo == "madeira":
+		if m.frete.get("retirado", false) and m.frete.tipo == tipo:
 			soma += m.frete.qtd
 	for o in v.construcao.obras:
 		if o.has("entregue"):
-			soma += o.entregue.get("madeira", 0)
+			soma += o.entregue.get(tipo, 0)
 	return soma
 
 func ninguem_preso(v) -> bool:
@@ -231,7 +235,7 @@ func testar_armazem_pela_metade() -> void:
 		and zerou(v), "15 · Aldeões recolhem a sobra pro depósito sem perder nem duplicar")
 	v.queue_free()
 
-# Item 18 com estrada: salvar com o aldeão indo buscar madeira e com a madeira na mão.
+# Item 18 com estrada: salvar com o aldeão indo buscar pedra e com a pedra na mão.
 func testar_estrada_no_meio() -> void:
 	var v = await ilha()
 	var r = v.rotinas
@@ -244,32 +248,32 @@ func testar_estrada_no_meio() -> void:
 		v.queue_free()
 		return
 	var cobrados: int = rua.cobra.count(true)
-	Pronta.guardar(r.vila, cobrados)
+	Pronta.guardar(r.vila, 0, cobrados)
 	livres(v)
 	var reservou := false
 	for i in 200:
 		r.atualizar(0.1)
-		if v.armazens.saldo(Pronta.armazem(v), "madeira").reservado > 0 and not r.moradores.any(func(m): return m.frete.get("retirado", false)):
+		if v.armazens.saldo(Pronta.armazem(v), "pedra").reservado > 0 and not r.moradores.any(func(m): return m.frete.get("retirado", false)):
 			reservou = true
 			break
 	conferir(cobrados > 0 and reservou, "18 · Estrada com %d trechos pagos: aldeão vai buscar" % cobrados)
-	var reservado: int = v.armazens.saldo(Pronta.armazem(v), "madeira").reservado
-	var total := madeira_total(v)
+	var reservado: int = v.armazens.saldo(Pronta.armazem(v), "pedra").reservado
+	var total := material_total(v, "pedra")
 	v = await recarregar(v)
 	if v == null:
 		return
 	r = v.rotinas
 	c = v.construcao
 	rua = c.obras.filter(func(o): return o.tipo == "Estrada")[0]
-	conferir(v.armazens.saldo(Pronta.armazem(v), "madeira").reservado == reservado and madeira_total(v) == total, "18 · Estrada: carregar indo buscar mantém a reserva")
+	conferir(v.armazens.saldo(Pronta.armazem(v), "pedra").reservado == reservado and material_total(v, "pedra") == total, "18 · Estrada: carregar indo buscar mantém a reserva")
 	var carregou := false
 	for i in 3000:
 		r.atualizar(0.1)
 		if r.moradores.any(func(m): return m.madeira > 0 or m.frete.get("retirado", false)):
 			carregou = true
 			break
-	conferir(carregou, "18 · Estrada: aldeão com madeira na mão")
-	total = madeira_total(v)
+	conferir(carregou, "18 · Estrada: aldeão com pedra na mão")
+	total = material_total(v, "pedra")
 	var pagos: Array = rua.pagos.duplicate()
 	v = await recarregar(v)
 	if v == null:
@@ -277,13 +281,13 @@ func testar_estrada_no_meio() -> void:
 	r = v.rotinas
 	c = v.construcao
 	rua = c.obras.filter(func(o): return o.tipo == "Estrada")[0]
-	conferir(madeira_total(v) == total and rua.pagos == pagos, "18 · Estrada: carregar com a madeira na mão, nada some nem duplica")
+	conferir(material_total(v, "pedra") == total and rua.pagos == pagos, "18 · Estrada: carregar com a pedra na mão, nada some nem duplica")
 	for i in 6000:
 		r.atualizar(0.1)
 		if rua not in c.obras:
 			break
-	conferir(rua not in c.obras and rua.feitos.all(func(f): return f >= c.TRABALHO_TRECHO - 0.0001) and Pronta.estoque(r.vila).madeira == 0
-		and pilhas(v, "madeira") == 0, "18 · Estrada termina gastando exatamente %d madeiras" % cobrados)
+	conferir(rua not in c.obras and rua.feitos.all(func(f): return f >= c.TRABALHO_TRECHO - 0.0001) and Pronta.estoque(r.vila).pedra == 0
+		and pilhas(v, "pedra") == 0, "18 · Estrada termina gastando exatamente %d pedras" % cobrados)
 	conferir(zerou(v) and ninguem_preso(v), "18 · Estrada: ninguém fica travado")
 	v.queue_free()
 
@@ -303,7 +307,7 @@ func estrada_nova(v) -> Dictionary:
 					break
 			if not livre:
 				continue
-			c.restaurar({tipo = "Estrada", piso = "terra", transform=Transform3D(), lote=Rect2(), feito=0.0, feitos=[0.0, 0.0, 0.0],
+			c.restaurar({tipo = "Estrada", piso = "ladrilho", transform=Transform3D(), lote=Rect2(), feito=0.0, feitos=[0.0, 0.0, 0.0],
 				pagos=[false, false, false], pontos=PackedVector2Array([a, b])})
 			c.atualizar_caminhos()
 			var o: Dictionary = c.historico.back()

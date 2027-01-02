@@ -150,15 +150,17 @@ const TRECHO = 5.0
 # Quanto do primeiro trecho já não está ali: a parte que sobra de um corte guarda os trechos nos mesmos lugares.
 var fase := 0.0
 const TRABALHO_TRECHO = 1.5
-# Dois pisos (Jean, 27 dez). A partida começa com a estrada de terra; a de ladrilho se aprende no Livro. A obra é a mesma
-# ("Estrada") com o campo `piso`, que também vai em cada via. `material`: o que um trecho gasta.
+# Dois pisos (Jean, 27 dez). A obra é a mesma ("Estrada") com o campo `piso`, que também vai em cada via. `material`: o que
+# um trecho gasta. Desde 1 jan o jogo só tem a de ladrilho, e a de terra fica guardada atrás de TERRA_LIGADA: desligada,
+# nada põe terra na mão nem na ilha, e um save com terra abre com ladrilho. Só as suítes do piso ligam.
+static var TERRA_LIGADA := false
 const ESTRADA_DE_LADRILHO := "Estrada de ladrilho"
 const PISOS := {
 	"terra": {nome = "Estrada", material = "madeira"},
 	"ladrilho": {nome = ESTRADA_DE_LADRILHO, material = "pedra"},
 }
 # Piso da estrada que está na mão.
-var piso := "terra"
+var piso := "ladrilho"
 # Estrada de terra embaixo do cursor com o ladrilho na mão: o clique troca o piso dela inteira.
 var troca := {}
 var trocou_em := -INF
@@ -289,9 +291,6 @@ const ACRESCIMO_DIRETO := 1.2
 func preco_direto(nivel: String) -> Vector2i:
 	var m: Dictionary = MELHORIAS[nivel]
 	return Vector2i((Vector2(fichas[m.tipo].custo + m.custo) * ACRESCIMO_DIRETO).round())
-
-func sabe_ladrilho() -> bool:
-	return vila.essencia.sabe("ladrilho")
 
 func ficha_de(predio: Node3D) -> Catalogo.Ficha:
 	return fichas[prontos[predio]]
@@ -615,7 +614,7 @@ func selecionar(nome: String, nivel := "") -> void:
 	cancelar()
 	if catalogo:
 		catalogo.fechar()
-	piso = "ladrilho" if nome == ESTRADA_DE_LADRILHO else "terra"
+	piso = "terra" if TERRA_LIGADA and nome != ESTRADA_DE_LADRILHO else "ladrilho"
 	if nome == ESTRADA_DE_LADRILHO:
 		nome = "Estrada"
 	tipo = nome
@@ -670,7 +669,7 @@ const SETOR_VIA := 8.0
 var setores_vias := {}
 
 func registrar_via(via: Dictionary) -> void:
-	via.get_or_add("piso", "terra")
+	via.get_or_add("piso", "ladrilho")
 	vias.append(via)
 	indexar_via(via)
 
@@ -1047,10 +1046,10 @@ func copiar_o_que(achado: Array, q: Vector2) -> bool:
 		var saida = achado[2]
 		if saida == null or not vila.alcance.tem(q):
 			return false
-		# Puxada de uma rua, sai igual a ela.
+		# Puxada de uma rua, sai igual a ela (só muda alguma coisa com a terra ligada).
 		var de_onde := estrada_em(q)
 		var igual: String = "terra" if saida.via == null else (de_onde.piso if not de_onde.is_empty() else saida.via.piso)
-		selecionar(ESTRADA_DE_LADRILHO if igual == "ladrilho" and sabe_ladrilho() else "Estrada")
+		selecionar(ESTRADA_DE_LADRILHO if igual == "ladrilho" else "Estrada")
 		inicio = saida.ponto
 		puxada = q if saida.via == null else null
 		# Puxada da ponta de uma rua: a nova sai na direção dela, sem quina na emenda.

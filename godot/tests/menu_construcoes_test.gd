@@ -64,20 +64,20 @@ func testar() -> void:
 	# B abre e fecha.
 	tecla(v, KEY_B)
 	conferir(m.aberto() and c.barra.get_node("Construir").button_pressed and c.tipo == "", "B abre o menu")
-	conferir(m.abas_visiveis() == ["Moradia", "Produção", "Armazenamento", "Comunidade", "Fé", "Caminhos"], "Seis abas na ordem")
+	conferir(m.abas_visiveis() == ["Moradia", "Produção", "Armazenamento", "Comunidade", "Fé"], "Cinco abas na ordem")
 	var por_aba := {}
 	for a in m.abas_visiveis():
 		m.trocar_aba(a)
 		por_aba[a] = m.botoes.keys()
-	conferir(por_aba == {"Moradia": ["Casa"], "Produção": ["Campo"], "Armazenamento": ["Armazém", "Celeiro"], "Comunidade": ["Poço", "Mural", "Recanto do Tutu"], "Fé": ["Templo", "Santuário", "Totem"], "Caminhos": ["Estrada"]}, "Cartões por aba %s" % [por_aba])
+	conferir(por_aba == {"Moradia": ["Casa"], "Produção": ["Campo"], "Armazenamento": ["Armazém", "Celeiro"], "Comunidade": ["Poço", "Mural", "Recanto do Tutu"], "Fé": ["Templo", "Santuário", "Totem"]}, "Cartões por aba %s" % [por_aba])
 	m.trocar_aba("Armazenamento")
 	tecla(v, KEY_B)
 	conferir(not m.aberto() and not c.barra.get_node("Construir").button_pressed, "B fecha o menu")
 	tecla(v, KEY_B)
 	conferir(m.aba == "Armazenamento" and m.botoes.keys() == ["Armazém", "Celeiro"], "Reabre na última aba usada")
-	# Com tudo aprendido: cada cartão na aba dele, e as seis abas e a descrição cabem na largura.
+	# Com tudo aprendido: cada cartão na aba dele, e as cinco abas e a descrição cabem na largura.
 	var sabia: Array = v.deus.conhecimentos.duplicate()
-	v.deus.conhecimentos.append_array(["casa_de_oficios", "pedreira", "creche", "ladrilho"])
+	v.deus.conhecimentos.append_array(["casa_de_oficios", "pedreira", "creche"])
 	por_aba.clear()
 	var apertadas := []
 	for a in m.abas_visiveis():
@@ -89,7 +89,7 @@ func testar() -> void:
 			await process_frame
 			if m.descricao.get_line_count() > 2 or m.painel.get_combined_minimum_size().x > m.painel.size.x or m.abas.size.y > 36:
 				apertadas.append(nome)
-	conferir(por_aba == {"Moradia": ["Casa", "Creche"], "Produção": ["Campo", "Pedreira"], "Armazenamento": ["Armazém", "Celeiro"], "Comunidade": ["Poço", "Mural", "Casa de Ofícios", "Recanto do Tutu"], "Fé": ["Templo", "Santuário", "Totem"], "Caminhos": ["Estrada", "Estrada de ladrilho"]}, "Cartões com tudo aprendido %s" % [por_aba])
+	conferir(por_aba == {"Moradia": ["Casa", "Creche"], "Produção": ["Campo", "Pedreira"], "Armazenamento": ["Armazém", "Celeiro"], "Comunidade": ["Poço", "Mural", "Casa de Ofícios", "Recanto do Tutu"], "Fé": ["Templo", "Santuário", "Totem"]}, "Cartões com tudo aprendido %s" % [por_aba])
 	conferir(apertadas.is_empty(), "Abas e descrição cabem %s" % [apertadas])
 	v.deus.conhecimentos.assign(sabia)
 	tecla(v, KEY_B)
@@ -218,7 +218,7 @@ func testar() -> void:
 	v.free()
 	var outra = await ilha()
 	outra.construcao.catalogo.abrir()
-	conferir(Miniaturas.feitas == vezes and vezes.get("Casa", 0) == 1 and vezes.get("Estrada", 0) == 1, "Miniaturas pedidas uma vez só %s" % [vezes])
+	conferir(Miniaturas.feitas == vezes and vezes.get("Casa", 0) == 1, "Miniaturas pedidas uma vez só %s" % [vezes])
 	outra.free()
 	# Varredura, rodada 3: santuário, totem e celeiro são uma malha só (e o fogo), dividida por todos,
 	# leve e apoiada no lote. Em obra o fogo não aparece.
