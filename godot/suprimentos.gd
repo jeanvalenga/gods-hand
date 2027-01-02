@@ -157,6 +157,13 @@ func entregar_da_mao(chao: Vector3) -> bool:
 const ALCANCE_DA_MIRA := 2.0
 # E o desenho dela, no máximo isto pra fora: a fundação torta tem quina.
 const FOLGA_DA_MIRA := 0.5
+# Distância de verdade até o lote da obra, girado ou redondo: na quina, a margem do quadrado chegava a 2,8 m.
+func ate_o_lote(o: Dictionary, p: Vector2) -> float:
+	var c = v.construcao
+	var raio: float = c.fichas[o.tipo].raio_mundo()
+	var meio: Vector2 = c.plano3(o.modelo.position)
+	return p.distance_to(meio) - raio if c.fichas[o.tipo].redondo else c.ate_o_quadrado(p, meio, o.modelo.rotation.y, Vector2.ONE * raio)
+
 func obra_na_mira(n: Node3D, ponto: Vector2) -> Variant:
 	# Armazém em reforma segue recebendo: o que a mão solta nele entra no estoque, e a equipe tira dali.
 	var predios: Array = v.construcao.obras.filter(func(o): return o.tipo != "Estrada" and not o.modelo in v.armazens.locais)
@@ -172,7 +179,7 @@ func obra_na_mira(n: Node3D, ponto: Vector2) -> Variant:
 	var raio: Vector3 = v.camera.global_position.direction_to(n.global_position)
 	for o in predios:
 		var visto = Plane(Vector3.UP,o.alvo.y).intersects_ray(v.camera.global_position,raio)
-		if visto != null and v.construcao.no_lote(o.lote, ponto, ALCANCE_DA_MIRA) and v.construcao.no_lote(o.lote, v.rotinas.plano(visto), FOLGA_DA_MIRA):
+		if visto != null and ate_o_lote(o, ponto) <= ALCANCE_DA_MIRA and v.construcao.no_lote(o.lote, v.rotinas.plano(visto), FOLGA_DA_MIRA):
 			return o
 	return null
 

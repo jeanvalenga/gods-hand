@@ -6,7 +6,7 @@ extends "res://tests/oficios_test.gd"
 
 func testar() -> void:
 	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino, viuvos = viuvos_com_filhos,
-		copa = copa_na_frente_do_tutu, cartao = cartao_com_dois_botoes}
+		copa = copa_na_frente_do_tutu, cartao = cartao_com_dois_botoes, diagonal = mira_na_diagonal}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -277,6 +277,36 @@ func cartao_com_dois_botoes() -> void:
 	conferir(not passa.call(), "Soltou os dois, o cartão volta a receber o mouse")
 	clique(t, t.cartao.get_global_rect().get_center(), MOUSE_BUTTON_LEFT, true, MOUSE_BUTTON_MASK_LEFT)
 	conferir(not passa.call(), "Clique nele é dele")
+	await acabou(v)
+	casos += 1
+
+func mira_na_diagonal() -> void:
+	var v = await ilha(4)
+	var c = v.construcao
+	var o := obra(v, "Casa", false, 20)
+	c.cancelar()
+	var n: Node3D = v.rotinas.reservas.keys().filter(func(q): return not q.scene_file_path.ends_with("/pedra.glb"))[0]
+	v.segurado = n
+	v.mao.anterior = n
+	v.tutu.corpo.position = v.solo_em(v.centro_da_praca())
+	v.alvo = o.alvo
+	v.distancia = 40.0
+	v.inclinacao = 1.2
+	v.atualizar_camera()
+	# O desenho da árvore em cima da obra.
+	n.position = v.camera.global_position.lerp(o.alvo, 0.8)
+	var giro: float = o.modelo.rotation.y
+	var raio: float = c.fichas["Casa"].raio_mundo()
+	var longe := 0.0
+	for k in 72:
+		var rumo := Vector2.RIGHT.rotated(TAU * k / 72)
+		for d in range(0, 60):
+			var q: Vector2 = plano(o.alvo) + rumo * (d * 0.1)
+			if v.suprimentos.obra_na_mira(n, q) == o:
+				var l: Vector2 = ((q - plano(o.alvo)).rotated(giro).abs() - Vector2.ONE * raio).max(Vector2.ZERO)
+				longe = maxf(longe, l.length())
+	conferir(longe > 1.5 and longe <= 2.05, "A obra pega o que é solto a até 2 m dela, também na diagonal (%.2f m)" % longe)
+	v.segurado = null
 	await acabou(v)
 	casos += 1
 
