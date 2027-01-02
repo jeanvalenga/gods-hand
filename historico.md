@@ -2,6 +2,20 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Vida dos aldeões e do Tutu (2 jan)
+
+Regras em [planejamento](planejamento.md#vida-mal-e-combate-2-jan); como usar em [guia](guia-sistemas.md#vida-de-aldeões-e-tutu).
+
+- Um arquivo cuida de tudo: dano por uma função só, cura, morte pelo caminho da velhice, Tutu se recuperando e save. Com todo mundo inteiro não custa nada por quadro (0,001 ms com 300 moradores); com os 300 feridos ao mesmo tempo, menos de 1 ms.
+- **Escolhas do Claude onde a regra não dizia:** força da pedrada de 30 pra cima e batida de 70 m/s no arremesso já dão o máximo; a cocada do Tutu, que derruba, conta como arremesso fraco (5); quem está caído leva o dano da bola mas não pega fogo; correndo em chamas ou fugindo, ninguém manca; o Tutu pega fogo por 4 s, também se cura sozinho (à toa 0,10%, soneca na grama 0,25%, Recanto 0,50%) e o fogo dele não machuca ele; quem morre de dano não gera recado.
+- **Bola no centro, com a queimadura, em quem não está com a vida cheia.** A proteção dos 10 só vale a 100%:
+
+| Vida antes | Criança | Idoso | Adulto |
+|---|---|---|---|
+| 100% | fica com 10 | fica com 10 | fica com 20 |
+| 99% | morre | morre | fica com 19 |
+| 90% | morre | morre | fica com 10 |
+
 ## Só estrada de ladrilho (1 jan)
 
 - **Terra desligada por um interruptor**, sem apagar nada. O ladrilho vale desde o começo, com os mesmos números, e saiu do Livro da Criação. O menu Construir perdeu os dois cartões e a aba Caminhos.

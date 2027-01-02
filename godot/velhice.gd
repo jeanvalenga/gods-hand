@@ -3,7 +3,7 @@ extends RefCounted
 # Fase 4 · Rodada 4F (ideia 22, liberada em 24 dez): velhice, morte em casa e refugiados.
 # Tudo é idade, conta de data como em familias.gd. Cada pessoa tem a idade em que envelhece (`velhice_com`) e a em que
 # morre (`morte_com`), tiradas do número dela: uns 120 min de vida adulta e 30 de velhice, espalhados, para ninguém
-# envelhecer ou morrer em bloco. Só se morre de velhice.
+# envelhecer ou morrer em bloco. Morte por dano (vida.gd) entra pelo mesmo `morrer`.
 # O idoso anda e trabalha mais devagar (rotinas.folego), larga lenhador, construtor, pedreiro e reprodutor, e pode seguir no
 # campo. Sem ofício, junta pilha solta e traz o trigo de socorro. Não tem mais filhos: se o par ainda é adulto, o casal
 # se desfaz e o outro pode formar um novo.

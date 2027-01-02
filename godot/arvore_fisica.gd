@@ -30,6 +30,8 @@ const ESPECIES := ["arvore", "arvore_b", "pinheiro", "frutifera", "pedra"]
 # Pedra: gravidade de 30 (a de sempre dela; a árvore cai a 9,8) e uma batida por aldeão a cada 0,4 s.
 const GRAVIDADE_DA_PEDRA := 30.0
 const INTERVALO_BATIDA := 0.4
+# Folga da pedra encostada no Tutu, que bate na caixa dele.
+const ENCOSTA := 0.25
 
 var v
 var corpos := {}
@@ -139,6 +141,7 @@ func avancar(arvore: Node3D, dt: float) -> bool:
 	var corpo: RigidBody3D = d.corpo
 	d.quadros += 1
 	if e_pedra(arvore):
+		bater_no_tutu(arvore, d)
 		bater_em_pessoas(arvore, d)
 		escorregar_do_telhado(arvore, corpo)
 	arvore.global_transform = Transform3D(corpo.global_basis.orthonormalized() * Basis.from_scale(d.escala), corpo.global_position)
@@ -217,7 +220,7 @@ func bater_em_pessoas(pedra: Node3D, d: Dictionary) -> void:
 		var contra := -vel.dot(normal)
 		if contra <= 0:
 			continue
-		if v.impacto_de_pedra(m, normal * -contra, v.mao.peso_da_pedra(pedra, v.caixas[pedra])) == "queda":
+		if v.impacto_de_pedra(m, normal * -contra, v.mao.peso_da_pedra(pedra, v.caixas[pedra]), pedra.has_meta("do_tutu")) == "queda":
 			d.assustou = true # A pedrada já assustou.
 		for id in batidas.keys():
 			if v.tempo - batidas[id] >= INTERVALO_BATIDA:
@@ -227,6 +230,26 @@ func bater_em_pessoas(pedra: Node3D, d: Dictionary) -> void:
 		corpo.global_position += antes - agora
 		corpo.linear_velocity = vel.bounce(normal) * 0.43
 		return
+
+# O Tutu é um obstáculo de verdade: a pedra já bate e quica nele. Aqui só entra o dano, pela velocidade de antes da batida.
+func bater_no_tutu(pedra: Node3D, d: Dictionary) -> void:
+	var gato: Node3D = v.tutu.corpo
+	if pedra.has_meta("do_tutu") or v.tempo - float(d.get("no_tutu", -INF)) < INTERVALO_BATIDA:
+		return
+	var corpo: RigidBody3D = d.corpo
+	var meio: Vector3 = corpo.global_position + corpo.global_basis.orthonormalized() * (v.caixas[pedra].get_center() * d.escala)
+	var raio: float = v.caixas[pedra].size.length() * 0.5 * d.escala.y
+	var longe := Vector2(meio.x - gato.position.x, meio.z - gato.position.z)
+	if longe.length() > v.tutu.RAIO + raio + ENCOSTA or meio.y - raio - gato.position.y > v.tutu.limites().end.y * gato.scale.y:
+		return
+	var vel: Vector3 = d.get("vel", corpo.linear_velocity)
+	var rumo := Vector3(-longe.x, minf(0.0, gato.position.y - meio.y), -longe.y).normalized()
+	var forca: float = v.mao.peso_da_pedra(pedra, v.caixas[pedra]) * vel.dot(rumo)
+	if forca < v.FORCA_CAMBALEIO:
+		return
+	d.no_tutu = v.tempo
+	v.tutu.reagir(false)
+	v.vida.levar_pedra(v.tutu, forca)
 
 # Item 19: em cima de prédio pronto ela escorrega para fora pelo lado mais perto.
 func escorregar_do_telhado(pedra: Node3D, corpo: RigidBody3D) -> void:

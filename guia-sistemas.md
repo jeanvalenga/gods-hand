@@ -341,7 +341,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 ### Física de árvore e pedra
 
 - **Pedra e árvore** têm a mesma física em `arvore_fisica.gd` (o que vale para uma vale para a outra; só da pedra: `bater_em_pessoas` e o telhado). Suítes `opcoes_test` e `pedra_test`.
-- A pedra acerta o aldeão por colisão no voo (`arvore_fisica.bater_em_pessoas`, de lado ou de cima) e a força é o peso vezes a velocidade em direção a ele (`avora.impacto_de_pedra`: abaixo de 1 nada, de 1 a 4 cambaleia, 4 ou mais cai). Cambaleio em `rotinas.cambalear` (0,7 s parado no lugar, balança pro lado do tranco e segue). A pedra quica pro lado. Só a queda mexe no alinhamento e na missão. ALD-11 e ALD-20 na [bateria](testes/bateria-jogando.md).
+- A pedra acerta o aldeão por colisão no voo (`arvore_fisica.bater_em_pessoas`, de lado ou de cima) e a força é o peso vezes a velocidade em direção a ele (`avora.impacto_de_pedra`: abaixo de 1 nada, de 1 a 4 cambaleia, 4 ou mais cai). Cambaleio em `rotinas.cambalear` (0,7 s parado no lugar, balança pro lado do tranco e segue). O dano é de [vida.gd](#vida-de-aldeões-e-tutu), também no Tutu (`bater_no_tutu`). A pedra quica pro lado. Só a queda mexe no alinhamento e na missão. ALD-11 e ALD-20 na [bateria](testes/bateria-jogando.md).
 - Árvore solta é obstáculo por 20 s (`rotinas.CAIDA_VIRA_SERVICO`) antes de virar serviço.
 
 ### Desenho da mata
@@ -506,6 +506,23 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 - Tudo em `godot/velhice.gd`, chamado por `familias.ETAPAS` a cada 5 s. `Morador`: `idoso`, `velhice_com` e `morte_com` (idades em segundos, tiradas do `id`: 108 a 132 min de vida adulta, 25 a 35 de velhice), `partindo` (chegou a hora, só vai pra casa) e `recolhido` (exausto ou partindo: **quem manda gente trabalhar confere este, não `exausto`**). `envelhecer` tira lenhador, construtor e reprodutor, solta o serviço e desfaz o casal se o outro ainda é adulto; grávida espera o parto. `oficios.pode(m, oficio)`: o idoso só fica livre ou no campo. À toa, só pilha solta e trigo de socorro. `folego` = fome × `vigor` × 0,75 do idoso, piso de 40%, e agora vale na lavoura também. Morte: em casa pelo mesmo caminho do exausto, sem casa na praça, onde estiver depois de 5 min; quem morre passa por `velhice.morrer`.
 - **Conta de casal, nascimento ou parentesco usa `familias.gente_jovem()`, não `moradores`.** Refugiados (`conferir_refugiados`): 30 min seguidos de `sem_saida_desde`, 2 homens e 2 mulheres a pé, sem nada. Aviso `VILA_SO_IDOSOS` só sem nenhum adulto: com adulto e sem casal, silêncio, por causa da criança secreta. Recado: usar `familias.avisar(texto)`, que faz fila. Mecânica `deus.sabe("velhice")`. As costas curvas ficam em `animacao_aldeao.gd`. Save na mesma versão: `pessoa.vida = {velhice, morte, idoso}` opcional. Suíte `velhice_test`; VEL-01 a VEL-12 na [bateria](testes/bateria-jogando.md).
+
+## Vida, dano e cura
+
+### Vida de aldeões e Tutu
+
+- Tudo em `godot/vida.gd` (`v.vida`), com [regras do Jean de 2 jan](planejamento.md#vida-mal-e-combate-2-jan). `quem` é o `Morador` ou o `v.tutu`, e cada um leva a sua em `quem.vital`. **O que se guarda é a parte (0 a 1), não os pontos:** quem cresce ou envelhece troca de máximo e mantém a porcentagem sem ninguém fazer nada.
+- **Dar dano:** `v.vida.ferir(quem, pontos, origem, do_tutu := false)`, e nada mais mexe na vida pra baixo. Zerou, o aldeão morre ali mesmo por `velhice.morrer` e o Tutu vai se recuperar. Com `do_tutu`, sobra sempre 1. Prontos: `levar_fogo(quem, distancia, do_tutu)`, `levar_pedra(quem, forca, do_tutu)`, `levar_arremesso(quem, impacto, do_tutu)`. Quem percorre `moradores` e fere alguém percorre uma cópia, porque a pessoa pode sair da lista.
+- **Curar:** `v.vida.curar(quem, parte)`, em parte da vida máxima (`0.05 * dt` = 5% por segundo). Vale na hora, sem os 10 s da cura natural, e devolve true só se a vida subiu: é a pergunta do milagre ("curou alguém ferido?") e do sinal em cima da pessoa.
+- **Perguntar:** `v.vida.parte(quem)`, `pontos(quem)`, `maximo(quem)`, `inteiro(quem)`; `quem.vital.manco` (abaixo de 40%) e `quem.vital.morto`. `v.vida.feridos` tem só quem não está inteiro, pega fogo ou ainda mostra a barra: **varrer essa lista, e não a vila, pra achar quem curar.**
+- **Gente nova** (soldado, inimigo, idade do Tutu): uma linha em `MAXIMO` e um caso em `tipo`. Precisa de `corpo`, `vital` e, se não for `Morador`, do próprio jeito de morrer em `ferir` e de curar em `ritmo`.
+- **A pedrada forte passa por `derrubar`, que não fere:** quem cobra é quem chama (`impacto_de_pedra`, `pousar`, a cocada), pra nunca cobrar duas vezes.
+- **Fogo:** a queimadura corre em `vida.atualizar` enquanto o estado é `em_chamas`; apagar o fogo por qualquer caminho já para a dor. Fogo novo põe de novo os 4 s. `vital.piso` é o que esta bola pode deixar: 10 pra quem estava com a vida cheia, zero pros outros.
+- **Cura natural** (`ritmo`): só quem está parado à toa, na praça ou em casa. Entre duas etapas do serviço a pessoa passa por `espera` e `livre`: `livre` só conta depois de 5 s.
+- **Mancar** é `vital.manco`: o passo em `rotinas.andar` (x 0,75, fora a fuga) e o corpo em `animacao_aldeao.gd`. Ninguém larga o serviço nem rende menos.
+- **Tutu se recuperando** (`v.vida.recuperando`): é dono do turno em `tutu.atualizar`, logo depois de sair de baixo de obra, e `a_toa` responde falso. Dorme no Recanto; sem Recanto ou sem caminho, ao pé da Árvore dos Desejos; sem caminho nenhum, onde está, no máximo 90 s depois. `tutu.acordar` não vale nessa hora, só com `mesmo_ferido`.
+- **Barra:** `godot/ui/barras_de_vida.gd`, com os SVGs do GPTÉCO em `godot/ui/vida`. No projeto ela desenha direto do SVG, sem importar.
+- Save na mesma versão: `pessoa.saude` e `cidade.saude_tutu`, opcionais, só de quem está ferido. Suíte `vida_test` (aceita nomes de casos); VIT-01 a VIT-14 na [bateria](testes/bateria-jogando.md).
 
 ## Noite e sono
 
@@ -748,7 +765,7 @@ Modelo aprovado: **não mudar o modelo**.
 - **Nada vai pro jogador:** a chuva dele nasce com `util = true` e o fogo passa `do_tutu` a `milagres.explodir`. Sem fé, alinhamento, ajuda, marco nem medo do deus. Milagre novo dele precisa do mesmo cuidado.
 - **Chuva (bom, 0,50):** no sorteio, vai até o campo em que ela adianta mais trigo, contando os vizinhos (pelo menos 60 s somados), a até 60 m; sem campo, onde há mais mudas. Ao chegar e ao chamar, `ainda_rega` confere de novo: nada pra molhar ou já chovendo, larga sem gastar o fôlego. **Incêndio não espera sorteio:** a árvore some em 3 a 4,5 s, então `explodir` chama `socorrer`, e, se a explosão pegou em alguma coisa (`pegou_fogo`, 7 m), ele, se estiver à toa a até 40 m, chama a chuva dali mesmo (a vontade decide). Por isso não existe "correr e avisar".
 - **Fogo (mau, 0,15):** só brinca com uma chama na pata, a mais de 20 m de gente, árvore, campo e prédio (`isolado`, conferido de novo antes de acender). **Perigoso** só com vontade de 0,60 ou mais, última lição de carinho e fora da proteção do começo: mira 4 s numa árvore ou num adulto, de 9 a 15 m, e joga. Alvo, distância, proteção e outro fogo são conferidos de novo no lançamento; um tapa na mira cancela. Nunca pega em criança nem em grávida.
-- **O fogo do jogo queima árvore e faz correr, mas não mata nem queima prédio.** Se um dia matar ou queimar casa, rever estas travas.
+- **O fogo do jogador fere e pode matar ([vida](#vida-de-aldeões-e-tutu)); o do Tutu fere e nunca mata.** Nenhum queima prédio: se um dia queimar casa, rever estas travas.
 - Medo do Tutu +25, com testemunha que não esteja pegando fogo.
 - Suíte `tutu_milagres_test` (aceita os nomes dos casos); TUT-44 a 49 na [bateria](testes/bateria-jogando.md).
 

@@ -115,6 +115,9 @@ var familias = preload("res://familias.gd").new(self)
 var sono = preload("res://sono.gd").new(self)
 # 4F: velhice, morte em casa e refugiados.
 var velhice = preload("res://velhice.gd").new(self)
+# Dano, cura e morte de aldeões e Tutu, e a barra em cima da cabeça.
+var vida = preload("res://vida.gd").new(self)
+var barras_de_vida = preload("res://ui/barras_de_vida.gd").new()
 # Árvore dos Desejos: os pedidos da vila, na praça.
 var desejos = preload("res://desejos.gd").new(self)
 var semente = preload("res://semente.gd").new(self)
@@ -212,6 +215,7 @@ func _ready() -> void:
 	tutu = preload("res://tutu.gd").new(self)
 	mao = preload("res://mao.gd").new($Mao)
 	add_child(carinhas)
+	add_child(barras_de_vida)
 	oficios.painel = preload("res://ui/painel_oficios.gd").new(self)
 	oficios.gestao = preload("res://ui/painel_casa.gd").new(self)
 	botoes_da_obra = preload("res://ui/botoes_da_obra.gd").new(self)
@@ -1234,6 +1238,7 @@ func _process(dt: float) -> void:
 	cenario.atualizar(self)
 	desejos.animar(dt)
 	carinhas.atualizar(self)
+	barras_de_vida.atualizar(self)
 	alcance.desenhar()
 
 # 3A: `dt` é o tempo da simulação deste passo (já multiplicado pela velocidade, zero em pausa).
@@ -1615,22 +1620,25 @@ func pousar(objeto: Node3D, solo: Variant, impacto: Vector3, deitar := false, as
 	for m in rotinas.moradores:
 		if m.corpo == objeto:
 			# A reacomodação depois do giro da queda fica em rotinas.derrubar (vale pra pedrada também).
-			rotinas.derrubar(m, impacto)
+			if rotinas.derrubar(m, impacto):
+				vida.levar_arremesso(m, impacto, do_tutu)
 			break
 
 # Item 27 (Jean 21 dez): a força da pedrada é o peso da pedra vezes a velocidade. Fraca, o aldeão
 # cambaleia, para um instante e segue; forte, cai, desliza e levanta. Só a queda pesa no alinhamento.
 const FORCA_CAMBALEIO := 1.0
 const FORCA_QUEDA := 4.0
-func impacto_de_pedra(m, vel: Vector3, peso: float) -> String:
+func impacto_de_pedra(m, vel: Vector3, peso: float, do_tutu := false) -> String:
 	if m.estado in ["caido", "suspenso"] or m.corpo in voos or m.corpo == segurado or m.corpo == tutu.carga:
 		return ""
 	var forca := peso * vel.length()
 	if forca >= FORCA_QUEDA:
 		pedrada(m, vel)
+		vida.levar_pedra(m, forca, do_tutu)
 		return "queda"
 	if forca >= FORCA_CAMBALEIO:
 		rotinas.cambalear(m, vel)
+		vida.levar_pedra(m, forca, do_tutu)
 		return "cambaleio"
 	return ""
 

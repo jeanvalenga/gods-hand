@@ -43,6 +43,12 @@ const TREMOR := 0.035
 var susto := 0.0
 var da_mao := Vector2.ZERO
 var tremor := 0.0
+# Muito ferido (vida.gd), manca: curva o tronco, cai pro lado da perna ruim quando pisa nela, arrasta essa perna e segura a
+# barriga com o braço do mesmo lado, se ele estiver livre. De 0 a 1. O passo mais lento é de rotinas.andar.
+const CURVA_DO_MANCO := 0.16
+const TOMBO_DO_MANCO := 0.2
+var manca := 0.0
+var perna_ruim := 1.0
 
 func preparar(modelo: Node3D, variacao: float) -> void:
 	corpo = modelo
@@ -58,6 +64,7 @@ func preparar(modelo: Node3D, variacao: float) -> void:
 	fase = variacao * TAU
 	amostra = variacao * 0.14
 	postura = 0.035 * sin(fase)
+	perna_ruim = 1.0 if variacao < 0.5 else -1.0
 	eixos = (ossos.global_basis.inverse() * corpo.global_basis).orthonormalized()
 
 func atualizar(vila, m, dt: float, tempo: float, distancia := -1.0) -> void:
@@ -114,6 +121,7 @@ func atualizar(vila, m, dt: float, tempo: float, distancia := -1.0) -> void:
 		hora = BOCEJO - (fim_bocejo - tempo)
 	bocejo = smoothstep(0.0, 0.35, sin(PI * hora / BOCEJO)) if hora < BOCEJO and (m.vigor < 1.0 or tempo < fim_bocejo) and not m.dormindo else 0.0
 	curva = CURVA_DO_IDOSO if m.idoso else 0.0
+	manca = move_toward(manca, 1.0 if m.vital.manco and not m.dormindo else 0.0, dt * 2.0)
 	cochilo = move_toward(cochilo, 1.0 if m.dormindo else 0.0, dt * 0.7)
 	giro_visual = m.giro_visual
 	susto = lerpf(susto, vila.animo.susto_em(corpo.position), 1.0 - exp(-7 * dt))
@@ -148,13 +156,16 @@ func girar(id: int, ajuste: Basis) -> void:
 func _process_modification_with_delta(_dt: float) -> void:
 	# O tronco gira um pouco para o lado da curva que vem (R6).
 	var encolhe := da_mao * ENCOLHE * susto * (0.5 + 0.5 * protege)
-	girar(peito, Basis.from_euler(Vector3(inclinacao.x + curva + postura - 0.018 * folego - encolhe.y, oscilacao * 0.045 + antecipacao * 0.25 + tremor, inclinacao.y + encolhe.x + tremor)))
+	# Só na hora em que o peso cai na perna ruim.
+	var pisa := manca * maxf(0.0, -perna_ruim * oscilacao)
+	girar(peito, Basis.from_euler(Vector3(inclinacao.x + curva + manca * CURVA_DO_MANCO + postura - 0.018 * folego - encolhe.y, oscilacao * 0.045 + antecipacao * 0.25 + tremor, inclinacao.y + encolhe.x + tremor - perna_ruim * TOMBO_DO_MANCO * pisa)))
 	# 4E: no bocejo a cabeça vai pra trás e, de mãos vazias, os braços espreguiçam; dormindo sentado, ela pende.
-	girar(cabeca, Basis.from_euler(Vector3(olhar.x - inclinacao.x * 0.6 - curva * 0.8 - 0.45 * bocejo + 0.55 * cochilo, olhar.y * (1.0 - cochilo), -inclinacao.y * 0.5)))
+	girar(cabeca, Basis.from_euler(Vector3(olhar.x - inclinacao.x * 0.6 - curva * 0.8 - manca * CURVA_DO_MANCO * 0.6 - 0.45 * bocejo + 0.55 * cochilo, olhar.y * (1.0 - cochilo), -inclinacao.y * 0.5)))
 	var n := (corpo.global_basis.orthonormalized() * Basis(Vector3.UP, giro_visual)).transposed() * normal
 	var declive := Basis.from_euler(Vector3(clampf(n.z,-0.32,0.32), 0, -clampf(n.x,-0.32,0.32)))
 	for i in 2:
 		var lado := 1.0 if i == 0 else -1.0
-		girar(bracos[i], Basis.from_euler(Vector3(livre * (lado * oscilacao * 0.07 + postura - 2.5 * bocejo) - 0.9 * susto * protege + tremor * (0.6 + 1.4 * protege), 0, lado * folego * 0.022)))
-		girar(pernas[i], Basis(Vector3.RIGHT, maxf(0, lado * oscilacao) * 0.06))
+		var ruim := manca if lado == perna_ruim else 0.0
+		girar(bracos[i], Basis.from_euler(Vector3(-0.55 * ruim * livre + livre * (lado * oscilacao * 0.07 + postura - 2.5 * bocejo) - 0.9 * susto * protege + tremor * (0.6 + 1.4 * protege), 0, lado * folego * 0.022 - lado * 0.35 * ruim * livre)))
+		girar(pernas[i], Basis(Vector3.RIGHT, maxf(0, lado * oscilacao) * 0.06 + ruim * (0.12 + 0.28 * maxf(0.0, lado * oscilacao))))
 		girar(pes[i], declive)

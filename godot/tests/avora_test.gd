@@ -2924,6 +2924,8 @@ func testar_fogo(vila) -> bool:
 	vila.segurado = null
 	r.atualizar(0.05)
 	m.corpo.position = seco
+	# Inteiro de novo: é a segunda bola de fogo nele, e a segunda mata (vida.gd).
+	vila.vida.encher(m)
 	r.derrubar(m, Vector3(0, -20, 0))
 	r.assustar(r.plano(seco))
 	ok = ok and m.estado == "caido"

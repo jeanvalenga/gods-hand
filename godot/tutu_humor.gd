@@ -52,7 +52,7 @@ func passar(dt: float) -> void:
 	if h.ajudando:
 		if not noite:
 			h.alegrar(-(h.CANSA if em_servico() else h.ESPERA) * dt / 60.0)
-		if h.alegria <= 0.0 and not vila.tutu.ajuda.ocupado() and not vila.tutu.carga and not is_instance_valid(vila.tutu.arvore):
+		if h.alegria <= 0.0 and not vila.vida.recuperando and not vila.tutu.ajuda.ocupado() and not vila.tutu.carga and not is_instance_valid(vila.tutu.arvore):
 			fazer_birra()
 	elif not noite and h.alegria < h.LIVRE_ATE:
 		h.alegria = minf(h.LIVRE_ATE, h.alegria + h.DESCANSA * dt / 60.0)

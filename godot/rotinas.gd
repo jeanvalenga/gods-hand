@@ -199,6 +199,8 @@ class Morador:
 	# Pegando fogo (B5.1): chamas no corpo e se corre para a água.
 	var chamas: Node3D
 	var para_agua := false
+	# A vida dele (vida.gd).
+	var vital := preload("res://vida.gd").Vital.new()
 
 	# Gestos do trabalho (gestos.gd): o que ele tem na mão e quanto falta pra trocar de gesto. Só desenho.
 	var ferramenta: BoneAttachment3D
@@ -2733,13 +2735,19 @@ func assustar(centro: Vector2, do_tutu := false) -> void:
 	# B5.1: quem leva o fogo em cheio sai correndo pegando fogo. Quem está perto para e olha, sem fugir.
 	var olhar_para := centro
 	var perto := moradores.filter(func(m): return m.corpo.visible and centro.distance_to(plano(m.corpo.position)) < 11 \
-		and m.corpo != vila.tutu.carga and m.corpo != vila.segurado and m.corpo not in vila.voos and m.estado not in ["caido", "em_chamas"])
+		and m.corpo != vila.tutu.carga and m.corpo != vila.segurado and m.corpo not in vila.voos)
 	for m in perto:
-		if centro.distance_to(plano(m.corpo.position)) < 3 and not (do_tutu and (m.crianca or m.gravida_ate >= 0.0)):
-			pegar_fogo(m)
+		var longe := centro.distance_to(plano(m.corpo.position))
+		if longe < vila.vida.RAIO_DO_FOGO and not (do_tutu and (m.crianca or m.gravida_ate >= 0.0)):
+			# Caído, a bola machuca e ele segue no chão. Já em chamas, a correria e a queimadura recomeçam.
+			if m.estado == "em_chamas":
+				m.tempo = randf_range(4, 6)
+			elif m.estado != "caido":
+				pegar_fogo(m)
 			olhar_para = plano(m.corpo.position)
+			vila.vida.levar_fogo(m, longe, do_tutu, m.estado == "em_chamas")
 	for m in perto:
-		if m.estado == "em_chamas":
+		if m.estado in ["em_chamas", "caido"] or m.vital.morto:
 			continue
 		m.esperar()
 		m.estado = "olhar"
@@ -3270,8 +3278,8 @@ func expirou(m: Morador, dt: float) -> bool:
 		m.distancia_restante = distancia
 		m.sem_progresso = 0
 	else:
-		# Com fome o passo é mais curto: o prazo estica junto.
-		m.sem_progresso += dt * folego(m)
+		# Com fome ou mancando o passo é mais curto: o prazo estica junto.
+		m.sem_progresso += dt * folego(m) * (vila.vida.PASSO_MANCO if m.vital.manco else 1.0)
 	# Uma curva muito fechada pode fazer o alvo voltar ao próprio aldeão.
 	# Refazer uma vez até o destino já reservado, sem renovar o prazo.
 	if m.sem_progresso >= 1.5 and not m.retomando and not m.caminho.is_empty() and m.estado not in ["entrar", "sair", "encostar", "patio_creche", "subir"] and not vila.rezas.dentro(m.corpo.position) and vila.pedreiras.dentro(m.corpo.position) == null and vila.creches.dentro(m.corpo.position) == null:
@@ -3337,6 +3345,9 @@ func andar(m: Morador, dt: float) -> void:
 	# Fugir do perigo e correr em chamas não ficam lentos.
 	if m.estado not in ["fugir", "em_chamas"]:
 		velocidade *= folego(m)
+		# Muito ferido, manca: só o passo encurta, o serviço rende igual (vida.gd).
+		if m.vital.manco:
+			velocidade *= vila.vida.PASSO_MANCO
 	var correr := velocidade > 3 * Escala.ALDEAO
 	# Em cidade grande, quem está longe da câmera segue a rota ponto a ponto (mais barato e não se vê).
 	var distancia_olho := m.corpo.position.distance_squared_to(vila.camera.position)
@@ -3597,6 +3608,7 @@ func atualizar(dt: float) -> void:
 	vila.oficios.automatico.atualizar(dt)
 	vila.sono.atualizar(dt)
 	vila.desejos.atualizar(dt)
+	vila.vida.atualizar(dt)
 	if relogio >= proxima_rodada:
 		distribuir()
 

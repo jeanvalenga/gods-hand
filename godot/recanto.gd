@@ -340,7 +340,8 @@ func cuidar(dt: float) -> bool:
 				resta = INF if fazendo == DORMIR else t.soneca.dura() if fazendo == COCHILAR else sortear(Brinquedo.ANTES_DE_JOGAR if jeito == "jogar" else Brinquedo.TODOS[Brinquedo.de(fazendo)].dura)
 		"nele":
 			resta -= dt
-			var amanheceu: bool = fazendo == DORMIR and not vila.rotinas.noite
+			# Se recuperando (vida.gd), dorme até a vida encher, de dia também.
+			var amanheceu: bool = fazendo == DORMIR and not vila.rotinas.noite and not vila.vida.recuperando
 			if resta <= 0.0 and jeito == "jogar" and not vila.rotinas.noite:
 				t.brincadeira.jogar(postos[postos.find_custom(func(b): return b.ficha.faz == fazendo)])
 				return true
@@ -354,9 +355,7 @@ func cuidar(dt: float) -> bool:
 					largar()
 					t.terminou(ato)
 					return true
-				t.animacao.posar("")
-				fase = "levantando"
-				resta = LEVANTAR
+				levantar()
 		"levantando":
 			resta -= dt
 			if resta <= 0.0:
@@ -366,6 +365,11 @@ func cuidar(dt: float) -> bool:
 					t.vida.comecar("espreguicar")
 					return true
 	return fazendo != ""
+
+func levantar() -> void:
+	vila.tutu.animacao.posar("")
+	fase = "levantando"
+	resta = LEVANTAR
 
 func comecar(o_que: String) -> bool:
 	var t = vila.tutu

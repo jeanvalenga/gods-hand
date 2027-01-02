@@ -644,7 +644,9 @@ func voar(dt: float) -> void:
 		return
 	var rumo := Vector2(para.x - foi.de.x, para.z - foi.de.z).normalized() * 6.0
 	vila.animo.assustar_do_tutu("cocada", m.corpo)
-	if vila.rotinas.derrubar(m, Vector3(rumo.x, -vila.rotinas.QUEDA_MINIMA, rumo.y)):
+	var tranco := Vector3(rumo.x, -vila.rotinas.QUEDA_MINIMA, rumo.y)
+	if vila.rotinas.derrubar(m, tranco):
+		vila.vida.levar_arremesso(m, tranco, true)
 		melados.append(m)
 
 func respingar(p: Vector3) -> void:

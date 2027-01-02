@@ -196,7 +196,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | ALD-11 | (54) Arremessos forte e fraco, pelo Tutu e com pedra pesada e rápida → cai uma vez (pulinho já deitado), desliza, levanta uma vez | Não conferido | Mudou 22/12 (item 27): pedra leve ou devagar só faz cambalear (ALD-20) |
 | ALD-20 | Pedra pequena jogada devagar num aldeão andando → ele balança um instante parado no lugar e segue andando, sem cair e sem mexer no alinhamento; pedra grande ou rápida (ou soltar uma pedra de uns 4 m em cima da cabeça dele) → cai como antes e o alinhamento cai; a pedra quica pro lado, não fica em cima dele; pedra que pousa a 2 m dele sem encostar → nada | Não conferido | Item 27, 22/12. Auto OK na suíte avora |
 | ALD-12 | (55) Arremessar devagar e forte na grama → cai de frente pro lado do arremesso (cambalhota se forte), levanta e volta à rotina; soltar parado não derruba; salvar com alguém caído volta em pé | OK 21/12 | |
-| ALD-13 | (56) Bola de fogo em aldeão longe da água → zigue-zague com chamas 4–6 s, apaga e volta; perto de poço/lago corre pra água; chuva apaga na hora | OK 21/12 | |
+| ALD-13 | (56) Bola de fogo em aldeão inteiro e longe da água → zigue-zague com chamas 4–6 s, apaga e volta, ferido; perto de poço/lago corre pra água; chuva apaga na hora | OK 21/12 | |
 | ALD-14 | Arremessar um aldeão forte morro acima, contra encosta íngreme, e olhar de lado → no voo não atravessa o morro; deitado, o corpo inclina com a encosta e cabeça, tronco e pés ficam por cima do chão; levanta em pé, em cima da superfície. Repetir com árvore e pedra na mesma encosta → nada entra no chão | Não conferido | P#23 |
 | ALD-21 | Lenhadores passeando longe e o armazém com vaga → vão primeiro nas árvores perto do armazém, não na que está do lado deles; pedra igual | Auto OK 25/12 (armazens_test) | Ver na vila grande |
 | ALD-22 | Vila com mais de 60, trocar o ofício de gente que já trabalhou e afastar a câmera → quem leva carga aparece inteiro, com chapéu, de perto e de longe | Auto OK 28/12 (gestos_test, `chapeu_longe`; imagem na nuvem) | Ver na tela |
@@ -539,6 +539,25 @@ Cada um foi reproduzido antes de corrigir.
 | MIL-05 | (80) Fogo com fé suficiente, de perto → chamas arredondadas, fumaça e rastro; Esc apaga sem gastar fé | OK 21/12 | |
 | MIL-06 | (81) Arremessar a bola → clarão na mão, rastro e fumaça, explosão com clarão maior; no mar também; ver se pesa | OK 21/12 | |
 | MIL-07 | (82) Com 40+ de fé, segurar a bola, Alt+Tab e voltar → fé igual; ao lançar desconta 40 uma vez | OK 21/12 | |
+
+## Vida, dano e cura (2/1)
+
+| ID | Teste | Status | Obs |
+|---|---|---|---|
+| VIT-01 | Bola de fogo em cheio num adulto inteiro → sai correndo em chamas, a barra aparece em cima da cabeça e desce até uns 20%; ele não morre | Auto OK 2/1 (vida_test) | Sentir se machuca na medida |
+| VIT-02 | Outra bola em cheio no mesmo → morre na hora, cai e some; o que levava fica no chão | Auto OK 2/1 (vida_test) | |
+| VIT-03 | Uma bola em cheio em criança e em idoso inteiros → sobra um fiozinho vermelho; a segunda mata | Auto OK 2/1 (vida_test) | Com a vida a 99% a primeira já mata: dúvida com o Jean |
+| VIT-04 | Chuva, poço ou água em quem está em chamas → apaga e a barra para de descer | Auto OK 2/1 (vida_test) | |
+| VIT-05 | Pedrada fraca e forte, e arremessar alguém devagar e com força → quanto mais forte, mais a barra desce; soltar baixinho não machuca | Auto OK 2/1 (vida_test) | Soltar de mais de 1,3 m derruba e tira uns 5 |
+| VIT-06 | Deixar alguém no vermelho → manca, curvado, com a mão na barriga, mais devagar, e segue no mesmo serviço | Auto OK 2/1 (vida_test) e imagem da nuvem | Ver o andar em movimento |
+| VIT-07 | Passar a noite → quem dorme em casa amanhece bem melhor; de dia, trabalhando, ninguém melhora | Auto OK 2/1 (vida_test) | |
+| VIT-08 | Barra: 4 s depois do dano, com a mão em cima e sempre no vermelho; verde, âmbar (abaixo de 70%) e vermelha (abaixo de 40%); aldeão azul, Tutu dourada; no lugar certo de perto e de longe | Auto OK 2/1 (vida_test) e imagem da nuvem | Conferir com a câmera longe e muita gente ferida |
+| VIT-09 | Fogo e pedra no Tutu → a barra dele desce (são uns 10 acertos de fogo em cheio pra zerar), pega fogo e a chuva apaga | Auto OK 2/1 (vida_test) e imagem da nuvem | |
+| VIT-10 | Zerar o Tutu com o Recanto pronto → larga tudo, anda até lá e deita; o cartão diz "Se recuperando"; não vem quando chamam; levanta com a barra cheia, uns 3 min depois | Auto OK 2/1 (vida_test) | Ver a cena |
+| VIT-11 | O mesmo sem Recanto → deita ao pé da Árvore dos Desejos | Auto OK 2/1 (vida_test) | Ver a cena |
+| VIT-12 | Tutu jogando gente e fogo → machuca, ninguém morre | Auto OK 2/1 (vida_test) | |
+| VIT-13 | Salvar com alguém em chamas, alguém mancando e o Tutu se recuperando → abre igual, e cada um continua de onde estava | Auto OK 2/1 (vida_test) | |
+| VIT-14 | Matar lenhador, construtor e carregador no meio do serviço → outro assume; nenhuma pilha, árvore ou obra fica presa | Auto OK 2/1 (vida_test) | |
 
 ## Fé (27/12)
 

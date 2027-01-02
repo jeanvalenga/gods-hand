@@ -27,6 +27,8 @@ var coco: RefCounted
 var fome: RefCounted
 var soneca: RefCounted
 var milagre: RefCounted
+# A vida dele (vida.gd).
+var vital := preload("res://vida.gd").Vital.new()
 # Quanto ele fica à toa entre um ato e outro.
 const ENTRE_ATOS := Vector2(50, 90)
 # Segundos que ainda dá pra ensinar o ato que acabou.
@@ -312,7 +314,7 @@ func clicar(chao: Vector3, objeto: Node3D) -> bool:
 func conferir_modo() -> void:
 	var h = vila.deus.tutu
 	modo.text = tr("TUTU_DEIXAR_LIVRE" if h.ajudando else "TUTU_SO_AJUDAR")
-	modo.disabled = h.emburrado
+	modo.disabled = h.emburrado or vila.vida.recuperando
 	modo.tooltip_text = tr("TUTU_NAO_OBEDECE" if h.emburrado else "TUTU_DICA_LIVRE" if h.ajudando else "TUTU_DICA_AJUDAR")
 
 # Caixa dele no espaço do corpo: em pé, a do modelo; dormindo no recanto, baixa e larga.
@@ -390,7 +392,10 @@ func abrir_janela() -> void:
 	acabou_ha_pouco = JANELA
 
 # Tira ele do que estiver fazendo à toa ou no recanto, e segura a volta pro feno.
-func acordar(segundos: float) -> void:
+# Se recuperando (vida.gd), só obra em cima (`mesmo_ferido`) tira ele da cama.
+func acordar(segundos: float, mesmo_ferido := false) -> void:
+	if vila.vida.recuperando and not mesmo_ferido:
+		return
 	vida.largar()
 	brincadeira.largar()
 	coco.largar()
@@ -398,6 +403,8 @@ func acordar(segundos: float) -> void:
 	vila.recanto.acordar(segundos)
 
 func reagir(carinho: bool) -> void:
+	if vila.vida.recuperando:
+		return
 	# Carinho não acaba com a brincadeira, com o que ele faz com o cocô nem com o milagre.
 	if not (carinho and (vida.brincando() or vila.recanto.brincando() or brincadeira.ativa() or coco.ativo() or milagre.ativo())):
 		acordar(vila.recanto.AFAGO if carinho else vila.recanto.SUSTO)
@@ -412,11 +419,12 @@ func soltar() -> void:
 # Ganhou um galho pra roer.
 func comer() -> void:
 	acordar(vila.recanto.AFAGO)
-	animacao.reagir("comer")
+	if not vila.vida.recuperando:
+		animacao.reagir("comer")
 
 func chamar_tutu() -> void:
-	if vila.deus.tutu.birra:
-		# De birra ele não vem.
+	if vila.deus.tutu.birra or vila.vida.recuperando:
+		# De birra ou se recuperando ele não vem.
 		return
 	acordar(vila.recanto.CHAMADO)
 	ajuda.desistir()
@@ -556,7 +564,7 @@ func desocupar(ja: bool) -> void:
 		fora = praca
 	if not mapa.is_in_boundsv(fora):
 		return
-	acordar(vila.recanto.CHAMADO)
+	acordar(vila.recanto.CHAMADO, true)
 	if not ajuda.levando():
 		ajuda.desistir()
 	parar()
@@ -675,7 +683,7 @@ func comecar_ato(qual: String, alvo: Node3D) -> void:
 
 # Livre pra atender um chamado: nem num ato, nem numa cena, nem dormindo, nem de birra.
 func a_toa() -> bool:
-	if vila.recanto.brincando() or vila.recanto.jeito != "":
+	if vila.vida.recuperando or vila.recanto.brincando() or vila.recanto.jeito != "":
 		return false
 	return carga == null and not vila.deus.tutu.birra and not brincadeira.ativa() and not coco.ativo() and not milagre.ativo() and seguir <= 0.0 and not saindo and not ajuda.ocupado() and not is_instance_valid(arvore) and not is_instance_valid(vitima) \
 		and not vida.em_cena() and not dormindo()
@@ -771,6 +779,8 @@ func atualizar(dt: float, chao: Variant) -> void:
 		vila.recanto.largar()
 	if saindo:
 		velocidade = 4.8
+	elif vila.vida.recuperando:
+		velocidade = vila.vida.cuidar_tutu(dt)
 	elif seguir > 0:
 		velocidade = 7.5
 		seguir = maxf(0, seguir - dt)
@@ -948,7 +958,9 @@ const CARREGANDO := {madeira = "TUTU_LEVANDO", pedra = "TUTU_LEVANDO_PEDRA", tri
 func atualizar_painel() -> void:
 	barra.value = vila.deus.porcento()
 	var acao := ""
-	if seguir > 0:
+	if vila.vida.recuperando:
+		acao = tr("TUTU_RECUPERANDO")
+	elif seguir > 0:
 		acao = tr("TUTU_SEGUINDO") % ceili(seguir)
 	elif ajuda.ceifando():
 		acao = tr("TUTU_COLHENDO")

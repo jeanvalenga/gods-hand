@@ -183,6 +183,7 @@ func formar(a, b) -> void:
 
 # Caiu no mar: quem fica entra em luto e depois pode formar outro par. A gravidez é de quem está grávida.
 func perder(m) -> void:
+	v.vida.esquecer(m)
 	var viuvo = m.par
 	m.par = null
 	if viuvo != null:

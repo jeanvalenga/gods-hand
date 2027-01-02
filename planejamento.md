@@ -255,7 +255,7 @@ Jean decidiu; o GPTÉCO e o Claude propuseram os números. **Provisório** quer 
 | Preços em Essência | **Na casa dos milhares no fim; pequenos por enquanto, só pra teste** | 100 de Essência por ilha no teste, 10.000 no final, com ganho e preço subindo juntos e os valores num lugar só. Madeira e pedra seguem na escala atual |
 | Casa de Ofícios | Construção que assume o painel de ofícios, liberada com Essência Divina. Antes dela, ofício só na mão | Depois da Fase 4, junto da primeira Essência. 40 de 100 no teste, 4.000 no final. Permite transferir profissional quando não há livre. [Regras da primeira versão](#essência-v1-e-casa-de-ofícios-26-dez) |
 | Construção nova | **A que não for básica do começo vai direto pro Livro da Criação**; os custos se regulam com o tempo | |
-| Velhice (4F) | Vida adulta de uns 120 min e velhice de 30; mais devagar, fora do ofício pesado, morre em casa. Só se morre de velhice | **Feito em 24 dez.** Adulta 108 a 132 min, velhice 25 a 35, espalhadas. Ritmo de 75% (com fome e sono, nunca abaixo de 40%). Larga lenhador, construtor e reprodutor com um recado; pode ser agricultor. Casal se desfaz se só um envelhece |
+| Velhice (4F) | Vida adulta de uns 120 min e velhice de 30; mais devagar, fora do ofício pesado, morre em casa. Até 2 jan só se morria de velhice; desde então também de [dano](#vida-mal-e-combate-2-jan) | **Feito em 24 dez.** Adulta 108 a 132 min, velhice 25 a 35, espalhadas. Ritmo de 75% (com fome e sono, nunca abaixo de 40%). Larga lenhador, construtor e reprodutor com um recado; pode ser agricultor. Casal se desfaz se só um envelhece |
 | Refugiados (4F) | Só sem nenhuma chance de crescer por 30 min, 30 min entre grupos, sem recursos e sem casa | **Feito em 24 dez.** Grupo de 4 (2 homens e 2 mulheres jovens), a pé. Na prática só quando sobram idosos, ou adultos de um sexo só e sem comida: nos outros casos a criança secreta resolve antes |
 | NPCs novos (4F, parte 2) | Refazer os modelos: **homem, mulher, criança e velho** | **Feito em 25 dez.** Os quatro juntos, no mesmo esqueleto e com o mesmo traço, em código (`corpos.gd`): criança em menino e menina, velho nos dois sexos. Barriga em três estágios de 2 min, só de perto |
 
@@ -781,6 +781,27 @@ Ao ativar a economia, testar a primeira oficina sem exigir tábuas que só ela p
 - [ ] 8.2 **Densidade.** Casas próximas favorecem o crescimento populacional e reduzem a felicidade. Comparar dois bairros com os mesmos serviços e lotes mais ou menos espaçados. Definir raio e intensidade depois de testar, respeitando comida e vagas.
 - [ ] **8.3 · Cultura.** Definir com o Jean como escolhas recorrentes influenciam os costumes. Comparar duas vilas de mesma população sob decisões diferentes e verificar se a diferença persiste após recarregar.
 - [ ] 8.4 **Proposta · Sociedade e política.** Avaliar revoltas, sabotagem, doenças, exaustão, consumo, longevidade e pressão para manter o medo. No caminho da prosperidade, explorar exigências de lazer e serviços, pressão sobre comida e resistência à guerra. Validar os efeitos com o Jean antes de detalhar tarefas.
+
+## Vida, mal e combate (2 jan)
+
+Regras do Jean.
+
+- **O caminho do mal nunca é matar ou destruir o próprio povo sem motivo.** Cada ato cruel dá um ganho na hora, e o mal é o caminho mais rápido e mais fácil.
+- **Ordem combinada:** vida, cura, Gravidade, invasores de barco (avistados aos 50 moradores, atacam aos 70), quartel com espada e escudo, raio. **A mão nunca pega inimigo.**
+- **Vida (feita em 2 jan, falta o Jean jogar):** criança 60, idoso 80, adulto 100, Tutu 800; crescer ou envelhecer mantém a porcentagem.
+
+| Dano | Quanto |
+|---|---|
+| Bola de fogo | 60 no centro, caindo até 15 a 3 m |
+| Em chamas | 5 por segundo, por no máximo 4 s; fogo novo renova, não soma |
+| Pedrada | fraca 12; forte, até 30 pela força |
+| Arremesso | 5 a 40 pelo impacto, só quando derruba |
+
+- Uma bola de fogo, com a queimadura dela, nunca mata quem estava com a vida cheia: sobram pelo menos 10. O que vem do Tutu machuca e nunca mata. Comer gente continua igual.
+- Zerou, o aldeão morre na hora, sem caído esperando socorro e sem ressurreição. Abaixo de 40%, manca e anda a 75%, mas continua trabalhando.
+- **Cura, por segundo, da vida máxima:** trabalhando, andando ou lutando nada; à toa 0,10%; dormindo na praça 0,25%; em casa 0,50%. Começa 10 s depois do último dano. Chuva não cura.
+- **Tutu** nunca morre: zerado, larga tudo, vai pro Recanto (sem ele, pra Árvore dos Desejos), cura 0,50% por segundo e só volta a agir com 100%.
+- Alinhamento e medo seguem como estavam.
 
 ## Fase 9 — Conquista, guerras e ilhas
 

@@ -59,6 +59,9 @@ static func capturar(v) -> Dictionary:
 		cidade.ajuda_tutu = ajuda
 	cidade.coco_tutu = t.coco.dados()
 	cidade.soneca_tutu = t.soneca.dados()
+	var saude_do_tutu: Dictionary = v.vida.dados_de(t)
+	if not saude_do_tutu.is_empty():
+		cidade.saude_tutu = saude_do_tutu
 	cidade.tutu_primeira_em = t.fome.primeira_em
 	if t.fome.cheio > 0.0:
 		cidade.tutu_cheio = t.fome.cheio
@@ -174,6 +177,10 @@ static func capturar(v) -> Dictionary:
 		cidade.pessoas.back().merge(v.familias.dados_de(m))
 		# 4F: em que idade envelhece e morre, e se já é idoso.
 		cidade.pessoas.back().merge(v.velhice.dados_de(m))
+		# Só de quem está ferido ou pegando fogo (vida.gd).
+		var saude: Dictionary = v.vida.dados_de(m)
+		if not saude.is_empty():
+			cidade.pessoas.back().saude = saude
 		# 4E: há quanto está acordado e, dormindo, até onde esta cama descansa.
 		cidade.pessoas.back().sono = v.sono.dados_de(m)
 		if m.campo_preferido:
@@ -340,6 +347,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		v.caixas.erase(antigo.corpo)
 		antigo.corpo.queue_free()
 	r.moradores.clear()
+	v.vida.feridos.clear()
 	for i in cidade.pessoas.size():
 		var p = cidade.pessoas[i]
 		var entrada = v.construcao.ponto_de_uso(casas[p.casa], "entrada") if p.casa >= 0 and p.casa < casas.size() else null
@@ -399,6 +407,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 			v.creches.restaurar(m, v.construcao.historico[p.creche.obra].modelo, p.creche)
 		m.descontou = p.get("descontou", false)
 		v.sono.restaurar(m, p.sono)
+		v.vida.restaurar(m, p.get("saude", {}))
 	v.familias.carregar(cidade.familias, cidade.pessoas)
 	# R17: o caminho da porta é refeito a partir das casas e das ruas do save.
 	v.construcao.atualizar_caminhos()
@@ -471,6 +480,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 	t.espera = d.tutu[3]
 	v.fixos[v.indice_tutu] = Rect2(r.plano(t.corpo.position),Vector2.ZERO).grow(t.RAIO)
 	v.recanto.restaurar(d.get("recanto", {}))
+	v.vida.restaurar(t, cidade.get("saude_tutu", {}))
 	v.realocar_fontes()
 	for n in r.reservas:
 		if n in esperas:
@@ -662,6 +672,8 @@ static func ler(caminho: String) -> Dictionary:
 			return {}
 		if c.has("soneca_tutu") and not load("res://tutu_soneca.gd").valido(c.soneca_tutu):
 			return {}
+		if c.has("saude_tutu") and not load("res://vida.gd").valido(c.saude_tutu, true):
+			return {}
 		if c.has("tutu_primeira_em") and not load("res://tutu_fome.gd").hora_valida(c.tutu_primeira_em):
 			return {}
 		if c.has("tutu_cheio") and not load("res://tutu_fome.gd").valido(c.tutu_cheio):
@@ -692,6 +704,8 @@ static func ler(caminho: String) -> Dictionary:
 			if not (pessoa.idade is float and is_finite(pessoa.idade) and pessoa.idade >= 0.0):
 				return {}
 			if not load("res://velhice.gd").valido(pessoa.vida):
+				return {}
+			if pessoa.has("saude") and not load("res://vida.gd").valido(pessoa.saude):
 				return {}
 			if not load("res://sono.gd").valido(pessoa.sono):
 				return {}

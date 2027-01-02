@@ -267,8 +267,11 @@ func explodir(p: Vector3, do_tutu := false) -> void:
 	if not do_tutu:
 		vila.deus.agir("fogo")
 		vila.animo.assustar("fogo", p)
-		if centro.distance_to(r.plano(vila.tutu.corpo.position)) < 9:
+		var do_gato: float = centro.distance_to(r.plano(vila.tutu.corpo.position))
+		if do_gato < 9:
 			vila.tutu.reagir(false)
+		if do_gato < vila.vida.RAIO_DO_FOGO:
+			vila.vida.levar_fogo(vila.tutu, do_gato)
 	r.assustar(centro, do_tutu)
 	for n: Node3D in r.reservas.keys():
 		if n == vila.tutu.carga or n == vila.segurado or n in vila.voos or n in incendios or n.scene_file_path.ends_with("/pedra.glb"):
@@ -297,22 +300,23 @@ func incendiar(n: Node3D, tempo: float) -> void:
 
 # Chamas e fumaça pequenas no corpo do aldeão. O suporte desfaz a escala do modelo e aplica a da
 # escala B: chamas e altura (0,9 m antes, no meio do corpo) encolhem junto com o aldeão.
-func chamas_de_pessoa(corpo: Node3D) -> Node3D:
+func chamas_de_pessoa(corpo: Node3D, tamanho := 1.0, raio := 0.25) -> Node3D:
+	var escala := Escala.ALDEAO * tamanho
 	var suporte := Node3D.new()
-	suporte.scale = Vector3.ONE * Escala.ALDEAO / corpo.scale.x
-	suporte.position = Vector3.UP * 0.9 * Escala.ALDEAO / corpo.scale.x
+	suporte.scale = Vector3.ONE * escala / corpo.scale.x
+	suporte.position = Vector3.UP * 0.9 * escala / corpo.scale.x
 	# As partículas ficam no mundo (deixam rastro quando ele corre), então a escala do suporte não muda o
 	# tamanho delas: chama, fumaça e velocidade de subida encolhem aqui.
-	var fogo := efeitos.particulas("ff6718", 0.25, 2.5 * Escala.ALDEAO)
+	var fogo := efeitos.particulas("ff6718", raio, 2.5 * escala)
 	fogo.amount = 16
 	fogo.lifetime = 0.45
-	(fogo.mesh as QuadMesh).size = Vector2(0.54,0.89) * Escala.ALDEAO
+	(fogo.mesh as QuadMesh).size = Vector2(0.54,0.89) * escala
 	suporte.add_child(fogo)
-	var fumaca := efeitos.particulas("6f6a66", 0.2, 1.6 * Escala.ALDEAO)
+	var fumaca := efeitos.particulas("6f6a66", 0.2, 1.6 * escala)
 	fumaca.amount = 8
 	fumaca.lifetime = 1.1
 	fumaca.position = Vector3.UP * 0.5
-	(fumaca.mesh as QuadMesh).size = Vector2(0.66,0.66) * Escala.ALDEAO
+	(fumaca.mesh as QuadMesh).size = Vector2(0.66,0.66) * escala
 	suporte.add_child(fumaca)
 	corpo.add_child(suporte)
 	return suporte
@@ -370,6 +374,8 @@ func atualizar(dt: float) -> void:
 			if m.estado == "em_chamas" and vila.rotinas.plano(m.corpo.position).distance_to(vila.rotinas.plano(r.centro)) < 10:
 				vila.rotinas.apagar_fogo(m)
 				ajudou = true
+		if vila.vida.em_chamas(vila.tutu) and vila.rotinas.plano(vila.tutu.corpo.position).distance_to(vila.rotinas.plano(r.centro)) < 10:
+			vila.vida.apagar(vila.tutu)
 		# 4B.1: só a chuva que ajudou de verdade (trigo ou fogo) pesa no alinhamento, uma vez por milagre.
 		if ajudou and not r.util:
 			r.util = true
