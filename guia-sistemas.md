@@ -612,7 +612,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Milagre da Cura e custo por milagre
 
-- **Fé de cada milagre:** `milagres.CUSTO[nome]` (Chuva e Fogo 40, Cura 60, Gravidade 100), que também dá a ordem dos botões. Milagre novo: uma linha ali e outra em `AVISOS`, com os dois textos em `textos.csv`, e o lançamento em `milagres.mouse`, que cobra por `gastar(nome)`. Se cai onde o jogador clica, o raio da roda vai em `NO_CHAO`; o ponto já chega preso na área da cidade por `alcance.prender`.
+- **Fé de cada milagre:** `milagres.CUSTO[nome]` (Chuva e Fogo 40, Cura 60, Gravidade 100), que também dá a ordem dos botões. Milagre novo: uma linha ali e outra em `AVISOS`, com os dois textos em `textos.csv`, o ícone em `ICONES` (SVG branco de 28 px em `ui/`, lido por `Cura.arte`), e o lançamento em `milagres.mouse`, que cobra por `gastar(nome)`. Se cai onde o jogador clica, o raio da roda vai em `NO_CHAO`; o ponto já chega preso na área da cidade por `alcance.prender`.
 - **A névoa** é de `godot/cura.gd` (`v.milagres.cura`): `abrir(centro)`, 8 m, 10 s, 5% da vida máxima por segundo por `vida.curar`, desde o começo e na área toda. Percorre `vida.feridos`, nunca a vila. Em cada pessoa vale só a névoa mais antiga que a cobre, então duas não somam.
 - **Quem cura:** `vida.aliado(quem)`. Inimigo, quando existir, ganha o tipo `inimigo` em `vida.tipo` e fica de fora sozinho (`vida.INIMIGOS`).
 - **Alinhamento:** ato `cura` em `deus.ATOS`, igual ao da chuva e com contador próprio na trava; uma vez por névoa, só se a vida de alguém subiu. O Tutu não aprende: `Cura` não tem par em `essencia.CONHECIMENTOS`.
@@ -630,7 +630,11 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 - **Arrancar:** tronco a até 1,2 m do centro por 3 s (`mirar_tronco`), ato `arrancar` em `deus.ATOS`. Com o tronco no centro, o resto em volta espera. `mata.vedar(q)` marca o lugar, e `mata.lugar` e `replantar` respeitam por um dia (`vedado`).
 - O tempo é o de verdade (`dt / Engine.time_scale`), porque o gesto é da mão: a 3x não encurta, em pausa para.
 - **Save:** a esfera não é salva. `gravidade.no_chao(n)` dá ao `arquivo.corpo` a pose de onde cada um saiu ou vai pousar. `vedados` (`p`, `falta`) é opcional, na mesma versão.
-- Visual provisório em `gravidade.gdshader`: `cheio` fecha o anel, `firme` desfaz. Na mão ela usa a pose da bola de fogo, mais alta (`ERGUE`). Suíte `gravidade_test` (aceita nomes de casos); MIL-18 a MIL-29 na [bateria](testes/bateria-jogando.md).
+- **Desenho** em `godot/gravidade_visual.gd` (`gravidade.visual`), que só lê a regra e nunca a muda. Seis peças que nascem uma vez com a vila: a esfera (`gravidade.gdshader`, um quadro de frente pra câmera com núcleo, ramo, halo, fendas e lascas), a roda de 9 m (`gravidade_roda.gdshader`), dois fios (`gravidade_fio.gdshader`) e uma malha só pra luz do pé, de noite. Por quadro só mudam uniforms; nada pode ser criado ali.
+- O ramo é `carga() / CABEM` do aro: 18° por unidade, 90° por pessoa. Casca por `resta` (abre nos últimos `SOME`, luz e roda se apagam em `APAGA`). O relógio é `visual.passo`, que em pausa não anda: **não usar `v.tempo` nele**. `fechar` e `milagres.cancelar` chamam `visual.limpar()`.
+- **A roda acompanha o chão** por 240 alturas (`assentar`), medidas de novo só quando ela sai do lugar. A altura vem de `relevo.com_a_terra`, a mesma conta de `pisar_em` sem o raio de física.
+- **Cor pintada = cor na tela:** os três shaders passam por `tinta_exata.gdshaderinc`, que desfaz a curva de filme do ambiente. Mudou a exposição em `avora.gd`, mudar lá (a suíte confere). Serve pra qualquer shader `unshaded` com cor de prancha.
+- Na mão ela usa a pose da bola de fogo, mais alta (`ERGUE`) e com os dedos em concha (`mao.CONCHA`). Suíte `gravidade_test` (aceita nomes de casos); MIL-18 a MIL-33 na [bateria](testes/bateria-jogando.md).
 
 ### Alinhamento
 

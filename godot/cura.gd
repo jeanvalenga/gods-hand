@@ -106,7 +106,7 @@ func cores() -> Array:
 static func material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://cura.gdshader")
-	m.set_shader_parameter("nevoa", arte("Nevoa.png"))
+	m.set_shader_parameter("nevoa", arte("cura/Nevoa.png"))
 	return m
 
 func pintar(n: Dictionary) -> void:
@@ -157,7 +157,7 @@ func malha(centro: Vector3) -> ArrayMesh:
 # A estrela entre as duas folhas, com um clarão suave atrás: na mão e no centro da névoa.
 func broto() -> Node3D:
 	var n := Node3D.new()
-	for caso in [[v.milagres.efeitos.textura_suave(false), 2.0], [arte("Sinal.svg"), 0.75]]:
+	for caso in [[v.milagres.efeitos.textura_suave(false), 2.0], [arte("cura/Sinal.svg"), 0.75]]:
 		var quadro := QuadMesh.new()
 		quadro.size = Vector2.ONE * caso[1]
 		var tinta: StandardMaterial3D = v.milagres.efeitos.tinta_efeito("ffffff")
@@ -189,9 +189,10 @@ func seguir_mao(mostrar: bool) -> void:
 
 static var artes := {}
 # No projeto, direto do arquivo: o jogo abre logo depois do pull, sem importar. No executável, da importação.
+# `nome` vem com a pasta de ui/.
 static func arte(nome: String) -> Texture2D:
 	if not artes.has(nome):
-		var caminho := "res://ui/cura/" + nome
+		var caminho := "res://ui/" + nome
 		var dados := FileAccess.get_file_as_bytes(caminho) if FileAccess.file_exists(caminho) else PackedByteArray()
 		if dados.is_empty():
 			artes[nome] = load(caminho)

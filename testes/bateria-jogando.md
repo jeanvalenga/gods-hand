@@ -570,10 +570,10 @@ Cada um foi reproduzido antes de corrigir.
 | MIL-16 | Curar alguém ferido → a barra anda pro bem como na chuva que ajuda; com todo mundo inteiro, não anda | Auto OK 2/1 (cura_test) | |
 | MIL-17 | Salvar com a névoa no meio e abrir → continua no lugar, na mesma fase e só pelo tempo que faltava | Auto OK 2/1 (cura_test) | |
 | MIL-18 | Com 100 de fé, escolher Gravidade e segurar o botão perto de pilhas → elas sobem e giram em volta da esfera na mão; os 100 saem quando a primeira sobe. Sem nada em volta, não custa e ela continua escolhida | Auto OK 2/1 (gravidade_test) e imagem da nuvem | Sentir se 9 m, 8 s e 20 de material estão na medida |
-| MIL-19 | Muita coisa em volta → param em 20 de material, o anel fecha e a última pilha divide; pedra solta só sobe se couber inteira | Auto OK 2/1 (gravidade_test) |  |
+| MIL-19 | Muita coisa em volta → param em 20 de material, o ramo de luz fecha no alto e a última pilha divide; pedra solta só sobe se couber inteira | Auto OK 2/1 (gravidade_test) |  |
 | MIL-20 | Segurar em cima de gente → no máximo 4, nunca criança, grávida nem Tutu; soltas paradas, descem de pé e sem se machucar | Auto OK 2/1 (gravidade_test) e imagem da nuvem |  |
 | MIL-21 | Gente e pilha juntas → só sobe o tipo que estava mais perto do centro, e passar por cima do outro não mistura | Auto OK 2/1 (gravidade_test) |  |
-| MIL-22 | Segurar até o fim → nos últimos 2 s a esfera se desfaz, e tudo desce devagar embaixo dela | Auto OK 2/1 (gravidade_test) |  |
+| MIL-22 | Segurar até o fim → nos últimos 2 s a casca se abre em folhas e some, sem o ramo encolher, e tudo desce devagar embaixo dela | Auto OK 2/1 (gravidade_test) |  |
 | MIL-23 | Soltar com a mão rápida → voa até uns 28 m; gente cai, se machuca e pesa pro mal como no arremesso de sempre | Auto OK 2/1 (gravidade_test) | Sentir a força do gesto |
 | MIL-24 | Mão parada 3 s em cima de um tronco → a árvore acende, solta poeira e vira madeira na esfera; a barra anda 5 centésimos pro mal e ali não nasce muda por 1 dia | Auto OK 2/1 (gravidade_test) | Ver se dá pra mirar o tronco sem sofrer |
 | MIL-25 | Soltar parado em cima do armazém, do celeiro e de uma obra → entra no estoque ou na obra, e a sobra fica do lado. Gente em cima de uma árvore, campo ou obra → ganha o ofício | Auto OK 2/1 (gravidade_test) |  |
@@ -581,6 +581,10 @@ Cada um foi reproduzido antes de corrigir.
 | MIL-27 | Salvar com a esfera cheia e com as coisas descendo, e abrir → tudo no chão, nem a mais nem a menos | Auto OK 2/1 (gravidade_test) |  |
 | MIL-28 | Longe da cidade → a esfera para no fim da folga e só puxa o que a mão alcança | Auto OK 2/1 (gravidade_test) |  |
 | MIL-29 | Gravidade em cima do pátio da Pedreira e da creche → sobem só os adultos; soltos parados, voltam ao serviço. Quem cuidava larga o posto | Auto OK 2/1 (vida_no_patio_test) | |
+| MIL-30 | Escolher Gravidade e passar o mouse em grama, ladeira e praça → a roda de 9 m, quatro arcos com folha, fica deitada no chão sem sumir nem flutuar; some fora da ilha | Auto OK 2/1 (gravidade_test) e imagem da nuvem | Conferir mexendo o mouse depressa |
+| MIL-31 | Erguer coisas uma a uma → o ramo cresce embaixo pelos dois lados, um fio fino liga o chão a quem sobe (no máximo dois) e some quando entra em órbita; em cima de um tronco, dois fios abraçam a base | Auto OK 2/1 (gravidade_test) e imagem da nuvem | Ver em movimento se o fio aparece o bastante |
+| MIL-32 | Gravidade com a barra no meio, no bem e no mal, de dia e de noite → lilás, azul e roxo; de noite uma luz curta atrás do pé do que gira | Auto OK 2/1 (gravidade_test) e imagem da nuvem | Medir o FPS |
+| MIL-33 | Chuva, Fogo, Cura e Gravidade → cada botão com o seu ícone, nome e custo legíveis em 1280x720 | Auto OK 2/1 (gravidade_test) e imagem da nuvem |  |
 
 ## Vida, dano e cura (2/1)
 

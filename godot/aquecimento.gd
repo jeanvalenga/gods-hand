@@ -28,8 +28,9 @@ func montar(vila: Node3D) -> void:
 	var guia: StandardMaterial3D = Particulas.tinta_efeito("ffffff")
 	guia.no_depth_test = true
 	var materiais := [c.tinta, c.cauda.material_override, guia, clarao, c.ladrilho_da_praca(), c.pedras_da_beira(), c.terra_batida(), c.terra_da_beira(), c.luz_da_terra(), vila.milagres.plasma,
-		vila.milagres.mira.material_override, vila.milagres.cura.material(), vila.milagres.gravidade.miolo, preload("res://canteiro.gd").material_de_corte(guia),
+		vila.milagres.mira.material_override, vila.milagres.cura.material(), preload("res://canteiro.gd").material_de_corte(guia),
 		ceu.brilho_templo, ceu.material_mancha, ceu.material_lua, vila.recanto.material_luz]
+	materiais.append_array(vila.milagres.gravidade.visual.materiais())
 	# Os modelos das melhorias já ficam prontos aqui: montar a malha na primeira reforma daria um tranco.
 	var construcoes := preload("res://construcoes_modelo.gd")
 	for nome in construcoes.MELHORADOS:

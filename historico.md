@@ -2,6 +2,17 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Visual da Gravidade e ícones dos milagres (2 jan)
+
+Arte aprovada do GPTÉCO (ramo `arte/milagre-gravidade`, 39e682c) no lugar do provisório. Nenhuma regra nem número do milagre mudou. Como usar em [guia](guia-sistemas.md#gravidade).
+
+- **Esfera:** núcleo escuro com a beira clara, ramo que cresce por baixo pelos dois lados, casca que se abre em folhas de 6 a 8 s e luz que se apaga no último 0,3 s. Um quadro só, de frente pra câmera: o aro tem a mesma abertura com a câmera alta ou baixa.
+- **Chão:** roda de quatro arcos, com uma folha em cada, que segue ladeira, praça e a terra dos lotes. Trocou a roda comum só neste milagre.
+- **Fios:** no máximo dois, no que entrou por último; no tronco, dois na base, na frente dos galhos baixos.
+- **Cores** de equilíbrio, Aurora e Eclipse, na mesma passagem da Cura. A curva de filme do jogo lavava o lilás: `tinta_exata.gdshaderinc` desfaz isso só nestes três shaders.
+- **Mão:** palma pra cima, como estava, com os dedos mais em concha. Palma pra baixo, como na arte, tapa a esfera na câmera do jogo; fica pra fase da mão de madeira.
+- **Escolhas:** com o aro cheio as folhas se tocam no alto, como manda o texto da arte (na prancha elas ficam dos lados). Escolhida e ainda fechada, a esfera é menor (60%) e a roda já aparece, como na Chuva.
+
 ## Vida, Cura, Gravidade e bugs juntos na main (2 jan)
 
 - Juntados `claude2/gravidade` (já com vida e cura), `claude2/bugs` e `claude2/simulacao` em cima da b139f49. Só este arquivo deu conflito; nenhum código precisou de conserto.

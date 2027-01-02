@@ -7,7 +7,8 @@ const Gravidade = preload("res://gravidade.gd")
 const Mata = preload("res://mata.gd")
 const DA_GRAVIDADE := ["erguer_custo", "erguer_limite", "erguer_quem", "erguer_sem_misturar", "erguer_tempo", "erguer_deposito", "erguer_reservas",
 	"erguer_arremesso", "erguer_gente_arremessada", "erguer_arrancar", "erguer_arrancar_cheia", "erguer_veda", "erguer_armazem", "erguer_obra", "erguer_oficio",
-	"erguer_largar", "erguer_mao_e_fome", "erguer_alcance", "erguer_save", "erguer_save_estragado", "erguer_jogando", "erguer_trezentos"]
+	"erguer_largar", "erguer_mao_e_fome", "erguer_alcance", "erguer_save", "erguer_save_estragado", "erguer_jogando", "erguer_trezentos",
+	"erguer_ramo", "erguer_casca", "erguer_roda", "erguer_fios", "erguer_some", "erguer_cores", "erguer_pausa", "erguer_botoes"]
 const AQUI := Vector2(54, 75)
 
 # Só o chão em volta do ponto, com a vila parada.
@@ -55,6 +56,9 @@ func segurar(v, segundos: float, onde = null) -> void:
 		v.mao.atualizar(v, v.alcance.da_mao(v.chao_do_quadro), PASSO)
 		v.milagres.seguir_mao()
 
+func da_esfera(v, nome: String) -> Variant:
+	return g(v).visual.tinta.get_shader_parameter(nome)
+
 # Mão rápida: `velocidade` em m/s no chão.
 func arremessar(v, onde: Vector3, velocidade: float) -> void:
 	v.historico.clear()
@@ -98,7 +102,8 @@ func erguer_custo() -> void:
 	v.rotinas.fe = 120.0
 	abrir(v, em(v))
 	m.mirar(em(v))
-	conferir(g(v).aberta and m.mira.visible and perto(m.mira.scale.x * m.RODA, 9.0), "Com 100 abre, e a roda mostra os 9 m")
+	m.seguir_mao()
+	conferir(g(v).aberta and g(v).visual.roda.visible and not m.mira.visible, "Com 100 abre, e a roda dela aparece")
 	segurar(v, 12.0)
 	conferir(g(v).aberta and v.rotinas.fe == 120.0, "Sem nada em volta, o tempo não corre e a fé não sai")
 	largar(v, em(v))
@@ -127,7 +132,7 @@ func erguer_limite() -> void:
 	conferir(v.celeiros.do_kit(g(v).itens[2].no), "O pedaço continua sendo comida do começo")
 	conferir(not g(v).tem(fora), "A 9,3 m, nada")
 	conferir(tudo(v) == antes, "Nada se perde na conta %s" % [tudo(v)])
-	conferir(perto(g(v).anel.get_shader_parameter("cheio"), 1.0), "O anel fecha")
+	conferir(perto(da_esfera(v, "cheio"), 1.0), "O ramo fecha")
 	var c: Vector3 = g(v).centro
 	conferir(g(v).itens.all(func(i): return i.no.position.y > em(v).y + 1.0 and i.no.position.distance_to(c) < 3.5), "Sobem e ficam em volta da esfera")
 	var onde: Vector3 = g(v).itens[0].no.position
@@ -262,9 +267,9 @@ func erguer_tempo() -> void:
 	segurar(v, 0.2)
 	conferir(g(v).tem(pilha) and g(v).resta > 7.8, "Os 8 s contam do primeiro que entra")
 	segurar(v, 5.5)
-	conferir(perto(g(v).esfera.get_child(0).material_override.get_shader_parameter("firme"), 1.0), "Inteira até faltar 2 s")
+	conferir(da_esfera(v, "abre") == 0.0, "Inteira até faltar 2 s")
 	segurar(v, 1.5)
-	conferir(g(v).aberta and g(v).miolo.get_shader_parameter("firme") < 0.6, "Nos últimos 2 s se desfaz")
+	conferir(g(v).aberta and da_esfera(v, "abre") > 0.4, "Nos últimos 2 s se desfaz")
 	segurar(v, 1.1)
 	conferir(not g(v).aberta and v.milagres.escolha == "" and not g(v).esfera.visible, "Acabou com o botão apertado")
 	var alto: float = pilha.position.y - em(v).y
@@ -786,11 +791,218 @@ func erguer_trezentos() -> void:
 	var antes := Time.get_ticks_usec()
 	for i in 100:
 		g(v).atualizar(PASSO * 0.1)
-		g(v).seguir_mao(true)
+		g(v).seguir_mao(true, em(v, i * 0.02))
 	var passo := (Time.get_ticks_usec() - antes) / 100000.0
 	print("Esfera com vaga entre 300 pessoas: %.3f ms por passo" % passo)
 	conferir(passo < 1.5, "Não pesa")
+	antes = Time.get_ticks_usec()
+	for i in 100:
+		g(v).visual.assentar(em(v, i * 0.05))
+	passo = (Time.get_ticks_usec() - antes) / 100000.0
+	print("Roda seguindo o chão com a mão andando: %.3f ms por quadro" % passo)
+	conferir(passo < 1.5, "Nem a roda andando")
 	largar(v, em(v))
+	await fim(v)
+
+# --- O desenho (gravidade_visual.gd) ------------------------------------------------------------------
+
+# 18° por unidade e 90° por pessoa, do total de 360°.
+func erguer_ramo() -> void:
+	var v = await limpo()
+	abrir(v, em(v))
+	segurar(v, 1.0)
+	conferir(da_esfera(v, "cheio") == 0.0 and g(v).esfera.visible, "Vazia: nada do ramo")
+	v.lenha.criar(em(v, 1), 10)
+	segurar(v, 1.5)
+	conferir(perto(da_esfera(v, "cheio") * 360.0, 180.0, 0.1), "10 de material: meio aro")
+	v.lenha.criar(em(v, 2), 10)
+	segurar(v, 1.5)
+	conferir(perto(da_esfera(v, "cheio") * 360.0, 360.0, 0.1), "20: fecha no alto")
+	largar(v, em(v))
+	for quantas in [1, 4]:
+		v = await troca(v)
+		pessoas(v, quantas, AQUI)
+		abrir(v, em(v))
+		segurar(v, 2.0)
+		conferir(g(v).carga() == 5 * quantas and perto(da_esfera(v, "cheio") * 360.0, 90.0 * quantas, 0.1), "%d pessoa(s): %d°" % [quantas, 90 * quantas])
+		largar(v, em(v))
+	# A árvore só pesa no aro quando entra na carga.
+	v = await troca(v)
+	v.mata.criar("pinheiro", em(v), Mata.CRESCER)
+	abrir(v, em(v))
+	segurar(v, 2.8)
+	conferir(da_esfera(v, "cheio") == 0.0 and g(v).tronco != null, "Puxando o tronco, o aro segue vazio")
+	segurar(v, 1.2)
+	conferir(perto(da_esfera(v, "cheio"), g(v).carga() / 20.0) and g(v).carga() > 0, "Arrancou: pesa")
+	await fim(v)
+
+func erguer_casca() -> void:
+	var v = await limpo()
+	v.lenha.criar(em(v, 1), 10)
+	abrir(v, em(v))
+	segurar(v, 5.9)
+	conferir(da_esfera(v, "abre") == 0.0 and da_esfera(v, "luz") == 1.0, "Até 6 s a casca está inteira")
+	var antes := 0.0
+	var sobe := true
+	for i in 32:
+		segurar(v, PASSO)
+		sobe = sobe and da_esfera(v, "abre") >= antes and perto(da_esfera(v, "cheio"), 0.5)
+		antes = da_esfera(v, "abre")
+	conferir(sobe and antes > 0.7 and antes < 0.9 and da_esfera(v, "luz") == 1.0, "Abre sem voltar, e o ramo fica do mesmo tamanho (%.2f)" % antes)
+	while g(v).resta > 0.16:
+		segurar(v, PASSO)
+	conferir(da_esfera(v, "luz") < 0.6 and da_esfera(v, "luz") == g(v).visual.tinta_da_roda.get_shader_parameter("luz"), "Nos últimos 0,3 s a luz dele e a roda se apagam juntas")
+	await fim(v)
+
+func erguer_roda() -> void:
+	var v = await limpo()
+	var r: MeshInstance3D = g(v).visual.roda
+	escolher(v, "Gravidade")
+	# O ponto mais inclinado por perto, a praça e o terreiro de sempre.
+	var ladeira := em(v)
+	for x in range(-60, 61, 4):
+		for z in range(-60, 61, 4):
+			if v.relevo.altura_em(x, z) > 2.0 and v.relevo.rampa_em(x, z) < 0.6 and v.relevo.rampa_em(x, z) > v.relevo.rampa_em(ladeira.x, ladeira.z):
+				ladeira = Vector3(x, v.relevo.altura_em(x, z), z)
+	conferir(v.relevo.rampa_em(ladeira.x, ladeira.z) > 0.3, "Há uma ladeira (%.2f)" % v.relevo.rampa_em(ladeira.x, ladeira.z))
+	var meio: Vector2 = v.construcao.praca.centro
+	for onde: Vector3 in [em(v), ladeira, v.solo_em(Vector3(meio.x - 4, 0, meio.y))]:
+		v.mao.atualizar(v, onde, PASSO)
+		v.milagres.mirar(onde)
+		v.milagres.seguir_mao()
+		var pontos: PackedVector3Array = r.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var uv2: PackedVector2Array = r.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+		var alturas: PackedVector4Array = g(v).visual.tinta_da_roda.get_shader_parameter("alturas")
+		var pior := 0.0
+		for k in pontos.size():
+			var p := onde + pontos[k]
+			pior = maxf(pior, absf(onde.y + alturas[int(uv2[k].x)][int(uv2[k].y)] - maxf(0.0, v.relevo.com_a_terra(Vector2(p.x, p.z), v.relevo.altura_em(p.x, p.z)))))
+		conferir(r.visible and r.position.is_equal_approx(onde) and pior < 0.01, "Acompanha o chão em %s (%.3f)" % [onde.round(), pior])
+	conferir(g(v).ALCANCE == 9.0 and perto(g(v).visual.LINHAS[3] * 9.0, 9.27), "Traço a 9 m")
+	v.milagres.mirar(null)
+	v.milagres.seguir_mao()
+	conferir(not r.visible, "Fora da ilha não aparece")
+	await fim(v)
+
+func fios_de(v) -> Array:
+	return g(v).visual.fios.filter(func(f): return f.visible)
+
+func erguer_fios() -> void:
+	var v = await limpo()
+	abrir(v, em(v))
+	segurar(v, 0.5)
+	conferir(fios_de(v).is_empty(), "Vazia, sem fio")
+	for k in 5:
+		v.lenha.criar(em(v, 1 + k), 2)
+	var mais := 0
+	var certo := true
+	for i in 12:
+		segurar(v, PASSO)
+		mais = maxi(mais, fios_de(v).size())
+		if not fios_de(v).is_empty():
+			var ultimo: Dictionary = g(v).itens.back()
+			certo = certo and fios_de(v)[0].material_override.get_shader_parameter("de").is_equal_approx(ultimo.de)
+	conferir(g(v).itens.size() == 5 and mais == 2 and certo, "No máximo dois, e o primeiro é do que entrou por último")
+	segurar(v, 1.0)
+	conferir(fios_de(v).is_empty(), "Em órbita, o fio já sumiu")
+	largar(v, em(v))
+	v = await troca(v)
+	var a: Node3D = v.mata.criar("pinheiro", em(v), Mata.CRESCER)
+	abrir(v, em(v))
+	segurar(v, 1.5)
+	var dois := fios_de(v)
+	conferir(dois.size() == 2 and dois.all(func(f): return f.material_override.get_shader_parameter("abraca") == 1.0 and f.material_override.get_shader_parameter("de").distance_to(a.position) < 1.5), "Sobre o tronco, dois abraçam a base")
+	segurar(v, 0.3, em(v, 5))
+	conferir(fios_de(v).is_empty(), "Saiu do tronco: somem")
+	await fim(v)
+
+func nada_a_vista(v) -> bool:
+	var d = g(v).visual
+	return not d.esfera.visible and not d.roda.visible and fios_de(v).is_empty() and d.pes.multimesh.visible_instance_count == 0 and d.cheio == 0.0
+
+func erguer_some() -> void:
+	var v = await limpo()
+	v.ceu.escuro = 1.0
+	var jeitos := {
+		"soltar": func(): largar(v, em(v)),
+		"Esc": func(): v.milagres.cancelar(),
+		"o fim do tempo": func(): segurar(v, 8.0),
+	}
+	var nos: int = v.get_child_count()
+	for jeito in jeitos:
+		esvaziar(v)
+		v.rotinas.fe = 200.0
+		v.lenha.criar(em(v, 1), 4)
+		nos = v.get_child_count()
+		v.milagres.mirar(em(v))
+		abrir(v, em(v))
+		segurar(v, 0.4)
+		v.milagres.mirar(em(v))
+		v.milagres.seguir_mao()
+		var d = g(v).visual
+		conferir(d.esfera.visible and d.roda.visible and fios_de(v).size() == 1 and d.pes.multimesh.visible_instance_count == 1, "Aberta: esfera, roda, fio e a luz do pé")
+		jeitos[jeito].call()
+		conferir(nada_a_vista(v), "Com %s, tudo some na hora" % jeito)
+		v.milagres.mirar(em(v))
+		v.milagres.seguir_mao()
+		conferir(nada_a_vista(v) and v.get_child_count() <= nos, "E não volta, nem sobra peça")
+		segurar(v, 5.0)
+	await fim(v)
+
+func erguer_cores() -> void:
+	var v = await limpo()
+	var d = g(v).visual
+	v.lenha.criar(em(v, 1), 4)
+	abrir(v, em(v))
+	for caso in [[0, "equilibrio", "170e24", "b79aff", "fff0db"], [10000, "aurora", "122334", "98d8ff", "fff3b5"], [-10000, "eclipse", "1c0c23", "cd83f2", "ffd1bc"]]:
+		v.deus.alinhamento = caso[0]
+		v.milagres.mirar(em(v))
+		segurar(v, 0.2)
+		var certo := true
+		for peca: ShaderMaterial in [d.tinta, d.tinta_da_roda]:
+			for k in 3:
+				certo = certo and peca.get_shader_parameter(["cor_nucleo", "cor_ramo", "cor_beira"][k]).is_equal_approx(Color(caso[2 + k]))
+		conferir(certo and fios_de(v)[0].material_override.get_shader_parameter("cor_ramo").is_equal_approx(Color(caso[3])), "Cores: %s" % caso[1])
+	# A conta que desfaz a curva de filme usa a exposição do jogo.
+	var ambiente: Environment = v.camera.environment
+	conferir(FileAccess.get_file_as_string("res://tinta_exata.gdshaderinc").contains("EXPOSICAO = %s;" % String.num(ambiente.tonemap_exposure, 2)) and ambiente.tonemap_mode == Environment.TONE_MAPPER_FILMIC, "Mesma exposição do ambiente")
+	await fim(v)
+
+func erguer_pausa() -> void:
+	var v = await limpo()
+	v.lenha.criar(em(v, 1), 10)
+	abrir(v, em(v))
+	segurar(v, 6.9)
+	var d = g(v).visual
+	var antes := [da_esfera(v, "abre"), da_esfera(v, "cheio"), da_esfera(v, "balanco"), d.tamanho, g(v).giro]
+	for i in 40:
+		v.tempo += PASSO
+		v.milagres.atualizar(0.0)
+		v.milagres.seguir_mao()
+	conferir(antes == [da_esfera(v, "abre"), da_esfera(v, "cheio"), da_esfera(v, "balanco"), d.tamanho, g(v).giro] and antes[0] > 0.0, "Em pausa nada anda")
+	await fim(v)
+
+func erguer_botoes() -> void:
+	var antes := root.size
+	root.size = Vector2i(1280, 720)
+	var v = await limpo()
+	await process_frame
+	await process_frame
+	var tela: Rect2 = v.get_viewport().get_visible_rect()
+	var fim_do_outro := 0.0
+	for nome in v.milagres.CUSTO:
+		var b: Button = v.milagres.barra.get_node(nome)
+		var r := b.get_global_rect()
+		var fonte := b.get_theme_font("font")
+		var texto := 0.0
+		for linha in b.text.split("\n"):
+			texto = maxf(texto, fonte.get_string_size(linha, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x)
+		var sobra := r.size.x - 28.0 - b.get_theme_constant("h_separation") - b.get_theme_stylebox("normal").get_minimum_size().x
+		conferir(b.icon != null and b.get_theme_constant("icon_max_width") == 28 and texto <= sobra + 0.5, "%s: ícone, nome e custo cabem (%.0f em %.0f)" % [nome, texto, sobra])
+		conferir(tela.encloses(r) and r.position.x >= fim_do_outro, "%s dentro da tela, sem encostar no vizinho" % nome)
+		fim_do_outro = r.end.x
+	conferir(tela.encloses(v.tutu.chamar.get_global_rect()) and tela.encloses(v.construcao.barra.get_global_rect()), "E o resto da barra também cabe")
+	root.size = antes
 	await fim(v)
 
 func executar() -> void:

@@ -25,7 +25,7 @@ const ARRANCA := 3.0
 const ARREMESSO := 24.0
 # Quanto a mão sobe com a esfera aberta (mao.gd).
 const ERGUE := 1.6
-const RODA := Color("9b8cff")
+const Visual = preload("res://gravidade_visual.gd")
 
 var v: Node3D
 var aberta := false
@@ -42,31 +42,13 @@ var puxando_tronco := 0.0
 var espera := 0.0
 var giro := 0.0
 var centro := Vector3.ZERO
-# Visual provisório, até a arte do GPTÉCO.
 var esfera := Node3D.new()
-var miolo := ShaderMaterial.new()
-var anel := ShaderMaterial.new()
+# Tudo o que se vê dela.
+var visual: Visual
 
 func _init(vila: Node3D) -> void:
 	v = vila
-	esfera.name = "Gravidade"
-	var bola := SphereMesh.new()
-	bola.radius = 0.62
-	bola.height = 1.24
-	var aro := TorusMesh.new()
-	aro.inner_radius = 0.92
-	aro.outer_radius = 1.06
-	aro.ring_segments = 8
-	for caso in [[bola, miolo, false], [aro, anel, true]]:
-		var parte := MeshInstance3D.new()
-		parte.mesh = caso[0]
-		caso[1].shader = preload("res://gravidade.gdshader")
-		caso[1].set_shader_parameter("anel", caso[2])
-		parte.material_override = caso[1]
-		parte.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		esfera.add_child(parte)
-	esfera.hide()
-	v.add_child(esfera)
+	visual = Visual.new(self)
 
 # --- Perguntas ---------------------------------------------------------------------------------------
 
@@ -120,6 +102,7 @@ func soltar(p: Variant) -> void:
 # Acabou o tempo, Esc, chacoalhão ou foco perdido: tudo desce devagar.
 func fechar() -> void:
 	aberta = false
+	visual.limpar()
 	largar_tronco()
 	var livres := itens.filter(valido)
 	itens.clear()
@@ -143,10 +126,11 @@ func atualizar(dt: float) -> void:
 	if dt <= 0.0:
 		return
 	var real := dt / Engine.time_scale
+	itens.assign(itens.filter(valido))
+	visual.passo(real)
 	descer(real)
 	if not aberta:
 		return
-	itens.assign(itens.filter(valido))
 	if v.chao_do_quadro != null:
 		chao = v.alcance.prender(v.chao_do_quadro)
 	if pagou:
@@ -385,20 +369,11 @@ func no_chao(n: Node3D) -> Variant:
 
 # --- O desenho ---------------------------------------------------------------------------------------
 
-# Depois da mão se mover no quadro (milagres.seguir_mao). Ela segura a esfera como segura a bola de fogo.
-func seguir_mao(mostrar: bool) -> void:
-	var ponta: Vector3 = v.mao.ponto
-	esfera.visible = mostrar and v.mao.mao.visible and ponta.is_finite()
-	if ponta.is_finite():
-		centro = ponta
-	if esfera.visible:
-		esfera.position = centro
-		esfera.scale = Vector3.ONE * (1.0 + 0.03 * sin(v.tempo * 5.0) if aberta else 0.6)
-		esfera.get_child(1).rotation = Vector3(0.35 * sin(v.tempo * 0.9), v.tempo * 0.8, 0.35)
-		var firme := clampf(resta / SOME, 0.0, 1.0) if aberta else 1.0
-		for tinta in [miolo, anel]:
-			tinta.set_shader_parameter("firme", firme)
-		anel.set_shader_parameter("cheio", float(carga()) / CABEM if aberta else 0.0)
+# Depois da mão se mover no quadro (milagres.seguir_mao). Ela segura a esfera como segura a bola de fogo. `onde`: o chão apontado, nulo
+# fora da ilha; aberta, vale o que ela está puxando.
+func seguir_mao(mostrar: bool, onde: Variant) -> void:
+	if v.mao.ponto.is_finite():
+		centro = v.mao.ponto
 	for i in itens:
 		if not valido(i):
 			continue
@@ -406,3 +381,4 @@ func seguir_mao(mostrar: bool) -> void:
 		var em := centro + Vector3(cos(a) * i.raio, 0.45 * sin(a * 1.3 + i.fase) - 0.5, sin(a) * i.raio)
 		i.no.position = i.de.lerp(em, smoothstep(0.0, 1.0, i.sobe))
 		i.no.rotation.y = i.volta.basis.get_euler().y + giro * i.sobe
+	visual.desenhar(mostrar, chao if aberta else onde)

@@ -370,7 +370,7 @@ func curar_desenho() -> void:
 	v.deus.alinhamento = -10000
 	nevoa(v, PASSO)
 	conferir(c.cores()[0].is_equal_approx(Cura.CORES.eclipse[0]) and n.material.get_shader_parameter("cor_fio").is_equal_approx(Cura.CORES.eclipse[1]), "Eclipse, e a névoa no chão acompanha")
-	for nome in ["Cura.svg", "Sinal.svg", "Nevoa.png"]:
+	for nome in ["cura/Cura.svg", "cura/Sinal.svg", "cura/Nevoa.png", "milagres/Chuva.svg", "milagres/Fogo.svg", "milagres/Gravidade.svg"]:
 		conferir(Cura.arte(nome) != null and Cura.arte(nome).get_width() > 0, "Arte %s" % nome)
 	await fim(v)
 

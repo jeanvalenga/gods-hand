@@ -87,7 +87,7 @@ func topo(quem) -> Vector3:
 static var pronto: Texture2D
 static func sinal() -> Texture2D:
 	if pronto == null:
-		var folha: Image = Cura.arte("Sinal.svg").get_image()
+		var folha: Image = Cura.arte("cura/Sinal.svg").get_image()
 		folha.clear_mipmaps()
 		folha.convert(Image.FORMAT_RGBA8)
 		var k := folha.get_width() / SINAL

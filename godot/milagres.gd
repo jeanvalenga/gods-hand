@@ -9,6 +9,7 @@ const Gravidade = preload("res://gravidade.gd")
 # A fé de cada milagre, e a ordem dos botões.
 const CUSTO := {"Chuva": 40, "Fogo": 40, "Cura": 60, "Gravidade": 100}
 const AVISOS := {"Chuva": "AVISO_CHUVA", "Fogo": "AVISO_FOGO", "Cura": "AVISO_CURA", "Gravidade": "AVISO_GRAVIDADE"}
+const ICONES := {"Chuva": "milagres/Chuva.svg", "Fogo": "milagres/Fogo.svg", "Cura": "cura/Cura.svg", "Gravidade": "milagres/Gravidade.svg"}
 # Os que caem onde o jogador clica, com a roda que mostra a área: raio, em metros. RODA é o tamanho da malha dela.
 const NO_CHAO := {"Chuva": 10.0, "Cura": Cura.RAIO}
 const RODA := 10.0
@@ -22,6 +23,8 @@ var incendios := {}
 var barra := HBoxContainer.new()
 var mira := MeshInstance3D.new()
 var cor_da_chuva: Color
+# O chão debaixo do mouse, já preso na área. Nulo fora da ilha.
+var apontado: Variant = null
 # M6: chama acesa na mão enquanto o milagre do fogo está escolhido e ainda não virou bola.
 var efeitos := preload("res://particulas.gd").new()
 var plasma := ShaderMaterial.new()
@@ -45,9 +48,8 @@ func _init(cena: Node3D) -> void:
 		b.custom_minimum_size = Vector2(104, 66)
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.focus_mode = Control.FOCUS_NONE
-		if nome == "Cura":
-			b.icon = Cura.arte("Cura.svg")
-			b.add_theme_constant_override("icon_max_width", 28)
+		b.icon = Cura.arte(ICONES[nome])
+		b.add_theme_constant_override("icon_max_width", 28)
 		barra.add_child(b)
 	var anel := TorusMesh.new()
 	anel.outer_radius = RODA
@@ -80,6 +82,7 @@ func cancelar() -> void:
 	escolha = ""
 	pressionou = false
 	mira.hide()
+	gravidade.visual.limpar()
 	vila.construcao.aviso.text = ""
 	if bola:
 		bola.queue_free()
@@ -87,13 +90,14 @@ func cancelar() -> void:
 		bola = null
 
 func mirar(p: Variant) -> void:
-	# A Gravidade mostra a roda, mas não cai num clique.
-	var raio: float = Gravidade.ALCANCE if escolha == "Gravidade" else NO_CHAO.get(escolha, 0.0)
+	# A roda da Gravidade é dela (gravidade_visual.gd).
+	apontado = p
+	var raio: float = NO_CHAO.get(escolha, 0.0)
 	mira.visible = raio > 0.0 and p != null
 	if mira.visible:
 		mira.position = p + Vector3.UP * 0.3
 		mira.scale = Vector3(raio / RODA, 1, raio / RODA)
-		mira.material_override.albedo_color = cura.cores()[0] if escolha == "Cura" else Gravidade.RODA if escolha == "Gravidade" else cor_da_chuva
+		mira.material_override.albedo_color = cura.cores()[0] if escolha == "Cura" else cor_da_chuva
 	chama_na_mao.visible = escolha == "Fogo" and bola == null and p != null
 	for nome in CUSTO:
 		var b: Button = barra.get_node(nome)
@@ -124,7 +128,7 @@ func avisar_falta_de_fe() -> void:
 # Chamado depois da mão se mover no quadro, para a chama não ficar um quadro atrás.
 func seguir_mao() -> void:
 	cura.seguir_mao(escolha == "Cura")
-	gravidade.seguir_mao(escolha == "Gravidade")
+	gravidade.seguir_mao(escolha == "Gravidade", apontado)
 	var ponta: Vector3 = vila.mao.ponto
 	if not ponta.is_finite():
 		chama_na_mao.hide()

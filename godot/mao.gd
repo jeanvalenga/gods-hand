@@ -7,6 +7,8 @@ const L := [0.95, 1.1, 1.05, 0.8]
 const PONTA := Vector3(0, -0.35, -2.55)
 # Resultados de fitGrip da web para tronco, pedra e fogo, no espaço da palma.
 const CURVAS := [Vector4(1.62,1.74,1.72,1.48), Vector4(0.98,0.9,0.86,0.9), Vector4(0.28,0.32,0.38,0.49)]
+# A esfera da Gravidade: os dedos em concha em volta dela, sem tapar o miolo.
+const CONCHA := Vector4(0.56, 0.60, 0.64, 0.74)
 const CENTROS := [Vector3(0,-0.616,-0.55), Vector3(0,-1.056,-0.8), Vector3(0,-0.94,-0.58)]
 const POLEGARES := [Vector2(-1.1,0.7), Vector2(-0.34,-0.3), Vector2(-0.30,0.67)]
 
@@ -628,7 +630,7 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	medir_embaixo(objeto if objeto and not fogo else null, vila.caixas.get(objeto, AABB()) if objeto else AABB())
 	var passo := 1-exp(-dt*(14 if objeto else 10))
 	var apertar := f if objeto or fogo else 0.0
-	curvas = curvas.lerp(destino.lerp(CURVAS[forma],apertar),passo)
+	curvas = curvas.lerp(destino.lerp(CONCHA if vila.milagres.escolha == "Gravidade" else CURVAS[forma],apertar),passo)
 	var polegar_livre := Vector2(-0.5 * repouso, 0.75) if not com_cabo else POLEGARES[1]
 	polegar_livre += Vector2(-0.15 + 0.045 * sin(tempo * 1.33), -0.19) * relaxamento
 	polegar_livre = polegar_livre.lerp(Vector2(-0.81,0.92), apoio)

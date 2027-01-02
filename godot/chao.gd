@@ -422,15 +422,20 @@ func setores_do_patio(a: Patio) -> Array:
 # estrada, obra nova e física usam o chão da ilha (vila.solo_em).
 func pisar_em(ponto: Vector3) -> Variant:
 	var solo = vila.solo_em(ponto)
-	if solo == null or (aterros.is_empty() and patios.is_empty()):
-		return solo
-	var p := Vector2(ponto.x, ponto.z)
+	if solo != null:
+		solo.y = com_a_terra(Vector2(ponto.x, ponto.z), solo.y)
+	return solo
+
+# A altura do chão da ilha naquele ponto com o piso do pátio e a terra dos lotes por cima.
+func com_a_terra(p: Vector2, altura: float) -> float:
+	if aterros.is_empty() and patios.is_empty():
+		return altura
 	for a in patios_ali.get(Vector2i((p / SETOR_DO_ATERRO).floor()), []):
-		solo.y = maxf(solo.y, a.altura(p, solo.y))
+		altura = maxf(altura, a.altura(p, altura))
 	for a in aterros.get(Vector2i((p / SETOR_DO_ATERRO).floor()), []):
 		if a.caixa.has_point(p):
-			solo.y = maxf(solo.y, a.altura(p, solo.y))
-	return solo
+			altura = maxf(altura, a.altura(p, altura))
+	return altura
 
 # A pintura da ilha naquele ponto, entre os quatro vértices em volta.
 func cor_em(p: Vector2) -> Color:
