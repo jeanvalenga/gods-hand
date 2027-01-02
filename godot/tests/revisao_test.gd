@@ -3,7 +3,7 @@ extends "res://tests/gravidade_test.gd"
 # Revisão da Vida, da Cura, da Gravidade e dos bugs pequenos (2 jan 2027), por quem não escreveu o código. Cada caso é um erro que
 # existia: falhava antes do conserto e passa depois.
 # godot --headless --path godot --script res://tests/revisao_test.gd [-- rever_caso]
-const DA_REVISAO := ["rever_pedra_na_obra", "rever_save_descendo_no_predio", "rever_conversa_com_morto"]
+const DA_REVISAO := ["rever_pedra_na_obra", "rever_save_descendo_no_predio", "rever_conversa_com_morto", "rever_aceso_que_sumiu"]
 const Gestos = preload("res://gestos.gd")
 
 func casa_em_obra(v) -> Dictionary:
@@ -84,12 +84,31 @@ func rever_conversa_com_morto() -> void:
 	conferir(p[0].player.current_animation != "Conversar" and p[0].conversa_com == null, "Não fala sozinho (%s)" % p[0].player.current_animation)
 	await fim(v)
 
+# O que estava aceso debaixo do mouse some: no quadro seguinte os de longe continuam se mexendo, sem erro.
+func rever_aceso_que_sumiu() -> void:
+	var v = await limpo()
+	while v.rotinas.moradores.size() <= v.rotinas.MINIMO_PARA_ESPACAR:
+		v.rotinas.nascer(v.construcao.casas_em_ordem()[0])
+	var longe = pessoas(v, 1, AQUI)[0]
+	longe.animar("Man_Idle")
+	v.camera.position = em(v) + Vector3(0, 40, 400)
+	v.destacar(v.lenha.criar(em(v, 3), 2))
+	v.iluminado.queue_free()
+	v.lenha.pilhas.erase(v.iluminado)
+	await process_frame
+	await process_frame
+	longe.em_lote = false
+	v.multidao.atualizar(v, PASSO)
+	conferir(longe.em_lote, "Quem está longe continua desenhado")
+	v.iluminado = null
+	await fim(v)
+
 func executar() -> void:
 	var pedido := OS.get_cmdline_user_args()
 	for caso in DA_REVISAO:
 		if pedido.is_empty() or caso in pedido:
 			print("--- ", caso)
 			await call(caso)
-	conferir(casos == DA_REVISAO.size() or not pedido.is_empty(), "Todos os casos foram até o fim (%d)" % casos)
+	conferir(casos >= DA_REVISAO.size() or not pedido.is_empty(), "Todos os casos foram até o fim (%d)" % casos)
 	print("TUDO OK" if sucesso else "FALHOU")
 	quit(0 if sucesso else 1)

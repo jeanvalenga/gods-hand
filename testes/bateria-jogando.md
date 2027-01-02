@@ -484,6 +484,7 @@ Cada um foi reproduzido antes de corrigir.
 | BUG-15 | Soltar uma pedra bem do alto em cima de uma obra recém-começada ou do Tutu → ela cai até ele ou até a fundação e rola pro lado, sem ficar parada no ar | Auto OK 02/01 (bugs_test) | |
 | BUG-16 | Martelo bem no centro de um cruzamento em T → fica vermelho um lado da rua, não os dois | Auto OK 02/01 (bugs_test) | |
 | BUG-17 | Vila com mais de 60 pessoas: dois conversando longe da câmera e um deles morre → o outro para de falar sozinho e segue a vida, sem erro no log | Auto OK 02/01 (revisao_test) | |
+| BUG-18 | Vila com mais de 60 pessoas: o que está aceso debaixo do mouse some (pilha levada, árvore cortada) → nenhum tranco em quem está longe, sem erro no log | Auto OK 02/01 (revisao_test) | |
 
 ## Cursor do mouse (27/12)
 

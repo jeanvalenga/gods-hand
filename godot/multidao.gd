@@ -265,7 +265,8 @@ func atualizar(vila, dt: float) -> void:
 	if grande and not pronto:
 		preparar(vila)
 	var olho: Vector3 = vila.camera.global_position
-	var iluminado: Node3D = vila.iluminado
+	# O que o mouse acendia pode ter acabado de sumir: aqui ainda é o quadro antes de a mira trocar.
+	var iluminado: Node3D = vila.iluminado if is_instance_valid(vila.iluminado) else null
 	var segurado: Node3D = vila.segurado
 	var carga: Node3D = vila.tutu.carga
 	var voos: Dictionary = vila.voos
