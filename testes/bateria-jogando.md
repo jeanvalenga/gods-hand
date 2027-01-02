@@ -469,6 +469,7 @@ Cada um foi reproduzido antes de corrigir.
 | LIM-13 | Primeira vez que o mouse passa no painel da cidade → o detalhe já abre no lugar | Auto OK 27/12 (limpeza_test) | |
 | BUG-01 | Construir bem na frente do portão da creche ou da boca da Pedreira, reto e torto → crianças e mineiros entram e saem pelo vão, sem cortar a quina do vizinho | Auto OK 02/01 (quina_test) | |
 | BUG-02 | Largar uma árvore deitada bem na frente do portão da creche → as crianças entram, e de noite voltam pra casa, sem esperar tirarem o tronco | Auto OK 02/01 (tronco_no_portao_test) | |
+| BUG-03 | Demolir um armazém cheio (melhor o de nível 2) colado em casas → nenhuma pilha cai dentro de uma casa, e o material todo fica no chão | Auto OK 02/01 (bugs_test) | |
 
 ## Cursor do mouse (27/12)
 

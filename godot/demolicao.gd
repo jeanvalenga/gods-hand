@@ -19,6 +19,7 @@ const DURACAO := 1.5
 const VOLTA_OBRA := 0.75
 const VOLTA_PRONTO := 0.5
 const ESPACO_PILHA := 1.8
+const MEIA_PILHA := 0.5
 
 var v: Node3D
 var c
@@ -797,29 +798,28 @@ func colocar_pilhas(centro: Vector3, lote: Rect2, volta: Dictionary) -> Array:
 	if pedidos.is_empty():
 		return []
 	var lugares := []
+	# Chão firme e fora de todo prédio vizinho: presa dentro de uma casa, ninguém buscava a pilha.
+	var por := func(q: Vector2) -> void:
+		var solo = v.solo_em(Vector3(q.x, 0, q.y))
+		var area := Rect2(q - Vector2.ONE * MEIA_PILHA, Vector2.ONE * MEIA_PILHA * 2.0)
+		if solo != null and solo.y >= 0.8 and not v.fixos.any(func(f: Rect2): return v.bate_no_lote(f, area)):
+			lugares.append(solo)
 	var dentro := lote.grow(-0.5)
 	var colunas := maxi(1, floori(dentro.size.x / ESPACO_PILHA) + 1)
 	var fileiras := maxi(1, floori(dentro.size.y / ESPACO_PILHA) + 1)
 	for i in colunas:
 		for j in fileiras:
-			lugares.append(dentro.position + Vector2((i + 0.5) * dentro.size.x / colunas, (j + 0.5) * dentro.size.y / fileiras))
+			por.call(dentro.position + Vector2((i + 0.5) * dentro.size.x / colunas, (j + 0.5) * dentro.size.y / fileiras))
 	var anel := 1
-	while lugares.size() < pedidos.size() and anel < 6:
+	while lugares.size() < pedidos.size() and anel < 12:
 		var raio := maxf(lote.size.x, lote.size.y) * 0.5 + anel * ESPACO_PILHA
 		var quantos := ceili(TAU * raio / ESPACO_PILHA)
 		for i in quantos:
-			lugares.append(Vector2(centro.x, centro.z) + Vector2.RIGHT.rotated(TAU * i / quantos) * raio)
+			por.call(Vector2(centro.x, centro.z) + Vector2.RIGHT.rotated(TAU * i / quantos) * raio)
 		anel += 1
 	var criadas := []
-	var usados := 0
-	for pedido in pedidos:
-		while usados < lugares.size():
-			var q: Vector2 = lugares[usados]
-			usados += 1
-			var solo = v.solo_em(Vector3(q.x, 0, q.y))
-			if solo != null and solo.y >= 0.8:
-				criadas.append(v.lenha.criar(solo, pedido[1], false, pedido[0]))
-				break
+	for i in mini(pedidos.size(), lugares.size()):
+		criadas.append(v.lenha.criar(lugares[i], pedidos[i][1], false, pedidos[i][0]))
 	return criadas
 
 # --- Animação: afundar no chão com poeira (só visual, nada disso vai para o save) -----------------
