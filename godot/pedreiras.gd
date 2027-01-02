@@ -11,10 +11,11 @@ const Gestos = preload("res://gestos.gd")
 const TIPO := "Pedreira"
 const VAGAS := 4
 const RECURSO := "pedra"
-# Segundos de trabalho por bloco (na pedra solta são 2) e blocos por viagem. Ritmo do Jean (26 dez): com quatro, uns 20 por
-# dia, menos de meio armazém. Leva um de cada vez: a noite e a fome não acham ninguém com horas de trabalho nas costas.
+# Segundos de trabalho por bloco em cada nível (na pedra solta são 2) e blocos por viagem. Ritmo do Jean (1 jan): cheia e ao lado
+# do armazém, uns 45 por dia no nível 1 e 70 no 2, medido por pedreira_sim. No 2 o bloco demora mais porque são oito, com três
+# por viagem: a 50 s ele passaria de 100.
 # Melhorada (construcao.MELHORIAS; ideia 31, 28 dez), cabem mais e cada um leva mais: quem dá os números é vagas() e blocos().
-const SEGUNDOS := 120.0
+static var SEGUNDOS := {"": 50.0, "pedreira_2": 85.0}
 const CARGA := 1
 const GOLPE_ATE := 32.0
 
@@ -49,6 +50,9 @@ func vagas(n: Node3D) -> int:
 
 func blocos(n: Node3D) -> int:
 	return melhoria(n).get("blocos", CARGA)
+
+func segundos(n: Node3D) -> float:
+	return SEGUNDOS[n.get_meta("nivel", "")]
 
 func todas_as_vagas() -> int:
 	return locais.keys().reduce(func(soma, n): return soma + vagas(n), 0)
@@ -176,9 +180,9 @@ func partes(n: Node3D) -> Array:
 		var q := r.get_center()
 		return {giro = giro, inversa = giro.transposed(), centro = n.to_global(Vector3(q.x, alto * 0.5, q.y)), meia = Vector3(r.size.x, alto, r.size.y) * 0.5})
 
-func comecar(m, tempo := SEGUNDOS) -> void:
+func comecar(m, tempo := 0.0) -> void:
 	m.estado = "trabalhar"
-	m.tempo = tempo
+	m.tempo = tempo if tempo > 0.0 else segundos(m.fonte)
 	var olha: Vector2 = Modelo.nivel(m.fonte).postos[m.posto].olha
 	var frente: Vector3 = m.fonte.global_transform.basis * Vector3(olha.x, 0, olha.y)
 	m.direcao_final = atan2(frente.x, frente.z)
@@ -194,7 +198,7 @@ func bloco(m) -> void:
 	Modelo.icar(m.fonte)
 	m.carga += 1
 	v.rotinas.mostrar_pacote(m)
-	m.tempo = SEGUNDOS
+	m.tempo = segundos(m.fonte)
 	if m.carga >= m.blocos or v.armazens.espaco("pedra") <= m.carga:
 		m.fonte = null
 		m.esperar()
@@ -206,7 +210,7 @@ func dados_de(m) -> Dictionary:
 	return {posto = m.posto, tempo = m.tempo, blocos = m.blocos} if m.estado == "trabalhar" and m.fonte in locais else {}
 
 static func valido(d: Variant) -> bool:
-	return d is Dictionary and d.get("posto") is int and d.posto >= 0 and d.get("blocos", 1) is int and d.get("blocos", 1) in range(1, 10) and d.get("tempo") is float and d.tempo > 0.0 and d.tempo <= SEGUNDOS
+	return d is Dictionary and d.get("posto") is int and d.posto >= 0 and d.get("blocos", 1) is int and d.get("blocos", 1) in range(1, 10) and d.get("tempo") is float and d.tempo > 0.0 and d.tempo <= SEGUNDOS.values().max()
 
 func devolver_vaga(m, n: Node3D, corte: int) -> void:
 	if corte in sem_dono(n):
@@ -220,7 +224,7 @@ func restaurar(m, n: Node3D, d: Dictionary) -> void:
 	m.posto = d.posto
 	m.blocos = mini(d.get("blocos", 1), blocos(n))
 	m.tipo = locais[n].recurso
-	comecar(m, d.tempo)
+	comecar(m, minf(d.tempo, segundos(n)))
 
 # Cada dono pro lugar dele. `de_fora`: sem pedra solta pra buscar, o mineiro sem vaga ajuda num lugar sem dono, uma viagem por vez.
 func convocar(gente: Array, de_fora := false) -> void:

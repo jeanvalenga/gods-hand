@@ -2,12 +2,18 @@ extends "res://tests/animo_sim.gd"
 # O que a estrada do começo custa à partida nova: a de animo_sim, com uns METROS de rua mandados fazer de uma vez, puxados das
 # quatro do começo. Sai em `ruas` do SAIDA. Roda igual antes e depois do ladrilho único (Jean, 1 jan).
 # PERFIL=neutro METROS=120 QUANDO=0 SEMENTE=17 SAIDA=arquivo.json godot --headless --fixed-fps 60 --path . --script res://tests/ruas_sim.gd
+# PEDREIRA=1|2 (com JEITO=pedreira): a vila enche a Pedreira assim que a ergue e, com 2, melhora quando dá. Conta os blocos de cada
+# dia; o que passa de 30 pedras no estoque some, pra o armazém cheio não parar ninguém.
 # QUANDO: minuto em que o jogador puxa as ruas. Sem METROS, só as quatro do começo.
 var metros := float(OS.get_environment("METROS"))
 var quando := float(OS.get_environment("QUANDO"))
 var saiu := {rua = 0.0, fim_dos_dias = [], marcos = {}, sem_pedra = 0.0, predio_sem_pedra = 0.0, sem_madeira = 0.0, predio_sem_madeira = 0.0}
 var ruas := []
 var puxou := false
+var pedreira := int(OS.get_environment("PEDREIRA"))
+var levavam := {}
+var hoje := 0
+var cheia := 0.0
 
 func medir_obras(v) -> void:
 	var c = v.construcao
@@ -16,6 +22,8 @@ func medir_obras(v) -> void:
 		puxou = true
 		puxar_ruas(v)
 		saiu.piso = ruas[0].piso if not ruas.is_empty() else ""
+	if pedreira > 0:
+		medir_pedreira(v)
 	for tipo in ["madeira", "pedra"]:
 		if v.armazens.total(tipo, true) > 0:
 			continue
@@ -34,7 +42,29 @@ func medir_obras(v) -> void:
 	if v.ciclo.dias > saiu.fim_dos_dias.size():
 		var soltas: Array = v.rotinas.reservas.keys().filter(func(n): return is_instance_valid(n) and n.scene_file_path.ends_with("/pedra.glb"))
 		saiu.fim_dos_dias.append({madeira = v.armazens.total("madeira"), pedra = v.armazens.total("pedra"), gente = v.rotinas.moradores.size(), casas = prontos.count("Casa"),
-			na_ilha = soltas.reduce(func(s, n): return s + v.rotinas.reservas[n], 0), obras = c.obras.map(func(o): return o.tipo), predios = prontos.size() - prontos.count("Estrada")})
+			pedreira = hoje, nivel = nivel_da_pedreira(v), minutos_cheia = roundi(cheia), na_ilha = soltas.reduce(func(s, n): return s + v.rotinas.reservas[n], 0), obras = c.obras.map(func(o): return o.tipo), predios = prontos.size() - prontos.count("Estrada")})
+		hoje = 0
+		cheia = 0.0
+
+# Um bloco a mais nas costas de quem estava cortando.
+func medir_pedreira(v) -> void:
+	for n in v.pedreiras.locais:
+		# Um mineiro fica sempre de fora.
+		designar(v, "pedreiro", v.pedreiras.vagas(n) + 1)
+		for m in v.rotinas.moradores:
+			var antes: Array = levavam.get(m, [false, 0])
+			hoje += m.carga - antes[1] if antes[0] and m.carga > antes[1] else 0
+			levavam[m] = [m.fonte == n, m.carga]
+		cheia += 1.0 / 60 if v.pedreiras.fixos(n).size() == v.pedreiras.vagas(n) else 0.0
+		if pedreira == 2 and nivel_da_pedreira(v) == 1 and v.construcao.reforma_de(n).is_empty() and v.armazens.total("madeira") >= 40 and v.armazens.total("pedra") >= 14:
+			if "pedreira_2" not in v.deus.conhecimentos:
+				v.deus.conhecimentos.append("pedreira_2")
+			v.construcao.reformar(n, "pedreira_2")
+		for saldo in v.armazens.locais.values():
+			saldo.pedra.quantidade = mini(saldo.pedra.quantidade, maxi(30, saldo.pedra.reservado))
+
+func nivel_da_pedreira(v) -> int:
+	return 0 if v.pedreiras.locais.is_empty() else 2 if v.pedreiras.locais.keys()[0].has_meta("nivel") else 1
 
 func extra(_v, res: Dictionary) -> void:
 	res.ruas = saiu

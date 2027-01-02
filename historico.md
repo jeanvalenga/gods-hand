@@ -23,6 +23,19 @@ Simulado com o jogador automático (`ruas_sim`), partida nova, 115 m de rua pedi
 - **A primeira medida do ladrilho estava errada:** o jogador automático contava rua em obra como obra dele e deixava de pedir prédio até as ruas acabarem. O atraso de então misturava isso com a falta de pedra. Os números acima são os certos.
 - **Vila pequena que enche de rua:** com 207 m pedidos no minuto zero, que é o que coube na área do começo, o celeiro sai aos 2,5 a 3,6 min e os 25 moradores aos 19,1 a 20,1. As ruas é que demoram, 20 a 24 min.
 
+### Pedreira rendendo mais (1 jan)
+
+- Alvo do Jean: uns 45 por dia no nível 1 e 70 no nível 2, com ela cheia. Nível 1: 50 s por bloco (eram 120), um por viagem. Nível 2: 85 s e três por viagem (eram 120 e dois). Vagas, preços, madeira e pedra solta não mudaram. Com os mesmos 50 s nos dois, o nível 2 daria 118.
+
+Pedra por dia de jogo, antes e depois. "Ao lado" é `pedreira_sim`: vila pronta de 30, ela a 14 m do armazém, sem pedra solta, um dia de aquecimento. "Partida inteira" é `ruas_sim` com tudo ligado, 119 min com 115 m de rua no começo, só os dias em que ela ficou cheia quase o dia todo.
+
+| | Antes, ao lado (1 semente, 2 dias) | Depois, ao lado (17, 42, 93; 3 dias cada) | Partida inteira (17 / 42 / 93) |
+|---|---|---|---|
+| Nível 1 | 23 | 44,7 / 44,3 / 44,3 | 41, 45, 44, 47 / 39, 39, 45, 48 / 39, 42, 45, 45 |
+| Nível 2 | 48 | 71,7 / 71,7 / 70,7 | 69, 72, 72 / 70, 72, 72 / 70, 72, 72 |
+
+- **Longe rende menos**, mais no nível 1, que faz uma viagem por bloco: a 25 m, 36 e 65; a 40 m, 28 e 64.
+
 ## Barra de cima com guardado e limite (1 jan)
 
 - Madeira, pedra e comida mostram guardado/limite, somando os armazéns ou celeiros prontos, e à parte o que está no chão. Sem prédio, só o número. O total que os outros sistemas usam não mudou.

@@ -378,7 +378,7 @@ func testar_patio() -> void:
 		conferir(not subiu.is_empty(), "Bloco pronto sobe na grua")
 		await fim(v)
 
-# Um dia inteiro com quatro, armazém com espaço: o ritmo que o Jean pediu é uns 20.
+# Um dia inteiro com quatro, armazém com espaço: o ritmo que o Jean pediu é uns 45 (1 jan; eram 20).
 func testar_dia() -> void:
 	var v = await ilha()
 	sem_soltas(v)
@@ -392,7 +392,7 @@ func testar_dia() -> void:
 		andar(v, 100.0)
 		tirou += Pronta.estoque(v).pedra
 		Pronta.estoque(v).pedra = 0
-	conferir(tirou >= 15 and tirou <= 25, "Num dia, com quatro: %d pedras" % tirou)
+	conferir(tirou >= 38 and tirou <= 52, "Num dia, com quatro: %d pedras" % tirou)
 	await fim(v)
 
 func testar_save() -> void:
@@ -422,7 +422,7 @@ func testar_save() -> void:
 	conferir(range(3).all(func(i):
 		var a = v.rotinas.moradores[i]
 		var b = w.rotinas.moradores[i]
-		return b.estado == "trabalhar" and b.fonte == dela and b.posto == a.posto and is_equal_approx(b.tempo, a.tempo) and a.tempo < 110.0), "Cada um no posto dele, com o bloco pela metade")
+		return b.estado == "trabalhar" and b.fonte == dela and b.posto == a.posto and is_equal_approx(b.tempo, a.tempo) and a.tempo < v.pedreiras.segundos(n) - 10.0), "Cada um no posto dele, com o bloco pela metade")
 	var w_cortes: Array = w.rotinas.moradores.map(func(m): return m.corte)
 	andar(w, 1.0)
 	conferir(w.pedreiras.equipe(dela).size() == 3 and w.pedreiras.equipe(dela).all(func(m): return m.estado == "trabalhar"), "E seguem cortando")

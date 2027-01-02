@@ -304,7 +304,7 @@ static var MELHORIAS := {
 	popular = {tipo = "Casa", vagas = 8, conforto = -10.0, custo = Vector2i(4, 0), trabalho = 30.0},
 	confortavel = {tipo = "Casa", vagas = 5, conforto = 15.0, custo = Vector2i(4, 6), trabalho = 40.0},
 	armazem_2 = {tipo = "Armazém", limite = Vector2i(250, 150), custo = Vector2i(20, 8), trabalho = 100.0},
-	pedreira_2 = {tipo = "Pedreira", postos = 8, blocos = 2, custo = Vector2i(30, 12), trabalho = 120.0},
+	pedreira_2 = {tipo = "Pedreira", postos = 8, blocos = 3, custo = Vector2i(30, 12), trabalho = 120.0},
 }
 
 func vagas_de(predio: Node3D) -> int:

@@ -516,13 +516,13 @@ Cada um foi reproduzido antes de corrigir.
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| PED2-01 | Aprender no Livro (15 de Essência) → com o cinzel ela brilha, e a linha diz 8 mineiros e 2 blocos por viagem, por 30 madeiras e 12 pedras | Auto OK 28/12 (pedreira_2_test) | |
+| PED2-01 | Aprender no Livro (15 de Essência) → com o cinzel ela brilha, e a linha diz 8 mineiros e 3 blocos por viagem, por 30 madeiras e 12 pedras | Auto OK 28/12 (pedreira_2_test) | |
 | PED2-02 | Durante a obra → os quatro seguem cortando; pronta, saem e voltam pros lugares novos | Auto OK 28/12 (pedreira_2_test) | Ver a troca em movimento |
 | PED2-03 | Oito mineiros → quatro no fundo e dois de cada lado, cada um de frente pro corte dele, com pó e lascas no lugar certo | Auto OK 28/12 (pedreira_2_test); imagem da nuvem OK | |
-| PED2-04 | Deixar um dia inteiro → entram e saem pela mesma boca sem travar nem atravessar pedra, com dois blocos nas costas | Auto OK 28/12 (pedreira_2_test, quatro giros) | Ver o vai e vem de perto |
+| PED2-04 | Deixar um dia inteiro → entram e saem pela mesma boca sem travar nem atravessar pedra, com três blocos nas costas; o dia rende uns 70 | Auto OK 28/12 (pedreira_2_test, quatro giros) | Ver o vai e vem de perto |
 | PED2-05 | Bloco pronto → a roda gira, a corda encurta e a carga sobe | Auto OK 28/12 (modelos_test) | Ver em movimento |
 | PED2-06 | De noite → os dois lampiões da entrada acendem | Auto OK 28/12 (pedreira_2_test); imagem da nuvem OK | |
-| PED2-07 | Armazém com lugar pra um bloco → vai um mineiro buscar um, sem sobra no chão | Auto OK 28/12 (pedreira_2_test) | |
+| PED2-07 | Armazém com lugar pra um bloco → vai um mineiro buscar um; enchendo com alguém cortando, ele sai com o que cabe; sem sobra no chão | Auto OK 28/12 (pedreira_2_test) | |
 | PED2-08 | Anoitecer e salvar no meio do segundo bloco → entrega o que tem; ao abrir, cada um no lugar, com um bloco nas costas e o outro pela metade | Auto OK 28/12 (pedreira_2_test) | |
 | PED2-09 | Demolir no meio da obra e depois de pronta → volta metade da Pedreira e da melhoria, e solta todo mundo | Auto OK 28/12 (pedreira_2_test) | |
 | PED2-10 | Ao lado das vizinhas, de dia e de noite → parece do mesmo jogo | Imagens da nuvem OK 28/12 | Conferir na tela |
@@ -876,7 +876,7 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ESS-14 | Ligar o automático e não mexer mais → em uns minutos cada ofício fica com quem tem serviço, sobra gente livre e a frase diz o que mais trava. A comida não acaba, e ninguém fica pulando de ofício | Auto OK 28/12 (automatico_test, automatico_sim) | Pedido do Jean de 28/12 |
 | ESS-15 | Com ele ligado, pôr um aldeão num ofício (mão ou painel) → fica nele por um dia, mesmo sobrando. Demolir a Casa → para; refazer → continua | Auto OK 28/12 (automatico_test) | |
 | ESS-16 | Aprender a Pedreira no Livro (30 de Essência), construir (20 madeiras), com 5 mineiros na vila → assim que fica pronta, 4 entram sozinhos pela frente e cortam, com pó e lascas, e o quinto segue nas pedras soltas; a dica conta quantos | Auto OK 31/12 (pedreira_test); imagens da nuvem OK | Olhar de perto e de noite |
-| ESS-17 | Ilha sem pedra solta → o mineiro de fora também ajuda na Pedreira, se houver vaga; a pedra chega devagar (uns 20 por dia com 4) e nunca acaba; de noite param; armazém cheio, param e ajudam nas obras | Auto OK 28/12 (pedreira_test) | Sentir o ritmo |
+| ESS-17 | Ilha sem pedra solta → o mineiro de fora também ajuda na Pedreira, se houver vaga; a pedra chega aos poucos (uns 45 por dia com 4, com ela perto do armazém) e nunca acaba; de noite param; armazém cheio, param e ajudam nas obras | Auto OK 28/12 (pedreira_test) | Sentir o ritmo |
 | ESS-18 | Demolir a Pedreira com gente trabalhando → entregam o que levavam e vão pras pedras soltas; erguer outra → ela enche sozinha. Salvar e abrir → cada um segue no posto dele, com o bloco pela metade | Auto OK 28/12 (pedreira_test) | |
 | ESS-19 | Celeiros colados dos dois lados da Pedreira → as quatro vagas continuam ocupadas | Auto OK 28/12 (pedreira_test) | |
 | ESS-31 | Seguir um mineiro da Pedreira por um dia → corta, entrega e volta sempre pro mesmo lugar, mesmo com pedra solta do lado. Mudar o ofício dele → outro mineiro pega a vaga, e um fica sempre de fora | Auto OK 31/12 (pedreira_test, ordem e de_fora) | Ver o vai e vem |
