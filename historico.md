@@ -2313,3 +2313,9 @@ Comparação com `3ef0332` no Godot 4.8, usando o mesmo cenário de `tests/vila_
 | 100 | 22 → 22 | 22 → 22 | 505,3 → 509,7 |
 
 Todas as reformas pedidas terminaram nos dois cenários. As três médias de comida subiram, mas houve variação nos dois sentidos por semente. A medição não avalia o longo prazo. Casos de entrada, perda, substituição e reabertura em `creche_test`. Conferência visual pendente em CRE-02, 03, 12 e 13.
+
+### Ajuste do descanso com creche
+
+Jean pediu um intervalo um pouco menor. A creche reduz 25% do descanso restante entre filhos, antes 20%. O primeiro descanso de 3 min passa de 2min24s para 2min15s. Formação, gravidez e infância seguem iguais.
+
+Mesmo cenário acima com 100 moradores, uma creche e sementes 17, 42 e 93. Em um dia, cada partida teve 22 nascimentos e 22 reformas concluídas com os dois descontos. Comida final média de 509,7 para 525. Essa amostra não mede o efeito acumulado de várias creches.

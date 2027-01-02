@@ -11,7 +11,7 @@ var perfil := OS.get_environment("PERFIL")
 # puro: medo sempre em 100, sem ato nenhum (só pra medir o efeito). sem_casa: não reforma. ousado: metade dos adultos vira
 # Livro: a casa do perfil é a primeira coisa que ele aprende. livre: já sabe tudo. oficios_antes: junta 40 pra Casa de Ofícios
 # primeiro. pedreira: depois aprende e ergue uma, com 4 pedreiros. armazem2: cheio, melhora o armazém em vez de erguer outro.
-# creche: aprende depois da casa do perfil e ergue uma onde houver 3 crianças ou mais sem vaga por perto. DESCONTO=0.4 troca os 20%;
+# creche: aprende depois da casa do perfil e ergue uma onde houver 3 crianças ou mais sem vaga por perto. DESCONTO=0.4 troca os 25%;
 # creche_primeiro: antes de tudo. sem_desconto: a creche existe, mas não encurta nada (mede só o preço dela).
 # reprodutor já no começo. corrida: só faz casa até ter 40 camas. projeto: aos 21 min encomenda sete prédios de uma vez, com material sobrando, e mede quanto levam.
 var jeito := OS.get_environment("JEITO").split(",", false)

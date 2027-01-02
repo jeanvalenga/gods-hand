@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Creche (Jean e GPTÉCO, 28 dez): construção do Livro da Criação, quantas o jogador quiser. Dez crianças que
-# moram perto passam o dia no pátio e voltam pra casa à noite. O que ela dá: a mãe descansa 20% menos até o próximo filho.
+# moram perto passam o dia no pátio e voltam pra casa à noite. O que ela dá: a mãe descansa 25% menos até o próximo filho.
 # Vaga (`m.creche`, e o lugar do pátio em `m.posto`): a creche mais perto com lugar, a até PERTO metros da casa e com caminho,
 # as mais novas primeiro. Quem já tem fica até crescer ou se mudar pra longe; perder a casa não tira a vaga.
 # Desconto: um por parto, na hora em que o recém-nascido ou um irmão tem vaga, sobre o descanso que ainda falta. Quem marca é
@@ -15,7 +15,7 @@ const TIPO := "Creche"
 const VAGAS := 10
 const CUIDADOR := 10
 const PERTO := 30.0
-static var DESCANSO := 0.8
+static var DESCANSO := 0.75
 # Rotas por conferência de vaga (5 s) e por rodada (0,25 s): numa vila grande, tudo de uma vez dava engasgo.
 const ROTAS := 6
 const SAIDAS := 2
