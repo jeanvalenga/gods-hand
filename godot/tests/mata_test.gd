@@ -163,6 +163,8 @@ func teto() -> void:
 	var v = await ilha()
 	var p := na_grama(v)
 	var base: Array = arvores(v, "pinheiro")
+	# Uma bem debaixo da chuva; as outras caem onde o sorteio mandar.
+	var debaixo: Node3D = v.mata.criar("pinheiro", p, 300.0)
 	while arvores(v).size() < Mata.TETO:
 		v.mata.criar("pinheiro", base.pick_random().position + Vector3(randf(), 0, randf()), 300.0)
 	chover(v, p)
@@ -170,7 +172,7 @@ func teto() -> void:
 	for i in 100:
 		v.mata.semear(100.0)
 	conferir(arvores(v).size() == Mata.TETO, "Com %d ninguém espalha e a chuva não cria" % Mata.TETO)
-	conferir(v.mata.mudas.values().max() > 300.0, "Mas ela ainda adianta as que existem")
+	conferir(absf(v.mata.mudas[debaixo] - 300.0 - Mata.CHUVA_ADIANTA) < 4.0, "Mas ela ainda adianta as que existem")
 	v.remover_arvore(v.mata.mudas.keys()[0])
 	v.mata.semente = 0.99
 	for i in 40:
@@ -234,7 +236,8 @@ func cercada_nao_trava() -> void:
 	for n in arvores(v, "pinheiro"):
 		v.remover_arvore(n)
 	var recusas := 0
-	while recusas < 60:
+	# Até não sobrar fresta: com poucas recusas seguidas, às vezes uma semente ainda achava lugar.
+	while recusas < 400:
 		var onde = v.mata.lugar(unica.position, Mata.ALCANCE_DA_SEMENTE, true)
 		recusas = recusas + 1 if onde == null else 0
 		if onde != null:
