@@ -8,7 +8,7 @@ func testar() -> void:
 	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino, viuvos = viuvos_com_filhos,
 		copa = copa_na_frente_do_tutu, cartao = cartao_com_dois_botoes, diagonal = mira_na_diagonal, freio = freio_no_save,
 		pena = pena_no_save, campo = campo_sem_caminho, gravida = gravida_com_carga, celeiro = primeiro_celeiro, exausto = exausto_no_quarteirao,
-		antigo = copia_do_antigo, fruta = fruta_no_celeiro, alto = pedra_de_cima}
+		antigo = copia_do_antigo, fruta = fruta_no_celeiro, alto = pedra_de_cima, cruzamento = martelo_no_cruzamento}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -637,5 +637,28 @@ func pedra_de_cima() -> void:
 			antes = agora
 		conferir(parada_no_alto < 15, "Pedra em cima de %s: não para no ar (%d quadros)" % [caso[0], parada_no_alto])
 		conferir(salto < 1.0, "Nem aparece no chão de repente (%.1f m num quadro)" % salto)
+	await acabou(v)
+	casos += 1
+
+# Bem no meio do cruzamento, o martelo marca um lado da rua, e não os dois.
+func martelo_no_cruzamento() -> void:
+	var v = await ilha(4)
+	var c = v.construcao
+	var p = v.cidade.praca
+	var eixo: Vector2 = p.lugar(3.2, 0.0).direction_to(p.lugar(3.2, 1.0))
+	var inicio: Vector2 = p.lugar(3.2, p.raio + 12.0)
+	var ruas := []
+	for traco in [[inicio, inicio + eixo * 30.0], [inicio + eixo * 15.0, inicio + eixo * 15.0 + eixo.orthogonal() * 12.0]]:
+		var pontos := PackedVector2Array()
+		for q in roundi(traco[0].distance_to(traco[1])) + 1:
+			pontos.append(traco[0].move_toward(traco[1], q))
+		var n: int = c.quantos_trechos(c.comprimento_da_trilha(pontos), 0.0)
+		c.restaurar({tipo = "Estrada", piso = "ladrilho", transform = Transform3D(), lote = Rect2(), pontos = pontos, feitos = range(n).map(func(_k): return 1.5), pagos = range(n).map(func(_k): return true), sobre_terra = false})
+		ruas.append(c.historico.back())
+	for caso in [[0, 15.0, 15.0], [0, 14.0, 15.0], [0, 16.0, 15.0], [0, 0.0, 15.0], [0, 30.0, 15.0], [1, 0.0, 12.0]]:
+		var o: Dictionary = ruas[caso[0]]
+		var onde: Vector2 = c.ponto_da_trilha(o.trilha, caso[1] / c.comprimento_da_trilha(o.trilha))[0]
+		var pedaco: Dictionary = c.demolicao.rua_em(o, onde)[0]
+		conferir(absf(pedaco.ate - pedaco.de - caso[2]) < 0.6, "Rua %d, a %.0f m do começo: marca %.1f m (de %.1f a %.1f)" % [caso[0] + 1, caso[1], pedaco.ate - pedaco.de, pedaco.de, pedaco.ate])
 	await acabou(v)
 	casos += 1

@@ -482,6 +482,7 @@ Cada um foi reproduzido antes de corrigir.
 | BUG-13 | Comer toda a comida do começo, colher sem celeiro e então construir o primeiro → os agricultores levam o trigo e não aparece crise de fome; sem trigo nenhum, ela aparece na hora | Auto OK 02/01 (bugs_test) | |
 | BUG-14 | Quarteirão de casas coladas, alguém exausto de dia e sem vão até a porta → dorme ali mesmo, sem atravessar a casa do vizinho | Auto OK 02/01 (bugs_test) | |
 | BUG-15 | Soltar uma pedra bem do alto em cima de uma obra recém-começada ou do Tutu → ela cai até ele ou até a fundação e rola pro lado, sem ficar parada no ar | Auto OK 02/01 (bugs_test) | |
+| BUG-16 | Martelo bem no centro de um cruzamento em T → fica vermelho um lado da rua, não os dois | Auto OK 02/01 (bugs_test) | |
 
 ## Cursor do mouse (27/12)
 

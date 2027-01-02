@@ -342,11 +342,12 @@ func rua_em(o: Dictionary, q: Vector2) -> Array:
 	var s0 := arco_de(o.trilha, q)
 	var de := 0.0
 	var ate: float = c.comprimento_da_trilha(o.trilha)
+	# Bem no meio do cruzamento, vale o lado de quem vem do começo da rua: nunca os dois.
 	for s in encontros(o) + quinas(o):
-		if s < s0 - 0.01 and s > de:
-			de = s
-		elif s > s0 + 0.01 and s < ate:
-			ate = s
+		if s < s0 - 0.01:
+			de = maxf(de, s)
+		elif s > 0.01:
+			ate = minf(ate, s)
 	return [com_tocos({obra = o, de = de, ate = ate})]
 
 # A ponta que ficaria mais curta que TOCO sai junto, e já aparece no destaque.

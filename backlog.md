@@ -411,7 +411,7 @@ Regra de 22 dez: 🔴 que só acontece em cenário montado e 🟡 vão pra cá, 
 - [ ] **Aldeão dentro do lote do celeiro em save antigo** (revisão separada da 3B, 🟡, não reproduzido) · Ao abrir um save de antes da 3B, o celeiro inicial aparece e quem estiver parado em cima do lugar dele fica dentro do lote. Ideia: depois de restaurar as pessoas, `acomodar` quem estiver no lote, só quando o celeiro foi acrescentado.
 - [ ] **Celeiro inicial sem lugar livre** (revisão separada da 3B, 🔵) · Se não houver lugar livre em 39 m, ele fica no lugar de sempre por cima do que estiver lá (só avisa no console). Muito improvável.
 - [x] **Aldeão reza no templo de noite** (resolvido na 4E, 24 dez: quem chega de noite volta pra casa) (revisão do GPTÉCO, Rodada 3A, 🟡) · Quem já estava indo ao templo quando anoitece chega e reza de noite, depois volta pra casa normalmente. Ideia: ao chegar no templo de noite, ir direto pra casa sem rezar (ou cancelar a ida ao templo no entardecer).
-- [ ] **Martelo no centro do cruzamento** (revisão do GPTÉCO, Rodada E, 🟡) · Apontando exatamente no centro de um T, a seleção pode pegar os dois lados da rua.
+- [x] **Martelo no centro do cruzamento** (revisão do GPTÉCO, Rodada E, 🟡) · Apontando exatamente no centro de um T, a seleção pode pegar os dois lados da rua. **Corrigido em 2 jan (BUG-16).**
 - [ ] **Aviso de 90 instâncias ao fechar a suíte Ávora** (revisão do GPTÉCO, 🟡) · Só no fim do teste headless; sem sinal de vazamento numa partida normal. Ver na otimização.
 - [ ] **`tentativas[...].rodadas` em `distribuir`** supõe que todo `reservar` nulo grava a chave; o retorno novo (ninguém em alcance) não grava. Hoje só acontece em "canteiro", então não quebra; trocar por `tentativas.get(id, {}).get("rodadas", 0)` quando mexer ali.
 
