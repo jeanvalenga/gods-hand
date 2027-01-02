@@ -347,8 +347,9 @@ func na_rua(n: Node3D) -> bool:
 # O trecho restante é reaproveitado, sem atualizar o mapa da ilha.
 func contornar(m, p: Vector2) -> void:
 	var inicio := Vector2i(p.round())
-	# No pátio da creche o caminho é o do desenho: a grade ali é toda fechada, e a criança ficava presa.
-	if inicio in bloqueios or m.estado in ["entrar","sair"] or v.creches.dentro(m.corpo.position) != null:
+	# No pátio da creche e da Pedreira, e colado na boca deles, o caminho é o do desenho: a grade ali é toda fechada, não há
+	# volta, e quem encontrava um tronco ficava preso. Pula por cima.
+	if inicio in bloqueios or m.estado in ["entrar", "sair", "patio_creche", "encostar"] or v.creches.dentro(m.corpo.position) != null or v.rotinas.mapa.is_point_solid(inicio):
 		return
 	var frente := Vector2i(p.move_toward(m.caminho[0], 1.2).round())
 	if frente not in bloqueios:
@@ -374,6 +375,9 @@ func contornar(m, p: Vector2) -> void:
 			break
 		k += 1
 	if k == m.caminho.size():
+		# O tronco está bem na frente do pátio: não há outra entrada.
+		if m.estado == "ir_creche" or m.fonte in v.pedreiras.locais:
+			return
 		# Não completar uma entrega nem cortar a distância por engano.
 		if m.estado == "passear" or p.distance_to(m.caminho[-1]) < 1.8:
 			m.caminho = PackedVector2Array([p])
