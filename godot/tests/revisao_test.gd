@@ -3,7 +3,7 @@ extends "res://tests/gravidade_test.gd"
 # Revisão da Vida, da Cura, da Gravidade e dos bugs pequenos (2 jan 2027), por quem não escreveu o código. Cada caso é um erro que
 # existia: falhava antes do conserto e passa depois.
 # godot --headless --path godot --script res://tests/revisao_test.gd [-- rever_caso]
-const DA_REVISAO := ["rever_pedra_na_obra", "rever_save_descendo_no_predio", "rever_conversa_com_morto", "rever_aceso_que_sumiu", "rever_rua_ao_abrir"]
+const DA_REVISAO := ["rever_pedra_na_obra", "rever_save_descendo_no_predio", "rever_conversa_com_morto", "rever_aceso_que_sumiu", "rever_rua_ao_abrir", "rever_comer_da_carga_do_tutu"]
 const Gestos = preload("res://gestos.gd")
 
 func casa_em_obra(v) -> Dictionary:
@@ -131,6 +131,33 @@ func rever_rua_ao_abrir() -> void:
 		conferir(malhas_das_ruas(w) == antes, "Mesmo desenho: %s e %s" % [antes, malhas_das_ruas(w)])
 		w.queue_free()
 		await fim(v)
+
+# A vila come do chão com o Tutu levando comida pro celeiro: a reserva dele acompanha o que sobrou, e o jogo salva e abre.
+func rever_comer_da_carga_do_tutu() -> void:
+	var v = await limpo()
+	for n in v.lenha.pilhas.keys():
+		if v.lenha.pilhas[n].tipo == "trigo":
+			v.lenha.pilhas[n].quantidade = 0
+			v.lenha.atualizar(n)
+	var celeiro: Node3D = v.celeiros.locais.keys()[0]
+	v.celeiros.saldo(celeiro).quantidade = 0
+	var a = v.tutu.ajuda
+	a.tarefa = {acao = "comida", fase = "indo", tipo = "trigo", qtd = 12, fonte = null, obra = {}, local = celeiro, resta = 60.0}
+	a.saldo_de(celeiro).reservar_entrada(a.eu(), 12)
+	a.segurar(v.lenha.criar(v.tutu.corpo.position, 12, false, "trigo", true))
+	var carga: Node3D = v.tutu.carga
+	v.celeiros.gastar(5)
+	var s = v.lenha.pilhas[carga]
+	conferir(s.quantidade == 7 and s.reservado <= 7, "Comeram 5 dos 12: tem %d e reservou %d" % [s.quantidade, s.reservado])
+	var w = await abrir_outra(v)
+	conferir(no_chao(w, "trigo") == 7 or w.tutu.carga != null, "Aberto com os 7")
+	w.queue_free()
+	v.celeiros.gastar(20)
+	await process_frame
+	for i in 40:
+		v.tutu.atualizar(PASSO, null)
+	conferir(v.tutu.carga == null and a.tarefa.is_empty(), "Comeram tudo: ele desiste da entrega")
+	await fim(v)
 
 func executar() -> void:
 	var pedido := OS.get_cmdline_user_args()

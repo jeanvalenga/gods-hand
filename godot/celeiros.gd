@@ -167,6 +167,9 @@ func comer_do_chao(qtd: int) -> void:
 		# Quem vinha buscar o que a vila comeu escolhe outra coisa: uma reserva maior que a pilha não abre no save.
 		if s.reservado > s.quantidade:
 			v.lenha.cancelar(n)
+			# Nas patas do Tutu a pilha é toda dele, e ele segue com o que sobrou.
+			if n == v.tutu.carga and s.quantidade > 0:
+				v.tutu.ajuda.travar()
 		if s.quantidade <= 0:
 			v.voos.erase(n)
 			if n == v.segurado:
