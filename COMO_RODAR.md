@@ -174,7 +174,7 @@ Clique em **Chamar Tutu** ou clique no gato e escolha **Seguir**. A tecla **2** 
 
 O cartão dele fica aberto até você fechar, e o Tutu continua o que estava fazendo. Escolha **Carinho** para aumentar a chance de ajudar ou **Tapa** para reduzi-la. O primeiro gesto nos 14 s após uma entrega ou arremesso tem efeito cinco vezes maior. Se o Tutu arremessar um aldeão, o carinho reforça o arremesso e o tapa o desencoraja. A porcentagem ao lado do nome do Tutu mostra a chance de ajudar. A barra **Cruel / Bondoso** mostra o alinhamento do jogador.
 
-A vila começa com 20 de fé. O brilho dourado indica uma oração. Com 40 de fé, escolha um milagre na barra. Esc cancela a seleção.
+A vila começa com 20 de fé. O brilho dourado indica uma oração. Com 40 de fé, escolha um milagre na barra (a Cura pede 60 e a Gravidade, 100). Na Gravidade, segure o botão pra erguer o que está em volta, solte parado pra depositar ou com a mão rápida pra arremessar. Esc cancela a seleção.
 
 - **Chuva** custa 40 de fé ao soltar o clique no terreno. Mire o círculo sobre árvores em chamas ou em terreno livre para fazer brotar novas árvores.
 - **Fogo** aparece sobre a palma aberta e custa 40 de fé ao lançar. Segure para mirar e solte em movimento para arremessar. Solte parado para atingir o chão logo abaixo.

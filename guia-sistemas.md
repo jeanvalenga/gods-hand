@@ -608,13 +608,25 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Milagre da Cura e custo por milagre
 
-- **Fé de cada milagre:** `milagres.CUSTO[nome]` (Chuva e Fogo 40, Cura 60), que também dá a ordem dos botões. Milagre novo: uma linha ali e outra em `AVISOS`, com os dois textos em `textos.csv`, e o lançamento em `milagres.mouse`, que cobra por `gastar(nome)`. Se cai onde o jogador clica, o raio da roda vai em `NO_CHAO`; o ponto já chega preso na área da cidade por `alcance.prender`.
+- **Fé de cada milagre:** `milagres.CUSTO[nome]` (Chuva e Fogo 40, Cura 60, Gravidade 100), que também dá a ordem dos botões. Milagre novo: uma linha ali e outra em `AVISOS`, com os dois textos em `textos.csv`, e o lançamento em `milagres.mouse`, que cobra por `gastar(nome)`. Se cai onde o jogador clica, o raio da roda vai em `NO_CHAO`; o ponto já chega preso na área da cidade por `alcance.prender`.
 - **A névoa** é de `godot/cura.gd` (`v.milagres.cura`): `abrir(centro)`, 8 m, 10 s, 5% da vida máxima por segundo por `vida.curar`, desde o começo e na área toda. Percorre `vida.feridos`, nunca a vila. Em cada pessoa vale só a névoa mais antiga que a cobre, então duas não somam.
 - **Quem cura:** `vida.aliado(quem)`. Inimigo, quando existir, ganha o tipo `inimigo` em `vida.tipo` e fica de fora sozinho (`vida.INIMIGOS`).
 - **Alinhamento:** ato `cura` em `deus.ATOS`, igual ao da chuva e com contador próprio na trava; uma vez por névoa, só se a vida de alguém subiu. O Tutu não aprende: `Cura` não tem par em `essencia.CONHECIMENTOS`.
 - **Desenho:** uma malha por névoa, em três alturas (`CAMADAS`), com a altura do chão medida uma vez ao nascer; fases, fios e faíscas em `cura.gdshader` pela `idade`. Cor por `cores()`, na mesma passagem da borda da área. Arte do GPTÉCO em `godot/ui/cura`, lida direto do arquivo no projeto.
 - **Sinal:** `cura.curando` tem quem ganhou vida no último passo (em chamas não entra), e `ui/barras_de_vida.gd` desenha em cima da cabeça ou ao lado da barra.
 - Save na mesma versão: `nevoas` opcional (`centro`, `tempo`, `util`). Suíte `cura_test` (aceita nomes de casos); MIL-08 a MIL-17 na [bateria](testes/bateria-jogando.md).
+
+### Gravidade
+
+- Tudo em `godot/gravidade.gd` (`v.milagres.gravidade`): `abrir`, `soltar` (mão rápida arremessa, parada deposita), `fechar` (tempo, Esc, chacoalhão, foco: deposita sempre). A fé sai por `milagres.gastar` quando entra o primeiro; aberta à toa não custa.
+- **O que gira e o que desce fica em `v.voos`, mas quem move é ela:** `gravidade.tem(n)`, que `avora.atualizar_voos` respeita, igual à carga no ar do Tutu. Por isso quem já pula o que está em `voos` não precisa saber dela. Arremessado, vira voo comum.
+- **Nunca mistura:** com a esfera vazia, o mais perto do centro decide (empate é recurso); `puxar` só procura o outro tipo quando ela esvazia. Limites em `CABEM` (20) e `PESSOA` (5). Pilha divide em `pegar_da_pilha`; pedra solta e árvore, não. Coisa nova que ela possa pegar entra em `puxar`; quem pode subir, em `serve`. **Inimigo fica de fora: a mão nunca pega inimigo.**
+- **Reservas:** as da mão, por `lenha.cancelar`; dividindo, só cancela quando o que sobra não cobre o reservado.
+- **Pousar** usa `suprimentos.entregar_da_mao` na obra e `avora.pousar` no resto, sem a marca `da_mao`: depositar não mexe na barra nem conta pras cargas do Livro. Arremesso leva a marca, como na mão.
+- **Arrancar:** tronco a até 1,2 m do centro por 3 s (`mirar_tronco`), ato `arrancar` em `deus.ATOS`. Com o tronco no centro, o resto em volta espera. `mata.vedar(q)` marca o lugar, e `mata.lugar` e `replantar` respeitam por um dia (`vedado`).
+- O tempo é o de verdade (`dt / Engine.time_scale`), porque o gesto é da mão: a 3x não encurta, em pausa para.
+- **Save:** a esfera não é salva. `gravidade.no_chao(n)` dá ao `arquivo.corpo` a pose de onde cada um saiu ou vai pousar. `vedados` (`p`, `falta`) é opcional, na mesma versão.
+- Visual provisório em `gravidade.gdshader`: `cheio` fecha o anel, `firme` desfaz. Na mão ela usa a pose da bola de fogo, mais alta (`ERGUE`). Suíte `gravidade_test` (aceita nomes de casos); MIL-18 a MIL-28 na [bateria](testes/bateria-jogando.md).
 
 ### Alinhamento
 

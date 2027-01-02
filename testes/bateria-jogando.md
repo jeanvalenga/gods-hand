@@ -473,7 +473,7 @@ Cada um foi reproduzido antes de corrigir.
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | CUR-01 | No mundo, com a mão no chão, arrastando o mapa, segurando algo e construindo → só a mão aparece, sem setinha | Auto OK 27/12 (ponteiro_test) | Conferir se a mão acompanha bem no notebook |
-| CUR-02 | Tela de título, menu, Livro, botões de baixo (Construir, Demolir, Chuva, Fogo, Cura), painel da cidade e dicas → mãozinha dourada no lugar da setinha; a ponta do dedo é onde clica | Auto OK 27/12 (ponteiro_test) | Conferir o tamanho e se combina com o jogo |
+| CUR-02 | Tela de título, menu, Livro, botões de baixo (Construir, Demolir, Chuva, Fogo, Cura, Gravidade), painel da cidade e dicas → mãozinha dourada no lugar da setinha; a ponta do dedo é onde clica | Auto OK 27/12 (ponteiro_test) | Conferir o tamanho e se combina com o jogo |
 | CUR-03 | Mouse no céu ou no mar longe → a mão some e a mãozinha dourada aparece | Auto OK 27/12 (ponteiro_test) | |
 | CUR-04 | Câmera baixa, mouse na parede de uma casa ou no Tutu → a mão fica na frente, sem a mãozinha dourada junto | Não conferido | Mudou 30/12: antes a mão ficava atrás. Auto OK (ponteiro_test) |
 | CUR-05 | Alt-tab, sair da janela e voltar, começo da ilha com a semente → sempre tem mão ou cursor na tela | Não conferido | Foco e janela: Auto OK (ponteiro_test) |
@@ -553,6 +553,17 @@ Cada um foi reproduzido antes de corrigir.
 | MIL-15 | Tutu zerado, deitado no Recanto ou ao pé da Árvore → a névoa enche metade da barra dele, e com 100% ele levanta e volta à vida normal | Auto OK 2/1 (cura_test) | |
 | MIL-16 | Curar alguém ferido → a barra anda pro bem como na chuva que ajuda; com todo mundo inteiro, não anda | Auto OK 2/1 (cura_test) | |
 | MIL-17 | Salvar com a névoa no meio e abrir → continua no lugar, na mesma fase e só pelo tempo que faltava | Auto OK 2/1 (cura_test) | |
+| MIL-18 | Com 100 de fé, escolher Gravidade e segurar o botão perto de pilhas → elas sobem e giram em volta da esfera na mão; os 100 saem quando a primeira sobe. Sem nada em volta, não custa e ela continua escolhida | Auto OK 2/1 (gravidade_test) e imagem da nuvem | Sentir se 9 m, 8 s e 20 de material estão na medida |
+| MIL-19 | Muita coisa em volta → param em 20 de material, o anel fecha e a última pilha divide; pedra solta só sobe se couber inteira | Auto OK 2/1 (gravidade_test) |  |
+| MIL-20 | Segurar em cima de gente → no máximo 4, nunca criança, grávida nem Tutu; soltas paradas, descem de pé e sem se machucar | Auto OK 2/1 (gravidade_test) e imagem da nuvem |  |
+| MIL-21 | Gente e pilha juntas → só sobe o tipo que estava mais perto do centro, e passar por cima do outro não mistura | Auto OK 2/1 (gravidade_test) |  |
+| MIL-22 | Segurar até o fim → nos últimos 2 s a esfera se desfaz, e tudo desce devagar embaixo dela | Auto OK 2/1 (gravidade_test) |  |
+| MIL-23 | Soltar com a mão rápida → voa até uns 28 m; gente cai, se machuca e pesa pro mal como no arremesso de sempre | Auto OK 2/1 (gravidade_test) | Sentir a força do gesto |
+| MIL-24 | Mão parada 3 s em cima de um tronco → a árvore acende, solta poeira e vira madeira na esfera; a barra anda 5 centésimos pro mal e ali não nasce muda por 1 dia | Auto OK 2/1 (gravidade_test) | Ver se dá pra mirar o tronco sem sofrer |
+| MIL-25 | Soltar parado em cima do armazém, do celeiro e de uma obra → entra no estoque ou na obra, e a sobra fica do lado. Gente em cima de uma árvore, campo ou obra → ganha o ofício | Auto OK 2/1 (gravidade_test) |  |
+| MIL-26 | Esc, chacoalhar, Alt+Tab, pausa ou outro botão com a esfera cheia → tudo desce, nada voa | Auto OK 2/1 (gravidade_test) | Conferir o chacoalhão no notebook |
+| MIL-27 | Salvar com a esfera cheia e com as coisas descendo, e abrir → tudo no chão, nem a mais nem a menos | Auto OK 2/1 (gravidade_test) |  |
+| MIL-28 | Longe da cidade → a esfera para no fim da folga e só puxa o que a mão alcança | Auto OK 2/1 (gravidade_test) |  |
 
 ## Vida, dano e cura (2/1)
 
@@ -679,11 +690,11 @@ Desde a 4A (23/12) só agricultor ceifa o dourado, leva o trigo ao celeiro e pla
 
 ## Menu de construções (Fase 3 · 3C.1, 22/12)
 
-Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo, Cura e Chamar Tutu. O menu abre acima dela.
+Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo, Cura, Gravidade e Chamar Tutu. O menu abre acima dela.
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| CON-01 | Começar partida → embaixo só [Construir] [Demolir] — [Chuva] [Fogo] [Cura] — [Chamar Tutu]; sem setas de girar nem Cancelar; Chamar Tutu chama como antes | Auto OK 22/12 (menu_construcoes_test) | Conferir o visual |
+| CON-01 | Começar partida → embaixo só [Construir] [Demolir] — [Chuva] [Fogo] [Cura] [Gravidade] — [Chamar Tutu]; sem setas de girar nem Cancelar; Chamar Tutu chama como antes | Auto OK 22/12 (menu_construcoes_test) | Conferir o visual |
 | CON-02 | Clicar em Construir ou apertar B → painel embaixo com ~30% da tela, cidade visível acima; abas Moradia, Produção, Armazenamento, Comunidade e Fé (sem Caminhos, desde 1 jan), cada uma com um desenho; B de novo e Construir de novo fecham | Auto OK 29/12 (menu_construcoes_test) | Conferir o visual |
 | CON-03 | Passear pelas abas com tudo aprendido → Moradia: Casa, Casa popular, Casa confortável, Creche; Produção: Campo de trigo, Pedreira; Armazenamento: Armazém, Armazém nível 2, Celeiro; Comunidade: Poço, Mural, Casa de Ofícios, Recanto do Tutu; Fé: Templo, Santuário, Totem. Nenhum cartão de estrada. Cada cartão com miniatura, nome e custo. Fechar e abrir → volta na última aba | Auto OK 29/12 (menu_construcoes_test); imagem da nuvem OK | Pedido do Jean de 29/12 |
 | CON-04 | Mouse em cima de um cartão → descrição curta no topo do painel; tirar o mouse → volta a dica | Não conferido | |

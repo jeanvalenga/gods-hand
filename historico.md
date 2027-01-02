@@ -2,6 +2,13 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Gravidade (2 jan)
+
+Regras em [planejamento](planejamento.md#vida-mal-e-combate-2-jan); como usar em [guia](guia-sistemas.md#gravidade).
+
+- Quarto botão, 100 de fé. Esfera na mão, limites, recurso e gente separados, depósito, arremesso, arranque de árvore, lugar sem muda por um dia e save. Com 300 pessoas e 60 pilhas na ilha, bem menos de 1,5 ms por passo na nuvem.
+- **Escolhas do Claude onde a regra não dizia:** a fé só sai quando entra o primeiro; os 8 s são de relógio, iguais a 3x; idoso sobe, conta como adulto; a pedra solta vale os 20 dela e enche a esfera, mesmo a pesada demais pra mão; com a mão em cima de um tronco, o resto em volta espera; árvore deitada não sobe; vale muda também, pelo que ela tem de madeira; o lugar vedado tem 3 m de raio; solto parado numa obra, armazém ou celeiro, entrega; gente solta parada ganha o ofício do lugar, menos o de reprodutor; salvo no meio, tudo volta pro chão de onde saiu e a fé não volta.
+
 ## Milagre da Cura (2 jan)
 
 Regras em [planejamento](planejamento.md#vida-mal-e-combate-2-jan); como usar em [guia](guia-sistemas.md#milagre-da-cura-e-custo-por-milagre).

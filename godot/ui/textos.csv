@@ -23,6 +23,7 @@ Estrada de ladrilho,Estrada
 Chuva,Chuva
 Fogo,Fogo
 Cura,Cura
+Gravidade,Gravidade
 RUAS_CIRCULO,Círculo
 RUAS_CRUZ,Cruz
 RUAS_LIVRE,Livre
@@ -81,6 +82,7 @@ DICA_FALTA_FE_SEM_TEMPLO,Falta fé: %d   •   construa um templo pros aldeões 
 AVISO_CHUVA,Clique onde deve chover
 AVISO_FOGO,Segure e arremesse a bola de fogo
 AVISO_CURA,Clique onde a névoa deve curar
+AVISO_GRAVIDADE,"Segure pra erguer recursos ou gente: parado, deposita; rápido, arremessa"
 CRUEL,Cruel
 BONDOSO,Bondoso
 CHAMAR_TUTU,Chamar Tutu
@@ -490,7 +492,7 @@ MARCO_BASE,"Casa, armazém e celeiro de pé"
 MARCO_CARGAS,Levar %d cargas pro estoque com a mão
 MARCO_CAMPO,Fazer um campo de trigo
 MARCO_COLHEITA,Guardar a primeira colheita no celeiro
-MARCO_MILAGRE,"Lançar um milagre: chuva, fogo ou cura"
+MARCO_MILAGRE,"Lançar um milagre: chuva, fogo, cura ou gravidade"
 MARCO_TUTU,Ensinar o Tutu assim que ele fizer algo
 MARCO_LADO,Construir um santuário ou um totem
 MARCO_GENTE,Chegar a %d moradores
@@ -500,7 +502,7 @@ MARCO_DICA_BASE,"Construa os três: uma casa, um armazém e um celeiro."
 MARCO_DICA_CARGAS,"Solte árvore ou pedra no armazém, ou trigo no celeiro. Monte de madeira ou de pedra não conta."
 MARCO_DICA_CAMPO,"Abra Construir, risque um campo e espere ele ficar pronto."
 MARCO_DICA_COLHEITA,"Deixe um agricultor levar o trigo pro celeiro, ou colha e entregue você com a mão."
-MARCO_DICA_MILAGRE,"Escolha Chuva, Fogo ou Cura e lance na ilha. Custa fé."
+MARCO_DICA_MILAGRE,"Escolha Chuva, Fogo, Cura ou Gravidade e lance na ilha. Custa fé."
 MARCO_DICA_TUTU,"Clique no Tutu e dê um carinho ou um tapa durante o que ele faz ou logo depois: trazer madeira, brincar ou jogar alguém."
 MARCO_DICA_LADO,"Qualquer um dos dois vale. O santuário é do lado bondoso, e o totem, do cruel."
 MARCO_DICA_GENTE,"Tenha reprodutores em casal e comida no celeiro: a vila cresce com os filhos deles."

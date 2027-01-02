@@ -37,7 +37,7 @@ func lugar(v, x: float, z := 75.0) -> Vector3:
 func curar_custo() -> void:
 	var v = await ilha()
 	var m = v.milagres
-	conferir(m.CUSTO == {"Chuva": 40, "Fogo": 40, "Cura": 60}, "Chuva e Fogo 40, Cura 60")
+	conferir(m.CUSTO == {"Chuva": 40, "Fogo": 40, "Cura": 60, "Gravidade": 100}, "Chuva e Fogo 40, Cura 60, Gravidade 100")
 	for nome in m.CUSTO:
 		conferir(m.barra.get_node(nome).text.contains(str(m.CUSTO[nome])), "%s mostra %d" % [nome, m.CUSTO[nome]])
 	v.rotinas.fe = 59.9

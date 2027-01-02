@@ -5,9 +5,10 @@ const HUD = preload("res://hud.gd")
 
 const NUVEM = preload("res://nuvem.gd")
 const Cura = preload("res://cura.gd")
+const Gravidade = preload("res://gravidade.gd")
 # A fé de cada milagre, e a ordem dos botões.
-const CUSTO := {"Chuva": 40, "Fogo": 40, "Cura": 60}
-const AVISOS := {"Chuva": "AVISO_CHUVA", "Fogo": "AVISO_FOGO", "Cura": "AVISO_CURA"}
+const CUSTO := {"Chuva": 40, "Fogo": 40, "Cura": 60, "Gravidade": 100}
+const AVISOS := {"Chuva": "AVISO_CHUVA", "Fogo": "AVISO_FOGO", "Cura": "AVISO_CURA", "Gravidade": "AVISO_GRAVIDADE"}
 # Os que caem onde o jogador clica, com a roda que mostra a área: raio, em metros. RODA é o tamanho da malha dela.
 const NO_CHAO := {"Chuva": 10.0, "Cura": Cura.RAIO}
 const RODA := 10.0
@@ -27,6 +28,8 @@ var plasma := ShaderMaterial.new()
 var chama_na_mao := Node3D.new()
 # A névoa do milagre da cura. Nasce depois do resto: usa as texturas daqui.
 var cura
+# A esfera que ergue o que está em volta da mão.
+var gravidade
 
 func _init(cena: Node3D) -> void:
 	vila = cena
@@ -72,6 +75,8 @@ func _init(cena: Node3D) -> void:
 	vila.add_child(chama_na_mao)
 
 func cancelar() -> void:
+	if gravidade.aberta:
+		gravidade.fechar()
 	escolha = ""
 	pressionou = false
 	mira.hide()
@@ -82,11 +87,13 @@ func cancelar() -> void:
 		bola = null
 
 func mirar(p: Variant) -> void:
-	mira.visible = escolha in NO_CHAO and p != null
+	# A Gravidade mostra a roda, mas não cai num clique.
+	var raio: float = Gravidade.ALCANCE if escolha == "Gravidade" else NO_CHAO.get(escolha, 0.0)
+	mira.visible = raio > 0.0 and p != null
 	if mira.visible:
 		mira.position = p + Vector3.UP * 0.3
-		mira.scale = Vector3(NO_CHAO[escolha] / RODA, 1, NO_CHAO[escolha] / RODA)
-		mira.material_override.albedo_color = cura.cores()[0] if escolha == "Cura" else cor_da_chuva
+		mira.scale = Vector3(raio / RODA, 1, raio / RODA)
+		mira.material_override.albedo_color = cura.cores()[0] if escolha == "Cura" else Gravidade.RODA if escolha == "Gravidade" else cor_da_chuva
 	chama_na_mao.visible = escolha == "Fogo" and bola == null and p != null
 	for nome in CUSTO:
 		var b: Button = barra.get_node(nome)
@@ -117,6 +124,7 @@ func avisar_falta_de_fe() -> void:
 # Chamado depois da mão se mover no quadro, para a chama não ficar um quadro atrás.
 func seguir_mao() -> void:
 	cura.seguir_mao(escolha == "Cura")
+	gravidade.seguir_mao(escolha == "Gravidade")
 	var ponta: Vector3 = vila.mao.ponto
 	if not ponta.is_finite():
 		chama_na_mao.hide()
@@ -147,6 +155,13 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 	if escolha == "":
 		return false
 	var valido: bool = p != null and not c.barra.get_global_rect().has_point(e.position) and not barra.get_global_rect().has_point(e.position)
+	if escolha == "Gravidade":
+		# Aberta enquanto o botão estiver apertado. A fé só sai quando o primeiro entra (gravidade.gd).
+		if gravidade.aberta and not e.pressed:
+			gravidade.soltar(p)
+		elif valido and e.pressed and vila.rotinas.fe >= CUSTO[escolha]:
+			gravidade.abrir(p)
+		return true
 	if e.pressed:
 		pressionou = valido
 	var criar_bola := escolha == "Fogo" and e.pressed
@@ -362,6 +377,7 @@ func apagar(n: Node3D) -> void:
 
 func atualizar(dt: float) -> void:
 	cura.atualizar(dt)
+	gravidade.atualizar(dt)
 	var molhando := []
 	for i in range(chuvas.size()-1,-1,-1):
 		var r := chuvas[i]

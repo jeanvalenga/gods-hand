@@ -16,7 +16,7 @@ const TETO := 10000
 const ATOS := {
 	"casa": 30, "colheita": 20, "santuario": 200, "chuva": 30, "carinho": 15, "cura": 30,
 	"totem": -300, "fogo": -30, "arremesso": -40, "arremesso_crianca": -150,
-	"pedrada": -40, "pedrada_crianca": -120, "mar": -80, "mar_crianca": -150,
+	"pedrada": -40, "pedrada_crianca": -120, "mar": -80, "mar_crianca": -150, "arrancar": -5,
 }
 # Repetir o mesmo ato rende cada vez menos; cada repetição é esquecida em DESCANSO segundos de simulação.
 const CANSACO := 0.25
@@ -34,7 +34,7 @@ var travas := {}
 var alinhamento := 0
 # Ato -> quantas repetições ainda pesam.
 var repetidos := {}
-var milagres: Array[String] = ["Chuva", "Fogo", "Cura"]
+var milagres: Array[String] = ["Chuva", "Fogo", "Cura", "Gravidade"]
 # Os que o jogador já lançou alguma vez: abrem no Livro o par do Tutu.
 var lancados: Array[String] = []
 # O que o Tutu aprendeu, uma vontade por ação, e a índole dele. Ensinar com tapa nunca pesa no jogador (Jean, 29 dez).
@@ -223,7 +223,7 @@ func carregar(d: Dictionary) -> void:
 	for trava in d.get("travas", {}):
 		if trava in TRAVA.values():
 			travas[trava] = {vezes = d.travas[trava].vezes, resta = d.travas[trava].resta}
-	milagres.assign(d.get("milagres", ["Chuva", "Fogo", "Cura"]))
+	milagres.assign(d.get("milagres", ["Chuva", "Fogo", "Cura", "Gravidade"]))
 	lancados.assign(d.get("lancados", []))
 	tutu.carregar(d.get("tutu", {}))
 	aprendendo = d.get("aprendendo", false)

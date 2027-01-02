@@ -213,6 +213,7 @@ func _ready() -> void:
 		add_child(diagnostico_deslize.new())
 	milagres =preload("res://milagres.gd").new(self)
 	milagres.cura = milagres.Cura.new(self)
+	milagres.gravidade = milagres.Gravidade.new(self)
 	tutu = preload("res://tutu.gd").new(self)
 	mao = preload("res://mao.gd").new($Mao)
 	add_child(carinhas)
@@ -228,7 +229,7 @@ func _ready() -> void:
 	auras = preload("res://auras.gd").new()
 	add_child(auras)
 	# 3C.1 (Jean e GPTÉCO, 22 dez): barra principal embaixo no centro, sempre visível, só com
-	# [Construir] [Demolir] [Melhorias] — [Chuva] [Fogo] [Cura] — [Chamar Tutu].
+	# [Construir] [Demolir] [Melhorias] — [Chuva] [Fogo] [Cura] [Gravidade] — [Chamar Tutu].
 	var principal := HBoxContainer.new()
 	principal.name = "BarraPrincipal"
 	principal.add_theme_constant_override("separation", 10)
@@ -403,6 +404,8 @@ func interromper_gesto() -> void:
 	construcao.cinzel.soltar()
 	construcao.tecla_do_giro = 0
 	milagres.pressionou = false
+	if milagres.gravidade.aberta:
+		milagres.gravidade.fechar()
 	colheita.parar()
 
 func _input(event: InputEvent) -> void:
@@ -1114,13 +1117,16 @@ func camera_pelo_mouse(event: InputEventMouse) -> void:
 # Girar a câmera (direito ou central) e arrastar o mapa não contam.
 func chacoalhou(event: InputEventMouseMotion) -> bool:
 	var arvore: bool = na_mao and apertou_em < 0 and not colheita.ativa
-	if (construcao.tipo == "" and not arvore) or ancora != null or event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
+	var esfera: bool = milagres.gravidade.aberta and milagres.gravidade.pagou
+	if (construcao.tipo == "" and not arvore and not esfera) or ancora != null or event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
 		chacoalho.zerar()
 		return false
 	if not chacoalho.registrar(event.relative.x, get_viewport().get_visible_rect().size.x, tempo):
 		return false
 	som.tocar("cancelar")
-	if arvore:
+	if esfera:
+		milagres.gravidade.fechar()
+	elif arvore:
 		largar_deitada()
 	else:
 		soltar_molde()
@@ -1315,7 +1321,8 @@ func _physics_process(dt: float) -> void:
 	if chao != null and lendo == null and not segurado and ancora == null and construcao.tipo == "" and milagres.escolha == "" and not catalogo_aberto and not colheita.ativa:
 		destacar(pegada.mirar(chao))
 	else:
-		destacar(null)
+		# A árvore que a Gravidade está arrancando acende.
+		destacar(milagres.gravidade.tronco)
 	if pesada_demais(iluminado):
 		construcao.aviso.text = tr("PEDRA_PESADA")
 	elif construcao.aviso.text == tr("PEDRA_PESADA"):
@@ -1385,6 +1392,8 @@ func _physics_process(dt: float) -> void:
 	if segurado and chao != null:
 		amostrar(chao)
 		chao = destino(da_mao)
+	elif milagres.gravidade.aberta and chao != null:
+		amostrar(chao)
 	toque.animar(real)
 	construcao.cinzel.animar(real)
 	mao.atualizar(self,alcance.da_mao(chao),real)
@@ -1451,12 +1460,12 @@ func mao_parada() -> bool:
 	var delta := historico[-1] - historico[0]
 	return Vector2(delta.x, delta.z).length() / maxf(0.016, delta.y) <= LIMITE_PARADA
 
-func impulso_do_arrasto() -> Vector3:
+func impulso_do_arrasto(limite := 75.0) -> Vector3:
 	var delta := historico[-1] - historico[0]
 	var velocidade := Vector3(delta.x, 0, delta.z) / maxf(0.016, delta.y)
 	if velocidade.length() <= LIMITE_PARADA:
 		return Vector3.ZERO
-	velocidade = velocidade.limit_length(75)
+	velocidade = velocidade.limit_length(limite)
 	if segurado and segurado in caixas:
 		velocidade *= 1.0 - 0.3 * mao.peso_da_pedra(segurado, caixas[segurado])
 	return velocidade * 1.1 + Vector3.UP * (7 + velocidade.length() * 0.22)
@@ -1476,7 +1485,8 @@ func atualizar_voos(dt: float) -> void:
 	if tutu and not tutu.coletor.no_ar.is_empty():
 		tutu.coletor.voar(dt)
 	for objeto: Node3D in voos.keys():
-		if tutu and tutu.coletor.voando(objeto):
+		# E o que está na esfera da Gravidade, ou descendo dela, também.
+		if (tutu and tutu.coletor.voando(objeto)) or milagres.gravidade.tem(objeto):
 			continue
 		if arvores.usa_corpo(objeto):
 			if objeto not in arvores.corpos:

@@ -290,7 +290,7 @@ func medir(objeto: Node3D, caixa: AABB) -> void:
 func folga_embaixo(vila: Node3D, alvo: Vector3, sem_chao := false) -> float:
 	if embaixo_da_mao.is_empty():
 		return 0.0
-	var so_chao: bool = vila.alcance.tem_o(vila.iluminado)
+	var so_chao: bool = vila.alcance.tem_o(vila.iluminado) and not vila.milagres.gravidade.aberta
 	var falta := 0.0
 	var perto := []
 	var centro := Vector2(alvo.x, alvo.z)
@@ -469,13 +469,16 @@ func ensinar(afago: bool) -> void:
 
 func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 	var objeto: Node3D = vila.segurado
-	var fogo: bool = vila.milagres.escolha == "Fogo" or (objeto != null and objeto == vila.milagres.bola)
+	# A esfera da Gravidade vai na mão como a bola de fogo, só que mais alta enquanto está aberta.
+	var fogo: bool = vila.milagres.escolha in ["Fogo", "Gravidade"] or (objeto != null and objeto == vila.milagres.bola)
 	if fogo and forma != 2:
 		forma = 2
 		peso = 0
 		largura = 1
 		altura = 0
 		tamanho = 1
+	if fogo:
+		altura = move_toward(altura, vila.milagres.Gravidade.ERGUE if vila.milagres.gravidade.aberta else 0.0, dt * 5.0)
 	if objeto and objeto != anterior and not fogo:
 		pegar(objeto, objeto == vila.milagres.bola, vila.caixas.get(objeto,AABB()))
 	anterior = objeto

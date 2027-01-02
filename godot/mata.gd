@@ -44,11 +44,16 @@ const FRUTIFICAR := 600.0
 # Colhendo a pé, a pessoa emenda na próxima frutífera até esta distância.
 const EMENDA := 25.0
 const CONFERIR := 1.0
+# Onde a Gravidade arrancou uma árvore, nenhuma nasce por um dia, até esta distância.
+const VEDA := 3.0
+const VEDA_DURA := preload("res://ciclo.gd").DURACAO
 
 var v: Node3D
 var mudas: Dictionary[Node3D, float] = {}
 var frutas: Dictionary[Node3D, float] = {}
 var semente := 0.0
+# {p (Vector2), falta}
+var vedados: Array[Dictionary] = []
 var espera := 0.0
 var espera_da_dica := preload("res://espera_de_dica.gd").new()
 
@@ -97,6 +102,10 @@ func atualizar(dt: float) -> void:
 			frutas[n] = minf(FRUTIFICAR, antes + dt)
 			if estagio(antes) != estagio(frutas[n]):
 				mostrar_frutas(n)
+	for i in range(vedados.size() - 1, -1, -1):
+		vedados[i].falta -= dt
+		if vedados[i].falta <= 0.0:
+			vedados.remove_at(i)
 	espera -= dt
 	if espera <= 0.0:
 		espera += CONFERIR
@@ -148,12 +157,18 @@ func criar(modelo: String, p: Vector3, idade := 0.0) -> Node3D:
 	dimensionar(n)
 	return n
 
+func vedar(q: Vector2) -> void:
+	vedados.append({p = q, falta = VEDA_DURA})
+
+func vedado(q: Vector2) -> bool:
+	return vedados.any(func(x): return x.p.distance_to(q) < VEDA)
+
 # Um lugar em volta do ponto pra uma muda, ou nulo. `longe`: também fora do alcance da vila.
 func lugar(centro: Vector3, alcance: Vector2, longe := false) -> Variant:
 	for tentativa in 8:
 		var p := centro + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf_range(alcance.x, alcance.y)
 		var q := Vector2(p.x, p.z)
-		if not v.chao_de_arvore(p) or (longe and not longe_da_vila(q)):
+		if vedado(q) or not v.chao_de_arvore(p) or (longe and not longe_da_vila(q)):
 			continue
 		# A caixa da muda é pequena, mas ela vai crescer.
 		if v.rotinas.reservas.keys().any(func(n): return is_instance_valid(n) and q.distance_to(v.rotinas.plano(n.position)) < ENTRE_TRONCOS):
@@ -219,7 +234,7 @@ func replantar(modelo: String, onde: Vector3) -> bool:
 	if cheia():
 		return false
 	var p: Variant = onde
-	if not v.chao_de_arvore(onde, null, true) or v.rotinas.reservas.keys().any(func(n): return is_instance_valid(n) and v.rotinas.plano(onde).distance_to(v.rotinas.plano(n.position)) < 2.0):
+	if vedado(v.rotinas.plano(onde)) or not v.chao_de_arvore(onde, null, true) or v.rotinas.reservas.keys().any(func(n): return is_instance_valid(n) and v.rotinas.plano(onde).distance_to(v.rotinas.plano(n.position)) < 2.0):
 		p = lugar(onde, Vector2(2, 10))
 	if p == null:
 		return false
@@ -415,6 +430,10 @@ func dica(n: Node3D, cursor: Vector2, real: float) -> String:
 	return v.tr("DICA_SEM_FRUTAS") % ceili((FRUTIFICAR - frutas[n]) / 60.0)
 
 # --- Save -------------------------------------------------------------------------------------------
+
+static func vedados_validos(lista: Variant) -> bool:
+	return lista is Array and lista.all(func(x): return x is Dictionary and x.get("p") is Vector2 and x.p.is_finite() \
+		and x.get("falta") is float and x.falta > 0.0 and x.falta <= VEDA_DURA)
 
 static func valida(f: Dictionary) -> bool:
 	if f.has("muda") and not (f.muda is float and f.muda >= 0.0 and f.muda <= CRESCER and MADEIRA.has(f.modelo)):

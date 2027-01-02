@@ -801,6 +801,7 @@ Regras do Jean.
 - Zerou, o aldeão morre na hora, sem caído esperando socorro e sem ressurreição. Abaixo de 40%, manca e anda a 75%, mas continua trabalhando.
 - **Cura, por segundo, da vida máxima:** trabalhando, andando ou lutando nada; à toa 0,10%; dormindo na praça 0,25%; em casa 0,50%. Começa 10 s depois do último dano. Chuva não cura.
 - **Milagre da Cura (feito em 2 jan, falta o Jean jogar):** 60 de fé, no lugar que o jogador escolhe dentro da área da cidade. Névoa de 8 m por 10 s, 5% da vida máxima por segundo em aldeões e Tutu, sem somar duas. Curou alguém ferido, puxa pro bem o mesmo que a chuva útil, uma vez por lançamento. O Tutu não aprende por agora.
+- **Gravidade (feita em 2 jan, falta o Jean jogar):** 100 de fé. Segurando o botão, o que está a até 9 m do chão apontado sobe e gira na esfera: pilhas, pedra solta e adultos. Nunca prédio, obra, Tutu, criança ou grávida. Cabem 20 de material **ou** 4 pessoas, nunca os dois: o mais perto do centro decide, até esvaziar. 8 s desde o primeiro; no fim, ou solta parada, deposita devagar; com a mão rápida, arremessa até uns 28 m. Com o centro 3 s num tronco em pé, arranca: vira madeira na hora, sem muda, ali não nasce árvore por 1 dia, e pesa 5 centésimos pro mal. Juntar e depositar não mexe na barra. Só dentro da área da cidade. Visual provisório, falta a arte.
 - **Tutu** nunca morre: zerado, larga tudo, vai pro Recanto (sem ele, pra Árvore dos Desejos), cura 0,50% por segundo e só volta a agir com 100%.
 - Alinhamento e medo seguem como estavam.
 

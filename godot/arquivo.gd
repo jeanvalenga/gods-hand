@@ -98,6 +98,9 @@ static func capturar(v) -> Dictionary:
 	# A névoa da cura no meio: onde está, quanto falta e se já puxou pro bem. Opcional.
 	if not v.milagres.cura.nevoas.is_empty():
 		dados.nevoas = v.milagres.cura.nevoas.map(func(n): return {centro=n.centro, tempo=n.tempo, util=n.util})
+	# Onde a Gravidade arrancou árvore e nenhuma nasce por um dia. Opcional.
+	if not v.mata.vedados.is_empty():
+		dados.vedados = v.mata.vedados.duplicate(true)
 	for n in v.voos:
 		if n not in v.caixas:
 			dados.bolas.append(corpo(v,n))
@@ -259,6 +262,10 @@ static func capturar(v) -> Dictionary:
 	return dados
 
 static func corpo(v, n: Node3D) -> Dictionary:
+	# Na esfera da Gravidade, ou descendo dela: vai pro chão.
+	var no_chao = v.milagres.gravidade.no_chao(n)
+	if no_chao != null:
+		return {pose=no_chao, voo=null}
 	var pose := n.transform
 	if n == v.segurado:
 		pose = v.pose_original
@@ -444,6 +451,7 @@ static func restaurar(v, d: Dictionary) -> bool:
 		v.milagres.chuvas.back().vapor.atualizar(chuva.tempo)
 	for n in d.get("nevoas", []):
 		v.milagres.cura.abrir(n.centro, n.tempo, n.util)
+	v.mata.vedados.assign(d.get("vedados", []).duplicate(true))
 	for bola in d.bolas:
 		posicionar(v,v.milagres.bola_de_fogo(bola.pose.origin),bola)
 	# Fé, alinhamento e o que é da cidade valem por último, depois de refazer as obras.
@@ -766,7 +774,7 @@ static func ler(caminho: String) -> Dictionary:
 			return {}
 		if (not chuva.get("campos") is Array or chuva.campos.any(func(i): return not i is int or i < 0 or i >= cidade_do_jogador(d).obras.size())):
 			return {}
-	if not load("res://cura.gd").validas(d.get("nevoas", [])):
+	if not load("res://cura.gd").validas(d.get("nevoas", [])) or not load("res://mata.gd").vedados_validos(d.get("vedados", [])):
 		return {}
 	var pessoas: Array = cidade_do_jogador(d).pessoas
 	var ocupados := {}

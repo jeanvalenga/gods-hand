@@ -3,7 +3,7 @@
 Guia rápido pra qualquer IA ou pessoa que for continuar este projeto.
 
 ## O que é
-God's Hand é um god game 3D original. O desenvolvimento atual usa Godot 4.8 e a edição web usa Three.js r149. Você é uma mão divina sobre a Ilha de Ávora: pega e arremessa árvores, pedras e aldeões, constrói casas e estradas, ganha fé com as rezas e usa milagres (Chuva, Fogo e Cura). Tem o Tutu, um gatinho que aprende com carinho e tapa, e uma barra de alinhamento entre Cruel e Bondoso. O objetivo é fazer a vila virar Cidade.
+God's Hand é um god game 3D original. O desenvolvimento atual usa Godot 4.8 e a edição web usa Three.js r149. Você é uma mão divina sobre a Ilha de Ávora: pega e arremessa árvores, pedras e aldeões, constrói casas e estradas, ganha fé com as rezas e usa milagres (Chuva, Fogo, Cura e Gravidade). Tem o Tutu, um gatinho que aprende com carinho e tapa, e uma barra de alinhamento entre Cruel e Bondoso. O objetivo é fazer a vila virar Cidade.
 
 A ideia é chegar perto do estilo dos god games clássicos do gênero (cidade organizada, construções, quests, várias ilhas, conquista por admiração ou força), **sem copiar nomes, textos, personagens ou arte de jogos existentes**.
 
