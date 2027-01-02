@@ -237,20 +237,23 @@ func plantar(onde: Vector2, com_cena := false) -> void:
 		mostrar_tela()
 	v.plantou.emit()
 
-# As quatro do começo são ruas de jogador como as outras: ele estende e demole. Vêm com todo trecho feito, então
-# o martelo não devolve material (demolicao.recuperavel).
+# As do começo são ruas de jogador como as outras: ele estende e demole.
 func abrir_ruas() -> void:
-	var c = v.construcao
 	for k in 4:
-		var pontos := rua_que_cabe(TAU * k / 4)
-		if pontos.is_empty():
-			continue
-		var feitos := []
-		var pagos := []
-		for i in c.quantos_trechos(c.comprimento_da_trilha(pontos), 0.0):
-			feitos.append(c.TRABALHO_TRECHO)
-			pagos.append(true)
-		c.restaurar({tipo = "Estrada", piso = "ladrilho", transform = Transform3D(), lote = Rect2(), pontos = pontos, feitos = feitos, pagos = pagos})
+		abrir_rua(rua_que_cabe(TAU * k / 4))
+
+# Uma rua de graça no traçado dado, já pronta. Vem com todo trecho feito, então o martelo não devolve material, nem cortada nem
+# depois do save (demolicao.recuperavel).
+func abrir_rua(pontos: PackedVector2Array) -> void:
+	if pontos.is_empty():
+		return
+	var c = v.construcao
+	var feitos := []
+	var pagos := []
+	for i in c.quantos_trechos(c.comprimento_da_trilha(pontos), 0.0):
+		feitos.append(c.TRABALHO_TRECHO)
+		pagos.append(true)
+	c.restaurar({tipo = "Estrada", piso = "ladrilho", transform = Transform3D(), lote = Rect2(), pontos = pontos, feitos = feitos, pagos = pagos})
 
 # A mais comprida que a regra da estrada aceita naquele rumo: água, ladeira, construção e a linha da área.
 func rua_que_cabe(rumo: float) -> PackedVector2Array:

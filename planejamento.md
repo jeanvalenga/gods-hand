@@ -470,7 +470,7 @@ Anotado em 28 dez. **Trocada em 30 dez pelo [visual florestal](#visual-florestal
 
 - **Um jeito só de fazer:** com a mão vazia, arrastar da praça ou de uma rua pronta ou em obra. Saiu do menu Construir, que ficou com cinco abas, e do Livro da Criação. Pro jogador o nome é só "Estrada".
 - **Dica:** depois de plantar, o canto diz de onde ela sai, até a primeira estrada ou o fim do primeiro dia.
-- **As quatro do começo** nascem de ladrilho, de graça, e não devolvem pedra.
+- **As quatro do começo** nascem de ladrilho, de graça, e nunca devolvem pedra: nem cortadas no meio, nem emendadas, nem depois do save.
 - **A praça** continua dando 25%, como antes.
 - **Pedreiro:** a estrada pedida conta como pedra que falta.
 - **Essência:** o Livro tem 30 a menos onde gastar. Os outros preços não mudaram; o Jean vai rebalancear.

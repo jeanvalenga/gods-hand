@@ -30,7 +30,7 @@ func testar() -> void:
 	seed(26)
 	Avora.agrupar_passos = false
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["parado", "roda", "regiao", "clique", "nascer", "pular", "largar", "menu", "terreno", "plantada", "girar", "puxar", "igual_ao_save", "ladeira", "ruas", "ruas_curtas"]:
+	for caso in ["parado", "roda", "regiao", "clique", "nascer", "pular", "largar", "menu", "terreno", "plantada", "girar", "puxar", "igual_ao_save", "ladeira", "ruas", "rua_de_graca", "ruas_curtas"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await call(caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -855,6 +855,58 @@ func ruas() -> void:
 		c.demolicao.demolir_pedacos(tudo, volta)
 	conferir(c.historico.filter(func(o): return o.tipo == "Estrada").is_empty() and c.vias.is_empty() and v.lenha.pilhas.size() == pilhas, "O martelo leva as quatro, sem sobrar material no chão")
 	fechar()
+
+# Rua de graça não dá pedra de presente (Jean, 1 jan): nem inteira, nem cortada no meio, nem depois de emendar outra nela, nem
+# depois do save. A emendada, que é paga, segue devolvendo a pedra entregue e ainda não assentada, e só ela.
+func rua_de_graca() -> void:
+	var v = await nova()
+	v.semente.plantar(Praca.REGIAO.centro)
+	var gratis: Array = v.construcao.historico.duplicate()
+	var havia := pedra_da_ilha(v)
+	conferir(demolir_rua(v, gratis[0], 4.0, 8.0) == 0 and v.construcao.historico.size() == 5, "Cortada no meio, sobram duas pontas e nenhuma pedra")
+	# Uma emendada na ponta e outra de lado, cada uma com duas pedras entregues e nada assentado.
+	var ponta := emendar(v, gratis[1].trilha[-1], gratis[1].trilha[0].direction_to(gratis[1].trilha[-1]))
+	var lado := emendar(v, gratis[2].trilha[7], gratis[2].trilha[0].direction_to(gratis[2].trilha[-1]).orthogonal())
+	conferir([ponta, lado].all(func(o): return o.cobra.count(true) >= 3 and o.pagos.count(true) == 2), "As emendadas são cobradas")
+	conferir(demolir_rua(v, gratis[1], 4.0, 8.0) == 0, "Cortada no meio com outra emendada na ponta, nada")
+	# Uma nova por cima de uma de graça: sem a de baixo, os trechos dela passam a ser cobrados, mas ninguém pagou ainda.
+	var em_cima := emendar(v, gratis[3].trilha[0], gratis[3].trilha[0].direction_to(gratis[3].trilha[-1]), 0)
+	conferir(em_cima.cobra.count(false) >= 2 and demolir_rua(v, gratis[3]) == 0 and em_cima.cobra.count(false) == 0 and demolir_rua(v, em_cima) == 0, "Por baixo de outra, nada; e nem a de cima, que não recebeu pedra")
+	conferir(pedra_da_ilha(v) == havia, "A ilha continua com a mesma pedra (%d)" % havia)
+	var caminho := "user://semente-graca-%d.save" % Time.get_ticks_usec()
+	conferir(Arquivo.gravar(caminho, Arquivo.capturar(v)) and not Arquivo.ler(caminho).is_empty(), "Grava e lê")
+	var quantas: int = v.construcao.historico.size()
+	fechar()
+	v = await nova(caminho)
+	var c = v.construcao
+	conferir(c.historico.size() == quantas and c.obras.size() == 2 and pedra_da_ilha(v) == havia, "Depois do save, as mesmas ruas e a mesma pedra")
+	var prontas: Array = c.historico.filter(func(o): return o not in c.obras)
+	var inteira: Dictionary = prontas.filter(func(o): return c.comprimento_da_trilha(o.trilha) > 11.0)[0]
+	conferir(demolir_rua(v, inteira, 4.0, 8.0) == 0, "Cortada depois do save, com outra emendada de lado, nada")
+	for o: Dictionary in c.historico.filter(func(x): return x not in c.obras):
+		conferir(demolir_rua(v, o) == 0, "  O que sobrou da de graça, nada")
+	conferir(pedra_da_ilha(v) == havia, "E nenhuma pedra a mais no chão")
+	for o: Dictionary in c.obras.duplicate():
+		conferir(demolir_rua(v, o) == 2, "  A emendada devolve as duas pedras dela")
+	conferir(pedra_da_ilha(v) == havia + 4 and c.historico.is_empty(), "Só voltaram as pedras pagas (%d, eram %d)" % [pedra_da_ilha(v), havia])
+	fechar()
+
+# Guardada e em pilhas.
+func pedra_da_ilha(v) -> int:
+	return v.armazens.total("pedra")
+
+# O que o martelo diz que volta; o que cai no chão quem confere é pedra_da_ilha.
+func demolir_rua(v, o: Dictionary, de := 0.0, ate := INF) -> int:
+	return v.construcao.demolicao.demolir({obra = o, trecho = 0, pedacos = [{obra = o, de = de, ate = ate}]}).get("pedra", -1)
+
+# Uma rua em obra saindo dali, com tantos trechos já pagos.
+func emendar(v, de: Vector2, rumo: Vector2, pagas := 2) -> Dictionary:
+	var c = v.construcao
+	var traco := PackedVector2Array()
+	for k in 20:
+		traco.append(de + rumo * k)
+	c.restaurar({tipo = "Estrada", piso = "ladrilho", transform = Transform3D(), lote = Rect2(), pontos = traco, feitos = [0.0, 0.0, 0.0, 0.0], pagos = range(4).map(func(k): return k < pagas)})
+	return c.historico.back()
 
 # Perto da água e de ladeira a rua encurta, e some quando não cabem uns 4 m.
 func ruas_curtas() -> void:

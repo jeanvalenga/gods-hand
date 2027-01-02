@@ -440,6 +440,7 @@ Regra do Jean (21/12): tudo que vale pra madeira vale pra pedra. Teste novo de m
 | PRA-35 | Partida nova, semente na mão: girar a câmera (Q e E ou botão direito) → a marca da praça gira junto, e plantando de qualquer lado, sem girar também, a árvore nasce reta pra câmera, com o medalhão de frente pra você e as pilhas na frente. Depois de plantar, girar a câmera não mexe em nada; a vista 1 olha bem de frente, com a praça no meio da tela | Auto OK 29/12 (semente_test); imagem da nuvem OK; jogando, não conferido | Pedido do Jean de 28/12, acertado em 29/12 |
 | PRA-36 | Partida nova, plantar a árvore → quatro ruas de ladrilho de 12 m saem do chão no fim da cena, retas com a praça, uma pra cada lado; perto de água ou ladeira encurtam ou não nascem. Casa encosta nelas, dá pra estender; demolir não devolve nada | Não conferido | Auto OK (semente_test, casos `ruas` e `ruas_curtas`). As pilhas do começo ficaram um pouco pro lado, fora da rua da frente |
 | PRA-37 | Partida nova, plantar a árvore → o canto passa a dizer "Pra fazer estrada, arraste da beira da praça"; some ao confirmar a primeira estrada ou no fim do primeiro dia | Não conferido | Auto OK (semente_test) |
+| PRA-38 | Demolir uma das ruas do começo: inteira, só o meio, com outra rua emendada nela e depois de salvar e abrir → nunca cai pedra dela; a emendada devolve só a pedra que já tinha chegado e não foi assentada | Não conferido | Auto OK (semente_test, caso `rua_de_graca`) |
 
 ## Limpeza de bugs (27/12)
 
