@@ -285,7 +285,8 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Cópia melhorada
 
-- **Cópia:** `construcao.nivel_na_mao` (só `copiar_o_que` põe) e `preco_na_mao()`; quem quer o preço do que está na mão usa essa, não `preco_base`. A obra que nasce melhorada tem **`obra.nivel`** e continua no histórico, sem `reforma`; o preço dela é `preco_direto(nivel)`, e o martelo olha isso. O modelo é vestido **depois** de entrar na árvore (`visual.gd` põe o inicial no `_ready`). Save na mesma versão: `nivel` + `direto`, opcionais.
+- **Cópia:** `construcao.nivel_na_mao` (põem `copiar_o_que` e o cartão do menu, os dois por `selecionar(nome, nivel)`) e `preco_na_mao()`; quem quer o preço do que está na mão usa essa, não `preco_base`. A obra que nasce melhorada tem **`obra.nivel`** e continua no histórico, sem `reforma`; o preço dela é `preco_direto(nivel)`, e o martelo olha isso. O modelo é vestido **depois** de entrar na árvore (`visual.gd` põe o inicial no `_ready`). Save na mesma versão: `nivel` + `direto`, opcionais.
+- **No menu Construir** o item do melhorado é a própria chave de `MELHORIAS`: nome, preço, aba e prédio saem de `nome_de`, `preco_de`, `aba_de` e `predio_de`, e quais aparecem, de `construcao.niveis_diretos` (aprendido e de prédio que não é único). Melhoria nova entra sozinha; só pede `DESC_<CHAVE>` e, no Livro, já usa o texto `_DIRETO`.
 - Suíte `copia_melhorada_test`; OBR-34 a 36 na [bateria](testes/bateria-jogando.md). [Regras](planejamento.md#cópia-melhorada-carregadores-e-barranco-28-dez).
 
 ### Melhorias de casa e reforma

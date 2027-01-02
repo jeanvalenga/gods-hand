@@ -137,7 +137,7 @@ var direcao_atual := Vector2.ZERO
 var direcao_inicial := Vector2.ZERO
 var normal_inicial := Vector2.ZERO
 var estrada_copiada := false
-# A melhoria com que o prédio na mão já nasce (chave de MELHORIAS), ou "": só a cópia de um prédio melhorado põe.
+# A melhoria com que o prédio na mão já nasce (chave de MELHORIAS), ou "": quem põe é a cópia de um prédio melhorado e o cartão dele no menu.
 var nivel_na_mao := ""
 # O ponto da praça em que a mão clicou pra puxar a estrada, ou nulo. O começo corre pela beira até a mão sair da praça.
 var puxada = null
@@ -358,6 +358,10 @@ func nivel_a_copiar(predio: Node3D, obra: Dictionary) -> String:
 
 func aprendida(nivel: String) -> bool:
 	return not vila.essencia.CONHECIMENTOS.has(nivel) or vila.essencia.sabe(nivel)
+
+# Os níveis daquele prédio que já dá pra erguer prontos, pela cópia e pelo menu: os aprendidos, fora prédio único (a Pedreira).
+func niveis_diretos(nome: String) -> Array:
+	return [] if fichas[nome].unico else MELHORIAS.keys().filter(func(nivel): return MELHORIAS[nivel].tipo == nome and aprendida(nivel))
 
 # As melhorias que o jogador já pode escolher pra este prédio.
 func melhorias_de(predio: Node3D) -> Array:

@@ -1,7 +1,7 @@
 extends SceneTree
 
 # godot --headless --fixed-fps 60 --path . --script res://tests/copia_melhorada_test.gd [-- nome do caso]
-# Copiar um prédio melhorado põe na mão o melhorado, que nasce pronto numa obra só: preço, molde, Livro, camas, demolir e save.
+# Copiar um prédio melhorado, ou escolher ele no menu, põe na mão o melhorado, que nasce pronto numa obra só: preço, molde, Livro, camas, demolir e save.
 const Pronta = preload("res://vila_pronta.gd")
 const Arquivo = preload("res://arquivo.gd")
 const Construcao = preload("res://construcao.gd")
@@ -22,7 +22,7 @@ func conferir(ok: bool, nome: String) -> void:
 func executar() -> void:
 	seed(37)
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["preco", "casa", "fontes", "armazem", "gente", "salvar", "estragado"]:
+	for caso in ["preco", "casa", "fontes", "armazem", "gente", "salvar", "estragado", "menu", "menu_no_save"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await call(caso)
 	if falhas == 0:
@@ -260,3 +260,82 @@ func estragado() -> void:
 	boa.erase("nivel")
 	conferir(not Construcao.nivel_valido(boa), "Nem sem o nível")
 	conferir(not Construcao.nivel_valido({tipo = "Casa", feito = 9.0, total = 45.0, nivel = "popular"}), "Nem nível em obra comum")
+
+# --- Pelo menu Construir (Jean, 2 jan): igual à cópia ----------------------------------------------------
+
+func pelo_menu(v, nivel: String) -> void:
+	var m = v.construcao.catalogo
+	m.aba = m.aba_de(nivel)
+	m.abrir()
+	m.botoes[nivel].pressed.emit()
+
+# O que a mão mostra e o que a obra guarda: tudo que tem de dar igual.
+func na_mao(c) -> Array:
+	return [c.tipo, c.nivel_na_mao, c.preco_na_mao(), c.copiando, malhas(c.molde)]
+
+func da_obra(c, o: Dictionary) -> Array:
+	return [o.tipo, o.get("nivel"), o.custo, o.entregue, o.total, o.feito, o.has("reforma"), c.nome_da_obra(o)]
+
+func do_predio(v, o: Dictionary) -> Array:
+	var c = v.construcao
+	var n: Node3D = o.modelo
+	return [c.prontos[n], n.get_meta("nivel", ""), c.nome_do_predio(n), malhas(n), c.vagas_de(n), c.conforto_de(n), c.melhorias_de(n), v.armazens.locais[n].madeira.limite if n in v.armazens.locais else 0, volta_de(v, o)]
+
+func menu() -> void:
+	var v = await ilha()
+	var c = v.construcao
+	var m = c.catalogo
+	Pronta.guardar(v, 100, 50)
+	v.deus.conhecimentos.clear()
+	conferir(PRECO.keys().all(func(nivel): return nivel not in m.itens()) and m.itens().has("Casa") and m.itens().has("Armazém"), "Sem aprender, só os básicos")
+	v.deus.essencia = 500
+	for nivel in PRECO:
+		var tipo: String = Construcao.MELHORIAS[nivel].tipo
+		conferir(v.essencia.aprender(nivel) and nivel in m.itens() and m.aba_de(nivel) == m.aba_de(tipo), "%s: aprendeu, entrou na aba %s" % [nivel, m.aba_de(nivel)])
+	conferir(m.itens().slice(m.itens().find("Casa"), m.itens().find("Casa") + 3) == ["Casa", "popular", "confortavel"] and m.itens()[m.itens().find("Armazém") + 1] == "armazem_2", "Logo depois do básico de cada um")
+	v.deus.conhecimentos.append_array(["pedreira", "pedreira_2"])
+	conferir("Pedreira" in m.itens() and "pedreira_2" not in m.itens(), "A Pedreira nível 2 continua só no cinzel")
+	for nivel in PRECO:
+		copiar(v, [melhorado(v, nivel), {}, null])
+		var mao := na_mao(c)
+		var copia := por(v)
+		pelo_menu(v, nivel)
+		conferir(na_mao(c) == mao and mao[2] == PRECO[nivel], "%s: o molde, o preço e o nível são os da cópia" % nivel)
+		var nova := por(v)
+		conferir(not nova.is_empty() and da_obra(c, nova) == da_obra(c, copia) and nova.total == TRABALHO[nivel] and c.tipo == "", "A obra também %s" % [nova.get("custo")])
+		for o: Dictionary in [copia, nova]:
+			o.entregue = o.custo.duplicate()
+			c.trabalhar(o, o.total * 0.5)
+		var metade := volta_de(v, nova)
+		conferir(metade == volta_de(v, copia) and metade.madeira > 0, "Demolir na metade devolve o mesmo %s" % metade)
+		for o: Dictionary in [copia, nova]:
+			c.trabalhar(o, o.total)
+		conferir(c.obras.is_empty() and do_predio(v, nova) == do_predio(v, copia), "E o prédio pronto é o mesmo")
+		conferir(volta_de(v, nova) == {madeira = PRECO[nivel].x / 2, pedra = PRECO[nivel].y / 2}, "Demolir pronto devolve metade %s" % volta_de(v, nova))
+	# O básico do lado continua o básico.
+	pelo_menu(v, "popular")
+	m.abrir()
+	m.trocar_aba("Moradia")
+	m.botoes["Casa"].pressed.emit()
+	conferir(c.tipo == "Casa" and c.nivel_na_mao == "" and c.preco_na_mao() == c.fichas["Casa"].custo, "Depois dela, o cartão da casa segue dando a casa comum")
+	c.cancelar()
+	await fim(v)
+
+func menu_no_save() -> void:
+	var v = await ilha()
+	Pronta.guardar(v, 100, 50)
+	var antes := []
+	for nivel in PRECO:
+		pelo_menu(v, nivel)
+		var o := por(v)
+		o.entregue = {madeira = o.custo.madeira / 2, pedra = o.custo.pedra / 2}
+		v.construcao.trabalhar(o, o.total * 0.3)
+		antes.append(da_obra(v.construcao, o))
+	v = await reabrir(v)
+	var c = v.construcao
+	conferir(c.obras.size() == 3 and c.obras.map(func(o): return da_obra(c, o)) == antes, "As três voltam no meio da obra, com nível, preço e andamento")
+	for o: Dictionary in c.obras.duplicate():
+		var nivel: String = o.nivel
+		terminar(v, o)
+		conferir(o.modelo.get_meta("nivel", "") == nivel and volta_de(v, o) == {madeira = PRECO[nivel].x / 2, pedra = PRECO[nivel].y / 2}, "%s: termina melhorada e devolve metade" % nivel)
+	await fim(v)

@@ -652,7 +652,7 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 |---|---|---|---|
 | CON-01 | Começar partida → embaixo só [Construir] [Demolir] — [Chuva] [Fogo] — [Chamar Tutu]; sem setas de girar nem Cancelar; Chamar Tutu chama como antes | Auto OK 22/12 (menu_construcoes_test) | Conferir o visual |
 | CON-02 | Clicar em Construir ou apertar B → painel embaixo com ~30% da tela, cidade visível acima; abas Moradia, Produção, Armazenamento, Comunidade e Fé (sem Caminhos, desde 1 jan), cada uma com um desenho; B de novo e Construir de novo fecham | Auto OK 29/12 (menu_construcoes_test) | Conferir o visual |
-| CON-03 | Passear pelas abas com tudo aprendido → Moradia: Casa, Creche; Produção: Campo de trigo, Pedreira; Armazenamento: Armazém, Celeiro; Comunidade: Poço, Mural, Casa de Ofícios, Recanto do Tutu; Fé: Templo, Santuário, Totem. Nenhum cartão de estrada. Cada cartão com miniatura, nome e custo. Fechar e abrir → volta na última aba | Auto OK 29/12 (menu_construcoes_test); imagem da nuvem OK | Pedido do Jean de 29/12 |
+| CON-03 | Passear pelas abas com tudo aprendido → Moradia: Casa, Casa popular, Casa confortável, Creche; Produção: Campo de trigo, Pedreira; Armazenamento: Armazém, Armazém nível 2, Celeiro; Comunidade: Poço, Mural, Casa de Ofícios, Recanto do Tutu; Fé: Templo, Santuário, Totem. Nenhum cartão de estrada. Cada cartão com miniatura, nome e custo. Fechar e abrir → volta na última aba | Auto OK 29/12 (menu_construcoes_test); imagem da nuvem OK | Pedido do Jean de 29/12 |
 | CON-04 | Mouse em cima de um cartão → descrição curta no topo do painel; tirar o mouse → volta a dica | Não conferido | |
 | CON-05 | Com pouca madeira/pedra → número do material que falta em vermelho, cartão continua clicável; escolher → molde na mão e dá pra confirmar a obra esperando material | Auto OK 22/12 (menu_construcoes_test) | Ver se o vermelho dá pra ler |
 | CON-06 | Escolher um cartão → painel fecha e o molde fica na mão; setas de girar e Cancelar aparecem embaixo à direita; Esc cancela o molde e elas somem | Auto OK 22/12 (menu_construcoes_test) | |
@@ -663,6 +663,8 @@ Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu
 | CON-11 | Abrir o menu várias vezes e começar partida nova → miniaturas aparecem na hora, sem engasgo ao abrir | Não conferido | Feitas uma vez só por sessão (Auto OK) |
 | CON-12 | Mão parada sobre o armazém (aparece o estoque) e apertar B → a dica do armazém some e nada do mundo fica aceso enquanto o menu está aberto; fechar o menu → a dica volta com a mão parada | Auto OK 22/12 (menu_construcoes_test) | Revisão do GPTÉCO da 3C.1 |
 | CON-13 | Rolar a roda em cima do Construir até a lista acabar, e em cima dos outros menus (Livro, Aprendizados, mural, Casa de Ofícios, melhoria, demolir, cartão do Tutu, barra de baixo) → a câmera não dá zoom; no mapa, dá. Com o molde na mão, a roda gira o prédio | Auto OK 29/12 (roda_no_menu_test) | Pedido do Jean de 29/12 |
+| CON-14 | Aprender a casa popular, a confortável ou o armazém nível 2 no Livro e abrir Construir → o cartão aparece logo depois do básico, com a foto dele, o preço (17; 17 e 7; 36 e 14) e o que muda; sem aprender, não aparece; a Pedreira nível 2, nunca | Não conferido | Jean, 2 jan. Auto OK (copia_melhorada_test, menu_construcoes_test) |
+| CON-15 | Escolher um deles → o molde já é o melhorado; a obra, o prédio pronto, o save no meio e o que o martelo devolve são os de uma cópia | Não conferido | Auto OK (copia_melhorada_test) |
 
 ## Ímã das construções (22/12)
 

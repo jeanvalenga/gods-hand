@@ -322,13 +322,23 @@ func conferir() -> void:
 			continue
 		var melhoria: Dictionary = vila.construcao.MELHORIAS.get(c, {})
 		var preco: Vector2i = melhoria.custo if not melhoria.is_empty() else vila.construcao.preco_base(predio)
-		var chave := ("LIVRO_CONSTRUA" if e.sabe(c) else "LIVRO_DEPOIS") + ("_MELHORIA" if not melhoria.is_empty() else "")
-		var material = vila.tr("LIVRO_MATERIAL") % [preco.x, preco.y] if preco.y > 0 else vila.tr("LIVRO_SO_MADEIRA") % preco.x
+		# A melhoria que também se ergue direto diz os dois jeitos e os dois preços.
+		var direto: bool = not melhoria.is_empty() and not vila.construcao.fichas[predio].unico
+		var chave := ("LIVRO_CONSTRUA" if e.sabe(c) else "LIVRO_DEPOIS") + ("_DIRETO" if direto else "_MELHORIA" if not melhoria.is_empty() else "")
 		var menu = vila.construcao.catalogo
-		cartoes[c].estado.text = vila.tr(chave) % ([vila.tr(menu.TEXTO_DA_ABA[menu.aba_de(predio)]), material] if chave == "LIVRO_CONSTRUA" else material)
+		var partes := []
+		if direto or chave == "LIVRO_CONSTRUA":
+			partes.append(vila.tr(menu.TEXTO_DA_ABA[menu.aba_de(predio)]))
+		if direto:
+			partes.append(em_material(vila.construcao.preco_direto(c)))
+		partes.append(em_material(preco))
+		cartoes[c].estado.text = vila.tr(chave) % partes
 		cartoes[c].foto.texture = Miniaturas.de(foto(c))
 	# A página tem a largura da aba mais larga: trocar de aba não mexe no tamanho do Livro.
 	folga.custom_minimum_size.x = 12.0 + abas.values().map(func(a): return a.lista.get_combined_minimum_size().x).max()
+
+func em_material(preco: Vector2i) -> String:
+	return vila.tr("LIVRO_MATERIAL") % [preco.x, preco.y] if preco.y > 0 else vila.tr("LIVRO_SO_MADEIRA") % preco.x
 
 # A miniatura fica pronta uns quadros depois da primeira abertura.
 func acompanhar() -> void:
