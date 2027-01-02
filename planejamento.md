@@ -75,6 +75,9 @@ Decidido pelo Jean em 30 dez, depois de ver a vila de teste dentro do jogo ("Gos
 - [x] Consertos do GPTÉCO na mata: tronco fechado, tronco do `Longe` e copa mais cheia (31 dez).
 - [x] Plantas do chão e terra das estradas (30 dez). A praça e as ruas de pedra voltaram ao piso de antes, a pedido do Jean (31 dez).
 - [ ] Roupas e o Tutu novo.
+- **Referências visuais dos aldeões para a etapa do Higgsfield** (Jean). Preservar o corpo e as roupas da primeira arte florestal de Ávora. Priorizar a fluidez dos movimentos em cidades grandes.
+  - **The Settlers: New Allies** — observar como os moradores caminham, carregam materiais e trabalham junto às construções. Conferir quais gestos e ferramentas ainda permitem reconhecer o ofício com a câmera afastada.
+  - **Pioneers of Pagonia** — estudar as silhuetas e os rostos de perto. Em Ávora, usar proporções mais naturais e traços menos caricatos, com formas suaves e poucos detalhes à distância.
 - [x] Construções acompanharem o alinhamento, no passo da Árvore dos Desejos e sem aviso nenhum (30 dez). Modelo novo entra sozinho.
 - [ ] Com o FPS medido na placa do Jean, tirar os quatro modelos antigos e o `--visual-antigo`.
 
