@@ -514,6 +514,9 @@ func atualizar(vila: Node3D, solo: Variant, dt: float) -> void:
 		elevacao = 1
 	elif vila.milagres.escolha != "":
 		repouso = -0.05
+	# Palma pra baixo e dedos curvos, com o broto de luz embaixo.
+	if vila.milagres.escolha == "Cura" and not puxando:
+		repouso = 0.42
 	var destino := Vector4(0,1.2,1.2,1.2) if apontar else Vector4.ONE * repouso
 	if livre:
 		destino = Vector4(0.07, 0.15, 0.22, 0.32) if preparar else dedos_em_repouso(tempo)

@@ -77,6 +77,11 @@ func tipo(quem) -> String:
 		return "tutu"
 	return "crianca" if quem.crianca else "idoso" if quem.idoso else "adulto"
 
+# A cura da mão só vale pro povo do jogador. Inimigo, quando existir, tem o tipo dele em `tipo` e entra aqui.
+const INIMIGOS := ["inimigo"]
+func aliado(quem) -> bool:
+	return tipo(quem) not in INIMIGOS
+
 func maximo(quem) -> float:
 	return MAXIMO[tipo(quem)]
 

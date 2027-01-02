@@ -255,7 +255,7 @@ func fazer_o_bem(v) -> void:
 	for c in v.campos.lista:
 		if c.estagio in [0, 1]:
 			ultima_chuva = v.tempo
-			v.rotinas.fe -= v.milagres.CUSTO
+			v.rotinas.fe -= v.milagres.CUSTO.Chuva
 			v.milagres.chover(c.no.position)
 			atos["chuva"] = atos.get("chuva", 0) + 1
 			return
@@ -279,7 +279,7 @@ func meter_medo(v) -> void:
 	if na_rua.is_empty():
 		return
 	var pode := ["pedra_perto", "pedrada", "arremesso"]
-	if v.rotinas.fe >= v.milagres.CUSTO:
+	if v.rotinas.fe >= v.milagres.CUSTO.Fogo:
 		pode.append("fogo")
 	if tem("matar"):
 		pode = ["mar"]
@@ -313,7 +313,7 @@ func meter_medo(v) -> void:
 				if custo < melhor:
 					melhor = custo
 					p = q
-			v.rotinas.fe -= v.milagres.CUSTO
+			v.rotinas.fe -= v.milagres.CUSTO.Fogo
 			v.milagres.explodir(p)
 		"mar":
 			v.pousar(m.corpo, null, Vector3(0, -5, 0))

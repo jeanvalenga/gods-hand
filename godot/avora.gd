@@ -212,6 +212,7 @@ func _ready() -> void:
 	if diagnostico_deslize.ligado():
 		add_child(diagnostico_deslize.new())
 	milagres =preload("res://milagres.gd").new(self)
+	milagres.cura = milagres.Cura.new(self)
 	tutu = preload("res://tutu.gd").new(self)
 	mao = preload("res://mao.gd").new($Mao)
 	add_child(carinhas)
@@ -227,7 +228,7 @@ func _ready() -> void:
 	auras = preload("res://auras.gd").new()
 	add_child(auras)
 	# 3C.1 (Jean e GPTÉCO, 22 dez): barra principal embaixo no centro, sempre visível, só com
-	# [Construir] [Demolir] [Melhorias] — [Chuva] [Fogo] — [Chamar Tutu].
+	# [Construir] [Demolir] [Melhorias] — [Chuva] [Fogo] [Cura] — [Chamar Tutu].
 	var principal := HBoxContainer.new()
 	principal.name = "BarraPrincipal"
 	principal.add_theme_constant_override("separation", 10)

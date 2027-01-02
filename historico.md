@@ -2,6 +2,13 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Milagre da Cura (2 jan)
+
+Regras em [planejamento](planejamento.md#vida-mal-e-combate-2-jan); como usar em [guia](guia-sistemas.md#milagre-da-cura-e-custo-por-milagre).
+
+- Terceiro botão, 60 de fé; cada milagre passa a ter o preço dele. Névoa, sinal e ícone com a arte do GPTÉCO, num desenho só por névoa. Nascer leva uns 2 ms na nuvem, e 300 feridos dentro dela custam 0,7 ms por passo.
+- **Escolhas do Claude onde a regra não dizia:** qualquer arranhão conta como ferido; a névoa não apaga fogo, então um adulto em chamas empata; quem está dentro de casa ou na mão, em cima da névoa, também cura; repetir a Cura puxa cada vez menos pro bem, como a chuva, com contador próprio; ela não dá a ajuda permanente que a primeira chuva útil dá; o broto fica na ponta dos dedos, porque no meio da palma a mão o tapava.
+
 ## Vida dos aldeões e do Tutu (2 jan)
 
 Regras em [planejamento](planejamento.md#vida-mal-e-combate-2-jan); como usar em [guia](guia-sistemas.md#vida-de-aldeões-e-tutu).

@@ -89,8 +89,8 @@ static func agir(v) -> void:
 			v.essencia.levou()
 	if tudo and "tutu" not in feitos and v.tutu.recente > 0:
 		v.tutu.ensinar(true)
-	if "milagre" not in feitos and v.rotinas.fe >= v.milagres.CUSTO and not v.campos.lista.is_empty():
-		v.rotinas.fe -= v.milagres.CUSTO
+	if "milagre" not in feitos and v.rotinas.fe >= v.milagres.CUSTO.Chuva and not v.campos.lista.is_empty():
+		v.rotinas.fe -= v.milagres.CUSTO.Chuva
 		v.milagres.chover(v.campos.lista[0].no.position)
 		v.essencia.acontecer("milagre")
 

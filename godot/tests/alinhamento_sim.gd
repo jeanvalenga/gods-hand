@@ -64,8 +64,8 @@ func administrar(v, pop: int) -> void:
 	if num("TUTU", 0) > 0 and v.tempo - ultimo_tutu > num("TUTU", 0) and v.tutu.recente > 0:
 		ultimo_tutu = v.tempo
 		v.tutu.ensinar(perfil == "bom")
-	if num("GASTA", 0) > 0 and v.rotinas.fe >= v.milagres.CUSTO:
-		v.rotinas.fe -= v.milagres.CUSTO
+	if num("GASTA", 0) > 0 and v.rotinas.fe >= v.milagres.CUSTO.Fogo:
+		v.rotinas.fe -= v.milagres.CUSTO.Fogo
 		gastou.append(snappedf(v.ciclo.simulado / 60.0, 0.1))
 	if templo_em < 0 and v.templo != null:
 		templo_em = snappedf(v.ciclo.simulado / 60.0, 0.1)

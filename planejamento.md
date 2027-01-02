@@ -800,6 +800,7 @@ Regras do Jean.
 - Uma bola de fogo, com a queimadura dela, nunca mata quem estava com a vida cheia: sobram pelo menos 10. O que vem do Tutu machuca e nunca mata. Comer gente continua igual.
 - Zerou, o aldeão morre na hora, sem caído esperando socorro e sem ressurreição. Abaixo de 40%, manca e anda a 75%, mas continua trabalhando.
 - **Cura, por segundo, da vida máxima:** trabalhando, andando ou lutando nada; à toa 0,10%; dormindo na praça 0,25%; em casa 0,50%. Começa 10 s depois do último dano. Chuva não cura.
+- **Milagre da Cura (feito em 2 jan, falta o Jean jogar):** 60 de fé, no lugar que o jogador escolhe dentro da área da cidade. Névoa de 8 m por 10 s, 5% da vida máxima por segundo em aldeões e Tutu, sem somar duas. Curou alguém ferido, puxa pro bem o mesmo que a chuva útil, uma vez por lançamento. O Tutu não aprende por agora.
 - **Tutu** nunca morre: zerado, larga tudo, vai pro Recanto (sem ele, pra Árvore dos Desejos), cura 0,50% por segundo e só volta a agir com 100%.
 - Alinhamento e medo seguem como estavam.
 

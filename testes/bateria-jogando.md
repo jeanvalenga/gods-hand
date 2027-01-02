@@ -473,7 +473,7 @@ Cada um foi reproduzido antes de corrigir.
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | CUR-01 | No mundo, com a mão no chão, arrastando o mapa, segurando algo e construindo → só a mão aparece, sem setinha | Auto OK 27/12 (ponteiro_test) | Conferir se a mão acompanha bem no notebook |
-| CUR-02 | Tela de título, menu, Livro, botões de baixo (Construir, Demolir, Chuva, Fogo), painel da cidade e dicas → mãozinha dourada no lugar da setinha; a ponta do dedo é onde clica | Auto OK 27/12 (ponteiro_test) | Conferir o tamanho e se combina com o jogo |
+| CUR-02 | Tela de título, menu, Livro, botões de baixo (Construir, Demolir, Chuva, Fogo, Cura), painel da cidade e dicas → mãozinha dourada no lugar da setinha; a ponta do dedo é onde clica | Auto OK 27/12 (ponteiro_test) | Conferir o tamanho e se combina com o jogo |
 | CUR-03 | Mouse no céu ou no mar longe → a mão some e a mãozinha dourada aparece | Auto OK 27/12 (ponteiro_test) | |
 | CUR-04 | Câmera baixa, mouse na parede de uma casa ou no Tutu → a mão fica na frente, sem a mãozinha dourada junto | Não conferido | Mudou 30/12: antes a mão ficava atrás. Auto OK (ponteiro_test) |
 | CUR-05 | Alt-tab, sair da janela e voltar, começo da ilha com a semente → sempre tem mão ou cursor na tela | Não conferido | Foco e janela: Auto OK (ponteiro_test) |
@@ -543,6 +543,16 @@ Cada um foi reproduzido antes de corrigir.
 | MIL-05 | (80) Fogo com fé suficiente, de perto → chamas arredondadas, fumaça e rastro; Esc apaga sem gastar fé | OK 21/12 | |
 | MIL-06 | (81) Arremessar a bola → clarão na mão, rastro e fumaça, explosão com clarão maior; no mar também; ver se pesa | OK 21/12 | |
 | MIL-07 | (82) Com 40+ de fé, segurar a bola, Alt+Tab e voltar → fé igual; ao lançar desconta 40 uma vez | OK 21/12 | |
+| MIL-08 | Com 60 de fé ou mais, escolher Cura → a mão baixa a palma com um broto de luz na ponta dos dedos e a roda no chão mostra 8 m; Esc não gasta. Com menos de 60 o botão apaga e diz quanto falta | Auto OK 2/1 (cura_test) e imagem da nuvem | Ver se o broto aparece bem com a câmera baixa |
+| MIL-09 | Soltar a Cura em gente ferida → a luz desce, a névoa se abre em 1 s, fica 10 s parada no lugar e some; custa 60 uma vez. Quem está dentro ganha metade da vida | Auto OK 2/1 (cura_test) | Sentir se 60 de fé e 8 m estão na medida |
+| MIL-10 | Mirar a Cura longe da cidade → cai no fim da folga da área, como a chuva | Auto OK 2/1 (cura_test) | |
+| MIL-11 | Estrela entre folhas em cima de quem está melhorando, e ao lado da barra quando ela aparece → some ao sair, ao encher a vida, no fim da névoa e em quem está em chamas | Auto OK 2/1 (cura_test) e imagem da nuvem | |
+| MIL-12 | Duas Curas no mesmo lugar → cura no mesmo ritmo de uma; a segunda só continua depois da primeira | Auto OK 2/1 (cura_test) | |
+| MIL-13 | Cura em ladeira e em cima da praça → a névoa acompanha o chão, abaixo da cintura do aldeão | Auto OK 2/1 (cura_test) | Ver em ladeira e no meio das casas |
+| MIL-14 | Cura com a barra no meio, no bem e no mal → verde-água, verde com dourado e roxo com turquesa | Auto OK 2/1 (cura_test) e imagem da nuvem | |
+| MIL-15 | Tutu zerado, deitado no Recanto ou ao pé da Árvore → a névoa enche metade da barra dele, e com 100% ele levanta e volta à vida normal | Auto OK 2/1 (cura_test) | |
+| MIL-16 | Curar alguém ferido → a barra anda pro bem como na chuva que ajuda; com todo mundo inteiro, não anda | Auto OK 2/1 (cura_test) | |
+| MIL-17 | Salvar com a névoa no meio e abrir → continua no lugar, na mesma fase e só pelo tempo que faltava | Auto OK 2/1 (cura_test) | |
 
 ## Vida, dano e cura (2/1)
 
@@ -669,11 +679,11 @@ Desde a 4A (23/12) só agricultor ceifa o dourado, leva o trigo ao celeiro e pla
 
 ## Menu de construções (Fase 3 · 3C.1, 22/12)
 
-Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo e Chamar Tutu. O menu abre acima dela.
+Barra principal embaixo no centro: Construir, Demolir, Chuva, Fogo, Cura e Chamar Tutu. O menu abre acima dela.
 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
-| CON-01 | Começar partida → embaixo só [Construir] [Demolir] — [Chuva] [Fogo] — [Chamar Tutu]; sem setas de girar nem Cancelar; Chamar Tutu chama como antes | Auto OK 22/12 (menu_construcoes_test) | Conferir o visual |
+| CON-01 | Começar partida → embaixo só [Construir] [Demolir] — [Chuva] [Fogo] [Cura] — [Chamar Tutu]; sem setas de girar nem Cancelar; Chamar Tutu chama como antes | Auto OK 22/12 (menu_construcoes_test) | Conferir o visual |
 | CON-02 | Clicar em Construir ou apertar B → painel embaixo com ~30% da tela, cidade visível acima; abas Moradia, Produção, Armazenamento, Comunidade e Fé (sem Caminhos, desde 1 jan), cada uma com um desenho; B de novo e Construir de novo fecham | Auto OK 29/12 (menu_construcoes_test) | Conferir o visual |
 | CON-03 | Passear pelas abas com tudo aprendido → Moradia: Casa, Casa popular, Casa confortável, Creche; Produção: Campo de trigo, Pedreira; Armazenamento: Armazém, Armazém nível 2, Celeiro; Comunidade: Poço, Mural, Casa de Ofícios, Recanto do Tutu; Fé: Templo, Santuário, Totem. Nenhum cartão de estrada. Cada cartão com miniatura, nome e custo. Fechar e abrir → volta na última aba | Auto OK 29/12 (menu_construcoes_test); imagem da nuvem OK | Pedido do Jean de 29/12 |
 | CON-04 | Mouse em cima de um cartão → descrição curta no topo do painel; tirar o mouse → volta a dica | Não conferido | |

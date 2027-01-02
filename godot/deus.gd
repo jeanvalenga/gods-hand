@@ -14,7 +14,7 @@ var marcos := {}
 const TETO := 10000
 # O grosso vem de como a vila vive (viver, lá embaixo); os atos somam por cima (ideia 32, Jean, 29 dez).
 const ATOS := {
-	"casa": 30, "colheita": 20, "santuario": 200, "chuva": 30, "carinho": 15,
+	"casa": 30, "colheita": 20, "santuario": 200, "chuva": 30, "carinho": 15, "cura": 30,
 	"totem": -300, "fogo": -30, "arremesso": -40, "arremesso_crianca": -150,
 	"pedrada": -40, "pedrada_crianca": -120, "mar": -80, "mar_crianca": -150,
 }
@@ -22,11 +22,11 @@ const ATOS := {
 const CANSACO := 0.25
 const DESCANSO := 180.0
 # Jogar gente no mar e machucar criança (Jean, 25 dez), chover e fazer carinho (Jean, 26 dez: dava pra encher a bondade
-# só repetindo): atos da mesma TRAVA dividem um contador só. O efeito no trigo, no fogo e no Tutu não muda. Cada vez em
+# só repetindo) e curar (2 jan, igual à chuva): atos da mesma TRAVA dividem um contador só. O efeito no trigo, no fogo e no Tutu não muda. Cada vez em
 # sequência vale TRAVA_QUEDA da anterior, até não mudar mais nada, e só volta a valer inteiro depois de TRAVA_VOLTA
 # segundos de simulação sem nenhum. SEGREDO: nenhum texto, aviso, dica ou número pode contar isso ao jogador.
 const TRAVA := {"mar": "mar", "mar_crianca": "mar", "arremesso_crianca": "crianca", "pedrada_crianca": "crianca",
-	"chuva": "chuva", "carinho": "carinho"}
+	"chuva": "chuva", "carinho": "carinho", "cura": "cura"}
 const TRAVA_QUEDA := 0.7
 const TRAVA_VOLTA := 1200.0
 # Trava -> {vezes, resta}: quantas vezes seguidas e quanto falta para esquecer.
@@ -34,7 +34,7 @@ var travas := {}
 var alinhamento := 0
 # Ato -> quantas repetições ainda pesam.
 var repetidos := {}
-var milagres: Array[String] = ["Chuva", "Fogo"]
+var milagres: Array[String] = ["Chuva", "Fogo", "Cura"]
 # Os que o jogador já lançou alguma vez: abrem no Livro o par do Tutu.
 var lancados: Array[String] = []
 # O que o Tutu aprendeu, uma vontade por ação, e a índole dele. Ensinar com tapa nunca pesa no jogador (Jean, 29 dez).
@@ -223,7 +223,7 @@ func carregar(d: Dictionary) -> void:
 	for trava in d.get("travas", {}):
 		if trava in TRAVA.values():
 			travas[trava] = {vezes = d.travas[trava].vezes, resta = d.travas[trava].resta}
-	milagres.assign(d.get("milagres", ["Chuva", "Fogo"]))
+	milagres.assign(d.get("milagres", ["Chuva", "Fogo", "Cura"]))
 	lancados.assign(d.get("lancados", []))
 	tutu.carregar(d.get("tutu", {}))
 	aprendendo = d.get("aprendendo", false)

@@ -57,7 +57,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Menu de construções e barra
 
-- Menu de construções em `godot/ui/menu_construcoes.gd` (B ou botão Construir; abas Moradia, Produção, Armazenamento, Comunidade e Fé, cada uma com um desenho de `desenhar_aba`, e reabre na última usada; toda ficha escolhe a sua em `Ficha.aba`, e a ordem dos cartões é a de `catalogo.predios()`; cartões com miniatura, nome, custo com ícones, o que falta em vermelho sem bloquear; descrição no topo com o mouse em cima; Esc fecha sem pausar; escolher fecha e põe o molde; clique no mundo fecha). Miniaturas do próprio modelo em `godot/miniaturas.gd`, uma vez por sessão. Barra principal `BarraPrincipal` embaixo no centro: Construir, Demolir, Melhorias (só depois da primeira aprendida) — Chuva, Fogo — Chamar Tutu; girar e cancelar só construindo. Ficha com `conhecimento` pra progressão (vazio = liberada). Suíte `menu_construcoes_test`; CON-01 a CON-12 na [bateria](testes/bateria-jogando.md). Com o menu aberto, nada do mundo acende nem mostra dica (`catalogo_aberto` em `avora.gd`).
+- Menu de construções em `godot/ui/menu_construcoes.gd` (B ou botão Construir; abas Moradia, Produção, Armazenamento, Comunidade e Fé, cada uma com um desenho de `desenhar_aba`, e reabre na última usada; toda ficha escolhe a sua em `Ficha.aba`, e a ordem dos cartões é a de `catalogo.predios()`; cartões com miniatura, nome, custo com ícones, o que falta em vermelho sem bloquear; descrição no topo com o mouse em cima; Esc fecha sem pausar; escolher fecha e põe o molde; clique no mundo fecha). Miniaturas do próprio modelo em `godot/miniaturas.gd`, uma vez por sessão. Barra principal `BarraPrincipal` embaixo no centro: Construir, Demolir, Melhorias (só depois da primeira aprendida) — Chuva, Fogo, Cura — Chamar Tutu; girar e cancelar só construindo. Ficha com `conhecimento` pra progressão (vazio = liberada). Suíte `menu_construcoes_test`; CON-01 a CON-12 na [bateria](testes/bateria-jogando.md). Com o menu aberto, nada do mundo acende nem mostra dica (`catalogo_aberto` em `avora.gd`).
 
 ### Clique, segurar e arrastar
 
@@ -606,6 +606,16 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 - **Chuva:** `campos.chover(centro, molhados)`, um estágio por campo por milagre; `chuva.campos` e `chuva.util` no save; `campos.esticar` anima a altura.
 - Nuvem da chuva em `godot/nuvem.gd`, com retomada pelo tempo restante do milagre.
 
+### Milagre da Cura e custo por milagre
+
+- **Fé de cada milagre:** `milagres.CUSTO[nome]` (Chuva e Fogo 40, Cura 60), que também dá a ordem dos botões. Milagre novo: uma linha ali e outra em `AVISOS`, com os dois textos em `textos.csv`, e o lançamento em `milagres.mouse`, que cobra por `gastar(nome)`. Se cai onde o jogador clica, o raio da roda vai em `NO_CHAO`; o ponto já chega preso na área da cidade por `alcance.prender`.
+- **A névoa** é de `godot/cura.gd` (`v.milagres.cura`): `abrir(centro)`, 8 m, 10 s, 5% da vida máxima por segundo por `vida.curar`, desde o começo e na área toda. Percorre `vida.feridos`, nunca a vila. Em cada pessoa vale só a névoa mais antiga que a cobre, então duas não somam.
+- **Quem cura:** `vida.aliado(quem)`. Inimigo, quando existir, ganha o tipo `inimigo` em `vida.tipo` e fica de fora sozinho (`vida.INIMIGOS`).
+- **Alinhamento:** ato `cura` em `deus.ATOS`, igual ao da chuva e com contador próprio na trava; uma vez por névoa, só se a vida de alguém subiu. O Tutu não aprende: `Cura` não tem par em `essencia.CONHECIMENTOS`.
+- **Desenho:** uma malha por névoa, em três alturas (`CAMADAS`), com a altura do chão medida uma vez ao nascer; fases, fios e faíscas em `cura.gdshader` pela `idade`. Cor por `cores()`, na mesma passagem da borda da área. Arte do GPTÉCO em `godot/ui/cura`, lida direto do arquivo no projeto.
+- **Sinal:** `cura.curando` tem quem ganhou vida no último passo (em chamas não entra), e `ui/barras_de_vida.gd` desenha em cima da cabeça ou ao lado da barra.
+- Save na mesma versão: `nevoas` opcional (`centro`, `tempo`, `util`). Suíte `cura_test` (aceita nomes de casos); MIL-08 a MIL-17 na [bateria](testes/bateria-jogando.md).
+
 ### Alinhamento
 
 - **Alinhamento:** `deus.alinhamento` é inteiro de -10.000 a +10.000 e só muda por `deus.agir(ato)`, `deus.desfazer(valor)`, `deus.ignorar` e `deus.viver`; valores em `deus.ATOS`, repetição em `repetidos`; na tela, `texto_alinhamento()`, na barra `porcento()`, no céu `fracao()`. Essas três são só de mostrar, porque arrastar a barra troca o valor (`arrastado`, `ui/arrastar_alinhamento.gd`, ligado em depuração e fora do executável de venda); conta de regra e save usam `alinhamento`. O prédio guarda o que deu em `obra.alinhou`. Save na mesma versão: `alinhamento_fino`, `repetidos` e `alinhou` opcionais. Suíte `alinhamento_test`. OFI-01 a 05, 19 e 20, CMP-04 e 25, ALI-01 a 07 na [bateria](testes/bateria-jogando.md).
@@ -617,7 +627,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 - **Trava** em `deus.TRAVA` (ato → contador): cada repetição vale 0,7 da anterior até zero e volta inteira depois de 20 min sem nenhum.
 - **Nenhum texto, aviso ou número pode contar isso ao jogador.** `agir_em_parte` não passa pela trava.
-- `chuva` e `carinho` também estão na `TRAVA`, cada um com contador próprio: param em 1% e 0,5%.
+- `chuva`, `cura` e `carinho` também estão na `TRAVA`, cada um com contador próprio: param em 1%, 1% e 0,5%.
 - Trigo, fogo, custo de fé e o que o Tutu aprende não mudam. Ato novo que dê pra repetir de graça entra na `TRAVA`. Ritmo esperado por ilha: `metas` na `alinhamento_test`. ALI-11 e 12 na [bateria](testes/bateria-jogando.md).
 
 ### Reza na varanda

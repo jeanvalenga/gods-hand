@@ -4,7 +4,13 @@ const Escala = preload("res://escala.gd")
 const HUD = preload("res://hud.gd")
 
 const NUVEM = preload("res://nuvem.gd")
-const CUSTO = 40
+const Cura = preload("res://cura.gd")
+# A fé de cada milagre, e a ordem dos botões.
+const CUSTO := {"Chuva": 40, "Fogo": 40, "Cura": 60}
+const AVISOS := {"Chuva": "AVISO_CHUVA", "Fogo": "AVISO_FOGO", "Cura": "AVISO_CURA"}
+# Os que caem onde o jogador clica, com a roda que mostra a área: raio, em metros. RODA é o tamanho da malha dela.
+const NO_CHAO := {"Chuva": 10.0, "Cura": Cura.RAIO}
+const RODA := 10.0
 var vila: Node3D
 var escolha := ""
 var pressionou := false
@@ -14,31 +20,38 @@ var incendios := {}
 # U2: os milagres têm barra própria, embaixo à direita, junto dos controles da câmera.
 var barra := HBoxContainer.new()
 var mira := MeshInstance3D.new()
+var cor_da_chuva: Color
 # M6: chama acesa na mão enquanto o milagre do fogo está escolhido e ainda não virou bola.
 var efeitos := preload("res://particulas.gd").new()
 var plasma := ShaderMaterial.new()
 var chama_na_mao := Node3D.new()
+# A névoa do milagre da cura. Nasce depois do resto: usa as texturas daqui.
+var cura
 
 func _init(cena: Node3D) -> void:
 	vila = cena
 	barra.name = "Milagres"
 	barra.add_theme_constant_override("separation", 8)
 	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for nome in ["Chuva", "Fogo"]:
+	for nome in CUSTO:
 		var b := Button.new()
 		b.toggle_mode = true
 		b.name = nome
-		b.text = tr(nome) + "\n" + tr("CUSTO_FE") % CUSTO
+		b.text = tr(nome) + "\n" + tr("CUSTO_FE") % CUSTO[nome]
 		b.theme_type_variation = "BotaoFrio"
 		b.custom_minimum_size = Vector2(104, 66)
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.focus_mode = Control.FOCUS_NONE
+		if nome == "Cura":
+			b.icon = Cura.arte("Cura.svg")
+			b.add_theme_constant_override("icon_max_width", 28)
 		barra.add_child(b)
 	var anel := TorusMesh.new()
-	anel.outer_radius = 10
-	anel.inner_radius = 9.75
+	anel.outer_radius = RODA
+	anel.inner_radius = RODA - 0.25
 	mira.mesh = anel
 	mira.material_override = efeitos.tinta_efeito("69ccff")
+	cor_da_chuva = mira.material_override.albedo_color
 	mira.hide()
 	vila.add_child(mira)
 	var nucleo := MeshInstance3D.new()
@@ -69,14 +82,16 @@ func cancelar() -> void:
 		bola = null
 
 func mirar(p: Variant) -> void:
-	mira.visible = escolha == "Chuva" and p != null
+	mira.visible = escolha in NO_CHAO and p != null
 	if mira.visible:
 		mira.position = p + Vector3.UP * 0.3
+		mira.scale = Vector3(NO_CHAO[escolha] / RODA, 1, NO_CHAO[escolha] / RODA)
+		mira.material_override.albedo_color = cura.cores()[0] if escolha == "Cura" else cor_da_chuva
 	chama_na_mao.visible = escolha == "Fogo" and bola == null and p != null
-	for nome in ["Chuva", "Fogo"]:
+	for nome in CUSTO:
 		var b: Button = barra.get_node(nome)
 		# Sem fé o botão fica desativado de verdade (U1); o clique ainda explica o motivo.
-		b.disabled = vila.rotinas.fe < CUSTO
+		b.disabled = vila.rotinas.fe < CUSTO[nome]
 		b.button_pressed = escolha == nome
 	avisar_falta_de_fe()
 
@@ -86,12 +101,13 @@ var avisando_fe := false
 
 func avisar_falta_de_fe() -> void:
 	var c = vila.construcao
-	var sobre := false
-	for nome in ["Chuva", "Fogo"]:
+	var sobre := ""
+	for nome in CUSTO:
 		var b: Button = barra.get_node(nome)
-		sobre = sobre or (b.disabled and b.get_global_rect().has_point(vila.cursor))
-	if sobre and c.tipo == "" and escolha == "":
-		c.aviso.text = tr("DICA_FALTA_FE" if vila.rotinas.tem_oracao() else "DICA_FALTA_FE_SEM_TEMPLO") % ceili(CUSTO - vila.rotinas.fe)
+		if b.disabled and b.get_global_rect().has_point(vila.cursor):
+			sobre = nome
+	if sobre != "" and c.tipo == "" and escolha == "":
+		c.aviso.text = tr("DICA_FALTA_FE" if vila.rotinas.tem_oracao() else "DICA_FALTA_FE_SEM_TEMPLO") % ceili(CUSTO[sobre] - vila.rotinas.fe)
 		avisando_fe = true
 	elif avisando_fe:
 		avisando_fe = false
@@ -100,6 +116,7 @@ func avisar_falta_de_fe() -> void:
 
 # Chamado depois da mão se mover no quadro, para a chama não ficar um quadro atrás.
 func seguir_mao() -> void:
+	cura.seguir_mao(escolha == "Cura")
 	var ponta: Vector3 = vila.mao.ponto
 	if not ponta.is_finite():
 		chama_na_mao.hide()
@@ -112,16 +129,16 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 		return false
 	var c = vila.construcao
 	if e.pressed:
-		for nome in ["Chuva", "Fogo"]:
+		for nome in CUSTO:
 			if barra.get_node(nome).get_global_rect().has_point(e.position):
 				var repetir: bool = escolha == nome
 				c.cancelar()
 				cancelar()
-				if vila.rotinas.fe < CUSTO:
+				if vila.rotinas.fe < CUSTO[nome]:
 					c.aviso.text = tr("FALTA_FE_TEMPLO" if vila.rotinas.tem_oracao() else "FALTA_FE_SEM_TEMPLO")
 				elif not repetir:
 					escolha = nome
-					c.aviso.text = tr("AVISO_CHUVA" if nome == "Chuva" else "AVISO_FOGO") + "   •   " + tr("ESC_CANCELA")
+					c.aviso.text = tr(AVISOS[nome]) + "   •   " + tr("ESC_CANCELA")
 				return true
 		if c.barra.get_global_rect().has_point(e.position):
 			return false
@@ -133,10 +150,11 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 	if e.pressed:
 		pressionou = valido
 	var criar_bola := escolha == "Fogo" and e.pressed
-	var iniciar_chuva := escolha == "Chuva" and not e.pressed
-	if pressionou and valido and (criar_bola or iniciar_chuva):
+	var cai_ali := escolha in NO_CHAO and not e.pressed
+	if pressionou and valido and (criar_bola or cai_ali):
+		var nome := escolha
 		cancelar()
-		if vila.rotinas.fe < CUSTO:
+		if vila.rotinas.fe < CUSTO[nome]:
 			return true
 		# O centro só vai até onde a mão alcança; a chuva molha um pouco além.
 		p = vila.alcance.prender(p)
@@ -148,8 +166,12 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 			vila.vista_no_clique = vila.camera.global_transform
 			vila.historico.clear()
 			vila.amostrar(p)
+		elif nome == "Cura":
+			gastar(nome)
+			cura.abrir(p, Cura.DURA, false, cura.na_mao.position - p if cura.na_mao.visible else Vector3.UP * 1.6)
+			vila.som.tocar("cura")
 		else:
-			gastar("Chuva")
+			gastar(nome)
 			chover(p)
 			vila.som.tocar("chuva")
 	if not e.pressed:
@@ -158,7 +180,7 @@ func mouse(e: InputEventMouseButton, p: Variant) -> bool:
 
 # O jogador lançou: paga a fé, e o par do Tutu aparece no Livro (essencia.gd).
 func gastar(nome: String) -> void:
-	vila.rotinas.fe -= CUSTO
+	vila.rotinas.fe -= CUSTO[nome]
 	vila.essencia.acontecer("milagre")
 	vila.essencia.lancou(nome)
 
@@ -339,6 +361,7 @@ func apagar(n: Node3D) -> void:
 		incendios.erase(n)
 
 func atualizar(dt: float) -> void:
+	cura.atualizar(dt)
 	var molhando := []
 	for i in range(chuvas.size()-1,-1,-1):
 		var r := chuvas[i]
