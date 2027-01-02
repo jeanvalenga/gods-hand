@@ -35,7 +35,7 @@ var resta := DURA
 var chao := Vector3.ZERO
 # O que gira: {no, m (a pessoa, ou nulo), de, sobe, fase, raio, volta (a pose no chão, pro save e pro que não achar lugar)}.
 var itens: Array[Dictionary] = []
-# O que desce: {no, m, de, para, t, dura, volta}.
+# O que desce: {no, m, de, para, t, dura, volta, entra (vai pra dentro de armazém, celeiro, obra ou prédio)}.
 var descendo: Array[Dictionary] = []
 var tronco: Node3D
 var puxando_tronco := 0.0
@@ -109,7 +109,7 @@ func fechar() -> void:
 	var onde := lugares(livres)
 	for k in livres.size():
 		var i: Dictionary = livres[k]
-		descendo.append({no = i.no, m = i.m, de = i.no.position, para = onde[k], t = 0.0, volta = i.volta,
+		descendo.append({no = i.no, m = i.m, de = i.no.position, para = onde[k], t = 0.0, volta = i.volta, entra = i.m == null and recebe(i.no),
 			dura = clampf(i.no.position.distance_to(onde[k]) / DESCE, DESCE_EM.x, DESCE_EM.y) + 0.08 * k})
 	# Sem ter puxado nada ela não custou: o milagre continua escolhido.
 	if pagou and v.milagres.escolha == "Gravidade":
@@ -360,14 +360,14 @@ func entregar_na_obra(n: Node3D, onde: Vector3) -> bool:
 # --- Save --------------------------------------------------------------------------------------------
 
 # Aberto o jogo, não há botão apertado: o que estava na esfera volta pro chão de onde saiu, como o que está na mão, e o que já descia
-# vai pro lugar onde ia pousar. Nulo: não está aqui.
+# vai pro lugar onde ia pousar. Em cima de um prédio ou de uma obra não: sem a entrega, ficava preso lá dentro. Nulo: não está aqui.
 func no_chao(n: Node3D) -> Variant:
 	for i in itens:
 		if i.no == n:
 			return i.volta
 	for i in descendo:
 		if i.no == n:
-			return Transform3D(i.volta.basis, i.para)
+			return i.volta if i.entra else Transform3D(i.volta.basis, i.para)
 	return null
 
 # --- O desenho ---------------------------------------------------------------------------------------

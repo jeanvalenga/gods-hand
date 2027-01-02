@@ -3,7 +3,7 @@ extends "res://tests/gravidade_test.gd"
 # Revisão da Vida, da Cura, da Gravidade e dos bugs pequenos (2 jan 2027), por quem não escreveu o código. Cada caso é um erro que
 # existia: falhava antes do conserto e passa depois.
 # godot --headless --path godot --script res://tests/revisao_test.gd [-- rever_caso]
-const DA_REVISAO := ["rever_pedra_na_obra"]
+const DA_REVISAO := ["rever_pedra_na_obra", "rever_save_descendo_no_predio"]
 
 func casa_em_obra(v) -> Dictionary:
 	var c = v.construcao
@@ -36,6 +36,32 @@ func rever_pedra_na_obra() -> void:
 	segurar(v, 6.0)
 	conferir(is_instance_valid(n) and n not in v.voos and n.scale.is_equal_approx(antes.get_scale()), "Do tamanho dela: %s e %s" % [antes.get_scale(), n.scale])
 	conferir(v.predio_embaixo(v.rotinas.plano(n.position), 0.0) == null and not v.construcao.no_lote(o.lote, v.rotinas.plano(n.position)), "E fora do lote")
+	await fim(v)
+
+# Salvo com a pilha descendo em cima de uma casa: aberto, ela não fica presa lá dentro.
+func rever_save_descendo_no_predio() -> void:
+	var v = await limpo()
+	var casa: Node3D = v.construcao.casas_em_ordem()[0]
+	v.lenha.criar(em(v, 1), 9)
+	var pedra := pedra_em(v, em(v, 2), 0.3)
+	v.rotinas.reservas[pedra] = 5
+	abrir(v, em(v))
+	segurar(v, 1.5)
+	var q := casa.global_position
+	segurar(v, 0.5, v.solo_em(q))
+	largar(v, v.solo_em(q))
+	segurar(v, 0.3)
+	conferir(g(v).descendo.size() == 2, "Descendo em cima da casa")
+	var w = await abrir_outra(v)
+	for i in 40:
+		w._physics_process(PASSO)
+	for n in w.lenha.pilhas:
+		conferir(w.predio_embaixo(w.rotinas.plano(n.position), 0.0) == null, "Pilha de %d %s fora de prédio" % [w.lenha.pilhas[n].quantidade, n.position])
+	for n in w.rotinas.reservas:
+		if n.scene_file_path.ends_with("/pedra.glb"):
+			if w.predio_embaixo(w.rotinas.plano(n.position), 0.0) != null:
+				conferir(false, "Pedra dentro de prédio %s" % n.position)
+	w.queue_free()
 	await fim(v)
 
 func executar() -> void:

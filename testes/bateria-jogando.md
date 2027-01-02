@@ -578,7 +578,7 @@ Cada um foi reproduzido antes de corrigir.
 | MIL-24 | Mão parada 3 s em cima de um tronco → a árvore acende, solta poeira e vira madeira na esfera; a barra anda 5 centésimos pro mal e ali não nasce muda por 1 dia | Auto OK 2/1 (gravidade_test) | Ver se dá pra mirar o tronco sem sofrer |
 | MIL-25 | Soltar parado em cima do armazém, do celeiro e de uma obra → entra no estoque ou na obra, e a sobra fica do lado. Gente em cima de uma árvore, campo ou obra → ganha o ofício | Auto OK 2/1 (gravidade_test) |  |
 | MIL-26 | Esc, chacoalhar, Alt+Tab, pausa ou outro botão com a esfera cheia → tudo desce, nada voa | Auto OK 2/1 (gravidade_test) | Conferir o chacoalhão no notebook |
-| MIL-27 | Salvar com a esfera cheia e com as coisas descendo, e abrir → tudo no chão, nem a mais nem a menos | Auto OK 2/1 (gravidade_test) |  |
+| MIL-27 | Salvar com a esfera cheia e com as coisas descendo, e abrir → tudo no chão, nem a mais nem a menos; o que descia em cima de uma casa volta pra onde saiu, e não fica preso dentro dela | Auto OK 2/1 (gravidade_test e revisao_test) |  |
 | MIL-28 | Longe da cidade → a esfera para no fim da folga e só puxa o que a mão alcança | Auto OK 2/1 (gravidade_test) |  |
 | MIL-29 | Gravidade em cima do pátio da Pedreira e da creche → sobem só os adultos; soltos parados, voltam ao serviço. Quem cuidava larga o posto | Auto OK 2/1 (vida_no_patio_test) | |
 | MIL-30 | Escolher Gravidade e passar o mouse em grama, ladeira e praça → a roda de 9 m, quatro arcos com folha, fica deitada no chão sem sumir nem flutuar; some fora da ilha | Auto OK 2/1 (gravidade_test) e imagem da nuvem | Conferir mexendo o mouse depressa |
