@@ -30,6 +30,22 @@ Regras em [planejamento](planejamento.md#vida-mal-e-combate-2-jan); como usar em
 | 99% | morre | morre | fica com 19 |
 | 90% | morre | morre | fica com 10 |
 
+## Bugs pequenos (2 jan)
+
+Tarefa 8 da fila da noite, só os 🟡 de "Bugs raros", um commit por bug, cada um reproduzido num teste antes (`bugs_test`, `quina_test` e `tronco_no_portao_test`). Saiu da main b139f49.
+
+- **Quina na creche e na Pedreira:** com um vizinho na frente, o trecho entre a célula livre e a boca cortava até 2 m dele (prédio a 45°). Agora dá a volta pelo vão de 55 cm.
+- **Tronco no portão:** qualquer tronco a menos de uns 3 m prendia as crianças (24 de 36 não entravam, 12 não dormiam em casa). Colado na boca do pátio, a pessoa passa por cima.
+- **Parado na porta:** não era sorteio, era mudança de casa. Quem muda agora segue direto pra casa nova.
+- **Viúvos com filhos:** o único adulto de uma casa muda levando as crianças, se todos couberem.
+- **Demolição:** pilhas fora dos prédios vizinhos; a pedra da pontinha de 1 m volta ao chão; no meio do cruzamento o martelo marca um lado só.
+- **Exausto de dia** sem vão até a porta dorme ali (5 de 18 cortavam casas). De noite segue entrando, de propósito.
+- **Comida:** o primeiro celeiro tem 60 s pra receber o trigo que está no chão antes de contar fome; campo sem caminho é reconferido ao abrir e a cada 8 s; fruta guardada volta como fruta.
+- **Save:** freio dos nascimentos, fração da pena e frutas guardadas, todos opcionais. Sem conseguir copiar o save antigo, não grava por cima.
+- **Mão e física:** mira da entrega a 2 m também na quina; C e T com a copa na frente do Tutu; cartão dele com dois botões; pedra de cima para na altura de verdade da obra e do Tutu; grávida tira a carga da frente da barriga.
+- **Teste ajustado:** a `pedreira_test` cobrava mãos vazias de qualquer carga onde o caso é sobre pedra; um mineiro levando madeira a derrubava.
+- **Não se repetiram ou já tinham saído:** aura com a pilha apagada, malha da rua vizinha no save, câmera incompleta e reza sobreposta.
+
 ## Casas melhoradas e armazém nível 2 no menu Construir (2 jan)
 
 - Casa popular e confortável em Moradia e armazém nível 2 em Armazenamento, cada um logo depois do básico e só depois de aprendido no Livro. Tudo é o da cópia: preço (17 madeiras; 17 e 7; 36 e 14), molde, tempo, save e demolição. A Pedreira nível 2 segue só no cinzel.

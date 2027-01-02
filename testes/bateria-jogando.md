@@ -467,6 +467,22 @@ Cada um foi reproduzido antes de corrigir.
 | LIM-11 | Soltar alguém em cima de dois aldeões alinhados com a câmera → vale o da frente | Auto OK 27/12 (limpeza_test) | |
 | LIM-12 | Aplainar o chão embaixo de alguém caído → ele desce junto, sem flutuar | Auto OK 27/12 (limpeza_test) | |
 | LIM-13 | Primeira vez que o mouse passa no painel da cidade → o detalhe já abre no lugar | Auto OK 27/12 (limpeza_test) | |
+| BUG-01 | Construir bem na frente do portão da creche ou da boca da Pedreira, reto e torto → crianças e mineiros entram e saem pelo vão, sem cortar a quina do vizinho | Auto OK 02/01 (quina_test) | |
+| BUG-02 | Largar uma árvore deitada bem na frente do portão da creche → as crianças entram, e de noite voltam pra casa, sem esperar tirarem o tronco | Auto OK 02/01 (tronco_no_portao_test) | |
+| BUG-03 | Demolir um armazém cheio (melhor o de nível 2) colado em casas → nenhuma pilha cai dentro de uma casa, e o material todo fica no chão | Auto OK 02/01 (bugs_test) | |
+| BUG-04 | Marcar uma estrada de 31 m, esperar entregarem as pedras e tirar 5 m de um pedaço → volta ao chão ou fica na obra toda pedra que não foi usada | Auto OK 02/01 (bugs_test) | |
+| BUG-05 | Erguer uma casa nova com gente morando apertada → quem muda sai pela porta da casa antiga e vai andando pra nova, sem ficar parado na porta | Auto OK 02/01 (bugs_test) | |
+| BUG-06 | Casal formado por dois viúvos, cada um numa casa só com os filhos → a família de um vai inteira pra casa do outro, se couber; nenhuma criança fica sozinha | Auto OK 02/01 (bugs_test) | |
+| BUG-07 | Com uma árvore na mão tapando o Tutu na tela, apertar C ou T → avisa que ele está fora da vista, em vez de ensinar | Auto OK 02/01 (bugs_test) | |
+| BUG-08 | Arrastar o mapa por cima do cartão do Tutu com dois botões apertados e soltar um → o mapa continua seguindo o outro | Auto OK 02/01 (bugs_test) | |
+| BUG-09 | Com material na mão, soltar na diagonal de uma obra, a uns 2,5 m da quina → cai no chão; a menos de 2 m, entra na obra | Auto OK 02/01 (bugs_test) | |
+| BUG-10 | Automático ligado e sem criar gente por pouca comida; salvar e abrir → continua sem criar até a comida passar do ponto de voltar | Auto OK 02/01 (bugs_test) | |
+| BUG-11 | Cercar um campo de construções e tirar uma depois → em uns 10 s ele volta a contar na comida, sem esperar o trigo dourar; salvar e abrir com ele cercado não conta | Auto OK 02/01 (bugs_test) | |
+| BUG-12 | Mulher levando pedra ou madeira na frente do corpo engravida no caminho → passa a carga pro ombro ou pras costas | Auto OK 02/01 (bugs_test) | |
+| BUG-13 | Comer toda a comida do começo, colher sem celeiro e então construir o primeiro → os agricultores levam o trigo e não aparece crise de fome; sem trigo nenhum, ela aparece na hora | Auto OK 02/01 (bugs_test) | |
+| BUG-14 | Quarteirão de casas coladas, alguém exausto de dia e sem vão até a porta → dorme ali mesmo, sem atravessar a casa do vizinho | Auto OK 02/01 (bugs_test) | |
+| BUG-15 | Soltar uma pedra bem do alto em cima de uma obra recém-começada ou do Tutu → ela cai até ele ou até a fundação e rola pro lado, sem ficar parada no ar | Auto OK 02/01 (bugs_test) | |
+| BUG-16 | Martelo bem no centro de um cruzamento em T → fica vermelho um lado da rua, não os dois | Auto OK 02/01 (bugs_test) | |
 
 ## Cursor do mouse (27/12)
 

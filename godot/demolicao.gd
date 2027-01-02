@@ -19,6 +19,7 @@ const DURACAO := 1.5
 const VOLTA_OBRA := 0.75
 const VOLTA_PRONTO := 0.5
 const ESPACO_PILHA := 1.8
+const MEIA_PILHA := 0.5
 
 var v: Node3D
 var c
@@ -341,11 +342,12 @@ func rua_em(o: Dictionary, q: Vector2) -> Array:
 	var s0 := arco_de(o.trilha, q)
 	var de := 0.0
 	var ate: float = c.comprimento_da_trilha(o.trilha)
+	# Bem no meio do cruzamento, vale o lado de quem vem do começo da rua: nunca os dois.
 	for s in encontros(o) + quinas(o):
-		if s < s0 - 0.01 and s > de:
-			de = s
-		elif s > s0 + 0.01 and s < ate:
-			ate = s
+		if s < s0 - 0.01:
+			de = maxf(de, s)
+		elif s > 0.01:
+			ate = minf(ate, s)
 	return [com_tocos({obra = o, de = de, ate = ate})]
 
 # A ponta que ficaria mais curta que TOCO sai junto, e já aparece no destaque.
@@ -700,7 +702,7 @@ func demolir_pedacos(pedacos: Array, volta: Dictionary) -> void:
 		for parte in [[0.0, de], [ate, comprimento]]:
 			if parte[1] - parte[0] < TOCO:
 				continue
-			restaurar_parte(dados, parte[0], parte[1], Vector2(de, ate))
+			volta[c.material_da_estrada(o)] += restaurar_parte(dados, parte[0], parte[1], Vector2(de, ate))
 			partes.append(c.historico.pop_back())
 			niveis_de_antes.append(nivel)
 			c.historico.insert(vez, partes.back())
@@ -738,7 +740,7 @@ func encosta_na_trilha(o: Dictionary, tirado: PackedVector2Array) -> bool:
 	return c.amostras(o.trilha).any(func(a): return c.distancia_da_trilha(a[0], tirado) <= alcance)
 
 func dados_da_estrada(o: Dictionary) -> Dictionary:
-	return {trilha=o.trilha.duplicate(), pose=o.modelo.transform, lote=o.lote, feitos=o.feitos.duplicate(), pagos=o.pagos.duplicate(), gratis=o.gratis.duplicate(),
+	return {trilha=o.trilha.duplicate(), pose=o.modelo.transform, lote=o.lote, feitos=o.feitos.duplicate(), pagos=o.pagos.duplicate(), gratis=o.gratis.duplicate(), cobra=o.cobra.duplicate(),
 		piso=o.piso, fase=o.fase, sobre_terra=o.get("sobre_terra", false)}
 
 func tirar_estrada(o: Dictionary) -> void:
@@ -765,14 +767,16 @@ func tirar_estrada(o: Dictionary) -> void:
 
 # Parte [de, até] de uma estrada que saiu volta como obra própria, com os trechos de 5 m nos mesmos lugares: o que estava
 # feito continua feito, e o cortado no meio também. O material de um trecho pago e nem começado fica de um lado só: no
-# pedaço que sai (e volta ao chão, `recuperavel`) ou na parte que tem o meio dele.
-func restaurar_parte(dados: Dictionary, de: float, ate: float, saiu: Vector2) -> void:
+# pedaço que sai (e volta ao chão, `recuperavel`) ou na parte que tem o meio dele. Devolve quantos trechos pagos e nem
+# começados deixaram de ser cobrados na estrada remedida (a pontinha de 1 m): o material deles também volta ao chão.
+func restaurar_parte(dados: Dictionary, de: float, ate: float, saiu: Vector2) -> int:
 	var comprimento: float = c.comprimento_da_trilha(dados.trilha)
 	var primeiro := floori((de + dados.fase) / c.TRECHO + 0.002)
 	var fase := maxf(0.0, de + dados.fase - primeiro * c.TRECHO)
 	var feitos := []
 	var pagos := []
 	var gratis := []
+	var cobrava := []
 	var feito := 0.0
 	for j in c.quantos_trechos(ate - de, fase):
 		var k := mini(primeiro + j, dados.feitos.size() - 1)
@@ -780,10 +784,13 @@ func restaurar_parte(dados: Dictionary, de: float, ate: float, saiu: Vector2) ->
 		var daqui: bool = meio >= de and meio <= ate and not (meio >= saiu.x and meio <= saiu.y)
 		feitos.append(dados.feitos[k])
 		gratis.append(dados.gratis[k])
+		cobrava.append(dados.cobra[k])
 		pagos.append(dados.pagos[k] and (dados.feitos[k] > 0.0 or daqui))
 		feito += feitos.back()
 	c.restaurar({tipo="Estrada", transform=dados.pose, lote=dados.lote, feito=feito, feitos=feitos, pagos=pagos, gratis=gratis, fase=fase,
 		pontos=c.parte_da_trilha(dados.trilha, de, ate), piso=dados.piso, sobre_terra=dados.sobre_terra})
+	var nova: Dictionary = c.historico.back()
+	return range(pagos.size()).filter(func(j): return cobrava[j] and pagos[j] and not gratis[j] and feitos[j] <= 0.0 and not nova.cobra[j]).size()
 
 # Pilhas de até 16 dentro do lote: madeira de um lado, pedra do outro. Lote pequeno: em volta dele.
 func colocar_pilhas(centro: Vector3, lote: Rect2, volta: Dictionary) -> Array:
@@ -797,29 +804,28 @@ func colocar_pilhas(centro: Vector3, lote: Rect2, volta: Dictionary) -> Array:
 	if pedidos.is_empty():
 		return []
 	var lugares := []
+	# Chão firme e fora de todo prédio vizinho: presa dentro de uma casa, ninguém buscava a pilha.
+	var por := func(q: Vector2) -> void:
+		var solo = v.solo_em(Vector3(q.x, 0, q.y))
+		var area := Rect2(q - Vector2.ONE * MEIA_PILHA, Vector2.ONE * MEIA_PILHA * 2.0)
+		if solo != null and solo.y >= 0.8 and not v.fixos.any(func(f: Rect2): return v.bate_no_lote(f, area)):
+			lugares.append(solo)
 	var dentro := lote.grow(-0.5)
 	var colunas := maxi(1, floori(dentro.size.x / ESPACO_PILHA) + 1)
 	var fileiras := maxi(1, floori(dentro.size.y / ESPACO_PILHA) + 1)
 	for i in colunas:
 		for j in fileiras:
-			lugares.append(dentro.position + Vector2((i + 0.5) * dentro.size.x / colunas, (j + 0.5) * dentro.size.y / fileiras))
+			por.call(dentro.position + Vector2((i + 0.5) * dentro.size.x / colunas, (j + 0.5) * dentro.size.y / fileiras))
 	var anel := 1
-	while lugares.size() < pedidos.size() and anel < 6:
+	while lugares.size() < pedidos.size() and anel < 12:
 		var raio := maxf(lote.size.x, lote.size.y) * 0.5 + anel * ESPACO_PILHA
 		var quantos := ceili(TAU * raio / ESPACO_PILHA)
 		for i in quantos:
-			lugares.append(Vector2(centro.x, centro.z) + Vector2.RIGHT.rotated(TAU * i / quantos) * raio)
+			por.call(Vector2(centro.x, centro.z) + Vector2.RIGHT.rotated(TAU * i / quantos) * raio)
 		anel += 1
 	var criadas := []
-	var usados := 0
-	for pedido in pedidos:
-		while usados < lugares.size():
-			var q: Vector2 = lugares[usados]
-			usados += 1
-			var solo = v.solo_em(Vector3(q.x, 0, q.y))
-			if solo != null and solo.y >= 0.8:
-				criadas.append(v.lenha.criar(solo, pedido[1], false, pedido[0]))
-				break
+	for i in mini(pedidos.size(), lugares.size()):
+		criadas.append(v.lenha.criar(lugares[i], pedidos[i][1], false, pedidos[i][0]))
 	return criadas
 
 # --- Animação: afundar no chão com poeira (só visual, nada disso vai para o save) -----------------

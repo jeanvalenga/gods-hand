@@ -182,6 +182,13 @@ func atualizar(dt: float) -> void:
 			break
 	if dt <= 0:
 		return
+	# O caminho até o campo novo, ou recém-aberto do save, e até o que estava sem (a cada 8 s): a conta de quantos a vila
+	# sustenta não espera o trigo dourar. Um por passo.
+	if v.rotinas.mapa.region.has_area():
+		for c in lista:
+			if not is_finite(c.conferido_em) or (not c.alcancavel and v.rotinas.relogio - c.conferido_em >= ESPERA_SEM_SAIDA):
+				com_caminho(c)
+				break
 	for c in lista:
 		if c.crescido < 1.0:
 			c.crescido = minf(1.0, c.crescido + dt / CRESCE_EM)

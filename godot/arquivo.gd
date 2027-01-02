@@ -826,4 +826,5 @@ static func familias_validas(d) -> bool:
 
 # 3B: {comida: int de 0 a 500}.
 static func comida_valida(d) -> bool:
-	return d is Dictionary and d.get("comida") is int and d.comida >= 0 and d.comida <= preload("res://celeiros.gd").CAPACIDADE
+	return d is Dictionary and d.get("comida") is int and d.comida >= 0 and d.comida <= preload("res://celeiros.gd").CAPACIDADE \
+		and d.get("frutas", 0) is int and d.get("frutas", 0) >= 0

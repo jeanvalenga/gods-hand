@@ -3505,11 +3505,15 @@ func andar(m: Morador, dt: float) -> void:
 			var normal_porta := porta - plano(m.pouso.get_parent().global_position)
 			if q.distance_to(porta) <= 2.5 and (q - porta).dot(normal_porta) >= 0:
 				atravessar_porta(m, true)
-			elif noite or m.recolhido or passa_entre_casas(m, q):
+			elif noite or passa_entre_casas(m, q):
 				# A porta dá para um bolsão. Entre as casas de verdade (giradas) sobra vão que a grade não vê;
 				# de noite ele entra de qualquer jeito, em vez de dormir em pé na rua.
 				atravessar_porta(m, true)
 				m.caminho.insert(0, plano(frente_da_casa(m)))
+			elif m.recolhido:
+				# De dia, exausto: dorme ali mesmo, em vez de cortar a casa do vizinho.
+				descansar_na_praca(m)
+				m.sem_tarefa = true
 			else:
 				# R3: não dá para chegar à porta por aqui. Não insiste por 60 s; nesse tempo passeia pela
 				# cidade em vez de ficar parado na rua.

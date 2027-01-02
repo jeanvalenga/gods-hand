@@ -24,8 +24,11 @@ var v: Node3D
 var locais := {}
 var espera := preload("res://espera_de_dica.gd").new()
 
+var bocas: RefCounted
+
 func _init(vila: Node3D) -> void:
 	v = vila
+	bocas = preload("res://boca_do_patio.gd").new(vila)
 
 func registrar(n: Node3D, lote: Rect2, recurso := RECURSO) -> void:
 	locais[n] = {recurso = recurso, lote = lote}
@@ -35,6 +38,7 @@ func registrar(n: Node3D, lote: Rect2, recurso := RECURSO) -> void:
 func remover(n: Node3D) -> void:
 	if not locais.erase(n):
 		return
+	bocas.esquecer(n)
 	v.relevo.fechar_patio(n)
 	for m in v.rotinas.moradores:
 		if m.pedreira == n:
@@ -126,18 +130,22 @@ func posto(n: Node3D, vaga: int) -> Vector2:
 # A grade fecha a caixa inteira em volta do prédio girado: a rota vai até a célula livre em frente à boca, e o pátio se anda
 # pelo caminho do desenho (encostar e sair_do_patio).
 func acesso(n: Node3D, vaga: int) -> Vector3:
+	var q: Vector2 = passagem(n, vaga).pontos[0]
+	return Vector3(q.x, n.position.y, q.y)
+
+# Da célula livre à boca, dando a volta na quina do vizinho.
+func passagem(n: Node3D, vaga: int) -> Dictionary:
 	var lote: Rect2 = locais[n].lote
-	var p := no_mundo(n, Modelo.entrada(n, vaga)[0])
+	var boca := no_mundo(n, Modelo.entrada(n, vaga)[0])
+	var p := boca
 	var fora := no_mundo(n, Vector2(0, 0.1)) - no_mundo(n, Vector2.ZERO)
 	while lote.has_point(p):
 		p += fora
-	# Prédio colado: a célula livre mais perto pode estar além do vão.
-	var livre: Vector2i = v.rotinas.perto(p)
-	return Vector3(livre.x, n.position.y, livre.y) if v.rotinas.mapa.is_in_boundsv(livre) else Vector3(p.x, n.position.y, p.y)
+	return bocas.ate(n, vaga, lote, boca, p, fora.normalized(), Modelo.BOCA)
 
 # Chegou em frente à boca (rotinas.andar): entra pelo pátio até o posto dele e começa.
 func encostar(m) -> void:
-	m.caminho = PackedVector2Array(Array(Modelo.entrada(m.fonte, m.posto)).map(func(q): return no_mundo(m.fonte, q)))
+	m.caminho = passagem(m.fonte, m.posto).pontos.slice(1) + PackedVector2Array(Array(Modelo.entrada(m.fonte, m.posto)).map(func(q): return no_mundo(m.fonte, q)))
 	m.ultimo_ponto = v.rotinas.plano(m.corpo.position)
 	m.estado = "encostar"
 	# Conta de trava começa de novo: a rota acabou de chegar em zero e nenhum avanço contaria.
@@ -169,7 +177,14 @@ func sair_do_patio(p: Vector3) -> PackedVector2Array:
 	var perto: Array = Modelo.caminho_perto(n, no_patio(n, p))
 	var volta: Array = Array(Modelo.entrada(n, perto[0])).slice(0, perto[1] + 1)
 	volta.reverse()
-	return PackedVector2Array(volta.map(func(q): return no_mundo(n, q)))
+	var caminho := PackedVector2Array(volta.map(func(q): return no_mundo(n, q)))
+	# Com um prédio por perto, passa pelo mesmo chão da entrada antes de seguir a rota.
+	var saida := passagem(n, perto[0])
+	if saida.apertado:
+		var pontos: PackedVector2Array = saida.pontos.duplicate()
+		pontos.reverse()
+		caminho.append_array(pontos)
+	return caminho
 
 # Uma pessoa lá dentro só bate na rocha e nas pilhas; o pátio é livre (avora.bate_no_lote).
 func partes(n: Node3D) -> Array:

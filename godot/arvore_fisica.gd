@@ -302,6 +302,16 @@ func limpar_obstaculos() -> void:
 # Incremental: só cria, move ou tira as caixas que mudaram desde a última vez.
 var formas := {}
 
+# Altura de verdade do Tutu e da obra, até onde ela já subiu. O que não se sabe fica com 8 m.
+func altura_em(lote: Rect2, chao: float) -> float:
+	if v.indice_tutu >= 0 and v.indice_tutu < v.fixos.size() and lote == v.fixos[v.indice_tutu]:
+		return maxf(0.5, v.tutu.corpo.to_global(v.tutu.limites().end).y - chao)
+	for o in v.construcao.obras:
+		if o.tipo != "Estrada" and o.lote == lote:
+			var canteiro = o.get("canteiro")
+			return clampf(canteiro.corte - chao, 0.5, 8.0) if is_instance_valid(canteiro) and is_finite(canteiro.corte) else 8.0
+	return 8.0
+
 func refazer_obstaculos() -> void:
 	if obstaculos == null:
 		obstaculos = StaticBody3D.new()
@@ -336,7 +346,9 @@ func refazer_obstaculos() -> void:
 		var y: float = solo.y if solo != null else 0.0
 		var chave := "lote %s" % lote
 		vistas[chave] = true
-		caixa_estatica(chave, Transform3D(Basis(), Vector3(centro.x, y + 3.0, centro.y)), Vector3(lote.size.x, 10.0, lote.size.y))
+		# De 2 m abaixo do chão até o alto do que está ali.
+		var alto := altura_em(lote, y)
+		caixa_estatica(chave, Transform3D(Basis(), Vector3(centro.x, y + alto * 0.5 - 1.0, centro.y)), Vector3(lote.size.x, alto + 2.0, lote.size.y))
 	# Pedras e árvores paradas. Das árvores, só o tronco: a copa deixa passar galhos.
 	for objeto: Node3D in v.caixas:
 		if objeto in corpos or objeto in v.voos or not objeto.visible or objeto == v.segurado or objeto == v.tutu.carga:
