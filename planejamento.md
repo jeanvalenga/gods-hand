@@ -475,7 +475,8 @@ Anotado em 28 dez. **Trocada em 30 dez pelo [visual florestal](#visual-florestal
 - **Pedreiro:** a estrada pedida conta como pedra que falta.
 - **Essência:** o Livro tem 30 a menos onde gastar. Os outros preços não mudaram; o Jean vai rebalancear.
 - **Guardado pra quando a terra voltar:** a troca de terra por ladrilho por cima da rua pronta e a regra de que ladrilho não emenda em terra (o jogo recusa e diz pra trocar primeiro).
-- **Medido (1 jan):** partida nova com 115 m de rua pedidos no minuto zero, seis sementes, terra → ladrilho. Pedra guardada no fim do dia 1: 10 a 16 → 4 a 12; dia 3: 89 a 105 → 83 a 100. Prédio parado esperando pedra: 0 → 0,8 a 2,3 min. Primeiro celeiro 0,7 a 2,2 min mais tarde. 25 moradores aos 19,2 min nos dois. A pedra não trava o começo.
+- **Prédio antes da rua (Jean, 1 jan):** prédio ou melhoria esperando pedra que ninguém está trazendo vem primeiro, também o pedido depois dela; a rua fica com o que sobra. O que já saiu pra rua segue viagem. A bandeira continua na frente de tudo, e prédio sem caminho não segura a pedra de ninguém.
+- **Medido (1 jan):** com 115 m de rua pedidos no minuto zero, o primeiro celeiro sai aos 2,7 a 3,6 min (com a terra, 3,9 a 4,7; só com o ladrilho, 5,3 a 6,0) e os 25 moradores na mesma hora ([tabela](historico.md#prédio-pega-pedra-antes-da-rua-1-jan)). A rua é que espera: pronta aos 6,2 a 7,7 min.
 
 ### Automático pela necessidade (28 dez)
 

@@ -6,7 +6,7 @@ extends "res://tests/construtores_test.gd"
 func executar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
 	Pronta.com_ruas = true
-	for caso in ["clique", "clique_na_estrada", "primeiro", "carregadores", "entrega", "reforma_na_frente", "estrada", "acaba", "sem_caminho", "guardar_no_save", "armazem"]:
+	for caso in ["clique", "clique_na_estrada", "primeiro", "carregadores", "entrega", "reforma_na_frente", "estrada", "predio_antes_da_rua", "carga_que_saiu", "predio_sem_caminho", "rua_sozinha", "acaba", "sem_caminho", "guardar_no_save", "armazem"]:
 		if pedidos.is_empty() or caso in pedidos:
 			seed(31)
 			await call(caso)
@@ -206,6 +206,99 @@ func estrada() -> void:
 	v.construcao.priorizar(rua)
 	andar(v, 60.0)
 	conferir(a.entregue.pedra == 0 and rua.pagos.count(true) + v.rotinas.moradores.reduce(func(s, m): return s + m.madeira, 0) >= pede - 1, "A pedra vai pra estrada (%d de %d trechos)" % [rua.pagos.count(true), pede])
+	await fim(v)
+
+# --- Prédio pega pedra antes da rua (Jean, 1 jan) -------------------------------------------------------
+
+func pagos(rua: Dictionary) -> int:
+	return rua.pagos.count(true)
+
+# A pedra que saiu do estoque pra rua, já posta ou nas costas de alguém.
+func foi_pra_rua(v, rua: Dictionary) -> int:
+	return pagos(rua) + v.rotinas.moradores.filter(func(m): return is_same(m.obra, rua)).reduce(func(s, m): return s + m.madeira + m.frete.get("qtd", 0), 0)
+
+func predio_antes_da_rua() -> void:
+	for caso in ["obra", "reforma", "sobra", "bandeira"]:
+		var v = await ilha(8)
+		for m in v.rotinas.moradores:
+			v.oficios.dar(m, "construtor")
+		deixar(v, 60, 0)
+		var rua := por_estrada(v)
+		var outra: Dictionary
+		if caso == "reforma":
+			var casa: Node3D = v.construcao.casas_em_ordem()[0]
+			v.construcao.reformar(casa, "confortavel")
+			outra = v.construcao.reforma_de(casa)
+		else:
+			outra = por(v, "Santuário")
+		var pede: int = outra.custo.pedra
+		# Espera quem estiver no lote sair: dali em diante os dois disputam.
+		andar(v, 15.0)
+		if caso == "bandeira":
+			v.construcao.priorizar(rua)
+		deixar(v, 60, pede + (3 if caso == "sobra" else 0))
+		andar(v, 100.0)
+		if caso == "bandeira":
+			conferir(pagos(rua) == pede and outra.entregue.pedra == 0, "Rua com a bandeira passa na frente (as %d pedras, e %d pro prédio)" % [pagos(rua), outra.entregue.pedra])
+		else:
+			conferir(outra.entregue.pedra == pede and foi_pra_rua(v, rua) == (3 if caso == "sobra" else 0), "%s pedida depois da rua recebe primeiro (%d de %d), e a rua fica com o que sobra (%d)" % [caso, outra.entregue.pedra, pede, foi_pra_rua(v, rua)])
+		await fim(v)
+
+# A carga que já saiu pra rua segue viagem, e a rua não pega mais nenhuma.
+func carga_que_saiu() -> void:
+	var v = await ilha(6)
+	for m in v.rotinas.moradores:
+		v.oficios.dar(m, "construtor")
+	var rua := por_estrada(v)
+	deixar(v, 60, 3)
+	var levando := []
+	for i in 1200:
+		v._physics_process(DT)
+		levando = v.rotinas.moradores.filter(func(m): return m.frete.get("retirado", false) or m.madeira > 0)
+		if not levando.is_empty():
+			break
+	conferir(not levando.is_empty() and levando.all(func(m): return is_same(m.obra, rua)), "Alguém já leva pedra pra rua")
+	var b := por(v, "Santuário")
+	var saiu := foi_pra_rua(v, rua)
+	deixar(v, 60, 1)
+	andar(v, 60.0)
+	conferir(b.entregue.pedra == 1 and pagos(rua) == saiu and saiu == 3, "Ela chega na rua (%d de %d) e a pedra nova vai pro prédio (%d)" % [pagos(rua), saiu, b.entregue.pedra])
+	await fim(v)
+
+# Prédio cercado não segura a pedra da rua.
+func predio_sem_caminho() -> void:
+	var v = await ilha(8)
+	for m in v.rotinas.moradores:
+		v.oficios.dar(m, "construtor")
+	deixar(v, 60, 0)
+	var rua := por_estrada(v)
+	var b := por(v, "Santuário")
+	while v.construcao.distancia_da_trilha(v.rotinas.plano(b.alvo), rua.trilha) < 15.0:
+		b = por(v, "Santuário")
+	for o in v.construcao.obras.filter(func(x): return x.tipo == "Santuário" and not is_same(x, b)):
+		v.construcao.demolicao.demolir({obra = o})
+	for x in range(-9, 10):
+		for z in range(-9, 10):
+			var id := Vector2i(roundi(b.alvo.x) + x, roundi(b.alvo.z) + z)
+			if maxi(absi(x), absi(z)) >= 6 and v.rotinas.mapa.is_in_boundsv(id):
+				v.rotinas.mapa.set_point_solid(id)
+	var r = v.rotinas
+	conferir(not r.posto_acessivel(r.plano(r.posto_de_obra(b, 0))), "O prédio ficou sem caminho")
+	deixar(v, 60, rua.trechos)
+	andar(v, 120.0)
+	conferir(pagos(rua) == rua.trechos and b.entregue.pedra == 0, "E a rua anda (%d de %d)" % [pagos(rua), rua.trechos])
+	await fim(v)
+
+# Sem prédio esperando pedra, a rua anda normal: a casa, que só pede madeira, não segura nada.
+func rua_sozinha() -> void:
+	var v = await ilha(8)
+	for m in v.rotinas.moradores:
+		v.oficios.dar(m, "construtor")
+	var casa := por(v, "Casa")
+	var rua := por_estrada(v)
+	deixar(v, 0, rua.trechos)
+	andar(v, 100.0)
+	conferir(pagos(rua) == rua.trechos and casa.entregue.madeira == 0, "A rua anda com a casa esperando madeira (%d de %d)" % [pagos(rua), rua.trechos])
 	await fim(v)
 
 # Pronta ou demolida, some a bandeira e as outras seguem.

@@ -171,6 +171,7 @@ Os mapas antigos (praça quadrada, rua de pedra, vila que já nascia pronta) sa�
 | EST-35 | Passar a mão vazia em qualquer rua, pronta ou em obra → o pedaço perto da mão acende em dourado, só onde o clique puxaria estrada; na grama e com algo na mão, não | Auto OK 28/12 (brilho_da_rua_test); imagem da nuvem comparada com a praça, de dia e de noite, 28/12 | |
 | EST-36 | Rua inclinada, em qualquer ângulo → quem passeia, reza ou carrega anda reto por ela, sem zigue-zague e sem cortar pela grama, de perto e de longe | Auto OK 28/12 (rua_torta_test) e na vila do Jean | Relato do Jean de 28/12 |
 | EST-37 | Junção de estradas, com um toco passando dela: mão vazia sobre o toco e em cada braço → a luz fica embaixo da mão e pega todas as ruas que chegam ali, sem corte na emenda e sem ponto estourado; clicar e arrastar puxa daquele ponto (a até 1 m da emenda, puxa dela) | Auto OK 29/12 (brilho_da_rua_test); imagem da nuvem OK | Print do Jean de 29/12; ver na tela |
+| EST-38 | Pouca pedra, puxar uma rua comprida e depois pedir um prédio ou melhoria que usa pedra → o prédio recebe primeiro e a rua fica com o que sobra; quem já levava pedra pra rua entrega lá. Com a bandeira na rua, ela passa na frente | Não conferido | Auto OK (prioridade_test) |
 
 ## Aldeões
 

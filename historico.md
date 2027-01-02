@@ -8,16 +8,20 @@ Registros das entregas e revisões nas respectivas datas. Os números antigos e 
 - **Só se puxa do chão**, com a mão vazia, da praça ou de uma rua. Uma dica no canto diz isso até a primeira estrada ou o fim do primeiro dia.
 - As quatro ruas do começo nascem de ladrilho, de graça.
 
-Simulado com o jogador automático, 115 m de rua pedidos no minuto zero (`ruas_sim`), terra → ladrilho:
+### Prédio pega pedra antes da rua (1 jan)
 
-| Semente | Pedra guardada no fim dos dias 1, 2 e 3 | Prédio esperando pedra | Ruas prontas | Celeiro | 25 moradores |
+- Ideia do Claude, aprovada pelo Jean. Enquanto um prédio ou uma melhoria espera pedra que ninguém está trazendo, a rua só usa o que passa disso, mesmo que ela tenha sido pedida antes. Carga que já saiu pra rua segue; a obra da bandeira continua na frente de tudo; prédio sem caminho não conta.
+
+Simulado com o jogador automático (`ruas_sim`), partida nova, 115 m de rua pedidos no minuto zero, três dias. Cada coluna: terra → só ladrilho → ladrilho com prédio na frente. Tempos em minutos.
+
+| Semente | Primeiro celeiro | Prédio parado sem pedra no estoque | Ruas prontas | Pedra guardada no fim dos dias 1, 2 e 3 | 25 moradores |
 |---|---|---|---|---|---|
-| 17 | 16, 52, 89 → 12, 48, 86 | 0 → 1,2 min | 2,3 → 5,7 min | 4,8 → 7,0 min | 19,2 → 19,1 min |
-| 42 | 13, 59, 105 → 4, 47, 83 | 0 → 0,8 | 2,2 → 4,3 | 5,3 → 6,1 | 19,2 → 19,2 |
-| 93 | 16, 59, 103 → 8, 54, 89 | 0 → 1,9 | 2,6 → 4,1 | 5,0 → 5,9 | 19,2 → 19,2 |
-| 5 | 10, 55, 95 → 12, 50, 93 | 0 → 2,3 | 3,0 → 5,1 | 5,0 → 5,7 | 19,1 → 19,1 |
-| 11 | 16, 62, 103 → 7, 51, 100 | 0 → 1,1 | 1,9 → 4,0 | 5,4 → 6,4 | 19,2 → 19,2 |
-| 71 | 13, 59, 94 → 6, 51, 94 | 0 → 0,9 | 2,5 → 4,7 | 4,2 → 5,8 | 19,1 → 19,2 |
+| 17 | 4,7 → 6,0 → 3,1 | 0,0 → 4,0 → 0,0 | 2,9 → 5,3 → 6,2 | 21, 59, 88 → 9, 53, 85 → 7, 47, 89 | 20,1 → 19,2 → 19,1 |
+| 42 | 3,9 → 6,0 → 2,7 | 0,0 → 3,8 → 0,7 | 2,5 → 5,0 → 7,7 | 21, 57, 96 → 7, 48, 83 → 12, 59, 99 | 19,1 → 19,1 → 19,2 |
+| 93 | 4,2 → 5,3 → 3,6 | 0,0 → 4,4 → 1,3 | 2,7 → 5,7 → 6,6 | 24, 65, 105 → 4, 54, 81 → 12, 53, 85 | 19,2 → 19,2 → 19,2 |
+
+- **A primeira medida do ladrilho estava errada:** o jogador automático contava rua em obra como obra dele e deixava de pedir prédio até as ruas acabarem. O atraso de então misturava isso com a falta de pedra. Os números acima são os certos.
+- **Vila pequena que enche de rua:** com 207 m pedidos no minuto zero, que é o que coube na área do começo, o celeiro sai aos 2,5 a 3,6 min e os 25 moradores aos 19,1 a 20,1. As ruas é que demoram, 20 a 24 min.
 
 ## Barra de cima com guardado e limite (1 jan)
 

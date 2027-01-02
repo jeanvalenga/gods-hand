@@ -270,7 +270,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 ### Busca de material e fila
 
 - `godot/suprimentos.gd` escolhe a fonte por rota e acompanha uma reserva por viagem. Estradas usam cargas de até quatro madeiras. Desmanchar uma obra atualiza só a área dela e devolve pilhas de até 16.
-- **Fila:** em `convocar_obras`, `devido` guarda o que as obras mais antigas ainda esperam; a mais nova só leva o que sobra. A ordem das obras vai no save em `vez`.
+- **Fila:** em `convocar_obras`, `devido` guarda o que as obras mais antigas ainda esperam; a mais nova só leva o que sobra. **Rua vem depois de prédio e melhoria, em qualquer ordem** (`suprimentos.pedem_os_predios`, em `pedido_estrada`, por onde passam todos que levam pedra pra rua), menos a da bandeira; obra sem caminho (`tem_caminho`) não conta. A ordem das obras vai no save em `vez`.
 
 ### Entrega pela mão
 

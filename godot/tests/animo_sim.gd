@@ -97,7 +97,8 @@ func melhorar_armazem(v) -> bool:
 func administrar(v, pop: int) -> void:
 	estudar(v)
 	var c = v.construcao
-	var novas: Array = c.obras.filter(func(o): return not o.has("reforma"))
+	# Rua em obra não conta: o jogador não deixa de pedir prédio por causa dela (ruas_sim).
+	var novas: Array = c.obras.filter(func(o): return not o.has("reforma") and o.tipo != "Estrada")
 	var comecando: bool = not c.ja_tem("Armazém") or not c.ja_tem("Celeiro") or v.familias.camas_livres() < 0
 	var pedidos := []
 	if not c.historico.is_empty():
@@ -134,7 +135,7 @@ func administrar(v, pop: int) -> void:
 				construir(v, tipo, onde_da_creche(v))
 			else:
 				construir(v, tipo)
-			novas = c.obras.filter(func(o): return not o.has("reforma"))
+			novas = c.obras.filter(func(o): return not o.has("reforma") and o.tipo != "Estrada")
 	# A confortável vem no tempo livre: ninguém na rua e nenhuma obra esperando.
 	if melhoria() == "confortavel" and novas.is_empty() and v.rotinas.sem_casa().is_empty():
 		reformar_uma(v, "confortavel", frentes(pop) / 2)
