@@ -6,7 +6,8 @@ extends "res://tests/oficios_test.gd"
 
 func testar() -> void:
 	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino, viuvos = viuvos_com_filhos,
-		copa = copa_na_frente_do_tutu, cartao = cartao_com_dois_botoes, diagonal = mira_na_diagonal, freio = freio_no_save}
+		copa = copa_na_frente_do_tutu, cartao = cartao_com_dois_botoes, diagonal = mira_na_diagonal, freio = freio_no_save,
+		pena = pena_no_save}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -341,6 +342,17 @@ func gravar_e_ler_aqui(v) -> Dictionary:
 	var d := Arquivo.ler(caminho)
 	DirAccess.remove_absolute(caminho)
 	return d
+
+func pena_no_save() -> void:
+	var v = await ilha(4)
+	v.deus.ignorar(0.7)
+	var antes: int = v.deus.alinhamento
+	var w = await reaberta(gravar_e_ler_aqui(v))
+	w.deus.ignorar(0.4)
+	conferir(w.deus.alinhamento == antes - 1, "O que faltava pra um centésimo de pena não some ao abrir")
+	await acabou(v)
+	await acabou(w)
+	casos += 1
 
 # --- Campo -----------------------------------------------------------------------------------------
 

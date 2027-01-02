@@ -170,6 +170,8 @@ func dados() -> Dictionary:
 		milagres=milagres.duplicate(), tutu=tutu.dados()}
 	if not travas.is_empty():
 		d.travas = travas.duplicate(true)
+	if ignorado > 0.0:
+		d.ignorado = ignorado
 	if aprendendo:
 		d.aprendendo = true
 	if not lancados.is_empty():
@@ -183,6 +185,8 @@ static func valido(d: Dictionary) -> bool:
 	if typeof(d.alinhamento) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(d.alinhamento):
 		return false
 	if d.has("alinhamento_fino") and not (d.alinhamento_fino is int and absi(d.alinhamento_fino) <= TETO):
+		return false
+	if d.has("ignorado") and not (d.ignorado is float and d.ignorado >= 0.0 and d.ignorado < 1.0):
 		return false
 	if d.has("essencia") and not (d.essencia is int and d.essencia >= 0):
 		return false
@@ -214,6 +218,7 @@ func carregar(d: Dictionary) -> void:
 	marcos = d.get("marcos", {}).duplicate(true)
 	# Save de antes da 4B.1: o mesmo valor na tela, na escala nova.
 	alinhamento = clampi(d.get("alinhamento_fino", roundi(d.alinhamento * TETO / 100.0)), -TETO, TETO)
+	ignorado = d.get("ignorado", 0.0)
 	repetidos = {}
 	for ato in d.get("repetidos", {}):
 		# Ato que saiu da tabela não estraga o save: só deixa de contar.
