@@ -2572,8 +2572,13 @@ func pecas_de_juncao(pontos: Array) -> Array:
 		if redonda:
 			contorno.append_array(praca.arco_da_beira(esquerda[0], direita[0]))
 		else:
+			# Rente à beira dela também na curva: do lado de dentro, a reta entre os dois cantos cortava o próprio contorno, a
+			# peça não fechava e ficava um vão de grama (Jean, 1 jan, as saídas no anel).
 			for k in range(1, 4):
-				contorno.append(esquerda[0].lerp(direita[0], k / 4.0))
+				var q: Vector2 = esquerda[0].lerp(direita[0], k / 4.0)
+				var ali := via_do_lado(j.via, q)
+				var no_eixo := Geometry2D.get_closest_point_to_segment(q, ali.a, ali.b)
+				contorno.append(no_eixo + no_eixo.direction_to(q) * float(ali.raio))
 		for q in contorno:
 			forma.append(q)
 		if Geometry2D.is_polygon_clockwise(forma):
