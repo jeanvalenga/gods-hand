@@ -20,6 +20,8 @@ static func obra_do_campo(v, campo) -> int:
 static func capturar(v) -> Dictionary:
 	var r = v.rotinas
 	var t = v.tutu
+	# Nenhuma rota guardada atravessa uma obra que acabou de ser posta.
+	r.dar_a_volta(r.desvios.size())
 	var cidade: Dictionary = v.cidade.dados()
 	cidade.familias = v.familias.dados()
 	cidade.desejos = v.desejos.dados()

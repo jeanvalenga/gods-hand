@@ -41,6 +41,13 @@ Pedra por dia de jogo, antes e depois. "Ao lado" é `pedreira_sim`: vila pronta 
 
 - **Longe rende menos**, mais no nível 1, que faz uma viagem por bloco: a 25 m, 36 e 65; a 40 m, 28 e 64.
 
+## Obra nova não para quem está andando (1 jan)
+
+- Relato do Jean: uma fundação na frente de quem passava fazia todos pararem e largarem o que levavam, até quem ia pela rua ao lado. `rotinas.bloquear` mandava esperar todo mundo cuja rota cruzava a caixa reta do lote com 0,8 m de folga.
+- Agora só conta quem passa pela forma de verdade do prédio, e ele dá a volta pro mesmo destino com a mesma carga e reserva. Sem caminho nenhum, solta a reserva na hora e leva a carga a outro lugar; de noite, sem destino, faz a pilha de sempre. Quem está dentro do lote sai com a carga na mão (antes largava uma pilha ao lado).
+- Até 4 rotas refeitas por passo, os mais perto da obra primeiro. Salvar no meio refaz as que faltam.
+- **Teste:** `desvio_test`, seis casos; cinco falham no código de antes.
+
 ## Barra de cima com guardado e limite (1 jan)
 
 - Madeira, pedra e comida mostram guardado/limite, somando os armazéns ou celeiros prontos, e à parte o que está no chão. Sem prédio, só o número. O total que os outros sistemas usam não mudou.
@@ -2333,7 +2340,6 @@ Saiu do “Onde paramos” do AGENTS.md em 29 dez, quando as regras de cada sist
 - [Simulação independente](planejamento.md#famílias-e-autonomia) concluída. Rodar com `node ferramentas/familias.js` e verificar com `node --test tests/familias.test.cjs tests/populacao.test.cjs`. Atalho de desempenho pronto. Repetir a medição com o novo cabeçalho no notebook. Na progressão planejada, 40 moradores é um marco. A tela de vitória atual ainda existe até definirmos os objetivos da ilha. **Checklist respondida pelo Jean em 18 dez:** as correções e mecânicas aprovadas estão em [correções da checklist](backlog.md#correções-da-checklist-de-18-dez) e já foram autorizadas. B1 a B3 implementadas no Godot 4.8, com revisão do Claude e ajustes em B1.1, B2 e B3. B4, B5 e B6 implementadas. B5 e M1 aprovadas na revisão.
 - **Feito pelo Claude em 19 dez (revisado pelo GPT):** B5.1 aldeão pegando fogo e a chuva apagando; M2 mato some sob o molde da estrada; M3 chacoalhar a mão cancela; M4 árvore fica na mão; M5 pedra fica na mão (Alt+Tab agora preserva a pegada); M6 chama na mão e rastro do fogo; M7 chuva brota flores e mato (com limite e espaçamento); U1 tema único (`godot/ui/tema.tres`, gerado por `ui/gerar_tema.gd`); M8 menu de pausa no Esc com 3 espaços de save, opções em `user://opcoes.cfg` (`godot/opcoes.gd`), textos em `godot/ui/textos.csv` com `tr()`, pausa do Godot e confirmação ao salvar por cima; U2 HUD reorganizado pelo guia (cidade à esquerda, deus ao centro, ações do deus embaixo à direita, botão Menu); T1 estrutura de cidade (`godot/cidade.gd` e `godot/deus.gd`; os módulos antigos leem e gravam nelas por propriedades; save versão 2 com `deus` e `cidades`, e a versão 1 é convertida ao ler). B1 a B6, B1.1, B5.1, M1 a M8, U1, U2 e T1 estão implementadas e aprovadas na revisão do Claude. Segunda revisão do GPT concluída sobre 78b03c3 a 46e4c94. Corrigidos o carregamento de save indisponível, a cobrança do Fogo ao cancelar e a contagem de flores ao retomar a chuva. Cada item tem teste em `godot/tests/avora_test.gd`, entrada no [histórico](historico.md) e o que só dá pra ver jogando na [checklist das 17h](backlog.md#checklist-das-17h). A ordem geral e as regras da Essência estão em [progressão e economia](planejamento.md#progressão-e-economia). Conferências pendentes na checklist das 17h.
 - Nova partida com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Mão articulada, aldeões animados, coleta e entregas, equipes de obra, Tutu, milagres, alinhamento, áudio, crescimento até Cidade, abertura e HUD revisados.
-
 
 ## Pacote de ano novo (1 jan)
 

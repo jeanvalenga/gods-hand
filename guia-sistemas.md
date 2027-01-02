@@ -254,6 +254,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 ### Gente e Tutu no lote
 
 - Gente e Tutu nunca invalidam o molde. `rotinas.esvaziar_lotes` tira quem está no lote e a obra espera `obra.vazio` (menos campo e estrada). Sistema novo que chame gente pra obra precisa respeitar `rotinas.esperando_sair`. Suíte `lote_ocupado_test`; OBR-22 na [bateria](testes/bateria-jogando.md).
+- **Obra nova não para ninguém nem derruba carga (Jean, 1 jan).** `rotinas.bloquear` só marca (`m.cortada`) quem tem a rota passando pela forma de verdade do prédio (`tapa`), e `dar_a_volta` refaz até `DESVIOS_POR_PASSO` rotas por passo com o mesmo destino, tarefa, carga e reserva. Sem caminho, `guardar_na_mao` passa o frete pra `m.carga` antes do `esperar()`, que solta a reserva, e `decidir` acha outro destino. Quem precisar tirar alguém do lugar chama `guardar_na_mao` antes de `esperar`. Suíte `desvio_test`; OBR-40.
 
 ### Estágios, canteiro e andaime
 
