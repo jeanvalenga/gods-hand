@@ -307,7 +307,7 @@ func testar_painel() -> void:
 	esc.keycode = KEY_ESCAPE
 	v._unhandled_input(esc)
 	conferir(not p.aberto(), "Esc fecha o painel")
-	conferir(p.numeros.size() == 6 and v.oficios.gestao.botoes.size() == 6 and Oficios.TODOS == ["agricultor", "lenhador", "construtor", "pedreiro", "reprodutor"], "Só os ofícios que existem aparecem")
+	conferir(p.numeros.size() == 7 and not p.linhas.cuidador.visible and not v.oficios.gestao.botoes.has("cuidador") and v.oficios.gestao.botoes.size() == 6 and Oficios.TODOS == ["agricultor", "lenhador", "construtor", "pedreiro", "reprodutor"], "Só os ofícios que existem aparecem")
 	await fim(v)
 
 # 4B.1 · Aba Vila do mural: a gente de verdade, sem linha do que não existe.

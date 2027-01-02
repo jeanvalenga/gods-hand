@@ -184,13 +184,14 @@ func construtores() -> Dictionary:
 # --- A conta ---------------------------------------------------------------------------------------
 
 func adultos() -> int:
-	return v.oficios.contar().values().reduce(func(a, b): return a + b, 0)
+	return v.rotinas.moradores.filter(func(m): return not m.crianca and (not m.idoso or m.oficio != Oficios.LIVRE)).size()
 
 # Quantos cada ofício deve ter com a gente que há: primeiro o mínimo de cada um, na ordem da lista; o que sobra de gente se
 # reparte na proporção do que ainda falta a cada um.
 func medir() -> void:
+	v.creches.procurar_cuidador()
 	var n: Dictionary = v.oficios.contar()
-	var gente: int = n[Oficios.LIVRE] - v.rotinas.moradores.filter(func(m): return m.cuida != null and not m.idoso).size()
+	var gente: int = n[Oficios.LIVRE]
 	var alvos := {}
 	visto = {}
 	for oficio in regras:
@@ -239,6 +240,8 @@ func distribuir() -> void:
 		if quem == null:
 			return
 		passar(quem, para_onde)
+		if para_onde == Oficios.LIVRE:
+			v.creches.procurar_cuidador()
 		restam -= 1
 
 # A maior falta em proporção ao que ele deve ter.

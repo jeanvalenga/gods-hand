@@ -29,6 +29,11 @@ func montar(coluna: Control) -> void:
 	var lista := lista_rolavel(paginas.oficios)
 	for oficio in ordem():
 		var linha := linha_do_oficio(lista, oficio)
+		if oficio == Oficios.CUIDADOR:
+			var espaco := Control.new()
+			espaco.custom_minimum_size.x = 112
+			linha.add_child(espaco)
+			continue
 		# A linha dos livres também guarda o lugar do botão, pra os números ficarem alinhados.
 		var b := botao("Mais", "+", "OFICIOS_DICA_MAIS", apertar.bind(oficio))
 		b.custom_minimum_size.x = 112
@@ -143,6 +148,8 @@ func conferir() -> void:
 		conferir_automatico()
 	var saem := de_onde() if destino != "" else []
 	for oficio in ordem():
+		if oficio == Oficios.CUIDADOR:
+			continue
 		var b: Button = botoes[oficio]
 		var mostra: bool = oficio != Oficios.LIVRE and (destino == "" or oficio == destino or oficio in saem)
 		b.text = "+" if destino == "" else vila.tr("CASA_CHEGA" if oficio == destino else "CASA_TIRAR")

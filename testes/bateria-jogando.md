@@ -923,18 +923,18 @@ Os do começo envelhecem entre 48 e 132 min de jogo e morrem uns 30 min depois. 
 | ID | Teste | Status | Obs |
 |---|---|---|---|
 | CRE-01 | Sem aprender → não aparece no menu. Aprender no Livro (15 de Essência) → cartão na aba Moradia, 12 madeiras e 6 pedras, e dá pra ter mais de uma | Auto OK 28/12 (creche_test); imagem da nuvem OK | |
-| CRE-02 | Pronta perto das casas, de dia → até dez crianças saem de casa, entram pelo portão e brincam no pátio (palmas, dançar, pular, apontar), cada uma no seu tempo | Auto OK 28/12 (creche_test); imagem da nuvem OK | Ver em movimento |
-| CRE-03 | Anoitece → saem uma de cada vez pelo portão e vão dormir em casa; de manhã voltam | Auto OK 28/12 (creche_test) | |
+| CRE-02 | Pronta perto das casas, de dia e com cuidador no posto → até dez crianças saem de casa, entram pelo portão e brincam no pátio (palmas, dançar, pular, apontar), cada uma no seu tempo | Não conferido | Ver em movimento |
+| CRE-03 | Anoitece → saem uma de cada vez pelo portão e vão dormir em casa; de manhã voltam depois do cuidador | Não conferido | |
 | CRE-04 | Mão parada em cima dela → vagas ocupadas e, se houver, quantas crianças de perto esperam | Auto OK 28/12 (creche_test) | |
 | CRE-05 | Mais de dez crianças por perto → erguer outra; as que esperavam vão pra nova e ninguém perde a vaga | Auto OK 28/12 (creche_test) | |
 | CRE-06 | Pegar uma criança do pátio, jogar pedra ou fogo → ela reage como na rua e depois volta | Auto OK 28/12 (creche_test) | |
 | CRE-07 | Demolir com o pátio cheio → todas saem andando, nenhuma fica presa | Auto OK 28/12 (creche_test) | |
 | CRE-08 | Salvar e abrir com o pátio cheio → cada uma volta no mesmo lugar, brincando | Auto OK 28/12 (creche_test) | |
 | CRE-09 | Ao lado das casas e da Casa de Ofícios, de dia e de noite → parece do mesmo jogo; só as duas janelas do abrigo acendem | Imagens da nuvem OK 31/12 | Conferir na tela |
-| CRE-10 | Bloquear o caminho após a matrícula → sem desconto, mesmo com irmão matriculado. Reabrir → descontar uma vez | Auto OK (creche_test) | |
+| CRE-10 | Bloquear o caminho após a matrícula → sem desconto, mesmo com irmão matriculado. Reabrir → descontar 25% do descanso restante uma vez, sem encurtar o minuto de formação | Não conferido | |
 | CRE-11 | Creche da Lagarta em chão plano e em ladeira, com as dez crianças → todas em cima do piso, entram e saem pelo portão sem travar | Auto OK 31/12 (creche_test, ladeira); imagens da nuvem OK | Conferir na tela |
-| CRE-12 | Creche com criança e um idoso sem ofício na vila → ele passa o dia na frente dos berços, e a dica diz que alguém cuida delas; sem idoso, vai um adulto livre, só se sobrar outro; sem ninguém, a creche funciona igual | Auto OK 31/12 (creche_test, cuidador) | Ver ele no pátio de perto |
-| CRE-13 | Dar um ofício a quem cuida, anoitecer ou demolir → ele larga a creche; duas creches nunca dividem a mesma pessoa | Auto OK 31/12 (creche_test) |  |
+| CRE-12 | Matricular com todos ocupados → fechada, sem desconto. Liberar um adulto → automático reserva até o último. Só quando chega saem as crianças e vale o desconto. Conferir Cuidador na placa e nos dois painéis, sem botões. Idoso tem preferência e substitui o adulto à noite sem interromper o dia. | Não conferido | Duas creches e uma pessoa. À noite basta ter responsável para descontar. |
+| CRE-13 | Com dez no pátio, retirar pela mão, dar ofício ou perder o cuidador → voltam pelo portão com matrícula, posto e desconto já dado preservados. Salvar e abrir → quem a mão tirou só volta no dia seguinte. Com substituto, conferir também o posto dele depois de abrir. | Não conferido | Conferir saída e chegada em jogo. |
 
 ## Felicidade, medo e as duas casas (28/12)
 

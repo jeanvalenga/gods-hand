@@ -618,8 +618,11 @@ SABER_PEDREIRA,"Tira pedra sem parar, mais devagar que nas pedras soltas. Quatro
 DESC_PEDREIRA,"Os mineiros ocupam as quatro vagas sozinhos e tiram pedra que nunca acaba. Solte um aldeão nela pra ele virar mineiro dali."
 PEDREIRA_DICA,%s  •  %d de %d vagas ocupadas
 Creche,Creche
-SABER_CRECHE,"Dez crianças que moram perto brincam nela de dia. A mãe descansa 20% menos até o próximo filho."
-DESC_CRECHE,"Recebe dez crianças que moram a até 30 metros. A mãe descansa menos até o próximo filho."
+SABER_CRECHE,"Dez crianças que moram perto brincam nela de dia. A mãe descansa 25% menos até o próximo filho. Só abre com alguém livre pra cuidar."
+DESC_CRECHE,"Recebe dez crianças que moram a até 30 metros. A mãe descansa menos até o próximo filho. Só abre com alguém livre pra cuidar."
+OFICIO_CUIDADOR,Cuidador
+CRECHE_FECHADA,"  •  Fechada: ninguém livre pra cuidar"
+CRECHE_AGUARDA,"  •  Aguardando o cuidador chegar"
 CRECHE_DICA,Creche  •  %d de %d vagas ocupadas
 CRECHE_DICA_FILA,"  •  %d por perto esperando vaga"
 CRECHE_DICA_CUIDA,"  •  um aldeão cuida delas"
