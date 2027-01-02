@@ -1,7 +1,7 @@
 extends "res://tests/gravidade_test.gd"
 
 # Vida, Gravidade e os consertos do pátio juntos (2 jan): ferido, morte e esfera na creche e na Pedreira com um prédio colado na
-# frente, fruta puxada, viúvos por dano que se juntam com as crianças e o save com tudo acontecendo.
+# frente, fruta debaixo da esfera, viúvos por dano que se juntam com as crianças e o save com tudo acontecendo.
 # godot --headless --path godot --script res://tests/vida_no_patio_test.gd [-- juntar_caso]
 const Creche = preload("res://creche_modelo.gd")
 const Pedreira = preload("res://pedreira_modelo.gd")
@@ -211,7 +211,7 @@ func juntar_esfera() -> void:
 func frutas_no_chao(v) -> int:
 	return v.lenha.pilhas.keys().reduce(func(s, n): return s + (v.lenha.pilhas[n].quantidade if n.get_meta("fruta", false) else 0), 0)
 
-# Um pedaço de uma pilha de fruta: continua fruta no chão, no save e guardada no primeiro celeiro.
+# Cesto de fruta debaixo da esfera: fica no chão (Jean, 2 jan), e continua fruta no save.
 func juntar_fruta() -> void:
 	var v = await limpo()
 	v.lenha.criar(em(v, 1), 16, false, "trigo", false, true)
@@ -219,23 +219,13 @@ func juntar_fruta() -> void:
 	var antes := frutas_no_chao(v)
 	abrir(v, em(v))
 	segurar(v, 1.5)
-	conferir(g(v).carga() == 20 and frutas_no_chao(v) == antes, "Puxa 20 e continua tudo fruta (%d)" % frutas_no_chao(v))
+	conferir(g(v).carga() == 0 and frutas_no_chao(v) == antes, "Comida a esfera não puxa, e ela continua no chão (%d)" % frutas_no_chao(v))
 	var w = await abrir_outra(v)
 	conferir(frutas_no_chao(w) == antes, "E no save aberto também (%d)" % frutas_no_chao(w))
 	w.queue_free()
 	largar(v, em(v, 3))
 	segurar(v, 5.0)
 	conferir(frutas_no_chao(v) == antes and v.voos.is_empty(), "Solta no chão, também")
-	var n: Node3D = v.celeiros.locais.keys()[0]
-	v.celeiros.saldo(n).quantidade = 20
-	var tinha := tudo(v)[2] as int
-	abrir(v, em(v))
-	segurar(v, 1.5)
-	segurar(v, 0.5, n.position)
-	largar(v, n.position)
-	segurar(v, 6.0)
-	conferir(tudo(v)[2] + v.celeiros.saldo(n).quantidade == tinha + 20, "No celeiro, nem a mais nem a menos")
-	conferir("colheita" not in v.essencia.cumpridos(), "E fruta não conta como colheita")
 	await fim(v)
 
 # Dois casais com filhos: morre um de cada, de dano. Os que ficam, depois do luto, juntam as duas famílias.

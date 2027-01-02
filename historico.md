@@ -2,6 +2,15 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Revisão e teste pesado da rodada da vida (2 jan)
+
+Feita por quem não escreveu o código, no ramo `claude2/verificacao`. Cada erro tem um caso que falhava antes (`revisao_test`). Nenhum número de equilíbrio mudou.
+
+- **Erros consertados:** pedra que a obra não quer mudava de tamanho ao sair da esfera; pilha salva no meio da descida em cima de uma casa ficava presa dentro dela; quem conversava com alguém que morreu longe da câmera dava erro a cada quadro; em vila com mais de 60, o que estava aceso sumia e a conta de quem está longe parava no meio; ruas vizinhas da parte demolida mudavam de desenho ao abrir o save; a vila comia da carga do Tutu e a reserva dele ficava maior que a pilha.
+- **Pedidos do Jean no caminho:** na borda da área a roda da Gravidade vale inteira, também pro lado de fora; trigo e comida não sobem mais.
+- **Peso:** com todos inteiros, 1 ferido em 10 ou a esfera cheia, igual à b139f49 dentro da variação da medida. Com a vila inteira ferida o que pesava a mais caiu pela metade (turmas em `vida.atualizar` e barras sem montar o nome da arte a cada quadro).
+- **Partidas malucas** (`maluca_sim`) e medidor (`peso_sim`) ficam em `godot/tests/`; como rodar em [como testar](testes/como-testar.md).
+
 ## Visual da Gravidade e ícones dos milagres (2 jan)
 
 Arte aprovada do GPTÉCO (ramo `arte/milagre-gravidade`, 39e682c) no lugar do provisório. Nenhuma regra nem número do milagre mudou. Como usar em [guia](guia-sistemas.md#gravidade).
