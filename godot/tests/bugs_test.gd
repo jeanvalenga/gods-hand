@@ -7,7 +7,7 @@ extends "res://tests/oficios_test.gd"
 func testar() -> void:
 	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino, viuvos = viuvos_com_filhos,
 		copa = copa_na_frente_do_tutu, cartao = cartao_com_dois_botoes, diagonal = mira_na_diagonal, freio = freio_no_save,
-		pena = pena_no_save, campo = campo_sem_caminho, gravida = gravida_com_carga, celeiro = primeiro_celeiro}
+		pena = pena_no_save, campo = campo_sem_caminho, gravida = gravida_com_carga, celeiro = primeiro_celeiro, exausto = exausto_no_quarteirao}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -463,5 +463,82 @@ func primeiro_celeiro() -> void:
 	casos += 1
 
 # --- Casa -------------------------------------------------------------------------------------------
+
+# Casas coladas em volta da dele, sem vão: de dia, o exausto dorme onde a rota acaba em vez de cortar a casa do vizinho.
+func exausto_no_quarteirao() -> void:
+	var v = await ilha(4)
+	var c = v.construcao
+	for casa in c.casas_em_ordem():
+		demolir(v, casa)
+	for x in v.lenha.pilhas.keys():
+		v.lenha.pilhas[x].quantidade = 0
+		v.lenha.atualizar(x)
+	var passo: float = c.fichas["Casa"].raio_mundo() * 2.0 + 0.55
+	var dele: Node3D = null
+	var vizinhas := []
+	for raio in range(18, 80, 3):
+		for i in 24:
+			var meio: Vector2 = plano(v.centro_da_praca()) + Vector2.RIGHT.rotated(TAU * i / 24) * raio
+			var feitas := []
+			for x in range(-2, 3):
+				for z in range(-2, 3):
+					var o := erguer_em(v, "Casa", meio + Vector2(x, z) * passo)
+					if o.is_empty():
+						break
+					feitas.append(o.modelo)
+				if feitas.size() % 5 != 0 or feitas.is_empty():
+					break
+			if feitas.size() == 25:
+				dele = feitas[12]
+				feitas.remove_at(12)
+				vizinhas = feitas
+				break
+			for n in feitas:
+				demolir(v, n)
+			for n in v.lenha.pilhas.keys():
+				v.lenha.pilhas[n].quantidade = 0
+				v.lenha.atualizar(n)
+		if dele != null:
+			break
+	conferir(dele != null, "Quarteirão de 25 casas")
+	if dele != null:
+		v.ciclo.hora = 300.0
+		var raio: float = c.fichas["Casa"].raio_mundo()
+		var acordados := 0
+		var cortaram := 0
+		var pior := -INF
+		var miolo: Array = (vizinhas + [dele]).filter(func(n): return maxf(absf(n.position.x - dele.position.x), absf(n.position.z - dele.position.z)) < passo * 1.5)
+		for k in miolo.size() * 2:
+			var n: Node3D = miolo[k % miolo.size()]
+			var m = v.rotinas.moradores[0]
+			m.casa = c.ponto_de_uso(n, "entrada")
+			m.cama = null
+			m.esperar()
+			var rumo := Vector2.RIGHT.rotated(k * 1.3) * (passo * 2.5 + 7.0)
+			var solo = v.solo_em(dele.position + Vector3(rumo.x, 0, rumo.y))
+			if solo == null:
+				continue
+			m.corpo.position = solo
+			m.corpo.show()
+			m.exausto = true
+			m.recolhido = true
+			v.sono.recolher(m)
+			var fundo := -INF
+			for i in 900:
+				v.rotinas.atualizar(0.1)
+				if m.corpo.visible and m.estado != "em_casa":
+					for outra in vizinhas + [dele]:
+						if outra != m.pouso.get_parent() if m.pouso != null else true:
+							var l: Vector2 = plano(m.corpo.position - outra.position).rotated(outra.rotation.y).abs()
+							fundo = maxf(fundo, raio - maxf(l.x, l.y))
+				if m.estado in ["em_casa", "praca"]:
+					break
+			acordados += int(m.estado not in ["em_casa", "praca"])
+			cortaram += int(fundo > 0.1)
+			pior = maxf(pior, fundo)
+		conferir(acordados == 0, "Os exaustos dormem, em casa ou ali mesmo (%d de pé)" % acordados)
+		conferir(cortaram == 0, "Sem atravessar a casa de ninguém (%d de %d, até %.2f m pra dentro)" % [cortaram, miolo.size() * 2, pior])
+	await acabou(v)
+	casos += 1
 
 # --- Arquivo ---------------------------------------------------------------------------------------
