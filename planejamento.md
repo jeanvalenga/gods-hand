@@ -60,7 +60,11 @@ Decisões de 18 dez, a partir da [comparação](historico.md#18-dez--comparaçã
 Decidido pelo Jean em 30 dez, depois de ver a vila de teste dentro do jogo ("Gostei vamos trocar"). Vale pro jogo inteiro e fica no lugar do mediterrâneo e da renovação com o Higgsfield.
 
 - **Como:** uma construção por vez. O GPTÉCO faz o modelo e o Claude põe no jogo. O visual antigo de cada uma fica até o modelo novo dela chegar.
-- **Regras do modelo:** mesmo lote e porta no centro do +Z; beiral pode passar do lote só acima de 1,30 m, e a colisão para no lote; nós `Predio`, `Longe` e `Vidro`; Aurora e Eclipse na mesma malha, só com troca de cor.
+- **Regras do modelo:** mesmo lote e porta no centro do +Z; beiral pode passar do lote só acima de 1,30 m, e a colisão para no lote; nós `Predio`, `Longe` e `Vidro`. Na versão atual, Aurora e Eclipse usam a mesma malha e só trocam de cor.
+- [ ] **IMPORTANTE · Alinhamento na ambientação (quando vier o Higgsfield).** Jean pediu uma revisão ampla após ver a cidade em vídeo. Preservar o tom natural da ilha e a luz de cada horário nos dois caminhos. Retirar o banho vermelho do Eclipse. A mudança deve aparecer aos poucos nas formas e nos detalhes do mundo.
+  - **Eclipse.** Espinhos brotam de todas as construções, acompanhando a forma de cada uma. As flores do chão murcham, com hastes curvadas e pétalas caídas.
+  - **Aurora.** Definir com o Jean. Sugestão para estudo: nos mesmos pontos em que cresceriam espinhos, surgem ramos novos e flores abertas.
+  - **Conferência.** Comparar a mesma rua no Equilíbrio, na Aurora e no Eclipse, com câmera e horário iguais. De cima, o contorno dos prédios deve revelar o caminho escolhido. De perto, conferir as plantas junto à rua. Só visual, sem efeito na produção.
 - [x] Casa inicial, popular, confortável e templo (30 dez).
 - [x] Consertos do GPTÉCO: vidro da popular na malha de longe e faixa do alto da parede da confortável (30 dez).
 - [x] Armazém e Armazém nível 2, com o telhado fechado por dentro (31 dez).
