@@ -6,7 +6,7 @@ extends "res://tests/oficios_test.gd"
 
 func testar() -> void:
 	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino, viuvos = viuvos_com_filhos,
-		copa = copa_na_frente_do_tutu}
+		copa = copa_na_frente_do_tutu, cartao = cartao_com_dois_botoes}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -262,6 +262,23 @@ func clique(t, onde: Vector2, botao: int, apertado: bool, ainda: int) -> void:
 	e.pressed = apertado
 	e.button_mask = ainda
 	t.deixar_passar(e)
+
+func cartao_com_dois_botoes() -> void:
+	var v = await ilha(4)
+	var t = v.tutu
+	var fora: Vector2 = t.cartao.get_global_rect().end + Vector2(200, -200)
+	var passa := func() -> bool: return t.cartao.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED
+	clique(t, fora, MOUSE_BUTTON_LEFT, true, MOUSE_BUTTON_MASK_LEFT)
+	clique(t, fora, MOUSE_BUTTON_RIGHT, true, MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT)
+	conferir(passa.call(), "Arrastando com dois botões, o cartão deixa passar")
+	clique(t, fora, MOUSE_BUTTON_RIGHT, false, MOUSE_BUTTON_MASK_LEFT)
+	conferir(passa.call(), "Soltou um, o outro continua arrastando por cima dele")
+	clique(t, fora, MOUSE_BUTTON_LEFT, false, 0)
+	conferir(not passa.call(), "Soltou os dois, o cartão volta a receber o mouse")
+	clique(t, t.cartao.get_global_rect().get_center(), MOUSE_BUTTON_LEFT, true, MOUSE_BUTTON_MASK_LEFT)
+	conferir(not passa.call(), "Clique nele é dele")
+	await acabou(v)
+	casos += 1
 
 # --- Save ------------------------------------------------------------------------------------------
 

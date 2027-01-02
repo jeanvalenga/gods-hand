@@ -474,6 +474,7 @@ Cada um foi reproduzido antes de corrigir.
 | BUG-05 | Erguer uma casa nova com gente morando apertada → quem muda sai pela porta da casa antiga e vai andando pra nova, sem ficar parado na porta | Auto OK 02/01 (bugs_test) | |
 | BUG-06 | Casal formado por dois viúvos, cada um numa casa só com os filhos → a família de um vai inteira pra casa do outro, se couber; nenhuma criança fica sozinha | Auto OK 02/01 (bugs_test) | |
 | BUG-07 | Com uma árvore na mão tapando o Tutu na tela, apertar C ou T → avisa que ele está fora da vista, em vez de ensinar | Auto OK 02/01 (bugs_test) | |
+| BUG-08 | Arrastar o mapa por cima do cartão do Tutu com dois botões apertados e soltar um → o mapa continua seguindo o outro | Auto OK 02/01 (bugs_test) | |
 
 ## Cursor do mouse (27/12)
 

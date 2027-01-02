@@ -211,11 +211,15 @@ func no_cartao(event: InputEvent) -> void:
 			alternar()
 
 # Um gesto que começou no mundo (arrastar o mapa, girar a câmera, puxar uma árvore) passa por cima do cartão sem parar nele.
+var passando := false
 func deixar_passar(event: InputEventMouseButton) -> void:
 	if event.button_index not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 		return
 	var fora: bool = event.pressed and not cartao.get_global_rect().has_point(event.position)
-	cartao.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if fora else Control.MOUSE_BEHAVIOR_INHERITED
+	# Com dois botões apertados, soltar um não acaba o gesto do outro.
+	var arrasta: bool = not event.pressed and passando and event.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE) != 0
+	passando = fora or arrasta
+	cartao.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if passando else Control.MOUSE_BEHAVIOR_INHERITED
 
 # --- Hora de ensinar -------------------------------------------------------------------------------------
 # Contorno dourado em Carinho e Tapa, e mais fino no cartão fechado, que vai apagando com a janela da lição. Só depois do
