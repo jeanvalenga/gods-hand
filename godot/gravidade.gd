@@ -344,14 +344,17 @@ func pousar(i: Dictionary) -> void:
 
 # A entrega é a da mão, que trabalha com o que está nela: o que o jogador estiver segurando agora espera um instante.
 func entregar_na_obra(n: Node3D, onde: Vector3) -> bool:
-	var antes := [v.segurado, v.na_mao, v.apertou_em, v.mao.anterior]
+	var antes := [v.segurado, v.na_mao, v.apertou_em, v.mao.anterior, v.pose_original]
 	v.segurado = n
+	# A pedra que a obra não quer volta a esta pose (suprimentos.entregar_da_mao): a dela, e não a da última coisa que a mão pegou.
+	v.pose_original = n.transform
 	var foi: bool = v.suprimentos.entregar_da_mao(onde)
 	var ficou: bool = v.segurado != null
 	v.segurado = antes[0]
 	v.na_mao = antes[1]
 	v.apertou_em = antes[2]
 	v.mao.anterior = antes[3]
+	v.pose_original = antes[4]
 	return foi and not ficou
 
 # --- Save --------------------------------------------------------------------------------------------

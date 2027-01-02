@@ -1,0 +1,49 @@
+extends "res://tests/gravidade_test.gd"
+
+# Revisão da Vida, da Cura, da Gravidade e dos bugs pequenos (2 jan 2027), por quem não escreveu o código. Cada caso é um erro que
+# existia: falhava antes do conserto e passa depois.
+# godot --headless --path godot --script res://tests/revisao_test.gd [-- rever_caso]
+const DA_REVISAO := ["rever_pedra_na_obra"]
+
+func casa_em_obra(v) -> Dictionary:
+	var c = v.construcao
+	Pronta.estoque(v).madeira = 60
+	c.selecionar("Casa")
+	for raio in range(14, 110, 3):
+		for i in 24:
+			var p = v.solo_em(Pronta.armazem(v).position + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24) * raio)
+			if p != null and c.obras.is_empty():
+				c.atualizar(p)
+				if c.valido:
+					c.confirmar()
+	c.cancelar()
+	return c.obras[0]
+
+# A pedra que a obra não quer cai do lado com a pose dela, e não com a da última coisa que a mão pegou.
+func rever_pedra_na_obra() -> void:
+	var v = await limpo()
+	var o := casa_em_obra(v)
+	for t in o.custo:
+		o.entregue[t] = o.custo[t]
+	var n := pedra_em(v, em(v, 1), 0.45)
+	# A última coisa que a mão pegou foi uma pessoa virada.
+	v.pose_original = Transform3D(Basis(Vector3.UP, 1.0).scaled(Vector3.ONE * 0.1), Vector3.ZERO)
+	var antes: Basis = n.basis
+	abrir(v, em(v))
+	segurar(v, 1.5)
+	segurar(v, 0.5, o.alvo)
+	largar(v, o.alvo)
+	segurar(v, 6.0)
+	conferir(is_instance_valid(n) and n not in v.voos and n.scale.is_equal_approx(antes.get_scale()), "Do tamanho dela: %s e %s" % [antes.get_scale(), n.scale])
+	conferir(v.predio_embaixo(v.rotinas.plano(n.position), 0.0) == null and not v.construcao.no_lote(o.lote, v.rotinas.plano(n.position)), "E fora do lote")
+	await fim(v)
+
+func executar() -> void:
+	var pedido := OS.get_cmdline_user_args()
+	for caso in DA_REVISAO:
+		if pedido.is_empty() or caso in pedido:
+			print("--- ", caso)
+			await call(caso)
+	conferir(casos == DA_REVISAO.size() or not pedido.is_empty(), "Todos os casos foram até o fim (%d)" % casos)
+	print("TUDO OK" if sucesso else "FALHOU")
+	quit(0 if sucesso else 1)

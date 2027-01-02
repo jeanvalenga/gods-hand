@@ -585,6 +585,7 @@ Cada um foi reproduzido antes de corrigir.
 | MIL-31 | Erguer coisas uma a uma → o ramo cresce embaixo pelos dois lados, um fio fino liga o chão a quem sobe (no máximo dois) e some quando entra em órbita; em cima de um tronco, dois fios abraçam a base | Auto OK 2/1 (gravidade_test) e imagem da nuvem | Ver em movimento se o fio aparece o bastante |
 | MIL-32 | Gravidade com a barra no meio, no bem e no mal, de dia e de noite → lilás, azul e roxo; de noite uma luz curta atrás do pé do que gira | Auto OK 2/1 (gravidade_test) e imagem da nuvem | Medir o FPS |
 | MIL-33 | Chuva, Fogo, Cura e Gravidade → cada botão com o seu ícone, nome e custo legíveis em 1280x720 | Auto OK 2/1 (gravidade_test) e imagem da nuvem |  |
+| MIL-34 | Soltar com a Gravidade uma pedra em cima de obra que não quer pedra → ela cai do lado, do mesmo tamanho | Auto OK 2/1 (revisao_test) | |
 
 ## Vida, dano e cura (2/1)
 
