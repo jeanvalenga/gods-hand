@@ -22,6 +22,12 @@ Estrada,Estrada
 Estrada de ladrilho,Estrada
 Chuva,Chuva
 Fogo,Fogo
+RUAS_CIRCULO,Círculo
+RUAS_CRUZ,Cruz
+RUAS_LIVRE,Livre
+RUAS_CIRCULO_DICA,Quatro ruas saem da praça e se ligam por um anel.
+RUAS_CRUZ_DICA,"Quatro ruas até a borda, e mais %d m de rua de graça."
+RUAS_LIVRE_DICA,"Só a praça, e %d m de rua de graça pra puxar onde quiser."
 PRECO_PREDIO,"%d madeira • %d pedra   •   roda, Q ou E giram"
 ESC_CANCELA,Esc cancela
 DICA_ESTRADA_COMECAR,Clique numa rua ou na praça para começar
@@ -45,6 +51,9 @@ BASE_DE_PEDRA,Desnível: o prédio ganha base de pedra
 TAMANHO_ESTRADA,"%d madeira no total, 1 por trecho de 5 m • %d m"
 CLIQUE_CONSTRUIR,clique para construir
 TAMANHO_LADRILHO,"%d de pedra no total, 1 por trecho de 5 m • %d m"
+TAMANHO_DE_GRACA,De graça • %d m • depois restam %d m de graça
+TAMANHO_METADE,"%d de pedra no total • %d m, os primeiros %d de graça • depois restam %d m"
+RUA_RESTA,Restam %d m de rua de graça
 TROCA_ESTRADA,"Trocar esta estrada por ladrilho • %d de pedra no total • %d m"
 CLIQUE_TROCAR,clique para trocar
 MOTIVO_LADRILHO_NA_TERRA,Ladrilho não emenda em estrada de terra: troque ela por ladrilho primeiro
@@ -297,9 +306,12 @@ CAMPO_COLHE_EM,colhe em ~%d min
 CAMPO_TRABALHADORES,Trabalhadores %d/%d
 CAMPO_ALIMENTA,Alimenta ≈%d
 DESC_CASA,Moradia para 5 aldeões. Quem fica sem casa dorme mal na praça.
+DESC_POPULAR,"Cabem 8, três a mais que na casa comum, mas quem mora nela fica menos feliz."
+DESC_CONFORTAVEL,"Cabem 5, como na casa comum, e quem mora nela fica mais feliz."
 DESC_SANTUARIO,Alegra os vizinhos e aumenta a bondade. Os dois primeiros geram fé.
 DESC_TOTEM,Acelera o trabalho próximo e entristece os vizinhos. Os dois primeiros geram fé.
 DESC_ARMAZEM,Guarda madeira e pedra perto das obras.
+DESC_ARMAZEM_2,"Guarda 250 madeiras e 150 pedras; o comum guarda 100 e 50."
 Recanto do Tutu,Recanto do Tutu
 Poço,Poço
 Mural,Mural
@@ -512,6 +524,8 @@ LIVRO_CONSTRUA,"Já está em Construir, aba %s: %s."
 LIVRO_DEPOIS,"Depois de aprender, construa na vila com %s."
 LIVRO_CONSTRUA_MELHORIA,"Já dá pra fazer: pegue o cinzel em Melhorias, embaixo, e clique no prédio. Custa %s."
 LIVRO_DEPOIS_MELHORIA,"Depois de aprender, pegue o cinzel em Melhorias, embaixo, e clique no prédio. Custa %s."
+LIVRO_CONSTRUA_DIRETO,"Já está em Construir, aba %s: %s. Ou pegue o cinzel em Melhorias, embaixo, e clique num pronto: %s."
+LIVRO_DEPOIS_DIRETO,"Depois de aprender, construa pela aba %s com %s. Ou pegue o cinzel em Melhorias e clique num pronto: %s."
 LIVRO_MATERIAL,%d madeiras e %d pedras
 LIVRO_SO_MADEIRA,%d madeiras
 RAMO_CONSTRUCOES,Construções

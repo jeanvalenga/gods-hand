@@ -494,6 +494,17 @@ func testar_livro() -> void:
 	conferir(v.deus.essencia == 5 and v.deus.conhecimentos == [SABER], "Não cobra duas vezes")
 	conferir(l.linhas.keys() == Essencia.MARCOS.keys() and l.cartoes.keys() == [SABER, "pedreira", "creche", "popular", "confortavel", "armazem_2", "pedreira_2", "tutu_construtor", "tutu_coletor", "tutu_chuva", "tutu_fogo", "tutu_arranhador", "tutu_novelo", "tutu_peixe"], "Só o que existe: os doze marcos, a Casa de Ofícios, a Pedreira, a creche, as quatro melhorias, as duas habilidades e os dois milagres do Tutu e os três brinquedos")
 	conferir(l.linhas.keys().all(func(m): return not v.essencia.dica(m).begins_with("MARCO_") and not l.linhas[m].nome.text.begins_with("MARCO_")), "Todo marco diz o que fazer e como")
+	# Onde fica e quanto custa, dos dois jeitos: a aba do texto é a aba do cartão. A Pedreira nível 2 é só do cinzel.
+	for sabe in [false, true]:
+		v.deus.conhecimentos.assign([SABER] + (["popular", "confortavel", "armazem_2"] if sabe else []))
+		l.conferir()
+		for nivel in ["popular", "confortavel", "armazem_2"]:
+			var onde: String = tr(catalogo.TEXTO_DA_ABA[catalogo.aba_de(nivel)])
+			var texto: String = l.cartoes[nivel].estado.text
+			conferir(("aba %s" % onde) in texto and l.em_material(v.construcao.preco_direto(nivel)) in texto and l.em_material(v.construcao.MELHORIAS[nivel].custo) in texto and (nivel in catalogo.itens()) == sabe, "O Livro diz a aba e os dois preços: %s" % texto)
+		conferir("aba" not in l.cartoes.pedreira_2.estado.text and "pedreira_2" not in catalogo.itens(), "A Pedreira nível 2 não fala em aba")
+	v.deus.conhecimentos.assign([SABER])
+	l.conferir()
 	l.fechar()
 	conferir(CASA in catalogo.itens() and catalogo.aba_de(CASA) == "Comunidade" and v.construcao.preco_base(CASA) == Vector2i(14, 12), "Aprendida, entra na aba Comunidade por 14 e 12")
 	await fim(v)

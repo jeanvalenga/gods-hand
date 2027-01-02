@@ -137,7 +137,7 @@ var direcao_atual := Vector2.ZERO
 var direcao_inicial := Vector2.ZERO
 var normal_inicial := Vector2.ZERO
 var estrada_copiada := false
-# A melhoria com que o prédio na mão já nasce (chave de MELHORIAS), ou "": só a cópia de um prédio melhorado põe.
+# A melhoria com que o prédio na mão já nasce (chave de MELHORIAS), ou "": quem põe é a cópia de um prédio melhorado e o cartão dele no menu.
 var nivel_na_mao := ""
 # O ponto da praça em que a mão clicou pra puxar a estrada, ou nulo. O começo corre pela beira até a mão sair da praça.
 var puxada = null
@@ -168,6 +168,11 @@ var cobra: Array = []
 var superficies: Array = []
 var nivel_novo := 0
 var custo_trilha := 0
+# Os metros fora de rua e praça em cada trecho da faixa e, na rua que o jogador puxa, os trechos que não custam pedra (rua de graça do
+# desenho, cidade.ruas) e quantos metros dela eles gastam.
+var metros_novos: Array = []
+var gratis: Array = []
+var gasta_de_graca := 0.0
 var juncoes: Array = []
 var grude_alvo = null
 var grude_arco := 0.0
@@ -358,6 +363,10 @@ func nivel_a_copiar(predio: Node3D, obra: Dictionary) -> String:
 
 func aprendida(nivel: String) -> bool:
 	return not vila.essencia.CONHECIMENTOS.has(nivel) or vila.essencia.sabe(nivel)
+
+# Os níveis daquele prédio que já dá pra erguer prontos, pela cópia e pelo menu: os aprendidos, fora prédio único (a Pedreira).
+func niveis_diretos(nome: String) -> Array:
+	return [] if fichas[nome].unico else MELHORIAS.keys().filter(func(nivel): return MELHORIAS[nivel].tipo == nome and aprendida(nivel))
 
 # As melhorias que o jogador já pode escolher pra este prédio.
 func melhorias_de(predio: Node3D) -> Array:
@@ -587,6 +596,7 @@ func cancelar() -> void:
 	trava = ""
 	esconder_guia()
 	estrada_copiada = false
+	gratis = []
 	troca = {}
 	direcao_inicial = Vector2.ZERO
 	normal_inicial = Vector2.ZERO
@@ -1580,7 +1590,8 @@ func validar_estrada(p: Vector3) -> bool:
 		esconder_grama()
 	elif grama_pendente:
 		esconder_grama()
-	custo = preco_base(nome_na_mao()) * custo_trilha
+	contar_de_graca()
+	custo = preco_base(nome_na_mao()) * (custo_trilha - gratis.count(true))
 	var ok := relevo_ok
 	var pedras := []
 	for n in vila.caixas:
@@ -1607,6 +1618,22 @@ func validar_estrada(p: Vector3) -> bool:
 		motivo = tr("MOTIVO_LIGUE")
 	return ok
 
+# Rua de graça que ainda resta pra puxar, em metros.
+func resta_de_graca() -> float:
+	return vila.cidade.ruas.get("gratis", 0.0)
+
+# Do começo da rua pra ponta, os trechos cobrados saem de graça enquanto restar metro; o trecho em que ela acaba ainda sai
+# inteiro. Gasta em metros redondos, e assim o recado e o que resta sempre fecham.
+func contar_de_graca() -> void:
+	gratis = []
+	gasta_de_graca = 0.0
+	var resta := resta_de_graca()
+	for k in cobra.size():
+		gratis.append(cobra[k] and resta - gasta_de_graca >= 0.5)
+		if gratis[k]:
+			gasta_de_graca = minf(resta, gasta_de_graca + metros_novos[k])
+	gasta_de_graca = minf(resta, roundf(gasta_de_graca))
+
 # A estrada de terra inteira acende no molde, com o preço de trocar o piso. Em obra ainda não dá.
 func mostrar_troca(visual: MeshInstance3D) -> bool:
 	var faixa: MeshInstance3D = troca.modelo.get_child(0)
@@ -1631,6 +1658,7 @@ func trocar(o: Dictionary) -> void:
 	o.feito = 0.0
 	o.feitos.fill(0.0)
 	o.pagos.fill(false)
+	o.gratis.fill(false)
 	marcar_sobre_terra(o)
 	o.parada = false
 	o.erase("postos")
@@ -2311,11 +2339,13 @@ func desenhar_faixa(pedras := []) -> bool:
 	var total_trechos := quantos_trechos(comprimento, fase)
 	var faixas := []
 	var novo := []
+	metros_novos = []
 	for k in total_trechos:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		faixas.append(st)
 		novo.append(0.0)
+		metros_novos.append(0.0)
 	var vazias := []
 	vazias.resize(total_trechos)
 	vazias.fill(true)
@@ -2335,6 +2365,8 @@ func desenhar_faixa(pedras := []) -> bool:
 		var k := mini(int(((a.arco+b.arco)/2 + fase)/TRECHO), total_trechos-1)
 		if a.desenha and b.desenha:
 			novo[k] += b.arco - a.arco
+		# A beira da outra rua cai no meio do passo.
+		metros_novos[k] += (b.arco - a.arco) * (int(a.desenha) + int(b.desenha)) * 0.5
 		var vermelha: bool = b.rampa or not a.bom or not b.bom
 		tem_vermelho = tem_vermelho or vermelha
 		# Só os obstáculos que tocam este pedaço entram no recorte dos seus triângulos.
@@ -2572,8 +2604,13 @@ func pecas_de_juncao(pontos: Array) -> Array:
 		if redonda:
 			contorno.append_array(praca.arco_da_beira(esquerda[0], direita[0]))
 		else:
+			# Rente à beira dela também na curva: do lado de dentro, a reta entre os dois cantos cortava o próprio contorno, a
+			# peça não fechava e ficava um vão de grama (Jean, 1 jan, as saídas no anel).
 			for k in range(1, 4):
-				contorno.append(esquerda[0].lerp(direita[0], k / 4.0))
+				var q: Vector2 = esquerda[0].lerp(direita[0], k / 4.0)
+				var ali := via_do_lado(j.via, q)
+				var no_eixo := Geometry2D.get_closest_point_to_segment(q, ali.a, ali.b)
+				contorno.append(no_eixo + no_eixo.direction_to(q) * float(ali.raio))
 		for q in contorno:
 			forma.append(q)
 		if Geometry2D.is_polygon_clockwise(forma):
@@ -2810,11 +2847,25 @@ func atualizar(p: Variant) -> void:
 	if not troca.is_empty() and ok:
 		dica = tr("TROCA_ESTRADA") % [custo.y, roundi(comprimento_da_trilha(troca.trilha))] + "   •   " + (tr("CLIQUE_TROCAR") if valido else dica)
 	elif tipo == "Estrada" and inicio != null:
-		var tamanho := tr("TAMANHO_ESTRADA" if piso == "terra" else "TAMANHO_LADRILHO") % [custo.x + custo.y, roundi(comprimento_da_trilha(trilha))]
+		var metros := roundi(comprimento_da_trilha(trilha))
+		var tamanho := tr("TAMANHO_ESTRADA" if piso == "terra" else "TAMANHO_LADRILHO") % [custo.x + custo.y, metros]
+		if resta_de_graca() > 0.0:
+			tamanho = tamanho_de_graca(metros)
 		dica = tamanho + "   •   " + (tr("CLIQUE_CONSTRUIR") if valido else dica)
 		if trava != "":
 			dica = tamanho + "   •   " + trava + ("   •   " + tr("CLIQUE_CONSTRUIR") if valido else "")
+	elif tipo == "Estrada" and resta_de_graca() > 0.0:
+		dica = tr("RUA_RESTA") % roundi(resta_de_graca()) + "   •   " + dica
 	aviso.text = na_mao + "   •   " + dica + "   •   " + tr("ESC_CANCELA")
+
+# O que custa e quanto ainda resta de rua de graça, com esta já descontada.
+func tamanho_de_graca(metros: int) -> String:
+	if trilha.size() < 2 or gratis.is_empty():
+		return tr("RUA_RESTA") % roundi(resta_de_graca())
+	var resta := roundi(resta_de_graca() - gasta_de_graca)
+	if custo == Vector2i.ZERO:
+		return tr("TAMANHO_DE_GRACA") % [roundi(gasta_de_graca), resta]
+	return tr("TAMANHO_METADE") % [custo.y, metros, roundi(gasta_de_graca), resta]
 
 func confirmar() -> void:
 	vila.toque.assentar()
@@ -2832,6 +2883,9 @@ func confirmar() -> void:
 			inicio = trilha[0]
 			fim = trilha[trilha.size()-1]
 			desenhar_faixa()
+		contar_de_graca()
+		if gasta_de_graca > 0.0:
+			vila.cidade.ruas.gratis = resta_de_graca() - gasta_de_graca
 	instalar()
 
 func instalar() -> void:
@@ -2846,6 +2900,10 @@ func instalar() -> void:
 		obra.trilha = trilha.duplicate()
 		obra.trechos = cobra.size()
 		obra.cobra = cobra.duplicate()
+		obra.gratis = gratis.duplicate()
+		obra.gratis.resize(obra.trechos)
+		for k in range(gratis.size(), obra.trechos):
+			obra.gratis[k] = false
 		obra.superficies = superficies.duplicate()
 		obra.total = obra.trechos * TRABALHO_TRECHO
 		obra.pagos = []
@@ -3212,7 +3270,7 @@ func trecho_livre(obra: Dictionary, ocupados: Array) -> int:
 	return -1
 
 func trecho_precisa_material(obra: Dictionary, k: int) -> bool:
-	return obra.cobra[k] and not obra.pagos[k]
+	return obra.cobra[k] and not obra.pagos[k] and not obra.gratis[k]
 
 # Madeira na de terra, pedra na de ladrilho.
 func material_da_estrada(obra: Dictionary) -> String:
@@ -3308,6 +3366,7 @@ func restaurar(d: Dictionary) -> void:
 	base_pendente = d.get("base", []) if d.get("base", []) is Array and d.get("base", []).size() == 5 else []
 	if tipo == "Estrada":
 		fase = d.get("fase", 0.0)
+		gratis = d.get("gratis", [])
 		trilha = d.pontos
 		inicio = trilha[0]
 		fim = trilha[trilha.size()-1]

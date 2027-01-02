@@ -239,6 +239,11 @@ func _initialize() -> void:
 	variacao("Catalogo", "PanelContainer")
 	variacao("AbaCatalogo", "Button")
 	botao("AbaCatalogo", "Bruma", caixa("Noite", "Mare"), caixa("Mar", "Espuma"), caixa("MarFundo", "Ouro"), "Nevoa", "Ouro")
+	# O ícone da aba acende junto com o nome dela.
+	for estado in ["", "_hover", "_pressed", "_hover_pressed", "_focus"]:
+		tema.set_color("icon%s_color" % ("_normal" if estado == "" else estado), "AbaCatalogo", tema.get_color("font%s_color" % estado, "AbaCatalogo"))
+	tema.set_constant("icon_max_width", "AbaCatalogo", 28)
+	tema.set_constant("h_separation", "AbaCatalogo", 10)
 	variacao("CartaoObra", "Button")
 	var cartao := caixa("MarFundo", "Mare")
 	var cartao_hover := caixa("Mar", "Ouro")

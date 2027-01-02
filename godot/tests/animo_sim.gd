@@ -101,10 +101,10 @@ func administrar(v, pop: int) -> void:
 	var novas: Array = c.obras.filter(func(o): return not o.has("reforma") and o.tipo != "Estrada")
 	var comecando: bool = not c.ja_tem("Armazém") or not c.ja_tem("Celeiro") or v.familias.camas_livres() < 0
 	var pedidos := []
-	if not c.historico.is_empty():
-		for tipo in ["Armazém", "Celeiro"]:
-			if not c.ja_tem(tipo):
-				pedidos.append(tipo)
+	# Sem olhar se já há algo na ilha: no desenho Livre não há rua, e ele punha duas casas antes do celeiro (Jean, 1 jan).
+	for tipo in ["Armazém", "Celeiro"]:
+		if not c.ja_tem(tipo):
+			pedidos.append(tipo)
 	correndo = tem("corrida") and c.capacidade() + 5 * novas.filter(func(o): return o.tipo == "Casa").size() < 40
 	if v.familias.camas_livres() < folga(pop) or correndo:
 		# Quem vai de popular aumenta uma casa pronta em vez de erguer outra.

@@ -16,6 +16,34 @@ Regras em [planejamento](planejamento.md#vida-mal-e-combate-2-jan); como usar em
 | 99% | morre | morre | fica com 19 |
 | 90% | morre | morre | fica com 10 |
 
+## Casas melhoradas e armazém nível 2 no menu Construir (2 jan)
+
+- Casa popular e confortável em Moradia e armazém nível 2 em Armazenamento, cada um logo depois do básico e só depois de aprendido no Livro. Tudo é o da cópia: preço (17 madeiras; 17 e 7; 36 e 14), molde, tempo, save e demolição. A Pedreira nível 2 segue só no cinzel.
+- O Livro passa a dizer os dois jeitos, construir pela aba ou usar o cinzel, com os dois preços.
+- **Na main junto com o desenho das ruas (2 jan):** só conflitaram este arquivo e a tradução, reimportada com os textos das duas. Diff lido pelo Claude; falta o GPT revisar as duas.
+
+## Escolher o desenho das ruas ao plantar (1 jan)
+
+- **Três botões com a semente na mão**, com os ícones do GPTÉCO: Círculo (padrão, em toda ilha nova), Cruz e Livre. Clicar no chão planta com o escolhido. A prévia mostra as ruas que vão nascer e o pontilhado da área de 32 m.
+- **Círculo:** quatro saídas que param num anel a 27 m do meio. A prancha tinha 29, mas ali o templo ficava com só 15% do lote dentro da área; a 27 cabem casa, armazém, celeiro e templo encostados por fora. **Cruz:** saídas até a borda e 50 m de graça pra puxar. **Livre:** nenhuma rua e 100 m de graça.
+- **Água e ladeira:** a saída encurta, o anel abre, e o pedaço que nenhuma saída inteira alcança não nasce. Na região de plantar da ilha 1 o chão é manso e nada é cortado (400 pontos conferidos); os cortes foram testados em dez lugares fora dela.
+- **Rua de graça:** conta em metros redondos, do começo da rua pra ponta; o trecho em que ela acaba sai inteiro de graça. Demolir nunca devolve pedra nem metro dela.
+- **Vão consertado:** uma rua que chegava pelo lado de dentro de outra em curva ficava com um pedaço de grama antes de encostar. Valia pra qualquer rua do jogador.
+- Plantar o Círculo leva uns 90 ms na nuvem; a conta da prévia, 0,8 ms e só quando a mão anda ou a câmera gira.
+
+Jogador automático (`desenho_sim`, deus neutro, 40 min de partida nova), média das sementes 17, 42, 93, 5, 8 e 23. "Até o prédio": cada prédio longe da rede ganha uma rua até ele, e ele só gasta uns 21 m. "Tudo no começo": gasta os metros no minuto zero; no Livre refaz a Cruz.
+
+| Desenho | Rua de graça ao todo | 1º celeiro (min) | 25 moradores (min) | Pedra por dia | Tempo andando, de quem está acordado | Andando em rua |
+|---|---|---|---|---|---|---|
+| Círculo | 244 m | 2,9 | 19,1 nas seis | 48 | 74% | 35% |
+| Cruz, tudo no começo | 144 m | 3,2 | 19,1 em cinco, 31,2 em uma | 50 | 72% | 29% |
+| Cruz, até o prédio | 144 m | 2,5 | 19,1 em quatro, 30,3 em duas | 46 | 73% | 28% |
+| Livre, tudo no começo | 100 m | 3,6 | 19,1 a 20,1 em quatro, 30,3 em duas | 43 | 73% | 24% |
+| Livre, até o prédio | 100 m | 2,9 | 19,1 em quatro, 30,3 em duas | 43 | 71% | 10% |
+
+- **Nenhum é disparado o melhor**, e os metros ficaram em 0, 50 e 100. Os 25 moradores dependem de um nascimento que às vezes fica pra leva seguinte; aos 40 min todos têm 31 ou 32. O Livre tira uns 10% menos pedra que o Círculo, e dar mais metros não muda isso: com 150 m foi a 45, e a Cruz com 100 m ficou em 51 (3 sementes).
+- O jogador automático não perguntava por armazém e celeiro numa ilha sem rua nenhuma, e no Livre punha duas casas antes. Corrigido no `animo_sim` antes de medir.
+
 ## Só estrada de ladrilho (1 jan)
 
 - **Terra desligada por um interruptor**, sem apagar nada. O ladrilho vale desde o começo, com os mesmos números, e saiu do Livro da Criação. O menu Construir perdeu os dois cartões e a aba Caminhos.
@@ -2354,7 +2382,6 @@ Saiu do “Onde paramos” do AGENTS.md em 29 dez, quando as regras de cada sist
 - [Simulação independente](planejamento.md#famílias-e-autonomia) concluída. Rodar com `node ferramentas/familias.js` e verificar com `node --test tests/familias.test.cjs tests/populacao.test.cjs`. Atalho de desempenho pronto. Repetir a medição com o novo cabeçalho no notebook. Na progressão planejada, 40 moradores é um marco. A tela de vitória atual ainda existe até definirmos os objetivos da ilha. **Checklist respondida pelo Jean em 18 dez:** as correções e mecânicas aprovadas estão em [correções da checklist](backlog.md#correções-da-checklist-de-18-dez) e já foram autorizadas. B1 a B3 implementadas no Godot 4.8, com revisão do Claude e ajustes em B1.1, B2 e B3. B4, B5 e B6 implementadas. B5 e M1 aprovadas na revisão.
 - **Feito pelo Claude em 19 dez (revisado pelo GPT):** B5.1 aldeão pegando fogo e a chuva apagando; M2 mato some sob o molde da estrada; M3 chacoalhar a mão cancela; M4 árvore fica na mão; M5 pedra fica na mão (Alt+Tab agora preserva a pegada); M6 chama na mão e rastro do fogo; M7 chuva brota flores e mato (com limite e espaçamento); U1 tema único (`godot/ui/tema.tres`, gerado por `ui/gerar_tema.gd`); M8 menu de pausa no Esc com 3 espaços de save, opções em `user://opcoes.cfg` (`godot/opcoes.gd`), textos em `godot/ui/textos.csv` com `tr()`, pausa do Godot e confirmação ao salvar por cima; U2 HUD reorganizado pelo guia (cidade à esquerda, deus ao centro, ações do deus embaixo à direita, botão Menu); T1 estrutura de cidade (`godot/cidade.gd` e `godot/deus.gd`; os módulos antigos leem e gravam nelas por propriedades; save versão 2 com `deus` e `cidades`, e a versão 1 é convertida ao ler). B1 a B6, B1.1, B5.1, M1 a M8, U1, U2 e T1 estão implementadas e aprovadas na revisão do Claude. Segunda revisão do GPT concluída sobre 78b03c3 a 46e4c94. Corrigidos o carregamento de save indisponível, a cobrança do Fogo ao cancelar e a contagem de flores ao retomar a chuva. Cada item tem teste em `godot/tests/avora_test.gd`, entrada no [histórico](historico.md) e o que só dá pra ver jogando na [checklist das 17h](backlog.md#checklist-das-17h). A ordem geral e as regras da Essência estão em [progressão e economia](planejamento.md#progressão-e-economia). Conferências pendentes na checklist das 17h.
 - Nova partida com 16 aldeões, 4 madeiras, 2 pedras e 20 de fé. Mão articulada, aldeões animados, coleta e entregas, equipes de obra, Tutu, milagres, alinhamento, áudio, crescimento até Cidade, abertura e HUD revisados.
-
 
 ## Pacote de ano novo (1 jan)
 
