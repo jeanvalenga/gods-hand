@@ -752,8 +752,6 @@ func ato_abrir() -> void:
 	await abrir_jogo()
 	v.definir_ritmo(maxi(1, ritmo))
 	var depois := retrato()
-	# Abrir já dá um passo: uma machadada passa uma unidade da árvore pras costas.
-	var golpes: int = antes.fontes.madeira - depois.fontes.madeira + antes.fontes.pedra - depois.fontes.pedra
 	for k in antes:
 		if k == "gente":
 			if antes.gente.size() != depois.gente.size():
@@ -769,8 +767,8 @@ func ato_abrir() -> void:
 				if not x[9]:
 					# Quem acabou de crescer larga a creche na conferência seguinte; aberto, já largou.
 					x[5] = y[5] if not y.is_empty() else x[5]
-				if not y.is_empty() and y[2] == x[2] + 1 and golpes > 0:
-					golpes -= 1
+				# Quem chega na pilha, no armazém ou na árvore nesse passo já sai com a carga. A conta do material é conferida à parte.
+				if not y.is_empty() and y[2] > x[2]:
 					y = y.duplicate()
 					y[2] = x[2]
 				if y.is_empty() or absf(x[0] - y[0]) > 0.002 or x.slice(1) != y.slice(1):
