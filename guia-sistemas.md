@@ -344,6 +344,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Física de árvore e pedra
 
+- **Caixa de obra e do Tutu:** a altura sai de `arvore_fisica.altura_em`; lote novo que não é prédio pronto fica com 8 m se não entrar ali.
 - **Pedra e árvore** têm a mesma física em `arvore_fisica.gd` (o que vale para uma vale para a outra; só da pedra: `bater_em_pessoas` e o telhado). Suítes `opcoes_test` e `pedra_test`.
 - A pedra acerta o aldeão por colisão no voo (`arvore_fisica.bater_em_pessoas`, de lado ou de cima) e a força é o peso vezes a velocidade em direção a ele (`avora.impacto_de_pedra`: abaixo de 1 nada, de 1 a 4 cambaleia, 4 ou mais cai). Cambaleio em `rotinas.cambalear` (0,7 s parado no lugar, balança pro lado do tranco e segue). A pedra quica pro lado. Só a queda mexe no alinhamento e na missão. ALD-11 e ALD-20 na [bateria](testes/bateria-jogando.md).
 - Árvore solta é obstáculo por 20 s (`rotinas.CAIDA_VIRA_SERVICO`) antes de virar serviço.
@@ -417,6 +418,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Fome e crise de comida
 
+- `estreando()`: por 60 s depois do primeiro celeiro, trigo no chão ou nas costas segura a crise. Caminho do campo (`alcancavel`) é conferido por `campos.atualizar`, e não só na colheita.
 - Tudo em `godot/celeiros.gd`.
 - **Desde 25 dez a comida não tem aviso na tela (pedido do Jean): quem fala é o trigo na Árvore dos Desejos.** O pedido entra com `celeiros.comida_no_fim()` (menos de 2 min guardados, ou 10% da capacidade somada com menos de 5 min) e sai com `comida_de_volta()` (20% e 4 min, ou 10 min, ou 80% cheio).
 - **Nível** (`alerta`), só interno, pra crise e pro desejo de crianças: `pouca` amarelo, `critica` laranja (menos de 5 min guardados faltando campo ou gente, menos de 2 com a produção bastando; some 1 min acima), `acabou` vermelho. Na tela, um aviso só por vez: campo parado, depois crescimento, também com pouca comida (`rotinas.mostrar_aviso`, `rotinas.aviso`); em zero, os de crescimento calam. Clique no aviso de campo parado → `avora.levar_camera(celeiros.lugar_do_problema())`: o campo de `campos.com_problema()` ou a praça.
@@ -483,6 +485,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 
 ### Casais, gravidez e criança secreta
 
+- **Mudar de casa passa por `mudar`**, que já manda a pessoa andando pra casa nova. Quem é o único adulto da casa leva as crianças (`juntar`).
 - Tudo em `godot/familias.gd`; toda data é no tempo de `ciclo.simulado`.
 - **Só nasce gente de casal com reprodutor** (`com_reprodutor`) e com comida (casa e cama não contam). `Morador`: `id` (nunca se repete), `pais`, `par` (os dois lados), `gravida_ate`, `pai_do_bebe`, `pronto_em`, `luto_ate`. A cama do bebê é reservada no começo da gravidez: conta de vaga é por `ocupacoes()`, `cabe` ou `casa_com_vaga(perto, contagem, camas)`, nunca por gente na casa. Casal só passa por `formar`, `perder` e `impedimento` (sexo, par, parente). A conferência roda a cada 5 s em três passos seguidos (`ETAPAS`); em teste, `conferir()` faz os três.
 - **Criança nunca reza** (`rezar_perto`).
