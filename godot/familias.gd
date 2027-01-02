@@ -835,6 +835,9 @@ func juntar(a) -> bool:
 	var lares := censo()
 	var lar_de := func(m): return lares.get(m.casa.get_parent()) if m.casa else null
 	var solto := func(m): return lar_de.call(m) == null or lar_de.call(m).criancas.is_empty() or (lar_de.call(m).adultos.size() > 1 and not tem_filho_em(m, lar_de.call(m)))
+	# Único adulto da casa: só se muda levando junto todas as crianças de lá.
+	var leva := func(m): return [] if solto.call(m) or lar_de.call(m).adultos.size() > 1 else lar_de.call(m).criancas
+	var pode_ir := func(m): return solto.call(m) or (lar_de.call(m).adultos.size() == 1 and lar_de.call(m).criancas.all(func(c): return v.oficios.disponivel(c) and c.estado != "sair"))
 	var camas := 2 + int(a.gravida_ate >= 0.0) + int(b.gravida_ate >= 0.0)
 	var melhor: Node3D
 	var menor := INF
@@ -844,7 +847,10 @@ func juntar(a) -> bool:
 		var outros: int = lar.adultos.size() + lar.criancas.size() + lar.gravidas
 		for m in aqui:
 			outros -= 1 + int(m.gravida_ate >= 0.0)
-		if outros + camas > v.rotinas.vagas_de(predio) or not [a, b].all(func(m): return m in aqui or solto.call(m)):
+		for m in [a, b]:
+			if m not in aqui:
+				outros += leva.call(m).size()
+		if outros + camas > v.rotinas.vagas_de(predio) or not [a, b].all(func(m): return m in aqui or pode_ir.call(m)):
 			continue
 		var d: float = outros * 1000.0 - aqui.size() * 500.0 + (10000.0 if lar.casal else 0.0) + predio.global_position.distance_to(a.corpo.position)
 		if d < menor:
@@ -853,6 +859,8 @@ func juntar(a) -> bool:
 	if melhor != null:
 		for m in [a, b]:
 			if m not in lares[melhor].adultos:
+				for c in leva.call(m):
+					mudar(c, melhor)
 				mudar(m, melhor)
 		return true
 	for dupla in [[a, b], [b, a]]:

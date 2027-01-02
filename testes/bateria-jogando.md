@@ -472,6 +472,7 @@ Cada um foi reproduzido antes de corrigir.
 | BUG-03 | Demolir um armazém cheio (melhor o de nível 2) colado em casas → nenhuma pilha cai dentro de uma casa, e o material todo fica no chão | Auto OK 02/01 (bugs_test) | |
 | BUG-04 | Marcar uma estrada de 31 m, esperar entregarem as pedras e tirar 5 m de um pedaço → volta ao chão ou fica na obra toda pedra que não foi usada | Auto OK 02/01 (bugs_test) | |
 | BUG-05 | Erguer uma casa nova com gente morando apertada → quem muda sai pela porta da casa antiga e vai andando pra nova, sem ficar parado na porta | Auto OK 02/01 (bugs_test) | |
+| BUG-06 | Casal formado por dois viúvos, cada um numa casa só com os filhos → a família de um vai inteira pra casa do outro, se couber; nenhuma criança fica sozinha | Auto OK 02/01 (bugs_test) | |
 
 ## Cursor do mouse (27/12)
 

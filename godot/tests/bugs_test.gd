@@ -5,7 +5,7 @@ extends "res://tests/oficios_test.gd"
 # Rodar: godot --headless --path godot --script res://tests/bugs_test.gd [-- nome do caso]
 
 func testar() -> void:
-	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino}
+	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino, viuvos = viuvos_com_filhos}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -164,3 +164,67 @@ func saida_sem_destino() -> void:
 		print("  ", texto)
 	conferir(a_toa.is_empty() and saidas > 100, "Ninguém sai de casa pra ficar parado na porta (%d de %d saídas)" % [a_toa.size(), saidas])
 	casos += 1
+
+# Cada um sozinho com as próprias crianças. Numa casa em que cabem todos, a família de um vai inteira pra casa do outro.
+func viuvos_com_filhos() -> void:
+	for cabem in [4, 3]:
+		var v = await ilha(4)
+		var f = v.familias
+		v.construcao.fichas["Casa"].vagas = cabem
+		var casas: Array = casas_com(v, 2)
+		for m in v.rotinas.moradores.slice(2):
+			v.rotinas.moradores.erase(m)
+			m.corpo.queue_free()
+		var a = v.rotinas.moradores[0]
+		var b = v.rotinas.moradores[1]
+		f.definir(a, true, 1500.0)
+		f.definir(b, false, 1500.0)
+		por_na_casa(v, a, casas[0])
+		por_na_casa(v, b, casas[1])
+		var filhos := []
+		for k in 2:
+			var m = crianca_nova(v, casas[k])
+			m.pais = [[a, b][k].id] as Array[int]
+			m.nasceu = v.ciclo.simulado
+			filhos.append(m)
+		v.oficios.dar(b, "reprodutor")
+		f.formar(a, b)
+		v.ciclo.hora = 120.0
+		var juntou := -1.0
+		var com_adulto := true
+		for i in 600:
+			v.rotinas.atualizar(0.1)
+			v.familias.conferir()
+			var lares: Dictionary = f.censo()
+			com_adulto = com_adulto and lares.values().all(func(l): return l.criancas.is_empty() or not l.adultos.is_empty()) and lares.keys().all(func(n): return lares[n].adultos.size() + lares[n].criancas.size() + lares[n].gravidas <= cabem)
+			if f.juntos(a):
+				juntou = i * 0.1
+				break
+		conferir((juntou >= 0.0) == (cabem == 4), "Casa de %d: %s" % [cabem, "juntos em %.1f s" % juntou if juntou >= 0.0 else "esperam, não cabem os quatro"])
+		if cabem == 4:
+			conferir(filhos.all(func(m): return m.casa == a.casa), "As duas crianças na mesma casa")
+		conferir(com_adulto, "Nenhuma criança sozinha nem casa passando das camas")
+		await acabou(v)
+	casos += 1
+
+func casas_com(v, quantas: int) -> Array:
+	var casas: Array = v.construcao.casas_em_ordem()
+	for casa in casas.slice(quantas):
+		demolir(v, casa)
+	return casas.slice(0, quantas)
+
+func por_na_casa(v, m, casa) -> void:
+	m.casa = v.construcao.ponto_de_uso(casa, "entrada") if casa != null else null
+	m.filho = false
+	m.crianca = false
+	m.par = null
+	m.gravida_ate = -1.0
+	m.esperar()
+	m.corpo.show()
+
+func crianca_nova(v, casa):
+	var m = v.rotinas.registrar(v.criar_aldeao(v.centro_da_praca() + Vector3(5, 0, 5)), null)
+	v.familias.definir(m, true, 0.0)
+	m.crianca = true
+	m.casa = v.construcao.ponto_de_uso(casa, "entrada") if casa != null else null
+	return m
