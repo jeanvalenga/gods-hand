@@ -3193,7 +3193,7 @@ func construir_estrada(m: Morador, dt: float) -> void:
 	var obra := m.obra
 	var k := m.trecho
 	if not obra.pagos[k]:
-		if obra.cobra[k]:
+		if c.trecho_precisa_material(obra, k):
 			if m.madeira < 1:
 				m.esperar()
 				return

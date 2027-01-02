@@ -8,15 +8,13 @@ const Praca = preload("res://praca.gd")
 const PracaModelo = preload("res://praca_modelo.gd")
 const Desejos = preload("res://arvore_desejos.gd")
 const Nascer = preload("res://nascer.gd")
+const Ruas = preload("res://desenho_das_ruas.gd")
 const VERDE := Color("5cf06e")
 const VERMELHO := Color("ff3b2c")
 # Até aqui o clique ainda é clique; mais que isso, puxa o mapa.
 const ARRASTO := 7.0
-# Quatro ruas de ladrilho já prontas saem da praça na partida nova, retas com a frente dela (Jean, 30 dez): metros pra fora da
-# beira. Encurtam de metro em metro até onde o chão deixa; menos que a menor, não nascem.
-const RUA_DO_COMECO := 12
-const MENOR_RUA := 4
-# Só as suítes que medem outra rua desligam.
+# As ruas de ladrilho que nascem com a praça (desenho_das_ruas.gd). Só as suítes que medem outra rua desligam, e aí também não
+# há rua de graça pra puxar.
 static var com_ruas := true
 # A roda de quem espera: fora da auréola, do lado contrário ao de frente pra câmera.
 const RUMO_DA_RODA := 1.3 + PI
@@ -41,11 +39,13 @@ var apertou: Variant = null
 var onde_apertou := Vector2.ZERO
 var escondidos: Array[Control] = []
 var roda: Array[Vector2] = []
+var ruas: Ruas
 # O começo da ilha sendo mostrado, logo depois de plantar. Nulo no resto do jogo.
 var cena: RefCounted
 
 func _init(cena) -> void:
 	v = cena
+	ruas = Ruas.new(v)
 
 # --- Regras ----------------------------------------------------------------------------------------
 
@@ -127,6 +127,12 @@ func comecar() -> void:
 	escondidos.append(v.relogio)
 	for n in escondidos:
 		n.hide()
+	var botoes := ruas.montar_botoes()
+	v.add_child(botoes)
+	# Embaixo do recado.
+	v.HUD.canto(botoes, Control.PRESET_CENTER_BOTTOM, Vector2(0, -32))
+	botoes.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	botoes.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	v.vista(1)
 
 # A praça e a árvore giram com a câmera enquanto a semente está na mão (Jean, 28 dez) e nascem retas pra ela, com o
@@ -187,6 +193,7 @@ func mirar(chao: Variant) -> void:
 	if previa.visible:
 		previa.position = Vector3(q.x, 0.0, q.y)
 		previa.rotation.y = giro_da_praca()
+		ruas.mirar(q, giro_da_praca())
 		for tinta in tintas:
 			tinta.set_shader_parameter("cor", VERMELHO if motivo else VERDE)
 	v.construcao.aviso.text = v.tr(motivo if motivo else "SEMENTE_PLANTE")
@@ -216,10 +223,13 @@ func plantar(onde: Vector2, com_cena := false) -> void:
 	v.historico.clear()
 	v.construcao.aviso.text = ""
 	v.construcao.aviso.hide()
-	v.fundar(onde, giro_da_praca() if no else Praca.GIRO)
+	var giro := giro_da_praca() if no else Praca.GIRO
+	# Antes de aplainar, pela mesma conta da prévia: nasce o que ela mostrava.
+	var tracado := ruas.tracado(onde, giro)
+	v.fundar(onde, giro)
 	# Antes das fontes: árvore e pedra saem de cima delas.
 	if com_ruas:
-		abrir_ruas()
+		abrir_ruas(tracado)
 	v.abrindo = true
 	v.realocar_fontes()
 	v.dar_kit()
@@ -238,9 +248,11 @@ func plantar(onde: Vector2, com_cena := false) -> void:
 	v.plantou.emit()
 
 # As do começo são ruas de jogador como as outras: ele estende e demole.
-func abrir_ruas() -> void:
-	for k in 4:
-		abrir_rua(rua_que_cabe(TAU * k / 4))
+func abrir_ruas(tracado: Dictionary) -> void:
+	var trilhas := ruas.trilhas(tracado)
+	for pontos in trilhas:
+		abrir_rua(pontos)
+	v.cidade.ruas = {desenho = ruas.escolhido, gratis = float(Ruas.DESENHOS[ruas.escolhido].gratis), comeco = trilhas.size()}
 
 # Uma rua de graça no traçado dado, já pronta. Vem com todo trecho feito, então o martelo não devolve material, nem cortada nem
 # depois do save (demolicao.recuperavel).
@@ -254,27 +266,6 @@ func abrir_rua(pontos: PackedVector2Array) -> void:
 		feitos.append(c.TRABALHO_TRECHO)
 		pagos.append(true)
 	c.restaurar({tipo = "Estrada", piso = "ladrilho", transform = Transform3D(), lote = Rect2(), pontos = pontos, feitos = feitos, pagos = pagos})
-
-# A mais comprida que a regra da estrada aceita naquele rumo: água, ladeira, construção e a linha da área.
-func rua_que_cabe(rumo: float) -> PackedVector2Array:
-	var c = v.construcao
-	var p: Praca = v.cidade.praca
-	var pontos := PackedVector2Array([p.lugar(rumo, p.raio - Praca.ENTRA)])
-	for k in RUA_DO_COMECO:
-		var q := p.lugar(rumo, p.raio + k + 1)
-		if not v.alcance.tem(q, 0.5):
-			break
-		pontos.append(q)
-	c.selecionar("Estrada")
-	while pontos.size() > MENOR_RUA:
-		c.trilha = pontos.duplicate()
-		c.inicio = pontos[0]
-		c.fim = pontos[-1]
-		if c.desenhar_faixa():
-			break
-		pontos.resize(pontos.size() - 1)
-	c.cancelar()
-	return pontos if pontos.size() > MENOR_RUA else PackedVector2Array()
 
 func mostrar_tela() -> void:
 	for n in escondidos:
@@ -336,6 +327,11 @@ func montar_marcas() -> void:
 		m.set_shader_parameter("raio", Praca.RAIO_DA_NOVA)
 		m.set_shader_parameter("cor", VERDE)
 		piso.set_surface_override_material(k, m)
+	var das_ruas := material_de(Ruas.PREVIA)
+	tintas.append(das_ruas)
+	for nome in ["alturas", "inicio_do_mapa", "tamanho_do_mapa", "cor"]:
+		das_ruas.set_shader_parameter(nome, tintas[0].get_shader_parameter(nome))
+	previa.add_child(ruas.montar_previa(das_ruas))
 	previa.hide()
 	v.add_child(previa)
 	acender(1.0)
@@ -355,6 +351,7 @@ func guardar_marcas() -> void:
 	acender(0.0)
 	marcar_previa(Vector2.ZERO, 0.0)
 	previa.queue_free()
+	ruas.botoes.queue_free()
 
 # --- A semente ---------------------------------------------------------------------------------------
 

@@ -15,7 +15,7 @@ const FOLHAS := [2.0, 4.5]
 const PEDRAS := [2.3, 4.8]
 const PILHAS := [4.2, 5.4]
 const DE_PE := [4.5, 5.5]
-# As quatro ruas do começo saem do chão quando as pedras chegam na beira da praça.
+# As ruas do começo saem do chão quando as pedras chegam na beira da praça.
 const RUAS := [4.2, 5.4]
 const RUA_ENTERRADA := 0.22
 const FIM := 6.2

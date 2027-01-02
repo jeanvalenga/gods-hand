@@ -60,7 +60,7 @@ func montar(vila: Node3D) -> void:
 	# Mesmo abrindo um save: dá para começar outra partida pelo menu, e o preparo só roda uma vez por sessão.
 	var semente := preload("res://semente.gd")
 	materiais.append(preload("res://praca_modelo.gd").material(false))
-	for codigo in [semente.PREVIA, semente.CASCA, semente.FOLHA, semente.CLARAO]:
+	for codigo in [semente.PREVIA, semente.Ruas.PREVIA, semente.CASCA, semente.FOLHA, semente.CLARAO]:
 		materiais.append(semente.material_de(codigo))
 	var caixa := BoxMesh.new()
 	caixa.size = Vector3.ONE * 0.02
