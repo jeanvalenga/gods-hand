@@ -5,7 +5,7 @@ extends "res://tests/oficios_test.gd"
 # Rodar: godot --headless --path godot --script res://tests/bugs_test.gd [-- nome do caso]
 
 func testar() -> void:
-	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada}
+	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -134,4 +134,33 @@ func estrada_cortada() -> void:
 	for texto in perdas:
 		print("  ", texto)
 	conferir(perdas.is_empty() and vezes > 30, "Cortar 5 m da estrada não perde nem cria pedra (%d de %d cortes erram)" % [perdas.size(), vezes])
+	casos += 1
+
+# --- Gente -----------------------------------------------------------------------------------------
+
+# Vila sem nada pra buscar: quem sai de casa tem pra onde ir.
+func saida_sem_destino() -> void:
+	var a_toa := []
+	var saidas := 0
+	for semente in [105, 11, 12, 13]:
+		var v = await ilha(16)
+		seed(semente)
+		var r = v.rotinas
+		for n in r.reservas:
+			r.reservas[n] = 0
+		v.ciclo.hora = 120.0
+		var antes := {}
+		for i in 5000:
+			for m in r.moradores:
+				antes[m] = [m.estado, m.depois_de_sair.duplicate(), m.recolhido, m.carga, m.sem_tarefa, m.caminho.size()]
+			r.atualizar(0.1)
+			for m in r.moradores:
+				if antes[m][0] in ["sair", "em_casa"] and m.estado not in ["sair", "em_casa"]:
+					saidas += 1
+					if m.estado in ["espera", "livre"] and m.carga == 0:
+						a_toa.append("semente %d, %.1f s: %s -> %s %s" % [semente, i * 0.1, antes[m], m.estado, v.ciclo.hora])
+		await acabou(v)
+	for texto in a_toa.slice(0, 12):
+		print("  ", texto)
+	conferir(a_toa.is_empty() and saidas > 100, "Ninguém sai de casa pra ficar parado na porta (%d de %d saídas)" % [a_toa.size(), saidas])
 	casos += 1

@@ -640,10 +640,15 @@ func quem_se_muda(para: Node3D, lares: Dictionary):
 	return melhor
 
 func mudar(m, predio: Node3D) -> void:
-	# Dormindo ou entrando na casa antiga: sai pela porta dela antes.
-	if m.casa and m.estado in ["em_casa", "entrar"]:
+	# Dormindo ou entrando na casa antiga: sai pela porta dela e segue pra nova, sem ficar parado ali.
+	var de_dentro: bool = m.casa != null and m.estado in ["em_casa", "entrar"]
+	var ocioso: bool = m.sem_tarefa
+	if de_dentro:
 		v.rotinas.tirar_de_casa(m)
 	v.rotinas.dar_casa(m, predio)
+	# Dormindo fora, o sono continua onde está.
+	if de_dentro and m.estado == "espera" and v.rotinas.voltar(m):
+		m.sem_tarefa = ocioso
 
 # Garante um adulto na casa que vai receber `chegando` crianças, com cama pra todos.
 func abrir_com_adulto(predio: Node3D, lares: Dictionary, chegando := 1) -> bool:
