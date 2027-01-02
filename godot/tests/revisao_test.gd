@@ -3,7 +3,7 @@ extends "res://tests/gravidade_test.gd"
 # Revisão da Vida, da Cura, da Gravidade e dos bugs pequenos (2 jan 2027), por quem não escreveu o código. Cada caso é um erro que
 # existia: falhava antes do conserto e passa depois.
 # godot --headless --path godot --script res://tests/revisao_test.gd [-- rever_caso]
-const DA_REVISAO := ["rever_pedra_na_obra", "rever_save_descendo_no_predio", "rever_conversa_com_morto", "rever_aceso_que_sumiu"]
+const DA_REVISAO := ["rever_pedra_na_obra", "rever_save_descendo_no_predio", "rever_conversa_com_morto", "rever_aceso_que_sumiu", "rever_rua_ao_abrir"]
 const Gestos = preload("res://gestos.gd")
 
 func casa_em_obra(v) -> Dictionary:
@@ -102,6 +102,35 @@ func rever_aceso_que_sumiu() -> void:
 	conferir(longe.em_lote, "Quem está longe continua desenhado")
 	v.iluminado = null
 	await fim(v)
+
+func malhas_das_ruas(v) -> Array:
+	return v.construcao.historico.filter(func(o): return o.tipo == "Estrada").map(func(o):
+		var malha: Mesh = o.modelo.get_child(0).mesh
+		return range(malha.get_surface_count()).reduce(func(s, k): return s + malha.surface_get_arrays(k)[Mesh.ARRAY_VERTEX].size(), 0))
+
+# Demolir o começo de uma rua com duas transversais: as que ficaram já têm o desenho de quando o jogo abrir.
+func rever_rua_ao_abrir() -> void:
+	for cruza in [0.0, 7.0]:
+		var v = await limpo()
+		var c = v.construcao
+		var obras := []
+		for r in [[0.0, 0.0, 0.0, 18.0], [-cruza, 12.0, 8.0, 12.0], [0.0, 17.0, 8.0, 17.0]]:
+			var a: Vector2 = c.cidade(-40.0 + r[0], 4.0 + r[1])
+			var b: Vector2 = c.cidade(-40.0 + r[2], 4.0 + r[3])
+			var n := ceili(a.distance_to(b) / c.TRECHO - 0.001)
+			var pagos := []
+			var feitos := []
+			for k in n:
+				pagos.append(true)
+				feitos.append(c.TRABALHO_TRECHO)
+			c.restaurar({tipo = "Estrada", piso = "ladrilho", transform = Transform3D(), lote = Rect2(), feito = n * c.TRABALHO_TRECHO, feitos = feitos, pagos = pagos, pontos = PackedVector2Array([a, b])})
+			obras.append(c.historico.back())
+		c.demolicao.demolir_pedacos([{obra = obras[0], de = 0.0, ate = 12.0}], {"pedra": 0, "madeira": 0})
+		var antes := malhas_das_ruas(v)
+		var w = await abrir_outra(v)
+		conferir(malhas_das_ruas(w) == antes, "Mesmo desenho: %s e %s" % [antes, malhas_das_ruas(w)])
+		w.queue_free()
+		await fim(v)
 
 func executar() -> void:
 	var pedido := OS.get_cmdline_user_args()

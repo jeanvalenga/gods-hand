@@ -485,6 +485,7 @@ Cada um foi reproduzido antes de corrigir.
 | BUG-16 | Martelo bem no centro de um cruzamento em T → fica vermelho um lado da rua, não os dois | Auto OK 02/01 (bugs_test) | |
 | BUG-17 | Vila com mais de 60 pessoas: dois conversando longe da câmera e um deles morre → o outro para de falar sozinho e segue a vida, sem erro no log | Auto OK 02/01 (revisao_test) | |
 | BUG-18 | Vila com mais de 60 pessoas: o que está aceso debaixo do mouse some (pilha levada, árvore cortada) → nenhum tranco em quem está longe, sem erro no log | Auto OK 02/01 (revisao_test) | |
+| BUG-19 | Demolir o começo de uma rua com duas transversais, salvar e abrir → as ruas ficam com o mesmo desenho | Auto OK 02/01 (revisao_test) | |
 
 ## Cursor do mouse (27/12)
 

@@ -710,13 +710,13 @@ func demolir_pedacos(pedacos: Array, volta: Dictionary) -> void:
 	# Jean, 25 dez: o cruzamento ficava com um buraco. Cada estrada é recortada só pelas que vieram antes dela, então
 	# quem foi recortado pelo que saiu (encostando pela ponta ou passando direto) é redesenhado, e as partes também.
 	# Só a malha muda: progresso, madeira paga, quem trabalha nela e os caminhos das casas ficam como estão.
-	# A que muda de nível (altura) refaz também as seguintes que encostam nela, como ao abrir o save.
+	# A parte que ficou, mais curta, e a que muda de nível (altura) refazem também as seguintes que encostam nelas, como ao abrir o save.
 	var mexidas := tirados.duplicate()
 	for o in estradas():
 		if o in partes or mexidas.any(func(t): return encosta_na_trilha(o, t)):
 			var antes: int = niveis_de_antes[partes.find(o)] if o in partes else nivel_de(o)
 			c.redesenhar_estrada(o)
-			if nivel_de(o) != antes:
+			if o in partes or nivel_de(o) != antes:
 				mexidas.append(o.trilha)
 	c.atualizar_caminhos()
 	if meio != null:
