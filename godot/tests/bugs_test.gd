@@ -8,7 +8,7 @@ func testar() -> void:
 	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino, viuvos = viuvos_com_filhos,
 		copa = copa_na_frente_do_tutu, cartao = cartao_com_dois_botoes, diagonal = mira_na_diagonal, freio = freio_no_save,
 		pena = pena_no_save, campo = campo_sem_caminho, gravida = gravida_com_carga, celeiro = primeiro_celeiro, exausto = exausto_no_quarteirao,
-		antigo = copia_do_antigo}
+		antigo = copia_do_antigo, fruta = fruta_no_celeiro}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -461,6 +461,35 @@ func primeiro_celeiro() -> void:
 	v.celeiros.sentir_fome(0.1)
 	conferir(v.celeiros.crise, "Sem comida nenhuma, abre na hora")
 	await acabou(v)
+	casos += 1
+
+func fruta_no_celeiro() -> void:
+	var v = await ilha(4)
+	var n: Node3D = v.celeiros.locais.keys()[0]
+	v.celeiros.saldo(n).quantidade = 20
+	for x in v.lenha.pilhas.keys():
+		v.lenha.pilhas[x].quantidade = 0
+		v.lenha.atualizar(x)
+	var m = v.rotinas.moradores[0]
+	m.trigo = 6
+	m.fruta = true
+	m.trigo_do_kit = false
+	m.entrega = v.celeiros.saldo(n)
+	v.celeiros.chegada(m)
+	conferir(v.celeiros.saldo(n).quantidade == 26 and "colheita" not in v.essencia.cumpridos(), "Guardou 6 frutas com 20 do kit, e isso não é colheita")
+	var w = await reaberta(gravar_e_ler_aqui(v))
+	for ilha_ in [v, w]:
+		demolir(ilha_, ilha_.celeiros.locais.keys()[0])
+		var kit := 0
+		var fruta := 0
+		for x in ilha_.lenha.pilhas:
+			var s = ilha_.lenha.pilhas[x]
+			if s.tipo == "trigo":
+				kit += s.quantidade if x.get_meta("kit", false) else 0
+				fruta += s.quantidade if x.get_meta("fruta", false) else 0
+		conferir(kit == 20 and fruta == 6, "Demolido%s: 20 do kit e 6 de fruta (%d e %d)" % [" depois de abrir o save" if ilha_ == w else "", kit, fruta])
+	await acabou(v)
+	await acabou(w)
 	casos += 1
 
 # --- Casa -------------------------------------------------------------------------------------------

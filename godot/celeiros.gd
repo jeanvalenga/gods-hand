@@ -470,6 +470,8 @@ func chegada(m) -> void:
 		m.trigo = locais[n].receber(m.trigo)
 		if m.trigo < trazia and not m.trigo_do_kit and not m.fruta:
 			v.essencia.acontecer("colheita")
+		elif m.fruta:
+			locais[n].set_meta("frutas", frutas(n) + trazia - m.trigo)
 		exibir(n)
 		v.rotinas.mostrar_pacote(m)
 	if m.trigo > 0:
@@ -502,10 +504,15 @@ func dica(n: Node3D, cursor: Vector2, dt: float) -> String:
 
 # Demolição de um celeiro feito pelo jogador: a comida vai para os outros celeiros com vaga, o que não
 # couber se perde. O último celeiro devolve tudo ao chão, como o armazém. Devolve (levada, perdida).
+# Antes da primeira colheita, quanto do que está guardado é fruta e não comida do kit.
+func frutas(n: Node3D) -> int:
+	return mini(locais[n].get_meta("frutas", 0), locais[n].quantidade)
+
 func esvaziar(n: Node3D) -> Vector2i:
 	if n not in locais:
 		return Vector2i.ZERO
 	var comida: int = locais[n].quantidade
+	var de_fruta := frutas(n)
 	var chegando: Array = v.rotinas.moradores.filter(func(m): return m.entrega == locais[n])
 	locais.erase(n)
 	acessos.erase(n)
@@ -517,7 +524,12 @@ func esvaziar(n: Node3D) -> Vector2i:
 	if volta_ao_chao():
 		# Antes da primeira colheita, o que estava guardado só pode ser o do kit: volta como kit, senão levar de novo
 		# pra um celeiro contava como colher.
-		por_no_chao(comida, n.position, v.essencia.liberada() and "colheita" not in v.essencia.cumpridos(), false, true)
+		var so_kit: bool = v.essencia.liberada() and "colheita" not in v.essencia.cumpridos()
+		if so_kit:
+			por_no_chao(de_fruta, n.position, false, true, true)
+			comida -= de_fruta
+		por_no_chao(comida, n.position, so_kit, false, true)
+		comida = comida + de_fruta if so_kit else comida
 	else:
 		perdida = guardar(comida, n.position)
 	# Quem vinha trazer trigo segue para outro celeiro ou devolve ao campo.
@@ -539,11 +551,15 @@ func cabe_nos_outros(n: Node3D) -> int:
 	return mini(livre, locais[n].quantidade) if n in locais else 0
 
 func dados(n: Node3D) -> Dictionary:
-	return {comida = locais[n].quantidade}
+	var d := {comida = locais[n].quantidade}
+	if frutas(n) > 0 and "colheita" not in v.essencia.cumpridos():
+		d.frutas = frutas(n)
+	return d
 
 func restaurar(n: Node3D, d: Dictionary) -> void:
 	if n in locais:
 		locais[n].quantidade = clampi(int(d.get("comida", 0)), 0, CAPACIDADE)
+		locais[n].set_meta("frutas", d.get("frutas", 0))
 		exibir(n)
 
 # 3E: tempo até a próxima refeição e a conta dela.
