@@ -54,6 +54,8 @@ class Vital:
 	var queima := 0.0
 	var do_tutu := false
 	var piso := 0.0
+	# O que passou desde a última conferência dele (`atualizar`).
+	var pendente := 0.0
 	# Há quanto tempo está livre, sem serviço.
 	var livre := 0.0
 	var manco: bool:
@@ -110,6 +112,7 @@ func ferir(quem, quanto: float, origem: String, do_tutu := false) -> float:
 	# Menos que isto é sobra de conta, não vida.
 	c.parte = fica / maximo(quem) if fica > 0.001 else 0.0
 	c.calma = 0.0
+	c.pendente = 0.0
 	c.livre = 0.0
 	c.mostra = MOSTRA
 	feridos[quem] = true
@@ -179,13 +182,28 @@ func levar_arremesso(quem, impacto: Vector3, do_tutu := false) -> void:
 
 # --- O passo -----------------------------------------------------------------------------------------
 
+# Desempenho: com muita gente ferida, quem só espera sarar é conferido a cada RITMO passos, com o tempo somado, em turmas
+# alternadas. Com poucos, e em chamas, todo passo.
+const POUCOS := 40
+const RITMO := 6
+var turma := 0
+
 # Chamado no fim de rotinas.atualizar, fora do laço dos moradores: aqui alguém pode morrer.
-func atualizar(dt: float) -> void:
+func atualizar(tempo: float) -> void:
+	var muitos := feridos.size() > POUCOS
+	turma = (turma + 1) % RITMO
+	var i := turma
 	for quem in feridos.keys():
+		var c: Vital = quem.vital
+		c.pendente += tempo
+		i += 1
+		if muitos and i % RITMO != 0 and c.queima <= 0.0:
+			continue
 		if not is_instance_valid(quem.corpo):
 			feridos.erase(quem)
 			continue
-		var c: Vital = quem.vital
+		var dt := c.pendente
+		c.pendente = 0.0
 		c.calma += dt
 		c.mostra = maxf(0.0, c.mostra - dt)
 		if c.queima > 0.0:

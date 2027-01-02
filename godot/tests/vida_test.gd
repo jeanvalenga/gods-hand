@@ -811,6 +811,13 @@ func testar_trezentos() -> void:
 	for m in v.rotinas.moradores:
 		deixar_com(v, m, 0.3)
 	var feridos: float = gasto.call(100)
+	# Muita gente ferida é conferida em turmas: o tempo de cada um continua certo.
+	for m in v.rotinas.moradores:
+		m.vital.calma = 0.0
+		m.vital.pendente = 0.0
+	for i in 600:
+		v.vida.atualizar(1.0 / 60)
+	conferir(v.rotinas.moradores.all(func(m): return perto(m.vital.calma + m.vital.pendente, 10.0, 0.01) and m.vital.calma > 9.8), "Em turmas, 10 s são 10 s pra todos")
 	var passo_todo := Time.get_ticks_usec()
 	for i in 20:
 		v.rotinas.atualizar(PASSO)

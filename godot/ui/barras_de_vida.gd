@@ -34,8 +34,10 @@ func atualizar(vila) -> void:
 	v = vila
 	var antes := quais.size()
 	quais.clear()
+	var fraca: float = v.vida.FRACA
 	for quem in v.vida.feridos:
-		if quem.vital.mostra > 0.0 or quem.vital.manco:
+		var c = quem.vital
+		if c.parte < fraca or c.mostra > 0.0:
 			quais.append(quem)
 	var mao = na_mao()
 	if mao != null and mao not in quais:
@@ -66,17 +68,18 @@ static func cheio(qual: String, parte: float) -> float:
 
 # No projeto, o desenho sai do próprio SVG: o jogo abre logo depois do pull, sem importar. No executável, da importação.
 static func arte(qual: String, pedaco: String) -> Texture2D:
-	var caminho := PASTA % [qual, pedaco]
-	if not artes.has(caminho):
+	var guardadas: Dictionary = artes.get_or_add(qual, {})
+	if not guardadas.has(pedaco):
+		var caminho := PASTA % [qual, pedaco]
 		var svg := FileAccess.get_file_as_string(caminho) if FileAccess.file_exists(caminho) else ""
 		if svg != "":
 			var imagem := Image.new()
 			imagem.load_svg_from_string(svg, NITIDEZ)
 			imagem.generate_mipmaps()
-			artes[caminho] = ImageTexture.create_from_image(imagem)
+			guardadas[pedaco] = ImageTexture.create_from_image(imagem)
 		else:
-			artes[caminho] = load(caminho)
-	return artes[caminho]
+			guardadas[pedaco] = load(caminho)
+	return guardadas[pedaco]
 
 func topo(quem) -> Vector3:
 	var corpo: Node3D = quem.corpo
@@ -110,10 +113,33 @@ func _draw() -> void:
 	if cam == null:
 		return
 	var tela := get_viewport_rect().grow(40)
+	# Desempenho: com a vila toda ferida são centenas de barras por quadro. O que é igual em todas sai do laço.
+	var moldura := arte("aldeao", "moldura")
+	var grande: Vector2 = MEDIDAS.aldeao.tamanho
+	var miolo: Vector2 = MEDIDAS.aldeao.util
+	var meio := Vector2(grande.x * 0.5, grande.y)
 	for quem in quais:
-		var canto: Variant = canto_da_barra(cam, tela, quem)
-		if canto != null:
-			barra(quem, canto)
+		if quem == v.tutu:
+			var canto: Variant = canto_da_barra(cam, tela, quem)
+			if canto != null:
+				barra(quem, canto)
+			continue
+		var corpo = quem.corpo
+		if not is_instance_valid(corpo) or not corpo.visible:
+			continue
+		var p: Vector3 = corpo.global_position
+		p.y += CABECA * corpo.scale.y + FOLGA
+		if cam.is_position_behind(p):
+			continue
+		var ponto := (cam.unproject_position(p) - meio).round()
+		if not tela.has_point(ponto):
+			continue
+		draw_texture_rect(moldura, Rect2(ponto, grande), false)
+		var parte: float = quem.vital.parte
+		if parte > 0.0:
+			var ate := Vector2(miolo.x + maxf(1.0, roundf(miolo.y * parte)), grande.y)
+			var enche := arte("aldeao", cor(v.vida, parte))
+			draw_texture_rect_region(enche, Rect2(ponto, ate), Rect2(Vector2.ZERO, ate / grande * enche.get_size()))
 	for quem in sinais:
 		var canto: Variant = canto_da_barra(cam, tela, quem)
 		if canto == null:
