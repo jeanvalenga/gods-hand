@@ -115,6 +115,12 @@ func chover(v, p: Vector3) -> void:
 	for i in 100:
 		v.milagres.atualizar(0.1)
 
+# O tipo da adulta de pé mais perto desta muda.
+func da_mata_em_volta(v, muda: Node3D) -> String:
+	var adultas: Array = arvores(v).filter(func(n): return n not in v.mata.mudas and not v.arvore_deitada(n))
+	adultas.sort_custom(func(a, b): return a.position.distance_to(muda.position) < b.position.distance_to(muda.position))
+	return Mata.tipo(adultas[0])
+
 func chuva() -> void:
 	var v = await ilha()
 	var p := na_grama(v)
@@ -124,7 +130,22 @@ func chuva() -> void:
 	var novas: Array = v.mata.mudas.keys().filter(func(m): return m != n)
 	conferir(novas.size() == 2 and arvores(v).size() == adulta_antes + 2, "Uma chuva: 2 mudas (%d)" % novas.size())
 	conferir(absf(v.mata.mudas[n] - 280.0) < 4.0, "E a que já estava lá adianta 3 min (%.0f s)" % (v.mata.mudas[n] - 100.0))
-	conferir(novas.all(func(m): return v.mata.mudas[m] < 185.0 and v.rotinas.reservas[m] < 6 and Mata.tipo(m) == "pinheiro"), "As novas nascem mudas, do tipo da mata em volta")
+	conferir(novas.all(func(m): return v.mata.mudas[m] < 185.0 and v.rotinas.reservas[m] < 6), "As novas nascem mudas")
+	conferir(novas.all(func(m): return Mata.tipo(m) == da_mata_em_volta(v, m)), "Do tipo da mata em volta %s" % [novas.map(Mata.tipo)])
+	# Uma em cada tipo de mata: nasce igual à adulta mais perto, e não sempre a mesma.
+	var nasceram := {}
+	for modelo in Mata.MADEIRA:
+		for adulta: Node3D in arvores(v, modelo):
+			var havia: Array = v.mata.mudas.keys()
+			if adulta in havia or not v.mata.brotar_na_chuva(adulta.position):
+				continue
+			var nova: Node3D = v.mata.mudas.keys().filter(func(m): return m not in havia)[0]
+			if Mata.tipo(nova) != da_mata_em_volta(v, nova):
+				conferir(false, "%s nasceu perto de %s" % [Mata.tipo(nova), da_mata_em_volta(v, nova)])
+			nasceram[Mata.tipo(nova)] = true
+			if nasceram.has(modelo):
+				break
+	conferir(nasceram.size() == Mata.MADEIRA.size(), "Em cada mata, a dela %s" % [nasceram.keys()])
 	await fim(v)
 
 func chuvas_juntas() -> void:
