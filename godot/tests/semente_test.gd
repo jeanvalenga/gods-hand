@@ -388,7 +388,7 @@ func clique_na_beira(v, q: Vector2, da_frente := true) -> Dictionary:
 	return d
 
 func puxar() -> void:
-	# A beira inteira, sem as quatro ruas do começo no caminho.
+	# A beira inteira, sem as ruas do começo no caminho.
 	Semente.com_ruas = false
 	var v = await nova()
 	clicar_em(v, Praca.REGIAO.centro + Vector2(4, -3))
