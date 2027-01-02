@@ -25,6 +25,8 @@ const SEM_CAMINHO := 60.0
 const PRIMEIROS := 40.0
 # De noite saem um de cada vez pelo portão.
 const ENTRE_SAIDAS := 0.9
+# Pontos a mais que a volta pela quina de um vizinho pode pôr antes do portão.
+const VOLTA := 12
 const NA_CRECHE := ["ir_creche", "patio_creche", "creche"]
 
 var v: Node3D
@@ -34,9 +36,11 @@ var locais := {}
 var caminhos := {}
 var rotas := ROTAS
 var espera := preload("res://espera_de_dica.gd").new()
+var bocas: RefCounted
 
 func _init(vila: Node3D) -> void:
 	v = vila
+	bocas = preload("res://boca_do_patio.gd").new(vila)
 
 func registrar(n: Node3D, lote: Rect2) -> void:
 	locais[n] = {lote = lote}
@@ -45,6 +49,7 @@ func registrar(n: Node3D, lote: Rect2) -> void:
 func remover(n: Node3D) -> void:
 	if not locais.erase(n):
 		return
+	bocas.esquecer(n)
 	v.relevo.fechar_patio(n)
 	for m in v.rotinas.moradores:
 		if onde(m) == n:
@@ -239,13 +244,18 @@ func no_mundo(n: Node3D, q: Vector2) -> Vector2:
 # Como na pedreira: a grade fecha o lote inteiro. A rota vai até a célula livre em frente ao portão, e o pátio se anda pelo
 # caminho do desenho.
 func acesso(n: Node3D) -> Vector3:
+	var q: Vector2 = passagem(n).pontos[0]
+	return Vector3(q.x, n.position.y, q.y)
+
+# Da célula livre ao portão, dando a volta na quina do vizinho.
+func passagem(n: Node3D) -> Dictionary:
 	var lote: Rect2 = locais[n].lote
+	var boca := no_mundo(n, Modelo.PORTAO[0])
 	var p := no_mundo(n, Vector2(0, Modelo.BOCA))
 	var fora := no_mundo(n, Vector2(0, 0.1)) - no_mundo(n, Vector2.ZERO)
 	while lote.has_point(p):
 		p += fora
-	var livre: Vector2i = v.rotinas.perto(p)
-	return Vector3(livre.x, n.position.y, livre.y) if v.rotinas.mapa.is_in_boundsv(livre) else Vector3(p.x, n.position.y, p.y)
+	return bocas.ate(n, 0, lote, boca, p, fora.normalized(), Modelo.BOCA)
 
 # De dia, quem tem vaga e está à toa vai pra lá. Tira da lista quem foi (rotinas.distribuir).
 func levar(gente: Array) -> void:
@@ -292,8 +302,8 @@ func chegar(m) -> void:
 	comecar(m)
 
 func entrar_no_patio(m, restantes := 0) -> void:
-	var pontos := PackedVector2Array(Modelo.entrada(m.posto).map(func(q): return no_mundo(onde(m), q)))
-	var inicio := pontos.size() - restantes if restantes > 0 else 0
+	var pontos: PackedVector2Array = passagem(onde(m)).pontos.slice(1) + PackedVector2Array(Modelo.entrada(m.posto).map(func(q): return no_mundo(onde(m), q)))
+	var inicio := maxi(0, pontos.size() - restantes) if restantes > 0 else 0
 	m.caminho = pontos.slice(inicio)
 	m.ultimo_ponto = pontos[inicio - 1] if inicio > 0 else v.rotinas.plano(m.corpo.position)
 	m.estado = "patio_creche"
@@ -351,10 +361,12 @@ func sair_do_patio(p: Vector3) -> PackedVector2Array:
 	if q.y > Modelo.PORTAO[-1].y and absf(q.x) < 0.76:
 		volta = [Modelo.PORTAO[1], Modelo.PORTAO[0]]
 	var caminho := PackedVector2Array(volta.map(func(x): return no_mundo(n, x)))
-	# Com um prédio colado na frente, a rota começa de lado: sem passar por ela, a volta cortava a própria cerca.
-	var livre: Vector3 = acesso(n)
-	if absf(n.to_local(livre).x) > 1.0:
-		caminho.append(v.rotinas.plano(livre))
+	# Com um prédio por perto, a rota começa de lado: sem passar por ela, a volta cortava a própria cerca ou a quina do vizinho.
+	var saida := passagem(n)
+	if saida.apertado or absf(n.to_local(acesso(n)).x) > 1.0:
+		var pontos: PackedVector2Array = saida.pontos.duplicate()
+		pontos.reverse()
+		caminho.append_array(pontos)
 	return caminho
 
 # Uma pessoa lá dentro só bate no que é sólido; o pátio é livre (avora.bate_no_lote).
@@ -392,7 +404,7 @@ func dados_de(m) -> Dictionary:
 static func valido(d: Variant) -> bool:
 	if not (d is Dictionary and d.get("lugar") is int and d.lugar >= 0 and d.lugar <= CUIDADOR and d.get("brinca") is bool):
 		return false
-	return not d.has("patio") or (not d.brinca and d.patio is int and d.patio > 0 and d.patio <= Modelo.entrada(d.lugar).size())
+	return not d.has("patio") or (not d.brinca and d.patio is int and d.patio > 0 and d.patio <= Modelo.entrada(d.lugar).size() + VOLTA)
 
 func restaurar(m, n: Node3D, d: Dictionary) -> void:
 	if n not in locais:

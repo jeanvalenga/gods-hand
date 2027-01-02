@@ -467,6 +467,7 @@ Cada um foi reproduzido antes de corrigir.
 | LIM-11 | Soltar alguém em cima de dois aldeões alinhados com a câmera → vale o da frente | Auto OK 27/12 (limpeza_test) | |
 | LIM-12 | Aplainar o chão embaixo de alguém caído → ele desce junto, sem flutuar | Auto OK 27/12 (limpeza_test) | |
 | LIM-13 | Primeira vez que o mouse passa no painel da cidade → o detalhe já abre no lugar | Auto OK 27/12 (limpeza_test) | |
+| BUG-01 | Construir bem na frente do portão da creche ou da boca da Pedreira, reto e torto → crianças e mineiros entram e saem pelo vão, sem cortar a quina do vizinho | Auto OK 02/01 (quina_test) | |
 
 ## Cursor do mouse (27/12)
 

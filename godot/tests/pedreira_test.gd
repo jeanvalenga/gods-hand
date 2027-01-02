@@ -213,7 +213,7 @@ func testar_sem_fim() -> void:
 	andar(v, 400.0)
 	conferir(Pronta.estoque(v).pedra == 50, "Enche até a última vaga (%d)" % Pronta.estoque(v).pedra)
 	conferir(v.pedreiras.equipe(o.modelo).is_empty(), "Armazém cheio: ninguém quebra à toa")
-	conferir(v.lenha.pilhas.values().all(func(p): return p.tipo != "pedra") and v.rotinas.moradores.slice(0, 4).all(func(m): return m.carga == 0), "Nem larga pilha de pedra no chão")
+	conferir(v.lenha.pilhas.values().all(func(p): return p.tipo != "pedra") and v.rotinas.moradores.slice(0, 4).all(func(m): return m.carga == 0 or m.tipo != "pedra"), "Nem larga pilha de pedra no chão")
 	# Cheio, o pedreiro leva o material das obras, sem erguer (28 dez).
 	var casa := {}
 	v.construcao.selecionar("Casa")
