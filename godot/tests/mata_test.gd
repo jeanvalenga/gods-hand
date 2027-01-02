@@ -135,16 +135,16 @@ func chuva() -> void:
 	# Uma em cada tipo de mata: nasce igual à adulta mais perto, e não sempre a mesma.
 	var nasceram := {}
 	for modelo in Mata.MADEIRA:
-		for adulta: Node3D in arvores(v, modelo):
+		for tentativa in 60:
+			var adultas: Array = arvores(v, modelo).filter(func(a): return a not in v.mata.mudas)
 			var havia: Array = v.mata.mudas.keys()
-			if adulta in havia or not v.mata.brotar_na_chuva(adulta.position):
+			if nasceram.has(modelo) or not v.mata.brotar_na_chuva(adultas[tentativa % adultas.size()].position):
 				continue
 			var nova: Node3D = v.mata.mudas.keys().filter(func(m): return m not in havia)[0]
 			if Mata.tipo(nova) != da_mata_em_volta(v, nova):
 				conferir(false, "%s nasceu perto de %s" % [Mata.tipo(nova), da_mata_em_volta(v, nova)])
 			nasceram[Mata.tipo(nova)] = true
-			if nasceram.has(modelo):
-				break
+			v.remover_arvore(nova)
 	conferir(nasceram.size() == Mata.MADEIRA.size(), "Em cada mata, a dela %s" % [nasceram.keys()])
 	await fim(v)
 
