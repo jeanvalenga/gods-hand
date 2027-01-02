@@ -149,8 +149,9 @@ func atualizar(dt: float) -> void:
 			break
 	mirar_tronco(real)
 
+# Sem perguntar o alcance da mão (Jean, 2 jan): o centro já para no fim da folga, e a roda vale inteira, também pro lado de fora.
 func livre(n: Node3D) -> bool:
-	return n.visible and n not in v.voos and n != v.segurado and n != v.tutu.carga and n not in v.milagres.incendios and v.alcance.tem_o(n)
+	return n.visible and n not in v.voos and n != v.segurado and n != v.tutu.carga and n not in v.milagres.incendios
 
 # Adulto e idoso. Nunca criança nem grávida.
 func serve(m) -> bool:
@@ -296,7 +297,7 @@ func recebe(n: Node3D) -> bool:
 func obra_em(p: Vector2) -> bool:
 	return v.construcao.obras.any(func(o): return o.tipo != "Estrada" and v.construcao.no_lote(o.lote, p))
 
-# De preferência fora da rua e da praça, mas perto: se não der a até 5 m, ali mesmo.
+# De preferência fora da rua e da praça, mas perto: se não der a até 5 m, ali mesmo. Sempre onde a mão alcança.
 func vago(gente: bool, ja: Array[Vector3]) -> Vector3:
 	var passo := 1.3 if gente else 1.7
 	for exigente in ([false] if gente else [true, false]):
@@ -305,6 +306,8 @@ func vago(gente: bool, ja: Array[Vector3]) -> Vector3:
 			for k in n:
 				var q: Vector3 = chao + Vector3.RIGHT.rotated(Vector3.UP, TAU * k / n) * volta * passo
 				if ja.any(func(o): return Vector2(o.x - q.x, o.z - q.z).length() < passo * 0.9):
+					continue
+				if not v.alcance.alcanca(Vector2(q.x, q.z)):
 					continue
 				var solo = v.relevo.pisar_em(q) if gente else v.solo_em(q)
 				if solo == null or solo.y < 0.8 or v.predio_embaixo(Vector2(q.x, q.z), 0.3) != null:

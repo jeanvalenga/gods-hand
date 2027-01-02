@@ -7,7 +7,7 @@ const Gravidade = preload("res://gravidade.gd")
 const Mata = preload("res://mata.gd")
 const DA_GRAVIDADE := ["erguer_custo", "erguer_limite", "erguer_quem", "erguer_sem_misturar", "erguer_tempo", "erguer_deposito", "erguer_reservas",
 	"erguer_arremesso", "erguer_gente_arremessada", "erguer_arrancar", "erguer_arrancar_cheia", "erguer_veda", "erguer_armazem", "erguer_obra", "erguer_oficio",
-	"erguer_largar", "erguer_mao_e_fome", "erguer_alcance", "erguer_save", "erguer_save_estragado", "erguer_jogando", "erguer_trezentos",
+	"erguer_largar", "erguer_mao_e_fome", "erguer_alcance", "erguer_borda_tronco", "erguer_borda_solta", "erguer_borda_arremesso", "erguer_borda_save", "erguer_save", "erguer_save_estragado", "erguer_jogando", "erguer_trezentos",
 	"erguer_ramo", "erguer_casca", "erguer_roda", "erguer_fios", "erguer_some", "erguer_cores", "erguer_pausa", "erguer_botoes"]
 const AQUI := Vector2(54, 75)
 
@@ -639,24 +639,128 @@ func erguer_mao_e_fome() -> void:
 	largar(v, em(v))
 	await fim(v)
 
-func erguer_alcance() -> void:
-	var v = await limpo()
+# A borda da área: o centro no fim da folga, o rumo pra fora e um ponto bem mais longe, onde fica o mouse.
+func na_borda(v) -> Dictionary:
 	preload("res://alcance.gd").livre = false
 	var longe := em(v)
 	for x in range(42, 110, 4):
 		var p = v.solo_em(Vector3(x, 0, 75))
 		if p != null and p.y > 1.0:
 			longe = p
-	var preso: Vector3 = v.alcance.prender(longe)
-	conferir(preso.distance_to(longe) > 3.0, "O ponto fica fora da área")
-	var fora: Node3D = v.lenha.criar(v.solo_em(preso + (longe - preso).normalized() * 3.0), 3)
-	var dentro: Node3D = v.lenha.criar(v.solo_em(preso - (longe - preso).normalized() * 3.0), 3)
-	abrir(v, longe)
+	var centro: Vector3 = v.alcance.prender(longe)
+	var rumo := Vector3(longe.x - centro.x, 0, longe.z - centro.z).normalized()
+	for n in v.rotinas.reservas.keys() + v.lenha.pilhas.keys():
+		if n.position.distance_to(centro) < 16.0:
+			n.position = lugar(v, 20, 20)
+	for m in v.rotinas.moradores:
+		m.corpo.position = lugar(v, 20, 20)
+	return {centro = centro, longe = longe, fora = func(d: float) -> Vector3: return v.solo_em(centro + rumo * d)}
+
+func ao_alcance(v, n: Node3D) -> bool:
+	return v.alcance.tem_o(n)
+
+# Jean, 2 jan: o centro para no fim da folga, e a roda inteira puxa, também do lado de fora.
+func erguer_alcance() -> void:
+	var v = await limpo()
+	var b := na_borda(v)
+	conferir(b.centro.distance_to(b.longe) > 3.0, "O mouse fica bem mais longe que a folga")
+	var antes := tudo(v)
+	var pilha: Node3D = v.lenha.criar(b.fora.call(2.5), 3)
+	var trigo: Node3D = v.lenha.criar(b.fora.call(3.5) + Vector3(0, 0, 2), 2, false, "trigo")
+	var pedra := pedra_em(v, b.fora.call(5.0), 0.3)
+	v.rotinas.reservas[pedra] = 5
+	var longe_demais: Node3D = v.lenha.criar(b.fora.call(9.5), 3)
+	conferir([pilha, trigo, pedra, longe_demais].all(func(n): return not ao_alcance(v, n)), "Tudo além da folga: a mão vazia não pega")
+	abrir(v, b.longe)
 	segurar(v, 2.0)
-	conferir(g(v).chao.distance_to(preso) < 0.01 and g(v).tem(dentro) and not g(v).tem(fora), "Só dentro da área da cidade, com a folga da mão")
-	largar(v, longe)
-	segurar(v, 5.0)
-	conferir(dentro.position.distance_to(preso) < 6.0, "E deposita no fim da folga (%.1f m)" % dentro.position.distance_to(preso))
+	conferir(g(v).chao.distance_to(b.centro) < 0.01, "O centro para no fim da folga")
+	conferir(g(v).visual.roda.visible and g(v).visual.roda.position.distance_to(g(v).chao) < 0.01, "E a roda desenhada fica ali")
+	conferir(g(v).tem(pilha), "Pilha a 2,5 m pro lado de fora sobe")
+	conferir(g(v).tem(trigo), "Trigo também")
+	conferir(g(v).tem(pedra), "Pedra a 5 m sobe")
+	conferir(not g(v).tem(longe_demais), "A 9,5 m, não")
+	largar(v, b.longe)
+	segurar(v, 6.0)
+	conferir([pilha, trigo, pedra].all(func(n): return n not in v.voos and ao_alcance(v, n)), "Soltos parados, pousam onde a mão alcança")
+	conferir(material(v, "madeira") == antes[0] + 6 and material(v, "trigo") == antes[2] + 2, "Nada some nem se duplica")
+	# Gente, a 8 m.
+	var m = pessoas(v, 1, v.rotinas.plano(b.fora.call(8.0)))[0]
+	m.corpo.position = b.fora.call(8.0)
+	for n in [pilha, trigo, pedra]:
+		n.position = lugar(v, 20, 20)
+	v.rotinas.fe = 500.0
+	abrir(v, b.longe)
+	segurar(v, 1.5)
+	conferir(g(v).tem(m.corpo), "Pessoa a 8 m sobe")
+	largar(v, b.longe)
+	segurar(v, 6.0)
+	conferir(m.corpo not in v.voos and ao_alcance(v, m.corpo), "E desce onde a mão alcança")
+	await fim(v)
+
+func erguer_borda_tronco() -> void:
+	var v = await limpo()
+	var b := na_borda(v)
+	var a: Node3D = v.mata.criar("pinheiro", b.fora.call(0.6), Mata.CRESCER)
+	conferir(not ao_alcance(v, a), "O tronco está do lado de fora da folga")
+	abrir(v, b.longe)
+	segurar(v, 2.8)
+	conferir(is_instance_valid(a) and a in v.rotinas.reservas and g(v).itens.is_empty(), "Antes de 3 s, não")
+	segurar(v, 0.4)
+	conferir(g(v).carga() == 10 and g(v).itens.size() > 0, "Com 3 s, arranca (%d)" % g(v).carga())
+	await fim(v)
+
+func erguer_borda_solta() -> void:
+	var jeitos := {
+		"Esc": func(v, _onde): v.cancelar(),
+		"o fim dos 8 s": func(v, _onde): segurar(v, 8.5),
+		"a mão parada": func(v, onde): largar(v, onde),
+	}
+	for jeito in jeitos:
+		var v = await limpo()
+		var b := na_borda(v)
+		var coisas := []
+		for d in [2.5, 5.0, 7.5]:
+			coisas.append(v.lenha.criar(b.fora.call(d), 5))
+		var antes := tudo(v)
+		abrir(v, b.longe)
+		segurar(v, 1.5)
+		conferir(g(v).carga() == 15, "As três sobem")
+		jeitos[jeito].call(v, b.longe)
+		segurar(v, 6.0)
+		conferir(coisas.all(func(n): return is_instance_valid(n) and n not in v.voos and ao_alcance(v, n)), "Com %s, pousam onde a mão alcança" % jeito)
+		conferir(tudo(v) == antes, "E a conta fecha")
+		await fim(v)
+	casos -= jeitos.size() - 1
+
+func erguer_borda_arremesso() -> void:
+	var v = await limpo()
+	var b := na_borda(v)
+	var pilha: Node3D = v.lenha.criar(b.fora.call(2.5), 5)
+	abrir(v, b.longe)
+	segurar(v, 1.5)
+	var rumo: Vector3 = (b.fora.call(5.0) - b.centro) * Vector3(1, 0, 1)
+	v.historico.clear()
+	v.amostrar(b.longe - rumo.normalized() * 6.0)
+	v.tempo += 0.1
+	largar(v, b.longe)
+	conferir(pilha in v.voos and not g(v).tem(pilha) and v.voos[pilha].dot(rumo) > 0.0, "Jogada pra fora, voa")
+	segurar(v, 6.0)
+	conferir(is_instance_valid(pilha) and pilha not in v.voos and not ao_alcance(v, pilha) and v.lenha.pilhas[pilha].quantidade == 5, "E cai lá fora, inteira")
+	await fim(v)
+
+func erguer_borda_save() -> void:
+	var v = await limpo()
+	var b := na_borda(v)
+	var onde: Vector3 = b.fora.call(6.0)
+	v.lenha.criar(onde, 7)
+	var antes := tudo(v)
+	abrir(v, b.longe)
+	segurar(v, 1.5)
+	conferir(g(v).carga() == 7, "Na esfera")
+	var w = await abrir_outra(v)
+	conferir(tudo(w) == antes, "Aberto, a conta fecha")
+	conferir(w.lenha.pilhas.keys().any(func(n): return w.lenha.pilhas[n].quantidade == 7 and n.position.distance_to(onde) < 0.5), "No chão de onde saiu")
+	w.queue_free()
 	await fim(v)
 
 func erguer_save() -> void:
