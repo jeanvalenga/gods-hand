@@ -7,7 +7,7 @@ extends "res://tests/oficios_test.gd"
 func testar() -> void:
 	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino, viuvos = viuvos_com_filhos,
 		copa = copa_na_frente_do_tutu, cartao = cartao_com_dois_botoes, diagonal = mira_na_diagonal, freio = freio_no_save,
-		pena = pena_no_save}
+		pena = pena_no_save, campo = campo_sem_caminho}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -364,3 +364,30 @@ func cercar(v, c, fechar: bool) -> void:
 		for z in range(-9, 10):
 			if maxi(absi(x), absi(z)) >= 8:
 				r.mapa.set_point_solid(Vector2i(meio.round()) + Vector2i(x, z), fechar)
+
+func campo_sem_caminho() -> void:
+	var v = await ilha(6)
+	var c = campo(v, Campos.VERDE, 24)
+	c.tempo = 0.0
+	v.campos.atualizar(0.1)
+	conferir(v.campos.cabem() > 0, "Com caminho, o campo sustenta gente")
+	cercar(v, c, true)
+	for i in 100:
+		v.rotinas.relogio += 0.1
+		c.conferido_em = -INF if i == 0 else c.conferido_em
+		v.campos.com_caminho(c)
+		v.campos.atualizar(0.01)
+	conferir(v.campos.cabem() == 0, "Cercado, não conta")
+	cercar(v, c, false)
+	for i in 200:
+		v.rotinas.relogio += 0.1
+		v.campos.atualizar(0.01)
+	conferir(c.estagio < Campos.DOURADO and v.campos.cabem() > 0, "Reabriu o caminho: volta a contar sem esperar o trigo dourar")
+	# Ao abrir o save, o cercado não vale como campo novo antes da primeira colheita.
+	c.alcancavel = true
+	c.conferido_em = -INF
+	cercar(v, c, true)
+	v.campos.atualizar(0.01)
+	conferir(v.campos.cabem() == 0, "Recém-aberto do save e cercado: não conta nem por um instante")
+	await acabou(v)
+	casos += 1
