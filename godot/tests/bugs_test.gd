@@ -6,7 +6,7 @@ extends "res://tests/oficios_test.gd"
 
 func testar() -> void:
 	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino, viuvos = viuvos_com_filhos,
-		copa = copa_na_frente_do_tutu, cartao = cartao_com_dois_botoes, diagonal = mira_na_diagonal}
+		copa = copa_na_frente_do_tutu, cartao = cartao_com_dois_botoes, diagonal = mira_na_diagonal, freio = freio_no_save}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -320,6 +320,20 @@ func reaberta(d: Dictionary):
 	await physics_frame
 	conferir(Pronta.restaurar(w, d), "O save abre")
 	return w
+
+func freio_no_save() -> void:
+	var v = await ilha(16)
+	v.cidade.automatico = {ligado = true, crescimento = true}
+	v.oficios.automatico.comida_pouca = true
+	var w = await reaberta(gravar_e_ler_aqui(v))
+	conferir(w.oficios.automatico.comida_pouca, "O freio dos nascimentos continua puxado ao abrir")
+	await acabou(v)
+	w.oficios.automatico.comida_pouca = false
+	var x = await reaberta(gravar_e_ler_aqui(w))
+	conferir(not x.oficios.automatico.comida_pouca, "E solto continua solto")
+	await acabou(w)
+	await acabou(x)
+	casos += 1
 
 func gravar_e_ler_aqui(v) -> Dictionary:
 	var caminho := "user://teste-bugs.save"

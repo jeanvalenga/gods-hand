@@ -52,7 +52,15 @@ const PRONTIDAO_PARTE := 0.04
 
 var v: Node3D
 var espera := 0.0
-var comida_pouca := false
+# Vai no save com o automático: aberto com a comida entre parar e voltar, o freio continuava solto.
+var comida_pouca: bool:
+	get:
+		return v.cidade.automatico.get("freio", false)
+	set(x):
+		if x and liberado():
+			v.cidade.automatico.freio = true
+		else:
+			v.cidade.automatico.erase("freio")
 var regras := {}
 # Os alvos das últimas conferências de dia, de cada ofício.
 var antes := []
@@ -335,7 +343,12 @@ func frase() -> String:
 
 # Save de antes trazia as porcentagens: elas não contam mais.
 static func lido(d: Dictionary) -> Dictionary:
-	return {} if d.is_empty() else {ligado = d.ligado, crescimento = d.get("crescimento", false)}
+	if d.is_empty():
+		return {}
+	var lidos := {ligado = d.ligado, crescimento = d.get("crescimento", false)}
+	if d.get("freio", false):
+		lidos.freio = true
+	return lidos
 
 static func valido(d: Variant) -> bool:
-	return d is Dictionary and (d.is_empty() or (d.get("ligado") is bool and d.get("crescimento", false) is bool))
+	return d is Dictionary and (d.is_empty() or (d.get("ligado") is bool and d.get("crescimento", false) is bool and d.get("freio", false) is bool))

@@ -476,6 +476,7 @@ Cada um foi reproduzido antes de corrigir.
 | BUG-07 | Com uma árvore na mão tapando o Tutu na tela, apertar C ou T → avisa que ele está fora da vista, em vez de ensinar | Auto OK 02/01 (bugs_test) | |
 | BUG-08 | Arrastar o mapa por cima do cartão do Tutu com dois botões apertados e soltar um → o mapa continua seguindo o outro | Auto OK 02/01 (bugs_test) | |
 | BUG-09 | Com material na mão, soltar na diagonal de uma obra, a uns 2,5 m da quina → cai no chão; a menos de 2 m, entra na obra | Auto OK 02/01 (bugs_test) | |
+| BUG-10 | Automático ligado e sem criar gente por pouca comida; salvar e abrir → continua sem criar até a comida passar do ponto de voltar | Auto OK 02/01 (bugs_test) | |
 
 ## Cursor do mouse (27/12)
 
