@@ -7,7 +7,7 @@ extends "res://tests/oficios_test.gd"
 func testar() -> void:
 	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino, viuvos = viuvos_com_filhos,
 		copa = copa_na_frente_do_tutu, cartao = cartao_com_dois_botoes, diagonal = mira_na_diagonal, freio = freio_no_save,
-		pena = pena_no_save, campo = campo_sem_caminho}
+		pena = pena_no_save, campo = campo_sem_caminho, gravida = gravida_com_carga}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -391,3 +391,38 @@ func campo_sem_caminho() -> void:
 	conferir(v.campos.cabem() == 0, "Recém-aberto do save e cercado: não conta nem por um instante")
 	await acabou(v)
 	casos += 1
+
+# --- Carga e comida --------------------------------------------------------------------------------
+
+func gravida_com_carga() -> void:
+	var v = await ilha(4)
+	var a = v.rotinas.moradores[0]
+	var b = v.rotinas.moradores[1]
+	v.familias.definir(a, true, 1500.0)
+	v.familias.definir(b, false, 1500.0)
+	v.oficios.dar(b, "reprodutor")
+	a.par = null
+	b.par = null
+	v.familias.formar(a, b)
+	var no_colo := 0
+	for i in 12:
+		a.gravida_ate = -1.0
+		a.pronto_em = -INF
+		a.espera = 0.0
+		b.pronto_em = -INF
+		b.espera = 0.0
+		a.carga = 0
+		v.rotinas.mostrar_pacote(a)
+		a.tipo = "pedra"
+		a.carga = 1
+		v.rotinas.mostrar_pacote(a)
+		v.familias.engravidar()
+		conferir(a.gravida_ate > 0.0, "Engravidou levando pedra") if i == 0 else null
+		no_colo += int(a.jeito == "colo")
+	conferir(no_colo == 0, "Grávida não segue com a carga na frente da barriga (%d de 12)" % no_colo)
+	await acabou(v)
+	casos += 1
+
+# --- Casa -------------------------------------------------------------------------------------------
+
+# --- Arquivo ---------------------------------------------------------------------------------------

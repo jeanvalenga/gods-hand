@@ -299,17 +299,20 @@ static func nomes() -> Array:
 # Chamado por rotinas.mostrar_pacote, com quantas peças aparecem.
 static func carregar(m, tipo: String, itens: int) -> void:
 	var tinha: bool = m.carregando
+	var trocou := false
 	m.carregando = itens > 0
 	m.pacote.visible = m.carregando
 	if m.carregando:
-		if not tinha or m.leva_tipo != tipo:
+		# Engravidou levando no colo: troca de jeito na hora.
+		trocou = tinha and m.jeito == "colo" and m.gravida_ate >= 0.0
+		if not tinha or m.leva_tipo != tipo or trocou:
 			# Grávida não leva nada na frente da barriga.
 			var jeitos: Array = JEITOS[tipo].filter(func(j): return j != "colo" or m.gravida_ate < 0.0)
 			m.jeito = jeitos[sorte.randi() % jeitos.size()]
 		m.leva_tipo = tipo
 		m.leva_itens = itens
 		arrumar(m)
-	if tinha != m.carregando:
+	if tinha != m.carregando or trocou:
 		# Andando ou parado, os braços pegam ou soltam agora.
 		var atual: String = m.player.current_animation
 		for jeito in COM_CARGA:

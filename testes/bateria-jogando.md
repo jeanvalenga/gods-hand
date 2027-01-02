@@ -478,6 +478,7 @@ Cada um foi reproduzido antes de corrigir.
 | BUG-09 | Com material na mão, soltar na diagonal de uma obra, a uns 2,5 m da quina → cai no chão; a menos de 2 m, entra na obra | Auto OK 02/01 (bugs_test) | |
 | BUG-10 | Automático ligado e sem criar gente por pouca comida; salvar e abrir → continua sem criar até a comida passar do ponto de voltar | Auto OK 02/01 (bugs_test) | |
 | BUG-11 | Cercar um campo de construções e tirar uma depois → em uns 10 s ele volta a contar na comida, sem esperar o trigo dourar; salvar e abrir com ele cercado não conta | Auto OK 02/01 (bugs_test) | |
+| BUG-12 | Mulher levando pedra ou madeira na frente do corpo engravida no caminho → passa a carga pro ombro ou pras costas | Auto OK 02/01 (bugs_test) | |
 
 ## Cursor do mouse (27/12)
 

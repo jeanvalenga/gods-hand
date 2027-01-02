@@ -270,6 +270,7 @@ func engravidar() -> void:
 		m.gravida_ate = agora() + GRAVIDEZ
 		m.pai_do_bebe = m.par.id
 		vestir(m)
+		v.rotinas.mostrar_pacote(m)
 		cabem -= 1
 
 func partos() -> void:
