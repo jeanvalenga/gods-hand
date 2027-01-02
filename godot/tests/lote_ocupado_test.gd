@@ -470,7 +470,7 @@ func testar_frete() -> void:
 		m.corpo.position = chao(v, meio + Vector2(0.4, 0.2))
 		m.obra = outra
 		m.frete = {n = Pronta.armazem(v), saldo = v.armazens.saldo(Pronta.armazem(v), "madeira"), tipo = "madeira", qtd = 4, retirado = true, destino = outra.alvo}
-		# Com rota (cai no `bloquear`) e parado (cai no `esvaziar_lotes`).
+		# Com rota (cai no `desviar`) e parado (cai no `esvaziar_lotes`).
 		if k % 2 == 0:
 			r.ir(m, outra.alvo, "canteiro")
 		else:
@@ -483,21 +483,20 @@ func testar_frete() -> void:
 		c.confirmar()
 		var o: Dictionary = c.obras.back()
 		r.esvaziar_lotes()
-		var novas: Array = v.lenha.pilhas.keys().filter(func(n): return n not in antes)
-		var soma := 0
-		for n in novas:
-			soma += v.lenha.pilhas[n].quantidade
-			if v.fixos.any(func(f: Rect2): return f.has_point(plano(n.position))):
-				falhas.append([tipos[k], "pilha dentro do lote"])
-		if soma != 4 or not m.frete.is_empty():
-			falhas.append([tipos[k], "material", soma])
-		for n in novas:
-			v.lenha.pilhas[n].quantidade = 0
-			v.lenha.atualizar(n)
+		var outra_pilha: bool = v.lenha.pilhas.keys().any(func(n): return n not in antes)
+		# Com rota, sai com a mesma tarefa. Parado, sem rota, a madeira da obra vira carga dele.
+		if outra_pilha or m.frete.get("qtd", 0) + m.carga != 4 or (k % 2 == 0 and m.obra != outra):
+			falhas.append([tipos[k], "material", m.frete, m.carga])
+		var saiu := {ok = false}
+		await andar(v, 10.0, func() -> bool:
+			saiu.ok = not dentro(v, o, m.corpo)
+			return saiu.ok)
+		if not saiu.ok or m.frete.get("qtd", 0) + m.carga != 4:
+			falhas.append([tipos[k], "não saiu com a carga", m.estado, m.frete, m.carga])
 		c.demolicao.demolir_obra(o, {})
 		await andar(v, 3.0)
 	print("fora do esperado: ", falhas)
-	conferir(falhas.is_empty(), "Quem levava material larga a pilha ao lado do lote, inteira")
+	conferir(falhas.is_empty(), "Quem levava material sai do lote com ele na mão")
 	casos += 1
 	v.queue_free()
 	await process_frame

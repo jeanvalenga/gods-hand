@@ -102,6 +102,8 @@ class Morador:
 			fonte = n
 	var alvo: Vector3
 	var caminho := PackedVector2Array()
+	# Uma obra nova entrou na frente da rota, e ele está na fila pra dar a volta (desviar).
+	var cortada := false
 	var velocidade := 0.0
 	var fase_passo := 0.0
 	var postura := preload("res://animacao_aldeao.gd").new()
@@ -256,6 +258,7 @@ class Morador:
 
 	func esperar() -> void:
 		cambaleio = 0.0
+		cortada = false
 		if not frete.is_empty():
 			suprimentos.interromper(self)
 		entrega = null
@@ -1232,7 +1235,7 @@ func forma_do_lote(lote: Rect2) -> Array:
 func fecha(lote: Rect2, p: Vector2, forma: Array) -> bool:
 	if not vila.tampa(lote, FOLGA_LOTE, p):
 		return false
-	return forma.is_empty() or vila.construcao.no_lote_girado(forma[0], forma[1], p, 0.0 if rua_pronta(Vector2i(p)) else FOLGA_LOTE)
+	return forma.is_empty() or vila.construcao.no_lote_girado(forma[0], forma[1], p, 0.0 if rua_pronta(Vector2i(p.round())) else FOLGA_LOTE)
 
 # Célula ocupada pelo Tutu que mudou enquanto ele estava lá -> fechada ou não quando ele sair.
 var embaixo_do_tutu := {}
@@ -1421,17 +1424,111 @@ func bloquear(lote: Rect2) -> void:
 	marcar(lote)
 	refazer_bolsoes([lote])
 	vila.recanto.soltar_preso()
-	# Pelos trechos da rota, e não só pelos pontos dela: em linha reta, os dois podem ficar fora do lote.
-	var area := lote.grow(0.8)
-	var caixa := AABB(Vector3(area.position.x, -1, area.position.y), Vector3(area.size.x, 2, area.size.y))
+	# Jean, 1 jan: obra nova não faz ninguém parar nem largar a carga. Caminho livre, a pessoa nem percebe; tapado, dá a volta.
+	var forma := forma_do_lote(lote)
 	for m in moradores:
-		var de := Vector3(m.corpo.position.x, 0, m.corpo.position.z)
-		for q in m.caminho:
-			var ate := Vector3(q.x, 0, q.y)
-			if caixa.intersects_segment(de, ate) != null:
-				m.esperar()
-				break
-			de = ate
+		if m.cortada or m.estado in PASSO_CURTO:
+			continue
+		var saindo := m.estado == "sair"
+		if tapa(lote, forma, plano(frente_da_casa(m) if saindo else m.corpo.position), m.depois_de_sair.get("caminho", PackedVector2Array()) if saindo else m.caminho):
+			m.cortada = true
+			desvios.append(m)
+	# Quem está mais perto da obra primeiro: os outros ainda têm chão até ela.
+	desvios.assign(desvios.filter(func(m): return m.cortada and is_instance_valid(m.corpo)))
+	if desvios.size() > DESVIOS_POR_PASSO:
+		var meio := lote.get_center()
+		desvios.sort_custom(func(a, b): return plano(a.corpo.position).distance_squared_to(meio) < plano(b.corpo.position).distance_squared_to(meio))
+
+# Entrando pela porta, no pátio, nos degraus ou já saindo do lote: poucos passos, que nenhuma obra nova atravessa.
+const PASSO_CURTO := ["entrar", "encostar", "patio_creche", "subir", "desocupar"]
+# Cada volta é uma busca de caminho. Com a vila inteira na rua, espalha por vários passos.
+const DESVIOS_POR_PASSO := 4
+var desvios: Array[Morador] = []
+
+# Algum trecho da rota passa pelo prédio? Pela forma de verdade dele, com a mesma folga da grade: a rua ao lado não conta.
+func tapa(lote: Rect2, forma: Array, de: Vector2, rota: PackedVector2Array) -> bool:
+	var area := lote.grow(FOLGA_LOTE)
+	for ate in rota:
+		if area.intersects(Rect2(de, Vector2.ZERO).expand(ate), true):
+			var passos := ceili(de.distance_to(ate) / 0.25)
+			for k in passos + 1:
+				if fecha(lote, de.lerp(ate, float(k) / maxi(1, passos)), forma):
+					return true
+		de = ate
+	return false
+
+func dar_a_volta(quantos: int) -> void:
+	while quantos > 0 and not desvios.is_empty():
+		var m: Morador = desvios.pop_front()
+		if m.cortada and m in moradores:
+			m.cortada = false
+			desviar(m)
+			quantos -= 1
+
+# O fim da rota continua valendo. Se a obra o cobriu, vale outro ponto do mesmo destino, sem ficar bem mais longe dele.
+func outra_volta(de: Vector3, rota: PackedVector2Array, alvo: Vector3, estado: String) -> PackedVector2Array:
+	if rota.is_empty():
+		return rota
+	var fim := rota[-1]
+	if not mapa.is_point_solid(Vector2i(fim.round())):
+		return calcular_rota(de, Vector3(fim.x, 0, fim.y), estado, 0.0)
+	var nova := calcular_rota(de, alvo, estado, 1.0 if estado == "buscar" else 0.0)
+	if nova.is_empty() or nova[-1].distance_to(plano(alvo)) > fim.distance_to(plano(alvo)) + 2.5:
+		return PackedVector2Array()
+	return nova
+
+# Mesmo destino, com a mesma carga, tarefa e reserva.
+func desviar(m: Morador) -> void:
+	if m.estado == "sair":
+		var depois := m.depois_de_sair
+		if depois.is_empty():
+			return
+		var volta := outra_volta(frente_da_casa(m), depois.caminho, depois.alvo, depois.estado)
+		if not volta.is_empty():
+			depois.caminho = volta
+			return
+		guardar_na_mao(m)
+		m.esperar()
+		atravessar_porta(m, false)
+		return
+	if m.caminho.is_empty():
+		return
+	var nova := outra_volta(m.corpo.position, m.caminho, m.alvo, m.estado)
+	if not nova.is_empty():
+		var corria := m.correndo
+		iniciar_rota(m, nova, m.alvo, m.estado)
+		m.correndo = corria
+		return
+	if m.estado == "passear":
+		continuar_passeio(m)
+		return
+	if m.estado == "voltar" and voltar(m):
+		return
+	# Nenhum caminho: solta a reserva na hora, e a carga procura outro destino.
+	guardar_na_mao(m)
+	m.esperar()
+	m.tempo = 0.0
+	if m.carga > 0 or m.madeira > 0 or m.trigo > 0:
+		decidir(m)
+		# Sem destino nenhum, fica à vista das obras, e de noite faz a pilha, como com tudo cheio.
+		if m.estado == "espera" and m.trigo == 0:
+			m.sem_vaga = true
+
+# O material que ia pra obra passa a ser carga dele, em vez de virar pilha no chão ao largar a tarefa.
+func guardar_na_mao(m: Morador) -> void:
+	if not m.frete.get("retirado", false):
+		return
+	if m.carga <= 0 and m.madeira <= 0:
+		m.tipo = m.frete.tipo
+		m.carga = m.frete.qtd
+	elif m.leva() != m.frete.tipo:
+		return
+	elif m.carga > 0:
+		m.carga += m.frete.qtd
+	else:
+		m.madeira += m.frete.qtd
+	m.frete = {}
+	mostrar_pacote(m)
 
 # Jean, 23 dez: dá pra pôr construção em cima de gente. A grade fecha na hora (ninguém novo entra) e quem
 # ficou dentro do lote sai em linha reta pela borda mais perto; a obra só chama construtores com o lote
@@ -1472,12 +1569,16 @@ func esvaziar_lotes() -> void:
 			# Caído, cambaleando, pegando fogo, fugindo ou já de saída: termina primeiro (tudo isso acaba sozinho).
 			if m.estado in ["caido", "em_chamas", "fugir", "suspenso"] or m.cambaleio > 0 or (m.estado in ["desocupar", "sair"] and not venceu):
 				continue
+			# Com destino, vai embora sozinho: a rota dele já foi refeita a partir daqui (desviar).
+			if not m.caminho.is_empty() and not venceu:
+				continue
 			var fora := perto(plano(m.corpo.position), 0.0, mapa, 60)
 			if not mapa.is_in_boundsv(fora):
 				fora = perto(vila.cidade.praca.centro)
 			var solo = vila.solo_em(Vector3(fora.x, 0, fora.y)) if mapa.is_in_boundsv(fora) else null
 			if solo == null:
 				continue
+			guardar_na_mao(m)
 			m.esperar()
 			if venceu:
 				m.corpo.position = solo
@@ -2562,6 +2663,7 @@ func iniciar_rota(m: Morador, caminho: PackedVector2Array, local: Vector3, estad
 		var rumo := p.direction_to(caminho[0])
 		m.girar_antes = absf(angle_difference(m.corpo.rotation.y, atan2(rumo.x, rumo.y))) > 2.0
 	m.caminho = caminho
+	m.cortada = false
 	m.ultimo_ponto = p
 	m.estado = estado
 	m.alvo = local
@@ -3439,6 +3541,7 @@ func atualizar(dt: float) -> void:
 	turno.atualizar()
 	passo += 1
 	ritmo_da_vila = vila.celeiros.ritmo()
+	dar_a_volta(DESVIOS_POR_PASSO)
 	var olho: Vector3 = vila.camera.position
 	# Planos da tela da câmera (só em cidade grande, para a IA espaçada de quem está fora dela).
 	var tela: Array = vila.camera.get_frustum() if moradores.size() > MINIMO_PARA_ESPACAR else []

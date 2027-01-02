@@ -2,6 +2,13 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Obra nova não para quem está andando (1 jan)
+
+- Relato do Jean: uma fundação na frente de quem passava fazia todos pararem e largarem o que levavam, até quem ia pela rua ao lado. `rotinas.bloquear` mandava esperar todo mundo cuja rota cruzava a caixa reta do lote com 0,8 m de folga.
+- Agora só conta quem passa pela forma de verdade do prédio, e ele dá a volta pro mesmo destino com a mesma carga e reserva. Sem caminho nenhum, solta a reserva na hora e leva a carga a outro lugar; de noite, sem destino, faz a pilha de sempre. Quem está dentro do lote sai com a carga na mão (antes largava uma pilha ao lado).
+- Até 4 rotas refeitas por passo, os mais perto da obra primeiro. Salvar no meio refaz as que faltam.
+- **Teste:** `desvio_test`, seis casos; cinco falham no código de antes.
+
 ## Barra de cima com guardado e limite (1 jan)
 
 - Madeira, pedra e comida mostram guardado/limite, somando os armazéns ou celeiros prontos, e à parte o que está no chão. Sem prédio, só o número. O total que os outros sistemas usam não mudou.

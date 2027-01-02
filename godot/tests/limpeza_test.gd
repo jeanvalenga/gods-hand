@@ -361,7 +361,8 @@ func lote_no_caminho() -> void:
 	m.caminho = PackedVector2Array([ate])
 	c.confirmar()
 	c.sem_ima = false
-	conferir(m.caminho.is_empty(), "Quem ia cruzar o lote em linha reta para e procura outro caminho")
+	r.dar_a_volta(r.desvios.size())
+	conferir(m.estado == "passear" and m.caminho.size() > 1 and m.caminho[-1].distance_to(ate) < 1.0, "Quem ia cruzar o lote em linha reta dá a volta até o mesmo lugar")
 	await fim(v)
 
 func caido_no_aplainado() -> void:
