@@ -444,7 +444,7 @@ Aprovada pelo Jean com o GPTÉCO, que desenhou o prédio. Só ajuda, não castig
 - O pátio abre quando o cuidador chega. Sem ele, as crianças voltam e mantêm as vagas. A troca voluntária de adulto por idoso espera a noite. Pegar na mão ou dar ofício libera o posto para outra pessoa e impede a volta de quem saiu naquele dia.
 - **Sem casa:** não ganha vaga (escolha do Claude: a creche é do bairro). Quem perde a casa mantém a que tinha.
 - **Rotina:** de dia no pátio, de noite em casa. Mão, arremesso, medo, fogo, sono e Tutu vêm antes.
-- **Mãe:** o descanso que sobra depois da felicidade cai 25%. Um desconto por parto, se o recém-nascido ou um irmão tem vaga. Vaga que vem depois vale uma vez, sobre o que ainda falta. O minuto de formar o casal e os 6 min de gravidez não mudam. De dia precisa de cuidador no pátio, à noite basta ter responsável. Fechar não desfaz o desconto. Demolir e refazer não vale de novo.
+- **Mãe:** o descanso que sobra depois da felicidade cai 30%. Um desconto por parto, se o recém-nascido ou um irmão tem vaga. Vaga que vem depois vale uma vez, sobre o que ainda falta. O minuto de formar o casal e os 6 min de gravidez não mudam. De dia precisa de cuidador no pátio, à noite basta ter responsável. Fechar não desfaz o desconto. Demolir e refazer não vale de novo.
 - **Dica:** vagas ocupadas, fila e situação do cuidador. Sem ninguém disponível para as crianças matriculadas, mostra “Fechada: ninguém livre pra cuidar”.
 - **Fora:** criança crescendo mais rápido, mãe rendendo menos sem creche, "famílias beneficiadas" na dica, dez gestos diferentes (são quatro: palmas, dançar, pular e apontar).
 - Números no [histórico](historico.md#creche-28-dez).

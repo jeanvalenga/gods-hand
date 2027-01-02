@@ -30,7 +30,7 @@ func testar() -> void:
 	seed(26)
 	Avora.agrupar_passos = false
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["parado", "roda", "regiao", "clique", "nascer", "pular", "largar", "menu", "terreno", "plantada", "girar", "puxar", "igual_ao_save", "ladeira", "ruas", "rua_de_graca", "ruas_curtas"]:
+	for caso in ["parado", "roda", "regiao", "clique", "nascer", "pular", "largar", "menu", "terreno", "plantada", "girar", "puxar", "igual_ao_save", "ladeira", "ruas", "rua_de_graca", "disputa", "ruas_curtas"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await call(caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -907,6 +907,103 @@ func emendar(v, de: Vector2, rumo: Vector2, pagas := 2) -> Dictionary:
 		traco.append(de + rumo * k)
 	c.restaurar({tipo = "Estrada", piso = "ladrilho", transform = Transform3D(), lote = Rect2(), pontos = traco, feitos = [0.0, 0.0, 0.0, 0.0], pagos = range(4).map(func(k): return k < pagas)})
 	return c.historico.back()
+
+# As três regras de 1 jan juntas, na partida nova: a dica da estrada, prédio na frente da rua na hora da pedra e obra nova no
+# caminho de quem leva. Nenhuma pedra some, nasce ou vai parar no chão.
+func disputa() -> void:
+	seed(7)
+	var v = await nova()
+	v.semente.plantar(Praca.REGIAO.centro)
+	v.celeiros.consumindo = false
+	v.tutu.espera = 9999.0
+	v.tutu.passeio = 9999.0
+	v.deus.tutu.passado = "madeira"
+	v.mata.frutas.clear()
+	# Só seis pedras, das pilhas do começo: dá pro prédio (4) e sobram 2 pra rua, que pede mais.
+	var fica := 6
+	for n in v.lenha.pilhas.keys():
+		var s = v.lenha.pilhas[n]
+		if s.tipo == "pedra":
+			s.quantidade = mini(s.quantidade, fica)
+			fica -= s.quantidade
+	for n in v.rotinas.reservas:
+		v.rotinas.reservas[n] = 0
+	var c = v.construcao
+	var gente: Array = v.rotinas.moradores
+	for m in gente:
+		if not m.idoso and m.corpo.visible:
+			v.oficios.dar(m, "construtor")
+	conferir(v.dica_do_comeco() == tr("OBJ_ESTRADA"), "A dica da estrada está no canto")
+	var predio := perto_de(v, "Santuário", v.construcao.praca.centro, 22.0)
+	conferir(not predio.is_empty() and v.dica_do_comeco() == tr("OBJ_ESTRADA"), "Pôr um prédio não some com a dica")
+	var gratis: Dictionary = c.historico.filter(func(o): return o.tipo == "Estrada")[0]
+	var rua := emendar(v, gratis.trilha[-1], gratis.trilha[0].direction_to(gratis.trilha[-1]), 0)
+	conferir(v.dica_do_comeco() == "", "Puxar a rua some com ela")
+	var havia := pedra_toda(v)
+	var visto := {desviou = {}, pilhas = 0, conta = [], rua_antes = false}
+	for i in int(240.0 / DT):
+		var levam: Array = [] if i % 10 else gente.filter(func(m): return m.estado == "canteiro" and not m.caminho.is_empty() and plano(m.corpo.position).distance_to(m.caminho[-1]) > 7.0 and m.frete.get("tipo", m.material) == "pedra" and (m.madeira > 0 or m.frete.get("retirado", false)))
+		for m in levam:
+			var pra_rua: bool = m.trecho >= 0
+			if visto.desviou.has(pra_rua):
+				continue
+			var antes: int = v.lenha.pilhas.values().filter(func(s): return s.tipo == "pedra").size()
+			var tem: int = m.madeira + m.frete.get("qtd", 0)
+			for adiante in [4.0, 7.0, 10.0, 13.0]:
+				if m.cortada:
+					break
+				var casa := perto_de(v, "Casa", v.rotinas.ponto_adiante(m.caminho, plano(m.corpo.position), adiante), 0.0)
+				if not casa.is_empty() and not m.cortada:
+					c.demolicao.demolir({obra = casa})
+			if not m.cortada:
+				continue
+			for k in 30:
+				v._physics_process(DT)
+			visto.desviou[pra_rua] = [tem == m.madeira + m.frete.get("qtd", 0), m.estado == "canteiro", v.lenha.pilhas.values().filter(func(s): return s.tipo == "pedra").size() <= antes]
+			break
+		v._physics_process(DT)
+		# Estoque, caminho e entrega: a parte do prédio nunca vai pra rua.
+		if v.armazens.total("pedra") + predio.entregue.pedra + gente.reduce(func(a, m): return a + (m.frete.qtd if is_same(m.obra, predio) and m.frete.get("retirado", false) and m.frete.tipo == "pedra" else 0), 0) < predio.custo.pedra:
+			visto.rua_antes = true
+		if i % 30 == 0 and pedra_toda(v) != havia:
+			visto.conta.append([i, pedra_toda(v)])
+	print("desvios (true = ia pra rua): ", visto.desviou, ", prédio ", predio.entregue, ", rua ", rua.pagos)
+	conferir(visto.desviou.size() == 2 and visto.desviou.values().all(func(a): return a == [true, true, true]), "Casa na frente de quem leva pedra, pra rua e pro prédio: dá a volta com a mesma carga e nada no chão")
+	conferir(predio.entregue.pedra == predio.custo.pedra and rua.pagos.count(true) == 6 - predio.custo.pedra and not visto.rua_antes, "O prédio recebe a dele sem a rua passar na frente, e ela fica com o que sobra")
+	conferir(visto.conta.is_empty(), "A conta da pedra fecha o tempo todo (%d) %s" % [havia, visto.conta.slice(0, 3)])
+	fechar()
+
+func perto_de(v, tipo: String, q: Vector2, de: float) -> Dictionary:
+	var c = v.construcao
+	c.cancelar()
+	c.selecionar(tipo)
+	var achou := {}
+	for raio in range(0, 12):
+		for k in 24:
+			var p := q + Vector2.from_angle(TAU * k / 24) * (de + raio * (1.0 if de > 0.0 else 0.2))
+			var solo = v.solo_em(Vector3(p.x, 0, p.y))
+			if solo == null or not achou.is_empty():
+				continue
+			c.atualizar(solo)
+			if c.local_livre:
+				c.confirmar()
+				achou = c.obras.back()
+	c.cancelar()
+	return achou
+
+# Guardada, em pilhas, nas costas, e já posta em prédio ou em trecho cobrado.
+func pedra_toda(v) -> int:
+	var soma := pedra_da_ilha(v)
+	for m in v.rotinas.moradores:
+		soma += (m.carga if m.tipo == "pedra" else 0) + (m.madeira if m.material == "pedra" else 0)
+		if m.frete.get("retirado", false) and m.frete.tipo == "pedra":
+			soma += m.frete.qtd
+	for o in v.construcao.historico:
+		if o.tipo == "Estrada":
+			soma += range(o.pagos.size()).filter(func(k): return o.pagos[k] and o.cobra[k]).size()
+		elif o.has("entregue"):
+			soma += o.entregue.get("pedra", 0)
+	return soma
 
 # Perto da água e de ladeira a rua encurta, e some quando não cabem uns 4 m.
 func ruas_curtas() -> void:

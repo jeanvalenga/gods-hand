@@ -36,6 +36,11 @@ Pedra por dia de jogo, antes e depois. "Ao lado" é `pedreira_sim`: vila pronta 
 
 - **Longe rende menos**, mais no nível 1, que faz uma viagem por bloco: a 25 m, 36 e 65; a 40 m, 28 e 64.
 
+### Junção com a obra que não para ninguém e a creche com cuidador (1 jan)
+
+- Caso novo `semente_test disputa`, com seis pedras na partida nova: a dica some quando se puxa a rua e não quando se põe prédio; o prédio recebe as quatro dele e a rua fica com duas; casa posta na frente de quem leva pedra, pra um e pra outro, faz dar a volta com a mesma carga. A conta da pedra fecha o tempo todo, nas sementes 7, 17 e 42.
+- Os textos da creche passaram a dizer que ela só abre com alguém livre pra cuidar.
+
 ## Obra nova não para quem está andando (1 jan)
 
 - Relato do Jean: uma fundação na frente de quem passava fazia todos pararem e largarem o que levavam, até quem ia pela rua ao lado. `rotinas.bloquear` mandava esperar todo mundo cuja rota cruzava a caixa reta do lote com 0,8 m de folga.
@@ -2357,6 +2362,6 @@ Todas as reformas pedidas terminaram nos dois cenários. As três médias de com
 
 ### Ajuste do descanso com creche
 
-Jean pediu um intervalo um pouco menor. A creche reduz 25% do descanso restante entre filhos, antes 20%. O primeiro descanso de 3 min passa de 2min24s para 2min15s. Formação, gravidez e infância seguem iguais.
+Jean pediu um intervalo um pouco menor e fechou em 30% do descanso restante entre filhos (eram 20%, passou por 25% no mesmo dia). O primeiro descanso de 3 min passa de 2min24s para 2min06s. Formação, gravidez e infância seguem iguais.
 
-Mesmo cenário acima com 100 moradores, uma creche e sementes 17, 42 e 93. Em um dia, cada partida teve 22 nascimentos e 22 reformas concluídas com os dois descontos. Comida final média de 509,7 para 525. Essa amostra não mede o efeito acumulado de várias creches.
+Mesmo cenário acima com 100 moradores, uma creche e sementes 17, 42 e 93. Em um dia, cada partida teve 22 nascimentos e 22 reformas concluídas com 20% e com 25%. Os 30% não foram simulados, a pedido dele. Comida final média de 509,7 para 525. Essa amostra não mede o efeito acumulado de várias creches.

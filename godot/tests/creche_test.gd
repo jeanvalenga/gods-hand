@@ -320,7 +320,7 @@ func testar_desconto() -> void:
 	var parir := func():
 		f.dar_a_luz(mae)
 		return v.rotinas.moradores.back()
-	# Parto com vaga: 3 min viram 2,25, e o minuto de formar fica inteiro.
+	# Parto com vaga: 3 min viram 2,1, e o minuto de formar fica inteiro.
 	mae.pai_do_bebe = pai.id
 	var um = parir.call()
 	conferir(is_equal_approx(falta.call(), 240.0) and not mae.descontou, "Sem creche ainda, 3 min mais o de formar")
@@ -338,18 +338,18 @@ func testar_desconto() -> void:
 	conferir(um.creche == n and v.creches.cuidador(n) != null and not mae.descontou, "De dia a matrícula sozinha não adianta o parto")
 	r.noite = true
 	v.creches.conferir()
-	conferir(um.creche == n and is_equal_approx(falta.call(), 60.0 + 180.0 * 0.75) and mae.descontou, "O bebê ganhou vaga: 25%% a menos do descanso (%.0f s)" % falta.call())
-	conferir(is_equal_approx(mae.espera, 240.0 * 0.75), "Separados, o dobro também encurta")
+	conferir(um.creche == n and is_equal_approx(falta.call(), 60.0 + 180.0 * 0.7) and mae.descontou, "O bebê ganhou vaga: 30%% a menos do descanso (%.0f s)" % falta.call())
+	conferir(is_equal_approx(mae.espera, 240.0 * 0.7), "Separados, o dobro também encurta")
 	for k in 3:
 		v.creches.conferir()
-	conferir(is_equal_approx(falta.call(), 195.0), "Só uma vez")
+	conferir(is_equal_approx(falta.call(), 186.0), "Só uma vez")
 	# Demolir e erguer outra não reaplica.
 	var outra: Node3D = erguer(v, TIPO, casa.position, 12.0).modelo
 	v.construcao.demolicao.demolir({predio = n, obra = v.construcao.historico.filter(func(o): return o.modelo == n)[0]})
 	conferir(um.creche == null, "Demolida, a criança fica sem vaga")
 	for k in 3:
 		v.creches.conferir()
-	conferir(um.creche == outra and is_equal_approx(falta.call(), 195.0), "Outra creche: vaga nova, sem desconto de novo")
+	conferir(um.creche == outra and is_equal_approx(falta.call(), 186.0), "Outra creche: vaga nova, sem desconto de novo")
 	# Segundo parto com as vagas cheias: vale o irmão já matriculado.
 	for i in 9:
 		crianca(v, casa, 1.0)
@@ -364,7 +364,7 @@ func testar_desconto() -> void:
 	conferir(um.creche == outra and not mae.descontou, "Irmão sem caminho mantém a vaga, mas não adianta o próximo parto")
 	r.liberar_lote(barreira)
 	v.creches.conferir()
-	conferir(dois.creche == null and is_equal_approx(falta.call(), 60.0 + 300.0 * 0.75), "Irmão matriculado vale pro parto novo, um desconto só")
+	conferir(dois.creche == null and is_equal_approx(falta.call(), 60.0 + 300.0 * 0.7), "Irmão matriculado vale pro parto novo, um desconto só")
 	# Sem ninguém com vaga, nada; a vaga que vem depois vale sobre o que falta.
 	for m in criancas(v):
 		if m.creche == outra:
@@ -384,12 +384,12 @@ func testar_desconto() -> void:
 	for m in v.creches.matriculados(outra).slice(0, 1):
 		f.definir(m, m.mulher, f.INFANCIA + 1.0)
 	v.creches.conferir()
-	conferir(tres.creche == outra and is_equal_approx(falta.call(), 60.0 + 140.0 * 0.75), "Vaga depois: 25%% do que ainda falta (%.0f s)" % falta.call())
+	conferir(tres.creche == outra and is_equal_approx(falta.call(), 60.0 + 140.0 * 0.7), "Vaga depois: 30%% do que ainda falta (%.0f s)" % falta.call())
 	# Descanso quase no fim: não há o que descontar.
 	mae.descontou = false
 	f.esperar_por(mae, 40.0)
 	v.creches.conferir()
-	conferir(is_equal_approx(falta.call(), 40.0) and is_equal_approx(mae.espera, 60.0 - 40.0 + 20.0 * 0.75), "No último minuto, junto não muda; separado, só o que passa dele")
+	conferir(is_equal_approx(falta.call(), 40.0) and is_equal_approx(mae.espera, 60.0 - 40.0 + 20.0 * 0.7), "No último minuto, junto não muda; separado, só o que passa dele")
 	# A gravidez não muda.
 	mae.pronto_em = f.agora() - 1.0
 	pai.pronto_em = f.agora() - 1.0
