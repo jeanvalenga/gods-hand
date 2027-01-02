@@ -7,7 +7,8 @@ extends "res://tests/oficios_test.gd"
 func testar() -> void:
 	var lista := {pilhas = pilhas_na_casa_vizinha, estrada = estrada_cortada, porta = saida_sem_destino, viuvos = viuvos_com_filhos,
 		copa = copa_na_frente_do_tutu, cartao = cartao_com_dois_botoes, diagonal = mira_na_diagonal, freio = freio_no_save,
-		pena = pena_no_save, campo = campo_sem_caminho, gravida = gravida_com_carga, celeiro = primeiro_celeiro, exausto = exausto_no_quarteirao}
+		pena = pena_no_save, campo = campo_sem_caminho, gravida = gravida_com_carga, celeiro = primeiro_celeiro, exausto = exausto_no_quarteirao,
+		antigo = copia_do_antigo}
 	var pedidos := OS.get_cmdline_user_args()
 	for nome in lista:
 		if pedidos.is_empty() or nome in pedidos:
@@ -542,3 +543,36 @@ func exausto_no_quarteirao() -> void:
 	casos += 1
 
 # --- Arquivo ---------------------------------------------------------------------------------------
+
+# Save de antes, e a cópia dele não sai (disco cheio, pasta travada): o automático não grava por cima do único que existe.
+func copia_do_antigo() -> void:
+	var caminho := "user://teste-antigo-%d.save" % Time.get_ticks_usec()
+	var v = await ilha(4)
+	var d := Arquivo.capturar(v)
+	await acabou(v)
+	d.versao -= 1
+	Arquivo.gravar(caminho, d)
+	var velho := FileAccess.get_file_as_bytes(caminho)
+	var destino := caminho + ".antigo"
+	DirAccess.make_dir_absolute(destino)
+	var jogo = preload("res://partida.tscn").instantiate()
+	jogo.caminho = caminho
+	root.add_child(jogo)
+	for i in 600:
+		await physics_frame
+		if jogo.carregado:
+			break
+	conferir(jogo.carregado, "A partida nova abre")
+	jogo.iniciado = true
+	jogo.vila.esperando = false
+	jogo.salvar()
+	conferir(FileAccess.get_file_as_bytes(caminho) == velho, "Sem a cópia, o arquivo velho fica como estava")
+	conferir(jogo.erro.visible, "E a tela avisa que não salvou")
+	DirAccess.remove_absolute(destino)
+	jogo.salvar()
+	conferir(FileAccess.get_file_as_bytes(destino) == velho and not Arquivo.ler(caminho).is_empty(), "Deu pra copiar: guarda o velho e volta a salvar")
+	jogo.iniciado = false
+	jogo.free()
+	for x in [caminho, destino]:
+		DirAccess.remove_absolute(x)
+	casos += 1

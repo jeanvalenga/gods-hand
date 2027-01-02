@@ -398,7 +398,8 @@ func abrir() -> void:
 	else:
 		if FileAccess.file_exists(caminho):
 			# Estragado ou de uma versão antiga: guarda antes de a partida nova gravar por cima.
-			DirAccess.copy_absolute(caminho, caminho + (".antigo" if Arquivo.antigo(caminho) else ".invalido"))
+			falta_guardar = caminho + (".antigo" if Arquivo.antigo(caminho) else ".invalido")
+			guardar_velho()
 		vila.espalhar_pedras()
 		if vila.pronta:
 			vila.realocar_fontes()
@@ -495,10 +496,17 @@ func salvar_ja() -> void:
 	salvar()
 	atualizar_hud()
 
+# Pra onde vai o arquivo velho que ainda não foi copiado. Enquanto a cópia não sai, nada grava por cima dele.
+var falta_guardar := ""
+func guardar_velho() -> bool:
+	if falta_guardar != "" and DirAccess.copy_absolute(caminho, falta_guardar) == OK:
+		falta_guardar = ""
+	return falta_guardar == ""
+
 func salvar() -> void:
 	if not iniciado or falhou or vila.esperando:
 		return
-	var gravou := Arquivo.gravar(caminho, dados_da_partida())
+	var gravou := guardar_velho() and Arquivo.gravar(caminho, dados_da_partida())
 	if gravou:
 		tempo_salvo = vila.tempo
 	erro.text = "" if gravou else tr("FALHA_SALVAR")
