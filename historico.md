@@ -2,6 +2,11 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Casas melhoradas e armazém nível 2 no menu Construir (2 jan)
+
+- Casa popular e confortável em Moradia e armazém nível 2 em Armazenamento, cada um logo depois do básico e só depois de aprendido no Livro. Tudo é o da cópia: preço (17 madeiras; 17 e 7; 36 e 14), molde, tempo, save e demolição. A Pedreira nível 2 segue só no cinzel.
+- O Livro passa a dizer os dois jeitos, construir pela aba ou usar o cinzel, com os dois preços.
+
 ## Só estrada de ladrilho (1 jan)
 
 - **Terra desligada por um interruptor**, sem apagar nada. O ladrilho vale desde o começo, com os mesmos números, e saiu do Livro da Criação. O menu Construir perdeu os dois cartões e a aba Caminhos.

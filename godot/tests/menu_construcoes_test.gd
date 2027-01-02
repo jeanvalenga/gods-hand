@@ -77,7 +77,11 @@ func testar() -> void:
 	conferir(m.aba == "Armazenamento" and m.botoes.keys() == ["Armazém", "Celeiro"], "Reabre na última aba usada")
 	# Com tudo aprendido: cada cartão na aba dele, e as cinco abas e a descrição cabem na largura.
 	var sabia: Array = v.deus.conhecimentos.duplicate()
-	v.deus.conhecimentos.append_array(["casa_de_oficios", "pedreira", "creche"])
+	v.deus.conhecimentos.append_array(["casa_de_oficios", "pedreira", "creche", "popular", "confortavel", "armazem_2", "pedreira_2"])
+	# A menor tela que o jogo promete. O desenho é sempre de 1440 x 810, encolhido.
+	root.size = Vector2i(1280, 720)
+	await process_frame
+	m.posicionar()
 	por_aba.clear()
 	var apertadas := []
 	for a in m.abas_visiveis():
@@ -87,10 +91,30 @@ func testar() -> void:
 			m.mostrar_descricao(nome)
 			await process_frame
 			await process_frame
-			if m.descricao.get_line_count() > 2 or m.painel.get_combined_minimum_size().x > m.painel.size.x or m.abas.size.y > 36:
+			var b: Button = m.botoes[nome]
+			var titulo: Label = b.find_child("Nome", true, false)
+			var fora: bool = not m.painel.get_global_rect().encloses(b.get_global_rect()) or titulo.get_minimum_size().x > b.size.x - 16 or b.get_child(0).get_combined_minimum_size().y > b.size.y - 16
+			if fora or not v.get_viewport().get_visible_rect().encloses(m.painel.get_global_rect()) or m.descricao.get_line_count() > 2 or m.painel.get_combined_minimum_size().x > m.painel.size.x or m.abas.size.y > 36:
 				apertadas.append(nome)
-	conferir(por_aba == {"Moradia": ["Casa", "Creche"], "Produção": ["Campo", "Pedreira"], "Armazenamento": ["Armazém", "Celeiro"], "Comunidade": ["Poço", "Mural", "Casa de Ofícios", "Recanto do Tutu"], "Fé": ["Templo", "Santuário", "Totem"]}, "Cartões com tudo aprendido %s" % [por_aba])
-	conferir(apertadas.is_empty(), "Abas e descrição cabem %s" % [apertadas])
+	conferir(por_aba == {"Moradia": ["Casa", "popular", "confortavel", "Creche"], "Produção": ["Campo", "Pedreira"], "Armazenamento": ["Armazém", "armazem_2", "Celeiro"], "Comunidade": ["Poço", "Mural", "Casa de Ofícios", "Recanto do Tutu"], "Fé": ["Templo", "Santuário", "Totem"]}, "Cartões com tudo aprendido %s" % [por_aba])
+	conferir(apertadas.is_empty(), "Cartões, abas e descrição cabem em 1280 x 720 %s" % [apertadas])
+	root.size = Vector2i(1440, 810)
+	await process_frame
+	m.posicionar()
+	m.fechar()
+	m.abrir()
+	# O cartão do melhorado: nome, preço, miniatura dele e o que muda. Os números do texto são os do jogo.
+	m.trocar_aba("Moradia")
+	conferir(m.botoes.popular.find_child("Nome", true, false).text == tr("MELHORIA_NOME_POPULAR") and m.custos.popular.keys() == ["madeira"] and m.custos.popular.madeira.text == "17" and m.custos.confortavel.pedra.text == "7", "Nome e preço da popular e da confortável")
+	conferir(["popular", "confortavel", "armazem_2"].all(func(nivel): return Miniaturas.feitas.get(nivel, 0) == 1), "Miniatura do modelo melhorado, pedida uma vez")
+	var difere := []
+	for nivel in ["popular", "confortavel", "armazem_2"]:
+		m.mostrar_descricao(nivel)
+		var dados: Dictionary = c.MELHORIAS[nivel]
+		var numeros: Array = [dados.vagas] if dados.has("vagas") else [dados.limite.x, dados.limite.y]
+		if not m.descricao.text.begins_with(c.nome_da_melhoria(nivel)) or not numeros.all(func(n): return str(n) in m.descricao.text) or tr("DESC_" + nivel.to_upper()) == "DESC_" + nivel.to_upper():
+			difere.append(nivel)
+	conferir(difere.is_empty(), "A descrição diz no que difere %s" % [difere])
 	v.deus.conhecimentos.assign(sabia)
 	tecla(v, KEY_B)
 	# Esc fecha sem abrir a pausa.

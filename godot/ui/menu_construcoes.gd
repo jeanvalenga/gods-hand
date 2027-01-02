@@ -5,6 +5,8 @@ extends RefCounted
 # arrastando da praça ou de uma rua (Jean, 1 jan). Cada cartão tem a miniatura
 # 3D do próprio modelo (miniaturas.gd, feita uma vez só), o nome, o custo com ícones e a descrição no
 # topo do painel com o mouse em cima. Faltar material não bloqueia (2.2.3): só o número fica vermelho.
+# O melhorado que se ergue direto (casa popular, confortável, armazém nível 2; Jean, 2 jan) tem cartão próprio, logo depois do
+# básico: nele o nome do item é a chave de construcao.MELHORIAS.
 # Escolher um cartão fecha o painel e põe o molde na mão. Só aparecem as construções desbloqueadas, e
 # uma aba sem nada desbloqueado some (progressão futura pelos conhecimentos do deus).
 # Cores, fontes e caixas vêm do tema (ui/tema.tres). Aqui só posição e comportamento.
@@ -81,20 +83,34 @@ func _init(cena: Node3D, construcao) -> void:
 	painel.hide()
 	Miniaturas.preparar(vila, itens())
 
-# Construções desbloqueadas, na ordem do catálogo.
+# Construções desbloqueadas, na ordem do catálogo, cada uma seguida dos níveis dela que já se aprendeu.
 func itens() -> Array[String]:
 	var lista: Array[String] = []
 	for nome in c.fichas:
 		if desbloqueado(nome):
 			lista.append(nome)
+			lista.append_array(c.niveis_diretos(nome))
 	return lista
+
+# O item pode ser um nível: o prédio dele, o nome e o preço do cartão.
+func nivel_de(item: String) -> String:
+	return item if c.MELHORIAS.has(item) else ""
+
+func predio_de(item: String) -> String:
+	return c.MELHORIAS[item].tipo if nivel_de(item) != "" else item
+
+func nome_de(item: String) -> String:
+	return c.nome_da_melhoria(item) if nivel_de(item) != "" else tr(item)
+
+func preco_de(item: String) -> Vector2i:
+	return c.preco_direto(item) if nivel_de(item) != "" else c.preco_base(item)
 
 func desbloqueado(nome: String) -> bool:
 	var exige: String = c.fichas[nome].conhecimento
 	return exige == "" or exige in vila.deus.conhecimentos
 
 func aba_de(nome: String) -> String:
-	return c.fichas[nome].aba
+	return c.fichas[predio_de(nome)].aba
 
 func abas_visiveis() -> Array[String]:
 	var lista: Array[String] = []
@@ -196,7 +212,7 @@ func cartao(nome: String) -> Button:
 	fotos[nome] = foto
 	var titulo := Label.new()
 	titulo.name = "Nome"
-	titulo.text = tr(nome)
+	titulo.text = nome_de(nome)
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coluna.add_child(titulo)
@@ -206,7 +222,7 @@ func cartao(nome: String) -> Button:
 	linha.add_theme_constant_override("separation", 4)
 	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coluna.add_child(linha)
-	var preco: Vector2i = c.preco_base(nome)
+	var preco := preco_de(nome)
 	var numeros := {}
 	for material in ["madeira", "pedra"]:
 		var quanto: int = preco.x if material == "madeira" else preco.y
@@ -288,15 +304,15 @@ func desenhar_icone(i: Control, material: String) -> void:
 		i.draw_polyline(pontos + PackedVector2Array([pontos[0]]), HUD.cor("Mare"), 1.5)
 
 func mostrar_descricao(nome: String) -> void:
-	descricao.text = tr(nome) + ": " + tr(c.fichas[nome].descricao)
+	descricao.text = nome_de(nome) + ": " + tr(c.fichas[nome].descricao if nivel_de(nome) == "" else "DESC_" + nome.to_upper())
 
 func escolher(nome: String) -> void:
 	fechar()
-	c.selecionar(nome)
+	c.selecionar(predio_de(nome), nivel_de(nome))
 
 # Quanto falta de cada material para a construção, olhando o estoque da cidade agora.
 func falta(nome: String) -> Vector2i:
-	var preco: Vector2i = c.preco_base(nome)
+	var preco := preco_de(nome)
 	return Vector2i(maxi(preco.x - vila.armazens.total("madeira"), 0), maxi(preco.y - vila.armazens.total("pedra"), 0))
 
 func conferir_custos() -> void:
