@@ -33,6 +33,8 @@ func obra_de_rua(pontos: Array, piso: String, trechos_prontos: int) -> void:
 	c.restaurar({tipo = "Estrada", piso = piso, transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = feitos, pagos = pagos, pontos = o.trilha})
 
 func testar() -> void:
+	# A terra guardada também acende.
+	preload("res://construcao.gd").TERRA_LIGADA = true
 	var v = await ilha(6)
 	limpar(v)
 	v.som.button_pressed = true

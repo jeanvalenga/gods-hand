@@ -1,13 +1,13 @@
 extends "res://tests/pedreira_test.gd"
 
-# Pedreira nível 2 (Jean e GPTÉCO, 28 dez; ideia 31): oito vagas e dois blocos por viagem, armazém com lugar pra um só, a noite
+# Pedreira nível 2 (Jean e GPTÉCO, 28 dez; ideia 31): oito vagas e três blocos por viagem, armazém com lugar pra um só, a noite
 # e o save no meio do segundo bloco, e a melhoria com gente lá dentro.
 # Rodar: godot --headless --path godot --script res://tests/pedreira_2_test.gd [-- nome do caso]
 const SABER := "pedreira_2"
 
 func testar() -> void:
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["melhoria", "oito", "patio", "luz", "lugar_pra_um", "anoitecer", "guardado", "martelo", "conta_do_automatico"]:
+	for caso in ["melhoria", "oito", "patio", "luz", "lugar_pra_um", "anoitecer", "dia", "guardado", "martelo", "conta_do_automatico"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await call(caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -51,7 +51,7 @@ func melhoria() -> void:
 	conferir(andar(v, 90.0, func(): return cortando(v, n).size() == 4), "Durante a obra, os quatro seguem trabalhando")
 	o.entregue = o.custo.duplicate()
 	c.trabalhar(o, o.total)
-	conferir(v.pedreiras.vagas(n) == 8 and v.pedreiras.blocos(n) == 2 and v.pedreiras.todas_as_vagas() == 8, "Depois: oito vagas e dois blocos")
+	conferir(v.pedreiras.vagas(n) == 8 and v.pedreiras.blocos(n) == 3 and v.pedreiras.todas_as_vagas() == 8, "Depois: oito vagas e três blocos")
 	conferir(v.pedreiras.equipe(n).is_empty() and andar(v, 60.0, func(): return cortando(v, n).size() == 4), "Quem estava lá sai e volta pro lugar novo")
 	v.pedreiras.dica(n, Vector2.ZERO, 9.0)
 	conferir(v.pedreiras.dica(n, Vector2.ZERO, 9.0) == tr("PEDREIRA_DICA") % [tr("MELHORIA_NOME_PEDREIRA_2"), 4, 8], v.pedreiras.dica(n, Vector2.ZERO, 9.0))
@@ -74,7 +74,7 @@ func oito() -> void:
 		for m in v.rotinas.moradores:
 			if m.oficio == Oficios.PEDREIRO and m.estado == "entregar" and m.tipo == "pedra":
 				viagens[m] = maxi(viagens.get(m, 0), m.carga)
-	conferir(viagens.size() >= 6 and viagens.values().all(func(k): return k == 2), "Toda viagem leva dois blocos (%s)" % str(viagens.values()))
+	conferir(viagens.size() >= 6 and viagens.values().all(func(k): return k == 3), "Toda viagem leva três blocos (%s)" % str(viagens.values()))
 	conferir(Pronta.estoque(v).pedra >= 12, "E chegam no armazém (%d)" % Pronta.estoque(v).pedra)
 	await fim(v)
 
@@ -108,7 +108,7 @@ func patio() -> void:
 					batidas[m] = l
 				la.append(l)
 				if m.estado == "trabalhar" and m.fonte == n:
-					if m.tempo > 118.5 and m.tempo < 119.0:
+					if m.tempo > v.pedreiras.segundos(n) - 1.5 and m.tempo < v.pedreiras.segundos(n) - 1.0:
 						var olha: Vector2 = Modelo.nivel(n).postos[m.posto].olha
 						var frente: Vector3 = n.global_transform.basis * Vector3(olha.x, 0, olha.y)
 						if absf(angle_difference(m.direcao_final, atan2(frente.x, frente.z))) > 0.05:
@@ -147,17 +147,25 @@ func lugar_pra_um() -> void:
 	conferir(v.pedreiras.equipe(n).size() == 1 and v.pedreiras.equipe(n)[0].blocos == 1, "Com lugar pra um bloco, vai um mineiro buscar um")
 	andar(v, 200.0)
 	conferir(Pronta.estoque(v).pedra == 50 and gente.all(func(m): return m.carga == 0) and v.lenha.pilhas.is_empty(), "Enche certinho, sem sobra no chão (%d)" % Pronta.estoque(v).pedra)
-	# Três lugares: um vai buscar dois, outro um.
-	Pronta.estoque(v).pedra = 47
+	# Quatro lugares: um vai buscar três, outro um.
+	Pronta.estoque(v).pedra = 46
 	parados(v)
 	andar(v, 60.0)
 	var quer: Array = v.pedreiras.equipe(n).map(func(m): return m.blocos)
 	quer.sort()
-	conferir(quer == [1, 2], "Com três lugares, saem um de dois e um de um %s" % str(quer))
-	# O armazém enche com ele cortando o segundo: leva o que tem.
-	var dois = v.pedreiras.equipe(n).filter(func(m): return m.blocos == 2)[0]
-	conferir(andar(v, 200.0, func(): return dois.carga == 1), "Primeiro bloco pronto, segue pro segundo")
-	conferir(dois.fonte == n and dois.estado == "trabalhar", "Sem sair do lugar")
+	conferir(quer == [1, 3], "Com quatro lugares, saem um de três e um de um %s" % str(quer))
+	var tres = v.pedreiras.equipe(n).filter(func(m): return m.blocos == 3)[0]
+	conferir(andar(v, 200.0, func(): return tres.carga == 1), "Primeiro bloco pronto, segue pro segundo")
+	conferir(tres.fonte == n and tres.estado == "trabalhar", "Sem sair do lugar")
+	# O armazém quase enche com ele cortando: sai com dois, que é o que cabe, e nada sobra no chão.
+	for m in gente:
+		if m != tres:
+			m.carga = 0
+			m.esperar()
+	Pronta.estoque(v).pedra = 48
+	conferir(andar(v, 200.0, func(): return tres.fonte == null) and tres.carga == 2, "Com lugar pra dois, sai com dois (%d)" % tres.carga)
+	andar(v, 90.0)
+	conferir(Pronta.estoque(v).pedra == 50 and gente.all(func(m): return m.carga == 0 or m.tipo != "pedra") and v.lenha.pilhas.is_empty(), "E enche certinho outra vez (%d)" % Pronta.estoque(v).pedra)
 	await fim(v)
 
 func anoitecer() -> void:
@@ -170,6 +178,21 @@ func anoitecer() -> void:
 	v.ciclo.hora = v.ciclo.FIM_ENTARDECER + 1
 	andar(v, 90.0)
 	conferir(m.fonte == null and m.carga == 0 and Pronta.estoque(v).pedra == 1, "Anoiteceu: entrega o que tem (%d) e vai dormir (%s)" % [Pronta.estoque(v).pedra, m.estado])
+	await fim(v)
+
+# O alvo do Jean (1 jan): uns 70 por dia, cheia. Com a vila vivendo, quem mede é pedreira_sim.
+func dia() -> void:
+	var v = await ilha(9)
+	var n := melhorada(v)
+	sem_soltas(v)
+	mineiros(v, 9)
+	v.ciclo.hora = 0.0
+	var tirou := 0
+	for i in 12:
+		andar(v, 100.0)
+		tirou += Pronta.estoque(v).pedra
+		Pronta.estoque(v).pedra = 0
+	conferir(tirou >= 60 and tirou <= 80, "Num dia, com oito: %d pedras" % tirou)
 	await fim(v)
 
 func guardado() -> void:
@@ -188,8 +211,8 @@ func guardado() -> void:
 	conferir(range(6).all(func(i):
 		var a = v.rotinas.moradores[i]
 		var b = w.rotinas.moradores[i]
-		return b.estado == "trabalhar" and b.fonte == dela and b.posto == a.posto and b.carga == 1 and b.blocos == 2 and is_equal_approx(b.tempo, a.tempo)), "Cada um no posto, com um bloco nas costas e o segundo pela metade")
-	conferir(andar(w, 200.0, func(): return Pronta.estoque(w).pedra >= 12), "E entregam os doze (%d)" % Pronta.estoque(w).pedra)
+		return b.estado == "trabalhar" and b.fonte == dela and b.posto == a.posto and b.carga == 1 and b.blocos == 3 and is_equal_approx(b.tempo, a.tempo)), "Cada um no posto, com um bloco nas costas e o segundo pela metade")
+	conferir(andar(w, 350.0, func(): return Pronta.estoque(w).pedra >= 18), "E entregam os dezoito (%d)" % Pronta.estoque(w).pedra)
 	await fim(w)
 	# Posto que o nível 1 não tem: abre, e a pessoa procura serviço.
 	var e := d.duplicate(true)

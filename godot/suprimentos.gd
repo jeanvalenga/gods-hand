@@ -234,9 +234,27 @@ func largar_ao_lado(o: Dictionary, n: MeshInstance3D, de: Vector2) -> bool:
 func pedido_estrada(o: Dictionary, equipe: Array, destino: Vector3, devido := {}) -> Dictionary:
 	var tipo: String = v.construcao.material_da_estrada(o)
 	var unidades := falta_na_estrada(o, equipe)
-	if devido.get(tipo, 0) > 0:
-		unidades = mini(unidades, v.armazens.total(tipo,true) - devido[tipo])
+	# Prédio e melhoria vêm antes da rua, também os pedidos depois dela (Jean, 1 jan); a da bandeira passa na frente de todos.
+	var antes: int = 0 if is_same(o, v.construcao.da_vez()) else maxi(devido.get(tipo, 0), pedem_os_predios(tipo))
+	if antes > 0:
+		unidades = mini(unidades, v.armazens.total(tipo,true) - antes)
 	return fonte(destino,tipo,unidades) if unidades > 0 and pode_usar(o, tipo) else {}
+
+# O que os prédios e as melhorias em obra ainda esperam e ninguém está trazendo. Obra sem caminho, ou com gente saindo do lote,
+# não conta: ninguém pode levar nada a ela, e a rua ficaria parada à toa.
+func pedem_os_predios(tipo: String) -> int:
+	var soma := 0
+	for o in v.construcao.obras:
+		if o.has("custo") and o.entregue.get(tipo, 0) < o.custo.get(tipo, 0) and not v.rotinas.esperando_sair(o) and tem_caminho(o):
+			soma += falta(o, tipo, v.rotinas.moradores.filter(func(m): return is_same(m.obra, o)))
+	return soma
+
+# Guardado por alguns segundos, como o posto do trecho: a conta é uma rota até a praça.
+func tem_caminho(o: Dictionary) -> bool:
+	var r = v.rotinas
+	if not o.has("caminho") or r.relogio - o.caminho[1] >= r.RECONFERIR_POSTO:
+		o.caminho = [r.posto_acessivel(r.plano(r.posto_de_obra(o, 0))), r.relogio]
+	return o.caminho[0]
 
 func falta_na_estrada(o: Dictionary, equipe: Array) -> int:
 	var unidades := 0

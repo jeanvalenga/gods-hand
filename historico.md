@@ -2,6 +2,40 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Só estrada de ladrilho (1 jan)
+
+- **Terra desligada por um interruptor**, sem apagar nada. O ladrilho vale desde o começo, com os mesmos números, e saiu do Livro da Criação. O menu Construir perdeu os dois cartões e a aba Caminhos.
+- **Só se puxa do chão**, com a mão vazia, da praça ou de uma rua. Uma dica no canto diz isso até a primeira estrada ou o fim do primeiro dia.
+- As quatro ruas do começo nascem de ladrilho, de graça.
+
+### Prédio pega pedra antes da rua (1 jan)
+
+- Ideia do Claude, aprovada pelo Jean. Enquanto um prédio ou uma melhoria espera pedra que ninguém está trazendo, a rua só usa o que passa disso, mesmo que ela tenha sido pedida antes. Carga que já saiu pra rua segue; a obra da bandeira continua na frente de tudo; prédio sem caminho não conta.
+
+Simulado com o jogador automático (`ruas_sim`), partida nova, 115 m de rua pedidos no minuto zero, três dias. Cada coluna: terra → só ladrilho → ladrilho com prédio na frente. Tempos em minutos.
+
+| Semente | Primeiro celeiro | Prédio parado sem pedra no estoque | Ruas prontas | Pedra guardada no fim dos dias 1, 2 e 3 | 25 moradores |
+|---|---|---|---|---|---|
+| 17 | 4,7 → 6,0 → 3,1 | 0,0 → 4,0 → 0,0 | 2,9 → 5,3 → 6,2 | 21, 59, 88 → 9, 53, 85 → 7, 47, 89 | 20,1 → 19,2 → 19,1 |
+| 42 | 3,9 → 6,0 → 2,7 | 0,0 → 3,8 → 0,7 | 2,5 → 5,0 → 7,7 | 21, 57, 96 → 7, 48, 83 → 12, 59, 99 | 19,1 → 19,1 → 19,2 |
+| 93 | 4,2 → 5,3 → 3,6 | 0,0 → 4,4 → 1,3 | 2,7 → 5,7 → 6,6 | 24, 65, 105 → 4, 54, 81 → 12, 53, 85 | 19,2 → 19,2 → 19,2 |
+
+- **A primeira medida do ladrilho estava errada:** o jogador automático contava rua em obra como obra dele e deixava de pedir prédio até as ruas acabarem. O atraso de então misturava isso com a falta de pedra. Os números acima são os certos.
+- **Vila pequena que enche de rua:** com 207 m pedidos no minuto zero, que é o que coube na área do começo, o celeiro sai aos 2,5 a 3,6 min e os 25 moradores aos 19,1 a 20,1. As ruas é que demoram, 20 a 24 min.
+
+### Pedreira rendendo mais (1 jan)
+
+- Alvo do Jean: uns 45 por dia no nível 1 e 70 no nível 2, com ela cheia. Nível 1: 50 s por bloco (eram 120), um por viagem. Nível 2: 85 s e três por viagem (eram 120 e dois). Vagas, preços, madeira e pedra solta não mudaram. Com os mesmos 50 s nos dois, o nível 2 daria 118.
+
+Pedra por dia de jogo, antes e depois. "Ao lado" é `pedreira_sim`: vila pronta de 30, ela a 14 m do armazém, sem pedra solta, um dia de aquecimento. "Partida inteira" é `ruas_sim` com tudo ligado, 119 min com 115 m de rua no começo, só os dias em que ela ficou cheia quase o dia todo.
+
+| | Antes, ao lado (1 semente, 2 dias) | Depois, ao lado (17, 42, 93; 3 dias cada) | Partida inteira (17 / 42 / 93) |
+|---|---|---|---|
+| Nível 1 | 23 | 44,7 / 44,3 / 44,3 | 41, 45, 44, 47 / 39, 39, 45, 48 / 39, 42, 45, 45 |
+| Nível 2 | 48 | 71,7 / 71,7 / 70,7 | 69, 72, 72 / 70, 72, 72 / 70, 72, 72 |
+
+- **Longe rende menos**, mais no nível 1, que faz uma viagem por bloco: a 25 m, 36 e 65; a 40 m, 28 e 64.
+
 ## Obra nova não para quem está andando (1 jan)
 
 - Relato do Jean: uma fundação na frente de quem passava fazia todos pararem e largarem o que levavam, até quem ia pela rua ao lado. `rotinas.bloquear` mandava esperar todo mundo cuja rota cruzava a caixa reta do lote com 0,8 m de folga.

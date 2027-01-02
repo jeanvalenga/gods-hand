@@ -11,8 +11,6 @@ const Campos = preload("res://campos.gd")
 const Modelos = preload("res://construcoes_modelo.gd")
 const Brinquedo = preload("res://brinquedo.gd")
 const TAMANHO = Vector2i(296, 220)
-const ESTRADA = "Estrada"
-const ESTRADA_DE_LADRILHO = "Estrada de ladrilho"
 
 static var cache: Dictionary[String, Texture2D] = {}
 # Quantas vezes cada miniatura foi pedida ao desenho (os testes conferem que é uma só).
@@ -47,11 +45,7 @@ func tirar(vila: Node, nomes: Array[String]) -> void:
 	var telas := {}
 	for nome in nomes:
 		var modelo: Node3D
-		if nome == ESTRADA:
-			modelo = estrada(vila.construcao.material_do_piso("terra"))
-		elif nome == ESTRADA_DE_LADRILHO:
-			modelo = estrada(vila.construcao.material_do_piso("ladrilho"))
-		elif nome in fichas:
+		if nome in fichas:
 			modelo = fichas[nome].criar_modelo.call()
 			if nome == "Campo":
 				trigo(modelo)
@@ -144,32 +138,3 @@ func trigo(campo: Node3D) -> void:
 	var no := MultiMeshInstance3D.new()
 	no.multimesh = mm
 	campo.add_child(no)
-
-# A estrada não tem modelo: um trecho curvo, com o piso dela, sobre um quadrado de grama.
-func estrada(piso: Material) -> Node3D:
-	var n := Node3D.new()
-	piso = piso.duplicate()
-	# O ladrilho já segue a coordenada do mundo.
-	if piso is StandardMaterial3D:
-		piso.uv1_triplanar = true
-		piso.uv1_world_triplanar = true
-		piso.uv1_scale = Vector3.ONE * 0.3
-		piso.vertex_color_use_as_albedo = false
-	var grama := MeshInstance3D.new()
-	var chao := BoxMesh.new()
-	chao.size = Vector3(6, 0.2, 6)
-	grama.mesh = chao
-	grama.material_override = Catalogo.tinta("5f9a45")
-	grama.position.y = -0.1
-	n.add_child(grama)
-	for k in 7:
-		var pedaco := MeshInstance3D.new()
-		var faixa := BoxMesh.new()
-		faixa.size = Vector3(1.9, 0.06, 1.1)
-		pedaco.mesh = faixa
-		pedaco.material_override = piso
-		var t := (k - 3) / 3.0
-		pedaco.position = Vector3(sin(t * 1.1) * 1.4, 0.03, t * 2.6)
-		pedaco.rotation.y = cos(t * 1.1) * 0.5 - 0.5 + t * 0.4
-		n.add_child(pedaco)
-	return n

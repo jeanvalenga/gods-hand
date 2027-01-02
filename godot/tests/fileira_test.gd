@@ -64,7 +64,7 @@ func fazer_rua(pontos: PackedVector2Array) -> void:
 	for k in n:
 		feitos.append(c.TRABALHO_TRECHO)
 		pagos.append(true)
-	c.restaurar({tipo = "Estrada", piso = "terra", transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = feitos, pagos = pagos, pontos = pontos.duplicate()})
+	c.restaurar({tipo = "Estrada", piso = "ladrilho", transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = feitos, pagos = pagos, pontos = pontos.duplicate()})
 	c.atualizar_caminhos()
 
 func gramado(pontos: PackedVector2Array) -> bool:

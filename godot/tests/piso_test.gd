@@ -1,9 +1,11 @@
 extends "res://tests/comeco_test.gd"
 
 # godot --headless --path . --script res://tests/piso_test.gd -- [casos]
-# Estrada de terra no começo e a de ladrilho no Livro (Jean, 27 dez): o que cada uma gasta e quanto se anda nela, a
-# emenda que o ladrilho não faz com a terra, a troca por cima da rua pronta e o save.
+# Só estrada de ladrilho (Jean, 1 jan): sai da praça e de qualquer rua sem aprender nada, por pedra, e nada põe terra na ilha.
+# Os outros casos ligam a terra guardada (construcao.TERRA_LIGADA): o que cada uma gasta e quanto se anda nela, a emenda que
+# o ladrilho não faz com ela, a troca por cima da rua pronta e o save.
 const LADRILHO := "Estrada de ladrilho"
+const Construcao = preload("res://construcao.gd")
 var c
 var r
 
@@ -14,14 +16,15 @@ func testar() -> void:
 	# Aqui cada rua é contada.
 	preload("res://semente.gd").com_ruas = false
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["livro", "ritmo", "obra_de_terra", "obra_de_ladrilho", "emenda", "puxar", "trocar", "troca_sem_pedra", "troca_no_save", "troca_e_martelo", "saves"]:
+	for caso in ["so_ladrilho", "so_ladrilho_no_save", "ritmo", "obra_de_terra", "obra_de_ladrilho", "emenda", "puxar", "trocar", "troca_sem_pedra", "troca_no_save", "troca_e_martelo", "saves"]:
 		if pedidos.is_empty() or caso in pedidos:
 			print("--- ", caso)
+			Construcao.TERRA_LIGADA = not caso.begins_with("so_ladrilho")
 			await call(caso)
 	print("TUDO OK" if sucesso else "FALHOU")
 	quit(0 if sucesso else 1)
 
-func ilha(sabe := true):
+func ilha():
 	var v = await nova()
 	c = v.construcao
 	r = v.rotinas
@@ -31,8 +34,6 @@ func ilha(sabe := true):
 			v.remover_arvore(n)
 	gastar(v, "madeira")
 	gastar(v, "pedra")
-	if sabe:
-		v.deus.conhecimentos.append("ladrilho")
 	return v
 
 func p3(v, p: Vector2) -> Vector3:
@@ -101,21 +102,57 @@ func pisos(o: Dictionary) -> Array:
 		lista.append(c.piso_em(c.ponto_da_trilha(o.trilha, (k + 0.5) * c.TRECHO / maxf(c.comprimento_da_trilha(o.trilha), o.trechos * c.TRECHO))[0]))
 	return lista
 
-func livro() -> void:
-	var v = await ilha(false)
-	var m = c.catalogo
-	m.aba = "Caminhos"
-	m.abrir()
-	conferir(m.botoes.keys() == ["Estrada"] and c.preco_base("Estrada") == Vector2i(1, 0), "No começo, só a de terra, por madeira")
-	v.deus.essencia = 30
-	v.livro.abrir()
-	v.livro.cartoes.ladrilho.botao.pressed.emit()
-	conferir(v.deus.essencia == 0 and c.sabe_ladrilho() and "1 " in v.livro.cartoes.ladrilho.estado.text, "O Livro ensina o ladrilho por 30 (%s)" % v.livro.cartoes.ladrilho.estado.text)
-	v.livro.fechar()
-	m.abrir()
-	conferir(m.botoes.keys() == ["Estrada", LADRILHO] and c.preco_base(LADRILHO) == Vector2i(0, 1) and m.custos[LADRILHO].keys() == ["pedra"], "Depois, a de ladrilho aparece, por pedra")
-	m.escolher(LADRILHO)
-	conferir(c.tipo == "Estrada" and c.piso == "ladrilho", "Escolher põe o ladrilho na mão")
+func so_ladrilho() -> void:
+	var v = await ilha()
+	conferir(v.deus.conhecimentos.is_empty() and not v.essencia.CONHECIMENTOS.has("ladrilho") and not v.livro.cartoes.has("ladrilho"), "O ladrilho saiu do Livro: ninguém aprende")
+	conferir(c.catalogo.itens().all(func(n): return c.fichas.has(n)) and "Caminhos" not in c.catalogo.abas_visiveis(), "E nenhuma estrada está no menu")
+	conferir(c.copiar(p3(v, Vector2(8.6, 2.2))) and c.tipo == "Estrada" and c.piso == "ladrilho", "Da praça sai ladrilho")
+	c.cancelar()
+	# Puxada da praça com a mão vazia, como o jogador faz.
+	conferir(c.copiar(p3(v, Vector2(8.6, 0))), "Segura na beira da praça")
+	v.cursor += Vector2(80, 0)
+	for x in [12, 20, 29]:
+		c.atualizar(p3(v, Vector2(x, 0)))
+	conferir(c.local_livre and not c.valido and tr("FALTA_PEDRA") % 1 in c.aviso.text and c.aviso.text.begins_with("Estrada   ") and "ladrilho" not in c.aviso.text, "Sem pedra fica verde e avisa, e o nome é só Estrada (%s)" % c.aviso.text)
+	c.confirmar()
+	c.cancelar()
+	var o: Dictionary = c.obras.back()
+	conferir(c.copiar(p3(v, Vector2(20, 0))) and c.piso == "ladrilho", "De uma rua em obra também")
+	c.cancelar()
+	material(v, "pedra", o.trechos + 5)
+	construir(v, o)
+	conferir(o not in c.obras and o.piso == "ladrilho" and tudo(v, "pedra") == 5 and pisos(o).all(func(x): return x == "ladrilho"), "%d trechos, 1 de pedra cada" % o.trechos)
+	conferir(c.nome_da_obra(o) == "Estrada", "O martelo também só diz Estrada")
+	conferir(c.copiar(p3(v, Vector2(20, 0))) and c.piso == "ladrilho", "Pronta, sai outra dela")
+	c.cancelar()
+	# Nem pedindo terra pelo código.
+	c.selecionar("Estrada")
+	conferir(c.piso == "ladrilho" and c.preco_na_mao() == Vector2i(0, 1) and rua([Vector2(-9, 0), Vector2(-28, 0)], "terra").piso == "ladrilho", "Nada no jogo põe terra na mão nem na ilha")
+	c.cancelar()
+	conferir(c.vias.all(func(via): return via.piso == "ladrilho"), "Só ladrilho na ilha")
+	# Demolir devolve só a pedra entregue e não usada.
+	c.demolicao.so_pedaco_forcado = true
+	var alvo: Dictionary = c.demolicao.alvo_em(p3(v, Vector2(20, 0)))
+	conferir(c.demolicao.recuperavel(alvo) == {madeira = 0, pedra = 0}, "Demolir a pronta não devolve pedra")
+	c.demolicao.demolir(alvo)
+	conferir(c.piso_em(c.cidade(20, 0)) == "", "E o trecho sai")
+	fechar()
+
+# Uma rua pronta e uma em obra, com trecho feito, pago e por fazer.
+func so_ladrilho_no_save() -> void:
+	var v = await ilha()
+	rua([Vector2(9, 0), Vector2(28, 0)], "ladrilho")
+	rua([Vector2(20, 0), Vector2(20, 20)], "ladrilho", 2)
+	c.pagar_trecho(c.historico[1], 2)
+	var foto := func() -> Array:
+		return c.historico.map(func(o): return [o.piso, o.feitos.duplicate(), o.pagos.duplicate(), pisos(o), vertices(o), o in c.obras])
+	var antes: Array = foto.call()
+	v = await recarregar(v)
+	conferir(foto.call() == antes and antes[1][5] and not antes[0][5], "Abre igual: a pronta pronta e a em obra em obra")
+	var o: Dictionary = c.historico[1]
+	material(v, "pedra", 5)
+	construir(v, o)
+	conferir(o not in c.obras and c.vias.all(func(via): return via.piso == "ladrilho" and via.pronta), "E a obra termina depois de abrir")
 	fechar()
 
 func ritmo() -> void:
@@ -243,12 +280,9 @@ func emenda() -> void:
 
 # Mão vazia: a estrada puxada sai igual à rua de onde vem.
 func puxar() -> void:
-	var v = await ilha(false)
+	var v = await ilha()
 	rua([Vector2(9, 0), Vector2(28, 0)])
 	rua([Vector2(-9, 0), Vector2(-28, 0)], "ladrilho")
-	conferir(c.copiar(p3(v, Vector2(-20, 0))) and c.piso == "terra", "Sem saber o ladrilho, sai terra de qualquer rua")
-	c.cancelar()
-	v.deus.conhecimentos.append("ladrilho")
 	conferir(c.copiar(p3(v, Vector2(-20, 0))) and c.piso == "ladrilho", "Do ladrilho sai ladrilho")
 	c.cancelar()
 	conferir(c.copiar(p3(v, Vector2(20, 0))) and c.piso == "terra", "Da terra sai terra")

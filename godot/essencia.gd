@@ -23,7 +23,6 @@ static var CAMAS := 40
 # Com `milagre`, o cartão só existe depois que o jogador lançar aquele milagre uma vez (milagres.gd, gastar).
 const CONHECIMENTOS := {
 	"casa_de_oficios": {custo = 60, predio = "Casa de Ofícios", ramo = "construcoes"},
-	"ladrilho": {custo = 30, predio = "Estrada de ladrilho", ramo = "construcoes"},
 	"pedreira": {custo = 30, predio = "Pedreira", ramo = "construcoes"},
 	"creche": {custo = 15, predio = "Creche", ramo = "construcoes"},
 	"popular": {custo = 15, predio = "Casa", ramo = "melhorias"},

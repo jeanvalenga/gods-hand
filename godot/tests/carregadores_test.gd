@@ -204,6 +204,9 @@ func estrada() -> void:
 	var v = await ilha()
 	Pronta.guardar(v, 60, 30)
 	gente(v, ["agricultor", "pedreiro"])
+	# Sem pedra solta: o pedreiro só mexe na do armazém, e a conta fecha.
+	for n in v.rotinas.reservas:
+		v.rotinas.reservas[n] = 0
 	var c = v.construcao
 	c.selecionar("Estrada")
 	var p = v.cidade.praca
@@ -220,9 +223,9 @@ func estrada() -> void:
 	andar(v, 30.0)
 	conferir(o.feitos.all(func(f): return f == 0.0) and v.rotinas.moradores.all(func(m): return m.obra.is_empty()), "Sem assentar nenhum")
 	var gasto: int = o.cobra.count(true)
-	conferir(andar(v, 60.0, func(): return v.armazens.total("madeira") == 60 - gasto), "Gastou um por trecho e o resto voltou (%d de 60, %d trechos)" % [v.armazens.total("madeira"), gasto])
+	conferir(andar(v, 60.0, func(): return v.armazens.total("pedra") == 30 - gasto), "Gastou um por trecho e o resto voltou (%d de 30, %d trechos)" % [v.armazens.total("pedra"), gasto])
 	v.oficios.dar(v.rotinas.moradores[0], "construtor")
-	conferir(andar(v, 200.0, func(): return o not in c.obras) and v.armazens.total("madeira") == 60 - gasto, "O construtor assenta sem buscar mais nada")
+	conferir(andar(v, 200.0, func(): return o not in c.obras) and v.armazens.total("pedra") == 30 - gasto, "O construtor assenta sem buscar mais nada")
 	await fim(v)
 
 # Um ofício a mais na lista já segue a regra.

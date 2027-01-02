@@ -39,7 +39,7 @@ static func erguer(v: Node3D) -> void:
 		var d: Array = EM_VOLTA[nome]
 		por(v, d[0], v.cidade.praca.lugar(d[1], v.cidade.praca.raio + d[2]), d[3]).name = nome
 	for rumo in (RUMOS_DAS_RUAS if com_ruas else []):
-		rua(v, rumo, FIM_DA_RUA - v.cidade.praca.raio + 0.5, "ladrilho")
+		rua(v, rumo, FIM_DA_RUA - v.cidade.praca.raio + 0.5)
 	if v.armazens.madeira_de_teste == 0:
 		v.armazens.saldo(armazem(v), "madeira").quantidade = MADEIRA
 	v.armazens.saldo(armazem(v), "pedra").quantidade = PEDRA
@@ -111,7 +111,7 @@ static func guardar(v: Node3D, madeira: int, pedra := 0) -> void:
 	estoque(v).merge({madeira = madeira, pedra = pedra}, true)
 
 # Uma rua reta pronta, saindo da praça.
-static func rua(v: Node3D, rumo := 0.0, longe := 30.0, piso := "terra") -> Dictionary:
+static func rua(v: Node3D, rumo := 0.0, longe := 30.0, piso := "ladrilho") -> Dictionary:
 	var c = v.construcao
 	var p = v.cidade.praca
 	var pontos := PackedVector2Array()

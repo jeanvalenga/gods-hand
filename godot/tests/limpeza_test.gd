@@ -128,7 +128,7 @@ func ima_na_quina() -> void:
 		b = a.rotated(deg_to_rad(graus))
 		trilha.append(ali + b * 14.0)
 		for i in 2:
-			var via := {a = trilha[i], b = trilha[i + 1], raio = c.MEIA_LARGURA, pronta = true, piso = "terra", nivel = 0, primeira = i == 0, ultima = i == 1}
+			var via := {a = trilha[i], b = trilha[i + 1], raio = c.MEIA_LARGURA, pronta = true, piso = "ladrilho", nivel = 0, primeira = i == 0, ultima = i == 1}
 			vias.append(via)
 			c.registrar_via(via)
 		c.historico.append({tipo = "Estrada", trilha = trilha, vias = [vias], trechos = 1})
@@ -174,7 +174,9 @@ func pedras(v) -> int:
 	return soma
 
 func corte_de_estrada() -> void:
+	var ligada = preload("res://construcao.gd")
 	for piso in ["ladrilho", "terra"]:
+		ligada.TERRA_LIGADA = piso == "terra"
 		for corte in [[6.0, 9.0], [2.0, 7.0], [11.0, 13.5], [0.0, 7.5], [8.2, 23.0], [12.4, 12.9]]:
 			var v = await ilha(4)
 			var c = v.construcao
@@ -226,6 +228,7 @@ func corte_de_estrada() -> void:
 			conferir(resumo.call(w) == igual, "Com os trechos iguais")
 			w.queue_free()
 			await process_frame
+	ligada.TERRA_LIGADA = false
 	casos += 1
 
 # --- Gente -----------------------------------------------------------------------------------------

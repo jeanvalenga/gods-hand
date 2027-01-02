@@ -498,11 +498,11 @@ func casa_nova(v) -> Dictionary:
 
 # 2ª revisão do GPT da Rodada D: obra sem ninguém e todo mundo parado com carga.
 func testar_obra_sem_ninguem() -> void:
-	# (a) Estrada precisando de madeira.
-	var v = await ilha_parada("madeira")
+	# (a) Estrada precisando de pedra.
+	var v = await ilha_parada("pedra")
 	var r = v.rotinas
 	var c = v.construcao
-	var madeira_antes := total_de(v,"madeira")
+	var pedra_antes := total_de(v,"pedra")
 	var rua := estrada_de_teste(v)
 	if rua.is_empty():
 		conferir(false,"Estrada de teste")
@@ -512,9 +512,9 @@ func testar_obra_sem_ninguem() -> void:
 	for i in 600:
 		r.atualizar(0.1)
 	var andou: float = rua.feitos.reduce(func(x,y): return x+y) - feito_antes if rua in c.obras else 99.0
-	# Cada trecho pago gasta uma madeira (a estrada pode ter terminado).
+	# Cada trecho pago gasta uma pedra (a estrada pode ter terminado).
 	var gasto_na_rua: int = rua.pagos.filter(func(x): return x).size()
-	conferir(andou > 0.0 and total_de(v,"madeira") + gasto_na_rua == madeira_antes,"Estrada com todos parados: um vai com a madeira que segura, sem perder madeira")
+	conferir(andou > 0.0 and total_de(v,"pedra") + gasto_na_rua == pedra_antes,"Estrada com todos parados: um vai com a pedra que segura, sem perder pedra")
 	var antes := 0
 	v.queue_free()
 	# (b) Casa já abastecida pela mão.
@@ -536,7 +536,7 @@ func testar_obra_sem_ninguem() -> void:
 	r = v.rotinas
 	c = v.construcao
 	casa = casa_nova(v)
-	var pedra_antes := total_de(v,"pedra")
+	pedra_antes = total_de(v,"pedra")
 	# Dez madeiras são três viagens de uns 80 s. Com só três moradores, às vezes um deles faz as três sozinho.
 	for i in 4800:
 		r.atualizar(0.1)
@@ -629,7 +629,7 @@ func estrada_de_teste(v) -> Dictionary:
 					break
 			if not livre:
 				continue
-			c.restaurar({tipo = "Estrada", piso = "terra", transform=Transform3D(), lote=Rect2(), feito=0.0, feitos=[0.0, 0.0, 0.0],
+			c.restaurar({tipo = "Estrada", piso = "ladrilho", transform=Transform3D(), lote=Rect2(), feito=0.0, feitos=[0.0, 0.0, 0.0],
 				pagos=[false, false, false], pontos=PackedVector2Array([a, b])})
 			c.atualizar_caminhos()
 			return c.historico.back()

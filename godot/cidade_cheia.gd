@@ -7,7 +7,6 @@ extends RefCounted
 
 const Pronta = preload("res://vila_pronta.gd")
 const Velhice = preload("res://velhice.gd")
-const LADRILHO := "Estrada de ladrilho"
 const GENTE := 300
 # Quanto a cidade abre pra cada lado do centro da praça e onde passam as ruas de lado, em metros.
 const MEIO := 34.0
@@ -67,18 +66,18 @@ func erguer() -> void:
 func ruas() -> void:
 	var beira: float = v.cidade.praca.raio - 0.5
 	for lado in [-1.0, 1.0]:
-		rua(Vector2(lado * beira, 0), Vector2(lado * MEIO, 0), LADRILHO)
-		rua(Vector2(0, lado * beira), Vector2(0, lado * FUNDO), LADRILHO)
+		rua(Vector2(lado * beira, 0), Vector2(lado * MEIO, 0))
+		rua(Vector2(0, lado * beira), Vector2(0, lado * FUNDO))
 	for z in RUAS:
-		rua(Vector2(-MEIO, z), Vector2(MEIO, z), "Estrada")
+		rua(Vector2(-MEIO, z), Vector2(MEIO, z))
 	# As que ligam as ruas de lado, nas duas pontas da cidade.
 	for lado in [-1.0, 1.0]:
-		rua(Vector2(lado * (MEIO - 3.0), RUAS[2]), Vector2(lado * (MEIO - 3.0), RUAS[3]), "Estrada")
+		rua(Vector2(lado * (MEIO - 3.0), RUAS[2]), Vector2(lado * (MEIO - 3.0), RUAS[3]))
 
 # Sai do GENTE pedido e encurta até o jogo aceitar.
-func rua(de: Vector2, ate: Vector2, nome: String) -> bool:
+func rua(de: Vector2, ate: Vector2) -> bool:
 	while de.distance_to(ate) > 8.0:
-		c.selecionar(nome)
+		c.selecionar("Estrada")
 		c.inicio = centro + de
 		c.fim = centro + ate
 		c.trilha = PackedVector2Array([c.inicio, c.fim])

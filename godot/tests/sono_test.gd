@@ -211,7 +211,7 @@ func testar_reservas() -> void:
 	var c = v.construcao
 	var a: Vector2 = c.cidade(-20, 3.0)
 	var b: Vector2 = c.cidade(-20, 18.0)
-	c.restaurar({tipo = "Estrada", piso = "terra", transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = [0.0, 0.0, 0.0], pagos = [false, false, false], pontos = PackedVector2Array([a, b])})
+	c.restaurar({tipo = "Estrada", piso = "ladrilho", transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = [0.0, 0.0, 0.0], pagos = [false, false, false], pontos = PackedVector2Array([a, b])})
 	c.atualizar_caminhos()
 	for k in 9:
 		v.oficios.dar(r.moradores[k], Oficios.TODOS[k % 3])

@@ -244,7 +244,7 @@ func testar_mira() -> void:
 	var eixo: Vector2 = campo.centro + lado * (campo.meia.x + 2.35 + c.MEIA_LARGURA)
 	var a: Vector2 = eixo - ao_longo * 5.0
 	var b: Vector2 = eixo + ao_longo * 5.0
-	c.restaurar({tipo = "Estrada", piso = "terra", transform=Transform3D(), lote=Rect2(), feito=3.0, feitos=[1.5, 1.5], pagos=[true, true], pontos=PackedVector2Array([a, b])})
+	c.restaurar({tipo = "Estrada", piso = "ladrilho", transform=Transform3D(), lote=Rect2(), feito=3.0, feitos=[1.5, 1.5], pagos=[true, true], pontos=PackedVector2Array([a, b])})
 	var rua: Dictionary = c.historico.back()
 	var mira = v.solo_em(Vector3(eixo.x, 0, eixo.y))
 	var de_frente: Vector2 = (campo.centro - eixo).normalized()

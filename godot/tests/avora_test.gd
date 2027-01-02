@@ -791,10 +791,10 @@ func simular_trechos(c, obra, dt: float) -> void:
 			break
 		if not obra.pagos[k]:
 			if obra.cobra[k]:
-				if Pronta.estoque(c.vila).madeira < 1:
+				if Pronta.estoque(c.vila).pedra < 1:
 					obra.parada = true
 					break
-				Pronta.estoque(c.vila).madeira -= 1
+				Pronta.estoque(c.vila).pedra -= 1
 			c.pagar_trecho(obra,k)
 		dt -= c.avancar_trecho(obra,k,dt,false)
 	c.conferir(obra)
@@ -1002,12 +1002,13 @@ func testar_obras(vila) -> bool:
 	if not conferir_molde(c,true):
 		push_error("Trecho inválido")
 		return false
-	var custo = c.custo.x
-	Pronta.estoque(r.vila).madeira = 0
+	var custo = c.custo.y
+	Pronta.estoque(r.vila).pedra = 0
 	mover(vila,ponta,MOUSE_BUTTON_MASK_LEFT)
 	if not conferir_molde(c,true) or c.valido:
 		return false
 	Pronta.estoque(r.vila).madeira = 30
+	Pronta.estoque(r.vila).pedra = 30
 	# Soltar o botão não constrói: o traçado continua na mão até outro clique.
 	botao(vila,ponta,MOUSE_BUTTON_LEFT,false)
 	if c.obras.size() != 3 or c.tipo != "Estrada" or c.inicio == null:
@@ -1015,7 +1016,7 @@ func testar_obras(vila) -> bool:
 	botao(vila,ponta,MOUSE_BUTTON_LEFT,true)
 	botao(vila,ponta,MOUSE_BUTTON_LEFT,false)
 	# A estrada não cobra tudo na hora: cada trecho cobra quando os aldeões começam.
-	if c.obras.size() != 4 or Pronta.estoque(r.vila).madeira != 30 or custo < 1 or c.vias.back().pronta or c.tipo != "":
+	if c.obras.size() != 4 or Pronta.estoque(r.vila).pedra != 30 or custo < 1 or c.vias.back().pronta or c.tipo != "":
 		return false
 	c.cancelar()
 	var antes = c.prontos.size()
@@ -1061,12 +1062,12 @@ func testar_obras(vila) -> bool:
 		return false
 	if r.moradores.size() != populacao or not interrompeu or c.prontos.size() != antes+3 or not c.vias.back().pronta:
 		return false
-	# Rua pronta com a terra batida (o ladrilho é da piso_test).
+	# Rua pronta com o ladrilho da praça (a terra, desligada, é da piso_test). Sem tinta própria vale a do sombreador, branca.
 	var rua_pronta: MeshInstance3D = c.historico.filter(func(o): return o.tipo == "Estrada").back().modelo.get_child(0)
-	var piso: StandardMaterial3D = rua_pronta.get_surface_override_material(0)
+	var piso: ShaderMaterial = rua_pronta.get_surface_override_material(0)
 	var uv = rua_pronta.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
-	if piso.albedo_texture != c.terra_batida().albedo_texture or piso.albedo_color != Color.WHITE or uv == null or uv.is_empty():
-		print("Rua sem a terra batida")
+	if piso.shader != c.ladrilho_da_praca().shader or piso.get_shader_parameter("tinta") not in [null, Color.WHITE] or uv == null or uv.is_empty():
+		print("Rua sem o ladrilho")
 		return false
 	# Copiar uma casa pronta com o botão esquerdo mantém a câmera parada.
 	Pronta.estoque(r.vila).madeira = 10
@@ -1946,7 +1947,7 @@ func testar_estrada_120(vila) -> bool:
 
 func testar_estrada_proibida(vila) -> bool:
 	var c = vila.construcao
-	Pronta.estoque(vila).madeira = 20
+	Pronta.estoque(vila).pedra = 20
 	var p = vila.cidade.praca
 	var rua: Vector2 = c.cidade(25, 0)
 	var fora := trecho(c, rua, c.cidade(25, 9))
@@ -2116,7 +2117,7 @@ func testar_inclinacao(vila) -> bool:
 	var a: Vector2 = c.cidade(46, 0)
 	var b := a + Vector2.UP * 24
 	var obras = c.obras.size()
-	var madeira = Pronta.estoque(vila).madeira
+	var madeira = Pronta.estoque(vila).pedra
 	for inicio in [a, b]:
 		var destino: Vector2 = b if inicio == a else a
 		# Use a mesma reta nos dois sentidos, sem o encaixe automático em outra rua.
@@ -2125,7 +2126,7 @@ func testar_inclinacao(vila) -> bool:
 		c.trilha = PackedVector2Array([inicio, destino])
 		c.atualizar(vila.solo_em(Vector3(destino.x, 0, destino.y)))
 		c.confirmar()
-		ok = ok and not c.valido and c.obras.size() == obras and Pronta.estoque(vila).madeira == madeira
+		ok = ok and not c.valido and c.obras.size() == obras and Pronta.estoque(vila).pedra == madeira
 		ok = ok and c.aviso.text.contains("Terreno muito inclinado") and c.ruim.mesh != null
 		if c.ruim.mesh != null:
 			var trecho: AABB = c.ruim.mesh.get_aabb()
@@ -2223,7 +2224,7 @@ func grama_na_faixa(vila, origem: Vector2, frente: Vector2) -> Array:
 func testar_tracado(vila) -> bool:
 	var c = vila.construcao
 	var r = vila.rotinas
-	Pronta.estoque(r.vila).madeira = 50
+	Pronta.estoque(r.vila).pedra = 50
 	# Lugar livre ao lado de uma rua de fora da vila, longe da praça, onde cabem todos os traçados do teste.
 	var achou := false
 	var terra: Dictionary
@@ -2273,7 +2274,7 @@ func testar_tracado(vila) -> bool:
 				colagem = i
 	var volta: float = c.comprimento_da_trilha(trilha)
 	var fechou_circulo: bool = c.juncoes.any(func(j): return j.c.distance_to(s + n*12) < 6.0)
-	var circulo: bool = c.valido and fechou_circulo and giros_ok(trilha, colagem) and volta > 45 and c.custo.x <= ceili((volta - 1.0)/5.0)
+	var circulo: bool = c.valido and fechou_circulo and giros_ok(trilha, colagem) and volta > 45 and c.custo.y <= ceili((volta - 1.0)/5.0)
 	# Voltar o mouse por cima da ponta apaga até ali; cruzar a parte antiga não apaga.
 	var antes := trilha.size()
 	c.atualizar(vila.solo_em(Vector3(trilha[antes-5].x, 0, trilha[antes-5].y)))
@@ -2305,36 +2306,36 @@ func testar_tracado(vila) -> bool:
 	var grama_molde: bool = antes_do_molde == [true, true, true] and com_um == [true, false, true] and com_dois == [false, false, true] \
 		and recuou == [true, false, true] and cancelado == [true, true, true]
 	print("Grama sob o molde ", [com_um, com_dois, recuou, cancelado], " ", grama_molde)
-	# Obra por trechos: começa pela ponta ligada, cobra 1 madeira por trecho quando começa, para sem madeira.
-	Pronta.estoque(r.vila).madeira = 1
+	# Obra por trechos: começa pela ponta ligada, cobra 1 pedra por trecho quando começa, para sem pedra.
+	Pronta.estoque(r.vila).pedra = 1
 	tracar(c, s + n*14, reta(s + n*14, s))
-	var por_trecho: bool = c.valido and c.custo.x == 3
+	var por_trecho: bool = c.valido and c.custo.y == 3
 	# Saindo da rua de terra, o ladrilho começa rente à beira dela, sem passar por cima.
 	var rente: bool = vertices(c).all(func(v): return v.distance_to(Geometry2D.get_closest_point_to_segment(v, terra.a, terra.b)) > terra.raio - 0.05)
 	c.confirmar()
 	var obra = c.obras.back()
 	# M2: ao confirmar, a grama sai da faixa inteira na hora; a da lateral fica.
 	por_trecho = por_trecho and grama_na_faixa(vila, s, n) == [false, false, true]
-	por_trecho = por_trecho and obra.tipo == "Estrada" and obra.trilha[0].distance_to(s) < 1.5 and Pronta.estoque(r.vila).madeira == 1
+	por_trecho = por_trecho and obra.tipo == "Estrada" and obra.trilha[0].distance_to(s) < 1.5 and Pronta.estoque(r.vila).pedra == 1
 	simular_trechos(c,obra,1.0)
 	por_trecho = por_trecho and grama_na_faixa(vila, s, n) == [false, false, true]
-	por_trecho = por_trecho and Pronta.estoque(r.vila).madeira == 0 and not obra.vias[0][0].pronta
+	por_trecho = por_trecho and Pronta.estoque(r.vila).pedra == 0 and not obra.vias[0][0].pronta
 	simular_trechos(c,obra,1.0)
 	por_trecho = por_trecho and obra.parada and is_equal_approx(obra.feito, 1.5) and obra.vias[0].all(func(v): return v.pronta)
-	por_trecho = por_trecho and not obra.vias[1][0].pronta and obra.pisos[0].albedo_color == Color.WHITE and c.ligado(s + n*4)
+	por_trecho = por_trecho and not obra.vias[1][0].pronta and obra.pisos[0].get_shader_parameter("tinta") == Color.WHITE and c.ligado(s + n*4)
 	var barra: ProgressBar = obra.placa
 	por_trecho = por_trecho and not barra.show_percentage and is_equal_approx(barra.ratio, obra.feito / obra.total)
 	por_trecho = por_trecho and barra.get_node("FaltaMadeira").visible
-	# Parada sem madeira, ninguém fica preso na obra.
+	# Parada sem pedra, ninguém fica preso na obra.
 	var aldeao = r.moradores[0]
 	aldeao.esperar()
 	aldeao.carga = 0
 	r.decidir(aldeao)
 	por_trecho = por_trecho and aldeao.obra != obra
 	aldeao.esperar()
-	# Com aldeões: cada um pega um trecho livre diferente, busca um lote de madeira no armazém
+	# Com aldeões: cada um pega um trecho livre diferente, busca um lote de pedra no armazém
 	# e o trecho só avança com o aldeão perto dele.
-	Pronta.estoque(r.vila).madeira = 5
+	Pronta.estoque(r.vila).pedra = 5
 	var a1 = r.moradores[0]
 	var a2 = r.moradores[1]
 	for m in [a1, a2]:
@@ -2343,9 +2344,9 @@ func testar_tracado(vila) -> bool:
 		m.carga = 0
 		m.madeira = 0
 	# Só uma unidade livre na primeira viagem. Repor antes de chamar o colega.
-	Pronta.estoque(r.vila).madeira = 1
+	Pronta.estoque(r.vila).pedra = 1
 	var equipe: bool = r.pegar_trecho(a1, obra)
-	Pronta.estoque(r.vila).madeira += 4
+	Pronta.estoque(r.vila).pedra += 4
 	equipe = equipe and r.pegar_trecho(a2, obra)
 	equipe = equipe and a1.trecho == 1 and a2.trecho == 2 and a1.estado == "madeira_obra" and a2.estado == "madeira_obra"
 	for m in [a1, a2]:
@@ -2355,7 +2356,7 @@ func testar_tracado(vila) -> bool:
 		for passo in 10:
 			if m.estado == "madeira_obra":
 				r.andar(m, 0.016)
-	equipe = equipe and a1.madeira == 1 and a2.madeira == 1 and Pronta.estoque(r.vila).madeira == 3 and a1.estado == "canteiro" and a2.estado == "canteiro"
+	equipe = equipe and a1.madeira == 1 and a2.madeira == 1 and Pronta.estoque(r.vila).pedra == 3 and a1.estado == "canteiro" and a2.estado == "canteiro"
 	var longe: Vector3 = vila.get_node("Deposito").position
 	a1.corpo.position = vila.solo_em(longe + Vector3(6, 0, 0))
 	a1.caminho.clear()
@@ -2384,7 +2385,7 @@ func testar_tracado(vila) -> bool:
 		m.esperar()
 		m.madeira = 0
 	# Estradas 2 (Jean 20 dez): atravessar a rua pronta no meio é recusado, com a prévia inteira vermelha.
-	Pronta.estoque(r.vila).madeira = 20
+	Pronta.estoque(r.vila).pedra = 20
 	tracar(c, s + d*12, caminho_cruz(s, d, n))
 	var cruzou: bool = not c.valido and c.motivo == "Passa por cima de outra estrada" and c.tinta.albedo_color.r > 0.9
 	c.cancelar()
@@ -2404,7 +2405,7 @@ func testar_tracado(vila) -> bool:
 	c.cancelar()
 	# Por cima de uma rua pronta inteira: nada novo para fazer.
 	tracar(c, s, reta(s, s + n*12))
-	var repetida: bool = not c.valido and c.custo.x == 0 and c.aviso.text.contains("Já tem estrada")
+	var repetida: bool = not c.valido and c.custo.y == 0 and c.aviso.text.contains("Já tem estrada")
 	c.cancelar()
 	# Cancelar uma extensão parcialmente aberta preserva a rua antiga e o tronco na emenda.
 	var juncao := Vector2i((s+n*12).round())
@@ -2441,12 +2442,12 @@ func testar_tracado(vila) -> bool:
 		for m in [a1,a2]:
 			m.esperar()
 		var cobrados: int = longa.cobra.count(true)
-		var lote: bool = cobrados >= 5 and r.pegar_trecho(a1,longa) and a1.frete.qtd == 4
+		var lote: bool = cobrados >= 5 and r.pegar_trecho(a1,longa) and a1.frete.qtd == r.CARGA_DE_PEDRA
 		if lote:
 			vila.suprimentos.retirar(a1)
-			lote = a1.madeira == 4 and r.pegar_trecho(a2,longa) and a2.frete.qtd == mini(4,cobrados-4)
+			lote = a1.madeira == r.CARGA_DE_PEDRA and r.pegar_trecho(a2,longa) and a2.frete.qtd == mini(r.CARGA_DE_PEDRA,cobrados-r.CARGA_DE_PEDRA)
 			a2.esperar()
-			Pronta.estoque(r.vila).madeira += a1.madeira
+			Pronta.estoque(r.vila).pedra += a1.madeira
 			a1.madeira = 0
 			r.mostrar_pacote(a1)
 			a1.esperar()
@@ -2459,7 +2460,7 @@ func testar_tracado(vila) -> bool:
 		if longa in c.obras:
 			simular_trechos(c,longa,1.0/60)
 	fechou = fechou and longa not in c.obras and longa.feito == longa.total and longa.vias.all(func(t): return t.all(func(v): return v.pronta))
-	fechou = fechou and longa.pisos.all(func(m): return m.albedo_color == Color.WHITE) and (not is_instance_valid(longa.placa) or longa.placa.is_queued_for_deletion())
+	fechou = fechou and longa.pisos.all(func(m): return m.get_shader_parameter("tinta") == Color.WHITE) and (not is_instance_valid(longa.placa) or longa.placa.is_queued_for_deletion())
 	devolver_ruas(c, emprestadas)
 	var indice := true
 	for x in range(-80, 81, 3):
@@ -2784,7 +2785,7 @@ func concluir_estrada(c) -> bool:
 func testar_cruzamentos(vila) -> bool:
 	var c = vila.construcao
 	var r = vila.rotinas
-	Pronta.estoque(r.vila).madeira = 200
+	Pronta.estoque(r.vila).pedra = 200
 	var s: Vector2
 	var n: Vector2
 	var d: Vector2
@@ -4220,7 +4221,7 @@ func arrastar_da_ponta(c, ponto: Vector2) -> bool:
 func testar_estradas_r15(vila) -> bool:
 	var c = vila.construcao
 	var r = vila.rotinas
-	Pronta.estoque(r.vila).madeira = 300
+	Pronta.estoque(r.vila).pedra = 300
 	var resultados := {}
 	seed(7)
 	var baixo := 0.0
@@ -5433,7 +5434,7 @@ const PONTAS := [Vector2(Pronta.FIM_DA_RUA, 0), Vector2(-Pronta.FIM_DA_RUA, 0)]
 func testar_juncao_continua(vila) -> bool:
 	var c = vila.construcao
 	var r = vila.rotinas
-	Pronta.estoque(r.vila).madeira = 100
+	Pronta.estoque(r.vila).pedra = 100
 	var resultados := {}
 	# Uma estrada reta pronta, longe da praça, saindo de uma rua de terra.
 	var antiga := {}
@@ -5594,7 +5595,7 @@ func direcoes_da_trilha(c) -> Array:
 # além dos últimos 6 m; cruzando o traçado de lado, não apaga.
 func testar_canto_da_ponta(vila) -> bool:
 	var c = vila.construcao
-	Pronta.estoque(vila).madeira = 300
+	Pronta.estoque(vila).pedra = 300
 	var resultados := {}
 	var achada = null
 	for perto in PONTAS:
@@ -5681,7 +5682,7 @@ func testar_canto_da_ponta(vila) -> bool:
 
 func testar_tracado_assistido(vila) -> bool:
 	var c = vila.construcao
-	Pronta.estoque(vila).madeira = 300
+	Pronta.estoque(vila).pedra = 300
 	var resultados := {}
 	var achada = null
 	for perto in [Vector2(74,-14), Vector2(-76,10), Vector2(-4,62)] + PONTAS:

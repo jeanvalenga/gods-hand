@@ -158,7 +158,7 @@ func estrada() -> void:
 	todos(v, Oficios.CONSTRUTOR)
 	parados(v)
 	var o: Dictionary
-	Pronta.rua(v, 0.0, 12.0, "terra")
+	Pronta.rua(v, 0.0, 12.0)
 	o = v.construcao.historico.back()
 	var m = v.rotinas.moradores[0]
 	m.obra = o

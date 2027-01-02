@@ -44,7 +44,7 @@ func rua(v, pontos: Array, prontos := 99) -> Dictionary:
 	for k in n:
 		feitos.append(c.TRABALHO_TRECHO if k < prontos else 0.0)
 		pagos.append(k <= prontos)
-	c.restaurar({tipo = "Estrada", piso = "terra", transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = feitos, pagos = pagos, pontos = trilha})
+	c.restaurar({tipo = "Estrada", piso = "ladrilho", transform = Transform3D(), lote = Rect2(), feito = 0.0, feitos = feitos, pagos = pagos, pontos = trilha})
 	return c.historico.back()
 
 # Um quarto de volta de (0, 0) subindo até (raio, raio).
