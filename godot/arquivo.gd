@@ -101,6 +101,8 @@ static func capturar(v) -> Dictionary:
 			d.pontos = o.trilha
 			d.feitos = o.feitos.duplicate()
 			d.pagos = o.pagos.duplicate()
+			if true in o.gratis:
+				d.gratis = o.gratis.duplicate()
 			d.piso = o.piso
 			if o.fase > 0.0:
 				d.fase = o.fase
@@ -589,6 +591,8 @@ static func ler(caminho: String) -> Dictionary:
 		# A praça não sai de lugar nenhum além daqui.
 		if not (Praca.valida(c.get("praca")) and Praca.cabe(c.praca.centro, c.praca.raio, load("res://chao.gd").altura_de_fabrica)):
 			return {}
+		if c.has("ruas") and not load("res://desenho_das_ruas.gd").valida(c.ruas):
+			return {}
 		if c.has("socorro") and not (c.socorro is int and c.socorro >= 0 and c.socorro <= load("res://campos.gd").SOCORRO):
 			return {}
 		if c.has("refeicao") and not load("res://celeiros.gd").refeicao_valida(c.refeicao):
@@ -607,6 +611,8 @@ static func ler(caminho: String) -> Dictionary:
 				return {}
 			if obra.tipo == "Estrada" and not (obra.get("pontos") is PackedVector2Array and obra.pontos.size() > 1 and obra.get("feitos") is Array \
 					and obra.get("pagos") is Array and obra.pagos.size() == obra.feitos.size() and load("res://construcao.gd").PISOS.has(obra.get("piso"))):
+				return {}
+			if obra.has("gratis") and not (obra.gratis is Array and obra.tipo == "Estrada" and obra.gratis.size() == obra.feitos.size() and obra.gratis.all(func(g): return g is bool)):
 				return {}
 			if obra.has("fase") and not (obra.fase is float and obra.fase >= 0.0 and obra.fase < load("res://construcao.gd").TRECHO):
 				return {}

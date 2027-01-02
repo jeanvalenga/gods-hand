@@ -419,7 +419,7 @@ func recuperavel(a: Dictionary) -> Dictionary:
 			var comprimento: float = c.comprimento_da_trilha(o.trilha)
 			for k in o.trechos:
 				var meio_k: float = c.meio_do_trecho(o, k, comprimento)
-				if meio_k >= pedaco.de and meio_k <= pedaco.ate and o.cobra[k] and o.pagos[k] and o.feitos[k] <= 0.0:
+				if meio_k >= pedaco.de and meio_k <= pedaco.ate and o.cobra[k] and not o.gratis[k] and o.pagos[k] and o.feitos[k] <= 0.0:
 					volta[c.material_da_estrada(o)] += 1
 		return volta
 	if a.obra in c.obras:
@@ -738,7 +738,7 @@ func encosta_na_trilha(o: Dictionary, tirado: PackedVector2Array) -> bool:
 	return c.amostras(o.trilha).any(func(a): return c.distancia_da_trilha(a[0], tirado) <= alcance)
 
 func dados_da_estrada(o: Dictionary) -> Dictionary:
-	return {trilha=o.trilha.duplicate(), pose=o.modelo.transform, lote=o.lote, feitos=o.feitos.duplicate(), pagos=o.pagos.duplicate(),
+	return {trilha=o.trilha.duplicate(), pose=o.modelo.transform, lote=o.lote, feitos=o.feitos.duplicate(), pagos=o.pagos.duplicate(), gratis=o.gratis.duplicate(),
 		piso=o.piso, fase=o.fase, sobre_terra=o.get("sobre_terra", false)}
 
 func tirar_estrada(o: Dictionary) -> void:
@@ -772,15 +772,17 @@ func restaurar_parte(dados: Dictionary, de: float, ate: float, saiu: Vector2) ->
 	var fase := maxf(0.0, de + dados.fase - primeiro * c.TRECHO)
 	var feitos := []
 	var pagos := []
+	var gratis := []
 	var feito := 0.0
 	for j in c.quantos_trechos(ate - de, fase):
 		var k := mini(primeiro + j, dados.feitos.size() - 1)
 		var meio: float = c.meio_do_trecho(dados, k, comprimento)
 		var daqui: bool = meio >= de and meio <= ate and not (meio >= saiu.x and meio <= saiu.y)
 		feitos.append(dados.feitos[k])
+		gratis.append(dados.gratis[k])
 		pagos.append(dados.pagos[k] and (dados.feitos[k] > 0.0 or daqui))
 		feito += feitos.back()
-	c.restaurar({tipo="Estrada", transform=dados.pose, lote=dados.lote, feito=feito, feitos=feitos, pagos=pagos, fase=fase,
+	c.restaurar({tipo="Estrada", transform=dados.pose, lote=dados.lote, feito=feito, feitos=feitos, pagos=pagos, gratis=gratis, fase=fase,
 		pontos=c.parte_da_trilha(dados.trilha, de, ate), piso=dados.piso, sobre_terra=dados.sobre_terra})
 
 # Pilhas de até 16 dentro do lote: madeira de um lado, pedra do outro. Lote pequeno: em volta dele.

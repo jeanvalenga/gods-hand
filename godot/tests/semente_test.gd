@@ -30,7 +30,7 @@ func testar() -> void:
 	seed(26)
 	Avora.agrupar_passos = false
 	var pedidos := OS.get_cmdline_user_args()
-	for caso in ["parado", "roda", "regiao", "clique", "nascer", "pular", "largar", "menu", "terreno", "plantada", "girar", "puxar", "igual_ao_save", "ladeira", "ruas", "rua_de_graca", "disputa", "ruas_curtas"]:
+	for caso in ["parado", "roda", "regiao", "clique", "nascer", "pular", "largar", "menu", "terreno", "plantada", "girar", "puxar", "igual_ao_save", "ladeira", "ruas", "rua_de_graca", "disputa"]:
 		if pedidos.is_empty() or caso in pedidos:
 			await call(caso)
 	print("TUDO OK" if sucesso else "FALHOU")
@@ -132,7 +132,7 @@ func parado() -> void:
 	conferir(v.dica_do_comeco() == "", "Passado o primeiro dia, não")
 	v.ciclo.simulado = agora
 	Pronta.rua(v, 0.8, 14.0)
-	conferir(c.historico.size() == 5 and v.dica_do_comeco() == "", "Puxou uma, some")
+	conferir(c.historico.size() == v.cidade.ruas.comeco + 1 and v.dica_do_comeco() == "", "Puxou uma, some")
 	fechar()
 
 func roda() -> void:
@@ -802,13 +802,14 @@ func ladeira() -> void:
 	conferir(p.nivel() == v.altura_da_vila, "A altura sai do lugar, sem ir no save")
 	fechar()
 
-# --- As quatro ruas do começo (Jean, 30 dez) ---------------------------------------------------------------
+# --- As ruas do começo na Cruz; os outros desenhos e os cortes são da desenho_das_ruas_test ---------------------------------------------------------------
 
 func rumo_da_rua(v, o: Dictionary) -> float:
 	return rad_to_deg(v.cidade.praca.plano(o.trilha[-1]).angle())
 
 func ruas() -> void:
 	var v = await nova()
+	v.semente.ruas.escolher("cruz")
 	v.giro += 0.7
 	andar(v, 0.6)
 	clicar_em(v, Praca.REGIAO.centro + Vector2(3, 2))
@@ -828,7 +829,7 @@ func ruas() -> void:
 	var rumos: Array = lista.map(func(o): return roundi(rumo_da_rua(v, o) + 360.0) % 360)
 	rumos.sort()
 	conferir(rumos == [0, 90, 180, 270] and lista.all(func(o): return absf(angle_difference(deg_to_rad(snappedf(rumo_da_rua(v, o), 90.0)), deg_to_rad(rumo_da_rua(v, o)))) < 0.001), "Uma pra cada lado, retas com a praça girada")
-	conferir(lista.all(func(o): return is_equal_approx(p.margem(o.trilha[-1]), 12.0)), "Com 12 m cada, no chão manso")
+	conferir(lista.all(func(o): return is_equal_approx(p.margem(o.trilha[-1]), 23.0)), "Com 23 m cada, no chão manso")
 	conferir(v.lenha.pilhas.values().reduce(func(t, n): return t + n.quantidade, 0) == 176, "De graça: o kit continua inteiro")
 	var longe := func(n): return lista.map(func(o): return c.distancia_da_trilha(plano(n.position), o.trilha)).min()
 	conferir(v.rotinas.reservas.keys().all(func(n): return longe.call(n) > 2.0) and v.lenha.pilhas.keys().all(func(n): return longe.call(n) > 1.9), "Nenhuma árvore, pedra ou pilha em cima delas")
@@ -860,6 +861,7 @@ func ruas() -> void:
 # depois do save. A emendada, que é paga, segue devolvendo a pedra entregue e ainda não assentada, e só ela.
 func rua_de_graca() -> void:
 	var v = await nova()
+	v.semente.ruas.escolher("cruz")
 	v.semente.plantar(Praca.REGIAO.centro)
 	var gratis: Array = v.construcao.historico.duplicate()
 	var havia := pedra_da_ilha(v)
@@ -1004,36 +1006,6 @@ func pedra_toda(v) -> int:
 		elif o.has("entregue"):
 			soma += o.entregue.get("pedra", 0)
 	return soma
-
-# Perto da água e de ladeira a rua encurta, e some quando não cabem uns 4 m.
-func ruas_curtas() -> void:
-	var altura := Callable(Chao, "altura_de_fabrica")
-	var v = await nova()
-	v.semente.plantar(Praca.REGIAO.centro)
-	var c = v.construcao
-	var inteiras := 0
-	var curtas := 0
-	var nenhuma := 0
-	var ruins := 0
-	for x in range(-90, 91, 15):
-		for z in range(-90, 91, 15):
-			if not Praca.cabe(Vector2(x, z), Praca.RAIO_DA_NOVA, altura) or v.cidade.praca.centro.distance_to(Vector2(x, z)) < 45.0:
-				continue
-			v.cidade.praca.centro = Vector2(x, z)
-			v.cidade.influencia.mudou()
-			for k in 4:
-				var rua: PackedVector2Array = v.semente.rua_que_cabe(TAU * k / 4)
-				if rua.is_empty():
-					nenhuma += 1
-					continue
-				inteiras += int(rua.size() == 13)
-				curtas += int(rua.size() < 13)
-				ruins += int(rua.size() < 5 or Array(rua).any(func(q): return v.relevo.altura_em(q.x, q.y) < 0.8))
-				for i in range(4, rua.size()):
-					ruins += int(absf(v.relevo.altura_em(rua[i].x, rua[i].y) - v.relevo.altura_em(rua[i - 3].x, rua[i - 3].y)) > 1.5)
-	print("  inteiras ", inteiras, "  curtas ", curtas, "  sem rua ", nenhuma)
-	conferir(inteiras > 0 and curtas + nenhuma > 0 and ruins == 0, "Na beira da ilha ela para antes da água e da ladeira")
-	fechar()
 
 # A subida mais forte em volta da praça, na média de 3 m, como a estrada mede.
 func mais_ingreme(c: Vector2, altura: Callable) -> float:

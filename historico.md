@@ -2,6 +2,28 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Escolher o desenho das ruas ao plantar (1 jan)
+
+- **Três botões com a semente na mão**, com os ícones do GPTÉCO: Círculo (padrão, em toda ilha nova), Cruz e Livre. Clicar no chão planta com o escolhido. A prévia mostra as ruas que vão nascer e o pontilhado da área de 32 m.
+- **Círculo:** quatro saídas que param num anel a 27 m do meio. A prancha tinha 29, mas ali o templo ficava com só 15% do lote dentro da área; a 27 cabem casa, armazém, celeiro e templo encostados por fora. **Cruz:** saídas até a borda e 50 m de graça pra puxar. **Livre:** nenhuma rua e 100 m de graça.
+- **Água e ladeira:** a saída encurta, o anel abre, e o pedaço que nenhuma saída inteira alcança não nasce. Na região de plantar da ilha 1 o chão é manso e nada é cortado (400 pontos conferidos); os cortes foram testados em dez lugares fora dela.
+- **Rua de graça:** conta em metros redondos, do começo da rua pra ponta; o trecho em que ela acaba sai inteiro de graça. Demolir nunca devolve pedra nem metro dela.
+- **Vão consertado:** uma rua que chegava pelo lado de dentro de outra em curva ficava com um pedaço de grama antes de encostar. Valia pra qualquer rua do jogador.
+- Plantar o Círculo leva uns 90 ms na nuvem; a conta da prévia, 0,8 ms e só quando a mão anda ou a câmera gira.
+
+Jogador automático (`desenho_sim`, deus neutro, 40 min de partida nova), média das sementes 17, 42, 93, 5, 8 e 23. "Até o prédio": cada prédio longe da rede ganha uma rua até ele, e ele só gasta uns 21 m. "Tudo no começo": gasta os metros no minuto zero; no Livre refaz a Cruz.
+
+| Desenho | Rua de graça ao todo | 1º celeiro (min) | 25 moradores (min) | Pedra por dia | Tempo andando, de quem está acordado | Andando em rua |
+|---|---|---|---|---|---|---|
+| Círculo | 244 m | 2,9 | 19,1 nas seis | 48 | 74% | 35% |
+| Cruz, tudo no começo | 144 m | 3,2 | 19,1 em cinco, 31,2 em uma | 50 | 72% | 29% |
+| Cruz, até o prédio | 144 m | 2,5 | 19,1 em quatro, 30,3 em duas | 46 | 73% | 28% |
+| Livre, tudo no começo | 100 m | 3,6 | 19,1 a 20,1 em quatro, 30,3 em duas | 43 | 73% | 24% |
+| Livre, até o prédio | 100 m | 2,9 | 19,1 em quatro, 30,3 em duas | 43 | 71% | 10% |
+
+- **Nenhum é disparado o melhor**, e os metros ficaram em 0, 50 e 100. Os 25 moradores dependem de um nascimento que às vezes fica pra leva seguinte; aos 40 min todos têm 31 ou 32. O Livre tira uns 10% menos pedra que o Círculo, e dar mais metros não muda isso: com 150 m foi a 45, e a Cruz com 100 m ficou em 51 (3 sementes).
+- O jogador automático não perguntava por armazém e celeiro numa ilha sem rua nenhuma, e no Livre punha duas casas antes. Corrigido no `animo_sim` antes de medir.
+
 ## Só estrada de ladrilho (1 jan)
 
 - **Terra desligada por um interruptor**, sem apagar nada. O ladrilho vale desde o começo, com os mesmos números, e saiu do Livro da Criação. O menu Construir perdeu os dois cartões e a aba Caminhos.

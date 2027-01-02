@@ -148,9 +148,9 @@ var brilho := StandardMaterial3D.new()
 func dica_do_comeco() -> String:
 	if esperando:
 		return tr("OBJ_PLANTAR")
-	# A estrada não está no menu: no primeiro dia, até ele puxar a primeira além das quatro do começo.
+	# A estrada não está no menu: no primeiro dia, até ele puxar a primeira além das do começo.
 	var ruas: int = construcao.historico.filter(func(o): return o.tipo == "Estrada").size()
-	return tr("OBJ_ESTRADA") if ciclo.simulado < desejos.DIA and not nascendo and ruas <= 4 else ""
+	return tr("OBJ_ESTRADA") if ciclo.simulado < desejos.DIA and not nascendo and ruas <= cidade.ruas.get("comeco", 4) else ""
 
 func _ready() -> void:
 	preload("res://copas.gd").refazer_todas()

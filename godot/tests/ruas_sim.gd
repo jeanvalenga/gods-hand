@@ -4,7 +4,11 @@ extends "res://tests/animo_sim.gd"
 # PERFIL=neutro METROS=120 QUANDO=0 SEMENTE=17 SAIDA=arquivo.json godot --headless --fixed-fps 60 --path . --script res://tests/ruas_sim.gd
 # PEDREIRA=1|2 (com JEITO=pedreira): a vila enche a Pedreira assim que a ergue e, com 2, melhora quando dá. Conta os blocos de cada
 # dia; o que passa de 30 pedras no estoque some, pra o armazém cheio não parar ninguém.
-# QUANDO: minuto em que o jogador puxa as ruas. Sem METROS, só as quatro do começo.
+# QUANDO: minuto em que o jogador puxa as ruas. Sem METROS, só as do começo, que aqui são as da Cruz e sem rua de graça.
+var nada := trocar_desenho()
+func trocar_desenho() -> bool:
+	preload("res://desenho_das_ruas.gd").ja_vem = "cruz"
+	return true
 var metros := float(OS.get_environment("METROS"))
 var quando := float(OS.get_environment("QUANDO"))
 var saiu := {rua = 0.0, fim_dos_dias = [], marcos = {}, sem_pedra = 0.0, predio_sem_pedra = 0.0, sem_madeira = 0.0, predio_sem_madeira = 0.0}

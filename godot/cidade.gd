@@ -37,6 +37,9 @@ var automatico := {}
 # Quanto do alinhamento veio de como esta cidade vive, em centésimos de por cento (deus.viver).
 var vida := 0.0
 var pico_populacao := 0
+# As ruas com que ela nasceu (desenho_das_ruas.gd): {desenho, gratis, comeco}. `gratis`: metros de rua sem pedra que ainda restam;
+# `comeco`: quantas ruas nasceram. Vazio: ilha sem desenho.
+var ruas := {}
 # Até onde o deus desta cidade alcança (influencia.gd). Cada cidade tem a dela; sai da praça e dos prontos, então não se grava.
 var influencia := preload("res://influencia.gd").new()
 func area() -> RefCounted:
@@ -72,6 +75,8 @@ func dados() -> Dictionary:
 	d.pico_populacao = pico_populacao
 	if vida != 0.0:
 		d.vida = vida
+	if not ruas.is_empty():
+		d.ruas = ruas.duplicate()
 	return d
 
 func carregar(d: Dictionary) -> void:
@@ -85,4 +90,5 @@ func carregar(d: Dictionary) -> void:
 	campo_verde_dado = d.get("campo_verde_dado", false)
 	cargas = d.get("cargas", 0)
 	vida = d.get("vida", 0.0)
+	ruas = d.get("ruas", {}).duplicate()
 	pico_populacao = d.get("pico_populacao", 0)

@@ -618,7 +618,7 @@ Regras fechadas: o Jean decidiu, o GPTÉCO aprovou com ajustes que o Jean trouxe
 
 **A praça**
 
-- Redonda, de 18 m, com calçamento irregular emendado na grama. Quatro ruas de ladrilho de 12 m, prontas e de graça, saem dela retas pros quatro lados (Jean, 30 dez; até ali não havia nenhuma), e a estrada sai de qualquer direção. Com a mão vazia, puxa-se de uma faixa na beira (3 m pra dentro, 1,5 m pra fora), que acende debaixo da mão.
+- Redonda, de 18 m, com calçamento irregular emendado na grama. Ao plantar, o jogador escolhe o desenho das ruas que nascem com ela, prontas e de graça (Jean, 1 jan): Círculo, quatro saídas e um anel; Cruz, quatro saídas até a borda da área, e mais uns metros de graça pra puxar; Livre, nenhuma, com mais metros de graça. A estrada sai de qualquer direção. Com a mão vazia, puxa-se de uma faixa na beira (3 m pra dentro, 1,5 m pra fora), que acende debaixo da mão.
 - A base de pedra da árvore sai. O resto do modelo fica igual.
 - O mosaico acompanha o alinhamento: metade ouro, metade turquesa em zero; no bem o ouro toma a faixa e acende; no mal ela vira pedra negra com um fio de brasa. As oito folhas da arte florestal ficaram um dia e o Jean preferiu estas.
 - **Assinatura visual do começo de cada ilha:** a semente faz a árvore crescer do chão, as raízes aparecem e o calçamento surge em volta. Dura 6 s e um clique pula. O dia só anda depois, e a partida já fica gravada no clique que planta.
