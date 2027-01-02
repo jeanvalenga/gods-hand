@@ -2,6 +2,10 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Telhados residenciais (2 jan)
+
+As três casas passam do amarelo ao verde escuro com a bondade. Apenas a paleta das folhas mudou. Conferidas no Godot em 0%, 50% e 100% de bondade e no extremo cruel.
+
 ## Vida, Cura, Gravidade e bugs juntos na main (2 jan)
 
 - Juntados `claude2/gravidade` (já com vida e cura), `claude2/bugs` e `claude2/simulacao` em cima da b139f49. Só este arquivo deu conflito; nenhum código precisou de conserto.

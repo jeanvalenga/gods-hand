@@ -284,6 +284,14 @@ func conferir_pedreira(nivel: String) -> void:
 func testar_cores() -> void:
 	var v = await ilha()
 	var arte := [load(Modelos.PALETAS[0]).get_image(), load(Modelos.PALETAS[1]).get_image()]
+	# Uma folha de cada telhado, na ordem inicial, popular e confortável. Cor de vértice × tinta + brilho.
+	for amostra in [[8, Color8(200, 169, 100)], [31, Color8(180, 80, 47)], [59, Color8(70, 127, 128)]]:
+		var folha_em := func(coluna: int) -> Color:
+			return amostra[1] * arte[0].get_pixel(coluna, amostra[0]) + arte[1].get_pixel(coluna, amostra[0])
+		var inicio: Color = folha_em.call(1)
+		var fim: Color = folha_em.call(2)
+		conferir(minf(inicio.r, inicio.g) > inicio.b and inicio.r > inicio.b * 1.5, "Telhado amarelo no Equilíbrio")
+		conferir(fim.g > fim.r and fim.g > fim.b and fim.g < inicio.g and fim.r < inicio.r, "Telhado verde mais escuro na Aurora")
 	var igual := func(coluna: int) -> bool:
 		return range(2).all(func(k): return range(arte[k].get_height()).all(func(y): return Modelos.mistura(k).get_pixel(0, y).is_equal_approx(arte[k].get_pixel(coluna, y))))
 	v.deus.alinhamento = 0

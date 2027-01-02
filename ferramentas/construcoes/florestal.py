@@ -136,6 +136,38 @@ def modos_da_popular(c):
     return (0, 1, 0, 0) if c[1] < 1.5 else (0, 0, 0, 1)
 
 
+def folhas_das_casas(t, prontos):
+    # Linhas das folhas na paleta conjunta. Mantém nervuras, madeira e a coluna do Eclipse.
+    folhas = {
+        'casa': [7, 8, 9],
+        'popular': [*range(25, 33), *range(35, 40)],
+        'confortavel': [59, 60, 62, 63, 64, 65, 66, 67],
+    }
+    for nome, linhas in folhas.items():
+        for outro, nos in prontos.items():
+            for parte in ('Predio', 'Longe'):
+                if parte in nos and 'liso' in nos[parte]:
+                    usadas = set(nos[parte]['liso']['U'][:, 1])
+                    if outro != nome:
+                        assert usadas.isdisjoint(linhas), (nome, outro, parte)
+                    elif parte == 'Predio':
+                        assert usadas.issuperset(linhas), (nome, parte)
+        if nome == 'confortavel':
+            # Volta ao verde da folha, reduzindo o azul que predomina sob o sol.
+            t[linhas, 1] = t[linhas, 2]
+            t[linhas, 2, 0] = (168, 195, 116)
+            t[linhas, 2, 1] = 0
+        elif nome == 'popular':
+            t[linhas, 1] = t[linhas, 2]
+            t[linhas, 2, 0] = (58, 255, 230)
+            t[linhas, 2, 1] = (0, 34, 23)
+        else:
+            # A palha já começa amarela. Clareia as dobras sem apagar o sombreado.
+            t[linhas, 1, 0] = (255, 255, 142)
+            t[linhas, 1, 1] = (20, 21, 0)
+            t[linhas, 2, 0] = (60, 175, 142)
+
+
 if __name__ == '__main__':
     os.makedirs(trazer.SAIDA, exist_ok=True)
     prontos = {}
@@ -167,6 +199,8 @@ if __name__ == '__main__':
             q = novo['Vidro']['liso']
             q['P'] = q['P'] + q['N'] * FRENTE * (1 / ESCALA[nome] - 1)
         prontos[nome] = novo
+    t = np.array(linhas)  # linha, coluna, cor ou brilho, rgb
+    folhas_das_casas(t, prontos)
     for nome, nos in prontos.items():
         for no in nos:
             if no != 'Vidro' and 'liso' in nos[no]:
@@ -174,7 +208,6 @@ if __name__ == '__main__':
                 q['U'][:, 1] = (q['U'][:, 1] + 0.5) / len(linhas)
                 segurar_claros(q)
         trazer.gravar(nome, nos)
-    t = np.array(linhas)                                           # linha, coluna, cor ou brilho, rgb
     gravar_png('paleta.png', t[:, :, 0])
     gravar_png('paleta_brilho.png', t[:, :, 1])
     print(len(linhas), 'linhas na paleta')
