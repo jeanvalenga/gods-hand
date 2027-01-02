@@ -12,6 +12,7 @@ extends RefCounted
 const Escala = preload("res://escala.gd")
 const Marco = preload("res://marco.gd")
 const LIVRE := ""
+const CUIDADOR := "cuidador"
 const AGRICULTOR := "agricultor"
 const LENHADOR := "lenhador"
 const CONSTRUTOR := "construtor"
@@ -98,7 +99,7 @@ func dar(m, oficio: String, campo = null, pedreira = null) -> void:
 	if oficio != PEDREIRO and m.fonte in v.pedreiras.locais:
 		m.esperar()
 	if oficio != LIVRE and m.cuida != null:
-		v.creches.sair(m)
+		v.creches.retirar(m)
 	# Quem ganhou trabalho não reza mais: sai do templo já.
 	if m.estado in ["templo", "subir", "rezar"] and not v.rotinas.reza(m):
 		m.esperar()
@@ -110,13 +111,15 @@ func dar(m, oficio: String, campo = null, pedreira = null) -> void:
 static func pode(m, oficio: String) -> bool:
 	return not m.idoso or oficio in [LIVRE, AGRICULTOR]
 
-# Só adultos (4B): criança não tem ofício nem conta como livre. Idoso só conta se está no campo (4F).
+# Só adultos (4B): criança não tem ofício nem conta como livre. Idoso conta no campo ou na creche.
 func contar() -> Dictionary:
 	var n := {LIVRE: 0}
 	for oficio in TODOS:
 		n[oficio] = 0
 	for m in v.rotinas.moradores:
-		if not m.crianca and (not m.idoso or m.oficio != LIVRE):
+		if m.cuida != null:
+			n[CUIDADOR] = n.get(CUIDADOR, 0) + 1
+		elif not m.crianca and (not m.idoso or m.oficio != LIVRE):
 			n[m.oficio] += 1
 	return n
 
@@ -134,6 +137,8 @@ func nome(tabela: Dictionary, oficio: String, m) -> String:
 
 # Quem é o aldeão apontado: o ofício, e a idade se já é idoso.
 func texto_da_pessoa(m) -> String:
+	if m.cuida != null:
+		return tr("OFICIO_CUIDADOR")
 	if not m.idoso:
 		return nome(NOMES, m.oficio, m)
 	var idoso := tr("IDOSA" if m.mulher else "IDOSO")
@@ -305,7 +310,7 @@ func candidato(oficio: String, de := LIVRE, serve := Callable()) -> Dictionary:
 	var sem_par := false
 	var fora := {}
 	for m in v.rotinas.moradores:
-		if m.crianca or m.idoso or m.oficio != de or (serve.is_valid() and not serve.call(m)):
+		if m.crianca or m.idoso or m.cuida != null or m.oficio != de or (serve.is_valid() and not serve.call(m)):
 			continue
 		var porque := nao_serve(m, oficio)
 		if porque == "":
@@ -320,9 +325,6 @@ func candidato(oficio: String, de := LIVRE, serve := Callable()) -> Dictionary:
 	var de_fora: int = 0 if de != PEDREIRO else v.rotinas.moradores.filter(func(m): return m.oficio == PEDREIRO and m.pedreira == null).size()
 	for m in aptos:
 		var d: float = m.corpo.position.distance_to(onde) + 1000.0 * servico(m)
-		# Quem cuida da creche só sai se não houver outro.
-		if m.cuida != null:
-			d += 10000.0
 		if de == PEDREIRO and (m.pedreira == null) == (de_fora <= 1):
 			d += 10000.0
 		if d < menor:

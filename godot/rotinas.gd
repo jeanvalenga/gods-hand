@@ -30,6 +30,7 @@ class Morador:
 	var creche_em := 0.0
 	# O adulto que cuida das crianças nesta creche.
 	var cuida: Node3D
+	var sem_cuidar_dia := -1
 	var descontou := false
 	# 4B (familias.gd): data de nascimento no tempo da simulação; criança não trabalha. `filho`: cresceu na casa onde
 	# mora e se muda quando houver outra. `tamanho` é o do corpo em relação ao adulto.
@@ -1967,6 +1968,9 @@ func distribuir() -> void:
 	var rodinha := 3
 	for i in range(livres.size() - 1, -1, -1):
 		var m := livres[i]
+		if m.cuida != null:
+			livres.remove_at(i)
+			continue
 		if m.crianca or m.oficio == Oficios.REPRODUTOR:
 			livres.remove_at(i)
 			if m.estado == "livre" and rodinha > 0:
@@ -3555,6 +3559,8 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 		Gestos.acomodar(m, dt)
 	m.postura.atualizar(vila, m, dt, relogio, distancia2)
 	if m.corpo == vila.segurado or m.corpo == vila.tutu.carga or m.corpo in vila.voos:
+		if m.corpo == vila.segurado and m.cuida != null:
+			vila.creches.retirar(m)
 		if m.estado != "suspenso":
 			m.esperar()
 			m.estado = "suspenso"
@@ -3598,6 +3604,9 @@ func atualizar_morador(m: Morador, dt: float, distancia2: float) -> void:
 			m.campo = null
 		else:
 			m.esperar()
+	if m.estado in ["ir_creche", "patio_creche"] and vila.creches.deve_voltar(m):
+		vila.creches.pra_casa(m)
+		return
 	if not m.caminho.is_empty() and m.estado != "entrar" and expirou(m, dt):
 		return
 	if not m.caminho.is_empty():

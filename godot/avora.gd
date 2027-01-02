@@ -1053,6 +1053,7 @@ func mouse(event: InputEventMouse) -> void:
 				pose_original.origin = origem
 			elif apontada:
 				segurado = apontada
+				creches.retirar(oficios.de(segurado))
 				som.tocar("pegar")
 				lenha.cancelar(segurado)
 				pego_no_ar = segurado in voos

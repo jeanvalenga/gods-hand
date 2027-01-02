@@ -189,6 +189,8 @@ static func capturar(v) -> Dictionary:
 			bloco.obra = v.construcao.historico.find_custom(func(o): return o.modelo == m.fonte)
 			cidade.pessoas.back().bloco = bloco
 		# A vaga na creche da criança; na mãe, se o desconto do último parto já foi.
+		if m.sem_cuidar_dia == v.ciclo.dias:
+			cidade.pessoas.back().retirado_creche = true
 		var creche: Dictionary = v.creches.dados_de(m)
 		if not creche.is_empty():
 			creche.obra = v.construcao.historico.find_custom(func(o): return o.modelo == v.creches.onde(m))
@@ -389,6 +391,8 @@ static func restaurar(v, d: Dictionary) -> bool:
 				retomar_gesto(m)
 		elif p.has("bloco") and not m.crianca and v.construcao.historico[p.bloco.obra].modelo in v.pedreiras.locais:
 			v.pedreiras.restaurar(m, v.construcao.historico[p.bloco.obra].modelo, p.bloco)
+		if p.get("retirado_creche", false):
+			m.sem_cuidar_dia = v.ciclo.dias
 		if p.has("creche"):
 			v.creches.restaurar(m, v.construcao.historico[p.creche.obra].modelo, p.creche)
 		m.descontou = p.get("descontou", false)
@@ -698,6 +702,8 @@ static func ler(caminho: String) -> Dictionary:
 			if pessoa.has("pedreira") and not (pessoa.pedreira is int and pessoa.pedreira >= 0 and pessoa.pedreira < c.obras.size() and pessoa.get("corte") is int and pessoa.corte >= 0):
 				return {}
 			if pessoa.has("bloco") and not (Pedreiras.valido(pessoa.bloco) and pessoa.bloco.get("obra") is int and pessoa.bloco.obra >= 0 and pessoa.bloco.obra < c.obras.size()):
+				return {}
+			if pessoa.has("retirado_creche") and (not pessoa.retirado_creche is bool or pessoa.has("creche")):
 				return {}
 			if pessoa.has("creche") and not (Creches.valido(pessoa.creche) and pessoa.creche.get("obra") is int and pessoa.creche.obra >= 0 and pessoa.creche.obra < c.obras.size()):
 				return {}
