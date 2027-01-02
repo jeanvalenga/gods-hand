@@ -207,8 +207,8 @@ static func comecar_folga(m, nome: String, com = null) -> void:
 # A cada passo de quem está parado no passeio com um gesto.
 static func folgar(m, dt: float) -> void:
 	m.gesto_resta -= dt
-	# O outro foi embora: não fica falando sozinho.
-	if m.gesto_resta <= 0.0 or (m.conversa_com != null and m.conversa_com.player.current_animation != "Conversar"):
+	# O outro foi embora, ou morreu e o corpo já saiu: não fica falando sozinho.
+	if m.gesto_resta <= 0.0 or (m.conversa_com != null and (not is_instance_valid(m.conversa_com.player) or m.conversa_com.player.current_animation != "Conversar")):
 		m.conversa_com = null
 		m.animar("Man_Idle")
 

@@ -3,7 +3,8 @@ extends "res://tests/gravidade_test.gd"
 # Revisão da Vida, da Cura, da Gravidade e dos bugs pequenos (2 jan 2027), por quem não escreveu o código. Cada caso é um erro que
 # existia: falhava antes do conserto e passa depois.
 # godot --headless --path godot --script res://tests/revisao_test.gd [-- rever_caso]
-const DA_REVISAO := ["rever_pedra_na_obra", "rever_save_descendo_no_predio"]
+const DA_REVISAO := ["rever_pedra_na_obra", "rever_save_descendo_no_predio", "rever_conversa_com_morto"]
+const Gestos = preload("res://gestos.gd")
 
 func casa_em_obra(v) -> Dictionary:
 	var c = v.construcao
@@ -62,6 +63,25 @@ func rever_save_descendo_no_predio() -> void:
 			if w.predio_embaixo(w.rotinas.plano(n.position), 0.0) != null:
 				conferir(false, "Pedra dentro de prédio %s" % n.position)
 	w.queue_free()
+	await fim(v)
+
+# Dois conversam, e um morre longe da câmera, onde o corpo sai na hora: o outro para de falar sozinho e segue a vida.
+func rever_conversa_com_morto() -> void:
+	var v = await limpo()
+	var p := pessoas(v, 2, AQUI)
+	for m in p:
+		m.estado = "passeio_pausa"
+		m.tempo = 5.0
+		m.armado = true
+	Gestos.comecar_folga(p[0], "Conversar", p[1])
+	Gestos.comecar_folga(p[1], "Conversar", p[0])
+	p[1].em_lote = true
+	v.vida.ferir(p[1], 500.0, "pedra")
+	await process_frame
+	await process_frame
+	conferir(not is_instance_valid(p[1].corpo), "O corpo já saiu")
+	v.rotinas.atualizar(PASSO)
+	conferir(p[0].player.current_animation != "Conversar" and p[0].conversa_com == null, "Não fala sozinho (%s)" % p[0].player.current_animation)
 	await fim(v)
 
 func executar() -> void:
