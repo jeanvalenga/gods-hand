@@ -580,6 +580,7 @@ Cada um foi reproduzido antes de corrigir.
 | MIL-26 | Esc, chacoalhar, Alt+Tab, pausa ou outro botão com a esfera cheia → tudo desce, nada voa | Auto OK 2/1 (gravidade_test) | Conferir o chacoalhão no notebook |
 | MIL-27 | Salvar com a esfera cheia e com as coisas descendo, e abrir → tudo no chão, nem a mais nem a menos | Auto OK 2/1 (gravidade_test) |  |
 | MIL-28 | Longe da cidade → a esfera para no fim da folga e só puxa o que a mão alcança | Auto OK 2/1 (gravidade_test) |  |
+| MIL-29 | Gravidade em cima do pátio da Pedreira e da creche → sobem só os adultos; soltos parados, voltam ao serviço. Quem cuidava larga o posto | Auto OK 2/1 (vida_no_patio_test) | |
 
 ## Vida, dano e cura (2/1)
 
@@ -599,6 +600,7 @@ Cada um foi reproduzido antes de corrigir.
 | VIT-12 | Tutu jogando gente e fogo → machuca, ninguém morre | Auto OK 2/1 (vida_test) | |
 | VIT-13 | Salvar com alguém em chamas, alguém mancando e o Tutu se recuperando → abre igual, e cada um continua de onde estava | Auto OK 2/1 (vida_test) | |
 | VIT-14 | Matar lenhador, construtor e carregador no meio do serviço → outro assume; nenhuma pilha, árvore ou obra fica presa | Auto OK 2/1 (vida_test) | |
+| VIT-15 | Ferir mineiros e quem cuida da creche com um prédio colado na frente do portão → entram e saem mancando pelo vão; morrendo lá dentro, outro assume a vaga | Auto OK 2/1 (vida_no_patio_test) | |
 
 ## Fé (27/12)
 

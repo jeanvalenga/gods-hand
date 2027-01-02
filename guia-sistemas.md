@@ -530,7 +530,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 - **Mancar** é `vital.manco`: o passo em `rotinas.andar` (x 0,75, fora a fuga) e o corpo em `animacao_aldeao.gd`. Ninguém larga o serviço nem rende menos.
 - **Tutu se recuperando** (`v.vida.recuperando`): é dono do turno em `tutu.atualizar`, logo depois de sair de baixo de obra, e `a_toa` responde falso. Dorme no Recanto; sem Recanto ou sem caminho, ao pé da Árvore dos Desejos; sem caminho nenhum, onde está, no máximo 90 s depois. `tutu.acordar` não vale nessa hora, só com `mesmo_ferido`.
 - **Barra:** `godot/ui/barras_de_vida.gd`, com os SVGs do GPTÉCO em `godot/ui/vida`. No projeto ela desenha direto do SVG, sem importar.
-- Save na mesma versão: `pessoa.saude` e `cidade.saude_tutu`, opcionais, só de quem está ferido. Suíte `vida_test` (aceita nomes de casos); VIT-01 a VIT-14 na [bateria](testes/bateria-jogando.md).
+- Save na mesma versão: `pessoa.saude` e `cidade.saude_tutu`, opcionais, só de quem está ferido. Suítes `vida_test` e, com creche, Pedreira e Gravidade, `vida_no_patio_test` (aceitam nomes de casos); VIT-01 a VIT-15 na [bateria](testes/bateria-jogando.md).
 
 ## Noite e sono
 
@@ -630,7 +630,7 @@ Paleta, botões e fontes: [guia-estilo-ui.md](guia-estilo-ui.md).
 - **Arrancar:** tronco a até 1,2 m do centro por 3 s (`mirar_tronco`), ato `arrancar` em `deus.ATOS`. Com o tronco no centro, o resto em volta espera. `mata.vedar(q)` marca o lugar, e `mata.lugar` e `replantar` respeitam por um dia (`vedado`).
 - O tempo é o de verdade (`dt / Engine.time_scale`), porque o gesto é da mão: a 3x não encurta, em pausa para.
 - **Save:** a esfera não é salva. `gravidade.no_chao(n)` dá ao `arquivo.corpo` a pose de onde cada um saiu ou vai pousar. `vedados` (`p`, `falta`) é opcional, na mesma versão.
-- Visual provisório em `gravidade.gdshader`: `cheio` fecha o anel, `firme` desfaz. Na mão ela usa a pose da bola de fogo, mais alta (`ERGUE`). Suíte `gravidade_test` (aceita nomes de casos); MIL-18 a MIL-28 na [bateria](testes/bateria-jogando.md).
+- Visual provisório em `gravidade.gdshader`: `cheio` fecha o anel, `firme` desfaz. Na mão ela usa a pose da bola de fogo, mais alta (`ERGUE`). Suíte `gravidade_test` (aceita nomes de casos); MIL-18 a MIL-29 na [bateria](testes/bateria-jogando.md).
 
 ### Alinhamento
 

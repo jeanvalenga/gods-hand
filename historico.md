@@ -2,6 +2,11 @@
 
 Registros das entregas e revisões nas respectivas datas. Os números antigos e as pendências da época foram preservados. Consulte o [backlog ativo](backlog.md) para saber o que falta hoje.
 
+## Vida, Cura, Gravidade e bugs juntos na main (2 jan)
+
+- Juntados `claude2/gravidade` (já com vida e cura), `claude2/bugs` e `claude2/simulacao` em cima da b139f49. Só este arquivo deu conflito; nenhum código precisou de conserto.
+- Teste novo, `vida_no_patio_test`, com o que os ramos não tinham visto juntos: mancando e exausto na creche e na Pedreira com vizinho colado; morte entrando, dentro e saindo do pátio; quem cuida morre e outro assume; esfera em cima do pátio; fruta puxada; viúvos por dano que juntam as famílias; save com dano, fogo, névoa e esfera cheia.
+
 ## Gravidade (2 jan)
 
 Regras em [planejamento](planejamento.md#vida-mal-e-combate-2-jan); como usar em [guia](guia-sistemas.md#gravidade).
